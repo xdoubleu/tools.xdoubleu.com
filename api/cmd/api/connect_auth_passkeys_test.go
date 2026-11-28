@@ -360,7 +360,9 @@ func TestPasskeyRecoveryRPCs_RecoverWithEmailedLink(t *testing.T) {
 	require.NotEmpty(t, restricted)
 
 	// The restricted session reaches nothing but passkey registration.
-	rctx := withCookies(context.Background(), http.Cookie{Name: "accessToken", Value: restricted})
+	rctx := withCookies(
+		context.Background(), http.Cookie{Name: "accessToken", Value: restricted},
+	)
 	_, err = client.ListPasskeys(rctx, &authv1.ListPasskeysRequest{})
 	requireCode(t, err, connect.CodeUnauthenticated)
 	_, err = client.GetCurrentUser(rctx, &authv1.GetCurrentUserRequest{})

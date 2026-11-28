@@ -262,7 +262,8 @@ func (h *authConnectHandler) finishRecoveryRegistration(
 	req *authv1.PasskeyRegisterFinishRequest,
 ) (*authv1.PasskeyRegisterFinishResponse, error) {
 	info, _ := connect.CallInfoForServerContext(ctx)
-	passkey, accessToken, refreshToken, err := h.app.Auth.FinishRecoveryPasskeyRegistration(
+	auth := h.app.Auth
+	passkey, accessToken, refreshToken, err := auth.FinishRecoveryPasskeyRegistration(
 		ctx, peerIP(info), token, req.Name, []byte(req.CredentialJson),
 	)
 	if err != nil {
