@@ -97,7 +97,8 @@ func NewChatWS(
 
 func isPrompt(kind string) bool {
 	return kind == models.ChatEventMessage || kind == models.ChatEventAnswer ||
-		kind == models.ChatEventStopped
+		kind == models.ChatEventStopped ||
+		kind == models.ChatEventSwitchRequest
 }
 
 func (h *ChatWS) room(id uuid.UUID, lastSeq int) *chatRoom {

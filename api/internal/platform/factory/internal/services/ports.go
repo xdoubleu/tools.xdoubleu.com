@@ -326,6 +326,14 @@ type ChatStore interface {
 		from []models.ChatState,
 		to models.ChatState,
 	) (*models.ChatSession, error)
+	// Limit moves a going session to limited with its offer: the next harness and
+	// when the limit lifts; a stopped or paused one is a conflict.
+	Limit(
+		ctx context.Context,
+		id uuid.UUID,
+		next string,
+		resets *time.Time,
+	) (*models.ChatSession, error)
 	// Append numbers and adds events to an unstopped session; a stopped one is a
 	// conflict.
 	Append(
