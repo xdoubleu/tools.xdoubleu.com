@@ -53,7 +53,7 @@ type Factory struct {
 	// their progress; either empty leaves alerts to queue their job only.
 	botToken, botChannel string
 	threads              services.Threads
-	digests       services.DigestSource
+	digests              services.DigestSource
 	// chatWS is shared by the routes and the MCP tools, which both push chat events.
 	chatWSOnce sync.Once
 	chatWS     *fhttp.ChatWS

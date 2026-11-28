@@ -11,7 +11,6 @@ import (
 
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/platform/factory/internal/models"
-	"tools.xdoubleu.com/internal/platform/slack"
 )
 
 const (
@@ -143,11 +142,11 @@ func (s *JobService) openThread(
 	job *models.Job,
 	alert Alert,
 ) {
-	text := ":rotating_light: *Critical alert* " + slack.Escape(clip(alert.Rule)) +
-		": " + slack.Escape(clip(alert.Summary)) + "\nRoutine " + alert.Routine +
+	text := ":rotating_light: *Critical alert* " + escape(clip(alert.Rule)) +
+		": " + escape(clip(alert.Summary)) + "\nRoutine " + alert.Routine +
 		" was queued; its progress follows in this thread."
 	if alert.Source != "" {
-		text += "\nSource: " + slack.Escape(clip(alert.Source))
+		text += "\nSource: " + escape(clip(alert.Source))
 	}
 	channel, ts, err := s.threads.Post(ctx, text, "")
 	if err != nil {
@@ -173,11 +172,11 @@ func (s *JobService) threadReply(
 func endReply(job *models.Job, succeeded bool, outcome string) string {
 	switch {
 	case succeeded:
-		return ":white_check_mark: Resolved: " + slack.Escape(firstLine(outcome))
+		return ":white_check_mark: Resolved: " + escape(firstLine(outcome))
 	case job.Limited:
 		return ":hourglass_flowing_sand: Stopped by the usage limit."
 	default:
-		return ":x: The routine failed: " + slack.Escape(firstLine(outcome))
+		return ":x: The routine failed: " + escape(firstLine(outcome))
 	}
 }
 
@@ -212,6 +211,6 @@ func (s *JobService) PostProgress(
 	if job == nil || s.threads == nil || job.SlackThreadTS == "" {
 		return false, nil
 	}
-	_, _, err = s.threads.Post(ctx, slack.Escape(clip(text)), job.SlackThreadTS)
+	_, _, err = s.threads.Post(ctx, escape(clip(text)), job.SlackThreadTS)
 	return err == nil, err
 }

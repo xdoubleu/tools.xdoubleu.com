@@ -60,15 +60,14 @@ func (f *fakeThreads) snapshot() ([]string, []string) {
 
 func alertEnv(
 	t *testing.T,
-	opts ...factory.Option,
 ) (jobEnv, *fakeThreads, *fakeAccounts) {
 	t.Helper()
 	threads := &fakeThreads{mu: sync.Mutex{}, posts: nil, replies: nil, failing: false}
 	accounts := newFakeAccounts()
-	all := append([]factory.Option{
+	all := []factory.Option{
 		factory.WithAlertTrigger(alertSecret), factory.WithThreads(threads),
 		factory.WithJobAccounts(accounts),
-	}, opts...)
+	}
 	env := newJobEnvWith(t, true, "browser", all...)
 	clean := func() {
 		_, err := testDB.Exec(context.Background(), "DELETE FROM factory.jobs")

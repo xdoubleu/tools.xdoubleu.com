@@ -120,7 +120,7 @@ func (t *RoutineTrigger) Handle(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
-	counts := map[services.AlertResult]int{}
+	counts := map[string]int{}
 	for _, alert := range parsed.alerts() {
 		result, triggerErr := t.Jobs.TriggerAlert(r.Context(), alert)
 		if errors.Is(triggerErr, services.ErrInvalid) {
@@ -133,7 +133,7 @@ func (t *RoutineTrigger) Handle(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
 		}
-		counts[result]++
+		counts[string(result)]++
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusAccepted)
