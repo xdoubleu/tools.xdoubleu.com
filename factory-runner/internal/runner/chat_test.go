@@ -197,15 +197,17 @@ func (s *chatServer) waitEnded() []string {
 
 // fakeChat is a wardcase session that answers a prompt with one update.
 type fakeChat struct {
-	mu       sync.Mutex
-	prompts  []string
-	spec     runner.ChatSpec
-	hold     chan struct{}
-	started  chan struct{}
-	canceled bool
-	closed   int
-	left     runner.ChatLeft
-	fail     error
+	mu        sync.Mutex
+	prompts   []string
+	spec      runner.ChatSpec
+	hold      chan struct{}
+	started   chan struct{}
+	canceled  bool
+	closed    int
+	left      runner.ChatLeft
+	fail      error
+	switches  []string
+	switchErr error
 }
 
 //nolint:exhaustruct // the session starts empty
@@ -244,6 +246,13 @@ func (f *fakeChat) Prompt(ctx context.Context, text string) (string, error) {
 		}
 	}
 	return "end_turn", nil
+}
+
+func (f *fakeChat) Switch(_ context.Context, harness, model string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.switches = append(f.switches, harness+"/"+model)
+	return f.switchErr
 }
 
 func (f *fakeChat) Cancel() error {
@@ -335,6 +344,7 @@ func TestAChatBridgesTheSocketToTheSessionAndReportsWhatItLeft(t *testing.T) {
 	assert.Equal(t, "ghs_clone", f.spec.Token)
 	assert.Equal(t, "agent/chat-abcd1234", f.spec.Job.Branch)
 	require.Len(t, f.spec.MCP, 1, "the device's MCP servers come with the chat")
+	assert.Contains(t, f.spec.Instructions, "factory_chat_ask")
 	assert.Empty(t, r.RunningJobs())
 }
 
@@ -459,4 +469,49 @@ func TestAChatThatCannotStartIsEndedWithTheReason(t *testing.T) {
 	ended := s.waitEnded()
 	require.NoError(t, <-done)
 	assert.Contains(t, ended[0], "could not start: no VM image")
+}
+
+func TestASwitchRequestMovesTheChatAndTheNextMessageContinuesIt(t *testing.T) {
+	s := newChatServer(t)
+	f := newFakeChat()
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	r.ChatOrder = []string{"opencode", "codex", "gemini"}
+	done := runChat(t, r)
+	s.waitConns(1)
+
+	s.say("switch_request", `{"harness":"gemini","model":""}`)
+	s.waitUpdates(1)
+	s.say("user_message", "go on")
+	require.Eventually(t, func() bool { return len(f.seen()) == 1 },
+		5*time.Second, 5*time.Millisecond)
+	s.say("stopped", "")
+	s.waitEnded()
+	require.NoError(t, <-done)
+
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	assert.Equal(t, []string{"gemini/"}, f.switches)
+	assert.Equal(t, []string{"opencode", "gemini"}, f.spec.Order,
+		"codex is never offered, and the running harness leads")
+}
+
+func TestAFailedSwitchIsReportedAsAnError(t *testing.T) {
+	s := newChatServer(t)
+	f := newFakeChat()
+	f.switchErr = errors.New("no ACP server")
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	done := runChat(t, r)
+	s.waitConns(1)
+
+	s.say("switch_request", `not json`)
+	updates := s.waitUpdates(1)
+	s.say("stopped", "")
+	s.waitEnded()
+	require.NoError(t, <-done)
+
+	require.Len(t, updates[0].Events, 1)
+	assert.Equal(t, "error", updates[0].Events[0].Kind)
+	assert.Contains(t, updates[0].Events[0].Payload, "no ACP server")
+	assert.Equal(t, "idle", updates[0].State)
+	assert.Equal(t, []string{"/"}, f.switches)
 }

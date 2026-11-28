@@ -25,7 +25,8 @@ func IsSandboxTask(t *models.Task) bool {
 
 // ReportSandbox files a sandbox problem: it comments on the open task the title
 // names (T-n), else the repo's open sandbox task with the same or a close title,
-// else creates one (straight into Ready, as a bug). created is false for a repeat.
+// else creates one in Ready at P1, so it is claimed ahead of other work. created
+// is false for a repeat.
 func (s *TaskService) ReportSandbox(
 	ctx context.Context,
 	actor models.Actor,
@@ -33,8 +34,8 @@ func (s *TaskService) ReportSandbox(
 	title, body string,
 ) (*models.Task, bool, error) {
 	in, err := normalise(TaskInput{
-		Title: title, Body: body, Priority: models.PriorityP2,
-		Labels: []string{SandboxLabel, "bug"},
+		Title: title, Body: body, Priority: models.PriorityP1,
+		Labels: []string{SandboxLabel, "bug"}, Status: "",
 	})
 	if err != nil {
 		return nil, false, err
@@ -65,6 +66,10 @@ var waitingPattern = regexp.MustCompile(
 // isSandboxGap reports whether a Blocked line can be a sandbox gap: one naming
 // tasks or work that does not exist yet is a dependency.
 func isSandboxGap(blocked string) bool {
+	if strings.HasPrefix(blocked, "The agent exited with status") ||
+		strings.HasPrefix(blocked, "The sandbox could not run the job") {
+		return false
+	}
 	return !taskRefPattern.MatchString(blocked) && !waitingPattern.MatchString(blocked)
 }
 
@@ -142,10 +147,19 @@ func (s *JobService) ReportBlocked(
 	}
 	sandbox, _, err := tasks.ReportSandbox(ctx, actor, job.RepoID, title, body)
 	if err == nil && !job.IsRoutine() && sandbox.ID != job.TaskID {
+		if flakeGapPattern.MatchString(blocked) {
+			// A new job image can't help; the repo's flake fix merging does.
+			return s.backlogWaiting(ctx, job,
+				[]string{"T-" + strconv.FormatInt(sandbox.Number, 10)})
+		}
 		err = s.park(ctx, job, sandbox)
 	}
 	return err
 }
+
+// flakeGapPattern matches a Blocked line about a repo's flake.nix: a tool gap
+// the repo's own flake fixes, not the job image.
+var flakeGapPattern = regexp.MustCompile(`(?i)\bflake(\.nix|\.lock)?\b`)
 
 // noImagePattern matches an agent saying that no change to the job image fixes
 // its gap.
@@ -168,7 +182,7 @@ func (s *TaskService) reportBug(
 ) (*models.Task, bool, error) {
 	in, err := normalise(TaskInput{
 		Title: title, Body: body, Priority: models.PriorityP2,
-		Labels: []string{"bug"},
+		Labels: []string{"bug"}, Status: "",
 	})
 	if err != nil {
 		return nil, false, err
@@ -190,7 +204,8 @@ func (s *TaskService) reportBug(
 
 // backlogWaiting moves a task whose job found it depends on other tasks to
 // Backlog, naming them, and records them so ResumeWaiting resumes it once they
-// merge. A task with a pull request stays where it is.
+// merge. A task with a pull request stays where it is; one whose dependencies
+// had all merged already goes to Needs you.
 func (s *JobService) backlogWaiting(
 	ctx context.Context,
 	job *models.Job,
@@ -199,13 +214,26 @@ func (s *JobService) backlogWaiting(
 	if job.PRURL != "" {
 		return nil
 	}
-	if err := s.finishTask(ctx, job.TaskID, systemAuthor,
+	numbers := refNumbers(waiting)
+	merged, err := s.tasks.AllMerged(ctx, numbers)
+	if err != nil {
+		return err
+	}
+	if merged {
+		// Its wait would be over at once and resume the same run again.
+		return s.finishTask(ctx, job.TaskID, systemAuthor,
+			"The job waits on "+strings.Join(waiting, ", ")+
+				", but they were already merged, so something else blocks it. "+
+				"The job's outcome:\n\n"+job.Outcome,
+			models.StatusNeedsYou)
+	}
+	if err = s.finishTask(ctx, job.TaskID, systemAuthor,
 		"Waiting on "+strings.Join(waiting, ", ")+
 			"; moved to Backlog, and it resumes by itself once they are merged.",
 		models.StatusBacklog); err != nil {
 		return err
 	}
-	return s.tasks.SetWaitingOn(ctx, job.TaskID, refNumbers(waiting))
+	return s.tasks.SetWaitingOn(ctx, job.TaskID, numbers)
 }
 
 // refNumbers is the task numbers of "T-n" refs.

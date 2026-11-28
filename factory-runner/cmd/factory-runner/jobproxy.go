@@ -41,6 +41,7 @@ func newJobProxy(
 	log *slog.Logger,
 ) (*runner.EgressProxy, error) {
 	pc := runner.EgressConfig{
+		Credentials:   nil,
 		Server:        cfg.Server,
 		Transport:     nil,
 		OpenRouterKey: cachedKey(secrets, runner.SecretOpenRouter),
@@ -53,7 +54,7 @@ func newJobProxy(
 		GeminiKey:     nil,
 		Gemini:        "",
 		OpenRouter:    "", GoProxy: "", NPM: "", RubyGems: "",
-		NixCache: "", NixSrc: "",
+		NixCache: "", NixSrc: "", FetchHosts: nil, Dial: nil,
 		Log: log,
 	}
 	if job.MCPClientID != "" && job.MCPClientSecret != "" {

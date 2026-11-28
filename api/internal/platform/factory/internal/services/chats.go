@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"time"
@@ -22,6 +23,8 @@ const (
 	MaxChatEvents     = 500
 	// MaxChatSessions is the most sessions one list returns.
 	MaxChatSessions = 100
+	// ChatEventsKeptFor is how long a closed chat keeps its events.
+	ChatEventsKeptFor = 30 * 24 * time.Hour
 )
 
 // ChatService runs chat sessions: a person talking to a harness on one runner.
@@ -31,6 +34,8 @@ type ChatService struct {
 	tasks   TaskStore
 	runners RunnerStore
 	now     func() time.Time
+	// askPoll is how often a waiting chat_ask looks for the answer.
+	askPoll time.Duration
 }
 
 // StartChat is what a new session needs; TaskID is uuid.Nil for none.
@@ -85,7 +90,8 @@ func (s *ChatService) Start(
 	session, err := s.chats.Start(ctx, models.ChatSession{
 		ID: uuid.Nil, RepoID: repo.ID, TaskID: in.TaskID, Harness: in.Harness,
 		RunnerID: in.RunnerID, JobID: uuid.Nil, State: "", Branch: branch,
-		Report: "", LastSeq: 0, CreatedBy: "", CreatedAt: time.Time{},
+		Report: "", LastMessage: "", NextHarness: "", LimitResets: nil,
+		LastSeq: 0, CreatedBy: "", CreatedAt: time.Time{},
 		UpdatedAt: time.Time{}, StoppedAt: nil,
 	}, actor.String())
 	if errors.Is(err, database.ErrResourceConflict) {
@@ -135,14 +141,64 @@ func (s *ChatService) List(
 	return s.chats.List(ctx, activeOnly, MaxChatSessions)
 }
 
-// SendMessage hands the harness a message while it waits for one.
+// SendMessage hands the harness a message while it waits for one. A paused chat
+// takes it too: the chat starts its runner's VM again in the same worktree.
 func (s *ChatService) SendMessage(
 	ctx context.Context,
 	actor models.Actor,
 	id uuid.UUID,
 	text string,
 ) error {
-	return s.reply(ctx, actor, id, text, models.ChatIdle, models.ChatEventMessage)
+	if err := requireChatActor(actor); err != nil {
+		return err
+	}
+	session, err := s.chats.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	if session.State == models.ChatPaused {
+		return s.resume(ctx, actor, id, text)
+	}
+	return s.reply(ctx, actor, id, text,
+		[]models.ChatState{models.ChatIdle, models.ChatLimited}, models.ChatEventMessage)
+}
+
+// SwitchChat is a person's request to continue a limited chat on another harness
+// (and model). The runner reads it like a message and answers with a switch
+// event, which puts the chat back to work.
+func (s *ChatService) SwitchChat(
+	ctx context.Context,
+	actor models.Actor,
+	id uuid.UUID,
+	harness models.Harness,
+	model string,
+) error {
+	if err := requireChatActor(actor); err != nil {
+		return err
+	}
+	if !harness.Valid() {
+		return badRequest("invalid harness")
+	}
+	model = strings.TrimSpace(model)
+	if utf8.RuneCountInString(model) > maxKindLen {
+		return badRequest("the model is too long")
+	}
+	session, err := s.chats.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	if session.State != models.ChatLimited {
+		return conflict("the session has not hit a usage limit")
+	}
+	payload, err := json.Marshal(map[string]string{
+		"harness": string(harness), "model": model,
+	})
+	if err != nil {
+		return err
+	}
+	return stoppedIsConflict(s.chats.Append(ctx, id, []models.ChatEventInput{
+		{Kind: models.ChatEventSwitchRequest, Payload: string(payload)},
+	}))
 }
 
 // Answer replies to a question the harness asked.
@@ -152,7 +208,8 @@ func (s *ChatService) Answer(
 	id uuid.UUID,
 	text string,
 ) error {
-	return s.reply(ctx, actor, id, text, models.ChatAsking, models.ChatEventAnswer)
+	return s.reply(ctx, actor, id, text,
+		[]models.ChatState{models.ChatAsking}, models.ChatEventAnswer)
 }
 
 // reply records the person's text and puts the session to work, when it is in the
@@ -162,27 +219,24 @@ func (s *ChatService) reply(
 	actor models.Actor,
 	id uuid.UUID,
 	text string,
-	waiting models.ChatState,
+	waiting []models.ChatState,
 	kind string,
 ) error {
 	if err := requireChatActor(actor); err != nil {
 		return err
 	}
-	text = strings.TrimSpace(text)
-	if text == "" {
-		return badRequest("the message is empty")
-	}
-	if utf8.RuneCountInString(text) > maxChatMessageLen {
-		return badRequest("the message is too long")
-	}
-	// Not found stays distinct from a session in the wrong state.
-	if _, err := s.chats.Get(ctx, id); err != nil {
+	text, err := cleanChatMessage(text)
+	if err != nil {
 		return err
 	}
-	_, err := s.chats.Transition(
-		ctx, id, []models.ChatState{waiting}, models.ChatWorking)
+	// Not found stays distinct from a session in the wrong state.
+	if _, err = s.chats.Get(ctx, id); err != nil {
+		return err
+	}
+	_, err = s.chats.Transition(
+		ctx, id, waiting, models.ChatWorking)
 	if errors.Is(err, database.ErrResourceConflict) {
-		return conflict("the session is not waiting for a " + describeWait(waiting))
+		return conflict("the session is not waiting for a " + describeWait(kind))
 	}
 	if err != nil {
 		return err
@@ -191,20 +245,54 @@ func (s *ChatService) reply(
 		[]models.ChatEventInput{{Kind: kind, Payload: text}})
 }
 
-func describeWait(state models.ChatState) string {
-	if state == models.ChatAsking {
+// resume starts a paused chat again and hands it the message that woke it.
+func (s *ChatService) resume(
+	ctx context.Context,
+	actor models.Actor,
+	id uuid.UUID,
+	text string,
+) error {
+	text, err := cleanChatMessage(text)
+	if err != nil {
+		return err
+	}
+	if _, err = s.chats.Reopen(ctx, id, actor.String()); err != nil {
+		if errors.Is(err, database.ErrResourceConflict) {
+			return conflict("the runner is already running as many jobs as it allows")
+		}
+		return err
+	}
+	return s.chats.Append(ctx, id,
+		[]models.ChatEventInput{{Kind: models.ChatEventMessage, Payload: text}})
+}
+
+// cleanChatMessage trims a person's text and checks its length.
+func cleanChatMessage(text string) (string, error) {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return "", badRequest("the message is empty")
+	}
+	if utf8.RuneCountInString(text) > maxChatMessageLen {
+		return "", badRequest("the message is too long")
+	}
+	return text, nil
+}
+
+func describeWait(kind string) string {
+	if kind == models.ChatEventAnswer {
 		return "answer"
 	}
 	return "message"
 }
 
 // Stop ends the session, keeping the report of what it left behind, and frees
-// the runner's slot.
+// the runner's slot. A non-empty summary is posted as a comment on the
+// session's task, authored by the session's runner.
 func (s *ChatService) Stop(
 	ctx context.Context,
 	actor models.Actor,
 	id uuid.UUID,
-	report string,
+	report, summary string,
 ) (*models.ChatSession, error) {
 	if err := requireChatActor(actor); err != nil {
 		return nil, err
@@ -213,6 +301,10 @@ func (s *ChatService) Stop(
 	if utf8.RuneCountInString(report) > maxChatReportLen {
 		return nil, badRequest("the report is too long")
 	}
+	summary = strings.TrimSpace(summary)
+	if utf8.RuneCountInString(summary) > maxChatReportLen {
+		return nil, badRequest("the summary is too long")
+	}
 	if _, err := s.chats.Get(ctx, id); err != nil {
 		return nil, err
 	}
@@ -220,7 +312,16 @@ func (s *ChatService) Stop(
 	if errors.Is(err, database.ErrResourceConflict) {
 		return nil, conflict("the session has already stopped")
 	}
-	return session, err
+	if err != nil {
+		return nil, err
+	}
+	if summary != "" && session.TaskID != uuid.Nil {
+		author := "runner:" + session.RunnerID.String()
+		if _, err = s.tasks.AddComment(ctx, session.TaskID, author, summary); err != nil {
+			return nil, err
+		}
+	}
+	return session, nil
 }
 
 // Events replays a session's events with seq above afterSeq, oldest first, so a
@@ -259,7 +360,8 @@ func (s *ChatService) RecordEvents(
 		return badRequest("too many events in one call")
 	}
 	if state != "" && state != models.ChatIdle && state != models.ChatWorking &&
-		state != models.ChatAsking {
+		state != models.ChatAsking && state != models.ChatPaused &&
+		state != models.ChatLimited {
 		return badRequest("invalid state")
 	}
 	cleaned, err := cleanChatEvents(events)
@@ -281,13 +383,55 @@ func (s *ChatService) RecordEvents(
 			return stoppedIsConflict(err)
 		}
 	}
+	if derived, offer := limitState(cleaned); derived != "" {
+		state = derived
+		if state == models.ChatLimited {
+			_, err = s.chats.Limit(ctx, id, offer.next, offer.resets)
+			return stoppedIsConflict(err)
+		}
+	}
 	if state == "" {
 		return nil
 	}
+	if state == models.ChatPaused {
+		_, err = s.chats.Pause(ctx, id)
+		return stoppedIsConflict(err)
+	}
 	_, err = s.chats.Transition(ctx, id, []models.ChatState{
-		models.ChatIdle, models.ChatWorking, models.ChatAsking,
+		models.ChatIdle, models.ChatWorking, models.ChatAsking, models.ChatLimited,
 	}, state)
 	return stoppedIsConflict(err)
+}
+
+// limitOffer is what a limited event carries.
+type limitOffer struct {
+	next   string
+	resets *time.Time
+}
+
+// limitState is the state the newest limited or switch event among events puts
+// the chat in, with the offer of a limited one; "" when there is none.
+func limitState(events []models.ChatEventInput) (models.ChatState, limitOffer) {
+	var state models.ChatState
+	var offer limitOffer
+	for _, e := range events {
+		switch e.Kind {
+		case models.ChatEventSwitch:
+			state, offer = models.ChatWorking, limitOffer{next: "", resets: nil}
+		case models.ChatEventLimited:
+			var p struct {
+				Next   string    `json:"next"`
+				Resets time.Time `json:"resets"`
+			}
+			// A payload that does not parse still limits the chat, without an offer.
+			_ = json.Unmarshal([]byte(e.Payload), &p)
+			state, offer = models.ChatLimited, limitOffer{next: p.Next, resets: nil}
+			if !p.Resets.IsZero() {
+				offer.resets = &p.Resets
+			}
+		}
+	}
+	return state, offer
 }
 
 func stoppedIsConflict(err error) error {
@@ -307,12 +451,20 @@ func cleanChatEvents(
 		case e.Kind == "" || len(e.Kind) > maxKindLen:
 			return nil, badRequest("an event needs a kind of up to 40 characters")
 		case e.Kind == models.ChatEventMessage || e.Kind == models.ChatEventAnswer ||
-			e.Kind == models.ChatEventStopped:
+			e.Kind == models.ChatEventStopped || e.Kind == models.ChatEventAsk ||
+			e.Kind == models.ChatEventSwitchRequest ||
+			e.Kind == models.ChatEventAskAnswer:
 			return nil, badRequest("the kind " + e.Kind + " is reserved")
 		}
 		out = append(out, models.ChatEventInput{Kind: e.Kind, Payload: truncate(e.Payload)})
 	}
 	return out, nil
+}
+
+// PurgeClosed deletes the events of chats closed more than ChatEventsKeptFor ago;
+// their session rows stay as the summary.
+func (s *ChatService) PurgeClosed(ctx context.Context) (int, error) {
+	return s.chats.PurgeClosed(ctx, s.now().Add(-ChatEventsKeptFor))
 }
 
 // Feed returns a session with its events above afterSeq, oldest first. It checks

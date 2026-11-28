@@ -45,7 +45,7 @@ func newChatEnv(t *testing.T, maxJobs int) chatEnv {
 	e.svc = services.New(services.Stores{
 		Tasks: r.Tasks, Repos: r.Repos, Runners: r.Runners, Jobs: r.Jobs,
 		Events: r.Events, Settings: r.Settings, Linked: r.Linked,
-		Routines: r.Routines, Chats: r.Chats,
+		Routines: r.Routines, Chats: r.Chats, CI: r.CI,
 	}, nil, nil, nil, "", "")
 	e.admin.Kind, e.admin.ID, e.admin.Browser, e.admin.Admin =
 		models.ActorHuman, "u", true, true
@@ -123,7 +123,7 @@ func TestChatStopFreesTheSlotAndSealsTheTranscript(t *testing.T) {
 	s, err := e.start(t)
 	require.NoError(t, err)
 
-	stopped, err := e.svc.Chats.Stop(ctx, e.admin, s.ID, "branch left behind")
+	stopped, err := e.svc.Chats.Stop(ctx, e.admin, s.ID, "branch left behind", "")
 	require.NoError(t, err)
 
 	assert.Equal(t, models.ChatStopped, stopped.State)
@@ -182,7 +182,7 @@ func TestChatListNewestFirstWithoutStopped(t *testing.T) {
 	require.NoError(t, err)
 	second, err := e.start(t)
 	require.NoError(t, err)
-	_, err = e.svc.Chats.Stop(ctx, e.admin, first.ID, "")
+	_, err = e.svc.Chats.Stop(ctx, e.admin, first.ID, "", "")
 	require.NoError(t, err)
 
 	all, err := e.svc.Chats.List(ctx, e.admin, false)

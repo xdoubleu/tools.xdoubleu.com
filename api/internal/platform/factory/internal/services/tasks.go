@@ -31,6 +31,9 @@ type TaskInput struct {
 	Body     string
 	Priority models.Priority
 	Labels   []string
+	// Status is the start column on create, Backlog or Ready; "" lets the labels
+	// decide (see startsReady). Update ignores it.
+	Status models.Status
 }
 
 func badRequest(msg string) error {
@@ -129,7 +132,7 @@ func (s *TaskService) Get(
 	return task, comments, nil
 }
 
-// Create adds a task for a repo to Backlog; an unknown repo is not found.
+// Create adds a task for a repo in its startColumn; an unknown repo is not found.
 func (s *TaskService) Create(
 	ctx context.Context,
 	actor models.Actor,
@@ -140,13 +143,17 @@ func (s *TaskService) Create(
 	if err != nil {
 		return nil, err
 	}
+	status, err := startColumn(actor, in)
+	if err != nil {
+		return nil, err
+	}
 	task, err := s.repo.Create(ctx, models.Task{
 		ID:             uuid.Nil,
 		Number:         0,
 		RepoID:         repoID,
 		Title:          in.Title,
 		Body:           in.Body,
-		Status:         models.StatusBacklog,
+		Status:         status,
 		Priority:       in.Priority,
 		Labels:         in.Labels,
 		CreatedBy:      "",
@@ -163,21 +170,60 @@ func (s *TaskService) Create(
 		MergeSHA:       "",
 		Deploy:         "",
 		DeployReason:   "",
+		Wait:           nil,
 	}, actor)
-	if err != nil || !startsReady(actor, in) {
+	if err != nil || status != models.StatusReady || actor.Kind != models.ActorAgent {
 		return task, err
 	}
-	return s.Move(ctx, actor, task.ID, models.StatusReady)
+	// Ready is the approval to start work, so the board shows which agent gave it.
+	if _, err = s.repo.AddComment(
+		ctx, task.ID, actor.String(), "Created in Ready by "+actor.String(),
+	); err != nil {
+		return nil, err
+	}
+	return task, nil
+}
+
+// startColumn is the column a new task starts in: the one asked for, Backlog or
+// Ready, else Ready when startsReady, else Backlog. Ready takes the same checks
+// as a move there.
+func startColumn(actor models.Actor, in TaskInput) (models.Status, error) {
+	switch in.Status {
+	case "":
+		if startsReady(actor, in) {
+			return models.StatusReady, nil
+		}
+		return models.StatusBacklog, nil
+	case models.StatusBacklog:
+		return in.Status, nil
+	case models.StatusReady:
+		if err := checkMove(actor, in.Status); err != nil {
+			return "", err
+		}
+		if models.HasLabel(in.Labels, models.LabelSpike) {
+			return "", forbidden(models.SpikeReadyMessage)
+		}
+		return in.Status, checkRenderable(in.Title, in.Body)
+	case models.StatusWaiting, models.StatusInProgress, models.StatusInReview,
+		models.StatusNeedsYou, models.StatusTesting, models.StatusDone:
+	}
+	return "", badRequest("a task starts in backlog or ready")
 }
 
 // startsReady reports whether an agent's new task skips Backlog: it carries a
-// defect or retro label and its text is renderable (else it waits in Backlog).
+// defect (bug), factory-retro or routine-found label and its text is renderable. Of the
+// runner's tasks only sandbox ones do, so the next job gets a fixed sandbox.
 func startsReady(actor models.Actor, in TaskInput) bool {
 	if actor.Kind != models.ActorAgent {
 		return false
 	}
+	runner := strings.HasPrefix(actor.ID, "runner:")
+	if runner && !models.HasLabel(in.Labels, SandboxLabel) {
+		return false
+	}
 	has := slices.ContainsFunc(in.Labels, func(l string) bool {
-		return strings.EqualFold(l, "bug") || strings.EqualFold(l, "factory-retro")
+		return strings.EqualFold(l, "bug") || strings.EqualFold(l, "factory-retro") ||
+			strings.EqualFold(l, "routine-found")
 	})
 	return has && checkRenderable(in.Title, in.Body) == nil
 }
@@ -216,6 +262,7 @@ func (s *TaskService) Update(
 		MergeSHA:       "",
 		Deploy:         "",
 		DeployReason:   "",
+		Wait:           nil,
 	}, actor)
 }
 
@@ -231,27 +278,49 @@ func checkMove(actor models.Actor, status models.Status) error {
 	return nil
 }
 
-// Move changes a task's column, recording the actor.
+// Move changes a task's column, recording the actor. A move into Waiting goes
+// through MoveWaiting.
 func (s *TaskService) Move(
 	ctx context.Context,
 	actor models.Actor,
 	id uuid.UUID,
 	status models.Status,
 ) (*models.Task, error) {
+	return s.MoveWaiting(ctx, actor, id, status, nil)
+}
+
+// MoveWaiting is Move with the wait a move into Waiting records. That move is
+// refused without one; a human alone sets or lifts an owner wait.
+func (s *TaskService) MoveWaiting(
+	ctx context.Context,
+	actor models.Actor,
+	id uuid.UUID,
+	status models.Status,
+	wait *models.WaitParams,
+) (*models.Task, error) {
 	if err := checkMove(actor, status); err != nil {
 		return nil, err
 	}
+	if err := checkWait(actor, status, wait); err != nil {
+		return nil, err
+	}
+	current, err := s.repo.Get(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if current.Wait != nil && current.Wait.Kind == models.WaitOwner && !actor.IsHuman() {
+		return nil, forbidden("only a person can lift a wait on the owner")
+	}
 	if status == models.StatusReady {
-		task, err := s.repo.Get(ctx, id)
-		if err != nil {
-			return nil, err
-		}
-		if models.HasLabel(task.Labels, models.LabelSpike) {
+		if models.HasLabel(current.Labels, models.LabelSpike) {
 			return nil, forbidden(models.SpikeReadyMessage)
 		}
-		if err = checkRenderable(task.Title, task.Body); err != nil {
+		if err = checkRenderable(current.Title, current.Body); err != nil {
 			return nil, err
 		}
+	}
+	if wait != nil {
+		return s.moveToWaiting(ctx, actor, id, wait)
 	}
 	task, err := s.repo.Move(ctx, id, status)
 	if err != nil || status != models.StatusReady || actor.Kind != models.ActorAgent {
@@ -264,6 +333,45 @@ func (s *TaskService) Move(
 		return nil, err
 	}
 	return task, nil
+}
+
+func (s *TaskService) moveToWaiting(
+	ctx context.Context,
+	actor models.Actor,
+	id uuid.UUID,
+	wait *models.WaitParams,
+) (*models.Task, error) {
+	if _, err := s.repo.Move(ctx, id, models.StatusWaiting); err != nil {
+		return nil, err
+	}
+	if err := s.repo.SetWait(ctx, id, *wait, actor); err != nil {
+		return nil, err
+	}
+	return s.repo.Get(ctx, id)
+}
+
+// checkWait rejects a wait on any move but one into Waiting, a move into Waiting
+// without a usable one, and an owner wait from an agent.
+func checkWait(actor models.Actor, status models.Status, w *models.WaitParams) error {
+	if status != models.StatusWaiting {
+		if w != nil {
+			return badRequest("a wait goes only with a move into Waiting")
+		}
+		return nil
+	}
+	switch {
+	case w == nil || strings.TrimSpace(w.Text) == "":
+		return badRequest("a move into Waiting needs a wait with a reason")
+	case !w.Kind.Valid():
+		return badRequest("wait kind must be tasks, deploy or owner")
+	case w.Kind == models.WaitTasks && len(w.TaskNumbers) == 0:
+		return badRequest("a wait on tasks names the tasks")
+	case w.Kind == models.WaitOwner && len(w.TaskNumbers) > 0:
+		return badRequest("a wait on the owner names no tasks")
+	case w.Kind == models.WaitOwner && !actor.IsHuman():
+		return forbidden("only a person can make a task wait on the owner")
+	}
+	return nil
 }
 
 // Comment adds a comment to a task.

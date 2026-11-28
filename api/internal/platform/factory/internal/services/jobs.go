@@ -44,6 +44,8 @@ type JobService struct {
 	linked   LinkedPullRequestStore
 	routines RoutineStore
 	chats    ChatStore
+	// ciAgreements compares local-ci with ci-pass.
+	ciAgreements CIAgreementStore
 	// imageDigest is nil when parked tasks are never resumed.
 	imageDigest DigestSource
 	// alertedOffline is the queued job the offline-runner notice was last sent for,
@@ -383,6 +385,9 @@ func (s *JobService) Complete(
 	if utf8.RuneCountInString(outcome) > maxCommentLen {
 		outcome = string([]rune(outcome)[:maxCommentLen])
 	}
+	// An environment fault is the runner's, not Claude's: it holds no limit.
+	envFault := limited && isEnvFault(outcome)
+	limited = limited && !envFault
 	prURL, note := s.checkedPullRequest(ctx, id, strings.TrimSpace(prURL))
 	resetsAt := plausibleReset(limitResetsAt, time.Now())
 	job, err := s.jobs.Complete(ctx, id, status, outcome, sessionID, prURL, runnerID,
@@ -401,20 +406,11 @@ func (s *JobService) Complete(
 		s.endRoutine(ctx, job, succeeded, outcome)
 		return job, nil
 	}
-	body := "Job " + string(status) + " on branch `" + job.Branch + "`"
-	if limited {
-		body = "Job stopped by Claude's usage limit on branch `" + job.Branch + "`"
-	}
-	next := models.StatusNeedsYou
-	if limited && prURL == "" {
-		requeued, requeueErr := s.requeueLimited(ctx, job)
-		if requeueErr != nil {
-			return nil, requeueErr
-		}
-		if requeued {
-			next = models.StatusInProgress
-			body += "\n\nThe task is queued again and continues by itself once the " +
-				"limit lifts" + limitUntil(job.LimitResetsAt) + "."
+	body, next := "Job "+string(status)+" on branch `"+job.Branch+"`",
+		models.StatusNeedsYou
+	if limited || envFault {
+		if body, next, err = s.stopped(ctx, job, envFault, prURL); err != nil {
+			return nil, err
 		}
 	}
 	if prURL != "" {
@@ -432,6 +428,41 @@ func (s *JobService) Complete(
 	}
 	s.announceEnd(ctx, job, succeeded, prURL, outcome)
 	return job, nil
+}
+
+// stopped words a job a usage limit or an environment fault stopped, and
+// requeues its task unless it opened a pull request.
+func (s *JobService) stopped(
+	ctx context.Context,
+	job *models.Job,
+	envFault bool,
+	prURL string,
+) (string, models.Status, error) {
+	body := "Job stopped by Claude's usage limit on branch `" + job.Branch + "`"
+	wait := " continues by itself once the limit lifts" +
+		limitUntil(job.LimitResetsAt) + "."
+	if envFault {
+		body = "Job handed back by a runner environment fault on branch `" +
+			job.Branch + "`"
+		wait = " runs once the runner's environment is back."
+	}
+	if prURL != "" {
+		return body, models.StatusNeedsYou, nil
+	}
+	requeued, err := s.requeueLimited(ctx, job)
+	if err != nil || !requeued {
+		return body, models.StatusNeedsYou, err
+	}
+	return body + "\n\nThe task is queued again and" + wait, models.StatusInProgress, nil
+}
+
+// envFaultPrefix leads the outcome a runner reports for a job its own
+// environment handed back (a dead Nix store, a VM that would not start).
+const envFaultPrefix = "Runner environment fault: "
+
+// isEnvFault reports whether an outcome is a runner environment fault's.
+func isEnvFault(outcome string) bool {
+	return strings.HasPrefix(outcome, envFaultPrefix)
 }
 
 // maxLimitRequeues is how many limited jobs in a row a task may have before it
@@ -527,28 +558,28 @@ func (s *JobService) ActiveLimit(ctx context.Context) (*time.Time, error) {
 	return s.jobs.ActiveLimit(ctx)
 }
 
-// announceEnd tells Slack how a job ended: a pull request to review, or a task
-// that needs the owner. Only the task's title, a link and the outcome's first line
-// leave; none of the job's log or diff does.
+// announceEnd tells Slack only when a job's end needs the owner: a runner fault, a
+// failure, or a task left in Needs you. A pull request opened, a usage limit that
+// lifts on its own and an already-fixed task stay quiet; the board shows them. Only
+// the task's title, a link and the outcome's first line leave; none of the job's log
+// or diff does.
 func (s *JobService) announceEnd(
 	ctx context.Context,
 	job *models.Job,
 	succeeded bool,
 	prURL, outcome string,
 ) {
-	link := s.taskLink(ctx, job.TaskID)
 	switch {
-	case job.Limited:
-		s.say.say(ctx, ":hourglass_flowing_sand: Claude's usage limit stopped a job on "+
-			link+limitUntil(job.LimitResetsAt))
-	case succeeded && prURL != "":
-		s.say.say(ctx, ":white_check_mark: Pull request opened for "+link+": <"+
-			prURL+"|review it>")
+	case isEnvFault(outcome):
+		s.say.say(ctx, ":wrench: "+escape(firstLine(outcome))+
+			" ("+s.taskLink(ctx, job.TaskID)+")")
+	case job.Limited, succeeded && prURL != "", succeeded && alreadyFixed(outcome):
 	case succeeded:
-		s.say.say(ctx, ":warning: A job finished with no pull request for "+link+
-			", which needs you: "+escape(firstLine(outcome)))
+		s.say.say(ctx, ":warning: A job finished with no pull request for "+
+			s.taskLink(ctx, job.TaskID)+", which needs you: "+escape(firstLine(outcome)))
 	default:
-		s.say.say(ctx, ":x: A job failed on "+link+": "+escape(firstLine(outcome)))
+		s.say.say(ctx, ":x: A job failed on "+s.taskLink(ctx, job.TaskID)+": "+
+			escape(firstLine(outcome)))
 	}
 }
 
@@ -595,6 +626,10 @@ func noteDropped(why string) string {
 func (s *JobService) ExpireLost(ctx context.Context) error {
 	// Whatever else fails, no ended job keeps a working secret.
 	defer s.sweepAccounts(ctx)
+	if s.chats != nil {
+		// Best effort: a failed purge is tried again on the next sweep.
+		_, _ = s.chats.PurgeClosed(ctx, s.now().Add(-ChatEventsKeptFor))
+	}
 	lost, err := s.jobs.ExpireLost(ctx, s.now().Add(-LostAfter))
 	if err != nil {
 		return err
@@ -716,6 +751,7 @@ func approvedTask(c *models.PickupCandidate) *models.Task {
 		PRReview: "", PRMergeable: "",
 		PickupApproved: true, PickupBlocked: "", MergeSHA: "", Deploy: "",
 		DeployReason: "",
+		Wait:         nil,
 	}
 }
 

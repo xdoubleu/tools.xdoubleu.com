@@ -313,8 +313,8 @@ func newEnv(
 	return &jobEnv{
 		api: api, sandbox: sb, dir: dir, remote: remote,
 		runner: &runner.JobRunner{
-			OpenChat: nil,
-			API:      api, Token: "frt_x", Paused: nil, MaxJobs: nil, Mode: nil,
+			OpenChat: nil, ChatOrder: nil,
+			API: api, Token: "frt_x", Paused: nil, MaxJobs: nil, Mode: nil,
 			Allowed: func() ([]string, error) {
 				return []string{"xdoubleu/tools.xdoubleu.com"}, nil
 			},
@@ -326,7 +326,7 @@ func newEnv(
 			OpenRouterKey: nil, AuthorEmail: "",
 			MCP: nil, Proxy: nil, Sessions: nil, OnLimit: nil, Activity: nil, DataDir: dir,
 			DiskFree: nil, Secrets: nil,
-			GitHub: nil, ServerURL: "", PublishRetry: 0,
+			GitHub: nil, ServerURL: "", LocalCI: false, PublishRetry: 0,
 			CheckInEvery: 10 * time.Millisecond, Minute: time.Second, EventsEvery: 0,
 			PollEvery: time.Millisecond, RunningPollEvery: 0, MaxWatch: 5 * time.Second,
 			NoCIGrace: 0,
@@ -338,7 +338,7 @@ func newEnv(
 				case <-time.After(time.Millisecond):
 				}
 			},
-			Now: nil,
+			Now: nil, Preflight: nil, StopVMs: nil,
 			Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
 		},
 	}

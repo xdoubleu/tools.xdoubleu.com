@@ -56,7 +56,7 @@ type pullRequestEvent struct {
 	} `json:"pull_request"`
 }
 
-// Handle handles pull request and workflow run events. The signature is
+// Handle handles pull request, workflow run and status events. The signature is
 // the only authentication; other events are acknowledged and ignored.
 func (a *Webhook) Handle(w http.ResponseWriter, r *http.Request) {
 	if a.Secret == "" {
@@ -78,16 +78,70 @@ func (a *Webhook) Handle(w http.ResponseWriter, r *http.Request) {
 		a.pullRequestWebhook(w, r, body)
 	case "workflow_run":
 		a.workflowRunWebhook(w, r, body)
+	case "status":
+		a.statusWebhook(w, r, body)
 	default:
 		w.WriteHeader(http.StatusNoContent)
 	}
 }
 
+// ciWorkflow is the workflow whose run is the ci-pass verdict, and localCIContext
+// the commit status the runner posts for the same commit.
+const (
+	ciWorkflow     = "Main Workflow"
+	localCIContext = "local-ci"
+	stateFailure   = "failure"
+	stateSuccess   = "success"
+)
+
+type statusEvent struct {
+	State      string `json:"state"`
+	Context    string `json:"context"`
+	SHA        string `json:"sha"`
+	Repository struct {
+		Name  string `json:"name"`
+		Owner struct {
+			Login string `json:"login"`
+		} `json:"owner"`
+	} `json:"repository"`
+}
+
+// statusWebhook records the local-ci verdict of a commit; other statuses and
+// pending ones are ignored.
+func (a *Webhook) statusWebhook(
+	w http.ResponseWriter,
+	r *http.Request,
+	body []byte,
+) {
+	var event statusEvent
+	if err := json.Unmarshal(body, &event); err != nil {
+		http.Error(w, "bad request", http.StatusBadRequest)
+		return
+	}
+	if event.Context != localCIContext || event.SHA == "" ||
+		(event.State != stateSuccess && event.State != stateFailure) {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	err := a.Jobs.RecordLocalCI(r.Context(), event.Repository.Owner.Login,
+		event.Repository.Name, event.SHA, event.State == stateSuccess)
+	if err != nil {
+		a.Logger.ErrorContext(r.Context(), "github webhook: recording local-ci failed",
+			"error", err, "sha", event.SHA)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 type workflowRunEvent struct {
 	Action      string `json:"action"`
 	WorkflowRun struct {
+		Name       string `json:"name"`
+		Event      string `json:"event"`
 		Conclusion string `json:"conclusion"`
 		HeadBranch string `json:"head_branch"`
+		HeadSHA    string `json:"head_sha"`
 		Actor      struct {
 			Type string `json:"type"`
 		} `json:"actor"`
@@ -112,7 +166,19 @@ func (a *Webhook) workflowRunWebhook(
 		return
 	}
 	run := event.WorkflowRun
-	if event.Action != "completed" || run.Conclusion != "failure" {
+	if event.Action == "completed" && run.Name == ciWorkflow &&
+		run.Event == "pull_request" && run.HeadSHA != "" &&
+		(run.Conclusion == stateSuccess || run.Conclusion == stateFailure) {
+		err := a.Jobs.RecordCIPass(r.Context(), event.Repository.Owner.Login,
+			event.Repository.Name, run.HeadSHA, run.Conclusion == stateSuccess)
+		if err != nil {
+			a.Logger.ErrorContext(r.Context(), "github webhook: recording ci-pass failed",
+				"error", err, "sha", run.HeadSHA)
+			http.Error(w, "internal error", http.StatusInternalServerError)
+			return
+		}
+	}
+	if event.Action != "completed" || run.Conclusion != stateFailure {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}

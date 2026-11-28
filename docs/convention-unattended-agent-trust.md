@@ -9,8 +9,8 @@
 
 - **Moving a task to Ready is the approval an unattended run relies on.** On
   the factory board a human or an agent account may do it; the move is recorded
-  as a comment naming the actor. Agents file into Backlog, except bugs and retro findings (labels `bug`, `factory-retro`; sandbox reports carry `bug`), which
-  `factory_create_task` files straight into Ready. Features and epics move to Ready only
+  as a comment naming the actor. Agents file into Backlog, except bugs, retro and routine findings (labels `bug`, `factory-retro`, `routine-found`), which
+  `factory_create_task` creates in Ready, or into the `status` (Backlog or Ready) they pass. The runner's sandbox reports start in Ready at P1, ahead of other work. Features and epics move to Ready only
   when the owner has said so. `routine-feedback` items stay in Backlog until
   then. On GitHub, only a human moves an issue to Ready.
 - **A self-fixing agent re-queues its own work.** When the only thing that
@@ -47,8 +47,7 @@ a manual merge until the host arms them.
   ([`convention-feature-review-policy`](convention-feature-review-policy.md)); the Ready
   move and the author checks above are the only human gates before they ship.
 - **Standing exception: a sandbox-gap fix.** A job may also push a second
-  branch `agent/sandbox-<slug>` that changes only `factory-runner/Containerfile` (gone since jobs run on wardcase's base image; tools now come from `flake.nix`), <!-- historical -->
-  every install pinned to a version. The runner opens its own auto-merging PR
+  branch `agent/sandbox-<slug>` that changes only the target repo's `flake.nix` and `flake.lock` (the lock is the pin; a repo without a flake gets a new one). The runner opens its own auto-merging PR
   without a human Ready move; any other change in that branch is refused.
   A refused fix goes back to the agent with the reason, and a valid fix is the
   job's output when its own branch has no commits.

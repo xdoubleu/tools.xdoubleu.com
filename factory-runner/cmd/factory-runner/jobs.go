@@ -57,6 +57,7 @@ func newJobRunner(
 	jobs := &runner.JobRunner{
 		NoCIGrace: 0,
 		OpenChat:  nil,
+		ChatOrder: cfg.ChatOrder,
 		API:       runner.NewClient(cfg.Server, Release),
 		Token:     token,
 		// Read each time, so `config repos add` takes effect without a restart.
@@ -70,7 +71,12 @@ func newJobRunner(
 			Run:        nil,
 			RunWithEnv: nil,
 		},
-		Sandbox:       box,
+		Sandbox: box,
+		Preflight: runner.Preflights(
+			runner.FilePressurePreflight(runner.SystemFiles),
+			runner.NixStorePreflight(box.NixStore),
+		),
+		StopVMs:       box.StopRuns,
 		Paused:        a.holdClaims,
 		MaxJobs:       a.maxJobs,
 		Mode:          a.mode,
@@ -91,6 +97,7 @@ func newJobRunner(
 		DiskFree:         func() (uint64, error) { return diskFree(dataDir) },
 		Secrets:          []string{token},
 		GitHub:           runner.NewGitHubClient(),
+		LocalCI:          true,
 		ServerURL:        cfg.Server,
 		PublishRetry:     0,
 		CheckInEvery:     0,

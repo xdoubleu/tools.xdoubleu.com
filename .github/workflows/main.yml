@@ -34,6 +34,8 @@ jobs:
       config_grafana: ${{ steps.filter.outputs.config_grafana }}
       grafana_dockerfile: ${{ steps.proto-workflows.outputs.grafana_dockerfile }}
       flake: ${{ steps.proto-workflows.outputs.flake }}
+      # Anything baked into the api image: build-api and the macOS builds it bundles.
+      deployable: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.api == 'true' || steps.filter.outputs.web == 'true' || steps.proto-workflows.outputs.proto == 'true' || steps.filter.outputs.kobo_gateway == 'true' || steps.proto-workflows.outputs.selfupdate == 'true' || steps.filter.outputs.factory_runner == 'true' || steps.proto-workflows.outputs.wardcase == 'true' || steps.filter.outputs.config_api == 'true' || steps.proto-workflows.outputs.workflows == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # 'every' makes '!api/**/*.md' mean "and isn't an api/ doc"; under the
@@ -62,7 +64,7 @@ jobs:
             # Config-only changes still need a fresh :<sha> image for Kamal to deploy.
             config_api:
               - 'config/deploy.api.yml'
-            # Also gates build-grafana and api-lint's `make lint/kamal-secrets`.
+            # Also gates build-grafana and the api workflow's `make lint/kamal-secrets`.
             config_grafana:
               - 'config/deploy.grafana.yml'
       # Positive-only multi-pattern filters need 'some': under 'every' they
@@ -119,14 +121,7 @@ jobs:
       (needs.proto-check.result == 'success' || needs.proto-check.result == 'skipped') &&
       needs.build-kobo-gateway.result == 'success' &&
       needs.build-factory-runner.result == 'success' &&
-      (github.event_name == 'workflow_dispatch' ||
-      needs.changes.outputs.api == 'true' ||
-      needs.changes.outputs.web == 'true' ||
-      needs.changes.outputs.proto == 'true' ||
-      needs.changes.outputs.kobo_gateway == 'true' ||
-      needs.changes.outputs.factory_runner == 'true' ||
-      needs.changes.outputs.config_api == 'true' ||
-      needs.changes.outputs.workflows == 'true')
+      needs.changes.outputs.deployable == 'true'
     name: Build API Workflow
     permissions:
       contents: read
@@ -156,14 +151,7 @@ jobs:
     needs: changes
     if: |
       always() &&
-      (github.event_name == 'workflow_dispatch' ||
-      needs.changes.outputs.api == 'true' ||
-      needs.changes.outputs.web == 'true' ||
-      needs.changes.outputs.proto == 'true' ||
-      needs.changes.outputs.kobo_gateway == 'true' ||
-      needs.changes.outputs.factory_runner == 'true' ||
-      needs.changes.outputs.config_api == 'true' ||
-      needs.changes.outputs.workflows == 'true')
+      needs.changes.outputs.deployable == 'true'
     name: Build Kobo Gateway Workflow
     uses: ./.github/workflows/build-kobo-gateway.yml
     secrets: inherit
@@ -173,14 +161,7 @@ jobs:
     needs: changes
     if: |
       always() &&
-      (github.event_name == 'workflow_dispatch' ||
-      needs.changes.outputs.api == 'true' ||
-      needs.changes.outputs.web == 'true' ||
-      needs.changes.outputs.proto == 'true' ||
-      needs.changes.outputs.kobo_gateway == 'true' ||
-      needs.changes.outputs.factory_runner == 'true' ||
-      needs.changes.outputs.config_api == 'true' ||
-      needs.changes.outputs.workflows == 'true')
+      needs.changes.outputs.deployable == 'true'
     name: Build Factory Runner Workflow
     uses: ./.github/workflows/build-factory-runner.yml
     # The job-image job pushes the image to GHCR on main.
@@ -189,94 +170,56 @@ jobs:
       packages: write
     secrets: inherit
 
-  api-lint:
+  api:
     needs: changes
     if: |
-      github.event_name != 'push' &&
-      (github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'workflow_dispatch' ||
       needs.changes.outputs.api == 'true' ||
       needs.changes.outputs.proto == 'true' ||
       needs.changes.outputs.config_api == 'true' ||
       needs.changes.outputs.config_grafana == 'true' ||
-      needs.changes.outputs.workflows == 'true')
-    name: API Lint Workflow
-    uses: ./.github/workflows/api-lint.yml
-    secrets: inherit
-
-  web-lint:
-    needs: changes
-    if: |
-      github.event_name != 'push' &&
-      (github.event_name == 'workflow_dispatch' ||
-      needs.changes.outputs.web == 'true' ||
-      needs.changes.outputs.proto == 'true' ||
-      needs.changes.outputs.workflows == 'true')
-    name: Web Lint Workflow
-    uses: ./.github/workflows/web-lint.yml
-    secrets: inherit
-
-  kobo-gateway-lint:
-    needs: changes
-    if: |
-      github.event_name != 'push' &&
-      (github.event_name == 'workflow_dispatch' ||
-      needs.changes.outputs.kobo_gateway == 'true' ||
-      needs.changes.outputs.workflows == 'true')
-    name: Kobo Gateway Lint Workflow
-    uses: ./.github/workflows/kobo-gateway-lint.yml
-    secrets: inherit
-
-  factory-runner-lint:
-    needs: changes
-    if: |
-      github.event_name != 'push' &&
-      (github.event_name == 'workflow_dispatch' ||
-      needs.changes.outputs.factory_runner == 'true' ||
-      needs.changes.outputs.workflows == 'true')
-    name: Factory Runner Lint Workflow
-    uses: ./.github/workflows/factory-runner-lint.yml
-    secrets: inherit
-
-  api-test:
-    needs: changes
-    if: |
-      github.event_name == 'workflow_dispatch' ||
-      needs.changes.outputs.api == 'true' ||
-      needs.changes.outputs.proto == 'true' ||
       needs.changes.outputs.workflows == 'true'
-    name: API Test Workflow
-    uses: ./.github/workflows/api-test.yml
+    name: API Workflow
+    uses: ./.github/workflows/api.yml
+    with:
+      lint: ${{ github.event_name != 'push' }}
     secrets: inherit
 
-  web-test:
+  web:
     needs: changes
     if: |
       github.event_name == 'workflow_dispatch' ||
       needs.changes.outputs.web == 'true' ||
       needs.changes.outputs.proto == 'true' ||
       needs.changes.outputs.workflows == 'true'
-    name: Web Test Workflow
-    uses: ./.github/workflows/web-test.yml
+    name: Web Workflow
+    uses: ./.github/workflows/web.yml
+    with:
+      lint: ${{ github.event_name != 'push' }}
     secrets: inherit
 
-  kobo-gateway-test:
+  kobo-gateway:
     needs: changes
     if: |
       github.event_name == 'workflow_dispatch' ||
       needs.changes.outputs.kobo_gateway == 'true' ||
       needs.changes.outputs.workflows == 'true'
-    name: Kobo Gateway Test Workflow
-    uses: ./.github/workflows/kobo-gateway-test.yml
+    name: Kobo Gateway Workflow
+    uses: ./.github/workflows/kobo-gateway.yml
+    with:
+      lint: ${{ github.event_name != 'push' }}
     secrets: inherit
 
-  factory-runner-test:
+  factory-runner:
     needs: changes
     if: |
       github.event_name == 'workflow_dispatch' ||
       needs.changes.outputs.factory_runner == 'true' ||
       needs.changes.outputs.workflows == 'true'
-    name: Factory Runner Test Workflow
-    uses: ./.github/workflows/factory-runner-test.yml
+    name: Factory Runner Workflow
+    uses: ./.github/workflows/factory-runner.yml
+    with:
+      lint: ${{ github.event_name != 'push' }}
     secrets: inherit
 
   # Pre-merge gate: infra-apply would not fail on a malformed prometheus.yml
@@ -298,38 +241,10 @@ jobs:
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
         with:
           # renovate: datasource=github-releases depName=opentofu/opentofu
-          tofu_version: 1.13.9
+          tofu_version: v1.13.10
           tofu_wrapper: false
       - name: make lint/infra
         run: make lint/infra
-
-  # Unconditional: a conflict marker can land in any file type.
-  conflict-markers:
-    if: github.event_name != 'push'
-    name: Conflict Marker Lint
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: make lint/conflict-markers
-        run: make lint/conflict-markers
-
-  # Unconditional: workflow edits can land alongside any change.
-  workflow-lint:
-    if: github.event_name != 'push'
-    name: GitHub Actions Workflow Lint
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: make lint/workflows
-        run: make lint/workflows
-      - name: make lint/script-modes
-        run: make lint/script-modes
-      - name: make lint/deploy-version
-        run: make lint/deploy-version
 
   # The flake is the toolchain CI and the job image will share. The image builds it
   # for arm64; this builds the x86_64-linux shell, so a broken lock fails here first.
@@ -350,22 +265,11 @@ jobs:
       - name: make flake/build
         run: make flake/build
 
-  # Unconditional: invalid frontmatter makes harnesses silently drop a skill.
-  skills-lint:
-    if: github.event_name != 'push'
-    name: Agent Skill Frontmatter Lint
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: make lint/skills
-        run: make lint/skills
-
-  # Also runs on push: PRs merged off the same base can each pass a word
-  # budget and overrun it together. BASE_REF=HEAD leaves only the budgets.
-  docs-lint:
-    name: Docs and Comments Lint
+  # Cheap repo-wide checks in one job. Unconditional: conflict markers, workflow
+  # edits and skill frontmatter can land alongside any change. Docs budgets also
+  # run on push: PRs merged off the same base can each pass and overrun together.
+  repo-checks:
+    name: Repo Checks
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -375,12 +279,36 @@ jobs:
           fetch-depth: 0
       - name: make lint/docs
         run: make lint/docs
-        env:
-          BASE_REF: ${{ github.event_name == 'push' && 'HEAD' || format('origin/{0}', github.base_ref) }}
       - name: make lint/docs/test
+        if: ${{ !cancelled() }}
         run: make lint/docs/test
+      - name: make lint/conflict-markers
+        if: ${{ !cancelled() && github.event_name != 'push' }}
+        run: make lint/conflict-markers
+      - name: make lint/workflows
+        if: ${{ !cancelled() && github.event_name != 'push' }}
+        run: make lint/workflows
+      - name: make lint/script-modes
+        if: ${{ !cancelled() && github.event_name != 'push' }}
+        run: make lint/script-modes
+      - name: make lint/deploy-version
+        if: ${{ !cancelled() && github.event_name != 'push' }}
+        run: make lint/deploy-version
+      - name: make lint/skills
+        if: ${{ !cancelled() && github.event_name != 'push' }}
+        run: make lint/skills
+      # A feature PR must carry the gate's evidence in its body → docs/convention-feature-review-policy.md
+      - name: Feature gate evidence
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: ./scripts/check_feature_gate.sh
+        env:
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+      - name: Test the feature gate check
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: ./scripts/test_check_feature_gate.sh
 
-  # PRs merged off the same base can each pass api-lint's migration check
+  # PRs merged off the same base can each pass the api lint's migration check
   # and collide on main; goose then refuses the duplicate and the api won't
   # start. BASE_REF=HEAD leaves only the duplicate-version check.
   migration-versions:
@@ -397,23 +325,6 @@ jobs:
         env:
           BASE_REF: HEAD
 
-  # A feature PR must carry the gate's evidence in its body → docs/convention-feature-review-policy.md
-  feature-gate:
-    name: Feature Gate Evidence
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Check evidence
-        run: ./scripts/check_feature_gate.sh
-        env:
-          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-      - name: Test the check
-        run: ./scripts/test_check_feature_gate.sh
-
   ci-pass:
     needs:
       [
@@ -422,20 +333,12 @@ jobs:
         build-grafana,
         build-kobo-gateway,
         build-factory-runner,
-        api-lint,
-        web-lint,
-        kobo-gateway-lint,
-        factory-runner-lint,
+        api,
+        web,
+        kobo-gateway,
+        factory-runner,
         infra-lint,
-        api-test,
-        web-test,
-        kobo-gateway-test,
-        factory-runner-test,
-        conflict-markers,
-        workflow-lint,
-        skills-lint,
-        docs-lint,
-        feature-gate,
+        repo-checks,
         flake,
       ]
     if: always() && github.event_name != 'push'
@@ -560,23 +463,6 @@ jobs:
             exit 1
           fi
 
-      # One-time cutover (ADR-0034): kamal-proxy rejects a second root service,
-      # so the retired web service must go before api takes the root path.
-      # Idempotent; delete once it has run on main.
-      - name: Remove the retired web service
-        if: steps.version.outputs.api != 'skip'
-        env:
-          KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
-        run: |
-          ssh "deploy@$KAMAL_SERVER_IP" 'bash -s' <<'REMOTE'
-          set -u
-          ids=$(docker ps -aq --filter label=service=tools-xdoubleu-com-web)
-          [ -z "$ids" ] || docker rm -f $ids
-          for name in $(docker exec kamal-proxy kamal-proxy list | grep -o 'tools-xdoubleu-com-web[A-Za-z0-9_-]*' | sort -u); do
-            docker exec kamal-proxy kamal-proxy remove "$name"
-          done
-          REMOTE
-
       # Kamal evaluates config/deploy.*.yml as ERB with the env below; --version
       # is the resolved commit's full SHA, which the build jobs tag with.
       - name: Deploy api via Kamal
@@ -690,7 +576,7 @@ jobs:
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
         with:
           # renovate: datasource=github-releases depName=opentofu/opentofu
-          tofu_version: 1.13.9
+          tofu_version: v1.13.10
 
       # Same key as deploy-kamal; already authorized for Tofu's provisioners.
       - name: Load the deploy SSH key

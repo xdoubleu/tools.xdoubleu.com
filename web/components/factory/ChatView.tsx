@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Chat } from '@/lib/gen/factory/v1/factory_pb'
-import { stateLabel } from '@/lib/factory/chat'
+import { harnessEnum, pendingAsk, stateLabel } from '@/lib/factory/chat'
 import { useChatSocket } from '@/hooks/useChatSocket'
 import { useChatActions } from '@/hooks/useFactory'
 import ChatTranscript from '@/components/factory/ChatTranscript'
@@ -23,7 +23,7 @@ interface ChatViewProps {
 /** One chat: the streamed transcript, a composer pinned above the keyboard, and Close. */
 export default function ChatView({ id, chat, onLeave }: ChatViewProps) {
   const { transcript, state, connected } = useChatSocket(id)
-  const { send, answer, close } = useChatActions()
+  const { send, answer, switchTo, close } = useChatActions()
   const [text, setText] = useState('')
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -33,12 +33,41 @@ export default function ChatView({ id, chat, onLeave }: ChatViewProps) {
 
   const current = state || chat?.state || ''
   const stopped = current === 'stopped'
-  const canSend = current === 'idle' || current === 'asking'
+  const canSend =
+    current === 'idle' || current === 'asking' || current === 'limited' || current === 'paused'
   const items = transcript.items.length
 
   useEffect(() => {
     bottom.current?.scrollIntoView?.({ block: 'end' })
   }, [items, transcript.items[items - 1]])
+
+  // The page also grows after a render (the shell's header mounts late): stay at the bottom unless scrolled up.
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return
+    const root = document.documentElement
+    let height = root.scrollHeight
+    const observer = new ResizeObserver(() => {
+      const atBottom = window.innerHeight + window.scrollY >= height - 64
+      height = root.scrollHeight
+      if (atBottom) bottom.current?.scrollIntoView?.({ block: 'end' })
+    })
+    observer.observe(document.body)
+    return () => observer.disconnect()
+  }, [])
+
+  const question = pendingAsk(transcript.items)
+
+  const answerAsk = async (askId: number, text: string) => {
+    await answer(id, text, askId)
+  }
+
+  const switchHarness = async (harness: string) => {
+    await switchTo(id, harnessEnum(harness))
+  }
+
+  const retry = async () => {
+    await send(id, 'Continue.')
+  }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -47,7 +76,7 @@ export default function ChatView({ id, chat, onLeave }: ChatViewProps) {
     setPending(true)
     setFailed(false)
     try {
-      await (current === 'asking' ? answer(id, body) : send(id, body))
+      await (current === 'asking' ? answer(id, body, question) : send(id, body))
       setText('')
     } catch {
       setFailed(true)
@@ -98,7 +127,13 @@ export default function ChatView({ id, chat, onLeave }: ChatViewProps) {
           {current === '' ? 'Starting…' : 'Ready. Say what you want done.'}
         </p>
       )}
-      <ChatTranscript items={transcript.items} />
+      <ChatTranscript
+        items={transcript.items}
+        open={!stopped}
+        onAnswer={answerAsk}
+        onSwitch={switchHarness}
+        onRetry={retry}
+      />
       {stopped && (
         <Card variant="inset" padding="md" className="mt-4 space-y-2" data-testid="chat-report">
           <SectionHeading>Left behind</SectionHeading>
@@ -108,26 +143,33 @@ export default function ChatView({ id, chat, onLeave }: ChatViewProps) {
           </Button>
         </Card>
       )}
-      <div ref={bottom} />
       {!stopped && (
         <form
           onSubmit={(e) => void submit(e)}
           className="sticky bottom-[calc(var(--tab-bar-height)+env(safe-area-inset-bottom))] mt-4 space-y-2 bg-bg py-2 lg:bottom-0"
         >
           {failed && <Alert tone="danger">That didn&apos;t go through. Try again.</Alert>}
-          <Textarea
-            aria-label={current === 'asking' ? 'Your answer' : 'Message'}
-            rows={2}
-            value={text}
-            disabled={!canSend || pending}
-            placeholder={canSend ? 'Message the agent' : stateLabel(current)}
-            onChange={(e) => setText(e.target.value)}
-          />
-          <Button type="submit" disabled={!canSend || pending || text.trim() === ''}>
-            {current === 'asking' ? 'Answer' : 'Send'}
-          </Button>
+          <div className="flex items-end gap-2">
+            <Textarea
+              aria-label={current === 'asking' ? 'Your answer' : 'Message'}
+              rows={2}
+              className="flex-1"
+              value={text}
+              disabled={!canSend || pending}
+              placeholder={canSend ? 'Message the agent' : stateLabel(current)}
+              onChange={(e) => setText(e.target.value)}
+            />
+            <Button type="submit" disabled={!canSend || pending || text.trim() === ''}>
+              {current === 'asking' ? 'Answer' : 'Send'}
+            </Button>
+          </div>
         </form>
       )}
+      {/* After the composer, with the shell's bottom padding as margin, so the newest item clears it. */}
+      <div
+        ref={bottom}
+        className="scroll-mb-[calc(var(--tab-bar-height)+env(safe-area-inset-bottom)+1.5rem)] lg:scroll-mb-6"
+      />
       <ConfirmDialog
         open={closing}
         onOpenChange={setClosing}

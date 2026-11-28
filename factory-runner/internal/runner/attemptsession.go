@@ -41,15 +41,24 @@ func (l *jobLoop) exec(
 		return l.session.Exec(ctx, command, prompt, log) //nolint:wrapcheck // as Exec
 	}
 	box, _ := l.r.Sandbox.(SessionSandbox)
+	marketplaces, mkErr := session.DeviceMarketplaces()
+	if mkErr != nil {
+		l.note("The device's skill marketplaces are unreadable, so the job runs without: " +
+			mkErr.Error())
+	}
 	api := l.r.Sessions(session.Options{
 		Box: box, Secrets: l.sessionSecrets(),
 		StateDir: filepath.Join(l.r.DataDir, "attempts"), TempDir: "",
-		Out: log, Notes: log, GH: nil,
+		Out: log, Notes: log, GH: nil, Marketplaces: marketplaces,
+		Credentials: nil, CredentialProvider: nil,
 	})
 	req := l.sessionRequest(prompt)
 	res, err := api.Run(ctx, req)
 	if err != nil {
 		return res.ExitCode, fmt.Errorf("run the session: %w", err)
+	}
+	for _, m := range res.Marketplaces {
+		l.note("Skills marketplace " + m.Name + " at " + m.Commit)
 	}
 	if res.Continued {
 		l.note("The Claude usage limit was reached; the work continued on " +
@@ -85,9 +94,12 @@ func (l *jobLoop) sessionRequest(prompt string) session.Request {
 
 // board is the job's own board account, or nil for a job without one.
 func (l *jobLoop) board() *session.Board {
-	if l.job.MCPClientID == "" || l.job.MCPClientSecret == "" {
+	if !l.job.hasBoard() {
+		l.r.Log.Warn("the job has no board credentials; its board tools are unavailable",
+			"job", l.job.ID)
 		return nil
 	}
+	l.r.Log.Info("attaching the board MCP server", "job", l.job.ID)
 	//nolint:exhaustruct // the token cache starts empty
 	source := &MCPTokenSource{
 		ServerURL: l.r.ServerURL, ClientID: l.job.MCPClientID,

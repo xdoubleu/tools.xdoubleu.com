@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/wardcase/internal/ward"
 	"tools.xdoubleu.com/wardcase/session"
 	"tools.xdoubleu.com/wardcase/vm"
 )
@@ -82,6 +83,8 @@ func TestACallerWithNoCheckoutRunsASessionFromAURLAndBranch(t *testing.T) {
 		return 0
 	}}
 	r := session.New(session.Options{
+		Marketplaces: nil,
+		Credentials:  nil, CredentialProvider: nil,
 		Box: box, Secrets: secrets{"anthropic": "oat"}, StateDir: t.TempDir(),
 		TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
 	})
@@ -101,6 +104,8 @@ func TestACallerWithNoCheckoutRunsASessionFromAURLAndBranch(t *testing.T) {
 
 func TestARequestWithoutAPromptFails(t *testing.T) {
 	r := session.New(session.Options{
+		Marketplaces: nil,
+		Credentials:  nil, CredentialProvider: nil,
 		Box: &fakeBox{runs: 0, cmds: nil, act: nil}, Secrets: secrets{},
 		StateDir: t.TempDir(), TempDir: "", Out: nil, Notes: nil, GH: nil,
 	})
@@ -126,6 +131,8 @@ func TestASessionRunsInAnExistingCheckoutOnItsBranchAndResumes(t *testing.T) {
 		return 0
 	}}
 	r := session.New(session.Options{
+		Marketplaces: nil,
+		Credentials:  nil, CredentialProvider: nil,
 		Box: box, Secrets: secrets{"anthropic": "oat"}, StateDir: t.TempDir(),
 		TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
 	})
@@ -148,6 +155,8 @@ func TestAnExistingCheckoutOnAnotherBranchFails(t *testing.T) {
 	git(t, dir, "init", "-q", "-b", "main")
 	git(t, dir, "commit", "-q", "--allow-empty", "-m", "init")
 	r := session.New(session.Options{
+		Marketplaces: nil,
+		Credentials:  nil, CredentialProvider: nil,
 		Box: &fakeBox{runs: 0, cmds: nil, act: nil}, Secrets: secrets{},
 		StateDir: t.TempDir(), TempDir: "", Out: nil, Notes: nil, GH: nil,
 	})
@@ -174,6 +183,8 @@ func TestAnExistingCheckoutKeepsItsWorkAndOverflows(t *testing.T) {
 		return 0
 	}
 	r := session.New(session.Options{
+		Marketplaces: nil,
+		Credentials:  nil, CredentialProvider: nil,
 		Box: box, Secrets: secrets{"anthropic": "oat", "openrouter": "k"},
 		StateDir: t.TempDir(), TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
 	})
@@ -192,6 +203,8 @@ func TestAnExistingCheckoutKeepsItsWorkAndOverflows(t *testing.T) {
 
 func TestAnExistingDirThatIsNotACheckoutOrIsDetachedFails(t *testing.T) {
 	r := session.New(session.Options{
+		Marketplaces: nil,
+		Credentials:  nil, CredentialProvider: nil,
 		Box: &fakeBox{runs: 0, cmds: nil, act: nil}, Secrets: secrets{},
 		StateDir: t.TempDir(), TempDir: "", Out: nil, Notes: nil, GH: nil,
 	})
@@ -217,6 +230,8 @@ func TestAnExtraReachesTheVM(t *testing.T) {
 		return 0
 	}}
 	r := session.New(session.Options{
+		Marketplaces: nil,
+		Credentials:  nil, CredentialProvider: nil,
 		Box: box, Secrets: secrets{"anthropic": "oat"}, StateDir: t.TempDir(),
 		TempDir: "", Out: nil, Notes: nil, GH: nil,
 	})
@@ -235,4 +250,83 @@ func TestAnExtraReachesTheVM(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "j", spec.Env["FACTORY_JOB"])
 	assert.Equal(t, out, spec.OutcomeDir)
+}
+
+func TestDeviceMarketplacesReadTheDeviceConfig(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	got, err := session.DeviceMarketplaces()
+	require.NoError(t, err)
+	assert.Empty(t, got, "no config, no marketplaces")
+
+	dir := filepath.Join(home, ".config", "wardcase")
+	require.NoError(t, os.MkdirAll(dir, 0o750))
+	body := "[[marketplace]]\nname = \"skills\"\nurl = \"https://h/s\"\n" +
+		"plugins = [\"dev\"]\n"
+	cfg := filepath.Join(dir, "config.toml")
+	require.NoError(t, os.WriteFile(cfg, []byte(body), 0o600))
+	got, err = session.DeviceMarketplaces()
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	assert.Equal(t, "skills", got[0].Name)
+
+	require.NoError(t, os.WriteFile(cfg, []byte("x ="), 0o600))
+	_, err = session.DeviceMarketplaces()
+	assert.Error(t, err)
+}
+
+type noSession struct{}
+
+func (noSession) Token(context.Context, session.Credential) (string, error) {
+	return "", ward.ErrNotSignedIn
+}
+func (noSession) Reject(session.Credential) {}
+
+func TestASessionReportsTheCredentialsTheHostCouldNotGive(t *testing.T) {
+	dir := t.TempDir()
+	git(t, dir, "init", "-q", "-b", "main")
+	git(t, dir, "commit", "-q", "--allow-empty", "-m", "init")
+	ok := func(vm.SandboxSpec, io.Writer) int { return 0 }
+	box := &fakeBox{runs: 0, cmds: nil, act: ok}
+	r := session.New(session.Options{
+		Marketplaces: nil,
+		Credentials: []session.Credential{{
+			Name: "gh", Host: "api.github.com", Source: "gh", Allow: nil, Deny: nil,
+			Jobs: true,
+		}},
+		CredentialProvider: noSession{},
+		Box:                box,
+		Secrets:            secrets{"anthropic": "oat"}, StateDir: t.TempDir(),
+		TempDir: "", Out: nil, Notes: nil, GH: nil,
+	})
+
+	res, err := r.Run(context.Background(), session.Request{
+		Dir: dir, URL: "", Base: "", Branch: "main", Token: "", Prompt: "p",
+		Harness: session.Claude, Overflow: "", Fallback: "", OpenCodeModel: "",
+		ResumeID: "", Extra: nil,
+	})
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"gh"}, res.MissingCredentials)
+}
+
+func TestDeviceCredentialsReadTheDeviceConfig(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	got, err := session.DeviceCredentials()
+	require.NoError(t, err)
+	assert.Empty(t, got)
+
+	dir := filepath.Join(home, ".config", "wardcase")
+	require.NoError(t, os.MkdirAll(dir, 0o750))
+	cfg := filepath.Join(dir, "config.toml")
+	body := "[[credential]]\nname = \"gh\"\nhost = \"api.github.com\"\nsource = \"gh\"\n"
+	require.NoError(t, os.WriteFile(cfg, []byte(body), 0o600))
+	got, err = session.DeviceCredentials()
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+
+	require.NoError(t, os.WriteFile(cfg, []byte("x ="), 0o600))
+	_, err = session.DeviceCredentials()
+	assert.Error(t, err)
 }

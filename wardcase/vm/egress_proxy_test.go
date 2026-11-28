@@ -51,6 +51,8 @@ func proxyFor(
 	t.Helper()
 	up := newUpstream(t)
 	cfg := vm.EgressConfig{
+		Credentials: nil,
+		FetchHosts:  nil, Dial: nil,
 		Server:        up.srv.URL,
 		MCPToken:      func(context.Context) (string, error) { return "mcp-token", nil },
 		OpenRouterKey: func() (string, error) { return "real-or-key", nil },
@@ -160,7 +162,7 @@ func TestEverythingElseIsRefusedAndNeverReachesAnUpstream(t *testing.T) {
 		rec := do(t, p, http.MethodGet, target, "", nil)
 		assert.Equal(t, http.StatusForbidden, rec.Code, target)
 	}
-	for _, m := range []string{http.MethodPut, http.MethodPatch, http.MethodConnect} {
+	for _, m := range []string{http.MethodPut, http.MethodPatch} {
 		assert.Equal(t, http.StatusMethodNotAllowed,
 			do(t, p, m, "/anthropic/v1/messages", "", nil).Code, m)
 	}
@@ -241,6 +243,8 @@ func TestResponsesStreamAsTheyArrive(t *testing.T) {
 	up := httptest.NewServer(http.HandlerFunc(events))
 	defer up.Close()
 	p, err := vm.NewEgressProxy(vm.EgressConfig{
+		Credentials: nil,
+		FetchHosts:  nil, Dial: nil,
 		Server: "", MCPToken: nil, OpenRouterKey: nil, OpenAIKey: nil,
 		GeminiKey: nil, MCPServers: nil,
 		MCPRejected: nil,
@@ -266,6 +270,8 @@ func TestResponsesStreamAsTheyArrive(t *testing.T) {
 
 func TestABadUpstreamBaseIsRejectedWhenBuildingTheProxy(t *testing.T) {
 	_, err := vm.NewEgressProxy(vm.EgressConfig{
+		Credentials: nil,
+		FetchHosts:  nil, Dial: nil,
 		Server: "", MCPToken: nil, OpenRouterKey: nil, OpenAIKey: nil,
 		GeminiKey: nil, MCPServers: nil,
 		MCPRejected: nil,
@@ -410,12 +416,14 @@ func TestAnMCPServerAnswering401TellsItsOwner(t *testing.T) {
 func TestABadMCPServerIsRefusedWhenBuildingTheProxy(t *testing.T) {
 	token := func(context.Context) (string, error) { return "t", nil }
 	for _, srv := range []vm.MCPServer{
-		{Name: "board", URL: "https://x.example/mcp", Token: token, Rejected: nil},
+		{Name: "tools-apps", URL: "https://x.example/mcp", Token: token, Rejected: nil},
 		{Name: "Bad Name", URL: "https://x.example/mcp", Token: token, Rejected: nil},
 		{Name: "ok", URL: "https://x.example/mcp", Token: nil, Rejected: nil},
 		{Name: "ok", URL: "not a url", Token: token, Rejected: nil},
 	} {
 		_, err := vm.NewEgressProxy(vm.EgressConfig{
+			Credentials: nil,
+			FetchHosts:  nil, Dial: nil,
 			MCPServers: []vm.MCPServer{srv}, Server: "", MCPToken: nil, OpenRouterKey: nil,
 			OpenAIKey: nil,
 			GeminiKey: nil, MCPRejected: nil, Transport: nil, Anthropic: "", OpenRouter: "",
@@ -474,4 +482,48 @@ func TestAnEmptyGeminiKeyIsUnavailable(t *testing.T) {
 	})
 	rec := do(t, p, http.MethodPost, "/gemini/v1beta/x", `{}`, nil)
 	assert.Equal(t, http.StatusBadGateway, rec.Code)
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) {
+	return f(r)
+}
+
+func TestTheGoProxyZipRedirectIsFollowedAtTheProxyOnlyForItsBlobStore(t *testing.T) {
+	var fetched []string
+	rt := roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		h := http.Header{}
+		if r.URL.Path == "/mod.zip" {
+			h.Set("Location", r.URL.Query().Get("to"))
+			return &http.Response{
+				StatusCode: http.StatusFound, Header: h, Request: r,
+				Body: io.NopCloser(strings.NewReader("")),
+			}, nil
+		}
+		fetched = append(fetched, r.URL.Host)
+		h.Set("Set-Cookie", "x=1")
+		return &http.Response{
+			StatusCode: http.StatusOK, Header: h, Request: r,
+			Body: io.NopCloser(strings.NewReader("zip-bytes")),
+		}, nil
+	})
+	p, _ := proxyFor(t, func(c *vm.EgressConfig) {
+		c.GoProxy = "https://proxy.example"
+		c.Transport = rt
+	})
+
+	rec := do(t, p, http.MethodGet,
+		"/goproxy/mod.zip?to=https://storage.googleapis.com/blob", "", nil)
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "zip-bytes", rec.Body.String())
+	assert.Empty(t, rec.Header().Get("Set-Cookie"))
+
+	for _, to := range []string{
+		"https://evil.example/blob", "http://storage.googleapis.com/blob",
+	} {
+		rec = do(t, p, http.MethodGet, "/goproxy/mod.zip?to="+to, "", nil)
+		assert.Equal(t, http.StatusFound, rec.Code, to)
+	}
+	assert.Equal(t, []string{"storage.googleapis.com"}, fetched)
 }

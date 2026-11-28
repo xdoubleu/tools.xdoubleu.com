@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -76,7 +77,10 @@ func TestAChatRunsInWardcaseWithTheBoardAccountAndStreamsTheTurn(t *testing.T) {
 	ended := s.waitEnded()
 	require.NoError(t, <-done)
 
-	assert.Equal(t, []string{"hello"}, agent.Prompts())
+	prompts := agent.Prompts()
+	require.Len(t, prompts, 1)
+	assert.Contains(t, prompts[0], "factory_chat_ask", "the instructions come first")
+	assert.True(t, strings.HasSuffix(prompts[0], "\n\nhello"), prompts[0])
 	var kinds []string
 	updates, _ = s.snapshot()
 	for _, u := range updates {
@@ -99,4 +103,68 @@ func TestAChatOnASandboxWithoutSessionsEndsWithTheReason(t *testing.T) {
 	ended := s.waitEnded()
 	require.NoError(t, <-done)
 	assert.Contains(t, ended[0], "cannot hold a chat's VM")
+}
+
+func TestALimitIsOfferedAndASwitchRequestContinuesTheChatSeeded(t *testing.T) {
+	remote := newRemote(t)
+	out, err := exec.Command(
+		"git", "-C", remote, "symbolic-ref", "--short", "HEAD").Output()
+	require.NoError(t, err)
+
+	s := newChatServer(t)
+	s.job.DefaultBranch = strings.TrimSpace(string(out))
+	agent := acptest.New()
+	agent.LimitError = "usage limit reached"
+	r := chatRunner(t, s, newFakeChat(), runner.OpenCode{Model: "vendor/model"})
+	r.OpenChat = nil
+	r.Sandbox = agentBox{agent: agent}
+	r.ChatOrder = []string{"opencode", "codex", "gemini"}
+	r.OpenRouterKey = func() (string, error) { return "or-key", nil }
+	r.Git = &runner.Git{
+		Dir: r.DataDir, RemoteURL: func(string, string) string { return remote },
+		Run: nil, RunWithEnv: nil,
+	}
+	done := runChat(t, r)
+	s.waitConns(1)
+
+	kinds := func() []string {
+		var ks []string
+		u, _ := s.snapshot()
+		for _, x := range u {
+			for _, e := range x.Events {
+				ks = append(ks, e.Kind)
+			}
+		}
+		return ks
+	}
+	s.say("user_message", "hello")
+	require.Eventually(t, func() bool { return slices.Contains(kinds(), "limited") },
+		5*time.Second, 5*time.Millisecond)
+	u, _ := s.snapshot()
+	var limited string
+	for _, x := range u {
+		for _, e := range x.Events {
+			if e.Kind == "limited" {
+				limited = e.Payload
+			}
+		}
+	}
+	assert.JSONEq(t, `{"next":"gemini","resets":null}`, limited)
+
+	agent.LimitError = ""
+	s.say("switch_request", `{"harness":"opencode","model":"vendor/other"}`)
+	require.Eventually(t, func() bool { return slices.Contains(kinds(), "switch") },
+		10*time.Second, 5*time.Millisecond)
+	s.say("user_message", "carry on")
+	require.Eventually(t, func() bool { return len(agent.Prompts()) >= 2 },
+		10*time.Second, 5*time.Millisecond)
+	s.say("stopped", "")
+	s.waitEnded()
+	require.NoError(t, <-done)
+
+	prompts := agent.Prompts()
+	last := prompts[len(prompts)-1]
+	assert.Contains(t, last, "hello", "the new harness is seeded with the summary")
+	assert.True(t, strings.HasSuffix(last, "carry on"), last)
+	assert.Contains(t, last, "factory_chat_ask", "and gets the instructions again")
 }

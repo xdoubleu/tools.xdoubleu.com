@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Issues: #1301, #1364, #1376, #1632, #1868, T-300, T-301
-- Affects: `scripts/diff_coverage.sh`, `api/Makefile`, `.github/workflows/*-test.yml`, `web/package.json`
+- Affects: `scripts/diff_coverage.sh`, `api/Makefile`, `.github/workflows/{api,web,kobo-gateway,factory-runner}.yml`, `web/package.json`
 
 ## Context
 
@@ -26,7 +26,9 @@ Gate on **lines changed vs `origin/main`**, locally and in CI. The test workflow
   are excluded.
 - Mutation testing (`make test/mutation/diff`, `npm run test:mutation:diff`,
   #1632) reuses the same diff scoping via `tools/diff_packages_go.py` /
-  `tools/diff_files_ts.py`; the module doesn't expose the changed-file list.
+  `tools/diff_files_ts.py`, built on `tools/diff_lines.py`, since the module
+  doesn't expose the changed-file list. `make lint/docs/test` runs them against
+  a scratch repo and checks that a helper error fails the targets.
 
 The gate's logic lives in its own module, `github.com/xdoubleu/diff-coverage`, so other repos
 (`check-in` first) can drop Codecov too. Threshold, base ref and include/exclude

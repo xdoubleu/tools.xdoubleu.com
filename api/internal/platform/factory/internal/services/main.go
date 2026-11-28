@@ -31,11 +31,12 @@ func New(
 		events: stores.Events, accounts: accounts, github: github, release: release,
 		deploys: newDeployCache(), now: time.Now,
 		say: say, runners: stores.Runners, settings: stores.Settings,
-		linked:      stores.Linked,
-		routines:    stores.Routines,
-		chats:       stores.Chats,
-		imageDigest: nil,
-		offlineMu:   sync.Mutex{}, alertedOffline: uuid.Nil, alertedStalled: uuid.Nil,
+		linked:       stores.Linked,
+		routines:     stores.Routines,
+		chats:        stores.Chats,
+		ciAgreements: stores.CI,
+		imageDigest:  nil,
+		offlineMu:    sync.Mutex{}, alertedOffline: uuid.Nil, alertedStalled: uuid.Nil,
 	}
 	return &Services{
 		Tasks:   tasks,
@@ -45,7 +46,7 @@ func New(
 		Board:   &BoardService{tasks: tasks, jobs: jobs},
 		Chats: &ChatService{
 			chats: stores.Chats, repos: stores.Repos, tasks: stores.Tasks,
-			runners: stores.Runners, now: time.Now,
+			runners: stores.Runners, now: time.Now, askPoll: askPollEvery,
 		},
 	}
 }

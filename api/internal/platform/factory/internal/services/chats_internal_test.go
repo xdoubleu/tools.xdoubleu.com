@@ -21,13 +21,15 @@ type memChats struct {
 	started  []models.ChatSession
 	claimed  map[uuid.UUID]bool
 	full     bool
+	// purgedBefore is the cutoff of the last PurgeClosed.
+	purgedBefore time.Time
 }
 
 func newMemChats() *memChats {
 	m := &memChats{
 		sessions: map[uuid.UUID]*models.ChatSession{},
 		events:   map[uuid.UUID][]models.ChatEvent{},
-		started:  nil, claimed: map[uuid.UUID]bool{}, full: false,
+		started:  nil, claimed: map[uuid.UUID]bool{}, full: false, purgedBefore: time.Time{},
 	}
 	return m
 }
@@ -77,11 +79,29 @@ func (m *memChats) Transition(
 	for _, f := range from {
 		if c.State == f {
 			c.State = to
+			if to != models.ChatLimited {
+				c.NextHarness, c.LimitResets = "", nil
+			}
 			out := *c
 			return &out, nil
 		}
 	}
 	return nil, database.ErrResourceConflict
+}
+
+func (m *memChats) Limit(
+	_ context.Context, id uuid.UUID, next string, resets *time.Time,
+) (*models.ChatSession, error) {
+	c, ok := m.sessions[id]
+	if !ok {
+		return nil, database.ErrResourceNotFound
+	}
+	if c.State == models.ChatStopped || c.State == models.ChatPaused {
+		return nil, database.ErrResourceConflict
+	}
+	c.State, c.NextHarness, c.LimitResets = models.ChatLimited, next, resets
+	out := *c
+	return &out, nil
 }
 
 func (m *memChats) Append(
@@ -111,6 +131,30 @@ func (m *memChats) After(
 		}
 	}
 	return out, nil
+}
+
+func (m *memChats) Ask(
+	ctx context.Context, id uuid.UUID, payload string,
+) (int, error) {
+	if err := m.Append(ctx, id, []models.ChatEventInput{
+		{Kind: models.ChatEventAsk, Payload: payload},
+	}); err != nil {
+		return 0, err
+	}
+	m.sessions[id].State = models.ChatAsking
+	return m.sessions[id].LastSeq, nil
+}
+
+func (m *memChats) ForJob(
+	_ context.Context, jobID uuid.UUID,
+) (*models.ChatSession, error) {
+	for _, c := range m.sessions {
+		if c.JobID == jobID {
+			out := *c
+			return &out, nil
+		}
+	}
+	return nil, database.ErrResourceNotFound
 }
 
 func (m *memChats) Stop(
@@ -149,6 +193,32 @@ func (m *memChats) ClaimFor(
 	return nil, database.ErrResourceNotFound
 }
 
+func (m *memChats) Pause(
+	_ context.Context, id uuid.UUID,
+) (*models.ChatSession, error) {
+	return m.Transition(context.Background(), id,
+		[]models.ChatState{models.ChatIdle}, models.ChatPaused)
+}
+
+func (m *memChats) Reopen(
+	_ context.Context, id uuid.UUID, _ string,
+) (*models.ChatSession, error) {
+	if m.full {
+		return nil, database.ErrResourceConflict
+	}
+	c, err := m.Transition(context.Background(), id,
+		[]models.ChatState{models.ChatPaused}, models.ChatWorking)
+	if err == nil {
+		delete(m.claimed, id)
+	}
+	return c, err
+}
+
+func (m *memChats) PurgeClosed(_ context.Context, before time.Time) (int, error) {
+	m.purgedBefore = before
+	return 0, nil
+}
+
 func (m *memChats) AppendReport(_ context.Context, id uuid.UUID, text string) error {
 	c, ok := m.sessions[id]
 	if !ok {
@@ -172,7 +242,15 @@ func (r chatRepos) Get(context.Context, uuid.UUID) (*models.Repo, error) {
 
 type chatTasks struct {
 	TaskStore
-	task models.Task
+	task     models.Task
+	comments *[]string
+}
+
+func (t chatTasks) AddComment(
+	_ context.Context, _ uuid.UUID, author, body string,
+) (*models.Comment, error) {
+	*t.comments = append(*t.comments, author+": "+body)
+	return nil, nil //nolint:nilnil // unused by the service
 }
 
 func (t chatTasks) Get(context.Context, uuid.UUID) (*models.Task, error) {
@@ -215,6 +293,7 @@ func withRunners(runners ...models.Runner) chatRunners {
 func withTask(task models.Task) chatTasks {
 	var t chatTasks
 	t.task = task
+	t.comments = new([]string)
 	return t
 }
 
@@ -240,7 +319,7 @@ func newChatEnv(t *testing.T) chatEnv {
 	repo.ID = uuid.New()
 	chats := newMemChats()
 	svc := &ChatService{
-		chats: chats, repos: nil, tasks: nil, runners: nil,
+		chats: chats, repos: nil, tasks: nil, runners: nil, askPoll: time.Millisecond,
 		now: func() time.Time { return now },
 	}
 	var repos chatRepos
@@ -386,19 +465,19 @@ func TestChatStopKeepsTheReportAndOnlyOnce(t *testing.T) {
 	ctx := context.Background()
 	s := e.start(t)
 
-	stopped, err := e.svc.Stop(ctx, e.admin, s.ID, "  left a branch  ")
+	stopped, err := e.svc.Stop(ctx, e.admin, s.ID, "  left a branch  ", "")
 
 	require.NoError(t, err)
 	assert.Equal(t, models.ChatStopped, stopped.State)
 	assert.Equal(t, "left a branch", stopped.Report)
-	_, err = e.svc.Stop(ctx, e.admin, s.ID, "")
+	_, err = e.svc.Stop(ctx, e.admin, s.ID, "", "")
 	assert.ErrorIs(t, err, ErrConflict)
 	assert.ErrorIs(t, e.svc.SendMessage(ctx, e.admin, s.ID, "hi"), ErrConflict)
-	_, err = e.svc.Stop(ctx, e.admin, s.ID, strings.Repeat("a", maxChatReportLen+1))
+	_, err = e.svc.Stop(ctx, e.admin, s.ID, strings.Repeat("a", maxChatReportLen+1), "")
 	assert.ErrorIs(t, err, ErrInvalid)
-	_, err = e.svc.Stop(ctx, e.admin, uuid.New(), "")
+	_, err = e.svc.Stop(ctx, e.admin, uuid.New(), "", "")
 	assert.ErrorIs(t, err, database.ErrResourceNotFound)
-	_, err = e.svc.Stop(ctx, chatActor("", false, false), s.ID, "")
+	_, err = e.svc.Stop(ctx, chatActor("", false, false), s.ID, "", "")
 	assert.ErrorIs(t, err, ErrForbidden)
 }
 
@@ -406,7 +485,7 @@ func TestChatListHidesStoppedWhenAskedTo(t *testing.T) {
 	e := newChatEnv(t)
 	ctx := context.Background()
 	live, gone := e.start(t), e.start(t)
-	_, err := e.svc.Stop(ctx, e.admin, gone.ID, "")
+	_, err := e.svc.Stop(ctx, e.admin, gone.ID, "", "")
 	require.NoError(t, err)
 
 	all, err := e.svc.List(ctx, e.admin, false)
@@ -464,7 +543,8 @@ func TestChatRecordEventsRules(t *testing.T) {
 	assert.ErrorIs(t, e.svc.RecordEvents(ctx, e.runner.ID, s.ID, "stopped", event),
 		ErrInvalid, "stopping is the person's call")
 	for _, kind := range []string{"", strings.Repeat("k", maxKindLen+1),
-		models.ChatEventMessage, models.ChatEventAnswer, models.ChatEventStopped} {
+		models.ChatEventMessage, models.ChatEventAnswer, models.ChatEventStopped,
+		models.ChatEventAsk, models.ChatEventAskAnswer} {
 		assert.ErrorIs(t, e.svc.RecordEvents(ctx, e.runner.ID, s.ID, "",
 			[]models.ChatEventInput{{Kind: kind, Payload: "x"}}), ErrInvalid, kind)
 	}
@@ -493,7 +573,7 @@ func TestChatRecordEventsRules(t *testing.T) {
 	assert.Len(t, e.chats.events[s.ID][0].Payload, maxEventBytes)
 	assert.Equal(t, models.ChatWorking, e.chats.sessions[s.ID].State)
 
-	_, err := e.svc.Stop(ctx, e.admin, s.ID, "")
+	_, err := e.svc.Stop(ctx, e.admin, s.ID, "", "")
 	require.NoError(t, err)
 	assert.ErrorIs(t, e.svc.RecordEvents(ctx, e.runner.ID, s.ID, "", event), ErrConflict)
 }
@@ -520,7 +600,7 @@ func TestChatEndStopsASessionTheRunnerEnded(t *testing.T) {
 func TestChatEndAddsToAPersonsReport(t *testing.T) {
 	e := newChatEnv(t)
 	s := e.start(t)
-	_, err := e.svc.Stop(context.Background(), e.admin, s.ID, "done for today")
+	_, err := e.svc.Stop(context.Background(), e.admin, s.ID, "done for today", "")
 	require.NoError(t, err)
 
 	stopped, err := e.svc.End(context.Background(), e.runner.ID, s.ID, "1 commit unpushed")
@@ -535,7 +615,7 @@ func TestChatEndAddsToAPersonsReport(t *testing.T) {
 func TestChatEndWithNothingLeftChangesNothing(t *testing.T) {
 	e := newChatEnv(t)
 	s := e.start(t)
-	_, err := e.svc.Stop(context.Background(), e.admin, s.ID, "bye")
+	_, err := e.svc.Stop(context.Background(), e.admin, s.ID, "bye", "")
 	require.NoError(t, err)
 
 	_, err = e.svc.End(context.Background(), e.runner.ID, s.ID, "")
@@ -553,4 +633,188 @@ func TestChatEndIsForTheirOwnRunnerOnly(t *testing.T) {
 	_, err := e.svc.End(context.Background(), uuid.New(), s.ID, "x")
 
 	require.ErrorIs(t, err, ErrForbidden)
+}
+
+func TestChatStopPostsTheSummaryOnTheTask(t *testing.T) {
+	e := newChatEnv(t)
+	ctx := context.Background()
+	in := startIn(e.repo.ID, e.runner.ID, models.HarnessClaudeCode)
+	in.TaskID = uuid.New()
+	s, err := e.svc.Start(ctx, e.admin, in)
+	require.NoError(t, err)
+
+	_, err = e.svc.Stop(ctx, e.admin, s.ID, "", strings.Repeat("a", maxChatReportLen+1))
+	require.ErrorIs(t, err, ErrInvalid)
+
+	_, err = e.svc.Stop(ctx, e.admin, s.ID, "", "  Did the thing.  ")
+
+	require.NoError(t, err)
+	comments := postedComments(t, e.svc)
+	assert.Equal(
+		t,
+		[]string{"runner:" + e.runner.ID.String() + ": Did the thing."},
+		comments,
+	)
+}
+
+func TestChatStopWithoutATaskOrSummaryPostsNothing(t *testing.T) {
+	e := newChatEnv(t)
+	ctx := context.Background()
+	s := e.start(t)
+	_, err := e.svc.Stop(ctx, e.admin, s.ID, "", "summary")
+	require.NoError(t, err)
+	assert.Empty(t, postedComments(t, e.svc))
+
+	in := startIn(e.repo.ID, e.runner.ID, models.HarnessClaudeCode)
+	in.TaskID = uuid.New()
+	s, err = e.svc.Start(ctx, e.admin, in)
+	require.NoError(t, err)
+	_, err = e.svc.Stop(ctx, e.admin, s.ID, "", "")
+	require.NoError(t, err)
+	assert.Empty(t, postedComments(t, e.svc))
+}
+
+// postedComments is what the service commented on its fake task store.
+func postedComments(t *testing.T, svc *ChatService) []string {
+	t.Helper()
+	tasks, ok := svc.tasks.(chatTasks)
+	require.True(t, ok)
+	return *tasks.comments
+}
+
+func TestChatPausesWhenTheRunnerSaysSoAndReopensOnAMessage(t *testing.T) {
+	e := newChatEnv(t)
+	ctx := context.Background()
+	s := e.start(t)
+
+	require.NoError(t, e.svc.RecordEvents(ctx, e.runner.ID, s.ID, models.ChatPaused, nil))
+	paused, err := e.svc.Get(ctx, e.admin, s.ID)
+	require.NoError(t, err)
+	assert.Equal(t, models.ChatPaused, paused.State)
+	assert.ErrorIs(t, e.svc.RecordEvents(ctx, e.runner.ID, s.ID, models.ChatPaused, nil),
+		ErrConflict, "only an idle chat pauses")
+
+	require.NoError(t, e.svc.SendMessage(ctx, e.admin, s.ID, "  carry on "))
+	got, err := e.svc.Get(ctx, e.admin, s.ID)
+	require.NoError(t, err)
+	assert.Equal(t, models.ChatWorking, got.State)
+	assert.False(t, e.chats.claimed[s.ID], "the runner claims it again")
+	events, err := e.svc.Events(ctx, e.admin, s.ID, 0, 10)
+	require.NoError(t, err)
+	require.Len(t, events, 1)
+	assert.Equal(t, "carry on", events[0].Payload)
+}
+
+func TestChatReopenNeedsAFreeSlotAndAValidMessage(t *testing.T) {
+	e := newChatEnv(t)
+	ctx := context.Background()
+	s := e.start(t)
+	require.NoError(t, e.svc.RecordEvents(ctx, e.runner.ID, s.ID, models.ChatPaused, nil))
+
+	assert.ErrorIs(t, e.svc.SendMessage(ctx, e.admin, s.ID, " "), ErrInvalid)
+	e.chats.full = true
+	assert.ErrorIs(t, e.svc.SendMessage(ctx, e.admin, s.ID, "hi"), ErrConflict)
+	got, err := e.svc.Get(ctx, e.admin, s.ID)
+	require.NoError(t, err)
+	assert.Equal(t, models.ChatPaused, got.State)
+}
+
+func TestChatPurgeClosedUsesTheRetention(t *testing.T) {
+	e := newChatEnv(t)
+
+	_, err := e.svc.PurgeClosed(context.Background())
+
+	require.NoError(t, err)
+	assert.Equal(t, e.svc.now().Add(-ChatEventsKeptFor), e.chats.purgedBefore)
+}
+
+func TestALimitedEventLimitsTheChatAndASwitchEventPutsItBackToWork(t *testing.T) {
+	e := newChatEnv(t)
+	ctx := context.Background()
+	s := e.start(t)
+	require.NoError(t, e.svc.SendMessage(ctx, e.admin, s.ID, "go"))
+
+	resets := time.Date(2026, 11, 29, 9, 0, 0, 0, time.UTC)
+	limited := []models.ChatEventInput{{
+		Kind:    models.ChatEventLimited,
+		Payload: `{"next":"opencode","resets":"2026-11-29T09:00:00Z"}`,
+	}}
+	require.NoError(t,
+		e.svc.RecordEvents(ctx, e.runner.ID, s.ID, models.ChatIdle, limited))
+	got, err := e.chats.Get(ctx, s.ID)
+	require.NoError(t, err)
+	assert.Equal(t, models.ChatLimited, got.State, "the event wins over the idle state")
+	assert.Equal(t, "opencode", got.NextHarness)
+	require.NotNil(t, got.LimitResets)
+	assert.True(t, resets.Equal(*got.LimitResets))
+
+	require.NoError(t, e.svc.SwitchChat(ctx, e.admin, s.ID, models.HarnessOpenCode, " m "))
+	events, err := e.chats.After(ctx, s.ID, 0, 10)
+	require.NoError(t, err)
+	last := events[len(events)-1]
+	assert.Equal(t, models.ChatEventSwitchRequest, last.Kind)
+	assert.JSONEq(t, `{"harness":"opencode","model":"m"}`, last.Payload)
+
+	switched := []models.ChatEventInput{{Kind: models.ChatEventSwitch, Payload: "{}"}}
+	require.NoError(t, e.svc.RecordEvents(ctx, e.runner.ID, s.ID, "", switched))
+	got, err = e.chats.Get(ctx, s.ID)
+	require.NoError(t, err)
+	assert.Equal(t, models.ChatWorking, got.State)
+	assert.Empty(t, got.NextHarness)
+	assert.Nil(t, got.LimitResets)
+}
+
+func TestALimitedEventWithAnUnreadablePayloadStillLimits(t *testing.T) {
+	e := newChatEnv(t)
+	ctx := context.Background()
+	s := e.start(t)
+	bad := []models.ChatEventInput{{Kind: models.ChatEventLimited, Payload: "nope"}}
+	require.NoError(t, e.svc.RecordEvents(ctx, e.runner.ID, s.ID, "", bad))
+	got, err := e.chats.Get(ctx, s.ID)
+	require.NoError(t, err)
+	assert.Equal(t, models.ChatLimited, got.State)
+	assert.Empty(t, got.NextHarness)
+}
+
+func TestSwitchChatNeedsALimitedChatAndAValidHarness(t *testing.T) {
+	e := newChatEnv(t)
+	ctx := context.Background()
+	s := e.start(t)
+
+	err := e.svc.SwitchChat(ctx, e.admin, s.ID, models.HarnessOpenCode, "")
+	assert.ErrorIs(t, err, ErrConflict, "not limited")
+
+	limited := []models.ChatEventInput{{Kind: models.ChatEventLimited, Payload: "{}"}}
+	require.NoError(t, e.svc.RecordEvents(ctx, e.runner.ID, s.ID, "", limited))
+	err = e.svc.SwitchChat(ctx, e.admin, s.ID, models.HarnessInvalid, "")
+	assert.ErrorIs(t, err, ErrInvalid)
+	err = e.svc.SwitchChat(
+		ctx, e.admin, s.ID, models.HarnessOpenCode, strings.Repeat("m", 100))
+	assert.ErrorIs(t, err, ErrInvalid)
+	err = e.svc.SwitchChat(ctx, chatActor(models.ActorKind(""), false, false),
+		s.ID, models.HarnessOpenCode, "")
+	assert.ErrorIs(t, err, ErrForbidden)
+	err = e.svc.SwitchChat(ctx, e.admin, uuid.New(), models.HarnessOpenCode, "")
+	assert.ErrorIs(t, err, database.ErrResourceNotFound)
+}
+
+func TestANewMessageTakesALimitedChatBackToWork(t *testing.T) {
+	e := newChatEnv(t)
+	ctx := context.Background()
+	s := e.start(t)
+	limited := []models.ChatEventInput{{Kind: models.ChatEventLimited, Payload: "{}"}}
+	require.NoError(t, e.svc.RecordEvents(ctx, e.runner.ID, s.ID, "", limited))
+
+	require.NoError(t, e.svc.SendMessage(ctx, e.admin, s.ID, "try again"))
+	got, err := e.chats.Get(ctx, s.ID)
+	require.NoError(t, err)
+	assert.Equal(t, models.ChatWorking, got.State)
+}
+
+func TestTheRunnerCannotForgeASwitchRequest(t *testing.T) {
+	e := newChatEnv(t)
+	s := e.start(t)
+	forged := []models.ChatEventInput{{Kind: models.ChatEventSwitchRequest, Payload: "{}"}}
+	err := e.svc.RecordEvents(context.Background(), e.runner.ID, s.ID, "", forged)
+	assert.ErrorIs(t, err, ErrInvalid)
 }

@@ -1,7 +1,9 @@
 package repositories
 
 import (
+	"cmp"
 	"context"
+	"encoding/json"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -43,21 +45,26 @@ const listColumns = `id, number, repo_id, title, '', status, priority, labels,
 	created_by, created_at, updated_at,
 	(SELECT count(*) FROM factory.task_comments c WHERE c.task_id = t.id),
 	` + prColumn + `,
-	ready_body IS NOT NULL, pickup_blocked, merge_sha`
+	ready_body IS NOT NULL, pickup_blocked, merge_sha,
+	(SELECT to_jsonb(w) - 'task_id' FROM factory.task_wait w
+		WHERE w.task_id = t.id AND t.status = 'waiting')`
 
 const getColumns = `id, number, repo_id, title, body, status, priority, labels,
 	created_by, created_at, updated_at,
 	(SELECT count(*) FROM factory.task_comments c WHERE c.task_id = t.id),
 	` + prColumn + `,
-	ready_body IS NOT NULL, pickup_blocked, merge_sha`
+	ready_body IS NOT NULL, pickup_blocked, merge_sha,
+	(SELECT to_jsonb(w) - 'task_id' FROM factory.task_wait w
+		WHERE w.task_id = t.id AND t.status = 'waiting')`
 
 func scanTask(row rowScanner) (*models.Task, error) {
 	var t models.Task
 	var pr []string
+	var wait []byte
 	err := row.Scan(
 		&t.ID, &t.Number, &t.RepoID, &t.Title, &t.Body, &t.Status, &t.Priority, &t.Labels,
 		&t.CreatedBy, &t.CreatedAt, &t.UpdatedAt, &t.CommentCount, &pr,
-		&t.PickupApproved, &t.PickupBlocked, &t.MergeSHA,
+		&t.PickupApproved, &t.PickupBlocked, &t.MergeSHA, &wait,
 	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
@@ -65,6 +72,12 @@ func scanTask(row rowScanner) (*models.Task, error) {
 	if len(pr) == prFields {
 		t.PRURL, t.PRState, t.PRCI, t.PRReview = pr[0], pr[1], pr[2], pr[3]
 		t.PRMergeable = pr[4]
+	}
+	if wait != nil {
+		t.Wait = new(models.TaskWait)
+		if err = json.Unmarshal(wait, t.Wait); err != nil {
+			return nil, err
+		}
 	}
 	return &t, nil
 }
@@ -202,13 +215,14 @@ func (r *TasksRepository) Create(
 		WITH t AS (
 			INSERT INTO factory.tasks
 				(repo_id, title, body, priority, labels, created_by,
-				 body_edited_by, body_edited_channel)
-			VALUES ($1, $2, $3, $4, $5, $6, $6, $7)
+				 body_edited_by, body_edited_channel, status, ready_title, ready_body)
+			VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8,
+				CASE WHEN $8 = 'ready' THEN $2 END, CASE WHEN $8 = 'ready' THEN $3 END)
 			RETURNING *
 		)
 		SELECT `+getColumns+` FROM t`,
 		t.RepoID, t.Title, t.Body, t.Priority, t.Labels, actor.String(),
-		actor.Channel(),
+		actor.Channel(), cmp.Or(t.Status, models.StatusBacklog),
 	))
 }
 
@@ -254,7 +268,10 @@ func (r *TasksRepository) Move(
 	status models.Status,
 ) (*models.Task, error) {
 	return scanTask(r.db.QueryRow(ctx, `
-		WITH t AS (
+		WITH w AS (
+			-- A move out of Waiting ends its wait.
+			DELETE FROM factory.task_wait WHERE task_id = $1 AND $2::text <> 'waiting'
+		), t AS (
 			UPDATE factory.tasks SET status = $2, updated_at = now(),
 				ready_title = CASE WHEN $2 = 'ready' THEN title END,
 				ready_body = CASE WHEN $2 = 'ready' THEN body END,
@@ -270,6 +287,27 @@ func (r *TasksRepository) Move(
 		SELECT `+getColumns+` FROM t`, id, status))
 }
 
+// SetWait records why a task waits, replacing an earlier wait.
+func (r *TasksRepository) SetWait(
+	ctx context.Context,
+	id uuid.UUID,
+	w models.WaitParams,
+	actor models.Actor,
+) error {
+	numbers := w.TaskNumbers
+	if numbers == nil {
+		numbers = []int64{}
+	}
+	_, err := r.db.Exec(ctx, `
+		INSERT INTO factory.task_wait
+			(task_id, kind, task_numbers, text, review_at, set_by)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		ON CONFLICT (task_id) DO UPDATE SET kind = $2, task_numbers = $3,
+			text = $4, review_at = $5, set_by = $6, set_at = now()`,
+		id, string(w.Kind), numbers, w.Text, w.ReviewAt, actor.String())
+	return postgres.PgxErrorToHTTPError(err)
+}
+
 // SetWaitingOn records the task numbers a Backlog task waits on.
 func (r *TasksRepository) SetWaitingOn(
 	ctx context.Context,
@@ -279,6 +317,47 @@ func (r *TasksRepository) SetWaitingOn(
 	_, err := r.db.Exec(ctx,
 		`UPDATE factory.tasks SET waiting_on = $2 WHERE id = $1`, id, numbers)
 	return postgres.PgxErrorToHTTPError(err)
+}
+
+// WaitingOn loads the tasks a task waits on.
+func (r *TasksRepository) WaitingOn(
+	ctx context.Context,
+	id uuid.UUID,
+) ([]models.Task, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT `+getColumns+` FROM factory.tasks t
+		WHERE number = ANY(
+			SELECT unnest(waiting_on) FROM factory.tasks WHERE id = $1)
+		ORDER BY number`, id)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	defer rows.Close()
+
+	out := []models.Task{}
+	for rows.Next() {
+		t, scanErr := scanTask(rows)
+		if scanErr != nil {
+			return nil, scanErr
+		}
+		out = append(out, *t)
+	}
+	return out, rows.Err()
+}
+
+// AllMerged reports whether every numbered task exists and is Done, in Testing
+// or merged.
+func (r *TasksRepository) AllMerged(
+	ctx context.Context,
+	numbers []int64,
+) (bool, error) {
+	var merged bool
+	err := r.db.QueryRow(ctx, `
+		SELECT count(*) = cardinality($1::bigint[])
+			AND coalesce(bool_and(status IN ('done', 'testing') OR merge_sha <> ''),
+				false)
+		FROM factory.tasks WHERE number = ANY($1)`, numbers).Scan(&merged)
+	return merged, postgres.PgxErrorToHTTPError(err)
 }
 
 // WaitOver lists the Backlog tasks whose waited-on tasks are all Done, in

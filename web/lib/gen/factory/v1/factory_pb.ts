@@ -10,7 +10,93 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file factory/v1/factory.proto.
  */
 export const file_factory_v1_factory: GenFile = /*@__PURE__*/
-  fileDesc("ChhmYWN0b3J5L3YxL2ZhY3RvcnkucHJvdG8SCmZhY3RvcnkudjEitAMKBFRhc2sSCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSDAoEYm9keRgDIAEoCRImCgZzdGF0dXMYBCABKA4yFi5mYWN0b3J5LnYxLlRhc2tTdGF0dXMSKgoIcHJpb3JpdHkYBSABKA4yGC5mYWN0b3J5LnYxLlRhc2tQcmlvcml0eRIOCgZsYWJlbHMYBiADKAkSEgoKY3JlYXRlZF9ieRgHIAEoCRISCgpjcmVhdGVkX2F0GAggASgJEhIKCnVwZGF0ZWRfYXQYCSABKAkSFQoNY29tbWVudF9jb3VudBgKIAEoBRIPCgdyZXBvX2lkGAsgASgJEg4KBnByX3VybBgMIAEoCRIQCghwcl9zdGF0ZRgNIAEoCRINCgVwcl9jaRgOIAEoCRIRCglwcl9yZXZpZXcYDyABKAkSFAoMcHJfbWVyZ2VhYmxlGBMgASgJEhcKD3BpY2t1cF9hcHByb3ZlZBgQIAEoCBIbChNwaWNrdXBfYmxvY2tfcmVhc29uGBEgASgJEhQKDGRlcGxveV9zdGF0ZRgSIAEoCRIVCg1kZXBsb3lfcmVhc29uGBQgASgJIkcKB0NvbW1lbnQSCgoCaWQYASABKAkSDgoGYXV0aG9yGAIgASgJEgwKBGJvZHkYAyABKAkSEgoKY3JlYXRlZF9hdBgEIAEoCSISChBMaXN0VGFza3NSZXF1ZXN0IoABChFMaXN0VGFza3NSZXNwb25zZRIfCgV0YXNrcxgBIAMoCzIQLmZhY3RvcnkudjEuVGFzaxIVCg1waWNrdXBfcGF1c2VkGAIgASgIEhwKFGNsYXVkZV9saW1pdGVkX3VudGlsGAMgASgJEhUKDXF1ZXVlX3N0YWxsZWQYBCABKAgiKAoWU2V0UGlja3VwUGF1c2VkUmVxdWVzdBIOCgZwYXVzZWQYASABKAgiKQoXU2V0UGlja3VwUGF1c2VkUmVzcG9uc2USDgoGcGF1c2VkGAEgASgIIhwKDkdldFRhc2tSZXF1ZXN0EgoKAmlkGAEgASgJIqcBCg9HZXRUYXNrUmVzcG9uc2USHgoEdGFzaxgBIAEoCzIQLmZhY3RvcnkudjEuVGFzaxIlCghjb21tZW50cxgCIAMoCzITLmZhY3RvcnkudjEuQ29tbWVudBIdCgRqb2JzGAMgAygLMg8uZmFjdG9yeS52MS5Kb2ISLgoNcHVsbF9yZXF1ZXN0cxgEIAMoCzIXLmZhY3RvcnkudjEuUHVsbFJlcXVlc3QiWAoLUHVsbFJlcXVlc3QSCwoDdXJsGAEgASgJEg0KBXN0YXRlGAIgASgJEgoKAmNpGAMgASgJEg4KBnJldmlldxgEIAEoCRIRCgltZXJnZWFibGUYBSABKAkifQoRQ3JlYXRlVGFza1JlcXVlc3QSDQoFdGl0bGUYASABKAkSDAoEYm9keRgCIAEoCRIqCghwcmlvcml0eRgDIAEoDjIYLmZhY3RvcnkudjEuVGFza1ByaW9yaXR5Eg4KBmxhYmVscxgEIAMoCRIPCgdyZXBvX2lkGAUgASgJIjQKEkNyZWF0ZVRhc2tSZXNwb25zZRIeCgR0YXNrGAEgASgLMhAuZmFjdG9yeS52MS5UYXNrIngKEVVwZGF0ZVRhc2tSZXF1ZXN0EgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJEgwKBGJvZHkYAyABKAkSKgoIcHJpb3JpdHkYBCABKA4yGC5mYWN0b3J5LnYxLlRhc2tQcmlvcml0eRIOCgZsYWJlbHMYBSADKAkiNAoSVXBkYXRlVGFza1Jlc3BvbnNlEh4KBHRhc2sYASABKAsyEC5mYWN0b3J5LnYxLlRhc2siRQoPTW92ZVRhc2tSZXF1ZXN0EgoKAmlkGAEgASgJEiYKBnN0YXR1cxgCIAEoDjIWLmZhY3RvcnkudjEuVGFza1N0YXR1cyIyChBNb3ZlVGFza1Jlc3BvbnNlEh4KBHRhc2sYASABKAsyEC5mYWN0b3J5LnYxLlRhc2siMgoRQWRkQ29tbWVudFJlcXVlc3QSDwoHdGFza19pZBgBIAEoCRIMCgRib2R5GAIgASgJIjoKEkFkZENvbW1lbnRSZXNwb25zZRIkCgdjb21tZW50GAEgASgLMhMuZmFjdG9yeS52MS5Db21tZW50IvkCCgNKb2ISCgoCaWQYASABKAkSDwoHdGFza19pZBgCIAEoCRIlCgZzdGF0dXMYAyABKA4yFS5mYWN0b3J5LnYxLkpvYlN0YXR1cxIOCgZicmFuY2gYBCABKAkSEgoKY3JlYXRlZF9hdBgFIAEoCRIOCgZwcl91cmwYBiABKAkSEAoIcHJfc3RhdGUYByABKAkSDQoFcHJfY2kYCCABKAkSEQoJcHJfcmV2aWV3GAkgASgJEiQKB2hhcm5lc3MYCiABKA4yEy5mYWN0b3J5LnYxLkhhcm5lc3MSDQoFbW9kZWwYCyABKAkSDwoHbGltaXRlZBgMIAEoCBIXCg9saW1pdF9yZXNldHNfYXQYDSABKAkSDwoHcm91dGluZRgOIAEoCRIPCgdvdXRjb21lGA8gASgJEi0KEGZpbmlzaGVkX2hhcm5lc3MYECABKA4yEy5mYWN0b3J5LnYxLkhhcm5lc3MSFgoOZmluaXNoZWRfbW9kZWwYESABKAkiSgoISm9iRXZlbnQSCwoDc2VxGAEgASgFEgwKBGtpbmQYAiABKAkSDwoHcGF5bG9hZBgDIAEoCRISCgpjcmVhdGVkX2F0GAQgASgJIjkKFExpc3RKb2JFdmVudHNSZXF1ZXN0Eg4KBmpvYl9pZBgBIAEoCRIRCglhZnRlcl9zZXEYAiABKAUiPQoVTGlzdEpvYkV2ZW50c1Jlc3BvbnNlEiQKBmV2ZW50cxgBIAMoCzIULmZhY3RvcnkudjEuSm9iRXZlbnQiVAoOR2V0Sm9iUmVzcG9uc2USHAoDam9iGAEgASgLMg8uZmFjdG9yeS52MS5Kb2ISJAoGZXZlbnRzGAIgAygLMhQuZmFjdG9yeS52MS5Kb2JFdmVudCJJCg5SdW5UYXNrUmVxdWVzdBIPCgd0YXNrX2lkGAEgASgJSgQIAhADSgQIAxAESgQIBBAFUgR0ZXh0UgdoYXJuZXNzUgVtb2RlbCIvCg9SdW5UYXNrUmVzcG9uc2USHAoDam9iGAEgASgLMg8uZmFjdG9yeS52MS5Kb2IiIQoOU3RvcEpvYlJlcXVlc3QSDwoHdGFza19pZBgBIAEoCSIvCg9TdG9wSm9iUmVzcG9uc2USHAoDam9iGAEgASgLMg8uZmFjdG9yeS52MS5Kb2IidgoHUm91dGluZRIMCgRuYW1lGAEgASgJEg8KB3JlcG9faWQYAiABKAkSDwoHZW5hYmxlZBgDIAEoCBIYChBpbnRlcnZhbF9taW51dGVzGAQgASgFEiEKCGxhc3Rfam9iGAUgASgLMg8uZmFjdG9yeS52MS5Kb2IiFQoTTGlzdFJvdXRpbmVzUmVxdWVzdCI9ChRMaXN0Um91dGluZXNSZXNwb25zZRIlCghyb3V0aW5lcxgBIAMoCzITLmZhY3RvcnkudjEuUm91dGluZSJeChJTYXZlUm91dGluZVJlcXVlc3QSDAoEbmFtZRgBIAEoCRIPCgdyZXBvX2lkGAIgASgJEg8KB2VuYWJsZWQYAyABKAgSGAoQaW50ZXJ2YWxfbWludXRlcxgEIAEoBSI7ChNTYXZlUm91dGluZVJlc3BvbnNlEiQKB3JvdXRpbmUYASABKAsyEy5mYWN0b3J5LnYxLlJvdXRpbmUiIQoRUnVuUm91dGluZVJlcXVlc3QSDAoEbmFtZRgBIAEoCSIyChJSdW5Sb3V0aW5lUmVzcG9uc2USHAoDam9iGAEgASgLMg8uZmFjdG9yeS52MS5Kb2IiIgoSU3RvcFJvdXRpbmVSZXF1ZXN0EgwKBG5hbWUYASABKAkiMwoTU3RvcFJvdXRpbmVSZXNwb25zZRIcCgNqb2IYASABKAsyDy5mYWN0b3J5LnYxLkpvYiIkChREZWxldGVSb3V0aW5lUmVxdWVzdBIMCgRuYW1lGAEgASgJIhcKFURlbGV0ZVJvdXRpbmVSZXNwb25zZSKgAgoEUmVwbxIKCgJpZBgBIAEoCRINCgVvd25lchgCIAEoCRIMCgRuYW1lGAMgASgJEhYKDmRlZmF1bHRfYnJhbmNoGAQgASgJEhoKEnRpbWVfbGltaXRfbWludXRlcxgIIAEoBRITCgthdXRvX3BpY2t1cBgKIAEoCBIWCg5zZW50cnlfcHJvamVjdBgLIAEoCRIUCgxyZWRfcHJfbGFiZWwYDCABKAkSHAoUcmVkX3ByX2JyYW5jaF9wcmVmaXgYDSABKAlKBAgFEAZKBAgGEAdKBAgHEAhKBAgJEApSD2RlZmF1bHRfaGFybmVzc1INZGVmYXVsdF9tb2RlbFIOc2V0dXBfY29tbWFuZHNSEmFnZW50X2luc3RydWN0aW9ucyISChBMaXN0UmVwb3NSZXF1ZXN0IjQKEUxpc3RSZXBvc1Jlc3BvbnNlEh8KBXJlcG9zGAEgAygLMhAuZmFjdG9yeS52MS5SZXBvIjMKEUNyZWF0ZVJlcG9SZXF1ZXN0Eh4KBHJlcG8YASABKAsyEC5mYWN0b3J5LnYxLlJlcG8iNAoSQ3JlYXRlUmVwb1Jlc3BvbnNlEh4KBHJlcG8YASABKAsyEC5mYWN0b3J5LnYxLlJlcG8iMwoRVXBkYXRlUmVwb1JlcXVlc3QSHgoEcmVwbxgBIAEoCzIQLmZhY3RvcnkudjEuUmVwbyI0ChJVcGRhdGVSZXBvUmVzcG9uc2USHgoEcmVwbxgBIAEoCzIQLmZhY3RvcnkudjEuUmVwbyL+AQoEQ2hhdBIKCgJpZBgBIAEoCRIPCgdyZXBvX2lkGAIgASgJEg8KB3Rhc2tfaWQYAyABKAkSJAoHaGFybmVzcxgEIAEoDjITLmZhY3RvcnkudjEuSGFybmVzcxIRCglydW5uZXJfaWQYBSABKAkSDQoFc3RhdGUYBiABKAkSDgoGYnJhbmNoGAcgASgJEg4KBnJlcG9ydBgIIAEoCRIQCghsYXN0X3NlcRgJIAEoBRISCgpjcmVhdGVkX2J5GAogASgJEhIKCmNyZWF0ZWRfYXQYCyABKAkSEgoKdXBkYXRlZF9hdBgMIAEoCRISCgpzdG9wcGVkX2F0GA0gASgJIm0KEFN0YXJ0Q2hhdFJlcXVlc3QSDwoHcmVwb19pZBgBIAEoCRIPCgd0YXNrX2lkGAIgASgJEiQKB2hhcm5lc3MYAyABKA4yEy5mYWN0b3J5LnYxLkhhcm5lc3MSEQoJcnVubmVyX2lkGAQgASgJIjMKEVN0YXJ0Q2hhdFJlc3BvbnNlEh4KBGNoYXQYASABKAsyEC5mYWN0b3J5LnYxLkNoYXQiMgoWU2VuZENoYXRNZXNzYWdlUmVxdWVzdBIKCgJpZBgBIAEoCRIMCgR0ZXh0GAIgASgJIhkKF1NlbmRDaGF0TWVzc2FnZVJlc3BvbnNlIi0KEUFuc3dlckNoYXRSZXF1ZXN0EgoKAmlkGAEgASgJEgwKBHRleHQYAiABKAkiFAoSQW5zd2VyQ2hhdFJlc3BvbnNlIi0KD1N0b3BDaGF0UmVxdWVzdBIKCgJpZBgBIAEoCRIOCgZyZXBvcnQYAiABKAkiMgoQU3RvcENoYXRSZXNwb25zZRIeCgRjaGF0GAEgASgLMhAuZmFjdG9yeS52MS5DaGF0IicKEExpc3RDaGF0c1JlcXVlc3QSEwoLYWN0aXZlX29ubHkYASABKAgiNAoRTGlzdENoYXRzUmVzcG9uc2USHwoFY2hhdHMYASADKAsyEC5mYWN0b3J5LnYxLkNoYXQq2wEKClRhc2tTdGF0dXMSGwoXVEFTS19TVEFUVVNfVU5TUEVDSUZJRUQQABIXChNUQVNLX1NUQVRVU19CQUNLTE9HEAESFQoRVEFTS19TVEFUVVNfUkVBRFkQAhIbChdUQVNLX1NUQVRVU19JTl9QUk9HUkVTUxADEhkKFVRBU0tfU1RBVFVTX0lOX1JFVklFVxAEEhkKFVRBU0tfU1RBVFVTX05FRURTX1lPVRAFEhQKEFRBU0tfU1RBVFVTX0RPTkUQBhIXChNUQVNLX1NUQVRVU19URVNUSU5HEAcqbwoMVGFza1ByaW9yaXR5Eh0KGVRBU0tfUFJJT1JJVFlfVU5TUEVDSUZJRUQQABIUChBUQVNLX1BSSU9SSVRZX1AwEAESFAoQVEFTS19QUklPUklUWV9QMRACEhQKEFRBU0tfUFJJT1JJVFlfUDIQAypRCgdIYXJuZXNzEhcKE0hBUk5FU1NfVU5TUEVDSUZJRUQQABIXChNIQVJORVNTX0NMQVVERV9DT0RFEAESFAoQSEFSTkVTU19PUEVOQ09ERRACKrYBCglKb2JTdGF0dXMSGgoWSk9CX1NUQVRVU19VTlNQRUNJRklFRBAAEhUKEUpPQl9TVEFUVVNfUVVFVUVEEAESFgoSSk9CX1NUQVRVU19SVU5OSU5HEAISGAoUSk9CX1NUQVRVU19TVUNDRUVERUQQAxIVChFKT0JfU1RBVFVTX0ZBSUxFRBAEEhgKFEpPQl9TVEFUVVNfQ0FOQ0VMTEVEEAUSEwoPSk9CX1NUQVRVU19MT1NUEAYymQkKC1Rhc2tTZXJ2aWNlEkgKCUxpc3RUYXNrcxIcLmZhY3RvcnkudjEuTGlzdFRhc2tzUmVxdWVzdBodLmZhY3RvcnkudjEuTGlzdFRhc2tzUmVzcG9uc2USWgoPU2V0UGlja3VwUGF1c2VkEiIuZmFjdG9yeS52MS5TZXRQaWNrdXBQYXVzZWRSZXF1ZXN0GiMuZmFjdG9yeS52MS5TZXRQaWNrdXBQYXVzZWRSZXNwb25zZRJCCgdHZXRUYXNrEhouZmFjdG9yeS52MS5HZXRUYXNrUmVxdWVzdBobLmZhY3RvcnkudjEuR2V0VGFza1Jlc3BvbnNlEksKCkNyZWF0ZVRhc2sSHS5mYWN0b3J5LnYxLkNyZWF0ZVRhc2tSZXF1ZXN0Gh4uZmFjdG9yeS52MS5DcmVhdGVUYXNrUmVzcG9uc2USSwoKVXBkYXRlVGFzaxIdLmZhY3RvcnkudjEuVXBkYXRlVGFza1JlcXVlc3QaHi5mYWN0b3J5LnYxLlVwZGF0ZVRhc2tSZXNwb25zZRJFCghNb3ZlVGFzaxIbLmZhY3RvcnkudjEuTW92ZVRhc2tSZXF1ZXN0GhwuZmFjdG9yeS52MS5Nb3ZlVGFza1Jlc3BvbnNlEksKCkFkZENvbW1lbnQSHS5mYWN0b3J5LnYxLkFkZENvbW1lbnRSZXF1ZXN0Gh4uZmFjdG9yeS52MS5BZGRDb21tZW50UmVzcG9uc2USQgoHUnVuVGFzaxIaLmZhY3RvcnkudjEuUnVuVGFza1JlcXVlc3QaGy5mYWN0b3J5LnYxLlJ1blRhc2tSZXNwb25zZRJCCgdTdG9wSm9iEhouZmFjdG9yeS52MS5TdG9wSm9iUmVxdWVzdBobLmZhY3RvcnkudjEuU3RvcEpvYlJlc3BvbnNlElQKDUxpc3RKb2JFdmVudHMSIC5mYWN0b3J5LnYxLkxpc3RKb2JFdmVudHNSZXF1ZXN0GiEuZmFjdG9yeS52MS5MaXN0Sm9iRXZlbnRzUmVzcG9uc2USUQoMTGlzdFJvdXRpbmVzEh8uZmFjdG9yeS52MS5MaXN0Um91dGluZXNSZXF1ZXN0GiAuZmFjdG9yeS52MS5MaXN0Um91dGluZXNSZXNwb25zZRJOCgtTYXZlUm91dGluZRIeLmZhY3RvcnkudjEuU2F2ZVJvdXRpbmVSZXF1ZXN0Gh8uZmFjdG9yeS52MS5TYXZlUm91dGluZVJlc3BvbnNlEksKClJ1blJvdXRpbmUSHS5mYWN0b3J5LnYxLlJ1blJvdXRpbmVSZXF1ZXN0Gh4uZmFjdG9yeS52MS5SdW5Sb3V0aW5lUmVzcG9uc2USTgoLU3RvcFJvdXRpbmUSHi5mYWN0b3J5LnYxLlN0b3BSb3V0aW5lUmVxdWVzdBofLmZhY3RvcnkudjEuU3RvcFJvdXRpbmVSZXNwb25zZRJUCg1EZWxldGVSb3V0aW5lEiAuZmFjdG9yeS52MS5EZWxldGVSb3V0aW5lUmVxdWVzdBohLmZhY3RvcnkudjEuRGVsZXRlUm91dGluZVJlc3BvbnNlMvEBCgtSZXBvU2VydmljZRJICglMaXN0UmVwb3MSHC5mYWN0b3J5LnYxLkxpc3RSZXBvc1JlcXVlc3QaHS5mYWN0b3J5LnYxLkxpc3RSZXBvc1Jlc3BvbnNlEksKCkNyZWF0ZVJlcG8SHS5mYWN0b3J5LnYxLkNyZWF0ZVJlcG9SZXF1ZXN0Gh4uZmFjdG9yeS52MS5DcmVhdGVSZXBvUmVzcG9uc2USSwoKVXBkYXRlUmVwbxIdLmZhY3RvcnkudjEuVXBkYXRlUmVwb1JlcXVlc3QaHi5mYWN0b3J5LnYxLlVwZGF0ZVJlcG9SZXNwb25zZTKRAwoLQ2hhdFNlcnZpY2USSAoJU3RhcnRDaGF0EhwuZmFjdG9yeS52MS5TdGFydENoYXRSZXF1ZXN0Gh0uZmFjdG9yeS52MS5TdGFydENoYXRSZXNwb25zZRJaCg9TZW5kQ2hhdE1lc3NhZ2USIi5mYWN0b3J5LnYxLlNlbmRDaGF0TWVzc2FnZVJlcXVlc3QaIy5mYWN0b3J5LnYxLlNlbmRDaGF0TWVzc2FnZVJlc3BvbnNlEksKCkFuc3dlckNoYXQSHS5mYWN0b3J5LnYxLkFuc3dlckNoYXRSZXF1ZXN0Gh4uZmFjdG9yeS52MS5BbnN3ZXJDaGF0UmVzcG9uc2USRQoIU3RvcENoYXQSGy5mYWN0b3J5LnYxLlN0b3BDaGF0UmVxdWVzdBocLmZhY3RvcnkudjEuU3RvcENoYXRSZXNwb25zZRJICglMaXN0Q2hhdHMSHC5mYWN0b3J5LnYxLkxpc3RDaGF0c1JlcXVlc3QaHS5mYWN0b3J5LnYxLkxpc3RDaGF0c1Jlc3BvbnNlQi1aK3Rvb2xzLnhkb3VibGV1LmNvbS9nZW4vZmFjdG9yeS92MTtmYWN0b3J5djFiBnByb3RvMw");
+  fileDesc("ChhmYWN0b3J5L3YxL2ZhY3RvcnkucHJvdG8SCmZhY3RvcnkudjEiYwoKV2FpdFBhcmFtcxIiCgRraW5kGAEgASgOMhQuZmFjdG9yeS52MS5XYWl0S2luZBIQCgh0YXNrX2lkcxgCIAMoCRIMCgR0ZXh0GAMgASgJEhEKCXJldmlld19hdBgEIAEoCSKBAQoIVGFza1dhaXQSIgoEa2luZBgBIAEoDjIULmZhY3RvcnkudjEuV2FpdEtpbmQSEAoIdGFza19pZHMYAiADKAkSDAoEdGV4dBgDIAEoCRIRCglyZXZpZXdfYXQYBCABKAkSDgoGc2V0X2J5GAUgASgJEg4KBnNldF9hdBgGIAEoCSLYAwoEVGFzaxIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIMCgRib2R5GAMgASgJEiYKBnN0YXR1cxgEIAEoDjIWLmZhY3RvcnkudjEuVGFza1N0YXR1cxIqCghwcmlvcml0eRgFIAEoDjIYLmZhY3RvcnkudjEuVGFza1ByaW9yaXR5Eg4KBmxhYmVscxgGIAMoCRISCgpjcmVhdGVkX2J5GAcgASgJEhIKCmNyZWF0ZWRfYXQYCCABKAkSEgoKdXBkYXRlZF9hdBgJIAEoCRIVCg1jb21tZW50X2NvdW50GAogASgFEg8KB3JlcG9faWQYCyABKAkSDgoGcHJfdXJsGAwgASgJEhAKCHByX3N0YXRlGA0gASgJEg0KBXByX2NpGA4gASgJEhEKCXByX3JldmlldxgPIAEoCRIUCgxwcl9tZXJnZWFibGUYEyABKAkSFwoPcGlja3VwX2FwcHJvdmVkGBAgASgIEhsKE3BpY2t1cF9ibG9ja19yZWFzb24YESABKAkSFAoMZGVwbG95X3N0YXRlGBIgASgJEhUKDWRlcGxveV9yZWFzb24YFCABKAkSIgoEd2FpdBgVIAEoCzIULmZhY3RvcnkudjEuVGFza1dhaXQiRwoHQ29tbWVudBIKCgJpZBgBIAEoCRIOCgZhdXRob3IYAiABKAkSDAoEYm9keRgDIAEoCRISCgpjcmVhdGVkX2F0GAQgASgJIjoKEExpc3RUYXNrc1JlcXVlc3QSJgoGc3RhdHVzGAEgASgOMhYuZmFjdG9yeS52MS5UYXNrU3RhdHVzIoABChFMaXN0VGFza3NSZXNwb25zZRIfCgV0YXNrcxgBIAMoCzIQLmZhY3RvcnkudjEuVGFzaxIVCg1waWNrdXBfcGF1c2VkGAIgASgIEhwKFGNsYXVkZV9saW1pdGVkX3VudGlsGAMgASgJEhUKDXF1ZXVlX3N0YWxsZWQYBCABKAgiKAoWU2V0UGlja3VwUGF1c2VkUmVxdWVzdBIOCgZwYXVzZWQYASABKAgiKQoXU2V0UGlja3VwUGF1c2VkUmVzcG9uc2USDgoGcGF1c2VkGAEgASgIIhwKDkdldFRhc2tSZXF1ZXN0EgoKAmlkGAEgASgJIqcBCg9HZXRUYXNrUmVzcG9uc2USHgoEdGFzaxgBIAEoCzIQLmZhY3RvcnkudjEuVGFzaxIlCghjb21tZW50cxgCIAMoCzITLmZhY3RvcnkudjEuQ29tbWVudBIdCgRqb2JzGAMgAygLMg8uZmFjdG9yeS52MS5Kb2ISLgoNcHVsbF9yZXF1ZXN0cxgEIAMoCzIXLmZhY3RvcnkudjEuUHVsbFJlcXVlc3QiWAoLUHVsbFJlcXVlc3QSCwoDdXJsGAEgASgJEg0KBXN0YXRlGAIgASgJEgoKAmNpGAMgASgJEg4KBnJldmlldxgEIAEoCRIRCgltZXJnZWFibGUYBSABKAkipQEKEUNyZWF0ZVRhc2tSZXF1ZXN0Eg0KBXRpdGxlGAEgASgJEgwKBGJvZHkYAiABKAkSKgoIcHJpb3JpdHkYAyABKA4yGC5mYWN0b3J5LnYxLlRhc2tQcmlvcml0eRIOCgZsYWJlbHMYBCADKAkSDwoHcmVwb19pZBgFIAEoCRImCgZzdGF0dXMYBiABKA4yFi5mYWN0b3J5LnYxLlRhc2tTdGF0dXMiNAoSQ3JlYXRlVGFza1Jlc3BvbnNlEh4KBHRhc2sYASABKAsyEC5mYWN0b3J5LnYxLlRhc2sieAoRVXBkYXRlVGFza1JlcXVlc3QSCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSDAoEYm9keRgDIAEoCRIqCghwcmlvcml0eRgEIAEoDjIYLmZhY3RvcnkudjEuVGFza1ByaW9yaXR5Eg4KBmxhYmVscxgFIAMoCSI0ChJVcGRhdGVUYXNrUmVzcG9uc2USHgoEdGFzaxgBIAEoCzIQLmZhY3RvcnkudjEuVGFzayJrCg9Nb3ZlVGFza1JlcXVlc3QSCgoCaWQYASABKAkSJgoGc3RhdHVzGAIgASgOMhYuZmFjdG9yeS52MS5UYXNrU3RhdHVzEiQKBHdhaXQYAyABKAsyFi5mYWN0b3J5LnYxLldhaXRQYXJhbXMiMgoQTW92ZVRhc2tSZXNwb25zZRIeCgR0YXNrGAEgASgLMhAuZmFjdG9yeS52MS5UYXNrIjIKEUFkZENvbW1lbnRSZXF1ZXN0Eg8KB3Rhc2tfaWQYASABKAkSDAoEYm9keRgCIAEoCSI6ChJBZGRDb21tZW50UmVzcG9uc2USJAoHY29tbWVudBgBIAEoCzITLmZhY3RvcnkudjEuQ29tbWVudCL5AgoDSm9iEgoKAmlkGAEgASgJEg8KB3Rhc2tfaWQYAiABKAkSJQoGc3RhdHVzGAMgASgOMhUuZmFjdG9yeS52MS5Kb2JTdGF0dXMSDgoGYnJhbmNoGAQgASgJEhIKCmNyZWF0ZWRfYXQYBSABKAkSDgoGcHJfdXJsGAYgASgJEhAKCHByX3N0YXRlGAcgASgJEg0KBXByX2NpGAggASgJEhEKCXByX3JldmlldxgJIAEoCRIkCgdoYXJuZXNzGAogASgOMhMuZmFjdG9yeS52MS5IYXJuZXNzEg0KBW1vZGVsGAsgASgJEg8KB2xpbWl0ZWQYDCABKAgSFwoPbGltaXRfcmVzZXRzX2F0GA0gASgJEg8KB3JvdXRpbmUYDiABKAkSDwoHb3V0Y29tZRgPIAEoCRItChBmaW5pc2hlZF9oYXJuZXNzGBAgASgOMhMuZmFjdG9yeS52MS5IYXJuZXNzEhYKDmZpbmlzaGVkX21vZGVsGBEgASgJIkoKCEpvYkV2ZW50EgsKA3NlcRgBIAEoBRIMCgRraW5kGAIgASgJEg8KB3BheWxvYWQYAyABKAkSEgoKY3JlYXRlZF9hdBgEIAEoCSI5ChRMaXN0Sm9iRXZlbnRzUmVxdWVzdBIOCgZqb2JfaWQYASABKAkSEQoJYWZ0ZXJfc2VxGAIgASgFIj0KFUxpc3RKb2JFdmVudHNSZXNwb25zZRIkCgZldmVudHMYASADKAsyFC5mYWN0b3J5LnYxLkpvYkV2ZW50IlQKDkdldEpvYlJlc3BvbnNlEhwKA2pvYhgBIAEoCzIPLmZhY3RvcnkudjEuSm9iEiQKBmV2ZW50cxgCIAMoCzIULmZhY3RvcnkudjEuSm9iRXZlbnQiSQoOUnVuVGFza1JlcXVlc3QSDwoHdGFza19pZBgBIAEoCUoECAIQA0oECAMQBEoECAQQBVIEdGV4dFIHaGFybmVzc1IFbW9kZWwiLwoPUnVuVGFza1Jlc3BvbnNlEhwKA2pvYhgBIAEoCzIPLmZhY3RvcnkudjEuSm9iIiEKDlN0b3BKb2JSZXF1ZXN0Eg8KB3Rhc2tfaWQYASABKAkiLwoPU3RvcEpvYlJlc3BvbnNlEhwKA2pvYhgBIAEoCzIPLmZhY3RvcnkudjEuSm9iInYKB1JvdXRpbmUSDAoEbmFtZRgBIAEoCRIPCgdyZXBvX2lkGAIgASgJEg8KB2VuYWJsZWQYAyABKAgSGAoQaW50ZXJ2YWxfbWludXRlcxgEIAEoBRIhCghsYXN0X2pvYhgFIAEoCzIPLmZhY3RvcnkudjEuSm9iIhUKE0xpc3RSb3V0aW5lc1JlcXVlc3QiPQoUTGlzdFJvdXRpbmVzUmVzcG9uc2USJQoIcm91dGluZXMYASADKAsyEy5mYWN0b3J5LnYxLlJvdXRpbmUiXgoSU2F2ZVJvdXRpbmVSZXF1ZXN0EgwKBG5hbWUYASABKAkSDwoHcmVwb19pZBgCIAEoCRIPCgdlbmFibGVkGAMgASgIEhgKEGludGVydmFsX21pbnV0ZXMYBCABKAUiOwoTU2F2ZVJvdXRpbmVSZXNwb25zZRIkCgdyb3V0aW5lGAEgASgLMhMuZmFjdG9yeS52MS5Sb3V0aW5lIiEKEVJ1blJvdXRpbmVSZXF1ZXN0EgwKBG5hbWUYASABKAkiMgoSUnVuUm91dGluZVJlc3BvbnNlEhwKA2pvYhgBIAEoCzIPLmZhY3RvcnkudjEuSm9iIiIKElN0b3BSb3V0aW5lUmVxdWVzdBIMCgRuYW1lGAEgASgJIjMKE1N0b3BSb3V0aW5lUmVzcG9uc2USHAoDam9iGAEgASgLMg8uZmFjdG9yeS52MS5Kb2IiJAoURGVsZXRlUm91dGluZVJlcXVlc3QSDAoEbmFtZRgBIAEoCSIXChVEZWxldGVSb3V0aW5lUmVzcG9uc2UioAIKBFJlcG8SCgoCaWQYASABKAkSDQoFb3duZXIYAiABKAkSDAoEbmFtZRgDIAEoCRIWCg5kZWZhdWx0X2JyYW5jaBgEIAEoCRIaChJ0aW1lX2xpbWl0X21pbnV0ZXMYCCABKAUSEwoLYXV0b19waWNrdXAYCiABKAgSFgoOc2VudHJ5X3Byb2plY3QYCyABKAkSFAoMcmVkX3ByX2xhYmVsGAwgASgJEhwKFHJlZF9wcl9icmFuY2hfcHJlZml4GA0gASgJSgQIBRAGSgQIBhAHSgQIBxAISgQICRAKUg9kZWZhdWx0X2hhcm5lc3NSDWRlZmF1bHRfbW9kZWxSDnNldHVwX2NvbW1hbmRzUhJhZ2VudF9pbnN0cnVjdGlvbnMiEgoQTGlzdFJlcG9zUmVxdWVzdCI0ChFMaXN0UmVwb3NSZXNwb25zZRIfCgVyZXBvcxgBIAMoCzIQLmZhY3RvcnkudjEuUmVwbyIzChFDcmVhdGVSZXBvUmVxdWVzdBIeCgRyZXBvGAEgASgLMhAuZmFjdG9yeS52MS5SZXBvIjQKEkNyZWF0ZVJlcG9SZXNwb25zZRIeCgRyZXBvGAEgASgLMhAuZmFjdG9yeS52MS5SZXBvIjMKEVVwZGF0ZVJlcG9SZXF1ZXN0Eh4KBHJlcG8YASABKAsyEC5mYWN0b3J5LnYxLlJlcG8iNAoSVXBkYXRlUmVwb1Jlc3BvbnNlEh4KBHJlcG8YASABKAsyEC5mYWN0b3J5LnYxLlJlcG8iwwIKBENoYXQSCgoCaWQYASABKAkSDwoHcmVwb19pZBgCIAEoCRIPCgd0YXNrX2lkGAMgASgJEiQKB2hhcm5lc3MYBCABKA4yEy5mYWN0b3J5LnYxLkhhcm5lc3MSEQoJcnVubmVyX2lkGAUgASgJEg0KBXN0YXRlGAYgASgJEg4KBmJyYW5jaBgHIAEoCRIOCgZyZXBvcnQYCCABKAkSEAoIbGFzdF9zZXEYCSABKAUSEgoKY3JlYXRlZF9ieRgKIAEoCRISCgpjcmVhdGVkX2F0GAsgASgJEhIKCnVwZGF0ZWRfYXQYDCABKAkSEgoKc3RvcHBlZF9hdBgNIAEoCRIUCgxsYXN0X21lc3NhZ2UYDiABKAkSFAoMbmV4dF9oYXJuZXNzGA8gASgJEhcKD2xpbWl0X3Jlc2V0c19hdBgQIAEoCSJtChBTdGFydENoYXRSZXF1ZXN0Eg8KB3JlcG9faWQYASABKAkSDwoHdGFza19pZBgCIAEoCRIkCgdoYXJuZXNzGAMgASgOMhMuZmFjdG9yeS52MS5IYXJuZXNzEhEKCXJ1bm5lcl9pZBgEIAEoCSIzChFTdGFydENoYXRSZXNwb25zZRIeCgRjaGF0GAEgASgLMhAuZmFjdG9yeS52MS5DaGF0IjIKFlNlbmRDaGF0TWVzc2FnZVJlcXVlc3QSCgoCaWQYASABKAkSDAoEdGV4dBgCIAEoCSIZChdTZW5kQ2hhdE1lc3NhZ2VSZXNwb25zZSI9ChFBbnN3ZXJDaGF0UmVxdWVzdBIKCgJpZBgBIAEoCRIMCgR0ZXh0GAIgASgJEg4KBmFza19pZBgDIAEoBSIUChJBbnN3ZXJDaGF0UmVzcG9uc2UiVAoRU3dpdGNoQ2hhdFJlcXVlc3QSCgoCaWQYASABKAkSJAoHaGFybmVzcxgCIAEoDjITLmZhY3RvcnkudjEuSGFybmVzcxINCgVtb2RlbBgDIAEoCSIUChJTd2l0Y2hDaGF0UmVzcG9uc2UiPgoPU3RvcENoYXRSZXF1ZXN0EgoKAmlkGAEgASgJEg4KBnJlcG9ydBgCIAEoCRIPCgdzdW1tYXJ5GAMgASgJIjIKEFN0b3BDaGF0UmVzcG9uc2USHgoEY2hhdBgBIAEoCzIQLmZhY3RvcnkudjEuQ2hhdCInChBMaXN0Q2hhdHNSZXF1ZXN0EhMKC2FjdGl2ZV9vbmx5GAEgASgIIjQKEUxpc3RDaGF0c1Jlc3BvbnNlEh8KBWNoYXRzGAEgAygLMhAuZmFjdG9yeS52MS5DaGF0KvQBCgpUYXNrU3RhdHVzEhsKF1RBU0tfU1RBVFVTX1VOU1BFQ0lGSUVEEAASFwoTVEFTS19TVEFUVVNfQkFDS0xPRxABEhUKEVRBU0tfU1RBVFVTX1JFQURZEAISGwoXVEFTS19TVEFUVVNfSU5fUFJPR1JFU1MQAxIZChVUQVNLX1NUQVRVU19JTl9SRVZJRVcQBBIZChVUQVNLX1NUQVRVU19ORUVEU19ZT1UQBRIUChBUQVNLX1NUQVRVU19ET05FEAYSFwoTVEFTS19TVEFUVVNfVEVTVElORxAHEhcKE1RBU0tfU1RBVFVTX1dBSVRJTkcQCCplCghXYWl0S2luZBIZChVXQUlUX0tJTkRfVU5TUEVDSUZJRUQQABITCg9XQUlUX0tJTkRfVEFTS1MQARIUChBXQUlUX0tJTkRfREVQTE9ZEAISEwoPV0FJVF9LSU5EX09XTkVSEAMqbwoMVGFza1ByaW9yaXR5Eh0KGVRBU0tfUFJJT1JJVFlfVU5TUEVDSUZJRUQQABIUChBUQVNLX1BSSU9SSVRZX1AwEAESFAoQVEFTS19QUklPUklUWV9QMRACEhQKEFRBU0tfUFJJT1JJVFlfUDIQAypRCgdIYXJuZXNzEhcKE0hBUk5FU1NfVU5TUEVDSUZJRUQQABIXChNIQVJORVNTX0NMQVVERV9DT0RFEAESFAoQSEFSTkVTU19PUEVOQ09ERRACKrYBCglKb2JTdGF0dXMSGgoWSk9CX1NUQVRVU19VTlNQRUNJRklFRBAAEhUKEUpPQl9TVEFUVVNfUVVFVUVEEAESFgoSSk9CX1NUQVRVU19SVU5OSU5HEAISGAoUSk9CX1NUQVRVU19TVUNDRUVERUQQAxIVChFKT0JfU1RBVFVTX0ZBSUxFRBAEEhgKFEpPQl9TVEFUVVNfQ0FOQ0VMTEVEEAUSEwoPSk9CX1NUQVRVU19MT1NUEAYymQkKC1Rhc2tTZXJ2aWNlEkgKCUxpc3RUYXNrcxIcLmZhY3RvcnkudjEuTGlzdFRhc2tzUmVxdWVzdBodLmZhY3RvcnkudjEuTGlzdFRhc2tzUmVzcG9uc2USWgoPU2V0UGlja3VwUGF1c2VkEiIuZmFjdG9yeS52MS5TZXRQaWNrdXBQYXVzZWRSZXF1ZXN0GiMuZmFjdG9yeS52MS5TZXRQaWNrdXBQYXVzZWRSZXNwb25zZRJCCgdHZXRUYXNrEhouZmFjdG9yeS52MS5HZXRUYXNrUmVxdWVzdBobLmZhY3RvcnkudjEuR2V0VGFza1Jlc3BvbnNlEksKCkNyZWF0ZVRhc2sSHS5mYWN0b3J5LnYxLkNyZWF0ZVRhc2tSZXF1ZXN0Gh4uZmFjdG9yeS52MS5DcmVhdGVUYXNrUmVzcG9uc2USSwoKVXBkYXRlVGFzaxIdLmZhY3RvcnkudjEuVXBkYXRlVGFza1JlcXVlc3QaHi5mYWN0b3J5LnYxLlVwZGF0ZVRhc2tSZXNwb25zZRJFCghNb3ZlVGFzaxIbLmZhY3RvcnkudjEuTW92ZVRhc2tSZXF1ZXN0GhwuZmFjdG9yeS52MS5Nb3ZlVGFza1Jlc3BvbnNlEksKCkFkZENvbW1lbnQSHS5mYWN0b3J5LnYxLkFkZENvbW1lbnRSZXF1ZXN0Gh4uZmFjdG9yeS52MS5BZGRDb21tZW50UmVzcG9uc2USQgoHUnVuVGFzaxIaLmZhY3RvcnkudjEuUnVuVGFza1JlcXVlc3QaGy5mYWN0b3J5LnYxLlJ1blRhc2tSZXNwb25zZRJCCgdTdG9wSm9iEhouZmFjdG9yeS52MS5TdG9wSm9iUmVxdWVzdBobLmZhY3RvcnkudjEuU3RvcEpvYlJlc3BvbnNlElQKDUxpc3RKb2JFdmVudHMSIC5mYWN0b3J5LnYxLkxpc3RKb2JFdmVudHNSZXF1ZXN0GiEuZmFjdG9yeS52MS5MaXN0Sm9iRXZlbnRzUmVzcG9uc2USUQoMTGlzdFJvdXRpbmVzEh8uZmFjdG9yeS52MS5MaXN0Um91dGluZXNSZXF1ZXN0GiAuZmFjdG9yeS52MS5MaXN0Um91dGluZXNSZXNwb25zZRJOCgtTYXZlUm91dGluZRIeLmZhY3RvcnkudjEuU2F2ZVJvdXRpbmVSZXF1ZXN0Gh8uZmFjdG9yeS52MS5TYXZlUm91dGluZVJlc3BvbnNlEksKClJ1blJvdXRpbmUSHS5mYWN0b3J5LnYxLlJ1blJvdXRpbmVSZXF1ZXN0Gh4uZmFjdG9yeS52MS5SdW5Sb3V0aW5lUmVzcG9uc2USTgoLU3RvcFJvdXRpbmUSHi5mYWN0b3J5LnYxLlN0b3BSb3V0aW5lUmVxdWVzdBofLmZhY3RvcnkudjEuU3RvcFJvdXRpbmVSZXNwb25zZRJUCg1EZWxldGVSb3V0aW5lEiAuZmFjdG9yeS52MS5EZWxldGVSb3V0aW5lUmVxdWVzdBohLmZhY3RvcnkudjEuRGVsZXRlUm91dGluZVJlc3BvbnNlMvEBCgtSZXBvU2VydmljZRJICglMaXN0UmVwb3MSHC5mYWN0b3J5LnYxLkxpc3RSZXBvc1JlcXVlc3QaHS5mYWN0b3J5LnYxLkxpc3RSZXBvc1Jlc3BvbnNlEksKCkNyZWF0ZVJlcG8SHS5mYWN0b3J5LnYxLkNyZWF0ZVJlcG9SZXF1ZXN0Gh4uZmFjdG9yeS52MS5DcmVhdGVSZXBvUmVzcG9uc2USSwoKVXBkYXRlUmVwbxIdLmZhY3RvcnkudjEuVXBkYXRlUmVwb1JlcXVlc3QaHi5mYWN0b3J5LnYxLlVwZGF0ZVJlcG9SZXNwb25zZTLeAwoLQ2hhdFNlcnZpY2USSAoJU3RhcnRDaGF0EhwuZmFjdG9yeS52MS5TdGFydENoYXRSZXF1ZXN0Gh0uZmFjdG9yeS52MS5TdGFydENoYXRSZXNwb25zZRJaCg9TZW5kQ2hhdE1lc3NhZ2USIi5mYWN0b3J5LnYxLlNlbmRDaGF0TWVzc2FnZVJlcXVlc3QaIy5mYWN0b3J5LnYxLlNlbmRDaGF0TWVzc2FnZVJlc3BvbnNlEksKCkFuc3dlckNoYXQSHS5mYWN0b3J5LnYxLkFuc3dlckNoYXRSZXF1ZXN0Gh4uZmFjdG9yeS52MS5BbnN3ZXJDaGF0UmVzcG9uc2USSwoKU3dpdGNoQ2hhdBIdLmZhY3RvcnkudjEuU3dpdGNoQ2hhdFJlcXVlc3QaHi5mYWN0b3J5LnYxLlN3aXRjaENoYXRSZXNwb25zZRJFCghTdG9wQ2hhdBIbLmZhY3RvcnkudjEuU3RvcENoYXRSZXF1ZXN0GhwuZmFjdG9yeS52MS5TdG9wQ2hhdFJlc3BvbnNlEkgKCUxpc3RDaGF0cxIcLmZhY3RvcnkudjEuTGlzdENoYXRzUmVxdWVzdBodLmZhY3RvcnkudjEuTGlzdENoYXRzUmVzcG9uc2VCLVordG9vbHMueGRvdWJsZXUuY29tL2dlbi9mYWN0b3J5L3YxO2ZhY3Rvcnl2MWIGcHJvdG8z");
+
+/**
+ * Why and on what a task is Waiting.
+ *
+ * @generated from message factory.v1.WaitParams
+ */
+export type WaitParams = Message<"factory.v1.WaitParams"> & {
+  /**
+   * @generated from field: factory.v1.WaitKind kind = 1;
+   */
+  kind: WaitKind;
+
+  /**
+   * Task ids, such as T-142; for WAIT_KIND_TASKS.
+   *
+   * @generated from field: repeated string task_ids = 2;
+   */
+  taskIds: string[];
+
+  /**
+   * The reason; required.
+   *
+   * @generated from field: string text = 3;
+   */
+  text: string;
+
+  /**
+   * RFC3339; when to look at the wait again. Optional.
+   *
+   * @generated from field: string review_at = 4;
+   */
+  reviewAt: string;
+};
+
+/**
+ * Describes the message factory.v1.WaitParams.
+ * Use `create(WaitParamsSchema)` to create a new message.
+ */
+export const WaitParamsSchema: GenMessage<WaitParams> = /*@__PURE__*/
+  messageDesc(file_factory_v1_factory, 0);
+
+/**
+ * @generated from message factory.v1.TaskWait
+ */
+export type TaskWait = Message<"factory.v1.TaskWait"> & {
+  /**
+   * @generated from field: factory.v1.WaitKind kind = 1;
+   */
+  kind: WaitKind;
+
+  /**
+   * @generated from field: repeated string task_ids = 2;
+   */
+  taskIds: string[];
+
+  /**
+   * @generated from field: string text = 3;
+   */
+  text: string;
+
+  /**
+   * @generated from field: string review_at = 4;
+   */
+  reviewAt: string;
+
+  /**
+   * Actor as "<kind>:<id>".
+   *
+   * @generated from field: string set_by = 5;
+   */
+  setBy: string;
+
+  /**
+   * RFC3339.
+   *
+   * @generated from field: string set_at = 6;
+   */
+  setAt: string;
+};
+
+/**
+ * Describes the message factory.v1.TaskWait.
+ * Use `create(TaskWaitSchema)` to create a new message.
+ */
+export const TaskWaitSchema: GenMessage<TaskWait> = /*@__PURE__*/
+  messageDesc(file_factory_v1_factory, 1);
 
 /**
  * @generated from message factory.v1.Task
@@ -138,6 +224,13 @@ export type Task = Message<"factory.v1.Task"> & {
    * @generated from field: string deploy_reason = 20;
    */
   deployReason: string;
+
+  /**
+   * Set while the task is Waiting.
+   *
+   * @generated from field: factory.v1.TaskWait wait = 21;
+   */
+  wait?: TaskWait | undefined;
 };
 
 /**
@@ -145,7 +238,7 @@ export type Task = Message<"factory.v1.Task"> & {
  * Use `create(TaskSchema)` to create a new message.
  */
 export const TaskSchema: GenMessage<Task> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 0);
+  messageDesc(file_factory_v1_factory, 2);
 
 /**
  * @generated from message factory.v1.Comment
@@ -181,12 +274,18 @@ export type Comment = Message<"factory.v1.Comment"> & {
  * Use `create(CommentSchema)` to create a new message.
  */
 export const CommentSchema: GenMessage<Comment> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 1);
+  messageDesc(file_factory_v1_factory, 3);
 
 /**
  * @generated from message factory.v1.ListTasksRequest
  */
 export type ListTasksRequest = Message<"factory.v1.ListTasksRequest"> & {
+  /**
+   * Only tasks in this column; unspecified keeps all.
+   *
+   * @generated from field: factory.v1.TaskStatus status = 1;
+   */
+  status: TaskStatus;
 };
 
 /**
@@ -194,7 +293,7 @@ export type ListTasksRequest = Message<"factory.v1.ListTasksRequest"> & {
  * Use `create(ListTasksRequestSchema)` to create a new message.
  */
 export const ListTasksRequestSchema: GenMessage<ListTasksRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 2);
+  messageDesc(file_factory_v1_factory, 4);
 
 /**
  * @generated from message factory.v1.ListTasksResponse
@@ -232,7 +331,7 @@ export type ListTasksResponse = Message<"factory.v1.ListTasksResponse"> & {
  * Use `create(ListTasksResponseSchema)` to create a new message.
  */
 export const ListTasksResponseSchema: GenMessage<ListTasksResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 3);
+  messageDesc(file_factory_v1_factory, 5);
 
 /**
  * Pauses or resumes auto pickup for the whole board. A human admin in a browser
@@ -252,7 +351,7 @@ export type SetPickupPausedRequest = Message<"factory.v1.SetPickupPausedRequest"
  * Use `create(SetPickupPausedRequestSchema)` to create a new message.
  */
 export const SetPickupPausedRequestSchema: GenMessage<SetPickupPausedRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 4);
+  messageDesc(file_factory_v1_factory, 6);
 
 /**
  * @generated from message factory.v1.SetPickupPausedResponse
@@ -269,7 +368,7 @@ export type SetPickupPausedResponse = Message<"factory.v1.SetPickupPausedRespons
  * Use `create(SetPickupPausedResponseSchema)` to create a new message.
  */
 export const SetPickupPausedResponseSchema: GenMessage<SetPickupPausedResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 5);
+  messageDesc(file_factory_v1_factory, 7);
 
 /**
  * @generated from message factory.v1.GetTaskRequest
@@ -286,7 +385,7 @@ export type GetTaskRequest = Message<"factory.v1.GetTaskRequest"> & {
  * Use `create(GetTaskRequestSchema)` to create a new message.
  */
 export const GetTaskRequestSchema: GenMessage<GetTaskRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 6);
+  messageDesc(file_factory_v1_factory, 8);
 
 /**
  * @generated from message factory.v1.GetTaskResponse
@@ -323,7 +422,7 @@ export type GetTaskResponse = Message<"factory.v1.GetTaskResponse"> & {
  * Use `create(GetTaskResponseSchema)` to create a new message.
  */
 export const GetTaskResponseSchema: GenMessage<GetTaskResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 7);
+  messageDesc(file_factory_v1_factory, 9);
 
 /**
  * A pull request of a task, as the server last read it from GitHub.
@@ -371,10 +470,10 @@ export type PullRequest = Message<"factory.v1.PullRequest"> & {
  * Use `create(PullRequestSchema)` to create a new message.
  */
 export const PullRequestSchema: GenMessage<PullRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 8);
+  messageDesc(file_factory_v1_factory, 10);
 
 /**
- * New tasks always start in Backlog. The repo can't change afterwards.
+ * The repo can't change afterwards.
  *
  * @generated from message factory.v1.CreateTaskRequest
  */
@@ -403,6 +502,13 @@ export type CreateTaskRequest = Message<"factory.v1.CreateTaskRequest"> & {
    * @generated from field: string repo_id = 5;
    */
   repoId: string;
+
+  /**
+   * Backlog or Ready; unspecified lets the labels decide.
+   *
+   * @generated from field: factory.v1.TaskStatus status = 6;
+   */
+  status: TaskStatus;
 };
 
 /**
@@ -410,7 +516,7 @@ export type CreateTaskRequest = Message<"factory.v1.CreateTaskRequest"> & {
  * Use `create(CreateTaskRequestSchema)` to create a new message.
  */
 export const CreateTaskRequestSchema: GenMessage<CreateTaskRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 9);
+  messageDesc(file_factory_v1_factory, 11);
 
 /**
  * @generated from message factory.v1.CreateTaskResponse
@@ -427,7 +533,7 @@ export type CreateTaskResponse = Message<"factory.v1.CreateTaskResponse"> & {
  * Use `create(CreateTaskResponseSchema)` to create a new message.
  */
 export const CreateTaskResponseSchema: GenMessage<CreateTaskResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 10);
+  messageDesc(file_factory_v1_factory, 12);
 
 /**
  * Replaces title, body, priority and labels; status changes go through
@@ -467,7 +573,7 @@ export type UpdateTaskRequest = Message<"factory.v1.UpdateTaskRequest"> & {
  * Use `create(UpdateTaskRequestSchema)` to create a new message.
  */
 export const UpdateTaskRequestSchema: GenMessage<UpdateTaskRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 11);
+  messageDesc(file_factory_v1_factory, 13);
 
 /**
  * @generated from message factory.v1.UpdateTaskResponse
@@ -484,10 +590,10 @@ export type UpdateTaskResponse = Message<"factory.v1.UpdateTaskResponse"> & {
  * Use `create(UpdateTaskResponseSchema)` to create a new message.
  */
 export const UpdateTaskResponseSchema: GenMessage<UpdateTaskResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 12);
+  messageDesc(file_factory_v1_factory, 14);
 
 /**
- * Moving into Ready is allowed for a human admin or an agent account; the actor is recorded.
+ * Moving into Waiting needs wait; kind owner is for a human only. Moving into Ready is allowed for a human admin or an agent account; the actor is recorded.
  *
  * @generated from message factory.v1.MoveTaskRequest
  */
@@ -501,6 +607,13 @@ export type MoveTaskRequest = Message<"factory.v1.MoveTaskRequest"> & {
    * @generated from field: factory.v1.TaskStatus status = 2;
    */
   status: TaskStatus;
+
+  /**
+   * Required when moving into Waiting.
+   *
+   * @generated from field: factory.v1.WaitParams wait = 3;
+   */
+  wait?: WaitParams | undefined;
 };
 
 /**
@@ -508,7 +621,7 @@ export type MoveTaskRequest = Message<"factory.v1.MoveTaskRequest"> & {
  * Use `create(MoveTaskRequestSchema)` to create a new message.
  */
 export const MoveTaskRequestSchema: GenMessage<MoveTaskRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 13);
+  messageDesc(file_factory_v1_factory, 15);
 
 /**
  * @generated from message factory.v1.MoveTaskResponse
@@ -525,7 +638,7 @@ export type MoveTaskResponse = Message<"factory.v1.MoveTaskResponse"> & {
  * Use `create(MoveTaskResponseSchema)` to create a new message.
  */
 export const MoveTaskResponseSchema: GenMessage<MoveTaskResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 14);
+  messageDesc(file_factory_v1_factory, 16);
 
 /**
  * @generated from message factory.v1.AddCommentRequest
@@ -547,7 +660,7 @@ export type AddCommentRequest = Message<"factory.v1.AddCommentRequest"> & {
  * Use `create(AddCommentRequestSchema)` to create a new message.
  */
 export const AddCommentRequestSchema: GenMessage<AddCommentRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 15);
+  messageDesc(file_factory_v1_factory, 17);
 
 /**
  * @generated from message factory.v1.AddCommentResponse
@@ -564,7 +677,7 @@ export type AddCommentResponse = Message<"factory.v1.AddCommentResponse"> & {
  * Use `create(AddCommentResponseSchema)` to create a new message.
  */
 export const AddCommentResponseSchema: GenMessage<AddCommentResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 16);
+  messageDesc(file_factory_v1_factory, 18);
 
 /**
  * One run of a harness on a task, on the runner's Mac.
@@ -690,7 +803,7 @@ export type Job = Message<"factory.v1.Job"> & {
  * Use `create(JobSchema)` to create a new message.
  */
 export const JobSchema: GenMessage<Job> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 17);
+  messageDesc(file_factory_v1_factory, 19);
 
 /**
  * One event of a job's log: a line of the harness's stream-json output.
@@ -732,7 +845,7 @@ export type JobEvent = Message<"factory.v1.JobEvent"> & {
  * Use `create(JobEventSchema)` to create a new message.
  */
 export const JobEventSchema: GenMessage<JobEvent> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 18);
+  messageDesc(file_factory_v1_factory, 20);
 
 /**
  * A job's log after seq `after_seq` (0 for all), oldest first, at most 500.
@@ -757,7 +870,7 @@ export type ListJobEventsRequest = Message<"factory.v1.ListJobEventsRequest"> & 
  * Use `create(ListJobEventsRequestSchema)` to create a new message.
  */
 export const ListJobEventsRequestSchema: GenMessage<ListJobEventsRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 19);
+  messageDesc(file_factory_v1_factory, 21);
 
 /**
  * @generated from message factory.v1.ListJobEventsResponse
@@ -774,7 +887,7 @@ export type ListJobEventsResponse = Message<"factory.v1.ListJobEventsResponse"> 
  * Use `create(ListJobEventsResponseSchema)` to create a new message.
  */
 export const ListJobEventsResponseSchema: GenMessage<ListJobEventsResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 20);
+  messageDesc(file_factory_v1_factory, 22);
 
 /**
  * A job with the tail of its log, oldest first. Returned by the MCP tool
@@ -800,7 +913,7 @@ export type GetJobResponse = Message<"factory.v1.GetJobResponse"> & {
  * Use `create(GetJobResponseSchema)` to create a new message.
  */
 export const GetJobResponseSchema: GenMessage<GetJobResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 21);
+  messageDesc(file_factory_v1_factory, 23);
 
 /**
  * Queues a job for the task and moves it to In progress. A human admin in a
@@ -820,7 +933,7 @@ export type RunTaskRequest = Message<"factory.v1.RunTaskRequest"> & {
  * Use `create(RunTaskRequestSchema)` to create a new message.
  */
 export const RunTaskRequestSchema: GenMessage<RunTaskRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 22);
+  messageDesc(file_factory_v1_factory, 24);
 
 /**
  * @generated from message factory.v1.RunTaskResponse
@@ -837,7 +950,7 @@ export type RunTaskResponse = Message<"factory.v1.RunTaskResponse"> & {
  * Use `create(RunTaskResponseSchema)` to create a new message.
  */
 export const RunTaskResponseSchema: GenMessage<RunTaskResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 23);
+  messageDesc(file_factory_v1_factory, 25);
 
 /**
  * Stops the task's queued or running job; the runner sees it on its next
@@ -857,7 +970,7 @@ export type StopJobRequest = Message<"factory.v1.StopJobRequest"> & {
  * Use `create(StopJobRequestSchema)` to create a new message.
  */
 export const StopJobRequestSchema: GenMessage<StopJobRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 24);
+  messageDesc(file_factory_v1_factory, 26);
 
 /**
  * @generated from message factory.v1.StopJobResponse
@@ -874,7 +987,7 @@ export type StopJobResponse = Message<"factory.v1.StopJobResponse"> & {
  * Use `create(StopJobResponseSchema)` to create a new message.
  */
 export const StopJobResponseSchema: GenMessage<StopJobResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 25);
+  messageDesc(file_factory_v1_factory, 27);
 
 /**
  * A named job the server queues on a schedule, with no task. Only a human admin in
@@ -918,7 +1031,7 @@ export type Routine = Message<"factory.v1.Routine"> & {
  * Use `create(RoutineSchema)` to create a new message.
  */
 export const RoutineSchema: GenMessage<Routine> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 26);
+  messageDesc(file_factory_v1_factory, 28);
 
 /**
  * @generated from message factory.v1.ListRoutinesRequest
@@ -931,7 +1044,7 @@ export type ListRoutinesRequest = Message<"factory.v1.ListRoutinesRequest"> & {
  * Use `create(ListRoutinesRequestSchema)` to create a new message.
  */
 export const ListRoutinesRequestSchema: GenMessage<ListRoutinesRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 27);
+  messageDesc(file_factory_v1_factory, 29);
 
 /**
  * @generated from message factory.v1.ListRoutinesResponse
@@ -948,7 +1061,7 @@ export type ListRoutinesResponse = Message<"factory.v1.ListRoutinesResponse"> & 
  * Use `create(ListRoutinesResponseSchema)` to create a new message.
  */
 export const ListRoutinesResponseSchema: GenMessage<ListRoutinesResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 28);
+  messageDesc(file_factory_v1_factory, 30);
 
 /**
  * Creates the routine or changes its repo, flag and interval.
@@ -982,7 +1095,7 @@ export type SaveRoutineRequest = Message<"factory.v1.SaveRoutineRequest"> & {
  * Use `create(SaveRoutineRequestSchema)` to create a new message.
  */
 export const SaveRoutineRequestSchema: GenMessage<SaveRoutineRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 29);
+  messageDesc(file_factory_v1_factory, 31);
 
 /**
  * @generated from message factory.v1.SaveRoutineResponse
@@ -999,7 +1112,7 @@ export type SaveRoutineResponse = Message<"factory.v1.SaveRoutineResponse"> & {
  * Use `create(SaveRoutineResponseSchema)` to create a new message.
  */
 export const SaveRoutineResponseSchema: GenMessage<SaveRoutineResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 30);
+  messageDesc(file_factory_v1_factory, 32);
 
 /**
  * Queues a job for the routine now, even when it is disabled.
@@ -1018,7 +1131,7 @@ export type RunRoutineRequest = Message<"factory.v1.RunRoutineRequest"> & {
  * Use `create(RunRoutineRequestSchema)` to create a new message.
  */
 export const RunRoutineRequestSchema: GenMessage<RunRoutineRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 31);
+  messageDesc(file_factory_v1_factory, 33);
 
 /**
  * @generated from message factory.v1.RunRoutineResponse
@@ -1035,7 +1148,7 @@ export type RunRoutineResponse = Message<"factory.v1.RunRoutineResponse"> & {
  * Use `create(RunRoutineResponseSchema)` to create a new message.
  */
 export const RunRoutineResponseSchema: GenMessage<RunRoutineResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 32);
+  messageDesc(file_factory_v1_factory, 34);
 
 /**
  * Stops the routine's queued or running job.
@@ -1054,7 +1167,7 @@ export type StopRoutineRequest = Message<"factory.v1.StopRoutineRequest"> & {
  * Use `create(StopRoutineRequestSchema)` to create a new message.
  */
 export const StopRoutineRequestSchema: GenMessage<StopRoutineRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 33);
+  messageDesc(file_factory_v1_factory, 35);
 
 /**
  * @generated from message factory.v1.StopRoutineResponse
@@ -1071,7 +1184,7 @@ export type StopRoutineResponse = Message<"factory.v1.StopRoutineResponse"> & {
  * Use `create(StopRoutineResponseSchema)` to create a new message.
  */
 export const StopRoutineResponseSchema: GenMessage<StopRoutineResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 34);
+  messageDesc(file_factory_v1_factory, 36);
 
 /**
  * Deletes the routine. Its past jobs stay, with their routine name.
@@ -1090,7 +1203,7 @@ export type DeleteRoutineRequest = Message<"factory.v1.DeleteRoutineRequest"> & 
  * Use `create(DeleteRoutineRequestSchema)` to create a new message.
  */
 export const DeleteRoutineRequestSchema: GenMessage<DeleteRoutineRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 35);
+  messageDesc(file_factory_v1_factory, 37);
 
 /**
  * @generated from message factory.v1.DeleteRoutineResponse
@@ -1103,7 +1216,7 @@ export type DeleteRoutineResponse = Message<"factory.v1.DeleteRoutineResponse"> 
  * Use `create(DeleteRoutineResponseSchema)` to create a new message.
  */
 export const DeleteRoutineResponseSchema: GenMessage<DeleteRoutineResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 36);
+  messageDesc(file_factory_v1_factory, 38);
 
 /**
  * @generated from message factory.v1.Repo
@@ -1170,7 +1283,7 @@ export type Repo = Message<"factory.v1.Repo"> & {
  * Use `create(RepoSchema)` to create a new message.
  */
 export const RepoSchema: GenMessage<Repo> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 37);
+  messageDesc(file_factory_v1_factory, 39);
 
 /**
  * @generated from message factory.v1.ListReposRequest
@@ -1183,7 +1296,7 @@ export type ListReposRequest = Message<"factory.v1.ListReposRequest"> & {
  * Use `create(ListReposRequestSchema)` to create a new message.
  */
 export const ListReposRequestSchema: GenMessage<ListReposRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 38);
+  messageDesc(file_factory_v1_factory, 40);
 
 /**
  * @generated from message factory.v1.ListReposResponse
@@ -1200,7 +1313,7 @@ export type ListReposResponse = Message<"factory.v1.ListReposResponse"> & {
  * Use `create(ListReposResponseSchema)` to create a new message.
  */
 export const ListReposResponseSchema: GenMessage<ListReposResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 39);
+  messageDesc(file_factory_v1_factory, 41);
 
 /**
  * The id is ignored on create.
@@ -1219,7 +1332,7 @@ export type CreateRepoRequest = Message<"factory.v1.CreateRepoRequest"> & {
  * Use `create(CreateRepoRequestSchema)` to create a new message.
  */
 export const CreateRepoRequestSchema: GenMessage<CreateRepoRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 40);
+  messageDesc(file_factory_v1_factory, 42);
 
 /**
  * @generated from message factory.v1.CreateRepoResponse
@@ -1236,7 +1349,7 @@ export type CreateRepoResponse = Message<"factory.v1.CreateRepoResponse"> & {
  * Use `create(CreateRepoResponseSchema)` to create a new message.
  */
 export const CreateRepoResponseSchema: GenMessage<CreateRepoResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 41);
+  messageDesc(file_factory_v1_factory, 43);
 
 /**
  * Replaces every field except the id.
@@ -1255,7 +1368,7 @@ export type UpdateRepoRequest = Message<"factory.v1.UpdateRepoRequest"> & {
  * Use `create(UpdateRepoRequestSchema)` to create a new message.
  */
 export const UpdateRepoRequestSchema: GenMessage<UpdateRepoRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 42);
+  messageDesc(file_factory_v1_factory, 44);
 
 /**
  * @generated from message factory.v1.UpdateRepoResponse
@@ -1272,7 +1385,7 @@ export type UpdateRepoResponse = Message<"factory.v1.UpdateRepoResponse"> & {
  * Use `create(UpdateRepoResponseSchema)` to create a new message.
  */
 export const UpdateRepoResponseSchema: GenMessage<UpdateRepoResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 43);
+  messageDesc(file_factory_v1_factory, 45);
 
 /**
  * A chat session: a person talking to a harness on one runner. Its transcript
@@ -1309,7 +1422,7 @@ export type Chat = Message<"factory.v1.Chat"> & {
   runnerId: string;
 
   /**
-   * idle, working, asking or stopped.
+   * idle, working, asking, paused, limited or stopped.
    *
    * @generated from field: string state = 6;
    */
@@ -1351,6 +1464,26 @@ export type Chat = Message<"factory.v1.Chat"> & {
    * @generated from field: string stopped_at = 13;
    */
   stoppedAt: string;
+
+  /**
+   * The person's newest message, cut short.
+   *
+   * @generated from field: string last_message = 14;
+   */
+  lastMessage: string;
+
+  /**
+   * Set while the chat is limited: the harness to offer, if any, and when the
+   * usage limit lifts (RFC 3339), if known.
+   *
+   * @generated from field: string next_harness = 15;
+   */
+  nextHarness: string;
+
+  /**
+   * @generated from field: string limit_resets_at = 16;
+   */
+  limitResetsAt: string;
 };
 
 /**
@@ -1358,7 +1491,7 @@ export type Chat = Message<"factory.v1.Chat"> & {
  * Use `create(ChatSchema)` to create a new message.
  */
 export const ChatSchema: GenMessage<Chat> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 44);
+  messageDesc(file_factory_v1_factory, 46);
 
 /**
  * @generated from message factory.v1.StartChatRequest
@@ -1390,7 +1523,7 @@ export type StartChatRequest = Message<"factory.v1.StartChatRequest"> & {
  * Use `create(StartChatRequestSchema)` to create a new message.
  */
 export const StartChatRequestSchema: GenMessage<StartChatRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 45);
+  messageDesc(file_factory_v1_factory, 47);
 
 /**
  * @generated from message factory.v1.StartChatResponse
@@ -1407,7 +1540,7 @@ export type StartChatResponse = Message<"factory.v1.StartChatResponse"> & {
  * Use `create(StartChatResponseSchema)` to create a new message.
  */
 export const StartChatResponseSchema: GenMessage<StartChatResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 46);
+  messageDesc(file_factory_v1_factory, 48);
 
 /**
  * Hands the harness a message while the chat is idle.
@@ -1431,7 +1564,7 @@ export type SendChatMessageRequest = Message<"factory.v1.SendChatMessageRequest"
  * Use `create(SendChatMessageRequestSchema)` to create a new message.
  */
 export const SendChatMessageRequestSchema: GenMessage<SendChatMessageRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 47);
+  messageDesc(file_factory_v1_factory, 49);
 
 /**
  * @generated from message factory.v1.SendChatMessageResponse
@@ -1444,10 +1577,11 @@ export type SendChatMessageResponse = Message<"factory.v1.SendChatMessageRespons
  * Use `create(SendChatMessageResponseSchema)` to create a new message.
  */
 export const SendChatMessageResponseSchema: GenMessage<SendChatMessageResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 48);
+  messageDesc(file_factory_v1_factory, 50);
 
 /**
- * Replies to a question the harness asked.
+ * Replies to a question the harness asked. With ask_id (the seq of an `ask`
+ * event) it answers that question card; without, a question asked in prose.
  *
  * @generated from message factory.v1.AnswerChatRequest
  */
@@ -1461,6 +1595,11 @@ export type AnswerChatRequest = Message<"factory.v1.AnswerChatRequest"> & {
    * @generated from field: string text = 2;
    */
   text: string;
+
+  /**
+   * @generated from field: int32 ask_id = 3;
+   */
+  askId: number;
 };
 
 /**
@@ -1468,7 +1607,7 @@ export type AnswerChatRequest = Message<"factory.v1.AnswerChatRequest"> & {
  * Use `create(AnswerChatRequestSchema)` to create a new message.
  */
 export const AnswerChatRequestSchema: GenMessage<AnswerChatRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 49);
+  messageDesc(file_factory_v1_factory, 51);
 
 /**
  * @generated from message factory.v1.AnswerChatResponse
@@ -1481,7 +1620,49 @@ export type AnswerChatResponse = Message<"factory.v1.AnswerChatResponse"> & {
  * Use `create(AnswerChatResponseSchema)` to create a new message.
  */
 export const AnswerChatResponseSchema: GenMessage<AnswerChatResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 50);
+  messageDesc(file_factory_v1_factory, 52);
+
+/**
+ * Continues a limited chat on another harness (and model, for OpenCode).
+ *
+ * @generated from message factory.v1.SwitchChatRequest
+ */
+export type SwitchChatRequest = Message<"factory.v1.SwitchChatRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: factory.v1.Harness harness = 2;
+   */
+  harness: Harness;
+
+  /**
+   * @generated from field: string model = 3;
+   */
+  model: string;
+};
+
+/**
+ * Describes the message factory.v1.SwitchChatRequest.
+ * Use `create(SwitchChatRequestSchema)` to create a new message.
+ */
+export const SwitchChatRequestSchema: GenMessage<SwitchChatRequest> = /*@__PURE__*/
+  messageDesc(file_factory_v1_factory, 53);
+
+/**
+ * @generated from message factory.v1.SwitchChatResponse
+ */
+export type SwitchChatResponse = Message<"factory.v1.SwitchChatResponse"> & {
+};
+
+/**
+ * Describes the message factory.v1.SwitchChatResponse.
+ * Use `create(SwitchChatResponseSchema)` to create a new message.
+ */
+export const SwitchChatResponseSchema: GenMessage<SwitchChatResponse> = /*@__PURE__*/
+  messageDesc(file_factory_v1_factory, 54);
 
 /**
  * @generated from message factory.v1.StopChatRequest
@@ -1496,6 +1677,13 @@ export type StopChatRequest = Message<"factory.v1.StopChatRequest"> & {
    * @generated from field: string report = 2;
    */
   report: string;
+
+  /**
+   * Posted as a comment on the chat's task when it has one.
+   *
+   * @generated from field: string summary = 3;
+   */
+  summary: string;
 };
 
 /**
@@ -1503,7 +1691,7 @@ export type StopChatRequest = Message<"factory.v1.StopChatRequest"> & {
  * Use `create(StopChatRequestSchema)` to create a new message.
  */
 export const StopChatRequestSchema: GenMessage<StopChatRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 51);
+  messageDesc(file_factory_v1_factory, 55);
 
 /**
  * @generated from message factory.v1.StopChatResponse
@@ -1520,7 +1708,7 @@ export type StopChatResponse = Message<"factory.v1.StopChatResponse"> & {
  * Use `create(StopChatResponseSchema)` to create a new message.
  */
 export const StopChatResponseSchema: GenMessage<StopChatResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 52);
+  messageDesc(file_factory_v1_factory, 56);
 
 /**
  * Newest first.
@@ -1539,7 +1727,7 @@ export type ListChatsRequest = Message<"factory.v1.ListChatsRequest"> & {
  * Use `create(ListChatsRequestSchema)` to create a new message.
  */
 export const ListChatsRequestSchema: GenMessage<ListChatsRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 53);
+  messageDesc(file_factory_v1_factory, 57);
 
 /**
  * @generated from message factory.v1.ListChatsResponse
@@ -1556,7 +1744,7 @@ export type ListChatsResponse = Message<"factory.v1.ListChatsResponse"> & {
  * Use `create(ListChatsResponseSchema)` to create a new message.
  */
 export const ListChatsResponseSchema: GenMessage<ListChatsResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_factory, 54);
+  messageDesc(file_factory_v1_factory, 58);
 
 /**
  * @generated from enum factory.v1.TaskStatus
@@ -1601,6 +1789,11 @@ export enum TaskStatus {
    * @generated from enum value: TASK_STATUS_TESTING = 7;
    */
   TESTING = 7,
+
+  /**
+   * @generated from enum value: TASK_STATUS_WAITING = 8;
+   */
+  WAITING = 8,
 }
 
 /**
@@ -1608,6 +1801,45 @@ export enum TaskStatus {
  */
 export const TaskStatusSchema: GenEnum<TaskStatus> = /*@__PURE__*/
   enumDesc(file_factory_v1_factory, 0);
+
+/**
+ * What a Waiting task waits on.
+ *
+ * @generated from enum factory.v1.WaitKind
+ */
+export enum WaitKind {
+  /**
+   * @generated from enum value: WAIT_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * Other tasks, named in WaitParams.task_ids.
+   *
+   * @generated from enum value: WAIT_KIND_TASKS = 1;
+   */
+  TASKS = 1,
+
+  /**
+   * A deploy.
+   *
+   * @generated from enum value: WAIT_KIND_DEPLOY = 2;
+   */
+  DEPLOY = 2,
+
+  /**
+   * A person; only a human sets or lifts it.
+   *
+   * @generated from enum value: WAIT_KIND_OWNER = 3;
+   */
+  OWNER = 3,
+}
+
+/**
+ * Describes the enum factory.v1.WaitKind.
+ */
+export const WaitKindSchema: GenEnum<WaitKind> = /*@__PURE__*/
+  enumDesc(file_factory_v1_factory, 1);
 
 /**
  * @generated from enum factory.v1.TaskPriority
@@ -1638,7 +1870,7 @@ export enum TaskPriority {
  * Describes the enum factory.v1.TaskPriority.
  */
 export const TaskPrioritySchema: GenEnum<TaskPriority> = /*@__PURE__*/
-  enumDesc(file_factory_v1_factory, 1);
+  enumDesc(file_factory_v1_factory, 2);
 
 /**
  * @generated from enum factory.v1.Harness
@@ -1664,7 +1896,7 @@ export enum Harness {
  * Describes the enum factory.v1.Harness.
  */
 export const HarnessSchema: GenEnum<Harness> = /*@__PURE__*/
-  enumDesc(file_factory_v1_factory, 2);
+  enumDesc(file_factory_v1_factory, 3);
 
 /**
  * @generated from enum factory.v1.JobStatus
@@ -1712,7 +1944,7 @@ export enum JobStatus {
  * Describes the enum factory.v1.JobStatus.
  */
 export const JobStatusSchema: GenEnum<JobStatus> = /*@__PURE__*/
-  enumDesc(file_factory_v1_factory, 3);
+  enumDesc(file_factory_v1_factory, 4);
 
 /**
  * @generated from service factory.v1.TaskService
@@ -1899,6 +2131,14 @@ export const ChatService: GenService<{
     methodKind: "unary";
     input: typeof AnswerChatRequestSchema;
     output: typeof AnswerChatResponseSchema;
+  },
+  /**
+   * @generated from rpc factory.v1.ChatService.SwitchChat
+   */
+  switchChat: {
+    methodKind: "unary";
+    input: typeof SwitchChatRequestSchema;
+    output: typeof SwitchChatResponseSchema;
   },
   /**
    * @generated from rpc factory.v1.ChatService.StopChat

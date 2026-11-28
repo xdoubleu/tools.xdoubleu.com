@@ -140,13 +140,10 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 	`agent/sandbox-<slug> created with "git switch -c agent/sandbox-<slug> ` +
 	`origin/<the repository's default branch>" (never off your job branch, which ` +
 	`would carry its files), commit a change ` +
-	`to factory-runner/Containerfile only, pinning every install to an ` +
-	`explicit version (apt pkg=ver, npm name@x.y.z, pip name==x.y.z, or a ` +
-	`versioned download URL; every package of an install you edit, ` +
-	`ca-certificates too). Only these instructions are allowed: FROM (pinned ` +
-	`tag), ARG, ENV, LABEL, WORKDIR, USER, EXPOSE, CMD, ENTRYPOINT and RUN; ` +
-	`COPY and ADD are refused, as are command substitution ($(...) or ` +
-	`backticks, so no arch="$(uname -m)") and piping into a shell. ` +
+	`to the repository's flake.nix and flake.lock only (create flake.nix with a ` +
+	`devShell holding the tool when the repository has none; the lock is the ` +
+	`pin), and say in the "Blocked:" line that the repository's flake lacks the ` +
+	`tool. ` +
 	`Switch back to your job branch, and add the ` +
 	`line "Sandbox-fix: agent/sandbox-<slug>" to the outcome. The runner ` +
 	`opens that as its own pull request and refuses any other change; a ` +
@@ -171,8 +168,8 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 	`When the only thing that blocked a task is fixed (your sandbox fix ` +
 	`shipped, or the task it waited on landed), move it to Ready yourself ` +
 	`with factory_move_task and say why; Needs you is only for decisions a ` +
-	`person must make. A task parked while a new job image ships resumes on ` +
-	`its own. ` +
+	`person must make. A task parked while a new job image ships, or while its ` +
+	`sandbox-fix PR merges, resumes on its own. ` +
 	`Before coding, check the task fits one job: a migration plus new RPCs ` +
 	`plus a new UI, or several apps, does not (a 60-minute timeout with ` +
 	`nothing pushed is the cost). If it is clearly larger, file slices that ` +
@@ -217,6 +214,8 @@ type JobRunner struct {
 	// OpenChat opens a chat's harness session; nil means wardcase's, in a VM from
 	// Sandbox. Tests replace it.
 	OpenChat ChatOpener
+	// ChatOrder is the harnesses a chat may move to at a usage limit, in turn.
+	ChatOrder []string
 	// Activity, when set, holds the Mac awake and blocks self-update while a job runs.
 	Activity *Activity
 	// Sessions runs a Claude job's attempts through wardcase's session API; nil
@@ -238,6 +237,8 @@ type JobRunner struct {
 	// the pull request's footer.
 	GitHub    GitHubAPI
 	ServerURL string
+	// LocalCI runs `make ci` on each pushed head and posts the local-ci status.
+	LocalCI bool
 	// PublishRetry is the pause between tries of the server's token and GitHub's
 	// pull request call; zero means PublishRetry (two seconds).
 	PublishRetry time.Duration
@@ -257,6 +258,13 @@ type JobRunner struct {
 	// NoCIGrace is how long a pull request head may have no check runs before the
 	// repo counts as having no CI and the job stops watching; zero means 5 minutes.
 	NoCIGrace time.Duration
+	// Preflight runs before each claim and reports whether the environment can run
+	// a job (the Nix store readable); nil skips it. A failure opens the breaker
+	// that holds claims until it passes again.
+	Preflight func(context.Context) error
+	// StopVMs stops the VMs of the given running jobs and names those it could
+	// not; nil stops none.
+	StopVMs func(ctx context.Context, jobs []string) []string
 	// Sleep and Now are the clock a job's waits use; nil means sleepCtx and
 	// time.Now. Tests replace them.
 	Sleep func(context.Context, time.Duration)
@@ -270,6 +278,10 @@ type JobRunner struct {
 	// claims resume; a fault is the runner's, not the job's.
 	fault      atomic.Pointer[string]
 	faultUntil atomic.Int64
+	// env is why the breaker holding claims for an environment fault is open, and
+	// envProbed (unix nanoseconds) when the preflight last ran while it was.
+	env       atomic.Pointer[string]
+	envProbed atomic.Int64
 	// running holds the ids of the jobs in flight, whose directories the sweep
 	// leaves alone.
 	running sync.Map
@@ -418,6 +430,9 @@ func (r *JobRunner) clearFault() {
 
 // Fault is why claims are held for a VM that would not start; empty when none is.
 func (r *JobRunner) Fault() string {
+	if f := r.envFault(); f != "" {
+		return f
+	}
 	if p := r.fault.Load(); p != nil && r.now().UnixNano() < r.faultUntil.Load() {
 		return *p
 	}
@@ -635,6 +650,10 @@ func (r *JobRunner) claimJob(ctx context.Context, limit int) (*ClaimedJob, error
 	if err := r.checkCredential(); err != nil {
 		return nil, err
 	}
+	// A dead mount would use up the task: claim nothing until the preflight passes.
+	if !r.envReady(ctx) {
+		return nil, nil //nolint:nilnil // holding is not an error
+	}
 	if oc, ok := r.Harness.(OpenCode); ok {
 		return r.API.ClaimJob(ctx, r.Token, limit, HarnessOpenCode, oc.Model)
 	}
@@ -712,15 +731,10 @@ func (r *JobRunner) execute(ctx context.Context, job *ClaimedJob) result {
 	var stopped atomic.Bool
 	wait := r.watch(jobCtx, cancel, job.ID, tap, events, &stopped)
 
-	loop := &jobLoop{
-		r: r, job: job, dirs: dirs, since: since, launch: launch, secrets: secrets,
-		ctx: jobCtx, parent: ctx, tap: tap, events: events, stopped: &stopped,
-		session: nil, resume: job.ResumeSessionID, limit: r.limitFor(job),
-		token: "", tokenAt: time.Time{},
-		times:   phaseTimes{agent: 0, gates: 0, publish: 0, ci: 0, merge: 0, retries: nil},
-		greenAt: time.Time{}, began: time.Time{}, causes: nil,
-		sandboxFixed: false, sandboxOpened: false,
-	}
+	loop := newJobLoop(r, job, jobCtx, ctx, loopSetup{
+		dirs: dirs, since: since, launch: launch, secrets: secrets,
+		tap: tap, events: events, stopped: &stopped,
+	})
 	var res result
 	if prompt, ok := routinePrompt(job.Routine); ok {
 		res = loop.runRoutine(prompt)
@@ -736,6 +750,11 @@ func (r *JobRunner) execute(ctx context.Context, job *ClaimedJob) result {
 	}
 	if launch.mcpNote != "" {
 		res.outcome = strings.TrimSpace(launch.mcpNote + "\n\n" + res.outcome)
+	}
+	if job.Routine != "" && !job.hasBoard() {
+		res.outcome = strings.TrimSpace(
+			"The board tools (factory_*) were unavailable: the job had no board account.\n\n" +
+				res.outcome)
 	}
 	// What the agent said last is what you most want to read.
 	r.flush(ctx, job.ID, events)

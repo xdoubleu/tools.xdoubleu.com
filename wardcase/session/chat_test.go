@@ -50,6 +50,8 @@ func TestAChatFromAURLStreamsATurnAndReportsWhatItLeft(t *testing.T) {
 
 	agent := acptest.New()
 	r := session.New(session.Options{
+		Marketplaces: nil,
+		Credentials:  nil, CredentialProvider: nil,
 		Box: agentBox{agent: agent}, Secrets: secrets{"openrouter": "or"},
 		StateDir: t.TempDir(), TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
 	})
@@ -84,6 +86,8 @@ func TestAChatFromAURLStreamsATurnAndReportsWhatItLeft(t *testing.T) {
 
 func TestAChatOnClaudeIsRefused(t *testing.T) {
 	r := session.New(session.Options{
+		Marketplaces: nil,
+		Credentials:  nil, CredentialProvider: nil,
 		Box: agentBox{agent: acptest.New()}, Secrets: secrets{"anthropic": "x"},
 		StateDir: t.TempDir(), TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
 	})
@@ -119,6 +123,8 @@ func TestAChatAtItsLimitSwitchesToTheNextHarnessInTheOrder(t *testing.T) {
 	limited, next := acptest.New(), acptest.New()
 	limited.LimitError = "You've hit your usage limit"
 	r := session.New(session.Options{
+		Marketplaces: nil,
+		Credentials:  nil, CredentialProvider: nil,
 		Box:      &seqBox{agents: []*acptest.Agent{limited, next}, opened: 0},
 		Secrets:  secrets{"openrouter": "or", "gemini": "g"},
 		StateDir: t.TempDir(), TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
@@ -148,6 +154,8 @@ func TestAChatAtItsLimitSwitchesToTheNextHarnessInTheOrder(t *testing.T) {
 
 func TestASwitchToAHarnessWithoutACPFails(t *testing.T) {
 	r := session.New(session.Options{
+		Marketplaces: nil,
+		Credentials:  nil, CredentialProvider: nil,
 		Box:      &seqBox{agents: []*acptest.Agent{acptest.New()}, opened: 0},
 		Secrets:  secrets{"openrouter": "or"},
 		StateDir: t.TempDir(), TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,

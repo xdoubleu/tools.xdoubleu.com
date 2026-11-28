@@ -98,8 +98,9 @@ func (c *Chat) Close(ctx context.Context) Result {
 	left, removed := c.c.Close(ctx)
 	res := Result{
 		ExitCode: 0, Harness: c.harness, Continued: false, Limited: false,
-		Branch: c.c.Branch(), Path: c.c.Path(), SessionID: "", Model: "",
-		Uncommitted: left.Uncommitted, Unpushed: left.Unpushed,
+		Branch: c.c.Branch(), Path: c.c.Path(), SessionID: "", Model: "", Marketplaces: nil,
+		MissingCredentials: nil,
+		Uncommitted:        left.Uncommitted, Unpushed: left.Unpushed,
 	}
 	if removed {
 		res.Path = ""

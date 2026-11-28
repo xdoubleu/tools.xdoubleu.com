@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 	"net/netip"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -34,6 +36,7 @@ const (
 	proxyHeaderWait   = 15 * time.Second
 	upstreamHeaderMax = 10 * time.Minute
 	proxyStopWait     = 5 * time.Second
+	tunnelHalves      = 2
 )
 
 // EgressConfig says where the proxy sends traffic and which credentials it adds.
@@ -50,6 +53,8 @@ type EgressConfig struct {
 	GeminiKey func() (string, error)
 	// MCPServers are further MCP servers, each reached at /mcp-<name>.
 	MCPServers []MCPServer
+	// Credentials are APIs reached at /cred-<name>/ with a host session added.
+	Credentials []CredentialRoute
 	// MCPRejected, when set, is called when the board answers 401, so a token it
 	// revoked early is not served again.
 	MCPRejected func()
@@ -67,13 +72,18 @@ type EgressConfig struct {
 	// flake's inputs come from.
 	NixCache string
 	NixSrc   string
-	Log      *slog.Logger
+	// FetchHosts are the "host:port" a CONNECT tunnel may reach, for Nix's
+	// fixed-output source fetches; nil means the defaults, empty none.
+	FetchHosts []string
+	// Dial opens a tunnel's upstream connection; nil means a plain TCP dial.
+	Dial func(ctx context.Context, network, addr string) (net.Conn, error)
+	Log  *slog.Logger
 }
 
 // MCPServer is an MCP server the VM reaches through the proxy at /mcp-<Name>, with
 // no credential of its own: the proxy adds the bearer token.
 type MCPServer struct {
-	// Name is lower-case letters, digits and dashes, and is not "board".
+	// Name is lower-case letters, digits and dashes, and is not "tools-apps", the board's.
 	Name string
 	// URL is the server's fixed endpoint.
 	URL string
@@ -86,7 +96,7 @@ type MCPServer struct {
 
 // MCPServerName reports whether name can name an MCP server.
 func MCPServerName(name string) bool {
-	return mcpName.MatchString(name) && name != "board"
+	return mcpName.MatchString(name) && name != "tools-apps"
 }
 
 var mcpName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,30}$`)
@@ -107,6 +117,13 @@ type route struct {
 	rejected func()
 	// readOnly refuses everything but GET and HEAD.
 	readOnly bool
+	// followHosts lists the hosts a redirect from the upstream may be followed to,
+	// here at the proxy, since the VM can't reach them.
+	followHosts []string
+	// rules marks a credential route: only requests allow permits (and deny does
+	// not refuse) pass, and PUT and PATCH are accepted.
+	rules       bool
+	allow, deny []string
 }
 
 // EgressProxy is the only way out of a job's VM (docs/adr-0043): a handful of fixed
@@ -115,7 +132,17 @@ type route struct {
 type EgressProxy struct {
 	routes []route
 	rp     *httputil.ReverseProxy
+	rt     http.RoundTripper
 	log    *slog.Logger
+	// fetchHosts and dial serve CONNECT.
+	fetchHosts []string
+	dial       func(ctx context.Context, network, addr string) (net.Conn, error)
+}
+
+// defaultFetchHosts is where Nix's fixed-output fetches (fetchFromGitHub and
+// the tarballs.nixos.org bootstrap sources) come from.
+func defaultFetchHosts() []string {
+	return []string{"github.com:443", "codeload.github.com:443", "tarballs.nixos.org:443"}
 }
 
 type authKey struct{}
@@ -133,7 +160,10 @@ func bearer(key func() (string, error)) func(context.Context) (string, error) {
 
 // NewEgressProxy builds the proxy for one job.
 func NewEgressProxy(cfg EgressConfig) (*EgressProxy, error) {
-	p := &EgressProxy{routes: nil, rp: nil, log: cfg.Log}
+	p := &EgressProxy{
+		routes: nil, rp: nil, rt: nil, log: cfg.Log,
+		fetchHosts: orHosts(cfg.FetchHosts), dial: orDial(cfg.Dial),
+	}
 	if p.log == nil {
 		p.log = slog.New(slog.DiscardHandler)
 	}
@@ -165,6 +195,9 @@ func NewEgressProxy(cfg EgressConfig) (*EgressProxy, error) {
 	if err := p.addMCPServers(cfg.MCPServers); err != nil {
 		return nil, err
 	}
+	if err := p.addCredentials(cfg.Credentials); err != nil {
+		return nil, err
+	}
 	if cfg.MCPToken != nil && cfg.Server != "" {
 		token := cfg.MCPToken
 		err := p.addRoute("mcp", "/mcp", true, strings.TrimRight(cfg.Server, "/")+"/apps/mcp",
@@ -177,17 +210,23 @@ func NewEgressProxy(cfg EgressConfig) (*EgressProxy, error) {
 		}
 	}
 	// Dependency registries: public, unauthenticated, read-only.
-	for _, reg := range []struct{ name, prefix, base string }{
-		{"goproxy", "/goproxy/", orDefault(cfg.GoProxy, goProxyURL)},
-		{"npm", "/npm/", orDefault(cfg.NPM, npmURL)},
-		{"rubygems", "/rubygems/", orDefault(cfg.RubyGems, rubyGemsURL)},
-		{"nixcache", "/nixcache/", orDefault(cfg.NixCache, nixCacheURL)},
-		{"nixsrc", "/nixsrc/", orDefault(cfg.NixSrc, nixSrcURL)},
+	// The Go proxy answers a module zip with a redirect to its blob store.
+	for _, reg := range []struct {
+		name, prefix, base string
+		follow             []string
+	}{
+		{"goproxy", "/goproxy/", orDefault(cfg.GoProxy, goProxyURL),
+			[]string{"storage.googleapis.com"}},
+		{"npm", "/npm/", orDefault(cfg.NPM, npmURL), nil},
+		{"rubygems", "/rubygems/", orDefault(cfg.RubyGems, rubyGemsURL), nil},
+		{"nixcache", "/nixcache/", orDefault(cfg.NixCache, nixCacheURL), nil},
+		{"nixsrc", "/nixsrc/", orDefault(cfg.NixSrc, nixSrcURL), nil},
 	} {
 		if err := p.addRoute(reg.name, reg.prefix, false, reg.base, nil, nil); err != nil {
 			return nil, err
 		}
 		p.routes[len(p.routes)-1].readOnly = true
+		p.routes[len(p.routes)-1].followHosts = reg.follow
 	}
 	transport := cfg.Transport
 	if transport == nil {
@@ -202,6 +241,7 @@ func NewEgressProxy(cfg EgressConfig) (*EgressProxy, error) {
 		t.ResponseHeaderTimeout = upstreamHeaderMax
 		transport = t
 	}
+	p.rt = transport
 	p.rp = &httputil.ReverseProxy{ //nolint:exhaustruct // defaults for the rest
 		Rewrite:        p.rewrite,
 		Transport:      transport,
@@ -239,7 +279,8 @@ func (p *EgressProxy) addRoute(
 	}
 	p.routes = append(p.routes, route{
 		name: name, prefix: prefix, exact: exact, target: target, auth: auth,
-		rejected: rejected, readOnly: false, header: "",
+		rejected: rejected, readOnly: false, header: "", followHosts: nil,
+		rules: false, allow: nil, deny: nil,
 	})
 	return nil
 }
@@ -278,8 +319,13 @@ func (p *EgressProxy) match(requestPath string) (*route, string) {
 
 // ServeHTTP implements http.Handler.
 func (p *EgressProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodConnect {
+		p.tunnel(w, r)
+		return
+	}
 	switch r.Method {
-	case http.MethodGet, http.MethodPost, http.MethodDelete, http.MethodHead:
+	case http.MethodGet, http.MethodPost, http.MethodDelete, http.MethodHead,
+		http.MethodPut, http.MethodPatch:
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -294,6 +340,17 @@ func (p *EgressProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if rt == nil {
 		p.log.Warn("egress refused", "method", r.Method, "path", safePath(r.URL.Path))
 		http.Error(w, "not allowed", http.StatusForbidden)
+		return
+	}
+	if rt.rules {
+		if !rt.permits(r.Method, rest) {
+			p.log.Warn("egress denied", "route", rt.name, "method", r.Method,
+				"path", safePath(rest))
+			http.Error(w, "denied by credential rules", http.StatusForbidden)
+			return
+		}
+	} else if r.Method == http.MethodPut || r.Method == http.MethodPatch {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 	if rt.readOnly && r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -314,6 +371,68 @@ func (p *EgressProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxProxyBody)
 	r2 := r.WithContext(context.WithValue(ctx, routeKey{}, routed{route: rt, rest: rest}))
 	p.rp.ServeHTTP(w, r2)
+}
+
+func orHosts(hosts []string) []string {
+	if hosts == nil {
+		return defaultFetchHosts()
+	}
+	return hosts
+}
+
+func orDial(
+	dial func(context.Context, string, string) (net.Conn, error),
+) func(context.Context, string, string) (net.Conn, error) {
+	if dial == nil {
+		var d net.Dialer
+		d.Timeout = proxyHeaderWait
+		return d.DialContext
+	}
+	return dial
+}
+
+// tunnel serves CONNECT to a fetch host, so a Nix build's fixed-output fetch
+// (hash-checked, no credentials) reaches its source; any other host is refused.
+func (p *EgressProxy) tunnel(w http.ResponseWriter, r *http.Request) {
+	if !slices.Contains(p.fetchHosts, r.Host) {
+		p.log.Warn("egress tunnel refused", "host", safePath(r.Host))
+		http.Error(w, "not allowed", http.StatusForbidden)
+		return
+	}
+	hj, ok := w.(http.Hijacker)
+	if !ok {
+		http.Error(w, "tunnel unsupported", http.StatusInternalServerError)
+		return
+	}
+	up, err := p.dial(r.Context(), "tcp", r.Host)
+	if err != nil {
+		p.log.Warn("egress tunnel failed", "host", safePath(r.Host))
+		http.Error(w, "upstream unavailable", http.StatusBadGateway)
+		return
+	}
+	conn, buf, err := hj.Hijack()
+	if err != nil {
+		_ = up.Close()
+		return
+	}
+	p.log.Info("egress", "route", "fetch", "method", r.Method)
+	_, _ = buf.WriteString("HTTP/1.1 200 Connection Established\r\n\r\n")
+	if buf.Flush() != nil {
+		_ = conn.Close()
+		_ = up.Close()
+		return
+	}
+	done := make(chan struct{}, tunnelHalves)
+	pipe := func(dst, src net.Conn, from io.Reader) {
+		_, _ = io.Copy(dst, from)
+		_ = dst.Close()
+		_ = src.Close()
+		done <- struct{}{}
+	}
+	go pipe(up, conn, buf)
+	go pipe(conn, up, up)
+	<-done
+	<-done
 }
 
 type routeKey struct{}
@@ -356,12 +475,43 @@ func (p *EgressProxy) rewrite(pr *httputil.ProxyRequest) {
 // whose credential was refused.
 func (p *EgressProxy) modifyResponse(resp *http.Response) error {
 	resp.Header.Del("Set-Cookie")
-	if resp.StatusCode == http.StatusUnauthorized {
-		if got, ok := resp.Request.Context().Value(routeKey{}).(routed); ok &&
-			got.route.rejected != nil {
-			got.route.rejected()
-		}
+	got, ok := resp.Request.Context().Value(routeKey{}).(routed)
+	if !ok {
+		return nil
 	}
+	if resp.StatusCode == http.StatusUnauthorized && got.route.rejected != nil {
+		got.route.rejected()
+	}
+	return p.followRedirect(resp, got.route)
+}
+
+// followRedirect replaces a redirect to one of the route's followHosts with the
+// target's own response. Any other redirect passes through to the VM.
+func (p *EgressProxy) followRedirect(resp *http.Response, rt *route) error {
+	switch resp.StatusCode {
+	case http.StatusMovedPermanently, http.StatusFound, http.StatusSeeOther,
+		http.StatusTemporaryRedirect, http.StatusPermanentRedirect:
+	default:
+		return nil
+	}
+	loc, err := resp.Location()
+	if err != nil || loc.Scheme != "https" ||
+		!slices.Contains(rt.followHosts, loc.Hostname()) {
+		return nil //nolint:nilerr // an unfollowable redirect passes through
+	}
+	ctx := resp.Request.Context()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, loc.String(), nil)
+	if err != nil {
+		return nil //nolint:nilerr // an unfollowable redirect passes through
+	}
+	next, err := p.rt.RoundTrip(req) //nolint:bodyclose // handed on as resp's body
+	if err != nil {
+		return err
+	}
+	_ = resp.Body.Close()
+	next.Header.Del("Set-Cookie")
+	next.Request = resp.Request
+	*resp = *next
 	return nil
 }
 

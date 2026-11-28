@@ -101,9 +101,9 @@ func TestClaudeIsPointedAtTheProxyAndTheBoardThroughIt(t *testing.T) {
 		Servers map[string]server `json:"mcpServers"`
 	}
 	require.NoError(t, json.Unmarshal(got.config, &mcp), string(got.config))
-	assert.Equal(t, "http", mcp.Servers["board"].Type)
-	assert.Equal(t, proxyURL+"/mcp", mcp.Servers["board"].URL)
-	assert.Empty(t, mcp.Servers["board"].Headers, "the host adds the credential")
+	assert.Equal(t, "http", mcp.Servers["tools-apps"].Type)
+	assert.Equal(t, proxyURL+"/mcp", mcp.Servers["tools-apps"].URL)
+	assert.Empty(t, mcp.Servers["tools-apps"].Headers, "the host adds the credential")
 	assert.NotContains(t, mcp.Servers, "posthog", "servers are configured, not built in")
 }
 
@@ -179,8 +179,8 @@ func TestOpenCodeIsPointedAtOpenRouterAndTheBoardThroughTheProxy(t *testing.T) {
 	require.NoError(t, json.Unmarshal(got.config, &cfg), string(got.config))
 	assert.Equal(t, proxyURL+"/openrouter/v1", cfg.Provider["openrouter"].Options.BaseURL)
 	assert.Contains(t, cfg.Provider["openrouter"].Models, "vendor/model:free")
-	assert.Equal(t, "remote", cfg.MCP["board"].Type)
-	assert.Equal(t, proxyURL+"/mcp", cfg.MCP["board"].URL)
+	assert.Equal(t, "remote", cfg.MCP["tools-apps"].Type)
+	assert.Equal(t, proxyURL+"/mcp", cfg.MCP["tools-apps"].URL)
 	assert.NotContains(t, cfg.MCP, "posthog", "servers are configured, not built in")
 	assert.Contains(t, strings.Join(got.args, " "), "-m openrouter/vendor/model:free")
 }
@@ -281,4 +281,28 @@ func TestGeminiResumeAndTerminalPassTheirArguments(t *testing.T) {
 	term := runHarness(t, "gemini", vm.Gemini{}.Interactive([]string{"--version"}), nil,
 		nil, "none")
 	assert.Equal(t, []string{"--yolo", "--version"}, term.args)
+}
+
+func TestOpenCodeGetsTheSkillDirectoriesAsSkillPaths(t *testing.T) {
+	h := vm.OpenCode{Model: "a/b"}
+	env := append(openCodeEnv(true), vm.MCPEnv+"="+vm.MCPOff,
+		vm.SkillPathsEnv+"=/opt/marketplaces/m/p/skills /opt/marketplaces/m/q/skills")
+	got := runHarness(t, "opencode", h.Command(), env, nil, "opencode-job.json")
+
+	var cfg struct {
+		Skills struct {
+			Paths []string `json:"paths"`
+		} `json:"skills"`
+	}
+	require.NoError(t, json.Unmarshal(got.config, &cfg), string(got.config))
+	assert.Equal(t, []string{
+		"/opt/marketplaces/m/p/skills", "/opt/marketplaces/m/q/skills",
+	}, cfg.Skills.Paths)
+}
+
+func TestOpenCodeWithNoSkillPathsGetsNoSkillsKey(t *testing.T) {
+	h := vm.OpenCode{Model: "a/b"}
+	got := runHarness(t, "opencode", h.Command(), openCodeEnv(true), nil,
+		"opencode-job.json")
+	assert.NotContains(t, string(got.config), `"skills"`)
 }

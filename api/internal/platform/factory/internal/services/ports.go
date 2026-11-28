@@ -70,6 +70,12 @@ type TaskStore interface {
 		id uuid.UUID,
 		sha string,
 	) error
+	SetWait(
+		ctx context.Context,
+		id uuid.UUID,
+		w models.WaitParams,
+		actor models.Actor,
+	) error
 	SetWaitingOn(
 		ctx context.Context,
 		id uuid.UUID,
@@ -84,6 +90,8 @@ type TaskStore interface {
 		t models.Task,
 		actor models.Actor,
 	) (*models.Task, error)
+	WaitingOn(ctx context.Context, id uuid.UUID) ([]models.Task, error)
+	AllMerged(ctx context.Context, numbers []int64) (bool, error)
 	WaitOver(ctx context.Context) ([]uuid.UUID, error)
 }
 
@@ -324,6 +332,14 @@ type ChatStore interface {
 		from []models.ChatState,
 		to models.ChatState,
 	) (*models.ChatSession, error)
+	// Limit moves a going session to limited with its offer: the next harness and
+	// when the limit lifts; a stopped or paused one is a conflict.
+	Limit(
+		ctx context.Context,
+		id uuid.UUID,
+		next string,
+		resets *time.Time,
+	) (*models.ChatSession, error)
 	// Append numbers and adds events to an unstopped session; a stopped one is a
 	// conflict.
 	Append(
@@ -336,6 +352,11 @@ type ChatStore interface {
 		id uuid.UUID,
 		afterSeq, limit int,
 	) ([]models.ChatEvent, error)
+	// Ask appends a question event and moves the session to asking in one step,
+	// returning the event's seq; a stopped session is a conflict.
+	Ask(ctx context.Context, id uuid.UUID, payload string) (int, error)
+	// ForJob returns the session of a chat job.
+	ForJob(ctx context.Context, jobID uuid.UUID) (*models.ChatSession, error)
 	// Stop ends an unstopped session, keeping its report and finishing its job
 	// as jobStatus; a stopped one is a conflict.
 	Stop(
@@ -347,6 +368,20 @@ type ChatStore interface {
 	// ClaimFor marks the oldest unclaimed, unstopped session pinned to the runner
 	// as claimed and returns it; none is not found.
 	ClaimFor(ctx context.Context, runnerID uuid.UUID) (*models.ChatSession, error)
+	// Pause finishes an idle session's chat job, freeing the runner's slot, and
+	// moves it to paused; a session in another state is a conflict.
+	Pause(ctx context.Context, id uuid.UUID) (*models.ChatSession, error)
+	// Reopen starts a new chat job for a paused session and unclaims it, so its
+	// runner starts the VM again; a runner at its job cap or a session that is not
+	// paused is a conflict.
+	Reopen(
+		ctx context.Context,
+		id uuid.UUID,
+		createdBy string,
+	) (*models.ChatSession, error)
+	// PurgeClosed deletes the events of sessions closed before the cutoff, keeping
+	// the session rows, and returns how many sessions it purged.
+	PurgeClosed(ctx context.Context, before time.Time) (int, error)
 	// AppendReport adds text to a session's report, which a person's stop may have
 	// set already.
 	AppendReport(ctx context.Context, id uuid.UUID, text string) error
@@ -370,4 +405,14 @@ type Stores struct {
 	Linked   LinkedPullRequestStore
 	Routines RoutineStore
 	Chats    ChatStore
+	CI       CIAgreementStore
+}
+
+// CIAgreementStore keeps the local-ci and ci-pass verdicts per commit.
+type CIAgreementStore interface {
+	Record(
+		ctx context.Context,
+		owner, repo, sha string,
+		local, passed bool,
+	) (models.CIVerdicts, bool, error)
 }

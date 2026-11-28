@@ -55,13 +55,28 @@ adr/new:
 lint/skills:
 	./scripts/lint_skills.sh
 
-# Word budgets for agent instruction files; no long added comment blocks;
-# backticked repo paths in the docs must exist.
+# Line budgets for agent instruction files, skills and ADRs, and backticked
+# repo paths that must exist: the xdoubleu/skills doc-budgets plugin at a
+# pinned commit, configured by .claude/doc-budgets.json. A factory job fetches
+# it through the egress proxy. Set DOC_BUDGETS_DIR to a plugin checkout to run
+# offline.
+DOC_BUDGETS_VERSION ?= 537d2caae13e00fced04cc290b5bf4b2f19264b7
+DOC_BUDGETS_DIR ?= $(or $(XDG_CACHE_HOME),$(HOME)/.cache)/doc-budgets/$(DOC_BUDGETS_VERSION)
 lint/docs:
-	./scripts/lint_docs.sh
-	./scripts/lint_doc_paths.sh
+	@test -x "$(DOC_BUDGETS_DIR)/scripts/lint_docs.sh" || \
+		./scripts/fetch_doc_budgets.sh $(DOC_BUDGETS_VERSION) "$(DOC_BUDGETS_DIR)"
+	"$(DOC_BUDGETS_DIR)/scripts/lint_docs.sh"
+	"$(DOC_BUDGETS_DIR)/scripts/lint_doc_paths.sh"
 
-# Exercise scripts/lint_doc_paths.sh against a synthetic repo.
+# Exercise scripts/check_feature_gate.sh against a synthetic repo, and
+# scripts/fetch_doc_budgets.sh against a fake proxy.
 lint/docs/test:
-	./scripts/test_lint_doc_paths.sh
 	./scripts/test_check_feature_gate.sh
+	./scripts/test_mutation_diff.sh
+	./scripts/test_fetch_doc_budgets.sh
+	./scripts/test_ci_changes.sh
+
+# Everything ci-pass aggregates, selected by the path filter vs origin/main.
+# One line per check; JSON summary at $CI_REPORT. CI_ALL=1 ignores the diff.
+ci:
+	./scripts/ci.sh $(BASE)

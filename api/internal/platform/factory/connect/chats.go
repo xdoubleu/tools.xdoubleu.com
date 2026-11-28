@@ -26,19 +26,22 @@ var _ factoryv1connect.ChatServiceHandler = (*chatConnectHandler)(nil)
 
 func protoChat(c *models.ChatSession) *factoryv1.Chat {
 	out := &factoryv1.Chat{
-		Id:        c.ID.String(),
-		RepoId:    c.RepoID.String(),
-		TaskId:    "",
-		Harness:   present.HarnessToProto(c.Harness),
-		RunnerId:  c.RunnerID.String(),
-		State:     string(c.State),
-		Branch:    c.Branch,
-		Report:    c.Report,
-		LastSeq:   int32(c.LastSeq), //nolint:gosec // bounded by the event cap
-		CreatedBy: c.CreatedBy,
-		CreatedAt: c.CreatedAt.Format(time.RFC3339),
-		UpdatedAt: c.UpdatedAt.Format(time.RFC3339),
-		StoppedAt: formatTime(c.StoppedAt),
+		Id:            c.ID.String(),
+		RepoId:        c.RepoID.String(),
+		TaskId:        "",
+		Harness:       present.HarnessToProto(c.Harness),
+		RunnerId:      c.RunnerID.String(),
+		State:         string(c.State),
+		Branch:        c.Branch,
+		Report:        c.Report,
+		LastSeq:       int32(c.LastSeq), //nolint:gosec // bounded by the event cap
+		CreatedBy:     c.CreatedBy,
+		CreatedAt:     c.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:     c.UpdatedAt.Format(time.RFC3339),
+		StoppedAt:     formatTime(c.StoppedAt),
+		LastMessage:   c.LastMessage,
+		NextHarness:   c.NextHarness,
+		LimitResetsAt: formatTime(c.LimitResets),
 	}
 	if c.TaskID != uuid.Nil {
 		out.TaskId = c.TaskID.String()
@@ -100,7 +103,16 @@ func (h *chatConnectHandler) AnswerChat(
 	ctx context.Context,
 	req *factoryv1.AnswerChatRequest,
 ) (*factoryv1.AnswerChatResponse, error) {
-	id, err := h.reply(ctx, req.GetId(), req.GetText(), h.app.Services.Chats.Answer)
+	answer := h.app.Services.Chats.Answer
+	if req.GetAskId() > 0 {
+		answer = func(
+			ctx context.Context, actor models.Actor, id uuid.UUID, text string,
+		) error {
+			return h.app.Services.Chats.AnswerAsk(
+				ctx, actor, id, int(req.GetAskId()), text)
+		}
+	}
+	id, err := h.reply(ctx, req.GetId(), req.GetText(), answer)
 	if err != nil {
 		return nil, err
 	}
@@ -131,6 +143,27 @@ func (h *chatConnectHandler) reply(
 	return id, nil
 }
 
+func (h *chatConnectHandler) SwitchChat(
+	ctx context.Context,
+	req *factoryv1.SwitchChatRequest,
+) (*factoryv1.SwitchChatResponse, error) {
+	actor, err := actorFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	id, err := present.ParseID(req.GetId())
+	if err != nil {
+		return nil, err
+	}
+	err = h.app.Services.Chats.SwitchChat(
+		ctx, actor, id, harnessFromProto(req.GetHarness()), req.GetModel())
+	if err != nil {
+		return nil, present.MapError(err)
+	}
+	h.publish(id)
+	return &factoryv1.SwitchChatResponse{}, nil
+}
+
 func (h *chatConnectHandler) StopChat(
 	ctx context.Context,
 	req *factoryv1.StopChatRequest,
@@ -143,7 +176,13 @@ func (h *chatConnectHandler) StopChat(
 	if err != nil {
 		return nil, err
 	}
-	session, err := h.app.Services.Chats.Stop(ctx, actor, id, req.GetReport())
+	session, err := h.app.Services.Chats.Stop(
+		ctx,
+		actor,
+		id,
+		req.GetReport(),
+		req.GetSummary(),
+	)
 	if err != nil {
 		return nil, present.MapError(err)
 	}

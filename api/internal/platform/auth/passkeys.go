@@ -129,7 +129,15 @@ func (service *LocalService) passkeySession(
 		time.Since(c.AuthTime.Time) > passkeyRecentSignIn) {
 		return nil, ErrRecentSignInRequired
 	}
-	user, err := service.usersStore.GetUserByID(ctx, c.Subject)
+	return service.loadPasskeyUser(ctx, c.Subject)
+}
+
+// loadPasskeyUser returns the active user's WebAuthn identity.
+func (service *LocalService) loadPasskeyUser(
+	ctx context.Context,
+	userID string,
+) (*passkeyUser, error) {
+	user, err := service.usersStore.GetUserByID(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -147,13 +155,25 @@ func (service *LocalService) passkeySession(
 	return &passkeyUser{id: user.ID, email: user.Email, credentials: creds}, nil
 }
 
+// registrationSession is passkeySession(recent) that also accepts a restricted
+// recovery session, the one thing that session may do.
+func (service *LocalService) registrationSession(
+	ctx context.Context,
+	accessToken string,
+) (*passkeyUser, error) {
+	if user, _, err := service.recoverySession(ctx, accessToken); err == nil {
+		return user, nil
+	}
+	return service.passkeySession(ctx, accessToken, true)
+}
+
 // BeginPasskeyRegistration stores a challenge for the user and returns the JSON
 // options for navigator.credentials.create().
 func (service *LocalService) BeginPasskeyRegistration(
 	ctx context.Context,
 	accessToken string,
 ) ([]byte, error) {
-	user, err := service.passkeySession(ctx, accessToken, true)
+	user, err := service.registrationSession(ctx, accessToken)
 	if err != nil {
 		return nil, err
 	}
@@ -199,6 +219,20 @@ func (service *LocalService) FinishPasskeyRegistration(
 	if err != nil {
 		return nil, err
 	}
+	cred, err := service.verifyPasskeyRegistration(ctx, user, response)
+	if err != nil {
+		return nil, err
+	}
+	return service.usersStore.CreatePasskey(ctx, user.id, name, *cred)
+}
+
+// verifyPasskeyRegistration checks the authenticator's response against the
+// user's pending challenge, which it consumes.
+func (service *LocalService) verifyPasskeyRegistration(
+	ctx context.Context,
+	user *passkeyUser,
+	response []byte,
+) (*webauthn.Credential, error) {
 	data, err := service.usersStore.TakePasskeyChallenge(ctx, user.id)
 	if err != nil {
 		if errors.Is(err, errNotFound) {
@@ -219,7 +253,7 @@ func (service *LocalService) FinishPasskeyRegistration(
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrPasskeyInvalid, err)
 	}
-	return service.usersStore.CreatePasskey(ctx, user.id, name, *cred)
+	return cred, nil
 }
 
 // ListPasskeys returns the user's passkeys, oldest first.

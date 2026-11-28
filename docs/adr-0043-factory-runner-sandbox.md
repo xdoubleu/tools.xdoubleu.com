@@ -31,7 +31,7 @@ tool and reads anywhere by default.
   cache from the repo's lockfiles (`go mod download`, `npm ci`) and mounts them
   read-only; the VM runs with `GOPROXY=off` and `npm ci --offline`. A registry
   that fetches whatever the client names (the `proxy.golang.org/attacker.example/…`
-  leak) is never reachable.
+  leak) is never reachable. The egress proxy follows the Go proxy's module-zip redirect to `storage.googleapis.com` itself, and only that host.
 - **No Docker daemon.** `make lint/infra` and `make grafana/verify` need Docker, so CI
   runs them, not the job.
 - **Credentials: the token reaches the VM through an allowlisted route only.**
@@ -82,3 +82,8 @@ host firewall rule on the network's subnet, or revisit this ADR), Anthropic answ
 on credential intermediation, or `container` changes its networking or CLI.
 
 wardcase adds two read-only routes for Nix flakes, `/nixcache/` (cache.nixos.org) and `/nixsrc/` (codeload.github.com) → [adr-0055](adr-0055-wardcase-harness-sandbox.md).
+
+## Update: sandbox fixes target the flake
+
+A sandbox-fix branch changes only the repo's `flake.nix`/`flake.lock`; the task
+waits on that PR, not a new image.

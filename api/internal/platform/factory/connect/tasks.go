@@ -72,6 +72,8 @@ func statusFromProto(s factoryv1.TaskStatus) models.Status {
 	switch s {
 	case factoryv1.TaskStatus_TASK_STATUS_BACKLOG:
 		return models.StatusBacklog
+	case factoryv1.TaskStatus_TASK_STATUS_WAITING:
+		return models.StatusWaiting
 	case factoryv1.TaskStatus_TASK_STATUS_READY:
 		return models.StatusReady
 	case factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS:
@@ -88,6 +90,26 @@ func statusFromProto(s factoryv1.TaskStatus) models.Status {
 		return ""
 	}
 	return ""
+}
+
+// waitFromProto maps the wait of a move request; nil when it has none.
+func waitFromProto(w *factoryv1.WaitParams) *services.WaitInput {
+	if w == nil {
+		return nil
+	}
+	kind := models.WaitKind("")
+	switch w.Kind {
+	case factoryv1.WaitKind_WAIT_KIND_TASKS:
+		kind = models.WaitTasks
+	case factoryv1.WaitKind_WAIT_KIND_DEPLOY:
+		kind = models.WaitDeploy
+	case factoryv1.WaitKind_WAIT_KIND_OWNER:
+		kind = models.WaitOwner
+	case factoryv1.WaitKind_WAIT_KIND_UNSPECIFIED:
+	}
+	return &services.WaitInput{
+		Kind: kind, TaskRefs: w.TaskIds, Text: w.Text, ReviewAt: w.ReviewAt,
+	}
 }
 
 // priorityFromProto maps unspecified to "", which the service defaults on
@@ -108,14 +130,14 @@ func priorityFromProto(p factoryv1.TaskPriority) models.Priority {
 
 func (h *taskConnectHandler) ListTasks(
 	ctx context.Context,
-	_ *factoryv1.ListTasksRequest,
+	req *factoryv1.ListTasksRequest,
 ) (*factoryv1.ListTasksResponse, error) {
 	actor, err := actorFrom(ctx)
 	if err != nil {
 		return nil, err
 	}
 	board, err := h.app.Services.Board.ListTasks(ctx, actor, models.TaskFilter{
-		Query: "", Status: "", RepoID: nil, Label: "",
+		Query: "", Status: statusFromProto(req.Status), RepoID: nil, Label: "",
 	})
 	if err != nil {
 		return nil, present.MapError(err)
@@ -162,6 +184,7 @@ func (h *taskConnectHandler) CreateTask(
 		Body:     req.Body,
 		Priority: priorityFromProto(req.Priority),
 		Labels:   req.Labels,
+		Status:   statusFromProto(req.Status),
 	})
 	if err != nil {
 		return nil, present.MapError(err)
@@ -201,7 +224,7 @@ func (h *taskConnectHandler) MoveTask(
 		return nil, err
 	}
 	task, err := h.app.Services.Board.MoveTask(
-		ctx, actor, req.Id, statusFromProto(req.Status))
+		ctx, actor, req.Id, statusFromProto(req.Status), waitFromProto(req.Wait))
 	if err != nil {
 		return nil, present.MapError(err)
 	}

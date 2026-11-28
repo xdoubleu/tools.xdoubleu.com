@@ -56,9 +56,11 @@ POST /auth.v1.AuthService/PasskeyRegisterFinish: 415, 415
 POST /auth.v1.AuthService/PasskeySignInBegin: 415, 415
 POST /auth.v1.AuthService/PasskeySignInFinish: 415, 415
 POST /auth.v1.AuthService/RecordAppOpen: 415, 415
+POST /auth.v1.AuthService/RedeemPasskeyRecovery: 415, 415
 POST /auth.v1.AuthService/RegenerateRecoveryCodes: 415, 415
 POST /auth.v1.AuthService/RemovePasskey: 415, 415
 POST /auth.v1.AuthService/RenamePasskey: 415, 415
+POST /auth.v1.AuthService/RequestPasskeyRecovery: 415, 415
 POST /auth.v1.AuthService/ResetPassword: 415, 415
 POST /auth.v1.AuthService/SetTabPins: 415, 415
 POST /auth.v1.AuthService/SignIn: 415, 415
@@ -146,6 +148,7 @@ POST /factory.v1.ChatService/ListChats: 401, 403
 POST /factory.v1.ChatService/SendChatMessage: 401, 403
 POST /factory.v1.ChatService/StartChat: 401, 403
 POST /factory.v1.ChatService/StopChat: 401, 403
+POST /factory.v1.ChatService/SwitchChat: 401, 403
 POST /factory.v1.RepoService/: 401, 403
 POST /factory.v1.RepoService/CreateRepo: 401, 403
 POST /factory.v1.RepoService/ListRepos: 401, 403

@@ -113,6 +113,16 @@ describe('ChatClient', () => {
     expect(screen.getAllByText('Claude Code').length).toBeGreaterThan(1)
   })
 
+  it('shows the last message of a chat', () => {
+    setup({
+      chats: [
+        chat({ id: 'c1', repoId: 'r1', harness: 2, state: 'paused', lastMessage: 'fix the bug' })
+      ]
+    })
+    render(<ChatClient />)
+    expect(screen.getByText('fix the bug')).toBeInTheDocument()
+  })
+
   it('filters the list by repo and shows a paused chat', () => {
     setup({
       chats: [
@@ -126,7 +136,12 @@ describe('ChatClient', () => {
     fireEvent.change(screen.getByLabelText('Filter by repo'), { target: { value: 'r1' } })
     expect(screen.queryByText('Ready')).not.toBeInTheDocument()
     expect(screen.getByText('Paused')).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Filter by repo'), { target: { value: 'none' } })
+  })
+
+  it('says so when no chat is in the filtered repo', () => {
+    setup({ chats: [chat({ id: 'c2', repoId: 'gone', harness: 2, state: 'idle' })] })
+    render(<ChatClient />)
+    fireEvent.change(screen.getByLabelText('Filter by repo'), { target: { value: 'r1' } })
     expect(screen.getByText('No chats for this repo.')).toBeInTheDocument()
   })
 

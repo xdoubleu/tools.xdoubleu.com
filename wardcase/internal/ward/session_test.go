@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/wardcase/internal/ward"
+	"tools.xdoubleu.com/wardcase/vm"
 )
 
 func gitIn(t *testing.T, dir string, args ...string) string {
@@ -66,7 +67,8 @@ func (sf *sessionFixture) request(branch string) ward.SessionRequest {
 	return ward.SessionRequest{
 		Source: ward.Source{URL: sf.origin, Base: "main", Branch: branch, Token: ""},
 		Prompt: "fix it", Harness: ward.Claude, Fallback: "", Overflow: "",
-		OpenCodeModel: "", Dir: "", ResumeID: "", Extra: nil,
+		OpenCodeModel: "", Dir: "", ResumeID: "", Extra: nil, Marketplaces: nil,
+		Credentials: nil,
 	}
 }
 
@@ -312,4 +314,29 @@ func TestASessionGetsItsOwnRunIDOverTheCallers(t *testing.T) {
 	}
 	_, err := sf.f.r.RunSession(context.Background(), req)
 	require.NoError(t, err)
+}
+
+func TestASessionWithABoardKeepsTheBoardServerOn(t *testing.T) {
+	sf := newSessionFixture(t)
+	var proxied vm.EgressConfig
+	sf.f.r.NewProxy = func(cfg vm.EgressConfig) (vm.ProxyListener, error) {
+		proxied = cfg
+		return vm.NewEgressProxy(cfg)
+	}
+	req := sf.request("agent/board")
+	req.Extra = &ward.SessionExtra{
+		Env: nil, OutcomeDir: t.TempDir(), SessionDir: t.TempDir(), MCP: nil,
+		Board: &ward.Board{
+			Server:   "https://board.example",
+			Token:    func(context.Context) (string, error) { return "tok", nil },
+			Rejected: nil,
+		},
+	}
+	sf.f.box.act = func(_ int, r run, _ io.Writer) int {
+		assert.NotEqual(t, vm.MCPOff, r.spec.Env[vm.MCPEnv])
+		return 0
+	}
+	_, err := sf.f.r.RunSession(context.Background(), req)
+	require.NoError(t, err)
+	assert.Equal(t, "https://board.example", proxied.Server)
 }

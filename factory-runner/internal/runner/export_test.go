@@ -101,9 +101,9 @@ func (p *PhaseTimes) AddWatch(b, g, e time.Time)     { p.addWatch(b, g, e) }
 func (p *PhaseTimes) Summary(d time.Duration) string { return p.summary(d) }
 func (p *PhaseTimes) SetAgent(d time.Duration)       { p.agent = d }
 
-// ContainerfileProblemForTest runs the sandbox-fix diff check.
-func ContainerfileProblemForTest(files []string, oldText, newText string) error {
-	return containerfileProblem(files, oldText, newText)
+// FlakeProblemForTest runs the sandbox-fix diff check.
+func FlakeProblemForTest(files []string) error {
+	return flakeProblem(files)
 }
 
 // RetriesOf is a finished job's repeated attempts by cause.
@@ -122,3 +122,13 @@ func NewPhaseTimings(
 
 // LeakSlotForTest counts a job slot no job holds.
 func (r *JobRunner) LeakSlotForTest() { r.slots.Add(1) }
+
+// EnvironmentFailure exposes environmentFailure to the tests.
+func EnvironmentFailure(text string, setupOnly bool) string {
+	return environmentFailure(text, setupOnly)
+}
+
+// SystemFilesWith reads the file counts through sysctl.
+func SystemFilesWith(sysctl func(string) (uint32, error)) (uint32, uint32, error) {
+	return systemFiles(sysctl)
+}

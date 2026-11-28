@@ -135,10 +135,12 @@ func (r *Runner) startChat(
 		return nil, fmt.Errorf("outcome directory: %w", err)
 	}
 	maps(env, h.SessionEnv(vm.SandboxSessionDir))
-	if err = r.addMCP(&egress, env, true, checkout); err != nil {
+	skillMounts, err := r.addMCPAndSkills(ctx, &egress, env, checkout)
+	if err != nil {
 		_ = os.RemoveAll(outcomeDir)
 		return nil, err
 	}
+	mounts = append(slices.Clone(mounts), skillMounts...)
 	env["WARDCASE_RUN"] = randomID()
 	addChatMCP(&egress, env, req)
 	proxy, err := r.NewProxy(egress)
@@ -194,6 +196,8 @@ func addChatMCP(egress *vm.EgressConfig, env map[string]string, req ChatRequest)
 	if req.Board == nil {
 		env[vm.MCPEnv] = vm.MCPOff
 	} else {
+		// A caller that switched the board off first (a headless run) wants it on.
+		delete(env, vm.MCPEnv)
 		egress.Server = req.Board.Server
 		egress.MCPToken, egress.MCPRejected = req.Board.Token, req.Board.Rejected
 	}
@@ -293,4 +297,14 @@ func HasACP(harness string) bool {
 
 func noLeftover() Leftover {
 	return Leftover{Uncommitted: 0, Unpushed: 0, Own: 0, PR: "", PRURL: ""}
+}
+
+// addMCPAndSkills gives a chat's VM the configured MCP servers and the marketplaces.
+func (r *Runner) addMCPAndSkills(
+	ctx context.Context, egress *vm.EgressConfig, env map[string]string, checkout string,
+) ([]vm.Mount, error) {
+	if err := r.addMCP(ctx, egress, env, true, checkout); err != nil {
+		return nil, err
+	}
+	return r.addSkills(ctx, env, checkout), nil
 }

@@ -14,7 +14,8 @@ import (
 )
 
 // StatusNames lists the board columns as the agent tools name them.
-const StatusNames = "backlog, ready, in_progress, in_review, needs_you, testing or done"
+const StatusNames = "backlog, waiting, ready, in_progress, in_review, needs_you, " +
+	"testing or done"
 
 // MaxBulkMove bounds one MoveTasks call.
 const MaxBulkMove = 200
@@ -267,13 +268,24 @@ func (b *BoardService) AddComment(
 	return b.tasks.Comment(ctx, actor, id, body)
 }
 
-// MoveTask moves the task a reference names to a column. A job's account can't:
-// the factory moves its task when the job ends.
+// WaitInput is the wait of a move into Waiting as a caller names it.
+type WaitInput struct {
+	Kind     models.WaitKind
+	TaskRefs []string
+	Text     string
+	// ReviewAt is RFC3339, or empty.
+	ReviewAt string
+}
+
+// MoveTask moves the task a reference names to a column; a move into Waiting
+// carries its wait. A job's account can't: the factory moves its task when the
+// job ends.
 func (b *BoardService) MoveTask(
 	ctx context.Context,
 	actor models.Actor,
 	ref string,
 	status models.Status,
+	wait *WaitInput,
 ) (*models.Task, error) {
 	id, err := b.tasks.Resolve(ctx, ref)
 	if err != nil {
@@ -282,7 +294,43 @@ func (b *BoardService) MoveTask(
 	if err = b.refuseJobMove(ctx, actor); err != nil {
 		return nil, err
 	}
-	return b.tasks.Move(ctx, actor, id, status)
+	params, err := b.waitParams(ctx, wait)
+	if err != nil {
+		return nil, err
+	}
+	return b.tasks.MoveWaiting(ctx, actor, id, status, params)
+}
+
+// waitParams resolves a wait's task references; nil stays nil.
+func (b *BoardService) waitParams(
+	ctx context.Context,
+	in *WaitInput,
+) (*models.WaitParams, error) {
+	if in == nil {
+		return nil, nil //nolint:nilnil // no wait
+	}
+	out := &models.WaitParams{
+		Kind: in.Kind, TaskNumbers: nil, Text: strings.TrimSpace(in.Text), ReviewAt: nil,
+	}
+	if in.ReviewAt != "" {
+		at, err := time.Parse(time.RFC3339, in.ReviewAt)
+		if err != nil {
+			return nil, badRequest("review_at must be RFC3339")
+		}
+		out.ReviewAt = &at
+	}
+	for _, ref := range in.TaskRefs {
+		id, err := b.tasks.Resolve(ctx, ref)
+		if err != nil {
+			return nil, err
+		}
+		t, _, err := b.tasks.Get(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		out.TaskNumbers = append(out.TaskNumbers, t.Number)
+	}
+	return out, nil
 }
 
 func (b *BoardService) refuseJobMove(ctx context.Context, actor models.Actor) error {
@@ -338,8 +386,8 @@ func checkBulk(refs []string, status models.Status) ([]string, error) {
 }
 
 // UpdateTask applies a patch to the task a reference names. A job's account
-// can't edit. An agent can't reword a Ready task: a person approved that title
-// and body when moving it to Ready.
+// can't edit. Any other actor may edit a task in any column: a Ready task's
+// approved text is snapshotted at the Ready move, so a running job is unaffected.
 func (b *BoardService) UpdateTask(
 	ctx context.Context,
 	actor models.Actor,
@@ -357,22 +405,15 @@ func (b *BoardService) UpdateTask(
 	if err != nil {
 		return nil, err
 	}
-	in, err := applyPatch(actor, current, patch)
-	if err != nil {
-		return nil, err
-	}
+	in := applyPatch(current, patch)
 	return b.tasks.Update(ctx, actor, id, in)
 }
 
 // applyPatch is the edit the patch makes to the current task.
-func applyPatch(
-	actor models.Actor,
-	current *models.Task,
-	patch TaskPatch,
-) (TaskInput, error) {
+func applyPatch(current *models.Task, patch TaskPatch) TaskInput {
 	in := TaskInput{
 		Title: current.Title, Body: current.Body, Priority: current.Priority,
-		Labels: current.Labels,
+		Labels: current.Labels, Status: "",
 	}
 	if patch.Title != nil {
 		in.Title = *patch.Title
@@ -387,12 +428,7 @@ func applyPatch(
 		in.Labels = *patch.Labels
 	}
 	in.Labels = mergeLabels(in.Labels, patch.AddLabels, patch.RemoveLabels)
-	reworded := in.Title != current.Title || in.Body != current.Body
-	agent := actor.Kind == models.ActorAgent
-	if current.Status == models.StatusReady && reworded && agent {
-		return in, forbidden("the title and body of a Ready task can't be changed")
-	}
-	return in, nil
+	return in
 }
 
 // mergeLabels applies the removals (ignoring case) and then the additions,
