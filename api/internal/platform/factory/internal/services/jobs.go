@@ -44,6 +44,8 @@ type JobService struct {
 	linked   LinkedPullRequestStore
 	routines RoutineStore
 	chats    ChatStore
+	// ciAgreements compares local-ci with ci-pass.
+	ciAgreements CIAgreementStore
 	// imageDigest is nil when parked tasks are never resumed.
 	imageDigest DigestSource
 	// alertedOffline is the queued job the offline-runner notice was last sent for,

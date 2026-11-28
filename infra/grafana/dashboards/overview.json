@@ -294,6 +294,20 @@
       ],
       "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [ { "matcher": { "id": "byFrameRefID", "options": "C" }, "properties": [ { "id": "unit", "value": "none" } ] } ] },
       "options": { "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+    {
+      "id": 20,
+      "type": "timeseries",
+      "title": "Local CI vs ci-pass (14d)",
+      "description": "Commits where local-ci and ci-pass both finished. false_green is local passed but ci-pass failed; the flip to local CI waits for two weeks with none.",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 40 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "sum by (outcome) (increase(factory_ci_comparisons_total[14d]))", "legendFormat": "{{outcome}}" },
+        { "refId": "B", "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "sum(increase(factory_ci_comparisons_total{outcome=\"agree\"}[14d])) / sum(increase(factory_ci_comparisons_total[14d]))", "legendFormat": "agreement rate" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "none" }, "overrides": [ { "matcher": { "id": "byFrameRefID", "options": "B" }, "properties": [ { "id": "unit", "value": "percentunit" } ] } ] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" } }
     }
   ]
 }

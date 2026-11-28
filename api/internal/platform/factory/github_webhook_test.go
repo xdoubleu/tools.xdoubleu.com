@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -237,4 +238,89 @@ func TestTheSweepMovesAMergedPullRequestNamedInItsBranchToTesting(t *testing.T) 
 
 	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_TESTING,
 		env.task(t, task.Id).Task.Status)
+}
+
+func statusEvent(sha, state, context string) string {
+	out, _ := json.Marshal(map[string]any{
+		"sha": sha, "state": state, "context": context,
+		"repository": map[string]any{
+			"name": "repo", "owner": map[string]any{"login": "owner"},
+		},
+	})
+	return string(out)
+}
+
+func ciRunEvent(sha, conclusion, name string) string {
+	out, _ := json.Marshal(map[string]any{
+		"action": "completed",
+		"workflow_run": map[string]any{
+			"name": name, "event": "pull_request", "conclusion": conclusion,
+			"head_sha": sha, "head_branch": "agent/x",
+			"actor": map[string]any{"type": "User"},
+		},
+		"repository": map[string]any{
+			"name": "repo", "owner": map[string]any{"login": "owner"},
+		},
+	})
+	return string(out)
+}
+
+func outcomeCount(t *testing.T, outcome string) float64 {
+	t.Helper()
+	families, err := prometheus.DefaultGatherer.Gather()
+	require.NoError(t, err)
+	for _, f := range families {
+		if f.GetName() != "factory_ci_comparisons_total" {
+			continue
+		}
+		for _, m := range f.GetMetric() {
+			for _, l := range m.GetLabel() {
+				if l.GetName() == "outcome" && l.GetValue() == outcome {
+					return m.GetCounter().GetValue()
+				}
+			}
+		}
+	}
+	return 0
+}
+
+func TestLocalCIAndCIPassAreComparedOncePerCommit(t *testing.T) {
+	env := webhookEnv(t)
+	send := func(event, body string) {
+		t.Helper()
+		assert.Equal(t, http.StatusNoContent,
+			deliver(t, env, event, body, sign(webhookSecret, body)))
+	}
+	agree, green, red := outcomeCount(t, "agree"), outcomeCount(t, "false_green"),
+		outcomeCount(t, "false_red")
+
+	send("status", statusEvent("sha-a", "pending", "local-ci"))
+	send("status", statusEvent("sha-a", "success", "other"))
+	send("status", statusEvent("sha-a", "success", "local-ci"))
+	assert.InDelta(t, agree, outcomeCount(t, "agree"), 0, "no ci-pass yet")
+	send("workflow_run", ciRunEvent("sha-a", "success", "Main Workflow"))
+	send("workflow_run", ciRunEvent("sha-a", "failure", "Main Workflow"))
+	assert.InDelta(t, agree+1, outcomeCount(t, "agree"), 0)
+	assert.InDelta(t, green, outcomeCount(t, "false_green"), 0, "a rerun is not recounted")
+
+	send("workflow_run", ciRunEvent("sha-b", "failure", "Main Workflow"))
+	send("workflow_run", ciRunEvent("sha-b", "success", "Other"))
+	send("status", statusEvent("sha-b", "success", "local-ci"))
+	assert.InDelta(t, green+1, outcomeCount(t, "false_green"), 0)
+
+	send("status", statusEvent("sha-c", "failure", "local-ci"))
+	send("workflow_run", ciRunEvent("sha-c", "success", "Main Workflow"))
+	assert.InDelta(t, red+1, outcomeCount(t, "false_red"), 0)
+
+	bad := "{"
+	assert.Equal(t, http.StatusBadRequest,
+		deliver(t, env, "status", bad, sign(webhookSecret, bad)))
+
+	// A NUL byte makes Postgres reject the row.
+	nul := statusEvent("sha\x00", "success", "local-ci")
+	assert.Equal(t, http.StatusInternalServerError,
+		deliver(t, env, "status", nul, sign(webhookSecret, nul)))
+	nul = ciRunEvent("sha\x00", "success", "Main Workflow")
+	assert.Equal(t, http.StatusInternalServerError,
+		deliver(t, env, "workflow_run", nul, sign(webhookSecret, nul)))
 }
