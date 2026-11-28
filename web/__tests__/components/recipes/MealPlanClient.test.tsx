@@ -21,16 +21,19 @@ vi.mock('@/components/mealplans/MealPlanCalendar', () => {
   return {
     default: function MockCalendar({
       onNextWeek,
-      onThisWeek
+      onThisWeek,
+      onOpenRecipe
     }: {
       onNextWeek: () => void
       onThisWeek: () => void
+      onOpenRecipe: (id: string) => void
     }) {
       return (
         <div data-testid="meal-plan-calendar">
           calendar-mock
           <button onClick={onNextWeek}>Next week</button>
           <button onClick={onThisWeek}>This week</button>
+          <button onClick={() => onOpenRecipe('r1')}>Open r1</button>
         </div>
       )
     }
@@ -128,6 +131,12 @@ describe('MealPlanClient', () => {
   it('renders meal plan calendar', () => {
     render(<MealPlanClient id="plan-1" />)
     expect(screen.getByTestId('meal-plan-calendar')).toBeInTheDocument()
+  })
+
+  it('opens a planned recipe from the calendar', () => {
+    render(<MealPlanClient id="plan-1" />)
+    fireEvent.click(screen.getByText('Open r1'))
+    expect(mockRouter.push).toHaveBeenCalledWith('/recipes/r1')
   })
 
   it('passes all recipes from useAllRecipes to MealPlanCalendar', async () => {
