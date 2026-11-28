@@ -236,9 +236,12 @@ export default function HomeClient() {
                 required
               />
             </Field>
-            <div className="mt-2 text-right">
+            <div className="mt-2 flex flex-wrap justify-end gap-x-2">
               <Button asChild variant="link">
                 <Link href="/auth/forgot-password">Forgot password?</Link>
+              </Button>
+              <Button asChild variant="link">
+                <Link href="/auth/recover">Can&apos;t sign in?</Link>
               </Button>
             </div>
           </div>

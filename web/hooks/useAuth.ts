@@ -21,6 +21,18 @@ export function useForgotPassword() {
   return (email: string) => client.forgotPassword({ email })
 }
 
+/** Emails a one-time link that lets someone without a working passkey add a new one. Always succeeds for a well-formed request, known email or not. */
+export function useRequestPasskeyRecovery() {
+  const client = createServiceClient(AuthService)
+  return (email: string) => client.requestPasskeyRecovery({ email })
+}
+
+/** Opens the emailed link: the api sets a restricted session that can only register a passkey. */
+export function useRedeemPasskeyRecovery() {
+  const client = createServiceClient(AuthService)
+  return (token: string) => client.redeemPasskeyRecovery({ token })
+}
+
 export function useExchangeToken() {
   const client = createServiceClient(AuthService)
   return (accessToken: string, refreshToken: string) =>

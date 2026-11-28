@@ -92,6 +92,7 @@ type usersStore interface {
 	RevokeOAuthGrants(ctx context.Context, userID string) error
 
 	passkeyStore
+	passkeyRecoveryStore
 
 	CreatePasswordResetToken(
 		ctx context.Context, userID, tokenHash string, expiresAt time.Time,
