@@ -753,6 +753,7 @@ func approvedTask(c *models.PickupCandidate) *models.Task {
 		PRReview: "", PRMergeable: "",
 		PickupApproved: true, PickupBlocked: "", MergeSHA: "", Deploy: "",
 		DeployReason: "",
+		Wait:         nil,
 	}
 }
 

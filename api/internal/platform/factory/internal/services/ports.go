@@ -70,6 +70,12 @@ type TaskStore interface {
 		id uuid.UUID,
 		sha string,
 	) error
+	SetWait(
+		ctx context.Context,
+		id uuid.UUID,
+		w models.WaitParams,
+		actor models.Actor,
+	) error
 	SetWaitingOn(
 		ctx context.Context,
 		id uuid.UUID,

@@ -183,7 +183,7 @@ func (s *JobService) ReconcileBoard(ctx context.Context) (int, error) {
 			did, err = s.reconcileNeedsYou(ctx, t)
 		case models.StatusInReview:
 			did, err = s.reconcileInReview(ctx, t)
-		case models.StatusBacklog, models.StatusReady,
+		case models.StatusBacklog, models.StatusWaiting, models.StatusReady,
 			models.StatusTesting, models.StatusDone:
 			continue
 		}

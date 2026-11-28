@@ -14,7 +14,8 @@ import (
 )
 
 // StatusNames lists the board columns as the agent tools name them.
-const StatusNames = "backlog, ready, in_progress, in_review, needs_you, testing or done"
+const StatusNames = "backlog, waiting, ready, in_progress, in_review, needs_you, " +
+	"testing or done"
 
 // MaxBulkMove bounds one MoveTasks call.
 const MaxBulkMove = 200
@@ -267,13 +268,24 @@ func (b *BoardService) AddComment(
 	return b.tasks.Comment(ctx, actor, id, body)
 }
 
-// MoveTask moves the task a reference names to a column. A job's account can't:
-// the factory moves its task when the job ends.
+// WaitInput is the wait of a move into Waiting as a caller names it.
+type WaitInput struct {
+	Kind     models.WaitKind
+	TaskRefs []string
+	Text     string
+	// ReviewAt is RFC3339, or empty.
+	ReviewAt string
+}
+
+// MoveTask moves the task a reference names to a column; a move into Waiting
+// carries its wait. A job's account can't: the factory moves its task when the
+// job ends.
 func (b *BoardService) MoveTask(
 	ctx context.Context,
 	actor models.Actor,
 	ref string,
 	status models.Status,
+	wait *WaitInput,
 ) (*models.Task, error) {
 	id, err := b.tasks.Resolve(ctx, ref)
 	if err != nil {
@@ -282,7 +294,43 @@ func (b *BoardService) MoveTask(
 	if err = b.refuseJobMove(ctx, actor); err != nil {
 		return nil, err
 	}
-	return b.tasks.Move(ctx, actor, id, status)
+	params, err := b.waitParams(ctx, wait)
+	if err != nil {
+		return nil, err
+	}
+	return b.tasks.MoveWaiting(ctx, actor, id, status, params)
+}
+
+// waitParams resolves a wait's task references; nil stays nil.
+func (b *BoardService) waitParams(
+	ctx context.Context,
+	in *WaitInput,
+) (*models.WaitParams, error) {
+	if in == nil {
+		return nil, nil //nolint:nilnil // no wait
+	}
+	out := &models.WaitParams{
+		Kind: in.Kind, TaskNumbers: nil, Text: strings.TrimSpace(in.Text), ReviewAt: nil,
+	}
+	if in.ReviewAt != "" {
+		at, err := time.Parse(time.RFC3339, in.ReviewAt)
+		if err != nil {
+			return nil, badRequest("review_at must be RFC3339")
+		}
+		out.ReviewAt = &at
+	}
+	for _, ref := range in.TaskRefs {
+		id, err := b.tasks.Resolve(ctx, ref)
+		if err != nil {
+			return nil, err
+		}
+		t, _, err := b.tasks.Get(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		out.TaskNumbers = append(out.TaskNumbers, t.Number)
+	}
+	return out, nil
 }
 
 func (b *BoardService) refuseJobMove(ctx context.Context, actor models.Actor) error {
