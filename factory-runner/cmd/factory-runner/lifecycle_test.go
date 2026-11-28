@@ -146,6 +146,12 @@ func (lifeGitHub) OpenPullRequest(
 	return "https://github.com/xdoubleu/tools.xdoubleu.com/pull/7", nil
 }
 
+func (lifeGitHub) SetCommitStatus(
+	context.Context, string, runner.CommitStatus,
+) error {
+	return nil
+}
+
 func (lifeGitHub) PullRequestStatus(
 	context.Context, string, runner.PullRef,
 ) (runner.PullStatus, error) {
@@ -316,7 +322,7 @@ func (e *lifeEnv) start() *generation {
 			EventsEvery: 0, RunningPollEvery: 0, Sleep: nil, Now: nil, Preflight: nil,
 			StopVMs: nil,
 			Sandbox: e.sandbox, Activity: a.activity, DataDir: dir,
-			GitHub: lifeGitHub{}, ServerURL: "https://tools.example.com/",
+			GitHub: lifeGitHub{}, ServerURL: "https://tools.example.com/", LocalCI: false,
 			PublishRetry: time.Millisecond, CheckInEvery: 10 * time.Millisecond,
 			Minute: time.Second, PollEvery: time.Millisecond, MaxWatch: 5 * time.Second,
 			Log: slog.New(slog.NewTextHandler(io.Discard, nil)),

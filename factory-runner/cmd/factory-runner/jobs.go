@@ -97,6 +97,7 @@ func newJobRunner(
 		DiskFree:         func() (uint64, error) { return diskFree(dataDir) },
 		Secrets:          []string{token},
 		GitHub:           runner.NewGitHubClient(),
+		LocalCI:          true,
 		ServerURL:        cfg.Server,
 		PublishRetry:     0,
 		CheckInEvery:     0,

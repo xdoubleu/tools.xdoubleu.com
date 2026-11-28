@@ -80,6 +80,8 @@ type jobLoop struct {
 	token   string
 	tokenAt time.Time
 	times   phaseTimes
+	// localCIHead is the head `make ci` last ran on.
+	localCIHead string
 	// greenAt is when CI first passed in the current watch.
 	greenAt time.Time
 	// began is when the job started; causes is why each retry was needed.
@@ -331,6 +333,9 @@ func (l *jobLoop) attempt(command []string, prompt string) step {
 	}
 	// An open pull request is watched even when blocked: CI checks what the
 	// sandbox could not, and its failures go back to the agent.
+	if res.prURL != "" {
+		l.localCI(res)
+	}
 	switch {
 	case res.prURL != "":
 		began = l.now()
@@ -694,17 +699,13 @@ func (l *jobLoop) finish(res result, reason, text string) step {
 
 // status reads the pull request with a push token that is reused for a while.
 func (l *jobLoop) status(ref PullRef) (PullStatus, error) {
-	if l.token == "" || l.now().Sub(l.tokenAt) > tokenLife {
-		token, err := l.r.pushToken(l.ctx, l.job.ID)
-		if err != nil || token == "" {
-			return PullStatus{}, fmt.Errorf("get a token: %w",
-				cmp.Or(err, errors.New("none given")))
-		}
-		l.token, l.tokenAt = token, l.now()
+	token, err := l.githubToken()
+	if err != nil {
+		return PullStatus{}, err
 	}
 	ctx, cancel := context.WithTimeout(l.ctx, publishTimeout)
 	defer cancel()
-	st, err := l.r.GitHub.PullRequestStatus(ctx, l.token, ref)
+	st, err := l.r.GitHub.PullRequestStatus(ctx, token, ref)
 	if err == nil && st.CI == CISuccess && l.greenAt.IsZero() {
 		l.greenAt = l.now()
 	}
