@@ -26,7 +26,7 @@ func TestPruneImagesRunsOnlyForTheImplicitReleaseImage(t *testing.T) {
 	t.Cleanup(func() { WardcaseVersion = old })
 	cfg := runner.Config{
 		Server: "", Repos: nil, Image: "", DataDir: "", GoModCache: "", NPMCache: "",
-		BotEmail: "", Mode: "", MaxJobs: 0, OnLimit: "", FallbackModel: "",
+		BotEmail: "", Mode: "", MaxJobs: 0, OnLimit: "", FallbackModel: "", ChatOrder: nil,
 	}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 
