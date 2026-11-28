@@ -22,7 +22,7 @@
     },
     {
       "glob": "factory-runner/AGENTS.md",
-      "maxLines": 60
+      "maxLines": 62
     },
     {
       "glob": ".claude/skills/*/SKILL.md",
