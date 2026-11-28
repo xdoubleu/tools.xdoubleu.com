@@ -731,16 +731,10 @@ func (r *JobRunner) execute(ctx context.Context, job *ClaimedJob) result {
 	var stopped atomic.Bool
 	wait := r.watch(jobCtx, cancel, job.ID, tap, events, &stopped)
 
-	loop := &jobLoop{
-		r: r, job: job, dirs: dirs, since: since, launch: launch, secrets: secrets,
-		ctx: jobCtx, parent: ctx, tap: tap, events: events, stopped: &stopped,
-		session: nil, resume: job.ResumeSessionID, limit: r.limitFor(job),
-		token: "", tokenAt: time.Time{},
-		times:   phaseTimes{agent: 0, gates: 0, publish: 0, ci: 0, merge: 0, retries: nil},
-		greenAt: time.Time{}, began: time.Time{}, causes: nil,
-		sandboxFixed: false, sandboxOpened: false, startRef: "", localCIHead: "",
-		gateEnv: "",
-	}
+	loop := newJobLoop(r, job, jobCtx, ctx, loopSetup{
+		dirs: dirs, since: since, launch: launch, secrets: secrets,
+		tap: tap, events: events, stopped: &stopped,
+	})
 	var res result
 	if prompt, ok := routinePrompt(job.Routine); ok {
 		res = loop.runRoutine(prompt)
