@@ -152,10 +152,10 @@ func MCPServers(
 }
 
 // addMCP puts the configured, signed-in servers on the proxy and tells the VM their
-// names; the ones not signed in are named on Notes. The credentials follow, under the
-// same repo narrowing.
+// names; the ones not signed in are named on Notes. Credentials follow, narrowed alike.
 func (r *Runner) addMCP(
-	ctx context.Context, egress *vm.EgressConfig, env map[string]string, headless bool, checkout string,
+	ctx context.Context, egress *vm.EgressConfig, env map[string]string,
+	headless bool, checkout string,
 ) error {
 	repo, err := LoadRepoConfig(checkout)
 	if err != nil {
