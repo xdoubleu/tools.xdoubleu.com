@@ -79,8 +79,8 @@ func TestAMoveIntoWaitingWithoutAReasonIsRefused(t *testing.T) {
 		"tasks without ids": {
 			Kind: factoryv1.WaitKind_WAIT_KIND_TASKS, Text: "why",
 		},
-		"ids on deploy": {
-			Kind: factoryv1.WaitKind_WAIT_KIND_DEPLOY, Text: "why", TaskIds: []string{task.Id},
+		"ids on owner": {
+			Kind: factoryv1.WaitKind_WAIT_KIND_OWNER, Text: "why", TaskIds: []string{task.Id},
 		},
 		"bad review_at": {
 			Kind: factoryv1.WaitKind_WAIT_KIND_DEPLOY, Text: "why", ReviewAt: "soon",
