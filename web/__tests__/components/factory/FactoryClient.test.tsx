@@ -54,6 +54,23 @@ vi.mock('@/components/factory/TaskCard', () => ({
     </button>
   )
 }))
+vi.mock('@/components/factory/WaitDialog', () => ({
+  __esModule: true,
+  default: ({
+    task,
+    onSubmit,
+    onClose
+  }: {
+    task: { id: string }
+    onSubmit: (wait: { text: string }) => Promise<void>
+    onClose: () => void
+  }) => (
+    <div data-testid="wait-dialog">
+      {task.id}
+      <button onClick={() => void onSubmit({ text: 'why' }).then(onClose)}>submit wait</button>
+    </div>
+  )
+}))
 vi.mock('@/components/factory/TaskDetail', () => ({
   __esModule: true,
   default: ({ id, onClose }: { id: string; onClose: () => void }) => (
@@ -88,7 +105,8 @@ import {
   ListTasksResponseSchema,
   RepoSchema,
   TaskSchema,
-  TaskStatus
+  TaskStatus,
+  WaitKind
 } from '@/lib/gen/factory/v1/factory_pb'
 
 function mockTasks(value: { data?: unknown; error?: Error; isLoading?: boolean }) {
@@ -614,6 +632,48 @@ describe('FactoryClient', () => {
       dataTransfer: dt
     })
     await waitFor(() => expect(mockMove).toHaveBeenCalledWith('a', TaskStatus.DONE))
+  })
+
+  it('asks for a reason when a card is dropped on Waiting', async () => {
+    mockTasks({ data: board })
+    render(<FactoryClient />)
+    const dt = { getData: vi.fn(() => 'a'), setData: vi.fn() }
+    fireEvent.drop(screen.getByRole('region', { name: 'Waiting' }), { dataTransfer: dt })
+    expect(mockMove).not.toHaveBeenCalled()
+    expect(screen.getByTestId('wait-dialog')).toHaveTextContent('a')
+    fireEvent.click(screen.getByRole('button', { name: 'submit wait' }))
+    await waitFor(() =>
+      expect(mockMove).toHaveBeenCalledWith('a', TaskStatus.WAITING, { text: 'why' })
+    )
+    expect(screen.queryByTestId('wait-dialog')).not.toBeInTheDocument()
+  })
+
+  it('filters Waiting tasks by what they wait on', () => {
+    mockTasks({
+      data: create(ListTasksResponseSchema, {
+        tasks: [
+          create(TaskSchema, {
+            id: 'w1',
+            title: 'Owner wait',
+            status: TaskStatus.WAITING,
+            wait: { kind: WaitKind.OWNER, text: 'x' }
+          }),
+          create(TaskSchema, {
+            id: 'w2',
+            title: 'Deploy wait',
+            status: TaskStatus.WAITING,
+            wait: { kind: WaitKind.DEPLOY, text: 'y' }
+          })
+        ]
+      })
+    })
+    render(<FactoryClient />)
+    fireEvent.change(screen.getByLabelText('Waiting on'), {
+      target: { value: String(WaitKind.OWNER) }
+    })
+    expect(screen.getByRole('button', { name: 'Owner wait' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Deploy wait' })).not.toBeInTheDocument()
+    expect(mockReplace).toHaveBeenCalledWith('/factory?wait=owner')
   })
 
   it('tracks a card drag through start, over and end', async () => {

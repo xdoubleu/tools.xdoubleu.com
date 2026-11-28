@@ -37,6 +37,8 @@ interface TaskCardProps {
   repo?: Repo
   /** A Ready task of a repo with auto pickup whose text no human has approved yet. */
   awaitingApproval?: boolean
+  /** What a Waiting task waits on, as a chip. */
+  waitLabel?: string
   /** Set by the board while this task is being dragged, to dim the source card. */
   dragging?: boolean
   /** Set when this is an epic whose sub-tasks are all Done: closes the epic. */
@@ -50,6 +52,7 @@ export default function TaskCard({
   task,
   repo,
   awaitingApproval,
+  waitLabel,
   dragging,
   onCloseEpic,
   onOpen,
@@ -103,6 +106,11 @@ export default function TaskCard({
         <Badge variant={PRIORITY_VARIANT[task.priority] ?? 'secondary'}>
           {priorityLabel(task.priority)}
         </Badge>
+        {waitLabel && (
+          <Badge variant="warn" className="max-w-full whitespace-normal" data-testid="wait-chip">
+            {waitLabel}
+          </Badge>
+        )}
         {pr && (
           <Badge variant={pr.variant} data-testid="pr-badge">
             {pr.label}
