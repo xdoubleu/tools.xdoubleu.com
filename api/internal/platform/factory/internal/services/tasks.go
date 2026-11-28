@@ -366,8 +366,8 @@ func checkWait(actor models.Actor, status models.Status, w *models.WaitParams) e
 		return badRequest("wait kind must be tasks, deploy or owner")
 	case w.Kind == models.WaitTasks && len(w.TaskNumbers) == 0:
 		return badRequest("a wait on tasks names the tasks")
-	case w.Kind != models.WaitTasks && len(w.TaskNumbers) > 0:
-		return badRequest("only a wait on tasks names tasks")
+	case w.Kind == models.WaitOwner && len(w.TaskNumbers) > 0:
+		return badRequest("a wait on the owner names no tasks")
 	case w.Kind == models.WaitOwner && !actor.IsHuman():
 		return forbidden("only a person can make a task wait on the owner")
 	}
