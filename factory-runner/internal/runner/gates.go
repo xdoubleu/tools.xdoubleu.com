@@ -87,6 +87,14 @@ func (l *jobLoop) runGates() (string, string) {
 		if l.ended() != "" {
 			return "", ""
 		}
+		seen := out.String()
+		if runErr != nil {
+			seen += "\n" + runErr.Error()
+		}
+		if sig := environmentFailure(seen, true); sig != "" {
+			l.gateEnv = sig
+			return "", ""
+		}
 		tail := redact(gateExcerpt(out.String(), gateTail), l.events.redactions)
 		return fmt.Sprintf("The gate `%s` ran before pushing and failed:"+
 			"\n\n%s\n\nFix it, run it yourself, commit, and write the outcome again.",

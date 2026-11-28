@@ -79,11 +79,29 @@ func (m *memChats) Transition(
 	for _, f := range from {
 		if c.State == f {
 			c.State = to
+			if to != models.ChatLimited {
+				c.NextHarness, c.LimitResets = "", nil
+			}
 			out := *c
 			return &out, nil
 		}
 	}
 	return nil, database.ErrResourceConflict
+}
+
+func (m *memChats) Limit(
+	_ context.Context, id uuid.UUID, next string, resets *time.Time,
+) (*models.ChatSession, error) {
+	c, ok := m.sessions[id]
+	if !ok {
+		return nil, database.ErrResourceNotFound
+	}
+	if c.State == models.ChatStopped || c.State == models.ChatPaused {
+		return nil, database.ErrResourceConflict
+	}
+	c.State, c.NextHarness, c.LimitResets = models.ChatLimited, next, resets
+	out := *c
+	return &out, nil
 }
 
 func (m *memChats) Append(
@@ -708,4 +726,95 @@ func TestChatPurgeClosedUsesTheRetention(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, e.svc.now().Add(-ChatEventsKeptFor), e.chats.purgedBefore)
+}
+
+func TestALimitedEventLimitsTheChatAndASwitchEventPutsItBackToWork(t *testing.T) {
+	e := newChatEnv(t)
+	ctx := context.Background()
+	s := e.start(t)
+	require.NoError(t, e.svc.SendMessage(ctx, e.admin, s.ID, "go"))
+
+	resets := time.Date(2026, 11, 29, 9, 0, 0, 0, time.UTC)
+	limited := []models.ChatEventInput{{
+		Kind:    models.ChatEventLimited,
+		Payload: `{"next":"opencode","resets":"2026-11-29T09:00:00Z"}`,
+	}}
+	require.NoError(t,
+		e.svc.RecordEvents(ctx, e.runner.ID, s.ID, models.ChatIdle, limited))
+	got, err := e.chats.Get(ctx, s.ID)
+	require.NoError(t, err)
+	assert.Equal(t, models.ChatLimited, got.State, "the event wins over the idle state")
+	assert.Equal(t, "opencode", got.NextHarness)
+	require.NotNil(t, got.LimitResets)
+	assert.True(t, resets.Equal(*got.LimitResets))
+
+	require.NoError(t, e.svc.SwitchChat(ctx, e.admin, s.ID, models.HarnessOpenCode, " m "))
+	events, err := e.chats.After(ctx, s.ID, 0, 10)
+	require.NoError(t, err)
+	last := events[len(events)-1]
+	assert.Equal(t, models.ChatEventSwitchRequest, last.Kind)
+	assert.JSONEq(t, `{"harness":"opencode","model":"m"}`, last.Payload)
+
+	switched := []models.ChatEventInput{{Kind: models.ChatEventSwitch, Payload: "{}"}}
+	require.NoError(t, e.svc.RecordEvents(ctx, e.runner.ID, s.ID, "", switched))
+	got, err = e.chats.Get(ctx, s.ID)
+	require.NoError(t, err)
+	assert.Equal(t, models.ChatWorking, got.State)
+	assert.Empty(t, got.NextHarness)
+	assert.Nil(t, got.LimitResets)
+}
+
+func TestALimitedEventWithAnUnreadablePayloadStillLimits(t *testing.T) {
+	e := newChatEnv(t)
+	ctx := context.Background()
+	s := e.start(t)
+	bad := []models.ChatEventInput{{Kind: models.ChatEventLimited, Payload: "nope"}}
+	require.NoError(t, e.svc.RecordEvents(ctx, e.runner.ID, s.ID, "", bad))
+	got, err := e.chats.Get(ctx, s.ID)
+	require.NoError(t, err)
+	assert.Equal(t, models.ChatLimited, got.State)
+	assert.Empty(t, got.NextHarness)
+}
+
+func TestSwitchChatNeedsALimitedChatAndAValidHarness(t *testing.T) {
+	e := newChatEnv(t)
+	ctx := context.Background()
+	s := e.start(t)
+
+	err := e.svc.SwitchChat(ctx, e.admin, s.ID, models.HarnessOpenCode, "")
+	assert.ErrorIs(t, err, ErrConflict, "not limited")
+
+	limited := []models.ChatEventInput{{Kind: models.ChatEventLimited, Payload: "{}"}}
+	require.NoError(t, e.svc.RecordEvents(ctx, e.runner.ID, s.ID, "", limited))
+	err = e.svc.SwitchChat(ctx, e.admin, s.ID, models.HarnessInvalid, "")
+	assert.ErrorIs(t, err, ErrInvalid)
+	err = e.svc.SwitchChat(
+		ctx, e.admin, s.ID, models.HarnessOpenCode, strings.Repeat("m", 100))
+	assert.ErrorIs(t, err, ErrInvalid)
+	err = e.svc.SwitchChat(ctx, chatActor(models.ActorKind(""), false, false),
+		s.ID, models.HarnessOpenCode, "")
+	assert.ErrorIs(t, err, ErrForbidden)
+	err = e.svc.SwitchChat(ctx, e.admin, uuid.New(), models.HarnessOpenCode, "")
+	assert.ErrorIs(t, err, database.ErrResourceNotFound)
+}
+
+func TestANewMessageTakesALimitedChatBackToWork(t *testing.T) {
+	e := newChatEnv(t)
+	ctx := context.Background()
+	s := e.start(t)
+	limited := []models.ChatEventInput{{Kind: models.ChatEventLimited, Payload: "{}"}}
+	require.NoError(t, e.svc.RecordEvents(ctx, e.runner.ID, s.ID, "", limited))
+
+	require.NoError(t, e.svc.SendMessage(ctx, e.admin, s.ID, "try again"))
+	got, err := e.chats.Get(ctx, s.ID)
+	require.NoError(t, err)
+	assert.Equal(t, models.ChatWorking, got.State)
+}
+
+func TestTheRunnerCannotForgeASwitchRequest(t *testing.T) {
+	e := newChatEnv(t)
+	s := e.start(t)
+	forged := []models.ChatEventInput{{Kind: models.ChatEventSwitchRequest, Payload: "{}"}}
+	err := e.svc.RecordEvents(context.Background(), e.runner.ID, s.ID, "", forged)
+	assert.ErrorIs(t, err, ErrInvalid)
 }

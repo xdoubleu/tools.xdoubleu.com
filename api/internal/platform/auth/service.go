@@ -47,6 +47,8 @@ type claims struct {
 	AAL string `json:"aal"`
 	// AuthTime is when the user last signed in; refreshing keeps it.
 	AuthTime *jwt.NumericDate `json:"auth_time,omitempty"`
+	// Scope is set on a restricted session; only passkey registration accepts it.
+	Scope string `json:"scope,omitempty"`
 }
 
 const (
@@ -193,7 +195,19 @@ func (service *LocalService) mintAccessTokenAt(
 	return tok.SignedString(service.jwtSecret)
 }
 
+// parseAccessToken parses a full session token; a restricted one is refused.
 func (service *LocalService) parseAccessToken(accessToken string) (*claims, error) {
+	c, err := service.parseClaims(accessToken)
+	if err != nil {
+		return nil, err
+	}
+	if c.Scope != "" {
+		return nil, errortools.NewUnauthorizedError(errors.New("invalid token"))
+	}
+	return c, nil
+}
+
+func (service *LocalService) parseClaims(accessToken string) (*claims, error) {
 	var c claims
 	token, err := jwt.ParseWithClaims(
 		accessToken, &c,

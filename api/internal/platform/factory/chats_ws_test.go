@@ -371,3 +371,59 @@ func TestChatRPCsRejectABadOrUnknownChatID(t *testing.T) {
 	require.Error(t, err)
 	assert.NotEqual(t, connect.CodeUnknown, code(err))
 }
+
+func limitedUpdate(kind, payload string) fhttp.ChatUpdate {
+	var u fhttp.ChatUpdate
+	u.Events = append(u.Events, struct {
+		Kind    string `json:"kind"`
+		Payload string `json:"payload"`
+	}{Kind: kind, Payload: payload})
+	return u
+}
+
+func TestALimitedChatOffersASwitchThatTheRunnerReadsAndAnswers(t *testing.T) {
+	e := newChatSocketEnv(t, true, constants.ChannelBrowser)
+	chat := e.startChat(t)
+	runner := e.runnerSocket(t, chat.GetId())
+	readUntilState(t, runner)
+	ctx := context.Background()
+
+	_, err := e.client.SwitchChat(ctx, &factoryv1.SwitchChatRequest{
+		Id: chat.GetId(), Harness: factoryv1.Harness_HARNESS_OPENCODE,
+	})
+	require.Error(t, err, "a chat that is not limited refuses a switch")
+
+	_, err = e.client.SendChatMessage(ctx,
+		&factoryv1.SendChatMessageRequest{Id: chat.GetId(), Text: "hello"})
+	require.NoError(t, err)
+	readFrame(t, runner)
+	writeUpdate(t, runner, limitedUpdate("limited",
+		`{"next":"opencode","resets":"2026-11-29T09:00:00Z"}`))
+
+	require.Eventually(t, func() bool {
+		res, listErr := e.client.ListChats(ctx, &factoryv1.ListChatsRequest{})
+		return listErr == nil && res.GetChats()[0].GetState() == "limited"
+	}, 5*time.Second, 20*time.Millisecond)
+	browser := e.dial(t, "/factory/chats/"+chat.GetId()+"/ws", nil)
+	_, state := readUntilState(t, browser)
+	assert.Equal(t, "limited", state, "a reload keeps the offer")
+	list, err := e.client.ListChats(ctx, &factoryv1.ListChatsRequest{})
+	require.NoError(t, err)
+	assert.Equal(t, "opencode", list.GetChats()[0].GetNextHarness())
+	assert.Equal(t, "2026-11-29T09:00:00Z", list.GetChats()[0].GetLimitResetsAt())
+
+	_, err = e.client.SwitchChat(ctx, &factoryv1.SwitchChatRequest{
+		Id: chat.GetId(), Harness: factoryv1.Harness_HARNESS_OPENCODE, Model: "m",
+	})
+	require.NoError(t, err)
+	req := readFrame(t, runner)
+	assert.Equal(t, "switch_request", req.Kind)
+	assert.JSONEq(t, `{"harness":"opencode","model":"m"}`, req.Payload)
+
+	writeUpdate(t, runner, limitedUpdate("switch", `{"harness":"opencode"}`))
+	require.Eventually(t, func() bool {
+		res, listErr := e.client.ListChats(ctx, &factoryv1.ListChatsRequest{})
+		return listErr == nil && res.GetChats()[0].GetState() == "working" &&
+			res.GetChats()[0].GetNextHarness() == ""
+	}, 5*time.Second, 20*time.Millisecond, "the switch event puts the chat back to work")
+}

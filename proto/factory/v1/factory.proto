@@ -430,7 +430,7 @@ message Chat {
   string task_id = 3;
   Harness harness = 4;
   string runner_id = 5;
-  // idle, working, asking, paused or stopped.
+  // idle, working, asking, paused, limited or stopped.
   string state = 6;
   string branch = 7;
   // What the session left behind when it stopped.
@@ -442,6 +442,10 @@ message Chat {
   string stopped_at = 13;
   // The person's newest message, cut short.
   string last_message = 14;
+  // Set while the chat is limited: the harness to offer, if any, and when the
+  // usage limit lifts (RFC 3339), if known.
+  string next_harness = 15;
+  string limit_resets_at = 16;
 }
 
 message StartChatRequest {
@@ -470,6 +474,14 @@ message AnswerChatRequest {
 }
 message AnswerChatResponse {}
 
+// Continues a limited chat on another harness (and model, for OpenCode).
+message SwitchChatRequest {
+  string id = 1;
+  Harness harness = 2;
+  string model = 3;
+}
+message SwitchChatResponse {}
+
 message StopChatRequest {
   string id = 1;
   string report = 2;
@@ -492,6 +504,7 @@ service ChatService {
   rpc StartChat(StartChatRequest) returns (StartChatResponse);
   rpc SendChatMessage(SendChatMessageRequest) returns (SendChatMessageResponse);
   rpc AnswerChat(AnswerChatRequest) returns (AnswerChatResponse);
+  rpc SwitchChat(SwitchChatRequest) returns (SwitchChatResponse);
   rpc StopChat(StopChatRequest) returns (StopChatResponse);
   rpc ListChats(ListChatsRequest) returns (ListChatsResponse);
 }

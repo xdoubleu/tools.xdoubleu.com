@@ -51,6 +51,8 @@ const (
 // after each, and the pull request watched until it merges. It holds no state
 // shared with another job, so several can run side by side.
 type jobLoop struct {
+	// gateEnv is the environment fault a gate met, "" for none.
+	gateEnv string
 	// sandboxFixed is set once the outcome's Sandbox-fix branch was handled.
 	sandboxFixed bool
 	// sandboxOpened is set once the sandbox fix has its own pull request.
@@ -310,7 +312,12 @@ func (l *jobLoop) attempt(command []string, prompt string) step {
 		return over(res)
 	}
 	if res.blocked == "" && len(res.waitingOn) == 0 {
-		if fb, why := l.runGates(); fb != "" {
+		fb, why := l.runGates()
+		if l.gateEnv != "" {
+			// The VM failed under the gate, not the work: hand the job back.
+			return *l.environmentEnd(l.gateEnv, res)
+		}
+		if fb != "" {
 			ref, _ := os.ReadFile(filepath.Join(l.dirs.clone, ".git", "refs", "heads",
 				l.job.Branch))
 			return again(res, "gate failed: "+why, "gate:"+why,
