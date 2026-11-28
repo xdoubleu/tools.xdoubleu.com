@@ -41,13 +41,12 @@ func slackEnv(t *testing.T) (jobEnv, *fakeSlack) {
 	return newJobEnvWith(t, true, "browser", factory.WithNotifier(slack, boardURL)), slack
 }
 
-func TestPairingARunnerIsPosted(t *testing.T) {
+func TestPairingARunnerIsNotPosted(t *testing.T) {
 	_, slack := slackEnv(t)
-	require.NotEmpty(t, slack.texts)
-	assert.Equal(t, ":link: A runner paired: Home Mac", slack.texts[0])
+	assert.Empty(t, slack.texts)
 }
 
-func TestAJobsPullRequestIsPostedWithALinkToItsTask(t *testing.T) {
+func TestAJobsPullRequestIsNotPosted(t *testing.T) {
 	env, slack := slackEnv(t)
 	task := env.newTask(t, "Fix the login")
 	env.run(t, task.Id)
@@ -55,8 +54,7 @@ func TestAJobsPullRequestIsPostedWithALinkToItsTask(t *testing.T) {
 
 	complete(t, env, job.Id, true, pullURL(5))
 
-	assert.Equal(t, ":white_check_mark: Pull request opened for <"+boardURL+
-		"/factory?task="+task.Id+"|Fix the login>: <"+pullURL(5)+"|review it>", slack.last())
+	assert.Empty(t, slack.texts)
 }
 
 func TestAFailedJobIsPostedWithOnlyTheFirstLineOfItsOutcome(t *testing.T) {
@@ -92,6 +90,20 @@ func TestASucceededJobWithoutAPullRequestNeedsYou(t *testing.T) {
 
 	assert.Contains(t, slack.last(), ":warning: A job finished with no pull request")
 	assert.Contains(t, slack.last(), "which needs you: Left it on the Mac.")
+}
+
+func TestAnAlreadyFixedJobIsNotPosted(t *testing.T) {
+	env, slack := slackEnv(t)
+	task := env.newTask(t, "Gone")
+	env.run(t, task.Id)
+	job := env.claim(t)
+
+	_, err := env.runner.CompleteJob(bearer(env.token), &factoryv1.CompleteJobRequest{
+		JobId: job.Id, Succeeded: true, Outcome: "Already-fixed: it passes.",
+	})
+	require.NoError(t, err)
+
+	assert.Empty(t, slack.texts)
 }
 
 func TestALostJobIsPosted(t *testing.T) {

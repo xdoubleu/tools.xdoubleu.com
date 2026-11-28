@@ -385,7 +385,7 @@ FACTORY_GITHUB_APP_ID        (the "factory" GitHub App, adr-0045: pushes a job's
 FACTORY_GITHUB_APP_PRIVATE_KEY   (its PEM key; contents and pull requests write only)
 FACTORY_GITHUB_WEBHOOK_SECRET   (the App's webhook secret, adr-0045; unset, the webhook
                               answers 503 and only the poll moves merged tasks)
-FACTORY_SLACK_WEBHOOK_URL    (Slack incoming webhook for job outcomes, adr-0044; unset,
+FACTORY_SLACK_WEBHOOK_URL    (Slack incoming webhook for factory notices that need the owner, adr-0044; unset,
                               nothing is posted)
 SENTRY_OAUTH_CLIENT_ID
 SENTRY_OAUTH_CLIENT_SECRET
