@@ -399,4 +399,14 @@ type Stores struct {
 	Linked   LinkedPullRequestStore
 	Routines RoutineStore
 	Chats    ChatStore
+	CI       CIAgreementStore
+}
+
+// CIAgreementStore keeps the local-ci and ci-pass verdicts per commit.
+type CIAgreementStore interface {
+	Record(
+		ctx context.Context,
+		owner, repo, sha string,
+		local, passed bool,
+	) (models.CIVerdicts, bool, error)
 }
