@@ -45,7 +45,10 @@ var envSignatures = []struct { //nolint:gochecknoglobals // a constant table
 }{
 	{nixUnreadable, true, regexp.MustCompile(
 		`(?i)'nix': No such device|Device not configured|` +
-			`wardcase: seeding /nix from \S+ failed|wardcase: /nix is not empty`)},
+			`wardcase: seeding /nix from \S+ failed|wardcase: /nix is not empty|` +
+			`wardcase: cannot lock /nix`)},
+	{"the job VM is gone", true, regexp.MustCompile(
+		`(?i)container \S+ not found`)},
 	{nixUnreadable, false, regexp.MustCompile(
 		`(?i)disk I/O error|input/output error`)},
 	{"nix is missing in the VM", true, regexp.MustCompile(
