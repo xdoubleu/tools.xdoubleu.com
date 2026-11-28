@@ -41,6 +41,7 @@ func newJobProxy(
 	log *slog.Logger,
 ) (*runner.EgressProxy, error) {
 	pc := runner.EgressConfig{
+		Credentials:   nil,
 		Server:        cfg.Server,
 		Transport:     nil,
 		OpenRouterKey: cachedKey(secrets, runner.SecretOpenRouter),

@@ -33,6 +33,7 @@ func (r *JobRunner) openWardcaseChat(
 	runner := session.New(session.Options{
 		Box: box, Secrets: openRouterSecret{r.OpenRouterKey}, StateDir: state,
 		TempDir: "", Out: nil, Notes: nil, GH: nil, Marketplaces: nil,
+		Credentials: nil, CredentialProvider: nil,
 	})
 	job := spec.Job
 	remote := GitHubURL

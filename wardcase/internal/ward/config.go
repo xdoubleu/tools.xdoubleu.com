@@ -41,6 +41,9 @@ type Config struct {
 	OpenCode OpenCodeConfig `toml:"opencode"`
 	// MCP is the MCP servers every harness gets, signed in on the host (mcp.go).
 	MCP []MCPConfig `toml:"mcp"`
+	// Credential is the APIs whose sessions the proxy borrows from host CLIs
+	// (credential.go).
+	Credential []CredentialConfig `toml:"credential"`
 	// Marketplace is the skills marketplaces, fetched on the host (marketplace.go).
 	Marketplace []MarketplaceConfig `toml:"marketplace"`
 }
@@ -76,7 +79,7 @@ func ConfigPath(home string) string {
 func LoadConfig(path string) (Config, error) {
 	cfg := Config{
 		Order: nil, Overflow: "", OpenCode: OpenCodeConfig{Model: ""}, MCP: nil,
-		Marketplace: nil,
+		Credential: nil, Marketplace: nil,
 	}
 	data, err := os.ReadFile(path)
 	switch {
@@ -118,6 +121,9 @@ func (c Config) validate() error {
 		return fmt.Errorf("opencode.model %q is not an OpenRouter model id", c.OpenCode.Model)
 	}
 	if err := c.validateMCP(); err != nil {
+		return err
+	}
+	if err := c.validateCredentials(); err != nil {
 		return err
 	}
 	return c.validateMarketplaces()

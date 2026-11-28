@@ -63,7 +63,7 @@ func done(exit int) session.Result {
 	return session.Result{
 		ExitCode: exit, Harness: session.Claude, Continued: false, Limited: false,
 		SessionID: "", Model: "", Branch: "", Path: "", Uncommitted: 0, Unpushed: 0,
-		Marketplaces: nil,
+		Marketplaces: nil, MissingCredentials: nil,
 	}
 }
 

@@ -303,7 +303,7 @@ func noLeftover() Leftover {
 func (r *Runner) addMCPAndSkills(
 	ctx context.Context, egress *vm.EgressConfig, env map[string]string, checkout string,
 ) ([]vm.Mount, error) {
-	if err := r.addMCP(egress, env, true, checkout); err != nil {
+	if err := r.addMCP(ctx, egress, env, true, checkout); err != nil {
 		return nil, err
 	}
 	return r.addSkills(ctx, env, checkout), nil
