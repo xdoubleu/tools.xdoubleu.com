@@ -74,3 +74,9 @@ lint/docs/test:
 	./scripts/test_check_feature_gate.sh
 	./scripts/test_mutation_diff.sh
 	./scripts/test_fetch_doc_budgets.sh
+	./scripts/test_ci_changes.sh
+
+# Everything ci-pass aggregates, selected by the path filter vs origin/main.
+# One line per check; JSON summary at $CI_REPORT. CI_ALL=1 ignores the diff.
+ci:
+	./scripts/ci.sh $(BASE)
