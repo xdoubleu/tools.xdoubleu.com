@@ -237,6 +237,8 @@ type JobRunner struct {
 	// the pull request's footer.
 	GitHub    GitHubAPI
 	ServerURL string
+	// LocalCI runs `make ci` on each pushed head and posts the local-ci status.
+	LocalCI bool
 	// PublishRetry is the pause between tries of the server's token and GitHub's
 	// pull request call; zero means PublishRetry (two seconds).
 	PublishRetry time.Duration
@@ -736,7 +738,7 @@ func (r *JobRunner) execute(ctx context.Context, job *ClaimedJob) result {
 		token: "", tokenAt: time.Time{},
 		times:   phaseTimes{agent: 0, gates: 0, publish: 0, ci: 0, merge: 0, retries: nil},
 		greenAt: time.Time{}, began: time.Time{}, causes: nil,
-		sandboxFixed: false, sandboxOpened: false, startRef: "",
+		sandboxFixed: false, sandboxOpened: false, startRef: "", localCIHead: "",
 	}
 	var res result
 	if prompt, ok := routinePrompt(job.Routine); ok {

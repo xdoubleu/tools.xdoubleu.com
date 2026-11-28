@@ -21,7 +21,7 @@ require (
 	github.com/joho/godotenv v1.5.1
 	github.com/justinas/alice v1.2.0
 	github.com/klippa-app/go-pdfium v1.21.5
-	github.com/ledongthuc/pdf v0.0.0-20261020125853-5e46805f718e
+	github.com/ledongthuc/pdf v0.0.0-20261125152515-e8918f005efa
 	github.com/mmcdole/gofeed v1.5.0
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	github.com/pgaskin/kepubify/v5 v5.0.0
