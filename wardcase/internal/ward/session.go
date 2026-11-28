@@ -32,6 +32,8 @@ type SessionRequest struct {
 	Extra *SessionExtra
 	// Marketplaces are the skills marketplaces the session gets.
 	Marketplaces []MarketplaceConfig
+	// Credentials are the device's credentials the session may get.
+	Credentials []CredentialConfig
 }
 
 // SessionExtra is what a caller that owns the job around the session adds to it.
@@ -68,6 +70,9 @@ type SessionResult struct {
 	Left Leftover
 	// Marketplaces are the marketplaces the session used, at their commits.
 	Marketplaces []MarketplaceUse
+	// MissingCredentials are the configured credentials the session ran without
+	// for want of a host sign-in.
+	MissingCredentials []string
 }
 
 // chatRequest is the part of the extras that reaches the proxy, in a chat's terms.
@@ -92,6 +97,7 @@ func (r *Runner) RunSession(
 	rr.Config = cfg
 	rr.extra = req.Extra
 	rr.skills = &skillLog{mu: sync.Mutex{}, used: nil}
+	rr.creds = &credLog{mu: sync.Mutex{}, missing: nil}
 	rr.Git = func(ctx context.Context, dir string, args ...string) (string, error) {
 		return r.Git(ctx, dir, append(safeGit(), args...)...)
 	}
@@ -119,6 +125,7 @@ func (r *Runner) RunSession(
 		ExitCode: res.code, Harness: res.harness, Continued: res.continued,
 		Limited: res.limited, Branch: sess.branch, Path: sess.path, Left: left,
 		SessionID: res.sessionID, Model: res.model, Marketplaces: rr.skills.used,
+		MissingCredentials: rr.creds.names(),
 	}
 	if removed {
 		out.Path = ""
@@ -150,7 +157,7 @@ func (r *Runner) existing(ctx context.Context, dir, branch string) (session, err
 func failed() SessionResult {
 	return SessionResult{
 		ExitCode: -1, Harness: "", Continued: false, Limited: false, Branch: "",
-		SessionID: "", Model: "", Path: "", Marketplaces: nil,
+		SessionID: "", Model: "", Path: "", Marketplaces: nil, MissingCredentials: nil,
 		Left: Leftover{Uncommitted: 0, Unpushed: 0, Own: 0, PR: "", PRURL: ""},
 	}
 }
@@ -165,7 +172,7 @@ func sessionConfig(req SessionRequest) (Config, error) {
 	cfg := Config{
 		Order: []string{req.Harness}, Overflow: OverflowOff,
 		OpenCode: OpenCodeConfig{Model: req.OpenCodeModel}, MCP: nil,
-		Marketplace: req.Marketplaces,
+		Credential: req.Credentials, Marketplace: req.Marketplaces,
 	}
 	switch req.Overflow {
 	case "", OverflowOff:

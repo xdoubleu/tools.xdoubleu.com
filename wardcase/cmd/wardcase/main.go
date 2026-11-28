@@ -210,7 +210,7 @@ func newRunner(
 		StateDir: filepath.Join(home, ".local", "state", "wardcase"), TempDir: "",
 		Git: ward.HostGit, GitEnv: nil, GH: ward.HostGH, NewProxy: newProxy, In: in,
 		Out: out, Notes: errOut,
-		Terminal: terminal, Ask: ask(in, errOut), Now: nil,
+		Terminal: terminal, Ask: ask(in, errOut), Now: nil, Credentials: nil,
 	}, nil
 }
 

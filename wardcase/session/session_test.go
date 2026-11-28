@@ -83,7 +83,8 @@ func TestACallerWithNoCheckoutRunsASessionFromAURLAndBranch(t *testing.T) {
 	}}
 	r := session.New(session.Options{
 		Marketplaces: nil,
-		Box:          box, Secrets: secrets{"anthropic": "oat"}, StateDir: t.TempDir(),
+		Credentials:  nil, CredentialProvider: nil,
+		Box: box, Secrets: secrets{"anthropic": "oat"}, StateDir: t.TempDir(),
 		TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
 	})
 	res, err := r.Run(context.Background(), session.Request{
@@ -103,7 +104,8 @@ func TestACallerWithNoCheckoutRunsASessionFromAURLAndBranch(t *testing.T) {
 func TestARequestWithoutAPromptFails(t *testing.T) {
 	r := session.New(session.Options{
 		Marketplaces: nil,
-		Box:          &fakeBox{runs: 0, cmds: nil, act: nil}, Secrets: secrets{},
+		Credentials:  nil, CredentialProvider: nil,
+		Box: &fakeBox{runs: 0, cmds: nil, act: nil}, Secrets: secrets{},
 		StateDir: t.TempDir(), TempDir: "", Out: nil, Notes: nil, GH: nil,
 	})
 	_, err := r.Run(context.Background(), session.Request{
@@ -129,7 +131,8 @@ func TestASessionRunsInAnExistingCheckoutOnItsBranchAndResumes(t *testing.T) {
 	}}
 	r := session.New(session.Options{
 		Marketplaces: nil,
-		Box:          box, Secrets: secrets{"anthropic": "oat"}, StateDir: t.TempDir(),
+		Credentials:  nil, CredentialProvider: nil,
+		Box: box, Secrets: secrets{"anthropic": "oat"}, StateDir: t.TempDir(),
 		TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
 	})
 	res, err := r.Run(context.Background(), session.Request{
@@ -152,7 +155,8 @@ func TestAnExistingCheckoutOnAnotherBranchFails(t *testing.T) {
 	git(t, dir, "commit", "-q", "--allow-empty", "-m", "init")
 	r := session.New(session.Options{
 		Marketplaces: nil,
-		Box:          &fakeBox{runs: 0, cmds: nil, act: nil}, Secrets: secrets{},
+		Credentials:  nil, CredentialProvider: nil,
+		Box: &fakeBox{runs: 0, cmds: nil, act: nil}, Secrets: secrets{},
 		StateDir: t.TempDir(), TempDir: "", Out: nil, Notes: nil, GH: nil,
 	})
 	_, err := r.Run(context.Background(), session.Request{
@@ -179,7 +183,8 @@ func TestAnExistingCheckoutKeepsItsWorkAndOverflows(t *testing.T) {
 	}
 	r := session.New(session.Options{
 		Marketplaces: nil,
-		Box:          box, Secrets: secrets{"anthropic": "oat", "openrouter": "k"},
+		Credentials:  nil, CredentialProvider: nil,
+		Box: box, Secrets: secrets{"anthropic": "oat", "openrouter": "k"},
 		StateDir: t.TempDir(), TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
 	})
 	res, err := r.Run(context.Background(), session.Request{
@@ -198,7 +203,8 @@ func TestAnExistingCheckoutKeepsItsWorkAndOverflows(t *testing.T) {
 func TestAnExistingDirThatIsNotACheckoutOrIsDetachedFails(t *testing.T) {
 	r := session.New(session.Options{
 		Marketplaces: nil,
-		Box:          &fakeBox{runs: 0, cmds: nil, act: nil}, Secrets: secrets{},
+		Credentials:  nil, CredentialProvider: nil,
+		Box: &fakeBox{runs: 0, cmds: nil, act: nil}, Secrets: secrets{},
 		StateDir: t.TempDir(), TempDir: "", Out: nil, Notes: nil, GH: nil,
 	})
 	req := session.Request{
@@ -224,7 +230,8 @@ func TestAnExtraReachesTheVM(t *testing.T) {
 	}}
 	r := session.New(session.Options{
 		Marketplaces: nil,
-		Box:          box, Secrets: secrets{"anthropic": "oat"}, StateDir: t.TempDir(),
+		Credentials:  nil, CredentialProvider: nil,
+		Box: box, Secrets: secrets{"anthropic": "oat"}, StateDir: t.TempDir(),
 		TempDir: "", Out: nil, Notes: nil, GH: nil,
 	})
 	dir, out := t.TempDir(), t.TempDir()

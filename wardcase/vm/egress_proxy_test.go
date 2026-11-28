@@ -51,7 +51,8 @@ func proxyFor(
 	t.Helper()
 	up := newUpstream(t)
 	cfg := vm.EgressConfig{
-		FetchHosts: nil, Dial: nil,
+		Credentials: nil,
+		FetchHosts:  nil, Dial: nil,
 		Server:        up.srv.URL,
 		MCPToken:      func(context.Context) (string, error) { return "mcp-token", nil },
 		OpenRouterKey: func() (string, error) { return "real-or-key", nil },
@@ -242,7 +243,8 @@ func TestResponsesStreamAsTheyArrive(t *testing.T) {
 	up := httptest.NewServer(http.HandlerFunc(events))
 	defer up.Close()
 	p, err := vm.NewEgressProxy(vm.EgressConfig{
-		FetchHosts: nil, Dial: nil,
+		Credentials: nil,
+		FetchHosts:  nil, Dial: nil,
 		Server: "", MCPToken: nil, OpenRouterKey: nil, OpenAIKey: nil,
 		GeminiKey: nil, MCPServers: nil,
 		MCPRejected: nil,
@@ -268,7 +270,8 @@ func TestResponsesStreamAsTheyArrive(t *testing.T) {
 
 func TestABadUpstreamBaseIsRejectedWhenBuildingTheProxy(t *testing.T) {
 	_, err := vm.NewEgressProxy(vm.EgressConfig{
-		FetchHosts: nil, Dial: nil,
+		Credentials: nil,
+		FetchHosts:  nil, Dial: nil,
 		Server: "", MCPToken: nil, OpenRouterKey: nil, OpenAIKey: nil,
 		GeminiKey: nil, MCPServers: nil,
 		MCPRejected: nil,
@@ -419,7 +422,8 @@ func TestABadMCPServerIsRefusedWhenBuildingTheProxy(t *testing.T) {
 		{Name: "ok", URL: "not a url", Token: token, Rejected: nil},
 	} {
 		_, err := vm.NewEgressProxy(vm.EgressConfig{
-			FetchHosts: nil, Dial: nil,
+			Credentials: nil,
+			FetchHosts:  nil, Dial: nil,
 			MCPServers: []vm.MCPServer{srv}, Server: "", MCPToken: nil, OpenRouterKey: nil,
 			OpenAIKey: nil,
 			GeminiKey: nil, MCPRejected: nil, Transport: nil, Anthropic: "", OpenRouter: "",

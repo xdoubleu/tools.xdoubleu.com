@@ -53,6 +53,8 @@ type EgressConfig struct {
 	GeminiKey func() (string, error)
 	// MCPServers are further MCP servers, each reached at /mcp-<name>.
 	MCPServers []MCPServer
+	// Credentials are APIs reached at /cred-<name>/ with a host session added.
+	Credentials []CredentialRoute
 	// MCPRejected, when set, is called when the board answers 401, so a token it
 	// revoked early is not served again.
 	MCPRejected func()
@@ -118,6 +120,10 @@ type route struct {
 	// followHosts lists the hosts a redirect from the upstream may be followed to,
 	// here at the proxy, since the VM can't reach them.
 	followHosts []string
+	// rules marks a credential route: only requests allow permits (and deny does
+	// not refuse) pass, and PUT and PATCH are accepted.
+	rules       bool
+	allow, deny []string
 }
 
 // EgressProxy is the only way out of a job's VM (docs/adr-0043): a handful of fixed
@@ -187,6 +193,9 @@ func NewEgressProxy(cfg EgressConfig) (*EgressProxy, error) {
 		return nil, err
 	}
 	if err := p.addMCPServers(cfg.MCPServers); err != nil {
+		return nil, err
+	}
+	if err := p.addCredentials(cfg.Credentials); err != nil {
 		return nil, err
 	}
 	if cfg.MCPToken != nil && cfg.Server != "" {
@@ -271,6 +280,7 @@ func (p *EgressProxy) addRoute(
 	p.routes = append(p.routes, route{
 		name: name, prefix: prefix, exact: exact, target: target, auth: auth,
 		rejected: rejected, readOnly: false, header: "", followHosts: nil,
+		rules: false, allow: nil, deny: nil,
 	})
 	return nil
 }
@@ -314,7 +324,8 @@ func (p *EgressProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch r.Method {
-	case http.MethodGet, http.MethodPost, http.MethodDelete, http.MethodHead:
+	case http.MethodGet, http.MethodPost, http.MethodDelete, http.MethodHead,
+		http.MethodPut, http.MethodPatch:
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -329,6 +340,17 @@ func (p *EgressProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if rt == nil {
 		p.log.Warn("egress refused", "method", r.Method, "path", safePath(r.URL.Path))
 		http.Error(w, "not allowed", http.StatusForbidden)
+		return
+	}
+	if rt.rules {
+		if !rt.permits(r.Method, rest) {
+			p.log.Warn("egress denied", "route", rt.name, "method", r.Method,
+				"path", safePath(rest))
+			http.Error(w, "denied by credential rules", http.StatusForbidden)
+			return
+		}
+	} else if r.Method == http.MethodPut || r.Method == http.MethodPatch {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 	if rt.readOnly && r.Method != http.MethodGet && r.Method != http.MethodHead {

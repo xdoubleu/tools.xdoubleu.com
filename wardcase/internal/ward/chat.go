@@ -306,5 +306,8 @@ func (r *Runner) addMCPAndSkills(
 	if err := r.addMCP(egress, env, true, checkout); err != nil {
 		return nil, err
 	}
+	if err := r.addCredentials(ctx, egress, env, true, checkout); err != nil {
+		return nil, err
+	}
 	return r.addSkills(ctx, env, checkout), nil
 }

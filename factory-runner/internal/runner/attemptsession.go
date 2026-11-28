@@ -50,6 +50,7 @@ func (l *jobLoop) exec(
 		Box: box, Secrets: l.sessionSecrets(),
 		StateDir: filepath.Join(l.r.DataDir, "attempts"), TempDir: "",
 		Out: log, Notes: log, GH: nil, Marketplaces: marketplaces,
+		Credentials: nil, CredentialProvider: nil,
 	})
 	req := l.sessionRequest(prompt)
 	res, err := api.Run(ctx, req)

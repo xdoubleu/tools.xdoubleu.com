@@ -61,10 +61,15 @@ type Runner struct {
 	Ask func(question string) bool
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
+	// Credentials hands out the tokens of the device's [[credential]] entries; nil
+	// reads the host CLIs' sessions.
+	Credentials CredentialProvider
 	// extra is what RunSession's caller adds to each run's VM.
 	extra *SessionExtra
 	// skills collects the marketplaces RunSession's runs used; nil elsewhere.
 	skills *skillLog
+	// creds collects the credentials RunSession's runs lacked; nil elsewhere.
+	creds *credLog
 }
 
 // Request is one wardcase invocation.
@@ -314,6 +319,9 @@ func (r *Runner) runOnce(
 	if err = r.addMCP(&egress, env, headless, checkout); err != nil {
 		return outcome{}, err
 	}
+	if err = r.addCredentials(ctx, &egress, env, headless, checkout); err != nil {
+		return outcome{}, err
+	}
 	mounts = append(slices.Clone(mounts), r.addSkills(ctx, env, checkout)...)
 	env[vm.MCPEnv] = vm.MCPOff
 	if x := r.extra; x != nil {
@@ -384,7 +392,7 @@ func (r *Runner) harness(
 ) (interactive, map[string]string, vm.EgressConfig, error) {
 	egress := vm.EgressConfig{
 		Server: "", MCPToken: nil, OpenRouterKey: nil, OpenAIKey: nil,
-		GeminiKey: nil, MCPServers: nil,
+		GeminiKey: nil, MCPServers: nil, Credentials: nil,
 		MCPRejected: nil, Transport: nil, Anthropic: "", OpenRouter: "", OpenAI: "",
 		Gemini:  "",
 		GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "", Log: nil,
