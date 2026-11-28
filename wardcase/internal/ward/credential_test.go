@@ -157,3 +157,30 @@ func TestCredentialConfigIsValidated(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "api.github.com", cfg.Credential[0].Host)
 }
+
+func TestAChatGetsCredentialsToo(t *testing.T) {
+	sf, _ := chatFixture(t)
+	sf.f.r.Config.Credential = []ward.CredentialConfig{ghCred(true)}
+	sf.f.r.Credentials = &stubProvider{token: "t", err: nil, rejected: 0}
+
+	_, err := sf.f.r.OpenChat(context.Background(), chatRequest(sf, newEvents()))
+
+	require.NoError(t, err)
+	env := sf.f.box.runs[0].spec.Env
+	assert.Equal(t, "gh", env[vm.CredentialsEnv])
+	assert.Equal(t, vm.CredentialPlaceholder, env["GH_TOKEN"])
+}
+
+func TestASessionNamesTheCredentialsItRanWithout(t *testing.T) {
+	sf := newSessionFixture(t)
+	sf.f.r.Credentials = &stubProvider{token: "", err: ward.ErrNotSignedIn, rejected: 0}
+	req := sf.request("agent/cred")
+	req.Credentials = []ward.CredentialConfig{ghCred(true)}
+
+	res, err := sf.f.r.RunSession(context.Background(), req)
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"gh"}, res.MissingCredentials)
+	assert.NotContains(t, sf.f.box.runs[0].spec.Env, "GH_TOKEN")
+	assert.Contains(t, sf.f.notes.String(), "credential gh is not signed in")
+}
