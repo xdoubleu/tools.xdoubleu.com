@@ -544,6 +544,18 @@ jobs:
           GRAFANA_SENTRY_DATASOURCE_TOKEN: ${{ secrets.GRAFANA_SENTRY_DATASOURCE_TOKEN }}
         run: bundle exec kamal deploy -c config/deploy.grafana.yml --skip-push --version="$KAMAL_VERSION"
 
+      # Tells Sentry the release is live, which resolves issues whose linked
+      # commit says `Fixes <SHORT-ID>` (adr-0004). Best effort: the deploy is
+      # already done.
+      - name: Mark the api release deployed in Sentry
+        if: steps.version.outputs.api != 'skip'
+        continue-on-error: true
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          VERSION: ${{ steps.version.outputs.api }}
+        run: npx --yes @sentry/cli@2 releases deploys "$VERSION" new -e production
+
   # Applies infra/ (state in Cloudflare R2). harden.sh and the Postgres
   # provisioner mutate the box in place, so this snapshots the VPS first and
   # rebuilds from the snapshot if apply fails (lossy rollback, no approval
