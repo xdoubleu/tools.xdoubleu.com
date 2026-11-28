@@ -539,3 +539,11 @@ tofu destroy <same -var flags as apply>
 Only removes the firewall/attachment — the `null_resource`s have no
 destroy-time provisioner, so containers, data volumes, and hardening stay on
 the box. Delete the server itself in the console.
+
+## Pentest test account
+
+The `prod-pentest` routine (seeded disabled; enable it on the board once this
+exists) signs in to production as a dedicated, non-admin user with no real data
+and owns a few throwaway objects for the IDOR and SSRF checks. Its email,
+password and TOTP secret live in the routine runner's secrets, never in the
+repo. Rotate them if the account is ever used outside the routine.
