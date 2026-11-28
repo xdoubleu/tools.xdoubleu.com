@@ -90,7 +90,8 @@ func (s *ChatService) Start(
 	session, err := s.chats.Start(ctx, models.ChatSession{
 		ID: uuid.Nil, RepoID: repo.ID, TaskID: in.TaskID, Harness: in.Harness,
 		RunnerID: in.RunnerID, JobID: uuid.Nil, State: "", Branch: branch,
-		Report: "", LastMessage: "", LastSeq: 0, CreatedBy: "", CreatedAt: time.Time{},
+		Report: "", LastMessage: "", NextHarness: "", LimitResets: nil,
+		LastSeq: 0, CreatedBy: "", CreatedAt: time.Time{},
 		UpdatedAt: time.Time{}, StoppedAt: nil,
 	}, actor.String())
 	if errors.Is(err, database.ErrResourceConflict) {
@@ -416,7 +417,7 @@ func limitState(events []models.ChatEventInput) (models.ChatState, limitOffer) {
 	for _, e := range events {
 		switch e.Kind {
 		case models.ChatEventSwitch:
-			state, offer = models.ChatWorking, limitOffer{}
+			state, offer = models.ChatWorking, limitOffer{next: "", resets: nil}
 		case models.ChatEventLimited:
 			var p struct {
 				Next   string    `json:"next"`

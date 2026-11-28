@@ -739,7 +739,8 @@ func TestALimitedEventLimitsTheChatAndASwitchEventPutsItBackToWork(t *testing.T)
 		Kind:    models.ChatEventLimited,
 		Payload: `{"next":"opencode","resets":"2026-11-29T09:00:00Z"}`,
 	}}
-	require.NoError(t, e.svc.RecordEvents(ctx, e.runner.ID, s.ID, models.ChatIdle, limited))
+	require.NoError(t,
+		e.svc.RecordEvents(ctx, e.runner.ID, s.ID, models.ChatIdle, limited))
 	got, err := e.chats.Get(ctx, s.ID)
 	require.NoError(t, err)
 	assert.Equal(t, models.ChatLimited, got.State, "the event wins over the idle state")
@@ -787,7 +788,8 @@ func TestSwitchChatNeedsALimitedChatAndAValidHarness(t *testing.T) {
 	require.NoError(t, e.svc.RecordEvents(ctx, e.runner.ID, s.ID, "", limited))
 	err = e.svc.SwitchChat(ctx, e.admin, s.ID, models.HarnessInvalid, "")
 	assert.ErrorIs(t, err, ErrInvalid)
-	err = e.svc.SwitchChat(ctx, e.admin, s.ID, models.HarnessOpenCode, strings.Repeat("m", 100))
+	err = e.svc.SwitchChat(
+		ctx, e.admin, s.ID, models.HarnessOpenCode, strings.Repeat("m", 100))
 	assert.ErrorIs(t, err, ErrInvalid)
 	err = e.svc.SwitchChat(ctx, chatActor(models.ActorKind(""), false, false),
 		s.ID, models.HarnessOpenCode, "")
