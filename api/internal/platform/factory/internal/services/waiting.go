@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -24,12 +25,12 @@ const waitResumePrompt = "The tasks you were waiting on are merged. Update your 
 // goes on. A task with no session goes to Needs you. A task split into slices has
 // nothing left to do once they merge: it goes to Done.
 func (s *JobService) ResumeWaiting(ctx context.Context) (int, error) {
+	n, colErr := s.resumeWaitingColumn(ctx)
 	ids, err := s.tasks.WaitOver(ctx)
 	if err != nil {
-		return 0, err
+		return n, errors.Join(colErr, err)
 	}
-	n := 0
-	var errs []error
+	errs := []error{colErr}
 	for _, id := range ids {
 		if err = s.resumeWaiting(ctx, id); err != nil {
 			errs = append(errs, err)
@@ -112,4 +113,82 @@ func isSlice(t *models.Task) bool {
 	return slices.ContainsFunc(t.Labels, func(l string) bool {
 		return strings.HasPrefix(strings.ToLower(l), epicLabel)
 	})
+}
+
+// resumeWaitingColumn settles the Waiting tasks whose wait the board can see end:
+// a tasks wait moves to Ready once every listed task merged, a deploy wait once
+// each is live, and either goes to Backlog when a listed task was closed without
+// shipping. An owner wait never moves. It returns how many moved.
+func (s *JobService) resumeWaitingColumn(ctx context.Context) (int, error) {
+	all, err := s.tasks.List(ctx, "")
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	var errs []error
+	for i := range all {
+		t := &all[i]
+		if t.Status != models.StatusWaiting || t.Wait == nil ||
+			len(t.Wait.TaskNumbers) == 0 || t.Wait.Kind == models.WaitOwner {
+			continue
+		}
+		moved, moveErr := s.settleWait(ctx, t)
+		if moveErr != nil {
+			errs = append(errs, fmt.Errorf("task T-%d: %w", t.Number, moveErr))
+		}
+		if moved {
+			n++
+		}
+	}
+	return n, errors.Join(errs...)
+}
+
+func (s *JobService) settleWait(ctx context.Context, t *models.Task) (bool, error) {
+	nums := t.Wait.TaskNumbers
+	blockers, err := s.tasks.ByKeys(ctx, nil, nums)
+	if err != nil {
+		return false, err
+	}
+	if dropped := droppedBlockers(nums, blockers); len(dropped) > 0 {
+		return true, s.finishTask(ctx, t.ID, systemAuthor,
+			"Dropped "+strings.Join(dropped, ", ")+" without shipping it, so this "+
+				"task no longer waits on it. Moved to Backlog.", models.StatusBacklog)
+	}
+	if t.Wait.Kind == models.WaitDeploy {
+		s.FillDeploy(ctx, blockers)
+	}
+	for i := range blockers {
+		b := &blockers[i]
+		shipped := b.Status == models.StatusDone || b.Status == models.StatusTesting ||
+			b.MergeSHA != ""
+		if !shipped || (t.Wait.Kind == models.WaitDeploy &&
+			b.Deploy != models.DeployLive) {
+			return false, nil
+		}
+	}
+	what := "merged"
+	if t.Wait.Kind == models.WaitDeploy {
+		what = "deployed"
+	}
+	return true, s.finishTask(ctx, t.ID, systemAuthor,
+		"Everything this task waited on is "+what+": moved to Ready.",
+		models.StatusReady)
+}
+
+// droppedBlockers names the awaited tasks that are gone or Done with nothing
+// merged.
+func droppedBlockers(nums []int64, found []models.Task) []string {
+	byNumber := make(map[int64]*models.Task, len(found))
+	for i := range found {
+		byNumber[found[i].Number] = &found[i]
+	}
+	var out []string
+	for _, n := range nums {
+		b, ok := byNumber[n]
+		if !ok || (b.Status == models.StatusDone && b.MergeSHA == "" &&
+			b.PRState != StateMerged) {
+			out = append(out, "T-"+strconv.FormatInt(n, 10))
+		}
+	}
+	return out
 }

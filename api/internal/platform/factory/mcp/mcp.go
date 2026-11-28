@@ -65,7 +65,7 @@ type mcpMoveArgs struct {
 	// The wait of a move into waiting.
 	WaitKind     string   `json:"wait_kind,omitempty"      jsonschema:"required for waiting: tasks, deploy or owner (owner is for a person only)"`
 	WaitText     string   `json:"wait_text,omitempty"      jsonschema:"required for waiting: the reason"`
-	WaitTasks    []string `json:"wait_task_ids,omitempty"  jsonschema:"for wait_kind tasks: the task ids waited on"`
+	WaitTasks    []string `json:"wait_task_ids,omitempty"  jsonschema:"for wait_kind tasks: the task ids waited on; for deploy: the tasks whose deploy is waited on"`
 	WaitReviewAt string   `json:"wait_review_at,omitempty" jsonschema:"RFC3339 time to look at the wait again"`
 }
 
