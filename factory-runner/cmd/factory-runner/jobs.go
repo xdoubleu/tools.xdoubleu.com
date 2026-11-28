@@ -77,6 +77,7 @@ func newJobRunner(
 			runner.NixStorePreflight(box.NixStore),
 		),
 		StopVMs:       box.StopRuns,
+		Remount:       runner.NixRemounter{Dir: box.NixStore, Exec: exec}.Remount,
 		Paused:        a.holdClaims,
 		MaxJobs:       a.maxJobs,
 		Mode:          a.mode,
