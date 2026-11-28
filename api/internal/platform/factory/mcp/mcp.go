@@ -27,7 +27,7 @@ const statusNames = services.StatusNames
 
 //nolint:lll // struct tags can't wrap
 type mcpListTasksArgs struct {
-	Status string `json:"status,omitempty"  jsonschema:"only tasks in this column: backlog, ready, in_progress, in_review, needs_you, testing or done"`
+	Status string `json:"status,omitempty"  jsonschema:"only tasks in this column: backlog, waiting, ready, in_progress, in_review, needs_you, testing or done"`
 	RepoID string `json:"repo_id,omitempty" jsonschema:"only tasks of this repo id, from factory_list_repos"`
 	Label  string `json:"label,omitempty"   jsonschema:"only tasks with this label, ignoring case"`
 	Query  string `json:"query,omitempty"   jsonschema:"only tasks whose title or body contains this text, ignoring case"`
@@ -61,7 +61,12 @@ type mcpCommentArgs struct {
 //nolint:lll // struct tags can't wrap
 type mcpMoveArgs struct {
 	ID     string `json:"id"     jsonschema:"task id, such as T-142"`
-	Status string `json:"status" jsonschema:"target column: backlog, ready, in_progress, in_review, needs_you, testing or done"`
+	Status string `json:"status" jsonschema:"target column: backlog, waiting, ready, in_progress, in_review, needs_you, testing or done"`
+	// The wait of a move into waiting.
+	WaitKind     string   `json:"wait_kind,omitempty"      jsonschema:"required for waiting: tasks, deploy or owner (owner is for a person only)"`
+	WaitText     string   `json:"wait_text,omitempty"      jsonschema:"required for waiting: the reason"`
+	WaitTasks    []string `json:"wait_task_ids,omitempty"  jsonschema:"for wait_kind tasks: the task ids waited on"`
+	WaitReviewAt string   `json:"wait_review_at,omitempty" jsonschema:"RFC3339 time to look at the wait again"`
 }
 
 //nolint:lll // struct tags can't wrap
@@ -77,7 +82,7 @@ type mcpUpdateArgs struct {
 //nolint:lll // struct tags can't wrap
 type mcpMoveManyArgs struct {
 	IDs    []string `json:"ids"    jsonschema:"task ids such as T-142, at most 200"`
-	Status string   `json:"status" jsonschema:"target column: backlog, ready, in_progress, in_review, needs_you, testing or done"`
+	Status string   `json:"status" jsonschema:"target column: backlog, waiting, ready, in_progress, in_review, needs_you, testing or done"`
 }
 
 //nolint:lll // struct tags can't wrap
@@ -335,8 +340,15 @@ func (t *mcpTools) moveTask(
 	if err != nil {
 		return nil, err
 	}
+	var wait *services.WaitInput
+	if args.WaitKind != "" || args.WaitText != "" || len(args.WaitTasks) > 0 {
+		wait = &services.WaitInput{
+			Kind: models.WaitKind(args.WaitKind), TaskRefs: args.WaitTasks,
+			Text: args.WaitText, ReviewAt: args.WaitReviewAt,
+		}
+	}
 	task, err := t.svc.Board.MoveTask(
-		ctx, actor, args.ID, models.Status(args.Status))
+		ctx, actor, args.ID, models.Status(args.Status), wait)
 	if err != nil {
 		return nil, present.MapError(err)
 	}

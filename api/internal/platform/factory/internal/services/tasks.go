@@ -170,6 +170,7 @@ func (s *TaskService) Create(
 		MergeSHA:       "",
 		Deploy:         "",
 		DeployReason:   "",
+		Wait:           nil,
 	}, actor)
 	if err != nil || status != models.StatusReady || actor.Kind != models.ActorAgent {
 		return task, err
@@ -203,8 +204,8 @@ func startColumn(actor models.Actor, in TaskInput) (models.Status, error) {
 			return "", forbidden(models.SpikeReadyMessage)
 		}
 		return in.Status, checkRenderable(in.Title, in.Body)
-	case models.StatusInProgress, models.StatusInReview, models.StatusNeedsYou,
-		models.StatusTesting, models.StatusDone:
+	case models.StatusWaiting, models.StatusInProgress, models.StatusInReview,
+		models.StatusNeedsYou, models.StatusTesting, models.StatusDone:
 	}
 	return "", badRequest("a task starts in backlog or ready")
 }
@@ -261,6 +262,7 @@ func (s *TaskService) Update(
 		MergeSHA:       "",
 		Deploy:         "",
 		DeployReason:   "",
+		Wait:           nil,
 	}, actor)
 }
 
@@ -276,27 +278,49 @@ func checkMove(actor models.Actor, status models.Status) error {
 	return nil
 }
 
-// Move changes a task's column, recording the actor.
+// Move changes a task's column, recording the actor. A move into Waiting goes
+// through MoveWaiting.
 func (s *TaskService) Move(
 	ctx context.Context,
 	actor models.Actor,
 	id uuid.UUID,
 	status models.Status,
 ) (*models.Task, error) {
+	return s.MoveWaiting(ctx, actor, id, status, nil)
+}
+
+// MoveWaiting is Move with the wait a move into Waiting records. That move is
+// refused without one; a human alone sets or lifts an owner wait.
+func (s *TaskService) MoveWaiting(
+	ctx context.Context,
+	actor models.Actor,
+	id uuid.UUID,
+	status models.Status,
+	wait *models.WaitParams,
+) (*models.Task, error) {
 	if err := checkMove(actor, status); err != nil {
 		return nil, err
 	}
+	if err := checkWait(actor, status, wait); err != nil {
+		return nil, err
+	}
+	current, err := s.repo.Get(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if current.Wait != nil && current.Wait.Kind == models.WaitOwner && !actor.IsHuman() {
+		return nil, forbidden("only a person can lift a wait on the owner")
+	}
 	if status == models.StatusReady {
-		task, err := s.repo.Get(ctx, id)
-		if err != nil {
-			return nil, err
-		}
-		if models.HasLabel(task.Labels, models.LabelSpike) {
+		if models.HasLabel(current.Labels, models.LabelSpike) {
 			return nil, forbidden(models.SpikeReadyMessage)
 		}
-		if err = checkRenderable(task.Title, task.Body); err != nil {
+		if err = checkRenderable(current.Title, current.Body); err != nil {
 			return nil, err
 		}
+	}
+	if wait != nil {
+		return s.moveToWaiting(ctx, actor, id, wait)
 	}
 	task, err := s.repo.Move(ctx, id, status)
 	if err != nil || status != models.StatusReady || actor.Kind != models.ActorAgent {
@@ -309,6 +333,45 @@ func (s *TaskService) Move(
 		return nil, err
 	}
 	return task, nil
+}
+
+func (s *TaskService) moveToWaiting(
+	ctx context.Context,
+	actor models.Actor,
+	id uuid.UUID,
+	wait *models.WaitParams,
+) (*models.Task, error) {
+	if _, err := s.repo.Move(ctx, id, models.StatusWaiting); err != nil {
+		return nil, err
+	}
+	if err := s.repo.SetWait(ctx, id, *wait, actor); err != nil {
+		return nil, err
+	}
+	return s.repo.Get(ctx, id)
+}
+
+// checkWait rejects a wait on any move but one into Waiting, a move into Waiting
+// without a usable one, and an owner wait from an agent.
+func checkWait(actor models.Actor, status models.Status, w *models.WaitParams) error {
+	if status != models.StatusWaiting {
+		if w != nil {
+			return badRequest("a wait goes only with a move into Waiting")
+		}
+		return nil
+	}
+	switch {
+	case w == nil || strings.TrimSpace(w.Text) == "":
+		return badRequest("a move into Waiting needs a wait with a reason")
+	case !w.Kind.Valid():
+		return badRequest("wait kind must be tasks, deploy or owner")
+	case w.Kind == models.WaitTasks && len(w.TaskNumbers) == 0:
+		return badRequest("a wait on tasks names the tasks")
+	case w.Kind != models.WaitTasks && len(w.TaskNumbers) > 0:
+		return badRequest("only a wait on tasks names tasks")
+	case w.Kind == models.WaitOwner && !actor.IsHuman():
+		return forbidden("only a person can make a task wait on the owner")
+	}
+	return nil
 }
 
 // Comment adds a comment to a task.

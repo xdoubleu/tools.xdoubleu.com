@@ -14,7 +14,9 @@ import (
 type Status string
 
 const (
-	StatusBacklog    Status = "backlog"
+	StatusBacklog Status = "backlog"
+	// StatusWaiting is a task that waits on something named by its TaskWait.
+	StatusWaiting    Status = "waiting"
 	StatusReady      Status = "ready"
 	StatusInProgress Status = "in_progress"
 	StatusInReview   Status = "in_review"
@@ -27,7 +29,7 @@ const (
 // Valid reports whether s is a board column.
 func (s Status) Valid() bool {
 	switch s {
-	case StatusBacklog, StatusReady, StatusInProgress, StatusInReview,
+	case StatusBacklog, StatusWaiting, StatusReady, StatusInProgress, StatusInReview,
 		StatusNeedsYou, StatusDone, StatusTesting:
 		return true
 	}
@@ -88,6 +90,11 @@ func (a Actor) Channel() string {
 		return "browser"
 	}
 	return "other"
+}
+
+// IsHuman reports whether the actor is a person, not an agent account.
+func (a Actor) IsHuman() bool {
+	return a.Kind == ActorHuman
 }
 
 // CanMoveToReady reports whether the actor may mark a task Ready: an agent
@@ -154,6 +161,42 @@ type Task struct {
 	Deploy DeployState
 	// DeployReason says why Deploy is DeployUnknown; empty otherwise.
 	DeployReason string
+	// Wait is why a Waiting task waits; nil in every other column.
+	Wait *TaskWait
+}
+
+// WaitKind is what a Waiting task waits on.
+type WaitKind string
+
+const (
+	WaitTasks  WaitKind = "tasks"
+	WaitDeploy WaitKind = "deploy"
+	// WaitOwner is a person's call; only a human sets or lifts it.
+	WaitOwner WaitKind = "owner"
+)
+
+// Valid reports whether k is a known kind.
+func (k WaitKind) Valid() bool {
+	return k == WaitTasks || k == WaitDeploy || k == WaitOwner
+}
+
+// WaitParams is what a move into Waiting records.
+type WaitParams struct {
+	Kind WaitKind
+	// TaskNumbers are the tasks a WaitTasks wait is on.
+	TaskNumbers []int64
+	Text        string
+	ReviewAt    *time.Time
+}
+
+// TaskWait is the stored wait of a Waiting task.
+type TaskWait struct {
+	Kind        WaitKind   `json:"kind"`
+	TaskNumbers []int64    `json:"task_numbers"`
+	Text        string     `json:"text"`
+	ReviewAt    *time.Time `json:"review_at"`
+	SetBy       string     `json:"set_by"`
+	SetAt       time.Time  `json:"set_at"`
 }
 
 // DeployState is whether a merged change is live in production.
