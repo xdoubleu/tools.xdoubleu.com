@@ -74,6 +74,12 @@ const (
 	// AuthServicePasskeySignInFinishProcedure is the procedure name of the AuthService's
 	// PasskeySignInFinish RPC.
 	AuthServicePasskeySignInFinishProcedure = "/auth.v1.AuthService/PasskeySignInFinish"
+	// AuthServiceRequestPasskeyRecoveryProcedure is the procedure name of the AuthService's
+	// RequestPasskeyRecovery RPC.
+	AuthServiceRequestPasskeyRecoveryProcedure = "/auth.v1.AuthService/RequestPasskeyRecovery"
+	// AuthServiceRedeemPasskeyRecoveryProcedure is the procedure name of the AuthService's
+	// RedeemPasskeyRecovery RPC.
+	AuthServiceRedeemPasskeyRecoveryProcedure = "/auth.v1.AuthService/RedeemPasskeyRecovery"
 )
 
 var (
@@ -231,6 +237,20 @@ var (
 			Procedure:  AuthServicePasskeySignInFinishProcedure,
 		}
 	})
+	authServiceRequestPasskeyRecoverySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_auth_v1_auth_proto.Services().ByName("AuthService").Methods().ByName("RequestPasskeyRecovery"),
+			Procedure:  AuthServiceRequestPasskeyRecoveryProcedure,
+		}
+	})
+	authServiceRedeemPasskeyRecoverySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_auth_v1_auth_proto.Services().ByName("AuthService").Methods().ByName("RedeemPasskeyRecovery"),
+			Procedure:  AuthServiceRedeemPasskeyRecoveryProcedure,
+		}
+	})
 )
 
 // AuthServiceClient is a client for the auth.v1.AuthService service.
@@ -261,6 +281,12 @@ type AuthServiceClient interface {
 	// counts as MFA. Both RPCs are unauthenticated.
 	PasskeySignInBegin(context.Context, *v1.PasskeySignInBeginRequest) (*v1.PasskeySignInBeginResponse, error)
 	PasskeySignInFinish(context.Context, *v1.PasskeySignInFinishRequest) (*v1.PasskeySignInFinishResponse, error)
+	// Lost-passkey recovery, both unauthenticated. Requesting always succeeds, so
+	// it reveals nothing about which emails have an account. Redeeming the emailed
+	// link sets a restricted session that only PasskeyRegisterBegin/Finish accept;
+	// finishing the registration swaps it for a normal session.
+	RequestPasskeyRecovery(context.Context, *v1.RequestPasskeyRecoveryRequest) (*v1.RequestPasskeyRecoveryResponse, error)
+	RedeemPasskeyRecovery(context.Context, *v1.RedeemPasskeyRecoveryRequest) (*v1.RedeemPasskeyRecoveryResponse, error)
 }
 
 // NewAuthServiceClient constructs a client for the auth.v1.AuthService service. Multiple service
@@ -297,6 +323,12 @@ type AuthServiceHandler interface {
 	// counts as MFA. Both RPCs are unauthenticated.
 	PasskeySignInBegin(context.Context, *v1.PasskeySignInBeginRequest) (*v1.PasskeySignInBeginResponse, error)
 	PasskeySignInFinish(context.Context, *v1.PasskeySignInFinishRequest) (*v1.PasskeySignInFinishResponse, error)
+	// Lost-passkey recovery, both unauthenticated. Requesting always succeeds, so
+	// it reveals nothing about which emails have an account. Redeeming the emailed
+	// link sets a restricted session that only PasskeyRegisterBegin/Finish accept;
+	// finishing the registration swaps it for a normal session.
+	RequestPasskeyRecovery(context.Context, *v1.RequestPasskeyRecoveryRequest) (*v1.RequestPasskeyRecoveryResponse, error)
+	RedeemPasskeyRecovery(context.Context, *v1.RedeemPasskeyRecoveryRequest) (*v1.RedeemPasskeyRecoveryResponse, error)
 }
 
 // RegisterAuthServiceHandler registers svc as the auth.v1.AuthService implementation on server.
@@ -325,6 +357,8 @@ func RegisterAuthServiceHandler(server *connect.Server, svc AuthServiceHandler) 
 		connect.Method{Spec: authServiceRemovePasskeySpec(), Handler: adapter.removePasskey},
 		connect.Method{Spec: authServicePasskeySignInBeginSpec(), Handler: adapter.passkeySignInBegin},
 		connect.Method{Spec: authServicePasskeySignInFinishSpec(), Handler: adapter.passkeySignInFinish},
+		connect.Method{Spec: authServiceRequestPasskeyRecoverySpec(), Handler: adapter.requestPasskeyRecovery},
+		connect.Method{Spec: authServiceRedeemPasskeyRecoverySpec(), Handler: adapter.redeemPasskeyRecovery},
 	)
 }
 
@@ -417,6 +451,14 @@ func (UnimplementedAuthServiceHandler) PasskeySignInBegin(context.Context, *v1.P
 
 func (UnimplementedAuthServiceHandler) PasskeySignInFinish(context.Context, *v1.PasskeySignInFinishRequest) (*v1.PasskeySignInFinishResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "auth.v1.AuthService.PasskeySignInFinish is not implemented")
+}
+
+func (UnimplementedAuthServiceHandler) RequestPasskeyRecovery(context.Context, *v1.RequestPasskeyRecoveryRequest) (*v1.RequestPasskeyRecoveryResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "auth.v1.AuthService.RequestPasskeyRecovery is not implemented")
+}
+
+func (UnimplementedAuthServiceHandler) RedeemPasskeyRecovery(context.Context, *v1.RedeemPasskeyRecoveryRequest) (*v1.RedeemPasskeyRecoveryResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "auth.v1.AuthService.RedeemPasskeyRecovery is not implemented")
 }
 
 type authServiceClient struct {
@@ -594,6 +636,22 @@ func (c *authServiceClient) PasskeySignInBegin(ctx context.Context, req *v1.Pass
 func (c *authServiceClient) PasskeySignInFinish(ctx context.Context, req *v1.PasskeySignInFinishRequest) (*v1.PasskeySignInFinishResponse, error) {
 	var res v1.PasskeySignInFinishResponse
 	if err := c.client.CallUnary(ctx, authServicePasskeySignInFinishSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *authServiceClient) RequestPasskeyRecovery(ctx context.Context, req *v1.RequestPasskeyRecoveryRequest) (*v1.RequestPasskeyRecoveryResponse, error) {
+	var res v1.RequestPasskeyRecoveryResponse
+	if err := c.client.CallUnary(ctx, authServiceRequestPasskeyRecoverySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *authServiceClient) RedeemPasskeyRecovery(ctx context.Context, req *v1.RedeemPasskeyRecoveryRequest) (*v1.RedeemPasskeyRecoveryResponse, error) {
+	var res v1.RedeemPasskeyRecoveryResponse
+	if err := c.client.CallUnary(ctx, authServiceRedeemPasskeyRecoverySpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -859,6 +917,30 @@ func (h authServiceHandler) passkeySignInFinish(ctx context.Context, _ connect.S
 		return err
 	}
 	res, err := h.svc.PasskeySignInFinish(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h authServiceHandler) requestPasskeyRecovery(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.RequestPasskeyRecoveryRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RequestPasskeyRecovery(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h authServiceHandler) redeemPasskeyRecovery(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.RedeemPasskeyRecoveryRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RedeemPasskeyRecovery(ctx, &req)
 	if err != nil {
 		return err
 	}

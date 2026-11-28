@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/binary"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/url"
@@ -307,6 +308,73 @@ func TestPasskeySignInRPCs_SignInSetsSessionCookie(t *testing.T) {
 	require.NoError(t, err)
 
 	cookies := strings.Join(info.ResponseHeader().Values("Set-Cookie"), "\n")
+	assert.Contains(t, cookies, "accessToken=")
+	assert.Contains(t, cookies, "refreshToken=")
+}
+
+func TestPasskeyRecoveryRPCs_RecoverWithEmailedLink(t *testing.T) {
+	client := mfaClient(t)
+	authenticator := newSoftAuthenticator(t)
+	userID := subjectOf(t, freshTestUser(t))
+
+	_, err := client.RequestPasskeyRecovery(
+		context.Background(), &authv1.RequestPasskeyRecoveryRequest{},
+	)
+	requireCode(t, err, connect.CodeInvalidArgument)
+	// An unknown email is answered like a known one.
+	_, err = client.RequestPasskeyRecovery(
+		context.Background(),
+		&authv1.RequestPasskeyRecoveryRequest{Email: uuid.NewString() + "@example.com"},
+	)
+	require.NoError(t, err)
+	_, err = client.RedeemPasskeyRecovery(
+		context.Background(), &authv1.RedeemPasskeyRecoveryRequest{},
+	)
+	requireCode(t, err, connect.CodeInvalidArgument)
+	_, err = client.RedeemPasskeyRecovery(
+		context.Background(), &authv1.RedeemPasskeyRecoveryRequest{Token: "nope"},
+	)
+	requireCode(t, err, connect.CodeUnauthenticated)
+
+	link := uuid.NewString()
+	sum := sha256.Sum256([]byte(link))
+	_, err = testApp.db.Exec(context.Background(), `
+		INSERT INTO auth.passkey_recovery_tokens (user_id, token_hash, expires_at)
+		VALUES ($1, $2, now() + interval '15 minutes')
+	`, userID, hex.EncodeToString(sum[:]))
+	require.NoError(t, err)
+
+	ctx, redeemInfo := connect.NewClientContext(context.Background())
+	_, err = client.RedeemPasskeyRecovery(
+		ctx, &authv1.RedeemPasskeyRecoveryRequest{Token: link},
+	)
+	require.NoError(t, err)
+	var restricted string
+	for _, raw := range redeemInfo.ResponseHeader().Values("Set-Cookie") {
+		c, parseErr := http.ParseSetCookie(raw)
+		require.NoError(t, parseErr)
+		if c.Name == "accessToken" {
+			restricted = c.Value
+		}
+	}
+	require.NotEmpty(t, restricted)
+
+	// The restricted session reaches nothing but passkey registration.
+	rctx := withCookies(context.Background(), http.Cookie{Name: "accessToken", Value: restricted})
+	_, err = client.ListPasskeys(rctx, &authv1.ListPasskeysRequest{})
+	requireCode(t, err, connect.CodeUnauthenticated)
+	_, err = client.GetCurrentUser(rctx, &authv1.GetCurrentUserRequest{})
+	requireCode(t, err, connect.CodeUnauthenticated)
+
+	begin, err := client.PasskeyRegisterBegin(rctx, &authv1.PasskeyRegisterBeginRequest{})
+	require.NoError(t, err)
+	finishInfo, ok := connect.CallInfoForClientContext(rctx)
+	require.True(t, ok)
+	_, err = client.PasskeyRegisterFinish(rctx, &authv1.PasskeyRegisterFinishRequest{
+		Name: "Phone", CredentialJson: authenticator.register(t, begin.OptionsJson),
+	})
+	require.NoError(t, err)
+	cookies := strings.Join(finishInfo.ResponseHeader().Values("Set-Cookie"), "\n")
 	assert.Contains(t, cookies, "accessToken=")
 	assert.Contains(t, cookies, "refreshToken=")
 }

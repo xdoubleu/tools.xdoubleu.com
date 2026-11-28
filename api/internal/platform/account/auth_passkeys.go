@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	authv1 "tools.xdoubleu.com/gen/auth/v1"
+	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/auth"
 	"tools.xdoubleu.com/internal/platform/middleware"
 )
@@ -91,6 +92,9 @@ func (h *authConnectHandler) PasskeyRegisterFinish(
 	token, err := h.accessTokenOf(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if h.app.Auth.IsRecoverySession(token) {
+		return h.finishRecoveryRegistration(ctx, token, req)
 	}
 	passkey, err := h.app.Auth.FinishPasskeyRegistration(
 		ctx, token, req.Name, []byte(req.CredentialJson),
@@ -206,4 +210,68 @@ func (h *authConnectHandler) PasskeySignInFinish(
 		return nil, err
 	}
 	return &authv1.PasskeySignInFinishResponse{}, nil
+}
+
+// recoverySessionExpiry is the cookie lifetime of a restricted session; its
+// token expires on its own at the same time.
+const recoverySessionExpiry = "10m"
+
+func (h *authConnectHandler) RequestPasskeyRecovery(
+	ctx context.Context,
+	req *authv1.RequestPasskeyRecoveryRequest,
+) (*authv1.RequestPasskeyRecoveryResponse, error) {
+	if req.Email == "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "email is required")
+	}
+	info, _ := connect.CallInfoForServerContext(ctx)
+	if err := h.app.Auth.RequestPasskeyRecovery(
+		ctx, peerIP(info), req.Email, h.app.Config.WebURL+"/auth/recover/complete",
+	); err != nil {
+		return nil, connect.NewError(SignInErrorCode(err), err.Error()).WithCause(err)
+	}
+	return &authv1.RequestPasskeyRecoveryResponse{}, nil
+}
+
+func (h *authConnectHandler) RedeemPasskeyRecovery(
+	ctx context.Context,
+	req *authv1.RedeemPasskeyRecoveryRequest,
+) (*authv1.RedeemPasskeyRecoveryResponse, error) {
+	if req.Token == "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "token is required")
+	}
+	info, _ := connect.CallInfoForServerContext(ctx)
+	accessToken, err := h.app.Auth.RedeemPasskeyRecovery(ctx, peerIP(info), req.Token)
+	if err != nil {
+		return nil, connect.NewError(SignInErrorCode(err), err.Error()).WithCause(err)
+	}
+	cookie, err := h.app.Auth.CreateCookie(
+		models.AccessScope, accessToken, recoverySessionExpiry, h.secure(),
+	)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+	}
+	info.ResponseHeader().Add("Set-Cookie", cookie.String())
+	return &authv1.RedeemPasskeyRecoveryResponse{}, nil
+}
+
+// finishRecoveryRegistration registers the passkey of a restricted session and
+// replaces its cookie with a normal session.
+func (h *authConnectHandler) finishRecoveryRegistration(
+	ctx context.Context,
+	token string,
+	req *authv1.PasskeyRegisterFinishRequest,
+) (*authv1.PasskeyRegisterFinishResponse, error) {
+	info, _ := connect.CallInfoForServerContext(ctx)
+	passkey, accessToken, refreshToken, err := h.app.Auth.FinishRecoveryPasskeyRegistration(
+		ctx, peerIP(info), token, req.Name, []byte(req.CredentialJson),
+	)
+	if err != nil {
+		return nil, passkeyError(err)
+	}
+	if err = h.completeMFA(
+		info.ResponseHeader(), accessToken, refreshToken, true,
+	); err != nil {
+		return nil, err
+	}
+	return &authv1.PasskeyRegisterFinishResponse{Passkey: passkeyProto(*passkey)}, nil
 }
