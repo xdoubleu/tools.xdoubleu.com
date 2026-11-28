@@ -25,6 +25,7 @@ A chat session is pinned to one runner and its chat job is created running, so i
 
 - A chat with a task gets an account scoped to that task; one without gets none of a task's reach.
 - Events are redacted with the device token and the account secret before they leave the Mac.
+- At a usage limit the bridge forwards the `limited` and `switch` events; a `switch_request` frame (`{"harness","model"}`) runs `Chat.Switch` in turn with the messages, in the same worktree. The offer follows `chatOrder` in the runner config, never codex.
 
 ## Revisit when
 

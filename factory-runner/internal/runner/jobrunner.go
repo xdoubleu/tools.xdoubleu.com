@@ -214,6 +214,8 @@ type JobRunner struct {
 	// OpenChat opens a chat's harness session; nil means wardcase's, in a VM from
 	// Sandbox. Tests replace it.
 	OpenChat ChatOpener
+	// ChatOrder is the harnesses a chat may move to at a usage limit, in turn.
+	ChatOrder []string
 	// Activity, when set, holds the Mac awake and blocks self-update while a job runs.
 	Activity *Activity
 	// Sessions runs a Claude job's attempts through wardcase's session API; nil

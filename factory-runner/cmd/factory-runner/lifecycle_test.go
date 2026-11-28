@@ -300,7 +300,7 @@ func (e *lifeEnv) start() *generation {
 		}
 		dir := e.t.TempDir()
 		jobs := &runner.JobRunner{
-			OpenChat:  nil,
+			OpenChat: nil, ChatOrder: nil,
 			NoCIGrace: 0,
 			API:       e.board, Token: "frt_x", Paused: a.holdClaims, MaxJobs: a.maxJobs,
 			Mode: a.mode, Harness: runner.ClaudeCode{},

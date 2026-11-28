@@ -2,6 +2,7 @@ package runner
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -23,6 +24,8 @@ const (
 	eventUpdate     = "update"
 	eventPermission = "permission"
 	eventError      = "error"
+	eventLimited    = "limited"
+	eventSwitch     = "switch"
 	stateIdle       = "idle"
 )
 
@@ -43,6 +46,9 @@ type ChatSession interface {
 	Prompt(ctx context.Context, text string) (string, error)
 	// Cancel asks the turn in progress to stop.
 	Cancel() error
+	// Switch continues the chat on another harness in the same worktree, seeded
+	// with a summary of the conversation; model is the OpenCode model, or empty.
+	Switch(ctx context.Context, harness, model string) error
 	// Close ends the session and its VM, and says what the worktree was left with.
 	Close(ctx context.Context) ChatLeft
 }
@@ -66,6 +72,9 @@ type ChatSpec struct {
 	Model string
 	// MCP are the device's MCP servers the session gets beside the board.
 	MCP []MCPServer
+	// Order is the harnesses to offer at a usage limit, in turn after the one the
+	// chat runs on.
+	Order []string
 	// Instructions go to the harness ahead of the first message.
 	Instructions string
 	// OnEvent receives what the harness reports, one at a time, in order: kind is
@@ -163,8 +172,8 @@ func (r *JobRunner) openChat(
 	onEvent func(kind, payload string),
 ) (ChatSession, error) {
 	spec := ChatSpec{
-		Job: job, Token: "", Model: "", MCP: nil, Instructions: chatInstructions,
-		OnEvent: onEvent,
+		Job: job, Token: "", Model: "", MCP: nil, Order: chatOrder(r.Harness, r.ChatOrder),
+		Instructions: chatInstructions, OnEvent: onEvent,
 	}
 	if oc, ok := r.Harness.(OpenCode); ok {
 		spec.Model = oc.Model
@@ -261,7 +270,7 @@ func (b *chatBridge) run(ctx context.Context) string {
 
 	var (
 		turn  chan struct{}
-		queue []string
+		queue []chatWork
 		why   string
 	)
 loop:
@@ -272,7 +281,9 @@ loop:
 			case frameStopped:
 				break loop
 			case frameMessage, frameAnswer:
-				queue = append(queue, f.Payload)
+				queue = append(queue, chatWork{text: f.Payload, switchTo: nil})
+			case frameSwitch:
+				queue = append(queue, chatWork{text: "", switchTo: parseSwitch(f.Payload)})
 			}
 		case <-turn:
 			turn = nil
@@ -289,7 +300,7 @@ loop:
 			break loop
 		}
 		if turn == nil && len(queue) > 0 {
-			turn = b.startTurn(bridgeCtx, link, queue[0])
+			turn = b.startWork(bridgeCtx, link, queue[0])
 			queue = queue[1:]
 		}
 	}
@@ -312,21 +323,48 @@ loop:
 	return chatReport(b.sess.Close(closeCtx), why)
 }
 
-// startTurn prompts the harness in the background, so the person's stop is still
-// heard while it works, and returns a channel closed when the turn ended.
-func (b *chatBridge) startTurn(
+// chatWork is one thing the chat does in turn: prompt the harness, or move to
+// another one.
+type chatWork struct {
+	text     string
+	switchTo *switchRequest
+}
+
+// switchRequest is a switch_request frame's payload.
+type switchRequest struct {
+	Harness string `json:"harness"`
+	Model   string `json:"model"`
+}
+
+// parseSwitch reads a switch_request payload; one that is not JSON asks for
+// nothing, which the switch then reports.
+func parseSwitch(payload string) *switchRequest {
+	var req switchRequest
+	_ = json.Unmarshal([]byte(payload), &req)
+	return &req
+}
+
+// startWork runs the work in the background, so the person's stop is still heard
+// while it runs, and returns a channel closed when it ended.
+func (b *chatBridge) startWork(
 	ctx context.Context,
 	link *chatLink,
-	text string,
+	work chatWork,
 ) chan struct{} {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		if _, err := b.sess.Prompt(ctx, text); err != nil && ctx.Err() == nil {
+		var err error
+		if work.switchTo != nil {
+			err = b.sess.Switch(ctx, work.switchTo.Harness, work.switchTo.Model)
+		} else {
+			_, err = b.sess.Prompt(ctx, work.text)
+		}
+		if err != nil && ctx.Err() == nil {
 			b.onEvent(eventError, err.Error())
 		}
-		if err := b.flush(ctx, link, stateIdle); err != nil && ctx.Err() == nil {
-			b.r.Log.Warn("could not report the turn", "chat", b.job.ChatID, "error", err)
+		if ferr := b.flush(ctx, link, stateIdle); ferr != nil && ctx.Err() == nil {
+			b.r.Log.Warn("could not report the turn", "chat", b.job.ChatID, "error", ferr)
 		}
 	}()
 	return done
