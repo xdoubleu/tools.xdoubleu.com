@@ -12,6 +12,7 @@ type Repositories struct {
 	Linked   *LinkedPullRequestsRepository
 	Routines *RoutinesRepository
 	Chats    *ChatsRepository
+	CI       *CIAgreementsRepository
 }
 
 func New(db postgres.DB) *Repositories {
@@ -25,5 +26,6 @@ func New(db postgres.DB) *Repositories {
 		Linked:   &LinkedPullRequestsRepository{db: db},
 		Routines: &RoutinesRepository{db: db},
 		Chats:    &ChatsRepository{db: db},
+		CI:       &CIAgreementsRepository{db: db},
 	}
 }
