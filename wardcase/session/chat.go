@@ -107,3 +107,42 @@ func (c *Chat) Close(ctx context.Context) Result {
 	}
 	return res
 }
+
+// Paused is what reopens a paused chat: the worktree path and branch, the harness
+// and its own session id, and a summary of the conversation.
+type Paused = ward.Paused
+
+// Pause destroys the VM and the harness but keeps the worktree (nothing is
+// finished or removed), and returns what Reopen needs. The chat is unusable
+// afterwards.
+func (c *Chat) Pause(ctx context.Context) Paused { return c.c.Pause(ctx) }
+
+// ReopenRequest continues a paused chat: what Pause returned, plus the session's
+// settings as in ChatRequest.
+type ReopenRequest struct {
+	Paused
+	OpenCodeModel string
+	Board         *Board
+	MCP           []vm.MCPServer
+	Order         []string
+	OnEvent       func(Event)
+}
+
+// Reopen starts the VM again on a paused chat's worktree. A harness that
+// advertises session/load or session/resume continues its own session (the
+// replay of a load is not emitted); any other gets a new one whose first prompt
+// carries the summary. The caller must Close it.
+func (s *Runner) Reopen(ctx context.Context, req ReopenRequest) (*Chat, error) {
+	c, err := s.r.Reopen(ctx, ward.ReopenRequest{
+		ChatRequest: ward.ChatRequest{
+			Source: nil, Dir: "", Harness: req.Harness,
+			OpenCodeModel: req.OpenCodeModel, Board: req.Board, MCP: req.MCP,
+			Order: req.Order, OnEvent: req.OnEvent,
+		},
+		Path: req.Path, SessionID: req.SessionID, Summary: req.Summary,
+	})
+	if err != nil {
+		return nil, err //nolint:wrapcheck // ward's errors name their step
+	}
+	return &Chat{c: c, harness: req.Harness}, nil
+}

@@ -167,7 +167,7 @@ func (c *Chat) Switch(ctx context.Context, harness, model string) error {
 	}
 	req := c.req
 	req.Harness, req.OpenCodeModel = harness, model
-	n, err := rr.startChat(ctx, c.sess, req, c.tape)
+	n, err := rr.startChat(ctx, c.sess, req, c.tape, nil)
 	if err != nil {
 		return fmt.Errorf("continue on %s: %w", harness, err)
 	}

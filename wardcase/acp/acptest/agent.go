@@ -34,6 +34,11 @@ type Agent struct {
 	// LimitError, when set, is the error every prompt is answered with, as a
 	// harness answers at its usage limit.
 	LimitError string
+	// CanLoad and CanResume advertise session/load and session/resume at
+	// initialize; each is served only when advertised.
+	CanLoad, CanResume bool
+	// Reopened is "load" or "resume" once the client reopened session ReopenedID.
+	Reopened, ReopenedID string
 }
 
 // New returns an Agent.
@@ -41,6 +46,7 @@ func New() *Agent {
 	return &Agent{
 		mu: sync.Mutex{}, outcomes: nil, prompts: nil, cancel: make(chan struct{}, 1),
 		Options: nil, RequireAuth: false, Authenticated: "", LimitError: "",
+		CanLoad: false, CanResume: false, Reopened: "", ReopenedID: "",
 	}
 }
 
@@ -73,10 +79,17 @@ func (a *Agent) Serve(ctx context.Context, r io.Reader, w io.Writer) {
 	) (any, error) {
 		switch method {
 		case acp.MethodInitialize:
+			caps := map[string]any{"loadSession": a.CanLoad}
+			if a.CanResume {
+				caps["sessionCapabilities"] = map[string]any{"resume": map[string]any{}}
+			}
 			return map[string]any{
 				acp.KeyProtocolVersion: acp.ProtocolVersion,
 				"authMethods":          []map[string]string{{"id": "api-key"}},
+				"agentCapabilities":    caps,
 			}, nil
+		case acp.MethodSessionLoad, acp.MethodSessionResume:
+			return a.reopen(conn, method, params)
 		case acp.MethodAuthenticate:
 			var p struct {
 				MethodID string `json:"methodId"`
@@ -106,6 +119,26 @@ func (a *Agent) Serve(ctx context.Context, r io.Reader, w io.Writer) {
 		return nil, &acp.RPCError{Code: -32601, Message: "unsupported", Data: nil}
 	})
 	_ = conn.Serve(ctx)
+}
+
+func (a *Agent) reopen(
+	conn *acp.Conn, method string, params json.RawMessage,
+) (any, error) {
+	if (method == acp.MethodSessionLoad && !a.CanLoad) ||
+		(method == acp.MethodSessionResume && !a.CanResume) {
+		return nil, &acp.RPCError{Code: -32601, Message: "unsupported", Data: nil}
+	}
+	var p struct {
+		SessionID string `json:"sessionId"`
+	}
+	_ = json.Unmarshal(params, &p)
+	a.mu.Lock()
+	a.Reopened, a.ReopenedID = method, p.SessionID
+	a.mu.Unlock()
+	if method == acp.MethodSessionLoad {
+		a.update(conn, "replayed history")
+	}
+	return map[string]any{}, nil
 }
 
 func (a *Agent) update(conn *acp.Conn, text string) {
