@@ -268,3 +268,20 @@ func TestSystemFilesReadsThisMachinesCounts(t *testing.T) {
 	require.NoError(t, err)
 	assert.LessOrEqual(t, open, limit)
 }
+
+func TestAWardcaseFaultIsTheEnvironmentsOnTheSetupPath(t *testing.T) {
+	assert.Equal(t, "the Nix store is unreadable",
+		runner.EnvironmentFailure("wardcase: cannot lock /nix", true))
+	assert.Equal(t, "the job VM is gone", runner.EnvironmentFailure(
+		"get failed: container wardcase-d633d952875b not found", true))
+}
+
+func TestAnAgentStartingOnALockedStoreRequeuesTheJob(t *testing.T) {
+	env := newEnv(t, setupDied("wardcase: cannot lock /nix"), newJob())
+
+	_, err := env.runner.Next(context.Background())
+	require.NoError(t, err)
+	got := env.api.done()[0]
+	assert.True(t, got.limited)
+	assert.Equal(t, "Runner environment: the Nix store is unreadable", got.blocked)
+}
