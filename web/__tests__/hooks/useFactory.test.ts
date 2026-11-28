@@ -44,6 +44,7 @@ const mockClient = {
   startChat: vi.fn().mockResolvedValue({ chat: { id: 'c1' } }),
   sendChatMessage: vi.fn().mockResolvedValue({}),
   answerChat: vi.fn().mockResolvedValue({}),
+  switchChat: vi.fn().mockResolvedValue({}),
   stopChat: vi.fn().mockResolvedValue({ chat: { id: 'c1', report: 'left' } })
 }
 vi.mock('@/lib/client', () => ({
@@ -468,6 +469,8 @@ describe('chats', () => {
     expect(mockClient.sendChatMessage).toHaveBeenCalledWith({ id: 'c1', text: 'hi' })
     await result.current.answer('c1', 'yes')
     expect(mockClient.answerChat).toHaveBeenCalledWith({ id: 'c1', text: 'yes', askId: 0 })
+    await result.current.switchTo('c1', 1)
+    expect(mockClient.switchChat).toHaveBeenCalledWith({ id: 'c1', harness: 1, model: '' })
     expect(await result.current.close('c1')).toEqual({ id: 'c1', report: 'left' })
     expect(mockClient.stopChat).toHaveBeenCalledWith({ id: 'c1', report: '' })
     expect(mockMutate).toHaveBeenCalledTimes(2)

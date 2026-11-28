@@ -6,6 +6,7 @@ vi.mock('@/hooks/useChatSocket', () => ({ useChatSocket: () => socket }))
 const actions = {
   send: vi.fn(),
   answer: vi.fn(),
+  switchTo: vi.fn(),
   close: vi.fn()
 }
 vi.mock('@/hooks/useFactory', () => ({ useChatActions: () => actions }))
@@ -24,6 +25,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   actions.send.mockResolvedValue({})
   actions.answer.mockResolvedValue({})
+  actions.switchTo.mockResolvedValue({})
 })
 
 describe('ChatView', () => {
@@ -175,5 +177,58 @@ describe('ChatView', () => {
     height.mockRestore()
     Element.prototype.scrollIntoView = original
     vi.unstubAllGlobals()
+  })
+
+  it('offers to continue on the next harness and shows the divider after the switch', async () => {
+    setSocket('limited', [
+      {
+        type: 'limited',
+        seq: 1,
+        harness: 'claude_code',
+        next: 'opencode',
+        resets: '2026-11-28T15:00:00Z',
+        resolved: false
+      }
+    ])
+    renderView()
+    expect(screen.getByText(/Claude Code hit its usage limit/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Continue on OpenCode' }))
+    await waitFor(() => expect(actions.switchTo).toHaveBeenCalledWith('c1', 2))
+  })
+
+  it('offers a retry when there is no next harness', async () => {
+    setSocket('limited', [
+      { type: 'limited', seq: 1, harness: '', next: '', resets: '', resolved: false }
+    ])
+    renderView()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry then' }))
+    await waitFor(() => expect(actions.send).toHaveBeenCalledWith('c1', 'Continue.'))
+  })
+
+  it('shows the switch divider and hides the offer once resolved', () => {
+    setSocket('working', [
+      {
+        type: 'limited',
+        seq: 1,
+        harness: 'claude_code',
+        next: 'opencode',
+        resets: '',
+        resolved: true
+      },
+      { type: 'switch', seq: 2, harness: 'opencode' }
+    ])
+    renderView()
+    expect(screen.getByTestId('chat-switch')).toHaveTextContent('Continued on OpenCode')
+    expect(screen.queryByRole('button', { name: /Continue on/ })).toBeNull()
+  })
+
+  it('reports a failed switch', async () => {
+    actions.switchTo.mockRejectedValue(new Error('x'))
+    setSocket('limited', [
+      { type: 'limited', seq: 1, harness: '', next: 'opencode', resets: '', resolved: false }
+    ])
+    renderView()
+    fireEvent.click(screen.getByRole('button', { name: 'Continue on OpenCode' }))
+    expect(await screen.findByText(/didn't go through/)).toBeInTheDocument()
   })
 })
