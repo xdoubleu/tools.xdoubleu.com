@@ -23,7 +23,8 @@ const jobColumns = `id,
 	finished_at, pr_url, runner_id, pr_state, pr_ci, pr_review, parent_job_id,
 	model, limited, limit_resets_at,
 	COALESCE((SELECT number FROM factory.tasks WHERE id = task_id), 0), routine,
-	kind, finished_harness, finished_model`
+	kind, finished_harness, finished_model,
+	alert_key, alert_context, slack_channel, slack_thread_ts`
 
 func scanJob(row rowScanner) (*models.Job, error) {
 	var j models.Job
@@ -34,6 +35,7 @@ func scanJob(row rowScanner) (*models.Job, error) {
 		&j.RunnerID, &j.PRState, &j.PRCI, &j.PRReview, &j.ParentJobID,
 		&j.Model, &j.Limited, &j.LimitResetsAt, &j.TaskNumber, &j.Routine, &j.Kind,
 		&j.FinishedHarness, &j.FinishedModel,
+		&j.AlertKey, &j.AlertContext, &j.SlackChannel, &j.SlackThreadTS,
 	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
@@ -48,12 +50,27 @@ func (r *JobsRepository) Create(
 ) (*models.Job, error) {
 	return scanJob(r.db.QueryRow(ctx, `
 		INSERT INTO factory.jobs (
-			task_id, repo_id, prompt, branch, created_by, parent_job_id, routine
+			task_id, repo_id, prompt, branch, created_by, parent_job_id, routine,
+			alert_key, alert_context
 		)
 		VALUES (NULLIF($1, '00000000-0000-0000-0000-000000000000'::uuid),
-			$2, $3, $4, $5, $6, $7)
+			$2, $3, $4, $5, $6, $7, $8, $9)
 		RETURNING `+jobColumns,
-		j.TaskID, j.RepoID, j.Prompt, j.Branch, j.CreatedBy, j.ParentJobID, j.Routine))
+		j.TaskID, j.RepoID, j.Prompt, j.Branch, j.CreatedBy, j.ParentJobID, j.Routine,
+		j.AlertKey, j.AlertContext))
+}
+
+// SetSlackThread records the Slack message an alert's progress is replied under.
+func (r *JobsRepository) SetSlackThread(
+	ctx context.Context,
+	id uuid.UUID,
+	channel, ts string,
+) error {
+	_, err := scanJob(r.db.QueryRow(ctx, `
+		UPDATE factory.jobs SET slack_channel = $2, slack_thread_ts = $3
+		WHERE id = $1
+		RETURNING `+jobColumns, id, channel, ts))
+	return err
 }
 
 // Get returns one job.

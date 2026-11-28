@@ -122,6 +122,8 @@ func NewApps(
 	factoryOpts = append(factoryOpts, factoryGitHubOptions(cfg, logger)...)
 	factoryOpts = append(factoryOpts,
 		factory.WithGitHubWebhookSecret(cfg.FactoryGitHubWebhookSecret),
+		factory.WithAlertTrigger(cfg.FactoryAlertWebhookSecret),
+		factory.WithSlackBot(cfg.FactorySlackBotToken, cfg.FactorySlackChannel),
 		factory.WithSlack(cfg.FactorySlackWebhookURL, cfg.WebURL))
 	factoryApp := factory.New(ctx, authService, logger, cfg, db, factoryOpts...)
 	platform = append(platform, factoryApp)

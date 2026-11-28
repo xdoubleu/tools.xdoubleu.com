@@ -24,6 +24,11 @@ func (a *Factory) Routes(prefix string, mux *http.ServeMux) {
 	webhook := &fhttp.Webhook{
 		Jobs: a.services.Jobs, Logger: a.Logger, Secret: a.webhookSecret,
 	}
+	trigger := &fhttp.RoutineTrigger{
+		Jobs: a.services.Jobs, Logger: a.Logger, Secret: a.alertSecret,
+	}
+	// Grafana and PostHog sign their deliveries (RoutineTrigger checks it).
+	mux.HandleFunc("POST /"+prefix+"/routine-trigger", trigger.Handle)
 	// GitHub signs its deliveries (Webhook checks it), so no cookie gate.
 	mux.HandleFunc("POST /"+prefix+"/github-webhook", webhook.Handle)
 	// The browser's socket is cookie-gated like the RPCs; the runner's carries its
