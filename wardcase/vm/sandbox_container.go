@@ -428,6 +428,11 @@ func (s *ContainerSandbox) start(
 		}
 		args = append(args, mountFlag, mount(cache.dir, cache.target, true))
 	}
+	if !spec.SkipInstall {
+		for _, dir := range localBuildDirs(spec.CloneDir) {
+			args = append(args, "--tmpfs", dir)
+		}
+	}
 	args = append(args, "--entrypoint", "sleep", s.Image, "infinity")
 
 	var out bytes.Buffer
@@ -439,6 +444,32 @@ func (s *ContainerSandbox) start(
 		return fmt.Errorf("starting the VM: %s", strings.TrimSpace(out.String()))
 	}
 	return nil
+}
+
+// localBuildDirs are the install and build output directories of each npm project
+// at the clone's root or one level down, as sandbox paths. They go on VM-local
+// tmpfs: on the clone's virtiofs share every file in them holds a host file
+// descriptor, tens of thousands for node_modules.
+func localBuildDirs(cloneDir string) []string {
+	locks, err := filepath.Glob(filepath.Join(cloneDir, "*", "package-lock.json"))
+	if err != nil {
+		return nil
+	}
+	if _, err = os.Stat(filepath.Join(cloneDir, "package-lock.json")); err == nil {
+		locks = append(locks, filepath.Join(cloneDir, "package-lock.json"))
+	}
+	var dirs []string
+	for _, lock := range locks {
+		rel, relErr := filepath.Rel(cloneDir, filepath.Dir(lock))
+		if relErr != nil {
+			continue
+		}
+		for _, name := range []string{"node_modules", "dist", "coverage"} {
+			dirs = append(dirs, path.Join(SandboxCloneDir, filepath.ToSlash(rel), name))
+		}
+	}
+	slices.Sort(dirs)
+	return dirs
 }
 
 // execArgv runs the job's setup commands and then its command in the VM. The
@@ -518,12 +549,12 @@ fi
 
 // npmInstallScript installs node_modules from the job's npm cache for each
 // lockfile at the clone's root or one level down, so the agent's gates find them.
-// One that already has node_modules is left alone; a failure is reported, not
+// One whose node_modules already has files is left alone; a failure is reported, not
 // fatal.
 const npmInstallScript = `for lock in package-lock.json */package-lock.json; do
   [ -f "$lock" ] || continue
   dir=$(dirname "$lock")
-  [ -d "$dir/node_modules" ] && continue
+  [ -n "$(ls -A "$dir/node_modules" 2>/dev/null)" ] && continue
   (cd "$dir" && npm ci --prefer-offline --ignore-scripts --no-audit --no-fund \
     >>/tmp/npm-ci.log 2>&1) ||
     echo "factory: npm ci failed in $dir, see /tmp/npm-ci.log" >&2
