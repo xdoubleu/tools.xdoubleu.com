@@ -1231,7 +1231,7 @@ type CompleteJobRequest struct {
 	// Where the job's time went; unset when the job never ran an attempt.
 	Timings *JobTimings `protobuf:"bytes,9,opt,name=timings,proto3" json:"timings,omitempty"`
 	// Tasks (T-n) the job's task waits for, from the agent's Waiting-on line. The
-	// server moves the task to Waiting on them, with a comment, and files nothing.
+	// server moves the task to Backlog with a comment naming them and files nothing.
 	WaitingOn []string `protobuf:"bytes,10,rep,name=waiting_on,json=waitingOn,proto3" json:"waiting_on,omitempty"`
 	// Set only when the job continued on the fallback after its harness hit its usage
 	// limit: the harness and model that finished it. Unset when the first one did.

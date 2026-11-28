@@ -35,11 +35,6 @@ func (s *JobService) resumeWaiting(ctx context.Context, t *models.Task) error {
 		return err
 	}
 	taskID := t.ID
-	if hasActive(jobs) {
-		return s.finishTask(ctx, taskID, systemAuthor,
-			"Everything this task waited on is merged; a job is already running.",
-			models.StatusInProgress)
-	}
 	if done, splitErr := s.resolveSplit(ctx, t); done || splitErr != nil {
 		return splitErr
 	}

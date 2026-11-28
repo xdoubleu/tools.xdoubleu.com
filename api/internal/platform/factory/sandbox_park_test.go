@@ -127,7 +127,8 @@ func TestTheFirstParkRecordsTheDigestSoTheNextImageResumesIt(t *testing.T) {
 
 	feed.set(uuid.NewString())
 	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS, env.task(t, id).Task.Status)
+	got := env.task(t, id)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS, got.Task.Status)
 	require.NotNil(t, env.claim(t))
 }
 
@@ -179,4 +180,20 @@ func TestAParkedTaskStaysParkedWhenItsSandboxTaskMerges(t *testing.T) {
 
 	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, env.task(t, id).Task.Status)
 	assert.Nil(t, env.claim(t), "only a new image resumes it")
+}
+
+func TestAParkedTaskWhoseSessionIsGoneGoesToNeedsYouOnANewImage(t *testing.T) {
+	env, feed := parkEnv(t)
+	id := env.blockedJob(t, "lost session")
+	_, err := testDB.Exec(context.Background(),
+		`UPDATE factory.jobs SET session_id = '' WHERE task_id = (
+			SELECT id FROM factory.tasks WHERE number = $1)`, taskNumber(t, id))
+	require.NoError(t, err)
+
+	feed.set(uuid.NewString())
+	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
+
+	got := env.task(t, id)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_NEEDS_YOU, got.Task.Status)
+	assert.Contains(t, lastComment(got), "no session to resume")
 }

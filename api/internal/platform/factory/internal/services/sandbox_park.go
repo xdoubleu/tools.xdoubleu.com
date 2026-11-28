@@ -31,8 +31,9 @@ type DigestSource func(ctx context.Context) (string, error)
 func (s *JobService) SetImageDigestSource(src DigestSource) { s.imageDigest = src }
 
 // park moves a blocked job's task to Waiting on its sandbox task instead of Needs
-// you, when a new image can resume its session. It leaves the task in Needs you when the job
-// has no session or pull request to worry about, or the task was resumed too often.
+// you, when a new image can resume its session. It leaves the task in Needs you
+// when the job has no session or pull request to worry about, or the task was
+// resumed too often.
 func (s *JobService) park(
 	ctx context.Context,
 	job *models.Job,
@@ -136,11 +137,6 @@ func (s *JobService) resume(ctx context.Context, t *models.Task) error {
 	jobs, err := s.jobs.ByTask(ctx, t.ID)
 	if err != nil {
 		return err
-	}
-	if hasActive(jobs) {
-		return s.finishTask(ctx, t.ID, systemAuthor,
-			"A new job image is published; a job is already running.",
-			models.StatusInProgress)
 	}
 	// Jobs are newest first: resume the newest session there is.
 	i := slices.IndexFunc(jobs, func(j models.Job) bool { return j.SessionID != "" })
