@@ -563,30 +563,28 @@ func (s *JobService) ActiveLimit(ctx context.Context) (*time.Time, error) {
 	return s.jobs.ActiveLimit(ctx)
 }
 
-// announceEnd tells Slack how a job ended: a pull request to review, or a task
-// that needs the owner. Only the task's title, a link and the outcome's first line
-// leave; none of the job's log or diff does.
+// announceEnd tells Slack only when a job's end needs the owner: a runner fault, a
+// failure, or a task left in Needs you. A pull request opened, a usage limit that
+// lifts on its own and an already-fixed task stay quiet; the board shows them. Only
+// the task's title, a link and the outcome's first line leave; none of the job's log
+// or diff does.
 func (s *JobService) announceEnd(
 	ctx context.Context,
 	job *models.Job,
 	succeeded bool,
 	prURL, outcome string,
 ) {
-	link := s.taskLink(ctx, job.TaskID)
 	switch {
 	case isEnvFault(outcome):
-		s.say.say(ctx, ":wrench: "+escape(firstLine(outcome))+" ("+link+")")
-	case job.Limited:
-		s.say.say(ctx, ":hourglass_flowing_sand: Claude's usage limit stopped a job on "+
-			link+limitUntil(job.LimitResetsAt))
-	case succeeded && prURL != "":
-		s.say.say(ctx, ":white_check_mark: Pull request opened for "+link+": <"+
-			prURL+"|review it>")
+		s.say.say(ctx, ":wrench: "+escape(firstLine(outcome))+
+			" ("+s.taskLink(ctx, job.TaskID)+")")
+	case job.Limited, succeeded && prURL != "", succeeded && alreadyFixed(outcome):
 	case succeeded:
-		s.say.say(ctx, ":warning: A job finished with no pull request for "+link+
-			", which needs you: "+escape(firstLine(outcome)))
+		s.say.say(ctx, ":warning: A job finished with no pull request for "+
+			s.taskLink(ctx, job.TaskID)+", which needs you: "+escape(firstLine(outcome)))
 	default:
-		s.say.say(ctx, ":x: A job failed on "+link+": "+escape(firstLine(outcome)))
+		s.say.say(ctx, ":x: A job failed on "+s.taskLink(ctx, job.TaskID)+": "+
+			escape(firstLine(outcome)))
 	}
 }
 
