@@ -38,7 +38,7 @@ if (touched wardcase || touched selfupdate) && ! touched factory-runner; then
 fi
 if touched web; then
 	run lint web npm run lint
-	run test web npm run test:cov
+	run test web npm run test:cov:diff
 	run build web npm run build
 fi
 if touched kobo-gateway; then

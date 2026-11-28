@@ -27,6 +27,9 @@ const (
 	frameMessage = "user_message"
 	frameAnswer  = "user_answer"
 	frameState   = "state"
+	// frameSwitch asks the runner to continue on another harness; its payload is
+	// {"harness": "...", "model": "..."}.
+	frameSwitch = "switch_request"
 )
 
 // ChatFrame is one message of a chat's runner socket. An event carries its seq; a

@@ -5,7 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"sync/atomic"
+	"time"
 
 	"tools.xdoubleu.com/wardcase/acp"
 	"tools.xdoubleu.com/wardcase/session"
@@ -40,7 +43,7 @@ func (r *JobRunner) openWardcaseChat(
 		URL:  remote(job.RepoOwner, job.RepoName),
 		Base: job.DefaultBranch, Branch: job.Branch, Token: spec.Token,
 		Harness: session.OpenCode, OpenCodeModel: spec.Model,
-		Board: nil, MCP: spec.MCP, Order: nil,
+		Board: nil, MCP: spec.MCP, Order: spec.Order,
 		OnEvent: func(e acp.Event) { forwardEvent(spec.OnEvent, e) },
 	}
 	if job.MCPClientID != "" && job.MCPClientSecret != "" {
@@ -67,10 +70,23 @@ func forwardEvent(next func(kind, payload string), e acp.Event) {
 	switch e.Kind {
 	case "update":
 		next(eventUpdate, string(e.Update))
+	case "limited":
+		next(eventLimited,
+			fmt.Sprintf(`{"next":%q,"resets":%s}`, e.Harness, resets(e.Resets)))
+	case "switch":
+		next(eventSwitch, fmt.Sprintf(`{"harness":%q}`, e.Harness))
 	case "permission":
 		next(eventPermission,
 			fmt.Sprintf(`{"tool":%s,"option":%q}`, orNull(e.Tool), e.Option))
 	}
+}
+
+// resets is a limit's reset time as JSON, null when unknown.
+func resets(t time.Time) string {
+	if t.IsZero() {
+		return "null"
+	}
+	return strconv.Quote(t.UTC().Format(time.RFC3339))
 }
 
 func orNull(raw []byte) string {
@@ -95,6 +111,16 @@ func (w *wardcaseChat) Prompt(ctx context.Context, text string) (string, error) 
 	return w.c.Prompt(ctx, text) //nolint:wrapcheck // names the method
 }
 
+// Switch moves the chat; the new harness gets the instructions again with its
+// next prompt, since it never saw them.
+func (w *wardcaseChat) Switch(ctx context.Context, harness, model string) error {
+	if err := w.c.Switch(ctx, harness, model); err != nil {
+		return err //nolint:wrapcheck // names the step
+	}
+	w.started.Store(false)
+	return nil
+}
+
 func (w *wardcaseChat) Cancel() error {
 	return w.c.Cancel() //nolint:wrapcheck // names the method
 }
@@ -116,4 +142,23 @@ func (s openRouterSecret) Get(name string) (string, error) {
 		return "", fmt.Errorf("no secret %q on this runner", name)
 	}
 	return s.key()
+}
+
+// chatOrder is the harnesses wardcase offers a chat at a usage limit: the one it
+// runs on, then the device's order without codex, which is never a fallback.
+func chatOrder(running Harness, order []string) []string {
+	if len(order) == 0 {
+		return nil
+	}
+	first := "claude"
+	if _, ok := running.(OpenCode); ok {
+		first = "opencode"
+	}
+	out := []string{first}
+	for _, h := range order {
+		if h != "codex" && !slices.Contains(out, h) {
+			out = append(out, h)
+		}
+	}
+	return out
 }

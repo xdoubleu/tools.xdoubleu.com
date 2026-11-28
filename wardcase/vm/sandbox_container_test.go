@@ -265,6 +265,8 @@ func TestSetupInstallsNodeModulesForEachLockfileThatLacksThem(t *testing.T) {
 		require.NoError(t, os.WriteFile(filepath.Join(clone, lock), []byte("{}"), 0o600))
 	}
 	require.NoError(t, os.Mkdir(filepath.Join(clone, "done", "node_modules"), 0o755))
+	require.NoError(t, os.WriteFile(
+		filepath.Join(clone, "done", "node_modules", "x"), nil, 0o600))
 	npm := "#!/bin/sh\npwd >> \"$CALLS\"\n[ \"$(basename \"$PWD\")\" != web ]\n"
 	require.NoError(t, os.WriteFile(filepath.Join(bin, "npm"), []byte(npm), 0o700))
 	calls := filepath.Join(t.TempDir(), "calls")
@@ -492,4 +494,30 @@ func TestStopRunsStopsEachRunsVMAndNamesTheFailures(t *testing.T) {
 		{"container", "stop", "wardcase-bad"},
 	}, exec.find("stop"))
 	assert.Equal(t, []string{"wardcase-bad"}, failed)
+}
+
+func TestBuildOutputDirsOfEachNPMProjectAreVMLocalTmpfs(t *testing.T) {
+	clone := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(clone, "web"), 0o755))
+	require.NoError(t, os.MkdirAll(filepath.Join(clone, "api"), 0o755))
+	for _, lock := range []string{"package-lock.json", "web/package-lock.json"} {
+		require.NoError(t, os.WriteFile(filepath.Join(clone, lock), []byte("{}"), 0o600))
+	}
+	run := func(skip bool) string {
+		exec := newExecScript(routesAnswer)
+		s := spec(t, io.Discard)
+		s.CloneDir, s.SkipInstall = clone, skip
+		_, err := sandboxWith(t, exec).Run(context.Background(), s)
+		require.NoError(t, err)
+		return strings.Join(exec.find("run")[0], " ")
+	}
+
+	got := run(false)
+	for _, dir := range []string{"/work", "/work/web"} {
+		for _, name := range []string{"node_modules", "dist", "coverage"} {
+			assert.Contains(t, got, "--tmpfs "+dir+"/"+name+" ")
+		}
+	}
+	assert.NotContains(t, got, "/work/api/node_modules")
+	assert.NotContains(t, run(true), "node_modules", "own checkout is left alone")
 }
