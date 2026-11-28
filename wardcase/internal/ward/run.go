@@ -316,10 +316,7 @@ func (r *Runner) runOnce(
 	}
 	defer cleanup()
 	maps(env, h.SessionEnv(vm.SandboxSessionDir))
-	if err = r.addMCP(&egress, env, headless, checkout); err != nil {
-		return outcome{}, err
-	}
-	if err = r.addCredentials(ctx, &egress, env, headless, checkout); err != nil {
+	if err = r.addMCP(ctx, &egress, env, headless, checkout); err != nil {
 		return outcome{}, err
 	}
 	mounts = append(slices.Clone(mounts), r.addSkills(ctx, env, checkout)...)

@@ -175,12 +175,8 @@ func CredentialRoutes(
 // on Notes and in the run's report.
 func (r *Runner) addCredentials(
 	ctx context.Context, egress *vm.EgressConfig, env map[string]string,
-	headless bool, checkout string,
-) error {
-	repo, err := LoadRepoConfig(checkout)
-	if err != nil {
-		return err
-	}
+	headless bool, repo RepoConfig,
+) {
 	allowed, unknown := repo.narrowCredentials(r.Config.Credential)
 	for _, name := range unknown {
 		fmt.Fprintf(r.Notes, "wardcase: the repo lists credential %s, which the device "+
@@ -208,7 +204,6 @@ func (r *Runner) addCredentials(
 			"(gh auth login); the session runs without it\n", name)
 	}
 	r.noteMissing(missing)
-	return nil
 }
 
 func sourceOf(configured []CredentialConfig, name string) string {
