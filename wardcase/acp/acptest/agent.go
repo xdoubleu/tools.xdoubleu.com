@@ -133,8 +133,14 @@ func (a *Agent) reopen(
 	}
 	_ = json.Unmarshal(params, &p)
 	a.mu.Lock()
-	a.Reopened, a.ReopenedID = method, p.SessionID
+	missing := a.RequireAuth && a.Authenticated == ""
+	if !missing {
+		a.Reopened, a.ReopenedID = method, p.SessionID
+	}
 	a.mu.Unlock()
+	if missing {
+		return nil, &acp.RPCError{Code: -32000, Message: "auth required", Data: nil}
+	}
 	if method == acp.MethodSessionLoad {
 		a.update(conn, "replayed history")
 	}
