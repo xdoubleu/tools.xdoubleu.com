@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Local mirror of the `ci-pass` set in .github/workflows/main.yml. Selects checks
+# by the same path filter (scripts/ci_changes.sh, changed files vs the base),
+# prints one `<status> <name>` line per check and writes a JSON summary to
+# $CI_REPORT (default: ci-report.json in the git dir). Checks needing a tool or
+# platform that is missing here (docker, nix, macOS, tofu) report "skipped (reason)".
+# Env: CI_ALL=1 runs every check regardless of the diff; CI_DRY=1 lists the plan
+# without running; PR_LABELS / PR_BODY feed the feature-gate evidence check.
+# Usage: scripts/ci.sh [base-ref]   Exit 0 only when no check failed.
+set -uo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+root=$PWD
+base=${1:-origin/main}
+report=${CI_REPORT:-$(git rev-parse --git-dir)/ci-report.json}
+logdir=$(mktemp -d)
+
+declare -A f
+if [ -n "${CI_ALL:-}" ]; then
+	for k in proto api web kobo_gateway factory_runner infra flake grafana deployable; do f[$k]=true; done
+else
+	while IFS='=' read -r k v; do f[$k]=$v; done < <(scripts/ci_changes.sh "$base")
+fi
+
+names=() statuses=() details=()
+failed=0
+record() { # record <name> <status> [detail]
+	names+=("$1") statuses+=("$2") details+=("${3:-}")
+	printf '%-8s %s%s\n' "$2" "$1" "${3:+ ($3)}"
+}
+# check <name> <flag|always> <need> <dir> <cmd...>: need is a tool name, "darwin" or "-".
+check() {
+	local name=$1 when=$2 need=$3 dir=$4
+	shift 4
+	if [ "$when" != always ] && [ "${f[$when]:-false}" != true ]; then
+		record "$name" skipped "no matching changes"
+		return
+	fi
+	case $need in
+	-) ;;
+	darwin)
+		if [ "$(uname -s)" != Darwin ]; then
+			record "$name" skipped "needs macOS"
+			return
+		fi
+		;;
+	*)
+		if ! command -v "$need" >/dev/null 2>&1; then
+			record "$name" skipped "needs $need"
+			return
+		fi
+		;;
+	esac
+	if [ -n "${CI_DRY:-}" ]; then
+		record "$name" planned
+		return
+	fi
+	local log="$logdir/${name//[^A-Za-z0-9._-]/_}.log"
+	if (cd "$root/$dir" && "$@") >"$log" 2>&1; then
+		record "$name" pass
+	else
+		record "$name" fail "log: $log"
+		tail -n 20 "$log" | sed 's/^/    /'
+		failed=1
+	fi
+}
+sh_() { bash -euo pipefail -c "$1"; } # multi-step check body
+
+# proto-check
+check proto-check proto buf . sh_ 'cd api && buf generate && cd ../web && buf generate && cd .. && git diff --exit-code api/gen/ web/lib/gen/ && ./api/scripts/check_proto_local_versions.sh && cd proto && buf lint'
+
+# api: lint (golangci-lint, golines, sqlfluff, migrations, static checks) and test
+check api-lint api golangci-lint api make lint
+check api-test api go api sh_ 'make test/cov/report && make test/reads && ../scripts/diff_coverage.sh go coverage.out'
+
+# web
+check web-lint web npm web sh_ 'npm ci && npm run lint'
+check web-test web npm web sh_ 'npm run test:cov && ../scripts/diff_coverage.sh lcov coverage/lcov.info'
+
+# macOS modules
+check kobo-gateway-lint kobo_gateway darwin . sh_ 'for d in kobo-gateway selfupdate; do (cd $d && golangci-lint run); done'
+check kobo-gateway-test kobo_gateway darwin . sh_ 'for d in kobo-gateway selfupdate; do make -C $d test/cov/report && (cd $d && ../scripts/diff_coverage.sh go coverage.out); done'
+check factory-runner-lint factory_runner darwin . sh_ 'for d in factory-runner selfupdate wardcase; do (cd $d && golangci-lint run); done'
+check factory-runner-test factory_runner darwin . sh_ 'for d in factory-runner selfupdate wardcase; do make -C $d test/cov/report && (cd $d && ../scripts/diff_coverage.sh go coverage.out); done'
+
+# repo-checks: unconditional, the same make targets the workflow calls
+for t in lint/docs lint/docs/test lint/conflict-markers lint/workflows lint/script-modes lint/deploy-version lint/skills; do
+	check "repo-checks: $t" always - . make "$t"
+done
+if [ -n "${PR_LABELS:-}${PR_BODY:-}" ]; then
+	check "repo-checks: feature-gate" always - . sh_ './scripts/check_feature_gate.sh && ./scripts/test_check_feature_gate.sh'
+else
+	record "repo-checks: feature-gate" skipped "PR_LABELS/PR_BODY unset"
+fi
+
+# infra-lint, flake, grafana image
+check infra-lint infra tofu . make lint/infra
+check flake flake nix . make flake/build
+check build-grafana grafana docker . make grafana/verify
+
+# builds
+check build-api deployable docker . sh_ 'docker build -f api/Dockerfile -t ci-local-api .'
+check build-kobo-gateway deployable darwin kobo-gateway make build
+check build-factory-runner deployable darwin factory-runner make build
+
+# JSON summary
+esc() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; printf '%s' "$s"; }
+{
+	printf '{"base":"%s","ok":%s,"checks":[' "$(esc "$base")" "$([ $failed = 0 ] && echo true || echo false)"
+	for i in "${!names[@]}"; do
+		[ "$i" = 0 ] || printf ','
+		printf '{"name":"%s","status":"%s","detail":"%s"}' "$(esc "${names[$i]}")" "${statuses[$i]}" "$(esc "${details[$i]}")"
+	done
+	printf ']}\n'
+} >"$report"
+echo "report: $report"
+exit $failed
