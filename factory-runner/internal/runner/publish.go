@@ -49,6 +49,8 @@ type GitHubAPI interface {
 	OpenPullRequest(ctx context.Context, token string, pr PullRequest) (string, error)
 	// PullRequestStatus reads a pull request's state and its CI verdict.
 	PullRequestStatus(ctx context.Context, token string, ref PullRef) (PullStatus, error)
+	// SetCommitStatus posts a status on a commit.
+	SetCommitStatus(ctx context.Context, token string, status CommitStatus) error
 }
 
 // GitHubClient is the real GitHubAPI.
