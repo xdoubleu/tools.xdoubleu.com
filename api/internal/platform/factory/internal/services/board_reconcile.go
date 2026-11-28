@@ -208,11 +208,6 @@ func (s *JobService) reconcileInProgress(
 	if err != nil || hasActive(jobs) {
 		return false, err
 	}
-	if slices.Contains(t.Labels, ParkedLabel) {
-		return true, s.finishTask(ctx, t.ID, systemAuthor,
-			"Parked, not in progress: moved to Backlog until a new job image is "+
-				"published.", models.StatusBacklog)
-	}
 	var last *models.Job
 	if len(jobs) > 0 {
 		last = &jobs[0]

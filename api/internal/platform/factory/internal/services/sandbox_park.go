@@ -13,8 +13,6 @@ import (
 )
 
 const (
-	// ParkedLabel marks a Backlog task waiting for a new job image.
-	ParkedLabel = "waiting-on-sandbox"
 	// imageResumeAuthor creates the jobs that resume parked tasks.
 	imageResumeAuthor = "system:job-image"
 	// maxImageResumes is how many times a task is resumed on a new image before
@@ -32,8 +30,8 @@ type DigestSource func(ctx context.Context) (string, error)
 // SetImageDigestSource turns on resuming parked tasks when the digest changes.
 func (s *JobService) SetImageDigestSource(src DigestSource) { s.imageDigest = src }
 
-// park moves a blocked job's task to Backlog, labelled, instead of Needs you, when
-// a new image can resume its session. It leaves the task in Needs you when the job
+// park moves a blocked job's task to Waiting on its sandbox task instead of Needs
+// you, when a new image can resume its session. It leaves the task in Needs you when the job
 // has no session or pull request to worry about, or the task was resumed too often.
 func (s *JobService) park(
 	ctx context.Context,
@@ -63,20 +61,11 @@ func (s *JobService) park(
 	if resumes >= maxImageResumes {
 		return nil
 	}
-	if !slices.Contains(task.Labels, ParkedLabel) {
-		labels := append(slices.Clone(task.Labels), ParkedLabel)
-		if err = s.tasks.SetLabels(ctx, task.ID, labels); err != nil {
-			return err
-		}
-	}
 	body := "Parked until a new job image is published; the task then resumes by " +
-		"itself."
-	if sandbox != nil {
-		body += " Waiting on sandbox task T-" +
-			strconv.FormatInt(sandbox.Number, 10) + "."
-	}
-	if err = s.finishTask(
-		ctx, task.ID, systemAuthor, body, models.StatusBacklog); err != nil {
+		"itself. Waiting on sandbox task T-" +
+		strconv.FormatInt(sandbox.Number, 10) + "."
+	if err = s.waitOnTasks(
+		ctx, task.ID, imageResumeAuthor, []int64{sandbox.Number}, body); err != nil {
 		return err
 	}
 	s.recordFirstDigest(ctx)
@@ -130,8 +119,8 @@ func (s *JobService) resumeAll(ctx context.Context) (int, error) {
 	var errs []error
 	for i := range all {
 		t := &all[i]
-		if (t.Status != models.StatusBacklog && t.Status != models.StatusInProgress) ||
-			!slices.Contains(t.Labels, ParkedLabel) {
+		if t.Status != models.StatusWaiting || t.Wait == nil ||
+			t.Wait.SetBy != imageResumeAuthor {
 			continue
 		}
 		if err = s.resume(ctx, t); err != nil {
@@ -148,18 +137,14 @@ func (s *JobService) resume(ctx context.Context, t *models.Task) error {
 	if err != nil {
 		return err
 	}
-	unparked := slices.DeleteFunc(slices.Clone(t.Labels), func(l string) bool {
-		return l == ParkedLabel
-	})
 	if hasActive(jobs) {
-		return s.tasks.SetLabels(ctx, t.ID, unparked)
+		return s.finishTask(ctx, t.ID, systemAuthor,
+			"A new job image is published; a job is already running.",
+			models.StatusInProgress)
 	}
 	// Jobs are newest first: resume the newest session there is.
 	i := slices.IndexFunc(jobs, func(j models.Job) bool { return j.SessionID != "" })
 	if i < 0 {
-		if err = s.tasks.SetLabels(ctx, t.ID, unparked); err != nil {
-			return err
-		}
 		return s.finishTask(ctx, t.ID, systemAuthor,
 			"A new job image is published, but there is no session to resume.",
 			models.StatusNeedsYou)
@@ -177,10 +162,7 @@ func (s *JobService) resume(ctx context.Context, t *models.Task) error {
 	}); err != nil {
 		return err
 	}
-	// The label goes last, so a failure above leaves the task to retry.
-	if err = s.tasks.SetLabels(ctx, t.ID, unparked); err != nil {
-		return err
-	}
+	// The move ends the wait, so a failure above leaves the task to retry.
 	return s.finishTask(ctx, t.ID, systemAuthor,
 		"A new job image is published; the task resumes on its branch.",
 		models.StatusInProgress)

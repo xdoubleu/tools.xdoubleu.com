@@ -644,7 +644,7 @@ export type CompleteJobRequest = Message<"factory.v1.CompleteJobRequest"> & {
 
   /**
    * Tasks (T-n) the job's task waits for, from the agent's Waiting-on line. The
-   * server moves the task to Backlog with a comment naming them and files nothing.
+   * server moves the task to Waiting on them, with a comment, and files nothing.
    *
    * @generated from field: repeated string waiting_on = 10;
    */

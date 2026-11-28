@@ -30,7 +30,7 @@ func TestABlockedLineNamingATaskBacklogsTheTaskAndFilesNothing(t *testing.T) {
 	assert.Empty(t, sandboxTasks(t, env, "Sandbox: "+blocked))
 }
 
-func TestAWaitingOnJobMovesItsTaskToBacklogNamingTheDependencies(t *testing.T) {
+func TestAWaitingOnJobMovesItsTaskToWaitingNamingTheDependencies(t *testing.T) {
 	env, _ := accountsEnv(t)
 	task := env.newTask(t, "work "+uuid.NewString())
 	env.run(t, task.Id)
@@ -41,7 +41,9 @@ func TestAWaitingOnJobMovesItsTaskToBacklogNamingTheDependencies(t *testing.T) {
 	require.NoError(t, err)
 
 	got := env.task(t, task.Id)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_BACKLOG, got.Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, got.Task.Status)
+	require.NotNil(t, got.Task.Wait)
+	assert.Equal(t, factoryv1.WaitKind_WAIT_KIND_TASKS, got.Task.Wait.Kind)
 	require.NotEmpty(t, got.Comments)
 	assert.Contains(t, lastComment(got), "Waiting on T-99996, T-99998;")
 }
