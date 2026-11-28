@@ -736,7 +736,7 @@ func (r *JobRunner) execute(ctx context.Context, job *ClaimedJob) result {
 		token: "", tokenAt: time.Time{},
 		times:   phaseTimes{agent: 0, gates: 0, publish: 0, ci: 0, merge: 0, retries: nil},
 		greenAt: time.Time{}, began: time.Time{}, causes: nil,
-		sandboxFixed: false, sandboxOpened: false, startRef: "",
+		sandboxFixed: false, sandboxOpened: false, startRef: "", gateEnv: "",
 	}
 	var res result
 	if prompt, ok := routinePrompt(job.Routine); ok {
