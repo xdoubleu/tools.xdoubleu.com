@@ -46,6 +46,13 @@ type Factory struct {
 	// webhookSecret signs the GitHub App's webhook deliveries; empty turns the
 	// endpoint off.
 	webhookSecret string
+	// alertSecret signs the alert deliveries to POST /factory/routine-trigger;
+	// empty turns the endpoint off.
+	alertSecret string
+	// botToken and botChannel are the Slack app that posts critical alerts and
+	// their progress; either empty leaves alerts to queue their job only.
+	botToken, botChannel string
+	threads              services.Threads
 	digests       services.DigestSource
 	// chatWS is shared by the routes and the MCP tools, which both push chat events.
 	chatWSOnce sync.Once
@@ -100,6 +107,26 @@ func WithGitHubWebhookSecret(secret string) Option {
 	return func(a *Factory) { a.webhookSecret = secret }
 }
 
+// WithAlertTrigger turns on POST /factory/routine-trigger, which Grafana and
+// PostHog call with a firing rule, signed with secret. Without a secret the
+// endpoint answers 503.
+func WithAlertTrigger(secret string) Option {
+	return func(a *Factory) { a.alertSecret = secret }
+}
+
+// WithSlackBot posts through a Slack app (chat:write) to channel instead of the
+// incoming webhook, which also lets a critical alert's progress reply in its
+// thread. Either empty keeps the webhook.
+func WithSlackBot(token, channel string) Option {
+	return func(a *Factory) { a.botToken, a.botChannel = token, channel }
+}
+
+// WithThreads sets where critical alerts post and reply, in place of the Slack
+// bot; tests only.
+func WithThreads(threads services.Threads) Option {
+	return func(a *Factory) { a.threads = threads }
+}
+
 // StepUp checks a TOTP or recovery code for the signed-in user's session.
 type StepUp = fconnect.StepUp
 
@@ -138,12 +165,20 @@ func New(
 		slackURL:      "",
 		webURL:        "",
 		webhookSecret: "",
+		alertSecret:   "",
+		botToken:      "",
+		botChannel:    "",
+		threads:       nil,
 		digests:       nil,
 		chatWSOnce:    sync.Once{},
 		chatWS:        nil,
 	}
 	for _, opt := range opts {
 		opt(a)
+	}
+	bot := slack.NewBot(a.botToken, a.botChannel, logger)
+	if bot != nil && a.notifier == nil {
+		a.notifier = bot
 	}
 	a.connectSlack(logger)
 	a.services = services.New(
@@ -155,6 +190,12 @@ func New(
 			cfg.WebURL, &http.Client{Timeout: manifestTimeout})
 	}
 	a.services.Jobs.SetImageDigestSource(a.digests)
+	switch {
+	case a.threads != nil:
+		a.services.Jobs.SetThreads(a.threads)
+	case bot != nil:
+		a.services.Jobs.SetThreads(bot)
+	}
 	return a
 }
 

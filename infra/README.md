@@ -184,7 +184,7 @@ Cloudflare is bypassed) and through Cloudflare; `main.tf` substitutes
 `__SERVER_IP__` in `prometheus.yml`. `OriginCertExpiring` (under 30 days) and
 `OriginCertExpiringSoon` (under 7 days) read the origin's
 `probe_ssl_earliest_cert_expiry`; `OriginProbeDown` fires when either probe
-fails for 5 minutes. All post to Slack and show in `get_grafana_alerts`. There
+fails for 5 minutes. All go to the factory (adr-0065) and show in `get_grafana_alerts`. There
 is no log pipeline (Loki), so kamal-proxy `TLS handshake error` rates are not
 alerted; the failing probe covers a broken origin handshake.
 
@@ -386,7 +386,12 @@ FACTORY_GITHUB_APP_PRIVATE_KEY   (its PEM key; contents and pull requests write 
 FACTORY_GITHUB_WEBHOOK_SECRET   (the App's webhook secret, adr-0045; unset, the webhook
                               answers 503 and only the poll moves merged tasks)
 FACTORY_SLACK_WEBHOOK_URL    (Slack incoming webhook for job outcomes, adr-0044; unset,
-                              nothing is posted)
+                              nothing is posted; unused once the bot below is set)
+FACTORY_SLACK_BOT_TOKEN      (Slack app bot token, chat:write; with the channel it
+                              posts job outcomes and critical alerts, adr-0065)
+FACTORY_SLACK_CHANNEL        (id of the channel the bot posts to; the bot must be in it)
+FACTORY_ALERT_WEBHOOK_SECRET (HMAC secret of POST /factory/routine-trigger, shared
+                              with Grafana and PostHog; unset, the endpoint answers 503)
 SENTRY_OAUTH_CLIENT_ID
 SENTRY_OAUTH_CLIENT_SECRET
 TODOIST_OAUTH_CLIENT_ID      (learningpaths' Todoist connect flow; the app's own
@@ -406,7 +411,8 @@ GRAFANA_GITHUB_DATASOURCE_TOKEN  (fine-grained PAT scoped to this repo, for
                               infra/grafana/provisioning/datasources/issue-signals.yml)
 GRAFANA_SENTRY_DATASOURCE_TOKEN  (Sentry token, org:read + project:read +
                               event:read, for grafana-sentry-datasource)
-GRAFANA_SLACK_WEBHOOK_URL    (Slack webhook for the alert contact point,
+GRAFANA_FACTORY_ALERT_SECRET (HMAC secret of the alert contact point, the same
+                              value as FACTORY_ALERT_WEBHOOK_SECRET; read via $__env{} in
                               infra/grafana/provisioning/alerting/contactpoints.yml)
 POSTHOG_KEY                  (the browser's PostHog Cloud EU project key, served
                               as /env.js; POSTHOG_HOST is plain env.clear in

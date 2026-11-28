@@ -155,6 +155,16 @@ func (s *JobService) queueRoutine(
 	routine *models.Routine,
 	createdBy string,
 ) (*models.Job, error) {
+	return s.createRoutineJob(ctx, routine, createdBy, "", "")
+}
+
+// createRoutineJob is queueRoutine for a job that may carry the alert that
+// queued it.
+func (s *JobService) createRoutineJob(
+	ctx context.Context,
+	routine *models.Routine,
+	createdBy, alertKey, alertContext string,
+) (*models.Job, error) {
 	repo, err := s.repos.Get(ctx, routine.RepoID)
 	if err != nil {
 		return nil, err
@@ -168,6 +178,8 @@ func (s *JobService) queueRoutine(
 		PRReview: "", CreatedBy: createdBy, CreatedAt: time.Time{},
 		Limited: false, LimitResetsAt: nil,
 		FinishedHarness: "", FinishedModel: "",
+		AlertKey: alertKey, AlertContext: alertContext,
+		SlackChannel: "", SlackThreadTS: "",
 		StartedAt: nil, LastCheckIn: nil, FinishedAt: nil,
 	})
 	if errors.Is(err, database.ErrResourceConflict) {
@@ -232,6 +244,7 @@ func (s *JobService) endRoutine(
 	succeeded bool,
 	outcome string,
 ) {
+	s.threadReply(ctx, job, endReply(job, succeeded, outcome))
 	switch {
 	case isEnvFault(outcome):
 		s.say.say(ctx, ":wrench: Routine "+job.Routine+": "+escape(firstLine(outcome)))

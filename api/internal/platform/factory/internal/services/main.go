@@ -36,6 +36,7 @@ func New(
 		chats:        stores.Chats,
 		ciAgreements: stores.CI,
 		imageDigest:  nil,
+		threads:      nil,
 		offlineMu:    sync.Mutex{}, alertedOffline: uuid.Nil, alertedStalled: uuid.Nil,
 	}
 	return &Services{

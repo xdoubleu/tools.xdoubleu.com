@@ -48,6 +48,8 @@ type JobService struct {
 	ciAgreements CIAgreementStore
 	// imageDigest is nil when parked tasks are never resumed.
 	imageDigest DigestSource
+	// threads is nil when alerts post nothing to Slack.
+	threads Threads
 	// alertedOffline is the queued job the offline-runner notice was last sent for,
 	// so one waiting job is announced once.
 	offlineMu      sync.Mutex
@@ -297,6 +299,7 @@ func (s *JobService) ClaimQueued(
 			return nil, err
 		}
 	}
+	s.threadReply(ctx, job, ":hourglass_flowing_sand: The routine started.")
 	return claimed, nil
 }
 

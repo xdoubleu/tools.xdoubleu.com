@@ -91,7 +91,15 @@ type Config struct {
 	FactoryGitHubWebhookSecret string
 	// FactorySlackWebhookURL is the Slack incoming webhook the factory posts job
 	// outcomes to. Empty, or not https, turns the notifications off.
-	FactorySlackWebhookURL  string
+	FactorySlackWebhookURL string
+	// FactoryAlertWebhookSecret signs the alert deliveries to
+	// POST /factory/routine-trigger. Empty turns the endpoint off.
+	FactoryAlertWebhookSecret string
+	// FactorySlackBotToken and FactorySlackChannel are the Slack app (chat:write)
+	// and channel id that critical alerts and their progress post to. Either empty
+	// keeps the incoming webhook.
+	FactorySlackBotToken    string
+	FactorySlackChannel     string
 	SentryOAuthClientID     string
 	SentryOAuthClientSecret string
 	// TodoistOAuthClientID/Secret: per-user connections live in
@@ -154,6 +162,9 @@ func (c parser) factory(cfg *Config) {
 	cfg.FactoryGitHubAppKey = c.envSecret("FACTORY_GITHUB_APP_PRIVATE_KEY", "")
 	cfg.FactoryGitHubWebhookSecret = c.envSecret("FACTORY_GITHUB_WEBHOOK_SECRET", "")
 	cfg.FactorySlackWebhookURL = c.envSecret("FACTORY_SLACK_WEBHOOK_URL", "")
+	cfg.FactoryAlertWebhookSecret = c.envSecret("FACTORY_ALERT_WEBHOOK_SECRET", "")
+	cfg.FactorySlackBotToken = c.envSecret("FACTORY_SLACK_BOT_TOKEN", "")
+	cfg.FactorySlackChannel = c.envSecret("FACTORY_SLACK_CHANNEL", "")
 }
 
 func newParser(logger *slog.Logger) parser {
