@@ -641,7 +641,10 @@ type ClaimedJob struct {
 	// Set for a chat session's job (task_id is empty): the session the runner
 	// bridges to a harness over /factory/chats/{chat_id}/runner. The job holds a
 	// slot until the session ends; branch, repo and the account are the session's.
-	ChatId        string `protobuf:"bytes,16,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
+	ChatId string `protobuf:"bytes,16,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
+	// The board id of the job's repo, which the runner hands every harness as
+	// FACTORY_REPO_ID.
+	RepoId        string `protobuf:"bytes,17,opt,name=repo_id,json=repoId,proto3" json:"repo_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -763,6 +766,13 @@ func (x *ClaimedJob) GetRoutine() string {
 func (x *ClaimedJob) GetChatId() string {
 	if x != nil {
 		return x.ChatId
+	}
+	return ""
+}
+
+func (x *ClaimedJob) GetRepoId() string {
+	if x != nil {
+		return x.RepoId
 	}
 	return ""
 }
@@ -1978,7 +1988,7 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\x0erepos_reported\x18\x03 \x01(\bR\rreposReported\"4\n" +
 	"\x11HeartbeatResponse\x12\x1f\n" +
 	"\vqueued_jobs\x18\x01 \x01(\x05R\n" +
-	"queuedJobs\"\xd7\x03\n" +
+	"queuedJobs\"\xf0\x03\n" +
 	"\n" +
 	"ClaimedJob\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
@@ -1995,7 +2005,8 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\x11mcp_client_secret\x18\f \x01(\tR\x0fmcpClientSecret\x12*\n" +
 	"\x11resume_session_id\x18\r \x01(\tR\x0fresumeSessionId\x12\x18\n" +
 	"\aroutine\x18\x0f \x01(\tR\aroutine\x12\x17\n" +
-	"\achat_id\x18\x10 \x01(\tR\x06chatIdJ\x04\b\x06\x10\aJ\x04\b\t\x10\n" +
+	"\achat_id\x18\x10 \x01(\tR\x06chatId\x12\x17\n" +
+	"\arepo_id\x18\x11 \x01(\tR\x06repoIdJ\x04\b\x06\x10\aJ\x04\b\t\x10\n" +
 	"J\x04\b\x0e\x10\x0fR\aharnessR\x05modelR\x0esetup_commands\"q\n" +
 	"\x0fClaimJobRequest\x12\x19\n" +
 	"\bmax_jobs\x18\x01 \x01(\x05R\amaxJobs\x12-\n" +

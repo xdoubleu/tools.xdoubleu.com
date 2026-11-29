@@ -104,6 +104,9 @@ message ClaimedJob {
   // bridges to a harness over /factory/chats/{chat_id}/runner. The job holds a
   // slot until the session ends; branch, repo and the account are the session's.
   string chat_id = 16;
+  // The board id of the job's repo, which the runner hands every harness as
+  // FACTORY_REPO_ID.
+  string repo_id = 17;
 }
 
 message ClaimJobRequest {
