@@ -38,7 +38,10 @@ func protoAccess(a services.RepoAccess) factoryv1.GitHubAccess {
 	return factoryv1.GitHubAccess_GIT_HUB_ACCESS_NOT_COVERED
 }
 
-func (h *repoConnectHandler) protoRepo(ctx context.Context, r *models.Repo) *factoryv1.Repo {
+func (h *repoConnectHandler) protoRepo(
+	ctx context.Context,
+	r *models.Repo,
+) *factoryv1.Repo {
 	access := h.app.Services.Repos.Access(ctx, r)
 	out := protoRepo(r)
 	out.GithubAccess = protoAccess(access)

@@ -34,7 +34,9 @@ type RepoService struct {
 
 // NewRepoService is the repo rules over a store, for callers that need no other
 // service.
-func NewRepoService(repo RepoStore) *RepoService { return &RepoService{repo: repo} }
+func NewRepoService(repo RepoStore) *RepoService {
+	return &RepoService{repo: repo, github: nil}
+}
 
 // RepoInput is the editable part of a repo.
 type RepoInput struct {

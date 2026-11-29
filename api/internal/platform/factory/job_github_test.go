@@ -138,14 +138,18 @@ func (f *fakeGitHub) InstallationToken(
 
 var _ factory.GitHub = (*fakeGitHub)(nil)
 
-func githubEnv(t *testing.T, extra ...factory.Option) (jobEnv, *fakeGitHub) {
-	t.Helper()
-	gh := &fakeGitHub{
+func newFakeGitHub() *fakeGitHub {
+	return &fakeGitHub{
 		mu: sync.Mutex{}, asked: nil, err: nil, pulls: map[int]pullAnswer{},
 		polled: nil, merged: nil, open: nil, listErr: nil, live: map[string]bool{},
 		deployErr: nil, deployHangs: false, files: map[int][]string{}, filesErr: nil,
 		uncovered: map[string]bool{},
 	}
+}
+
+func githubEnv(t *testing.T, extra ...factory.Option) (jobEnv, *fakeGitHub) {
+	t.Helper()
+	gh := newFakeGitHub()
 	opts := append([]factory.Option{factory.WithGitHub(gh)}, extra...)
 	return newJobEnvWith(t, true, "browser", opts...), gh
 }
