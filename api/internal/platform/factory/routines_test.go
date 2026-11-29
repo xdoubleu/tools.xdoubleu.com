@@ -269,3 +269,23 @@ func TestSlackWordsARoutinesEnvironmentFaultAsTheRunners(t *testing.T) {
 	assert.Contains(t, slack.last(), ":wrench: Routine noop: Runner environment fault")
 	assert.NotContains(t, slack.last(), "usage limit")
 }
+
+func TestARoutineTheUsageLimitStoppedIsQueuedAgain(t *testing.T) {
+	env := routineEnv(t)
+	env.saveRoutine(t, "noop", false, 0)
+	_, err := env.tasks.RunRoutine(context.Background(),
+		&factoryv1.RunRoutineRequest{Name: "noop"})
+	require.NoError(t, err)
+	claimed := env.claim(t)
+
+	_, err = env.runner.CompleteJob(bearer(env.token), &factoryv1.CompleteJobRequest{
+		JobId: claimed.Id, Limited: true,
+		Outcome: "Stopped: the Claude usage limit was reached.",
+	})
+	require.NoError(t, err)
+
+	again := env.claim(t)
+	require.NotNil(t, again, "the limited run is queued again")
+	assert.Equal(t, "noop", again.Routine)
+	assert.NotEqual(t, claimed.Id, again.Id)
+}
