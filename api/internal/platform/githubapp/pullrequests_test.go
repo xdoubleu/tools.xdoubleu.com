@@ -564,7 +564,8 @@ func TestPullRequestFilesRefusesABadNumberAndAnEndlessList(t *testing.T) {
 }
 
 func named(name, state, conclusion string) string {
-	return `{"name":"` + name + `","status":"` + state + `","conclusion":"` + conclusion + `"}`
+	return `{"name":"` + name + `","status":"` + state +
+		`","conclusion":"` + conclusion + `"}`
 }
 
 func TestTheRequiredCheckIsReadApartFromTheRest(t *testing.T) {

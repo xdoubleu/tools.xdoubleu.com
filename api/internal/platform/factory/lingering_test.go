@@ -64,11 +64,33 @@ func TestEveryArmedSameRepoPullRequestIsRecordedWithoutALinkedTask(t *testing.T)
 	require.NoError(t, env.poll(t))
 
 	rows := lingerRows(t)
-	assert.Equal(t, lingerRow{head: "h1", reason: "conflicting", lingering: true}, rows[conflict])
-	assert.Equal(t, lingerRow{head: "h2", reason: "ci_failed", lingering: true}, rows[red])
-	assert.Equal(t, lingerRow{head: "h3"}, rows[pending], "pending CI is not lingering")
-	assert.Equal(t, lingerRow{head: "h4"}, rows[green])
-	assert.Equal(t, lingerRow{head: "h5"}, rows[behind], "behind is not lingering")
+	assert.Equal(
+		t,
+		lingerRow{head: "h1", reason: "conflicting", failed: "", lingering: true},
+		rows[conflict],
+	)
+	assert.Equal(
+		t,
+		lingerRow{head: "h2", reason: "ci_failed", failed: "", lingering: true},
+		rows[red],
+	)
+	assert.Equal(
+		t,
+		lingerRow{head: "h3", reason: "", failed: "", lingering: false},
+		rows[pending],
+		"pending CI is not lingering",
+	)
+	assert.Equal(
+		t,
+		lingerRow{head: "h4", reason: "", failed: "", lingering: false},
+		rows[green],
+	)
+	assert.Equal(
+		t,
+		lingerRow{head: "h5", reason: "", failed: "", lingering: false},
+		rows[behind],
+		"behind is not lingering",
+	)
 }
 
 func TestPullRequestsThatAreNotArmedOrFromAForkAreSkipped(t *testing.T) {
@@ -106,7 +128,11 @@ func TestARecordedPullRequestFollowsItsHeadAndKeepsTheFailedFixHead(t *testing.T
 	}, nil)
 	require.NoError(t, env.poll(t))
 
-	assert.Equal(t, lingerRow{head: "h2", failed: "h1"}, lingerRows(t)[url])
+	assert.Equal(
+		t,
+		lingerRow{head: "h2", reason: "", failed: "h1", lingering: false},
+		lingerRows(t)[url],
+	)
 }
 
 func TestAPullRequestThatLeavesTheArmedSetIsForgotten(t *testing.T) {
@@ -136,7 +162,10 @@ func TestAFailedReadKeepsWhatWasRecordedAndSurfacesTheError(t *testing.T) {
 	kept := gh.armedPull(941, "h1", "", githubapp.CIFailing)
 	require.NoError(t, env.poll(t))
 	boom := errors.New("boom")
-	gh.answer(941, githubapp.PullRequestStatus{}, boom)
+	gh.answer(941, githubapp.PullRequestStatus{
+		State: "", CI: "", Review: "", Mergeable: "", MergeSHA: "", HeadSHA: "",
+		Armed: false, RequiredCI: "",
+	}, boom)
 
 	require.ErrorIs(t, env.poll(t), boom)
 

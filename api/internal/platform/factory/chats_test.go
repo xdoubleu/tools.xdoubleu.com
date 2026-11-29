@@ -44,7 +44,7 @@ func newChatEnv(t *testing.T, maxJobs int) chatEnv {
 	r := repositories.New(testDB)
 	e.svc = services.New(services.Stores{
 		Tasks: r.Tasks, Repos: r.Repos, Runners: r.Runners, Jobs: r.Jobs,
-		Events: r.Events, Settings: r.Settings, Linked: r.Linked,
+		Events: r.Events, Settings: r.Settings, Linked: r.Linked, Lingering: r.Lingering,
 		Routines: r.Routines, Chats: r.Chats, CI: r.CI,
 	}, nil, nil, nil, "", "")
 	e.admin.Kind, e.admin.ID, e.admin.Browser, e.admin.Admin =
