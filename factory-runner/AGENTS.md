@@ -16,7 +16,7 @@ internal/runner/
   sessions.go, jobsweep.go    hourly dir sweep
   attemptsession.go           Claude attempts via wardcase
   jobloop.go, pullstatus.go, gates.go, localci.go, routines.go  attempts until merge; CI verdict; routines
-  gitclone.go, hostcheck.go   clone; host checks
+  gitclone.go, hostcheck.go   clone; host checks (`container` ≥ `vm.ContainerVersion` or jobs are off; `brew pin container`)
   events.go, publish.go       board log lines; push, open the PR
   vm.go, mcp_token.go         the job VM, proxy and harnesses (../wardcase/vm); board token
   validate.go, config.go      job validator; config; cli_link.go PATH link
