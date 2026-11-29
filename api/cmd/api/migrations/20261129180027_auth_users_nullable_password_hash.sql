@@ -8,6 +8,7 @@ ALTER TABLE auth.users ALTER COLUMN password_hash DROP NOT NULL;
 
 -- +goose Down
 -- +goose StatementBegin
-UPDATE auth.users SET password_hash = '!' WHERE password_hash IS NULL;
+UPDATE auth.users SET password_hash = '!'
+WHERE password_hash IS NULL;
 ALTER TABLE auth.users ALTER COLUMN password_hash SET NOT NULL;
 -- +goose StatementEnd
