@@ -1,4 +1,4 @@
-# ADR-0067: wardcase configures model providers and per-harness settings, each provider served at `/provider-<name>/`
+# ADR-0068: wardcase configures model providers and per-harness settings, each provider served at `/provider-<name>/`
 
 - Status: Accepted
 - Issues: T-907, T-980
