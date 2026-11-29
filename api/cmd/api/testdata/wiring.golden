@@ -102,10 +102,12 @@ POST /books.v1.KoboService/ListKoboStoreBooks: 401, 403
 POST /books.v1.KoboService/RegisterKoboDevice: 401, 403
 POST /books.v1.KoboService/SetKoboDeviceLogging: 401, 403
 POST /books.v1.LibraryService/: 401, 403
+POST /books.v1.LibraryService/AddSeries: 401, 403
 POST /books.v1.LibraryService/CreateBook: 401, 403
 POST /books.v1.LibraryService/CreateShelf: 401, 403
 POST /books.v1.LibraryService/DeleteShelf: 401, 403
 POST /books.v1.LibraryService/DeleteTag: 401, 403
+POST /books.v1.LibraryService/DropSeries: 401, 403
 POST /books.v1.LibraryService/GetBookContent: 401, 403
 POST /books.v1.LibraryService/GetBooksProgress: 401, 403
 POST /books.v1.LibraryService/GetExternalBook: 401, 403
@@ -113,6 +115,7 @@ POST /books.v1.LibraryService/GetLibrary: 401, 403
 POST /books.v1.LibraryService/GetPhysicalCopy: 401, 403
 POST /books.v1.LibraryService/GetReadingState: 401, 403
 POST /books.v1.LibraryService/GetSeries: 401, 403
+POST /books.v1.LibraryService/ListSeries: 401, 403
 POST /books.v1.LibraryService/RemoveBook: 401, 403
 POST /books.v1.LibraryService/RenameShelf: 401, 403
 POST /books.v1.LibraryService/RenameTag: 401, 403
@@ -121,6 +124,7 @@ POST /books.v1.LibraryService/SearchLibrary: 401, 403
 POST /books.v1.LibraryService/SetBookTag: 401, 403
 POST /books.v1.LibraryService/ToggleTag: 401, 403
 POST /books.v1.LibraryService/TranslateReadingPosition: 401, 403
+POST /books.v1.LibraryService/UndoDropSeries: 401, 403
 POST /books.v1.LibraryService/UpdateBookStatus: 401, 403
 POST /books.v1.LibraryService/UpdateFinishedAt: 401, 403
 POST /books.v1.LibraryService/UpdatePhysicalCopy: 401, 403
