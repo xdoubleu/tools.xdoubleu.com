@@ -17,14 +17,20 @@ import (
 )
 
 // agentBox runs a scripted ACP agent as the harness, with no VM.
-type agentBox struct{ agent *acptest.Agent }
+type agentBox struct {
+	agent *acptest.Agent
+	specs *[]runner.SandboxSpec
+}
 
 func (agentBox) Run(context.Context, runner.SandboxSpec) (int, error) { return 0, nil }
 
 func (b agentBox) Open(
-	context.Context, runner.SandboxSpec,
+	_ context.Context, spec runner.SandboxSpec,
 ) (runner.SandboxSession, error) {
-	return agentSession(b), nil
+	if b.specs != nil {
+		*b.specs = append(*b.specs, spec)
+	}
+	return agentSession{agent: b.agent}, nil
 }
 
 type agentSession struct{ agent *acptest.Agent }
@@ -54,7 +60,8 @@ func TestAChatRunsInWardcaseWithTheBoardAccountAndStreamsTheTurn(t *testing.T) {
 	agent := acptest.New()
 	r := chatRunner(t, s, newFakeChat(), runner.OpenCode{Model: "vendor/model"})
 	r.OpenChat = nil
-	r.Sandbox = agentBox{agent: agent}
+	var specs []runner.SandboxSpec
+	r.Sandbox = agentBox{agent: agent, specs: &specs}
 	r.OpenRouterKey = func() (string, error) { return "or-key", nil }
 	r.Git = &runner.Git{
 		Dir: r.DataDir, RemoteURL: func(string, string) string { return remote },
@@ -90,6 +97,8 @@ func TestAChatRunsInWardcaseWithTheBoardAccountAndStreamsTheTurn(t *testing.T) {
 	}
 	assert.Equal(t, []string{"update", "permission", "update"}, kinds)
 	assert.Contains(t, ended[0], "Nothing was left on branch agent/chat-abcd1234")
+	require.NotEmpty(t, specs)
+	assert.NotContains(t, specs[0].Env, "WARDCASE_MCP", "the board server stays on")
 }
 
 func TestAChatOnASandboxWithoutSessionsEndsWithTheReason(t *testing.T) {
@@ -117,7 +126,7 @@ func TestALimitIsOfferedAndASwitchRequestContinuesTheChatSeeded(t *testing.T) {
 	agent.LimitError = "usage limit reached"
 	r := chatRunner(t, s, newFakeChat(), runner.OpenCode{Model: "vendor/model"})
 	r.OpenChat = nil
-	r.Sandbox = agentBox{agent: agent}
+	r.Sandbox = agentBox{agent: agent, specs: nil}
 	r.ChatOrder = []string{"opencode", "codex", "gemini"}
 	r.OpenRouterKey = func() (string, error) { return "or-key", nil }
 	r.Git = &runner.Git{
@@ -181,7 +190,7 @@ func TestAnIdleChatInWardcaseIsPausedThenReopenedOnItsSession(t *testing.T) {
 	agent.CanLoad = true
 	r := chatRunner(t, s, newFakeChat(), runner.OpenCode{Model: "vendor/model"})
 	r.OpenChat = nil
-	r.Sandbox = agentBox{agent: agent}
+	r.Sandbox = agentBox{agent: agent, specs: nil}
 	r.OpenRouterKey = func() (string, error) { return "or-key", nil }
 	r.Git = &runner.Git{
 		Dir: r.DataDir, RemoteURL: func(string, string) string { return remote },
