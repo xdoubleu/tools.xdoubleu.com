@@ -15,14 +15,23 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 )
 
-// ContainerVersion is the Apple `container` release the flags below were checked
-// against (adr-0043); another major.minor is refused, as the CLI is young.
+// ContainerVersion is the oldest Apple `container` release with the flags below
+// (adr-0043); older releases are refused, newer ones accepted.
 const ContainerVersion = "1.6"
+
+const (
+	containerMinMajor = 1
+	containerMinMinor = 6
+)
+
+// containerVersionPattern finds major.minor in `container --version` output.
+var containerVersionPattern = regexp.MustCompile(`version (\d+)\.(\d+)\.`)
 
 const (
 	ContainerCLI = "container"
@@ -169,7 +178,7 @@ type ContainerSandbox struct {
 	mu sync.Mutex
 }
 
-// Check reports whether the `container` CLI is installed at the supported release.
+// Check reports whether the `container` CLI is installed at ContainerVersion or newer.
 func (s *ContainerSandbox) Check(ctx context.Context) error {
 	var out bytes.Buffer
 	code, err := s.Exec.Exec(ctx, []string{ContainerCLI, "--version"}, nil, &out)
@@ -177,11 +186,24 @@ func (s *ContainerSandbox) Check(ctx context.Context) error {
 		return fmt.Errorf("the container CLI is not usable: %w", errors.Join(err,
 			fmt.Errorf("exit %d: %s", code, strings.TrimSpace(out.String()))))
 	}
-	if !strings.Contains(out.String(), "version "+ContainerVersion+".") {
-		return fmt.Errorf("container %s.x is required, found: %s",
+	if !atLeastContainerVersion(out.String()) {
+		return fmt.Errorf("container %s or newer is required, found: %s",
 			ContainerVersion, strings.TrimSpace(out.String()))
 	}
 	return nil
+}
+
+func atLeastContainerVersion(out string) bool {
+	m := containerVersionPattern.FindStringSubmatch(out)
+	if m == nil {
+		return false
+	}
+	major, _ := strconv.Atoi(m[1])
+	minor, _ := strconv.Atoi(m[2])
+	if major != containerMinMajor {
+		return major > containerMinMajor
+	}
+	return minor >= containerMinMinor
 }
 
 // Run implements Sandbox.

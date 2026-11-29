@@ -214,7 +214,7 @@ func TestAnOldContainerCLIIsRefused(t *testing.T) {
 	code := run(context.Background(), h, []string{"opencode"}, emptyFile(t),
 		io.Discard, &errOut)
 	assert.Equal(t, 1, code)
-	assert.Contains(t, errOut.String(), "1.6.x is required")
+	assert.Contains(t, errOut.String(), "1.6 or newer is required")
 }
 
 func TestInPlaceIsAFlagBeforeTheHarness(t *testing.T) {
