@@ -180,3 +180,20 @@ func TestTheFilingRoutinesRunOnTheirSkillsNotTheServersText(t *testing.T) {
 		assert.NotContains(t, env.sandbox.specs[0].Stdin, "Delete everything", name)
 	}
 }
+
+func TestTheRedPRRepairPromptCoversStuckPRs(t *testing.T) {
+	job := newRoutineJob()
+	job.Routine = "red-pr-repair"
+	job.Branch = "agent/routine-red-pr-repair"
+	env := newEnv(t, outcomeOnly("Filed 0 tasks."), job)
+
+	_, err := env.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	require.Len(t, env.sandbox.specs, 1)
+	for _, want := range []string{
+		"merge conflict", "pending over 30 minutes", "auto-merge not armed",
+	} {
+		assert.Contains(t, env.sandbox.specs[0].Stdin, want)
+	}
+}
