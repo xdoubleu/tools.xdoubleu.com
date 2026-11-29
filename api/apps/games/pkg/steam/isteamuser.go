@@ -181,3 +181,38 @@ func (client client) GetGlobalAchievementPercentagesForApp(
 
 	return &resp, nil
 }
+
+type gameAchievementsResponse struct {
+	Response struct {
+		Achievements []struct {
+			InternalName string `json:"internal_name"`
+			Archived     bool   `json:"archived"`
+		} `json:"achievements"`
+	} `json:"response"`
+}
+
+func (client client) GetArchivedAchievements(
+	ctx context.Context,
+	appID int,
+) (map[string]bool, error) {
+	var resp gameAchievementsResponse
+
+	err := client.sendRequestAPI(
+		ctx,
+		"IPlayerService/GetGameAchievements/v1",
+		fmt.Sprintf("appid=%d&language=english", appID),
+		&resp,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	archived := map[string]bool{}
+	for _, a := range resp.Response.Achievements {
+		if a.Archived {
+			archived[a.InternalName] = true
+		}
+	}
+
+	return archived, nil
+}
