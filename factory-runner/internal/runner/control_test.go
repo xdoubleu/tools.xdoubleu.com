@@ -233,7 +233,10 @@ func TestMenuShowsTheLingeringPullRequestsHoldingPickup(t *testing.T) {
 		line(func(s *runner.Status) { s.Lingering, s.Paused = 2, true }))
 
 	claiming := func(s *runner.Status) {
-		s.Lingering, s.Claim = 2, runner.ClaimState{Max: 1, Claiming: true}
+		s.Lingering, s.Claim = 2, runner.ClaimState{
+			Claiming: true, Reason: "", Owner: false, Draining: false, JobsOff: "",
+			Running: 0, Max: 1, Jobs: nil, Queued: runner.QueuedUnknown,
+		}
 	}
 	assert.Equal(t, "Paused: 2 lingering PRs", line(claiming))
 	assert.Contains(t, line(func(s *runner.Status) {
