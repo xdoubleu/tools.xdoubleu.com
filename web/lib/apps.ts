@@ -7,6 +7,7 @@ import {
   Factory,
   Gamepad2,
   GraduationCap,
+  ListTodo,
   BookOpen,
   type LucideIcon,
   Rss,
@@ -112,6 +113,20 @@ export const APPS: AppEntry[] = [
     description: 'What you read, play, watch and listen to, across every app.',
     group: 'Media',
     icon: Sparkles
+  },
+  {
+    id: 'todos',
+    label: 'Todos',
+    href: '/todos',
+    description: 'Tasks, projects and labels with quick add.',
+    sections: [
+      { label: 'Inbox', href: '/todos' },
+      { label: 'Today', href: '/todos/today' },
+      { label: 'Upcoming', href: '/todos/upcoming' },
+      { label: 'Lists', href: '/todos/lists' }
+    ],
+    group: 'Tools',
+    icon: ListTodo
   },
   {
     id: 'trains',
