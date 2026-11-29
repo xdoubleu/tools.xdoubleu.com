@@ -245,7 +245,9 @@ func (s *TodosService) spawnNext(
 		}
 		in.LabelIDs = append(in.LabelIDs, lid)
 	}
-	_, err := s.repo.CreateTask(ctx, userID, uuid.NullUUID{UUID: uuid.Nil, Valid: false}, in)
+	_, err := s.repo.CreateTask(
+		ctx, userID, uuid.NullUUID{UUID: uuid.Nil, Valid: false}, in,
+	)
 	return err
 }
 

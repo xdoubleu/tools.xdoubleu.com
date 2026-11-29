@@ -121,7 +121,9 @@ func TestSetTaskDone_RecurringOpensNextOccurrence(t *testing.T) {
 	require.NoError(t, err)
 
 	for range 2 { // completing twice spawns only once
-		_, err = c.SetTaskDone(ctx, &todosv1.SetTaskDoneRequest{Id: created.Task.Id, Done: true})
+		_, err = c.SetTaskDone(
+			ctx, &todosv1.SetTaskDoneRequest{Id: created.Task.Id, Done: true},
+		)
 		require.NoError(t, err)
 	}
 

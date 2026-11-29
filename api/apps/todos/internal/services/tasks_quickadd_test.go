@@ -11,7 +11,9 @@ import (
 )
 
 // 2026-05-08 is a Friday.
-var now = time.Date(2026, 5, 8, 0, 0, 0, 0, time.UTC) //nolint:gochecknoglobals //fixture
+//
+//nolint:gochecknoglobals //fixture
+var now = time.Date(2026, 5, 8, 0, 0, 0, 0, time.UTC)
 
 func day(t *testing.T, got *time.Time) string {
 	t.Helper()
@@ -78,20 +80,19 @@ func TestParseQuickAdd_Dates(t *testing.T) {
 }
 
 func TestParseQuickAdd_Recurrence(t *testing.T) {
-	cases := map[string]struct{ rule, due, human string }{
-		"Water plants every thursday":      {"weekday:4", "2026-05-14", "every thursday"},
-		"Review every first sunday":        {"monthweekday:1:0", "2026-05-03", "every first sunday"},
-		"Stretch every 3 days":             {"days:3", "2026-05-11", "every 3 days"},
-		"Report every last friday": {"monthweekday:-1:5", "2026-05-29", "every last friday"},
+	cases := []struct{ input, rule, due, human string }{
+		{"Water plants every thursday", "weekday:4", "2026-05-14", "every thursday"},
+		{"Review every first sunday", "monthweekday:1:0", "2026-06-07",
+			"every first sunday"},
+		{"Stretch every 3 days", "days:3", "2026-05-11", "every 3 days"},
+		{"Report every last friday", "monthweekday:-1:5", "2026-05-29",
+			"every last friday"},
 	}
-	for input, want := range cases {
-		p := services.ParseQuickAdd(input, now)
-		if input == "Review every first sunday" {
-			want.due = "2026-06-07"
-		}
-		assert.Equal(t, want.rule, p.RecurRule, input)
-		assert.Equal(t, want.due, day(t, p.Due), input)
-		assert.Equal(t, want.human, services.FormatRecur(p.RecurRule), input)
+	for _, c := range cases {
+		p := services.ParseQuickAdd(c.input, now)
+		assert.Equal(t, c.rule, p.RecurRule, c.input)
+		assert.Equal(t, c.due, day(t, p.Due), c.input)
+		assert.Equal(t, c.human, services.FormatRecur(p.RecurRule), c.input)
 	}
 }
 

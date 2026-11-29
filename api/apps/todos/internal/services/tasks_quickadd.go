@@ -23,12 +23,17 @@ type QuickParse struct {
 	RecurRule string
 }
 
+const (
+	p3Offset = 2
+	p4Offset = 3
+)
+
 // priorityByToken maps p1 (most urgent) to p4 onto the task priority scale.
 var priorityByToken = map[string]int{ //nolint:gochecknoglobals //constant lookup
 	"p1": models.MaxPriority,
 	"p2": models.MaxPriority - 1,
-	"p3": models.MaxPriority - 2,
-	"p4": models.MaxPriority - 3,
+	"p3": models.MaxPriority - p3Offset,
+	"p4": models.MaxPriority - p4Offset,
 }
 
 // parseDeadlineTok parses a "!<date>" token. skip is the number of extra

@@ -7,5 +7,7 @@ ADD COLUMN IF NOT EXISTS recur_rule TEXT NOT NULL DEFAULT '';
 
 -- +goose Down
 -- +goose StatementBegin
-ALTER TABLE todos.tasks DROP COLUMN IF EXISTS deadline, DROP COLUMN IF EXISTS recur_rule;
+ALTER TABLE todos.tasks
+DROP COLUMN IF EXISTS deadline,
+DROP COLUMN IF EXISTS recur_rule;
 -- +goose StatementEnd
