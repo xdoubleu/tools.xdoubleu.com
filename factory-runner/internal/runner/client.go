@@ -111,7 +111,9 @@ func (c *Client) Pair(ctx context.Context, code string) (string, string, error) 
 // 20 seconds before answering.
 func (c *Client) Heartbeat(ctx context.Context, token string) error {
 	var resp heartbeatResponse
-	req := heartbeatRequest{Version: c.Version, Repos: nil, ReposReported: false, JobsOff: ""}
+	req := heartbeatRequest{
+		Version: c.Version, Repos: nil, ReposReported: false, JobsOff: "",
+	}
 	if c.JobsOff != nil {
 		req.JobsOff = c.JobsOff()
 	}

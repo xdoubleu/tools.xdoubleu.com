@@ -225,7 +225,8 @@ func TestMenuShowsWhyJobsAreOff(t *testing.T) {
 	c.SetJobsOff("container 0.1 unsupported")
 	assert.Equal(t, "container 0.1 unsupported", c.JobsOff())
 	assert.Contains(t, c.Snapshot().Claim.Reason, "jobs off: container 0.1 unsupported")
-	assert.Contains(t, c.Snapshot().MenuLines("v", time.Now()).Status, "jobs off: container 0.1 unsupported")
+	menu := c.Snapshot().MenuLines("v", time.Now())
+	assert.Contains(t, menu.Status, "jobs off: container 0.1 unsupported")
 
 	c.SetJobsOff("")
 	assert.Empty(t, c.JobsOff())

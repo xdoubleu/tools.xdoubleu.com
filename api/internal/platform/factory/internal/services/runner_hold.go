@@ -31,9 +31,8 @@ func (s *JobService) HoldHeartbeat(
 	if err := s.runners.Touch(ctx, runnerID, version, repos, reported); err != nil {
 		return 0, err
 	}
-	if err := s.runners.SetJobsOff(ctx, runnerID, jobsOff); err != nil {
-		return 0, err
-	}
+	// A failed note must not fail the heartbeat that keeps the runner online.
+	_ = s.runners.SetJobsOff(ctx, runnerID, jobsOff)
 	timer := time.NewTimer(hold)
 	defer timer.Stop()
 	select {
