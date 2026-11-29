@@ -155,6 +155,13 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 	`"Feature gate: mutation=pass, review=pass". If the sandbox cannot run ` +
 	`it, write "Feature gate: mutation=skipped, review=skipped (<why>)"; CI ` +
 	`then blocks the merge for the owner. ` +
+	`Also add a line "Verify: owner: <steps>" when the owner must test it ` +
+	`by hand, "Verify: review" for a refactor or anything else the owner ` +
+	`reads in the pull request, or "Verify: auto: job" (a later job's ` +
+	`passing gates prove it, as for a sandbox fix), "Verify: auto: deploy" ` +
+	`or "Verify: auto: routine:<name>" when automation proves it; the ` +
+	`board closes an auto task itself once it sees that signal. Anything ` +
+	`user-visible is owner or review. ` +
 	`If the problem the task reports no longer reproduces (re-run the ` +
 	`reported check first, whatever the task body says), there is nothing to ` +
 	`commit: comment the evidence with factory_comment_task, move the task to ` +
