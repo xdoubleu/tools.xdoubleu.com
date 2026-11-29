@@ -1,4 +1,3 @@
-import React from 'react'
 import { create } from '@bufbuild/protobuf'
 import { render, screen } from '@testing-library/react'
 import { GetUnhealthyFeedsResponseSchema } from '@/lib/gen/feeds/v1/feeds_pb'

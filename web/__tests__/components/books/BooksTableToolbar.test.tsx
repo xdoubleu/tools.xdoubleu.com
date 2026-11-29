@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 import BooksTableToolbar, { type LibraryFilters } from '@/components/books/BooksTableToolbar'
 import { ALL_COLUMNS } from '@/components/books/booksTableColumns'

@@ -1,4 +1,3 @@
-import React from 'react'
 let mockListParam = ''
 const mockReplace = vi.fn()
 const mockPush = vi.fn()
