@@ -69,7 +69,7 @@ func acpRunner(t *testing.T, agent *acptest.Agent, notes io.Writer) *ward.Runner
 		},
 		StateDir: t.TempDir(), TempDir: t.TempDir(), Git: ward.HostGit, GitEnv: nil, GH: nil,
 		NewProxy: newProxy, In: nil, Out: io.Discard, Notes: notes, Terminal: false,
-		Ask: nil, Now: nil, Credentials: nil,
+		Ask: nil, Now: nil, Credentials: nil, MCPLogin: nil,
 	}
 }
 

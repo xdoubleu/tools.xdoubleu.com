@@ -896,7 +896,8 @@ func (r *JobRunner) deviceMCP(
 	case len(missing) > 0:
 		slices.Sort(missing)
 		note = "MCP servers not signed in, so the job ran without them: " +
-			strings.Join(missing, ", ") + " (wardcase mcp login <name>)"
+			strings.Join(missing, ", ") +
+			" (sign in from the runner's menu bar, or wardcase mcp login <name>)"
 		r.Log.Warn("device MCP servers not signed in", "job", job.ID, "servers", missing)
 	}
 	names := make([]string, 0, len(servers))

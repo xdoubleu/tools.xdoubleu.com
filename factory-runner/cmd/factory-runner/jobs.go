@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"time"
 
 	"tools.xdoubleu.com/factory-runner/internal/runner"
 	"tools.xdoubleu.com/wardcase/session"
@@ -85,7 +86,7 @@ func newJobRunner(
 		ClaudeToken:   storedSecret(a.secrets, runner.SecretClaude),
 		OpenRouterKey: storedSecret(a.secrets, runner.SecretOpenRouter),
 		AuthorEmail:   cfg.BotEmail,
-		MCP:           session.JobMCPServers,
+		MCP:           deviceMCP,
 		Sessions:      runner.NewSessionAPI,
 		OnLimit:       a.onLimit,
 		Proxy: func(
@@ -215,4 +216,15 @@ func ensureImage(ctx context.Context, cfg runner.Config, exec runner.Execer) err
 // storedSecret reads a stored credential afresh on each call.
 func storedSecret(secrets runner.SecretStore, name string) func() (string, error) {
 	return func() (string, error) { return secrets.GetSecret(name) }
+}
+
+// mcpCheckTimeout bounds the sign-in check of the device's MCP servers at job start.
+const mcpCheckTimeout = time.Minute
+
+// deviceMCP is the MCP servers a job gets: the signed-in ones marked for jobs, and
+// the names of those it must run without.
+func deviceMCP() ([]runner.MCPServer, []string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), mcpCheckTimeout)
+	defer cancel()
+	return session.JobMCPServers(ctx)
 }

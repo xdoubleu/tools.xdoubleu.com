@@ -159,7 +159,7 @@ func newFixture(t *testing.T, overflow string, answer bool) *fixture {
 			f.asked = append(f.asked, q)
 			return answer
 		},
-		Now: nil, Credentials: nil,
+		Now: nil, Credentials: nil, MCPLogin: nil,
 	}
 	return f
 }
