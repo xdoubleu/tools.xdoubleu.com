@@ -36,6 +36,8 @@ a job watches its own PR only while it runs.
 - **Auto pickup waits on a lingering PR.** `pickUp` queues no new Ready task for a
   repo with a lingering PR that has no failed fix at its head; unblock jobs and
   chats are not gated. A PR given up on is ignored until its head changes.
+- **The gate is shown.** `ListTasks` and the runner `Heartbeat` carry the count of PRs
+  holding pickup; the board banners it and the menu bar reads "Paused: 2 lingering PRs".
 
 ## Alternatives considered
 

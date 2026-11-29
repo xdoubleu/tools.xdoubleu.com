@@ -38,6 +38,8 @@ type Board struct {
 	// LimitedUntil is nil when the model is not rate limited.
 	LimitedUntil *time.Time
 	QueueStalled bool
+	// LingeringGate counts the lingering pull requests holding auto pickup.
+	LingeringGate int
 }
 
 // TaskDetail is a task with everything shown beside it.
@@ -175,8 +177,10 @@ func (b *BoardService) ListTasks(
 	// The hints below are optional: if one cannot be read, the board still loads.
 	until, _ := b.jobs.ActiveLimit(ctx)
 	stalled, _ := b.jobs.Stalled(ctx)
+	gate, _ := b.jobs.LingeringGate(ctx)
 	return &Board{
 		Tasks: tasks, PickupPaused: paused, LimitedUntil: until, QueueStalled: stalled,
+		LingeringGate: gate,
 	}, nil
 }
 

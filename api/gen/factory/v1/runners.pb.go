@@ -575,9 +575,11 @@ type HeartbeatResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Jobs queued and unclaimed when the hold ended: work a runner with a free slot
 	// would take, for its stall watchdog.
-	QueuedJobs    int32 `protobuf:"varint,1,opt,name=queued_jobs,json=queuedJobs,proto3" json:"queued_jobs,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	QueuedJobs int32 `protobuf:"varint,1,opt,name=queued_jobs,json=queuedJobs,proto3" json:"queued_jobs,omitempty"`
+	// Lingering pull requests holding auto pickup, for the menu bar.
+	LingeringPullRequests int32 `protobuf:"varint,2,opt,name=lingering_pull_requests,json=lingeringPullRequests,proto3" json:"lingering_pull_requests,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *HeartbeatResponse) Reset() {
@@ -613,6 +615,13 @@ func (*HeartbeatResponse) Descriptor() ([]byte, []int) {
 func (x *HeartbeatResponse) GetQueuedJobs() int32 {
 	if x != nil {
 		return x.QueuedJobs
+	}
+	return 0
+}
+
+func (x *HeartbeatResponse) GetLingeringPullRequests() int32 {
+	if x != nil {
+		return x.LingeringPullRequests
 	}
 	return 0
 }
@@ -1985,10 +1994,11 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\x10HeartbeatRequest\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\tR\aversion\x12\x14\n" +
 	"\x05repos\x18\x02 \x03(\tR\x05repos\x12%\n" +
-	"\x0erepos_reported\x18\x03 \x01(\bR\rreposReported\"4\n" +
+	"\x0erepos_reported\x18\x03 \x01(\bR\rreposReported\"l\n" +
 	"\x11HeartbeatResponse\x12\x1f\n" +
 	"\vqueued_jobs\x18\x01 \x01(\x05R\n" +
-	"queuedJobs\"\xf0\x03\n" +
+	"queuedJobs\x126\n" +
+	"\x17lingering_pull_requests\x18\x02 \x01(\x05R\x15lingeringPullRequests\"\xf0\x03\n" +
 	"\n" +
 	"ClaimedJob\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +

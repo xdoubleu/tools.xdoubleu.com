@@ -218,6 +218,10 @@ func (h *runnerHandler) Heartbeat(
 	if err != nil {
 		return nil, present.MapError(err)
 	}
-	//nolint:gosec // a count of jobs fits an int32
-	return &factoryv1.HeartbeatResponse{QueuedJobs: int32(queued)}, nil
+	// Optional: the heartbeat that keeps the runner online must not fail on it.
+	gate, _ := h.app.Services.Jobs.LingeringGate(ctx)
+	//nolint:gosec // a count fits an int32
+	return &factoryv1.HeartbeatResponse{
+		QueuedJobs: int32(queued), LingeringPullRequests: int32(gate),
+	}, nil
 }
