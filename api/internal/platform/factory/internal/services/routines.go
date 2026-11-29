@@ -264,7 +264,7 @@ func (s *JobService) requeueLimitedRoutine(ctx context.Context, job *models.Job)
 const githubAuthor = "system:github"
 
 // RedPRRoutine is the routine a failed CI run queues.
-const RedPRRoutine = "red-pr-repair"
+const RedPRRoutine = models.RedPRRoutine
 
 // FailedRun is a CI run that finished red, from a workflow_run event.
 type FailedRun struct {

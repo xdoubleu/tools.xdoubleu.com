@@ -13,7 +13,7 @@ its own work ([ADR-0041](adr-0041-factory-runner-pairing.md)).
 
 ## Decision
 
-- **A `jobs` table is the queue.** A human admin's Run adds a row and moves the task to In progress; the oldest queued row is claimed first, one unfinished job per task, and a runner holds at most its `max_jobs`. Stop cancels a job; the runner learns it must stop from its next check-in.
+- **A `jobs` table is the queue.** A human admin's Run adds a row and moves the task to In progress; unblock jobs (a conflict or red-PR fix, a usage-limit continuation) are claimed before task and routine jobs, then the oldest queued row first, one unfinished job per task, and a runner holds at most its `max_jobs`. Stop cancels a job; the runner learns it must stop from its next check-in.
 - **The runner pulls.** A claim is a long-held request ([ADR-0017](adr-0017-long-request-handler-deadlines.md)) and a periodic check-in keeps a job alive, so the Mac accepts no inbound connection.
 - **The prompt is frozen at Run** from the task and the Run text (the repo's own AGENTS.md carries the rest); agent comments never enter it. A task whose title or body holds unrendered text (an HTML comment, an invisible character) can't be run or moved to Ready, since an agent could have written text the owner never saw.
 - **Five minutes of silence is lost**, and the task moves to Needs you. No server timer runs: the sweep runs on a claim and when the board is read.

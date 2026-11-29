@@ -33,6 +33,15 @@ const (
 	JobKindChat JobKind = "chat"
 )
 
+const (
+	// ConflictAuthor creates the jobs that fix a lingering pull request of a task.
+	ConflictAuthor = "system:conflict"
+	// LimitRequeueAuthor creates the jobs that continue a task after a usage limit.
+	LimitRequeueAuthor = "system:limit-requeue"
+	// RedPRRoutine is the routine that repairs a red or lingering pull request.
+	RedPRRoutine = "red-pr-repair"
+)
+
 // Job is one run of a harness on a task, on the runner's Mac.
 type Job struct {
 	ID uuid.UUID
