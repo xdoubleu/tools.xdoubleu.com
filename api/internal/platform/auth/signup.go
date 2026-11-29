@@ -81,7 +81,7 @@ func (service *LocalService) RequestSignUp(
 	if _, err := service.usersStore.GetUserByEmail(ctx, email); err == nil {
 		return nil
 	}
-	token, err := generateOpaqueToken(refreshTokenBytes)
+	token, err := generateOpaqueToken()
 	if err != nil {
 		return nil //nolint:nilerr //deliberately not revealing account existence
 	}
