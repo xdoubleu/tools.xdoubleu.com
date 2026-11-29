@@ -284,8 +284,9 @@ func TestARoutineTheUsageLimitStoppedIsQueuedAgain(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	again := env.claim(t)
-	require.NotNil(t, again, "the limited run is queued again")
-	assert.Equal(t, "noop", again.Routine)
-	assert.NotEqual(t, claimed.Id, again.Id)
+	list := env.routines(t)
+	require.Len(t, list, 1)
+	require.NotNil(t, list[0].LastJob)
+	assert.NotEqual(t, claimed.Id, list[0].LastJob.Id, "the limited run is queued again")
+	assert.Equal(t, factoryv1.JobStatus_JOB_STATUS_QUEUED, list[0].LastJob.Status)
 }
