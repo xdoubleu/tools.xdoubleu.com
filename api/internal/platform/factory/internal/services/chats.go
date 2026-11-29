@@ -502,8 +502,8 @@ func (s *ChatService) ForRunner(
 
 // End is the pinned runner closing a session it ran: it stops one that is still
 // going, which the runner does when its harness died, and adds the report of what
-// the session left behind to what a person's stop kept. It returns the stopped
-// session when it stopped one.
+// the session left behind to what a person's stop kept. It returns the session as
+// it stands, whose KeepsWorktree tells the runner whether to remove the worktree.
 func (s *ChatService) End(
 	ctx context.Context,
 	runnerID, id uuid.UUID,
@@ -525,7 +525,23 @@ func (s *ChatService) End(
 		// Stopped meanwhile: the report is added to the person's.
 	}
 	if report == "" {
-		return nil, nil //nolint:nilnil // nothing to add
+		return session, nil
 	}
-	return nil, s.chats.AppendReport(ctx, id, report)
+	return session, s.chats.AppendReport(ctx, id, report)
+}
+
+// maxStoppedQuery bounds one Stopped call.
+const maxStoppedQuery = 500
+
+// Stopped returns the stopped sessions among ids that are pinned to the runner,
+// for it to remove the worktrees of chats closed while paused.
+func (s *ChatService) Stopped(
+	ctx context.Context,
+	runnerID uuid.UUID,
+	ids []uuid.UUID,
+) ([]models.ChatSession, error) {
+	if len(ids) > maxStoppedQuery {
+		return nil, badRequest("too many chat ids")
+	}
+	return s.chats.StoppedAmong(ctx, runnerID, ids)
 }

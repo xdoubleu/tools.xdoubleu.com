@@ -1556,7 +1556,10 @@ func (x *EndChatRequest) GetReport() string {
 }
 
 type EndChatResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The chat belongs to a task, so its worktree stays; otherwise the runner
+	// removes it now that the report is stored.
+	KeepWorktree  bool `protobuf:"varint,1,opt,name=keep_worktree,json=keepWorktree,proto3" json:"keep_worktree,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1591,6 +1594,156 @@ func (*EndChatResponse) Descriptor() ([]byte, []int) {
 	return file_factory_v1_runners_proto_rawDescGZIP(), []int{25}
 }
 
+func (x *EndChatResponse) GetKeepWorktree() bool {
+	if x != nil {
+		return x.KeepWorktree
+	}
+	return false
+}
+
+// Of the chats whose paused state the runner keeps, the ones since closed, whose
+// worktree it can remove unless it is kept. At most 500 ids; ids of other runners'
+// chats and unknown ones are left out.
+type ListStoppedChatsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ChatIds       []string               `protobuf:"bytes,1,rep,name=chat_ids,json=chatIds,proto3" json:"chat_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListStoppedChatsRequest) Reset() {
+	*x = ListStoppedChatsRequest{}
+	mi := &file_factory_v1_runners_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListStoppedChatsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListStoppedChatsRequest) ProtoMessage() {}
+
+func (x *ListStoppedChatsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_runners_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListStoppedChatsRequest.ProtoReflect.Descriptor instead.
+func (*ListStoppedChatsRequest) Descriptor() ([]byte, []int) {
+	return file_factory_v1_runners_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *ListStoppedChatsRequest) GetChatIds() []string {
+	if x != nil {
+		return x.ChatIds
+	}
+	return nil
+}
+
+type StoppedChat struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ChatId        string                 `protobuf:"bytes,1,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
+	KeepWorktree  bool                   `protobuf:"varint,2,opt,name=keep_worktree,json=keepWorktree,proto3" json:"keep_worktree,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StoppedChat) Reset() {
+	*x = StoppedChat{}
+	mi := &file_factory_v1_runners_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StoppedChat) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StoppedChat) ProtoMessage() {}
+
+func (x *StoppedChat) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_runners_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StoppedChat.ProtoReflect.Descriptor instead.
+func (*StoppedChat) Descriptor() ([]byte, []int) {
+	return file_factory_v1_runners_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *StoppedChat) GetChatId() string {
+	if x != nil {
+		return x.ChatId
+	}
+	return ""
+}
+
+func (x *StoppedChat) GetKeepWorktree() bool {
+	if x != nil {
+		return x.KeepWorktree
+	}
+	return false
+}
+
+type ListStoppedChatsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Chats         []*StoppedChat         `protobuf:"bytes,1,rep,name=chats,proto3" json:"chats,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListStoppedChatsResponse) Reset() {
+	*x = ListStoppedChatsResponse{}
+	mi := &file_factory_v1_runners_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListStoppedChatsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListStoppedChatsResponse) ProtoMessage() {}
+
+func (x *ListStoppedChatsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_runners_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListStoppedChatsResponse.ProtoReflect.Descriptor instead.
+func (*ListStoppedChatsResponse) Descriptor() ([]byte, []int) {
+	return file_factory_v1_runners_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *ListStoppedChatsResponse) GetChats() []*StoppedChat {
+	if x != nil {
+		return x.Chats
+	}
+	return nil
+}
+
 // Of the tasks the runner keeps session state for, the ones that are Done or no
 // longer exist, whose state it can delete. At most 500 ids; unknown ids count as
 // gone.
@@ -1603,7 +1756,7 @@ type ListFinishedTasksRequest struct {
 
 func (x *ListFinishedTasksRequest) Reset() {
 	*x = ListFinishedTasksRequest{}
-	mi := &file_factory_v1_runners_proto_msgTypes[26]
+	mi := &file_factory_v1_runners_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1615,7 +1768,7 @@ func (x *ListFinishedTasksRequest) String() string {
 func (*ListFinishedTasksRequest) ProtoMessage() {}
 
 func (x *ListFinishedTasksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_runners_proto_msgTypes[26]
+	mi := &file_factory_v1_runners_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1628,7 +1781,7 @@ func (x *ListFinishedTasksRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFinishedTasksRequest.ProtoReflect.Descriptor instead.
 func (*ListFinishedTasksRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_runners_proto_rawDescGZIP(), []int{26}
+	return file_factory_v1_runners_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ListFinishedTasksRequest) GetTaskIds() []string {
@@ -1647,7 +1800,7 @@ type ListFinishedTasksResponse struct {
 
 func (x *ListFinishedTasksResponse) Reset() {
 	*x = ListFinishedTasksResponse{}
-	mi := &file_factory_v1_runners_proto_msgTypes[27]
+	mi := &file_factory_v1_runners_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1659,7 +1812,7 @@ func (x *ListFinishedTasksResponse) String() string {
 func (*ListFinishedTasksResponse) ProtoMessage() {}
 
 func (x *ListFinishedTasksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_runners_proto_msgTypes[27]
+	mi := &file_factory_v1_runners_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1672,7 +1825,7 @@ func (x *ListFinishedTasksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFinishedTasksResponse.ProtoReflect.Descriptor instead.
 func (*ListFinishedTasksResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_runners_proto_rawDescGZIP(), []int{27}
+	return file_factory_v1_runners_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ListFinishedTasksResponse) GetTaskIds() []string {
@@ -1695,7 +1848,7 @@ type GetPushTokenRequest struct {
 
 func (x *GetPushTokenRequest) Reset() {
 	*x = GetPushTokenRequest{}
-	mi := &file_factory_v1_runners_proto_msgTypes[28]
+	mi := &file_factory_v1_runners_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1707,7 +1860,7 @@ func (x *GetPushTokenRequest) String() string {
 func (*GetPushTokenRequest) ProtoMessage() {}
 
 func (x *GetPushTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_runners_proto_msgTypes[28]
+	mi := &file_factory_v1_runners_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1720,7 +1873,7 @@ func (x *GetPushTokenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPushTokenRequest.ProtoReflect.Descriptor instead.
 func (*GetPushTokenRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_runners_proto_rawDescGZIP(), []int{28}
+	return file_factory_v1_runners_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *GetPushTokenRequest) GetJobId() string {
@@ -1741,7 +1894,7 @@ type GetPushTokenResponse struct {
 
 func (x *GetPushTokenResponse) Reset() {
 	*x = GetPushTokenResponse{}
-	mi := &file_factory_v1_runners_proto_msgTypes[29]
+	mi := &file_factory_v1_runners_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1753,7 +1906,7 @@ func (x *GetPushTokenResponse) String() string {
 func (*GetPushTokenResponse) ProtoMessage() {}
 
 func (x *GetPushTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_runners_proto_msgTypes[29]
+	mi := &file_factory_v1_runners_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1766,7 +1919,7 @@ func (x *GetPushTokenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPushTokenResponse.ProtoReflect.Descriptor instead.
 func (*GetPushTokenResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_runners_proto_rawDescGZIP(), []int{29}
+	return file_factory_v1_runners_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *GetPushTokenResponse) GetToken() string {
@@ -1899,8 +2052,16 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\x13CompleteJobResponse\"A\n" +
 	"\x0eEndChatRequest\x12\x17\n" +
 	"\achat_id\x18\x01 \x01(\tR\x06chatId\x12\x16\n" +
-	"\x06report\x18\x02 \x01(\tR\x06report\"\x11\n" +
-	"\x0fEndChatResponse\"5\n" +
+	"\x06report\x18\x02 \x01(\tR\x06report\"6\n" +
+	"\x0fEndChatResponse\x12#\n" +
+	"\rkeep_worktree\x18\x01 \x01(\bR\fkeepWorktree\"4\n" +
+	"\x17ListStoppedChatsRequest\x12\x19\n" +
+	"\bchat_ids\x18\x01 \x03(\tR\achatIds\"K\n" +
+	"\vStoppedChat\x12\x17\n" +
+	"\achat_id\x18\x01 \x01(\tR\x06chatId\x12#\n" +
+	"\rkeep_worktree\x18\x02 \x01(\bR\fkeepWorktree\"I\n" +
+	"\x18ListStoppedChatsResponse\x12-\n" +
+	"\x05chats\x18\x01 \x03(\v2\x17.factory.v1.StoppedChatR\x05chats\"5\n" +
 	"\x18ListFinishedTasksRequest\x12\x19\n" +
 	"\btask_ids\x18\x01 \x03(\tR\ataskIds\"6\n" +
 	"\x19ListFinishedTasksResponse\x12\x19\n" +
@@ -1914,7 +2075,7 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\x12RunnerAdminService\x12N\n" +
 	"\vListRunners\x12\x1e.factory.v1.ListRunnersRequest\x1a\x1f.factory.v1.ListRunnersResponse\x12Q\n" +
 	"\fCreateRunner\x12\x1f.factory.v1.CreateRunnerRequest\x1a .factory.v1.CreateRunnerResponse\x12Q\n" +
-	"\fRevokeRunner\x12\x1f.factory.v1.RevokeRunnerRequest\x1a .factory.v1.RevokeRunnerResponse2\x9a\x06\n" +
+	"\fRevokeRunner\x12\x1f.factory.v1.RevokeRunnerRequest\x1a .factory.v1.RevokeRunnerResponse2\xf9\x06\n" +
 	"\rRunnerService\x129\n" +
 	"\x04Pair\x12\x17.factory.v1.PairRequest\x1a\x18.factory.v1.PairResponse\x12H\n" +
 	"\tHeartbeat\x12\x1c.factory.v1.HeartbeatRequest\x1a\x1d.factory.v1.HeartbeatResponse\x12E\n" +
@@ -1925,7 +2086,8 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\rAddJobComment\x12 .factory.v1.AddJobCommentRequest\x1a!.factory.v1.AddJobCommentResponse\x12N\n" +
 	"\vCompleteJob\x12\x1e.factory.v1.CompleteJobRequest\x1a\x1f.factory.v1.CompleteJobResponse\x12B\n" +
 	"\aEndChat\x12\x1a.factory.v1.EndChatRequest\x1a\x1b.factory.v1.EndChatResponse\x12`\n" +
-	"\x11ListFinishedTasks\x12$.factory.v1.ListFinishedTasksRequest\x1a%.factory.v1.ListFinishedTasksResponseB-Z+tools.xdoubleu.com/gen/factory/v1;factoryv1b\x06proto3"
+	"\x11ListFinishedTasks\x12$.factory.v1.ListFinishedTasksRequest\x1a%.factory.v1.ListFinishedTasksResponse\x12]\n" +
+	"\x10ListStoppedChats\x12#.factory.v1.ListStoppedChatsRequest\x1a$.factory.v1.ListStoppedChatsResponseB-Z+tools.xdoubleu.com/gen/factory/v1;factoryv1b\x06proto3"
 
 var (
 	file_factory_v1_runners_proto_rawDescOnce sync.Once
@@ -1939,7 +2101,7 @@ func file_factory_v1_runners_proto_rawDescGZIP() []byte {
 	return file_factory_v1_runners_proto_rawDescData
 }
 
-var file_factory_v1_runners_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
+var file_factory_v1_runners_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
 var file_factory_v1_runners_proto_goTypes = []any{
 	(*Runner)(nil),                    // 0: factory.v1.Runner
 	(*ListRunnersRequest)(nil),        // 1: factory.v1.ListRunnersRequest
@@ -1967,52 +2129,58 @@ var file_factory_v1_runners_proto_goTypes = []any{
 	(*CompleteJobResponse)(nil),       // 23: factory.v1.CompleteJobResponse
 	(*EndChatRequest)(nil),            // 24: factory.v1.EndChatRequest
 	(*EndChatResponse)(nil),           // 25: factory.v1.EndChatResponse
-	(*ListFinishedTasksRequest)(nil),  // 26: factory.v1.ListFinishedTasksRequest
-	(*ListFinishedTasksResponse)(nil), // 27: factory.v1.ListFinishedTasksResponse
-	(*GetPushTokenRequest)(nil),       // 28: factory.v1.GetPushTokenRequest
-	(*GetPushTokenResponse)(nil),      // 29: factory.v1.GetPushTokenResponse
-	(Harness)(0),                      // 30: factory.v1.Harness
+	(*ListStoppedChatsRequest)(nil),   // 26: factory.v1.ListStoppedChatsRequest
+	(*StoppedChat)(nil),               // 27: factory.v1.StoppedChat
+	(*ListStoppedChatsResponse)(nil),  // 28: factory.v1.ListStoppedChatsResponse
+	(*ListFinishedTasksRequest)(nil),  // 29: factory.v1.ListFinishedTasksRequest
+	(*ListFinishedTasksResponse)(nil), // 30: factory.v1.ListFinishedTasksResponse
+	(*GetPushTokenRequest)(nil),       // 31: factory.v1.GetPushTokenRequest
+	(*GetPushTokenResponse)(nil),      // 32: factory.v1.GetPushTokenResponse
+	(Harness)(0),                      // 33: factory.v1.Harness
 }
 var file_factory_v1_runners_proto_depIdxs = []int32{
 	0,  // 0: factory.v1.ListRunnersResponse.runners:type_name -> factory.v1.Runner
 	0,  // 1: factory.v1.CreateRunnerResponse.runner:type_name -> factory.v1.Runner
 	0,  // 2: factory.v1.RevokeRunnerResponse.runner:type_name -> factory.v1.Runner
-	30, // 3: factory.v1.ClaimJobRequest.harness:type_name -> factory.v1.Harness
+	33, // 3: factory.v1.ClaimJobRequest.harness:type_name -> factory.v1.Harness
 	11, // 4: factory.v1.ClaimJobResponse.job:type_name -> factory.v1.ClaimedJob
 	16, // 5: factory.v1.AppendJobEventsRequest.lines:type_name -> factory.v1.JobLine
 	22, // 6: factory.v1.CompleteJobRequest.timings:type_name -> factory.v1.JobTimings
-	30, // 7: factory.v1.CompleteJobRequest.finished_harness:type_name -> factory.v1.Harness
-	1,  // 8: factory.v1.RunnerAdminService.ListRunners:input_type -> factory.v1.ListRunnersRequest
-	3,  // 9: factory.v1.RunnerAdminService.CreateRunner:input_type -> factory.v1.CreateRunnerRequest
-	5,  // 10: factory.v1.RunnerAdminService.RevokeRunner:input_type -> factory.v1.RevokeRunnerRequest
-	7,  // 11: factory.v1.RunnerService.Pair:input_type -> factory.v1.PairRequest
-	9,  // 12: factory.v1.RunnerService.Heartbeat:input_type -> factory.v1.HeartbeatRequest
-	12, // 13: factory.v1.RunnerService.ClaimJob:input_type -> factory.v1.ClaimJobRequest
-	14, // 14: factory.v1.RunnerService.CheckIn:input_type -> factory.v1.CheckInRequest
-	17, // 15: factory.v1.RunnerService.AppendJobEvents:input_type -> factory.v1.AppendJobEventsRequest
-	28, // 16: factory.v1.RunnerService.GetPushToken:input_type -> factory.v1.GetPushTokenRequest
-	19, // 17: factory.v1.RunnerService.AddJobComment:input_type -> factory.v1.AddJobCommentRequest
-	21, // 18: factory.v1.RunnerService.CompleteJob:input_type -> factory.v1.CompleteJobRequest
-	24, // 19: factory.v1.RunnerService.EndChat:input_type -> factory.v1.EndChatRequest
-	26, // 20: factory.v1.RunnerService.ListFinishedTasks:input_type -> factory.v1.ListFinishedTasksRequest
-	2,  // 21: factory.v1.RunnerAdminService.ListRunners:output_type -> factory.v1.ListRunnersResponse
-	4,  // 22: factory.v1.RunnerAdminService.CreateRunner:output_type -> factory.v1.CreateRunnerResponse
-	6,  // 23: factory.v1.RunnerAdminService.RevokeRunner:output_type -> factory.v1.RevokeRunnerResponse
-	8,  // 24: factory.v1.RunnerService.Pair:output_type -> factory.v1.PairResponse
-	10, // 25: factory.v1.RunnerService.Heartbeat:output_type -> factory.v1.HeartbeatResponse
-	13, // 26: factory.v1.RunnerService.ClaimJob:output_type -> factory.v1.ClaimJobResponse
-	15, // 27: factory.v1.RunnerService.CheckIn:output_type -> factory.v1.CheckInResponse
-	18, // 28: factory.v1.RunnerService.AppendJobEvents:output_type -> factory.v1.AppendJobEventsResponse
-	29, // 29: factory.v1.RunnerService.GetPushToken:output_type -> factory.v1.GetPushTokenResponse
-	20, // 30: factory.v1.RunnerService.AddJobComment:output_type -> factory.v1.AddJobCommentResponse
-	23, // 31: factory.v1.RunnerService.CompleteJob:output_type -> factory.v1.CompleteJobResponse
-	25, // 32: factory.v1.RunnerService.EndChat:output_type -> factory.v1.EndChatResponse
-	27, // 33: factory.v1.RunnerService.ListFinishedTasks:output_type -> factory.v1.ListFinishedTasksResponse
-	21, // [21:34] is the sub-list for method output_type
-	8,  // [8:21] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	33, // 7: factory.v1.CompleteJobRequest.finished_harness:type_name -> factory.v1.Harness
+	27, // 8: factory.v1.ListStoppedChatsResponse.chats:type_name -> factory.v1.StoppedChat
+	1,  // 9: factory.v1.RunnerAdminService.ListRunners:input_type -> factory.v1.ListRunnersRequest
+	3,  // 10: factory.v1.RunnerAdminService.CreateRunner:input_type -> factory.v1.CreateRunnerRequest
+	5,  // 11: factory.v1.RunnerAdminService.RevokeRunner:input_type -> factory.v1.RevokeRunnerRequest
+	7,  // 12: factory.v1.RunnerService.Pair:input_type -> factory.v1.PairRequest
+	9,  // 13: factory.v1.RunnerService.Heartbeat:input_type -> factory.v1.HeartbeatRequest
+	12, // 14: factory.v1.RunnerService.ClaimJob:input_type -> factory.v1.ClaimJobRequest
+	14, // 15: factory.v1.RunnerService.CheckIn:input_type -> factory.v1.CheckInRequest
+	17, // 16: factory.v1.RunnerService.AppendJobEvents:input_type -> factory.v1.AppendJobEventsRequest
+	31, // 17: factory.v1.RunnerService.GetPushToken:input_type -> factory.v1.GetPushTokenRequest
+	19, // 18: factory.v1.RunnerService.AddJobComment:input_type -> factory.v1.AddJobCommentRequest
+	21, // 19: factory.v1.RunnerService.CompleteJob:input_type -> factory.v1.CompleteJobRequest
+	24, // 20: factory.v1.RunnerService.EndChat:input_type -> factory.v1.EndChatRequest
+	29, // 21: factory.v1.RunnerService.ListFinishedTasks:input_type -> factory.v1.ListFinishedTasksRequest
+	26, // 22: factory.v1.RunnerService.ListStoppedChats:input_type -> factory.v1.ListStoppedChatsRequest
+	2,  // 23: factory.v1.RunnerAdminService.ListRunners:output_type -> factory.v1.ListRunnersResponse
+	4,  // 24: factory.v1.RunnerAdminService.CreateRunner:output_type -> factory.v1.CreateRunnerResponse
+	6,  // 25: factory.v1.RunnerAdminService.RevokeRunner:output_type -> factory.v1.RevokeRunnerResponse
+	8,  // 26: factory.v1.RunnerService.Pair:output_type -> factory.v1.PairResponse
+	10, // 27: factory.v1.RunnerService.Heartbeat:output_type -> factory.v1.HeartbeatResponse
+	13, // 28: factory.v1.RunnerService.ClaimJob:output_type -> factory.v1.ClaimJobResponse
+	15, // 29: factory.v1.RunnerService.CheckIn:output_type -> factory.v1.CheckInResponse
+	18, // 30: factory.v1.RunnerService.AppendJobEvents:output_type -> factory.v1.AppendJobEventsResponse
+	32, // 31: factory.v1.RunnerService.GetPushToken:output_type -> factory.v1.GetPushTokenResponse
+	20, // 32: factory.v1.RunnerService.AddJobComment:output_type -> factory.v1.AddJobCommentResponse
+	23, // 33: factory.v1.RunnerService.CompleteJob:output_type -> factory.v1.CompleteJobResponse
+	25, // 34: factory.v1.RunnerService.EndChat:output_type -> factory.v1.EndChatResponse
+	30, // 35: factory.v1.RunnerService.ListFinishedTasks:output_type -> factory.v1.ListFinishedTasksResponse
+	28, // 36: factory.v1.RunnerService.ListStoppedChats:output_type -> factory.v1.ListStoppedChatsResponse
+	23, // [23:37] is the sub-list for method output_type
+	9,  // [9:23] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_factory_v1_runners_proto_init() }
@@ -2027,7 +2195,7 @@ func file_factory_v1_runners_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_factory_v1_runners_proto_rawDesc), len(file_factory_v1_runners_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   30,
+			NumMessages:   33,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

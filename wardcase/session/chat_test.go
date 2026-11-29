@@ -217,3 +217,33 @@ func TestAPausedChatReopensOnItsWorktree(t *testing.T) {
 	})
 	require.Error(t, err)
 }
+
+func TestADiscardedChatLosesItsWorktreeAndBranch(t *testing.T) {
+	origin := t.TempDir()
+	git(t, origin, "init", "-q", "-b", "main")
+	require.NoError(t, os.WriteFile(filepath.Join(origin, "a.txt"), nil, 0o600))
+	git(t, origin, "add", ".")
+	git(t, origin, "commit", "-q", "-m", "init")
+
+	r := session.New(session.Options{
+		Marketplaces: nil,
+		Credentials:  nil, CredentialProvider: nil,
+		Box:      &seqBox{agents: []*acptest.Agent{acptest.New()}, opened: 0},
+		Secrets:  secrets{"openrouter": "or"},
+		StateDir: t.TempDir(), TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
+	})
+	ctx := context.Background()
+	chat, err := r.Start(ctx, session.ChatRequest{
+		URL: origin, Base: "main", Branch: "agent/chat", Token: "",
+		Harness: session.OpenCode, OpenCodeModel: "vendor/model", Board: nil,
+		MCP: nil, Order: nil, OnEvent: nil,
+	})
+	require.NoError(t, err)
+	paused := chat.Pause(ctx)
+	require.NoError(t, os.WriteFile(filepath.Join(paused.Path, "dirty.txt"), nil, 0o600))
+
+	require.NoError(t, r.Discard(ctx, paused.Path))
+
+	assert.NoDirExists(t, paused.Path)
+	require.NoError(t, r.Discard(ctx, paused.Path), "a second discard is a no-op")
+}
