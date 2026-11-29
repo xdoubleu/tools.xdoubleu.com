@@ -41,6 +41,11 @@ type mcpJobArgs struct {
 	Tail  int    `json:"tail,omitempty" jsonschema:"how many of the job's last log events to return; default 50, at most 200"`
 }
 
+//nolint:lll // struct tags can't wrap
+type mcpJobStatsArgs struct {
+	Days int `json:"days,omitempty" jsonschema:"window in days, by job creation; default 7, at most 90"`
+}
+
 type mcpTaskArgs struct {
 	ID string `json:"id" jsonschema:"task id, such as T-142"`
 }
@@ -150,6 +155,11 @@ func Register(srv *mcp.Server, svc *services.Services, chats ChatPublisher) {
 		"A job with its outcome and the last events of its harness log, oldest "+
 			"first, credential values removed. The events can hold code and file "+
 			"contents of the job's repo.", t.getJob)
+	mcptools.AddAgentReadTool(srv, mcpAppName, "factory_job_stats",
+		"How task jobs performed over the last days: median and p90 seconds per "+
+			"phase (pickup, agent, gates, publish, ci, merge, total), a per-day "+
+			"trend with the first-CI-green rate, and the pull requests whose first "+
+			"settled CI run was red. The retro ranks these.", t.jobStats)
 	mcptools.AddAgentWriteTool(srv, mcpAppName, "factory_create_task",
 		"Create a task for a repo in the status given (backlog or ready). Without "+
 			"one it starts in Backlog, except a task labelled bug, factory-retro or "+
@@ -322,6 +332,56 @@ func (t *mcpTools) getJob(
 		Job:    present.ProtoJob(job),
 		Events: present.ProtoJobEvents(events),
 	}, nil
+}
+
+func (t *mcpTools) jobStats(
+	ctx context.Context, args mcpJobStatsArgs,
+) (proto.Message, error) {
+	if _, err := agentActor(ctx); err != nil {
+		return nil, err
+	}
+	st, err := t.svc.Jobs.Stats(ctx, args.Days)
+	if err != nil {
+		return nil, present.MapError(err)
+	}
+	phases := make([]any, 0, len(st.Phases))
+	for _, p := range st.Phases {
+		phases = append(phases, map[string]any{
+			"phase": p.Phase, "jobs": p.Jobs,
+			"median_seconds": p.Median, "p90_seconds": p.P90,
+		})
+	}
+	var green, red int
+	days := make([]any, 0, len(st.Days))
+	for _, d := range st.Days {
+		green += d.FirstGreen
+		red += d.FirstRed
+		days = append(days, map[string]any{
+			"day": d.Day.Format(time.DateOnly), "jobs": d.Jobs,
+			"median_total_seconds": d.MedianTotal,
+			"first_ci_green":       d.FirstGreen, "first_ci_red": d.FirstRed,
+			"first_ci_green_rate": rate(d.FirstGreen, d.FirstRed),
+		})
+	}
+	reds := make([]any, 0, len(st.Red))
+	for _, f := range st.Red {
+		reds = append(reds, map[string]any{
+			"job_id": f.JobID.String(), "task": f.TaskNumber, "pr_url": f.PRURL,
+			"created_at": f.CreatedAt.UTC().Format(time.RFC3339),
+		})
+	}
+	return structpb.NewStruct(map[string]any{
+		"phases": phases, "days": days, "first_red_runs": reds,
+		"first_ci_green_rate": rate(green, red),
+	})
+}
+
+// rate is the share of settled first CI runs that passed, nil with none.
+func rate(green, red int) any {
+	if green+red == 0 {
+		return nil
+	}
+	return float64(green) / float64(green+red)
 }
 
 func (t *mcpTools) createTask(

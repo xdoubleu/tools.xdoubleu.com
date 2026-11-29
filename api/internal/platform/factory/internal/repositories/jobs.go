@@ -400,7 +400,9 @@ func (r *JobsRepository) SetPullRequestStatus(
 ) error {
 	_, err := r.db.Exec(ctx, `
 		UPDATE factory.jobs
-		SET pr_state = $2, pr_ci = $3, pr_review = $4, pr_checked_at = now()
+		SET pr_state = $2, pr_ci = $3, pr_review = $4, pr_checked_at = now(),
+			first_pr_ci = COALESCE(first_pr_ci,
+				CASE WHEN $3 IN ('passing', 'failing') THEN $3 END)
 		WHERE id = $1`, id, state, ci, review)
 	return postgres.PgxErrorToHTTPError(err)
 }
@@ -459,11 +461,11 @@ func (r *JobsRepository) RecordTimings(
 		UPDATE factory.jobs SET
 			agent_seconds = $3, publish_seconds = $4, ci_seconds = $5,
 			merge_seconds = $6, total_seconds = $7, gate_retries = $8,
-			push_retries = $9, ci_retries = $10
+			push_retries = $9, ci_retries = $10, gates_seconds = $11
 		WHERE id = $1 AND status NOT IN ('queued', 'running')
 			AND runner_id = $2 AND total_seconds IS NULL`,
 		id, runnerID, t.Agent, t.Publish, t.CI, t.Merge, t.Total,
-		t.GateRetries, t.PushRetries, t.CIRetries)
+		t.GateRetries, t.PushRetries, t.CIRetries, t.Gates)
 	if err != nil {
 		return postgres.PgxErrorToHTTPError(err)
 	}
