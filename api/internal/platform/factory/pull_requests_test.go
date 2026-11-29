@@ -351,6 +351,7 @@ func (gh *fakeGitHub) openLinked(url string, number int, body string) {
 	gh.open = append(gh.open,
 		githubapp.OpenPullRequest{
 			URL: url, Number: number, Title: "", Branch: "", Body: body, SameRepo: false,
+			Author: "",
 		})
 }
 

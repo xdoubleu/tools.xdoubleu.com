@@ -536,7 +536,7 @@ func (b *BoardService) routineActor(
 // that makes pickup skip a task.
 func sliceDropped() []string {
 	return []string{
-		"bug", SandboxLabel, "factory-retro", "routine-found", models.LabelSpike, "epic",
+		"bug", SandboxLabel, "factory-retro", routineFoundLabel, models.LabelSpike, "epic",
 	}
 }
 

@@ -307,6 +307,16 @@ type LingeringPullRequestStore interface {
 		repoID uuid.UUID,
 		ps []models.LingeringPullRequest,
 	) error
+	// Tried is the head each pull request of a repo had when a fix job was last
+	// queued for it, by url.
+	Tried(
+		ctx context.Context,
+		repoID uuid.UUID,
+	) (map[string]string, error)
+	MarkTried(
+		ctx context.Context,
+		url, head string,
+	) error
 }
 
 // RoutineStore is the storage of scheduled routines.

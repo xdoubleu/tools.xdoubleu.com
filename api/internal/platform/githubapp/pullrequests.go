@@ -358,6 +358,8 @@ type OpenPullRequest struct {
 	Body   string
 	// SameRepo is whether the branch lives in the repo itself, not a fork.
 	SameRepo bool
+	// Author is the login of whoever opened it.
+	Author string
 }
 
 // OpenPullRequests lists the open pull requests of owner/repo with a read-only
@@ -375,7 +377,10 @@ func (c *Client) OpenPullRequests(
 		Number int     `json:"number"`
 		Title  string  `json:"title"`
 		Body   *string `json:"body"`
-		Head   struct {
+		User   struct {
+			Login string `json:"login"`
+		} `json:"user"`
+		Head struct {
 			Ref  string `json:"ref"`
 			Repo *struct {
 				FullName string `json:"full_name"`
@@ -396,6 +401,7 @@ func (c *Client) OpenPullRequests(
 		}
 		out = append(out, OpenPullRequest{
 			URL: p.URL, Number: p.Number, Title: p.Title, Branch: p.Head.Ref, Body: body,
+			Author: p.User.Login,
 			SameRepo: p.Head.Repo != nil &&
 				strings.EqualFold(p.Head.Repo.FullName, owner+"/"+repo),
 		})

@@ -43,7 +43,8 @@ func (gh *fakeGitHub) armedPull(
 	url := pullURL(number)
 	gh.mu.Lock()
 	gh.open = append(gh.open, githubapp.OpenPullRequest{
-		URL: url, Number: number, Title: "", Branch: "branch", Body: "", SameRepo: true,
+		URL: url, Number: number, Title: "", Branch: "branch", Body: "",
+		SameRepo: true, Author: "",
 	})
 	gh.mu.Unlock()
 	gh.answer(number, githubapp.PullRequestStatus{

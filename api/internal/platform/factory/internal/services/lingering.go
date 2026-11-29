@@ -43,7 +43,11 @@ func (s *JobService) syncLingering(
 		}
 	}
 	for id, ps := range rows {
-		if err := s.lingering.Replace(ctx, id, ps); err != nil {
+		err := s.lingering.Replace(ctx, id, ps)
+		if err == nil {
+			err = s.fixLingering(ctx, listed[id], ps)
+		}
+		if err != nil {
 			failures = append(failures, err)
 		}
 	}
@@ -61,5 +65,6 @@ func lingeringRow(o openPull, status PullRequestStatus) models.LingeringPullRequ
 	return models.LingeringPullRequest{
 		URL: o.pull.URL, RepoID: o.repo.ID, Number: o.pull.Number, Branch: o.pull.Branch,
 		HeadSHA: status.HeadSHA, Lingering: reason != "", Reason: reason,
+		Author: o.pull.Author,
 	}
 }

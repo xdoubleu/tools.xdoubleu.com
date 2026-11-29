@@ -287,7 +287,7 @@ func (s *JobService) afterMergeStatus(
 	}
 	for _, label := range task.Labels {
 		switch strings.ToLower(label) {
-		case "routine-found", "factory-retro", "factory-sandbox", "routine-feedback":
+		case routineFoundLabel, "factory-retro", "factory-sandbox", "routine-feedback":
 			return models.StatusDone, ""
 		}
 	}
@@ -556,7 +556,7 @@ func (s *JobService) syncLinked(
 	}
 	for _, r := range toReview {
 		if err = s.reviewOpenTask(ctx, r.task, r.url); err == nil {
-			err = s.resolveConflict(ctx, r)
+			err = s.resolveLingering(ctx, r)
 		}
 		if err != nil {
 			failures = append(failures, fmt.Errorf("pull request %s: %w", r.url, err))
