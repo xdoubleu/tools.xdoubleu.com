@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -19,7 +21,10 @@ const (
 	// chatGiveUp is how long the chat survives with no socket to the server.
 	chatGiveUp = 10 * time.Minute
 	chatQueue  = 64
-	closeWait  = 2 * time.Minute
+	// chatIdle is how long a chat with no turn running and no message waits
+	// before it is paused.
+	chatIdle  = 30 * time.Minute
+	closeWait = 2 * time.Minute
 
 	eventUpdate     = "update"
 	eventPermission = "permission"
@@ -27,6 +32,7 @@ const (
 	eventLimited    = "limited"
 	eventSwitch     = "switch"
 	stateIdle       = "idle"
+	statePaused     = "paused"
 )
 
 // chatInstructions is the chat's system prompt, sent ahead of the first message:
@@ -49,8 +55,53 @@ type ChatSession interface {
 	// Switch continues the chat on another harness in the same worktree, seeded
 	// with a summary of the conversation; model is the OpenCode model, or empty.
 	Switch(ctx context.Context, harness, model string) error
+	// Pause destroys the VM and harness but keeps the worktree, and returns what
+	// Reopen needs. The session is unusable afterwards.
+	Pause(ctx context.Context) PausedChat
 	// Close ends the session and its VM, and says what the worktree was left with.
 	Close(ctx context.Context) ChatLeft
+}
+
+// PausedChat is what reopens a paused chat, kept on disk across runner restarts.
+type PausedChat struct {
+	Path      string `json:"path"`
+	Branch    string `json:"branch"`
+	Harness   string `json:"harness"`
+	SessionID string `json:"sessionId"`
+	Summary   string `json:"summary"`
+}
+
+// pausedPath is where a chat's reopen info lives; the chat id is a UUID.
+func (r *JobRunner) pausedPath(chatID string) string {
+	return filepath.Join(r.DataDir, "chats", chatID+".paused.json")
+}
+
+// loadPaused reads the reopen info of a paused chat, nil when it has none.
+func (r *JobRunner) loadPaused(chatID string) *PausedChat {
+	raw, err := os.ReadFile(r.pausedPath(chatID))
+	if err != nil {
+		return nil
+	}
+	var p PausedChat
+	if json.Unmarshal(raw, &p) != nil || p.Path == "" {
+		return nil
+	}
+	return &p
+}
+
+func (r *JobRunner) savePaused(chatID string, p PausedChat) error {
+	raw, err := json.Marshal(p)
+	if err != nil {
+		return fmt.Errorf("encode the paused chat: %w", err)
+	}
+	path := r.pausedPath(chatID)
+	if err = os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return fmt.Errorf("create the chats directory: %w", err)
+	}
+	if err = os.WriteFile(path, raw, statusPerm); err != nil {
+		return fmt.Errorf("save the paused chat: %w", err)
+	}
+	return nil
 }
 
 // ChatLeft is what a closed session left in its worktree.
@@ -75,6 +126,8 @@ type ChatSpec struct {
 	// Order is the harnesses to offer at a usage limit, in turn after the one the
 	// chat runs on.
 	Order []string
+	// Reopen continues a paused chat in its kept worktree; nil starts a new one.
+	Reopen *PausedChat
 	// Instructions go to the harness ahead of the first message.
 	Instructions string
 	// OnEvent receives what the harness reports, one at a time, in order: kind is
@@ -150,7 +203,12 @@ func (r *JobRunner) runChat(ctx context.Context, job *ClaimedJob) {
 		return
 	}
 	b.sess = sess
-	end(b.run(ctx))
+	report, paused := b.run(ctx)
+	if paused {
+		return
+	}
+	_ = os.Remove(r.pausedPath(job.ChatID))
+	end(report)
 }
 
 // chatSecrets are the values a chat's transcript must not carry: the job's board
@@ -174,6 +232,7 @@ func (r *JobRunner) openChat(
 	spec := ChatSpec{
 		Job: job, Token: "", Model: "", MCP: nil, Order: chatOrder(r.Harness, r.ChatOrder),
 		Instructions: chatInstructions, OnEvent: onEvent,
+		Reopen: r.loadPaused(job.ChatID),
 	}
 	if oc, ok := r.Harness.(OpenCode); ok {
 		spec.Model = oc.Model
@@ -254,8 +313,9 @@ func (b *chatBridge) flush(ctx context.Context, link *chatLink, state string) er
 	return link.write(ctx, ChatUpdate{State: state, Events: events})
 }
 
-// run is the chat's life: it returns the report once the chat ended.
-func (b *chatBridge) run(ctx context.Context) string {
+// run is the chat's life: it returns the report once the chat ended, or paused
+// when it went idle and was paused instead, which has no report.
+func (b *chatBridge) run(ctx context.Context) (string, bool) {
 	bridgeCtx, stop := context.WithCancel(ctx)
 	defer stop()
 	link := newChatLink(b.api, b.r.Token, b.job.ChatID, b.sleep, b.r.Log)
@@ -273,10 +333,14 @@ func (b *chatBridge) run(ctx context.Context) string {
 		queue []chatWork
 		why   string
 	)
+	idle := newIdleTimer(bridgeCtx, b.sleep)
+	defer idle.stop()
+	paused := false
 loop:
 	for {
 		select {
 		case f := <-inbox:
+			idle.reset()
 			switch f.Kind {
 			case frameStopped:
 				break loop
@@ -287,6 +351,12 @@ loop:
 			}
 		case <-turn:
 			turn = nil
+			idle.reset()
+		case g := <-idle.fired:
+			if idle.due(g, turn, len(queue)) {
+				paused = true
+				break loop
+			}
 		case err := <-linkDone:
 			why = "the server connection was lost for good: " + err.Error()
 			if ChatGone(err) {
@@ -305,6 +375,25 @@ loop:
 		}
 	}
 
+	return b.finish(ctx, link, turn, paused, why, stop, &wg)
+}
+
+// finish ends the loop's chat: paused when it went idle, else closed with a report.
+func (b *chatBridge) finish(
+	ctx context.Context,
+	link *chatLink,
+	turn chan struct{},
+	paused bool,
+	why string,
+	stop context.CancelFunc,
+	wg *sync.WaitGroup,
+) (string, bool) {
+	if paused {
+		if b.pause(ctx, link, stop, wg) {
+			return "", true
+		}
+		why = "the idle chat could not be kept for later"
+	}
 	if turn != nil {
 		_ = b.sess.Cancel()
 		select {
@@ -320,7 +409,33 @@ loop:
 	wg.Wait()
 	closeCtx, cancelClose := context.WithTimeout(context.WithoutCancel(ctx), closeWait)
 	defer cancelClose()
-	return chatReport(b.sess.Close(closeCtx), why)
+	return chatReport(b.sess.Close(closeCtx), why), false
+}
+
+// pause keeps an idle chat's worktree and tells the server it is paused, which
+// finishes the chat's job. It reports false, with the chat ended instead, when
+// the reopen info could not be kept.
+func (b *chatBridge) pause(
+	ctx context.Context,
+	link *chatLink,
+	stop context.CancelFunc,
+	wg *sync.WaitGroup,
+) bool {
+	closeCtx, cancelClose := context.WithTimeout(context.WithoutCancel(ctx), closeWait)
+	defer cancelClose()
+	p := b.sess.Pause(closeCtx)
+	if err := b.r.savePaused(b.job.ChatID, p); err != nil {
+		b.r.Log.Error("could not keep the paused chat", "chat", b.job.ChatID, "error", err)
+		return false
+	}
+	flushCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), completeTimeout)
+	defer cancel()
+	if err := b.flush(flushCtx, link, statePaused); err != nil {
+		b.r.Log.Warn("could not report the pause", "chat", b.job.ChatID, "error", err)
+	}
+	stop()
+	wg.Wait()
+	return true
 }
 
 // chatWork is one thing the chat does in turn: prompt the harness, or move to
@@ -567,3 +682,48 @@ func (l *chatLink) read(ctx context.Context, conn ChatConn, inbox chan<- ChatFra
 		}
 	}
 }
+
+// idleTimer fires chatIdle after its last reset, on the bridge's sleeper.
+type idleTimer struct {
+	ctx    context.Context
+	sleep  func(context.Context, time.Duration)
+	fired  chan int
+	gen    int
+	cancel context.CancelFunc
+}
+
+func newIdleTimer(
+	ctx context.Context,
+	sleep func(context.Context, time.Duration),
+) *idleTimer {
+	t := &idleTimer{
+		ctx: ctx, sleep: sleep, fired: make(chan int, 1), gen: 0, cancel: func() {},
+	}
+	t.reset()
+	return t
+}
+
+// reset restarts the wait; a firing from before it is no longer current.
+func (t *idleTimer) reset() {
+	t.cancel()
+	t.gen++
+	gen := t.gen
+	ctx, cancel := context.WithCancel(t.ctx)
+	t.cancel = cancel
+	go func() {
+		t.sleep(ctx, chatIdle)
+		if ctx.Err() == nil {
+			select {
+			case t.fired <- gen:
+			default:
+			}
+		}
+	}()
+}
+
+// due reports whether a firing is the latest and nothing is running or waiting.
+func (t *idleTimer) due(gen int, turn chan struct{}, queued int) bool {
+	return gen == t.gen && turn == nil && queued == 0
+}
+
+func (t *idleTimer) stop() { t.cancel() }
