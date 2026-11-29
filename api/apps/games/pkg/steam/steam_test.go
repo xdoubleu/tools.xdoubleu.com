@@ -135,6 +135,9 @@ func TestGetSchemaForGame(t *testing.T) {
 					{ //nolint:exhaustruct //only relevant fields needed
 						Name:        "ACH_WIN",
 						DisplayName: "First Win",
+						Icon: "https://steamcdn-a.akamaihd.net/" +
+							"steamcommunity/public/images/apps/440/a.jpg",
+						IconGray: "https://example.com/b.jpg",
 					},
 				},
 			},
@@ -152,6 +155,13 @@ func TestGetSchemaForGame(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Team Fortress 2", resp.Game.GameName)
 	assert.Len(t, resp.Game.AvailableGameStats.Achievements, 1)
+	ach := resp.Game.AvailableGameStats.Achievements[0]
+	assert.Equal(
+		t,
+		"https://shared.fastly.steamstatic.com/community_assets/images/apps/440/a.jpg",
+		ach.Icon,
+	)
+	assert.Equal(t, "https://example.com/b.jpg", ach.IconGray)
 }
 
 func TestGetSchemaForGameInvalidJSON(t *testing.T) {
