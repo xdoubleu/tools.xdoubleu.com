@@ -850,6 +850,11 @@ func (s *JobService) CheckRunnerOffline(ctx context.Context) error {
 // shows a banner and Slack hears of it.
 const StallAfter = 15 * time.Minute
 
+// LingeringGate is how many lingering pull requests hold auto pickup.
+func (s *JobService) LingeringGate(ctx context.Context) (int, error) {
+	return s.lingering.Gating(ctx)
+}
+
 // Stalled reports whether the oldest queued job has waited StallAfter while no job
 // runs. A Claude usage limit has its own notice, so it is not a stall.
 func (s *JobService) Stalled(ctx context.Context) (bool, error) {

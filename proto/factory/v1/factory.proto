@@ -131,6 +131,9 @@ message ListTasksResponse {
   string claude_limited_until = 3;
   // Whether a job has been queued for 15 minutes with no job running.
   bool queue_stalled = 4;
+  // Armed pull requests that linger with no failed fix at their head: while any
+  // exists, auto pickup waits in that repo.
+  int32 lingering_pull_requests = 5;
 }
 
 // Pauses or resumes auto pickup for the whole board. A human admin in a browser
