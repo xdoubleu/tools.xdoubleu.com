@@ -166,10 +166,13 @@ func (r *JobsRepository) Claim(
 						AND (rn.repos IS NULL OR lower(rp.owner || '/' || rp.name) = ANY(
 							SELECT lower(x) FROM unnest(rn.repos) x))
 				)
-			ORDER BY (j.created_by = 'system:github') DESC, j.created_at, j.id
+			ORDER BY (j.created_by = ANY($4) OR coalesce(j.routine, '') = $5) DESC,
+				(j.created_by = 'system:github') DESC, j.created_at, j.id
 			LIMIT 1 FOR UPDATE SKIP LOCKED
 		)
-		RETURNING `+jobColumns, runnerID, harness, model))
+		RETURNING `+jobColumns, runnerID, harness, model,
+		[]string{models.ConflictAuthor, models.LimitRequeueAuthor},
+		models.RedPRRoutine))
 	if err != nil {
 		return nil, err
 	}

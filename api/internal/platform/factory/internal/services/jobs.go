@@ -538,7 +538,7 @@ func (s *JobService) requeueLimited(
 		PRState:         "",
 		PRCI:            "",
 		PRReview:        "",
-		CreatedBy:       systemAuthor,
+		CreatedBy:       models.LimitRequeueAuthor,
 		CreatedAt:       time.Time{},
 		StartedAt:       nil,
 		Limited:         false,

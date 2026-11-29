@@ -29,6 +29,11 @@ func TestTodoistSharedProjectAndSections_RoundTrip(t *testing.T) {
 
 	first, _ := seedPath(t, owner)
 	second, _ := seedPath(t, owner)
+	// ListForSync orders by created_at; two inserts can share a timestamp.
+	_, err = testDB.Exec(ctx,
+		`UPDATE learningpaths.learning_paths SET created_at = now() + interval '1 minute'
+		WHERE id = $1`, second)
+	require.NoError(t, err)
 	require.NoError(t, repo.SetTodoistSectionID(ctx, second, "sec-2"))
 
 	paths, err := repo.ListForSync(ctx, owner)

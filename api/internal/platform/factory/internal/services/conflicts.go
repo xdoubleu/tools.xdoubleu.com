@@ -13,7 +13,7 @@ import (
 const (
 	// conflictAuthor creates the jobs that fix a lingering pull request of a
 	// task: merge the base into a conflicting one, repair a red one.
-	conflictAuthor = "system:conflict"
+	conflictAuthor = models.ConflictAuthor
 	// mergeConflicting is PullRequestStatus.Mergeable for a conflict with the base.
 	mergeConflicting = "conflicting"
 )
