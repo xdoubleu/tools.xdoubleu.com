@@ -99,7 +99,6 @@ func LoadConfig(path string) (Config, error) {
 			return Config{}, fmt.Errorf("%s: unknown setting %s", path, undecoded[0])
 		}
 	}
-	explicitOrder := len(cfg.Order) > 0
 	if len(cfg.Order) == 0 {
 		cfg.Order = []string{Claude, OpenCode}
 	}
@@ -109,7 +108,7 @@ func LoadConfig(path string) (Config, error) {
 	if err = cfg.validate(); err != nil {
 		return cfg, err
 	}
-	return cfg, cfg.validateHarnesses(explicitOrder)
+	return cfg, cfg.validateHarnesses()
 }
 
 func (c Config) validate() error {

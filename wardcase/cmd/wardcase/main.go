@@ -147,6 +147,9 @@ func showConfig(home string, out, errOut io.Writer) int {
 	}
 	fmt.Fprintf(out, "%s\norder = %q\noverflow = %q\nharness.opencode.model = %q\n",
 		path, cfg.Order, cfg.Overflow, cfg.HarnessModel(ward.OpenCode))
+	for _, problem := range cfg.HarnessProblems() {
+		fmt.Fprintln(errOut, "wardcase: warning:", problem)
+	}
 	return 0
 }
 
