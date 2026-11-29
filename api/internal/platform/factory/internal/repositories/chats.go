@@ -77,7 +77,10 @@ func (r *ChatsRepository) Start(
 			kind, repo_id, harness, prompt, branch, status, created_by, runner_id,
 			started_at, last_check_in
 		)
-		VALUES ('chat', NULLIF($1, '00000000-0000-0000-0000-000000000000'::uuid), $2, '', $3, 'running', $4, $5, now(), now())
+		VALUES ('chat',
+			NULLIF($1, '00000000-0000-0000-0000-000000000000'::uuid), $2, '',
+			$3, 'running', $4, $5,
+			now(), now())
 		RETURNING id`,
 		c.RepoID, c.Harness, c.Branch, createdBy, c.RunnerID,
 	).Scan(&jobID); err != nil {
@@ -133,7 +136,8 @@ func (r *ChatsRepository) AttachRepo(
 	); err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	if err = appendChatEvents(ctx, tx, id, []models.ChatEventInput{event}, false); err != nil {
+	events := []models.ChatEventInput{event}
+	if err = appendChatEvents(ctx, tx, id, events, false); err != nil {
 		return nil, err
 	}
 	session, err := scanChat(tx.QueryRow(ctx,
