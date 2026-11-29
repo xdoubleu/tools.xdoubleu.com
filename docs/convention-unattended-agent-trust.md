@@ -1,7 +1,7 @@
 # Convention: unattended agents act only on human-approved work
 
 - Enforced by: nothing but review (`statusRule` in
-  `.claude/github-triage.config.json`; `red-pr-repair`,
+  `.wardcase/github-triage.config.json`; `red-pr-repair`,
   `finish-task`, and the issue-filing routines)
 - Issues: #1899, #1851, #2055
 

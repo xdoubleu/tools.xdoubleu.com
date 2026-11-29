@@ -110,7 +110,7 @@
       "paths": [
         "docs/**",
         "scripts/**",
-        ".claude/**",
+        ".wardcase/**",
         ".agents/**",
         "*.md",
         "Makefile"

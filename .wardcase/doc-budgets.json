@@ -5,10 +5,6 @@
       "maxLines": 160
     },
     {
-      "glob": "CLAUDE.md",
-      "maxLines": 45
-    },
-    {
       "glob": "api/AGENTS.md",
       "maxLines": 130
     },
@@ -25,7 +21,7 @@
       "maxLines": 62
     },
     {
-      "glob": ".claude/skills/*/SKILL.md",
+      "glob": ".wardcase/skills/*/SKILL.md",
       "maxLines": 140
     },
     {
@@ -35,7 +31,6 @@
   ],
   "pathCheck": [
     "AGENTS.md",
-    "CLAUDE.md",
     "api/AGENTS.md",
     "web/AGENTS.md",
     "kobo-gateway/AGENTS.md",
