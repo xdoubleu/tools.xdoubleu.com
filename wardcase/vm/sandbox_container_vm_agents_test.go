@@ -66,11 +66,16 @@ func agentRun(
 ) string {
 	t.Helper()
 	proxy, err := vm.NewEgressProxy(vm.EgressConfig{
-		Server:        up.srv.URL,
-		MCPToken:      func(context.Context) (string, error) { return "board-token", nil },
-		OpenRouterKey: func() (string, error) { return "real-openrouter-key", nil },
-		MCPRejected:   nil, Transport: nil,
-		Anthropic: up.srv.URL, OpenRouter: up.srv.URL + "/api", Log: nil,
+		Server:   up.srv.URL,
+		MCPToken: func(context.Context) (string, error) { return "board-token", nil },
+		Providers: []vm.ProviderRoute{
+			{Name: "anthropic", Kind: vm.ProviderAnthropic, URL: up.srv.URL,
+				Key: nil, KeyHeader: ""},
+			{Name: "openrouter", Kind: vm.ProviderOpenAICompatible,
+				URL: up.srv.URL + "/api", KeyHeader: "",
+				Key: func() (string, error) { return "real-openrouter-key", nil }},
+		},
+		MCPRejected: nil, Transport: nil, Log: nil,
 	})
 	require.NoError(t, err)
 
@@ -99,13 +104,13 @@ func agentRun(
 
 func TestRealVMClaudeReachesItsModelAndTheBoardOnlyThroughTheProxy(t *testing.T) {
 	up := newRecordingUpstream(t)
-	env := vm.ClaudeCode{}.SessionEnv(vm.SandboxSessionDir)
+	env := zeroClaude().SessionEnv(vm.SandboxSessionDir)
 	env["CLAUDE_CODE_OAUTH_TOKEN"] = "vm-setup-token-value"
 
-	out := agentRun(t, up, env, vm.ClaudeCode{}.Command())
+	out := agentRun(t, up, env, zeroClaude().Command())
 
 	model := up.find("/v1/messages")
-	require.NotEmpty(t, model, "Claude's model call went through /anthropic: %s", out)
+	require.NotEmpty(t, model, "Claude's model call went through /provider-anthropic: %s", out)
 	assert.Equal(t, "Bearer vm-setup-token-value", model[0].auth,
 		"the VM's own token passes through to Anthropic")
 
@@ -117,13 +122,13 @@ func TestRealVMClaudeReachesItsModelAndTheBoardOnlyThroughTheProxy(t *testing.T)
 
 func TestRealVMOpenCodeReachesOpenRouterAndTheBoardOnlyThroughTheProxy(t *testing.T) {
 	up := newRecordingUpstream(t)
-	h := vm.OpenCode{Model: "vendor/model"}
+	h := vm.OpenCode{Model: "vendor/model", Provider: ""}
 	env := h.SessionEnv(vm.SandboxSessionDir)
 
 	out := agentRun(t, up, env, h.Command())
 
 	model := up.find("/api/v1/")
-	require.NotEmpty(t, model, "OpenCode's model call went through /openrouter: %s", out)
+	require.NotEmpty(t, model, "OpenCode's model call went through /provider-openrouter: %s", out)
 	assert.Equal(t, "Bearer real-openrouter-key", model[0].auth,
 		"the host replaced the VM's placeholder key")
 

@@ -388,16 +388,14 @@ func (r *Runner) runOnce(
 
 // harness builds the named harness, its environment and the proxy's credentials.
 // Claude Code's token goes in the VM, which can send it only to Anthropic through
-// the proxy (adr-0043); OpenRouter's, OpenAI's and Gemini's keys stay on the host and
-// the proxy adds them.
+// the proxy (adr-0043); the other providers' keys stay on the host and the proxy adds
+// them.
 func (r *Runner) harness(
 	name string,
 ) (interactive, map[string]string, vm.EgressConfig, error) {
 	egress := vm.EgressConfig{
-		Server: "", MCPToken: nil, OpenRouterKey: nil, OpenAIKey: nil,
-		GeminiKey: nil, Providers: nil, MCPServers: nil, Credentials: nil,
-		MCPRejected: nil, Transport: nil, Anthropic: "", OpenRouter: "", OpenAI: "",
-		Gemini:  "",
+		Server: "", MCPToken: nil, Providers: nil, MCPServers: nil, Credentials: nil,
+		MCPRejected: nil, Transport: nil,
 		GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "", Log: nil,
 		FetchHosts: nil, Dial: nil,
 	}
@@ -411,22 +409,28 @@ func (r *Runner) harness(
 	}
 	getKey := func() (string, error) { return r.Secrets.Get(prov.Name) }
 	egress.Providers = r.providerRoutes(name, prov, getKey)
+	model := r.Config.HarnessModel(name)
 	switch name {
 	case Claude:
-		return vm.ClaudeCode{}, map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": key}, egress, nil
+		env := map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": key}
+		if model != "" {
+			env["ANTHROPIC_MODEL"] = model
+		}
+		return vm.ClaudeCode{Provider: prov.Name}, env, egress, nil
 	case OpenCode:
-		model := r.Config.HarnessModel(OpenCode)
 		if model == "" {
 			return nil, nil, egress, errors.New("set harness.opencode.model in the config")
 		}
-		egress.OpenRouterKey, egress.OpenRouter = getKey, prov.URL
-		return vm.OpenCode{Model: model}, map[string]string{}, egress, nil
+		oc := vm.OpenCode{Model: model, Provider: prov.Name}
+		return oc, map[string]string{}, egress, nil
 	case Codex:
-		egress.OpenAIKey, egress.OpenAI = getKey, prov.URL
-		return vm.Codex{}, map[string]string{}, egress, nil
+		return vm.Codex{Model: model, Provider: prov.Name}, map[string]string{}, egress, nil
 	case Gemini:
-		egress.GeminiKey, egress.Gemini = getKey, prov.URL
-		return vm.Gemini{}, map[string]string{}, egress, nil
+		env := map[string]string{}
+		if model != "" {
+			env["GEMINI_MODEL"] = model
+		}
+		return vm.Gemini{Provider: prov.Name}, env, egress, nil
 	}
 	return nil, nil, egress, fmt.Errorf("unknown harness %q", name)
 }

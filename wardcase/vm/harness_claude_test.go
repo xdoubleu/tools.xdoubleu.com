@@ -44,14 +44,14 @@ func TestANewSessionDirectoryGetsTheImagesClaudeConfigOnce(t *testing.T) {
 	seed, session := t.TempDir(), t.TempDir()
 	writeFile(t, filepath.Join(seed, "settings.json"), "a", 0o600)
 
-	got := runClaude(t, vm.ClaudeCode{}.Command(), seed, session)
+	got := runClaude(t, zeroClaude().Command(), seed, session)
 	assert.Contains(t, got, "-p --output-format stream-json")
 	assert.FileExists(t, filepath.Join(session, "settings.json"))
 
 	// A later job changes the config, then resumes: the directory is left alone.
 	writeFile(t, filepath.Join(session, "settings.json"), "b", 0o600)
 	writeFile(t, filepath.Join(seed, "settings.json"), "c", 0o600)
-	got = runClaude(t, vm.ClaudeCode{}.Resume("abc"), seed, session)
+	got = runClaude(t, zeroClaude().Resume("abc"), seed, session)
 	assert.Contains(t, got, "--resume abc")
 	content, err := os.ReadFile(filepath.Join(session, "settings.json"))
 	require.NoError(t, err)
@@ -61,7 +61,7 @@ func TestANewSessionDirectoryGetsTheImagesClaudeConfigOnce(t *testing.T) {
 func TestAMissingConfigSeedStopsTheJobBeforeClaudeRuns(t *testing.T) {
 	bin := t.TempDir()
 	writeFile(t, filepath.Join(bin, "claude"), "#!/bin/sh\n", 0o755)
-	argv := vm.ClaudeCode{}.Command()
+	argv := zeroClaude().Command()
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Env = append(os.Environ(),
 		"PATH="+bin+":"+os.Getenv("PATH"),
@@ -72,13 +72,13 @@ func TestAMissingConfigSeedStopsTheJobBeforeClaudeRuns(t *testing.T) {
 }
 
 func TestClaudeCodeSessionEnvNamesTheConfigAndItsSeed(t *testing.T) {
-	env := vm.ClaudeCode{}.SessionEnv("/session")
+	env := zeroClaude().SessionEnv("/session")
 	assert.Equal(t, "/session", env["CLAUDE_CONFIG_DIR"])
 	assert.Equal(t, vm.ClaudeConfigSeed, env["CLAUDE_CONFIG_SEED"])
 }
 
 func TestClaudeCodeReportsTheModelFromTheInitEventOnly(t *testing.T) {
-	var h vm.ModelReporter = vm.ClaudeCode{}
+	var h vm.ModelReporter = zeroClaude()
 	assert.Equal(t, "claude-x", h.Model(
 		[]byte(`{"type":"system","subtype":"init","model":"claude-x"}`)))
 	assert.Empty(t, h.Model([]byte(`{"type":"assistant","model":"claude-y"}`)))
@@ -91,7 +91,7 @@ func TestClaudeRegistersTheMountedMarketplacesAndEnablesTheListedPlugins(t *test
 	t.Setenv(vm.MarketplacesEnv, "skills extra")
 	t.Setenv(vm.PluginsEnv, "dev@skills tools@extra")
 
-	runClaude(t, vm.ClaudeCode{}.Command(), seed, session)
+	runClaude(t, zeroClaude().Command(), seed, session)
 
 	data, err := os.ReadFile(filepath.Join(session, "settings.json"))
 	require.NoError(t, err)
@@ -113,6 +113,6 @@ func TestClaudeRegistersTheMountedMarketplacesAndEnablesTheListedPlugins(t *test
 
 func TestClaudeWithNoMarketplaceGetsNoSettingsFile(t *testing.T) {
 	seed, session := t.TempDir(), t.TempDir()
-	runClaude(t, vm.ClaudeCode{}.Command(), seed, session)
+	runClaude(t, zeroClaude().Command(), seed, session)
 	assert.NoFileExists(t, filepath.Join(session, "settings.json"))
 }

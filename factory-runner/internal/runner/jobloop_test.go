@@ -77,7 +77,7 @@ func TestAFailedGateIsRetriedInTheSameSessionUntilThePullRequestMerges(t *testin
 
 	require.Len(t, p.sandbox.specs, 3)
 	second := p.sandbox.specs[1]
-	assert.Equal(t, runner.ClaudeCode{}.Resume("sess-9"), second.Command)
+	assert.Equal(t, runner.ClaudeCode{Provider: ""}.Resume("sess-9"), second.Command)
 	assert.Contains(t, second.Stdin, "test fail")
 	assert.NotContains(t, second.Stdin, "Commit your work locally", "no preamble again")
 

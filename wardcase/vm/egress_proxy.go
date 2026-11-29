@@ -22,15 +22,16 @@ const (
 	// EgressProxyPort is where the proxy listens on a job network's gateway.
 	EgressProxyPort = 8118
 
-	anthropicURL  = "https://api.anthropic.com"
-	openRouterURL = "https://openrouter.ai/api"
-	openAIURL     = "https://api.openai.com"
-	geminiURL     = "https://generativelanguage.googleapis.com"
-	goProxyURL    = "https://proxy.golang.org"
-	npmURL        = "https://registry.npmjs.org"
-	rubyGemsURL   = "https://rubygems.org"
-	nixCacheURL   = "https://cache.nixos.org"
-	nixSrcURL     = "https://codeload.github.com"
+	// AnthropicURL and OpenRouterURL are the upstreams of the providers a factory job
+	// uses by default.
+	AnthropicURL  = "https://api.anthropic.com"
+	OpenRouterURL = "https://openrouter.ai/api"
+
+	goProxyURL  = "https://proxy.golang.org"
+	npmURL      = "https://registry.npmjs.org"
+	rubyGemsURL = "https://rubygems.org"
+	nixCacheURL = "https://cache.nixos.org"
+	nixSrcURL   = "https://codeload.github.com"
 
 	maxProxyBody      = 64 << 20
 	proxyHeaderWait   = 15 * time.Second
@@ -44,13 +45,9 @@ type EgressConfig struct {
 	// Server is the API root, like Config.Server; the board's MCP endpoint is
 	// <Server>/apps/mcp.
 	Server string
-	// MCPToken, OpenRouterKey and OpenAIKey return the credential to add. A nil one
-	// leaves its route out: the VM then cannot reach that service at all.
-	MCPToken      func(ctx context.Context) (string, error)
-	OpenRouterKey func() (string, error)
-	OpenAIKey     func() (string, error)
-	// GeminiKey is Gemini's API key, added as its x-goog-api-key header.
-	GeminiKey func() (string, error)
+	// MCPToken returns the credential to add. A nil one leaves the route out: the VM
+	// then cannot reach the board at all.
+	MCPToken func(ctx context.Context) (string, error)
 	// Providers are the model providers, each reached at /provider-<name>/.
 	Providers []ProviderRoute
 	// MCPServers are further MCP servers, each reached at /mcp-<name>.
@@ -62,14 +59,9 @@ type EgressConfig struct {
 	MCPRejected func()
 	// Transport is how the upstream is reached; nil means a TLS default.
 	Transport http.RoundTripper
-	// Anthropic, OpenRouter and OpenAI override the upstream bases, for tests.
-	Anthropic  string
-	OpenRouter string
-	OpenAI     string
-	Gemini     string
-	GoProxy    string
-	NPM        string
-	RubyGems   string
+	GoProxy   string
+	NPM       string
+	RubyGems  string
 	// NixCache and NixSrc are the Nix binary cache and the GitHub tarball host a
 	// flake's inputs come from.
 	NixCache string
@@ -188,29 +180,7 @@ func NewEgressProxy(cfg EgressConfig) (*EgressProxy, error) {
 	if p.log == nil {
 		p.log = slog.New(slog.DiscardHandler)
 	}
-	if err := p.addRoute("anthropic", "/anthropic/", false,
-		orDefault(cfg.Anthropic, anthropicURL), nil, nil); err != nil {
-		return nil, err
-	}
-	// Third-party services: the stored key replaces the VM's placeholder.
-	for _, svc := range []struct {
-		name, prefix, base string
-		exact              bool
-		key                func() (string, error)
-	}{
-		{"openrouter", "/openrouter/", orDefault(cfg.OpenRouter, openRouterURL),
-			false, cfg.OpenRouterKey},
-		{"openai", "/openai/", orDefault(cfg.OpenAI, openAIURL), false, cfg.OpenAIKey},
-	} {
-		if svc.key == nil {
-			continue
-		}
-		err := p.addRoute(svc.name, svc.prefix, svc.exact, svc.base, bearer(svc.key), nil)
-		if err != nil {
-			return nil, err
-		}
-	}
-	if err := p.addGeminiRoute(cfg); err != nil {
+	if err := p.addProviders(cfg.Providers); err != nil {
 		return nil, err
 	}
 	if err := p.addMCPServers(cfg.MCPServers); err != nil {
@@ -271,25 +241,6 @@ func NewEgressProxy(cfg EgressConfig) (*EgressProxy, error) {
 		ErrorHandler:   p.upstreamError,
 	}
 	return p, nil
-}
-
-// addGeminiRoute adds the providers' routes and, when there is a key, /gemini, which
-// takes it in a header of its own rather than as a bearer.
-func (p *EgressProxy) addGeminiRoute(cfg EgressConfig) error {
-	if err := p.addProviders(cfg.Providers); err != nil {
-		return err
-	}
-	if cfg.GeminiKey == nil {
-		return nil
-	}
-	key := cfg.GeminiKey
-	err := p.addRoute("gemini", "/gemini/", false, orDefault(cfg.Gemini, geminiURL),
-		func(context.Context) (string, error) { return key() }, nil)
-	if err != nil {
-		return err
-	}
-	p.routes[len(p.routes)-1].header = GeminiKeyHeader
-	return nil
 }
 
 // addRoute adds a fixed route to base.

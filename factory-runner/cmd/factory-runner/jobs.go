@@ -82,7 +82,7 @@ func newJobRunner(
 		Paused:        a.holdClaims,
 		MaxJobs:       a.maxJobs,
 		Mode:          a.mode,
-		Harness:       runner.ClaudeCode{},
+		Harness:       runner.ClaudeCode{Provider: ""},
 		ClaudeToken:   storedSecret(a.secrets, runner.SecretClaude),
 		OpenRouterKey: storedSecret(a.secrets, runner.SecretOpenRouter),
 		AuthorEmail:   cfg.BotEmail,

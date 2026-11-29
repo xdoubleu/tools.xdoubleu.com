@@ -69,16 +69,34 @@ func transportErrorLine(line []byte) bool {
 // ClaudeCode runs the unmodified `claude` CLI headless on the subscription: never
 // the Agent SDK. The flags follow Claude Code's documented print mode and are
 // checked on the Mac by the sandbox probe's manual list.
-type ClaudeCode struct{}
+type ClaudeCode struct {
+	// Provider is the proxy route of an anthropic-kind provider; empty means
+	// "anthropic".
+	Provider string
+}
+
+// providerRoute is the validated route name, or def when name is empty or not a safe
+// route name, so it can sit inside a shell script and a JSON string.
+func providerRoute(name, def string) string {
+	if name != "" && MCPServerName(name) {
+		return name
+	}
+	return def
+}
+
+// withProvider fills the @PROVIDER@ marks of a script with the route name.
+func withProvider(script, route string) string {
+	return strings.ReplaceAll(script, "@PROVIDER@", route)
+}
 
 // ACP implements Harness: Anthropic's Agent SDK terms keep Claude Code out of a
 // chat served to others, so it has none (adr-0060).
 func (ClaudeCode) ACP() []string { return nil }
 
 // Command implements Harness.
-func (ClaudeCode) Command() []string {
+func (c ClaudeCode) Command() []string {
 	return []string{
-		"sh", "-c", claudeStart, claudeBin, claudeBin, "-p", "--output-format", "stream-json",
+		"sh", "-c", c.start(), claudeBin, claudeBin, "-p", "--output-format", "stream-json",
 		"--verbose", "--permission-mode", "bypassPermissions",
 	}
 }
@@ -101,8 +119,12 @@ const (
 )
 
 // Interactive is the argv for Claude Code on a terminal, with args passed on.
-func (ClaudeCode) Interactive(args []string) []string {
-	return append([]string{"sh", "-c", claudeStart, claudeBin, claudeBin}, args...)
+func (c ClaudeCode) Interactive(args []string) []string {
+	return append([]string{"sh", "-c", c.start(), claudeBin, claudeBin}, args...)
+}
+
+func (c ClaudeCode) start() string {
+	return withProvider(claudeStart, providerRoute(c.Provider, "anthropic"))
 }
 
 const (
@@ -131,7 +153,8 @@ const mcpList = `list=""; sep=""
   done`
 
 // claudeStart seeds the config once, then, when the sandbox has a proxy, points Claude
-// at it: the API through /anthropic and the board's and the configured MCP servers
+// at it: the API through /provider-<name> and the board's and the configured MCP
+// servers
 // through /mcp and /mcp-<name> with no credential (the host adds it).
 const claudeStart = `[ -e "$CLAUDE_CONFIG_DIR/.seeded" ] || ` +
 	`{ cp -R "$CLAUDE_CONFIG_SEED/." "$CLAUDE_CONFIG_DIR/" && ` +
@@ -148,7 +171,7 @@ if [ -n "${WARDCASE_MARKETPLACES:-}" ]; then
     > "$CLAUDE_CONFIG_DIR/settings.json" || exit 1
 fi
 if [ -n "${WARDCASE_PROXY:-}" ]; then
-  export ANTHROPIC_BASE_URL="$WARDCASE_PROXY/anthropic"
+  export ANTHROPIC_BASE_URL="$WARDCASE_PROXY/provider-@PROVIDER@"
   mfmt='"%s":{"type":"http","url":"%s"}'
   ` + mcpList + `
   [ -n "$list" ] || exec "$@"
@@ -347,20 +370,29 @@ func ValidModel(model string) bool {
 // proxy puts the real one on the request (adr-0043), so the VM never holds it.
 const openRouterPlaceholder = "replaced-by-the-host-proxy"
 
-// OpenCode runs the `opencode` CLI headless on OpenRouter. OpenCode's docs show the
+// OpenCode runs the `opencode` CLI headless on an openai-compatible provider.
+// OpenCode's docs show the
 // prompt as arguments and don't mention stdin, so a small shell step reads the
 // prompt from stdin into the one argument; the model and session id come in as
 // positional parameters, never spliced into the script. The flags follow OpenCode's
 // documented `run` options; the event shape comes from third-party notes, and both
 // are checked on the Mac by the sandbox probe's manual list.
 type OpenCode struct {
-	// Model is an OpenRouter model id, "vendor/model".
+	// Model is a model id, "vendor/model".
 	Model string
+	// Provider is the proxy route of an openai-compatible provider; empty means
+	// "openrouter".
+	Provider string
+}
+
+func (o OpenCode) script(tmpl string) string {
+	return withProvider(tmpl, providerRoute(o.Provider, "openrouter"))
 }
 
 // openCodePrelude writes the job's OpenCode config when the sandbox has a proxy:
-// OpenRouter through /openrouter as the default model (declared, as the catalogue
-// needs the network), and the board's (unless switched off) and the configured MCP
+// the provider through /provider-<name> as the default model (declared, as the
+// catalogue needs the network), and the board's (unless switched off) and the
+// configured MCP
 // servers through /mcp and /mcp-<name>. The model id is validated, so it is safe inside
 // the JSON string.
 const openCodePrelude = `if [ -n "${WARDCASE_PROXY:-}" ]; then
@@ -373,18 +405,19 @@ const openCodePrelude = `if [ -n "${WARDCASE_PROXY:-}" ]; then
   sk=""; sep=""
   for d in ${WARDCASE_SKILL_PATHS:-}; do sk="$sk$sep\"$d\""; sep=,; done
   [ -z "$sk" ] || mcp="$mcp,\"skills\":{\"paths\":[$sk]}"
-  printf '{"model":"openrouter/%s",` +
-	`"provider":{"openrouter":{"options":{"baseURL":"%s/openrouter/v1"},` +
-	`"models":{"%s":{}}}}%s}\n' "$1" "$p" "$1" "$mcp" > "$cfg" || exit 1
+  printf '{"model":"@PROVIDER@/%s",` +
+	`"provider":{"@PROVIDER@":{"options":{"baseURL":"%s/provider-@PROVIDER@/v1",` +
+	`"apiKey":"` + openRouterPlaceholder + `"},"models":{"%s":{}}}}%s}\n' ` +
+	`"$1" "$p" "$1" "$mcp" > "$cfg" || exit 1
   export OPENCODE_CONFIG="$cfg"
 fi
 `
 
 const (
 	openCodeStart = openCodePrelude + `exec opencode run --standalone --format json ` +
-		`--auto -m "openrouter/$1" "$(cat)"`
+		`--auto -m "@PROVIDER@/$1" "$(cat)"`
 	openCodeAgain = openCodePrelude + `exec opencode run --standalone --format json ` +
-		`--auto -m "openrouter/$1" --session "$2" "$(cat)"`
+		`--auto -m "@PROVIDER@/$1" --session "$2" "$(cat)"`
 	openCodeTerminal = openCodePrelude + `shift
 exec opencode --standalone "$@"`
 	openCodeACP = openCodePrelude + `exec opencode acp`
@@ -393,22 +426,23 @@ exec opencode --standalone "$@"`
 // ACP implements Harness: OpenCode serves ACP on stdio from `opencode acp`, the
 // working directory being the checkout.
 func (o OpenCode) ACP() []string {
-	return []string{"sh", "-c", openCodeACP, openCodeBin, o.Model}
+	return []string{"sh", "-c", o.script(openCodeACP), openCodeBin, o.Model}
 }
 
 // Interactive is the argv for OpenCode's terminal UI, with args passed on.
 func (o OpenCode) Interactive(args []string) []string {
-	return append([]string{"sh", "-c", openCodeTerminal, openCodeBin, o.Model}, args...)
+	argv := []string{"sh", "-c", o.script(openCodeTerminal), openCodeBin, o.Model}
+	return append(argv, args...)
 }
 
 // Command implements Harness.
 func (o OpenCode) Command() []string {
-	return []string{"sh", "-c", openCodeStart, "opencode", o.Model}
+	return []string{"sh", "-c", o.script(openCodeStart), "opencode", o.Model}
 }
 
 // Resume implements Harness.
 func (o OpenCode) Resume(sessionID string) []string {
-	return []string{"sh", "-c", openCodeAgain, "opencode", o.Model, sessionID}
+	return []string{"sh", "-c", o.script(openCodeAgain), "opencode", o.Model, sessionID}
 }
 
 // SessionEnv implements Harness: OpenCode keeps its sessions under the XDG data
