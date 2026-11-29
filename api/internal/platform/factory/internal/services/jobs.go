@@ -325,13 +325,18 @@ func (s *JobService) claimChat(
 	if err != nil {
 		return nil, err
 	}
-	repo, err := s.repos.Get(ctx, session.RepoID)
-	if err != nil {
-		return nil, err
+	// A repo-less chat claims with an empty repo until one is attached.
+	var repo models.Repo
+	if session.RepoID != uuid.Nil {
+		found, repoErr := s.repos.Get(ctx, session.RepoID)
+		if repoErr != nil {
+			return nil, repoErr
+		}
+		repo = *found
 	}
 	// The account reads the session's task, when it has one.
 	job.TaskID = session.TaskID
-	claimed := &ClaimedJob{Job: *job, Repo: *repo, MCPClientID: "", MCPClientSecret: "",
+	claimed := &ClaimedJob{Job: *job, Repo: repo, MCPClientID: "", MCPClientSecret: "",
 		ResumeSessionID: "", ChatID: session.ID}
 	if s.accounts != nil {
 		if err = s.issueAccount(ctx, claimed, runnerID); err != nil {

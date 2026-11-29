@@ -439,6 +439,7 @@ service RepoService {
 // streams over the WebSocket at /factory/chats/{id}/ws.
 message Chat {
   string id = 1;
+  // Empty until a repo is attached to a repo-less chat.
   string repo_id = 2;
   // Empty for a chat about no task.
   string task_id = 3;
@@ -463,6 +464,7 @@ message Chat {
 }
 
 message StartChatRequest {
+  // Empty for a chat about no repo yet; a task needs one.
   string repo_id = 1;
   string task_id = 2;
   Harness harness = 3;
@@ -506,6 +508,15 @@ message StopChatResponse {
   Chat chat = 1;
 }
 
+// Attaches a repo to an open chat that has none.
+message AttachChatRepoRequest {
+  string id = 1;
+  string repo_id = 2;
+}
+message AttachChatRepoResponse {
+  Chat chat = 1;
+}
+
 // Newest first.
 message ListChatsRequest {
   bool active_only = 1;
@@ -520,5 +531,6 @@ service ChatService {
   rpc AnswerChat(AnswerChatRequest) returns (AnswerChatResponse);
   rpc SwitchChat(SwitchChatRequest) returns (SwitchChatResponse);
   rpc StopChat(StopChatRequest) returns (StopChatResponse);
+  rpc AttachChatRepo(AttachChatRepoRequest) returns (AttachChatRepoResponse);
   rpc ListChats(ListChatsRequest) returns (ListChatsResponse);
 }

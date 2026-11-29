@@ -146,6 +146,7 @@ POST /factory.v1.AgentAccountService/RevokeAgentAccount: 401, 415
 POST /factory.v1.AgentAccountService/RotateAgentAccountSecret: 401, 415
 POST /factory.v1.ChatService/: 401, 403
 POST /factory.v1.ChatService/AnswerChat: 401, 403
+POST /factory.v1.ChatService/AttachChatRepo: 401, 403
 POST /factory.v1.ChatService/ListChats: 401, 403
 POST /factory.v1.ChatService/SendChatMessage: 401, 403
 POST /factory.v1.ChatService/StartChat: 401, 403
