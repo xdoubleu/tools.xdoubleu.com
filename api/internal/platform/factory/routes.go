@@ -44,6 +44,10 @@ func (a *Factory) Routes(prefix string, mux *http.ServeMux) {
 		},
 		func(s *connectv2.Server) { fconnect.RegisterAdmin(s, deps) },
 	)
+	// Reports are open to every signed-in user, so only sign-in gates them.
+	iapp.MountConnect(mux, a.Logger, a.Auth.Access, func(s *connectv2.Server) {
+		fconnect.RegisterUser(s, deps)
+	})
 	// The runner authenticates itself (pairing code, device token), so this
 	// mount has no cookie gate.
 	iapp.MountConnect(mux, a.Logger, nil, func(s *connectv2.Server) {

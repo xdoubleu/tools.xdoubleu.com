@@ -35,7 +35,7 @@ func (s *TaskService) ReportSandbox(
 ) (*models.Task, bool, error) {
 	in, err := normalise(TaskInput{
 		Title: title, Body: body, Priority: models.PriorityP1,
-		Labels: []string{SandboxLabel, "bug"}, Status: "",
+		Labels: []string{SandboxLabel, bugLabel}, Status: "",
 	})
 	if err != nil {
 		return nil, false, err

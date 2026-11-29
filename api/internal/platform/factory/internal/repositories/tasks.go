@@ -262,6 +262,17 @@ func (r *TasksRepository) Update(
 	))
 }
 
+// SetReporter records the user whose report filed the task.
+func (r *TasksRepository) SetReporter(
+	ctx context.Context,
+	id uuid.UUID,
+	userID string,
+) error {
+	_, err := r.db.Exec(ctx,
+		`UPDATE factory.tasks SET reporter_id = $2 WHERE id = $1`, id, userID)
+	return err
+}
+
 func (r *TasksRepository) Move(
 	ctx context.Context,
 	id uuid.UUID,
