@@ -365,6 +365,12 @@ describe('BookDetailClient', () => {
     expect(libraryLink).toHaveAttribute('href', '/books/library?q=dune')
   })
 
+  it('leads back to the page the book was opened from', () => {
+    mockUseSearchParams.mockReturnValueOnce(new URLSearchParams('from=%2Fdashboard%2Freading'))
+    render(<BookDetailClient id="ub-1" />)
+    expect(screen.getByText('Reading').closest('a')).toHaveAttribute('href', '/dashboard/reading')
+  })
+
   it('renders shelf/tag fields', () => {
     render(<BookDetailClient id="ub-1" />)
     expect(screen.getByTestId('shelf-tag-fields')).toBeInTheDocument()

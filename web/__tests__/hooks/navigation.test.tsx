@@ -12,7 +12,7 @@ import {
 } from 'react-router'
 
 vi.unmock('@/hooks/navigation')
-const { usePathname, useRouter, useRouteParams, useSearchParams } =
+const { useCurrentHref, usePathname, useRouter, useRouteParams, useSearchParams } =
   await vi.importActual<typeof import('@/hooks/navigation')>('@/hooks/navigation')
 
 function wrapper(path: string, route = '*') {
@@ -32,6 +32,14 @@ describe('navigation hooks', () => {
     const { result } = renderHook(() => usePathname(), { wrapper: wrapper('/books/library?q=1') })
 
     expect(result.current).toBe('/books/library')
+  })
+
+  it('reads the current path with its query', () => {
+    const { result } = renderHook(() => useCurrentHref(), {
+      wrapper: wrapper('/games/library?shelf=done')
+    })
+
+    expect(result.current).toBe('/games/library?shelf=done')
   })
 
   it('reads the search params', () => {

@@ -12,15 +12,18 @@ import { Button } from '@/components/ui/button'
 import { LinkCard } from '@/components/ui/link-card'
 import { ErrorState, LoadingState } from '@/components/ui/states'
 import { useDashboardChartState } from '@/hooks/useDashboardChartState'
+import { useCurrentHref } from '@/hooks/navigation'
+import { withFrom } from '@/lib/origin'
 import { readerFormats } from '@/lib/books/readerSettings'
 
 function ReadingBookCard({ userBook }: { userBook: UserBook }) {
   const [completing, setCompleting] = useState(false)
+  const current = useCurrentHref()
   const book = userBook.book
   if (!book) return null
   return (
     <LinkCard
-      href={`/books/${userBook.id}`}
+      href={withFrom(`/books/${userBook.id}`, current)}
       aria-label={book.title}
       className="w-full self-start sm:w-72"
       linkClassName="flex gap-3 p-4"

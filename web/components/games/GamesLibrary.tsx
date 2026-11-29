@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { mutate } from 'swr'
-import { useRouter, useSearchParams } from '@/hooks/navigation'
+import { useCurrentHref, useRouter, useSearchParams } from '@/hooks/navigation'
 import { useSteam, useWishlist } from '@/hooks/useGames'
 import { useSteamRefresh } from '@/lib/games/steamRefresh'
 import type { Game } from '@/lib/gen/games/v1/games_pb'
@@ -12,10 +12,9 @@ import { Toolbar } from '@/components/ui/toolbar'
 import GamesWishlist from '@/components/games/GamesWishlist'
 import { ShelfSidebar } from '@/components/ui/shelf-sidebar'
 import { GameGroup } from '@/components/games/GameCards'
+import { withFrom } from '@/lib/origin'
 import { swrKeys } from '@/lib/swrKeys'
 import { formatDateTime } from '@/lib/dates'
-
-const ownerGameHref = (game: Game) => `/games/${game.id}`
 
 const SHELVES = ['all', 'wishlist', 'not-started', 'in-progress', 'done', 'favourites'] as const
 type Shelf = (typeof SHELVES)[number]
@@ -23,6 +22,8 @@ type Shelf = (typeof SHELVES)[number]
 const isShelf = (v: string | null): v is Shelf => SHELVES.some((s) => s === v)
 
 export default function GamesLibrary() {
+  const current = useCurrentHref()
+  const ownerGameHref = (game: Game) => withFrom(`/games/${game.id}`, current)
   const [search, setSearch] = useState('')
   const router = useRouter()
   const searchParams = useSearchParams()
