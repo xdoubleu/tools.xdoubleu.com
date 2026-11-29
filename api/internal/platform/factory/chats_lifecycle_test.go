@@ -133,8 +133,12 @@ func TestAttachRepoOnARepolessChatSetsItOnTheChatAndItsJob(t *testing.T) {
 	require.NoError(t, testDB.QueryRow(ctx,
 		`SELECT repo_id, runner_id FROM factory.jobs WHERE id = $1`, chat.JobID,
 	).Scan(&repoID, &runnerID))
+	_, err := testDB.Exec(ctx,
+		`UPDATE factory.runners SET max_jobs = 5 WHERE id = $1`, runnerID)
+	require.NoError(t, err)
 	var in models.ChatSession
-	in.RunnerID, in.Harness, in.Branch = runnerID, models.HarnessOpenCode, "agent/chat-bare0001"
+	in.RunnerID, in.Harness = runnerID, models.HarnessOpenCode
+	in.Branch = "agent/chat-bare0001"
 	bare, err := repo.Start(ctx, in, "human:u")
 	require.NoError(t, err)
 	assert.Equal(t, uuid.Nil, bare.RepoID)
