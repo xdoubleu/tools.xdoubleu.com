@@ -51,6 +51,8 @@ type EgressConfig struct {
 	OpenAIKey     func() (string, error)
 	// GeminiKey is Gemini's API key, added as its x-goog-api-key header.
 	GeminiKey func() (string, error)
+	// Providers are the model providers, each reached at /provider-<name>/.
+	Providers []ProviderRoute
 	// MCPServers are further MCP servers, each reached at /mcp-<name>.
 	MCPServers []MCPServer
 	// Credentials are APIs reached at /cred-<name>/ with a host session added.
@@ -147,8 +149,27 @@ func defaultFetchHosts() []string {
 
 type authKey struct{}
 
-// geminiKeyHeader carries Gemini's API key, which it does not take as a bearer.
-const geminiKeyHeader = "X-Goog-Api-Key"
+// GeminiKeyHeader carries Gemini's API key, which it does not take as a bearer.
+const GeminiKeyHeader = "X-Goog-Api-Key"
+
+// Provider kinds.
+const (
+	ProviderOpenAICompatible = "openai-compatible"
+	ProviderAnthropic        = "anthropic"
+)
+
+// ProviderRoute is a model provider the VM reaches at /provider-<Name>/.
+type ProviderRoute struct {
+	Name string
+	// Kind is a Provider* constant. An anthropic provider passes the VM's own token
+	// through; the others get Key.
+	Kind string
+	URL  string
+	// Key returns the stored key; nil leaves the route without one.
+	Key func() (string, error)
+	// KeyHeader names the header Key fills; empty means a bearer Authorization.
+	KeyHeader string
+}
 
 // bearer turns a stored key into a route's Authorization.
 func bearer(key func() (string, error)) func(context.Context) (string, error) {
@@ -252,9 +273,12 @@ func NewEgressProxy(cfg EgressConfig) (*EgressProxy, error) {
 	return p, nil
 }
 
-// addGeminiRoute adds /gemini when there is a key; Gemini takes it in a header of its
-// own rather than as a bearer.
+// addGeminiRoute adds the providers' routes and, when there is a key, /gemini, which
+// takes it in a header of its own rather than as a bearer.
 func (p *EgressProxy) addGeminiRoute(cfg EgressConfig) error {
+	if err := p.addProviders(cfg.Providers); err != nil {
+		return err
+	}
 	if cfg.GeminiKey == nil {
 		return nil
 	}
@@ -264,7 +288,7 @@ func (p *EgressProxy) addGeminiRoute(cfg EgressConfig) error {
 	if err != nil {
 		return err
 	}
-	p.routes[len(p.routes)-1].header = geminiKeyHeader
+	p.routes[len(p.routes)-1].header = GeminiKeyHeader
 	return nil
 }
 
@@ -282,6 +306,34 @@ func (p *EgressProxy) addRoute(
 		rejected: rejected, readOnly: false, header: "", followHosts: nil,
 		rules: false, allow: nil, deny: nil,
 	})
+	return nil
+}
+
+// addProviders adds each provider's route, /provider-<name>/.
+func (p *EgressProxy) addProviders(providers []ProviderRoute) error {
+	for _, prov := range providers {
+		if !MCPServerName(prov.Name) {
+			return fmt.Errorf("egress route: bad provider %q", prov.Name)
+		}
+		var auth func(context.Context) (string, error)
+		switch {
+		case prov.Kind == ProviderAnthropic:
+		case prov.Key == nil:
+			return fmt.Errorf("egress route: provider %q has no key", prov.Name)
+		case prov.KeyHeader != "":
+			key := prov.Key
+			auth = func(context.Context) (string, error) { return key() }
+		default:
+			auth = bearer(prov.Key)
+		}
+		name := "provider-" + prov.Name
+		if err := p.addRoute(name, "/"+name+"/", false, prov.URL, auth, nil); err != nil {
+			return err
+		}
+		if auth != nil {
+			p.routes[len(p.routes)-1].header = prov.KeyHeader
+		}
+	}
 	return nil
 }
 
@@ -460,7 +512,7 @@ func (p *EgressProxy) rewrite(pr *httputil.ProxyRequest) {
 	}
 	if header, ok := pr.In.Context().Value(authKey{}).(string); ok {
 		out.Header.Del("X-Api-Key")
-		out.Header.Del(geminiKeyHeader)
+		out.Header.Del(GeminiKeyHeader)
 		if rt.header != "" {
 			out.Header.Del("Authorization")
 			out.Header.Set(rt.header, header)

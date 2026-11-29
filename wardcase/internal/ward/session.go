@@ -169,7 +169,7 @@ func sessionConfig(req SessionRequest) (Config, error) {
 	if req.Prompt == "" {
 		return Config{}, errors.New("a session needs a prompt")
 	}
-	cfg := Config{
+	cfg := Config{Provider: nil, Harness: nil,
 		Order: []string{req.Harness}, Overflow: OverflowOff,
 		OpenCode: OpenCodeConfig{Model: req.OpenCodeModel}, MCP: nil,
 		Credential: req.Credentials, Marketplace: req.Marketplaces,
