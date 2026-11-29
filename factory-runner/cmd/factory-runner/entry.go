@@ -11,6 +11,7 @@ import (
 
 	"tools.xdoubleu.com/factory-runner/internal/runner"
 	"tools.xdoubleu.com/selfupdate/appbundle"
+	"tools.xdoubleu.com/wardcase/session"
 )
 
 func main() {
@@ -71,6 +72,8 @@ func main() {
 		installedRelease: runner.BinaryRelease,
 		sign:             appbundle.Resign,
 		log:              log,
+		mcpNeeding:       session.JobMCPNeedingSignIn,
+		mcpSignIn:        session.SignInMCP,
 	}
 	a.activity = runner.NewActivity(runner.NewCaffeinate())
 	a.control = runner.NewControl(runner.PausePath(home), Release, a.activity)

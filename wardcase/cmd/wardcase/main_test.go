@@ -298,3 +298,10 @@ func TestMCPFailsOnABadConfig(t *testing.T) {
 	assert.Equal(t, 1, run(context.Background(), testHost(), []string{"mcp", "list"},
 		emptyFile(t), io.Discard, io.Discard))
 }
+
+func TestOnlyATerminalSessionPromptsForAnMCPSignIn(t *testing.T) {
+	assert.Nil(t, mcpLogin(false, io.Discard))
+	login := mcpLogin(true, io.Discard)
+	require.NotNil(t, login)
+	assert.NotNil(t, login.Open)
+}

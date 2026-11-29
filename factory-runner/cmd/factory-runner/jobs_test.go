@@ -197,3 +197,13 @@ func TestJobsThatFailedToStartComeBackWithoutARestart(t *testing.T) {
 	assert.Contains(t, e.errs.String(), "jobs are off")
 	assert.Contains(t, e.errs.String(), "jobs are on")
 }
+
+func TestAJobWithNoDeviceMCPServersGetsNone(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+
+	servers, missing, err := deviceMCP()
+
+	require.NoError(t, err)
+	assert.Empty(t, servers)
+	assert.Empty(t, missing)
+}
