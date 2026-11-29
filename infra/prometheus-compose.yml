@@ -34,7 +34,7 @@ services:
 
   postgres-exporter:
     # Server-level Postgres stats.
-    image: quay.io/prometheuscommunity/postgres-exporter:v0.16.0
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.16.0@sha256:6999a7657e2f2fb0ca6ebf417213eebf6dc7d21b30708c622f6fcb11183a2bb0
     restart: unless-stopped
     mem_limit: 128m
     logging:

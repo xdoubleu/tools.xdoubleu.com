@@ -21,7 +21,8 @@ type ChatsRepository struct {
 	db postgres.DB
 }
 
-const chatColumns = `id, repo_id,
+const chatColumns = `id,
+	COALESCE(repo_id, '00000000-0000-0000-0000-000000000000'),
 	COALESCE(task_id, '00000000-0000-0000-0000-000000000000'), harness, runner_id,
 	COALESCE(job_id, '00000000-0000-0000-0000-000000000000'), state, branch, report,
 	last_seq, created_by, created_at, updated_at, stopped_at, last_message,
@@ -76,7 +77,10 @@ func (r *ChatsRepository) Start(
 			kind, repo_id, harness, prompt, branch, status, created_by, runner_id,
 			started_at, last_check_in
 		)
-		VALUES ('chat', $1, $2, '', $3, 'running', $4, $5, now(), now())
+		VALUES ('chat',
+			NULLIF($1, '00000000-0000-0000-0000-000000000000'::uuid), $2, '',
+			$3, 'running', $4, $5,
+			now(), now())
 		RETURNING id`,
 		c.RepoID, c.Harness, c.Branch, createdBy, c.RunnerID,
 	).Scan(&jobID); err != nil {
@@ -86,10 +90,58 @@ func (r *ChatsRepository) Start(
 		INSERT INTO factory.chat_sessions (
 			repo_id, task_id, harness, runner_id, job_id, branch, created_by
 		)
-		VALUES ($1, NULLIF($2, '00000000-0000-0000-0000-000000000000'::uuid),
+		VALUES (NULLIF($1, '00000000-0000-0000-0000-000000000000'::uuid),
+			NULLIF($2, '00000000-0000-0000-0000-000000000000'::uuid),
 			$3, $4, $5, $6, $7)
 		RETURNING `+chatColumns,
 		c.RepoID, c.TaskID, c.Harness, c.RunnerID, jobID, c.Branch, createdBy))
+	if err != nil {
+		return nil, err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return session, nil
+}
+
+// AttachRepo sets the repo of an open session that has none, on the session and
+// its job, and appends event in the same statement. A session that is stopped or
+// already has a repo is a conflict.
+func (r *ChatsRepository) AttachRepo(
+	ctx context.Context,
+	id, repoID uuid.UUID,
+	event models.ChatEventInput,
+) (*models.ChatSession, error) {
+	//nolint:exhaustruct // default tx options
+	tx, err := r.db.BeginTx(ctx, pgx.TxOptions{})
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var jobID uuid.UUID
+	err = tx.QueryRow(ctx, `
+		UPDATE factory.chat_sessions SET repo_id = $2, updated_at = now()
+		WHERE id = $1 AND repo_id IS NULL AND state <> 'stopped'
+		RETURNING COALESCE(job_id, '00000000-0000-0000-0000-000000000000')`,
+		id, repoID).Scan(&jobID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, database.ErrResourceConflict
+	}
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	if _, err = tx.Exec(ctx,
+		`UPDATE factory.jobs SET repo_id = $2 WHERE id = $1`, jobID, repoID,
+	); err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	events := []models.ChatEventInput{event}
+	if err = appendChatEvents(ctx, tx, id, events, false); err != nil {
+		return nil, err
+	}
+	session, err := scanChat(tx.QueryRow(ctx,
+		`SELECT `+chatColumns+` FROM factory.chat_sessions WHERE id = $1`, id))
 	if err != nil {
 		return nil, err
 	}

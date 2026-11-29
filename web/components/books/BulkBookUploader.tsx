@@ -182,7 +182,6 @@ export default function BulkBookUploader() {
           className="hidden"
           onChange={handleInputChange}
           data-testid="folder-input"
-          // @ts-expect-error webkitdirectory is not in React's InputHTMLAttributes but is supported in all modern browsers
           webkitdirectory=""
         />
       </div>

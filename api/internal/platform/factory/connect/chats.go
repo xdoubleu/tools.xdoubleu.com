@@ -27,7 +27,7 @@ var _ factoryv1connect.ChatServiceHandler = (*chatConnectHandler)(nil)
 func protoChat(c *models.ChatSession) *factoryv1.Chat {
 	out := &factoryv1.Chat{
 		Id:            c.ID.String(),
-		RepoId:        c.RepoID.String(),
+		RepoId:        "",
 		TaskId:        "",
 		Harness:       present.HarnessToProto(c.Harness),
 		RunnerId:      c.RunnerID.String(),
@@ -42,6 +42,9 @@ func protoChat(c *models.ChatSession) *factoryv1.Chat {
 		LastMessage:   c.LastMessage,
 		NextHarness:   c.NextHarness,
 		LimitResetsAt: formatTime(c.LimitResets),
+	}
+	if c.RepoID != uuid.Nil {
+		out.RepoId = c.RepoID.String()
 	}
 	if c.TaskID != uuid.Nil {
 		out.TaskId = c.TaskID.String()
@@ -63,9 +66,11 @@ func (h *chatConnectHandler) StartChat(
 	if err != nil {
 		return nil, err
 	}
-	repoID, err := present.ParseID(req.GetRepoId())
-	if err != nil {
-		return nil, err
+	repoID := uuid.Nil
+	if req.GetRepoId() != "" {
+		if repoID, err = present.ParseID(req.GetRepoId()); err != nil {
+			return nil, err
+		}
 	}
 	runnerID, err := present.ParseID(req.GetRunnerId())
 	if err != nil {
@@ -188,6 +193,30 @@ func (h *chatConnectHandler) StopChat(
 	}
 	h.publish(id)
 	return &factoryv1.StopChatResponse{Chat: protoChat(session)}, nil
+}
+
+func (h *chatConnectHandler) AttachChatRepo(
+	ctx context.Context,
+	req *factoryv1.AttachChatRepoRequest,
+) (*factoryv1.AttachChatRepoResponse, error) {
+	actor, err := actorFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	id, err := present.ParseID(req.GetId())
+	if err != nil {
+		return nil, err
+	}
+	repoID, err := present.ParseID(req.GetRepoId())
+	if err != nil {
+		return nil, err
+	}
+	session, err := h.app.Services.Chats.AttachRepo(ctx, actor, id, repoID)
+	if err != nil {
+		return nil, present.MapError(err)
+	}
+	h.publish(id)
+	return &factoryv1.AttachChatRepoResponse{Chat: protoChat(session)}, nil
 }
 
 func (h *chatConnectHandler) ListChats(

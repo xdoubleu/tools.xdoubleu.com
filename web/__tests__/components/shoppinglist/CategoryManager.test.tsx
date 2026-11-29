@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import CategoryManager from '@/components/shoppinglist/CategoryManager'
 import { enqueueWrite } from '@/lib/offline/outbox'

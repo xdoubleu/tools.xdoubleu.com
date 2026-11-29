@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { render, screen, fireEvent, waitFor, within, createEvent } from '@testing-library/react'
 import { Combobox } from '@/components/ui/combobox'
 
