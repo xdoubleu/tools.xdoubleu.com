@@ -17,6 +17,9 @@ type Event = acp.Event
 type ChatRequest struct {
 	// URL, Base, Branch and Token are as in Request.
 	URL, Base, Branch, Token string
+	// Scratch starts the chat with an empty directory and no repo, ignoring URL,
+	// Base and Branch, until AttachRepo.
+	Scratch bool
 	// Harness is OpenCode, Codex or Gemini.
 	Harness string
 	// OpenCodeModel is the OpenRouter model id.
@@ -44,12 +47,17 @@ type Chat struct {
 
 // Start opens a Chat. The caller must Close it.
 func (s *Runner) Start(ctx context.Context, req ChatRequest) (*Chat, error) {
-	c, err := s.r.OpenChat(ctx, ward.ChatRequest{
-		Source: &ward.Source{
+	var source *ward.Source
+	if !req.Scratch {
+		source = &ward.Source{
 			URL: req.URL, Base: req.Base, Branch: req.Branch, Token: req.Token,
-		},
-		Dir: "", Harness: req.Harness, OpenCodeModel: req.OpenCodeModel,
-		Board: req.Board, MCP: req.MCP, Order: req.Order, OnEvent: req.OnEvent,
+		}
+	}
+	c, err := s.r.OpenChat(ctx, ward.ChatRequest{
+		Source: source,
+		Dir:    "", Scratch: req.Scratch, Harness: req.Harness,
+		OpenCodeModel: req.OpenCodeModel,
+		Board:         req.Board, MCP: req.MCP, Order: req.Order, OnEvent: req.OnEvent,
 	})
 	if err != nil {
 		return nil, err //nolint:wrapcheck // ward's errors name their step
@@ -90,6 +98,18 @@ func (c *Chat) Switch(ctx context.Context, harness, model string) error {
 	}
 	c.harness = harness
 	return nil
+}
+
+// AttachRepo clones url into a Scratch chat's directory on a new branch cut from
+// base, or from the default branch when base is empty, and keeps the session.
+// token authenticates the host's git only. Call it between turns.
+func (c *Chat) AttachRepo(
+	ctx context.Context, url, base, branch, token string,
+) error {
+	//nolint:wrapcheck // ward's errors name their step
+	return c.c.AttachRepo(ctx, ward.Source{
+		URL: url, Base: base, Branch: branch, Token: token,
+	})
 }
 
 // Close ends the session, destroys the VM and returns the leftover report; a
@@ -141,7 +161,7 @@ type ReopenRequest struct {
 func (s *Runner) Reopen(ctx context.Context, req ReopenRequest) (*Chat, error) {
 	c, err := s.r.Reopen(ctx, ward.ReopenRequest{
 		ChatRequest: ward.ChatRequest{
-			Source: nil, Dir: "", Harness: req.Harness,
+			Source: nil, Dir: "", Scratch: false, Harness: req.Harness,
 			OpenCodeModel: req.OpenCodeModel, Board: req.Board, MCP: req.MCP,
 			Order: req.Order, OnEvent: req.OnEvent,
 		},

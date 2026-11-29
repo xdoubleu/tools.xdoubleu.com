@@ -25,6 +25,9 @@ type ChatRequest struct {
 	// session gets a worktree of the checkout containing Dir.
 	Source *Source
 	Dir    string
+	// Scratch, when set, gives the session an empty directory instead and no repo,
+	// until AttachRepo clones one into it.
+	Scratch bool
 	// Harness must have an ACP server (vm.Harness.ACP).
 	Harness string
 	// OpenCodeModel overrides the config's OpenRouter model id when set.
@@ -95,12 +98,15 @@ func (r *Runner) OpenChat(ctx context.Context, req ChatRequest) (*Chat, error) {
 	}
 	var sess session
 	var err error
-	if req.Source != nil {
+	switch {
+	case req.Scratch:
+		sess, err = rr.newScratch()
+	case req.Source != nil:
 		rr.Git = func(ctx context.Context, dir string, args ...string) (string, error) {
 			return r.Git(ctx, dir, append(safeGit(), args...)...)
 		}
 		sess, err = rr.checkout(ctx, *req.Source)
-	} else {
+	default:
 		sess, err = rr.openSession(ctx, Request{
 			Dir: req.Dir, Harness: req.Harness, Args: nil, Print: false, InPlace: false,
 		})

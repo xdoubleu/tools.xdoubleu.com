@@ -15,6 +15,9 @@ func (r *Runner) Discard(ctx context.Context, path string) error {
 	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
+	if r.isScratch(path) {
+		return os.RemoveAll(path) //nolint:wrapcheck // names the path
+	}
 	rr := *r
 	rr.Git = func(ctx context.Context, dir string, args ...string) (string, error) {
 		return r.Git(ctx, dir, append(safeGit(), args...)...)
