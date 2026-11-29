@@ -88,7 +88,9 @@ func (s *JobService) recordFirstDigest(ctx context.Context) {
 // published job image digest differs from the one last seen. The first digest
 // seen is only recorded. A failure leaves the digest unrecorded, so it retries.
 func (s *JobService) ResumeParked(ctx context.Context) (int, error) {
-	if s.imageDigest == nil {
+	// Paused pickup means no new jobs start; the digest stays unrecorded, so the
+	// resume happens once pickup is back.
+	if s.imageDigest == nil || s.pickupPaused(ctx) {
 		return 0, nil
 	}
 	digest, err := s.imageDigest(ctx)
@@ -161,6 +163,7 @@ func (s *JobService) resume(ctx context.Context, t *models.Task) error {
 	}
 	// The move ends the wait, so a failure above leaves the task to retry.
 	return s.finishTask(ctx, t.ID, systemAuthor,
-		"A new job image is published; the task resumes on its branch.",
-		models.StatusInProgress)
+		"A new job image is published; the task resumes on its branch once a "+
+			"runner claims the job.",
+		models.StatusReady)
 }

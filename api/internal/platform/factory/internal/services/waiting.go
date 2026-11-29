@@ -20,6 +20,12 @@ const waitResumeAuthor = "system:waiting"
 const waitResumePrompt = "The tasks you were waiting on are merged. Update your " +
 	"branch from main, finish the work, and write the outcome."
 
+// pickupPaused reports whether pickup is paused; resumed work is held back then.
+func (s *JobService) pickupPaused(ctx context.Context) bool {
+	paused, err := s.settings.PickupPaused(ctx)
+	return err != nil || paused
+}
+
 // ResumeWaiting settles the Waiting tasks whose wait the board can see end. A
 // wait the system recorded when a job found it depends on other tasks resumes
 // that job's session on its branch, so the run that was approved goes on; a task
@@ -62,8 +68,9 @@ func (s *JobService) resumeWaiting(ctx context.Context, t *models.Task) error {
 	}
 	// The move ends the wait, so a failure above leaves the task to retry.
 	return s.finishTask(ctx, taskID, systemAuthor,
-		"The tasks this one waited on are merged; it resumes on its branch.",
-		models.StatusInProgress)
+		"The tasks this one waited on are merged; it resumes on its branch once a "+
+			"runner claims the job.",
+		models.StatusReady)
 }
 
 // epicLabel prefixes the label a slice carries.
@@ -151,6 +158,10 @@ func (s *JobService) settleWait(ctx context.Context, t *models.Task) (bool, erro
 	}
 	switch t.Wait.SetBy {
 	case waitResumeAuthor:
+		// Paused pickup means no new jobs start, so the resume waits for it.
+		if s.pickupPaused(ctx) {
+			return false, nil
+		}
 		return true, s.resumeWaiting(ctx, t)
 	case imageResumeAuthor:
 		// A new job image resumes it, not the sandbox task merging.

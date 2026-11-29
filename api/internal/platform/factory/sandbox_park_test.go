@@ -70,9 +70,10 @@ func TestASandboxBlockedTaskParksAndResumesOnANewImage(t *testing.T) {
 	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
 	got = env.task(t, id)
 	assert.Nil(t, got.Task.Wait)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS, got.Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, got.Task.Status)
 	resumed := env.claim(t)
 	require.NotNil(t, resumed)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS, env.status(t, id))
 	assert.Equal(t, id, resumed.TaskId)
 	assert.Contains(t, resumed.Prompt, "job image has been updated")
 	assert.NotEmpty(t, resumed.ResumeSessionId)
@@ -128,8 +129,9 @@ func TestTheFirstParkRecordsTheDigestSoTheNextImageResumesIt(t *testing.T) {
 	feed.set(uuid.NewString())
 	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
 	got := env.task(t, id)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS, got.Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, got.Task.Status)
 	require.NotNil(t, env.claim(t))
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS, env.status(t, id))
 }
 
 func TestAParkedTaskWithAJobAlreadyQueuedIsOnlyUnparked(t *testing.T) {

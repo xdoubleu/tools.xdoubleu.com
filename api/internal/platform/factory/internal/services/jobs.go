@@ -282,6 +282,11 @@ func (s *JobService) ClaimQueued(
 	if err != nil {
 		return nil, err
 	}
+	// A resumed task waits in Ready with its job queued; it is In progress once a
+	// runner holds the job.
+	if err = s.startQueuedTask(ctx, job); err != nil {
+		return nil, err
+	}
 	// The claim may leave a slot free for the next Ready task.
 	_ = s.pickUp(ctx)
 	repo, err := s.repos.Get(ctx, job.RepoID)
@@ -936,4 +941,21 @@ func (s *JobService) ByTask(
 	taskID uuid.UUID,
 ) ([]models.Job, error) {
 	return s.jobs.ByTask(ctx, taskID)
+}
+
+// startQueuedTask moves the Ready task of a claimed job to In progress: a task
+// counts as in progress only while a runner holds its job.
+func (s *JobService) startQueuedTask(ctx context.Context, job *models.Job) error {
+	if job.TaskID == uuid.Nil {
+		return nil
+	}
+	task, err := s.tasks.Get(ctx, job.TaskID)
+	if errors.Is(err, database.ErrResourceNotFound) {
+		return nil
+	}
+	if err != nil || task.Status != models.StatusReady {
+		return err
+	}
+	_, err = s.tasks.Move(ctx, task.ID, models.StatusInProgress)
+	return err
 }
