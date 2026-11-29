@@ -3787,7 +3787,6 @@ func (x *StopChatResponse) GetChat() *Chat {
 	return nil
 }
 
-// Newest first.
 // Attaches a repo to an open chat that has none.
 type AttachChatRepoRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -3885,6 +3884,7 @@ func (x *AttachChatRepoResponse) GetChat() *Chat {
 	return nil
 }
 
+// Newest first.
 type ListChatsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ActiveOnly    bool                   `protobuf:"varint,1,opt,name=active_only,json=activeOnly,proto3" json:"active_only,omitempty"`
