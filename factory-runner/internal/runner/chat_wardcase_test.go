@@ -168,3 +168,45 @@ func TestALimitIsOfferedAndASwitchRequestContinuesTheChatSeeded(t *testing.T) {
 	assert.True(t, strings.HasSuffix(last, "carry on"), last)
 	assert.Contains(t, last, "factory_chat_ask", "and gets the instructions again")
 }
+
+func TestAnIdleChatInWardcaseIsPausedThenReopenedOnItsSession(t *testing.T) {
+	remote := newRemote(t)
+	out, err := exec.Command(
+		"git", "-C", remote, "symbolic-ref", "--short", "HEAD").Output()
+	require.NoError(t, err)
+
+	s := newChatServer(t)
+	s.job.DefaultBranch = strings.TrimSpace(string(out))
+	agent := acptest.New()
+	agent.CanLoad = true
+	r := chatRunner(t, s, newFakeChat(), runner.OpenCode{Model: "vendor/model"})
+	r.OpenChat = nil
+	r.Sandbox = agentBox{agent: agent}
+	r.OpenRouterKey = func() (string, error) { return "or-key", nil }
+	r.Git = &runner.Git{
+		Dir: r.DataDir, RemoteURL: func(string, string) string { return remote },
+		Run: nil, RunWithEnv: nil,
+	}
+	clock := newIdleClock()
+	r.Sleep = clock.sleep
+	done := runChat(t, r)
+	s.waitConns(1)
+	s.say("user_message", "hello")
+	require.Eventually(t, func() bool { return len(agent.Prompts()) == 1 },
+		5*time.Second, 5*time.Millisecond)
+	close(clock.fire)
+	require.Eventually(t, s.paused, 5*time.Second, 5*time.Millisecond)
+	require.NoError(t, <-done)
+
+	r.Sleep = nil
+	s.mu.Lock()
+	s.claimed = false
+	s.frames = nil
+	s.mu.Unlock()
+	done = runChat(t, r)
+	s.waitConns(2)
+	s.say("stopped", "")
+	s.waitEnded()
+	require.NoError(t, <-done)
+	assert.Equal(t, "session/load", agent.Reopened)
+}

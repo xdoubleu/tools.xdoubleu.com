@@ -57,7 +57,20 @@ func (r *JobRunner) openWardcaseChat(
 			Server: r.ServerURL, Token: source.Token, Rejected: source.Invalidate,
 		}
 	}
-	chat, err := runner.Start(ctx, req)
+	var chat *session.Chat
+	var err error
+	if p := spec.Reopen; p != nil {
+		chat, err = runner.Reopen(ctx, session.ReopenRequest{
+			Paused: session.Paused{
+				Path: p.Path, Branch: p.Branch, Harness: p.Harness,
+				SessionID: p.SessionID, Summary: p.Summary,
+			},
+			OpenCodeModel: req.OpenCodeModel, Board: req.Board, MCP: req.MCP,
+			Order: req.Order, OnEvent: req.OnEvent,
+		})
+	} else {
+		chat, err = runner.Start(ctx, req)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("start the session: %w", err)
 	}
@@ -124,6 +137,14 @@ func (w *wardcaseChat) Switch(ctx context.Context, harness, model string) error 
 
 func (w *wardcaseChat) Cancel() error {
 	return w.c.Cancel() //nolint:wrapcheck // names the method
+}
+
+func (w *wardcaseChat) Pause(ctx context.Context) PausedChat {
+	p := w.c.Pause(ctx)
+	return PausedChat{
+		Path: p.Path, Branch: p.Branch, Harness: p.Harness,
+		SessionID: p.SessionID, Summary: p.Summary,
+	}
 }
 
 func (w *wardcaseChat) Close(ctx context.Context) ChatLeft {
