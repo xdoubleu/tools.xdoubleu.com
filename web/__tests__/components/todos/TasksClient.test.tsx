@@ -184,3 +184,14 @@ describe('TaskDetailSheet fields', () => {
     expect(await screen.findByText('Could not delete the task.')).toBeInTheDocument()
   })
 })
+
+describe('TaskDetailSheet closing', () => {
+  it('closes with Escape and when the task has no labels to pick', () => {
+    state.tasks = { data: { tasks: [task] } }
+    render(<TasksClient view="inbox" title="Inbox" />)
+    fireEvent.click(screen.getByText('Pay rent'))
+    expect(screen.getByLabelText('Title')).toBeInTheDocument()
+    fireEvent.keyDown(screen.getByLabelText('Title'), { key: 'Escape' })
+    expect(screen.queryByLabelText('Title')).toBeNull()
+  })
+})
