@@ -327,6 +327,7 @@ func TestALimitOffersTheNextACPHarnessAndTheSwitchCarriesASummary(t *testing.T) 
 	limit, limited := chat.Limit()
 	require.True(t, limited)
 	assert.Equal(t, ward.OpenCode, limit.Harness)
+	assert.Equal(t, "openrouter", limit.Provider)
 	assert.Equal(t, ward.Codex, limit.Next, "claude has no ACP server; codex is next")
 	assert.Equal(t, []string{"limited"}, log.kinds())
 
@@ -527,4 +528,22 @@ func TestReopeningAGoneWorktreeOrAHarnessWithoutACPFails(t *testing.T) {
 		ChatRequest: req, Path: "", SessionID: "", Summary: "",
 	})
 	require.ErrorContains(t, err, "no ACP server")
+}
+
+func TestTheChatSkipsAHarnessOnTheExhaustedProvider(t *testing.T) {
+	sf, _ := limitFixture(t, "insufficient credits")
+	sf.f.r.Config.Order = []string{ward.OpenCode, ward.Gemini, ward.Codex}
+	sf.f.r.Config.Harness = map[string]ward.HarnessConfig{
+		ward.Gemini: {Provider: "openrouter", Model: ""},
+	}
+	ctx := context.Background()
+	chat, err := sf.f.r.OpenChat(ctx, chatRequest(sf, newEvents()))
+	require.NoError(t, err)
+	defer chat.Close(ctx)
+
+	_, err = chat.Prompt(ctx, "hi")
+	require.NoError(t, err)
+	limit, _ := chat.Limit()
+	assert.Equal(t, ward.Codex, limit.Next)
+	assert.Equal(t, "OpenRouter is out of credits", limit.Message)
 }

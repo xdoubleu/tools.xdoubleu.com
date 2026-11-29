@@ -161,6 +161,7 @@ func TestTheFilingRoutinesRunOnTheirSkillsNotTheServersText(t *testing.T) {
 	skills := map[string]string{
 		"nightly-maintenance-sweep": ".agents/skills/monitoring-sweep/SKILL.md",
 		"posthog-ux-discovery":      ".agents/skills/posthog-ux-discovery/SKILL.md",
+		"prod-pentest":              ".agents/skills/prod-pentest/SKILL.md",
 		"red-pr-repair":             ".agents/skills/red-pr-repair/SKILL.md",
 	}
 	for name, skill := range skills {

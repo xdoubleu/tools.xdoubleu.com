@@ -17,6 +17,7 @@ Each harness was wired to one fixed provider (a per-harness switch in `run.go`, 
 - Load validates: unknown provider, a kind the harness can't use (claude: anthropic; the others: openai-compatible), a malformed OpenCode model, and an empty one when the user's own `order` lists OpenCode (the default order must still load before a model is set).
 - The proxy serves each provider the run uses at `/provider-<name>/`, adding the key as a bearer or in `key_header`; an anthropic-kind route passes the VM's subscription token through. Each harness adapter renders its config from its provider's route and the harness's model, and the fixed `/anthropic`, `/openrouter`, `/openai` and `/gemini` routes and their `EgressConfig` fields are gone.
 - `run.go` reads the secret of the harness's provider.
+- A usage limit marks the harness's provider spent for the run or chat; overflow skips the later harnesses in `order` on a spent provider, and with none left stops saying so ("OpenRouter is out of credits"). Detection of the limit stays in each harness's output parser.
 
 ## Alternatives considered
 
