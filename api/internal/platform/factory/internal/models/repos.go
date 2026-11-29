@@ -30,6 +30,8 @@ type Repo struct {
 	TimeLimitMinutes int
 	// AutoPickup lets the runner take this repo's Ready tasks without a press of Run.
 	AutoPickup bool
+	// RequireReview keeps auto-merge off on this repo's agent PRs until a human reviews.
+	RequireReview bool
 	// SentryProject is the Sentry project slug whose issues belong to this repo;
 	// empty for none.
 	SentryProject string

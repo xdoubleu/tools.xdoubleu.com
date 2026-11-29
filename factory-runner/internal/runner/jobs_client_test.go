@@ -34,7 +34,7 @@ func TestClaimJobReadsAJobOrNone(t *testing.T) {
 	)
 	require.NoError(t, err)
 	assert.Equal(t, &runner.ClaimedJob{
-		Routine: "", ChatID: "",
+		Routine: "", ChatID: "", RequireReview: false,
 		ID: "j1", TaskID: "t1", RepoOwner: "o", RepoName: "n", DefaultBranch: "main",
 		Prompt: "p", Branch: "agent/x",
 		TimeLimitMinutes: 45,

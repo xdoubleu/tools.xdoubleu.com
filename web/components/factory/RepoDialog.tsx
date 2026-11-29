@@ -42,6 +42,7 @@ export default function RepoDialog({ repo, onClose }: RepoDialogProps) {
   const [name, setName] = useState(repo?.name ?? '')
   const [branch, setBranch] = useState(repo?.defaultBranch ?? 'main')
   const [autoPickup, setAutoPickup] = useState(repo?.autoPickup ?? false)
+  const [requireReview, setRequireReview] = useState(repo?.requireReview ?? false)
   const [limit, setLimit] = useState(String(repo?.timeLimitMinutes ?? DEFAULT_LIMIT_MINUTES))
   const [sentryProject, setSentryProject] = useState(repo?.sentryProject ?? '')
   const [redPrLabel, setRedPrLabel] = useState(repo?.redPrLabel ?? DEFAULT_RED_PR_LABEL)
@@ -62,6 +63,7 @@ export default function RepoDialog({ repo, onClose }: RepoDialogProps) {
       name,
       defaultBranch: branch,
       autoPickup,
+      requireReview,
       timeLimitMinutes: minutes,
       sentryProject,
       redPrLabel,
@@ -123,6 +125,18 @@ export default function RepoDialog({ repo, onClose }: RepoDialogProps) {
             <p className="text-xs text-muted">
               When the runner is idle it starts the oldest highest-priority Ready task, using its
               text as it was when you moved it to Ready. Pull requests are never merged for you.
+            </p>
+          </div>
+          <div className="space-y-1">
+            <Checkbox
+              id="repo-require-review"
+              label="Require a code review before merging"
+              checked={requireReview}
+              onChange={(e) => setRequireReview(e.target.checked)}
+            />
+            <p className="text-xs text-muted">
+              Agent pull requests are opened without auto-merge and wait in In review until you
+              review and merge them.
             </p>
           </div>
           <Field

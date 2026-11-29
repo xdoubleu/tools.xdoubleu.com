@@ -92,6 +92,7 @@ const repoFields = {
   name: 'n',
   defaultBranch: 'main',
   autoPickup: false,
+  requireReview: false,
   timeLimitMinutes: 30,
   sentryProject: 'check-in',
   redPrLabel: 'deps',

@@ -32,6 +32,9 @@ type ClaimedJob struct {
 	// ChatID is set for a chat session's job: the runner bridges the session to a
 	// harness instead of running a prompt. TaskID and Prompt are then empty.
 	ChatID string `json:"chatId"`
+	// RequireReview is set when the repo wants a human review: the pull request is
+	// opened without auto-merge.
+	RequireReview bool `json:"requireReview"`
 }
 
 // JobAPI is the server side of running jobs.

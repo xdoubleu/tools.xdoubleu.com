@@ -104,6 +104,8 @@ message ClaimedJob {
   // bridges to a harness over /factory/chats/{chat_id}/runner. The job holds a
   // slot until the session ends; branch, repo and the account are the session's.
   string chat_id = 16;
+  // The repo requires a human review: the runner opens the PR without auto-merge.
+  bool require_review = 17;
 }
 
 message ClaimJobRequest {
