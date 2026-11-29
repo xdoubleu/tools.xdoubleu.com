@@ -14,6 +14,7 @@ const claimTimeout = 35 * time.Second
 type ClaimedJob struct {
 	ID               string `json:"id"`
 	TaskID           string `json:"taskId"`
+	RepoID           string `json:"repoId"`
 	RepoOwner        string `json:"repoOwner"`
 	RepoName         string `json:"repoName"`
 	DefaultBranch    string `json:"defaultBranch"`

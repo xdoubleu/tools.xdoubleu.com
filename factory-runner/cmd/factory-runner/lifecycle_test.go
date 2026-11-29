@@ -265,6 +265,7 @@ func (e *lifeEnv) agentWrites(_ context.Context, spec runner.SandboxSpec) (int, 
 
 func lifeJob(n int) *runner.ClaimedJob {
 	return &runner.ClaimedJob{
+		RepoID:    "",
 		ID:        fmt.Sprintf("11111111-2222-3333-4444-%012d", n),
 		TaskID:    fmt.Sprintf("T-%d", n),
 		RepoOwner: "xdoubleu", RepoName: "tools.xdoubleu.com", DefaultBranch: "main",

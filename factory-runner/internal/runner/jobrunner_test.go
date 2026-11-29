@@ -23,6 +23,7 @@ import (
 
 const (
 	jobID  = "11111111-2222-3333-4444-555555555555"
+	repoID = "66666666-7777-8888-9999-000000000000"
 	taskID = "66666666-7777-8888-9999-000000000000"
 	branch = "agent/22222222-3333-4444-5555-666666666666-fix-it"
 )
@@ -285,7 +286,8 @@ func commitFile(dir, name, content string) {
 func newJob() *runner.ClaimedJob {
 	return &runner.ClaimedJob{
 		Routine: "", ChatID: "",
-		ID: jobID, TaskID: taskID, RepoOwner: "xdoubleu", RepoName: "tools.xdoubleu.com",
+		ID: jobID, TaskID: taskID, RepoID: repoID,
+		RepoOwner: "xdoubleu", RepoName: "tools.xdoubleu.com",
 		DefaultBranch: "main", Prompt: "# Task: Fix it",
 		Branch: branch, TimeLimitMinutes: 1,
 		MCPClientID: "", MCPClientSecret: "", ResumeSessionID: "",
@@ -367,6 +369,7 @@ func TestAJobRunsInACloneOnItsBranchAndReportsItsOutcome(t *testing.T) {
 	assert.Equal(t, jobID, spec.Env["FACTORY_JOB"])
 	assert.Equal(t, jobID, spec.Env["WARDCASE_RUN"])
 	assert.Equal(t, runner.SandboxOutcomePath, spec.Env["FACTORY_OUTCOME_PATH"])
+	assert.Equal(t, repoID, spec.Env["FACTORY_REPO_ID"])
 	assert.Equal(t, runner.ClaudeCode{}.Command(), spec.Command)
 	assert.Contains(
 		t,

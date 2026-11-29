@@ -3,8 +3,10 @@ package mcp
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
+	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/proto"
@@ -28,7 +30,7 @@ const statusNames = services.StatusNames
 //nolint:lll // struct tags can't wrap
 type mcpListTasksArgs struct {
 	Status string `json:"status,omitempty"  jsonschema:"only tasks in this column: backlog, waiting, ready, in_progress, in_review, needs_you, testing or done"`
-	RepoID string `json:"repo_id,omitempty" jsonschema:"only tasks of this repo id, from factory_list_repos"`
+	RepoID string `json:"repo_id,omitempty" jsonschema:"only tasks of this repo id or owner/name"`
 	Label  string `json:"label,omitempty"   jsonschema:"only tasks with this label, ignoring case"`
 	Query  string `json:"query,omitempty"   jsonschema:"only tasks whose title or body contains this text, ignoring case"`
 }
@@ -45,7 +47,7 @@ type mcpTaskArgs struct {
 
 //nolint:lll // struct tags can't wrap
 type mcpCreateTaskArgs struct {
-	RepoID   string   `json:"repo_id"            jsonschema:"repo id, from factory_list_repos"`
+	RepoID   string   `json:"repo_id"            jsonschema:"repo id, or owner/name"`
 	Title    string   `json:"title"              jsonschema:"short task title"`
 	Body     string   `json:"body,omitempty"     jsonschema:"what to do, in markdown"`
 	Priority string   `json:"priority,omitempty" jsonschema:"p0, p1 or p2; default p2"`
@@ -88,7 +90,7 @@ type mcpMoveManyArgs struct {
 //nolint:lll // struct tags can't wrap
 type mcpSetRoutineArgs struct {
 	Name            string `json:"name"             jsonschema:"routine name: lower-case letters, digits and dashes; the runner only runs names it knows"`
-	RepoID          string `json:"repo_id"          jsonschema:"repo id, from factory_list_repos"`
+	RepoID          string `json:"repo_id"          jsonschema:"repo id, or owner/name"`
 	Enabled         bool   `json:"enabled"          jsonschema:"whether the schedule queues it; enabling is the approval to run unattended"`
 	IntervalMinutes int    `json:"interval_minutes" jsonschema:"minutes between runs, 0 for manual only, at most a month"`
 }
@@ -228,6 +230,23 @@ func agentActor(ctx context.Context) (models.Actor, error) {
 	}, nil
 }
 
+// resolveRepo reads a repo reference: its id, or owner/name as in the git remote.
+func (t *mcpTools) resolveRepo(ctx context.Context, ref string) (uuid.UUID, error) {
+	if !strings.Contains(ref, "/") {
+		return present.ParseID(ref)
+	}
+	repos, err := t.svc.Repos.List(ctx)
+	if err != nil {
+		return uuid.Nil, present.MapError(err)
+	}
+	for i := range repos {
+		if strings.EqualFold(repos[i].Owner+"/"+repos[i].Name, ref) {
+			return repos[i].ID, nil
+		}
+	}
+	return uuid.Nil, connect.NewError(connect.CodeInvalidArgument, "unknown repo")
+}
+
 func (t *mcpTools) listRepos(
 	ctx context.Context, _ mcptools.NoArgs,
 ) (proto.Message, error) {
@@ -254,7 +273,7 @@ func (t *mcpTools) listTasks(
 		Label: args.Label,
 	}
 	if args.RepoID != "" {
-		repoID, idErr := present.ParseID(args.RepoID)
+		repoID, idErr := t.resolveRepo(ctx, args.RepoID)
 		if idErr != nil {
 			return nil, idErr
 		}
@@ -312,7 +331,7 @@ func (t *mcpTools) createTask(
 	if err != nil {
 		return nil, err
 	}
-	repoID, err := present.ParseID(args.RepoID)
+	repoID, err := t.resolveRepo(ctx, args.RepoID)
 	if err != nil {
 		return nil, err
 	}
@@ -440,7 +459,7 @@ func (t *mcpTools) setRoutine(
 	if err != nil {
 		return nil, err
 	}
-	repoID, err := present.ParseID(args.RepoID)
+	repoID, err := t.resolveRepo(ctx, args.RepoID)
 	if err != nil {
 		return nil, err
 	}

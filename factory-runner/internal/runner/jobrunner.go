@@ -937,6 +937,9 @@ func (r *JobRunner) invocation(
 	env["FACTORY_JOB"] = job.ID
 	env["WARDCASE_RUN"] = job.ID
 	env["FACTORY_OUTCOME_PATH"] = SandboxOutcomePath
+	if job.RepoID != "" {
+		env["FACTORY_REPO_ID"] = job.RepoID
+	}
 	author := cmp.Or(job.MCPClientID, "factory")
 	email := cmp.Or(r.AuthorEmail, DefaultBotEmail)
 	env["GIT_AUTHOR_NAME"], env["GIT_COMMITTER_NAME"] = author, author
