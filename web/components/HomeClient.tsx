@@ -24,12 +24,7 @@ import { LoadingState } from '@/components/ui/states'
 import { isSignedOut } from '@/lib/signIn'
 import { ConnectError } from '@connectrpc/connect'
 
-type AuthState =
-  | 'loading'
-  | 'authenticated'
-  | 'unauthenticated'
-  | 'mfa-challenge'
-  | 'passkey-offer'
+type AuthState = 'loading' | 'authenticated' | 'unauthenticated' | 'mfa-challenge' | 'passkey-offer'
 
 // Same-origin-only `next` for post-sign-in redirects. The URL parser
 // collapses `//evil.com` and `/\evil.com` to their real origin.
