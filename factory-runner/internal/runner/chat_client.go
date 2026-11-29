@@ -30,6 +30,9 @@ const (
 	// frameSwitch asks the runner to continue on another harness; its payload is
 	// {"harness": "...", "model": "..."}.
 	frameSwitch = "switch_request"
+	// frameRepoAttached says the board attached a repo to a chat that had none; its
+	// payload is {"repo_id": "...", "owner": "...", "name": "..."}.
+	frameRepoAttached = "repo_attached"
 )
 
 // ChatFrame is one message of a chat's runner socket. An event carries its seq; a

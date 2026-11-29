@@ -59,7 +59,8 @@ func TestAChatFromAURLStreamsATurnAndReportsWhatItLeft(t *testing.T) {
 	var kinds []string
 	ctx := context.Background()
 	chat, err := r.Start(ctx, session.ChatRequest{
-		URL: origin, Base: "main", Branch: "agent/chat", Token: "",
+		Scratch: false,
+		URL:     origin, Base: "main", Branch: "agent/chat", Token: "",
 		Harness: session.OpenCode, OpenCodeModel: "vendor/model", Board: nil,
 		MCP: nil, Order: nil,
 		OnEvent: func(e acp.Event) {
@@ -92,7 +93,8 @@ func TestAChatOnClaudeIsRefused(t *testing.T) {
 		StateDir: t.TempDir(), TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
 	})
 	_, err := r.Start(context.Background(), session.ChatRequest{
-		URL: "/nowhere", Base: "main", Branch: "b", Token: "",
+		Scratch: false,
+		URL:     "/nowhere", Base: "main", Branch: "b", Token: "",
 		Harness: session.Claude, OpenCodeModel: "", Board: nil, MCP: nil,
 		Order: nil, OnEvent: nil,
 	})
@@ -131,7 +133,8 @@ func TestAChatAtItsLimitSwitchesToTheNextHarnessInTheOrder(t *testing.T) {
 	})
 	ctx := context.Background()
 	chat, err := r.Start(ctx, session.ChatRequest{
-		URL: origin, Base: "main", Branch: "agent/chat", Token: "",
+		Scratch: false,
+		URL:     origin, Base: "main", Branch: "agent/chat", Token: "",
 		Harness: session.OpenCode, OpenCodeModel: "vendor/model", Board: nil,
 		MCP: nil, Order: []string{session.OpenCode, session.Gemini}, OnEvent: nil,
 	})
@@ -167,7 +170,8 @@ func TestASwitchToAHarnessWithoutACPFails(t *testing.T) {
 	git(t, origin, "commit", "-q", "-m", "init")
 	ctx := context.Background()
 	chat, err := r.Start(ctx, session.ChatRequest{
-		URL: origin, Base: "main", Branch: "b", Token: "", Harness: session.OpenCode,
+		Scratch: false,
+		URL:     origin, Base: "main", Branch: "b", Token: "", Harness: session.OpenCode,
 		OpenCodeModel: "vendor/model", Board: nil, MCP: nil, Order: nil, OnEvent: nil,
 	})
 	require.NoError(t, err)
@@ -193,7 +197,8 @@ func TestAPausedChatReopensOnItsWorktree(t *testing.T) {
 	})
 	ctx := context.Background()
 	chat, err := r.Start(ctx, session.ChatRequest{
-		URL: origin, Base: "main", Branch: "agent/chat", Token: "",
+		Scratch: false,
+		URL:     origin, Base: "main", Branch: "agent/chat", Token: "",
 		Harness: session.OpenCode, OpenCodeModel: "vendor/model", Board: nil,
 		MCP: nil, Order: nil, OnEvent: nil,
 	})
@@ -234,7 +239,8 @@ func TestADiscardedChatLosesItsWorktreeAndBranch(t *testing.T) {
 	})
 	ctx := context.Background()
 	chat, err := r.Start(ctx, session.ChatRequest{
-		URL: origin, Base: "main", Branch: "agent/chat", Token: "",
+		Scratch: false,
+		URL:     origin, Base: "main", Branch: "agent/chat", Token: "",
 		Harness: session.OpenCode, OpenCodeModel: "vendor/model", Board: nil,
 		MCP: nil, Order: nil, OnEvent: nil,
 	})
@@ -246,4 +252,30 @@ func TestADiscardedChatLosesItsWorktreeAndBranch(t *testing.T) {
 
 	assert.NoDirExists(t, paused.Path)
 	require.NoError(t, r.Discard(ctx, paused.Path), "a second discard is a no-op")
+}
+
+func TestAScratchChatTakesARepoLater(t *testing.T) {
+	origin := t.TempDir()
+	git(t, origin, "init", "-q", "-b", "main")
+	require.NoError(t, os.WriteFile(filepath.Join(origin, "a.txt"), nil, 0o600))
+	git(t, origin, "add", ".")
+	git(t, origin, "commit", "-q", "-m", "init")
+	r := session.New(session.Options{
+		Marketplaces: nil,
+		Credentials:  nil, CredentialProvider: nil,
+		Box: agentBox{agent: acptest.New()}, Secrets: secrets{"openrouter": "or"},
+		StateDir: t.TempDir(), TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
+	})
+	ctx := context.Background()
+	chat, err := r.Start(ctx, session.ChatRequest{
+		Scratch: true, URL: "", Base: "", Branch: "", Token: "",
+		Harness: session.OpenCode, OpenCodeModel: "vendor/model", Board: nil,
+		MCP: nil, Order: nil, OnEvent: nil,
+	})
+	require.NoError(t, err)
+
+	require.NoError(t, chat.AttachRepo(ctx, origin, "", "agent/chat", ""))
+	res := chat.Close(ctx)
+	assert.Equal(t, "agent/chat", res.Branch)
+	assert.Empty(t, res.Path, "a clone with no work is removed")
 }

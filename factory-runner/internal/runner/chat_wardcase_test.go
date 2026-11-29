@@ -271,3 +271,93 @@ func TestAPausedChatInWardcaseLosesItsRealWorktreeWhenClosedMeanwhile(t *testing
 	assert.NoDirExists(t, info.Path)
 	assert.NoFileExists(t, filepath.Join(r.DataDir, "chats", chatID+".paused.json"))
 }
+
+func TestARepolessChatInWardcaseClonesTheRepoOnAttachAndTellsTheHarness(t *testing.T) {
+	remote := newRemote(t)
+	s := newChatServer(t)
+	repoless(s.job)
+	agent := acptest.New()
+	r := chatRunner(t, s, newFakeChat(),
+		runner.OpenCode{Model: "vendor/model", Provider: ""})
+	r.OpenChat = nil
+	var specs []runner.SandboxSpec
+	r.Sandbox = agentBox{agent: agent, specs: &specs}
+	r.OpenRouterKey = func() (string, error) { return "or-key", nil }
+	r.Git = &runner.Git{
+		Dir: r.DataDir, RemoteURL: func(string, string) string { return remote },
+		Run: nil, RunWithEnv: nil,
+	}
+	done := runChat(t, r)
+	s.waitConns(1)
+
+	require.NotEmpty(t, specs)
+	work := specs[0].CloneDir
+	entries, err := os.ReadDir(work)
+	require.NoError(t, err)
+	assert.Empty(t, entries, "an empty /work")
+
+	s.say("user_message", "what is on the board?")
+	require.Eventually(t, func() bool { return len(agent.Prompts()) == 1 },
+		5*time.Second, 5*time.Millisecond)
+	s.say("repo_attached", `{"owner":"xdoubleu","name":"tools.xdoubleu.com"}`)
+	s.say("user_message", "now fix it")
+	require.Eventually(t, func() bool { return len(agent.Prompts()) == 2 },
+		5*time.Second, 5*time.Millisecond)
+
+	branch, err := exec.Command(
+		"git", "-C", work, "rev-parse", "--abbrev-ref", "HEAD").Output()
+	require.NoError(t, err)
+	assert.Equal(t, "agent/chat-abcd1234", strings.TrimSpace(string(branch)))
+	assert.Len(t, specs, 1, "the same VM goes on")
+	prompts := agent.Prompts()
+	assert.Contains(t, prompts[0], "no repo yet")
+	assert.NotContains(t, prompts[1], "no repo yet")
+	assert.Contains(t, prompts[1], "A repo was attached to this chat")
+	assert.True(t, strings.HasSuffix(prompts[1], "now fix it"))
+
+	s.say("stopped", "")
+	ended := s.waitEnded()
+	require.NoError(t, <-done)
+	assert.Contains(t, ended[0], "Nothing was left on branch agent/chat-abcd1234")
+}
+
+func TestAnIdleRepolessChatInWardcaseIsPausedAndReopenedInItsScratchDirectory(
+	t *testing.T,
+) {
+	s := newChatServer(t)
+	repoless(s.job)
+	agent := acptest.New()
+	r := chatRunner(t, s, newFakeChat(),
+		runner.OpenCode{Model: "vendor/model", Provider: ""})
+	r.OpenChat = nil
+	var specs []runner.SandboxSpec
+	r.Sandbox = agentBox{agent: agent, specs: &specs}
+	r.OpenRouterKey = func() (string, error) { return "or-key", nil }
+	clock := newIdleClock()
+	r.Sleep = clock.sleep
+	done := runChat(t, r)
+	s.waitConns(1)
+	s.say("user_message", "hi")
+	require.Eventually(t, func() bool { return len(agent.Prompts()) == 1 },
+		5*time.Second, 5*time.Millisecond)
+	s.waitUpdates(1)
+
+	require.Eventually(t, func() bool { return clock.count() >= 2 },
+		5*time.Second, 5*time.Millisecond)
+	close(clock.fire)
+	require.Eventually(t, s.paused, 5*time.Second, 5*time.Millisecond)
+	require.NoError(t, <-done)
+
+	raw, err := os.ReadFile(filepath.Join(r.DataDir, "chats", chatID+".paused.json"))
+	require.NoError(t, err)
+	var kept runner.PausedChat
+	require.NoError(t, json.Unmarshal(raw, &kept))
+	assert.Empty(t, kept.Branch)
+	assert.DirExists(t, kept.Path)
+
+	s.mu.Lock()
+	s.stoppedChats = map[string]bool{chatID: false}
+	s.mu.Unlock()
+	r.CleanChats(context.Background())
+	assert.NoDirExists(t, kept.Path, "the sweep removes the scratch directory")
+}

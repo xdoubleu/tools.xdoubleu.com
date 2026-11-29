@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 )
 
@@ -71,6 +72,11 @@ func (r *Runner) Reopen(ctx context.Context, req ReopenRequest) (*Chat, error) {
 		return r.Git(ctx, dir, append(safeGit(), args...)...)
 	}
 	sess, ok := rr.reuse(ctx, req.Path)
+	if !ok && rr.isScratch(req.Path) {
+		if _, err := os.Stat(req.Path); err == nil {
+			sess, ok = session{path: req.Path, branch: "", home: "", plain: true}, true
+		}
+	}
 	if !ok {
 		return nil, fmt.Errorf("the worktree %s is gone", req.Path)
 	}

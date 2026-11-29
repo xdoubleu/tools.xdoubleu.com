@@ -26,6 +26,7 @@ A chat session is pinned to one runner and its chat job is created running, so i
 - A chat with a task gets an account scoped to that task; one without gets none of a task's reach.
 - Events are redacted with the device token and the account secret before they leave the Mac.
 - At a usage limit the bridge forwards the `limited` and `switch` events; a `switch_request` frame (`{"harness","model"}`) runs `Chat.Switch` in turn with the messages, in the same worktree. The offer follows `chatOrder` in the runner config, never codex.
+- A chat claimed with no repo opens in an empty scratch `/work` (`ChatRequest.Scratch`) with the board and the owner's MCP servers, and a prompt that limits it to the board. A `repo_attached` frame (owner and name, checked against the allowlist) runs `Chat.AttachRepo` in turn: the host clones the repo into that directory on the chat's own branch, from the remote's default branch, in the same VM, and the harness is told with its next message. A paused chat reopens in its scratch directory until then.
 
 ## Revisit when
 

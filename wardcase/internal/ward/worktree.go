@@ -12,6 +12,7 @@ import (
 
 const (
 	worktreesDir = "worktrees"
+	scratchName  = "scratch"
 	branchPrefix = "wardcase/"
 	// baseConfig records the commit a session's branch was cut from, so commits
 	// the caller already had are not counted as the session's.
@@ -28,9 +29,12 @@ type session struct {
 	branch string
 	// home is the caller's checkout, where git runs to remove the worktree.
 	home string
+	// plain is a directory wardcase made under StateDir/scratch: a scratch dir with
+	// no repo yet, or a plain clone, removed by deleting it.
+	plain bool
 }
 
-func none() session { return session{path: "", branch: "", home: ""} }
+func none() session { return session{path: "", branch: "", home: "", plain: false} }
 
 // resumeRequested says the harness arguments continue an earlier session.
 func resumeRequested(args []string) bool {
@@ -124,7 +128,9 @@ func (r *Runner) reuse(ctx context.Context, path string) (session, bool) {
 	if c := strings.TrimSpace(common); err == nil && c != "" {
 		home = c
 	}
-	return session{path: path, branch: strings.TrimSpace(branch), home: home}, true
+	return session{
+		path: path, branch: strings.TrimSpace(branch), home: home, plain: r.isScratch(path),
+	}, true
 }
 
 func (r *Runner) newWorktree(ctx context.Context, top string) (session, error) {
@@ -152,7 +158,7 @@ func (r *Runner) addWorktree(
 	_, _ = r.Git(ctx, top, "config", "branch."+branch+"."+baseConfig,
 		strings.TrimSpace(base))
 	fmt.Fprintf(r.Notes, "wardcase: working in %s on branch %s\n", path, branch)
-	return session{path: path, branch: branch, home: top}, nil
+	return session{path: path, branch: branch, home: top, plain: false}, nil
 }
 
 // Leftover is what a session's worktree holds that is not yet shipped.
@@ -174,6 +180,10 @@ func (l Leftover) nothing() bool { return l.Uncommitted == 0 && l.Unpushed == 0 
 func (r *Runner) finish(ctx context.Context, s session) (Leftover, bool) {
 	if s.path == "" {
 		return Leftover{Uncommitted: 0, Unpushed: 0, Own: -1, PR: "", PRURL: ""}, false
+	}
+	if s.plain && s.branch == "" {
+		// A scratch directory holds no work worth keeping.
+		return noLeftover(), os.RemoveAll(s.path) == nil
 	}
 	l := r.inspect(ctx, s)
 	if l.nothing() && (l.PR == "MERGED" || (l.PR == "" && l.Own == 0)) {
@@ -215,11 +225,11 @@ func (r *Runner) inspect(ctx context.Context, s session) Leftover {
 		l.Uncommitted = 1 // unknown counts as something left
 	}
 	l.Uncommitted += len(nonEmptyLines(status))
-	args := []string{"rev-list", "--count", "HEAD", "--not", "--remotes"}
+	args := []string{"rev-list", "--count", headRef, "--not", "--remotes"}
 	base, _ := r.Git(ctx, s.path, "config", "--get", "branch."+s.branch+"."+baseConfig)
 	if b := strings.TrimSpace(base); b != "" {
 		args = append(args, b)
-		own, ownErr := r.Git(ctx, s.path, "rev-list", "--count", "HEAD", "--not", b)
+		own, ownErr := r.Git(ctx, s.path, "rev-list", "--count", headRef, "--not", b)
 		if _, scanErr := fmt.Sscan(strings.TrimSpace(own), &l.Own); ownErr != nil ||
 			scanErr != nil {
 			l.Own = -1
@@ -257,6 +267,9 @@ func (r *Runner) pullRequest(ctx context.Context, s session) (string, string) {
 }
 
 func (r *Runner) remove(ctx context.Context, s session) bool {
+	if s.plain {
+		return os.RemoveAll(s.path) == nil
+	}
 	if _, err := r.Git(ctx, s.home, "worktree", "remove", s.path); err != nil {
 		return false
 	}
@@ -272,4 +285,21 @@ func nonEmptyLines(s string) []string {
 		}
 	}
 	return out
+}
+
+// scratchDir is where chats with no repo keep their directory.
+func (r *Runner) scratchDir() string { return filepath.Join(r.StateDir, scratchName) }
+
+// isScratch says path is a directory directly under the scratch directory.
+func (r *Runner) isScratch(path string) bool {
+	return filepath.Dir(filepath.Clean(path)) == r.scratchDir()
+}
+
+// newScratch makes an empty directory for a chat that has no repo yet.
+func (r *Runner) newScratch() (session, error) {
+	path := filepath.Join(r.scratchDir(), randomID())
+	if err := os.MkdirAll(path, stateDirPerm); err != nil {
+		return none(), fmt.Errorf("scratch directory: %w", err)
+	}
+	return session{path: path, branch: "", home: "", plain: true}, nil
 }

@@ -38,6 +38,7 @@ func (r *JobRunner) openWardcaseChat(
 	req := session.ChatRequest{
 		URL:  remote(job.RepoOwner, job.RepoName),
 		Base: job.DefaultBranch, Branch: job.Branch, Token: spec.Token,
+		Scratch: spec.NoRepo && spec.Reopen == nil,
 		Harness: session.OpenCode, OpenCodeModel: spec.Model,
 		Board: nil, MCP: spec.MCP, Order: spec.Order,
 		OnEvent: func(e acp.Event) { forwardEvent(spec.OnEvent, e) },
@@ -70,7 +71,8 @@ func (r *JobRunner) openWardcaseChat(
 		return nil, fmt.Errorf("start the session: %w", err)
 	}
 	return &wardcaseChat{
-		c: chat, instructions: spec.Instructions, started: atomic.Bool{},
+		c: chat, instructions: spec.Instructions, remote: remote, branch: job.Branch,
+		started: atomic.Bool{}, note: "",
 	}, nil
 }
 
@@ -128,11 +130,32 @@ func orNull(raw []byte) string {
 type wardcaseChat struct {
 	c            *session.Chat
 	instructions string
+	remote       func(owner, name string) string
+	branch       string
 	started      atomic.Bool
+	// note is what the harness is told ahead of the next message, once.
+	note string
+}
+
+// AttachRepo clones the repo into the chat's /work and tells the harness with its
+// next message; a Reopen or Switch of this chat sends the plain instructions.
+func (w *wardcaseChat) AttachRepo(
+	ctx context.Context, owner, name, branch, token string,
+) error {
+	if err := w.c.AttachRepo(ctx, w.remote(owner, name), "", branch, token); err != nil {
+		return err //nolint:wrapcheck // names the step
+	}
+	w.instructions = chatInstructions
+	w.note = fmt.Sprintf(repoAttachedNote, branch, owner, name)
+	return nil
 }
 
 // Prompt sends the instructions ahead of the first message.
 func (w *wardcaseChat) Prompt(ctx context.Context, text string) (string, error) {
+	if w.note != "" {
+		text = w.note + "\n\n" + text
+		w.note = ""
+	}
 	if !w.started.Swap(true) && w.instructions != "" {
 		text = w.instructions + "\n\n" + text
 	}
