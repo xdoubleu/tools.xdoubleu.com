@@ -134,3 +134,53 @@ describe('TasksClient', () => {
     expect(await screen.findByText('Could not add the task.')).toBeInTheDocument()
   })
 })
+
+describe('TaskDetailSheet fields', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    state.tasks = { data: { tasks: [task] } }
+  })
+
+  it('saves every edited field and adds a subtask with the button', async () => {
+    render(<TasksClient view="inbox" title="Inbox" />)
+    fireEvent.click(screen.getByText('Pay rent'))
+    const sub = screen.getByLabelText('New subtask')
+    fireEvent.keyDown(sub, { key: 'a' })
+    fireEvent.keyDown(sub, { key: 'Enter' })
+    expect(actions.createSubtask).not.toHaveBeenCalled()
+    fireEvent.change(sub, { target: { value: 'Pack' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add' })[0])
+    await vi.waitFor(() => expect(actions.createSubtask).toHaveBeenCalledWith('t1', 'Pack'))
+
+    fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'n' } })
+    fireEvent.change(screen.getByLabelText('Project'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Due'), { target: { value: '2030-01-02' } })
+    fireEvent.change(screen.getByLabelText('Deadline'), { target: { value: '2030-01-03' } })
+    fireEvent.change(screen.getByLabelText('Repeats'), { target: { value: 'every day' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await vi.waitFor(() =>
+      expect(actions.updateTask).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: 'n',
+          projectId: '',
+          dueDate: '2030-01-02',
+          deadline: '2030-01-03',
+          recur: 'every day'
+        })
+      )
+    )
+  })
+
+  it('does not save a blank title and reports a failed delete', async () => {
+    actions.deleteTask.mockRejectedValueOnce(new Error('no'))
+    render(<TasksClient view="inbox" title="Inbox" />)
+    fireEvent.click(screen.getByText('Pay rent'))
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: ' ' } })
+    fireEvent.submit(screen.getByLabelText('Title'))
+    expect(actions.updateTask).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    const buttons = await screen.findAllByRole('button', { name: 'Delete' })
+    fireEvent.click(buttons[buttons.length - 1])
+    expect(await screen.findByText('Could not delete the task.')).toBeInTheDocument()
+  })
+})
