@@ -225,7 +225,9 @@ func TestAPausedChatInWardcaseLosesItsRealWorktreeWhenClosedMeanwhile(t *testing
 	agent := acptest.New()
 	r := chatRunner(t, s, newFakeChat(), runner.OpenCode{Model: "vendor/model"})
 	r.OpenChat = nil
-	r.Sandbox = agentBox{agent: agent}
+	box := new(agentBox)
+	box.agent = agent
+	r.Sandbox = *box
 	r.OpenRouterKey = func() (string, error) { return "or-key", nil }
 	r.Git = &runner.Git{
 		Dir: r.DataDir, RemoteURL: func(string, string) string { return remote },
