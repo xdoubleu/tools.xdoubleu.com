@@ -54,6 +54,7 @@ type Factory struct {
 	botToken, botChannel string
 	threads              services.Threads
 	digests              services.DigestSource
+	reporterMail         services.ReporterMail
 	// chatWS is shared by the routes and the MCP tools, which both push chat events.
 	chatWSOnce sync.Once
 	chatWS     *fhttp.ChatWS
@@ -89,6 +90,18 @@ func WithSlack(webhookURL, webURL string) Option {
 // under the web URL is read.
 func WithImageDigestSource(src func(context.Context) (string, error)) Option {
 	return func(a *Factory) { a.digests = src }
+}
+
+// WithReporterMail emails the user who reported a problem once, when its task
+// moves to Done. email resolves a user's address and send queues the mail.
+// Without it nobody is told.
+func WithReporterMail(
+	email func(ctx context.Context, userID string) (string, error),
+	send func(to, subject, body string),
+) Option {
+	return func(a *Factory) {
+		a.reporterMail = services.ReporterMail{Email: email, Send: send, WebURL: ""}
+	}
 }
 
 // Option adjusts a Factory.
@@ -170,6 +183,7 @@ func New(
 		botChannel:    "",
 		threads:       nil,
 		digests:       nil,
+		reporterMail:  services.ReporterMail{Email: nil, Send: nil, WebURL: ""},
 		chatWSOnce:    sync.Once{},
 		chatWS:        nil,
 	}
@@ -180,9 +194,12 @@ func New(
 	if bot != nil && a.notifier == nil {
 		a.notifier = bot
 	}
+	a.reporterMail.WebURL = cfg.WebURL
 	a.connectSlack(logger)
+	stores := newStores(repositories.New(db))
+	stores.Tasks = services.NotifyReporters(stores.Tasks, a.reporterMail)
 	a.services = services.New(
-		newStores(repositories.New(db)), adaptAccounts(a.jobAccounts),
+		stores, adaptAccounts(a.jobAccounts),
 		adaptGitHub(a.github), a.notifier, a.webURL, cfg.Release,
 	)
 	if a.digests == nil && cfg.WebURL != "" {

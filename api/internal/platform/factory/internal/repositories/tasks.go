@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -271,6 +272,25 @@ func (r *TasksRepository) SetReporter(
 	_, err := r.db.Exec(ctx,
 		`UPDATE factory.tasks SET reporter_id = $2 WHERE id = $1`, id, userID)
 	return err
+}
+
+// ClaimReporterNotice marks the reporter of a Done task as told and returns
+// them. Only the first call for a task claims; none is reported for a task with
+// no reporter, one not Done, or one already claimed.
+func (r *TasksRepository) ClaimReporterNotice(
+	ctx context.Context,
+	id uuid.UUID,
+) (string, bool, error) {
+	var reporter string
+	err := r.db.QueryRow(ctx, `
+		UPDATE factory.tasks SET reporter_notified_at = now()
+		WHERE id = $1 AND status = 'done' AND reporter_id IS NOT NULL
+			AND reporter_notified_at IS NULL
+		RETURNING reporter_id`, id).Scan(&reporter)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	return reporter, err == nil, err
 }
 
 func (r *TasksRepository) Move(

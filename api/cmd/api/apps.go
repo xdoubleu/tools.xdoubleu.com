@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"slices"
+	"tools.xdoubleu.com/internal/models"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -124,7 +125,8 @@ func NewApps(
 		factory.WithGitHubWebhookSecret(cfg.FactoryGitHubWebhookSecret),
 		factory.WithAlertTrigger(cfg.FactoryAlertWebhookSecret),
 		factory.WithSlackBot(cfg.FactorySlackBotToken, cfg.FactorySlackChannel),
-		factory.WithSlack(cfg.FactorySlackWebhookURL, cfg.WebURL))
+		factory.WithSlack(cfg.FactorySlackWebhookURL, cfg.WebURL),
+		reporterMailOption(appUsersRepo, notifications))
 	factoryApp := factory.New(ctx, authService, logger, cfg, db, factoryOpts...)
 	platform = append(platform, factoryApp)
 
@@ -325,4 +327,33 @@ func joinServices(platform Platform, apps Apps) []App {
 	all = append(all, platform...)
 
 	return append(all, apps...)
+}
+
+type userByID interface {
+	GetByID(ctx context.Context, id string) (*models.User, error)
+}
+
+type mailQueue interface {
+	EnqueueTo(to, subject, body string, onResult notifications.OnResult)
+}
+
+// reporterMailOption emails the user who reported a problem when its task is Done.
+func reporterMailOption(users userByID, queue mailQueue) factory.Option {
+	return factory.WithReporterMail(reporterEmail(users), reporterSend(queue))
+}
+
+func reporterEmail(
+	users userByID,
+) func(ctx context.Context, userID string) (string, error) {
+	return func(ctx context.Context, userID string) (string, error) {
+		u, err := users.GetByID(ctx, userID)
+		if err != nil {
+			return "", err
+		}
+		return u.Email, nil
+	}
+}
+
+func reporterSend(queue mailQueue) func(to, subject, body string) {
+	return func(to, subject, body string) { queue.EnqueueTo(to, subject, body, nil) }
 }
