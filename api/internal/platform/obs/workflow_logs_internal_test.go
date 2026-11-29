@@ -64,6 +64,11 @@ func newLogsGithub() logsGithub {
 			{ID: 3, Event: "pull_request", PRNumber: 7, Conclusion: "success"},
 			{ID: 4, Event: "pull_request", PRNumber: 7, Conclusion: "failure"},
 			{ID: 5, Event: "push", Branch: "main", Conclusion: "failure"},
+			{ID: 6, Event: "pull_request", PRNumber: 9, Status: "in_progress"},
+			{
+				ID: 7, Event: "pull_request", PRNumber: 9,
+				Status: "completed", Conclusion: "cancelled",
+			},
 		},
 		jobs: map[int64][]github.WorkflowJob{
 			1: {
@@ -72,11 +77,14 @@ func newLogsGithub() logsGithub {
 				{ID: 12, Name: "web-test", Conclusion: "timed_out"},
 			},
 			4: {{ID: 40, Name: "build", Conclusion: "failure"}},
+			6: {{ID: 60, Name: "api-test", Conclusion: "failure"}},
+			7: {{ID: 70, Name: "web-test", Conclusion: "failure"}},
 		},
 		logs: map[int64]string{
 			10: "\x1b[31mred\x1b[0m error\n",
 			12: "slow",
 			40: "boom",
+			60: "still running",
 		},
 	}
 }
@@ -96,6 +104,15 @@ func TestWorkflowRunLogs_ByPRNumberCoversFailedRunsOnly(t *testing.T) {
 	assert.Equal(t, "web-test", resp.Jobs[1].Job)
 	assert.Equal(t, "timed_out", resp.Jobs[1].Conclusion)
 	assert.Equal(t, int64(4), resp.Jobs[2].RunId)
+}
+
+func TestWorkflowRunLogs_ByPRNumberIncludesRunsStillRunning(t *testing.T) {
+	resp, err := logsHandler(newLogsGithub()).
+		workflowRunLogs(context.Background(), 0, 9, "")
+	require.NoError(t, err)
+	require.Len(t, resp.Jobs, 1)
+	assert.Equal(t, int64(6), resp.Jobs[0].RunId)
+	assert.Equal(t, "still running", resp.Jobs[0].Log)
 }
 
 func TestWorkflowRunLogs_ByRunIDWithJobFilter(t *testing.T) {
