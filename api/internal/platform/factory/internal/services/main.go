@@ -33,6 +33,7 @@ func New(
 		deploys: newDeployCache(), now: time.Now,
 		say: say, runners: stores.Runners, settings: stores.Settings,
 		linked:       stores.Linked,
+		lingering:    stores.Lingering,
 		routines:     stores.Routines,
 		chats:        stores.Chats,
 		ciAgreements: stores.CI,

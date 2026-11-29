@@ -44,7 +44,7 @@ func (s *JobService) PollPullRequests(ctx context.Context) (int, error) {
 	if err != nil {
 		failures = append(failures, err)
 	}
-	if err = s.syncLinked(ctx); err != nil {
+	if err = s.syncOpen(ctx); err != nil {
 		failures = append(failures, err)
 	}
 	if _, err = s.BackfillPathRules(ctx); err != nil {
@@ -518,19 +518,19 @@ func (l taskLookup) find(ref string) *models.Task {
 // left the list (merged or closed since). The task reads and the writes are one
 // query each, however many pull requests there are; only GitHub is asked per
 // pull request.
-func (s *JobService) syncLinked(ctx context.Context) error {
-	repos, err := s.repos.List(ctx)
-	if err != nil {
-		return err
-	}
-	open, failures := s.listOpenPulls(ctx, repos)
+func (s *JobService) syncLinked(
+	ctx context.Context,
+	repos []models.Repo,
+	open []openPull,
+) error {
+	var failures []error
 	var allRefs []string
 	for _, o := range open {
 		allRefs = append(allRefs, o.refs...)
 	}
 	lookup, err := s.lookupTasks(ctx, allRefs)
 	if err != nil {
-		return errors.Join(append(failures, err)...)
+		return err
 	}
 
 	seen := map[string]bool{}
@@ -572,22 +572,42 @@ type openPull struct {
 	refs []string
 }
 
+// syncOpen lists the open pull requests of every repo once and keeps both the
+// ones that link a task and the armed same-repo ones.
+func (s *JobService) syncOpen(ctx context.Context) error {
+	repos, err := s.repos.List(ctx)
+	if err != nil {
+		return err
+	}
+	open, listed, failures := s.listOpenPulls(ctx, repos)
+	if err = s.syncLingering(ctx, listed, open); err != nil {
+		failures = append(failures, err)
+	}
+	if err = s.syncLinked(ctx, repos, open); err != nil {
+		failures = append(failures, err)
+	}
+	return errors.Join(failures...)
+}
+
 // listOpenPulls lists the open pull requests of every repo; a repo it cannot
-// list is a failure, not a stop.
+// list is a failure, not a stop. listed holds the repos it listed.
 func (s *JobService) listOpenPulls(
 	ctx context.Context,
 	repos []models.Repo,
-) ([]openPull, []error) {
+) ([]openPull, map[uuid.UUID]models.Repo, []error) {
 	var open []openPull
 	var failures []error
+	listed := map[uuid.UUID]models.Repo{}
 	for i := range repos {
-		pulls, err := skipNotInstalled(
-			s.github.OpenPullRequests(ctx, repos[i].Owner, repos[i].Name),
-		)
+		pulls, err := s.github.OpenPullRequests(ctx, repos[i].Owner, repos[i].Name)
+		if errors.Is(err, ErrNotInstalled) {
+			continue
+		}
 		if err != nil {
 			failures = append(failures, fmt.Errorf("repo %s: %w", repos[i].Name, err))
 			continue
 		}
+		listed[repos[i].ID] = repos[i]
 		for _, p := range pulls {
 			refs := linkedTasks(PullRequestRef{
 				URL: p.URL, Title: p.Title, Branch: p.Branch, Body: p.Body, MergeSHA: "",
@@ -595,7 +615,7 @@ func (s *JobService) listOpenPulls(
 			open = append(open, openPull{repo: repos[i], pull: p, refs: refs})
 		}
 	}
-	return open, failures
+	return open, listed, failures
 }
 
 // readOpenPull reads an open pull request once from GitHub and returns a row

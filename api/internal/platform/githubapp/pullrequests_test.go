@@ -108,7 +108,7 @@ func status(t *testing.T, p *pulls) githubapp.PullRequestStatus {
 
 func ended(state string) githubapp.PullRequestStatus {
 	return githubapp.PullRequestStatus{State: state, CI: "", Review: "", Mergeable: "",
-		MergeSHA: "", HeadSHA: ""}
+		MergeSHA: "", HeadSHA: "", Armed: false, RequiredCI: ""}
 }
 
 func TestAMergedOrClosedPullRequestNeedsNoChecksOrReviews(t *testing.T) {
@@ -150,8 +150,10 @@ func TestOpenPullRequestsAreListedWithTheirNumbersAndBodies(t *testing.T) {
 		func(w http.ResponseWriter, r *http.Request) {
 			assert.Equal(t, "open", r.URL.Query().Get("state"))
 			_, _ = io.WriteString(w, `[
-				{"html_url":"u1","number":7,"title":"A","head":{"ref":"b1"},"body":"Task: a (x)"},
-				{"html_url":"u2","number":8,"body":null}]`)
+				{"html_url":"u1","number":7,"title":"A","head":{"ref":"b1",
+					"repo":{"full_name":"XDoubleU/tools.xdoubleu.com"}},"body":"Task: a (x)"},
+				{"html_url":"u2","number":8,"body":null},
+				{"html_url":"u3","number":9,"head":{"repo":{"full_name":"fork/tools"}}}]`)
 		})
 	c := newClient(t, f, pkcs1)
 
@@ -159,8 +161,10 @@ func TestOpenPullRequestsAreListedWithTheirNumbersAndBodies(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, []githubapp.OpenPullRequest{
-		{URL: "u1", Number: 7, Title: "A", Branch: "b1", Body: "Task: a (x)"},
-		{URL: "u2", Number: 8, Title: "", Branch: "", Body: ""},
+		{URL: "u1", Number: 7, Title: "A", Branch: "b1", Body: "Task: a (x)",
+			SameRepo: true},
+		{URL: "u2", Number: 8, Title: "", Branch: "", Body: "", SameRepo: false},
+		{URL: "u3", Number: 9, Title: "", Branch: "", Body: "", SameRepo: false},
 	}, got)
 }
 
@@ -557,4 +561,29 @@ func TestPullRequestFilesRefusesABadNumberAndAnEndlessList(t *testing.T) {
 	require.Error(t, err)
 	_, err = c.PullRequestFiles(t.Context(), "xdoubleu", "tools.xdoubleu.com", 8)
 	require.Error(t, err)
+}
+
+func named(name, state, conclusion string) string {
+	return `{"name":"` + name + `","status":"` + state + `","conclusion":"` + conclusion + `"}`
+}
+
+func TestTheRequiredCheckIsReadApartFromTheRest(t *testing.T) {
+	armed := `"auto_merge":{"merge_method":"squash"}`
+	pull := `{"state":"open","merged":false,"head":{"sha":"abc123"},` + armed + `}`
+	other := named("lint", "completed", "failure")
+	for name, tc := range map[string]struct{ checks, want string }{
+		"none":         {noChecks, ""},
+		"not reported": {runs(other), ""},
+		"failed":       {runs(named("ci-pass", "completed", "failure")), "failing"},
+		"pending":      {runs(named("ci-pass", "queued", "")), "pending"},
+		"passing": {
+			runs(other, named("ci-pass", "completed", "success")), "passing",
+		},
+	} {
+		got := status(t, newPulls(pull, tc.checks, `[]`))
+		assert.Equal(t, tc.want, got.RequiredCI, name)
+		assert.True(t, got.Armed, name)
+	}
+	unarmed := `{"state":"open","merged":false,"head":{"sha":"abc123"},"auto_merge":null}`
+	assert.False(t, status(t, newPulls(unarmed, noChecks, `[]`)).Armed)
 }

@@ -1,0 +1,50 @@
+package repositories
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+
+	"tools.xdoubleu.com/internal/kit/database/postgres"
+	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+)
+
+type LingeringPullRequestsRepository struct {
+	db postgres.DB
+}
+
+// Replace records the armed pull requests of a repo as read, and forgets the
+// repo's rows for any other: those merged, closed or disarmed since. The head a
+// fix job failed at is kept for a row that stays.
+func (r *LingeringPullRequestsRepository) Replace(
+	ctx context.Context,
+	repoID uuid.UUID,
+	ps []models.LingeringPullRequest,
+) error {
+	urls := make([]string, len(ps))
+	numbers := make([]int, len(ps))
+	branches := make([]string, len(ps))
+	heads := make([]string, len(ps))
+	lingering := make([]bool, len(ps))
+	reasons := make([]string, len(ps))
+	for i, p := range ps {
+		urls[i], numbers[i], branches[i], heads[i] = p.URL, p.Number, p.Branch, p.HeadSHA
+		lingering[i], reasons[i] = p.Lingering, p.Reason
+	}
+	_, err := r.db.Exec(ctx, `
+		WITH gone AS (
+			DELETE FROM factory.lingering_pull_requests
+			WHERE repo_id = $1 AND url <> ALL($2::text[])
+		)
+		INSERT INTO factory.lingering_pull_requests
+			(url, repo_id, number, branch, head_sha, lingering, reason)
+		SELECT u.url, $1, u.number, u.branch, u.head_sha, u.lingering, u.reason
+		FROM unnest($2::text[], $3::int[], $4::text[], $5::text[], $6::bool[],
+			$7::text[]) AS u(url, number, branch, head_sha, lingering, reason)
+		ON CONFLICT (url) DO UPDATE
+		SET number = EXCLUDED.number, branch = EXCLUDED.branch,
+			head_sha = EXCLUDED.head_sha, lingering = EXCLUDED.lingering,
+			reason = EXCLUDED.reason, checked_at = now()`,
+		repoID, urls, numbers, branches, heads, lingering, reasons)
+	return postgres.PgxErrorToHTTPError(err)
+}
