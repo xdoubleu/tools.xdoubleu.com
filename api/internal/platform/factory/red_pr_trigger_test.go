@@ -118,3 +118,19 @@ func TestAMalformedWorkflowRunIsABadRequest(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest,
 		deliver(t, env, "workflow_run", "{", sign(webhookSecret, "{")))
 }
+
+func TestAFailedRunOnMainJumpsQueuedTaskJobs(t *testing.T) {
+	env := redPREnv(t, true)
+	task := env.newTask(t, "waiting")
+	env.run(t, task.Id)
+
+	deliverRun(
+		t,
+		env,
+		workflowRunEvent(t, "failure", "main", "User", "tools.xdoubleu.com"),
+	)
+
+	claimed := env.claim(t)
+	require.NotNil(t, claimed)
+	assert.Equal(t, "red-pr-repair", claimed.Routine)
+}
