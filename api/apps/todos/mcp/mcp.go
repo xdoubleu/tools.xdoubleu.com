@@ -1,0 +1,302 @@
+// Package mcp exposes the todos RPCs as MCP tools on /apps/mcp.
+package mcp
+
+import (
+	"context"
+	"time"
+
+	"connectrpc.com/connect/v2"
+	"github.com/google/uuid"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"google.golang.org/protobuf/proto"
+
+	"tools.xdoubleu.com/apps/todos/internal/models"
+	"tools.xdoubleu.com/apps/todos/internal/protomap"
+	"tools.xdoubleu.com/apps/todos/internal/services"
+	todosv1 "tools.xdoubleu.com/gen/todos/v1"
+	"tools.xdoubleu.com/internal/connecttools"
+	"tools.xdoubleu.com/internal/kit/constants"
+	"tools.xdoubleu.com/internal/kit/contexttools"
+	sharedmodels "tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/platform/mcptools"
+)
+
+const mcpAppName = "todos"
+
+//nolint:gochecknoglobals // read-only lookup
+var views = map[string]models.View{
+	"":         models.ViewOpen,
+	"inbox":    models.ViewInbox,
+	"today":    models.ViewToday,
+	"upcoming": models.ViewUpcoming,
+	"done":     models.ViewDone,
+}
+
+//nolint:lll // struct tags can't wrap
+type listTasksArgs struct {
+	View      string `json:"view,omitempty"       jsonschema:"inbox, today, upcoming or done; empty for every open task"`
+	ProjectID string `json:"project_id,omitempty" jsonschema:"only tasks in this project, from todos_list_projects"`
+	LabelID   string `json:"label_id,omitempty"   jsonschema:"only tasks with this label, from todos_list_labels"`
+	Today     string `json:"today,omitempty"      jsonschema:"YYYY-MM-DD date counted as today; defaults to today in UTC"`
+}
+
+type getTaskArgs struct {
+	ID string `json:"id" jsonschema:"task id, from todos_list_tasks"`
+}
+
+type noArgs struct{}
+
+//nolint:lll // struct tags can't wrap
+type addTaskArgs struct {
+	Title       string   `json:"title"                 jsonschema:"task title"`
+	Description string   `json:"description,omitempty" jsonschema:"longer notes"`
+	ProjectID   string   `json:"project_id,omitempty"  jsonschema:"project id; empty puts the task in the Inbox"`
+	DueDate     string   `json:"due_date,omitempty"    jsonschema:"YYYY-MM-DD; empty for none"`
+	Priority    int32    `json:"priority,omitempty"    jsonschema:"0 (none) to 4 (urgent)"`
+	LabelIDs    []string `json:"label_ids,omitempty"   jsonschema:"label ids from todos_list_labels"`
+}
+
+//nolint:lll // struct tags can't wrap
+type completeTaskArgs struct {
+	ID     string `json:"id"               jsonschema:"task id, from todos_list_tasks"`
+	Reopen bool   `json:"reopen,omitempty" jsonschema:"mark the task open again instead of completing it"`
+}
+
+// Optional fields are pointers: absent keeps the stored value, and an empty
+// project_id or due_date clears it.
+//
+//nolint:lll // struct tags can't wrap
+type updateTaskArgs struct {
+	ID          string    `json:"id"                    jsonschema:"task id, from todos_list_tasks"`
+	Title       *string   `json:"title,omitempty"       jsonschema:"new title"`
+	Description *string   `json:"description,omitempty" jsonschema:"new notes; empty clears them"`
+	ProjectID   *string   `json:"project_id,omitempty"  jsonschema:"new project id; empty moves the task to the Inbox"`
+	DueDate     *string   `json:"due_date,omitempty"    jsonschema:"new YYYY-MM-DD due date; empty clears it"`
+	Priority    *int32    `json:"priority,omitempty"    jsonschema:"0 (none) to 4 (urgent)"`
+	LabelIDs    *[]string `json:"label_ids,omitempty"   jsonschema:"replaces the task's labels; empty removes them all"`
+}
+
+type tools struct {
+	todos *services.TodosService
+}
+
+// Register exposes the app's read and write tools, scoped to the caller.
+func Register(srv *mcp.Server, svc *services.TodosService) {
+	t := &tools{todos: svc}
+
+	mcptools.AddReadTool(srv, mcpAppName, "todos_list_tasks",
+		"The user's tasks with subtasks. Without a view, every open task; view "+
+			"narrows to inbox, today (due today or overdue), upcoming or done.",
+		t.listTasks)
+	mcptools.AddReadTool(srv, mcpAppName, "todos_get_task",
+		"A single task with its subtasks.", t.getTask)
+	mcptools.AddReadTool(srv, mcpAppName, "todos_list_projects",
+		"The user's task projects.", t.listProjects)
+	mcptools.AddReadTool(srv, mcpAppName, "todos_list_labels",
+		"The user's task labels.", t.listLabels)
+
+	// Writes: adr-0070.
+	mcptools.AddWriteTool(srv, mcpAppName, "todos_add_task",
+		"Add a task. Without a project it lands in the Inbox. Project and "+
+			"label ids come from todos_list_projects and todos_list_labels.",
+		t.addTask)
+	mcptools.AddWriteTool(srv, mcpAppName, "todos_complete_task",
+		"Complete a task, or with reopen mark it open again. Completing an "+
+			"already completed task keeps its first completion time.",
+		t.completeTask)
+	mcptools.AddWriteTool(srv, mcpAppName, "todos_update_task",
+		"Change a task's title, notes, project, due date, priority or labels. "+
+			"Only the fields passed change.", t.updateTask)
+}
+
+func userID(ctx context.Context) (string, error) {
+	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	if user == nil {
+		return "", connect.Errorf(connect.CodeUnauthenticated, "user not authenticated")
+	}
+	return user.ID, nil
+}
+
+func mapError(err error) error {
+	return connecttools.MapError(
+		err,
+		connecttools.Code(services.ErrInvalid, connect.CodeInvalidArgument),
+	)
+}
+
+func (t *tools) listTasks(
+	ctx context.Context, args listTasksArgs,
+) (proto.Message, error) {
+	uid, err := userID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	view, ok := views[args.View]
+	if !ok {
+		return nil, connect.Errorf(
+			connect.CodeInvalidArgument, "view must be inbox, today, upcoming or done",
+		)
+	}
+	project, err := protomap.ParseOptionalID("project ID", args.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	label, err := protomap.ParseOptionalID("label ID", args.LabelID)
+	if err != nil {
+		return nil, err
+	}
+	today, err := protomap.ParseDate("today", args.Today)
+	if err != nil {
+		return nil, err
+	}
+	f := models.TaskFilter{
+		View: view, ProjectID: project, LabelID: label, Today: time.Time{},
+	}
+	if today != nil {
+		f.Today = *today
+	}
+	tasks, err := t.todos.ListTasks(ctx, uid, f)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	pb := make([]*todosv1.Task, len(tasks))
+	for i, task := range tasks {
+		pb[i] = protomap.Task(task)
+	}
+	return &todosv1.ListTasksResponse{Tasks: pb}, nil
+}
+
+// task resolves the caller and task id of a tool taking one.
+func task(ctx context.Context, rawID string) (string, uuid.UUID, error) {
+	uid, err := userID(ctx)
+	if err != nil {
+		return "", uuid.Nil, err
+	}
+	id, err := protomap.ParseID("task ID", rawID)
+	return uid, id, err
+}
+
+func (t *tools) getTask(ctx context.Context, args getTaskArgs) (proto.Message, error) {
+	uid, id, err := task(ctx, args.ID)
+	if err != nil {
+		return nil, err
+	}
+	got, err := t.todos.GetTask(ctx, uid, id)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &todosv1.GetTaskResponse{Task: protomap.Task(got)}, nil
+}
+
+func (t *tools) listProjects(ctx context.Context, _ noArgs) (proto.Message, error) {
+	uid, err := userID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	projects, err := t.todos.ListProjects(ctx, uid)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	pb := make([]*todosv1.Project, len(projects))
+	for i, p := range projects {
+		pb[i] = protomap.Project(p)
+	}
+	return &todosv1.ListProjectsResponse{Projects: pb}, nil
+}
+
+func (t *tools) listLabels(ctx context.Context, _ noArgs) (proto.Message, error) {
+	uid, err := userID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	labels, err := t.todos.ListLabels(ctx, uid)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	pb := make([]*todosv1.Label, len(labels))
+	for i, l := range labels {
+		pb[i] = protomap.Label(l)
+	}
+	return &todosv1.ListLabelsResponse{Labels: pb}, nil
+}
+
+func (t *tools) addTask(ctx context.Context, args addTaskArgs) (proto.Message, error) {
+	uid, err := userID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	in, err := protomap.TaskInput(
+		args.Title, args.Description, args.ProjectID, args.DueDate,
+		args.Priority, args.LabelIDs,
+	)
+	if err != nil {
+		return nil, err
+	}
+	created, err := t.todos.CreateTask(
+		ctx, uid, uuid.NullUUID{UUID: uuid.Nil, Valid: false}, in,
+	)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &todosv1.CreateTaskResponse{Task: protomap.Task(created)}, nil
+}
+
+func (t *tools) completeTask(
+	ctx context.Context, args completeTaskArgs,
+) (proto.Message, error) {
+	uid, id, err := task(ctx, args.ID)
+	if err != nil {
+		return nil, err
+	}
+	done, err := t.todos.SetTaskDone(ctx, uid, id, !args.Reopen)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &todosv1.SetTaskDoneResponse{Task: protomap.Task(done)}, nil
+}
+
+func (t *tools) updateTask(
+	ctx context.Context, args updateTaskArgs,
+) (proto.Message, error) {
+	uid, id, err := task(ctx, args.ID)
+	if err != nil {
+		return nil, err
+	}
+	cur, err := t.todos.GetTask(ctx, uid, id)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	p := protomap.Task(cur)
+	title, description := p.Title, p.Description
+	projectID, dueDate := p.ProjectId, p.DueDate
+	priority, labelIDs := p.Priority, p.LabelIds
+	if args.Title != nil {
+		title = *args.Title
+	}
+	if args.Description != nil {
+		description = *args.Description
+	}
+	if args.ProjectID != nil {
+		projectID = *args.ProjectID
+	}
+	if args.DueDate != nil {
+		dueDate = *args.DueDate
+	}
+	if args.Priority != nil {
+		priority = *args.Priority
+	}
+	if args.LabelIDs != nil {
+		labelIDs = *args.LabelIDs
+	}
+	in, err := protomap.TaskInput(
+		title, description, projectID, dueDate, priority, labelIDs,
+	)
+	if err != nil {
+		return nil, err
+	}
+	updated, err := t.todos.UpdateTask(ctx, uid, id, in)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &todosv1.UpdateTaskResponse{Task: protomap.Task(updated)}, nil
+}
