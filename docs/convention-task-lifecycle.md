@@ -20,6 +20,7 @@ boundary.
 runs lint, diff coverage, the web build, proto checks and `make lint/docs` for the
 modules changed since `origin/main` (the proto checks use the local plugins, `make proto/check/local` and `npm run generate:check:local`, since the sandbox can't reach buf.build), marks the docker and macOS gates "not run (CI
 checks it)", and prints the `Checks:` line to end the outcome with.
+A gate failing on file-table exhaustion (or a missing go-build entry) logs the top fd holders and retries. Before a merge or rebase, check `/proc/sys/fs/file-nr` has headroom; after a failed one, `git merge --abort` (or `git status` for a half-done state) before retrying.
 
 A job whose blocker is cleared (its sandbox fix shipped, or the dependency
 landed) re-queues the task by moving it to Ready with `factory_move_task` and a
