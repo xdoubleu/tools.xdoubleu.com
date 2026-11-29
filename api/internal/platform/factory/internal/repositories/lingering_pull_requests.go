@@ -94,3 +94,13 @@ func (r *LingeringPullRequestsRepository) MarkFailed(
 		WHERE url = $1`, url, head)
 	return postgres.PgxErrorToHTTPError(err)
 }
+
+// Gating counts the lingering pull requests with no failed fix at their head, the
+// ones NextReady waits on.
+func (r *LingeringPullRequestsRepository) Gating(ctx context.Context) (int, error) {
+	var n int
+	err := r.db.QueryRow(ctx, `
+		SELECT count(*) FROM factory.lingering_pull_requests
+		WHERE lingering AND failed_head_sha <> head_sha`).Scan(&n)
+	return n, postgres.PgxErrorToHTTPError(err)
+}

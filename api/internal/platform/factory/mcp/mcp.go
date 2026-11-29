@@ -299,6 +299,7 @@ func (t *mcpTools) listTasks(
 	return &factoryv1.ListTasksResponse{
 		Tasks: t.present.Tasks(ctx, board.Tasks), PickupPaused: board.PickupPaused,
 		ClaudeLimitedUntil: "", QueueStalled: board.QueueStalled,
+		LingeringPullRequests: int32(board.LingeringGate), //nolint:gosec // a small count
 	}, nil
 }
 

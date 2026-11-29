@@ -439,3 +439,19 @@ func TestAGivenUpPullRequestHoldsBackPickupAgainOnceItsHeadChanges(t *testing.T)
 	lingerIn(t, "h2", "h1")
 	assert.Nil(t, env.claim(t))
 }
+
+func TestTheBoardCountsTheLingeringPullRequestsHoldingPickup(t *testing.T) {
+	env := browserJobEnv(t)
+	count := func() int32 {
+		list, err := env.tasks.ListTasks(context.Background(), &factoryv1.ListTasksRequest{})
+		require.NoError(t, err)
+		return list.LingeringPullRequests
+	}
+	assert.Zero(t, count())
+
+	lingerIn(t, "h1", "")
+	assert.EqualValues(t, 1, count())
+
+	lingerIn(t, "h1", "h1")
+	assert.Zero(t, count(), "a pull request given up on holds nothing")
+}

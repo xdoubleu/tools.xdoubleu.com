@@ -321,6 +321,9 @@ type LingeringPullRequestStore interface {
 		ctx context.Context,
 		url, head string,
 	) error
+	// Gating counts the lingering pull requests that hold auto pickup: those with
+	// no failed fix at their head.
+	Gating(ctx context.Context) (int, error)
 }
 
 // RoutineStore is the storage of scheduled routines.
