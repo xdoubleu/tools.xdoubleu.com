@@ -671,6 +671,10 @@ type discards struct {
 	err   error
 }
 
+func newDiscards(err error) *discards {
+	return &discards{mu: sync.Mutex{}, paths: nil, err: err}
+}
+
 func (d *discards) discard(_ context.Context, path string) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -698,7 +702,7 @@ func closedChat(t *testing.T, mutate func(*chatServer, *runner.JobRunner)) (
 	f.left = runner.ChatLeft{
 		Branch: "agent/chat-abcd1234", Path: chatWorktree(r), Uncommitted: 1, Unpushed: 0,
 	}
-	d := &discards{}
+	d := newDiscards(nil)
 	r.DiscardChat = d.discard
 	if mutate != nil {
 		mutate(s, r)
@@ -747,7 +751,7 @@ func TestAWorktreeOutsideTheChatsDirectoryIsNeverRemoved(t *testing.T) {
 	f := newFakeChat()
 	f.left = runner.ChatLeft{Branch: "b", Path: "/etc", Uncommitted: 1, Unpushed: 0}
 	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
-	d := &discards{}
+	d := newDiscards(nil)
 	r.DiscardChat = d.discard
 	done := runChat(t, r)
 	s.waitConns(1)
@@ -762,8 +766,10 @@ func TestAWorktreeThatCannotBeRemovedOnlyLogs(t *testing.T) {
 	s := newChatServer(t)
 	f := newFakeChat()
 	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
-	f.left = runner.ChatLeft{Branch: "b", Path: chatWorktree(r), Uncommitted: 1, Unpushed: 0}
-	d := &discards{err: errors.New("busy")}
+	f.left = runner.ChatLeft{
+		Branch: "b", Path: chatWorktree(r), Uncommitted: 1, Unpushed: 0,
+	}
+	d := newDiscards(errors.New("busy"))
 	r.DiscardChat = d.discard
 	done := runChat(t, r)
 	s.waitConns(1)
@@ -788,7 +794,7 @@ func TestAPausedChatClosedMeanwhileLosesItsWorktreeInTheSweep(t *testing.T) {
 	const unasked = "ffffffff-2222-3333-4444-555555555555"
 	s := newChatServer(t)
 	r := chatRunner(t, s, newFakeChat(), runner.OpenCode{Model: "vendor/model"})
-	d := &discards{}
+	d := newDiscards(nil)
 	r.DiscardChat = d.discard
 	gone := pausedInfo(t, r, chatID, chatWorktree(r))
 	handedOff := pausedInfo(t, r, kept, filepath.Join(r.DataDir, "chats", "task"))

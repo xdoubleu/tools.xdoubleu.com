@@ -90,7 +90,9 @@ type ChatAPI interface {
 	// is to be kept, because the chat belongs to a task.
 	EndChat(ctx context.Context, token, chatID, report string) (bool, error)
 	// ListStoppedChats returns those of the given chats that are closed.
-	ListStoppedChats(ctx context.Context, token string, chatIDs []string) ([]StoppedChat, error)
+	ListStoppedChats(
+		ctx context.Context, token string, chatIDs []string,
+	) ([]StoppedChat, error)
 }
 
 // StoppedChat is a closed chat and whether its worktree is kept.
@@ -129,7 +131,10 @@ type endChatRequest struct {
 }
 
 // EndChat implements ChatAPI.
-func (c *Client) EndChat(ctx context.Context, token, chatID, report string) (bool, error) {
+func (c *Client) EndChat(
+	ctx context.Context,
+	token, chatID, report string,
+) (bool, error) {
 	var resp endChatResponse
 	err := c.call(ctx, "EndChat", token, pairTimeout,
 		endChatRequest{ChatID: chatID, Report: report}, &resp)
