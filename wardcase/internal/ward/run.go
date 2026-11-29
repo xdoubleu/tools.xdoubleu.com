@@ -425,6 +425,11 @@ func (r *Runner) harness(
 		return oc, map[string]string{}, egress, nil
 	case Codex:
 		return vm.Codex{Model: model, Provider: prov.Name}, map[string]string{}, egress, nil
+	case Hermes:
+		if model == "" {
+			return nil, nil, egress, errors.New("set harness.hermes.model in the config")
+		}
+		return vm.Hermes{Model: model, Provider: prov.Name}, map[string]string{}, egress, nil
 	case Gemini:
 		env := map[string]string{}
 		if model != "" {

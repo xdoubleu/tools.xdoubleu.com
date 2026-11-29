@@ -153,6 +153,7 @@ func TestAChatOnAHarnessWithoutACPIsRefused(t *testing.T) {
 	assert.False(t, ward.HasACP(ward.Claude))
 	assert.True(t, ward.HasACP(ward.Codex))
 	assert.True(t, ward.HasACP(ward.Gemini))
+	assert.True(t, ward.HasACP(ward.Hermes))
 	assert.True(t, ward.HasACP(ward.OpenCode))
 	assert.False(t, ward.HasACP("vim"))
 }

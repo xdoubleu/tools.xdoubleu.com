@@ -30,3 +30,7 @@ Each harness was wired to one fixed provider (a per-harness switch in `run.go`, 
 ## Revisit when
 
 A provider needs more than a base URL and a key.
+
+## Hermes
+
+Hermes (`harness.hermes`, model required, openai-compatible provider, default `openrouter`) writes `$HERMES_HOME/config.yaml` pointing at `/provider-<name>/v1`, runs `hermes chat -Q -q` headless and `hermes acp` for chat, and is installed in the base image.

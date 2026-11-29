@@ -643,6 +643,11 @@ func TestTheConfiguredModelReachesEachHarness(t *testing.T) {
 			assert.Equal(t, "codex-x", r.command[4])
 			assert.Contains(t, r.command[2], "provider-openai")
 		}},
+		{"hermes", ward.SecretOpenRouter, func(t *testing.T, r run) {
+			assert.Equal(t, "vendor/hm", r.command[4])
+			assert.Contains(t, r.command[2], "provider-openrouter")
+			assert.Equal(t, "/session", r.spec.Env["HERMES_HOME"])
+		}},
 		{"opencode", ward.SecretOpenRouter, func(t *testing.T, r run) {
 			assert.Equal(t, "vendor/oc", r.command[4])
 			assert.Contains(t, r.command[2], "provider-openrouter")
@@ -656,6 +661,7 @@ func TestTheConfiguredModelReachesEachHarness(t *testing.T) {
 				"gemini":   {Provider: "", Model: "gemini-x"},
 				"codex":    {Provider: "", Model: "codex-x"},
 				"opencode": {Provider: "", Model: "vendor/oc"},
+				"hermes":   {Provider: "", Model: "vendor/hm"},
 			}
 			f.r.Secrets = memSecrets{tc.secret: "k"}
 			_, err := f.r.Run(context.Background(),
@@ -668,4 +674,12 @@ func TestTheConfiguredModelReachesEachHarness(t *testing.T) {
 			tc.check(t, f.box.runs[0])
 		})
 	}
+}
+
+func TestAHermesRunNeedsAModel(t *testing.T) {
+	f := newFixture(t, ward.OverflowOff, false)
+	f.r.Secrets = memSecrets{ward.SecretOpenRouter: "k"}
+	_, err := f.r.Run(context.Background(),
+		ward.Request{Dir: "/w", Harness: "hermes", Args: nil, Print: false, InPlace: true})
+	require.ErrorContains(t, err, "harness.hermes.model")
 }

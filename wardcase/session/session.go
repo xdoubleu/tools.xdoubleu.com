@@ -20,6 +20,7 @@ const (
 	OpenCode     = ward.OpenCode
 	Codex        = ward.Codex
 	Gemini       = ward.Gemini
+	Hermes       = ward.Hermes
 	OverflowOff  = ward.OverflowOff
 	OverflowAuto = ward.OverflowAuto
 )

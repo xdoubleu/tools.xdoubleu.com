@@ -1,5 +1,6 @@
-// Command wardcase runs an agent harness (Claude Code, OpenCode, Codex, Gemini) in
-// the job VM on the current checkout, so any ADE or terminal gets the same sandbox.
+// Command wardcase runs an agent harness (Claude Code, OpenCode, Codex, Gemini,
+// Hermes) in the job VM on the current checkout, so any ADE or terminal gets the
+// same sandbox.
 // Experimental.
 package main
 

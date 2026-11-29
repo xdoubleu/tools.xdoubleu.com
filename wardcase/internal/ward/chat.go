@@ -320,6 +320,8 @@ func HasACP(harness string) bool {
 		return vm.Codex{Model: "", Provider: ""}.ACP() != nil
 	case Gemini:
 		return vm.Gemini{Provider: ""}.ACP() != nil
+	case Hermes:
+		return vm.Hermes{Model: "", Provider: ""}.ACP() != nil
 	}
 	return false
 }
