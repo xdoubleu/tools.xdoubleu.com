@@ -22,18 +22,18 @@ func TestCodexRunsHeadlessWithThePromptOnStdin(t *testing.T) {
 	assert.Contains(t, start[2], "exec codex \"$@\" exec --json")
 	assert.Contains(t, start[2], "--dangerously-bypass-approvals-and-sandbox")
 	assert.True(t, strings.HasSuffix(start[2], " -"), "the prompt is read from stdin")
-	assert.Contains(t, start[2], `$WARDCASE_PROXY/openai/v1`)
+	assert.Contains(t, start[2], `$WARDCASE_PROXY/provider-openai/v1`)
 
 	again := vm.Codex{}.Resume("019a-thread")
-	assert.Equal(t, []string{"codex", "019a-thread"}, again[3:])
+	assert.Equal(t, []string{"codex", "", "019a-thread"}, again[3:])
 	assert.Contains(t, again[2], `resume "$sid" -`)
 	assert.NotContains(t, again[2], "019a-thread", "the session id is a parameter")
 }
 
 func TestCodexTerminalPassesArgsOnAndPointsAtTheProxy(t *testing.T) {
 	argv := vm.Codex{}.Interactive([]string{"--version"})
-	assert.Equal(t, []string{"codex", "--version"}, argv[3:])
-	assert.Contains(t, argv[2], `$WARDCASE_PROXY/openai/v1`)
+	assert.Equal(t, []string{"codex", "", "--version"}, argv[3:])
+	assert.Contains(t, argv[2], `$WARDCASE_PROXY/provider-openai/v1`)
 }
 
 func TestCodexHoldsOnlyAPlaceholderKey(t *testing.T) {
@@ -117,7 +117,7 @@ func TestTheShellStepHandsCodexItsFlagsAndTheProxyBase(t *testing.T) {
 	}
 
 	got := run(vm.Codex{}.Command(), "http://gw:8118")
-	assert.Equal(t, "[-c]\n[openai_base_url=\"http://gw:8118/openai/v1\"]\n[exec]\n"+
+	assert.Equal(t, codexFlags("openai", "")+"[exec]\n"+
 		"[--json]\n[--dangerously-bypass-approvals-and-sandbox]\n"+
 		"[--skip-git-repo-check]\n[-]\n", got)
 
@@ -128,6 +128,29 @@ func TestTheShellStepHandsCodexItsFlagsAndTheProxyBase(t *testing.T) {
 	assert.Contains(t, got, "[resume]\n[th_9]\n[-]\n")
 
 	got = run(vm.Codex{}.Interactive([]string{"--version"}), "http://gw:8118")
-	assert.Equal(t, "[-c]\n[openai_base_url=\"http://gw:8118/openai/v1\"]\n"+
-		"[--dangerously-bypass-approvals-and-sandbox]\n[--version]\n", got)
+	assert.Equal(t, "[--dangerously-bypass-approvals-and-sandbox]\n"+
+		codexFlags("openai", "")+"[--version]\n", got)
+
+	got = run(vm.Codex{Model: "gpt-x", Provider: "other"}.Command(), "http://gw:8118")
+	assert.True(t, strings.HasPrefix(got, codexFlags("other", "gpt-x")+"[exec]\n"), got)
+	got = run(vm.Codex{Model: "gpt-x"}.Resume("th_9"), "")
+	assert.True(t, strings.HasPrefix(got, "[-c]\n[model=\"gpt-x\"]\n[exec]\n"), got)
+}
+
+// codexFlags is what the shell step puts before Codex's own arguments when the
+// sandbox has a proxy.
+func codexFlags(provider, model string) string {
+	out := ""
+	if model != "" {
+		out = "[-c]\n[model=\"" + model + "\"]\n"
+	}
+	return out + "[-c]\n[model_provider=\"wardcase\"]\n[-c]\n" +
+		"[model_providers.wardcase={name=\"wardcase\",base_url=\"http://gw:8118/provider-" +
+		provider + "/v1\",env_key=\"OPENAI_API_KEY\",wire_api=\"responses\"}]\n"
+}
+
+func TestAProviderNameThatIsNotARouteFallsBackToTheDefault(t *testing.T) {
+	cmd := vm.Codex{Model: "", Provider: "x\"; rm -rf /"}.Command()
+	assert.NotContains(t, cmd[2], "rm -rf")
+	assert.Contains(t, cmd[2], "provider-openai")
 }

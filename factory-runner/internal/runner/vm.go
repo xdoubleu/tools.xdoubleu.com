@@ -20,6 +20,7 @@ type (
 	OSExecer         = vm.OSExecer
 	EgressConfig     = vm.EgressConfig
 	EgressProxy      = vm.EgressProxy
+	ProviderRoute    = vm.ProviderRoute
 	MCPServer        = vm.MCPServer
 	Harness          = vm.Harness
 	ClaudeCode       = vm.ClaudeCode
@@ -27,15 +28,19 @@ type (
 )
 
 const (
-	SandboxOutcomePath = vm.SandboxOutcomePath
-	SandboxCloneDir    = vm.SandboxCloneDir
-	SandboxSessionDir  = vm.SandboxSessionDir
-	ContainerVersion   = vm.ContainerVersion
-	EgressProxyPort    = vm.EgressProxyPort
-	HarnessClaudeCode  = vm.HarnessClaudeCode
-	HarnessOpenCode    = vm.HarnessOpenCode
-	ClaudeConfigSeed   = vm.ClaudeConfigSeed
-	MCPServersEnv      = vm.MCPServersEnv
+	SandboxOutcomePath       = vm.SandboxOutcomePath
+	SandboxCloneDir          = vm.SandboxCloneDir
+	SandboxSessionDir        = vm.SandboxSessionDir
+	ContainerVersion         = vm.ContainerVersion
+	EgressProxyPort          = vm.EgressProxyPort
+	AnthropicURL             = vm.AnthropicURL
+	OpenRouterURL            = vm.OpenRouterURL
+	ProviderAnthropic        = vm.ProviderAnthropic
+	ProviderOpenAICompatible = vm.ProviderOpenAICompatible
+	HarnessClaudeCode        = vm.HarnessClaudeCode
+	HarnessOpenCode          = vm.HarnessOpenCode
+	ClaudeConfigSeed         = vm.ClaudeConfigSeed
+	MCPServersEnv            = vm.MCPServersEnv
 
 	containerCLI = vm.ContainerCLI
 )

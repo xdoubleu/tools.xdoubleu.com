@@ -232,7 +232,8 @@ func TestAChatOnCodexAndGeminiRunsTheirACPServersWithKeysOnTheHost(t *testing.T)
 			for k, v := range r.spec.Env {
 				assert.NotContains(t, v, "host-key", k)
 			}
-			assert.True(t, proxied.OpenAIKey != nil || proxied.GeminiKey != nil)
+			require.Len(t, proxied.Providers, 1)
+			assert.NotNil(t, proxied.Providers[0].Key)
 			reason, err := chat.Prompt(ctx, "hi")
 			require.NoError(t, err)
 			assert.Equal(t, "end_turn", reason)

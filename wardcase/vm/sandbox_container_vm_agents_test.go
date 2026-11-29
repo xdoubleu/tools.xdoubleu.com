@@ -66,11 +66,16 @@ func agentRun(
 ) string {
 	t.Helper()
 	proxy, err := vm.NewEgressProxy(vm.EgressConfig{
-		Server:        up.srv.URL,
-		MCPToken:      func(context.Context) (string, error) { return "board-token", nil },
-		OpenRouterKey: func() (string, error) { return "real-openrouter-key", nil },
-		MCPRejected:   nil, Transport: nil,
-		Anthropic: up.srv.URL, OpenRouter: up.srv.URL + "/api", Log: nil,
+		Server:   up.srv.URL,
+		MCPToken: func(context.Context) (string, error) { return "board-token", nil },
+		Providers: []vm.ProviderRoute{
+			{Name: "anthropic", Kind: vm.ProviderAnthropic, URL: up.srv.URL,
+				Key: nil, KeyHeader: ""},
+			{Name: "openrouter", Kind: vm.ProviderOpenAICompatible,
+				URL: up.srv.URL + "/api", KeyHeader: "",
+				Key: func() (string, error) { return "real-openrouter-key", nil }},
+		},
+		MCPRejected: nil, Transport: nil, Log: nil,
 	})
 	require.NoError(t, err)
 
@@ -105,7 +110,7 @@ func TestRealVMClaudeReachesItsModelAndTheBoardOnlyThroughTheProxy(t *testing.T)
 	out := agentRun(t, up, env, vm.ClaudeCode{}.Command())
 
 	model := up.find("/v1/messages")
-	require.NotEmpty(t, model, "Claude's model call went through /anthropic: %s", out)
+	require.NotEmpty(t, model, "Claude's model call went through /provider-anthropic: %s", out)
 	assert.Equal(t, "Bearer vm-setup-token-value", model[0].auth,
 		"the VM's own token passes through to Anthropic")
 
@@ -123,7 +128,7 @@ func TestRealVMOpenCodeReachesOpenRouterAndTheBoardOnlyThroughTheProxy(t *testin
 	out := agentRun(t, up, env, h.Command())
 
 	model := up.find("/api/v1/")
-	require.NotEmpty(t, model, "OpenCode's model call went through /openrouter: %s", out)
+	require.NotEmpty(t, model, "OpenCode's model call went through /provider-openrouter: %s", out)
 	assert.Equal(t, "Bearer real-openrouter-key", model[0].auth,
 		"the host replaced the VM's placeholder key")
 

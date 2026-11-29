@@ -86,7 +86,7 @@ func TestClaudeIsPointedAtTheProxyAndTheBoardThroughIt(t *testing.T) {
 	got := runHarness(t, "claude", vm.ClaudeCode{}.Command(), claudeEnv(t, true),
 		[]string{"ANTHROPIC_BASE_URL"}, "factory-mcp.json")
 
-	assert.Equal(t, proxyURL+"/anthropic", got.env["ANTHROPIC_BASE_URL"])
+	assert.Equal(t, proxyURL+"/provider-anthropic", got.env["ANTHROPIC_BASE_URL"])
 	require.GreaterOrEqual(t, len(got.args), 2)
 	assert.Equal(t, []string{"--mcp-config", filepath.Join(got.home, "factory-mcp.json")},
 		got.args[len(got.args)-2:])
@@ -177,7 +177,7 @@ func TestOpenCodeIsPointedAtOpenRouterAndTheBoardThroughTheProxy(t *testing.T) {
 		MCP      map[string]remote   `json:"mcp"`
 	}
 	require.NoError(t, json.Unmarshal(got.config, &cfg), string(got.config))
-	assert.Equal(t, proxyURL+"/openrouter/v1", cfg.Provider["openrouter"].Options.BaseURL)
+	assert.Equal(t, proxyURL+"/provider-openrouter/v1", cfg.Provider["openrouter"].Options.BaseURL)
 	assert.Contains(t, cfg.Provider["openrouter"].Models, "vendor/model:free")
 	assert.Equal(t, "remote", cfg.MCP["tools-apps"].Type)
 	assert.Equal(t, proxyURL+"/mcp", cfg.MCP["tools-apps"].URL)
@@ -237,7 +237,7 @@ func TestOpenCodeServesACPOnTheSameConfigAsAHeadlessRun(t *testing.T) {
 	assert.Equal(t, []string{"acp"}, got.args)
 	want := filepath.Join(got.home, "opencode-job.json")
 	assert.Equal(t, want, got.env["OPENCODE_CONFIG"])
-	assert.Contains(t, string(got.config), proxyURL+"/openrouter/v1")
+	assert.Contains(t, string(got.config), proxyURL+"/provider-openrouter/v1")
 }
 
 func TestOnlyClaudeHasNoACPServerForAChat(t *testing.T) {
@@ -248,11 +248,13 @@ func TestOnlyClaudeHasNoACPServerForAChat(t *testing.T) {
 }
 
 func TestCodexServesACPThroughTheAdapterOnTheProxy(t *testing.T) {
-	got := runHarness(t, "codex-acp", vm.Codex{}.ACP(),
+	got := runHarness(t, "codex-acp", vm.Codex{Model: "m1", Provider: "oa"}.ACP(),
 		[]string{"WARDCASE_PROXY=" + proxyURL}, nil, "none")
 
 	assert.Equal(t, []string{
-		"-c", `openai_base_url="` + proxyURL + `/openai/v1"`,
+		"-c", `model="m1"`, "-c", `model_provider="wardcase"`,
+		"-c", `model_providers.wardcase={name="wardcase",base_url="` + proxyURL +
+			`/provider-oa/v1",env_key="OPENAI_API_KEY",wire_api="responses"}`,
 		"-c", "approval_policy=never", "-c", "sandbox_mode=danger-full-access",
 	}, got.args)
 }
@@ -262,7 +264,35 @@ func TestGeminiServesACPOnTheProxyRoute(t *testing.T) {
 		[]string{"WARDCASE_PROXY=" + proxyURL}, []string{"GOOGLE_GEMINI_BASE_URL"}, "none")
 
 	assert.Equal(t, []string{"--acp"}, got.args)
-	assert.Equal(t, proxyURL+"/gemini", got.env["GOOGLE_GEMINI_BASE_URL"])
+	assert.Equal(t, proxyURL+"/provider-gemini", got.env["GOOGLE_GEMINI_BASE_URL"])
+
+	got = runHarness(t, "gemini", vm.Gemini{Provider: "g2"}.ACP(),
+		[]string{"WARDCASE_PROXY=" + proxyURL}, []string{"GOOGLE_GEMINI_BASE_URL"}, "none")
+	assert.Equal(t, proxyURL+"/provider-g2", got.env["GOOGLE_GEMINI_BASE_URL"])
+}
+
+func TestOpenCodeRendersItsProviderBlockFromTheRoute(t *testing.T) {
+	h := vm.OpenCode{Model: "vendor/model", Provider: "together"}
+	got := runHarness(t, "opencode", h.Command(), openCodeEnv(true),
+		[]string{"OPENCODE_CONFIG"}, "opencode-job.json")
+
+	var cfg struct {
+		Model    string `json:"model"`
+		Provider map[string]struct {
+			Options struct {
+				BaseURL string `json:"baseURL"`
+				APIKey  string `json:"apiKey"`
+			} `json:"options"`
+			Models map[string]any `json:"models"`
+		} `json:"provider"`
+	}
+	require.NoError(t, json.Unmarshal(got.config, &cfg), string(got.config))
+	assert.Equal(t, "together/vendor/model", cfg.Model)
+	block := cfg.Provider["together"]
+	assert.Equal(t, proxyURL+"/provider-together/v1", block.Options.BaseURL)
+	assert.Equal(t, "replaced-by-the-host-proxy", block.Options.APIKey)
+	assert.Contains(t, block.Models, "vendor/model")
+	assert.Contains(t, strings.Join(got.args, " "), "-m together/vendor/model")
 }
 
 func TestGeminiWithoutAProxyKeepsItsDefaultEndpoint(t *testing.T) {

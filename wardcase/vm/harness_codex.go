@@ -16,52 +16,70 @@ const (
 // puts the real one on the request (adr-0043), so the VM never holds it.
 const openAIPlaceholder = "replaced-by-the-host-proxy"
 
-// codexProxyArgs points Codex at the proxy's /openai route when the sandbox has one.
-// The VM's own sandbox step is skipped: the VM is the sandbox.
-const codexProxyArgs = `set --
-if [ -n "${WARDCASE_PROXY:-}" ]; then
-  set -- -c "openai_base_url=\"$WARDCASE_PROXY/openai/v1\""
+// codexOpen reads the model (the first parameter) off, leaving the rest.
+const codexOpen = `mdl="$1"; shift
+`
+
+// codexProxyArgs prepends the flags that point Codex at the provider's proxy route
+// as a custom model provider, and at the model, when the sandbox has a proxy. The
+// VM's own sandbox step is skipped: the VM is the sandbox.
+const codexProxyArgs = `if [ -n "${WARDCASE_PROXY:-}" ]; then
+  set -- -c 'model_provider="wardcase"' -c "model_providers.wardcase=` +
+	`{name=\"wardcase\",base_url=\"$WARDCASE_PROXY/provider-@PROVIDER@/v1\",` +
+	`env_key=\"OPENAI_API_KEY\",wire_api=\"responses\"}" "$@"
 fi
+[ -z "$mdl" ] || set -- -c "model=\"$mdl\"" "$@"
 `
 
 const (
-	codexStart = codexProxyArgs + `exec codex "$@" exec --json ` +
+	codexStart = codexOpen + codexProxyArgs + `exec codex "$@" exec --json ` +
 		`--dangerously-bypass-approvals-and-sandbox --skip-git-repo-check -`
 	// The session id is read before the arguments are replaced.
-	codexAgain = `sid="$1"
+	codexAgain = codexOpen + `sid="$1"; shift
 ` + codexProxyArgs + `exec codex "$@" exec --json ` +
 		`--dangerously-bypass-approvals-and-sandbox --skip-git-repo-check resume "$sid" -`
-	codexACP = codexProxyArgs + `exec codex-acp "$@" -c approval_policy=never ` +
+	codexACP = codexOpen + codexProxyArgs + `exec codex-acp "$@" -c approval_policy=never ` +
 		`-c sandbox_mode=danger-full-access`
-	codexTerminal = `if [ -n "${WARDCASE_PROXY:-}" ]; then
-  exec codex -c "openai_base_url=\"$WARDCASE_PROXY/openai/v1\"" ` +
-		`--dangerously-bypass-approvals-and-sandbox "$@"
-fi
-exec codex --dangerously-bypass-approvals-and-sandbox "$@"`
+	codexTerminal = codexOpen + codexProxyArgs +
+		`exec codex --dangerously-bypass-approvals-and-sandbox "$@"`
 )
 
 // Codex runs the `codex` CLI headless on an OpenAI API key. The prompt comes in on
 // stdin (`codex exec -`); the key stays on the host and the proxy adds it. The flags
 // follow Codex's documented `exec` options; the event shape (`thread.started`,
 // `turn.failed`, `error`) comes from its JSONL mode.
-type Codex struct{}
+type Codex struct {
+	// Model is the model id; empty leaves Codex's default.
+	Model string
+	// Provider is the proxy route of an openai-compatible provider; empty means
+	// "openai".
+	Provider string
+}
+
+func (c Codex) script(tmpl string) string {
+	return withProvider(tmpl, providerRoute(c.Provider, "openai"))
+}
 
 // Command implements Harness.
-func (Codex) Command() []string { return []string{"sh", "-c", codexStart, codexBin} }
+func (c Codex) Command() []string {
+	return []string{"sh", "-c", c.script(codexStart), codexBin, c.Model}
+}
 
 // ACP implements Harness: Codex has no ACP server of its own, so the `codex-acp`
-// adapter in the image drives it, on the same proxy route and with the VM as the
+// adapter in the image drives it, on the same provider route and with the VM as the
 // only sandbox.
-func (Codex) ACP() []string { return []string{"sh", "-c", codexACP, codexACPBin} }
+func (c Codex) ACP() []string {
+	return []string{"sh", "-c", c.script(codexACP), codexACPBin, c.Model}
+}
 
 // Resume implements Harness.
-func (Codex) Resume(sessionID string) []string {
-	return []string{"sh", "-c", codexAgain, codexBin, sessionID}
+func (c Codex) Resume(sessionID string) []string {
+	return []string{"sh", "-c", c.script(codexAgain), codexBin, c.Model, sessionID}
 }
 
 // Interactive is the argv for Codex's terminal UI, with args passed on.
-func (Codex) Interactive(args []string) []string {
-	return append([]string{"sh", "-c", codexTerminal, codexBin}, args...)
+func (c Codex) Interactive(args []string) []string {
+	return append([]string{"sh", "-c", c.script(codexTerminal), codexBin, c.Model}, args...)
 }
 
 // SessionEnv implements Harness: Codex keeps its sessions under CODEX_HOME, and its

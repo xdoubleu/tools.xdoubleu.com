@@ -389,8 +389,9 @@ func TestOpenCodesKeyStaysOnTheHost(t *testing.T) {
 	f := newFixture(t, ward.OverflowOff, false)
 	var gotKey string
 	f.r.NewProxy = func(cfg vm.EgressConfig) (vm.ProxyListener, error) {
-		require.NotNil(t, cfg.OpenRouterKey)
-		gotKey, _ = cfg.OpenRouterKey()
+		require.Len(t, cfg.Providers, 1)
+		assert.Equal(t, "openrouter", cfg.Providers[0].Name)
+		gotKey, _ = cfg.Providers[0].Key()
 		assert.Nil(t, cfg.MCPToken, "no board route")
 		assert.Empty(t, cfg.MCPServers)
 		return vm.NewEgressProxy(cfg)
@@ -467,9 +468,9 @@ func TestCodexsKeyStaysOnTheHost(t *testing.T) {
 	f.r.Secrets = memSecrets{ward.SecretOpenAI: "oa-key"}
 	var gotKey string
 	f.r.NewProxy = func(cfg vm.EgressConfig) (vm.ProxyListener, error) {
-		require.NotNil(t, cfg.OpenAIKey)
-		gotKey, _ = cfg.OpenAIKey()
-		assert.Nil(t, cfg.OpenRouterKey)
+		require.Len(t, cfg.Providers, 1)
+		assert.Equal(t, "openai", cfg.Providers[0].Name)
+		gotKey, _ = cfg.Providers[0].Key()
 		assert.Nil(t, cfg.MCPToken, "no board route")
 		return vm.NewEgressProxy(cfg)
 	}
@@ -526,9 +527,9 @@ func TestGeminisKeyStaysOnTheHost(t *testing.T) {
 	f.r.Secrets = memSecrets{ward.SecretGemini: "g-key"}
 	var gotKey string
 	f.r.NewProxy = func(cfg vm.EgressConfig) (vm.ProxyListener, error) {
-		require.NotNil(t, cfg.GeminiKey)
-		gotKey, _ = cfg.GeminiKey()
-		assert.Nil(t, cfg.OpenAIKey)
+		require.Len(t, cfg.Providers, 1)
+		assert.Equal(t, "gemini", cfg.Providers[0].Name)
+		gotKey, _ = cfg.Providers[0].Key()
 		return vm.NewEgressProxy(cfg)
 	}
 	_, err := f.r.Run(context.Background(),
@@ -592,7 +593,7 @@ func TestAHarnessResolvesItsSecretByItsProvider(t *testing.T) {
 	require.Len(t, got.Providers, 1)
 	assert.Equal(t, "together", got.Providers[0].Name)
 	assert.Equal(t, "tk", gotKey)
-	assert.Equal(t, "https://api.together.example", got.OpenRouter)
+	assert.Equal(t, "https://api.together.example", got.Providers[0].URL)
 }
 
 func TestClaudesProviderRouteCarriesNoKey(t *testing.T) {
@@ -623,4 +624,48 @@ func TestAnUnknownProviderFailsTheRun(t *testing.T) {
 			InPlace: true,
 		})
 	require.ErrorContains(t, err, "unknown provider")
+}
+
+func TestTheConfiguredModelReachesEachHarness(t *testing.T) {
+	for _, tc := range []struct {
+		harness, secret string
+		check           func(t *testing.T, r run)
+	}{
+		{"claude", ward.SecretAnthropic, func(t *testing.T, r run) {
+			assert.Equal(t, "claude-x", r.spec.Env["ANTHROPIC_MODEL"])
+			assert.Contains(t, r.command[2], "provider-anthropic")
+		}},
+		{"gemini", ward.SecretGemini, func(t *testing.T, r run) {
+			assert.Equal(t, "gemini-x", r.spec.Env["GEMINI_MODEL"])
+			assert.Contains(t, r.command[2], "provider-gemini")
+		}},
+		{"codex", ward.SecretOpenAI, func(t *testing.T, r run) {
+			assert.Equal(t, "codex-x", r.command[4])
+			assert.Contains(t, r.command[2], "provider-openai")
+		}},
+		{"opencode", ward.SecretOpenRouter, func(t *testing.T, r run) {
+			assert.Equal(t, "vendor/oc", r.command[4])
+			assert.Contains(t, r.command[2], "provider-openrouter")
+		}},
+	} {
+		t.Run(tc.harness, func(t *testing.T) {
+			f := newFixture(t, ward.OverflowOff, false)
+			f.r.Config.OpenCode.Model = ""
+			f.r.Config.Harness = map[string]ward.HarnessConfig{
+				"claude":   {Provider: "", Model: "claude-x"},
+				"gemini":   {Provider: "", Model: "gemini-x"},
+				"codex":    {Provider: "", Model: "codex-x"},
+				"opencode": {Provider: "", Model: "vendor/oc"},
+			}
+			f.r.Secrets = memSecrets{tc.secret: "k"}
+			_, err := f.r.Run(context.Background(),
+				ward.Request{
+					Dir: "/w", Harness: tc.harness, Args: nil, Print: false,
+					InPlace: true,
+				})
+			require.NoError(t, err)
+			require.NotEmpty(t, f.box.runs)
+			tc.check(t, f.box.runs[0])
+		})
+	}
 }

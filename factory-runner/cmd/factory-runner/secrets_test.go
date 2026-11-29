@@ -200,7 +200,7 @@ func TestAJobProxyReadsTheOpenRouterKeyOnlyWhenTheRouteIsUsed(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, http.StatusBadGateway,
-		proxyDo(p, http.MethodPost, "/openrouter/v1/chat/completions"),
+		proxyDo(p, http.MethodPost, "/provider-openrouter/v1/chat/completions"),
 		"no key stored: the request fails, the job does not")
 	assert.Equal(t, http.StatusForbidden, proxyDo(p, http.MethodGet, "/other"))
 	_ = io.Discard
