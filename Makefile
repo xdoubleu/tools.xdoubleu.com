@@ -1,5 +1,4 @@
 hooks/test:
-	./scripts/test_hooks.sh
 	./scripts/test_lint_skills.sh
 
 # Validate the provisioned Grafana dashboards.
@@ -57,7 +56,7 @@ lint/skills:
 
 # Line budgets for agent instruction files, skills and ADRs, and backticked
 # repo paths that must exist: the xdoubleu/skills doc-budgets plugin at a
-# pinned commit, configured by .claude/doc-budgets.json. A factory job fetches
+# pinned commit, configured by .agents/doc-budgets.json. A factory job fetches
 # it through the egress proxy. Set DOC_BUDGETS_DIR to a plugin checkout to run
 # offline.
 DOC_BUDGETS_VERSION ?= 537d2caae13e00fced04cc290b5bf4b2f19264b7
@@ -65,8 +64,8 @@ DOC_BUDGETS_DIR ?= $(or $(XDG_CACHE_HOME),$(HOME)/.cache)/doc-budgets/$(DOC_BUDG
 lint/docs:
 	@test -x "$(DOC_BUDGETS_DIR)/scripts/lint_docs.sh" || \
 		./scripts/fetch_doc_budgets.sh $(DOC_BUDGETS_VERSION) "$(DOC_BUDGETS_DIR)"
-	"$(DOC_BUDGETS_DIR)/scripts/lint_docs.sh"
-	"$(DOC_BUDGETS_DIR)/scripts/lint_doc_paths.sh"
+	"$(DOC_BUDGETS_DIR)/scripts/lint_docs.sh" --config .agents/doc-budgets.json
+	"$(DOC_BUDGETS_DIR)/scripts/lint_doc_paths.sh" --config .agents/doc-budgets.json
 
 # Exercise scripts/check_feature_gate.sh against a synthetic repo, and
 # scripts/fetch_doc_budgets.sh against a fake proxy.

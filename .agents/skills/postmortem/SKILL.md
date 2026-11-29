@@ -38,7 +38,7 @@ one incident. Read-mostly plus issue filing — no code fixes; those go through
    the fix task so it survives the fix shipping. Skip if "no gap".
 
 6. **File the root-cause fix task** via `refine-task` (priority per
-   `.claude/github-triage.config.json` — a live incident is almost always P0).
+   `.agents/github-triage.config.json` — a live incident is almost always P0).
 
 7. **Record the gap** in `docs/convention-mcp-gap-first.md`'s gap list once
    its fix is known, matching the existing entry format.

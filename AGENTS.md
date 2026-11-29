@@ -1,6 +1,6 @@
 # AGENTS.md
 
-The repository contract for any coding agent. Harness mechanics live in `CLAUDE.md` (Claude Code) and `opencode.json` / `.opencode/plugins/` (OpenCode).
+The repository contract for any coding agent. Repo agent config (skills, gates, doc budgets, wardcase narrowing) lives in `.agents/`; wardcase supplies the harness.
 
 ## Monorepo Overview
 
@@ -72,7 +72,7 @@ Generated stubs are committed, not linted. Add a target for any uncovered check.
 
 ## Task Lifecycle
 
-Fresh branch off up-to-date `main`, board task before the first edit, lint/coverage/build gates, PR, CI green → [convention-task-lifecycle](docs/convention-task-lifecycle.md). Both harnesses use `start-task`/`finish-task`.
+Fresh branch off up-to-date `main`, board task before the first edit, lint/coverage/build gates, PR, CI green → [convention-task-lifecycle](docs/convention-task-lifecycle.md). Agents use `start-task`/`finish-task` inside wardcase.
 
 ## MCP
 
