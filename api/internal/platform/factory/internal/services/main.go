@@ -41,7 +41,7 @@ func New(
 	}
 	return &Services{
 		Tasks:   tasks,
-		Repos:   &RepoService{repo: stores.Repos},
+		Repos:   &RepoService{repo: stores.Repos, github: github},
 		Runners: &RunnerService{repo: stores.Runners, now: time.Now, say: say},
 		Jobs:    jobs,
 		Board:   &BoardService{tasks: tasks, jobs: jobs},

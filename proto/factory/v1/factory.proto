@@ -60,6 +60,16 @@ enum Harness {
   HARNESS_OPENCODE = 2;
 }
 
+// Whether the factory GitHub App's installation covers a repo, which jobs need
+// to push their work.
+enum GitHubAccess {
+  // Not known: no App is set up, or GitHub did not answer.
+  GIT_HUB_ACCESS_UNSPECIFIED = 0;
+  GIT_HUB_ACCESS_COVERED = 1;
+  // Jobs on this repo are refused until the owner adds it to the installation.
+  GIT_HUB_ACCESS_NOT_COVERED = 2;
+}
+
 message Task {
   string id = 1;
   string title = 2;
@@ -392,6 +402,10 @@ message Repo {
   // update store what is sent, so a client that omits them clears both.
   string red_pr_label = 12;
   string red_pr_branch_prefix = 13;
+  // Read-only: the installation's coverage of this repo, and when it is not
+  // covered, the GitHub page where the owner adds it (empty if unknown).
+  GitHubAccess github_access = 14;
+  string github_install_url = 15;
 }
 
 message ListReposRequest {}
