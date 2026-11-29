@@ -75,6 +75,8 @@ type OpenPullRequest struct {
 	Body   string
 	// SameRepo is whether the branch lives in the repo itself, not a fork.
 	SameRepo bool
+	// Author is the login of whoever opened it.
+	Author string
 }
 
 // ErrPushNotConfigured is returned when no GitHub App is set up, so a job's work

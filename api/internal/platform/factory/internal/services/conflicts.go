@@ -11,8 +11,8 @@ import (
 )
 
 const (
-	// conflictAuthor creates the jobs that merge the base into a conflicting
-	// pull request.
+	// conflictAuthor creates the jobs that fix a lingering pull request of a
+	// task: merge the base into a conflicting one, repair a red one.
 	conflictAuthor = "system:conflict"
 	// mergeConflicting is PullRequestStatus.Mergeable for a conflict with the base.
 	mergeConflicting = "conflicting"
@@ -22,6 +22,21 @@ const (
 // head again means the job left no new commit.
 func conflictSignature(head string) string {
 	return "conflict:" + head
+}
+
+// ciSignature identifies a red required check by the pull request's head.
+func ciSignature(head string) string {
+	return "ci:" + head
+}
+
+// ciPrompt is what a job that repairs a pull request whose required check
+// failed is told; it ends with the failure's signature.
+func ciPrompt(url, head string) string {
+	return "The required check ci-pass failed on the pull request " + url +
+		". Find the failing job's logs (the get_workflow_run_logs MCP tool), fix " +
+		"the cause on the current branch, run the gates, commit, and write the " +
+		"outcome again. The runner pushes a fast-forward. Your work continues " +
+		"until the pull request merges.\n\n(" + ciSignature(head) + ")"
 }
 
 // conflictPrompt is what a job that merges the base into a conflicting pull
@@ -36,12 +51,39 @@ func conflictPrompt(url, base, head string) string {
 		"until the pull request merges.\n\n(" + conflictSignature(head) + ")"
 }
 
-// resolveConflict queues a job on the branch of an armed pull request that
-// conflicts with the base once no job is left to watch it. A second conflict at
-// the same head, which the last such job left unresolved, moves the task to
-// Needs you instead.
-func (s *JobService) resolveConflict(ctx context.Context, r linkedReview) error {
-	if r.status.Mergeable != mergeConflicting || r.status.HeadSHA == "" {
+// lingeringFix is what a task's pull request needs once no job is left to watch
+// it: its signature and the prompt of the job, or "" when it needs nothing. A
+// conflict goes before a red check; a red check counts only while armed.
+func lingeringFix(r linkedReview) lingerFix {
+	head := r.status.HeadSHA
+	switch {
+	case head == "":
+		return lingerFix{sig: "", prompt: "", what: ""}
+	case r.status.Mergeable == mergeConflicting:
+		return lingerFix{
+			sig:    conflictSignature(head),
+			prompt: conflictPrompt(r.url, r.repo.DefaultBranch, head),
+			what:   "conflicts with " + r.repo.DefaultBranch,
+		}
+	case r.status.Armed && r.status.RequiredCI == "failing":
+		return lingerFix{
+			sig: ciSignature(head), prompt: ciPrompt(r.url, head), what: "fails ci-pass",
+		}
+	}
+	return lingerFix{sig: "", prompt: "", what: ""}
+}
+
+// lingerFix is a signature, the prompt of the job that fixes it and what is wrong.
+type lingerFix struct{ sig, prompt, what string }
+
+// resolveLingering queues a job on the branch of a task's pull request that
+// conflicts with the base or fails ci-pass once no job is left to watch it. A
+// second such state at the same head, which the last such job left unresolved,
+// moves the task to Needs you instead.
+func (s *JobService) resolveLingering(ctx context.Context, r linkedReview) error {
+	fix := lingeringFix(r)
+	sig, prompt, what := fix.sig, fix.prompt, fix.what
+	if sig == "" {
 		return nil
 	}
 	task, err := s.tasks.Get(ctx, r.task.ID)
@@ -52,14 +94,12 @@ func (s *JobService) resolveConflict(ctx context.Context, r linkedReview) error 
 	if err != nil || len(jobs) == 0 || hasActive(jobs) || jobs[0].Branch != r.branch {
 		return err
 	}
-	sig := conflictSignature(r.status.HeadSHA)
 	if jobs[0].CreatedBy == conflictAuthor && strings.Contains(jobs[0].Prompt, sig) {
 		return s.finishTask(ctx, task.ID, systemAuthor,
-			"The pull request "+r.url+" still conflicts with "+r.repo.DefaultBranch+
-				" and the job that tried to merge it left no new commit ("+sig+
-				").", models.StatusNeedsYou)
+			"The pull request "+r.url+" still "+what+
+				" and the job that tried to fix it left no new commit ("+sig+").",
+			models.StatusNeedsYou)
 	}
-	prompt := conflictPrompt(r.url, r.repo.DefaultBranch, r.status.HeadSHA)
 	var parent *uuid.UUID
 	if i := indexWithSession(jobs); i >= 0 {
 		parent = &jobs[i].ID
@@ -79,8 +119,8 @@ func (s *JobService) resolveConflict(ctx context.Context, r linkedReview) error 
 		return err
 	}
 	return s.finishTask(ctx, task.ID, systemAuthor,
-		"The pull request "+r.url+" conflicts with "+r.repo.DefaultBranch+
-			" and no job is working on it; a job merges the base on its branch.",
+		"The pull request "+r.url+" "+what+
+			" and no job is working on it; a job fixes it on its branch.",
 		models.StatusInProgress)
 }
 

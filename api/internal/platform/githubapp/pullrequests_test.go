@@ -162,9 +162,9 @@ func TestOpenPullRequestsAreListedWithTheirNumbersAndBodies(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []githubapp.OpenPullRequest{
 		{URL: "u1", Number: 7, Title: "A", Branch: "b1", Body: "Task: a (x)",
-			SameRepo: true},
-		{URL: "u2", Number: 8, Title: "", Branch: "", Body: "", SameRepo: false},
-		{URL: "u3", Number: 9, Title: "", Branch: "", Body: "", SameRepo: false},
+			SameRepo: true, Author: ""},
+		{URL: "u2", Number: 8, Title: "", Branch: "", Body: "", SameRepo: false, Author: ""},
+		{URL: "u3", Number: 9, Title: "", Branch: "", Body: "", SameRepo: false, Author: ""},
 	}, got)
 }
 

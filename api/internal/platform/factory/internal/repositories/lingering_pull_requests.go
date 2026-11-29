@@ -48,3 +48,49 @@ func (r *LingeringPullRequestsRepository) Replace(
 		repoID, urls, numbers, branches, heads, lingering, reasons)
 	return postgres.PgxErrorToHTTPError(err)
 }
+
+// Tried is the head each pull request of a repo had when a fix job was last
+// queued for it, by url; a pull request with none is absent.
+func (r *LingeringPullRequestsRepository) Tried(
+	ctx context.Context,
+	repoID uuid.UUID,
+) (map[string]string, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT url, tried_head_sha FROM factory.lingering_pull_requests
+		WHERE repo_id = $1 AND tried_head_sha <> ''`, repoID)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var url, head string
+		if err = rows.Scan(&url, &head); err != nil {
+			return nil, postgres.PgxErrorToHTTPError(err)
+		}
+		out[url] = head
+	}
+	return out, postgres.PgxErrorToHTTPError(rows.Err())
+}
+
+// MarkTried records the head a fix job was queued at.
+func (r *LingeringPullRequestsRepository) MarkTried(
+	ctx context.Context,
+	url, head string,
+) error {
+	_, err := r.db.Exec(ctx, `
+		UPDATE factory.lingering_pull_requests SET tried_head_sha = $2
+		WHERE url = $1`, url, head)
+	return postgres.PgxErrorToHTTPError(err)
+}
+
+// MarkFailed records the head a fix job was given up at.
+func (r *LingeringPullRequestsRepository) MarkFailed(
+	ctx context.Context,
+	url, head string,
+) error {
+	_, err := r.db.Exec(ctx, `
+		UPDATE factory.lingering_pull_requests SET failed_head_sha = $2
+		WHERE url = $1`, url, head)
+	return postgres.PgxErrorToHTTPError(err)
+}

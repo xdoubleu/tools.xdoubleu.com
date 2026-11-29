@@ -224,7 +224,7 @@ func startsReady(actor models.Actor, in TaskInput) bool {
 	}
 	has := slices.ContainsFunc(in.Labels, func(l string) bool {
 		return strings.EqualFold(l, "bug") || strings.EqualFold(l, "factory-retro") ||
-			strings.EqualFold(l, "routine-found")
+			strings.EqualFold(l, routineFoundLabel)
 	})
 	return has && checkRenderable(in.Title, in.Body) == nil
 }

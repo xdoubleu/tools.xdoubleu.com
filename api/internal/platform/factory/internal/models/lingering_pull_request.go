@@ -20,4 +20,6 @@ type LingeringPullRequest struct {
 	HeadSHA   string
 	Lingering bool
 	Reason    string
+	// Author is the login that opened it; read each poll, never stored.
+	Author string
 }
