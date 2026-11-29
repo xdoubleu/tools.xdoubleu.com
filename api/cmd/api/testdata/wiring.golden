@@ -155,6 +155,8 @@ POST /factory.v1.RepoService/: 401, 403
 POST /factory.v1.RepoService/CreateRepo: 401, 403
 POST /factory.v1.RepoService/ListRepos: 401, 403
 POST /factory.v1.RepoService/UpdateRepo: 401, 403
+POST /factory.v1.ReportService/: 401, 404
+POST /factory.v1.ReportService/ReportProblem: 401, 415
 POST /factory.v1.RunnerAdminService/: 401, 403
 POST /factory.v1.RunnerAdminService/CreateRunner: 401, 403
 POST /factory.v1.RunnerAdminService/ListRunners: 401, 403

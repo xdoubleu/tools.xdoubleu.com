@@ -57,6 +57,8 @@ type TaskStore interface {
 		id uuid.UUID,
 		status models.Status,
 	) (*models.Task, error)
+	// SetReporter records the user whose report filed the task.
+	SetReporter(ctx context.Context, id uuid.UUID, userID string) error
 	NextReady(ctx context.Context) (*models.PickupCandidate, error)
 	NoteAutoPickupOff(ctx context.Context) error
 	Resolve(ctx context.Context, ref string) (uuid.UUID, error)
