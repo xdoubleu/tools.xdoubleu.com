@@ -111,7 +111,10 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 	"`grafana/verify` and `lint/infra`" + `: the sandbox has no docker, so mark ` +
 	`them "not run (CI checks it)", never a bare "not run". ` +
 	"`make factory/finish`" + ` runs every gate for the changed modules offline and ` +
-	`prints the Checks: line: copy it as the outcome's last line, and never ` +
+	`prints the Checks: line: run it in the foreground with the longest timeout ` +
+	`your shell allows (it blocks until every gate is done and runs the modules in ` +
+	`parallel), never in the background with sleep-and-grep polling; copy its ` +
+	`Checks: line as the outcome's last line, and never ` +
 	`mark a gate "not run" for a module your change leaves untouched (it ` +
 	`passes, or the line omits it). ` +
 	`Your work continues until its pull request merges: the ` +
