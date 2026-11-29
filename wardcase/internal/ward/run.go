@@ -161,6 +161,7 @@ func (r *Runner) loop(
 		code: 0, harness: name, continued: false, limited: false, sessionID: "",
 		model: "",
 	}
+	var spent []string
 	for {
 		res, runErr := r.runOnce(ctx, name, checkout, mounts, args, prompt, req.Print,
 			resume)
@@ -171,8 +172,12 @@ func (r *Runner) loop(
 		}
 		out.code, out.limited = res.code, res.limited
 		out.sessionID, out.model = res.sessionID, res.model
-		next := r.Config.next(name)
-		if !res.limited || next == "" || !r.mayOverflow(name, next, res.resets, req.Print) {
+		if !res.limited {
+			return out, nil
+		}
+		var next string
+		if spent, next = r.overflowTo(name, spent); next == "" ||
+			!r.mayOverflow(name, next, res.resets, req.Print) {
 			return out, nil
 		}
 		if err := r.writeHandoff(ctx, checkout, since, name, next); err != nil {
@@ -187,6 +192,19 @@ func (r *Runner) loop(
 		}
 		name, out.harness, out.continued = next, next, true
 	}
+}
+
+// overflowTo records name's provider as spent and picks the harness to go on to,
+// "" when none is left on another provider.
+func (r *Runner) overflowTo(name string, spent []string) ([]string, string) {
+	provider := r.Config.providerOf(name)
+	spent = append(spent, provider)
+	next := r.Config.nextOff(name, spent, nil)
+	if next == "" && r.Config.next(name) != "" {
+		fmt.Fprintf(r.Notes, "wardcase: %s; no harness is left on another provider\n",
+			LimitMessage(provider))
+	}
+	return spent, next
 }
 
 // prompt is the headless run's prompt: the arguments, else standard input.
@@ -223,6 +241,7 @@ func (r *Runner) workspace(ctx context.Context, dir string) (string, []vm.Mount)
 }
 
 func (r *Runner) mayOverflow(from, to string, resets time.Time, headless bool) bool {
+	why := LimitMessage(r.Config.providerOf(from))
 	when := ""
 	if !resets.IsZero() {
 		when = " (it resets " + resets.Local().Format("Mon 15:04") + ")"
@@ -232,13 +251,13 @@ func (r *Runner) mayOverflow(from, to string, resets time.Time, headless bool) b
 		return true
 	case OverflowAsk:
 		if headless || !r.Terminal || r.Ask == nil {
-			fmt.Fprintf(r.Notes, "wardcase: %s hit its usage limit%s; overflow is ask and "+
-				"no one can answer here, so it stops\n", from, when)
+			fmt.Fprintf(r.Notes, "wardcase: %s%s; overflow is ask and "+
+				"no one can answer here, so it stops\n", why, when)
 			return false
 		}
-		return r.Ask(fmt.Sprintf("%s hit its usage limit%s. Continue in %s?", from, when, to))
+		return r.Ask(fmt.Sprintf("%s%s. Continue in %s?", why, when, to))
 	default:
-		fmt.Fprintf(r.Notes, "wardcase: %s hit its usage limit%s\n", from, when)
+		fmt.Fprintf(r.Notes, "wardcase: %s%s\n", why, when)
 		return false
 	}
 }
