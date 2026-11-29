@@ -72,9 +72,10 @@ func TestARunnerListsItsStoppedChatsAndWhichKeepTheirWorktree(t *testing.T) {
 		require.NoError(t, startErr)
 		return c
 	}
-	closed, running := start("agent/chat-aaaa1111"), start("agent/chat-bbbb2222")
+	closed := start("agent/chat-aaaa1111")
 	_, err = chats.Stop(ctx, closed.ID, "", models.JobSucceeded)
 	require.NoError(t, err)
+	running := start("agent/chat-bbbb2222")
 
 	got, err := env.runner.ListStoppedChats(bearer(env.token),
 		&factoryv1.ListStoppedChatsRequest{ChatIds: []string{

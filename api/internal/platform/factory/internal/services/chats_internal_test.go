@@ -648,7 +648,8 @@ func TestChatStoppedListsOnlyTheRunnersStoppedSessions(t *testing.T) {
 	_, err := e.svc.Stop(ctx, e.admin, closed.ID, "", "")
 	require.NoError(t, err)
 
-	got, err := e.svc.Stopped(ctx, e.runner.ID, []uuid.UUID{closed.ID, running.ID, uuid.New()})
+	asked := []uuid.UUID{closed.ID, running.ID, uuid.New()}
+	got, err := e.svc.Stopped(ctx, e.runner.ID, asked)
 	require.NoError(t, err)
 	require.Len(t, got, 1)
 	assert.Equal(t, closed.ID, got[0].ID)

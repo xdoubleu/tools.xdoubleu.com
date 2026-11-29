@@ -23,10 +23,11 @@ func (r *Runner) Discard(ctx context.Context, path string) error {
 	if !ok {
 		return fmt.Errorf("%s is not a git worktree", path)
 	}
-	if _, err := rr.Git(ctx, sess.home, "worktree", "remove", "--force", sess.path); err != nil {
+	_, err := rr.Git(ctx, sess.home, "worktree", "remove", "--force", sess.path)
+	if err != nil {
 		return fmt.Errorf("remove the worktree: %w", err)
 	}
-	if b := strings.TrimSpace(sess.branch); b != "" && b != "HEAD" {
+	if b := strings.TrimSpace(sess.branch); b != "" && b != headRef {
 		_, _ = rr.Git(ctx, sess.home, "branch", "-D", b)
 	}
 	return nil
