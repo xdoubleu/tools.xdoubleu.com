@@ -1,5 +1,5 @@
 import AppSections from '@/components/AppSections'
-import { useEffect, useState, type DragEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { usePathname, useRouter, useSearchParams } from '@/hooks/navigation'
 import {
   activeRunner,
@@ -10,6 +10,7 @@ import {
   epicParent,
   epicProgress,
   filterByLabels,
+  filterByQuery,
   filterByRepo,
   groupByStatus,
   isEpicLabel,
@@ -23,6 +24,7 @@ import {
   runnersOf,
   runnerState,
   TASK_DATA_TYPE,
+  taskForIdQuery,
   toggleLabel,
   withGroupLabel
 } from '@/lib/factory/board'
@@ -44,6 +46,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { SectionHeading } from '@/components/ui/section-heading'
+import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { TogglePill } from '@/components/ui/toggle-pill'
 import { Toolbar } from '@/components/ui/toolbar'
@@ -52,6 +55,8 @@ import { cn } from '@/lib/cn'
 const LIMIT_TICK_MS = 30_000
 const REPO_PARAM = 'repo'
 const LABEL_PARAM = 'label'
+const QUERY_PARAM = 'q'
+const SEARCH_DEBOUNCE_MS = 300
 
 /** The task board: collapsible sections per state on a phone, columns side by side on a wide screen. */
 export default function FactoryClient() {
@@ -64,6 +69,9 @@ export default function FactoryClient() {
   // The filter lives in the URL (?repo=<id>&label=a&label=b), so a refresh or a shared link keeps it.
   const [repoFilter, setRepoFilter] = useState(searchParams.get('repo') ?? '')
   const [labelFilter, setLabelFilter] = useState(searchParams.getAll(LABEL_PARAM))
+  // The box shows what is typed; the board and the URL follow after a pause.
+  const [search, setSearch] = useState(searchParams.get(QUERY_PARAM) ?? '')
+  const [query, setQuery] = useState(search)
   // A link such as /factory?task=<id> (from a Slack message) opens that task.
   const [openId, setOpenId] = useState<string | null>(searchParams.get('task'))
   const [creating, setCreating] = useState(false)
@@ -85,6 +93,28 @@ export default function FactoryClient() {
     return () => clearInterval(id)
   }, [])
   const limit = limitNotice(data?.claudeLimitedUntil ?? '', now)
+
+  // Latest values for the debounced callback below.
+  const latest = useRef({ searchParams, tasks: data?.tasks ?? [] })
+  latest.current = { searchParams, tasks: data?.tasks ?? [] }
+
+  useEffect(() => {
+    const id = setTimeout(() => {
+      const text = search.trim()
+      setQuery(text)
+      const next = new URLSearchParams(latest.current.searchParams)
+      if (text === '') next.delete(QUERY_PARAM)
+      else next.set(QUERY_PARAM, text)
+      if (next.toString() !== latest.current.searchParams.toString()) {
+        const url = next.toString()
+        router.replace(url === '' ? pathname : `${pathname}?${url}`)
+      }
+      const hit = taskForIdQuery(latest.current.tasks, text)
+      if (hit) setOpenId(hit.id)
+    }, SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search])
 
   const applyFilter = (repo: string, labels: string[]) => {
     setRepoFilter(repo)
@@ -109,7 +139,9 @@ export default function FactoryClient() {
     }
   }
 
-  const filtered = data ? filterByLabels(filterByRepo(data.tasks, repoFilter), labelFilter) : []
+  const filtered = data
+    ? filterByQuery(filterByLabels(filterByRepo(data.tasks, repoFilter), labelFilter), query)
+    : []
   const lower = (l: string) => l.trim().toLowerCase()
   const picked = (inGroup: (l: string) => boolean) => labelFilter.find(inGroup) ?? ''
   const isOther = (l: string) => !isProductLabel(l) && !isEpicLabel(l) && !isTypeLabel(l)
@@ -216,6 +248,14 @@ export default function FactoryClient() {
         </Alert>
       )}
       <Toolbar aria-label="Filter tasks">
+        <Input
+          type="search"
+          aria-label="Search tasks"
+          placeholder="Search tasks…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="w-full sm:w-56"
+        />
         <Select
           aria-label="Product"
           value={picked(isProductLabel)}
