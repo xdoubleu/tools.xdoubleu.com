@@ -214,6 +214,9 @@ type JobRunner struct {
 	// OpenChat opens a chat's harness session; nil means wardcase's, in a VM from
 	// Sandbox. Tests replace it.
 	OpenChat ChatOpener
+	// DiscardChat removes a closed chat's worktree; nil means wardcase's. Tests
+	// replace it.
+	DiscardChat func(ctx context.Context, path string) error
 	// ChatOrder is the harnesses a chat may move to at a usage limit, in turn.
 	ChatOrder []string
 	// Activity, when set, holds the Mac awake and blocks self-update while a job runs.
@@ -469,6 +472,7 @@ func (r *JobRunner) Loop(ctx context.Context) error {
 func (r *JobRunner) loop(ctx context.Context, clk clock) error {
 	r.CleanSessions(ctx)
 	r.CleanJobs(ctx)
+	r.CleanChats(ctx)
 	swept := clk.now()
 	var (
 		wg      sync.WaitGroup
@@ -483,6 +487,7 @@ func (r *JobRunner) loop(ctx context.Context, clk clock) error {
 			swept = clk.now()
 			r.CleanSessions(ctx)
 			r.CleanJobs(ctx)
+			r.CleanChats(ctx)
 		}
 		limit := r.maxJobs()
 		if (r.Paused != nil && r.Paused()) || r.claimsHeld(clk.now()) {

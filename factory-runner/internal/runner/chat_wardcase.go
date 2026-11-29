@@ -29,12 +29,7 @@ func (r *JobRunner) openWardcaseChat(
 	if !ok {
 		return nil, errNoSession
 	}
-	state := filepath.Join(r.DataDir, "chats")
-	runner := session.New(session.Options{
-		Box: box, Secrets: openRouterSecret{r.OpenRouterKey}, StateDir: state,
-		TempDir: "", Out: nil, Notes: nil, GH: nil, Marketplaces: nil,
-		Credentials: nil, CredentialProvider: nil,
-	})
+	runner := r.wardcaseRunner(box)
 	job := spec.Job
 	remote := GitHubURL
 	if r.Git != nil && r.Git.RemoteURL != nil {
@@ -77,6 +72,25 @@ func (r *JobRunner) openWardcaseChat(
 	return &wardcaseChat{
 		c: chat, instructions: spec.Instructions, started: atomic.Bool{},
 	}, nil
+}
+
+// wardcaseRunner is wardcase's session runner over the chats directory.
+func (r *JobRunner) wardcaseRunner(box SessionSandbox) *session.Runner {
+	return session.New(session.Options{
+		Box: box, Secrets: openRouterSecret{r.OpenRouterKey},
+		StateDir: filepath.Join(r.DataDir, "chats"),
+		TempDir:  "", Out: nil, Notes: nil, GH: nil, Marketplaces: nil,
+		Credentials: nil, CredentialProvider: nil,
+	})
+}
+
+// discardWardcase removes a chat's worktree and branch with wardcase.
+func (r *JobRunner) discardWardcase(ctx context.Context, path string) error {
+	box, ok := r.Sandbox.(SessionSandbox)
+	if !ok {
+		return errNoSession
+	}
+	return r.wardcaseRunner(box).Discard(ctx, path) //nolint:wrapcheck // names its step
 }
 
 // forwardEvent turns an ACP event into the transcript's kind and payload.

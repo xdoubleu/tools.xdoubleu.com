@@ -46,6 +46,12 @@ type chatServer struct {
 	stop     bool
 	dialCode int
 	conns    int
+	// keep is what EndChat says about the worktree; endCode, when set, fails it.
+	keep    bool
+	endCode int
+	// stoppedChats is what ListStoppedChats answers, as chat id then keep.
+	stoppedChats map[string]bool
+	asked        []string
 }
 
 //nolint:exhaustruct // the server starts empty
@@ -86,9 +92,28 @@ func newChatServer(t *testing.T) *chatServer {
 		assert.Equal(t, s.job.ChatID, req.ChatID)
 		s.mu.Lock()
 		s.ended = append(s.ended, req.Report)
+		keep, code := s.keep, s.endCode
 		s.mu.Unlock()
 		s.endedAt <- struct{}{}
-		_, _ = io.WriteString(w, `{}`)
+		if code != 0 {
+			http.Error(w, "no", code)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]bool{"keepWorktree": keep})
+	})
+	mux.HandleFunc(rpc+"ListStoppedChats", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			ChatIDs []string `json:"chatIds"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.asked = append(s.asked, req.ChatIDs...)
+		var chats []map[string]any
+		for id, keep := range s.stoppedChats {
+			chats = append(chats, map[string]any{"chatId": id, "keepWorktree": keep})
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"chats": chats})
 	})
 	mux.HandleFunc("GET /factory/chats/{id}/runner", s.runnerSocket)
 	s.srv = httptest.NewServer(mux)
@@ -637,4 +662,155 @@ func TestAChatWhoseReopenInfoCannotBeKeptEndsInstead(t *testing.T) {
 	ended := s.waitEnded()
 	require.NoError(t, <-done)
 	assert.Contains(t, ended[0], "could not be kept")
+}
+
+// discards records the worktrees the runner removes.
+type discards struct {
+	mu    sync.Mutex
+	paths []string
+	err   error
+}
+
+func (d *discards) discard(_ context.Context, path string) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.paths = append(d.paths, path)
+	return d.err
+}
+
+func (d *discards) got() []string {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return append([]string(nil), d.paths...)
+}
+
+func chatWorktree(r *runner.JobRunner) string {
+	return filepath.Join(r.DataDir, "chats", "wt")
+}
+
+func closedChat(t *testing.T, mutate func(*chatServer, *runner.JobRunner)) (
+	*discards, *runner.JobRunner,
+) {
+	t.Helper()
+	s := newChatServer(t)
+	f := newFakeChat()
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	f.left = runner.ChatLeft{
+		Branch: "agent/chat-abcd1234", Path: chatWorktree(r), Uncommitted: 1, Unpushed: 0,
+	}
+	d := &discards{}
+	r.DiscardChat = d.discard
+	if mutate != nil {
+		mutate(s, r)
+	}
+	done := runChat(t, r)
+	s.waitConns(1)
+	s.say("stopped", "")
+	s.waitEnded()
+	require.NoError(t, <-done)
+	return d, r
+}
+
+func TestClosingAChatRemovesItsWorktreeOnceTheReportIsStored(t *testing.T) {
+	var info string
+	d, r := closedChat(t, func(_ *chatServer, r *runner.JobRunner) {
+		info = filepath.Join(r.DataDir, "chats", chatID+".paused.json")
+		require.NoError(t, os.MkdirAll(filepath.Dir(info), 0o700))
+		require.NoError(t, os.WriteFile(info, []byte(`{"path":"/w"}`), 0o600))
+	})
+
+	assert.Equal(t, []string{chatWorktree(r)}, d.got())
+	assert.NoFileExists(t, info)
+}
+
+func TestClosingAChatOnATaskKeepsItsWorktree(t *testing.T) {
+	d, _ := closedChat(t, func(s *chatServer, _ *runner.JobRunner) { s.keep = true })
+
+	assert.Empty(t, d.got())
+}
+
+func TestAChatTheServerDidNotEndKeepsItsWorktreeAndInfo(t *testing.T) {
+	var info string
+	d, _ := closedChat(t, func(s *chatServer, r *runner.JobRunner) {
+		s.endCode = http.StatusInternalServerError
+		info = filepath.Join(r.DataDir, "chats", chatID+".paused.json")
+		require.NoError(t, os.MkdirAll(filepath.Dir(info), 0o700))
+		require.NoError(t, os.WriteFile(info, []byte(`{"path":"/w"}`), 0o600))
+	})
+
+	assert.Empty(t, d.got())
+	assert.FileExists(t, info)
+}
+
+func TestAWorktreeOutsideTheChatsDirectoryIsNeverRemoved(t *testing.T) {
+	s := newChatServer(t)
+	f := newFakeChat()
+	f.left = runner.ChatLeft{Branch: "b", Path: "/etc", Uncommitted: 1, Unpushed: 0}
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	d := &discards{}
+	r.DiscardChat = d.discard
+	done := runChat(t, r)
+	s.waitConns(1)
+	s.say("stopped", "")
+	s.waitEnded()
+	require.NoError(t, <-done)
+
+	assert.Empty(t, d.got())
+}
+
+func TestAWorktreeThatCannotBeRemovedOnlyLogs(t *testing.T) {
+	s := newChatServer(t)
+	f := newFakeChat()
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	f.left = runner.ChatLeft{Branch: "b", Path: chatWorktree(r), Uncommitted: 1, Unpushed: 0}
+	d := &discards{err: errors.New("busy")}
+	r.DiscardChat = d.discard
+	done := runChat(t, r)
+	s.waitConns(1)
+	s.say("stopped", "")
+	s.waitEnded()
+	require.NoError(t, <-done)
+
+	assert.Equal(t, []string{chatWorktree(r)}, d.got())
+}
+
+func pausedInfo(t *testing.T, r *runner.JobRunner, id, path string) string {
+	t.Helper()
+	info := filepath.Join(r.DataDir, "chats", id+".paused.json")
+	require.NoError(t, os.MkdirAll(filepath.Dir(info), 0o700))
+	require.NoError(t, os.WriteFile(info, []byte(`{"path":"`+path+`"}`), 0o600))
+	return info
+}
+
+func TestAPausedChatClosedMeanwhileLosesItsWorktreeInTheSweep(t *testing.T) {
+	const other = "dddddddd-2222-3333-4444-555555555555"
+	const kept = "eeeeeeee-2222-3333-4444-555555555555"
+	const unasked = "ffffffff-2222-3333-4444-555555555555"
+	s := newChatServer(t)
+	r := chatRunner(t, s, newFakeChat(), runner.OpenCode{Model: "vendor/model"})
+	d := &discards{}
+	r.DiscardChat = d.discard
+	gone := pausedInfo(t, r, chatID, chatWorktree(r))
+	handedOff := pausedInfo(t, r, kept, filepath.Join(r.DataDir, "chats", "task"))
+	open := pausedInfo(t, r, other, filepath.Join(r.DataDir, "chats", "open"))
+	s.stoppedChats = map[string]bool{chatID: false, kept: true, unasked: false}
+
+	r.CleanChats(context.Background())
+
+	assert.Equal(t, []string{chatWorktree(r)}, d.got())
+	assert.NoFileExists(t, gone)
+	assert.NoFileExists(t, handedOff, "the reopen info goes even when the worktree stays")
+	assert.FileExists(t, open)
+	assert.ElementsMatch(t, []string{chatID, kept, other}, s.asked)
+}
+
+func TestTheChatSweepSurvivesAServerThatCannotAnswer(t *testing.T) {
+	s := newChatServer(t)
+	r := chatRunner(t, s, newFakeChat(), runner.OpenCode{Model: "vendor/model"})
+	r.API = runner.NewClient("http://127.0.0.1:1", "test")
+	info := pausedInfo(t, r, chatID, chatWorktree(r))
+
+	r.CleanChats(context.Background())
+
+	assert.FileExists(t, info)
 }

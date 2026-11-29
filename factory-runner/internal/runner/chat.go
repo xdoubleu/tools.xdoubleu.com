@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -104,6 +105,83 @@ func (r *JobRunner) savePaused(chatID string, p PausedChat) error {
 	return nil
 }
 
+// pausedWorktree is the worktree a paused chat kept, "" when it has none.
+func (r *JobRunner) pausedWorktree(chatID string) string {
+	if p := r.loadPaused(chatID); p != nil {
+		return p.Path
+	}
+	return ""
+}
+
+// dropChat forgets a closed chat: its reopen info goes, and so does its worktree
+// unless the server keeps it for the chat's task. Only a worktree under the
+// runner's own chats directory is removed.
+func (r *JobRunner) dropChat(ctx context.Context, chatID, worktree string, keep bool) {
+	_ = os.Remove(r.pausedPath(chatID))
+	if keep || worktree == "" {
+		return
+	}
+	root := filepath.Join(r.DataDir, "chats")
+	if rel, err := filepath.Rel(root, worktree); err != nil || !filepath.IsLocal(rel) {
+		r.Log.Warn("not removing a worktree outside the chats directory",
+			"chat", chatID, "path", worktree)
+		return
+	}
+	discard := r.DiscardChat
+	if discard == nil {
+		discard = r.discardWardcase
+	}
+	if err := discard(ctx, worktree); err != nil {
+		r.Log.Warn("could not remove the chat's worktree",
+			"chat", chatID, "path", worktree, "error", err)
+	}
+}
+
+// CleanChats removes the reopen info and worktrees of paused chats that were
+// closed meanwhile, which only the server knows. The server is untrusted, so it
+// can only name chats the runner asked about. A failure is only logged; the next
+// sweep tries again.
+func (r *JobRunner) CleanChats(ctx context.Context) {
+	api, ok := r.API.(ChatAPI)
+	if !ok {
+		return
+	}
+	ids := r.pausedChats()
+	for len(ids) > 0 {
+		batch := ids[:min(len(ids), maxSessionQuery)]
+		ids = ids[len(batch):]
+		stopped, err := api.ListStoppedChats(ctx, r.Token, batch)
+		if err != nil {
+			if ctx.Err() == nil {
+				r.Log.Warn("could not ask which chats are closed", "error", err)
+			}
+			return
+		}
+		for _, c := range stopped {
+			if !slices.Contains(batch, c.ChatID) {
+				continue
+			}
+			r.dropChat(ctx, c.ChatID, r.pausedWorktree(c.ChatID), c.KeepWorktree)
+		}
+	}
+}
+
+// pausedChats are the ids of the chats that have reopen info on disk.
+func (r *JobRunner) pausedChats() []string {
+	entries, err := os.ReadDir(filepath.Join(r.DataDir, "chats"))
+	if err != nil {
+		return nil
+	}
+	var ids []string
+	for _, e := range entries {
+		if id, found := strings.CutSuffix(e.Name(), ".paused.json"); found &&
+			jobIDPattern.MatchString(id) {
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
+
 // ChatLeft is what a closed session left in its worktree.
 type ChatLeft struct {
 	Branch string
@@ -172,22 +250,28 @@ func (r *JobRunner) runChat(ctx context.Context, job *ClaimedJob) {
 		return
 	}
 	secrets := append(r.secrets(), r.chatSecrets(job)...)
-	end := func(report string) {
+	// end closes the chat on the server, then removes its worktree (and the reopen
+	// info) unless the chat belongs to a task. A close the server did not take
+	// keeps both, for the stopped-chat sweep.
+	end := func(report, worktree string) {
 		// Told even when the runner is shutting down: the server would otherwise
 		// wait five minutes to call the chat lost.
 		done, cancel := context.WithTimeout(context.WithoutCancel(ctx), completeTimeout)
 		defer cancel()
 		report = redact(report, redactions(secrets))
-		if err := api.EndChat(done, r.Token, job.ChatID, report); err != nil {
+		keep, err := api.EndChat(done, r.Token, job.ChatID, report)
+		if err != nil {
 			r.Log.Warn("could not end the chat", "chat", job.ChatID, "error", err)
+			return
 		}
+		r.dropChat(done, job.ChatID, worktree, keep)
 	}
 	if err := r.checkChat(job); err != nil {
-		end("Refused by the runner: " + err.Error())
+		end("Refused by the runner: "+err.Error(), r.pausedWorktree(job.ChatID))
 		return
 	}
 	if err := r.checkCredential(); err != nil {
-		end("The chat could not start: " + err.Error())
+		end("The chat could not start: "+err.Error(), r.pausedWorktree(job.ChatID))
 		return
 	}
 	r.Log.Info("chat claimed", "chat", job.ChatID, "repo", job.RepoOwner+"/"+job.RepoName)
@@ -195,11 +279,11 @@ func (r *JobRunner) runChat(ctx context.Context, job *ClaimedJob) {
 	b := &chatBridge{
 		r: r, api: api, job: job, redactions: redactions(secrets),
 		sleep: r.sleeper(), sess: nil, mu: sync.Mutex{}, pending: nil,
-		flushMu: sync.Mutex{},
+		flushMu: sync.Mutex{}, worktree: "",
 	}
 	sess, err := r.openChat(ctx, job, b.onEvent)
 	if err != nil {
-		end("The chat could not start: " + err.Error())
+		end("The chat could not start: "+err.Error(), r.pausedWorktree(job.ChatID))
 		return
 	}
 	b.sess = sess
@@ -207,8 +291,7 @@ func (r *JobRunner) runChat(ctx context.Context, job *ClaimedJob) {
 	if paused {
 		return
 	}
-	_ = os.Remove(r.pausedPath(job.ChatID))
-	end(report)
+	end(report, b.worktree)
 }
 
 // chatSecrets are the values a chat's transcript must not carry: the job's board
@@ -273,6 +356,8 @@ type chatBridge struct {
 	pending []ChatEvent
 	// flushMu keeps a batch's writes in the order the events came.
 	flushMu sync.Mutex
+	// worktree is what the closed session left on disk, "" when nothing.
+	worktree string
 }
 
 // onEvent queues one harness event for the server.
@@ -409,7 +494,9 @@ func (b *chatBridge) finish(
 	wg.Wait()
 	closeCtx, cancelClose := context.WithTimeout(context.WithoutCancel(ctx), closeWait)
 	defer cancelClose()
-	return chatReport(b.sess.Close(closeCtx), why), false
+	left := b.sess.Close(closeCtx)
+	b.worktree = left.Path
+	return chatReport(left, why), false
 }
 
 // pause keeps an idle chat's worktree and tells the server it is paused, which

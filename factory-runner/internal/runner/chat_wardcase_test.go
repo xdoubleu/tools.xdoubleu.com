@@ -2,8 +2,11 @@ package runner_test
 
 import (
 	"context"
+	"encoding/json"
 	"io"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -209,4 +212,46 @@ func TestAnIdleChatInWardcaseIsPausedThenReopenedOnItsSession(t *testing.T) {
 	s.waitEnded()
 	require.NoError(t, <-done)
 	assert.Equal(t, "session/load", agent.Reopened)
+}
+
+func TestAPausedChatInWardcaseLosesItsRealWorktreeWhenClosedMeanwhile(t *testing.T) {
+	remote := newRemote(t)
+	out, err := exec.Command(
+		"git", "-C", remote, "symbolic-ref", "--short", "HEAD").Output()
+	require.NoError(t, err)
+
+	s := newChatServer(t)
+	s.job.DefaultBranch = strings.TrimSpace(string(out))
+	agent := acptest.New()
+	r := chatRunner(t, s, newFakeChat(), runner.OpenCode{Model: "vendor/model"})
+	r.OpenChat = nil
+	r.Sandbox = agentBox{agent: agent}
+	r.OpenRouterKey = func() (string, error) { return "or-key", nil }
+	r.Git = &runner.Git{
+		Dir: r.DataDir, RemoteURL: func(string, string) string { return remote },
+		Run: nil, RunWithEnv: nil,
+	}
+	clock := newIdleClock()
+	r.Sleep = clock.sleep
+	done := runChat(t, r)
+	s.waitConns(1)
+	s.say("user_message", "hello")
+	require.Eventually(t, func() bool { return len(agent.Prompts()) == 1 },
+		5*time.Second, 5*time.Millisecond)
+	close(clock.fire)
+	require.Eventually(t, s.paused, 5*time.Second, 5*time.Millisecond)
+	require.NoError(t, <-done)
+	raw, err := os.ReadFile(filepath.Join(r.DataDir, "chats", chatID+".paused.json"))
+	require.NoError(t, err)
+	var info runner.PausedChat
+	require.NoError(t, json.Unmarshal(raw, &info))
+	require.DirExists(t, info.Path)
+
+	s.mu.Lock()
+	s.stoppedChats = map[string]bool{chatID: false}
+	s.mu.Unlock()
+	r.CleanChats(context.Background())
+
+	assert.NoDirExists(t, info.Path)
+	assert.NoFileExists(t, filepath.Join(r.DataDir, "chats", chatID+".paused.json"))
 }

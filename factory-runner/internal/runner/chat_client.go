@@ -86,8 +86,41 @@ type ChatAPI interface {
 	// the person's messages after the seq first.
 	DialChat(ctx context.Context, token, chatID string, after int) (ChatConn, error)
 	// EndChat closes the chat: the server stops it when it still runs and keeps the
-	// report, of what the session left behind.
-	EndChat(ctx context.Context, token, chatID, report string) error
+	// report, of what the session left behind. It says whether the chat's worktree
+	// is to be kept, because the chat belongs to a task.
+	EndChat(ctx context.Context, token, chatID, report string) (bool, error)
+	// ListStoppedChats returns those of the given chats that are closed.
+	ListStoppedChats(ctx context.Context, token string, chatIDs []string) ([]StoppedChat, error)
+}
+
+// StoppedChat is a closed chat and whether its worktree is kept.
+type StoppedChat struct {
+	ChatID       string `json:"chatId"`
+	KeepWorktree bool   `json:"keepWorktree"`
+}
+
+type endChatResponse struct {
+	KeepWorktree bool `json:"keepWorktree"`
+}
+
+type stoppedChatsRequest struct {
+	ChatIDs []string `json:"chatIds"`
+}
+
+type stoppedChatsResponse struct {
+	Chats []StoppedChat `json:"chats"`
+}
+
+// ListStoppedChats implements ChatAPI.
+func (c *Client) ListStoppedChats(
+	ctx context.Context,
+	token string,
+	chatIDs []string,
+) ([]StoppedChat, error) {
+	var resp stoppedChatsResponse
+	err := c.call(ctx, "ListStoppedChats", token, pairTimeout,
+		stoppedChatsRequest{ChatIDs: chatIDs}, &resp)
+	return resp.Chats, err
 }
 
 type endChatRequest struct {
@@ -96,9 +129,11 @@ type endChatRequest struct {
 }
 
 // EndChat implements ChatAPI.
-func (c *Client) EndChat(ctx context.Context, token, chatID, report string) error {
-	return c.call(ctx, "EndChat", token, pairTimeout,
-		endChatRequest{ChatID: chatID, Report: report}, &struct{}{})
+func (c *Client) EndChat(ctx context.Context, token, chatID, report string) (bool, error) {
+	var resp endChatResponse
+	err := c.call(ctx, "EndChat", token, pairTimeout,
+		endChatRequest{ChatID: chatID, Report: report}, &resp)
+	return resp.KeepWorktree, err
 }
 
 // DialChat implements ChatAPI.

@@ -203,7 +203,25 @@ message EndChatRequest {
   string chat_id = 1;
   string report = 2;
 }
-message EndChatResponse {}
+message EndChatResponse {
+  // The chat belongs to a task, so its worktree stays; otherwise the runner
+  // removes it now that the report is stored.
+  bool keep_worktree = 1;
+}
+
+// Of the chats whose paused state the runner keeps, the ones since closed, whose
+// worktree it can remove unless it is kept. At most 500 ids; ids of other runners'
+// chats and unknown ones are left out.
+message ListStoppedChatsRequest {
+  repeated string chat_ids = 1;
+}
+message StoppedChat {
+  string chat_id = 1;
+  bool keep_worktree = 2;
+}
+message ListStoppedChatsResponse {
+  repeated StoppedChat chats = 1;
+}
 
 // Of the tasks the runner keeps session state for, the ones that are Done or no
 // longer exist, whose state it can delete. At most 500 ids; unknown ids count as
@@ -245,4 +263,5 @@ service RunnerService {
   rpc CompleteJob(CompleteJobRequest) returns (CompleteJobResponse);
   rpc EndChat(EndChatRequest) returns (EndChatResponse);
   rpc ListFinishedTasks(ListFinishedTasksRequest) returns (ListFinishedTasksResponse);
+  rpc ListStoppedChats(ListStoppedChatsRequest) returns (ListStoppedChatsResponse);
 }

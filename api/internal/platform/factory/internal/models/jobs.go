@@ -192,6 +192,9 @@ type ChatSession struct {
 	StoppedAt   *time.Time
 }
 
+// KeepsWorktree says the chat belongs to a task, so its worktree outlives it.
+func (c ChatSession) KeepsWorktree() bool { return c.TaskID != uuid.Nil }
+
 // ChatEvent is one numbered entry of a chat session's transcript.
 type ChatEvent struct {
 	SessionID uuid.UUID

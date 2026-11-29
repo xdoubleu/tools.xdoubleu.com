@@ -514,6 +514,30 @@ func (r *ChatsRepository) PurgeClosed(
 	return purged, nil
 }
 
+// StoppedAmong returns the stopped sessions among ids pinned to the runner.
+func (r *ChatsRepository) StoppedAmong(
+	ctx context.Context,
+	runnerID uuid.UUID,
+	ids []uuid.UUID,
+) ([]models.ChatSession, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT `+chatColumns+` FROM factory.chat_sessions
+		WHERE id = ANY($1) AND runner_id = $2 AND state = 'stopped'`, ids, runnerID)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	defer rows.Close()
+	var out []models.ChatSession
+	for rows.Next() {
+		c, scanErr := scanChat(rows)
+		if scanErr != nil {
+			return nil, scanErr
+		}
+		out = append(out, *c)
+	}
+	return out, postgres.PgxErrorToHTTPError(rows.Err())
+}
+
 // clip cuts s to at most n characters.
 func clip(s string, n int) string {
 	if runes := []rune(s); len(runes) > n {

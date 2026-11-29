@@ -383,6 +383,12 @@ type ChatStore interface {
 	// AppendReport adds text to a session's report, which a person's stop may have
 	// set already.
 	AppendReport(ctx context.Context, id uuid.UUID, text string) error
+	// StoppedAmong returns the stopped sessions among ids pinned to the runner.
+	StoppedAmong(
+		ctx context.Context,
+		runnerID uuid.UUID,
+		ids []uuid.UUID,
+	) ([]models.ChatSession, error)
 	// StopForJob stops the unstopped session of a chat job that ended without it;
 	// none is not found.
 	StopForJob(
