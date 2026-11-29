@@ -17,6 +17,7 @@ import {
   TrainFront,
   Users
 } from 'lucide-react'
+import artwork from './app-artwork.json'
 
 export type AppGroup = (typeof GROUPS)[number]
 
@@ -36,8 +37,6 @@ export interface AppEntry {
   extraBases?: string[]
   /** Pages the app's sections switch between (`AppSections`). */
   sections?: { label: string; href: string; external?: boolean }[]
-  /** Has its own home-screen artwork (public/icons/<id>.svg and -apple.png). */
-  artwork?: boolean
   /** Plain anchor instead of `<Link>`, for targets served by another container (e.g. `/grafana`). */
   external?: boolean
 }
@@ -56,8 +55,7 @@ export const APPS: AppEntry[] = [
       { label: 'Stats', href: '/feeds/stats' }
     ],
     group: 'Learning',
-    icon: Rss,
-    artwork: true
+    icon: Rss
   },
   {
     id: 'learningpaths',
@@ -79,8 +77,7 @@ export const APPS: AppEntry[] = [
       { label: 'Library', href: '/books/library' }
     ],
     group: 'Media',
-    icon: BookOpen,
-    artwork: true
+    icon: BookOpen
   },
   {
     id: 'games',
@@ -94,8 +91,7 @@ export const APPS: AppEntry[] = [
       { label: 'Library', href: '/games/library' }
     ],
     group: 'Media',
-    icon: Gamepad2,
-    artwork: true
+    icon: Gamepad2
   },
   {
     id: 'movies',
@@ -131,8 +127,7 @@ export const APPS: AppEntry[] = [
     href: '/recipes/list',
     description: 'Recipe management',
     group: 'Food',
-    icon: ChefHat,
-    artwork: true
+    icon: ChefHat
   },
   {
     id: 'mealplans',
@@ -140,8 +135,7 @@ export const APPS: AppEntry[] = [
     href: '/mealplans',
     description: 'Weekly meal planning',
     group: 'Food',
-    icon: CalendarDays,
-    artwork: true
+    icon: CalendarDays
   },
   {
     id: 'shoppinglist',
@@ -149,8 +143,7 @@ export const APPS: AppEntry[] = [
     href: '/shoppinglist',
     description: 'Generate shopping lists from meal plans',
     group: 'Food',
-    icon: ShoppingCart,
-    artwork: true
+    icon: ShoppingCart
   },
   {
     id: 'settings',
@@ -255,7 +248,7 @@ export function visibleSections(user: AppViewer): { title: AppGroup; apps: AppEn
 
 /** The app with home-screen artwork whose id is the route's first `segment`, if any. */
 export function artworkApp(segment: string): AppEntry | undefined {
-  return APPS.find((a) => a.artwork && a.id === segment)
+  return APPS.find((a) => a.id === segment && segment in artwork)
 }
 
 const basesOf = (app: AppEntry) => [

@@ -44,7 +44,7 @@ describe('artworkApp', () => {
 
 describe('registry', () => {
   it('flags the apps with artwork and the external ones', () => {
-    expect(ids(APPS.filter((a) => a.artwork))).toEqual([
+    expect(ids(APPS.filter((a) => artworkApp(a.id)))).toEqual([
       'feeds',
       'books',
       'games',
