@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react'
 
-const mockMutate = vi.fn(async (..._args: unknown[]) => undefined)
-const mockUseSWR = vi.fn((..._args: unknown[]) => ({ data: undefined }))
+const mockMutate = vi.fn<(...args: unknown[]) => Promise<undefined>>(async () => undefined)
+const mockUseSWR = vi.fn<(...args: unknown[]) => { data: undefined }>(() => ({ data: undefined }))
 vi.mock('swr', () => ({
   __esModule: true,
   default: (...args: unknown[]) => mockUseSWR(...args),
@@ -41,7 +41,11 @@ import {
 } from '@/hooks/useTodos'
 
 type Fetcher = () => Promise<unknown>
-const fetcher = (): Fetcher => mockUseSWR.mock.calls.at(-1)?.[1] as Fetcher
+const fetcher = (): Fetcher => {
+  const fn = mockUseSWR.mock.calls.at(-1)?.[1]
+  if (typeof fn !== 'function') throw new Error('no fetcher')
+  return () => Promise.resolve(fn())
+}
 
 describe('useTodos', () => {
   beforeEach(() => vi.clearAllMocks())
@@ -78,7 +82,8 @@ describe('useTodos', () => {
 
   it('sweeps only task lists', async () => {
     await mutateTodos()
-    const match = mockMutate.mock.calls[0][0] as (key: unknown) => boolean
+    const match = mockMutate.mock.calls[0][0]
+    if (typeof match !== 'function') throw new Error('no matcher')
     expect(match(['/todos/tasks', 'inbox'])).toBe(true)
     expect(match('/todos/projects')).toBe(false)
   })
