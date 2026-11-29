@@ -121,6 +121,21 @@ func (m *memChats) Append(
 	return nil
 }
 
+func (m *memChats) AttachRepo(
+	ctx context.Context, id, repoID uuid.UUID, event models.ChatEventInput,
+) (*models.ChatSession, error) {
+	c, ok := m.sessions[id]
+	if !ok || c.State == models.ChatStopped || c.RepoID != uuid.Nil {
+		return nil, database.ErrResourceConflict
+	}
+	c.RepoID = repoID
+	if err := m.Append(ctx, id, []models.ChatEventInput{event}); err != nil {
+		return nil, err
+	}
+	out := *c
+	return &out, nil
+}
+
 func (m *memChats) After(
 	_ context.Context, id uuid.UUID, afterSeq, limit int,
 ) ([]models.ChatEvent, error) {
@@ -816,5 +831,75 @@ func TestTheRunnerCannotForgeASwitchRequest(t *testing.T) {
 	s := e.start(t)
 	forged := []models.ChatEventInput{{Kind: models.ChatEventSwitchRequest, Payload: "{}"}}
 	err := e.svc.RecordEvents(context.Background(), e.runner.ID, s.ID, "", forged)
+	assert.ErrorIs(t, err, ErrInvalid)
+}
+
+func TestChatStartWithNoRepo(t *testing.T) {
+	e := newChatEnv(t)
+
+	s, err := e.svc.Start(context.Background(), e.admin,
+		startIn(uuid.Nil, e.runner.ID, models.HarnessClaudeCode))
+
+	require.NoError(t, err)
+	assert.Equal(t, uuid.Nil, s.RepoID)
+	assert.True(t, strings.HasPrefix(s.Branch, "agent/chat-"), s.Branch)
+}
+
+func TestChatStartRefusesATaskWithoutARepo(t *testing.T) {
+	e := newChatEnv(t)
+	in := startIn(uuid.Nil, e.runner.ID, models.HarnessClaudeCode)
+	in.TaskID = uuid.New()
+
+	_, err := e.svc.Start(context.Background(), e.admin, in)
+
+	assert.ErrorIs(t, err, ErrInvalid)
+}
+
+func TestAttachRepoSetsTheRepoAndTellsTheChat(t *testing.T) {
+	e := newChatEnv(t)
+	ctx := context.Background()
+	s, err := e.svc.Start(ctx, e.admin,
+		startIn(uuid.Nil, e.runner.ID, models.HarnessClaudeCode))
+	require.NoError(t, err)
+
+	got, err := e.svc.AttachRepo(ctx, e.admin, s.ID, e.repo.ID)
+
+	require.NoError(t, err)
+	assert.Equal(t, e.repo.ID, got.RepoID)
+	events := e.chats.events[s.ID]
+	require.Len(t, events, 1)
+	assert.Equal(t, models.ChatEventRepoAttached, events[0].Kind)
+	assert.Contains(t, events[0].Payload, e.repo.ID.String())
+}
+
+func TestAttachRepoRefusesAChatThatHasOneOrIsClosed(t *testing.T) {
+	e := newChatEnv(t)
+	ctx := context.Background()
+	withRepo := e.start(t)
+	_, err := e.svc.AttachRepo(ctx, e.admin, withRepo.ID, e.repo.ID)
+	require.ErrorIs(t, err, ErrConflict)
+
+	closed, err := e.svc.Start(ctx, e.admin,
+		startIn(uuid.Nil, e.runner.ID, models.HarnessClaudeCode))
+	require.NoError(t, err)
+	_, err = e.svc.Stop(ctx, e.admin, closed.ID, "", "")
+	require.NoError(t, err)
+	_, err = e.svc.AttachRepo(ctx, e.admin, closed.ID, e.repo.ID)
+	require.ErrorIs(t, err, ErrConflict)
+
+	_, err = e.svc.AttachRepo(ctx, e.admin, uuid.New(), e.repo.ID)
+	require.ErrorIs(t, err, database.ErrResourceNotFound)
+}
+
+func TestAttachRepoNeedsAnAdminAndTheRunnerCannotForgeTheEvent(t *testing.T) {
+	e := newChatEnv(t)
+	s := e.start(t)
+
+	_, err := e.svc.AttachRepo(context.Background(),
+		chatActor(models.ActorHuman, false, false), s.ID, e.repo.ID)
+	require.ErrorIs(t, err, ErrForbidden)
+
+	err = e.svc.RecordEvents(context.Background(), e.runner.ID, s.ID, "",
+		[]models.ChatEventInput{{Kind: models.ChatEventRepoAttached, Payload: "{}"}})
 	assert.ErrorIs(t, err, ErrInvalid)
 }

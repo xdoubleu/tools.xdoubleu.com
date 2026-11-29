@@ -124,3 +124,32 @@ func TestPurgeClosedDeletesOldEventsAndKeepsTheSummary(t *testing.T) {
 	require.NoError(t, err)
 	assert.Zero(t, purged, "purged once")
 }
+
+func TestAttachRepoOnARepolessChatSetsItOnTheChatAndItsJob(t *testing.T) {
+	ctx := context.Background()
+	repo, chat := startedChat(t)
+	var runnerID uuid.UUID
+	var repoID uuid.UUID
+	require.NoError(t, testDB.QueryRow(ctx,
+		`SELECT repo_id, runner_id FROM factory.jobs WHERE id = $1`, chat.JobID,
+	).Scan(&repoID, &runnerID))
+	var in models.ChatSession
+	in.RunnerID, in.Harness, in.Branch = runnerID, models.HarnessOpenCode, "agent/chat-bare0001"
+	bare, err := repo.Start(ctx, in, "human:u")
+	require.NoError(t, err)
+	assert.Equal(t, uuid.Nil, bare.RepoID)
+	event := models.ChatEventInput{Kind: models.ChatEventRepoAttached, Payload: "{}"}
+
+	attached, err := repo.AttachRepo(ctx, bare.ID, repoID, event)
+
+	require.NoError(t, err)
+	assert.Equal(t, repoID, attached.RepoID)
+	assert.Equal(t, 1, attached.LastSeq)
+	var jobRepo uuid.UUID
+	require.NoError(t, testDB.QueryRow(ctx,
+		`SELECT repo_id FROM factory.jobs WHERE id = $1`, bare.JobID).Scan(&jobRepo))
+	assert.Equal(t, repoID, jobRepo)
+
+	_, err = repo.AttachRepo(ctx, bare.ID, repoID, event)
+	require.ErrorIs(t, err, database.ErrResourceConflict, "a chat with a repo")
+}

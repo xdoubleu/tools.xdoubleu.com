@@ -17,7 +17,8 @@ type JobsRepository struct {
 }
 
 const jobColumns = `id,
-	COALESCE(task_id, '00000000-0000-0000-0000-000000000000'), repo_id, harness,
+	COALESCE(task_id, '00000000-0000-0000-0000-000000000000'),
+	COALESCE(repo_id, '00000000-0000-0000-0000-000000000000'), harness,
 	prompt, status, branch,
 	session_id, outcome, created_by, created_at, started_at, last_check_in,
 	finished_at, pr_url, runner_id, pr_state, pr_ci, pr_review, parent_job_id,

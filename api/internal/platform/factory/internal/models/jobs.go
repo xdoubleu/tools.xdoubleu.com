@@ -165,7 +165,8 @@ const (
 // ChatSession is an interactive session between a person and a harness on one
 // runner.
 type ChatSession struct {
-	ID     uuid.UUID
+	ID uuid.UUID
+	// RepoID is uuid.Nil until a repo is attached to a repo-less chat.
 	RepoID uuid.UUID
 	// TaskID is uuid.Nil for a session about no task.
 	TaskID  uuid.UUID
@@ -219,6 +220,9 @@ const (
 	// payload {"next","resets"}; ChatEventSwitch reports the move is done.
 	ChatEventLimited = "limited"
 	ChatEventSwitch  = "switch"
+	// ChatEventRepoAttached is the board attaching a repo to a repo-less chat; its
+	// payload is JSON {"repo_id","owner","name"}.
+	ChatEventRepoAttached = "repo_attached"
 	// ChatEventAsk is a question the agent put to the person with chat_ask; its
 	// seq is the question's id. ChatEventAskAnswer is the person's reply to it.
 	ChatEventAsk       = "ask"

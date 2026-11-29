@@ -324,6 +324,13 @@ type ChatStore interface {
 		createdBy string,
 	) (*models.ChatSession, error)
 	Get(ctx context.Context, id uuid.UUID) (*models.ChatSession, error)
+	// AttachRepo sets the repo of an open session that has none and appends event;
+	// a stopped session or one with a repo is a conflict.
+	AttachRepo(
+		ctx context.Context,
+		id, repoID uuid.UUID,
+		event models.ChatEventInput,
+	) (*models.ChatSession, error)
 	List(
 		ctx context.Context,
 		activeOnly bool,
