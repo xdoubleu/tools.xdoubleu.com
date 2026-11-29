@@ -3,6 +3,7 @@ package connect
 import (
 	"context"
 
+	"tools.xdoubleu.com/apps/todos/internal/protomap"
 	todosv1 "tools.xdoubleu.com/gen/todos/v1"
 	"tools.xdoubleu.com/internal/connecttools"
 )
@@ -21,7 +22,7 @@ func (h *Handler) ListProjects(
 	}
 	pb := make([]*todosv1.Project, len(projects))
 	for i, p := range projects {
-		pb[i] = &todosv1.Project{Id: p.ID, Name: p.Name, Color: p.Color}
+		pb[i] = protomap.Project(p)
 	}
 	return &todosv1.ListProjectsResponse{Projects: pb}, nil
 }
@@ -43,7 +44,7 @@ func (h *Handler) CreateProject(
 		return nil, mapError(err)
 	}
 	return &todosv1.CreateProjectResponse{
-		Project: &todosv1.Project{Id: p.ID, Name: p.Name, Color: p.Color},
+		Project: protomap.Project(p),
 	}, nil
 }
 
@@ -55,7 +56,7 @@ func (h *Handler) UpdateProject(
 	if err != nil {
 		return nil, err
 	}
-	id, err := parseID("project ID", req.Id)
+	id, err := protomap.ParseID("project ID", req.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -64,7 +65,7 @@ func (h *Handler) UpdateProject(
 		return nil, mapError(err)
 	}
 	return &todosv1.UpdateProjectResponse{
-		Project: &todosv1.Project{Id: p.ID, Name: p.Name, Color: p.Color},
+		Project: protomap.Project(p),
 	}, nil
 }
 
@@ -76,7 +77,7 @@ func (h *Handler) DeleteProject(
 	if err != nil {
 		return nil, err
 	}
-	id, err := parseID("project ID", req.Id)
+	id, err := protomap.ParseID("project ID", req.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -100,7 +101,7 @@ func (h *Handler) ListLabels(
 	}
 	pb := make([]*todosv1.Label, len(labels))
 	for i, l := range labels {
-		pb[i] = &todosv1.Label{Id: l.ID, Name: l.Name, Color: l.Color}
+		pb[i] = protomap.Label(l)
 	}
 	return &todosv1.ListLabelsResponse{Labels: pb}, nil
 }
@@ -122,7 +123,7 @@ func (h *Handler) CreateLabel(
 		return nil, mapError(err)
 	}
 	return &todosv1.CreateLabelResponse{
-		Label: &todosv1.Label{Id: l.ID, Name: l.Name, Color: l.Color},
+		Label: protomap.Label(l),
 	}, nil
 }
 
@@ -134,7 +135,7 @@ func (h *Handler) UpdateLabel(
 	if err != nil {
 		return nil, err
 	}
-	id, err := parseID("label ID", req.Id)
+	id, err := protomap.ParseID("label ID", req.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -143,7 +144,7 @@ func (h *Handler) UpdateLabel(
 		return nil, mapError(err)
 	}
 	return &todosv1.UpdateLabelResponse{
-		Label: &todosv1.Label{Id: l.ID, Name: l.Name, Color: l.Color},
+		Label: protomap.Label(l),
 	}, nil
 }
 
@@ -155,7 +156,7 @@ func (h *Handler) DeleteLabel(
 	if err != nil {
 		return nil, err
 	}
-	id, err := parseID("label ID", req.Id)
+	id, err := protomap.ParseID("label ID", req.Id)
 	if err != nil {
 		return nil, err
 	}

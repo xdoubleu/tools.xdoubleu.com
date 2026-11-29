@@ -86,6 +86,14 @@ const (
 	// AuthServiceRedeemPasskeyRecoveryProcedure is the procedure name of the AuthService's
 	// RedeemPasskeyRecovery RPC.
 	AuthServiceRedeemPasskeyRecoveryProcedure = "/auth.v1.AuthService/RedeemPasskeyRecovery"
+	// AuthServiceRequestSignUpProcedure is the procedure name of the AuthService's RequestSignUp RPC.
+	AuthServiceRequestSignUpProcedure = "/auth.v1.AuthService/RequestSignUp"
+	// AuthServiceRedeemSignUpProcedure is the procedure name of the AuthService's RedeemSignUp RPC.
+	AuthServiceRedeemSignUpProcedure = "/auth.v1.AuthService/RedeemSignUp"
+	// AuthServiceSignUpBeginProcedure is the procedure name of the AuthService's SignUpBegin RPC.
+	AuthServiceSignUpBeginProcedure = "/auth.v1.AuthService/SignUpBegin"
+	// AuthServiceSignUpFinishProcedure is the procedure name of the AuthService's SignUpFinish RPC.
+	AuthServiceSignUpFinishProcedure = "/auth.v1.AuthService/SignUpFinish"
 )
 
 var (
@@ -271,6 +279,34 @@ var (
 			Procedure:  AuthServiceRedeemPasskeyRecoveryProcedure,
 		}
 	})
+	authServiceRequestSignUpSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_auth_v1_auth_proto.Services().ByName("AuthService").Methods().ByName("RequestSignUp"),
+			Procedure:  AuthServiceRequestSignUpProcedure,
+		}
+	})
+	authServiceRedeemSignUpSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_auth_v1_auth_proto.Services().ByName("AuthService").Methods().ByName("RedeemSignUp"),
+			Procedure:  AuthServiceRedeemSignUpProcedure,
+		}
+	})
+	authServiceSignUpBeginSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_auth_v1_auth_proto.Services().ByName("AuthService").Methods().ByName("SignUpBegin"),
+			Procedure:  AuthServiceSignUpBeginProcedure,
+		}
+	})
+	authServiceSignUpFinishSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_auth_v1_auth_proto.Services().ByName("AuthService").Methods().ByName("SignUpFinish"),
+			Procedure:  AuthServiceSignUpFinishProcedure,
+		}
+	})
 )
 
 // AuthServiceClient is a client for the auth.v1.AuthService service.
@@ -311,6 +347,15 @@ type AuthServiceClient interface {
 	// finishing the registration swaps it for a normal session.
 	RequestPasskeyRecovery(context.Context, *v1.RequestPasskeyRecoveryRequest) (*v1.RequestPasskeyRecoveryResponse, error)
 	RedeemPasskeyRecovery(context.Context, *v1.RedeemPasskeyRecoveryRequest) (*v1.RedeemPasskeyRecoveryResponse, error)
+	// Passwordless sign-up, all unauthenticated. Requesting always succeeds, so
+	// it reveals nothing about which emails have an account. Redeeming the
+	// emailed link sets a restricted session that only SignUpBegin/Finish
+	// accept; finishing verifies the passkey, creates the account (no password)
+	// and replaces the restricted session with a normal aal2 one.
+	RequestSignUp(context.Context, *v1.RequestSignUpRequest) (*v1.RequestSignUpResponse, error)
+	RedeemSignUp(context.Context, *v1.RedeemSignUpRequest) (*v1.RedeemSignUpResponse, error)
+	SignUpBegin(context.Context, *v1.SignUpBeginRequest) (*v1.SignUpBeginResponse, error)
+	SignUpFinish(context.Context, *v1.SignUpFinishRequest) (*v1.SignUpFinishResponse, error)
 }
 
 // NewAuthServiceClient constructs a client for the auth.v1.AuthService service. Multiple service
@@ -357,6 +402,15 @@ type AuthServiceHandler interface {
 	// finishing the registration swaps it for a normal session.
 	RequestPasskeyRecovery(context.Context, *v1.RequestPasskeyRecoveryRequest) (*v1.RequestPasskeyRecoveryResponse, error)
 	RedeemPasskeyRecovery(context.Context, *v1.RedeemPasskeyRecoveryRequest) (*v1.RedeemPasskeyRecoveryResponse, error)
+	// Passwordless sign-up, all unauthenticated. Requesting always succeeds, so
+	// it reveals nothing about which emails have an account. Redeeming the
+	// emailed link sets a restricted session that only SignUpBegin/Finish
+	// accept; finishing verifies the passkey, creates the account (no password)
+	// and replaces the restricted session with a normal aal2 one.
+	RequestSignUp(context.Context, *v1.RequestSignUpRequest) (*v1.RequestSignUpResponse, error)
+	RedeemSignUp(context.Context, *v1.RedeemSignUpRequest) (*v1.RedeemSignUpResponse, error)
+	SignUpBegin(context.Context, *v1.SignUpBeginRequest) (*v1.SignUpBeginResponse, error)
+	SignUpFinish(context.Context, *v1.SignUpFinishRequest) (*v1.SignUpFinishResponse, error)
 }
 
 // RegisterAuthServiceHandler registers svc as the auth.v1.AuthService implementation on server.
@@ -389,6 +443,10 @@ func RegisterAuthServiceHandler(server *connect.Server, svc AuthServiceHandler) 
 		connect.Method{Spec: authServicePasskeySignInFinishSpec(), Handler: adapter.passkeySignInFinish},
 		connect.Method{Spec: authServiceRequestPasskeyRecoverySpec(), Handler: adapter.requestPasskeyRecovery},
 		connect.Method{Spec: authServiceRedeemPasskeyRecoverySpec(), Handler: adapter.redeemPasskeyRecovery},
+		connect.Method{Spec: authServiceRequestSignUpSpec(), Handler: adapter.requestSignUp},
+		connect.Method{Spec: authServiceRedeemSignUpSpec(), Handler: adapter.redeemSignUp},
+		connect.Method{Spec: authServiceSignUpBeginSpec(), Handler: adapter.signUpBegin},
+		connect.Method{Spec: authServiceSignUpFinishSpec(), Handler: adapter.signUpFinish},
 	)
 }
 
@@ -497,6 +555,22 @@ func (UnimplementedAuthServiceHandler) RequestPasskeyRecovery(context.Context, *
 
 func (UnimplementedAuthServiceHandler) RedeemPasskeyRecovery(context.Context, *v1.RedeemPasskeyRecoveryRequest) (*v1.RedeemPasskeyRecoveryResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "auth.v1.AuthService.RedeemPasskeyRecovery is not implemented")
+}
+
+func (UnimplementedAuthServiceHandler) RequestSignUp(context.Context, *v1.RequestSignUpRequest) (*v1.RequestSignUpResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "auth.v1.AuthService.RequestSignUp is not implemented")
+}
+
+func (UnimplementedAuthServiceHandler) RedeemSignUp(context.Context, *v1.RedeemSignUpRequest) (*v1.RedeemSignUpResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "auth.v1.AuthService.RedeemSignUp is not implemented")
+}
+
+func (UnimplementedAuthServiceHandler) SignUpBegin(context.Context, *v1.SignUpBeginRequest) (*v1.SignUpBeginResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "auth.v1.AuthService.SignUpBegin is not implemented")
+}
+
+func (UnimplementedAuthServiceHandler) SignUpFinish(context.Context, *v1.SignUpFinishRequest) (*v1.SignUpFinishResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "auth.v1.AuthService.SignUpFinish is not implemented")
 }
 
 type authServiceClient struct {
@@ -706,6 +780,38 @@ func (c *authServiceClient) RequestPasskeyRecovery(ctx context.Context, req *v1.
 func (c *authServiceClient) RedeemPasskeyRecovery(ctx context.Context, req *v1.RedeemPasskeyRecoveryRequest) (*v1.RedeemPasskeyRecoveryResponse, error) {
 	var res v1.RedeemPasskeyRecoveryResponse
 	if err := c.client.CallUnary(ctx, authServiceRedeemPasskeyRecoverySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *authServiceClient) RequestSignUp(ctx context.Context, req *v1.RequestSignUpRequest) (*v1.RequestSignUpResponse, error) {
+	var res v1.RequestSignUpResponse
+	if err := c.client.CallUnary(ctx, authServiceRequestSignUpSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *authServiceClient) RedeemSignUp(ctx context.Context, req *v1.RedeemSignUpRequest) (*v1.RedeemSignUpResponse, error) {
+	var res v1.RedeemSignUpResponse
+	if err := c.client.CallUnary(ctx, authServiceRedeemSignUpSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *authServiceClient) SignUpBegin(ctx context.Context, req *v1.SignUpBeginRequest) (*v1.SignUpBeginResponse, error) {
+	var res v1.SignUpBeginResponse
+	if err := c.client.CallUnary(ctx, authServiceSignUpBeginSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *authServiceClient) SignUpFinish(ctx context.Context, req *v1.SignUpFinishRequest) (*v1.SignUpFinishResponse, error) {
+	var res v1.SignUpFinishResponse
+	if err := c.client.CallUnary(ctx, authServiceSignUpFinishSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -1019,6 +1125,54 @@ func (h authServiceHandler) redeemPasskeyRecovery(ctx context.Context, _ connect
 		return err
 	}
 	res, err := h.svc.RedeemPasskeyRecovery(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h authServiceHandler) requestSignUp(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.RequestSignUpRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RequestSignUp(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h authServiceHandler) redeemSignUp(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.RedeemSignUpRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RedeemSignUp(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h authServiceHandler) signUpBegin(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SignUpBeginRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SignUpBegin(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h authServiceHandler) signUpFinish(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SignUpFinishRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SignUpFinish(ctx, &req)
 	if err != nil {
 		return err
 	}

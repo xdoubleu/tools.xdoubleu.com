@@ -94,6 +94,7 @@ type usersStore interface {
 
 	passkeyStore
 	passkeyRecoveryStore
+	signUpStore
 
 	CreatePasswordResetToken(
 		ctx context.Context, userID, tokenHash string, expiresAt time.Time,

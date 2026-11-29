@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"connectrpc.com/connect/v2"
-	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/todos/internal/models"
+	"tools.xdoubleu.com/apps/todos/internal/protomap"
 	"tools.xdoubleu.com/apps/todos/internal/services"
 	todosv1 "tools.xdoubleu.com/gen/todos/v1"
 	"tools.xdoubleu.com/gen/todos/v1/todosv1connect"
@@ -17,8 +17,6 @@ import (
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	sharedmodels "tools.xdoubleu.com/internal/models"
 )
-
-const dateLayout = time.DateOnly
 
 type Handler struct {
 	todos *services.TodosService
@@ -45,119 +43,6 @@ func mapError(err error) error {
 	)
 }
 
-func parseID(field, raw string) (uuid.UUID, error) {
-	id, err := uuid.Parse(raw)
-	if err != nil {
-		return uuid.Nil, connect.Errorf(connect.CodeInvalidArgument, "invalid %s", field)
-	}
-	return id, nil
-}
-
-// parseOptionalID reads an optional ID; empty means none.
-func parseOptionalID(field, raw string) (uuid.NullUUID, error) {
-	if raw == "" {
-		return uuid.NullUUID{UUID: uuid.Nil, Valid: false}, nil
-	}
-	id, err := parseID(field, raw)
-	return uuid.NullUUID{UUID: id, Valid: err == nil}, err
-}
-
-func parseDate(field, raw string) (*time.Time, error) {
-	if raw == "" {
-		return nil, nil //nolint:nilnil //no date is a valid value
-	}
-	d, err := time.Parse(dateLayout, raw)
-	if err != nil {
-		return nil, connect.Errorf(
-			connect.CodeInvalidArgument, "%s must be YYYY-MM-DD", field,
-		)
-	}
-	return &d, nil
-}
-
-func taskInput(
-	title, description, projectID, dueDate, deadline, recur string,
-	priority int32,
-	labelIDs []string,
-) (models.TaskInput, error) {
-	project, err := parseOptionalID("project ID", projectID)
-	if err != nil {
-		return models.TaskInput{}, err
-	}
-	due, err := parseDate("due date", dueDate)
-	if err != nil {
-		return models.TaskInput{}, err
-	}
-	dl, err := parseDate("deadline", deadline)
-	if err != nil {
-		return models.TaskInput{}, err
-	}
-	labels := make([]uuid.UUID, len(labelIDs))
-	for i, raw := range labelIDs {
-		if labels[i], err = parseID("label ID", raw); err != nil {
-			return models.TaskInput{}, err
-		}
-	}
-	return models.TaskInput{
-		Title:       title,
-		Description: description,
-		ProjectID:   project,
-		DueDate:     due,
-		Deadline:    dl,
-		RecurRule:   recur,
-		Priority:    int(priority),
-		LabelIDs:    labels,
-	}, nil
-}
-
-func taskToProto(t models.Task) *todosv1.Task {
-	subtasks := make([]*todosv1.Subtask, len(t.Subtasks))
-	for i, s := range t.Subtasks {
-		subtasks[i] = subtaskToProto(s)
-	}
-	due, deadline := formatDate(t.DueDate), formatDate(t.Deadline)
-	return &todosv1.Task{
-		Id:          t.ID,
-		Title:       t.Title,
-		Description: t.Description,
-		ProjectId:   t.ProjectID,
-		DueDate:     due,
-		Priority:    int32(t.Priority), //nolint:gosec //bounded by MaxPriority
-		Done:        t.Done,
-		LabelIds:    t.LabelIDs,
-		Subtasks:    subtasks,
-		Deadline:    deadline,
-		Recur:       services.FormatRecur(t.RecurRule),
-	}
-}
-
-func formatDate(d *time.Time) string {
-	if d == nil {
-		return ""
-	}
-	return d.Format(dateLayout)
-}
-
-func subtaskToProto(s models.Subtask) *todosv1.Subtask {
-	return &todosv1.Subtask{Id: s.ID, Title: s.Title, Done: s.Done}
-}
-
-func viewFromProto(v todosv1.TaskView) (models.View, bool) {
-	switch v {
-	case todosv1.TaskView_TASK_VIEW_UNSPECIFIED:
-		return models.ViewOpen, true
-	case todosv1.TaskView_TASK_VIEW_INBOX:
-		return models.ViewInbox, true
-	case todosv1.TaskView_TASK_VIEW_TODAY:
-		return models.ViewToday, true
-	case todosv1.TaskView_TASK_VIEW_UPCOMING:
-		return models.ViewUpcoming, true
-	case todosv1.TaskView_TASK_VIEW_DONE:
-		return models.ViewDone, true
-	}
-	return models.ViewOpen, false
-}
-
 func (h *Handler) ListTasks(
 	ctx context.Context,
 	req *todosv1.ListTasksRequest,
@@ -166,19 +51,19 @@ func (h *Handler) ListTasks(
 	if err != nil {
 		return nil, err
 	}
-	view, ok := viewFromProto(req.View)
+	view, ok := protomap.View(req.View)
 	if !ok {
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "unknown view")
 	}
-	project, err := parseOptionalID("project ID", req.ProjectId)
+	project, err := protomap.ParseOptionalID("project ID", req.ProjectId)
 	if err != nil {
 		return nil, err
 	}
-	label, err := parseOptionalID("label ID", req.LabelId)
+	label, err := protomap.ParseOptionalID("label ID", req.LabelId)
 	if err != nil {
 		return nil, err
 	}
-	today, err := parseDate("today", req.Today)
+	today, err := protomap.ParseDate("today", req.Today)
 	if err != nil {
 		return nil, err
 	}
@@ -195,7 +80,7 @@ func (h *Handler) ListTasks(
 	}
 	pb := make([]*todosv1.Task, len(tasks))
 	for i, t := range tasks {
-		pb[i] = taskToProto(t)
+		pb[i] = protomap.Task(t)
 	}
 	return &todosv1.ListTasksResponse{Tasks: pb}, nil
 }
@@ -208,7 +93,7 @@ func (h *Handler) GetTask(
 	if err != nil {
 		return nil, err
 	}
-	id, err := parseID("task ID", req.Id)
+	id, err := protomap.ParseID("task ID", req.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -216,7 +101,7 @@ func (h *Handler) GetTask(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &todosv1.GetTaskResponse{Task: taskToProto(t)}, nil
+	return &todosv1.GetTaskResponse{Task: protomap.Task(t)}, nil
 }
 
 func (h *Handler) CreateTask(
@@ -231,7 +116,7 @@ func (h *Handler) CreateTask(
 	if err != nil {
 		return nil, err
 	}
-	in, err := taskInput(
+	in, err := protomap.TaskInput(
 		req.Title, req.Description, req.ProjectId, req.DueDate, req.Deadline,
 		req.Recur, req.Priority, req.LabelIds,
 	)
@@ -242,7 +127,7 @@ func (h *Handler) CreateTask(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &todosv1.CreateTaskResponse{Task: taskToProto(t)}, nil
+	return &todosv1.CreateTaskResponse{Task: protomap.Task(t)}, nil
 }
 
 func (h *Handler) UpdateTask(
@@ -253,11 +138,11 @@ func (h *Handler) UpdateTask(
 	if err != nil {
 		return nil, err
 	}
-	id, err := parseID("task ID", req.Id)
+	id, err := protomap.ParseID("task ID", req.Id)
 	if err != nil {
 		return nil, err
 	}
-	in, err := taskInput(
+	in, err := protomap.TaskInput(
 		req.Title, req.Description, req.ProjectId, req.DueDate, req.Deadline,
 		req.Recur, req.Priority, req.LabelIds,
 	)
@@ -268,7 +153,7 @@ func (h *Handler) UpdateTask(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &todosv1.UpdateTaskResponse{Task: taskToProto(t)}, nil
+	return &todosv1.UpdateTaskResponse{Task: protomap.Task(t)}, nil
 }
 
 func (h *Handler) SetTaskDone(
@@ -279,7 +164,7 @@ func (h *Handler) SetTaskDone(
 	if err != nil {
 		return nil, err
 	}
-	id, err := parseID("task ID", req.Id)
+	id, err := protomap.ParseID("task ID", req.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -287,7 +172,7 @@ func (h *Handler) SetTaskDone(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &todosv1.SetTaskDoneResponse{Task: taskToProto(t)}, nil
+	return &todosv1.SetTaskDoneResponse{Task: protomap.Task(t)}, nil
 }
 
 func (h *Handler) DeleteTask(
@@ -298,7 +183,7 @@ func (h *Handler) DeleteTask(
 	if err != nil {
 		return nil, err
 	}
-	id, err := parseID("task ID", req.Id)
+	id, err := protomap.ParseID("task ID", req.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -316,7 +201,7 @@ func (h *Handler) CreateSubtask(
 	if err != nil {
 		return nil, err
 	}
-	taskID, err := parseID("task ID", req.TaskId)
+	taskID, err := protomap.ParseID("task ID", req.TaskId)
 	if err != nil {
 		return nil, err
 	}
@@ -328,7 +213,7 @@ func (h *Handler) CreateSubtask(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &todosv1.CreateSubtaskResponse{Subtask: subtaskToProto(s)}, nil
+	return &todosv1.CreateSubtaskResponse{Subtask: protomap.Subtask(s)}, nil
 }
 
 func (h *Handler) UpdateSubtask(
@@ -339,7 +224,7 @@ func (h *Handler) UpdateSubtask(
 	if err != nil {
 		return nil, err
 	}
-	id, err := parseID("subtask ID", req.Id)
+	id, err := protomap.ParseID("subtask ID", req.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -347,7 +232,7 @@ func (h *Handler) UpdateSubtask(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &todosv1.UpdateSubtaskResponse{Subtask: subtaskToProto(s)}, nil
+	return &todosv1.UpdateSubtaskResponse{Subtask: protomap.Subtask(s)}, nil
 }
 
 func (h *Handler) DeleteSubtask(
@@ -358,7 +243,7 @@ func (h *Handler) DeleteSubtask(
 	if err != nil {
 		return nil, err
 	}
-	id, err := parseID("subtask ID", req.Id)
+	id, err := protomap.ParseID("subtask ID", req.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -384,7 +269,7 @@ func (h *Handler) QuickAdd(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &todosv1.QuickAddResponse{Task: taskToProto(t)}, nil
+	return &todosv1.QuickAddResponse{Task: protomap.Task(t)}, nil
 }
 
 func (h *Handler) ParseQuickAdd(
@@ -404,15 +289,15 @@ func (h *Handler) ParseQuickAdd(
 		Project:  p.Project,
 		Labels:   p.Labels,
 		Priority: int32(p.Priority), //nolint:gosec //bounded by MaxPriority
-		DueDate:  formatDate(p.Due),
-		Deadline: formatDate(p.Deadline),
+		DueDate:  protomap.FormatDate(p.Due),
+		Deadline: protomap.FormatDate(p.Deadline),
 		Recur:    services.FormatRecur(p.RecurRule),
 	}, nil
 }
 
 // parseToday reads the caller's local date; empty gives the zero time.
 func parseToday(raw string) (time.Time, error) {
-	d, err := parseDate("today", raw)
+	d, err := protomap.ParseDate("today", raw)
 	if err != nil || d == nil {
 		return time.Time{}, err
 	}

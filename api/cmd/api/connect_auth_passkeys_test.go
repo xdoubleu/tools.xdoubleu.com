@@ -403,3 +403,67 @@ func TestPasskeyRecoveryRPCs_RecoverWithEmailedLink(t *testing.T) {
 	assert.Contains(t, cookies, "accessToken=")
 	assert.Contains(t, cookies, "refreshToken=")
 }
+
+func TestSignUpRPCs_CreatePasswordlessAccount(t *testing.T) {
+	client := mfaClient(t)
+	authenticator := newSoftAuthenticator(t)
+	email := uuid.NewString() + "@example.com"
+
+	_, err := client.RequestSignUp(
+		context.Background(), &authv1.RequestSignUpRequest{Email: "not an email"},
+	)
+	requireCode(t, err, connect.CodeInvalidArgument)
+	_, err = client.RequestSignUp(
+		context.Background(), &authv1.RequestSignUpRequest{Email: email},
+	)
+	require.NoError(t, err)
+	_, err = client.RedeemSignUp(context.Background(), &authv1.RedeemSignUpRequest{})
+	requireCode(t, err, connect.CodeInvalidArgument)
+	_, err = client.RedeemSignUp(
+		context.Background(), &authv1.RedeemSignUpRequest{Token: "nope"},
+	)
+	requireCode(t, err, connect.CodeUnauthenticated)
+
+	link := uuid.NewString()
+	sum := sha256.Sum256([]byte(link))
+	_, err = testApp.db.Exec(context.Background(), `
+		UPDATE auth.signup_tokens SET token_hash = $2 WHERE email = $1
+	`, email, hex.EncodeToString(sum[:]))
+	require.NoError(t, err)
+
+	ctx, redeemInfo := connect.NewClientContext(context.Background())
+	redeemed, err := client.RedeemSignUp(ctx, &authv1.RedeemSignUpRequest{Token: link})
+	require.NoError(t, err)
+	assert.Equal(t, email, redeemed.Email)
+	var restricted string
+	for _, raw := range redeemInfo.ResponseHeader().Values("Set-Cookie") {
+		c, parseErr := http.ParseSetCookie(raw)
+		require.NoError(t, parseErr)
+		if c.Name == "accessToken" {
+			restricted = c.Value
+		}
+	}
+	require.NotEmpty(t, restricted)
+
+	rctx := withCookies(
+		context.Background(), http.Cookie{Name: "accessToken", Value: restricted},
+	)
+	_, err = client.GetCurrentUser(rctx, &authv1.GetCurrentUserRequest{})
+	requireCode(t, err, connect.CodeUnauthenticated)
+	_, err = client.PasskeyRegisterBegin(rctx, &authv1.PasskeyRegisterBeginRequest{})
+	requireCode(t, err, connect.CodeUnauthenticated)
+
+	_, err = client.SignUpBegin(context.Background(), &authv1.SignUpBeginRequest{})
+	requireCode(t, err, connect.CodeUnauthenticated)
+	begin, err := client.SignUpBegin(rctx, &authv1.SignUpBeginRequest{})
+	require.NoError(t, err)
+	finishInfo, ok := connect.CallInfoForClientContext(rctx)
+	require.True(t, ok)
+	_, err = client.SignUpFinish(rctx, &authv1.SignUpFinishRequest{
+		Name: "Phone", CredentialJson: authenticator.register(t, begin.OptionsJson),
+	})
+	require.NoError(t, err)
+	cookies := strings.Join(finishInfo.ResponseHeader().Values("Set-Cookie"), "\n")
+	assert.Contains(t, cookies, "accessToken=")
+	assert.Contains(t, cookies, "refreshToken=")
+}
