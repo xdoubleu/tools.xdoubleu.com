@@ -21,6 +21,7 @@ its own work ([ADR-0041](adr-0041-factory-runner-pairing.md)).
 - **A usage limit** ends the job as limited; the server queues a continuing job and holds claims for that harness until the reset.
 - **Harness and model are the Mac's choice**, not the board's; the job records them.
 - **Auto pickup** (per repo, off by default) lets a claiming runner take the oldest highest-priority Ready task. The job is built from the title and body snapshotted at the Ready move, never later edits; a board-wide pause overrides it.
+- **Waiting-on and sandbox blocks** move the task to Waiting with a `tasks` wait on the named or sandbox task. A system wait resumes the job's session when the tasks merge; one on a sandbox task resumes on the next published job image instead.
 - **Reply** queues a child job that resumes the parent's session.
 - **Logs are polled, not pushed**, with secrets removed, capped per job and expiring.
 - **Slack** notices go out in the background and never fail the work they report. They fire only when the owner must act or production is down: a job or routine that failed, a runner fault, a task left in Needs you, a lost job, no runner online or a stalled queue, an agent account created, and Grafana's outage-class alerts. A PR opened (it auto-merges), a usage limit (it resumes itself), a routine run, save, run or stop, a runner pairing, and an already-fixed task stay on the board; everything else on /monitoring is muted in Grafana and read in the nightly sweep.

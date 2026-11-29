@@ -20,36 +20,22 @@ const waitResumeAuthor = "system:waiting"
 const waitResumePrompt = "The tasks you were waiting on are merged. Update your " +
 	"branch from main, finish the work, and write the outcome."
 
-// ResumeWaiting resumes every Backlog task whose waited-on tasks have all merged:
-// a job continues its newest session on its branch, so the run that was approved
-// goes on. A task with no session goes to Needs you. A task split into slices has
-// nothing left to do once they merge: it goes to Done.
+// ResumeWaiting settles the Waiting tasks whose wait the board can see end. A
+// wait the system recorded when a job found it depends on other tasks resumes
+// that job's session on its branch, so the run that was approved goes on; a task
+// with no session goes to Needs you, and one split into slices has nothing left to
+// do once they merge: it goes to Done. Any other wait moves its task to Ready.
 func (s *JobService) ResumeWaiting(ctx context.Context) (int, error) {
-	n, colErr := s.resumeWaitingColumn(ctx)
-	ids, err := s.tasks.WaitOver(ctx)
-	if err != nil {
-		return n, errors.Join(colErr, err)
-	}
-	errs := []error{colErr}
-	for _, id := range ids {
-		if err = s.resumeWaiting(ctx, id); err != nil {
-			errs = append(errs, err)
-			continue
-		}
-		n++
-	}
-	return n, errors.Join(errs...)
+	return s.resumeWaitingColumn(ctx)
 }
 
-func (s *JobService) resumeWaiting(ctx context.Context, taskID uuid.UUID) error {
-	jobs, err := s.jobs.ByTask(ctx, taskID)
+func (s *JobService) resumeWaiting(ctx context.Context, t *models.Task) error {
+	jobs, err := s.jobs.ByTask(ctx, t.ID)
 	if err != nil {
 		return err
 	}
-	if hasActive(jobs) {
-		return s.tasks.SetWaitingOn(ctx, taskID, nil)
-	}
-	if done, splitErr := s.resolveSplit(ctx, taskID); done || splitErr != nil {
+	taskID := t.ID
+	if done, splitErr := s.resolveSplit(ctx, t); done || splitErr != nil {
 		return splitErr
 	}
 	// Jobs are newest first: resume the newest session there is.
@@ -74,7 +60,7 @@ func (s *JobService) resumeWaiting(ctx context.Context, taskID uuid.UUID) error 
 	}); err != nil {
 		return err
 	}
-	// The move clears waiting_on, so a failure above leaves the task to retry.
+	// The move ends the wait, so a failure above leaves the task to retry.
 	return s.finishTask(ctx, taskID, systemAuthor,
 		"The tasks this one waited on are merged; it resumes on its branch.",
 		models.StatusInProgress)
@@ -83,14 +69,10 @@ func (s *JobService) resumeWaiting(ctx context.Context, taskID uuid.UUID) error 
 // epicLabel prefixes the label a slice carries.
 const epicLabel = "epic:"
 
-// resolveSplit moves a task to Done when everything it waited on is a slice
+// resolveSplit moves a waiting task to Done when everything it waited on is a slice
 // filed after it (an epic: task), reporting whether it did.
-func (s *JobService) resolveSplit(ctx context.Context, taskID uuid.UUID) (bool, error) {
-	task, err := s.tasks.Get(ctx, taskID)
-	if err != nil {
-		return false, err
-	}
-	parts, err := s.tasks.WaitingOn(ctx, taskID)
+func (s *JobService) resolveSplit(ctx context.Context, t *models.Task) (bool, error) {
+	parts, err := s.tasks.ByKeys(ctx, nil, t.Wait.TaskNumbers)
 	if err != nil {
 		return false, err
 	}
@@ -100,12 +82,12 @@ func (s *JobService) resolveSplit(ctx context.Context, taskID uuid.UUID) (bool, 
 	refs := make([]string, 0, len(parts))
 	for i := range parts {
 		sl := &parts[i]
-		if !sl.CreatedAt.After(task.CreatedAt) || !isSlice(sl) {
+		if !sl.CreatedAt.After(t.CreatedAt) || !isSlice(sl) {
 			return false, nil
 		}
 		refs = append(refs, "T-"+strconv.FormatInt(sl.Number, 10))
 	}
-	return true, s.finishTask(ctx, taskID, systemAuthor,
+	return true, s.finishTask(ctx, t.ID, systemAuthor,
 		"Split into "+strings.Join(refs, ", ")+", all merged; nothing is left here.",
 		models.StatusDone)
 }
@@ -166,6 +148,13 @@ func (s *JobService) settleWait(ctx context.Context, t *models.Task) (bool, erro
 			b.Deploy != models.DeployLive) {
 			return false, nil
 		}
+	}
+	switch t.Wait.SetBy {
+	case waitResumeAuthor:
+		return true, s.resumeWaiting(ctx, t)
+	case imageResumeAuthor:
+		// A new job image resumes it, not the sandbox task merging.
+		return false, nil
 	}
 	what := "merged"
 	if t.Wait.Kind == models.WaitDeploy {

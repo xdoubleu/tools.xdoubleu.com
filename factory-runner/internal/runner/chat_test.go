@@ -8,6 +8,8 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strconv"
 	"sync"
 	"testing"
@@ -204,6 +206,7 @@ type fakeChat struct {
 	started   chan struct{}
 	canceled  bool
 	closed    int
+	paused    int
 	left      runner.ChatLeft
 	fail      error
 	switches  []string
@@ -264,6 +267,16 @@ func (f *fakeChat) Cancel() error {
 		f.hold = nil
 	}
 	return nil
+}
+
+func (f *fakeChat) Pause(context.Context) runner.PausedChat {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.paused++
+	return runner.PausedChat{
+		Path: "/w/chat", Branch: "agent/chat-abcd1234", Harness: "opencode",
+		SessionID: "ses_1", Summary: "so far",
+	}
 }
 
 func (f *fakeChat) Close(context.Context) runner.ChatLeft {
@@ -514,4 +527,114 @@ func TestAFailedSwitchIsReportedAsAnError(t *testing.T) {
 	assert.Contains(t, updates[0].Events[0].Payload, "no ACP server")
 	assert.Equal(t, "idle", updates[0].State)
 	assert.Equal(t, []string{"/"}, f.switches)
+}
+
+// idleClock is the sleeper of the chat's idle timer: each wait of chatIdle
+// blocks until fire is closed or its own context ends.
+type idleClock struct {
+	fire  chan struct{}
+	mu    sync.Mutex
+	waits int
+}
+
+func newIdleClock() *idleClock {
+	return &idleClock{fire: make(chan struct{}), mu: sync.Mutex{}, waits: 0}
+}
+
+func (c *idleClock) sleep(ctx context.Context, d time.Duration) {
+	if d != 30*time.Minute {
+		runner.SleepForTest(ctx, d)
+		return
+	}
+	c.mu.Lock()
+	c.waits++
+	c.mu.Unlock()
+	select {
+	case <-c.fire:
+	case <-ctx.Done():
+	}
+}
+
+func (c *idleClock) count() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.waits
+}
+
+func (s *chatServer) paused() bool {
+	updates, _ := s.snapshot()
+	for _, u := range updates {
+		if u.State == "paused" {
+			return true
+		}
+	}
+	return false
+}
+
+func TestAnIdleChatIsPausedAndItsReopenInfoKept(t *testing.T) {
+	s := newChatServer(t)
+	f := newFakeChat()
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	clock := newIdleClock()
+	r.Sleep = clock.sleep
+	done := runChat(t, r)
+	s.waitConns(1)
+
+	s.say("user_message", "hello")
+	require.Eventually(t, func() bool { return clock.count() >= 2 },
+		5*time.Second, 5*time.Millisecond, "a message resets the timer")
+	close(clock.fire)
+	require.Eventually(t, s.paused, 5*time.Second, 5*time.Millisecond)
+	require.NoError(t, <-done)
+
+	s.mu.Lock()
+	assert.Empty(t, s.ended, "a paused chat is not ended")
+	s.mu.Unlock()
+	f.mu.Lock()
+	assert.Equal(t, 1, f.paused)
+	assert.Equal(t, 0, f.closed)
+	f.mu.Unlock()
+	raw, err := os.ReadFile(filepath.Join(r.DataDir, "chats", chatID+".paused.json"))
+	require.NoError(t, err)
+	assert.Contains(t, string(raw), `"sessionId":"ses_1"`)
+	assert.Empty(t, r.RunningJobs())
+}
+
+func TestAPausedChatIsReopenedWithItsSavedInfoAndTheFileGoesWhenItEnds(t *testing.T) {
+	s := newChatServer(t)
+	f := newFakeChat()
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	path := filepath.Join(r.DataDir, "chats", chatID+".paused.json")
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
+	require.NoError(t, os.WriteFile(path,
+		[]byte(`{"path":"/w/chat","sessionId":"ses_1","summary":"so far"}`), 0o600))
+	done := runChat(t, r)
+	s.waitConns(1)
+
+	s.say("stopped", "")
+	s.waitEnded()
+	require.NoError(t, <-done)
+
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	require.NotNil(t, f.spec.Reopen)
+	assert.Equal(t, "ses_1", f.spec.Reopen.SessionID)
+	assert.NoFileExists(t, path)
+}
+
+func TestAChatWhoseReopenInfoCannotBeKeptEndsInstead(t *testing.T) {
+	s := newChatServer(t)
+	f := newFakeChat()
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	// A file where the directory should be makes the save fail.
+	require.NoError(t, os.WriteFile(filepath.Join(r.DataDir, "chats"), nil, 0o600))
+	clock := newIdleClock()
+	r.Sleep = clock.sleep
+	done := runChat(t, r)
+	s.waitConns(1)
+
+	close(clock.fire)
+	ended := s.waitEnded()
+	require.NoError(t, <-done)
+	assert.Contains(t, ended[0], "could not be kept")
 }
