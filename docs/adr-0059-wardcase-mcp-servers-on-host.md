@@ -25,7 +25,7 @@ wardcase hard-coded the board and PostHog as its MCP servers, with a stored Post
 
 ## Consequences
 
-- A revoked sign-in fails that server's requests with 502 until `wardcase mcp login` runs again.
+- A sign-in the authorization server refuses at session start is dropped and counts as not signed in. Interactive sessions then run the login flow before the VM starts, one server at a time; a failure or cancel skips the server for that session. Jobs run without the server, the outcome names it, and the runner's menu bar offers "Sign in to <name>". `wardcase mcp login` still signs in ahead of time. A sign-in revoked mid-run fails that server's requests with 502.
 - The server must support dynamic client registration and issue a refresh token.
 
 ## Repo narrowing

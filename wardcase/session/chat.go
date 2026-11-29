@@ -117,6 +117,12 @@ type Paused = ward.Paused
 // afterwards.
 func (c *Chat) Pause(ctx context.Context) Paused { return c.c.Pause(ctx) }
 
+// Discard removes a paused or closed chat's worktree and branch, whatever they
+// hold; one that is already gone is not an error.
+func (s *Runner) Discard(ctx context.Context, path string) error {
+	return s.r.Discard(ctx, path) //nolint:wrapcheck // ward's errors name their step
+}
+
 // ReopenRequest continues a paused chat: what Pause returned, plus the session's
 // settings as in ChatRequest.
 type ReopenRequest struct {

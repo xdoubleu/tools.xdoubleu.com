@@ -214,6 +214,19 @@ func (m *memChats) Reopen(
 	return c, err
 }
 
+func (m *memChats) StoppedAmong(
+	_ context.Context, runnerID uuid.UUID, ids []uuid.UUID,
+) ([]models.ChatSession, error) {
+	var out []models.ChatSession
+	for _, id := range ids {
+		if c, ok := m.sessions[id]; ok && c.RunnerID == runnerID &&
+			c.State == models.ChatStopped {
+			out = append(out, *c)
+		}
+	}
+	return out, nil
+}
+
 func (m *memChats) PurgeClosed(_ context.Context, before time.Time) (int, error) {
 	m.purgedBefore = before
 	return 0, nil
@@ -606,10 +619,47 @@ func TestChatEndAddsToAPersonsReport(t *testing.T) {
 	stopped, err := e.svc.End(context.Background(), e.runner.ID, s.ID, "1 commit unpushed")
 
 	require.NoError(t, err)
-	assert.Nil(t, stopped)
+	require.NotNil(t, stopped)
 	got, err := e.chats.Get(context.Background(), s.ID)
 	require.NoError(t, err)
 	assert.Equal(t, "done for today\n\n1 commit unpushed", got.Report)
+}
+
+func TestChatEndKeepsTheWorktreeOfAChatOnATask(t *testing.T) {
+	e := newChatEnv(t)
+	plain := e.start(t)
+	in := startIn(e.repo.ID, e.runner.ID, models.HarnessClaudeCode)
+	in.TaskID = uuid.New()
+	onTask, err := e.svc.Start(context.Background(), e.admin, in)
+	require.NoError(t, err)
+
+	ended, err := e.svc.End(context.Background(), e.runner.ID, plain.ID, "")
+	require.NoError(t, err)
+	assert.False(t, ended.KeepsWorktree())
+	ended, err = e.svc.End(context.Background(), e.runner.ID, onTask.ID, "")
+	require.NoError(t, err)
+	assert.True(t, ended.KeepsWorktree())
+}
+
+func TestChatStoppedListsOnlyTheRunnersStoppedSessions(t *testing.T) {
+	e := newChatEnv(t)
+	ctx := context.Background()
+	closed, running := e.start(t), e.start(t)
+	_, err := e.svc.Stop(ctx, e.admin, closed.ID, "", "")
+	require.NoError(t, err)
+
+	asked := []uuid.UUID{closed.ID, running.ID, uuid.New()}
+	got, err := e.svc.Stopped(ctx, e.runner.ID, asked)
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	assert.Equal(t, closed.ID, got[0].ID)
+
+	got, err = e.svc.Stopped(ctx, uuid.New(), []uuid.UUID{closed.ID})
+	require.NoError(t, err)
+	assert.Empty(t, got)
+
+	_, err = e.svc.Stopped(ctx, e.runner.ID, make([]uuid.UUID, maxStoppedQuery+1))
+	require.ErrorIs(t, err, ErrInvalid)
 }
 
 func TestChatEndWithNothingLeftChangesNothing(t *testing.T) {

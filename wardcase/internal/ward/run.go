@@ -64,6 +64,11 @@ type Runner struct {
 	// Credentials hands out the tokens of the device's [[credential]] entries; nil
 	// reads the host CLIs' sessions.
 	Credentials CredentialProvider
+	// MCPLogin signs in the configured MCP servers that need it before an
+	// interactive session's VM starts; nil asks for no sign-in.
+	MCPLogin *MCPLogin
+	// declined are the servers whose sign-in failed or was cancelled this session.
+	declined map[string]bool
 	// extra is what RunSession's caller adds to each run's VM.
 	extra *SessionExtra
 	// skills collects the marketplaces RunSession's runs used; nil elsewhere.

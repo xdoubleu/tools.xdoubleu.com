@@ -211,6 +211,7 @@ func newRunner(
 		Git: ward.HostGit, GitEnv: nil, GH: ward.HostGH, NewProxy: newProxy, In: in,
 		Out: out, Notes: errOut,
 		Terminal: terminal, Ask: ask(in, errOut), Now: nil, Credentials: nil,
+		MCPLogin: mcpLogin(terminal, errOut),
 	}, nil
 }
 
