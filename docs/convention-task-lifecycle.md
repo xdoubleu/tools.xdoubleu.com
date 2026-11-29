@@ -3,7 +3,7 @@
 The harness-neutral rules for starting and finishing a task. Harness
 mechanisms reference this file and add only the *how*:
 
-- Claude Code: the `start-task`/`finish-task` skills (marketplace `task-lifecycle` plugin, configured by `.claude/repo.config.json`) and the `PreToolUse`/
+- Claude Code: the `start-task`/`finish-task` skills (marketplace `task-lifecycle` plugin, configured by `.agents/repo.json`) and the `PreToolUse`/
   `Stop` hooks ([`adr-0014`](adr-0014-start-finish-task-enforcement.md)).
 - OpenCode: the same skills (via compatibility discovery, dependencies under
   `.agents/skills/`) and `.opencode/plugins/repo-guard`.
