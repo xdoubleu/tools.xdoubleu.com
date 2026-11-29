@@ -231,3 +231,36 @@ const (
 	ChatEventAsk       = "ask"
 	ChatEventAskAnswer = "ask_answer"
 )
+
+// PhaseStat is the spread of one phase's seconds over the jobs that reached it.
+type PhaseStat struct {
+	Phase  string
+	Jobs   int
+	Median float64
+	P90    float64
+}
+
+// JobDay is one UTC day of jobs, by the day they were created.
+type JobDay struct {
+	Day         time.Time
+	Jobs        int
+	MedianTotal float64
+	// FirstGreen and FirstRed count the jobs whose pull request's first
+	// settled CI run passed or failed.
+	FirstGreen, FirstRed int
+}
+
+// RedFirstRun is a job whose pull request's first settled CI run failed.
+type RedFirstRun struct {
+	JobID      uuid.UUID
+	TaskNumber int
+	PRURL      string
+	CreatedAt  time.Time
+}
+
+// FactoryJobStats is how the factory's jobs performed over a window.
+type FactoryJobStats struct {
+	Phases []PhaseStat
+	Days   []JobDay
+	Red    []RedFirstRun
+}

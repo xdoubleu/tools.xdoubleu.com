@@ -230,6 +230,7 @@ type JobStore interface {
 		id uuid.UUID,
 		channel, ts string,
 	) error
+	Stats(ctx context.Context, since time.Time) (*models.FactoryJobStats, error)
 	SucceededSince(
 		ctx context.Context,
 		repoID uuid.UUID,
