@@ -78,6 +78,8 @@ type Chat struct {
 
 	mu    sync.Mutex
 	limit *Limit
+	// spent is the providers that ran out during this chat.
+	spent []string
 	seed  string
 	// prior is the summary of the conversation before a reopen.
 	prior string
@@ -180,7 +182,7 @@ func (r *Runner) startChat(
 		stdin: stdinW, stop: stop, attached: make(chan error, 1),
 		closeOnce: sync.Once{}, left: noLeftover(), removed: false,
 		req: req, harness: req.Harness, dir: dir, tape: tp,
-		mu: sync.Mutex{}, limit: nil, seed: "", prior: "",
+		mu: sync.Mutex{}, limit: nil, spent: nil, seed: "", prior: "",
 	}
 	go func() {
 		_, attachErr := attacher.Attach(runCtx, h.ACP(), stdinR, stdoutW, false)
