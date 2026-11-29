@@ -80,7 +80,7 @@ export type ReportProblemRequest = Message<"factory.v1.ReportProblemRequest"> & 
   /**
    * @generated from field: factory.v1.ReportContext context = 3;
    */
-  context?: ReportContext;
+  context?: ReportContext | undefined;
 };
 
 /**
