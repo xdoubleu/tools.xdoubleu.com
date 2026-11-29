@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file todos/v1/todos.proto.
  */
 export const file_todos_v1_todos: GenFile = /*@__PURE__*/
-  fileDesc("ChR0b2Rvcy92MS90b2Rvcy5wcm90bxIIdG9kb3MudjEiMgoHU3VidGFzaxIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIMCgRkb25lGAMgASgIIrQBCgRUYXNrEgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEhIKCnByb2plY3RfaWQYBCABKAkSEAoIZHVlX2RhdGUYBSABKAkSEAoIcHJpb3JpdHkYBiABKAUSDAoEZG9uZRgHIAEoCBIRCglsYWJlbF9pZHMYCCADKAkSIwoIc3VidGFza3MYCSADKAsyES50b2Rvcy52MS5TdWJ0YXNrIjIKB1Byb2plY3QSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRINCgVjb2xvchgDIAEoCSIwCgVMYWJlbBIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEg0KBWNvbG9yGAMgASgJImkKEExpc3RUYXNrc1JlcXVlc3QSIAoEdmlldxgBIAEoDjISLnRvZG9zLnYxLlRhc2tWaWV3EhIKCnByb2plY3RfaWQYAiABKAkSEAoIbGFiZWxfaWQYAyABKAkSDQoFdG9kYXkYBCABKAkiMgoRTGlzdFRhc2tzUmVzcG9uc2USHQoFdGFza3MYASADKAsyDi50b2Rvcy52MS5UYXNrIhwKDkdldFRhc2tSZXF1ZXN0EgoKAmlkGAEgASgJIi8KD0dldFRhc2tSZXNwb25zZRIcCgR0YXNrGAEgASgLMg4udG9kb3MudjEuVGFzayKOAQoRQ3JlYXRlVGFza1JlcXVlc3QSCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSEgoKcHJvamVjdF9pZBgEIAEoCRIQCghkdWVfZGF0ZRgFIAEoCRIQCghwcmlvcml0eRgGIAEoBRIRCglsYWJlbF9pZHMYByADKAkiMgoSQ3JlYXRlVGFza1Jlc3BvbnNlEhwKBHRhc2sYASABKAsyDi50b2Rvcy52MS5UYXNrIo4BChFVcGRhdGVUYXNrUmVxdWVzdBIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRISCgpwcm9qZWN0X2lkGAQgASgJEhAKCGR1ZV9kYXRlGAUgASgJEhAKCHByaW9yaXR5GAYgASgFEhEKCWxhYmVsX2lkcxgHIAMoCSIyChJVcGRhdGVUYXNrUmVzcG9uc2USHAoEdGFzaxgBIAEoCzIOLnRvZG9zLnYxLlRhc2siLgoSU2V0VGFza0RvbmVSZXF1ZXN0EgoKAmlkGAEgASgJEgwKBGRvbmUYAiABKAgiMwoTU2V0VGFza0RvbmVSZXNwb25zZRIcCgR0YXNrGAEgASgLMg4udG9kb3MudjEuVGFzayIfChFEZWxldGVUYXNrUmVxdWVzdBIKCgJpZBgBIAEoCSIUChJEZWxldGVUYXNrUmVzcG9uc2UiQgoUQ3JlYXRlU3VidGFza1JlcXVlc3QSDwoHdGFza19pZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIKCgJpZBgDIAEoCSI7ChVDcmVhdGVTdWJ0YXNrUmVzcG9uc2USIgoHc3VidGFzaxgBIAEoCzIRLnRvZG9zLnYxLlN1YnRhc2siPwoUVXBkYXRlU3VidGFza1JlcXVlc3QSCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSDAoEZG9uZRgDIAEoCCI7ChVVcGRhdGVTdWJ0YXNrUmVzcG9uc2USIgoHc3VidGFzaxgBIAEoCzIRLnRvZG9zLnYxLlN1YnRhc2siIgoURGVsZXRlU3VidGFza1JlcXVlc3QSCgoCaWQYASABKAkiFwoVRGVsZXRlU3VidGFza1Jlc3BvbnNlIhUKE0xpc3RQcm9qZWN0c1JlcXVlc3QiOwoUTGlzdFByb2plY3RzUmVzcG9uc2USIwoIcHJvamVjdHMYASADKAsyES50b2Rvcy52MS5Qcm9qZWN0Ij8KFENyZWF0ZVByb2plY3RSZXF1ZXN0EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDQoFY29sb3IYAyABKAkiOwoVQ3JlYXRlUHJvamVjdFJlc3BvbnNlEiIKB3Byb2plY3QYASABKAsyES50b2Rvcy52MS5Qcm9qZWN0Ij8KFFVwZGF0ZVByb2plY3RSZXF1ZXN0EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDQoFY29sb3IYAyABKAkiOwoVVXBkYXRlUHJvamVjdFJlc3BvbnNlEiIKB3Byb2plY3QYASABKAsyES50b2Rvcy52MS5Qcm9qZWN0IiIKFERlbGV0ZVByb2plY3RSZXF1ZXN0EgoKAmlkGAEgASgJIhcKFURlbGV0ZVByb2plY3RSZXNwb25zZSITChFMaXN0TGFiZWxzUmVxdWVzdCI1ChJMaXN0TGFiZWxzUmVzcG9uc2USHwoGbGFiZWxzGAEgAygLMg8udG9kb3MudjEuTGFiZWwiPQoSQ3JlYXRlTGFiZWxSZXF1ZXN0EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDQoFY29sb3IYAyABKAkiNQoTQ3JlYXRlTGFiZWxSZXNwb25zZRIeCgVsYWJlbBgBIAEoCzIPLnRvZG9zLnYxLkxhYmVsIj0KElVwZGF0ZUxhYmVsUmVxdWVzdBIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEg0KBWNvbG9yGAMgASgJIjUKE1VwZGF0ZUxhYmVsUmVzcG9uc2USHgoFbGFiZWwYASABKAsyDy50b2Rvcy52MS5MYWJlbCIgChJEZWxldGVMYWJlbFJlcXVlc3QSCgoCaWQYASABKAkiFQoTRGVsZXRlTGFiZWxSZXNwb25zZSp7CghUYXNrVmlldxIZChVUQVNLX1ZJRVdfVU5TUEVDSUZJRUQQABITCg9UQVNLX1ZJRVdfSU5CT1gQARITCg9UQVNLX1ZJRVdfVE9EQVkQAhIWChJUQVNLX1ZJRVdfVVBDT01JTkcQAxISCg5UQVNLX1ZJRVdfRE9ORRAEMqMKCgxUb2Rvc1NlcnZpY2USRAoJTGlzdFRhc2tzEhoudG9kb3MudjEuTGlzdFRhc2tzUmVxdWVzdBobLnRvZG9zLnYxLkxpc3RUYXNrc1Jlc3BvbnNlEj4KB0dldFRhc2sSGC50b2Rvcy52MS5HZXRUYXNrUmVxdWVzdBoZLnRvZG9zLnYxLkdldFRhc2tSZXNwb25zZRJHCgpDcmVhdGVUYXNrEhsudG9kb3MudjEuQ3JlYXRlVGFza1JlcXVlc3QaHC50b2Rvcy52MS5DcmVhdGVUYXNrUmVzcG9uc2USRwoKVXBkYXRlVGFzaxIbLnRvZG9zLnYxLlVwZGF0ZVRhc2tSZXF1ZXN0GhwudG9kb3MudjEuVXBkYXRlVGFza1Jlc3BvbnNlEkoKC1NldFRhc2tEb25lEhwudG9kb3MudjEuU2V0VGFza0RvbmVSZXF1ZXN0Gh0udG9kb3MudjEuU2V0VGFza0RvbmVSZXNwb25zZRJHCgpEZWxldGVUYXNrEhsudG9kb3MudjEuRGVsZXRlVGFza1JlcXVlc3QaHC50b2Rvcy52MS5EZWxldGVUYXNrUmVzcG9uc2USUAoNQ3JlYXRlU3VidGFzaxIeLnRvZG9zLnYxLkNyZWF0ZVN1YnRhc2tSZXF1ZXN0Gh8udG9kb3MudjEuQ3JlYXRlU3VidGFza1Jlc3BvbnNlElAKDVVwZGF0ZVN1YnRhc2sSHi50b2Rvcy52MS5VcGRhdGVTdWJ0YXNrUmVxdWVzdBofLnRvZG9zLnYxLlVwZGF0ZVN1YnRhc2tSZXNwb25zZRJQCg1EZWxldGVTdWJ0YXNrEh4udG9kb3MudjEuRGVsZXRlU3VidGFza1JlcXVlc3QaHy50b2Rvcy52MS5EZWxldGVTdWJ0YXNrUmVzcG9uc2USTQoMTGlzdFByb2plY3RzEh0udG9kb3MudjEuTGlzdFByb2plY3RzUmVxdWVzdBoeLnRvZG9zLnYxLkxpc3RQcm9qZWN0c1Jlc3BvbnNlElAKDUNyZWF0ZVByb2plY3QSHi50b2Rvcy52MS5DcmVhdGVQcm9qZWN0UmVxdWVzdBofLnRvZG9zLnYxLkNyZWF0ZVByb2plY3RSZXNwb25zZRJQCg1VcGRhdGVQcm9qZWN0Eh4udG9kb3MudjEuVXBkYXRlUHJvamVjdFJlcXVlc3QaHy50b2Rvcy52MS5VcGRhdGVQcm9qZWN0UmVzcG9uc2USUAoNRGVsZXRlUHJvamVjdBIeLnRvZG9zLnYxLkRlbGV0ZVByb2plY3RSZXF1ZXN0Gh8udG9kb3MudjEuRGVsZXRlUHJvamVjdFJlc3BvbnNlEkcKCkxpc3RMYWJlbHMSGy50b2Rvcy52MS5MaXN0TGFiZWxzUmVxdWVzdBocLnRvZG9zLnYxLkxpc3RMYWJlbHNSZXNwb25zZRJKCgtDcmVhdGVMYWJlbBIcLnRvZG9zLnYxLkNyZWF0ZUxhYmVsUmVxdWVzdBodLnRvZG9zLnYxLkNyZWF0ZUxhYmVsUmVzcG9uc2USSgoLVXBkYXRlTGFiZWwSHC50b2Rvcy52MS5VcGRhdGVMYWJlbFJlcXVlc3QaHS50b2Rvcy52MS5VcGRhdGVMYWJlbFJlc3BvbnNlEkoKC0RlbGV0ZUxhYmVsEhwudG9kb3MudjEuRGVsZXRlTGFiZWxSZXF1ZXN0Gh0udG9kb3MudjEuRGVsZXRlTGFiZWxSZXNwb25zZUIpWid0b29scy54ZG91YmxldS5jb20vZ2VuL3RvZG9zL3YxO3RvZG9zdjFiBnByb3RvMw");
+  fileDesc("ChR0b2Rvcy92MS90b2Rvcy5wcm90bxIIdG9kb3MudjEiMgoHU3VidGFzaxIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIMCgRkb25lGAMgASgIItUBCgRUYXNrEgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEhIKCnByb2plY3RfaWQYBCABKAkSEAoIZHVlX2RhdGUYBSABKAkSEAoIcHJpb3JpdHkYBiABKAUSDAoEZG9uZRgHIAEoCBIRCglsYWJlbF9pZHMYCCADKAkSIwoIc3VidGFza3MYCSADKAsyES50b2Rvcy52MS5TdWJ0YXNrEhAKCGRlYWRsaW5lGAogASgJEg0KBXJlY3VyGAsgASgJIjIKB1Byb2plY3QSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRINCgVjb2xvchgDIAEoCSIwCgVMYWJlbBIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEg0KBWNvbG9yGAMgASgJImkKEExpc3RUYXNrc1JlcXVlc3QSIAoEdmlldxgBIAEoDjISLnRvZG9zLnYxLlRhc2tWaWV3EhIKCnByb2plY3RfaWQYAiABKAkSEAoIbGFiZWxfaWQYAyABKAkSDQoFdG9kYXkYBCABKAkiMgoRTGlzdFRhc2tzUmVzcG9uc2USHQoFdGFza3MYASADKAsyDi50b2Rvcy52MS5UYXNrIhwKDkdldFRhc2tSZXF1ZXN0EgoKAmlkGAEgASgJIi8KD0dldFRhc2tSZXNwb25zZRIcCgR0YXNrGAEgASgLMg4udG9kb3MudjEuVGFzayKvAQoRQ3JlYXRlVGFza1JlcXVlc3QSCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSEgoKcHJvamVjdF9pZBgEIAEoCRIQCghkdWVfZGF0ZRgFIAEoCRIQCghwcmlvcml0eRgGIAEoBRIRCglsYWJlbF9pZHMYByADKAkSEAoIZGVhZGxpbmUYCCABKAkSDQoFcmVjdXIYCSABKAkiMgoSQ3JlYXRlVGFza1Jlc3BvbnNlEhwKBHRhc2sYASABKAsyDi50b2Rvcy52MS5UYXNrIq8BChFVcGRhdGVUYXNrUmVxdWVzdBIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRISCgpwcm9qZWN0X2lkGAQgASgJEhAKCGR1ZV9kYXRlGAUgASgJEhAKCHByaW9yaXR5GAYgASgFEhEKCWxhYmVsX2lkcxgHIAMoCRIQCghkZWFkbGluZRgIIAEoCRINCgVyZWN1chgJIAEoCSIyChJVcGRhdGVUYXNrUmVzcG9uc2USHAoEdGFzaxgBIAEoCzIOLnRvZG9zLnYxLlRhc2siLgoSU2V0VGFza0RvbmVSZXF1ZXN0EgoKAmlkGAEgASgJEgwKBGRvbmUYAiABKAgiMwoTU2V0VGFza0RvbmVSZXNwb25zZRIcCgR0YXNrGAEgASgLMg4udG9kb3MudjEuVGFzayIuCg9RdWlja0FkZFJlcXVlc3QSDAoEdGV4dBgBIAEoCRINCgV0b2RheRgCIAEoCSIwChBRdWlja0FkZFJlc3BvbnNlEhwKBHRhc2sYASABKAsyDi50b2Rvcy52MS5UYXNrIjMKFFBhcnNlUXVpY2tBZGRSZXF1ZXN0EgwKBHRleHQYASABKAkSDQoFdG9kYXkYAiABKAkijAEKFVBhcnNlUXVpY2tBZGRSZXNwb25zZRINCgV0aXRsZRgBIAEoCRIPCgdwcm9qZWN0GAIgASgJEg4KBmxhYmVscxgDIAMoCRIQCghwcmlvcml0eRgEIAEoBRIQCghkdWVfZGF0ZRgFIAEoCRIQCghkZWFkbGluZRgGIAEoCRINCgVyZWN1chgHIAEoCSIfChFEZWxldGVUYXNrUmVxdWVzdBIKCgJpZBgBIAEoCSIUChJEZWxldGVUYXNrUmVzcG9uc2UiQgoUQ3JlYXRlU3VidGFza1JlcXVlc3QSDwoHdGFza19pZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIKCgJpZBgDIAEoCSI7ChVDcmVhdGVTdWJ0YXNrUmVzcG9uc2USIgoHc3VidGFzaxgBIAEoCzIRLnRvZG9zLnYxLlN1YnRhc2siPwoUVXBkYXRlU3VidGFza1JlcXVlc3QSCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSDAoEZG9uZRgDIAEoCCI7ChVVcGRhdGVTdWJ0YXNrUmVzcG9uc2USIgoHc3VidGFzaxgBIAEoCzIRLnRvZG9zLnYxLlN1YnRhc2siIgoURGVsZXRlU3VidGFza1JlcXVlc3QSCgoCaWQYASABKAkiFwoVRGVsZXRlU3VidGFza1Jlc3BvbnNlIhUKE0xpc3RQcm9qZWN0c1JlcXVlc3QiOwoUTGlzdFByb2plY3RzUmVzcG9uc2USIwoIcHJvamVjdHMYASADKAsyES50b2Rvcy52MS5Qcm9qZWN0Ij8KFENyZWF0ZVByb2plY3RSZXF1ZXN0EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDQoFY29sb3IYAyABKAkiOwoVQ3JlYXRlUHJvamVjdFJlc3BvbnNlEiIKB3Byb2plY3QYASABKAsyES50b2Rvcy52MS5Qcm9qZWN0Ij8KFFVwZGF0ZVByb2plY3RSZXF1ZXN0EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDQoFY29sb3IYAyABKAkiOwoVVXBkYXRlUHJvamVjdFJlc3BvbnNlEiIKB3Byb2plY3QYASABKAsyES50b2Rvcy52MS5Qcm9qZWN0IiIKFERlbGV0ZVByb2plY3RSZXF1ZXN0EgoKAmlkGAEgASgJIhcKFURlbGV0ZVByb2plY3RSZXNwb25zZSITChFMaXN0TGFiZWxzUmVxdWVzdCI1ChJMaXN0TGFiZWxzUmVzcG9uc2USHwoGbGFiZWxzGAEgAygLMg8udG9kb3MudjEuTGFiZWwiPQoSQ3JlYXRlTGFiZWxSZXF1ZXN0EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDQoFY29sb3IYAyABKAkiNQoTQ3JlYXRlTGFiZWxSZXNwb25zZRIeCgVsYWJlbBgBIAEoCzIPLnRvZG9zLnYxLkxhYmVsIj0KElVwZGF0ZUxhYmVsUmVxdWVzdBIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEg0KBWNvbG9yGAMgASgJIjUKE1VwZGF0ZUxhYmVsUmVzcG9uc2USHgoFbGFiZWwYASABKAsyDy50b2Rvcy52MS5MYWJlbCIgChJEZWxldGVMYWJlbFJlcXVlc3QSCgoCaWQYASABKAkiFQoTRGVsZXRlTGFiZWxSZXNwb25zZSp7CghUYXNrVmlldxIZChVUQVNLX1ZJRVdfVU5TUEVDSUZJRUQQABITCg9UQVNLX1ZJRVdfSU5CT1gQARITCg9UQVNLX1ZJRVdfVE9EQVkQAhIWChJUQVNLX1ZJRVdfVVBDT01JTkcQAxISCg5UQVNLX1ZJRVdfRE9ORRAEMrgLCgxUb2Rvc1NlcnZpY2USRAoJTGlzdFRhc2tzEhoudG9kb3MudjEuTGlzdFRhc2tzUmVxdWVzdBobLnRvZG9zLnYxLkxpc3RUYXNrc1Jlc3BvbnNlEj4KB0dldFRhc2sSGC50b2Rvcy52MS5HZXRUYXNrUmVxdWVzdBoZLnRvZG9zLnYxLkdldFRhc2tSZXNwb25zZRJHCgpDcmVhdGVUYXNrEhsudG9kb3MudjEuQ3JlYXRlVGFza1JlcXVlc3QaHC50b2Rvcy52MS5DcmVhdGVUYXNrUmVzcG9uc2USRwoKVXBkYXRlVGFzaxIbLnRvZG9zLnYxLlVwZGF0ZVRhc2tSZXF1ZXN0GhwudG9kb3MudjEuVXBkYXRlVGFza1Jlc3BvbnNlEkoKC1NldFRhc2tEb25lEhwudG9kb3MudjEuU2V0VGFza0RvbmVSZXF1ZXN0Gh0udG9kb3MudjEuU2V0VGFza0RvbmVSZXNwb25zZRJHCgpEZWxldGVUYXNrEhsudG9kb3MudjEuRGVsZXRlVGFza1JlcXVlc3QaHC50b2Rvcy52MS5EZWxldGVUYXNrUmVzcG9uc2USQQoIUXVpY2tBZGQSGS50b2Rvcy52MS5RdWlja0FkZFJlcXVlc3QaGi50b2Rvcy52MS5RdWlja0FkZFJlc3BvbnNlElAKDVBhcnNlUXVpY2tBZGQSHi50b2Rvcy52MS5QYXJzZVF1aWNrQWRkUmVxdWVzdBofLnRvZG9zLnYxLlBhcnNlUXVpY2tBZGRSZXNwb25zZRJQCg1DcmVhdGVTdWJ0YXNrEh4udG9kb3MudjEuQ3JlYXRlU3VidGFza1JlcXVlc3QaHy50b2Rvcy52MS5DcmVhdGVTdWJ0YXNrUmVzcG9uc2USUAoNVXBkYXRlU3VidGFzaxIeLnRvZG9zLnYxLlVwZGF0ZVN1YnRhc2tSZXF1ZXN0Gh8udG9kb3MudjEuVXBkYXRlU3VidGFza1Jlc3BvbnNlElAKDURlbGV0ZVN1YnRhc2sSHi50b2Rvcy52MS5EZWxldGVTdWJ0YXNrUmVxdWVzdBofLnRvZG9zLnYxLkRlbGV0ZVN1YnRhc2tSZXNwb25zZRJNCgxMaXN0UHJvamVjdHMSHS50b2Rvcy52MS5MaXN0UHJvamVjdHNSZXF1ZXN0Gh4udG9kb3MudjEuTGlzdFByb2plY3RzUmVzcG9uc2USUAoNQ3JlYXRlUHJvamVjdBIeLnRvZG9zLnYxLkNyZWF0ZVByb2plY3RSZXF1ZXN0Gh8udG9kb3MudjEuQ3JlYXRlUHJvamVjdFJlc3BvbnNlElAKDVVwZGF0ZVByb2plY3QSHi50b2Rvcy52MS5VcGRhdGVQcm9qZWN0UmVxdWVzdBofLnRvZG9zLnYxLlVwZGF0ZVByb2plY3RSZXNwb25zZRJQCg1EZWxldGVQcm9qZWN0Eh4udG9kb3MudjEuRGVsZXRlUHJvamVjdFJlcXVlc3QaHy50b2Rvcy52MS5EZWxldGVQcm9qZWN0UmVzcG9uc2USRwoKTGlzdExhYmVscxIbLnRvZG9zLnYxLkxpc3RMYWJlbHNSZXF1ZXN0GhwudG9kb3MudjEuTGlzdExhYmVsc1Jlc3BvbnNlEkoKC0NyZWF0ZUxhYmVsEhwudG9kb3MudjEuQ3JlYXRlTGFiZWxSZXF1ZXN0Gh0udG9kb3MudjEuQ3JlYXRlTGFiZWxSZXNwb25zZRJKCgtVcGRhdGVMYWJlbBIcLnRvZG9zLnYxLlVwZGF0ZUxhYmVsUmVxdWVzdBodLnRvZG9zLnYxLlVwZGF0ZUxhYmVsUmVzcG9uc2USSgoLRGVsZXRlTGFiZWwSHC50b2Rvcy52MS5EZWxldGVMYWJlbFJlcXVlc3QaHS50b2Rvcy52MS5EZWxldGVMYWJlbFJlc3BvbnNlQilaJ3Rvb2xzLnhkb3VibGV1LmNvbS9nZW4vdG9kb3MvdjE7dG9kb3N2MWIGcHJvdG8z");
 
 /**
  * @generated from message todos.v1.Subtask
@@ -90,6 +90,16 @@ export type Task = Message<"todos.v1.Task"> & {
    * @generated from field: repeated todos.v1.Subtask subtasks = 9;
    */
   subtasks: Subtask[];
+
+  /**
+   * @generated from field: string deadline = 10;
+   */
+  deadline: string;
+
+  /**
+   * @generated from field: string recur = 11;
+   */
+  recur: string;
 };
 
 /**
@@ -276,6 +286,16 @@ export type CreateTaskRequest = Message<"todos.v1.CreateTaskRequest"> & {
    * @generated from field: repeated string label_ids = 7;
    */
   labelIds: string[];
+
+  /**
+   * @generated from field: string deadline = 8;
+   */
+  deadline: string;
+
+  /**
+   * @generated from field: string recur = 9;
+   */
+  recur: string;
 };
 
 /**
@@ -342,6 +362,16 @@ export type UpdateTaskRequest = Message<"todos.v1.UpdateTaskRequest"> & {
    * @generated from field: repeated string label_ids = 7;
    */
   labelIds: string[];
+
+  /**
+   * @generated from field: string deadline = 8;
+   */
+  deadline: string;
+
+  /**
+   * @generated from field: string recur = 9;
+   */
+  recur: string;
 };
 
 /**
@@ -408,6 +438,120 @@ export const SetTaskDoneResponseSchema: GenMessage<SetTaskDoneResponse> = /*@__P
   messageDesc(file_todos_v1_todos, 13);
 
 /**
+ * QuickAdd reads shortcuts from raw text: #project, @label, p1-p4 (p1 most
+ * urgent), !deadline, a natural-language date and "every …" recurrence. Unknown
+ * projects and labels are created. today is the caller's local date.
+ *
+ * @generated from message todos.v1.QuickAddRequest
+ */
+export type QuickAddRequest = Message<"todos.v1.QuickAddRequest"> & {
+  /**
+   * @generated from field: string text = 1;
+   */
+  text: string;
+
+  /**
+   * @generated from field: string today = 2;
+   */
+  today: string;
+};
+
+/**
+ * Describes the message todos.v1.QuickAddRequest.
+ * Use `create(QuickAddRequestSchema)` to create a new message.
+ */
+export const QuickAddRequestSchema: GenMessage<QuickAddRequest> = /*@__PURE__*/
+  messageDesc(file_todos_v1_todos, 14);
+
+/**
+ * @generated from message todos.v1.QuickAddResponse
+ */
+export type QuickAddResponse = Message<"todos.v1.QuickAddResponse"> & {
+  /**
+   * @generated from field: todos.v1.Task task = 1;
+   */
+  task?: Task | undefined;
+};
+
+/**
+ * Describes the message todos.v1.QuickAddResponse.
+ * Use `create(QuickAddResponseSchema)` to create a new message.
+ */
+export const QuickAddResponseSchema: GenMessage<QuickAddResponse> = /*@__PURE__*/
+  messageDesc(file_todos_v1_todos, 15);
+
+/**
+ * ParseQuickAdd previews QuickAdd without storing anything.
+ *
+ * @generated from message todos.v1.ParseQuickAddRequest
+ */
+export type ParseQuickAddRequest = Message<"todos.v1.ParseQuickAddRequest"> & {
+  /**
+   * @generated from field: string text = 1;
+   */
+  text: string;
+
+  /**
+   * @generated from field: string today = 2;
+   */
+  today: string;
+};
+
+/**
+ * Describes the message todos.v1.ParseQuickAddRequest.
+ * Use `create(ParseQuickAddRequestSchema)` to create a new message.
+ */
+export const ParseQuickAddRequestSchema: GenMessage<ParseQuickAddRequest> = /*@__PURE__*/
+  messageDesc(file_todos_v1_todos, 16);
+
+/**
+ * @generated from message todos.v1.ParseQuickAddResponse
+ */
+export type ParseQuickAddResponse = Message<"todos.v1.ParseQuickAddResponse"> & {
+  /**
+   * @generated from field: string title = 1;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  /**
+   * @generated from field: repeated string labels = 3;
+   */
+  labels: string[];
+
+  /**
+   * @generated from field: int32 priority = 4;
+   */
+  priority: number;
+
+  /**
+   * @generated from field: string due_date = 5;
+   */
+  dueDate: string;
+
+  /**
+   * @generated from field: string deadline = 6;
+   */
+  deadline: string;
+
+  /**
+   * @generated from field: string recur = 7;
+   */
+  recur: string;
+};
+
+/**
+ * Describes the message todos.v1.ParseQuickAddResponse.
+ * Use `create(ParseQuickAddResponseSchema)` to create a new message.
+ */
+export const ParseQuickAddResponseSchema: GenMessage<ParseQuickAddResponse> = /*@__PURE__*/
+  messageDesc(file_todos_v1_todos, 17);
+
+/**
  * @generated from message todos.v1.DeleteTaskRequest
  */
 export type DeleteTaskRequest = Message<"todos.v1.DeleteTaskRequest"> & {
@@ -422,7 +566,7 @@ export type DeleteTaskRequest = Message<"todos.v1.DeleteTaskRequest"> & {
  * Use `create(DeleteTaskRequestSchema)` to create a new message.
  */
 export const DeleteTaskRequestSchema: GenMessage<DeleteTaskRequest> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 14);
+  messageDesc(file_todos_v1_todos, 18);
 
 /**
  * @generated from message todos.v1.DeleteTaskResponse
@@ -435,7 +579,7 @@ export type DeleteTaskResponse = Message<"todos.v1.DeleteTaskResponse"> & {
  * Use `create(DeleteTaskResponseSchema)` to create a new message.
  */
 export const DeleteTaskResponseSchema: GenMessage<DeleteTaskResponse> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 15);
+  messageDesc(file_todos_v1_todos, 19);
 
 /**
  * @generated from message todos.v1.CreateSubtaskRequest
@@ -462,7 +606,7 @@ export type CreateSubtaskRequest = Message<"todos.v1.CreateSubtaskRequest"> & {
  * Use `create(CreateSubtaskRequestSchema)` to create a new message.
  */
 export const CreateSubtaskRequestSchema: GenMessage<CreateSubtaskRequest> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 16);
+  messageDesc(file_todos_v1_todos, 20);
 
 /**
  * @generated from message todos.v1.CreateSubtaskResponse
@@ -479,7 +623,7 @@ export type CreateSubtaskResponse = Message<"todos.v1.CreateSubtaskResponse"> & 
  * Use `create(CreateSubtaskResponseSchema)` to create a new message.
  */
 export const CreateSubtaskResponseSchema: GenMessage<CreateSubtaskResponse> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 17);
+  messageDesc(file_todos_v1_todos, 21);
 
 /**
  * @generated from message todos.v1.UpdateSubtaskRequest
@@ -506,7 +650,7 @@ export type UpdateSubtaskRequest = Message<"todos.v1.UpdateSubtaskRequest"> & {
  * Use `create(UpdateSubtaskRequestSchema)` to create a new message.
  */
 export const UpdateSubtaskRequestSchema: GenMessage<UpdateSubtaskRequest> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 18);
+  messageDesc(file_todos_v1_todos, 22);
 
 /**
  * @generated from message todos.v1.UpdateSubtaskResponse
@@ -523,7 +667,7 @@ export type UpdateSubtaskResponse = Message<"todos.v1.UpdateSubtaskResponse"> & 
  * Use `create(UpdateSubtaskResponseSchema)` to create a new message.
  */
 export const UpdateSubtaskResponseSchema: GenMessage<UpdateSubtaskResponse> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 19);
+  messageDesc(file_todos_v1_todos, 23);
 
 /**
  * @generated from message todos.v1.DeleteSubtaskRequest
@@ -540,7 +684,7 @@ export type DeleteSubtaskRequest = Message<"todos.v1.DeleteSubtaskRequest"> & {
  * Use `create(DeleteSubtaskRequestSchema)` to create a new message.
  */
 export const DeleteSubtaskRequestSchema: GenMessage<DeleteSubtaskRequest> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 20);
+  messageDesc(file_todos_v1_todos, 24);
 
 /**
  * @generated from message todos.v1.DeleteSubtaskResponse
@@ -553,7 +697,7 @@ export type DeleteSubtaskResponse = Message<"todos.v1.DeleteSubtaskResponse"> & 
  * Use `create(DeleteSubtaskResponseSchema)` to create a new message.
  */
 export const DeleteSubtaskResponseSchema: GenMessage<DeleteSubtaskResponse> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 21);
+  messageDesc(file_todos_v1_todos, 25);
 
 /**
  * @generated from message todos.v1.ListProjectsRequest
@@ -566,7 +710,7 @@ export type ListProjectsRequest = Message<"todos.v1.ListProjectsRequest"> & {
  * Use `create(ListProjectsRequestSchema)` to create a new message.
  */
 export const ListProjectsRequestSchema: GenMessage<ListProjectsRequest> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 22);
+  messageDesc(file_todos_v1_todos, 26);
 
 /**
  * @generated from message todos.v1.ListProjectsResponse
@@ -583,7 +727,7 @@ export type ListProjectsResponse = Message<"todos.v1.ListProjectsResponse"> & {
  * Use `create(ListProjectsResponseSchema)` to create a new message.
  */
 export const ListProjectsResponseSchema: GenMessage<ListProjectsResponse> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 23);
+  messageDesc(file_todos_v1_todos, 27);
 
 /**
  * @generated from message todos.v1.CreateProjectRequest
@@ -610,7 +754,7 @@ export type CreateProjectRequest = Message<"todos.v1.CreateProjectRequest"> & {
  * Use `create(CreateProjectRequestSchema)` to create a new message.
  */
 export const CreateProjectRequestSchema: GenMessage<CreateProjectRequest> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 24);
+  messageDesc(file_todos_v1_todos, 28);
 
 /**
  * @generated from message todos.v1.CreateProjectResponse
@@ -627,7 +771,7 @@ export type CreateProjectResponse = Message<"todos.v1.CreateProjectResponse"> & 
  * Use `create(CreateProjectResponseSchema)` to create a new message.
  */
 export const CreateProjectResponseSchema: GenMessage<CreateProjectResponse> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 25);
+  messageDesc(file_todos_v1_todos, 29);
 
 /**
  * @generated from message todos.v1.UpdateProjectRequest
@@ -654,7 +798,7 @@ export type UpdateProjectRequest = Message<"todos.v1.UpdateProjectRequest"> & {
  * Use `create(UpdateProjectRequestSchema)` to create a new message.
  */
 export const UpdateProjectRequestSchema: GenMessage<UpdateProjectRequest> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 26);
+  messageDesc(file_todos_v1_todos, 30);
 
 /**
  * @generated from message todos.v1.UpdateProjectResponse
@@ -671,7 +815,7 @@ export type UpdateProjectResponse = Message<"todos.v1.UpdateProjectResponse"> & 
  * Use `create(UpdateProjectResponseSchema)` to create a new message.
  */
 export const UpdateProjectResponseSchema: GenMessage<UpdateProjectResponse> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 27);
+  messageDesc(file_todos_v1_todos, 31);
 
 /**
  * DeleteProject moves the project's tasks to the Inbox.
@@ -690,7 +834,7 @@ export type DeleteProjectRequest = Message<"todos.v1.DeleteProjectRequest"> & {
  * Use `create(DeleteProjectRequestSchema)` to create a new message.
  */
 export const DeleteProjectRequestSchema: GenMessage<DeleteProjectRequest> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 28);
+  messageDesc(file_todos_v1_todos, 32);
 
 /**
  * @generated from message todos.v1.DeleteProjectResponse
@@ -703,7 +847,7 @@ export type DeleteProjectResponse = Message<"todos.v1.DeleteProjectResponse"> & 
  * Use `create(DeleteProjectResponseSchema)` to create a new message.
  */
 export const DeleteProjectResponseSchema: GenMessage<DeleteProjectResponse> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 29);
+  messageDesc(file_todos_v1_todos, 33);
 
 /**
  * @generated from message todos.v1.ListLabelsRequest
@@ -716,7 +860,7 @@ export type ListLabelsRequest = Message<"todos.v1.ListLabelsRequest"> & {
  * Use `create(ListLabelsRequestSchema)` to create a new message.
  */
 export const ListLabelsRequestSchema: GenMessage<ListLabelsRequest> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 30);
+  messageDesc(file_todos_v1_todos, 34);
 
 /**
  * @generated from message todos.v1.ListLabelsResponse
@@ -733,7 +877,7 @@ export type ListLabelsResponse = Message<"todos.v1.ListLabelsResponse"> & {
  * Use `create(ListLabelsResponseSchema)` to create a new message.
  */
 export const ListLabelsResponseSchema: GenMessage<ListLabelsResponse> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 31);
+  messageDesc(file_todos_v1_todos, 35);
 
 /**
  * @generated from message todos.v1.CreateLabelRequest
@@ -760,7 +904,7 @@ export type CreateLabelRequest = Message<"todos.v1.CreateLabelRequest"> & {
  * Use `create(CreateLabelRequestSchema)` to create a new message.
  */
 export const CreateLabelRequestSchema: GenMessage<CreateLabelRequest> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 32);
+  messageDesc(file_todos_v1_todos, 36);
 
 /**
  * @generated from message todos.v1.CreateLabelResponse
@@ -777,7 +921,7 @@ export type CreateLabelResponse = Message<"todos.v1.CreateLabelResponse"> & {
  * Use `create(CreateLabelResponseSchema)` to create a new message.
  */
 export const CreateLabelResponseSchema: GenMessage<CreateLabelResponse> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 33);
+  messageDesc(file_todos_v1_todos, 37);
 
 /**
  * @generated from message todos.v1.UpdateLabelRequest
@@ -804,7 +948,7 @@ export type UpdateLabelRequest = Message<"todos.v1.UpdateLabelRequest"> & {
  * Use `create(UpdateLabelRequestSchema)` to create a new message.
  */
 export const UpdateLabelRequestSchema: GenMessage<UpdateLabelRequest> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 34);
+  messageDesc(file_todos_v1_todos, 38);
 
 /**
  * @generated from message todos.v1.UpdateLabelResponse
@@ -821,7 +965,7 @@ export type UpdateLabelResponse = Message<"todos.v1.UpdateLabelResponse"> & {
  * Use `create(UpdateLabelResponseSchema)` to create a new message.
  */
 export const UpdateLabelResponseSchema: GenMessage<UpdateLabelResponse> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 35);
+  messageDesc(file_todos_v1_todos, 39);
 
 /**
  * @generated from message todos.v1.DeleteLabelRequest
@@ -838,7 +982,7 @@ export type DeleteLabelRequest = Message<"todos.v1.DeleteLabelRequest"> & {
  * Use `create(DeleteLabelRequestSchema)` to create a new message.
  */
 export const DeleteLabelRequestSchema: GenMessage<DeleteLabelRequest> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 36);
+  messageDesc(file_todos_v1_todos, 40);
 
 /**
  * @generated from message todos.v1.DeleteLabelResponse
@@ -851,7 +995,7 @@ export type DeleteLabelResponse = Message<"todos.v1.DeleteLabelResponse"> & {
  * Use `create(DeleteLabelResponseSchema)` to create a new message.
  */
 export const DeleteLabelResponseSchema: GenMessage<DeleteLabelResponse> = /*@__PURE__*/
-  messageDesc(file_todos_v1_todos, 37);
+  messageDesc(file_todos_v1_todos, 41);
 
 /**
  * TaskView selects a list: the Inbox holds open tasks without a project, Today
@@ -944,6 +1088,22 @@ export const TodosService: GenService<{
     methodKind: "unary";
     input: typeof DeleteTaskRequestSchema;
     output: typeof DeleteTaskResponseSchema;
+  },
+  /**
+   * @generated from rpc todos.v1.TodosService.QuickAdd
+   */
+  quickAdd: {
+    methodKind: "unary";
+    input: typeof QuickAddRequestSchema;
+    output: typeof QuickAddResponseSchema;
+  },
+  /**
+   * @generated from rpc todos.v1.TodosService.ParseQuickAdd
+   */
+  parseQuickAdd: {
+    methodKind: "unary";
+    input: typeof ParseQuickAddRequestSchema;
+    output: typeof ParseQuickAddResponseSchema;
   },
   /**
    * @generated from rpc todos.v1.TodosService.CreateSubtask

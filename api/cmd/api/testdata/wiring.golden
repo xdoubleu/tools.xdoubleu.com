@@ -356,11 +356,14 @@ POST /todos.v1.TodosService/GetTask: 401, 403
 POST /todos.v1.TodosService/ListLabels: 401, 403
 POST /todos.v1.TodosService/ListProjects: 401, 403
 POST /todos.v1.TodosService/ListTasks: 401, 403
+POST /todos.v1.TodosService/ParseQuickAdd: 401, 403
+POST /todos.v1.TodosService/QuickAdd: 401, 403
 POST /todos.v1.TodosService/SetTaskDone: 401, 403
 POST /todos.v1.TodosService/UpdateLabel: 401, 403
 POST /todos.v1.TodosService/UpdateProject: 401, 403
 POST /todos.v1.TodosService/UpdateSubtask: 401, 403
 POST /todos.v1.TodosService/UpdateTask: 401, 403
+POST /todos/quickadd: 401, 403
 POST /trains.v1.TrainService/: 401, 403
 POST /trains.v1.TrainService/CreateSavedCommute: 401, 403
 POST /trains.v1.TrainService/DeleteSavedCommute: 401, 403

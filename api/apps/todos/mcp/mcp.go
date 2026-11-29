@@ -227,7 +227,7 @@ func (t *tools) addTask(ctx context.Context, args addTaskArgs) (proto.Message, e
 	}
 	in, err := protomap.TaskInput(
 		args.Title, args.Description, args.ProjectID, args.DueDate,
-		args.Priority, args.LabelIDs,
+		"", "", args.Priority, args.LabelIDs,
 	)
 	if err != nil {
 		return nil, err
@@ -289,7 +289,8 @@ func (t *tools) updateTask(
 		labelIDs = *args.LabelIDs
 	}
 	in, err := protomap.TaskInput(
-		title, description, projectID, dueDate, priority, labelIDs,
+		title, description, projectID, dueDate, p.Deadline, p.Recur,
+		priority, labelIDs,
 	)
 	if err != nil {
 		return nil, err

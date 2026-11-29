@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/todos/internal/models"
+	"tools.xdoubleu.com/apps/todos/internal/services"
 	todosv1 "tools.xdoubleu.com/gen/todos/v1"
 )
 
@@ -43,7 +44,7 @@ func ParseDate(field, raw string) (*time.Time, error) {
 }
 
 func TaskInput(
-	title, description, projectID, dueDate string,
+	title, description, projectID, dueDate, deadline, recur string,
 	priority int32,
 	labelIDs []string,
 ) (models.TaskInput, error) {
@@ -52,6 +53,10 @@ func TaskInput(
 		return models.TaskInput{}, err
 	}
 	due, err := ParseDate("due date", dueDate)
+	if err != nil {
+		return models.TaskInput{}, err
+	}
+	dl, err := ParseDate("deadline", deadline)
 	if err != nil {
 		return models.TaskInput{}, err
 	}
@@ -66,6 +71,8 @@ func TaskInput(
 		Description: description,
 		ProjectID:   project,
 		DueDate:     due,
+		Deadline:    dl,
+		RecurRule:   recur,
 		Priority:    int(priority),
 		LabelIDs:    labels,
 	}, nil
@@ -76,21 +83,26 @@ func Task(t models.Task) *todosv1.Task {
 	for i, s := range t.Subtasks {
 		subtasks[i] = Subtask(s)
 	}
-	due := ""
-	if t.DueDate != nil {
-		due = t.DueDate.Format(time.DateOnly)
-	}
 	return &todosv1.Task{
 		Id:          t.ID,
 		Title:       t.Title,
 		Description: t.Description,
 		ProjectId:   t.ProjectID,
-		DueDate:     due,
+		DueDate:     FormatDate(t.DueDate),
 		Priority:    int32(t.Priority), //nolint:gosec //bounded by MaxPriority
 		Done:        t.Done,
 		LabelIds:    t.LabelIDs,
 		Subtasks:    subtasks,
+		Deadline:    FormatDate(t.Deadline),
+		Recur:       services.FormatRecur(t.RecurRule),
 	}
+}
+
+func FormatDate(d *time.Time) string {
+	if d == nil {
+		return ""
+	}
+	return d.Format(time.DateOnly)
 }
 
 func Subtask(s models.Subtask) *todosv1.Subtask {

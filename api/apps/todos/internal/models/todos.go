@@ -39,11 +39,15 @@ type Task struct {
 	// ProjectID is empty for tasks in the Inbox.
 	ProjectID string
 	// DueDate is nil when the task has none.
-	DueDate  *time.Time
-	Priority int
-	Done     bool
-	LabelIDs []string
-	Subtasks []Subtask
+	DueDate *time.Time
+	// Deadline is the hard date, nil when the task has none.
+	Deadline *time.Time
+	// RecurRule is the stored recurrence such as "weekday:4", empty for none.
+	RecurRule string
+	Priority  int
+	Done      bool
+	LabelIDs  []string
+	Subtasks  []Subtask
 }
 
 // TaskInput holds a task's editable fields.
@@ -52,8 +56,12 @@ type TaskInput struct {
 	Description string
 	ProjectID   uuid.NullUUID
 	DueDate     *time.Time
-	Priority    int
-	LabelIDs    []uuid.UUID
+	Deadline    *time.Time
+	// RecurRule is input such as "every thursday"; the service stores its
+	// normalised rule.
+	RecurRule string
+	Priority  int
+	LabelIDs  []uuid.UUID
 }
 
 // TaskFilter narrows a task list.

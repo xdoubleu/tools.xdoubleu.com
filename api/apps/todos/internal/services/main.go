@@ -160,6 +160,13 @@ func normalizeTask(in models.TaskInput) (models.TaskInput, error) {
 		return in, err
 	}
 	in.Title = title
+	if in.RecurRule != "" {
+		_, rule, parseErr := parseRecurOnly(in.RecurRule, time.Time{})
+		if parseErr != nil || rule == "" {
+			return in, invalid("recur must look like \"every thursday\" or \"every 3 days\"")
+		}
+		in.RecurRule = rule
+	}
 	if utf8.RuneCountInString(in.Description) > maxDescriptionRunes {
 		return in, invalid("description is longer than %d characters", maxDescriptionRunes)
 	}
@@ -186,7 +193,62 @@ func (s *TodosService) SetTaskDone(
 	id uuid.UUID,
 	done bool,
 ) (models.Task, error) {
-	return s.repo.SetTaskDone(ctx, userID, id, done, s.now())
+	before, err := s.repo.GetTask(ctx, userID, id)
+	if err != nil {
+		return models.Task{}, err
+	}
+	now := s.now()
+	task, err := s.repo.SetTaskDone(ctx, userID, id, done, now)
+	if err != nil {
+		return models.Task{}, err
+	}
+	if done && !before.Done && task.RecurRule != "" {
+		if err = s.spawnNext(ctx, userID, task, now); err != nil {
+			return models.Task{}, err
+		}
+	}
+	return task, nil
+}
+
+// spawnNext opens the next occurrence of a completed recurring task.
+func (s *TodosService) spawnNext(
+	ctx context.Context,
+	userID string,
+	task models.Task,
+	now time.Time,
+) error {
+	due, _ := nextRecurringDue(s.day(now), task.RecurRule, 0)
+	if due == nil {
+		return nil
+	}
+	in := models.TaskInput{
+		Title:       task.Title,
+		Description: task.Description,
+		ProjectID:   uuid.NullUUID{UUID: uuid.Nil, Valid: false},
+		DueDate:     due,
+		Deadline:    nil,
+		RecurRule:   task.RecurRule,
+		Priority:    task.Priority,
+		LabelIDs:    nil,
+	}
+	if task.ProjectID != "" {
+		pid, err := uuid.Parse(task.ProjectID)
+		if err != nil {
+			return err
+		}
+		in.ProjectID = uuid.NullUUID{UUID: pid, Valid: true}
+	}
+	for _, raw := range task.LabelIDs {
+		lid, err := uuid.Parse(raw)
+		if err != nil {
+			return err
+		}
+		in.LabelIDs = append(in.LabelIDs, lid)
+	}
+	_, err := s.repo.CreateTask(
+		ctx, userID, uuid.NullUUID{UUID: uuid.Nil, Valid: false}, in,
+	)
+	return err
 }
 
 func (s *TodosService) DeleteTask(

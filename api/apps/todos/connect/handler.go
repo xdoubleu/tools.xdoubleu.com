@@ -117,7 +117,8 @@ func (h *Handler) CreateTask(
 		return nil, err
 	}
 	in, err := protomap.TaskInput(
-		req.Title, req.Description, req.ProjectId, req.DueDate, req.Priority, req.LabelIds,
+		req.Title, req.Description, req.ProjectId, req.DueDate, req.Deadline,
+		req.Recur, req.Priority, req.LabelIds,
 	)
 	if err != nil {
 		return nil, err
@@ -142,7 +143,8 @@ func (h *Handler) UpdateTask(
 		return nil, err
 	}
 	in, err := protomap.TaskInput(
-		req.Title, req.Description, req.ProjectId, req.DueDate, req.Priority, req.LabelIds,
+		req.Title, req.Description, req.ProjectId, req.DueDate, req.Deadline,
+		req.Recur, req.Priority, req.LabelIds,
 	)
 	if err != nil {
 		return nil, err
@@ -249,4 +251,55 @@ func (h *Handler) DeleteSubtask(
 		return nil, mapError(err)
 	}
 	return &todosv1.DeleteSubtaskResponse{}, nil
+}
+
+func (h *Handler) QuickAdd(
+	ctx context.Context,
+	req *todosv1.QuickAddRequest,
+) (*todosv1.QuickAddResponse, error) {
+	userID, err := callerID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	today, err := parseToday(req.Today)
+	if err != nil {
+		return nil, err
+	}
+	t, err := h.todos.QuickAdd(ctx, userID, req.Text, today)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &todosv1.QuickAddResponse{Task: protomap.Task(t)}, nil
+}
+
+func (h *Handler) ParseQuickAdd(
+	ctx context.Context,
+	req *todosv1.ParseQuickAddRequest,
+) (*todosv1.ParseQuickAddResponse, error) {
+	if _, err := callerID(ctx); err != nil {
+		return nil, err
+	}
+	today, err := parseToday(req.Today)
+	if err != nil {
+		return nil, err
+	}
+	p := h.todos.ParseQuickAdd(req.Text, today)
+	return &todosv1.ParseQuickAddResponse{
+		Title:    p.Title,
+		Project:  p.Project,
+		Labels:   p.Labels,
+		Priority: int32(p.Priority), //nolint:gosec //bounded by MaxPriority
+		DueDate:  protomap.FormatDate(p.Due),
+		Deadline: protomap.FormatDate(p.Deadline),
+		Recur:    services.FormatRecur(p.RecurRule),
+	}, nil
+}
+
+// parseToday reads the caller's local date; empty gives the zero time.
+func parseToday(raw string) (time.Time, error) {
+	d, err := protomap.ParseDate("today", raw)
+	if err != nil || d == nil {
+		return time.Time{}, err
+	}
+	return *d, nil
 }
