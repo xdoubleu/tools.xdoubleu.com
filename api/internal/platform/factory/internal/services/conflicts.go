@@ -67,6 +67,7 @@ func (s *JobService) resolveConflict(ctx context.Context, r linkedReview) error 
 		prompt = promptFor(task) + "\n\n" + prompt
 	}
 	if _, err = s.jobs.Create(ctx, models.Job{
+		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID: uuid.Nil, Kind: "", TaskID: task.ID, TaskNumber: 0, RepoID: jobs[0].RepoID,
 		Harness: "", Model: "", Prompt: prompt, Status: "", Branch: r.branch,
 		SessionID: "", Outcome: "", ParentJobID: parent, PRURL: "", RunnerID: nil,

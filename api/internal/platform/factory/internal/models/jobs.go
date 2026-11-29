@@ -74,6 +74,14 @@ type Job struct {
 	FinishedModel   string
 	CreatedBy       string
 	CreatedAt       time.Time
+	// AlertKey is rule plus fingerprint of the alert that queued the job, and
+	// AlertContext the alert as JSON; both empty for a job no alert queued.
+	AlertKey     string
+	AlertContext string
+	// SlackChannel and SlackThreadTS locate the message a critical alert posted,
+	// which the job's progress replies under; empty without one.
+	SlackChannel  string
+	SlackThreadTS string
 	// StartedAt, LastCheckIn and FinishedAt are nil until they happen.
 	StartedAt   *time.Time
 	LastCheckIn *time.Time

@@ -220,6 +220,11 @@ type JobStore interface {
 		id uuid.UUID,
 		state, ci, review string,
 	) error
+	SetSlackThread(
+		ctx context.Context,
+		id uuid.UUID,
+		channel, ts string,
+	) error
 	WithOpenPullRequest(
 		ctx context.Context,
 		limit int,

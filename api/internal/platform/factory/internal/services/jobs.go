@@ -48,6 +48,8 @@ type JobService struct {
 	ciAgreements CIAgreementStore
 	// imageDigest is nil when parked tasks are never resumed.
 	imageDigest DigestSource
+	// threads is nil when alerts post nothing to Slack.
+	threads Threads
 	// alertedOffline is the queued job the offline-runner notice was last sent for,
 	// so one waiting job is announced once.
 	offlineMu      sync.Mutex
@@ -142,6 +144,7 @@ func (s *JobService) Run(
 	}
 
 	job, err := s.jobs.Create(ctx, models.Job{
+		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID: uuid.Nil, Kind: "", TaskID: taskID, TaskNumber: 0, Routine: "", RepoID: repo.ID,
 		Harness: "", Model: "",
 		Prompt: promptFor(task), Status: "", Branch: branchFor(task),
@@ -297,6 +300,7 @@ func (s *JobService) ClaimQueued(
 			return nil, err
 		}
 	}
+	s.threadReply(ctx, job, ":hourglass_flowing_sand: The routine started.")
 	return claimed, nil
 }
 
@@ -500,6 +504,7 @@ func (s *JobService) requeueLimited(
 		prompt, parent = limitContinuation, &job.ID
 	}
 	_, err = s.jobs.Create(ctx, models.Job{
+		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID:              uuid.Nil,
 		Kind:            "",
 		TaskID:          job.TaskID,
@@ -689,6 +694,7 @@ func (s *JobService) pickUp(ctx context.Context) error {
 		return s.blockPickup(ctx, next.TaskID, err.Error())
 	}
 	_, err = s.jobs.Create(ctx, models.Job{
+		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID:              uuid.Nil,
 		Kind:            "",
 		TaskID:          next.TaskID,

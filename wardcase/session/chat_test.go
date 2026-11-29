@@ -174,3 +174,46 @@ func TestASwitchToAHarnessWithoutACPFails(t *testing.T) {
 	defer chat.Close(ctx)
 	require.ErrorContains(t, chat.Switch(ctx, session.Claude, ""), "no ACP server")
 }
+
+func TestAPausedChatReopensOnItsWorktree(t *testing.T) {
+	origin := t.TempDir()
+	git(t, origin, "init", "-q", "-b", "main")
+	require.NoError(t, os.WriteFile(filepath.Join(origin, "a.txt"), nil, 0o600))
+	git(t, origin, "add", ".")
+	git(t, origin, "commit", "-q", "-m", "init")
+
+	first, second := acptest.New(), acptest.New()
+	second.CanLoad = true
+	r := session.New(session.Options{
+		Marketplaces: nil,
+		Credentials:  nil, CredentialProvider: nil,
+		Box:      &seqBox{agents: []*acptest.Agent{first, second}, opened: 0},
+		Secrets:  secrets{"openrouter": "or"},
+		StateDir: t.TempDir(), TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
+	})
+	ctx := context.Background()
+	chat, err := r.Start(ctx, session.ChatRequest{
+		URL: origin, Base: "main", Branch: "agent/chat", Token: "",
+		Harness: session.OpenCode, OpenCodeModel: "vendor/model", Board: nil,
+		MCP: nil, Order: nil, OnEvent: nil,
+	})
+	require.NoError(t, err)
+	paused := chat.Pause(ctx)
+	assert.DirExists(t, paused.Path)
+
+	again, err := r.Reopen(ctx, session.ReopenRequest{
+		Paused: paused, OpenCodeModel: "vendor/model", Board: nil, MCP: nil,
+		Order: nil, OnEvent: nil,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "session/load", second.Reopened)
+	assert.Equal(t, paused.Branch, again.Close(ctx).Branch)
+
+	_, err = r.Reopen(ctx, session.ReopenRequest{
+		Paused: session.Paused{
+			Path: "", Branch: "", Harness: session.Claude, SessionID: "", Summary: "",
+		}, OpenCodeModel: "", Board: nil,
+		MCP: nil, Order: nil, OnEvent: nil,
+	})
+	require.Error(t, err)
+}

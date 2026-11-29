@@ -265,6 +265,9 @@ type JobRunner struct {
 	// StopVMs stops the VMs of the given running jobs and names those it could
 	// not; nil stops none.
 	StopVMs func(ctx context.Context, jobs []string) []string
+	// Remount re-attaches the Nix store volume when its preflight fails and no job
+	// runs; nil never does.
+	Remount func(ctx context.Context) error
 	// Sleep and Now are the clock a job's waits use; nil means sleepCtx and
 	// time.Now. Tests replace them.
 	Sleep func(context.Context, time.Duration)
@@ -282,6 +285,11 @@ type JobRunner struct {
 	// envProbed (unix nanoseconds) when the preflight last ran while it was.
 	env       atomic.Pointer[string]
 	envProbed atomic.Int64
+	// remountTries, remountNext (unix nanoseconds) and remountFail pace and report
+	// the re-attach of the Nix store.
+	remountTries atomic.Int32
+	remountNext  atomic.Int64
+	remountFail  atomic.Pointer[string]
 	// running holds the ids of the jobs in flight, whose directories the sweep
 	// leaves alone.
 	running sync.Map

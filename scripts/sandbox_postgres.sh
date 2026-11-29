@@ -3,7 +3,8 @@
 # (no Docker, no root, no running cluster). Trust auth matches DB_DSN's default.
 set -euo pipefail
 
-BIN=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)
+BIN=$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1 || true)
+[ -n "$BIN" ] || BIN=$(dirname "$(command -v pg_ctl)")
 DATA=${PGDATA:-/tmp/pgdata}
 
 pg_isready -q -h 127.0.0.1 && exit 0
