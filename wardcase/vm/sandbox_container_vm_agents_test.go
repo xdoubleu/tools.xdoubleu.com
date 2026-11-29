@@ -137,3 +137,16 @@ func TestRealVMOpenCodeReachesOpenRouterAndTheBoardOnlyThroughTheProxy(t *testin
 		assert.Equal(t, "Bearer board-token", board[0].auth)
 	}
 }
+
+func TestRealVMHermesReachesOpenRouterOnlyThroughTheProxy(t *testing.T) {
+	up := newRecordingUpstream(t)
+	h := vm.Hermes{Model: "vendor/model", Provider: ""}
+	env := h.SessionEnv(vm.SandboxSessionDir)
+
+	out := agentRun(t, up, env, h.Command())
+
+	model := up.find("/api/v1/")
+	require.NotEmpty(t, model, "Hermes' model call went through /provider-openrouter: %s", out)
+	assert.Equal(t, "Bearer real-openrouter-key", model[0].auth,
+		"the host replaced the VM's placeholder key")
+}

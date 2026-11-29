@@ -45,7 +45,7 @@ func TestTheDeviceConfigCannotPickAnImage(t *testing.T) {
 
 func TestABadConfigIsRefused(t *testing.T) {
 	for name, body := range map[string]string{
-		"unknown harness":  `order = ["hermes"]`,
+		"unknown harness":  `order = ["frobnicate"]`,
 		"twice":            `order = ["claude", "claude"]`,
 		"overflow":         `overflow = "maybe"`,
 		"model":            "[opencode]\nmodel = \"no slash\"",
@@ -182,7 +182,7 @@ func TestABadProviderOrHarnessEntryIsRefused(t *testing.T) {
 		"unknown provider": "[harness.codex]\nprovider = \"nope\"",
 		"wrong kind":       ok + "[harness.claude]\nprovider = \"p\"",
 		"anthropic kind":   "[harness.codex]\nprovider = \"anthropic\"",
-		"unknown harness":  "[harness.hermes]\nmodel = \"a/b\"",
+		"unknown harness":  "[harness.frobnicate]\nmodel = \"a/b\"",
 		"empty model":      "order = [\"claude\", \"opencode\"]",
 		"malformed model":  "[harness.opencode]\nmodel = \"no slash\"",
 		"bad kind":         prov("p", "x", "https://p.example"),
