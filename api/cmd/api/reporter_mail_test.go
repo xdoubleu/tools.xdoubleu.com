@@ -18,7 +18,10 @@ func (f fakeUsers) GetByID(_ context.Context, id string) (*models.User, error) {
 	if f.err != nil {
 		return nil, f.err
 	}
-	return &models.User{ID: id, Email: id + "@example.com"}, nil
+	return &models.User{
+		ID: id, Email: id + "@example.com", Role: "", AppAccess: nil,
+		WriteAccess: nil, PrincipalID: "", HasMFA: false, DisplayName: "",
+	}, nil
 }
 
 type fakeQueue struct{ to, subject, body string }
@@ -28,7 +31,7 @@ func (f *fakeQueue) EnqueueTo(to, subject, body string, _ notifications.OnResult
 }
 
 func TestReporterEmailLooksTheUserUp(t *testing.T) {
-	got, err := reporterEmail(fakeUsers{})(context.Background(), "u1")
+	got, err := reporterEmail(fakeUsers{err: nil})(context.Background(), "u1")
 	require.NoError(t, err)
 	assert.Equal(t, "u1@example.com", got)
 
@@ -37,8 +40,8 @@ func TestReporterEmailLooksTheUserUp(t *testing.T) {
 }
 
 func TestReporterSendQueuesTheMail(t *testing.T) {
-	q := &fakeQueue{}
+	q := &fakeQueue{to: "", subject: "", body: ""}
 	reporterSend(q)("a@b.c", "subj", "body")
 	assert.Equal(t, fakeQueue{to: "a@b.c", subject: "subj", body: "body"}, *q)
-	assert.NotNil(t, reporterMailOption(fakeUsers{}, q))
+	assert.NotNil(t, reporterMailOption(fakeUsers{err: nil}, q))
 }
