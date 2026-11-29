@@ -126,6 +126,35 @@ func (h *authConnectHandler) ListPasskeys(
 	return resp, nil
 }
 
+func (h *authConnectHandler) GetPasskeyOffer(
+	ctx context.Context,
+	_ *authv1.GetPasskeyOfferRequest,
+) (*authv1.GetPasskeyOfferResponse, error) {
+	token, err := h.accessTokenOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+	offer, err := h.app.Auth.ShouldOfferPasskey(ctx, token)
+	if err != nil {
+		return nil, passkeyError(err)
+	}
+	return &authv1.GetPasskeyOfferResponse{Offer: offer}, nil
+}
+
+func (h *authConnectHandler) DismissPasskeyOffer(
+	ctx context.Context,
+	_ *authv1.DismissPasskeyOfferRequest,
+) (*authv1.DismissPasskeyOfferResponse, error) {
+	token, err := h.accessTokenOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err = h.app.Auth.DismissPasskeyOffer(ctx, token); err != nil {
+		return nil, passkeyError(err)
+	}
+	return &authv1.DismissPasskeyOfferResponse{}, nil
+}
+
 func (h *authConnectHandler) RenamePasskey(
 	ctx context.Context,
 	req *authv1.RenamePasskeyRequest,

@@ -5,9 +5,12 @@ import {
   useSignIn,
   useMFAChallenge,
   usePasskeySignIn,
+  usePasskeyOffer,
+  passkeysSupported,
   passkeySignInSupported,
   conditionalPasskeyAvailable
 } from '@/hooks/useAuth'
+import { PasskeyOffer } from '@/components/auth/PasskeyOffer'
 import TodayView from '@/components/today/TodayView'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -21,7 +24,12 @@ import { LoadingState } from '@/components/ui/states'
 import { isSignedOut } from '@/lib/signIn'
 import { ConnectError } from '@connectrpc/connect'
 
-type AuthState = 'loading' | 'authenticated' | 'unauthenticated' | 'mfa-challenge'
+type AuthState =
+  | 'loading'
+  | 'authenticated'
+  | 'unauthenticated'
+  | 'mfa-challenge'
+  | 'passkey-offer'
 
 // Same-origin-only `next` for post-sign-in redirects. The URL parser
 // collapses `//evil.com` and `/\evil.com` to their real origin.
@@ -47,6 +55,7 @@ export default function HomeClient() {
   const signIn = useSignIn()
   const mFAChallenge = useMFAChallenge()
   const passkeySignIn = usePasskeySignIn()
+  const passkeyOffer = usePasskeyOffer()
 
   // A cached user shows the authenticated view straight away.
   const [authState, setAuthState] = useState<AuthState>(data ? 'authenticated' : 'loading')
@@ -58,6 +67,8 @@ export default function HomeClient() {
   const [mfaCode, setMfaCode] = useState('')
   const [mfaError, setMfaError] = useState<string | null>(null)
   const [mfaSubmitting, setMfaSubmitting] = useState(false)
+  const authStateRef = useRef(authState)
+  authStateRef.current = authState
   const rememberMeRef = useRef(rememberMe)
   rememberMeRef.current = rememberMe
   // The pending autofill request; a modal passkey prompt supersedes it.
@@ -67,13 +78,14 @@ export default function HomeClient() {
     if (!isLoading) {
       if (data) {
         if (
+          authStateRef.current !== 'passkey-offer' &&
           typeof window !== 'undefined' &&
           new URLSearchParams(window.location.search).has('next')
         ) {
           window.location.href = safeNext()
           return
         }
-        setAuthState('authenticated')
+        setAuthState((prev) => (prev === 'passkey-offer' ? prev : 'authenticated'))
       } else if (error) {
         setAuthState((prev) => (prev === 'mfa-challenge' ? prev : 'unauthenticated'))
       }
@@ -123,6 +135,21 @@ export default function HomeClient() {
     }
   }
 
+  // After a password sign-in, offer a first passkey before moving on; never blocks the sign-in.
+  const continueAfterPasswordSignIn = async () => {
+    if (passkeysSupported()) {
+      try {
+        if (await passkeyOffer()) {
+          setAuthState('passkey-offer')
+          return
+        }
+      } catch {
+        // No offer is better than a failed sign-in.
+      }
+    }
+    window.location.href = safeNext()
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setSubmitting(true)
@@ -133,7 +160,7 @@ export default function HomeClient() {
       if (res.needsMfa) {
         setAuthState('mfa-challenge')
       } else if (typeof window !== 'undefined') {
-        window.location.href = safeNext()
+        await continueAfterPasswordSignIn()
       }
     } catch (err) {
       if (err instanceof ConnectError) {
@@ -153,7 +180,7 @@ export default function HomeClient() {
     try {
       await mFAChallenge(mfaCode)
       if (typeof window !== 'undefined') {
-        window.location.href = safeNext()
+        await continueAfterPasswordSignIn()
       }
     } catch (err) {
       if (err instanceof ConnectError) {
@@ -177,6 +204,10 @@ export default function HomeClient() {
         <TodayView />
       </>
     )
+  }
+
+  if (authState === 'passkey-offer') {
+    return <PasskeyOffer onDone={() => (window.location.href = safeNext())} />
   }
 
   if (authState === 'mfa-challenge') {

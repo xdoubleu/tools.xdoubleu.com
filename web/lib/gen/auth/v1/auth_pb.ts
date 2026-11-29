@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file auth/v1/auth.proto.
  */
 export const file_auth_v1_auth: GenFile = /*@__PURE__*/
-  fileDesc("ChJhdXRoL3YxL2F1dGgucHJvdG8SB2F1dGgudjEiVwoNU2lnbkluUmVxdWVzdBINCgVlbWFpbBgBIAEoCRIQCghwYXNzd29yZBgCIAEoCRITCgtyZW1lbWJlcl9tZRgDIAEoCBIQCghyZWRpcmVjdBgEIAEoCSI3Cg5TaWduSW5SZXNwb25zZRIRCgluZWVkc19tZmEYASABKAgSEgoKZW5yb2xsX21mYRgCIAEoCCISChBNRkFFbnJvbGxSZXF1ZXN0IkYKEU1GQUVucm9sbFJlc3BvbnNlEg4KBnFyX3N2ZxgBIAEoCRIOCgZzZWNyZXQYAiABKAkSEQoJZmFjdG9yX2lkGAMgASgJIjkKFk1GQUVucm9sbFZlcmlmeVJlcXVlc3QSEQoJZmFjdG9yX2lkGAEgASgJEgwKBGNvZGUYAiABKAkiMQoXTUZBRW5yb2xsVmVyaWZ5UmVzcG9uc2USFgoOcmVjb3ZlcnlfY29kZXMYASADKAkiFgoUTUZBRW5yb2xsU2tpcFJlcXVlc3QiFwoVTUZBRW5yb2xsU2tpcFJlc3BvbnNlIiIKEk1GQVVuZW5yb2xsUmVxdWVzdBIMCgRjb2RlGAEgASgJIhUKE01GQVVuZW5yb2xsUmVzcG9uc2UiIwoTTUZBQ2hhbGxlbmdlUmVxdWVzdBIMCgRjb2RlGAEgASgJIhYKFE1GQUNoYWxsZW5nZVJlc3BvbnNlIiYKFUZvcmdvdFBhc3N3b3JkUmVxdWVzdBINCgVlbWFpbBgBIAEoCSIYChZGb3Jnb3RQYXNzd29yZFJlc3BvbnNlIkMKFEV4Y2hhbmdlVG9rZW5SZXF1ZXN0EhQKDGFjY2Vzc190b2tlbhgBIAEoCRIVCg1yZWZyZXNoX3Rva2VuGAIgASgJIioKFUV4Y2hhbmdlVG9rZW5SZXNwb25zZRIRCgluZWVkc19tZmEYASABKAgiRwoVVXBkYXRlUGFzc3dvcmRSZXF1ZXN0EhQKDG5ld19wYXNzd29yZBgBIAEoCRIYChBjdXJyZW50X3Bhc3N3b3JkGAIgASgJIhgKFlVwZGF0ZVBhc3N3b3JkUmVzcG9uc2UiEAoOU2lnbk91dFJlcXVlc3QiEQoPU2lnbk91dFJlc3BvbnNlIhcKFUdldEN1cnJlbnRVc2VyUmVxdWVzdCK5AQoWR2V0Q3VycmVudFVzZXJSZXNwb25zZRIMCgRyb2xlGAEgASgJEhIKCmFwcF9hY2Nlc3MYAiADKAkSDwoHaGFzX21mYRgDIAEoCBIUCgxkaXNwbGF5X25hbWUYBCABKAkSDwoHdXNlcl9pZBgFIAEoCRIQCgh0YWJfcGlucxgGIAMoCRIbChN0YWJfcGluc19jdXN0b21pc2VkGAcgASgIEhYKDnN1Z2dlc3RlZF9waW5zGAggAygJIiMKFFJlY29yZEFwcE9wZW5SZXF1ZXN0EgsKA2FwcBgBIAEoCSIXChVSZWNvcmRBcHBPcGVuUmVzcG9uc2UiJQoRU2V0VGFiUGluc1JlcXVlc3QSEAoIdGFiX3BpbnMYASADKAkiFAoSU2V0VGFiUGluc1Jlc3BvbnNlIjsKFFJlc2V0UGFzc3dvcmRSZXF1ZXN0Eg0KBXRva2VuGAEgASgJEhQKDG5ld19wYXNzd29yZBgCIAEoCSIXChVSZXNldFBhc3N3b3JkUmVzcG9uc2UiLgoeUmVnZW5lcmF0ZVJlY292ZXJ5Q29kZXNSZXF1ZXN0EgwKBGNvZGUYASABKAkiOQofUmVnZW5lcmF0ZVJlY292ZXJ5Q29kZXNSZXNwb25zZRIWCg5yZWNvdmVyeV9jb2RlcxgBIAMoCSIdChtQYXNza2V5UmVnaXN0ZXJCZWdpblJlcXVlc3QiNAocUGFzc2tleVJlZ2lzdGVyQmVnaW5SZXNwb25zZRIUCgxvcHRpb25zX2pzb24YASABKAkiRQocUGFzc2tleVJlZ2lzdGVyRmluaXNoUmVxdWVzdBIXCg9jcmVkZW50aWFsX2pzb24YASABKAkSDAoEbmFtZRgCIAEoCSJCCh1QYXNza2V5UmVnaXN0ZXJGaW5pc2hSZXNwb25zZRIhCgdwYXNza2V5GAEgASgLMhAuYXV0aC52MS5QYXNza2V5Ik0KB1Bhc3NrZXkSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRISCgpjcmVhdGVkX2F0GAMgASgJEhQKDGxhc3RfdXNlZF9hdBgEIAEoCSIVChNMaXN0UGFzc2tleXNSZXF1ZXN0IjoKFExpc3RQYXNza2V5c1Jlc3BvbnNlEiIKCHBhc3NrZXlzGAEgAygLMhAuYXV0aC52MS5QYXNza2V5IjAKFFJlbmFtZVBhc3NrZXlSZXF1ZXN0EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkiFwoVUmVuYW1lUGFzc2tleVJlc3BvbnNlIiIKFFJlbW92ZVBhc3NrZXlSZXF1ZXN0EgoKAmlkGAEgASgJIhcKFVJlbW92ZVBhc3NrZXlSZXNwb25zZSIbChlQYXNza2V5U2lnbkluQmVnaW5SZXF1ZXN0IjIKGlBhc3NrZXlTaWduSW5CZWdpblJlc3BvbnNlEhQKDG9wdGlvbnNfanNvbhgBIAEoCSJKChpQYXNza2V5U2lnbkluRmluaXNoUmVxdWVzdBIXCg9jcmVkZW50aWFsX2pzb24YASABKAkSEwoLcmVtZW1iZXJfbWUYAiABKAgiHQobUGFzc2tleVNpZ25JbkZpbmlzaFJlc3BvbnNlIi4KHVJlcXVlc3RQYXNza2V5UmVjb3ZlcnlSZXF1ZXN0Eg0KBWVtYWlsGAEgASgJIiAKHlJlcXVlc3RQYXNza2V5UmVjb3ZlcnlSZXNwb25zZSItChxSZWRlZW1QYXNza2V5UmVjb3ZlcnlSZXF1ZXN0Eg0KBXRva2VuGAEgASgJIh8KHVJlZGVlbVBhc3NrZXlSZWNvdmVyeVJlc3BvbnNlMvMPCgtBdXRoU2VydmljZRI5CgZTaWduSW4SFi5hdXRoLnYxLlNpZ25JblJlcXVlc3QaFy5hdXRoLnYxLlNpZ25JblJlc3BvbnNlEkIKCU1GQUVucm9sbBIZLmF1dGgudjEuTUZBRW5yb2xsUmVxdWVzdBoaLmF1dGgudjEuTUZBRW5yb2xsUmVzcG9uc2USVAoPTUZBRW5yb2xsVmVyaWZ5Eh8uYXV0aC52MS5NRkFFbnJvbGxWZXJpZnlSZXF1ZXN0GiAuYXV0aC52MS5NRkFFbnJvbGxWZXJpZnlSZXNwb25zZRJOCg1NRkFFbnJvbGxTa2lwEh0uYXV0aC52MS5NRkFFbnJvbGxTa2lwUmVxdWVzdBoeLmF1dGgudjEuTUZBRW5yb2xsU2tpcFJlc3BvbnNlEksKDE1GQUNoYWxsZW5nZRIcLmF1dGgudjEuTUZBQ2hhbGxlbmdlUmVxdWVzdBodLmF1dGgudjEuTUZBQ2hhbGxlbmdlUmVzcG9uc2USSAoLTUZBVW5lbnJvbGwSGy5hdXRoLnYxLk1GQVVuZW5yb2xsUmVxdWVzdBocLmF1dGgudjEuTUZBVW5lbnJvbGxSZXNwb25zZRJRCg5Gb3Jnb3RQYXNzd29yZBIeLmF1dGgudjEuRm9yZ290UGFzc3dvcmRSZXF1ZXN0Gh8uYXV0aC52MS5Gb3Jnb3RQYXNzd29yZFJlc3BvbnNlEk4KDUV4Y2hhbmdlVG9rZW4SHS5hdXRoLnYxLkV4Y2hhbmdlVG9rZW5SZXF1ZXN0Gh4uYXV0aC52MS5FeGNoYW5nZVRva2VuUmVzcG9uc2USUQoOVXBkYXRlUGFzc3dvcmQSHi5hdXRoLnYxLlVwZGF0ZVBhc3N3b3JkUmVxdWVzdBofLmF1dGgudjEuVXBkYXRlUGFzc3dvcmRSZXNwb25zZRI8CgdTaWduT3V0EhcuYXV0aC52MS5TaWduT3V0UmVxdWVzdBoYLmF1dGgudjEuU2lnbk91dFJlc3BvbnNlElEKDkdldEN1cnJlbnRVc2VyEh4uYXV0aC52MS5HZXRDdXJyZW50VXNlclJlcXVlc3QaHy5hdXRoLnYxLkdldEN1cnJlbnRVc2VyUmVzcG9uc2USTgoNUmVzZXRQYXNzd29yZBIdLmF1dGgudjEuUmVzZXRQYXNzd29yZFJlcXVlc3QaHi5hdXRoLnYxLlJlc2V0UGFzc3dvcmRSZXNwb25zZRJsChdSZWdlbmVyYXRlUmVjb3ZlcnlDb2RlcxInLmF1dGgudjEuUmVnZW5lcmF0ZVJlY292ZXJ5Q29kZXNSZXF1ZXN0GiguYXV0aC52MS5SZWdlbmVyYXRlUmVjb3ZlcnlDb2Rlc1Jlc3BvbnNlEkUKClNldFRhYlBpbnMSGi5hdXRoLnYxLlNldFRhYlBpbnNSZXF1ZXN0GhsuYXV0aC52MS5TZXRUYWJQaW5zUmVzcG9uc2USTgoNUmVjb3JkQXBwT3BlbhIdLmF1dGgudjEuUmVjb3JkQXBwT3BlblJlcXVlc3QaHi5hdXRoLnYxLlJlY29yZEFwcE9wZW5SZXNwb25zZRJjChRQYXNza2V5UmVnaXN0ZXJCZWdpbhIkLmF1dGgudjEuUGFzc2tleVJlZ2lzdGVyQmVnaW5SZXF1ZXN0GiUuYXV0aC52MS5QYXNza2V5UmVnaXN0ZXJCZWdpblJlc3BvbnNlEmYKFVBhc3NrZXlSZWdpc3RlckZpbmlzaBIlLmF1dGgudjEuUGFzc2tleVJlZ2lzdGVyRmluaXNoUmVxdWVzdBomLmF1dGgudjEuUGFzc2tleVJlZ2lzdGVyRmluaXNoUmVzcG9uc2USSwoMTGlzdFBhc3NrZXlzEhwuYXV0aC52MS5MaXN0UGFzc2tleXNSZXF1ZXN0Gh0uYXV0aC52MS5MaXN0UGFzc2tleXNSZXNwb25zZRJOCg1SZW5hbWVQYXNza2V5Eh0uYXV0aC52MS5SZW5hbWVQYXNza2V5UmVxdWVzdBoeLmF1dGgudjEuUmVuYW1lUGFzc2tleVJlc3BvbnNlEk4KDVJlbW92ZVBhc3NrZXkSHS5hdXRoLnYxLlJlbW92ZVBhc3NrZXlSZXF1ZXN0Gh4uYXV0aC52MS5SZW1vdmVQYXNza2V5UmVzcG9uc2USXQoSUGFzc2tleVNpZ25JbkJlZ2luEiIuYXV0aC52MS5QYXNza2V5U2lnbkluQmVnaW5SZXF1ZXN0GiMuYXV0aC52MS5QYXNza2V5U2lnbkluQmVnaW5SZXNwb25zZRJgChNQYXNza2V5U2lnbkluRmluaXNoEiMuYXV0aC52MS5QYXNza2V5U2lnbkluRmluaXNoUmVxdWVzdBokLmF1dGgudjEuUGFzc2tleVNpZ25JbkZpbmlzaFJlc3BvbnNlEmkKFlJlcXVlc3RQYXNza2V5UmVjb3ZlcnkSJi5hdXRoLnYxLlJlcXVlc3RQYXNza2V5UmVjb3ZlcnlSZXF1ZXN0GicuYXV0aC52MS5SZXF1ZXN0UGFzc2tleVJlY292ZXJ5UmVzcG9uc2USZgoVUmVkZWVtUGFzc2tleVJlY292ZXJ5EiUuYXV0aC52MS5SZWRlZW1QYXNza2V5UmVjb3ZlcnlSZXF1ZXN0GiYuYXV0aC52MS5SZWRlZW1QYXNza2V5UmVjb3ZlcnlSZXNwb25zZUInWiV0b29scy54ZG91YmxldS5jb20vZ2VuL2F1dGgvdjE7YXV0aHYxYgZwcm90bzM");
+  fileDesc("ChJhdXRoL3YxL2F1dGgucHJvdG8SB2F1dGgudjEiVwoNU2lnbkluUmVxdWVzdBINCgVlbWFpbBgBIAEoCRIQCghwYXNzd29yZBgCIAEoCRITCgtyZW1lbWJlcl9tZRgDIAEoCBIQCghyZWRpcmVjdBgEIAEoCSI3Cg5TaWduSW5SZXNwb25zZRIRCgluZWVkc19tZmEYASABKAgSEgoKZW5yb2xsX21mYRgCIAEoCCISChBNRkFFbnJvbGxSZXF1ZXN0IkYKEU1GQUVucm9sbFJlc3BvbnNlEg4KBnFyX3N2ZxgBIAEoCRIOCgZzZWNyZXQYAiABKAkSEQoJZmFjdG9yX2lkGAMgASgJIjkKFk1GQUVucm9sbFZlcmlmeVJlcXVlc3QSEQoJZmFjdG9yX2lkGAEgASgJEgwKBGNvZGUYAiABKAkiMQoXTUZBRW5yb2xsVmVyaWZ5UmVzcG9uc2USFgoOcmVjb3ZlcnlfY29kZXMYASADKAkiFgoUTUZBRW5yb2xsU2tpcFJlcXVlc3QiFwoVTUZBRW5yb2xsU2tpcFJlc3BvbnNlIiIKEk1GQVVuZW5yb2xsUmVxdWVzdBIMCgRjb2RlGAEgASgJIhUKE01GQVVuZW5yb2xsUmVzcG9uc2UiIwoTTUZBQ2hhbGxlbmdlUmVxdWVzdBIMCgRjb2RlGAEgASgJIhYKFE1GQUNoYWxsZW5nZVJlc3BvbnNlIiYKFUZvcmdvdFBhc3N3b3JkUmVxdWVzdBINCgVlbWFpbBgBIAEoCSIYChZGb3Jnb3RQYXNzd29yZFJlc3BvbnNlIkMKFEV4Y2hhbmdlVG9rZW5SZXF1ZXN0EhQKDGFjY2Vzc190b2tlbhgBIAEoCRIVCg1yZWZyZXNoX3Rva2VuGAIgASgJIioKFUV4Y2hhbmdlVG9rZW5SZXNwb25zZRIRCgluZWVkc19tZmEYASABKAgiRwoVVXBkYXRlUGFzc3dvcmRSZXF1ZXN0EhQKDG5ld19wYXNzd29yZBgBIAEoCRIYChBjdXJyZW50X3Bhc3N3b3JkGAIgASgJIhgKFlVwZGF0ZVBhc3N3b3JkUmVzcG9uc2UiEAoOU2lnbk91dFJlcXVlc3QiEQoPU2lnbk91dFJlc3BvbnNlIhcKFUdldEN1cnJlbnRVc2VyUmVxdWVzdCK5AQoWR2V0Q3VycmVudFVzZXJSZXNwb25zZRIMCgRyb2xlGAEgASgJEhIKCmFwcF9hY2Nlc3MYAiADKAkSDwoHaGFzX21mYRgDIAEoCBIUCgxkaXNwbGF5X25hbWUYBCABKAkSDwoHdXNlcl9pZBgFIAEoCRIQCgh0YWJfcGlucxgGIAMoCRIbChN0YWJfcGluc19jdXN0b21pc2VkGAcgASgIEhYKDnN1Z2dlc3RlZF9waW5zGAggAygJIiMKFFJlY29yZEFwcE9wZW5SZXF1ZXN0EgsKA2FwcBgBIAEoCSIXChVSZWNvcmRBcHBPcGVuUmVzcG9uc2UiJQoRU2V0VGFiUGluc1JlcXVlc3QSEAoIdGFiX3BpbnMYASADKAkiFAoSU2V0VGFiUGluc1Jlc3BvbnNlIjsKFFJlc2V0UGFzc3dvcmRSZXF1ZXN0Eg0KBXRva2VuGAEgASgJEhQKDG5ld19wYXNzd29yZBgCIAEoCSIXChVSZXNldFBhc3N3b3JkUmVzcG9uc2UiLgoeUmVnZW5lcmF0ZVJlY292ZXJ5Q29kZXNSZXF1ZXN0EgwKBGNvZGUYASABKAkiOQofUmVnZW5lcmF0ZVJlY292ZXJ5Q29kZXNSZXNwb25zZRIWCg5yZWNvdmVyeV9jb2RlcxgBIAMoCSIdChtQYXNza2V5UmVnaXN0ZXJCZWdpblJlcXVlc3QiNAocUGFzc2tleVJlZ2lzdGVyQmVnaW5SZXNwb25zZRIUCgxvcHRpb25zX2pzb24YASABKAkiRQocUGFzc2tleVJlZ2lzdGVyRmluaXNoUmVxdWVzdBIXCg9jcmVkZW50aWFsX2pzb24YASABKAkSDAoEbmFtZRgCIAEoCSJCCh1QYXNza2V5UmVnaXN0ZXJGaW5pc2hSZXNwb25zZRIhCgdwYXNza2V5GAEgASgLMhAuYXV0aC52MS5QYXNza2V5Ik0KB1Bhc3NrZXkSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRISCgpjcmVhdGVkX2F0GAMgASgJEhQKDGxhc3RfdXNlZF9hdBgEIAEoCSIVChNMaXN0UGFzc2tleXNSZXF1ZXN0IjoKFExpc3RQYXNza2V5c1Jlc3BvbnNlEiIKCHBhc3NrZXlzGAEgAygLMhAuYXV0aC52MS5QYXNza2V5IhgKFkdldFBhc3NrZXlPZmZlclJlcXVlc3QiKAoXR2V0UGFzc2tleU9mZmVyUmVzcG9uc2USDQoFb2ZmZXIYASABKAgiHAoaRGlzbWlzc1Bhc3NrZXlPZmZlclJlcXVlc3QiHQobRGlzbWlzc1Bhc3NrZXlPZmZlclJlc3BvbnNlIjAKFFJlbmFtZVBhc3NrZXlSZXF1ZXN0EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkiFwoVUmVuYW1lUGFzc2tleVJlc3BvbnNlIiIKFFJlbW92ZVBhc3NrZXlSZXF1ZXN0EgoKAmlkGAEgASgJIhcKFVJlbW92ZVBhc3NrZXlSZXNwb25zZSIbChlQYXNza2V5U2lnbkluQmVnaW5SZXF1ZXN0IjIKGlBhc3NrZXlTaWduSW5CZWdpblJlc3BvbnNlEhQKDG9wdGlvbnNfanNvbhgBIAEoCSJKChpQYXNza2V5U2lnbkluRmluaXNoUmVxdWVzdBIXCg9jcmVkZW50aWFsX2pzb24YASABKAkSEwoLcmVtZW1iZXJfbWUYAiABKAgiHQobUGFzc2tleVNpZ25JbkZpbmlzaFJlc3BvbnNlIi4KHVJlcXVlc3RQYXNza2V5UmVjb3ZlcnlSZXF1ZXN0Eg0KBWVtYWlsGAEgASgJIiAKHlJlcXVlc3RQYXNza2V5UmVjb3ZlcnlSZXNwb25zZSItChxSZWRlZW1QYXNza2V5UmVjb3ZlcnlSZXF1ZXN0Eg0KBXRva2VuGAEgASgJIh8KHVJlZGVlbVBhc3NrZXlSZWNvdmVyeVJlc3BvbnNlMqsRCgtBdXRoU2VydmljZRI5CgZTaWduSW4SFi5hdXRoLnYxLlNpZ25JblJlcXVlc3QaFy5hdXRoLnYxLlNpZ25JblJlc3BvbnNlEkIKCU1GQUVucm9sbBIZLmF1dGgudjEuTUZBRW5yb2xsUmVxdWVzdBoaLmF1dGgudjEuTUZBRW5yb2xsUmVzcG9uc2USVAoPTUZBRW5yb2xsVmVyaWZ5Eh8uYXV0aC52MS5NRkFFbnJvbGxWZXJpZnlSZXF1ZXN0GiAuYXV0aC52MS5NRkFFbnJvbGxWZXJpZnlSZXNwb25zZRJOCg1NRkFFbnJvbGxTa2lwEh0uYXV0aC52MS5NRkFFbnJvbGxTa2lwUmVxdWVzdBoeLmF1dGgudjEuTUZBRW5yb2xsU2tpcFJlc3BvbnNlEksKDE1GQUNoYWxsZW5nZRIcLmF1dGgudjEuTUZBQ2hhbGxlbmdlUmVxdWVzdBodLmF1dGgudjEuTUZBQ2hhbGxlbmdlUmVzcG9uc2USSAoLTUZBVW5lbnJvbGwSGy5hdXRoLnYxLk1GQVVuZW5yb2xsUmVxdWVzdBocLmF1dGgudjEuTUZBVW5lbnJvbGxSZXNwb25zZRJRCg5Gb3Jnb3RQYXNzd29yZBIeLmF1dGgudjEuRm9yZ290UGFzc3dvcmRSZXF1ZXN0Gh8uYXV0aC52MS5Gb3Jnb3RQYXNzd29yZFJlc3BvbnNlEk4KDUV4Y2hhbmdlVG9rZW4SHS5hdXRoLnYxLkV4Y2hhbmdlVG9rZW5SZXF1ZXN0Gh4uYXV0aC52MS5FeGNoYW5nZVRva2VuUmVzcG9uc2USUQoOVXBkYXRlUGFzc3dvcmQSHi5hdXRoLnYxLlVwZGF0ZVBhc3N3b3JkUmVxdWVzdBofLmF1dGgudjEuVXBkYXRlUGFzc3dvcmRSZXNwb25zZRI8CgdTaWduT3V0EhcuYXV0aC52MS5TaWduT3V0UmVxdWVzdBoYLmF1dGgudjEuU2lnbk91dFJlc3BvbnNlElEKDkdldEN1cnJlbnRVc2VyEh4uYXV0aC52MS5HZXRDdXJyZW50VXNlclJlcXVlc3QaHy5hdXRoLnYxLkdldEN1cnJlbnRVc2VyUmVzcG9uc2USTgoNUmVzZXRQYXNzd29yZBIdLmF1dGgudjEuUmVzZXRQYXNzd29yZFJlcXVlc3QaHi5hdXRoLnYxLlJlc2V0UGFzc3dvcmRSZXNwb25zZRJsChdSZWdlbmVyYXRlUmVjb3ZlcnlDb2RlcxInLmF1dGgudjEuUmVnZW5lcmF0ZVJlY292ZXJ5Q29kZXNSZXF1ZXN0GiguYXV0aC52MS5SZWdlbmVyYXRlUmVjb3ZlcnlDb2Rlc1Jlc3BvbnNlEkUKClNldFRhYlBpbnMSGi5hdXRoLnYxLlNldFRhYlBpbnNSZXF1ZXN0GhsuYXV0aC52MS5TZXRUYWJQaW5zUmVzcG9uc2USTgoNUmVjb3JkQXBwT3BlbhIdLmF1dGgudjEuUmVjb3JkQXBwT3BlblJlcXVlc3QaHi5hdXRoLnYxLlJlY29yZEFwcE9wZW5SZXNwb25zZRJjChRQYXNza2V5UmVnaXN0ZXJCZWdpbhIkLmF1dGgudjEuUGFzc2tleVJlZ2lzdGVyQmVnaW5SZXF1ZXN0GiUuYXV0aC52MS5QYXNza2V5UmVnaXN0ZXJCZWdpblJlc3BvbnNlEmYKFVBhc3NrZXlSZWdpc3RlckZpbmlzaBIlLmF1dGgudjEuUGFzc2tleVJlZ2lzdGVyRmluaXNoUmVxdWVzdBomLmF1dGgudjEuUGFzc2tleVJlZ2lzdGVyRmluaXNoUmVzcG9uc2USSwoMTGlzdFBhc3NrZXlzEhwuYXV0aC52MS5MaXN0UGFzc2tleXNSZXF1ZXN0Gh0uYXV0aC52MS5MaXN0UGFzc2tleXNSZXNwb25zZRJOCg1SZW5hbWVQYXNza2V5Eh0uYXV0aC52MS5SZW5hbWVQYXNza2V5UmVxdWVzdBoeLmF1dGgudjEuUmVuYW1lUGFzc2tleVJlc3BvbnNlEk4KDVJlbW92ZVBhc3NrZXkSHS5hdXRoLnYxLlJlbW92ZVBhc3NrZXlSZXF1ZXN0Gh4uYXV0aC52MS5SZW1vdmVQYXNza2V5UmVzcG9uc2USVAoPR2V0UGFzc2tleU9mZmVyEh8uYXV0aC52MS5HZXRQYXNza2V5T2ZmZXJSZXF1ZXN0GiAuYXV0aC52MS5HZXRQYXNza2V5T2ZmZXJSZXNwb25zZRJgChNEaXNtaXNzUGFzc2tleU9mZmVyEiMuYXV0aC52MS5EaXNtaXNzUGFzc2tleU9mZmVyUmVxdWVzdBokLmF1dGgudjEuRGlzbWlzc1Bhc3NrZXlPZmZlclJlc3BvbnNlEl0KElBhc3NrZXlTaWduSW5CZWdpbhIiLmF1dGgudjEuUGFzc2tleVNpZ25JbkJlZ2luUmVxdWVzdBojLmF1dGgudjEuUGFzc2tleVNpZ25JbkJlZ2luUmVzcG9uc2USYAoTUGFzc2tleVNpZ25JbkZpbmlzaBIjLmF1dGgudjEuUGFzc2tleVNpZ25JbkZpbmlzaFJlcXVlc3QaJC5hdXRoLnYxLlBhc3NrZXlTaWduSW5GaW5pc2hSZXNwb25zZRJpChZSZXF1ZXN0UGFzc2tleVJlY292ZXJ5EiYuYXV0aC52MS5SZXF1ZXN0UGFzc2tleVJlY292ZXJ5UmVxdWVzdBonLmF1dGgudjEuUmVxdWVzdFBhc3NrZXlSZWNvdmVyeVJlc3BvbnNlEmYKFVJlZGVlbVBhc3NrZXlSZWNvdmVyeRIlLmF1dGgudjEuUmVkZWVtUGFzc2tleVJlY292ZXJ5UmVxdWVzdBomLmF1dGgudjEuUmVkZWVtUGFzc2tleVJlY292ZXJ5UmVzcG9uc2VCJ1oldG9vbHMueGRvdWJsZXUuY29tL2dlbi9hdXRoL3YxO2F1dGh2MWIGcHJvdG8z");
 
 /**
  * @generated from message auth.v1.SignInRequest
@@ -716,6 +716,62 @@ export const ListPasskeysResponseSchema: GenMessage<ListPasskeysResponse> = /*@_
   messageDesc(file_auth_v1_auth, 36);
 
 /**
+ * @generated from message auth.v1.GetPasskeyOfferRequest
+ */
+export type GetPasskeyOfferRequest = Message<"auth.v1.GetPasskeyOfferRequest"> & {
+};
+
+/**
+ * Describes the message auth.v1.GetPasskeyOfferRequest.
+ * Use `create(GetPasskeyOfferRequestSchema)` to create a new message.
+ */
+export const GetPasskeyOfferRequestSchema: GenMessage<GetPasskeyOfferRequest> = /*@__PURE__*/
+  messageDesc(file_auth_v1_auth, 37);
+
+/**
+ * @generated from message auth.v1.GetPasskeyOfferResponse
+ */
+export type GetPasskeyOfferResponse = Message<"auth.v1.GetPasskeyOfferResponse"> & {
+  /**
+   * @generated from field: bool offer = 1;
+   */
+  offer: boolean;
+};
+
+/**
+ * Describes the message auth.v1.GetPasskeyOfferResponse.
+ * Use `create(GetPasskeyOfferResponseSchema)` to create a new message.
+ */
+export const GetPasskeyOfferResponseSchema: GenMessage<GetPasskeyOfferResponse> = /*@__PURE__*/
+  messageDesc(file_auth_v1_auth, 38);
+
+/**
+ * @generated from message auth.v1.DismissPasskeyOfferRequest
+ */
+export type DismissPasskeyOfferRequest = Message<"auth.v1.DismissPasskeyOfferRequest"> & {
+};
+
+/**
+ * Describes the message auth.v1.DismissPasskeyOfferRequest.
+ * Use `create(DismissPasskeyOfferRequestSchema)` to create a new message.
+ */
+export const DismissPasskeyOfferRequestSchema: GenMessage<DismissPasskeyOfferRequest> = /*@__PURE__*/
+  messageDesc(file_auth_v1_auth, 39);
+
+/**
+ * @generated from message auth.v1.DismissPasskeyOfferResponse
+ */
+export type DismissPasskeyOfferResponse = Message<"auth.v1.DismissPasskeyOfferResponse"> & {
+};
+
+/**
+ * Describes the message auth.v1.DismissPasskeyOfferResponse.
+ * Use `create(DismissPasskeyOfferResponseSchema)` to create a new message.
+ */
+export const DismissPasskeyOfferResponseSchema: GenMessage<DismissPasskeyOfferResponse> = /*@__PURE__*/
+  messageDesc(file_auth_v1_auth, 40);
+
+/**
  * @generated from message auth.v1.RenamePasskeyRequest
  */
 export type RenamePasskeyRequest = Message<"auth.v1.RenamePasskeyRequest"> & {
@@ -735,7 +791,7 @@ export type RenamePasskeyRequest = Message<"auth.v1.RenamePasskeyRequest"> & {
  * Use `create(RenamePasskeyRequestSchema)` to create a new message.
  */
 export const RenamePasskeyRequestSchema: GenMessage<RenamePasskeyRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 37);
+  messageDesc(file_auth_v1_auth, 41);
 
 /**
  * @generated from message auth.v1.RenamePasskeyResponse
@@ -748,7 +804,7 @@ export type RenamePasskeyResponse = Message<"auth.v1.RenamePasskeyResponse"> & {
  * Use `create(RenamePasskeyResponseSchema)` to create a new message.
  */
 export const RenamePasskeyResponseSchema: GenMessage<RenamePasskeyResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 38);
+  messageDesc(file_auth_v1_auth, 42);
 
 /**
  * @generated from message auth.v1.RemovePasskeyRequest
@@ -765,7 +821,7 @@ export type RemovePasskeyRequest = Message<"auth.v1.RemovePasskeyRequest"> & {
  * Use `create(RemovePasskeyRequestSchema)` to create a new message.
  */
 export const RemovePasskeyRequestSchema: GenMessage<RemovePasskeyRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 39);
+  messageDesc(file_auth_v1_auth, 43);
 
 /**
  * @generated from message auth.v1.RemovePasskeyResponse
@@ -778,7 +834,7 @@ export type RemovePasskeyResponse = Message<"auth.v1.RemovePasskeyResponse"> & {
  * Use `create(RemovePasskeyResponseSchema)` to create a new message.
  */
 export const RemovePasskeyResponseSchema: GenMessage<RemovePasskeyResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 40);
+  messageDesc(file_auth_v1_auth, 44);
 
 /**
  * @generated from message auth.v1.PasskeySignInBeginRequest
@@ -791,7 +847,7 @@ export type PasskeySignInBeginRequest = Message<"auth.v1.PasskeySignInBeginReque
  * Use `create(PasskeySignInBeginRequestSchema)` to create a new message.
  */
 export const PasskeySignInBeginRequestSchema: GenMessage<PasskeySignInBeginRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 41);
+  messageDesc(file_auth_v1_auth, 45);
 
 /**
  * @generated from message auth.v1.PasskeySignInBeginResponse
@@ -810,7 +866,7 @@ export type PasskeySignInBeginResponse = Message<"auth.v1.PasskeySignInBeginResp
  * Use `create(PasskeySignInBeginResponseSchema)` to create a new message.
  */
 export const PasskeySignInBeginResponseSchema: GenMessage<PasskeySignInBeginResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 42);
+  messageDesc(file_auth_v1_auth, 46);
 
 /**
  * @generated from message auth.v1.PasskeySignInFinishRequest
@@ -835,7 +891,7 @@ export type PasskeySignInFinishRequest = Message<"auth.v1.PasskeySignInFinishReq
  * Use `create(PasskeySignInFinishRequestSchema)` to create a new message.
  */
 export const PasskeySignInFinishRequestSchema: GenMessage<PasskeySignInFinishRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 43);
+  messageDesc(file_auth_v1_auth, 47);
 
 /**
  * @generated from message auth.v1.PasskeySignInFinishResponse
@@ -848,7 +904,7 @@ export type PasskeySignInFinishResponse = Message<"auth.v1.PasskeySignInFinishRe
  * Use `create(PasskeySignInFinishResponseSchema)` to create a new message.
  */
 export const PasskeySignInFinishResponseSchema: GenMessage<PasskeySignInFinishResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 44);
+  messageDesc(file_auth_v1_auth, 48);
 
 /**
  * @generated from message auth.v1.RequestPasskeyRecoveryRequest
@@ -865,7 +921,7 @@ export type RequestPasskeyRecoveryRequest = Message<"auth.v1.RequestPasskeyRecov
  * Use `create(RequestPasskeyRecoveryRequestSchema)` to create a new message.
  */
 export const RequestPasskeyRecoveryRequestSchema: GenMessage<RequestPasskeyRecoveryRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 45);
+  messageDesc(file_auth_v1_auth, 49);
 
 /**
  * @generated from message auth.v1.RequestPasskeyRecoveryResponse
@@ -878,7 +934,7 @@ export type RequestPasskeyRecoveryResponse = Message<"auth.v1.RequestPasskeyReco
  * Use `create(RequestPasskeyRecoveryResponseSchema)` to create a new message.
  */
 export const RequestPasskeyRecoveryResponseSchema: GenMessage<RequestPasskeyRecoveryResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 46);
+  messageDesc(file_auth_v1_auth, 50);
 
 /**
  * @generated from message auth.v1.RedeemPasskeyRecoveryRequest
@@ -895,7 +951,7 @@ export type RedeemPasskeyRecoveryRequest = Message<"auth.v1.RedeemPasskeyRecover
  * Use `create(RedeemPasskeyRecoveryRequestSchema)` to create a new message.
  */
 export const RedeemPasskeyRecoveryRequestSchema: GenMessage<RedeemPasskeyRecoveryRequest> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 47);
+  messageDesc(file_auth_v1_auth, 51);
 
 /**
  * @generated from message auth.v1.RedeemPasskeyRecoveryResponse
@@ -908,7 +964,7 @@ export type RedeemPasskeyRecoveryResponse = Message<"auth.v1.RedeemPasskeyRecove
  * Use `create(RedeemPasskeyRecoveryResponseSchema)` to create a new message.
  */
 export const RedeemPasskeyRecoveryResponseSchema: GenMessage<RedeemPasskeyRecoveryResponse> = /*@__PURE__*/
-  messageDesc(file_auth_v1_auth, 48);
+  messageDesc(file_auth_v1_auth, 52);
 
 /**
  * @generated from service auth.v1.AuthService
@@ -1076,6 +1132,25 @@ export const AuthService: GenService<{
     methodKind: "unary";
     input: typeof RemovePasskeyRequestSchema;
     output: typeof RemovePasskeyResponseSchema;
+  },
+  /**
+   * The web asks after a password sign-in whether to offer a first passkey:
+   * none yet, not snoozed, fewer than 3 dismissals. "Not now" snoozes 30 days.
+   *
+   * @generated from rpc auth.v1.AuthService.GetPasskeyOffer
+   */
+  getPasskeyOffer: {
+    methodKind: "unary";
+    input: typeof GetPasskeyOfferRequestSchema;
+    output: typeof GetPasskeyOfferResponseSchema;
+  },
+  /**
+   * @generated from rpc auth.v1.AuthService.DismissPasskeyOffer
+   */
+  dismissPasskeyOffer: {
+    methodKind: "unary";
+    input: typeof DismissPasskeyOfferRequestSchema;
+    output: typeof DismissPasskeyOfferResponseSchema;
   },
   /**
    * Signing in with a discoverable passkey issues a session directly and
