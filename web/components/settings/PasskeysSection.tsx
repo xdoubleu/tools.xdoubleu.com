@@ -3,7 +3,6 @@ import { Code, ConnectError } from '@connectrpc/connect'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/dialog'
-import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { SettingsSection } from '@/components/ui/settings-section'
 import { EmptyState } from '@/components/ui/states'
@@ -30,7 +29,6 @@ export function PasskeysSection() {
   const signOut = useSignOut()
   const router = useRouter()
 
-  const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [needsReauth, setNeedsReauth] = useState(false)
@@ -61,10 +59,7 @@ export function PasskeysSection() {
     }
   }
 
-  const add = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (await run(() => register(name.trim()), 'Could not add the passkey.')) setName('')
-  }
+  const add = () => void run(() => register(), 'Could not add the passkey.')
 
   const saveName = async () => {
     if (!editing) return
@@ -162,21 +157,9 @@ export function PasskeysSection() {
       )}
 
       {passkeysSupported() ? (
-        <form onSubmit={add} className="space-y-3">
-          <Field label="Passkey name" htmlFor="passkey_name">
-            <Input
-              id="passkey_name"
-              placeholder="e.g. Laptop"
-              maxLength={64}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-          </Field>
-          <Button type="submit" disabled={busy || !name.trim()}>
-            {busy ? 'Waiting…' : 'Add a passkey'}
-          </Button>
-        </form>
+        <Button onClick={add} disabled={busy}>
+          {busy ? 'Waiting…' : 'Add a passkey'}
+        </Button>
       ) : (
         <p className="text-sm text-muted">This browser can&apos;t create passkeys.</p>
       )}

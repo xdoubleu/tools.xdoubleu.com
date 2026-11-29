@@ -620,6 +620,9 @@ export type PasskeyRegisterFinishRequest = Message<"auth.v1.PasskeyRegisterFinis
   credentialJson: string;
 
   /**
+   * Optional: empty names the passkey after its authenticator (AAGUID), else
+   * the browser and OS from the User-Agent.
+   *
    * @generated from field: string name = 2;
    */
   name: string;
