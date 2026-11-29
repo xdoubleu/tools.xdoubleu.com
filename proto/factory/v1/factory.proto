@@ -508,7 +508,6 @@ message StopChatResponse {
   Chat chat = 1;
 }
 
-// Newest first.
 // Attaches a repo to an open chat that has none.
 message AttachChatRepoRequest {
   string id = 1;
@@ -518,6 +517,7 @@ message AttachChatRepoResponse {
   Chat chat = 1;
 }
 
+// Newest first.
 message ListChatsRequest {
   bool active_only = 1;
 }
