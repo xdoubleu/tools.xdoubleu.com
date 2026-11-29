@@ -31,7 +31,7 @@ func viewName(v models.View) string {
 
 const taskColumns = `
 	t.id::text, COALESCE(t.project_id::text, ''), t.title, t.description,
-	t.due_date, t.priority, t.completed_at IS NOT NULL`
+	t.due_date, t.priority, t.completed_at IS NOT NULL, t.deadline, t.recur_rule`
 
 func scanTasks(rows pgx.Rows) ([]models.Task, error) {
 	var tasks []models.Task
@@ -39,7 +39,7 @@ func scanTasks(rows pgx.Rows) ([]models.Task, error) {
 		var t models.Task
 		if err := rows.Scan(
 			&t.ID, &t.ProjectID, &t.Title, &t.Description,
-			&t.DueDate, &t.Priority, &t.Done,
+			&t.DueDate, &t.Priority, &t.Done, &t.Deadline, &t.RecurRule,
 		); err != nil {
 			return nil, err
 		}
@@ -261,16 +261,17 @@ func (r *Repository) CreateTask(
 		var taskID uuid.UUID
 		err := q.QueryRow(ctx, `
 			INSERT INTO todos.tasks AS t (
-				id, owner_user_id, project_id, title, description, due_date, priority
+				id, owner_user_id, project_id, title, description, due_date, priority,
+				deadline, recur_rule
 			)
 			VALUES (
-				COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7
+				COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9
 			)
 			ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id
 				WHERE t.owner_user_id = EXCLUDED.owner_user_id
 			RETURNING id`,
 			id, userID, in.ProjectID, in.Title, in.Description, in.DueDate,
-			in.Priority,
+			in.Priority, in.Deadline, in.RecurRule,
 		).Scan(&taskID)
 		if err != nil {
 			return models.Task{}, err
@@ -295,10 +296,10 @@ func (r *Repository) UpdateTask(
 		result, err := q.Exec(ctx, `
 			UPDATE todos.tasks
 			SET project_id = $3, title = $4, description = $5, due_date = $6,
-				priority = $7, updated_at = now()
+				priority = $7, deadline = $8, recur_rule = $9, updated_at = now()
 			WHERE id = $1 AND owner_user_id = $2`,
 			id, userID, in.ProjectID, in.Title, in.Description, in.DueDate,
-			in.Priority,
+			in.Priority, in.Deadline, in.RecurRule,
 		)
 		if err != nil {
 			return models.Task{}, err

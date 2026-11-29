@@ -24,6 +24,8 @@ message Task {
   bool     done               = 7;
   repeated string label_ids   = 8;
   repeated Subtask subtasks   = 9;
+  string   deadline           = 10;
+  string   recur              = 11;
 }
 
 message Project {
@@ -71,6 +73,8 @@ message CreateTaskRequest {
   string   due_date         = 5;
   int32    priority         = 6;
   repeated string label_ids = 7;
+  string   deadline         = 8;
+  string   recur            = 9;
 }
 message CreateTaskResponse { Task task = 1; }
 
@@ -83,6 +87,8 @@ message UpdateTaskRequest {
   string   due_date         = 5;
   int32    priority         = 6;
   repeated string label_ids = 7;
+  string   deadline         = 8;
+  string   recur            = 9;
 }
 message UpdateTaskResponse { Task task = 1; }
 
@@ -91,6 +97,30 @@ message SetTaskDoneRequest {
   bool   done = 2;
 }
 message SetTaskDoneResponse { Task task = 1; }
+
+// QuickAdd reads shortcuts from raw text: #project, @label, p1-p4 (p1 most
+// urgent), !deadline, a natural-language date and "every …" recurrence. Unknown
+// projects and labels are created. today is the caller's local date.
+message QuickAddRequest {
+  string text  = 1;
+  string today = 2;
+}
+message QuickAddResponse { Task task = 1; }
+
+// ParseQuickAdd previews QuickAdd without storing anything.
+message ParseQuickAddRequest {
+  string text  = 1;
+  string today = 2;
+}
+message ParseQuickAddResponse {
+  string title              = 1;
+  string project            = 2;
+  repeated string labels    = 3;
+  int32  priority           = 4;
+  string due_date           = 5;
+  string deadline           = 6;
+  string recur              = 7;
+}
 
 message DeleteTaskRequest  { string id = 1; }
 message DeleteTaskResponse {}
@@ -166,6 +196,8 @@ service TodosService {
   rpc UpdateTask  (UpdateTaskRequest)  returns (UpdateTaskResponse);
   rpc SetTaskDone (SetTaskDoneRequest) returns (SetTaskDoneResponse);
   rpc DeleteTask  (DeleteTaskRequest)  returns (DeleteTaskResponse);
+  rpc QuickAdd    (QuickAddRequest)    returns (QuickAddResponse);
+  rpc ParseQuickAdd (ParseQuickAddRequest) returns (ParseQuickAddResponse);
 
   rpc CreateSubtask (CreateSubtaskRequest) returns (CreateSubtaskResponse);
   rpc UpdateSubtask (UpdateSubtaskRequest) returns (UpdateSubtaskResponse);

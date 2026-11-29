@@ -76,7 +76,7 @@ func parseDate(field, raw string) (*time.Time, error) {
 }
 
 func taskInput(
-	title, description, projectID, dueDate string,
+	title, description, projectID, dueDate, deadline, recur string,
 	priority int32,
 	labelIDs []string,
 ) (models.TaskInput, error) {
@@ -85,6 +85,10 @@ func taskInput(
 		return models.TaskInput{}, err
 	}
 	due, err := parseDate("due date", dueDate)
+	if err != nil {
+		return models.TaskInput{}, err
+	}
+	dl, err := parseDate("deadline", deadline)
 	if err != nil {
 		return models.TaskInput{}, err
 	}
@@ -99,6 +103,8 @@ func taskInput(
 		Description: description,
 		ProjectID:   project,
 		DueDate:     due,
+		Deadline:    dl,
+		RecurRule:   recur,
 		Priority:    int(priority),
 		LabelIDs:    labels,
 	}, nil
@@ -109,10 +115,7 @@ func taskToProto(t models.Task) *todosv1.Task {
 	for i, s := range t.Subtasks {
 		subtasks[i] = subtaskToProto(s)
 	}
-	due := ""
-	if t.DueDate != nil {
-		due = t.DueDate.Format(dateLayout)
-	}
+	due, deadline := formatDate(t.DueDate), formatDate(t.Deadline)
 	return &todosv1.Task{
 		Id:          t.ID,
 		Title:       t.Title,
@@ -123,7 +126,16 @@ func taskToProto(t models.Task) *todosv1.Task {
 		Done:        t.Done,
 		LabelIds:    t.LabelIDs,
 		Subtasks:    subtasks,
+		Deadline:    deadline,
+		Recur:       services.FormatRecur(t.RecurRule),
 	}
+}
+
+func formatDate(d *time.Time) string {
+	if d == nil {
+		return ""
+	}
+	return d.Format(dateLayout)
 }
 
 func subtaskToProto(s models.Subtask) *todosv1.Subtask {
@@ -220,7 +232,8 @@ func (h *Handler) CreateTask(
 		return nil, err
 	}
 	in, err := taskInput(
-		req.Title, req.Description, req.ProjectId, req.DueDate, req.Priority, req.LabelIds,
+		req.Title, req.Description, req.ProjectId, req.DueDate, req.Deadline,
+		req.Recur, req.Priority, req.LabelIds,
 	)
 	if err != nil {
 		return nil, err
@@ -245,7 +258,8 @@ func (h *Handler) UpdateTask(
 		return nil, err
 	}
 	in, err := taskInput(
-		req.Title, req.Description, req.ProjectId, req.DueDate, req.Priority, req.LabelIds,
+		req.Title, req.Description, req.ProjectId, req.DueDate, req.Deadline,
+		req.Recur, req.Priority, req.LabelIds,
 	)
 	if err != nil {
 		return nil, err
@@ -352,4 +366,55 @@ func (h *Handler) DeleteSubtask(
 		return nil, mapError(err)
 	}
 	return &todosv1.DeleteSubtaskResponse{}, nil
+}
+
+func (h *Handler) QuickAdd(
+	ctx context.Context,
+	req *todosv1.QuickAddRequest,
+) (*todosv1.QuickAddResponse, error) {
+	userID, err := callerID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	today, err := parseToday(req.Today)
+	if err != nil {
+		return nil, err
+	}
+	t, err := h.todos.QuickAdd(ctx, userID, req.Text, today)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &todosv1.QuickAddResponse{Task: taskToProto(t)}, nil
+}
+
+func (h *Handler) ParseQuickAdd(
+	ctx context.Context,
+	req *todosv1.ParseQuickAddRequest,
+) (*todosv1.ParseQuickAddResponse, error) {
+	if _, err := callerID(ctx); err != nil {
+		return nil, err
+	}
+	today, err := parseToday(req.Today)
+	if err != nil {
+		return nil, err
+	}
+	p := h.todos.ParseQuickAdd(req.Text, today)
+	return &todosv1.ParseQuickAddResponse{
+		Title:    p.Title,
+		Project:  p.Project,
+		Labels:   p.Labels,
+		Priority: int32(p.Priority), //nolint:gosec //bounded by MaxPriority
+		DueDate:  formatDate(p.Due),
+		Deadline: formatDate(p.Deadline),
+		Recur:    services.FormatRecur(p.RecurRule),
+	}, nil
+}
+
+// parseToday reads the caller's local date; empty gives the zero time.
+func parseToday(raw string) (time.Time, error) {
+	d, err := parseDate("today", raw)
+	if err != nil || d == nil {
+		return time.Time{}, err
+	}
+	return *d, nil
 }

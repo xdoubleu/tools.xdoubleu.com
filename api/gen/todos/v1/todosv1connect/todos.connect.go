@@ -36,6 +36,10 @@ const (
 	TodosServiceSetTaskDoneProcedure = "/todos.v1.TodosService/SetTaskDone"
 	// TodosServiceDeleteTaskProcedure is the procedure name of the TodosService's DeleteTask RPC.
 	TodosServiceDeleteTaskProcedure = "/todos.v1.TodosService/DeleteTask"
+	// TodosServiceQuickAddProcedure is the procedure name of the TodosService's QuickAdd RPC.
+	TodosServiceQuickAddProcedure = "/todos.v1.TodosService/QuickAdd"
+	// TodosServiceParseQuickAddProcedure is the procedure name of the TodosService's ParseQuickAdd RPC.
+	TodosServiceParseQuickAddProcedure = "/todos.v1.TodosService/ParseQuickAdd"
 	// TodosServiceCreateSubtaskProcedure is the procedure name of the TodosService's CreateSubtask RPC.
 	TodosServiceCreateSubtaskProcedure = "/todos.v1.TodosService/CreateSubtask"
 	// TodosServiceUpdateSubtaskProcedure is the procedure name of the TodosService's UpdateSubtask RPC.
@@ -101,6 +105,20 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_todos_v1_todos_proto.Services().ByName("TodosService").Methods().ByName("DeleteTask"),
 			Procedure:  TodosServiceDeleteTaskProcedure,
+		}
+	})
+	todosServiceQuickAddSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_todos_v1_todos_proto.Services().ByName("TodosService").Methods().ByName("QuickAdd"),
+			Procedure:  TodosServiceQuickAddProcedure,
+		}
+	})
+	todosServiceParseQuickAddSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_todos_v1_todos_proto.Services().ByName("TodosService").Methods().ByName("ParseQuickAdd"),
+			Procedure:  TodosServiceParseQuickAddProcedure,
 		}
 	})
 	todosServiceCreateSubtaskSpec = sync.OnceValue(func() connect.Spec {
@@ -190,6 +208,8 @@ type TodosServiceClient interface {
 	UpdateTask(context.Context, *v1.UpdateTaskRequest) (*v1.UpdateTaskResponse, error)
 	SetTaskDone(context.Context, *v1.SetTaskDoneRequest) (*v1.SetTaskDoneResponse, error)
 	DeleteTask(context.Context, *v1.DeleteTaskRequest) (*v1.DeleteTaskResponse, error)
+	QuickAdd(context.Context, *v1.QuickAddRequest) (*v1.QuickAddResponse, error)
+	ParseQuickAdd(context.Context, *v1.ParseQuickAddRequest) (*v1.ParseQuickAddResponse, error)
 	CreateSubtask(context.Context, *v1.CreateSubtaskRequest) (*v1.CreateSubtaskResponse, error)
 	UpdateSubtask(context.Context, *v1.UpdateSubtaskRequest) (*v1.UpdateSubtaskResponse, error)
 	DeleteSubtask(context.Context, *v1.DeleteSubtaskRequest) (*v1.DeleteSubtaskResponse, error)
@@ -217,6 +237,8 @@ type TodosServiceHandler interface {
 	UpdateTask(context.Context, *v1.UpdateTaskRequest) (*v1.UpdateTaskResponse, error)
 	SetTaskDone(context.Context, *v1.SetTaskDoneRequest) (*v1.SetTaskDoneResponse, error)
 	DeleteTask(context.Context, *v1.DeleteTaskRequest) (*v1.DeleteTaskResponse, error)
+	QuickAdd(context.Context, *v1.QuickAddRequest) (*v1.QuickAddResponse, error)
+	ParseQuickAdd(context.Context, *v1.ParseQuickAddRequest) (*v1.ParseQuickAddResponse, error)
 	CreateSubtask(context.Context, *v1.CreateSubtaskRequest) (*v1.CreateSubtaskResponse, error)
 	UpdateSubtask(context.Context, *v1.UpdateSubtaskRequest) (*v1.UpdateSubtaskResponse, error)
 	DeleteSubtask(context.Context, *v1.DeleteSubtaskRequest) (*v1.DeleteSubtaskResponse, error)
@@ -240,6 +262,8 @@ func RegisterTodosServiceHandler(server *connect.Server, svc TodosServiceHandler
 		connect.Method{Spec: todosServiceUpdateTaskSpec(), Handler: adapter.updateTask},
 		connect.Method{Spec: todosServiceSetTaskDoneSpec(), Handler: adapter.setTaskDone},
 		connect.Method{Spec: todosServiceDeleteTaskSpec(), Handler: adapter.deleteTask},
+		connect.Method{Spec: todosServiceQuickAddSpec(), Handler: adapter.quickAdd},
+		connect.Method{Spec: todosServiceParseQuickAddSpec(), Handler: adapter.parseQuickAdd},
 		connect.Method{Spec: todosServiceCreateSubtaskSpec(), Handler: adapter.createSubtask},
 		connect.Method{Spec: todosServiceUpdateSubtaskSpec(), Handler: adapter.updateSubtask},
 		connect.Method{Spec: todosServiceDeleteSubtaskSpec(), Handler: adapter.deleteSubtask},
@@ -279,6 +303,14 @@ func (UnimplementedTodosServiceHandler) SetTaskDone(context.Context, *v1.SetTask
 
 func (UnimplementedTodosServiceHandler) DeleteTask(context.Context, *v1.DeleteTaskRequest) (*v1.DeleteTaskResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "todos.v1.TodosService.DeleteTask is not implemented")
+}
+
+func (UnimplementedTodosServiceHandler) QuickAdd(context.Context, *v1.QuickAddRequest) (*v1.QuickAddResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "todos.v1.TodosService.QuickAdd is not implemented")
+}
+
+func (UnimplementedTodosServiceHandler) ParseQuickAdd(context.Context, *v1.ParseQuickAddRequest) (*v1.ParseQuickAddResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "todos.v1.TodosService.ParseQuickAdd is not implemented")
 }
 
 func (UnimplementedTodosServiceHandler) CreateSubtask(context.Context, *v1.CreateSubtaskRequest) (*v1.CreateSubtaskResponse, error) {
@@ -372,6 +404,22 @@ func (c *todosServiceClient) SetTaskDone(ctx context.Context, req *v1.SetTaskDon
 func (c *todosServiceClient) DeleteTask(ctx context.Context, req *v1.DeleteTaskRequest) (*v1.DeleteTaskResponse, error) {
 	var res v1.DeleteTaskResponse
 	if err := c.client.CallUnary(ctx, todosServiceDeleteTaskSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *todosServiceClient) QuickAdd(ctx context.Context, req *v1.QuickAddRequest) (*v1.QuickAddResponse, error) {
+	var res v1.QuickAddResponse
+	if err := c.client.CallUnary(ctx, todosServiceQuickAddSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *todosServiceClient) ParseQuickAdd(ctx context.Context, req *v1.ParseQuickAddRequest) (*v1.ParseQuickAddResponse, error) {
+	var res v1.ParseQuickAddResponse
+	if err := c.client.CallUnary(ctx, todosServiceParseQuickAddSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -533,6 +581,30 @@ func (h todosServiceHandler) deleteTask(ctx context.Context, _ connect.Spec, str
 		return err
 	}
 	res, err := h.svc.DeleteTask(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h todosServiceHandler) quickAdd(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.QuickAddRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.QuickAdd(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h todosServiceHandler) parseQuickAdd(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ParseQuickAddRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ParseQuickAdd(ctx, &req)
 	if err != nil {
 		return err
 	}
