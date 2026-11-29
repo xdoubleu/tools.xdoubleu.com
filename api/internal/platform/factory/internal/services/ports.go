@@ -57,6 +57,9 @@ type TaskStore interface {
 		id uuid.UUID,
 		status models.Status,
 	) (*models.Task, error)
+	// ClaimReporterNotice atomically marks the reporter of a Done task as told
+	// and returns them; false when there is none or they were already told.
+	ClaimReporterNotice(ctx context.Context, id uuid.UUID) (string, bool, error)
 	// SetReporter records the user whose report filed the task.
 	SetReporter(ctx context.Context, id uuid.UUID, userID string) error
 	NextReady(ctx context.Context) (*models.PickupCandidate, error)
