@@ -117,6 +117,12 @@ export const swrKeys = {
   moviesTitle: (id: string, shared = false) => `/movies/title/${id}${shared ? '/shared' : ''}`,
   moviesStats: (shared = false) => `/movies/stats${shared ? '/shared' : ''}`,
 
+  todosTasks: (view: string, projectId: string, labelId: string, today: string) =>
+    ['/todos/tasks', view, projectId, labelId, today] as const,
+  todosProjects: '/todos/projects',
+  todosLabels: '/todos/labels',
+  todosParse: (text: string, today: string) => ['/todos/parse', text, today] as const,
+
   factoryTasks: '/factory/tasks',
   factoryRepos: '/factory/repos',
   factoryRunners: '/factory/runners',

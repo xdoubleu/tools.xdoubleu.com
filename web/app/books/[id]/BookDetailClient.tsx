@@ -27,6 +27,7 @@ import { Card } from '@/components/ui/card'
 import { PageContainer } from '@/components/ui/page-container'
 import { DetailHeader } from '@/components/ui/detail-header'
 import { SectionHeading } from '@/components/ui/section-heading'
+import { originLabel, parseFrom } from '@/lib/origin'
 import { seriesHref, seriesLabel } from '@/lib/books/series'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { swrKeys } from '@/lib/swrKeys'
@@ -65,12 +66,15 @@ export default function BookDetailClient({ id }: { id: string }) {
     return Array.from(seen).sort()
   }, [data])
 
+  const from = parseFrom(searchParams.get('from'))
   const breadcrumbItems: BreadcrumbItem[] = [
     { label: 'Books', href: '/books/library' },
-    {
-      label: 'Library',
-      href: query ? `/books/library?q=${encodeURIComponent(query)}` : '/books/library'
-    },
+    from
+      ? { label: originLabel(from), href: from }
+      : {
+          label: 'Library',
+          href: query ? `/books/library?q=${encodeURIComponent(query)}` : '/books/library'
+        },
     { label: book?.title ?? 'Book' }
   ]
 
