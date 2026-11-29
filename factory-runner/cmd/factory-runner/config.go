@@ -16,7 +16,7 @@ import (
 var errConfigUsage = errors.New(
 	"usage: factory-runner config show | mode off|claude | server <url> | " +
 		"repos add|remove <owner/name> | repos list | image <ref> | max-jobs <n> | " +
-		"on-limit wait|fallback | fallback-model <openrouter-model-id>|none | " +
+		"on-limit wait|fallback|routines | fallback-model <openrouter-model-id>|none | " +
 		"data|gocache|npmcache <dir> | bot-email <address> | " +
 		"secret claude|openrouter",
 )

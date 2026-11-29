@@ -133,6 +133,24 @@ func TestWaitMeansOverflowOffAndFallbackMeansAutoOnTheConfiguredModel(t *testing
 	}
 }
 
+func TestOnLimitRoutinesFallsBackForRoutinesOnly(t *testing.T) {
+	for name, tc := range map[string]struct {
+		job      *runner.ClaimedJob
+		overflow string
+	}{
+		"a routine": {newRoutineJob(), session.OverflowAuto},
+		"a task":    {newJob(), session.OverflowOff},
+	} {
+		t.Run(name, func(t *testing.T) {
+			env, fake := sessionEnv(t, runner.OnLimitRoutines, "m/x", tc.job)
+			_, err := env.runner.Next(context.Background())
+			require.NoError(t, err)
+			require.Len(t, fake.reqs, 1)
+			assert.Equal(t, tc.overflow, fake.reqs[0].Overflow)
+		})
+	}
+}
+
 func TestAReplyResumesItsSessionAndNeverFallsBack(t *testing.T) {
 	job := newJob()
 	job.ResumeSessionID = "sess-1"
