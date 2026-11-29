@@ -175,6 +175,8 @@ message PasskeyRegisterFinishRequest {
   // JSON of the credential navigator.credentials.create() returned
   // (RegistrationResponseJSON).
   string credential_json = 1;
+  // Optional: empty names the passkey after its authenticator (AAGUID), else
+  // the browser and OS from the User-Agent.
   string name = 2;
 }
 

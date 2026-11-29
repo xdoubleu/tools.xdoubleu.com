@@ -219,13 +219,14 @@ func (service *LocalService) BeginPasskeyRegistration(
 
 // FinishPasskeyRegistration verifies the authenticator's response against the
 // user's pending challenge, the relying party and the origin, then stores the
-// credential under name. The challenge is single-use.
+// credential under name; an empty name is derived from the authenticator or
+// userAgent. The challenge is single-use.
 func (service *LocalService) FinishPasskeyRegistration(
 	ctx context.Context,
-	accessToken, name string,
+	accessToken, name, userAgent string,
 	response []byte,
 ) (*Passkey, error) {
-	name, err := cleanPasskeyName(name)
+	name, err := registrationName(name)
 	if err != nil {
 		return nil, err
 	}
@@ -236,6 +237,9 @@ func (service *LocalService) FinishPasskeyRegistration(
 	cred, err := service.verifyPasskeyRegistration(ctx, user, response)
 	if err != nil {
 		return nil, err
+	}
+	if name == "" {
+		name = defaultPasskeyName(cred.Authenticator.AAGUID, userAgent)
 	}
 	return service.usersStore.CreatePasskey(ctx, user.id, name, *cred)
 }
@@ -350,6 +354,14 @@ func (service *LocalService) DismissPasskeyOffer(
 	return service.usersStore.DismissPasskeyOffer(
 		ctx, user.id, time.Now().Add(passkeyOfferSnooze),
 	)
+}
+
+// registrationName validates an optional name: empty is allowed.
+func registrationName(name string) (string, error) {
+	if strings.TrimSpace(name) == "" {
+		return "", nil
+	}
+	return cleanPasskeyName(name)
 }
 
 func cleanPasskeyName(name string) (string, error) {

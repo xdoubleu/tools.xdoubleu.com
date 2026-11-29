@@ -59,17 +59,14 @@ describe('PasskeysSection', () => {
     expect(screen.getByText('No passkeys yet.')).toBeInTheDocument()
   })
 
-  it('adds a passkey under the typed name and refreshes the list', async () => {
+  it('adds a passkey without asking for a name and refreshes the list', async () => {
     render(<PasskeysSection />)
-    const add = screen.getByRole('button', { name: 'Add a passkey' })
-    expect(add).toBeDisabled()
+    expect(screen.queryByLabelText('Passkey name')).toBeNull()
 
-    fireEvent.change(screen.getByLabelText('Passkey name'), { target: { value: ' Phone ' } })
-    fireEvent.click(add)
+    fireEvent.click(screen.getByRole('button', { name: 'Add a passkey' }))
 
-    await waitFor(() => expect(mockRegister).toHaveBeenCalledWith('Phone'))
+    await waitFor(() => expect(mockRegister).toHaveBeenCalledWith())
     await waitFor(() => expect(mockMutate).toHaveBeenCalled())
-    await waitFor(() => expect(screen.getByLabelText('Passkey name')).toHaveValue(''))
   })
 
   it('offers no add form when the browser lacks passkeys', () => {
@@ -84,7 +81,6 @@ describe('PasskeysSection', () => {
     mockSignOut.mockResolvedValue(undefined)
 
     render(<PasskeysSection />)
-    fireEvent.change(screen.getByLabelText('Passkey name'), { target: { value: 'Phone' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add a passkey' }))
 
     fireEvent.click(await screen.findByRole('button', { name: 'Sign in again' }))
@@ -94,12 +90,9 @@ describe('PasskeysSection', () => {
 
   it('shows the server message, a cancelled prompt, or a generic failure', async () => {
     render(<PasskeysSection />)
-    const type = () =>
-      fireEvent.change(screen.getByLabelText('Passkey name'), { target: { value: 'Phone' } })
     const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Add a passkey' }))
 
     mockRegister.mockRejectedValueOnce(new ConnectError('bad name', Code.InvalidArgument))
-    type()
     submit()
     expect(await screen.findByText('bad name')).toBeInTheDocument()
 

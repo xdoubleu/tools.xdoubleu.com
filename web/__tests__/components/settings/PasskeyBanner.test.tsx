@@ -25,7 +25,6 @@ describe('PasskeyBanner', () => {
   it('nudges an account without passkeys', () => {
     render(<PasskeyBanner />)
     expect(screen.getByText('Add a passkey to sign in faster and safer')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Add one' })).toHaveAttribute('href', '#passkey_name')
   })
 
   it('stays hidden while loading, with a passkey, or where passkeys are unsupported', () => {

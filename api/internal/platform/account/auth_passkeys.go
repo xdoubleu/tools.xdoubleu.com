@@ -96,8 +96,10 @@ func (h *authConnectHandler) PasskeyRegisterFinish(
 	if h.app.Auth.IsRecoverySession(token) {
 		return h.finishRecoveryRegistration(ctx, token, req)
 	}
+	info, _ := connect.CallInfoForServerContext(ctx)
 	passkey, err := h.app.Auth.FinishPasskeyRegistration(
-		ctx, token, req.Name, []byte(req.CredentialJson),
+		ctx, token, req.Name, info.RequestHeader().Get("User-Agent"),
+		[]byte(req.CredentialJson),
 	)
 	if err != nil {
 		return nil, passkeyError(err)
@@ -293,7 +295,8 @@ func (h *authConnectHandler) finishRecoveryRegistration(
 	info, _ := connect.CallInfoForServerContext(ctx)
 	auth := h.app.Auth
 	passkey, accessToken, refreshToken, err := auth.FinishRecoveryPasskeyRegistration(
-		ctx, peerIP(info), token, req.Name, []byte(req.CredentialJson),
+		ctx, peerIP(info), token, req.Name, info.RequestHeader().Get("User-Agent"),
+		[]byte(req.CredentialJson),
 	)
 	if err != nil {
 		return nil, passkeyError(err)

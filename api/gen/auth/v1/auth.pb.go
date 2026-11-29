@@ -1471,9 +1471,11 @@ type PasskeyRegisterFinishRequest struct {
 	// JSON of the credential navigator.credentials.create() returned
 	// (RegistrationResponseJSON).
 	CredentialJson string `protobuf:"bytes,1,opt,name=credential_json,json=credentialJson,proto3" json:"credential_json,omitempty"`
-	Name           string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Optional: empty names the passkey after its authenticator (AAGUID), else
+	// the browser and OS from the User-Agent.
+	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PasskeyRegisterFinishRequest) Reset() {

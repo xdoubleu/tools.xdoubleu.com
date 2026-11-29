@@ -22,9 +22,6 @@ export function PasskeyBanner() {
   return (
     <Alert tone="info" className="flex flex-wrap items-center gap-2">
       <p className="min-w-0 flex-1">Add a passkey to sign in faster and safer</p>
-      <Button asChild variant="secondary" size="sm">
-        <a href="#passkey_name">Add one</a>
-      </Button>
       <Button variant="ghost" size="sm" onClick={dismiss}>
         Dismiss
       </Button>

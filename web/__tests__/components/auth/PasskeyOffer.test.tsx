@@ -25,7 +25,7 @@ describe('PasskeyOffer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create passkey' }))
 
     await waitFor(() => expect(onDone).toHaveBeenCalled())
-    expect(mockRegister).toHaveBeenCalledWith(expect.stringMatching(/^Passkey \d{4}-\d{2}-\d{2}$/))
+    expect(mockRegister).toHaveBeenCalledWith()
     expect(mockDismiss).not.toHaveBeenCalled()
   })
 

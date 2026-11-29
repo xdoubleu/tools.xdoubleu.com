@@ -6,11 +6,6 @@ import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { useDismissPasskeyOffer, useRegisterPasskey } from '@/hooks/useAuth'
 
-/** Passkey names are required until the server names them; the date tells devices apart and can be renamed in settings. */
-function defaultPasskeyName() {
-  return `Passkey ${new Date().toISOString().slice(0, 10)}`
-}
-
 /** Offered once after a password sign-in. Never forced: "Not now" snoozes it and either button continues to `onDone`. */
 export function PasskeyOffer({ onDone }: { onDone: () => void }) {
   const register = useRegisterPasskey()
@@ -22,7 +17,7 @@ export function PasskeyOffer({ onDone }: { onDone: () => void }) {
     setBusy(true)
     setError('')
     try {
-      await register(defaultPasskeyName())
+      await register()
       onDone()
     } catch (err) {
       const cancelled = err instanceof DOMException && err.name === 'NotAllowedError'

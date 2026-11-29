@@ -5,15 +5,13 @@ import { ConnectError } from '@connectrpc/connect'
 import { passkeysSupported, useRedeemPasskeyRecovery, useRegisterPasskey } from '@/hooks/useAuth'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
-import { Field } from '@/components/ui/field'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 
 type State = 'opening' | 'form' | 'invalid'
 
-/** Opens the emailed link, then asks for a name and creates the passkey that ends the recovery. */
+/** Opens the emailed link, then creates the passkey that ends the recovery. */
 export default function RecoverCompletePage() {
   const redeem = useRedeemPasskeyRecovery()
   const register = useRegisterPasskey()
@@ -21,7 +19,6 @@ export default function RecoverCompletePage() {
   const token = useSearchParams().get('token')
 
   const [state, setState] = useState<State>(token ? 'opening' : 'invalid')
-  const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // The link works once: don't spend it twice when effects run again.
@@ -44,7 +41,7 @@ export default function RecoverCompletePage() {
     setBusy(true)
     setError(null)
     try {
-      await register(name.trim())
+      await register()
       router.replace('/')
     } catch (err) {
       if (err instanceof ConnectError) {
@@ -78,17 +75,6 @@ export default function RecoverCompletePage() {
             {!passkeysSupported() && (
               <Alert tone="warn">This browser can&apos;t create passkeys. Try another one.</Alert>
             )}
-            <Field label="Passkey name" htmlFor="passkey_name">
-              <Input
-                id="passkey_name"
-                maxLength={64}
-                placeholder="e.g. My phone"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-            </Field>
-
             {error && <Alert tone="danger">{error}</Alert>}
 
             <Button type="submit" disabled={busy || !passkeysSupported()} className="w-full">

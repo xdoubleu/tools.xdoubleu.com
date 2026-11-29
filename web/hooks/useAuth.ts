@@ -131,10 +131,10 @@ export function passkeysSupported(): boolean {
   )
 }
 
-/** Creates a passkey: the server's challenge, the authenticator prompt, then the server's verification. */
+/** Creates a passkey: the server's challenge, the authenticator prompt, then the server's verification. The server names it. */
 export function useRegisterPasskey() {
   const client = createServiceClient(AuthService)
-  return async (name: string) => {
+  return async () => {
     const { optionsJson } = await client.passkeyRegisterBegin({})
     const credential = await navigator.credentials.create({
       publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(JSON.parse(optionsJson))
@@ -142,7 +142,6 @@ export function useRegisterPasskey() {
     if (!(credential instanceof PublicKeyCredential)) throw new Error('No passkey was created.')
     return (
       await client.passkeyRegisterFinish({
-        name,
         credentialJson: JSON.stringify(credential.toJSON())
       })
     ).passkey
