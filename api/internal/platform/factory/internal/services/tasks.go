@@ -389,15 +389,23 @@ func (s *TaskService) Comment(
 	return s.repo.AddComment(ctx, id, actor.String(), body)
 }
 
-// hasNoSlices reports whether no task is yet "Part of" the numbered one.
+// hasNoSlices reports whether no task is yet "Part of" the numbered one. The list
+// carries no bodies, so only the tasks naming it are read.
 func (s *TaskService) hasNoSlices(ctx context.Context, number int64) (bool, error) {
-	all, err := s.repo.List(ctx, "")
+	marker := fmt.Sprintf("(T-%d).", number)
+	named, err := s.repo.List(ctx, marker)
 	if err != nil {
 		return false, err
 	}
-	marker := fmt.Sprintf("(T-%d).", number)
-	return !slices.ContainsFunc(all, func(t models.Task) bool {
-		return strings.HasPrefix(t.Body, "Part of ") &&
-			strings.Contains(strings.SplitN(t.Body, "\n", 2)[0], marker)
-	}), nil
+	for i := range named {
+		task, getErr := s.repo.Get(ctx, named[i].ID)
+		if getErr != nil {
+			return false, getErr
+		}
+		first, _, _ := strings.Cut(task.Body, "\n")
+		if strings.HasPrefix(first, "Part of ") && strings.Contains(first, marker) {
+			return false, nil
+		}
+	}
+	return true, nil
 }

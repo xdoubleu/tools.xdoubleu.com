@@ -531,11 +531,13 @@ func (b *BoardService) routineActor(
 	return actor, nil
 }
 
-// sliceDropped are the labels a slice never inherits or takes from its caller: the
+// sliceDropped is the labels a slice never inherits or takes from its caller: the
 // ones that start work in Ready or on the maintenance track, and the epic marker
 // that makes pickup skip a task.
-var sliceDropped = []string{
-	"bug", SandboxLabel, "factory-retro", "routine-found", models.LabelSpike, "epic",
+func sliceDropped() []string {
+	return []string{
+		"bug", SandboxLabel, "factory-retro", "routine-found", models.LabelSpike, "epic",
+	}
 }
 
 // CreateSlice files a slice of the job's own task. The slice inherits the parent's
@@ -582,7 +584,7 @@ func (b *BoardService) CreateSlice(
 func sliceLabels(parent, own []string) []string {
 	var out []string
 	for _, l := range slices.Concat(parent, own) {
-		if !slices.ContainsFunc(sliceDropped, func(d string) bool {
+		if !slices.ContainsFunc(sliceDropped(), func(d string) bool {
 			return strings.EqualFold(d, l)
 		}) && !slices.Contains(out, l) {
 			out = append(out, l)
