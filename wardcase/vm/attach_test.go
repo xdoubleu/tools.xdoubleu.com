@@ -91,7 +91,7 @@ func TestSkipInstallLeavesNodeModulesAlone(t *testing.T) {
 func mcpOff() string { return vm.MCPEnv + "=" + vm.MCPOff }
 
 func TestInteractiveClaudeGetsTheProxyAndTheCallersArguments(t *testing.T) {
-	got := runHarness(t, "claude", vm.ClaudeCode{}.Interactive([]string{"--resume"}),
+	got := runHarness(t, "claude", zeroClaude().Interactive([]string{"--resume"}),
 		claudeEnv(t, true), []string{"ANTHROPIC_BASE_URL"}, "factory-mcp.json")
 
 	assert.Equal(t, proxyURL+"/provider-anthropic", got.env["ANTHROPIC_BASE_URL"])
@@ -101,7 +101,7 @@ func TestInteractiveClaudeGetsTheProxyAndTheCallersArguments(t *testing.T) {
 
 func TestClaudeWithMCPOffGetsNoMCPConfig(t *testing.T) {
 	env := append(claudeEnv(t, true), mcpOff())
-	got := runHarness(t, "claude", vm.ClaudeCode{}.Interactive(nil), env,
+	got := runHarness(t, "claude", zeroClaude().Interactive(nil), env,
 		[]string{"ANTHROPIC_BASE_URL"}, "factory-mcp.json")
 
 	assert.Equal(t, proxyURL+"/provider-anthropic", got.env["ANTHROPIC_BASE_URL"])
@@ -110,7 +110,7 @@ func TestClaudeWithMCPOffGetsNoMCPConfig(t *testing.T) {
 }
 
 func TestInteractiveOpenCodeDefaultsToTheModelWithoutMCP(t *testing.T) {
-	h := vm.OpenCode{Model: "vendor/model"}
+	h := vm.OpenCode{Model: "vendor/model", Provider: ""}
 	got := runHarness(t, "opencode", h.Interactive([]string{"--prompt", "go on"}),
 		append(openCodeEnv(true), mcpOff()), []string{"OPENCODE_CONFIG"},
 		"opencode-job.json")

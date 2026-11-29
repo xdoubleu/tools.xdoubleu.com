@@ -98,7 +98,7 @@ func TestRealVMStartsEachHarnessInteractively(t *testing.T) {
 	for _, h := range []interface {
 		vm.Harness
 		Interactive([]string) []string
-	}{vm.ClaudeCode{}, vm.OpenCode{Model: "vendor/model"}, vm.Codex{}} {
+	}{zeroClaude(), vm.OpenCode{Model: "vendor/model", Provider: ""}, zeroCodex()} {
 		dir := t.TempDir()
 		env := h.SessionEnv(vm.SandboxSessionDir)
 		env["WARDCASE_RUN"] = "wardcase-harness"

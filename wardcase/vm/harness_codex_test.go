@@ -16,7 +16,7 @@ import (
 )
 
 func TestCodexRunsHeadlessWithThePromptOnStdin(t *testing.T) {
-	start := vm.Codex{}.Command()
+	start := zeroCodex().Command()
 	assert.Equal(t, []string{"sh", "-c"}, start[:2])
 	assert.Equal(t, "codex", start[3])
 	assert.Contains(t, start[2], "exec codex \"$@\" exec --json")
@@ -24,27 +24,27 @@ func TestCodexRunsHeadlessWithThePromptOnStdin(t *testing.T) {
 	assert.True(t, strings.HasSuffix(start[2], " -"), "the prompt is read from stdin")
 	assert.Contains(t, start[2], `$WARDCASE_PROXY/provider-openai/v1`)
 
-	again := vm.Codex{}.Resume("019a-thread")
+	again := zeroCodex().Resume("019a-thread")
 	assert.Equal(t, []string{"codex", "", "019a-thread"}, again[3:])
 	assert.Contains(t, again[2], `resume "$sid" -`)
 	assert.NotContains(t, again[2], "019a-thread", "the session id is a parameter")
 }
 
 func TestCodexTerminalPassesArgsOnAndPointsAtTheProxy(t *testing.T) {
-	argv := vm.Codex{}.Interactive([]string{"--version"})
+	argv := zeroCodex().Interactive([]string{"--version"})
 	assert.Equal(t, []string{"codex", "", "--version"}, argv[3:])
 	assert.Contains(t, argv[2], `$WARDCASE_PROXY/provider-openai/v1`)
 }
 
 func TestCodexHoldsOnlyAPlaceholderKey(t *testing.T) {
-	env := vm.Codex{}.SessionEnv("/session")
+	env := zeroCodex().SessionEnv("/session")
 	assert.Equal(t, "/session", env["CODEX_HOME"])
 	assert.Equal(t, "replaced-by-the-host-proxy", env["OPENAI_API_KEY"])
 	assert.Equal(t, "replaced-by-the-host-proxy", env["CODEX_API_KEY"])
 }
 
 func TestCodexReadsTheSessionFromTheThreadStartedEvent(t *testing.T) {
-	h := vm.Codex{}
+	h := zeroCodex()
 	started := []byte(`{"type":"thread.started","thread_id":"th_1"}`)
 	assert.Equal(t, "th_1", h.SessionID(started))
 	assert.Empty(t, h.SessionID([]byte(`{"type":"turn.started","thread_id":"th_2"}`)))
@@ -62,7 +62,7 @@ func TestCodexUsageLimitAndQuotaErrorsAreALimit(t *testing.T) {
 		"code": `{"type":"error","message":"insufficient_quota"}`,
 		"rate": `{"type":"error","message":"Rate limit reached for gpt-5"}`,
 	} {
-		limited, _ := vm.Codex{}.LimitFrom([]byte(line))
+		limited, _ := zeroCodex().LimitFrom([]byte(line))
 		assert.True(t, limited, name)
 	}
 }
@@ -71,11 +71,11 @@ func TestCodexLimitCarriesItsResetTimeWhenSaid(t *testing.T) {
 	reset := time.Now().Add(2 * time.Hour).Unix()
 	line := fmt.Sprintf(`{"type":"error","message":%q}`,
 		fmt.Sprintf(`usage limit: {"resets_at":%d}`, reset))
-	limited, at := vm.Codex{}.LimitFrom([]byte(line))
+	limited, at := zeroCodex().LimitFrom([]byte(line))
 	assert.True(t, limited)
 	assert.Equal(t, time.Unix(reset, 0).UTC(), at)
 
-	_, at = vm.Codex{}.LimitFrom([]byte(`{"type":"error","message":"usage limit: ` +
+	_, at = zeroCodex().LimitFrom([]byte(`{"type":"error","message":"usage limit: ` +
 		`{\"resets_in_seconds\":3600}"}`))
 	assert.WithinDuration(t, time.Now().Add(time.Hour), at, time.Minute)
 }
@@ -86,15 +86,15 @@ func TestOnlyCodexErrorEventsAreALimit(t *testing.T) {
 		"other error": `{"type":"error","message":"file not found"}`,
 		"not json":    `error: usage limit`,
 	} {
-		limited, _ := vm.Codex{}.LimitFrom([]byte(line))
+		limited, _ := zeroCodex().LimitFrom([]byte(line))
 		assert.False(t, limited, name)
 	}
 }
 
 func TestCodexTransportFailuresAreTransient(t *testing.T) {
 	reset := []byte(`{"type":"error","message":"ECONNRESET"}`)
-	assert.True(t, vm.Codex{}.TransientError(reset))
-	assert.False(t, vm.Codex{}.TransientError([]byte(`{"type":"turn.started"}`)))
+	assert.True(t, zeroCodex().TransientError(reset))
+	assert.False(t, zeroCodex().TransientError([]byte(`{"type":"turn.started"}`)))
 }
 
 func TestTheShellStepHandsCodexItsFlagsAndTheProxyBase(t *testing.T) {
@@ -116,24 +116,24 @@ func TestTheShellStepHandsCodexItsFlagsAndTheProxyBase(t *testing.T) {
 		return string(got)
 	}
 
-	got := run(vm.Codex{}.Command(), "http://gw:8118")
+	got := run(zeroCodex().Command(), "http://gw:8118")
 	assert.Equal(t, codexFlags("openai", "")+"[exec]\n"+
 		"[--json]\n[--dangerously-bypass-approvals-and-sandbox]\n"+
 		"[--skip-git-repo-check]\n[-]\n", got)
 
-	got = run(vm.Codex{}.Command(), "")
+	got = run(zeroCodex().Command(), "")
 	assert.True(t, strings.HasPrefix(got, "[exec]\n"), got)
 
-	got = run(vm.Codex{}.Resume("th_9"), "")
+	got = run(zeroCodex().Resume("th_9"), "")
 	assert.Contains(t, got, "[resume]\n[th_9]\n[-]\n")
 
-	got = run(vm.Codex{}.Interactive([]string{"--version"}), "http://gw:8118")
+	got = run(zeroCodex().Interactive([]string{"--version"}), "http://gw:8118")
 	assert.Equal(t, "[--dangerously-bypass-approvals-and-sandbox]\n"+
 		codexFlags("openai", "")+"[--version]\n", got)
 
 	got = run(vm.Codex{Model: "gpt-x", Provider: "other"}.Command(), "http://gw:8118")
 	assert.True(t, strings.HasPrefix(got, codexFlags("other", "gpt-x")+"[exec]\n"), got)
-	got = run(vm.Codex{Model: "gpt-x"}.Resume("th_9"), "")
+	got = run(vm.Codex{Model: "gpt-x", Provider: ""}.Resume("th_9"), "")
 	assert.True(t, strings.HasPrefix(got, "[-c]\n[model=\"gpt-x\"]\n[exec]\n"), got)
 }
 

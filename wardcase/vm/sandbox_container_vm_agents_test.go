@@ -104,10 +104,10 @@ func agentRun(
 
 func TestRealVMClaudeReachesItsModelAndTheBoardOnlyThroughTheProxy(t *testing.T) {
 	up := newRecordingUpstream(t)
-	env := vm.ClaudeCode{}.SessionEnv(vm.SandboxSessionDir)
+	env := zeroClaude().SessionEnv(vm.SandboxSessionDir)
 	env["CLAUDE_CODE_OAUTH_TOKEN"] = "vm-setup-token-value"
 
-	out := agentRun(t, up, env, vm.ClaudeCode{}.Command())
+	out := agentRun(t, up, env, zeroClaude().Command())
 
 	model := up.find("/v1/messages")
 	require.NotEmpty(t, model, "Claude's model call went through /provider-anthropic: %s", out)
@@ -122,7 +122,7 @@ func TestRealVMClaudeReachesItsModelAndTheBoardOnlyThroughTheProxy(t *testing.T)
 
 func TestRealVMOpenCodeReachesOpenRouterAndTheBoardOnlyThroughTheProxy(t *testing.T) {
 	up := newRecordingUpstream(t)
-	h := vm.OpenCode{Model: "vendor/model"}
+	h := vm.OpenCode{Model: "vendor/model", Provider: ""}
 	env := h.SessionEnv(vm.SandboxSessionDir)
 
 	out := agentRun(t, up, env, h.Command())

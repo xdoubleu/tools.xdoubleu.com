@@ -38,8 +38,8 @@ const (
 	codexAgain = codexOpen + `sid="$1"; shift
 ` + codexProxyArgs + `exec codex "$@" exec --json ` +
 		`--dangerously-bypass-approvals-and-sandbox --skip-git-repo-check resume "$sid" -`
-	codexACP = codexOpen + codexProxyArgs + `exec codex-acp "$@" -c approval_policy=never ` +
-		`-c sandbox_mode=danger-full-access`
+	codexACP = codexOpen + codexProxyArgs +
+		`exec codex-acp "$@" -c approval_policy=never -c sandbox_mode=danger-full-access`
 	codexTerminal = codexOpen + codexProxyArgs +
 		`exec codex --dangerously-bypass-approvals-and-sandbox "$@"`
 )
@@ -79,7 +79,8 @@ func (c Codex) Resume(sessionID string) []string {
 
 // Interactive is the argv for Codex's terminal UI, with args passed on.
 func (c Codex) Interactive(args []string) []string {
-	return append([]string{"sh", "-c", c.script(codexTerminal), codexBin, c.Model}, args...)
+	argv := []string{"sh", "-c", c.script(codexTerminal), codexBin, c.Model}
+	return append(argv, args...)
 }
 
 // SessionEnv implements Harness: Codex keeps its sessions under CODEX_HOME, and its

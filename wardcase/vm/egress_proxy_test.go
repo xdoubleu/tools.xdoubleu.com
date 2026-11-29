@@ -173,7 +173,8 @@ func TestAPathThatClimbsOutOfItsRouteIsRefused(t *testing.T) {
 	p, up := proxyFor(t, nil)
 
 	for _, target := range []string{
-		"/provider-anthropic/../provider-openrouter/v1", "/provider-anthropic/v1/../../x", "/provider-openrouter/%2e%2e/x",
+		"/provider-anthropic/../provider-openrouter/v1",
+		"/provider-anthropic/v1/../../x", "/provider-openrouter/%2e%2e/x",
 		"/provider-anthropic/v1%2fmessages",
 	} {
 		req := httptest.NewRequest(http.MethodGet, "/", nil)
@@ -251,7 +252,8 @@ func TestResponsesStreamAsTheyArrive(t *testing.T) {
 		FetchHosts:  nil, Dial: nil,
 		Server: "", MCPToken: nil, MCPServers: nil,
 		MCPRejected: nil,
-		Transport:   nil, GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "", Log: nil,
+		Transport:   nil, GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
+		Log: nil,
 	})
 	require.NoError(t, err)
 	front := httptest.NewServer(p)
@@ -308,7 +310,8 @@ func TestListenServesOnTheGivenAddressOnly(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, gateway, host)
 
-	resp, err := http.Post("http://"+addr+"/provider-anthropic/v1/messages", "application/json",
+	resp, err := http.Post("http://"+addr+"/provider-anthropic/v1/messages",
+		"application/json",
 		strings.NewReader("{}"))
 	require.NoError(t, err)
 	_ = resp.Body.Close()
@@ -316,7 +319,8 @@ func TestListenServesOnTheGivenAddressOnly(t *testing.T) {
 	assert.Equal(t, "/v1/messages", up.got.URL.Path)
 
 	stop()
-	_, err = http.Post("http://"+addr+"/provider-anthropic/v1/messages", "application/json",
+	_, err = http.Post("http://"+addr+"/provider-anthropic/v1/messages",
+		"application/json",
 		strings.NewReader("{}"))
 	require.Error(t, err, "stopped")
 }
@@ -343,7 +347,8 @@ func firstNonLoopbackIPv4(t *testing.T) string {
 func TestTheHostInARequestNeverChoosesTheDestination(t *testing.T) {
 	p, up := proxyFor(t, nil)
 
-	rec := do(t, p, http.MethodGet, "http://evil.example/provider-anthropic/v1/models", "", nil)
+	rec := do(t, p, http.MethodGet,
+		"http://evil.example/provider-anthropic/v1/models", "", nil)
 
 	require.Equal(t, http.StatusOK, rec.Code)
 	assert.Equal(t, "/v1/models", up.got.URL.Path)
@@ -427,13 +432,15 @@ func TestABadMCPServerIsRefusedWhenBuildingTheProxy(t *testing.T) {
 		_, err := vm.NewEgressProxy(vm.EgressConfig{Providers: nil,
 			Credentials: nil,
 			FetchHosts:  nil, Dial: nil,
-			MCPServers: []vm.MCPServer{srv}, Server: "", MCPToken: nil, MCPRejected: nil, Transport: nil, GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "", Log: nil,
+			MCPServers: []vm.MCPServer{srv}, Server: "", MCPToken: nil, MCPRejected: nil,
+			Transport: nil, GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
+			Log: nil,
 		})
 		assert.Error(t, err, srv.Name)
 	}
 }
 
-func TestAnOpenAICompatibleProviderGetsTheHostsKeyInPlaceOfTheVMsPlaceholder(t *testing.T) {
+func TestAnOpenAICompatibleProviderGetsTheHostsKeyNotThePlaceholder(t *testing.T) {
 	p, up := proxyFor(t, func(c *vm.EgressConfig) {
 		c.Providers = append(c.Providers, vm.ProviderRoute{
 			Name: "openai", Kind: vm.ProviderOpenAICompatible, URL: up2(c),
@@ -466,7 +473,8 @@ func TestAKeyHeaderProviderGetsTheHostsKeyInThatHeader(t *testing.T) {
 		})
 	})
 
-	rec := do(t, p, http.MethodPost, "/provider-gemini/v1beta/models/m:generateContent", `{}`,
+	rec := do(t, p, http.MethodPost,
+		"/provider-gemini/v1beta/models/m:generateContent", `{}`,
 		map[string]string{
 			"X-Goog-Api-Key": "replaced-by-the-host-proxy",
 			"Authorization":  "Bearer replaced-by-the-host-proxy",
@@ -583,7 +591,8 @@ func TestABadProviderRouteIsRefused(t *testing.T) {
 	} {
 		_, err := vm.NewEgressProxy(vm.EgressConfig{
 			Server: "", MCPToken: nil, Providers: []vm.ProviderRoute{prov}, MCPServers: nil,
-			Credentials: nil, MCPRejected: nil, Transport: nil, GoProxy: "", NPM: "", RubyGems: "",
+			Credentials: nil, MCPRejected: nil, Transport: nil, GoProxy: "", NPM: "",
+			RubyGems: "",
 			NixCache: "", NixSrc: "", FetchHosts: nil, Dial: nil, Log: nil,
 		})
 		assert.Error(t, err, name)

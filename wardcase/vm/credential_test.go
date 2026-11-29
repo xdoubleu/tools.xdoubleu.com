@@ -42,7 +42,8 @@ func credProxy(
 	p, err := vm.NewEgressProxy(vm.EgressConfig{Providers: nil,
 		Credentials: []vm.CredentialRoute{route}, Transport: tr,
 		Log:    slog.New(slog.NewTextHandler(logs, nil)),
-		Server: "", MCPToken: nil, MCPServers: nil, MCPRejected: nil, GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
+		Server: "", MCPToken: nil, MCPServers: nil, MCPRejected: nil, GoProxy: "",
+		NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
 		FetchHosts: nil, Dial: nil,
 	})
 	require.NoError(t, err)
@@ -152,7 +153,8 @@ func TestBadCredentialRoutesAreRefused(t *testing.T) {
 	} {
 		_, err := vm.NewEgressProxy(vm.EgressConfig{Providers: nil,
 			Credentials: []vm.CredentialRoute{route}, Transport: nil, Log: nil,
-			Server: "", MCPToken: nil, MCPServers: nil, MCPRejected: nil, GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
+			Server: "", MCPToken: nil, MCPServers: nil, MCPRejected: nil, GoProxy: "",
+			NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
 			FetchHosts: nil, Dial: nil,
 		})
 		require.Error(t, err)

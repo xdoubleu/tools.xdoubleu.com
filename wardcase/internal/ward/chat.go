@@ -313,13 +313,13 @@ func (c *Chat) shutdown() {
 func HasACP(harness string) bool {
 	switch harness {
 	case OpenCode:
-		return vm.OpenCode{Model: ""}.ACP() != nil
+		return vm.OpenCode{Model: "", Provider: ""}.ACP() != nil
 	case Claude:
-		return vm.ClaudeCode{}.ACP() != nil
+		return vm.ClaudeCode{Provider: ""}.ACP() != nil
 	case Codex:
-		return vm.Codex{}.ACP() != nil
+		return vm.Codex{Model: "", Provider: ""}.ACP() != nil
 	case Gemini:
-		return vm.Gemini{}.ACP() != nil
+		return vm.Gemini{Provider: ""}.ACP() != nil
 	}
 	return false
 }

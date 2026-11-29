@@ -153,7 +153,8 @@ const mcpList = `list=""; sep=""
   done`
 
 // claudeStart seeds the config once, then, when the sandbox has a proxy, points Claude
-// at it: the API through /provider-<name> and the board's and the configured MCP servers
+// at it: the API through /provider-<name> and the board's and the configured MCP
+// servers
 // through /mcp and /mcp-<name> with no credential (the host adds it).
 const claudeStart = `[ -e "$CLAUDE_CONFIG_DIR/.seeded" ] || ` +
 	`{ cp -R "$CLAUDE_CONFIG_SEED/." "$CLAUDE_CONFIG_DIR/" && ` +
@@ -369,7 +370,8 @@ func ValidModel(model string) bool {
 // proxy puts the real one on the request (adr-0043), so the VM never holds it.
 const openRouterPlaceholder = "replaced-by-the-host-proxy"
 
-// OpenCode runs the `opencode` CLI headless on an openai-compatible provider. OpenCode's docs show the
+// OpenCode runs the `opencode` CLI headless on an openai-compatible provider.
+// OpenCode's docs show the
 // prompt as arguments and don't mention stdin, so a small shell step reads the
 // prompt from stdin into the one argument; the model and session id come in as
 // positional parameters, never spliced into the script. The flags follow OpenCode's
@@ -389,7 +391,8 @@ func (o OpenCode) script(tmpl string) string {
 
 // openCodePrelude writes the job's OpenCode config when the sandbox has a proxy:
 // the provider through /provider-<name> as the default model (declared, as the
-// catalogue needs the network), and the board's (unless switched off) and the configured MCP
+// catalogue needs the network), and the board's (unless switched off) and the
+// configured MCP
 // servers through /mcp and /mcp-<name>. The model id is validated, so it is safe inside
 // the JSON string.
 const openCodePrelude = `if [ -n "${WARDCASE_PROXY:-}" ]; then
@@ -428,7 +431,8 @@ func (o OpenCode) ACP() []string {
 
 // Interactive is the argv for OpenCode's terminal UI, with args passed on.
 func (o OpenCode) Interactive(args []string) []string {
-	return append([]string{"sh", "-c", o.script(openCodeTerminal), openCodeBin, o.Model}, args...)
+	argv := []string{"sh", "-c", o.script(openCodeTerminal), openCodeBin, o.Model}
+	return append(argv, args...)
 }
 
 // Command implements Harness.

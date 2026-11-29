@@ -421,7 +421,8 @@ func (r *Runner) harness(
 		if model == "" {
 			return nil, nil, egress, errors.New("set harness.opencode.model in the config")
 		}
-		return vm.OpenCode{Model: model, Provider: prov.Name}, map[string]string{}, egress, nil
+		oc := vm.OpenCode{Model: model, Provider: prov.Name}
+		return oc, map[string]string{}, egress, nil
 	case Codex:
 		return vm.Codex{Model: model, Provider: prov.Name}, map[string]string{}, egress, nil
 	case Gemini:

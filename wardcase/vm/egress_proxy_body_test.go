@@ -22,7 +22,8 @@ func TestARequestBodyOverTheCapIsRefusedAndNeverFullyForwarded(t *testing.T) {
 	defer front.Close()
 
 	const over = 65 << 20
-	resp, err := http.Post(front.URL+"/provider-anthropic/v1/messages", "application/octet-stream",
+	resp, err := http.Post(front.URL+"/provider-anthropic/v1/messages",
+		"application/octet-stream",
 		strings.NewReader(strings.Repeat("a", over)))
 	require.NoError(t, err)
 	_ = resp.Body.Close()
