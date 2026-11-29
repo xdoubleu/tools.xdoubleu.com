@@ -38,6 +38,8 @@ type fakeGitHub struct {
 	// files answers PullRequestFiles by number; filesErr fails it.
 	files    map[int][]string
 	filesErr error
+	// uncovered is the set of repo names the installation doesn't cover.
+	uncovered map[string]bool
 }
 
 // testRelease is the release the factory under test says it runs.
@@ -108,6 +110,17 @@ func (f *fakeGitHub) PullRequest(
 	return ended(githubapp.StateOpen), nil
 }
 
+func (f *fakeGitHub) Access(
+	_ context.Context, _, repo string,
+) (githubapp.Access, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.uncovered[repo] {
+		return githubapp.Access{Covered: false, InstallURL: "https://gh/install"}, nil
+	}
+	return githubapp.Access{Covered: true, InstallURL: ""}, nil
+}
+
 func (f *fakeGitHub) InstallationToken(
 	_ context.Context, owner, repo string,
 ) (githubapp.Token, error) {
@@ -131,6 +144,7 @@ func githubEnv(t *testing.T, extra ...factory.Option) (jobEnv, *fakeGitHub) {
 		mu: sync.Mutex{}, asked: nil, err: nil, pulls: map[int]pullAnswer{},
 		polled: nil, merged: nil, open: nil, listErr: nil, live: map[string]bool{},
 		deployErr: nil, deployHangs: false, files: map[int][]string{}, filesErr: nil,
+		uncovered: map[string]bool{},
 	}
 	opts := append([]factory.Option{factory.WithGitHub(gh)}, extra...)
 	return newJobEnvWith(t, true, "browser", opts...), gh

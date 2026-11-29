@@ -1,14 +1,43 @@
 import { useState } from 'react'
-import type { Repo } from '@/lib/gen/factory/v1/factory_pb'
+import { GitHubAccess, type Repo } from '@/lib/gen/factory/v1/factory_pb'
 import { repoLabel } from '@/lib/factory/board'
 import { useFactoryRepos } from '@/hooks/useFactory'
 import RepoDialog from '@/components/factory/RepoDialog'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { GroupedList, GroupedListItem } from '@/components/ui/grouped-list'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { PageContainer } from '@/components/ui/page-container'
 import AppSections from '@/components/AppSections'
 import { PageHeader } from '@/components/ui/page-header'
+
+/** Whether the GitHub App can push to the repo, with the fix when it can't. */
+function AccessStatus({ repo }: { repo: Repo }) {
+  if (repo.githubAccess === GitHubAccess.COVERED) {
+    return (
+      <Badge variant="success" className="mt-1">
+        GitHub App installed
+      </Badge>
+    )
+  }
+  if (repo.githubAccess !== GitHubAccess.NOT_COVERED) return null
+  return (
+    <p className="mt-1 text-xs">
+      <Badge variant="warn">Not installed on GitHub</Badge>{' '}
+      <span className="text-muted">Jobs are refused until the App can push to it.</span>
+      {repo.githubInstallUrl && (
+        <>
+          {' '}
+          <Button asChild variant="link" className="text-xs">
+            <a href={repo.githubInstallUrl} target="_blank" rel="noopener noreferrer">
+              Add it on GitHub
+            </a>
+          </Button>
+        </>
+      )}
+    </p>
+  )
+}
 
 /** The repos the factory runs jobs for, with their settings. */
 export default function ReposClient() {
@@ -35,6 +64,7 @@ export default function ReposClient() {
                 <p className="text-xs text-muted">
                   {repo.defaultBranch} · {repo.timeLimitMinutes} min
                 </p>
+                <AccessStatus repo={repo} />
               </div>
               <Button variant="secondary" onClick={() => setEditing(repo)}>
                 Edit

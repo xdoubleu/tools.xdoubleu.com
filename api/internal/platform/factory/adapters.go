@@ -20,6 +20,7 @@ import (
 // GitHub is everything the factory asks of the GitHub App.
 type GitHub interface {
 	InstallationToken(ctx context.Context, owner, repo string) (githubapp.Token, error)
+	Access(ctx context.Context, owner, repo string) (githubapp.Access, error)
 	PullRequest(
 		ctx context.Context,
 		owner, repo string,
@@ -87,6 +88,16 @@ func (p githubPort) InstallationToken(
 ) (services.Token, error) {
 	t, err := p.gh.InstallationToken(ctx, owner, repo)
 	return services.Token{Value: t.Value, ExpiresAt: t.ExpiresAt}, mapGitHubErr(err)
+}
+
+func (p githubPort) RepoAccess(
+	ctx context.Context,
+	owner, repo string,
+) (services.RepoAccess, error) {
+	a, err := p.gh.Access(ctx, owner, repo)
+	return services.RepoAccess{
+		Known: true, Covered: a.Covered, InstallURL: a.InstallURL,
+	}, err
 }
 
 func (p githubPort) PullRequest(

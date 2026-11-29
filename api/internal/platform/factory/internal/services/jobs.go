@@ -142,6 +142,9 @@ func (s *JobService) Run(
 	if err = checkRenderable(task.Title, task.Body); err != nil {
 		return nil, err
 	}
+	if err = s.requireCovered(ctx, repo); err != nil {
+		return nil, err
+	}
 
 	job, err := s.jobs.Create(ctx, models.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
@@ -692,6 +695,9 @@ func (s *JobService) pickUp(ctx context.Context) error {
 	approved := approvedTask(next)
 	if err = checkRenderable(approved.Title, approved.Body); err != nil {
 		return s.blockPickup(ctx, next.TaskID, err.Error())
+	}
+	if reason := notCoveredReason(repoAccess(ctx, s.github, repo), repo); reason != "" {
+		return s.blockPickup(ctx, next.TaskID, reason)
 	}
 	_, err = s.jobs.Create(ctx, models.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
