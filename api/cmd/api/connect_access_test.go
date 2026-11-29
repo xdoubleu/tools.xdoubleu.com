@@ -211,7 +211,7 @@ func TestAccessDeactivateUser(t *testing.T) {
 	t.Cleanup(func() { demoteToUser(t) })
 
 	email := uuid.NewString() + "@example.com"
-	user, err := auth.NewRepository(testApp.db).CreateUser(ctx, email, "hash")
+	user, err := auth.NewRepository(testApp.db).CreateUser(ctx, email, new("hash"))
 	require.NoError(t, err)
 	require.NoError(t, testApp.appUsersRepo.Upsert(ctx, user.ID, email))
 
