@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { ListTodo, Plus } from 'lucide-react'
 import {
   useLabels,
@@ -9,6 +9,7 @@ import {
 } from '@/hooks/useTodos'
 import type { Task } from '@/lib/gen/todos/v1/todos_pb'
 import { localToday } from '@/lib/dates'
+import { addDays, type SwipeAction } from '@/lib/todos/format'
 import AppSections from '@/components/AppSections'
 import QuickAddSheet from '@/components/todos/QuickAddSheet'
 import TaskDetailSheet from '@/components/todos/TaskDetailSheet'
@@ -19,6 +20,7 @@ import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState, ErrorState } from '@/components/ui/states'
+import { UndoToast } from '@/components/ui/undo-toast'
 
 interface TasksClientProps {
   view: TaskViewName
@@ -45,6 +47,8 @@ export default function TasksClient({
   const actions = useTodoActions()
   const [quickAddOpen, setQuickAddOpen] = useState(false)
   const [openId, setOpenId] = useState('')
+  const [undo, setUndo] = useState<{ message: string; run: () => void } | null>(null)
+  const dismissUndo = useCallback(() => setUndo(null), [])
 
   const projectName = useMemo(
     () => new Map((projectsData?.projects ?? []).map((p) => [p.id, p.name])),
@@ -58,6 +62,24 @@ export default function TasksClient({
   const open = tasks.find((t) => t.id === openId)
 
   const toggle = (task: Task) => void actions.setDone(task.id, !task.done)
+
+  const swipe = (task: Task, action: NonNullable<SwipeAction>) => {
+    if (action === 'complete') {
+      const done = !task.done
+      void actions.setDone(task.id, done)
+      setUndo({
+        message: done ? 'Task completed' : 'Task reopened',
+        run: () => void actions.setDone(task.id, task.done)
+      })
+      return
+    }
+    const { subtasks: _subtasks, done: _done, ...fields } = task
+    void actions.updateTask({ ...fields, dueDate: addDays(today, 1) })
+    setUndo({
+      message: 'Moved to tomorrow',
+      run: () => void actions.updateTask({ ...fields, dueDate: task.dueDate })
+    })
+  }
 
   return (
     <PageContainer size="narrow">
@@ -91,6 +113,7 @@ export default function TasksClient({
               labelNames={task.labelIds.flatMap((id) => labelName.get(id) ?? [])}
               onToggle={toggle}
               onOpen={(t) => setOpenId(t.id)}
+              onSwipe={swipe}
             />
           ))}
         </GroupedList>
@@ -105,6 +128,16 @@ export default function TasksClient({
         <Plus aria-hidden className="size-5" />
       </Button>
 
+      {undo && (
+        <UndoToast
+          message={undo.message}
+          onUndo={() => {
+            undo.run()
+            setUndo(null)
+          }}
+          onDismiss={dismissUndo}
+        />
+      )}
       <QuickAddSheet open={quickAddOpen} onOpenChange={setQuickAddOpen} today={today} />
       {open && (
         <TaskDetailSheet

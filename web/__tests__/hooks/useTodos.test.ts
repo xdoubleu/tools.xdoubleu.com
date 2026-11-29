@@ -7,6 +7,11 @@ vi.mock('swr', () => ({
   default: (...args: unknown[]) => mockUseSWR(...args),
   mutate: (...args: unknown[]) => mockMutate(...args)
 }))
+const outbox = vi.hoisted(() => ({
+  enqueueWrite: vi.fn().mockResolvedValue({}),
+  flushOutbox: vi.fn().mockResolvedValue(undefined)
+}))
+vi.mock('@/lib/offline/outbox', () => outbox)
 const c = vi.hoisted(() => {
   const ok = () => vi.fn().mockResolvedValue({})
   return {
@@ -104,8 +109,14 @@ describe('useTodos', () => {
     await a.createLabel('l', '')
     await a.updateLabel('1', 'l', '')
     await a.deleteLabel('1')
+    // The task writes go through the outbox instead of the client.
+    expect(outbox.enqueueWrite).toHaveBeenCalledTimes(3)
+    expect(outbox.flushOutbox).toHaveBeenCalledTimes(3)
     for (const fn of Object.values(c)) {
       if (
+        fn !== c.quickAdd &&
+        fn !== c.setTaskDone &&
+        fn !== c.updateTask &&
         fn !== c.listTasks &&
         fn !== c.listProjects &&
         fn !== c.listLabels &&

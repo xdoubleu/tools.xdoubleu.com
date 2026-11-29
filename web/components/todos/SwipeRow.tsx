@@ -1,0 +1,96 @@
+import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { Check, CalendarClock } from 'lucide-react'
+import { swipeAction, type SwipeAction } from '@/lib/todos/format'
+import { GroupedListItem } from '@/components/ui/grouped-list'
+import { cn } from '@/lib/cn'
+
+/** Travel before a touch counts as a horizontal swipe rather than a tap or scroll. */
+const SLOP = 10
+
+interface SwipeRowProps {
+  children: ReactNode
+  /** Revealed when swiping right. */
+  completeLabel: string
+  /** Revealed when swiping left. */
+  rescheduleLabel: string
+  onSwipe: (action: NonNullable<SwipeAction>) => void
+}
+
+/**
+ * A list row that completes on a right swipe and reschedules on a left one. Touch and pen only;
+ * the row's own controls stay the way to do the same with a mouse or keyboard.
+ */
+export default function SwipeRow({
+  children,
+  completeLabel,
+  rescheduleLabel,
+  onSwipe
+}: SwipeRowProps) {
+  const [dx, setDx] = useState(0)
+  const start = useRef<{ x: number; y: number; swiping: boolean } | null>(null)
+
+  const end = () => {
+    start.current = null
+    setDx(0)
+  }
+
+  const onDown = (e: PointerEvent) => {
+    if (e.pointerType === 'mouse') return
+    start.current = { x: e.clientX, y: e.clientY, swiping: false }
+  }
+
+  const onMove = (e: PointerEvent) => {
+    const s = start.current
+    if (!s) return
+    const moveX = e.clientX - s.x
+    if (!s.swiping) {
+      const moveY = e.clientY - s.y
+      if (Math.abs(moveX) < SLOP && Math.abs(moveY) < SLOP) return
+      if (Math.abs(moveY) > Math.abs(moveX)) return end()
+      s.swiping = true
+    }
+    setDx(moveX)
+  }
+
+  const onUp = () => {
+    const action = start.current?.swiping ? swipeAction(dx) : null
+    end()
+    if (action) onSwipe(action)
+  }
+
+  const action = swipeAction(dx)
+  return (
+    <GroupedListItem className="relative flex-nowrap overflow-hidden p-0">
+      <div
+        aria-hidden
+        className={cn(
+          'absolute inset-0 flex items-center justify-between px-4 text-sm font-medium text-white',
+          dx > 0 ? 'bg-success' : 'bg-accent'
+        )}
+      >
+        <span className="flex items-center gap-2">
+          <Check className="size-4" />
+          {completeLabel}
+        </span>
+        <span className="flex items-center gap-2">
+          {rescheduleLabel}
+          <CalendarClock className="size-4" />
+        </span>
+      </div>
+      <div
+        data-swipe={action ?? undefined}
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={end}
+        style={{ transform: dx === 0 ? undefined : `translateX(${dx}px)` }}
+        className={cn(
+          'relative flex min-w-0 flex-1 touch-pan-y items-center gap-1 bg-card py-0 pl-1',
+          dx === 0 && 'transition-transform'
+        )}
+      >
+        {children}
+      </div>
+    </GroupedListItem>
+  )
+}

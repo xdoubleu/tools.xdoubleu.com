@@ -765,3 +765,17 @@ The search-and-filter row between `PageHeader` and a list; every list page uses 
 | `'aria-label'` | `string` |  | Names the toolbar for screen readers, e.g. "Filter books". |
 | `className` | `string` |  |  |
 
+
+### `undo-toast.tsx`
+
+#### `UndoToast`
+
+Floating "done · Undo" confirmation above the tab bar. Announced politely; dismisses itself, and a new message restarts the timer.
+
+| Prop | Type | Required | Notes |
+|---|---|---|---|
+| `message` | `string` | yes |  |
+| `onUndo` | `() => void` | yes |  |
+| `onDismiss` | `() => void` | yes |  |
+| `duration` | `number` |  | Milliseconds before it dismisses itself. |
+

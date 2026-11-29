@@ -2,9 +2,9 @@ import type { Task } from '@/lib/gen/todos/v1/todos_pb'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
-import { GroupedListItem } from '@/components/ui/grouped-list'
+import SwipeRow from '@/components/todos/SwipeRow'
 import { cn } from '@/lib/cn'
-import { dueLabel, priorityShortcut } from '@/lib/todos/format'
+import { dueLabel, priorityShortcut, type SwipeAction } from '@/lib/todos/format'
 
 interface TaskRowProps {
   task: Task
@@ -13,6 +13,7 @@ interface TaskRowProps {
   labelNames: string[]
   onToggle: (task: Task) => void
   onOpen: (task: Task) => void
+  onSwipe: (task: Task, action: NonNullable<SwipeAction>) => void
 }
 
 export default function TaskRow({
@@ -21,7 +22,8 @@ export default function TaskRow({
   projectName,
   labelNames,
   onToggle,
-  onOpen
+  onOpen,
+  onSwipe
 }: TaskRowProps) {
   const due = dueLabel(task.dueDate, today)
   const overdue = !task.done && task.dueDate !== '' && task.dueDate < today
@@ -34,7 +36,11 @@ export default function TaskRow({
   ].filter(Boolean)
 
   return (
-    <GroupedListItem className="flex-nowrap gap-1 py-0 pl-1">
+    <SwipeRow
+      completeLabel={task.done ? 'Reopen' : 'Done'}
+      rescheduleLabel="Tomorrow"
+      onSwipe={(action) => onSwipe(task, action)}
+    >
       <Checkbox
         id={`task-${task.id}`}
         checked={task.done}
@@ -65,6 +71,6 @@ export default function TaskRow({
           {priorityShortcut(task.priority)}
         </Badge>
       )}
-    </GroupedListItem>
+    </SwipeRow>
   )
 }
