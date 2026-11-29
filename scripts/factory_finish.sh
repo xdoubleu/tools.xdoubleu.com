@@ -6,6 +6,11 @@
 set -uo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
+# Full gate output survives in the git dir (not /tmp) so a lost shell or pty
+# cannot take the failure details with it: read it with `tail` afterwards.
+log=${FACTORY_FINISH_LOG:-$(git rev-parse --absolute-git-dir)/factory-finish.log}
+exec 2> >(tee "$log" >&2)
+echo "full output: $log" >&2
 base=${1:-origin/main}
 git rev-parse --verify -q "$base" >/dev/null || base=main
 files=$( { git diff --name-only "$base"...HEAD; git diff --name-only HEAD; } 2>/dev/null | sort -u)
