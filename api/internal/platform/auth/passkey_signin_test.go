@@ -68,7 +68,7 @@ func passkeyAccount(t *testing.T) (*auth.LocalService, string, *softKey) {
 	options, err := service.BeginPasskeyRegistration(t.Context(), token)
 	require.NoError(t, err)
 	response, key := registrationResponseWithKey(t, options, testOrigin)
-	_, err = service.FinishPasskeyRegistration(t.Context(), token, "Laptop", response)
+	_, err = service.FinishPasskeyRegistration(t.Context(), token, "Laptop", "", response)
 	require.NoError(t, err)
 	return service, userID, key
 }
