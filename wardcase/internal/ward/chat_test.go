@@ -232,7 +232,8 @@ func TestAChatOnCodexAndGeminiRunsTheirACPServersWithKeysOnTheHost(t *testing.T)
 			for k, v := range r.spec.Env {
 				assert.NotContains(t, v, "host-key", k)
 			}
-			assert.True(t, proxied.OpenAIKey != nil || proxied.GeminiKey != nil)
+			require.Len(t, proxied.Providers, 1)
+			assert.NotNil(t, proxied.Providers[0].Key)
 			reason, err := chat.Prompt(ctx, "hi")
 			require.NoError(t, err)
 			assert.Equal(t, "end_turn", reason)
@@ -420,4 +421,110 @@ func TestASwitchThatCannotStartTheNextHarnessIsAnError(t *testing.T) {
 
 	sf.f.r.Secrets = memSecrets{}
 	require.Error(t, chat.Switch(ctx, ward.Gemini, ""))
+}
+
+// reopenFixture plays the first run with one agent and the reopened run with the
+// other, which the caller configures.
+func reopenFixture(t *testing.T) (*sessionFixture, *acptest.Agent) {
+	t.Helper()
+	sf := newSessionFixture(t)
+	first, second := acptest.New(), acptest.New()
+	sf.f.box.stream = func(_ run, in io.Reader, out io.Writer) int {
+		agent := first
+		if len(sf.f.box.runs) > 1 {
+			agent = second
+		}
+		agent.Serve(context.Background(), in, out)
+		return 0
+	}
+	return sf, second
+}
+
+func pauseAndReopen(
+	t *testing.T, sf *sessionFixture,
+) (*ward.Chat, ward.Paused, *events) {
+	t.Helper()
+	ctx := context.Background()
+	chat, err := sf.f.r.OpenChat(ctx, chatRequest(sf, newEvents()))
+	require.NoError(t, err)
+	_, err = chat.Prompt(ctx, "add a file")
+	require.NoError(t, err)
+
+	paused := chat.Pause(ctx)
+	assert.DirExists(t, paused.Path, "the worktree is kept")
+	assert.Equal(t, ward.OpenCode, paused.Harness)
+	assert.Equal(t, "s1", paused.SessionID)
+	assert.NotEmpty(t, paused.Branch)
+	assert.Contains(t, paused.Summary, "**User:** add a file")
+
+	log := newEvents()
+	req := chatRequest(sf, log)
+	again, err := sf.f.r.Reopen(ctx, ward.ReopenRequest{
+		ChatRequest: req, Path: paused.Path, SessionID: paused.SessionID,
+		Summary: paused.Summary,
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { again.Close(ctx) })
+	require.Len(t, sf.f.box.runs, 2)
+	assert.Equal(t, paused.Path, again.Path())
+	return again, paused, log
+}
+
+func TestAPausedChatReopensWithSessionLoad(t *testing.T) {
+	sf, second := reopenFixture(t)
+	second.CanLoad, second.CanResume = true, true
+	again, paused, log := pauseAndReopen(t, sf)
+
+	assert.Equal(t, "session/load", second.Reopened)
+	assert.Equal(t, paused.SessionID, second.ReopenedID)
+	assert.Empty(t, log.kinds(), "the replayed history is not emitted")
+
+	_, err := again.Prompt(context.Background(), "carry on")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"carry on"}, second.Prompts(), "no seed")
+}
+
+func TestAPausedChatReopensWithSessionResume(t *testing.T) {
+	sf, second := reopenFixture(t)
+	second.CanResume = true
+	again, _, _ := pauseAndReopen(t, sf)
+
+	assert.Equal(t, "session/resume", second.Reopened)
+	_, err := again.Prompt(context.Background(), "carry on")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"carry on"}, second.Prompts(), "no seed")
+}
+
+func TestAPausedChatReopensSeededWhenTheHarnessCannotContinue(t *testing.T) {
+	sf, second := reopenFixture(t)
+	again, _, _ := pauseAndReopen(t, sf)
+
+	assert.Empty(t, second.Reopened)
+	ctx := context.Background()
+	_, err := again.Prompt(ctx, "carry on")
+	require.NoError(t, err)
+	first := second.Prompts()[0]
+	assert.Contains(t, first, "**User:** add a file")
+	assert.True(t, strings.HasSuffix(first, "carry on"))
+
+	paused := again.Pause(ctx)
+	assert.Contains(t, paused.Summary, "**User:** add a file", "kept across pauses")
+	assert.Contains(t, paused.Summary, "**User:** carry on")
+}
+
+func TestReopeningAGoneWorktreeOrAHarnessWithoutACPFails(t *testing.T) {
+	sf, _ := chatFixture(t)
+	ctx := context.Background()
+	req := chatRequest(sf, newEvents())
+	_, err := sf.f.r.Reopen(ctx, ward.ReopenRequest{
+		ChatRequest: req, Path: filepath.Join(t.TempDir(), "gone"),
+		SessionID: "", Summary: "",
+	})
+	require.ErrorContains(t, err, "is gone")
+
+	req.Harness = ward.Claude
+	_, err = sf.f.r.Reopen(ctx, ward.ReopenRequest{
+		ChatRequest: req, Path: "", SessionID: "", Summary: "",
+	})
+	require.ErrorContains(t, err, "no ACP server")
 }

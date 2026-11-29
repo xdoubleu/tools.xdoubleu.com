@@ -2,8 +2,12 @@ package runner_test
 
 import (
 	"context"
+	"encoding/json"
 	"io"
+	"os"
 	"os/exec"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -16,14 +20,20 @@ import (
 )
 
 // agentBox runs a scripted ACP agent as the harness, with no VM.
-type agentBox struct{ agent *acptest.Agent }
+type agentBox struct {
+	agent *acptest.Agent
+	specs *[]runner.SandboxSpec
+}
 
 func (agentBox) Run(context.Context, runner.SandboxSpec) (int, error) { return 0, nil }
 
 func (b agentBox) Open(
-	context.Context, runner.SandboxSpec,
+	_ context.Context, spec runner.SandboxSpec,
 ) (runner.SandboxSession, error) {
-	return agentSession(b), nil
+	if b.specs != nil {
+		*b.specs = append(*b.specs, spec)
+	}
+	return agentSession{agent: b.agent}, nil
 }
 
 type agentSession struct{ agent *acptest.Agent }
@@ -51,9 +61,11 @@ func TestAChatRunsInWardcaseWithTheBoardAccountAndStreamsTheTurn(t *testing.T) {
 	s.job.DefaultBranch = strings.TrimSpace(string(out))
 	s.job.MCPClientID, s.job.MCPClientSecret = "agent-1", "board-secret-value"
 	agent := acptest.New()
-	r := chatRunner(t, s, newFakeChat(), runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, newFakeChat(),
+		runner.OpenCode{Model: "vendor/model", Provider: ""})
 	r.OpenChat = nil
-	r.Sandbox = agentBox{agent: agent}
+	var specs []runner.SandboxSpec
+	r.Sandbox = agentBox{agent: agent, specs: &specs}
 	r.OpenRouterKey = func() (string, error) { return "or-key", nil }
 	r.Git = &runner.Git{
 		Dir: r.DataDir, RemoteURL: func(string, string) string { return remote },
@@ -89,11 +101,14 @@ func TestAChatRunsInWardcaseWithTheBoardAccountAndStreamsTheTurn(t *testing.T) {
 	}
 	assert.Equal(t, []string{"update", "permission", "update"}, kinds)
 	assert.Contains(t, ended[0], "Nothing was left on branch agent/chat-abcd1234")
+	require.NotEmpty(t, specs)
+	assert.NotContains(t, specs[0].Env, "WARDCASE_MCP", "the board server stays on")
 }
 
 func TestAChatOnASandboxWithoutSessionsEndsWithTheReason(t *testing.T) {
 	s := newChatServer(t)
-	r := chatRunner(t, s, newFakeChat(), runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, newFakeChat(),
+		runner.OpenCode{Model: "vendor/model", Provider: ""})
 	r.OpenChat = nil
 	r.Sandbox = nil
 
@@ -102,4 +117,157 @@ func TestAChatOnASandboxWithoutSessionsEndsWithTheReason(t *testing.T) {
 	ended := s.waitEnded()
 	require.NoError(t, <-done)
 	assert.Contains(t, ended[0], "cannot hold a chat's VM")
+}
+
+func TestALimitIsOfferedAndASwitchRequestContinuesTheChatSeeded(t *testing.T) {
+	remote := newRemote(t)
+	out, err := exec.Command(
+		"git", "-C", remote, "symbolic-ref", "--short", "HEAD").Output()
+	require.NoError(t, err)
+
+	s := newChatServer(t)
+	s.job.DefaultBranch = strings.TrimSpace(string(out))
+	agent := acptest.New()
+	agent.LimitError = "usage limit reached"
+	r := chatRunner(t, s, newFakeChat(),
+		runner.OpenCode{Model: "vendor/model", Provider: ""})
+	r.OpenChat = nil
+	r.Sandbox = agentBox{agent: agent, specs: nil}
+	r.ChatOrder = []string{"opencode", "codex", "gemini"}
+	r.OpenRouterKey = func() (string, error) { return "or-key", nil }
+	r.Git = &runner.Git{
+		Dir: r.DataDir, RemoteURL: func(string, string) string { return remote },
+		Run: nil, RunWithEnv: nil,
+	}
+	done := runChat(t, r)
+	s.waitConns(1)
+
+	kinds := func() []string {
+		var ks []string
+		u, _ := s.snapshot()
+		for _, x := range u {
+			for _, e := range x.Events {
+				ks = append(ks, e.Kind)
+			}
+		}
+		return ks
+	}
+	s.say("user_message", "hello")
+	require.Eventually(t, func() bool { return slices.Contains(kinds(), "limited") },
+		5*time.Second, 5*time.Millisecond)
+	u, _ := s.snapshot()
+	var limited string
+	for _, x := range u {
+		for _, e := range x.Events {
+			if e.Kind == "limited" {
+				limited = e.Payload
+			}
+		}
+	}
+	assert.JSONEq(t, `{"next":"gemini","resets":null}`, limited)
+
+	agent.LimitError = ""
+	s.say("switch_request", `{"harness":"opencode","model":"vendor/other"}`)
+	require.Eventually(t, func() bool { return slices.Contains(kinds(), "switch") },
+		10*time.Second, 5*time.Millisecond)
+	s.say("user_message", "carry on")
+	require.Eventually(t, func() bool { return len(agent.Prompts()) >= 2 },
+		10*time.Second, 5*time.Millisecond)
+	s.say("stopped", "")
+	s.waitEnded()
+	require.NoError(t, <-done)
+
+	prompts := agent.Prompts()
+	last := prompts[len(prompts)-1]
+	assert.Contains(t, last, "hello", "the new harness is seeded with the summary")
+	assert.True(t, strings.HasSuffix(last, "carry on"), last)
+	assert.Contains(t, last, "factory_chat_ask", "and gets the instructions again")
+}
+
+func TestAnIdleChatInWardcaseIsPausedThenReopenedOnItsSession(t *testing.T) {
+	remote := newRemote(t)
+	out, err := exec.Command(
+		"git", "-C", remote, "symbolic-ref", "--short", "HEAD").Output()
+	require.NoError(t, err)
+
+	s := newChatServer(t)
+	s.job.DefaultBranch = strings.TrimSpace(string(out))
+	agent := acptest.New()
+	agent.CanLoad = true
+	r := chatRunner(t, s, newFakeChat(),
+		runner.OpenCode{Model: "vendor/model", Provider: ""})
+	r.OpenChat = nil
+	r.Sandbox = agentBox{agent: agent, specs: nil}
+	r.OpenRouterKey = func() (string, error) { return "or-key", nil }
+	r.Git = &runner.Git{
+		Dir: r.DataDir, RemoteURL: func(string, string) string { return remote },
+		Run: nil, RunWithEnv: nil,
+	}
+	clock := newIdleClock()
+	r.Sleep = clock.sleep
+	done := runChat(t, r)
+	s.waitConns(1)
+	s.say("user_message", "hello")
+	require.Eventually(t, func() bool { return len(agent.Prompts()) == 1 },
+		5*time.Second, 5*time.Millisecond)
+	close(clock.fire)
+	require.Eventually(t, s.paused, 5*time.Second, 5*time.Millisecond)
+	require.NoError(t, <-done)
+
+	r.Sleep = nil
+	s.mu.Lock()
+	s.claimed = false
+	s.frames = nil
+	s.mu.Unlock()
+	done = runChat(t, r)
+	s.waitConns(2)
+	s.say("stopped", "")
+	s.waitEnded()
+	require.NoError(t, <-done)
+	assert.Equal(t, "session/load", agent.Reopened)
+}
+
+func TestAPausedChatInWardcaseLosesItsRealWorktreeWhenClosedMeanwhile(t *testing.T) {
+	remote := newRemote(t)
+	out, err := exec.Command(
+		"git", "-C", remote, "symbolic-ref", "--short", "HEAD").Output()
+	require.NoError(t, err)
+
+	s := newChatServer(t)
+	s.job.DefaultBranch = strings.TrimSpace(string(out))
+	agent := acptest.New()
+	r := chatRunner(t, s, newFakeChat(),
+		runner.OpenCode{Model: "vendor/model", Provider: ""})
+	r.OpenChat = nil
+	box := new(agentBox)
+	box.agent = agent
+	r.Sandbox = *box
+	r.OpenRouterKey = func() (string, error) { return "or-key", nil }
+	r.Git = &runner.Git{
+		Dir: r.DataDir, RemoteURL: func(string, string) string { return remote },
+		Run: nil, RunWithEnv: nil,
+	}
+	clock := newIdleClock()
+	r.Sleep = clock.sleep
+	done := runChat(t, r)
+	s.waitConns(1)
+	s.say("user_message", "hello")
+	require.Eventually(t, func() bool { return len(agent.Prompts()) == 1 },
+		5*time.Second, 5*time.Millisecond)
+	close(clock.fire)
+	require.Eventually(t, s.paused, 5*time.Second, 5*time.Millisecond)
+	require.NoError(t, <-done)
+	raw, err := os.ReadFile(filepath.Join(r.DataDir, "chats", chatID+".paused.json"))
+	require.NoError(t, err)
+	var info runner.PausedChat
+	require.NoError(t, json.Unmarshal(raw, &info))
+	require.DirExists(t, info.Path)
+
+	s.mu.Lock()
+	s.stoppedChats = map[string]bool{chatID: false}
+	s.mu.Unlock()
+	r.CleanChats(context.Background())
+
+	assert.NoDirExists(t, info.Path)
+	assert.NoFileExists(t, filepath.Join(r.DataDir, "chats", chatID+".paused.json"))
 }

@@ -108,7 +108,7 @@ func TestNormaliseRepoBounds(t *testing.T) {
 }
 
 func TestUpdateRequiresEverySetting(t *testing.T) {
-	svc := &RepoService{repo: nil}
+	svc := &RepoService{repo: nil, github: nil}
 	for name, mod := range map[string]func(*RepoInput){
 		"no branch":     func(r *RepoInput) { r.DefaultBranch = "  " },
 		"no time limit": func(r *RepoInput) { r.TimeLimitMinutes = 0 },
@@ -157,7 +157,7 @@ func TestNormaliseRepoSignalSettings(t *testing.T) {
 }
 
 func TestRepoSettingsNeedABrowserSession(t *testing.T) {
-	svc := &RepoService{repo: nil}
+	svc := &RepoService{repo: nil, github: nil}
 	bearer := models.Actor{
 		Kind: models.ActorHuman, ID: "x", Browser: false, Admin: true, Via: "",
 	}

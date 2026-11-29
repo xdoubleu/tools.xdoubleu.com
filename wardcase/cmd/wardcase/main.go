@@ -94,7 +94,8 @@ func run(
 			fmt.Fprint(out, usage)
 			return 0
 		case "secret":
-			return secret(h.secrets, args[1:], in, out, errOut)
+			cfg, _ := ward.LoadConfig(ward.ConfigPath(home))
+			return secret(h.secrets, cfg, args[1:], in, out, errOut)
 		case "config":
 			return showConfig(home, out, errOut)
 		case "mcp":
@@ -112,11 +113,13 @@ func run(
 }
 
 func secret(
-	store ward.Secrets, args []string, in io.Reader, out, errOut io.Writer,
+	store ward.Secrets, cfg ward.Config, args []string, in io.Reader, out,
+	errOut io.Writer,
 ) int {
-	if len(args) != 2 || args[0] != "set" || !ward.ValidSecret(args[1]) {
+	if len(args) != 2 || args[0] != "set" || !cfg.ValidSecret(args[1]) {
 		fmt.Fprintln(errOut,
-			"usage: wardcase secret set <anthropic|openrouter|openai|gemini>")
+			"usage: wardcase secret set <provider>"+
+				" (anthropic, openrouter, openai, gemini or a [[provider]] name)")
 		return exitUsage
 	}
 	line, err := bufio.NewReader(in).ReadString('\n')
@@ -141,8 +144,8 @@ func showConfig(home string, out, errOut io.Writer) int {
 		fmt.Fprintln(errOut, "wardcase:", err)
 		return 1
 	}
-	fmt.Fprintf(out, "%s\norder = %q\noverflow = %q\nopencode.model = %q\n",
-		path, cfg.Order, cfg.Overflow, cfg.OpenCode.Model)
+	fmt.Fprintf(out, "%s\norder = %q\noverflow = %q\nharness.opencode.model = %q\n",
+		path, cfg.Order, cfg.Overflow, cfg.HarnessModel(ward.OpenCode))
 	return 0
 }
 
@@ -210,7 +213,8 @@ func newRunner(
 		StateDir: filepath.Join(home, ".local", "state", "wardcase"), TempDir: "",
 		Git: ward.HostGit, GitEnv: nil, GH: ward.HostGH, NewProxy: newProxy, In: in,
 		Out: out, Notes: errOut,
-		Terminal: terminal, Ask: ask(in, errOut), Now: nil,
+		Terminal: terminal, Ask: ask(in, errOut), Now: nil, Credentials: nil,
+		MCPLogin: mcpLogin(terminal, errOut),
 	}, nil
 }
 

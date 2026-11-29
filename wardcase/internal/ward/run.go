@@ -61,10 +61,20 @@ type Runner struct {
 	Ask func(question string) bool
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
+	// Credentials hands out the tokens of the device's [[credential]] entries; nil
+	// reads the host CLIs' sessions.
+	Credentials CredentialProvider
+	// MCPLogin signs in the configured MCP servers that need it before an
+	// interactive session's VM starts; nil asks for no sign-in.
+	MCPLogin *MCPLogin
+	// declined are the servers whose sign-in failed or was cancelled this session.
+	declined map[string]bool
 	// extra is what RunSession's caller adds to each run's VM.
 	extra *SessionExtra
 	// skills collects the marketplaces RunSession's runs used; nil elsewhere.
 	skills *skillLog
+	// creds collects the credentials RunSession's runs lacked; nil elsewhere.
+	creds *credLog
 }
 
 // Request is one wardcase invocation.
@@ -311,10 +321,11 @@ func (r *Runner) runOnce(
 	}
 	defer cleanup()
 	maps(env, h.SessionEnv(vm.SandboxSessionDir))
-	if err = r.addMCP(&egress, env, headless, checkout); err != nil {
+	if err = r.addMCP(ctx, &egress, env, headless, checkout); err != nil {
 		return outcome{}, err
 	}
 	mounts = append(slices.Clone(mounts), r.addSkills(ctx, env, checkout)...)
+	r.addRepoEnv(ctx, env, checkout)
 	env[vm.MCPEnv] = vm.MCPOff
 	if x := r.extra; x != nil {
 		addChatMCP(&egress, env, x.chatRequest())
@@ -377,52 +388,65 @@ func (r *Runner) runOnce(
 
 // harness builds the named harness, its environment and the proxy's credentials.
 // Claude Code's token goes in the VM, which can send it only to Anthropic through
-// the proxy (adr-0043); OpenRouter's, OpenAI's and Gemini's keys stay on the host and
-// the proxy adds them.
+// the proxy (adr-0043); the other providers' keys stay on the host and the proxy adds
+// them.
 func (r *Runner) harness(
 	name string,
 ) (interactive, map[string]string, vm.EgressConfig, error) {
 	egress := vm.EgressConfig{
-		Server: "", MCPToken: nil, OpenRouterKey: nil, OpenAIKey: nil,
-		GeminiKey: nil, MCPServers: nil,
-		MCPRejected: nil, Transport: nil, Anthropic: "", OpenRouter: "", OpenAI: "",
-		Gemini:  "",
+		Server: "", MCPToken: nil, Providers: nil, MCPServers: nil, Credentials: nil,
+		MCPRejected: nil, Transport: nil,
 		GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "", Log: nil,
 		FetchHosts: nil, Dial: nil,
 	}
+	prov, err := r.Config.HarnessProvider(name)
+	if err != nil {
+		return nil, nil, egress, err
+	}
+	key, err := r.Secrets.Get(prov.Name)
+	if err != nil {
+		return nil, nil, egress, secretErr(prov.Name, err)
+	}
+	getKey := func() (string, error) { return r.Secrets.Get(prov.Name) }
+	egress.Providers = r.providerRoutes(name, prov, getKey)
+	model := r.Config.HarnessModel(name)
 	switch name {
 	case Claude:
-		token, err := r.Secrets.Get(SecretAnthropic)
-		if err != nil {
-			return nil, nil, egress, secretErr(SecretAnthropic, err)
+		env := map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": key}
+		if model != "" {
+			env["ANTHROPIC_MODEL"] = model
 		}
-		env := map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": token}
-		return vm.ClaudeCode{}, env, egress, nil
+		return vm.ClaudeCode{Provider: prov.Name}, env, egress, nil
 	case OpenCode:
-		if r.Config.OpenCode.Model == "" {
-			return nil, nil, egress, errors.New("set opencode.model in the wardcase config")
+		if model == "" {
+			return nil, nil, egress, errors.New("set harness.opencode.model in the config")
 		}
-		if _, err := r.Secrets.Get(SecretOpenRouter); err != nil {
-			return nil, nil, egress, secretErr(SecretOpenRouter, err)
-		}
-		egress.OpenRouterKey = func() (string, error) {
-			return r.Secrets.Get(SecretOpenRouter)
-		}
-		return vm.OpenCode{Model: r.Config.OpenCode.Model}, map[string]string{}, egress, nil
+		oc := vm.OpenCode{Model: model, Provider: prov.Name}
+		return oc, map[string]string{}, egress, nil
 	case Codex:
-		if _, err := r.Secrets.Get(SecretOpenAI); err != nil {
-			return nil, nil, egress, secretErr(SecretOpenAI, err)
-		}
-		egress.OpenAIKey = func() (string, error) { return r.Secrets.Get(SecretOpenAI) }
-		return vm.Codex{}, map[string]string{}, egress, nil
+		return vm.Codex{Model: model, Provider: prov.Name}, map[string]string{}, egress, nil
 	case Gemini:
-		if _, err := r.Secrets.Get(SecretGemini); err != nil {
-			return nil, nil, egress, secretErr(SecretGemini, err)
+		env := map[string]string{}
+		if model != "" {
+			env["GEMINI_MODEL"] = model
 		}
-		egress.GeminiKey = func() (string, error) { return r.Secrets.Get(SecretGemini) }
-		return vm.Gemini{}, map[string]string{}, egress, nil
+		return vm.Gemini{Provider: prov.Name}, env, egress, nil
 	}
 	return nil, nil, egress, fmt.Errorf("unknown harness %q", name)
+}
+
+// providerRoutes is the harness's provider as a proxy route. Claude Code's token is
+// the VM's own, so its route adds none.
+func (r *Runner) providerRoutes(
+	name string, prov ProviderConfig, key func() (string, error),
+) []vm.ProviderRoute {
+	route := vm.ProviderRoute{
+		Name: prov.Name, Kind: prov.Kind, URL: prov.URL, Key: key, KeyHeader: prov.KeyHeader,
+	}
+	if name == Claude {
+		route.Key = nil
+	}
+	return []vm.ProviderRoute{route}
 }
 
 func secretErr(name string, err error) error {

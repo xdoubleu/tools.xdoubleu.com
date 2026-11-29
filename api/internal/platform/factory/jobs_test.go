@@ -350,6 +350,11 @@ func TestTheRunnerCallsNeedADeviceToken(t *testing.T) {
 				&factoryv1.ListFinishedTasksRequest{})
 			return err
 		},
+		"list stopped chats": func(ctx context.Context) error {
+			_, err := env.runner.ListStoppedChats(ctx,
+				&factoryv1.ListStoppedChatsRequest{})
+			return err
+		},
 	} {
 		assert.Equal(t, connect.CodeUnauthenticated, code(call(context.Background())), name)
 		assert.Equal(t, connect.CodeUnauthenticated, code(call(bearer("frt_unknown"))), name)

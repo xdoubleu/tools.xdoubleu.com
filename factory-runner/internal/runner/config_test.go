@@ -64,7 +64,7 @@ func TestBrokenOrUnreadableConfigIsAnError(t *testing.T) {
 		BotEmail:   "",
 		Mode:       "",
 		MaxJobs:    0,
-		OnLimit:    "", FallbackModel: "",
+		OnLimit:    "", FallbackModel: "", ChatOrder: nil,
 	}
 	blocker := filepath.Join(dir, "file")
 	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
@@ -82,7 +82,7 @@ func TestAddAndRemoveRepos(t *testing.T) {
 		BotEmail:   "",
 		Mode:       "",
 		MaxJobs:    0,
-		OnLimit:    "", FallbackModel: "",
+		OnLimit:    "", FallbackModel: "", ChatOrder: nil,
 	}
 	require.Error(t, cfg.AddRepo("not-a-repo"))
 	require.Error(t, cfg.AddRepo("-a/b"))
@@ -103,7 +103,7 @@ func TestServerMustBeHTTPSOrLoopback(t *testing.T) {
 		BotEmail:   "",
 		Mode:       "",
 		MaxJobs:    0,
-		OnLimit:    "", FallbackModel: "",
+		OnLimit:    "", FallbackModel: "", ChatOrder: nil,
 	}
 	for _, ok := range []string{
 		"https://example.com/api/", "http://localhost:8080", "http://127.0.0.1",
@@ -202,6 +202,11 @@ func TestOnLimitDefaultsToWaitAndAcceptsOnlyKnownChoices(t *testing.T) {
 	require.NoError(t, cfg.SetFallbackModel("deepseek/deepseek-chat"))
 	require.NoError(t, cfg.SetOnLimit(runner.OnLimitFallback))
 	assert.Equal(t, runner.OnLimitFallback, cfg.EffectiveOnLimit())
+
+	require.NoError(t, cfg.SetOnLimit(runner.OnLimitRoutines))
+	assert.Equal(t, runner.OnLimitRoutines, cfg.EffectiveOnLimit())
+	require.Error(t, cfg.SetFallbackModel(runner.ClearFallbackModel))
+	require.NoError(t, cfg.SetOnLimit(runner.OnLimitFallback))
 
 	require.Error(t, cfg.SetOnLimit("never"))
 	assert.Equal(t, runner.OnLimitFallback, cfg.EffectiveOnLimit())

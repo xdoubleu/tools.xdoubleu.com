@@ -5,13 +5,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/BurntSushi/toml"
 )
 
 // repoConfigPath is the repo file, relative to the session's checkout.
-const repoConfigPath = ".wardcase/config.toml"
+const repoConfigPath = ".agents/wardcase.toml"
 
 // RepoConfig narrows what the device gives a session. It only names things the
 // device configures: a repo never defines a server, URL or credential, so repo
@@ -19,13 +20,17 @@ const repoConfigPath = ".wardcase/config.toml"
 type RepoConfig struct {
 	// MCP lists the device's MCP servers the session gets; nil (key absent) is all.
 	MCP *[]string `toml:"mcp"`
+	// Credentials lists the device's credentials the session gets; nil is all.
+	Credentials *[]string `toml:"credentials"`
 	// Plugins lists "marketplace/plugin" names; validated, not yet applied.
 	Plugins *[]string `toml:"plugins"`
 }
 
-func noRepoConfig() RepoConfig { return RepoConfig{MCP: nil, Plugins: nil} }
+func noRepoConfig() RepoConfig {
+	return RepoConfig{MCP: nil, Credentials: nil, Plugins: nil}
+}
 
-// LoadRepoConfig reads .wardcase/config.toml of the checkout; a missing file
+// LoadRepoConfig reads .agents/wardcase.toml of the checkout; a missing file
 // narrows nothing.
 func LoadRepoConfig(checkout string) (RepoConfig, error) {
 	path := filepath.Join(checkout, repoConfigPath)
@@ -43,7 +48,7 @@ func LoadRepoConfig(checkout string) (RepoConfig, error) {
 	}
 	if undecoded := meta.Undecoded(); len(undecoded) > 0 {
 		return noRepoConfig(), fmt.Errorf("%s: %s is not allowed; a repo file only lists "+
-			"names (mcp, plugins), servers belong in the device config",
+			"names (mcp, credentials, plugins), servers belong in the device config",
 			path, undecoded[0])
 	}
 	if cfg.Plugins != nil {
@@ -60,26 +65,33 @@ func LoadRepoConfig(checkout string) (RepoConfig, error) {
 // narrow is the configured servers the repo allows, and the listed names the
 // device doesn't have.
 func (c RepoConfig) narrow(servers []MCPConfig) ([]MCPConfig, []string) {
-	if c.MCP == nil {
-		return servers, nil
+	return narrowNames(c.MCP, servers, func(s MCPConfig) string { return s.Name })
+}
+
+// narrowCredentials is narrow for credentials.
+func (c RepoConfig) narrowCredentials(
+	creds []CredentialConfig,
+) ([]CredentialConfig, []string) {
+	return narrowNames(c.Credentials, creds,
+		func(s CredentialConfig) string { return s.Name })
+}
+
+func narrowNames[T any](
+	listed *[]string, items []T, name func(T) string,
+) ([]T, []string) {
+	if listed == nil {
+		return items, nil
 	}
-	var kept []MCPConfig
-	for _, s := range servers {
-		for _, name := range *c.MCP {
-			if name == s.Name {
-				kept = append(kept, s)
-				break
-			}
+	var kept []T
+	for _, it := range items {
+		if slices.Contains(*listed, name(it)) {
+			kept = append(kept, it)
 		}
 	}
 	var unknown []string
-	for _, name := range *c.MCP {
-		found := false
-		for _, s := range servers {
-			found = found || s.Name == name
-		}
-		if !found {
-			unknown = append(unknown, name)
+	for _, n := range *listed {
+		if !slices.ContainsFunc(items, func(it T) bool { return name(it) == n }) {
+			unknown = append(unknown, n)
 		}
 	}
 	return kept, unknown

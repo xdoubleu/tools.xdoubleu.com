@@ -131,8 +131,24 @@ func TestAgentSeesTheBoardTools(t *testing.T) {
 		"factory_create_task", "factory_comment_task", "factory_move_task",
 		"factory_update_task", "factory_move_tasks", "factory_list_routines",
 		"factory_set_routine", "factory_run_routine", "factory_delete_routine",
-		"factory_chat_ask",
+		"factory_chat_ask", "factory_job_alert", "factory_job_progress",
 	}, names)
+}
+
+func TestAgentNamesTheRepoByItsRemote(t *testing.T) {
+	browserClient(t)
+	session := mcpSessionAs(t, asUser(models.RoleAgent))
+
+	created, err := callTool(t, session, "factory_create_task", map[string]any{
+		"repo_id": "XDoubleu/tools.xdoubleu.com", "title": "by remote",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, seededRepoID(t), str(t, created, "task", "repoId"))
+
+	_, err = callTool(t, session, "factory_create_task", map[string]any{
+		"repo_id": "xdoubleu/unknown", "title": "x",
+	})
+	assert.Error(t, err)
 }
 
 func TestAgentUpdatesATaskKeepingWhatItLeavesOut(t *testing.T) {
@@ -627,7 +643,7 @@ func TestMoveTaskDescriptionAllowsReady(t *testing.T) {
 		assert.Contains(t, tool.Description, "ready")
 		schema, mErr := json.Marshal(tool.InputSchema)
 		require.NoError(t, mErr)
-		assert.Contains(t, string(schema), "backlog, ready, in_progress")
+		assert.Contains(t, string(schema), "backlog, waiting, ready, in_progress")
 		return
 	}
 	t.Fatal("factory_move_task not listed")

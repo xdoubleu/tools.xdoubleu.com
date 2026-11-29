@@ -32,6 +32,7 @@ const (
 	TaskStatus_TASK_STATUS_NEEDS_YOU   TaskStatus = 5
 	TaskStatus_TASK_STATUS_DONE        TaskStatus = 6
 	TaskStatus_TASK_STATUS_TESTING     TaskStatus = 7
+	TaskStatus_TASK_STATUS_WAITING     TaskStatus = 8
 )
 
 // Enum value maps for TaskStatus.
@@ -45,6 +46,7 @@ var (
 		5: "TASK_STATUS_NEEDS_YOU",
 		6: "TASK_STATUS_DONE",
 		7: "TASK_STATUS_TESTING",
+		8: "TASK_STATUS_WAITING",
 	}
 	TaskStatus_value = map[string]int32{
 		"TASK_STATUS_UNSPECIFIED": 0,
@@ -55,6 +57,7 @@ var (
 		"TASK_STATUS_NEEDS_YOU":   5,
 		"TASK_STATUS_DONE":        6,
 		"TASK_STATUS_TESTING":     7,
+		"TASK_STATUS_WAITING":     8,
 	}
 )
 
@@ -83,6 +86,62 @@ func (x TaskStatus) Number() protoreflect.EnumNumber {
 // Deprecated: Use TaskStatus.Descriptor instead.
 func (TaskStatus) EnumDescriptor() ([]byte, []int) {
 	return file_factory_v1_factory_proto_rawDescGZIP(), []int{0}
+}
+
+// What a Waiting task waits on.
+type WaitKind int32
+
+const (
+	WaitKind_WAIT_KIND_UNSPECIFIED WaitKind = 0
+	// Other tasks, named in WaitParams.task_ids.
+	WaitKind_WAIT_KIND_TASKS WaitKind = 1
+	// A deploy.
+	WaitKind_WAIT_KIND_DEPLOY WaitKind = 2
+	// A person; only a human sets or lifts it.
+	WaitKind_WAIT_KIND_OWNER WaitKind = 3
+)
+
+// Enum value maps for WaitKind.
+var (
+	WaitKind_name = map[int32]string{
+		0: "WAIT_KIND_UNSPECIFIED",
+		1: "WAIT_KIND_TASKS",
+		2: "WAIT_KIND_DEPLOY",
+		3: "WAIT_KIND_OWNER",
+	}
+	WaitKind_value = map[string]int32{
+		"WAIT_KIND_UNSPECIFIED": 0,
+		"WAIT_KIND_TASKS":       1,
+		"WAIT_KIND_DEPLOY":      2,
+		"WAIT_KIND_OWNER":       3,
+	}
+)
+
+func (x WaitKind) Enum() *WaitKind {
+	p := new(WaitKind)
+	*p = x
+	return p
+}
+
+func (x WaitKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (WaitKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_factory_v1_factory_proto_enumTypes[1].Descriptor()
+}
+
+func (WaitKind) Type() protoreflect.EnumType {
+	return &file_factory_v1_factory_proto_enumTypes[1]
+}
+
+func (x WaitKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use WaitKind.Descriptor instead.
+func (WaitKind) EnumDescriptor() ([]byte, []int) {
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{1}
 }
 
 type TaskPriority int32
@@ -121,11 +180,11 @@ func (x TaskPriority) String() string {
 }
 
 func (TaskPriority) Descriptor() protoreflect.EnumDescriptor {
-	return file_factory_v1_factory_proto_enumTypes[1].Descriptor()
+	return file_factory_v1_factory_proto_enumTypes[2].Descriptor()
 }
 
 func (TaskPriority) Type() protoreflect.EnumType {
-	return &file_factory_v1_factory_proto_enumTypes[1]
+	return &file_factory_v1_factory_proto_enumTypes[2]
 }
 
 func (x TaskPriority) Number() protoreflect.EnumNumber {
@@ -134,7 +193,7 @@ func (x TaskPriority) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use TaskPriority.Descriptor instead.
 func (TaskPriority) EnumDescriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{1}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{2}
 }
 
 type Harness int32
@@ -170,11 +229,11 @@ func (x Harness) String() string {
 }
 
 func (Harness) Descriptor() protoreflect.EnumDescriptor {
-	return file_factory_v1_factory_proto_enumTypes[2].Descriptor()
+	return file_factory_v1_factory_proto_enumTypes[3].Descriptor()
 }
 
 func (Harness) Type() protoreflect.EnumType {
-	return &file_factory_v1_factory_proto_enumTypes[2]
+	return &file_factory_v1_factory_proto_enumTypes[3]
 }
 
 func (x Harness) Number() protoreflect.EnumNumber {
@@ -183,7 +242,60 @@ func (x Harness) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Harness.Descriptor instead.
 func (Harness) EnumDescriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{2}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{3}
+}
+
+// Whether the factory GitHub App's installation covers a repo, which jobs need
+// to push their work.
+type GitHubAccess int32
+
+const (
+	// Not known: no App is set up, or GitHub did not answer.
+	GitHubAccess_GIT_HUB_ACCESS_UNSPECIFIED GitHubAccess = 0
+	GitHubAccess_GIT_HUB_ACCESS_COVERED     GitHubAccess = 1
+	// Jobs on this repo are refused until the owner adds it to the installation.
+	GitHubAccess_GIT_HUB_ACCESS_NOT_COVERED GitHubAccess = 2
+)
+
+// Enum value maps for GitHubAccess.
+var (
+	GitHubAccess_name = map[int32]string{
+		0: "GIT_HUB_ACCESS_UNSPECIFIED",
+		1: "GIT_HUB_ACCESS_COVERED",
+		2: "GIT_HUB_ACCESS_NOT_COVERED",
+	}
+	GitHubAccess_value = map[string]int32{
+		"GIT_HUB_ACCESS_UNSPECIFIED": 0,
+		"GIT_HUB_ACCESS_COVERED":     1,
+		"GIT_HUB_ACCESS_NOT_COVERED": 2,
+	}
+)
+
+func (x GitHubAccess) Enum() *GitHubAccess {
+	p := new(GitHubAccess)
+	*p = x
+	return p
+}
+
+func (x GitHubAccess) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (GitHubAccess) Descriptor() protoreflect.EnumDescriptor {
+	return file_factory_v1_factory_proto_enumTypes[4].Descriptor()
+}
+
+func (GitHubAccess) Type() protoreflect.EnumType {
+	return &file_factory_v1_factory_proto_enumTypes[4]
+}
+
+func (x GitHubAccess) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use GitHubAccess.Descriptor instead.
+func (GitHubAccess) EnumDescriptor() ([]byte, []int) {
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{4}
 }
 
 type JobStatus int32
@@ -232,11 +344,11 @@ func (x JobStatus) String() string {
 }
 
 func (JobStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_factory_v1_factory_proto_enumTypes[3].Descriptor()
+	return file_factory_v1_factory_proto_enumTypes[5].Descriptor()
 }
 
 func (JobStatus) Type() protoreflect.EnumType {
-	return &file_factory_v1_factory_proto_enumTypes[3]
+	return &file_factory_v1_factory_proto_enumTypes[5]
 }
 
 func (x JobStatus) Number() protoreflect.EnumNumber {
@@ -245,7 +357,165 @@ func (x JobStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use JobStatus.Descriptor instead.
 func (JobStatus) EnumDescriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{3}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{5}
+}
+
+// Why and on what a task is Waiting.
+type WaitParams struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Kind  WaitKind               `protobuf:"varint,1,opt,name=kind,proto3,enum=factory.v1.WaitKind" json:"kind,omitempty"`
+	// Task ids, such as T-142; for WAIT_KIND_TASKS.
+	TaskIds []string `protobuf:"bytes,2,rep,name=task_ids,json=taskIds,proto3" json:"task_ids,omitempty"`
+	// The reason; required.
+	Text string `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	// RFC3339; when to look at the wait again. Optional.
+	ReviewAt      string `protobuf:"bytes,4,opt,name=review_at,json=reviewAt,proto3" json:"review_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WaitParams) Reset() {
+	*x = WaitParams{}
+	mi := &file_factory_v1_factory_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WaitParams) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WaitParams) ProtoMessage() {}
+
+func (x *WaitParams) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_factory_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WaitParams.ProtoReflect.Descriptor instead.
+func (*WaitParams) Descriptor() ([]byte, []int) {
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *WaitParams) GetKind() WaitKind {
+	if x != nil {
+		return x.Kind
+	}
+	return WaitKind_WAIT_KIND_UNSPECIFIED
+}
+
+func (x *WaitParams) GetTaskIds() []string {
+	if x != nil {
+		return x.TaskIds
+	}
+	return nil
+}
+
+func (x *WaitParams) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *WaitParams) GetReviewAt() string {
+	if x != nil {
+		return x.ReviewAt
+	}
+	return ""
+}
+
+type TaskWait struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Kind     WaitKind               `protobuf:"varint,1,opt,name=kind,proto3,enum=factory.v1.WaitKind" json:"kind,omitempty"`
+	TaskIds  []string               `protobuf:"bytes,2,rep,name=task_ids,json=taskIds,proto3" json:"task_ids,omitempty"`
+	Text     string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	ReviewAt string                 `protobuf:"bytes,4,opt,name=review_at,json=reviewAt,proto3" json:"review_at,omitempty"`
+	// Actor as "<kind>:<id>".
+	SetBy string `protobuf:"bytes,5,opt,name=set_by,json=setBy,proto3" json:"set_by,omitempty"`
+	// RFC3339.
+	SetAt         string `protobuf:"bytes,6,opt,name=set_at,json=setAt,proto3" json:"set_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TaskWait) Reset() {
+	*x = TaskWait{}
+	mi := &file_factory_v1_factory_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TaskWait) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TaskWait) ProtoMessage() {}
+
+func (x *TaskWait) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_factory_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TaskWait.ProtoReflect.Descriptor instead.
+func (*TaskWait) Descriptor() ([]byte, []int) {
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *TaskWait) GetKind() WaitKind {
+	if x != nil {
+		return x.Kind
+	}
+	return WaitKind_WAIT_KIND_UNSPECIFIED
+}
+
+func (x *TaskWait) GetTaskIds() []string {
+	if x != nil {
+		return x.TaskIds
+	}
+	return nil
+}
+
+func (x *TaskWait) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *TaskWait) GetReviewAt() string {
+	if x != nil {
+		return x.ReviewAt
+	}
+	return ""
+}
+
+func (x *TaskWait) GetSetBy() string {
+	if x != nil {
+		return x.SetBy
+	}
+	return ""
+}
+
+func (x *TaskWait) GetSetAt() string {
+	if x != nil {
+		return x.SetAt
+	}
+	return ""
 }
 
 type Task struct {
@@ -284,14 +554,16 @@ type Task struct {
 	// unmerged or old.
 	DeployState string `protobuf:"bytes,18,opt,name=deploy_state,json=deployState,proto3" json:"deploy_state,omitempty"`
 	// Why deploy_state is "unknown" (it is then the only state with a reason).
-	DeployReason  string `protobuf:"bytes,20,opt,name=deploy_reason,json=deployReason,proto3" json:"deploy_reason,omitempty"`
+	DeployReason string `protobuf:"bytes,20,opt,name=deploy_reason,json=deployReason,proto3" json:"deploy_reason,omitempty"`
+	// Set while the task is Waiting.
+	Wait          *TaskWait `protobuf:"bytes,21,opt,name=wait,proto3" json:"wait,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Task) Reset() {
 	*x = Task{}
-	mi := &file_factory_v1_factory_proto_msgTypes[0]
+	mi := &file_factory_v1_factory_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -303,7 +575,7 @@ func (x *Task) String() string {
 func (*Task) ProtoMessage() {}
 
 func (x *Task) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[0]
+	mi := &file_factory_v1_factory_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -316,7 +588,7 @@ func (x *Task) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Task.ProtoReflect.Descriptor instead.
 func (*Task) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{0}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *Task) GetId() string {
@@ -459,6 +731,13 @@ func (x *Task) GetDeployReason() string {
 	return ""
 }
 
+func (x *Task) GetWait() *TaskWait {
+	if x != nil {
+		return x.Wait
+	}
+	return nil
+}
+
 type Comment struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -473,7 +752,7 @@ type Comment struct {
 
 func (x *Comment) Reset() {
 	*x = Comment{}
-	mi := &file_factory_v1_factory_proto_msgTypes[1]
+	mi := &file_factory_v1_factory_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -485,7 +764,7 @@ func (x *Comment) String() string {
 func (*Comment) ProtoMessage() {}
 
 func (x *Comment) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[1]
+	mi := &file_factory_v1_factory_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -498,7 +777,7 @@ func (x *Comment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Comment.ProtoReflect.Descriptor instead.
 func (*Comment) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{1}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Comment) GetId() string {
@@ -530,14 +809,16 @@ func (x *Comment) GetCreatedAt() string {
 }
 
 type ListTasksRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Only tasks in this column; unspecified keeps all.
+	Status        TaskStatus `protobuf:"varint,1,opt,name=status,proto3,enum=factory.v1.TaskStatus" json:"status,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListTasksRequest) Reset() {
 	*x = ListTasksRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[2]
+	mi := &file_factory_v1_factory_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -549,7 +830,7 @@ func (x *ListTasksRequest) String() string {
 func (*ListTasksRequest) ProtoMessage() {}
 
 func (x *ListTasksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[2]
+	mi := &file_factory_v1_factory_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -562,7 +843,14 @@ func (x *ListTasksRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTasksRequest.ProtoReflect.Descriptor instead.
 func (*ListTasksRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{2}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *ListTasksRequest) GetStatus() TaskStatus {
+	if x != nil {
+		return x.Status
+	}
+	return TaskStatus_TASK_STATUS_UNSPECIFIED
 }
 
 type ListTasksResponse struct {
@@ -580,7 +868,7 @@ type ListTasksResponse struct {
 
 func (x *ListTasksResponse) Reset() {
 	*x = ListTasksResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[3]
+	mi := &file_factory_v1_factory_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -592,7 +880,7 @@ func (x *ListTasksResponse) String() string {
 func (*ListTasksResponse) ProtoMessage() {}
 
 func (x *ListTasksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[3]
+	mi := &file_factory_v1_factory_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -605,7 +893,7 @@ func (x *ListTasksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTasksResponse.ProtoReflect.Descriptor instead.
 func (*ListTasksResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{3}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ListTasksResponse) GetTasks() []*Task {
@@ -647,7 +935,7 @@ type SetPickupPausedRequest struct {
 
 func (x *SetPickupPausedRequest) Reset() {
 	*x = SetPickupPausedRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[4]
+	mi := &file_factory_v1_factory_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -659,7 +947,7 @@ func (x *SetPickupPausedRequest) String() string {
 func (*SetPickupPausedRequest) ProtoMessage() {}
 
 func (x *SetPickupPausedRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[4]
+	mi := &file_factory_v1_factory_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -672,7 +960,7 @@ func (x *SetPickupPausedRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetPickupPausedRequest.ProtoReflect.Descriptor instead.
 func (*SetPickupPausedRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{4}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *SetPickupPausedRequest) GetPaused() bool {
@@ -691,7 +979,7 @@ type SetPickupPausedResponse struct {
 
 func (x *SetPickupPausedResponse) Reset() {
 	*x = SetPickupPausedResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[5]
+	mi := &file_factory_v1_factory_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -703,7 +991,7 @@ func (x *SetPickupPausedResponse) String() string {
 func (*SetPickupPausedResponse) ProtoMessage() {}
 
 func (x *SetPickupPausedResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[5]
+	mi := &file_factory_v1_factory_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -716,7 +1004,7 @@ func (x *SetPickupPausedResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetPickupPausedResponse.ProtoReflect.Descriptor instead.
 func (*SetPickupPausedResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{5}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *SetPickupPausedResponse) GetPaused() bool {
@@ -735,7 +1023,7 @@ type GetTaskRequest struct {
 
 func (x *GetTaskRequest) Reset() {
 	*x = GetTaskRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[6]
+	mi := &file_factory_v1_factory_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -747,7 +1035,7 @@ func (x *GetTaskRequest) String() string {
 func (*GetTaskRequest) ProtoMessage() {}
 
 func (x *GetTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[6]
+	mi := &file_factory_v1_factory_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -760,7 +1048,7 @@ func (x *GetTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTaskRequest.ProtoReflect.Descriptor instead.
 func (*GetTaskRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{6}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetTaskRequest) GetId() string {
@@ -785,7 +1073,7 @@ type GetTaskResponse struct {
 
 func (x *GetTaskResponse) Reset() {
 	*x = GetTaskResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[7]
+	mi := &file_factory_v1_factory_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -797,7 +1085,7 @@ func (x *GetTaskResponse) String() string {
 func (*GetTaskResponse) ProtoMessage() {}
 
 func (x *GetTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[7]
+	mi := &file_factory_v1_factory_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -810,7 +1098,7 @@ func (x *GetTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTaskResponse.ProtoReflect.Descriptor instead.
 func (*GetTaskResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{7}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetTaskResponse) GetTask() *Task {
@@ -860,7 +1148,7 @@ type PullRequest struct {
 
 func (x *PullRequest) Reset() {
 	*x = PullRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[8]
+	mi := &file_factory_v1_factory_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -872,7 +1160,7 @@ func (x *PullRequest) String() string {
 func (*PullRequest) ProtoMessage() {}
 
 func (x *PullRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[8]
+	mi := &file_factory_v1_factory_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -885,7 +1173,7 @@ func (x *PullRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PullRequest.ProtoReflect.Descriptor instead.
 func (*PullRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{8}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *PullRequest) GetUrl() string {
@@ -939,7 +1227,7 @@ type CreateTaskRequest struct {
 
 func (x *CreateTaskRequest) Reset() {
 	*x = CreateTaskRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[9]
+	mi := &file_factory_v1_factory_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -951,7 +1239,7 @@ func (x *CreateTaskRequest) String() string {
 func (*CreateTaskRequest) ProtoMessage() {}
 
 func (x *CreateTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[9]
+	mi := &file_factory_v1_factory_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -964,7 +1252,7 @@ func (x *CreateTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTaskRequest.ProtoReflect.Descriptor instead.
 func (*CreateTaskRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{9}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *CreateTaskRequest) GetTitle() string {
@@ -1018,7 +1306,7 @@ type CreateTaskResponse struct {
 
 func (x *CreateTaskResponse) Reset() {
 	*x = CreateTaskResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[10]
+	mi := &file_factory_v1_factory_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1030,7 +1318,7 @@ func (x *CreateTaskResponse) String() string {
 func (*CreateTaskResponse) ProtoMessage() {}
 
 func (x *CreateTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[10]
+	mi := &file_factory_v1_factory_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1043,7 +1331,7 @@ func (x *CreateTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTaskResponse.ProtoReflect.Descriptor instead.
 func (*CreateTaskResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{10}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CreateTaskResponse) GetTask() *Task {
@@ -1068,7 +1356,7 @@ type UpdateTaskRequest struct {
 
 func (x *UpdateTaskRequest) Reset() {
 	*x = UpdateTaskRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[11]
+	mi := &file_factory_v1_factory_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1080,7 +1368,7 @@ func (x *UpdateTaskRequest) String() string {
 func (*UpdateTaskRequest) ProtoMessage() {}
 
 func (x *UpdateTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[11]
+	mi := &file_factory_v1_factory_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1093,7 +1381,7 @@ func (x *UpdateTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTaskRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTaskRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{11}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *UpdateTaskRequest) GetId() string {
@@ -1140,7 +1428,7 @@ type UpdateTaskResponse struct {
 
 func (x *UpdateTaskResponse) Reset() {
 	*x = UpdateTaskResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[12]
+	mi := &file_factory_v1_factory_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1152,7 +1440,7 @@ func (x *UpdateTaskResponse) String() string {
 func (*UpdateTaskResponse) ProtoMessage() {}
 
 func (x *UpdateTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[12]
+	mi := &file_factory_v1_factory_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1165,7 +1453,7 @@ func (x *UpdateTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTaskResponse.ProtoReflect.Descriptor instead.
 func (*UpdateTaskResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{12}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *UpdateTaskResponse) GetTask() *Task {
@@ -1175,18 +1463,20 @@ func (x *UpdateTaskResponse) GetTask() *Task {
 	return nil
 }
 
-// Moving into Ready is allowed for a human admin or an agent account; the actor is recorded.
+// Moving into Waiting needs wait; kind owner is for a human only. Moving into Ready is allowed for a human admin or an agent account; the actor is recorded.
 type MoveTaskRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Status        TaskStatus             `protobuf:"varint,2,opt,name=status,proto3,enum=factory.v1.TaskStatus" json:"status,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Id     string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Status TaskStatus             `protobuf:"varint,2,opt,name=status,proto3,enum=factory.v1.TaskStatus" json:"status,omitempty"`
+	// Required when moving into Waiting.
+	Wait          *WaitParams `protobuf:"bytes,3,opt,name=wait,proto3" json:"wait,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MoveTaskRequest) Reset() {
 	*x = MoveTaskRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[13]
+	mi := &file_factory_v1_factory_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1198,7 +1488,7 @@ func (x *MoveTaskRequest) String() string {
 func (*MoveTaskRequest) ProtoMessage() {}
 
 func (x *MoveTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[13]
+	mi := &file_factory_v1_factory_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1211,7 +1501,7 @@ func (x *MoveTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveTaskRequest.ProtoReflect.Descriptor instead.
 func (*MoveTaskRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{13}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *MoveTaskRequest) GetId() string {
@@ -1228,6 +1518,13 @@ func (x *MoveTaskRequest) GetStatus() TaskStatus {
 	return TaskStatus_TASK_STATUS_UNSPECIFIED
 }
 
+func (x *MoveTaskRequest) GetWait() *WaitParams {
+	if x != nil {
+		return x.Wait
+	}
+	return nil
+}
+
 type MoveTaskResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Task          *Task                  `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
@@ -1237,7 +1534,7 @@ type MoveTaskResponse struct {
 
 func (x *MoveTaskResponse) Reset() {
 	*x = MoveTaskResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[14]
+	mi := &file_factory_v1_factory_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1249,7 +1546,7 @@ func (x *MoveTaskResponse) String() string {
 func (*MoveTaskResponse) ProtoMessage() {}
 
 func (x *MoveTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[14]
+	mi := &file_factory_v1_factory_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1262,7 +1559,7 @@ func (x *MoveTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveTaskResponse.ProtoReflect.Descriptor instead.
 func (*MoveTaskResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{14}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *MoveTaskResponse) GetTask() *Task {
@@ -1282,7 +1579,7 @@ type AddCommentRequest struct {
 
 func (x *AddCommentRequest) Reset() {
 	*x = AddCommentRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[15]
+	mi := &file_factory_v1_factory_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1294,7 +1591,7 @@ func (x *AddCommentRequest) String() string {
 func (*AddCommentRequest) ProtoMessage() {}
 
 func (x *AddCommentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[15]
+	mi := &file_factory_v1_factory_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1307,7 +1604,7 @@ func (x *AddCommentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddCommentRequest.ProtoReflect.Descriptor instead.
 func (*AddCommentRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{15}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *AddCommentRequest) GetTaskId() string {
@@ -1333,7 +1630,7 @@ type AddCommentResponse struct {
 
 func (x *AddCommentResponse) Reset() {
 	*x = AddCommentResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[16]
+	mi := &file_factory_v1_factory_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1345,7 +1642,7 @@ func (x *AddCommentResponse) String() string {
 func (*AddCommentResponse) ProtoMessage() {}
 
 func (x *AddCommentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[16]
+	mi := &file_factory_v1_factory_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1358,7 +1655,7 @@ func (x *AddCommentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddCommentResponse.ProtoReflect.Descriptor instead.
 func (*AddCommentResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{16}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *AddCommentResponse) GetComment() *Comment {
@@ -1410,7 +1707,7 @@ type Job struct {
 
 func (x *Job) Reset() {
 	*x = Job{}
-	mi := &file_factory_v1_factory_proto_msgTypes[17]
+	mi := &file_factory_v1_factory_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1422,7 +1719,7 @@ func (x *Job) String() string {
 func (*Job) ProtoMessage() {}
 
 func (x *Job) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[17]
+	mi := &file_factory_v1_factory_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1435,7 +1732,7 @@ func (x *Job) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Job.ProtoReflect.Descriptor instead.
 func (*Job) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{17}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *Job) GetId() string {
@@ -1574,7 +1871,7 @@ type JobEvent struct {
 
 func (x *JobEvent) Reset() {
 	*x = JobEvent{}
-	mi := &file_factory_v1_factory_proto_msgTypes[18]
+	mi := &file_factory_v1_factory_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1586,7 +1883,7 @@ func (x *JobEvent) String() string {
 func (*JobEvent) ProtoMessage() {}
 
 func (x *JobEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[18]
+	mi := &file_factory_v1_factory_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1599,7 +1896,7 @@ func (x *JobEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobEvent.ProtoReflect.Descriptor instead.
 func (*JobEvent) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{18}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *JobEvent) GetSeq() int32 {
@@ -1642,7 +1939,7 @@ type ListJobEventsRequest struct {
 
 func (x *ListJobEventsRequest) Reset() {
 	*x = ListJobEventsRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[19]
+	mi := &file_factory_v1_factory_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1654,7 +1951,7 @@ func (x *ListJobEventsRequest) String() string {
 func (*ListJobEventsRequest) ProtoMessage() {}
 
 func (x *ListJobEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[19]
+	mi := &file_factory_v1_factory_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1667,7 +1964,7 @@ func (x *ListJobEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListJobEventsRequest.ProtoReflect.Descriptor instead.
 func (*ListJobEventsRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{19}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ListJobEventsRequest) GetJobId() string {
@@ -1693,7 +1990,7 @@ type ListJobEventsResponse struct {
 
 func (x *ListJobEventsResponse) Reset() {
 	*x = ListJobEventsResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[20]
+	mi := &file_factory_v1_factory_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1705,7 +2002,7 @@ func (x *ListJobEventsResponse) String() string {
 func (*ListJobEventsResponse) ProtoMessage() {}
 
 func (x *ListJobEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[20]
+	mi := &file_factory_v1_factory_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1718,7 +2015,7 @@ func (x *ListJobEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListJobEventsResponse.ProtoReflect.Descriptor instead.
 func (*ListJobEventsResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{20}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ListJobEventsResponse) GetEvents() []*JobEvent {
@@ -1741,7 +2038,7 @@ type GetJobResponse struct {
 
 func (x *GetJobResponse) Reset() {
 	*x = GetJobResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[21]
+	mi := &file_factory_v1_factory_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1753,7 +2050,7 @@ func (x *GetJobResponse) String() string {
 func (*GetJobResponse) ProtoMessage() {}
 
 func (x *GetJobResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[21]
+	mi := &file_factory_v1_factory_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1766,7 +2063,7 @@ func (x *GetJobResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetJobResponse.ProtoReflect.Descriptor instead.
 func (*GetJobResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{21}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *GetJobResponse) GetJob() *Job {
@@ -1794,7 +2091,7 @@ type RunTaskRequest struct {
 
 func (x *RunTaskRequest) Reset() {
 	*x = RunTaskRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[22]
+	mi := &file_factory_v1_factory_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1806,7 +2103,7 @@ func (x *RunTaskRequest) String() string {
 func (*RunTaskRequest) ProtoMessage() {}
 
 func (x *RunTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[22]
+	mi := &file_factory_v1_factory_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1819,7 +2116,7 @@ func (x *RunTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunTaskRequest.ProtoReflect.Descriptor instead.
 func (*RunTaskRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{22}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *RunTaskRequest) GetTaskId() string {
@@ -1838,7 +2135,7 @@ type RunTaskResponse struct {
 
 func (x *RunTaskResponse) Reset() {
 	*x = RunTaskResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[23]
+	mi := &file_factory_v1_factory_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1850,7 +2147,7 @@ func (x *RunTaskResponse) String() string {
 func (*RunTaskResponse) ProtoMessage() {}
 
 func (x *RunTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[23]
+	mi := &file_factory_v1_factory_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1863,7 +2160,7 @@ func (x *RunTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunTaskResponse.ProtoReflect.Descriptor instead.
 func (*RunTaskResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{23}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *RunTaskResponse) GetJob() *Job {
@@ -1884,7 +2181,7 @@ type StopJobRequest struct {
 
 func (x *StopJobRequest) Reset() {
 	*x = StopJobRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[24]
+	mi := &file_factory_v1_factory_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1896,7 +2193,7 @@ func (x *StopJobRequest) String() string {
 func (*StopJobRequest) ProtoMessage() {}
 
 func (x *StopJobRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[24]
+	mi := &file_factory_v1_factory_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1909,7 +2206,7 @@ func (x *StopJobRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopJobRequest.ProtoReflect.Descriptor instead.
 func (*StopJobRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{24}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *StopJobRequest) GetTaskId() string {
@@ -1928,7 +2225,7 @@ type StopJobResponse struct {
 
 func (x *StopJobResponse) Reset() {
 	*x = StopJobResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[25]
+	mi := &file_factory_v1_factory_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1940,7 +2237,7 @@ func (x *StopJobResponse) String() string {
 func (*StopJobResponse) ProtoMessage() {}
 
 func (x *StopJobResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[25]
+	mi := &file_factory_v1_factory_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1953,7 +2250,7 @@ func (x *StopJobResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopJobResponse.ProtoReflect.Descriptor instead.
 func (*StopJobResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{25}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *StopJobResponse) GetJob() *Job {
@@ -1980,7 +2277,7 @@ type Routine struct {
 
 func (x *Routine) Reset() {
 	*x = Routine{}
-	mi := &file_factory_v1_factory_proto_msgTypes[26]
+	mi := &file_factory_v1_factory_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1992,7 +2289,7 @@ func (x *Routine) String() string {
 func (*Routine) ProtoMessage() {}
 
 func (x *Routine) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[26]
+	mi := &file_factory_v1_factory_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2005,7 +2302,7 @@ func (x *Routine) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Routine.ProtoReflect.Descriptor instead.
 func (*Routine) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{26}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *Routine) GetName() string {
@@ -2051,7 +2348,7 @@ type ListRoutinesRequest struct {
 
 func (x *ListRoutinesRequest) Reset() {
 	*x = ListRoutinesRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[27]
+	mi := &file_factory_v1_factory_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2063,7 +2360,7 @@ func (x *ListRoutinesRequest) String() string {
 func (*ListRoutinesRequest) ProtoMessage() {}
 
 func (x *ListRoutinesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[27]
+	mi := &file_factory_v1_factory_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2076,7 +2373,7 @@ func (x *ListRoutinesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRoutinesRequest.ProtoReflect.Descriptor instead.
 func (*ListRoutinesRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{27}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{29}
 }
 
 type ListRoutinesResponse struct {
@@ -2088,7 +2385,7 @@ type ListRoutinesResponse struct {
 
 func (x *ListRoutinesResponse) Reset() {
 	*x = ListRoutinesResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[28]
+	mi := &file_factory_v1_factory_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2100,7 +2397,7 @@ func (x *ListRoutinesResponse) String() string {
 func (*ListRoutinesResponse) ProtoMessage() {}
 
 func (x *ListRoutinesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[28]
+	mi := &file_factory_v1_factory_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2113,7 +2410,7 @@ func (x *ListRoutinesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRoutinesResponse.ProtoReflect.Descriptor instead.
 func (*ListRoutinesResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{28}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ListRoutinesResponse) GetRoutines() []*Routine {
@@ -2136,7 +2433,7 @@ type SaveRoutineRequest struct {
 
 func (x *SaveRoutineRequest) Reset() {
 	*x = SaveRoutineRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[29]
+	mi := &file_factory_v1_factory_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2148,7 +2445,7 @@ func (x *SaveRoutineRequest) String() string {
 func (*SaveRoutineRequest) ProtoMessage() {}
 
 func (x *SaveRoutineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[29]
+	mi := &file_factory_v1_factory_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2161,7 +2458,7 @@ func (x *SaveRoutineRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveRoutineRequest.ProtoReflect.Descriptor instead.
 func (*SaveRoutineRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{29}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SaveRoutineRequest) GetName() string {
@@ -2201,7 +2498,7 @@ type SaveRoutineResponse struct {
 
 func (x *SaveRoutineResponse) Reset() {
 	*x = SaveRoutineResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[30]
+	mi := &file_factory_v1_factory_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2213,7 +2510,7 @@ func (x *SaveRoutineResponse) String() string {
 func (*SaveRoutineResponse) ProtoMessage() {}
 
 func (x *SaveRoutineResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[30]
+	mi := &file_factory_v1_factory_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2226,7 +2523,7 @@ func (x *SaveRoutineResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveRoutineResponse.ProtoReflect.Descriptor instead.
 func (*SaveRoutineResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{30}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *SaveRoutineResponse) GetRoutine() *Routine {
@@ -2246,7 +2543,7 @@ type RunRoutineRequest struct {
 
 func (x *RunRoutineRequest) Reset() {
 	*x = RunRoutineRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[31]
+	mi := &file_factory_v1_factory_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2258,7 +2555,7 @@ func (x *RunRoutineRequest) String() string {
 func (*RunRoutineRequest) ProtoMessage() {}
 
 func (x *RunRoutineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[31]
+	mi := &file_factory_v1_factory_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2271,7 +2568,7 @@ func (x *RunRoutineRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunRoutineRequest.ProtoReflect.Descriptor instead.
 func (*RunRoutineRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{31}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *RunRoutineRequest) GetName() string {
@@ -2290,7 +2587,7 @@ type RunRoutineResponse struct {
 
 func (x *RunRoutineResponse) Reset() {
 	*x = RunRoutineResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[32]
+	mi := &file_factory_v1_factory_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2302,7 +2599,7 @@ func (x *RunRoutineResponse) String() string {
 func (*RunRoutineResponse) ProtoMessage() {}
 
 func (x *RunRoutineResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[32]
+	mi := &file_factory_v1_factory_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2315,7 +2612,7 @@ func (x *RunRoutineResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunRoutineResponse.ProtoReflect.Descriptor instead.
 func (*RunRoutineResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{32}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *RunRoutineResponse) GetJob() *Job {
@@ -2335,7 +2632,7 @@ type StopRoutineRequest struct {
 
 func (x *StopRoutineRequest) Reset() {
 	*x = StopRoutineRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[33]
+	mi := &file_factory_v1_factory_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2347,7 +2644,7 @@ func (x *StopRoutineRequest) String() string {
 func (*StopRoutineRequest) ProtoMessage() {}
 
 func (x *StopRoutineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[33]
+	mi := &file_factory_v1_factory_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2360,7 +2657,7 @@ func (x *StopRoutineRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopRoutineRequest.ProtoReflect.Descriptor instead.
 func (*StopRoutineRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{33}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *StopRoutineRequest) GetName() string {
@@ -2379,7 +2676,7 @@ type StopRoutineResponse struct {
 
 func (x *StopRoutineResponse) Reset() {
 	*x = StopRoutineResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[34]
+	mi := &file_factory_v1_factory_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2391,7 +2688,7 @@ func (x *StopRoutineResponse) String() string {
 func (*StopRoutineResponse) ProtoMessage() {}
 
 func (x *StopRoutineResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[34]
+	mi := &file_factory_v1_factory_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2404,7 +2701,7 @@ func (x *StopRoutineResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopRoutineResponse.ProtoReflect.Descriptor instead.
 func (*StopRoutineResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{34}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *StopRoutineResponse) GetJob() *Job {
@@ -2424,7 +2721,7 @@ type DeleteRoutineRequest struct {
 
 func (x *DeleteRoutineRequest) Reset() {
 	*x = DeleteRoutineRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[35]
+	mi := &file_factory_v1_factory_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2436,7 +2733,7 @@ func (x *DeleteRoutineRequest) String() string {
 func (*DeleteRoutineRequest) ProtoMessage() {}
 
 func (x *DeleteRoutineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[35]
+	mi := &file_factory_v1_factory_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2449,7 +2746,7 @@ func (x *DeleteRoutineRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRoutineRequest.ProtoReflect.Descriptor instead.
 func (*DeleteRoutineRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{35}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *DeleteRoutineRequest) GetName() string {
@@ -2467,7 +2764,7 @@ type DeleteRoutineResponse struct {
 
 func (x *DeleteRoutineResponse) Reset() {
 	*x = DeleteRoutineResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[36]
+	mi := &file_factory_v1_factory_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2479,7 +2776,7 @@ func (x *DeleteRoutineResponse) String() string {
 func (*DeleteRoutineResponse) ProtoMessage() {}
 
 func (x *DeleteRoutineResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[36]
+	mi := &file_factory_v1_factory_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2492,7 +2789,7 @@ func (x *DeleteRoutineResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRoutineResponse.ProtoReflect.Descriptor instead.
 func (*DeleteRoutineResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{36}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{38}
 }
 
 type Repo struct {
@@ -2513,13 +2810,17 @@ type Repo struct {
 	// update store what is sent, so a client that omits them clears both.
 	RedPrLabel        string `protobuf:"bytes,12,opt,name=red_pr_label,json=redPrLabel,proto3" json:"red_pr_label,omitempty"`
 	RedPrBranchPrefix string `protobuf:"bytes,13,opt,name=red_pr_branch_prefix,json=redPrBranchPrefix,proto3" json:"red_pr_branch_prefix,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Read-only: the installation's coverage of this repo, and when it is not
+	// covered, the GitHub page where the owner adds it (empty if unknown).
+	GithubAccess     GitHubAccess `protobuf:"varint,14,opt,name=github_access,json=githubAccess,proto3,enum=factory.v1.GitHubAccess" json:"github_access,omitempty"`
+	GithubInstallUrl string       `protobuf:"bytes,15,opt,name=github_install_url,json=githubInstallUrl,proto3" json:"github_install_url,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Repo) Reset() {
 	*x = Repo{}
-	mi := &file_factory_v1_factory_proto_msgTypes[37]
+	mi := &file_factory_v1_factory_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2531,7 +2832,7 @@ func (x *Repo) String() string {
 func (*Repo) ProtoMessage() {}
 
 func (x *Repo) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[37]
+	mi := &file_factory_v1_factory_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2544,7 +2845,7 @@ func (x *Repo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Repo.ProtoReflect.Descriptor instead.
 func (*Repo) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{37}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *Repo) GetId() string {
@@ -2610,6 +2911,20 @@ func (x *Repo) GetRedPrBranchPrefix() string {
 	return ""
 }
 
+func (x *Repo) GetGithubAccess() GitHubAccess {
+	if x != nil {
+		return x.GithubAccess
+	}
+	return GitHubAccess_GIT_HUB_ACCESS_UNSPECIFIED
+}
+
+func (x *Repo) GetGithubInstallUrl() string {
+	if x != nil {
+		return x.GithubInstallUrl
+	}
+	return ""
+}
+
 type ListReposRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -2618,7 +2933,7 @@ type ListReposRequest struct {
 
 func (x *ListReposRequest) Reset() {
 	*x = ListReposRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[38]
+	mi := &file_factory_v1_factory_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2630,7 +2945,7 @@ func (x *ListReposRequest) String() string {
 func (*ListReposRequest) ProtoMessage() {}
 
 func (x *ListReposRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[38]
+	mi := &file_factory_v1_factory_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2643,7 +2958,7 @@ func (x *ListReposRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListReposRequest.ProtoReflect.Descriptor instead.
 func (*ListReposRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{38}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{40}
 }
 
 type ListReposResponse struct {
@@ -2655,7 +2970,7 @@ type ListReposResponse struct {
 
 func (x *ListReposResponse) Reset() {
 	*x = ListReposResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[39]
+	mi := &file_factory_v1_factory_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2667,7 +2982,7 @@ func (x *ListReposResponse) String() string {
 func (*ListReposResponse) ProtoMessage() {}
 
 func (x *ListReposResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[39]
+	mi := &file_factory_v1_factory_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2680,7 +2995,7 @@ func (x *ListReposResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListReposResponse.ProtoReflect.Descriptor instead.
 func (*ListReposResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{39}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ListReposResponse) GetRepos() []*Repo {
@@ -2700,7 +3015,7 @@ type CreateRepoRequest struct {
 
 func (x *CreateRepoRequest) Reset() {
 	*x = CreateRepoRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[40]
+	mi := &file_factory_v1_factory_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2712,7 +3027,7 @@ func (x *CreateRepoRequest) String() string {
 func (*CreateRepoRequest) ProtoMessage() {}
 
 func (x *CreateRepoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[40]
+	mi := &file_factory_v1_factory_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2725,7 +3040,7 @@ func (x *CreateRepoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRepoRequest.ProtoReflect.Descriptor instead.
 func (*CreateRepoRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{40}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *CreateRepoRequest) GetRepo() *Repo {
@@ -2744,7 +3059,7 @@ type CreateRepoResponse struct {
 
 func (x *CreateRepoResponse) Reset() {
 	*x = CreateRepoResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[41]
+	mi := &file_factory_v1_factory_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2756,7 +3071,7 @@ func (x *CreateRepoResponse) String() string {
 func (*CreateRepoResponse) ProtoMessage() {}
 
 func (x *CreateRepoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[41]
+	mi := &file_factory_v1_factory_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2769,7 +3084,7 @@ func (x *CreateRepoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRepoResponse.ProtoReflect.Descriptor instead.
 func (*CreateRepoResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{41}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *CreateRepoResponse) GetRepo() *Repo {
@@ -2789,7 +3104,7 @@ type UpdateRepoRequest struct {
 
 func (x *UpdateRepoRequest) Reset() {
 	*x = UpdateRepoRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[42]
+	mi := &file_factory_v1_factory_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2801,7 +3116,7 @@ func (x *UpdateRepoRequest) String() string {
 func (*UpdateRepoRequest) ProtoMessage() {}
 
 func (x *UpdateRepoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[42]
+	mi := &file_factory_v1_factory_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2814,7 +3129,7 @@ func (x *UpdateRepoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateRepoRequest.ProtoReflect.Descriptor instead.
 func (*UpdateRepoRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{42}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *UpdateRepoRequest) GetRepo() *Repo {
@@ -2833,7 +3148,7 @@ type UpdateRepoResponse struct {
 
 func (x *UpdateRepoResponse) Reset() {
 	*x = UpdateRepoResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[43]
+	mi := &file_factory_v1_factory_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2845,7 +3160,7 @@ func (x *UpdateRepoResponse) String() string {
 func (*UpdateRepoResponse) ProtoMessage() {}
 
 func (x *UpdateRepoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[43]
+	mi := &file_factory_v1_factory_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2858,7 +3173,7 @@ func (x *UpdateRepoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateRepoResponse.ProtoReflect.Descriptor instead.
 func (*UpdateRepoResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{43}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *UpdateRepoResponse) GetRepo() *Repo {
@@ -2871,14 +3186,15 @@ func (x *UpdateRepoResponse) GetRepo() *Repo {
 // A chat session: a person talking to a harness on one runner. Its transcript
 // streams over the WebSocket at /factory/chats/{id}/ws.
 type Chat struct {
-	state  protoimpl.MessageState `protogen:"open.v1"`
-	Id     string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	RepoId string                 `protobuf:"bytes,2,opt,name=repo_id,json=repoId,proto3" json:"repo_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Empty until a repo is attached to a repo-less chat.
+	RepoId string `protobuf:"bytes,2,opt,name=repo_id,json=repoId,proto3" json:"repo_id,omitempty"`
 	// Empty for a chat about no task.
 	TaskId   string  `protobuf:"bytes,3,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
 	Harness  Harness `protobuf:"varint,4,opt,name=harness,proto3,enum=factory.v1.Harness" json:"harness,omitempty"`
 	RunnerId string  `protobuf:"bytes,5,opt,name=runner_id,json=runnerId,proto3" json:"runner_id,omitempty"`
-	// idle, working, asking, paused or stopped.
+	// idle, working, asking, paused, limited or stopped.
 	State  string `protobuf:"bytes,6,opt,name=state,proto3" json:"state,omitempty"`
 	Branch string `protobuf:"bytes,7,opt,name=branch,proto3" json:"branch,omitempty"`
 	// What the session left behind when it stopped.
@@ -2889,14 +3205,18 @@ type Chat struct {
 	UpdatedAt string `protobuf:"bytes,12,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	StoppedAt string `protobuf:"bytes,13,opt,name=stopped_at,json=stoppedAt,proto3" json:"stopped_at,omitempty"`
 	// The person's newest message, cut short.
-	LastMessage   string `protobuf:"bytes,14,opt,name=last_message,json=lastMessage,proto3" json:"last_message,omitempty"`
+	LastMessage string `protobuf:"bytes,14,opt,name=last_message,json=lastMessage,proto3" json:"last_message,omitempty"`
+	// Set while the chat is limited: the harness to offer, if any, and when the
+	// usage limit lifts (RFC 3339), if known.
+	NextHarness   string `protobuf:"bytes,15,opt,name=next_harness,json=nextHarness,proto3" json:"next_harness,omitempty"`
+	LimitResetsAt string `protobuf:"bytes,16,opt,name=limit_resets_at,json=limitResetsAt,proto3" json:"limit_resets_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Chat) Reset() {
 	*x = Chat{}
-	mi := &file_factory_v1_factory_proto_msgTypes[44]
+	mi := &file_factory_v1_factory_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2908,7 +3228,7 @@ func (x *Chat) String() string {
 func (*Chat) ProtoMessage() {}
 
 func (x *Chat) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[44]
+	mi := &file_factory_v1_factory_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2921,7 +3241,7 @@ func (x *Chat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Chat.ProtoReflect.Descriptor instead.
 func (*Chat) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{44}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *Chat) GetId() string {
@@ -3022,19 +3342,34 @@ func (x *Chat) GetLastMessage() string {
 	return ""
 }
 
+func (x *Chat) GetNextHarness() string {
+	if x != nil {
+		return x.NextHarness
+	}
+	return ""
+}
+
+func (x *Chat) GetLimitResetsAt() string {
+	if x != nil {
+		return x.LimitResetsAt
+	}
+	return ""
+}
+
 type StartChatRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RepoId        string                 `protobuf:"bytes,1,opt,name=repo_id,json=repoId,proto3" json:"repo_id,omitempty"`
-	TaskId        string                 `protobuf:"bytes,2,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
-	Harness       Harness                `protobuf:"varint,3,opt,name=harness,proto3,enum=factory.v1.Harness" json:"harness,omitempty"`
-	RunnerId      string                 `protobuf:"bytes,4,opt,name=runner_id,json=runnerId,proto3" json:"runner_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Empty for a chat about no repo yet; a task needs one.
+	RepoId        string  `protobuf:"bytes,1,opt,name=repo_id,json=repoId,proto3" json:"repo_id,omitempty"`
+	TaskId        string  `protobuf:"bytes,2,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	Harness       Harness `protobuf:"varint,3,opt,name=harness,proto3,enum=factory.v1.Harness" json:"harness,omitempty"`
+	RunnerId      string  `protobuf:"bytes,4,opt,name=runner_id,json=runnerId,proto3" json:"runner_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *StartChatRequest) Reset() {
 	*x = StartChatRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[45]
+	mi := &file_factory_v1_factory_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3046,7 +3381,7 @@ func (x *StartChatRequest) String() string {
 func (*StartChatRequest) ProtoMessage() {}
 
 func (x *StartChatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[45]
+	mi := &file_factory_v1_factory_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3059,7 +3394,7 @@ func (x *StartChatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartChatRequest.ProtoReflect.Descriptor instead.
 func (*StartChatRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{45}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *StartChatRequest) GetRepoId() string {
@@ -3099,7 +3434,7 @@ type StartChatResponse struct {
 
 func (x *StartChatResponse) Reset() {
 	*x = StartChatResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[46]
+	mi := &file_factory_v1_factory_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3111,7 +3446,7 @@ func (x *StartChatResponse) String() string {
 func (*StartChatResponse) ProtoMessage() {}
 
 func (x *StartChatResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[46]
+	mi := &file_factory_v1_factory_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3124,7 +3459,7 @@ func (x *StartChatResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartChatResponse.ProtoReflect.Descriptor instead.
 func (*StartChatResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{46}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *StartChatResponse) GetChat() *Chat {
@@ -3145,7 +3480,7 @@ type SendChatMessageRequest struct {
 
 func (x *SendChatMessageRequest) Reset() {
 	*x = SendChatMessageRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[47]
+	mi := &file_factory_v1_factory_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3157,7 +3492,7 @@ func (x *SendChatMessageRequest) String() string {
 func (*SendChatMessageRequest) ProtoMessage() {}
 
 func (x *SendChatMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[47]
+	mi := &file_factory_v1_factory_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3170,7 +3505,7 @@ func (x *SendChatMessageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendChatMessageRequest.ProtoReflect.Descriptor instead.
 func (*SendChatMessageRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{47}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *SendChatMessageRequest) GetId() string {
@@ -3195,7 +3530,7 @@ type SendChatMessageResponse struct {
 
 func (x *SendChatMessageResponse) Reset() {
 	*x = SendChatMessageResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[48]
+	mi := &file_factory_v1_factory_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3207,7 +3542,7 @@ func (x *SendChatMessageResponse) String() string {
 func (*SendChatMessageResponse) ProtoMessage() {}
 
 func (x *SendChatMessageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[48]
+	mi := &file_factory_v1_factory_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3220,7 +3555,7 @@ func (x *SendChatMessageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendChatMessageResponse.ProtoReflect.Descriptor instead.
 func (*SendChatMessageResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{48}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{50}
 }
 
 // Replies to a question the harness asked. With ask_id (the seq of an `ask`
@@ -3236,7 +3571,7 @@ type AnswerChatRequest struct {
 
 func (x *AnswerChatRequest) Reset() {
 	*x = AnswerChatRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[49]
+	mi := &file_factory_v1_factory_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3248,7 +3583,7 @@ func (x *AnswerChatRequest) String() string {
 func (*AnswerChatRequest) ProtoMessage() {}
 
 func (x *AnswerChatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[49]
+	mi := &file_factory_v1_factory_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3261,7 +3596,7 @@ func (x *AnswerChatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerChatRequest.ProtoReflect.Descriptor instead.
 func (*AnswerChatRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{49}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *AnswerChatRequest) GetId() string {
@@ -3293,7 +3628,7 @@ type AnswerChatResponse struct {
 
 func (x *AnswerChatResponse) Reset() {
 	*x = AnswerChatResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[50]
+	mi := &file_factory_v1_factory_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3305,7 +3640,7 @@ func (x *AnswerChatResponse) String() string {
 func (*AnswerChatResponse) ProtoMessage() {}
 
 func (x *AnswerChatResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[50]
+	mi := &file_factory_v1_factory_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3318,7 +3653,104 @@ func (x *AnswerChatResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerChatResponse.ProtoReflect.Descriptor instead.
 func (*AnswerChatResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{50}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{52}
+}
+
+// Continues a limited chat on another harness (and model, for OpenCode).
+type SwitchChatRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Harness       Harness                `protobuf:"varint,2,opt,name=harness,proto3,enum=factory.v1.Harness" json:"harness,omitempty"`
+	Model         string                 `protobuf:"bytes,3,opt,name=model,proto3" json:"model,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SwitchChatRequest) Reset() {
+	*x = SwitchChatRequest{}
+	mi := &file_factory_v1_factory_proto_msgTypes[53]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SwitchChatRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SwitchChatRequest) ProtoMessage() {}
+
+func (x *SwitchChatRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_factory_proto_msgTypes[53]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SwitchChatRequest.ProtoReflect.Descriptor instead.
+func (*SwitchChatRequest) Descriptor() ([]byte, []int) {
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{53}
+}
+
+func (x *SwitchChatRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *SwitchChatRequest) GetHarness() Harness {
+	if x != nil {
+		return x.Harness
+	}
+	return Harness_HARNESS_UNSPECIFIED
+}
+
+func (x *SwitchChatRequest) GetModel() string {
+	if x != nil {
+		return x.Model
+	}
+	return ""
+}
+
+type SwitchChatResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SwitchChatResponse) Reset() {
+	*x = SwitchChatResponse{}
+	mi := &file_factory_v1_factory_proto_msgTypes[54]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SwitchChatResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SwitchChatResponse) ProtoMessage() {}
+
+func (x *SwitchChatResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_factory_proto_msgTypes[54]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SwitchChatResponse.ProtoReflect.Descriptor instead.
+func (*SwitchChatResponse) Descriptor() ([]byte, []int) {
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{54}
 }
 
 type StopChatRequest struct {
@@ -3333,7 +3765,7 @@ type StopChatRequest struct {
 
 func (x *StopChatRequest) Reset() {
 	*x = StopChatRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[51]
+	mi := &file_factory_v1_factory_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3345,7 +3777,7 @@ func (x *StopChatRequest) String() string {
 func (*StopChatRequest) ProtoMessage() {}
 
 func (x *StopChatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[51]
+	mi := &file_factory_v1_factory_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3358,7 +3790,7 @@ func (x *StopChatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopChatRequest.ProtoReflect.Descriptor instead.
 func (*StopChatRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{51}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *StopChatRequest) GetId() string {
@@ -3391,7 +3823,7 @@ type StopChatResponse struct {
 
 func (x *StopChatResponse) Reset() {
 	*x = StopChatResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[52]
+	mi := &file_factory_v1_factory_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3403,7 +3835,7 @@ func (x *StopChatResponse) String() string {
 func (*StopChatResponse) ProtoMessage() {}
 
 func (x *StopChatResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[52]
+	mi := &file_factory_v1_factory_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3416,10 +3848,107 @@ func (x *StopChatResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopChatResponse.ProtoReflect.Descriptor instead.
 func (*StopChatResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{52}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *StopChatResponse) GetChat() *Chat {
+	if x != nil {
+		return x.Chat
+	}
+	return nil
+}
+
+// Attaches a repo to an open chat that has none.
+type AttachChatRepoRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	RepoId        string                 `protobuf:"bytes,2,opt,name=repo_id,json=repoId,proto3" json:"repo_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AttachChatRepoRequest) Reset() {
+	*x = AttachChatRepoRequest{}
+	mi := &file_factory_v1_factory_proto_msgTypes[57]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AttachChatRepoRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AttachChatRepoRequest) ProtoMessage() {}
+
+func (x *AttachChatRepoRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_factory_proto_msgTypes[57]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AttachChatRepoRequest.ProtoReflect.Descriptor instead.
+func (*AttachChatRepoRequest) Descriptor() ([]byte, []int) {
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{57}
+}
+
+func (x *AttachChatRepoRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *AttachChatRepoRequest) GetRepoId() string {
+	if x != nil {
+		return x.RepoId
+	}
+	return ""
+}
+
+type AttachChatRepoResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Chat          *Chat                  `protobuf:"bytes,1,opt,name=chat,proto3" json:"chat,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AttachChatRepoResponse) Reset() {
+	*x = AttachChatRepoResponse{}
+	mi := &file_factory_v1_factory_proto_msgTypes[58]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AttachChatRepoResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AttachChatRepoResponse) ProtoMessage() {}
+
+func (x *AttachChatRepoResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_factory_proto_msgTypes[58]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AttachChatRepoResponse.ProtoReflect.Descriptor instead.
+func (*AttachChatRepoResponse) Descriptor() ([]byte, []int) {
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{58}
+}
+
+func (x *AttachChatRepoResponse) GetChat() *Chat {
 	if x != nil {
 		return x.Chat
 	}
@@ -3436,7 +3965,7 @@ type ListChatsRequest struct {
 
 func (x *ListChatsRequest) Reset() {
 	*x = ListChatsRequest{}
-	mi := &file_factory_v1_factory_proto_msgTypes[53]
+	mi := &file_factory_v1_factory_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3448,7 +3977,7 @@ func (x *ListChatsRequest) String() string {
 func (*ListChatsRequest) ProtoMessage() {}
 
 func (x *ListChatsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[53]
+	mi := &file_factory_v1_factory_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3461,7 +3990,7 @@ func (x *ListChatsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListChatsRequest.ProtoReflect.Descriptor instead.
 func (*ListChatsRequest) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{53}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *ListChatsRequest) GetActiveOnly() bool {
@@ -3480,7 +4009,7 @@ type ListChatsResponse struct {
 
 func (x *ListChatsResponse) Reset() {
 	*x = ListChatsResponse{}
-	mi := &file_factory_v1_factory_proto_msgTypes[54]
+	mi := &file_factory_v1_factory_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3492,7 +4021,7 @@ func (x *ListChatsResponse) String() string {
 func (*ListChatsResponse) ProtoMessage() {}
 
 func (x *ListChatsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_factory_v1_factory_proto_msgTypes[54]
+	mi := &file_factory_v1_factory_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3505,7 +4034,7 @@ func (x *ListChatsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListChatsResponse.ProtoReflect.Descriptor instead.
 func (*ListChatsResponse) Descriptor() ([]byte, []int) {
-	return file_factory_v1_factory_proto_rawDescGZIP(), []int{54}
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *ListChatsResponse) GetChats() []*Chat {
@@ -3520,7 +4049,20 @@ var File_factory_v1_factory_proto protoreflect.FileDescriptor
 const file_factory_v1_factory_proto_rawDesc = "" +
 	"\n" +
 	"\x18factory/v1/factory.proto\x12\n" +
-	"factory.v1\"\x81\x05\n" +
+	"factory.v1\"\x82\x01\n" +
+	"\n" +
+	"WaitParams\x12(\n" +
+	"\x04kind\x18\x01 \x01(\x0e2\x14.factory.v1.WaitKindR\x04kind\x12\x19\n" +
+	"\btask_ids\x18\x02 \x03(\tR\ataskIds\x12\x12\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\x12\x1b\n" +
+	"\treview_at\x18\x04 \x01(\tR\breviewAt\"\xae\x01\n" +
+	"\bTaskWait\x12(\n" +
+	"\x04kind\x18\x01 \x01(\x0e2\x14.factory.v1.WaitKindR\x04kind\x12\x19\n" +
+	"\btask_ids\x18\x02 \x03(\tR\ataskIds\x12\x12\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\x12\x1b\n" +
+	"\treview_at\x18\x04 \x01(\tR\breviewAt\x12\x15\n" +
+	"\x06set_by\x18\x05 \x01(\tR\x05setBy\x12\x15\n" +
+	"\x06set_at\x18\x06 \x01(\tR\x05setAt\"\xab\x05\n" +
 	"\x04Task\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
@@ -3545,14 +4087,16 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"\x0fpickup_approved\x18\x10 \x01(\bR\x0epickupApproved\x12.\n" +
 	"\x13pickup_block_reason\x18\x11 \x01(\tR\x11pickupBlockReason\x12!\n" +
 	"\fdeploy_state\x18\x12 \x01(\tR\vdeployState\x12#\n" +
-	"\rdeploy_reason\x18\x14 \x01(\tR\fdeployReason\"d\n" +
+	"\rdeploy_reason\x18\x14 \x01(\tR\fdeployReason\x12(\n" +
+	"\x04wait\x18\x15 \x01(\v2\x14.factory.v1.TaskWaitR\x04wait\"d\n" +
 	"\aComment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06author\x18\x02 \x01(\tR\x06author\x12\x12\n" +
 	"\x04body\x18\x03 \x01(\tR\x04body\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\x04 \x01(\tR\tcreatedAt\"\x12\n" +
-	"\x10ListTasksRequest\"\xb7\x01\n" +
+	"created_at\x18\x04 \x01(\tR\tcreatedAt\"B\n" +
+	"\x10ListTasksRequest\x12.\n" +
+	"\x06status\x18\x01 \x01(\x0e2\x16.factory.v1.TaskStatusR\x06status\"\xb7\x01\n" +
 	"\x11ListTasksResponse\x12&\n" +
 	"\x05tasks\x18\x01 \x03(\v2\x10.factory.v1.TaskR\x05tasks\x12#\n" +
 	"\rpickup_paused\x18\x02 \x01(\bR\fpickupPaused\x120\n" +
@@ -3591,10 +4135,11 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"\bpriority\x18\x04 \x01(\x0e2\x18.factory.v1.TaskPriorityR\bpriority\x12\x16\n" +
 	"\x06labels\x18\x05 \x03(\tR\x06labels\":\n" +
 	"\x12UpdateTaskResponse\x12$\n" +
-	"\x04task\x18\x01 \x01(\v2\x10.factory.v1.TaskR\x04task\"Q\n" +
+	"\x04task\x18\x01 \x01(\v2\x10.factory.v1.TaskR\x04task\"}\n" +
 	"\x0fMoveTaskRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12.\n" +
-	"\x06status\x18\x02 \x01(\x0e2\x16.factory.v1.TaskStatusR\x06status\"8\n" +
+	"\x06status\x18\x02 \x01(\x0e2\x16.factory.v1.TaskStatusR\x06status\x12*\n" +
+	"\x04wait\x18\x03 \x01(\v2\x16.factory.v1.WaitParamsR\x04wait\"8\n" +
 	"\x10MoveTaskResponse\x12$\n" +
 	"\x04task\x18\x01 \x01(\v2\x10.factory.v1.TaskR\x04task\"@\n" +
 	"\x11AddCommentRequest\x12\x17\n" +
@@ -3670,7 +4215,7 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"\x03job\x18\x01 \x01(\v2\x0f.factory.v1.JobR\x03job\"*\n" +
 	"\x14DeleteRoutineRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"\x17\n" +
-	"\x15DeleteRoutineResponse\"\x8c\x03\n" +
+	"\x15DeleteRoutineResponse\"\xf9\x03\n" +
 	"\x04Repo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05owner\x18\x02 \x01(\tR\x05owner\x12\x12\n" +
@@ -3683,7 +4228,9 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"\x0esentry_project\x18\v \x01(\tR\rsentryProject\x12 \n" +
 	"\fred_pr_label\x18\f \x01(\tR\n" +
 	"redPrLabel\x12/\n" +
-	"\x14red_pr_branch_prefix\x18\r \x01(\tR\x11redPrBranchPrefixJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\t\x10\n" +
+	"\x14red_pr_branch_prefix\x18\r \x01(\tR\x11redPrBranchPrefix\x12=\n" +
+	"\rgithub_access\x18\x0e \x01(\x0e2\x18.factory.v1.GitHubAccessR\fgithubAccess\x12,\n" +
+	"\x12github_install_url\x18\x0f \x01(\tR\x10githubInstallUrlJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\t\x10\n" +
 	"R\x0fdefault_harnessR\rdefault_modelR\x0esetup_commandsR\x12agent_instructions\"\x12\n" +
 	"\x10ListReposRequest\";\n" +
 	"\x11ListReposResponse\x12&\n" +
@@ -3695,7 +4242,7 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"\x11UpdateRepoRequest\x12$\n" +
 	"\x04repo\x18\x01 \x01(\v2\x10.factory.v1.RepoR\x04repo\":\n" +
 	"\x12UpdateRepoResponse\x12$\n" +
-	"\x04repo\x18\x01 \x01(\v2\x10.factory.v1.RepoR\x04repo\"\x94\x03\n" +
+	"\x04repo\x18\x01 \x01(\v2\x10.factory.v1.RepoR\x04repo\"\xdf\x03\n" +
 	"\x04Chat\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\arepo_id\x18\x02 \x01(\tR\x06repoId\x12\x17\n" +
@@ -3715,7 +4262,9 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"updated_at\x18\f \x01(\tR\tupdatedAt\x12\x1d\n" +
 	"\n" +
 	"stopped_at\x18\r \x01(\tR\tstoppedAt\x12!\n" +
-	"\flast_message\x18\x0e \x01(\tR\vlastMessage\"\x90\x01\n" +
+	"\flast_message\x18\x0e \x01(\tR\vlastMessage\x12!\n" +
+	"\fnext_harness\x18\x0f \x01(\tR\vnextHarness\x12&\n" +
+	"\x0flimit_resets_at\x18\x10 \x01(\tR\rlimitResetsAt\"\x90\x01\n" +
 	"\x10StartChatRequest\x12\x17\n" +
 	"\arepo_id\x18\x01 \x01(\tR\x06repoId\x12\x17\n" +
 	"\atask_id\x18\x02 \x01(\tR\x06taskId\x12-\n" +
@@ -3731,18 +4280,28 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x15\n" +
 	"\x06ask_id\x18\x03 \x01(\x05R\x05askId\"\x14\n" +
-	"\x12AnswerChatResponse\"S\n" +
+	"\x12AnswerChatResponse\"h\n" +
+	"\x11SwitchChatRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12-\n" +
+	"\aharness\x18\x02 \x01(\x0e2\x13.factory.v1.HarnessR\aharness\x12\x14\n" +
+	"\x05model\x18\x03 \x01(\tR\x05model\"\x14\n" +
+	"\x12SwitchChatResponse\"S\n" +
 	"\x0fStopChatRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06report\x18\x02 \x01(\tR\x06report\x12\x18\n" +
 	"\asummary\x18\x03 \x01(\tR\asummary\"8\n" +
 	"\x10StopChatResponse\x12$\n" +
+	"\x04chat\x18\x01 \x01(\v2\x10.factory.v1.ChatR\x04chat\"@\n" +
+	"\x15AttachChatRepoRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
+	"\arepo_id\x18\x02 \x01(\tR\x06repoId\">\n" +
+	"\x16AttachChatRepoResponse\x12$\n" +
 	"\x04chat\x18\x01 \x01(\v2\x10.factory.v1.ChatR\x04chat\"3\n" +
 	"\x10ListChatsRequest\x12\x1f\n" +
 	"\vactive_only\x18\x01 \x01(\bR\n" +
 	"activeOnly\";\n" +
 	"\x11ListChatsResponse\x12&\n" +
-	"\x05chats\x18\x01 \x03(\v2\x10.factory.v1.ChatR\x05chats*\xdb\x01\n" +
+	"\x05chats\x18\x01 \x03(\v2\x10.factory.v1.ChatR\x05chats*\xf4\x01\n" +
 	"\n" +
 	"TaskStatus\x12\x1b\n" +
 	"\x17TASK_STATUS_UNSPECIFIED\x10\x00\x12\x17\n" +
@@ -3752,7 +4311,13 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"\x15TASK_STATUS_IN_REVIEW\x10\x04\x12\x19\n" +
 	"\x15TASK_STATUS_NEEDS_YOU\x10\x05\x12\x14\n" +
 	"\x10TASK_STATUS_DONE\x10\x06\x12\x17\n" +
-	"\x13TASK_STATUS_TESTING\x10\a*o\n" +
+	"\x13TASK_STATUS_TESTING\x10\a\x12\x17\n" +
+	"\x13TASK_STATUS_WAITING\x10\b*e\n" +
+	"\bWaitKind\x12\x19\n" +
+	"\x15WAIT_KIND_UNSPECIFIED\x10\x00\x12\x13\n" +
+	"\x0fWAIT_KIND_TASKS\x10\x01\x12\x14\n" +
+	"\x10WAIT_KIND_DEPLOY\x10\x02\x12\x13\n" +
+	"\x0fWAIT_KIND_OWNER\x10\x03*o\n" +
 	"\fTaskPriority\x12\x1d\n" +
 	"\x19TASK_PRIORITY_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10TASK_PRIORITY_P0\x10\x01\x12\x14\n" +
@@ -3761,7 +4326,11 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"\aHarness\x12\x17\n" +
 	"\x13HARNESS_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13HARNESS_CLAUDE_CODE\x10\x01\x12\x14\n" +
-	"\x10HARNESS_OPENCODE\x10\x02*\xb6\x01\n" +
+	"\x10HARNESS_OPENCODE\x10\x02*j\n" +
+	"\fGitHubAccess\x12\x1e\n" +
+	"\x1aGIT_HUB_ACCESS_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16GIT_HUB_ACCESS_COVERED\x10\x01\x12\x1e\n" +
+	"\x1aGIT_HUB_ACCESS_NOT_COVERED\x10\x02*\xb6\x01\n" +
 	"\tJobStatus\x12\x1a\n" +
 	"\x16JOB_STATUS_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11JOB_STATUS_QUEUED\x10\x01\x12\x16\n" +
@@ -3795,13 +4364,16 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"\n" +
 	"CreateRepo\x12\x1d.factory.v1.CreateRepoRequest\x1a\x1e.factory.v1.CreateRepoResponse\x12K\n" +
 	"\n" +
-	"UpdateRepo\x12\x1d.factory.v1.UpdateRepoRequest\x1a\x1e.factory.v1.UpdateRepoResponse2\x91\x03\n" +
+	"UpdateRepo\x12\x1d.factory.v1.UpdateRepoRequest\x1a\x1e.factory.v1.UpdateRepoResponse2\xb7\x04\n" +
 	"\vChatService\x12H\n" +
 	"\tStartChat\x12\x1c.factory.v1.StartChatRequest\x1a\x1d.factory.v1.StartChatResponse\x12Z\n" +
 	"\x0fSendChatMessage\x12\".factory.v1.SendChatMessageRequest\x1a#.factory.v1.SendChatMessageResponse\x12K\n" +
 	"\n" +
-	"AnswerChat\x12\x1d.factory.v1.AnswerChatRequest\x1a\x1e.factory.v1.AnswerChatResponse\x12E\n" +
-	"\bStopChat\x12\x1b.factory.v1.StopChatRequest\x1a\x1c.factory.v1.StopChatResponse\x12H\n" +
+	"AnswerChat\x12\x1d.factory.v1.AnswerChatRequest\x1a\x1e.factory.v1.AnswerChatResponse\x12K\n" +
+	"\n" +
+	"SwitchChat\x12\x1d.factory.v1.SwitchChatRequest\x1a\x1e.factory.v1.SwitchChatResponse\x12E\n" +
+	"\bStopChat\x12\x1b.factory.v1.StopChatRequest\x1a\x1c.factory.v1.StopChatResponse\x12W\n" +
+	"\x0eAttachChatRepo\x12!.factory.v1.AttachChatRepoRequest\x1a\".factory.v1.AttachChatRepoResponse\x12H\n" +
 	"\tListChats\x12\x1c.factory.v1.ListChatsRequest\x1a\x1d.factory.v1.ListChatsResponseB-Z+tools.xdoubleu.com/gen/factory/v1;factoryv1b\x06proto3"
 
 var (
@@ -3816,159 +4388,179 @@ func file_factory_v1_factory_proto_rawDescGZIP() []byte {
 	return file_factory_v1_factory_proto_rawDescData
 }
 
-var file_factory_v1_factory_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_factory_v1_factory_proto_msgTypes = make([]protoimpl.MessageInfo, 55)
+var file_factory_v1_factory_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
+var file_factory_v1_factory_proto_msgTypes = make([]protoimpl.MessageInfo, 61)
 var file_factory_v1_factory_proto_goTypes = []any{
 	(TaskStatus)(0),                 // 0: factory.v1.TaskStatus
-	(TaskPriority)(0),               // 1: factory.v1.TaskPriority
-	(Harness)(0),                    // 2: factory.v1.Harness
-	(JobStatus)(0),                  // 3: factory.v1.JobStatus
-	(*Task)(nil),                    // 4: factory.v1.Task
-	(*Comment)(nil),                 // 5: factory.v1.Comment
-	(*ListTasksRequest)(nil),        // 6: factory.v1.ListTasksRequest
-	(*ListTasksResponse)(nil),       // 7: factory.v1.ListTasksResponse
-	(*SetPickupPausedRequest)(nil),  // 8: factory.v1.SetPickupPausedRequest
-	(*SetPickupPausedResponse)(nil), // 9: factory.v1.SetPickupPausedResponse
-	(*GetTaskRequest)(nil),          // 10: factory.v1.GetTaskRequest
-	(*GetTaskResponse)(nil),         // 11: factory.v1.GetTaskResponse
-	(*PullRequest)(nil),             // 12: factory.v1.PullRequest
-	(*CreateTaskRequest)(nil),       // 13: factory.v1.CreateTaskRequest
-	(*CreateTaskResponse)(nil),      // 14: factory.v1.CreateTaskResponse
-	(*UpdateTaskRequest)(nil),       // 15: factory.v1.UpdateTaskRequest
-	(*UpdateTaskResponse)(nil),      // 16: factory.v1.UpdateTaskResponse
-	(*MoveTaskRequest)(nil),         // 17: factory.v1.MoveTaskRequest
-	(*MoveTaskResponse)(nil),        // 18: factory.v1.MoveTaskResponse
-	(*AddCommentRequest)(nil),       // 19: factory.v1.AddCommentRequest
-	(*AddCommentResponse)(nil),      // 20: factory.v1.AddCommentResponse
-	(*Job)(nil),                     // 21: factory.v1.Job
-	(*JobEvent)(nil),                // 22: factory.v1.JobEvent
-	(*ListJobEventsRequest)(nil),    // 23: factory.v1.ListJobEventsRequest
-	(*ListJobEventsResponse)(nil),   // 24: factory.v1.ListJobEventsResponse
-	(*GetJobResponse)(nil),          // 25: factory.v1.GetJobResponse
-	(*RunTaskRequest)(nil),          // 26: factory.v1.RunTaskRequest
-	(*RunTaskResponse)(nil),         // 27: factory.v1.RunTaskResponse
-	(*StopJobRequest)(nil),          // 28: factory.v1.StopJobRequest
-	(*StopJobResponse)(nil),         // 29: factory.v1.StopJobResponse
-	(*Routine)(nil),                 // 30: factory.v1.Routine
-	(*ListRoutinesRequest)(nil),     // 31: factory.v1.ListRoutinesRequest
-	(*ListRoutinesResponse)(nil),    // 32: factory.v1.ListRoutinesResponse
-	(*SaveRoutineRequest)(nil),      // 33: factory.v1.SaveRoutineRequest
-	(*SaveRoutineResponse)(nil),     // 34: factory.v1.SaveRoutineResponse
-	(*RunRoutineRequest)(nil),       // 35: factory.v1.RunRoutineRequest
-	(*RunRoutineResponse)(nil),      // 36: factory.v1.RunRoutineResponse
-	(*StopRoutineRequest)(nil),      // 37: factory.v1.StopRoutineRequest
-	(*StopRoutineResponse)(nil),     // 38: factory.v1.StopRoutineResponse
-	(*DeleteRoutineRequest)(nil),    // 39: factory.v1.DeleteRoutineRequest
-	(*DeleteRoutineResponse)(nil),   // 40: factory.v1.DeleteRoutineResponse
-	(*Repo)(nil),                    // 41: factory.v1.Repo
-	(*ListReposRequest)(nil),        // 42: factory.v1.ListReposRequest
-	(*ListReposResponse)(nil),       // 43: factory.v1.ListReposResponse
-	(*CreateRepoRequest)(nil),       // 44: factory.v1.CreateRepoRequest
-	(*CreateRepoResponse)(nil),      // 45: factory.v1.CreateRepoResponse
-	(*UpdateRepoRequest)(nil),       // 46: factory.v1.UpdateRepoRequest
-	(*UpdateRepoResponse)(nil),      // 47: factory.v1.UpdateRepoResponse
-	(*Chat)(nil),                    // 48: factory.v1.Chat
-	(*StartChatRequest)(nil),        // 49: factory.v1.StartChatRequest
-	(*StartChatResponse)(nil),       // 50: factory.v1.StartChatResponse
-	(*SendChatMessageRequest)(nil),  // 51: factory.v1.SendChatMessageRequest
-	(*SendChatMessageResponse)(nil), // 52: factory.v1.SendChatMessageResponse
-	(*AnswerChatRequest)(nil),       // 53: factory.v1.AnswerChatRequest
-	(*AnswerChatResponse)(nil),      // 54: factory.v1.AnswerChatResponse
-	(*StopChatRequest)(nil),         // 55: factory.v1.StopChatRequest
-	(*StopChatResponse)(nil),        // 56: factory.v1.StopChatResponse
-	(*ListChatsRequest)(nil),        // 57: factory.v1.ListChatsRequest
-	(*ListChatsResponse)(nil),       // 58: factory.v1.ListChatsResponse
+	(WaitKind)(0),                   // 1: factory.v1.WaitKind
+	(TaskPriority)(0),               // 2: factory.v1.TaskPriority
+	(Harness)(0),                    // 3: factory.v1.Harness
+	(GitHubAccess)(0),               // 4: factory.v1.GitHubAccess
+	(JobStatus)(0),                  // 5: factory.v1.JobStatus
+	(*WaitParams)(nil),              // 6: factory.v1.WaitParams
+	(*TaskWait)(nil),                // 7: factory.v1.TaskWait
+	(*Task)(nil),                    // 8: factory.v1.Task
+	(*Comment)(nil),                 // 9: factory.v1.Comment
+	(*ListTasksRequest)(nil),        // 10: factory.v1.ListTasksRequest
+	(*ListTasksResponse)(nil),       // 11: factory.v1.ListTasksResponse
+	(*SetPickupPausedRequest)(nil),  // 12: factory.v1.SetPickupPausedRequest
+	(*SetPickupPausedResponse)(nil), // 13: factory.v1.SetPickupPausedResponse
+	(*GetTaskRequest)(nil),          // 14: factory.v1.GetTaskRequest
+	(*GetTaskResponse)(nil),         // 15: factory.v1.GetTaskResponse
+	(*PullRequest)(nil),             // 16: factory.v1.PullRequest
+	(*CreateTaskRequest)(nil),       // 17: factory.v1.CreateTaskRequest
+	(*CreateTaskResponse)(nil),      // 18: factory.v1.CreateTaskResponse
+	(*UpdateTaskRequest)(nil),       // 19: factory.v1.UpdateTaskRequest
+	(*UpdateTaskResponse)(nil),      // 20: factory.v1.UpdateTaskResponse
+	(*MoveTaskRequest)(nil),         // 21: factory.v1.MoveTaskRequest
+	(*MoveTaskResponse)(nil),        // 22: factory.v1.MoveTaskResponse
+	(*AddCommentRequest)(nil),       // 23: factory.v1.AddCommentRequest
+	(*AddCommentResponse)(nil),      // 24: factory.v1.AddCommentResponse
+	(*Job)(nil),                     // 25: factory.v1.Job
+	(*JobEvent)(nil),                // 26: factory.v1.JobEvent
+	(*ListJobEventsRequest)(nil),    // 27: factory.v1.ListJobEventsRequest
+	(*ListJobEventsResponse)(nil),   // 28: factory.v1.ListJobEventsResponse
+	(*GetJobResponse)(nil),          // 29: factory.v1.GetJobResponse
+	(*RunTaskRequest)(nil),          // 30: factory.v1.RunTaskRequest
+	(*RunTaskResponse)(nil),         // 31: factory.v1.RunTaskResponse
+	(*StopJobRequest)(nil),          // 32: factory.v1.StopJobRequest
+	(*StopJobResponse)(nil),         // 33: factory.v1.StopJobResponse
+	(*Routine)(nil),                 // 34: factory.v1.Routine
+	(*ListRoutinesRequest)(nil),     // 35: factory.v1.ListRoutinesRequest
+	(*ListRoutinesResponse)(nil),    // 36: factory.v1.ListRoutinesResponse
+	(*SaveRoutineRequest)(nil),      // 37: factory.v1.SaveRoutineRequest
+	(*SaveRoutineResponse)(nil),     // 38: factory.v1.SaveRoutineResponse
+	(*RunRoutineRequest)(nil),       // 39: factory.v1.RunRoutineRequest
+	(*RunRoutineResponse)(nil),      // 40: factory.v1.RunRoutineResponse
+	(*StopRoutineRequest)(nil),      // 41: factory.v1.StopRoutineRequest
+	(*StopRoutineResponse)(nil),     // 42: factory.v1.StopRoutineResponse
+	(*DeleteRoutineRequest)(nil),    // 43: factory.v1.DeleteRoutineRequest
+	(*DeleteRoutineResponse)(nil),   // 44: factory.v1.DeleteRoutineResponse
+	(*Repo)(nil),                    // 45: factory.v1.Repo
+	(*ListReposRequest)(nil),        // 46: factory.v1.ListReposRequest
+	(*ListReposResponse)(nil),       // 47: factory.v1.ListReposResponse
+	(*CreateRepoRequest)(nil),       // 48: factory.v1.CreateRepoRequest
+	(*CreateRepoResponse)(nil),      // 49: factory.v1.CreateRepoResponse
+	(*UpdateRepoRequest)(nil),       // 50: factory.v1.UpdateRepoRequest
+	(*UpdateRepoResponse)(nil),      // 51: factory.v1.UpdateRepoResponse
+	(*Chat)(nil),                    // 52: factory.v1.Chat
+	(*StartChatRequest)(nil),        // 53: factory.v1.StartChatRequest
+	(*StartChatResponse)(nil),       // 54: factory.v1.StartChatResponse
+	(*SendChatMessageRequest)(nil),  // 55: factory.v1.SendChatMessageRequest
+	(*SendChatMessageResponse)(nil), // 56: factory.v1.SendChatMessageResponse
+	(*AnswerChatRequest)(nil),       // 57: factory.v1.AnswerChatRequest
+	(*AnswerChatResponse)(nil),      // 58: factory.v1.AnswerChatResponse
+	(*SwitchChatRequest)(nil),       // 59: factory.v1.SwitchChatRequest
+	(*SwitchChatResponse)(nil),      // 60: factory.v1.SwitchChatResponse
+	(*StopChatRequest)(nil),         // 61: factory.v1.StopChatRequest
+	(*StopChatResponse)(nil),        // 62: factory.v1.StopChatResponse
+	(*AttachChatRepoRequest)(nil),   // 63: factory.v1.AttachChatRepoRequest
+	(*AttachChatRepoResponse)(nil),  // 64: factory.v1.AttachChatRepoResponse
+	(*ListChatsRequest)(nil),        // 65: factory.v1.ListChatsRequest
+	(*ListChatsResponse)(nil),       // 66: factory.v1.ListChatsResponse
 }
 var file_factory_v1_factory_proto_depIdxs = []int32{
-	0,  // 0: factory.v1.Task.status:type_name -> factory.v1.TaskStatus
-	1,  // 1: factory.v1.Task.priority:type_name -> factory.v1.TaskPriority
-	4,  // 2: factory.v1.ListTasksResponse.tasks:type_name -> factory.v1.Task
-	4,  // 3: factory.v1.GetTaskResponse.task:type_name -> factory.v1.Task
-	5,  // 4: factory.v1.GetTaskResponse.comments:type_name -> factory.v1.Comment
-	21, // 5: factory.v1.GetTaskResponse.jobs:type_name -> factory.v1.Job
-	12, // 6: factory.v1.GetTaskResponse.pull_requests:type_name -> factory.v1.PullRequest
-	1,  // 7: factory.v1.CreateTaskRequest.priority:type_name -> factory.v1.TaskPriority
-	0,  // 8: factory.v1.CreateTaskRequest.status:type_name -> factory.v1.TaskStatus
-	4,  // 9: factory.v1.CreateTaskResponse.task:type_name -> factory.v1.Task
-	1,  // 10: factory.v1.UpdateTaskRequest.priority:type_name -> factory.v1.TaskPriority
-	4,  // 11: factory.v1.UpdateTaskResponse.task:type_name -> factory.v1.Task
-	0,  // 12: factory.v1.MoveTaskRequest.status:type_name -> factory.v1.TaskStatus
-	4,  // 13: factory.v1.MoveTaskResponse.task:type_name -> factory.v1.Task
-	5,  // 14: factory.v1.AddCommentResponse.comment:type_name -> factory.v1.Comment
-	3,  // 15: factory.v1.Job.status:type_name -> factory.v1.JobStatus
-	2,  // 16: factory.v1.Job.harness:type_name -> factory.v1.Harness
-	2,  // 17: factory.v1.Job.finished_harness:type_name -> factory.v1.Harness
-	22, // 18: factory.v1.ListJobEventsResponse.events:type_name -> factory.v1.JobEvent
-	21, // 19: factory.v1.GetJobResponse.job:type_name -> factory.v1.Job
-	22, // 20: factory.v1.GetJobResponse.events:type_name -> factory.v1.JobEvent
-	21, // 21: factory.v1.RunTaskResponse.job:type_name -> factory.v1.Job
-	21, // 22: factory.v1.StopJobResponse.job:type_name -> factory.v1.Job
-	21, // 23: factory.v1.Routine.last_job:type_name -> factory.v1.Job
-	30, // 24: factory.v1.ListRoutinesResponse.routines:type_name -> factory.v1.Routine
-	30, // 25: factory.v1.SaveRoutineResponse.routine:type_name -> factory.v1.Routine
-	21, // 26: factory.v1.RunRoutineResponse.job:type_name -> factory.v1.Job
-	21, // 27: factory.v1.StopRoutineResponse.job:type_name -> factory.v1.Job
-	41, // 28: factory.v1.ListReposResponse.repos:type_name -> factory.v1.Repo
-	41, // 29: factory.v1.CreateRepoRequest.repo:type_name -> factory.v1.Repo
-	41, // 30: factory.v1.CreateRepoResponse.repo:type_name -> factory.v1.Repo
-	41, // 31: factory.v1.UpdateRepoRequest.repo:type_name -> factory.v1.Repo
-	41, // 32: factory.v1.UpdateRepoResponse.repo:type_name -> factory.v1.Repo
-	2,  // 33: factory.v1.Chat.harness:type_name -> factory.v1.Harness
-	2,  // 34: factory.v1.StartChatRequest.harness:type_name -> factory.v1.Harness
-	48, // 35: factory.v1.StartChatResponse.chat:type_name -> factory.v1.Chat
-	48, // 36: factory.v1.StopChatResponse.chat:type_name -> factory.v1.Chat
-	48, // 37: factory.v1.ListChatsResponse.chats:type_name -> factory.v1.Chat
-	6,  // 38: factory.v1.TaskService.ListTasks:input_type -> factory.v1.ListTasksRequest
-	8,  // 39: factory.v1.TaskService.SetPickupPaused:input_type -> factory.v1.SetPickupPausedRequest
-	10, // 40: factory.v1.TaskService.GetTask:input_type -> factory.v1.GetTaskRequest
-	13, // 41: factory.v1.TaskService.CreateTask:input_type -> factory.v1.CreateTaskRequest
-	15, // 42: factory.v1.TaskService.UpdateTask:input_type -> factory.v1.UpdateTaskRequest
-	17, // 43: factory.v1.TaskService.MoveTask:input_type -> factory.v1.MoveTaskRequest
-	19, // 44: factory.v1.TaskService.AddComment:input_type -> factory.v1.AddCommentRequest
-	26, // 45: factory.v1.TaskService.RunTask:input_type -> factory.v1.RunTaskRequest
-	28, // 46: factory.v1.TaskService.StopJob:input_type -> factory.v1.StopJobRequest
-	23, // 47: factory.v1.TaskService.ListJobEvents:input_type -> factory.v1.ListJobEventsRequest
-	31, // 48: factory.v1.TaskService.ListRoutines:input_type -> factory.v1.ListRoutinesRequest
-	33, // 49: factory.v1.TaskService.SaveRoutine:input_type -> factory.v1.SaveRoutineRequest
-	35, // 50: factory.v1.TaskService.RunRoutine:input_type -> factory.v1.RunRoutineRequest
-	37, // 51: factory.v1.TaskService.StopRoutine:input_type -> factory.v1.StopRoutineRequest
-	39, // 52: factory.v1.TaskService.DeleteRoutine:input_type -> factory.v1.DeleteRoutineRequest
-	42, // 53: factory.v1.RepoService.ListRepos:input_type -> factory.v1.ListReposRequest
-	44, // 54: factory.v1.RepoService.CreateRepo:input_type -> factory.v1.CreateRepoRequest
-	46, // 55: factory.v1.RepoService.UpdateRepo:input_type -> factory.v1.UpdateRepoRequest
-	49, // 56: factory.v1.ChatService.StartChat:input_type -> factory.v1.StartChatRequest
-	51, // 57: factory.v1.ChatService.SendChatMessage:input_type -> factory.v1.SendChatMessageRequest
-	53, // 58: factory.v1.ChatService.AnswerChat:input_type -> factory.v1.AnswerChatRequest
-	55, // 59: factory.v1.ChatService.StopChat:input_type -> factory.v1.StopChatRequest
-	57, // 60: factory.v1.ChatService.ListChats:input_type -> factory.v1.ListChatsRequest
-	7,  // 61: factory.v1.TaskService.ListTasks:output_type -> factory.v1.ListTasksResponse
-	9,  // 62: factory.v1.TaskService.SetPickupPaused:output_type -> factory.v1.SetPickupPausedResponse
-	11, // 63: factory.v1.TaskService.GetTask:output_type -> factory.v1.GetTaskResponse
-	14, // 64: factory.v1.TaskService.CreateTask:output_type -> factory.v1.CreateTaskResponse
-	16, // 65: factory.v1.TaskService.UpdateTask:output_type -> factory.v1.UpdateTaskResponse
-	18, // 66: factory.v1.TaskService.MoveTask:output_type -> factory.v1.MoveTaskResponse
-	20, // 67: factory.v1.TaskService.AddComment:output_type -> factory.v1.AddCommentResponse
-	27, // 68: factory.v1.TaskService.RunTask:output_type -> factory.v1.RunTaskResponse
-	29, // 69: factory.v1.TaskService.StopJob:output_type -> factory.v1.StopJobResponse
-	24, // 70: factory.v1.TaskService.ListJobEvents:output_type -> factory.v1.ListJobEventsResponse
-	32, // 71: factory.v1.TaskService.ListRoutines:output_type -> factory.v1.ListRoutinesResponse
-	34, // 72: factory.v1.TaskService.SaveRoutine:output_type -> factory.v1.SaveRoutineResponse
-	36, // 73: factory.v1.TaskService.RunRoutine:output_type -> factory.v1.RunRoutineResponse
-	38, // 74: factory.v1.TaskService.StopRoutine:output_type -> factory.v1.StopRoutineResponse
-	40, // 75: factory.v1.TaskService.DeleteRoutine:output_type -> factory.v1.DeleteRoutineResponse
-	43, // 76: factory.v1.RepoService.ListRepos:output_type -> factory.v1.ListReposResponse
-	45, // 77: factory.v1.RepoService.CreateRepo:output_type -> factory.v1.CreateRepoResponse
-	47, // 78: factory.v1.RepoService.UpdateRepo:output_type -> factory.v1.UpdateRepoResponse
-	50, // 79: factory.v1.ChatService.StartChat:output_type -> factory.v1.StartChatResponse
-	52, // 80: factory.v1.ChatService.SendChatMessage:output_type -> factory.v1.SendChatMessageResponse
-	54, // 81: factory.v1.ChatService.AnswerChat:output_type -> factory.v1.AnswerChatResponse
-	56, // 82: factory.v1.ChatService.StopChat:output_type -> factory.v1.StopChatResponse
-	58, // 83: factory.v1.ChatService.ListChats:output_type -> factory.v1.ListChatsResponse
-	61, // [61:84] is the sub-list for method output_type
-	38, // [38:61] is the sub-list for method input_type
-	38, // [38:38] is the sub-list for extension type_name
-	38, // [38:38] is the sub-list for extension extendee
-	0,  // [0:38] is the sub-list for field type_name
+	1,  // 0: factory.v1.WaitParams.kind:type_name -> factory.v1.WaitKind
+	1,  // 1: factory.v1.TaskWait.kind:type_name -> factory.v1.WaitKind
+	0,  // 2: factory.v1.Task.status:type_name -> factory.v1.TaskStatus
+	2,  // 3: factory.v1.Task.priority:type_name -> factory.v1.TaskPriority
+	7,  // 4: factory.v1.Task.wait:type_name -> factory.v1.TaskWait
+	0,  // 5: factory.v1.ListTasksRequest.status:type_name -> factory.v1.TaskStatus
+	8,  // 6: factory.v1.ListTasksResponse.tasks:type_name -> factory.v1.Task
+	8,  // 7: factory.v1.GetTaskResponse.task:type_name -> factory.v1.Task
+	9,  // 8: factory.v1.GetTaskResponse.comments:type_name -> factory.v1.Comment
+	25, // 9: factory.v1.GetTaskResponse.jobs:type_name -> factory.v1.Job
+	16, // 10: factory.v1.GetTaskResponse.pull_requests:type_name -> factory.v1.PullRequest
+	2,  // 11: factory.v1.CreateTaskRequest.priority:type_name -> factory.v1.TaskPriority
+	0,  // 12: factory.v1.CreateTaskRequest.status:type_name -> factory.v1.TaskStatus
+	8,  // 13: factory.v1.CreateTaskResponse.task:type_name -> factory.v1.Task
+	2,  // 14: factory.v1.UpdateTaskRequest.priority:type_name -> factory.v1.TaskPriority
+	8,  // 15: factory.v1.UpdateTaskResponse.task:type_name -> factory.v1.Task
+	0,  // 16: factory.v1.MoveTaskRequest.status:type_name -> factory.v1.TaskStatus
+	6,  // 17: factory.v1.MoveTaskRequest.wait:type_name -> factory.v1.WaitParams
+	8,  // 18: factory.v1.MoveTaskResponse.task:type_name -> factory.v1.Task
+	9,  // 19: factory.v1.AddCommentResponse.comment:type_name -> factory.v1.Comment
+	5,  // 20: factory.v1.Job.status:type_name -> factory.v1.JobStatus
+	3,  // 21: factory.v1.Job.harness:type_name -> factory.v1.Harness
+	3,  // 22: factory.v1.Job.finished_harness:type_name -> factory.v1.Harness
+	26, // 23: factory.v1.ListJobEventsResponse.events:type_name -> factory.v1.JobEvent
+	25, // 24: factory.v1.GetJobResponse.job:type_name -> factory.v1.Job
+	26, // 25: factory.v1.GetJobResponse.events:type_name -> factory.v1.JobEvent
+	25, // 26: factory.v1.RunTaskResponse.job:type_name -> factory.v1.Job
+	25, // 27: factory.v1.StopJobResponse.job:type_name -> factory.v1.Job
+	25, // 28: factory.v1.Routine.last_job:type_name -> factory.v1.Job
+	34, // 29: factory.v1.ListRoutinesResponse.routines:type_name -> factory.v1.Routine
+	34, // 30: factory.v1.SaveRoutineResponse.routine:type_name -> factory.v1.Routine
+	25, // 31: factory.v1.RunRoutineResponse.job:type_name -> factory.v1.Job
+	25, // 32: factory.v1.StopRoutineResponse.job:type_name -> factory.v1.Job
+	4,  // 33: factory.v1.Repo.github_access:type_name -> factory.v1.GitHubAccess
+	45, // 34: factory.v1.ListReposResponse.repos:type_name -> factory.v1.Repo
+	45, // 35: factory.v1.CreateRepoRequest.repo:type_name -> factory.v1.Repo
+	45, // 36: factory.v1.CreateRepoResponse.repo:type_name -> factory.v1.Repo
+	45, // 37: factory.v1.UpdateRepoRequest.repo:type_name -> factory.v1.Repo
+	45, // 38: factory.v1.UpdateRepoResponse.repo:type_name -> factory.v1.Repo
+	3,  // 39: factory.v1.Chat.harness:type_name -> factory.v1.Harness
+	3,  // 40: factory.v1.StartChatRequest.harness:type_name -> factory.v1.Harness
+	52, // 41: factory.v1.StartChatResponse.chat:type_name -> factory.v1.Chat
+	3,  // 42: factory.v1.SwitchChatRequest.harness:type_name -> factory.v1.Harness
+	52, // 43: factory.v1.StopChatResponse.chat:type_name -> factory.v1.Chat
+	52, // 44: factory.v1.AttachChatRepoResponse.chat:type_name -> factory.v1.Chat
+	52, // 45: factory.v1.ListChatsResponse.chats:type_name -> factory.v1.Chat
+	10, // 46: factory.v1.TaskService.ListTasks:input_type -> factory.v1.ListTasksRequest
+	12, // 47: factory.v1.TaskService.SetPickupPaused:input_type -> factory.v1.SetPickupPausedRequest
+	14, // 48: factory.v1.TaskService.GetTask:input_type -> factory.v1.GetTaskRequest
+	17, // 49: factory.v1.TaskService.CreateTask:input_type -> factory.v1.CreateTaskRequest
+	19, // 50: factory.v1.TaskService.UpdateTask:input_type -> factory.v1.UpdateTaskRequest
+	21, // 51: factory.v1.TaskService.MoveTask:input_type -> factory.v1.MoveTaskRequest
+	23, // 52: factory.v1.TaskService.AddComment:input_type -> factory.v1.AddCommentRequest
+	30, // 53: factory.v1.TaskService.RunTask:input_type -> factory.v1.RunTaskRequest
+	32, // 54: factory.v1.TaskService.StopJob:input_type -> factory.v1.StopJobRequest
+	27, // 55: factory.v1.TaskService.ListJobEvents:input_type -> factory.v1.ListJobEventsRequest
+	35, // 56: factory.v1.TaskService.ListRoutines:input_type -> factory.v1.ListRoutinesRequest
+	37, // 57: factory.v1.TaskService.SaveRoutine:input_type -> factory.v1.SaveRoutineRequest
+	39, // 58: factory.v1.TaskService.RunRoutine:input_type -> factory.v1.RunRoutineRequest
+	41, // 59: factory.v1.TaskService.StopRoutine:input_type -> factory.v1.StopRoutineRequest
+	43, // 60: factory.v1.TaskService.DeleteRoutine:input_type -> factory.v1.DeleteRoutineRequest
+	46, // 61: factory.v1.RepoService.ListRepos:input_type -> factory.v1.ListReposRequest
+	48, // 62: factory.v1.RepoService.CreateRepo:input_type -> factory.v1.CreateRepoRequest
+	50, // 63: factory.v1.RepoService.UpdateRepo:input_type -> factory.v1.UpdateRepoRequest
+	53, // 64: factory.v1.ChatService.StartChat:input_type -> factory.v1.StartChatRequest
+	55, // 65: factory.v1.ChatService.SendChatMessage:input_type -> factory.v1.SendChatMessageRequest
+	57, // 66: factory.v1.ChatService.AnswerChat:input_type -> factory.v1.AnswerChatRequest
+	59, // 67: factory.v1.ChatService.SwitchChat:input_type -> factory.v1.SwitchChatRequest
+	61, // 68: factory.v1.ChatService.StopChat:input_type -> factory.v1.StopChatRequest
+	63, // 69: factory.v1.ChatService.AttachChatRepo:input_type -> factory.v1.AttachChatRepoRequest
+	65, // 70: factory.v1.ChatService.ListChats:input_type -> factory.v1.ListChatsRequest
+	11, // 71: factory.v1.TaskService.ListTasks:output_type -> factory.v1.ListTasksResponse
+	13, // 72: factory.v1.TaskService.SetPickupPaused:output_type -> factory.v1.SetPickupPausedResponse
+	15, // 73: factory.v1.TaskService.GetTask:output_type -> factory.v1.GetTaskResponse
+	18, // 74: factory.v1.TaskService.CreateTask:output_type -> factory.v1.CreateTaskResponse
+	20, // 75: factory.v1.TaskService.UpdateTask:output_type -> factory.v1.UpdateTaskResponse
+	22, // 76: factory.v1.TaskService.MoveTask:output_type -> factory.v1.MoveTaskResponse
+	24, // 77: factory.v1.TaskService.AddComment:output_type -> factory.v1.AddCommentResponse
+	31, // 78: factory.v1.TaskService.RunTask:output_type -> factory.v1.RunTaskResponse
+	33, // 79: factory.v1.TaskService.StopJob:output_type -> factory.v1.StopJobResponse
+	28, // 80: factory.v1.TaskService.ListJobEvents:output_type -> factory.v1.ListJobEventsResponse
+	36, // 81: factory.v1.TaskService.ListRoutines:output_type -> factory.v1.ListRoutinesResponse
+	38, // 82: factory.v1.TaskService.SaveRoutine:output_type -> factory.v1.SaveRoutineResponse
+	40, // 83: factory.v1.TaskService.RunRoutine:output_type -> factory.v1.RunRoutineResponse
+	42, // 84: factory.v1.TaskService.StopRoutine:output_type -> factory.v1.StopRoutineResponse
+	44, // 85: factory.v1.TaskService.DeleteRoutine:output_type -> factory.v1.DeleteRoutineResponse
+	47, // 86: factory.v1.RepoService.ListRepos:output_type -> factory.v1.ListReposResponse
+	49, // 87: factory.v1.RepoService.CreateRepo:output_type -> factory.v1.CreateRepoResponse
+	51, // 88: factory.v1.RepoService.UpdateRepo:output_type -> factory.v1.UpdateRepoResponse
+	54, // 89: factory.v1.ChatService.StartChat:output_type -> factory.v1.StartChatResponse
+	56, // 90: factory.v1.ChatService.SendChatMessage:output_type -> factory.v1.SendChatMessageResponse
+	58, // 91: factory.v1.ChatService.AnswerChat:output_type -> factory.v1.AnswerChatResponse
+	60, // 92: factory.v1.ChatService.SwitchChat:output_type -> factory.v1.SwitchChatResponse
+	62, // 93: factory.v1.ChatService.StopChat:output_type -> factory.v1.StopChatResponse
+	64, // 94: factory.v1.ChatService.AttachChatRepo:output_type -> factory.v1.AttachChatRepoResponse
+	66, // 95: factory.v1.ChatService.ListChats:output_type -> factory.v1.ListChatsResponse
+	71, // [71:96] is the sub-list for method output_type
+	46, // [46:71] is the sub-list for method input_type
+	46, // [46:46] is the sub-list for extension type_name
+	46, // [46:46] is the sub-list for extension extendee
+	0,  // [0:46] is the sub-list for field type_name
 }
 
 func init() { file_factory_v1_factory_proto_init() }
@@ -3981,8 +4573,8 @@ func file_factory_v1_factory_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_factory_v1_factory_proto_rawDesc), len(file_factory_v1_factory_proto_rawDesc)),
-			NumEnums:      4,
-			NumMessages:   55,
+			NumEnums:      6,
+			NumMessages:   61,
 			NumExtensions: 0,
 			NumServices:   3,
 		},

@@ -63,7 +63,7 @@ func done(exit int) session.Result {
 	return session.Result{
 		ExitCode: exit, Harness: session.Claude, Continued: false, Limited: false,
 		SessionID: "", Model: "", Branch: "", Path: "", Uncommitted: 0, Unpushed: 0,
-		Marketplaces: nil,
+		Marketplaces: nil, MissingCredentials: nil,
 	}
 }
 
@@ -129,6 +129,24 @@ func TestWaitMeansOverflowOffAndFallbackMeansAutoOnTheConfiguredModel(t *testing
 			assert.Equal(t, tc.overflow, req.Overflow)
 			assert.Equal(t, tc.fallback, req.Fallback)
 			assert.Equal(t, tc.openCode, req.OpenCodeModel)
+		})
+	}
+}
+
+func TestOnLimitRoutinesFallsBackForRoutinesOnly(t *testing.T) {
+	for name, tc := range map[string]struct {
+		job      *runner.ClaimedJob
+		overflow string
+	}{
+		"a routine": {newRoutineJob(), session.OverflowAuto},
+		"a task":    {newJob(), session.OverflowOff},
+	} {
+		t.Run(name, func(t *testing.T) {
+			env, fake := sessionEnv(t, runner.OnLimitRoutines, "m/x", tc.job)
+			_, err := env.runner.Next(context.Background())
+			require.NoError(t, err)
+			require.Len(t, fake.reqs, 1)
+			assert.Equal(t, tc.overflow, fake.reqs[0].Overflow)
 		})
 	}
 }
@@ -204,7 +222,7 @@ func TestAContinuedSessionFinishesTheJobWithoutALimit(t *testing.T) {
 
 func TestAnOpenCodeJobStaysInItsOwnVMSession(t *testing.T) {
 	env, fake := sessionEnv(t, runner.OnLimitWait, "", newJob())
-	env.runner.Harness = runner.OpenCode{Model: "vendor/model"}
+	env.runner.Harness = runner.OpenCode{Model: "vendor/model", Provider: ""}
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
 	assert.Empty(t, fake.reqs)

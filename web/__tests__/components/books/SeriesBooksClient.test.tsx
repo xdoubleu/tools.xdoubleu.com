@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
 import { GetSeriesResponseSchema } from '@/lib/gen/books/v1/library_pb'

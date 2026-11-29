@@ -158,7 +158,6 @@ func (s *RunnerService) Pair(
 	if err != nil {
 		return "", nil, err
 	}
-	s.say.say(ctx, ":link: A runner paired: "+escape(runner.Name))
 	return token, runner, nil
 }
 

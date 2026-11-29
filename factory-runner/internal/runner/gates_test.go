@@ -124,3 +124,45 @@ func TestGateExcerptTruncatesToTheLimit(t *testing.T) {
 	assert.LessOrEqual(t, len(got), 100)
 	assert.Contains(t, got, "panic: boom")
 }
+
+func TestAGateMeetingAGoneVMHandsTheJobBackWithoutAnAttempt(t *testing.T) {
+	for _, line := range []string{
+		"get failed: container wardcase-d633d952875b not found",
+		"wardcase: cannot lock /nix",
+	} {
+		agentN := 0
+		p := newPublishing(t, func(_ context.Context, spec runner.SandboxSpec) (int, error) {
+			if len(spec.Command) > 1 && spec.Command[0] == "bash" {
+				if strings.HasPrefix(spec.Command[2], "git diff") {
+					_, _ = fmt.Fprintln(spec.Log, "api/a.go")
+					return 0, nil
+				}
+				_, _ = fmt.Fprintln(spec.Log, line)
+				return 1, nil
+			}
+			agentN++
+			return agentRuns("Try"+passAll, true)(agentN, spec), nil
+		})
+		p.runner.Git.Run = func(
+			ctx context.Context, dir string, args ...string,
+		) ([]byte, error) {
+			if len(args) > 0 && args[0] == "cat-file" {
+				return []byte("api/ | make lint\n"), nil
+			}
+			cmd := exec.CommandContext(ctx, "git", args...)
+			cmd.Dir = dir
+			return cmd.CombinedOutput()
+		}
+
+		_, err := p.runner.Next(context.Background())
+		require.NoError(t, err)
+
+		assert.Equal(t, 1, agentN, line+": the agent is not asked again")
+		done := p.api.done()
+		require.Len(t, done, 1, line)
+		assert.True(t, done[0].limited, line)
+		assert.False(t, done[0].succeeded, line)
+		assert.Contains(t, done[0].outcome, "Runner environment fault: ", line)
+		assert.NotEmpty(t, p.runner.Fault(), line)
+	}
+}

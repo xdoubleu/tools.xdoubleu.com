@@ -146,6 +146,12 @@ func (lifeGitHub) OpenPullRequest(
 	return "https://github.com/xdoubleu/tools.xdoubleu.com/pull/7", nil
 }
 
+func (lifeGitHub) SetCommitStatus(
+	context.Context, string, runner.CommitStatus,
+) error {
+	return nil
+}
+
 func (lifeGitHub) PullRequestStatus(
 	context.Context, string, runner.PullRef,
 ) (runner.PullStatus, error) {
@@ -259,6 +265,7 @@ func (e *lifeEnv) agentWrites(_ context.Context, spec runner.SandboxSpec) (int, 
 
 func lifeJob(n int) *runner.ClaimedJob {
 	return &runner.ClaimedJob{
+		RepoID:    "",
 		ID:        fmt.Sprintf("11111111-2222-3333-4444-%012d", n),
 		TaskID:    fmt.Sprintf("T-%d", n),
 		RepoOwner: "xdoubleu", RepoName: "tools.xdoubleu.com", DefaultBranch: "main",
@@ -300,10 +307,10 @@ func (e *lifeEnv) start() *generation {
 		}
 		dir := e.t.TempDir()
 		jobs := &runner.JobRunner{
-			OpenChat:  nil,
+			OpenChat: nil, DiscardChat: nil, ChatOrder: nil,
 			NoCIGrace: 0,
 			API:       e.board, Token: "frt_x", Paused: a.holdClaims, MaxJobs: a.maxJobs,
-			Mode: a.mode, Harness: runner.ClaudeCode{},
+			Mode: a.mode, Harness: runner.ClaudeCode{Provider: ""},
 			Allowed: func() ([]string, error) {
 				return []string{"xdoubleu/tools.xdoubleu.com"}, nil
 			},
@@ -314,9 +321,9 @@ func (e *lifeEnv) start() *generation {
 			ClaudeToken: nil, OpenRouterKey: nil, AuthorEmail: "",
 			MCP: nil, Proxy: nil, Sessions: nil, OnLimit: nil, DiskFree: nil, Secrets: nil,
 			EventsEvery: 0, RunningPollEvery: 0, Sleep: nil, Now: nil, Preflight: nil,
-			StopVMs: nil,
+			StopVMs: nil, Remount: nil,
 			Sandbox: e.sandbox, Activity: a.activity, DataDir: dir,
-			GitHub: lifeGitHub{}, ServerURL: "https://tools.example.com/",
+			GitHub: lifeGitHub{}, ServerURL: "https://tools.example.com/", LocalCI: false,
 			PublishRetry: time.Millisecond, CheckInEvery: 10 * time.Millisecond,
 			Minute: time.Second, PollEvery: time.Millisecond, MaxWatch: 5 * time.Second,
 			Log: slog.New(slog.NewTextHandler(io.Discard, nil)),

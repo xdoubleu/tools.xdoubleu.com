@@ -50,6 +50,8 @@ import {
   usePasskeys,
   useRenamePasskey,
   useRemovePasskey,
+  usePasskeyOffer,
+  useDismissPasskeyOffer,
   useRegisterPasskey,
   passkeysSupported,
   passkeySignInSupported,
@@ -308,6 +310,17 @@ describe('passkey hooks', () => {
     expect(removePasskey).toHaveBeenCalledWith({ id: 'p1' })
   })
 
+  it('asks whether to offer a passkey, and records a dismissal', async () => {
+    const getPasskeyOffer = vi.fn().mockResolvedValue({ offer: true })
+    const dismissPasskeyOffer = vi.fn()
+    // @ts-expect-error -- mock client returns partial shape
+    mockCreateServiceClient.mockReturnValue({ getPasskeyOffer, dismissPasskeyOffer })
+    expect(await renderHook(() => usePasskeyOffer()).result.current()).toBe(true)
+    renderHook(() => useDismissPasskeyOffer()).result.current()
+    expect(getPasskeyOffer).toHaveBeenCalledWith({})
+    expect(dismissPasskeyOffer).toHaveBeenCalledWith({})
+  })
+
   it('reports support only when the browser has the JSON helpers', () => {
     expect(passkeysSupported()).toBe(false)
     vi.stubGlobal('PublicKeyCredential', { parseCreationOptionsFromJSON: vi.fn() })
@@ -342,10 +355,9 @@ describe('passkey hooks', () => {
     it('runs begin, the authenticator, then finish', async () => {
       const { passkeyRegisterFinish, create } = setup(new FakeCredential())
       const { result } = renderHook(() => useRegisterPasskey())
-      await expect(result.current('Laptop')).resolves.toEqual({ id: 'p1' })
+      await expect(result.current()).resolves.toEqual({ id: 'p1' })
       expect(create).toHaveBeenCalledWith({ publicKey: { parsed: { challenge: 'abc' } } })
       expect(passkeyRegisterFinish).toHaveBeenCalledWith({
-        name: 'Laptop',
         credentialJson: JSON.stringify({ id: 'cred' })
       })
     })
@@ -353,7 +365,7 @@ describe('passkey hooks', () => {
     it('fails when the browser returns no credential', async () => {
       const { passkeyRegisterFinish } = setup(null)
       const { result } = renderHook(() => useRegisterPasskey())
-      await expect(result.current('Laptop')).rejects.toThrow('No passkey was created.')
+      await expect(result.current()).rejects.toThrow('No passkey was created.')
       expect(passkeyRegisterFinish).not.toHaveBeenCalled()
     })
   })

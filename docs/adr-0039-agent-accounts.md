@@ -60,8 +60,8 @@ machine identity, but only one, seeded by hand.
 Interactive clients need no token: add the MCP server as usual
 (`opencode mcp add tools-apps --url https://tools.xdoubleu.com/api/apps/mcp`)
 and, on the consent page, delegate the client to an agent account
-([adr-0048](adr-0048-consent-delegates-to-agent-accounts.md)). The committed
-`opencode.json` already declares that server. A person session lists user
+([adr-0048](adr-0048-consent-delegates-to-agent-accounts.md)), or let wardcase
+supply the server from the device config. A person session lists user
 tools while a delegated session lists only `factory_*`, so the tools you see
 tell you which identity the connection has.
 

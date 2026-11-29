@@ -40,6 +40,9 @@ type fakeGitHub struct {
 	head       func() string
 	onRead     func()
 	statusErrs int
+	// commitStatuses records SetCommitStatus; statusPostErr fails it.
+	commitStatuses []runner.CommitStatus
+	statusPostErr  error
 }
 
 func (f *fakeGitHub) PullRequestStatus(
@@ -69,6 +72,15 @@ func (f *fakeGitHub) PullRequestStatus(
 		st.HeadSHA = f.head()
 	}
 	return st, nil
+}
+
+func (f *fakeGitHub) SetCommitStatus(
+	_ context.Context, _ string, s runner.CommitStatus,
+) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.commitStatuses = append(f.commitStatuses, s)
+	return f.statusPostErr
 }
 
 func (f *fakeGitHub) OpenPullRequest(
@@ -108,6 +120,7 @@ func newPublishing(
 		gh: &fakeGitHub{
 			mu: sync.Mutex{}, opened: nil, tokens: nil, err: nil, failFirst: 0,
 			statuses: nil, reads: 0, head: nil, onRead: nil, statusErrs: 0,
+			commitStatuses: nil, statusPostErr: nil,
 			url: "https://github.com/xdoubleu/tools.xdoubleu.com/pull/7",
 		},
 	}
@@ -343,7 +356,7 @@ func TestScrubRemovesTheTokenAndItsBasicAuthForm(t *testing.T) {
 
 func TestPullRequestTextTakesTheTitleFromTheFirstLine(t *testing.T) {
 	job := &runner.ClaimedJob{
-		Routine: "", ChatID: "",
+		Routine: "", ChatID: "", RepoID: "",
 		ID: "job-1", TaskID: "task-1", Branch: "agent/x",
 		RepoOwner: "", RepoName: "", DefaultBranch: "", Prompt: "", TimeLimitMinutes: 0,
 		MCPClientID: "", MCPClientSecret: "",
@@ -594,6 +607,7 @@ func TestAJobIsPushedByTheRealGitToo(t *testing.T) {
 	gh := &fakeGitHub{
 		mu: sync.Mutex{}, opened: nil, tokens: nil, err: nil, failFirst: 0,
 		statuses: nil, reads: 0, head: nil, onRead: nil, statusErrs: 0,
+		commitStatuses: nil, statusPostErr: nil,
 		url: "https://github.com/xdoubleu/tools.xdoubleu.com/pull/8",
 	}
 	env.api.pushToken = pushToken
@@ -712,7 +726,7 @@ func TestAStoppedRunnerDoesNotWaitOutItsRetries(t *testing.T) {
 
 func TestAPullRequestTitleLabelWinsWhereverItIs(t *testing.T) {
 	job := &runner.ClaimedJob{
-		Routine: "", ChatID: "",
+		Routine: "", ChatID: "", RepoID: "",
 		ID: "j", TaskID: "t", Branch: "agent/x", RepoOwner: "", RepoName: "",
 		DefaultBranch: "", Prompt: "",
 		TimeLimitMinutes: 0, MCPClientID: "", MCPClientSecret: "",
@@ -753,7 +767,7 @@ func TestMentionsAndClosingKeywordsInAgentTextAreDefused(t *testing.T) {
 
 	// And it reaches the pull request's body.
 	job := &runner.ClaimedJob{
-		Routine: "", ChatID: "",
+		Routine: "", ChatID: "", RepoID: "",
 		ID: "j", TaskID: "t", Branch: "agent/x", RepoOwner: "", RepoName: "",
 		DefaultBranch: "", Prompt: "",
 		TimeLimitMinutes: 0, MCPClientID: "", MCPClientSecret: "",
@@ -784,6 +798,7 @@ func TestAHostileGlobalGitConfigDoesNotRedirectThePush(t *testing.T) {
 	env.runner.GitHub = &fakeGitHub{
 		mu: sync.Mutex{}, opened: nil, tokens: nil, err: nil, failFirst: 0,
 		statuses: nil, reads: 0, head: nil, onRead: nil, statusErrs: 0,
+		commitStatuses: nil, statusPostErr: nil,
 		url: "https://github.com/xdoubleu/tools.xdoubleu.com/pull/8",
 	}
 

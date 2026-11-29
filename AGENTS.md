@@ -1,6 +1,6 @@
 # AGENTS.md
 
-The repository contract for any coding agent. Harness mechanics live in `CLAUDE.md` (Claude Code) and `opencode.json` / `.opencode/plugins/` (OpenCode).
+The repository contract for any coding agent. Repo agent config (skills, gates, doc budgets, wardcase narrowing) lives in `.agents/`; wardcase supplies the harness.
 
 ## Monorepo Overview
 
@@ -57,12 +57,14 @@ make build | dist | test | lint/fix
 make build | test | test/mutation/diff | lint/fix
 
 # repo root
-make flake/build | lint/docs | lint/skills | lint/workflows | lint/infra | lint/grafana | grafana/verify | hooks/test | lint/deploy-version
+make ci | flake/build | lint/docs | lint/skills | lint/workflows | lint/infra | lint/grafana | grafana/verify | hooks/test | lint/deploy-version
 
 # proto changes: run BOTH generators (sandbox: …/local; gen/ conflicts: regenerate)
 cd api && make proto/generate    # check: make proto/check
 cd web && npm run generate       # check: npm run generate:check
 ```
+
+`make ci` runs the `ci-pass` set (`scripts/ci.sh`), picking checks by the `changes` path filter (`scripts/ci_changes.sh`, vs origin/main): a line per check, JSON summary at `$CI_REPORT`; checks needing docker, nix, tofu or macOS report `skipped (reason)`. `CI_ALL=1` ignores the diff, `CI_DRY=1` only plans.
 
 `sed -i` drops script modes: `make lint/script-modes`.
 
@@ -70,7 +72,7 @@ Generated stubs are committed, not linted. Add a target for any uncovered check.
 
 ## Task Lifecycle
 
-Fresh branch off up-to-date `main`, board task before the first edit, lint/coverage/build gates, PR, CI green → [convention-task-lifecycle](docs/convention-task-lifecycle.md). Both harnesses use `start-task`/`finish-task`.
+Fresh branch off up-to-date `main`, board task before the first edit, lint/coverage/build gates, PR, CI green → [convention-task-lifecycle](docs/convention-task-lifecycle.md). Agents use `start-task`/`finish-task` inside wardcase.
 
 ## MCP
 
@@ -80,7 +82,7 @@ Fresh branch off up-to-date `main`, board task before the first edit, lint/cover
 
 ## CI
 
-`.github/workflows/main.yml` runs reusable build/lint/test workflows behind a `changes` path filter; kobo-gateway and factory-runner jobs run on macOS, all in `nix develop`. **`ci-pass` is the required check.** `main` pushes rebuild and deploy, skip lint except docs budgets. Test jobs gate coverage of changed lines at 80% on PRs (`scripts/diff_coverage.sh`) → [adr-0013](docs/adr-0013-diff-scoped-coverage.md).
+`.github/workflows/main.yml` calls one lint+test workflow per module (`api`, `web`, `kobo-gateway`, `factory-runner`) and the build workflows behind a `changes` path filter; kobo-gateway and factory-runner jobs run on macOS, all in `nix develop`. **`ci-pass` is the required check.** `main` pushes rebuild and deploy, skip lint except docs budgets. Test jobs gate coverage of changed lines at 80% on PRs (`scripts/diff_coverage.sh`) → [adr-0013](docs/adr-0013-diff-scoped-coverage.md).
 
 ## Docs
 
@@ -149,5 +151,9 @@ Update this file when structure, packages, targets or conventions change. `docs/
   - [0060](docs/adr-0060-wardcase-interactive-sessions-over-acp.md) ACP
   - [0061](docs/adr-0061-factory-chat-runner-bridge.md) chat
   - [0062](docs/adr-0062-chat-questions-as-cards.md) questions
+  - [0063](docs/adr-0063-integrations-through-wardcase-sessions.md) integrations
+  - [0064](docs/adr-0064-wardcase-code-mode.md) code mode
+  - [0065](docs/adr-0065-alerts-through-the-factory.md) alerts
+  - [0066](docs/adr-0066-github-app-coverage-deep-link.md) app coverage · [0067](docs/adr-0067-feeds-reading-habit.md) feeds reading · [0068](docs/adr-0068-wardcase-providers-and-harnesses.md) providers
 - **Conventions:** [concise-docs-and-comments](docs/convention-concise-docs-and-comments.md) · [hexagonal-apps](docs/convention-hexagonal-apps.md) · [database-queries](docs/convention-database-queries.md) · [task-lifecycle](docs/convention-task-lifecycle.md) · [deploy-secrets](docs/convention-deploy-secrets.md) · [feature-review-policy](docs/convention-feature-review-policy.md) · [mcp-gap-first](docs/convention-mcp-gap-first.md) · [ui-standards](docs/convention-ui-standards.md) · [unattended-agent-trust](docs/convention-unattended-agent-trust.md)
 - Host-layer decisions: [`infra/README.md`](infra/README.md).

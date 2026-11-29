@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file factory/v1/runners.proto.
  */
 export const file_factory_v1_runners: GenFile = /*@__PURE__*/
-  fileDesc("ChhmYWN0b3J5L3YxL3J1bm5lcnMucHJvdG8SCmZhY3RvcnkudjEimQEKBlJ1bm5lchIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhEKCXBhaXJlZF9hdBgDIAEoCRIRCglsYXN0X3NlZW4YBCABKAkSDwoHdmVyc2lvbhgFIAEoCRISCgpyZXZva2VkX2F0GAYgASgJEhoKEnBhaXJpbmdfZXhwaXJlc19hdBgHIAEoCRIOCgZvbmxpbmUYCCABKAgiFAoSTGlzdFJ1bm5lcnNSZXF1ZXN0IjoKE0xpc3RSdW5uZXJzUmVzcG9uc2USIwoHcnVubmVycxgBIAMoCzISLmZhY3RvcnkudjEuUnVubmVyIjYKE0NyZWF0ZVJ1bm5lclJlcXVlc3QSDAoEbmFtZRgBIAEoCRIRCgl0b3RwX2NvZGUYAiABKAkiUAoUQ3JlYXRlUnVubmVyUmVzcG9uc2USIgoGcnVubmVyGAEgASgLMhIuZmFjdG9yeS52MS5SdW5uZXISFAoMcGFpcmluZ19jb2RlGAIgASgJIiEKE1Jldm9rZVJ1bm5lclJlcXVlc3QSCgoCaWQYASABKAkiOgoUUmV2b2tlUnVubmVyUmVzcG9uc2USIgoGcnVubmVyGAEgASgLMhIuZmFjdG9yeS52MS5SdW5uZXIiLAoLUGFpclJlcXVlc3QSDAoEY29kZRgBIAEoCRIPCgd2ZXJzaW9uGAIgASgJIjkKDFBhaXJSZXNwb25zZRIUCgxkZXZpY2VfdG9rZW4YASABKAkSEwoLcnVubmVyX25hbWUYAiABKAkiSgoQSGVhcnRiZWF0UmVxdWVzdBIPCgd2ZXJzaW9uGAEgASgJEg0KBXJlcG9zGAIgAygJEhYKDnJlcG9zX3JlcG9ydGVkGAMgASgIIigKEUhlYXJ0YmVhdFJlc3BvbnNlEhMKC3F1ZXVlZF9qb2JzGAEgASgFIsUCCgpDbGFpbWVkSm9iEgoKAmlkGAEgASgJEg8KB3Rhc2tfaWQYAiABKAkSEgoKcmVwb19vd25lchgDIAEoCRIRCglyZXBvX25hbWUYBCABKAkSFgoOZGVmYXVsdF9icmFuY2gYBSABKAkSDgoGcHJvbXB0GAcgASgJEg4KBmJyYW5jaBgIIAEoCRIaChJ0aW1lX2xpbWl0X21pbnV0ZXMYCiABKAUSFQoNbWNwX2NsaWVudF9pZBgLIAEoCRIZChFtY3BfY2xpZW50X3NlY3JldBgMIAEoCRIZChFyZXN1bWVfc2Vzc2lvbl9pZBgNIAEoCRIPCgdyb3V0aW5lGA8gASgJEg8KB2NoYXRfaWQYECABKAlKBAgGEAdKBAgJEApKBAgOEA9SB2hhcm5lc3NSBW1vZGVsUg5zZXR1cF9jb21tYW5kcyJYCg9DbGFpbUpvYlJlcXVlc3QSEAoIbWF4X2pvYnMYASABKAUSJAoHaGFybmVzcxgCIAEoDjITLmZhY3RvcnkudjEuSGFybmVzcxINCgVtb2RlbBgDIAEoCSI3ChBDbGFpbUpvYlJlc3BvbnNlEiMKA2pvYhgBIAEoCzIWLmZhY3RvcnkudjEuQ2xhaW1lZEpvYiI0Cg5DaGVja0luUmVxdWVzdBIOCgZqb2JfaWQYASABKAkSEgoKc2Vzc2lvbl9pZBgCIAEoCSIfCg9DaGVja0luUmVzcG9uc2USDAoEc3RvcBgBIAEoCCIkCgdKb2JMaW5lEgsKA3NlcRgBIAEoBRIMCgRsaW5lGAIgASgJIkwKFkFwcGVuZEpvYkV2ZW50c1JlcXVlc3QSDgoGam9iX2lkGAEgASgJEiIKBWxpbmVzGAIgAygLMhMuZmFjdG9yeS52MS5Kb2JMaW5lIhkKF0FwcGVuZEpvYkV2ZW50c1Jlc3BvbnNlIjQKFEFkZEpvYkNvbW1lbnRSZXF1ZXN0Eg4KBmpvYl9pZBgBIAEoCRIMCgRib2R5GAIgASgJIhcKFUFkZEpvYkNvbW1lbnRSZXNwb25zZSKrAgoSQ29tcGxldGVKb2JSZXF1ZXN0Eg4KBmpvYl9pZBgBIAEoCRIRCglzdWNjZWVkZWQYAiABKAgSDwoHb3V0Y29tZRgDIAEoCRISCgpzZXNzaW9uX2lkGAQgASgJEg4KBnByX3VybBgFIAEoCRIPCgdsaW1pdGVkGAYgASgIEhcKD2xpbWl0X3Jlc2V0c19hdBgHIAEoCRIPCgdibG9ja2VkGAggASgJEicKB3RpbWluZ3MYCSABKAsyFi5mYWN0b3J5LnYxLkpvYlRpbWluZ3MSEgoKd2FpdGluZ19vbhgKIAMoCRItChBmaW5pc2hlZF9oYXJuZXNzGAsgASgOMhMuZmFjdG9yeS52MS5IYXJuZXNzEhYKDmZpbmlzaGVkX21vZGVsGAwgASgJItUBCgpKb2JUaW1pbmdzEhUKDWFnZW50X3NlY29uZHMYASABKAESFwoPcHVibGlzaF9zZWNvbmRzGAIgASgBEhIKCmNpX3NlY29uZHMYAyABKAESFQoNbWVyZ2Vfc2Vjb25kcxgEIAEoARIVCg10b3RhbF9zZWNvbmRzGAUgASgBEhQKDGdhdGVfcmV0cmllcxgGIAEoBRIUCgxwdXNoX3JldHJpZXMYByABKAUSEgoKY2lfcmV0cmllcxgIIAEoBRIVCg1nYXRlc19zZWNvbmRzGAkgASgBIhUKE0NvbXBsZXRlSm9iUmVzcG9uc2UiMQoORW5kQ2hhdFJlcXVlc3QSDwoHY2hhdF9pZBgBIAEoCRIOCgZyZXBvcnQYAiABKAkiEQoPRW5kQ2hhdFJlc3BvbnNlIiwKGExpc3RGaW5pc2hlZFRhc2tzUmVxdWVzdBIQCgh0YXNrX2lkcxgBIAMoCSItChlMaXN0RmluaXNoZWRUYXNrc1Jlc3BvbnNlEhAKCHRhc2tfaWRzGAEgAygJIiUKE0dldFB1c2hUb2tlblJlcXVlc3QSDgoGam9iX2lkGAEgASgJIjkKFEdldFB1c2hUb2tlblJlc3BvbnNlEg0KBXRva2VuGAEgASgJEhIKCmV4cGlyZXNfYXQYAiABKAkyigIKElJ1bm5lckFkbWluU2VydmljZRJOCgtMaXN0UnVubmVycxIeLmZhY3RvcnkudjEuTGlzdFJ1bm5lcnNSZXF1ZXN0Gh8uZmFjdG9yeS52MS5MaXN0UnVubmVyc1Jlc3BvbnNlElEKDENyZWF0ZVJ1bm5lchIfLmZhY3RvcnkudjEuQ3JlYXRlUnVubmVyUmVxdWVzdBogLmZhY3RvcnkudjEuQ3JlYXRlUnVubmVyUmVzcG9uc2USUQoMUmV2b2tlUnVubmVyEh8uZmFjdG9yeS52MS5SZXZva2VSdW5uZXJSZXF1ZXN0GiAuZmFjdG9yeS52MS5SZXZva2VSdW5uZXJSZXNwb25zZTKaBgoNUnVubmVyU2VydmljZRI5CgRQYWlyEhcuZmFjdG9yeS52MS5QYWlyUmVxdWVzdBoYLmZhY3RvcnkudjEuUGFpclJlc3BvbnNlEkgKCUhlYXJ0YmVhdBIcLmZhY3RvcnkudjEuSGVhcnRiZWF0UmVxdWVzdBodLmZhY3RvcnkudjEuSGVhcnRiZWF0UmVzcG9uc2USRQoIQ2xhaW1Kb2ISGy5mYWN0b3J5LnYxLkNsYWltSm9iUmVxdWVzdBocLmZhY3RvcnkudjEuQ2xhaW1Kb2JSZXNwb25zZRJCCgdDaGVja0luEhouZmFjdG9yeS52MS5DaGVja0luUmVxdWVzdBobLmZhY3RvcnkudjEuQ2hlY2tJblJlc3BvbnNlEloKD0FwcGVuZEpvYkV2ZW50cxIiLmZhY3RvcnkudjEuQXBwZW5kSm9iRXZlbnRzUmVxdWVzdBojLmZhY3RvcnkudjEuQXBwZW5kSm9iRXZlbnRzUmVzcG9uc2USUQoMR2V0UHVzaFRva2VuEh8uZmFjdG9yeS52MS5HZXRQdXNoVG9rZW5SZXF1ZXN0GiAuZmFjdG9yeS52MS5HZXRQdXNoVG9rZW5SZXNwb25zZRJUCg1BZGRKb2JDb21tZW50EiAuZmFjdG9yeS52MS5BZGRKb2JDb21tZW50UmVxdWVzdBohLmZhY3RvcnkudjEuQWRkSm9iQ29tbWVudFJlc3BvbnNlEk4KC0NvbXBsZXRlSm9iEh4uZmFjdG9yeS52MS5Db21wbGV0ZUpvYlJlcXVlc3QaHy5mYWN0b3J5LnYxLkNvbXBsZXRlSm9iUmVzcG9uc2USQgoHRW5kQ2hhdBIaLmZhY3RvcnkudjEuRW5kQ2hhdFJlcXVlc3QaGy5mYWN0b3J5LnYxLkVuZENoYXRSZXNwb25zZRJgChFMaXN0RmluaXNoZWRUYXNrcxIkLmZhY3RvcnkudjEuTGlzdEZpbmlzaGVkVGFza3NSZXF1ZXN0GiUuZmFjdG9yeS52MS5MaXN0RmluaXNoZWRUYXNrc1Jlc3BvbnNlQi1aK3Rvb2xzLnhkb3VibGV1LmNvbS9nZW4vZmFjdG9yeS92MTtmYWN0b3J5djFiBnByb3RvMw", [file_factory_v1_factory]);
+  fileDesc("ChhmYWN0b3J5L3YxL3J1bm5lcnMucHJvdG8SCmZhY3RvcnkudjEimQEKBlJ1bm5lchIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhEKCXBhaXJlZF9hdBgDIAEoCRIRCglsYXN0X3NlZW4YBCABKAkSDwoHdmVyc2lvbhgFIAEoCRISCgpyZXZva2VkX2F0GAYgASgJEhoKEnBhaXJpbmdfZXhwaXJlc19hdBgHIAEoCRIOCgZvbmxpbmUYCCABKAgiFAoSTGlzdFJ1bm5lcnNSZXF1ZXN0IjoKE0xpc3RSdW5uZXJzUmVzcG9uc2USIwoHcnVubmVycxgBIAMoCzISLmZhY3RvcnkudjEuUnVubmVyIjYKE0NyZWF0ZVJ1bm5lclJlcXVlc3QSDAoEbmFtZRgBIAEoCRIRCgl0b3RwX2NvZGUYAiABKAkiUAoUQ3JlYXRlUnVubmVyUmVzcG9uc2USIgoGcnVubmVyGAEgASgLMhIuZmFjdG9yeS52MS5SdW5uZXISFAoMcGFpcmluZ19jb2RlGAIgASgJIiEKE1Jldm9rZVJ1bm5lclJlcXVlc3QSCgoCaWQYASABKAkiOgoUUmV2b2tlUnVubmVyUmVzcG9uc2USIgoGcnVubmVyGAEgASgLMhIuZmFjdG9yeS52MS5SdW5uZXIiLAoLUGFpclJlcXVlc3QSDAoEY29kZRgBIAEoCRIPCgd2ZXJzaW9uGAIgASgJIjkKDFBhaXJSZXNwb25zZRIUCgxkZXZpY2VfdG9rZW4YASABKAkSEwoLcnVubmVyX25hbWUYAiABKAkiSgoQSGVhcnRiZWF0UmVxdWVzdBIPCgd2ZXJzaW9uGAEgASgJEg0KBXJlcG9zGAIgAygJEhYKDnJlcG9zX3JlcG9ydGVkGAMgASgIIigKEUhlYXJ0YmVhdFJlc3BvbnNlEhMKC3F1ZXVlZF9qb2JzGAEgASgFItYCCgpDbGFpbWVkSm9iEgoKAmlkGAEgASgJEg8KB3Rhc2tfaWQYAiABKAkSEgoKcmVwb19vd25lchgDIAEoCRIRCglyZXBvX25hbWUYBCABKAkSFgoOZGVmYXVsdF9icmFuY2gYBSABKAkSDgoGcHJvbXB0GAcgASgJEg4KBmJyYW5jaBgIIAEoCRIaChJ0aW1lX2xpbWl0X21pbnV0ZXMYCiABKAUSFQoNbWNwX2NsaWVudF9pZBgLIAEoCRIZChFtY3BfY2xpZW50X3NlY3JldBgMIAEoCRIZChFyZXN1bWVfc2Vzc2lvbl9pZBgNIAEoCRIPCgdyb3V0aW5lGA8gASgJEg8KB2NoYXRfaWQYECABKAkSDwoHcmVwb19pZBgRIAEoCUoECAYQB0oECAkQCkoECA4QD1IHaGFybmVzc1IFbW9kZWxSDnNldHVwX2NvbW1hbmRzIlgKD0NsYWltSm9iUmVxdWVzdBIQCghtYXhfam9icxgBIAEoBRIkCgdoYXJuZXNzGAIgASgOMhMuZmFjdG9yeS52MS5IYXJuZXNzEg0KBW1vZGVsGAMgASgJIjcKEENsYWltSm9iUmVzcG9uc2USIwoDam9iGAEgASgLMhYuZmFjdG9yeS52MS5DbGFpbWVkSm9iIjQKDkNoZWNrSW5SZXF1ZXN0Eg4KBmpvYl9pZBgBIAEoCRISCgpzZXNzaW9uX2lkGAIgASgJIh8KD0NoZWNrSW5SZXNwb25zZRIMCgRzdG9wGAEgASgIIiQKB0pvYkxpbmUSCwoDc2VxGAEgASgFEgwKBGxpbmUYAiABKAkiTAoWQXBwZW5kSm9iRXZlbnRzUmVxdWVzdBIOCgZqb2JfaWQYASABKAkSIgoFbGluZXMYAiADKAsyEy5mYWN0b3J5LnYxLkpvYkxpbmUiGQoXQXBwZW5kSm9iRXZlbnRzUmVzcG9uc2UiNAoUQWRkSm9iQ29tbWVudFJlcXVlc3QSDgoGam9iX2lkGAEgASgJEgwKBGJvZHkYAiABKAkiFwoVQWRkSm9iQ29tbWVudFJlc3BvbnNlIqsCChJDb21wbGV0ZUpvYlJlcXVlc3QSDgoGam9iX2lkGAEgASgJEhEKCXN1Y2NlZWRlZBgCIAEoCBIPCgdvdXRjb21lGAMgASgJEhIKCnNlc3Npb25faWQYBCABKAkSDgoGcHJfdXJsGAUgASgJEg8KB2xpbWl0ZWQYBiABKAgSFwoPbGltaXRfcmVzZXRzX2F0GAcgASgJEg8KB2Jsb2NrZWQYCCABKAkSJwoHdGltaW5ncxgJIAEoCzIWLmZhY3RvcnkudjEuSm9iVGltaW5ncxISCgp3YWl0aW5nX29uGAogAygJEi0KEGZpbmlzaGVkX2hhcm5lc3MYCyABKA4yEy5mYWN0b3J5LnYxLkhhcm5lc3MSFgoOZmluaXNoZWRfbW9kZWwYDCABKAki1QEKCkpvYlRpbWluZ3MSFQoNYWdlbnRfc2Vjb25kcxgBIAEoARIXCg9wdWJsaXNoX3NlY29uZHMYAiABKAESEgoKY2lfc2Vjb25kcxgDIAEoARIVCg1tZXJnZV9zZWNvbmRzGAQgASgBEhUKDXRvdGFsX3NlY29uZHMYBSABKAESFAoMZ2F0ZV9yZXRyaWVzGAYgASgFEhQKDHB1c2hfcmV0cmllcxgHIAEoBRISCgpjaV9yZXRyaWVzGAggASgFEhUKDWdhdGVzX3NlY29uZHMYCSABKAEiFQoTQ29tcGxldGVKb2JSZXNwb25zZSIxCg5FbmRDaGF0UmVxdWVzdBIPCgdjaGF0X2lkGAEgASgJEg4KBnJlcG9ydBgCIAEoCSIoCg9FbmRDaGF0UmVzcG9uc2USFQoNa2VlcF93b3JrdHJlZRgBIAEoCCIrChdMaXN0U3RvcHBlZENoYXRzUmVxdWVzdBIQCghjaGF0X2lkcxgBIAMoCSI1CgtTdG9wcGVkQ2hhdBIPCgdjaGF0X2lkGAEgASgJEhUKDWtlZXBfd29ya3RyZWUYAiABKAgiQgoYTGlzdFN0b3BwZWRDaGF0c1Jlc3BvbnNlEiYKBWNoYXRzGAEgAygLMhcuZmFjdG9yeS52MS5TdG9wcGVkQ2hhdCIsChhMaXN0RmluaXNoZWRUYXNrc1JlcXVlc3QSEAoIdGFza19pZHMYASADKAkiLQoZTGlzdEZpbmlzaGVkVGFza3NSZXNwb25zZRIQCgh0YXNrX2lkcxgBIAMoCSIlChNHZXRQdXNoVG9rZW5SZXF1ZXN0Eg4KBmpvYl9pZBgBIAEoCSI5ChRHZXRQdXNoVG9rZW5SZXNwb25zZRINCgV0b2tlbhgBIAEoCRISCgpleHBpcmVzX2F0GAIgASgJMooCChJSdW5uZXJBZG1pblNlcnZpY2USTgoLTGlzdFJ1bm5lcnMSHi5mYWN0b3J5LnYxLkxpc3RSdW5uZXJzUmVxdWVzdBofLmZhY3RvcnkudjEuTGlzdFJ1bm5lcnNSZXNwb25zZRJRCgxDcmVhdGVSdW5uZXISHy5mYWN0b3J5LnYxLkNyZWF0ZVJ1bm5lclJlcXVlc3QaIC5mYWN0b3J5LnYxLkNyZWF0ZVJ1bm5lclJlc3BvbnNlElEKDFJldm9rZVJ1bm5lchIfLmZhY3RvcnkudjEuUmV2b2tlUnVubmVyUmVxdWVzdBogLmZhY3RvcnkudjEuUmV2b2tlUnVubmVyUmVzcG9uc2Uy+QYKDVJ1bm5lclNlcnZpY2USOQoEUGFpchIXLmZhY3RvcnkudjEuUGFpclJlcXVlc3QaGC5mYWN0b3J5LnYxLlBhaXJSZXNwb25zZRJICglIZWFydGJlYXQSHC5mYWN0b3J5LnYxLkhlYXJ0YmVhdFJlcXVlc3QaHS5mYWN0b3J5LnYxLkhlYXJ0YmVhdFJlc3BvbnNlEkUKCENsYWltSm9iEhsuZmFjdG9yeS52MS5DbGFpbUpvYlJlcXVlc3QaHC5mYWN0b3J5LnYxLkNsYWltSm9iUmVzcG9uc2USQgoHQ2hlY2tJbhIaLmZhY3RvcnkudjEuQ2hlY2tJblJlcXVlc3QaGy5mYWN0b3J5LnYxLkNoZWNrSW5SZXNwb25zZRJaCg9BcHBlbmRKb2JFdmVudHMSIi5mYWN0b3J5LnYxLkFwcGVuZEpvYkV2ZW50c1JlcXVlc3QaIy5mYWN0b3J5LnYxLkFwcGVuZEpvYkV2ZW50c1Jlc3BvbnNlElEKDEdldFB1c2hUb2tlbhIfLmZhY3RvcnkudjEuR2V0UHVzaFRva2VuUmVxdWVzdBogLmZhY3RvcnkudjEuR2V0UHVzaFRva2VuUmVzcG9uc2USVAoNQWRkSm9iQ29tbWVudBIgLmZhY3RvcnkudjEuQWRkSm9iQ29tbWVudFJlcXVlc3QaIS5mYWN0b3J5LnYxLkFkZEpvYkNvbW1lbnRSZXNwb25zZRJOCgtDb21wbGV0ZUpvYhIeLmZhY3RvcnkudjEuQ29tcGxldGVKb2JSZXF1ZXN0Gh8uZmFjdG9yeS52MS5Db21wbGV0ZUpvYlJlc3BvbnNlEkIKB0VuZENoYXQSGi5mYWN0b3J5LnYxLkVuZENoYXRSZXF1ZXN0GhsuZmFjdG9yeS52MS5FbmRDaGF0UmVzcG9uc2USYAoRTGlzdEZpbmlzaGVkVGFza3MSJC5mYWN0b3J5LnYxLkxpc3RGaW5pc2hlZFRhc2tzUmVxdWVzdBolLmZhY3RvcnkudjEuTGlzdEZpbmlzaGVkVGFza3NSZXNwb25zZRJdChBMaXN0U3RvcHBlZENoYXRzEiMuZmFjdG9yeS52MS5MaXN0U3RvcHBlZENoYXRzUmVxdWVzdBokLmZhY3RvcnkudjEuTGlzdFN0b3BwZWRDaGF0c1Jlc3BvbnNlQi1aK3Rvb2xzLnhkb3VibGV1LmNvbS9nZW4vZmFjdG9yeS92MTtmYWN0b3J5djFiBnByb3RvMw", [file_factory_v1_factory]);
 
 /**
  * @generated from message factory.v1.Runner
@@ -372,6 +372,14 @@ export type ClaimedJob = Message<"factory.v1.ClaimedJob"> & {
    * @generated from field: string chat_id = 16;
    */
   chatId: string;
+
+  /**
+   * The board id of the job's repo, which the runner hands every harness as
+   * FACTORY_REPO_ID.
+   *
+   * @generated from field: string repo_id = 17;
+   */
+  repoId: string;
 };
 
 /**
@@ -773,6 +781,13 @@ export const EndChatRequestSchema: GenMessage<EndChatRequest> = /*@__PURE__*/
  * @generated from message factory.v1.EndChatResponse
  */
 export type EndChatResponse = Message<"factory.v1.EndChatResponse"> & {
+  /**
+   * The chat belongs to a task, so its worktree stays; otherwise the runner
+   * removes it now that the report is stored.
+   *
+   * @generated from field: bool keep_worktree = 1;
+   */
+  keepWorktree: boolean;
 };
 
 /**
@@ -781,6 +796,66 @@ export type EndChatResponse = Message<"factory.v1.EndChatResponse"> & {
  */
 export const EndChatResponseSchema: GenMessage<EndChatResponse> = /*@__PURE__*/
   messageDesc(file_factory_v1_runners, 25);
+
+/**
+ * Of the chats whose paused state the runner keeps, the ones since closed, whose
+ * worktree it can remove unless it is kept. At most 500 ids; ids of other runners'
+ * chats and unknown ones are left out.
+ *
+ * @generated from message factory.v1.ListStoppedChatsRequest
+ */
+export type ListStoppedChatsRequest = Message<"factory.v1.ListStoppedChatsRequest"> & {
+  /**
+   * @generated from field: repeated string chat_ids = 1;
+   */
+  chatIds: string[];
+};
+
+/**
+ * Describes the message factory.v1.ListStoppedChatsRequest.
+ * Use `create(ListStoppedChatsRequestSchema)` to create a new message.
+ */
+export const ListStoppedChatsRequestSchema: GenMessage<ListStoppedChatsRequest> = /*@__PURE__*/
+  messageDesc(file_factory_v1_runners, 26);
+
+/**
+ * @generated from message factory.v1.StoppedChat
+ */
+export type StoppedChat = Message<"factory.v1.StoppedChat"> & {
+  /**
+   * @generated from field: string chat_id = 1;
+   */
+  chatId: string;
+
+  /**
+   * @generated from field: bool keep_worktree = 2;
+   */
+  keepWorktree: boolean;
+};
+
+/**
+ * Describes the message factory.v1.StoppedChat.
+ * Use `create(StoppedChatSchema)` to create a new message.
+ */
+export const StoppedChatSchema: GenMessage<StoppedChat> = /*@__PURE__*/
+  messageDesc(file_factory_v1_runners, 27);
+
+/**
+ * @generated from message factory.v1.ListStoppedChatsResponse
+ */
+export type ListStoppedChatsResponse = Message<"factory.v1.ListStoppedChatsResponse"> & {
+  /**
+   * @generated from field: repeated factory.v1.StoppedChat chats = 1;
+   */
+  chats: StoppedChat[];
+};
+
+/**
+ * Describes the message factory.v1.ListStoppedChatsResponse.
+ * Use `create(ListStoppedChatsResponseSchema)` to create a new message.
+ */
+export const ListStoppedChatsResponseSchema: GenMessage<ListStoppedChatsResponse> = /*@__PURE__*/
+  messageDesc(file_factory_v1_runners, 28);
 
 /**
  * Of the tasks the runner keeps session state for, the ones that are Done or no
@@ -801,7 +876,7 @@ export type ListFinishedTasksRequest = Message<"factory.v1.ListFinishedTasksRequ
  * Use `create(ListFinishedTasksRequestSchema)` to create a new message.
  */
 export const ListFinishedTasksRequestSchema: GenMessage<ListFinishedTasksRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_runners, 26);
+  messageDesc(file_factory_v1_runners, 29);
 
 /**
  * @generated from message factory.v1.ListFinishedTasksResponse
@@ -818,7 +893,7 @@ export type ListFinishedTasksResponse = Message<"factory.v1.ListFinishedTasksRes
  * Use `create(ListFinishedTasksResponseSchema)` to create a new message.
  */
 export const ListFinishedTasksResponseSchema: GenMessage<ListFinishedTasksResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_runners, 27);
+  messageDesc(file_factory_v1_runners, 30);
 
 /**
  * A short-lived GitHub token for the job's repo alone (contents and pull requests
@@ -840,7 +915,7 @@ export type GetPushTokenRequest = Message<"factory.v1.GetPushTokenRequest"> & {
  * Use `create(GetPushTokenRequestSchema)` to create a new message.
  */
 export const GetPushTokenRequestSchema: GenMessage<GetPushTokenRequest> = /*@__PURE__*/
-  messageDesc(file_factory_v1_runners, 28);
+  messageDesc(file_factory_v1_runners, 31);
 
 /**
  * @generated from message factory.v1.GetPushTokenResponse
@@ -864,7 +939,7 @@ export type GetPushTokenResponse = Message<"factory.v1.GetPushTokenResponse"> & 
  * Use `create(GetPushTokenResponseSchema)` to create a new message.
  */
 export const GetPushTokenResponseSchema: GenMessage<GetPushTokenResponse> = /*@__PURE__*/
-  messageDesc(file_factory_v1_runners, 29);
+  messageDesc(file_factory_v1_runners, 32);
 
 /**
  * Admin side of pairing, behind the browser session.
@@ -992,6 +1067,14 @@ export const RunnerService: GenService<{
     methodKind: "unary";
     input: typeof ListFinishedTasksRequestSchema;
     output: typeof ListFinishedTasksResponseSchema;
+  },
+  /**
+   * @generated from rpc factory.v1.RunnerService.ListStoppedChats
+   */
+  listStoppedChats: {
+    methodKind: "unary";
+    input: typeof ListStoppedChatsRequestSchema;
+    output: typeof ListStoppedChatsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_factory_v1_runners, 1);

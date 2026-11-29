@@ -21,6 +21,18 @@ export function useForgotPassword() {
   return (email: string) => client.forgotPassword({ email })
 }
 
+/** Emails a one-time link that lets someone without a working passkey add a new one. Always succeeds for a well-formed request, known email or not. */
+export function useRequestPasskeyRecovery() {
+  const client = createServiceClient(AuthService)
+  return (email: string) => client.requestPasskeyRecovery({ email })
+}
+
+/** Opens the emailed link: the api sets a restricted session that can only register a passkey. */
+export function useRedeemPasskeyRecovery() {
+  const client = createServiceClient(AuthService)
+  return (token: string) => client.redeemPasskeyRecovery({ token })
+}
+
 export function useExchangeToken() {
   const client = createServiceClient(AuthService)
   return (accessToken: string, refreshToken: string) =>
@@ -88,6 +100,18 @@ export function usePasskeys() {
   return useSWR(swrKeys.passkeys, async () => (await client.listPasskeys({})).passkeys)
 }
 
+/** Whether to offer a first passkey after a password sign-in: none yet, not snoozed, not dismissed too often. */
+export function usePasskeyOffer() {
+  const client = createServiceClient(AuthService)
+  return async () => (await client.getPasskeyOffer({})).offer
+}
+
+/** "Not now" on the passkey offer: snoozes it for 30 days. */
+export function useDismissPasskeyOffer() {
+  const client = createServiceClient(AuthService)
+  return () => client.dismissPasskeyOffer({})
+}
+
 export function useRenamePasskey() {
   const client = createServiceClient(AuthService)
   return (id: string, name: string) => client.renamePasskey({ id, name })
@@ -107,10 +131,10 @@ export function passkeysSupported(): boolean {
   )
 }
 
-/** Creates a passkey: the server's challenge, the authenticator prompt, then the server's verification. */
+/** Creates a passkey: the server's challenge, the authenticator prompt, then the server's verification. The server names it. */
 export function useRegisterPasskey() {
   const client = createServiceClient(AuthService)
-  return async (name: string) => {
+  return async () => {
     const { optionsJson } = await client.passkeyRegisterBegin({})
     const credential = await navigator.credentials.create({
       publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(JSON.parse(optionsJson))
@@ -118,7 +142,6 @@ export function useRegisterPasskey() {
     if (!(credential instanceof PublicKeyCredential)) throw new Error('No passkey was created.')
     return (
       await client.passkeyRegisterFinish({
-        name,
         credentialJson: JSON.stringify(credential.toJSON())
       })
     ).passkey

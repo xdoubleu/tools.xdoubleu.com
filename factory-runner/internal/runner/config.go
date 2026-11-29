@@ -56,13 +56,17 @@ type Config struct {
 	// empty default), which claims nothing.
 	Mode string `json:"mode,omitempty"`
 	// OnLimit is what a Claude usage limit does: OnLimitWait (also the empty
-	// default) holds claims until it resets; OnLimitFallback is accepted but inert
-	// until a fallback harness exists, and needs FallbackModel.
+	// default) holds claims until it resets; OnLimitFallback falls back for every
+	// job, OnLimitRoutines for routines only. Both need FallbackModel.
 	OnLimit string `json:"onLimit,omitempty"`
 	// FallbackModel is the OpenRouter model id OnLimitFallback runs on; empty is unset.
 	FallbackModel string `json:"fallbackModel,omitempty"`
 	// MaxJobs is how many jobs run at once, one VM each; 0 means DefaultMaxJobs.
 	MaxJobs int `json:"maxJobs,omitempty"`
+	// ChatOrder is the harnesses a chat may move to at a usage limit, in turn after
+	// the one it runs on; codex is never offered, and harnesses without an ACP
+	// server are skipped. Empty offers nothing.
+	ChatOrder []string `json:"chatOrder,omitempty"`
 }
 
 // emailPattern is a plain address, nothing a commit header could be bent by. Brackets
@@ -183,6 +187,7 @@ func LoadConfig(path string) (Config, error) {
 		OnLimit:    "",
 
 		FallbackModel: "",
+		ChatOrder:     nil,
 	}
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -290,23 +295,25 @@ func (c Config) EffectiveMode() string {
 const (
 	OnLimitWait     = "wait"
 	OnLimitFallback = "fallback"
+	OnLimitRoutines = "routines"
 )
 
-// EffectiveOnLimit is OnLimitFallback or, for anything else, OnLimitWait.
+// EffectiveOnLimit is OnLimitFallback, OnLimitRoutines or, for anything else,
+// OnLimitWait.
 func (c Config) EffectiveOnLimit() string {
-	if c.OnLimit == OnLimitFallback {
-		return OnLimitFallback
+	if c.OnLimit == OnLimitFallback || c.OnLimit == OnLimitRoutines {
+		return c.OnLimit
 	}
 	return OnLimitWait
 }
 
 // SetOnLimit chooses what a usage limit does.
 func (c *Config) SetOnLimit(v string) error {
-	if v != OnLimitWait && v != OnLimitFallback {
-		return fmt.Errorf("on-limit %q must be wait or fallback", v)
+	if v != OnLimitWait && v != OnLimitFallback && v != OnLimitRoutines {
+		return fmt.Errorf("on-limit %q must be wait, fallback or routines", v)
 	}
-	if v == OnLimitFallback && c.FallbackModel == "" {
-		return errors.New("on-limit fallback needs a fallback-model first")
+	if v != OnLimitWait && c.FallbackModel == "" {
+		return fmt.Errorf("on-limit %s needs a fallback-model first", v)
 	}
 	c.OnLimit = v
 	return nil
@@ -319,8 +326,8 @@ const ClearFallbackModel = "none"
 // ClearFallbackModel unsets it, which on-limit fallback refuses.
 func (c *Config) SetFallbackModel(v string) error {
 	if v == ClearFallbackModel {
-		if c.EffectiveOnLimit() == OnLimitFallback {
-			return errors.New("fallback-model cannot be cleared while on-limit is fallback")
+		if c.EffectiveOnLimit() != OnLimitWait {
+			return errors.New("fallback-model cannot be cleared while on-limit falls back")
 		}
 		c.FallbackModel = ""
 		return nil

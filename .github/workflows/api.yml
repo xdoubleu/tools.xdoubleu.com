@@ -1,0 +1,117 @@
+name: API Workflow
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      # main pushes only test; lint already gated the PR.
+      lint:
+        type: boolean
+        default: true
+
+jobs:
+  # golangci-lint, golines, sqlfluff and the migration check share one Nix shell.
+  lint:
+    if: inputs.lint || github.event_name == 'workflow_dispatch'
+    name: API Lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: nix develop --command bash -euo pipefail {0}
+        working-directory: './api'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-${{ runner.os }}-${{ hashFiles('api/go.sum') }}
+          restore-keys: go-${{ runner.os }}-
+      - name: golangci-lint
+        run: golangci-lint run
+      - name: golines drift
+        run: make lint/golines
+      - name: sqlfluff
+        if: ${{ !cancelled() }}
+        run: sqlfluff lint --dialect postgres .
+      - name: Migration versions
+        if: ${{ !cancelled() }}
+        run: |
+          git fetch origin main
+          make lint/migrations
+
+  # Plain-shell checks, no toolchain.
+  lint-static:
+    if: inputs.lint || github.event_name == 'workflow_dispatch'
+    name: API Static Checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: './api'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Kamal deploy-secret consistency
+        run: make lint/kamal-secrets
+      - name: Adapters and root packages import no repositories
+        if: ${{ !cancelled() }}
+        run: make lint/hexagonal
+      - name: Cross-schema SQL direction
+        if: ${{ !cancelled() }}
+        run: make lint/cross-schema
+      - name: Scalar subqueries are unique by constraint
+        if: ${{ !cancelled() }}
+        run: make lint/scalar-subqueries
+
+  test:
+    name: API Test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: nix develop --command bash -euo pipefail {0}
+        working-directory: './api'
+    services:
+      postgres:
+        image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-${{ runner.os }}-${{ hashFiles('api/go.sum') }}
+          restore-keys: go-${{ runner.os }}-
+      # A transient proxy.golang.org error mid-test fails whole binaries at
+      # setup, so fetch modules up front and retry that.
+      - name: Download modules
+        run: |
+          for attempt in 1 2 3; do
+            go mod download && exit 0
+            sleep $((attempt * 15))
+          done
+          exit 1
+      - run: make test/cov/report
+      - name: Reads on messy data
+        run: make test/reads
+      - name: Patch coverage (changed lines >= 80%)
+        if: github.event_name == 'pull_request'
+        run: ../scripts/diff_coverage.sh go coverage.out

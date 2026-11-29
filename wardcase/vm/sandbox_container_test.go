@@ -265,6 +265,8 @@ func TestSetupInstallsNodeModulesForEachLockfileThatLacksThem(t *testing.T) {
 		require.NoError(t, os.WriteFile(filepath.Join(clone, lock), []byte("{}"), 0o600))
 	}
 	require.NoError(t, os.Mkdir(filepath.Join(clone, "done", "node_modules"), 0o755))
+	require.NoError(t, os.WriteFile(
+		filepath.Join(clone, "done", "node_modules", "x"), nil, 0o600))
 	npm := "#!/bin/sh\npwd >> \"$CALLS\"\n[ \"$(basename \"$PWD\")\" != web ]\n"
 	require.NoError(t, os.WriteFile(filepath.Join(bin, "npm"), []byte(npm), 0o700))
 	calls := filepath.Join(t.TempDir(), "calls")
@@ -396,18 +398,21 @@ func TestAnEnvironmentValueWithALineBreakIsRefused(t *testing.T) {
 	assert.Empty(t, exec.find("run"))
 }
 
-func TestCheckAcceptsOnlyTheTestedContainerRelease(t *testing.T) {
+func TestCheckAcceptsTheMinimumContainerReleaseOrNewer(t *testing.T) {
 	for name, tc := range map[string]struct {
 		code    int
 		out     string
 		err     error
 		wantErr string
 	}{
-		"supported":  {0, "container CLI version 1.6.1 (build: release)", nil, ""},
-		"newer":      {0, "container CLI version 1.7.0", nil, "1.6.x is required"},
-		"older":      {0, "container CLI version 1.5.9", nil, "1.6.x is required"},
-		"missing":    {-1, "", errors.New("container: not found"), "not usable"},
-		"bad status": {2, "boom", nil, "not usable"},
+		"supported":   {0, "container CLI version 1.6.1 (build: release)", nil, ""},
+		"newer minor": {0, "container CLI version 1.7.1 (build: release)", nil, ""},
+		"newer major": {0, "container CLI version 2.0.0", nil, ""},
+		"older":       {0, "container CLI version 1.5.9", nil, "1.6 or newer is required"},
+		"older major": {0, "container CLI version 0.9.0", nil, "1.6 or newer is required"},
+		"unparsable":  {0, "container CLI", nil, "1.6 or newer is required"},
+		"missing":     {-1, "", errors.New("container: not found"), "not usable"},
+		"bad status":  {2, "boom", nil, "not usable"},
 	} {
 		exec := newExecScript(func([]string) (int, string, error) {
 			return tc.code, tc.out, tc.err
@@ -492,4 +497,30 @@ func TestStopRunsStopsEachRunsVMAndNamesTheFailures(t *testing.T) {
 		{"container", "stop", "wardcase-bad"},
 	}, exec.find("stop"))
 	assert.Equal(t, []string{"wardcase-bad"}, failed)
+}
+
+func TestBuildOutputDirsOfEachNPMProjectAreVMLocalTmpfs(t *testing.T) {
+	clone := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(clone, "web"), 0o755))
+	require.NoError(t, os.MkdirAll(filepath.Join(clone, "api"), 0o755))
+	for _, lock := range []string{"package-lock.json", "web/package-lock.json"} {
+		require.NoError(t, os.WriteFile(filepath.Join(clone, lock), []byte("{}"), 0o600))
+	}
+	run := func(skip bool) string {
+		exec := newExecScript(routesAnswer)
+		s := spec(t, io.Discard)
+		s.CloneDir, s.SkipInstall = clone, skip
+		_, err := sandboxWith(t, exec).Run(context.Background(), s)
+		require.NoError(t, err)
+		return strings.Join(exec.find("run")[0], " ")
+	}
+
+	got := run(false)
+	for _, dir := range []string{"/work", "/work/web"} {
+		for _, name := range []string{"node_modules", "dist", "coverage"} {
+			assert.Contains(t, got, "--tmpfs "+dir+"/"+name+" ")
+		}
+	}
+	assert.NotContains(t, got, "/work/api/node_modules")
+	assert.NotContains(t, run(true), "node_modules", "own checkout is left alone")
 }

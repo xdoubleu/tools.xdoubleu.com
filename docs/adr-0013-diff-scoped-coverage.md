@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Issues: #1301, #1364, #1376, #1632, #1868, T-300, T-301
-- Affects: `scripts/diff_coverage.sh`, `api/Makefile`, `.github/workflows/*-test.yml`, `web/package.json`
+- Affects: `scripts/diff_coverage.sh`, `api/Makefile`, `.github/workflows/{api,web,kobo-gateway,factory-runner}.yml`, `web/package.json`
 
 ## Context
 

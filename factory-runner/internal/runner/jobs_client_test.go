@@ -34,7 +34,7 @@ func TestClaimJobReadsAJobOrNone(t *testing.T) {
 	)
 	require.NoError(t, err)
 	assert.Equal(t, &runner.ClaimedJob{
-		Routine: "", ChatID: "",
+		Routine: "", ChatID: "", RepoID: "",
 		ID: "j1", TaskID: "t1", RepoOwner: "o", RepoName: "n", DefaultBranch: "main",
 		Prompt: "p", Branch: "agent/x",
 		TimeLimitMinutes: 45,
@@ -159,7 +159,7 @@ func TestCompleteJobSendsThePhaseTimings(t *testing.T) {
 }
 
 func TestClaudeCodeRunsPrintModeWithoutTheAgentSDKOrAPromptInArgv(t *testing.T) {
-	cmd := runner.ClaudeCode{}.Command()
+	cmd := runner.ClaudeCode{Provider: ""}.Command()
 	assert.Equal(t, []string{"claude", "claude", "-p"}, cmd[3:6])
 	assert.Contains(t, cmd, "-p")
 	assert.Contains(t, cmd, "stream-json")
@@ -167,7 +167,7 @@ func TestClaudeCodeRunsPrintModeWithoutTheAgentSDKOrAPromptInArgv(t *testing.T) 
 }
 
 func TestClaudeCodeReadsTheSessionIDFromItsStream(t *testing.T) {
-	h := runner.ClaudeCode{}
+	h := runner.ClaudeCode{Provider: ""}
 	assert.Equal(t, "abc", h.SessionID([]byte(`{"type":"system","session_id":"abc"}`)))
 	assert.Empty(t, h.SessionID([]byte(`{"type":"assistant"}`)))
 	assert.Empty(t, h.SessionID([]byte(`not json with "session_id" in it`)))

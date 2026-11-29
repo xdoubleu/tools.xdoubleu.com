@@ -51,7 +51,8 @@ func TestAChatFromAURLStreamsATurnAndReportsWhatItLeft(t *testing.T) {
 	agent := acptest.New()
 	r := session.New(session.Options{
 		Marketplaces: nil,
-		Box:          agentBox{agent: agent}, Secrets: secrets{"openrouter": "or"},
+		Credentials:  nil, CredentialProvider: nil,
+		Box: agentBox{agent: agent}, Secrets: secrets{"openrouter": "or"},
 		StateDir: t.TempDir(), TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
 	})
 	var mu sync.Mutex
@@ -86,7 +87,8 @@ func TestAChatFromAURLStreamsATurnAndReportsWhatItLeft(t *testing.T) {
 func TestAChatOnClaudeIsRefused(t *testing.T) {
 	r := session.New(session.Options{
 		Marketplaces: nil,
-		Box:          agentBox{agent: acptest.New()}, Secrets: secrets{"anthropic": "x"},
+		Credentials:  nil, CredentialProvider: nil,
+		Box: agentBox{agent: acptest.New()}, Secrets: secrets{"anthropic": "x"},
 		StateDir: t.TempDir(), TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
 	})
 	_, err := r.Start(context.Background(), session.ChatRequest{
@@ -122,9 +124,10 @@ func TestAChatAtItsLimitSwitchesToTheNextHarnessInTheOrder(t *testing.T) {
 	limited.LimitError = "You've hit your usage limit"
 	r := session.New(session.Options{
 		Marketplaces: nil,
-		Box:          &seqBox{agents: []*acptest.Agent{limited, next}, opened: 0},
-		Secrets:      secrets{"openrouter": "or", "gemini": "g"},
-		StateDir:     t.TempDir(), TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
+		Credentials:  nil, CredentialProvider: nil,
+		Box:      &seqBox{agents: []*acptest.Agent{limited, next}, opened: 0},
+		Secrets:  secrets{"openrouter": "or", "gemini": "g"},
+		StateDir: t.TempDir(), TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
 	})
 	ctx := context.Background()
 	chat, err := r.Start(ctx, session.ChatRequest{
@@ -152,9 +155,10 @@ func TestAChatAtItsLimitSwitchesToTheNextHarnessInTheOrder(t *testing.T) {
 func TestASwitchToAHarnessWithoutACPFails(t *testing.T) {
 	r := session.New(session.Options{
 		Marketplaces: nil,
-		Box:          &seqBox{agents: []*acptest.Agent{acptest.New()}, opened: 0},
-		Secrets:      secrets{"openrouter": "or"},
-		StateDir:     t.TempDir(), TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
+		Credentials:  nil, CredentialProvider: nil,
+		Box:      &seqBox{agents: []*acptest.Agent{acptest.New()}, opened: 0},
+		Secrets:  secrets{"openrouter": "or"},
+		StateDir: t.TempDir(), TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
 	})
 	origin := t.TempDir()
 	git(t, origin, "init", "-q", "-b", "main")
@@ -169,4 +173,77 @@ func TestASwitchToAHarnessWithoutACPFails(t *testing.T) {
 	require.NoError(t, err)
 	defer chat.Close(ctx)
 	require.ErrorContains(t, chat.Switch(ctx, session.Claude, ""), "no ACP server")
+}
+
+func TestAPausedChatReopensOnItsWorktree(t *testing.T) {
+	origin := t.TempDir()
+	git(t, origin, "init", "-q", "-b", "main")
+	require.NoError(t, os.WriteFile(filepath.Join(origin, "a.txt"), nil, 0o600))
+	git(t, origin, "add", ".")
+	git(t, origin, "commit", "-q", "-m", "init")
+
+	first, second := acptest.New(), acptest.New()
+	second.CanLoad = true
+	r := session.New(session.Options{
+		Marketplaces: nil,
+		Credentials:  nil, CredentialProvider: nil,
+		Box:      &seqBox{agents: []*acptest.Agent{first, second}, opened: 0},
+		Secrets:  secrets{"openrouter": "or"},
+		StateDir: t.TempDir(), TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
+	})
+	ctx := context.Background()
+	chat, err := r.Start(ctx, session.ChatRequest{
+		URL: origin, Base: "main", Branch: "agent/chat", Token: "",
+		Harness: session.OpenCode, OpenCodeModel: "vendor/model", Board: nil,
+		MCP: nil, Order: nil, OnEvent: nil,
+	})
+	require.NoError(t, err)
+	paused := chat.Pause(ctx)
+	assert.DirExists(t, paused.Path)
+
+	again, err := r.Reopen(ctx, session.ReopenRequest{
+		Paused: paused, OpenCodeModel: "vendor/model", Board: nil, MCP: nil,
+		Order: nil, OnEvent: nil,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "session/load", second.Reopened)
+	assert.Equal(t, paused.Branch, again.Close(ctx).Branch)
+
+	_, err = r.Reopen(ctx, session.ReopenRequest{
+		Paused: session.Paused{
+			Path: "", Branch: "", Harness: session.Claude, SessionID: "", Summary: "",
+		}, OpenCodeModel: "", Board: nil,
+		MCP: nil, Order: nil, OnEvent: nil,
+	})
+	require.Error(t, err)
+}
+
+func TestADiscardedChatLosesItsWorktreeAndBranch(t *testing.T) {
+	origin := t.TempDir()
+	git(t, origin, "init", "-q", "-b", "main")
+	require.NoError(t, os.WriteFile(filepath.Join(origin, "a.txt"), nil, 0o600))
+	git(t, origin, "add", ".")
+	git(t, origin, "commit", "-q", "-m", "init")
+
+	r := session.New(session.Options{
+		Marketplaces: nil,
+		Credentials:  nil, CredentialProvider: nil,
+		Box:      &seqBox{agents: []*acptest.Agent{acptest.New()}, opened: 0},
+		Secrets:  secrets{"openrouter": "or"},
+		StateDir: t.TempDir(), TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
+	})
+	ctx := context.Background()
+	chat, err := r.Start(ctx, session.ChatRequest{
+		URL: origin, Base: "main", Branch: "agent/chat", Token: "",
+		Harness: session.OpenCode, OpenCodeModel: "vendor/model", Board: nil,
+		MCP: nil, Order: nil, OnEvent: nil,
+	})
+	require.NoError(t, err)
+	paused := chat.Pause(ctx)
+	require.NoError(t, os.WriteFile(filepath.Join(paused.Path, "dirty.txt"), nil, 0o600))
+
+	require.NoError(t, r.Discard(ctx, paused.Path))
+
+	assert.NoDirExists(t, paused.Path)
+	require.NoError(t, r.Discard(ctx, paused.Path), "a second discard is a no-op")
 }

@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { ConnectError, Code } from '@connectrpc/connect'
 
@@ -22,6 +21,7 @@ vi.mock('@/hooks/useAuth', () => ({
   useSetTabPins: () => vi.fn()
 }))
 
+vi.mock('@/components/settings/PasskeyBanner', () => ({ PasskeyBanner: () => null }))
 vi.mock('@/components/settings/PasskeysSection', () => ({ PasskeysSection: () => null }))
 
 vi.mock('@/lib/env', () => ({ getRelease: vi.fn(() => '') }))

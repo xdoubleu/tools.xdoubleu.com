@@ -44,8 +44,12 @@ type JobService struct {
 	linked   LinkedPullRequestStore
 	routines RoutineStore
 	chats    ChatStore
+	// ciAgreements compares local-ci with ci-pass.
+	ciAgreements CIAgreementStore
 	// imageDigest is nil when parked tasks are never resumed.
 	imageDigest DigestSource
+	// threads is nil when alerts post nothing to Slack.
+	threads Threads
 	// alertedOffline is the queued job the offline-runner notice was last sent for,
 	// so one waiting job is announced once.
 	offlineMu      sync.Mutex
@@ -138,8 +142,12 @@ func (s *JobService) Run(
 	if err = checkRenderable(task.Title, task.Body); err != nil {
 		return nil, err
 	}
+	if err = s.requireCovered(ctx, repo); err != nil {
+		return nil, err
+	}
 
 	job, err := s.jobs.Create(ctx, models.Job{
+		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID: uuid.Nil, Kind: "", TaskID: taskID, TaskNumber: 0, Routine: "", RepoID: repo.ID,
 		Harness: "", Model: "",
 		Prompt: promptFor(task), Status: "", Branch: branchFor(task),
@@ -295,6 +303,7 @@ func (s *JobService) ClaimQueued(
 			return nil, err
 		}
 	}
+	s.threadReply(ctx, job, ":hourglass_flowing_sand: The routine started.")
 	return claimed, nil
 }
 
@@ -316,13 +325,18 @@ func (s *JobService) claimChat(
 	if err != nil {
 		return nil, err
 	}
-	repo, err := s.repos.Get(ctx, session.RepoID)
-	if err != nil {
-		return nil, err
+	// A repo-less chat claims with an empty repo until one is attached.
+	var repo models.Repo
+	if session.RepoID != uuid.Nil {
+		found, repoErr := s.repos.Get(ctx, session.RepoID)
+		if repoErr != nil {
+			return nil, repoErr
+		}
+		repo = *found
 	}
 	// The account reads the session's task, when it has one.
 	job.TaskID = session.TaskID
-	claimed := &ClaimedJob{Job: *job, Repo: *repo, MCPClientID: "", MCPClientSecret: "",
+	claimed := &ClaimedJob{Job: *job, Repo: repo, MCPClientID: "", MCPClientSecret: "",
 		ResumeSessionID: "", ChatID: session.ID}
 	if s.accounts != nil {
 		if err = s.issueAccount(ctx, claimed, runnerID); err != nil {
@@ -498,6 +512,7 @@ func (s *JobService) requeueLimited(
 		prompt, parent = limitContinuation, &job.ID
 	}
 	_, err = s.jobs.Create(ctx, models.Job{
+		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID:              uuid.Nil,
 		Kind:            "",
 		TaskID:          job.TaskID,
@@ -556,30 +571,28 @@ func (s *JobService) ActiveLimit(ctx context.Context) (*time.Time, error) {
 	return s.jobs.ActiveLimit(ctx)
 }
 
-// announceEnd tells Slack how a job ended: a pull request to review, or a task
-// that needs the owner. Only the task's title, a link and the outcome's first line
-// leave; none of the job's log or diff does.
+// announceEnd tells Slack only when a job's end needs the owner: a runner fault, a
+// failure, or a task left in Needs you. A pull request opened, a usage limit that
+// lifts on its own and an already-fixed task stay quiet; the board shows them. Only
+// the task's title, a link and the outcome's first line leave; none of the job's log
+// or diff does.
 func (s *JobService) announceEnd(
 	ctx context.Context,
 	job *models.Job,
 	succeeded bool,
 	prURL, outcome string,
 ) {
-	link := s.taskLink(ctx, job.TaskID)
 	switch {
 	case isEnvFault(outcome):
-		s.say.say(ctx, ":wrench: "+escape(firstLine(outcome))+" ("+link+")")
-	case job.Limited:
-		s.say.say(ctx, ":hourglass_flowing_sand: Claude's usage limit stopped a job on "+
-			link+limitUntil(job.LimitResetsAt))
-	case succeeded && prURL != "":
-		s.say.say(ctx, ":white_check_mark: Pull request opened for "+link+": <"+
-			prURL+"|review it>")
+		s.say.say(ctx, ":wrench: "+escape(firstLine(outcome))+
+			" ("+s.taskLink(ctx, job.TaskID)+")")
+	case job.Limited, succeeded && prURL != "", succeeded && alreadyFixed(outcome):
 	case succeeded:
-		s.say.say(ctx, ":warning: A job finished with no pull request for "+link+
-			", which needs you: "+escape(firstLine(outcome)))
+		s.say.say(ctx, ":warning: A job finished with no pull request for "+
+			s.taskLink(ctx, job.TaskID)+", which needs you: "+escape(firstLine(outcome)))
 	default:
-		s.say.say(ctx, ":x: A job failed on "+link+": "+escape(firstLine(outcome)))
+		s.say.say(ctx, ":x: A job failed on "+s.taskLink(ctx, job.TaskID)+": "+
+			escape(firstLine(outcome)))
 	}
 }
 
@@ -688,7 +701,11 @@ func (s *JobService) pickUp(ctx context.Context) error {
 	if err = checkRenderable(approved.Title, approved.Body); err != nil {
 		return s.blockPickup(ctx, next.TaskID, err.Error())
 	}
+	if reason := notCoveredReason(repoAccess(ctx, s.github, repo), repo); reason != "" {
+		return s.blockPickup(ctx, next.TaskID, reason)
+	}
 	_, err = s.jobs.Create(ctx, models.Job{
+		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID:              uuid.Nil,
 		Kind:            "",
 		TaskID:          next.TaskID,
@@ -751,6 +768,7 @@ func approvedTask(c *models.PickupCandidate) *models.Task {
 		PRReview: "", PRMergeable: "",
 		PickupApproved: true, PickupBlocked: "", MergeSHA: "", Deploy: "",
 		DeployReason: "",
+		Wait:         nil,
 	}
 }
 

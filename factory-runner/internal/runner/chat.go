@@ -2,8 +2,12 @@ package runner
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -18,12 +22,18 @@ const (
 	// chatGiveUp is how long the chat survives with no socket to the server.
 	chatGiveUp = 10 * time.Minute
 	chatQueue  = 64
-	closeWait  = 2 * time.Minute
+	// chatIdle is how long a chat with no turn running and no message waits
+	// before it is paused.
+	chatIdle  = 30 * time.Minute
+	closeWait = 2 * time.Minute
 
 	eventUpdate     = "update"
 	eventPermission = "permission"
 	eventError      = "error"
+	eventLimited    = "limited"
+	eventSwitch     = "switch"
 	stateIdle       = "idle"
+	statePaused     = "paused"
 )
 
 // chatInstructions is the chat's system prompt, sent ahead of the first message:
@@ -43,8 +53,133 @@ type ChatSession interface {
 	Prompt(ctx context.Context, text string) (string, error)
 	// Cancel asks the turn in progress to stop.
 	Cancel() error
+	// Switch continues the chat on another harness in the same worktree, seeded
+	// with a summary of the conversation; model is the OpenCode model, or empty.
+	Switch(ctx context.Context, harness, model string) error
+	// Pause destroys the VM and harness but keeps the worktree, and returns what
+	// Reopen needs. The session is unusable afterwards.
+	Pause(ctx context.Context) PausedChat
 	// Close ends the session and its VM, and says what the worktree was left with.
 	Close(ctx context.Context) ChatLeft
+}
+
+// PausedChat is what reopens a paused chat, kept on disk across runner restarts.
+type PausedChat struct {
+	Path      string `json:"path"`
+	Branch    string `json:"branch"`
+	Harness   string `json:"harness"`
+	SessionID string `json:"sessionId"`
+	Summary   string `json:"summary"`
+}
+
+// pausedPath is where a chat's reopen info lives; the chat id is a UUID.
+func (r *JobRunner) pausedPath(chatID string) string {
+	return filepath.Join(r.DataDir, "chats", chatID+".paused.json")
+}
+
+// loadPaused reads the reopen info of a paused chat, nil when it has none.
+func (r *JobRunner) loadPaused(chatID string) *PausedChat {
+	raw, err := os.ReadFile(r.pausedPath(chatID))
+	if err != nil {
+		return nil
+	}
+	var p PausedChat
+	if json.Unmarshal(raw, &p) != nil || p.Path == "" {
+		return nil
+	}
+	return &p
+}
+
+func (r *JobRunner) savePaused(chatID string, p PausedChat) error {
+	raw, err := json.Marshal(p)
+	if err != nil {
+		return fmt.Errorf("encode the paused chat: %w", err)
+	}
+	path := r.pausedPath(chatID)
+	if err = os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return fmt.Errorf("create the chats directory: %w", err)
+	}
+	if err = os.WriteFile(path, raw, statusPerm); err != nil {
+		return fmt.Errorf("save the paused chat: %w", err)
+	}
+	return nil
+}
+
+// pausedWorktree is the worktree a paused chat kept, "" when it has none.
+func (r *JobRunner) pausedWorktree(chatID string) string {
+	if p := r.loadPaused(chatID); p != nil {
+		return p.Path
+	}
+	return ""
+}
+
+// dropChat forgets a closed chat: its reopen info goes, and so does its worktree
+// unless the server keeps it for the chat's task. Only a worktree under the
+// runner's own chats directory is removed.
+func (r *JobRunner) dropChat(ctx context.Context, chatID, worktree string, keep bool) {
+	_ = os.Remove(r.pausedPath(chatID))
+	if keep || worktree == "" {
+		return
+	}
+	root := filepath.Join(r.DataDir, "chats")
+	if rel, err := filepath.Rel(root, worktree); err != nil || !filepath.IsLocal(rel) {
+		r.Log.Warn("not removing a worktree outside the chats directory",
+			"chat", chatID, "path", worktree)
+		return
+	}
+	discard := r.DiscardChat
+	if discard == nil {
+		discard = r.discardWardcase
+	}
+	if err := discard(ctx, worktree); err != nil {
+		r.Log.Warn("could not remove the chat's worktree",
+			"chat", chatID, "path", worktree, "error", err)
+	}
+}
+
+// CleanChats removes the reopen info and worktrees of paused chats that were
+// closed meanwhile, which only the server knows. The server is untrusted, so it
+// can only name chats the runner asked about. A failure is only logged; the next
+// sweep tries again.
+func (r *JobRunner) CleanChats(ctx context.Context) {
+	api, ok := r.API.(ChatAPI)
+	if !ok {
+		return
+	}
+	ids := r.pausedChats()
+	for len(ids) > 0 {
+		batch := ids[:min(len(ids), maxSessionQuery)]
+		ids = ids[len(batch):]
+		stopped, err := api.ListStoppedChats(ctx, r.Token, batch)
+		if err != nil {
+			if ctx.Err() == nil {
+				r.Log.Warn("could not ask which chats are closed", "error", err)
+			}
+			return
+		}
+		for _, c := range stopped {
+			if !slices.Contains(batch, c.ChatID) {
+				continue
+			}
+			r.dropChat(ctx, c.ChatID, r.pausedWorktree(c.ChatID), c.KeepWorktree)
+		}
+	}
+}
+
+// pausedChats are the ids of the chats that have reopen info on disk.
+func (r *JobRunner) pausedChats() []string {
+	entries, err := os.ReadDir(filepath.Join(r.DataDir, "chats"))
+	if err != nil {
+		return nil
+	}
+	var ids []string
+	for _, e := range entries {
+		if id, found := strings.CutSuffix(e.Name(), ".paused.json"); found &&
+			jobIDPattern.MatchString(id) {
+			ids = append(ids, id)
+		}
+	}
+	return ids
 }
 
 // ChatLeft is what a closed session left in its worktree.
@@ -66,6 +201,11 @@ type ChatSpec struct {
 	Model string
 	// MCP are the device's MCP servers the session gets beside the board.
 	MCP []MCPServer
+	// Order is the harnesses to offer at a usage limit, in turn after the one the
+	// chat runs on.
+	Order []string
+	// Reopen continues a paused chat in its kept worktree; nil starts a new one.
+	Reopen *PausedChat
 	// Instructions go to the harness ahead of the first message.
 	Instructions string
 	// OnEvent receives what the harness reports, one at a time, in order: kind is
@@ -110,22 +250,28 @@ func (r *JobRunner) runChat(ctx context.Context, job *ClaimedJob) {
 		return
 	}
 	secrets := append(r.secrets(), r.chatSecrets(job)...)
-	end := func(report string) {
+	// end closes the chat on the server, then removes its worktree (and the reopen
+	// info) unless the chat belongs to a task. A close the server did not take
+	// keeps both, for the stopped-chat sweep.
+	end := func(report, worktree string) {
 		// Told even when the runner is shutting down: the server would otherwise
 		// wait five minutes to call the chat lost.
 		done, cancel := context.WithTimeout(context.WithoutCancel(ctx), completeTimeout)
 		defer cancel()
 		report = redact(report, redactions(secrets))
-		if err := api.EndChat(done, r.Token, job.ChatID, report); err != nil {
+		keep, err := api.EndChat(done, r.Token, job.ChatID, report)
+		if err != nil {
 			r.Log.Warn("could not end the chat", "chat", job.ChatID, "error", err)
+			return
 		}
+		r.dropChat(done, job.ChatID, worktree, keep)
 	}
 	if err := r.checkChat(job); err != nil {
-		end("Refused by the runner: " + err.Error())
+		end("Refused by the runner: "+err.Error(), r.pausedWorktree(job.ChatID))
 		return
 	}
 	if err := r.checkCredential(); err != nil {
-		end("The chat could not start: " + err.Error())
+		end("The chat could not start: "+err.Error(), r.pausedWorktree(job.ChatID))
 		return
 	}
 	r.Log.Info("chat claimed", "chat", job.ChatID, "repo", job.RepoOwner+"/"+job.RepoName)
@@ -133,15 +279,19 @@ func (r *JobRunner) runChat(ctx context.Context, job *ClaimedJob) {
 	b := &chatBridge{
 		r: r, api: api, job: job, redactions: redactions(secrets),
 		sleep: r.sleeper(), sess: nil, mu: sync.Mutex{}, pending: nil,
-		flushMu: sync.Mutex{},
+		flushMu: sync.Mutex{}, worktree: "",
 	}
 	sess, err := r.openChat(ctx, job, b.onEvent)
 	if err != nil {
-		end("The chat could not start: " + err.Error())
+		end("The chat could not start: "+err.Error(), r.pausedWorktree(job.ChatID))
 		return
 	}
 	b.sess = sess
-	end(b.run(ctx))
+	report, paused := b.run(ctx)
+	if paused {
+		return
+	}
+	end(report, b.worktree)
 }
 
 // chatSecrets are the values a chat's transcript must not carry: the job's board
@@ -163,8 +313,9 @@ func (r *JobRunner) openChat(
 	onEvent func(kind, payload string),
 ) (ChatSession, error) {
 	spec := ChatSpec{
-		Job: job, Token: "", Model: "", MCP: nil, Instructions: chatInstructions,
-		OnEvent: onEvent,
+		Job: job, Token: "", Model: "", MCP: nil, Order: chatOrder(r.Harness, r.ChatOrder),
+		Instructions: chatInstructions, OnEvent: onEvent,
+		Reopen: r.loadPaused(job.ChatID),
 	}
 	if oc, ok := r.Harness.(OpenCode); ok {
 		spec.Model = oc.Model
@@ -205,6 +356,8 @@ type chatBridge struct {
 	pending []ChatEvent
 	// flushMu keeps a batch's writes in the order the events came.
 	flushMu sync.Mutex
+	// worktree is what the closed session left on disk, "" when nothing.
+	worktree string
 }
 
 // onEvent queues one harness event for the server.
@@ -245,8 +398,9 @@ func (b *chatBridge) flush(ctx context.Context, link *chatLink, state string) er
 	return link.write(ctx, ChatUpdate{State: state, Events: events})
 }
 
-// run is the chat's life: it returns the report once the chat ended.
-func (b *chatBridge) run(ctx context.Context) string {
+// run is the chat's life: it returns the report once the chat ended, or paused
+// when it went idle and was paused instead, which has no report.
+func (b *chatBridge) run(ctx context.Context) (string, bool) {
 	bridgeCtx, stop := context.WithCancel(ctx)
 	defer stop()
 	link := newChatLink(b.api, b.r.Token, b.job.ChatID, b.sleep, b.r.Log)
@@ -261,21 +415,33 @@ func (b *chatBridge) run(ctx context.Context) string {
 
 	var (
 		turn  chan struct{}
-		queue []string
+		queue []chatWork
 		why   string
 	)
+	idle := newIdleTimer(bridgeCtx, b.sleep)
+	defer idle.stop()
+	paused := false
 loop:
 	for {
 		select {
 		case f := <-inbox:
+			idle.reset()
 			switch f.Kind {
 			case frameStopped:
 				break loop
 			case frameMessage, frameAnswer:
-				queue = append(queue, f.Payload)
+				queue = append(queue, chatWork{text: f.Payload, switchTo: nil})
+			case frameSwitch:
+				queue = append(queue, chatWork{text: "", switchTo: parseSwitch(f.Payload)})
 			}
 		case <-turn:
 			turn = nil
+			idle.reset()
+		case g := <-idle.fired:
+			if idle.due(g, turn, len(queue)) {
+				paused = true
+				break loop
+			}
 		case err := <-linkDone:
 			why = "the server connection was lost for good: " + err.Error()
 			if ChatGone(err) {
@@ -289,11 +455,30 @@ loop:
 			break loop
 		}
 		if turn == nil && len(queue) > 0 {
-			turn = b.startTurn(bridgeCtx, link, queue[0])
+			turn = b.startWork(bridgeCtx, link, queue[0])
 			queue = queue[1:]
 		}
 	}
 
+	return b.finish(ctx, link, turn, paused, why, stop, &wg)
+}
+
+// finish ends the loop's chat: paused when it went idle, else closed with a report.
+func (b *chatBridge) finish(
+	ctx context.Context,
+	link *chatLink,
+	turn chan struct{},
+	paused bool,
+	why string,
+	stop context.CancelFunc,
+	wg *sync.WaitGroup,
+) (string, bool) {
+	if paused {
+		if b.pause(ctx, link, stop, wg) {
+			return "", true
+		}
+		why = "the idle chat could not be kept for later"
+	}
 	if turn != nil {
 		_ = b.sess.Cancel()
 		select {
@@ -309,24 +494,79 @@ loop:
 	wg.Wait()
 	closeCtx, cancelClose := context.WithTimeout(context.WithoutCancel(ctx), closeWait)
 	defer cancelClose()
-	return chatReport(b.sess.Close(closeCtx), why)
+	left := b.sess.Close(closeCtx)
+	b.worktree = left.Path
+	return chatReport(left, why), false
 }
 
-// startTurn prompts the harness in the background, so the person's stop is still
-// heard while it works, and returns a channel closed when the turn ended.
-func (b *chatBridge) startTurn(
+// pause keeps an idle chat's worktree and tells the server it is paused, which
+// finishes the chat's job. It reports false, with the chat ended instead, when
+// the reopen info could not be kept.
+func (b *chatBridge) pause(
 	ctx context.Context,
 	link *chatLink,
-	text string,
+	stop context.CancelFunc,
+	wg *sync.WaitGroup,
+) bool {
+	closeCtx, cancelClose := context.WithTimeout(context.WithoutCancel(ctx), closeWait)
+	defer cancelClose()
+	p := b.sess.Pause(closeCtx)
+	if err := b.r.savePaused(b.job.ChatID, p); err != nil {
+		b.r.Log.Error("could not keep the paused chat", "chat", b.job.ChatID, "error", err)
+		return false
+	}
+	flushCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), completeTimeout)
+	defer cancel()
+	if err := b.flush(flushCtx, link, statePaused); err != nil {
+		b.r.Log.Warn("could not report the pause", "chat", b.job.ChatID, "error", err)
+	}
+	stop()
+	wg.Wait()
+	return true
+}
+
+// chatWork is one thing the chat does in turn: prompt the harness, or move to
+// another one.
+type chatWork struct {
+	text     string
+	switchTo *switchRequest
+}
+
+// switchRequest is a switch_request frame's payload.
+type switchRequest struct {
+	Harness string `json:"harness"`
+	Model   string `json:"model"`
+}
+
+// parseSwitch reads a switch_request payload; one that is not JSON asks for
+// nothing, which the switch then reports.
+func parseSwitch(payload string) *switchRequest {
+	var req switchRequest
+	_ = json.Unmarshal([]byte(payload), &req)
+	return &req
+}
+
+// startWork runs the work in the background, so the person's stop is still heard
+// while it runs, and returns a channel closed when it ended.
+func (b *chatBridge) startWork(
+	ctx context.Context,
+	link *chatLink,
+	work chatWork,
 ) chan struct{} {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		if _, err := b.sess.Prompt(ctx, text); err != nil && ctx.Err() == nil {
+		var err error
+		if work.switchTo != nil {
+			err = b.sess.Switch(ctx, work.switchTo.Harness, work.switchTo.Model)
+		} else {
+			_, err = b.sess.Prompt(ctx, work.text)
+		}
+		if err != nil && ctx.Err() == nil {
 			b.onEvent(eventError, err.Error())
 		}
-		if err := b.flush(ctx, link, stateIdle); err != nil && ctx.Err() == nil {
-			b.r.Log.Warn("could not report the turn", "chat", b.job.ChatID, "error", err)
+		if ferr := b.flush(ctx, link, stateIdle); ferr != nil && ctx.Err() == nil {
+			b.r.Log.Warn("could not report the turn", "chat", b.job.ChatID, "error", ferr)
 		}
 	}()
 	return done
@@ -529,3 +769,48 @@ func (l *chatLink) read(ctx context.Context, conn ChatConn, inbox chan<- ChatFra
 		}
 	}
 }
+
+// idleTimer fires chatIdle after its last reset, on the bridge's sleeper.
+type idleTimer struct {
+	ctx    context.Context
+	sleep  func(context.Context, time.Duration)
+	fired  chan int
+	gen    int
+	cancel context.CancelFunc
+}
+
+func newIdleTimer(
+	ctx context.Context,
+	sleep func(context.Context, time.Duration),
+) *idleTimer {
+	t := &idleTimer{
+		ctx: ctx, sleep: sleep, fired: make(chan int, 1), gen: 0, cancel: func() {},
+	}
+	t.reset()
+	return t
+}
+
+// reset restarts the wait; a firing from before it is no longer current.
+func (t *idleTimer) reset() {
+	t.cancel()
+	t.gen++
+	gen := t.gen
+	ctx, cancel := context.WithCancel(t.ctx)
+	t.cancel = cancel
+	go func() {
+		t.sleep(ctx, chatIdle)
+		if ctx.Err() == nil {
+			select {
+			case t.fired <- gen:
+			default:
+			}
+		}
+	}()
+}
+
+// due reports whether a firing is the latest and nothing is running or waiting.
+func (t *idleTimer) due(gen int, turn chan struct{}, queued int) bool {
+	return gen == t.gen && turn == nil && queued == 0
+}
+
+func (t *idleTimer) stop() { t.cancel() }

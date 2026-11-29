@@ -32,6 +32,7 @@ func MapError(err error) error {
 		connecttools.Code(services.ErrInvalid, connect.CodeInvalidArgument),
 		connecttools.Code(services.ErrForbidden, connect.CodePermissionDenied),
 		connecttools.Code(services.ErrConflict, connect.CodeAlreadyExists),
+		connecttools.Code(services.ErrRateLimited, connect.CodeResourceExhausted),
 	)
 }
 
@@ -48,6 +49,8 @@ func statusToProto(s models.Status) factoryv1.TaskStatus {
 	switch s {
 	case models.StatusBacklog:
 		return factoryv1.TaskStatus_TASK_STATUS_BACKLOG
+	case models.StatusWaiting:
+		return factoryv1.TaskStatus_TASK_STATUS_WAITING
 	case models.StatusReady:
 		return factoryv1.TaskStatus_TASK_STATUS_READY
 	case models.StatusInProgress:
@@ -163,7 +166,34 @@ func protoTask(t *models.Task, labels map[string]string) *factoryv1.Task {
 		PickupBlockReason: t.PickupBlocked,
 		DeployState:       string(t.Deploy),
 		DeployReason:      t.DeployReason,
+		Wait:              protoWait(t.Wait),
 	}
+}
+
+func protoWait(w *models.TaskWait) *factoryv1.TaskWait {
+	if w == nil {
+		return nil
+	}
+	ids := make([]string, len(w.TaskNumbers))
+	for i, n := range w.TaskNumbers {
+		ids[i] = models.TaskRef(n)
+	}
+	out := &factoryv1.TaskWait{
+		Text: w.Text, TaskIds: ids, SetBy: w.SetBy,
+		SetAt: w.SetAt.Format(time.RFC3339),
+	}
+	switch w.Kind {
+	case models.WaitTasks:
+		out.Kind = factoryv1.WaitKind_WAIT_KIND_TASKS
+	case models.WaitDeploy:
+		out.Kind = factoryv1.WaitKind_WAIT_KIND_DEPLOY
+	case models.WaitOwner:
+		out.Kind = factoryv1.WaitKind_WAIT_KIND_OWNER
+	}
+	if w.ReviewAt != nil {
+		out.ReviewAt = w.ReviewAt.Format(time.RFC3339)
+	}
+	return out
 }
 
 func protoComment(

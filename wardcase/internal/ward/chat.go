@@ -76,6 +76,8 @@ type Chat struct {
 	mu    sync.Mutex
 	limit *Limit
 	seed  string
+	// prior is the summary of the conversation before a reopen.
+	prior string
 }
 
 // OpenChat starts the worktree and VM, runs the harness's ACP server in it and
@@ -106,7 +108,7 @@ func (r *Runner) OpenChat(ctx context.Context, req ChatRequest) (*Chat, error) {
 	if err != nil {
 		return nil, err
 	}
-	chat, err := rr.startChat(ctx, sess, req, newTape())
+	chat, err := rr.startChat(ctx, sess, req, newTape(), nil)
 	if err != nil {
 		rr.finish(context.WithoutCancel(ctx), sess)
 		return nil, err
@@ -115,7 +117,7 @@ func (r *Runner) OpenChat(ctx context.Context, req ChatRequest) (*Chat, error) {
 }
 
 func (r *Runner) startChat(
-	ctx context.Context, sess session, req ChatRequest, tp *tape,
+	ctx context.Context, sess session, req ChatRequest, tp *tape, again *reopening,
 ) (*Chat, error) {
 	h, env, egress, err := r.harness(req.Harness)
 	if err != nil {
@@ -172,7 +174,7 @@ func (r *Runner) startChat(
 		stdin: stdinW, stop: stop, attached: make(chan error, 1),
 		closeOnce: sync.Once{}, left: noLeftover(), removed: false,
 		req: req, harness: req.Harness, dir: dir, tape: tp,
-		mu: sync.Mutex{}, limit: nil, seed: "",
+		mu: sync.Mutex{}, limit: nil, seed: "", prior: "",
 	}
 	go func() {
 		_, attachErr := attacher.Attach(runCtx, h.ACP(), stdinR, stdoutW, false)
@@ -183,7 +185,7 @@ func (r *Runner) startChat(
 	c.client = acp.NewClient(stdoutR, stdinW, c.onEvent(req.OnEvent))
 	go func() { _ = c.client.Serve(runCtx) }()
 
-	if err = c.handshake(ctx); err != nil {
+	if err = c.handshake(ctx, again); err != nil {
 		c.shutdown()
 		return nil, err
 	}
@@ -228,10 +230,10 @@ func (c *Chat) onEvent(next func(acp.Event)) func(acp.Event) {
 	}
 }
 
-func (c *Chat) handshake(ctx context.Context) error {
+func (c *Chat) handshake(ctx context.Context, again *reopening) error {
 	err := c.client.Initialize(ctx)
 	if err == nil {
-		c.id, err = c.client.NewSession(ctx, vm.SandboxCloneDir)
+		c.id, err = c.openSession(ctx, again)
 	}
 	if err == nil {
 		return nil
@@ -244,6 +246,33 @@ func (c *Chat) handshake(ctx context.Context) error {
 	default:
 		return fmt.Errorf("open the ACP session: %w", err)
 	}
+}
+
+// openSession opens the harness's session: the earlier one when the harness can
+// load or resume it, else a new one whose first prompt carries the summary.
+func (c *Chat) openSession(ctx context.Context, again *reopening) (string, error) {
+	if again == nil {
+		return c.client.NewSession(ctx, vm.SandboxCloneDir)
+	}
+	if again.sessionID != "" {
+		var err error
+		switch {
+		case c.client.CanLoad():
+			err = c.client.LoadSession(ctx, again.sessionID, vm.SandboxCloneDir)
+		case c.client.CanResume():
+			err = c.client.ResumeSession(ctx, again.sessionID, vm.SandboxCloneDir)
+		default:
+			err = errNoReopen
+		}
+		if err == nil {
+			return again.sessionID, nil
+		}
+		if !errors.Is(err, errNoReopen) {
+			fmt.Fprintf(c.r.Notes, "wardcase: reopen the harness session: %v\n", err)
+		}
+	}
+	c.seed = again.summary
+	return c.client.NewSession(ctx, vm.SandboxCloneDir)
 }
 
 // Branch is the session's branch; Path its worktree.
@@ -284,13 +313,13 @@ func (c *Chat) shutdown() {
 func HasACP(harness string) bool {
 	switch harness {
 	case OpenCode:
-		return vm.OpenCode{Model: ""}.ACP() != nil
+		return vm.OpenCode{Model: "", Provider: ""}.ACP() != nil
 	case Claude:
-		return vm.ClaudeCode{}.ACP() != nil
+		return vm.ClaudeCode{Provider: ""}.ACP() != nil
 	case Codex:
-		return vm.Codex{}.ACP() != nil
+		return vm.Codex{Model: "", Provider: ""}.ACP() != nil
 	case Gemini:
-		return vm.Gemini{}.ACP() != nil
+		return vm.Gemini{Provider: ""}.ACP() != nil
 	}
 	return false
 }
@@ -303,7 +332,7 @@ func noLeftover() Leftover {
 func (r *Runner) addMCPAndSkills(
 	ctx context.Context, egress *vm.EgressConfig, env map[string]string, checkout string,
 ) ([]vm.Mount, error) {
-	if err := r.addMCP(egress, env, true, checkout); err != nil {
+	if err := r.addMCP(ctx, egress, env, true, checkout); err != nil {
 		return nil, err
 	}
 	return r.addSkills(ctx, env, checkout), nil

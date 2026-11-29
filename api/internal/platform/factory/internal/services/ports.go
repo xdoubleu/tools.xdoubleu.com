@@ -57,6 +57,11 @@ type TaskStore interface {
 		id uuid.UUID,
 		status models.Status,
 	) (*models.Task, error)
+	// ClaimReporterNotice atomically marks the reporter of a Done task as told
+	// and returns them; false when there is none or they were already told.
+	ClaimReporterNotice(ctx context.Context, id uuid.UUID) (string, bool, error)
+	// SetReporter records the user whose report filed the task.
+	SetReporter(ctx context.Context, id uuid.UUID, userID string) error
 	NextReady(ctx context.Context) (*models.PickupCandidate, error)
 	NoteAutoPickupOff(ctx context.Context) error
 	Resolve(ctx context.Context, ref string) (uuid.UUID, error)
@@ -70,10 +75,11 @@ type TaskStore interface {
 		id uuid.UUID,
 		sha string,
 	) error
-	SetWaitingOn(
+	SetWait(
 		ctx context.Context,
 		id uuid.UUID,
-		numbers []int64,
+		w models.WaitParams,
+		actor models.Actor,
 	) error
 	Statuses(
 		ctx context.Context,
@@ -84,9 +90,7 @@ type TaskStore interface {
 		t models.Task,
 		actor models.Actor,
 	) (*models.Task, error)
-	WaitingOn(ctx context.Context, id uuid.UUID) ([]models.Task, error)
 	AllMerged(ctx context.Context, numbers []int64) (bool, error)
-	WaitOver(ctx context.Context) ([]uuid.UUID, error)
 }
 
 // RepoStore is the storage of registered repos.
@@ -221,6 +225,16 @@ type JobStore interface {
 		id uuid.UUID,
 		state, ci, review string,
 	) error
+	SetSlackThread(
+		ctx context.Context,
+		id uuid.UUID,
+		channel, ts string,
+	) error
+	SucceededSince(
+		ctx context.Context,
+		repoID uuid.UUID,
+		since time.Time,
+	) ([]models.Job, error)
 	WithOpenPullRequest(
 		ctx context.Context,
 		limit int,
@@ -313,6 +327,13 @@ type ChatStore interface {
 		createdBy string,
 	) (*models.ChatSession, error)
 	Get(ctx context.Context, id uuid.UUID) (*models.ChatSession, error)
+	// AttachRepo sets the repo of an open session that has none and appends event;
+	// a stopped session or one with a repo is a conflict.
+	AttachRepo(
+		ctx context.Context,
+		id, repoID uuid.UUID,
+		event models.ChatEventInput,
+	) (*models.ChatSession, error)
 	List(
 		ctx context.Context,
 		activeOnly bool,
@@ -325,6 +346,14 @@ type ChatStore interface {
 		id uuid.UUID,
 		from []models.ChatState,
 		to models.ChatState,
+	) (*models.ChatSession, error)
+	// Limit moves a going session to limited with its offer: the next harness and
+	// when the limit lifts; a stopped or paused one is a conflict.
+	Limit(
+		ctx context.Context,
+		id uuid.UUID,
+		next string,
+		resets *time.Time,
 	) (*models.ChatSession, error)
 	// Append numbers and adds events to an unstopped session; a stopped one is a
 	// conflict.
@@ -371,6 +400,12 @@ type ChatStore interface {
 	// AppendReport adds text to a session's report, which a person's stop may have
 	// set already.
 	AppendReport(ctx context.Context, id uuid.UUID, text string) error
+	// StoppedAmong returns the stopped sessions among ids pinned to the runner.
+	StoppedAmong(
+		ctx context.Context,
+		runnerID uuid.UUID,
+		ids []uuid.UUID,
+	) ([]models.ChatSession, error)
 	// StopForJob stops the unstopped session of a chat job that ended without it;
 	// none is not found.
 	StopForJob(
@@ -391,4 +426,14 @@ type Stores struct {
 	Linked   LinkedPullRequestStore
 	Routines RoutineStore
 	Chats    ChatStore
+	CI       CIAgreementStore
+}
+
+// CIAgreementStore keeps the local-ci and ci-pass verdicts per commit.
+type CIAgreementStore interface {
+	Record(
+		ctx context.Context,
+		owner, repo, sha string,
+		local, passed bool,
+	) (models.CIVerdicts, bool, error)
 }

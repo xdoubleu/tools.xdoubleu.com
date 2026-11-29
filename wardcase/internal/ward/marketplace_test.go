@@ -200,8 +200,8 @@ func TestARepoFileNarrowsThePluginsAndNamesTheOnesTheDeviceLacks(t *testing.T) {
 	sf := newSessionFixture(t)
 	checkout := t.TempDir()
 	gitIn(t, checkout, "init", "-q", "-b", "main")
-	require.NoError(t, os.MkdirAll(filepath.Join(checkout, ".wardcase"), 0o750))
-	require.NoError(t, os.WriteFile(filepath.Join(checkout, ".wardcase", "config.toml"),
+	require.NoError(t, os.MkdirAll(filepath.Join(checkout, ".agents"), 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(checkout, ".agents", "wardcase.toml"),
 		[]byte(`plugins = ["skills/other", "skills/missing"]`), 0o600))
 	gitIn(t, checkout, "add", ".")
 	gitIn(t, checkout, "commit", "-q", "-m", "init")
@@ -271,8 +271,8 @@ func TestARepoPluginListThatIsInvalidStopsTheRun(t *testing.T) {
 	sf := newSessionFixture(t)
 	checkout := t.TempDir()
 	gitIn(t, checkout, "init", "-q", "-b", "main")
-	require.NoError(t, os.MkdirAll(filepath.Join(checkout, ".wardcase"), 0o750))
-	require.NoError(t, os.WriteFile(filepath.Join(checkout, ".wardcase", "config.toml"),
+	require.NoError(t, os.MkdirAll(filepath.Join(checkout, ".agents"), 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(checkout, ".agents", "wardcase.toml"),
 		[]byte(`plugins = ["nope"]`), 0o600))
 	gitIn(t, checkout, "add", ".")
 	gitIn(t, checkout, "commit", "-q", "-m", "init")

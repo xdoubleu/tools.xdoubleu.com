@@ -74,6 +74,14 @@ type Job struct {
 	FinishedModel   string
 	CreatedBy       string
 	CreatedAt       time.Time
+	// AlertKey is rule plus fingerprint of the alert that queued the job, and
+	// AlertContext the alert as JSON; both empty for a job no alert queued.
+	AlertKey     string
+	AlertContext string
+	// SlackChannel and SlackThreadTS locate the message a critical alert posted,
+	// which the job's progress replies under; empty without one.
+	SlackChannel  string
+	SlackThreadTS string
 	// StartedAt, LastCheckIn and FinishedAt are nil until they happen.
 	StartedAt   *time.Time
 	LastCheckIn *time.Time
@@ -147,14 +155,18 @@ const (
 	ChatAsking ChatState = "asking"
 	// ChatPaused stopped its VM after sitting idle and freed the runner's slot;
 	// the next message starts it again in the same worktree.
-	ChatPaused  ChatState = "paused"
+	ChatPaused ChatState = "paused"
+	// ChatLimited hit its harness's usage limit and offers a switch; a switch or
+	// a new message takes it out again.
+	ChatLimited ChatState = "limited"
 	ChatStopped ChatState = "stopped"
 )
 
 // ChatSession is an interactive session between a person and a harness on one
 // runner.
 type ChatSession struct {
-	ID     uuid.UUID
+	ID uuid.UUID
+	// RepoID is uuid.Nil until a repo is attached to a repo-less chat.
 	RepoID uuid.UUID
 	// TaskID is uuid.Nil for a session about no task.
 	TaskID  uuid.UUID
@@ -170,12 +182,19 @@ type ChatSession struct {
 	Report string
 	// LastMessage is the person's newest message, cut short for the list.
 	LastMessage string
+	// NextHarness and LimitResets are the offer of a limited chat: the harness to
+	// switch to ("" for none) and when the limit lifts (nil if unknown).
+	NextHarness string
+	LimitResets *time.Time
 	LastSeq     int
 	CreatedBy   string
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 	StoppedAt   *time.Time
 }
+
+// KeepsWorktree says the chat belongs to a task, so its worktree outlives it.
+func (c ChatSession) KeepsWorktree() bool { return c.TaskID != uuid.Nil }
 
 // ChatEvent is one numbered entry of a chat session's transcript.
 type ChatEvent struct {
@@ -197,6 +216,16 @@ const (
 	ChatEventMessage = "user_message"
 	ChatEventAnswer  = "user_answer"
 	ChatEventStopped = "stopped"
+	// ChatEventSwitchRequest asks the runner to move a limited chat to another
+	// harness; its payload is JSON {"harness","model"}.
+	ChatEventSwitchRequest = "switch_request"
+	// The runner's events: ChatEventLimited reports a usage limit, with a JSON
+	// payload {"next","resets"}; ChatEventSwitch reports the move is done.
+	ChatEventLimited = "limited"
+	ChatEventSwitch  = "switch"
+	// ChatEventRepoAttached is the board attaching a repo to a repo-less chat; its
+	// payload is JSON {"repo_id","owner","name"}.
+	ChatEventRepoAttached = "repo_attached"
 	// ChatEventAsk is a question the agent put to the person with chat_ask; its
 	// seq is the question's id. ChatEventAskAnswer is the person's reply to it.
 	ChatEventAsk       = "ask"

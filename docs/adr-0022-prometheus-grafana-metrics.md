@@ -50,10 +50,8 @@ those and the related MCP tools.
   (`RequestP95High`/`JobP95High`/`FrontendP95High`), the `service-health` group
   (`IssueFailingPRs`, `IssueMainCIRed`, `IssueSecurityAlerts`,
   `SecurityAlertsUnreadable`, `IssueSentryUnresolved`, `SentryUnresolvedUnreadable`, `IssueOrphanedStorage`, `R2UsageHigh` at 9 GiB), and `TargetDown`/
-  `TargetMissing`. Only `notify: slack` rules (outages:
-  targets, disk) reach the Slack contact point
-  (`GRAFANA_SLACK_WEBHOOK_URL`); the rest are muted by the `always` mute
-  timing and wait for the nightly sweep's `get_grafana_alerts`.
+  `TargetMissing`. Every rule goes to the factory, which queues its `routine`
+  and posts to Slack only for `severity=critical` ([adr-0065](adr-0065-alerts-through-the-factory.md)).
 - **MCP**: `prom_query` proxies Prometheus's `/api/v1/query` as raw JSON
   (replacing four narrow tools). `get_grafana_alerts` reads rule state from
   Grafana's ruler API (`/api/prometheus/grafana/api/v1/rules`) over the

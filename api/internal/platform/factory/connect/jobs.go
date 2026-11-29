@@ -104,6 +104,7 @@ func claimedJobToProto(c *services.ClaimedJob) *factoryv1.ClaimedJob {
 		Id:               c.Job.ID.String(),
 		TaskId:           taskID,
 		Routine:          c.Job.Routine,
+		RepoId:           c.Repo.ID.String(),
 		RepoOwner:        c.Repo.Owner,
 		RepoName:         c.Repo.Name,
 		DefaultBranch:    c.Repo.DefaultBranch,
@@ -316,11 +317,39 @@ func (h *runnerHandler) EndChat(
 	if err != nil {
 		return nil, err
 	}
-	if _, err = h.app.Services.Chats.End(ctx, runner.ID, id, req.GetReport()); err != nil {
+	session, err := h.app.Services.Chats.End(ctx, runner.ID, id, req.GetReport())
+	if err != nil {
 		return nil, present.MapError(err)
 	}
 	if h.app.Chats != nil {
 		h.app.Chats.Publish(id)
 	}
-	return &factoryv1.EndChatResponse{}, nil
+	return &factoryv1.EndChatResponse{KeepWorktree: session.KeepsWorktree()}, nil
+}
+
+func (h *runnerHandler) ListStoppedChats(
+	ctx context.Context,
+	req *factoryv1.ListStoppedChatsRequest,
+) (*factoryv1.ListStoppedChatsResponse, error) {
+	runner, err := h.runnerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]uuid.UUID, len(req.GetChatIds()))
+	for i, raw := range req.GetChatIds() {
+		if ids[i], err = present.ParseID(raw); err != nil {
+			return nil, err
+		}
+	}
+	stopped, err := h.app.Services.Chats.Stopped(ctx, runner.ID, ids)
+	if err != nil {
+		return nil, present.MapError(err)
+	}
+	out := make([]*factoryv1.StoppedChat, len(stopped))
+	for i, c := range stopped {
+		out[i] = &factoryv1.StoppedChat{
+			ChatId: c.ID.String(), KeepWorktree: c.KeepsWorktree(),
+		}
+	}
+	return &factoryv1.ListStoppedChatsResponse{Chats: out}, nil
 }

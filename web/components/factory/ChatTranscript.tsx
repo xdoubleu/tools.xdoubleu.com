@@ -1,10 +1,13 @@
+import { useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Check, Circle, CircleDot } from 'lucide-react'
 import type { ChatItem } from '@/lib/factory/chat'
-import { toolLine } from '@/lib/factory/chat'
+import { formatLimitTime } from '@/lib/factory/board'
+import { harnessName, toolLine } from '@/lib/factory/chat'
 import ChatAskCard from '@/components/factory/ChatAskCard'
 import { Alert } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Collapsible } from '@/components/ui/collapsible'
 import { SectionHeading } from '@/components/ui/section-heading'
@@ -29,6 +32,59 @@ function PlanIcon({ status }: { status: string }) {
 interface AskProps {
   open: boolean
   onAnswer: (askId: number, text: string) => Promise<void>
+  onSwitch: (harness: string) => Promise<void>
+  onRetry: () => Promise<void>
+}
+
+function LimitNotice({
+  item,
+  ask
+}: {
+  item: Extract<ChatItem, { type: 'limited' }>
+  ask: AskProps
+}) {
+  const [pending, setPending] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const when = formatLimitTime(item.resets)
+  const run = async (action: () => Promise<void>) => {
+    setPending(true)
+    setFailed(false)
+    try {
+      await action()
+    } catch {
+      setFailed(true)
+    }
+    setPending(false)
+  }
+  return (
+    <Alert tone="warn" className="space-y-2">
+      <p className="break-words">
+        {item.harness
+          ? `${harnessName(item.harness)} hit its usage limit.`
+          : 'Usage limit reached.'}
+        {when && ` Resets ${when}.`}
+      </p>
+      {!item.resolved && item.next && (
+        <Button
+          variant="secondary"
+          disabled={pending || !ask.open}
+          onClick={() => void run(() => ask.onSwitch(item.next))}
+        >
+          {pending ? 'Switching…' : `Continue on ${harnessName(item.next)}`}
+        </Button>
+      )}
+      {!item.resolved && !item.next && (
+        <Button
+          variant="secondary"
+          disabled={pending || !ask.open}
+          onClick={() => void run(ask.onRetry)}
+        >
+          {when ? `Retry then (${when})` : 'Retry then'}
+        </Button>
+      )}
+      {failed && <p>That didn&apos;t go through. Try again.</p>}
+    </Alert>
+  )
 }
 
 function Item({ item, ask }: { item: ChatItem; ask: AskProps }) {
@@ -65,6 +121,20 @@ function Item({ item, ask }: { item: ChatItem; ask: AskProps }) {
             ))}
           </ul>
         </Card>
+      )
+    case 'limited':
+      return <LimitNotice item={item} ask={ask} />
+    case 'switch':
+      return (
+        <div
+          role="separator"
+          className="flex items-center gap-2 text-xs text-muted"
+          data-testid="chat-switch"
+        >
+          <span className="h-px flex-1 bg-border" />
+          <span className="min-w-0 break-words">Continued on {harnessName(item.harness)}</span>
+          <span className="h-px flex-1 bg-border" />
+        </div>
       )
     case 'error':
       return <Alert tone="danger">{item.text}</Alert>

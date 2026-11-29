@@ -51,6 +51,8 @@ const (
 // after each, and the pull request watched until it merges. It holds no state
 // shared with another job, so several can run side by side.
 type jobLoop struct {
+	// gateEnv is the environment fault a gate met, "" for none.
+	gateEnv string
 	// sandboxFixed is set once the outcome's Sandbox-fix branch was handled.
 	sandboxFixed bool
 	// sandboxOpened is set once the sandbox fix has its own pull request.
@@ -80,11 +82,64 @@ type jobLoop struct {
 	token   string
 	tokenAt time.Time
 	times   phaseTimes
+	// localCIHead is the head `make ci` last ran on.
+	localCIHead string
 	// greenAt is when CI first passed in the current watch.
 	greenAt time.Time
 	// began is when the job started; causes is why each retry was needed.
 	began  time.Time
 	causes []string
+}
+
+// loopSetup is what a job's loop is built from beyond the runner, the job and
+// its contexts.
+type loopSetup struct {
+	dirs    jobDirs
+	since   string
+	launch  launch
+	secrets []string
+	tap     *sessionTap
+	events  *eventTap
+	stopped *atomic.Bool
+}
+
+// newJobLoop builds a job's loop. Every jobLoop field is set here, one per line,
+// so a new field adds a line only here.
+func newJobLoop(
+	r *JobRunner,
+	job *ClaimedJob,
+	ctx, parent context.Context, //nolint:revive // the job's and the runner's
+	su loopSetup,
+) *jobLoop {
+	return &jobLoop{
+		r:       r,
+		job:     job,
+		dirs:    su.dirs,
+		since:   su.since,
+		launch:  su.launch,
+		secrets: su.secrets,
+		ctx:     ctx,
+		parent:  parent,
+		tap:     su.tap,
+		events:  su.events,
+		stopped: su.stopped,
+		session: nil,
+		resume:  job.ResumeSessionID,
+		limit:   r.limitFor(job),
+		token:   "",
+		tokenAt: time.Time{},
+		times: phaseTimes{
+			agent: 0, gates: 0, publish: 0, ci: 0, merge: 0, retries: nil,
+		},
+		localCIHead:   "",
+		greenAt:       time.Time{},
+		began:         time.Time{},
+		causes:        nil,
+		gateEnv:       "",
+		sandboxFixed:  false,
+		sandboxOpened: false,
+		startRef:      "",
+	}
 }
 
 // step is how an attempt ended: the job's result when that is the end, or what
@@ -308,7 +363,12 @@ func (l *jobLoop) attempt(command []string, prompt string) step {
 		return over(res)
 	}
 	if res.blocked == "" && len(res.waitingOn) == 0 {
-		if fb, why := l.runGates(); fb != "" {
+		fb, why := l.runGates()
+		if l.gateEnv != "" {
+			// The VM failed under the gate, not the work: hand the job back.
+			return *l.environmentEnd(l.gateEnv, res)
+		}
+		if fb != "" {
 			ref, _ := os.ReadFile(filepath.Join(l.dirs.clone, ".git", "refs", "heads",
 				l.job.Branch))
 			return again(res, "gate failed: "+why, "gate:"+why,
@@ -331,6 +391,9 @@ func (l *jobLoop) attempt(command []string, prompt string) step {
 	}
 	// An open pull request is watched even when blocked: CI checks what the
 	// sandbox could not, and its failures go back to the agent.
+	if res.prURL != "" {
+		l.localCI(res)
+	}
 	switch {
 	case res.prURL != "":
 		began = l.now()
@@ -694,17 +757,13 @@ func (l *jobLoop) finish(res result, reason, text string) step {
 
 // status reads the pull request with a push token that is reused for a while.
 func (l *jobLoop) status(ref PullRef) (PullStatus, error) {
-	if l.token == "" || l.now().Sub(l.tokenAt) > tokenLife {
-		token, err := l.r.pushToken(l.ctx, l.job.ID)
-		if err != nil || token == "" {
-			return PullStatus{}, fmt.Errorf("get a token: %w",
-				cmp.Or(err, errors.New("none given")))
-		}
-		l.token, l.tokenAt = token, l.now()
+	token, err := l.githubToken()
+	if err != nil {
+		return PullStatus{}, err
 	}
 	ctx, cancel := context.WithTimeout(l.ctx, publishTimeout)
 	defer cancel()
-	st, err := l.r.GitHub.PullRequestStatus(ctx, l.token, ref)
+	st, err := l.r.GitHub.PullRequestStatus(ctx, token, ref)
 	if err == nil && st.CI == CISuccess && l.greenAt.IsZero() {
 		l.greenAt = l.now()
 	}

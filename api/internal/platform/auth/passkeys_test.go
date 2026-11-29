@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -156,7 +157,7 @@ func addPasskey(
 	options, err := service.BeginPasskeyRegistration(t.Context(), token)
 	require.NoError(t, err)
 	passkey, err := service.FinishPasskeyRegistration(
-		t.Context(), token, name, registrationResponse(t, options, testOrigin),
+		t.Context(), token, name, "", registrationResponse(t, options, testOrigin),
 	)
 	require.NoError(t, err)
 	return passkey
@@ -260,7 +261,7 @@ func TestPasskeys_WrongOriginRefused(t *testing.T) {
 	require.NoError(t, err)
 	_, err = service.FinishPasskeyRegistration(
 		t.Context(), token, "Evil",
-		registrationResponse(t, options, "https://evil.example"),
+		"", registrationResponse(t, options, "https://evil.example"),
 	)
 	require.ErrorIs(t, err, auth.ErrPasskeyInvalid)
 
@@ -276,9 +277,9 @@ func TestPasskeys_ChallengeIsSingleUse(t *testing.T) {
 	require.NoError(t, err)
 	response := registrationResponse(t, options, testOrigin)
 
-	_, err = service.FinishPasskeyRegistration(t.Context(), token, "One", response)
+	_, err = service.FinishPasskeyRegistration(t.Context(), token, "One", "", response)
 	require.NoError(t, err)
-	_, err = service.FinishPasskeyRegistration(t.Context(), token, "Again", response)
+	_, err = service.FinishPasskeyRegistration(t.Context(), token, "Again", "", response)
 	require.ErrorIs(t, err, auth.ErrPasskeyInvalid)
 }
 
@@ -299,7 +300,7 @@ func TestPasskeys_ExpiredChallengeRefused(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = service.FinishPasskeyRegistration(
-		t.Context(), *access, "Late", registrationResponse(t, options, testOrigin),
+		t.Context(), *access, "Late", "", registrationResponse(t, options, testOrigin),
 	)
 	require.ErrorIs(t, err, auth.ErrPasskeyInvalid)
 }
@@ -307,7 +308,9 @@ func TestPasskeys_ExpiredChallengeRefused(t *testing.T) {
 func TestPasskeys_BadNameRefused(t *testing.T) {
 	service, _, token := signedInToken(t)
 
-	_, err := service.FinishPasskeyRegistration(t.Context(), token, "  ", nil)
+	_, err := service.FinishPasskeyRegistration(
+		t.Context(), token, strings.Repeat("x", 65), "", nil,
+	)
 	require.ErrorIs(t, err, auth.ErrPasskeyInvalid)
 	err = service.RenamePasskey(t.Context(), token, uuid.New(), "")
 	require.ErrorIs(t, err, auth.ErrPasskeyInvalid)
@@ -334,8 +337,75 @@ func TestPasskeys_RequireSession(t *testing.T) {
 func TestPasskeys_FinishWithoutBegin(t *testing.T) {
 	service, _, token := signedInToken(t)
 
-	_, err := service.FinishPasskeyRegistration(t.Context(), token, "X", []byte("{}"))
+	_, err := service.FinishPasskeyRegistration(t.Context(), token, "X", "", []byte("{}"))
 	require.ErrorIs(t, err, auth.ErrPasskeyInvalid)
 }
 
 const passkeyRecent = 5 * time.Minute
+
+func TestPasskeyOffer_SnoozeAndDismissalCap(t *testing.T) {
+	service, userID, token := signedInToken(t)
+	db := testhelper.ConnectTestDB(testhelper.NewTestConfig().DBDsn)
+	t.Cleanup(db.Close)
+
+	offer, err := service.ShouldOfferPasskey(t.Context(), token)
+	require.NoError(t, err)
+	assert.True(t, offer)
+
+	require.NoError(t, service.DismissPasskeyOffer(t.Context(), token))
+	offer, err = service.ShouldOfferPasskey(t.Context(), token)
+	require.NoError(t, err)
+	assert.False(t, offer, "snoozed")
+
+	// An elapsed snooze offers again until the third dismissal.
+	expire := func() {
+		t.Helper()
+		_, execErr := db.Exec(t.Context(), `
+			UPDATE auth.users SET passkey_offer_snoozed_until = now() - interval '1 minute'
+			WHERE id = $1`, userID)
+		require.NoError(t, execErr)
+	}
+	expire()
+	offer, err = service.ShouldOfferPasskey(t.Context(), token)
+	require.NoError(t, err)
+	assert.True(t, offer)
+
+	require.NoError(t, service.DismissPasskeyOffer(t.Context(), token))
+	expire()
+	require.NoError(t, service.DismissPasskeyOffer(t.Context(), token))
+	expire()
+	offer, err = service.ShouldOfferPasskey(t.Context(), token)
+	require.NoError(t, err)
+	assert.False(t, offer, "three dismissals end the offer")
+}
+
+func TestPasskeyOffer_NotOfferedWithAPasskey(t *testing.T) {
+	service, _, token := signedInToken(t)
+	addPasskey(t, service, token, "Laptop")
+
+	offer, err := service.ShouldOfferPasskey(t.Context(), token)
+	require.NoError(t, err)
+	assert.False(t, offer)
+}
+
+func TestPasskeyOffer_RequireSession(t *testing.T) {
+	service, _ := newTestService(t)
+	_, err := service.ShouldOfferPasskey(t.Context(), "garbage")
+	require.Error(t, err)
+	require.Error(t, service.DismissPasskeyOffer(t.Context(), "garbage"))
+}
+
+func TestPasskeys_EmptyNameFallsBackToUserAgent(t *testing.T) {
+	service, _, token := signedInToken(t)
+	options, err := service.BeginPasskeyRegistration(t.Context(), token)
+	require.NoError(t, err)
+
+	passkey, err := service.FinishPasskeyRegistration(
+		t.Context(), token, "  ", chromeOnMac,
+		registrationResponse(t, options, testOrigin),
+	)
+	require.NoError(t, err)
+	assert.Equal(t, "Chrome on macOS", passkey.Name)
+}
+
+const chromeOnMac = "(Macintosh; Intel Mac OS X 10_15_7) Chrome/120.0 Safari/537.36"

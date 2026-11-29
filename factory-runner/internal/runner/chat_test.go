@@ -8,6 +8,8 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strconv"
 	"sync"
 	"testing"
@@ -44,6 +46,12 @@ type chatServer struct {
 	stop     bool
 	dialCode int
 	conns    int
+	// keep is what EndChat says about the worktree; endCode, when set, fails it.
+	keep    bool
+	endCode int
+	// stoppedChats is what ListStoppedChats answers, as chat id then keep.
+	stoppedChats map[string]bool
+	asked        []string
 }
 
 //nolint:exhaustruct // the server starts empty
@@ -84,9 +92,28 @@ func newChatServer(t *testing.T) *chatServer {
 		assert.Equal(t, s.job.ChatID, req.ChatID)
 		s.mu.Lock()
 		s.ended = append(s.ended, req.Report)
+		keep, code := s.keep, s.endCode
 		s.mu.Unlock()
 		s.endedAt <- struct{}{}
-		_, _ = io.WriteString(w, `{}`)
+		if code != 0 {
+			http.Error(w, "no", code)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]bool{"keepWorktree": keep})
+	})
+	mux.HandleFunc(rpc+"ListStoppedChats", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			ChatIDs []string `json:"chatIds"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.asked = append(s.asked, req.ChatIDs...)
+		var chats []map[string]any
+		for id, keep := range s.stoppedChats {
+			chats = append(chats, map[string]any{"chatId": id, "keepWorktree": keep})
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"chats": chats})
 	})
 	mux.HandleFunc("GET /factory/chats/{id}/runner", s.runnerSocket)
 	s.srv = httptest.NewServer(mux)
@@ -197,15 +224,18 @@ func (s *chatServer) waitEnded() []string {
 
 // fakeChat is a wardcase session that answers a prompt with one update.
 type fakeChat struct {
-	mu       sync.Mutex
-	prompts  []string
-	spec     runner.ChatSpec
-	hold     chan struct{}
-	started  chan struct{}
-	canceled bool
-	closed   int
-	left     runner.ChatLeft
-	fail     error
+	mu        sync.Mutex
+	prompts   []string
+	spec      runner.ChatSpec
+	hold      chan struct{}
+	started   chan struct{}
+	canceled  bool
+	closed    int
+	paused    int
+	left      runner.ChatLeft
+	fail      error
+	switches  []string
+	switchErr error
 }
 
 //nolint:exhaustruct // the session starts empty
@@ -246,6 +276,13 @@ func (f *fakeChat) Prompt(ctx context.Context, text string) (string, error) {
 	return "end_turn", nil
 }
 
+func (f *fakeChat) Switch(_ context.Context, harness, model string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.switches = append(f.switches, harness+"/"+model)
+	return f.switchErr
+}
+
 func (f *fakeChat) Cancel() error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -255,6 +292,16 @@ func (f *fakeChat) Cancel() error {
 		f.hold = nil
 	}
 	return nil
+}
+
+func (f *fakeChat) Pause(context.Context) runner.PausedChat {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.paused++
+	return runner.PausedChat{
+		Path: "/w/chat", Branch: "agent/chat-abcd1234", Harness: "opencode",
+		SessionID: "ses_1", Summary: "so far",
+	}
 }
 
 func (f *fakeChat) Close(context.Context) runner.ChatLeft {
@@ -307,7 +354,7 @@ func TestAChatBridgesTheSocketToTheSessionAndReportsWhatItLeft(t *testing.T) {
 	f.left = runner.ChatLeft{
 		Branch: "agent/chat-abcd1234", Path: "/w/x", Uncommitted: 2, Unpushed: 1,
 	}
-	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
 	done := runChat(t, r)
 	s.waitConns(1)
 
@@ -342,7 +389,7 @@ func TestAChatBridgesTheSocketToTheSessionAndReportsWhatItLeft(t *testing.T) {
 func TestAChatReconnectsFromTheLastSeqItSaw(t *testing.T) {
 	s := newChatServer(t)
 	f := newFakeChat()
-	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
 	done := runChat(t, r)
 	s.waitConns(1)
 	s.say("user_message", "one")
@@ -365,7 +412,7 @@ func TestAStopDuringATurnCancelsItBeforeClosing(t *testing.T) {
 	s := newChatServer(t)
 	f := newFakeChat()
 	f.hold = make(chan struct{})
-	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
 	done := runChat(t, r)
 	s.waitConns(1)
 
@@ -382,7 +429,7 @@ func TestAStopDuringATurnCancelsItBeforeClosing(t *testing.T) {
 func TestAChatTheServerSaysIsOverEndsWithTheCheckIn(t *testing.T) {
 	s := newChatServer(t)
 	f := newFakeChat()
-	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
 	done := runChat(t, r)
 	s.waitConns(1)
 
@@ -399,7 +446,7 @@ func TestAChatTheServerNoLongerListsEnds(t *testing.T) {
 	s := newChatServer(t)
 	s.dialCode = http.StatusNotFound
 	f := newFakeChat()
-	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
 	done := runChat(t, r)
 
 	ended := s.waitEnded()
@@ -416,18 +463,18 @@ func TestTheRunnerRefusesAChatItsRulesDoNotAllow(t *testing.T) {
 		want    string
 	}{
 		"a Mac running Claude Code": {
-			runner.ClaudeCode{}, func(*runner.ClaimedJob) {}, "no chat mode",
+			runner.ClaudeCode{Provider: ""}, func(*runner.ClaimedJob) {}, "no chat mode",
 		},
 		"a repo outside the allowlist": {
-			runner.OpenCode{Model: "vendor/model"},
+			runner.OpenCode{Model: "vendor/model", Provider: ""},
 			func(j *runner.ClaimedJob) { j.RepoName = "other" }, "allowlist",
 		},
 		"a branch outside agent/": {
-			runner.OpenCode{Model: "vendor/model"},
+			runner.OpenCode{Model: "vendor/model", Provider: ""},
 			func(j *runner.ClaimedJob) { j.Branch = "main" }, "outside",
 		},
 		"a chat id that is no UUID": {
-			runner.OpenCode{Model: "vendor/model"},
+			runner.OpenCode{Model: "vendor/model", Provider: ""},
 			func(j *runner.ClaimedJob) { j.ChatID = "../x" }, "invalid chat id",
 		},
 	}
@@ -453,11 +500,325 @@ func TestAChatThatCannotStartIsEndedWithTheReason(t *testing.T) {
 	s := newChatServer(t)
 	f := newFakeChat()
 	f.fail = errors.New("no VM image")
-	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
 
 	done := runChat(t, r)
 
 	ended := s.waitEnded()
 	require.NoError(t, <-done)
 	assert.Contains(t, ended[0], "could not start: no VM image")
+}
+
+func TestASwitchRequestMovesTheChatAndTheNextMessageContinuesIt(t *testing.T) {
+	s := newChatServer(t)
+	f := newFakeChat()
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
+	r.ChatOrder = []string{"opencode", "codex", "gemini"}
+	done := runChat(t, r)
+	s.waitConns(1)
+
+	s.say("switch_request", `{"harness":"gemini","model":""}`)
+	s.waitUpdates(1)
+	s.say("user_message", "go on")
+	require.Eventually(t, func() bool { return len(f.seen()) == 1 },
+		5*time.Second, 5*time.Millisecond)
+	s.say("stopped", "")
+	s.waitEnded()
+	require.NoError(t, <-done)
+
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	assert.Equal(t, []string{"gemini/"}, f.switches)
+	assert.Equal(t, []string{"opencode", "gemini"}, f.spec.Order,
+		"codex is never offered, and the running harness leads")
+}
+
+func TestAFailedSwitchIsReportedAsAnError(t *testing.T) {
+	s := newChatServer(t)
+	f := newFakeChat()
+	f.switchErr = errors.New("no ACP server")
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
+	done := runChat(t, r)
+	s.waitConns(1)
+
+	s.say("switch_request", `not json`)
+	updates := s.waitUpdates(1)
+	s.say("stopped", "")
+	s.waitEnded()
+	require.NoError(t, <-done)
+
+	require.Len(t, updates[0].Events, 1)
+	assert.Equal(t, "error", updates[0].Events[0].Kind)
+	assert.Contains(t, updates[0].Events[0].Payload, "no ACP server")
+	assert.Equal(t, "idle", updates[0].State)
+	assert.Equal(t, []string{"/"}, f.switches)
+}
+
+// idleClock is the sleeper of the chat's idle timer: each wait of chatIdle
+// blocks until fire is closed or its own context ends.
+type idleClock struct {
+	fire  chan struct{}
+	mu    sync.Mutex
+	waits int
+}
+
+func newIdleClock() *idleClock {
+	return &idleClock{fire: make(chan struct{}), mu: sync.Mutex{}, waits: 0}
+}
+
+func (c *idleClock) sleep(ctx context.Context, d time.Duration) {
+	if d != 30*time.Minute {
+		runner.SleepForTest(ctx, d)
+		return
+	}
+	c.mu.Lock()
+	c.waits++
+	c.mu.Unlock()
+	select {
+	case <-c.fire:
+	case <-ctx.Done():
+	}
+}
+
+func (c *idleClock) count() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.waits
+}
+
+func (s *chatServer) paused() bool {
+	updates, _ := s.snapshot()
+	for _, u := range updates {
+		if u.State == "paused" {
+			return true
+		}
+	}
+	return false
+}
+
+func TestAnIdleChatIsPausedAndItsReopenInfoKept(t *testing.T) {
+	s := newChatServer(t)
+	f := newFakeChat()
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
+	clock := newIdleClock()
+	r.Sleep = clock.sleep
+	done := runChat(t, r)
+	s.waitConns(1)
+
+	s.say("user_message", "hello")
+	require.Eventually(t, func() bool { return clock.count() >= 2 },
+		5*time.Second, 5*time.Millisecond, "a message resets the timer")
+	close(clock.fire)
+	require.Eventually(t, s.paused, 5*time.Second, 5*time.Millisecond)
+	require.NoError(t, <-done)
+
+	s.mu.Lock()
+	assert.Empty(t, s.ended, "a paused chat is not ended")
+	s.mu.Unlock()
+	f.mu.Lock()
+	assert.Equal(t, 1, f.paused)
+	assert.Equal(t, 0, f.closed)
+	f.mu.Unlock()
+	raw, err := os.ReadFile(filepath.Join(r.DataDir, "chats", chatID+".paused.json"))
+	require.NoError(t, err)
+	assert.Contains(t, string(raw), `"sessionId":"ses_1"`)
+	assert.Empty(t, r.RunningJobs())
+}
+
+func TestAPausedChatIsReopenedWithItsSavedInfoAndTheFileGoesWhenItEnds(t *testing.T) {
+	s := newChatServer(t)
+	f := newFakeChat()
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
+	path := filepath.Join(r.DataDir, "chats", chatID+".paused.json")
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
+	require.NoError(t, os.WriteFile(path,
+		[]byte(`{"path":"/w/chat","sessionId":"ses_1","summary":"so far"}`), 0o600))
+	done := runChat(t, r)
+	s.waitConns(1)
+
+	s.say("stopped", "")
+	s.waitEnded()
+	require.NoError(t, <-done)
+
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	require.NotNil(t, f.spec.Reopen)
+	assert.Equal(t, "ses_1", f.spec.Reopen.SessionID)
+	assert.NoFileExists(t, path)
+}
+
+func TestAChatWhoseReopenInfoCannotBeKeptEndsInstead(t *testing.T) {
+	s := newChatServer(t)
+	f := newFakeChat()
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
+	// A file where the directory should be makes the save fail.
+	require.NoError(t, os.WriteFile(filepath.Join(r.DataDir, "chats"), nil, 0o600))
+	clock := newIdleClock()
+	r.Sleep = clock.sleep
+	done := runChat(t, r)
+	s.waitConns(1)
+
+	close(clock.fire)
+	ended := s.waitEnded()
+	require.NoError(t, <-done)
+	assert.Contains(t, ended[0], "could not be kept")
+}
+
+// discards records the worktrees the runner removes.
+type discards struct {
+	mu    sync.Mutex
+	paths []string
+	err   error
+}
+
+func newDiscards(err error) *discards {
+	return &discards{mu: sync.Mutex{}, paths: nil, err: err}
+}
+
+func (d *discards) discard(_ context.Context, path string) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.paths = append(d.paths, path)
+	return d.err
+}
+
+func (d *discards) got() []string {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return append([]string(nil), d.paths...)
+}
+
+func chatWorktree(r *runner.JobRunner) string {
+	return filepath.Join(r.DataDir, "chats", "wt")
+}
+
+func closedChat(t *testing.T, mutate func(*chatServer, *runner.JobRunner)) (
+	*discards, *runner.JobRunner,
+) {
+	t.Helper()
+	s := newChatServer(t)
+	f := newFakeChat()
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
+	f.left = runner.ChatLeft{
+		Branch: "agent/chat-abcd1234", Path: chatWorktree(r), Uncommitted: 1, Unpushed: 0,
+	}
+	d := newDiscards(nil)
+	r.DiscardChat = d.discard
+	if mutate != nil {
+		mutate(s, r)
+	}
+	done := runChat(t, r)
+	s.waitConns(1)
+	s.say("stopped", "")
+	s.waitEnded()
+	require.NoError(t, <-done)
+	return d, r
+}
+
+func TestClosingAChatRemovesItsWorktreeOnceTheReportIsStored(t *testing.T) {
+	var info string
+	d, r := closedChat(t, func(_ *chatServer, r *runner.JobRunner) {
+		info = filepath.Join(r.DataDir, "chats", chatID+".paused.json")
+		require.NoError(t, os.MkdirAll(filepath.Dir(info), 0o700))
+		require.NoError(t, os.WriteFile(info, []byte(`{"path":"/w"}`), 0o600))
+	})
+
+	assert.Equal(t, []string{chatWorktree(r)}, d.got())
+	assert.NoFileExists(t, info)
+}
+
+func TestClosingAChatOnATaskKeepsItsWorktree(t *testing.T) {
+	d, _ := closedChat(t, func(s *chatServer, _ *runner.JobRunner) { s.keep = true })
+
+	assert.Empty(t, d.got())
+}
+
+func TestAChatTheServerDidNotEndKeepsItsWorktreeAndInfo(t *testing.T) {
+	var info string
+	d, _ := closedChat(t, func(s *chatServer, r *runner.JobRunner) {
+		s.endCode = http.StatusInternalServerError
+		info = filepath.Join(r.DataDir, "chats", chatID+".paused.json")
+		require.NoError(t, os.MkdirAll(filepath.Dir(info), 0o700))
+		require.NoError(t, os.WriteFile(info, []byte(`{"path":"/w"}`), 0o600))
+	})
+
+	assert.Empty(t, d.got())
+	assert.FileExists(t, info)
+}
+
+func TestAWorktreeOutsideTheChatsDirectoryIsNeverRemoved(t *testing.T) {
+	s := newChatServer(t)
+	f := newFakeChat()
+	f.left = runner.ChatLeft{Branch: "b", Path: "/etc", Uncommitted: 1, Unpushed: 0}
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
+	d := newDiscards(nil)
+	r.DiscardChat = d.discard
+	done := runChat(t, r)
+	s.waitConns(1)
+	s.say("stopped", "")
+	s.waitEnded()
+	require.NoError(t, <-done)
+
+	assert.Empty(t, d.got())
+}
+
+func TestAWorktreeThatCannotBeRemovedOnlyLogs(t *testing.T) {
+	s := newChatServer(t)
+	f := newFakeChat()
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
+	f.left = runner.ChatLeft{
+		Branch: "b", Path: chatWorktree(r), Uncommitted: 1, Unpushed: 0,
+	}
+	d := newDiscards(errors.New("busy"))
+	r.DiscardChat = d.discard
+	done := runChat(t, r)
+	s.waitConns(1)
+	s.say("stopped", "")
+	s.waitEnded()
+	require.NoError(t, <-done)
+
+	assert.Equal(t, []string{chatWorktree(r)}, d.got())
+}
+
+func pausedInfo(t *testing.T, r *runner.JobRunner, id, path string) string {
+	t.Helper()
+	info := filepath.Join(r.DataDir, "chats", id+".paused.json")
+	require.NoError(t, os.MkdirAll(filepath.Dir(info), 0o700))
+	require.NoError(t, os.WriteFile(info, []byte(`{"path":"`+path+`"}`), 0o600))
+	return info
+}
+
+func TestAPausedChatClosedMeanwhileLosesItsWorktreeInTheSweep(t *testing.T) {
+	const other = "dddddddd-2222-3333-4444-555555555555"
+	const kept = "eeeeeeee-2222-3333-4444-555555555555"
+	const unasked = "ffffffff-2222-3333-4444-555555555555"
+	s := newChatServer(t)
+	r := chatRunner(t, s, newFakeChat(),
+		runner.OpenCode{Model: "vendor/model", Provider: ""})
+	d := newDiscards(nil)
+	r.DiscardChat = d.discard
+	gone := pausedInfo(t, r, chatID, chatWorktree(r))
+	handedOff := pausedInfo(t, r, kept, filepath.Join(r.DataDir, "chats", "task"))
+	open := pausedInfo(t, r, other, filepath.Join(r.DataDir, "chats", "open"))
+	s.stoppedChats = map[string]bool{chatID: false, kept: true, unasked: false}
+
+	r.CleanChats(context.Background())
+
+	assert.Equal(t, []string{chatWorktree(r)}, d.got())
+	assert.NoFileExists(t, gone)
+	assert.NoFileExists(t, handedOff, "the reopen info goes even when the worktree stays")
+	assert.FileExists(t, open)
+	assert.ElementsMatch(t, []string{chatID, kept, other}, s.asked)
+}
+
+func TestTheChatSweepSurvivesAServerThatCannotAnswer(t *testing.T) {
+	s := newChatServer(t)
+	r := chatRunner(t, s, newFakeChat(),
+		runner.OpenCode{Model: "vendor/model", Provider: ""})
+	r.API = runner.NewClient("http://127.0.0.1:1", "test")
+	info := pausedInfo(t, r, chatID, chatWorktree(r))
+
+	r.CleanChats(context.Background())
+
+	assert.FileExists(t, info)
 }

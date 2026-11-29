@@ -11,6 +11,40 @@ enum TaskStatus {
   TASK_STATUS_NEEDS_YOU = 5;
   TASK_STATUS_DONE = 6;
   TASK_STATUS_TESTING = 7;
+  TASK_STATUS_WAITING = 8;
+}
+
+// What a Waiting task waits on.
+enum WaitKind {
+  WAIT_KIND_UNSPECIFIED = 0;
+  // Other tasks, named in WaitParams.task_ids.
+  WAIT_KIND_TASKS = 1;
+  // A deploy.
+  WAIT_KIND_DEPLOY = 2;
+  // A person; only a human sets or lifts it.
+  WAIT_KIND_OWNER = 3;
+}
+
+// Why and on what a task is Waiting.
+message WaitParams {
+  WaitKind kind = 1;
+  // Task ids, such as T-142; for WAIT_KIND_TASKS.
+  repeated string task_ids = 2;
+  // The reason; required.
+  string text = 3;
+  // RFC3339; when to look at the wait again. Optional.
+  string review_at = 4;
+}
+
+message TaskWait {
+  WaitKind kind = 1;
+  repeated string task_ids = 2;
+  string text = 3;
+  string review_at = 4;
+  // Actor as "<kind>:<id>".
+  string set_by = 5;
+  // RFC3339.
+  string set_at = 6;
 }
 
 enum TaskPriority {
@@ -24,6 +58,16 @@ enum Harness {
   HARNESS_UNSPECIFIED = 0;
   HARNESS_CLAUDE_CODE = 1;
   HARNESS_OPENCODE = 2;
+}
+
+// Whether the factory GitHub App's installation covers a repo, which jobs need
+// to push their work.
+enum GitHubAccess {
+  // Not known: no App is set up, or GitHub did not answer.
+  GIT_HUB_ACCESS_UNSPECIFIED = 0;
+  GIT_HUB_ACCESS_COVERED = 1;
+  // Jobs on this repo are refused until the owner adds it to the installation.
+  GIT_HUB_ACCESS_NOT_COVERED = 2;
 }
 
 message Task {
@@ -62,6 +106,8 @@ message Task {
   string deploy_state = 18;
   // Why deploy_state is "unknown" (it is then the only state with a reason).
   string deploy_reason = 20;
+  // Set while the task is Waiting.
+  TaskWait wait = 21;
 }
 
 message Comment {
@@ -73,7 +119,10 @@ message Comment {
   string created_at = 4;
 }
 
-message ListTasksRequest {}
+message ListTasksRequest {
+  // Only tasks in this column; unspecified keeps all.
+  TaskStatus status = 1;
+}
 message ListTasksResponse {
   repeated Task tasks = 1;
   // Whether auto pickup is paused for the whole board.
@@ -147,10 +196,12 @@ message UpdateTaskResponse {
   Task task = 1;
 }
 
-// Moving into Ready is allowed for a human admin or an agent account; the actor is recorded.
+// Moving into Waiting needs wait; kind owner is for a human only. Moving into Ready is allowed for a human admin or an agent account; the actor is recorded.
 message MoveTaskRequest {
   string id = 1;
   TaskStatus status = 2;
+  // Required when moving into Waiting.
+  WaitParams wait = 3;
 }
 message MoveTaskResponse {
   Task task = 1;
@@ -351,6 +402,10 @@ message Repo {
   // update store what is sent, so a client that omits them clears both.
   string red_pr_label = 12;
   string red_pr_branch_prefix = 13;
+  // Read-only: the installation's coverage of this repo, and when it is not
+  // covered, the GitHub page where the owner adds it (empty if unknown).
+  GitHubAccess github_access = 14;
+  string github_install_url = 15;
 }
 
 message ListReposRequest {}
@@ -384,12 +439,13 @@ service RepoService {
 // streams over the WebSocket at /factory/chats/{id}/ws.
 message Chat {
   string id = 1;
+  // Empty until a repo is attached to a repo-less chat.
   string repo_id = 2;
   // Empty for a chat about no task.
   string task_id = 3;
   Harness harness = 4;
   string runner_id = 5;
-  // idle, working, asking, paused or stopped.
+  // idle, working, asking, paused, limited or stopped.
   string state = 6;
   string branch = 7;
   // What the session left behind when it stopped.
@@ -401,9 +457,14 @@ message Chat {
   string stopped_at = 13;
   // The person's newest message, cut short.
   string last_message = 14;
+  // Set while the chat is limited: the harness to offer, if any, and when the
+  // usage limit lifts (RFC 3339), if known.
+  string next_harness = 15;
+  string limit_resets_at = 16;
 }
 
 message StartChatRequest {
+  // Empty for a chat about no repo yet; a task needs one.
   string repo_id = 1;
   string task_id = 2;
   Harness harness = 3;
@@ -429,6 +490,14 @@ message AnswerChatRequest {
 }
 message AnswerChatResponse {}
 
+// Continues a limited chat on another harness (and model, for OpenCode).
+message SwitchChatRequest {
+  string id = 1;
+  Harness harness = 2;
+  string model = 3;
+}
+message SwitchChatResponse {}
+
 message StopChatRequest {
   string id = 1;
   string report = 2;
@@ -436,6 +505,15 @@ message StopChatRequest {
   string summary = 3;
 }
 message StopChatResponse {
+  Chat chat = 1;
+}
+
+// Attaches a repo to an open chat that has none.
+message AttachChatRepoRequest {
+  string id = 1;
+  string repo_id = 2;
+}
+message AttachChatRepoResponse {
   Chat chat = 1;
 }
 
@@ -451,6 +529,8 @@ service ChatService {
   rpc StartChat(StartChatRequest) returns (StartChatResponse);
   rpc SendChatMessage(SendChatMessageRequest) returns (SendChatMessageResponse);
   rpc AnswerChat(AnswerChatRequest) returns (AnswerChatResponse);
+  rpc SwitchChat(SwitchChatRequest) returns (SwitchChatResponse);
   rpc StopChat(StopChatRequest) returns (StopChatResponse);
+  rpc AttachChatRepo(AttachChatRepoRequest) returns (AttachChatRepoResponse);
   rpc ListChats(ListChatsRequest) returns (ListChatsResponse);
 }

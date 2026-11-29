@@ -46,7 +46,7 @@ func (m *memSecrets) SetSecret(name, value string) error {
 // claimedJob is a job with only its board account filled in.
 func claimedJob(clientID, secret string) *runner.ClaimedJob {
 	return &runner.ClaimedJob{
-		Routine: "", ChatID: "",
+		Routine: "", ChatID: "", RepoID: "",
 		ID: "", TaskID: "", RepoOwner: "", RepoName: "", DefaultBranch: "",
 		Prompt: "", Branch: "", TimeLimitMinutes: 0,
 		MCPClientID: clientID, MCPClientSecret: secret, ResumeSessionID: "",
@@ -136,7 +136,7 @@ func TestTheJobRunnerReadsItsCredentialsFromTheKeychainWhenAJobNeedsThem(t *test
 		GoModCache: "", NPMCache: "", BotEmail: "bot@example.com",
 		Mode:    "",
 		MaxJobs: 0,
-		OnLimit: "", FallbackModel: "",
+		OnLimit: "", FallbackModel: "", ChatOrder: nil,
 	}
 	jr, err := newJobRunner(context.Background(), e.app, cfg, "frt_tok", quietLog(),
 		versionExec{out: "container CLI version 1.6.1", err: nil})
@@ -171,7 +171,7 @@ func TestAJobProxyOffersTheBoardOnlyToAJobWithItsOwnAccount(t *testing.T) {
 		GoModCache: "", NPMCache: "", BotEmail: "",
 		Mode:    "",
 		MaxJobs: 0,
-		OnLimit: "", FallbackModel: "",
+		OnLimit: "", FallbackModel: "", ChatOrder: nil,
 	}
 	secrets := newMemSecrets()
 	log := quietLog()
@@ -194,13 +194,13 @@ func TestAJobProxyReadsTheOpenRouterKeyOnlyWhenTheRouteIsUsed(t *testing.T) {
 		GoModCache: "", NPMCache: "", BotEmail: "",
 		Mode:    "",
 		MaxJobs: 0,
-		OnLimit: "", FallbackModel: "",
+		OnLimit: "", FallbackModel: "", ChatOrder: nil,
 	}
 	p, err := newJobProxy(cfg, claimedJob("", ""), newMemSecrets(), nil, quietLog())
 	require.NoError(t, err)
 
 	assert.Equal(t, http.StatusBadGateway,
-		proxyDo(p, http.MethodPost, "/openrouter/v1/chat/completions"),
+		proxyDo(p, http.MethodPost, "/provider-openrouter/v1/chat/completions"),
 		"no key stored: the request fails, the job does not")
 	assert.Equal(t, http.StatusForbidden, proxyDo(p, http.MethodGet, "/other"))
 	_ = io.Discard

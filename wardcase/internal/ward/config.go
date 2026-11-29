@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
-	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -39,8 +38,15 @@ type Config struct {
 	// Overflow is ask, auto or off. A run without a terminal treats ask as off.
 	Overflow string         `toml:"overflow"`
 	OpenCode OpenCodeConfig `toml:"opencode"`
+	// Provider is the model providers besides the built-in ones (providers.go).
+	Provider []ProviderConfig `toml:"provider"`
+	// Harness is each harness's provider and model, by harness name.
+	Harness map[string]HarnessConfig `toml:"harness"`
 	// MCP is the MCP servers every harness gets, signed in on the host (mcp.go).
 	MCP []MCPConfig `toml:"mcp"`
+	// Credential is the APIs whose sessions the proxy borrows from host CLIs
+	// (credential.go).
+	Credential []CredentialConfig `toml:"credential"`
 	// Marketplace is the skills marketplaces, fetched on the host (marketplace.go).
 	Marketplace []MarketplaceConfig `toml:"marketplace"`
 }
@@ -55,7 +61,7 @@ type MCPConfig struct {
 	Jobs bool `toml:"jobs"`
 }
 
-// OpenCodeConfig is OpenCode's own settings.
+// OpenCodeConfig is the legacy form of harness.opencode.model.
 type OpenCodeConfig struct {
 	// Model is an OpenRouter model id, "vendor/model".
 	Model string `toml:"model"`
@@ -75,8 +81,8 @@ func ConfigPath(home string) string {
 // LoadConfig reads the config at path; a missing file is the defaults.
 func LoadConfig(path string) (Config, error) {
 	cfg := Config{
-		Order: nil, Overflow: "", OpenCode: OpenCodeConfig{Model: ""}, MCP: nil,
-		Marketplace: nil,
+		Order: nil, Overflow: "", OpenCode: OpenCodeConfig{Model: ""}, Provider: nil,
+		Harness: nil, MCP: nil, Credential: nil, Marketplace: nil,
 	}
 	data, err := os.ReadFile(path)
 	switch {
@@ -92,13 +98,17 @@ func LoadConfig(path string) (Config, error) {
 			return Config{}, fmt.Errorf("%s: unknown setting %s", path, undecoded[0])
 		}
 	}
+	explicitOrder := len(cfg.Order) > 0
 	if len(cfg.Order) == 0 {
 		cfg.Order = []string{Claude, OpenCode}
 	}
 	if cfg.Overflow == "" {
 		cfg.Overflow = OverflowAsk
 	}
-	return cfg, cfg.validate()
+	if err = cfg.validate(); err != nil {
+		return cfg, err
+	}
+	return cfg, cfg.validateHarnesses(explicitOrder)
 }
 
 func (c Config) validate() error {
@@ -114,10 +124,13 @@ func (c Config) validate() error {
 	if !slices.Contains([]string{OverflowAsk, OverflowAuto, OverflowOff}, c.Overflow) {
 		return fmt.Errorf("overflow %q must be ask, auto or off", c.Overflow)
 	}
-	if c.OpenCode.Model != "" && !vm.ValidModel(c.OpenCode.Model) {
-		return fmt.Errorf("opencode.model %q is not an OpenRouter model id", c.OpenCode.Model)
+	if err := c.validateProviders(); err != nil {
+		return err
 	}
 	if err := c.validateMCP(); err != nil {
+		return err
+	}
+	if err := c.validateCredentials(); err != nil {
 		return err
 	}
 	return c.validateMarketplaces()
@@ -134,10 +147,7 @@ func (c Config) validateMCP() error {
 			return fmt.Errorf("mcp: %q is listed twice", m.Name)
 		}
 		seen[m.Name] = true
-		u, err := url.Parse(m.URL)
-		secure := err == nil && u.Host != "" && u.User == nil && u.Fragment == "" &&
-			(u.Scheme == "https" || (u.Scheme == "http" && isLoopback(u.Hostname())))
-		if !secure {
+		if !httpsOrLoopback(m.URL) {
 			return fmt.Errorf("mcp %s: url %q must be https", m.Name, m.URL)
 		}
 	}
