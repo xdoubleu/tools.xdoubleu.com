@@ -21,7 +21,7 @@ func TestAJobThatNeededRetriesEndsWithOneBoundedRetroInItsSession(t *testing.T) 
 
 	require.Len(t, p.sandbox.specs, 3)
 	retro := p.sandbox.specs[2]
-	assert.Equal(t, runner.ClaudeCode{}.Resume("sess-9"), retro.Command)
+	assert.Equal(t, runner.ClaudeCode{Provider: ""}.Resume("sess-9"), retro.Command)
 	assert.Contains(t, retro.Stdin, "factory-retro")
 	assert.Contains(t, retro.Stdin, "test fail")
 	assert.Contains(t, retro.Stdin, "label factory-sandbox")

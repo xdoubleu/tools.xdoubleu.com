@@ -310,7 +310,7 @@ func (e *lifeEnv) start() *generation {
 			OpenChat: nil, DiscardChat: nil, ChatOrder: nil,
 			NoCIGrace: 0,
 			API:       e.board, Token: "frt_x", Paused: a.holdClaims, MaxJobs: a.maxJobs,
-			Mode: a.mode, Harness: runner.ClaudeCode{},
+			Mode: a.mode, Harness: runner.ClaudeCode{Provider: ""},
 			Allowed: func() ([]string, error) {
 				return []string{"xdoubleu/tools.xdoubleu.com"}, nil
 			},

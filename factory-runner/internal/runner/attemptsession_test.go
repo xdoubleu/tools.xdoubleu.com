@@ -222,7 +222,7 @@ func TestAContinuedSessionFinishesTheJobWithoutALimit(t *testing.T) {
 
 func TestAnOpenCodeJobStaysInItsOwnVMSession(t *testing.T) {
 	env, fake := sessionEnv(t, runner.OnLimitWait, "", newJob())
-	env.runner.Harness = runner.OpenCode{Model: "vendor/model"}
+	env.runner.Harness = runner.OpenCode{Model: "vendor/model", Provider: ""}
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
 	assert.Empty(t, fake.reqs)

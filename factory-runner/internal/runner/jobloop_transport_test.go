@@ -35,7 +35,8 @@ func TestAProviderOutageIsRetriedInsideTheSameAttempt(t *testing.T) {
 	require.NoError(t, err)
 
 	require.Len(t, p.sandbox.specs, 2, "the lost route is ran again, not failed")
-	assert.Equal(t, runner.ClaudeCode{}.Resume("sess-9"), p.sandbox.specs[1].Command)
+	assert.Equal(t, runner.ClaudeCode{Provider: ""}.Resume("sess-9"),
+		p.sandbox.specs[1].Command)
 
 	got := p.api.done()
 	require.Len(t, got, 1)

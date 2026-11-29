@@ -61,7 +61,8 @@ func TestAChatRunsInWardcaseWithTheBoardAccountAndStreamsTheTurn(t *testing.T) {
 	s.job.DefaultBranch = strings.TrimSpace(string(out))
 	s.job.MCPClientID, s.job.MCPClientSecret = "agent-1", "board-secret-value"
 	agent := acptest.New()
-	r := chatRunner(t, s, newFakeChat(), runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, newFakeChat(),
+		runner.OpenCode{Model: "vendor/model", Provider: ""})
 	r.OpenChat = nil
 	var specs []runner.SandboxSpec
 	r.Sandbox = agentBox{agent: agent, specs: &specs}
@@ -106,7 +107,8 @@ func TestAChatRunsInWardcaseWithTheBoardAccountAndStreamsTheTurn(t *testing.T) {
 
 func TestAChatOnASandboxWithoutSessionsEndsWithTheReason(t *testing.T) {
 	s := newChatServer(t)
-	r := chatRunner(t, s, newFakeChat(), runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, newFakeChat(),
+		runner.OpenCode{Model: "vendor/model", Provider: ""})
 	r.OpenChat = nil
 	r.Sandbox = nil
 
@@ -127,7 +129,8 @@ func TestALimitIsOfferedAndASwitchRequestContinuesTheChatSeeded(t *testing.T) {
 	s.job.DefaultBranch = strings.TrimSpace(string(out))
 	agent := acptest.New()
 	agent.LimitError = "usage limit reached"
-	r := chatRunner(t, s, newFakeChat(), runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, newFakeChat(),
+		runner.OpenCode{Model: "vendor/model", Provider: ""})
 	r.OpenChat = nil
 	r.Sandbox = agentBox{agent: agent, specs: nil}
 	r.ChatOrder = []string{"opencode", "codex", "gemini"}
@@ -191,7 +194,8 @@ func TestAnIdleChatInWardcaseIsPausedThenReopenedOnItsSession(t *testing.T) {
 	s.job.DefaultBranch = strings.TrimSpace(string(out))
 	agent := acptest.New()
 	agent.CanLoad = true
-	r := chatRunner(t, s, newFakeChat(), runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, newFakeChat(),
+		runner.OpenCode{Model: "vendor/model", Provider: ""})
 	r.OpenChat = nil
 	r.Sandbox = agentBox{agent: agent, specs: nil}
 	r.OpenRouterKey = func() (string, error) { return "or-key", nil }
@@ -232,7 +236,8 @@ func TestAPausedChatInWardcaseLosesItsRealWorktreeWhenClosedMeanwhile(t *testing
 	s := newChatServer(t)
 	s.job.DefaultBranch = strings.TrimSpace(string(out))
 	agent := acptest.New()
-	r := chatRunner(t, s, newFakeChat(), runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, newFakeChat(),
+		runner.OpenCode{Model: "vendor/model", Provider: ""})
 	r.OpenChat = nil
 	box := new(agentBox)
 	box.agent = agent

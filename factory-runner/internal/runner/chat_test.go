@@ -354,7 +354,7 @@ func TestAChatBridgesTheSocketToTheSessionAndReportsWhatItLeft(t *testing.T) {
 	f.left = runner.ChatLeft{
 		Branch: "agent/chat-abcd1234", Path: "/w/x", Uncommitted: 2, Unpushed: 1,
 	}
-	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
 	done := runChat(t, r)
 	s.waitConns(1)
 
@@ -389,7 +389,7 @@ func TestAChatBridgesTheSocketToTheSessionAndReportsWhatItLeft(t *testing.T) {
 func TestAChatReconnectsFromTheLastSeqItSaw(t *testing.T) {
 	s := newChatServer(t)
 	f := newFakeChat()
-	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
 	done := runChat(t, r)
 	s.waitConns(1)
 	s.say("user_message", "one")
@@ -412,7 +412,7 @@ func TestAStopDuringATurnCancelsItBeforeClosing(t *testing.T) {
 	s := newChatServer(t)
 	f := newFakeChat()
 	f.hold = make(chan struct{})
-	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
 	done := runChat(t, r)
 	s.waitConns(1)
 
@@ -429,7 +429,7 @@ func TestAStopDuringATurnCancelsItBeforeClosing(t *testing.T) {
 func TestAChatTheServerSaysIsOverEndsWithTheCheckIn(t *testing.T) {
 	s := newChatServer(t)
 	f := newFakeChat()
-	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
 	done := runChat(t, r)
 	s.waitConns(1)
 
@@ -446,7 +446,7 @@ func TestAChatTheServerNoLongerListsEnds(t *testing.T) {
 	s := newChatServer(t)
 	s.dialCode = http.StatusNotFound
 	f := newFakeChat()
-	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
 	done := runChat(t, r)
 
 	ended := s.waitEnded()
@@ -463,18 +463,18 @@ func TestTheRunnerRefusesAChatItsRulesDoNotAllow(t *testing.T) {
 		want    string
 	}{
 		"a Mac running Claude Code": {
-			runner.ClaudeCode{}, func(*runner.ClaimedJob) {}, "no chat mode",
+			runner.ClaudeCode{Provider: ""}, func(*runner.ClaimedJob) {}, "no chat mode",
 		},
 		"a repo outside the allowlist": {
-			runner.OpenCode{Model: "vendor/model"},
+			runner.OpenCode{Model: "vendor/model", Provider: ""},
 			func(j *runner.ClaimedJob) { j.RepoName = "other" }, "allowlist",
 		},
 		"a branch outside agent/": {
-			runner.OpenCode{Model: "vendor/model"},
+			runner.OpenCode{Model: "vendor/model", Provider: ""},
 			func(j *runner.ClaimedJob) { j.Branch = "main" }, "outside",
 		},
 		"a chat id that is no UUID": {
-			runner.OpenCode{Model: "vendor/model"},
+			runner.OpenCode{Model: "vendor/model", Provider: ""},
 			func(j *runner.ClaimedJob) { j.ChatID = "../x" }, "invalid chat id",
 		},
 	}
@@ -500,7 +500,7 @@ func TestAChatThatCannotStartIsEndedWithTheReason(t *testing.T) {
 	s := newChatServer(t)
 	f := newFakeChat()
 	f.fail = errors.New("no VM image")
-	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
 
 	done := runChat(t, r)
 
@@ -512,7 +512,7 @@ func TestAChatThatCannotStartIsEndedWithTheReason(t *testing.T) {
 func TestASwitchRequestMovesTheChatAndTheNextMessageContinuesIt(t *testing.T) {
 	s := newChatServer(t)
 	f := newFakeChat()
-	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
 	r.ChatOrder = []string{"opencode", "codex", "gemini"}
 	done := runChat(t, r)
 	s.waitConns(1)
@@ -537,7 +537,7 @@ func TestAFailedSwitchIsReportedAsAnError(t *testing.T) {
 	s := newChatServer(t)
 	f := newFakeChat()
 	f.switchErr = errors.New("no ACP server")
-	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
 	done := runChat(t, r)
 	s.waitConns(1)
 
@@ -599,7 +599,7 @@ func (s *chatServer) paused() bool {
 func TestAnIdleChatIsPausedAndItsReopenInfoKept(t *testing.T) {
 	s := newChatServer(t)
 	f := newFakeChat()
-	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
 	clock := newIdleClock()
 	r.Sleep = clock.sleep
 	done := runChat(t, r)
@@ -628,7 +628,7 @@ func TestAnIdleChatIsPausedAndItsReopenInfoKept(t *testing.T) {
 func TestAPausedChatIsReopenedWithItsSavedInfoAndTheFileGoesWhenItEnds(t *testing.T) {
 	s := newChatServer(t)
 	f := newFakeChat()
-	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
 	path := filepath.Join(r.DataDir, "chats", chatID+".paused.json")
 	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
 	require.NoError(t, os.WriteFile(path,
@@ -650,7 +650,7 @@ func TestAPausedChatIsReopenedWithItsSavedInfoAndTheFileGoesWhenItEnds(t *testin
 func TestAChatWhoseReopenInfoCannotBeKeptEndsInstead(t *testing.T) {
 	s := newChatServer(t)
 	f := newFakeChat()
-	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
 	// A file where the directory should be makes the save fail.
 	require.NoError(t, os.WriteFile(filepath.Join(r.DataDir, "chats"), nil, 0o600))
 	clock := newIdleClock()
@@ -698,7 +698,7 @@ func closedChat(t *testing.T, mutate func(*chatServer, *runner.JobRunner)) (
 	t.Helper()
 	s := newChatServer(t)
 	f := newFakeChat()
-	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
 	f.left = runner.ChatLeft{
 		Branch: "agent/chat-abcd1234", Path: chatWorktree(r), Uncommitted: 1, Unpushed: 0,
 	}
@@ -750,7 +750,7 @@ func TestAWorktreeOutsideTheChatsDirectoryIsNeverRemoved(t *testing.T) {
 	s := newChatServer(t)
 	f := newFakeChat()
 	f.left = runner.ChatLeft{Branch: "b", Path: "/etc", Uncommitted: 1, Unpushed: 0}
-	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
 	d := newDiscards(nil)
 	r.DiscardChat = d.discard
 	done := runChat(t, r)
@@ -765,7 +765,7 @@ func TestAWorktreeOutsideTheChatsDirectoryIsNeverRemoved(t *testing.T) {
 func TestAWorktreeThatCannotBeRemovedOnlyLogs(t *testing.T) {
 	s := newChatServer(t)
 	f := newFakeChat()
-	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
 	f.left = runner.ChatLeft{
 		Branch: "b", Path: chatWorktree(r), Uncommitted: 1, Unpushed: 0,
 	}
@@ -793,7 +793,8 @@ func TestAPausedChatClosedMeanwhileLosesItsWorktreeInTheSweep(t *testing.T) {
 	const kept = "eeeeeeee-2222-3333-4444-555555555555"
 	const unasked = "ffffffff-2222-3333-4444-555555555555"
 	s := newChatServer(t)
-	r := chatRunner(t, s, newFakeChat(), runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, newFakeChat(),
+		runner.OpenCode{Model: "vendor/model", Provider: ""})
 	d := newDiscards(nil)
 	r.DiscardChat = d.discard
 	gone := pausedInfo(t, r, chatID, chatWorktree(r))
@@ -812,7 +813,8 @@ func TestAPausedChatClosedMeanwhileLosesItsWorktreeInTheSweep(t *testing.T) {
 
 func TestTheChatSweepSurvivesAServerThatCannotAnswer(t *testing.T) {
 	s := newChatServer(t)
-	r := chatRunner(t, s, newFakeChat(), runner.OpenCode{Model: "vendor/model"})
+	r := chatRunner(t, s, newFakeChat(),
+		runner.OpenCode{Model: "vendor/model", Provider: ""})
 	r.API = runner.NewClient("http://127.0.0.1:1", "test")
 	info := pausedInfo(t, r, chatID, chatWorktree(r))
 
