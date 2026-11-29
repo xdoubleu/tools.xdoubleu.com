@@ -19,7 +19,10 @@ boundary.
 `make factory/finish` (`scripts/factory_finish.sh`) is the job's finish step: it
 runs lint, diff coverage, the web build, proto checks and `make lint/docs` for the
 modules changed since `origin/main` (the proto checks use the local plugins, `make proto/check/local` and `npm run generate:check:local`, since the sandbox can't reach buf.build), marks the docker and macOS gates "not run (CI
-checks it)", and prints the `Checks:` line to end the outcome with.
+checks it)", and prints the `Checks:` line to end the outcome with. Modules run in parallel and
+the command blocks until every gate is done: run it in the foreground with a long timeout,
+never in the background with `sleep`/`grep` polling. A `Timing:` line before `Checks:` gives total
+and per-gate seconds for the retro.
 
 A job whose blocker is cleared (its sandbox fix shipped, or the dependency
 landed) re-queues the task by moving it to Ready with `factory_move_task` and a
