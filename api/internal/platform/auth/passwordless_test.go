@@ -66,11 +66,12 @@ func TestPasswordless_UpdatePasswordSetsFirstPassword(t *testing.T) {
 	userID := seedUser(t, db)
 	ctx := context.Background()
 
-	access, _, err := service.SignInWithEmail(ctx, userID+"@example.com", testPassword)
+	email := userID + "@example.com"
+	access, _, err := service.SignInWithEmail(ctx, email, testPassword)
 	require.NoError(t, err)
 	clearPassword(t, db, userID)
 
 	require.NoError(t, service.UpdatePassword(ctx, *access, "", "a-first-password"))
-	_, _, err = service.SignInWithEmail(ctx, userID+"@example.com", "a-first-password")
+	_, _, err = service.SignInWithEmail(ctx, email, "a-first-password")
 	require.NoError(t, err)
 }
