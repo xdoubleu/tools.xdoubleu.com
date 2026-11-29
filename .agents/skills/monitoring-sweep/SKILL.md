@@ -98,7 +98,7 @@ worktrees; the outcome file's first line is the summary (step 8).
 6. **Wait** without spin-polling (notifications arrive per agent).
    Unattended: stay open until every workstream reports.
 7. **New sub-skill?** Extract a recurring workstream into
-   `.claude/skills/<name>/`; unattended runs only note the idea.
+   `.agents/skills/<name>/`; unattended runs only note the idea.
 
 8. **Final summary:** one line per workstream (task → root cause → outcome →
    link), backstop resolutions and leftovers, items needing a human,

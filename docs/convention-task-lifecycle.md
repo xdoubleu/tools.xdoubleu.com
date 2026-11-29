@@ -3,10 +3,7 @@
 The harness-neutral rules for starting and finishing a task. Harness
 mechanisms reference this file and add only the *how*:
 
-- Claude Code: the `start-task`/`finish-task` skills (marketplace `task-lifecycle` plugin, configured by `.agents/repo.json`) and the `PreToolUse`/
-  `Stop` hooks ([`adr-0014`](adr-0014-start-finish-task-enforcement.md)).
-- OpenCode: the same skills (via compatibility discovery, dependencies under
-  `.agents/skills/`) and `.opencode/plugins/repo-guard`.
+- The `start-task`/`finish-task` skills (marketplace `task-lifecycle` plugin, configured by `.agents/repo.json`), run inside wardcase.
 
 ## Factory jobs
 
@@ -16,8 +13,7 @@ and doesn't push, move the task or resolve Sentry issues. It does the lint,
 coverage and build steps as far as the offline sandbox allows, commits locally, and
 writes its outcome to `$FACTORY_OUTCOME_PATH`: the first line is the PR title, then
 what it did and what is left. The host checks the work, pushes it and opens the PR
-([`adr-0045`](adr-0045-factory-github-app.md)). The edit guards (both harnesses) and
-the unshipped-work nudge stand aside when `FACTORY_JOB` is set; the sandbox is the
+([`adr-0045`](adr-0045-factory-github-app.md)). The sandbox is the
 boundary.
 
 `make factory/finish` (`scripts/factory_finish.sh`) is the job's finish step: it

@@ -20,9 +20,9 @@ func repoFixture(t *testing.T, repoFile string) *fixture {
 	login(t, f, store)
 	wt := t.TempDir()
 	if repoFile != "" {
-		require.NoError(t, os.MkdirAll(filepath.Join(wt, ".wardcase"), 0o750))
+		require.NoError(t, os.MkdirAll(filepath.Join(wt, ".agents"), 0o750))
 		require.NoError(t, os.WriteFile(
-			filepath.Join(wt, ".wardcase", "config.toml"), []byte(repoFile), 0o600))
+			filepath.Join(wt, ".agents", "wardcase.toml"), []byte(repoFile), 0o600))
 	}
 	fx.r.Git = fakeGit(wt, wt+"/.git")
 	return fx
@@ -91,8 +91,8 @@ func TestTheRepoFileIsReadFromTheSessionWorktreeNotTheCallersCheckout(t *testing
 func writeRepo(t *testing.T, body string) string {
 	t.Helper()
 	dir := t.TempDir()
-	require.NoError(t, os.MkdirAll(filepath.Join(dir, ".wardcase"), 0o750))
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, ".agents"), 0o750))
 	require.NoError(t, os.WriteFile(
-		filepath.Join(dir, ".wardcase", "config.toml"), []byte(body), 0o600))
+		filepath.Join(dir, ".agents", "wardcase.toml"), []byte(body), 0o600))
 	return dir
 }
