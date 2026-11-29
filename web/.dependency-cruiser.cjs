@@ -27,6 +27,7 @@ const DOMAIN_HOOKS = {
   recipes: ['useRecipes'],
   shoppinglist: ['useShoppingList'],
   taste: ['useTaste', 'useTasteShows'],
+  todos: ['useTodos'],
   trains: ['useTrains', 'useJourneySocket'],
   'user-management': ['useUserManagement']
 }

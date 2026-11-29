@@ -10,6 +10,7 @@ let mockNoWishlistData = false
 let mockWishlist = [{ id: 5, name: 'Hollow Knight', imageUrl: '' }]
 vi.mock('@/hooks/navigation', () => ({
   useRouter: () => ({ replace: mockReplace }),
+  useCurrentHref: () => '/games/library',
   useSearchParams: () => new URLSearchParams(mockShelf ? `shelf=${mockShelf}` : '')
 }))
 
@@ -407,7 +408,10 @@ describe('GamesLibrary', () => {
   it('links a game card to its detail page', () => {
     mockSteam()
     render(<GamesLibrary />)
-    expect(screen.getByText('Hades').closest('a')).toHaveAttribute('href', '/games/10')
+    expect(screen.getByText('Hades').closest('a')).toHaveAttribute(
+      'href',
+      '/games/10?from=%2Fgames%2Flibrary'
+    )
   })
 
   it('lets a game be marked favourite from the card view', async () => {
