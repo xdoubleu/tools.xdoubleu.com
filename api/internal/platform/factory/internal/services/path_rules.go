@@ -76,7 +76,7 @@ func adrFiles(files []string) []string {
 // isAgentTooling is agent instructions and the scripts only CI runs; other
 // scripts/ files, such as the deploy scripts, need a person's check.
 func isAgentTooling(file string) bool {
-	if file == "AGENTS.md" ||
+	if file == "AGENTS.md" || file == ".agents/repo.json" ||
 		hasAnyPrefix(file, ".wardcase/", ".factory/", "api/scripts/") {
 		return true
 	}
