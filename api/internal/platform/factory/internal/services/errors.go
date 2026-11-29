@@ -7,6 +7,8 @@ var (
 	ErrInvalid   = errors.New("invalid request")
 	ErrForbidden = errors.New("forbidden")
 	ErrConflict  = errors.New("conflict")
+	// ErrRateLimited means the caller sent too much in a short while.
+	ErrRateLimited = errors.New("rate limited")
 )
 
 // domainError is a failure of one kind with a message fit for the user.

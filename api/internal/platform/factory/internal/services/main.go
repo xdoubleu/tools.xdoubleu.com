@@ -15,6 +15,7 @@ type Services struct {
 	Jobs    *JobService
 	Board   *BoardService
 	Chats   *ChatService
+	Reports *ReportService
 }
 
 func New(
@@ -45,6 +46,7 @@ func New(
 		Runners: &RunnerService{repo: stores.Runners, now: time.Now, say: say},
 		Jobs:    jobs,
 		Board:   &BoardService{tasks: tasks, jobs: jobs},
+		Reports: newReportService(tasks, stores.Repos),
 		Chats: &ChatService{
 			chats: stores.Chats, repos: stores.Repos, tasks: stores.Tasks,
 			runners: stores.Runners, now: time.Now, askPoll: askPollEvery,
