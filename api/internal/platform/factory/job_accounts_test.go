@@ -542,7 +542,9 @@ func TestAJobSlicesItsTaskWithInheritedLabelsAndDependencies(t *testing.T) {
 	first, err := slice("slice one", "ready")
 	require.NoError(t, err)
 	assert.Equal(t, "TASK_STATUS_READY", str(t, first, "task", "status"))
-	assert.ElementsMatch(t, []any{"epic:big", "web"}, first["task"].(map[string]any)["labels"])
+	firstTask, ok := first["task"].(map[string]any)
+	require.True(t, ok)
+	assert.ElementsMatch(t, []any{"epic:big", "web"}, firstTask["labels"])
 
 	// A later Ready slice needs its dependency.
 	_, err = slice("slice two", "ready")
