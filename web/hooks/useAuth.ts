@@ -100,6 +100,18 @@ export function usePasskeys() {
   return useSWR(swrKeys.passkeys, async () => (await client.listPasskeys({})).passkeys)
 }
 
+/** Whether to offer a first passkey after a password sign-in: none yet, not snoozed, not dismissed too often. */
+export function usePasskeyOffer() {
+  const client = createServiceClient(AuthService)
+  return async () => (await client.getPasskeyOffer({})).offer
+}
+
+/** "Not now" on the passkey offer: snoozes it for 30 days. */
+export function useDismissPasskeyOffer() {
+  const client = createServiceClient(AuthService)
+  return () => client.dismissPasskeyOffer({})
+}
+
 export function useRenamePasskey() {
   const client = createServiceClient(AuthService)
   return (id: string, name: string) => client.renamePasskey({ id, name })

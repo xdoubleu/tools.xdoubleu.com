@@ -65,6 +65,10 @@ func TestPasskeyRPCs_RequireSignIn(t *testing.T) {
 	requireCode(t, err, connect.CodeUnauthenticated)
 	_, err = client.ListPasskeys(ctx, &authv1.ListPasskeysRequest{})
 	requireCode(t, err, connect.CodeUnauthenticated)
+	_, err = client.GetPasskeyOffer(ctx, &authv1.GetPasskeyOfferRequest{})
+	requireCode(t, err, connect.CodeUnauthenticated)
+	_, err = client.DismissPasskeyOffer(ctx, &authv1.DismissPasskeyOfferRequest{})
+	requireCode(t, err, connect.CodeUnauthenticated)
 	_, err = client.RenamePasskey(ctx, &authv1.RenamePasskeyRequest{})
 	requireCode(t, err, connect.CodeUnauthenticated)
 	_, err = client.RemovePasskey(ctx, &authv1.RemovePasskeyRequest{})
@@ -136,6 +140,25 @@ func TestPasskeyRPCs_ListRenameRemove(t *testing.T) {
 	list, err = client.ListPasskeys(ctx, &authv1.ListPasskeysRequest{})
 	require.NoError(t, err)
 	assert.Empty(t, list.Passkeys)
+}
+
+func TestPasskeyRPCs_OfferIsSnoozedByDismissal(t *testing.T) {
+	client := mfaClient(t)
+	ctx := withCookies(
+		context.Background(),
+		http.Cookie{Name: "accessToken", Value: freshTestUser(t)},
+	)
+
+	offer, err := client.GetPasskeyOffer(ctx, &authv1.GetPasskeyOfferRequest{})
+	require.NoError(t, err)
+	assert.True(t, offer.Offer)
+
+	_, err = client.DismissPasskeyOffer(ctx, &authv1.DismissPasskeyOfferRequest{})
+	require.NoError(t, err)
+
+	offer, err = client.GetPasskeyOffer(ctx, &authv1.GetPasskeyOfferRequest{})
+	require.NoError(t, err)
+	assert.False(t, offer.Offer)
 }
 
 func TestPasskeyRPCs_StaleSignInNeedsReauthentication(t *testing.T) {

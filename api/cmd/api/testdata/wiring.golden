@@ -42,9 +42,11 @@ POST /access.v1.AccessService/SetAppAccess: 401, 415
 POST /access.v1.AccessService/SetDisplayName: 401, 415
 POST /access.v1.AccessService/SetRole: 401, 415
 POST /auth.v1.AuthService/: 404, 404
+POST /auth.v1.AuthService/DismissPasskeyOffer: 415, 415
 POST /auth.v1.AuthService/ExchangeToken: 415, 415
 POST /auth.v1.AuthService/ForgotPassword: 415, 415
 POST /auth.v1.AuthService/GetCurrentUser: 415, 415
+POST /auth.v1.AuthService/GetPasskeyOffer: 415, 415
 POST /auth.v1.AuthService/ListPasskeys: 415, 415
 POST /auth.v1.AuthService/MFAChallenge: 415, 415
 POST /auth.v1.AuthService/MFAEnroll: 415, 415

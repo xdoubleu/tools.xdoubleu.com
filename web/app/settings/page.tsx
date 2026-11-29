@@ -21,6 +21,7 @@ import { ErrorState, LoadingState } from '@/components/ui/states'
 import { swrKeys } from '@/lib/swrKeys'
 import { PageContainer } from '@/components/ui/page-container'
 import { McpSetupSection } from '@/components/settings/McpSetupSection'
+import { PasskeyBanner } from '@/components/settings/PasskeyBanner'
 import { PasskeysSection } from '@/components/settings/PasskeysSection'
 import { TabBarSection } from '@/components/settings/TabBarSection'
 import { AppearanceSection } from '@/components/settings/AppearanceSection'
@@ -185,6 +186,7 @@ export default function SettingsPage() {
   return (
     <PageContainer size="narrow">
       <PageHeader title="Account settings" />
+      <PasskeyBanner />
 
       <SettingsSections>
         <SettingsSection title="Change password">

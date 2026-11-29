@@ -1716,6 +1716,158 @@ func (x *ListPasskeysResponse) GetPasskeys() []*Passkey {
 	return nil
 }
 
+type GetPasskeyOfferRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPasskeyOfferRequest) Reset() {
+	*x = GetPasskeyOfferRequest{}
+	mi := &file_auth_v1_auth_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPasskeyOfferRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPasskeyOfferRequest) ProtoMessage() {}
+
+func (x *GetPasskeyOfferRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPasskeyOfferRequest.ProtoReflect.Descriptor instead.
+func (*GetPasskeyOfferRequest) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{37}
+}
+
+type GetPasskeyOfferResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Offer         bool                   `protobuf:"varint,1,opt,name=offer,proto3" json:"offer,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPasskeyOfferResponse) Reset() {
+	*x = GetPasskeyOfferResponse{}
+	mi := &file_auth_v1_auth_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPasskeyOfferResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPasskeyOfferResponse) ProtoMessage() {}
+
+func (x *GetPasskeyOfferResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPasskeyOfferResponse.ProtoReflect.Descriptor instead.
+func (*GetPasskeyOfferResponse) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *GetPasskeyOfferResponse) GetOffer() bool {
+	if x != nil {
+		return x.Offer
+	}
+	return false
+}
+
+type DismissPasskeyOfferRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DismissPasskeyOfferRequest) Reset() {
+	*x = DismissPasskeyOfferRequest{}
+	mi := &file_auth_v1_auth_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DismissPasskeyOfferRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DismissPasskeyOfferRequest) ProtoMessage() {}
+
+func (x *DismissPasskeyOfferRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DismissPasskeyOfferRequest.ProtoReflect.Descriptor instead.
+func (*DismissPasskeyOfferRequest) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{39}
+}
+
+type DismissPasskeyOfferResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DismissPasskeyOfferResponse) Reset() {
+	*x = DismissPasskeyOfferResponse{}
+	mi := &file_auth_v1_auth_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DismissPasskeyOfferResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DismissPasskeyOfferResponse) ProtoMessage() {}
+
+func (x *DismissPasskeyOfferResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DismissPasskeyOfferResponse.ProtoReflect.Descriptor instead.
+func (*DismissPasskeyOfferResponse) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{40}
+}
+
 type RenamePasskeyRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -1726,7 +1878,7 @@ type RenamePasskeyRequest struct {
 
 func (x *RenamePasskeyRequest) Reset() {
 	*x = RenamePasskeyRequest{}
-	mi := &file_auth_v1_auth_proto_msgTypes[37]
+	mi := &file_auth_v1_auth_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1738,7 +1890,7 @@ func (x *RenamePasskeyRequest) String() string {
 func (*RenamePasskeyRequest) ProtoMessage() {}
 
 func (x *RenamePasskeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[37]
+	mi := &file_auth_v1_auth_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1751,7 +1903,7 @@ func (x *RenamePasskeyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenamePasskeyRequest.ProtoReflect.Descriptor instead.
 func (*RenamePasskeyRequest) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{37}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *RenamePasskeyRequest) GetId() string {
@@ -1776,7 +1928,7 @@ type RenamePasskeyResponse struct {
 
 func (x *RenamePasskeyResponse) Reset() {
 	*x = RenamePasskeyResponse{}
-	mi := &file_auth_v1_auth_proto_msgTypes[38]
+	mi := &file_auth_v1_auth_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1788,7 +1940,7 @@ func (x *RenamePasskeyResponse) String() string {
 func (*RenamePasskeyResponse) ProtoMessage() {}
 
 func (x *RenamePasskeyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[38]
+	mi := &file_auth_v1_auth_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1801,7 +1953,7 @@ func (x *RenamePasskeyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenamePasskeyResponse.ProtoReflect.Descriptor instead.
 func (*RenamePasskeyResponse) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{38}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{42}
 }
 
 type RemovePasskeyRequest struct {
@@ -1813,7 +1965,7 @@ type RemovePasskeyRequest struct {
 
 func (x *RemovePasskeyRequest) Reset() {
 	*x = RemovePasskeyRequest{}
-	mi := &file_auth_v1_auth_proto_msgTypes[39]
+	mi := &file_auth_v1_auth_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1825,7 +1977,7 @@ func (x *RemovePasskeyRequest) String() string {
 func (*RemovePasskeyRequest) ProtoMessage() {}
 
 func (x *RemovePasskeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[39]
+	mi := &file_auth_v1_auth_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1838,7 +1990,7 @@ func (x *RemovePasskeyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemovePasskeyRequest.ProtoReflect.Descriptor instead.
 func (*RemovePasskeyRequest) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{39}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *RemovePasskeyRequest) GetId() string {
@@ -1856,7 +2008,7 @@ type RemovePasskeyResponse struct {
 
 func (x *RemovePasskeyResponse) Reset() {
 	*x = RemovePasskeyResponse{}
-	mi := &file_auth_v1_auth_proto_msgTypes[40]
+	mi := &file_auth_v1_auth_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1868,7 +2020,7 @@ func (x *RemovePasskeyResponse) String() string {
 func (*RemovePasskeyResponse) ProtoMessage() {}
 
 func (x *RemovePasskeyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[40]
+	mi := &file_auth_v1_auth_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1881,7 +2033,7 @@ func (x *RemovePasskeyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemovePasskeyResponse.ProtoReflect.Descriptor instead.
 func (*RemovePasskeyResponse) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{40}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{44}
 }
 
 type PasskeySignInBeginRequest struct {
@@ -1892,7 +2044,7 @@ type PasskeySignInBeginRequest struct {
 
 func (x *PasskeySignInBeginRequest) Reset() {
 	*x = PasskeySignInBeginRequest{}
-	mi := &file_auth_v1_auth_proto_msgTypes[41]
+	mi := &file_auth_v1_auth_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1904,7 +2056,7 @@ func (x *PasskeySignInBeginRequest) String() string {
 func (*PasskeySignInBeginRequest) ProtoMessage() {}
 
 func (x *PasskeySignInBeginRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[41]
+	mi := &file_auth_v1_auth_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1917,7 +2069,7 @@ func (x *PasskeySignInBeginRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PasskeySignInBeginRequest.ProtoReflect.Descriptor instead.
 func (*PasskeySignInBeginRequest) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{41}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{45}
 }
 
 type PasskeySignInBeginResponse struct {
@@ -1930,7 +2082,7 @@ type PasskeySignInBeginResponse struct {
 
 func (x *PasskeySignInBeginResponse) Reset() {
 	*x = PasskeySignInBeginResponse{}
-	mi := &file_auth_v1_auth_proto_msgTypes[42]
+	mi := &file_auth_v1_auth_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1942,7 +2094,7 @@ func (x *PasskeySignInBeginResponse) String() string {
 func (*PasskeySignInBeginResponse) ProtoMessage() {}
 
 func (x *PasskeySignInBeginResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[42]
+	mi := &file_auth_v1_auth_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1955,7 +2107,7 @@ func (x *PasskeySignInBeginResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PasskeySignInBeginResponse.ProtoReflect.Descriptor instead.
 func (*PasskeySignInBeginResponse) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{42}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *PasskeySignInBeginResponse) GetOptionsJson() string {
@@ -1977,7 +2129,7 @@ type PasskeySignInFinishRequest struct {
 
 func (x *PasskeySignInFinishRequest) Reset() {
 	*x = PasskeySignInFinishRequest{}
-	mi := &file_auth_v1_auth_proto_msgTypes[43]
+	mi := &file_auth_v1_auth_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1989,7 +2141,7 @@ func (x *PasskeySignInFinishRequest) String() string {
 func (*PasskeySignInFinishRequest) ProtoMessage() {}
 
 func (x *PasskeySignInFinishRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[43]
+	mi := &file_auth_v1_auth_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2002,7 +2154,7 @@ func (x *PasskeySignInFinishRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PasskeySignInFinishRequest.ProtoReflect.Descriptor instead.
 func (*PasskeySignInFinishRequest) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{43}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *PasskeySignInFinishRequest) GetCredentialJson() string {
@@ -2027,7 +2179,7 @@ type PasskeySignInFinishResponse struct {
 
 func (x *PasskeySignInFinishResponse) Reset() {
 	*x = PasskeySignInFinishResponse{}
-	mi := &file_auth_v1_auth_proto_msgTypes[44]
+	mi := &file_auth_v1_auth_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2039,7 +2191,7 @@ func (x *PasskeySignInFinishResponse) String() string {
 func (*PasskeySignInFinishResponse) ProtoMessage() {}
 
 func (x *PasskeySignInFinishResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[44]
+	mi := &file_auth_v1_auth_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2052,7 +2204,7 @@ func (x *PasskeySignInFinishResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PasskeySignInFinishResponse.ProtoReflect.Descriptor instead.
 func (*PasskeySignInFinishResponse) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{44}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{48}
 }
 
 type RequestPasskeyRecoveryRequest struct {
@@ -2064,7 +2216,7 @@ type RequestPasskeyRecoveryRequest struct {
 
 func (x *RequestPasskeyRecoveryRequest) Reset() {
 	*x = RequestPasskeyRecoveryRequest{}
-	mi := &file_auth_v1_auth_proto_msgTypes[45]
+	mi := &file_auth_v1_auth_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2076,7 +2228,7 @@ func (x *RequestPasskeyRecoveryRequest) String() string {
 func (*RequestPasskeyRecoveryRequest) ProtoMessage() {}
 
 func (x *RequestPasskeyRecoveryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[45]
+	mi := &file_auth_v1_auth_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2089,7 +2241,7 @@ func (x *RequestPasskeyRecoveryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestPasskeyRecoveryRequest.ProtoReflect.Descriptor instead.
 func (*RequestPasskeyRecoveryRequest) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{45}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *RequestPasskeyRecoveryRequest) GetEmail() string {
@@ -2107,7 +2259,7 @@ type RequestPasskeyRecoveryResponse struct {
 
 func (x *RequestPasskeyRecoveryResponse) Reset() {
 	*x = RequestPasskeyRecoveryResponse{}
-	mi := &file_auth_v1_auth_proto_msgTypes[46]
+	mi := &file_auth_v1_auth_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2119,7 +2271,7 @@ func (x *RequestPasskeyRecoveryResponse) String() string {
 func (*RequestPasskeyRecoveryResponse) ProtoMessage() {}
 
 func (x *RequestPasskeyRecoveryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[46]
+	mi := &file_auth_v1_auth_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2132,7 +2284,7 @@ func (x *RequestPasskeyRecoveryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestPasskeyRecoveryResponse.ProtoReflect.Descriptor instead.
 func (*RequestPasskeyRecoveryResponse) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{46}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{50}
 }
 
 type RedeemPasskeyRecoveryRequest struct {
@@ -2144,7 +2296,7 @@ type RedeemPasskeyRecoveryRequest struct {
 
 func (x *RedeemPasskeyRecoveryRequest) Reset() {
 	*x = RedeemPasskeyRecoveryRequest{}
-	mi := &file_auth_v1_auth_proto_msgTypes[47]
+	mi := &file_auth_v1_auth_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2156,7 +2308,7 @@ func (x *RedeemPasskeyRecoveryRequest) String() string {
 func (*RedeemPasskeyRecoveryRequest) ProtoMessage() {}
 
 func (x *RedeemPasskeyRecoveryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[47]
+	mi := &file_auth_v1_auth_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2169,7 +2321,7 @@ func (x *RedeemPasskeyRecoveryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RedeemPasskeyRecoveryRequest.ProtoReflect.Descriptor instead.
 func (*RedeemPasskeyRecoveryRequest) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{47}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *RedeemPasskeyRecoveryRequest) GetToken() string {
@@ -2187,7 +2339,7 @@ type RedeemPasskeyRecoveryResponse struct {
 
 func (x *RedeemPasskeyRecoveryResponse) Reset() {
 	*x = RedeemPasskeyRecoveryResponse{}
-	mi := &file_auth_v1_auth_proto_msgTypes[48]
+	mi := &file_auth_v1_auth_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2199,7 +2351,7 @@ func (x *RedeemPasskeyRecoveryResponse) String() string {
 func (*RedeemPasskeyRecoveryResponse) ProtoMessage() {}
 
 func (x *RedeemPasskeyRecoveryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_proto_msgTypes[48]
+	mi := &file_auth_v1_auth_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2212,7 +2364,7 @@ func (x *RedeemPasskeyRecoveryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RedeemPasskeyRecoveryResponse.ProtoReflect.Descriptor instead.
 func (*RedeemPasskeyRecoveryResponse) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_proto_rawDescGZIP(), []int{48}
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{52}
 }
 
 var File_auth_v1_auth_proto protoreflect.FileDescriptor
@@ -2304,7 +2456,12 @@ const file_auth_v1_auth_proto_rawDesc = "" +
 	"lastUsedAt\"\x15\n" +
 	"\x13ListPasskeysRequest\"D\n" +
 	"\x14ListPasskeysResponse\x12,\n" +
-	"\bpasskeys\x18\x01 \x03(\v2\x10.auth.v1.PasskeyR\bpasskeys\":\n" +
+	"\bpasskeys\x18\x01 \x03(\v2\x10.auth.v1.PasskeyR\bpasskeys\"\x18\n" +
+	"\x16GetPasskeyOfferRequest\"/\n" +
+	"\x17GetPasskeyOfferResponse\x12\x14\n" +
+	"\x05offer\x18\x01 \x01(\bR\x05offer\"\x1c\n" +
+	"\x1aDismissPasskeyOfferRequest\"\x1d\n" +
+	"\x1bDismissPasskeyOfferResponse\":\n" +
 	"\x14RenamePasskeyRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"\x17\n" +
@@ -2325,7 +2482,7 @@ const file_auth_v1_auth_proto_rawDesc = "" +
 	"\x1eRequestPasskeyRecoveryResponse\"4\n" +
 	"\x1cRedeemPasskeyRecoveryRequest\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\"\x1f\n" +
-	"\x1dRedeemPasskeyRecoveryResponse2\xf3\x0f\n" +
+	"\x1dRedeemPasskeyRecoveryResponse2\xab\x11\n" +
 	"\vAuthService\x129\n" +
 	"\x06SignIn\x12\x16.auth.v1.SignInRequest\x1a\x17.auth.v1.SignInResponse\x12B\n" +
 	"\tMFAEnroll\x12\x19.auth.v1.MFAEnrollRequest\x1a\x1a.auth.v1.MFAEnrollResponse\x12T\n" +
@@ -2347,7 +2504,9 @@ const file_auth_v1_auth_proto_rawDesc = "" +
 	"\x15PasskeyRegisterFinish\x12%.auth.v1.PasskeyRegisterFinishRequest\x1a&.auth.v1.PasskeyRegisterFinishResponse\x12K\n" +
 	"\fListPasskeys\x12\x1c.auth.v1.ListPasskeysRequest\x1a\x1d.auth.v1.ListPasskeysResponse\x12N\n" +
 	"\rRenamePasskey\x12\x1d.auth.v1.RenamePasskeyRequest\x1a\x1e.auth.v1.RenamePasskeyResponse\x12N\n" +
-	"\rRemovePasskey\x12\x1d.auth.v1.RemovePasskeyRequest\x1a\x1e.auth.v1.RemovePasskeyResponse\x12]\n" +
+	"\rRemovePasskey\x12\x1d.auth.v1.RemovePasskeyRequest\x1a\x1e.auth.v1.RemovePasskeyResponse\x12T\n" +
+	"\x0fGetPasskeyOffer\x12\x1f.auth.v1.GetPasskeyOfferRequest\x1a .auth.v1.GetPasskeyOfferResponse\x12`\n" +
+	"\x13DismissPasskeyOffer\x12#.auth.v1.DismissPasskeyOfferRequest\x1a$.auth.v1.DismissPasskeyOfferResponse\x12]\n" +
 	"\x12PasskeySignInBegin\x12\".auth.v1.PasskeySignInBeginRequest\x1a#.auth.v1.PasskeySignInBeginResponse\x12`\n" +
 	"\x13PasskeySignInFinish\x12#.auth.v1.PasskeySignInFinishRequest\x1a$.auth.v1.PasskeySignInFinishResponse\x12i\n" +
 	"\x16RequestPasskeyRecovery\x12&.auth.v1.RequestPasskeyRecoveryRequest\x1a'.auth.v1.RequestPasskeyRecoveryResponse\x12f\n" +
@@ -2365,7 +2524,7 @@ func file_auth_v1_auth_proto_rawDescGZIP() []byte {
 	return file_auth_v1_auth_proto_rawDescData
 }
 
-var file_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 49)
+var file_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 53)
 var file_auth_v1_auth_proto_goTypes = []any{
 	(*SignInRequest)(nil),                   // 0: auth.v1.SignInRequest
 	(*SignInResponse)(nil),                  // 1: auth.v1.SignInResponse
@@ -2404,18 +2563,22 @@ var file_auth_v1_auth_proto_goTypes = []any{
 	(*Passkey)(nil),                         // 34: auth.v1.Passkey
 	(*ListPasskeysRequest)(nil),             // 35: auth.v1.ListPasskeysRequest
 	(*ListPasskeysResponse)(nil),            // 36: auth.v1.ListPasskeysResponse
-	(*RenamePasskeyRequest)(nil),            // 37: auth.v1.RenamePasskeyRequest
-	(*RenamePasskeyResponse)(nil),           // 38: auth.v1.RenamePasskeyResponse
-	(*RemovePasskeyRequest)(nil),            // 39: auth.v1.RemovePasskeyRequest
-	(*RemovePasskeyResponse)(nil),           // 40: auth.v1.RemovePasskeyResponse
-	(*PasskeySignInBeginRequest)(nil),       // 41: auth.v1.PasskeySignInBeginRequest
-	(*PasskeySignInBeginResponse)(nil),      // 42: auth.v1.PasskeySignInBeginResponse
-	(*PasskeySignInFinishRequest)(nil),      // 43: auth.v1.PasskeySignInFinishRequest
-	(*PasskeySignInFinishResponse)(nil),     // 44: auth.v1.PasskeySignInFinishResponse
-	(*RequestPasskeyRecoveryRequest)(nil),   // 45: auth.v1.RequestPasskeyRecoveryRequest
-	(*RequestPasskeyRecoveryResponse)(nil),  // 46: auth.v1.RequestPasskeyRecoveryResponse
-	(*RedeemPasskeyRecoveryRequest)(nil),    // 47: auth.v1.RedeemPasskeyRecoveryRequest
-	(*RedeemPasskeyRecoveryResponse)(nil),   // 48: auth.v1.RedeemPasskeyRecoveryResponse
+	(*GetPasskeyOfferRequest)(nil),          // 37: auth.v1.GetPasskeyOfferRequest
+	(*GetPasskeyOfferResponse)(nil),         // 38: auth.v1.GetPasskeyOfferResponse
+	(*DismissPasskeyOfferRequest)(nil),      // 39: auth.v1.DismissPasskeyOfferRequest
+	(*DismissPasskeyOfferResponse)(nil),     // 40: auth.v1.DismissPasskeyOfferResponse
+	(*RenamePasskeyRequest)(nil),            // 41: auth.v1.RenamePasskeyRequest
+	(*RenamePasskeyResponse)(nil),           // 42: auth.v1.RenamePasskeyResponse
+	(*RemovePasskeyRequest)(nil),            // 43: auth.v1.RemovePasskeyRequest
+	(*RemovePasskeyResponse)(nil),           // 44: auth.v1.RemovePasskeyResponse
+	(*PasskeySignInBeginRequest)(nil),       // 45: auth.v1.PasskeySignInBeginRequest
+	(*PasskeySignInBeginResponse)(nil),      // 46: auth.v1.PasskeySignInBeginResponse
+	(*PasskeySignInFinishRequest)(nil),      // 47: auth.v1.PasskeySignInFinishRequest
+	(*PasskeySignInFinishResponse)(nil),     // 48: auth.v1.PasskeySignInFinishResponse
+	(*RequestPasskeyRecoveryRequest)(nil),   // 49: auth.v1.RequestPasskeyRecoveryRequest
+	(*RequestPasskeyRecoveryResponse)(nil),  // 50: auth.v1.RequestPasskeyRecoveryResponse
+	(*RedeemPasskeyRecoveryRequest)(nil),    // 51: auth.v1.RedeemPasskeyRecoveryRequest
+	(*RedeemPasskeyRecoveryResponse)(nil),   // 52: auth.v1.RedeemPasskeyRecoveryResponse
 }
 var file_auth_v1_auth_proto_depIdxs = []int32{
 	34, // 0: auth.v1.PasskeyRegisterFinishResponse.passkey:type_name -> auth.v1.Passkey
@@ -2438,38 +2601,42 @@ var file_auth_v1_auth_proto_depIdxs = []int32{
 	30, // 17: auth.v1.AuthService.PasskeyRegisterBegin:input_type -> auth.v1.PasskeyRegisterBeginRequest
 	32, // 18: auth.v1.AuthService.PasskeyRegisterFinish:input_type -> auth.v1.PasskeyRegisterFinishRequest
 	35, // 19: auth.v1.AuthService.ListPasskeys:input_type -> auth.v1.ListPasskeysRequest
-	37, // 20: auth.v1.AuthService.RenamePasskey:input_type -> auth.v1.RenamePasskeyRequest
-	39, // 21: auth.v1.AuthService.RemovePasskey:input_type -> auth.v1.RemovePasskeyRequest
-	41, // 22: auth.v1.AuthService.PasskeySignInBegin:input_type -> auth.v1.PasskeySignInBeginRequest
-	43, // 23: auth.v1.AuthService.PasskeySignInFinish:input_type -> auth.v1.PasskeySignInFinishRequest
-	45, // 24: auth.v1.AuthService.RequestPasskeyRecovery:input_type -> auth.v1.RequestPasskeyRecoveryRequest
-	47, // 25: auth.v1.AuthService.RedeemPasskeyRecovery:input_type -> auth.v1.RedeemPasskeyRecoveryRequest
-	1,  // 26: auth.v1.AuthService.SignIn:output_type -> auth.v1.SignInResponse
-	3,  // 27: auth.v1.AuthService.MFAEnroll:output_type -> auth.v1.MFAEnrollResponse
-	5,  // 28: auth.v1.AuthService.MFAEnrollVerify:output_type -> auth.v1.MFAEnrollVerifyResponse
-	7,  // 29: auth.v1.AuthService.MFAEnrollSkip:output_type -> auth.v1.MFAEnrollSkipResponse
-	11, // 30: auth.v1.AuthService.MFAChallenge:output_type -> auth.v1.MFAChallengeResponse
-	9,  // 31: auth.v1.AuthService.MFAUnenroll:output_type -> auth.v1.MFAUnenrollResponse
-	13, // 32: auth.v1.AuthService.ForgotPassword:output_type -> auth.v1.ForgotPasswordResponse
-	15, // 33: auth.v1.AuthService.ExchangeToken:output_type -> auth.v1.ExchangeTokenResponse
-	17, // 34: auth.v1.AuthService.UpdatePassword:output_type -> auth.v1.UpdatePasswordResponse
-	19, // 35: auth.v1.AuthService.SignOut:output_type -> auth.v1.SignOutResponse
-	21, // 36: auth.v1.AuthService.GetCurrentUser:output_type -> auth.v1.GetCurrentUserResponse
-	27, // 37: auth.v1.AuthService.ResetPassword:output_type -> auth.v1.ResetPasswordResponse
-	29, // 38: auth.v1.AuthService.RegenerateRecoveryCodes:output_type -> auth.v1.RegenerateRecoveryCodesResponse
-	25, // 39: auth.v1.AuthService.SetTabPins:output_type -> auth.v1.SetTabPinsResponse
-	23, // 40: auth.v1.AuthService.RecordAppOpen:output_type -> auth.v1.RecordAppOpenResponse
-	31, // 41: auth.v1.AuthService.PasskeyRegisterBegin:output_type -> auth.v1.PasskeyRegisterBeginResponse
-	33, // 42: auth.v1.AuthService.PasskeyRegisterFinish:output_type -> auth.v1.PasskeyRegisterFinishResponse
-	36, // 43: auth.v1.AuthService.ListPasskeys:output_type -> auth.v1.ListPasskeysResponse
-	38, // 44: auth.v1.AuthService.RenamePasskey:output_type -> auth.v1.RenamePasskeyResponse
-	40, // 45: auth.v1.AuthService.RemovePasskey:output_type -> auth.v1.RemovePasskeyResponse
-	42, // 46: auth.v1.AuthService.PasskeySignInBegin:output_type -> auth.v1.PasskeySignInBeginResponse
-	44, // 47: auth.v1.AuthService.PasskeySignInFinish:output_type -> auth.v1.PasskeySignInFinishResponse
-	46, // 48: auth.v1.AuthService.RequestPasskeyRecovery:output_type -> auth.v1.RequestPasskeyRecoveryResponse
-	48, // 49: auth.v1.AuthService.RedeemPasskeyRecovery:output_type -> auth.v1.RedeemPasskeyRecoveryResponse
-	26, // [26:50] is the sub-list for method output_type
-	2,  // [2:26] is the sub-list for method input_type
+	41, // 20: auth.v1.AuthService.RenamePasskey:input_type -> auth.v1.RenamePasskeyRequest
+	43, // 21: auth.v1.AuthService.RemovePasskey:input_type -> auth.v1.RemovePasskeyRequest
+	37, // 22: auth.v1.AuthService.GetPasskeyOffer:input_type -> auth.v1.GetPasskeyOfferRequest
+	39, // 23: auth.v1.AuthService.DismissPasskeyOffer:input_type -> auth.v1.DismissPasskeyOfferRequest
+	45, // 24: auth.v1.AuthService.PasskeySignInBegin:input_type -> auth.v1.PasskeySignInBeginRequest
+	47, // 25: auth.v1.AuthService.PasskeySignInFinish:input_type -> auth.v1.PasskeySignInFinishRequest
+	49, // 26: auth.v1.AuthService.RequestPasskeyRecovery:input_type -> auth.v1.RequestPasskeyRecoveryRequest
+	51, // 27: auth.v1.AuthService.RedeemPasskeyRecovery:input_type -> auth.v1.RedeemPasskeyRecoveryRequest
+	1,  // 28: auth.v1.AuthService.SignIn:output_type -> auth.v1.SignInResponse
+	3,  // 29: auth.v1.AuthService.MFAEnroll:output_type -> auth.v1.MFAEnrollResponse
+	5,  // 30: auth.v1.AuthService.MFAEnrollVerify:output_type -> auth.v1.MFAEnrollVerifyResponse
+	7,  // 31: auth.v1.AuthService.MFAEnrollSkip:output_type -> auth.v1.MFAEnrollSkipResponse
+	11, // 32: auth.v1.AuthService.MFAChallenge:output_type -> auth.v1.MFAChallengeResponse
+	9,  // 33: auth.v1.AuthService.MFAUnenroll:output_type -> auth.v1.MFAUnenrollResponse
+	13, // 34: auth.v1.AuthService.ForgotPassword:output_type -> auth.v1.ForgotPasswordResponse
+	15, // 35: auth.v1.AuthService.ExchangeToken:output_type -> auth.v1.ExchangeTokenResponse
+	17, // 36: auth.v1.AuthService.UpdatePassword:output_type -> auth.v1.UpdatePasswordResponse
+	19, // 37: auth.v1.AuthService.SignOut:output_type -> auth.v1.SignOutResponse
+	21, // 38: auth.v1.AuthService.GetCurrentUser:output_type -> auth.v1.GetCurrentUserResponse
+	27, // 39: auth.v1.AuthService.ResetPassword:output_type -> auth.v1.ResetPasswordResponse
+	29, // 40: auth.v1.AuthService.RegenerateRecoveryCodes:output_type -> auth.v1.RegenerateRecoveryCodesResponse
+	25, // 41: auth.v1.AuthService.SetTabPins:output_type -> auth.v1.SetTabPinsResponse
+	23, // 42: auth.v1.AuthService.RecordAppOpen:output_type -> auth.v1.RecordAppOpenResponse
+	31, // 43: auth.v1.AuthService.PasskeyRegisterBegin:output_type -> auth.v1.PasskeyRegisterBeginResponse
+	33, // 44: auth.v1.AuthService.PasskeyRegisterFinish:output_type -> auth.v1.PasskeyRegisterFinishResponse
+	36, // 45: auth.v1.AuthService.ListPasskeys:output_type -> auth.v1.ListPasskeysResponse
+	42, // 46: auth.v1.AuthService.RenamePasskey:output_type -> auth.v1.RenamePasskeyResponse
+	44, // 47: auth.v1.AuthService.RemovePasskey:output_type -> auth.v1.RemovePasskeyResponse
+	38, // 48: auth.v1.AuthService.GetPasskeyOffer:output_type -> auth.v1.GetPasskeyOfferResponse
+	40, // 49: auth.v1.AuthService.DismissPasskeyOffer:output_type -> auth.v1.DismissPasskeyOfferResponse
+	46, // 50: auth.v1.AuthService.PasskeySignInBegin:output_type -> auth.v1.PasskeySignInBeginResponse
+	48, // 51: auth.v1.AuthService.PasskeySignInFinish:output_type -> auth.v1.PasskeySignInFinishResponse
+	50, // 52: auth.v1.AuthService.RequestPasskeyRecovery:output_type -> auth.v1.RequestPasskeyRecoveryResponse
+	52, // 53: auth.v1.AuthService.RedeemPasskeyRecovery:output_type -> auth.v1.RedeemPasskeyRecoveryResponse
+	28, // [28:54] is the sub-list for method output_type
+	2,  // [2:28] is the sub-list for method input_type
 	2,  // [2:2] is the sub-list for extension type_name
 	2,  // [2:2] is the sub-list for extension extendee
 	0,  // [0:2] is the sub-list for field type_name
@@ -2486,7 +2653,7 @@ func file_auth_v1_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_auth_v1_auth_proto_rawDesc), len(file_auth_v1_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   49,
+			NumMessages:   53,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

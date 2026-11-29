@@ -343,6 +343,58 @@ func TestPasskeys_FinishWithoutBegin(t *testing.T) {
 
 const passkeyRecent = 5 * time.Minute
 
+func TestPasskeyOffer_SnoozeAndDismissalCap(t *testing.T) {
+	service, userID, token := signedInToken(t)
+	db := testhelper.ConnectTestDB(testhelper.NewTestConfig().DBDsn)
+	t.Cleanup(db.Close)
+
+	offer, err := service.ShouldOfferPasskey(t.Context(), token)
+	require.NoError(t, err)
+	assert.True(t, offer)
+
+	require.NoError(t, service.DismissPasskeyOffer(t.Context(), token))
+	offer, err = service.ShouldOfferPasskey(t.Context(), token)
+	require.NoError(t, err)
+	assert.False(t, offer, "snoozed")
+
+	// An elapsed snooze offers again until the third dismissal.
+	expire := func() {
+		t.Helper()
+		_, execErr := db.Exec(t.Context(), `
+			UPDATE auth.users SET passkey_offer_snoozed_until = now() - interval '1 minute'
+			WHERE id = $1`, userID)
+		require.NoError(t, execErr)
+	}
+	expire()
+	offer, err = service.ShouldOfferPasskey(t.Context(), token)
+	require.NoError(t, err)
+	assert.True(t, offer)
+
+	require.NoError(t, service.DismissPasskeyOffer(t.Context(), token))
+	expire()
+	require.NoError(t, service.DismissPasskeyOffer(t.Context(), token))
+	expire()
+	offer, err = service.ShouldOfferPasskey(t.Context(), token)
+	require.NoError(t, err)
+	assert.False(t, offer, "three dismissals end the offer")
+}
+
+func TestPasskeyOffer_NotOfferedWithAPasskey(t *testing.T) {
+	service, _, token := signedInToken(t)
+	addPasskey(t, service, token, "Laptop")
+
+	offer, err := service.ShouldOfferPasskey(t.Context(), token)
+	require.NoError(t, err)
+	assert.False(t, offer)
+}
+
+func TestPasskeyOffer_RequireSession(t *testing.T) {
+	service, _ := newTestService(t)
+	_, err := service.ShouldOfferPasskey(t.Context(), "garbage")
+	require.Error(t, err)
+	require.Error(t, service.DismissPasskeyOffer(t.Context(), "garbage"))
+}
+
 func TestPasskeys_EmptyNameFallsBackToUserAgent(t *testing.T) {
 	service, _, token := signedInToken(t)
 	options, err := service.BeginPasskeyRegistration(t.Context(), token)
