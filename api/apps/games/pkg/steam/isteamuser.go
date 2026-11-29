@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 )
 
 type Achievement struct {
@@ -126,7 +127,29 @@ func (client client) GetSchemaForGame(
 		return nil, err
 	}
 
+	achievements := getSchemaForGameResponse.Game.AvailableGameStats.Achievements
+	for i := range achievements {
+		achievements[i].Icon = rewriteIconURL(achievements[i].Icon)
+		achievements[i].IconGray = rewriteIconURL(achievements[i].IconGray)
+	}
+
 	return &getSchemaForGameResponse, nil
+}
+
+const (
+	legacyIconPrefix = "https://steamcdn-a.akamaihd.net/" +
+		"steamcommunity/public/images/apps/"
+	iconPrefix = "https://shared.fastly.steamstatic.com/" +
+		"community_assets/images/apps/"
+)
+
+// rewriteIconURL moves an achievement icon off the legacy CDN path, which
+// still serves only older icons.
+func rewriteIconURL(url string) string {
+	if rest, ok := strings.CutPrefix(url, legacyIconPrefix); ok {
+		return iconPrefix + rest
+	}
+	return url
 }
 
 type GlobalAchievementPercent struct {
