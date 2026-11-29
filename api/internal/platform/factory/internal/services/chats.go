@@ -38,7 +38,8 @@ type ChatService struct {
 	askPoll time.Duration
 }
 
-// StartChat is what a new session needs; TaskID is uuid.Nil for none.
+// StartChat is what a new session needs; RepoID and TaskID are uuid.Nil for none,
+// and a task needs its repo.
 type StartChat struct {
 	RepoID   uuid.UUID
 	TaskID   uuid.UUID
@@ -68,27 +69,34 @@ func (s *ChatService) Start(
 	if !in.Harness.Valid() {
 		return nil, badRequest("invalid harness")
 	}
-	repo, err := s.repos.Get(ctx, in.RepoID)
-	if err != nil {
-		return nil, err
+	repoID := uuid.Nil
+	if in.RepoID != uuid.Nil {
+		repo, repoErr := s.repos.Get(ctx, in.RepoID)
+		if repoErr != nil {
+			return nil, repoErr
+		}
+		repoID = repo.ID
 	}
 	branch := "agent/chat-" + uuid.NewString()[:8]
 	if in.TaskID != uuid.Nil {
+		if repoID == uuid.Nil {
+			return nil, badRequest("a task needs its repo")
+		}
 		task, taskErr := s.tasks.Get(ctx, in.TaskID)
 		if taskErr != nil {
 			return nil, taskErr
 		}
-		if task.RepoID != repo.ID {
+		if task.RepoID != repoID {
 			return nil, badRequest("the task belongs to another repo")
 		}
 		branch = branchFor(task)
 	}
-	if err = s.requireOnline(ctx, in.RunnerID); err != nil {
+	if err := s.requireOnline(ctx, in.RunnerID); err != nil {
 		return nil, err
 	}
 
 	session, err := s.chats.Start(ctx, models.ChatSession{
-		ID: uuid.Nil, RepoID: repo.ID, TaskID: in.TaskID, Harness: in.Harness,
+		ID: uuid.Nil, RepoID: repoID, TaskID: in.TaskID, Harness: in.Harness,
 		RunnerID: in.RunnerID, JobID: uuid.Nil, State: "", Branch: branch,
 		Report: "", LastMessage: "", NextHarness: "", LimitResets: nil,
 		LastSeq: 0, CreatedBy: "", CreatedAt: time.Time{},
@@ -96,6 +104,46 @@ func (s *ChatService) Start(
 	}, actor.String())
 	if errors.Is(err, database.ErrResourceConflict) {
 		return nil, conflict("the runner is already running as many jobs as it allows")
+	}
+	return session, err
+}
+
+// AttachRepo gives an open chat that has no repo its repo, and tells the runner
+// and the web with a repo_attached event naming it.
+func (s *ChatService) AttachRepo(
+	ctx context.Context,
+	actor models.Actor,
+	id, repoID uuid.UUID,
+) (*models.ChatSession, error) {
+	if err := requireChatActor(actor); err != nil {
+		return nil, err
+	}
+	repo, err := s.repos.Get(ctx, repoID)
+	if err != nil {
+		return nil, err
+	}
+	// Not found stays distinct from a session that cannot take a repo.
+	session, err := s.chats.Get(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if session.State == models.ChatStopped {
+		return nil, conflict("the session has already stopped")
+	}
+	if session.RepoID != uuid.Nil {
+		return nil, conflict("the session already has a repo")
+	}
+	payload, err := json.Marshal(map[string]string{
+		"repo_id": repo.ID.String(), "owner": repo.Owner, "name": repo.Name,
+	})
+	if err != nil {
+		return nil, err
+	}
+	session, err = s.chats.AttachRepo(ctx, id, repo.ID, models.ChatEventInput{
+		Kind: models.ChatEventRepoAttached, Payload: string(payload),
+	})
+	if errors.Is(err, database.ErrResourceConflict) {
+		return nil, conflict("the session is closed or already has a repo")
 	}
 	return session, err
 }
@@ -453,6 +501,7 @@ func cleanChatEvents(
 		case e.Kind == models.ChatEventMessage || e.Kind == models.ChatEventAnswer ||
 			e.Kind == models.ChatEventStopped || e.Kind == models.ChatEventAsk ||
 			e.Kind == models.ChatEventSwitchRequest ||
+			e.Kind == models.ChatEventRepoAttached ||
 			e.Kind == models.ChatEventAskAnswer:
 			return nil, badRequest("the kind " + e.Kind + " is reserved")
 		}
