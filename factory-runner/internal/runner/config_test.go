@@ -203,6 +203,11 @@ func TestOnLimitDefaultsToWaitAndAcceptsOnlyKnownChoices(t *testing.T) {
 	require.NoError(t, cfg.SetOnLimit(runner.OnLimitFallback))
 	assert.Equal(t, runner.OnLimitFallback, cfg.EffectiveOnLimit())
 
+	require.NoError(t, cfg.SetOnLimit(runner.OnLimitRoutines))
+	assert.Equal(t, runner.OnLimitRoutines, cfg.EffectiveOnLimit())
+	require.Error(t, cfg.SetFallbackModel(runner.ClearFallbackModel))
+	require.NoError(t, cfg.SetOnLimit(runner.OnLimitFallback))
+
 	require.Error(t, cfg.SetOnLimit("never"))
 	assert.Equal(t, runner.OnLimitFallback, cfg.EffectiveOnLimit())
 

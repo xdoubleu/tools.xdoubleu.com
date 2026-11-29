@@ -230,8 +230,8 @@ type JobRunner struct {
 	Activity *Activity
 	// Sessions runs a Claude job's attempts through wardcase's session API; nil
 	// runs them in the job's own VM session. OnLimit says what a usage limit does:
-	// OnLimitFallback or OnLimitWait, and the OpenRouter model id it falls back to;
-	// nil waits.
+	// OnLimitFallback, OnLimitRoutines or OnLimitWait, and the OpenRouter model
+	// id it falls back to; nil waits.
 	Sessions func(session.Options) SessionAPI
 	OnLimit  func() (policy, model string)
 	// DataDir holds <DataDir>/jobs/<job id>/{clone,outcome}.
