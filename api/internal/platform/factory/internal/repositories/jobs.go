@@ -470,3 +470,31 @@ func (r *JobsRepository) RecordTimings(
 	}
 	return nil
 }
+
+// SucceededSince lists the succeeded task jobs of a repo that started after
+// since, oldest first.
+func (r *JobsRepository) SucceededSince(
+	ctx context.Context,
+	repoID uuid.UUID,
+	since time.Time,
+) ([]models.Job, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT `+jobColumns+` FROM factory.jobs
+		WHERE repo_id = $1 AND kind = 'task' AND status = 'succeeded'
+			AND task_id IS NOT NULL AND started_at > $2
+		ORDER BY started_at LIMIT 20`, repoID, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := []models.Job{}
+	for rows.Next() {
+		j, scanErr := scanJob(rows)
+		if scanErr != nil {
+			return nil, scanErr
+		}
+		out = append(out, *j)
+	}
+	return out, rows.Err()
+}
