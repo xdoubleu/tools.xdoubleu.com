@@ -187,3 +187,28 @@ export function usePasskeySignIn() {
     })
   }
 }
+
+/** Emails a one-time link that verifies an address for a new account. Always succeeds for a well-formed request, known email or not. */
+export function useRequestSignUp() {
+  const client = createServiceClient(AuthService)
+  return (email: string) => client.requestSignUp({ email })
+}
+
+/** Opens the emailed link: the api sets a restricted session that can only finish the sign-up, and returns the verified email. */
+export function useRedeemSignUp() {
+  const client = createServiceClient(AuthService)
+  return async (token: string) => (await client.redeemSignUp({ token })).email
+}
+
+/** Creates the account: the server's challenge, the authenticator prompt, then the server's verification, which signs in. */
+export function useSignUp() {
+  const client = createServiceClient(AuthService)
+  return async () => {
+    const { optionsJson } = await client.signUpBegin({})
+    const credential = await navigator.credentials.create({
+      publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(JSON.parse(optionsJson))
+    })
+    if (!(credential instanceof PublicKeyCredential)) throw new Error('No passkey was created.')
+    await client.signUpFinish({ credentialJson: JSON.stringify(credential.toJSON()) })
+  }
+}

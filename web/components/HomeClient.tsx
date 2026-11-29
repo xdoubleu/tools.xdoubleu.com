@@ -57,6 +57,7 @@ export default function HomeClient() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(true)
+  const [showPassword, setShowPassword] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [signInError, setSignInError] = useState<string | null>(null)
   const [mfaCode, setMfaCode] = useState('')
@@ -188,6 +189,10 @@ export default function HomeClient() {
     }
   }
 
+  // Without passkey support the password form is the only way in, so it is never hidden.
+  const passkeyFirst = passkeySignInSupported()
+  const passwordShown = showPassword || !passkeyFirst
+
   if (authState === 'loading') {
     return <LoadingState />
   }
@@ -251,50 +256,83 @@ export default function HomeClient() {
             />
           </Field>
 
-          <div>
-            <Field label="Password" htmlFor="password">
-              <Input
-                id="password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </Field>
-            <div className="mt-2 flex flex-wrap justify-end gap-x-2">
-              <Button asChild variant="link">
-                <Link href="/auth/forgot-password">Forgot password?</Link>
-              </Button>
-              <Button asChild variant="link">
-                <Link href="/auth/recover">Can&apos;t sign in?</Link>
-              </Button>
-            </div>
-          </div>
-
-          <Checkbox
-            id="rememberMe"
-            label="Remember me"
-            checked={rememberMe}
-            onChange={(e) => setRememberMe(e.target.checked)}
-          />
-
-          {signInError && <Alert tone="danger">{signInError}</Alert>}
-
-          <Button type="submit" disabled={submitting} className="w-full">
-            {submitting ? 'Signing in…' : 'Sign in'}
-          </Button>
-          {passkeySignInSupported() && (
+          {passkeyFirst && (
             <Button
               type="button"
-              variant="secondary"
               onClick={handlePasskeySignIn}
               disabled={submitting}
               className="w-full"
             >
-              Sign in with a passkey
+              {submitting ? 'Signing in…' : 'Sign in with a passkey'}
             </Button>
           )}
+
+          {passwordShown ? (
+            <>
+              <div>
+                <Field label="Password" htmlFor="password">
+                  <Input
+                    id="password"
+                    type="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                </Field>
+                <div className="mt-2 flex flex-wrap justify-end gap-x-2">
+                  <Button asChild variant="link">
+                    <Link href="/auth/forgot-password">Forgot password?</Link>
+                  </Button>
+                </div>
+              </div>
+
+              <Checkbox
+                id="rememberMe"
+                label="Remember me"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+              />
+
+              {signInError && <Alert tone="danger">{signInError}</Alert>}
+
+              <Button
+                type="submit"
+                variant={passkeyFirst ? 'secondary' : 'default'}
+                disabled={submitting}
+                className="w-full"
+              >
+                {submitting ? 'Signing in…' : 'Sign in'}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Checkbox
+                id="rememberMe"
+                label="Remember me"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+              />
+              {signInError && <Alert tone="danger">{signInError}</Alert>}
+              <Button
+                type="button"
+                variant="link"
+                className="w-full"
+                onClick={() => setShowPassword(true)}
+              >
+                Use a password
+              </Button>
+            </>
+          )}
+
+          <div className="flex flex-wrap justify-center gap-x-2">
+            <Button asChild variant="link">
+              <Link href="/auth/recover">Can&apos;t sign in?</Link>
+            </Button>
+            <Button asChild variant="link">
+              <Link href="/auth/sign-up">Create an account</Link>
+            </Button>
+          </div>
         </form>
       </Card>
     </PageContainer>

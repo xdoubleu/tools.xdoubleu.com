@@ -561,6 +561,26 @@ describe('HomeClient', () => {
       expect(screen.queryByRole('button', { name: /passkey/i })).not.toBeInTheDocument()
     })
 
+    it('makes the passkey button primary and hides the password form behind "Use a password"', async () => {
+      signedOut()
+      mockPasskeySupported.mockReturnValue(true)
+      render(<HomeClient />)
+
+      expect(await screen.findByRole('button', { name: 'Sign in with a passkey' })).toBeEnabled()
+      expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
+      expect(screen.getByLabelText('Email')).toHaveAttribute('autocomplete', 'username webauthn')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Use a password' }))
+
+      expect(screen.getByLabelText('Password')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Use a password' })).not.toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /Create an account/ })).toHaveAttribute(
+        'href',
+        '/auth/sign-up'
+      )
+    })
+
     it('signs in from the button with the remember-me choice', async () => {
       signedOut()
       mockPasskeySupported.mockReturnValue(true)
