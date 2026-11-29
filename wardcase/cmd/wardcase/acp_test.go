@@ -62,7 +62,7 @@ func acpRunner(t *testing.T, agent *acptest.Agent, notes io.Writer) *ward.Runner
 	t.Helper()
 	return &ward.Runner{
 		Box: agentBox{agent: agent}, Secrets: memSecrets{ward.SecretOpenRouter: "or"},
-		Config: ward.Config{
+		Config: ward.Config{Provider: nil, Harness: nil,
 			Order: []string{ward.OpenCode}, Overflow: ward.OverflowOff,
 			OpenCode: ward.OpenCodeConfig{Model: "vendor/model"}, MCP: nil, Credential: nil,
 			Marketplace: nil,

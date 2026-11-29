@@ -230,6 +230,11 @@ type JobStore interface {
 		id uuid.UUID,
 		channel, ts string,
 	) error
+	SucceededSince(
+		ctx context.Context,
+		repoID uuid.UUID,
+		since time.Time,
+	) ([]models.Job, error)
 	WithOpenPullRequest(
 		ctx context.Context,
 		limit int,

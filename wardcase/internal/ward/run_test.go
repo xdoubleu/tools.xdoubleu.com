@@ -144,7 +144,7 @@ func newFixture(t *testing.T, overflow string, answer bool) *fixture {
 		Secrets: memSecrets{
 			ward.SecretAnthropic: "oat-token", ward.SecretOpenRouter: "or-key",
 		},
-		Config: ward.Config{
+		Config: ward.Config{Provider: nil, Harness: nil,
 			Order: []string{"claude", "opencode"}, Overflow: overflow,
 			OpenCode: ward.OpenCodeConfig{Model: "vendor/model"}, MCP: nil, Credential: nil,
 			Marketplace: nil,
@@ -563,4 +563,64 @@ func TestAnOpenCodeLimitOverflowsToGemini(t *testing.T) {
 	assert.Equal(t, 0, code)
 	require.Len(t, f.box.runs, 2)
 	assert.Equal(t, "gemini", filepath.Base(f.box.runs[1].spec.SessionDir))
+}
+
+func TestAHarnessResolvesItsSecretByItsProvider(t *testing.T) {
+	f := newFixture(t, ward.OverflowOff, false)
+	f.r.Config.Provider = []ward.ProviderConfig{{
+		Name: "together", Kind: ward.KindOpenAICompatible,
+		URL: "https://api.together.example", KeyHeader: "",
+	}}
+	f.r.Config.Harness = map[string]ward.HarnessConfig{
+		"opencode": {Provider: "together", Model: "vendor/model"},
+	}
+	f.r.Config.OpenCode.Model = ""
+	f.r.Secrets = memSecrets{"together": "tk"}
+	var got vm.EgressConfig
+	var gotKey string
+	f.r.NewProxy = func(cfg vm.EgressConfig) (vm.ProxyListener, error) {
+		got = cfg
+		gotKey, _ = cfg.Providers[0].Key()
+		return vm.NewEgressProxy(cfg)
+	}
+	_, err := f.r.Run(context.Background(),
+		ward.Request{
+			Dir: "/w", Harness: "opencode", Args: nil, Print: false,
+			InPlace: true,
+		})
+	require.NoError(t, err)
+	require.Len(t, got.Providers, 1)
+	assert.Equal(t, "together", got.Providers[0].Name)
+	assert.Equal(t, "tk", gotKey)
+	assert.Equal(t, "https://api.together.example", got.OpenRouter)
+}
+
+func TestClaudesProviderRouteCarriesNoKey(t *testing.T) {
+	f := newFixture(t, ward.OverflowOff, false)
+	var got vm.EgressConfig
+	f.r.NewProxy = func(cfg vm.EgressConfig) (vm.ProxyListener, error) {
+		got = cfg
+		return vm.NewEgressProxy(cfg)
+	}
+	_, err := f.r.Run(context.Background(),
+		ward.Request{
+			Dir: "/w", Harness: "claude", Args: nil, Print: false,
+			InPlace: true,
+		})
+	require.NoError(t, err)
+	require.Len(t, got.Providers, 1)
+	assert.Nil(t, got.Providers[0].Key)
+}
+
+func TestAnUnknownProviderFailsTheRun(t *testing.T) {
+	f := newFixture(t, ward.OverflowOff, false)
+	f.r.Config.Harness = map[string]ward.HarnessConfig{
+		"codex": {Provider: "nope", Model: ""},
+	}
+	_, err := f.r.Run(context.Background(),
+		ward.Request{
+			Dir: "/w", Harness: "codex", Args: nil, Print: false,
+			InPlace: true,
+		})
+	require.ErrorContains(t, err, "unknown provider")
 }

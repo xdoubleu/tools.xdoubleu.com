@@ -165,8 +165,9 @@ func countBy(jobs []models.Job, author string) int {
 
 // ReconcileBoard moves the tasks the board shows wrongly: an In progress task
 // with no job, untouched for a while, to where its work stands (a parked one to
-// Backlog), and a Needs you or In review task whose pull request merged to
-// Testing. It returns how many moved; one failing task doesn't stop the others.
+// Backlog), a Needs you or In review task whose pull request merged to
+// Testing, and a Testing task its automation has proven to Done. It returns
+// how many moved; one failing task doesn't stop the others.
 func (s *JobService) ReconcileBoard(ctx context.Context) (int, error) {
 	all, err := s.tasks.List(ctx, "")
 	if err != nil {
@@ -184,8 +185,10 @@ func (s *JobService) ReconcileBoard(ctx context.Context) (int, error) {
 			did, err = s.reconcileNeedsYou(ctx, t)
 		case models.StatusInReview:
 			did, err = s.reconcileInReview(ctx, t)
+		case models.StatusTesting:
+			did, err = s.reconcileTesting(ctx, t)
 		case models.StatusBacklog, models.StatusWaiting, models.StatusReady,
-			models.StatusTesting, models.StatusDone:
+			models.StatusDone:
 			continue
 		}
 		if err != nil {
