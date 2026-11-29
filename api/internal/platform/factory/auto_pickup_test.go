@@ -395,3 +395,47 @@ func TestATaskSaysWhetherItsTextIsApprovedForPickup(t *testing.T) {
 	inList, inGet = approved(task)
 	assert.True(t, inList && inGet, "the Ready move approves an agent's text")
 }
+
+// lingerIn records a lingering armed pull request of the seeded repo, with the
+// head a fix job failed at ("" for none).
+func lingerIn(t *testing.T, head, failed string) {
+	t.Helper()
+	_, err := testDB.Exec(context.Background(), `
+		INSERT INTO factory.lingering_pull_requests
+			(url, repo_id, number, branch, head_sha, lingering, reason, failed_head_sha)
+		VALUES ('https://example.test/pull/7001', $1, 7001, 'b', $2, true,
+			'ci_failed', $3)
+		ON CONFLICT (url) DO UPDATE SET head_sha = $2, failed_head_sha = $3`,
+		seededRepoID(t), head, failed)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, cleanErr := testDB.Exec(context.Background(),
+			`DELETE FROM factory.lingering_pull_requests WHERE number = 7001`)
+		require.NoError(t, cleanErr)
+	})
+}
+
+func TestALingeringPullRequestHoldsBackPickupUntilItIsGivenUpOn(t *testing.T) {
+	env := browserJobEnv(t)
+	autoPickup(t, true)
+	task := env.newTask(t, "waits for the pull request")
+	env.ready(t, task.Id)
+
+	lingerIn(t, "h1", "")
+	assert.Nil(t, env.claim(t), "a lingering pull request holds the repo back")
+
+	lingerIn(t, "h1", "h1")
+	claimed := env.claim(t)
+	require.NotNil(t, claimed, "a pull request given up on no longer holds it")
+	assert.Equal(t, task.Id, claimed.TaskId)
+}
+
+func TestAGivenUpPullRequestHoldsBackPickupAgainOnceItsHeadChanges(t *testing.T) {
+	env := browserJobEnv(t)
+	autoPickup(t, true)
+	task := env.newTask(t, "waits for the new head")
+	env.ready(t, task.Id)
+
+	lingerIn(t, "h2", "h1")
+	assert.Nil(t, env.claim(t))
+}

@@ -27,6 +27,9 @@ a job watches its own PR only while it runs.
 - **A fix job per lingering PR** (later slices): it merges the base into the
   branch or fixes the red check, on the PR's own branch, once per head. A head a
   fix job already failed at is not retried; the PR goes to the owner instead.
+- **Auto pickup waits on a lingering PR.** `pickUp` queues no new Ready task for a
+  repo with a lingering PR that has no failed fix at its head; unblock jobs and
+  chats are not gated. A PR given up on is ignored until its head changes.
 
 ## Alternatives considered
 
