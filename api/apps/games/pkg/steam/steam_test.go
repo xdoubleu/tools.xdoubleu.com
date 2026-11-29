@@ -252,3 +252,30 @@ func newWishlistClient(t *testing.T) steam.WishlistClient {
 	require.True(t, ok)
 	return client
 }
+
+func TestGetArchivedAchievements(t *testing.T) {
+	cleanup := mockSteamServer(t, func(w http.ResponseWriter, r *http.Request) {
+		assert.Contains(t, r.URL.Path, "IPlayerService/GetGameAchievements/v1")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"response":{"achievements":[
+			{"internal_name":"A","archived":false},
+			{"internal_name":"B","archived":true}]}}`))
+	})
+	defer cleanup()
+
+	client := steam.New(logging.NewNopLogger(), "test-key")
+	archived, err := client.GetArchivedAchievements(context.Background(), 440)
+	require.NoError(t, err)
+	assert.Equal(t, map[string]bool{"B": true}, archived)
+}
+
+func TestGetArchivedAchievementsInvalidJSON(t *testing.T) {
+	cleanup := mockSteamServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`not-valid-json`))
+	})
+	defer cleanup()
+
+	client := steam.New(logging.NewNopLogger(), "test-key")
+	_, err := client.GetArchivedAchievements(context.Background(), 440)
+	require.Error(t, err)
+}
