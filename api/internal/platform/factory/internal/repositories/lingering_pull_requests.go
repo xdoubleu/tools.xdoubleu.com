@@ -56,8 +56,8 @@ func (r *LingeringPullRequestsRepository) Tried(
 	repoID uuid.UUID,
 ) (map[string]string, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT url, failed_head_sha FROM factory.lingering_pull_requests
-		WHERE repo_id = $1 AND failed_head_sha <> ''`, repoID)
+		SELECT url, tried_head_sha FROM factory.lingering_pull_requests
+		WHERE repo_id = $1 AND tried_head_sha <> ''`, repoID)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
@@ -75,6 +75,17 @@ func (r *LingeringPullRequestsRepository) Tried(
 
 // MarkTried records the head a fix job was queued at.
 func (r *LingeringPullRequestsRepository) MarkTried(
+	ctx context.Context,
+	url, head string,
+) error {
+	_, err := r.db.Exec(ctx, `
+		UPDATE factory.lingering_pull_requests SET tried_head_sha = $2
+		WHERE url = $1`, url, head)
+	return postgres.PgxErrorToHTTPError(err)
+}
+
+// MarkFailed records the head a fix job was given up at.
+func (r *LingeringPullRequestsRepository) MarkFailed(
 	ctx context.Context,
 	url, head string,
 ) error {

@@ -131,6 +131,9 @@ func (s *JobService) giveUpLingering(
 	if last != nil && !last.Status.Finished() {
 		return nil
 	}
+	if err = s.lingering.MarkFailed(ctx, p.URL, p.HeadSHA); err != nil {
+		return err
+	}
 	key := lingeringAlertKey(p)
 	existing, err := s.tasks.Find(ctx, models.TaskFilter{
 		Query: key, Status: "", RepoID: nil, Label: routineFoundLabel,

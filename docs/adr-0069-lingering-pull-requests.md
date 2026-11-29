@@ -31,7 +31,11 @@ a job watches its own PR only while it runs.
   Other authors are left alone, so the push rule never widens beyond those four.
 - **Give-up.** A task's PR still lingering at the head a fix job already ran at moves
   the task to Needs you. Any other PR still lingering at the head a repair was
-  queued at, once that job has ended, gets one `routine-found` task.
+  queued at (`tried_head_sha`), once that job has ended, is marked failed at that head
+  and gets one `routine-found` task.
+- **Auto pickup waits on a lingering PR.** `pickUp` queues no new Ready task for a
+  repo with a lingering PR that has no failed fix at its head; unblock jobs and
+  chats are not gated. A PR given up on is ignored until its head changes.
 
 ## Alternatives considered
 

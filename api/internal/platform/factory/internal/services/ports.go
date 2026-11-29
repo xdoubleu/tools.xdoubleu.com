@@ -317,6 +317,10 @@ type LingeringPullRequestStore interface {
 		ctx context.Context,
 		url, head string,
 	) error
+	MarkFailed(
+		ctx context.Context,
+		url, head string,
+	) error
 }
 
 // RoutineStore is the storage of scheduled routines.

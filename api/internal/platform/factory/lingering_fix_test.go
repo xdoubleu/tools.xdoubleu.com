@@ -68,7 +68,12 @@ func TestARedPullRequestOfAPushableAuthorQueuesARepairScopedToItsHead(t *testing
 	require.Len(t, jobs, 1, "a job already queued is not doubled")
 	assert.Equal(t, "lingering:"+url+"@h1", jobs[0].alertKey)
 	assert.Contains(t, jobs[0].alertContext, `"reason":"ci_failed"`)
-	assert.Equal(t, "h1", lingerRows(t)[url].failed)
+	assert.Empty(t, lingerRows(t)[url].failed, "queued, not yet failed")
+	var tried string
+	require.NoError(t, testDB.QueryRow(context.Background(),
+		`SELECT tried_head_sha FROM factory.lingering_pull_requests WHERE url = $1`,
+		url).Scan(&tried))
+	assert.Equal(t, "h1", tried)
 }
 
 func TestAPullRequestOfAnyOtherAuthorIsLeftAlone(t *testing.T) {
@@ -113,6 +118,7 @@ func TestARepairThatLeavesTheSameHeadFilesOneRoutineFoundTask(t *testing.T) {
 		WHERE 'routine-found' = ANY(labels) AND body LIKE '%' || $1 || '%'`,
 		url).Scan(&n))
 	assert.Equal(t, 1, n)
+	assert.Equal(t, "h1", lingerRows(t)[url].failed)
 	assert.Len(t, repairJobs(t), 1, "no second repair at the same head")
 }
 
