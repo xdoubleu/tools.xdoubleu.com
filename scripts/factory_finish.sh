@@ -23,7 +23,14 @@ exec 3>&2 # live progress markers; gate output itself is buffered per group
 started=$SECONDS
 # The sandbox host's file table is shared and occasionally exhausted, failing a
 # gate with a transient error that passes on rerun: retry on that signature only.
-transient='too many open files|could not spawn|posix_spawn'
+transient='too many open files|could not spawn|posix_spawn|go-build/[0-9a-f]{2}/[^ ]*: no such file'
+# Names the biggest fd holders (the file table is system-wide, so a ulimit does not help).
+fd_holders() {
+	awk '{printf "file-nr: open=%s max=%s\n", $1, $3}' /proc/sys/fs/file-nr 2>/dev/null
+	for p in /proc/[0-9]*; do
+		echo "$(ls "$p/fd" 2>/dev/null | wc -l) $(tr '\0' ' ' <"$p/cmdline" 2>/dev/null | cut -c1-100)"
+	done | sort -rn | head -5
+}
 run() { # run <gate> <dir> <cmd...>; records "gate result seconds" in $rd/results
 	local gate=$1 dir=$2 out attempt t0=$SECONDS result=fail
 	shift 2
@@ -36,6 +43,7 @@ run() { # run <gate> <dir> <cmd...>; records "gate result seconds" in $rd/result
 			break
 		fi
 		grep -qiE "$transient" "$out" || break
+		fd_holders >&2
 		echo "== $gate: file-table exhaustion, retrying in 30s ($attempt/3)" >&2
 		sleep "${FACTORY_FINISH_RETRY_SLEEP:-30}"
 	done

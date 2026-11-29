@@ -23,6 +23,7 @@ checks it)", and prints the `Checks:` line to end the outcome with. Modules run 
 the command blocks until every gate is done: run it in the foreground with a long timeout,
 never in the background with `sleep`/`grep` polling. A `Timing:` line before `Checks:` gives total
 and per-gate seconds for the retro.
+A gate failing on file-table exhaustion (or a missing go-build entry) logs the top fd holders and retries. Before a merge or rebase, check `/proc/sys/fs/file-nr` has headroom; after a failed one, `git merge --abort` (or `git status` for a half-done state) before retrying.
 
 A job whose blocker is cleared (its sandbox fix shipped, or the dependency
 landed) re-queues the task by moving it to Ready with `factory_move_task` and a
