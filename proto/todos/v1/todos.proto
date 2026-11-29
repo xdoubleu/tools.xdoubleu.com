@@ -1,0 +1,183 @@
+syntax = "proto3";
+package todos.v1;
+option go_package = "tools.xdoubleu.com/gen/todos/v1;todosv1";
+
+// All RPCs act on the caller's own data. A Create's optional `id` is a
+// client-generated UUID: repeating the call with it returns the existing row
+// instead of a duplicate (offline replay). Dates are YYYY-MM-DD.
+
+message Subtask {
+  string id    = 1;
+  string title = 2;
+  bool   done  = 3;
+}
+
+// Task's priority runs from 0 (none) to 4 (urgent); an empty project_id means
+// the Inbox and an empty due_date means none.
+message Task {
+  string   id                 = 1;
+  string   title              = 2;
+  string   description        = 3;
+  string   project_id         = 4;
+  string   due_date           = 5;
+  int32    priority           = 6;
+  bool     done               = 7;
+  repeated string label_ids   = 8;
+  repeated Subtask subtasks   = 9;
+}
+
+message Project {
+  string id    = 1;
+  string name  = 2;
+  string color = 3;
+}
+
+message Label {
+  string id    = 1;
+  string name  = 2;
+  string color = 3;
+}
+
+// TaskView selects a list: the Inbox holds open tasks without a project, Today
+// open tasks due today or overdue, Upcoming open tasks due later, Done the
+// completed ones.
+enum TaskView {
+  TASK_VIEW_UNSPECIFIED = 0;
+  TASK_VIEW_INBOX       = 1;
+  TASK_VIEW_TODAY       = 2;
+  TASK_VIEW_UPCOMING    = 3;
+  TASK_VIEW_DONE        = 4;
+}
+
+// --- Tasks ---
+
+message ListTasksRequest {
+  // Without a view, lists every open task. project_id and label_id narrow it.
+  TaskView view       = 1;
+  string   project_id = 2;
+  string   label_id   = 3;
+  string   today      = 4;
+}
+message ListTasksResponse { repeated Task tasks = 1; }
+
+message GetTaskRequest  { string id = 1; }
+message GetTaskResponse { Task task = 1; }
+
+message CreateTaskRequest {
+  string   id               = 1;
+  string   title            = 2;
+  string   description      = 3;
+  string   project_id       = 4;
+  string   due_date         = 5;
+  int32    priority         = 6;
+  repeated string label_ids = 7;
+}
+message CreateTaskResponse { Task task = 1; }
+
+// UpdateTask replaces the task's editable fields.
+message UpdateTaskRequest {
+  string   id               = 1;
+  string   title            = 2;
+  string   description      = 3;
+  string   project_id       = 4;
+  string   due_date         = 5;
+  int32    priority         = 6;
+  repeated string label_ids = 7;
+}
+message UpdateTaskResponse { Task task = 1; }
+
+message SetTaskDoneRequest {
+  string id   = 1;
+  bool   done = 2;
+}
+message SetTaskDoneResponse { Task task = 1; }
+
+message DeleteTaskRequest  { string id = 1; }
+message DeleteTaskResponse {}
+
+// --- Subtasks ---
+
+message CreateSubtaskRequest {
+  string task_id = 1;
+  string title   = 2;
+  string id      = 3;
+}
+message CreateSubtaskResponse { Subtask subtask = 1; }
+
+message UpdateSubtaskRequest {
+  string id    = 1;
+  string title = 2;
+  bool   done  = 3;
+}
+message UpdateSubtaskResponse { Subtask subtask = 1; }
+
+message DeleteSubtaskRequest  { string id = 1; }
+message DeleteSubtaskResponse {}
+
+// --- Projects ---
+
+message ListProjectsRequest  {}
+message ListProjectsResponse { repeated Project projects = 1; }
+
+message CreateProjectRequest {
+  string id    = 1;
+  string name  = 2;
+  string color = 3;
+}
+message CreateProjectResponse { Project project = 1; }
+
+message UpdateProjectRequest {
+  string id    = 1;
+  string name  = 2;
+  string color = 3;
+}
+message UpdateProjectResponse { Project project = 1; }
+
+// DeleteProject moves the project's tasks to the Inbox.
+message DeleteProjectRequest  { string id = 1; }
+message DeleteProjectResponse {}
+
+// --- Labels ---
+
+message ListLabelsRequest  {}
+message ListLabelsResponse { repeated Label labels = 1; }
+
+message CreateLabelRequest {
+  string id    = 1;
+  string name  = 2;
+  string color = 3;
+}
+message CreateLabelResponse { Label label = 1; }
+
+message UpdateLabelRequest {
+  string id    = 1;
+  string name  = 2;
+  string color = 3;
+}
+message UpdateLabelResponse { Label label = 1; }
+
+message DeleteLabelRequest  { string id = 1; }
+message DeleteLabelResponse {}
+
+service TodosService {
+  rpc ListTasks   (ListTasksRequest)   returns (ListTasksResponse);
+  rpc GetTask     (GetTaskRequest)     returns (GetTaskResponse);
+  rpc CreateTask  (CreateTaskRequest)  returns (CreateTaskResponse);
+  rpc UpdateTask  (UpdateTaskRequest)  returns (UpdateTaskResponse);
+  rpc SetTaskDone (SetTaskDoneRequest) returns (SetTaskDoneResponse);
+  rpc DeleteTask  (DeleteTaskRequest)  returns (DeleteTaskResponse);
+
+  rpc CreateSubtask (CreateSubtaskRequest) returns (CreateSubtaskResponse);
+  rpc UpdateSubtask (UpdateSubtaskRequest) returns (UpdateSubtaskResponse);
+  rpc DeleteSubtask (DeleteSubtaskRequest) returns (DeleteSubtaskResponse);
+
+  rpc ListProjects  (ListProjectsRequest)  returns (ListProjectsResponse);
+  rpc CreateProject (CreateProjectRequest) returns (CreateProjectResponse);
+  rpc UpdateProject (UpdateProjectRequest) returns (UpdateProjectResponse);
+  rpc DeleteProject (DeleteProjectRequest) returns (DeleteProjectResponse);
+
+  rpc ListLabels  (ListLabelsRequest)  returns (ListLabelsResponse);
+  rpc CreateLabel (CreateLabelRequest) returns (CreateLabelResponse);
+  rpc UpdateLabel (UpdateLabelRequest) returns (UpdateLabelResponse);
+  rpc DeleteLabel (DeleteLabelRequest) returns (DeleteLabelResponse);
+}
