@@ -76,11 +76,6 @@ type TaskStore interface {
 		w models.WaitParams,
 		actor models.Actor,
 	) error
-	SetWaitingOn(
-		ctx context.Context,
-		id uuid.UUID,
-		numbers []int64,
-	) error
 	Statuses(
 		ctx context.Context,
 		ids []uuid.UUID,
@@ -90,9 +85,7 @@ type TaskStore interface {
 		t models.Task,
 		actor models.Actor,
 	) (*models.Task, error)
-	WaitingOn(ctx context.Context, id uuid.UUID) ([]models.Task, error)
 	AllMerged(ctx context.Context, numbers []int64) (bool, error)
-	WaitOver(ctx context.Context) ([]uuid.UUID, error)
 }
 
 // RepoStore is the storage of registered repos.

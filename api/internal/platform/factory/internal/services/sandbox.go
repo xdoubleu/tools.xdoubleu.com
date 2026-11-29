@@ -203,9 +203,9 @@ func (s *TaskService) reportBug(
 }
 
 // backlogWaiting moves a task whose job found it depends on other tasks to
-// Backlog, naming them, and records them so ResumeWaiting resumes it once they
-// merge. A task with a pull request stays where it is; one whose dependencies
-// had all merged already goes to Needs you.
+// Waiting, with a tasks wait on them, so ResumeWaiting resumes it once they merge.
+// A task with a pull request stays where it is; one whose dependencies had all
+// merged already goes to Needs you.
 func (s *JobService) backlogWaiting(
 	ctx context.Context,
 	job *models.Job,
@@ -227,13 +227,30 @@ func (s *JobService) backlogWaiting(
 				"The job's outcome:\n\n"+job.Outcome,
 			models.StatusNeedsYou)
 	}
-	if err = s.finishTask(ctx, job.TaskID, systemAuthor,
+	return s.waitOnTasks(ctx, job.TaskID, waitResumeAuthor, numbers,
 		"Waiting on "+strings.Join(waiting, ", ")+
-			"; moved to Backlog, and it resumes by itself once they are merged.",
-		models.StatusBacklog); err != nil {
+			"; it resumes by itself once they are merged.")
+}
+
+// waitOnTasks moves a task to Waiting with a tasks wait on the numbered tasks,
+// recorded as set by the system author.
+func (s *JobService) waitOnTasks(
+	ctx context.Context,
+	taskID uuid.UUID,
+	author string,
+	numbers []int64,
+	text string,
+) error {
+	if err := s.finishTask(ctx, taskID, systemAuthor, text,
+		models.StatusWaiting); err != nil {
 		return err
 	}
-	return s.tasks.SetWaitingOn(ctx, job.TaskID, numbers)
+	kind, id, _ := strings.Cut(author, ":")
+	return s.tasks.SetWait(ctx, taskID, models.WaitParams{
+		Kind: models.WaitTasks, TaskNumbers: numbers, Text: text, ReviewAt: nil,
+	}, models.Actor{
+		Kind: models.ActorKind(kind), ID: id, Browser: false, Admin: false, Via: "",
+	})
 }
 
 // refNumbers is the task numbers of "T-n" refs.
