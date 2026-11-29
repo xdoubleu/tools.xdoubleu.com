@@ -91,6 +91,6 @@ and manual deploy/rollback; secret names must agree across three places →
 
 ## Agent Infrastructure
 
-Agents run through [wardcase](wardcase/), which supplies the harness, plugins and MCP servers from the device config. The repo keeps `.wardcase/` (repo skills, `github-triage.config.json`, `doc-budgets.json`) plus `.agents/repo.json` (gates, board), the path the task-lifecycle plugin reads.
+Agents run through [wardcase](wardcase/), which supplies the harness, plugins and MCP servers from the device config. The repo keeps only `.agents/`: repo skills, `repo.json` (gates, board), `github-triage.config.json`, `doc-budgets.json` and an optional `wardcase.toml`.
 
 Both follow [convention-task-lifecycle](docs/convention-task-lifecycle.md).

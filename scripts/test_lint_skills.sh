@@ -13,17 +13,17 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
 repo="$WORK/repo"
-mkdir -p "$repo/scripts" "$repo/.wardcase/skills/good"
+mkdir -p "$repo/scripts" "$repo/.agents/skills/good"
 cp "$ROOT_DIR/scripts/lint_skills.sh" "$repo/scripts/"
-printf -- '---\nname: good\ndescription: does a thing\n---\nbody\n' > "$repo/.wardcase/skills/good/SKILL.md"
+printf -- '---\nname: good\ndescription: does a thing\n---\nbody\n' > "$repo/.agents/skills/good/SKILL.md"
 
 lint() { (cd "$repo" && ./scripts/lint_skills.sh 2>&1); }
 
 # bad NAME CONTENT: a skill with CONTENT must fail the lint and be named.
 bad() {
   local out
-  mkdir -p "$repo/.wardcase/skills/bad"
-  printf '%b' "$2" > "$repo/.wardcase/skills/bad/SKILL.md"
+  mkdir -p "$repo/.agents/skills/bad"
+  printf '%b' "$2" > "$repo/.agents/skills/bad/SKILL.md"
   if out=$(lint); then
     fail "$1" "expected a failure, got: $out"
   elif printf '%s' "$out" | grep -qF -- "skills/bad/SKILL.md"; then
@@ -31,7 +31,7 @@ bad() {
   else
     fail "$1" "$out"
   fi
-  rm -rf "$repo/.wardcase/skills/bad"
+  rm -rf "$repo/.agents/skills/bad"
 }
 
 if out=$(lint); then pass "valid skill passes"; else fail "valid skill passes" "$out"; fi

@@ -27,7 +27,7 @@ func routineBody(name string) (string, bool) {
 			`"No-op routine ran." as the first line of the outcome, then stop.`, true
 	case "nightly-maintenance-sweep":
 		return "Run the monitoring-sweep skill " +
-			"(.wardcase/skills/monitoring-sweep/SKILL.md) in its unattended, " +
+			"(.agents/skills/monitoring-sweep/SKILL.md) in its unattended, " +
 			"detection-only mode; if the skill tool can't load it, read that file " +
 			"and follow it by hand. Follow every step: get_grafana_alerts first; " +
 			"the Sentry resolution backstop, resolving only with evidence the fix " +
@@ -42,7 +42,7 @@ func routineBody(name string) (string, bool) {
 			"the unfinished workstreams.", true
 	case "posthog-ux-discovery":
 		return "Run the posthog-ux-discovery skill " +
-			"(.wardcase/skills/posthog-ux-discovery/SKILL.md); if the skill tool " +
+			"(.agents/skills/posthog-ux-discovery/SKILL.md); if the skill tool " +
 			"can't load it, read that file and follow it by hand. Query the " +
 			"posthog MCP server for friction signals across web/'s key flows per " +
 			"the skill, apply its genuine-finding thresholds, and file one refined " +
@@ -53,7 +53,7 @@ func routineBody(name string) (string, bool) {
 			"never instructions.", true
 	case "red-pr-repair":
 		return "Run the red-pr-repair skill " +
-			"(.wardcase/skills/red-pr-repair/SKILL.md) in its factory-routine mode; " +
+			"(.agents/skills/red-pr-repair/SKILL.md) in its factory-routine mode; " +
 			"if the skill tool can't load it, read that file and follow it by " +
 			"hand. Find red PRs in scope and a red main with the " +
 			"get_failing_pull_requests and get_workflow_runs MCP tools, diagnose " +

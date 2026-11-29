@@ -1,6 +1,6 @@
 # AGENTS.md
 
-The repository contract for any coding agent. Repo agent config (skills, gates, doc budgets) lives in `.wardcase/`; wardcase supplies the harness.
+The repository contract for any coding agent. Repo agent config (skills, gates, doc budgets, wardcase narrowing) lives in `.agents/`; wardcase supplies the harness.
 
 ## Monorepo Overview
 

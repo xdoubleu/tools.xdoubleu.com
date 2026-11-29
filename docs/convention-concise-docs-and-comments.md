@@ -1,6 +1,6 @@
 # Convention: concise docs and comments
 
-- Enforced by: the `doc-budgets` plugin from `xdoubleu/skills` (its README has the config format and the exemptions), configured by `.wardcase/doc-budgets.json`. `make lint/docs` runs it in CI `docs-lint` and `finish-task`; the plugin's `PostToolUse` hook (Claude Code) and `doc-budgets.js` port (OpenCode) run it on edit. It checks line budgets (instruction files, skills, ADRs) and backticked repo paths in the instruction files; review covers the rest
+- Enforced by: the `doc-budgets` plugin from `xdoubleu/skills` (its README has the config format and the exemptions), configured by `.agents/doc-budgets.json`. `make lint/docs` runs it in CI `docs-lint` and `finish-task`; the plugin's `PostToolUse` hook (Claude Code) and `doc-budgets.js` port (OpenCode) run it on edit. It checks line budgets (instruction files, skills, ADRs) and backticked repo paths in the instruction files; review covers the rest
 - Issues: #1850
 
 ## Rule

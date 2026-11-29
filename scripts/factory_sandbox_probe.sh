@@ -144,7 +144,7 @@ Manual checks (can't be scripted here):
      work once the proxy swaps the header? And with the real token injected into the
      VM and only the proxy reachable?
   2. Plugins: in a fresh VM, does `claude -p` load this repo's marketplace plugins
-     and .wardcase/skills/?
+     and .agents/skills/?
   3. Sleep: start `caffeinate -is -w <pid>` around the runner, close the lid on AC
      power with an external display, open it: did the heartbeat's long-poll recover?
   4. `make test` (needs Postgres) inside the image.

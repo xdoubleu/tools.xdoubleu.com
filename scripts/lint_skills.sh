@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validate SKILL.md frontmatter in .wardcase/skills:
+# Validate SKILL.md frontmatter in .agents/skills:
 # must parse as YAML with `name` and a non-empty
 # `description`, or harnesses silently drop the skill. Ruby's stdlib Psych is
 # used because it ships with Ruby on macOS and the CI runners, where python3
@@ -10,7 +10,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 status=0
 checked=0
-for dir in "$repo_root/.wardcase/skills"; do
+for dir in "$repo_root/.agents/skills"; do
 	[ -d "$dir" ] || continue
 	while IFS= read -r file; do
 		checked=$((checked + 1))

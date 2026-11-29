@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Issues: epic T-741; closes T-224, T-247, T-248, T-249, T-250
-- Affects: `docs/adr-0046-platform-respike.md`, `wardcase/`, `factory-runner/`, `api/internal/platform/`, `.wardcase/`
+- Affects: `docs/adr-0046-platform-respike.md`, `wardcase/`, `factory-runner/`, `api/internal/platform/`, `.agents/`
 - Supersedes: [adr-0046](adr-0046-platform-respike.md)'s self-hosting, enabled-apps and private-infra decisions
 
 ## Context

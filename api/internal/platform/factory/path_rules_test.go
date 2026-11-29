@@ -46,7 +46,7 @@ func TestAMergedPullRequestGoesToDoneByItsChangedFiles(t *testing.T) {
 		"factory migration": {"api/internal/platform/factory/migrations/1_x.sql"},
 		"githubapp":         {"api/internal/platform/githubapp/githubapp.go"},
 		"diff-coverage":     {"diff-coverage/internal/diffcov/diff.go"},
-		"agent tooling": {".wardcase/skills/x/SKILL.md", ".factory/gates",
+		"agent tooling": {".agents/skills/x/SKILL.md", ".factory/gates",
 			".agents/repo.json",
 			"scripts/lint_skills.sh", "scripts/test_lint_skills.sh",
 			"scripts/check_feature_gate.sh"},

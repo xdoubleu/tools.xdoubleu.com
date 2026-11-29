@@ -21,7 +21,7 @@
       "maxLines": 62
     },
     {
-      "glob": ".wardcase/skills/*/SKILL.md",
+      "glob": ".agents/skills/*/SKILL.md",
       "maxLines": 140
     },
     {
