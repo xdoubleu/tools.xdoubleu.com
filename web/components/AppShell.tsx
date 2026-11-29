@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import OfflineBooksSync from '@/components/books/OfflineBooksSync'
 import DeployNotification from '@/components/DeployNotification'
 import AppOpenTracker from '@/components/AppOpenTracker'
+import BreadcrumbRecorder from '@/components/report/BreadcrumbRecorder'
 import Navbar from '@/components/Navbar'
 import PhoneTabBar, { useTabBarVisible } from '@/components/PhoneTabBar'
 import OfflineBanner from '@/components/offline/OfflineBanner'
@@ -82,6 +83,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       </div>
       <PhoneTabBar />
       <AppOpenTracker />
+      {signedIn && <BreadcrumbRecorder />}
       <DeployNotification />
       <ServiceWorkerRegistrar />
       <OutboxSync />
