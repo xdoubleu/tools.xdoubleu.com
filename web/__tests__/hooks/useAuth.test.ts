@@ -50,6 +50,8 @@ import {
   usePasskeys,
   useRenamePasskey,
   useRemovePasskey,
+  usePasskeyOffer,
+  useDismissPasskeyOffer,
   useRegisterPasskey,
   passkeysSupported,
   passkeySignInSupported,
@@ -306,6 +308,17 @@ describe('passkey hooks', () => {
     renderHook(() => useRemovePasskey()).result.current('p1')
     expect(renamePasskey).toHaveBeenCalledWith({ id: 'p1', name: 'New' })
     expect(removePasskey).toHaveBeenCalledWith({ id: 'p1' })
+  })
+
+  it('asks whether to offer a passkey, and records a dismissal', async () => {
+    const getPasskeyOffer = vi.fn().mockResolvedValue({ offer: true })
+    const dismissPasskeyOffer = vi.fn()
+    // @ts-expect-error -- mock client returns partial shape
+    mockCreateServiceClient.mockReturnValue({ getPasskeyOffer, dismissPasskeyOffer })
+    expect(await renderHook(() => usePasskeyOffer()).result.current()).toBe(true)
+    renderHook(() => useDismissPasskeyOffer()).result.current()
+    expect(getPasskeyOffer).toHaveBeenCalledWith({})
+    expect(dismissPasskeyOffer).toHaveBeenCalledWith({})
   })
 
   it('reports support only when the browser has the JSON helpers', () => {
