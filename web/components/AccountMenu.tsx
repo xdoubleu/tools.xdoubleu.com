@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { CircleUser } from 'lucide-react'
+import ReportProblemDialog from '@/components/report/ReportProblemDialog'
 import { Button } from '@/components/ui/button'
 import { Link } from '@/components/ui/link'
 import { MenuItem } from '@/components/ui/menu-item'
@@ -27,6 +28,7 @@ export default function AccountMenu({
 }) {
   const signOut = useSignOut()
   const [open, setOpen] = useState(false)
+  const [reporting, setReporting] = useState(false)
   const [theme, setThemeState] = useState<Theme>(getTheme)
 
   const handleSignOut = async () => {
@@ -38,65 +40,77 @@ export default function AccountMenu({
   }
 
   return (
-    <Popover
-      open={open}
-      onOpenChange={setOpen}
-      align={align}
-      aria-label="Account"
-      className="w-56 p-1"
-      trigger={({ open: isOpen, onClick }) => (
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Account menu"
-          aria-expanded={isOpen}
-          onClick={onClick}
-          className={cn('text-muted hover:text-fg', className)}
-        >
-          <CircleUser aria-hidden className="size-5 shrink-0" />
-        </Button>
-      )}
-    >
-      <div role="menu" aria-label="Account">
-        <Link
-          href="/settings"
-          role="menuitem"
-          className={linkItemClass}
-          onClick={() => setOpen(false)}
-        >
-          Account settings
-        </Link>
-        <Link
-          href="/family"
-          role="menuitem"
-          className={linkItemClass}
-          onClick={() => setOpen(false)}
-        >
-          Family
-        </Link>
-        <div role="group" aria-label="Appearance" className="my-1 border-t border-border/60 py-1">
-          <SectionHeading level="eyebrow" as="h3" className="px-4 pb-1 pt-2">
-            Appearance
-          </SectionHeading>
-          {THEMES.map((value) => (
+    <>
+      <Popover
+        open={open}
+        onOpenChange={setOpen}
+        align={align}
+        aria-label="Account"
+        className="w-56 p-1"
+        trigger={({ open: isOpen, onClick }) => (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Account menu"
+            aria-expanded={isOpen}
+            onClick={onClick}
+            className={cn('text-muted hover:text-fg', className)}
+          >
+            <CircleUser aria-hidden className="size-5 shrink-0" />
+          </Button>
+        )}
+      >
+        <div role="menu" aria-label="Account">
+          <Link
+            href="/settings"
+            role="menuitem"
+            className={linkItemClass}
+            onClick={() => setOpen(false)}
+          >
+            Account settings
+          </Link>
+          <Link
+            href="/family"
+            role="menuitem"
+            className={linkItemClass}
+            onClick={() => setOpen(false)}
+          >
+            Family
+          </Link>
+          <div role="group" aria-label="Appearance" className="my-1 border-t border-border/60 py-1">
+            <SectionHeading level="eyebrow" as="h3" className="px-4 pb-1 pt-2">
+              Appearance
+            </SectionHeading>
+            {THEMES.map((value) => (
+              <MenuItem
+                key={value}
+                role="menuitemradio"
+                aria-checked={theme === value}
+                className={cn(theme === value && 'font-medium text-accent')}
+                onClick={() => setThemeState(setTheme(value))}
+              >
+                {THEME_LABELS[value]}
+              </MenuItem>
+            ))}
+          </div>
+          <div className="border-t border-border/60 pt-1">
             <MenuItem
-              key={value}
-              role="menuitemradio"
-              aria-checked={theme === value}
-              className={cn(theme === value && 'font-medium text-accent')}
-              onClick={() => setThemeState(setTheme(value))}
+              role="menuitem"
+              onClick={() => {
+                setOpen(false)
+                setReporting(true)
+              }}
             >
-              {THEME_LABELS[value]}
+              Report a problem
             </MenuItem>
-          ))}
+            <MenuItem role="menuitem" onClick={handleSignOut}>
+              Sign out
+            </MenuItem>
+          </div>
         </div>
-        <div className="border-t border-border/60 pt-1">
-          <MenuItem role="menuitem" onClick={handleSignOut}>
-            Sign out
-          </MenuItem>
-        </div>
-      </div>
-    </Popover>
+      </Popover>
+      {reporting && <ReportProblemDialog onClose={() => setReporting(false)} />}
+    </>
   )
 }
 // Stryker restore StringLiteral
