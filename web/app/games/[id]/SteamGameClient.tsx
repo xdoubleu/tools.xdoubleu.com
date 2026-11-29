@@ -22,6 +22,7 @@ import GameFavouriteButton from '@/components/games/GameFavouriteButton'
 import { GameAchievements, countAchieved } from '@/components/games/SteamGameDetail'
 import { formatDateTime } from '@/lib/dates'
 import { formatPercent } from '@/lib/format'
+import { originLabel, parseFrom } from '@/lib/origin'
 import { headerFallback } from '@/lib/games/artwork'
 
 const REFRESH_INTERVAL_MS = 60_000
@@ -58,8 +59,9 @@ export default function SteamGameClient({ id }: { id: string }) {
 
   const bucket = searchParams.get('bucket')
   const bucketLabel = searchParams.get('label')
+  const from = parseFrom(searchParams.get('from'))
   const breadcrumbItems: BreadcrumbItem[] = [
-    { label: 'Games', href: '/games/library' },
+    from ? { label: originLabel(from), href: from } : { label: 'Games', href: '/games/library' },
     ...(bucket
       ? [
           {
