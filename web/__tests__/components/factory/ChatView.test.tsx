@@ -7,9 +7,13 @@ const actions = {
   send: vi.fn(),
   answer: vi.fn(),
   switchTo: vi.fn(),
-  close: vi.fn()
+  close: vi.fn(),
+  attachRepo: vi.fn()
 }
-vi.mock('@/hooks/useFactory', () => ({ useChatActions: () => actions }))
+vi.mock('@/hooks/useFactory', () => ({
+  useChatActions: () => actions,
+  useFactoryRepos: () => ({ data: { repos: [{ id: 'r1', owner: 'o', name: 'n' }] } })
+}))
 
 import ChatView from '@/components/factory/ChatView'
 
@@ -29,6 +33,31 @@ beforeEach(() => {
 })
 
 describe('ChatView', () => {
+  it('attaches a repo to a repo-less chat', async () => {
+    setSocket('idle')
+    actions.attachRepo.mockResolvedValue({})
+    // @ts-expect-error -- partial Chat
+    render(<ChatView id="c1" chat={{ state: 'idle', report: '', repoId: '' }} onLeave={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Attach repo' }))
+    await waitFor(() => expect(actions.attachRepo).toHaveBeenCalledWith('c1', 'r1'))
+  })
+
+  it('says when attaching fails and hides the control once a repo is set', async () => {
+    setSocket('idle')
+    actions.attachRepo.mockRejectedValue(new Error('no'))
+    // @ts-expect-error -- partial Chat
+    const { rerender } = render(
+      <ChatView id="c1" chat={{ state: 'idle', report: '', repoId: '' }} onLeave={vi.fn()} />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Attach repo' }))
+    await waitFor(() => expect(actions.attachRepo).toHaveBeenCalled())
+    // @ts-expect-error -- partial Chat
+    rerender(
+      <ChatView id="c1" chat={{ state: 'idle', report: '', repoId: 'r1' }} onLeave={vi.fn()} />
+    )
+    expect(screen.queryByRole('button', { name: 'Attach repo' })).toBeNull()
+  })
+
   it('shows starting until the runner attaches', () => {
     setSocket('', [], false)
     renderView()

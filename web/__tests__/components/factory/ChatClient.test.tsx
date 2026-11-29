@@ -84,6 +84,16 @@ describe('ChatClient', () => {
     expect(mockStart).toHaveBeenCalledWith('r1', 1, 'run1')
   })
 
+  it('starts a chat with no repo and lists it without a repo label', async () => {
+    setup({ chats: [chat({ id: 'c3', repoId: '', harness: 2, state: 'idle' })] })
+    mockStart.mockResolvedValue({ id: 'c9' })
+    render(<ChatClient />)
+    expect(screen.getByText('Chat')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Repo'), { target: { value: 'none' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start chat' }))
+    await waitFor(() => expect(mockStart).toHaveBeenCalledWith('', 2, 'run1'))
+  })
+
   it('says when the start fails', async () => {
     setup()
     mockStart.mockRejectedValue(new Error('no'))

@@ -70,6 +70,12 @@ export function useChatActions() {
       await mutate(swrKeys.factoryChats)
       return chat
     },
+    /** Attaches a repo to a repo-less chat; the chat continues in place. */
+    attachRepo: async (id: string, repoId: string) => {
+      const { chat } = await client.attachChatRepo({ id, repoId })
+      await mutate(swrKeys.factoryChats)
+      return chat
+    },
     send: (id: string, text: string) => client.sendChatMessage({ id, text }),
     /** Answers the chat's question card `askId`, or with 0 a question asked in prose. */
     answer: (id: string, text: string, askId = 0) => client.answerChat({ id, text, askId }),

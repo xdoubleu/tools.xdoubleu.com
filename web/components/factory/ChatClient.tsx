@@ -29,7 +29,9 @@ const HARNESSES = [
   { value: Harness.CLAUDE_CODE, label: 'Claude Code' }
 ]
 
-/** Starts a chat on a registered repo, on the first runner that is online. */
+const NO_REPO = 'none'
+
+/** Starts a chat on a registered repo, or on none, on the first runner that is online. */
 function NewChat({ onStarted }: { onStarted: (chat: Chat) => void }) {
   const { data: repos } = useFactoryRepos()
   const { data: runners } = useFactoryRunners()
@@ -40,14 +42,14 @@ function NewChat({ onStarted }: { onStarted: (chat: Chat) => void }) {
   const [failed, setFailed] = useState(false)
 
   const list = reposOf(repos)
-  const selected = repoId || list[0]?.id || ''
+  const selected = repoId || list[0]?.id || NO_REPO
   const runner = runners?.runners.find((r) => r.online && r.revokedAt === '')
 
   const begin = async () => {
     setPending(true)
     setFailed(false)
     try {
-      const chat = await start(selected, harness, runner?.id ?? '')
+      const chat = await start(selected === NO_REPO ? '' : selected, harness, runner?.id ?? '')
       if (chat) onStarted(chat)
     } catch {
       setFailed(true)
@@ -65,6 +67,7 @@ function NewChat({ onStarted }: { onStarted: (chat: Chat) => void }) {
               {repoLabel(repo)}
             </option>
           ))}
+          <option value={NO_REPO}>No repo (board only)</option>
         </Select>
       </Field>
       <Field label="Harness" htmlFor="chat-harness">
@@ -84,7 +87,7 @@ function NewChat({ onStarted }: { onStarted: (chat: Chat) => void }) {
       {failed && (
         <Alert tone="danger">Couldn&apos;t start the chat. Check the runner and try again.</Alert>
       )}
-      <Button onClick={() => void begin()} disabled={pending || !selected || !runner}>
+      <Button onClick={() => void begin()} disabled={pending || !runner}>
         {pending ? 'Starting…' : 'Start chat'}
       </Button>
     </Card>
@@ -160,7 +163,9 @@ export default function ChatClient() {
           {chats.map((chat) => (
             <GroupedListItem key={chat.id}>
               <div className="min-w-0 flex-1">
-                <p className="break-words font-medium">{repoName(chat.repoId)}</p>
+                <p className="break-words font-medium">
+                  {chat.repoId ? repoName(chat.repoId) : 'Chat'}
+                </p>
                 <p className="text-xs text-muted">
                   {harnessLabel(chat.harness)}
                   {chat.taskId && ' · linked to a task'}
