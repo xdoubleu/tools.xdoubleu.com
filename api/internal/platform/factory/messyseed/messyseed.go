@@ -104,7 +104,7 @@ line "quoted" ''body''', 'ready', 'p1', '{feature}'),
 			('needs you', 'x', 'needs_you', 'p1', '{}'),
 			('testing', 'x', 'testing', 'p2', '{}'),
 			('done', 'x', 'done', 'p2', '{}'),
-			('parked', 'x', 'in_progress', 'p2', '{waiting-on-sandbox}'),
+			('parked', 'x', 'waiting', 'p2', '{}'),
 			('shared pr a', 'x', 'in_review', 'p2', '{}'),
 			('shared pr b', 'x', 'in_review', 'p2', '{}'),
 			('busy', 'x', 'in_review', 'p2', '{}')
@@ -126,6 +126,11 @@ func (s seeder) links() {
 		SELECT id, 'user:a', '' FROM factory.tasks
 		UNION ALL SELECT id, 'agent:b', 'çomment 💬' FROM factory.tasks
 		UNION ALL SELECT id, 'agent:b', 'second' FROM factory.tasks`)
+
+	s.exec(`
+		INSERT INTO factory.task_wait (task_id, kind, task_numbers, text, set_by)
+		SELECT id, 'tasks', ARRAY[number], 'Waiting on itself 🚀', 'system:waiting'
+		FROM factory.tasks WHERE title = 'parked'`)
 
 	// One pull request linked to several tasks, the job's PR the same one.
 	s.exec(`

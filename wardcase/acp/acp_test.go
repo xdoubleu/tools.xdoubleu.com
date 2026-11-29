@@ -356,3 +356,47 @@ func TestASessionAuthenticatesWhenTheAgentAsksFirst(t *testing.T) {
 	assert.NotEmpty(t, id)
 	assert.Equal(t, "api-key", w.agent.AuthenticatedWith())
 }
+
+func TestASessionIsLoadedWhenTheAgentAdvertisesIt(t *testing.T) {
+	w := newWire(t, "")
+	w.agent.CanLoad = true
+	ctx := context.Background()
+	require.NoError(t, w.client.Initialize(ctx))
+	assert.True(t, w.client.CanLoad())
+	assert.False(t, w.client.CanResume())
+
+	require.NoError(t, w.client.LoadSession(ctx, "old", "/work"))
+	assert.Equal(t, "session/load", w.agent.Reopened)
+	assert.Equal(t, "old", w.agent.ReopenedID)
+	assert.Empty(t, w.events.all(), "the replay is not emitted")
+}
+
+func TestASessionIsResumedWhenTheAgentAdvertisesIt(t *testing.T) {
+	w := newWire(t, "")
+	w.agent.CanResume = true
+	ctx := context.Background()
+	require.NoError(t, w.client.Initialize(ctx))
+	assert.False(t, w.client.CanLoad())
+	assert.True(t, w.client.CanResume())
+
+	require.NoError(t, w.client.ResumeSession(ctx, "old", "/work"))
+	assert.Equal(t, "session/resume", w.agent.Reopened)
+}
+
+func TestReopeningWhatTheAgentDidNotAdvertiseIsAnError(t *testing.T) {
+	w := newWire(t, "")
+	ctx := context.Background()
+	require.NoError(t, w.client.Initialize(ctx))
+	assert.False(t, w.client.CanLoad())
+	require.Error(t, w.client.LoadSession(ctx, "old", "/work"))
+	require.Error(t, w.client.ResumeSession(ctx, "old", "/work"))
+}
+
+func TestReopeningAuthenticatesWhenTheAgentAsksFirst(t *testing.T) {
+	w := newWire(t, "")
+	w.agent.CanResume, w.agent.RequireAuth = true, true
+	ctx := context.Background()
+	require.NoError(t, w.client.Initialize(ctx))
+	require.NoError(t, w.client.ResumeSession(ctx, "old", "/work"))
+	assert.Equal(t, "api-key", w.agent.AuthenticatedWith())
+}
