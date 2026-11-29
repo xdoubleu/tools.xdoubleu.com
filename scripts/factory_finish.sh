@@ -17,15 +17,27 @@ files=$( { git diff --name-only "$base"...HEAD; git diff --name-only HEAD; } 2>/
 
 touched() { grep -q "^$1/" <<<"$files"; }
 declare -A res
+# The sandbox host's file table is shared and occasionally exhausted, failing a
+# gate with a transient error that passes on rerun: retry on that signature only.
+transient='too many open files|could not spawn|posix_spawn'
 run() { # run <gate> <dir> <cmd...>; any failure marks the gate fail
-	local gate=$1 dir=$2
+	local gate=$1 dir=$2 out attempt
 	shift 2
-	echo "== $gate: $dir: $*" >&2
-	if (cd "$dir" && "$@") >&2; then
-		[ "${res[$gate]:-pass}" = fail ] || res[$gate]=pass
-	else
-		res[$gate]=fail
-	fi
+	out=$(mktemp)
+	for attempt in 1 2 3; do
+		echo "== $gate: $dir: $*" >&2
+		(cd "$dir" && "$@") 2>&1 | tee "$out" >&2
+		if [ "${PIPESTATUS[0]}" -eq 0 ]; then
+			[ "${res[$gate]:-pass}" = fail ] || res[$gate]=pass
+			rm -f "$out"
+			return
+		fi
+		grep -qiE "$transient" "$out" || break
+		echo "== $gate: file-table exhaustion, retrying in 30s ($attempt/3)" >&2
+		sleep "${FACTORY_FINISH_RETRY_SLEEP:-30}"
+	done
+	res[$gate]=fail
+	rm -f "$out"
 }
 
 for m in api factory-runner wardcase selfupdate; do
