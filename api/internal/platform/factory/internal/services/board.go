@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -528,4 +529,97 @@ func (b *BoardService) routineActor(
 		actor.Via += " on T-" + strconv.FormatInt(job.TaskNumber, 10)
 	}
 	return actor, nil
+}
+
+// sliceDropped are the labels a slice never inherits or takes from its caller: the
+// ones that start work in Ready or on the maintenance track, and the epic marker
+// that makes pickup skip a task.
+var sliceDropped = []string{
+	"bug", SandboxLabel, "factory-retro", "routine-found", models.LabelSpike, "epic",
+}
+
+// CreateSlice files a slice of the job's own task. The slice inherits the parent's
+// labels and gets a "Part of" line and, when dependsOn names tasks, a "Depends on"
+// line pickup reads. It may start in Ready (in.Status) only with that Depends on
+// line, or as the first slice of the parent.
+func (b *BoardService) CreateSlice(
+	ctx context.Context,
+	actor models.Actor,
+	in TaskInput,
+	dependsOn []string,
+) (*models.Task, error) {
+	sc, err := b.scopeOf(ctx, actor)
+	if err != nil {
+		return nil, err
+	}
+	if !sc.confined() {
+		return nil, forbidden("only a job can slice its own task")
+	}
+	parent, _, err := b.tasks.Get(ctx, sc.task)
+	if err != nil {
+		return nil, err
+	}
+	in.Labels = sliceLabels(parent.Labels, in.Labels)
+	numbers, err := b.sliceDependencies(ctx, dependsOn)
+	if err != nil {
+		return nil, err
+	}
+	if in.Status == models.StatusReady && len(numbers) == 0 {
+		first, firstErr := b.tasks.hasNoSlices(ctx, parent.Number)
+		if firstErr != nil {
+			return nil, firstErr
+		}
+		if !first {
+			return nil, badRequest(
+				"a slice starts in Ready only with depends_on, unless it is the first slice")
+		}
+	}
+	in.Body = sliceBody(in.Body, parent.Title, parent.Number, numbers)
+	return b.tasks.Create(ctx, actor, parent.RepoID, in)
+}
+
+// sliceLabels is the parent's labels and the caller's, less sliceDropped.
+func sliceLabels(parent, own []string) []string {
+	var out []string
+	for _, l := range slices.Concat(parent, own) {
+		if !slices.ContainsFunc(sliceDropped, func(d string) bool {
+			return strings.EqualFold(d, l)
+		}) && !slices.Contains(out, l) {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// sliceDependencies resolves task refs to their numbers, so a typo is refused.
+func (b *BoardService) sliceDependencies(
+	ctx context.Context,
+	refs []string,
+) ([]int64, error) {
+	var out []int64
+	for _, ref := range refs {
+		id, err := b.tasks.Resolve(ctx, ref)
+		if err != nil {
+			return nil, err
+		}
+		dep, _, err := b.tasks.Get(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, dep.Number)
+	}
+	return out, nil
+}
+
+// sliceBody puts the "Part of" and "Depends on" lines ahead of the slice's text.
+func sliceBody(body, parentTitle string, parent int64, deps []int64) string {
+	head := fmt.Sprintf("Part of %s (T-%d).", parentTitle, parent)
+	if len(deps) > 0 {
+		refs := make([]string, len(deps))
+		for i, n := range deps {
+			refs[i] = fmt.Sprintf("T-%d", n)
+		}
+		head += "\nDepends on: " + strings.Join(refs, ", ")
+	}
+	return head + "\n\n" + body
 }

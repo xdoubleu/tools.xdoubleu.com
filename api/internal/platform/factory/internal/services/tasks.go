@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -386,4 +387,17 @@ func (s *TaskService) Comment(
 		return nil, err
 	}
 	return s.repo.AddComment(ctx, id, actor.String(), body)
+}
+
+// hasNoSlices reports whether no task is yet "Part of" the numbered one.
+func (s *TaskService) hasNoSlices(ctx context.Context, number int64) (bool, error) {
+	all, err := s.repo.List(ctx, "")
+	if err != nil {
+		return false, err
+	}
+	marker := fmt.Sprintf("(T-%d).", number)
+	return !slices.ContainsFunc(all, func(t models.Task) bool {
+		return strings.HasPrefix(t.Body, "Part of ") &&
+			strings.Contains(strings.SplitN(t.Body, "\n", 2)[0], marker)
+	}), nil
 }

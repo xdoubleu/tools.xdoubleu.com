@@ -53,6 +53,9 @@ type mcpCreateTaskArgs struct {
 	Priority string   `json:"priority,omitempty" jsonschema:"p0, p1 or p2; default p2"`
 	Labels   []string `json:"labels,omitempty"   jsonschema:"labels, at most 10"`
 	Status   string   `json:"status,omitempty"   jsonschema:"start column: backlog or ready; default from the labels"`
+	// Slice and DependsOn are for a job splitting its own task.
+	Slice     bool     `json:"slice,omitempty"      jsonschema:"a job only: file this as a slice of the job's own task; it inherits the task's labels (epic, product, feature) and bug or factory-sandbox are never added"`
+	DependsOn []string `json:"depends_on,omitempty" jsonschema:"slice only: task ids it waits on; written as a Depends on line, and a Ready slice needs them unless it is the first"`
 }
 
 type mcpCommentArgs struct {
@@ -335,13 +338,19 @@ func (t *mcpTools) createTask(
 	if err != nil {
 		return nil, err
 	}
-	task, err := t.svc.Board.CreateTask(ctx, actor, repoID, services.TaskInput{
+	in := services.TaskInput{
 		Title:    args.Title,
 		Body:     args.Body,
 		Priority: models.Priority(args.Priority),
 		Labels:   args.Labels,
 		Status:   models.Status(args.Status),
-	})
+	}
+	var task *models.Task
+	if args.Slice {
+		task, err = t.svc.Board.CreateSlice(ctx, actor, in, args.DependsOn)
+	} else {
+		task, err = t.svc.Board.CreateTask(ctx, actor, repoID, in)
+	}
 	if err != nil {
 		return nil, present.MapError(err)
 	}
