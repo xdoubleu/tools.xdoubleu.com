@@ -111,7 +111,9 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 	"`grafana/verify` and `lint/infra`" + `: the sandbox has no docker, so mark ` +
 	`them "not run (CI checks it)", never a bare "not run". ` +
 	"`make factory/finish`" + ` runs every gate for the changed modules offline and ` +
-	`prints the Checks: line. ` +
+	`prints the Checks: line: copy it as the outcome's last line, and never ` +
+	`mark a gate "not run" for a module your change leaves untouched (it ` +
+	`passes, or the line omits it). ` +
 	`Your work continues until its pull request merges: the ` +
 	`runner opens the pull request, and when a gate, the push or CI fails it ` +
 	`resumes this session with what failed. Fix it, commit, and write the ` +
