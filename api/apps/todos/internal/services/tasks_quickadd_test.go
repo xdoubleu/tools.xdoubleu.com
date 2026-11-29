@@ -102,3 +102,8 @@ func TestFormatRecur_Unknown(t *testing.T) {
 	assert.Empty(t, services.FormatRecur("bogus:1"))
 	assert.Equal(t, "every 2 days", services.FormatRecur("days:2"))
 }
+
+func TestParseQuickAdd_DateInMiddleKeepsSingleSpaces(t *testing.T) {
+	p := services.ParseQuickAdd("Call tomorrow mum", now)
+	assert.Equal(t, "Call mum", p.Title)
+}

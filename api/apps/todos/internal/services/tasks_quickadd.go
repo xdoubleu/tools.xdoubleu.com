@@ -97,7 +97,7 @@ func ParseQuickAdd(input string, now time.Time) QuickParse {
 		p.Due = due
 	}
 	p.RecurRule = rule
-	p.Title = strings.TrimSpace(title)
+	p.Title = strings.Join(strings.Fields(title), " ")
 	return p
 }
 
