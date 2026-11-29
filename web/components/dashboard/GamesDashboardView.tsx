@@ -83,7 +83,7 @@ export default function GamesDashboardView({
             <EmptyState placement="inline">No recently played games.</EmptyState>
           )}
           {recentGames.length > 0 && (
-            <div className="grid grid-cols-1 min-h-0 gap-3 overflow-y-auto pr-1 sm:grid-cols-2 lg:flex-1 lg:grid-cols-1">
+            <div className="grid auto-rows-min grid-cols-1 min-h-0 gap-3 overflow-y-auto pr-1 sm:grid-cols-2 lg:flex-1 lg:grid-cols-1">
               {recentGames.map((g) => (
                 <RecentGameCard key={g.id} game={g} href={gameHref(g)} />
               ))}
