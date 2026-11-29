@@ -25,9 +25,13 @@ func (s *JobService) HoldHeartbeat(
 	version string,
 	repos []string,
 	reported bool,
+	jobsOff string,
 	hold time.Duration,
 ) (int, error) {
 	if err := s.runners.Touch(ctx, runnerID, version, repos, reported); err != nil {
+		return 0, err
+	}
+	if err := s.runners.SetJobsOff(ctx, runnerID, jobsOff); err != nil {
 		return 0, err
 	}
 	timer := time.NewTimer(hold)

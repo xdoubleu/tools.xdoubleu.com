@@ -130,6 +130,7 @@ type RunnerStore interface {
 		ctx context.Context,
 		id uuid.UUID,
 	) (*models.Runner, error)
+	SetJobsOff(ctx context.Context, id uuid.UUID, reason string) error
 	SetMaxJobs(
 		ctx context.Context,
 		id uuid.UUID,

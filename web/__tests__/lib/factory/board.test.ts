@@ -42,6 +42,7 @@ import {
   PRODUCT_LABELS,
   repoLabel,
   reposOf,
+  runnerJobsOff,
   runnerState,
   jobActive,
   jobRunner,
@@ -490,5 +491,14 @@ describe('routines', () => {
     expect(routineIntervalLabel(0)).toBe('Manual only')
     expect(routineIntervalLabel(1440)).toBe('Daily')
     expect(routineIntervalLabel(45)).toBe('Every 45 minutes')
+  })
+})
+
+describe('runnerJobsOff', () => {
+  it('reports the reason only for an online runner', () => {
+    const off = { jobsOff: 'container too old' }
+    expect(runnerJobsOff(create(RunnerSchema, { ...off, online: true }))).toBe('container too old')
+    expect(runnerJobsOff(create(RunnerSchema, off))).toBe('')
+    expect(runnerJobsOff(undefined)).toBe('')
   })
 })

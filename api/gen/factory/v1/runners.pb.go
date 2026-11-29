@@ -35,7 +35,10 @@ type Runner struct {
 	// RFC3339; set while the pairing code is still valid.
 	PairingExpiresAt string `protobuf:"bytes,7,opt,name=pairing_expires_at,json=pairingExpiresAt,proto3" json:"pairing_expires_at,omitempty"`
 	// Paired, not revoked, and heard from recently.
-	Online        bool `protobuf:"varint,8,opt,name=online,proto3" json:"online,omitempty"`
+	Online bool `protobuf:"varint,8,opt,name=online,proto3" json:"online,omitempty"`
+	// Why the runner's job loop is off (e.g. an unsupported container version);
+	// empty while jobs run.
+	JobsOff       string `protobuf:"bytes,9,opt,name=jobs_off,json=jobsOff,proto3" json:"jobs_off,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -124,6 +127,13 @@ func (x *Runner) GetOnline() bool {
 		return x.Online
 	}
 	return false
+}
+
+func (x *Runner) GetJobsOff() string {
+	if x != nil {
+		return x.JobsOff
+	}
+	return ""
 }
 
 type ListRunnersRequest struct {
@@ -516,6 +526,8 @@ type HeartbeatRequest struct {
 	// isn't read as an empty list.
 	Repos         []string `protobuf:"bytes,2,rep,name=repos,proto3" json:"repos,omitempty"`
 	ReposReported bool     `protobuf:"varint,3,opt,name=repos_reported,json=reposReported,proto3" json:"repos_reported,omitempty"`
+	// Why the job loop could not start; empty while it runs.
+	JobsOff       string `protobuf:"bytes,4,opt,name=jobs_off,json=jobsOff,proto3" json:"jobs_off,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -569,6 +581,13 @@ func (x *HeartbeatRequest) GetReposReported() bool {
 		return x.ReposReported
 	}
 	return false
+}
+
+func (x *HeartbeatRequest) GetJobsOff() string {
+	if x != nil {
+		return x.JobsOff
+	}
+	return ""
 }
 
 type HeartbeatResponse struct {
@@ -1951,7 +1970,7 @@ var File_factory_v1_runners_proto protoreflect.FileDescriptor
 const file_factory_v1_runners_proto_rawDesc = "" +
 	"\n" +
 	"\x18factory/v1/runners.proto\x12\n" +
-	"factory.v1\x1a\x18factory/v1/factory.proto\"\xe5\x01\n" +
+	"factory.v1\x1a\x18factory/v1/factory.proto\"\x80\x02\n" +
 	"\x06Runner\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1b\n" +
@@ -1961,7 +1980,8 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\n" +
 	"revoked_at\x18\x06 \x01(\tR\trevokedAt\x12,\n" +
 	"\x12pairing_expires_at\x18\a \x01(\tR\x10pairingExpiresAt\x12\x16\n" +
-	"\x06online\x18\b \x01(\bR\x06online\"\x14\n" +
+	"\x06online\x18\b \x01(\bR\x06online\x12\x19\n" +
+	"\bjobs_off\x18\t \x01(\tR\ajobsOff\"\x14\n" +
 	"\x12ListRunnersRequest\"C\n" +
 	"\x13ListRunnersResponse\x12,\n" +
 	"\arunners\x18\x01 \x03(\v2\x12.factory.v1.RunnerR\arunners\"F\n" +
@@ -1981,11 +2001,12 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\fPairResponse\x12!\n" +
 	"\fdevice_token\x18\x01 \x01(\tR\vdeviceToken\x12\x1f\n" +
 	"\vrunner_name\x18\x02 \x01(\tR\n" +
-	"runnerName\"i\n" +
+	"runnerName\"\x84\x01\n" +
 	"\x10HeartbeatRequest\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\tR\aversion\x12\x14\n" +
 	"\x05repos\x18\x02 \x03(\tR\x05repos\x12%\n" +
-	"\x0erepos_reported\x18\x03 \x01(\bR\rreposReported\"4\n" +
+	"\x0erepos_reported\x18\x03 \x01(\bR\rreposReported\x12\x19\n" +
+	"\bjobs_off\x18\x04 \x01(\tR\ajobsOff\"4\n" +
 	"\x11HeartbeatResponse\x12\x1f\n" +
 	"\vqueued_jobs\x18\x01 \x01(\x05R\n" +
 	"queuedJobs\"\xf0\x03\n" +

@@ -18,6 +18,9 @@ message Runner {
   string pairing_expires_at = 7;
   // Paired, not revoked, and heard from recently.
   bool online = 8;
+  // Why the runner's job loop is off (e.g. an unsupported container version);
+  // empty while jobs run.
+  string jobs_off = 9;
 }
 
 message ListRunnersRequest {}
@@ -70,6 +73,8 @@ message HeartbeatRequest {
   // isn't read as an empty list.
   repeated string repos = 2;
   bool repos_reported = 3;
+  // Why the job loop could not start; empty while it runs.
+  string jobs_off = 4;
 }
 message HeartbeatResponse {
   // Jobs queued and unclaimed when the hold ended: work a runner with a free slot
