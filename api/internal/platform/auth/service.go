@@ -156,8 +156,8 @@ func (service *LocalService) GetAllUsers(
 }
 
 // generateOpaqueToken returns a random hex token; store only its SHA-256.
-func generateOpaqueToken(numBytes int) (string, error) {
-	buf := make([]byte, numBytes)
+func generateOpaqueToken() (string, error) {
+	buf := make([]byte, refreshTokenBytes)
 	if _, err := rand.Read(buf); err != nil {
 		return "", err
 	}
@@ -349,7 +349,7 @@ func (service *LocalService) issueRefreshTokenAt(
 	if err != nil {
 		return "", err
 	}
-	token, err := generateOpaqueToken(refreshTokenBytes)
+	token, err := generateOpaqueToken()
 	if err != nil {
 		return "", err
 	}
@@ -631,7 +631,7 @@ func (service *LocalService) ForgotPassword(
 		return nil //nolint:nilerr //deliberately not revealing account existence
 	}
 
-	token, err := generateOpaqueToken(refreshTokenBytes)
+	token, err := generateOpaqueToken()
 	if err != nil {
 		return nil //nolint:nilerr //see above
 	}
