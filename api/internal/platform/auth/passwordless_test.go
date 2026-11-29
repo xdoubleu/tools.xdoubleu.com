@@ -37,7 +37,8 @@ func TestPasswordless_NeverAsksForTOTP(t *testing.T) {
 	userID := seedUser(t, db)
 	ctx := context.Background()
 
-	access, refresh, err := service.SignInWithEmail(ctx, userID+"@example.com", testPassword)
+	email := userID + "@example.com"
+	access, refresh, err := service.SignInWithEmail(ctx, email, testPassword)
 	require.NoError(t, err)
 
 	// Enrolled while it had a password: the aal1 session is refused...
