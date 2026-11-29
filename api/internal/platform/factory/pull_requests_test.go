@@ -24,7 +24,7 @@ import (
 
 func ended(state string) githubapp.PullRequestStatus {
 	return githubapp.PullRequestStatus{State: state, CI: "", Review: "", Mergeable: "",
-		MergeSHA: "", HeadSHA: ""}
+		MergeSHA: "", HeadSHA: "", Armed: false, RequiredCI: ""}
 }
 
 func pullURL(number int) string {
@@ -64,7 +64,7 @@ func TestAnOpenPullRequestsChecksAndReviewAreKeptOnItsJob(t *testing.T) {
 	gh.answer(42, githubapp.PullRequestStatus{
 		State: githubapp.StateOpen, CI: githubapp.CIFailing,
 		Review: githubapp.ReviewChangesRequested, Mergeable: "",
-		MergeSHA: "", HeadSHA: "",
+		MergeSHA: "", HeadSHA: "", Armed: false, RequiredCI: "",
 	}, nil)
 
 	require.NoError(t, env.poll(t))
@@ -81,7 +81,7 @@ func TestAnOpenPullRequestsChecksAndReviewAreKeptOnItsJob(t *testing.T) {
 	gh.answer(42, githubapp.PullRequestStatus{
 		State: githubapp.StateOpen, CI: githubapp.CIPassing, Review: githubapp.ReviewApproved,
 		Mergeable: "",
-		MergeSHA:  "", HeadSHA: "",
+		MergeSHA:  "", HeadSHA: "", Armed: false, RequiredCI: "",
 	}, nil)
 	require.NoError(t, env.poll(t))
 	job = env.task(t, task.Id).Jobs[0]
@@ -252,7 +252,7 @@ func TestATasksPullRequestStatusIsOnTheBoardAndTheTask(t *testing.T) {
 	gh.answer(7, githubapp.PullRequestStatus{
 		State: githubapp.StateOpen, CI: githubapp.CIFailing,
 		Review: githubapp.ReviewApproved, Mergeable: "",
-		MergeSHA: "", HeadSHA: "",
+		MergeSHA: "", HeadSHA: "", Armed: false, RequiredCI: "",
 	}, nil)
 	require.NoError(t, env.poll(t))
 
@@ -350,7 +350,7 @@ func (gh *fakeGitHub) openLinked(url string, number int, body string) {
 	defer gh.mu.Unlock()
 	gh.open = append(gh.open,
 		githubapp.OpenPullRequest{
-			URL: url, Number: number, Title: "", Branch: "", Body: body,
+			URL: url, Number: number, Title: "", Branch: "", Body: body, SameRepo: false,
 		})
 }
 
@@ -361,7 +361,7 @@ func TestAnOpenPullRequestLinkingATaskIsListedWithItsChecks(t *testing.T) {
 	gh.openLinked(pullURL(12), 12, "no link here")
 	gh.answer(11, githubapp.PullRequestStatus{
 		State: githubapp.StateOpen, CI: githubapp.CIPending, Review: "", Mergeable: "",
-		MergeSHA: "", HeadSHA: "",
+		MergeSHA: "", HeadSHA: "", Armed: false, RequiredCI: "",
 	}, nil)
 
 	require.NoError(t, env.poll(t))
@@ -511,8 +511,14 @@ func TestAnArmedPullRequestThatCannotMergeIsFlaggedOnItsTaskAndCounted(t *testin
 	task := env.newTask(t, "conflicting")
 	gh.openLinked(pullURL(61), 61, "Task: conflicting ("+task.Id+")")
 	gh.answer(61, githubapp.PullRequestStatus{
-		State: githubapp.StateOpen, CI: githubapp.CIPassing, Review: "",
-		Mergeable: githubapp.MergeConflicting, MergeSHA: "", HeadSHA: "",
+		State:      githubapp.StateOpen,
+		CI:         githubapp.CIPassing,
+		Review:     "",
+		Mergeable:  githubapp.MergeConflicting,
+		MergeSHA:   "",
+		HeadSHA:    "",
+		Armed:      false,
+		RequiredCI: "",
 	}, nil)
 	before := gaugeValue(t, "factory_pull_requests_unmergeable")
 
@@ -536,7 +542,7 @@ func TestAnArmedPullRequestThatCannotMergeIsFlaggedOnItsTaskAndCounted(t *testin
 	// Once it can merge, the flag clears.
 	gh.answer(61, githubapp.PullRequestStatus{
 		State: githubapp.StateOpen, CI: githubapp.CIPassing, Review: "",
-		Mergeable: "", MergeSHA: "", HeadSHA: "",
+		Mergeable: "", MergeSHA: "", HeadSHA: "", Armed: false, RequiredCI: "",
 	}, nil)
 	require.NoError(t, env.poll(t))
 	assert.Empty(t, env.task(t, task.Id).Task.PrMergeable)

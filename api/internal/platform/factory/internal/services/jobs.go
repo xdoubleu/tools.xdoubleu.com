@@ -35,15 +35,16 @@ type JobService struct {
 	// github is nil when no GitHub App is set up.
 	github GitHub
 	// release is the commit the running deployment was built from.
-	release  string
-	deploys  *deployCache
-	now      func() time.Time
-	say      notices
-	runners  RunnerStore
-	settings SettingsStore
-	linked   LinkedPullRequestStore
-	routines RoutineStore
-	chats    ChatStore
+	release   string
+	deploys   *deployCache
+	now       func() time.Time
+	say       notices
+	runners   RunnerStore
+	settings  SettingsStore
+	linked    LinkedPullRequestStore
+	lingering LingeringPullRequestStore
+	routines  RoutineStore
+	chats     ChatStore
 	// ciAgreements compares local-ci with ci-pass.
 	ciAgreements CIAgreementStore
 	// imageDigest is nil when parked tasks are never resumed.

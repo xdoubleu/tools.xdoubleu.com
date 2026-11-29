@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -49,7 +50,15 @@ type PullRequestStatus struct {
 	MergeSHA string
 	// HeadSHA is the tip of an open pull request's branch; empty otherwise.
 	HeadSHA string
+	// Armed is whether auto-merge is on for an open pull request.
+	Armed bool
+	// RequiredCI is the state of the required check ci-pass at HeadSHA: CIPending,
+	// CIPassing or CIFailing; empty when it has not been reported.
+	RequiredCI string
 }
+
+// RequiredCheck is the check run a pull request needs to merge.
+const RequiredCheck = "ci-pass"
 
 // ErrPullRequestGone is returned when GitHub has no such pull request.
 var ErrPullRequestGone = errors.New("github: pull request not found")
@@ -118,14 +127,14 @@ func (c *Client) PullRequest(
 	case pull.Merged:
 		return PullRequestStatus{
 			State: StateMerged, CI: "", Review: "", Mergeable: "",
-			MergeSHA: pull.SHA, HeadSHA: "",
+			MergeSHA: pull.SHA, HeadSHA: "", Armed: false, RequiredCI: "",
 		}, nil
 	case pull.State != "open":
 		return PullRequestStatus{State: StateClosed, CI: "", Review: "", Mergeable: "",
-			MergeSHA: "", HeadSHA: ""}, nil
+			MergeSHA: "", HeadSHA: "", Armed: false, RequiredCI: ""}, nil
 	}
 
-	ci, err := c.checks(ctx, base, pull.Head.SHA, token)
+	ci, required, err := c.checks(ctx, base, pull.Head.SHA, token)
 	if err != nil {
 		return PullRequestStatus{}, err
 	}
@@ -137,6 +146,7 @@ func (c *Client) PullRequest(
 		State: StateOpen, CI: ci, Review: review,
 		Mergeable: stuck(pull.MergeableState, pull.AutoMerge != nil),
 		MergeSHA:  "", HeadSHA: pull.Head.SHA,
+		Armed: pull.AutoMerge != nil, RequiredCI: required,
 	}, nil
 }
 
@@ -165,18 +175,21 @@ func failed(conclusion string) bool {
 	return false
 }
 
+type checkRun struct {
+	Name       string `json:"name"`
+	Status     string `json:"status"`
+	Conclusion string `json:"conclusion"`
+}
+
 // checks rolls the head commit's check runs up: failing if any failed, else
-// pending if any hasn't finished, else passing; empty when there are none.
+// pending if any hasn't finished, else passing; empty when there are none. The
+// second result is the same for the required check alone.
 func (c *Client) checks(
 	ctx context.Context,
 	base, sha, token string,
-) (string, error) {
+) (string, string, error) {
 	if sha == "" {
-		return "", nil
-	}
-	type checkRun struct {
-		Status     string `json:"status"`
-		Conclusion string `json:"conclusion"`
+		return "", "", nil
 	}
 	var all []checkRun
 	for page := 1; page <= maxPages; page++ {
@@ -188,29 +201,41 @@ func (c *Client) checks(
 			base+"/commits/"+sha+"/check-runs?per_page=100&page="+strconv.Itoa(page),
 			token, nil, &runs)
 		if err != nil {
-			return "", fmt.Errorf("checks: %w", err)
+			return "", "", fmt.Errorf("checks: %w", err)
 		}
 		all = append(all, runs.CheckRuns...)
 		if len(runs.CheckRuns) == 0 || len(all) >= runs.Total {
 			break
 		}
 	}
-	if len(all) == 0 {
-		return "", nil
+	var required []checkRun
+	for _, run := range all {
+		if run.Name == RequiredCheck {
+			required = append(required, run)
+		}
+	}
+	return rollup(all), rollup(required), nil
+}
+
+// rollup is failing if any run failed, else pending if any hasn't finished, else
+// passing; empty when there are none.
+func rollup(runs []checkRun) string {
+	if len(runs) == 0 {
+		return ""
 	}
 	pending := false
-	for _, run := range all {
+	for _, run := range runs {
 		switch {
 		case run.Status != "completed":
 			pending = true
 		case failed(run.Conclusion):
-			return CIFailing, nil
+			return CIFailing
 		}
 	}
 	if pending {
-		return CIPending, nil
+		return CIPending
 	}
-	return CIPassing, nil
+	return CIPassing
 }
 
 // reviews is the pull request's standing review: changes requested if any
@@ -331,6 +356,8 @@ type OpenPullRequest struct {
 	Title  string
 	Branch string
 	Body   string
+	// SameRepo is whether the branch lives in the repo itself, not a fork.
+	SameRepo bool
 }
 
 // OpenPullRequests lists the open pull requests of owner/repo with a read-only
@@ -349,7 +376,10 @@ func (c *Client) OpenPullRequests(
 		Title  string  `json:"title"`
 		Body   *string `json:"body"`
 		Head   struct {
-			Ref string `json:"ref"`
+			Ref  string `json:"ref"`
+			Repo *struct {
+				FullName string `json:"full_name"`
+			} `json:"repo"`
 		} `json:"head"`
 	}
 	_, err = c.do(ctx, http.MethodGet,
@@ -366,6 +396,8 @@ func (c *Client) OpenPullRequests(
 		}
 		out = append(out, OpenPullRequest{
 			URL: p.URL, Number: p.Number, Title: p.Title, Branch: p.Head.Ref, Body: body,
+			SameRepo: p.Head.Repo != nil &&
+				strings.EqualFold(p.Head.Repo.FullName, owner+"/"+repo),
 		})
 	}
 	return out, nil

@@ -12,8 +12,14 @@ import (
 
 func conflicting(head string) githubapp.PullRequestStatus {
 	return githubapp.PullRequestStatus{
-		State: githubapp.StateOpen, CI: githubapp.CIPassing, Review: "",
-		Mergeable: githubapp.MergeConflicting, MergeSHA: "", HeadSHA: head,
+		State:      githubapp.StateOpen,
+		CI:         githubapp.CIPassing,
+		Review:     "",
+		Mergeable:  githubapp.MergeConflicting,
+		MergeSHA:   "",
+		HeadSHA:    head,
+		Armed:      false,
+		RequiredCI: "",
 	}
 }
 

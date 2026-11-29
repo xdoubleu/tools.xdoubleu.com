@@ -28,8 +28,16 @@ func TestJobStatsRankPhasesAndCountOnlyTheFirstSettledCIRun(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	pending := githubapp.PullRequestStatus{State: githubapp.StateOpen,
-		CI: githubapp.CIPending, Review: "", Mergeable: "", MergeSHA: "", HeadSHA: ""}
+	pending := githubapp.PullRequestStatus{
+		State:      githubapp.StateOpen,
+		CI:         githubapp.CIPending,
+		Review:     "",
+		Mergeable:  "",
+		MergeSHA:   "",
+		HeadSHA:    "",
+		Armed:      false,
+		RequiredCI: "",
+	}
 	red, green := pending, pending
 	red.CI, green.CI = githubapp.CIFailing, githubapp.CIPassing
 	for _, st := range []githubapp.PullRequestStatus{pending, red, green} {

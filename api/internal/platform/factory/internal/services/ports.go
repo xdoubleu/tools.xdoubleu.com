@@ -300,6 +300,15 @@ type LinkedPullRequestStore interface {
 	) error
 }
 
+// LingeringPullRequestStore is the storage of armed same-repo pull requests.
+type LingeringPullRequestStore interface {
+	Replace(
+		ctx context.Context,
+		repoID uuid.UUID,
+		ps []models.LingeringPullRequest,
+	) error
+}
+
 // RoutineStore is the storage of scheduled routines.
 type RoutineStore interface {
 	Delete(
@@ -418,16 +427,17 @@ type ChatStore interface {
 
 // Stores is the storage the services are built on.
 type Stores struct {
-	Tasks    TaskStore
-	Repos    RepoStore
-	Runners  RunnerStore
-	Jobs     JobStore
-	Events   JobEventStore
-	Settings SettingsStore
-	Linked   LinkedPullRequestStore
-	Routines RoutineStore
-	Chats    ChatStore
-	CI       CIAgreementStore
+	Tasks     TaskStore
+	Repos     RepoStore
+	Runners   RunnerStore
+	Jobs      JobStore
+	Events    JobEventStore
+	Settings  SettingsStore
+	Linked    LinkedPullRequestStore
+	Lingering LingeringPullRequestStore
+	Routines  RoutineStore
+	Chats     ChatStore
+	CI        CIAgreementStore
 }
 
 // CIAgreementStore keeps the local-ci and ci-pass verdicts per commit.
