@@ -14,6 +14,10 @@ vi.mock('@/hooks/useBooks', async () => ({
   useSearchExternal: () => mockSearchExternal
 }))
 
+vi.mock('@/components/books/SeriesBacklog', () => ({
+  default: () => <div data-testid="series-backlog" />
+}))
+
 vi.useFakeTimers()
 
 vi.mock('@/components/books/BookRatingStars', () => {
@@ -177,6 +181,13 @@ describe('BooksLibrary', () => {
     fireEvent.click(wantBtns[0])
     expect(screen.getAllByText('Hyperion').length).toBeGreaterThan(0)
     expect(screen.queryByText('Dune')).not.toBeInTheDocument()
+  })
+
+  it('shows the series backlog on the want-to-read shelf only', () => {
+    renderLibrary(makeLibrary())
+    expect(screen.queryByTestId('series-backlog')).not.toBeInTheDocument()
+    fireEvent.click(screen.getAllByText('Want to read')[0])
+    expect(screen.getByTestId('series-backlog')).toBeInTheDocument()
   })
 
   it('shows dynamic shelves in the sidebar', () => {

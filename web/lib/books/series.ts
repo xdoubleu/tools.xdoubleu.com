@@ -1,4 +1,10 @@
-import type { Book, GetSeriesResponse, LibraryResponse } from '@/lib/gen/books/v1/library_pb'
+import {
+  SeriesState,
+  type Book,
+  type GetSeriesResponse,
+  type LibraryResponse,
+  type SeriesSummary as SeriesSummaryMessage
+} from '@/lib/gen/books/v1/library_pb'
 import { flattenLibrary } from '@/lib/books/bookShelves'
 
 export interface SeriesSummary {
@@ -59,4 +65,29 @@ export function seriesDescription(series: GetSeriesResponse): string {
   const parts = [`${read} of ${Math.max(series.total, owned)} read`, `${owned} in your library`]
   if (missing > 0) parts.push(`${missing} missing`)
   return parts.join(' · ')
+}
+
+const SERIES_STATE_LABELS: Record<SeriesState, string> = {
+  [SeriesState.UNSPECIFIED]: '',
+  [SeriesState.WANTED]: 'Wanted',
+  [SeriesState.IN_PROGRESS]: 'In progress',
+  [SeriesState.FINISHED]: 'Finished',
+  [SeriesState.DROPPED]: 'Dropped'
+}
+
+export function seriesStateLabel(state: SeriesState): string {
+  return SERIES_STATE_LABELS[state]
+}
+
+/** "5 volumes, next #1"; the count is omitted when unknown. */
+export function seriesBacklogLine(series: SeriesSummaryMessage): string {
+  const parts: string[] = []
+  if (series.total > 0) parts.push(`${series.total} ${series.total === 1 ? 'volume' : 'volumes'}`)
+  if (series.next) {
+    const pos = formatSeriesPosition(series.next.position)
+    parts.push(pos ? `next ${pos}` : `next ${series.next.title}`.trim())
+  } else {
+    parts.push('all read')
+  }
+  return parts.join(', ')
 }

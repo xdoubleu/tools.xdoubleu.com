@@ -10,6 +10,7 @@ const DOMAIN_HOOKS = {
   books: [
     'useBooks',
     'useBookSeries',
+    'useSeriesList',
     'useKoboGateway',
     'useOfflineBooks',
     'usePhysicalCopy',
