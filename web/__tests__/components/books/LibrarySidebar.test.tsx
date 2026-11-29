@@ -177,7 +177,7 @@ describe('LibrarySidebar', () => {
     expect(links).toHaveLength(2)
     for (const link of links) {
       expect(link).toHaveAttribute('href', '/books/series/Discworld')
-      expect(link).toHaveTextContent('1/41')
+      expect(link).toHaveTextContent('1 of 41')
     }
   })
 

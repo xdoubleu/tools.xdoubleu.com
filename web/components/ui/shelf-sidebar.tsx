@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { MenuItem } from '@/components/ui/menu-item'
 import { SegmentedTabs } from '@/components/ui/segmented-tabs'
 import { TogglePill } from '@/components/ui/toggle-pill'
+import { Collapsible } from '@/components/ui/collapsible'
 
 export interface SidebarShelf {
   id: string
@@ -17,11 +18,43 @@ export interface SidebarTag {
   count: number
 }
 
+export type SeriesGroup = 'in-progress' | 'wanted' | 'finished' | 'dropped'
+
+export const SERIES_GROUPS: { id: SeriesGroup; label: string }[] = [
+  { id: 'in-progress', label: 'In progress' },
+  { id: 'wanted', label: 'Wanted' },
+  { id: 'finished', label: 'Finished' },
+  { id: 'dropped', label: 'Dropped' }
+]
+
 export interface SidebarSeries {
   name: string
   href: string
   read: number
   total: number
+  /** Groups the entry; without one the series list is flat. */
+  group?: SeriesGroup
+}
+
+interface SeriesSection {
+  id: SeriesGroup | null
+  label: string | null
+  items: SidebarSeries[]
+}
+
+/** Sections in state order, empty ones dropped; a flat list when nothing has a group. */
+export function sectionSeries(series: SidebarSeries[]): SeriesSection[] {
+  if (!series.some((s) => s.group)) return [{ id: null, label: null, items: series }]
+  return SERIES_GROUPS.map(({ id, label }) => ({
+    id,
+    label,
+    items: series.filter((s) => s.group === id)
+  })).filter((section) => section.items.length > 0)
+}
+
+/** "2 of 5", or just the count when the total is unknown. */
+export function seriesProgress(s: Pick<SidebarSeries, 'read' | 'total'>): string {
+  return s.total > 0 ? `${s.read} of ${s.total}` : `${s.read}`
 }
 
 interface ShelfSidebarProps {
@@ -116,21 +149,43 @@ export function ShelfSidebar({
             <SectionHeading level="eyebrow" className="px-3 py-1">
               Series
             </SectionHeading>
-            {series.map((s) => (
-              <Button
-                key={s.name}
-                asChild
-                variant="ghost"
-                className="justify-between rounded-xl px-3 font-normal text-subtle hover:text-fg"
-              >
-                <Link href={s.href}>
-                  <span className="truncate">{s.name}</span>
-                  <span className="ml-2 shrink-0 text-xs text-muted">
-                    {s.read}/{s.total}
-                  </span>
-                </Link>
-              </Button>
-            ))}
+            {sectionSeries(series).map((section) => {
+              const items = section.items.map((s) => (
+                <Button
+                  key={s.name}
+                  asChild
+                  variant="ghost"
+                  className="justify-between rounded-xl px-3 font-normal text-subtle hover:text-fg"
+                >
+                  <Link href={s.href}>
+                    <span className="truncate">{s.name}</span>
+                    <span className="ml-2 shrink-0 text-xs text-muted">{seriesProgress(s)}</span>
+                  </Link>
+                </Button>
+              ))
+              if (section.id === 'dropped') {
+                return (
+                  <Collapsible
+                    key={section.id}
+                    title={`${section.label} (${section.items.length})`}
+                    triggerClassName="px-3 py-1 text-xs font-medium uppercase tracking-wide text-muted"
+                    className="space-y-1"
+                  >
+                    {items}
+                  </Collapsible>
+                )
+              }
+              return (
+                <div key={section.id ?? 'all'} className="flex flex-col gap-1">
+                  {section.label && (
+                    <span className="px-3 pt-1 text-xs font-medium uppercase tracking-wide text-muted">
+                      {section.label}
+                    </span>
+                  )}
+                  {items}
+                </div>
+              )
+            })}
           </>
         )}
 
@@ -179,17 +234,49 @@ export function ShelfSidebar({
           </div>
         )}
         {series.length > 0 && (
-          <div className="flex flex-wrap gap-2 px-1 pb-1" aria-label="Series">
-            {series.map((s) => (
-              <Button key={s.name} asChild variant="secondary" size="sm" className="max-w-full">
-                <Link href={s.href}>
-                  <span className="truncate">{s.name}</span>
-                  <span className="ml-1 shrink-0 opacity-60">
-                    {s.read}/{s.total}
-                  </span>
-                </Link>
-              </Button>
-            ))}
+          <div className="flex flex-col gap-2 px-1 pb-1" aria-label="Series">
+            {sectionSeries(series).map((section) => {
+              const chips = (
+                <div className="flex flex-wrap gap-2">
+                  {section.items.map((s) => (
+                    <Button
+                      key={s.name}
+                      asChild
+                      variant="secondary"
+                      size="sm"
+                      className="max-w-full"
+                    >
+                      <Link href={s.href}>
+                        <span className="truncate">{s.name}</span>
+                        <span className="ml-1 shrink-0 opacity-60">{seriesProgress(s)}</span>
+                      </Link>
+                    </Button>
+                  ))}
+                </div>
+              )
+              if (section.id === 'dropped') {
+                return (
+                  <Collapsible
+                    key={section.id}
+                    title={`${section.label} (${section.items.length})`}
+                    triggerClassName="px-2 py-1 text-xs font-medium uppercase tracking-wide text-muted"
+                    className="space-y-1"
+                  >
+                    {chips}
+                  </Collapsible>
+                )
+              }
+              return (
+                <div key={section.id ?? 'all'} className="flex flex-col gap-1">
+                  {section.label && (
+                    <span className="text-xs font-medium uppercase tracking-wide text-muted">
+                      {section.label}
+                    </span>
+                  )}
+                  {chips}
+                </div>
+              )
+            })}
           </div>
         )}
       </div>
