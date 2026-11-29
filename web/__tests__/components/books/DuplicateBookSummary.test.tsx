@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen } from '@testing-library/react'
 import DuplicateBookSummary from '@/components/books/DuplicateBookSummary'
 import type { DupUserBook } from '@/components/books/DuplicateBookSummary'
