@@ -28,6 +28,7 @@ import { PageContainer } from '@/components/ui/page-container'
 import { DetailHeader } from '@/components/ui/detail-header'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { originLabel, parseFrom } from '@/lib/origin'
+import SeriesNudge from '@/components/books/SeriesNudge'
 import { AddSeriesButton } from '@/components/books/SeriesActions'
 import { seriesHref, seriesLabel } from '@/lib/books/series'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
@@ -138,6 +139,8 @@ export default function BookDetailClient({ id }: { id: string }) {
                 <AddSeriesButton name={book.seriesName} />
               </p>
             )}
+
+            {userBook.status !== 'read' && <SeriesNudge library={data?.library} book={book} />}
 
             {userBook.status === 'read' && (
               <BookRatingStars userBook={userBook} size="md" onSaved={handleSaved} />
