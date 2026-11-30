@@ -38,13 +38,15 @@ message Poll {
   repeated Vote votes            = 5;
   int32  vote_count              = 6;
   string created_at              = 7;
+  // Public voters see only counts per option, never other voters' names.
+  bool hide_participants         = 8;
   // Empty when the poll has no deadline.
-  string closes_at               = 8;
+  string closes_at               = 9;
   // True once the owner closed it or closes_at passed; votes are then refused.
-  bool   closed                  = 9;
+  bool   closed                  = 10;
   // Only set when closed: the options with the most yes votes, ties broken by
   // yes plus maybe; several ids mean a remaining tie.
-  repeated string winner_option_ids = 10;
+  repeated string winner_option_ids = 11;
 }
 
 // --- Owner (signed in) ---
@@ -53,8 +55,9 @@ message CreatePollRequest {
   string title                   = 1;
   // At least one, no duplicates.
   repeated string option_starts_at = 2;
+  bool hide_participants         = 3;
   // Optional deadline, in the future.
-  string closes_at                 = 3;
+  string closes_at                 = 4;
 }
 
 message CreatePollResponse {
@@ -104,13 +107,25 @@ service PollsService {
 
 // --- Public (no account, by share token) ---
 
+// Answer counts for one option.
+message OptionTally {
+  string option_id = 1;
+  int32 yes        = 2;
+  int32 maybe      = 3;
+  int32 no         = 4;
+}
+
 message PublicPoll {
   string title                   = 1;
   repeated PollOption options    = 2;
+  // Empty when hide_participants is set.
   repeated Vote votes            = 3;
-  string closes_at               = 4;
-  bool   closed                  = 5;
-  repeated string winner_option_ids = 6;
+  bool hide_participants         = 4;
+  // Always set, so a client can show counts whether or not names are hidden.
+  repeated OptionTally tallies   = 5;
+  string closes_at               = 6;
+  bool   closed                  = 7;
+  repeated string winner_option_ids = 8;
 }
 
 message GetSharedPollRequest {

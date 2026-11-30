@@ -32,18 +32,7 @@ func (h *PublicHandler) GetSharedPoll(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	closed := h.polls.IsClosed(poll)
-	out := &pollsv1.PublicPoll{
-		Title:    poll.Title,
-		Options:  optionsToProto(poll.Options),
-		Votes:    votesToProto(poll.Votes),
-		ClosesAt: formatTime(poll.ClosesAt),
-		Closed:   closed,
-	}
-	if closed {
-		out.WinnerOptionIds = poll.Winners()
-	}
-	return &pollsv1.GetSharedPollResponse{Poll: out}, nil
+	return &pollsv1.GetSharedPollResponse{Poll: publicPollToProto(poll, h.polls.IsClosed(poll))}, nil
 }
 
 func (h *PublicHandler) CastVote(
@@ -96,4 +85,36 @@ func answerFromProto(a pollsv1.Answer) models.Answer {
 		return ""
 	}
 	return ""
+}
+
+// publicPollToProto leaves the votes out when the owner hides participants;
+// the tallies carry the counts either way.
+func publicPollToProto(p models.Poll, closed bool) *pollsv1.PublicPoll {
+	out := &pollsv1.PublicPoll{
+		Title:            p.Title,
+		Options:          optionsToProto(p.Options),
+		Votes:            nil,
+		HideParticipants: p.HideParticipants,
+		Tallies:          talliesToProto(p.Tallies()),
+		ClosesAt:         formatTime(p.ClosesAt),
+		Closed:           closed,
+	}
+	if closed {
+		out.WinnerOptionIds = p.Winners()
+	}
+	if !p.HideParticipants {
+		out.Votes = votesToProto(p.Votes)
+	}
+	return out
+}
+
+func talliesToProto(in []models.Tally) []*pollsv1.OptionTally {
+	out := make([]*pollsv1.OptionTally, len(in))
+	for i, t := range in {
+		//nolint:gosec // capped by MaxVotes
+		out[i] = &pollsv1.OptionTally{
+			OptionId: t.OptionID, Yes: int32(t.Yes), Maybe: int32(t.Maybe), No: int32(t.No),
+		}
+	}
+	return out
 }

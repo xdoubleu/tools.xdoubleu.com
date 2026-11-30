@@ -54,7 +54,12 @@ describe('usePolls', () => {
   it('creates a poll and refreshes the list', async () => {
     const { result } = renderHook(() => useCreatePoll())
     expect(await result.current('T', ['x'])).toEqual({ id: 'p' })
-    expect(c.createPoll).toHaveBeenCalledWith({ title: 'T', optionStartsAt: ['x'], closesAt: '' })
+    expect(c.createPoll).toHaveBeenCalledWith({
+      title: 'T',
+      optionStartsAt: ['x'],
+      hideParticipants: false,
+      closesAt: ''
+    })
     expect(mockMutate).toHaveBeenCalledWith('/polls')
   })
 

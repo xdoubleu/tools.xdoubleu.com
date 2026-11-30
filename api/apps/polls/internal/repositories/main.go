@@ -25,6 +25,7 @@ func New(db postgres.DB) *Repository {
 func (r *Repository) CreatePoll(
 	ctx context.Context,
 	ownerID, title, token string,
+	hideParticipants bool,
 	closesAt *time.Time,
 	startTimes []time.Time,
 ) (models.Poll, error) {
@@ -36,11 +37,17 @@ func (r *Repository) CreatePoll(
 
 	var p models.Poll
 	err = tx.QueryRow(ctx, `
-		INSERT INTO polls.polls (owner_user_id, title, share_token, closes_at)
-		VALUES ($1, $2, $3, $4)
-		RETURNING id::text, title, share_token, created_at, closes_at, closed_at`,
-		ownerID, title, token, closesAt,
-	).Scan(&p.ID, &p.Title, &p.ShareToken, &p.CreatedAt, &p.ClosesAt, &p.ClosedAt)
+		INSERT INTO polls.polls (
+			owner_user_id, title, share_token, hide_participants, closes_at
+		)
+		VALUES ($1, $2, $3, $4, $5)
+		RETURNING id::text, title, share_token, hide_participants, created_at,
+			closes_at, closed_at`,
+		ownerID, title, token, hideParticipants, closesAt,
+	).Scan(
+		&p.ID, &p.Title, &p.ShareToken, &p.HideParticipants, &p.CreatedAt,
+		&p.ClosesAt, &p.ClosedAt,
+	)
 	if err != nil {
 		return models.Poll{}, postgres.PgxErrorToHTTPError(err)
 	}
@@ -106,7 +113,7 @@ func (r *Repository) ListPolls(
 	ownerID string,
 ) ([]models.Poll, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT p.id::text, p.title, p.share_token, p.created_at,
+		SELECT p.id::text, p.title, p.share_token, p.hide_participants, p.created_at,
 			p.closes_at, p.closed_at,
 			(SELECT count(*) FROM polls.votes v WHERE v.poll_id = p.id)
 		FROM polls.polls p
@@ -117,8 +124,10 @@ func (r *Repository) ListPolls(
 	}
 	polls, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (models.Poll, error) {
 		var p models.Poll
-		scanErr := row.Scan(&p.ID, &p.Title, &p.ShareToken, &p.CreatedAt,
-			&p.ClosesAt, &p.ClosedAt, &p.VoteCount)
+		scanErr := row.Scan(
+			&p.ID, &p.Title, &p.ShareToken, &p.HideParticipants, &p.CreatedAt,
+			&p.ClosesAt, &p.ClosedAt, &p.VoteCount,
+		)
 		return p, scanErr
 	})
 	if err != nil {
@@ -156,10 +165,13 @@ func (r *Repository) loadPoll(
 ) (models.Poll, error) {
 	var p models.Poll
 	err := r.db.QueryRow(ctx, `
-		SELECT p.id::text, p.title, p.share_token, p.created_at,
+		SELECT p.id::text, p.title, p.share_token, p.hide_participants, p.created_at,
 			p.closes_at, p.closed_at
 		FROM polls.polls p WHERE `+where, args...,
-	).Scan(&p.ID, &p.Title, &p.ShareToken, &p.CreatedAt, &p.ClosesAt, &p.ClosedAt)
+	).Scan(
+		&p.ID, &p.Title, &p.ShareToken, &p.HideParticipants, &p.CreatedAt,
+		&p.ClosesAt, &p.ClosedAt,
+	)
 	if err != nil {
 		return models.Poll{}, postgres.PgxErrorToHTTPError(err)
 	}

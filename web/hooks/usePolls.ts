@@ -27,8 +27,13 @@ export function usePoll(id: string) {
 
 export function useCreatePoll() {
   const client = createServiceClient(PollsService)
-  return async (title: string, optionStartsAt: string[], closesAt = '') => {
-    const res = await client.createPoll({ title, optionStartsAt, closesAt })
+  return async (
+    title: string,
+    optionStartsAt: string[],
+    hideParticipants = false,
+    closesAt = ''
+  ) => {
+    const res = await client.createPoll({ title, optionStartsAt, hideParticipants, closesAt })
     await mutate(swrKeys.polls)
     return res.poll
   }

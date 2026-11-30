@@ -4,6 +4,7 @@ import { useAsyncAction } from '@/hooks/useAsyncAction'
 import { useCreatePoll } from '@/hooks/usePolls'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { PageContainer } from '@/components/ui/page-container'
@@ -35,6 +36,7 @@ export default function CreatePollClient() {
   const [title, setTitle] = useState('')
   const [options, setOptions] = useState<OptionDraft[]>([{ key: 1, value: '' }])
   const [closesAt, setClosesAt] = useState('')
+  const [hideParticipants, setHideParticipants] = useState(false)
   const [formError, setFormError] = useState('')
 
   const setValue = (key: number, value: string) =>
@@ -49,7 +51,12 @@ export default function CreatePollClient() {
     }
     setFormError('')
     void run(async () => {
-      const poll = await createPoll(title.trim(), parsed.instants, deadlineInstant(closesAt))
+      const poll = await createPoll(
+        title.trim(),
+        parsed.instants,
+        hideParticipants,
+        deadlineInstant(closesAt)
+      )
       if (poll) router.push(`/polls/${poll.id}`)
     }, 'Could not create the poll.')
   }
@@ -105,6 +112,12 @@ export default function CreatePollClient() {
             onChange={(e) => setClosesAt(e.target.value)}
           />
         </Field>
+        <Checkbox
+          id="poll-hide-participants"
+          label="Hide voters' names from other voters (you still see everyone)"
+          checked={hideParticipants}
+          onChange={(e) => setHideParticipants(e.target.checked)}
+        />
         {(formError || error) && <Alert tone="danger">{formError || error}</Alert>}
         <Button type="submit" disabled={pending || !title.trim()}>
           {pending ? 'Creating…' : 'Create poll'}

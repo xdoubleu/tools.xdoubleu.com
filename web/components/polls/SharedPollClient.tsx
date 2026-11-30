@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useRouteParams } from '@/hooks/navigation'
 import { useSharedPoll } from '@/hooks/usePolls'
-import ResultsGrid from '@/components/polls/ResultsGrid'
+import ResultsGrid, { TallyTable } from '@/components/polls/ResultsGrid'
 import VoteForm from '@/components/polls/VoteForm'
 import { Alert } from '@/components/ui/alert'
 import { PageContainer } from '@/components/ui/page-container'
@@ -39,8 +39,20 @@ export default function SharedPollClient() {
           ) : (
             <VoteForm token={token} poll={poll} stored={stored} />
           )}
-          {poll.votes.length > 0 && (
-            <ResultsGrid options={poll.options} votes={poll.votes} winners={poll.winnerOptionIds} />
+          {poll.hideParticipants ? (
+            <TallyTable
+              options={poll.options}
+              tallies={poll.tallies}
+              winners={poll.winnerOptionIds}
+            />
+          ) : (
+            poll.votes.length > 0 && (
+              <ResultsGrid
+                options={poll.options}
+                votes={poll.votes}
+                winners={poll.winnerOptionIds}
+              />
+            )
           )}
         </div>
       )}

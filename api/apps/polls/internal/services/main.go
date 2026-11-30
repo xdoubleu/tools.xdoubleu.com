@@ -43,6 +43,7 @@ type Repository interface {
 	CreatePoll(
 		ctx context.Context,
 		ownerID, title, token string,
+		hideParticipants bool,
 		closesAt *time.Time,
 		startTimes []time.Time,
 	) (models.Poll, error)
@@ -122,6 +123,7 @@ func validText(field, s string, limit int) (string, error) {
 func (s *PollsService) CreatePoll(
 	ctx context.Context,
 	ownerID, title string,
+	hideParticipants bool,
 	closesAt *time.Time,
 	startTimes []time.Time,
 ) (models.Poll, error) {
@@ -149,7 +151,9 @@ func (s *PollsService) CreatePoll(
 	if err != nil {
 		return models.Poll{}, err
 	}
-	return s.repo.CreatePoll(ctx, ownerID, title, token, closesAt, startTimes)
+	return s.repo.CreatePoll(
+		ctx, ownerID, title, token, hideParticipants, closesAt, startTimes,
+	)
 }
 
 func (s *PollsService) ListPolls(

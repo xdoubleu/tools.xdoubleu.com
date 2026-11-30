@@ -1,4 +1,4 @@
-import { Answer, type PollOption, type Vote } from '@/lib/gen/polls/v1/polls_pb'
+import { Answer, type OptionTally, type PollOption, type Vote } from '@/lib/gen/polls/v1/polls_pb'
 import { Badge } from '@/components/ui/badge'
 import {
   Table,
@@ -59,6 +59,47 @@ export default function ResultsGrid({
                 </TableCell>
               ))}
               <TableCell>{`${counts.yes} yes · ${counts.maybe} maybe · ${counts.no} no`}</TableCell>
+            </TableRow>
+          )
+        })}
+      </TableBody>
+    </Table>
+  )
+}
+
+/** Answer counts per option, for polls that hide who voted what. */
+export function TallyTable({
+  options,
+  tallies,
+  winners = []
+}: {
+  options: PollOption[]
+  tallies: OptionTally[]
+  /** Ids of the winning options of a closed poll. */
+  winners?: string[]
+}) {
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Option</TableHead>
+          <TableHead>Total</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {options.map((o) => {
+          const t = tallies.find((x) => x.optionId === o.id)
+          return (
+            <TableRow key={o.id}>
+              <TableCell>
+                {formatDateTime(o.startsAt)}
+                {winners.includes(o.id) && (
+                  <Badge variant="success" className="ml-2">
+                    Winner
+                  </Badge>
+                )}
+              </TableCell>
+              <TableCell>{`${t?.yes ?? 0} yes · ${t?.maybe ?? 0} maybe · ${t?.no ?? 0} no`}</TableCell>
             </TableRow>
           )
         })}

@@ -41,6 +41,41 @@ type Vote struct {
 	Answers []VoteAnswer
 }
 
+// Tally counts the answers one option received.
+type Tally struct {
+	OptionID string
+	Yes      int
+	Maybe    int
+	No       int
+}
+
+// Tallies counts the poll's votes per option, in option order.
+func (p Poll) Tallies() []Tally {
+	out := make([]Tally, len(p.Options))
+	idx := make(map[string]int, len(p.Options))
+	for i, o := range p.Options {
+		out[i].OptionID = o.ID
+		idx[o.ID] = i
+	}
+	for _, v := range p.Votes {
+		for _, a := range v.Answers {
+			i, ok := idx[a.OptionID]
+			if !ok {
+				continue
+			}
+			switch a.Answer {
+			case AnswerYes:
+				out[i].Yes++
+			case AnswerMaybe:
+				out[i].Maybe++
+			case AnswerNo:
+				out[i].No++
+			}
+		}
+	}
+	return out
+}
+
 type Poll struct {
 	ID         string
 	Title      string
@@ -48,7 +83,9 @@ type Poll struct {
 	Options    []Option
 	Votes      []Vote
 	VoteCount  int
-	CreatedAt  time.Time
+	// HideParticipants keeps voters' names from everyone but the owner.
+	HideParticipants bool
+	CreatedAt        time.Time
 	// ClosesAt is the optional deadline; ClosedAt is when the owner closed it.
 	ClosesAt *time.Time
 	ClosedAt *time.Time
@@ -63,33 +100,17 @@ func (p Poll) IsClosed(now time.Time) bool {
 // yes plus maybe. Options still tied after that are all returned; none when no
 // one voted yes or maybe.
 func (p Poll) Winners() []string {
-	type score struct{ yes, yesMaybe int }
-	scores := make(map[string]score, len(p.Options))
-	for _, v := range p.Votes {
-		for _, a := range v.Answers {
-			sc := scores[a.OptionID]
-			switch a.Answer {
-			case AnswerYes:
-				sc.yes++
-				sc.yesMaybe++
-			case AnswerMaybe:
-				sc.yesMaybe++
-			case AnswerNo:
-			}
-			scores[a.OptionID] = sc
-		}
-	}
-	best := score{yes: 0, yesMaybe: 0}
 	var winners []string
-	for _, o := range p.Options {
-		sc := scores[o.ID]
+	var bestYes, bestYesMaybe int
+	for _, t := range p.Tallies() {
+		yesMaybe := t.Yes + t.Maybe
 		switch {
-		case sc.yesMaybe == 0:
-		case len(winners) == 0 || sc.yes > best.yes ||
-			(sc.yes == best.yes && sc.yesMaybe > best.yesMaybe):
-			best, winners = sc, []string{o.ID}
-		case sc == best:
-			winners = append(winners, o.ID)
+		case yesMaybe == 0:
+		case len(winners) == 0 || t.Yes > bestYes ||
+			(t.Yes == bestYes && yesMaybe > bestYesMaybe):
+			bestYes, bestYesMaybe, winners = t.Yes, yesMaybe, []string{t.OptionID}
+		case t.Yes == bestYes && yesMaybe == bestYesMaybe:
+			winners = append(winners, t.OptionID)
 		}
 	}
 	return winners
