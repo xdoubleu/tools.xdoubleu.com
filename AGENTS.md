@@ -155,7 +155,6 @@ Update this file when structure, packages, targets or conventions change. `docs/
   - [0064](docs/adr-0064-wardcase-code-mode.md) code mode
   - [0065](docs/adr-0065-alerts-through-the-factory.md) alerts
   - [0066](docs/adr-0066-github-app-coverage-deep-link.md) app coverage · [0067](docs/adr-0067-feeds-reading-habit.md) feeds reading · [0068](docs/adr-0068-wardcase-providers-and-harnesses.md) providers
-  - [0069](docs/adr-0069-lingering-pull-requests.md) lingering PRs · [0070](docs/adr-0070-todos-mcp-write-tools.md) todos MCP
-  - [0071](docs/adr-0071-polls-public-vote-links.md) vote links
+  - [0069](docs/adr-0069-lingering-pull-requests.md) lingering PRs · [0070](docs/adr-0070-todos-mcp-write-tools.md) todos MCP · [0071](docs/adr-0071-polls-public-vote-links.md) vote links
 - **Conventions:** [concise-docs-and-comments](docs/convention-concise-docs-and-comments.md) · [hexagonal-apps](docs/convention-hexagonal-apps.md) · [database-queries](docs/convention-database-queries.md) · [task-lifecycle](docs/convention-task-lifecycle.md) · [deploy-secrets](docs/convention-deploy-secrets.md) · [feature-review-policy](docs/convention-feature-review-policy.md) · [mcp-gap-first](docs/convention-mcp-gap-first.md) · [ui-standards](docs/convention-ui-standards.md) · [unattended-agent-trust](docs/convention-unattended-agent-trust.md)
 - Host-layer decisions: [`infra/README.md`](infra/README.md).
