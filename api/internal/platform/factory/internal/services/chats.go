@@ -407,7 +407,8 @@ func (s *ChatService) HandOff(
 	if err != nil {
 		return nil, nil, err
 	}
-	if err = s.tasks.SetRunner(ctx, task.ID, session.RunnerID); err != nil {
+	err = s.tasks.SetRunner(ctx, task.ID, session.RunnerID, session.Branch)
+	if err != nil {
 		return nil, nil, err
 	}
 	if _, err = s.chats.HandOff(ctx, id, task.ID); err != nil {
