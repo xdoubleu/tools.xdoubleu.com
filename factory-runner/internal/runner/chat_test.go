@@ -958,3 +958,63 @@ func TestARepolessChatWithABranchOutsideAgentIsRefused(t *testing.T) {
 	assert.Contains(t, ended[0], "Refused by the runner")
 	assert.Zero(t, f.closed)
 }
+
+func handedOffChat(
+	t *testing.T, commit func(context.Context, string, string) (string, error),
+) (string, *discards) {
+	t.Helper()
+	s := newChatServer(t)
+	s.keep = true
+	f := newFakeChat()
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
+	f.left = runner.ChatLeft{
+		Branch: "agent/chat-abcd1234", Path: chatWorktree(r), Uncommitted: 1, Unpushed: 0,
+	}
+	d := newDiscards(nil)
+	r.DiscardChat = d.discard
+	r.CommitChat = commit
+	done := runChat(t, r)
+	s.waitConns(1)
+	s.say("handoff", "")
+	s.say("stopped", "")
+	ended := s.waitEnded()
+	require.NoError(t, <-done)
+	return ended[0], d
+}
+
+func TestAHandedOffChatCommitsItsLeftoversAndKeepsTheWorktree(t *testing.T) {
+	var path, message string
+	report, d := handedOffChat(t, func(_ context.Context, p, m string) (string, error) {
+		path, message = p, m
+		return "abc123", nil
+	})
+
+	assert.Contains(t, report,
+		"committed to branch agent/chat-abcd1234 at abc123, not pushed")
+	assert.Contains(t, path, "wt")
+	assert.Contains(t, message, "agent/chat-abcd1234")
+	assert.Empty(t, d.got())
+}
+
+func TestAHandedOffChatThatCannotCommitSaysSo(t *testing.T) {
+	report, _ := handedOffChat(t, func(context.Context, string, string) (string, error) {
+		return "", errors.New("disk full")
+	})
+
+	assert.Contains(t, report, "could not be committed: disk full")
+}
+
+func TestAChatNotHandedOffIsNotCommitted(t *testing.T) {
+	_, _ = closedChat(t, func(_ *chatServer, r *runner.JobRunner) {
+		r.CommitChat = func(context.Context, string, string) (string, error) {
+			t.Error("committed a chat that was not handed off")
+			return "", nil
+		}
+	})
+}
+
+func TestAHandedOffChatOnASandboxWithoutSessionsSaysItCouldNotCommit(t *testing.T) {
+	report, _ := handedOffChat(t, nil)
+
+	assert.Contains(t, report, "could not be committed")
+}

@@ -4,7 +4,9 @@ import (
 	"context"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 
@@ -278,4 +280,38 @@ func TestAScratchChatTakesARepoLater(t *testing.T) {
 	res := chat.Close(ctx)
 	assert.Equal(t, "agent/chat", res.Branch)
 	assert.Empty(t, res.Path, "a clone with no work is removed")
+}
+
+func TestACommittedChatKeepsItsChangesOnItsBranch(t *testing.T) {
+	origin := t.TempDir()
+	git(t, origin, "init", "-q", "-b", "main")
+	require.NoError(t, os.WriteFile(filepath.Join(origin, "a.txt"), nil, 0o600))
+	git(t, origin, "add", ".")
+	git(t, origin, "commit", "-q", "-m", "init")
+
+	r := session.New(session.Options{
+		Marketplaces: nil,
+		Credentials:  nil, CredentialProvider: nil,
+		Box:      &seqBox{agents: []*acptest.Agent{acptest.New()}, opened: 0},
+		Secrets:  secrets{"openrouter": "or"},
+		StateDir: t.TempDir(), TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
+	})
+	ctx := context.Background()
+	chat, err := r.Start(ctx, session.ChatRequest{
+		Scratch: false,
+		URL:     origin, Base: "main", Branch: "agent/chat", Token: "",
+		Harness: session.OpenCode, OpenCodeModel: "vendor/model", Board: nil,
+		MCP: nil, Order: nil, OnEvent: nil,
+	})
+	require.NoError(t, err)
+	paused := chat.Pause(ctx)
+	require.NoError(t, os.WriteFile(filepath.Join(paused.Path, "dirty.txt"), nil, 0o600))
+
+	head, err := r.Commit(ctx, paused.Path, "Chat hand-off")
+
+	require.NoError(t, err)
+	assert.Len(t, head, 40)
+	out, err := exec.Command("git", "-C", paused.Path, "rev-parse", "agent/chat").Output()
+	require.NoError(t, err)
+	assert.Equal(t, head, strings.TrimSpace(string(out)))
 }
