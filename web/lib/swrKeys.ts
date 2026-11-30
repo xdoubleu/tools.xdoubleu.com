@@ -56,8 +56,8 @@ export const swrKeys = {
   physicalCopy: (bookId: string) => ['/books/physical-copy', bookId] as const,
   externalBook: (provider: string, providerId: string) =>
     ['/books/external', provider, providerId] as const,
-  bookSeries: (name: string) => ['/books/series', name] as const,
   bookSeriesList: '/books/series-list',
+  bookSeries: (name: string) => ['/books/series', name] as const,
 
   games: '/games',
   game: (gameId: number) => `/games/${gameId}`,

@@ -5,6 +5,7 @@ import {
   type LibraryResponse,
   type SeriesSummary as SeriesSummaryMessage
 } from '@/lib/gen/books/v1/library_pb'
+import type { SeriesGroup } from '@/lib/books/seriesSections'
 import { flattenLibrary } from '@/lib/books/bookShelves'
 
 export interface SeriesSummary {
@@ -14,6 +15,32 @@ export interface SeriesSummary {
   read: number
   /** Main-volume count per Hardcover, else `owned`. */
   total: number
+}
+
+export interface GroupedSeries extends SeriesSummary {
+  group: SeriesGroup
+}
+
+const GROUP_BY_STATE: Partial<Record<SeriesState, SeriesGroup>> = {
+  [SeriesState.IN_PROGRESS]: 'in-progress',
+  [SeriesState.WANTED]: 'wanted',
+  [SeriesState.FINISHED]: 'finished',
+  [SeriesState.DROPPED]: 'dropped'
+}
+
+/** The listed series with the user's read counts from the library; unspecified states are skipped. */
+export function groupSeries(
+  listed: SeriesSummaryMessage[],
+  library: SeriesSummary[]
+): GroupedSeries[] {
+  const byName = new Map(library.map((s) => [s.name, s]))
+  return listed.flatMap((l) => {
+    const group = GROUP_BY_STATE[l.state]
+    if (!group) return []
+    const own = byName.get(l.name)
+    const owned = own?.owned ?? 0
+    return [{ name: l.name, owned, read: own?.read ?? 0, total: Math.max(l.total, owned), group }]
+  })
 }
 
 export function seriesHref(name: string): string {

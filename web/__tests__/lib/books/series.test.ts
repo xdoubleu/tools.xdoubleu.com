@@ -8,6 +8,7 @@ import {
 } from '@/lib/gen/books/v1/library_pb'
 import {
   buildSeriesSummaries,
+  groupSeries,
   formatSeriesPosition,
   parseSeriesPosition,
   seriesDescription,
@@ -74,6 +75,21 @@ describe('series helpers', () => {
       '1 of 7 read · 2 in your library · 1 missing'
     )
     expect(seriesDescription(series(0, ['read']))).toBe('1 of 1 read · 1 in your library')
+  })
+})
+
+describe('groupSeries', () => {
+  it('maps states to groups with read counts, skipping unspecified', () => {
+    const listed = [
+      create(SeriesSummarySchema, { name: 'A', state: SeriesState.IN_PROGRESS, total: 5 }),
+      create(SeriesSummarySchema, { name: 'B', state: SeriesState.WANTED, total: 3 }),
+      create(SeriesSummarySchema, { name: 'C', state: SeriesState.UNSPECIFIED })
+    ]
+    const library = [{ name: 'A', owned: 6, read: 2, total: 6 }]
+    expect(groupSeries(listed, library)).toEqual([
+      { name: 'A', owned: 6, read: 2, total: 6, group: 'in-progress' },
+      { name: 'B', owned: 0, read: 0, total: 3, group: 'wanted' }
+    ])
   })
 })
 

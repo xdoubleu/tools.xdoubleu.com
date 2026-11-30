@@ -5,7 +5,9 @@ import {
   UserBookSchema,
   BookSchema,
   BookShelfSchema,
-  LibraryResponseSchema
+  LibraryResponseSchema,
+  SeriesState,
+  SeriesSummarySchema
 } from '@/lib/gen/books/v1/library_pb'
 
 const mockSearchExternal = vi.fn()
@@ -13,6 +15,9 @@ vi.mock('@/hooks/useBooks', async () => ({
   ...(await vi.importActual('@/hooks/useBooks')),
   useSearchExternal: () => mockSearchExternal
 }))
+
+const mockSeriesList = vi.fn()
+vi.mock('@/hooks/useSeriesList', () => ({ useSeriesList: () => mockSeriesList() }))
 
 vi.mock('@/components/books/SeriesBacklog', () => ({
   default: () => <div data-testid="series-backlog" />
@@ -106,6 +111,7 @@ describe('BooksLibrary', () => {
     // Most tests drive the table; the cards view has its own tests below.
     localStorage.setItem('books:library:view', JSON.stringify('table'))
     mockSearchExternal.mockReset()
+    mockSeriesList.mockReturnValue({ data: undefined })
     mockSearchExternal.mockResolvedValue({ results: [] })
   })
 
@@ -164,6 +170,16 @@ describe('BooksLibrary', () => {
     const links = screen.getAllByRole('link', { name: /^Discworld/ })
     expect(links.length).toBeGreaterThan(0)
     expect(links[0]).toHaveAttribute('href', '/books/series/Discworld')
+  })
+
+  it('groups the sidebar series by their listed state', () => {
+    mockSeriesList.mockReturnValue({
+      data: [create(SeriesSummarySchema, { name: 'Wishlist', state: SeriesState.WANTED, total: 3 })]
+    })
+    renderLibrary(makeLibrary())
+    const series = within(screen.getByLabelText('Series'))
+    expect(series.getByText('Wanted')).toBeInTheDocument()
+    expect(series.getByText('Wishlist')).toBeInTheDocument()
   })
 
   it('switches to All books when clicked', () => {
