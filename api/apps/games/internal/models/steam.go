@@ -19,6 +19,7 @@ type Game struct {
 	ImageURL            string     `json:"imageUrl"`
 	LastSyncedAt        time.Time  `json:"lastSyncedAt"`
 	Favourite           bool       `json:"favourite"`
+	CoOp                bool       `json:"coOp"`
 	LastPlayed          *time.Time `json:"lastPlayed"`
 }
 

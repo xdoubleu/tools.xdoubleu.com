@@ -29,7 +29,7 @@ var appsToolNames = []string{
 	"factory_create_task", "factory_comment_task", "factory_move_task",
 	"factory_move_tasks", "factory_update_task", "factory_list_routines",
 	"factory_set_routine", "factory_run_routine", "factory_delete_routine",
-	"factory_chat_ask", "factory_job_alert", "factory_job_progress",
+	"factory_chat_ask", "factory_job_alert", "factory_job_progress", "factory_job_stats",
 	// games (5)
 	"games_get_steam", "games_get_steam_game", "games_get_steam_distribution",
 	"games_get_recently_active_games", "games_get_integrations",
@@ -76,6 +76,10 @@ var appsToolNames = []string{
 	"taste_list_recommendations",
 	"taste_list_favourite_shows", "taste_add_favourite_show",
 	"taste_remove_favourite_show",
+	// todos (7); add_task/complete_task/update_task mutate (adr-0070)
+	"todos_list_tasks", "todos_get_task", "todos_list_projects",
+	"todos_list_labels", "todos_add_task", "todos_complete_task",
+	"todos_update_task",
 	// observability (19, admin-gated)
 	"get_job_stats", "get_usage_stats", "get_storage_stats", "get_database_stats",
 	"get_failing_pull_requests", "get_workflow_runs", "get_workflow_run_logs",
@@ -389,6 +393,10 @@ func TestAppsMCPCallAllToolsAsAdmin(t *testing.T) {
 		"taste_remove_favourite_show":             map[string]any{"id": uid},
 		"movies_update_title":                     map[string]any{"id": uid},
 		"movies_remove_title":                     map[string]any{"id": uid},
+		"todos_get_task":                          map[string]any{"id": uid},
+		"todos_add_task":                          map[string]any{"title": "x"},
+		"todos_complete_task":                     map[string]any{"id": uid},
+		"todos_update_task":                       map[string]any{"id": uid},
 		"learningpaths_update_path": map[string]any{
 			"id": uid, "title": "t",
 		},

@@ -87,7 +87,7 @@ describe('TodayView', () => {
     expect(screen.getByRole('link', { name: /Soup/ })).toHaveAttribute('href', '/mealplans')
     expect(screen.getByText('Dinner')).toBeInTheDocument()
     expect(screen.getByText('late')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Dune' })).toHaveAttribute('href', '/books/b1')
+    expect(screen.getByRole('link', { name: 'Dune' })).toHaveAttribute('href', '/books/b1?from=%2F')
     expect(screen.getByRole('progressbar', { name: 'Dune progress' })).toHaveAttribute(
       'aria-valuetext',
       '40%'

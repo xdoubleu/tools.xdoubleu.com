@@ -131,6 +131,9 @@ message ListTasksResponse {
   string claude_limited_until = 3;
   // Whether a job has been queued for 15 minutes with no job running.
   bool queue_stalled = 4;
+  // Armed pull requests that linger with no failed fix at their head: while any
+  // exists, auto pickup waits in that repo.
+  int32 lingering_pull_requests = 5;
 }
 
 // Pauses or resumes auto pickup for the whole board. A human admin in a browser
@@ -461,6 +464,8 @@ message Chat {
   // usage limit lifts (RFC 3339), if known.
   string next_harness = 15;
   string limit_resets_at = 16;
+  // The task the chat was handed off to; empty for none.
+  string handoff_task_id = 17;
 }
 
 message StartChatRequest {
@@ -508,6 +513,22 @@ message StopChatResponse {
   Chat chat = 1;
 }
 
+// Closes a chat that has a repo and hands what it left to the board: the chat's
+// runner commits the changes to the chat's branch (nothing is pushed) and a task
+// in Backlog names the branch. The chat's own task is updated, else a new one is
+// created with title.
+message HandOffChatRequest {
+  string id = 1;
+  // Required for a chat about no task.
+  string title = 2;
+  // The person's note, added to the chat's report and the task.
+  string report = 3;
+}
+message HandOffChatResponse {
+  Chat chat = 1;
+  Task task = 2;
+}
+
 // Attaches a repo to an open chat that has none.
 message AttachChatRepoRequest {
   string id = 1;
@@ -531,6 +552,7 @@ service ChatService {
   rpc AnswerChat(AnswerChatRequest) returns (AnswerChatResponse);
   rpc SwitchChat(SwitchChatRequest) returns (SwitchChatResponse);
   rpc StopChat(StopChatRequest) returns (StopChatResponse);
+  rpc HandOffChat(HandOffChatRequest) returns (HandOffChatResponse);
   rpc AttachChatRepo(AttachChatRepoRequest) returns (AttachChatRepoResponse);
   rpc ListChats(ListChatsRequest) returns (ListChatsResponse);
 }

@@ -13,7 +13,8 @@ const mockUseSharedBooksProgress = vi.fn()
 
 vi.mock('@/hooks/useDashboardShare', () => ({
   useSharedLibrary: () => mockUseSharedLibrary(),
-  useSharedBooksProgress: () => mockUseSharedBooksProgress()
+  useSharedBooksProgress: () => mockUseSharedBooksProgress(),
+  useSharedSeries: () => ({ data: undefined })
 }))
 
 vi.mock('@/components/books/BooksProgressChart', () => ({

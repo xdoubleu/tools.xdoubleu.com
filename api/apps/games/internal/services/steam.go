@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"sync"
 	"time"
 
@@ -155,7 +156,7 @@ func (service *SteamService) buildGamesMap(
 			ID:             g.AppID,
 			Name:           g.Name,
 			Playtime:       g.PlaytimeForever,
-			CompletionRate: "0.00",
+			CompletionRate: zeroRate,
 			Contribution:   "0.0000",
 			IsDelisted:     false,
 			// set by markCompletionAverageMembership before persisting
@@ -163,6 +164,7 @@ func (service *SteamService) buildGamesMap(
 			ImageURL:            imageURL,
 			LastSyncedAt:        time.Time{}, // set by DB via now() in UpsertGames
 			Favourite:           false,       // user-set; never written by UpsertGames
+			CoOp:                false,       // user-set; never written by UpsertGames
 			LastPlayed:          rtimeLastPlayedToTime(g.RtimeLastPlayed),
 		}
 		if prev, ok := existingByID[g.AppID]; ok {
@@ -503,6 +505,38 @@ func (service *SteamService) GetAveragedGames(
 	return service.steam.GetAveragedGames(ctx, userID)
 }
 
+// GetRealCompletionRate averages every averaged game that has achievements,
+// not-started games counting as 0%.
+func (service *SteamService) GetRealCompletionRate(
+	ctx context.Context,
+	userID string,
+) (string, error) {
+	games, err := service.steam.GetAveragedGamesWithAchievements(ctx, userID)
+	if err != nil {
+		return "", err
+	}
+	return realCompletionRate(games), nil
+}
+
+const (
+	zeroRate     = "0.00"
+	percentScale = 100.0
+)
+
+func realCompletionRate(games []models.Game) string {
+	if len(games) == 0 {
+		return zeroRate
+	}
+	sum := 0.0
+	for _, game := range games {
+		rate, err := strconv.ParseFloat(game.CompletionRate, 64)
+		if err == nil {
+			sum += rate / percentScale
+		}
+	}
+	return models.CalculateAvgCompletionRate(sum, len(games))
+}
+
 // GetDelisted returns the games Steam no longer lists in the user's library.
 func (service *SteamService) GetDelisted(
 	ctx context.Context,
@@ -540,6 +574,16 @@ func (service *SteamService) SetFavourite(
 	favourite bool,
 ) error {
 	return service.steam.SetFavourite(ctx, userID, gameID, favourite)
+}
+
+// SetCoOp flips the user-set co-op flag on a game.
+func (service *SteamService) SetCoOp(
+	ctx context.Context,
+	userID string,
+	gameID int,
+	coOp bool,
+) error {
+	return service.steam.SetCoOp(ctx, userID, gameID, coOp)
 }
 
 // GetLastSyncedAt returns the latest sync time, or nil when never synced.

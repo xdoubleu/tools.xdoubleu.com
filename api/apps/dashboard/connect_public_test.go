@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/games"
+	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	dashboardv1 "tools.xdoubleu.com/gen/dashboard/v1"
 	"tools.xdoubleu.com/gen/dashboard/v1/dashboardv1connect"
 	sharedmodels "tools.xdoubleu.com/internal/models"
@@ -376,6 +377,32 @@ func TestGetSharedBooksProgress_Success(t *testing.T) {
 	require.NotNil(t, resp.Progress)
 	assert.NotEmpty(t, resp.Progress.DateStart)
 	assert.NotEmpty(t, resp.Progress.DateEnd)
+}
+
+func TestGetSharedSeries_Success(t *testing.T) {
+	ensureProfileShare(t)
+
+	client := newPublicReadingClient(t)
+	resp, err := client.GetSharedSeries(
+		context.Background(),
+		&dashboardv1.GetSharedSeriesRequest{Token: publicReadingToken},
+	)
+	require.NoError(t, err)
+	for _, s := range resp.Series {
+		assert.Equal(t, booksv1.SeriesState_SERIES_STATE_IN_PROGRESS, s.State)
+	}
+}
+
+func TestGetSharedSeries_UnknownToken(t *testing.T) {
+	ensureProfileShare(t)
+
+	client := newPublicReadingClient(t)
+	_, err := client.GetSharedSeries(
+		context.Background(),
+		&dashboardv1.GetSharedSeriesRequest{Token: "definitely-not-a-token"},
+	)
+	require.Error(t, err)
+	assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
 }
 
 func TestGetSharedBooksProgress_UnknownToken(t *testing.T) {

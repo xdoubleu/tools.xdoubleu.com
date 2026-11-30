@@ -33,7 +33,7 @@ The server is untrusted; each job needs UUID ids, an allowlisted repo, an `agent
 - Each attempt is host-checked: real commits, no secret. A pass is pushed and opened as a PR → [`adr-0045`](../docs/adr-0045-factory-github-app.md).
 - The device token lives only in the keychain.
 
-A Claude job's attempts run through `wardcase/session` on the job's clone: `on-limit fallback` (or `routines`, for routine jobs only) is `OverflowAuto` on `fallback-model`; `wait` or a Reply is `OverflowOff` and the limited job requeues. The OpenRouter key stays on the host; tests fake `SessionAPI`.
+A Claude job's attempts run through `wardcase/session` on the job's clone: `on-limit fallback` (or `routines`, for routine jobs only) is `OverflowAuto` on `fallback-model`; `wait` or a Reply is `OverflowOff` and the limited job requeues. The OpenRouter key stays on the host; tests fake `SessionAPI`. `mode` is `off`, `claude` or `opencode`: OpenCode runs every job on OpenRouter with `fallback-model` in the same sandbox, is not blocked by the board's Claude usage limit, and is the only mode with chats; the harness is read per claim.
 
 `jobLoop` resumes the agent's session in one VM with each failure (gate, push, CI) until the PR merges, sharing no state → [`adr-0044`](../docs/adr-0044-factory-jobs-queue.md). A run that lost its provider is repeated in place.
 
@@ -49,7 +49,7 @@ After each push the runner runs `nix develop --command make ci` in the VM and po
 
 `factory-runner status` and the menu show the claim state, or the one reason it holds. After 10 minutes of queued work beside a free slot the watchdog logs why and repairs it. `lifecycle_test.go` runs the real daemon against fakes; add a scenario for each new stall.
 
-`on-limit fallback|routines` needs `fallback-model <id>` (`none` clears). Menu bar and `config …`/`pair` write one config file; `install` and first launch link `factory-runner` onto PATH. Log `~/Library/Logs/factory-runner.log` → [`adr-0049`](../docs/adr-0049-factory-runner-menu-bar.md).
+`on-limit fallback|routines` needs `fallback-model <id>` (`none` clears); so does `mode opencode`. Menu bar and `config …`/`pair` write one config file; `install` and first launch link `factory-runner` onto PATH. Log `~/Library/Logs/factory-runner.log` → [`adr-0049`](../docs/adr-0049-factory-runner-menu-bar.md).
 
 ## Building
 

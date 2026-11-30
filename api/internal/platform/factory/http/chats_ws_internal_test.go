@@ -11,7 +11,7 @@ import (
 func TestTheRunnerGetsWhatItActsOn(t *testing.T) {
 	for _, kind := range []string{
 		models.ChatEventMessage, models.ChatEventAnswer, models.ChatEventStopped,
-		models.ChatEventSwitchRequest, models.ChatEventRepoAttached,
+		models.ChatEventSwitchRequest, models.ChatEventRepoAttached, models.ChatEventHandOff,
 	} {
 		assert.True(t, isPrompt(kind), kind)
 	}

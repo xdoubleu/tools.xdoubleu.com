@@ -22,6 +22,7 @@ func Game(g models.Game) *gamesv1.Game {
 		ImageUrl:            g.ImageURL,
 		LastSyncedAt:        g.LastSyncedAt.Format(time.RFC3339),
 		Favourite:           g.Favourite,
+		CoOp:                g.CoOp,
 	}
 }
 
@@ -103,6 +104,7 @@ func Steam(o *models.SteamOverview) *gamesv1.SteamResponse {
 		TotalBacklog: int32(o.TotalBacklog),
 		Distribution: intSlice(o.Distribution),
 		CurrentRate:  o.CurrentRate,
+		RealRate:     o.RealRate,
 		Labels:       o.Labels,
 		Values:       o.Values,
 		DateStart:    o.DateStart.Format(models.ProgressDateFormat),

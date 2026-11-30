@@ -38,6 +38,9 @@ type BooksShared interface {
 	BuildSharedProgress(
 		ctx context.Context, userID string, dateStart, dateEnd time.Time,
 	) (*booksv1.BooksProgressResponse, error)
+	BuildSharedSeries(
+		ctx context.Context, userID string,
+	) ([]*booksv1.SeriesSummary, error)
 }
 
 // FeedsShared builds the reading dashboard's feeds payload.
@@ -183,6 +186,24 @@ func (h *PublicHandler) GetSharedLibrary(
 		LastSyncedAt: lastSyncedAt,
 		DisplayName:  displayName,
 	}, nil
+}
+
+func (h *PublicHandler) GetSharedSeries(
+	ctx context.Context,
+	req *dashboardv1.GetSharedSeriesRequest,
+) (*dashboardv1.GetSharedSeriesResponse, error) {
+	userID, _, err := h.resolveToken(
+		ctx, req.Token, sharedmodels.DashboardKindReading,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	series, err := h.books.BuildSharedSeries(ctx, userID)
+	if err != nil {
+		return nil, connecttools.MapError(err)
+	}
+	return &dashboardv1.GetSharedSeriesResponse{Series: series}, nil
 }
 
 func (h *PublicHandler) GetSharedBooksProgress(

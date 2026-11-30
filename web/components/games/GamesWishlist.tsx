@@ -1,7 +1,7 @@
 import type { WishlistGame } from '@/lib/gen/games/v1/games_pb'
 import { Artwork } from '@/components/ui/artwork'
 import { Card } from '@/components/ui/card'
-import { headerFallback } from '@/lib/games/artwork'
+import { capsuleSrcSet, headerFallback } from '@/lib/games/artwork'
 import { EmptyState } from '@/components/ui/states'
 import { SectionHeading } from '@/components/ui/section-heading'
 
@@ -27,6 +27,7 @@ export default function GamesWishlist({
           <Card key={g.id} className="relative flex gap-3">
             <Artwork
               src={g.imageUrl}
+              srcSet={capsuleSrcSet(g.imageUrl) || undefined}
               fallbackSrc={headerFallback(g.imageUrl)}
               title={g.name}
               size="wide"

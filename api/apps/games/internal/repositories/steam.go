@@ -67,6 +67,7 @@ func (repo *SteamRepository) queryGames(
 			&game.ImageURL,
 			&game.LastSyncedAt,
 			&game.Favourite,
+			&game.CoOp,
 			&game.LastPlayed,
 		)
 		if err != nil {
@@ -93,7 +94,7 @@ func (repo *SteamRepository) GetAllGames(
 	query := `
 		SELECT id, name, is_delisted, in_completion_average, completion_rate,
 		       contribution, playtime_forever, image_url, last_synced_at,
-		       favourite, last_played
+		       favourite, co_op, last_played
 		FROM games.steam_games
 		WHERE user_id = $1
 	`
@@ -111,10 +112,32 @@ func (repo *SteamRepository) GetAveragedGames(
 	query := `
 		SELECT id, name, is_delisted, in_completion_average, completion_rate,
 		       contribution, playtime_forever, image_url, last_synced_at,
-		       favourite, last_played
+		       favourite, co_op, last_played
 		FROM games.steam_games
 		WHERE user_id = $1
 		    AND in_completion_average = true
+	`
+
+	return repo.queryGames(ctx, query, userID)
+}
+
+// GetAveragedGamesWithAchievements is GetAveragedGames limited to games that
+// have achievements, so not-started ones count as 0% in the real rate.
+func (repo *SteamRepository) GetAveragedGamesWithAchievements(
+	ctx context.Context,
+	userID string,
+) ([]models.Game, error) {
+	query := `
+		SELECT sg.id, sg.name, sg.is_delisted, sg.in_completion_average,
+		       sg.completion_rate, sg.contribution, sg.playtime_forever,
+		       sg.image_url, sg.last_synced_at, sg.favourite, sg.co_op, sg.last_played
+		FROM games.steam_games sg
+		WHERE sg.user_id = $1
+		    AND sg.in_completion_average = true
+		    AND EXISTS (
+		        SELECT 1 FROM games.steam_achievements sa
+		        WHERE sa.game_id = sg.id AND sa.user_id = $1
+		    )
 	`
 
 	return repo.queryGames(ctx, query, userID)
@@ -130,7 +153,7 @@ func (repo *SteamRepository) GetDelisted(
 	query := `
 		SELECT id, name, is_delisted, in_completion_average, completion_rate,
 		       contribution, playtime_forever, image_url, last_synced_at,
-		       favourite, last_played
+		       favourite, co_op, last_played
 		FROM games.steam_games
 		WHERE user_id = $1
 		    AND is_delisted = true
@@ -147,7 +170,7 @@ func (repo *SteamRepository) GetBacklog(
 	query := `
 		SELECT sg.id, sg.name, sg.is_delisted, sg.in_completion_average,
 		       sg.completion_rate, sg.contribution, sg.playtime_forever,
-		       sg.image_url, sg.last_synced_at, sg.favourite, sg.last_played
+		       sg.image_url, sg.last_synced_at, sg.favourite, sg.co_op, sg.last_played
 		FROM games.steam_games sg
 		WHERE sg.user_id = $1
 		    AND CAST(sg.completion_rate AS FLOAT) = 0
@@ -169,7 +192,7 @@ func (repo *SteamRepository) GetInProgress(
 	query := `
 		SELECT sg.id, sg.name, sg.is_delisted, sg.in_completion_average,
 		       sg.completion_rate, sg.contribution, sg.playtime_forever,
-		       sg.image_url, sg.last_synced_at, sg.favourite, sg.last_played
+		       sg.image_url, sg.last_synced_at, sg.favourite, sg.co_op, sg.last_played
 		FROM games.steam_games sg
 		WHERE sg.user_id = $1
 		    AND CAST(sg.completion_rate AS FLOAT) > 0
@@ -192,7 +215,7 @@ func (repo *SteamRepository) GetCompleted(
 	query := `
 		SELECT sg.id, sg.name, sg.is_delisted, sg.in_completion_average,
 		       sg.completion_rate, sg.contribution, sg.playtime_forever,
-		       sg.image_url, sg.last_synced_at, sg.favourite, sg.last_played
+		       sg.image_url, sg.last_synced_at, sg.favourite, sg.co_op, sg.last_played
 		FROM games.steam_games sg
 		WHERE sg.user_id = $1
 		    AND sg.is_delisted = false
@@ -265,8 +288,8 @@ func (repo *SteamRepository) UpsertGames(
 		q = repo.db
 	}
 
-	// favourite is absent from both column lists: user-set state that must
-	// survive every sync.
+	// favourite and co_op are absent from both column lists: user-set state
+	// that must survive every sync.
 	query := `
 		INSERT INTO games.steam_games
 		    (id, user_id, name, is_delisted, in_completion_average,
@@ -319,6 +342,28 @@ func (repo *SteamRepository) SetFavourite(
 		SET favourite = $3
 		WHERE id = $1 AND user_id = $2
 	`, gameID, userID, favourite)
+	if err != nil {
+		return postgres.PgxErrorToHTTPError(err)
+	}
+	if tag.RowsAffected() == 0 {
+		return database.ErrResourceNotFound
+	}
+	return nil
+}
+
+// SetCoOp flips a game's co-op flag. Returns database.ErrResourceNotFound
+// when the game is not in the user's library.
+func (repo *SteamRepository) SetCoOp(
+	ctx context.Context,
+	userID string,
+	gameID int,
+	coOp bool,
+) error {
+	tag, err := repo.db.Exec(ctx, `
+		UPDATE games.steam_games
+		SET co_op = $3
+		WHERE id = $1 AND user_id = $2
+	`, gameID, userID, coOp)
 	if err != nil {
 		return postgres.PgxErrorToHTTPError(err)
 	}
@@ -401,7 +446,7 @@ func (repo *SteamRepository) GetGameByID(
 	query := `
 		SELECT id, name, is_delisted, in_completion_average, completion_rate,
 		       contribution, playtime_forever, image_url, last_synced_at,
-		       favourite, last_played
+		       favourite, co_op, last_played
 		FROM games.steam_games
 		WHERE id = $1 AND user_id = $2
 	`
@@ -418,6 +463,7 @@ func (repo *SteamRepository) GetGameByID(
 		&game.ImageURL,
 		&game.LastSyncedAt,
 		&game.Favourite,
+		&game.CoOp,
 		&game.LastPlayed,
 	)
 	if err != nil {

@@ -134,6 +134,27 @@ func TestAUsageLimitStopsEveryClaimUntilItLifts(t *testing.T) {
 	assert.Equal(t, 1, env.api.queued(), "no job is claimed while the limit holds")
 }
 
+func TestAnOpenCodeModeIsNotHeldByTheClaudeLimit(t *testing.T) {
+	reset := time.Now().Add(2 * time.Hour).Unix()
+	env := newEnv(t,
+		limitSandbox([]string{rejectedAt(reset)}, "", 1), jobNo(1))
+	env.runner.MaxJobs = func() int { return 2 }
+	startLoop(t, env.runner)
+	waitCompleted(t, env, 1)
+	require.Equal(t, reset, env.runner.LimitUntil().Unix())
+
+	// Switching the mode holds nothing back: the limit is Claude's, not this Mac's.
+	env.runner.HarnessFor = func() runner.Harness {
+		return runner.OpenCode{Model: "vendor/model", Provider: ""}
+	}
+	env.api.mu.Lock()
+	env.api.jobs = append(env.api.jobs, jobNo(2))
+	env.api.mu.Unlock()
+
+	waitCompleted(t, env, 1)
+	assert.True(t, env.runner.LimitUntil().IsZero(), "no Claude limit holds OpenCode")
+}
+
 func TestReconcileFreesSlotsAndBusyCountsNoJobBacks(t *testing.T) {
 	env := newEnv(t, writes("Did it.", 0))
 	activity := runner.NewActivity(awakeStub())

@@ -43,6 +43,10 @@ const usage = `usage:
   factory-runner config image <ref>
   factory-runner config data|gocache|npmcache <dir>
   factory-runner config bot-email <address>
+  factory-runner config mode off|claude|opencode
+  factory-runner config max-jobs <n>
+  factory-runner config on-limit wait|fallback|routines
+  factory-runner config fallback-model <openrouter-model-id>|none
   factory-runner config secret claude|openrouter  (value read from stdin)
   factory-runner version
 `

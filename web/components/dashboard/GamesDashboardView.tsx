@@ -16,7 +16,7 @@ import { formatPercent } from '@/lib/format'
 
 function RecentGameCard({ game, href }: { game: RecentGame; href: string }) {
   return (
-    <LinkCard href={href} linkClassName="flex gap-3 p-4">
+    <LinkCard href={href} linkClassName="flex gap-3">
       <Artwork
         src={game.imageUrl}
         fallbackSrc={headerFallback(game.imageUrl)}
@@ -71,6 +71,7 @@ export default function GamesDashboardView({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <StatTile label="Total backlog" value={steam.totalBacklog} />
         <StatTile label="Current rate" value={formatPercent(steam.currentRate)} />
+        <StatTile label="Real rate" value={formatPercent(steam.realRate)} />
         <StatTile label="In progress" value={steam.inProgress.length} />
         <StatTile label="Completed" value={steam.completed.length} />
         <StatTile label="Favourites" value={favouritesCount} href={favouritesHref} />

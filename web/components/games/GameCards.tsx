@@ -4,20 +4,23 @@ import { CollectionGrid } from '@/components/ui/collection-grid'
 import { ItemCard } from '@/components/ui/item-card'
 import { ProgressBar } from '@/components/ui/progress-bar'
 import GameFavouriteButton from '@/components/games/GameFavouriteButton'
+import { Badge } from '@/components/ui/badge'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { formatPercent } from '@/lib/format'
-import { headerFallback } from '@/lib/games/artwork'
+import { capsuleSrcSet, headerFallback } from '@/lib/games/artwork'
 
 // Shared by the owner library and public profiles; the caller picks the link
 // target and whether the favourite is an interactive toggle.
 export function GameCard({
   game,
   href,
-  showFavourite = false
+  showFavourite = false,
+  eager = false
 }: {
   game: Game
   href: string
   showFavourite?: boolean
+  eager?: boolean
 }) {
   return (
     <ItemCard
@@ -26,15 +29,22 @@ export function GameCard({
       artwork={
         <Artwork
           src={game.imageUrl}
+          srcSet={capsuleSrcSet(game.imageUrl) || undefined}
           fallbackSrc={headerFallback(game.imageUrl)}
           title={game.name}
           size="wide"
+          eager={eager}
         />
       }
       meta={
         <>
           {Math.round(game.playtime / 60)} hrs &middot; {formatPercent(game.completionRate)}{' '}
           complete
+          {game.coOp && (
+            <Badge variant="secondary" className="ml-2">
+              Co-op
+            </Badge>
+          )}
           {!showFavourite && game.favourite && (
             <span className="ml-2 text-star" aria-label="Favourite">
               ♥
@@ -70,8 +80,14 @@ export function GameGroup({
     <div className="mb-6">
       <SectionHeading className="mb-3">{title}</SectionHeading>
       <CollectionGrid>
-        {games.map((g) => (
-          <GameCard key={g.id} game={g} href={hrefFor(g)} showFavourite={showFavourite} />
+        {games.map((g, i) => (
+          <GameCard
+            key={g.id}
+            game={g}
+            href={hrefFor(g)}
+            showFavourite={showFavourite}
+            eager={i < 6}
+          />
         ))}
       </CollectionGrid>
     </div>
