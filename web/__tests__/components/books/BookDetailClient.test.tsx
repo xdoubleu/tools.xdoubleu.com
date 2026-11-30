@@ -21,6 +21,9 @@ vi.mock('@/hooks/useBooks', () => ({
 const mockRouterPush = vi.fn()
 const mockUseSearchParams = vi.fn(() => new URLSearchParams())
 
+vi.mock('@/components/books/SeriesActions', () => ({
+  AddSeriesButton: ({ name }: { name: string }) => <button type="button">Add series {name}</button>
+}))
 vi.mock('@/hooks/useAuth', () => ({
   useCurrentUser: vi.fn()
 }))
@@ -198,6 +201,7 @@ describe('BookDetailClient', () => {
       error: undefined
     })
     render(<BookDetailClient id="ub-1" />)
+    expect(screen.getByRole('button', { name: 'Add series Dune Chronicles' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Dune Chronicles #1' })).toHaveAttribute(
       'href',
       '/books/series/Dune%20Chronicles'

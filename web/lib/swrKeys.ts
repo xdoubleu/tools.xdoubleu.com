@@ -57,6 +57,7 @@ export const swrKeys = {
   externalBook: (provider: string, providerId: string) =>
     ['/books/external', provider, providerId] as const,
   bookSeries: (name: string) => ['/books/series', name] as const,
+  bookSeriesList: '/books/series-list',
 
   games: '/games',
   game: (gameId: number) => `/games/${gameId}`,

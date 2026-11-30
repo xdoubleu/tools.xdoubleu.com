@@ -2,6 +2,8 @@ import { create } from '@bufbuild/protobuf'
 import {
   GetSeriesResponseSchema,
   LibraryResponseSchema,
+  SeriesState,
+  SeriesSummarySchema,
   type GetSeriesResponse
 } from '@/lib/gen/books/v1/library_pb'
 import {
@@ -10,7 +12,9 @@ import {
   parseSeriesPosition,
   seriesDescription,
   seriesHref,
-  seriesLabel
+  seriesBacklogLine,
+  seriesLabel,
+  seriesStateLabel
 } from '@/lib/books/series'
 
 const ub = (id: string, status: string, seriesName: string, seriesTotal = 0) => ({
@@ -70,5 +74,24 @@ describe('series helpers', () => {
       '1 of 7 read · 2 in your library · 1 missing'
     )
     expect(seriesDescription(series(0, ['read']))).toBe('1 of 1 read · 1 in your library')
+  })
+})
+
+describe('seriesBacklogLine / seriesStateLabel', () => {
+  it('summarises the count and next volume', () => {
+    const s = (o: object) => create(SeriesSummarySchema, o)
+    expect(seriesBacklogLine(s({ total: 5, next: { position: 1, title: 'A' } }))).toBe(
+      '5 volumes, next #1'
+    )
+    expect(seriesBacklogLine(s({ total: 1, next: { title: 'A' } }))).toBe('1 volume, next A')
+    expect(seriesBacklogLine(s({ total: 0, next: { position: 2.5, title: 'A' } }))).toBe(
+      'next #2.5'
+    )
+    expect(seriesBacklogLine(s({ total: 3 }))).toBe('3 volumes, all read')
+  })
+
+  it('labels each state', () => {
+    expect(seriesStateLabel(SeriesState.WANTED)).toBe('Wanted')
+    expect(seriesStateLabel(SeriesState.UNSPECIFIED)).toBe('')
   })
 })

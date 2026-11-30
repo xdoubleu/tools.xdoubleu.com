@@ -10,6 +10,7 @@ import { LibraryTableControls } from '@/components/books/BooksTableToolbar'
 import BookSearchBar from '@/components/books/BookSearchBar'
 import { applyFilters, useLibraryTableState } from '@/components/books/useLibraryTableState'
 import BookCard from '@/components/books/BookCard'
+import SeriesBacklog from '@/components/books/SeriesBacklog'
 import ExternalBookCard from '@/components/books/ExternalBookCard'
 import ManageShelvesTagsDialog from '@/components/books/ManageShelvesTagsDialog'
 import { useSearchExternal } from '@/hooks/useBooks'
@@ -186,6 +187,10 @@ export default function BooksLibrary({
 
         <div className="flex-1 min-w-0">
           <SectionHeading className="mb-3 truncate">{headerLabel}</SectionHeading>
+
+          {!isSearching && selection.kind === 'shelf' && selection.id === 'to-read' && (
+            <SeriesBacklog />
+          )}
 
           {isSearching ? (
             <CollectionGrid>

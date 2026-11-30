@@ -5,6 +5,7 @@ import { Alert } from '@/components/ui/alert'
 import { PageHeader } from '@/components/ui/page-header'
 import { PageContainer } from '@/components/ui/page-container'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
+import SeriesActions from '@/components/books/SeriesActions'
 import SeriesEntryRow from '@/components/books/SeriesEntryRow'
 import { swrKeys } from '@/lib/swrKeys'
 import { seriesDescription } from '@/lib/books/series'
@@ -30,6 +31,8 @@ export default function SeriesBooksClient({ name }: { name: string }) {
         title={name}
         description={data ? seriesDescription(data) : undefined}
       />
+
+      <SeriesActions name={name} />
 
       {isLoading && <LoadingState label="series" placement="page" />}
       {error && <ErrorState what="series" placement="page" />}
