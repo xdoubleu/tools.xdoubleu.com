@@ -28,6 +28,7 @@ import { KoboService } from '@/lib/gen/books/v1/kobo_pb'
 import { CatalogService, UpdateBookRequestSchema } from '@/lib/gen/books/v1/catalog_pb'
 import type {
   GetLibraryResponse,
+  ListSeriesResponse,
   GetBooksProgressResponse,
   SearchLibraryResponse,
   SearchExternalResponse,
@@ -453,4 +454,9 @@ export function useRenameTag() {
 export function useDeleteTag() {
   const client = createServiceClient(LibraryService)
   return (name: string) => client.deleteTag({ name })
+}
+
+export function useSeriesList() {
+  const client = createServiceClient(LibraryService)
+  return useSWR<ListSeriesResponse, Error>(swrKeys.booksSeriesList, () => client.listSeries({}))
 }

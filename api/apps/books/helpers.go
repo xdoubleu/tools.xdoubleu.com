@@ -41,6 +41,25 @@ func (app *Books) BuildSharedLibrary(
 	}, lastSyncedAt, nil
 }
 
+// BuildSharedSeries builds the reading dashboard's series payload: the
+// user's in-progress series, never dropped ones.
+func (app *Books) BuildSharedSeries(
+	ctx context.Context,
+	userID string,
+) ([]*booksv1.SeriesSummary, error) {
+	series, err := app.services.Books.ListSeries(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	inProgress := make([]services.SeriesSummary, 0, len(series))
+	for _, s := range series {
+		if s.State == services.SeriesInProgress {
+			inProgress = append(inProgress, s)
+		}
+	}
+	return protomap.ListSeriesResponse(inProgress).Series, nil
+}
+
 // ErrExternalBookNotFound is returned by EnsureLibraryBook for a provider
 // reference no provider resolves.
 var ErrExternalBookNotFound = services.ErrExternalNotFound

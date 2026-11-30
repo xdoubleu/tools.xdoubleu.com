@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from '@/components/ui/link'
-import { useLibrary, useBooksProgress } from '@/hooks/useBooks'
+import { useLibrary, useBooksProgress, useSeriesList } from '@/hooks/useBooks'
 import type { UserBook } from '@/lib/gen/books/v1/library_pb'
 import { Artwork } from '@/components/ui/artwork'
 import BookSearchBar from '@/components/books/BookSearchBar'
@@ -71,6 +71,8 @@ export default function ReadingDashboard() {
     chart.view === 'all' ? chart.end : undefined
   )
 
+  const { data: seriesData } = useSeriesList()
+
   const library = libraryData?.library
   const allTimeChartData =
     progressData?.progress?.labels?.map((label: string, idx: number) => ({
@@ -88,6 +90,7 @@ export default function ReadingDashboard() {
       chart={chart}
       allTimeChartData={allTimeChartData}
       renderReadingCard={(ub) => <ReadingBookCard userBook={ub} />}
+      seriesStates={seriesData?.series}
       // Feeds are hidden from the reading dashboard for now.
       actions={
         <>

@@ -143,6 +143,7 @@ POST /dashboard.v1.PublicReadingDashboardService/: 404, 404
 POST /dashboard.v1.PublicReadingDashboardService/GetSharedBooksProgress: 415, 415
 POST /dashboard.v1.PublicReadingDashboardService/GetSharedFeedsSummary: 415, 415
 POST /dashboard.v1.PublicReadingDashboardService/GetSharedLibrary: 415, 415
+POST /dashboard.v1.PublicReadingDashboardService/GetSharedSeries: 415, 415
 POST /dashboard.v1.TodayService/: 401, 404
 POST /dashboard.v1.TodayService/GetToday: 401, 415
 POST /factory.v1.AgentAccountService/: 401, 404

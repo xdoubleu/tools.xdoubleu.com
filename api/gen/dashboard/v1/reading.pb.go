@@ -128,6 +128,95 @@ func (x *GetSharedLibraryResponse) GetDisplayName() string {
 	return ""
 }
 
+type GetSharedSeriesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSharedSeriesRequest) Reset() {
+	*x = GetSharedSeriesRequest{}
+	mi := &file_dashboard_v1_reading_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSharedSeriesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSharedSeriesRequest) ProtoMessage() {}
+
+func (x *GetSharedSeriesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dashboard_v1_reading_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSharedSeriesRequest.ProtoReflect.Descriptor instead.
+func (*GetSharedSeriesRequest) Descriptor() ([]byte, []int) {
+	return file_dashboard_v1_reading_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GetSharedSeriesRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+// The owner's in-progress series; dropped ones are left out.
+type GetSharedSeriesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Series        []*v1.SeriesSummary    `protobuf:"bytes,1,rep,name=series,proto3" json:"series,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSharedSeriesResponse) Reset() {
+	*x = GetSharedSeriesResponse{}
+	mi := &file_dashboard_v1_reading_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSharedSeriesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSharedSeriesResponse) ProtoMessage() {}
+
+func (x *GetSharedSeriesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dashboard_v1_reading_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSharedSeriesResponse.ProtoReflect.Descriptor instead.
+func (*GetSharedSeriesResponse) Descriptor() ([]byte, []int) {
+	return file_dashboard_v1_reading_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetSharedSeriesResponse) GetSeries() []*v1.SeriesSummary {
+	if x != nil {
+		return x.Series
+	}
+	return nil
+}
+
 type GetSharedBooksProgressRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
@@ -139,7 +228,7 @@ type GetSharedBooksProgressRequest struct {
 
 func (x *GetSharedBooksProgressRequest) Reset() {
 	*x = GetSharedBooksProgressRequest{}
-	mi := &file_dashboard_v1_reading_proto_msgTypes[2]
+	mi := &file_dashboard_v1_reading_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -151,7 +240,7 @@ func (x *GetSharedBooksProgressRequest) String() string {
 func (*GetSharedBooksProgressRequest) ProtoMessage() {}
 
 func (x *GetSharedBooksProgressRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dashboard_v1_reading_proto_msgTypes[2]
+	mi := &file_dashboard_v1_reading_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -164,7 +253,7 @@ func (x *GetSharedBooksProgressRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSharedBooksProgressRequest.ProtoReflect.Descriptor instead.
 func (*GetSharedBooksProgressRequest) Descriptor() ([]byte, []int) {
-	return file_dashboard_v1_reading_proto_rawDescGZIP(), []int{2}
+	return file_dashboard_v1_reading_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetSharedBooksProgressRequest) GetToken() string {
@@ -197,7 +286,7 @@ type GetSharedBooksProgressResponse struct {
 
 func (x *GetSharedBooksProgressResponse) Reset() {
 	*x = GetSharedBooksProgressResponse{}
-	mi := &file_dashboard_v1_reading_proto_msgTypes[3]
+	mi := &file_dashboard_v1_reading_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -209,7 +298,7 @@ func (x *GetSharedBooksProgressResponse) String() string {
 func (*GetSharedBooksProgressResponse) ProtoMessage() {}
 
 func (x *GetSharedBooksProgressResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dashboard_v1_reading_proto_msgTypes[3]
+	mi := &file_dashboard_v1_reading_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -222,7 +311,7 @@ func (x *GetSharedBooksProgressResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSharedBooksProgressResponse.ProtoReflect.Descriptor instead.
 func (*GetSharedBooksProgressResponse) Descriptor() ([]byte, []int) {
-	return file_dashboard_v1_reading_proto_rawDescGZIP(), []int{3}
+	return file_dashboard_v1_reading_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetSharedBooksProgressResponse) GetProgress() *v1.BooksProgressResponse {
@@ -241,7 +330,7 @@ type GetSharedFeedsSummaryRequest struct {
 
 func (x *GetSharedFeedsSummaryRequest) Reset() {
 	*x = GetSharedFeedsSummaryRequest{}
-	mi := &file_dashboard_v1_reading_proto_msgTypes[4]
+	mi := &file_dashboard_v1_reading_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -253,7 +342,7 @@ func (x *GetSharedFeedsSummaryRequest) String() string {
 func (*GetSharedFeedsSummaryRequest) ProtoMessage() {}
 
 func (x *GetSharedFeedsSummaryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dashboard_v1_reading_proto_msgTypes[4]
+	mi := &file_dashboard_v1_reading_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -266,7 +355,7 @@ func (x *GetSharedFeedsSummaryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSharedFeedsSummaryRequest.ProtoReflect.Descriptor instead.
 func (*GetSharedFeedsSummaryRequest) Descriptor() ([]byte, []int) {
-	return file_dashboard_v1_reading_proto_rawDescGZIP(), []int{4}
+	return file_dashboard_v1_reading_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GetSharedFeedsSummaryRequest) GetToken() string {
@@ -288,7 +377,7 @@ type SharedFeed struct {
 
 func (x *SharedFeed) Reset() {
 	*x = SharedFeed{}
-	mi := &file_dashboard_v1_reading_proto_msgTypes[5]
+	mi := &file_dashboard_v1_reading_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -300,7 +389,7 @@ func (x *SharedFeed) String() string {
 func (*SharedFeed) ProtoMessage() {}
 
 func (x *SharedFeed) ProtoReflect() protoreflect.Message {
-	mi := &file_dashboard_v1_reading_proto_msgTypes[5]
+	mi := &file_dashboard_v1_reading_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -313,7 +402,7 @@ func (x *SharedFeed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SharedFeed.ProtoReflect.Descriptor instead.
 func (*SharedFeed) Descriptor() ([]byte, []int) {
-	return file_dashboard_v1_reading_proto_rawDescGZIP(), []int{5}
+	return file_dashboard_v1_reading_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *SharedFeed) GetTitle() string {
@@ -339,7 +428,7 @@ type GetSharedFeedsSummaryResponse struct {
 
 func (x *GetSharedFeedsSummaryResponse) Reset() {
 	*x = GetSharedFeedsSummaryResponse{}
-	mi := &file_dashboard_v1_reading_proto_msgTypes[6]
+	mi := &file_dashboard_v1_reading_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -351,7 +440,7 @@ func (x *GetSharedFeedsSummaryResponse) String() string {
 func (*GetSharedFeedsSummaryResponse) ProtoMessage() {}
 
 func (x *GetSharedFeedsSummaryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dashboard_v1_reading_proto_msgTypes[6]
+	mi := &file_dashboard_v1_reading_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -364,7 +453,7 @@ func (x *GetSharedFeedsSummaryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSharedFeedsSummaryResponse.ProtoReflect.Descriptor instead.
 func (*GetSharedFeedsSummaryResponse) Descriptor() ([]byte, []int) {
-	return file_dashboard_v1_reading_proto_rawDescGZIP(), []int{6}
+	return file_dashboard_v1_reading_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetSharedFeedsSummaryResponse) GetFeeds() []*SharedFeed {
@@ -384,7 +473,11 @@ const file_dashboard_v1_reading_proto_rawDesc = "" +
 	"\x18GetSharedLibraryResponse\x123\n" +
 	"\alibrary\x18\x01 \x01(\v2\x19.books.v1.LibraryResponseR\alibrary\x12$\n" +
 	"\x0elast_synced_at\x18\x02 \x01(\tR\flastSyncedAt\x12!\n" +
-	"\fdisplay_name\x18\x03 \x01(\tR\vdisplayName\"o\n" +
+	"\fdisplay_name\x18\x03 \x01(\tR\vdisplayName\".\n" +
+	"\x16GetSharedSeriesRequest\x12\x14\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\"J\n" +
+	"\x17GetSharedSeriesResponse\x12/\n" +
+	"\x06series\x18\x01 \x03(\v2\x17.books.v1.SeriesSummaryR\x06series\"o\n" +
 	"\x1dGetSharedBooksProgressRequest\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12\x1d\n" +
 	"\n" +
@@ -399,9 +492,10 @@ const file_dashboard_v1_reading_proto_rawDesc = "" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\"O\n" +
 	"\x1dGetSharedFeedsSummaryResponse\x12.\n" +
-	"\x05feeds\x18\x01 \x03(\v2\x18.dashboard.v1.SharedFeedR\x05feeds2\xe9\x02\n" +
+	"\x05feeds\x18\x01 \x03(\v2\x18.dashboard.v1.SharedFeedR\x05feeds2\xc9\x03\n" +
 	"\x1dPublicReadingDashboardService\x12a\n" +
-	"\x10GetSharedLibrary\x12%.dashboard.v1.GetSharedLibraryRequest\x1a&.dashboard.v1.GetSharedLibraryResponse\x12s\n" +
+	"\x10GetSharedLibrary\x12%.dashboard.v1.GetSharedLibraryRequest\x1a&.dashboard.v1.GetSharedLibraryResponse\x12^\n" +
+	"\x0fGetSharedSeries\x12$.dashboard.v1.GetSharedSeriesRequest\x1a%.dashboard.v1.GetSharedSeriesResponse\x12s\n" +
 	"\x16GetSharedBooksProgress\x12+.dashboard.v1.GetSharedBooksProgressRequest\x1a,.dashboard.v1.GetSharedBooksProgressResponse\x12p\n" +
 	"\x15GetSharedFeedsSummary\x12*.dashboard.v1.GetSharedFeedsSummaryRequest\x1a+.dashboard.v1.GetSharedFeedsSummaryResponseB1Z/tools.xdoubleu.com/gen/dashboard/v1;dashboardv1b\x06proto3"
 
@@ -417,33 +511,39 @@ func file_dashboard_v1_reading_proto_rawDescGZIP() []byte {
 	return file_dashboard_v1_reading_proto_rawDescData
 }
 
-var file_dashboard_v1_reading_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_dashboard_v1_reading_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_dashboard_v1_reading_proto_goTypes = []any{
 	(*GetSharedLibraryRequest)(nil),        // 0: dashboard.v1.GetSharedLibraryRequest
 	(*GetSharedLibraryResponse)(nil),       // 1: dashboard.v1.GetSharedLibraryResponse
-	(*GetSharedBooksProgressRequest)(nil),  // 2: dashboard.v1.GetSharedBooksProgressRequest
-	(*GetSharedBooksProgressResponse)(nil), // 3: dashboard.v1.GetSharedBooksProgressResponse
-	(*GetSharedFeedsSummaryRequest)(nil),   // 4: dashboard.v1.GetSharedFeedsSummaryRequest
-	(*SharedFeed)(nil),                     // 5: dashboard.v1.SharedFeed
-	(*GetSharedFeedsSummaryResponse)(nil),  // 6: dashboard.v1.GetSharedFeedsSummaryResponse
-	(*v1.LibraryResponse)(nil),             // 7: books.v1.LibraryResponse
-	(*v1.BooksProgressResponse)(nil),       // 8: books.v1.BooksProgressResponse
+	(*GetSharedSeriesRequest)(nil),         // 2: dashboard.v1.GetSharedSeriesRequest
+	(*GetSharedSeriesResponse)(nil),        // 3: dashboard.v1.GetSharedSeriesResponse
+	(*GetSharedBooksProgressRequest)(nil),  // 4: dashboard.v1.GetSharedBooksProgressRequest
+	(*GetSharedBooksProgressResponse)(nil), // 5: dashboard.v1.GetSharedBooksProgressResponse
+	(*GetSharedFeedsSummaryRequest)(nil),   // 6: dashboard.v1.GetSharedFeedsSummaryRequest
+	(*SharedFeed)(nil),                     // 7: dashboard.v1.SharedFeed
+	(*GetSharedFeedsSummaryResponse)(nil),  // 8: dashboard.v1.GetSharedFeedsSummaryResponse
+	(*v1.LibraryResponse)(nil),             // 9: books.v1.LibraryResponse
+	(*v1.SeriesSummary)(nil),               // 10: books.v1.SeriesSummary
+	(*v1.BooksProgressResponse)(nil),       // 11: books.v1.BooksProgressResponse
 }
 var file_dashboard_v1_reading_proto_depIdxs = []int32{
-	7, // 0: dashboard.v1.GetSharedLibraryResponse.library:type_name -> books.v1.LibraryResponse
-	8, // 1: dashboard.v1.GetSharedBooksProgressResponse.progress:type_name -> books.v1.BooksProgressResponse
-	5, // 2: dashboard.v1.GetSharedFeedsSummaryResponse.feeds:type_name -> dashboard.v1.SharedFeed
-	0, // 3: dashboard.v1.PublicReadingDashboardService.GetSharedLibrary:input_type -> dashboard.v1.GetSharedLibraryRequest
-	2, // 4: dashboard.v1.PublicReadingDashboardService.GetSharedBooksProgress:input_type -> dashboard.v1.GetSharedBooksProgressRequest
-	4, // 5: dashboard.v1.PublicReadingDashboardService.GetSharedFeedsSummary:input_type -> dashboard.v1.GetSharedFeedsSummaryRequest
-	1, // 6: dashboard.v1.PublicReadingDashboardService.GetSharedLibrary:output_type -> dashboard.v1.GetSharedLibraryResponse
-	3, // 7: dashboard.v1.PublicReadingDashboardService.GetSharedBooksProgress:output_type -> dashboard.v1.GetSharedBooksProgressResponse
-	6, // 8: dashboard.v1.PublicReadingDashboardService.GetSharedFeedsSummary:output_type -> dashboard.v1.GetSharedFeedsSummaryResponse
-	6, // [6:9] is the sub-list for method output_type
-	3, // [3:6] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	9,  // 0: dashboard.v1.GetSharedLibraryResponse.library:type_name -> books.v1.LibraryResponse
+	10, // 1: dashboard.v1.GetSharedSeriesResponse.series:type_name -> books.v1.SeriesSummary
+	11, // 2: dashboard.v1.GetSharedBooksProgressResponse.progress:type_name -> books.v1.BooksProgressResponse
+	7,  // 3: dashboard.v1.GetSharedFeedsSummaryResponse.feeds:type_name -> dashboard.v1.SharedFeed
+	0,  // 4: dashboard.v1.PublicReadingDashboardService.GetSharedLibrary:input_type -> dashboard.v1.GetSharedLibraryRequest
+	2,  // 5: dashboard.v1.PublicReadingDashboardService.GetSharedSeries:input_type -> dashboard.v1.GetSharedSeriesRequest
+	4,  // 6: dashboard.v1.PublicReadingDashboardService.GetSharedBooksProgress:input_type -> dashboard.v1.GetSharedBooksProgressRequest
+	6,  // 7: dashboard.v1.PublicReadingDashboardService.GetSharedFeedsSummary:input_type -> dashboard.v1.GetSharedFeedsSummaryRequest
+	1,  // 8: dashboard.v1.PublicReadingDashboardService.GetSharedLibrary:output_type -> dashboard.v1.GetSharedLibraryResponse
+	3,  // 9: dashboard.v1.PublicReadingDashboardService.GetSharedSeries:output_type -> dashboard.v1.GetSharedSeriesResponse
+	5,  // 10: dashboard.v1.PublicReadingDashboardService.GetSharedBooksProgress:output_type -> dashboard.v1.GetSharedBooksProgressResponse
+	8,  // 11: dashboard.v1.PublicReadingDashboardService.GetSharedFeedsSummary:output_type -> dashboard.v1.GetSharedFeedsSummaryResponse
+	8,  // [8:12] is the sub-list for method output_type
+	4,  // [4:8] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_dashboard_v1_reading_proto_init() }
@@ -457,7 +557,7 @@ func file_dashboard_v1_reading_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dashboard_v1_reading_proto_rawDesc), len(file_dashboard_v1_reading_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
