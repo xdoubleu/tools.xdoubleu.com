@@ -6,9 +6,11 @@
     'helpers:pinGitHubActionDigests',
     'docker:pinDigests',
   ],
-  // The api module's local `replace`; there is nothing to look up.
+  // Local modules (the api's `replace` targets); there is nothing to look up.
   ignoreDeps: [
     'tools.xdoubleu.com/sentrytools',
+    'tools.xdoubleu.com/selfupdate',
+    'tools.xdoubleu.com/wardcase',
   ],
   'docker-compose': {
     managerFilePatterns: [
@@ -193,6 +195,19 @@
         'docker',
       ],
       pinDigests: false,
+    },
+    // A digest refresh rebuilds a version that already passed its age check.
+    // Republished digests would otherwise restart the clock, leaving the branch
+    // pending and a conflicted PR unrebased.
+    {
+      matchDatasources: [
+        'docker',
+      ],
+      matchUpdateTypes: [
+        'digest',
+        'pin',
+      ],
+      minimumReleaseAge: '0 days',
     },
     // golang images set GOTOOLCHAIN=local, so a go directive above the builder
     // image's Go fails the Docker build.
