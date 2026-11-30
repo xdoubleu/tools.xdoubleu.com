@@ -27,10 +27,34 @@ export function usePoll(id: string) {
 
 export function useCreatePoll() {
   const client = createServiceClient(PollsService)
-  return async (title: string, optionStartsAt: string[], hideParticipants = false) => {
-    const res = await client.createPoll({ title, optionStartsAt, hideParticipants })
+  return async (
+    title: string,
+    optionStartsAt: string[],
+    hideParticipants = false,
+    closesAt = ''
+  ) => {
+    const res = await client.createPoll({ title, optionStartsAt, hideParticipants, closesAt })
     await mutate(swrKeys.polls)
     return res.poll
+  }
+}
+
+/** Owner actions on one poll; each refreshes the poll and the list. */
+export function usePollActions(id: string) {
+  const client = createServiceClient(PollsService)
+  const refresh = async () => {
+    await Promise.all([mutate(swrKeys.poll(id)), mutate(swrKeys.polls)])
+  }
+  return {
+    /** An empty closesAt removes the deadline. */
+    setDeadline: async (closesAt: string) => {
+      await client.setDeadline({ id, closesAt })
+      await refresh()
+    },
+    close: async () => {
+      await client.closePoll({ id })
+      await refresh()
+    }
   }
 }
 

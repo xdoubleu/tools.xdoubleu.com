@@ -32,7 +32,8 @@ func (h *PublicHandler) GetSharedPoll(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &pollsv1.GetSharedPollResponse{Poll: publicPollToProto(poll)}, nil
+	closed := h.polls.IsClosed(poll)
+	return &pollsv1.GetSharedPollResponse{Poll: publicPollToProto(poll, closed)}, nil
 }
 
 func (h *PublicHandler) CastVote(
@@ -89,13 +90,18 @@ func answerFromProto(a pollsv1.Answer) models.Answer {
 
 // publicPollToProto leaves the votes out when the owner hides participants;
 // the tallies carry the counts either way.
-func publicPollToProto(p models.Poll) *pollsv1.PublicPoll {
+func publicPollToProto(p models.Poll, closed bool) *pollsv1.PublicPoll {
 	out := &pollsv1.PublicPoll{
 		Title:            p.Title,
 		Options:          optionsToProto(p.Options),
 		Votes:            nil,
 		HideParticipants: p.HideParticipants,
 		Tallies:          talliesToProto(p.Tallies()),
+		ClosesAt:         formatTime(p.ClosesAt),
+		Closed:           closed,
+	}
+	if closed {
+		out.WinnerOptionIds = p.Winners()
 	}
 	if !p.HideParticipants {
 		out.Votes = votesToProto(p.Votes)

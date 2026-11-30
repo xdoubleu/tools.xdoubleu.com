@@ -9,6 +9,8 @@ import (
 var (
 	// ErrPollFull means the poll holds as many votes as it may.
 	ErrPollFull = errors.New("poll is full")
+	// ErrPollClosed means the poll was closed or its deadline passed.
+	ErrPollClosed = errors.New("poll is closed")
 	// ErrWrongSecret means the vote secret does not match the vote.
 	ErrWrongSecret = errors.New("wrong vote secret")
 )
@@ -84,4 +86,32 @@ type Poll struct {
 	// HideParticipants keeps voters' names from everyone but the owner.
 	HideParticipants bool
 	CreatedAt        time.Time
+	// ClosesAt is the optional deadline; ClosedAt is when the owner closed it.
+	ClosesAt *time.Time
+	ClosedAt *time.Time
+}
+
+// IsClosed reports whether votes are refused at now.
+func (p Poll) IsClosed(now time.Time) bool {
+	return p.ClosedAt != nil || (p.ClosesAt != nil && !p.ClosesAt.After(now))
+}
+
+// Winners returns the ids of the best options: most yes votes, ties broken by
+// yes plus maybe. Options still tied after that are all returned; none when no
+// one voted yes or maybe.
+func (p Poll) Winners() []string {
+	var winners []string
+	var bestYes, bestYesMaybe int
+	for _, t := range p.Tallies() {
+		yesMaybe := t.Yes + t.Maybe
+		switch {
+		case yesMaybe == 0:
+		case len(winners) == 0 || t.Yes > bestYes ||
+			(t.Yes == bestYes && yesMaybe > bestYesMaybe):
+			bestYes, bestYesMaybe, winners = t.Yes, yesMaybe, []string{t.OptionID}
+		case t.Yes == bestYes && yesMaybe == bestYesMaybe:
+			winners = append(winners, t.OptionID)
+		}
+	}
+	return winners
 }

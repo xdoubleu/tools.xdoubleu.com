@@ -40,6 +40,13 @@ message Poll {
   string created_at              = 7;
   // Public voters see only counts per option, never other voters' names.
   bool hide_participants         = 8;
+  // Empty when the poll has no deadline.
+  string closes_at               = 9;
+  // True once the owner closed it or closes_at passed; votes are then refused.
+  bool   closed                  = 10;
+  // Only set when closed: the options with the most yes votes, ties broken by
+  // yes plus maybe; several ids mean a remaining tie.
+  repeated string winner_option_ids = 11;
 }
 
 // --- Owner (signed in) ---
@@ -49,6 +56,8 @@ message CreatePollRequest {
   // At least one, no duplicates.
   repeated string option_starts_at = 2;
   bool hide_participants         = 3;
+  // Optional deadline, in the future.
+  string closes_at                 = 4;
 }
 
 message CreatePollResponse {
@@ -69,10 +78,31 @@ message GetPollResponse {
   Poll poll = 1;
 }
 
+// SetDeadline changes the deadline; an empty closes_at removes it.
+message SetDeadlineRequest {
+  string id        = 1;
+  string closes_at = 2;
+}
+
+message SetDeadlineResponse {
+  Poll poll = 1;
+}
+
+// ClosePoll closes the poll now, whatever its deadline.
+message ClosePollRequest {
+  string id = 1;
+}
+
+message ClosePollResponse {
+  Poll poll = 1;
+}
+
 service PollsService {
   rpc CreatePoll(CreatePollRequest) returns (CreatePollResponse);
   rpc ListPolls(ListPollsRequest) returns (ListPollsResponse);
   rpc GetPoll(GetPollRequest) returns (GetPollResponse);
+  rpc SetDeadline(SetDeadlineRequest) returns (SetDeadlineResponse);
+  rpc ClosePoll(ClosePollRequest) returns (ClosePollResponse);
 }
 
 // --- Public (no account, by share token) ---
@@ -93,6 +123,9 @@ message PublicPoll {
   bool hide_participants         = 4;
   // Always set, so a client can show counts whether or not names are hidden.
   repeated OptionTally tallies   = 5;
+  string closes_at               = 6;
+  bool   closed                  = 7;
+  repeated string winner_option_ids = 8;
 }
 
 message GetSharedPollRequest {

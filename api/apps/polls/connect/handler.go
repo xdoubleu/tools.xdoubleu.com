@@ -42,6 +42,7 @@ func mapError(err error) error {
 		err,
 		connecttools.Code(services.ErrInvalid, connect.CodeInvalidArgument),
 		connecttools.Code(models.ErrWrongSecret, connect.CodePermissionDenied),
+		connecttools.Code(models.ErrPollClosed, connect.CodeFailedPrecondition),
 		connecttools.Code(models.ErrPollFull, connect.CodeResourceExhausted),
 	)
 }
@@ -64,11 +65,17 @@ func (h *Handler) CreatePoll(
 		}
 		times = append(times, at.UTC())
 	}
-	poll, err := h.polls.CreatePoll(ctx, userID, req.Title, req.HideParticipants, times)
+	closesAt, err := parseDeadline(req.ClosesAt)
+	if err != nil {
+		return nil, err
+	}
+	poll, err := h.polls.CreatePoll(
+		ctx, userID, req.Title, req.HideParticipants, closesAt, times,
+	)
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &pollsv1.CreatePollResponse{Poll: pollToProto(poll, true)}, nil
+	return &pollsv1.CreatePollResponse{Poll: h.pollToProto(poll, true)}, nil
 }
 
 func (h *Handler) ListPolls(
@@ -85,7 +92,7 @@ func (h *Handler) ListPolls(
 	}
 	out := make([]*pollsv1.Poll, len(polls))
 	for i, p := range polls {
-		out[i] = pollToProto(p, false)
+		out[i] = h.pollToProto(p, false)
 	}
 	return &pollsv1.ListPollsResponse{Polls: out}, nil
 }
@@ -106,5 +113,51 @@ func (h *Handler) GetPoll(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &pollsv1.GetPollResponse{Poll: pollToProto(poll, true)}, nil
+	return &pollsv1.GetPollResponse{Poll: h.pollToProto(poll, true)}, nil
+}
+
+func (h *Handler) SetDeadline(
+	ctx context.Context,
+	req *pollsv1.SetDeadlineRequest,
+) (*pollsv1.SetDeadlineResponse, error) {
+	userID, err := callerID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	id, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, connect.Errorf(connect.CodeInvalidArgument, "invalid poll ID")
+	}
+	closesAt, err := parseDeadline(req.ClosesAt)
+	if err != nil {
+		return nil, err
+	}
+	poll, err := h.polls.SetDeadline(ctx, userID, id, closesAt)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &pollsv1.SetDeadlineResponse{Poll: h.pollToProto(poll, true)}, nil
+}
+
+func (h *Handler) ClosePoll(
+	ctx context.Context,
+	req *pollsv1.ClosePollRequest,
+) (*pollsv1.ClosePollResponse, error) {
+	userID, err := callerID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	id, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, connect.Errorf(connect.CodeInvalidArgument, "invalid poll ID")
+	}
+	poll, err := h.polls.ClosePoll(ctx, userID, id)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &pollsv1.ClosePollResponse{Poll: h.pollToProto(poll, true)}, nil
+}
+
+func (h *Handler) pollToProto(p models.Poll, withVotes bool) *pollsv1.Poll {
+	return pollToProto(p, withVotes, h.polls.IsClosed(p))
 }

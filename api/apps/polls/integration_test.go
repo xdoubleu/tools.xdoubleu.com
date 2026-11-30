@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
@@ -347,4 +348,192 @@ func TestVisibleParticipantsByDefault(t *testing.T) {
 	assert.False(t, shared.Poll.HideParticipants)
 	require.Len(t, shared.Poll.Votes, 1)
 	assert.Equal(t, "Alice", shared.Poll.Votes[0].Name)
+}
+
+func castYes(
+	t *testing.T,
+	c clients,
+	poll *pollsv1.Poll,
+	name string,
+	a ...pollsv1.Answer,
+) *pollsv1.CastVoteResponse {
+	t.Helper()
+	res, err := c.public.CastVote(context.Background(), &pollsv1.CastVoteRequest{
+		Token: poll.ShareToken, Name: name, Answers: answers(poll, a...),
+	})
+	require.NoError(t, err)
+	return res
+}
+
+func TestClosePollByHand(t *testing.T) {
+	c := newClients(t)
+	ctx := context.Background()
+	poll := createPoll(t, c)
+	yes, no := pollsv1.Answer_ANSWER_YES, pollsv1.Answer_ANSWER_NO
+	cast := castYes(t, c, poll, "Sam", no, yes)
+
+	open, err := c.public.GetSharedPoll(ctx, &pollsv1.GetSharedPollRequest{
+		Token: poll.ShareToken,
+	})
+	require.NoError(t, err)
+	assert.False(t, open.Poll.Closed)
+	assert.Empty(t, open.Poll.WinnerOptionIds)
+
+	closed, err := c.owner.ClosePoll(ctx, &pollsv1.ClosePollRequest{Id: poll.Id})
+	require.NoError(t, err)
+	assert.True(t, closed.Poll.Closed)
+	assert.Equal(t, []string{poll.Options[1].Id}, closed.Poll.WinnerOptionIds)
+
+	// Closing twice is harmless.
+	_, err = c.owner.ClosePoll(ctx, &pollsv1.ClosePollRequest{Id: poll.Id})
+	require.NoError(t, err)
+
+	shared, err := c.public.GetSharedPoll(ctx, &pollsv1.GetSharedPollRequest{
+		Token: poll.ShareToken,
+	})
+	require.NoError(t, err)
+	assert.True(t, shared.Poll.Closed)
+	assert.Equal(t, []string{poll.Options[1].Id}, shared.Poll.WinnerOptionIds)
+
+	got, err := c.owner.GetPoll(ctx, &pollsv1.GetPollRequest{Id: poll.Id})
+	require.NoError(t, err)
+	assert.True(t, got.Poll.Closed)
+
+	_, err = c.public.CastVote(ctx, &pollsv1.CastVoteRequest{
+		Token: poll.ShareToken, Name: "Late", Answers: answers(poll, yes, yes),
+	})
+	requireCode(t, err, connect.CodeFailedPrecondition)
+	_, err = c.public.UpdateVote(ctx, &pollsv1.UpdateVoteRequest{
+		Token: poll.ShareToken, VoteId: cast.Vote.Id, VoteSecret: cast.VoteSecret,
+		Name: "Sam", Answers: answers(poll, yes, yes),
+	})
+	requireCode(t, err, connect.CodeFailedPrecondition)
+
+	list, err := c.owner.ListPolls(ctx, &pollsv1.ListPollsRequest{})
+	require.NoError(t, err)
+	assert.True(t, list.Polls[0].Closed)
+}
+
+func TestClosePollOwnership(t *testing.T) {
+	c := newClients(t)
+	ctx := context.Background()
+	_, err := c.owner.ClosePoll(ctx, &pollsv1.ClosePollRequest{Id: uuid.NewString()})
+	requireCode(t, err, connect.CodeNotFound)
+	_, err = c.owner.ClosePoll(ctx, &pollsv1.ClosePollRequest{Id: "nope"})
+	requireCode(t, err, connect.CodeInvalidArgument)
+	_, err = c.owner.SetDeadline(ctx, &pollsv1.SetDeadlineRequest{Id: uuid.NewString()})
+	requireCode(t, err, connect.CodeNotFound)
+	_, err = c.owner.SetDeadline(ctx, &pollsv1.SetDeadlineRequest{Id: "nope"})
+	requireCode(t, err, connect.CodeInvalidArgument)
+
+	// Another user's poll is not reachable.
+	poll := createPoll(t, c)
+	_, err = testDB.Exec(ctx,
+		"UPDATE polls.polls SET owner_user_id = $2 WHERE id = $1", poll.Id, otherUserID)
+	require.NoError(t, err)
+	_, err = c.owner.ClosePoll(ctx, &pollsv1.ClosePollRequest{Id: poll.Id})
+	requireCode(t, err, connect.CodeNotFound)
+	_, err = c.owner.SetDeadline(ctx, &pollsv1.SetDeadlineRequest{Id: poll.Id})
+	requireCode(t, err, connect.CodeNotFound)
+}
+
+func TestDeadlineClosesPoll(t *testing.T) {
+	c := newClients(t)
+	ctx := context.Background()
+	yes := pollsv1.Answer_ANSWER_YES
+	future := time.Now().Add(time.Hour).UTC().Format(time.RFC3339)
+
+	res, err := c.owner.CreatePoll(ctx, &pollsv1.CreatePollRequest{
+		Title:          "Deadline",
+		OptionStartsAt: []string{"2027-01-08T19:00:00Z", "2027-01-09T19:00:00Z"},
+		ClosesAt:       future,
+	})
+	require.NoError(t, err)
+	poll := res.Poll
+	assert.Equal(t, future, poll.ClosesAt)
+	assert.False(t, poll.Closed)
+	castYes(t, c, poll, "Sam", yes, yes)
+
+	// The deadline passes: the next vote is refused, with no job in between.
+	_, err = testDB.Exec(ctx,
+		"UPDATE polls.polls SET closes_at = now() - interval '1 second' WHERE id = $1",
+		poll.Id)
+	require.NoError(t, err)
+	_, err = c.public.CastVote(ctx, &pollsv1.CastVoteRequest{
+		Token: poll.ShareToken, Name: "Late", Answers: answers(poll, yes, yes),
+	})
+	requireCode(t, err, connect.CodeFailedPrecondition)
+	shared, err := c.public.GetSharedPoll(ctx, &pollsv1.GetSharedPollRequest{
+		Token: poll.ShareToken,
+	})
+	require.NoError(t, err)
+	assert.True(t, shared.Poll.Closed)
+	assert.NotEmpty(t, shared.Poll.ClosesAt)
+	assert.Len(t, shared.Poll.WinnerOptionIds, 2)
+
+	// Moving the deadline forward reopens a poll the owner did not close.
+	set, err := c.owner.SetDeadline(ctx, &pollsv1.SetDeadlineRequest{
+		Id: poll.Id, ClosesAt: future,
+	})
+	require.NoError(t, err)
+	assert.False(t, set.Poll.Closed)
+	castYes(t, c, poll, "Alex", yes, yes)
+
+	cleared, err := c.owner.SetDeadline(ctx, &pollsv1.SetDeadlineRequest{Id: poll.Id})
+	require.NoError(t, err)
+	assert.Empty(t, cleared.Poll.ClosesAt)
+}
+
+func TestDeadlineValidation(t *testing.T) {
+	c := newClients(t)
+	ctx := context.Background()
+	poll := createPoll(t, c)
+	past := time.Now().Add(-time.Hour).UTC().Format(time.RFC3339)
+
+	_, err := c.owner.CreatePoll(ctx, &pollsv1.CreatePollRequest{
+		Title: "t", OptionStartsAt: []string{"2027-01-08T19:00:00Z"}, ClosesAt: past,
+	})
+	requireCode(t, err, connect.CodeInvalidArgument)
+	_, err = c.owner.CreatePoll(ctx, &pollsv1.CreatePollRequest{
+		Title: "t", OptionStartsAt: []string{"2027-01-08T19:00:00Z"}, ClosesAt: "soon",
+	})
+	requireCode(t, err, connect.CodeInvalidArgument)
+	_, err = c.owner.SetDeadline(ctx, &pollsv1.SetDeadlineRequest{
+		Id: poll.Id, ClosesAt: past,
+	})
+	requireCode(t, err, connect.CodeInvalidArgument)
+	_, err = c.owner.SetDeadline(ctx, &pollsv1.SetDeadlineRequest{
+		Id: poll.Id, ClosesAt: "soon",
+	})
+	requireCode(t, err, connect.CodeInvalidArgument)
+}
+
+func TestWinnerTies(t *testing.T) {
+	c := newClients(t)
+	ctx := context.Background()
+	yes := pollsv1.Answer_ANSWER_YES
+	maybe := pollsv1.Answer_ANSWER_MAYBE
+	no := pollsv1.Answer_ANSWER_NO
+	winners := func(poll *pollsv1.Poll) []string {
+		res, err := c.owner.ClosePoll(ctx, &pollsv1.ClosePollRequest{Id: poll.Id})
+		require.NoError(t, err)
+		return res.Poll.WinnerOptionIds
+	}
+
+	// Equal yes, the extra maybe decides.
+	byMaybe := createPoll(t, c)
+	castYes(t, c, byMaybe, "A", yes, yes)
+	castYes(t, c, byMaybe, "B", maybe, no)
+	assert.Equal(t, []string{byMaybe.Options[0].Id}, winners(byMaybe))
+
+	// Still level: every tied option wins.
+	tied := createPoll(t, c)
+	castYes(t, c, tied, "A", yes, maybe)
+	castYes(t, c, tied, "B", maybe, yes)
+	assert.Equal(t, []string{tied.Options[0].Id, tied.Options[1].Id}, winners(tied))
+
+	// Nobody voted yes or maybe: no winner.
+	none := createPoll(t, c)
+	castYes(t, c, none, "A", no, no)
+	assert.Empty(t, winners(none))
 }

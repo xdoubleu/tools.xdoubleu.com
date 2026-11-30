@@ -1,4 +1,5 @@
 import { Answer, type OptionTally, type PollOption, type Vote } from '@/lib/gen/polls/v1/polls_pb'
+import { Badge } from '@/components/ui/badge'
 import {
   Table,
   TableBody,
@@ -17,8 +18,17 @@ const SYMBOL: Record<Answer, string> = {
   [Answer.NO]: 'No'
 }
 
-/** Options as rows, voters as columns, with yes/maybe/no counts per option. */
-export default function ResultsGrid({ options, votes }: { options: PollOption[]; votes: Vote[] }) {
+/** Options as rows, voters as columns, with yes/maybe/no counts per option; winners are marked. */
+export default function ResultsGrid({
+  options,
+  votes,
+  winners = []
+}: {
+  options: PollOption[]
+  votes: Vote[]
+  /** Ids of the winning options of a closed poll. */
+  winners?: string[]
+}) {
   return (
     <Table>
       <TableHeader>
@@ -35,7 +45,14 @@ export default function ResultsGrid({ options, votes }: { options: PollOption[];
           const counts = countAnswers(votes, o.id)
           return (
             <TableRow key={o.id}>
-              <TableCell>{formatDateTime(o.startsAt)}</TableCell>
+              <TableCell>
+                {formatDateTime(o.startsAt)}
+                {winners.includes(o.id) && (
+                  <Badge variant="success" className="ml-2">
+                    Winner
+                  </Badge>
+                )}
+              </TableCell>
               {votes.map((v) => (
                 <TableCell key={v.id}>
                   {SYMBOL[v.answers.find((a) => a.optionId === o.id)?.answer ?? Answer.UNSPECIFIED]}
@@ -53,10 +70,13 @@ export default function ResultsGrid({ options, votes }: { options: PollOption[];
 /** Answer counts per option, for polls that hide who voted what. */
 export function TallyTable({
   options,
-  tallies
+  tallies,
+  winners = []
 }: {
   options: PollOption[]
   tallies: OptionTally[]
+  /** Ids of the winning options of a closed poll. */
+  winners?: string[]
 }) {
   return (
     <Table>
@@ -71,7 +91,14 @@ export function TallyTable({
           const t = tallies.find((x) => x.optionId === o.id)
           return (
             <TableRow key={o.id}>
-              <TableCell>{formatDateTime(o.startsAt)}</TableCell>
+              <TableCell>
+                {formatDateTime(o.startsAt)}
+                {winners.includes(o.id) && (
+                  <Badge variant="success" className="ml-2">
+                    Winner
+                  </Badge>
+                )}
+              </TableCell>
               <TableCell>{`${t?.yes ?? 0} yes · ${t?.maybe ?? 0} maybe · ${t?.no ?? 0} no`}</TableCell>
             </TableRow>
           )

@@ -10,6 +10,8 @@ vi.mock('swr', () => ({
 const c = vi.hoisted(() => ({
   listPolls: vi.fn().mockResolvedValue({}),
   getPoll: vi.fn().mockResolvedValue({}),
+  setDeadline: vi.fn().mockResolvedValue({}),
+  closePoll: vi.fn().mockResolvedValue({}),
   createPoll: vi.fn().mockResolvedValue({ poll: { id: 'p' } }),
   getSharedPoll: vi.fn().mockResolvedValue({}),
   castVote: vi.fn().mockResolvedValue({ vote: { id: 'v' } }),
@@ -17,7 +19,14 @@ const c = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/client', () => ({ createServiceClient: vi.fn(() => c) }))
 
-import { useCreatePoll, usePoll, usePolls, useSharedPoll, useVoteActions } from '@/hooks/usePolls'
+import {
+  useCreatePoll,
+  usePoll,
+  usePollActions,
+  usePolls,
+  useSharedPoll,
+  useVoteActions
+} from '@/hooks/usePolls'
 
 const fetcher = () => {
   const fn = mockUseSWR.mock.calls.at(-1)?.[1]
@@ -48,9 +57,20 @@ describe('usePolls', () => {
     expect(c.createPoll).toHaveBeenCalledWith({
       title: 'T',
       optionStartsAt: ['x'],
-      hideParticipants: false
+      hideParticipants: false,
+      closesAt: ''
     })
     expect(mockMutate).toHaveBeenCalledWith('/polls')
+  })
+
+  it('sets the deadline and closes, refreshing the poll and the list', async () => {
+    const { result } = renderHook(() => usePollActions('p1'))
+    await result.current.setDeadline('2030-01-01T00:00:00Z')
+    expect(c.setDeadline).toHaveBeenCalledWith({ id: 'p1', closesAt: '2030-01-01T00:00:00Z' })
+    expect(mockMutate).toHaveBeenCalledWith('/polls')
+    expect(mockMutate).toHaveBeenCalledWith('/polls/p1')
+    await result.current.close()
+    expect(c.closePoll).toHaveBeenCalledWith({ id: 'p1' })
   })
 
   it('casts and updates votes, refreshing the shared poll', async () => {

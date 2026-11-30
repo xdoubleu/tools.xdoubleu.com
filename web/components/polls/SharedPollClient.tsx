@@ -3,6 +3,7 @@ import { useRouteParams } from '@/hooks/navigation'
 import { useSharedPoll } from '@/hooks/usePolls'
 import ResultsGrid, { TallyTable } from '@/components/polls/ResultsGrid'
 import VoteForm from '@/components/polls/VoteForm'
+import { Alert } from '@/components/ui/alert'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { loadStoredVote, type StoredVote } from '@/lib/polls/votes'
@@ -27,17 +28,31 @@ export default function SharedPollClient() {
     <PageContainer size="form">
       <PageHeader
         title={poll?.title ?? 'Poll'}
-        description="Pick what works for you for each option."
+        description={poll?.closed ? undefined : 'Pick what works for you for each option.'}
       />
       {isLoading && <LoadingState placement="page" label="poll" />}
       {error && <ErrorState placement="page" what="poll" />}
       {poll && stored !== undefined && (
         <div className="space-y-6">
-          <VoteForm token={token} poll={poll} stored={stored} />
-          {poll.hideParticipants ? (
-            <TallyTable options={poll.options} tallies={poll.tallies} />
+          {poll.closed ? (
+            <Alert tone="info">This poll is closed, so no more votes can be added.</Alert>
           ) : (
-            poll.votes.length > 0 && <ResultsGrid options={poll.options} votes={poll.votes} />
+            <VoteForm token={token} poll={poll} stored={stored} />
+          )}
+          {poll.hideParticipants ? (
+            <TallyTable
+              options={poll.options}
+              tallies={poll.tallies}
+              winners={poll.winnerOptionIds}
+            />
+          ) : (
+            poll.votes.length > 0 && (
+              <ResultsGrid
+                options={poll.options}
+                votes={poll.votes}
+                winners={poll.winnerOptionIds}
+              />
+            )
           )}
         </div>
       )}

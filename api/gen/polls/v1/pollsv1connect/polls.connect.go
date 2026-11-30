@@ -32,6 +32,10 @@ const (
 	PollsServiceListPollsProcedure = "/polls.v1.PollsService/ListPolls"
 	// PollsServiceGetPollProcedure is the procedure name of the PollsService's GetPoll RPC.
 	PollsServiceGetPollProcedure = "/polls.v1.PollsService/GetPoll"
+	// PollsServiceSetDeadlineProcedure is the procedure name of the PollsService's SetDeadline RPC.
+	PollsServiceSetDeadlineProcedure = "/polls.v1.PollsService/SetDeadline"
+	// PollsServiceClosePollProcedure is the procedure name of the PollsService's ClosePoll RPC.
+	PollsServiceClosePollProcedure = "/polls.v1.PollsService/ClosePoll"
 	// PublicPollsServiceGetSharedPollProcedure is the procedure name of the PublicPollsService's
 	// GetSharedPoll RPC.
 	PublicPollsServiceGetSharedPollProcedure = "/polls.v1.PublicPollsService/GetSharedPoll"
@@ -65,6 +69,20 @@ var (
 			Procedure:  PollsServiceGetPollProcedure,
 		}
 	})
+	pollsServiceSetDeadlineSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_polls_v1_polls_proto.Services().ByName("PollsService").Methods().ByName("SetDeadline"),
+			Procedure:  PollsServiceSetDeadlineProcedure,
+		}
+	})
+	pollsServiceClosePollSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_polls_v1_polls_proto.Services().ByName("PollsService").Methods().ByName("ClosePoll"),
+			Procedure:  PollsServiceClosePollProcedure,
+		}
+	})
 )
 
 // PollsServiceClient is a client for the polls.v1.PollsService service.
@@ -72,6 +90,8 @@ type PollsServiceClient interface {
 	CreatePoll(context.Context, *v1.CreatePollRequest) (*v1.CreatePollResponse, error)
 	ListPolls(context.Context, *v1.ListPollsRequest) (*v1.ListPollsResponse, error)
 	GetPoll(context.Context, *v1.GetPollRequest) (*v1.GetPollResponse, error)
+	SetDeadline(context.Context, *v1.SetDeadlineRequest) (*v1.SetDeadlineResponse, error)
+	ClosePoll(context.Context, *v1.ClosePollRequest) (*v1.ClosePollResponse, error)
 }
 
 // NewPollsServiceClient constructs a client for the polls.v1.PollsService service. Multiple service
@@ -85,6 +105,8 @@ type PollsServiceHandler interface {
 	CreatePoll(context.Context, *v1.CreatePollRequest) (*v1.CreatePollResponse, error)
 	ListPolls(context.Context, *v1.ListPollsRequest) (*v1.ListPollsResponse, error)
 	GetPoll(context.Context, *v1.GetPollRequest) (*v1.GetPollResponse, error)
+	SetDeadline(context.Context, *v1.SetDeadlineRequest) (*v1.SetDeadlineResponse, error)
+	ClosePoll(context.Context, *v1.ClosePollRequest) (*v1.ClosePollResponse, error)
 }
 
 // RegisterPollsServiceHandler registers svc as the polls.v1.PollsService implementation on server.
@@ -94,6 +116,8 @@ func RegisterPollsServiceHandler(server *connect.Server, svc PollsServiceHandler
 		connect.Method{Spec: pollsServiceCreatePollSpec(), Handler: adapter.createPoll},
 		connect.Method{Spec: pollsServiceListPollsSpec(), Handler: adapter.listPolls},
 		connect.Method{Spec: pollsServiceGetPollSpec(), Handler: adapter.getPoll},
+		connect.Method{Spec: pollsServiceSetDeadlineSpec(), Handler: adapter.setDeadline},
+		connect.Method{Spec: pollsServiceClosePollSpec(), Handler: adapter.closePoll},
 	)
 }
 
@@ -110,6 +134,14 @@ func (UnimplementedPollsServiceHandler) ListPolls(context.Context, *v1.ListPolls
 
 func (UnimplementedPollsServiceHandler) GetPoll(context.Context, *v1.GetPollRequest) (*v1.GetPollResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "polls.v1.PollsService.GetPoll is not implemented")
+}
+
+func (UnimplementedPollsServiceHandler) SetDeadline(context.Context, *v1.SetDeadlineRequest) (*v1.SetDeadlineResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "polls.v1.PollsService.SetDeadline is not implemented")
+}
+
+func (UnimplementedPollsServiceHandler) ClosePoll(context.Context, *v1.ClosePollRequest) (*v1.ClosePollResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "polls.v1.PollsService.ClosePoll is not implemented")
 }
 
 type pollsServiceClient struct {
@@ -135,6 +167,22 @@ func (c *pollsServiceClient) ListPolls(ctx context.Context, req *v1.ListPollsReq
 func (c *pollsServiceClient) GetPoll(ctx context.Context, req *v1.GetPollRequest) (*v1.GetPollResponse, error) {
 	var res v1.GetPollResponse
 	if err := c.client.CallUnary(ctx, pollsServiceGetPollSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *pollsServiceClient) SetDeadline(ctx context.Context, req *v1.SetDeadlineRequest) (*v1.SetDeadlineResponse, error) {
+	var res v1.SetDeadlineResponse
+	if err := c.client.CallUnary(ctx, pollsServiceSetDeadlineSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *pollsServiceClient) ClosePoll(ctx context.Context, req *v1.ClosePollRequest) (*v1.ClosePollResponse, error) {
+	var res v1.ClosePollResponse
+	if err := c.client.CallUnary(ctx, pollsServiceClosePollSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -172,6 +220,30 @@ func (h pollsServiceHandler) getPoll(ctx context.Context, _ connect.Spec, stream
 		return err
 	}
 	res, err := h.svc.GetPoll(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h pollsServiceHandler) setDeadline(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SetDeadlineRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SetDeadline(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h pollsServiceHandler) closePoll(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ClosePollRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ClosePoll(ctx, &req)
 	if err != nil {
 		return err
 	}
