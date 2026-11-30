@@ -80,6 +80,17 @@
         '# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\n\\s+- remote: [^:]+:(?<currentValue>v[^\\s]+)',
       ],
     },
+    // The xdoubleu/skills commit that supplies the doc-budgets plugin.
+    {
+      customType: 'regex',
+      managerFilePatterns: [
+        '/^Makefile$/',
+      ],
+      matchStrings: [
+        '# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\nDOC_BUDGETS_VERSION \\?= (?<currentDigest>[a-f0-9]{40})',
+      ],
+      currentValueTemplate: 'main',
+    },
     // Grafana plugin versions baked into the wrapper image.
     {
       customType: 'regex',
