@@ -62,6 +62,7 @@ POST /auth.v1.AuthService/RedeemPasskeyRecovery: 415, 415
 POST /auth.v1.AuthService/RedeemSignUp: 415, 415
 POST /auth.v1.AuthService/RegenerateRecoveryCodes: 415, 415
 POST /auth.v1.AuthService/RemovePasskey: 415, 415
+POST /auth.v1.AuthService/RemovePassword: 415, 415
 POST /auth.v1.AuthService/RenamePasskey: 415, 415
 POST /auth.v1.AuthService/RequestPasskeyRecovery: 415, 415
 POST /auth.v1.AuthService/RequestSignUp: 415, 415

@@ -59,6 +59,8 @@ type usersStore interface {
 	GetUserByID(ctx context.Context, id string) (*User, error)
 	CreateUser(ctx context.Context, email string, passwordHash *string) (*User, error)
 	SetPasswordHash(ctx context.Context, userID, hash string) error
+	// ClearPasswordHash makes the account passwordless.
+	ClearPasswordHash(ctx context.Context, userID string) error
 	SetDeactivated(ctx context.Context, userID string) error
 
 	CreateTOTPFactor(
@@ -187,6 +189,13 @@ func (r *Repository) SetPasswordHash(
 	_, err := r.db.Exec(
 		ctx, `UPDATE auth.users SET password_hash = $2 WHERE id = $1`,
 		userID, hash,
+	)
+	return err
+}
+
+func (r *Repository) ClearPasswordHash(ctx context.Context, userID string) error {
+	_, err := r.db.Exec(
+		ctx, `UPDATE auth.users SET password_hash = NULL WHERE id = $1`, userID,
 	)
 	return err
 }
