@@ -1,5 +1,5 @@
 import { Code, ConnectError } from '@connectrpc/connect'
-import { isSharedDashboard, isSignedOut, signInRedirect } from '@/lib/signIn'
+import { isSharedPage, isSignedOut, signInRedirect } from '@/lib/signIn'
 
 const unauthenticated = () => new ConnectError('not signed in', Code.Unauthenticated)
 
@@ -49,14 +49,17 @@ describe('signInRedirect', () => {
   })
 })
 
-describe('isSharedDashboard', () => {
+describe('isSharedPage', () => {
   it.each([
     ['/dashboard/reading/tok', true],
     ['/dashboard/games/tok/42', true],
+    ['/polls/vote/tok', true],
+    ['/polls/vote', false],
+    ['/polls/abc', false],
     ['/dashboard/reading', false],
     ['/dashboard/games', false],
     ['/feeds', false]
   ])('%s → %s', (pathname, shared) => {
-    expect(isSharedDashboard(pathname)).toBe(shared)
+    expect(isSharedPage(pathname)).toBe(shared)
   })
 })
