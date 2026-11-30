@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { RemoveButton } from '@/components/ui/remove-button'
+import { deadlineInstant } from '@/lib/polls/deadline'
 
 interface OptionDraft {
   key: number
@@ -33,6 +34,7 @@ export default function CreatePollClient() {
   const nextKey = useRef(2)
   const [title, setTitle] = useState('')
   const [options, setOptions] = useState<OptionDraft[]>([{ key: 1, value: '' }])
+  const [closesAt, setClosesAt] = useState('')
   const [formError, setFormError] = useState('')
 
   const setValue = (key: number, value: string) =>
@@ -47,7 +49,7 @@ export default function CreatePollClient() {
     }
     setFormError('')
     void run(async () => {
-      const poll = await createPoll(title.trim(), parsed.instants)
+      const poll = await createPoll(title.trim(), parsed.instants, deadlineInstant(closesAt))
       if (poll) router.push(`/polls/${poll.id}`)
     }, 'Could not create the poll.')
   }
@@ -95,6 +97,14 @@ export default function CreatePollClient() {
             Add option
           </Button>
         </fieldset>
+        <Field label="Deadline (optional)" htmlFor="poll-deadline">
+          <Input
+            id="poll-deadline"
+            type="datetime-local"
+            value={closesAt}
+            onChange={(e) => setClosesAt(e.target.value)}
+          />
+        </Field>
         {(formError || error) && <Alert tone="danger">{formError || error}</Alert>}
         <Button type="submit" disabled={pending || !title.trim()}>
           {pending ? 'Creating…' : 'Create poll'}

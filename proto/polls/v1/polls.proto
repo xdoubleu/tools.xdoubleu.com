@@ -38,6 +38,13 @@ message Poll {
   repeated Vote votes            = 5;
   int32  vote_count              = 6;
   string created_at              = 7;
+  // Empty when the poll has no deadline.
+  string closes_at               = 8;
+  // True once the owner closed it or closes_at passed; votes are then refused.
+  bool   closed                  = 9;
+  // Only set when closed: the options with the most yes votes, ties broken by
+  // yes plus maybe; several ids mean a remaining tie.
+  repeated string winner_option_ids = 10;
 }
 
 // --- Owner (signed in) ---
@@ -46,6 +53,8 @@ message CreatePollRequest {
   string title                   = 1;
   // At least one, no duplicates.
   repeated string option_starts_at = 2;
+  // Optional deadline, in the future.
+  string closes_at                 = 3;
 }
 
 message CreatePollResponse {
@@ -66,10 +75,31 @@ message GetPollResponse {
   Poll poll = 1;
 }
 
+// SetDeadline changes the deadline; an empty closes_at removes it.
+message SetDeadlineRequest {
+  string id        = 1;
+  string closes_at = 2;
+}
+
+message SetDeadlineResponse {
+  Poll poll = 1;
+}
+
+// ClosePoll closes the poll now, whatever its deadline.
+message ClosePollRequest {
+  string id = 1;
+}
+
+message ClosePollResponse {
+  Poll poll = 1;
+}
+
 service PollsService {
   rpc CreatePoll(CreatePollRequest) returns (CreatePollResponse);
   rpc ListPolls(ListPollsRequest) returns (ListPollsResponse);
   rpc GetPoll(GetPollRequest) returns (GetPollResponse);
+  rpc SetDeadline(SetDeadlineRequest) returns (SetDeadlineResponse);
+  rpc ClosePoll(ClosePollRequest) returns (ClosePollResponse);
 }
 
 // --- Public (no account, by share token) ---
@@ -78,6 +108,9 @@ message PublicPoll {
   string title                   = 1;
   repeated PollOption options    = 2;
   repeated Vote votes            = 3;
+  string closes_at               = 4;
+  bool   closed                  = 5;
+  repeated string winner_option_ids = 6;
 }
 
 message GetSharedPollRequest {

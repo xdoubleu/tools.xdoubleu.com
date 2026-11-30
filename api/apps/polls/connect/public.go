@@ -32,11 +32,18 @@ func (h *PublicHandler) GetSharedPoll(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &pollsv1.GetSharedPollResponse{Poll: &pollsv1.PublicPoll{
-		Title:   poll.Title,
-		Options: optionsToProto(poll.Options),
-		Votes:   votesToProto(poll.Votes),
-	}}, nil
+	closed := h.polls.IsClosed(poll)
+	out := &pollsv1.PublicPoll{
+		Title:    poll.Title,
+		Options:  optionsToProto(poll.Options),
+		Votes:    votesToProto(poll.Votes),
+		ClosesAt: formatTime(poll.ClosesAt),
+		Closed:   closed,
+	}
+	if closed {
+		out.WinnerOptionIds = poll.Winners()
+	}
+	return &pollsv1.GetSharedPollResponse{Poll: out}, nil
 }
 
 func (h *PublicHandler) CastVote(

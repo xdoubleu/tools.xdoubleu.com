@@ -25,6 +25,7 @@ func New(db postgres.DB) *Repository {
 func (r *Repository) CreatePoll(
 	ctx context.Context,
 	ownerID, title, token string,
+	closesAt *time.Time,
 	startTimes []time.Time,
 ) (models.Poll, error) {
 	tx, err := r.db.Begin(ctx)
@@ -35,11 +36,11 @@ func (r *Repository) CreatePoll(
 
 	var p models.Poll
 	err = tx.QueryRow(ctx, `
-		INSERT INTO polls.polls (owner_user_id, title, share_token)
-		VALUES ($1, $2, $3)
-		RETURNING id::text, title, share_token, created_at`,
-		ownerID, title, token,
-	).Scan(&p.ID, &p.Title, &p.ShareToken, &p.CreatedAt)
+		INSERT INTO polls.polls (owner_user_id, title, share_token, closes_at)
+		VALUES ($1, $2, $3, $4)
+		RETURNING id::text, title, share_token, created_at, closes_at, closed_at`,
+		ownerID, title, token, closesAt,
+	).Scan(&p.ID, &p.Title, &p.ShareToken, &p.CreatedAt, &p.ClosesAt, &p.ClosedAt)
 	if err != nil {
 		return models.Poll{}, postgres.PgxErrorToHTTPError(err)
 	}
@@ -60,6 +61,44 @@ func (r *Repository) CreatePoll(
 	return p, nil
 }
 
+// SetDeadline sets or, with nil, clears the owner's poll deadline.
+func (r *Repository) SetDeadline(
+	ctx context.Context,
+	ownerID string,
+	id uuid.UUID,
+	closesAt *time.Time,
+) error {
+	return r.updateOwned(ctx, `
+		UPDATE polls.polls SET closes_at = $3 WHERE id = $1 AND owner_user_id = $2`,
+		id, ownerID, closesAt)
+}
+
+// ClosePoll closes the owner's poll now; closing again keeps the first time.
+func (r *Repository) ClosePoll(
+	ctx context.Context,
+	ownerID string,
+	id uuid.UUID,
+) error {
+	return r.updateOwned(ctx, `
+		UPDATE polls.polls SET closed_at = COALESCE(closed_at, now())
+		WHERE id = $1 AND owner_user_id = $2`, id, ownerID)
+}
+
+func (r *Repository) updateOwned(
+	ctx context.Context,
+	query string,
+	args ...any,
+) error {
+	tag, err := r.db.Exec(ctx, query, args...)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return postgres.PgxErrorToHTTPError(pgx.ErrNoRows)
+	}
+	return nil
+}
+
 // ListPolls returns the owner's polls, newest first, with options and vote
 // counts but no votes.
 func (r *Repository) ListPolls(
@@ -68,6 +107,7 @@ func (r *Repository) ListPolls(
 ) ([]models.Poll, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT p.id::text, p.title, p.share_token, p.created_at,
+			p.closes_at, p.closed_at,
 			(SELECT count(*) FROM polls.votes v WHERE v.poll_id = p.id)
 		FROM polls.polls p
 		WHERE p.owner_user_id = $1
@@ -77,7 +117,8 @@ func (r *Repository) ListPolls(
 	}
 	polls, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (models.Poll, error) {
 		var p models.Poll
-		scanErr := row.Scan(&p.ID, &p.Title, &p.ShareToken, &p.CreatedAt, &p.VoteCount)
+		scanErr := row.Scan(&p.ID, &p.Title, &p.ShareToken, &p.CreatedAt,
+			&p.ClosesAt, &p.ClosedAt, &p.VoteCount)
 		return p, scanErr
 	})
 	if err != nil {
@@ -115,9 +156,10 @@ func (r *Repository) loadPoll(
 ) (models.Poll, error) {
 	var p models.Poll
 	err := r.db.QueryRow(ctx, `
-		SELECT p.id::text, p.title, p.share_token, p.created_at
+		SELECT p.id::text, p.title, p.share_token, p.created_at,
+			p.closes_at, p.closed_at
 		FROM polls.polls p WHERE `+where, args...,
-	).Scan(&p.ID, &p.Title, &p.ShareToken, &p.CreatedAt)
+	).Scan(&p.ID, &p.Title, &p.ShareToken, &p.CreatedAt, &p.ClosesAt, &p.ClosedAt)
 	if err != nil {
 		return models.Poll{}, postgres.PgxErrorToHTTPError(err)
 	}

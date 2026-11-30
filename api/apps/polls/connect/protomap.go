@@ -3,12 +3,15 @@ package connect
 import (
 	"time"
 
+	"connectrpc.com/connect/v2"
+
 	"tools.xdoubleu.com/apps/polls/internal/models"
 	pollsv1 "tools.xdoubleu.com/gen/polls/v1"
 )
 
 // pollToProto maps a poll; withVotes also sends the votes and share token.
-func pollToProto(p models.Poll, withVotes bool) *pollsv1.Poll {
+// closed is whether the poll refuses votes now; closed polls name their winners.
+func pollToProto(p models.Poll, withVotes, closed bool) *pollsv1.Poll {
 	out := &pollsv1.Poll{
 		Id:         p.ID,
 		Title:      p.Title,
@@ -18,11 +21,37 @@ func pollToProto(p models.Poll, withVotes bool) *pollsv1.Poll {
 		//nolint:gosec // capped by MaxVotes
 		VoteCount: int32(max(p.VoteCount, len(p.Votes))),
 		CreatedAt: p.CreatedAt.UTC().Format(time.RFC3339),
+		ClosesAt:  formatTime(p.ClosesAt),
+		Closed:    closed,
+	}
+	if closed {
+		out.WinnerOptionIds = p.Winners()
 	}
 	if withVotes {
 		out.Votes = votesToProto(p.Votes)
 	}
 	return out
+}
+
+func formatTime(t *time.Time) string {
+	if t == nil {
+		return ""
+	}
+	return t.UTC().Format(time.RFC3339)
+}
+
+func parseDeadline(raw string) (*time.Time, error) {
+	if raw == "" {
+		return nil, nil //nolint:nilnil // no deadline
+	}
+	at, err := time.Parse(time.RFC3339, raw)
+	if err != nil {
+		return nil, connect.Errorf(
+			connect.CodeInvalidArgument, "closes_at %q is not an RFC 3339 time", raw,
+		)
+	}
+	at = at.UTC()
+	return &at, nil
 }
 
 func optionsToProto(in []models.Option) []*pollsv1.PollOption {

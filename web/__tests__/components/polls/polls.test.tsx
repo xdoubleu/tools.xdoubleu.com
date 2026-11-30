@@ -8,6 +8,8 @@ const h = vi.hoisted(() => ({
   poll: { data: undefined, error: undefined, isLoading: false } as Record<string, unknown>,
   shared: { data: undefined, error: undefined, isLoading: false } as Record<string, unknown>,
   createPoll: vi.fn(),
+  setDeadline: vi.fn(),
+  close: vi.fn(),
   cast: vi.fn(),
   update: vi.fn(),
   push: vi.fn(),
@@ -18,6 +20,7 @@ vi.mock('@/hooks/usePolls', () => ({
   usePoll: () => h.poll,
   useSharedPoll: () => h.shared,
   useCreatePoll: () => h.createPoll,
+  usePollActions: () => ({ setDeadline: h.setDeadline, close: h.close }),
   useVoteActions: () => ({ cast: h.cast, update: h.update })
 }))
 vi.mock('@/hooks/useCopyFeedback', () => ({
@@ -107,9 +110,28 @@ describe('CreatePollClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove option 2' }))
     fireEvent.click(screen.getByRole('button', { name: 'Create poll' }))
     await vi.waitFor(() => expect(h.push).toHaveBeenCalledWith('/polls/p9'))
-    expect(h.createPoll).toHaveBeenCalledWith('Game night', [
-      new Date('2026-12-01T18:00').toISOString()
-    ])
+    expect(h.createPoll).toHaveBeenCalledWith(
+      'Game night',
+      [new Date('2026-12-01T18:00').toISOString()],
+      ''
+    )
+  })
+
+  it('sends the optional deadline', async () => {
+    h.createPoll.mockResolvedValue({ id: 'p9' })
+    render(<CreatePollClient />)
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'x' } })
+    fireEvent.change(screen.getByLabelText('Option 1'), { target: { value: '2026-12-01T18:00' } })
+    fireEvent.change(screen.getByLabelText('Deadline (optional)'), {
+      target: { value: '2026-11-30T12:00' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Create poll' }))
+    await vi.waitFor(() => expect(h.push).toHaveBeenCalledWith('/polls/p9'))
+    expect(h.createPoll).toHaveBeenCalledWith(
+      'x',
+      [new Date('2026-12-01T18:00').toISOString()],
+      new Date('2026-11-30T12:00').toISOString()
+    )
   })
 
   it('shows a failure', async () => {
@@ -132,6 +154,75 @@ describe('PollClient', () => {
     expect(h.copy).toHaveBeenCalledWith(`${window.location.origin}/polls/vote/tok`)
     expect(screen.getByText('Sam')).toBeInTheDocument()
     expect(screen.getByText('1 yes · 0 maybe · 0 no')).toBeInTheDocument()
+  })
+
+  it('saves a new deadline, then closes by hand', async () => {
+    h.poll = {
+      data: {
+        poll: {
+          id: 'p1',
+          title: 'T',
+          shareToken: 'tok',
+          options,
+          votes: [vote],
+          closesAt: '2030-01-01T10:00:00Z',
+          closed: false
+        }
+      }
+    }
+    h.setDeadline.mockResolvedValue(undefined)
+    h.close.mockResolvedValue(undefined)
+    render(<PollClient />)
+    const save = screen.getByRole('button', { name: 'Save deadline' })
+    expect(save).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Deadline'), { target: { value: '2031-02-03T04:05' } })
+    fireEvent.click(save)
+    await vi.waitFor(() =>
+      expect(h.setDeadline).toHaveBeenCalledWith(new Date('2031-02-03T04:05').toISOString())
+    )
+    // The field follows the poll again once saved.
+    await vi.waitFor(() =>
+      expect(screen.getByLabelText('Deadline')).not.toHaveValue('2031-02-03T04:05')
+    )
+    fireEvent.change(screen.getByLabelText('Deadline'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save deadline' }))
+    await vi.waitFor(() => expect(h.setDeadline).toHaveBeenLastCalledWith(''))
+
+    const close = screen.getByRole('button', { name: 'Close poll now' })
+    await vi.waitFor(() => expect(close).toBeEnabled())
+    fireEvent.click(close)
+    await vi.waitFor(() => expect(h.close).toHaveBeenCalled())
+  })
+
+  it('reports a failed close', async () => {
+    h.poll = {
+      data: { poll: { id: 'p1', title: 'T', shareToken: 'tok', options, votes: [], closesAt: '' } }
+    }
+    h.close.mockRejectedValue(new Error('no'))
+    render(<PollClient />)
+    fireEvent.click(screen.getByRole('button', { name: 'Close poll now' }))
+    expect(await screen.findByText('Could not close the poll.')).toBeInTheDocument()
+  })
+
+  it('shows a closed poll with its winner', () => {
+    h.poll = {
+      data: {
+        poll: {
+          id: 'p1',
+          title: 'T',
+          shareToken: 'tok',
+          options,
+          votes: [vote],
+          closed: true,
+          closesAt: '',
+          winnerOptionIds: ['o1']
+        }
+      }
+    }
+    render(<PollClient />)
+    expect(screen.getByText(/This poll is closed/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Close poll now' })).not.toBeInTheDocument()
+    expect(screen.getAllByText('Winner')).toHaveLength(1)
   })
 
   it('invites sharing when nobody voted, and reports states', () => {
@@ -191,6 +282,14 @@ describe('SharedPollClient', () => {
     render(<SharedPollClient />)
     fireEvent.click(await screen.findByRole('button', { name: 'Update vote' }))
     expect(await screen.findByText(/Could not save your vote/)).toBeInTheDocument()
+  })
+
+  it('hides the form of a closed poll and marks the winner', async () => {
+    h.shared = { data: { poll: { ...poll, closed: true, winnerOptionIds: ['o2'] } } }
+    render(<SharedPollClient />)
+    expect(await screen.findByText(/This poll is closed/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Your name')).not.toBeInTheDocument()
+    expect(screen.getAllByText('Winner')).toHaveLength(1)
   })
 
   it('reports loading and error', () => {
