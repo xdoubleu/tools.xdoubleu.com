@@ -14,7 +14,9 @@ export interface SeriesSection<T> {
 }
 
 /** Sections in state order, empty ones dropped; a flat list when nothing has a group. */
-export function sectionSeries<T extends { group?: SeriesGroup }>(series: T[]): SeriesSection<T>[] {
+export function sectionSeries<T extends { name: string; group?: SeriesGroup }>(
+  series: T[]
+): SeriesSection<T>[] {
   if (!series.some((s) => s.group)) return [{ id: null, label: null, items: series }]
   return SERIES_GROUPS.map(({ id, label }) => ({
     id,
