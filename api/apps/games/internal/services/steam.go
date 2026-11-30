@@ -517,7 +517,10 @@ func (service *SteamService) GetRealCompletionRate(
 	return realCompletionRate(games), nil
 }
 
-const zeroRate = "0.00"
+const (
+	zeroRate     = "0.00"
+	percentScale = 100.0
+)
 
 func realCompletionRate(games []models.Game) string {
 	if len(games) == 0 {
@@ -527,7 +530,7 @@ func realCompletionRate(games []models.Game) string {
 	for _, game := range games {
 		rate, err := strconv.ParseFloat(game.CompletionRate, 64)
 		if err == nil {
-			sum += rate / 100
+			sum += rate / percentScale
 		}
 	}
 	return models.CalculateAvgCompletionRate(sum, len(games))
