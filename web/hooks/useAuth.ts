@@ -97,7 +97,10 @@ export function useCurrentUser() {
 
 export function usePasskeys() {
   const client = createServiceClient(AuthService)
-  return useSWR(swrKeys.passkeys, async () => (await client.listPasskeys({})).passkeys)
+  return useSWR(swrKeys.passkeys, async () => {
+    const { passkeys, hasPassword } = await client.listPasskeys({})
+    return { passkeys, hasPassword }
+  })
 }
 
 /** Whether to offer a first passkey after a password sign-in: none yet, not snoozed, not dismissed too often. */
@@ -120,6 +123,12 @@ export function useRenamePasskey() {
 export function useRemovePasskey() {
   const client = createServiceClient(AuthService)
   return (id: string) => client.removePasskey({ id })
+}
+
+/** Removes the password and TOTP setup; the server needs a passkey and a recent sign-in. */
+export function useRemovePassword() {
+  const client = createServiceClient(AuthService)
+  return () => client.removePassword({})
 }
 
 /** Whether this browser can create passkeys through the JSON helpers of the WebAuthn API. */

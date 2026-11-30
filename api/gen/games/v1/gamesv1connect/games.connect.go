@@ -48,6 +48,8 @@ const (
 	// GamesServiceSetGameFavouriteProcedure is the procedure name of the GamesService's
 	// SetGameFavourite RPC.
 	GamesServiceSetGameFavouriteProcedure = "/games.v1.GamesService/SetGameFavourite"
+	// GamesServiceSetGameCoOpProcedure is the procedure name of the GamesService's SetGameCoOp RPC.
+	GamesServiceSetGameCoOpProcedure = "/games.v1.GamesService/SetGameCoOp"
 )
 
 var (
@@ -114,6 +116,13 @@ var (
 			Procedure:  GamesServiceSetGameFavouriteProcedure,
 		}
 	})
+	gamesServiceSetGameCoOpSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_games_v1_games_proto.Services().ByName("GamesService").Methods().ByName("SetGameCoOp"),
+			Procedure:  GamesServiceSetGameCoOpProcedure,
+		}
+	})
 )
 
 // GamesServiceClient is a client for the games.v1.GamesService service.
@@ -127,6 +136,7 @@ type GamesServiceClient interface {
 	GetIntegrations(context.Context, *v1.GetIntegrationsRequest) (*v1.GetIntegrationsResponse, error)
 	SaveIntegrations(context.Context, *v1.SaveIntegrationsRequest) (*v1.SaveIntegrationsResponse, error)
 	SetGameFavourite(context.Context, *v1.SetGameFavouriteRequest) (*v1.SetGameFavouriteResponse, error)
+	SetGameCoOp(context.Context, *v1.SetGameCoOpRequest) (*v1.SetGameCoOpResponse, error)
 }
 
 // NewGamesServiceClient constructs a client for the games.v1.GamesService service. Multiple service
@@ -146,6 +156,7 @@ type GamesServiceHandler interface {
 	GetIntegrations(context.Context, *v1.GetIntegrationsRequest) (*v1.GetIntegrationsResponse, error)
 	SaveIntegrations(context.Context, *v1.SaveIntegrationsRequest) (*v1.SaveIntegrationsResponse, error)
 	SetGameFavourite(context.Context, *v1.SetGameFavouriteRequest) (*v1.SetGameFavouriteResponse, error)
+	SetGameCoOp(context.Context, *v1.SetGameCoOpRequest) (*v1.SetGameCoOpResponse, error)
 }
 
 // RegisterGamesServiceHandler registers svc as the games.v1.GamesService implementation on server.
@@ -161,6 +172,7 @@ func RegisterGamesServiceHandler(server *connect.Server, svc GamesServiceHandler
 		connect.Method{Spec: gamesServiceGetIntegrationsSpec(), Handler: adapter.getIntegrations},
 		connect.Method{Spec: gamesServiceSaveIntegrationsSpec(), Handler: adapter.saveIntegrations},
 		connect.Method{Spec: gamesServiceSetGameFavouriteSpec(), Handler: adapter.setGameFavourite},
+		connect.Method{Spec: gamesServiceSetGameCoOpSpec(), Handler: adapter.setGameCoOp},
 	)
 }
 
@@ -201,6 +213,10 @@ func (UnimplementedGamesServiceHandler) SaveIntegrations(context.Context, *v1.Sa
 
 func (UnimplementedGamesServiceHandler) SetGameFavourite(context.Context, *v1.SetGameFavouriteRequest) (*v1.SetGameFavouriteResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "games.v1.GamesService.SetGameFavourite is not implemented")
+}
+
+func (UnimplementedGamesServiceHandler) SetGameCoOp(context.Context, *v1.SetGameCoOpRequest) (*v1.SetGameCoOpResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "games.v1.GamesService.SetGameCoOp is not implemented")
 }
 
 type gamesServiceClient struct {
@@ -274,6 +290,14 @@ func (c *gamesServiceClient) SaveIntegrations(ctx context.Context, req *v1.SaveI
 func (c *gamesServiceClient) SetGameFavourite(ctx context.Context, req *v1.SetGameFavouriteRequest) (*v1.SetGameFavouriteResponse, error) {
 	var res v1.SetGameFavouriteResponse
 	if err := c.client.CallUnary(ctx, gamesServiceSetGameFavouriteSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *gamesServiceClient) SetGameCoOp(ctx context.Context, req *v1.SetGameCoOpRequest) (*v1.SetGameCoOpResponse, error) {
+	var res v1.SetGameCoOpResponse
+	if err := c.client.CallUnary(ctx, gamesServiceSetGameCoOpSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -383,6 +407,18 @@ func (h gamesServiceHandler) setGameFavourite(ctx context.Context, _ connect.Spe
 		return err
 	}
 	res, err := h.svc.SetGameFavourite(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h gamesServiceHandler) setGameCoOp(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SetGameCoOpRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SetGameCoOp(ctx, &req)
 	if err != nil {
 		return err
 	}

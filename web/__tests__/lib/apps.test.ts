@@ -48,6 +48,7 @@ describe('registry', () => {
       'feeds',
       'books',
       'games',
+      'todos',
       'recipes',
       'mealplans',
       'shoppinglist'
@@ -93,6 +94,12 @@ describe('sections', () => {
       movies: [
         { label: 'Backlog', href: '/movies' },
         { label: 'Stats', href: '/movies/stats' }
+      ],
+      todos: [
+        { label: 'Inbox', href: '/todos' },
+        { label: 'Today', href: '/todos/today' },
+        { label: 'Upcoming', href: '/todos/upcoming' },
+        { label: 'Lists', href: '/todos/lists' }
       ]
     })
   })

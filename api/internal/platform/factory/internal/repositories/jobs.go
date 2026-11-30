@@ -166,10 +166,17 @@ func (r *JobsRepository) Claim(
 						AND (rn.repos IS NULL OR lower(rp.owner || '/' || rp.name) = ANY(
 							SELECT lower(x) FROM unnest(rn.repos) x))
 				)
-			ORDER BY (j.created_by = 'system:github') DESC, j.created_at, j.id
+				AND NOT EXISTS (
+					SELECT 1 FROM factory.tasks t WHERE t.id = j.task_id
+						AND t.runner_id IS NOT NULL AND t.runner_id <> $1
+				)
+			ORDER BY (j.created_by = ANY($4) OR coalesce(j.routine, '') = $5) DESC,
+				(j.created_by = 'system:github') DESC, j.created_at, j.id
 			LIMIT 1 FOR UPDATE SKIP LOCKED
 		)
-		RETURNING `+jobColumns, runnerID, harness, model))
+		RETURNING `+jobColumns, runnerID, harness, model,
+		[]string{models.ConflictAuthor, models.LimitRequeueAuthor},
+		models.RedPRRoutine))
 	if err != nil {
 		return nil, err
 	}
@@ -275,6 +282,39 @@ func (r *JobsRepository) CancelForTask(
 			outcome = CASE WHEN outcome = '' THEN 'Stopped from the board.' ELSE outcome END
 		WHERE task_id = $1 AND status IN ('queued', 'running')
 		RETURNING `+jobColumns, taskID))
+}
+
+// ExpirePinned cancels the queued jobs of tasks pinned to a runner that has been
+// silent or revoked since cutoff, among those queued since before it, and returns
+// them.
+func (r *JobsRepository) ExpirePinned(
+	ctx context.Context,
+	cutoff time.Time,
+) ([]models.Job, error) {
+	rows, err := r.db.Query(ctx, `
+		UPDATE factory.jobs SET status = 'cancelled', finished_at = now(),
+			outcome = 'The runner holding the task''s branch is gone.'
+		WHERE status = 'queued' AND created_at < $1 AND id IN (
+			SELECT j.id FROM factory.jobs j
+				JOIN factory.tasks t ON t.id = j.task_id
+				JOIN factory.runners rn ON rn.id = t.runner_id
+			WHERE rn.revoked_at IS NOT NULL OR rn.last_seen IS NULL
+				OR rn.last_seen < $1)
+		RETURNING `+jobColumns, cutoff)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []models.Job
+	for rows.Next() {
+		j, scanErr := scanJob(rows)
+		if scanErr != nil {
+			return nil, scanErr
+		}
+		out = append(out, *j)
+	}
+	return out, rows.Err()
 }
 
 // ExpireLost marks every running job that hasn't checked in since cutoff as

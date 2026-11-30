@@ -51,7 +51,7 @@ export default function BookCard({
       title={book.title}
       artwork={
         <div className="shrink-0">
-          <Artwork src={book.coverUrl} title={book.title} alt={book.title} initials={2} size="sm" />
+          <Artwork src={book.coverUrl} title={book.title} alt={book.title} initials={2} size="md" />
         </div>
       }
       meta={book.authors.join(', ')}
