@@ -303,7 +303,26 @@ func (b *BoardService) MoveTask(
 	if err != nil {
 		return nil, err
 	}
-	return b.tasks.MoveWaiting(ctx, actor, id, status, params)
+	task, err := b.tasks.MoveWaiting(ctx, actor, id, status, params)
+	if err != nil {
+		return nil, err
+	}
+	b.settleDone(ctx, id, status)
+	return task, nil
+}
+
+// settleDone cancels the task's queued or running job when the task is moved to
+// Done, so a stale job cannot run finished work again. Best effort: the task is
+// Done either way, and a missed cancel is what the reconciler repairs.
+func (b *BoardService) settleDone(
+	ctx context.Context,
+	id uuid.UUID,
+	status models.Status,
+) {
+	if status != models.StatusDone {
+		return
+	}
+	_ = b.jobs.CancelForTask(ctx, id)
 }
 
 // waitParams resolves a wait's task references; nil stays nil.
@@ -374,6 +393,7 @@ func (b *BoardService) MoveTasks(
 			out.Failed = append(out.Failed, BulkFailure{ID: ref, Error: moveErr.Error()})
 			continue
 		}
+		b.settleDone(ctx, id, status)
 		out.Moved = append(out.Moved, ref)
 	}
 	return out, nil

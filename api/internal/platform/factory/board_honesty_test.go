@@ -229,6 +229,38 @@ func TestTheReconcilerMovesInProgressTasksWithoutAJob(t *testing.T) {
 	assert.Contains(t, lastComment(env.task(t, merged.Id)), "merged")
 }
 
+func TestMovingATaskToDoneDropsItsQueuedJob(t *testing.T) {
+	env := browserJobEnv(t)
+	task := env.newTask(t, "done with a queued job "+uuid.NewString())
+	env.run(t, task.Id)
+
+	_, err := env.tasks.MoveTask(context.Background(), &factoryv1.MoveTaskRequest{
+		Id: task.Id, Status: factoryv1.TaskStatus_TASK_STATUS_DONE,
+	})
+	require.NoError(t, err)
+
+	got := env.task(t, task.Id)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_DONE, got.Task.Status)
+	require.Len(t, got.Jobs, 1)
+	assert.Equal(t, factoryv1.JobStatus_JOB_STATUS_CANCELLED, got.Jobs[0].Status)
+}
+
+func TestTheReconcilerDropsAQueuedJobForAMergedTask(t *testing.T) {
+	env := browserJobEnv(t)
+	stale := env.newTask(t, "merged with a queued job "+uuid.NewString())
+	env.run(t, stale.Id)
+	linkPR(t, stale.Id, "merged")
+	setStatus(t, stale.Id, "in_progress")
+
+	require.NoError(t, env.app.ReconcileBoardNow(context.Background()))
+
+	got := env.task(t, stale.Id)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_TESTING, got.Task.Status)
+	require.Len(t, got.Jobs, 1)
+	assert.Equal(t, factoryv1.JobStatus_JOB_STATUS_CANCELLED, got.Jobs[0].Status)
+	assert.Contains(t, lastComment(got), "queued job was dropped")
+}
+
 func TestTheReconcilerMovesNeedsYouTasksWhosePullRequestMerged(t *testing.T) {
 	env := browserJobEnv(t)
 

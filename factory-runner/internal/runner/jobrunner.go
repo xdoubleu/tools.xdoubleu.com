@@ -334,14 +334,9 @@ func (r *JobRunner) RunningJobs() []string {
 	return ids
 }
 
-// LimitUntil is when the usage limit holding claims lifts; zero when none does.
-func (r *JobRunner) LimitUntil() time.Time {
-	n := r.limitUntil.Load()
-	if n == 0 {
-		return time.Time{}
-	}
-	return time.Unix(0, n)
-}
+// LimitUntil is when a Claude usage limit holding claims lifts; zero when none
+// does or the Mac runs OpenCode.
+func (r *JobRunner) LimitUntil() time.Time { return r.usageLimit() }
 
 // MaxJobsNow is how many jobs may run at once.
 func (r *JobRunner) MaxJobsNow() int { return r.maxJobs() }
@@ -442,9 +437,22 @@ func (r *JobRunner) holdClaims(t time.Time) {
 	}
 }
 
+// usageLimit is when a Claude usage limit holds this runner's claims; zero in
+// OpenCode mode, whose jobs do not meet Claude's limit.
+func (r *JobRunner) usageLimit() time.Time {
+	if _, ok := r.harnessFor(nil).(OpenCode); ok {
+		return time.Time{}
+	}
+	n := r.limitUntil.Load()
+	if n == 0 {
+		return time.Time{}
+	}
+	return time.Unix(0, n)
+}
+
 // claimsHeld says whether a usage limit or a runner fault still holds back new claims.
 func (r *JobRunner) claimsHeld(now time.Time) bool {
-	return now.UnixNano() < max(r.limitUntil.Load(), r.faultUntil.Load())
+	return now.Before(r.usageLimit()) || now.UnixNano() < r.faultUntil.Load()
 }
 
 // holdFault stops new claims until t because the VM could not start, which
@@ -653,8 +661,9 @@ const ModeOff = "off"
 const openCodeSessionPrefix = "ses_"
 
 // checkHarness applies this Mac's choice, whatever harness and model the job
-// carries: nothing runs when it is off, and a Reply resumes only a session of the
-// harness this Mac runs.
+// carries: nothing runs when it is off. A session of the other harness is dropped
+// rather than refused: a task a usage limit requeued continues from its branch and
+// the clone the limit kept, on a fresh session of the harness this Mac runs.
 func (r *JobRunner) checkHarness(job *ClaimedJob) error {
 	if r.Mode != nil && r.Mode() == ModeOff {
 		return fmt.Errorf("%w: this Mac's mode is off", ErrRefused)
@@ -674,8 +683,9 @@ func (r *JobRunner) checkHarness(job *ClaimedJob) error {
 		session = HarnessOpenCode
 	}
 	if session != mine {
-		return fmt.Errorf("%w: the session was started on %s, but this Mac runs %s",
-			ErrRefused, session, mine)
+		r.Log.Info("the job's session is another harness's; continuing on its branch",
+			"job", job.ID, "session", session, "harness", mine)
+		job.ResumeSessionID = ""
 	}
 	return nil
 }
