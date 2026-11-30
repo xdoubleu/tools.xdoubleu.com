@@ -60,9 +60,11 @@ group() { # group <fn>: run it in the background
 	("$1") >"$rd/out.$n" 2>&1 &
 	pids+=($!)
 }
+# golangci-lint refuses concurrent runs, so Go lints take a shared lock.
+golint() { flock "$rd/golangci.lock" "$@"; }
 gate_go() { # gate_go <module>
 	[ "$1" = api ] && scripts/sandbox_postgres.sh >&2
-	run lint "$1" make lint
+	run lint "$1" golint make lint
 	run test "$1" make test/cov/diff
 }
 gate_api() { gate_go api; }
@@ -72,7 +74,7 @@ gate_selfupdate() { gate_go selfupdate; }
 # factory-runner imports wardcase and selfupdate (replace directives): lint, build
 # and test it when only a dependency changed.
 gate_runner_dep() {
-	run lint factory-runner make lint
+	run lint factory-runner golint make lint
 	run build factory-runner go build ./...
 	run test factory-runner make test
 }
@@ -83,7 +85,7 @@ gate_web() {
 }
 gate_proto() {
 	run proto api make proto/check/local
-	touched web && run proto web npm run generate:check:local
+	{ touched web || [ -d web/node_modules ]; } && run proto web npm run generate:check:local
 }
 
 touched api && group gate_api
