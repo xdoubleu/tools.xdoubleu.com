@@ -158,6 +158,11 @@ Disclosure section with a chevron trigger and its own open state.
 
 The responsive grid of a collection's `ItemCard`s: one column on phones, two, then three.
 
+| Prop | Type | Required | Notes |
+|---|---|---|---|
+| `children` | `ReactNode` | yes |  |
+| `columns` | `keyof typeof COLUMNS` |  | Widest column count; `1` for a collection in a narrow column. |
+
 ### `collection-toolbar.tsx`
 
 #### `CollectionToolbar`
