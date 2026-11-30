@@ -229,6 +229,9 @@ type JobRunner struct {
 	// DiscardChat removes a closed chat's worktree; nil means wardcase's. Tests
 	// replace it.
 	DiscardChat func(ctx context.Context, path string) error
+	// CommitChat commits a handed-off chat's leftovers to its branch and returns the
+	// head; nil means wardcase's. Tests replace it.
+	CommitChat func(ctx context.Context, path, message string) (string, error)
 	// ChatOrder is the harnesses a chat may move to at a usage limit, in turn.
 	ChatOrder []string
 	// Activity, when set, holds the Mac awake and blocks self-update while a job runs.

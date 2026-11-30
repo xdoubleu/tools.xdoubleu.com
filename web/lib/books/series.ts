@@ -108,6 +108,51 @@ export function inProgressSeries(
   return out.sort((a, b) => a.name.localeCompare(b.name))
 }
 
+function lastActivity(library: LibraryResponse | null | undefined, name: string): number {
+  let latest = 0
+  for (const ub of flattenLibrary(library)) {
+    if (ub.book?.seriesName !== name) continue
+    const t = Date.parse(ub.updatedAt)
+    if (t > latest) latest = t
+  }
+  return latest
+}
+
+function isNextVolume(
+  book: Pick<Book, 'title' | 'seriesName' | 'seriesPosition'>,
+  series: SeriesSummaryMessage
+): boolean {
+  if (!series.next || book.seriesName !== series.name) return false
+  if (series.next.position !== undefined && book.seriesPosition !== undefined) {
+    return series.next.position === book.seriesPosition
+  }
+  return series.next.title === book.title
+}
+
+/**
+ * The in-progress series to point at instead of `book`: the one with the
+ * latest activity, unless `book` is some in-progress series' next volume.
+ * Dropped, finished and wanted series never qualify.
+ */
+export function seriesNudge(
+  library: LibraryResponse | null | undefined,
+  listed: SeriesSummaryMessage[] | undefined,
+  book: Pick<Book, 'title' | 'seriesName' | 'seriesPosition'>
+): SeriesSummaryMessage | undefined {
+  const open = (listed ?? []).filter((s) => s.state === SeriesState.IN_PROGRESS && s.next)
+  if (open.some((s) => isNextVolume(book, s))) return undefined
+  let best: SeriesSummaryMessage | undefined
+  let bestAt = -1
+  for (const s of open) {
+    const at = lastActivity(library, s.name)
+    if (at > bestAt) {
+      best = s
+      bestAt = at
+    }
+  }
+  return best
+}
+
 /** "#4 Mort", or "Mort" when unordered. */
 export function nextVolumeLabel(next: NextSeriesVolume): string {
   const pos = formatSeriesPosition(next.position)

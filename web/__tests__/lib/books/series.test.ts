@@ -1,5 +1,7 @@
 import { create } from '@bufbuild/protobuf'
 import {
+  BookSchema,
+  UserBookSchema,
   GetSeriesResponseSchema,
   LibraryResponseSchema,
   SeriesState,
@@ -9,6 +11,7 @@ import {
 } from '@/lib/gen/books/v1/library_pb'
 import {
   buildSeriesSummaries,
+  seriesNudge,
   groupSeries,
   formatSeriesPosition,
   parseSeriesPosition,
@@ -139,5 +142,57 @@ describe('seriesBacklogLine / seriesStateLabel', () => {
   it('labels each state', () => {
     expect(seriesStateLabel(SeriesState.WANTED)).toBe('Wanted')
     expect(seriesStateLabel(SeriesState.UNSPECIFIED)).toBe('')
+  })
+})
+
+describe('seriesNudge', () => {
+  const ub = (name: string, updatedAt: string) =>
+    create(UserBookSchema, {
+      status: 'read',
+      updatedAt,
+      book: create(BookSchema, { title: 't', seriesName: name })
+    })
+  const lib = create(LibraryResponseSchema, {
+    finished: [ub('Old', '2026-01-01T00:00:00Z'), ub('Recent', '2026-05-01T00:00:00Z')]
+  })
+  const s = (name: string, state: SeriesState, position = 2) =>
+    create(SeriesSummarySchema, {
+      name,
+      state,
+      next: create(NextSeriesVolumeSchema, { position, title: `${name} 2` })
+    })
+  const unrelated = { title: 'Other', seriesName: '', seriesPosition: undefined }
+
+  it('points an unrelated book at the most recently read in-progress series', () => {
+    const listed = [s('Old', SeriesState.IN_PROGRESS), s('Recent', SeriesState.IN_PROGRESS)]
+    expect(seriesNudge(lib, listed, unrelated)?.name).toBe('Recent')
+  })
+
+  it('stays quiet for the next volume itself', () => {
+    const listed = [s('Old', SeriesState.IN_PROGRESS), s('Recent', SeriesState.IN_PROGRESS)]
+    const next = { title: 'x', seriesName: 'Old', seriesPosition: 2 }
+    expect(seriesNudge(lib, listed, next)).toBeUndefined()
+  })
+
+  it('matches an unordered next volume by title', () => {
+    const listed = [
+      create(SeriesSummarySchema, {
+        name: 'Old',
+        state: SeriesState.IN_PROGRESS,
+        next: create(NextSeriesVolumeSchema, { title: 'Mort' })
+      })
+    ]
+    expect(seriesNudge(lib, listed, { title: 'Mort', seriesName: 'Old' })).toBeUndefined()
+    expect(seriesNudge(lib, listed, { title: 'Other', seriesName: 'Old' })?.name).toBe('Old')
+  })
+
+  it('ignores dropped, finished and wanted series', () => {
+    const listed = [
+      s('Recent', SeriesState.DROPPED),
+      s('Old', SeriesState.WANTED),
+      s('Done', SeriesState.FINISHED)
+    ]
+    expect(seriesNudge(lib, listed, unrelated)).toBeUndefined()
+    expect(seriesNudge(lib, undefined, unrelated)).toBeUndefined()
   })
 })

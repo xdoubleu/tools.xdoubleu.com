@@ -62,6 +62,8 @@ type TaskStore interface {
 	ClaimReporterNotice(ctx context.Context, id uuid.UUID) (string, bool, error)
 	// SetReporter records the user whose report filed the task.
 	SetReporter(ctx context.Context, id uuid.UUID, userID string) error
+	// SetRunner records the runner that holds the task's local branch.
+	SetRunner(ctx context.Context, id, runnerID uuid.UUID) error
 	NextReady(ctx context.Context) (*models.PickupCandidate, error)
 	NoteAutoPickupOff(ctx context.Context) error
 	Resolve(ctx context.Context, ref string) (uuid.UUID, error)
@@ -361,6 +363,9 @@ type ChatStore interface {
 		id, repoID uuid.UUID,
 		event models.ChatEventInput,
 	) (*models.ChatSession, error)
+	// HandOff records the task the session is handed off to and appends the handoff
+	// event; a stopped or paused session is a conflict.
+	HandOff(ctx context.Context, id, taskID uuid.UUID) (*models.ChatSession, error)
 	List(
 		ctx context.Context,
 		activeOnly bool,

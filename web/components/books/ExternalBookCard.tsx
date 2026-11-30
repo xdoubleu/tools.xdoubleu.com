@@ -17,7 +17,7 @@ export default function ExternalBookCard({ book }: ExternalBookCardProps) {
   const content = (
     <>
       <div className="shrink-0">
-        <Artwork src={book.coverUrl} title={book.title} alt={book.title} initials={2} size="sm" />
+        <Artwork src={book.coverUrl} title={book.title} alt={book.title} initials={2} size="md" />
       </div>
       <div className="flex-1 min-w-0">
         <h3 className="font-semibold text-sm leading-snug">{book.title}</h3>
@@ -33,7 +33,7 @@ export default function ExternalBookCard({ book }: ExternalBookCardProps) {
 
   if (!book.providerId) {
     return (
-      <Card padding="sm" className="flex flex-col gap-2">
+      <Card className="flex flex-col gap-2">
         <div className="flex items-start gap-3">{content}</div>
         {addSeries}
       </Card>

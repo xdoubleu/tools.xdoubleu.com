@@ -59,7 +59,7 @@ export default function BookCard({
             title={book.title}
             alt={book.title}
             initials={2}
-            size="sm"
+            size="md"
             eager={eager}
           />
         </div>

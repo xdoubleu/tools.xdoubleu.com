@@ -68,6 +68,8 @@ const (
 	AuthServiceRenamePasskeyProcedure = "/auth.v1.AuthService/RenamePasskey"
 	// AuthServiceRemovePasskeyProcedure is the procedure name of the AuthService's RemovePasskey RPC.
 	AuthServiceRemovePasskeyProcedure = "/auth.v1.AuthService/RemovePasskey"
+	// AuthServiceRemovePasswordProcedure is the procedure name of the AuthService's RemovePassword RPC.
+	AuthServiceRemovePasswordProcedure = "/auth.v1.AuthService/RemovePassword"
 	// AuthServiceGetPasskeyOfferProcedure is the procedure name of the AuthService's GetPasskeyOffer
 	// RPC.
 	AuthServiceGetPasskeyOfferProcedure = "/auth.v1.AuthService/GetPasskeyOffer"
@@ -237,6 +239,13 @@ var (
 			Procedure:  AuthServiceRemovePasskeyProcedure,
 		}
 	})
+	authServiceRemovePasswordSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_auth_v1_auth_proto.Services().ByName("AuthService").Methods().ByName("RemovePassword"),
+			Procedure:  AuthServiceRemovePasswordProcedure,
+		}
+	})
 	authServiceGetPasskeyOfferSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -333,6 +342,11 @@ type AuthServiceClient interface {
 	ListPasskeys(context.Context, *v1.ListPasskeysRequest) (*v1.ListPasskeysResponse, error)
 	RenamePasskey(context.Context, *v1.RenamePasskeyRequest) (*v1.RenamePasskeyResponse, error)
 	RemovePasskey(context.Context, *v1.RemovePasskeyRequest) (*v1.RemovePasskeyResponse, error)
+	// Needs a passkey and a recent sign-in; clears the password and TOTP setup.
+	// Removing the last passkey of a passwordless account is refused
+	// (INVALID_ARGUMENT). UpdatePassword with no current password sets a password
+	// again on a passwordless account (recent sign-in too). Both email a notice.
+	RemovePassword(context.Context, *v1.RemovePasswordRequest) (*v1.RemovePasswordResponse, error)
 	// The web asks after a password sign-in whether to offer a first passkey:
 	// none yet, not snoozed, fewer than 3 dismissals. "Not now" snoozes 30 days.
 	GetPasskeyOffer(context.Context, *v1.GetPasskeyOfferRequest) (*v1.GetPasskeyOfferResponse, error)
@@ -388,6 +402,11 @@ type AuthServiceHandler interface {
 	ListPasskeys(context.Context, *v1.ListPasskeysRequest) (*v1.ListPasskeysResponse, error)
 	RenamePasskey(context.Context, *v1.RenamePasskeyRequest) (*v1.RenamePasskeyResponse, error)
 	RemovePasskey(context.Context, *v1.RemovePasskeyRequest) (*v1.RemovePasskeyResponse, error)
+	// Needs a passkey and a recent sign-in; clears the password and TOTP setup.
+	// Removing the last passkey of a passwordless account is refused
+	// (INVALID_ARGUMENT). UpdatePassword with no current password sets a password
+	// again on a passwordless account (recent sign-in too). Both email a notice.
+	RemovePassword(context.Context, *v1.RemovePasswordRequest) (*v1.RemovePasswordResponse, error)
 	// The web asks after a password sign-in whether to offer a first passkey:
 	// none yet, not snoozed, fewer than 3 dismissals. "Not now" snoozes 30 days.
 	GetPasskeyOffer(context.Context, *v1.GetPasskeyOfferRequest) (*v1.GetPasskeyOfferResponse, error)
@@ -437,6 +456,7 @@ func RegisterAuthServiceHandler(server *connect.Server, svc AuthServiceHandler) 
 		connect.Method{Spec: authServiceListPasskeysSpec(), Handler: adapter.listPasskeys},
 		connect.Method{Spec: authServiceRenamePasskeySpec(), Handler: adapter.renamePasskey},
 		connect.Method{Spec: authServiceRemovePasskeySpec(), Handler: adapter.removePasskey},
+		connect.Method{Spec: authServiceRemovePasswordSpec(), Handler: adapter.removePassword},
 		connect.Method{Spec: authServiceGetPasskeyOfferSpec(), Handler: adapter.getPasskeyOffer},
 		connect.Method{Spec: authServiceDismissPasskeyOfferSpec(), Handler: adapter.dismissPasskeyOffer},
 		connect.Method{Spec: authServicePasskeySignInBeginSpec(), Handler: adapter.passkeySignInBegin},
@@ -531,6 +551,10 @@ func (UnimplementedAuthServiceHandler) RenamePasskey(context.Context, *v1.Rename
 
 func (UnimplementedAuthServiceHandler) RemovePasskey(context.Context, *v1.RemovePasskeyRequest) (*v1.RemovePasskeyResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "auth.v1.AuthService.RemovePasskey is not implemented")
+}
+
+func (UnimplementedAuthServiceHandler) RemovePassword(context.Context, *v1.RemovePasswordRequest) (*v1.RemovePasswordResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "auth.v1.AuthService.RemovePassword is not implemented")
 }
 
 func (UnimplementedAuthServiceHandler) GetPasskeyOffer(context.Context, *v1.GetPasskeyOfferRequest) (*v1.GetPasskeyOfferResponse, error) {
@@ -732,6 +756,14 @@ func (c *authServiceClient) RenamePasskey(ctx context.Context, req *v1.RenamePas
 func (c *authServiceClient) RemovePasskey(ctx context.Context, req *v1.RemovePasskeyRequest) (*v1.RemovePasskeyResponse, error) {
 	var res v1.RemovePasskeyResponse
 	if err := c.client.CallUnary(ctx, authServiceRemovePasskeySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *authServiceClient) RemovePassword(ctx context.Context, req *v1.RemovePasswordRequest) (*v1.RemovePasswordResponse, error) {
+	var res v1.RemovePasswordResponse
+	if err := c.client.CallUnary(ctx, authServiceRemovePasswordSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -1053,6 +1085,18 @@ func (h authServiceHandler) removePasskey(ctx context.Context, _ connect.Spec, s
 		return err
 	}
 	res, err := h.svc.RemovePasskey(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h authServiceHandler) removePassword(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.RemovePasswordRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RemovePassword(ctx, &req)
 	if err != nil {
 		return err
 	}
