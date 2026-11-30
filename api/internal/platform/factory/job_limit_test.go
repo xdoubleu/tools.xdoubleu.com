@@ -32,7 +32,7 @@ func clearLimits(t *testing.T) {
 	// The jobs a limit requeued would otherwise be claimed by the next test.
 	_, err = testDB.Exec(context.Background(),
 		`DELETE FROM factory.jobs WHERE status = 'queued' AND created_by = $1`,
-		"system:factory")
+		"system:limit-requeue")
 	require.NoError(t, err)
 }
 
@@ -163,7 +163,7 @@ func TestAPlainFailureLeavesTheBoardUnlimited(t *testing.T) {
 	assert.Empty(t, claudeLimitedUntil(t, env))
 }
 
-func TestSlackSaysClaudesLimitStoppedAJobAndUntilWhen(t *testing.T) {
+func TestSlackStaysQuietWhenClaudesLimitStopsAJob(t *testing.T) {
 	clearLimits(t)
 	t.Cleanup(func() { clearLimits(t) })
 	env, slack := slackEnv(t)
@@ -174,13 +174,7 @@ func TestSlackSaysClaudesLimitStoppedAJobAndUntilWhen(t *testing.T) {
 
 	completeLimited(t, env, job.Id, resets.Format(time.RFC3339), false)
 
-	assert.Contains(
-		t,
-		slack.last(),
-		":hourglass_flowing_sand: Claude's usage limit stopped a job on",
-	)
-	assert.Contains(t, slack.last(), "limit in slack")
-	assert.Contains(t, slack.last(), "(until "+resets.Format("2006-01-02 15:04")+" UTC)")
+	assert.Empty(t, slack.texts)
 }
 
 func TestAClaudeLimitInForceHoldsBackAutoPickupOfAClaudeTask(t *testing.T) {

@@ -63,7 +63,8 @@ func TestABadConfigFailsEveryCommandThatReadsIt(t *testing.T) {
 func TestSecretNeedsAKnownNameAndAValue(t *testing.T) {
 	var errOut bytes.Buffer
 	set := func(args []string, in string) int {
-		return secret(memSecrets{}, args, strings.NewReader(in), io.Discard, &errOut)
+		return secret(memSecrets{}, noConfig(), args, strings.NewReader(in),
+			io.Discard, &errOut)
 	}
 	assert.Equal(t, exitUsage, set([]string{"set", "github"}, "v"))
 	assert.Equal(t, exitUsage, set([]string{"get", "anthropic"}, "v"))
@@ -183,8 +184,8 @@ func testHost() host {
 func TestSecretSetStoresTheTrimmedValue(t *testing.T) {
 	m := memSecrets{}
 	var out bytes.Buffer
-	code := secret(m, []string{"set", "openrouter"}, strings.NewReader(" k1 \n"), &out,
-		io.Discard)
+	code := secret(m, noConfig(), []string{"set", "openrouter"},
+		strings.NewReader(" k1 \n"), &out, io.Discard)
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "k1", m["openrouter"])
 	assert.Contains(t, out.String(), "Stored the openrouter secret")
@@ -213,7 +214,7 @@ func TestAnOldContainerCLIIsRefused(t *testing.T) {
 	code := run(context.Background(), h, []string{"opencode"}, emptyFile(t),
 		io.Discard, &errOut)
 	assert.Equal(t, 1, code)
-	assert.Contains(t, errOut.String(), "1.6.x is required")
+	assert.Contains(t, errOut.String(), "1.6 or newer is required")
 }
 
 func TestInPlaceIsAFlagBeforeTheHarness(t *testing.T) {
@@ -297,4 +298,55 @@ func TestMCPFailsOnABadConfig(t *testing.T) {
 	mcpHome(t, "overflow = \"x\"")
 	assert.Equal(t, 1, run(context.Background(), testHost(), []string{"mcp", "list"},
 		emptyFile(t), io.Discard, io.Discard))
+}
+
+func TestOnlyATerminalSessionPromptsForAnMCPSignIn(t *testing.T) {
+	assert.Nil(t, mcpLogin(false, io.Discard))
+	login := mcpLogin(true, io.Discard)
+	require.NotNil(t, login)
+	assert.NotNil(t, login.Open)
+}
+
+func noConfig() ward.Config {
+	return ward.Config{
+		Order: nil, Overflow: "", OpenCode: ward.OpenCodeConfig{Model: ""},
+		Provider: nil, Harness: nil, MCP: nil, Credential: nil, Marketplace: nil,
+	}
+}
+
+func TestASecretCanBeSetForAConfiguredProvider(t *testing.T) {
+	cfg := noConfig()
+	cfg.Provider = []ward.ProviderConfig{{
+		Name: "together", Kind: ward.KindOpenAICompatible, URL: "https://t.example",
+		KeyHeader: "",
+	}}
+	m := memSecrets{}
+	var errOut strings.Builder
+	code := secret(m, cfg, []string{"set", "together"}, strings.NewReader("k\n"),
+		io.Discard, &errOut)
+	assert.Equal(t, 0, code, errOut.String())
+	assert.Equal(t, "k", m["together"])
+	assert.Equal(t, 2, secret(m, noConfig(), []string{"set", "together"},
+		strings.NewReader("k\n"), io.Discard, io.Discard))
+}
+
+func TestSecretSetTakesAProviderFromTheDeviceConfig(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	dir := filepath.Join(home, ".config", "wardcase")
+	require.NoError(t, os.MkdirAll(dir, 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "config.toml"), []byte(
+		"[[provider]]\nname = \"together\"\nkind = \"openai-compatible\"\n"+
+			"url = \"https://t.example\"\n"), 0o600))
+	in := filepath.Join(dir, "value")
+	require.NoError(t, os.WriteFile(in, []byte("k\n"), 0o600))
+	f, err := os.Open(in)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = f.Close() })
+	h := testHost()
+	code := run(context.Background(), h, []string{"secret", "set", "together"}, f,
+		io.Discard, io.Discard)
+	assert.Equal(t, 0, code)
+	got, _ := h.secrets.Get("together")
+	assert.Equal(t, "k", got)
 }

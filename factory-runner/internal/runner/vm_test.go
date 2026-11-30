@@ -11,12 +11,14 @@ import (
 func TestTheJobProxyRefusesABadUpstream(t *testing.T) {
 	cfg := runner.EgressConfig{
 		Credentials: nil,
-		Server:      "", MCPToken: nil, OpenRouterKey: nil, OpenAIKey: nil,
-		GeminiKey: nil, MCPServers: nil,
-		MCPRejected: nil, Transport: nil, Anthropic: "not a url", OpenRouter: "",
-		OpenAI: "", Gemini: "", GoProxy: "", NPM: "", RubyGems: "",
+		Providers: []runner.ProviderRoute{{
+			Name: "anthropic", Kind: runner.ProviderAnthropic, URL: "not a url",
+			Key: nil, KeyHeader: "",
+		}},
+		Server: "", MCPToken: nil, MCPServers: nil,
+		MCPRejected: nil, Transport: nil, GoProxy: "", NPM: "", RubyGems: "",
 		NixCache: "", NixSrc: "", Log: nil, FetchHosts: nil, Dial: nil,
 	}
 	_, err := runner.NewEgressProxy(cfg)
-	require.ErrorContains(t, err, "egress route anthropic")
+	require.ErrorContains(t, err, "egress route provider-anthropic")
 }

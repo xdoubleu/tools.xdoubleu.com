@@ -1,4 +1,3 @@
-import React from 'react'
 import { create } from '@bufbuild/protobuf'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import {
@@ -8,6 +7,9 @@ import {
 
 const mockAddBook = vi.fn().mockResolvedValue(undefined)
 
+vi.mock('@/components/books/SeriesActions', () => ({
+  AddSeriesButton: ({ name }: { name: string }) => <button>Add series {name}</button>
+}))
 vi.mock('@/hooks/useBooks', () => ({
   useExternalBook: vi.fn(),
   useCreateBook: () => mockAddBook,
@@ -46,6 +48,18 @@ function mockResult(book = mockBook) {
 describe('ExternalBookDetailClient', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  it('offers adding the whole series only for a series book', () => {
+    mockResult(create(ExternalBookResultSchema, { ...mockBook, seriesName: 'Go' }))
+    const { unmount } = render(
+      <ExternalBookDetailClient provider="hardcover" providerId="9780134190440" />
+    )
+    expect(screen.getByRole('button', { name: 'Add series Go' })).toBeInTheDocument()
+    unmount()
+    mockResult()
+    render(<ExternalBookDetailClient provider="hardcover" providerId="9780134190440" />)
+    expect(screen.queryByRole('button', { name: /Add series/ })).toBeNull()
   })
 
   it('shows loading state', () => {

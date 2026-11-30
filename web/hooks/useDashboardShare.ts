@@ -7,6 +7,7 @@ import { PublicReadingDashboardService } from '@/lib/gen/dashboard/v1/reading_pb
 import type {
   GetSharedLibraryResponse,
   GetSharedBooksProgressResponse,
+  GetSharedSeriesResponse,
   GetSharedFeedsSummaryResponse
 } from '@/lib/gen/dashboard/v1/reading_pb'
 import { PublicGamesDashboardService } from '@/lib/gen/dashboard/v1/games_pb'
@@ -49,6 +50,14 @@ export function useSharedLibrary(token: string) {
   return useSWR<GetSharedLibraryResponse, Error>(
     token ? swrKeys.dashboardReading(token) : null,
     () => client.getSharedLibrary({ token })
+  )
+}
+
+export function useSharedSeries(token: string) {
+  const client = createServiceClient(PublicReadingDashboardService)
+  return useSWR<GetSharedSeriesResponse, Error>(
+    token ? swrKeys.dashboardReadingSeries(token) : null,
+    () => client.getSharedSeries({ token })
   )
 }
 

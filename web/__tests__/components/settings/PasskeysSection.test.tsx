@@ -25,9 +25,13 @@ import { usePasskeys } from '@/hooks/useAuth'
 
 const laptop = { id: 'p1', name: 'Laptop', createdAt: '2026-11-01T10:00:00Z', lastUsedAt: '' }
 
-function list(passkeys: unknown, error?: unknown) {
-  // @ts-expect-error -- mock returns partial hook response for test purposes
-  vi.mocked(usePasskeys).mockReturnValue({ data: passkeys, error, mutate: mockMutate })
+function list(passkeys: unknown, error?: unknown, hasPassword = true) {
+  vi.mocked(usePasskeys).mockReturnValue({
+    // @ts-expect-error -- mock returns partial hook response for test purposes
+    data: passkeys === undefined ? undefined : { passkeys, hasPassword },
+    error,
+    mutate: mockMutate
+  })
 }
 
 beforeEach(() => {
@@ -59,17 +63,14 @@ describe('PasskeysSection', () => {
     expect(screen.getByText('No passkeys yet.')).toBeInTheDocument()
   })
 
-  it('adds a passkey under the typed name and refreshes the list', async () => {
+  it('adds a passkey without asking for a name and refreshes the list', async () => {
     render(<PasskeysSection />)
-    const add = screen.getByRole('button', { name: 'Add a passkey' })
-    expect(add).toBeDisabled()
+    expect(screen.queryByLabelText('Passkey name')).toBeNull()
 
-    fireEvent.change(screen.getByLabelText('Passkey name'), { target: { value: ' Phone ' } })
-    fireEvent.click(add)
+    fireEvent.click(screen.getByRole('button', { name: 'Add a passkey' }))
 
-    await waitFor(() => expect(mockRegister).toHaveBeenCalledWith('Phone'))
+    await waitFor(() => expect(mockRegister).toHaveBeenCalledWith())
     await waitFor(() => expect(mockMutate).toHaveBeenCalled())
-    await waitFor(() => expect(screen.getByLabelText('Passkey name')).toHaveValue(''))
   })
 
   it('offers no add form when the browser lacks passkeys', () => {
@@ -84,7 +85,6 @@ describe('PasskeysSection', () => {
     mockSignOut.mockResolvedValue(undefined)
 
     render(<PasskeysSection />)
-    fireEvent.change(screen.getByLabelText('Passkey name'), { target: { value: 'Phone' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add a passkey' }))
 
     fireEvent.click(await screen.findByRole('button', { name: 'Sign in again' }))
@@ -94,12 +94,9 @@ describe('PasskeysSection', () => {
 
   it('shows the server message, a cancelled prompt, or a generic failure', async () => {
     render(<PasskeysSection />)
-    const type = () =>
-      fireEvent.change(screen.getByLabelText('Passkey name'), { target: { value: 'Phone' } })
     const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Add a passkey' }))
 
     mockRegister.mockRejectedValueOnce(new ConnectError('bad name', Code.InvalidArgument))
-    type()
     submit()
     expect(await screen.findByText('bad name')).toBeInTheDocument()
 
@@ -137,6 +134,20 @@ describe('PasskeysSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove Laptop' }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }))
     await waitFor(() => expect(mockRemove).toHaveBeenCalledWith('p1'))
+  })
+
+  it('keeps the only passkey of a passwordless account, and says why', () => {
+    list([laptop], undefined, false)
+    render(<PasskeysSection />)
+    expect(screen.getByRole('button', { name: 'Remove Laptop' })).toBeDisabled()
+    expect(screen.getByText(/your only way to sign in/)).toBeInTheDocument()
+  })
+
+  it('lets a passwordless account remove one of several passkeys', () => {
+    list([laptop, { ...laptop, id: 'p2', name: 'Phone' }], undefined, false)
+    render(<PasskeysSection />)
+    expect(screen.getByRole('button', { name: 'Remove Laptop' })).toBeEnabled()
+    expect(screen.queryByText(/your only way to sign in/)).not.toBeInTheDocument()
   })
 
   it('says so when the list cannot be loaded', () => {

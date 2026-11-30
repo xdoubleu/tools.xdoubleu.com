@@ -270,3 +270,10 @@ func TestSyncUser_SchemaOnlyAchievements(t *testing.T) {
 		)
 	})
 }
+
+func (mockEmptyAchievementsSteamClient) GetArchivedAchievements(
+	_ context.Context,
+	_ int,
+) (map[string]bool, error) {
+	return map[string]bool{}, nil
+}

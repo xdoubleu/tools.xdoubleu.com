@@ -88,6 +88,7 @@ export default function FactoryClient() {
   const isOpen = (column: { status: number; tasks: unknown[] }) =>
     sectionOpen[column.status] ?? column.tasks.length > 0
   const paused = data?.pickupPaused === true
+  const lingering = data?.lingeringPullRequests ?? 0
   // Ticks, so the notice goes away by itself when the limit lifts.
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -237,6 +238,11 @@ export default function FactoryClient() {
       {data?.queueStalled && (
         <Alert tone="warn" className="mb-4">
           Work is waiting but nothing is running. Check the runner.
+        </Alert>
+      )}
+      {lingering > 0 && (
+        <Alert tone="warn" className="mb-4">
+          Paused: {lingering} lingering {lingering === 1 ? 'PR' : 'PRs'}
         </Alert>
       )}
       {pickupError && (

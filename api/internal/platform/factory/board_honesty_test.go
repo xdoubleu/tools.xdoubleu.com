@@ -109,13 +109,15 @@ func TestALostJobWithoutAPullRequestIsQueuedAgainUntilTheCap(t *testing.T) {
 	assert.Nil(t, env.claim(t))
 }
 
-func TestAParkedTaskIsInBacklogNotInProgress(t *testing.T) {
+func TestAParkedTaskIsWaitingOnItsSandboxTaskNotInProgress(t *testing.T) {
 	env, _ := parkEnv(t)
 	id := env.blockedJob(t, "parked "+uuid.NewString())
 
 	got := env.task(t, id)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_BACKLOG, got.Task.Status)
-	assert.Contains(t, got.Task.Labels, "waiting-on-sandbox")
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, got.Task.Status)
+	require.NotNil(t, got.Task.Wait)
+	assert.Equal(t, factoryv1.WaitKind_WAIT_KIND_TASKS, got.Task.Wait.Kind)
+	assert.Len(t, got.Task.Wait.TaskIds, 1)
 	assert.Contains(t, lastComment(got), "Parked")
 }
 
@@ -193,13 +195,6 @@ func TestARoutineBlockedEveryRunFilesOneSandboxTask(t *testing.T) {
 func TestTheReconcilerMovesInProgressTasksWithoutAJob(t *testing.T) {
 	env := browserJobEnv(t)
 
-	parked := env.newTask(t, "parked "+uuid.NewString())
-	setStatus(t, parked.Id, "in_progress")
-	_, err := testDB.Exec(context.Background(),
-		`UPDATE factory.tasks SET labels = '{waiting-on-sandbox}' WHERE number = $1`,
-		taskNumber(t, parked.Id))
-	require.NoError(t, err)
-
 	merged := env.newTask(t, "merged "+uuid.NewString())
 	setStatus(t, merged.Id, "in_progress")
 	linkPR(t, merged.Id, "merged")
@@ -212,7 +207,7 @@ func TestTheReconcilerMovesInProgressTasksWithoutAJob(t *testing.T) {
 	setStatus(t, nothing.Id, "in_progress")
 
 	fresh := env.newTask(t, "fresh "+uuid.NewString())
-	_, err = testDB.Exec(context.Background(),
+	_, err := testDB.Exec(context.Background(),
 		`UPDATE factory.tasks SET status = 'in_progress' WHERE number = $1`,
 		taskNumber(t, fresh.Id))
 	require.NoError(t, err)
@@ -225,7 +220,6 @@ func TestTheReconcilerMovesInProgressTasksWithoutAJob(t *testing.T) {
 	require.NoError(t, env.app.ReconcileBoardNow(context.Background()))
 
 	status := func(id string) factoryv1.TaskStatus { return env.task(t, id).Task.Status }
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_BACKLOG, status(parked.Id))
 	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_TESTING, status(merged.Id))
 	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_REVIEW, status(open.Id))
 	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_NEEDS_YOU, status(nothing.Id))

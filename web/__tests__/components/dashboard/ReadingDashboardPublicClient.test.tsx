@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
 import {
@@ -14,7 +13,8 @@ const mockUseSharedBooksProgress = vi.fn()
 
 vi.mock('@/hooks/useDashboardShare', () => ({
   useSharedLibrary: () => mockUseSharedLibrary(),
-  useSharedBooksProgress: () => mockUseSharedBooksProgress()
+  useSharedBooksProgress: () => mockUseSharedBooksProgress(),
+  useSharedSeries: () => ({ data: undefined })
 }))
 
 vi.mock('@/components/books/BooksProgressChart', () => ({

@@ -135,6 +135,36 @@ func (h *Handler) SetGameFavourite(
 	}, nil
 }
 
+// SetGameCoOp flips a game's co-op flag and returns the game.
+func (h *Handler) SetGameCoOp(
+	ctx context.Context,
+	req *gamesv1.SetGameCoOpRequest,
+) (*gamesv1.SetGameCoOpResponse, error) {
+	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	if user == nil {
+		return nil, connect.NewError(
+			connect.CodeUnauthenticated,
+			"unauthorized",
+		)
+	}
+
+	gameID := int(req.GameId)
+
+	err := h.steam.SetCoOp(ctx, user.ID, gameID, req.CoOp)
+	if err != nil {
+		return nil, connecttools.MapError(err)
+	}
+
+	game, err := h.steam.GetGameByID(ctx, gameID, user.ID)
+	if err != nil {
+		return nil, connecttools.MapError(err)
+	}
+
+	return &gamesv1.SetGameCoOpResponse{
+		Game: protomap.Game(*game),
+	}, nil
+}
+
 func (h *Handler) GetSteamDistribution(
 	ctx context.Context,
 	req *gamesv1.GetSteamDistributionRequest,

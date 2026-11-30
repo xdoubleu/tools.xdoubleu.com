@@ -22,6 +22,7 @@ static NSMenuItem *frModeOff;
 static NSMenuItem *frModeClaude;
 static NSMenuItem *frPair;
 static NSMenu *frReposMenu;
+static NSMenuItem *frMCPSignIns[FR_MAX_MCP_SIGNINS];
 
 // stringWithUTF8String: returns nil for NULL or invalid UTF-8, which AppKit
 // setters reject.
@@ -167,6 +168,12 @@ void frBuildStatusItem(const void *icon, size_t iconLen, double iconSize) {
 		frPair = frMenuItem(@"Pair…", FRActionPair);
 		[menu addItem:frPair];
 
+		for (int i = 0; i < FR_MAX_MCP_SIGNINS; i++) {
+			frMCPSignIns[i] = frMenuItem(@"Sign in", FRActionSignInMCP + i);
+			frMCPSignIns[i].hidden = YES;
+			[menu addItem:frMCPSignIns[i]];
+		}
+
 		frLogin = frMenuItem(@"Start at Login", FRActionToggleLogin);
 		[menu addItem:frLogin];
 		[menu addItem:[NSMenuItem separatorItem]];
@@ -213,6 +220,18 @@ void frSetRepos(const char *const *repos, int n) {
 			NSString *title =
 			    [NSString stringWithFormat:@"Remove %@", frString(repos[i])];
 			[frReposMenu addItem:frMenuItem(title, FRActionRemoveRepo + i)];
+		}
+	}
+}
+
+void frSetMCPSignIns(const char *const *names, int n) {
+	@autoreleasepool {
+		for (int i = 0; i < FR_MAX_MCP_SIGNINS; i++) {
+			frMCPSignIns[i].hidden = i >= n;
+			if (i < n) {
+				frMCPSignIns[i].title =
+				    [NSString stringWithFormat:@"Sign in to %@", frString(names[i])];
+			}
 		}
 	}
 }

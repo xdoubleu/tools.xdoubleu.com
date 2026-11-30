@@ -56,7 +56,7 @@ Connect a local Claude Code (OAuth is automatic):
 claude mcp add --transport http tools-apps https://tools.xdoubleu.com/api/apps/mcp
 ```
 
-OpenCode connects through `opencode.json`'s `mcp.servers` block. Auth is
+Auth is
 first-party MCP OAuth 2.1: the api is both resource server and authorization
 server (`api/internal/platform/identity/oauth2as`, dynamic client registration + PKCE; the web
 `/oauth/consent` page shows approval) → [ADR-0006](docs/adr-0006-embedded-oauth21-authorization-server.md).
@@ -87,12 +87,10 @@ and manual deploy/rollback; secret names must agree across three places →
 
 ## Contributing
 
-[AGENTS.md](AGENTS.md) is the shared contract for any coding agent;
-[CLAUDE.md](CLAUDE.md) adds Claude Code specifics.
+[AGENTS.md](AGENTS.md) is the shared contract for any coding agent.
 
 ## Agent Infrastructure
 
-- **Claude Code** — `CLAUDE.md` + `.claude/` (skills, hooks, settings) + plugins from the `xdoubleu/skills` marketplace.
-- **OpenCode** (OpenRouter models) — `opencode.json` + `.opencode/plugins/repo-guard`, reading `.claude/skills/` via compatibility discovery. Generic dependencies (`ship-pr`, `task-worktree`, `refine-issue`, `issue-triage`, `session-retro`, `grilling`, `code-review`) are installed under `.agents/skills/` via `npx skills add xdoubleu/skills …` / `npx skills add mattpocock/skills …` (tracked in `skills-lock.json`; refresh with `npx skills update`). No model is pinned — set `OPENROUTER_API_KEY` and pick one at the CLI.
+Agents run through [wardcase](wardcase/), which supplies the harness, plugins and MCP servers from the device config. The repo keeps only `.agents/`: repo skills, `repo.json` (gates, board), `github-triage.config.json`, `doc-budgets.json` and an optional `wardcase.toml`.
 
 Both follow [convention-task-lifecycle](docs/convention-task-lifecycle.md).

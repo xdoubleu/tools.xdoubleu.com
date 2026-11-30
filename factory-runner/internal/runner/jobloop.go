@@ -91,6 +91,57 @@ type jobLoop struct {
 	causes []string
 }
 
+// loopSetup is what a job's loop is built from beyond the runner, the job and
+// its contexts.
+type loopSetup struct {
+	dirs    jobDirs
+	since   string
+	launch  launch
+	secrets []string
+	tap     *sessionTap
+	events  *eventTap
+	stopped *atomic.Bool
+}
+
+// newJobLoop builds a job's loop. Every jobLoop field is set here, one per line,
+// so a new field adds a line only here.
+func newJobLoop(
+	r *JobRunner,
+	job *ClaimedJob,
+	ctx, parent context.Context, //nolint:revive // the job's and the runner's
+	su loopSetup,
+) *jobLoop {
+	return &jobLoop{
+		r:       r,
+		job:     job,
+		dirs:    su.dirs,
+		since:   su.since,
+		launch:  su.launch,
+		secrets: su.secrets,
+		ctx:     ctx,
+		parent:  parent,
+		tap:     su.tap,
+		events:  su.events,
+		stopped: su.stopped,
+		session: nil,
+		resume:  job.ResumeSessionID,
+		limit:   r.limitFor(job),
+		token:   "",
+		tokenAt: time.Time{},
+		times: phaseTimes{
+			agent: 0, gates: 0, publish: 0, ci: 0, merge: 0, retries: nil,
+		},
+		localCIHead:   "",
+		greenAt:       time.Time{},
+		began:         time.Time{},
+		causes:        nil,
+		gateEnv:       "",
+		sandboxFixed:  false,
+		sandboxOpened: false,
+		startRef:      "",
+	}
+}
+
 // step is how an attempt ended: the job's result when that is the end, or what
 // to tell the agent next.
 type step struct {

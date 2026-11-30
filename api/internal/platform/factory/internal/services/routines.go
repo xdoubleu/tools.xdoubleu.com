@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"regexp"
-	"strconv"
 	"strings"
 	"time"
 
@@ -72,12 +71,6 @@ func (s *JobService) SaveRoutine(
 	if err != nil {
 		return nil, err
 	}
-	state := "disabled"
-	if routine.Enabled {
-		state = "enabled, every " + strconv.Itoa(routine.IntervalMinutes) + " minutes"
-	}
-	s.say.say(ctx, ":gear: Routine "+routine.Name+" was saved by "+actor.Name()+
-		" ("+state+").")
 	return routine, nil
 }
 
@@ -104,7 +97,6 @@ func (s *JobService) DeleteRoutine(
 	if _, err = s.routines.Delete(ctx, name); err != nil {
 		return err
 	}
-	s.say.say(ctx, ":wastebasket: Routine "+name+" was deleted by "+actor.Name()+".")
 	return nil
 }
 
@@ -143,9 +135,6 @@ func (s *JobService) RunRoutine(
 		return nil, err
 	}
 	job, err := s.queueRoutine(ctx, routine, actor.String())
-	if err == nil && actor.Via != "" {
-		s.say.say(ctx, ":arrow_forward: Routine "+name+" was run by "+actor.Name()+".")
-	}
 	return job, err
 }
 
@@ -154,6 +143,16 @@ func (s *JobService) queueRoutine(
 	ctx context.Context,
 	routine *models.Routine,
 	createdBy string,
+) (*models.Job, error) {
+	return s.createRoutineJob(ctx, routine, createdBy, "", "")
+}
+
+// createRoutineJob is queueRoutine for a job that may carry the alert that
+// queued it.
+func (s *JobService) createRoutineJob(
+	ctx context.Context,
+	routine *models.Routine,
+	createdBy, alertKey, alertContext string,
 ) (*models.Job, error) {
 	repo, err := s.repos.Get(ctx, routine.RepoID)
 	if err != nil {
@@ -168,6 +167,8 @@ func (s *JobService) queueRoutine(
 		PRReview: "", CreatedBy: createdBy, CreatedAt: time.Time{},
 		Limited: false, LimitResetsAt: nil,
 		FinishedHarness: "", FinishedModel: "",
+		AlertKey: alertKey, AlertContext: alertContext,
+		SlackChannel: "", SlackThreadTS: "",
 		StartedAt: nil, LastCheckIn: nil, FinishedAt: nil,
 	})
 	if errors.Is(err, database.ErrResourceConflict) {
@@ -221,29 +222,41 @@ func (s *JobService) StopRoutine(
 		return nil, err
 	}
 	s.revokeAccount(ctx, job.ID)
-	s.say.say(ctx, ":octagonal_sign: Routine "+name+" was stopped by "+actor.Name()+".")
 	return job, nil
 }
 
-// endRoutine announces how a routine's job ended; it has no task to comment on.
+// endRoutine tells Slack only of a routine that failed or hit a runner fault; a
+// run, or a usage limit that lifts on its own, stays quiet.
 func (s *JobService) endRoutine(
 	ctx context.Context,
 	job *models.Job,
 	succeeded bool,
 	outcome string,
 ) {
+	s.threadReply(ctx, job, endReply(job, succeeded, outcome))
 	switch {
 	case isEnvFault(outcome):
 		s.say.say(ctx, ":wrench: Routine "+job.Routine+": "+escape(firstLine(outcome)))
 	case job.Limited:
-		s.say.say(ctx, ":hourglass_flowing_sand: Claude's usage limit stopped routine "+
-			job.Routine+limitUntil(job.LimitResetsAt))
+		s.requeueLimitedRoutine(ctx, job)
 	case succeeded:
-		s.say.say(ctx, ":white_check_mark: Routine "+job.Routine+" ran: "+
-			escape(firstLine(outcome)))
 	default:
 		s.say.say(ctx, ":x: Routine "+job.Routine+" failed: "+
 			escape(firstLine(outcome)))
+	}
+}
+
+// requeueLimitedRoutine queues the routine again, with the alert that queued it,
+// so a run the usage limit stopped waits out the limit in the queue.
+func (s *JobService) requeueLimitedRoutine(ctx context.Context, job *models.Job) {
+	routine, err := s.routines.Get(ctx, job.Routine)
+	if err == nil {
+		_, err = s.createRoutineJob(ctx, routine, job.CreatedBy,
+			job.AlertKey, job.AlertContext)
+	}
+	if err != nil && !isConflict(err) {
+		s.say.say(ctx, ":x: Routine "+job.Routine+
+			" stopped at the usage limit and couldn't be queued again: "+escape(err.Error()))
 	}
 }
 
@@ -251,7 +264,7 @@ func (s *JobService) endRoutine(
 const githubAuthor = "system:github"
 
 // RedPRRoutine is the routine a failed CI run queues.
-const RedPRRoutine = "red-pr-repair"
+const RedPRRoutine = models.RedPRRoutine
 
 // FailedRun is a CI run that finished red, from a workflow_run event.
 type FailedRun struct {

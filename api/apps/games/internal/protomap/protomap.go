@@ -22,6 +22,7 @@ func Game(g models.Game) *gamesv1.Game {
 		ImageUrl:            g.ImageURL,
 		LastSyncedAt:        g.LastSyncedAt.Format(time.RFC3339),
 		Favourite:           g.Favourite,
+		CoOp:                g.CoOp,
 	}
 }
 

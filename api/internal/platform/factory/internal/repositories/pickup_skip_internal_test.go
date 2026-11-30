@@ -14,6 +14,12 @@ func TestPickupRefsReadsDependsOnSentences(t *testing.T) {
 		issues []int64
 	}{
 		{
+			name:   "a slice's Part of line then its Depends on line",
+			body:   "Part of Big feature (T-9).\nDepends on: T-3, T-4\n\nDo it.",
+			tasks:  []int64{3, 4},
+			issues: nil,
+		},
+		{
 			name:   "own line",
 			body:   "Depends on: T-1\n\nDo it.",
 			tasks:  []int64{1},

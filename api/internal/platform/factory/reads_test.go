@@ -31,7 +31,7 @@ func messyEnv(t *testing.T) (jobEnv, messyseed.Board, *digestFeed) {
 	for _, n := range []int{1, 4} {
 		gh.answer(n, githubapp.PullRequestStatus{
 			State: githubapp.StateOpen, CI: githubapp.CIPassing, Review: "",
-			Mergeable: "", MergeSHA: "", HeadSHA: "",
+			Mergeable: "", MergeSHA: "", HeadSHA: "", Armed: false, RequiredCI: "",
 		}, nil)
 	}
 	return env, board, feed

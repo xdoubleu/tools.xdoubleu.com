@@ -96,6 +96,10 @@ func newEnv(t *testing.T) env {
 			installedRelease: func(string) string { return Release },
 			sign:             func(context.Context, string) error { return nil },
 			open:             func(context.Context, string) error { return nil },
+			mcpNeeding:       func() ([]string, error) { return nil, nil },
+			mcpSignIn: func(context.Context, string, func(string) error) error {
+				return nil
+			},
 		},
 		out: out, errs: errs, store: store, server: server, ran: &ran, loaded: &loaded,
 	}

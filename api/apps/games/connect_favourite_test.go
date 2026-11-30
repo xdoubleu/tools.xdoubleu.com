@@ -81,3 +81,39 @@ func TestSetGameFavourite_SurvivesSync(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, game.Favourite, "favourite must survive a Steam sync")
 }
+
+func TestSetGameCoOp_UnknownGame(t *testing.T) {
+	seedSteamData(t)
+
+	client := newGamesTestClient(t)
+	_, err := client.SetGameCoOp(
+		testhelper.WithCookie(context.Background(), accessToken.String()),
+		&gamesv1.SetGameCoOpRequest{GameId: 999999, CoOp: true},
+	)
+	require.Error(t, err)
+	assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
+}
+
+// TestSetGameCoOp_RoundTripSurvivesSync: the flag persists, shows on reads and
+// is never reset by a Steam refresh.
+func TestSetGameCoOp_RoundTripSurvivesSync(t *testing.T) {
+	seedSteamData(t)
+	ctx := testhelper.WithCookie(context.Background(), accessToken.String())
+	client := newGamesTestClient(t)
+
+	resp, err := client.SetGameCoOp(ctx,
+		&gamesv1.SetGameCoOpRequest{GameId: 1, CoOp: true})
+	require.NoError(t, err)
+	assert.True(t, resp.Game.CoOp)
+
+	require.NoError(t, testApp.TestSeeds().Services.Steam.SyncUser(ctx, userID))
+
+	getResp, err := client.GetSteamGame(ctx, &gamesv1.GetSteamGameRequest{GameId: 1})
+	require.NoError(t, err)
+	assert.True(t, getResp.Data.Game.CoOp, "co-op must survive a Steam sync")
+
+	resp, err = client.SetGameCoOp(ctx,
+		&gamesv1.SetGameCoOpRequest{GameId: 1, CoOp: false})
+	require.NoError(t, err)
+	assert.False(t, resp.Game.CoOp)
+}

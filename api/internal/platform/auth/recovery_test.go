@@ -105,7 +105,7 @@ func TestPasskeyRecovery_RoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	passkey, newAccess, refresh, err := service.FinishRecoveryPasskeyRegistration(
 		t.Context(), "203.0.113.9", access, "New phone",
-		registrationResponse(t, options, testOrigin),
+		"", registrationResponse(t, options, testOrigin),
 	)
 	require.NoError(t, err)
 	assert.Equal(t, "New phone", passkey.Name)
@@ -137,7 +137,7 @@ func TestPasskeyRecovery_WorksWithoutPassword(t *testing.T) {
 	require.NoError(t, err)
 	_, newAccess, _, err := service.FinishRecoveryPasskeyRegistration(
 		t.Context(), freshIP(), access, "Key",
-		registrationResponse(t, options, testOrigin),
+		"", registrationResponse(t, options, testOrigin),
 	)
 	require.NoError(t, err)
 	_, err = service.GetUser(t.Context(), newAccess)
@@ -282,7 +282,7 @@ func TestPasskeyRecovery_RestrictedSessionRefusedElsewhere(t *testing.T) {
 	options, err := service.BeginPasskeyRegistration(ctx, access)
 	require.NoError(t, err)
 	_, err = service.FinishPasskeyRegistration(
-		ctx, access, "Key", registrationResponse(t, options, testOrigin),
+		ctx, access, "Key", "", registrationResponse(t, options, testOrigin),
 	)
 	require.Error(t, err)
 }
@@ -291,7 +291,7 @@ func TestPasskeyRecovery_NormalSessionIsNotARecoverySession(t *testing.T) {
 	service, _, token := signedInToken(t)
 	assert.False(t, service.IsRecoverySession(token))
 	_, _, _, err := service.FinishRecoveryPasskeyRegistration(
-		t.Context(), freshIP(), token, "Key", []byte("{}"),
+		t.Context(), freshIP(), token, "Key", "", []byte("{}"),
 	)
 	require.Error(t, err)
 }
@@ -304,7 +304,7 @@ func TestPasskeyRecovery_RestrictedSessionWorksOnce(t *testing.T) {
 	require.NoError(t, err)
 	_, _, _, err = service.FinishRecoveryPasskeyRegistration(
 		t.Context(), freshIP(), access, "One",
-		registrationResponse(t, options, testOrigin),
+		"", registrationResponse(t, options, testOrigin),
 	)
 	require.NoError(t, err)
 
@@ -312,19 +312,20 @@ func TestPasskeyRecovery_RestrictedSessionWorksOnce(t *testing.T) {
 	require.NoError(t, err)
 	_, _, _, err = service.FinishRecoveryPasskeyRegistration(
 		t.Context(), freshIP(), access, "Two",
-		registrationResponse(t, options, testOrigin),
+		"", registrationResponse(t, options, testOrigin),
 	)
 	require.Error(t, err)
 }
 
-func TestPasskeyRecovery_BadNameKeepsSessionUsable(t *testing.T) {
+func TestPasskeyRecovery_EmptyNameFallsBackToUserAgent(t *testing.T) {
 	service, _, mail, userID := newRecoveryService(t)
 	access := recoverySessionFor(t, service, mail, userID)
 	options, err := service.BeginPasskeyRegistration(t.Context(), access)
 	require.NoError(t, err)
-	_, _, _, err = service.FinishRecoveryPasskeyRegistration(
-		t.Context(), freshIP(), access, "  ",
+	passkey, _, _, err := service.FinishRecoveryPasskeyRegistration(
+		t.Context(), freshIP(), access, "  ", chromeOnMac,
 		registrationResponse(t, options, testOrigin),
 	)
-	require.ErrorIs(t, err, auth.ErrPasskeyInvalid)
+	require.NoError(t, err)
+	assert.Equal(t, "Chrome on macOS", passkey.Name)
 }

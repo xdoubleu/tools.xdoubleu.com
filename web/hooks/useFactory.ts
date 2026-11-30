@@ -84,6 +84,13 @@ export function useChatActions() {
       const { chat } = await client.stopChat({ id, report: '' })
       await mutate(swrKeys.factoryChats)
       return chat
+    },
+    /** Closes the chat and files its changes as a Backlog task; `title` names a new task. */
+    handOff: async (id: string, title: string, report: string) => {
+      const res = await client.handOffChat({ id, title, report })
+      await mutate(swrKeys.factoryChats)
+      await mutate(swrKeys.factoryTasks)
+      return res
     }
   }
 }

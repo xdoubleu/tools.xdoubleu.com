@@ -61,7 +61,7 @@ func TestAnOpenCodeJobDoesNotGetTheClaudeToken(t *testing.T) {
 	job := newJob()
 	env := newEnv(t, writesOpenCode("Done."), job)
 	env.runner.ClaudeToken = func() (string, error) { return claudeToken, nil }
-	env.runner.Harness = runner.OpenCode{Model: "vendor/model"}
+	env.runner.Harness = runner.OpenCode{Model: "vendor/model", Provider: ""}
 
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -83,7 +83,7 @@ func TestAMissingClaudeTokenRefusesTheClaim(t *testing.T) {
 
 func TestAMissingOpenRouterKeyRefusesAnOpenCodeClaim(t *testing.T) {
 	env := newEnv(t, writesOpenCode("Done."), newJob())
-	env.runner.Harness = runner.OpenCode{Model: "vendor/model"}
+	env.runner.Harness = runner.OpenCode{Model: "vendor/model", Provider: ""}
 	env.runner.OpenRouterKey = func() (string, error) {
 		return "", errors.New("secret not stored: openrouter")
 	}
@@ -96,7 +96,7 @@ func TestAMissingOpenRouterKeyRefusesAnOpenCodeClaim(t *testing.T) {
 
 func TestAStoredOpenRouterKeyLetsAnOpenCodeJobClaim(t *testing.T) {
 	env := newEnv(t, writesOpenCode("Done."), newJob())
-	env.runner.Harness = runner.OpenCode{Model: "vendor/model"}
+	env.runner.Harness = runner.OpenCode{Model: "vendor/model", Provider: ""}
 	env.runner.OpenRouterKey = func() (string, error) { return "sk-or-key", nil }
 
 	claimed, err := env.runner.Next(context.Background())

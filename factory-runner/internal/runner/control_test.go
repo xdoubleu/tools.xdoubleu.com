@@ -217,3 +217,36 @@ func TestRestartingHoldsUntilSet(t *testing.T) {
 	c.SetRestarting()
 	assert.True(t, c.Restarting())
 }
+
+func TestMenuShowsTheLingeringPullRequestsHoldingPickup(t *testing.T) {
+	now := time.Now()
+	line := func(set func(*runner.Status)) string {
+		return status(set).MenuLines("dev", now).Status
+	}
+	assert.Equal(t, "Paused: 2 lingering PRs",
+		line(func(s *runner.Status) { s.Lingering = 2 }))
+	assert.Equal(t, "Paused: 1 lingering PR",
+		line(func(s *runner.Status) { s.Lingering = 1 }))
+	assert.Equal(t, "Running a job",
+		line(func(s *runner.Status) { s.Lingering, s.Busy = 2, true }))
+	assert.Equal(t, "Stopped",
+		line(func(s *runner.Status) { s.Lingering, s.Paused = 2, true }))
+
+	claiming := func(s *runner.Status) {
+		s.Lingering, s.Claim = 2, runner.ClaimState{
+			Claiming: true, Reason: "", Owner: false, Draining: false, JobsOff: "",
+			Running: 0, Max: 1, Jobs: nil, Queued: runner.QueuedUnknown,
+		}
+	}
+	assert.Equal(t, "Paused: 2 lingering PRs", line(claiming))
+	assert.Contains(t, line(func(s *runner.Status) {
+		claiming(s)
+		s.Busy = true
+	}), "Claiming")
+}
+
+func TestControlSnapshotCarriesTheRecordedLingeringCount(t *testing.T) {
+	c := runner.NewControl(filepath.Join(t.TempDir(), "paused"), "v1", nil)
+	c.RecordLingering(3)
+	assert.Equal(t, 3, c.Snapshot().Lingering)
+}

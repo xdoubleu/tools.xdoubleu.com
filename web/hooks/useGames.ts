@@ -57,6 +57,11 @@ export function useSetGameFavourite() {
   return (gameId: number, favourite: boolean) => client.setGameFavourite({ gameId, favourite })
 }
 
+export function useSetGameCoOp() {
+  const client = createServiceClient(GamesService)
+  return (gameId: number, coOp: boolean) => client.setGameCoOp({ gameId, coOp })
+}
+
 // Must be stable: SteamGameClient's poll interval depends on it.
 export function useRefreshSteamGame() {
   const client = useMemo(() => createServiceClient(GamesService), [])

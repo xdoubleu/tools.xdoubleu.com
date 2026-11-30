@@ -22,15 +22,16 @@ const (
 	// EgressProxyPort is where the proxy listens on a job network's gateway.
 	EgressProxyPort = 8118
 
-	anthropicURL  = "https://api.anthropic.com"
-	openRouterURL = "https://openrouter.ai/api"
-	openAIURL     = "https://api.openai.com"
-	geminiURL     = "https://generativelanguage.googleapis.com"
-	goProxyURL    = "https://proxy.golang.org"
-	npmURL        = "https://registry.npmjs.org"
-	rubyGemsURL   = "https://rubygems.org"
-	nixCacheURL   = "https://cache.nixos.org"
-	nixSrcURL     = "https://codeload.github.com"
+	// AnthropicURL and OpenRouterURL are the upstreams of the providers a factory job
+	// uses by default.
+	AnthropicURL  = "https://api.anthropic.com"
+	OpenRouterURL = "https://openrouter.ai/api"
+
+	goProxyURL  = "https://proxy.golang.org"
+	npmURL      = "https://registry.npmjs.org"
+	rubyGemsURL = "https://rubygems.org"
+	nixCacheURL = "https://cache.nixos.org"
+	nixSrcURL   = "https://codeload.github.com"
 
 	maxProxyBody      = 64 << 20
 	proxyHeaderWait   = 15 * time.Second
@@ -44,13 +45,11 @@ type EgressConfig struct {
 	// Server is the API root, like Config.Server; the board's MCP endpoint is
 	// <Server>/apps/mcp.
 	Server string
-	// MCPToken, OpenRouterKey and OpenAIKey return the credential to add. A nil one
-	// leaves its route out: the VM then cannot reach that service at all.
-	MCPToken      func(ctx context.Context) (string, error)
-	OpenRouterKey func() (string, error)
-	OpenAIKey     func() (string, error)
-	// GeminiKey is Gemini's API key, added as its x-goog-api-key header.
-	GeminiKey func() (string, error)
+	// MCPToken returns the credential to add. A nil one leaves the route out: the VM
+	// then cannot reach the board at all.
+	MCPToken func(ctx context.Context) (string, error)
+	// Providers are the model providers, each reached at /provider-<name>/.
+	Providers []ProviderRoute
 	// MCPServers are further MCP servers, each reached at /mcp-<name>.
 	MCPServers []MCPServer
 	// Credentials are APIs reached at /cred-<name>/ with a host session added.
@@ -60,14 +59,9 @@ type EgressConfig struct {
 	MCPRejected func()
 	// Transport is how the upstream is reached; nil means a TLS default.
 	Transport http.RoundTripper
-	// Anthropic, OpenRouter and OpenAI override the upstream bases, for tests.
-	Anthropic  string
-	OpenRouter string
-	OpenAI     string
-	Gemini     string
-	GoProxy    string
-	NPM        string
-	RubyGems   string
+	GoProxy   string
+	NPM       string
+	RubyGems  string
 	// NixCache and NixSrc are the Nix binary cache and the GitHub tarball host a
 	// flake's inputs come from.
 	NixCache string
@@ -147,8 +141,27 @@ func defaultFetchHosts() []string {
 
 type authKey struct{}
 
-// geminiKeyHeader carries Gemini's API key, which it does not take as a bearer.
-const geminiKeyHeader = "X-Goog-Api-Key"
+// GeminiKeyHeader carries Gemini's API key, which it does not take as a bearer.
+const GeminiKeyHeader = "X-Goog-Api-Key"
+
+// Provider kinds.
+const (
+	ProviderOpenAICompatible = "openai-compatible"
+	ProviderAnthropic        = "anthropic"
+)
+
+// ProviderRoute is a model provider the VM reaches at /provider-<Name>/.
+type ProviderRoute struct {
+	Name string
+	// Kind is a Provider* constant. An anthropic provider passes the VM's own token
+	// through; the others get Key.
+	Kind string
+	URL  string
+	// Key returns the stored key; nil leaves the route without one.
+	Key func() (string, error)
+	// KeyHeader names the header Key fills; empty means a bearer Authorization.
+	KeyHeader string
+}
 
 // bearer turns a stored key into a route's Authorization.
 func bearer(key func() (string, error)) func(context.Context) (string, error) {
@@ -167,29 +180,7 @@ func NewEgressProxy(cfg EgressConfig) (*EgressProxy, error) {
 	if p.log == nil {
 		p.log = slog.New(slog.DiscardHandler)
 	}
-	if err := p.addRoute("anthropic", "/anthropic/", false,
-		orDefault(cfg.Anthropic, anthropicURL), nil, nil); err != nil {
-		return nil, err
-	}
-	// Third-party services: the stored key replaces the VM's placeholder.
-	for _, svc := range []struct {
-		name, prefix, base string
-		exact              bool
-		key                func() (string, error)
-	}{
-		{"openrouter", "/openrouter/", orDefault(cfg.OpenRouter, openRouterURL),
-			false, cfg.OpenRouterKey},
-		{"openai", "/openai/", orDefault(cfg.OpenAI, openAIURL), false, cfg.OpenAIKey},
-	} {
-		if svc.key == nil {
-			continue
-		}
-		err := p.addRoute(svc.name, svc.prefix, svc.exact, svc.base, bearer(svc.key), nil)
-		if err != nil {
-			return nil, err
-		}
-	}
-	if err := p.addGeminiRoute(cfg); err != nil {
+	if err := p.addProviders(cfg.Providers); err != nil {
 		return nil, err
 	}
 	if err := p.addMCPServers(cfg.MCPServers); err != nil {
@@ -252,22 +243,6 @@ func NewEgressProxy(cfg EgressConfig) (*EgressProxy, error) {
 	return p, nil
 }
 
-// addGeminiRoute adds /gemini when there is a key; Gemini takes it in a header of its
-// own rather than as a bearer.
-func (p *EgressProxy) addGeminiRoute(cfg EgressConfig) error {
-	if cfg.GeminiKey == nil {
-		return nil
-	}
-	key := cfg.GeminiKey
-	err := p.addRoute("gemini", "/gemini/", false, orDefault(cfg.Gemini, geminiURL),
-		func(context.Context) (string, error) { return key() }, nil)
-	if err != nil {
-		return err
-	}
-	p.routes[len(p.routes)-1].header = geminiKeyHeader
-	return nil
-}
-
 // addRoute adds a fixed route to base.
 func (p *EgressProxy) addRoute(
 	name, prefix string, exact bool, base string,
@@ -282,6 +257,34 @@ func (p *EgressProxy) addRoute(
 		rejected: rejected, readOnly: false, header: "", followHosts: nil,
 		rules: false, allow: nil, deny: nil,
 	})
+	return nil
+}
+
+// addProviders adds each provider's route, /provider-<name>/.
+func (p *EgressProxy) addProviders(providers []ProviderRoute) error {
+	for _, prov := range providers {
+		if !MCPServerName(prov.Name) {
+			return fmt.Errorf("egress route: bad provider %q", prov.Name)
+		}
+		var auth func(context.Context) (string, error)
+		switch {
+		case prov.Kind == ProviderAnthropic:
+		case prov.Key == nil:
+			return fmt.Errorf("egress route: provider %q has no key", prov.Name)
+		case prov.KeyHeader != "":
+			key := prov.Key
+			auth = func(context.Context) (string, error) { return key() }
+		default:
+			auth = bearer(prov.Key)
+		}
+		name := "provider-" + prov.Name
+		if err := p.addRoute(name, "/"+name+"/", false, prov.URL, auth, nil); err != nil {
+			return err
+		}
+		if auth != nil {
+			p.routes[len(p.routes)-1].header = prov.KeyHeader
+		}
+	}
 	return nil
 }
 
@@ -317,6 +320,19 @@ func (p *EgressProxy) match(requestPath string) (*route, string) {
 	return nil, ""
 }
 
+// rawRest is the encoded path under the route; only the npm registry takes an
+// encoded slash, as scoped packages are @scope%2fname.
+func (p *EgressProxy) rawRest(rt *route, rawPath string) (string, bool) {
+	if rawPath == "" || rt == nil {
+		return "", true
+	}
+	if rt.name != "npm" {
+		return "", false
+	}
+	_, rest := p.match(rawPath)
+	return rest, true
+}
+
 // ServeHTTP implements http.Handler.
 func (p *EgressProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodConnect {
@@ -332,11 +348,17 @@ func (p *EgressProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	// A route's base is a prefix, so a path that climbs out of it, or that is encoded
 	// in a way other than the canonical one, is refused rather than cleaned.
-	if r.URL.RawPath != "" || hasDotSegment(r.URL.Path) {
+	if (r.URL.RawPath != "" && !onlyEncodedSlashes(r.URL.RawPath)) ||
+		hasDotSegment(r.URL.Path) {
 		http.Error(w, "bad path", http.StatusBadRequest)
 		return
 	}
 	rt, rest := p.match(r.URL.Path)
+	rawRest, ok := p.rawRest(rt, r.URL.RawPath)
+	if !ok {
+		http.Error(w, "bad path", http.StatusBadRequest)
+		return
+	}
 	if rt == nil {
 		p.log.Warn("egress refused", "method", r.Method, "path", safePath(r.URL.Path))
 		http.Error(w, "not allowed", http.StatusForbidden)
@@ -369,7 +391,9 @@ func (p *EgressProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		ctx = context.WithValue(ctx, authKey{}, header)
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxProxyBody)
-	r2 := r.WithContext(context.WithValue(ctx, routeKey{}, routed{route: rt, rest: rest}))
+	r2 := r.WithContext(context.WithValue(ctx, routeKey{}, routed{
+		route: rt, rest: rest, rawRest: rawRest,
+	}))
 	p.rp.ServeHTTP(w, r2)
 }
 
@@ -440,6 +464,8 @@ type routeKey struct{}
 type routed struct {
 	route *route
 	rest  string
+	// rawRest is rest as the VM encoded it, set only when it holds an encoded slash.
+	rawRest string
 }
 
 // rewrite points the outgoing request at the route's fixed upstream.
@@ -453,6 +479,9 @@ func (p *EgressProxy) rewrite(pr *httputil.ProxyRequest) {
 	// Joined as sent, not cleaned: a trailing slash or a double one is the VM's own.
 	out.URL.Path = strings.TrimSuffix(rt.target.Path, "/") + got.rest
 	out.URL.RawPath = ""
+	if got.rawRest != "" {
+		out.URL.RawPath = strings.TrimSuffix(rt.target.Path, "/") + got.rawRest
+	}
 	for _, h := range []string{
 		"Cookie", "Proxy-Authorization", "Proxy-Connection", "Forwarded", "Via",
 	} {
@@ -460,7 +489,7 @@ func (p *EgressProxy) rewrite(pr *httputil.ProxyRequest) {
 	}
 	if header, ok := pr.In.Context().Value(authKey{}).(string); ok {
 		out.Header.Del("X-Api-Key")
-		out.Header.Del(geminiKeyHeader)
+		out.Header.Del(GeminiKeyHeader)
 		if rt.header != "" {
 			out.Header.Del("Authorization")
 			out.Header.Set(rt.header, header)
@@ -525,6 +554,12 @@ func (p *EgressProxy) upstreamError(w http.ResponseWriter, r *http.Request, err 
 	}
 	p.log.Warn("egress upstream failed", "path", safePath(r.URL.Path))
 	http.Error(w, "upstream unavailable", http.StatusBadGateway)
+}
+
+// onlyEncodedSlashes reports an escaped path whose sole percent-escapes are %2f.
+func onlyEncodedSlashes(raw string) bool {
+	return !strings.Contains(
+		strings.NewReplacer("%2f", "", "%2F", "").Replace(raw), "%")
 }
 
 // hasDotSegment reports a "." or ".." path segment.

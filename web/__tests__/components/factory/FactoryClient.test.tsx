@@ -1,4 +1,3 @@
-import React from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
@@ -226,6 +225,20 @@ describe('FactoryClient', () => {
     mockTasks({ data: create(ListTasksResponseSchema, { tasks: [], queueStalled: false }) })
     rerender(<FactoryClient />)
     expect(screen.queryByText(/nothing is running/)).not.toBeInTheDocument()
+  })
+
+  it('shows how many lingering pull requests hold auto pickup', () => {
+    mockTasks({ data: create(ListTasksResponseSchema, { tasks: [], lingeringPullRequests: 2 }) })
+    const { rerender } = render(<FactoryClient />)
+    expect(screen.getByText('Paused: 2 lingering PRs')).toBeInTheDocument()
+
+    mockTasks({ data: create(ListTasksResponseSchema, { tasks: [], lingeringPullRequests: 1 }) })
+    rerender(<FactoryClient />)
+    expect(screen.getByText('Paused: 1 lingering PR')).toBeInTheDocument()
+
+    mockTasks({ data: create(ListTasksResponseSchema, { tasks: [], lingeringPullRequests: 0 }) })
+    rerender(<FactoryClient />)
+    expect(screen.queryByText(/lingering/)).not.toBeInTheDocument()
   })
 
   it('takes the notice down by itself once the limit has lifted', () => {
