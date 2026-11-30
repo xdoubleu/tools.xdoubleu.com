@@ -78,7 +78,7 @@ type SessionResult struct {
 // chatRequest is the part of the extras that reaches the proxy, in a chat's terms.
 func (x *SessionExtra) chatRequest() ChatRequest {
 	return ChatRequest{
-		Source: nil, Dir: "", Harness: "",
+		Source: nil, Dir: "", Scratch: false, Harness: "",
 		OpenCodeModel: "", Board: x.Board, MCP: x.MCP, Order: nil, OnEvent: nil,
 	}
 }
@@ -145,13 +145,13 @@ func (r *Runner) existing(ctx context.Context, dir, branch string) (session, err
 		return none(), fmt.Errorf("read the checkout's branch: %w", err)
 	}
 	head = strings.TrimSpace(head)
-	if head == "HEAD" {
+	if head == headRef {
 		return none(), errors.New("the checkout has no branch checked out")
 	}
 	if branch != "" && branch != head {
 		return none(), fmt.Errorf("the checkout is on branch %s, not %s", head, branch)
 	}
-	return session{path: top, branch: head, home: top}, nil
+	return session{path: top, branch: head, home: top, plain: false}, nil
 }
 
 func failed() SessionResult {
@@ -169,7 +169,7 @@ func sessionConfig(req SessionRequest) (Config, error) {
 	if req.Prompt == "" {
 		return Config{}, errors.New("a session needs a prompt")
 	}
-	cfg := Config{
+	cfg := Config{Provider: nil, Harness: nil,
 		Order: []string{req.Harness}, Overflow: OverflowOff,
 		OpenCode: OpenCodeConfig{Model: req.OpenCodeModel}, MCP: nil,
 		Credential: req.Credentials, Marketplace: req.Marketplaces,

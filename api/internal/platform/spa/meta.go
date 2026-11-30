@@ -41,6 +41,9 @@ func sharedTitle(urlPath string) (string, bool) {
 // indexFor is the HTML shell for a URL, with a share page's title and robots
 // tag injected so crawlers and link previews see them without running JS.
 func (h *Handler) indexFor(urlPath string) []byte {
+	if app := h.artworkApp(urlPath); app != "" {
+		return h.appIndex(app)
+	}
 	title, shared := sharedTitle(urlPath)
 	if !shared {
 		return h.index

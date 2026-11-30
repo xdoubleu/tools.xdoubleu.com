@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -45,6 +46,18 @@ const chatInstructions = "You are in a chat with a person through the factory. "
 	"tool: it shows them a card and returns their answer. When it returns status " +
 	"waiting, call it again with the same ask_id until it returns the answer."
 
+// boardOnlyInstructions are added while a chat has no repo: it works on the board
+// alone, and the scratch directory is not a place to keep anything.
+const boardOnlyInstructions = "\n\nThis chat has no repo yet. Work only through the " +
+	"board tools: read the board and file or update tasks. Write no code and no " +
+	"files, and leave nothing behind. When a repo is attached you will be told."
+
+// repoAttachedNote tells the harness a repo arrived; the chat is a repo chat from
+// then on.
+const repoAttachedNote = "A repo was attached to this chat and cloned into /work on " +
+	"branch %s (%s/%s). It is now a repo chat: you may read and change its code, " +
+	"and the earlier restriction to the board no longer applies."
+
 // ChatSession is the harness session of one chat, wardcase's session.Chat in
 // production.
 type ChatSession interface {
@@ -55,6 +68,9 @@ type ChatSession interface {
 	// Switch continues the chat on another harness in the same worktree, seeded
 	// with a summary of the conversation; model is the OpenCode model, or empty.
 	Switch(ctx context.Context, harness, model string) error
+	// AttachRepo clones the repo into the session's empty /work on branch, with the
+	// host's token, and goes on in the same session. The chat has no repo before.
+	AttachRepo(ctx context.Context, owner, name, branch, token string) error
 	// Pause destroys the VM and harness but keeps the worktree, and returns what
 	// Reopen needs. The session is unusable afterwards.
 	Pause(ctx context.Context) PausedChat
@@ -104,6 +120,83 @@ func (r *JobRunner) savePaused(chatID string, p PausedChat) error {
 	return nil
 }
 
+// pausedWorktree is the worktree a paused chat kept, "" when it has none.
+func (r *JobRunner) pausedWorktree(chatID string) string {
+	if p := r.loadPaused(chatID); p != nil {
+		return p.Path
+	}
+	return ""
+}
+
+// dropChat forgets a closed chat: its reopen info goes, and so does its worktree
+// unless the server keeps it for the chat's task. Only a worktree under the
+// runner's own chats directory is removed.
+func (r *JobRunner) dropChat(ctx context.Context, chatID, worktree string, keep bool) {
+	_ = os.Remove(r.pausedPath(chatID))
+	if keep || worktree == "" {
+		return
+	}
+	root := filepath.Join(r.DataDir, "chats")
+	if rel, err := filepath.Rel(root, worktree); err != nil || !filepath.IsLocal(rel) {
+		r.Log.Warn("not removing a worktree outside the chats directory",
+			"chat", chatID, "path", worktree)
+		return
+	}
+	discard := r.DiscardChat
+	if discard == nil {
+		discard = r.discardWardcase
+	}
+	if err := discard(ctx, worktree); err != nil {
+		r.Log.Warn("could not remove the chat's worktree",
+			"chat", chatID, "path", worktree, "error", err)
+	}
+}
+
+// CleanChats removes the reopen info and worktrees of paused chats that were
+// closed meanwhile, which only the server knows. The server is untrusted, so it
+// can only name chats the runner asked about. A failure is only logged; the next
+// sweep tries again.
+func (r *JobRunner) CleanChats(ctx context.Context) {
+	api, ok := r.API.(ChatAPI)
+	if !ok {
+		return
+	}
+	ids := r.pausedChats()
+	for len(ids) > 0 {
+		batch := ids[:min(len(ids), maxSessionQuery)]
+		ids = ids[len(batch):]
+		stopped, err := api.ListStoppedChats(ctx, r.Token, batch)
+		if err != nil {
+			if ctx.Err() == nil {
+				r.Log.Warn("could not ask which chats are closed", "error", err)
+			}
+			return
+		}
+		for _, c := range stopped {
+			if !slices.Contains(batch, c.ChatID) {
+				continue
+			}
+			r.dropChat(ctx, c.ChatID, r.pausedWorktree(c.ChatID), c.KeepWorktree)
+		}
+	}
+}
+
+// pausedChats are the ids of the chats that have reopen info on disk.
+func (r *JobRunner) pausedChats() []string {
+	entries, err := os.ReadDir(filepath.Join(r.DataDir, "chats"))
+	if err != nil {
+		return nil
+	}
+	var ids []string
+	for _, e := range entries {
+		if id, found := strings.CutSuffix(e.Name(), ".paused.json"); found &&
+			jobIDPattern.MatchString(id) {
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
+
 // ChatLeft is what a closed session left in its worktree.
 type ChatLeft struct {
 	Branch string
@@ -130,6 +223,8 @@ type ChatSpec struct {
 	Reopen *PausedChat
 	// Instructions go to the harness ahead of the first message.
 	Instructions string
+	// NoRepo starts a new chat in an empty directory with no repo.
+	NoRepo bool
 	// OnEvent receives what the harness reports, one at a time, in order: kind is
 	// "update" or "permission", payload JSON.
 	OnEvent func(kind, payload string)
@@ -151,6 +246,10 @@ func (r *JobRunner) checkChat(job *ClaimedJob) error {
 	if _, ok := r.Harness.(OpenCode); !ok {
 		return fmt.Errorf("%w: this Mac runs Claude Code, which has no chat mode", ErrRefused)
 	}
+	if job.RepoOwner == "" && job.RepoName == "" {
+		// A chat with no repo yet; the repo is checked when one is attached.
+		return checkChatBranch(job.Branch)
+	}
 	allowed, err := r.Allowed()
 	if err != nil {
 		return fmt.Errorf("read the repo allowlist: %w", err)
@@ -160,6 +259,13 @@ func (r *JobRunner) checkChat(job *ClaimedJob) error {
 		Branch:     job.Branch,
 		BaseBranch: job.DefaultBranch,
 	}, allowed)
+}
+
+func checkChatBranch(branch string) error {
+	if !strings.HasPrefix(branch, BranchPrefix) || !validRef(branch) {
+		return fmt.Errorf("%w: branch %q is outside %s*", ErrRefused, branch, BranchPrefix)
+	}
+	return nil
 }
 
 // runChat bridges a claimed chat to a harness session until the person stops it,
@@ -172,34 +278,43 @@ func (r *JobRunner) runChat(ctx context.Context, job *ClaimedJob) {
 		return
 	}
 	secrets := append(r.secrets(), r.chatSecrets(job)...)
-	end := func(report string) {
+	// end closes the chat on the server, then removes its worktree (and the reopen
+	// info) unless the chat belongs to a task. A close the server did not take
+	// keeps both, for the stopped-chat sweep.
+	end := func(report, worktree string) {
 		// Told even when the runner is shutting down: the server would otherwise
 		// wait five minutes to call the chat lost.
 		done, cancel := context.WithTimeout(context.WithoutCancel(ctx), completeTimeout)
 		defer cancel()
 		report = redact(report, redactions(secrets))
-		if err := api.EndChat(done, r.Token, job.ChatID, report); err != nil {
+		keep, err := api.EndChat(done, r.Token, job.ChatID, report)
+		if err != nil {
 			r.Log.Warn("could not end the chat", "chat", job.ChatID, "error", err)
+			return
 		}
+		r.dropChat(done, job.ChatID, worktree, keep)
 	}
 	if err := r.checkChat(job); err != nil {
-		end("Refused by the runner: " + err.Error())
+		end("Refused by the runner: "+err.Error(), r.pausedWorktree(job.ChatID))
 		return
 	}
 	if err := r.checkCredential(); err != nil {
-		end("The chat could not start: " + err.Error())
+		end("The chat could not start: "+err.Error(), r.pausedWorktree(job.ChatID))
 		return
 	}
 	r.Log.Info("chat claimed", "chat", job.ChatID, "repo", job.RepoOwner+"/"+job.RepoName)
+	kept := r.loadPaused(job.ChatID)
 
 	b := &chatBridge{
 		r: r, api: api, job: job, redactions: redactions(secrets),
 		sleep: r.sleeper(), sess: nil, mu: sync.Mutex{}, pending: nil,
-		flushMu: sync.Mutex{},
+		flushMu: sync.Mutex{}, worktree: "", handOff: false,
+		// A paused chat that never got a repo still needs its clone.
+		attached: job.RepoOwner != "" && (kept == nil || kept.Branch != ""),
 	}
 	sess, err := r.openChat(ctx, job, b.onEvent)
 	if err != nil {
-		end("The chat could not start: " + err.Error())
+		end("The chat could not start: "+err.Error(), r.pausedWorktree(job.ChatID))
 		return
 	}
 	b.sess = sess
@@ -207,8 +322,7 @@ func (r *JobRunner) runChat(ctx context.Context, job *ClaimedJob) {
 	if paused {
 		return
 	}
-	_ = os.Remove(r.pausedPath(job.ChatID))
-	end(report)
+	end(report, b.worktree)
 }
 
 // chatSecrets are the values a chat's transcript must not carry: the job's board
@@ -231,18 +345,26 @@ func (r *JobRunner) openChat(
 ) (ChatSession, error) {
 	spec := ChatSpec{
 		Job: job, Token: "", Model: "", MCP: nil, Order: chatOrder(r.Harness, r.ChatOrder),
-		Instructions: chatInstructions, OnEvent: onEvent,
+		Instructions: chatInstructions, NoRepo: job.RepoOwner == "", OnEvent: onEvent,
 		Reopen: r.loadPaused(job.ChatID),
+	}
+	if spec.Reopen != nil && spec.Reopen.Branch == "" {
+		spec.NoRepo = true
+	}
+	if spec.NoRepo {
+		spec.Instructions += boardOnlyInstructions
 	}
 	if oc, ok := r.Harness.(OpenCode); ok {
 		spec.Model = oc.Model
 	}
 	// The token is the host's: wardcase clones with it and it never enters the VM.
-	token, err := r.API.GetPushToken(ctx, r.Token, job.ID)
-	if err != nil && !PushUnavailable(err) {
-		return nil, fmt.Errorf("get the clone token: %w", err)
+	if job.RepoOwner != "" {
+		token, err := r.API.GetPushToken(ctx, r.Token, job.ID)
+		if err != nil && !PushUnavailable(err) {
+			return nil, fmt.Errorf("get the clone token: %w", err)
+		}
+		spec.Token = token
 	}
-	spec.Token = token
 	if r.MCP != nil {
 		servers, missing, mcpErr := r.MCP()
 		if mcpErr != nil {
@@ -273,6 +395,13 @@ type chatBridge struct {
 	pending []ChatEvent
 	// flushMu keeps a batch's writes in the order the events came.
 	flushMu sync.Mutex
+	// worktree is what the closed session left on disk, "" when nothing.
+	worktree string
+	// attached is whether the chat has its repo; only the work goroutine moves it.
+	attached bool
+	// handOff is whether the person handed the chat off as a task; only run's
+	// loop sets it, before finish reads it.
+	handOff bool
 }
 
 // onEvent queues one harness event for the server.
@@ -342,12 +471,18 @@ loop:
 		case f := <-inbox:
 			idle.reset()
 			switch f.Kind {
+			case frameHandOff:
+				b.handOff = true
 			case frameStopped:
 				break loop
 			case frameMessage, frameAnswer:
-				queue = append(queue, chatWork{text: f.Payload, switchTo: nil})
+				queue = append(queue, chatWork{text: f.Payload, switchTo: nil, attach: nil})
 			case frameSwitch:
-				queue = append(queue, chatWork{text: "", switchTo: parseSwitch(f.Payload)})
+				queue = append(queue,
+					chatWork{text: "", switchTo: parseSwitch(f.Payload), attach: nil})
+			case frameRepoAttached:
+				queue = append(queue,
+					chatWork{text: "", switchTo: nil, attach: parseAttach(f.Payload)})
 			}
 		case <-turn:
 			turn = nil
@@ -409,7 +544,30 @@ func (b *chatBridge) finish(
 	wg.Wait()
 	closeCtx, cancelClose := context.WithTimeout(context.WithoutCancel(ctx), closeWait)
 	defer cancelClose()
-	return chatReport(b.sess.Close(closeCtx), why), false
+	left := b.sess.Close(closeCtx)
+	b.worktree = left.Path
+	report := chatReport(left, why)
+	if b.handOff && left.Path != "" {
+		report += " " + b.commitLeft(closeCtx, left)
+	}
+	return report, false
+}
+
+// commitLeft commits what a handed-off chat left to its branch, which stays on
+// this Mac, and says what came of it.
+func (b *chatBridge) commitLeft(ctx context.Context, left ChatLeft) string {
+	commit := b.r.CommitChat
+	if commit == nil {
+		commit = b.r.commitWardcase
+	}
+	sha, err := commit(ctx, left.Path, "Chat hand-off on "+left.Branch)
+	if err != nil {
+		b.r.Log.Warn("could not commit the handed-off chat",
+			"chat", b.job.ChatID, "error", err)
+		return "Handed off, but the changes could not be committed: " + err.Error() + "."
+	}
+	return fmt.Sprintf("Handed off: committed to branch %s at %s, not pushed.",
+		left.Branch, sha)
 }
 
 // pause keeps an idle chat's worktree and tells the server it is paused, which
@@ -443,6 +601,51 @@ func (b *chatBridge) pause(
 type chatWork struct {
 	text     string
 	switchTo *switchRequest
+	attach   *attachRequest
+}
+
+// attachRequest is a repo_attached frame's payload.
+type attachRequest struct {
+	Owner string `json:"owner"`
+	Name  string `json:"name"`
+}
+
+// parseAttach reads a repo_attached payload; one that is not JSON names no repo,
+// which the attach then refuses.
+func parseAttach(payload string) *attachRequest {
+	var req attachRequest
+	_ = json.Unmarshal([]byte(payload), &req)
+	return &req
+}
+
+// attachRepo clones the repo the board attached into the chat. The server is
+// untrusted: the repo must be one this Mac allows, and a repeat of an attach the
+// chat already took (a replay) does nothing.
+func (b *chatBridge) attachRepo(ctx context.Context, req *attachRequest) error {
+	if b.attached {
+		return nil
+	}
+	repo := req.Owner + "/" + req.Name
+	if !ValidRepo(repo) {
+		return fmt.Errorf("%w: invalid repo %q", ErrRefused, repo)
+	}
+	allowed, err := b.r.Allowed()
+	if err != nil {
+		return fmt.Errorf("read the repo allowlist: %w", err)
+	}
+	if !allowedRepo(repo, allowed) {
+		return fmt.Errorf("%w: repo %q is not in the allowlist", ErrRefused, repo)
+	}
+	// The board gave the job its repo with the attach, so its token is the repo's.
+	token, err := b.r.API.GetPushToken(ctx, b.r.Token, b.job.ID)
+	if err != nil && !PushUnavailable(err) {
+		return fmt.Errorf("get the clone token: %w", err)
+	}
+	if err = b.sess.AttachRepo(ctx, req.Owner, req.Name, b.job.Branch, token); err != nil {
+		return fmt.Errorf("clone %s: %w", repo, err)
+	}
+	b.attached = true
+	return nil
 }
 
 // switchRequest is a switch_request frame's payload.
@@ -470,9 +673,12 @@ func (b *chatBridge) startWork(
 	go func() {
 		defer close(done)
 		var err error
-		if work.switchTo != nil {
+		switch {
+		case work.switchTo != nil:
 			err = b.sess.Switch(ctx, work.switchTo.Harness, work.switchTo.Model)
-		} else {
+		case work.attach != nil:
+			err = b.attachRepo(ctx, work.attach)
+		default:
 			_, err = b.sess.Prompt(ctx, work.text)
 		}
 		if err != nil && ctx.Err() == nil {
@@ -536,9 +742,12 @@ func chatReport(left ChatLeft, why string) string {
 	if why != "" {
 		parts = append(parts, "The runner ended the chat: "+why+".")
 	}
-	if left.Uncommitted == 0 && left.Unpushed == 0 {
+	switch {
+	case left.Branch == "":
+		parts = append(parts, "The chat had no repo; nothing was left.")
+	case left.Uncommitted == 0 && left.Unpushed == 0:
 		parts = append(parts, "Nothing was left on branch "+left.Branch+".")
-	} else {
+	default:
 		parts = append(parts, fmt.Sprintf(
 			"Branch %s was left with %d uncommitted file(s) and %d unpushed commit(s) in %s.",
 			left.Branch, left.Uncommitted, left.Unpushed, left.Path))

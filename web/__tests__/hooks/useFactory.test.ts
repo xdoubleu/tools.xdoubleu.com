@@ -45,7 +45,8 @@ const mockClient = {
   sendChatMessage: vi.fn().mockResolvedValue({}),
   answerChat: vi.fn().mockResolvedValue({}),
   switchChat: vi.fn().mockResolvedValue({}),
-  stopChat: vi.fn().mockResolvedValue({ chat: { id: 'c1', report: 'left' } })
+  stopChat: vi.fn().mockResolvedValue({ chat: { id: 'c1', report: 'left' } }),
+  handOffChat: vi.fn().mockResolvedValue({ chat: { id: 'c1' }, task: { id: 't1' } })
 }
 vi.mock('@/lib/client', () => ({
   createServiceClient: vi.fn(() => mockClient)
@@ -475,5 +476,19 @@ describe('chats', () => {
     expect(await result.current.close('c1')).toEqual({ id: 'c1', report: 'left' })
     expect(mockClient.stopChat).toHaveBeenCalledWith({ id: 'c1', report: '' })
     expect(mockMutate).toHaveBeenCalledTimes(2)
+  })
+
+  it('hands a chat off and refreshes the chats and the board', async () => {
+    mockMutate.mockClear()
+    const { result } = renderHook(() => useChatActions())
+    const res = await result.current.handOff('c1', 'Finish', 'note')
+    expect(res.task).toEqual({ id: 't1' })
+    expect(mockClient.handOffChat).toHaveBeenCalledWith({
+      id: 'c1',
+      title: 'Finish',
+      report: 'note'
+    })
+    expect(mockMutate).toHaveBeenCalledWith('/factory/chats')
+    expect(mockMutate).toHaveBeenCalledWith('/factory/tasks')
   })
 })

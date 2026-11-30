@@ -43,7 +43,7 @@ Fallback: (a) is a one-time bridge if the fork stalls (34 lines, no data migrati
 
 - ADR-0006's decisions stand; only the engine changes.
 - About 18% fewer packages and a 3.6 MB smaller binary; the deprecated dependencies leave `go.mod`. `go.uber.org/mock` is required only by the fork's tests and isn't linked.
-- The fork's API is pre-1.0, so Renovate doesn't auto-merge its bumps.
+- The fork's API is pre-1.0, so Renovate auto-merges only its patch bumps (the `oauth2as` compatibility test guards issued tokens); minor bumps stay for review.
 - A rollback without the Down block costs MCP clients and Grafana one re-login.
 
 ## Revisit when

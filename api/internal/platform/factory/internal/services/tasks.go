@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -223,7 +224,7 @@ func startsReady(actor models.Actor, in TaskInput) bool {
 	}
 	has := slices.ContainsFunc(in.Labels, func(l string) bool {
 		return strings.EqualFold(l, "bug") || strings.EqualFold(l, "factory-retro") ||
-			strings.EqualFold(l, "routine-found")
+			strings.EqualFold(l, routineFoundLabel)
 	})
 	return has && checkRenderable(in.Title, in.Body) == nil
 }
@@ -386,4 +387,25 @@ func (s *TaskService) Comment(
 		return nil, err
 	}
 	return s.repo.AddComment(ctx, id, actor.String(), body)
+}
+
+// hasNoSlices reports whether no task is yet "Part of" the numbered one. The list
+// carries no bodies, so only the tasks naming it are read.
+func (s *TaskService) hasNoSlices(ctx context.Context, number int64) (bool, error) {
+	marker := fmt.Sprintf("(T-%d).", number)
+	named, err := s.repo.List(ctx, marker)
+	if err != nil {
+		return false, err
+	}
+	for i := range named {
+		task, getErr := s.repo.Get(ctx, named[i].ID)
+		if getErr != nil {
+			return false, getErr
+		}
+		first, _, _ := strings.Cut(task.Body, "\n")
+		if strings.HasPrefix(first, "Part of ") && strings.Contains(first, marker) {
+			return false, nil
+		}
+	}
+	return true, nil
 }

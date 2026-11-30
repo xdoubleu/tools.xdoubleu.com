@@ -1,5 +1,4 @@
 import type { Mock } from 'vitest'
-import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import ResyncWizard from '@/components/books/ResyncWizard'
 

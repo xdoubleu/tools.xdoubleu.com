@@ -330,7 +330,13 @@ func TestListChatsReturnsTheNewestFirst(t *testing.T) {
 	e := newChatSocketEnv(t, true, constants.ChannelBrowser)
 	first := e.startChat(t)
 	second := e.startChat(t)
-	_, err := e.client.StopChat(
+	// ListChats orders by created_at; two starts can share a timestamp.
+	_, err := testDB.Exec(context.Background(),
+		`UPDATE factory.chat_sessions SET created_at = now() - interval '1 minute'
+		WHERE id = $1`,
+		first.GetId())
+	require.NoError(t, err)
+	_, err = e.client.StopChat(
 		context.Background(), &factoryv1.StopChatRequest{Id: first.GetId()})
 	require.NoError(t, err)
 

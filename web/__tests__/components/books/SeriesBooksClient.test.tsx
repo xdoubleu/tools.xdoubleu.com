@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
 import { GetSeriesResponseSchema } from '@/lib/gen/books/v1/library_pb'
@@ -7,6 +6,9 @@ const mockAddBook = vi.fn()
 const mockMutate = vi.fn()
 
 vi.mock('@/hooks/useBookSeries', () => ({ useBookSeries: vi.fn() }))
+vi.mock('@/components/books/SeriesActions', () => ({
+  default: ({ name }: { name: string }) => <div data-testid="series-actions">{name}</div>
+}))
 vi.mock('@/hooks/useBooks', () => ({ useCreateBook: () => mockAddBook }))
 vi.mock('swr', () => ({ mutate: (...args: unknown[]) => mockMutate(...args) }))
 

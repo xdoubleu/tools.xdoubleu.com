@@ -5,6 +5,8 @@ import { ProgressBar } from '@/components/ui/progress-bar'
 import { SectionCard } from '@/components/ui/section-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState, ErrorState } from '@/components/ui/states'
+import { useCurrentHref } from '@/hooks/navigation'
+import { withFrom } from '@/lib/origin'
 import { useToday } from '@/hooks/useToday'
 import type { GetTodayResponse } from '@/lib/gen/dashboard/v1/today_pb'
 
@@ -29,6 +31,7 @@ function Row({ href, title, detail }: { href: string; title: string; detail?: Re
 
 // Stryker disable StringLiteral: React keys are not observable
 function Blocks({ today }: { today: GetTodayResponse }) {
+  const current = useCurrentHref()
   const { reading, feeds, meals, shopping, watching, learning, factory } = today
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -66,7 +69,7 @@ function Blocks({ today }: { today: GetTodayResponse }) {
             {reading.books.map((b) => (
               <li key={b.id} className="space-y-1">
                 <Button asChild variant="link" className="w-full justify-start">
-                  <Link href={`/books/${b.id}`}>
+                  <Link href={withFrom(`/books/${b.id}`, current)}>
                     <span className="truncate">{b.title}</span>
                   </Link>
                 </Button>

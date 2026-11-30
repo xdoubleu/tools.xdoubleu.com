@@ -4,6 +4,7 @@ import { mutate } from 'swr'
 import { useExternalBook } from '@/hooks/useBooks'
 import { Artwork } from '@/components/ui/artwork'
 import BookDescription from '@/components/books/BookDescription'
+import { AddSeriesButton } from '@/components/books/SeriesActions'
 import BookDialog from '@/components/books/BookDialog'
 import { Badge } from '@/components/ui/badge'
 import { Breadcrumb, type BreadcrumbItem } from '@/components/ui/breadcrumb'
@@ -70,10 +71,11 @@ export default function ExternalBookDetailClient({
 
               {book.isbn13 && <p className="mt-2 text-xs text-muted">ISBN: {book.isbn13}</p>}
 
-              <div className="mt-4">
+              <div className="mt-4 flex flex-wrap items-center gap-2">
                 <Button type="button" onClick={() => setShowAddDialog(true)}>
                   Add to library
                 </Button>
+                {book.seriesName && <AddSeriesButton name={book.seriesName} />}
               </div>
             </div>
           </div>

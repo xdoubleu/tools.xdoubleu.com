@@ -14,6 +14,7 @@ const claimTimeout = 35 * time.Second
 type ClaimedJob struct {
 	ID               string `json:"id"`
 	TaskID           string `json:"taskId"`
+	RepoID           string `json:"repoId"`
 	RepoOwner        string `json:"repoOwner"`
 	RepoName         string `json:"repoName"`
 	DefaultBranch    string `json:"defaultBranch"`
@@ -35,6 +36,9 @@ type ClaimedJob struct {
 	// RequireReview is set when the repo wants a human review: the pull request is
 	// opened without auto-merge.
 	RequireReview bool `json:"requireReview"`
+	// LocalBranch says Branch may exist only in a handed-off chat's clone on this
+	// Mac, which the job continues from when the branch is not on GitHub.
+	LocalBranch bool `json:"localBranch"`
 }
 
 // JobAPI is the server side of running jobs.

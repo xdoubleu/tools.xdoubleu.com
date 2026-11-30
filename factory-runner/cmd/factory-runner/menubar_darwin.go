@@ -118,6 +118,10 @@ func goMenuAction(action C.int) {
 	case C.FRActionPair:
 		pair()
 	default:
+		if i := int(action) - C.FRActionSignInMCP; i >= 0 && i < C.FR_MAX_MCP_SIGNINS {
+			signInMCP(i)
+			return
+		}
 		if i := int(action) - C.FRActionRemoveRepo; i >= 0 && i < len(ui.Repos()) {
 			if err := ui.RemoveRepo(ui.Repos()[i]); err != nil {
 				report("remove repo", err)
@@ -196,6 +200,29 @@ func pair() {
 	}()
 }
 
+// mcpSignInTimeout bounds the wait for the browser sign-in.
+const mcpSignInTimeout = 6 * time.Minute
+
+// signInMCP signs in the i-th server the menu offers, off the main thread so the
+// menu stays responsive; the outcome is a notification.
+func signInMCP(i int) {
+	names := ui.MCPNeedingSignIn()
+	if i >= len(names) {
+		return
+	}
+	name := names[i]
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), mcpSignInTimeout)
+		defer cancel()
+		if err := ui.SignInMCP(ctx, name); err != nil {
+			report("sign in to "+name, err)
+			return
+		}
+		ui.Control.Notify("Signed in to " + name + ". The next job uses it.")
+		refreshMenu()
+	}()
+}
+
 // quit unloads the LaunchAgent, which stops this process and keeps launchd from
 // starting it again until the next login. Run outside the agent (a terminal),
 // there is nothing to unload, so it just terminates.
@@ -263,4 +290,23 @@ func refreshMenu() {
 		first = &cRepos[0]
 	}
 	C.frSetRepos(first, C.int(len(cRepos)))
+
+	mcp := ui.MCPNeedingSignIn()
+	if len(mcp) > C.FR_MAX_MCP_SIGNINS {
+		mcp = mcp[:C.FR_MAX_MCP_SIGNINS]
+	}
+	cMCP := make([]*C.char, len(mcp))
+	for i, n := range mcp {
+		cMCP[i] = C.CString(n)
+	}
+	defer func() {
+		for _, p := range cMCP {
+			C.free(unsafe.Pointer(p))
+		}
+	}()
+	var firstMCP **C.char
+	if len(cMCP) > 0 {
+		firstMCP = &cMCP[0]
+	}
+	C.frSetMCPSignIns(firstMCP, C.int(len(cMCP)))
 }

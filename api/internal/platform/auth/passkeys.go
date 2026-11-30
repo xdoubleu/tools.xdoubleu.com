@@ -24,7 +24,11 @@ const (
 	passkeyRecentSignIn = 5 * time.Minute
 	maxPasskeyNameLen   = 64
 	maxPasskeys         = 20
-	rpDisplayName       = "tools.xdoubleu.com"
+	// passkeyOfferSnooze is how long "Not now" hides the offer; after
+	// maxPasskeyOfferDismissals dismissals it is never offered again.
+	passkeyOfferSnooze        = 30 * 24 * time.Hour
+	maxPasskeyOfferDismissals = 3
+	rpDisplayName             = "tools.xdoubleu.com"
 )
 
 // ErrRecentSignInRequired rejects adding or removing a passkey when the last
@@ -60,6 +64,16 @@ type passkeyStore interface {
 	ListPasskeys(ctx context.Context, userID string) ([]Passkey, error)
 	RenamePasskey(ctx context.Context, userID string, id uuid.UUID, name string) error
 	DeletePasskey(ctx context.Context, userID string, id uuid.UUID) error
+
+	// PasskeyOfferState is how often the user dismissed the passkey offer and
+	// until when it is snoozed.
+	PasskeyOfferState(
+		ctx context.Context, userID string,
+	) (dismissals int, snoozedUntil *time.Time, err error)
+	// DismissPasskeyOffer counts a dismissal and snoozes the offer until the time.
+	DismissPasskeyOffer(
+		ctx context.Context, userID string, snoozedUntil time.Time,
+	) error
 
 	SavePasskeyChallenge(
 		ctx context.Context, userID string, session []byte, expiresAt time.Time,
@@ -205,13 +219,14 @@ func (service *LocalService) BeginPasskeyRegistration(
 
 // FinishPasskeyRegistration verifies the authenticator's response against the
 // user's pending challenge, the relying party and the origin, then stores the
-// credential under name. The challenge is single-use.
+// credential under name; an empty name is derived from the authenticator or
+// userAgent. The challenge is single-use.
 func (service *LocalService) FinishPasskeyRegistration(
 	ctx context.Context,
-	accessToken, name string,
+	accessToken, name, userAgent string,
 	response []byte,
 ) (*Passkey, error) {
-	name, err := cleanPasskeyName(name)
+	name, err := registrationName(name)
 	if err != nil {
 		return nil, err
 	}
@@ -222,6 +237,9 @@ func (service *LocalService) FinishPasskeyRegistration(
 	cred, err := service.verifyPasskeyRegistration(ctx, user, response)
 	if err != nil {
 		return nil, err
+	}
+	if name == "" {
+		name = defaultPasskeyName(cred.Authenticator.AAGUID, userAgent)
 	}
 	return service.usersStore.CreatePasskey(ctx, user.id, name, *cred)
 }
@@ -296,7 +314,64 @@ func (service *LocalService) RemovePasskey(
 	if err != nil {
 		return err
 	}
+	// Without a password the last passkey is the only way to sign in.
+	if len(user.credentials) <= 1 {
+		row, getErr := service.usersStore.GetUserByID(ctx, user.id)
+		if getErr != nil {
+			return getErr
+		}
+		if row.PasswordHash == nil {
+			return ErrLastPasskey
+		}
+	}
 	return service.usersStore.DeletePasskey(ctx, user.id, id)
+}
+
+// ShouldOfferPasskey reports whether to offer the user a passkey after a
+// password sign-in: they have none, haven't snoozed the offer and haven't
+// dismissed it too often.
+func (service *LocalService) ShouldOfferPasskey(
+	ctx context.Context,
+	accessToken string,
+) (bool, error) {
+	user, err := service.passkeySession(ctx, accessToken, false)
+	if err != nil {
+		return false, err
+	}
+	if len(user.credentials) > 0 {
+		return false, nil
+	}
+	dismissals, snoozedUntil, err := service.usersStore.PasskeyOfferState(ctx, user.id)
+	if err != nil {
+		return false, err
+	}
+	if dismissals >= maxPasskeyOfferDismissals {
+		return false, nil
+	}
+	return snoozedUntil == nil || !snoozedUntil.After(time.Now()), nil
+}
+
+// DismissPasskeyOffer records "Not now": it snoozes the offer and counts the
+// dismissal.
+func (service *LocalService) DismissPasskeyOffer(
+	ctx context.Context,
+	accessToken string,
+) error {
+	user, err := service.passkeySession(ctx, accessToken, false)
+	if err != nil {
+		return err
+	}
+	return service.usersStore.DismissPasskeyOffer(
+		ctx, user.id, time.Now().Add(passkeyOfferSnooze),
+	)
+}
+
+// registrationName validates an optional name: empty is allowed.
+func registrationName(name string) (string, error) {
+	if strings.TrimSpace(name) == "" {
+		return "", nil
+	}
+	return cleanPasskeyName(name)
 }
 
 func cleanPasskeyName(name string) (string, error) {
@@ -418,6 +493,38 @@ func (r *Repository) DeletePasskey(
 		return ErrPasskeyNotFound
 	}
 	return nil
+}
+
+func (r *Repository) PasskeyOfferState(
+	ctx context.Context,
+	userID string,
+) (int, *time.Time, error) {
+	var (
+		dismissals   int
+		snoozedUntil *time.Time
+	)
+	err := r.db.QueryRow(ctx, `
+		SELECT passkey_offer_dismissals, passkey_offer_snoozed_until
+		FROM auth.users WHERE id = $1
+	`, userID).Scan(&dismissals, &snoozedUntil)
+	if err != nil {
+		return 0, nil, wrapNotFound(err)
+	}
+	return dismissals, snoozedUntil, nil
+}
+
+func (r *Repository) DismissPasskeyOffer(
+	ctx context.Context,
+	userID string,
+	snoozedUntil time.Time,
+) error {
+	_, err := r.db.Exec(ctx, `
+		UPDATE auth.users
+		SET passkey_offer_dismissals = passkey_offer_dismissals + 1,
+			passkey_offer_snoozed_until = $2
+		WHERE id = $1
+	`, userID, snoozedUntil)
+	return err
 }
 
 func (r *Repository) SavePasskeyChallenge(

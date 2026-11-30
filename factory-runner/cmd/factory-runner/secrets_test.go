@@ -46,7 +46,7 @@ func (m *memSecrets) SetSecret(name, value string) error {
 // claimedJob is a job with only its board account filled in.
 func claimedJob(clientID, secret string) *runner.ClaimedJob {
 	return &runner.ClaimedJob{
-		Routine: "", ChatID: "", RequireReview: false,
+		Routine: "", ChatID: "", LocalBranch: false, RequireReview: false, RepoID: "",
 		ID: "", TaskID: "", RepoOwner: "", RepoName: "", DefaultBranch: "",
 		Prompt: "", Branch: "", TimeLimitMinutes: 0,
 		MCPClientID: clientID, MCPClientSecret: secret, ResumeSessionID: "",
@@ -200,7 +200,7 @@ func TestAJobProxyReadsTheOpenRouterKeyOnlyWhenTheRouteIsUsed(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, http.StatusBadGateway,
-		proxyDo(p, http.MethodPost, "/openrouter/v1/chat/completions"),
+		proxyDo(p, http.MethodPost, "/provider-openrouter/v1/chat/completions"),
 		"no key stored: the request fails, the job does not")
 	assert.Equal(t, http.StatusForbidden, proxyDo(p, http.MethodGet, "/other"))
 	_ = io.Discard

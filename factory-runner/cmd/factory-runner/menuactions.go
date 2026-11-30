@@ -118,3 +118,17 @@ func (a *app) awaitPairing(ctx context.Context) (string, error) {
 		return a.store.Get()
 	}
 }
+
+// mcpNeedingSignIn is the device MCP servers jobs run without, for the menu.
+func (a *app) mcpNeedingSignIn() []string {
+	names, err := a.mcpNeeding()
+	if err != nil {
+		return nil
+	}
+	return names
+}
+
+// signInMCP runs the browser sign-in for a device MCP server; the next job uses it.
+func (a *app) signInMCP(ctx context.Context, name string) error {
+	return a.mcpSignIn(ctx, name, func(url string) error { return a.open(ctx, url) })
+}

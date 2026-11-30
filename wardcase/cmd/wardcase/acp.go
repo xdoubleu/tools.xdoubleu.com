@@ -90,7 +90,7 @@ func (b *chatBackend) Open(
 		}
 	}
 	chat, err := b.r.OpenChat(ctx, ward.ChatRequest{
-		Source: nil, Dir: cwd, Harness: b.harness, OpenCodeModel: "",
+		Source: nil, Dir: cwd, Scratch: false, Harness: b.harness, OpenCodeModel: "",
 		Board: nil, MCP: nil, Order: nil,
 		OnEvent: func(e acp.Event) {
 			if e.Kind == "update" {

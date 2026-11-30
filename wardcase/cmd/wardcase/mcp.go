@@ -69,3 +69,12 @@ func mcpList(cfg ward.Config, store ward.Secrets, out, errOut io.Writer) int {
 	}
 	return 0
 }
+
+// mcpLogin is the sign-in an interactive session runs for an MCP server that needs
+// one; none without a terminal to show the URL on.
+func mcpLogin(terminal bool, out io.Writer) *ward.MCPLogin {
+	if !terminal {
+		return nil
+	}
+	return &ward.MCPLogin{HTTP: nil, Open: openBrowser, Out: out}
+}

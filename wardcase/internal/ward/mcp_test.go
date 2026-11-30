@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -172,7 +173,7 @@ func browser(t *testing.T) func(string) error {
 }
 
 func mcpConfig(f *fakeMCP, jobs bool) ward.Config {
-	return ward.Config{
+	return ward.Config{Provider: nil, Harness: nil,
 		Order: []string{"claude"}, Overflow: ward.OverflowOff,
 		OpenCode:   ward.OpenCodeConfig{Model: ""},
 		MCP:        []ward.MCPConfig{{Name: "fake", URL: f.srv.URL + "/mcp", Jobs: jobs}},
@@ -211,7 +212,7 @@ func TestLoginRefusesAServerWithoutDiscoveryOrAnUnknownName(t *testing.T) {
 	f := newFakeMCP(t)
 	plain := httptest.NewServer(http.NotFoundHandler())
 	defer plain.Close()
-	cfg := ward.Config{
+	cfg := ward.Config{Provider: nil, Harness: nil,
 		Order: nil, Overflow: "", OpenCode: ward.OpenCodeConfig{Model: ""},
 		MCP:        []ward.MCPConfig{{Name: "plain", URL: plain.URL + "/mcp", Jobs: false}},
 		Credential: nil, Marketplace: nil,
@@ -323,9 +324,113 @@ func TestARevokedSignInSaysToLogInAgain(t *testing.T) {
 	store["mcp-fake"] = strings.Replace(store["mcp-fake"], "refresh-1", "stale", 1)
 	cfg, _ := proxyConfig(t, fx, false)
 
-	_, err := cfg.MCPServers[0].Token(context.Background())
+	assert.Empty(t, cfg.MCPServers, "the run goes on without it")
+	assert.Contains(t, fx.notes.String(), "wardcase mcp login fake")
+	signedIn, err := ward.MCPSignedIn(store, "fake")
+	require.NoError(t, err)
+	assert.False(t, signedIn, "back to needing a sign-in")
+	needing, err := ward.MCPNeedingSignIn(fx.r.Config.MCP, store, false)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"fake"}, needing)
+}
 
-	require.ErrorContains(t, err, "wardcase mcp login fake")
+// denyingBrowser is a user who refuses the sign-in.
+func denyingBrowser(target string) error {
+	u, _ := url.Parse(target)
+	go func() {
+		q := u.Query()
+		cb := q.Get("redirect_uri") + "?error=access_denied&state=" + q.Get("state")
+		if resp, err := http.Get(cb); err == nil {
+			_ = resp.Body.Close()
+		}
+	}()
+	return nil
+}
+
+func TestAnInteractiveSessionSignsInAServerBeforeTheVMStarts(t *testing.T) {
+	f := newFakeMCP(t)
+	fx, store := mcpFixture(t, f, false)
+	var out strings.Builder
+	fx.r.MCPLogin = &ward.MCPLogin{HTTP: nil, Open: browser(t), Out: &out}
+
+	cfg, env := proxyConfig(t, fx, false)
+
+	require.Len(t, cfg.MCPServers, 1)
+	assert.Equal(t, "fake", env[vm.MCPServersEnv])
+	assert.Contains(t, out.String(), "Sign in to fake")
+	assert.Contains(t, store["mcp-fake"], "refresh-")
+	assert.NotContains(t, fx.notes.String(), "not signed in")
+	token, err := cfg.MCPServers[0].Token(context.Background())
+	require.NoError(t, err)
+	assert.NotEmpty(t, token)
+}
+
+func TestAnExpiredSignInIsAskedForAgainAtStart(t *testing.T) {
+	f := newFakeMCP(t)
+	fx, store := mcpFixture(t, f, false)
+	login(t, f, store)
+	store["mcp-fake"] = strings.Replace(store["mcp-fake"], "refresh-1", "stale", 1)
+	fx.r.MCPLogin = &ward.MCPLogin{HTTP: nil, Open: browser(t), Out: io.Discard}
+
+	cfg, _ := proxyConfig(t, fx, false)
+
+	require.Len(t, cfg.MCPServers, 1)
+	assert.Contains(t, store["mcp-fake"], "refresh-")
+	assert.NotContains(t, store["mcp-fake"], "stale")
+}
+
+func TestACancelledSignInSkipsTheServerAndTheSessionGoesOn(t *testing.T) {
+	f := newFakeMCP(t)
+	fx, store := mcpFixture(t, f, false)
+	fx.r.MCPLogin = &ward.MCPLogin{HTTP: nil, Open: denyingBrowser, Out: io.Discard}
+
+	cfg, env := proxyConfig(t, fx, false)
+
+	assert.Empty(t, cfg.MCPServers)
+	assert.NotContains(t, env, vm.MCPServersEnv)
+	assert.Empty(t, store["mcp-fake"])
+	assert.Contains(t, fx.notes.String(), "skipping MCP server fake for this session")
+	assert.Contains(t, fx.notes.String(), "access_denied")
+
+	// A later run in the same session (a handover) does not ask again.
+	asked := 0
+	fx.r.MCPLogin = &ward.MCPLogin{HTTP: nil, Out: io.Discard, Open: func(string) error {
+		asked++
+		return nil
+	}}
+	proxyConfig(t, fx, false)
+	assert.Zero(t, asked)
+}
+
+func TestInterruptingASignInStopsTheRun(t *testing.T) {
+	f := newFakeMCP(t)
+	fx, _ := mcpFixture(t, f, false)
+	ctx, cancel := context.WithCancel(context.Background())
+	fx.r.MCPLogin = &ward.MCPLogin{HTTP: nil, Out: io.Discard, Open: func(string) error {
+		cancel()
+		return nil
+	}}
+
+	_, err := fx.r.Run(ctx, ward.Request{
+		Dir: "/w", Harness: "claude", Args: nil, Print: false, InPlace: true,
+	})
+
+	require.ErrorIs(t, err, context.Canceled)
+	assert.Empty(t, fx.box.runs)
+}
+
+func TestHeadlessRunsNeverPromptForASignIn(t *testing.T) {
+	f := newFakeMCP(t)
+	fx, _ := mcpFixture(t, f, true)
+	fx.r.MCPLogin = &ward.MCPLogin{HTTP: nil, Out: io.Discard, Open: func(string) error {
+		t.Error("a headless run opened the browser")
+		return nil
+	}}
+
+	cfg, _ := proxyConfig(t, fx, true)
+
+	assert.Empty(t, cfg.MCPServers)
+	assert.Contains(t, fx.notes.String(), "MCP server fake is not signed in")
 }
 
 func TestAServerThatIsNotSignedInGetsNoRouteAndTheSessionSaysSo(t *testing.T) {

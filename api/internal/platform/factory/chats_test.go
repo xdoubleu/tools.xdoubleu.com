@@ -44,7 +44,7 @@ func newChatEnv(t *testing.T, maxJobs int) chatEnv {
 	r := repositories.New(testDB)
 	e.svc = services.New(services.Stores{
 		Tasks: r.Tasks, Repos: r.Repos, Runners: r.Runners, Jobs: r.Jobs,
-		Events: r.Events, Settings: r.Settings, Linked: r.Linked,
+		Events: r.Events, Settings: r.Settings, Linked: r.Linked, Lingering: r.Lingering,
 		Routines: r.Routines, Chats: r.Chats, CI: r.CI,
 	}, nil, nil, nil, "", "")
 	e.admin.Kind, e.admin.ID, e.admin.Browser, e.admin.Admin =
@@ -240,4 +240,40 @@ func TestChatFeedAndForRunnerCheckWhoAsks(t *testing.T) {
 	assert.ErrorIs(t, err, services.ErrForbidden)
 	_, err = e.svc.Chats.ForRunner(ctx, e.runnerID, uuid.New())
 	assert.Error(t, err)
+}
+
+func TestChatHandOffCreatesABacklogTaskOnTheRunnerAndKeepsTheWorktree(t *testing.T) {
+	e := newChatEnv(t, 1)
+	ctx := context.Background()
+	s, err := e.start(t)
+	require.NoError(t, err)
+
+	stopped, task, err := e.svc.Chats.HandOff(ctx, e.admin, s.ID, "Carry on", "half done")
+	require.NoError(t, err)
+
+	assert.Equal(t, models.ChatStopped, stopped.State)
+	assert.Equal(t, task.ID, stopped.HandOffTaskID)
+	assert.True(t, stopped.KeepsWorktree())
+	assert.Equal(t, models.StatusBacklog, task.Status)
+	assert.Contains(t, task.Body, s.Branch)
+	var runnerID uuid.UUID
+	require.NoError(t, testDB.QueryRow(ctx,
+		`SELECT runner_id FROM factory.tasks WHERE id = $1`, task.ID).Scan(&runnerID))
+	assert.Equal(t, e.runnerID, runnerID)
+	events, err := e.svc.Chats.Events(ctx, e.admin, s.ID, 0, 10)
+	require.NoError(t, err)
+	kinds := []string{}
+	for _, ev := range events {
+		kinds = append(kinds, ev.Kind)
+	}
+	assert.Equal(t, []string{models.ChatEventHandOff, models.ChatEventStopped}, kinds)
+
+	_, err = e.svc.Chats.End(ctx, e.runnerID, s.ID, "committed at abc")
+	require.NoError(t, err)
+	var body string
+	require.NoError(t, testDB.QueryRow(ctx,
+		`SELECT body FROM factory.tasks WHERE id = $1`, task.ID).Scan(&body))
+	assert.Contains(t, body, "Leftover report: committed at abc")
+	_, _, err = e.svc.Chats.HandOff(ctx, e.admin, s.ID, "Again", "")
+	assert.ErrorIs(t, err, services.ErrConflict)
 }

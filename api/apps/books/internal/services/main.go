@@ -61,6 +61,7 @@ func New(
 	booksSvc := &BookService{
 		logger:       logger,
 		books:        repositories.Books,
+		seriesStore:  repositories.Books,
 		bookFiles:    repositories.BookFiles,
 		objectStore:  objectStore,
 		readingState: repositories.ReadingState,

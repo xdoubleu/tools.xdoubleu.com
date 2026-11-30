@@ -9,6 +9,8 @@ vi.mock('@/hooks/useAuth', () => ({
   useSignIn: vi.fn(),
   useMFAChallenge: vi.fn(),
   usePasskeySignIn: vi.fn(),
+  usePasskeyOffer: vi.fn(),
+  passkeysSupported: vi.fn(),
   passkeySignInSupported: vi.fn(),
   conditionalPasskeyAvailable: vi.fn()
 }))
@@ -18,10 +20,15 @@ import {
   useSignIn,
   useMFAChallenge,
   usePasskeySignIn,
+  usePasskeyOffer,
+  passkeysSupported,
   passkeySignInSupported,
   conditionalPasskeyAvailable
 } from '@/hooks/useAuth'
 
+vi.mock('@/components/auth/PasskeyOffer', () => ({
+  PasskeyOffer: () => <p>passkey offer</p>
+}))
 vi.mock('@/components/today/TodayView', () => ({ default: () => <p>today view</p> }))
 
 const mockUseSettings = vi.mocked(useCurrentUser)
@@ -31,12 +38,16 @@ const mockUseMFAChallenge = vi.mocked(useMFAChallenge)
 const mockUsePasskeySignIn = vi.mocked(usePasskeySignIn)
 const mockPasskeySupported = vi.mocked(passkeySignInSupported)
 const mockConditional = vi.mocked(conditionalPasskeyAvailable)
+const mockUsePasskeyOffer = vi.mocked(usePasskeyOffer)
+const mockPasskeysSupported = vi.mocked(passkeysSupported)
 
 beforeEach(() => {
   vi.clearAllMocks()
   mockUsePasskeySignIn.mockReturnValue(vi.fn())
   mockPasskeySupported.mockReturnValue(false)
   mockConditional.mockResolvedValue(false)
+  mockUsePasskeyOffer.mockReturnValue(vi.fn().mockResolvedValue(false))
+  mockPasskeysSupported.mockReturnValue(false)
 })
 
 describe('HomeClient', () => {
@@ -606,6 +617,81 @@ describe('HomeClient', () => {
         )
       )
       expect(screen.getByLabelText('Email')).toHaveAttribute('autocomplete', 'username webauthn')
+    })
+  })
+
+  describe('passkey offer after password sign-in', () => {
+    const signInWith = async (signInResult: object) => {
+      // @ts-expect-error -- mock returns partial hook response for test purposes
+      mockUseSettings.mockReturnValue({
+        data: undefined,
+        isLoading: false,
+        error: new Error('401')
+      })
+      mockUseSignIn.mockReturnValue(vi.fn().mockResolvedValue(signInResult))
+      render(<HomeClient />)
+      fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'a@b.c' } })
+      fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password123' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    }
+
+    it('shows the offer when the server asks for one', async () => {
+      mockPasskeysSupported.mockReturnValue(true)
+      const offer = vi.fn().mockResolvedValue(true)
+      mockUsePasskeyOffer.mockReturnValue(offer)
+
+      await signInWith({})
+
+      expect(await screen.findByText('passkey offer')).toBeInTheDocument()
+      expect(offer).toHaveBeenCalledTimes(1)
+    })
+
+    it('shows the offer after the MFA step too', async () => {
+      mockPasskeysSupported.mockReturnValue(true)
+      mockUsePasskeyOffer.mockReturnValue(vi.fn().mockResolvedValue(true))
+      mockUseMFAChallenge.mockReturnValue(vi.fn().mockResolvedValue({}))
+
+      await signInWith({ needsMfa: true })
+      fireEvent.change(await screen.findByLabelText('Authenticator code'), {
+        target: { value: '123456' }
+      })
+
+      expect(await screen.findByText('passkey offer')).toBeInTheDocument()
+    })
+
+    it.each([
+      ['declines', vi.fn().mockResolvedValue(false), true],
+      ['fails', vi.fn().mockRejectedValue(new Error('boom')), true],
+      ['is unsupported by the browser', vi.fn().mockResolvedValue(true), false]
+    ])('continues without it when the server %s', async (_name, offer, supported) => {
+      mockPasskeysSupported.mockReturnValue(supported)
+      mockUsePasskeyOffer.mockReturnValue(offer)
+
+      await signInWith({})
+
+      await waitFor(() => expect(mockUseSignIn.mock.results[0].value).toHaveBeenCalled())
+      await waitFor(() => expect(offer).toHaveBeenCalledTimes(supported ? 1 : 0))
+      expect(screen.queryByText('passkey offer')).not.toBeInTheDocument()
+    })
+
+    it('is not asked for after a passkey sign-in', async () => {
+      // @ts-expect-error -- mock returns partial hook response for test purposes
+      mockUseSettings.mockReturnValue({
+        data: undefined,
+        isLoading: false,
+        error: new Error('401')
+      })
+      mockPasskeySupported.mockReturnValue(true)
+      mockPasskeysSupported.mockReturnValue(true)
+      const offer = vi.fn().mockResolvedValue(true)
+      mockUsePasskeyOffer.mockReturnValue(offer)
+      mockUsePasskeySignIn.mockReturnValue(vi.fn().mockResolvedValue(undefined))
+
+      render(<HomeClient />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Sign in with a passkey' }))
+
+      await waitFor(() => expect(mockUsePasskeySignIn.mock.results[0].value).toHaveBeenCalled())
+      expect(offer).not.toHaveBeenCalled()
     })
   })
 })

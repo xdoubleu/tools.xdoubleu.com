@@ -177,6 +177,15 @@ type BookStore interface {
 	UpsertUserBook(ctx context.Context, ub models.UserBook) error
 }
 
+// SeriesStore is the series-entry storage BookService uses.
+type SeriesStore interface {
+	AddSeriesEntry(ctx context.Context, userID string, name string) error
+	DropSeries(ctx context.Context, userID string, name string) error
+	UndoDropSeries(ctx context.Context, userID string, name string) error
+	ListSeriesEntries(ctx context.Context, userID string) ([]models.SeriesEntry, error)
+	ListStartedSeriesNames(ctx context.Context, userID string) ([]string, error)
+}
+
 // BookFileStore is the stored-file storage BookService uses.
 type BookFileStore interface {
 	CountByStorageKey(ctx context.Context, storageKey string) (int64, error)

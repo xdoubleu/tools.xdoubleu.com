@@ -42,9 +42,11 @@ POST /access.v1.AccessService/SetAppAccess: 401, 415
 POST /access.v1.AccessService/SetDisplayName: 401, 415
 POST /access.v1.AccessService/SetRole: 401, 415
 POST /auth.v1.AuthService/: 404, 404
+POST /auth.v1.AuthService/DismissPasskeyOffer: 415, 415
 POST /auth.v1.AuthService/ExchangeToken: 415, 415
 POST /auth.v1.AuthService/ForgotPassword: 415, 415
 POST /auth.v1.AuthService/GetCurrentUser: 415, 415
+POST /auth.v1.AuthService/GetPasskeyOffer: 415, 415
 POST /auth.v1.AuthService/ListPasskeys: 415, 415
 POST /auth.v1.AuthService/MFAChallenge: 415, 415
 POST /auth.v1.AuthService/MFAEnroll: 415, 415
@@ -57,14 +59,19 @@ POST /auth.v1.AuthService/PasskeySignInBegin: 415, 415
 POST /auth.v1.AuthService/PasskeySignInFinish: 415, 415
 POST /auth.v1.AuthService/RecordAppOpen: 415, 415
 POST /auth.v1.AuthService/RedeemPasskeyRecovery: 415, 415
+POST /auth.v1.AuthService/RedeemSignUp: 415, 415
 POST /auth.v1.AuthService/RegenerateRecoveryCodes: 415, 415
 POST /auth.v1.AuthService/RemovePasskey: 415, 415
+POST /auth.v1.AuthService/RemovePassword: 415, 415
 POST /auth.v1.AuthService/RenamePasskey: 415, 415
 POST /auth.v1.AuthService/RequestPasskeyRecovery: 415, 415
+POST /auth.v1.AuthService/RequestSignUp: 415, 415
 POST /auth.v1.AuthService/ResetPassword: 415, 415
 POST /auth.v1.AuthService/SetTabPins: 415, 415
 POST /auth.v1.AuthService/SignIn: 415, 415
 POST /auth.v1.AuthService/SignOut: 415, 415
+POST /auth.v1.AuthService/SignUpBegin: 415, 415
+POST /auth.v1.AuthService/SignUpFinish: 415, 415
 POST /auth.v1.AuthService/UpdatePassword: 415, 415
 POST /books.v1.BookFilesService/: 401, 403
 POST /books.v1.BookFilesService/CreateBookUpload: 401, 403
@@ -96,10 +103,12 @@ POST /books.v1.KoboService/ListKoboStoreBooks: 401, 403
 POST /books.v1.KoboService/RegisterKoboDevice: 401, 403
 POST /books.v1.KoboService/SetKoboDeviceLogging: 401, 403
 POST /books.v1.LibraryService/: 401, 403
+POST /books.v1.LibraryService/AddSeries: 401, 403
 POST /books.v1.LibraryService/CreateBook: 401, 403
 POST /books.v1.LibraryService/CreateShelf: 401, 403
 POST /books.v1.LibraryService/DeleteShelf: 401, 403
 POST /books.v1.LibraryService/DeleteTag: 401, 403
+POST /books.v1.LibraryService/DropSeries: 401, 403
 POST /books.v1.LibraryService/GetBookContent: 401, 403
 POST /books.v1.LibraryService/GetBooksProgress: 401, 403
 POST /books.v1.LibraryService/GetExternalBook: 401, 403
@@ -107,6 +116,7 @@ POST /books.v1.LibraryService/GetLibrary: 401, 403
 POST /books.v1.LibraryService/GetPhysicalCopy: 401, 403
 POST /books.v1.LibraryService/GetReadingState: 401, 403
 POST /books.v1.LibraryService/GetSeries: 401, 403
+POST /books.v1.LibraryService/ListSeries: 401, 403
 POST /books.v1.LibraryService/RemoveBook: 401, 403
 POST /books.v1.LibraryService/RenameShelf: 401, 403
 POST /books.v1.LibraryService/RenameTag: 401, 403
@@ -115,6 +125,7 @@ POST /books.v1.LibraryService/SearchLibrary: 401, 403
 POST /books.v1.LibraryService/SetBookTag: 401, 403
 POST /books.v1.LibraryService/ToggleTag: 401, 403
 POST /books.v1.LibraryService/TranslateReadingPosition: 401, 403
+POST /books.v1.LibraryService/UndoDropSeries: 401, 403
 POST /books.v1.LibraryService/UpdateBookStatus: 401, 403
 POST /books.v1.LibraryService/UpdateFinishedAt: 401, 403
 POST /books.v1.LibraryService/UpdatePhysicalCopy: 401, 403
@@ -133,6 +144,7 @@ POST /dashboard.v1.PublicReadingDashboardService/: 404, 404
 POST /dashboard.v1.PublicReadingDashboardService/GetSharedBooksProgress: 415, 415
 POST /dashboard.v1.PublicReadingDashboardService/GetSharedFeedsSummary: 415, 415
 POST /dashboard.v1.PublicReadingDashboardService/GetSharedLibrary: 415, 415
+POST /dashboard.v1.PublicReadingDashboardService/GetSharedSeries: 415, 415
 POST /dashboard.v1.TodayService/: 401, 404
 POST /dashboard.v1.TodayService/GetToday: 401, 415
 POST /factory.v1.AgentAccountService/: 401, 404
@@ -144,6 +156,8 @@ POST /factory.v1.AgentAccountService/RevokeAgentAccount: 401, 415
 POST /factory.v1.AgentAccountService/RotateAgentAccountSecret: 401, 415
 POST /factory.v1.ChatService/: 401, 403
 POST /factory.v1.ChatService/AnswerChat: 401, 403
+POST /factory.v1.ChatService/AttachChatRepo: 401, 403
+POST /factory.v1.ChatService/HandOffChat: 401, 403
 POST /factory.v1.ChatService/ListChats: 401, 403
 POST /factory.v1.ChatService/SendChatMessage: 401, 403
 POST /factory.v1.ChatService/StartChat: 401, 403
@@ -153,6 +167,8 @@ POST /factory.v1.RepoService/: 401, 403
 POST /factory.v1.RepoService/CreateRepo: 401, 403
 POST /factory.v1.RepoService/ListRepos: 401, 403
 POST /factory.v1.RepoService/UpdateRepo: 401, 403
+POST /factory.v1.ReportService/: 401, 404
+POST /factory.v1.ReportService/ReportProblem: 401, 415
 POST /factory.v1.RunnerAdminService/: 401, 403
 POST /factory.v1.RunnerAdminService/CreateRunner: 401, 403
 POST /factory.v1.RunnerAdminService/ListRunners: 401, 403
@@ -167,6 +183,7 @@ POST /factory.v1.RunnerService/EndChat: 415, 415
 POST /factory.v1.RunnerService/GetPushToken: 415, 415
 POST /factory.v1.RunnerService/Heartbeat: 415, 415
 POST /factory.v1.RunnerService/ListFinishedTasks: 415, 415
+POST /factory.v1.RunnerService/ListStoppedChats: 415, 415
 POST /factory.v1.RunnerService/Pair: 415, 415
 POST /factory.v1.TaskService/: 401, 403
 POST /factory.v1.TaskService/AddComment: 401, 403
@@ -220,6 +237,7 @@ POST /games.v1.GamesService/GetSteamGame: 401, 403
 POST /games.v1.GamesService/GetWishlist: 401, 403
 POST /games.v1.GamesService/RefreshSteamGame: 401, 403
 POST /games.v1.GamesService/SaveIntegrations: 401, 403
+POST /games.v1.GamesService/SetGameCoOp: 401, 403
 POST /games.v1.GamesService/SetGameFavourite: 401, 403
 POST /games/api/progress/steam/refresh: 401, 403
 POST /learningpaths.v1.LearningPathsService/: 401, 403
@@ -333,6 +351,26 @@ POST /taste.v1.TasteService/SearchShows: 401, 403
 POST /taste.v1.TasteService/SetEmailNewPicks: 401, 403
 POST /taste.v1.TasteService/SetFeedback: 401, 403
 POST /taste.v1.TasteService/SetSaved: 401, 403
+POST /todos.v1.TodosService/: 401, 403
+POST /todos.v1.TodosService/CreateLabel: 401, 403
+POST /todos.v1.TodosService/CreateProject: 401, 403
+POST /todos.v1.TodosService/CreateSubtask: 401, 403
+POST /todos.v1.TodosService/CreateTask: 401, 403
+POST /todos.v1.TodosService/DeleteLabel: 401, 403
+POST /todos.v1.TodosService/DeleteProject: 401, 403
+POST /todos.v1.TodosService/DeleteSubtask: 401, 403
+POST /todos.v1.TodosService/DeleteTask: 401, 403
+POST /todos.v1.TodosService/GetTask: 401, 403
+POST /todos.v1.TodosService/ListLabels: 401, 403
+POST /todos.v1.TodosService/ListProjects: 401, 403
+POST /todos.v1.TodosService/ListTasks: 401, 403
+POST /todos.v1.TodosService/ParseQuickAdd: 401, 403
+POST /todos.v1.TodosService/QuickAdd: 401, 403
+POST /todos.v1.TodosService/SetTaskDone: 401, 403
+POST /todos.v1.TodosService/UpdateLabel: 401, 403
+POST /todos.v1.TodosService/UpdateProject: 401, 403
+POST /todos.v1.TodosService/UpdateSubtask: 401, 403
+POST /todos.v1.TodosService/UpdateTask: 401, 403
 POST /trains.v1.TrainService/: 401, 403
 POST /trains.v1.TrainService/CreateSavedCommute: 401, 403
 POST /trains.v1.TrainService/DeleteSavedCommute: 401, 403
@@ -430,6 +468,13 @@ taste_list_events
 taste_list_favourite_shows
 taste_list_recommendations
 taste_remove_favourite_show
+todos_add_task
+todos_complete_task
+todos_get_task
+todos_list_labels
+todos_list_projects
+todos_list_tasks
+todos_update_task
 trains_get_irail_diagnostic
 trains_get_journey_detail
 trains_search_journeys

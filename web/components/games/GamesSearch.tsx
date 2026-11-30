@@ -1,6 +1,8 @@
 import { useId, useState } from 'react'
 import { Link } from '@/components/ui/link'
 import { useSteam } from '@/hooks/useGames'
+import { useCurrentHref } from '@/hooks/navigation'
+import { withFrom } from '@/lib/origin'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,6 +18,7 @@ export default function GamesSearch({ className }: GamesSearchProps) {
   const [query, setQuery] = useState('')
   const inputId = useId()
   const { data } = useSteam()
+  const current = useCurrentHref()
 
   const steam = data?.steam
   const q = query.trim().toLowerCase()
@@ -48,7 +51,7 @@ export default function GamesSearch({ className }: GamesSearchProps) {
             {results.map((game) => (
               <li key={game.id}>
                 <Link
-                  href={`/games/${game.id}`}
+                  href={withFrom(`/games/${game.id}`, current)}
                   onClick={() => setQuery('')}
                   className={cn(
                     'flex min-h-11 w-full items-center gap-2 rounded-lg px-4 py-2 text-left text-sm text-fg sm:min-h-0',

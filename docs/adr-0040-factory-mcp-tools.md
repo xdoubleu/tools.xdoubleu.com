@@ -29,6 +29,8 @@ the opposite of what the board needs.
   200). The events have credential values removed, and the owner accepts that code and
   file contents of the job's repo reach agents with factory read access. The full log
   (`ListJobEvents`) stays browser-only. A job's own account reads only its own task's jobs.
+- `factory_job_stats(days)` (read) gives the daily retro numbers: per-phase p50/p90, a
+  per-day first-CI-green trend and the PRs whose first settled CI run was red.
 - `factory_update_task` edits title, body, priority and labels but never the
   column. It edits a task in any column, Ready included: a job runs the text
   snapshotted at the Ready move, so an edit reaches it only on the next run. `factory_move_tasks` moves many tasks and returns

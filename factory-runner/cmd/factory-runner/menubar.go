@@ -26,6 +26,10 @@ type menuInfo struct {
 	// first pointing the runner at server when it is not empty.
 	Server func() string
 	Pair   func(ctx context.Context, code, server string) error
+	// MCPNeedingSignIn names the device's MCP servers jobs run without for want of a
+	// sign-in; SignInMCP runs the browser sign-in for one.
+	MCPNeedingSignIn func() []string
+	SignInMCP        func(ctx context.Context, name string) error
 }
 
 // menuFunc runs work beside the menu bar icon and returns work's error. It ends

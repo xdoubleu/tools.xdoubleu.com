@@ -32,7 +32,7 @@ func clearLimits(t *testing.T) {
 	// The jobs a limit requeued would otherwise be claimed by the next test.
 	_, err = testDB.Exec(context.Background(),
 		`DELETE FROM factory.jobs WHERE status = 'queued' AND created_by = $1`,
-		"system:factory")
+		"system:limit-requeue")
 	require.NoError(t, err)
 }
 
