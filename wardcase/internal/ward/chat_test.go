@@ -674,3 +674,31 @@ func TestTheChatSkipsAHarnessOnTheExhaustedProvider(t *testing.T) {
 	assert.Equal(t, ward.Codex, limit.Next)
 	assert.Equal(t, "OpenRouter is out of credits", limit.Message)
 }
+
+func TestCommittingAClosedChatKeepsItsChangesOnItsBranch(t *testing.T) {
+	sf, _ := chatFixture(t)
+	ctx := context.Background()
+	chat, err := sf.f.r.OpenChat(ctx, chatRequest(sf, newEvents()))
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(
+		filepath.Join(chat.Path(), "work.txt"), []byte("x"), 0o600))
+	left, removed := chat.Close(ctx)
+	require.False(t, removed)
+	require.Equal(t, 1, left.Uncommitted)
+
+	head, err := sf.f.r.Commit(ctx, chat.Path(), "Chat work")
+	require.NoError(t, err)
+	require.NotEmpty(t, head)
+	next, err := sf.f.r.Commit(ctx, chat.Path(), "Chat work")
+	require.NoError(t, err)
+	assert.Equal(t, head, next, "a clean worktree is left alone")
+	again, err := sf.f.r.Commit(ctx, chat.Path(), "again")
+	require.NoError(t, err)
+	assert.Equal(t, next, again)
+	status, err := sf.f.r.Git(ctx, chat.Path(), "status", "--porcelain")
+	require.NoError(t, err)
+	assert.Empty(t, strings.TrimSpace(status), "the change is committed")
+
+	_, err = sf.f.r.Commit(ctx, filepath.Join(chat.Path(), "gone"), "x")
+	require.Error(t, err)
+}

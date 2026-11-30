@@ -229,6 +229,9 @@ type JobRunner struct {
 	// DiscardChat removes a closed chat's worktree; nil means wardcase's. Tests
 	// replace it.
 	DiscardChat func(ctx context.Context, path string) error
+	// CommitChat commits a handed-off chat's leftovers to its branch and returns the
+	// head; nil means wardcase's. Tests replace it.
+	CommitChat func(ctx context.Context, path, message string) (string, error)
 	// ChatOrder is the harnesses a chat may move to at a usage limit, in turn.
 	ChatOrder []string
 	// Activity, when set, holds the Mac awake and blocks self-update while a job runs.
@@ -960,9 +963,10 @@ func (r *JobRunner) invocation(
 }
 
 // prepareClone makes the job's clone: the task's existing branch when it was
-// pushed, else the work an earlier job left in a clone on this Mac, else a new
-// branch off the base. It also returns the commit an existing branch began at ("" for
-// a new one or a taken-over clone), where the host's checks start.
+// pushed, else a handed-off chat's branch on this Mac, else the work an earlier job
+// left in a clone on this Mac, else a new branch off the base. It also returns the
+// commit an existing branch began at ("" for a new one or a taken-over clone),
+// where the host's checks start.
 func (r *JobRunner) prepareClone(
 	ctx context.Context,
 	job *ClaimedJob,
@@ -981,6 +985,15 @@ func (r *JobRunner) prepareClone(
 	}
 	if found {
 		return tip, nil
+	}
+	if job.LocalBranch {
+		local, localErr := r.cloneLocal(ctx, job, cloneDir)
+		if localErr != nil {
+			return "", fmt.Errorf("continue the chat's branch %s: %w", job.Branch, localErr)
+		}
+		if local {
+			return "", nil
+		}
 	}
 	if r.takeStranded(job, cloneDir, kept) == nil {
 		dirs.note, dirs.taken = noteFromMac, true

@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { ConnectError, Code } from '@connectrpc/connect'
 
 const mockUseCurrentUser = vi.fn()
+const mockUsePasskeys = vi.fn()
 const mockUpdatePassword = vi.fn()
 const mockMFAEnroll = vi.fn()
 const mockMFAEnrollVerify = vi.fn()
@@ -13,6 +14,7 @@ vi.mock('swr', () => ({ mutate: (...args: unknown[]) => mockMutate(...args) }))
 
 vi.mock('@/hooks/useAuth', () => ({
   useCurrentUser: () => mockUseCurrentUser(),
+  usePasskeys: () => mockUsePasskeys(),
   useUpdatePassword: () => mockUpdatePassword,
   useMFAEnroll: () => mockMFAEnroll,
   useMFAEnrollVerify: () => mockMFAEnrollVerify,
@@ -23,6 +25,7 @@ vi.mock('@/hooks/useAuth', () => ({
 
 vi.mock('@/components/settings/PasskeyBanner', () => ({ PasskeyBanner: () => null }))
 vi.mock('@/components/settings/PasskeysSection', () => ({ PasskeysSection: () => null }))
+vi.mock('@/components/settings/PasswordSection', () => ({ PasswordSection: () => null }))
 
 vi.mock('@/lib/env', () => ({ getRelease: vi.fn(() => '') }))
 
@@ -35,6 +38,7 @@ const confirmInDialog = (name: string) =>
 describe('SettingsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockUsePasskeys.mockReturnValue({ data: { passkeys: [], hasPassword: true } })
     mockUseCurrentUser.mockReturnValue({
       data: { role: 'user', appAccess: [], hasMfa: false, displayName: 'Alice' },
       isLoading: false
@@ -50,6 +54,13 @@ describe('SettingsPage', () => {
     vi.mocked(getRelease).mockReturnValue('')
     render(<SettingsPage />)
     expect(screen.queryByText(/^Release /)).not.toBeInTheDocument()
+  })
+
+  it('hides the password and two-factor sections for a passwordless account', () => {
+    mockUsePasskeys.mockReturnValue({ data: { passkeys: [{ id: 'p1' }], hasPassword: false } })
+    render(<SettingsPage />)
+    expect(screen.queryByText('Change password')).not.toBeInTheDocument()
+    expect(screen.queryByText('Two-factor authentication')).not.toBeInTheDocument()
   })
 
   it('needs a full six-digit code to verify MFA, and cancels back to the start', async () => {

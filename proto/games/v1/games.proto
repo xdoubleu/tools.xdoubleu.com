@@ -15,6 +15,8 @@ message Game {
   string image_url = 7;
   string last_synced_at = 8;
   bool favourite = 9;
+  // Played only with others; user-set.
+  bool co_op = 13;
 }
 
 message Achievement {
@@ -113,6 +115,12 @@ message SetGameFavouriteRequest {
 }
 message SetGameFavouriteResponse { Game game = 1; }
 
+message SetGameCoOpRequest {
+  int32 game_id = 1;
+  bool co_op = 2;
+}
+message SetGameCoOpResponse { Game game = 1; }
+
 service GamesService {
   rpc GetSteam(GetSteamRequest) returns (GetSteamResponse);
   rpc GetSteamGame(GetSteamGameRequest) returns (GetSteamGameResponse);
@@ -123,4 +131,5 @@ service GamesService {
   rpc GetIntegrations(GetIntegrationsRequest) returns (GetIntegrationsResponse);
   rpc SaveIntegrations(SaveIntegrationsRequest) returns (SaveIntegrationsResponse);
   rpc SetGameFavourite(SetGameFavouriteRequest) returns (SetGameFavouriteResponse);
+  rpc SetGameCoOp(SetGameCoOpRequest) returns (SetGameCoOpResponse);
 }

@@ -19,6 +19,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { ErrorState, LoadingState } from '@/components/ui/states'
 import GamesStatsPanel from '@/components/games/GamesStatsPanel'
 import GameFavouriteButton from '@/components/games/GameFavouriteButton'
+import GameCoOpToggle from '@/components/games/GameCoOpToggle'
 import { GameAchievements, countAchieved } from '@/components/games/SteamGameDetail'
 import { formatDateTime } from '@/lib/dates'
 import { formatPercent } from '@/lib/format'
@@ -117,6 +118,7 @@ export default function SteamGameClient({ id }: { id: string }) {
         favourite={<GameFavouriteButton game={game} className="text-2xl" />}
         actions={
           <>
+            <GameCoOpToggle game={game} />
             <Button variant="secondary" onClick={() => void refetch()} disabled={isRefetching}>
               {isRefetching ? 'Refreshing…' : 'Refresh'}
             </Button>
