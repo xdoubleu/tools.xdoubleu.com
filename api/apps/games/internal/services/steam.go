@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"sync"
 	"time"
 
@@ -155,7 +156,7 @@ func (service *SteamService) buildGamesMap(
 			ID:             g.AppID,
 			Name:           g.Name,
 			Playtime:       g.PlaytimeForever,
-			CompletionRate: "0.00",
+			CompletionRate: zeroRate,
 			Contribution:   "0.0000",
 			IsDelisted:     false,
 			// set by markCompletionAverageMembership before persisting
@@ -502,6 +503,38 @@ func (service *SteamService) GetAveragedGames(
 	userID string,
 ) ([]models.Game, error) {
 	return service.steam.GetAveragedGames(ctx, userID)
+}
+
+// GetRealCompletionRate averages every averaged game that has achievements,
+// not-started games counting as 0%.
+func (service *SteamService) GetRealCompletionRate(
+	ctx context.Context,
+	userID string,
+) (string, error) {
+	games, err := service.steam.GetAveragedGamesWithAchievements(ctx, userID)
+	if err != nil {
+		return "", err
+	}
+	return realCompletionRate(games), nil
+}
+
+const (
+	zeroRate     = "0.00"
+	percentScale = 100.0
+)
+
+func realCompletionRate(games []models.Game) string {
+	if len(games) == 0 {
+		return zeroRate
+	}
+	sum := 0.0
+	for _, game := range games {
+		rate, err := strconv.ParseFloat(game.CompletionRate, 64)
+		if err == nil {
+			sum += rate / percentScale
+		}
+	}
+	return models.CalculateAvgCompletionRate(sum, len(games))
 }
 
 // GetDelisted returns the games Steam no longer lists in the user's library.

@@ -296,9 +296,13 @@ func (t *mcpTools) listTasks(
 	if err != nil {
 		return nil, present.MapError(err)
 	}
+	limited := ""
+	if board.LimitedUntil != nil {
+		limited = board.LimitedUntil.UTC().Format(time.RFC3339)
+	}
 	return &factoryv1.ListTasksResponse{
 		Tasks: t.present.Tasks(ctx, board.Tasks), PickupPaused: board.PickupPaused,
-		ClaudeLimitedUntil: "", QueueStalled: board.QueueStalled,
+		ClaudeLimitedUntil: limited, QueueStalled: board.QueueStalled,
 		LingeringPullRequests: int32(board.LingeringGate), //nolint:gosec // a small count
 	}, nil
 }

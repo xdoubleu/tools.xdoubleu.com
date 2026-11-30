@@ -125,6 +125,10 @@ export const swrKeys = {
   todosLabels: '/todos/labels',
   todosParse: (text: string, today: string) => ['/todos/parse', text, today] as const,
 
+  polls: '/polls',
+  poll: (id: string) => `/polls/${id}`,
+  sharedPoll: (token: string) => ['/polls/shared', token] as const,
+
   factoryTasks: '/factory/tasks',
   factoryRepos: '/factory/repos',
   factoryRunners: '/factory/runners',

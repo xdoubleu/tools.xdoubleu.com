@@ -159,6 +159,7 @@ export default function GamesLibrary() {
             <>
               <p className="mb-4 text-muted text-sm">
                 Total backlog: {steam.totalBacklog} games &mdash; Current rate: {steam.currentRate}
+                &mdash; Real rate: {steam.realRate}
               </p>
               {visible.map((g) => (
                 <GameGroup

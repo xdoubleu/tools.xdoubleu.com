@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
+	"tools.xdoubleu.com/internal/models"
 )
 
 // completeLimited ends a job the way a runner does when the Claude limit stopped it.
@@ -177,7 +178,7 @@ func TestSlackStaysQuietWhenClaudesLimitStopsAJob(t *testing.T) {
 	assert.Empty(t, slack.texts)
 }
 
-func TestAClaudeLimitInForceHoldsBackAutoPickupOfAClaudeTask(t *testing.T) {
+func TestAClaudeLimitQueuesReadyWorkButAClaudeRunnerCannotClaimIt(t *testing.T) {
 	env := limitedBoard(t)
 	first := env.newTask(t, "hits the limit")
 	env.run(t, first.Id)
@@ -195,13 +196,55 @@ func TestAClaudeLimitInForceHoldsBackAutoPickupOfAClaudeTask(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Nil(t, env.claim(t), "a Claude job would only hit the same limit")
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY,
-		env.task(t, second.Id).Task.Status, "it waits, it is not parked")
+	queued := env.task(t, second.Id).Jobs
+	require.Len(t, queued, 1, "pickup is not held back by the limit")
+	assert.Equal(t, factoryv1.JobStatus_JOB_STATUS_QUEUED, queued[0].Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS,
+		env.task(t, second.Id).Task.Status, "it waits in the queue, not parked")
 
 	clearLimits(t)
 	picked := env.claim(t)
 	require.NotNil(t, picked, "once the limit has lifted it is picked up")
 	assert.Equal(t, second.Id, picked.TaskId)
+}
+
+func TestAClaudeLimitDoesNotHoldPickupForAnOpenCodeRunner(t *testing.T) {
+	env := limitedBoard(t)
+	autoPickup(t, true)
+	first := env.newTask(t, "hits the limit")
+	env.run(t, first.Id)
+	completeLimited(t, env, env.claim(t).Id,
+		time.Now().Add(2*time.Hour).UTC().Format(time.RFC3339), false)
+
+	second := env.newTask(t, "queued while Claude is limited")
+	env.ready(t, second.Id)
+
+	resp, err := env.runner.ClaimJob(bearer(env.token),
+		&factoryv1.ClaimJobRequest{
+			MaxJobs: 2, Harness: factoryv1.Harness_HARNESS_OPENCODE,
+			Model: "vendor/model",
+		})
+	require.NoError(t, err)
+	next := resp.Job
+	require.NotNil(t, next, "OpenCode is not blocked by the Claude limit")
+	assert.Equal(t, first.Id, next.TaskId, "it takes the continuation")
+
+	queued := env.task(t, second.Id).Jobs
+	require.Len(t, queued, 1, "auto pickup ran under the limit")
+	assert.Equal(t, factoryv1.JobStatus_JOB_STATUS_QUEUED, queued[0].Status)
+}
+
+func TestMCPListTasksShowsTheClaudeLimit(t *testing.T) {
+	env := limitedBoard(t)
+	task := env.newTask(t, "shows the limit")
+	env.run(t, task.Id)
+	resets := time.Now().Add(3 * time.Hour).UTC().Truncate(time.Second)
+	completeLimited(t, env, env.claim(t).Id, resets.Format(time.RFC3339), false)
+
+	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	out, err := callTool(t, session, "factory_list_tasks", map[string]any{})
+	require.NoError(t, err)
+	assert.Equal(t, resets.Format(time.RFC3339), str(t, out, "claudeLimitedUntil"))
 }
 
 // liftLimit makes the task's limits already past, without clearing them.

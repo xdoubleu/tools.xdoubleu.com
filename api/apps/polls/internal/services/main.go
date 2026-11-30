@@ -41,8 +41,16 @@ func invalid(format string, args ...any) error {
 // ownerID and report another user's rows as database.ErrResourceNotFound.
 type Repository interface {
 	CreatePoll(
-		ctx context.Context, ownerID, title, token string, startTimes []time.Time,
+		ctx context.Context,
+		ownerID, title, token string,
+		hideParticipants bool,
+		closesAt *time.Time,
+		startTimes []time.Time,
 	) (models.Poll, error)
+	SetDeadline(
+		ctx context.Context, ownerID string, id uuid.UUID, closesAt *time.Time,
+	) error
+	ClosePoll(ctx context.Context, ownerID string, id uuid.UUID) error
 	ListPolls(ctx context.Context, ownerID string) ([]models.Poll, error)
 	GetPoll(ctx context.Context, ownerID string, id uuid.UUID) (models.Poll, error)
 	GetPollByToken(ctx context.Context, token string) (models.Poll, error)
@@ -72,10 +80,17 @@ func New(repo Repository, authService auth.Service) *Services {
 
 type PollsService struct {
 	repo Repository
+	now  func() time.Time
 }
 
 func NewPollsService(repo Repository) *PollsService {
-	return &PollsService{repo: repo}
+	return &PollsService{repo: repo, now: time.Now}
+}
+
+// IsClosed reports whether the poll refuses votes now. The deadline is checked
+// on read, so no job has to close polls.
+func (s *PollsService) IsClosed(p models.Poll) bool {
+	return p.IsClosed(s.now())
 }
 
 // randomToken is 256 random bits, URL-safe.
@@ -103,13 +118,18 @@ func validText(field, s string, limit int) (string, error) {
 	return s, nil
 }
 
-// CreatePoll makes a poll with a fresh share token. Options are start times;
-// duplicates are rejected.
+// CreatePoll makes a poll with a fresh share token and an optional deadline.
+// Options are start times; duplicates are rejected.
 func (s *PollsService) CreatePoll(
 	ctx context.Context,
 	ownerID, title string,
+	hideParticipants bool,
+	closesAt *time.Time,
 	startTimes []time.Time,
 ) (models.Poll, error) {
+	if closesAt != nil && !closesAt.After(s.now()) {
+		return models.Poll{}, invalid("the deadline must be in the future")
+	}
 	title, err := validText("title", title, maxTitleRunes)
 	if err != nil {
 		return models.Poll{}, err
@@ -131,7 +151,9 @@ func (s *PollsService) CreatePoll(
 	if err != nil {
 		return models.Poll{}, err
 	}
-	return s.repo.CreatePoll(ctx, ownerID, title, token, startTimes)
+	return s.repo.CreatePoll(
+		ctx, ownerID, title, token, hideParticipants, closesAt, startTimes,
+	)
 }
 
 func (s *PollsService) ListPolls(
@@ -146,6 +168,35 @@ func (s *PollsService) GetPoll(
 	ownerID string,
 	id uuid.UUID,
 ) (models.Poll, error) {
+	return s.repo.GetPoll(ctx, ownerID, id)
+}
+
+// SetDeadline changes the owner's poll deadline; nil removes it. A poll the
+// owner closed by hand stays closed.
+func (s *PollsService) SetDeadline(
+	ctx context.Context,
+	ownerID string,
+	id uuid.UUID,
+	closesAt *time.Time,
+) (models.Poll, error) {
+	if closesAt != nil && !closesAt.After(s.now()) {
+		return models.Poll{}, invalid("the deadline must be in the future")
+	}
+	if err := s.repo.SetDeadline(ctx, ownerID, id, closesAt); err != nil {
+		return models.Poll{}, err
+	}
+	return s.repo.GetPoll(ctx, ownerID, id)
+}
+
+// ClosePoll closes the owner's poll now.
+func (s *PollsService) ClosePoll(
+	ctx context.Context,
+	ownerID string,
+	id uuid.UUID,
+) (models.Poll, error) {
+	if err := s.repo.ClosePoll(ctx, ownerID, id); err != nil {
+		return models.Poll{}, err
+	}
 	return s.repo.GetPoll(ctx, ownerID, id)
 }
 
@@ -171,6 +222,9 @@ func (s *PollsService) CastVote(
 	poll, err := s.repo.GetPollByToken(ctx, token)
 	if err != nil {
 		return models.Vote{}, "", err
+	}
+	if s.IsClosed(poll) {
+		return models.Vote{}, "", models.ErrPollClosed
 	}
 	if err = checkAnswers(poll, answers); err != nil {
 		return models.Vote{}, "", err
@@ -208,6 +262,9 @@ func (s *PollsService) UpdateVote(
 	poll, err := s.repo.GetPollByToken(ctx, token)
 	if err != nil {
 		return models.Vote{}, err
+	}
+	if s.IsClosed(poll) {
+		return models.Vote{}, models.ErrPollClosed
 	}
 	if err = checkAnswers(poll, answers); err != nil {
 		return models.Vote{}, err

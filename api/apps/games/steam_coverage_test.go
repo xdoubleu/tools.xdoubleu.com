@@ -277,3 +277,37 @@ func (mockEmptyAchievementsSteamClient) GetArchivedAchievements(
 ) (map[string]bool, error) {
 	return map[string]bool{}, nil
 }
+
+// TestGetRealCompletionRate_CountsNotStarted: a not-started game with
+// achievements pulls the real rate down; one without achievements is ignored.
+func TestGetRealCompletionRate_CountsNotStarted(t *testing.T) {
+	ctx := context.Background()
+	const isolatedUser = "real-rate-test-user"
+
+	t.Cleanup(func() {
+		_, _ = testDB.Exec(ctx,
+			`DELETE FROM games.steam_achievements WHERE user_id = $1`, isolatedUser)
+		_, _ = testDB.Exec(ctx,
+			`DELETE FROM games.steam_games WHERE user_id = $1`, isolatedUser)
+	})
+
+	_, err := testDB.Exec(ctx, `
+		INSERT INTO games.steam_games (id, user_id, name, completion_rate,
+		                               in_completion_average)
+		VALUES (1, $1, 'done', '100.00', true),
+		       (2, $1, 'not started', '0.00', true),
+		       (3, $1, 'no achievements', '0.00', true),
+		       (4, $1, 'delisted', '0.00', false)`, isolatedUser)
+	require.NoError(t, err)
+	_, err = testDB.Exec(ctx, `
+		INSERT INTO games.steam_achievements (name, user_id, game_id, achieved)
+		VALUES ('a', $1, 1, true), ('a', $1, 2, false), ('a', $1, 4, false)`,
+		isolatedUser)
+	require.NoError(t, err)
+
+	rate, err := testApp.TestSeeds().Services.Steam.GetRealCompletionRate(
+		ctx, isolatedUser,
+	)
+	require.NoError(t, err)
+	assert.Equal(t, "50.00", rate)
+}
