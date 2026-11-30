@@ -19,6 +19,15 @@ touched() { grep -q "^$1/" <<<"$files"; }
 declare -A res
 rd=$(mktemp -d)
 trap 'rm -rf "$rd"' EXIT
+# Passed gates are cached per working-tree hash in the git dir, so a rerun after
+# a killed run (the shell caps a command at 600s) skips them and resumes.
+tree=$(
+	idx=$(mktemp -u)
+	GIT_INDEX_FILE=$idx git read-tree HEAD 2>/dev/null && GIT_INDEX_FILE=$idx git add -A >/dev/null 2>&1 &&
+		GIT_INDEX_FILE=$idx git write-tree 2>/dev/null
+	rm -f "$idx"
+)
+cache=$(git rev-parse --absolute-git-dir)/factory-finish-cache
 exec 3>&2 # live progress markers; gate output itself is buffered per group
 started=$SECONDS
 # The sandbox host's file table is shared and occasionally exhausted, failing a
@@ -34,6 +43,15 @@ fd_holders() {
 run() { # run <gate> <dir> <cmd...>; records "gate result seconds" in $rd/results
 	local gate=$1 dir=$2 out attempt t0=$SECONDS result=fail
 	shift 2
+	local key=""
+	if [ -n "$tree" ]; then
+		key=$cache/$(printf '%s\0' "$tree" "$gate" "$dir" "$@" | sha1sum | cut -d' ' -f1)
+		if [ -e "$key" ]; then
+			echo "$gate pass 0" >>"$rd/results"
+			echo "== $gate: $dir: pass (cached for this tree)" >&3
+			return
+		fi
+	fi
 	out=$(mktemp)
 	for attempt in 1 2 3; do
 		echo "== $gate: $dir: $*" >&2
@@ -48,6 +66,7 @@ run() { # run <gate> <dir> <cmd...>; records "gate result seconds" in $rd/result
 		sleep "${FACTORY_FINISH_RETRY_SLEEP:-30}"
 	done
 	rm -f "$out"
+	[ "$result" = pass ] && [ -n "$key" ] && mkdir -p "$cache" && : >"$key"
 	echo "$gate $result $((SECONDS - t0))" >>"$rd/results"
 	echo "== $gate: $dir: $result in $((SECONDS - t0))s" >&3
 }
