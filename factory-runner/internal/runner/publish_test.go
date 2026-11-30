@@ -356,7 +356,7 @@ func TestScrubRemovesTheTokenAndItsBasicAuthForm(t *testing.T) {
 
 func TestPullRequestTextTakesTheTitleFromTheFirstLine(t *testing.T) {
 	job := &runner.ClaimedJob{
-		Routine: "", ChatID: "", RepoID: "",
+		Routine: "", ChatID: "", LocalBranch: false, RepoID: "",
 		ID: "job-1", TaskID: "task-1", Branch: "agent/x",
 		RepoOwner: "", RepoName: "", DefaultBranch: "", Prompt: "", TimeLimitMinutes: 0,
 		MCPClientID: "", MCPClientSecret: "",
@@ -726,7 +726,7 @@ func TestAStoppedRunnerDoesNotWaitOutItsRetries(t *testing.T) {
 
 func TestAPullRequestTitleLabelWinsWhereverItIs(t *testing.T) {
 	job := &runner.ClaimedJob{
-		Routine: "", ChatID: "", RepoID: "",
+		Routine: "", ChatID: "", LocalBranch: false, RepoID: "",
 		ID: "j", TaskID: "t", Branch: "agent/x", RepoOwner: "", RepoName: "",
 		DefaultBranch: "", Prompt: "",
 		TimeLimitMinutes: 0, MCPClientID: "", MCPClientSecret: "",
@@ -767,7 +767,7 @@ func TestMentionsAndClosingKeywordsInAgentTextAreDefused(t *testing.T) {
 
 	// And it reaches the pull request's body.
 	job := &runner.ClaimedJob{
-		Routine: "", ChatID: "", RepoID: "",
+		Routine: "", ChatID: "", LocalBranch: false, RepoID: "",
 		ID: "j", TaskID: "t", Branch: "agent/x", RepoOwner: "", RepoName: "",
 		DefaultBranch: "", Prompt: "",
 		TimeLimitMinutes: 0, MCPClientID: "", MCPClientSecret: "",
