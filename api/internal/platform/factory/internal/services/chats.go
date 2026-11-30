@@ -449,6 +449,7 @@ func (s *ChatService) handOffTask(
 			UpdatedAt: time.Time{}, CommentCount: 0, PRURL: "", PRState: "", PRCI: "",
 			PRReview: "", PRMergeable: "", PickupApproved: false, PickupBlocked: "",
 			MergeSHA: "", Deploy: "", DeployReason: "", Wait: nil,
+			Signals: nil,
 		}, actor)
 	}
 	task, err := s.tasks.Get(ctx, session.TaskID)
@@ -483,6 +484,7 @@ func taskEdit(id uuid.UUID, in TaskInput) models.Task {
 		CreatedAt: time.Time{}, UpdatedAt: time.Time{}, CommentCount: 0, PRURL: "",
 		PRState: "", PRCI: "", PRReview: "", PRMergeable: "", PickupApproved: false,
 		PickupBlocked: "", MergeSHA: "", Deploy: "", DeployReason: "", Wait: nil,
+		Signals: nil,
 	}
 }
 

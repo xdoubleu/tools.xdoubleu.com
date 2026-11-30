@@ -42,6 +42,7 @@ import {
   JobStatus,
   TaskPriority,
   TaskSchema,
+  TaskSignalSchema,
   TaskStatus
 } from '@/lib/gen/factory/v1/factory_pb'
 
@@ -94,6 +95,39 @@ describe('TaskDetail', () => {
     })
     rerender(<TaskDetail id="t-1" onClose={vi.fn()} />)
     expect(screen.getByTestId('deploy-badge')).toHaveTextContent('Deployed')
+  })
+
+  it("shows a task's source events and whether they are open", () => {
+    mockTask({
+      data: create(GetTaskResponseSchema, {
+        task: create(TaskSchema, {
+          id: 't-1',
+          title: 'Fix login',
+          signals: [
+            create(TaskSignalSchema, {
+              source: 'sentry',
+              externalId: '4501',
+              url: 'https://xdoubleu.sentry.io/issues/4501/',
+              state: 'open'
+            }),
+            create(TaskSignalSchema, {
+              source: 'dependabot',
+              externalId: 'xdoubleu/tools.xdoubleu.com#7',
+              state: 'closed'
+            })
+          ]
+        })
+      })
+    })
+    render(<TaskDetail id="t-1" onClose={vi.fn()} />)
+    const states = screen.getAllByTestId('signal-state')
+    expect(states[0]).toHaveTextContent('Source open')
+    expect(states[1]).toHaveTextContent('Source closed')
+    expect(screen.getByRole('link', { name: 'sentry 4501' })).toHaveAttribute(
+      'href',
+      'https://xdoubleu.sentry.io/issues/4501/'
+    )
+    expect(screen.getByText('dependabot xdoubleu/tools.xdoubleu.com#7')).toBeInTheDocument()
   })
 
   it('shows the task id and copies it', async () => {
