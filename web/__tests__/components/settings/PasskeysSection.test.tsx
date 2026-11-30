@@ -26,8 +26,8 @@ import { usePasskeys } from '@/hooks/useAuth'
 const laptop = { id: 'p1', name: 'Laptop', createdAt: '2026-11-01T10:00:00Z', lastUsedAt: '' }
 
 function list(passkeys: unknown, error?: unknown, hasPassword = true) {
-  // @ts-expect-error -- mock returns partial hook response for test purposes
   vi.mocked(usePasskeys).mockReturnValue({
+    // @ts-expect-error -- mock returns partial hook response for test purposes
     data: passkeys === undefined ? undefined : { passkeys, hasPassword },
     error,
     mutate: mockMutate
