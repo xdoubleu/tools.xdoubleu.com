@@ -122,8 +122,8 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 	`resumes this session with what failed. Fix it, commit, and write the ` +
 	`outcome again. To update the branch from the base, merge origin/<base>; ` +
 	`never rebase or rewrite commits (the runner checks the branch still ` +
-	`contains the commit the job began at). If the task depends on other tasks that are not done ` +
-	`yet, ` +
+	`contains the commit the job began at). ` +
+	`If the task depends on other tasks that are not done yet, ` +
 	`add one line "Waiting-on: T-6, T-8" naming them and nothing else: the ` +
 	`task moves to Waiting on them and no sandbox task is filed. A blocker that ` +
 	`is not the sandbox (an upstream release not yet tagged, work another ` +
