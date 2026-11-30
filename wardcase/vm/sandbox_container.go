@@ -571,15 +571,19 @@ fi
 
 // npmInstallScript installs node_modules from the job's npm cache for each
 // lockfile at the clone's root or one level down, so the agent's gates find them.
-// One whose node_modules already has files is left alone; a failure is reported, not
-// fatal.
+// One whose node_modules already has files is left alone. A failed install is
+// retried once; if it still fails the tail of its log is printed, not fatal.
 const npmInstallScript = `for lock in package-lock.json */package-lock.json; do
   [ -f "$lock" ] || continue
   dir=$(dirname "$lock")
   [ -n "$(ls -A "$dir/node_modules" 2>/dev/null)" ] && continue
-  (cd "$dir" && npm ci --prefer-offline --ignore-scripts --no-audit --no-fund \
-    >>/tmp/npm-ci.log 2>&1) ||
-    echo "factory: npm ci failed in $dir, see /tmp/npm-ci.log" >&2
+  : >/tmp/npm-ci.log
+  (cd "$dir" && { npm ci --prefer-offline --ignore-scripts --no-audit --no-fund ||
+    npm ci --prefer-offline --ignore-scripts --no-audit --no-fund; } \
+    >>/tmp/npm-ci.log 2>&1) || {
+    echo "factory: npm ci failed twice in $dir (no node_modules); npm said:" >&2
+    tail -n 20 /tmp/npm-ci.log >&2
+  }
 done
 `
 

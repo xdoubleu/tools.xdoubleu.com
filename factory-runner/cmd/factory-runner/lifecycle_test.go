@@ -271,7 +271,7 @@ func lifeJob(n int) *runner.ClaimedJob {
 		RepoOwner: "xdoubleu", RepoName: "tools.xdoubleu.com", DefaultBranch: "main",
 		Prompt: "# Task: Fix it", Branch: fmt.Sprintf("agent/%d-work", n),
 		TimeLimitMinutes: 1, MCPClientID: "", MCPClientSecret: "",
-		ResumeSessionID: "", Routine: "", ChatID: "",
+		ResumeSessionID: "", Routine: "", ChatID: "", LocalBranch: false,
 	}
 }
 
