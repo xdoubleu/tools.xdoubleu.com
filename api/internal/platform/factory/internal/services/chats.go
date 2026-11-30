@@ -35,7 +35,7 @@ type ChatService struct {
 	runners RunnerStore
 	// accounts is nil when jobs get no agent account of their own.
 	accounts JobAccounts
-	now     func() time.Time
+	now      func() time.Time
 	// askPoll is how often a waiting chat_ask looks for the answer.
 	askPoll time.Duration
 }
@@ -411,7 +411,10 @@ func (s *ChatService) Stop(
 
 // summaryAuthor is the chat job's agent account as a board actor, else the
 // session's runner.
-func (s *ChatService) summaryAuthor(ctx context.Context, session *models.ChatSession) string {
+func (s *ChatService) summaryAuthor(
+	ctx context.Context,
+	session *models.ChatSession,
+) string {
 	if s.accounts != nil {
 		userID, ok, err := s.accounts.UserForJob(ctx, session.JobID)
 		if err == nil && ok {

@@ -588,7 +588,10 @@ func (s *Store) RevokeForJob(ctx context.Context, jobID uuid.UUID) error {
 
 // UserForJob is the user of the job's account, revoked or not; false when the
 // job has none.
-func (s *Store) UserForJob(ctx context.Context, jobID uuid.UUID) (uuid.UUID, bool, error) {
+func (s *Store) UserForJob(
+	ctx context.Context,
+	jobID uuid.UUID,
+) (uuid.UUID, bool, error) {
 	var id uuid.UUID
 	err := s.db.QueryRow(ctx, `
 		SELECT user_id FROM global.agent_accounts WHERE job_id = $1`, jobID).Scan(&id)

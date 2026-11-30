@@ -353,8 +353,9 @@ func newChatEnv(t *testing.T) chatEnv {
 	repo.ID = uuid.New()
 	chats := newMemChats()
 	svc := &ChatService{
-		chats: chats, repos: nil, tasks: nil, runners: nil, askPoll: time.Millisecond,
-		now: func() time.Time { return now },
+		chats: chats, repos: nil, tasks: nil, runners: nil, accounts: nil,
+		askPoll: time.Millisecond,
+		now:     func() time.Time { return now },
 	}
 	var repos chatRepos
 	repos.repo = repo
@@ -773,7 +774,7 @@ func TestChatStopPostsTheSummaryAsTheChatsAgentAccount(t *testing.T) {
 	s, err := e.svc.Start(ctx, e.admin, in)
 	require.NoError(t, err)
 	agent := uuid.New()
-	e.svc.accounts = jobAccount{jobID: s.JobID, userID: agent}
+	e.svc.accounts = jobAccount{JobAccounts: nil, jobID: s.JobID, userID: agent}
 
 	_, err = e.svc.Stop(ctx, e.admin, s.ID, "", "Did the thing.")
 
