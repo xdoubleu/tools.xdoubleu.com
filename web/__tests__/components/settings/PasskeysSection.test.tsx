@@ -25,9 +25,13 @@ import { usePasskeys } from '@/hooks/useAuth'
 
 const laptop = { id: 'p1', name: 'Laptop', createdAt: '2026-11-01T10:00:00Z', lastUsedAt: '' }
 
-function list(passkeys: unknown, error?: unknown) {
+function list(passkeys: unknown, error?: unknown, hasPassword = true) {
   // @ts-expect-error -- mock returns partial hook response for test purposes
-  vi.mocked(usePasskeys).mockReturnValue({ data: passkeys, error, mutate: mockMutate })
+  vi.mocked(usePasskeys).mockReturnValue({
+    data: passkeys === undefined ? undefined : { passkeys, hasPassword },
+    error,
+    mutate: mockMutate
+  })
 }
 
 beforeEach(() => {
@@ -130,6 +134,20 @@ describe('PasskeysSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove Laptop' }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }))
     await waitFor(() => expect(mockRemove).toHaveBeenCalledWith('p1'))
+  })
+
+  it('keeps the only passkey of a passwordless account, and says why', () => {
+    list([laptop], undefined, false)
+    render(<PasskeysSection />)
+    expect(screen.getByRole('button', { name: 'Remove Laptop' })).toBeDisabled()
+    expect(screen.getByText(/your only way to sign in/)).toBeInTheDocument()
+  })
+
+  it('lets a passwordless account remove one of several passkeys', () => {
+    list([laptop, { ...laptop, id: 'p2', name: 'Phone' }], undefined, false)
+    render(<PasskeysSection />)
+    expect(screen.getByRole('button', { name: 'Remove Laptop' })).toBeEnabled()
+    expect(screen.queryByText(/your only way to sign in/)).not.toBeInTheDocument()
   })
 
   it('says so when the list cannot be loaded', () => {

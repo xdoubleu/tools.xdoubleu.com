@@ -3,6 +3,7 @@ import { mutate } from 'swr'
 import { ConnectError } from '@connectrpc/connect'
 import {
   useCurrentUser,
+  usePasskeys,
   useUpdatePassword,
   useMFAEnroll,
   useMFAEnrollVerify,
@@ -23,6 +24,7 @@ import { PageContainer } from '@/components/ui/page-container'
 import { McpSetupSection } from '@/components/settings/McpSetupSection'
 import { PasskeyBanner } from '@/components/settings/PasskeyBanner'
 import { PasskeysSection } from '@/components/settings/PasskeysSection'
+import { PasswordSection } from '@/components/settings/PasswordSection'
 import { TabBarSection } from '@/components/settings/TabBarSection'
 import { AppearanceSection } from '@/components/settings/AppearanceSection'
 import RecoveryCodesDialog from '@/components/settings/RecoveryCodesDialog'
@@ -32,6 +34,7 @@ type MFAEnrollState = 'idle' | 'qr' | 'done'
 export default function SettingsPage() {
   const { data, error, isLoading } = useCurrentUser()
 
+  const { data: access } = usePasskeys()
   const updatePassword = useUpdatePassword()
   const mfaEnroll = useMFAEnroll()
   const mfaEnrollVerify = useMFAEnrollVerify()
@@ -66,6 +69,8 @@ export default function SettingsPage() {
   }
 
   const hasMFA = data.hasMfa
+  // A passwordless account has no password to change and no use for TOTP.
+  const passwordless = access?.hasPassword === false
 
   async function handlePasswordSave(e: React.FormEvent) {
     e.preventDefault()
@@ -189,147 +194,153 @@ export default function SettingsPage() {
       <PasskeyBanner />
 
       <SettingsSections>
-        <SettingsSection title="Change password">
-          {pwSaved && <Alert tone="success">Password updated successfully.</Alert>}
-          {pwError && <Alert tone="danger">{pwError}</Alert>}
+        {!passwordless && (
+          <SettingsSection title="Change password">
+            {pwSaved && <Alert tone="success">Password updated successfully.</Alert>}
+            {pwError && <Alert tone="danger">{pwError}</Alert>}
 
-          <form onSubmit={handlePasswordSave} className="space-y-3">
-            <Field label="Current password" htmlFor="current_password">
-              <Input
-                id="current_password"
-                type="password"
-                autoComplete="current-password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                required
-              />
-            </Field>
-            <Field label="New password" htmlFor="new_password">
-              <Input
-                id="new_password"
-                type="password"
-                autoComplete="new-password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                required
-              />
-            </Field>
-            <Field label="Confirm new password" htmlFor="confirm_password">
-              <Input
-                id="confirm_password"
-                type="password"
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-              />
-            </Field>
-            <Button type="submit" disabled={pwSaving}>
-              {pwSaving ? 'Updating…' : 'Update password'}
-            </Button>
-          </form>
-        </SettingsSection>
-
-        <SettingsSection title="Two-factor authentication">
-          {mfaError && <Alert tone="danger">{mfaError}</Alert>}
-
-          {mfaState === 'done' && (
-            <Alert tone="success">Two-factor authentication enabled successfully.</Alert>
-          )}
-
-          {hasMFA && mfaState === 'idle' ? (
-            <div className="space-y-3">
-              <p className="text-sm text-subtle">
-                Two-factor authentication is <span className="font-medium text-fg">enabled</span>.
-              </p>
-              {recoveryCodesError && <Alert tone="danger">{recoveryCodesError}</Alert>}
-              <Field label="Authenticator or recovery code" htmlFor="factor_code">
+            <form onSubmit={handlePasswordSave} className="space-y-3">
+              <Field label="Current password" htmlFor="current_password">
                 <Input
-                  id="factor_code"
-                  type="text"
-                  autoComplete="one-time-code"
-                  value={factorCode}
-                  onChange={(e) => setFactorCode(e.target.value.trim())}
+                  id="current_password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  required
                 />
               </Field>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="secondary"
-                  onClick={handleRegenerateRecoveryCodes}
-                  disabled={mfaBusy || !factorCode}
-                >
-                  {mfaBusy ? 'Generating…' : 'Regenerate recovery codes'}
-                </Button>
-                <Button
-                  variant="destructive"
-                  onClick={() => setConfirmingMfaDisable(true)}
-                  disabled={mfaBusy || !factorCode}
-                >
-                  Disable MFA
-                </Button>
-              </div>
-              <ConfirmDialog
-                open={confirmingMfaDisable}
-                onOpenChange={setConfirmingMfaDisable}
-                title="Disable two-factor authentication?"
-                description="Signing in will need only your password, and your recovery codes stop working."
-                confirmLabel="Disable MFA"
-                pendingLabel="Disabling…"
-                destructive
-                pending={mfaBusy}
-                onConfirm={() => void handleMFADisable()}
-              />
-            </div>
-          ) : mfaState === 'qr' ? (
-            <div className="ph-no-capture space-y-4">
-              <p className="text-sm text-subtle">
-                Scan this QR code with your authenticator app, then enter the 6-digit code below.
-              </p>
-              <div
-                className="w-48 rounded-xl border border-border bg-white p-2"
-                dangerouslySetInnerHTML={{ __html: mfaQr }}
-              />
-              <p className="text-xs text-muted">
-                Can&apos;t scan? Enter this key manually:{' '}
-                <span className="font-mono text-fg">{mfaSecret}</span>
-              </p>
-              <form onSubmit={handleMFAVerify} className="space-y-3">
-                <Field label="Authenticator code" htmlFor="mfa_code">
+              <Field label="New password" htmlFor="new_password">
+                <Input
+                  id="new_password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                />
+              </Field>
+              <Field label="Confirm new password" htmlFor="confirm_password">
+                <Input
+                  id="confirm_password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                />
+              </Field>
+              <Button type="submit" disabled={pwSaving}>
+                {pwSaving ? 'Updating…' : 'Update password'}
+              </Button>
+            </form>
+          </SettingsSection>
+        )}
+
+        {!passwordless && (
+          <SettingsSection title="Two-factor authentication">
+            {mfaError && <Alert tone="danger">{mfaError}</Alert>}
+
+            {mfaState === 'done' && (
+              <Alert tone="success">Two-factor authentication enabled successfully.</Alert>
+            )}
+
+            {hasMFA && mfaState === 'idle' ? (
+              <div className="space-y-3">
+                <p className="text-sm text-subtle">
+                  Two-factor authentication is <span className="font-medium text-fg">enabled</span>.
+                </p>
+                {recoveryCodesError && <Alert tone="danger">{recoveryCodesError}</Alert>}
+                <Field label="Authenticator or recovery code" htmlFor="factor_code">
                   <Input
-                    id="mfa_code"
+                    id="factor_code"
                     type="text"
-                    inputMode="numeric"
                     autoComplete="one-time-code"
-                    maxLength={6}
-                    value={mfaCode}
-                    onChange={(e) => setMfaCode(e.target.value)}
-                    required
+                    value={factorCode}
+                    onChange={(e) => setFactorCode(e.target.value.trim())}
                   />
                 </Field>
                 <div className="flex flex-wrap gap-2">
-                  <Button type="submit" disabled={mfaBusy || mfaCode.length < 6}>
-                    {mfaBusy ? 'Verifying…' : 'Verify & enable'}
+                  <Button
+                    variant="secondary"
+                    onClick={handleRegenerateRecoveryCodes}
+                    disabled={mfaBusy || !factorCode}
+                  >
+                    {mfaBusy ? 'Generating…' : 'Regenerate recovery codes'}
                   </Button>
-                  <Button type="button" variant="ghost" onClick={cancelMfa}>
-                    Cancel
+                  <Button
+                    variant="destructive"
+                    onClick={() => setConfirmingMfaDisable(true)}
+                    disabled={mfaBusy || !factorCode}
+                  >
+                    Disable MFA
                   </Button>
                 </div>
-              </form>
-            </div>
-          ) : !hasMFA && mfaState !== 'done' ? (
-            <div className="space-y-3">
-              <p className="text-sm text-subtle">
-                Two-factor authentication is <span className="font-medium text-fg">disabled</span>.
-                Enable it for additional security.
-              </p>
-              <Button onClick={handleMFAEnable} disabled={mfaBusy}>
-                {mfaBusy ? 'Loading…' : 'Enable MFA'}
-              </Button>
-            </div>
-          ) : null}
-        </SettingsSection>
+                <ConfirmDialog
+                  open={confirmingMfaDisable}
+                  onOpenChange={setConfirmingMfaDisable}
+                  title="Disable two-factor authentication?"
+                  description="Signing in will need only your password, and your recovery codes stop working."
+                  confirmLabel="Disable MFA"
+                  pendingLabel="Disabling…"
+                  destructive
+                  pending={mfaBusy}
+                  onConfirm={() => void handleMFADisable()}
+                />
+              </div>
+            ) : mfaState === 'qr' ? (
+              <div className="ph-no-capture space-y-4">
+                <p className="text-sm text-subtle">
+                  Scan this QR code with your authenticator app, then enter the 6-digit code below.
+                </p>
+                <div
+                  className="w-48 rounded-xl border border-border bg-white p-2"
+                  dangerouslySetInnerHTML={{ __html: mfaQr }}
+                />
+                <p className="text-xs text-muted">
+                  Can&apos;t scan? Enter this key manually:{' '}
+                  <span className="font-mono text-fg">{mfaSecret}</span>
+                </p>
+                <form onSubmit={handleMFAVerify} className="space-y-3">
+                  <Field label="Authenticator code" htmlFor="mfa_code">
+                    <Input
+                      id="mfa_code"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      value={mfaCode}
+                      onChange={(e) => setMfaCode(e.target.value)}
+                      required
+                    />
+                  </Field>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="submit" disabled={mfaBusy || mfaCode.length < 6}>
+                      {mfaBusy ? 'Verifying…' : 'Verify & enable'}
+                    </Button>
+                    <Button type="button" variant="ghost" onClick={cancelMfa}>
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
+              </div>
+            ) : !hasMFA && mfaState !== 'done' ? (
+              <div className="space-y-3">
+                <p className="text-sm text-subtle">
+                  Two-factor authentication is <span className="font-medium text-fg">disabled</span>.
+                  Enable it for additional security.
+                </p>
+                <Button onClick={handleMFAEnable} disabled={mfaBusy}>
+                  {mfaBusy ? 'Loading…' : 'Enable MFA'}
+                </Button>
+              </div>
+            ) : null}
+          </SettingsSection>
+        )}
 
         <PasskeysSection />
+
+        <PasswordSection />
 
         <TabBarSection />
 
