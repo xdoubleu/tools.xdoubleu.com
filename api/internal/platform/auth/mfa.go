@@ -61,6 +61,10 @@ func (service *LocalService) HasVerifiedTOTP(
 	return factor.ID, true
 }
 
+var errPasswordlessNoTOTP = errortools.NewBadRequestError(
+	errors.New("passkey accounts don't use TOTP"),
+)
+
 // EnrollTOTP begins TOTP enrollment, deleting any unverified factor first.
 func (service *LocalService) EnrollTOTP(
 	ctx context.Context,
@@ -74,6 +78,11 @@ func (service *LocalService) EnrollTOTP(
 	user, err := service.usersStore.GetUserByID(ctx, c.Subject)
 	if err != nil {
 		return nil, err
+	}
+
+	// A passwordless account's passkey is its strong factor: no TOTP prompt.
+	if user.PasswordHash == nil {
+		return nil, errPasswordlessNoTOTP
 	}
 
 	if err = service.usersStore.DeleteUnverifiedTOTPFactors(ctx, c.Subject); err != nil {

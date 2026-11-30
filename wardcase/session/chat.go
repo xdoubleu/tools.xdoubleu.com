@@ -143,6 +143,13 @@ func (s *Runner) Discard(ctx context.Context, path string) error {
 	return s.r.Discard(ctx, path) //nolint:wrapcheck // ward's errors name their step
 }
 
+// Commit commits what a closed chat left uncommitted in its worktree to its
+// branch and returns the branch's head; nothing is pushed.
+func (s *Runner) Commit(ctx context.Context, path, message string) (string, error) {
+	//nolint:wrapcheck // ward's errors name their step
+	return s.r.Commit(ctx, path, message)
+}
+
 // ReopenRequest continues a paused chat: what Pause returned, plus the session's
 // settings as in ChatRequest.
 type ReopenRequest struct {

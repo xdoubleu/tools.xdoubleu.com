@@ -181,6 +181,16 @@ func (c *Control) RecordQueued(n int) {
 	c.queued = n
 }
 
+// RecordLingering notes how many lingering pull requests hold auto pickup.
+func (c *Control) RecordLingering(n int) {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.lingering = n
+}
+
 // ClaimState is the answer to "why isn't this runner taking jobs".
 func (c *Control) ClaimState() ClaimState {
 	c.mu.Lock()

@@ -132,3 +132,11 @@ func TestHeartbeatReportsWhyJobsAreOff(t *testing.T) {
 	require.NoError(t, c.Heartbeat(context.Background(), "frt_x"))
 	assert.JSONEq(t, `{"version":"1.2.3","jobsOff":"container 0.1 unsupported"}`, got)
 }
+
+func TestHeartbeatKeepsTheLingeringCountTheServerReports(t *testing.T) {
+	c := serve(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"lingeringPullRequests": 2}`))
+	})
+	require.NoError(t, c.Heartbeat(context.Background(), "frt_x"))
+	assert.Equal(t, 2, c.Lingering())
+}

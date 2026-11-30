@@ -33,6 +33,9 @@ type ClaimedJob struct {
 	// ChatID is set for a chat session's job: the runner bridges the session to a
 	// harness instead of running a prompt. TaskID and Prompt are then empty.
 	ChatID string `json:"chatId"`
+	// LocalBranch says Branch may exist only in a handed-off chat's clone on this
+	// Mac, which the job continues from when the branch is not on GitHub.
+	LocalBranch bool `json:"localBranch"`
 }
 
 // JobAPI is the server side of running jobs.

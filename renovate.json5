@@ -6,9 +6,11 @@
     'helpers:pinGitHubActionDigests',
     'docker:pinDigests',
   ],
-  // The api module's local `replace`; there is nothing to look up.
+  // Local modules (the api's `replace` targets); there is nothing to look up.
   ignoreDeps: [
     'tools.xdoubleu.com/sentrytools',
+    'tools.xdoubleu.com/selfupdate',
+    'tools.xdoubleu.com/wardcase',
   ],
   'docker-compose': {
     managerFilePatterns: [
@@ -79,6 +81,17 @@
       matchStrings: [
         '# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\n\\s+- remote: [^:]+:(?<currentValue>v[^\\s]+)',
       ],
+    },
+    // The xdoubleu/skills commit that supplies the doc-budgets plugin.
+    {
+      customType: 'regex',
+      managerFilePatterns: [
+        '/^Makefile$/',
+      ],
+      matchStrings: [
+        '# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\nDOC_BUDGETS_VERSION \\?= (?<currentDigest>[a-f0-9]{40})',
+      ],
+      currentValueTemplate: 'main',
     },
     // Grafana plugin versions baked into the wrapper image.
     {
@@ -183,6 +196,19 @@
       ],
       pinDigests: false,
     },
+    // A digest refresh rebuilds a version that already passed its age check.
+    // Republished digests would otherwise restart the clock, leaving the branch
+    // pending and a conflicted PR unrebased.
+    {
+      matchDatasources: [
+        'docker',
+      ],
+      matchUpdateTypes: [
+        'digest',
+        'pin',
+      ],
+      minimumReleaseAge: '0 days',
+    },
     // golang images set GOTOOLCHAIN=local, so a go directive above the builder
     // image's Go fails the Docker build.
     {
@@ -247,12 +273,20 @@
       ],
       minimumReleaseAge: '7 days',
     },
-    // ADR-0037: the auth engine is pre-1.0; a human reviews its bumps.
+    // ADR-0037: the auth engine is pre-1.0, so a minor bump is breaking and a human
+    // reviews it; patch bumps are guarded by the oauth2as compatibility test.
     {
       matchDepNames: [
         'authelia.com/provider/oauth2',
       ],
       automerge: false,
+    },
+    {
+      matchDepNames: [
+        'authelia.com/provider/oauth2',
+      ],
+      matchUpdateTypes: ['patch'],
+      automerge: true,
     },
     // No PR check runs OpenCode.
     {

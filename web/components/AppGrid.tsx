@@ -16,7 +16,7 @@ function AppCards({ apps }: { apps: AppEntry[] }) {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {apps.map((app) => (
-        <LinkCard key={app.id} href={app.href} external={app.external} linkClassName="p-4">
+        <LinkCard key={app.id} href={app.href} external={app.external}>
           <div className="flex items-center gap-2 font-semibold text-fg">
             <app.icon aria-hidden className="size-5 shrink-0 text-accent" />
             {app.label}

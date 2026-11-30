@@ -22,7 +22,10 @@ func passkeyErrorCode(err error) connect.Code {
 	switch {
 	case errors.Is(err, auth.ErrRecentSignInRequired):
 		return connect.CodeFailedPrecondition
-	case errors.Is(err, auth.ErrPasskeyInvalid):
+	case errors.Is(err, auth.ErrPasskeyInvalid),
+		errors.Is(err, auth.ErrLastPasskey),
+		errors.Is(err, auth.ErrPasskeyRequired),
+		errors.Is(err, auth.ErrNoPassword):
 		return connect.CodeInvalidArgument
 	case errors.Is(err, auth.ErrPasskeyNotFound):
 		return connect.CodeNotFound
@@ -119,8 +122,13 @@ func (h *authConnectHandler) ListPasskeys(
 	if err != nil {
 		return nil, passkeyError(err)
 	}
+	hasPassword, err := h.app.Auth.HasPassword(ctx, token)
+	if err != nil {
+		return nil, passkeyError(err)
+	}
 	resp := &authv1.ListPasskeysResponse{
-		Passkeys: make([]*authv1.Passkey, 0, len(passkeys)),
+		Passkeys:    make([]*authv1.Passkey, 0, len(passkeys)),
+		HasPassword: hasPassword,
 	}
 	for _, p := range passkeys {
 		resp.Passkeys = append(resp.Passkeys, passkeyProto(p))
@@ -191,6 +199,20 @@ func (h *authConnectHandler) RemovePasskey(
 		return nil, passkeyError(err)
 	}
 	return &authv1.RemovePasskeyResponse{}, nil
+}
+
+func (h *authConnectHandler) RemovePassword(
+	ctx context.Context,
+	_ *authv1.RemovePasswordRequest,
+) (*authv1.RemovePasswordResponse, error) {
+	token, err := h.accessTokenOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err = h.app.Auth.RemovePassword(ctx, token); err != nil {
+		return nil, passkeyError(err)
+	}
+	return &authv1.RemovePasswordResponse{}, nil
 }
 
 // peerIP is the caller's address as the rate limiter sees it.

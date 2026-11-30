@@ -33,6 +33,12 @@ export function usePathname(): string {
   return useLocation().pathname
 }
 
+/** Current path and query, for links that should lead back to this page. */
+export function useCurrentHref(): string {
+  const { pathname, search } = useLocation()
+  return pathname + search
+}
+
 export function useSearchParams(): URLSearchParams {
   return useRouterSearchParams()[0]
 }

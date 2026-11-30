@@ -594,9 +594,11 @@ type HeartbeatResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Jobs queued and unclaimed when the hold ended: work a runner with a free slot
 	// would take, for its stall watchdog.
-	QueuedJobs    int32 `protobuf:"varint,1,opt,name=queued_jobs,json=queuedJobs,proto3" json:"queued_jobs,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	QueuedJobs int32 `protobuf:"varint,1,opt,name=queued_jobs,json=queuedJobs,proto3" json:"queued_jobs,omitempty"`
+	// Lingering pull requests holding auto pickup, for the menu bar.
+	LingeringPullRequests int32 `protobuf:"varint,2,opt,name=lingering_pull_requests,json=lingeringPullRequests,proto3" json:"lingering_pull_requests,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *HeartbeatResponse) Reset() {
@@ -636,6 +638,13 @@ func (x *HeartbeatResponse) GetQueuedJobs() int32 {
 	return 0
 }
 
+func (x *HeartbeatResponse) GetLingeringPullRequests() int32 {
+	if x != nil {
+		return x.LingeringPullRequests
+	}
+	return 0
+}
+
 // What the runner needs to run one job. The prompt is the frozen task part; the
 // runner adds its own preamble, and validates repo, branch and base itself.
 type ClaimedJob struct {
@@ -663,7 +672,10 @@ type ClaimedJob struct {
 	ChatId string `protobuf:"bytes,16,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
 	// The board id of the job's repo, which the runner hands every harness as
 	// FACTORY_REPO_ID.
-	RepoId        string `protobuf:"bytes,17,opt,name=repo_id,json=repoId,proto3" json:"repo_id,omitempty"`
+	RepoId string `protobuf:"bytes,17,opt,name=repo_id,json=repoId,proto3" json:"repo_id,omitempty"`
+	// Set when the task was handed off from a chat on this runner: the branch may
+	// exist only in that chat's clone on this Mac, which the job continues from.
+	LocalBranch   bool `protobuf:"varint,18,opt,name=local_branch,json=localBranch,proto3" json:"local_branch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -794,6 +806,13 @@ func (x *ClaimedJob) GetRepoId() string {
 		return x.RepoId
 	}
 	return ""
+}
+
+func (x *ClaimedJob) GetLocalBranch() bool {
+	if x != nil {
+		return x.LocalBranch
+	}
+	return false
 }
 
 type ClaimJobRequest struct {
@@ -2006,10 +2025,11 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\aversion\x18\x01 \x01(\tR\aversion\x12\x14\n" +
 	"\x05repos\x18\x02 \x03(\tR\x05repos\x12%\n" +
 	"\x0erepos_reported\x18\x03 \x01(\bR\rreposReported\x12\x19\n" +
-	"\bjobs_off\x18\x04 \x01(\tR\ajobsOff\"4\n" +
+	"\bjobs_off\x18\x04 \x01(\tR\ajobsOff\"l\n" +
 	"\x11HeartbeatResponse\x12\x1f\n" +
 	"\vqueued_jobs\x18\x01 \x01(\x05R\n" +
-	"queuedJobs\"\xf0\x03\n" +
+	"queuedJobs\x126\n" +
+	"\x17lingering_pull_requests\x18\x02 \x01(\x05R\x15lingeringPullRequests\"\x93\x04\n" +
 	"\n" +
 	"ClaimedJob\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
@@ -2027,7 +2047,8 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\x11resume_session_id\x18\r \x01(\tR\x0fresumeSessionId\x12\x18\n" +
 	"\aroutine\x18\x0f \x01(\tR\aroutine\x12\x17\n" +
 	"\achat_id\x18\x10 \x01(\tR\x06chatId\x12\x17\n" +
-	"\arepo_id\x18\x11 \x01(\tR\x06repoIdJ\x04\b\x06\x10\aJ\x04\b\t\x10\n" +
+	"\arepo_id\x18\x11 \x01(\tR\x06repoId\x12!\n" +
+	"\flocal_branch\x18\x12 \x01(\bR\vlocalBranchJ\x04\b\x06\x10\aJ\x04\b\t\x10\n" +
 	"J\x04\b\x0e\x10\x0fR\aharnessR\x05modelR\x0esetup_commands\"q\n" +
 	"\x0fClaimJobRequest\x12\x19\n" +
 	"\bmax_jobs\x18\x01 \x01(\x05R\amaxJobs\x12-\n" +

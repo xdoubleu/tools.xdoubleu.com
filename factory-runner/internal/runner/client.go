@@ -51,18 +51,20 @@ type Client struct {
 	// reports it running.
 	JobsOff func() string
 
-	queued atomic.Int32
+	queued    atomic.Int32
+	lingering atomic.Int32
 }
 
 // NewClient returns a client for the API root server.
 func NewClient(server, version string) *Client {
 	return &Client{
-		BaseURL: strings.TrimRight(server, "/"),
-		HTTP:    http.DefaultClient,
-		Version: version,
-		Repos:   nil,
-		JobsOff: nil,
-		queued:  atomic.Int32{},
+		BaseURL:   strings.TrimRight(server, "/"),
+		HTTP:      http.DefaultClient,
+		Version:   version,
+		Repos:     nil,
+		JobsOff:   nil,
+		queued:    atomic.Int32{},
+		lingering: atomic.Int32{},
 	}
 }
 
@@ -78,6 +80,8 @@ type pairResponse struct {
 
 type heartbeatResponse struct {
 	QueuedJobs int `json:"queuedJobs"`
+	// LingeringPullRequests is how many lingering pull requests hold auto pickup.
+	LingeringPullRequests int `json:"lingeringPullRequests"`
 }
 
 type heartbeatRequest struct {
@@ -124,8 +128,15 @@ func (c *Client) Heartbeat(ctx context.Context, token string) error {
 	if err == nil {
 		n := min(max(resp.QueuedJobs, 0), math.MaxInt32)
 		c.queued.Store(int32(n))
+		c.lingering.Store(int32(min(max(resp.LingeringPullRequests, 0), math.MaxInt32)))
 	}
 	return err
+}
+
+// Lingering is the count of lingering pull requests holding auto pickup the latest
+// heartbeat reported.
+func (c *Client) Lingering() int {
+	return int(c.lingering.Load())
 }
 
 // Queued is the count of waiting jobs the latest heartbeat reported.

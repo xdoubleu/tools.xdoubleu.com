@@ -1,4 +1,4 @@
-import { act, render, screen, fireEvent } from '@testing-library/react'
+import { act, render, screen, fireEvent, within } from '@testing-library/react'
 
 const mockRefreshSteamGame = vi.fn()
 const mockGlobalMutate = vi.fn()
@@ -11,7 +11,8 @@ vi.mock('swr', async () => ({
 vi.mock('@/hooks/useGames', () => ({
   useSteamGame: vi.fn(),
   useRefreshSteamGame: vi.fn(() => mockRefreshSteamGame),
-  useSetGameFavourite: vi.fn(() => vi.fn().mockResolvedValue({}))
+  useSetGameFavourite: vi.fn(() => vi.fn().mockResolvedValue({})),
+  useSetGameCoOp: vi.fn(() => vi.fn().mockResolvedValue({}))
 }))
 
 let mockSearchParams = new URLSearchParams()
@@ -697,6 +698,43 @@ describe('SteamGameClient', () => {
       // No mutate on failure; prior data remains.
       expect(mutate).not.toHaveBeenCalled()
       expect(screen.getByText('Achievement 2')).toBeInTheDocument()
+    })
+  })
+
+  describe('breadcrumb origin', () => {
+    const renderWith = (query: string) => {
+      mockSearchParams = new URLSearchParams(query)
+      // @ts-expect-error -- mock returns partial SWRResponse for test purposes
+      vi.mocked(useSteamGame).mockReturnValue({
+        data: mockSteamGameResponse(mockGame, []),
+        isLoading: false,
+        error: undefined
+      })
+      render(<SteamGameClient id="123" />)
+    }
+    const hrefOf = (name: string) =>
+      within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
+        .getByRole('link', { name })
+        .getAttribute('href')
+
+    it('returns to stats when opened from stats', () => {
+      renderWith('from=%2Fdashboard%2Fgames')
+      expect(hrefOf('Stats')).toBe('/dashboard/games')
+    })
+
+    it('returns to the library with its filters', () => {
+      renderWith('from=%2Fgames%2Flibrary%3Fshelf%3Ddone')
+      expect(hrefOf('Library')).toBe('/games/library?shelf=done')
+    })
+
+    it('falls back to the library on a direct visit', () => {
+      renderWith('')
+      expect(hrefOf('Games')).toBe('/games/library')
+    })
+
+    it('ignores an off-site origin', () => {
+      renderWith('from=https%3A%2F%2Fevil.example')
+      expect(hrefOf('Games')).toBe('/games/library')
     })
   })
 })

@@ -209,6 +209,20 @@ describe('FactoryClient', () => {
     expect(screen.queryByText(/nothing is running/)).not.toBeInTheDocument()
   })
 
+  it('shows how many lingering pull requests hold auto pickup', () => {
+    mockTasks({ data: create(ListTasksResponseSchema, { tasks: [], lingeringPullRequests: 2 }) })
+    const { rerender } = render(<FactoryClient />)
+    expect(screen.getByText('Paused: 2 lingering PRs')).toBeInTheDocument()
+
+    mockTasks({ data: create(ListTasksResponseSchema, { tasks: [], lingeringPullRequests: 1 }) })
+    rerender(<FactoryClient />)
+    expect(screen.getByText('Paused: 1 lingering PR')).toBeInTheDocument()
+
+    mockTasks({ data: create(ListTasksResponseSchema, { tasks: [], lingeringPullRequests: 0 }) })
+    rerender(<FactoryClient />)
+    expect(screen.queryByText(/lingering/)).not.toBeInTheDocument()
+  })
+
   it('takes the notice down by itself once the limit has lifted', () => {
     vi.useFakeTimers()
     try {

@@ -62,6 +62,11 @@ type TaskStore interface {
 	ClaimReporterNotice(ctx context.Context, id uuid.UUID) (string, bool, error)
 	// SetReporter records the user whose report filed the task.
 	SetReporter(ctx context.Context, id uuid.UUID, userID string) error
+	// SetRunner pins the task to the runner that holds its local branch.
+	SetRunner(ctx context.Context, id, runnerID uuid.UUID, branch string) error
+	// Pin is the runner a task is pinned to and its local branch; uuid.Nil and ""
+	// when it is not pinned.
+	Pin(ctx context.Context, id uuid.UUID) (uuid.UUID, string, error)
 	NextReady(ctx context.Context) (*models.PickupCandidate, error)
 	NoteAutoPickupOff(ctx context.Context) error
 	Resolve(ctx context.Context, ref string) (uuid.UUID, error)
@@ -192,6 +197,10 @@ type JobStore interface {
 		ctx context.Context,
 		cutoff time.Time,
 	) ([]models.Job, error)
+	ExpirePinned(
+		ctx context.Context,
+		cutoff time.Time,
+	) ([]models.Job, error)
 	FailureCounts(
 		ctx context.Context,
 		since, stuckBefore time.Time,
@@ -231,6 +240,7 @@ type JobStore interface {
 		id uuid.UUID,
 		channel, ts string,
 	) error
+	Stats(ctx context.Context, since time.Time) (*models.FactoryJobStats, error)
 	SucceededSince(
 		ctx context.Context,
 		repoID uuid.UUID,
@@ -300,6 +310,32 @@ type LinkedPullRequestStore interface {
 	) error
 }
 
+// LingeringPullRequestStore is the storage of armed same-repo pull requests.
+type LingeringPullRequestStore interface {
+	Replace(
+		ctx context.Context,
+		repoID uuid.UUID,
+		ps []models.LingeringPullRequest,
+	) error
+	// Tried is the head each pull request of a repo had when a fix job was last
+	// queued for it, by url.
+	Tried(
+		ctx context.Context,
+		repoID uuid.UUID,
+	) (map[string]string, error)
+	MarkTried(
+		ctx context.Context,
+		url, head string,
+	) error
+	MarkFailed(
+		ctx context.Context,
+		url, head string,
+	) error
+	// Gating counts the lingering pull requests that hold auto pickup: those with
+	// no failed fix at their head.
+	Gating(ctx context.Context) (int, error)
+}
+
 // RoutineStore is the storage of scheduled routines.
 type RoutineStore interface {
 	Delete(
@@ -335,6 +371,9 @@ type ChatStore interface {
 		id, repoID uuid.UUID,
 		event models.ChatEventInput,
 	) (*models.ChatSession, error)
+	// HandOff records the task the session is handed off to and appends the handoff
+	// event; a stopped or paused session is a conflict.
+	HandOff(ctx context.Context, id, taskID uuid.UUID) (*models.ChatSession, error)
 	List(
 		ctx context.Context,
 		activeOnly bool,
@@ -418,16 +457,17 @@ type ChatStore interface {
 
 // Stores is the storage the services are built on.
 type Stores struct {
-	Tasks    TaskStore
-	Repos    RepoStore
-	Runners  RunnerStore
-	Jobs     JobStore
-	Events   JobEventStore
-	Settings SettingsStore
-	Linked   LinkedPullRequestStore
-	Routines RoutineStore
-	Chats    ChatStore
-	CI       CIAgreementStore
+	Tasks     TaskStore
+	Repos     RepoStore
+	Runners   RunnerStore
+	Jobs      JobStore
+	Events    JobEventStore
+	Settings  SettingsStore
+	Linked    LinkedPullRequestStore
+	Lingering LingeringPullRequestStore
+	Routines  RoutineStore
+	Chats     ChatStore
+	CI        CIAgreementStore
 }
 
 // CIAgreementStore keeps the local-ci and ci-pass verdicts per commit.

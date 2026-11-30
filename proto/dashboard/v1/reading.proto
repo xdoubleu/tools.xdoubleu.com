@@ -9,6 +9,7 @@ import "books/v1/library.proto";
 // Unknown tokens are CodeNotFound.
 service PublicReadingDashboardService {
   rpc GetSharedLibrary(GetSharedLibraryRequest) returns (GetSharedLibraryResponse);
+  rpc GetSharedSeries(GetSharedSeriesRequest) returns (GetSharedSeriesResponse);
   rpc GetSharedBooksProgress(GetSharedBooksProgressRequest) returns (GetSharedBooksProgressResponse);
   rpc GetSharedFeedsSummary(GetSharedFeedsSummaryRequest) returns (GetSharedFeedsSummaryResponse);
 }
@@ -21,6 +22,10 @@ message GetSharedLibraryResponse {
   // The owner's public profile display name.
   string display_name = 3;
 }
+
+message GetSharedSeriesRequest { string token = 1; }
+// The owner's in-progress series; dropped ones are left out.
+message GetSharedSeriesResponse { repeated books.v1.SeriesSummary series = 1; }
 
 message GetSharedBooksProgressRequest {
   string token = 1;

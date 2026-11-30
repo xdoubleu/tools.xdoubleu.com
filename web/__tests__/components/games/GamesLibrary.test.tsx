@@ -1,16 +1,23 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 
 const mockRefresh = vi.fn()
 const mockSetGameFavourite = vi.fn().mockResolvedValue({})
 
 const mockReplace = vi.fn()
 let mockShelf: string | null = null
+let mockMode: string | null = null
 let mockWishlistError: Error | undefined
 let mockNoWishlistData = false
 let mockWishlist = [{ id: 5, name: 'Hollow Knight', imageUrl: '' }]
 vi.mock('@/hooks/navigation', () => ({
   useRouter: () => ({ replace: mockReplace }),
-  useSearchParams: () => new URLSearchParams(mockShelf ? `shelf=${mockShelf}` : '')
+  useCurrentHref: () => '/games/library',
+  useSearchParams: () => {
+    const params = new URLSearchParams()
+    if (mockShelf) params.set('shelf', mockShelf)
+    if (mockMode) params.set('mode', mockMode)
+    return params
+  }
 }))
 
 vi.mock('@/hooks/useGames', () => ({
@@ -74,13 +81,15 @@ const doneGame = create(GameSchema, {
   favourite: true
 })
 
-function mockSteam(opts: { completed?: (typeof doneGame)[] } = {}) {
+function mockSteam(
+  opts: { completed?: (typeof doneGame)[]; notStarted?: (typeof doneGame)[] } = {}
+) {
   // @ts-expect-error -- mock returns partial SWRResponse for test purposes
   mockUseBacklogSteam.mockReturnValue({
     data: create(GetSteamResponseSchema, {
       steam: create(SteamResponseSchema, {
         inProgress: [inProgressGame],
-        notStarted: [notStartedGame],
+        notStarted: opts.notStarted ?? [notStartedGame],
         completed: opts.completed ?? [],
         totalBacklog: 2,
         currentRate: '1/week'
@@ -95,6 +104,7 @@ describe('GamesLibrary', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockShelf = null
+    mockMode = null
     mockWishlistError = undefined
     mockNoWishlistData = false
     mockWishlist = [{ id: 5, name: 'Hollow Knight', imageUrl: '' }]
@@ -129,7 +139,10 @@ describe('GamesLibrary', () => {
   it('labels every shelf tab with its count', () => {
     mockSteam()
     render(<GamesLibrary />)
-    const names = screen.getAllByRole('tab').map((t) => t.textContent)
+    const names = screen
+      .getAllByRole('tab')
+      .filter((t) => t.closest('[aria-label="Play mode"]') === null)
+      .map((t) => t.textContent)
     expect(names).toEqual([
       'All2',
       'Wishlist1',
@@ -320,6 +333,32 @@ describe('GamesLibrary', () => {
     expect(screen.queryByText('Failed to load Steam wishlist.')).not.toBeInTheDocument()
   })
 
+  it('filters to co-op games and back to solo ones', () => {
+    mockSteam({ notStarted: [create(GameSchema, { ...notStartedGame, coOp: true })] })
+    mockMode = 'co-op'
+    const { unmount } = render(<GamesLibrary />)
+    expect(screen.getByText('Celeste')).toBeInTheDocument()
+    expect(screen.queryByText('Hades')).not.toBeInTheDocument()
+    unmount()
+
+    mockMode = 'solo'
+    render(<GamesLibrary />)
+    expect(screen.getByText('Hades')).toBeInTheDocument()
+    expect(screen.queryByText('Celeste')).not.toBeInTheDocument()
+  })
+
+  it('writes the chosen play mode to the URL and drops it for all', () => {
+    mockSteam()
+    render(<GamesLibrary />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Co-op' }))
+    expect(mockReplace).toHaveBeenCalledWith('/games/library?mode=co-op')
+    mockMode = 'co-op'
+    cleanup()
+    render(<GamesLibrary />)
+    fireEvent.click(screen.getByRole('tab', { name: 'All', selected: false }))
+    expect(mockReplace).toHaveBeenLastCalledWith('/games/library')
+  })
+
   it('writes the chosen shelf to the URL', () => {
     mockSteam()
     render(<GamesLibrary />)
@@ -407,7 +446,10 @@ describe('GamesLibrary', () => {
   it('links a game card to its detail page', () => {
     mockSteam()
     render(<GamesLibrary />)
-    expect(screen.getByText('Hades').closest('a')).toHaveAttribute('href', '/games/10')
+    expect(screen.getByText('Hades').closest('a')).toHaveAttribute(
+      'href',
+      '/games/10?from=%2Fgames%2Flibrary'
+    )
   })
 
   it('lets a game be marked favourite from the card view', async () => {

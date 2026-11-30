@@ -155,3 +155,10 @@ func TestConnectGetSteam_WithBacklogAndInProgress(t *testing.T) {
 		assert.NotNil(t, resp.Steam)
 	}
 }
+
+func (zeroAchievementsSteamClient) GetArchivedAchievements(
+	_ context.Context,
+	_ int,
+) (map[string]bool, error) {
+	return map[string]bool{}, nil
+}

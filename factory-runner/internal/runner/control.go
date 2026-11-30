@@ -32,6 +32,8 @@ type Status struct {
 	Unpaired bool
 	// Claim is why this runner does or doesn't claim; the menu shows it when set.
 	Claim ClaimState
+	// Lingering is how many lingering pull requests hold auto pickup on the board.
+	Lingering int
 }
 
 // Control is the runner's local state shared by the daemon, the claim loop and
@@ -67,6 +69,8 @@ type Control struct {
 	jobsOff string
 	// queued is the server's latest count of waiting jobs.
 	queued int
+	// lingering is the server's latest count of pull requests holding auto pickup.
+	lingering int
 }
 
 // NewControl reads the pause flag from pausePath.
@@ -94,6 +98,7 @@ func NewControl(pausePath, version string, activity *Activity) *Control {
 		sources:    ClaimSources{Max: nil, Jobs: nil, LimitUntil: nil, Fault: nil},
 		jobsOff:    "",
 		queued:     QueuedUnknown,
+		lingering:  0,
 	}
 }
 
@@ -207,6 +212,7 @@ func (c *Control) Snapshot() Status {
 		Draining:      c.draining,
 		Unpaired:      c.unpaired,
 		Claim:         noClaim,
+		Lingering:     c.lingering,
 	}
 	c.mu.Unlock()
 	// Read outside the lock: the source may itself ask whether the runner is paused.
@@ -234,9 +240,19 @@ func (s Status) Line() string {
 		return "Running a job"
 	case s.Mode == ModeOff:
 		return "Not claiming: mode is off"
+	case s.Lingering > 0:
+		return s.lingeringLine()
 	default:
 		return "Idle"
 	}
+}
+
+// lingeringLine says the board holds auto pickup for lingering pull requests.
+func (s Status) lingeringLine() string {
+	if s.Lingering == 1 {
+		return "Paused: 1 lingering PR"
+	}
+	return fmt.Sprintf("Paused: %d lingering PRs", s.Lingering)
 }
 
 // RequestCheck asks for a self-update check now, instead of at the next hour,
@@ -331,6 +347,9 @@ func (s Status) MenuLines(release string, now time.Time) MenuLines {
 	status := s.Line()
 	if s.Claim.Max > 0 && !s.Paused && !s.Unpaired {
 		status = s.Claim.Line()
+		if s.Lingering > 0 && !s.Busy {
+			status = s.lingeringLine()
+		}
 	}
 	return MenuLines{
 		Header:    "Factory Runner " + version,

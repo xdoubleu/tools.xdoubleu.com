@@ -156,8 +156,8 @@ func (service *LocalService) GetAllUsers(
 }
 
 // generateOpaqueToken returns a random hex token; store only its SHA-256.
-func generateOpaqueToken(numBytes int) (string, error) {
-	buf := make([]byte, numBytes)
+func generateOpaqueToken() (string, error) {
+	buf := make([]byte, refreshTokenBytes)
 	if _, err := rand.Read(buf); err != nil {
 		return "", err
 	}
@@ -267,6 +267,13 @@ func (service *LocalService) parseSessionToken(
 		return nil, false, err
 	}
 	if hasMFA && c.AAL != aal2 {
+		passwordless, plErr := service.isPasswordless(ctx, c.Subject)
+		if plErr != nil {
+			return nil, false, plErr
+		}
+		if passwordless {
+			return c, false, nil
+		}
 		return nil, false, errMFARequired
 	}
 	return c, hasMFA, nil
@@ -285,10 +292,30 @@ func (service *LocalService) requireMFAIfEnrolled(
 	if err != nil {
 		return err
 	}
-	if hasMFA {
-		return errMFARequired
+	if !hasMFA {
+		return nil
 	}
-	return nil
+	passwordless, err := service.isPasswordless(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if passwordless {
+		return nil
+	}
+	return errMFARequired
+}
+
+// isPasswordless reports a passkey-only account. Its passkey is the strong
+// factor, so it never needs TOTP and is treated as aal2.
+func (service *LocalService) isPasswordless(
+	ctx context.Context,
+	userID string,
+) (bool, error) {
+	user, err := service.usersStore.GetUserByID(ctx, userID)
+	if err != nil {
+		return false, err
+	}
+	return user.PasswordHash == nil, nil
 }
 
 // hasVerifiedFactor fails closed: only a not-found result means no factor.
@@ -322,7 +349,7 @@ func (service *LocalService) issueRefreshTokenAt(
 	if err != nil {
 		return "", err
 	}
-	token, err := generateOpaqueToken(refreshTokenBytes)
+	token, err := generateOpaqueToken()
 	if err != nil {
 		return "", err
 	}
@@ -355,15 +382,23 @@ func (service *LocalService) SignInWithEmail(
 		return nil, nil, invalidCreds
 	}
 
+	// A passwordless account pays the same bcrypt cost, so it looks like any
+	// other wrong password.
+	if user.PasswordHash == nil {
+		_ = bcrypt.CompareHashAndPassword(dummyPasswordHash(), []byte(password))
+		service.attempts.fail(ctx, attemptKey)
+		return nil, nil, invalidCreds
+	}
+
 	if user.Deactivated || bcrypt.CompareHashAndPassword(
-		[]byte(user.PasswordHash), []byte(password),
+		[]byte(*user.PasswordHash), []byte(password),
 	) != nil {
 		service.attempts.fail(ctx, attemptKey)
 		return nil, nil, invalidCreds
 	}
 	service.attempts.succeed(ctx, attemptKey)
 
-	service.upgradePasswordHash(ctx, user.ID, user.PasswordHash, password)
+	service.upgradePasswordHash(ctx, user.ID, *user.PasswordHash, password)
 
 	accessToken, err := service.mintAccessToken(user.ID, aal1)
 	if err != nil {
@@ -596,7 +631,7 @@ func (service *LocalService) ForgotPassword(
 		return nil //nolint:nilerr //deliberately not revealing account existence
 	}
 
-	token, err := generateOpaqueToken(refreshTokenBytes)
+	token, err := generateOpaqueToken()
 	if err != nil {
 		return nil //nolint:nilerr //see above
 	}
@@ -615,6 +650,11 @@ func (service *LocalService) ForgotPassword(
 		)
 	}
 	return nil
+}
+
+func hashPassword(password string) (string, error) {
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcryptCost)
+	return string(hash), err
 }
 
 func (service *LocalService) UpdatePassword(
@@ -637,20 +677,23 @@ func (service *LocalService) UpdatePassword(
 	if err != nil {
 		return err
 	}
+	// A passwordless account has no current password to prove, and its session
+	// is already passkey-authenticated, so it may set a first one.
+	if user.PasswordHash == nil {
+		return service.setFirstPassword(ctx, accessToken, newPassword)
+	}
 	if bcrypt.CompareHashAndPassword(
-		[]byte(user.PasswordHash), []byte(currentPassword),
+		[]byte(*user.PasswordHash), []byte(currentPassword),
 	) != nil {
 		return ErrWrongCredential
 	}
 
-	hash, err := bcrypt.GenerateFromPassword(
-		[]byte(newPassword), bcryptCost,
-	)
+	hash, err := hashPassword(newPassword)
 	if err != nil {
 		return err
 	}
 
-	if err = service.usersStore.SetPasswordHash(ctx, c.Subject, string(hash)); err != nil {
+	if err = service.usersStore.SetPasswordHash(ctx, c.Subject, hash); err != nil {
 		return err
 	}
 

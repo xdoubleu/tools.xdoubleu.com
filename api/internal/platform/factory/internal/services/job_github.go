@@ -47,6 +47,11 @@ type PullRequestStatus struct {
 	MergeSHA string
 	// HeadSHA is the tip of an open pull request's branch; empty otherwise.
 	HeadSHA string
+	// Armed is whether auto-merge is on for an open pull request.
+	Armed bool
+	// RequiredCI is the state of the required check ci-pass at HeadSHA; empty when
+	// it has not been reported.
+	RequiredCI string
 }
 
 // MergedPullRequest is a merged pull request, with the title, branch and body its
@@ -68,6 +73,10 @@ type OpenPullRequest struct {
 	Title  string
 	Branch string
 	Body   string
+	// SameRepo is whether the branch lives in the repo itself, not a fork.
+	SameRepo bool
+	// Author is the login of whoever opened it.
+	Author string
 }
 
 // ErrPushNotConfigured is returned when no GitHub App is set up, so a job's work
