@@ -989,7 +989,8 @@ func TestAHandedOffChatCommitsItsLeftoversAndKeepsTheWorktree(t *testing.T) {
 		return "abc123", nil
 	})
 
-	assert.Contains(t, report, "committed to branch agent/chat-abcd1234 at abc123, not pushed")
+	assert.Contains(t, report,
+		"committed to branch agent/chat-abcd1234 at abc123, not pushed")
 	assert.Contains(t, path, "wt")
 	assert.Contains(t, message, "agent/chat-abcd1234")
 	assert.Empty(t, d.got())
@@ -1010,4 +1011,10 @@ func TestAChatNotHandedOffIsNotCommitted(t *testing.T) {
 			return "", nil
 		}
 	})
+}
+
+func TestAHandedOffChatOnASandboxWithoutSessionsSaysItCouldNotCommit(t *testing.T) {
+	report, _ := handedOffChat(t, nil)
+
+	assert.Contains(t, report, "could not be committed")
 }

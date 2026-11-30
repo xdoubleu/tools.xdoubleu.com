@@ -103,7 +103,8 @@ func (r *JobRunner) commitWardcase(
 	if !ok {
 		return "", errNoSession
 	}
-	return r.wardcaseRunner(box).Commit(ctx, path, message) //nolint:wrapcheck // names its step
+	//nolint:wrapcheck // names its step
+	return r.wardcaseRunner(box).Commit(ctx, path, message)
 }
 
 // forwardEvent turns an ACP event into the transcript's kind and payload.

@@ -199,10 +199,10 @@ type ChatSession struct {
 	// runner commits the chat's changes to its branch when it closes.
 	HandOffTaskID uuid.UUID
 	LastSeq       int
-	CreatedBy   string
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
-	StoppedAt   *time.Time
+	CreatedBy     string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	StoppedAt     *time.Time
 }
 
 // KeepsWorktree says the chat belongs to a task or was handed off to one, so its

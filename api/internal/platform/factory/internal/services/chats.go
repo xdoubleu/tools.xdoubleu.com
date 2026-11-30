@@ -464,10 +464,7 @@ func (s *ChatService) handOffTask(
 	if err != nil {
 		return nil, err
 	}
-	updated, err := s.tasks.Update(ctx, models.Task{
-		ID: task.ID, Title: in.Title, Body: in.Body, Priority: in.Priority,
-		Labels: in.Labels,
-	}, actor)
+	updated, err := s.tasks.Update(ctx, taskEdit(task.ID, in), actor)
 	if err != nil {
 		return nil, err
 	}
@@ -475,6 +472,17 @@ func (s *ChatService) handOffTask(
 		return updated, nil
 	}
 	return s.tasks.Move(ctx, task.ID, models.StatusBacklog)
+}
+
+// taskEdit is the task an Update takes: the fields it replaces.
+func taskEdit(id uuid.UUID, in TaskInput) models.Task {
+	return models.Task{
+		ID: id, Number: 0, RepoID: uuid.Nil, Title: in.Title, Body: in.Body,
+		Status: "", Priority: in.Priority, Labels: in.Labels, CreatedBy: "",
+		CreatedAt: time.Time{}, UpdatedAt: time.Time{}, CommentCount: 0, PRURL: "",
+		PRState: "", PRCI: "", PRReview: "", PRMergeable: "", PickupApproved: false,
+		PickupBlocked: "", MergeSHA: "", Deploy: "", DeployReason: "", Wait: nil,
+	}
 }
 
 func handOffSection(branch, report string) string {
@@ -721,10 +729,7 @@ func (s *ChatService) noteHandOff(
 		Priority: task.Priority, Labels: task.Labels, Status: "",
 	})
 	if err == nil {
-		_, err = s.tasks.Update(ctx, models.Task{
-			ID: task.ID, Title: in.Title, Body: in.Body, Priority: in.Priority,
-			Labels: in.Labels,
-		}, runner)
+		_, err = s.tasks.Update(ctx, taskEdit(task.ID, in), runner)
 		return err
 	}
 	_, err = s.tasks.AddComment(ctx, task.ID, runner.String(), note)
