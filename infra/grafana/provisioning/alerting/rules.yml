@@ -666,7 +666,7 @@ groups:
           routine: nightly-maintenance-sweep
         annotations:
           summary: A factory job finished without opening a pull request
-          description: "Task {{ $labels.task }} has a non-routine job that succeeded in the last 6 hours with no PR and no Already-fixed:/Sandbox-fix: outcome. Find it on that task's job list."
+          description: "Task {{ $labels.task }} has a non-routine job that succeeded in the last 6 hours with no PR and no Already-fixed:/Sandbox-fix: outcome (jobs superseded by a later job that opened the PR are ignored). Find it on that task's job list."
         noDataState: OK
         execErrState: Alerting
         data:
@@ -698,7 +698,7 @@ groups:
           routine: nightly-maintenance-sweep
         annotations:
           summary: A factory job says its work was not verified or could not run
-          description: "{{ $values.A }} non-routine job outcome(s) in the last 6 hours admit that. Find them on the factory board job list (outcome says not verified / could not run)."
+          description: "{{ $values.A }} non-routine job outcome(s) in the last 6 hours admit that (superseded jobs are ignored). Find them on the factory board job list (outcome says not verified / could not run)."
         noDataState: OK
         execErrState: Alerting
         data:
