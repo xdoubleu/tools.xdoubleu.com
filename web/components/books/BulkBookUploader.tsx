@@ -182,7 +182,8 @@ export default function BulkBookUploader() {
           className="hidden"
           onChange={handleInputChange}
           data-testid="folder-input"
-          webkitdirectory=""
+          // Spread: older @types/react lack the attribute.
+          {...{ webkitdirectory: '' }}
         />
       </div>
 
