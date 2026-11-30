@@ -1,0 +1,216 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { create } from '@bufbuild/protobuf'
+import { Answer, PollOptionSchema, VoteSchema } from '@/lib/gen/polls/v1/polls_pb'
+
+const h = vi.hoisted(() => ({
+  polls: { data: undefined, error: undefined, isLoading: false } as Record<string, unknown>,
+  poll: { data: undefined, error: undefined, isLoading: false } as Record<string, unknown>,
+  shared: { data: undefined, error: undefined, isLoading: false } as Record<string, unknown>,
+  createPoll: vi.fn(),
+  cast: vi.fn(),
+  update: vi.fn(),
+  push: vi.fn(),
+  copy: vi.fn()
+}))
+vi.mock('@/hooks/usePolls', () => ({
+  usePolls: () => h.polls,
+  usePoll: () => h.poll,
+  useSharedPoll: () => h.shared,
+  useCreatePoll: () => h.createPoll,
+  useVoteActions: () => ({ cast: h.cast, update: h.update })
+}))
+vi.mock('@/hooks/useCopyFeedback', () => ({
+  useCopyFeedback: () => ({ copy: h.copy, copied: false, failed: false })
+}))
+vi.mock('@/hooks/navigation', () => ({
+  useRouter: () => ({ push: h.push }),
+  useRouteParams: () => ({ id: 'p1', token: 'tok' })
+}))
+
+import CreatePollClient, { optionInstants } from '@/components/polls/CreatePollClient'
+import PollClient from '@/components/polls/PollClient'
+import PollsListClient from '@/components/polls/PollsListClient'
+import SharedPollClient from '@/components/polls/SharedPollClient'
+import ResultsGrid from '@/components/polls/ResultsGrid'
+
+const options = [
+  { id: 'o1', startsAt: '2026-12-01T18:00:00Z' },
+  { id: 'o2', startsAt: '2026-12-02T18:00:00Z' }
+]
+const vote = {
+  id: 'v1',
+  name: 'Sam',
+  answers: [
+    { optionId: 'o1', answer: Answer.YES },
+    { optionId: 'o2', answer: Answer.NO }
+  ]
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  localStorage.clear()
+  h.polls = { data: undefined, error: undefined, isLoading: false }
+  h.poll = { data: undefined, error: undefined, isLoading: false }
+  h.shared = { data: undefined, error: undefined, isLoading: false }
+})
+
+describe('optionInstants', () => {
+  it('rejects none and duplicates, ignores blanks', () => {
+    expect(optionInstants(['', ''])).toHaveProperty('error')
+    expect(optionInstants(['2026-12-01T18:00', '2026-12-01T18:00'])).toHaveProperty('error')
+    const ok = optionInstants(['', '2026-12-01T18:00'])
+    expect(ok).toHaveProperty('instants')
+  })
+})
+
+describe('PollsListClient', () => {
+  it('shows empty, loading and error states', () => {
+    h.polls = { data: { polls: [] } }
+    const { rerender } = render(<PollsListClient />)
+    expect(screen.getByText(/No polls yet/)).toBeInTheDocument()
+    h.polls = { isLoading: true }
+    rerender(<PollsListClient />)
+    expect(screen.getByText(/Loading polls/)).toBeInTheDocument()
+    h.polls = { error: new Error('x') }
+    rerender(<PollsListClient />)
+    expect(screen.getByText(/Failed to load polls/)).toBeInTheDocument()
+  })
+
+  it('lists polls with their vote count', () => {
+    h.polls = {
+      data: {
+        polls: [{ id: 'p1', title: 'Game night', voteCount: 2, createdAt: '2026-11-01T10:00:00Z' }]
+      }
+    }
+    render(<PollsListClient />)
+    expect(screen.getByText('Game night')).toBeInTheDocument()
+    expect(screen.getByText(/2 votes/)).toBeInTheDocument()
+  })
+})
+
+describe('CreatePollClient', () => {
+  it('creates a poll and opens it', async () => {
+    h.createPoll.mockResolvedValue({ id: 'p9' })
+    render(<CreatePollClient />)
+    expect(screen.getByRole('button', { name: 'Create poll' })).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: ' Game night ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create poll' }))
+    expect(screen.getByText('Add at least one date and time.')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add option' }))
+    fireEvent.change(screen.getByLabelText('Option 1'), { target: { value: '2026-12-01T18:00' } })
+    fireEvent.change(screen.getByLabelText('Option 2'), { target: { value: '2026-12-02T18:00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Remove option 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create poll' }))
+    await vi.waitFor(() => expect(h.push).toHaveBeenCalledWith('/polls/p9'))
+    expect(h.createPoll).toHaveBeenCalledWith('Game night', [
+      new Date('2026-12-01T18:00').toISOString()
+    ])
+  })
+
+  it('shows a failure', async () => {
+    h.createPoll.mockRejectedValue(new Error('no'))
+    render(<CreatePollClient />)
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'x' } })
+    fireEvent.change(screen.getByLabelText('Option 1'), { target: { value: '2026-12-01T18:00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create poll' }))
+    expect(await screen.findByText('Could not create the poll.')).toBeInTheDocument()
+  })
+})
+
+describe('PollClient', () => {
+  it('copies the share link and shows the results grid', () => {
+    h.poll = {
+      data: { poll: { id: 'p1', title: 'Game night', shareToken: 'tok', options, votes: [vote] } }
+    }
+    render(<PollClient />)
+    fireEvent.click(screen.getByRole('button', { name: /Copy share link/ }))
+    expect(h.copy).toHaveBeenCalledWith(`${window.location.origin}/polls/vote/tok`)
+    expect(screen.getByText('Sam')).toBeInTheDocument()
+    expect(screen.getByText('1 yes · 0 maybe · 0 no')).toBeInTheDocument()
+  })
+
+  it('invites sharing when nobody voted, and reports states', () => {
+    h.poll = { data: { poll: { id: 'p1', title: 'T', shareToken: 'tok', options, votes: [] } } }
+    const { rerender } = render(<PollClient />)
+    expect(screen.getByText(/No votes yet/)).toBeInTheDocument()
+    h.poll = { error: new Error('x') }
+    rerender(<PollClient />)
+    expect(screen.getByText(/Failed to load poll/)).toBeInTheDocument()
+    h.poll = { isLoading: true }
+    rerender(<PollClient />)
+    expect(screen.getByText(/Loading poll/)).toBeInTheDocument()
+  })
+})
+
+describe('SharedPollClient', () => {
+  const poll = { title: 'Game night', options, votes: [vote] }
+
+  it('casts a vote and remembers it', async () => {
+    h.shared = { data: { poll: { ...poll, votes: [] } } }
+    h.cast.mockResolvedValue({ vote: { id: 'v7' }, voteSecret: 'sec' })
+    render(<SharedPollClient />)
+    const submit = screen.getByRole('button', { name: 'Submit vote' })
+    expect(submit).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: ' Alex ' } })
+    for (const yes of screen.getAllByRole('tab', { name: 'Yes' })) fireEvent.click(yes)
+    fireEvent.click(submit)
+    await vi.waitFor(() => expect(h.cast).toHaveBeenCalled())
+    expect(h.cast).toHaveBeenCalledWith('Alex', [
+      { optionId: 'o1', answer: Answer.YES },
+      { optionId: 'o2', answer: Answer.YES }
+    ])
+    expect(await screen.findByText(/Your vote is saved/)).toBeInTheDocument()
+    expect(localStorage.getItem('polls:vote:tok')).toContain('sec')
+  })
+
+  it('edits the browser’s own vote', async () => {
+    localStorage.setItem('polls:vote:tok', JSON.stringify({ voteId: 'v1', secret: 'sec' }))
+    h.shared = { data: { poll } }
+    h.update.mockResolvedValue({})
+    render(<SharedPollClient />)
+    expect(screen.getByLabelText('Your name')).toHaveValue('Sam')
+    fireEvent.click(screen.getByRole('button', { name: 'Update vote' }))
+    await vi.waitFor(() =>
+      expect(h.update).toHaveBeenCalledWith('v1', 'sec', 'Sam', [
+        { optionId: 'o1', answer: Answer.YES },
+        { optionId: 'o2', answer: Answer.NO }
+      ])
+    )
+    expect(h.cast).not.toHaveBeenCalled()
+  })
+
+  it('shows a failure', async () => {
+    localStorage.setItem('polls:vote:tok', JSON.stringify({ voteId: 'v1', secret: 'sec' }))
+    h.shared = { data: { poll } }
+    h.update.mockRejectedValue(new Error('no'))
+    render(<SharedPollClient />)
+    fireEvent.click(screen.getByRole('button', { name: 'Update vote' }))
+    expect(await screen.findByText(/Could not save your vote/)).toBeInTheDocument()
+  })
+
+  it('reports loading and error', () => {
+    h.shared = { error: new Error('x') }
+    const { rerender } = render(<SharedPollClient />)
+    expect(screen.getByText(/Failed to load poll/)).toBeInTheDocument()
+    h.shared = { isLoading: true }
+    rerender(<SharedPollClient />)
+    expect(screen.getByText(/Loading poll/)).toBeInTheDocument()
+  })
+})
+
+describe('ResultsGrid', () => {
+  it('prints each answer and a dash for a missing one', () => {
+    const votes = [
+      create(VoteSchema, {
+        id: 'a',
+        name: 'Ann',
+        answers: [{ optionId: 'o1', answer: Answer.MAYBE }]
+      }),
+      create(VoteSchema, { id: 'b', name: 'Bo', answers: [{ optionId: 'o1', answer: Answer.NO }] })
+    ]
+    render(<ResultsGrid options={options.map((o) => create(PollOptionSchema, o))} votes={votes} />)
+    expect(screen.getByText('Maybe')).toBeInTheDocument()
+    expect(screen.getAllByText('–')).toHaveLength(2)
+  })
+})
