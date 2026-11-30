@@ -111,13 +111,18 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 	"`grafana/verify` and `lint/infra`" + `: the sandbox has no docker, so mark ` +
 	`them "not run (CI checks it)", never a bare "not run". ` +
 	"`make factory/finish`" + ` runs every gate for the changed modules offline and ` +
-	`prints the Checks: line. ` +
+	`prints the Checks: line: run it in the foreground with the longest timeout ` +
+	`your shell allows (it blocks until every gate is done and runs the modules in ` +
+	`parallel), never in the background with sleep-and-grep polling; copy its ` +
+	`Checks: line as the outcome's last line, and never ` +
+	`mark a gate "not run" for a module your change leaves untouched (it ` +
+	`passes, or the line omits it). ` +
 	`Your work continues until its pull request merges: the ` +
 	`runner opens the pull request, and when a gate, the push or CI fails it ` +
 	`resumes this session with what failed. Fix it, commit, and write the ` +
 	`outcome again. If the task depends on other tasks that are not done yet, ` +
 	`add one line "Waiting-on: T-6, T-8" naming them and nothing else: the ` +
-	`task goes back to Backlog and no sandbox task is filed. A blocker that ` +
+	`task moves to Waiting on them and no sandbox task is filed. A blocker that ` +
 	`is not the sandbox (an upstream release not yet tagged, work another ` +
 	`task tracks, in any repository) is that: before reporting "Blocked:", ` +
 	`look for the task that tracks it with factory_list_tasks, without a ` +
@@ -155,6 +160,13 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 	`"Feature gate: mutation=pass, review=pass". If the sandbox cannot run ` +
 	`it, write "Feature gate: mutation=skipped, review=skipped (<why>)"; CI ` +
 	`then blocks the merge for the owner. ` +
+	`Also add a line "Verify: owner: <steps>" when the owner must test it ` +
+	`by hand, "Verify: review" for a refactor or anything else the owner ` +
+	`reads in the pull request, or "Verify: auto: job" (a later job's ` +
+	`passing gates prove it, as for a sandbox fix), "Verify: auto: deploy" ` +
+	`or "Verify: auto: routine:<name>" when automation proves it; the ` +
+	`board closes an auto task itself once it sees that signal. Anything ` +
+	`user-visible is owner or review. ` +
 	`If the problem the task reports no longer reproduces (re-run the ` +
 	`reported check first, whatever the task body says), there is nothing to ` +
 	`commit: comment the evidence with factory_comment_task, move the task to ` +
@@ -214,14 +226,20 @@ type JobRunner struct {
 	// OpenChat opens a chat's harness session; nil means wardcase's, in a VM from
 	// Sandbox. Tests replace it.
 	OpenChat ChatOpener
+	// DiscardChat removes a closed chat's worktree; nil means wardcase's. Tests
+	// replace it.
+	DiscardChat func(ctx context.Context, path string) error
+	// CommitChat commits a handed-off chat's leftovers to its branch and returns the
+	// head; nil means wardcase's. Tests replace it.
+	CommitChat func(ctx context.Context, path, message string) (string, error)
 	// ChatOrder is the harnesses a chat may move to at a usage limit, in turn.
 	ChatOrder []string
 	// Activity, when set, holds the Mac awake and blocks self-update while a job runs.
 	Activity *Activity
 	// Sessions runs a Claude job's attempts through wardcase's session API; nil
 	// runs them in the job's own VM session. OnLimit says what a usage limit does:
-	// OnLimitFallback or OnLimitWait, and the OpenRouter model id it falls back to;
-	// nil waits.
+	// OnLimitFallback, OnLimitRoutines or OnLimitWait, and the OpenRouter model
+	// id it falls back to; nil waits.
 	Sessions func(session.Options) SessionAPI
 	OnLimit  func() (policy, model string)
 	// DataDir holds <DataDir>/jobs/<job id>/{clone,outcome}.
@@ -265,6 +283,9 @@ type JobRunner struct {
 	// StopVMs stops the VMs of the given running jobs and names those it could
 	// not; nil stops none.
 	StopVMs func(ctx context.Context, jobs []string) []string
+	// Remount re-attaches the Nix store volume when its preflight fails and no job
+	// runs; nil never does.
+	Remount func(ctx context.Context) error
 	// Sleep and Now are the clock a job's waits use; nil means sleepCtx and
 	// time.Now. Tests replace them.
 	Sleep func(context.Context, time.Duration)
@@ -282,6 +303,11 @@ type JobRunner struct {
 	// envProbed (unix nanoseconds) when the preflight last ran while it was.
 	env       atomic.Pointer[string]
 	envProbed atomic.Int64
+	// remountTries, remountNext (unix nanoseconds) and remountFail pace and report
+	// the re-attach of the Nix store.
+	remountTries atomic.Int32
+	remountNext  atomic.Int64
+	remountFail  atomic.Pointer[string]
 	// running holds the ids of the jobs in flight, whose directories the sweep
 	// leaves alone.
 	running sync.Map
@@ -461,6 +487,7 @@ func (r *JobRunner) Loop(ctx context.Context) error {
 func (r *JobRunner) loop(ctx context.Context, clk clock) error {
 	r.CleanSessions(ctx)
 	r.CleanJobs(ctx)
+	r.CleanChats(ctx)
 	swept := clk.now()
 	var (
 		wg      sync.WaitGroup
@@ -475,6 +502,7 @@ func (r *JobRunner) loop(ctx context.Context, clk clock) error {
 			swept = clk.now()
 			r.CleanSessions(ctx)
 			r.CleanJobs(ctx)
+			r.CleanChats(ctx)
 		}
 		limit := r.maxJobs()
 		if (r.Paused != nil && r.Paused()) || r.claimsHeld(clk.now()) {
@@ -888,7 +916,8 @@ func (r *JobRunner) deviceMCP(
 	case len(missing) > 0:
 		slices.Sort(missing)
 		note = "MCP servers not signed in, so the job ran without them: " +
-			strings.Join(missing, ", ") + " (wardcase mcp login <name>)"
+			strings.Join(missing, ", ") +
+			" (sign in from the runner's menu bar, or wardcase mcp login <name>)"
 		r.Log.Warn("device MCP servers not signed in", "job", job.ID, "servers", missing)
 	}
 	names := make([]string, 0, len(servers))
@@ -916,6 +945,9 @@ func (r *JobRunner) invocation(
 	env["FACTORY_JOB"] = job.ID
 	env["WARDCASE_RUN"] = job.ID
 	env["FACTORY_OUTCOME_PATH"] = SandboxOutcomePath
+	if job.RepoID != "" {
+		env["FACTORY_REPO_ID"] = job.RepoID
+	}
 	author := cmp.Or(job.MCPClientID, "factory")
 	email := cmp.Or(r.AuthorEmail, DefaultBotEmail)
 	env["GIT_AUTHOR_NAME"], env["GIT_COMMITTER_NAME"] = author, author
@@ -931,9 +963,10 @@ func (r *JobRunner) invocation(
 }
 
 // prepareClone makes the job's clone: the task's existing branch when it was
-// pushed, else the work an earlier job left in a clone on this Mac, else a new
-// branch off the base. It also returns the commit an existing branch began at ("" for
-// a new one or a taken-over clone), where the host's checks start.
+// pushed, else a handed-off chat's branch on this Mac, else the work an earlier job
+// left in a clone on this Mac, else a new branch off the base. It also returns the
+// commit an existing branch began at ("" for a new one or a taken-over clone),
+// where the host's checks start.
 func (r *JobRunner) prepareClone(
 	ctx context.Context,
 	job *ClaimedJob,
@@ -952,6 +985,15 @@ func (r *JobRunner) prepareClone(
 	}
 	if found {
 		return tip, nil
+	}
+	if job.LocalBranch {
+		local, localErr := r.cloneLocal(ctx, job, cloneDir)
+		if localErr != nil {
+			return "", fmt.Errorf("continue the chat's branch %s: %w", job.Branch, localErr)
+		}
+		if local {
+			return "", nil
+		}
 	}
 	if r.takeStranded(job, cloneDir, kept) == nil {
 		dirs.note, dirs.taken = noteFromMac, true

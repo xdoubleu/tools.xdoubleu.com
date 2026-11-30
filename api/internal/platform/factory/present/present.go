@@ -32,6 +32,7 @@ func MapError(err error) error {
 		connecttools.Code(services.ErrInvalid, connect.CodeInvalidArgument),
 		connecttools.Code(services.ErrForbidden, connect.CodePermissionDenied),
 		connecttools.Code(services.ErrConflict, connect.CodeAlreadyExists),
+		connecttools.Code(services.ErrRateLimited, connect.CodeResourceExhausted),
 	)
 }
 

@@ -83,10 +83,10 @@ func claudeEnv(t *testing.T, withProxy bool) []string {
 }
 
 func TestClaudeIsPointedAtTheProxyAndTheBoardThroughIt(t *testing.T) {
-	got := runHarness(t, "claude", vm.ClaudeCode{}.Command(), claudeEnv(t, true),
+	got := runHarness(t, "claude", zeroClaude().Command(), claudeEnv(t, true),
 		[]string{"ANTHROPIC_BASE_URL"}, "factory-mcp.json")
 
-	assert.Equal(t, proxyURL+"/anthropic", got.env["ANTHROPIC_BASE_URL"])
+	assert.Equal(t, proxyURL+"/provider-anthropic", got.env["ANTHROPIC_BASE_URL"])
 	require.GreaterOrEqual(t, len(got.args), 2)
 	assert.Equal(t, []string{"--mcp-config", filepath.Join(got.home, "factory-mcp.json")},
 		got.args[len(got.args)-2:])
@@ -110,7 +110,7 @@ func TestClaudeIsPointedAtTheProxyAndTheBoardThroughIt(t *testing.T) {
 func TestClaudeGetsTheConfiguredMCPServersThroughTheProxyAlone(t *testing.T) {
 	env := append(claudeEnv(t, true), vm.MCPEnv+"="+vm.MCPOff,
 		vm.MCPServersEnv+"=posthog my-docs")
-	got := runHarness(t, "claude", vm.ClaudeCode{}.Command(), env, nil, "factory-mcp.json")
+	got := runHarness(t, "claude", zeroClaude().Command(), env, nil, "factory-mcp.json")
 
 	var mcp struct {
 		Servers map[string]map[string]any `json:"mcpServers"`
@@ -125,14 +125,14 @@ func TestClaudeGetsTheConfiguredMCPServersThroughTheProxyAlone(t *testing.T) {
 
 func TestClaudeWithNoMCPServerGetsNoMCPConfig(t *testing.T) {
 	env := append(claudeEnv(t, true), vm.MCPEnv+"="+vm.MCPOff)
-	got := runHarness(t, "claude", vm.ClaudeCode{}.Command(), env, nil, "factory-mcp.json")
+	got := runHarness(t, "claude", zeroClaude().Command(), env, nil, "factory-mcp.json")
 
 	assert.NotContains(t, got.args, "--mcp-config")
 	assert.Empty(t, got.config)
 }
 
 func TestAResumedClaudeJobKeepsItsResumeFlagAndGetsTheSameConfig(t *testing.T) {
-	got := runHarness(t, "claude", vm.ClaudeCode{}.Resume("abc"), claudeEnv(t, true),
+	got := runHarness(t, "claude", zeroClaude().Resume("abc"), claudeEnv(t, true),
 		nil, "factory-mcp.json")
 
 	assert.Contains(t, strings.Join(got.args, " "), "--resume abc")
@@ -140,7 +140,7 @@ func TestAResumedClaudeJobKeepsItsResumeFlagAndGetsTheSameConfig(t *testing.T) {
 }
 
 func TestWithoutAProxyClaudeIsLeftAlone(t *testing.T) {
-	got := runHarness(t, "claude", vm.ClaudeCode{}.Command(), claudeEnv(t, false),
+	got := runHarness(t, "claude", zeroClaude().Command(), claudeEnv(t, false),
 		[]string{"ANTHROPIC_BASE_URL"}, "factory-mcp.json")
 
 	assert.Empty(t, got.env["ANTHROPIC_BASE_URL"])
@@ -156,7 +156,7 @@ func openCodeEnv(withProxy bool) []string {
 }
 
 func TestOpenCodeIsPointedAtOpenRouterAndTheBoardThroughTheProxy(t *testing.T) {
-	h := vm.OpenCode{Model: "vendor/model:free"}
+	h := vm.OpenCode{Model: "vendor/model:free", Provider: ""}
 	got := runHarness(t, "opencode", h.Command(), openCodeEnv(true),
 		[]string{"OPENCODE_CONFIG"}, "opencode-job.json")
 
@@ -177,7 +177,8 @@ func TestOpenCodeIsPointedAtOpenRouterAndTheBoardThroughTheProxy(t *testing.T) {
 		MCP      map[string]remote   `json:"mcp"`
 	}
 	require.NoError(t, json.Unmarshal(got.config, &cfg), string(got.config))
-	assert.Equal(t, proxyURL+"/openrouter/v1", cfg.Provider["openrouter"].Options.BaseURL)
+	assert.Equal(t, proxyURL+"/provider-openrouter/v1",
+		cfg.Provider["openrouter"].Options.BaseURL)
 	assert.Contains(t, cfg.Provider["openrouter"].Models, "vendor/model:free")
 	assert.Equal(t, "remote", cfg.MCP["tools-apps"].Type)
 	assert.Equal(t, proxyURL+"/mcp", cfg.MCP["tools-apps"].URL)
@@ -186,7 +187,7 @@ func TestOpenCodeIsPointedAtOpenRouterAndTheBoardThroughTheProxy(t *testing.T) {
 }
 
 func TestOpenCodeGetsTheConfiguredMCPServersWithoutItsOwnSignIn(t *testing.T) {
-	h := vm.OpenCode{Model: "a/b"}
+	h := vm.OpenCode{Model: "a/b", Provider: ""}
 	env := append(openCodeEnv(true), vm.MCPEnv+"="+vm.MCPOff,
 		vm.MCPServersEnv+"=posthog")
 	got := runHarness(t, "opencode", h.Command(), env, []string{"OPENCODE_CONFIG"},
@@ -203,7 +204,7 @@ func TestOpenCodeGetsTheConfiguredMCPServersWithoutItsOwnSignIn(t *testing.T) {
 }
 
 func TestOpenCodeWithNoMCPServerGetsNoMCPKey(t *testing.T) {
-	h := vm.OpenCode{Model: "a/b"}
+	h := vm.OpenCode{Model: "a/b", Provider: ""}
 	env := append(openCodeEnv(true), vm.MCPEnv+"="+vm.MCPOff)
 	got := runHarness(t, "opencode", h.Command(), env, nil, "opencode-job.json")
 
@@ -212,7 +213,7 @@ func TestOpenCodeWithNoMCPServerGetsNoMCPKey(t *testing.T) {
 }
 
 func TestAResumedOpenCodeJobGetsTheSameConfig(t *testing.T) {
-	h := vm.OpenCode{Model: "a/b"}
+	h := vm.OpenCode{Model: "a/b", Provider: ""}
 	got := runHarness(t, "opencode", h.Resume("ses_1"), openCodeEnv(true),
 		[]string{"OPENCODE_CONFIG"}, "opencode-job.json")
 
@@ -221,7 +222,7 @@ func TestAResumedOpenCodeJobGetsTheSameConfig(t *testing.T) {
 }
 
 func TestWithoutAProxyOpenCodeIsLeftAlone(t *testing.T) {
-	h := vm.OpenCode{Model: "a/b"}
+	h := vm.OpenCode{Model: "a/b", Provider: ""}
 	got := runHarness(t, "opencode", h.Command(), openCodeEnv(false),
 		[]string{"OPENCODE_CONFIG"}, "opencode-job.json")
 
@@ -230,43 +231,73 @@ func TestWithoutAProxyOpenCodeIsLeftAlone(t *testing.T) {
 }
 
 func TestOpenCodeServesACPOnTheSameConfigAsAHeadlessRun(t *testing.T) {
-	h := vm.OpenCode{Model: "vendor/model"}
+	h := vm.OpenCode{Model: "vendor/model", Provider: ""}
 	got := runHarness(t, "opencode", h.ACP(), openCodeEnv(true),
 		[]string{"OPENCODE_CONFIG"}, "opencode-job.json")
 
 	assert.Equal(t, []string{"acp"}, got.args)
 	want := filepath.Join(got.home, "opencode-job.json")
 	assert.Equal(t, want, got.env["OPENCODE_CONFIG"])
-	assert.Contains(t, string(got.config), proxyURL+"/openrouter/v1")
+	assert.Contains(t, string(got.config), proxyURL+"/provider-openrouter/v1")
 }
 
 func TestOnlyClaudeHasNoACPServerForAChat(t *testing.T) {
-	assert.Nil(t, vm.ClaudeCode{}.ACP(), "Anthropic's Agent SDK terms")
-	assert.NotNil(t, vm.Codex{}.ACP())
-	assert.NotNil(t, vm.Gemini{}.ACP())
-	assert.NotNil(t, vm.OpenCode{Model: "a/b"}.ACP())
+	assert.Nil(t, zeroClaude().ACP(), "Anthropic's Agent SDK terms")
+	assert.NotNil(t, zeroCodex().ACP())
+	assert.NotNil(t, zeroGemini().ACP())
+	assert.NotNil(t, vm.OpenCode{Model: "a/b", Provider: ""}.ACP())
 }
 
 func TestCodexServesACPThroughTheAdapterOnTheProxy(t *testing.T) {
-	got := runHarness(t, "codex-acp", vm.Codex{}.ACP(),
+	got := runHarness(t, "codex-acp", vm.Codex{Model: "m1", Provider: "oa"}.ACP(),
 		[]string{"WARDCASE_PROXY=" + proxyURL}, nil, "none")
 
 	assert.Equal(t, []string{
-		"-c", `openai_base_url="` + proxyURL + `/openai/v1"`,
+		"-c", `model="m1"`, "-c", `model_provider="wardcase"`,
+		"-c", `model_providers.wardcase={name="wardcase",base_url="` + proxyURL +
+			`/provider-oa/v1",env_key="OPENAI_API_KEY",wire_api="responses"}`,
 		"-c", "approval_policy=never", "-c", "sandbox_mode=danger-full-access",
 	}, got.args)
 }
 
 func TestGeminiServesACPOnTheProxyRoute(t *testing.T) {
-	got := runHarness(t, "gemini", vm.Gemini{}.ACP(),
+	got := runHarness(t, "gemini", zeroGemini().ACP(),
 		[]string{"WARDCASE_PROXY=" + proxyURL}, []string{"GOOGLE_GEMINI_BASE_URL"}, "none")
 
 	assert.Equal(t, []string{"--acp"}, got.args)
-	assert.Equal(t, proxyURL+"/gemini", got.env["GOOGLE_GEMINI_BASE_URL"])
+	assert.Equal(t, proxyURL+"/provider-gemini", got.env["GOOGLE_GEMINI_BASE_URL"])
+
+	got = runHarness(t, "gemini", vm.Gemini{Provider: "g2"}.ACP(),
+		[]string{"WARDCASE_PROXY=" + proxyURL}, []string{"GOOGLE_GEMINI_BASE_URL"}, "none")
+	assert.Equal(t, proxyURL+"/provider-g2", got.env["GOOGLE_GEMINI_BASE_URL"])
+}
+
+func TestOpenCodeRendersItsProviderBlockFromTheRoute(t *testing.T) {
+	h := vm.OpenCode{Model: "vendor/model", Provider: "together"}
+	got := runHarness(t, "opencode", h.Command(), openCodeEnv(true),
+		[]string{"OPENCODE_CONFIG"}, "opencode-job.json")
+
+	var cfg struct {
+		Model    string `json:"model"`
+		Provider map[string]struct {
+			Options struct {
+				BaseURL string `json:"baseURL"`
+				APIKey  string `json:"apiKey"`
+			} `json:"options"`
+			Models map[string]any `json:"models"`
+		} `json:"provider"`
+	}
+	require.NoError(t, json.Unmarshal(got.config, &cfg), string(got.config))
+	assert.Equal(t, "together/vendor/model", cfg.Model)
+	block := cfg.Provider["together"]
+	assert.Equal(t, proxyURL+"/provider-together/v1", block.Options.BaseURL)
+	assert.Equal(t, "replaced-by-the-host-proxy", block.Options.APIKey)
+	assert.Contains(t, block.Models, "vendor/model")
+	assert.Contains(t, strings.Join(got.args, " "), "-m together/vendor/model")
 }
 
 func TestGeminiWithoutAProxyKeepsItsDefaultEndpoint(t *testing.T) {
-	got := runHarness(t, "gemini", vm.Gemini{}.Command(), nil,
+	got := runHarness(t, "gemini", zeroGemini().Command(), nil,
 		[]string{"GOOGLE_GEMINI_BASE_URL"}, "none")
 
 	assert.Equal(t, []string{"--yolo", "--output-format", "stream-json"}, got.args)
@@ -274,17 +305,17 @@ func TestGeminiWithoutAProxyKeepsItsDefaultEndpoint(t *testing.T) {
 }
 
 func TestGeminiResumeAndTerminalPassTheirArguments(t *testing.T) {
-	again := runHarness(t, "gemini", vm.Gemini{}.Resume("sess-1"), nil, nil, "none")
+	again := runHarness(t, "gemini", zeroGemini().Resume("sess-1"), nil, nil, "none")
 	assert.Equal(t, []string{"--yolo", "--output-format", "stream-json", "--resume",
 		"sess-1"}, again.args)
 
-	term := runHarness(t, "gemini", vm.Gemini{}.Interactive([]string{"--version"}), nil,
+	term := runHarness(t, "gemini", zeroGemini().Interactive([]string{"--version"}), nil,
 		nil, "none")
 	assert.Equal(t, []string{"--yolo", "--version"}, term.args)
 }
 
 func TestOpenCodeGetsTheSkillDirectoriesAsSkillPaths(t *testing.T) {
-	h := vm.OpenCode{Model: "a/b"}
+	h := vm.OpenCode{Model: "a/b", Provider: ""}
 	env := append(openCodeEnv(true), vm.MCPEnv+"="+vm.MCPOff,
 		vm.SkillPathsEnv+"=/opt/marketplaces/m/p/skills /opt/marketplaces/m/q/skills")
 	got := runHarness(t, "opencode", h.Command(), env, nil, "opencode-job.json")
@@ -301,7 +332,7 @@ func TestOpenCodeGetsTheSkillDirectoriesAsSkillPaths(t *testing.T) {
 }
 
 func TestOpenCodeWithNoSkillPathsGetsNoSkillsKey(t *testing.T) {
-	h := vm.OpenCode{Model: "a/b"}
+	h := vm.OpenCode{Model: "a/b", Provider: ""}
 	got := runHarness(t, "opencode", h.Command(), openCodeEnv(true), nil,
 		"opencode-job.json")
 	assert.NotContains(t, string(got.config), `"skills"`)

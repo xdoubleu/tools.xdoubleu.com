@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { create, type MessageInitShape } from '@bufbuild/protobuf'
 import BookEditDialog from '@/components/books/BookEditDialog'

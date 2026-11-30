@@ -20,6 +20,7 @@ import (
 // GitHub is everything the factory asks of the GitHub App.
 type GitHub interface {
 	InstallationToken(ctx context.Context, owner, repo string) (githubapp.Token, error)
+	Access(ctx context.Context, owner, repo string) (githubapp.Access, error)
 	PullRequest(
 		ctx context.Context,
 		owner, repo string,
@@ -53,7 +54,7 @@ type JobAccounts interface {
 func newStores(r *repositories.Repositories) services.Stores {
 	return services.Stores{
 		Tasks: r.Tasks, Repos: r.Repos, Runners: r.Runners, Jobs: r.Jobs,
-		Events: r.Events, Settings: r.Settings, Linked: r.Linked,
+		Events: r.Events, Settings: r.Settings, Linked: r.Linked, Lingering: r.Lingering,
 		Routines: r.Routines, Chats: r.Chats, CI: r.CI,
 	}
 }
@@ -89,6 +90,16 @@ func (p githubPort) InstallationToken(
 	return services.Token{Value: t.Value, ExpiresAt: t.ExpiresAt}, mapGitHubErr(err)
 }
 
+func (p githubPort) RepoAccess(
+	ctx context.Context,
+	owner, repo string,
+) (services.RepoAccess, error) {
+	a, err := p.gh.Access(ctx, owner, repo)
+	return services.RepoAccess{
+		Known: true, Covered: a.Covered, InstallURL: a.InstallURL,
+	}, err
+}
+
 func (p githubPort) PullRequest(
 	ctx context.Context,
 	owner, repo string,
@@ -98,6 +109,7 @@ func (p githubPort) PullRequest(
 	return services.PullRequestStatus{
 		State: s.State, CI: s.CI, Review: s.Review,
 		Mergeable: s.Mergeable, MergeSHA: s.MergeSHA, HeadSHA: s.HeadSHA,
+		Armed: s.Armed, RequiredCI: s.RequiredCI,
 	}, mapGitHubErr(err)
 }
 

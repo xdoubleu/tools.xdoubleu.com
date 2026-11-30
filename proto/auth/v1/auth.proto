@@ -25,6 +25,15 @@ service AuthService {
   rpc ListPasskeys(ListPasskeysRequest) returns (ListPasskeysResponse);
   rpc RenamePasskey(RenamePasskeyRequest) returns (RenamePasskeyResponse);
   rpc RemovePasskey(RemovePasskeyRequest) returns (RemovePasskeyResponse);
+  // Needs a passkey and a recent sign-in; clears the password and TOTP setup.
+  // Removing the last passkey of a passwordless account is refused
+  // (INVALID_ARGUMENT). UpdatePassword with no current password sets a password
+  // again on a passwordless account (recent sign-in too). Both email a notice.
+  rpc RemovePassword(RemovePasswordRequest) returns (RemovePasswordResponse);
+  // The web asks after a password sign-in whether to offer a first passkey:
+  // none yet, not snoozed, fewer than 3 dismissals. "Not now" snoozes 30 days.
+  rpc GetPasskeyOffer(GetPasskeyOfferRequest) returns (GetPasskeyOfferResponse);
+  rpc DismissPasskeyOffer(DismissPasskeyOfferRequest) returns (DismissPasskeyOfferResponse);
   // Signing in with a discoverable passkey issues a session directly and
   // counts as MFA. Both RPCs are unauthenticated.
   rpc PasskeySignInBegin(PasskeySignInBeginRequest) returns (PasskeySignInBeginResponse);
@@ -35,6 +44,15 @@ service AuthService {
   // finishing the registration swaps it for a normal session.
   rpc RequestPasskeyRecovery(RequestPasskeyRecoveryRequest) returns (RequestPasskeyRecoveryResponse);
   rpc RedeemPasskeyRecovery(RedeemPasskeyRecoveryRequest) returns (RedeemPasskeyRecoveryResponse);
+  // Passwordless sign-up, all unauthenticated. Requesting always succeeds, so
+  // it reveals nothing about which emails have an account. Redeeming the
+  // emailed link sets a restricted session that only SignUpBegin/Finish
+  // accept; finishing verifies the passkey, creates the account (no password)
+  // and replaces the restricted session with a normal aal2 one.
+  rpc RequestSignUp(RequestSignUpRequest) returns (RequestSignUpResponse);
+  rpc RedeemSignUp(RedeemSignUpRequest) returns (RedeemSignUpResponse);
+  rpc SignUpBegin(SignUpBeginRequest) returns (SignUpBeginResponse);
+  rpc SignUpFinish(SignUpFinishRequest) returns (SignUpFinishResponse);
 }
 
 message SignInRequest {
@@ -171,6 +189,8 @@ message PasskeyRegisterFinishRequest {
   // JSON of the credential navigator.credentials.create() returned
   // (RegistrationResponseJSON).
   string credential_json = 1;
+  // Optional: empty names the passkey after its authenticator (AAGUID), else
+  // the browser and OS from the User-Agent.
   string name = 2;
 }
 
@@ -191,7 +211,18 @@ message ListPasskeysRequest {}
 
 message ListPasskeysResponse {
   repeated Passkey passkeys = 1;
+  bool has_password = 2;
 }
+
+message GetPasskeyOfferRequest {}
+
+message GetPasskeyOfferResponse {
+  bool offer = 1;
+}
+
+message DismissPasskeyOfferRequest {}
+
+message DismissPasskeyOfferResponse {}
 
 message RenamePasskeyRequest {
   string id = 1;
@@ -233,3 +264,40 @@ message RedeemPasskeyRecoveryRequest {
 }
 
 message RedeemPasskeyRecoveryResponse {}
+
+message RequestSignUpRequest {
+  string email = 1;
+}
+
+message RequestSignUpResponse {}
+
+message RedeemSignUpRequest {
+  string token = 1;
+}
+
+message RedeemSignUpResponse {
+  // The verified email the account will be created for.
+  string email = 1;
+}
+
+message SignUpBeginRequest {}
+
+message SignUpBeginResponse {
+  // PublicKeyCredentialCreationOptionsJSON for navigator.credentials.create().
+  string options_json = 1;
+}
+
+message SignUpFinishRequest {
+  // RegistrationResponseJSON of the new credential.
+  string credential_json = 1;
+  // Optional: empty names the passkey after its authenticator or browser.
+  string name = 2;
+}
+
+message SignUpFinishResponse {
+  Passkey passkey = 1;
+}
+
+message RemovePasswordRequest {}
+
+message RemovePasswordResponse {}

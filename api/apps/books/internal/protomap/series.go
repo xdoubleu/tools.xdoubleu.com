@@ -47,3 +47,39 @@ func SeriesFromProto(name string, position *float64) *models.BookSeries {
 	}
 	return &models.BookSeries{Name: name, Position: position, Total: nil}
 }
+
+func protoSeriesState(state services.SeriesState) booksv1.SeriesState {
+	switch state {
+	case services.SeriesWanted:
+		return booksv1.SeriesState_SERIES_STATE_WANTED
+	case services.SeriesInProgress:
+		return booksv1.SeriesState_SERIES_STATE_IN_PROGRESS
+	case services.SeriesFinished:
+		return booksv1.SeriesState_SERIES_STATE_FINISHED
+	case services.SeriesDropped:
+		return booksv1.SeriesState_SERIES_STATE_DROPPED
+	}
+	return booksv1.SeriesState_SERIES_STATE_UNSPECIFIED
+}
+
+// ListSeriesResponse maps the user's series with their derived states.
+func ListSeriesResponse(series []services.SeriesSummary) *booksv1.ListSeriesResponse {
+	out := make([]*booksv1.SeriesSummary, len(series))
+	for i, s := range series {
+		sum := &booksv1.SeriesSummary{
+			Name:                s.Name,
+			State:               protoSeriesState(s.State),
+			Total:               Int32FromIntPtr(s.Total),
+			ExternalUnavailable: s.ExternalUnavailable,
+		}
+		if s.Next != nil {
+			sum.Next = &booksv1.NextSeriesVolume{
+				Position: s.Next.Position,
+				Title:    s.Next.Title,
+				Owned:    s.Next.Owned,
+			}
+		}
+		out[i] = sum
+	}
+	return &booksv1.ListSeriesResponse{Series: out}
+}

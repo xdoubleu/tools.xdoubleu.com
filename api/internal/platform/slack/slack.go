@@ -1,4 +1,5 @@
-// Package slack posts the factory's notifications to a Slack incoming webhook.
+// Package slack posts the factory's notifications to Slack, through an incoming
+// webhook or a bot.
 package slack
 
 import (

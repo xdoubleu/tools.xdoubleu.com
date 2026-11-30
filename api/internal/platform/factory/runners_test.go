@@ -452,3 +452,14 @@ func TestARunnerRevokedDuringAHeartbeatGetsAnError(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, connect.CodeNotFound, connect.CodeOf(<-done))
 }
+
+func TestHeartbeatReportsTheLingeringPullRequestsHoldingPickup(t *testing.T) {
+	env := browserRunnerEnv(t)
+	paired := pair(t, env, createRunner(t, env, "Home Mac").PairingCode)
+	lingerIn(t, "h1", "")
+
+	beat, err := env.runner.Heartbeat(bearer(paired.DeviceToken),
+		&factoryv1.HeartbeatRequest{})
+	require.NoError(t, err)
+	assert.EqualValues(t, 1, beat.GetLingeringPullRequests())
+}

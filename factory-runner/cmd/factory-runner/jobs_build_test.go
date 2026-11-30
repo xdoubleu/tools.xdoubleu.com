@@ -88,8 +88,8 @@ func TestAMacWithoutTheRightContainerCLICannotBuildTheJobRunner(t *testing.T) {
 		OnLimit:  "", FallbackModel: "", ChatOrder: nil,
 	}
 	for name, exec := range map[string]versionExec{
-		"missing":      {out: "", err: errors.New("container: not found")},
-		"wrong series": {out: "container CLI version 2.0.0", err: nil},
+		"missing": {out: "", err: errors.New("container: not found")},
+		"too old": {out: "container CLI version 1.5.0", err: nil},
 	} {
 		jr, err := newJobRunner(context.Background(), e.app, cfg, "t", quietLog(), exec)
 		require.ErrorContains(t, err, "jobs cannot run on this Mac", name)

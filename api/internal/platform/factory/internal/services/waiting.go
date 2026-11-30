@@ -20,36 +20,28 @@ const waitResumeAuthor = "system:waiting"
 const waitResumePrompt = "The tasks you were waiting on are merged. Update your " +
 	"branch from main, finish the work, and write the outcome."
 
-// ResumeWaiting resumes every Backlog task whose waited-on tasks have all merged:
-// a job continues its newest session on its branch, so the run that was approved
-// goes on. A task with no session goes to Needs you. A task split into slices has
-// nothing left to do once they merge: it goes to Done.
-func (s *JobService) ResumeWaiting(ctx context.Context) (int, error) {
-	n, colErr := s.resumeWaitingColumn(ctx)
-	ids, err := s.tasks.WaitOver(ctx)
-	if err != nil {
-		return n, errors.Join(colErr, err)
-	}
-	errs := []error{colErr}
-	for _, id := range ids {
-		if err = s.resumeWaiting(ctx, id); err != nil {
-			errs = append(errs, err)
-			continue
-		}
-		n++
-	}
-	return n, errors.Join(errs...)
+// pickupPaused reports whether pickup is paused; resumed work is held back then.
+func (s *JobService) pickupPaused(ctx context.Context) bool {
+	paused, err := s.settings.PickupPaused(ctx)
+	return err != nil || paused
 }
 
-func (s *JobService) resumeWaiting(ctx context.Context, taskID uuid.UUID) error {
-	jobs, err := s.jobs.ByTask(ctx, taskID)
+// ResumeWaiting settles the Waiting tasks whose wait the board can see end. A
+// wait the system recorded when a job found it depends on other tasks resumes
+// that job's session on its branch, so the run that was approved goes on; a task
+// with no session goes to Needs you, and one split into slices has nothing left to
+// do once they merge: it goes to Done. Any other wait moves its task to Ready.
+func (s *JobService) ResumeWaiting(ctx context.Context) (int, error) {
+	return s.resumeWaitingColumn(ctx)
+}
+
+func (s *JobService) resumeWaiting(ctx context.Context, t *models.Task) error {
+	jobs, err := s.jobs.ByTask(ctx, t.ID)
 	if err != nil {
 		return err
 	}
-	if hasActive(jobs) {
-		return s.tasks.SetWaitingOn(ctx, taskID, nil)
-	}
-	if done, splitErr := s.resolveSplit(ctx, taskID); done || splitErr != nil {
+	taskID := t.ID
+	if done, splitErr := s.resolveSplit(ctx, t); done || splitErr != nil {
 		return splitErr
 	}
 	// Jobs are newest first: resume the newest session there is.
@@ -62,6 +54,7 @@ func (s *JobService) resumeWaiting(ctx context.Context, taskID uuid.UUID) error 
 	}
 	last := jobs[i]
 	if _, err = s.jobs.Create(ctx, models.Job{
+		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID: uuid.Nil, Kind: "", TaskID: taskID, TaskNumber: 0, RepoID: last.RepoID,
 		Harness: "", Model: "", Prompt: waitResumePrompt,
 		Status: "", Branch: last.Branch, SessionID: "", Outcome: "",
@@ -73,23 +66,20 @@ func (s *JobService) resumeWaiting(ctx context.Context, taskID uuid.UUID) error 
 	}); err != nil {
 		return err
 	}
-	// The move clears waiting_on, so a failure above leaves the task to retry.
+	// The move ends the wait, so a failure above leaves the task to retry.
 	return s.finishTask(ctx, taskID, systemAuthor,
-		"The tasks this one waited on are merged; it resumes on its branch.",
-		models.StatusInProgress)
+		"The tasks this one waited on are merged; it resumes on its branch once a "+
+			"runner claims the job.",
+		models.StatusReady)
 }
 
 // epicLabel prefixes the label a slice carries.
 const epicLabel = "epic:"
 
-// resolveSplit moves a task to Done when everything it waited on is a slice
+// resolveSplit moves a waiting task to Done when everything it waited on is a slice
 // filed after it (an epic: task), reporting whether it did.
-func (s *JobService) resolveSplit(ctx context.Context, taskID uuid.UUID) (bool, error) {
-	task, err := s.tasks.Get(ctx, taskID)
-	if err != nil {
-		return false, err
-	}
-	parts, err := s.tasks.WaitingOn(ctx, taskID)
+func (s *JobService) resolveSplit(ctx context.Context, t *models.Task) (bool, error) {
+	parts, err := s.tasks.ByKeys(ctx, nil, t.Wait.TaskNumbers)
 	if err != nil {
 		return false, err
 	}
@@ -99,12 +89,12 @@ func (s *JobService) resolveSplit(ctx context.Context, taskID uuid.UUID) (bool, 
 	refs := make([]string, 0, len(parts))
 	for i := range parts {
 		sl := &parts[i]
-		if !sl.CreatedAt.After(task.CreatedAt) || !isSlice(sl) {
+		if !sl.CreatedAt.After(t.CreatedAt) || !isSlice(sl) {
 			return false, nil
 		}
 		refs = append(refs, "T-"+strconv.FormatInt(sl.Number, 10))
 	}
-	return true, s.finishTask(ctx, taskID, systemAuthor,
+	return true, s.finishTask(ctx, t.ID, systemAuthor,
 		"Split into "+strings.Join(refs, ", ")+", all merged; nothing is left here.",
 		models.StatusDone)
 }
@@ -150,6 +140,10 @@ func (s *JobService) settleWait(ctx context.Context, t *models.Task) (bool, erro
 		return false, err
 	}
 	if dropped := droppedBlockers(nums, blockers); len(dropped) > 0 {
+		if requeued, rqErr := s.requeueAlreadyFixed(ctx, t, nums, blockers); requeued ||
+			rqErr != nil {
+			return requeued, rqErr
+		}
 		return true, s.finishTask(ctx, t.ID, systemAuthor,
 			"Dropped "+strings.Join(dropped, ", ")+" without shipping it, so this "+
 				"task no longer waits on it. Moved to Backlog.", models.StatusBacklog)
@@ -165,6 +159,17 @@ func (s *JobService) settleWait(ctx context.Context, t *models.Task) (bool, erro
 			b.Deploy != models.DeployLive) {
 			return false, nil
 		}
+	}
+	switch t.Wait.SetBy {
+	case waitResumeAuthor:
+		// Paused pickup means no new jobs start, so the resume waits for it.
+		if s.pickupPaused(ctx) {
+			return false, nil
+		}
+		return true, s.resumeWaiting(ctx, t)
+	case imageResumeAuthor:
+		// A new job image resumes it, not the sandbox task merging.
+		return false, nil
 	}
 	what := "merged"
 	if t.Wait.Kind == models.WaitDeploy {
@@ -188,6 +193,82 @@ func droppedBlockers(nums []int64, found []models.Task) []string {
 		if !ok || (b.Status == models.StatusDone && b.MergeSHA == "" &&
 			b.PRState != StateMerged) {
 			out = append(out, "T-"+strconv.FormatInt(n, 10))
+		}
+	}
+	return out
+}
+
+// requeuedMarker starts the comment that records a requeue, so a second identical
+// block is told apart from the first.
+const requeuedMarker = "Requeued: "
+
+// requeueAlreadyFixed moves the waiting task to Ready when every dropped blocker
+// closed on an Already-fixed outcome, so a retry can succeed. It does so once per
+// blocker finding; a repeat falls through to the Backlog move.
+func (s *JobService) requeueAlreadyFixed(
+	ctx context.Context,
+	t *models.Task,
+	nums []int64,
+	found []models.Task,
+) (bool, error) {
+	dropped := droppedNumbers(nums, found)
+	var notes []string
+	for i := range found {
+		b := &found[i]
+		if !slices.Contains(dropped, b.Number) {
+			continue
+		}
+		jobs, err := s.jobs.ByTask(ctx, b.ID)
+		if err != nil {
+			return false, err
+		}
+		finding := ""
+		for j := range jobs { // newest first
+			if jobs[j].Status == models.JobSucceeded {
+				finding = alreadyFixedFinding(jobs[j].Outcome)
+				break
+			}
+		}
+		if finding == "" {
+			return false, nil
+		}
+		notes = append(notes, models.TaskRef(b.Number)+" found: "+finding)
+	}
+	if len(notes) == 0 || len(notes) != len(dropped) {
+		return false, nil
+	}
+	body := requeuedMarker + strings.Join(notes, "; ") +
+		". Its work was already done, so this task is retried once."
+	comments, err := s.tasks.Comments(ctx, t.ID)
+	if err != nil {
+		return false, err
+	}
+	if slices.ContainsFunc(comments, func(c models.Comment) bool {
+		return c.Author == systemAuthor && c.Body == body
+	}) {
+		return false, nil
+	}
+	return true, s.finishTask(ctx, t.ID, systemAuthor, body, models.StatusReady)
+}
+
+// alreadyFixedFinding returns the text of the outcome's Already-fixed: line, or ""
+// when it has none.
+func alreadyFixedFinding(outcome string) string {
+	for l := range strings.SplitSeq(outcome, "\n") {
+		if rest, ok := strings.CutPrefix(strings.TrimSpace(l), "Already-fixed:"); ok {
+			return strings.TrimSpace(rest)
+		}
+	}
+	return ""
+}
+
+// droppedNumbers is droppedBlockers as task numbers.
+func droppedNumbers(nums []int64, found []models.Task) []int64 {
+	var out []int64
+	for _, ref := range droppedBlockers(nums, found) {
+		n, err := strconv.ParseInt(strings.TrimPrefix(ref, "T-"), 10, 64)
+		if err == nil {
+			out = append(out, n)
 		}
 	}
 	return out

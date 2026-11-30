@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -262,6 +263,65 @@ func (r *TasksRepository) Update(
 	))
 }
 
+// SetReporter records the user whose report filed the task.
+func (r *TasksRepository) SetReporter(
+	ctx context.Context,
+	id uuid.UUID,
+	userID string,
+) error {
+	_, err := r.db.Exec(ctx,
+		`UPDATE factory.tasks SET reporter_id = $2 WHERE id = $1`, id, userID)
+	return err
+}
+
+// SetRunner pins the task to the runner that holds its local branch.
+func (r *TasksRepository) SetRunner(
+	ctx context.Context,
+	id, runnerID uuid.UUID,
+	branch string,
+) error {
+	_, err := r.db.Exec(ctx,
+		`UPDATE factory.tasks SET runner_id = $2, runner_branch = $3 WHERE id = $1`,
+		id, runnerID, branch)
+	return err
+}
+
+// Pin is the runner a task is pinned to and its local branch; uuid.Nil and "" for a
+// task that is not pinned.
+func (r *TasksRepository) Pin(
+	ctx context.Context,
+	id uuid.UUID,
+) (uuid.UUID, string, error) {
+	var runnerID uuid.UUID
+	var branch string
+	err := r.db.QueryRow(ctx, `
+		SELECT COALESCE(runner_id, '00000000-0000-0000-0000-000000000000'),
+			runner_branch FROM factory.tasks WHERE id = $1`, id).Scan(&runnerID, &branch)
+	if err != nil {
+		return uuid.Nil, "", postgres.PgxErrorToHTTPError(err)
+	}
+	return runnerID, branch, nil
+}
+
+// ClaimReporterNotice marks the reporter of a Done task as told and returns
+// them. Only the first call for a task claims; none is reported for a task with
+// no reporter, one not Done, or one already claimed.
+func (r *TasksRepository) ClaimReporterNotice(
+	ctx context.Context,
+	id uuid.UUID,
+) (string, bool, error) {
+	var reporter string
+	err := r.db.QueryRow(ctx, `
+		UPDATE factory.tasks SET reporter_notified_at = now()
+		WHERE id = $1 AND status = 'done' AND reporter_id IS NOT NULL
+			AND reporter_notified_at IS NULL
+		RETURNING reporter_id`, id).Scan(&reporter)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	return reporter, err == nil, err
+}
+
 func (r *TasksRepository) Move(
 	ctx context.Context,
 	id uuid.UUID,
@@ -278,9 +338,7 @@ func (r *TasksRepository) Move(
 				-- Retry pickup is a fresh Ready move: clear the block reason when the
 				-- task is opened for work again or returned to Backlog.
 				pickup_blocked = CASE WHEN $2 IN ('ready', 'backlog')
-					THEN '' ELSE pickup_blocked END,
-				-- Any move ends a wait; backlogWaiting records it after its move.
-				waiting_on = '{}'
+					THEN '' ELSE pickup_blocked END
 			WHERE id = $1
 			RETURNING *
 		)
@@ -308,43 +366,6 @@ func (r *TasksRepository) SetWait(
 	return postgres.PgxErrorToHTTPError(err)
 }
 
-// SetWaitingOn records the task numbers a Backlog task waits on.
-func (r *TasksRepository) SetWaitingOn(
-	ctx context.Context,
-	id uuid.UUID,
-	numbers []int64,
-) error {
-	_, err := r.db.Exec(ctx,
-		`UPDATE factory.tasks SET waiting_on = $2 WHERE id = $1`, id, numbers)
-	return postgres.PgxErrorToHTTPError(err)
-}
-
-// WaitingOn loads the tasks a task waits on.
-func (r *TasksRepository) WaitingOn(
-	ctx context.Context,
-	id uuid.UUID,
-) ([]models.Task, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT `+getColumns+` FROM factory.tasks t
-		WHERE number = ANY(
-			SELECT unnest(waiting_on) FROM factory.tasks WHERE id = $1)
-		ORDER BY number`, id)
-	if err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
-	}
-	defer rows.Close()
-
-	out := []models.Task{}
-	for rows.Next() {
-		t, scanErr := scanTask(rows)
-		if scanErr != nil {
-			return nil, scanErr
-		}
-		out = append(out, *t)
-	}
-	return out, rows.Err()
-}
-
 // AllMerged reports whether every numbered task exists and is Done, in Testing
 // or merged.
 func (r *TasksRepository) AllMerged(
@@ -358,25 +379,6 @@ func (r *TasksRepository) AllMerged(
 				false)
 		FROM factory.tasks WHERE number = ANY($1)`, numbers).Scan(&merged)
 	return merged, postgres.PgxErrorToHTTPError(err)
-}
-
-// WaitOver lists the Backlog tasks whose waited-on tasks are all Done, in
-// Testing or merged. A number with no task counts as done.
-func (r *TasksRepository) WaitOver(ctx context.Context) ([]uuid.UUID, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT t.id FROM factory.tasks t
-		WHERE t.status = 'backlog' AND cardinality(t.waiting_on) > 0
-			AND NOT EXISTS (
-				SELECT 1 FROM factory.tasks d
-				WHERE d.number = ANY(t.waiting_on)
-					AND d.status NOT IN ('done', 'testing') AND d.merge_sha = ''
-			)
-		ORDER BY t.number`)
-	if err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
-	}
-	ids, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
-	return ids, postgres.PgxErrorToHTTPError(err)
 }
 
 // SetLabels replaces a task's labels without touching anything else.
@@ -530,7 +532,9 @@ func (r *TasksRepository) NoteAutoPickupOff(ctx context.Context) error {
 // NextReady is the oldest highest-priority Ready task of a repo that has auto pickup
 // on, with its approved text. It finds none while the board is paused, a job is
 // queued, or the running jobs fill the max_jobs slots of the online runners, so it
-// is the only query a quiet claim needs. A task from before
+// is the only query a quiet claim needs. A repo with a lingering pull request that
+// has no failed fix at its head is passed over; one given up on is ignored until
+// its head changes. A task from before
 // the Ready snapshots existed has no approved text and is skipped, as is one that
 // pickupSkipReason rules out; that reason is stored in pickup_blocked and cleared
 // once the task is clear again. None is not found.
@@ -549,6 +553,11 @@ func (r *TasksRepository) NextReady(
 				), false
 			)
 			AND NOT EXISTS (SELECT 1 FROM factory.jobs j WHERE j.status = 'queued')
+			AND NOT EXISTS (
+				SELECT 1 FROM factory.lingering_pull_requests l
+				WHERE l.repo_id = t.repo_id AND l.lingering
+					AND l.failed_head_sha <> l.head_sha
+			)
 			AND (SELECT count(*) FROM factory.jobs j WHERE j.status = 'running') < (
 				SELECT COALESCE(sum(max_jobs), 0) FROM factory.runners
 				WHERE paired_at IS NOT NULL AND revoked_at IS NULL

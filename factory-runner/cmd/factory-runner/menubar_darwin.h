@@ -21,7 +21,12 @@ enum {
 	FRActionRemoveRepo = 200,
 	// FRActionMaxJobs + n picks n jobs at once.
 	FRActionMaxJobs = 100,
+	// FRActionSignInMCP + i signs in to the i-th server needing it.
+	FRActionSignInMCP = 300,
 };
+
+// Most "Sign in to <server>" items the menu offers.
+#define FR_MAX_MCP_SIGNINS 8
 
 // Most jobs the menu offers at once.
 #define FR_MAX_JOBS_CHOICES 8
@@ -34,6 +39,8 @@ void frSetMenu(const char *header, const char *status, const char *beat,
                bool modeClaude, bool unpaired);
 // Rebuilds the Repos submenu: Add…, then a Remove item per repo.
 void frSetRepos(const char *const *repos, int n);
+// Shows a "Sign in to <name>" item per server name, up to FR_MAX_MCP_SIGNINS.
+void frSetMCPSignIns(const char *const *names, int n);
 // Asks for a line of text in a dialog; the result is malloc'd (free it), or
 // NULL when cancelled. Main thread only.
 char *frPrompt(const char *title, const char *message, const char *initial);

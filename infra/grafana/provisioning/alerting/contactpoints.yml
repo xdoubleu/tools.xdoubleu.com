@@ -1,14 +1,20 @@
-# Grafana alerting contact points. Grafana evaluates and routes every alert;
-# Prometheus only collects. $__env{} here accepts any env var name, not just
-# GF_-prefixed ones; scripts/verify_grafana_image.sh exports a dummy value so
-# provisioning loads in CI.
+# Grafana alerting contact points. Grafana evaluates every alert; Prometheus only
+# collects. The factory is the single entry point: it queues the routine a rule's
+# `routine` label names and, for severity=critical, posts to Slack itself
+# (adr-0065). $__env{} here accepts any env var name, not just GF_-prefixed ones;
+# scripts/verify_grafana_image.sh exports a dummy value so provisioning loads in
+# CI.
 apiVersion: 1
 
 contactPoints:
   - orgId: 1
-    name: slack
+    name: factory
     receivers:
-      - uid: slack-alerts
-        type: slack
+      - uid: factory-routine-trigger
+        type: webhook
         settings:
-          url: $__env{GRAFANA_SLACK_WEBHOOK_URL}
+          url: https://tools.xdoubleu.com/api/factory/routine-trigger
+          httpMethod: POST
+          # Signs the body (X-Grafana-Alerting-Signature); the api's
+          # FACTORY_ALERT_WEBHOOK_SECRET is the same value.
+          hmacSecret: $__env{GRAFANA_FACTORY_ALERT_SECRET}

@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 
 const mockPush = vi.fn()
@@ -18,7 +17,8 @@ vi.mock('swr', () => ({ mutate: vi.fn() }))
 import { mutate } from 'swr'
 
 vi.mock('@/hooks/navigation', () => ({
-  useRouter: () => ({ push: mockPush })
+  useRouter: () => ({ push: mockPush }),
+  useCurrentHref: () => '/dashboard/games'
 }))
 
 vi.mock('@/components/dashboard/DashboardShareButton', () => {
@@ -144,7 +144,7 @@ describe('GamesDashboard', () => {
     mockNoProgress()
     render(<GamesDashboard />)
     const card = screen.getAllByText('Hades')[0]!
-    expect(card.closest('a')).toHaveAttribute('href', '/games/10')
+    expect(card.closest('a')).toHaveAttribute('href', '/games/10?from=%2Fdashboard%2Fgames')
     expect(screen.getByText(/Last played 1 Jun/)).toBeInTheDocument()
   })
 

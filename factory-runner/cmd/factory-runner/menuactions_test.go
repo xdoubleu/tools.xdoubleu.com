@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"testing"
 
@@ -99,4 +100,34 @@ func TestAnUnpairedRunnerStopsWaitingWhenTheMenuQuits(t *testing.T) {
 	cancel()
 	_, err := e.app.awaitPairing(ctx)
 	require.ErrorIs(t, err, context.Canceled)
+}
+
+func TestTheMenuOffersASignInForEachServerJobsRunWithout(t *testing.T) {
+	e := menuEnv(t)
+	e.app.mcpNeeding = func() ([]string, error) { return []string{"posthog"}, nil }
+	assert.Equal(t, []string{"posthog"}, e.app.mcpNeedingSignIn())
+
+	e.app.mcpNeeding = func() ([]string, error) { return nil, errors.New("keychain") }
+	assert.Empty(t, e.app.mcpNeedingSignIn())
+}
+
+func TestSigningInShowsTheURLInTheBrowser(t *testing.T) {
+	e := menuEnv(t)
+	var opened []string
+	e.app.open = func(_ context.Context, url string) error {
+		opened = append(opened, url)
+		return nil
+	}
+	var signed string
+	e.app.mcpSignIn = func(
+		_ context.Context, name string, open func(string) error,
+	) error {
+		signed = name
+		return open("https://auth.example.com/authorize")
+	}
+
+	require.NoError(t, e.app.signInMCP(context.Background(), "posthog"))
+
+	assert.Equal(t, "posthog", signed)
+	assert.Equal(t, []string{"https://auth.example.com/authorize"}, opened)
 }

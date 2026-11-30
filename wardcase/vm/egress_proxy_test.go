@@ -53,11 +53,15 @@ func proxyFor(
 	cfg := vm.EgressConfig{
 		Credentials: nil,
 		FetchHosts:  nil, Dial: nil,
-		Server:        up.srv.URL,
-		MCPToken:      func(context.Context) (string, error) { return "mcp-token", nil },
-		OpenRouterKey: func() (string, error) { return "real-or-key", nil },
-		OpenAIKey:     nil,
-		GeminiKey:     nil,
+		Server:   up.srv.URL,
+		MCPToken: func(context.Context) (string, error) { return "mcp-token", nil },
+		Providers: []vm.ProviderRoute{
+			{Name: "anthropic", Kind: vm.ProviderAnthropic, URL: up.srv.URL,
+				Key: nil, KeyHeader: ""},
+			{Name: "openrouter", Kind: vm.ProviderOpenAICompatible,
+				URL: up.srv.URL + "/api", KeyHeader: "",
+				Key: func() (string, error) { return "real-or-key", nil }},
+		},
 		MCPServers: []vm.MCPServer{{
 			Name: "posthog", URL: up.srv.URL + "/mcp",
 			Token:    func(context.Context) (string, error) { return "real-ph-key", nil },
@@ -65,10 +69,6 @@ func proxyFor(
 		}},
 		MCPRejected: nil,
 		Transport:   nil,
-		Anthropic:   up.srv.URL,
-		OpenAI:      up.srv.URL,
-		Gemini:      up.srv.URL,
-		OpenRouter:  up.srv.URL + "/api",
 		GoProxy:     "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
 		Log: nil,
 	}
@@ -99,7 +99,7 @@ func do(
 func TestAnthropicTrafficPassesThroughWithTheVMsOwnCredential(t *testing.T) {
 	p, up := proxyFor(t, nil)
 
-	rec := do(t, p, http.MethodPost, "/anthropic/v1/messages?beta=1", `{"a":1}`,
+	rec := do(t, p, http.MethodPost, "/provider-anthropic/v1/messages?beta=1", `{"a":1}`,
 		map[string]string{
 			"Authorization":       "Bearer vm-setup-token",
 			"Anthropic-Version":   "2023-06-01",
@@ -123,7 +123,7 @@ func TestAnthropicTrafficPassesThroughWithTheVMsOwnCredential(t *testing.T) {
 func TestOpenRouterGetsTheRealKeyInPlaceOfTheVMsPlaceholder(t *testing.T) {
 	p, up := proxyFor(t, nil)
 
-	rec := do(t, p, http.MethodPost, "/openrouter/v1/chat/completions", "{}",
+	rec := do(t, p, http.MethodPost, "/provider-openrouter/v1/chat/completions", "{}",
 		map[string]string{
 			"Authorization": "Bearer replaced-by-the-host-proxy",
 			"X-Api-Key":     "also-a-placeholder",
@@ -157,14 +157,14 @@ func TestEverythingElseIsRefusedAndNeverReachesAnUpstream(t *testing.T) {
 	p, up := proxyFor(t, nil)
 
 	for _, target := range []string{
-		"/", "/other", "/anthropic", "/openrouterx/v1", "/v1/messages",
+		"/", "/other", "/provider-anthropic", "/provider-openrouterx/v1", "/v1/messages",
 	} {
 		rec := do(t, p, http.MethodGet, target, "", nil)
 		assert.Equal(t, http.StatusForbidden, rec.Code, target)
 	}
 	for _, m := range []string{http.MethodPut, http.MethodPatch} {
 		assert.Equal(t, http.StatusMethodNotAllowed,
-			do(t, p, m, "/anthropic/v1/messages", "", nil).Code, m)
+			do(t, p, m, "/provider-anthropic/v1/messages", "", nil).Code, m)
 	}
 	assert.Nil(t, up.got)
 }
@@ -173,8 +173,9 @@ func TestAPathThatClimbsOutOfItsRouteIsRefused(t *testing.T) {
 	p, up := proxyFor(t, nil)
 
 	for _, target := range []string{
-		"/anthropic/../openrouter/v1", "/anthropic/v1/../../x", "/openrouter/%2e%2e/x",
-		"/anthropic/v1%2fmessages",
+		"/provider-anthropic/../provider-openrouter/v1",
+		"/provider-anthropic/v1/../../x", "/provider-openrouter/%2e%2e/x",
+		"/provider-anthropic/v1%2fmessages",
 	} {
 		req := httptest.NewRequest(http.MethodGet, "/", nil)
 		req.URL = &url.URL{Path: target}
@@ -191,15 +192,15 @@ func TestAPathThatClimbsOutOfItsRouteIsRefused(t *testing.T) {
 
 func TestARouteWithoutItsCredentialSourceIsLeftOut(t *testing.T) {
 	p, up := proxyFor(t, func(c *vm.EgressConfig) {
-		c.OpenRouterKey = nil
+		c.Providers = c.Providers[:1]
 		c.MCPToken = nil
 	})
 	assert.Equal(t, http.StatusForbidden,
-		do(t, p, http.MethodPost, "/openrouter/v1/x", "{}", nil).Code)
+		do(t, p, http.MethodPost, "/provider-openrouter/v1/x", "{}", nil).Code)
 	assert.Equal(t, http.StatusForbidden,
 		do(t, p, http.MethodPost, "/mcp", "{}", nil).Code)
 	assert.Equal(t, http.StatusOK,
-		do(t, p, http.MethodPost, "/anthropic/v1/x", "{}", nil).Code)
+		do(t, p, http.MethodPost, "/provider-anthropic/v1/x", "{}", nil).Code)
 	assert.NotNil(t, up.got)
 }
 
@@ -208,9 +209,9 @@ func TestACredentialThatCannotBeFetchedFailsTheRequestWithoutLeakingWhy(t *testi
 		c.MCPToken = func(context.Context) (string, error) {
 			return "", errors.New("secret detail: client-secret-123")
 		}
-		c.OpenRouterKey = func() (string, error) { return "", errors.New("no key") }
+		c.Providers[1].Key = func() (string, error) { return "", errors.New("no key") }
 	})
-	for _, target := range []string{"/mcp", "/openrouter/v1/x"} {
+	for _, target := range []string{"/mcp", "/provider-openrouter/v1/x"} {
 		rec := do(t, p, http.MethodPost, target, "{}", nil)
 		assert.Equal(t, http.StatusBadGateway, rec.Code, target)
 		assert.NotContains(t, rec.Body.String(), "secret")
@@ -220,9 +221,9 @@ func TestACredentialThatCannotBeFetchedFailsTheRequestWithoutLeakingWhy(t *testi
 
 func TestAnUpstreamThatIsDownIsAGenericBadGateway(t *testing.T) {
 	p, _ := proxyFor(t, func(c *vm.EgressConfig) {
-		c.Anthropic = "http://127.0.0.1:1" // nothing listens
+		c.Providers[0].URL = "http://127.0.0.1:1" // nothing listens
 	})
-	rec := do(t, p, http.MethodPost, "/anthropic/v1/messages", "{}",
+	rec := do(t, p, http.MethodPost, "/provider-anthropic/v1/messages", "{}",
 		map[string]string{"Authorization": "Bearer tok"})
 	assert.Equal(t, http.StatusBadGateway, rec.Code)
 	assert.NotContains(t, rec.Body.String(), "127.0.0.1")
@@ -243,19 +244,22 @@ func TestResponsesStreamAsTheyArrive(t *testing.T) {
 	up := httptest.NewServer(http.HandlerFunc(events))
 	defer up.Close()
 	p, err := vm.NewEgressProxy(vm.EgressConfig{
+		Providers: []vm.ProviderRoute{{
+			Name: "anthropic", Kind: vm.ProviderAnthropic, URL: up.URL, Key: nil,
+			KeyHeader: "",
+		}},
 		Credentials: nil,
 		FetchHosts:  nil, Dial: nil,
-		Server: "", MCPToken: nil, OpenRouterKey: nil, OpenAIKey: nil,
-		GeminiKey: nil, MCPServers: nil,
+		Server: "", MCPToken: nil, MCPServers: nil,
 		MCPRejected: nil,
-		Transport:   nil, Anthropic: up.URL, OpenRouter: "", OpenAI: "", Gemini: "",
-		GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "", Log: nil,
+		Transport:   nil, GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
+		Log: nil,
 	})
 	require.NoError(t, err)
 	front := httptest.NewServer(p)
 	defer front.Close()
 
-	resp, err := http.Post(front.URL+"/anthropic/v1/messages", "application/json",
+	resp, err := http.Post(front.URL+"/provider-anthropic/v1/messages", "application/json",
 		strings.NewReader("{}"))
 	require.NoError(t, err)
 	defer resp.Body.Close()
@@ -270,15 +274,16 @@ func TestResponsesStreamAsTheyArrive(t *testing.T) {
 
 func TestABadUpstreamBaseIsRejectedWhenBuildingTheProxy(t *testing.T) {
 	_, err := vm.NewEgressProxy(vm.EgressConfig{
+		Providers: []vm.ProviderRoute{{
+			Name: "anthropic", Kind: vm.ProviderAnthropic, URL: "not a url", Key: nil,
+			KeyHeader: "",
+		}},
 		Credentials: nil,
 		FetchHosts:  nil, Dial: nil,
-		Server: "", MCPToken: nil, OpenRouterKey: nil, OpenAIKey: nil,
-		GeminiKey: nil, MCPServers: nil,
+		Server: "", MCPToken: nil, MCPServers: nil,
 		MCPRejected: nil,
-		Transport:   nil, Anthropic: "not a url", OpenRouter: "", OpenAI: "",
-		Gemini:  "",
-		GoProxy: "",
-		NPM:     "", RubyGems: "", NixCache: "", NixSrc: "", Log: nil,
+		Transport:   nil, GoProxy: "",
+		NPM: "", RubyGems: "", NixCache: "", NixSrc: "", Log: nil,
 	})
 	require.ErrorContains(t, err, "bad upstream")
 }
@@ -305,7 +310,8 @@ func TestListenServesOnTheGivenAddressOnly(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, gateway, host)
 
-	resp, err := http.Post("http://"+addr+"/anthropic/v1/messages", "application/json",
+	resp, err := http.Post("http://"+addr+"/provider-anthropic/v1/messages",
+		"application/json",
 		strings.NewReader("{}"))
 	require.NoError(t, err)
 	_ = resp.Body.Close()
@@ -313,7 +319,8 @@ func TestListenServesOnTheGivenAddressOnly(t *testing.T) {
 	assert.Equal(t, "/v1/messages", up.got.URL.Path)
 
 	stop()
-	_, err = http.Post("http://"+addr+"/anthropic/v1/messages", "application/json",
+	_, err = http.Post("http://"+addr+"/provider-anthropic/v1/messages",
+		"application/json",
 		strings.NewReader("{}"))
 	require.Error(t, err, "stopped")
 }
@@ -340,7 +347,8 @@ func firstNonLoopbackIPv4(t *testing.T) string {
 func TestTheHostInARequestNeverChoosesTheDestination(t *testing.T) {
 	p, up := proxyFor(t, nil)
 
-	rec := do(t, p, http.MethodGet, "http://evil.example/anthropic/v1/models", "", nil)
+	rec := do(t, p, http.MethodGet,
+		"http://evil.example/provider-anthropic/v1/models", "", nil)
 
 	require.Equal(t, http.StatusOK, rec.Code)
 	assert.Equal(t, "/v1/models", up.got.URL.Path)
@@ -349,11 +357,11 @@ func TestTheHostInARequestNeverChoosesTheDestination(t *testing.T) {
 
 func TestRegistriesAreReadOnlyRoutesToTheirFixedUpstreams(t *testing.T) {
 	p, up := proxyFor(t, func(c *vm.EgressConfig) {
-		c.GoProxy = c.Anthropic + "/gomod"
-		c.NPM = c.Anthropic + "/npmreg"
-		c.RubyGems = c.Anthropic + "/gems"
-		c.NixCache = c.Anthropic + "/binarycache"
-		c.NixSrc = c.Anthropic + "/codeload"
+		c.GoProxy = c.Providers[0].URL + "/gomod"
+		c.NPM = c.Providers[0].URL + "/npmreg"
+		c.RubyGems = c.Providers[0].URL + "/gems"
+		c.NixCache = c.Providers[0].URL + "/binarycache"
+		c.NixSrc = c.Providers[0].URL + "/codeload"
 	})
 
 	for _, tc := range []struct{ target, upstream string }{
@@ -375,6 +383,32 @@ func TestRegistriesAreReadOnlyRoutesToTheirFixedUpstreams(t *testing.T) {
 			assert.Equal(t, http.StatusMethodNotAllowed, rec.Code, m+tc.target)
 		}
 		assert.Nil(t, up.got, "a write never reaches a registry")
+	}
+}
+
+func TestNPMScopedPackagesKeepTheirEncodedSlash(t *testing.T) {
+	p, up := proxyFor(t, func(c *vm.EgressConfig) {
+		c.NPM = c.Providers[0].URL + "/npmreg"
+	})
+
+	rec := do(t, p, http.MethodGet, "/npm/@types%2fnode", "", nil)
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "/npmreg/@types%2fnode", up.got.URL.EscapedPath())
+	assert.Equal(t, "/npmreg/@types/node", up.got.URL.Path)
+
+	for _, target := range []string{
+		"/npm/..%2fx", "/npm/%2e%2e/x", "/npm/@types%2f..", "/npm/a%40b%2fc",
+		"/provider-anthropic/v1%2fmessages",
+	} {
+		up.got = nil
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req.URL = &url.URL{Path: target}
+		req.URL.Path, _ = url.PathUnescape(target)
+		req.URL.RawPath = target
+		got := httptest.NewRecorder()
+		p.ServeHTTP(got, req)
+		assert.Equal(t, http.StatusBadRequest, got.Code, target)
+		assert.Nil(t, up.got, target)
 	}
 }
 
@@ -421,25 +455,26 @@ func TestABadMCPServerIsRefusedWhenBuildingTheProxy(t *testing.T) {
 		{Name: "ok", URL: "https://x.example/mcp", Token: nil, Rejected: nil},
 		{Name: "ok", URL: "not a url", Token: token, Rejected: nil},
 	} {
-		_, err := vm.NewEgressProxy(vm.EgressConfig{
+		_, err := vm.NewEgressProxy(vm.EgressConfig{Providers: nil,
 			Credentials: nil,
 			FetchHosts:  nil, Dial: nil,
-			MCPServers: []vm.MCPServer{srv}, Server: "", MCPToken: nil, OpenRouterKey: nil,
-			OpenAIKey: nil,
-			GeminiKey: nil, MCPRejected: nil, Transport: nil, Anthropic: "", OpenRouter: "",
-			OpenAI: "",
-			Gemini: "", GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "", Log: nil,
+			MCPServers: []vm.MCPServer{srv}, Server: "", MCPToken: nil, MCPRejected: nil,
+			Transport: nil, GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
+			Log: nil,
 		})
 		assert.Error(t, err, srv.Name)
 	}
 }
 
-func TestOpenAITrafficGetsTheHostsKeyInPlaceOfTheVMsPlaceholder(t *testing.T) {
+func TestAnOpenAICompatibleProviderGetsTheHostsKeyNotThePlaceholder(t *testing.T) {
 	p, up := proxyFor(t, func(c *vm.EgressConfig) {
-		c.OpenAIKey = func() (string, error) { return "real-oa-key", nil }
+		c.Providers = append(c.Providers, vm.ProviderRoute{
+			Name: "openai", Kind: vm.ProviderOpenAICompatible, URL: up2(c),
+			Key: func() (string, error) { return "real-oa-key", nil }, KeyHeader: "",
+		})
 	})
 
-	rec := do(t, p, http.MethodPost, "/openai/v1/responses", `{}`,
+	rec := do(t, p, http.MethodPost, "/provider-openai/v1/responses", `{}`,
 		map[string]string{"Authorization": "Bearer replaced-by-the-host-proxy"})
 
 	require.Equal(t, http.StatusOK, rec.Code)
@@ -447,18 +482,25 @@ func TestOpenAITrafficGetsTheHostsKeyInPlaceOfTheVMsPlaceholder(t *testing.T) {
 	assert.Equal(t, "Bearer real-oa-key", up.got.Header.Get("Authorization"))
 }
 
-func TestWithoutAnOpenAIKeyThereIsNoOpenAIRoute(t *testing.T) {
+func TestAProviderOutsideTheRunHasNoRoute(t *testing.T) {
 	p, _ := proxyFor(t, nil)
-	rec := do(t, p, http.MethodPost, "/openai/v1/responses", `{}`, nil)
+	rec := do(t, p, http.MethodPost, "/provider-openai/v1/responses", `{}`, nil)
 	assert.Equal(t, http.StatusForbidden, rec.Code)
+	rec = do(t, p, http.MethodPost, "/openai/v1/responses", `{}`, nil)
+	assert.Equal(t, http.StatusForbidden, rec.Code, "the fixed routes are gone")
 }
 
-func TestGeminiTrafficGetsTheHostsKeyInItsHeader(t *testing.T) {
+func TestAKeyHeaderProviderGetsTheHostsKeyInThatHeader(t *testing.T) {
 	p, up := proxyFor(t, func(c *vm.EgressConfig) {
-		c.GeminiKey = func() (string, error) { return "real-g-key", nil }
+		c.Providers = append(c.Providers, vm.ProviderRoute{
+			Name: "gemini", Kind: vm.ProviderOpenAICompatible, URL: up2(c),
+			Key:       func() (string, error) { return "real-g-key", nil },
+			KeyHeader: vm.GeminiKeyHeader,
+		})
 	})
 
-	rec := do(t, p, http.MethodPost, "/gemini/v1beta/models/m:generateContent", `{}`,
+	rec := do(t, p, http.MethodPost,
+		"/provider-gemini/v1beta/models/m:generateContent", `{}`,
 		map[string]string{
 			"X-Goog-Api-Key": "replaced-by-the-host-proxy",
 			"Authorization":  "Bearer replaced-by-the-host-proxy",
@@ -470,19 +512,16 @@ func TestGeminiTrafficGetsTheHostsKeyInItsHeader(t *testing.T) {
 	assert.Empty(t, up.got.Header.Get("Authorization"))
 }
 
-func TestWithoutAGeminiKeyThereIsNoGeminiRoute(t *testing.T) {
-	p, _ := proxyFor(t, nil)
-	rec := do(t, p, http.MethodPost, "/gemini/v1beta/models/m:generateContent", `{}`, nil)
-	assert.Equal(t, http.StatusForbidden, rec.Code)
-}
-
-func TestAnEmptyGeminiKeyIsUnavailable(t *testing.T) {
+func TestAnEmptyProviderKeyIsUnavailable(t *testing.T) {
 	p, _ := proxyFor(t, func(c *vm.EgressConfig) {
-		c.GeminiKey = func() (string, error) { return "", nil }
+		c.Providers[1].Key = func() (string, error) { return "", nil }
 	})
-	rec := do(t, p, http.MethodPost, "/gemini/v1beta/x", `{}`, nil)
+	rec := do(t, p, http.MethodPost, "/provider-openrouter/v1/x", `{}`, nil)
 	assert.Equal(t, http.StatusBadGateway, rec.Code)
 }
+
+// up2 is the upstream the first provider already points at.
+func up2(c *vm.EgressConfig) string { return c.Providers[0].URL }
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
 
@@ -526,4 +565,62 @@ func TestTheGoProxyZipRedirectIsFollowedAtTheProxyOnlyForItsBlobStore(t *testing
 		assert.Equal(t, http.StatusFound, rec.Code, to)
 	}
 	assert.Equal(t, []string{"storage.googleapis.com"}, fetched)
+}
+
+func TestAProviderRouteAddsItsKeyAsABearerOrItsOwnHeader(t *testing.T) {
+	p, up := proxyFor(t, func(cfg *vm.EgressConfig) {
+		cfg.Providers = []vm.ProviderRoute{
+			{
+				Name: "local", Kind: vm.ProviderOpenAICompatible, URL: cfg.Server + "/v1",
+				Key: func() (string, error) { return "real-local", nil }, KeyHeader: "",
+			},
+			{
+				Name: "g", Kind: vm.ProviderOpenAICompatible, URL: cfg.Server,
+				Key:       func() (string, error) { return "real-g", nil },
+				KeyHeader: vm.GeminiKeyHeader,
+			},
+			{Name: "claude", Kind: vm.ProviderAnthropic, URL: cfg.Server, Key: nil,
+				KeyHeader: ""},
+		}
+	})
+
+	rec := do(t, p, http.MethodPost, "/provider-local/chat", "{}",
+		map[string]string{"Authorization": "Bearer placeholder"})
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "/v1/chat", up.got.URL.Path)
+	assert.Equal(t, "Bearer real-local", up.got.Header.Get("Authorization"))
+
+	do(t, p, http.MethodPost, "/provider-g/x", "{}", nil)
+	assert.Equal(t, "real-g", up.got.Header.Get(vm.GeminiKeyHeader))
+
+	do(t, p, http.MethodPost, "/provider-claude/v1/messages", "{}",
+		map[string]string{"Authorization": "Bearer vm-token"})
+	assert.Equal(t, "Bearer vm-token", up.got.Header.Get("Authorization"))
+
+	assert.Equal(t, http.StatusForbidden,
+		do(t, p, http.MethodPost, "/provider-other/x", "{}", nil).Code)
+}
+
+func TestABadProviderRouteIsRefused(t *testing.T) {
+	for name, prov := range map[string]vm.ProviderRoute{
+		"name": {
+			Name: "A b", Kind: vm.ProviderAnthropic, URL: "https://x.example",
+			Key: nil, KeyHeader: "",
+		},
+		"no key": {
+			Name: "a", Kind: vm.ProviderOpenAICompatible, URL: "https://x.example",
+			Key: nil, KeyHeader: "",
+		},
+		"url": {
+			Name: "a", Kind: vm.ProviderAnthropic, URL: "nope", Key: nil, KeyHeader: "",
+		},
+	} {
+		_, err := vm.NewEgressProxy(vm.EgressConfig{
+			Server: "", MCPToken: nil, Providers: []vm.ProviderRoute{prov}, MCPServers: nil,
+			Credentials: nil, MCPRejected: nil, Transport: nil, GoProxy: "", NPM: "",
+			RubyGems: "",
+			NixCache: "", NixSrc: "", FetchHosts: nil, Dial: nil, Log: nil,
+		})
+		assert.Error(t, err, name)
+	}
 }

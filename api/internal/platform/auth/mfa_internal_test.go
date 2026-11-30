@@ -14,6 +14,26 @@ import (
 type factorLookupStore struct {
 	usersStore
 	err error
+	// passwordless makes GetUserByID return a user with no password hash;
+	// userErr fails that lookup.
+	passwordless bool
+	userErr      error
+}
+
+func lookupStore(err error, passwordless bool, userErr error) factorLookupStore {
+	//nolint:exhaustruct // the embedded usersStore is unused
+	return factorLookupStore{err: err, passwordless: passwordless, userErr: userErr}
+}
+
+func (s factorLookupStore) GetUserByID(context.Context, string) (*User, error) {
+	if s.userErr != nil {
+		return nil, s.userErr
+	}
+	user := &User{} //nolint:exhaustruct // only the hash matters
+	if !s.passwordless {
+		user.PasswordHash = new("hash")
+	}
+	return user, nil
 }
 
 func (s factorLookupStore) GetVerifiedTOTPFactor(
@@ -33,10 +53,12 @@ func TestRequireMFAIfEnrolled(t *testing.T) {
 		aal   string
 		want  error
 	}{
-		{"aal2 skips the lookup", factorLookupStore{nil, dbErr}, aal2, nil},
-		{"no factor", factorLookupStore{nil, errNotFound}, aal1, nil},
-		{"enrolled", factorLookupStore{nil, nil}, aal1, errMFARequired},
-		{"lookup failure fails closed", factorLookupStore{nil, dbErr}, aal1, dbErr},
+		{"aal2 skips the lookup", lookupStore(dbErr, false, nil), aal2, nil},
+		{"no factor", lookupStore(errNotFound, false, nil), aal1, nil},
+		{"enrolled", lookupStore(nil, false, nil), aal1, errMFARequired},
+		{"lookup failure fails closed", lookupStore(dbErr, false, nil), aal1, dbErr},
+		{"passwordless skips TOTP", lookupStore(nil, true, nil), aal1, nil},
+		{"user lookup failure fails closed", lookupStore(nil, false, dbErr), aal1, dbErr},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -55,13 +77,32 @@ func TestRequireMFAIfEnrolled(t *testing.T) {
 func TestParseSessionToken_LookupFailureFailsClosed(t *testing.T) {
 	//nolint:exhaustruct // only the token and factor-lookup fields are read
 	service := &LocalService{
-		usersStore:   factorLookupStore{nil, errors.New("db down")},
+		usersStore:   lookupStore(errors.New("db down"), false, nil),
 		jwtSecret:    []byte("secret"),
 		accessExpiry: "1h",
 	}
 	token, err := service.mintAccessToken("user", aal2)
 	require.NoError(t, err)
 
+	_, _, err = service.parseSessionToken(t.Context(), token)
+	require.Error(t, err)
+}
+
+func TestParseSessionToken_PasswordlessSkipsTOTP(t *testing.T) {
+	//nolint:exhaustruct // only the token and factor-lookup fields are read
+	service := &LocalService{
+		usersStore:   lookupStore(nil, true, nil),
+		jwtSecret:    []byte("secret"),
+		accessExpiry: "1h",
+	}
+	token, err := service.mintAccessToken("user", aal1)
+	require.NoError(t, err)
+
+	_, hasMFA, err := service.parseSessionToken(t.Context(), token)
+	require.NoError(t, err)
+	assert.False(t, hasMFA)
+
+	service.usersStore = lookupStore(nil, false, errors.New("db down"))
 	_, _, err = service.parseSessionToken(t.Context(), token)
 	require.Error(t, err)
 }

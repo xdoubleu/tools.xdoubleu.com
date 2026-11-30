@@ -1,4 +1,12 @@
-import type { Book, GetSeriesResponse, LibraryResponse } from '@/lib/gen/books/v1/library_pb'
+import {
+  SeriesState,
+  type Book,
+  type GetSeriesResponse,
+  type LibraryResponse,
+  type NextSeriesVolume,
+  type SeriesSummary as SeriesSummaryMessage
+} from '@/lib/gen/books/v1/library_pb'
+import type { SeriesGroup } from '@/lib/books/seriesSections'
 import { flattenLibrary } from '@/lib/books/bookShelves'
 
 export interface SeriesSummary {
@@ -8,6 +16,32 @@ export interface SeriesSummary {
   read: number
   /** Main-volume count per Hardcover, else `owned`. */
   total: number
+}
+
+export interface GroupedSeries extends SeriesSummary {
+  group: SeriesGroup
+}
+
+const GROUP_BY_STATE: Partial<Record<SeriesState, SeriesGroup>> = {
+  [SeriesState.IN_PROGRESS]: 'in-progress',
+  [SeriesState.WANTED]: 'wanted',
+  [SeriesState.FINISHED]: 'finished',
+  [SeriesState.DROPPED]: 'dropped'
+}
+
+/** The listed series with the user's read counts from the library; unspecified states are skipped. */
+export function groupSeries(
+  listed: SeriesSummaryMessage[],
+  library: SeriesSummary[]
+): GroupedSeries[] {
+  const byName = new Map(library.map((s) => [s.name, s]))
+  return listed.flatMap((l) => {
+    const group = GROUP_BY_STATE[l.state]
+    if (!group) return []
+    const own = byName.get(l.name)
+    const owned = own?.owned ?? 0
+    return [{ name: l.name, owned, read: own?.read ?? 0, total: Math.max(l.total, owned), group }]
+  })
 }
 
 export function seriesHref(name: string): string {
@@ -44,6 +78,87 @@ export function buildSeriesSummaries(library: LibraryResponse | null | undefined
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
+export interface SeriesProgress extends SeriesSummary {
+  /** Unset when every known volume is read. */
+  next?: NextSeriesVolume
+}
+
+/**
+ * In-progress series with their read counts and next volume; dropped,
+ * finished and merely wanted series are left out.
+ */
+export function inProgressSeries(
+  library: LibraryResponse | null | undefined,
+  listed: SeriesSummaryMessage[] | undefined
+): SeriesProgress[] {
+  const local = new Map(buildSeriesSummaries(library).map((s) => [s.name, s]))
+  const out: SeriesProgress[] = []
+  for (const s of listed ?? []) {
+    if (s.state !== SeriesState.IN_PROGRESS) continue
+    const mine = local.get(s.name)
+    const owned = mine?.owned ?? 0
+    out.push({
+      name: s.name,
+      owned,
+      read: mine?.read ?? 0,
+      total: Math.max(s.total, owned),
+      next: s.next
+    })
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name))
+}
+
+function lastActivity(library: LibraryResponse | null | undefined, name: string): number {
+  let latest = 0
+  for (const ub of flattenLibrary(library)) {
+    if (ub.book?.seriesName !== name) continue
+    const t = Date.parse(ub.updatedAt)
+    if (t > latest) latest = t
+  }
+  return latest
+}
+
+function isNextVolume(
+  book: Pick<Book, 'title' | 'seriesName' | 'seriesPosition'>,
+  series: SeriesSummaryMessage
+): boolean {
+  if (!series.next || book.seriesName !== series.name) return false
+  if (series.next.position !== undefined && book.seriesPosition !== undefined) {
+    return series.next.position === book.seriesPosition
+  }
+  return series.next.title === book.title
+}
+
+/**
+ * The in-progress series to point at instead of `book`: the one with the
+ * latest activity, unless `book` is some in-progress series' next volume.
+ * Dropped, finished and wanted series never qualify.
+ */
+export function seriesNudge(
+  library: LibraryResponse | null | undefined,
+  listed: SeriesSummaryMessage[] | undefined,
+  book: Pick<Book, 'title' | 'seriesName' | 'seriesPosition'>
+): SeriesSummaryMessage | undefined {
+  const open = (listed ?? []).filter((s) => s.state === SeriesState.IN_PROGRESS && s.next)
+  if (open.some((s) => isNextVolume(book, s))) return undefined
+  let best: SeriesSummaryMessage | undefined
+  let bestAt = -1
+  for (const s of open) {
+    const at = lastActivity(library, s.name)
+    if (at > bestAt) {
+      best = s
+      bestAt = at
+    }
+  }
+  return best
+}
+
+/** "#4 Mort", or "Mort" when unordered. */
+export function nextVolumeLabel(next: NextSeriesVolume): string {
+  const pos = formatSeriesPosition(next.position)
+  return pos ? `${pos} ${next.title}` : next.title
+}
+
 /** The edit form's position: unset without a series or a valid number. */
 export function parseSeriesPosition(name: string, raw: string): number | undefined {
   if (!name.trim() || raw.trim() === '') return undefined
@@ -59,4 +174,29 @@ export function seriesDescription(series: GetSeriesResponse): string {
   const parts = [`${read} of ${Math.max(series.total, owned)} read`, `${owned} in your library`]
   if (missing > 0) parts.push(`${missing} missing`)
   return parts.join(' · ')
+}
+
+const SERIES_STATE_LABELS: Record<SeriesState, string> = {
+  [SeriesState.UNSPECIFIED]: '',
+  [SeriesState.WANTED]: 'Wanted',
+  [SeriesState.IN_PROGRESS]: 'In progress',
+  [SeriesState.FINISHED]: 'Finished',
+  [SeriesState.DROPPED]: 'Dropped'
+}
+
+export function seriesStateLabel(state: SeriesState): string {
+  return SERIES_STATE_LABELS[state]
+}
+
+/** "5 volumes, next #1"; the count is omitted when unknown. */
+export function seriesBacklogLine(series: SeriesSummaryMessage): string {
+  const parts: string[] = []
+  if (series.total > 0) parts.push(`${series.total} ${series.total === 1 ? 'volume' : 'volumes'}`)
+  if (series.next) {
+    const pos = formatSeriesPosition(series.next.position)
+    parts.push(pos ? `next ${pos}` : `next ${series.next.title}`.trim())
+  } else {
+    parts.push('all read')
+  }
+  return parts.join(', ')
 }

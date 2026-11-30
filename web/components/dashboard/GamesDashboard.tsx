@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { useRouter } from '@/hooks/navigation'
+import { useCurrentHref, useRouter } from '@/hooks/navigation'
 import { Link } from '@/components/ui/link'
 import { mutate } from 'swr'
 import { useSteam, useSteamProgress, useRecentlyActiveGames } from '@/hooks/useGames'
@@ -10,11 +10,13 @@ import DashboardShareButton from '@/components/dashboard/DashboardShareButton'
 import { Button } from '@/components/ui/button'
 import { ErrorState, LoadingState } from '@/components/ui/states'
 import { useDashboardChartState } from '@/hooks/useDashboardChartState'
+import { withFrom } from '@/lib/origin'
 import { swrKeys } from '@/lib/swrKeys'
 import { formatDateTime } from '@/lib/dates'
 
 export default function GamesDashboard() {
   const router = useRouter()
+  const current = useCurrentHref()
   const chart = useDashboardChartState<'progress' | 'distribution'>('distribution')
 
   const { data: steamData, error: steamError, isLoading: steamLoading } = useSteam()
@@ -46,7 +48,7 @@ export default function GamesDashboard() {
     <GamesDashboardView
       steam={steam}
       recentGames={recentData?.games ?? []}
-      gameHref={(g) => `/games/${g.id}`}
+      gameHref={(g) => withFrom(`/games/${g.id}`, current)}
       chart={chart}
       progressChartData={progressChartData}
       progressLoading={progressLoading}

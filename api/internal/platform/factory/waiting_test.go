@@ -29,6 +29,15 @@ func (e jobEnv) waitingJob(t *testing.T, dep string, session bool) string {
 	return task.Id
 }
 
+// markMerged makes a task Done with a merged pull request.
+func markMerged(t *testing.T, id string) {
+	t.Helper()
+	_, err := testDB.Exec(context.Background(),
+		`UPDATE factory.tasks SET status = 'done', merge_sha = 'abc' WHERE number = $1`,
+		taskNumber(t, id))
+	require.NoError(t, err)
+}
+
 func TestAWaitingTaskResumesItsSessionOnceItsDependencyIsDone(t *testing.T) {
 	env, _ := parkEnv(t)
 	dep := env.newTask(t, "dependency "+uuid.NewString())
@@ -36,16 +45,17 @@ func TestAWaitingTaskResumesItsSessionOnceItsDependencyIsDone(t *testing.T) {
 	assert.Contains(t, lastComment(env.task(t, id)), "resumes by itself")
 
 	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_BACKLOG, env.task(t, id).Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, env.task(t, id).Task.Status)
 	assert.Nil(t, env.claim(t))
 
-	setStatus(t, dep.Id, "done")
+	markMerged(t, dep.Id)
 	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
 	got := env.task(t, id)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS, got.Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, got.Task.Status)
 	assert.Contains(t, lastComment(got), "resumes on its branch")
 	resumed := env.claim(t)
 	require.NotNil(t, resumed)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS, env.status(t, id))
 	assert.Equal(t, id, resumed.TaskId)
 	assert.Contains(t, resumed.Prompt, "you were waiting on are merged")
 	assert.NotEmpty(t, resumed.ResumeSessionId)
@@ -79,7 +89,7 @@ func TestMovingAWaitingTaskEndsItsWait(t *testing.T) {
 
 	env.moveTo(t, id, factoryv1.TaskStatus_TASK_STATUS_NEEDS_YOU)
 	env.moveTo(t, id, factoryv1.TaskStatus_TASK_STATUS_BACKLOG)
-	setStatus(t, dep.Id, "done")
+	markMerged(t, dep.Id)
 	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
 
 	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_BACKLOG, env.task(t, id).Task.Status)
@@ -100,11 +110,11 @@ func TestASplitTaskIsDoneOnceItsSlicesMerge(t *testing.T) {
 	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
 	assert.Equal(
 		t,
-		factoryv1.TaskStatus_TASK_STATUS_BACKLOG,
+		factoryv1.TaskStatus_TASK_STATUS_WAITING,
 		env.task(t, task.Id).Task.Status,
 	)
 
-	setStatus(t, slice.Id, "done")
+	markMerged(t, slice.Id)
 	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
 	got := env.task(t, task.Id)
 	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_DONE, got.Task.Status)
@@ -134,7 +144,7 @@ func TestADependentOfASplitTaskIsPickedUpOnceTheSplitResolves(t *testing.T) {
 	assert.Nil(t, env.claim(t))
 	env.assertSkipped(t, dependent, "depends on "+task.Id)
 
-	setStatus(t, slice.Id, "done")
+	markMerged(t, slice.Id)
 	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
 	picked := env.claim(t)
 	require.NotNil(t, picked)
@@ -160,4 +170,26 @@ func TestAJobWaitingOnlyOnMergedTasksGoesToNeedsYouNotAResume(t *testing.T) {
 	assert.Contains(t, lastComment(got), "the real blocker is elsewhere")
 	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
 	assert.Nil(t, env.claim(t), "nothing resumes it")
+}
+
+func TestAResumeWaitsWhilePickupIsPaused(t *testing.T) {
+	env, _ := parkEnv(t)
+	dep := env.newTask(t, "dependency "+uuid.NewString())
+	id := env.waitingJob(t, dep.Id, true)
+	markMerged(t, dep.Id)
+
+	_, err := env.tasks.SetPickupPaused(context.Background(),
+		&factoryv1.SetPickupPausedRequest{Paused: true})
+	require.NoError(t, err)
+	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, env.status(t, id))
+	assert.Nil(t, env.claim(t))
+
+	_, err = env.tasks.SetPickupPaused(context.Background(),
+		&factoryv1.SetPickupPausedRequest{Paused: false})
+	require.NoError(t, err)
+	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, env.status(t, id))
+	require.NotNil(t, env.claim(t))
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS, env.status(t, id))
 }

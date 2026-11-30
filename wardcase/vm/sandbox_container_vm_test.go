@@ -101,7 +101,7 @@ func TestRealVMSeedsClaudesConfigSoThePluginsAreVisible(t *testing.T) {
 		require.NoError(t, os.Chmod(d, 0o777))
 	}
 	// The harness's own start step, with `claude plugin list` in place of the agent.
-	command := append(vm.ClaudeCode{}.Command()[:4], "claude", "plugin", "list")
+	command := append(zeroClaude().Command()[:4], "claude", "plugin", "list")
 	var log bytes.Buffer
 	code, err := box.Run(context.Background(), vm.SandboxSpec{
 		CloneDir:   clone,

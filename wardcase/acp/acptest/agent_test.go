@@ -73,3 +73,36 @@ func TestTheScriptedAgentAnswersPromptsWithItsLimitError(t *testing.T) {
 	_, err = client.Prompt(ctx, id, "hi")
 	require.ErrorContains(t, err, "usage limit reached")
 }
+
+func TestTheScriptedAgentServesTheReopenMethodsItAdvertises(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		load, resume bool
+		reopen       func(*acp.Client, context.Context) error
+		method       string
+	}{
+		{"load", true, false, func(c *acp.Client, ctx context.Context) error {
+			return c.LoadSession(ctx, "old", "/work")
+		}, acp.MethodSessionLoad},
+		{"resume", false, true, func(c *acp.Client, ctx context.Context) error {
+			return c.ResumeSession(ctx, "old", "/work")
+		}, acp.MethodSessionResume},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			toAgentR, toAgentW := io.Pipe()
+			toClientR, toClientW := io.Pipe()
+			agent := acptest.New()
+			agent.CanLoad, agent.CanResume = tc.load, tc.resume
+			go agent.Serve(context.Background(), toAgentR, toClientW)
+			client := acp.NewClient(toClientR, toAgentW, nil)
+			go func() { _ = client.Serve(context.Background()) }()
+			defer toAgentW.Close()
+
+			ctx := context.Background()
+			require.NoError(t, client.Initialize(ctx))
+			require.NoError(t, tc.reopen(client, ctx))
+			assert.Equal(t, tc.method, agent.Reopened)
+			assert.Equal(t, "old", agent.ReopenedID)
+		})
+	}
+}

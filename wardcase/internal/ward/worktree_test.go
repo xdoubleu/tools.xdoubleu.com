@@ -211,3 +211,37 @@ func TestAFailedWorktreeStopsTheRun(t *testing.T) {
 	require.ErrorContains(t, err, "create the worktree")
 	assert.Empty(t, f.box.runs)
 }
+
+func TestDiscardRemovesAWorktreeWithItsBranchWhateverItHolds(t *testing.T) {
+	f, g := worktreeFixture(t)
+	g.status = " M a.go\n"
+	f.r.Git = func(ctx context.Context, dir string, args ...string) (string, error) {
+		return g.git(ctx, dir, args[4:]...) // past the safe-git options
+	}
+	path := t.TempDir()
+
+	require.NoError(t, f.r.Discard(context.Background(), path))
+
+	assert.NoDirExists(t, path)
+	assert.Contains(t, g.calls, g.top+"/.git: branch -D wardcase/x")
+}
+
+func TestDiscardOfAGoneWorktreeIsNotAnError(t *testing.T) {
+	f, g := worktreeFixture(t)
+
+	require.NoError(t, f.r.Discard(context.Background(), "/no/such/worktree"))
+
+	assert.Empty(t, g.calls)
+}
+
+func TestDiscardRefusesADirectoryThatIsNotAWorktree(t *testing.T) {
+	f, _ := worktreeFixture(t)
+	f.r.Git = func(context.Context, string, ...string) (string, error) {
+		return "", errors.New("not a git repository")
+	}
+	path := t.TempDir()
+
+	require.Error(t, f.r.Discard(context.Background(), path))
+
+	assert.DirExists(t, path)
+}

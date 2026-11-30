@@ -392,3 +392,17 @@ func (fourAchievementsMock) GetGlobalAchievementPercentagesForApp(
 	}
 	return &resp, nil
 }
+
+func (twoAchievementsMock) GetArchivedAchievements(
+	_ context.Context,
+	_ int,
+) (map[string]bool, error) {
+	return map[string]bool{}, nil
+}
+
+func (fourAchievementsMock) GetArchivedAchievements(
+	_ context.Context,
+	_ int,
+) (map[string]bool, error) {
+	return map[string]bool{}, nil
+}

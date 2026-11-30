@@ -1,6 +1,9 @@
-import React from 'react'
 import { create } from '@bufbuild/protobuf'
 import { render, screen } from '@testing-library/react'
+vi.mock('@/components/books/SeriesActions', () => ({
+  AddSeriesButton: ({ name }: { name: string }) => <button>Add series {name}</button>
+}))
+
 import ExternalBookCard from '@/components/books/ExternalBookCard'
 import { ExternalBookResultSchema } from '@/lib/gen/books/v1/library_pb'
 
@@ -51,5 +54,26 @@ describe('ExternalBookCard', () => {
     render(<ExternalBookCard book={noProviderId} />)
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
     expect(screen.getByText('The Go Programming Language')).toBeInTheDocument()
+  })
+})
+
+describe('ExternalBookCard series', () => {
+  const inSeries = create(ExternalBookResultSchema, { ...fakeBook, seriesName: 'Go' })
+
+  it('offers the whole series next to the link', () => {
+    render(<ExternalBookCard book={inSeries} />)
+    expect(screen.getByRole('button', { name: 'Add series Go' })).toBeInTheDocument()
+  })
+
+  it('offers it on a card without a detail page too', () => {
+    render(
+      <ExternalBookCard book={create(ExternalBookResultSchema, { ...inSeries, providerId: '' })} />
+    )
+    expect(screen.getByRole('button', { name: 'Add series Go' })).toBeInTheDocument()
+  })
+
+  it('offers nothing without a series', () => {
+    render(<ExternalBookCard book={fakeBook} />)
+    expect(screen.queryByRole('button')).toBeNull()
   })
 })

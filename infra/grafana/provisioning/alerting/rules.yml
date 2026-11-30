@@ -1,4 +1,6 @@
-# Grafana-managed alert rules, routed by policies.yml.
+# Grafana-managed alert rules, routed by policies.yml. Every rule carries a
+# `routine` label (the factory routine its firing queues) and a `severity`;
+# only critical ones also reach Slack, through the factory.
 #
 # Each rule keeps its threshold inside the PromQL query (refId A, instant)
 # and uses a trivial "> 0" threshold expression (refId C) as the alerting
@@ -26,6 +28,7 @@ groups:
         for: 15m
         labels:
           severity: warning
+          routine: nightly-maintenance-sweep
         annotations:
           summary: Host CPU usage above 80% for 15 minutes
           description: "{{ $values.A }}% CPU usage on the VPS."
@@ -58,6 +61,7 @@ groups:
         for: 15m
         labels:
           severity: warning
+          routine: nightly-maintenance-sweep
         annotations:
           summary: Host memory usage above 85% for 15 minutes
           description: "{{ $values.A }}% memory usage on the VPS."
@@ -89,9 +93,7 @@ groups:
         condition: C
         labels:
           severity: critical
-          # Outage-class: posts to Slack (policies.yml). Unlabelled rules
-          # only surface in the nightly sweep.
-          notify: slack
+          routine: nightly-maintenance-sweep
         annotations:
           summary: Host disk usage above 85%
           description: "{{ $values.A }}% disk usage on the VPS."
@@ -132,7 +134,7 @@ groups:
         for: 2m
         labels:
           severity: critical
-          notify: slack
+          routine: nightly-maintenance-sweep
         annotations:
           summary: "Prometheus cannot scrape {{ $labels.job }}"
           description: >-
@@ -170,7 +172,7 @@ groups:
         for: 5m
         labels:
           severity: critical
-          notify: slack
+          routine: nightly-maintenance-sweep
         annotations:
           summary: "No scrape target exists for {{ $labels.job }}"
           description: >-
@@ -211,7 +213,7 @@ groups:
         for: 5m
         labels:
           severity: warning
-          notify: slack
+          routine: nightly-maintenance-sweep
         annotations:
           summary: "Origin TLS certificate expires in under 30 days"
           description: >-
@@ -245,7 +247,7 @@ groups:
         for: 5m
         labels:
           severity: critical
-          notify: slack
+          routine: nightly-maintenance-sweep
         annotations:
           summary: "Origin TLS certificate expires in under 7 days"
           description: >-
@@ -279,7 +281,7 @@ groups:
         for: 5m
         labels:
           severity: critical
-          notify: slack
+          routine: nightly-maintenance-sweep
         annotations:
           summary: "Origin probe failing: {{ $labels.instance }}"
           description: >-
@@ -316,7 +318,7 @@ groups:
         for: 0s
         labels:
           severity: critical
-          notify: slack
+          routine: nightly-maintenance-sweep
         annotations:
           summary: "api restarted {{ $values.A }} times in 30 minutes"
           description: >-
@@ -358,6 +360,7 @@ groups:
         for: 10m
         labels:
           severity: warning
+          routine: nightly-maintenance-sweep
         annotations:
           summary: API request p95 latency above 5s
           description: "p95 request latency is {{ $values.A }}s over the last 10m."
@@ -390,6 +393,7 @@ groups:
         for: 10m
         labels:
           severity: warning
+          routine: nightly-maintenance-sweep
         annotations:
           summary: Background job p95 duration above 60s
           description: "p95 job duration is {{ $values.A }}s over the last 30m."
@@ -422,6 +426,7 @@ groups:
         for: 10m
         labels:
           severity: warning
+          routine: nightly-maintenance-sweep
         annotations:
           summary: Frontend TTFB p95 above 5s
           description: "p95 browser TTFB is {{ $values.A }}s over the last 30m."
@@ -456,13 +461,13 @@ groups:
       # trend. The gauge already omits transactions with too few requests in
       # either week (Trends). POST /apps/mcp is excluded: its p95 is tool-call
       # execution time, up to LongRequestBudget by design (see
-      # mcp_tool_duration_seconds). No notify label: the nightly sweep picks it
-      # up.
+      # mcp_tool_duration_seconds). A warning: the factory queues the sweep, no Slack.
       - uid: transaction-latency-regression
         title: TransactionLatencyRegression
         condition: C
         labels:
           severity: warning
+          routine: nightly-maintenance-sweep
         annotations:
           summary: >-
             {{ $labels.transaction }}: p95 at least doubled week over week
@@ -524,6 +529,7 @@ groups:
         condition: C
         labels:
           severity: warning
+          routine: red-pr-repair
         annotations:
           summary: One or more open pull requests have failing CI
           description: "{{ $values.A }} open pull request(s) with failing checks."
@@ -558,6 +564,7 @@ groups:
         for: 30m
         labels:
           severity: warning
+          routine: red-pr-repair
         annotations:
           summary: A factory pull request has had failing CI for over 30 minutes
           description: "{{ $values.A }} open task pull request(s) with failing CI."
@@ -589,6 +596,7 @@ groups:
         condition: C
         labels:
           severity: warning
+          routine: red-pr-repair
         annotations:
           summary: An armed pull request has not been able to merge for over an hour
           description: >-
@@ -623,6 +631,7 @@ groups:
         condition: C
         labels:
           severity: warning
+          routine: nightly-maintenance-sweep
         annotations:
           summary: A merged task is still not deployed an hour later
           description: "{{ $values.A }} task(s) merged over an hour ago are not live."
@@ -654,6 +663,7 @@ groups:
         condition: C
         labels:
           severity: warning
+          routine: nightly-maintenance-sweep
         annotations:
           summary: A factory job finished without opening a pull request
           description: "Task {{ $labels.task }} has a non-routine job that succeeded in the last 6 hours with no PR and no Already-fixed:/Sandbox-fix: outcome. Find it on that task's job list."
@@ -685,6 +695,7 @@ groups:
         condition: C
         labels:
           severity: warning
+          routine: nightly-maintenance-sweep
         annotations:
           summary: A factory job says its work was not verified or could not run
           description: "{{ $values.A }} non-routine job outcome(s) in the last 6 hours admit that. Find them on the factory board job list (outcome says not verified / could not run)."
@@ -720,6 +731,7 @@ groups:
         condition: C
         labels:
           severity: warning
+          routine: nightly-maintenance-sweep
         annotations:
           summary: Unresolved error-level Sentry issues present
           description: >-
@@ -759,6 +771,7 @@ groups:
         for: 15m
         labels:
           severity: warning
+          routine: nightly-maintenance-sweep
         annotations:
           summary: Sentry unresolved issues can't be read
           description: >-
@@ -794,6 +807,7 @@ groups:
         condition: C
         labels:
           severity: critical
+          routine: nightly-maintenance-sweep
         annotations:
           summary: Open security alerts present
           description: "{{ $values.A }} open security alert(s) across all severities."
@@ -830,6 +844,7 @@ groups:
         for: 15m
         labels:
           severity: critical
+          routine: nightly-maintenance-sweep
         annotations:
           summary: GitHub security alerts can't be read
           description: >-
@@ -867,6 +882,7 @@ groups:
         for: 5m
         labels:
           severity: critical
+          routine: red-pr-repair
         annotations:
           summary: CI on the main branch is failing
           description: "The most recent workflow run on main failed."
@@ -898,6 +914,7 @@ groups:
         condition: C
         labels:
           severity: warning
+          routine: nightly-maintenance-sweep
         annotations:
           summary: Orphaned R2 objects present
           description: "{{ $values.A }} orphaned object(s) in R2 storage."
@@ -930,6 +947,7 @@ groups:
         for: 5m
         labels:
           severity: warning
+          routine: nightly-maintenance-sweep
         annotations:
           summary: R2 storage usage above 9 GiB
           description: "R2 storage is {{ $values.A }} bytes, above the 9 GiB (9663676416) budget; R2 free tier is 10 GB."
@@ -961,7 +979,7 @@ groups:
         condition: C
         labels:
           severity: critical
-          notify: slack
+          routine: nightly-maintenance-sweep
         annotations:
           summary: An app is disabled because its migration failed
           description: "An app failed to migrate at boot and serves 503; see app_migration_failed."

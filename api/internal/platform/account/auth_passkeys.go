@@ -22,7 +22,10 @@ func passkeyErrorCode(err error) connect.Code {
 	switch {
 	case errors.Is(err, auth.ErrRecentSignInRequired):
 		return connect.CodeFailedPrecondition
-	case errors.Is(err, auth.ErrPasskeyInvalid):
+	case errors.Is(err, auth.ErrPasskeyInvalid),
+		errors.Is(err, auth.ErrLastPasskey),
+		errors.Is(err, auth.ErrPasskeyRequired),
+		errors.Is(err, auth.ErrNoPassword):
 		return connect.CodeInvalidArgument
 	case errors.Is(err, auth.ErrPasskeyNotFound):
 		return connect.CodeNotFound
@@ -96,8 +99,10 @@ func (h *authConnectHandler) PasskeyRegisterFinish(
 	if h.app.Auth.IsRecoverySession(token) {
 		return h.finishRecoveryRegistration(ctx, token, req)
 	}
+	info, _ := connect.CallInfoForServerContext(ctx)
 	passkey, err := h.app.Auth.FinishPasskeyRegistration(
-		ctx, token, req.Name, []byte(req.CredentialJson),
+		ctx, token, req.Name, info.RequestHeader().Get("User-Agent"),
+		[]byte(req.CredentialJson),
 	)
 	if err != nil {
 		return nil, passkeyError(err)
@@ -117,13 +122,47 @@ func (h *authConnectHandler) ListPasskeys(
 	if err != nil {
 		return nil, passkeyError(err)
 	}
+	hasPassword, err := h.app.Auth.HasPassword(ctx, token)
+	if err != nil {
+		return nil, passkeyError(err)
+	}
 	resp := &authv1.ListPasskeysResponse{
-		Passkeys: make([]*authv1.Passkey, 0, len(passkeys)),
+		Passkeys:    make([]*authv1.Passkey, 0, len(passkeys)),
+		HasPassword: hasPassword,
 	}
 	for _, p := range passkeys {
 		resp.Passkeys = append(resp.Passkeys, passkeyProto(p))
 	}
 	return resp, nil
+}
+
+func (h *authConnectHandler) GetPasskeyOffer(
+	ctx context.Context,
+	_ *authv1.GetPasskeyOfferRequest,
+) (*authv1.GetPasskeyOfferResponse, error) {
+	token, err := h.accessTokenOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+	offer, err := h.app.Auth.ShouldOfferPasskey(ctx, token)
+	if err != nil {
+		return nil, passkeyError(err)
+	}
+	return &authv1.GetPasskeyOfferResponse{Offer: offer}, nil
+}
+
+func (h *authConnectHandler) DismissPasskeyOffer(
+	ctx context.Context,
+	_ *authv1.DismissPasskeyOfferRequest,
+) (*authv1.DismissPasskeyOfferResponse, error) {
+	token, err := h.accessTokenOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err = h.app.Auth.DismissPasskeyOffer(ctx, token); err != nil {
+		return nil, passkeyError(err)
+	}
+	return &authv1.DismissPasskeyOfferResponse{}, nil
 }
 
 func (h *authConnectHandler) RenamePasskey(
@@ -160,6 +199,20 @@ func (h *authConnectHandler) RemovePasskey(
 		return nil, passkeyError(err)
 	}
 	return &authv1.RemovePasskeyResponse{}, nil
+}
+
+func (h *authConnectHandler) RemovePassword(
+	ctx context.Context,
+	_ *authv1.RemovePasswordRequest,
+) (*authv1.RemovePasswordResponse, error) {
+	token, err := h.accessTokenOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err = h.app.Auth.RemovePassword(ctx, token); err != nil {
+		return nil, passkeyError(err)
+	}
+	return &authv1.RemovePasswordResponse{}, nil
 }
 
 // peerIP is the caller's address as the rate limiter sees it.
@@ -264,7 +317,8 @@ func (h *authConnectHandler) finishRecoveryRegistration(
 	info, _ := connect.CallInfoForServerContext(ctx)
 	auth := h.app.Auth
 	passkey, accessToken, refreshToken, err := auth.FinishRecoveryPasskeyRegistration(
-		ctx, peerIP(info), token, req.Name, []byte(req.CredentialJson),
+		ctx, peerIP(info), token, req.Name, info.RequestHeader().Get("User-Agent"),
+		[]byte(req.CredentialJson),
 	)
 	if err != nil {
 		return nil, passkeyError(err)

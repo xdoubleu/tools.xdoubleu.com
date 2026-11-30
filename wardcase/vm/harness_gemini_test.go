@@ -4,18 +4,16 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-
-	"tools.xdoubleu.com/wardcase/vm"
 )
 
 func TestGeminiHoldsOnlyAPlaceholderKey(t *testing.T) {
-	env := vm.Gemini{}.SessionEnv("/session")
+	env := zeroGemini().SessionEnv("/session")
 	assert.Equal(t, "/session", env["GEMINI_CLI_HOME"])
 	assert.Equal(t, "replaced-by-the-host-proxy", env["GEMINI_API_KEY"])
 }
 
 func TestGeminiReadsTheSessionFromTheInitEvent(t *testing.T) {
-	h := vm.Gemini{}
+	h := zeroGemini()
 	assert.Equal(t, "g1",
 		h.SessionID([]byte(`{"type":"init","session_id":"g1","model":"m"}`)))
 	assert.Empty(t, h.SessionID([]byte(`{"type":"message","session_id":"g2"}`)))
@@ -24,7 +22,7 @@ func TestGeminiReadsTheSessionFromTheInitEvent(t *testing.T) {
 }
 
 func TestGeminiQuotaErrorsAreALimit(t *testing.T) {
-	h := vm.Gemini{}
+	h := zeroGemini()
 	for name, line := range map[string]string{
 		"error event": `{"type":"error","message":"RESOURCE_EXHAUSTED: Quota exceeded"}`,
 		"error result": `{"type":"result","status":"error",` +
@@ -46,7 +44,7 @@ func TestGeminiQuotaErrorsAreALimit(t *testing.T) {
 }
 
 func TestGeminiTransportFailuresAreTransient(t *testing.T) {
-	h := vm.Gemini{}
+	h := zeroGemini()
 	assert.True(t, h.TransientError([]byte(`{"type":"error","message":"fetch failed"}`)))
 	assert.False(t, h.TransientError([]byte(`{"type":"message"}`)))
 }

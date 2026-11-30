@@ -269,3 +269,46 @@ func TestSlackWordsARoutinesEnvironmentFaultAsTheRunners(t *testing.T) {
 	assert.Contains(t, slack.last(), ":wrench: Routine noop: Runner environment fault")
 	assert.NotContains(t, slack.last(), "usage limit")
 }
+
+func TestARoutineTheUsageLimitStoppedIsQueuedAgain(t *testing.T) {
+	env := routineEnv(t)
+	env.saveRoutine(t, "noop", false, 0)
+	_, err := env.tasks.RunRoutine(context.Background(),
+		&factoryv1.RunRoutineRequest{Name: "noop"})
+	require.NoError(t, err)
+	claimed := env.claim(t)
+
+	_, err = env.runner.CompleteJob(bearer(env.token), &factoryv1.CompleteJobRequest{
+		JobId: claimed.Id, Limited: true,
+		Outcome: "Stopped: the Claude usage limit was reached.",
+	})
+	require.NoError(t, err)
+
+	list := env.routines(t)
+	require.Len(t, list, 1)
+	require.NotNil(t, list[0].LastJob)
+	assert.NotEqual(t, claimed.Id, list[0].LastJob.Id, "the limited run is queued again")
+	assert.Equal(t, factoryv1.JobStatus_JOB_STATUS_QUEUED, list[0].LastJob.Status)
+}
+
+func TestSlackSaysWhenALimitedRoutineCantBeQueuedAgain(t *testing.T) {
+	routineEnv(t)
+	env, slack := slackEnv(t)
+	env.saveRoutine(t, "noop", false, 0)
+	_, err := env.tasks.RunRoutine(context.Background(),
+		&factoryv1.RunRoutineRequest{Name: "noop"})
+	require.NoError(t, err)
+	claimed := env.claim(t)
+	_, err = testDB.Exec(context.Background(),
+		`DELETE FROM factory.routines WHERE name = 'noop'`)
+	require.NoError(t, err)
+
+	_, err = env.runner.CompleteJob(bearer(env.token), &factoryv1.CompleteJobRequest{
+		JobId: claimed.Id, Limited: true,
+		Outcome: "Stopped: the Claude usage limit was reached.",
+	})
+	require.NoError(t, err)
+
+	assert.Contains(t, slack.last(),
+		":x: Routine noop stopped at the usage limit and couldn't be queued again")
+}

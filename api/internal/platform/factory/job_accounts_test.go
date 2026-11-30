@@ -518,3 +518,52 @@ func TestAnAgentsActionsShowTheirOwner(t *testing.T) {
 	assert.True(t, got[stranger+" (agent of unknown owner)"], got)
 	assert.True(t, got["human:someone"], got)
 }
+
+func TestAJobSlicesItsTaskWithInheritedLabelsAndDependencies(t *testing.T) {
+	env, accounts := accountsEnv(t)
+	autoPickup(t, true)
+	parent := env.newLabelledTask(t, "big feature", "epic:big")
+	env.run(t, parent.Id)
+	claimed := env.claim(t)
+	acc := accounts.of(t, claimed.Id)
+	session := mcpSessionOn(t, env.app, &models.User{
+		ID: acc.userID, Email: "job@agent.invalid", Role: models.RoleAgent,
+		AppAccess: []string{"factory"}, WriteAccess: []string{"factory"},
+		PrincipalID: "", HasMFA: false, DisplayName: "",
+	})
+	slice := func(title, status string, deps ...string) (map[string]any, error) {
+		return callTool(t, session, "factory_create_task", map[string]any{
+			"repo_id": seededRepoID(t), "title": title, "body": "Do it.",
+			"slice": true, "status": status, "labels": []string{"bug", "web"},
+			"depends_on": deps,
+		})
+	}
+
+	first, err := slice("slice one", "ready")
+	require.NoError(t, err)
+	assert.Equal(t, "TASK_STATUS_READY", str(t, first, "task", "status"))
+	firstTask, ok := first["task"].(map[string]any)
+	require.True(t, ok)
+	assert.ElementsMatch(t, []any{"epic:big", "web"}, firstTask["labels"])
+
+	// A later Ready slice needs its dependency.
+	_, err = slice("slice two", "ready")
+	require.Error(t, err)
+	second, err := slice("slice two", "ready", str(t, first, "task", "id"))
+	require.NoError(t, err)
+	assert.Equal(t, "TASK_STATUS_READY", str(t, second, "task", "status"))
+	body := env.task(t, str(t, second, "task", "id")).Task.Body
+	assert.Contains(t, body, "Depends on: "+str(t, first, "task", "id"))
+
+	// Pickup passes it by until the first slice is merged.
+	_, err = testDB.Exec(context.Background(),
+		`UPDATE factory.tasks SET status = 'backlog' WHERE number = $1`,
+		taskNumber(t, str(t, first, "task", "id")))
+	require.NoError(t, err)
+	_, err = env.runner.CompleteJob(bearer(env.token), &factoryv1.CompleteJobRequest{
+		JobId: claimed.Id, Succeeded: false, Outcome: "Split into slices.",
+	})
+	require.NoError(t, err)
+	assert.Nil(t, env.claim(t))
+	env.assertSkipped(t, seeded{id: str(t, second, "task", "id"), number: 0}, "depends on")
+}

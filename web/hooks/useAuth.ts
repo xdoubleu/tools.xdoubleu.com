@@ -97,7 +97,22 @@ export function useCurrentUser() {
 
 export function usePasskeys() {
   const client = createServiceClient(AuthService)
-  return useSWR(swrKeys.passkeys, async () => (await client.listPasskeys({})).passkeys)
+  return useSWR(swrKeys.passkeys, async () => {
+    const { passkeys, hasPassword } = await client.listPasskeys({})
+    return { passkeys, hasPassword }
+  })
+}
+
+/** Whether to offer a first passkey after a password sign-in: none yet, not snoozed, not dismissed too often. */
+export function usePasskeyOffer() {
+  const client = createServiceClient(AuthService)
+  return async () => (await client.getPasskeyOffer({})).offer
+}
+
+/** "Not now" on the passkey offer: snoozes it for 30 days. */
+export function useDismissPasskeyOffer() {
+  const client = createServiceClient(AuthService)
+  return () => client.dismissPasskeyOffer({})
 }
 
 export function useRenamePasskey() {
@@ -110,6 +125,12 @@ export function useRemovePasskey() {
   return (id: string) => client.removePasskey({ id })
 }
 
+/** Removes the password and TOTP setup; the server needs a passkey and a recent sign-in. */
+export function useRemovePassword() {
+  const client = createServiceClient(AuthService)
+  return () => client.removePassword({})
+}
+
 /** Whether this browser can create passkeys through the JSON helpers of the WebAuthn API. */
 export function passkeysSupported(): boolean {
   return (
@@ -119,10 +140,10 @@ export function passkeysSupported(): boolean {
   )
 }
 
-/** Creates a passkey: the server's challenge, the authenticator prompt, then the server's verification. */
+/** Creates a passkey: the server's challenge, the authenticator prompt, then the server's verification. The server names it. */
 export function useRegisterPasskey() {
   const client = createServiceClient(AuthService)
-  return async (name: string) => {
+  return async () => {
     const { optionsJson } = await client.passkeyRegisterBegin({})
     const credential = await navigator.credentials.create({
       publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(JSON.parse(optionsJson))
@@ -130,7 +151,6 @@ export function useRegisterPasskey() {
     if (!(credential instanceof PublicKeyCredential)) throw new Error('No passkey was created.')
     return (
       await client.passkeyRegisterFinish({
-        name,
         credentialJson: JSON.stringify(credential.toJSON())
       })
     ).passkey

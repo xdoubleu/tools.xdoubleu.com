@@ -13,7 +13,7 @@ its own work ([ADR-0041](adr-0041-factory-runner-pairing.md)).
 
 ## Decision
 
-- **A `jobs` table is the queue.** A human admin's Run adds a row and moves the task to In progress; the oldest queued row is claimed first, one unfinished job per task, and a runner holds at most its `max_jobs`. Stop cancels a job; the runner learns it must stop from its next check-in.
+- **A `jobs` table is the queue.** A human admin's Run adds a row and moves the task to In progress; unblock jobs (a conflict or red-PR fix, a usage-limit continuation) are claimed before task and routine jobs, then the oldest queued row first, one unfinished job per task, and a runner holds at most its `max_jobs`. Stop cancels a job; the runner learns it must stop from its next check-in.
 - **The runner pulls.** A claim is a long-held request ([ADR-0017](adr-0017-long-request-handler-deadlines.md)) and a periodic check-in keeps a job alive, so the Mac accepts no inbound connection.
 - **The prompt is frozen at Run** from the task and the Run text (the repo's own AGENTS.md carries the rest); agent comments never enter it. A task whose title or body holds unrendered text (an HTML comment, an invisible character) can't be run or moved to Ready, since an agent could have written text the owner never saw.
 - **Five minutes of silence is lost**, and the task moves to Needs you. No server timer runs: the sweep runs on a claim and when the board is read.
@@ -21,6 +21,7 @@ its own work ([ADR-0041](adr-0041-factory-runner-pairing.md)).
 - **A usage limit** ends the job as limited; the server queues a continuing job and holds claims for that harness until the reset.
 - **Harness and model are the Mac's choice**, not the board's; the job records them.
 - **Auto pickup** (per repo, off by default) lets a claiming runner take the oldest highest-priority Ready task. The job is built from the title and body snapshotted at the Ready move, never later edits; a board-wide pause overrides it.
+- **Waiting-on and sandbox blocks** move the task to Waiting with a `tasks` wait on the named or sandbox task. A system wait resumes the job's session when the tasks merge; one on a sandbox task resumes on the next published job image instead.
 - **Reply** queues a child job that resumes the parent's session.
 - **Logs are polled, not pushed**, with secrets removed, capped per job and expiring.
 - **Slack** notices go out in the background and never fail the work they report. They fire only when the owner must act or production is down: a job or routine that failed, a runner fault, a task left in Needs you, a lost job, no runner online or a stalled queue, an agent account created, and Grafana's outage-class alerts. A PR opened (it auto-merges), a usage limit (it resumes itself), a routine run, save, run or stop, a runner pairing, and an already-fixed task stay on the board; everything else on /monitoring is muted in Grafana and read in the nightly sweep.

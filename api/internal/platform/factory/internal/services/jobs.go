@@ -35,19 +35,22 @@ type JobService struct {
 	// github is nil when no GitHub App is set up.
 	github GitHub
 	// release is the commit the running deployment was built from.
-	release  string
-	deploys  *deployCache
-	now      func() time.Time
-	say      notices
-	runners  RunnerStore
-	settings SettingsStore
-	linked   LinkedPullRequestStore
-	routines RoutineStore
-	chats    ChatStore
+	release   string
+	deploys   *deployCache
+	now       func() time.Time
+	say       notices
+	runners   RunnerStore
+	settings  SettingsStore
+	linked    LinkedPullRequestStore
+	lingering LingeringPullRequestStore
+	routines  RoutineStore
+	chats     ChatStore
 	// ciAgreements compares local-ci with ci-pass.
 	ciAgreements CIAgreementStore
 	// imageDigest is nil when parked tasks are never resumed.
 	imageDigest DigestSource
+	// threads is nil when alerts post nothing to Slack.
+	threads Threads
 	// alertedOffline is the queued job the offline-runner notice was last sent for,
 	// so one waiting job is announced once.
 	offlineMu      sync.Mutex
@@ -67,6 +70,9 @@ type ClaimedJob struct {
 	// ChatID is set when the job is a chat session's: the runner bridges it to a
 	// harness session instead of running a prompt.
 	ChatID uuid.UUID
+	// LocalBranch is set when the job's task was handed off from a chat on this
+	// runner, whose clone may hold the branch.
+	LocalBranch bool
 }
 
 func conflict(msg string) error {
@@ -97,6 +103,15 @@ func slug(title string) string {
 // branchFor is the agent/t<number>-<slug> branch a task's jobs commit to.
 func branchFor(task *models.Task) string {
 	return "agent/t" + strconv.FormatInt(task.Number, 10) + "-" + slug(task.Title)
+}
+
+// branchOf is the branch a task's job works on: the local branch of a task handed
+// off from a chat, else the task's own.
+func (s *JobService) branchOf(ctx context.Context, task *models.Task) string {
+	if _, branch, err := s.tasks.Pin(ctx, task.ID); err == nil && branch != "" {
+		return branch
+	}
+	return branchFor(task)
 }
 
 // promptFor freezes what the agent is told: the task as it stands. The runner
@@ -140,11 +155,15 @@ func (s *JobService) Run(
 	if err = checkRenderable(task.Title, task.Body); err != nil {
 		return nil, err
 	}
+	if err = s.requireCovered(ctx, repo); err != nil {
+		return nil, err
+	}
 
 	job, err := s.jobs.Create(ctx, models.Job{
+		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID: uuid.Nil, Kind: "", TaskID: taskID, TaskNumber: 0, Routine: "", RepoID: repo.ID,
 		Harness: "", Model: "",
-		Prompt: promptFor(task), Status: "", Branch: branchFor(task),
+		Prompt: promptFor(task), Status: "", Branch: s.branchOf(ctx, task),
 		SessionID: "", Outcome: "", ParentJobID: nil, PRURL: "", RunnerID: nil,
 		PRState: "", PRCI: "", PRReview: "", CreatedBy: actor.String(),
 		CreatedAt: time.Time{}, Limited: false, LimitResetsAt: nil,
@@ -276,9 +295,18 @@ func (s *JobService) ClaimQueued(
 	if err != nil {
 		return nil, err
 	}
+	// A resumed task waits in Ready with its job queued; it is In progress once a
+	// runner holds the job.
+	if err = s.startQueuedTask(ctx, job); err != nil {
+		return nil, err
+	}
 	// The claim may leave a slot free for the next Ready task.
 	_ = s.pickUp(ctx)
 	repo, err := s.repos.Get(ctx, job.RepoID)
+	if err != nil {
+		return nil, err
+	}
+	localBranch, err := s.pinnedHere(ctx, job, runnerID)
 	if err != nil {
 		return nil, err
 	}
@@ -291,13 +319,53 @@ func (s *JobService) ClaimQueued(
 		resume = parent.SessionID
 	}
 	claimed := &ClaimedJob{Job: *job, Repo: *repo, MCPClientID: "", MCPClientSecret: "",
-		ResumeSessionID: resume, ChatID: uuid.Nil}
+		ResumeSessionID: resume, ChatID: uuid.Nil, LocalBranch: localBranch}
 	if s.accounts != nil {
 		if err = s.issueAccount(ctx, claimed, runnerID); err != nil {
 			return nil, err
 		}
 	}
+	s.threadReply(ctx, job, ":hourglass_flowing_sand: The routine started.")
 	return claimed, nil
+}
+
+// pinnedHere says the job's task is pinned to this runner, whose chat clone may
+// hold the job's branch.
+func (s *JobService) pinnedHere(
+	ctx context.Context,
+	job *models.Job,
+	runnerID uuid.UUID,
+) (bool, error) {
+	if job.TaskID == uuid.Nil {
+		return false, nil
+	}
+	pinned, branch, err := s.tasks.Pin(ctx, job.TaskID)
+	if err != nil {
+		return false, err
+	}
+	return pinned == runnerID && branch == job.Branch, nil
+}
+
+// PinnedWait is how long a task's job may wait for the runner holding its branch
+// to come back before the task goes to Needs you.
+const PinnedWait = 10 * time.Minute
+
+// expirePinned parks the tasks whose queued job waits for a runner that is gone.
+func (s *JobService) expirePinned(ctx context.Context) error {
+	expired, err := s.jobs.ExpirePinned(ctx, s.now().Add(-PinnedWait))
+	if err != nil {
+		return err
+	}
+	var failures []error
+	for i := range expired {
+		body := "This task was handed off from a chat on a runner that has not been " +
+			"seen for " + PinnedWait.String() + ", so its job was cancelled. Its " +
+			"branch `" + expired[i].Branch + "` is only on that Mac: bring the " +
+			"runner back and move the task to Ready again."
+		failures = append(failures, s.finishTask(
+			ctx, expired[i].TaskID, systemAuthor, body, models.StatusNeedsYou))
+	}
+	return errors.Join(failures...)
 }
 
 // claimChat hands the runner a chat session pinned to it that no one has taken
@@ -318,14 +386,19 @@ func (s *JobService) claimChat(
 	if err != nil {
 		return nil, err
 	}
-	repo, err := s.repos.Get(ctx, session.RepoID)
-	if err != nil {
-		return nil, err
+	// A repo-less chat claims with an empty repo until one is attached.
+	var repo models.Repo
+	if session.RepoID != uuid.Nil {
+		found, repoErr := s.repos.Get(ctx, session.RepoID)
+		if repoErr != nil {
+			return nil, repoErr
+		}
+		repo = *found
 	}
 	// The account reads the session's task, when it has one.
 	job.TaskID = session.TaskID
-	claimed := &ClaimedJob{Job: *job, Repo: *repo, MCPClientID: "", MCPClientSecret: "",
-		ResumeSessionID: "", ChatID: session.ID}
+	claimed := &ClaimedJob{Job: *job, Repo: repo, MCPClientID: "", MCPClientSecret: "",
+		ResumeSessionID: "", ChatID: session.ID, LocalBranch: false}
 	if s.accounts != nil {
 		if err = s.issueAccount(ctx, claimed, runnerID); err != nil {
 			return nil, err
@@ -500,6 +573,7 @@ func (s *JobService) requeueLimited(
 		prompt, parent = limitContinuation, &job.ID
 	}
 	_, err = s.jobs.Create(ctx, models.Job{
+		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID:              uuid.Nil,
 		Kind:            "",
 		TaskID:          job.TaskID,
@@ -519,7 +593,7 @@ func (s *JobService) requeueLimited(
 		PRState:         "",
 		PRCI:            "",
 		PRReview:        "",
-		CreatedBy:       systemAuthor,
+		CreatedBy:       models.LimitRequeueAuthor,
 		CreatedAt:       time.Time{},
 		StartedAt:       nil,
 		Limited:         false,
@@ -634,7 +708,7 @@ func (s *JobService) ExpireLost(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	var failures []error
+	failures := []error{s.expirePinned(ctx)}
 	for i := range lost {
 		if lost[i].IsChat() {
 			// Best effort: a session that already stopped has nothing to close.
@@ -688,7 +762,11 @@ func (s *JobService) pickUp(ctx context.Context) error {
 	if err = checkRenderable(approved.Title, approved.Body); err != nil {
 		return s.blockPickup(ctx, next.TaskID, err.Error())
 	}
+	if reason := notCoveredReason(repoAccess(ctx, s.github, repo), repo); reason != "" {
+		return s.blockPickup(ctx, next.TaskID, reason)
+	}
 	_, err = s.jobs.Create(ctx, models.Job{
+		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID:              uuid.Nil,
 		Kind:            "",
 		TaskID:          next.TaskID,
@@ -699,7 +777,7 @@ func (s *JobService) pickUp(ctx context.Context) error {
 		Model:           "",
 		Prompt:          promptFor(approved),
 		Status:          "",
-		Branch:          branchFor(approved),
+		Branch:          s.branchOf(ctx, approved),
 		SessionID:       "",
 		Outcome:         "",
 		ParentJobID:     nil,
@@ -827,6 +905,11 @@ func (s *JobService) CheckRunnerOffline(ctx context.Context) error {
 // shows a banner and Slack hears of it.
 const StallAfter = 15 * time.Minute
 
+// LingeringGate is how many lingering pull requests hold auto pickup.
+func (s *JobService) LingeringGate(ctx context.Context) (int, error) {
+	return s.lingering.Gating(ctx)
+}
+
 // Stalled reports whether the oldest queued job has waited StallAfter while no job
 // runs. A Claude usage limit has its own notice, so it is not a stall.
 func (s *JobService) Stalled(ctx context.Context) (bool, error) {
@@ -919,4 +1002,21 @@ func (s *JobService) ByTask(
 	taskID uuid.UUID,
 ) ([]models.Job, error) {
 	return s.jobs.ByTask(ctx, taskID)
+}
+
+// startQueuedTask moves the Ready task of a claimed job to In progress: a task
+// counts as in progress only while a runner holds its job.
+func (s *JobService) startQueuedTask(ctx context.Context, job *models.Job) error {
+	if job.TaskID == uuid.Nil {
+		return nil
+	}
+	task, err := s.tasks.Get(ctx, job.TaskID)
+	if errors.Is(err, database.ErrResourceNotFound) {
+		return nil
+	}
+	if err != nil || task.Status != models.StatusReady {
+		return err
+	}
+	_, err = s.tasks.Move(ctx, task.ID, models.StatusInProgress)
+	return err
 }
