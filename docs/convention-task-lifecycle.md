@@ -72,7 +72,7 @@ earlier one, so field numbers and generated stubs are never claimed twice.
 
 ## CodeQL alerts
 
-CodeQL runs only in CI, and agents can't dismiss alerts. New SHA-1/MD5 near password data is flagged, even the protocol-mandated HIBP range key (`rangeDigest`), and renaming won't clear it. Avoid new uses. If one is unavoidable, comment why and file a board task for the owner to dismiss the alert as a false positive, instead of iterating on fixes.
+CodeQL runs only in CI, and agents can't dismiss alerts. New SHA-1/MD5 near password data is flagged, even the protocol-mandated HIBP range key (`rangeDigest`), and renaming won't clear it. Avoid new uses. If one is unavoidable, comment why and file a board task for the owner to dismiss the alert as a false positive, instead of iterating on fixes. `.github/workflows/codeql.yml` (advanced setup; the repo's default setup must be off) reads `.github/codeql/codeql-config.yml`, which filters `go/reflected-xss`: it flags `ResponseWriter` pass-through wrappers and the compile-time SPA shell. Re-enable it once those are modelled.
 
 ## Filing a task
 
