@@ -352,10 +352,11 @@ func providerLimit(text string) bool {
 // event carrying the transport's own message.
 func (OpenCode) TransientError(line []byte) bool { return transportErrorLine(line) }
 
-// modelPattern is an OpenRouter model id, "vendor/model" with an optional tag. It is
-// matched again here because the server is untrusted and the id goes into argv.
+// modelPattern is an OpenRouter model id, "vendor/model" with an optional tag and an
+// optional leading "~" for its latest-alias ids. It is matched again here because the
+// server is untrusted and the id goes into argv.
 var modelPattern = regexp.MustCompile(
-	`^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._:-]*$`,
+	`^~?[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._:-]*$`,
 )
 
 // maxModelLen bounds a model id.
