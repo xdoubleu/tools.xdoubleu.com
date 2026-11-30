@@ -153,11 +153,11 @@ describe('FactoryClient', () => {
   it('shows every column with its tasks and counts', () => {
     mockTasks({ data: board })
     render(<FactoryClient />)
-    for (const name of ['Backlog', 'Ready', 'In progress', 'In review', 'Needs you']) {
+    for (const name of ['Backlog', 'Waiting', 'Ready', 'In progress', 'In review', 'Needs you']) {
       expect(screen.getByRole('region', { name })).toBeInTheDocument()
     }
     expect(screen.getByRole('region', { name: 'Backlog' })).toHaveTextContent('Alpha')
-    expect(screen.getAllByText('Nothing here.')).toHaveLength(5)
+    expect(screen.getAllByText('Nothing here.')).toHaveLength(6)
   })
 
   it('collapses empty sections by default and toggles a section on tap', () => {
@@ -313,7 +313,7 @@ describe('FactoryClient', () => {
     render(<FactoryClient />)
     expect(screen.queryByText(/Failed to load/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Loading board/)).not.toBeInTheDocument()
-    expect(screen.getAllByRole('region')).toHaveLength(6)
+    expect(screen.getAllByRole('region')).toHaveLength(7)
   })
 
   it('starts without the create sheet or an open task', () => {
@@ -842,9 +842,9 @@ describe('closing an epic', () => {
     mockTasks({ data: epicBoard([TaskStatus.DONE]) })
     render(<FactoryClient />)
     const grid = () => screen.getByRole('region', { name: 'Backlog' }).parentElement
-    expect(grid()).toHaveClass('grid', 'xl:grid-cols-6')
-    fireEvent.click(screen.getByRole('button', { name: 'Show done tasks' }))
     expect(grid()).toHaveClass('grid', 'xl:grid-cols-7')
+    fireEvent.click(screen.getByRole('button', { name: 'Show done tasks' }))
+    expect(grid()).toHaveClass('grid', 'xl:grid-cols-8')
   })
 
   it('holds back Close epic while a child is open', () => {

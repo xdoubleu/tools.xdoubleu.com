@@ -100,6 +100,9 @@ export default defineConfig(({ mode }) => {
       include: ['__tests__/**/*.test.{ts,tsx}'],
       coverage: {
         provider: 'v8',
+        // The reports directory can be a mount (VM-local build dirs), which
+        // vitest's default clean cannot remove.
+        clean: false,
         include: [
           'components/**/*.{ts,tsx}',
           'lib/**/*.{ts,tsx}',

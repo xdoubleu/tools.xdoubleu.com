@@ -518,7 +518,11 @@ describe('waiting', () => {
     expect(waitChip(byTask, [blocker])).toBe('T-935 · in progress, T-1')
     const owner = waiting('b', { kind: WaitKind.OWNER, text: 'after runner is stable' })
     expect(waitChip(owner, [])).toBe('you: after runner is stable')
-    const deploy = waiting('c', { kind: WaitKind.DEPLOY, text: 'api', reviewAt: '2026-12-12T12:00:00Z' })
+    const deploy = waiting('c', {
+      kind: WaitKind.DEPLOY,
+      text: 'api',
+      reviewAt: '2026-12-12T12:00:00Z'
+    })
     expect(waitChip(deploy, [])).toMatch(/^deploy: api · review .*12/)
     expect(waitChip(waiting('d', { kind: WaitKind.OWNER, text: 'x', reviewAt: 'bad' }), [])).toBe(
       'you: x'
