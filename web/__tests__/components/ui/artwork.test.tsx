@@ -79,4 +79,23 @@ describe('Artwork', () => {
     const { container } = render(<Artwork src="" title="x" size="sm" className="mt-2" />)
     expect(container.firstElementChild).toHaveClass('mt-2', 'shrink-0')
   })
+
+  it('loads lazily by default and eagerly at high priority when asked', () => {
+    const { container, rerender } = render(<Artwork src="/a.jpg" title="x" size="sm" />)
+    expect(container.querySelector('img')).toHaveAttribute('loading', 'lazy')
+    rerender(<Artwork src="/a.jpg" title="x" size="sm" eager />)
+    const img = container.querySelector('img')
+    expect(img).toHaveAttribute('loading', 'eager')
+    expect(img).toHaveAttribute('fetchpriority', 'high')
+  })
+
+  it('drops the srcset once it falls back to another image', () => {
+    const { container } = render(
+      <Artwork src="/a.jpg" srcSet="/s.jpg 231w, /a.jpg 616w" fallbackSrc="/b.jpg" title="x" size="wide" />
+    )
+    const img = container.querySelector('img') as HTMLImageElement
+    expect(img).toHaveAttribute('srcset', '/s.jpg 231w, /a.jpg 616w')
+    fireEvent.error(img)
+    expect(container.querySelector('img')).not.toHaveAttribute('srcset')
+  })
 })

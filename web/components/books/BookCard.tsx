@@ -16,6 +16,8 @@ import { displayTags } from '@/lib/books/bookShelves'
 import { readerFormats } from '@/lib/books/readerSettings'
 
 interface BookCardProps {
+  /** Above the fold: load the cover now. */
+  eager?: boolean
   userBook: UserBook
   onSaved?: () => void
   /** Carried into the detail link so the breadcrumb can restore it. */
@@ -26,6 +28,7 @@ interface BookCardProps {
 
 export default function BookCard({
   userBook,
+  eager = false,
   onSaved,
   query,
   showDescriptionToggle = false
@@ -51,7 +54,14 @@ export default function BookCard({
       title={book.title}
       artwork={
         <div className="shrink-0">
-          <Artwork src={book.coverUrl} title={book.title} alt={book.title} initials={2} size="sm" />
+          <Artwork
+            src={book.coverUrl}
+            title={book.title}
+            alt={book.title}
+            initials={2}
+            size="sm"
+            eager={eager}
+          />
         </div>
       }
       meta={book.authors.join(', ')}

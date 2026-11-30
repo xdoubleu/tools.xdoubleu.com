@@ -213,8 +213,8 @@ export default function BooksLibrary({
               <EmptyState placement="inline">Nothing on this shelf yet.</EmptyState>
             ) : (
               <CollectionGrid>
-                {filteredBooks.map((ub) => (
-                  <BookCard key={ub.id} userBook={ub} onSaved={onSaved} />
+                {filteredBooks.map((ub, i) => (
+                  <BookCard key={ub.id} userBook={ub} onSaved={onSaved} eager={i < 6} />
                 ))}
               </CollectionGrid>
             )
