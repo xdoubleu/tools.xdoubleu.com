@@ -11,7 +11,8 @@ vi.mock('swr', async () => ({
 vi.mock('@/hooks/useGames', () => ({
   useSteamGame: vi.fn(),
   useRefreshSteamGame: vi.fn(() => mockRefreshSteamGame),
-  useSetGameFavourite: vi.fn(() => vi.fn().mockResolvedValue({}))
+  useSetGameFavourite: vi.fn(() => vi.fn().mockResolvedValue({})),
+  useSetGameCoOp: vi.fn(() => vi.fn().mockResolvedValue({}))
 }))
 
 let mockSearchParams = new URLSearchParams()
