@@ -274,11 +274,33 @@ func (r *TasksRepository) SetReporter(
 	return err
 }
 
-// SetRunner records the runner that holds the task's local branch.
-func (r *TasksRepository) SetRunner(ctx context.Context, id, runnerID uuid.UUID) error {
+// SetRunner pins the task to the runner that holds its local branch.
+func (r *TasksRepository) SetRunner(
+	ctx context.Context,
+	id, runnerID uuid.UUID,
+	branch string,
+) error {
 	_, err := r.db.Exec(ctx,
-		`UPDATE factory.tasks SET runner_id = $2 WHERE id = $1`, id, runnerID)
+		`UPDATE factory.tasks SET runner_id = $2, runner_branch = $3 WHERE id = $1`,
+		id, runnerID, branch)
 	return err
+}
+
+// Pin is the runner a task is pinned to and its local branch; uuid.Nil and "" for a
+// task that is not pinned.
+func (r *TasksRepository) Pin(
+	ctx context.Context,
+	id uuid.UUID,
+) (uuid.UUID, string, error) {
+	var runnerID uuid.UUID
+	var branch string
+	err := r.db.QueryRow(ctx, `
+		SELECT COALESCE(runner_id, '00000000-0000-0000-0000-000000000000'),
+			runner_branch FROM factory.tasks WHERE id = $1`, id).Scan(&runnerID, &branch)
+	if err != nil {
+		return uuid.Nil, "", postgres.PgxErrorToHTTPError(err)
+	}
+	return runnerID, branch, nil
 }
 
 // ClaimReporterNotice marks the reporter of a Done task as told and returns

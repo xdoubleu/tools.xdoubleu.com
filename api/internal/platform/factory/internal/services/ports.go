@@ -62,8 +62,11 @@ type TaskStore interface {
 	ClaimReporterNotice(ctx context.Context, id uuid.UUID) (string, bool, error)
 	// SetReporter records the user whose report filed the task.
 	SetReporter(ctx context.Context, id uuid.UUID, userID string) error
-	// SetRunner records the runner that holds the task's local branch.
-	SetRunner(ctx context.Context, id, runnerID uuid.UUID) error
+	// SetRunner pins the task to the runner that holds its local branch.
+	SetRunner(ctx context.Context, id, runnerID uuid.UUID, branch string) error
+	// Pin is the runner a task is pinned to and its local branch; uuid.Nil and ""
+	// when it is not pinned.
+	Pin(ctx context.Context, id uuid.UUID) (uuid.UUID, string, error)
 	NextReady(ctx context.Context) (*models.PickupCandidate, error)
 	NoteAutoPickupOff(ctx context.Context) error
 	Resolve(ctx context.Context, ref string) (uuid.UUID, error)
@@ -190,6 +193,10 @@ type JobStore interface {
 		j models.Job,
 	) (*models.Job, error)
 	ExpireLost(
+		ctx context.Context,
+		cutoff time.Time,
+	) ([]models.Job, error)
+	ExpirePinned(
 		ctx context.Context,
 		cutoff time.Time,
 	) ([]models.Job, error)
