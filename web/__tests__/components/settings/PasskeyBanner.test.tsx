@@ -11,10 +11,10 @@ vi.mock('@/hooks/useAuth', () => ({
 import { usePasskeys } from '@/hooks/useAuth'
 
 function list(passkeys: unknown) {
-  // Partial hook response for test purposes.
   vi.mocked(usePasskeys).mockReturnValue({
+    // @ts-expect-error -- mock returns partial hook response for test purposes
     data: passkeys === undefined ? undefined : { passkeys, hasPassword: true }
-  } as never)
+  })
 }
 
 beforeEach(() => {
