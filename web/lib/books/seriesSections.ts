@@ -1,6 +1,6 @@
 export type SeriesGroup = 'in-progress' | 'wanted' | 'finished' | 'dropped'
 
-export const SERIES_GROUPS: { id: SeriesGroup; label: string }[] = [
+const SERIES_GROUPS: { id: SeriesGroup; label: string }[] = [
   { id: 'in-progress', label: 'In progress' },
   { id: 'wanted', label: 'Wanted' },
   { id: 'finished', label: 'Finished' },
