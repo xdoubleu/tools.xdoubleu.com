@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react'
 import { ShelfSidebar } from '@/components/ui/shelf-sidebar'
 import type { LibraryResponse } from '@/lib/gen/books/v1/library_pb'
 import { SPECIAL_TAGS, flattenLibrary, statusLabel } from '@/lib/books/bookShelves'
-import { seriesHref, type SeriesSummary } from '@/lib/books/series'
+import { seriesHref, type GroupedSeries, type SeriesSummary } from '@/lib/books/series'
 
 export type ShelfId =
   'all' | 'favourite' | 'currently-reading' | 'to-read' | 'read' | (string & Record<never, never>)
@@ -68,7 +68,7 @@ export function buildTags(library: LibraryResponse): TagEntry[] {
 }
 
 type LibrarySidebarProps = Omit<ComponentProps<typeof ShelfSidebar>, 'series'> & {
-  series?: SeriesSummary[]
+  series?: (SeriesSummary | GroupedSeries)[]
 }
 
 export default function LibrarySidebar({ series, ...props }: LibrarySidebarProps) {
@@ -79,6 +79,7 @@ export default function LibrarySidebar({ series, ...props }: LibrarySidebarProps
         name: s.name,
         read: s.read,
         total: s.total,
+        group: 'group' in s ? s.group : undefined,
         href: seriesHref(s.name)
       }))}
     />

@@ -8,13 +8,16 @@ import {
 } from '@/lib/gen/books/v1/library_pb'
 import {
   buildSeriesSummaries,
+  groupSeries,
   formatSeriesPosition,
   parseSeriesPosition,
   seriesDescription,
   seriesHref,
-  seriesLabel,
   inProgressSeries,
-  nextVolumeLabel
+  nextVolumeLabel,
+  seriesBacklogLine,
+  seriesLabel,
+  seriesStateLabel
 } from '@/lib/books/series'
 
 const ub = (id: string, status: string, seriesName: string, seriesTotal = 0) => ({
@@ -99,5 +102,39 @@ describe('inProgressSeries', () => {
   it('labels the next volume', () => {
     expect(nextVolumeLabel({ position: 4, title: 'Mort' } as never)).toBe('#4 Mort')
     expect(nextVolumeLabel({ title: 'Mort' } as never)).toBe('Mort')
+  })
+})
+
+describe('groupSeries', () => {
+  it('maps states to groups with read counts, skipping unspecified', () => {
+    const listed = [
+      create(SeriesSummarySchema, { name: 'A', state: SeriesState.IN_PROGRESS, total: 5 }),
+      create(SeriesSummarySchema, { name: 'B', state: SeriesState.WANTED, total: 3 }),
+      create(SeriesSummarySchema, { name: 'C', state: SeriesState.UNSPECIFIED })
+    ]
+    const library = [{ name: 'A', owned: 6, read: 2, total: 6 }]
+    expect(groupSeries(listed, library)).toEqual([
+      { name: 'A', owned: 6, read: 2, total: 6, group: 'in-progress' },
+      { name: 'B', owned: 0, read: 0, total: 3, group: 'wanted' }
+    ])
+  })
+})
+
+describe('seriesBacklogLine / seriesStateLabel', () => {
+  it('summarises the count and next volume', () => {
+    const s = (o: object) => create(SeriesSummarySchema, o)
+    expect(seriesBacklogLine(s({ total: 5, next: { position: 1, title: 'A' } }))).toBe(
+      '5 volumes, next #1'
+    )
+    expect(seriesBacklogLine(s({ total: 1, next: { title: 'A' } }))).toBe('1 volume, next A')
+    expect(seriesBacklogLine(s({ total: 0, next: { position: 2.5, title: 'A' } }))).toBe(
+      'next #2.5'
+    )
+    expect(seriesBacklogLine(s({ total: 3 }))).toBe('3 volumes, all read')
+  })
+
+  it('labels each state', () => {
+    expect(seriesStateLabel(SeriesState.WANTED)).toBe('Wanted')
+    expect(seriesStateLabel(SeriesState.UNSPECIFIED)).toBe('')
   })
 })

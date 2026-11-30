@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from '@/components/ui/link'
-import { useLibrary, useBooksProgress, useSeriesList } from '@/hooks/useBooks'
+import { useLibrary, useBooksProgress } from '@/hooks/useBooks'
+import { useSeriesList } from '@/hooks/useSeriesList'
 import type { UserBook } from '@/lib/gen/books/v1/library_pb'
 import { Artwork } from '@/components/ui/artwork'
 import BookSearchBar from '@/components/books/BookSearchBar'
@@ -90,7 +91,7 @@ export default function ReadingDashboard() {
       chart={chart}
       allTimeChartData={allTimeChartData}
       renderReadingCard={(ub) => <ReadingBookCard userBook={ub} />}
-      seriesStates={seriesData?.series}
+      seriesStates={seriesData}
       // Feeds are hidden from the reading dashboard for now.
       actions={
         <>

@@ -6,7 +6,6 @@ const mockUpdateBookStatus = vi.fn()
 vi.mock('@/hooks/useBooks', () => ({
   useLibrary: vi.fn(),
   useBooksProgress: vi.fn(),
-  useSeriesList: () => ({ data: undefined }),
   useUpdateProgress: () => mockUpdateProgress,
   useUpdateBookStatus: () => mockUpdateBookStatus
 }))
@@ -35,6 +34,7 @@ vi.mock('@/components/dashboard/DashboardShareButton', () => {
   }
 })
 
+vi.mock('@/hooks/useSeriesList', () => ({ useSeriesList: () => ({ data: undefined }) }))
 vi.mock('swr', () => ({ mutate: vi.fn() }))
 vi.mock('@/hooks/usePhysicalCopy', () => ({
   usePhysicalCopy: () => ({ data: undefined }),
