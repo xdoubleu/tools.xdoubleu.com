@@ -204,3 +204,48 @@ func TestAJobContinuingALimitedOneTakesOverItsUnpushedClone(t *testing.T) {
 	assert.True(t, env.api.done()[0].limited)
 	assert.True(t, sawWork, "the continuing job found the earlier work in its clone")
 }
+
+func TestALimitContinuationRunsOnOpenCodeWithAFreshSession(t *testing.T) {
+	const claudeSession = "97bd675c-283d-4010-befa-d52272f84bef"
+	first := newJob()
+	first.ID = "99999999-8888-7777-6666-555555555555"
+	second := newJob()
+	// The server hands the continuation the session the limit stopped.
+	second.ResumeSessionID = claudeSession
+	var sawWork bool
+	env := newEnv(t, func(ctx context.Context, spec runner.SandboxSpec) (int, error) {
+		if _, err := os.Stat(filepath.Join(spec.CloneDir, "agent.txt")); err == nil {
+			sawWork = true
+			_, _ = io.WriteString(spec.Log,
+				`{"type":"step_start","sessionID":"ses_42","part":{}}`+"\n")
+			commitFile(spec.CloneDir, "fix.txt", "fixed")
+			_ = os.WriteFile(filepath.Join(spec.OutcomeDir, "outcome.md"),
+				[]byte("Fixed."), 0o644)
+			return 0, nil
+		}
+		commitFile(spec.CloneDir, "agent.txt", "work")
+		return limitSandbox([]string{
+			`{"type":"system","session_id":"` + claudeSession + `"}`,
+			rejectedAt(time.Now().Add(time.Hour).Unix()),
+		}, "", 1)(ctx, spec)
+	}, first, second)
+
+	_, err := env.runner.Next(context.Background())
+	require.NoError(t, err)
+	require.True(t, env.api.done()[0].limited)
+
+	// The Mac switched to OpenCode after the limit; the Claude session cannot be
+	// resumed, so the job continues on the branch with a fresh session.
+	env.runner.Harness = runner.OpenCode{Model: "vendor/model", Provider: ""}
+	_, err = env.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	got := env.api.done()[1]
+	assert.True(t, got.succeeded, got.outcome)
+	assert.NotContains(t, got.outcome, "Refused")
+	assert.Equal(t, "ses_42", got.session)
+	assert.True(t, sawWork, "the continuation kept the limited job's clone")
+	require.Len(t, env.sandbox.specs, 2)
+	assert.NotContains(t, env.sandbox.specs[1].Command, claudeSession,
+		"a session of the other harness is not resumed")
+}

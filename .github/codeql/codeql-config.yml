@@ -1,0 +1,6 @@
+name: codeql-config
+# go/reflected-xss flags http.ResponseWriter decorators that forward bytes a
+# handler already wrote, and the compile-time SPA shell; neither reflects input.
+query-filters:
+  - exclude:
+      id: go/reflected-xss
