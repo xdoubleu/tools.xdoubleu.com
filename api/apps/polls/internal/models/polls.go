@@ -39,6 +39,41 @@ type Vote struct {
 	Answers []VoteAnswer
 }
 
+// Tally counts the answers one option received.
+type Tally struct {
+	OptionID string
+	Yes      int
+	Maybe    int
+	No       int
+}
+
+// Tallies counts the poll's votes per option, in option order.
+func (p Poll) Tallies() []Tally {
+	out := make([]Tally, len(p.Options))
+	idx := make(map[string]int, len(p.Options))
+	for i, o := range p.Options {
+		out[i].OptionID = o.ID
+		idx[o.ID] = i
+	}
+	for _, v := range p.Votes {
+		for _, a := range v.Answers {
+			i, ok := idx[a.OptionID]
+			if !ok {
+				continue
+			}
+			switch a.Answer {
+			case AnswerYes:
+				out[i].Yes++
+			case AnswerMaybe:
+				out[i].Maybe++
+			case AnswerNo:
+				out[i].No++
+			}
+		}
+	}
+	return out
+}
+
 type Poll struct {
 	ID         string
 	Title      string
@@ -46,5 +81,7 @@ type Poll struct {
 	Options    []Option
 	Votes      []Vote
 	VoteCount  int
-	CreatedAt  time.Time
+	// HideParticipants keeps voters' names from everyone but the owner.
+	HideParticipants bool
+	CreatedAt        time.Time
 }

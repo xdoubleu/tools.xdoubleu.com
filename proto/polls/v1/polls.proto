@@ -38,6 +38,8 @@ message Poll {
   repeated Vote votes            = 5;
   int32  vote_count              = 6;
   string created_at              = 7;
+  // Public voters see only counts per option, never other voters' names.
+  bool hide_participants         = 8;
 }
 
 // --- Owner (signed in) ---
@@ -46,6 +48,7 @@ message CreatePollRequest {
   string title                   = 1;
   // At least one, no duplicates.
   repeated string option_starts_at = 2;
+  bool hide_participants         = 3;
 }
 
 message CreatePollResponse {
@@ -74,10 +77,22 @@ service PollsService {
 
 // --- Public (no account, by share token) ---
 
+// Answer counts for one option.
+message OptionTally {
+  string option_id = 1;
+  int32 yes        = 2;
+  int32 maybe      = 3;
+  int32 no         = 4;
+}
+
 message PublicPoll {
   string title                   = 1;
   repeated PollOption options    = 2;
+  // Empty when hide_participants is set.
   repeated Vote votes            = 3;
+  bool hide_participants         = 4;
+  // Always set, so a client can show counts whether or not names are hidden.
+  repeated OptionTally tallies   = 5;
 }
 
 message GetSharedPollRequest {

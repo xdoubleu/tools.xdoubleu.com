@@ -25,6 +25,7 @@ func New(db postgres.DB) *Repository {
 func (r *Repository) CreatePoll(
 	ctx context.Context,
 	ownerID, title, token string,
+	hideParticipants bool,
 	startTimes []time.Time,
 ) (models.Poll, error) {
 	tx, err := r.db.Begin(ctx)
@@ -35,11 +36,11 @@ func (r *Repository) CreatePoll(
 
 	var p models.Poll
 	err = tx.QueryRow(ctx, `
-		INSERT INTO polls.polls (owner_user_id, title, share_token)
-		VALUES ($1, $2, $3)
-		RETURNING id::text, title, share_token, created_at`,
-		ownerID, title, token,
-	).Scan(&p.ID, &p.Title, &p.ShareToken, &p.CreatedAt)
+		INSERT INTO polls.polls (owner_user_id, title, share_token, hide_participants)
+		VALUES ($1, $2, $3, $4)
+		RETURNING id::text, title, share_token, hide_participants, created_at`,
+		ownerID, title, token, hideParticipants,
+	).Scan(&p.ID, &p.Title, &p.ShareToken, &p.HideParticipants, &p.CreatedAt)
 	if err != nil {
 		return models.Poll{}, postgres.PgxErrorToHTTPError(err)
 	}
@@ -67,7 +68,7 @@ func (r *Repository) ListPolls(
 	ownerID string,
 ) ([]models.Poll, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT p.id::text, p.title, p.share_token, p.created_at,
+		SELECT p.id::text, p.title, p.share_token, p.hide_participants, p.created_at,
 			(SELECT count(*) FROM polls.votes v WHERE v.poll_id = p.id)
 		FROM polls.polls p
 		WHERE p.owner_user_id = $1
@@ -77,7 +78,9 @@ func (r *Repository) ListPolls(
 	}
 	polls, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (models.Poll, error) {
 		var p models.Poll
-		scanErr := row.Scan(&p.ID, &p.Title, &p.ShareToken, &p.CreatedAt, &p.VoteCount)
+		scanErr := row.Scan(
+			&p.ID, &p.Title, &p.ShareToken, &p.HideParticipants, &p.CreatedAt, &p.VoteCount,
+		)
 		return p, scanErr
 	})
 	if err != nil {
@@ -115,9 +118,9 @@ func (r *Repository) loadPoll(
 ) (models.Poll, error) {
 	var p models.Poll
 	err := r.db.QueryRow(ctx, `
-		SELECT p.id::text, p.title, p.share_token, p.created_at
+		SELECT p.id::text, p.title, p.share_token, p.hide_participants, p.created_at
 		FROM polls.polls p WHERE `+where, args...,
-	).Scan(&p.ID, &p.Title, &p.ShareToken, &p.CreatedAt)
+	).Scan(&p.ID, &p.Title, &p.ShareToken, &p.HideParticipants, &p.CreatedAt)
 	if err != nil {
 		return models.Poll{}, postgres.PgxErrorToHTTPError(err)
 	}

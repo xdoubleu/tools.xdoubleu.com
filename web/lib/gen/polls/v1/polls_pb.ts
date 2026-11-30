@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file polls/v1/polls.proto.
  */
 export const file_polls_v1_polls: GenFile = /*@__PURE__*/
-  fileDesc("ChRwb2xscy92MS9wb2xscy5wcm90bxIIcG9sbHMudjEiKwoKUG9sbE9wdGlvbhIKCgJpZBgBIAEoCRIRCglzdGFydHNfYXQYAiABKAkiQQoKVm90ZUFuc3dlchIRCglvcHRpb25faWQYASABKAkSIAoGYW5zd2VyGAIgASgOMhAucG9sbHMudjEuQW5zd2VyIkcKBFZvdGUSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIlCgdhbnN3ZXJzGAMgAygLMhQucG9sbHMudjEuVm90ZUFuc3dlciKkAQoEUG9sbBIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgtzaGFyZV90b2tlbhgDIAEoCRIlCgdvcHRpb25zGAQgAygLMhQucG9sbHMudjEuUG9sbE9wdGlvbhIdCgV2b3RlcxgFIAMoCzIOLnBvbGxzLnYxLlZvdGUSEgoKdm90ZV9jb3VudBgGIAEoBRISCgpjcmVhdGVkX2F0GAcgASgJIjwKEUNyZWF0ZVBvbGxSZXF1ZXN0Eg0KBXRpdGxlGAEgASgJEhgKEG9wdGlvbl9zdGFydHNfYXQYAiADKAkiMgoSQ3JlYXRlUG9sbFJlc3BvbnNlEhwKBHBvbGwYASABKAsyDi5wb2xscy52MS5Qb2xsIhIKEExpc3RQb2xsc1JlcXVlc3QiMgoRTGlzdFBvbGxzUmVzcG9uc2USHQoFcG9sbHMYASADKAsyDi5wb2xscy52MS5Qb2xsIhwKDkdldFBvbGxSZXF1ZXN0EgoKAmlkGAEgASgJIi8KD0dldFBvbGxSZXNwb25zZRIcCgRwb2xsGAEgASgLMg4ucG9sbHMudjEuUG9sbCJhCgpQdWJsaWNQb2xsEg0KBXRpdGxlGAEgASgJEiUKB29wdGlvbnMYAiADKAsyFC5wb2xscy52MS5Qb2xsT3B0aW9uEh0KBXZvdGVzGAMgAygLMg4ucG9sbHMudjEuVm90ZSIlChRHZXRTaGFyZWRQb2xsUmVxdWVzdBINCgV0b2tlbhgBIAEoCSI7ChVHZXRTaGFyZWRQb2xsUmVzcG9uc2USIgoEcG9sbBgBIAEoCzIULnBvbGxzLnYxLlB1YmxpY1BvbGwiVQoPQ2FzdFZvdGVSZXF1ZXN0Eg0KBXRva2VuGAEgASgJEgwKBG5hbWUYAiABKAkSJQoHYW5zd2VycxgDIAMoCzIULnBvbGxzLnYxLlZvdGVBbnN3ZXIiRQoQQ2FzdFZvdGVSZXNwb25zZRIcCgR2b3RlGAEgASgLMg4ucG9sbHMudjEuVm90ZRITCgt2b3RlX3NlY3JldBgCIAEoCSJ9ChFVcGRhdGVWb3RlUmVxdWVzdBINCgV0b2tlbhgBIAEoCRIPCgd2b3RlX2lkGAIgASgJEhMKC3ZvdGVfc2VjcmV0GAMgASgJEgwKBG5hbWUYBCABKAkSJQoHYW5zd2VycxgFIAMoCzIULnBvbGxzLnYxLlZvdGVBbnN3ZXIiMgoSVXBkYXRlVm90ZVJlc3BvbnNlEhwKBHZvdGUYASABKAsyDi5wb2xscy52MS5Wb3RlKlEKBkFuc3dlchIWChJBTlNXRVJfVU5TUEVDSUZJRUQQABIOCgpBTlNXRVJfWUVTEAESEAoMQU5TV0VSX01BWUJFEAISDQoJQU5TV0VSX05PEAMy3QEKDFBvbGxzU2VydmljZRJHCgpDcmVhdGVQb2xsEhsucG9sbHMudjEuQ3JlYXRlUG9sbFJlcXVlc3QaHC5wb2xscy52MS5DcmVhdGVQb2xsUmVzcG9uc2USRAoJTGlzdFBvbGxzEhoucG9sbHMudjEuTGlzdFBvbGxzUmVxdWVzdBobLnBvbGxzLnYxLkxpc3RQb2xsc1Jlc3BvbnNlEj4KB0dldFBvbGwSGC5wb2xscy52MS5HZXRQb2xsUmVxdWVzdBoZLnBvbGxzLnYxLkdldFBvbGxSZXNwb25zZTLyAQoSUHVibGljUG9sbHNTZXJ2aWNlElAKDUdldFNoYXJlZFBvbGwSHi5wb2xscy52MS5HZXRTaGFyZWRQb2xsUmVxdWVzdBofLnBvbGxzLnYxLkdldFNoYXJlZFBvbGxSZXNwb25zZRJBCghDYXN0Vm90ZRIZLnBvbGxzLnYxLkNhc3RWb3RlUmVxdWVzdBoaLnBvbGxzLnYxLkNhc3RWb3RlUmVzcG9uc2USRwoKVXBkYXRlVm90ZRIbLnBvbGxzLnYxLlVwZGF0ZVZvdGVSZXF1ZXN0GhwucG9sbHMudjEuVXBkYXRlVm90ZVJlc3BvbnNlQilaJ3Rvb2xzLnhkb3VibGV1LmNvbS9nZW4vcG9sbHMvdjE7cG9sbHN2MWIGcHJvdG8z");
+  fileDesc("ChRwb2xscy92MS9wb2xscy5wcm90bxIIcG9sbHMudjEiKwoKUG9sbE9wdGlvbhIKCgJpZBgBIAEoCRIRCglzdGFydHNfYXQYAiABKAkiQQoKVm90ZUFuc3dlchIRCglvcHRpb25faWQYASABKAkSIAoGYW5zd2VyGAIgASgOMhAucG9sbHMudjEuQW5zd2VyIkcKBFZvdGUSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIlCgdhbnN3ZXJzGAMgAygLMhQucG9sbHMudjEuVm90ZUFuc3dlciK/AQoEUG9sbBIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgtzaGFyZV90b2tlbhgDIAEoCRIlCgdvcHRpb25zGAQgAygLMhQucG9sbHMudjEuUG9sbE9wdGlvbhIdCgV2b3RlcxgFIAMoCzIOLnBvbGxzLnYxLlZvdGUSEgoKdm90ZV9jb3VudBgGIAEoBRISCgpjcmVhdGVkX2F0GAcgASgJEhkKEWhpZGVfcGFydGljaXBhbnRzGAggASgIIlcKEUNyZWF0ZVBvbGxSZXF1ZXN0Eg0KBXRpdGxlGAEgASgJEhgKEG9wdGlvbl9zdGFydHNfYXQYAiADKAkSGQoRaGlkZV9wYXJ0aWNpcGFudHMYAyABKAgiMgoSQ3JlYXRlUG9sbFJlc3BvbnNlEhwKBHBvbGwYASABKAsyDi5wb2xscy52MS5Qb2xsIhIKEExpc3RQb2xsc1JlcXVlc3QiMgoRTGlzdFBvbGxzUmVzcG9uc2USHQoFcG9sbHMYASADKAsyDi5wb2xscy52MS5Qb2xsIhwKDkdldFBvbGxSZXF1ZXN0EgoKAmlkGAEgASgJIi8KD0dldFBvbGxSZXNwb25zZRIcCgRwb2xsGAEgASgLMg4ucG9sbHMudjEuUG9sbCJICgtPcHRpb25UYWxseRIRCglvcHRpb25faWQYASABKAkSCwoDeWVzGAIgASgFEg0KBW1heWJlGAMgASgFEgoKAm5vGAQgASgFIqQBCgpQdWJsaWNQb2xsEg0KBXRpdGxlGAEgASgJEiUKB29wdGlvbnMYAiADKAsyFC5wb2xscy52MS5Qb2xsT3B0aW9uEh0KBXZvdGVzGAMgAygLMg4ucG9sbHMudjEuVm90ZRIZChFoaWRlX3BhcnRpY2lwYW50cxgEIAEoCBImCgd0YWxsaWVzGAUgAygLMhUucG9sbHMudjEuT3B0aW9uVGFsbHkiJQoUR2V0U2hhcmVkUG9sbFJlcXVlc3QSDQoFdG9rZW4YASABKAkiOwoVR2V0U2hhcmVkUG9sbFJlc3BvbnNlEiIKBHBvbGwYASABKAsyFC5wb2xscy52MS5QdWJsaWNQb2xsIlUKD0Nhc3RWb3RlUmVxdWVzdBINCgV0b2tlbhgBIAEoCRIMCgRuYW1lGAIgASgJEiUKB2Fuc3dlcnMYAyADKAsyFC5wb2xscy52MS5Wb3RlQW5zd2VyIkUKEENhc3RWb3RlUmVzcG9uc2USHAoEdm90ZRgBIAEoCzIOLnBvbGxzLnYxLlZvdGUSEwoLdm90ZV9zZWNyZXQYAiABKAkifQoRVXBkYXRlVm90ZVJlcXVlc3QSDQoFdG9rZW4YASABKAkSDwoHdm90ZV9pZBgCIAEoCRITCgt2b3RlX3NlY3JldBgDIAEoCRIMCgRuYW1lGAQgASgJEiUKB2Fuc3dlcnMYBSADKAsyFC5wb2xscy52MS5Wb3RlQW5zd2VyIjIKElVwZGF0ZVZvdGVSZXNwb25zZRIcCgR2b3RlGAEgASgLMg4ucG9sbHMudjEuVm90ZSpRCgZBbnN3ZXISFgoSQU5TV0VSX1VOU1BFQ0lGSUVEEAASDgoKQU5TV0VSX1lFUxABEhAKDEFOU1dFUl9NQVlCRRACEg0KCUFOU1dFUl9OTxADMt0BCgxQb2xsc1NlcnZpY2USRwoKQ3JlYXRlUG9sbBIbLnBvbGxzLnYxLkNyZWF0ZVBvbGxSZXF1ZXN0GhwucG9sbHMudjEuQ3JlYXRlUG9sbFJlc3BvbnNlEkQKCUxpc3RQb2xscxIaLnBvbGxzLnYxLkxpc3RQb2xsc1JlcXVlc3QaGy5wb2xscy52MS5MaXN0UG9sbHNSZXNwb25zZRI+CgdHZXRQb2xsEhgucG9sbHMudjEuR2V0UG9sbFJlcXVlc3QaGS5wb2xscy52MS5HZXRQb2xsUmVzcG9uc2Uy8gEKElB1YmxpY1BvbGxzU2VydmljZRJQCg1HZXRTaGFyZWRQb2xsEh4ucG9sbHMudjEuR2V0U2hhcmVkUG9sbFJlcXVlc3QaHy5wb2xscy52MS5HZXRTaGFyZWRQb2xsUmVzcG9uc2USQQoIQ2FzdFZvdGUSGS5wb2xscy52MS5DYXN0Vm90ZVJlcXVlc3QaGi5wb2xscy52MS5DYXN0Vm90ZVJlc3BvbnNlEkcKClVwZGF0ZVZvdGUSGy5wb2xscy52MS5VcGRhdGVWb3RlUmVxdWVzdBocLnBvbGxzLnYxLlVwZGF0ZVZvdGVSZXNwb25zZUIpWid0b29scy54ZG91YmxldS5jb20vZ2VuL3BvbGxzL3YxO3BvbGxzdjFiBnByb3RvMw");
 
 /**
  * @generated from message polls.v1.PollOption
@@ -125,6 +125,13 @@ export type Poll = Message<"polls.v1.Poll"> & {
    * @generated from field: string created_at = 7;
    */
   createdAt: string;
+
+  /**
+   * Public voters see only counts per option, never other voters' names.
+   *
+   * @generated from field: bool hide_participants = 8;
+   */
+  hideParticipants: boolean;
 };
 
 /**
@@ -149,6 +156,11 @@ export type CreatePollRequest = Message<"polls.v1.CreatePollRequest"> & {
    * @generated from field: repeated string option_starts_at = 2;
    */
   optionStartsAt: string[];
+
+  /**
+   * @generated from field: bool hide_participants = 3;
+   */
+  hideParticipants: boolean;
 };
 
 /**
@@ -240,6 +252,40 @@ export const GetPollResponseSchema: GenMessage<GetPollResponse> = /*@__PURE__*/
   messageDesc(file_polls_v1_polls, 9);
 
 /**
+ * Answer counts for one option.
+ *
+ * @generated from message polls.v1.OptionTally
+ */
+export type OptionTally = Message<"polls.v1.OptionTally"> & {
+  /**
+   * @generated from field: string option_id = 1;
+   */
+  optionId: string;
+
+  /**
+   * @generated from field: int32 yes = 2;
+   */
+  yes: number;
+
+  /**
+   * @generated from field: int32 maybe = 3;
+   */
+  maybe: number;
+
+  /**
+   * @generated from field: int32 no = 4;
+   */
+  no: number;
+};
+
+/**
+ * Describes the message polls.v1.OptionTally.
+ * Use `create(OptionTallySchema)` to create a new message.
+ */
+export const OptionTallySchema: GenMessage<OptionTally> = /*@__PURE__*/
+  messageDesc(file_polls_v1_polls, 10);
+
+/**
  * @generated from message polls.v1.PublicPoll
  */
 export type PublicPoll = Message<"polls.v1.PublicPoll"> & {
@@ -254,9 +300,23 @@ export type PublicPoll = Message<"polls.v1.PublicPoll"> & {
   options: PollOption[];
 
   /**
+   * Empty when hide_participants is set.
+   *
    * @generated from field: repeated polls.v1.Vote votes = 3;
    */
   votes: Vote[];
+
+  /**
+   * @generated from field: bool hide_participants = 4;
+   */
+  hideParticipants: boolean;
+
+  /**
+   * Always set, so a client can show counts whether or not names are hidden.
+   *
+   * @generated from field: repeated polls.v1.OptionTally tallies = 5;
+   */
+  tallies: OptionTally[];
 };
 
 /**
@@ -264,7 +324,7 @@ export type PublicPoll = Message<"polls.v1.PublicPoll"> & {
  * Use `create(PublicPollSchema)` to create a new message.
  */
 export const PublicPollSchema: GenMessage<PublicPoll> = /*@__PURE__*/
-  messageDesc(file_polls_v1_polls, 10);
+  messageDesc(file_polls_v1_polls, 11);
 
 /**
  * @generated from message polls.v1.GetSharedPollRequest
@@ -281,7 +341,7 @@ export type GetSharedPollRequest = Message<"polls.v1.GetSharedPollRequest"> & {
  * Use `create(GetSharedPollRequestSchema)` to create a new message.
  */
 export const GetSharedPollRequestSchema: GenMessage<GetSharedPollRequest> = /*@__PURE__*/
-  messageDesc(file_polls_v1_polls, 11);
+  messageDesc(file_polls_v1_polls, 12);
 
 /**
  * @generated from message polls.v1.GetSharedPollResponse
@@ -298,7 +358,7 @@ export type GetSharedPollResponse = Message<"polls.v1.GetSharedPollResponse"> & 
  * Use `create(GetSharedPollResponseSchema)` to create a new message.
  */
 export const GetSharedPollResponseSchema: GenMessage<GetSharedPollResponse> = /*@__PURE__*/
-  messageDesc(file_polls_v1_polls, 12);
+  messageDesc(file_polls_v1_polls, 13);
 
 /**
  * CastVote adds a vote with an answer for every option.
@@ -327,7 +387,7 @@ export type CastVoteRequest = Message<"polls.v1.CastVoteRequest"> & {
  * Use `create(CastVoteRequestSchema)` to create a new message.
  */
 export const CastVoteRequestSchema: GenMessage<CastVoteRequest> = /*@__PURE__*/
-  messageDesc(file_polls_v1_polls, 13);
+  messageDesc(file_polls_v1_polls, 14);
 
 /**
  * @generated from message polls.v1.CastVoteResponse
@@ -351,7 +411,7 @@ export type CastVoteResponse = Message<"polls.v1.CastVoteResponse"> & {
  * Use `create(CastVoteResponseSchema)` to create a new message.
  */
 export const CastVoteResponseSchema: GenMessage<CastVoteResponse> = /*@__PURE__*/
-  messageDesc(file_polls_v1_polls, 14);
+  messageDesc(file_polls_v1_polls, 15);
 
 /**
  * UpdateVote replaces the name and answers of the vote the secret belongs to.
@@ -390,7 +450,7 @@ export type UpdateVoteRequest = Message<"polls.v1.UpdateVoteRequest"> & {
  * Use `create(UpdateVoteRequestSchema)` to create a new message.
  */
 export const UpdateVoteRequestSchema: GenMessage<UpdateVoteRequest> = /*@__PURE__*/
-  messageDesc(file_polls_v1_polls, 15);
+  messageDesc(file_polls_v1_polls, 16);
 
 /**
  * @generated from message polls.v1.UpdateVoteResponse
@@ -407,7 +467,7 @@ export type UpdateVoteResponse = Message<"polls.v1.UpdateVoteResponse"> & {
  * Use `create(UpdateVoteResponseSchema)` to create a new message.
  */
 export const UpdateVoteResponseSchema: GenMessage<UpdateVoteResponse> = /*@__PURE__*/
-  messageDesc(file_polls_v1_polls, 16);
+  messageDesc(file_polls_v1_polls, 17);
 
 /**
  * @generated from enum polls.v1.Answer

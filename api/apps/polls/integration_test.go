@@ -288,3 +288,63 @@ func TestPublicEndpointsAreRateLimited(t *testing.T) {
 	_, err = c.owner.ListPolls(ctx, &pollsv1.ListPollsRequest{})
 	require.NoError(t, err)
 }
+
+func TestHideParticipants(t *testing.T) {
+	c := newClients(t)
+	ctx := context.Background()
+	res, err := c.owner.CreatePoll(ctx, &pollsv1.CreatePollRequest{
+		Title:            "Secret",
+		OptionStartsAt:   []string{"2027-01-08T19:00:00Z", "2027-01-09T19:00:00Z"},
+		HideParticipants: true,
+	})
+	require.NoError(t, err)
+	poll := res.Poll
+	assert.True(t, poll.HideParticipants)
+
+	_, err = c.public.CastVote(ctx, &pollsv1.CastVoteRequest{
+		Token: poll.ShareToken, Name: "Alice",
+		Answers: answers(poll, pollsv1.Answer_ANSWER_YES, pollsv1.Answer_ANSWER_NO),
+	})
+	require.NoError(t, err)
+	_, err = c.public.CastVote(ctx, &pollsv1.CastVoteRequest{
+		Token: poll.ShareToken, Name: "Bob",
+		Answers: answers(poll, pollsv1.Answer_ANSWER_YES, pollsv1.Answer_ANSWER_MAYBE),
+	})
+	require.NoError(t, err)
+
+	shared, err := c.public.GetSharedPoll(ctx, &pollsv1.GetSharedPollRequest{
+		Token: poll.ShareToken,
+	})
+	require.NoError(t, err)
+	assert.True(t, shared.Poll.HideParticipants)
+	assert.Empty(t, shared.Poll.Votes)
+	require.Len(t, shared.Poll.Tallies, 2)
+	assert.EqualValues(t, 2, shared.Poll.Tallies[0].Yes)
+	assert.EqualValues(t, 1, shared.Poll.Tallies[1].No)
+	assert.EqualValues(t, 1, shared.Poll.Tallies[1].Maybe)
+	assert.NotContains(t, shared.Poll.String(), "Alice")
+	assert.NotContains(t, shared.Poll.String(), "Bob")
+
+	got, err := c.owner.GetPoll(ctx, &pollsv1.GetPollRequest{Id: poll.Id})
+	require.NoError(t, err)
+	require.Len(t, got.Poll.Votes, 2)
+	assert.Equal(t, "Alice", got.Poll.Votes[0].Name)
+}
+
+func TestVisibleParticipantsByDefault(t *testing.T) {
+	c := newClients(t)
+	ctx := context.Background()
+	poll := createPoll(t, c)
+	_, err := c.public.CastVote(ctx, &pollsv1.CastVoteRequest{
+		Token: poll.ShareToken, Name: "Alice",
+		Answers: answers(poll, pollsv1.Answer_ANSWER_YES, pollsv1.Answer_ANSWER_NO),
+	})
+	require.NoError(t, err)
+	shared, err := c.public.GetSharedPoll(ctx, &pollsv1.GetSharedPollRequest{
+		Token: poll.ShareToken,
+	})
+	require.NoError(t, err)
+	assert.False(t, shared.Poll.HideParticipants)
+	require.Len(t, shared.Poll.Votes, 1)
+	assert.Equal(t, "Alice", shared.Poll.Votes[0].Name)
+}
