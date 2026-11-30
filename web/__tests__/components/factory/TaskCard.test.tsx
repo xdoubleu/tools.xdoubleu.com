@@ -214,4 +214,9 @@ describe('TaskCard', () => {
     expect(screen.getByText('octo/cat')).toBeInTheDocument()
     expect(screen.getByTestId('task-id').parentElement).toHaveTextContent('t-1 · octo/cat')
   })
+
+  it('shows what a Waiting task waits on', () => {
+    render(<TaskCard {...props} waitLabel="T-935 · in progress" />)
+    expect(screen.getByTestId('wait-chip')).toHaveTextContent('T-935 · in progress')
+  })
 })
