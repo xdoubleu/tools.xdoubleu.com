@@ -45,7 +45,8 @@ export function priorityLabel(priority: TaskPriority): string {
 
 /**
  * Tasks per column, in column order; the server already orders each by recency.
- * Done tasks stay off the board unless `withDone`.
+ * An epic's parent task gets no card (the epic filter still reaches it). Done
+ * tasks stay off the board unless `withDone`.
  */
 export function groupByStatus(
   tasks: Task[],
@@ -53,7 +54,7 @@ export function groupByStatus(
 ): { status: TaskStatus; label: string; tasks: Task[] }[] {
   return COLUMNS.filter((c) => withDone || c.status !== TaskStatus.DONE).map((c) => ({
     ...c,
-    tasks: tasks.filter((t) => t.status === c.status)
+    tasks: tasks.filter((t) => t.status === c.status && !isEpicParent(t))
   }))
 }
 

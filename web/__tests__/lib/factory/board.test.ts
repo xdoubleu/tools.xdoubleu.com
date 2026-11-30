@@ -107,6 +107,17 @@ describe('board', () => {
     expect(groups.flatMap((g) => g.tasks)).toEqual([])
   })
 
+  it('gives an epic parent no card in any column', () => {
+    const parent = create(TaskSchema, { id: 'p', labels: ['epic'], status: TaskStatus.BACKLOG })
+    const child = create(TaskSchema, {
+      id: 'c',
+      labels: ['epic:reader'],
+      status: TaskStatus.BACKLOG
+    })
+    const groups = groupByStatus([parent, child], true)
+    expect(groups.flatMap((g) => g.tasks).map((t) => t.id)).toEqual(['c'])
+  })
+
   it('counts an epic through its parent and sub-tasks, and closes only when all are Done', () => {
     const parent = create(TaskSchema, {
       id: 'p',
