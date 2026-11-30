@@ -327,9 +327,7 @@ export default function SettingsPage() {
             ) : !hasMFA && mfaState !== 'done' ? (
               <div className="space-y-3">
                 <p className="text-sm text-subtle">
-                  Two-factor authentication is{' '}
-                  <span className="font-medium text-fg">disabled</span>. Enable it for additional
-                  security.
+                  Two-factor authentication is disabled. Enable it for additional security.
                 </p>
                 <Button onClick={handleMFAEnable} disabled={mfaBusy}>
                   {mfaBusy ? 'Loading…' : 'Enable MFA'}
