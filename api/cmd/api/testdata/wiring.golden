@@ -237,6 +237,7 @@ POST /games.v1.GamesService/GetSteamGame: 401, 403
 POST /games.v1.GamesService/GetWishlist: 401, 403
 POST /games.v1.GamesService/RefreshSteamGame: 401, 403
 POST /games.v1.GamesService/SaveIntegrations: 401, 403
+POST /games.v1.GamesService/SetGameCoOp: 401, 403
 POST /games.v1.GamesService/SetGameFavourite: 401, 403
 POST /games/api/progress/steam/refresh: 401, 403
 POST /learningpaths.v1.LearningPathsService/: 401, 403
