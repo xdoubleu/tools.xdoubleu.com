@@ -169,9 +169,6 @@ export default function FactoryClient() {
   const epicLabel = picked(isEpicLabel)
   const parent = epicLabel === '' ? undefined : epicParent(epicLabel, allTasks)
   const progress = epicLabel === '' ? undefined : epicProgress(epicLabel, allTasks)
-  // The picked epic's parent is opened from the toolbar, not shown among its sub-tasks.
-  const visible = parent ? filtered.filter((t) => t.id !== parent.id) : filtered
-  const closable = (task: Task) => canCloseEpic(task, allTasks)
 
   const closeEpic = async (task: Task) => {
     setMoveError('')
@@ -395,7 +392,7 @@ export default function FactoryClient() {
             showDone ? 'xl:grid-cols-8' : 'xl:grid-cols-7'
           )}
         >
-          {groupByStatus(visible, showDone).map((column) => (
+          {groupByStatus(filtered, showDone).map((column) => (
             <section
               key={column.status}
               aria-label={column.label}
@@ -443,7 +440,6 @@ export default function FactoryClient() {
                       awaitingApproval={awaitingPickupApproval(task, repos)}
                       waitLabel={waitChip(task, allTasks)}
                       dragging={draggingId === task.id}
-                      onCloseEpic={closable(task) ? () => void closeEpic(task) : undefined}
                       onOpen={setOpenId}
                       onDragStart={(e, t) => {
                         e.dataTransfer.setData(TASK_DATA_TYPE, t.id)
