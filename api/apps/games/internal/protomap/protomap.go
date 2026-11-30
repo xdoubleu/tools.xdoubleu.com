@@ -20,6 +20,8 @@ func Game(g models.Game) *gamesv1.Game {
 		Contribution:        g.Contribution,
 		Playtime:            int32(g.Playtime), //nolint:gosec // safe for domain values
 		ImageUrl:            g.ImageURL,
+		SmallCapsuleUrl:     g.SmallCapsuleURL,
+		HeaderUrl:           g.HeaderURL,
 		LastSyncedAt:        g.LastSyncedAt.Format(time.RFC3339),
 		Favourite:           g.Favourite,
 		CoOp:                g.CoOp,
@@ -40,12 +42,14 @@ func RecentGames(games []models.RecentGame) []*gamesv1.RecentGame {
 	result := make([]*gamesv1.RecentGame, len(games))
 	for i, g := range games {
 		result[i] = &gamesv1.RecentGame{
-			Id:             int32(g.ID), //nolint:gosec // int32 safe for domain values
-			Name:           g.Name,
-			CompletionRate: g.CompletionRate,
-			ImageUrl:       g.ImageURL,
-			LastPlayedAt:   g.LastPlayed.Format(models.ProgressDateFormat),
-			Playtime:       int32(g.Playtime), //nolint:gosec // safe for domain values
+			Id:              int32(g.ID), //nolint:gosec // int32 safe for domain values
+			Name:            g.Name,
+			CompletionRate:  g.CompletionRate,
+			ImageUrl:        g.ImageURL,
+			SmallCapsuleUrl: g.SmallCapsuleURL,
+			HeaderUrl:       g.HeaderURL,
+			LastPlayedAt:    g.LastPlayed.Format(models.ProgressDateFormat),
+			Playtime:        int32(g.Playtime), //nolint:gosec // safe for domain values
 		}
 	}
 	return result
@@ -80,11 +84,13 @@ func Wishlist(items []models.WishlistItem) []*gamesv1.WishlistGame {
 	games := make([]*gamesv1.WishlistGame, len(items))
 	for i, it := range items {
 		games[i] = &gamesv1.WishlistGame{
-			Id:       int32(it.ID), //nolint:gosec // int32 safe for domain values
-			Name:     it.Name,
-			ImageUrl: it.ImageURL,
-			Priority: int32(it.Priority), //nolint:gosec // safe for domain values
-			AddedAt:  "",
+			Id:              int32(it.ID), //nolint:gosec // int32 safe for domain values
+			Name:            it.Name,
+			ImageUrl:        it.ImageURL,
+			SmallCapsuleUrl: it.SmallCapsuleURL,
+			HeaderUrl:       it.HeaderURL,
+			Priority:        int32(it.Priority), //nolint:gosec // safe for domain values
+			AddedAt:         "",
 		}
 		if it.AddedAt != nil {
 			games[i].AddedAt = it.AddedAt.Format(time.RFC3339)

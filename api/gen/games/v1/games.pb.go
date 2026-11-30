@@ -36,9 +36,13 @@ type Game struct {
 	LastSyncedAt        string `protobuf:"bytes,8,opt,name=last_synced_at,json=lastSyncedAt,proto3" json:"last_synced_at,omitempty"`
 	Favourite           bool   `protobuf:"varint,9,opt,name=favourite,proto3" json:"favourite,omitempty"`
 	// Played only with others; user-set.
-	CoOp          bool `protobuf:"varint,13,opt,name=co_op,json=coOp,proto3" json:"co_op,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	CoOp bool `protobuf:"varint,13,opt,name=co_op,json=coOp,proto3" json:"co_op,omitempty"`
+	// The store's 231x87 capsule and header images. Steam hashes each asset
+	// separately, so these can't be derived from image_url; empty when unknown.
+	SmallCapsuleUrl string `protobuf:"bytes,14,opt,name=small_capsule_url,json=smallCapsuleUrl,proto3" json:"small_capsule_url,omitempty"`
+	HeaderUrl       string `protobuf:"bytes,15,opt,name=header_url,json=headerUrl,proto3" json:"header_url,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Game) Reset() {
@@ -146,6 +150,20 @@ func (x *Game) GetCoOp() bool {
 		return x.CoOp
 	}
 	return false
+}
+
+func (x *Game) GetSmallCapsuleUrl() string {
+	if x != nil {
+		return x.SmallCapsuleUrl
+	}
+	return ""
+}
+
+func (x *Game) GetHeaderUrl() string {
+	if x != nil {
+		return x.HeaderUrl
+	}
+	return ""
 }
 
 type Achievement struct {
@@ -472,15 +490,17 @@ func (x *SteamDistributionResponse) GetGames() []*Game {
 }
 
 type RecentGame struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Id             int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name           string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	CompletionRate string                 `protobuf:"bytes,3,opt,name=completion_rate,json=completionRate,proto3" json:"completion_rate,omitempty"`
-	ImageUrl       string                 `protobuf:"bytes,6,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
-	LastPlayedAt   string                 `protobuf:"bytes,7,opt,name=last_played_at,json=lastPlayedAt,proto3" json:"last_played_at,omitempty"`
-	Playtime       int32                  `protobuf:"varint,8,opt,name=playtime,proto3" json:"playtime,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name            string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	CompletionRate  string                 `protobuf:"bytes,3,opt,name=completion_rate,json=completionRate,proto3" json:"completion_rate,omitempty"`
+	ImageUrl        string                 `protobuf:"bytes,6,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
+	LastPlayedAt    string                 `protobuf:"bytes,7,opt,name=last_played_at,json=lastPlayedAt,proto3" json:"last_played_at,omitempty"`
+	Playtime        int32                  `protobuf:"varint,8,opt,name=playtime,proto3" json:"playtime,omitempty"`
+	SmallCapsuleUrl string                 `protobuf:"bytes,9,opt,name=small_capsule_url,json=smallCapsuleUrl,proto3" json:"small_capsule_url,omitempty"`
+	HeaderUrl       string                 `protobuf:"bytes,10,opt,name=header_url,json=headerUrl,proto3" json:"header_url,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *RecentGame) Reset() {
@@ -553,6 +573,20 @@ func (x *RecentGame) GetPlaytime() int32 {
 		return x.Playtime
 	}
 	return 0
+}
+
+func (x *RecentGame) GetSmallCapsuleUrl() string {
+	if x != nil {
+		return x.SmallCapsuleUrl
+	}
+	return ""
+}
+
+func (x *RecentGame) GetHeaderUrl() string {
+	if x != nil {
+		return x.HeaderUrl
+	}
+	return ""
 }
 
 // Integrations holds the user's external-account settings for the games app.
@@ -1048,9 +1082,11 @@ type WishlistGame struct {
 	// Steam's rank on the wishlist, 1 first; 0 when unranked.
 	Priority int32 `protobuf:"varint,4,opt,name=priority,proto3" json:"priority,omitempty"`
 	// RFC 3339; empty when Steam gave no date.
-	AddedAt       string `protobuf:"bytes,5,opt,name=added_at,json=addedAt,proto3" json:"added_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	AddedAt         string `protobuf:"bytes,5,opt,name=added_at,json=addedAt,proto3" json:"added_at,omitempty"`
+	SmallCapsuleUrl string `protobuf:"bytes,6,opt,name=small_capsule_url,json=smallCapsuleUrl,proto3" json:"small_capsule_url,omitempty"`
+	HeaderUrl       string `protobuf:"bytes,7,opt,name=header_url,json=headerUrl,proto3" json:"header_url,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *WishlistGame) Reset() {
@@ -1114,6 +1150,20 @@ func (x *WishlistGame) GetPriority() int32 {
 func (x *WishlistGame) GetAddedAt() string {
 	if x != nil {
 		return x.AddedAt
+	}
+	return ""
+}
+
+func (x *WishlistGame) GetSmallCapsuleUrl() string {
+	if x != nil {
+		return x.SmallCapsuleUrl
+	}
+	return ""
+}
+
+func (x *WishlistGame) GetHeaderUrl() string {
+	if x != nil {
+		return x.HeaderUrl
 	}
 	return ""
 }
@@ -1554,7 +1604,7 @@ var File_games_v1_games_proto protoreflect.FileDescriptor
 
 const file_games_v1_games_proto_rawDesc = "" +
 	"\n" +
-	"\x14games/v1/games.proto\x12\bgames.v1\"\xde\x02\n" +
+	"\x14games/v1/games.proto\x12\bgames.v1\"\xa9\x03\n" +
 	"\x04Game\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1f\n" +
@@ -1567,7 +1617,10 @@ const file_games_v1_games_proto_rawDesc = "" +
 	"\timage_url\x18\a \x01(\tR\bimageUrl\x12$\n" +
 	"\x0elast_synced_at\x18\b \x01(\tR\flastSyncedAt\x12\x1c\n" +
 	"\tfavourite\x18\t \x01(\bR\tfavourite\x12\x13\n" +
-	"\x05co_op\x18\r \x01(\bR\x04coOp\"\xdc\x01\n" +
+	"\x05co_op\x18\r \x01(\bR\x04coOp\x12*\n" +
+	"\x11small_capsule_url\x18\x0e \x01(\tR\x0fsmallCapsuleUrl\x12\x1d\n" +
+	"\n" +
+	"header_url\x18\x0f \x01(\tR\theaderUrl\"\xdc\x01\n" +
 	"\vAchievement\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12!\n" +
 	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12 \n" +
@@ -1598,7 +1651,7 @@ const file_games_v1_games_proto_rawDesc = "" +
 	"\fachievements\x18\x02 \x03(\v2\x15.games.v1.AchievementR\fachievements\"W\n" +
 	"\x19SteamDistributionResponse\x12\x14\n" +
 	"\x05label\x18\x01 \x01(\tR\x05label\x12$\n" +
-	"\x05games\x18\x02 \x03(\v2\x0e.games.v1.GameR\x05games\"\xe6\x01\n" +
+	"\x05games\x18\x02 \x03(\v2\x0e.games.v1.GameR\x05games\"\xb1\x02\n" +
 	"\n" +
 	"RecentGame\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
@@ -1606,7 +1659,11 @@ const file_games_v1_games_proto_rawDesc = "" +
 	"\x0fcompletion_rate\x18\x03 \x01(\tR\x0ecompletionRate\x12\x1b\n" +
 	"\timage_url\x18\x06 \x01(\tR\bimageUrl\x12$\n" +
 	"\x0elast_played_at\x18\a \x01(\tR\flastPlayedAt\x12\x1a\n" +
-	"\bplaytime\x18\b \x01(\x05R\bplaytimeJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\x0erecent_unlocksR\x10last_unlocked_at\"`\n" +
+	"\bplaytime\x18\b \x01(\x05R\bplaytime\x12*\n" +
+	"\x11small_capsule_url\x18\t \x01(\tR\x0fsmallCapsuleUrl\x12\x1d\n" +
+	"\n" +
+	"header_url\x18\n" +
+	" \x01(\tR\theaderUrlJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\x0erecent_unlocksR\x10last_unlocked_at\"`\n" +
 	"\fIntegrations\x12\"\n" +
 	"\rsteam_user_id\x18\x02 \x01(\tR\vsteamUserIdJ\x04\b\x01\x10\x02J\x04\b\x03\x10\x04R\rsteam_api_keyR\x11hardcover_api_key\"K\n" +
 	"\x0fGetSteamRequest\x12\x1d\n" +
@@ -1629,13 +1686,16 @@ const file_games_v1_games_proto_rawDesc = "" +
 	"\x17RefreshSteamGameRequest\x12\x17\n" +
 	"\agame_id\x18\x01 \x01(\x05R\x06gameId\"K\n" +
 	"\x18RefreshSteamGameResponse\x12/\n" +
-	"\x04data\x18\x01 \x01(\v2\x1b.games.v1.SteamGameResponseR\x04data\"\x86\x01\n" +
+	"\x04data\x18\x01 \x01(\v2\x1b.games.v1.SteamGameResponseR\x04data\"\xd1\x01\n" +
 	"\fWishlistGame\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1b\n" +
 	"\timage_url\x18\x03 \x01(\tR\bimageUrl\x12\x1a\n" +
 	"\bpriority\x18\x04 \x01(\x05R\bpriority\x12\x19\n" +
-	"\badded_at\x18\x05 \x01(\tR\aaddedAt\"\x14\n" +
+	"\badded_at\x18\x05 \x01(\tR\aaddedAt\x12*\n" +
+	"\x11small_capsule_url\x18\x06 \x01(\tR\x0fsmallCapsuleUrl\x12\x1d\n" +
+	"\n" +
+	"header_url\x18\a \x01(\tR\theaderUrl\"\x14\n" +
 	"\x12GetWishlistRequest\"C\n" +
 	"\x13GetWishlistResponse\x12,\n" +
 	"\x05games\x18\x01 \x03(\v2\x16.games.v1.WishlistGameR\x05games\"\x18\n" +
