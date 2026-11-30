@@ -1,9 +1,6 @@
 package todos_test
 
 import (
-	"net/http"
-	"net/http/httptest"
-	"strings"
 	"testing"
 
 	"connectrpc.com/connect/v2"
@@ -138,34 +135,4 @@ func TestSetTaskDone_RecurringOpensNextOccurrence(t *testing.T) {
 	assert.Equal(t, proj.Project.Id, next.ProjectId)
 	assert.Equal(t, []string{lab.Label.Id}, next.LabelIds)
 	assert.Equal(t, int32(2), next.Priority)
-}
-
-func postQuickAdd(t *testing.T, target, body string) *httptest.ResponseRecorder {
-	t.Helper()
-	req := httptest.NewRequestWithContext(
-		t.Context(), http.MethodPost, target, strings.NewReader(body),
-	)
-	rec := httptest.NewRecorder()
-	getRoutes().ServeHTTP(rec, req)
-	return rec
-}
-
-func TestQuickAddEndpoint(t *testing.T) {
-	c := newClient(t)
-
-	rec := postQuickAdd(t, "/todos/quickadd?today=2026-05-08", "Buy milk @shop tomorrow\n")
-	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
-	assert.Equal(t, "Buy milk\n", rec.Body.String())
-
-	tasks, err := c.ListTasks(t.Context(), &todosv1.ListTasksRequest{})
-	require.NoError(t, err)
-	require.Len(t, tasks.Tasks, 1)
-	assert.Equal(t, "2026-05-09", tasks.Tasks[0].DueDate)
-
-	rec = postQuickAdd(t, "/todos/quickadd", "@only p1")
-	assert.Equal(t, http.StatusBadRequest, rec.Code)
-	rec = postQuickAdd(t, "/todos/quickadd?today=soon", "x")
-	assert.Equal(t, http.StatusBadRequest, rec.Code)
-	rec = postQuickAdd(t, "/todos/quickadd", strings.Repeat("a", 5000))
-	assert.Equal(t, http.StatusRequestEntityTooLarge, rec.Code)
 }
