@@ -53,6 +53,23 @@ vi.mock('@/components/factory/TaskCard', () => ({
     </button>
   )
 }))
+vi.mock('@/components/factory/WaitDialog', () => ({
+  __esModule: true,
+  default: ({
+    task,
+    onSubmit,
+    onClose
+  }: {
+    task: { id: string }
+    onSubmit: (wait: { text: string }) => Promise<void>
+    onClose: () => void
+  }) => (
+    <div data-testid="wait-dialog">
+      {task.id}
+      <button onClick={() => void onSubmit({ text: 'why' }).then(onClose)}>submit wait</button>
+    </div>
+  )
+}))
 vi.mock('@/components/factory/TaskDetail', () => ({
   __esModule: true,
   default: ({ id, onClose }: { id: string; onClose: () => void }) => (
@@ -87,7 +104,8 @@ import {
   ListTasksResponseSchema,
   RepoSchema,
   TaskSchema,
-  TaskStatus
+  TaskStatus,
+  WaitKind
 } from '@/lib/gen/factory/v1/factory_pb'
 
 function mockTasks(value: { data?: unknown; error?: Error; isLoading?: boolean }) {
@@ -135,11 +153,11 @@ describe('FactoryClient', () => {
   it('shows every column with its tasks and counts', () => {
     mockTasks({ data: board })
     render(<FactoryClient />)
-    for (const name of ['Backlog', 'Ready', 'In progress', 'In review', 'Needs you']) {
+    for (const name of ['Backlog', 'Waiting', 'Ready', 'In progress', 'In review', 'Needs you']) {
       expect(screen.getByRole('region', { name })).toBeInTheDocument()
     }
     expect(screen.getByRole('region', { name: 'Backlog' })).toHaveTextContent('Alpha')
-    expect(screen.getAllByText('Nothing here.')).toHaveLength(5)
+    expect(screen.getAllByText('Nothing here.')).toHaveLength(6)
   })
 
   it('collapses empty sections by default and toggles a section on tap', () => {
@@ -295,7 +313,7 @@ describe('FactoryClient', () => {
     render(<FactoryClient />)
     expect(screen.queryByText(/Failed to load/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Loading board/)).not.toBeInTheDocument()
-    expect(screen.getAllByRole('region')).toHaveLength(6)
+    expect(screen.getAllByRole('region')).toHaveLength(7)
   })
 
   it('starts without the create sheet or an open task', () => {
@@ -629,6 +647,48 @@ describe('FactoryClient', () => {
     await waitFor(() => expect(mockMove).toHaveBeenCalledWith('a', TaskStatus.DONE))
   })
 
+  it('asks for a reason when a card is dropped on Waiting', async () => {
+    mockTasks({ data: board })
+    render(<FactoryClient />)
+    const dt = { getData: vi.fn(() => 'a'), setData: vi.fn() }
+    fireEvent.drop(screen.getByRole('region', { name: 'Waiting' }), { dataTransfer: dt })
+    expect(mockMove).not.toHaveBeenCalled()
+    expect(screen.getByTestId('wait-dialog')).toHaveTextContent('a')
+    fireEvent.click(screen.getByRole('button', { name: 'submit wait' }))
+    await waitFor(() =>
+      expect(mockMove).toHaveBeenCalledWith('a', TaskStatus.WAITING, { text: 'why' })
+    )
+    expect(screen.queryByTestId('wait-dialog')).not.toBeInTheDocument()
+  })
+
+  it('filters Waiting tasks by what they wait on', () => {
+    mockTasks({
+      data: create(ListTasksResponseSchema, {
+        tasks: [
+          create(TaskSchema, {
+            id: 'w1',
+            title: 'Owner wait',
+            status: TaskStatus.WAITING,
+            wait: { kind: WaitKind.OWNER, text: 'x' }
+          }),
+          create(TaskSchema, {
+            id: 'w2',
+            title: 'Deploy wait',
+            status: TaskStatus.WAITING,
+            wait: { kind: WaitKind.DEPLOY, text: 'y' }
+          })
+        ]
+      })
+    })
+    render(<FactoryClient />)
+    fireEvent.change(screen.getByLabelText('Waiting on'), {
+      target: { value: String(WaitKind.OWNER) }
+    })
+    expect(screen.getByRole('button', { name: 'Owner wait' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Deploy wait' })).not.toBeInTheDocument()
+    expect(mockReplace).toHaveBeenCalledWith('/factory?wait=owner')
+  })
+
   it('tracks a card drag through start, over and end', async () => {
     mockTasks({ data: board })
     render(<FactoryClient />)
@@ -782,9 +842,9 @@ describe('closing an epic', () => {
     mockTasks({ data: epicBoard([TaskStatus.DONE]) })
     render(<FactoryClient />)
     const grid = () => screen.getByRole('region', { name: 'Backlog' }).parentElement
-    expect(grid()).toHaveClass('grid', 'xl:grid-cols-6')
-    fireEvent.click(screen.getByRole('button', { name: 'Show done tasks' }))
     expect(grid()).toHaveClass('grid', 'xl:grid-cols-7')
+    fireEvent.click(screen.getByRole('button', { name: 'Show done tasks' }))
+    expect(grid()).toHaveClass('grid', 'xl:grid-cols-8')
   })
 
   it('holds back Close epic while a child is open', () => {

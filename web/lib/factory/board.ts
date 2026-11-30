@@ -3,6 +3,7 @@ import {
   JobStatus,
   TaskPriority,
   TaskStatus,
+  WaitKind,
   type Job,
   type ListReposResponse,
   type PullRequest,
@@ -14,10 +15,12 @@ import type {
   ListAgentAccountsResponse
 } from '@/lib/gen/factory/v1/agent_accounts_pb'
 import type { ListRunnersResponse, Runner } from '@/lib/gen/factory/v1/runners_pb'
+import type { WaitFields } from '@/hooks/useFactory'
 import { formatAge } from '@/lib/offline/formatAge'
 
 export const COLUMNS: { status: TaskStatus; label: string }[] = [
   { status: TaskStatus.BACKLOG, label: 'Backlog' },
+  { status: TaskStatus.WAITING, label: 'Waiting' },
   { status: TaskStatus.READY, label: 'Ready' },
   { status: TaskStatus.IN_PROGRESS, label: 'In progress' },
   { status: TaskStatus.IN_REVIEW, label: 'In review' },
@@ -475,4 +478,61 @@ export function jobRunner(
 export function awaitingPickupApproval(task: Task, repos: Repo[]): boolean {
   if (task.status !== TaskStatus.READY || task.pickupApproved) return false
   return repos.find((r) => r.id === task.repoId)?.autoPickup === true
+}
+
+/** `slug` names the kind in the board's URL. */
+export const WAIT_KINDS: { kind: WaitKind; slug: string; label: string }[] = [
+  { kind: WaitKind.TASKS, slug: 'tasks', label: 'Other tasks' },
+  { kind: WaitKind.DEPLOY, slug: 'deploy', label: 'A deploy' },
+  { kind: WaitKind.OWNER, slug: 'owner', label: 'You' }
+]
+
+/** Tasks Waiting on one kind; none keeps them all. Tasks in other columns stay. */
+export function filterByWaitKind(tasks: Task[], kind: WaitKind): Task[] {
+  if (kind === WaitKind.UNSPECIFIED) return tasks
+  return tasks.filter((t) => t.status !== TaskStatus.WAITING || t.wait?.kind === kind)
+}
+
+/** "12 Dec" for a review time; "" for an empty or bad one. */
+function reviewDate(iso: string): string {
+  const ms = Date.parse(iso)
+  if (Number.isNaN(ms)) return ''
+  return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' }).format(ms)
+}
+
+/**
+ * What a Waiting task waits on, as a card chip: "T-935 · in progress" for tasks
+ * (each with its status), "you: <reason> · review 12 Dec" for the owner, "deploy: <reason>".
+ */
+export function waitChip(task: Task, all: Task[]): string {
+  const wait = task.wait
+  if (task.status !== TaskStatus.WAITING || !wait) return ''
+  let head: string
+  if (wait.kind === WaitKind.TASKS) {
+    head = wait.taskIds
+      .map((id) => {
+        const status = all.find((t) => t.id === id)?.status
+        return status === undefined ? id : `${id} · ${statusLabel(status).toLowerCase()}`
+      })
+      .join(', ')
+  } else {
+    head = `${wait.kind === WaitKind.OWNER ? 'you' : 'deploy'}: ${wait.text}`
+  }
+  const review = reviewDate(wait.reviewAt)
+  return review ? `${head} · review ${review}` : head
+}
+
+/** The wait a dialog form describes; task ids are comma- or space-separated. */
+export function waitParams(
+  kind: WaitKind,
+  taskIds: string,
+  text: string,
+  reviewAt: string
+): WaitFields {
+  return {
+    kind,
+    taskIds: kind === WaitKind.TASKS ? taskIds.split(/[\s,]+/).filter((i) => i !== '') : [],
+    text: text.trim(),
+    reviewAt: reviewAt === '' ? '' : new Date(`${reviewAt}T00:00:00`).toISOString()
+  }
 }

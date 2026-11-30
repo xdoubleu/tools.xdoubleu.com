@@ -11,6 +11,7 @@ import {
   epicProgress,
   filterByLabels,
   filterByRepo,
+  filterByWaitKind,
   groupByStatus,
   isEpicLabel,
   isProductLabel,
@@ -24,6 +25,8 @@ import {
   runnerState,
   TASK_DATA_TYPE,
   toggleLabel,
+  WAIT_KINDS,
+  waitChip,
   withGroupLabel
 } from '@/lib/factory/board'
 import {
@@ -32,10 +35,11 @@ import {
   useFactoryRunners,
   useFactoryTasks
 } from '@/hooks/useFactory'
-import { TaskStatus, type Task } from '@/lib/gen/factory/v1/factory_pb'
+import { TaskStatus, WaitKind, type Task } from '@/lib/gen/factory/v1/factory_pb'
 import TaskCard from '@/components/factory/TaskCard'
 import TaskDetail from '@/components/factory/TaskDetail'
 import TaskDialog from '@/components/factory/TaskDialog'
+import WaitDialog from '@/components/factory/WaitDialog'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -52,6 +56,7 @@ import { cn } from '@/lib/cn'
 const LIMIT_TICK_MS = 30_000
 const REPO_PARAM = 'repo'
 const LABEL_PARAM = 'label'
+const WAIT_PARAM = 'wait'
 
 /** The task board: collapsible sections per state on a phone, columns side by side on a wide screen. */
 export default function FactoryClient() {
@@ -64,6 +69,11 @@ export default function FactoryClient() {
   // The filter lives in the URL (?repo=<id>&label=a&label=b), so a refresh or a shared link keeps it.
   const [repoFilter, setRepoFilter] = useState(searchParams.get('repo') ?? '')
   const [labelFilter, setLabelFilter] = useState(searchParams.getAll(LABEL_PARAM))
+  const [waitFilter, setWaitFilter] = useState<WaitKind>(
+    WAIT_KINDS.find((k) => k.slug === searchParams.get(WAIT_PARAM))?.kind ?? WaitKind.UNSPECIFIED
+  )
+  // A task dropped on Waiting, until its reason is given.
+  const [waitingTask, setWaitingTask] = useState<Task | null>(null)
   // A link such as /factory?task=<id> (from a Slack message) opens that task.
   const [openId, setOpenId] = useState<string | null>(searchParams.get('task'))
   const [creating, setCreating] = useState(false)
@@ -99,6 +109,16 @@ export default function FactoryClient() {
     router.replace(query === '' ? pathname : `${pathname}?${query}`)
   }
 
+  const applyWaitFilter = (kind: WaitKind) => {
+    setWaitFilter(kind)
+    const next = new URLSearchParams(searchParams)
+    next.delete(WAIT_PARAM)
+    const slug = WAIT_KINDS.find((k) => k.kind === kind)?.slug
+    if (slug) next.set(WAIT_PARAM, slug)
+    const query = next.toString()
+    router.replace(query === '' ? pathname : `${pathname}?${query}`)
+  }
+
   const togglePickup = async () => {
     setPickupError('')
     try {
@@ -110,7 +130,12 @@ export default function FactoryClient() {
     }
   }
 
-  const filtered = data ? filterByLabels(filterByRepo(data.tasks, repoFilter), labelFilter) : []
+  const filtered = data
+    ? filterByWaitKind(
+        filterByLabels(filterByRepo(data.tasks, repoFilter), labelFilter),
+        waitFilter
+      )
+    : []
   const lower = (l: string) => l.trim().toLowerCase()
   const picked = (inGroup: (l: string) => boolean) => labelFilter.find(inGroup) ?? ''
   const isOther = (l: string) => !isProductLabel(l) && !isEpicLabel(l) && !isTypeLabel(l)
@@ -160,6 +185,10 @@ export default function FactoryClient() {
   const dropTask = async (task: Task, status: number) => {
     setMoveError('')
     if (task.status === status) return
+    if (status === TaskStatus.WAITING) {
+      setWaitingTask(task)
+      return
+    }
     try {
       await move(task.id, status)
     } catch (err) {
@@ -249,6 +278,19 @@ export default function FactoryClient() {
           {TYPE_LABELS.map((t) => (
             <option key={t} value={t}>
               {t} ({countWith(isTypeLabel, t)})
+            </option>
+          ))}
+        </Select>
+        <Select
+          aria-label="Waiting on"
+          value={waitFilter}
+          onChange={(e) => applyWaitFilter(Number(e.target.value))}
+          className="w-full sm:w-auto"
+        >
+          <option value={WaitKind.UNSPECIFIED}>Any wait</option>
+          {WAIT_KINDS.map((k) => (
+            <option key={k.kind} value={k.kind}>
+              Waiting on {k.label.toLowerCase()}
             </option>
           ))}
         </Select>
@@ -350,7 +392,7 @@ export default function FactoryClient() {
         <div
           className={cn(
             'grid min-h-0 flex-1 auto-rows-min grid-cols-1 gap-3 overflow-y-auto md:auto-rows-auto md:grid-cols-3 lg:grid-cols-5 md:overflow-visible',
-            showDone ? 'xl:grid-cols-7' : 'xl:grid-cols-6'
+            showDone ? 'xl:grid-cols-8' : 'xl:grid-cols-7'
           )}
         >
           {groupByStatus(visible, showDone).map((column) => (
@@ -399,6 +441,7 @@ export default function FactoryClient() {
                       task={task}
                       repo={repos.length > 1 ? repos.find((r) => r.id === task.repoId) : undefined}
                       awaitingApproval={awaitingPickupApproval(task, repos)}
+                      waitLabel={waitChip(task, allTasks)}
                       dragging={draggingId === task.id}
                       onCloseEpic={closable(task) ? () => void closeEpic(task) : undefined}
                       onOpen={setOpenId}
@@ -418,6 +461,13 @@ export default function FactoryClient() {
             </section>
           ))}
         </div>
+      )}
+      {waitingTask && (
+        <WaitDialog
+          task={waitingTask}
+          onSubmit={(wait) => move(waitingTask.id, TaskStatus.WAITING, wait)}
+          onClose={() => setWaitingTask(null)}
+        />
       )}
       {openId && <TaskDetail id={openId} onClose={() => setOpenId(null)} />}
       {creating && (

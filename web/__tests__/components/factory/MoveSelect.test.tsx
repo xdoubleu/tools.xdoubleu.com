@@ -8,7 +8,7 @@ vi.mock('@/hooks/useFactory', () => ({
 }))
 
 import { MoveSelect } from '@/components/factory/MoveSelect'
-import { TaskSchema, TaskStatus } from '@/lib/gen/factory/v1/factory_pb'
+import { TaskSchema, TaskStatus, WaitKind } from '@/lib/gen/factory/v1/factory_pb'
 
 const task = create(TaskSchema, { id: 't-1', title: 'Fix login', status: TaskStatus.BACKLOG })
 
@@ -58,5 +58,24 @@ describe('MoveSelect', () => {
     await screen.findByRole('alert')
     fireEvent.change(select, { target: { value: String(TaskStatus.DONE) } })
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+  })
+
+  it('asks for a reason before moving into Waiting', async () => {
+    render(<MoveSelect task={task} />)
+    fireEvent.change(screen.getByLabelText('Move Fix login'), {
+      target: { value: String(TaskStatus.WAITING) }
+    })
+    expect(mockMove).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('Tasks'), { target: { value: 'T-9' } })
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'needs T-9' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Move to Waiting' }))
+    await waitFor(() =>
+      expect(mockMove).toHaveBeenCalledWith('t-1', TaskStatus.WAITING, {
+        kind: WaitKind.TASKS,
+        taskIds: ['T-9'],
+        text: 'needs T-9',
+        reviewAt: ''
+      })
+    )
   })
 })
