@@ -181,6 +181,21 @@ describe('LibrarySidebar', () => {
     }
   })
 
+  it('passes a series group through', () => {
+    render(
+      <LibrarySidebar
+        shelves={shelves}
+        allTags={[]}
+        selectedShelfId="all"
+        selectedTag={null}
+        onSelectShelf={vi.fn()}
+        onSelectTag={vi.fn()}
+        series={[{ name: 'Dune', owned: 1, read: 0, total: 6, group: 'wanted' }]}
+      />
+    )
+    expect(screen.getAllByText('Wanted').length).toBeGreaterThan(0)
+  })
+
   it('calls onSelectShelf when a shelf button is clicked', () => {
     const onSelectShelf = vi.fn()
     render(
