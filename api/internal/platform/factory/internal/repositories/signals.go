@@ -11,13 +11,20 @@ import (
 // noPRFilter selects jobs that succeeded unexplained without a pull request.
 const noPRFilter = `status = 'succeeded' AND pr_url = '' AND routine = ''
 	AND finished_at >= $1
-	AND outcome !~ '(^|\n)\s*(Already-fixed|Sandbox-fix):'`
+	AND outcome !~ '(^|\n)\s*(Already-fixed|Sandbox-fix):'
+	AND ` + notSuperseded
+
+// notSuperseded drops jobs whose task has a later job that opened a pull request.
+const notSuperseded = `NOT EXISTS (SELECT 1 FROM factory.jobs later
+	WHERE later.task_id = factory.jobs.task_id AND later.pr_url <> ''
+	AND later.finished_at >= factory.jobs.finished_at)`
 
 // FailureCounts counts open pull requests with failing CI, and the jobs that
 // finished since the given time without a pull request or with an outcome that
 // admits the work was not checked. Routine jobs are skipped: they open no pull
 // request by design, and so are jobs whose outcome deliberately ends without
-// one (Already-fixed:, Sandbox-fix:). The tasks of the counted jobs are named.
+// one (Already-fixed:, Sandbox-fix:), and jobs a later job of the task superseded
+// by opening the pull request. The tasks of the counted jobs are named.
 func (r *JobsRepository) FailureCounts(
 	ctx context.Context,
 	since, stuckBefore time.Time,
@@ -33,7 +40,7 @@ func (r *JobsRepository) FailureCounts(
 				WHERE id IN (SELECT task_id FROM factory.jobs WHERE `+noPRFilter+`)
 				ORDER BY number LIMIT 10),
 			(SELECT count(*) FROM factory.jobs
-				WHERE finished_at >= $1 AND routine = ''
+				WHERE finished_at >= $1 AND routine = '' AND `+notSuperseded+`
 				AND (outcome ILIKE '%not verified%' OR outcome ILIKE '%could not run%')),
 			(SELECT count(*) FROM factory.linked_pull_requests
 				WHERE state = 'open' AND mergeable <> '' AND unmergeable_since < $2)`,
