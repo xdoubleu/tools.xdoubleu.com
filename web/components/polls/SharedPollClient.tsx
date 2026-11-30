@@ -1,15 +1,27 @@
+import { useEffect, useState } from 'react'
 import { useRouteParams } from '@/hooks/navigation'
 import { useSharedPoll } from '@/hooks/usePolls'
 import ResultsGrid from '@/components/polls/ResultsGrid'
 import VoteForm from '@/components/polls/VoteForm'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
+import { loadStoredVote, type StoredVote } from '@/lib/polls/votes'
 import { ErrorState, LoadingState } from '@/components/ui/states'
 
 export default function SharedPollClient() {
   const { token } = useRouteParams<{ token: string }>()
   const { data, error, isLoading } = useSharedPoll(token)
   const poll = data?.poll
+  // undefined until read, so the form starts with this browser's vote filled in.
+  const [stored, setStored] = useState<StoredVote | null>()
+
+  useEffect(() => {
+    let live = true
+    void loadStoredVote(token).then((v) => live && setStored(v))
+    return () => {
+      live = false
+    }
+  }, [token])
 
   return (
     <PageContainer size="form">
@@ -19,9 +31,9 @@ export default function SharedPollClient() {
       />
       {isLoading && <LoadingState placement="page" label="poll" />}
       {error && <ErrorState placement="page" what="poll" />}
-      {poll && (
+      {poll && stored !== undefined && (
         <div className="space-y-6">
-          <VoteForm token={token} poll={poll} />
+          <VoteForm token={token} poll={poll} stored={stored} />
           {poll.votes.length > 0 && <ResultsGrid options={poll.options} votes={poll.votes} />}
         </div>
       )}

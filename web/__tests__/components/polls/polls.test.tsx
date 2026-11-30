@@ -1,3 +1,4 @@
+import 'fake-indexeddb/auto'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
 import { Answer, PollOptionSchema, VoteSchema } from '@/lib/gen/polls/v1/polls_pb'
@@ -30,6 +31,7 @@ vi.mock('@/hooks/navigation', () => ({
 import CreatePollClient, { optionInstants } from '@/components/polls/CreatePollClient'
 import PollClient from '@/components/polls/PollClient'
 import PollsListClient from '@/components/polls/PollsListClient'
+import { loadStoredVote, saveStoredVote } from '@/lib/polls/votes'
 import SharedPollClient from '@/components/polls/SharedPollClient'
 import ResultsGrid from '@/components/polls/ResultsGrid'
 
@@ -46,9 +48,11 @@ const vote = {
   ]
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.clearAllMocks()
-  localStorage.clear()
+  await new Promise((resolve) => {
+    indexedDB.deleteDatabase('polls').onsuccess = resolve
+  })
   h.polls = { data: undefined, error: undefined, isLoading: false }
   h.poll = { data: undefined, error: undefined, isLoading: false }
   h.shared = { data: undefined, error: undefined, isLoading: false }
@@ -150,7 +154,7 @@ describe('SharedPollClient', () => {
     h.shared = { data: { poll: { ...poll, votes: [] } } }
     h.cast.mockResolvedValue({ vote: { id: 'v7' }, voteSecret: 'sec' })
     render(<SharedPollClient />)
-    const submit = screen.getByRole('button', { name: 'Submit vote' })
+    const submit = await screen.findByRole('button', { name: 'Submit vote' })
     expect(submit).toBeDisabled()
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: ' Alex ' } })
     for (const yes of screen.getAllByRole('tab', { name: 'Yes' })) fireEvent.click(yes)
@@ -161,16 +165,16 @@ describe('SharedPollClient', () => {
       { optionId: 'o2', answer: Answer.YES }
     ])
     expect(await screen.findByText(/Your vote is saved/)).toBeInTheDocument()
-    expect(localStorage.getItem('polls:vote:tok')).toContain('sec')
+    expect(await loadStoredVote('tok')).toEqual({ voteId: 'v7', secret: 'sec' })
   })
 
   it('edits the browser’s own vote', async () => {
-    localStorage.setItem('polls:vote:tok', JSON.stringify({ voteId: 'v1', secret: 'sec' }))
+    await saveStoredVote('tok', { voteId: 'v1', secret: 'sec' })
     h.shared = { data: { poll } }
     h.update.mockResolvedValue({})
     render(<SharedPollClient />)
-    expect(screen.getByLabelText('Your name')).toHaveValue('Sam')
-    fireEvent.click(screen.getByRole('button', { name: 'Update vote' }))
+    expect(await screen.findByLabelText('Your name')).toHaveValue('Sam')
+    fireEvent.click(await screen.findByRole('button', { name: 'Update vote' }))
     await vi.waitFor(() =>
       expect(h.update).toHaveBeenCalledWith('v1', 'sec', 'Sam', [
         { optionId: 'o1', answer: Answer.YES },
@@ -181,11 +185,11 @@ describe('SharedPollClient', () => {
   })
 
   it('shows a failure', async () => {
-    localStorage.setItem('polls:vote:tok', JSON.stringify({ voteId: 'v1', secret: 'sec' }))
+    await saveStoredVote('tok', { voteId: 'v1', secret: 'sec' })
     h.shared = { data: { poll } }
     h.update.mockRejectedValue(new Error('no'))
     render(<SharedPollClient />)
-    fireEvent.click(screen.getByRole('button', { name: 'Update vote' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Update vote' }))
     expect(await screen.findByText(/Could not save your vote/)).toBeInTheDocument()
   })
 

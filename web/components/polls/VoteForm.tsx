@@ -10,16 +10,24 @@ import { Input } from '@/components/ui/input'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { SegmentedTabs } from '@/components/ui/segmented-tabs'
 import { formatDateTime } from '@/lib/dates'
-import { ANSWERS, loadStoredVote, saveStoredVote } from '@/lib/polls/votes'
+import { ANSWERS, saveStoredVote, type StoredVote } from '@/lib/polls/votes'
 
 const MAX_NAME = 50
 const options = ANSWERS.map((a) => ({ value: String(a.value), label: a.label }))
 
 /** Adds a vote, or edits this browser's own when it has voted before. */
-export default function VoteForm({ token, poll }: { token: string; poll: PublicPoll }) {
+export default function VoteForm({
+  token,
+  poll,
+  stored
+}: {
+  token: string
+  poll: PublicPoll
+  /** This browser's saved vote, if it has voted before. */
+  stored: StoredVote | null
+}) {
   const actions = useVoteActions(token)
   const { run, pending, error } = useAsyncAction()
-  const [stored] = useState(() => loadStoredVote(token))
   const own = stored ? poll.votes.find((v) => v.id === stored.voteId) : undefined
   const [name, setName] = useState(own?.name ?? '')
   const [answers, setAnswers] = useState<Record<string, Answer | undefined>>(() =>
@@ -41,7 +49,7 @@ export default function VoteForm({ token, poll }: { token: string; poll: PublicP
         await actions.update(own.id, stored.secret, name.trim(), list)
       } else {
         const res = await actions.cast(name.trim(), list)
-        if (res.vote) saveStoredVote(token, { voteId: res.vote.id, secret: res.voteSecret })
+        if (res.vote) await saveStoredVote(token, { voteId: res.vote.id, secret: res.voteSecret })
       }
       setSaved(true)
     }, 'Could not save your vote. Try again.')
