@@ -16,7 +16,8 @@ import {
   ShoppingCart,
   Sparkles,
   TrainFront,
-  Users
+  Users,
+  Vote
 } from 'lucide-react'
 import artwork from './app-artwork.json'
 
@@ -127,6 +128,14 @@ export const APPS: AppEntry[] = [
     ],
     group: 'Tools',
     icon: ListTodo
+  },
+  {
+    id: 'polls',
+    label: 'Polls',
+    href: '/polls',
+    description: 'Find a date that works: share a link, friends vote.',
+    group: 'Tools',
+    icon: Vote
   },
   {
     id: 'trains',

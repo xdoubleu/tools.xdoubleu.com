@@ -23,6 +23,10 @@ interface ArtworkProps {
   initials?: 1 | 2
   /** Empty by default: a caption beside the artwork usually names it. */
   alt?: string
+  /** Smaller variants of `src`, tried before it (`url 231w, …`). */
+  srcSet?: string
+  /** Above the fold: load now at high priority instead of lazily. */
+  eager?: boolean
   className?: string
 }
 
@@ -34,6 +38,8 @@ export function Artwork({
   fallbackSrc,
   initials = 1,
   alt = '',
+  srcSet,
+  eager = false,
   className
 }: ArtworkProps) {
   const [failed, setFailed] = useState(0)
@@ -64,11 +70,14 @@ export function Artwork({
       ) : (
         <img
           src={shown}
+          srcSet={shown === src ? srcSet : undefined}
+          sizes={shown === src && srcSet ? `${width}px` : undefined}
           alt={alt}
           width={width}
           height={height}
           className="h-full w-full rounded-lg object-cover"
-          loading="lazy"
+          loading={eager ? 'eager' : 'lazy'}
+          fetchPriority={eager ? 'high' : undefined}
           onError={() => setFailed((n) => n + 1)}
         />
       )}

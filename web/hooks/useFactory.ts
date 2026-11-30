@@ -14,12 +14,16 @@ import type {
   ListRoutinesResponse,
   ListTasksResponse,
   TaskPriority,
-  TaskStatus
+  TaskStatus,
+  WaitParams
 } from '@/lib/gen/factory/v1/factory_pb'
 import type { ListAgentAccountsResponse } from '@/lib/gen/factory/v1/agent_accounts_pb'
 import type { ListRunnersResponse } from '@/lib/gen/factory/v1/runners_pb'
 import { JOB_POLL_MS, jobActive } from '@/lib/factory/board'
 import { LOG_POLL_MS } from '@/lib/factory/joblog'
+
+/** What a move into Waiting records. */
+export type WaitFields = Pick<WaitParams, 'kind' | 'taskIds' | 'text' | 'reviewAt'>
 
 export function useFactoryTasks() {
   const client = createServiceClient(TaskService)
@@ -216,8 +220,9 @@ export function useFactoryActions() {
       await client.updateTask({ id, ...fields })
       await refresh()
     },
-    move: async (id: string, status: TaskStatus) => {
-      await client.moveTask({ id, status })
+    /** `wait` is required, and only read, when moving into Waiting. */
+    move: async (id: string, status: TaskStatus, wait?: WaitFields) => {
+      await client.moveTask({ id, status, wait })
       await refresh()
     },
     comment: async (taskId: string, body: string) => {
