@@ -17,6 +17,10 @@ message Game {
   bool favourite = 9;
   // Played only with others; user-set.
   bool co_op = 13;
+  // The store's 231x87 capsule and header images. Steam hashes each asset
+  // separately, so these can't be derived from image_url; empty when unknown.
+  string small_capsule_url = 14;
+  string header_url = 15;
 }
 
 message Achievement {
@@ -65,6 +69,8 @@ message RecentGame {
   string image_url = 6;
   string last_played_at = 7;
   int32 playtime = 8;
+  string small_capsule_url = 9;
+  string header_url = 10;
 }
 
 // Integrations holds the user's external-account settings for the games app.
@@ -100,6 +106,8 @@ message WishlistGame {
   int32 priority = 4;
   // RFC 3339; empty when Steam gave no date.
   string added_at = 5;
+  string small_capsule_url = 6;
+  string header_url = 7;
 }
 
 message GetWishlistRequest {}

@@ -48,12 +48,16 @@ func (c *wishlistFakeClient) GetStoreItems(
 			continue
 		}
 		app := steam.StoreApp{
-			AppID:  id,
-			Name:   "Wished",
-			Assets: steam.StoreAssets{MainCapsule: ""},
+			AppID: id,
+			Name:  "Wished",
+			Assets: steam.StoreAssets{
+				MainCapsule: "", SmallCapsule: "", Header: "",
+			},
 		}
 		if id == 9000 || id == 9001 { // newer apps: hashed assets only
 			app.Assets.MainCapsule = "hash/capsule_616x353.jpg"
+			app.Assets.SmallCapsule = "small/capsule_231x87.jpg"
+			app.Assets.Header = "head/header.jpg"
 		}
 		apps = append(apps, app)
 	}
@@ -98,17 +102,24 @@ func TestSyncUser_Wishlist(t *testing.T) {
 	require.NotNil(t, items[1].AddedAt)
 	assert.True(t, added.Equal(*items[1].AddedAt))
 	assert.Equal(t, 9002, items[2].ID, "unranked last")
-	hashed := func(id int) string {
+	asset := func(id int, name string) string {
 		return fmt.Sprintf(
 			"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/"+
-				"%d/hash/capsule_616x353.jpg", id)
+				"%d/%s", id, name)
 	}
-	assert.Equal(t, hashed(9001), items[1].ImageURL, "hashed capsule")
+	assert.Equal(t, asset(9001, "hash/capsule_616x353.jpg"), items[1].ImageURL,
+		"hashed capsule")
+	assert.Equal(t, asset(9001, "small/capsule_231x87.jpg"),
+		items[1].SmallCapsuleURL, "hashed small capsule")
+	assert.Equal(t, asset(9001, "head/header.jpg"), items[1].HeaderURL,
+		"hashed header")
 	assert.Equal(t, steam.CapsuleURL(9002), items[2].ImageURL, "unhashed fallback")
 
 	owned, err := svc.GetGameByID(ctx, 9000, user)
 	require.NoError(t, err)
-	assert.Equal(t, hashed(9000), owned.ImageURL)
+	assert.Equal(t, asset(9000, "hash/capsule_616x353.jpg"), owned.ImageURL)
+	assert.Equal(t, asset(9000, "small/capsule_231x87.jpg"), owned.SmallCapsuleURL)
+	assert.Equal(t, asset(9000, "head/header.jpg"), owned.HeaderURL)
 
 	events, err := app.ListConsumption(ctx, user)
 	require.NoError(t, err)
@@ -133,7 +144,9 @@ func TestSyncUser_Wishlist(t *testing.T) {
 	require.NoError(t, svc.SyncUser(ctx, user))
 	owned, err = svc.GetGameByID(ctx, 9000, user)
 	require.NoError(t, err)
-	assert.Equal(t, hashed(9000), owned.ImageURL)
+	assert.Equal(t, asset(9000, "hash/capsule_616x353.jpg"), owned.ImageURL)
+	assert.Equal(t, asset(9000, "head/header.jpg"), owned.HeaderURL,
+		"stored header survives a failed lookup")
 	client.storeErr = nil
 
 	// An entry that left the wishlist is removed.

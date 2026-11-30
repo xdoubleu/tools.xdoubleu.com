@@ -89,6 +89,72 @@ func TestFindGame(t *testing.T) {
 	require.ErrorContains(t, err, "store down")
 }
 
+type fakeStoreItems struct {
+	apps []steam.StoreApp
+	err  error
+}
+
+func (f fakeStoreItems) GetWishlist(
+	context.Context,
+	string,
+) (*steam.WishlistResponse, error) {
+	//nolint:exhaustruct //only the store items matter here
+	return &steam.WishlistResponse{}, nil
+}
+
+func (f fakeStoreItems) GetStoreItems(
+	context.Context,
+	[]int,
+) ([]steam.StoreApp, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	return f.apps, nil
+}
+
+func TestFindGame_HashedImage(t *testing.T) {
+	ctx := context.Background()
+	const uid = "games-find-hashed-user"
+	testApp.TestSeeds().SetStore(t, fakeStore{
+		items: []steam.StoreItem{{
+			ID: 753640, Name: "Outer Wilds", Type: "app",
+			ImageURL: "https://img/unhashed.jpg",
+		}},
+		err: nil, reviews: 0, reviewsErr: nil,
+	})
+	testApp.TestSeeds().SetStoreItems(t, fakeStoreItems{err: nil, apps: []steam.StoreApp{{
+		AppID: 753640,
+		Name:  "Outer Wilds",
+		Assets: steam.StoreAssets{
+			MainCapsule:  "d8d6/capsule_616x353.jpg",
+			SmallCapsule: "c3b5/capsule_231x87.jpg",
+			Header:       "079a/header.jpg",
+		},
+	}}})
+
+	m, err := testApp.FindGame(ctx, uid, "Outer Wilds")
+	require.NoError(t, err)
+	require.NotNil(t, m)
+	assert.Equal(t, "https://shared.cloudflare.steamstatic.com/store_item_assets/"+
+		"steam/apps/753640/d8d6/capsule_616x353.jpg", m.ImageURL)
+
+	// A failed lookup keeps the store-search image.
+	testApp.TestSeeds().SetStoreItems(t, fakeStoreItems{
+		apps: nil, err: errors.New("down"),
+	})
+	m, err = testApp.FindGame(ctx, uid, "Outer Wilds")
+	require.NoError(t, err)
+	require.NotNil(t, m)
+	assert.Equal(t, "https://img/unhashed.jpg", m.ImageURL)
+
+	// A response without the app also keeps it.
+	testApp.TestSeeds().SetStoreItems(t, fakeStoreItems{apps: nil, err: nil})
+	m, err = testApp.FindGame(ctx, uid, "Outer Wilds")
+	require.NoError(t, err)
+	require.NotNil(t, m)
+	assert.Equal(t, "https://img/unhashed.jpg", m.ImageURL)
+}
+
 func TestFindGame_Wishlisted(t *testing.T) {
 	ctx := context.Background()
 	const uid = "games-find-wishlist-user"
