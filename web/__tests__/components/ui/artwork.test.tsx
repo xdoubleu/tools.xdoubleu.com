@@ -91,9 +91,15 @@ describe('Artwork', () => {
 
   it('drops the srcset once it falls back to another image', () => {
     const { container } = render(
-      <Artwork src="/a.jpg" srcSet="/s.jpg 231w, /a.jpg 616w" fallbackSrc="/b.jpg" title="x" size="wide" />
+      <Artwork
+        src="/a.jpg"
+        srcSet="/s.jpg 231w, /a.jpg 616w"
+        fallbackSrc="/b.jpg"
+        title="x"
+        size="wide"
+      />
     )
-    const img = container.querySelector('img') as HTMLImageElement
+    const img = container.querySelector('img')!
     expect(img).toHaveAttribute('srcset', '/s.jpg 231w, /a.jpg 616w')
     fireEvent.error(img)
     expect(container.querySelector('img')).not.toHaveAttribute('srcset')
