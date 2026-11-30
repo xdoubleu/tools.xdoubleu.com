@@ -158,8 +158,8 @@ export default function GamesLibrary() {
           {!onWishlist && steam && (
             <>
               <p className="mb-4 text-muted text-sm">
-                Total backlog: {steam.totalBacklog} games &mdash; Current rate: {steam.currentRate} &mdash; Real rate:{" "}
-                {steam.realRate}
+                Total backlog: {steam.totalBacklog} games &mdash; Current rate: {steam.currentRate}
+                &mdash; Real rate: {steam.realRate}
               </p>
               {visible.map((g) => (
                 <GameGroup
