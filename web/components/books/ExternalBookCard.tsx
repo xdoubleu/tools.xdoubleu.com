@@ -3,6 +3,7 @@ import { Artwork } from '@/components/ui/artwork'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { LinkCard } from '@/components/ui/link-card'
+import { AddSeriesButton } from '@/components/books/SeriesActions'
 import { providerLabel } from '@/lib/books/bookShelves'
 
 interface ExternalBookCardProps {
@@ -28,10 +29,13 @@ export default function ExternalBookCard({ book }: ExternalBookCardProps) {
     </>
   )
 
+  const addSeries = book.seriesName ? <AddSeriesButton name={book.seriesName} /> : undefined
+
   if (!book.providerId) {
     return (
-      <Card padding="sm" className="flex items-start gap-3">
-        {content}
+      <Card padding="sm" className="flex flex-col gap-2">
+        <div className="flex items-start gap-3">{content}</div>
+        {addSeries}
       </Card>
     )
   }
@@ -40,6 +44,7 @@ export default function ExternalBookCard({ book }: ExternalBookCardProps) {
     <LinkCard
       href={`/books/external/${book.provider}/${book.providerId}`}
       linkClassName="flex items-start gap-3"
+      actions={addSeries}
     >
       {content}
     </LinkCard>

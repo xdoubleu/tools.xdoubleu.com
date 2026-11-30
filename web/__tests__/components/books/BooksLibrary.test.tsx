@@ -7,8 +7,7 @@ import {
   BookShelfSchema,
   LibraryResponseSchema,
   SeriesState,
-  SeriesSummarySchema,
-  ListSeriesResponseSchema
+  SeriesSummarySchema
 } from '@/lib/gen/books/v1/library_pb'
 
 const mockSearchExternal = vi.fn()
@@ -18,7 +17,11 @@ vi.mock('@/hooks/useBooks', async () => ({
 }))
 
 const mockSeriesList = vi.fn()
-vi.mock('@/hooks/useBookSeries', () => ({ useSeriesList: () => mockSeriesList() }))
+vi.mock('@/hooks/useSeriesList', () => ({ useSeriesList: () => mockSeriesList() }))
+
+vi.mock('@/components/books/SeriesBacklog', () => ({
+  default: () => <div data-testid="series-backlog" />
+}))
 
 vi.useFakeTimers()
 
@@ -171,11 +174,7 @@ describe('BooksLibrary', () => {
 
   it('groups the sidebar series by their listed state', () => {
     mockSeriesList.mockReturnValue({
-      data: create(ListSeriesResponseSchema, {
-        series: [
-          create(SeriesSummarySchema, { name: 'Wishlist', state: SeriesState.WANTED, total: 3 })
-        ]
-      })
+      data: [create(SeriesSummarySchema, { name: 'Wishlist', state: SeriesState.WANTED, total: 3 })]
     })
     renderLibrary(makeLibrary())
     const series = within(screen.getByLabelText('Series'))
@@ -198,6 +197,13 @@ describe('BooksLibrary', () => {
     fireEvent.click(wantBtns[0])
     expect(screen.getAllByText('Hyperion').length).toBeGreaterThan(0)
     expect(screen.queryByText('Dune')).not.toBeInTheDocument()
+  })
+
+  it('shows the series backlog on the want-to-read shelf only', () => {
+    renderLibrary(makeLibrary())
+    expect(screen.queryByTestId('series-backlog')).not.toBeInTheDocument()
+    fireEvent.click(screen.getAllByText('Want to read')[0])
+    expect(screen.getByTestId('series-backlog')).toBeInTheDocument()
   })
 
   it('shows dynamic shelves in the sidebar', () => {
