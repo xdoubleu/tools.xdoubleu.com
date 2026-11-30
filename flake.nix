@@ -98,6 +98,7 @@
           pkgs.findutils
           pkgs.gnused
           pkgs.gnugrep
+          pkgs.procps
           pkgs.postgresql_17
           pkgs.playwright-driver.browsers
           pkgs.ruby
