@@ -33,6 +33,8 @@ type ChatService struct {
 	repos   RepoStore
 	tasks   TaskStore
 	runners RunnerStore
+	// accounts is nil when jobs get no agent account of their own.
+	accounts JobAccounts
 	now     func() time.Time
 	// askPoll is how often a waiting chat_ask looks for the answer.
 	askPoll time.Duration
@@ -78,12 +80,18 @@ func (s *ChatService) Start(
 		repoID = repo.ID
 	}
 	branch := "agent/chat-" + uuid.NewString()[:8]
+	var task *models.Task
+	var comments []models.Comment
 	if in.TaskID != uuid.Nil {
 		if repoID == uuid.Nil {
 			return nil, badRequest("a task needs its repo")
 		}
-		task, taskErr := s.tasks.Get(ctx, in.TaskID)
+		var taskErr error
+		task, taskErr = s.tasks.Get(ctx, in.TaskID)
 		if taskErr != nil {
+			return nil, taskErr
+		}
+		if comments, taskErr = s.tasks.Comments(ctx, in.TaskID); taskErr != nil {
 			return nil, taskErr
 		}
 		if task.RepoID != repoID {
@@ -105,7 +113,35 @@ func (s *ChatService) Start(
 	if errors.Is(err, database.ErrResourceConflict) {
 		return nil, conflict("the runner is already running as many jobs as it allows")
 	}
-	return session, err
+	if err != nil || task == nil {
+		return session, err
+	}
+	// The chat stays usable without its context, so a failed seed is not an error.
+	if seedErr := s.reply(ctx, actor, session.ID, taskContext(task, comments),
+		[]models.ChatState{models.ChatIdle}, models.ChatEventMessage); seedErr == nil {
+		session.State = models.ChatWorking
+	}
+	return session, nil
+}
+
+// taskContext is the first message of a chat about a task: what the board holds
+// of it, cut to fit a message.
+func taskContext(task *models.Task, comments []models.Comment) string {
+	var b strings.Builder
+	b.WriteString("This chat is about task " + models.TaskRef(task.Number) +
+		": " + task.Title + "\n\n")
+	if body := strings.TrimSpace(task.Body); body != "" {
+		b.WriteString(body + "\n\n")
+	}
+	for _, c := range comments {
+		b.WriteString("Comment by " + c.Author + ":\n" + c.Body + "\n\n")
+	}
+	b.WriteString("Read this as context and wait for my instructions.")
+	out := b.String()
+	if utf8.RuneCountInString(out) > maxChatMessageLen {
+		out = string([]rune(out)[:maxChatMessageLen])
+	}
+	return out
 }
 
 // AttachRepo gives an open chat that has no repo its repo, and tells the runner
@@ -335,7 +371,8 @@ func describeWait(kind string) string {
 
 // Stop ends the session, keeping the report of what it left behind, and frees
 // the runner's slot. A non-empty summary is posted as a comment on the
-// session's task, authored by the session's runner.
+// session's task, authored by the chat's agent account (its runner when it has
+// none).
 func (s *ChatService) Stop(
 	ctx context.Context,
 	actor models.Actor,
@@ -364,12 +401,24 @@ func (s *ChatService) Stop(
 		return nil, err
 	}
 	if summary != "" && session.TaskID != uuid.Nil {
-		author := "runner:" + session.RunnerID.String()
+		author := s.summaryAuthor(ctx, session)
 		if _, err = s.tasks.AddComment(ctx, session.TaskID, author, summary); err != nil {
 			return nil, err
 		}
 	}
 	return session, nil
+}
+
+// summaryAuthor is the chat job's agent account as a board actor, else the
+// session's runner.
+func (s *ChatService) summaryAuthor(ctx context.Context, session *models.ChatSession) string {
+	if s.accounts != nil {
+		userID, ok, err := s.accounts.UserForJob(ctx, session.JobID)
+		if err == nil && ok {
+			return agentPrefix + userID.String()
+		}
+	}
+	return "runner:" + session.RunnerID.String()
 }
 
 // Events replays a session's events with seq above afterSeq, oldest first, so a

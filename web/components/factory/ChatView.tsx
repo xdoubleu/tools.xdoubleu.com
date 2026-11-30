@@ -3,6 +3,7 @@ import type { Chat } from '@/lib/gen/factory/v1/factory_pb'
 import { harnessEnum, pendingAsk, stateLabel } from '@/lib/factory/chat'
 import { useChatSocket } from '@/hooks/useChatSocket'
 import { useChatActions } from '@/hooks/useFactory'
+import ChatSummaryDialog from '@/components/factory/ChatSummaryDialog'
 import ChatTranscript from '@/components/factory/ChatTranscript'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -84,11 +85,11 @@ export default function ChatView({ id, chat, onLeave }: ChatViewProps) {
     setPending(false)
   }
 
-  const finish = async () => {
+  const finish = async (summary = '') => {
     setPending(true)
     setFailed(false)
     try {
-      const stoppedChat = await close(id)
+      const stoppedChat = await (summary ? close(id, summary) : close(id))
       setReport(stoppedChat?.report ?? '')
       setClosing(false)
     } catch {
@@ -170,8 +171,20 @@ export default function ChatView({ id, chat, onLeave }: ChatViewProps) {
         ref={bottom}
         className="scroll-mb-[calc(var(--tab-bar-height)+env(safe-area-inset-bottom)+1.5rem)] lg:scroll-mb-6"
       />
+      {chat?.taskId && (
+        <ChatSummaryDialog
+          open={closing}
+          state={current}
+          items={transcript.items}
+          send={(text) => send(id, text)}
+          pending={pending}
+          failed={failed}
+          onOpenChange={setClosing}
+          onPost={(summary) => void finish(summary)}
+        />
+      )}
       <ConfirmDialog
-        open={closing}
+        open={closing && !chat?.taskId}
         onOpenChange={setClosing}
         title="Close this chat?"
         description="The agent stops. Anything it left uncommitted or unpushed is reported afterwards."

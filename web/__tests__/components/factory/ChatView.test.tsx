@@ -119,6 +119,44 @@ describe('ChatView', () => {
     await waitFor(() => expect(actions.close).toHaveBeenCalledWith('c1'))
   })
 
+  it('drafts a summary for a task chat, lets it be edited, and posts it on close', async () => {
+    setSocket('idle')
+    actions.close.mockResolvedValue({ report: '' })
+    const { rerender } = render(
+      // @ts-expect-error -- partial Chat
+      <ChatView id="c1" chat={{ state: 'idle', report: '', taskId: 't1' }} onLeave={vi.fn()} />
+    )
+    const view = () =>
+      rerender(
+        // @ts-expect-error -- partial Chat
+        <ChatView id="c1" chat={{ state: 'idle', report: '', taskId: 't1' }} onLeave={vi.fn()} />
+      )
+    fireEvent.click(screen.getByRole('button', { name: 'Close chat' }))
+    await waitFor(() => expect(actions.send).toHaveBeenCalledWith('c1', expect.any(String)))
+    setSocket('working')
+    view()
+    setSocket('idle', [{ type: 'agent', seq: 5, text: ' We fixed it. ' }])
+    view()
+    const box = await screen.findByLabelText('Summary')
+    await waitFor(() => expect(box).toHaveValue('We fixed it.'))
+    fireEvent.change(box, { target: { value: 'We fixed it, mostly.' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Post and close' }))
+    await waitFor(() => expect(actions.close).toHaveBeenCalledWith('c1', 'We fixed it, mostly.'))
+  })
+
+  it('closes a task chat without a summary when it is left empty', async () => {
+    setSocket('working')
+    actions.close.mockResolvedValue({ report: '' })
+    // @ts-expect-error -- partial Chat
+    render(
+      <ChatView id="c1" chat={{ state: 'working', report: '', taskId: 't1' }} onLeave={vi.fn()} />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Close chat' }))
+    expect(actions.send).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByRole('button', { name: 'Post and close' }))
+    await waitFor(() => expect(actions.close).toHaveBeenCalledWith('c1'))
+  })
+
   it('keeps the dialog and says so when closing fails', async () => {
     setSocket('idle')
     actions.close.mockRejectedValue(new Error('no'))

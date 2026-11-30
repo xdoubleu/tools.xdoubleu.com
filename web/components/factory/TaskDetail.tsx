@@ -16,6 +16,7 @@ import {
 } from '@/lib/factory/board'
 import { MoveSelect } from '@/components/factory/MoveSelect'
 import JobLog from '@/components/factory/JobLog'
+import TaskChats from '@/components/factory/TaskChats'
 import TaskDialog from '@/components/factory/TaskDialog'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -236,6 +237,7 @@ export default function TaskDetail({ id, onClose }: TaskDetailProps) {
               Edit
             </Button>
             <PullRequests pulls={data.pullRequests} />
+            <TaskChats task={task} />
             <RunSection taskId={task.id} latest={data.jobs[0]} />
             <section className="space-y-2" aria-label="Comments">
               {data.comments.length === 0 ? (
