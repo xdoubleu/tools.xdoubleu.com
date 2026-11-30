@@ -274,6 +274,13 @@ func (r *TasksRepository) SetReporter(
 	return err
 }
 
+// SetRunner records the runner that holds the task's local branch.
+func (r *TasksRepository) SetRunner(ctx context.Context, id, runnerID uuid.UUID) error {
+	_, err := r.db.Exec(ctx,
+		`UPDATE factory.tasks SET runner_id = $2 WHERE id = $1`, id, runnerID)
+	return err
+}
+
 // ClaimReporterNotice marks the reporter of a Done task as told and returns
 // them. Only the first call for a task claims; none is reported for a task with
 // no reporter, one not Done, or one already claimed.

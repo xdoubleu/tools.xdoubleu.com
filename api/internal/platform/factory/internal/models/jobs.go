@@ -195,15 +195,21 @@ type ChatSession struct {
 	// switch to ("" for none) and when the limit lifts (nil if unknown).
 	NextHarness string
 	LimitResets *time.Time
-	LastSeq     int
+	// HandOffTaskID is the task the chat was handed off to, uuid.Nil for none; the
+	// runner commits the chat's changes to its branch when it closes.
+	HandOffTaskID uuid.UUID
+	LastSeq       int
 	CreatedBy   string
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 	StoppedAt   *time.Time
 }
 
-// KeepsWorktree says the chat belongs to a task, so its worktree outlives it.
-func (c ChatSession) KeepsWorktree() bool { return c.TaskID != uuid.Nil }
+// KeepsWorktree says the chat belongs to a task or was handed off to one, so its
+// worktree outlives it.
+func (c ChatSession) KeepsWorktree() bool {
+	return c.TaskID != uuid.Nil || c.HandOffTaskID != uuid.Nil
+}
 
 // ChatEvent is one numbered entry of a chat session's transcript.
 type ChatEvent struct {
@@ -235,6 +241,9 @@ const (
 	// ChatEventRepoAttached is the board attaching a repo to a repo-less chat; its
 	// payload is JSON {"repo_id","owner","name"}.
 	ChatEventRepoAttached = "repo_attached"
+	// ChatEventHandOff tells the runner the chat is handed off as a task, so it
+	// commits what the closed chat left; it comes before the stopped event.
+	ChatEventHandOff = "handoff"
 	// ChatEventAsk is a question the agent put to the person with chat_ask; its
 	// seq is the question's id. ChatEventAskAnswer is the person's reply to it.
 	ChatEventAsk       = "ask"

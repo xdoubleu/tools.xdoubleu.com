@@ -95,6 +95,17 @@ func (r *JobRunner) discardWardcase(ctx context.Context, path string) error {
 	return r.wardcaseRunner(box).Discard(ctx, path) //nolint:wrapcheck // names its step
 }
 
+// commitWardcase commits a chat's leftovers with wardcase.
+func (r *JobRunner) commitWardcase(
+	ctx context.Context, path, message string,
+) (string, error) {
+	box, ok := r.Sandbox.(SessionSandbox)
+	if !ok {
+		return "", errNoSession
+	}
+	return r.wardcaseRunner(box).Commit(ctx, path, message) //nolint:wrapcheck // names its step
+}
+
 // forwardEvent turns an ACP event into the transcript's kind and payload.
 func forwardEvent(next func(kind, payload string), e acp.Event) {
 	switch e.Kind {
