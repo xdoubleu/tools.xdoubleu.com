@@ -6,6 +6,7 @@ import { MenuItem } from '@/components/ui/menu-item'
 import { SegmentedTabs } from '@/components/ui/segmented-tabs'
 import { TogglePill } from '@/components/ui/toggle-pill'
 import { Collapsible } from '@/components/ui/collapsible'
+import { sectionSeries, seriesProgress, type SeriesGroup } from '@/lib/books/seriesSections'
 
 export interface SidebarShelf {
   id: string
@@ -18,15 +19,6 @@ export interface SidebarTag {
   count: number
 }
 
-export type SeriesGroup = 'in-progress' | 'wanted' | 'finished' | 'dropped'
-
-export const SERIES_GROUPS: { id: SeriesGroup; label: string }[] = [
-  { id: 'in-progress', label: 'In progress' },
-  { id: 'wanted', label: 'Wanted' },
-  { id: 'finished', label: 'Finished' },
-  { id: 'dropped', label: 'Dropped' }
-]
-
 export interface SidebarSeries {
   name: string
   href: string
@@ -34,27 +26,6 @@ export interface SidebarSeries {
   total: number
   /** Groups the entry; without one the series list is flat. */
   group?: SeriesGroup
-}
-
-interface SeriesSection {
-  id: SeriesGroup | null
-  label: string | null
-  items: SidebarSeries[]
-}
-
-/** Sections in state order, empty ones dropped; a flat list when nothing has a group. */
-export function sectionSeries(series: SidebarSeries[]): SeriesSection[] {
-  if (!series.some((s) => s.group)) return [{ id: null, label: null, items: series }]
-  return SERIES_GROUPS.map(({ id, label }) => ({
-    id,
-    label,
-    items: series.filter((s) => s.group === id)
-  })).filter((section) => section.items.length > 0)
-}
-
-/** "2 of 5", or just the count when the total is unknown. */
-export function seriesProgress(s: Pick<SidebarSeries, 'read' | 'total'>): string {
-  return s.total > 0 ? `${s.read} of ${s.total}` : `${s.read}`
 }
 
 interface ShelfSidebarProps {

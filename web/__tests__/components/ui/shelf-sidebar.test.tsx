@@ -1,6 +1,7 @@
 import React from 'react'
 import { render, screen, fireEvent, within } from '@testing-library/react'
-import { ShelfSidebar, sectionSeries, seriesProgress } from '@/components/ui/shelf-sidebar'
+import { ShelfSidebar } from '@/components/ui/shelf-sidebar'
+import { sectionSeries, seriesProgress } from '@/lib/books/seriesSections'
 
 const shelves = [
   { id: 'all', label: 'All', count: 3 },

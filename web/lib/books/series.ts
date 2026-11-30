@@ -5,7 +5,7 @@ import {
   type LibraryResponse,
   type SeriesSummary as ListedSeries
 } from '@/lib/gen/books/v1/library_pb'
-import type { SeriesGroup } from '@/components/ui/shelf-sidebar'
+import type { SeriesGroup } from '@/lib/books/seriesSections'
 import { flattenLibrary } from '@/lib/books/bookShelves'
 
 export interface SeriesSummary {

@@ -597,8 +597,6 @@ Vertical stack of `SettingsSection`s with the standard gap between them.
 
 ### `shelf-sidebar.tsx`
 
-#### `SERIES_GROUPS`
-
 #### `ShelfSidebar`
 
 | Prop | Type | Required | Notes |
@@ -611,14 +609,6 @@ Vertical stack of `SettingsSection`s with the standard gap between them.
 | `onSelectTag` | `(tag: string) => void` | yes |  |
 | `onManage` | `() => void` |  | Omit on read-only views (public profile) to hide shelf/tag editing. |
 | `series` | `SidebarSeries[]` |  | Links to each series page; omit where those pages aren't reachable. |
-
-#### `sectionSeries`
-
-Sections in state order, empty ones dropped; a flat list when nothing has a group.
-
-#### `seriesProgress`
-
-"2 of 5", or just the count when the total is unknown.
 
 ### `skeleton.tsx`
 
