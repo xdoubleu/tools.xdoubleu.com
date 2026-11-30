@@ -26,8 +26,7 @@ function ReadingBookCard({ userBook }: { userBook: UserBook }) {
     <LinkCard
       href={withFrom(`/books/${userBook.id}`, current)}
       aria-label={book.title}
-      className="w-full self-start sm:w-72"
-      linkClassName="flex gap-3 p-4"
+      linkClassName="flex gap-3"
       actions={
         <>
           {/* Physical and Kobo store books have no file the web reader opens. */}
