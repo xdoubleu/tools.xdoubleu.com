@@ -6,7 +6,6 @@ import (
 	"embed"
 	"errors"
 	"log/slog"
-	"net/http"
 	"sync"
 	"time"
 
@@ -86,8 +85,8 @@ func WithSlack(webhookURL, webURL string) Option {
 }
 
 // WithImageDigestSource sets where the published job image digest is read, which
-// resumes tasks parked on the sandbox when it changes. Without it the manifest
-// under the web URL is read.
+// resumes tasks parked on the sandbox when it changes. Without it nothing is
+// parked and a sandbox block goes to Needs you.
 func WithImageDigestSource(src func(context.Context) (string, error)) Option {
 	return func(a *Factory) { a.digests = src }
 }
@@ -202,10 +201,6 @@ func New(
 		stores, adaptAccounts(a.jobAccounts),
 		adaptGitHub(a.github), a.notifier, a.webURL, cfg.Release,
 	)
-	if a.digests == nil && cfg.WebURL != "" {
-		a.digests = manifestDigest(
-			cfg.WebURL, &http.Client{Timeout: manifestTimeout})
-	}
 	a.services.Jobs.SetImageDigestSource(a.digests)
 	switch {
 	case a.threads != nil:
