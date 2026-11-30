@@ -307,6 +307,14 @@ POST /observability.v1.ObservabilityService/ResolveSentryIssue: 401, 415
 POST /observability.v1.ObservabilityService/SetProviderConfig: 401, 415
 POST /observability.v1.ObservabilityService/TriggerStorageScan: 401, 415
 POST /observability.v1.ObservabilityService/UpdateNotificationSettings: 401, 415
+POST /polls.v1.PollsService/: 401, 403
+POST /polls.v1.PollsService/CreatePoll: 401, 403
+POST /polls.v1.PollsService/GetPoll: 401, 403
+POST /polls.v1.PollsService/ListPolls: 401, 403
+POST /polls.v1.PublicPollsService/: 404, 404
+POST /polls.v1.PublicPollsService/CastVote: 415, 415
+POST /polls.v1.PublicPollsService/GetSharedPoll: 415, 415
+POST /polls.v1.PublicPollsService/UpdateVote: 415, 415
 POST /recipes.v1.RecipesService/: 401, 403
 POST /recipes.v1.RecipesService/CreateRecipe: 401, 403
 POST /recipes.v1.RecipesService/DeleteRecipe: 401, 403
@@ -371,7 +379,6 @@ POST /todos.v1.TodosService/UpdateLabel: 401, 403
 POST /todos.v1.TodosService/UpdateProject: 401, 403
 POST /todos.v1.TodosService/UpdateSubtask: 401, 403
 POST /todos.v1.TodosService/UpdateTask: 401, 403
-POST /todos/quickadd: 401, 403
 POST /trains.v1.TrainService/: 401, 403
 POST /trains.v1.TrainService/CreateSavedCommute: 401, 403
 POST /trains.v1.TrainService/DeleteSavedCommute: 401, 403
