@@ -54,6 +54,8 @@ A cover, poster or artwork thumbnail that keeps its box, with a muted-initials f
 | `size` | `keyof typeof SIZES` | yes | sm/md/lg are 2:3 covers and posters; square is 64px; wide is 16:9. |
 | `initials` | `1 \| 2` |  | Words the fallback takes an initial from. |
 | `alt` | `string` |  | Empty by default: a caption beside the artwork usually names it. |
+| `srcSet` | `string` |  | Smaller variants of `src`, tried before it (`url 231w, …`). |
+| `eager` | `boolean` |  | Above the fold: load now at high priority instead of lazily. |
 | `className` | `string` |  |  |
 
 ### `badge.tsx`

@@ -35,7 +35,11 @@ func TestProtoBook_CoverURLUsesBooksPrefix(t *testing.T) {
 
 	pb := ProtoBook(book, "http://api.test")
 
-	assert.Equal(t, "http://api.test/books/api/cover/"+book.ID.String(), pb.CoverUrl)
+	assert.Regexp(
+		t,
+		"^http://api.test/books/api/cover/"+book.ID.String()+`\?v=[0-9a-f]{8}$`,
+		pb.CoverUrl,
+	)
 }
 
 // TestReconcileOwnDigitalTag_StripsStaleTagWithNoFormats guards against a
