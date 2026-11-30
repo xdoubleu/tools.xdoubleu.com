@@ -1059,18 +1059,39 @@ func TestModeOffRefusesEveryJob(t *testing.T) {
 	assert.Contains(t, env.api.done()[0].outcome, "mode is off")
 }
 
-func TestAReplyOfAnotherHarnessIsRefusedWithAReason(t *testing.T) {
-	reply := replyJob()
-	reply.ResumeSessionID = "ses_42"
-	env := newEnv(t, writes("ok", 0), reply)
+func TestAReplyOfAnotherHarnessContinuesOnItsBranch(t *testing.T) {
+	var runs int
+	env := newEnv(t, func(
+		ctx context.Context, spec runner.SandboxSpec,
+	) (int, error) {
+		runs++
+		if runs == 1 {
+			return writes("First.", 0)(ctx, spec)
+		}
+		commitFile(spec.CloneDir, "fix.txt", "fixed")
+		_ = os.WriteFile(
+			filepath.Join(spec.OutcomeDir, "outcome.md"),
+			[]byte("Fixed."),
+			0o644,
+		)
+		return 0, nil
+	}, newJob())
 	env.runner.Mode = func() string { return runner.ModeClaude }
+	ranFirstJob(t, env)
 
+	reply := replyJob()
+	reply.ResumeSessionID = "ses_42" // the session was started on OpenCode
+	env.api.jobs = append(env.api.jobs, reply)
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
-	assert.Empty(t, env.sandbox.specs)
-	assert.Contains(
-		t, env.api.done()[0].outcome, "this Mac runs "+runner.HarnessClaudeCode,
-	)
+
+	second := env.sandbox.specs[1]
+	assert.Equal(t, runner.ClaudeCode{Provider: ""}.Command(), second.Command,
+		"the other harness's session is not resumed")
+	assert.Contains(t, second.Stdin, "continuing earlier work")
+	assert.FileExists(t, filepath.Join(second.CloneDir, "agent.txt"), "the earlier work")
+	got := env.api.done()[1]
+	assert.True(t, got.succeeded, got.outcome)
 }
 
 func TestARerunTaskWithAPushedBranchContinuesFromIt(t *testing.T) {
