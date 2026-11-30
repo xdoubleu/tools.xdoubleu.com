@@ -20,7 +20,7 @@ The routines run on Actions with a GitHub App token in the agent's shell. The fa
 - **Red-PR repair runs on an event, not a schedule.** The factory App's `workflow_run` webhook queues it when a run fails on the default branch, on the repo's red-PR branch prefix, or for a bot. A queued or running job absorbs further failures.
 - **The ready-issues executor retires.** Auto pickup already runs Ready tasks.
 - **The Mac may sleep.** A due routine stays queued until a runner claims it; the existing "no runner for ten minutes" Slack notice covers it. A `pmset repeat wakeorpoweron` before the nightly run is optional.
-- **No Actions fallback.** Every routine runs only as a factory routine: the Actions workflows, their `ROUTINE_<NAME>_ENABLED` variables and the `automated_actions` ledger with its `record_action`/`get_automated_actions` tools are gone, because factory jobs record their own runs. A failed CI run queues `red-pr-repair` through the webhook, ahead of queued task jobs, and its schedule also covers stuck PRs.
+- **No Actions fallback.** Every routine runs only as a factory routine: the Actions workflows, their `ROUTINE_<NAME>_ENABLED` variables and the `automated_actions` ledger with its `record_action`/`get_automated_actions` tools are gone, because factory jobs record their own runs. A failed CI run queues `red-pr-repair` through the webhook, ahead of queued task jobs. Stuck armed PRs are found by the factory poll instead ([adr-0069](adr-0069-lingering-pull-requests.md)), since the routine VM has no `gh`.
 - **Harness:** the runner's own setting decides (epic T-269). On Claude Code, routines spend the Pro window, so schedule them outside working hours.
 
 ## Alternatives considered
