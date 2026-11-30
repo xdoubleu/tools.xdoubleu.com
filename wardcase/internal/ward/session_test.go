@@ -201,6 +201,31 @@ func TestAUsageLimitWithAutoContinuesOnTheFallbackInTheSameWorktree(t *testing.T
 	assert.Equal(t, 1, res.Left.Uncommitted)
 }
 
+func TestAUsageLimitWritesTheHandoffIntoACallersSessionDir(t *testing.T) {
+	sf := newSessionFixture(t)
+	sf.f.r.Secrets = memSecrets{ward.SecretAnthropic: "oat", ward.SecretOpenRouter: "k"}
+	req := sf.request("agent/a")
+	req.Overflow, req.Fallback, req.OpenCodeModel = ward.OverflowAuto, ward.OpenCode, "v/m"
+	session := t.TempDir()
+	req.Extra = &ward.SessionExtra{
+		Env: nil, OutcomeDir: t.TempDir(), SessionDir: session, Board: nil, MCP: nil,
+	}
+	sf.f.box.act = func(i int, r run, out io.Writer) int {
+		assert.Equal(t, session, r.spec.SessionDir, "the caller's directory is mounted")
+		if i == 0 {
+			_, _ = io.WriteString(out,
+				`{"type":"rate_limit_event","rate_limit_info":{"status":"rejected"}}`+"\n")
+			return 1
+		}
+		return 0
+	}
+	_, err := sf.f.r.RunSession(context.Background(), req)
+	require.NoError(t, err)
+	require.Len(t, sf.f.box.runs, 2)
+	assert.FileExists(t, filepath.Join(session, ward.HandoffFile))
+	assert.Contains(t, sf.f.box.runs[1].stdin, "/session/"+ward.HandoffFile)
+}
+
 func TestAUsageLimitWithOverflowOffStops(t *testing.T) {
 	sf := newSessionFixture(t)
 	req := sf.request("agent/a")
