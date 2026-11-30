@@ -27,6 +27,7 @@ type fakeSteamStore struct {
 	completed    []models.Game
 	delisted     []models.Game
 	averaged     []models.Game
+	withAch      []models.Game
 	achievements map[int][]models.Achievement
 	wishlist     []models.WishlistItem
 	fail         string
@@ -47,6 +48,12 @@ func (f *fakeSteamStore) GetAveragedGames(
 	context.Context, string,
 ) ([]models.Game, error) {
 	return f.averaged, f.err("GetAveragedGames")
+}
+
+func (f *fakeSteamStore) GetAveragedGamesWithAchievements(
+	context.Context, string,
+) ([]models.Game, error) {
+	return f.withAch, f.err("GetAveragedGamesWithAchievements")
 }
 
 func (f *fakeSteamStore) GetBacklog(context.Context, string) ([]models.Game, error) {
@@ -144,6 +151,12 @@ func TestLibraryGetSteam(t *testing.T) {
 		completed:  []models.Game{{ID: 4}},
 		delisted:   []models.Game{{ID: 5}},
 		averaged:   []models.Game{{ID: 3, CompletionRate: "100.00"}},
+		withAch: []models.Game{
+			{ID: 3, CompletionRate: "100.00"},
+			{ID: 1, CompletionRate: "0.00"},
+			{ID: 2, CompletionRate: "0.00"},
+			{ID: 6, CompletionRate: "50.00"},
+		},
 	}
 	progress := &fakeProgressStore{
 		latestErr: database.ErrResourceNotFound,
@@ -156,6 +169,8 @@ func TestLibraryGetSteam(t *testing.T) {
 	assert.Len(t, o.Completed, 1)
 	assert.Len(t, o.Delisted, 1)
 	assert.Equal(t, "0.00", o.CurrentRate)
+	// not-started games pull the real rate down: (100+0+0+50)/4
+	assert.Equal(t, "37.50", o.RealRate)
 	assert.Equal(t, 1, o.Distribution[len(o.Distribution)-1])
 	assert.NotEmpty(t, o.Labels)
 	assert.Equal(t, start, o.DateStart)
@@ -168,6 +183,7 @@ func TestLibraryGetSteam_Errors(t *testing.T) {
 
 	for _, fail := range []string{
 		"GetBacklog", "GetInProgress", "GetAveragedGames", "GetCompleted",
+		"GetAveragedGamesWithAchievements",
 		"GetDelisted",
 	} {
 		t.Run(fail, func(t *testing.T) {
@@ -283,5 +299,19 @@ func TestLibraryListConsumption(t *testing.T) {
 
 	steam.fail = "GetAllGames"
 	_, err = newLibrary(steam, &fakeProgressStore{}).ListConsumption(ctx, "u")
+	require.ErrorIs(t, err, errStore)
+}
+
+func TestRealCompletionRate(t *testing.T) {
+	assert.Equal(t, "0.00", realCompletionRate(nil))
+	assert.Equal(t, "50.00", realCompletionRate([]models.Game{
+		{CompletionRate: "100.00"}, {CompletionRate: "0.00"},
+	}))
+}
+
+func TestSteamServiceGetRealCompletionRate_Error(t *testing.T) {
+	//nolint:exhaustruct // only the fields this path reads
+	svc := &SteamService{steam: &fakeSteamStore{fail: "GetAveragedGamesWithAchievements"}}
+	_, err := svc.GetRealCompletionRate(context.Background(), "u")
 	require.ErrorIs(t, err, errStore)
 }

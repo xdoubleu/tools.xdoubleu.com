@@ -44,7 +44,8 @@ func Register(srv *mcp.Server, svc *services.Services) {
 
 	mcptools.AddReadTool(srv, mcpAppName, "games_get_steam",
 		"Steam backlog overview: not-started/in-progress/completed games, "+
-			"backlog size, completion-rate progress, and the delisted games "+
+			"backlog size, completion-rate progress (current_rate skips "+
+			"not-started games, real_rate counts them as 0%), and the delisted games "+
 			"absent from every list (in_completion_average says which of "+
 			"those still count towards the rate).", t.mcpGetSteam)
 	mcptools.AddReadTool(srv, mcpAppName, "games_get_steam_game",

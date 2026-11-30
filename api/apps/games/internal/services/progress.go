@@ -57,7 +57,7 @@ func (s *ProgressService) GetCurrentSteamCompletionRate(
 	value, err := s.progress.GetLatest(ctx, userID)
 	if err != nil {
 		if errors.Is(err, database.ErrResourceNotFound) {
-			return "0.00", nil
+			return zeroRate, nil
 		}
 		return "", err
 	}
