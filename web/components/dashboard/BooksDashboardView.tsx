@@ -60,7 +60,7 @@ export default function BooksDashboardView({
               <EmptyState placement="inline">No books in progress.</EmptyState>
             )}
             {reading.length > 0 && (
-              <div className="flex min-h-0 flex-wrap content-start gap-3 overflow-y-auto pr-1 lg:flex-1">
+              <div className="grid min-h-0 grid-cols-1 content-start gap-3 overflow-y-auto pr-1 sm:grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] lg:flex-1">
                 {reading.map((ub) => (
                   <Fragment key={ub.id}>{renderReadingCard(ub)}</Fragment>
                 ))}
