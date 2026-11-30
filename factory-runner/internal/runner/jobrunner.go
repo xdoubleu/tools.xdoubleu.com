@@ -963,9 +963,10 @@ func (r *JobRunner) invocation(
 }
 
 // prepareClone makes the job's clone: the task's existing branch when it was
-// pushed, else the work an earlier job left in a clone on this Mac, else a new
-// branch off the base. It also returns the commit an existing branch began at ("" for
-// a new one or a taken-over clone), where the host's checks start.
+// pushed, else a handed-off chat's branch on this Mac, else the work an earlier job
+// left in a clone on this Mac, else a new branch off the base. It also returns the
+// commit an existing branch began at ("" for a new one or a taken-over clone),
+// where the host's checks start.
 func (r *JobRunner) prepareClone(
 	ctx context.Context,
 	job *ClaimedJob,
@@ -984,6 +985,15 @@ func (r *JobRunner) prepareClone(
 	}
 	if found {
 		return tip, nil
+	}
+	if job.LocalBranch {
+		local, localErr := r.cloneLocal(ctx, job, cloneDir)
+		if localErr != nil {
+			return "", fmt.Errorf("continue the chat's branch %s: %w", job.Branch, localErr)
+		}
+		if local {
+			return "", nil
+		}
 	}
 	if r.takeStranded(job, cloneDir, kept) == nil {
 		dirs.note, dirs.taken = noteFromMac, true

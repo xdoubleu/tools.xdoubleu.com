@@ -1001,7 +1001,9 @@ func (t *handOffTasks) Move(
 	return &out, nil
 }
 
-func (t *handOffTasks) SetRunner(_ context.Context, id, runnerID uuid.UUID) error {
+func (t *handOffTasks) SetRunner(
+	_ context.Context, id, runnerID uuid.UUID, _ string,
+) error {
 	t.runnerOf[id] = runnerID
 	return nil
 }

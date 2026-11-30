@@ -109,6 +109,9 @@ message ClaimedJob {
   // The board id of the job's repo, which the runner hands every harness as
   // FACTORY_REPO_ID.
   string repo_id = 17;
+  // Set when the task was handed off from a chat on this runner: the branch may
+  // exist only in that chat's clone on this Mac, which the job continues from.
+  bool local_branch = 18;
 }
 
 message ClaimJobRequest {

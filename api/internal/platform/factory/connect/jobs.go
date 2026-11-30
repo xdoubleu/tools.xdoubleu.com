@@ -115,6 +115,7 @@ func claimedJobToProto(c *services.ClaimedJob) *factoryv1.ClaimedJob {
 		McpClientSecret:  c.MCPClientSecret,
 		ResumeSessionId:  c.ResumeSessionID,
 		ChatId:           chatID,
+		LocalBranch:      c.LocalBranch,
 	}
 }
 
