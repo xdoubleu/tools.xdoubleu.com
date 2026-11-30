@@ -18,6 +18,15 @@ environment; kobo-gateway runs on users' machines with none.
   the `KOBO_GATEWAY_RELEASE` build-arg; `gatewayNeedsUpdate` compares installed
   gateways against what's actually bundled.
 
+## Sentry auto-resolve
+
+The api (`Release`) and the web bundle (`sentryVitePlugin`) both use
+`RELEASE=<sha>`, so one Sentry release covers both projects. The web build
+links commits (`setCommits`), and `deploy-kamal` records a `production` deploy
+after Kamal. A merged commit or PR body with `Fixes <SHORT-ID>` then resolves
+the issue once that release deploys. Owner step: the Sentry GitHub integration
+must be installed on the org, or commits don't link.
+
 ## Alternatives considered
 
 - **One SHA for everything** — would flag gateways stale on any deploy, and
