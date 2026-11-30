@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 import LibrarySidebar, {
   buildShelves,
@@ -178,8 +177,23 @@ describe('LibrarySidebar', () => {
     expect(links).toHaveLength(2)
     for (const link of links) {
       expect(link).toHaveAttribute('href', '/books/series/Discworld')
-      expect(link).toHaveTextContent('1/41')
+      expect(link).toHaveTextContent('1 of 41')
     }
+  })
+
+  it('passes a series group through', () => {
+    render(
+      <LibrarySidebar
+        shelves={shelves}
+        allTags={[]}
+        selectedShelfId="all"
+        selectedTag={null}
+        onSelectShelf={vi.fn()}
+        onSelectTag={vi.fn()}
+        series={[{ name: 'Dune', owned: 1, read: 0, total: 6, group: 'wanted' }]}
+      />
+    )
+    expect(screen.getAllByText('Wanted').length).toBeGreaterThan(0)
   })
 
   it('calls onSelectShelf when a shelf button is clicked', () => {

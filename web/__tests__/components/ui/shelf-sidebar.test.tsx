@@ -1,6 +1,7 @@
 import React from 'react'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import { ShelfSidebar } from '@/components/ui/shelf-sidebar'
+import { sectionSeries, seriesProgress } from '@/lib/books/seriesSections'
 
 const shelves = [
   { id: 'all', label: 'All', count: 3 },
@@ -80,5 +81,40 @@ describe('ShelfSidebar', () => {
     for (const a of screen.getAllByRole('link', { name: /Dune/ })) {
       expect(a).toHaveAttribute('href', '/s/Dune')
     }
+  })
+})
+
+describe('series grouping', () => {
+  const series = [
+    { name: 'Done', read: 3, total: 3, href: '/s/Done', group: 'finished' as const },
+    { name: 'Old', read: 1, total: 4, href: '/s/Old', group: 'dropped' as const },
+    { name: 'Wish', read: 0, total: 0, href: '/s/Wish', group: 'wanted' as const },
+    { name: 'Going', read: 2, total: 5, href: '/s/Going', group: 'in-progress' as const }
+  ]
+
+  it('orders sections by state and shows x of y', () => {
+    expect(sectionSeries(series).map((s) => s.id)).toEqual([
+      'in-progress',
+      'wanted',
+      'finished',
+      'dropped'
+    ])
+    expect(seriesProgress(series[3])).toBe('2 of 5')
+    expect(seriesProgress(series[2])).toBe('0')
+  })
+
+  it('keeps a flat list without groups and skips empty sections', () => {
+    expect(sectionSeries([{ name: 'A', read: 0, total: 1, href: '/a' }])).toHaveLength(1)
+    expect(sectionSeries(series.slice(0, 1)).map((s) => s.id)).toEqual(['finished'])
+  })
+
+  it('collapses dropped series until opened', () => {
+    setup({ series })
+    const mobile = within(screen.getByLabelText('Series'))
+    expect(mobile.getByText('Going')).toBeInTheDocument()
+    expect(mobile.queryByText('Old')).not.toBeInTheDocument()
+    fireEvent.click(mobile.getByRole('button', { name: /Dropped \(1\)/ }))
+    expect(mobile.getByText('Old')).toBeInTheDocument()
+    expect(screen.getAllByText('2 of 5').length).toBeGreaterThan(0)
   })
 })

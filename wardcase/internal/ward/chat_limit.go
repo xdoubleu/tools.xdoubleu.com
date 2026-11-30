@@ -20,6 +20,9 @@ const StopLimited = "limited"
 type Limit struct {
 	// Harness is the one that stopped.
 	Harness string
+	// Provider is the provider that ran out, and Message says so in words.
+	Provider string
+	Message  string
 	// Resets is when the limit lifts, zero if unknown.
 	Resets time.Time
 	// Next is the harness to offer, the next in the config's order that has an ACP
@@ -87,8 +90,11 @@ func (c *Chat) Prompt(ctx context.Context, text string) (string, error) {
 	if hit, resets := c.limitedBy(reason, err); hit {
 		c.mu.Lock()
 		c.seed = ""
+		provider := c.r.Config.providerOf(c.harness)
+		c.spent = append(c.spent, provider)
 		c.limit = &Limit{
-			Harness: c.harness, Resets: resets, Next: c.nextHarness(),
+			Harness: c.harness, Provider: provider, Message: LimitMessage(provider),
+			Resets: resets, Next: c.nextHarness(),
 		}
 		c.mu.Unlock()
 		c.emit(acp.Event{
@@ -128,15 +134,9 @@ func (c *Chat) emit(e acp.Event) {
 }
 
 // nextHarness is the harness after the current one in the config's order that
-// has an ACP server.
+// has an ACP server and a provider that has not run out in this chat.
 func (c *Chat) nextHarness() string {
-	name := c.harness
-	for {
-		name = c.r.Config.next(name)
-		if name == "" || HasACP(name) {
-			return name
-		}
-	}
+	return c.r.Config.nextOff(c.harness, c.spent, HasACP)
 }
 
 // Limit is the usage limit the last prompt stopped at, if it did.
@@ -144,7 +144,9 @@ func (c *Chat) Limit() (Limit, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.limit == nil {
-		return Limit{Harness: "", Resets: time.Time{}, Next: ""}, false
+		return Limit{
+			Harness: "", Provider: "", Message: "", Resets: time.Time{}, Next: "",
+		}, false
 	}
 	return *c.limit, true
 }
@@ -167,7 +169,7 @@ func (c *Chat) Switch(ctx context.Context, harness, model string) error {
 	}
 	req := c.req
 	req.Harness, req.OpenCodeModel = harness, model
-	n, err := rr.startChat(ctx, c.sess, req, c.tape)
+	n, err := rr.startChat(ctx, c.sess, req, c.tape, nil)
 	if err != nil {
 		return fmt.Errorf("continue on %s: %w", harness, err)
 	}

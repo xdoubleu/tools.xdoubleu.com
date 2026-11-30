@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react'
 
 vi.mock('@/hooks/useRecipes', () => ({

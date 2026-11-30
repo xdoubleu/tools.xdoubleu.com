@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"math"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/prometheus/client_golang/prometheus"
@@ -92,3 +93,18 @@ func clampSeconds(v float64) float64 {
 }
 
 func clampRetries(n int) int { return min(max(n, 0), maxRetries) }
+
+// maxStatsDays bounds the window a caller may ask the job stats for.
+const maxStatsDays = 90
+
+// Stats is how the factory's jobs performed over the last days (default 7).
+func (s *JobService) Stats(
+	ctx context.Context,
+	days int,
+) (*models.FactoryJobStats, error) {
+	if days <= 0 {
+		days = 7
+	}
+	days = min(days, maxStatsDays)
+	return s.jobs.Stats(ctx, s.now().Add(-time.Duration(days)*24*time.Hour))
+}

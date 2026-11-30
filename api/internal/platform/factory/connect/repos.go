@@ -28,6 +28,27 @@ func harnessFromProto(h factoryv1.Harness) models.Harness {
 	return models.HarnessInvalid
 }
 
+func protoAccess(a services.RepoAccess) factoryv1.GitHubAccess {
+	switch {
+	case !a.Known:
+		return factoryv1.GitHubAccess_GIT_HUB_ACCESS_UNSPECIFIED
+	case a.Covered:
+		return factoryv1.GitHubAccess_GIT_HUB_ACCESS_COVERED
+	}
+	return factoryv1.GitHubAccess_GIT_HUB_ACCESS_NOT_COVERED
+}
+
+func (h *repoConnectHandler) protoRepo(
+	ctx context.Context,
+	r *models.Repo,
+) *factoryv1.Repo {
+	access := h.app.Services.Repos.Access(ctx, r)
+	out := protoRepo(r)
+	out.GithubAccess = protoAccess(access)
+	out.GithubInstallUrl = access.InstallURL
+	return out
+}
+
 func protoRepo(r *models.Repo) *factoryv1.Repo {
 	return &factoryv1.Repo{
 		Id:                r.ID.String(),
@@ -69,7 +90,7 @@ func (h *repoConnectHandler) ListRepos(
 	}
 	out := make([]*factoryv1.Repo, len(repos))
 	for i := range repos {
-		out[i] = protoRepo(&repos[i])
+		out[i] = h.protoRepo(ctx, &repos[i])
 	}
 	return &factoryv1.ListReposResponse{Repos: out}, nil
 }
@@ -86,7 +107,7 @@ func (h *repoConnectHandler) CreateRepo(
 	if err != nil {
 		return nil, present.MapError(err)
 	}
-	return &factoryv1.CreateRepoResponse{Repo: protoRepo(repo)}, nil
+	return &factoryv1.CreateRepoResponse{Repo: h.protoRepo(ctx, repo)}, nil
 }
 
 func (h *repoConnectHandler) UpdateRepo(
@@ -105,5 +126,5 @@ func (h *repoConnectHandler) UpdateRepo(
 	if err != nil {
 		return nil, present.MapError(err)
 	}
-	return &factoryv1.UpdateRepoResponse{Repo: protoRepo(repo)}, nil
+	return &factoryv1.UpdateRepoResponse{Repo: h.protoRepo(ctx, repo)}, nil
 }

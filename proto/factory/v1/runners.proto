@@ -75,6 +75,8 @@ message HeartbeatResponse {
   // Jobs queued and unclaimed when the hold ended: work a runner with a free slot
   // would take, for its stall watchdog.
   int32 queued_jobs = 1;
+  // Lingering pull requests holding auto pickup, for the menu bar.
+  int32 lingering_pull_requests = 2;
 }
 
 // What the runner needs to run one job. The prompt is the frozen task part; the
@@ -104,6 +106,12 @@ message ClaimedJob {
   // bridges to a harness over /factory/chats/{chat_id}/runner. The job holds a
   // slot until the session ends; branch, repo and the account are the session's.
   string chat_id = 16;
+  // The board id of the job's repo, which the runner hands every harness as
+  // FACTORY_REPO_ID.
+  string repo_id = 17;
+  // Set when the task was handed off from a chat on this runner: the branch may
+  // exist only in that chat's clone on this Mac, which the job continues from.
+  bool local_branch = 18;
 }
 
 message ClaimJobRequest {
@@ -203,7 +211,25 @@ message EndChatRequest {
   string chat_id = 1;
   string report = 2;
 }
-message EndChatResponse {}
+message EndChatResponse {
+  // The chat belongs to a task, so its worktree stays; otherwise the runner
+  // removes it now that the report is stored.
+  bool keep_worktree = 1;
+}
+
+// Of the chats whose paused state the runner keeps, the ones since closed, whose
+// worktree it can remove unless it is kept. At most 500 ids; ids of other runners'
+// chats and unknown ones are left out.
+message ListStoppedChatsRequest {
+  repeated string chat_ids = 1;
+}
+message StoppedChat {
+  string chat_id = 1;
+  bool keep_worktree = 2;
+}
+message ListStoppedChatsResponse {
+  repeated StoppedChat chats = 1;
+}
 
 // Of the tasks the runner keeps session state for, the ones that are Done or no
 // longer exist, whose state it can delete. At most 500 ids; unknown ids count as
@@ -245,4 +271,5 @@ service RunnerService {
   rpc CompleteJob(CompleteJobRequest) returns (CompleteJobResponse);
   rpc EndChat(EndChatRequest) returns (EndChatResponse);
   rpc ListFinishedTasks(ListFinishedTasksRequest) returns (ListFinishedTasksResponse);
+  rpc ListStoppedChats(ListStoppedChatsRequest) returns (ListStoppedChatsResponse);
 }

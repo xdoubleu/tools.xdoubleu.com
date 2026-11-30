@@ -1,4 +1,3 @@
-import React from 'react'
 import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 
 const inviteToFamily = vi.fn().mockResolvedValue({})

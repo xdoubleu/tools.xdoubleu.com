@@ -94,7 +94,7 @@ env:
     - GF_SMTP_FROM_ADDRESS
     # Non-GF_ names below are read via $__env{} in infra/grafana/provisioning/,
     # not by Grafana settings.
-    - GRAFANA_SLACK_WEBHOOK_URL
+    - GRAFANA_FACTORY_ALERT_SECRET
     # GitHub PAT (repo read + alerts read) and Sentry token
     # (org:read, project:read, event:read) for issue-signals.yml.
     - GRAFANA_GITHUB_DATASOURCE_TOKEN

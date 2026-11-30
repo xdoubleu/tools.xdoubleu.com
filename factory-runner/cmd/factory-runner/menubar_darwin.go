@@ -113,11 +113,17 @@ func goMenuAction(action C.int) {
 		chooseMode(runner.ModeOff)
 	case C.FRActionModeClaude:
 		chooseMode(runner.ModeClaude)
+	case C.FRActionModeOpenCode:
+		chooseMode(runner.ModeOpenCode)
 	case C.FRActionAddRepo:
 		addRepo()
 	case C.FRActionPair:
 		pair()
 	default:
+		if i := int(action) - C.FRActionSignInMCP; i >= 0 && i < C.FR_MAX_MCP_SIGNINS {
+			signInMCP(i)
+			return
+		}
 		if i := int(action) - C.FRActionRemoveRepo; i >= 0 && i < len(ui.Repos()) {
 			if err := ui.RemoveRepo(ui.Repos()[i]); err != nil {
 				report("remove repo", err)
@@ -196,6 +202,29 @@ func pair() {
 	}()
 }
 
+// mcpSignInTimeout bounds the wait for the browser sign-in.
+const mcpSignInTimeout = 6 * time.Minute
+
+// signInMCP signs in the i-th server the menu offers, off the main thread so the
+// menu stays responsive; the outcome is a notification.
+func signInMCP(i int) {
+	names := ui.MCPNeedingSignIn()
+	if i >= len(names) {
+		return
+	}
+	name := names[i]
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), mcpSignInTimeout)
+		defer cancel()
+		if err := ui.SignInMCP(ctx, name); err != nil {
+			report("sign in to "+name, err)
+			return
+		}
+		ui.Control.Notify("Signed in to " + name + ". The next job uses it.")
+		refreshMenu()
+	}()
+}
+
 // quit unloads the LaunchAgent, which stops this process and keeps launchd from
 // starting it again until the next login. Run outside the agent (a terminal),
 // there is nothing to unload, so it just terminates.
@@ -241,11 +270,13 @@ func refreshMenu() {
 	update := C.CString(lines.Update)
 	defer C.free(unsafe.Pointer(update))
 
+	mode := ui.Mode()
 	C.frSetMenu(
 		header, status, beat, update,
 		C.bool(s.Paused), C.bool(runner.LoginItemEnabled(ui.Home)),
 		C.int(ui.MaxJobs()),
-		C.bool(ui.Mode() == runner.ModeClaude), C.bool(s.Unpaired),
+		C.bool(mode == runner.ModeClaude), C.bool(mode == runner.ModeOpenCode),
+		C.bool(s.Unpaired),
 	)
 
 	repos := ui.Repos()
@@ -263,4 +294,23 @@ func refreshMenu() {
 		first = &cRepos[0]
 	}
 	C.frSetRepos(first, C.int(len(cRepos)))
+
+	mcp := ui.MCPNeedingSignIn()
+	if len(mcp) > C.FR_MAX_MCP_SIGNINS {
+		mcp = mcp[:C.FR_MAX_MCP_SIGNINS]
+	}
+	cMCP := make([]*C.char, len(mcp))
+	for i, n := range mcp {
+		cMCP[i] = C.CString(n)
+	}
+	defer func() {
+		for _, p := range cMCP {
+			C.free(unsafe.Pointer(p))
+		}
+	}()
+	var firstMCP **C.char
+	if len(cMCP) > 0 {
+		firstMCP = &cMCP[0]
+	}
+	C.frSetMCPSignIns(firstMCP, C.int(len(cMCP)))
 }

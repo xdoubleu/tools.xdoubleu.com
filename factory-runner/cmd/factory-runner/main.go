@@ -43,6 +43,10 @@ const usage = `usage:
   factory-runner config image <ref>
   factory-runner config data|gocache|npmcache <dir>
   factory-runner config bot-email <address>
+  factory-runner config mode off|claude|opencode
+  factory-runner config max-jobs <n>
+  factory-runner config on-limit wait|fallback|routines
+  factory-runner config fallback-model <openrouter-model-id>|none
   factory-runner config secret claude|openrouter  (value read from stdin)
   factory-runner version
 `
@@ -80,6 +84,10 @@ type app struct {
 	sign func(ctx context.Context, binary string) error
 	// log is where the watchdog speaks; nil is the default logger.
 	log *slog.Logger
+	// mcpNeeding names the device MCP servers jobs lack a sign-in for; mcpSignIn
+	// signs one in, showing its URL with open.
+	mcpNeeding func() ([]string, error)
+	mcpSignIn  func(ctx context.Context, name string, open func(url string) error) error
 }
 
 // jobLoop claims and runs jobs until its context ends.
@@ -277,7 +285,8 @@ func (a *app) withMenu(
 		MaxJobs:  a.maxJobs, SetMaxJobs: a.setMaxJobsTo,
 		Mode: a.configMode, SetMode: a.chooseMode,
 		Repos: a.repos, AddRepo: a.addRepo, RemoveRepo: a.removeRepo,
-		Server: a.serverURL,
+		Server:           a.serverURL,
+		MCPNeedingSignIn: a.mcpNeedingSignIn, SignInMCP: a.signInMCP,
 		Pair: func(ctx context.Context, code, server string) error {
 			_, err := a.pairWith(ctx, code, server)
 			return err

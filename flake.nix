@@ -1,5 +1,6 @@
 # Every tool CI, the job image and local dev use. nixpkgs (flake.lock) is the pin:
-# bump it and all three move together. Go is nixpkgs' patch, so go.mod keeps
+# bump it and all three move together (Renovate's weekly lockFileMaintenance PR
+# does, auto-merged once every job passes). Go is nixpkgs' patch, so go.mod keeps
 # major.minor. PostgreSQL (production's major) is for the api tests of jobs without
 # docker; CI uses a service container. Playwright's browsers are nixpkgs'
 # `playwright-driver`, whose version must match web/package.json's @playwright/test.
@@ -97,6 +98,7 @@
           pkgs.findutils
           pkgs.gnused
           pkgs.gnugrep
+          pkgs.procps
           pkgs.postgresql_17
           pkgs.playwright-driver.browsers
           pkgs.ruby

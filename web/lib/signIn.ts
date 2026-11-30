@@ -1,16 +1,16 @@
 import { Code, ConnectError } from '@connectrpc/connect'
 
-// A token-shared dashboard: /dashboard/<app>/<token>/…
-const SHARED_DASHBOARD = /^\/dashboard\/[^/]+\/[^/]+/
+// A page opened through a share link: /dashboard/<app>/<token>/… or /polls/vote/<token>
+const SHARED_PAGE = /^\/(dashboard\/[^/]+|polls\/vote)\/[^/]+/
 
 // Pages a signed-out visitor may stay on: the home page and auth pages (both
 // show the sign-in form), OAuth consent (which sends to sign-in itself), and
-// shared dashboards.
-const PUBLIC_PATHS = [/^\/$/, /^\/auth\//, /^\/oauth\//, SHARED_DASHBOARD]
+// shared pages.
+const PUBLIC_PATHS = [/^\/$/, /^\/auth\//, /^\/oauth\//, SHARED_PAGE]
 
 /** True on a page someone opened through a share link, where owner chrome is hidden. */
-export function isSharedDashboard(pathname: string): boolean {
-  return SHARED_DASHBOARD.test(pathname)
+export function isSharedPage(pathname: string): boolean {
+  return SHARED_PAGE.test(pathname)
 }
 
 /** True when the api answered that there's no session. A network error isn't one, so offline reads keep working. */

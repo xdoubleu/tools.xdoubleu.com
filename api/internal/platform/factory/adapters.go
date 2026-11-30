@@ -3,11 +3,6 @@ package factory
 import (
 	"context"
 	"errors"
-	"fmt"
-	"io"
-	"net/http"
-	"strings"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -20,6 +15,7 @@ import (
 // GitHub is everything the factory asks of the GitHub App.
 type GitHub interface {
 	InstallationToken(ctx context.Context, owner, repo string) (githubapp.Token, error)
+	Access(ctx context.Context, owner, repo string) (githubapp.Access, error)
 	PullRequest(
 		ctx context.Context,
 		owner, repo string,
@@ -53,7 +49,7 @@ type JobAccounts interface {
 func newStores(r *repositories.Repositories) services.Stores {
 	return services.Stores{
 		Tasks: r.Tasks, Repos: r.Repos, Runners: r.Runners, Jobs: r.Jobs,
-		Events: r.Events, Settings: r.Settings, Linked: r.Linked,
+		Events: r.Events, Settings: r.Settings, Linked: r.Linked, Lingering: r.Lingering,
 		Routines: r.Routines, Chats: r.Chats, CI: r.CI,
 	}
 }
@@ -89,6 +85,16 @@ func (p githubPort) InstallationToken(
 	return services.Token{Value: t.Value, ExpiresAt: t.ExpiresAt}, mapGitHubErr(err)
 }
 
+func (p githubPort) RepoAccess(
+	ctx context.Context,
+	owner, repo string,
+) (services.RepoAccess, error) {
+	a, err := p.gh.Access(ctx, owner, repo)
+	return services.RepoAccess{
+		Known: true, Covered: a.Covered, InstallURL: a.InstallURL,
+	}, err
+}
+
 func (p githubPort) PullRequest(
 	ctx context.Context,
 	owner, repo string,
@@ -98,6 +104,7 @@ func (p githubPort) PullRequest(
 	return services.PullRequestStatus{
 		State: s.State, CI: s.CI, Review: s.Review,
 		Mergeable: s.Mergeable, MergeSHA: s.MergeSHA, HeadSHA: s.HeadSHA,
+		Armed: s.Armed, RequiredCI: s.RequiredCI,
 	}, mapGitHubErr(err)
 }
 
@@ -192,41 +199,4 @@ func (p accountsPort) OwnerNames(
 	userIDs []uuid.UUID,
 ) (map[uuid.UUID]string, error) {
 	return p.accounts.OwnerNames(ctx, userIDs)
-}
-
-const (
-	// jobImageManifest is the manifest build-api stages under /downloads/.
-	jobImageManifest = "factory-job-image.txt"
-	maxManifestBytes = 1 << 10
-	// manifestTimeout bounds one manifest download.
-	manifestTimeout = 30 * time.Second
-)
-
-// manifestDigest reads the digest from the manifest served under webURL: a
-// first-party URL from config, not user input.
-func manifestDigest(webURL string, client *http.Client) services.DigestSource {
-	return func(ctx context.Context) (string, error) {
-		url := strings.TrimRight(webURL, "/") + "/downloads/" + jobImageManifest
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-		if err != nil {
-			return "", err
-		}
-		resp, err := client.Do(req)
-		if err != nil {
-			return "", err
-		}
-		defer resp.Body.Close()
-		if resp.StatusCode != http.StatusOK {
-			return "", fmt.Errorf("job image manifest: %s", resp.Status)
-		}
-		raw, err := io.ReadAll(io.LimitReader(resp.Body, maxManifestBytes))
-		if err != nil {
-			return "", err
-		}
-		release, digest, ok := strings.Cut(strings.TrimSpace(string(raw)), " ")
-		if !ok || release == "" || strings.ContainsAny(digest, " \n") || digest == "" {
-			return "", errors.New("job image manifest is malformed")
-		}
-		return digest, nil
-	}
 }

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"time"
 
 	"tools.xdoubleu.com/factory-runner/internal/runner"
 	"tools.xdoubleu.com/wardcase/session"
@@ -56,7 +57,7 @@ func newJobRunner(
 	}
 	jobs := &runner.JobRunner{
 		NoCIGrace: 0,
-		OpenChat:  nil,
+		OpenChat:  nil, DiscardChat: nil, CommitChat: nil,
 		ChatOrder: cfg.ChatOrder,
 		API:       runner.NewClient(cfg.Server, Release),
 		Token:     token,
@@ -77,14 +78,16 @@ func newJobRunner(
 			runner.NixStorePreflight(box.NixStore),
 		),
 		StopVMs:       box.StopRuns,
+		Remount:       runner.NixRemounter{Dir: box.NixStore, Exec: exec}.Remount,
 		Paused:        a.holdClaims,
 		MaxJobs:       a.maxJobs,
 		Mode:          a.mode,
-		Harness:       runner.ClaudeCode{},
+		Harness:       runner.ClaudeCode{Provider: ""},
+		HarnessFor:    a.harness,
 		ClaudeToken:   storedSecret(a.secrets, runner.SecretClaude),
 		OpenRouterKey: storedSecret(a.secrets, runner.SecretOpenRouter),
 		AuthorEmail:   cfg.BotEmail,
-		MCP:           session.JobMCPServers,
+		MCP:           deviceMCP,
 		Sessions:      runner.NewSessionAPI,
 		OnLimit:       a.onLimit,
 		Proxy: func(
@@ -151,6 +154,19 @@ func (a *app) mode() string {
 	return cfg.EffectiveMode()
 }
 
+// harness is the harness jobs run on, read each time so `config mode` takes effect
+// without a restart: OpenCode on the configured OpenRouter model, else Claude Code.
+func (a *app) harness() runner.Harness {
+	cfg, _, err := a.loadConfig()
+	if err != nil {
+		return runner.ClaudeCode{Provider: ""}
+	}
+	if cfg.EffectiveMode() == runner.ModeOpenCode {
+		return runner.OpenCode{Model: cfg.FallbackModel, Provider: ""}
+	}
+	return runner.ClaudeCode{Provider: ""}
+}
+
 // maxJobs is how many jobs run at once, read each time so the menu bar's choice
 // takes effect without a restart.
 func (a *app) maxJobs() int {
@@ -214,4 +230,15 @@ func ensureImage(ctx context.Context, cfg runner.Config, exec runner.Execer) err
 // storedSecret reads a stored credential afresh on each call.
 func storedSecret(secrets runner.SecretStore, name string) func() (string, error) {
 	return func() (string, error) { return secrets.GetSecret(name) }
+}
+
+// mcpCheckTimeout bounds the sign-in check of the device's MCP servers at job start.
+const mcpCheckTimeout = time.Minute
+
+// deviceMCP is the MCP servers a job gets: the signed-in ones marked for jobs, and
+// the names of those it must run without.
+func deviceMCP() ([]runner.MCPServer, []string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), mcpCheckTimeout)
+	defer cancel()
+	return session.JobMCPServers(ctx)
 }

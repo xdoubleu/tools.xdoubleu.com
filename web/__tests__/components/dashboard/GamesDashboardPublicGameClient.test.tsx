@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
 import { GameSchema, AchievementSchema, SteamGameResponseSchema } from '@/lib/gen/games/v1/games_pb'

@@ -4,8 +4,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-
-	"tools.xdoubleu.com/wardcase/vm"
 )
 
 // These lines are the shapes the job VM's harnesses wrote when their provider was
@@ -25,8 +23,8 @@ func TestAnUnreachableProviderIsATransientError(t *testing.T) {
 		"timeout": `{"type":"result","is_error":true,` +
 			`"result":"API Error: Request timed out.","session_id":"s1"}`,
 	} {
-		assert.True(t, vm.ClaudeCode{}.TransientError([]byte(line)), name)
-		assert.True(t, vm.OpenCode{Model: "a/b"}.TransientError([]byte(line)), name)
+		assert.True(t, zeroClaude().TransientError([]byte(line)), name)
+		assert.True(t, zeroOpenCode().TransientError([]byte(line)), name)
 	}
 }
 
@@ -43,6 +41,6 @@ func TestWorkAndLimitsAreNotTransientErrors(t *testing.T) {
 		"clean line": `{"type":"assistant","message":{"role":"assistant"},` +
 			`"session_id":"s1"}`,
 	} {
-		assert.False(t, vm.ClaudeCode{}.TransientError([]byte(line)), name)
+		assert.False(t, zeroClaude().TransientError([]byte(line)), name)
 	}
 }

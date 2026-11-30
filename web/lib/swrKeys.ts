@@ -29,6 +29,7 @@ export const swrKeys = {
   dashboardReading: (token: string) => `/dashboard/reading/${token}`,
   dashboardReadingProgress: (token: string, dateStart?: string, dateEnd?: string) =>
     ['/dashboard/reading-progress', token, dateStart, dateEnd] as const,
+  dashboardReadingSeries: (token: string) => `/dashboard/reading/${token}/series`,
   dashboardFeedsSummary: (token: string) => `/dashboard/reading/${token}/feeds-summary`,
   dashboardGames: (token: string) => `/dashboard/games/${token}`,
   dashboardGamesProgress: (token: string, dateStart?: string, dateEnd?: string) =>
@@ -56,6 +57,7 @@ export const swrKeys = {
   physicalCopy: (bookId: string) => ['/books/physical-copy', bookId] as const,
   externalBook: (provider: string, providerId: string) =>
     ['/books/external', provider, providerId] as const,
+  bookSeriesList: '/books/series-list',
   bookSeries: (name: string) => ['/books/series', name] as const,
 
   games: '/games',
@@ -116,6 +118,16 @@ export const swrKeys = {
       : ['/movies/search', query]) as readonly unknown[],
   moviesTitle: (id: string, shared = false) => `/movies/title/${id}${shared ? '/shared' : ''}`,
   moviesStats: (shared = false) => `/movies/stats${shared ? '/shared' : ''}`,
+
+  todosTasks: (view: string, projectId: string, labelId: string, today: string) =>
+    ['/todos/tasks', view, projectId, labelId, today] as const,
+  todosProjects: '/todos/projects',
+  todosLabels: '/todos/labels',
+  todosParse: (text: string, today: string) => ['/todos/parse', text, today] as const,
+
+  polls: '/polls',
+  poll: (id: string) => `/polls/${id}`,
+  sharedPoll: (token: string) => ['/polls/shared', token] as const,
 
   factoryTasks: '/factory/tasks',
   factoryRepos: '/factory/repos',

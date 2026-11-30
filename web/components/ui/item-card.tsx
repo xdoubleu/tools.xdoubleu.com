@@ -59,7 +59,7 @@ function ItemCard({
     )
   }
   return (
-    <LinkCard href={href} aria-label={ariaLabel} actions={footer} linkClassName="p-4">
+    <LinkCard href={href} aria-label={ariaLabel} actions={footer}>
       {body}
     </LinkCard>
   )

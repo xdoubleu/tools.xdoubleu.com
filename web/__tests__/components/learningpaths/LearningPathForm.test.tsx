@@ -1,4 +1,3 @@
-import React from 'react'
 import { create } from '@bufbuild/protobuf'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import LearningPathForm from '@/components/learningpaths/LearningPathForm'

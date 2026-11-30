@@ -96,6 +96,10 @@ func newEnv(t *testing.T) env {
 			installedRelease: func(string) string { return Release },
 			sign:             func(context.Context, string) error { return nil },
 			open:             func(context.Context, string) error { return nil },
+			mcpNeeding:       func() ([]string, error) { return nil, nil },
+			mcpSignIn: func(context.Context, string, func(string) error) error {
+				return nil
+			},
 		},
 		out: out, errs: errs, store: store, server: server, ran: &ran, loaded: &loaded,
 	}
@@ -525,7 +529,15 @@ func TestConfigModeSharesTheStopFlag(t *testing.T) {
 	require.Equal(t, 0, e.do("config", "mode", "claude"))
 	require.Equal(t, 0, e.do("config", "mode", "off"))
 	assert.True(t, e.app.control.Paused())
-	assert.NotEqual(t, 0, e.do("config", "mode", "opencode"))
+	require.NotEqual(t, 0, e.do("config", "mode", "opencode"), "no model yet")
+
+	require.Equal(t, 0, e.do("config", "fallback-model", "deepseek/deepseek-chat"))
+	require.Equal(t, 0, e.do("config", "mode", "opencode"))
+	assert.Equal(t, runner.ModeOpenCode, e.app.mode())
+	assert.False(t, e.app.control.Paused())
+
+	require.Equal(t, 0, e.do("config", "mode", "off"))
+	assert.True(t, e.app.control.Paused())
 	e.out.Reset()
 	require.Equal(t, 0, e.do("config", "show"))
 	assert.Contains(t, e.out.String(), "mode: off")

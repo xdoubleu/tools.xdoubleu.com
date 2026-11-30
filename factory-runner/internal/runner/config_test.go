@@ -127,7 +127,17 @@ func TestConfigModeDefaultsToOffAndRejectsUnknownValues(t *testing.T) {
 	require.NoError(t, cfg.SetMode(runner.ModeClaude))
 	assert.Equal(t, runner.ModeClaude, cfg.EffectiveMode())
 
-	require.Error(t, cfg.SetMode("opencode"))
+	require.Error(t, cfg.SetMode(runner.ModeOpenCode), "no OpenRouter model yet")
+	require.NoError(t, cfg.SetFallbackModel("deepseek/deepseek-chat"))
+	require.NoError(t, cfg.SetMode(runner.ModeOpenCode))
+	assert.Equal(t, runner.ModeOpenCode, cfg.EffectiveMode())
+	require.Error(t, cfg.SetFallbackModel(runner.ClearFallbackModel),
+		"the model OpenCode runs on cannot be cleared")
+
+	require.NoError(t, cfg.SetMode(runner.ModeClaude))
+	require.NoError(t, cfg.SetFallbackModel(runner.ClearFallbackModel))
+
+	require.Error(t, cfg.SetMode("bogus"))
 	assert.Equal(t, runner.ModeClaude, cfg.EffectiveMode())
 
 	cfg.Mode = "bogus"
@@ -202,6 +212,11 @@ func TestOnLimitDefaultsToWaitAndAcceptsOnlyKnownChoices(t *testing.T) {
 	require.NoError(t, cfg.SetFallbackModel("deepseek/deepseek-chat"))
 	require.NoError(t, cfg.SetOnLimit(runner.OnLimitFallback))
 	assert.Equal(t, runner.OnLimitFallback, cfg.EffectiveOnLimit())
+
+	require.NoError(t, cfg.SetOnLimit(runner.OnLimitRoutines))
+	assert.Equal(t, runner.OnLimitRoutines, cfg.EffectiveOnLimit())
+	require.Error(t, cfg.SetFallbackModel(runner.ClearFallbackModel))
+	require.NoError(t, cfg.SetOnLimit(runner.OnLimitFallback))
 
 	require.Error(t, cfg.SetOnLimit("never"))
 	assert.Equal(t, runner.OnLimitFallback, cfg.EffectiveOnLimit())

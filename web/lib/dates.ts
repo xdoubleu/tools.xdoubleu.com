@@ -8,6 +8,13 @@ export function today(): string {
   return new Date().toISOString().slice(0, 10)
 }
 
+/** The local calendar day as 'YYYY-MM-DD' (`today()` is the UTC day). */
+export function localToday(now: Date = new Date()): string {
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 interface Day {

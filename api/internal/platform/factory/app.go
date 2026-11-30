@@ -6,7 +6,6 @@ import (
 	"embed"
 	"errors"
 	"log/slog"
-	"net/http"
 	"sync"
 	"time"
 
@@ -46,7 +45,15 @@ type Factory struct {
 	// webhookSecret signs the GitHub App's webhook deliveries; empty turns the
 	// endpoint off.
 	webhookSecret string
-	digests       services.DigestSource
+	// alertSecret signs the alert deliveries to POST /factory/routine-trigger;
+	// empty turns the endpoint off.
+	alertSecret string
+	// botToken and botChannel are the Slack app that posts critical alerts and
+	// their progress; either empty leaves alerts to queue their job only.
+	botToken, botChannel string
+	threads              services.Threads
+	digests              services.DigestSource
+	reporterMail         services.ReporterMail
 	// chatWS is shared by the routes and the MCP tools, which both push chat events.
 	chatWSOnce sync.Once
 	chatWS     *fhttp.ChatWS
@@ -78,10 +85,22 @@ func WithSlack(webhookURL, webURL string) Option {
 }
 
 // WithImageDigestSource sets where the published job image digest is read, which
-// resumes tasks parked on the sandbox when it changes. Without it the manifest
-// under the web URL is read.
+// resumes tasks parked on the sandbox when it changes. Without it nothing is
+// parked and a sandbox block goes to Needs you.
 func WithImageDigestSource(src func(context.Context) (string, error)) Option {
 	return func(a *Factory) { a.digests = src }
+}
+
+// WithReporterMail emails the user who reported a problem once, when its task
+// moves to Done. email resolves a user's address and send queues the mail.
+// Without it nobody is told.
+func WithReporterMail(
+	email func(ctx context.Context, userID string) (string, error),
+	send func(to, subject, body string),
+) Option {
+	return func(a *Factory) {
+		a.reporterMail = services.ReporterMail{Email: email, Send: send, WebURL: ""}
+	}
 }
 
 // Option adjusts a Factory.
@@ -98,6 +117,26 @@ func WithStepUp(stepUp StepUp) Option {
 // endpoint answers 503 and only the poll moves merged tasks.
 func WithGitHubWebhookSecret(secret string) Option {
 	return func(a *Factory) { a.webhookSecret = secret }
+}
+
+// WithAlertTrigger turns on POST /factory/routine-trigger, which Grafana and
+// PostHog call with a firing rule, signed with secret. Without a secret the
+// endpoint answers 503.
+func WithAlertTrigger(secret string) Option {
+	return func(a *Factory) { a.alertSecret = secret }
+}
+
+// WithSlackBot posts through a Slack app (chat:write) to channel instead of the
+// incoming webhook, which also lets a critical alert's progress reply in its
+// thread. Either empty keeps the webhook.
+func WithSlackBot(token, channel string) Option {
+	return func(a *Factory) { a.botToken, a.botChannel = token, channel }
+}
+
+// WithThreads sets where critical alerts post and reply, in place of the Slack
+// bot; tests only.
+func WithThreads(threads services.Threads) Option {
+	return func(a *Factory) { a.threads = threads }
 }
 
 // StepUp checks a TOTP or recovery code for the signed-in user's session.
@@ -138,23 +177,37 @@ func New(
 		slackURL:      "",
 		webURL:        "",
 		webhookSecret: "",
+		alertSecret:   "",
+		botToken:      "",
+		botChannel:    "",
+		threads:       nil,
 		digests:       nil,
+		reporterMail:  services.ReporterMail{Email: nil, Send: nil, WebURL: ""},
 		chatWSOnce:    sync.Once{},
 		chatWS:        nil,
 	}
 	for _, opt := range opts {
 		opt(a)
 	}
+	bot := slack.NewBot(a.botToken, a.botChannel, logger)
+	if bot != nil && a.notifier == nil {
+		a.notifier = bot
+	}
+	a.reporterMail.WebURL = cfg.WebURL
 	a.connectSlack(logger)
+	stores := newStores(repositories.New(db))
+	stores.Tasks = services.NotifyReporters(stores.Tasks, a.reporterMail)
 	a.services = services.New(
-		newStores(repositories.New(db)), adaptAccounts(a.jobAccounts),
+		stores, adaptAccounts(a.jobAccounts),
 		adaptGitHub(a.github), a.notifier, a.webURL, cfg.Release,
 	)
-	if a.digests == nil && cfg.WebURL != "" {
-		a.digests = manifestDigest(
-			cfg.WebURL, &http.Client{Timeout: manifestTimeout})
-	}
 	a.services.Jobs.SetImageDigestSource(a.digests)
+	switch {
+	case a.threads != nil:
+		a.services.Jobs.SetThreads(a.threads)
+	case bot != nil:
+		a.services.Jobs.SetThreads(bot)
+	}
 	return a
 }
 

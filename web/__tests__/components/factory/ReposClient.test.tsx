@@ -1,4 +1,3 @@
-import React from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
 
@@ -12,7 +11,7 @@ vi.mock('@/components/factory/RepoDialog', () => ({
 
 import ReposClient from '@/components/factory/ReposClient'
 import { useFactoryRepos } from '@/hooks/useFactory'
-import { ListReposResponseSchema, RepoSchema } from '@/lib/gen/factory/v1/factory_pb'
+import { GitHubAccess, ListReposResponseSchema, RepoSchema } from '@/lib/gen/factory/v1/factory_pb'
 
 function mockRepos(value: { data?: unknown; error?: Error; isLoading?: boolean }) {
   // @ts-expect-error -- partial SWRResponse
@@ -49,6 +48,42 @@ describe('ReposClient', () => {
     expect(screen.getByText('octo/dog')).toBeInTheDocument()
     expect(screen.getByText('dev · 15 min')).toBeInTheDocument()
     expect(screen.getByRole('tablist', { name: 'Factory sections' })).toBeInTheDocument()
+  })
+
+  it('shows whether the GitHub App covers each repo, with the fix link', () => {
+    mockRepos({
+      data: create(ListReposResponseSchema, {
+        repos: [
+          create(RepoSchema, {
+            id: 'r1',
+            owner: 'octo',
+            name: 'cat',
+            githubAccess: GitHubAccess.COVERED
+          }),
+          create(RepoSchema, {
+            id: 'r2',
+            owner: 'octo',
+            name: 'dog',
+            githubAccess: GitHubAccess.NOT_COVERED,
+            githubInstallUrl: 'https://github.com/settings/installations/1'
+          }),
+          create(RepoSchema, {
+            id: 'r3',
+            owner: 'octo',
+            name: 'cow',
+            githubAccess: GitHubAccess.NOT_COVERED
+          }),
+          create(RepoSchema, { id: 'r4', owner: 'octo', name: 'owl' })
+        ]
+      })
+    })
+    render(<ReposClient />)
+    expect(screen.getAllByText('GitHub App installed')).toHaveLength(1)
+    expect(screen.getAllByText('Not installed on GitHub')).toHaveLength(2)
+    expect(screen.getByRole('link', { name: 'Add it on GitHub' })).toHaveAttribute(
+      'href',
+      'https://github.com/settings/installations/1'
+    )
   })
 
   it('shows loading, error and empty states', () => {

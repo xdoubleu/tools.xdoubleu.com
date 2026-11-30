@@ -1,5 +1,9 @@
 import { Link } from '@/components/ui/link'
-import { useSharedLibrary, useSharedBooksProgress } from '@/hooks/useDashboardShare'
+import {
+  useSharedLibrary,
+  useSharedBooksProgress,
+  useSharedSeries
+} from '@/hooks/useDashboardShare'
 import DashboardBookCard from '@/components/dashboard/DashboardBookCard'
 import ReadingDashboardLayout from '@/components/dashboard/ReadingDashboardLayout'
 import { Button } from '@/components/ui/button'
@@ -16,6 +20,7 @@ export default function ReadingDashboardPublicClient({ token }: { token: string 
     chart.start,
     chart.end
   )
+  const { data: seriesData } = useSharedSeries(token)
   const library = data?.library
   const allTimeChartData =
     progressData?.progress?.labels?.map((label: string, idx: number) => ({
@@ -32,6 +37,7 @@ export default function ReadingDashboardPublicClient({ token }: { token: string 
       library={library}
       chart={chart}
       allTimeChartData={allTimeChartData}
+      seriesStates={seriesData?.series}
       renderReadingCard={(ub) => (
         <div className="w-full sm:w-72">
           <DashboardBookCard userBook={ub} />

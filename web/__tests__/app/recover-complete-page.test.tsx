@@ -53,13 +53,11 @@ describe('RecoverCompletePage', () => {
 
     render(<RecoverCompletePage />)
 
-    fireEvent.change(await screen.findByLabelText('Passkey name'), {
-      target: { value: ' My phone ' }
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Create passkey' }))
+    expect(screen.queryByLabelText('Passkey name')).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: 'Create passkey' }))
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/'))
-    expect(register).toHaveBeenCalledWith('My phone')
+    expect(register).toHaveBeenCalledWith()
     expect(redeem).toHaveBeenCalledTimes(1)
     expect(redeem).toHaveBeenCalledWith('link-token')
   })
@@ -94,8 +92,7 @@ describe('RecoverCompletePage', () => {
 
     render(<RecoverCompletePage />)
 
-    fireEvent.change(await screen.findByLabelText('Passkey name'), { target: { value: 'Key' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Create passkey' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Create passkey' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message)
     expect(mockReplace).not.toHaveBeenCalled()

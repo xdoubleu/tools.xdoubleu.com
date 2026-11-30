@@ -14,6 +14,7 @@ const claimTimeout = 35 * time.Second
 type ClaimedJob struct {
 	ID               string `json:"id"`
 	TaskID           string `json:"taskId"`
+	RepoID           string `json:"repoId"`
 	RepoOwner        string `json:"repoOwner"`
 	RepoName         string `json:"repoName"`
 	DefaultBranch    string `json:"defaultBranch"`
@@ -32,6 +33,9 @@ type ClaimedJob struct {
 	// ChatID is set for a chat session's job: the runner bridges the session to a
 	// harness instead of running a prompt. TaskID and Prompt are then empty.
 	ChatID string `json:"chatId"`
+	// LocalBranch says Branch may exist only in a handed-off chat's clone on this
+	// Mac, which the job continues from when the branch is not on GitHub.
+	LocalBranch bool `json:"localBranch"`
 }
 
 // JobAPI is the server side of running jobs.
@@ -93,7 +97,7 @@ type JobEnd struct {
 	// the server files it as a factory-sandbox task. Empty when nothing did.
 	Blocked string
 	// WaitingOn is the tasks (T-n) the job's task depends on; the server moves it to
-	// Backlog naming them and files nothing.
+	// Waiting on them and files nothing.
 	WaitingOn []string
 	// FinishedHarness and FinishedModel name what finished the job after it
 	// continued on the fallback; empty when the first harness did.

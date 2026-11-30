@@ -15,7 +15,8 @@ type menuInfo struct {
 	// MaxJobs reads how many jobs run at once; SetMaxJobs saves the owner's choice.
 	MaxJobs    func() int
 	SetMaxJobs func(int) error
-	// Mode reads the configured mode; SetMode saves the owner's choice.
+	// Mode reads the configured mode (off, claude or opencode); SetMode saves the
+	// owner's choice.
 	Mode    func() string
 	SetMode func(string) error
 	// Repos reads the allowlist; AddRepo and RemoveRepo edit it.
@@ -26,6 +27,10 @@ type menuInfo struct {
 	// first pointing the runner at server when it is not empty.
 	Server func() string
 	Pair   func(ctx context.Context, code, server string) error
+	// MCPNeedingSignIn names the device's MCP servers jobs run without for want of a
+	// sign-in; SignInMCP runs the browser sign-in for one.
+	MCPNeedingSignIn func() []string
+	SignInMCP        func(ctx context.Context, name string) error
 }
 
 // menuFunc runs work beside the menu bar icon and returns work's error. It ends

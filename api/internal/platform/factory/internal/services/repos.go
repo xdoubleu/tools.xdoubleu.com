@@ -28,12 +28,15 @@ var (
 )
 
 type RepoService struct {
-	repo RepoStore
+	repo   RepoStore
+	github AccessSource
 }
 
 // NewRepoService is the repo rules over a store, for callers that need no other
 // service.
-func NewRepoService(repo RepoStore) *RepoService { return &RepoService{repo: repo} }
+func NewRepoService(repo RepoStore) *RepoService {
+	return &RepoService{repo: repo, github: nil}
+}
 
 // RepoInput is the editable part of a repo.
 type RepoInput struct {
@@ -124,6 +127,11 @@ func repoFrom(id uuid.UUID, in RepoInput) models.Repo {
 		CreatedAt:         time.Time{},
 		UpdatedAt:         time.Time{},
 	}
+}
+
+// Access is whether the App's installation covers repo.
+func (s *RepoService) Access(ctx context.Context, repo *models.Repo) RepoAccess {
+	return repoAccess(ctx, s.github, repo)
 }
 
 // List returns every configured repo.

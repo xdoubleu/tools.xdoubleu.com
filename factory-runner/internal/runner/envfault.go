@@ -99,6 +99,9 @@ func (r *JobRunner) holdEnv(ctx context.Context, signature string) {
 // envFault is why the breaker is open; empty when it is closed.
 func (r *JobRunner) envFault() string {
 	p := r.env.Load()
+	if f := r.remountFail.Load(); p != nil && f != nil {
+		return *p + "; " + *f
+	}
 	switch {
 	case p == nil:
 		return ""
@@ -118,10 +121,15 @@ func (r *JobRunner) envReady(ctx context.Context) bool {
 	if open && now.UnixNano()-r.envProbed.Load() < int64(envProbeEvery) {
 		return false
 	}
-	if err := r.preflight(ctx); err != nil {
+	err := r.preflight(ctx)
+	if err != nil && r.remountNix(ctx, err) {
+		err = r.preflight(ctx)
+	}
+	if err != nil {
 		r.holdPreflight(err, open, now)
 		return false
 	}
+	r.remountOK()
 	if open {
 		r.Log.Info("environment is back, claims resume")
 		r.env.Store(nil)
@@ -156,7 +164,7 @@ func NixStorePreflight(dir string) func(context.Context) error {
 	marker := filepath.Clean(dir) + ".seeded"
 	return func(context.Context) error {
 		if _, err := os.ReadDir(dir); err != nil {
-			return fmt.Errorf("nix store %s: %w", dir, err)
+			return nixStoreError{fmt.Errorf("nix store %s: %w", dir, err)}
 		}
 		_, err := os.Stat(marker)
 		seeded := err == nil
@@ -164,7 +172,7 @@ func NixStorePreflight(dir string) func(context.Context) error {
 			return nil // not seeded yet
 		}
 		if err != nil {
-			return err
+			return nixStoreError{err}
 		}
 		if !seeded {
 			_ = os.WriteFile(marker, nil, 0o600)
@@ -172,6 +180,13 @@ func NixStorePreflight(dir string) func(context.Context) error {
 		return nil
 	}
 }
+
+// nixStoreError is a store preflight failure; it matches ErrNixStore.
+type nixStoreError struct{ error }
+
+func (nixStoreError) Is(target error) bool { return target == ErrNixStore }
+
+func (f nixStoreError) Unwrap() error { return f.error }
 
 // nixStoreReadable reads the database's header and lists store/; a fresh
 // directory has neither, which comes back as os.ErrNotExist.

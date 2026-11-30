@@ -47,6 +47,11 @@ type PullRequestStatus struct {
 	MergeSHA string
 	// HeadSHA is the tip of an open pull request's branch; empty otherwise.
 	HeadSHA string
+	// Armed is whether auto-merge is on for an open pull request.
+	Armed bool
+	// RequiredCI is the state of the required check ci-pass at HeadSHA; empty when
+	// it has not been reported.
+	RequiredCI string
 }
 
 // MergedPullRequest is a merged pull request, with the title, branch and body its
@@ -68,6 +73,10 @@ type OpenPullRequest struct {
 	Title  string
 	Branch string
 	Body   string
+	// SameRepo is whether the branch lives in the repo itself, not a fork.
+	SameRepo bool
+	// Author is the login of whoever opened it.
+	Author string
 }
 
 // ErrPushNotConfigured is returned when no GitHub App is set up, so a job's work
@@ -103,9 +112,24 @@ type PullRequestSource interface {
 	Deployed(ctx context.Context, owner, repo, sha, release string) (bool, error)
 }
 
+// RepoAccess is whether the App's installation covers a repo. Known is false
+// when GitHub couldn't say, which blocks nothing.
+type RepoAccess struct {
+	Known   bool
+	Covered bool
+	// InstallURL is where the owner adds an uncovered repo to the installation.
+	InstallURL string
+}
+
+// AccessSource reports whether the App's installation covers a repo.
+type AccessSource interface {
+	RepoAccess(ctx context.Context, owner, repo string) (RepoAccess, error)
+}
+
 // GitHub is everything the factory asks of the GitHub App.
 type GitHub interface {
 	JobGitHub
+	AccessSource
 	PullRequestSource
 }
 
@@ -170,4 +194,40 @@ func pullNumber(raw string, repo *models.Repo) (int, bool) {
 func ownPullRequest(raw string, repo *models.Repo) bool {
 	_, ok := pullNumber(raw, repo)
 	return ok
+}
+
+// repoAccess is what the App can do on repo; unknown without an App or when
+// GitHub fails to answer.
+func repoAccess(ctx context.Context, gh AccessSource, repo *models.Repo) RepoAccess {
+	if gh == nil {
+		return RepoAccess{Known: false, Covered: false, InstallURL: ""}
+	}
+	access, err := gh.RepoAccess(ctx, repo.Owner, repo.Name)
+	if err != nil {
+		return RepoAccess{Known: false, Covered: false, InstallURL: ""}
+	}
+	access.Known = true
+	return access
+}
+
+// notCoveredReason is why no job runs on repo while the App can't push to it;
+// empty when the repo is covered or that isn't known.
+func notCoveredReason(access RepoAccess, repo *models.Repo) string {
+	if !access.Known || access.Covered {
+		return ""
+	}
+	reason := "the GitHub App isn't installed on " + repo.Owner + "/" + repo.Name +
+		", so a job could not push its work."
+	if access.InstallURL != "" {
+		reason += " Add the repo to the installation: " + access.InstallURL
+	}
+	return reason
+}
+
+// requireCovered refuses to queue a job the App could not publish.
+func (s *JobService) requireCovered(ctx context.Context, repo *models.Repo) error {
+	if reason := notCoveredReason(repoAccess(ctx, s.github, repo), repo); reason != "" {
+		return conflict("not run: " + reason)
+	}
+	return nil
 }
