@@ -4,6 +4,7 @@ import {
   LibraryResponseSchema,
   SeriesState,
   SeriesSummarySchema,
+  NextSeriesVolumeSchema,
   type GetSeriesResponse
 } from '@/lib/gen/books/v1/library_pb'
 import {
@@ -100,8 +101,8 @@ describe('inProgressSeries', () => {
   })
 
   it('labels the next volume', () => {
-    expect(nextVolumeLabel({ position: 4, title: 'Mort' } as never)).toBe('#4 Mort')
-    expect(nextVolumeLabel({ title: 'Mort' } as never)).toBe('Mort')
+    expect(nextVolumeLabel(create(NextSeriesVolumeSchema, { position: 4, title: 'Mort' }))).toBe('#4 Mort')
+    expect(nextVolumeLabel(create(NextSeriesVolumeSchema, { title: 'Mort' }))).toBe('Mort')
   })
 })
 
