@@ -332,7 +332,8 @@ func TestListChatsReturnsTheNewestFirst(t *testing.T) {
 	second := e.startChat(t)
 	// ListChats orders by created_at; two starts can share a timestamp.
 	_, err := testDB.Exec(context.Background(),
-		`UPDATE factory.chat_sessions SET created_at = now() - interval '1 minute' WHERE id = $1`,
+		`UPDATE factory.chat_sessions SET created_at = now() - interval '1 minute'
+		WHERE id = $1`,
 		first.GetId())
 	require.NoError(t, err)
 	_, err = e.client.StopChat(
