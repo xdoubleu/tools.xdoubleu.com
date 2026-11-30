@@ -112,9 +112,6 @@ export default defineConfig(({ mode }) => {
         ],
         exclude: ['lib/gen/**', '**/*.d.ts', 'src/main.tsx'],
         reporter: ['text', 'lcov'],
-        // A job sandbox mounts coverage/ as tmpfs, which can't be removed;
-        // the reporters overwrite their own files, so cleaning is not needed.
-        clean: false,
         // Ratchet: just below current coverage; raise as it improves.
         thresholds: { statements: 94, branches: 89, functions: 93, lines: 95 }
       }
