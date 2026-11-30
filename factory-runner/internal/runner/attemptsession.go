@@ -68,7 +68,8 @@ func (l *jobLoop) exec(
 }
 
 // sessionRequest is one run on the job's clone. A usage limit falls back only on
-// the owner's choice, and never for a Reply, which waits for the limit to lift.
+// the owner's choice (every job, or routines only), and never for a Reply, which
+// waits for the limit to lift.
 func (l *jobLoop) sessionRequest(prompt string) session.Request {
 	env := make(map[string]string, len(l.launch.env))
 	for k, v := range l.launch.env {
@@ -84,12 +85,17 @@ func (l *jobLoop) sessionRequest(prompt string) session.Request {
 		},
 	}
 	if l.r.OnLimit != nil && l.job.ResumeSessionID == "" {
-		if policy, model := l.r.OnLimit(); policy == OnLimitFallback && model != "" {
+		if policy, model := l.r.OnLimit(); l.fallsBack(policy) && model != "" {
 			req.Overflow, req.Fallback = session.OverflowAuto, session.OpenCode
 			req.OpenCodeModel = model
 		}
 	}
 	return req
+}
+
+// fallsBack is whether the on-limit policy lets this job fall back.
+func (l *jobLoop) fallsBack(policy string) bool {
+	return policy == OnLimitFallback || (policy == OnLimitRoutines && l.job.Routine != "")
 }
 
 // board is the job's own board account, or nil for a job without one.

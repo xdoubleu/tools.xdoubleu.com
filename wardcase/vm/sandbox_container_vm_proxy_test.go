@@ -28,9 +28,11 @@ func TestRealVMReachesOnlyTheProxyAndTheProxyAddsTheKey(t *testing.T) {
 	}))
 	defer up.Close()
 	proxy, err := vm.NewEgressProxy(vm.EgressConfig{
-		Server: "", MCPToken: nil, Transport: nil, Anthropic: up.URL,
-		OpenRouterKey: func() (string, error) { return "real-key", nil },
-		OpenRouter:    up.URL + "/api", Log: nil,
+		Server: "", MCPToken: nil, Transport: nil, Log: nil,
+		Providers: []vm.ProviderRoute{{
+			Name: "openrouter", Kind: vm.ProviderOpenAICompatible, URL: up.URL + "/api",
+			Key: func() (string, error) { return "real-key", nil }, KeyHeader: "",
+		}},
 	})
 	require.NoError(t, err)
 
@@ -49,7 +51,7 @@ func TestRealVMReachesOnlyTheProxyAndTheProxyAddsTheKey(t *testing.T) {
 	}
 	script := `
 curl -sS -m 8 -X POST -H 'Authorization: Bearer replaced-by-the-host-proxy' \
-  -d '{}' "$WARDCASE_PROXY/openrouter/v1/chat/completions"; echo
+  -d '{}' "$WARDCASE_PROXY/provider-openrouter/v1/chat/completions"; echo
 curl -sS -m 8 -o /dev/null -w 'other=%{http_code}\n' "$WARDCASE_PROXY/other"
 curl -sS -m 4 -o /dev/null https://example.com && echo NET=leak || echo NET=blocked
 curl -sS -m 4 -o /dev/null http://1.1.1.1 && echo NET=leak || echo NET=blocked

@@ -9,3 +9,4 @@ stryker.log
 public/*.png
 public/icons/*.png
 *.tsbuildinfo
+public/icons/artwork.json

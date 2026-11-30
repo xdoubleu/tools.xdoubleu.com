@@ -75,6 +75,15 @@ const (
 	LibraryServiceGetBookContentProcedure = "/books.v1.LibraryService/GetBookContent"
 	// LibraryServiceGetSeriesProcedure is the procedure name of the LibraryService's GetSeries RPC.
 	LibraryServiceGetSeriesProcedure = "/books.v1.LibraryService/GetSeries"
+	// LibraryServiceListSeriesProcedure is the procedure name of the LibraryService's ListSeries RPC.
+	LibraryServiceListSeriesProcedure = "/books.v1.LibraryService/ListSeries"
+	// LibraryServiceAddSeriesProcedure is the procedure name of the LibraryService's AddSeries RPC.
+	LibraryServiceAddSeriesProcedure = "/books.v1.LibraryService/AddSeries"
+	// LibraryServiceDropSeriesProcedure is the procedure name of the LibraryService's DropSeries RPC.
+	LibraryServiceDropSeriesProcedure = "/books.v1.LibraryService/DropSeries"
+	// LibraryServiceUndoDropSeriesProcedure is the procedure name of the LibraryService's
+	// UndoDropSeries RPC.
+	LibraryServiceUndoDropSeriesProcedure = "/books.v1.LibraryService/UndoDropSeries"
 	// LibraryServiceCreateShelfProcedure is the procedure name of the LibraryService's CreateShelf RPC.
 	LibraryServiceCreateShelfProcedure = "/books.v1.LibraryService/CreateShelf"
 	// LibraryServiceRenameShelfProcedure is the procedure name of the LibraryService's RenameShelf RPC.
@@ -221,6 +230,34 @@ var (
 			Procedure:  LibraryServiceGetSeriesProcedure,
 		}
 	})
+	libraryServiceListSeriesSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_books_v1_library_proto.Services().ByName("LibraryService").Methods().ByName("ListSeries"),
+			Procedure:  LibraryServiceListSeriesProcedure,
+		}
+	})
+	libraryServiceAddSeriesSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_books_v1_library_proto.Services().ByName("LibraryService").Methods().ByName("AddSeries"),
+			Procedure:  LibraryServiceAddSeriesProcedure,
+		}
+	})
+	libraryServiceDropSeriesSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_books_v1_library_proto.Services().ByName("LibraryService").Methods().ByName("DropSeries"),
+			Procedure:  LibraryServiceDropSeriesProcedure,
+		}
+	})
+	libraryServiceUndoDropSeriesSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_books_v1_library_proto.Services().ByName("LibraryService").Methods().ByName("UndoDropSeries"),
+			Procedure:  LibraryServiceUndoDropSeriesProcedure,
+		}
+	})
 	libraryServiceCreateShelfSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -279,6 +316,10 @@ type LibraryServiceClient interface {
 	UpdatePhysicalCopy(context.Context, *v1.UpdatePhysicalCopyRequest) (*v1.UpdatePhysicalCopyResponse, error)
 	GetBookContent(context.Context, *v1.GetBookContentRequest) (*v1.GetBookContentResponse, error)
 	GetSeries(context.Context, *v1.GetSeriesRequest) (*v1.GetSeriesResponse, error)
+	ListSeries(context.Context, *v1.ListSeriesRequest) (*v1.ListSeriesResponse, error)
+	AddSeries(context.Context, *v1.AddSeriesRequest) (*v1.AddSeriesResponse, error)
+	DropSeries(context.Context, *v1.DropSeriesRequest) (*v1.DropSeriesResponse, error)
+	UndoDropSeries(context.Context, *v1.UndoDropSeriesRequest) (*v1.UndoDropSeriesResponse, error)
 	CreateShelf(context.Context, *v1.CreateShelfRequest) (*v1.CreateShelfResponse, error)
 	RenameShelf(context.Context, *v1.RenameShelfRequest) (*v1.RenameShelfResponse, error)
 	DeleteShelf(context.Context, *v1.DeleteShelfRequest) (*v1.DeleteShelfResponse, error)
@@ -313,6 +354,10 @@ type LibraryServiceHandler interface {
 	UpdatePhysicalCopy(context.Context, *v1.UpdatePhysicalCopyRequest) (*v1.UpdatePhysicalCopyResponse, error)
 	GetBookContent(context.Context, *v1.GetBookContentRequest) (*v1.GetBookContentResponse, error)
 	GetSeries(context.Context, *v1.GetSeriesRequest) (*v1.GetSeriesResponse, error)
+	ListSeries(context.Context, *v1.ListSeriesRequest) (*v1.ListSeriesResponse, error)
+	AddSeries(context.Context, *v1.AddSeriesRequest) (*v1.AddSeriesResponse, error)
+	DropSeries(context.Context, *v1.DropSeriesRequest) (*v1.DropSeriesResponse, error)
+	UndoDropSeries(context.Context, *v1.UndoDropSeriesRequest) (*v1.UndoDropSeriesResponse, error)
 	CreateShelf(context.Context, *v1.CreateShelfRequest) (*v1.CreateShelfResponse, error)
 	RenameShelf(context.Context, *v1.RenameShelfRequest) (*v1.RenameShelfResponse, error)
 	DeleteShelf(context.Context, *v1.DeleteShelfRequest) (*v1.DeleteShelfResponse, error)
@@ -344,6 +389,10 @@ func RegisterLibraryServiceHandler(server *connect.Server, svc LibraryServiceHan
 		connect.Method{Spec: libraryServiceUpdatePhysicalCopySpec(), Handler: adapter.updatePhysicalCopy},
 		connect.Method{Spec: libraryServiceGetBookContentSpec(), Handler: adapter.getBookContent},
 		connect.Method{Spec: libraryServiceGetSeriesSpec(), Handler: adapter.getSeries},
+		connect.Method{Spec: libraryServiceListSeriesSpec(), Handler: adapter.listSeries},
+		connect.Method{Spec: libraryServiceAddSeriesSpec(), Handler: adapter.addSeries},
+		connect.Method{Spec: libraryServiceDropSeriesSpec(), Handler: adapter.dropSeries},
+		connect.Method{Spec: libraryServiceUndoDropSeriesSpec(), Handler: adapter.undoDropSeries},
 		connect.Method{Spec: libraryServiceCreateShelfSpec(), Handler: adapter.createShelf},
 		connect.Method{Spec: libraryServiceRenameShelfSpec(), Handler: adapter.renameShelf},
 		connect.Method{Spec: libraryServiceDeleteShelfSpec(), Handler: adapter.deleteShelf},
@@ -429,6 +478,22 @@ func (UnimplementedLibraryServiceHandler) GetBookContent(context.Context, *v1.Ge
 
 func (UnimplementedLibraryServiceHandler) GetSeries(context.Context, *v1.GetSeriesRequest) (*v1.GetSeriesResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "books.v1.LibraryService.GetSeries is not implemented")
+}
+
+func (UnimplementedLibraryServiceHandler) ListSeries(context.Context, *v1.ListSeriesRequest) (*v1.ListSeriesResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "books.v1.LibraryService.ListSeries is not implemented")
+}
+
+func (UnimplementedLibraryServiceHandler) AddSeries(context.Context, *v1.AddSeriesRequest) (*v1.AddSeriesResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "books.v1.LibraryService.AddSeries is not implemented")
+}
+
+func (UnimplementedLibraryServiceHandler) DropSeries(context.Context, *v1.DropSeriesRequest) (*v1.DropSeriesResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "books.v1.LibraryService.DropSeries is not implemented")
+}
+
+func (UnimplementedLibraryServiceHandler) UndoDropSeries(context.Context, *v1.UndoDropSeriesRequest) (*v1.UndoDropSeriesResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "books.v1.LibraryService.UndoDropSeries is not implemented")
 }
 
 func (UnimplementedLibraryServiceHandler) CreateShelf(context.Context, *v1.CreateShelfRequest) (*v1.CreateShelfResponse, error) {
@@ -602,6 +667,38 @@ func (c *libraryServiceClient) GetBookContent(ctx context.Context, req *v1.GetBo
 func (c *libraryServiceClient) GetSeries(ctx context.Context, req *v1.GetSeriesRequest) (*v1.GetSeriesResponse, error) {
 	var res v1.GetSeriesResponse
 	if err := c.client.CallUnary(ctx, libraryServiceGetSeriesSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *libraryServiceClient) ListSeries(ctx context.Context, req *v1.ListSeriesRequest) (*v1.ListSeriesResponse, error) {
+	var res v1.ListSeriesResponse
+	if err := c.client.CallUnary(ctx, libraryServiceListSeriesSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *libraryServiceClient) AddSeries(ctx context.Context, req *v1.AddSeriesRequest) (*v1.AddSeriesResponse, error) {
+	var res v1.AddSeriesResponse
+	if err := c.client.CallUnary(ctx, libraryServiceAddSeriesSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *libraryServiceClient) DropSeries(ctx context.Context, req *v1.DropSeriesRequest) (*v1.DropSeriesResponse, error) {
+	var res v1.DropSeriesResponse
+	if err := c.client.CallUnary(ctx, libraryServiceDropSeriesSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *libraryServiceClient) UndoDropSeries(ctx context.Context, req *v1.UndoDropSeriesRequest) (*v1.UndoDropSeriesResponse, error) {
+	var res v1.UndoDropSeriesResponse
+	if err := c.client.CallUnary(ctx, libraryServiceUndoDropSeriesSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -871,6 +968,54 @@ func (h libraryServiceHandler) getSeries(ctx context.Context, _ connect.Spec, st
 		return err
 	}
 	res, err := h.svc.GetSeries(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h libraryServiceHandler) listSeries(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListSeriesRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListSeries(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h libraryServiceHandler) addSeries(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AddSeriesRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.AddSeries(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h libraryServiceHandler) dropSeries(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.DropSeriesRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.DropSeries(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h libraryServiceHandler) undoDropSeries(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.UndoDropSeriesRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UndoDropSeries(ctx, &req)
 	if err != nil {
 		return err
 	}

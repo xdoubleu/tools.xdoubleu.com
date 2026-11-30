@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"sync/atomic"
 	"time"
 )
 
@@ -62,12 +63,18 @@ type Client struct {
 	conn        *Conn
 	authMethods []string
 	onEvent     func(Event)
+	canLoad     bool
+	canResume   bool
+	replaying   atomic.Bool
 }
 
 // NewClient talks to an agent whose stdout is r and stdin is w. Call Serve, then
 // Initialize.
 func NewClient(r io.Reader, w io.Writer, onEvent func(Event)) *Client {
-	c := &Client{conn: nil, authMethods: nil, onEvent: onEvent}
+	c := &Client{
+		conn: nil, authMethods: nil, onEvent: onEvent, canLoad: false, canResume: false,
+		replaying: atomic.Bool{},
+	}
 	c.conn = NewConn(r, w, c.handle)
 	return c
 }
@@ -79,7 +86,7 @@ func (c *Client) Serve(ctx context.Context) error { return c.conn.Serve(ctx) }
 func (c *Client) Done() <-chan struct{} { return c.conn.Done() }
 
 func (c *Client) emit(e Event) {
-	if c.onEvent != nil {
+	if c.onEvent != nil && !c.replaying.Load() {
 		c.onEvent(e)
 	}
 }
@@ -148,6 +155,12 @@ func (c *Client) Initialize(ctx context.Context) error {
 		AuthMethods     []struct {
 			ID string `json:"id"`
 		} `json:"authMethods"`
+		AgentCapabilities struct {
+			LoadSession         bool `json:"loadSession"`
+			SessionCapabilities struct {
+				Resume *json.RawMessage `json:"resume"`
+			} `json:"sessionCapabilities"`
+		} `json:"agentCapabilities"`
 	}
 	err := c.conn.Call(ctx, MethodInitialize, map[string]any{
 		KeyProtocolVersion:   ProtocolVersion,
@@ -160,6 +173,8 @@ func (c *Client) Initialize(ctx context.Context) error {
 	if res.ProtocolVersion != ProtocolVersion {
 		return errors.New("the agent speaks a different ACP version")
 	}
+	c.canLoad = res.AgentCapabilities.LoadSession
+	c.canResume = res.AgentCapabilities.SessionCapabilities.Resume != nil
 	for _, m := range res.AuthMethods {
 		c.authMethods = append(c.authMethods, m.ID)
 	}
@@ -201,6 +216,40 @@ func (c *Client) NewSession(ctx context.Context, cwd string) (string, error) {
 		return "", errors.New("the agent returned no session id")
 	}
 	return res.SessionID, nil
+}
+
+// CanLoad says the agent advertised session/load at initialize, CanResume that it
+// advertised session/resume.
+func (c *Client) CanLoad() bool { return c.canLoad }
+
+// CanResume: see CanLoad.
+func (c *Client) CanResume() bool { return c.canResume }
+
+// LoadSession reopens the agent's session id in cwd. The agent replays the
+// conversation as updates, which are not emitted: the caller has them already.
+func (c *Client) LoadSession(ctx context.Context, sessionID, cwd string) error {
+	c.replaying.Store(true)
+	defer c.replaying.Store(false)
+	return c.reopen(ctx, MethodSessionLoad, sessionID, cwd)
+}
+
+// ResumeSession reopens the agent's session id in cwd without a replay.
+func (c *Client) ResumeSession(ctx context.Context, sessionID, cwd string) error {
+	return c.reopen(ctx, MethodSessionResume, sessionID, cwd)
+}
+
+func (c *Client) reopen(ctx context.Context, method, sessionID, cwd string) error {
+	params := map[string]any{
+		KeySessionID: sessionID, "cwd": cwd, "mcpServers": []any{},
+	}
+	err := c.conn.Call(ctx, method, params, nil)
+	var rpc *RPCError
+	if errors.As(err, &rpc) && rpc.Code == codeAuthRequired {
+		if err = c.authenticate(ctx); err == nil {
+			err = c.conn.Call(ctx, method, params, nil)
+		}
+	}
+	return err
 }
 
 // Prompt sends text and returns the stop reason once the agent's turn ends; its

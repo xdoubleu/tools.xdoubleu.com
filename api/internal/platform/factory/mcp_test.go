@@ -131,8 +131,24 @@ func TestAgentSeesTheBoardTools(t *testing.T) {
 		"factory_create_task", "factory_comment_task", "factory_move_task",
 		"factory_update_task", "factory_move_tasks", "factory_list_routines",
 		"factory_set_routine", "factory_run_routine", "factory_delete_routine",
-		"factory_chat_ask",
+		"factory_chat_ask", "factory_job_alert", "factory_job_progress", "factory_job_stats",
 	}, names)
+}
+
+func TestAgentNamesTheRepoByItsRemote(t *testing.T) {
+	browserClient(t)
+	session := mcpSessionAs(t, asUser(models.RoleAgent))
+
+	created, err := callTool(t, session, "factory_create_task", map[string]any{
+		"repo_id": "XDoubleu/tools.xdoubleu.com", "title": "by remote",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, seededRepoID(t), str(t, created, "task", "repoId"))
+
+	_, err = callTool(t, session, "factory_create_task", map[string]any{
+		"repo_id": "xdoubleu/unknown", "title": "x",
+	})
+	assert.Error(t, err)
 }
 
 func TestAgentUpdatesATaskKeepingWhatItLeavesOut(t *testing.T) {

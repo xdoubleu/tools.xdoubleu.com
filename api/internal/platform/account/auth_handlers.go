@@ -192,7 +192,7 @@ func (h *authConnectHandler) UpdatePassword(
 	if err = h.app.Auth.UpdatePassword(
 		ctx, accessToken.Value, req.CurrentPassword, req.NewPassword,
 	); err != nil {
-		return nil, connect.NewError(AuthErrorCode(err), err.Error()).WithCause(err)
+		return nil, passkeyError(err)
 	}
 
 	return &authv1.UpdatePasswordResponse{}, nil

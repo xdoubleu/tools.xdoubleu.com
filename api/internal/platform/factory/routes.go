@@ -24,6 +24,11 @@ func (a *Factory) Routes(prefix string, mux *http.ServeMux) {
 	webhook := &fhttp.Webhook{
 		Jobs: a.services.Jobs, Logger: a.Logger, Secret: a.webhookSecret,
 	}
+	trigger := &fhttp.RoutineTrigger{
+		Jobs: a.services.Jobs, Logger: a.Logger, Secret: a.alertSecret,
+	}
+	// Grafana and PostHog sign their deliveries (RoutineTrigger checks it).
+	mux.HandleFunc("POST /"+prefix+"/routine-trigger", trigger.Handle)
 	// GitHub signs its deliveries (Webhook checks it), so no cookie gate.
 	mux.HandleFunc("POST /"+prefix+"/github-webhook", webhook.Handle)
 	// The browser's socket is cookie-gated like the RPCs; the runner's carries its
@@ -39,6 +44,10 @@ func (a *Factory) Routes(prefix string, mux *http.ServeMux) {
 		},
 		func(s *connectv2.Server) { fconnect.RegisterAdmin(s, deps) },
 	)
+	// Reports are open to every signed-in user, so only sign-in gates them.
+	iapp.MountConnect(mux, a.Logger, a.Auth.Access, func(s *connectv2.Server) {
+		fconnect.RegisterUser(s, deps)
+	})
 	// The runner authenticates itself (pairing code, device token), so this
 	// mount has no cookie gate.
 	iapp.MountConnect(mux, a.Logger, nil, func(s *connectv2.Server) {

@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const mockUpdateProgress = vi.fn()
@@ -35,6 +34,7 @@ vi.mock('@/components/dashboard/DashboardShareButton', () => {
   }
 })
 
+vi.mock('@/hooks/useSeriesList', () => ({ useSeriesList: () => ({ data: undefined }) }))
 vi.mock('swr', () => ({ mutate: vi.fn() }))
 vi.mock('@/hooks/usePhysicalCopy', () => ({
   usePhysicalCopy: () => ({ data: undefined }),
@@ -116,7 +116,7 @@ describe('ReadingDashboard', () => {
   it('links reading cards to the book detail page', () => {
     mockLibrary()
     const { container } = render(<ReadingDashboard />)
-    expect(container.querySelector('a[href="/books/1"]')).toBeInTheDocument()
+    expect(container.querySelector('a[href^="/books/1?from="]')).toBeInTheDocument()
   })
 
   it('links a Continue reading button straight to the reader', () => {
@@ -126,7 +126,7 @@ describe('ReadingDashboard', () => {
       'href',
       '/books/1/read'
     )
-    expect(container.querySelector('a[href="/books/1"]')).not.toContainElement(
+    expect(container.querySelector('a[href^="/books/1?from="]')).not.toContainElement(
       screen.getByRole('link', { name: 'Continue reading' })
     )
   })
@@ -143,7 +143,7 @@ describe('ReadingDashboard', () => {
     const { container } = render(<ReadingDashboard />)
 
     const update = screen.getByRole('button', { name: /Update progress/ })
-    expect(container.querySelector('a[href="/books/1"]')).not.toContainElement(update)
+    expect(container.querySelector('a[href^="/books/1?from="]')).not.toContainElement(update)
     fireEvent.click(update)
     expect(await screen.findByLabelText('Current page')).toBeInTheDocument()
   })

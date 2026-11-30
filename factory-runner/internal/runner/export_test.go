@@ -132,3 +132,6 @@ func EnvironmentFailure(text string, setupOnly bool) string {
 func SystemFilesWith(sysctl func(string) (uint32, error)) (uint32, uint32, error) {
 	return systemFiles(sysctl)
 }
+
+// NixStoreFault wraps err as the store preflight does.
+func NixStoreFault(err error) error { return nixStoreError{err} }

@@ -7,6 +7,7 @@ const clientMocks = {
   createDashboardShare: vi.fn().mockResolvedValue({ share: { token: 'tok' } }),
   deleteDashboardShare: vi.fn().mockResolvedValue({}),
   getSharedLibrary: vi.fn().mockResolvedValue({}),
+  getSharedSeries: vi.fn().mockResolvedValue({}),
   getSharedBooksProgress: vi.fn().mockResolvedValue({}),
   getSharedFeedsSummary: vi.fn().mockResolvedValue({}),
   getSharedSteam: vi.fn().mockResolvedValue({}),
@@ -31,6 +32,7 @@ import {
   useDeleteDashboardShare,
   useSharedLibrary,
   useSharedBooksProgress,
+  useSharedSeries,
   useSharedFeedsSummary,
   useSharedSteam,
   useSharedSteamProgress,
@@ -96,6 +98,19 @@ describe('useDashboardShare hooks', () => {
       dateStart: '2026-01-01',
       dateEnd: '2026-02-01'
     })
+  })
+
+  it('useSharedSeries keys by token and passes it to the RPC', async () => {
+    renderHook(() => useSharedSeries('tok-1'))
+    const [key, fetcher] = mockUseSWR.mock.calls[0]!
+    expect(key).toBe('/dashboard/reading/tok-1/series')
+    await fetcher!()
+    expect(clientMocks.getSharedSeries).toHaveBeenCalledWith({ token: 'tok-1' })
+  })
+
+  it('useSharedSeries is disabled without a token', () => {
+    renderHook(() => useSharedSeries(''))
+    expect(mockUseSWR.mock.calls[0]![0]).toBeNull()
   })
 
   it('useSharedFeedsSummary keys by token and passes it to the RPC', async () => {

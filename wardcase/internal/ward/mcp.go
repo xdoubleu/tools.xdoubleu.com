@@ -40,11 +40,17 @@ func LoginMCP(
 	if !ok {
 		return fmt.Errorf("no [[mcp]] named %q in the config", name)
 	}
+	return signInServer(ctx, store, l, server)
+}
+
+func signInServer(
+	ctx context.Context, store Secrets, l MCPLogin, server MCPConfig,
+) error {
 	creds, err := l.Login(ctx, server)
 	if err != nil {
 		return err
 	}
-	return SaveMCP(store, name, creds)
+	return SaveMCP(store, server.Name, creds)
 }
 
 // LogoutMCP removes a server's stored sign-in.
@@ -120,10 +126,51 @@ func (m *mcpToken) Reject() {
 	m.tok = nil
 }
 
+// signInGone says err is the authorization server refusing the stored sign-in for
+// good (a revoked or expired refresh token), not a network failure.
+func signInGone(err error) bool {
+	var re *oauth2.RetrieveError
+	if !errors.As(err, &re) {
+		return false
+	}
+	switch re.ErrorCode {
+	case "invalid_grant", "invalid_client", "unauthorized_client":
+		return true
+	}
+	return re.Response != nil && re.Response.StatusCode == http.StatusUnauthorized
+}
+
+// mcpRoute is the proxy route for a server if it is signed in. A stored sign-in the
+// authorization server refuses is dropped, so the server counts as not signed in; a
+// network failure keeps the route, and the proxy retries on use.
+func mcpRoute(
+	ctx context.Context, hc *http.Client, store Secrets, server MCPConfig,
+) (vm.MCPServer, bool, error) {
+	var none vm.MCPServer
+	creds, ok, err := loadMCP(store, server.Name)
+	if err != nil {
+		return none, false, fmt.Errorf("mcp %s: %w", server.Name, err)
+	}
+	if !ok {
+		return none, false, nil
+	}
+	tok := &mcpToken{
+		hc: hc, name: server.Name, store: store, creds: creds,
+		mu: sync.Mutex{}, tok: nil,
+	}
+	if _, err = tok.Token(ctx); err != nil && signInGone(err) {
+		return none, false, LogoutMCP(store, server.Name)
+	}
+	return vm.MCPServer{
+		Name: server.Name, URL: server.URL, Token: tok.Token, Rejected: tok.Reject,
+	}, true, nil
+}
+
 // MCPServers is the proxy routes for the given servers that are signed in, and the
-// names of the ones that are not. Headless runs get only servers with jobs set.
+// names of the ones that are not, or whose sign-in the server no longer accepts.
+// Headless runs get only servers with jobs set.
 func MCPServers(
-	configured []MCPConfig, store Secrets, headless bool,
+	ctx context.Context, configured []MCPConfig, store Secrets, headless bool,
 ) ([]vm.MCPServer, []string, error) {
 	var servers []vm.MCPServer
 	var missing []string
@@ -132,23 +179,80 @@ func MCPServers(
 		if headless && !server.Jobs {
 			continue
 		}
-		creds, ok, loadErr := loadMCP(store, server.Name)
-		if loadErr != nil {
-			return nil, nil, fmt.Errorf("mcp %s: %w", server.Name, loadErr)
+		route, ok, err := mcpRoute(ctx, hc, store, server)
+		if err != nil {
+			return nil, nil, err
 		}
-		if !ok {
+		if ok {
+			servers = append(servers, route)
+		} else {
 			missing = append(missing, server.Name)
-			continue
 		}
-		tok := &mcpToken{
-			hc: hc, name: server.Name, store: store, creds: creds,
-			mu: sync.Mutex{}, tok: nil,
-		}
-		servers = append(servers, vm.MCPServer{
-			Name: server.Name, URL: server.URL, Token: tok.Token, Rejected: tok.Reject,
-		})
 	}
 	return servers, missing, nil
+}
+
+// MCPNeedingSignIn names the servers (jobs-marked ones only, if headless) with no
+// stored sign-in. It reads the keychain only, so a sign-in the server has since
+// revoked shows once a run finds it out.
+func MCPNeedingSignIn(
+	configured []MCPConfig, store Secrets, headless bool,
+) ([]string, error) {
+	var names []string
+	for _, server := range configured {
+		if headless && !server.Jobs {
+			continue
+		}
+		ok, err := MCPSignedIn(store, server.Name)
+		if err != nil {
+			return nil, fmt.Errorf("mcp %s: %w", server.Name, err)
+		}
+		if !ok {
+			names = append(names, server.Name)
+		}
+	}
+	return names, nil
+}
+
+// signIn runs the sign-in flow for each server in turn, in the browser, before the
+// VM starts. A server whose sign-in fails or is cancelled is skipped for the session
+// with a note and not asked again; only the user's own interrupt stops the run.
+func (r *Runner) signIn(
+	ctx context.Context, store Secrets, servers []MCPConfig,
+) ([]vm.MCPServer, []string, error) {
+	var got []vm.MCPServer
+	var skipped []string
+	hc := &http.Client{Timeout: oauthTimeout}
+	for _, server := range servers {
+		if r.declined[server.Name] {
+			skipped = append(skipped, server.Name)
+			continue
+		}
+		fmt.Fprintf(r.Notes, "wardcase: MCP server %s needs a sign-in\n", server.Name)
+		err := signInServer(ctx, store, *r.MCPLogin, server)
+		if err == nil {
+			var route vm.MCPServer
+			var ok bool
+			if route, ok, err = mcpRoute(ctx, hc, store, server); ok {
+				got = append(got, route)
+				continue
+			}
+			if err == nil {
+				err = errors.New("the server did not accept the new sign-in")
+			}
+		}
+		if ctx.Err() != nil {
+			return nil, nil, fmt.Errorf("sign in to %s: %w", server.Name, ctx.Err())
+		}
+		if r.declined == nil {
+			r.declined = map[string]bool{}
+		}
+		r.declined[server.Name] = true
+		skipped = append(skipped, server.Name)
+		fmt.Fprintf(r.Notes, "wardcase: skipping MCP server %s for this session: %v\n",
+			server.Name, err)
+	}
+	return got, skipped, nil
 }
 
 // addMCP puts the configured, signed-in servers on the proxy and tells the VM their
@@ -166,9 +270,22 @@ func (r *Runner) addMCP(
 		fmt.Fprintf(r.Notes, "wardcase: the repo lists MCP server %s, which the device "+
 			"does not configure\n", name)
 	}
-	servers, missing, err := MCPServers(allowed, r.Secrets, headless)
+	servers, missing, err := MCPServers(ctx, allowed, r.Secrets, headless)
 	if err != nil {
 		return err
+	}
+	if !headless && r.MCPLogin != nil && len(missing) > 0 {
+		var signedIn []vm.MCPServer
+		pending := make([]MCPConfig, 0, len(missing))
+		for _, s := range allowed {
+			if slices.Contains(missing, s.Name) {
+				pending = append(pending, s)
+			}
+		}
+		if signedIn, missing, err = r.signIn(ctx, r.Secrets, pending); err != nil {
+			return err
+		}
+		servers = append(servers, signedIn...)
 	}
 	egress.MCPServers = servers
 	names := make([]string, 0, len(servers))

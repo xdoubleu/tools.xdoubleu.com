@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import AddManualBookDialog from '@/components/books/AddManualBookDialog'
 import { useLibrary } from '@/hooks/useBooks'

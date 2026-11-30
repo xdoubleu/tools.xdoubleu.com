@@ -385,9 +385,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
-          ruby-version: "4.0.9"
+          ruby-version: "4.0.10"
           bundler-cache: true
 
       # Not webfactory/ssh-agent: it breaks on a secret missing its trailing
@@ -498,6 +498,9 @@ jobs:
           FACTORY_GITHUB_APP_PRIVATE_KEY: ${{ secrets.FACTORY_GITHUB_APP_PRIVATE_KEY }}
           FACTORY_GITHUB_WEBHOOK_SECRET: ${{ secrets.FACTORY_GITHUB_WEBHOOK_SECRET }}
           FACTORY_SLACK_WEBHOOK_URL: ${{ secrets.FACTORY_SLACK_WEBHOOK_URL }}
+          FACTORY_SLACK_BOT_TOKEN: ${{ secrets.FACTORY_SLACK_BOT_TOKEN }}
+          FACTORY_SLACK_CHANNEL: ${{ secrets.FACTORY_SLACK_CHANNEL }}
+          FACTORY_ALERT_WEBHOOK_SECRET: ${{ secrets.FACTORY_ALERT_WEBHOOK_SECRET }}
           SENTRY_OAUTH_CLIENT_ID: ${{ secrets.SENTRY_OAUTH_CLIENT_ID }}
           SENTRY_OAUTH_CLIENT_SECRET: ${{ secrets.SENTRY_OAUTH_CLIENT_SECRET }}
           TODOIST_OAUTH_CLIENT_ID: ${{ secrets.TODOIST_OAUTH_CLIENT_ID }}
@@ -538,7 +541,7 @@ jobs:
           GF_SMTP_PASSWORD: ${{ secrets.RESEND_API_KEY }}
           GF_SMTP_FROM_ADDRESS: ${{ secrets.EMAIL_FROM }}
           # Consumed by infra/grafana/provisioning/alerting/contactpoints.yml.
-          GRAFANA_SLACK_WEBHOOK_URL: ${{ secrets.GRAFANA_SLACK_WEBHOOK_URL }}
+          GRAFANA_FACTORY_ALERT_SECRET: ${{ secrets.FACTORY_ALERT_WEBHOOK_SECRET }}
           # Consumed by infra/grafana/provisioning/datasources/issue-signals.yml.
           GRAFANA_GITHUB_DATASOURCE_TOKEN: ${{ secrets.GRAFANA_GITHUB_DATASOURCE_TOKEN }}
           GRAFANA_SENTRY_DATASOURCE_TOKEN: ${{ secrets.GRAFANA_SENTRY_DATASOURCE_TOKEN }}

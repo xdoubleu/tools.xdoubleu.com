@@ -121,6 +121,21 @@ func (m *memChats) Append(
 	return nil
 }
 
+func (m *memChats) AttachRepo(
+	ctx context.Context, id, repoID uuid.UUID, event models.ChatEventInput,
+) (*models.ChatSession, error) {
+	c, ok := m.sessions[id]
+	if !ok || c.State == models.ChatStopped || c.RepoID != uuid.Nil {
+		return nil, database.ErrResourceConflict
+	}
+	c.RepoID = repoID
+	if err := m.Append(ctx, id, []models.ChatEventInput{event}); err != nil {
+		return nil, err
+	}
+	out := *c
+	return &out, nil
+}
+
 func (m *memChats) After(
 	_ context.Context, id uuid.UUID, afterSeq, limit int,
 ) ([]models.ChatEvent, error) {
@@ -169,6 +184,18 @@ func (m *memChats) Stop(
 	return &out, nil
 }
 
+func (m *memChats) HandOff(
+	_ context.Context, id, taskID uuid.UUID,
+) (*models.ChatSession, error) {
+	c, ok := m.sessions[id]
+	if !ok || c.State == models.ChatStopped || c.State == models.ChatPaused {
+		return nil, database.ErrResourceConflict
+	}
+	c.HandOffTaskID = taskID
+	out := *c
+	return &out, nil
+}
+
 func (m *memChats) StopForJob(
 	ctx context.Context, jobID uuid.UUID, report string,
 ) (*models.ChatSession, error) {
@@ -212,6 +239,19 @@ func (m *memChats) Reopen(
 		delete(m.claimed, id)
 	}
 	return c, err
+}
+
+func (m *memChats) StoppedAmong(
+	_ context.Context, runnerID uuid.UUID, ids []uuid.UUID,
+) ([]models.ChatSession, error) {
+	var out []models.ChatSession
+	for _, id := range ids {
+		if c, ok := m.sessions[id]; ok && c.RunnerID == runnerID &&
+			c.State == models.ChatStopped {
+			out = append(out, *c)
+		}
+	}
+	return out, nil
 }
 
 func (m *memChats) PurgeClosed(_ context.Context, before time.Time) (int, error) {
@@ -606,10 +646,47 @@ func TestChatEndAddsToAPersonsReport(t *testing.T) {
 	stopped, err := e.svc.End(context.Background(), e.runner.ID, s.ID, "1 commit unpushed")
 
 	require.NoError(t, err)
-	assert.Nil(t, stopped)
+	require.NotNil(t, stopped)
 	got, err := e.chats.Get(context.Background(), s.ID)
 	require.NoError(t, err)
 	assert.Equal(t, "done for today\n\n1 commit unpushed", got.Report)
+}
+
+func TestChatEndKeepsTheWorktreeOfAChatOnATask(t *testing.T) {
+	e := newChatEnv(t)
+	plain := e.start(t)
+	in := startIn(e.repo.ID, e.runner.ID, models.HarnessClaudeCode)
+	in.TaskID = uuid.New()
+	onTask, err := e.svc.Start(context.Background(), e.admin, in)
+	require.NoError(t, err)
+
+	ended, err := e.svc.End(context.Background(), e.runner.ID, plain.ID, "")
+	require.NoError(t, err)
+	assert.False(t, ended.KeepsWorktree())
+	ended, err = e.svc.End(context.Background(), e.runner.ID, onTask.ID, "")
+	require.NoError(t, err)
+	assert.True(t, ended.KeepsWorktree())
+}
+
+func TestChatStoppedListsOnlyTheRunnersStoppedSessions(t *testing.T) {
+	e := newChatEnv(t)
+	ctx := context.Background()
+	closed, running := e.start(t), e.start(t)
+	_, err := e.svc.Stop(ctx, e.admin, closed.ID, "", "")
+	require.NoError(t, err)
+
+	asked := []uuid.UUID{closed.ID, running.ID, uuid.New()}
+	got, err := e.svc.Stopped(ctx, e.runner.ID, asked)
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	assert.Equal(t, closed.ID, got[0].ID)
+
+	got, err = e.svc.Stopped(ctx, uuid.New(), []uuid.UUID{closed.ID})
+	require.NoError(t, err)
+	assert.Empty(t, got)
+
+	_, err = e.svc.Stopped(ctx, e.runner.ID, make([]uuid.UUID, maxStoppedQuery+1))
+	require.ErrorIs(t, err, ErrInvalid)
 }
 
 func TestChatEndWithNothingLeftChangesNothing(t *testing.T) {
@@ -817,4 +894,249 @@ func TestTheRunnerCannotForgeASwitchRequest(t *testing.T) {
 	forged := []models.ChatEventInput{{Kind: models.ChatEventSwitchRequest, Payload: "{}"}}
 	err := e.svc.RecordEvents(context.Background(), e.runner.ID, s.ID, "", forged)
 	assert.ErrorIs(t, err, ErrInvalid)
+}
+
+func TestChatStartWithNoRepo(t *testing.T) {
+	e := newChatEnv(t)
+
+	s, err := e.svc.Start(context.Background(), e.admin,
+		startIn(uuid.Nil, e.runner.ID, models.HarnessClaudeCode))
+
+	require.NoError(t, err)
+	assert.Equal(t, uuid.Nil, s.RepoID)
+	assert.True(t, strings.HasPrefix(s.Branch, "agent/chat-"), s.Branch)
+}
+
+func TestChatStartRefusesATaskWithoutARepo(t *testing.T) {
+	e := newChatEnv(t)
+	in := startIn(uuid.Nil, e.runner.ID, models.HarnessClaudeCode)
+	in.TaskID = uuid.New()
+
+	_, err := e.svc.Start(context.Background(), e.admin, in)
+
+	assert.ErrorIs(t, err, ErrInvalid)
+}
+
+func TestAttachRepoSetsTheRepoAndTellsTheChat(t *testing.T) {
+	e := newChatEnv(t)
+	ctx := context.Background()
+	s, err := e.svc.Start(ctx, e.admin,
+		startIn(uuid.Nil, e.runner.ID, models.HarnessClaudeCode))
+	require.NoError(t, err)
+
+	got, err := e.svc.AttachRepo(ctx, e.admin, s.ID, e.repo.ID)
+
+	require.NoError(t, err)
+	assert.Equal(t, e.repo.ID, got.RepoID)
+	events := e.chats.events[s.ID]
+	require.Len(t, events, 1)
+	assert.Equal(t, models.ChatEventRepoAttached, events[0].Kind)
+	assert.Contains(t, events[0].Payload, e.repo.ID.String())
+}
+
+func TestAttachRepoRefusesAChatThatHasOneOrIsClosed(t *testing.T) {
+	e := newChatEnv(t)
+	ctx := context.Background()
+	withRepo := e.start(t)
+	_, err := e.svc.AttachRepo(ctx, e.admin, withRepo.ID, e.repo.ID)
+	require.ErrorIs(t, err, ErrConflict)
+
+	closed, err := e.svc.Start(ctx, e.admin,
+		startIn(uuid.Nil, e.runner.ID, models.HarnessClaudeCode))
+	require.NoError(t, err)
+	_, err = e.svc.Stop(ctx, e.admin, closed.ID, "", "")
+	require.NoError(t, err)
+	_, err = e.svc.AttachRepo(ctx, e.admin, closed.ID, e.repo.ID)
+	require.ErrorIs(t, err, ErrConflict)
+
+	_, err = e.svc.AttachRepo(ctx, e.admin, uuid.New(), e.repo.ID)
+	require.ErrorIs(t, err, database.ErrResourceNotFound)
+}
+
+func TestAttachRepoNeedsAnAdminAndTheRunnerCannotForgeTheEvent(t *testing.T) {
+	e := newChatEnv(t)
+	s := e.start(t)
+
+	_, err := e.svc.AttachRepo(context.Background(),
+		chatActor(models.ActorHuman, false, false), s.ID, e.repo.ID)
+	require.ErrorIs(t, err, ErrForbidden)
+
+	err = e.svc.RecordEvents(context.Background(), e.runner.ID, s.ID, "",
+		[]models.ChatEventInput{{Kind: models.ChatEventRepoAttached, Payload: "{}"}})
+	assert.ErrorIs(t, err, ErrInvalid)
+}
+
+// handOffTasks records what a hand-off does to the board.
+type handOffTasks struct {
+	chatTasks
+	created  []models.Task
+	updated  []models.Task
+	moved    []models.Status
+	runnerOf map[uuid.UUID]uuid.UUID
+}
+
+func (t *handOffTasks) Create(
+	_ context.Context, task models.Task, _ models.Actor,
+) (*models.Task, error) {
+	task.ID = uuid.New()
+	t.created = append(t.created, task)
+	return &task, nil
+}
+
+func (t *handOffTasks) Update(
+	_ context.Context, task models.Task, _ models.Actor,
+) (*models.Task, error) {
+	t.updated = append(t.updated, task)
+	out := t.task
+	out.Body = task.Body
+	return &out, nil
+}
+
+func (t *handOffTasks) Move(
+	_ context.Context, _ uuid.UUID, status models.Status,
+) (*models.Task, error) {
+	t.moved = append(t.moved, status)
+	out := t.task
+	out.Status = status
+	return &out, nil
+}
+
+func (t *handOffTasks) SetRunner(
+	_ context.Context, id, runnerID uuid.UUID, _ string,
+) error {
+	t.runnerOf[id] = runnerID
+	return nil
+}
+
+func handOffEnv(t *testing.T) (chatEnv, *handOffTasks) {
+	t.Helper()
+	e := newChatEnv(t)
+	base, ok := e.svc.tasks.(chatTasks)
+	require.True(t, ok)
+	tasks := &handOffTasks{
+		chatTasks: base, created: nil, updated: nil, moved: nil,
+		runnerOf: map[uuid.UUID]uuid.UUID{},
+	}
+	e.svc.tasks = tasks
+	return e, tasks
+}
+
+func TestHandingOffAChatCreatesABacklogTaskNamingTheBranchAndStopsIt(t *testing.T) {
+	e, tasks := handOffEnv(t)
+	s := e.start(t)
+
+	stopped, task, err := e.svc.HandOff(context.Background(), e.admin, s.ID,
+		"Finish the thing", "half done")
+
+	require.NoError(t, err)
+	assert.Equal(t, models.ChatStopped, stopped.State)
+	assert.Equal(t, task.ID, stopped.HandOffTaskID)
+	assert.True(t, stopped.KeepsWorktree())
+	require.Len(t, tasks.created, 1)
+	assert.Equal(t, models.StatusBacklog, tasks.created[0].Status)
+	assert.Equal(t, e.repo.ID, tasks.created[0].RepoID)
+	assert.Contains(t, tasks.created[0].Body, s.Branch)
+	assert.Contains(t, tasks.created[0].Body, "half done")
+	assert.Equal(t, e.runner.ID, tasks.runnerOf[task.ID])
+}
+
+func TestHandingOffNeedsATitleARepoAndAnOpenChat(t *testing.T) {
+	e, _ := handOffEnv(t)
+	ctx := context.Background()
+	s := e.start(t)
+
+	_, _, err := e.svc.HandOff(ctx, e.admin, s.ID, " ", "")
+	require.ErrorIs(t, err, ErrInvalid)
+	person := chatActor(models.ActorHuman, false, false)
+	_, _, err = e.svc.HandOff(ctx, person, s.ID, "t", "")
+	require.ErrorIs(t, err, ErrForbidden)
+	long := strings.Repeat("x", maxChatReportLen+1)
+	_, _, err = e.svc.HandOff(ctx, e.admin, s.ID, "t", long)
+	require.ErrorIs(t, err, ErrInvalid)
+
+	e.chats.sessions[s.ID].RepoID = uuid.Nil
+	_, _, err = e.svc.HandOff(ctx, e.admin, s.ID, "t", "")
+	require.ErrorIs(t, err, ErrInvalid, "no repo")
+	e.chats.sessions[s.ID].RepoID = e.repo.ID
+
+	e.chats.sessions[s.ID].State = models.ChatPaused
+	_, _, err = e.svc.HandOff(ctx, e.admin, s.ID, "t", "")
+	require.ErrorIs(t, err, ErrConflict, "paused")
+
+	_, err = e.svc.Stop(ctx, e.admin, s.ID, "", "")
+	require.NoError(t, err)
+	_, _, err = e.svc.HandOff(ctx, e.admin, s.ID, "t", "")
+	require.ErrorIs(t, err, ErrConflict, "stopped")
+}
+
+func TestHandingOffATaskChatUpdatesItsTaskAndMovesItToBacklog(t *testing.T) {
+	e, tasks := handOffEnv(t)
+	tasks.task.Status = models.StatusNeedsYou
+	tasks.task.Body = "Original"
+	var in StartChat
+	in.RepoID, in.RunnerID, in.Harness = e.repo.ID, e.runner.ID, models.HarnessClaudeCode
+	in.TaskID = tasks.task.ID
+	s, err := e.svc.Start(context.Background(), e.admin, in)
+	require.NoError(t, err)
+
+	_, task, err := e.svc.HandOff(context.Background(), e.admin, s.ID, "", "note")
+
+	require.NoError(t, err)
+	assert.Empty(t, tasks.created)
+	require.Len(t, tasks.updated, 1)
+	assert.True(t, strings.HasPrefix(tasks.updated[0].Body, "Original"))
+	assert.Contains(t, tasks.updated[0].Body, s.Branch)
+	assert.Equal(t, []models.Status{models.StatusBacklog}, tasks.moved)
+	assert.Equal(t, models.StatusBacklog, task.Status)
+}
+
+func TestHandingOffAChatWhoseTaskIsBeingWorkedOnIsAConflict(t *testing.T) {
+	e, tasks := handOffEnv(t)
+	tasks.task.Status = models.StatusInProgress
+	var in StartChat
+	in.RepoID, in.RunnerID, in.Harness = e.repo.ID, e.runner.ID, models.HarnessClaudeCode
+	in.TaskID = tasks.task.ID
+	s, err := e.svc.Start(context.Background(), e.admin, in)
+	require.NoError(t, err)
+
+	_, _, err = e.svc.HandOff(context.Background(), e.admin, s.ID, "", "")
+
+	require.ErrorIs(t, err, ErrConflict)
+	assert.Equal(t, models.ChatIdle, e.chats.sessions[s.ID].State)
+}
+
+func TestTheRunnersLeftoverReportLandsInAHandedOffTasksBody(t *testing.T) {
+	e, tasks := handOffEnv(t)
+	tasks.task.Body = "Body"
+	s := e.start(t)
+	e.chats.sessions[s.ID].HandOffTaskID = tasks.task.ID
+	e.chats.sessions[s.ID].State = models.ChatStopped
+
+	_, err := e.svc.End(context.Background(), e.runner.ID, s.ID, "committed at abc")
+	require.NoError(t, err)
+
+	require.Len(t, tasks.updated, 1)
+	assert.Contains(t, tasks.updated[0].Body, "Leftover report: committed at abc")
+}
+
+func TestALeftoverReportTooBigForTheBodyBecomesAComment(t *testing.T) {
+	e, tasks := handOffEnv(t)
+	tasks.task.Body = strings.Repeat("x", maxBodyLen)
+	comments := []string{}
+	tasks.comments = &comments
+	s := e.start(t)
+	e.chats.sessions[s.ID].HandOffTaskID = tasks.task.ID
+	e.chats.sessions[s.ID].State = models.ChatStopped
+
+	_, err := e.svc.End(context.Background(), e.runner.ID, s.ID, "report")
+	require.NoError(t, err)
+
+	assert.Empty(t, tasks.updated)
+	require.Len(t, comments, 1)
+	assert.Contains(t, comments[0], "Leftover report: report")
+}
+
+func TestClipRunesCutsLongText(t *testing.T) {
+	assert.Equal(t, "ab", clipRunes("abc", 2))
+	assert.Equal(t, "abc", clipRunes("abc", 3))
 }

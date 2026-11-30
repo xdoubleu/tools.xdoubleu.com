@@ -241,7 +241,8 @@ func (q *queuedBeat) Heartbeat(context.Context, string) error {
 	q.calls++
 	return nil
 }
-func (q *queuedBeat) Queued() int { return 4 }
+func (q *queuedBeat) Queued() int    { return 4 }
+func (q *queuedBeat) Lingering() int { return 2 }
 
 func TestTheDaemonRecordsTheServersQueuedCount(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
@@ -255,6 +256,7 @@ func TestTheDaemonRecordsTheServersQueuedCount(t *testing.T) {
 	}()
 	require.NoError(t, <-done)
 	assert.Equal(t, 4, c.ClaimState().Queued)
+	assert.Equal(t, 2, c.Snapshot().Lingering)
 }
 
 func TestActivityReconcileDropsACountNoJobBacks(t *testing.T) {

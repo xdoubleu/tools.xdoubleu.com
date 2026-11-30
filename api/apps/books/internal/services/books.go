@@ -51,6 +51,7 @@ const (
 type BookService struct {
 	logger       *slog.Logger
 	books        BookStore
+	seriesStore  SeriesStore
 	bookFiles    BookFileStore
 	objectStore  objectstore.Client
 	readingState ReadingStateStore

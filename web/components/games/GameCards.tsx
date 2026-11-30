@@ -4,6 +4,7 @@ import { CollectionGrid } from '@/components/ui/collection-grid'
 import { ItemCard } from '@/components/ui/item-card'
 import { ProgressBar } from '@/components/ui/progress-bar'
 import GameFavouriteButton from '@/components/games/GameFavouriteButton'
+import { Badge } from '@/components/ui/badge'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { formatPercent } from '@/lib/format'
 import { headerFallback } from '@/lib/games/artwork'
@@ -35,6 +36,11 @@ export function GameCard({
         <>
           {Math.round(game.playtime / 60)} hrs &middot; {formatPercent(game.completionRate)}{' '}
           complete
+          {game.coOp && (
+            <Badge variant="secondary" className="ml-2">
+              Co-op
+            </Badge>
+          )}
           {!showFavourite && game.favourite && (
             <span className="ml-2 text-star" aria-label="Favourite">
               ♥

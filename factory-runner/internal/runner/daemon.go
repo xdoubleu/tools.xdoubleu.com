@@ -109,6 +109,7 @@ func run(
 			backoff = minLoop
 			opts.Control.RecordBeat()
 			recordQueued(hb, opts.Control)
+			recordLingering(hb, opts.Control)
 			if wait := minLoop - clk.now().Sub(started); wait > 0 {
 				clk.sleep(ctx, wait)
 			}
@@ -147,6 +148,14 @@ func mustRestart(opts Options, updated <-chan bool, updating *bool) bool {
 func recordQueued(hb Heartbeater, c *Control) {
 	if q, ok := hb.(interface{ Queued() int }); ok {
 		c.RecordQueued(q.Queued())
+	}
+}
+
+// recordLingering hands the count of lingering pull requests holding pickup, when
+// the heartbeater keeps one, to the control.
+func recordLingering(hb Heartbeater, c *Control) {
+	if l, ok := hb.(interface{ Lingering() int }); ok {
+		c.RecordLingering(l.Lingering())
 	}
 }
 

@@ -267,7 +267,8 @@ func TestSetupInstallsNodeModulesForEachLockfileThatLacksThem(t *testing.T) {
 	require.NoError(t, os.Mkdir(filepath.Join(clone, "done", "node_modules"), 0o755))
 	require.NoError(t, os.WriteFile(
 		filepath.Join(clone, "done", "node_modules", "x"), nil, 0o600))
-	npm := "#!/bin/sh\npwd >> \"$CALLS\"\n[ \"$(basename \"$PWD\")\" != web ]\n"
+	npm := "#!/bin/sh\npwd >> \"$CALLS\"\n" +
+		"[ \"$(basename \"$PWD\")\" != web ] || { echo 'E400 registry blip' >&2; exit 1; }\n"
 	require.NoError(t, os.WriteFile(filepath.Join(bin, "npm"), []byte(npm), 0o700))
 	calls := filepath.Join(t.TempDir(), "calls")
 
@@ -281,8 +282,10 @@ func TestSetupInstallsNodeModulesForEachLockfileThatLacksThem(t *testing.T) {
 	require.NoError(t, err)
 	root, err := filepath.EvalSymlinks(clone)
 	require.NoError(t, err)
-	assert.Equal(t, root+"\n"+filepath.Join(root, "web")+"\n", string(got))
-	assert.Contains(t, string(out), "npm ci failed in web")
+	web := filepath.Join(root, "web")
+	assert.Equal(t, root+"\n"+web+"\n"+web+"\n", string(got), "web is retried once")
+	assert.Contains(t, string(out), "npm ci failed twice in web")
+	assert.Contains(t, string(out), "E400 registry blip")
 }
 
 func TestTheJobsExitCodeIsReturnedAndTheVMStillCleanedUp(t *testing.T) {
@@ -398,18 +401,21 @@ func TestAnEnvironmentValueWithALineBreakIsRefused(t *testing.T) {
 	assert.Empty(t, exec.find("run"))
 }
 
-func TestCheckAcceptsOnlyTheTestedContainerRelease(t *testing.T) {
+func TestCheckAcceptsTheMinimumContainerReleaseOrNewer(t *testing.T) {
 	for name, tc := range map[string]struct {
 		code    int
 		out     string
 		err     error
 		wantErr string
 	}{
-		"supported":  {0, "container CLI version 1.6.1 (build: release)", nil, ""},
-		"newer":      {0, "container CLI version 1.7.0", nil, "1.6.x is required"},
-		"older":      {0, "container CLI version 1.5.9", nil, "1.6.x is required"},
-		"missing":    {-1, "", errors.New("container: not found"), "not usable"},
-		"bad status": {2, "boom", nil, "not usable"},
+		"supported":   {0, "container CLI version 1.6.1 (build: release)", nil, ""},
+		"newer minor": {0, "container CLI version 1.7.1 (build: release)", nil, ""},
+		"newer major": {0, "container CLI version 2.0.0", nil, ""},
+		"older":       {0, "container CLI version 1.5.9", nil, "1.6 or newer is required"},
+		"older major": {0, "container CLI version 0.9.0", nil, "1.6 or newer is required"},
+		"unparsable":  {0, "container CLI", nil, "1.6 or newer is required"},
+		"missing":     {-1, "", errors.New("container: not found"), "not usable"},
+		"bad status":  {2, "boom", nil, "not usable"},
 	} {
 		exec := newExecScript(func([]string) (int, string, error) {
 			return tc.code, tc.out, tc.err

@@ -14,6 +14,10 @@ type Client interface {
 		ctx context.Context,
 		appID int,
 	) (*GlobalAchievementPercentagesResponse, error)
+	// GetArchivedAchievements returns the API names of the achievements the
+	// developer retired; Steam keeps them in the schema but no longer shows
+	// or counts them.
+	GetArchivedAchievements(ctx context.Context, appID int) (map[string]bool, error)
 }
 
 // WishlistClient is the wishlist half of the Steam API; the real client
