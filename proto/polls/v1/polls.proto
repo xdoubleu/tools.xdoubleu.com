@@ -1,0 +1,122 @@
+syntax = "proto3";
+package polls.v1;
+option go_package = "tools.xdoubleu.com/gen/polls/v1;pollsv1";
+
+// Times are RFC 3339. A poll's share_token is unguessable; whoever holds it can
+// read the poll and vote on it without an account.
+
+enum Answer {
+  ANSWER_UNSPECIFIED = 0;
+  ANSWER_YES         = 1;
+  ANSWER_MAYBE       = 2;
+  ANSWER_NO          = 3;
+}
+
+message PollOption {
+  string id        = 1;
+  string starts_at = 2;
+}
+
+message VoteAnswer {
+  string option_id = 1;
+  Answer answer    = 2;
+}
+
+// A Vote never carries its secret; only CastVote returns it, once.
+message Vote {
+  string id                      = 1;
+  string name                    = 2;
+  repeated VoteAnswer answers    = 3;
+}
+
+message Poll {
+  string id                      = 1;
+  string title                   = 2;
+  string share_token             = 3;
+  repeated PollOption options    = 4;
+  // Empty in ListPolls, which sets vote_count instead.
+  repeated Vote votes            = 5;
+  int32  vote_count              = 6;
+  string created_at              = 7;
+}
+
+// --- Owner (signed in) ---
+
+message CreatePollRequest {
+  string title                   = 1;
+  // At least one, no duplicates.
+  repeated string option_starts_at = 2;
+}
+
+message CreatePollResponse {
+  Poll poll = 1;
+}
+
+message ListPollsRequest {}
+
+message ListPollsResponse {
+  repeated Poll polls = 1;
+}
+
+message GetPollRequest {
+  string id = 1;
+}
+
+message GetPollResponse {
+  Poll poll = 1;
+}
+
+service PollsService {
+  rpc CreatePoll(CreatePollRequest) returns (CreatePollResponse);
+  rpc ListPolls(ListPollsRequest) returns (ListPollsResponse);
+  rpc GetPoll(GetPollRequest) returns (GetPollResponse);
+}
+
+// --- Public (no account, by share token) ---
+
+message PublicPoll {
+  string title                   = 1;
+  repeated PollOption options    = 2;
+  repeated Vote votes            = 3;
+}
+
+message GetSharedPollRequest {
+  string token = 1;
+}
+
+message GetSharedPollResponse {
+  PublicPoll poll = 1;
+}
+
+// CastVote adds a vote with an answer for every option.
+message CastVoteRequest {
+  string token                   = 1;
+  string name                    = 2;
+  repeated VoteAnswer answers    = 3;
+}
+
+message CastVoteResponse {
+  Vote vote        = 1;
+  // Keep it client-side: it is the only way to edit the vote later.
+  string vote_secret = 2;
+}
+
+// UpdateVote replaces the name and answers of the vote the secret belongs to.
+message UpdateVoteRequest {
+  string token                   = 1;
+  string vote_id                 = 2;
+  string vote_secret             = 3;
+  string name                    = 4;
+  repeated VoteAnswer answers    = 5;
+}
+
+message UpdateVoteResponse {
+  Vote vote = 1;
+}
+
+// PublicPollsService runs without auth middleware and is rate limited per IP.
+service PublicPollsService {
+  rpc GetSharedPoll(GetSharedPollRequest) returns (GetSharedPollResponse);
+  rpc CastVote(CastVoteRequest) returns (CastVoteResponse);
+  rpc UpdateVote(UpdateVoteRequest) returns (UpdateVoteResponse);
+}
