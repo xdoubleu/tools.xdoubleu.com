@@ -25,7 +25,6 @@ vi.mock('@/components/factory/TaskCard', () => ({
     repo,
     awaitingApproval,
     dragging,
-    onCloseEpic,
     onOpen,
     onDragStart,
     onDragEnd
@@ -34,7 +33,6 @@ vi.mock('@/components/factory/TaskCard', () => ({
     repo?: { name: string }
     awaitingApproval?: boolean
     dragging?: boolean
-    onCloseEpic?: () => void
     onOpen: (id: string) => void
     onDragStart: (event: unknown, task: { id: string }) => void
     onDragEnd: () => void
@@ -49,7 +47,6 @@ vi.mock('@/components/factory/TaskCard', () => ({
       {task.title}
       {repo && <span data-testid="repo">{repo.name}</span>}
       {awaitingApproval && <span data-testid="awaiting">awaiting</span>}
-      {onCloseEpic && <span data-testid="card-close-epic" onClick={onCloseEpic} />}
     </button>
   )
 }))
@@ -779,14 +776,14 @@ describe('closing an epic', () => {
     expect(screen.getByTestId('detail')).toHaveTextContent('parent')
   })
 
-  it('closes the epic from its own card, with the board unfiltered', async () => {
-    mockTasks({ data: epicBoard([TaskStatus.DONE]) })
+  it('gives the epic parent no card, reaching it only through the epic filter', () => {
+    mockTasks({ data: epicBoard([TaskStatus.BACKLOG]) })
     render(<FactoryClient />)
+    expect(document.querySelector('[data-task-id="parent"]')).toBeNull()
+    expect(document.querySelector('[data-task-id="child0"]')).not.toBeNull()
+    // No unfiltered progress or close affordance: the epic has no card.
     expect(screen.queryByText(/of \d+ done/)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Close epic' })).not.toBeInTheDocument()
-    expect(screen.getAllByTestId('card-close-epic')).toHaveLength(1)
-    fireEvent.click(screen.getByTestId('card-close-epic'))
-    await waitFor(() => expect(mockMove).toHaveBeenCalledWith('parent', TaskStatus.DONE))
   })
 
   it('drops a closed epic from the select until Done is shown', () => {
