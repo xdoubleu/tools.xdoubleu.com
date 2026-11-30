@@ -1163,7 +1163,7 @@ func TestHandingOffAChatWhoseTaskIsBeingWorkedOnIsAConflict(t *testing.T) {
 	_, _, err = e.svc.HandOff(context.Background(), e.admin, s.ID, "", "")
 
 	require.ErrorIs(t, err, ErrConflict)
-	assert.Equal(t, models.ChatIdle, e.chats.sessions[s.ID].State)
+	assert.Equal(t, models.ChatWorking, e.chats.sessions[s.ID].State)
 }
 
 func TestTheRunnersLeftoverReportLandsInAHandedOffTasksBody(t *testing.T) {
