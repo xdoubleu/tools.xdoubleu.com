@@ -237,7 +237,9 @@ type SteamResponse struct {
 	DateEnd      string                 `protobuf:"bytes,10,opt,name=date_end,json=dateEnd,proto3" json:"date_end,omitempty"`
 	// Games Steam no longer lists; absent from the lists above but mostly
 	// still in current_rate and distribution (see in_completion_average).
-	Delisted      []*Game `protobuf:"bytes,11,rep,name=delisted,proto3" json:"delisted,omitempty"`
+	Delisted []*Game `protobuf:"bytes,11,rep,name=delisted,proto3" json:"delisted,omitempty"`
+	// Mean over every averaged game with achievements, not-started ones as 0%.
+	RealRate      string `protobuf:"bytes,12,opt,name=real_rate,json=realRate,proto3" json:"real_rate,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -347,6 +349,13 @@ func (x *SteamResponse) GetDelisted() []*Game {
 		return x.Delisted
 	}
 	return nil
+}
+
+func (x *SteamResponse) GetRealRate() string {
+	if x != nil {
+		return x.RealRate
+	}
+	return ""
 }
 
 type SteamGameResponse struct {
@@ -1460,7 +1469,7 @@ const file_games_v1_games_proto_rawDesc = "" +
 	"\bicon_url\x18\x04 \x01(\tR\aiconUrl\x12\x1a\n" +
 	"\bachieved\x18\x05 \x01(\bR\bachieved\x12*\n" +
 	"\x0eglobal_percent\x18\x06 \x01(\x01H\x00R\rglobalPercent\x88\x01\x01B\x11\n" +
-	"\x0f_global_percent\"\xa1\x03\n" +
+	"\x0f_global_percent\"\xbe\x03\n" +
 	"\rSteamResponse\x12/\n" +
 	"\vnot_started\x18\x01 \x03(\v2\x0e.games.v1.GameR\n" +
 	"notStarted\x12/\n" +
@@ -1476,7 +1485,8 @@ const file_games_v1_games_proto_rawDesc = "" +
 	"date_start\x18\t \x01(\tR\tdateStart\x12\x19\n" +
 	"\bdate_end\x18\n" +
 	" \x01(\tR\adateEnd\x12*\n" +
-	"\bdelisted\x18\v \x03(\v2\x0e.games.v1.GameR\bdelisted\"r\n" +
+	"\bdelisted\x18\v \x03(\v2\x0e.games.v1.GameR\bdelisted\x12\x1b\n" +
+	"\treal_rate\x18\f \x01(\tR\brealRate\"r\n" +
 	"\x11SteamGameResponse\x12\"\n" +
 	"\x04game\x18\x01 \x01(\v2\x0e.games.v1.GameR\x04game\x129\n" +
 	"\fachievements\x18\x02 \x03(\v2\x15.games.v1.AchievementR\fachievements\"W\n" +

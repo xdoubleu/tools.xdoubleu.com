@@ -40,6 +40,8 @@ message SteamResponse {
   // Games Steam no longer lists; absent from the lists above but mostly
   // still in current_rate and distribution (see in_completion_average).
   repeated Game delisted = 11;
+  // Mean over every averaged game with achievements, not-started ones as 0%.
+  string real_rate = 12;
 }
 
 message SteamGameResponse {

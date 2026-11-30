@@ -120,6 +120,28 @@ func (repo *SteamRepository) GetAveragedGames(
 	return repo.queryGames(ctx, query, userID)
 }
 
+// GetAveragedGamesWithAchievements is GetAveragedGames limited to games that
+// have achievements, so not-started ones count as 0% in the real rate.
+func (repo *SteamRepository) GetAveragedGamesWithAchievements(
+	ctx context.Context,
+	userID string,
+) ([]models.Game, error) {
+	query := `
+		SELECT sg.id, sg.name, sg.is_delisted, sg.in_completion_average,
+		       sg.completion_rate, sg.contribution, sg.playtime_forever,
+		       sg.image_url, sg.last_synced_at, sg.favourite, sg.last_played
+		FROM games.steam_games sg
+		WHERE sg.user_id = $1
+		    AND sg.in_completion_average = true
+		    AND EXISTS (
+		        SELECT 1 FROM games.steam_achievements sa
+		        WHERE sa.game_id = sg.id AND sa.user_id = $1
+		    )
+	`
+
+	return repo.queryGames(ctx, query, userID)
+}
+
 // GetDelisted returns games missing from Steam's owned list. They're absent
 // from the backlog lists yet mostly still averaged, so this is the one read
 // that surfaces them.

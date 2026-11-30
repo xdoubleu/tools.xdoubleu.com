@@ -41,7 +41,8 @@ export default function GamesDashboardPublicLibrary({ token }: { token: string }
         className="mb-4 max-w-md"
       />
       <p className="mb-4 text-muted text-sm">
-        Total backlog: {steam.totalBacklog} games &mdash; Current rate: {steam.currentRate}
+        Total backlog: {steam.totalBacklog} games &mdash; Current rate: {steam.currentRate} &mdash; Real rate:{" "}
+        {steam.realRate}
       </p>
       <GameGroup title="Favourites" games={favourites} hrefFor={gameHref} />
       <GameGroup title="In progress" games={inProgress} hrefFor={gameHref} />
