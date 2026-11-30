@@ -72,6 +72,9 @@ type fakeAPI struct {
 	tokenAsks int
 	// pushHook, when set, answers GetPushToken instead.
 	pushHook func() (string, error)
+	// claimedHarness and claimedModel record what the last claim asked for.
+	claimedHarness string
+	claimedModel   string
 	// finished answers ListFinishedTasks with the asked ids it contains (or an
 	// error); asked records each call's ids.
 	finished    []string
@@ -99,16 +102,18 @@ func newFakeAPI(jobs ...*runner.ClaimedJob) *fakeAPI {
 		completed: nil, completes: make(chan struct{}, 10),
 		events: nil, appendErr: nil, batches: 0,
 		pushToken: "", pushErr: nil, tokenAsks: 0, pushHook: nil,
+		claimedHarness: "", claimedModel: "",
 		finished: nil, finishedErr: nil, asked: nil, comments: nil,
 		sleeps: nil,
 	}
 }
 
 func (f *fakeAPI) ClaimJob(
-	context.Context, string, int, string, string,
+	_ context.Context, _ string, _ int, harness, model string,
 ) (*runner.ClaimedJob, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.claimedHarness, f.claimedModel = harness, model
 	if f.claimErr != nil {
 		return nil, f.claimErr
 	}
@@ -324,7 +329,8 @@ func newEnv(
 				Dir: dir, RemoteURL: func(string, string) string { return remote }, Run: nil,
 				RunWithEnv: nil,
 			},
-			Sandbox: sb, Harness: runner.ClaudeCode{Provider: ""}, ClaudeToken: nil,
+			Sandbox: sb, Harness: runner.ClaudeCode{Provider: ""}, HarnessFor: nil,
+			ClaudeToken:   nil,
 			OpenRouterKey: nil, AuthorEmail: "",
 			MCP: nil, Proxy: nil, Sessions: nil, OnLimit: nil, Activity: nil, DataDir: dir,
 			DiskFree: nil, Secrets: nil,
@@ -936,6 +942,32 @@ func TestAnOpenCodeJobRunsTheOpenCodeCommandAndReportsItsSession(t *testing.T) {
 	got := env.api.done()[0]
 	assert.True(t, got.succeeded, got.outcome)
 	assert.Equal(t, "ses_42", got.session, "the OpenCode session id is what gets reported")
+}
+
+func TestAnOpenCodeModePicksTheHarnessAtEachClaim(t *testing.T) {
+	env := newEnv(t, writesOpenCode("Did it."), openCodeJob())
+	env.runner.Mode = func() string { return runner.ModeOpenCode }
+	env.runner.HarnessFor = func() runner.Harness {
+		return runner.OpenCode{Model: "vendor/model", Provider: ""}
+	}
+	_, err := env.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	assert.Equal(t, runner.HarnessOpenCode, env.api.claimedHarness)
+	assert.Equal(t, "vendor/model", env.api.claimedModel)
+	assert.Equal(t, runner.OpenCode{Model: "vendor/model", Provider: ""}.Command(),
+		env.sandbox.specs[0].Command)
+}
+
+func TestAnOpenCodeModeWithoutAModelClaimsNothing(t *testing.T) {
+	env := newEnv(t, writesOpenCode("Did it."), openCodeJob())
+	env.runner.Mode = func() string { return runner.ModeOpenCode }
+	env.runner.HarnessFor = func() runner.Harness {
+		return runner.OpenCode{Model: "", Provider: ""}
+	}
+	_, err := env.runner.Next(context.Background())
+	require.ErrorContains(t, err, "fallback-model")
+	assert.Empty(t, env.api.claimedHarness)
 }
 
 func TestAnOpenCodeReplyResumesItsSession(t *testing.T) {

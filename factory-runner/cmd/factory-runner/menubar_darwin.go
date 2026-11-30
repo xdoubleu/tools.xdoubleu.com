@@ -113,6 +113,8 @@ func goMenuAction(action C.int) {
 		chooseMode(runner.ModeOff)
 	case C.FRActionModeClaude:
 		chooseMode(runner.ModeClaude)
+	case C.FRActionModeOpenCode:
+		chooseMode(runner.ModeOpenCode)
 	case C.FRActionAddRepo:
 		addRepo()
 	case C.FRActionPair:
@@ -268,11 +270,13 @@ func refreshMenu() {
 	update := C.CString(lines.Update)
 	defer C.free(unsafe.Pointer(update))
 
+	mode := ui.Mode()
 	C.frSetMenu(
 		header, status, beat, update,
 		C.bool(s.Paused), C.bool(runner.LoginItemEnabled(ui.Home)),
 		C.int(ui.MaxJobs()),
-		C.bool(ui.Mode() == runner.ModeClaude), C.bool(s.Unpaired),
+		C.bool(mode == runner.ModeClaude), C.bool(mode == runner.ModeOpenCode),
+		C.bool(s.Unpaired),
 	)
 
 	repos := ui.Repos()

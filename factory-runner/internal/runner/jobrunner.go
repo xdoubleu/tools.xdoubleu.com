@@ -202,9 +202,12 @@ type JobRunner struct {
 	Git     *Git
 	Sandbox Sandbox
 	Harness Harness
-	// Mode reports this Mac's config mode (ModeClaude or ModeOff); nil means
-	// ModeClaude. The job's own harness and model are ignored.
+	// Mode reports this Mac's config mode (ModeClaude, ModeOpenCode or ModeOff);
+	// nil means ModeClaude. The job's own harness and model are ignored.
 	Mode func() string
+	// HarnessFor, when set, chooses the harness at each claim from the config, so
+	// switching modes needs no restart; nil uses Harness.
+	HarnessFor func() Harness
 	// Paused, when it reports true, stops the loop claiming new jobs.
 	Paused func() bool
 	// MaxJobs is how many jobs run at once, read at each claim; nil or below 1
@@ -640,6 +643,9 @@ func (r *JobRunner) check(job *ClaimedJob) error {
 // ModeClaude is the config mode that runs every job on Claude Code.
 const ModeClaude = "claude"
 
+// ModeOpenCode is the config mode that runs every job on OpenCode, on OpenRouter.
+const ModeOpenCode = "opencode"
+
 // ModeOff is the config mode that claims nothing.
 const ModeOff = "off"
 
@@ -650,11 +656,11 @@ const openCodeSessionPrefix = "ses_"
 // carries: nothing runs when it is off, and a Reply resumes only a session of the
 // harness this Mac runs.
 func (r *JobRunner) checkHarness(job *ClaimedJob) error {
-	if r.Mode != nil && r.Mode() != ModeClaude {
+	if r.Mode != nil && r.Mode() == ModeOff {
 		return fmt.Errorf("%w: this Mac's mode is off", ErrRefused)
 	}
 	mine := HarnessClaudeCode
-	if oc, ok := r.Harness.(OpenCode); ok {
+	if oc, ok := r.harnessFor(job).(OpenCode); ok {
 		mine = HarnessOpenCode
 		if !validModel(oc.Model) {
 			return fmt.Errorf("%w: invalid model", ErrRefused)
@@ -685,7 +691,10 @@ func (r *JobRunner) claimJob(ctx context.Context, limit int) (*ClaimedJob, error
 	if !r.envReady(ctx) {
 		return nil, nil //nolint:nilnil // holding is not an error
 	}
-	if oc, ok := r.Harness.(OpenCode); ok {
+	if oc, ok := r.harnessFor(nil).(OpenCode); ok {
+		if !validModel(oc.Model) {
+			return nil, errors.New("mode opencode needs a fallback-model first")
+		}
 		return r.API.ClaimJob(ctx, r.Token, limit, HarnessOpenCode, oc.Model)
 	}
 	return r.API.ClaimJob(ctx, r.Token, limit, HarnessClaudeCode, "")
@@ -693,7 +702,7 @@ func (r *JobRunner) claimJob(ctx context.Context, limit int) (*ClaimedJob, error
 
 // checkCredential reports an error when the harness's stored credential is missing.
 func (r *JobRunner) checkCredential() error {
-	if _, ok := r.Harness.(OpenCode); ok {
+	if _, ok := r.harnessFor(nil).(OpenCode); ok {
 		if r.OpenRouterKey == nil {
 			return nil
 		}
@@ -711,8 +720,12 @@ func (r *JobRunner) checkCredential() error {
 	return nil
 }
 
-// harnessFor is the harness a job runs on: this Mac's, not the job's.
+// harnessFor is the harness a job runs on: this Mac's, not the job's. HarnessFor
+// is read per call, so a mode change applies to the next claim.
 func (r *JobRunner) harnessFor(*ClaimedJob) Harness {
+	if r.HarnessFor != nil {
+		return r.HarnessFor()
+	}
 	return r.Harness
 }
 

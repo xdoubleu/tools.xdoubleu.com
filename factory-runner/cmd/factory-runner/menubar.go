@@ -15,7 +15,8 @@ type menuInfo struct {
 	// MaxJobs reads how many jobs run at once; SetMaxJobs saves the owner's choice.
 	MaxJobs    func() int
 	SetMaxJobs func(int) error
-	// Mode reads the configured mode; SetMode saves the owner's choice.
+	// Mode reads the configured mode (off, claude or opencode); SetMode saves the
+	// owner's choice.
 	Mode    func() string
 	SetMode func(string) error
 	// Repos reads the allowlist; AddRepo and RemoveRepo edit it.
