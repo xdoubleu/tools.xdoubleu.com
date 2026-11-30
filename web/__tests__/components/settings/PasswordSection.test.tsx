@@ -21,8 +21,11 @@ vi.mock('@/hooks/useAuth', () => ({
 import { usePasskeys } from '@/hooks/useAuth'
 
 function state(hasPassword: boolean, passkeys: unknown[] = [{ id: 'p1' }]) {
-  // @ts-expect-error -- mock returns partial hook response for test purposes
-  vi.mocked(usePasskeys).mockReturnValue({ data: { passkeys, hasPassword }, mutate: mockReload })
+  // Partial hook response for test purposes.
+  vi.mocked(usePasskeys).mockReturnValue({
+    data: { passkeys, hasPassword },
+    mutate: mockReload
+  } as never)
 }
 
 beforeEach(() => {
@@ -35,8 +38,7 @@ beforeEach(() => {
 
 describe('PasswordSection', () => {
   it('shows nothing while loading, or without a passkey to fall back on', () => {
-    // @ts-expect-error -- mock returns partial hook response for test purposes
-    vi.mocked(usePasskeys).mockReturnValue({ data: undefined, mutate: mockReload })
+    vi.mocked(usePasskeys).mockReturnValue({ data: undefined, mutate: mockReload } as never)
     const { container, unmount } = render(<PasswordSection />)
     expect(container).toBeEmptyDOMElement()
     unmount()
