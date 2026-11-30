@@ -101,7 +101,9 @@ describe('inProgressSeries', () => {
   })
 
   it('labels the next volume', () => {
-    expect(nextVolumeLabel(create(NextSeriesVolumeSchema, { position: 4, title: 'Mort' }))).toBe('#4 Mort')
+    expect(nextVolumeLabel(create(NextSeriesVolumeSchema, { position: 4, title: 'Mort' }))).toBe(
+      '#4 Mort'
+    )
     expect(nextVolumeLabel(create(NextSeriesVolumeSchema, { title: 'Mort' }))).toBe('Mort')
   })
 })

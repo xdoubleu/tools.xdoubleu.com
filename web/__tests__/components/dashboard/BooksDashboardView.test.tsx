@@ -96,7 +96,11 @@ describe('BooksDashboardView', () => {
     renderView({
       library: mortLibrary(),
       seriesStates: [
-        listed('Discworld', SeriesState.IN_PROGRESS, { position: 2, title: 'Sourcery', owned: true })
+        listed('Discworld', SeriesState.IN_PROGRESS, {
+          position: 2,
+          title: 'Sourcery',
+          owned: true
+        })
       ]
     })
     expect(screen.getByText('Series')).toBeInTheDocument()
@@ -111,7 +115,11 @@ describe('BooksDashboardView', () => {
     renderView({
       library: mortLibrary(),
       seriesStates: [
-        listed('Discworld', SeriesState.IN_PROGRESS, { position: 2, title: 'Sourcery', owned: false })
+        listed('Discworld', SeriesState.IN_PROGRESS, {
+          position: 2,
+          title: 'Sourcery',
+          owned: false
+        })
       ]
     })
     expect(screen.getByText('Next: #2 Sourcery · not in library')).toBeInTheDocument()
