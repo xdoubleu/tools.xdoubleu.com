@@ -23,6 +23,7 @@ checks it)", and prints the `Checks:` line to end the outcome with. Modules run 
 the command blocks until every gate is done: run it in the foreground with a long timeout,
 never in the background with `sleep`/`grep` polling. A `Timing:` line before `Checks:` gives total
 and per-gate seconds for the retro.
+A passed gate is cached per working-tree hash in the git dir (`factory-finish-cache/`), so rerunning after a shell kill (600s cap) skips it.
 A gate failing on file-table exhaustion (or a missing go-build entry) logs the top fd holders and retries. Before a merge or rebase, check `/proc/sys/fs/file-nr` has headroom; after a failed one, `git merge --abort` (or `git status` for a half-done state) before retrying.
 
 A job whose blocker is cleared (its sandbox fix shipped, or the dependency
@@ -34,6 +35,10 @@ A `spike` task is never a factory job: the board refuses to move it to Ready for
 every actor and auto pickup skips one already there. The owner settles spikes in
 interactive sessions as part of refinement, and a spike filed during refinement
 stays in Backlog, blocking the slices that depend on it.
+
+Slices of one epic that touch the same proto message, migration or web
+component run in sequence: slicing gives each a `Depends on` line for the
+earlier one, so field numbers and generated stubs are never claimed twice.
 
 ## Starting
 
@@ -48,6 +53,9 @@ stays in Backlog, blocking the slices that depend on it.
 
 ## Finishing
 
+0. **Merge `origin/main` before the final gate** (merge, never rebase), so a
+   sibling PR that landed meanwhile conflicts here, not in CI. Regenerate
+   stubs after a proto conflict.
 1. **Lint** what changed (`AGENTS.md`'s Commands), plus `make lint/docs`. Lint and test every Go module the diff touches (`api/`, `kobo-gateway/`, `factory-runner/`), not just `api/`: CI lints each one.
 2. **≥80% coverage on changed code** — the diff-scoped targets
    (`make test/cov/diff`, `npm run test:cov:diff`) approximate CI's gate.
@@ -64,7 +72,7 @@ stays in Backlog, blocking the slices that depend on it.
 
 ## CodeQL alerts
 
-CodeQL runs only in CI, and agents can't dismiss alerts. New SHA-1/MD5 near password data is flagged, even the protocol-mandated HIBP range key (`rangeDigest`), and renaming won't clear it. Avoid new uses. If one is unavoidable, comment why and file a board task for the owner to dismiss the alert as a false positive, instead of iterating on fixes.
+CodeQL runs only in CI, and agents can't dismiss alerts. New SHA-1/MD5 near password data is flagged, even the protocol-mandated HIBP range key (`rangeDigest`), and renaming won't clear it. Avoid new uses. If one is unavoidable, comment why and file a board task for the owner to dismiss the alert as a false positive, instead of iterating on fixes. `.github/workflows/codeql.yml` (advanced setup; the repo's default setup must be off) reads `.github/codeql/codeql-config.yml`, which filters `go/reflected-xss`: it flags `ResponseWriter` pass-through wrappers and the compile-time SPA shell. Re-enable it once those are modelled.
 
 ## Filing a task
 

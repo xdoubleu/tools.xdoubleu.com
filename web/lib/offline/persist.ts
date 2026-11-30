@@ -15,6 +15,7 @@ const NOT_PERSISTED = [
   '/movies/search',
   '/taste/shows/search',
   '/todos/parse',
+  '/polls/shared',
   '/monitoring/',
   '/factory/',
   '/user-management/'

@@ -36,6 +36,23 @@ func (v versionExec) Exec(
 
 func quietLog() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }
 
+func TestTheModeChoosesTheHarnessFromTheConfig(t *testing.T) {
+	e := newEnv(t)
+	cfg, path, err := e.app.loadConfig()
+	require.NoError(t, err)
+	assert.IsType(t, runner.ClaudeCode{Provider: ""}, e.app.harness())
+
+	require.NoError(t, cfg.SetFallbackModel("deepseek/deepseek-chat"))
+	require.NoError(t, cfg.SetMode(runner.ModeOpenCode))
+	require.NoError(t, cfg.Save(path))
+	assert.Equal(t, runner.OpenCode{Model: "deepseek/deepseek-chat", Provider: ""},
+		e.app.harness())
+
+	require.NoError(t, cfg.SetMode(runner.ModeClaude))
+	require.NoError(t, cfg.Save(path))
+	assert.IsType(t, runner.ClaudeCode{Provider: ""}, e.app.harness())
+}
+
 func TestTheJobRunnerIsBuiltFromTheConfigOnAMacThatCanRunJobs(t *testing.T) {
 	e := newEnv(t)
 	e.app.control = runner.NewControl(filepath.Join(e.app.home, "paused"), "v", nil)
@@ -59,6 +76,8 @@ func TestTheJobRunnerIsBuiltFromTheConfigOnAMacThatCanRunJobs(t *testing.T) {
 	assert.Equal(t, "https://example.com/api", jr.ServerURL)
 	assert.Equal(t, []string{"frt_tok"}, jr.Secrets)
 	assert.Same(t, e.app.activity, jr.Activity)
+	assert.NotNil(t, jr.HarnessFor, "the loop picks the harness from the config")
+	assert.IsType(t, runner.ClaudeCode{Provider: ""}, jr.HarnessFor())
 	assert.Equal(t, e.app.maxJobs(), e.app.control.ClaimState().Max,
 		"the status reads the loop")
 	box, ok := jr.Sandbox.(*runner.ContainerSandbox)

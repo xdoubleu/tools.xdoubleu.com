@@ -101,8 +101,9 @@ func (g *Git) review(
 		from = since
 		err = g.mustGit(ctx, review, "merge-base", "--is-ancestor", since, to)
 		if err != nil {
-			return fmt.Errorf("%w: the branch no longer builds on where the job began",
-				ErrHostCheck)
+			return fmt.Errorf("%w: the branch no longer builds on where the job "+
+				"began (commit %s): merge instead of rebasing, so that commit stays in "+
+				"the history", ErrHostCheck, since)
 		}
 	}
 	span := from + ".." + to
