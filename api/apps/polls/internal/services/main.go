@@ -41,7 +41,10 @@ func invalid(format string, args ...any) error {
 // ownerID and report another user's rows as database.ErrResourceNotFound.
 type Repository interface {
 	CreatePoll(
-		ctx context.Context, ownerID, title, token string, startTimes []time.Time,
+		ctx context.Context,
+		ownerID, title, token string,
+		hideParticipants bool,
+		startTimes []time.Time,
 	) (models.Poll, error)
 	ListPolls(ctx context.Context, ownerID string) ([]models.Poll, error)
 	GetPoll(ctx context.Context, ownerID string, id uuid.UUID) (models.Poll, error)
@@ -108,6 +111,7 @@ func validText(field, s string, limit int) (string, error) {
 func (s *PollsService) CreatePoll(
 	ctx context.Context,
 	ownerID, title string,
+	hideParticipants bool,
 	startTimes []time.Time,
 ) (models.Poll, error) {
 	title, err := validText("title", title, maxTitleRunes)
@@ -131,7 +135,7 @@ func (s *PollsService) CreatePoll(
 	if err != nil {
 		return models.Poll{}, err
 	}
-	return s.repo.CreatePoll(ctx, ownerID, title, token, startTimes)
+	return s.repo.CreatePoll(ctx, ownerID, title, token, hideParticipants, startTimes)
 }
 
 func (s *PollsService) ListPolls(

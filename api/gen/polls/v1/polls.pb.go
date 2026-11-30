@@ -245,11 +245,13 @@ type Poll struct {
 	ShareToken string                 `protobuf:"bytes,3,opt,name=share_token,json=shareToken,proto3" json:"share_token,omitempty"`
 	Options    []*PollOption          `protobuf:"bytes,4,rep,name=options,proto3" json:"options,omitempty"`
 	// Empty in ListPolls, which sets vote_count instead.
-	Votes         []*Vote `protobuf:"bytes,5,rep,name=votes,proto3" json:"votes,omitempty"`
-	VoteCount     int32   `protobuf:"varint,6,opt,name=vote_count,json=voteCount,proto3" json:"vote_count,omitempty"`
-	CreatedAt     string  `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Votes     []*Vote `protobuf:"bytes,5,rep,name=votes,proto3" json:"votes,omitempty"`
+	VoteCount int32   `protobuf:"varint,6,opt,name=vote_count,json=voteCount,proto3" json:"vote_count,omitempty"`
+	CreatedAt string  `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// Public voters see only counts per option, never other voters' names.
+	HideParticipants bool `protobuf:"varint,8,opt,name=hide_participants,json=hideParticipants,proto3" json:"hide_participants,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Poll) Reset() {
@@ -331,13 +333,21 @@ func (x *Poll) GetCreatedAt() string {
 	return ""
 }
 
+func (x *Poll) GetHideParticipants() bool {
+	if x != nil {
+		return x.HideParticipants
+	}
+	return false
+}
+
 type CreatePollRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Title string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
 	// At least one, no duplicates.
-	OptionStartsAt []string `protobuf:"bytes,2,rep,name=option_starts_at,json=optionStartsAt,proto3" json:"option_starts_at,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	OptionStartsAt   []string `protobuf:"bytes,2,rep,name=option_starts_at,json=optionStartsAt,proto3" json:"option_starts_at,omitempty"`
+	HideParticipants bool     `protobuf:"varint,3,opt,name=hide_participants,json=hideParticipants,proto3" json:"hide_participants,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *CreatePollRequest) Reset() {
@@ -382,6 +392,13 @@ func (x *CreatePollRequest) GetOptionStartsAt() []string {
 		return x.OptionStartsAt
 	}
 	return nil
+}
+
+func (x *CreatePollRequest) GetHideParticipants() bool {
+	if x != nil {
+		return x.HideParticipants
+	}
+	return false
 }
 
 type CreatePollResponse struct {
@@ -596,18 +613,91 @@ func (x *GetPollResponse) GetPoll() *Poll {
 	return nil
 }
 
-type PublicPoll struct {
+// Answer counts for one option.
+type OptionTally struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Title         string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
-	Options       []*PollOption          `protobuf:"bytes,2,rep,name=options,proto3" json:"options,omitempty"`
-	Votes         []*Vote                `protobuf:"bytes,3,rep,name=votes,proto3" json:"votes,omitempty"`
+	OptionId      string                 `protobuf:"bytes,1,opt,name=option_id,json=optionId,proto3" json:"option_id,omitempty"`
+	Yes           int32                  `protobuf:"varint,2,opt,name=yes,proto3" json:"yes,omitempty"`
+	Maybe         int32                  `protobuf:"varint,3,opt,name=maybe,proto3" json:"maybe,omitempty"`
+	No            int32                  `protobuf:"varint,4,opt,name=no,proto3" json:"no,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OptionTally) Reset() {
+	*x = OptionTally{}
+	mi := &file_polls_v1_polls_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OptionTally) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OptionTally) ProtoMessage() {}
+
+func (x *OptionTally) ProtoReflect() protoreflect.Message {
+	mi := &file_polls_v1_polls_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OptionTally.ProtoReflect.Descriptor instead.
+func (*OptionTally) Descriptor() ([]byte, []int) {
+	return file_polls_v1_polls_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *OptionTally) GetOptionId() string {
+	if x != nil {
+		return x.OptionId
+	}
+	return ""
+}
+
+func (x *OptionTally) GetYes() int32 {
+	if x != nil {
+		return x.Yes
+	}
+	return 0
+}
+
+func (x *OptionTally) GetMaybe() int32 {
+	if x != nil {
+		return x.Maybe
+	}
+	return 0
+}
+
+func (x *OptionTally) GetNo() int32 {
+	if x != nil {
+		return x.No
+	}
+	return 0
+}
+
+type PublicPoll struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Title   string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	Options []*PollOption          `protobuf:"bytes,2,rep,name=options,proto3" json:"options,omitempty"`
+	// Empty when hide_participants is set.
+	Votes            []*Vote `protobuf:"bytes,3,rep,name=votes,proto3" json:"votes,omitempty"`
+	HideParticipants bool    `protobuf:"varint,4,opt,name=hide_participants,json=hideParticipants,proto3" json:"hide_participants,omitempty"`
+	// Always set, so a client can show counts whether or not names are hidden.
+	Tallies       []*OptionTally `protobuf:"bytes,5,rep,name=tallies,proto3" json:"tallies,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PublicPoll) Reset() {
 	*x = PublicPoll{}
-	mi := &file_polls_v1_polls_proto_msgTypes[10]
+	mi := &file_polls_v1_polls_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -619,7 +709,7 @@ func (x *PublicPoll) String() string {
 func (*PublicPoll) ProtoMessage() {}
 
 func (x *PublicPoll) ProtoReflect() protoreflect.Message {
-	mi := &file_polls_v1_polls_proto_msgTypes[10]
+	mi := &file_polls_v1_polls_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -632,7 +722,7 @@ func (x *PublicPoll) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicPoll.ProtoReflect.Descriptor instead.
 func (*PublicPoll) Descriptor() ([]byte, []int) {
-	return file_polls_v1_polls_proto_rawDescGZIP(), []int{10}
+	return file_polls_v1_polls_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *PublicPoll) GetTitle() string {
@@ -656,6 +746,20 @@ func (x *PublicPoll) GetVotes() []*Vote {
 	return nil
 }
 
+func (x *PublicPoll) GetHideParticipants() bool {
+	if x != nil {
+		return x.HideParticipants
+	}
+	return false
+}
+
+func (x *PublicPoll) GetTallies() []*OptionTally {
+	if x != nil {
+		return x.Tallies
+	}
+	return nil
+}
+
 type GetSharedPollRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
@@ -665,7 +769,7 @@ type GetSharedPollRequest struct {
 
 func (x *GetSharedPollRequest) Reset() {
 	*x = GetSharedPollRequest{}
-	mi := &file_polls_v1_polls_proto_msgTypes[11]
+	mi := &file_polls_v1_polls_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -677,7 +781,7 @@ func (x *GetSharedPollRequest) String() string {
 func (*GetSharedPollRequest) ProtoMessage() {}
 
 func (x *GetSharedPollRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_polls_v1_polls_proto_msgTypes[11]
+	mi := &file_polls_v1_polls_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -690,7 +794,7 @@ func (x *GetSharedPollRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSharedPollRequest.ProtoReflect.Descriptor instead.
 func (*GetSharedPollRequest) Descriptor() ([]byte, []int) {
-	return file_polls_v1_polls_proto_rawDescGZIP(), []int{11}
+	return file_polls_v1_polls_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetSharedPollRequest) GetToken() string {
@@ -709,7 +813,7 @@ type GetSharedPollResponse struct {
 
 func (x *GetSharedPollResponse) Reset() {
 	*x = GetSharedPollResponse{}
-	mi := &file_polls_v1_polls_proto_msgTypes[12]
+	mi := &file_polls_v1_polls_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -721,7 +825,7 @@ func (x *GetSharedPollResponse) String() string {
 func (*GetSharedPollResponse) ProtoMessage() {}
 
 func (x *GetSharedPollResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_polls_v1_polls_proto_msgTypes[12]
+	mi := &file_polls_v1_polls_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -734,7 +838,7 @@ func (x *GetSharedPollResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSharedPollResponse.ProtoReflect.Descriptor instead.
 func (*GetSharedPollResponse) Descriptor() ([]byte, []int) {
-	return file_polls_v1_polls_proto_rawDescGZIP(), []int{12}
+	return file_polls_v1_polls_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetSharedPollResponse) GetPoll() *PublicPoll {
@@ -756,7 +860,7 @@ type CastVoteRequest struct {
 
 func (x *CastVoteRequest) Reset() {
 	*x = CastVoteRequest{}
-	mi := &file_polls_v1_polls_proto_msgTypes[13]
+	mi := &file_polls_v1_polls_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -768,7 +872,7 @@ func (x *CastVoteRequest) String() string {
 func (*CastVoteRequest) ProtoMessage() {}
 
 func (x *CastVoteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_polls_v1_polls_proto_msgTypes[13]
+	mi := &file_polls_v1_polls_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -781,7 +885,7 @@ func (x *CastVoteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CastVoteRequest.ProtoReflect.Descriptor instead.
 func (*CastVoteRequest) Descriptor() ([]byte, []int) {
-	return file_polls_v1_polls_proto_rawDescGZIP(), []int{13}
+	return file_polls_v1_polls_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CastVoteRequest) GetToken() string {
@@ -816,7 +920,7 @@ type CastVoteResponse struct {
 
 func (x *CastVoteResponse) Reset() {
 	*x = CastVoteResponse{}
-	mi := &file_polls_v1_polls_proto_msgTypes[14]
+	mi := &file_polls_v1_polls_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -828,7 +932,7 @@ func (x *CastVoteResponse) String() string {
 func (*CastVoteResponse) ProtoMessage() {}
 
 func (x *CastVoteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_polls_v1_polls_proto_msgTypes[14]
+	mi := &file_polls_v1_polls_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -841,7 +945,7 @@ func (x *CastVoteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CastVoteResponse.ProtoReflect.Descriptor instead.
 func (*CastVoteResponse) Descriptor() ([]byte, []int) {
-	return file_polls_v1_polls_proto_rawDescGZIP(), []int{14}
+	return file_polls_v1_polls_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CastVoteResponse) GetVote() *Vote {
@@ -872,7 +976,7 @@ type UpdateVoteRequest struct {
 
 func (x *UpdateVoteRequest) Reset() {
 	*x = UpdateVoteRequest{}
-	mi := &file_polls_v1_polls_proto_msgTypes[15]
+	mi := &file_polls_v1_polls_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -884,7 +988,7 @@ func (x *UpdateVoteRequest) String() string {
 func (*UpdateVoteRequest) ProtoMessage() {}
 
 func (x *UpdateVoteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_polls_v1_polls_proto_msgTypes[15]
+	mi := &file_polls_v1_polls_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -897,7 +1001,7 @@ func (x *UpdateVoteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateVoteRequest.ProtoReflect.Descriptor instead.
 func (*UpdateVoteRequest) Descriptor() ([]byte, []int) {
-	return file_polls_v1_polls_proto_rawDescGZIP(), []int{15}
+	return file_polls_v1_polls_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *UpdateVoteRequest) GetToken() string {
@@ -944,7 +1048,7 @@ type UpdateVoteResponse struct {
 
 func (x *UpdateVoteResponse) Reset() {
 	*x = UpdateVoteResponse{}
-	mi := &file_polls_v1_polls_proto_msgTypes[16]
+	mi := &file_polls_v1_polls_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -956,7 +1060,7 @@ func (x *UpdateVoteResponse) String() string {
 func (*UpdateVoteResponse) ProtoMessage() {}
 
 func (x *UpdateVoteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_polls_v1_polls_proto_msgTypes[16]
+	mi := &file_polls_v1_polls_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -969,7 +1073,7 @@ func (x *UpdateVoteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateVoteResponse.ProtoReflect.Descriptor instead.
 func (*UpdateVoteResponse) Descriptor() ([]byte, []int) {
-	return file_polls_v1_polls_proto_rawDescGZIP(), []int{16}
+	return file_polls_v1_polls_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *UpdateVoteResponse) GetVote() *Vote {
@@ -995,7 +1099,7 @@ const file_polls_v1_polls_proto_rawDesc = "" +
 	"\x04Vote\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12.\n" +
-	"\aanswers\x18\x03 \x03(\v2\x14.polls.v1.VoteAnswerR\aanswers\"\xe1\x01\n" +
+	"\aanswers\x18\x03 \x03(\v2\x14.polls.v1.VoteAnswerR\aanswers\"\x8e\x02\n" +
 	"\x04Poll\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1f\n" +
@@ -1006,10 +1110,12 @@ const file_polls_v1_polls_proto_rawDesc = "" +
 	"\n" +
 	"vote_count\x18\x06 \x01(\x05R\tvoteCount\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\a \x01(\tR\tcreatedAt\"S\n" +
+	"created_at\x18\a \x01(\tR\tcreatedAt\x12+\n" +
+	"\x11hide_participants\x18\b \x01(\bR\x10hideParticipants\"\x80\x01\n" +
 	"\x11CreatePollRequest\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12(\n" +
-	"\x10option_starts_at\x18\x02 \x03(\tR\x0eoptionStartsAt\"8\n" +
+	"\x10option_starts_at\x18\x02 \x03(\tR\x0eoptionStartsAt\x12+\n" +
+	"\x11hide_participants\x18\x03 \x01(\bR\x10hideParticipants\"8\n" +
 	"\x12CreatePollResponse\x12\"\n" +
 	"\x04poll\x18\x01 \x01(\v2\x0e.polls.v1.PollR\x04poll\"\x12\n" +
 	"\x10ListPollsRequest\"9\n" +
@@ -1018,12 +1124,19 @@ const file_polls_v1_polls_proto_rawDesc = "" +
 	"\x0eGetPollRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"5\n" +
 	"\x0fGetPollResponse\x12\"\n" +
-	"\x04poll\x18\x01 \x01(\v2\x0e.polls.v1.PollR\x04poll\"x\n" +
+	"\x04poll\x18\x01 \x01(\v2\x0e.polls.v1.PollR\x04poll\"b\n" +
+	"\vOptionTally\x12\x1b\n" +
+	"\toption_id\x18\x01 \x01(\tR\boptionId\x12\x10\n" +
+	"\x03yes\x18\x02 \x01(\x05R\x03yes\x12\x14\n" +
+	"\x05maybe\x18\x03 \x01(\x05R\x05maybe\x12\x0e\n" +
+	"\x02no\x18\x04 \x01(\x05R\x02no\"\xd6\x01\n" +
 	"\n" +
 	"PublicPoll\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12.\n" +
 	"\aoptions\x18\x02 \x03(\v2\x14.polls.v1.PollOptionR\aoptions\x12$\n" +
-	"\x05votes\x18\x03 \x03(\v2\x0e.polls.v1.VoteR\x05votes\",\n" +
+	"\x05votes\x18\x03 \x03(\v2\x0e.polls.v1.VoteR\x05votes\x12+\n" +
+	"\x11hide_participants\x18\x04 \x01(\bR\x10hideParticipants\x12/\n" +
+	"\atallies\x18\x05 \x03(\v2\x15.polls.v1.OptionTallyR\atallies\",\n" +
 	"\x14GetSharedPollRequest\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\"A\n" +
 	"\x15GetSharedPollResponse\x12(\n" +
@@ -1075,7 +1188,7 @@ func file_polls_v1_polls_proto_rawDescGZIP() []byte {
 }
 
 var file_polls_v1_polls_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_polls_v1_polls_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_polls_v1_polls_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_polls_v1_polls_proto_goTypes = []any{
 	(Answer)(0),                   // 0: polls.v1.Answer
 	(*PollOption)(nil),            // 1: polls.v1.PollOption
@@ -1088,13 +1201,14 @@ var file_polls_v1_polls_proto_goTypes = []any{
 	(*ListPollsResponse)(nil),     // 8: polls.v1.ListPollsResponse
 	(*GetPollRequest)(nil),        // 9: polls.v1.GetPollRequest
 	(*GetPollResponse)(nil),       // 10: polls.v1.GetPollResponse
-	(*PublicPoll)(nil),            // 11: polls.v1.PublicPoll
-	(*GetSharedPollRequest)(nil),  // 12: polls.v1.GetSharedPollRequest
-	(*GetSharedPollResponse)(nil), // 13: polls.v1.GetSharedPollResponse
-	(*CastVoteRequest)(nil),       // 14: polls.v1.CastVoteRequest
-	(*CastVoteResponse)(nil),      // 15: polls.v1.CastVoteResponse
-	(*UpdateVoteRequest)(nil),     // 16: polls.v1.UpdateVoteRequest
-	(*UpdateVoteResponse)(nil),    // 17: polls.v1.UpdateVoteResponse
+	(*OptionTally)(nil),           // 11: polls.v1.OptionTally
+	(*PublicPoll)(nil),            // 12: polls.v1.PublicPoll
+	(*GetSharedPollRequest)(nil),  // 13: polls.v1.GetSharedPollRequest
+	(*GetSharedPollResponse)(nil), // 14: polls.v1.GetSharedPollResponse
+	(*CastVoteRequest)(nil),       // 15: polls.v1.CastVoteRequest
+	(*CastVoteResponse)(nil),      // 16: polls.v1.CastVoteResponse
+	(*UpdateVoteRequest)(nil),     // 17: polls.v1.UpdateVoteRequest
+	(*UpdateVoteResponse)(nil),    // 18: polls.v1.UpdateVoteResponse
 }
 var file_polls_v1_polls_proto_depIdxs = []int32{
 	0,  // 0: polls.v1.VoteAnswer.answer:type_name -> polls.v1.Answer
@@ -1106,28 +1220,29 @@ var file_polls_v1_polls_proto_depIdxs = []int32{
 	4,  // 6: polls.v1.GetPollResponse.poll:type_name -> polls.v1.Poll
 	1,  // 7: polls.v1.PublicPoll.options:type_name -> polls.v1.PollOption
 	3,  // 8: polls.v1.PublicPoll.votes:type_name -> polls.v1.Vote
-	11, // 9: polls.v1.GetSharedPollResponse.poll:type_name -> polls.v1.PublicPoll
-	2,  // 10: polls.v1.CastVoteRequest.answers:type_name -> polls.v1.VoteAnswer
-	3,  // 11: polls.v1.CastVoteResponse.vote:type_name -> polls.v1.Vote
-	2,  // 12: polls.v1.UpdateVoteRequest.answers:type_name -> polls.v1.VoteAnswer
-	3,  // 13: polls.v1.UpdateVoteResponse.vote:type_name -> polls.v1.Vote
-	5,  // 14: polls.v1.PollsService.CreatePoll:input_type -> polls.v1.CreatePollRequest
-	7,  // 15: polls.v1.PollsService.ListPolls:input_type -> polls.v1.ListPollsRequest
-	9,  // 16: polls.v1.PollsService.GetPoll:input_type -> polls.v1.GetPollRequest
-	12, // 17: polls.v1.PublicPollsService.GetSharedPoll:input_type -> polls.v1.GetSharedPollRequest
-	14, // 18: polls.v1.PublicPollsService.CastVote:input_type -> polls.v1.CastVoteRequest
-	16, // 19: polls.v1.PublicPollsService.UpdateVote:input_type -> polls.v1.UpdateVoteRequest
-	6,  // 20: polls.v1.PollsService.CreatePoll:output_type -> polls.v1.CreatePollResponse
-	8,  // 21: polls.v1.PollsService.ListPolls:output_type -> polls.v1.ListPollsResponse
-	10, // 22: polls.v1.PollsService.GetPoll:output_type -> polls.v1.GetPollResponse
-	13, // 23: polls.v1.PublicPollsService.GetSharedPoll:output_type -> polls.v1.GetSharedPollResponse
-	15, // 24: polls.v1.PublicPollsService.CastVote:output_type -> polls.v1.CastVoteResponse
-	17, // 25: polls.v1.PublicPollsService.UpdateVote:output_type -> polls.v1.UpdateVoteResponse
-	20, // [20:26] is the sub-list for method output_type
-	14, // [14:20] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	11, // 9: polls.v1.PublicPoll.tallies:type_name -> polls.v1.OptionTally
+	12, // 10: polls.v1.GetSharedPollResponse.poll:type_name -> polls.v1.PublicPoll
+	2,  // 11: polls.v1.CastVoteRequest.answers:type_name -> polls.v1.VoteAnswer
+	3,  // 12: polls.v1.CastVoteResponse.vote:type_name -> polls.v1.Vote
+	2,  // 13: polls.v1.UpdateVoteRequest.answers:type_name -> polls.v1.VoteAnswer
+	3,  // 14: polls.v1.UpdateVoteResponse.vote:type_name -> polls.v1.Vote
+	5,  // 15: polls.v1.PollsService.CreatePoll:input_type -> polls.v1.CreatePollRequest
+	7,  // 16: polls.v1.PollsService.ListPolls:input_type -> polls.v1.ListPollsRequest
+	9,  // 17: polls.v1.PollsService.GetPoll:input_type -> polls.v1.GetPollRequest
+	13, // 18: polls.v1.PublicPollsService.GetSharedPoll:input_type -> polls.v1.GetSharedPollRequest
+	15, // 19: polls.v1.PublicPollsService.CastVote:input_type -> polls.v1.CastVoteRequest
+	17, // 20: polls.v1.PublicPollsService.UpdateVote:input_type -> polls.v1.UpdateVoteRequest
+	6,  // 21: polls.v1.PollsService.CreatePoll:output_type -> polls.v1.CreatePollResponse
+	8,  // 22: polls.v1.PollsService.ListPolls:output_type -> polls.v1.ListPollsResponse
+	10, // 23: polls.v1.PollsService.GetPoll:output_type -> polls.v1.GetPollResponse
+	14, // 24: polls.v1.PublicPollsService.GetSharedPoll:output_type -> polls.v1.GetSharedPollResponse
+	16, // 25: polls.v1.PublicPollsService.CastVote:output_type -> polls.v1.CastVoteResponse
+	18, // 26: polls.v1.PublicPollsService.UpdateVote:output_type -> polls.v1.UpdateVoteResponse
+	21, // [21:27] is the sub-list for method output_type
+	15, // [15:21] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_polls_v1_polls_proto_init() }
@@ -1141,7 +1256,7 @@ func file_polls_v1_polls_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_polls_v1_polls_proto_rawDesc), len(file_polls_v1_polls_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   17,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

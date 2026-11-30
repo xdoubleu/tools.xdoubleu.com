@@ -64,7 +64,7 @@ func (h *Handler) CreatePoll(
 		}
 		times = append(times, at.UTC())
 	}
-	poll, err := h.polls.CreatePoll(ctx, userID, req.Title, times)
+	poll, err := h.polls.CreatePoll(ctx, userID, req.Title, req.HideParticipants, times)
 	if err != nil {
 		return nil, mapError(err)
 	}

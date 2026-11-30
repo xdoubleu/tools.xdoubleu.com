@@ -107,9 +107,21 @@ describe('CreatePollClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove option 2' }))
     fireEvent.click(screen.getByRole('button', { name: 'Create poll' }))
     await vi.waitFor(() => expect(h.push).toHaveBeenCalledWith('/polls/p9'))
-    expect(h.createPoll).toHaveBeenCalledWith('Game night', [
-      new Date('2026-12-01T18:00').toISOString()
-    ])
+    expect(h.createPoll).toHaveBeenCalledWith(
+      'Game night',
+      [new Date('2026-12-01T18:00').toISOString()],
+      false
+    )
+  })
+
+  it('can hide participants', async () => {
+    h.createPoll.mockResolvedValue({ id: 'p9' })
+    render(<CreatePollClient />)
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'x' } })
+    fireEvent.change(screen.getByLabelText('Option 1'), { target: { value: '2026-12-01T18:00' } })
+    fireEvent.click(screen.getByLabelText(/Hide voters/))
+    fireEvent.click(screen.getByRole('button', { name: 'Create poll' }))
+    await vi.waitFor(() => expect(h.createPoll).toHaveBeenCalledWith('x', expect.any(Array), true))
   })
 
   it('shows a failure', async () => {
@@ -149,6 +161,22 @@ describe('PollClient', () => {
 
 describe('SharedPollClient', () => {
   const poll = { title: 'Game night', options, votes: [vote] }
+
+  it('shows only counts when participants are hidden', async () => {
+    h.shared = {
+      data: {
+        poll: {
+          ...poll,
+          votes: [],
+          hideParticipants: true,
+          tallies: [{ optionId: 'o1', yes: 2, maybe: 1, no: 0 }]
+        }
+      }
+    }
+    render(<SharedPollClient />)
+    expect(await screen.findByText('2 yes · 1 maybe · 0 no')).toBeInTheDocument()
+    expect(screen.getByText('0 yes · 0 maybe · 0 no')).toBeInTheDocument()
+  })
 
   it('casts a vote and remembers it', async () => {
     h.shared = { data: { poll: { ...poll, votes: [] } } }

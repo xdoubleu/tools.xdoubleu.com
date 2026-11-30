@@ -10,11 +10,12 @@ import (
 // pollToProto maps a poll; withVotes also sends the votes and share token.
 func pollToProto(p models.Poll, withVotes bool) *pollsv1.Poll {
 	out := &pollsv1.Poll{
-		Id:         p.ID,
-		Title:      p.Title,
-		ShareToken: p.ShareToken,
-		Options:    optionsToProto(p.Options),
-		Votes:      nil,
+		Id:               p.ID,
+		Title:            p.Title,
+		ShareToken:       p.ShareToken,
+		HideParticipants: p.HideParticipants,
+		Options:          optionsToProto(p.Options),
+		Votes:            nil,
 		//nolint:gosec // capped by MaxVotes
 		VoteCount: int32(max(p.VoteCount, len(p.Votes))),
 		CreatedAt: p.CreatedAt.UTC().Format(time.RFC3339),
