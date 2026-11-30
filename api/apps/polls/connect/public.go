@@ -32,7 +32,8 @@ func (h *PublicHandler) GetSharedPoll(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &pollsv1.GetSharedPollResponse{Poll: publicPollToProto(poll, h.polls.IsClosed(poll))}, nil
+	closed := h.polls.IsClosed(poll)
+	return &pollsv1.GetSharedPollResponse{Poll: publicPollToProto(poll, closed)}, nil
 }
 
 func (h *PublicHandler) CastVote(
