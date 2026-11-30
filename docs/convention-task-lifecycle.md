@@ -36,6 +36,10 @@ every actor and auto pickup skips one already there. The owner settles spikes in
 interactive sessions as part of refinement, and a spike filed during refinement
 stays in Backlog, blocking the slices that depend on it.
 
+Slices of one epic that touch the same proto message, migration or web
+component run in sequence: slicing gives each a `Depends on` line for the
+earlier one, so field numbers and generated stubs are never claimed twice.
+
 ## Starting
 
 1. **Start from freshly fetched `main`** — never edit on `main` or another
@@ -49,6 +53,9 @@ stays in Backlog, blocking the slices that depend on it.
 
 ## Finishing
 
+0. **Merge `origin/main` before the final gate** (merge, never rebase), so a
+   sibling PR that landed meanwhile conflicts here, not in CI. Regenerate
+   stubs after a proto conflict.
 1. **Lint** what changed (`AGENTS.md`'s Commands), plus `make lint/docs`. Lint and test every Go module the diff touches (`api/`, `kobo-gateway/`, `factory-runner/`), not just `api/`: CI lints each one.
 2. **≥80% coverage on changed code** — the diff-scoped targets
    (`make test/cov/diff`, `npm run test:cov:diff`) approximate CI's gate.
