@@ -1,5 +1,29 @@
 -- +goose Up
 -- +goose StatementBegin
+-- Production still held the removed legacy todos app's tables (no
+-- tasks.project_id), which the IF NOT EXISTS creates below would skip. The old
+-- app was removed entirely, so its data is intentionally destroyed here.
+DO $$
+DECLARE
+    t TEXT;
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.tables
+        WHERE table_schema = 'todos' AND table_name = 'tasks'
+    ) AND NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'todos' AND table_name = 'tasks'
+            AND column_name = 'project_id'
+    ) THEN
+        FOR t IN
+            SELECT tablename FROM pg_tables
+            WHERE schemaname = 'todos' AND tablename <> 'goose_db_version'
+        LOOP
+            EXECUTE format('DROP TABLE IF EXISTS todos.%I CASCADE', t);
+        END LOOP;
+    END IF;
+END $$;
+
 CREATE SCHEMA IF NOT EXISTS todos;
 
 CREATE TABLE IF NOT EXISTS todos.projects (
