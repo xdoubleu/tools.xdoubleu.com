@@ -10,11 +10,13 @@ import { LibraryTableControls } from '@/components/books/BooksTableToolbar'
 import BookSearchBar from '@/components/books/BookSearchBar'
 import { applyFilters, useLibraryTableState } from '@/components/books/useLibraryTableState'
 import BookCard from '@/components/books/BookCard'
+import SeriesBacklog from '@/components/books/SeriesBacklog'
 import ExternalBookCard from '@/components/books/ExternalBookCard'
 import ManageShelvesTagsDialog from '@/components/books/ManageShelvesTagsDialog'
 import { useSearchExternal } from '@/hooks/useBooks'
 import { SPECIAL_TAGS, flattenLibrary } from '@/lib/books/bookShelves'
-import { buildSeriesSummaries } from '@/lib/books/series'
+import { buildSeriesSummaries, groupSeries } from '@/lib/books/series'
+import { useSeriesList } from '@/hooks/useSeriesList'
 import { CollectionGrid } from '@/components/ui/collection-grid'
 import { SegmentedTabs } from '@/components/ui/segmented-tabs'
 import { EmptyState, LoadingState } from '@/components/ui/states'
@@ -53,7 +55,9 @@ export default function BooksLibrary({
 }: BooksLibraryProps) {
   const shelves = buildShelves(library)
   const allTags = buildTags(library)
-  const seriesSummaries = buildSeriesSummaries(library)
+  const librarySeries = buildSeriesSummaries(library)
+  const { data: listedSeries } = useSeriesList()
+  const seriesSummaries = listedSeries ? groupSeries(listedSeries, librarySeries) : librarySeries
 
   const [selection, setSelection] = useState<Selection>({ kind: 'shelf', id: 'all' })
   const [manageOpen, setManageOpen] = useState(false)
@@ -186,6 +190,10 @@ export default function BooksLibrary({
 
         <div className="flex-1 min-w-0">
           <SectionHeading className="mb-3 truncate">{headerLabel}</SectionHeading>
+
+          {!isSearching && selection.kind === 'shelf' && selection.id === 'to-read' && (
+            <SeriesBacklog />
+          )}
 
           {isSearching ? (
             <CollectionGrid>

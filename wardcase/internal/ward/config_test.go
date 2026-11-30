@@ -45,7 +45,7 @@ func TestTheDeviceConfigCannotPickAnImage(t *testing.T) {
 
 func TestABadConfigIsRefused(t *testing.T) {
 	for name, body := range map[string]string{
-		"unknown harness":  `order = ["hermes"]`,
+		"unknown harness":  `order = ["frobnicate"]`,
 		"twice":            `order = ["claude", "claude"]`,
 		"overflow":         `overflow = "maybe"`,
 		"model":            "[opencode]\nmodel = \"no slash\"",
@@ -182,8 +182,7 @@ func TestABadProviderOrHarnessEntryIsRefused(t *testing.T) {
 		"unknown provider": "[harness.codex]\nprovider = \"nope\"",
 		"wrong kind":       ok + "[harness.claude]\nprovider = \"p\"",
 		"anthropic kind":   "[harness.codex]\nprovider = \"anthropic\"",
-		"unknown harness":  "[harness.hermes]\nmodel = \"a/b\"",
-		"empty model":      "order = [\"claude\", \"opencode\"]",
+		"unknown harness":  "[harness.frobnicate]\nmodel = \"a/b\"",
 		"malformed model":  "[harness.opencode]\nmodel = \"no slash\"",
 		"bad kind":         prov("p", "x", "https://p.example"),
 		"bad name":         prov("A b", "anthropic", "https://p.example"),
@@ -195,4 +194,26 @@ func TestABadProviderOrHarnessEntryIsRefused(t *testing.T) {
 		_, err := ward.LoadConfig(writeConfig(t, body))
 		assert.Error(t, err, name)
 	}
+}
+
+func TestAnEmptyOpenCodeModelStillLoadsTheRestOfTheConfig(t *testing.T) {
+	cfg, err := ward.LoadConfig(writeConfig(t, `order = ["claude", "opencode"]
+
+[[mcp]]
+name = "docs"
+url = "https://docs.example.com/mcp"
+`))
+	require.NoError(t, err)
+	require.Len(t, cfg.MCP, 1)
+	require.Len(t, cfg.HarnessProblems(), 1)
+	assert.Contains(t, cfg.HarnessProblems()[0], "harness.opencode.model is empty")
+}
+
+func TestAConfiguredOpenCodeHasNoProblem(t *testing.T) {
+	cfg, err := ward.LoadConfig(writeConfig(t, `order = ["opencode"]
+[harness.opencode]
+model = "vendor/model"
+`))
+	require.NoError(t, err)
+	assert.Empty(t, cfg.HarnessProblems())
 }

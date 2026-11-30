@@ -19,9 +19,11 @@ import { PageHeader } from '@/components/ui/page-header'
 import { ErrorState, LoadingState } from '@/components/ui/states'
 import GamesStatsPanel from '@/components/games/GamesStatsPanel'
 import GameFavouriteButton from '@/components/games/GameFavouriteButton'
+import GameCoOpToggle from '@/components/games/GameCoOpToggle'
 import { GameAchievements, countAchieved } from '@/components/games/SteamGameDetail'
 import { formatDateTime } from '@/lib/dates'
 import { formatPercent } from '@/lib/format'
+import { originLabel, parseFrom } from '@/lib/origin'
 import { headerFallback } from '@/lib/games/artwork'
 
 const REFRESH_INTERVAL_MS = 60_000
@@ -58,8 +60,9 @@ export default function SteamGameClient({ id }: { id: string }) {
 
   const bucket = searchParams.get('bucket')
   const bucketLabel = searchParams.get('label')
+  const from = parseFrom(searchParams.get('from'))
   const breadcrumbItems: BreadcrumbItem[] = [
-    { label: 'Games', href: '/games/library' },
+    from ? { label: originLabel(from), href: from } : { label: 'Games', href: '/games/library' },
     ...(bucket
       ? [
           {
@@ -115,6 +118,7 @@ export default function SteamGameClient({ id }: { id: string }) {
         favourite={<GameFavouriteButton game={game} className="text-2xl" />}
         actions={
           <>
+            <GameCoOpToggle game={game} />
             <Button variant="secondary" onClick={() => void refetch()} disabled={isRefetching}>
               {isRefetching ? 'Refreshing…' : 'Refresh'}
             </Button>

@@ -287,7 +287,7 @@ func TestOverflowOffOnlySaysTheLimitWasHit(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, f.box.runs, 1)
 	assert.Empty(t, f.asked)
-	assert.Contains(t, f.notes.String(), "claude hit its usage limit")
+	assert.Contains(t, f.notes.String(), "Anthropic hit its usage limit")
 }
 
 func TestAnOldLimitInAResumedTranscriptIsNotANewOne(t *testing.T) {
@@ -643,6 +643,11 @@ func TestTheConfiguredModelReachesEachHarness(t *testing.T) {
 			assert.Equal(t, "codex-x", r.command[4])
 			assert.Contains(t, r.command[2], "provider-openai")
 		}},
+		{"hermes", ward.SecretOpenRouter, func(t *testing.T, r run) {
+			assert.Equal(t, "vendor/hm", r.command[4])
+			assert.Contains(t, r.command[2], "provider-openrouter")
+			assert.Equal(t, "/session", r.spec.Env["HERMES_HOME"])
+		}},
 		{"opencode", ward.SecretOpenRouter, func(t *testing.T, r run) {
 			assert.Equal(t, "vendor/oc", r.command[4])
 			assert.Contains(t, r.command[2], "provider-openrouter")
@@ -656,6 +661,7 @@ func TestTheConfiguredModelReachesEachHarness(t *testing.T) {
 				"gemini":   {Provider: "", Model: "gemini-x"},
 				"codex":    {Provider: "", Model: "codex-x"},
 				"opencode": {Provider: "", Model: "vendor/oc"},
+				"hermes":   {Provider: "", Model: "vendor/hm"},
 			}
 			f.r.Secrets = memSecrets{tc.secret: "k"}
 			_, err := f.r.Run(context.Background(),
@@ -668,4 +674,62 @@ func TestTheConfiguredModelReachesEachHarness(t *testing.T) {
 			tc.check(t, f.box.runs[0])
 		})
 	}
+}
+
+func TestAHermesRunNeedsAModel(t *testing.T) {
+	f := newFixture(t, ward.OverflowOff, false)
+	f.r.Secrets = memSecrets{ward.SecretOpenRouter: "k"}
+	_, err := f.r.Run(context.Background(),
+		ward.Request{Dir: "/w", Harness: "hermes", Args: nil, Print: false, InPlace: true})
+	require.ErrorContains(t, err, "harness.hermes.model")
+}
+
+func TestAnExhaustedProviderSkipsTheHarnessesOnIt(t *testing.T) {
+	f := newFixture(t, ward.OverflowAuto, true)
+	f.r.Secrets = memSecrets{
+		ward.SecretOpenRouter: "or-key", ward.SecretOpenAI: "oa-key",
+	}
+	f.r.Config.Order = []string{"opencode", "gemini", "codex"}
+	f.r.Config.Harness = map[string]ward.HarnessConfig{
+		"gemini": {Provider: "openrouter", Model: ""},
+	}
+	f.box.act = func(i int, _ run, out io.Writer) int {
+		if i == 0 {
+			_, _ = io.WriteString(out, `{"type":"error","error":{"data":`+
+				`{"message":"Insufficient credits","statusCode":402}}}`+"\n")
+			return 1
+		}
+		return 0
+	}
+	_, err := f.r.Run(context.Background(), ward.Request{
+		Dir: "/w", Harness: "", Args: []string{"go"}, Print: true, InPlace: true,
+	})
+	require.NoError(t, err)
+	require.Len(t, f.box.runs, 2)
+	assert.Equal(t, "codex", filepath.Base(f.box.runs[1].spec.SessionDir))
+}
+
+func TestWithEveryProviderExhaustedTheRunStopsNamingIt(t *testing.T) {
+	f := newFixture(t, ward.OverflowAuto, true)
+	f.r.Config.Order = []string{"opencode", "gemini"}
+	f.r.Config.Harness = map[string]ward.HarnessConfig{
+		"gemini": {Provider: "openrouter", Model: ""},
+	}
+	f.box.act = func(_ int, _ run, out io.Writer) int {
+		_, _ = io.WriteString(out, `{"type":"error","error":{"data":`+
+			`{"message":"Insufficient credits","statusCode":402}}}`+"\n")
+		return 1
+	}
+	_, err := f.r.Run(context.Background(), ward.Request{
+		Dir: "/w", Harness: "", Args: []string{"go"}, Print: true, InPlace: true,
+	})
+	require.NoError(t, err)
+	assert.Len(t, f.box.runs, 1)
+	assert.Contains(t, f.notes.String(), "OpenRouter is out of credits")
+}
+
+func TestLimitMessageNamesTheProvider(t *testing.T) {
+	assert.Equal(t, "OpenRouter is out of credits", ward.LimitMessage("openrouter"))
+	assert.Equal(t, "Anthropic hit its usage limit", ward.LimitMessage("anthropic"))
+	assert.Equal(t, "acme hit its usage limit", ward.LimitMessage("acme"))
 }

@@ -163,6 +163,7 @@ func (service *SteamService) buildGamesMap(
 			ImageURL:            imageURL,
 			LastSyncedAt:        time.Time{}, // set by DB via now() in UpsertGames
 			Favourite:           false,       // user-set; never written by UpsertGames
+			CoOp:                false,       // user-set; never written by UpsertGames
 			LastPlayed:          rtimeLastPlayedToTime(g.RtimeLastPlayed),
 		}
 		if prev, ok := existingByID[g.AppID]; ok {
@@ -266,13 +267,39 @@ func (service *SteamService) fetchAchievementsForGame(
 
 	globalPercents := service.fetchGlobalPercents(ctx, client, gameID)
 
-	return buildAchievementRows(
+	rows := buildAchievementRows(
 		playerResp.PlayerStats.Achievements,
 		schemas,
 		schemaMap,
 		globalPercents,
 		gameID,
-	), nil
+	)
+
+	return service.dropArchived(ctx, client, gameID, rows), nil
+}
+
+// dropArchived removes retired achievements; on failure it keeps every row.
+func (service *SteamService) dropArchived(
+	ctx context.Context,
+	client steam.Client,
+	gameID int,
+	rows []models.Achievement,
+) []models.Achievement {
+	archived, err := client.GetArchivedAchievements(ctx, gameID)
+	if err != nil {
+		service.logger.WarnContext(ctx, fmt.Sprintf(
+			"failed to fetch archived achievements for %d; error: %s", gameID, err,
+		))
+		return rows
+	}
+
+	kept := rows[:0]
+	for _, row := range rows {
+		if !archived[row.Name] {
+			kept = append(kept, row)
+		}
+	}
+	return kept
 }
 
 // fetchGlobalPercents returns a game's global unlock percentages, or an empty
@@ -514,6 +541,16 @@ func (service *SteamService) SetFavourite(
 	favourite bool,
 ) error {
 	return service.steam.SetFavourite(ctx, userID, gameID, favourite)
+}
+
+// SetCoOp flips the user-set co-op flag on a game.
+func (service *SteamService) SetCoOp(
+	ctx context.Context,
+	userID string,
+	gameID int,
+	coOp bool,
+) error {
+	return service.steam.SetCoOp(ctx, userID, gameID, coOp)
 }
 
 // GetLastSyncedAt returns the latest sync time, or nil when never synced.

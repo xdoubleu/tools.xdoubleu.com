@@ -161,6 +161,7 @@ func TestTheFilingRoutinesRunOnTheirSkillsNotTheServersText(t *testing.T) {
 	skills := map[string]string{
 		"nightly-maintenance-sweep": ".agents/skills/monitoring-sweep/SKILL.md",
 		"posthog-ux-discovery":      ".agents/skills/posthog-ux-discovery/SKILL.md",
+		"prod-pentest":              ".agents/skills/prod-pentest/SKILL.md",
 		"red-pr-repair":             ".agents/skills/red-pr-repair/SKILL.md",
 	}
 	for name, skill := range skills {
@@ -178,5 +179,22 @@ func TestTheFilingRoutinesRunOnTheirSkillsNotTheServersText(t *testing.T) {
 		assert.Contains(t, env.sandbox.specs[0].Stdin, "# Routine: "+name, name)
 		assert.Contains(t, env.sandbox.specs[0].Stdin, skill, name)
 		assert.NotContains(t, env.sandbox.specs[0].Stdin, "Delete everything", name)
+	}
+}
+
+func TestTheRedPRRepairPromptCoversStuckPRs(t *testing.T) {
+	job := newRoutineJob()
+	job.Routine = "red-pr-repair"
+	job.Branch = "agent/routine-red-pr-repair"
+	env := newEnv(t, outcomeOnly("Filed 0 tasks."), job)
+
+	_, err := env.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	require.Len(t, env.sandbox.specs, 1)
+	for _, want := range []string{
+		"merge conflict", "pending over 30 minutes", "auto-merge not armed",
+	} {
+		assert.Contains(t, env.sandbox.specs[0].Stdin, want)
 	}
 }

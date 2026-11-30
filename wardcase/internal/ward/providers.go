@@ -47,7 +47,7 @@ func harnessKind(name string) string {
 func defaultHarnessProvider(name string) string {
 	return map[string]string{
 		Claude: SecretAnthropic, OpenCode: SecretOpenRouter, Codex: SecretOpenAI,
-		Gemini: SecretGemini,
+		Gemini: SecretGemini, Hermes: SecretOpenRouter,
 	}[name]
 }
 
@@ -141,17 +141,29 @@ func httpsOrLoopback(raw string) bool {
 	return err == nil && u.User == nil && u.Fragment == "" && secureURL(u)
 }
 
-// validateHarnesses checks each harness's provider, its kind and its model. OpenCode
-// needs a model only when the user chose the order: the default order must load
-// before one is set.
-func (c Config) validateHarnesses(explicitOrder bool) error {
-	for name := range c.Harness {
-		if !ValidHarness(name) {
-			return fmt.Errorf("harness.%s: unknown harness (claude, opencode, codex or gemini)",
-				name)
+// HarnessProblems lists the ordered harnesses that are not fully configured. They
+// do not stop the config loading: only a job that uses one fails.
+func (c Config) HarnessProblems() []string {
+	var out []string
+	for _, name := range []string{OpenCode, Hermes} {
+		if slices.Contains(c.Order, name) && c.HarnessModel(name) == "" {
+			out = append(out, fmt.Sprintf("harness.%s.model is empty: set a model id "+
+				"like vendor/model", name))
 		}
 	}
-	for _, name := range []string{Claude, OpenCode, Codex, Gemini} {
+	return out
+}
+
+// validateHarnesses checks each harness's provider, its kind and its model. An empty
+// OpenCode or Hermes model is not an error here: it disables that harness only.
+func (c Config) validateHarnesses() error {
+	for name := range c.Harness {
+		if !ValidHarness(name) {
+			return fmt.Errorf("harness.%s: unknown harness (claude, opencode, codex, gemini "+
+				"or hermes)", name)
+		}
+	}
+	for _, name := range []string{Claude, OpenCode, Codex, Gemini, Hermes} {
 		p, err := c.HarnessProvider(name)
 		if err != nil {
 			return err
@@ -161,16 +173,12 @@ func (c Config) validateHarnesses(explicitOrder bool) error {
 				p.Name, p.Kind, name, harnessKind(name))
 		}
 	}
-	model := c.HarnessModel(OpenCode)
-	switch {
-	case model == "":
-		if explicitOrder && slices.Contains(c.Order, OpenCode) {
-			return fmt.Errorf("harness.opencode.model is empty: set a model id like " +
-				"vendor/model")
+	for _, name := range []string{OpenCode, Hermes} {
+		model := c.HarnessModel(name)
+		if model != "" && !vm.ValidModel(model) {
+			return fmt.Errorf("harness.%s.model %q is not a model id (vendor/model)",
+				name, model)
 		}
-	case !vm.ValidModel(model):
-		return fmt.Errorf("harness.opencode.model %q is not a model id (vendor/model)",
-			model)
 	}
 	return nil
 }

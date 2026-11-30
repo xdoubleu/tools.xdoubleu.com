@@ -59,6 +59,7 @@ lint/skills:
 # pinned commit, configured by .agents/doc-budgets.json. A factory job fetches
 # it through the egress proxy. Set DOC_BUDGETS_DIR to a plugin checkout to run
 # offline.
+# renovate: datasource=git-refs depName=https://github.com/xdoubleu/skills
 DOC_BUDGETS_VERSION ?= 537d2caae13e00fced04cc290b5bf4b2f19264b7
 DOC_BUDGETS_DIR ?= $(or $(XDG_CACHE_HOME),$(HOME)/.cache)/doc-budgets/$(DOC_BUDGETS_VERSION)
 lint/docs:

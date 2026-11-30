@@ -63,8 +63,8 @@ func chatFixture(t *testing.T) (*sessionFixture, *acptest.Agent) {
 
 func chatRequest(sf *sessionFixture, log *events) ward.ChatRequest {
 	return ward.ChatRequest{
-		Source:  &ward.Source{URL: sf.origin, Base: "main", Branch: "agent/chat", Token: ""},
-		Dir:     "",
+		Source: &ward.Source{URL: sf.origin, Base: "main", Branch: "agent/chat", Token: ""},
+		Dir:    "", Scratch: false,
 		Harness: ward.OpenCode, OpenCodeModel: "", Board: nil, MCP: nil, Order: nil,
 		OnEvent: log.add,
 	}
@@ -153,6 +153,7 @@ func TestAChatOnAHarnessWithoutACPIsRefused(t *testing.T) {
 	assert.False(t, ward.HasACP(ward.Claude))
 	assert.True(t, ward.HasACP(ward.Codex))
 	assert.True(t, ward.HasACP(ward.Gemini))
+	assert.True(t, ward.HasACP(ward.Hermes))
 	assert.True(t, ward.HasACP(ward.OpenCode))
 	assert.False(t, ward.HasACP("vim"))
 }
@@ -327,6 +328,7 @@ func TestALimitOffersTheNextACPHarnessAndTheSwitchCarriesASummary(t *testing.T) 
 	limit, limited := chat.Limit()
 	require.True(t, limited)
 	assert.Equal(t, ward.OpenCode, limit.Harness)
+	assert.Equal(t, "openrouter", limit.Provider)
 	assert.Equal(t, ward.Codex, limit.Next, "claude has no ACP server; codex is next")
 	assert.Equal(t, []string{"limited"}, log.kinds())
 
@@ -527,4 +529,176 @@ func TestReopeningAGoneWorktreeOrAHarnessWithoutACPFails(t *testing.T) {
 		ChatRequest: req, Path: "", SessionID: "", Summary: "",
 	})
 	require.ErrorContains(t, err, "no ACP server")
+}
+
+func scratchRequest(log *events) ward.ChatRequest {
+	return ward.ChatRequest{
+		Source: nil, Dir: "", Scratch: true,
+		Harness: ward.OpenCode, OpenCodeModel: "", Board: nil, MCP: nil, Order: nil,
+		OnEvent: log.add,
+	}
+}
+
+func TestAScratchChatStartsInAnEmptyDirectoryAndLeavesNothing(t *testing.T) {
+	sf, _ := chatFixture(t)
+	ctx := context.Background()
+	chat, err := sf.f.r.OpenChat(ctx, scratchRequest(newEvents()))
+	require.NoError(t, err)
+
+	dir := sf.f.box.runs[0].spec.CloneDir
+	assert.Equal(t, chat.Path(), dir)
+	assert.Empty(t, chat.Branch())
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	assert.Empty(t, entries, "an empty /work")
+	assert.Equal(t, filepath.Join(sf.f.r.StateDir, "scratch"), filepath.Dir(dir))
+
+	left, removed := chat.Close(ctx)
+	assert.True(t, removed)
+	assert.Equal(t, 0, left.Uncommitted)
+	assert.NoDirExists(t, dir)
+}
+
+func TestAttachingARepoClonesItIntoTheSameDirectory(t *testing.T) {
+	sf, agent := chatFixture(t)
+	ctx := context.Background()
+	chat, err := sf.f.r.OpenChat(ctx, scratchRequest(newEvents()))
+	require.NoError(t, err)
+	dir := chat.Path()
+
+	require.NoError(t, chat.AttachRepo(ctx,
+		ward.Source{URL: sf.origin, Base: "", Branch: "agent/chat-1", Token: "tok"}))
+	assert.Equal(t, dir, chat.Path(), "the VM's /work is the same directory")
+	assert.Equal(t, "agent/chat-1", chat.Branch())
+	assert.FileExists(t, filepath.Join(dir, "a.txt"))
+	assert.Equal(t, "agent/chat-1",
+		strings.TrimSpace(gitIn(t, dir, "rev-parse", "--abbrev-ref", "HEAD")))
+	require.Len(t, sf.envs, 2, "both fetches carried the token")
+	assert.Contains(t, strings.Join(sf.envs[0], " "), "Authorization: Basic ")
+	assert.Len(t, sf.f.box.runs, 1, "no new VM")
+
+	_, err = chat.Prompt(ctx, "now in a repo")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"now in a repo"}, agent.Prompts())
+
+	require.Error(t, chat.AttachRepo(ctx,
+		ward.Source{URL: sf.origin, Base: "main", Branch: "agent/other", Token: ""}),
+		"a chat takes one repo")
+
+	left, removed := chat.Close(ctx)
+	assert.True(t, removed, "a clone with no work is removed")
+	assert.Equal(t, 0, left.Unpushed)
+	assert.NoDirExists(t, dir)
+}
+
+func TestAnAttachedChatKeepsItsWorkAndReopens(t *testing.T) {
+	sf, _ := reopenFixture(t)
+	ctx := context.Background()
+	chat, err := sf.f.r.OpenChat(ctx, scratchRequest(newEvents()))
+	require.NoError(t, err)
+
+	// A scratch chat pauses and reopens too.
+	paused := chat.Pause(ctx)
+	assert.Empty(t, paused.Branch)
+	again, err := sf.f.r.Reopen(ctx, ward.ReopenRequest{
+		ChatRequest: scratchRequest(newEvents()), Path: paused.Path,
+		SessionID: paused.SessionID, Summary: paused.Summary,
+	})
+	require.NoError(t, err)
+	require.NoError(t, again.AttachRepo(ctx,
+		ward.Source{URL: sf.origin, Base: "main", Branch: "agent/chat-2", Token: ""}))
+	wip := filepath.Join(paused.Path, "wip.txt")
+	require.NoError(t, os.WriteFile(wip, []byte("x"), 0o600))
+
+	paused = again.Pause(ctx)
+	assert.Equal(t, "agent/chat-2", paused.Branch)
+	back, err := sf.f.r.Reopen(ctx, ward.ReopenRequest{
+		ChatRequest: scratchRequest(newEvents()), Path: paused.Path,
+		SessionID: paused.SessionID, Summary: paused.Summary,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "agent/chat-2", back.Branch())
+
+	left, removed := back.Close(ctx)
+	assert.False(t, removed)
+	assert.Equal(t, 1, left.Uncommitted)
+	require.NoError(t, sf.f.r.Discard(ctx, paused.Path))
+	assert.NoDirExists(t, paused.Path)
+	require.NoError(t, sf.f.r.Discard(ctx, paused.Path), "already gone")
+}
+
+func TestDiscardingAScratchChatRemovesItsDirectory(t *testing.T) {
+	sf, _ := chatFixture(t)
+	ctx := context.Background()
+	chat, err := sf.f.r.OpenChat(ctx, scratchRequest(newEvents()))
+	require.NoError(t, err)
+	paused := chat.Pause(ctx)
+	require.NoError(t, sf.f.r.Discard(ctx, paused.Path))
+	assert.NoDirExists(t, paused.Path)
+}
+
+func TestAttachingNeedsAScratchChatAndARepo(t *testing.T) {
+	sf, _ := chatFixture(t)
+	ctx := context.Background()
+	chat, err := sf.f.r.OpenChat(ctx, scratchRequest(newEvents()))
+	require.NoError(t, err)
+	t.Cleanup(func() { chat.Close(ctx) })
+	require.ErrorContains(t, chat.AttachRepo(ctx,
+		ward.Source{URL: "", Base: "", Branch: "", Token: ""}), "needs a URL")
+	missing := filepath.Join(t.TempDir(), "none")
+	require.Error(t, chat.AttachRepo(ctx,
+		ward.Source{URL: missing, Base: "", Branch: "agent/x", Token: ""}))
+
+	repoChat, err := sf.f.r.OpenChat(ctx, chatRequest(sf, newEvents()))
+	require.NoError(t, err)
+	t.Cleanup(func() { repoChat.Close(ctx) })
+	err = repoChat.AttachRepo(ctx,
+		ward.Source{URL: sf.origin, Base: "", Branch: "agent/y", Token: ""})
+	require.ErrorContains(t, err, "already has a repo")
+}
+
+func TestTheChatSkipsAHarnessOnTheExhaustedProvider(t *testing.T) {
+	sf, _ := limitFixture(t, "insufficient credits")
+	sf.f.r.Config.Order = []string{ward.OpenCode, ward.Gemini, ward.Codex}
+	sf.f.r.Config.Harness = map[string]ward.HarnessConfig{
+		ward.Gemini: {Provider: "openrouter", Model: ""},
+	}
+	ctx := context.Background()
+	chat, err := sf.f.r.OpenChat(ctx, chatRequest(sf, newEvents()))
+	require.NoError(t, err)
+	defer chat.Close(ctx)
+
+	_, err = chat.Prompt(ctx, "hi")
+	require.NoError(t, err)
+	limit, _ := chat.Limit()
+	assert.Equal(t, ward.Codex, limit.Next)
+	assert.Equal(t, "OpenRouter is out of credits", limit.Message)
+}
+
+func TestCommittingAClosedChatKeepsItsChangesOnItsBranch(t *testing.T) {
+	sf, _ := chatFixture(t)
+	ctx := context.Background()
+	chat, err := sf.f.r.OpenChat(ctx, chatRequest(sf, newEvents()))
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(
+		filepath.Join(chat.Path(), "work.txt"), []byte("x"), 0o600))
+	left, removed := chat.Close(ctx)
+	require.False(t, removed)
+	require.Equal(t, 1, left.Uncommitted)
+
+	head, err := sf.f.r.Commit(ctx, chat.Path(), "Chat work")
+	require.NoError(t, err)
+	require.NotEmpty(t, head)
+	next, err := sf.f.r.Commit(ctx, chat.Path(), "Chat work")
+	require.NoError(t, err)
+	assert.Equal(t, head, next, "a clean worktree is left alone")
+	again, err := sf.f.r.Commit(ctx, chat.Path(), "again")
+	require.NoError(t, err)
+	assert.Equal(t, next, again)
+	status, err := sf.f.r.Git(ctx, chat.Path(), "status", "--porcelain")
+	require.NoError(t, err)
+	assert.Empty(t, strings.TrimSpace(status), "the change is committed")
+
+	_, err = sf.f.r.Commit(ctx, filepath.Join(chat.Path(), "gone"), "x")
+	require.Error(t, err)
 }

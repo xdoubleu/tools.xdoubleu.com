@@ -262,3 +262,10 @@ func newTodayApps(
 	}
 	return today
 }
+
+func (fakeSteamClient) GetArchivedAchievements(
+	_ context.Context,
+	_ int,
+) (map[string]bool, error) {
+	return map[string]bool{}, nil
+}

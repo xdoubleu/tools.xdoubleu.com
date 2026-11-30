@@ -21,6 +21,7 @@ const (
 	OpenCode = "opencode"
 	Codex    = "codex"
 	Gemini   = "gemini"
+	Hermes   = "hermes"
 )
 
 // Overflow says what happens when a harness hits its usage limit.
@@ -70,7 +71,7 @@ type OpenCodeConfig struct {
 // ValidHarness reports whether name is a harness wardcase runs.
 func ValidHarness(name string) bool {
 	return name == Claude || name == OpenCode || name == Codex ||
-		name == Gemini
+		name == Gemini || name == Hermes
 }
 
 // ConfigPath is where the device's config lives.
@@ -98,7 +99,6 @@ func LoadConfig(path string) (Config, error) {
 			return Config{}, fmt.Errorf("%s: unknown setting %s", path, undecoded[0])
 		}
 	}
-	explicitOrder := len(cfg.Order) > 0
 	if len(cfg.Order) == 0 {
 		cfg.Order = []string{Claude, OpenCode}
 	}
@@ -108,14 +108,14 @@ func LoadConfig(path string) (Config, error) {
 	if err = cfg.validate(); err != nil {
 		return cfg, err
 	}
-	return cfg, cfg.validateHarnesses(explicitOrder)
+	return cfg, cfg.validateHarnesses()
 }
 
 func (c Config) validate() error {
 	for i, name := range c.Order {
 		if !ValidHarness(name) {
-			return fmt.Errorf("order: unknown harness %q (claude, opencode, codex or gemini)",
-				name)
+			return fmt.Errorf("order: unknown harness %q (claude, opencode, codex, gemini "+
+				"or hermes)", name)
 		}
 		if slices.Index(c.Order, name) != i {
 			return fmt.Errorf("order: %q is listed twice", name)

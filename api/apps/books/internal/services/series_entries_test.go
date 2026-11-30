@@ -1,0 +1,255 @@
+//nolint:testpackage // testing unexported service helpers
+package services
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/pkg/hardcover"
+	"tools.xdoubleu.com/internal/kit/database"
+	"tools.xdoubleu.com/internal/kit/logging"
+)
+
+type fakeSeriesBooks struct {
+	BookStore
+	owned map[string][]models.UserBook
+}
+
+func (f *fakeSeriesBooks) ListUserBooksInSeries(
+	_ context.Context,
+	_ string,
+	name string,
+) ([]models.UserBook, error) {
+	return f.owned[name], nil
+}
+
+func (f *fakeSeriesBooks) SetSeriesTotal(context.Context, string, int) error {
+	return nil
+}
+
+type fakeSeriesStore struct {
+	entries map[string]bool
+	started []string
+}
+
+func (f *fakeSeriesStore) AddSeriesEntry(_ context.Context, _, name string) error {
+	if _, ok := f.entries[name]; !ok {
+		f.entries[name] = false
+	}
+	return nil
+}
+
+func (f *fakeSeriesStore) DropSeries(_ context.Context, _, name string) error {
+	f.entries[name] = true
+	return nil
+}
+
+func (f *fakeSeriesStore) UndoDropSeries(_ context.Context, _, name string) error {
+	if _, ok := f.entries[name]; !ok {
+		return database.ErrResourceNotFound
+	}
+	f.entries[name] = false
+	return nil
+}
+
+func (f *fakeSeriesStore) ListSeriesEntries(
+	context.Context,
+	string,
+) ([]models.SeriesEntry, error) {
+	var out []models.SeriesEntry
+	for name, dropped := range f.entries {
+		out = append(out, models.SeriesEntry{Name: name, Dropped: dropped})
+	}
+	return out, nil
+}
+
+func (f *fakeSeriesStore) ListStartedSeriesNames(
+	context.Context,
+	string,
+) ([]string, error) {
+	return f.started, nil
+}
+
+func withStatus(ub models.UserBook, status string) models.UserBook {
+	ub.Status = status
+	return ub
+}
+
+func seriesService(
+	owned []models.UserBook,
+	hc hardcover.Client,
+	store *fakeSeriesStore,
+) *BookService {
+	books := &fakeSeriesBooks{ //nolint:exhaustruct // partial
+		owned: map[string][]models.UserBook{"Discworld": owned},
+	}
+	return &BookService{ //nolint:exhaustruct // partial
+		logger:      logging.NewNopLogger(),
+		books:       books,
+		seriesStore: store,
+		hardcover:   hc,
+		seriesCache: newSeriesCache(),
+	}
+}
+
+func newSeriesStore() *fakeSeriesStore {
+	store := &fakeSeriesStore{} //nolint:exhaustruct // partial
+	store.entries = map[string]bool{"Discworld": false}
+	return store
+}
+
+func discworldHC() *fakeHCClient {
+	return &fakeHCClient{ //nolint:exhaustruct // partial
+		series: &hardcover.Series{
+			Name:  "Discworld",
+			Total: iptr(3),
+			Books: []hardcover.SeriesBook{
+				volume(1, "One"), volume(2, "Two"), volume(3, "Three"),
+			},
+		},
+	}
+}
+
+func onlySeries(t *testing.T, svc *BookService) SeriesSummary {
+	t.Helper()
+	got, err := svc.ListSeries(context.Background(), "u")
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	return got[0]
+}
+
+func TestListSeries_States(t *testing.T) {
+	one := ownedInSeries("One", fptr(1))
+	two := ownedInSeries("Two", fptr(2))
+	three := ownedInSeries("Three", fptr(3))
+
+	for _, tc := range []struct {
+		name      string
+		owned     []models.UserBook
+		dropped   bool
+		want      SeriesState
+		wantNext  string
+		nextOwned bool
+	}{
+		{"wanted, nothing owned", nil, false, SeriesWanted, "One", false},
+		{
+			"wanted, unread owned",
+			[]models.UserBook{withStatus(one, models.StatusToRead)},
+			false, SeriesWanted, "One", true,
+		},
+		{
+			"in progress, next is Hardcover-only",
+			[]models.UserBook{withStatus(one, models.StatusRead)},
+			false, SeriesInProgress, "Two", false,
+		},
+		{
+			"in progress, currently reading",
+			[]models.UserBook{withStatus(one, models.StatusReading)},
+			false, SeriesInProgress, "One", true,
+		},
+		{
+			"in progress, next is owned",
+			[]models.UserBook{
+				withStatus(one, models.StatusRead),
+				withStatus(two, models.StatusToRead),
+			},
+			false, SeriesInProgress, "Two", true,
+		},
+		{
+			"finished",
+			[]models.UserBook{
+				withStatus(one, models.StatusRead),
+				withStatus(two, models.StatusRead),
+				withStatus(three, models.StatusRead),
+			},
+			false, SeriesFinished, "", false,
+		},
+		{
+			"dropped wins",
+			[]models.UserBook{withStatus(one, models.StatusRead)},
+			true, SeriesDropped, "Two", false,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store := newSeriesStore()
+			store.entries["Discworld"] = tc.dropped
+			got := onlySeries(t, seriesService(tc.owned, discworldHC(), store))
+
+			assert.Equal(t, tc.want, got.State)
+			assert.Equal(t, 3, *got.Total)
+			if tc.wantNext == "" {
+				assert.Nil(t, got.Next)
+				return
+			}
+			require.NotNil(t, got.Next)
+			assert.Equal(t, tc.wantNext, got.Next.Title)
+			assert.Equal(t, tc.nextOwned, got.Next.Owned)
+		})
+	}
+}
+
+func TestListSeries_StartedWithoutEntry(t *testing.T) {
+	store := &fakeSeriesStore{
+		entries: map[string]bool{}, started: []string{"Discworld"},
+	}
+	owned := []models.UserBook{
+		withStatus(ownedInSeries("One", fptr(1)), models.StatusRead),
+	}
+	got := onlySeries(t, seriesService(owned, discworldHC(), store))
+	assert.Equal(t, SeriesInProgress, got.State)
+}
+
+func TestListSeries_HardcoverDown(t *testing.T) {
+	hc := &fakeHCClient{err: errors.New("boom")} //nolint:exhaustruct // partial
+	owned := []models.UserBook{
+		withStatus(ownedInSeries("One", fptr(1)), models.StatusRead),
+		withStatus(ownedInSeries("Two", fptr(2)), models.StatusToRead),
+	}
+	got := onlySeries(t, seriesService(owned, hc, newSeriesStore()))
+	assert.True(t, got.ExternalUnavailable)
+	assert.Equal(t, SeriesInProgress, got.State)
+	require.NotNil(t, got.Next)
+	assert.Equal(t, "Two", got.Next.Title)
+
+	finished := []models.UserBook{
+		withStatus(ownedInSeries("One", fptr(1)), models.StatusRead),
+	}
+	got = onlySeries(t, seriesService(finished, hc, newSeriesStore()))
+	assert.Equal(t, SeriesFinished, got.State, "library-only state")
+	assert.Nil(t, got.Next)
+}
+
+func TestSeriesDropAndUndo(t *testing.T) {
+	ctx := context.Background()
+	store := &fakeSeriesStore{entries: map[string]bool{}} //nolint:exhaustruct // partial
+	svc := seriesService(nil, discworldHC(), store)
+
+	require.ErrorIs(
+		t, svc.UndoDropSeries(ctx, "u", "Discworld"), database.ErrResourceNotFound,
+	)
+
+	require.NoError(t, svc.AddSeries(ctx, "u", "Discworld"))
+	assert.Equal(t, SeriesWanted, onlySeries(t, svc).State)
+
+	require.NoError(t, svc.DropSeries(ctx, "u", "Discworld"))
+	assert.Equal(t, SeriesDropped, onlySeries(t, svc).State)
+
+	require.NoError(t, svc.AddSeries(ctx, "u", "Discworld"))
+	assert.Equal(t, SeriesDropped, onlySeries(t, svc).State, "add keeps the flag")
+
+	require.NoError(t, svc.UndoDropSeries(ctx, "u", "Discworld"))
+	assert.Equal(t, SeriesWanted, onlySeries(t, svc).State)
+}
+
+func TestNextVolume_UnpositionedFallsBackToTitle(t *testing.T) {
+	ub := ownedInSeries("Short Story", nil)
+	next := nextVolume(SeriesEntry{UserBook: &ub}) //nolint:exhaustruct // partial
+	assert.Equal(t, "Short Story", next.Title)
+	assert.True(t, next.Owned)
+	assert.Nil(t, next.Position)
+}

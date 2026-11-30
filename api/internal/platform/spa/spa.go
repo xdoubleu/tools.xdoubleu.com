@@ -69,6 +69,7 @@ type Handler struct {
 
 	variantsMu sync.Mutex
 	variants   map[string][]byte
+	artwork    map[string]string
 
 	gzip   gzipCache
 	logs   *limiter
@@ -108,6 +109,7 @@ func New(cfg Config, logger *slog.Logger) (*Handler, error) {
 	}
 
 	registerMimeTypes()
+	artwork := loadArtwork(root)
 
 	return &Handler{
 		cfg:        cfg,
@@ -120,6 +122,7 @@ func New(cfg Config, logger *slog.Logger) (*Handler, error) {
 		apiHosts:   hosts,
 		variantsMu: sync.Mutex{},
 		variants:   map[string][]byte{},
+		artwork:    artwork,
 		gzip:       newGzipCache(),
 		logs:       newLimiter(logsPerMinute),
 		vitals:     newLimiter(vitalsPerMinute),
@@ -194,6 +197,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.serveBytes(w, r, h.envJS, "application/javascript; charset=utf-8", noStore)
 	case r.URL.Path == "/sw.js":
 		h.serveBytes(w, r, h.sw, "application/javascript; charset=utf-8", noStore)
+	case strings.HasPrefix(r.URL.Path, manifestPrefix):
+		h.serveAppManifest(w, r)
 	case r.URL.Path == "/release":
 		h.serveRelease(w, r)
 	default:

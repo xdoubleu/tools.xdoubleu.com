@@ -320,6 +320,19 @@ func (p *EgressProxy) match(requestPath string) (*route, string) {
 	return nil, ""
 }
 
+// rawRest is the encoded path under the route; only the npm registry takes an
+// encoded slash, as scoped packages are @scope%2fname.
+func (p *EgressProxy) rawRest(rt *route, rawPath string) (string, bool) {
+	if rawPath == "" || rt == nil {
+		return "", true
+	}
+	if rt.name != "npm" {
+		return "", false
+	}
+	_, rest := p.match(rawPath)
+	return rest, true
+}
+
 // ServeHTTP implements http.Handler.
 func (p *EgressProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodConnect {
@@ -335,11 +348,17 @@ func (p *EgressProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	// A route's base is a prefix, so a path that climbs out of it, or that is encoded
 	// in a way other than the canonical one, is refused rather than cleaned.
-	if r.URL.RawPath != "" || hasDotSegment(r.URL.Path) {
+	if (r.URL.RawPath != "" && !onlyEncodedSlashes(r.URL.RawPath)) ||
+		hasDotSegment(r.URL.Path) {
 		http.Error(w, "bad path", http.StatusBadRequest)
 		return
 	}
 	rt, rest := p.match(r.URL.Path)
+	rawRest, ok := p.rawRest(rt, r.URL.RawPath)
+	if !ok {
+		http.Error(w, "bad path", http.StatusBadRequest)
+		return
+	}
 	if rt == nil {
 		p.log.Warn("egress refused", "method", r.Method, "path", safePath(r.URL.Path))
 		http.Error(w, "not allowed", http.StatusForbidden)
@@ -372,7 +391,9 @@ func (p *EgressProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		ctx = context.WithValue(ctx, authKey{}, header)
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxProxyBody)
-	r2 := r.WithContext(context.WithValue(ctx, routeKey{}, routed{route: rt, rest: rest}))
+	r2 := r.WithContext(context.WithValue(ctx, routeKey{}, routed{
+		route: rt, rest: rest, rawRest: rawRest,
+	}))
 	p.rp.ServeHTTP(w, r2)
 }
 
@@ -443,6 +464,8 @@ type routeKey struct{}
 type routed struct {
 	route *route
 	rest  string
+	// rawRest is rest as the VM encoded it, set only when it holds an encoded slash.
+	rawRest string
 }
 
 // rewrite points the outgoing request at the route's fixed upstream.
@@ -456,6 +479,9 @@ func (p *EgressProxy) rewrite(pr *httputil.ProxyRequest) {
 	// Joined as sent, not cleaned: a trailing slash or a double one is the VM's own.
 	out.URL.Path = strings.TrimSuffix(rt.target.Path, "/") + got.rest
 	out.URL.RawPath = ""
+	if got.rawRest != "" {
+		out.URL.RawPath = strings.TrimSuffix(rt.target.Path, "/") + got.rawRest
+	}
 	for _, h := range []string{
 		"Cookie", "Proxy-Authorization", "Proxy-Connection", "Forwarded", "Via",
 	} {
@@ -528,6 +554,12 @@ func (p *EgressProxy) upstreamError(w http.ResponseWriter, r *http.Request, err 
 	}
 	p.log.Warn("egress upstream failed", "path", safePath(r.URL.Path))
 	http.Error(w, "upstream unavailable", http.StatusBadGateway)
+}
+
+// onlyEncodedSlashes reports an escaped path whose sole percent-escapes are %2f.
+func onlyEncodedSlashes(raw string) bool {
+	return !strings.Contains(
+		strings.NewReplacer("%2f", "", "%2F", "").Replace(raw), "%")
 }
 
 // hasDotSegment reports a "." or ".." path segment.

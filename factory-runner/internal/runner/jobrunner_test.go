@@ -285,7 +285,7 @@ func commitFile(dir, name, content string) {
 
 func newJob() *runner.ClaimedJob {
 	return &runner.ClaimedJob{
-		Routine: "", ChatID: "",
+		Routine: "", ChatID: "", LocalBranch: false,
 		ID: jobID, TaskID: taskID, RepoID: repoID,
 		RepoOwner: "xdoubleu", RepoName: "tools.xdoubleu.com",
 		DefaultBranch: "main", Prompt: "# Task: Fix it",
@@ -315,7 +315,7 @@ func newEnv(
 	return &jobEnv{
 		api: api, sandbox: sb, dir: dir, remote: remote,
 		runner: &runner.JobRunner{
-			OpenChat: nil, DiscardChat: nil, ChatOrder: nil,
+			OpenChat: nil, DiscardChat: nil, CommitChat: nil, ChatOrder: nil,
 			API: api, Token: "frt_x", Paused: nil, MaxJobs: nil, Mode: nil,
 			Allowed: func() ([]string, error) {
 				return []string{"xdoubleu/tools.xdoubleu.com"}, nil

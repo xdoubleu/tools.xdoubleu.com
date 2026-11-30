@@ -236,6 +236,8 @@ type fakeChat struct {
 	fail      error
 	switches  []string
 	switchErr error
+	attached  []string
+	attachErr error
 }
 
 //nolint:exhaustruct // the session starts empty
@@ -281,6 +283,15 @@ func (f *fakeChat) Switch(_ context.Context, harness, model string) error {
 	defer f.mu.Unlock()
 	f.switches = append(f.switches, harness+"/"+model)
 	return f.switchErr
+}
+
+func (f *fakeChat) AttachRepo(
+	_ context.Context, owner, name, branch, token string,
+) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.attached = append(f.attached, owner+"/"+name+"@"+branch+":"+token)
+	return f.attachErr
 }
 
 func (f *fakeChat) Cancel() error {
@@ -821,4 +832,189 @@ func TestTheChatSweepSurvivesAServerThatCannotAnswer(t *testing.T) {
 	r.CleanChats(context.Background())
 
 	assert.FileExists(t, info)
+}
+
+// repoless makes the claimed chat one with no repo yet.
+func repoless(j *runner.ClaimedJob) {
+	j.RepoID, j.RepoOwner, j.RepoName, j.DefaultBranch = "", "", "", ""
+}
+
+func TestARepolessChatStartsBoardOnlyAndTakesTheRepoWhenItIsAttached(t *testing.T) {
+	s := newChatServer(t)
+	repoless(s.job)
+	f := newFakeChat()
+	f.left = runner.ChatLeft{
+		Branch: "agent/chat-abcd1234", Path: "", Uncommitted: 0, Unpushed: 0,
+	}
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
+	done := runChat(t, r)
+	s.waitConns(1)
+
+	f.mu.Lock()
+	assert.True(t, f.spec.NoRepo)
+	assert.Empty(t, f.spec.Token, "there is no repo to clone yet")
+	assert.Contains(t, f.spec.Instructions, "no repo yet")
+	assert.Contains(t, f.spec.Instructions, "factory_chat_ask")
+	require.Len(t, f.spec.MCP, 1, "the owner's MCP servers come along")
+	f.mu.Unlock()
+
+	s.say("repo_attached",
+		`{"repo_id":"r","owner":"xdoubleu","name":"tools.xdoubleu.com"}`)
+	s.say("repo_attached",
+		`{"repo_id":"r","owner":"xdoubleu","name":"tools.xdoubleu.com"}`)
+	s.say("user_message", "hello")
+	require.Eventually(t, func() bool { return len(f.seen()) == 1 },
+		5*time.Second, 5*time.Millisecond)
+	s.say("stopped", "")
+	s.waitEnded()
+	require.NoError(t, <-done)
+
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	assert.Equal(t,
+		[]string{"xdoubleu/tools.xdoubleu.com@agent/chat-abcd1234:ghs_clone"},
+		f.attached, "cloned once, on the chat's branch, with the new repo's token")
+}
+
+func TestARepoThatIsNotAllowedOrBrokenIsNotCloned(t *testing.T) {
+	tests := map[string]struct{ payload, want string }{
+		"outside the allowlist": {`{"owner":"x","name":"other"}`, "allowlist"},
+		"no JSON":               {`nope`, "invalid repo"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			s := newChatServer(t)
+			repoless(s.job)
+			f := newFakeChat()
+			r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
+			done := runChat(t, r)
+			s.waitConns(1)
+
+			s.say("repo_attached", tc.payload)
+			updates := s.waitUpdates(1)
+			s.say("stopped", "")
+			s.waitEnded()
+			require.NoError(t, <-done)
+
+			assert.Equal(t, "error", updates[0].Events[0].Kind)
+			assert.Contains(t, updates[0].Events[0].Payload, tc.want)
+			assert.Empty(t, f.attached)
+		})
+	}
+}
+
+func TestAFailedCloneIsReportedAndTheChatCarriesOn(t *testing.T) {
+	s := newChatServer(t)
+	repoless(s.job)
+	f := newFakeChat()
+	f.attachErr = errors.New("repository not found")
+	f.left = runner.ChatLeft{Branch: "", Path: "", Uncommitted: 0, Unpushed: 0}
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
+	done := runChat(t, r)
+	s.waitConns(1)
+
+	s.say("repo_attached", `{"owner":"xdoubleu","name":"tools.xdoubleu.com"}`)
+	updates := s.waitUpdates(1)
+	s.say("user_message", "still here")
+	require.Eventually(t, func() bool { return len(f.seen()) == 1 },
+		5*time.Second, 5*time.Millisecond)
+	s.say("stopped", "")
+	ended := s.waitEnded()
+	require.NoError(t, <-done)
+
+	assert.Contains(t, updates[0].Events[0].Payload, "repository not found")
+	assert.Contains(t, ended[0], "no repo", "a session that never got one says so")
+}
+
+func TestAChatWithItsRepoIgnoresAReplayedAttach(t *testing.T) {
+	s := newChatServer(t)
+	f := newFakeChat()
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
+	done := runChat(t, r)
+	s.waitConns(1)
+
+	s.say("repo_attached", `{"owner":"xdoubleu","name":"tools.xdoubleu.com"}`)
+	s.say("user_message", "hi")
+	require.Eventually(t, func() bool { return len(f.seen()) == 1 },
+		5*time.Second, 5*time.Millisecond)
+	s.say("stopped", "")
+	s.waitEnded()
+	require.NoError(t, <-done)
+
+	assert.False(t, f.spec.NoRepo)
+	assert.Empty(t, f.attached)
+}
+
+func TestARepolessChatWithABranchOutsideAgentIsRefused(t *testing.T) {
+	s := newChatServer(t)
+	repoless(s.job)
+	s.job.Branch = "main"
+	f := newFakeChat()
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
+	done := runChat(t, r)
+
+	ended := s.waitEnded()
+	require.NoError(t, <-done)
+	assert.Contains(t, ended[0], "Refused by the runner")
+	assert.Zero(t, f.closed)
+}
+
+func handedOffChat(
+	t *testing.T, commit func(context.Context, string, string) (string, error),
+) (string, *discards) {
+	t.Helper()
+	s := newChatServer(t)
+	s.keep = true
+	f := newFakeChat()
+	r := chatRunner(t, s, f, runner.OpenCode{Model: "vendor/model", Provider: ""})
+	f.left = runner.ChatLeft{
+		Branch: "agent/chat-abcd1234", Path: chatWorktree(r), Uncommitted: 1, Unpushed: 0,
+	}
+	d := newDiscards(nil)
+	r.DiscardChat = d.discard
+	r.CommitChat = commit
+	done := runChat(t, r)
+	s.waitConns(1)
+	s.say("handoff", "")
+	s.say("stopped", "")
+	ended := s.waitEnded()
+	require.NoError(t, <-done)
+	return ended[0], d
+}
+
+func TestAHandedOffChatCommitsItsLeftoversAndKeepsTheWorktree(t *testing.T) {
+	var path, message string
+	report, d := handedOffChat(t, func(_ context.Context, p, m string) (string, error) {
+		path, message = p, m
+		return "abc123", nil
+	})
+
+	assert.Contains(t, report,
+		"committed to branch agent/chat-abcd1234 at abc123, not pushed")
+	assert.Contains(t, path, "wt")
+	assert.Contains(t, message, "agent/chat-abcd1234")
+	assert.Empty(t, d.got())
+}
+
+func TestAHandedOffChatThatCannotCommitSaysSo(t *testing.T) {
+	report, _ := handedOffChat(t, func(context.Context, string, string) (string, error) {
+		return "", errors.New("disk full")
+	})
+
+	assert.Contains(t, report, "could not be committed: disk full")
+}
+
+func TestAChatNotHandedOffIsNotCommitted(t *testing.T) {
+	_, _ = closedChat(t, func(_ *chatServer, r *runner.JobRunner) {
+		r.CommitChat = func(context.Context, string, string) (string, error) {
+			t.Error("committed a chat that was not handed off")
+			return "", nil
+		}
+	})
+}
+
+func TestAHandedOffChatOnASandboxWithoutSessionsSaysItCouldNotCommit(t *testing.T) {
+	report, _ := handedOffChat(t, nil)
+
+	assert.Contains(t, report, "could not be committed")
 }

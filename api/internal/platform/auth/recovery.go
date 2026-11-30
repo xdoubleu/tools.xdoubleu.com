@@ -69,7 +69,7 @@ func (service *LocalService) RequestPasskeyRecovery(
 	if err != nil || user.Deactivated {
 		return nil //nolint:nilerr //deliberately not revealing account existence
 	}
-	token, err := generateOpaqueToken(refreshTokenBytes)
+	token, err := generateOpaqueToken()
 	if err != nil {
 		return nil //nolint:nilerr //see above
 	}

@@ -4,12 +4,14 @@ import { harnessEnum, pendingAsk, stateLabel } from '@/lib/factory/chat'
 import { useChatSocket } from '@/hooks/useChatSocket'
 import { reposOf, repoLabel } from '@/lib/factory/board'
 import { useChatActions, useFactoryRepos } from '@/hooks/useFactory'
+import ChatHandOffDialog from '@/components/factory/ChatHandOffDialog'
 import ChatTranscript from '@/components/factory/ChatTranscript'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/dialog'
+import { Link } from '@/components/ui/link'
 import { Select } from '@/components/ui/select'
 import { PageHeader } from '@/components/ui/page-header'
 import { SectionHeading } from '@/components/ui/section-heading'
@@ -33,10 +35,12 @@ export default function ChatView({ id, chat, onLeave }: ChatViewProps) {
   const [failed, setFailed] = useState(false)
   const [closing, setClosing] = useState(false)
   const [report, setReport] = useState('')
+  const [handingOff, setHandingOff] = useState(false)
+  const [handedOff, setHandedOff] = useState<Chat>()
   const bottom = useRef<HTMLDivElement>(null)
 
   const current = state || chat?.state || ''
-  const stopped = current === 'stopped'
+  const stopped = current === 'stopped' || !!handedOff
   const canSend =
     current === 'idle' || current === 'asking' || current === 'limited' || current === 'paused'
   const items = transcript.items.length
@@ -114,7 +118,10 @@ export default function ChatView({ id, chat, onLeave }: ChatViewProps) {
     setPending(false)
   }
 
-  const leftover = report || chat?.report || ''
+  const leftover = report || handedOff?.report || chat?.report || ''
+  const handoffTaskId = handedOff?.handoffTaskId || chat?.handoffTaskId || ''
+  const branch = handedOff?.branch || chat?.branch || ''
+  const canHandOff = !stopped && !!chat?.repoId && current !== 'paused'
 
   return (
     <>
@@ -126,6 +133,11 @@ export default function ChatView({ id, chat, onLeave }: ChatViewProps) {
             <Badge variant={stopped ? 'secondary' : 'success'}>
               {current ? stateLabel(current) : 'Starting'}
             </Badge>
+            {canHandOff && (
+              <Button variant="secondary" onClick={() => setHandingOff(true)}>
+                Hand off as task
+              </Button>
+            )}
             {!stopped && (
               <Button variant="destructive" onClick={() => setClosing(true)}>
                 Close chat
@@ -173,6 +185,18 @@ export default function ChatView({ id, chat, onLeave }: ChatViewProps) {
         <Card variant="inset" padding="md" className="mt-4 space-y-2" data-testid="chat-report">
           <SectionHeading>Left behind</SectionHeading>
           <p className="break-words text-sm">{leftover || 'No report was recorded.'}</p>
+          {handoffTaskId && (
+            <p className="break-words text-sm">
+              Handed off as a Backlog task
+              {branch && (
+                <>
+                  {' '}
+                  on branch <code className="break-all">{branch}</code>
+                </>
+              )}
+              . <Link href={`/factory?task=${handoffTaskId}`}>Open the task</Link>
+            </p>
+          )}
           <Button variant="secondary" onClick={onLeave}>
             Back to chats
           </Button>
@@ -205,6 +229,13 @@ export default function ChatView({ id, chat, onLeave }: ChatViewProps) {
         ref={bottom}
         className="scroll-mb-[calc(var(--tab-bar-height)+env(safe-area-inset-bottom)+1.5rem)] lg:scroll-mb-6"
       />
+      {handingOff && chat && (
+        <ChatHandOffDialog
+          chat={chat}
+          onClose={() => setHandingOff(false)}
+          onHandedOff={setHandedOff}
+        />
+      )}
       <ConfirmDialog
         open={closing}
         onOpenChange={setClosing}

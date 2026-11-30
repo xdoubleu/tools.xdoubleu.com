@@ -49,6 +49,9 @@ func protoChat(c *models.ChatSession) *factoryv1.Chat {
 	if c.TaskID != uuid.Nil {
 		out.TaskId = c.TaskID.String()
 	}
+	if c.HandOffTaskID != uuid.Nil {
+		out.HandoffTaskId = c.HandOffTaskID.String()
+	}
 	return out
 }
 
@@ -193,6 +196,29 @@ func (h *chatConnectHandler) StopChat(
 	}
 	h.publish(id)
 	return &factoryv1.StopChatResponse{Chat: protoChat(session)}, nil
+}
+
+func (h *chatConnectHandler) HandOffChat(
+	ctx context.Context,
+	req *factoryv1.HandOffChatRequest,
+) (*factoryv1.HandOffChatResponse, error) {
+	actor, err := actorFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	id, err := present.ParseID(req.GetId())
+	if err != nil {
+		return nil, err
+	}
+	session, task, err := h.app.Services.Chats.HandOff(
+		ctx, actor, id, req.GetTitle(), req.GetReport())
+	if err != nil {
+		return nil, present.MapError(err)
+	}
+	h.publish(id)
+	return &factoryv1.HandOffChatResponse{
+		Chat: protoChat(session), Task: h.app.Present().Task(ctx, task),
+	}, nil
 }
 
 func (h *chatConnectHandler) AttachChatRepo(

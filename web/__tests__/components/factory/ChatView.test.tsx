@@ -8,22 +8,28 @@ const actions = {
   answer: vi.fn(),
   switchTo: vi.fn(),
   close: vi.fn(),
-  attachRepo: vi.fn()
+  attachRepo: vi.fn(),
+  handOff: vi.fn()
 }
 vi.mock('@/hooks/useFactory', () => ({
   useChatActions: () => actions,
   useFactoryRepos: () => ({ data: { repos: [{ id: 'r1', owner: 'o', name: 'n' }] } })
 }))
 
+import { MemoryRouter } from 'react-router'
 import ChatView from '@/components/factory/ChatView'
 
 function setSocket(state: string, items: ChatSocket['transcript']['items'] = [], connected = true) {
   socket = { state, connected, transcript: { items, cursor: items.length } }
 }
 
-const renderView = (chat?: { state: string; report: string }) =>
-  // @ts-expect-error -- partial Chat
-  render(<ChatView id="c1" chat={chat} onLeave={vi.fn()} />)
+const renderView = (chat?: Record<string, string>) =>
+  render(
+    <MemoryRouter>
+      {/* @ts-expect-error -- partial Chat */}
+      <ChatView id="c1" chat={chat} onLeave={vi.fn()} />
+    </MemoryRouter>
+  )
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -36,25 +42,19 @@ describe('ChatView', () => {
   it('attaches a repo to a repo-less chat', async () => {
     setSocket('idle')
     actions.attachRepo.mockResolvedValue({})
-    // @ts-expect-error -- partial Chat
-    render(<ChatView id="c1" chat={{ state: 'idle', report: '', repoId: '' }} onLeave={vi.fn()} />)
+    renderView({ state: 'idle', report: '', repoId: '' })
     fireEvent.click(screen.getByRole('button', { name: 'Attach repo' }))
     await waitFor(() => expect(actions.attachRepo).toHaveBeenCalledWith('c1', 'r1'))
   })
 
-  it('says when attaching fails and hides the control once a repo is set', async () => {
+  it('says when attaching fails, and hides the control when the chat has a repo', async () => {
     setSocket('idle')
     actions.attachRepo.mockRejectedValue(new Error('no'))
-    // @ts-expect-error -- partial Chat
-    const { rerender } = render(
-      <ChatView id="c1" chat={{ state: 'idle', report: '', repoId: '' }} onLeave={vi.fn()} />
-    )
+    const { unmount } = renderView({ state: 'idle', report: '', repoId: '' })
     fireEvent.click(screen.getByRole('button', { name: 'Attach repo' }))
     await waitFor(() => expect(actions.attachRepo).toHaveBeenCalled())
-    // @ts-expect-error -- partial Chat
-    rerender(
-      <ChatView id="c1" chat={{ state: 'idle', report: '', repoId: 'r1' }} onLeave={vi.fn()} />
-    )
+    unmount()
+    renderView({ state: 'idle', report: '', repoId: 'r1' })
     expect(screen.queryByRole('button', { name: 'Attach repo' })).toBeNull()
   })
 
@@ -259,5 +259,66 @@ describe('ChatView', () => {
     renderView()
     fireEvent.click(screen.getByRole('button', { name: 'Continue on OpenCode' }))
     expect(await screen.findByText(/didn't go through/)).toBeInTheDocument()
+  })
+
+  describe('hand off as task', () => {
+    const chat = {
+      id: 'c1',
+      state: 'idle',
+      report: '',
+      repoId: 'r1',
+      branch: 'agent/x',
+      taskId: ''
+    }
+
+    it('offers it only for a chat with a repo', () => {
+      setSocket('idle')
+      renderView({ ...chat, repoId: '' })
+      expect(screen.queryByRole('button', { name: 'Hand off as task' })).toBeNull()
+    })
+
+    it('files a new task with the title and note, then shows the branch and task', async () => {
+      setSocket('idle')
+      actions.handOff.mockResolvedValue({
+        chat: { state: 'stopped', report: 'Left x', branch: 'agent/x', handoffTaskId: 't9' }
+      })
+      renderView(chat)
+      fireEvent.click(screen.getByRole('button', { name: 'Hand off as task' }))
+      expect(screen.getByText('agent/x')).toBeInTheDocument()
+      const submit = screen.getByRole('button', { name: 'Hand off' })
+      expect(submit).toBeDisabled()
+      fireEvent.change(screen.getByLabelText('New task title'), { target: { value: 'Finish x' } })
+      fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'half done' } })
+      fireEvent.click(submit)
+      await waitFor(() =>
+        expect(actions.handOff).toHaveBeenCalledWith('c1', 'Finish x', 'half done')
+      )
+      const report = await screen.findByTestId('chat-report')
+      expect(report).toHaveTextContent('Left x')
+      expect(report).toHaveTextContent('Backlog task on branch agent/x')
+      expect(screen.getByRole('link', { name: 'Open the task' })).toHaveAttribute(
+        'href',
+        '/factory?task=t9'
+      )
+    })
+
+    it("links the chat's own task without asking for a title", async () => {
+      setSocket('idle')
+      actions.handOff.mockResolvedValue({ chat: { state: 'stopped', handoffTaskId: 't1' } })
+      renderView({ ...chat, taskId: 't1' })
+      fireEvent.click(screen.getByRole('button', { name: 'Hand off as task' }))
+      expect(screen.queryByLabelText('New task title')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Hand off' }))
+      await waitFor(() => expect(actions.handOff).toHaveBeenCalledWith('c1', '', ''))
+    })
+
+    it('says so when the hand-off fails', async () => {
+      setSocket('idle')
+      actions.handOff.mockRejectedValue(new Error('no'))
+      renderView({ ...chat, taskId: 't1' })
+      fireEvent.click(screen.getByRole('button', { name: 'Hand off as task' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Hand off' }))
+      expect(await screen.findByText(/Couldn't hand off the chat/)).toBeInTheDocument()
+    })
   })
 })

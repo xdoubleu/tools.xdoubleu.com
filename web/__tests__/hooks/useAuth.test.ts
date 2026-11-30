@@ -48,6 +48,7 @@ import {
   useSetTabPins,
   useRecordAppOpen,
   usePasskeys,
+  useRemovePassword,
   useRenamePasskey,
   useRemovePasskey,
   usePasskeyOffer,
@@ -285,7 +286,7 @@ describe('passkey hooks', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('usePasskeys lists through the client', async () => {
-    const listPasskeys = vi.fn().mockResolvedValue({ passkeys: [{ id: 'p1' }] })
+    const listPasskeys = vi.fn().mockResolvedValue({ passkeys: [{ id: 'p1' }], hasPassword: true })
     // @ts-expect-error -- mock client returns partial shape
     mockCreateServiceClient.mockReturnValue({ listPasskeys })
     let listed: unknown
@@ -296,7 +297,15 @@ describe('passkey hooks', () => {
       return {}
     })
     renderHook(() => usePasskeys())
-    await expect(listed).resolves.toEqual([{ id: 'p1' }])
+    await expect(listed).resolves.toEqual({ passkeys: [{ id: 'p1' }], hasPassword: true })
+  })
+
+  it('useRemovePassword calls the client', () => {
+    const removePassword = vi.fn().mockResolvedValue({})
+    // @ts-expect-error -- mock client returns partial shape
+    mockCreateServiceClient.mockReturnValue({ removePassword })
+    renderHook(() => useRemovePassword()).result.current()
+    expect(removePassword).toHaveBeenCalledWith({})
   })
 
   it('rename and remove call the client', () => {

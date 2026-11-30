@@ -112,7 +112,7 @@ describe('GamesSearch', () => {
     })
 
     const link = screen.getByRole('link', { name: 'Hades' })
-    expect(link).toHaveAttribute('href', '/games/1')
+    expect(link).toHaveAttribute('href', '/games/1?from=%2F')
   })
 
   it('clears the dropdown when a result is clicked', () => {

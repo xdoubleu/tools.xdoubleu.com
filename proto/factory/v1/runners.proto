@@ -75,6 +75,8 @@ message HeartbeatResponse {
   // Jobs queued and unclaimed when the hold ended: work a runner with a free slot
   // would take, for its stall watchdog.
   int32 queued_jobs = 1;
+  // Lingering pull requests holding auto pickup, for the menu bar.
+  int32 lingering_pull_requests = 2;
 }
 
 // What the runner needs to run one job. The prompt is the frozen task part; the
@@ -107,6 +109,9 @@ message ClaimedJob {
   // The board id of the job's repo, which the runner hands every harness as
   // FACTORY_REPO_ID.
   string repo_id = 17;
+  // Set when the task was handed off from a chat on this runner: the branch may
+  // exist only in that chat's clone on this Mac, which the job continues from.
+  bool local_branch = 18;
 }
 
 message ClaimJobRequest {
