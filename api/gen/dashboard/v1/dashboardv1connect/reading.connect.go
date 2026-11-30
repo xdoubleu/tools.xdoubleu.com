@@ -28,6 +28,9 @@ const (
 	// PublicReadingDashboardServiceGetSharedLibraryProcedure is the procedure name of the
 	// PublicReadingDashboardService's GetSharedLibrary RPC.
 	PublicReadingDashboardServiceGetSharedLibraryProcedure = "/dashboard.v1.PublicReadingDashboardService/GetSharedLibrary"
+	// PublicReadingDashboardServiceGetSharedSeriesProcedure is the procedure name of the
+	// PublicReadingDashboardService's GetSharedSeries RPC.
+	PublicReadingDashboardServiceGetSharedSeriesProcedure = "/dashboard.v1.PublicReadingDashboardService/GetSharedSeries"
 	// PublicReadingDashboardServiceGetSharedBooksProgressProcedure is the procedure name of the
 	// PublicReadingDashboardService's GetSharedBooksProgress RPC.
 	PublicReadingDashboardServiceGetSharedBooksProgressProcedure = "/dashboard.v1.PublicReadingDashboardService/GetSharedBooksProgress"
@@ -42,6 +45,13 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_dashboard_v1_reading_proto.Services().ByName("PublicReadingDashboardService").Methods().ByName("GetSharedLibrary"),
 			Procedure:  PublicReadingDashboardServiceGetSharedLibraryProcedure,
+		}
+	})
+	publicReadingDashboardServiceGetSharedSeriesSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_dashboard_v1_reading_proto.Services().ByName("PublicReadingDashboardService").Methods().ByName("GetSharedSeries"),
+			Procedure:  PublicReadingDashboardServiceGetSharedSeriesProcedure,
 		}
 	})
 	publicReadingDashboardServiceGetSharedBooksProgressSpec = sync.OnceValue(func() connect.Spec {
@@ -64,6 +74,7 @@ var (
 // dashboard.v1.PublicReadingDashboardService service.
 type PublicReadingDashboardServiceClient interface {
 	GetSharedLibrary(context.Context, *v1.GetSharedLibraryRequest) (*v1.GetSharedLibraryResponse, error)
+	GetSharedSeries(context.Context, *v1.GetSharedSeriesRequest) (*v1.GetSharedSeriesResponse, error)
 	GetSharedBooksProgress(context.Context, *v1.GetSharedBooksProgressRequest) (*v1.GetSharedBooksProgressResponse, error)
 	GetSharedFeedsSummary(context.Context, *v1.GetSharedFeedsSummaryRequest) (*v1.GetSharedFeedsSummaryResponse, error)
 }
@@ -79,6 +90,7 @@ func NewPublicReadingDashboardServiceClient(client *connect.Client) PublicReadin
 // dashboard.v1.PublicReadingDashboardService service.
 type PublicReadingDashboardServiceHandler interface {
 	GetSharedLibrary(context.Context, *v1.GetSharedLibraryRequest) (*v1.GetSharedLibraryResponse, error)
+	GetSharedSeries(context.Context, *v1.GetSharedSeriesRequest) (*v1.GetSharedSeriesResponse, error)
 	GetSharedBooksProgress(context.Context, *v1.GetSharedBooksProgressRequest) (*v1.GetSharedBooksProgressResponse, error)
 	GetSharedFeedsSummary(context.Context, *v1.GetSharedFeedsSummaryRequest) (*v1.GetSharedFeedsSummaryResponse, error)
 }
@@ -89,6 +101,7 @@ func RegisterPublicReadingDashboardServiceHandler(server *connect.Server, svc Pu
 	adapter := publicReadingDashboardServiceHandler{svc: svc}
 	server.Register(
 		connect.Method{Spec: publicReadingDashboardServiceGetSharedLibrarySpec(), Handler: adapter.getSharedLibrary},
+		connect.Method{Spec: publicReadingDashboardServiceGetSharedSeriesSpec(), Handler: adapter.getSharedSeries},
 		connect.Method{Spec: publicReadingDashboardServiceGetSharedBooksProgressSpec(), Handler: adapter.getSharedBooksProgress},
 		connect.Method{Spec: publicReadingDashboardServiceGetSharedFeedsSummarySpec(), Handler: adapter.getSharedFeedsSummary},
 	)
@@ -99,6 +112,10 @@ type UnimplementedPublicReadingDashboardServiceHandler struct{}
 
 func (UnimplementedPublicReadingDashboardServiceHandler) GetSharedLibrary(context.Context, *v1.GetSharedLibraryRequest) (*v1.GetSharedLibraryResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "dashboard.v1.PublicReadingDashboardService.GetSharedLibrary is not implemented")
+}
+
+func (UnimplementedPublicReadingDashboardServiceHandler) GetSharedSeries(context.Context, *v1.GetSharedSeriesRequest) (*v1.GetSharedSeriesResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "dashboard.v1.PublicReadingDashboardService.GetSharedSeries is not implemented")
 }
 
 func (UnimplementedPublicReadingDashboardServiceHandler) GetSharedBooksProgress(context.Context, *v1.GetSharedBooksProgressRequest) (*v1.GetSharedBooksProgressResponse, error) {
@@ -116,6 +133,14 @@ type publicReadingDashboardServiceClient struct {
 func (c *publicReadingDashboardServiceClient) GetSharedLibrary(ctx context.Context, req *v1.GetSharedLibraryRequest) (*v1.GetSharedLibraryResponse, error) {
 	var res v1.GetSharedLibraryResponse
 	if err := c.client.CallUnary(ctx, publicReadingDashboardServiceGetSharedLibrarySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *publicReadingDashboardServiceClient) GetSharedSeries(ctx context.Context, req *v1.GetSharedSeriesRequest) (*v1.GetSharedSeriesResponse, error) {
+	var res v1.GetSharedSeriesResponse
+	if err := c.client.CallUnary(ctx, publicReadingDashboardServiceGetSharedSeriesSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -147,6 +172,18 @@ func (h publicReadingDashboardServiceHandler) getSharedLibrary(ctx context.Conte
 		return err
 	}
 	res, err := h.svc.GetSharedLibrary(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h publicReadingDashboardServiceHandler) getSharedSeries(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetSharedSeriesRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetSharedSeries(ctx, &req)
 	if err != nil {
 		return err
 	}

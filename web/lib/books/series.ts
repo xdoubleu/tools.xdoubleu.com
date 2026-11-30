@@ -3,6 +3,7 @@ import {
   type Book,
   type GetSeriesResponse,
   type LibraryResponse,
+  type NextSeriesVolume,
   type SeriesSummary as SeriesSummaryMessage
 } from '@/lib/gen/books/v1/library_pb'
 import type { SeriesGroup } from '@/lib/books/seriesSections'
@@ -75,6 +76,42 @@ export function buildSeriesSummaries(library: LibraryResponse | null | undefined
   return Array.from(byName.values())
     .map((s) => ({ ...s, total: Math.max(s.total, s.owned) }))
     .sort((a, b) => a.name.localeCompare(b.name))
+}
+
+export interface SeriesProgress extends SeriesSummary {
+  /** Unset when every known volume is read. */
+  next?: NextSeriesVolume
+}
+
+/**
+ * In-progress series with their read counts and next volume; dropped,
+ * finished and merely wanted series are left out.
+ */
+export function inProgressSeries(
+  library: LibraryResponse | null | undefined,
+  listed: SeriesSummaryMessage[] | undefined
+): SeriesProgress[] {
+  const local = new Map(buildSeriesSummaries(library).map((s) => [s.name, s]))
+  const out: SeriesProgress[] = []
+  for (const s of listed ?? []) {
+    if (s.state !== SeriesState.IN_PROGRESS) continue
+    const mine = local.get(s.name)
+    const owned = mine?.owned ?? 0
+    out.push({
+      name: s.name,
+      owned,
+      read: mine?.read ?? 0,
+      total: Math.max(s.total, owned),
+      next: s.next
+    })
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name))
+}
+
+/** "#4 Mort", or "Mort" when unordered. */
+export function nextVolumeLabel(next: NextSeriesVolume): string {
+  const pos = formatSeriesPosition(next.position)
+  return pos ? `${pos} ${next.title}` : next.title
 }
 
 /** The edit form's position: unset without a series or a valid number. */

@@ -4,6 +4,7 @@ import {
   LibraryResponseSchema,
   SeriesState,
   SeriesSummarySchema,
+  NextSeriesVolumeSchema,
   type GetSeriesResponse
 } from '@/lib/gen/books/v1/library_pb'
 import {
@@ -13,6 +14,8 @@ import {
   parseSeriesPosition,
   seriesDescription,
   seriesHref,
+  inProgressSeries,
+  nextVolumeLabel,
   seriesBacklogLine,
   seriesLabel,
   seriesStateLabel
@@ -75,6 +78,33 @@ describe('series helpers', () => {
       '1 of 7 read · 2 in your library · 1 missing'
     )
     expect(seriesDescription(series(0, ['read']))).toBe('1 of 1 read · 1 in your library')
+  })
+})
+
+describe('inProgressSeries', () => {
+  const library = create(LibraryResponseSchema, {
+    finished: [ub('a', 'read', 'Zeta', 3)]
+  })
+  it('keeps only in-progress series, sorted, with read counts', () => {
+    const out = inProgressSeries(library, [
+      create(SeriesSummarySchema, { name: 'Zeta', state: SeriesState.IN_PROGRESS, total: 0 }),
+      create(SeriesSummarySchema, { name: 'Alpha', state: SeriesState.IN_PROGRESS, total: 5 }),
+      create(SeriesSummarySchema, { name: 'Gone', state: SeriesState.DROPPED, total: 2 })
+    ])
+    expect(out.map((s) => s.name)).toEqual(['Alpha', 'Zeta'])
+    expect(out[0]).toMatchObject({ read: 0, total: 5 })
+    expect(out[1]).toMatchObject({ read: 1, total: 1 })
+  })
+
+  it('is empty before the series load', () => {
+    expect(inProgressSeries(library, undefined)).toEqual([])
+  })
+
+  it('labels the next volume', () => {
+    expect(nextVolumeLabel(create(NextSeriesVolumeSchema, { position: 4, title: 'Mort' }))).toBe(
+      '#4 Mort'
+    )
+    expect(nextVolumeLabel(create(NextSeriesVolumeSchema, { title: 'Mort' }))).toBe('Mort')
   })
 })
 
