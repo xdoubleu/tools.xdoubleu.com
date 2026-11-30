@@ -386,6 +386,32 @@ func TestRegistriesAreReadOnlyRoutesToTheirFixedUpstreams(t *testing.T) {
 	}
 }
 
+func TestNPMScopedPackagesKeepTheirEncodedSlash(t *testing.T) {
+	p, up := proxyFor(t, func(c *vm.EgressConfig) {
+		c.NPM = c.Providers[0].URL + "/npmreg"
+	})
+
+	rec := do(t, p, http.MethodGet, "/npm/@types%2fnode", "", nil)
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "/npmreg/@types%2fnode", up.got.URL.EscapedPath())
+	assert.Equal(t, "/npmreg/@types/node", up.got.URL.Path)
+
+	for _, target := range []string{
+		"/npm/..%2fx", "/npm/%2e%2e/x", "/npm/@types%2f..", "/npm/a%40b%2fc",
+		"/provider-anthropic/v1%2fmessages",
+	} {
+		up.got = nil
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req.URL = &url.URL{Path: target}
+		req.URL.Path, _ = url.PathUnescape(target)
+		req.URL.RawPath = target
+		got := httptest.NewRecorder()
+		p.ServeHTTP(got, req)
+		assert.Equal(t, http.StatusBadRequest, got.Code, target)
+		assert.Nil(t, up.got, target)
+	}
+}
+
 func TestAConfiguredMCPServerGetsItsTokenOnItsOneEndpoint(t *testing.T) {
 	p, up := proxyFor(t, nil)
 
