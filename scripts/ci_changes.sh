@@ -33,7 +33,8 @@ infra=0; any '^infra/' "$md" || infra=1
 config_api=0; any '^config/deploy\.api\.yml$' '' || config_api=1
 config_grafana=0; any '^config/deploy\.grafana\.yml$' '' || config_grafana=1
 proto=0; any '^(proto/|api/buf\.gen\.yaml$|web/buf\.gen\.yaml$|api/Makefile$|web/package\.json$)' '' || proto=1
-workflows=0; any '^\.github/workflows/' '' || workflows=1
+# flake.lock moves nixpkgs (Go and every tool), so it runs every job like a workflow edit.
+workflows=0; any '^(\.github/workflows/|flake\.lock$)' '' || workflows=1
 selfupdate=0; any '^selfupdate/' '' || selfupdate=1
 flake=0; any '^(flake\.nix|flake\.lock)$' '' || flake=1
 wardcase=0; any '^wardcase/' '' || wardcase=1

@@ -25,7 +25,8 @@ jobs:
       api: ${{ steps.filter.outputs.api }}
       web: ${{ steps.filter.outputs.web }}
       proto: ${{ steps.proto-workflows.outputs.proto }}
-      workflows: ${{ steps.proto-workflows.outputs.workflows }}
+      # A flake.lock bump (nixpkgs moves Go and every tool) runs every job, like a workflow edit.
+      workflows: ${{ steps.proto-workflows.outputs.workflows == 'true' || steps.proto-workflows.outputs.flake_lock == 'true' }}
       # selfupdate/ is compiled into both menu-bar helpers, wardcase/ into factory-runner.
       kobo_gateway: ${{ steps.filter.outputs.kobo_gateway == 'true' || steps.proto-workflows.outputs.selfupdate == 'true' }}
       factory_runner: ${{ steps.filter.outputs.factory_runner == 'true' || steps.proto-workflows.outputs.selfupdate == 'true' || steps.proto-workflows.outputs.wardcase == 'true' }}
@@ -85,6 +86,8 @@ jobs:
               - 'selfupdate/**'
             flake:
               - 'flake.nix'
+              - 'flake.lock'
+            flake_lock:
               - 'flake.lock'
             wardcase:
               - 'wardcase/**'
