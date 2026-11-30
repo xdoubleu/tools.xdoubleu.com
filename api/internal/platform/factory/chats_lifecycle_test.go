@@ -157,3 +157,14 @@ func TestAttachRepoOnARepolessChatSetsItOnTheChatAndItsJob(t *testing.T) {
 	_, err = repo.AttachRepo(ctx, bare.ID, repoID, event)
 	require.ErrorIs(t, err, database.ErrResourceConflict, "a chat with a repo")
 }
+
+func TestAStoppedChatCannotBeHandedOff(t *testing.T) {
+	ctx := context.Background()
+	repo, chat := startedChat(t)
+	_, err := repo.Stop(ctx, chat.ID, "", models.JobSucceeded)
+	require.NoError(t, err)
+
+	_, err = repo.HandOff(ctx, chat.ID, uuid.New())
+
+	require.ErrorIs(t, err, database.ErrResourceConflict)
+}

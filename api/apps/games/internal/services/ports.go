@@ -33,6 +33,7 @@ type SteamStore interface {
 	) (map[int][]models.Achievement, error)
 	GetLastSyncedAt(ctx context.Context, userID string) (*time.Time, error)
 	SetFavourite(ctx context.Context, userID string, gameID int, favourite bool) error
+	SetCoOp(ctx context.Context, userID string, gameID int, coOp bool) error
 	GetWishlist(ctx context.Context, userID string) ([]models.WishlistItem, error)
 	ReplaceWishlist(ctx context.Context, userID string, items []models.WishlistItem) error
 	// SaveLibrary atomically stores a library sync: games, the fetched

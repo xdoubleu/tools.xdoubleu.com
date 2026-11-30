@@ -652,6 +652,11 @@ func (service *LocalService) ForgotPassword(
 	return nil
 }
 
+func hashPassword(password string) (string, error) {
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcryptCost)
+	return string(hash), err
+}
+
 func (service *LocalService) UpdatePassword(
 	ctx context.Context,
 	accessToken, currentPassword, newPassword string,
@@ -674,20 +679,21 @@ func (service *LocalService) UpdatePassword(
 	}
 	// A passwordless account has no current password to prove, and its session
 	// is already passkey-authenticated, so it may set a first one.
-	if user.PasswordHash != nil && bcrypt.CompareHashAndPassword(
+	if user.PasswordHash == nil {
+		return service.setFirstPassword(ctx, accessToken, newPassword)
+	}
+	if bcrypt.CompareHashAndPassword(
 		[]byte(*user.PasswordHash), []byte(currentPassword),
 	) != nil {
 		return ErrWrongCredential
 	}
 
-	hash, err := bcrypt.GenerateFromPassword(
-		[]byte(newPassword), bcryptCost,
-	)
+	hash, err := hashPassword(newPassword)
 	if err != nil {
 		return err
 	}
 
-	if err = service.usersStore.SetPasswordHash(ctx, c.Subject, string(hash)); err != nil {
+	if err = service.usersStore.SetPasswordHash(ctx, c.Subject, hash); err != nil {
 		return err
 	}
 

@@ -62,6 +62,7 @@ POST /auth.v1.AuthService/RedeemPasskeyRecovery: 415, 415
 POST /auth.v1.AuthService/RedeemSignUp: 415, 415
 POST /auth.v1.AuthService/RegenerateRecoveryCodes: 415, 415
 POST /auth.v1.AuthService/RemovePasskey: 415, 415
+POST /auth.v1.AuthService/RemovePassword: 415, 415
 POST /auth.v1.AuthService/RenamePasskey: 415, 415
 POST /auth.v1.AuthService/RequestPasskeyRecovery: 415, 415
 POST /auth.v1.AuthService/RequestSignUp: 415, 415
@@ -156,6 +157,7 @@ POST /factory.v1.AgentAccountService/RotateAgentAccountSecret: 401, 415
 POST /factory.v1.ChatService/: 401, 403
 POST /factory.v1.ChatService/AnswerChat: 401, 403
 POST /factory.v1.ChatService/AttachChatRepo: 401, 403
+POST /factory.v1.ChatService/HandOffChat: 401, 403
 POST /factory.v1.ChatService/ListChats: 401, 403
 POST /factory.v1.ChatService/SendChatMessage: 401, 403
 POST /factory.v1.ChatService/StartChat: 401, 403
@@ -235,6 +237,7 @@ POST /games.v1.GamesService/GetSteamGame: 401, 403
 POST /games.v1.GamesService/GetWishlist: 401, 403
 POST /games.v1.GamesService/RefreshSteamGame: 401, 403
 POST /games.v1.GamesService/SaveIntegrations: 401, 403
+POST /games.v1.GamesService/SetGameCoOp: 401, 403
 POST /games.v1.GamesService/SetGameFavourite: 401, 403
 POST /games/api/progress/steam/refresh: 401, 403
 POST /learningpaths.v1.LearningPathsService/: 401, 403

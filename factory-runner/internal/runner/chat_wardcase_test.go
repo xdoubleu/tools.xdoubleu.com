@@ -361,3 +361,50 @@ func TestAnIdleRepolessChatInWardcaseIsPausedAndReopenedInItsScratchDirectory(
 	r.CleanChats(context.Background())
 	assert.NoDirExists(t, kept.Path, "the sweep removes the scratch directory")
 }
+
+func TestAHandedOffChatInWardcaseCommitsItsLeftoversToItsBranch(t *testing.T) {
+	remote := newRemote(t)
+	out, err := exec.Command(
+		"git", "-C", remote, "symbolic-ref", "--short", "HEAD").Output()
+	require.NoError(t, err)
+
+	s := newChatServer(t)
+	s.keep = true
+	s.job.DefaultBranch = strings.TrimSpace(string(out))
+	agent := acptest.New()
+	r := chatRunner(t, s, newFakeChat(),
+		runner.OpenCode{Model: "vendor/model", Provider: ""})
+	r.OpenChat = nil
+	r.Sandbox = agentBox{agent: agent, specs: nil}
+	r.OpenRouterKey = func() (string, error) { return "or-key", nil }
+	r.Git = &runner.Git{
+		Dir: r.DataDir, RemoteURL: func(string, string) string { return remote },
+		Run: nil, RunWithEnv: nil,
+	}
+	done := runChat(t, r)
+	s.waitConns(1)
+	s.say("user_message", "hello")
+	require.Eventually(t, func() bool { return len(agent.Prompts()) == 1 },
+		5*time.Second, 5*time.Millisecond)
+	var worktree string
+	walk := func(p string, d os.DirEntry, _ error) error {
+		if d != nil && !d.IsDir() && d.Name() == ".git" {
+			worktree = filepath.Dir(p)
+		}
+		return nil
+	}
+	require.NoError(t, filepath.WalkDir(r.DataDir, walk))
+	require.NotEmpty(t, worktree)
+	work := filepath.Join(worktree, "work.txt")
+	require.NoError(t, os.WriteFile(work, []byte("x"), 0o600))
+
+	s.say("handoff", "")
+	s.say("stopped", "")
+	ended := s.waitEnded()
+	require.NoError(t, <-done)
+
+	assert.Contains(t, ended[0], "committed to branch agent/chat-abcd1234")
+	status, err := exec.Command("git", "-C", worktree, "status", "--porcelain").Output()
+	require.NoError(t, err)
+	assert.Empty(t, strings.TrimSpace(string(status)))
+}

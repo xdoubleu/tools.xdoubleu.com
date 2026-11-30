@@ -164,6 +164,7 @@ func (service *SteamService) buildGamesMap(
 			ImageURL:            imageURL,
 			LastSyncedAt:        time.Time{}, // set by DB via now() in UpsertGames
 			Favourite:           false,       // user-set; never written by UpsertGames
+			CoOp:                false,       // user-set; never written by UpsertGames
 			LastPlayed:          rtimeLastPlayedToTime(g.RtimeLastPlayed),
 		}
 		if prev, ok := existingByID[g.AppID]; ok {
@@ -573,6 +574,16 @@ func (service *SteamService) SetFavourite(
 	favourite bool,
 ) error {
 	return service.steam.SetFavourite(ctx, userID, gameID, favourite)
+}
+
+// SetCoOp flips the user-set co-op flag on a game.
+func (service *SteamService) SetCoOp(
+	ctx context.Context,
+	userID string,
+	gameID int,
+	coOp bool,
+) error {
+	return service.steam.SetCoOp(ctx, userID, gameID, coOp)
 }
 
 // GetLastSyncedAt returns the latest sync time, or nil when never synced.

@@ -314,6 +314,16 @@ func (service *LocalService) RemovePasskey(
 	if err != nil {
 		return err
 	}
+	// Without a password the last passkey is the only way to sign in.
+	if len(user.credentials) <= 1 {
+		row, getErr := service.usersStore.GetUserByID(ctx, user.id)
+		if getErr != nil {
+			return getErr
+		}
+		if row.PasswordHash == nil {
+			return ErrLastPasskey
+		}
+	}
 	return service.usersStore.DeletePasskey(ctx, user.id, id)
 }
 
