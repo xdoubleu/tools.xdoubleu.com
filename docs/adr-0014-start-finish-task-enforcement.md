@@ -1,6 +1,6 @@
 # ADR-0014: Enforce the start-task/finish-task pairing with `ExitPlanMode` and `Stop` hooks
 
-- Status: Superseded: the repo no longer carries harness config; wardcase sandboxes the session ([adr-0055](adr-0055-wardcase-harness-sandbox.md))
+- Status: Superseded by [ADR-0073](adr-0073-agent-config-layout.md): the repo no longer carries harness config; wardcase sandboxes the session ([adr-0055](adr-0055-wardcase-harness-sandbox.md))
 - Issues: #1236, #1238, #1400, #1619, #1440, #1706
 - Affects: `.claude/settings.json`, `.claude/hooks/stop-check-unshipped-work.sh`, root `Makefile` (`hooks/test`)
 
