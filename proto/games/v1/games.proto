@@ -80,16 +80,28 @@ message Integrations {
   string steam_user_id = 2;
 }
 
+// PlayMode filters library reads by the user-set co-op flag.
+enum PlayMode {
+  PLAY_MODE_UNSPECIFIED = 0;
+  PLAY_MODE_ALL = 1;
+  PLAY_MODE_SOLO = 2;
+  PLAY_MODE_CO_OP = 3;
+}
+
 message GetSteamRequest {
   string date_start = 1;
   string date_end = 2;
+  optional PlayMode mode = 3;
 }
 message GetSteamResponse { SteamResponse steam = 1; }
 
 message GetSteamGameRequest { int32 game_id = 1; }
 message GetSteamGameResponse { SteamGameResponse data = 1; }
 
-message GetSteamDistributionRequest { int32 bucket = 1; }
+message GetSteamDistributionRequest {
+  int32 bucket = 1;
+  optional PlayMode mode = 2;
+}
 message GetSteamDistributionResponse { SteamDistributionResponse data = 1; }
 
 message GetRecentlyActiveGamesRequest {}

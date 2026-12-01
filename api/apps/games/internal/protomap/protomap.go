@@ -126,6 +126,22 @@ func SteamGame(d *models.SteamGameDetail) *gamesv1.SteamGameResponse {
 	}
 }
 
+// PlayMode maps an optional proto play-mode filter; unset means every game.
+func PlayMode(mode *gamesv1.PlayMode) models.PlayMode {
+	if mode == nil {
+		return models.PlayModeAll
+	}
+	switch *mode {
+	case gamesv1.PlayMode_PLAY_MODE_SOLO:
+		return models.PlayModeSolo
+	case gamesv1.PlayMode_PLAY_MODE_CO_OP:
+		return models.PlayModeCoOp
+	case gamesv1.PlayMode_PLAY_MODE_ALL, gamesv1.PlayMode_PLAY_MODE_UNSPECIFIED:
+		return models.PlayModeAll
+	}
+	return models.PlayModeAll
+}
+
 // DateRange parses an optional window, defaulting to the last year.
 func DateRange(dateStart, dateEnd string) (time.Time, time.Time) {
 	end := time.Now()

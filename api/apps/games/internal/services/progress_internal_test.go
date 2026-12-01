@@ -1,3 +1,4 @@
+//nolint:exhaustruct // fixtures set only the fields under test
 package services
 
 import (
@@ -104,6 +105,26 @@ func TestBucketCompletionRatesOrdersByRate(t *testing.T) {
 	require.Len(t, bucketGames[5], 2)
 	assert.Equal(t, "Zebra", bucketGames[5][0].Name)
 	assert.Equal(t, "Apple", bucketGames[5][1].Name)
+}
+
+// TestGetDistributionBucket_FiltersByPlayMode: the bucket honors the co-op
+// filter applied to the averaged games.
+func TestGetDistributionBucket_FiltersByPlayMode(t *testing.T) {
+	steam := &fakeSteamStore{
+		averaged: []models.Game{
+			{ID: 1, Name: "solo", CompletionRate: "55.00"},
+			{ID: 2, Name: "co-op", CompletionRate: "55.00", CoOp: true},
+		},
+	}
+	svc := NewProgressService(&fakeProgressStore{}, &SteamService{steam: steam})
+
+	label, games, err := svc.GetDistributionBucket(
+		t.Context(), "u", 5, models.PlayModeCoOp,
+	)
+	require.NoError(t, err)
+	assert.Equal(t, "50–59%", label)
+	require.Len(t, games, 1)
+	assert.Equal(t, 2, games[0].ID)
 }
 
 // TestBucketCompletionRatesOrdersByNameOnTie: ties fall back to name.

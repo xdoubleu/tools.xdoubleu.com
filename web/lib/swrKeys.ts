@@ -3,6 +3,13 @@
 
 const tasteRecommendations = '/taste/recommendations'
 
+// The library overview and distribution keys, across every play mode, so one
+// mutate filter refreshes them all (the bare '/games' key is unfiltered).
+export const isGamesLibraryKey = (key: unknown): boolean =>
+  typeof key === 'string'
+    ? key === '/games' || key.startsWith('/games/distribution')
+    : Array.isArray(key) && (key[0] === '/games' || key[0] === '/games/distribution')
+
 export const swrKeys = {
   currentUser: '/auth/current-user',
   passkeys: '/auth/passkeys',
@@ -61,8 +68,12 @@ export const swrKeys = {
   bookSeries: (name: string) => ['/books/series', name] as const,
 
   games: '/games',
+  gamesByMode: (mode: string) => ['/games', mode] as const,
   game: (gameId: number) => `/games/${gameId}`,
-  gamesDistribution: (bucket: number) => `/games/distribution/${bucket}`,
+  gamesDistribution: (bucket: number, mode = 'all') =>
+    mode === 'all'
+      ? `/games/distribution/${bucket}`
+      : (['/games/distribution', bucket, mode] as const),
   gamesProgress: (dateStart?: string, dateEnd?: string) =>
     ['/games/progress', dateStart, dateEnd] as const,
   gamesRecent: '/games/recent',

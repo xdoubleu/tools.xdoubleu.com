@@ -14,7 +14,7 @@ import GamesWishlist from '@/components/games/GamesWishlist'
 import { ShelfSidebar } from '@/components/ui/shelf-sidebar'
 import { GameGroup } from '@/components/games/GameCards'
 import { withFrom } from '@/lib/origin'
-import { swrKeys } from '@/lib/swrKeys'
+import { isGamesLibraryKey } from '@/lib/swrKeys'
 import { formatDateTime } from '@/lib/dates'
 
 const SHELVES = ['all', 'wishlist', 'not-started', 'in-progress', 'done', 'favourites'] as const
@@ -52,7 +52,7 @@ export default function GamesLibrary() {
   const { data: steamData, error: steamError, isLoading: steamLoading } = useSteam()
 
   const onSynced = useCallback(() => {
-    void mutate(swrKeys.games)
+    void mutate(isGamesLibraryKey)
   }, [])
   const { isRefreshing, lastRefresh, refresh } = useSteamRefresh(onSynced)
 

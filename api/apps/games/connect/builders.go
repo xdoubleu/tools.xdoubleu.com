@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"tools.xdoubleu.com/apps/games/internal/models"
 	"tools.xdoubleu.com/apps/games/internal/protomap"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 )
@@ -14,8 +15,9 @@ func (h *Handler) SteamResponse(
 	ctx context.Context,
 	userID string,
 	dateStart, dateEnd time.Time,
+	mode models.PlayMode,
 ) (*gamesv1.SteamResponse, error) {
-	o, err := h.library.GetSteam(ctx, userID, dateStart, dateEnd)
+	o, err := h.library.GetSteam(ctx, userID, dateStart, dateEnd, mode)
 	if err != nil {
 		return nil, err
 	}

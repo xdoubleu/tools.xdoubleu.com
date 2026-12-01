@@ -106,10 +106,12 @@ func (repo *SteamRepository) GetAllGames(
 
 // GetAveragedGames returns the games in the library-wide averages; the
 // distribution chart and headline rate must both use it
-// (docs/adr-0018-completion-average-population.md).
+// (docs/adr-0018-completion-average-population.md). mode nil-matches every
+// game, otherwise it keeps only games whose co_op flag agrees.
 func (repo *SteamRepository) GetAveragedGames(
 	ctx context.Context,
 	userID string,
+	mode models.PlayMode,
 ) ([]models.Game, error) {
 	query := `
 		SELECT id, name, is_delisted, in_completion_average, completion_rate,
@@ -118,9 +120,10 @@ func (repo *SteamRepository) GetAveragedGames(
 		FROM games.steam_games
 		WHERE user_id = $1
 		    AND in_completion_average = true
+		    AND ($2::boolean IS NULL OR co_op = $2)
 	`
 
-	return repo.queryGames(ctx, query, userID)
+	return repo.queryGames(ctx, query, userID, mode.CoOpFilter())
 }
 
 // GetAveragedGamesWithAchievements is GetAveragedGames limited to games that
