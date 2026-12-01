@@ -22,7 +22,7 @@ type fakeReading struct {
 }
 
 func (f fakeReading) ListCurrentlyReading(
-	_ context.Context, _ string, limit int,
+	_ context.Context, _ string, _ int,
 ) ([]books.ReadingBook, error) {
 	return []books.ReadingBook{
 		{ID: "b1", Title: "Dune", Authors: []string{"F. Herbert"}, ProgressPercent: 40},
@@ -36,7 +36,8 @@ type fakeFeeds struct {
 func (f fakeFeeds) BuildTodayUnread(
 	context.Context, string, int32,
 ) (int, []feeds.TodayItem, error) {
-	return 2, []feeds.TodayItem{{ID: "i1", Title: "Post", FeedTitle: "Blog", URL: "https://e"}}, f.err
+	item := feeds.TodayItem{ID: "i1", Title: "Post", FeedTitle: "Blog", URL: "e"}
+	return 2, []feeds.TodayItem{item}, f.err
 }
 
 type fakeMeals struct {
@@ -150,7 +151,15 @@ func TestHomeAdapters_PassErrorsThrough(t *testing.T) {
 // The wiring must hand platform/home a source per block, so a nil entry would
 // silently drop a block from the home page.
 func TestHomeApps_SourcesCoverEveryBlock(t *testing.T) {
-	got := homeApps{}.sources()
+	got := homeApps{
+		Books:         nil,
+		Feeds:         nil,
+		MealPlans:     nil,
+		ShoppingList:  nil,
+		Movies:        nil,
+		LearningPaths: nil,
+		Factory:       nil,
+	}.sources()
 
 	assert.NotNil(t, got.Reading)
 	assert.NotNil(t, got.Feeds)

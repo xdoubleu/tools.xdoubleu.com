@@ -1,30 +1,38 @@
-package home
+package home_test
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"tools.xdoubleu.com/internal/platform/home"
 )
 
 func TestProto_MapsEveryBlock(t *testing.T) {
 	shopping := 3
 
-	got := Proto(&Today{
-		Reading: &List[ReadingBook]{Items: []ReadingBook{
+	feed := home.FeedItem{ID: "i1", Title: "Post", FeedTitle: "Blog", URL: "e"}
+
+	got := home.Proto(&home.Today{
+		Reading: &home.List[home.ReadingBook]{Items: []home.ReadingBook{
 			{ID: "b1", Title: "Dune", Authors: []string{"F. Herbert"}, ProgressPercent: 40},
 		}},
-		Feeds: &TodayFeeds{
+		Feeds: &home.TodayFeeds{
 			UnreadCount: 2,
-			Items:       []FeedItem{{ID: "i1", Title: "Post", FeedTitle: "Blog", URL: "https://e"}},
+			Items:       []home.FeedItem{feed},
 		},
-		Meals:    &List[Meal]{Items: []Meal{{Date: "2026-01-01", Slot: "noon", Name: "Soup"}}},
+		Meals: &home.List[home.Meal]{Items: []home.Meal{
+			{Date: "2026-01-01", Slot: "noon", Name: "Soup"},
+		}},
 		Shopping: &shopping,
-		Watching: &List[WatchingTitle]{Items: []WatchingTitle{
+		Watching: &home.List[home.WatchingTitle]{Items: []home.WatchingTitle{
 			{ID: "w1", Title: "Show", HasNewSeason: true},
 		}},
-		Learning: &List[LearningPath]{Items: []LearningPath{{ID: "p1", Title: "Go"}}},
-		Attention: &List[AttentionTask]{Items: []AttentionTask{
+		Learning: &home.List[home.LearningPath]{Items: []home.LearningPath{
+			{ID: "p1", Title: "Go"},
+		}},
+		Attention: &home.List[home.AttentionTask]{Items: []home.AttentionTask{
 			{Ref: "T-1", Title: "Fix", Status: "needs_you"},
 		}},
 	})
@@ -36,7 +44,7 @@ func TestProto_MapsEveryBlock(t *testing.T) {
 
 	require.NotNil(t, got.Feeds)
 	assert.Equal(t, int32(2), got.Feeds.UnreadCount)
-	assert.Equal(t, "https://e", got.Feeds.Items[0].Url)
+	assert.Equal(t, "e", got.Feeds.Items[0].Url)
 
 	require.Len(t, got.Meals.Meals, 1)
 	assert.Equal(t, "Soup", got.Meals.Meals[0].Name)
@@ -56,7 +64,15 @@ func TestProto_MapsEveryBlock(t *testing.T) {
 }
 
 func TestProto_LeavesAMissingBlockUnset(t *testing.T) {
-	got := Proto(&Today{})
+	got := home.Proto(&home.Today{
+		Reading:   nil,
+		Feeds:     nil,
+		Meals:     nil,
+		Shopping:  nil,
+		Watching:  nil,
+		Learning:  nil,
+		Attention: nil,
+	})
 
 	assert.Nil(t, got.Reading)
 	assert.Nil(t, got.Feeds)

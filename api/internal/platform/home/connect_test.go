@@ -16,7 +16,15 @@ import (
 )
 
 func TestGetToday_RequiresAUserInContext(t *testing.T) {
-	h := home.NewHandler(home.NewService(logging.NewNopLogger(), home.Sources{}))
+	h := home.NewHandler(home.NewService(logging.NewNopLogger(), home.Sources{
+		Reading:   nil,
+		Feeds:     nil,
+		Meals:     nil,
+		Shopping:  nil,
+		Watching:  nil,
+		Learning:  nil,
+		Attention: nil,
+	}))
 
 	_, err := h.GetToday(t.Context(), &homev1.GetTodayRequest{})
 

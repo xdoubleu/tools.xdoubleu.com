@@ -20,7 +20,9 @@ import (
 // method, so the conversions are testable without a database.
 
 type currentlyReadingLister interface {
-	ListCurrentlyReading(ctx context.Context, userID string, limit int) ([]books.ReadingBook, error)
+	ListCurrentlyReading(
+		ctx context.Context, userID string, limit int,
+	) ([]books.ReadingBook, error)
 }
 
 type homeReading struct{ lister currentlyReadingLister }
@@ -37,7 +39,9 @@ func (a homeReading) ListCurrentlyReading(
 }
 
 type todayUnreadBuilder interface {
-	BuildTodayUnread(ctx context.Context, userID string, limit int32) (int, []feeds.TodayItem, error)
+	BuildTodayUnread(
+		ctx context.Context, userID string, limit int32,
+	) (int, []feeds.TodayItem, error)
 }
 
 type homeFeeds struct{ builder todayUnreadBuilder }
@@ -54,7 +58,9 @@ func (a homeFeeds) BuildTodayUnread(
 }
 
 type todayMealsLister interface {
-	ListTodayMeals(ctx context.Context, userID string, today time.Time) ([]mealplans.TodayMeal, error)
+	ListTodayMeals(
+		ctx context.Context, userID string, today time.Time,
+	) ([]mealplans.TodayMeal, error)
 }
 
 type homeMeals struct{ lister todayMealsLister }
@@ -83,7 +89,9 @@ func (a homeShopping) CountCustomListItems(
 }
 
 type watchingLister interface {
-	ListWatching(ctx context.Context, userID string, limit int32) ([]movies.WatchingTitle, error)
+	ListWatching(
+		ctx context.Context, userID string, limit int32,
+	) ([]movies.WatchingTitle, error)
 }
 
 type homeWatching struct{ lister watchingLister }
@@ -100,7 +108,9 @@ func (a homeWatching) ListWatching(
 }
 
 type activePathLister interface {
-	ListActivePaths(ctx context.Context, userID string, limit int32) ([]learningpaths.ActivePath, error)
+	ListActivePaths(
+		ctx context.Context, userID string, limit int32,
+	) ([]learningpaths.ActivePath, error)
 }
 
 type homeLearning struct{ lister activePathLister }
@@ -117,7 +127,9 @@ func (a homeLearning) ListActivePaths(
 }
 
 type attentionTaskLister interface {
-	ListAttentionTasks(ctx context.Context, limit int) ([]factory.AttentionTask, error)
+	ListAttentionTasks(
+		ctx context.Context, limit int,
+	) ([]factory.AttentionTask, error)
 }
 
 type homeAttention struct{ lister attentionTaskLister }

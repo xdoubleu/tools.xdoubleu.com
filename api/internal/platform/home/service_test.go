@@ -34,7 +34,9 @@ func (*fakeSource) BuildTodayUnread(
 	return 2, []home.FeedItem{{ID: "i1", Title: "Post", FeedTitle: "Blog", URL: "u"}}, nil
 }
 
-func (*fakeSource) ListTodayMeals(context.Context, string, time.Time) ([]home.Meal, error) {
+func (*fakeSource) ListTodayMeals(
+	context.Context, string, time.Time,
+) ([]home.Meal, error) {
 	return []home.Meal{{Date: "2026-01-01", Slot: "noon", Name: "Soup"}}, nil
 }
 
@@ -45,7 +47,7 @@ func (*fakeSource) CountCustomListItems(context.Context, string) (int, error) {
 func (*fakeSource) ListWatching(
 	context.Context, string, int32,
 ) ([]home.WatchingTitle, error) {
-	return []home.WatchingTitle{{ID: "w1", Title: "Show"}}, nil
+	return []home.WatchingTitle{{ID: "w1", Title: "Show", HasNewSeason: false}}, nil
 }
 
 func (*fakeSource) ListActivePaths(
@@ -120,8 +122,13 @@ func TestToday_FailedBlockIsLeftUnset(t *testing.T) {
 
 func TestToday_MissingSourceIsSkipped(t *testing.T) {
 	svc := home.NewService(logging.NewNopLogger(), home.Sources{
-		Reading: nil, Feeds: nil, Meals: nil, Shopping: nil,
-		Watching: nil, Learning: nil, Attention: nil,
+		Reading:   nil,
+		Feeds:     nil,
+		Meals:     nil,
+		Shopping:  nil,
+		Watching:  nil,
+		Learning:  nil,
+		Attention: nil,
 	})
 
 	got := svc.Get(t.Context(), adminUser())
