@@ -235,7 +235,9 @@ type fakeSandbox struct {
 func (f *fakeSandbox) Run(ctx context.Context, spec runner.SandboxSpec) (int, error) {
 	if len(spec.Command) == 5 && spec.Command[3] == "sync" {
 		if !f.realSync {
-			return 0, nil
+			// 4 is the script's "nothing to merge", so a fake without a real
+			// checkout never looks like it merged the base.
+			return 4, nil
 		}
 		cmd := exec.CommandContext(ctx, spec.Command[0], spec.Command[1:]...)
 		cmd.Dir = spec.CloneDir
@@ -290,7 +292,7 @@ func commitFile(dir, name, content string) {
 
 func newJob() *runner.ClaimedJob {
 	return &runner.ClaimedJob{
-		Routine: "", ChatID: "", LocalBranch: false,
+		Routine: "", ChatID: "", LocalBranch: false, RequireReview: false,
 		ID: jobID, TaskID: taskID, RepoID: repoID,
 		RepoOwner: "xdoubleu", RepoName: "tools.xdoubleu.com",
 		DefaultBranch: "main", Prompt: "# Task: Fix it",
@@ -336,7 +338,6 @@ func newEnv(
 			DiskFree: nil, Secrets: nil,
 			GitHub: nil, ServerURL: "", LocalCI: false, PublishRetry: 0,
 			CheckInEvery: 10 * time.Millisecond, Minute: time.Second, EventsEvery: 0,
-			PollEvery: time.Millisecond, RunningPollEvery: 0, MaxWatch: 5 * time.Second,
 			NoCIGrace: 0,
 			// Waits are recorded, not slept, so a test never idles for an hour.
 			Sleep: func(ctx context.Context, d time.Duration) {
@@ -346,7 +347,7 @@ func newEnv(
 				case <-time.After(time.Millisecond):
 				}
 			},
-			Now: nil, Preflight: nil, StopVMs: nil, Remount: nil,
+			Now: nil, Preflight: nil, StopVMs: nil, SweepVMs: nil, Remount: nil,
 			Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
 		},
 	}
@@ -452,7 +453,7 @@ func TestFailuresAreReportedWithTheReasonAndWhatTheAgentWrote(t *testing.T) {
 		run  func(context.Context, runner.SandboxSpec) (int, error)
 		want string
 	}{
-		"a failing exit": {writes("Half done.", 3), "exited with status 3"},
+		"a failing exit with no outcome": {writes("", 3), "exited with status 3"},
 		"a sandbox that can't start": {
 			func(context.Context, runner.SandboxSpec) (int, error) {
 				return 0, errors.New("no vm")
@@ -467,8 +468,10 @@ func TestFailuresAreReportedWithTheReasonAndWhatTheAgentWrote(t *testing.T) {
 		assert.Contains(t, got.outcome, tc.want, name)
 	}
 
+	// A non-zero exit with an outcome is the agent's outcome, kept as written.
 	env := newEnv(t, writes("Half done.", 3), newJob())
 	_, _ = env.runner.Next(context.Background())
+	assert.True(t, env.api.done()[0].succeeded)
 	assert.Contains(t, env.api.done()[0].outcome, "Half done.")
 }
 

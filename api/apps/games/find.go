@@ -40,7 +40,7 @@ func (a *Games) FindGame(
 			Title:        it.Name,
 			Creator:      "",
 			Year:         0,
-			ImageURL:     it.ImageURL,
+			ImageURL:     a.storeImage(ctx, it.ID, it.ImageURL),
 			URL:          fmt.Sprintf("https://store.steampowered.com/app/%d", it.ID),
 			Known:        known,
 			OnMyServices: false,
@@ -48,6 +48,28 @@ func (a *Games) FindGame(
 		}, nil
 	}
 	return nil, nil //nolint:nilnil // no match is not an error
+}
+
+// storeImage upgrades a store-search image to the hashed store-browse one, so
+// newer apps show art. Search reports the unhashed path; the browse API is the
+// only way to reach the hash. Best effort: a failure keeps fallback.
+func (a *Games) storeImage(ctx context.Context, appID int, fallback string) string {
+	if a.storeItems == nil {
+		return fallback
+	}
+	apps, err := a.storeItems.GetStoreItems(ctx, []int{appID})
+	if err != nil {
+		a.Logger.WarnContext(ctx, "steam store image lookup failed",
+			slog.Int("app_id", appID), slog.Any("error", err))
+		return fallback
+	}
+	for _, app := range apps {
+		if app.AppID == appID {
+			app.AppID = appID
+			return app.ImageURL()
+		}
+	}
+	return fallback
 }
 
 // reviewCount is appID's review count, or nil when the lookup fails, which is

@@ -27,6 +27,9 @@ type JobAccounts interface {
 	RevokeForJob(ctx context.Context, jobID uuid.UUID) error
 	ActiveJobs(ctx context.Context) ([]uuid.UUID, error)
 	ScopeOf(ctx context.Context, userID uuid.UUID) (*JobScope, error)
+	// UserForJob is the user of the job's account, revoked or not; false when the
+	// job has none.
+	UserForJob(ctx context.Context, jobID uuid.UUID) (uuid.UUID, bool, error)
 	// OwnerNames maps each account's user to the name of the person who owns it,
 	// or "" when that person can't be resolved. Unknown users are left out.
 	OwnerNames(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]string, error)

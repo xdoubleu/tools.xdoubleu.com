@@ -145,13 +145,7 @@ func (service *SteamService) buildGamesMap(
 
 	gamesMap := map[int]*models.Game{}
 	for _, g := range ownedResp.Response.Games {
-		imageURL, resolved := images[g.AppID]
-		if !resolved {
-			imageURL = steam.CapsuleURL(g.AppID)
-			if prev, ok := existingByID[g.AppID]; ok && prev.ImageURL != "" {
-				imageURL = prev.ImageURL
-			}
-		}
+		imageURL, smallURL, headerURL := assetURLs(images, existingByID, g.AppID)
 		game := models.Game{
 			ID:             g.AppID,
 			Name:           g.Name,
@@ -162,6 +156,8 @@ func (service *SteamService) buildGamesMap(
 			// set by markCompletionAverageMembership before persisting
 			InCompletionAverage: false,
 			ImageURL:            imageURL,
+			SmallCapsuleURL:     smallURL,
+			HeaderURL:           headerURL,
 			LastSyncedAt:        time.Time{}, // set by DB via now() in UpsertGames
 			Favourite:           false,       // user-set; never written by UpsertGames
 			CoOp:                false,       // user-set; never written by UpsertGames
@@ -497,12 +493,14 @@ func (service *SteamService) GetAllGames(
 	return service.steam.GetAllGames(ctx, userID)
 }
 
-// GetAveragedGames returns the games in the library-wide completion averages.
+// GetAveragedGames returns the games in the library-wide completion averages,
+// filtered by play mode.
 func (service *SteamService) GetAveragedGames(
 	ctx context.Context,
 	userID string,
+	mode models.PlayMode,
 ) ([]models.Game, error) {
-	return service.steam.GetAveragedGames(ctx, userID)
+	return service.steam.GetAveragedGames(ctx, userID, mode)
 }
 
 // GetRealCompletionRate averages every averaged game that has achievements,
@@ -714,14 +712,14 @@ func resolveStoreApps(
 	return apps, nil
 }
 
-// ownedImages resolves the capsule of each owned game. It is best effort: on
+// ownedImages resolves each owned game's store assets. It is best effort: on
 // failure the map is empty and games keep their stored or unhashed image.
 func (service *SteamService) ownedImages(
 	ctx context.Context,
 	client steam.Client,
 	owned []steam.Game,
-) map[int]string {
-	images := map[int]string{}
+) map[int]steam.StoreApp {
+	images := map[int]steam.StoreApp{}
 	wc, ok := client.(steam.WishlistClient)
 	if !ok {
 		return images
@@ -737,11 +735,39 @@ func (service *SteamService) ownedImages(
 			slog.Any("error", err))
 		return images
 	}
-	for id, app := range apps {
-		app.AppID = id
-		images[id] = app.ImageURL()
+	return apps
+}
+
+// assetURLs picks an app's capsule, small capsule and header: resolved store
+// assets first, an earlier row's values for anything the store omits, and the
+// derived unhashed capsule as the last resort.
+func assetURLs(
+	images map[int]steam.StoreApp,
+	existing map[int]models.Game,
+	appID int,
+) (string, string, string) {
+	var imageURL, smallURL, headerURL string
+	if app, ok := images[appID]; ok {
+		app.AppID = appID
+		imageURL = app.ImageURL()
+		smallURL = app.SmallCapsuleURL()
+		headerURL = app.HeaderURL()
 	}
-	return images
+	prev, hasPrev := existing[appID]
+	if !hasPrev || prev.ImageURL == "" {
+		if imageURL == "" {
+			imageURL = steam.CapsuleURL(appID)
+		}
+	} else if imageURL == "" {
+		imageURL = prev.ImageURL
+	}
+	if smallURL == "" && hasPrev {
+		smallURL = prev.SmallCapsuleURL
+	}
+	if headerURL == "" && hasPrev {
+		headerURL = prev.HeaderURL
+	}
+	return imageURL, smallURL, headerURL
 }
 
 // syncWishlist replaces userID's stored wishlist with Steam's, minus owned
@@ -803,11 +829,13 @@ func (service *SteamService) fetchWishlist(
 			name = fmt.Sprintf("Steam app %d", it.AppID)
 		}
 		items = append(items, models.WishlistItem{
-			ID:       it.AppID,
-			Name:     name,
-			ImageURL: app.ImageURL(),
-			Priority: it.Priority,
-			AddedAt:  rtimeLastPlayedToTime(it.DateAdded),
+			ID:              it.AppID,
+			Name:            name,
+			ImageURL:        app.ImageURL(),
+			SmallCapsuleURL: app.SmallCapsuleURL(),
+			HeaderURL:       app.HeaderURL(),
+			Priority:        it.Priority,
+			AddedAt:         rtimeLastPlayedToTime(it.DateAdded),
 		})
 	}
 	return items, nil

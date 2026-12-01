@@ -209,27 +209,36 @@ func TestGetStoreItems(t *testing.T) {
 		assert.Contains(t, r.URL.Query().Get("input_json"), `"include_assets":true`)
 		_, _ = w.Write([]byte(
 			`{"response":{"store_items":[{"appid":10,"name":"Ten",` +
-				`"assets":{"main_capsule":"abc/capsule_616x353.jpg"}}]}}`))
+				`"assets":{"main_capsule":"abc/capsule_616x353.jpg",` +
+				`"small_capsule":"def/capsule_231x87.jpg",` +
+				`"header":"ghi/header.jpg"}}]}}`))
 	})()
 
 	client := newWishlistClient(t)
 	apps, err := client.GetStoreItems(context.Background(), []int{10})
 	require.NoError(t, err)
 	assert.Equal(t, []steam.StoreApp{{
-		AppID:  10,
-		Name:   "Ten",
-		Assets: steam.StoreAssets{MainCapsule: "abc/capsule_616x353.jpg"},
+		AppID: 10,
+		Name:  "Ten",
+		Assets: steam.StoreAssets{
+			MainCapsule:  "abc/capsule_616x353.jpg",
+			SmallCapsule: "def/capsule_231x87.jpg",
+			Header:       "ghi/header.jpg",
+		},
 	}}, apps)
-	assert.Equal(t,
-		"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/"+
-			"10/abc/capsule_616x353.jpg",
-		apps[0].ImageURL())
+	const base = "https://shared.cloudflare.steamstatic.com/store_item_assets/" +
+		"steam/apps/10/"
+	assert.Equal(t, base+"abc/capsule_616x353.jpg", apps[0].ImageURL())
+	assert.Equal(t, base+"def/capsule_231x87.jpg", apps[0].SmallCapsuleURL())
+	assert.Equal(t, base+"ghi/header.jpg", apps[0].HeaderURL())
 	unhashed := steam.StoreApp{
 		AppID:  11,
 		Name:   "",
-		Assets: steam.StoreAssets{MainCapsule: ""},
+		Assets: steam.StoreAssets{MainCapsule: "", SmallCapsule: "", Header: ""},
 	}
 	assert.Equal(t, steam.CapsuleURL(11), unhashed.ImageURL())
+	assert.Empty(t, unhashed.SmallCapsuleURL())
+	assert.Empty(t, unhashed.HeaderURL())
 
 	apps, err = client.GetStoreItems(context.Background(), nil)
 	require.NoError(t, err)

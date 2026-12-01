@@ -8,7 +8,8 @@ import {
   type ListReposResponse,
   type PullRequest,
   type Repo,
-  type Task
+  type Task,
+  type TaskSignal
 } from '@/lib/gen/factory/v1/factory_pb'
 import type {
   AgentAccount,
@@ -45,7 +46,8 @@ export function priorityLabel(priority: TaskPriority): string {
 
 /**
  * Tasks per column, in column order; the server already orders each by recency.
- * Done tasks stay off the board unless `withDone`.
+ * An epic's parent task gets no card (the epic filter still reaches it). Done
+ * tasks stay off the board unless `withDone`.
  */
 export function groupByStatus(
   tasks: Task[],
@@ -53,7 +55,7 @@ export function groupByStatus(
 ): { status: TaskStatus; label: string; tasks: Task[] }[] {
   return COLUMNS.filter((c) => withDone || c.status !== TaskStatus.DONE).map((c) => ({
     ...c,
-    tasks: tasks.filter((t) => t.status === c.status)
+    tasks: tasks.filter((t) => t.status === c.status && !isEpicParent(t))
   }))
 }
 
@@ -84,6 +86,22 @@ export const TASK_DATA_TYPE = 'text/plain'
 /** Tasks of one repo; an empty id keeps them all. */
 export function filterByRepo(tasks: Task[], repoId: string): Task[] {
   return repoId === '' ? tasks : tasks.filter((t) => t.repoId === repoId)
+}
+
+/** Tasks whose id, title or body contains the query, ignoring case; blank keeps them all. */
+export function filterByQuery(tasks: Task[], query: string): Task[] {
+  const q = query.trim().toLowerCase()
+  if (q === '') return tasks
+  return tasks.filter((t) =>
+    [t.id, t.title, t.body].some((field) => field.toLowerCase().includes(q))
+  )
+}
+
+/** The task an exact ID query (`T-828`, `t828` or `828`) names, if the board has it. */
+export function taskForIdQuery(tasks: Task[], query: string): Task | undefined {
+  const m = /^t?-?(\d+)$/i.exec(query.trim())
+  if (!m) return undefined
+  return tasks.find((t) => t.id.toLowerCase() === `t-${Number(m[1])}`)
 }
 
 /**
@@ -370,6 +388,25 @@ export function pullRequestLine(pr: PullRequest): string {
 export function pullRequestLabel(url: string): string {
   const m = /\/pull\/(\d+)\/?$/.exec(url)
   return m ? `#${m[1]}` : url
+}
+
+/** One source event signal as a short label, e.g. "sentry 42". */
+export function signalLabel(signal: TaskSignal): string {
+  return `${signal.source} ${signal.externalId}`
+}
+
+/** A signal's stable identity: its source and external id. */
+export function signalKey(signal: TaskSignal): string {
+  return `${signal.source}:${signal.externalId}`
+}
+
+/** What a board card says about a signal's source event, open or closed. */
+export function signalBadge(signal: TaskSignal): {
+  label: string
+  variant: 'warn' | 'secondary'
+} {
+  if (signal.state === 'closed') return { label: 'Source closed', variant: 'secondary' }
+  return { label: 'Source open', variant: 'warn' }
 }
 
 /** What a board card says about the task's pull request, most pressing first. */

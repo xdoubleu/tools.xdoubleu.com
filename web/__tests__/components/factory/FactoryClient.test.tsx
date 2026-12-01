@@ -25,7 +25,6 @@ vi.mock('@/components/factory/TaskCard', () => ({
     repo,
     awaitingApproval,
     dragging,
-    onCloseEpic,
     onOpen,
     onDragStart,
     onDragEnd
@@ -34,7 +33,6 @@ vi.mock('@/components/factory/TaskCard', () => ({
     repo?: { name: string }
     awaitingApproval?: boolean
     dragging?: boolean
-    onCloseEpic?: () => void
     onOpen: (id: string) => void
     onDragStart: (event: unknown, task: { id: string }) => void
     onDragEnd: () => void
@@ -49,7 +47,6 @@ vi.mock('@/components/factory/TaskCard', () => ({
       {task.title}
       {repo && <span data-testid="repo">{repo.name}</span>}
       {awaitingApproval && <span data-testid="awaiting">awaiting</span>}
-      {onCloseEpic && <span data-testid="card-close-epic" onClick={onCloseEpic} />}
     </button>
   )
 }))
@@ -779,14 +776,14 @@ describe('closing an epic', () => {
     expect(screen.getByTestId('detail')).toHaveTextContent('parent')
   })
 
-  it('closes the epic from its own card, with the board unfiltered', async () => {
-    mockTasks({ data: epicBoard([TaskStatus.DONE]) })
+  it('gives the epic parent no card, reaching it only through the epic filter', () => {
+    mockTasks({ data: epicBoard([TaskStatus.BACKLOG]) })
     render(<FactoryClient />)
+    expect(document.querySelector('[data-task-id="parent"]')).toBeNull()
+    expect(document.querySelector('[data-task-id="child0"]')).not.toBeNull()
+    // No unfiltered progress or close affordance: the epic has no card.
     expect(screen.queryByText(/of \d+ done/)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Close epic' })).not.toBeInTheDocument()
-    expect(screen.getAllByTestId('card-close-epic')).toHaveLength(1)
-    fireEvent.click(screen.getByTestId('card-close-epic'))
-    await waitFor(() => expect(mockMove).toHaveBeenCalledWith('parent', TaskStatus.DONE))
   })
 
   it('drops a closed epic from the select until Done is shown', () => {
@@ -862,5 +859,58 @@ describe('closing an epic', () => {
     render(<FactoryClient />)
     fireEvent.click(screen.getByRole('button', { name: 'Close epic' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/Couldn.t close the epic/)
+  })
+
+  describe('search', () => {
+    const searchBoard = create(ListTasksResponseSchema, {
+      tasks: [
+        create(TaskSchema, {
+          id: 'T-828',
+          title: 'Alpha',
+          body: 'signed out',
+          status: TaskStatus.BACKLOG
+        }),
+        create(TaskSchema, { id: 'T-9', title: 'Beta', status: TaskStatus.BACKLOG })
+      ]
+    })
+
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+
+    const type = (value: string) => {
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search tasks' }), {
+        target: { value }
+      })
+      act(() => {
+        vi.advanceTimersByTime(400)
+      })
+    }
+
+    it('narrows the board by text and keeps the query in the URL', () => {
+      mockTasks({ data: searchBoard })
+      render(<FactoryClient />)
+      type('signed out')
+      expect(screen.queryByText('Beta')).not.toBeInTheDocument()
+      expect(screen.getByText('Alpha')).toBeInTheDocument()
+      expect(mockReplace).toHaveBeenLastCalledWith('/factory?q=signed+out')
+      expect(screen.queryByTestId('detail')).not.toBeInTheDocument()
+    })
+
+    it('restores the board and the URL when cleared', () => {
+      mockQuery = '?q=beta'
+      mockTasks({ data: searchBoard })
+      render(<FactoryClient />)
+      expect(screen.queryByText('Alpha')).not.toBeInTheDocument()
+      type('')
+      expect(screen.getByText('Alpha')).toBeInTheDocument()
+      expect(mockReplace).toHaveBeenLastCalledWith('/factory')
+    })
+
+    it('opens the task named by an exact id', () => {
+      mockTasks({ data: searchBoard })
+      render(<FactoryClient />)
+      type('t828')
+      expect(screen.getByTestId('detail')).toHaveTextContent('T-828')
+    })
   })
 })

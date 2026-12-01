@@ -158,6 +158,11 @@ Disclosure section with a chevron trigger and its own open state.
 
 The responsive grid of a collection's `ItemCard`s: one column on phones, two, then three.
 
+| Prop | Type | Required | Notes |
+|---|---|---|---|
+| `children` | `ReactNode` | yes |  |
+| `columns` | `keyof typeof COLUMNS` |  | Widest column count; `1` for a collection in a narrow column. |
+
 ### `collection-toolbar.tsx`
 
 #### `CollectionToolbar`
@@ -766,4 +771,17 @@ The search-and-filter row between `PageHeader` and a list; every list page uses 
 | `trailing` | `ReactNode` |  | Right-aligned trailing slot: a result count or a view toggle. |
 | `'aria-label'` | `string` |  | Names the toolbar for screen readers, e.g. "Filter books". |
 | `className` | `string` |  |  |
+
+### `undo-toast.tsx`
+
+#### `UndoToast`
+
+Floating "done · Undo" confirmation above the tab bar. Announced politely; dismisses itself after `duration`.
+
+| Prop | Type | Required | Notes |
+|---|---|---|---|
+| `message` | `string` | yes |  |
+| `onUndo` | `() => void` | yes |  |
+| `onDismiss` | `() => void` | yes |  |
+| `duration` | `number` |  | Milliseconds before it dismisses itself. |
 

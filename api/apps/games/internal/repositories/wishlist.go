@@ -16,7 +16,8 @@ func (repo *SteamRepository) GetWishlist(
 	userID string,
 ) ([]models.WishlistItem, error) {
 	rows, err := repo.db.Query(ctx, `
-		SELECT game_id, name, image_url, priority, added_at
+		SELECT game_id, name, image_url, small_capsule_url, header_url,
+		       priority, added_at
 		FROM games.steam_wishlist
 		WHERE user_id = $1
 		ORDER BY (priority = 0), priority, name
@@ -30,7 +31,8 @@ func (repo *SteamRepository) GetWishlist(
 	for rows.Next() {
 		var it models.WishlistItem
 		if err = rows.Scan(
-			&it.ID, &it.Name, &it.ImageURL, &it.Priority, &it.AddedAt,
+			&it.ID, &it.Name, &it.ImageURL, &it.SmallCapsuleURL, &it.HeaderURL,
+			&it.Priority, &it.AddedAt,
 		); err != nil {
 			return nil, postgres.PgxErrorToHTTPError(err)
 		}
@@ -61,9 +63,11 @@ func (repo *SteamRepository) ReplaceWishlist(
 		for _, it := range items {
 			b.Queue(`
 				INSERT INTO games.steam_wishlist
-				    (game_id, user_id, name, image_url, priority, added_at)
-				VALUES ($1, $2, $3, $4, $5, $6)
-			`, it.ID, userID, it.Name, it.ImageURL, it.Priority, it.AddedAt)
+				    (game_id, user_id, name, image_url, small_capsule_url,
+				     header_url, priority, added_at)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+			`, it.ID, userID, it.Name, it.ImageURL, it.SmallCapsuleURL,
+				it.HeaderURL, it.Priority, it.AddedAt)
 		}
 		if err := tx.SendBatch(ctx, b).Close(); err != nil {
 			return postgres.PgxErrorToHTTPError(err)

@@ -29,8 +29,8 @@ export function GameCard({
       artwork={
         <Artwork
           src={game.imageUrl}
-          srcSet={capsuleSrcSet(game.imageUrl) || undefined}
-          fallbackSrc={headerFallback(game.imageUrl)}
+          srcSet={capsuleSrcSet(game.imageUrl, game.smallCapsuleUrl) || undefined}
+          fallbackSrc={headerFallback(game.imageUrl, game.headerUrl)}
           title={game.name}
           size="wide"
           eager={eager}

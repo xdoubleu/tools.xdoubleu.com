@@ -989,11 +989,13 @@ func (x *SetTaskDoneResponse) GetTask() *Task {
 
 // QuickAdd reads shortcuts from raw text: #project, @label, p1-p4 (p1 most
 // urgent), !deadline, a natural-language date and "every …" recurrence. Unknown
-// projects and labels are created. today is the caller's local date.
+// projects and labels are created. today is the caller's local date. id is an
+// optional client-generated UUID, so a replayed add is idempotent.
 type QuickAddRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Text          string                 `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
 	Today         string                 `protobuf:"bytes,2,opt,name=today,proto3" json:"today,omitempty"`
+	Id            string                 `protobuf:"bytes,3,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1038,6 +1040,13 @@ func (x *QuickAddRequest) GetText() string {
 func (x *QuickAddRequest) GetToday() string {
 	if x != nil {
 		return x.Today
+	}
+	return ""
+}
+
+func (x *QuickAddRequest) GetId() string {
+	if x != nil {
+		return x.Id
 	}
 	return ""
 }
@@ -2409,10 +2418,11 @@ const file_todos_v1_todos_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04done\x18\x02 \x01(\bR\x04done\"9\n" +
 	"\x13SetTaskDoneResponse\x12\"\n" +
-	"\x04task\x18\x01 \x01(\v2\x0e.todos.v1.TaskR\x04task\";\n" +
+	"\x04task\x18\x01 \x01(\v2\x0e.todos.v1.TaskR\x04task\"K\n" +
 	"\x0fQuickAddRequest\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x14\n" +
-	"\x05today\x18\x02 \x01(\tR\x05today\"6\n" +
+	"\x05today\x18\x02 \x01(\tR\x05today\x12\x0e\n" +
+	"\x02id\x18\x03 \x01(\tR\x02id\"6\n" +
 	"\x10QuickAddResponse\x12\"\n" +
 	"\x04task\x18\x01 \x01(\v2\x0e.todos.v1.TaskR\x04task\"@\n" +
 	"\x14ParseQuickAddRequest\x12\x12\n" +

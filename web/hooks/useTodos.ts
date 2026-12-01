@@ -1,14 +1,18 @@
+import type { MessageInitShape } from '@bufbuild/protobuf'
 import useSWR, { mutate } from 'swr'
 import { createServiceClient } from '@/lib/client'
 import {
   TaskView,
   TodosService,
+  UpdateTaskRequestSchema,
   type ListLabelsResponse,
   type ListProjectsResponse,
   type ListTasksResponse,
   type ParseQuickAddResponse
 } from '@/lib/gen/todos/v1/todos_pb'
 import { swrKeys } from '@/lib/swrKeys'
+import { enqueueWrite, flushOutbox } from '@/lib/offline/outbox'
+import { quickAddWrite, setTaskDoneWrite, updateTaskWrite } from '@/lib/todos/offlineWrites'
 
 export type TaskViewName = 'inbox' | 'today' | 'upcoming' | 'done' | 'all'
 
@@ -70,14 +74,22 @@ export function useTodoActions() {
     return result
   }
   return {
+    // The three task writes go through the outbox: shown at once, sent when online.
     quickAdd: async (text: string, today: string) => {
-      const resp = await tasks(client.quickAdd({ text, today }))
+      // A client id makes a replayed add idempotent and lets an offline edit target the new task.
+      await enqueueWrite(quickAddWrite, { id: crypto.randomUUID(), text, today })
+      await flushOutbox()
       // Quick add creates unknown projects and labels.
       await Promise.all([mutate(swrKeys.todosProjects), mutate(swrKeys.todosLabels)])
-      return resp
     },
-    setDone: (id: string, done: boolean) => tasks(client.setTaskDone({ id, done })),
-    updateTask: (task: Parameters<typeof client.updateTask>[0]) => tasks(client.updateTask(task)),
+    setDone: async (id: string, done: boolean) => {
+      await enqueueWrite(setTaskDoneWrite, { id, done })
+      await flushOutbox()
+    },
+    updateTask: async (task: MessageInitShape<typeof UpdateTaskRequestSchema>) => {
+      await enqueueWrite(updateTaskWrite, task)
+      await flushOutbox()
+    },
     deleteTask: (id: string) => tasks(client.deleteTask({ id })),
     createSubtask: (taskId: string, title: string) =>
       tasks(client.createSubtask({ taskId, title, id: crypto.randomUUID() })),

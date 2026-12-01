@@ -49,7 +49,9 @@ func (h *Handler) GetSteam(
 
 	dateStart, dateEnd := protomap.DateRange(req.DateStart, req.DateEnd)
 
-	steam, err := h.SteamResponse(ctx, user.ID, dateStart, dateEnd)
+	steam, err := h.SteamResponse(
+		ctx, user.ID, dateStart, dateEnd, protomap.PlayMode(req.Mode),
+	)
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
@@ -178,7 +180,7 @@ func (h *Handler) GetSteamDistribution(
 	}
 
 	label, bucketGames, err := h.progress.GetDistributionBucket(
-		ctx, user.ID, int(req.Bucket),
+		ctx, user.ID, int(req.Bucket), protomap.PlayMode(req.Mode),
 	)
 	if err != nil {
 		return nil, connecttools.MapError(

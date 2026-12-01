@@ -69,8 +69,14 @@ export function useChatActions() {
   const client = createServiceClient(ChatService)
   const { mutate } = useSWRConfig()
   return {
-    start: async (repoId: string, harness: Harness, runnerId: string) => {
-      const { chat } = await client.startChat({ repoId, harness, runnerId })
+    start: async (repoId: string, harness: Harness, runnerId: string, taskId = '') => {
+      const { chat } = await client.startChat({ repoId, harness, runnerId, taskId })
+      await mutate(swrKeys.factoryChats)
+      return chat
+    },
+    /** Attaches a repo to a repo-less chat; the chat continues in place. */
+    attachRepo: async (id: string, repoId: string) => {
+      const { chat } = await client.attachChatRepo({ id, repoId })
       await mutate(swrKeys.factoryChats)
       return chat
     },
@@ -79,9 +85,9 @@ export function useChatActions() {
     answer: (id: string, text: string, askId = 0) => client.answerChat({ id, text, askId }),
     /** Continues a limited chat on another harness. */
     switchTo: (id: string, harness: Harness) => client.switchChat({ id, harness, model: '' }),
-    /** Closes the chat; the runner reports what it left behind. */
-    close: async (id: string) => {
-      const { chat } = await client.stopChat({ id, report: '' })
+    /** Closes the chat; the runner reports what it left behind. A summary is posted on the chat's task. */
+    close: async (id: string, summary = '') => {
+      const { chat } = await client.stopChat({ id, report: '', summary })
       await mutate(swrKeys.factoryChats)
       return chat
     },
@@ -191,6 +197,7 @@ export interface RepoFields {
   name: string
   defaultBranch: string
   autoPickup: boolean
+  requireReview: boolean
   timeLimitMinutes: number
   sentryProject: string
   redPrLabel: string

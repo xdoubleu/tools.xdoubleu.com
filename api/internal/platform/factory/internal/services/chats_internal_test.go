@@ -293,6 +293,12 @@ func (t chatTasks) AddComment(
 	return nil, nil //nolint:nilnil // unused by the service
 }
 
+func (t chatTasks) Comments(context.Context, uuid.UUID) ([]models.Comment, error) {
+	var c models.Comment
+	c.Author, c.Body = "human:u1", "Mind the cache."
+	return []models.Comment{c}, nil
+}
+
 func (t chatTasks) Get(context.Context, uuid.UUID) (*models.Task, error) {
 	return &t.task, nil
 }
@@ -359,8 +365,9 @@ func newChatEnv(t *testing.T) chatEnv {
 	repo.ID = uuid.New()
 	chats := newMemChats()
 	svc := &ChatService{
-		chats: chats, repos: nil, tasks: nil, runners: nil, askPoll: time.Millisecond,
-		now: func() time.Time { return now },
+		chats: chats, repos: nil, tasks: nil, runners: nil, accounts: nil,
+		askPoll: time.Millisecond,
+		now:     func() time.Time { return now },
 	}
 	var repos chatRepos
 	repos.repo = repo
@@ -402,6 +409,31 @@ func TestChatStartOnATaskUsesTheTasksBranch(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, "agent/t7-fix-it", s.Branch)
+}
+
+func TestChatStartOnATaskSeedsItsContextAsTheFirstMessage(t *testing.T) {
+	e := newChatEnv(t)
+	in := startIn(e.repo.ID, e.runner.ID, models.HarnessOpenCode)
+	in.TaskID = uuid.New()
+
+	s, err := e.svc.Start(context.Background(), e.admin, in)
+
+	require.NoError(t, err)
+	assert.Equal(t, models.ChatWorking, s.State)
+	events, err := e.svc.Events(context.Background(), e.admin, s.ID, 0, 10)
+	require.NoError(t, err)
+	require.Len(t, events, 1)
+	assert.Equal(t, models.ChatEventMessage, events[0].Kind)
+	for _, want := range []string{"T-7: Fix it", "Mind the cache.", "human:u1"} {
+		assert.Contains(t, events[0].Payload, want)
+	}
+}
+
+func TestTaskContextIsCutToFitAMessage(t *testing.T) {
+	task := taskOf(uuid.New(), 1, "x")
+	task.Body = strings.Repeat("a", maxChatMessageLen)
+
+	assert.Len(t, []rune(taskContext(&task, nil)), maxChatMessageLen)
 }
 
 func TestChatStartRefusesATaskOfAnotherRepo(t *testing.T) {
@@ -732,6 +764,35 @@ func TestChatStopPostsTheSummaryOnTheTask(t *testing.T) {
 		[]string{"runner:" + e.runner.ID.String() + ": Did the thing."},
 		comments,
 	)
+}
+
+// jobAccount is a JobAccounts that knows one job's user.
+type jobAccount struct {
+	JobAccounts
+	jobID, userID uuid.UUID
+}
+
+func (a jobAccount) UserForJob(
+	_ context.Context, jobID uuid.UUID,
+) (uuid.UUID, bool, error) {
+	return a.userID, jobID == a.jobID, nil
+}
+
+func TestChatStopPostsTheSummaryAsTheChatsAgentAccount(t *testing.T) {
+	e := newChatEnv(t)
+	ctx := context.Background()
+	in := startIn(e.repo.ID, e.runner.ID, models.HarnessClaudeCode)
+	in.TaskID = uuid.New()
+	s, err := e.svc.Start(ctx, e.admin, in)
+	require.NoError(t, err)
+	agent := uuid.New()
+	e.svc.accounts = jobAccount{JobAccounts: nil, jobID: s.JobID, userID: agent}
+
+	_, err = e.svc.Stop(ctx, e.admin, s.ID, "", "Did the thing.")
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"agent:" + agent.String() + ": Did the thing."},
+		postedComments(t, e.svc))
 }
 
 func TestChatStopWithoutATaskOrSummaryPostsNothing(t *testing.T) {
@@ -1102,7 +1163,7 @@ func TestHandingOffAChatWhoseTaskIsBeingWorkedOnIsAConflict(t *testing.T) {
 	_, _, err = e.svc.HandOff(context.Background(), e.admin, s.ID, "", "")
 
 	require.ErrorIs(t, err, ErrConflict)
-	assert.Equal(t, models.ChatIdle, e.chats.sessions[s.ID].State)
+	assert.Equal(t, models.ChatWorking, e.chats.sessions[s.ID].State)
 }
 
 func TestTheRunnersLeftoverReportLandsInAHandedOffTasksBody(t *testing.T) {

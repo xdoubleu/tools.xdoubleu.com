@@ -19,7 +19,7 @@ function RecentGameCard({ game, href }: { game: RecentGame; href: string }) {
     <LinkCard href={href} linkClassName="flex gap-3">
       <Artwork
         src={game.imageUrl}
-        fallbackSrc={headerFallback(game.imageUrl)}
+        fallbackSrc={headerFallback(game.imageUrl, game.headerUrl)}
         title={game.name}
         size="wide"
       />

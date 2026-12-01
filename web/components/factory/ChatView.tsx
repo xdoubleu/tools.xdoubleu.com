@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Chat } from '@/lib/gen/factory/v1/factory_pb'
 import { harnessEnum, pendingAsk, stateLabel } from '@/lib/factory/chat'
 import { useChatSocket } from '@/hooks/useChatSocket'
-import { useChatActions } from '@/hooks/useFactory'
+import { reposOf, repoLabel } from '@/lib/factory/board'
+import { useChatActions, useFactoryRepos } from '@/hooks/useFactory'
 import ChatHandOffDialog from '@/components/factory/ChatHandOffDialog'
+import ChatSummaryDialog from '@/components/factory/ChatSummaryDialog'
 import ChatTranscript from '@/components/factory/ChatTranscript'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -11,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/dialog'
 import { Link } from '@/components/ui/link'
+import { Select } from '@/components/ui/select'
 import { PageHeader } from '@/components/ui/page-header'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { Textarea } from '@/components/ui/textarea'
@@ -25,7 +28,9 @@ interface ChatViewProps {
 /** One chat: the streamed transcript, a composer pinned above the keyboard, and Close. */
 export default function ChatView({ id, chat, onLeave }: ChatViewProps) {
   const { transcript, state, connected } = useChatSocket(id)
-  const { send, answer, switchTo, close } = useChatActions()
+  const { send, answer, switchTo, close, attachRepo } = useChatActions()
+  const { data: repos } = useFactoryRepos()
+  const [attachId, setAttachId] = useState('')
   const [text, setText] = useState('')
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -88,13 +93,26 @@ export default function ChatView({ id, chat, onLeave }: ChatViewProps) {
     setPending(false)
   }
 
-  const finish = async () => {
+  const finish = async (summary = '') => {
     setPending(true)
     setFailed(false)
     try {
-      const stoppedChat = await close(id)
+      const stoppedChat = await (summary ? close(id, summary) : close(id))
       setReport(stoppedChat?.report ?? '')
       setClosing(false)
+    } catch {
+      setFailed(true)
+    }
+    setPending(false)
+  }
+
+  const repoList = reposOf(repos)
+  const attachTo = attachId || repoList[0]?.id || ''
+  const attach = async () => {
+    setPending(true)
+    setFailed(false)
+    try {
+      await attachRepo(id, attachTo)
     } catch {
       setFailed(true)
     }
@@ -129,6 +147,24 @@ export default function ChatView({ id, chat, onLeave }: ChatViewProps) {
           </>
         }
       />
+      {chat && !chat.repoId && !stopped && (
+        <Card variant="inset" padding="md" className="mb-3 space-y-2" data-testid="attach-repo">
+          <Select
+            aria-label="Repo to attach"
+            value={attachTo}
+            onChange={(e) => setAttachId(e.target.value)}
+          >
+            {repoList.map((repo) => (
+              <option key={repo.id} value={repo.id}>
+                {repoLabel(repo)}
+              </option>
+            ))}
+          </Select>
+          <Button variant="secondary" onClick={() => void attach()} disabled={pending || !attachTo}>
+            Attach repo
+          </Button>
+        </Card>
+      )}
       {!connected && !stopped && (
         <Alert tone="warn" className="mb-3">
           Reconnecting…
@@ -194,6 +230,18 @@ export default function ChatView({ id, chat, onLeave }: ChatViewProps) {
         ref={bottom}
         className="scroll-mb-[calc(var(--tab-bar-height)+env(safe-area-inset-bottom)+1.5rem)] lg:scroll-mb-6"
       />
+      {chat?.taskId && (
+        <ChatSummaryDialog
+          open={closing}
+          state={current}
+          items={transcript.items}
+          send={(text) => send(id, text)}
+          pending={pending}
+          failed={failed}
+          onOpenChange={setClosing}
+          onPost={(summary) => void finish(summary)}
+        />
+      )}
       {handingOff && chat && (
         <ChatHandOffDialog
           chat={chat}
@@ -202,7 +250,7 @@ export default function ChatView({ id, chat, onLeave }: ChatViewProps) {
         />
       )}
       <ConfirmDialog
-        open={closing}
+        open={closing && !chat?.taskId}
         onOpenChange={setClosing}
         title="Close this chat?"
         description="The agent stops. Anything it left uncommitted or unpushed is reported afterwards."

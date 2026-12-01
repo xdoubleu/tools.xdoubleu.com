@@ -2,15 +2,15 @@
 // @generated from file games/v1/games.proto (package games.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file games/v1/games.proto.
  */
 export const file_games_v1_games: GenFile = /*@__PURE__*/
-  fileDesc("ChRnYW1lcy92MS9nYW1lcy5wcm90bxIIZ2FtZXMudjEi4gEKBEdhbWUSCgoCaWQYASABKAUSDAoEbmFtZRgCIAEoCRITCgtpc19kZWxpc3RlZBgDIAEoCBIdChVpbl9jb21wbGV0aW9uX2F2ZXJhZ2UYDCABKAgSFwoPY29tcGxldGlvbl9yYXRlGAQgASgJEhQKDGNvbnRyaWJ1dGlvbhgFIAEoCRIQCghwbGF5dGltZRgGIAEoBRIRCglpbWFnZV91cmwYByABKAkSFgoObGFzdF9zeW5jZWRfYXQYCCABKAkSEQoJZmF2b3VyaXRlGAkgASgIEg0KBWNvX29wGA0gASgIIpoBCgtBY2hpZXZlbWVudBIMCgRuYW1lGAEgASgJEhQKDGRpc3BsYXlfbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIQCghpY29uX3VybBgEIAEoCRIQCghhY2hpZXZlZBgFIAEoCBIbCg5nbG9iYWxfcGVyY2VudBgGIAEoAUgAiAEBQhEKD19nbG9iYWxfcGVyY2VudCK6AgoNU3RlYW1SZXNwb25zZRIjCgtub3Rfc3RhcnRlZBgBIAMoCzIOLmdhbWVzLnYxLkdhbWUSIwoLaW5fcHJvZ3Jlc3MYAiADKAsyDi5nYW1lcy52MS5HYW1lEiEKCWNvbXBsZXRlZBgDIAMoCzIOLmdhbWVzLnYxLkdhbWUSFQoNdG90YWxfYmFja2xvZxgEIAEoBRIUCgxjdXJyZW50X3JhdGUYBSABKAkSFAoMZGlzdHJpYnV0aW9uGAYgAygFEg4KBmxhYmVscxgHIAMoCRIOCgZ2YWx1ZXMYCCADKAkSEgoKZGF0ZV9zdGFydBgJIAEoCRIQCghkYXRlX2VuZBgKIAEoCRIgCghkZWxpc3RlZBgLIAMoCzIOLmdhbWVzLnYxLkdhbWUSEQoJcmVhbF9yYXRlGAwgASgJIl4KEVN0ZWFtR2FtZVJlc3BvbnNlEhwKBGdhbWUYASABKAsyDi5nYW1lcy52MS5HYW1lEisKDGFjaGlldmVtZW50cxgCIAMoCzIVLmdhbWVzLnYxLkFjaGlldmVtZW50IkkKGVN0ZWFtRGlzdHJpYnV0aW9uUmVzcG9uc2USDQoFbGFiZWwYASABKAkSHQoFZ2FtZXMYAiADKAsyDi5nYW1lcy52MS5HYW1lIqoBCgpSZWNlbnRHYW1lEgoKAmlkGAEgASgFEgwKBG5hbWUYAiABKAkSFwoPY29tcGxldGlvbl9yYXRlGAMgASgJEhEKCWltYWdlX3VybBgGIAEoCRIWCg5sYXN0X3BsYXllZF9hdBgHIAEoCRIQCghwbGF5dGltZRgIIAEoBUoECAQQBUoECAUQBlIOcmVjZW50X3VubG9ja3NSEGxhc3RfdW5sb2NrZWRfYXQiUwoMSW50ZWdyYXRpb25zEhUKDXN0ZWFtX3VzZXJfaWQYAiABKAlKBAgBEAJKBAgDEARSDXN0ZWFtX2FwaV9rZXlSEWhhcmRjb3Zlcl9hcGlfa2V5IjcKD0dldFN0ZWFtUmVxdWVzdBISCgpkYXRlX3N0YXJ0GAEgASgJEhAKCGRhdGVfZW5kGAIgASgJIjoKEEdldFN0ZWFtUmVzcG9uc2USJgoFc3RlYW0YASABKAsyFy5nYW1lcy52MS5TdGVhbVJlc3BvbnNlIiYKE0dldFN0ZWFtR2FtZVJlcXVlc3QSDwoHZ2FtZV9pZBgBIAEoBSJBChRHZXRTdGVhbUdhbWVSZXNwb25zZRIpCgRkYXRhGAEgASgLMhsuZ2FtZXMudjEuU3RlYW1HYW1lUmVzcG9uc2UiLQobR2V0U3RlYW1EaXN0cmlidXRpb25SZXF1ZXN0Eg4KBmJ1Y2tldBgBIAEoBSJRChxHZXRTdGVhbURpc3RyaWJ1dGlvblJlc3BvbnNlEjEKBGRhdGEYASABKAsyIy5nYW1lcy52MS5TdGVhbURpc3RyaWJ1dGlvblJlc3BvbnNlIh8KHUdldFJlY2VudGx5QWN0aXZlR2FtZXNSZXF1ZXN0IkUKHkdldFJlY2VudGx5QWN0aXZlR2FtZXNSZXNwb25zZRIjCgVnYW1lcxgBIAMoCzIULmdhbWVzLnYxLlJlY2VudEdhbWUiKgoXUmVmcmVzaFN0ZWFtR2FtZVJlcXVlc3QSDwoHZ2FtZV9pZBgBIAEoBSJFChhSZWZyZXNoU3RlYW1HYW1lUmVzcG9uc2USKQoEZGF0YRgBIAEoCzIbLmdhbWVzLnYxLlN0ZWFtR2FtZVJlc3BvbnNlIl8KDFdpc2hsaXN0R2FtZRIKCgJpZBgBIAEoBRIMCgRuYW1lGAIgASgJEhEKCWltYWdlX3VybBgDIAEoCRIQCghwcmlvcml0eRgEIAEoBRIQCghhZGRlZF9hdBgFIAEoCSIUChJHZXRXaXNobGlzdFJlcXVlc3QiPAoTR2V0V2lzaGxpc3RSZXNwb25zZRIlCgVnYW1lcxgBIAMoCzIWLmdhbWVzLnYxLldpc2hsaXN0R2FtZSIYChZHZXRJbnRlZ3JhdGlvbnNSZXF1ZXN0IkcKF0dldEludGVncmF0aW9uc1Jlc3BvbnNlEiwKDGludGVncmF0aW9ucxgBIAEoCzIWLmdhbWVzLnYxLkludGVncmF0aW9ucyJHChdTYXZlSW50ZWdyYXRpb25zUmVxdWVzdBIsCgxpbnRlZ3JhdGlvbnMYASABKAsyFi5nYW1lcy52MS5JbnRlZ3JhdGlvbnMiGgoYU2F2ZUludGVncmF0aW9uc1Jlc3BvbnNlIj0KF1NldEdhbWVGYXZvdXJpdGVSZXF1ZXN0Eg8KB2dhbWVfaWQYASABKAUSEQoJZmF2b3VyaXRlGAIgASgIIjgKGFNldEdhbWVGYXZvdXJpdGVSZXNwb25zZRIcCgRnYW1lGAEgASgLMg4uZ2FtZXMudjEuR2FtZSI0ChJTZXRHYW1lQ29PcFJlcXVlc3QSDwoHZ2FtZV9pZBgBIAEoBRINCgVjb19vcBgCIAEoCCIzChNTZXRHYW1lQ29PcFJlc3BvbnNlEhwKBGdhbWUYASABKAsyDi5nYW1lcy52MS5HYW1lMvUGCgxHYW1lc1NlcnZpY2USQQoIR2V0U3RlYW0SGS5nYW1lcy52MS5HZXRTdGVhbVJlcXVlc3QaGi5nYW1lcy52MS5HZXRTdGVhbVJlc3BvbnNlEk0KDEdldFN0ZWFtR2FtZRIdLmdhbWVzLnYxLkdldFN0ZWFtR2FtZVJlcXVlc3QaHi5nYW1lcy52MS5HZXRTdGVhbUdhbWVSZXNwb25zZRJlChRHZXRTdGVhbURpc3RyaWJ1dGlvbhIlLmdhbWVzLnYxLkdldFN0ZWFtRGlzdHJpYnV0aW9uUmVxdWVzdBomLmdhbWVzLnYxLkdldFN0ZWFtRGlzdHJpYnV0aW9uUmVzcG9uc2USawoWR2V0UmVjZW50bHlBY3RpdmVHYW1lcxInLmdhbWVzLnYxLkdldFJlY2VudGx5QWN0aXZlR2FtZXNSZXF1ZXN0GiguZ2FtZXMudjEuR2V0UmVjZW50bHlBY3RpdmVHYW1lc1Jlc3BvbnNlElkKEFJlZnJlc2hTdGVhbUdhbWUSIS5nYW1lcy52MS5SZWZyZXNoU3RlYW1HYW1lUmVxdWVzdBoiLmdhbWVzLnYxLlJlZnJlc2hTdGVhbUdhbWVSZXNwb25zZRJKCgtHZXRXaXNobGlzdBIcLmdhbWVzLnYxLkdldFdpc2hsaXN0UmVxdWVzdBodLmdhbWVzLnYxLkdldFdpc2hsaXN0UmVzcG9uc2USVgoPR2V0SW50ZWdyYXRpb25zEiAuZ2FtZXMudjEuR2V0SW50ZWdyYXRpb25zUmVxdWVzdBohLmdhbWVzLnYxLkdldEludGVncmF0aW9uc1Jlc3BvbnNlElkKEFNhdmVJbnRlZ3JhdGlvbnMSIS5nYW1lcy52MS5TYXZlSW50ZWdyYXRpb25zUmVxdWVzdBoiLmdhbWVzLnYxLlNhdmVJbnRlZ3JhdGlvbnNSZXNwb25zZRJZChBTZXRHYW1lRmF2b3VyaXRlEiEuZ2FtZXMudjEuU2V0R2FtZUZhdm91cml0ZVJlcXVlc3QaIi5nYW1lcy52MS5TZXRHYW1lRmF2b3VyaXRlUmVzcG9uc2USSgoLU2V0R2FtZUNvT3ASHC5nYW1lcy52MS5TZXRHYW1lQ29PcFJlcXVlc3QaHS5nYW1lcy52MS5TZXRHYW1lQ29PcFJlc3BvbnNlQilaJ3Rvb2xzLnhkb3VibGV1LmNvbS9nZW4vZ2FtZXMvdjE7Z2FtZXN2MWIGcHJvdG8z");
+  fileDesc("ChRnYW1lcy92MS9nYW1lcy5wcm90bxIIZ2FtZXMudjEikQIKBEdhbWUSCgoCaWQYASABKAUSDAoEbmFtZRgCIAEoCRITCgtpc19kZWxpc3RlZBgDIAEoCBIdChVpbl9jb21wbGV0aW9uX2F2ZXJhZ2UYDCABKAgSFwoPY29tcGxldGlvbl9yYXRlGAQgASgJEhQKDGNvbnRyaWJ1dGlvbhgFIAEoCRIQCghwbGF5dGltZRgGIAEoBRIRCglpbWFnZV91cmwYByABKAkSFgoObGFzdF9zeW5jZWRfYXQYCCABKAkSEQoJZmF2b3VyaXRlGAkgASgIEg0KBWNvX29wGA0gASgIEhkKEXNtYWxsX2NhcHN1bGVfdXJsGA4gASgJEhIKCmhlYWRlcl91cmwYDyABKAkimgEKC0FjaGlldmVtZW50EgwKBG5hbWUYASABKAkSFAoMZGlzcGxheV9uYW1lGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEhAKCGljb25fdXJsGAQgASgJEhAKCGFjaGlldmVkGAUgASgIEhsKDmdsb2JhbF9wZXJjZW50GAYgASgBSACIAQFCEQoPX2dsb2JhbF9wZXJjZW50IroCCg1TdGVhbVJlc3BvbnNlEiMKC25vdF9zdGFydGVkGAEgAygLMg4uZ2FtZXMudjEuR2FtZRIjCgtpbl9wcm9ncmVzcxgCIAMoCzIOLmdhbWVzLnYxLkdhbWUSIQoJY29tcGxldGVkGAMgAygLMg4uZ2FtZXMudjEuR2FtZRIVCg10b3RhbF9iYWNrbG9nGAQgASgFEhQKDGN1cnJlbnRfcmF0ZRgFIAEoCRIUCgxkaXN0cmlidXRpb24YBiADKAUSDgoGbGFiZWxzGAcgAygJEg4KBnZhbHVlcxgIIAMoCRISCgpkYXRlX3N0YXJ0GAkgASgJEhAKCGRhdGVfZW5kGAogASgJEiAKCGRlbGlzdGVkGAsgAygLMg4uZ2FtZXMudjEuR2FtZRIRCglyZWFsX3JhdGUYDCABKAkiXgoRU3RlYW1HYW1lUmVzcG9uc2USHAoEZ2FtZRgBIAEoCzIOLmdhbWVzLnYxLkdhbWUSKwoMYWNoaWV2ZW1lbnRzGAIgAygLMhUuZ2FtZXMudjEuQWNoaWV2ZW1lbnQiSQoZU3RlYW1EaXN0cmlidXRpb25SZXNwb25zZRINCgVsYWJlbBgBIAEoCRIdCgVnYW1lcxgCIAMoCzIOLmdhbWVzLnYxLkdhbWUi2QEKClJlY2VudEdhbWUSCgoCaWQYASABKAUSDAoEbmFtZRgCIAEoCRIXCg9jb21wbGV0aW9uX3JhdGUYAyABKAkSEQoJaW1hZ2VfdXJsGAYgASgJEhYKDmxhc3RfcGxheWVkX2F0GAcgASgJEhAKCHBsYXl0aW1lGAggASgFEhkKEXNtYWxsX2NhcHN1bGVfdXJsGAkgASgJEhIKCmhlYWRlcl91cmwYCiABKAlKBAgEEAVKBAgFEAZSDnJlY2VudF91bmxvY2tzUhBsYXN0X3VubG9ja2VkX2F0IlMKDEludGVncmF0aW9ucxIVCg1zdGVhbV91c2VyX2lkGAIgASgJSgQIARACSgQIAxAEUg1zdGVhbV9hcGlfa2V5UhFoYXJkY292ZXJfYXBpX2tleSJnCg9HZXRTdGVhbVJlcXVlc3QSEgoKZGF0ZV9zdGFydBgBIAEoCRIQCghkYXRlX2VuZBgCIAEoCRIlCgRtb2RlGAMgASgOMhIuZ2FtZXMudjEuUGxheU1vZGVIAIgBAUIHCgVfbW9kZSI6ChBHZXRTdGVhbVJlc3BvbnNlEiYKBXN0ZWFtGAEgASgLMhcuZ2FtZXMudjEuU3RlYW1SZXNwb25zZSImChNHZXRTdGVhbUdhbWVSZXF1ZXN0Eg8KB2dhbWVfaWQYASABKAUiQQoUR2V0U3RlYW1HYW1lUmVzcG9uc2USKQoEZGF0YRgBIAEoCzIbLmdhbWVzLnYxLlN0ZWFtR2FtZVJlc3BvbnNlIl0KG0dldFN0ZWFtRGlzdHJpYnV0aW9uUmVxdWVzdBIOCgZidWNrZXQYASABKAUSJQoEbW9kZRgCIAEoDjISLmdhbWVzLnYxLlBsYXlNb2RlSACIAQFCBwoFX21vZGUiUQocR2V0U3RlYW1EaXN0cmlidXRpb25SZXNwb25zZRIxCgRkYXRhGAEgASgLMiMuZ2FtZXMudjEuU3RlYW1EaXN0cmlidXRpb25SZXNwb25zZSIfCh1HZXRSZWNlbnRseUFjdGl2ZUdhbWVzUmVxdWVzdCJFCh5HZXRSZWNlbnRseUFjdGl2ZUdhbWVzUmVzcG9uc2USIwoFZ2FtZXMYASADKAsyFC5nYW1lcy52MS5SZWNlbnRHYW1lIioKF1JlZnJlc2hTdGVhbUdhbWVSZXF1ZXN0Eg8KB2dhbWVfaWQYASABKAUiRQoYUmVmcmVzaFN0ZWFtR2FtZVJlc3BvbnNlEikKBGRhdGEYASABKAsyGy5nYW1lcy52MS5TdGVhbUdhbWVSZXNwb25zZSKOAQoMV2lzaGxpc3RHYW1lEgoKAmlkGAEgASgFEgwKBG5hbWUYAiABKAkSEQoJaW1hZ2VfdXJsGAMgASgJEhAKCHByaW9yaXR5GAQgASgFEhAKCGFkZGVkX2F0GAUgASgJEhkKEXNtYWxsX2NhcHN1bGVfdXJsGAYgASgJEhIKCmhlYWRlcl91cmwYByABKAkiFAoSR2V0V2lzaGxpc3RSZXF1ZXN0IjwKE0dldFdpc2hsaXN0UmVzcG9uc2USJQoFZ2FtZXMYASADKAsyFi5nYW1lcy52MS5XaXNobGlzdEdhbWUiGAoWR2V0SW50ZWdyYXRpb25zUmVxdWVzdCJHChdHZXRJbnRlZ3JhdGlvbnNSZXNwb25zZRIsCgxpbnRlZ3JhdGlvbnMYASABKAsyFi5nYW1lcy52MS5JbnRlZ3JhdGlvbnMiRwoXU2F2ZUludGVncmF0aW9uc1JlcXVlc3QSLAoMaW50ZWdyYXRpb25zGAEgASgLMhYuZ2FtZXMudjEuSW50ZWdyYXRpb25zIhoKGFNhdmVJbnRlZ3JhdGlvbnNSZXNwb25zZSI9ChdTZXRHYW1lRmF2b3VyaXRlUmVxdWVzdBIPCgdnYW1lX2lkGAEgASgFEhEKCWZhdm91cml0ZRgCIAEoCCI4ChhTZXRHYW1lRmF2b3VyaXRlUmVzcG9uc2USHAoEZ2FtZRgBIAEoCzIOLmdhbWVzLnYxLkdhbWUiNAoSU2V0R2FtZUNvT3BSZXF1ZXN0Eg8KB2dhbWVfaWQYASABKAUSDQoFY29fb3AYAiABKAgiMwoTU2V0R2FtZUNvT3BSZXNwb25zZRIcCgRnYW1lGAEgASgLMg4uZ2FtZXMudjEuR2FtZSphCghQbGF5TW9kZRIZChVQTEFZX01PREVfVU5TUEVDSUZJRUQQABIRCg1QTEFZX01PREVfQUxMEAESEgoOUExBWV9NT0RFX1NPTE8QAhITCg9QTEFZX01PREVfQ09fT1AQAzL1BgoMR2FtZXNTZXJ2aWNlEkEKCEdldFN0ZWFtEhkuZ2FtZXMudjEuR2V0U3RlYW1SZXF1ZXN0GhouZ2FtZXMudjEuR2V0U3RlYW1SZXNwb25zZRJNCgxHZXRTdGVhbUdhbWUSHS5nYW1lcy52MS5HZXRTdGVhbUdhbWVSZXF1ZXN0Gh4uZ2FtZXMudjEuR2V0U3RlYW1HYW1lUmVzcG9uc2USZQoUR2V0U3RlYW1EaXN0cmlidXRpb24SJS5nYW1lcy52MS5HZXRTdGVhbURpc3RyaWJ1dGlvblJlcXVlc3QaJi5nYW1lcy52MS5HZXRTdGVhbURpc3RyaWJ1dGlvblJlc3BvbnNlEmsKFkdldFJlY2VudGx5QWN0aXZlR2FtZXMSJy5nYW1lcy52MS5HZXRSZWNlbnRseUFjdGl2ZUdhbWVzUmVxdWVzdBooLmdhbWVzLnYxLkdldFJlY2VudGx5QWN0aXZlR2FtZXNSZXNwb25zZRJZChBSZWZyZXNoU3RlYW1HYW1lEiEuZ2FtZXMudjEuUmVmcmVzaFN0ZWFtR2FtZVJlcXVlc3QaIi5nYW1lcy52MS5SZWZyZXNoU3RlYW1HYW1lUmVzcG9uc2USSgoLR2V0V2lzaGxpc3QSHC5nYW1lcy52MS5HZXRXaXNobGlzdFJlcXVlc3QaHS5nYW1lcy52MS5HZXRXaXNobGlzdFJlc3BvbnNlElYKD0dldEludGVncmF0aW9ucxIgLmdhbWVzLnYxLkdldEludGVncmF0aW9uc1JlcXVlc3QaIS5nYW1lcy52MS5HZXRJbnRlZ3JhdGlvbnNSZXNwb25zZRJZChBTYXZlSW50ZWdyYXRpb25zEiEuZ2FtZXMudjEuU2F2ZUludGVncmF0aW9uc1JlcXVlc3QaIi5nYW1lcy52MS5TYXZlSW50ZWdyYXRpb25zUmVzcG9uc2USWQoQU2V0R2FtZUZhdm91cml0ZRIhLmdhbWVzLnYxLlNldEdhbWVGYXZvdXJpdGVSZXF1ZXN0GiIuZ2FtZXMudjEuU2V0R2FtZUZhdm91cml0ZVJlc3BvbnNlEkoKC1NldEdhbWVDb09wEhwuZ2FtZXMudjEuU2V0R2FtZUNvT3BSZXF1ZXN0Gh0uZ2FtZXMudjEuU2V0R2FtZUNvT3BSZXNwb25zZUIpWid0b29scy54ZG91YmxldS5jb20vZ2VuL2dhbWVzL3YxO2dhbWVzdjFiBnByb3RvMw");
 
 /**
  * @generated from message games.v1.Game
@@ -75,6 +75,19 @@ export type Game = Message<"games.v1.Game"> & {
    * @generated from field: bool co_op = 13;
    */
   coOp: boolean;
+
+  /**
+   * The store's 231x87 capsule and header images. Steam hashes each asset
+   * separately, so these can't be derived from image_url; empty when unknown.
+   *
+   * @generated from field: string small_capsule_url = 14;
+   */
+  smallCapsuleUrl: string;
+
+  /**
+   * @generated from field: string header_url = 15;
+   */
+  headerUrl: string;
 };
 
 /**
@@ -280,6 +293,16 @@ export type RecentGame = Message<"games.v1.RecentGame"> & {
    * @generated from field: int32 playtime = 8;
    */
   playtime: number;
+
+  /**
+   * @generated from field: string small_capsule_url = 9;
+   */
+  smallCapsuleUrl: string;
+
+  /**
+   * @generated from field: string header_url = 10;
+   */
+  headerUrl: string;
 };
 
 /**
@@ -321,6 +344,11 @@ export type GetSteamRequest = Message<"games.v1.GetSteamRequest"> & {
    * @generated from field: string date_end = 2;
    */
   dateEnd: string;
+
+  /**
+   * @generated from field: optional games.v1.PlayMode mode = 3;
+   */
+  mode?: PlayMode | undefined;
 };
 
 /**
@@ -389,6 +417,11 @@ export type GetSteamDistributionRequest = Message<"games.v1.GetSteamDistribution
    * @generated from field: int32 bucket = 1;
    */
   bucket: number;
+
+  /**
+   * @generated from field: optional games.v1.PlayMode mode = 2;
+   */
+  mode?: PlayMode | undefined;
 };
 
 /**
@@ -511,6 +544,16 @@ export type WishlistGame = Message<"games.v1.WishlistGame"> & {
    * @generated from field: string added_at = 5;
    */
   addedAt: string;
+
+  /**
+   * @generated from field: string small_capsule_url = 6;
+   */
+  smallCapsuleUrl: string;
+
+  /**
+   * @generated from field: string header_url = 7;
+   */
+  headerUrl: string;
 };
 
 /**
@@ -687,6 +730,39 @@ export type SetGameCoOpResponse = Message<"games.v1.SetGameCoOpResponse"> & {
  */
 export const SetGameCoOpResponseSchema: GenMessage<SetGameCoOpResponse> = /*@__PURE__*/
   messageDesc(file_games_v1_games, 27);
+
+/**
+ * PlayMode filters library reads by the user-set co-op flag.
+ *
+ * @generated from enum games.v1.PlayMode
+ */
+export enum PlayMode {
+  /**
+   * @generated from enum value: PLAY_MODE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: PLAY_MODE_ALL = 1;
+   */
+  ALL = 1,
+
+  /**
+   * @generated from enum value: PLAY_MODE_SOLO = 2;
+   */
+  SOLO = 2,
+
+  /**
+   * @generated from enum value: PLAY_MODE_CO_OP = 3;
+   */
+  CO_OP = 3,
+}
+
+/**
+ * Describes the enum games.v1.PlayMode.
+ */
+export const PlayModeSchema: GenEnum<PlayMode> = /*@__PURE__*/
+  enumDesc(file_games_v1_games, 0);
 
 /**
  * @generated from service games.v1.GamesService

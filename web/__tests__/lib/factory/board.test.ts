@@ -7,6 +7,7 @@ import {
   RepoSchema,
   TaskPriority,
   TaskSchema,
+  TaskSignalSchema,
   TaskStatus,
   WaitKind
 } from '@/lib/gen/factory/v1/factory_pb'
@@ -34,7 +35,9 @@ import {
   toggleLabel,
   withGroupLabel,
   filterByLabels,
+  filterByQuery,
   filterByRepo,
+  taskForIdQuery,
   groupByStatus,
   harnessLabel,
   isProductLabel,
@@ -59,6 +62,9 @@ import {
   shortRelease,
   pullRequestLabel,
   runnersOf,
+  signalBadge,
+  signalKey,
+  signalLabel,
   statusLabel,
   filterByWaitKind,
   waitChip,
@@ -105,6 +111,17 @@ describe('board', () => {
     const groups = groupByStatus([create(TaskSchema, { id: 'a', status: TaskStatus.DONE })])
     expect(groups.map((g) => g.label)).not.toContain('Done')
     expect(groups.flatMap((g) => g.tasks)).toEqual([])
+  })
+
+  it('gives an epic parent no card in any column', () => {
+    const parent = create(TaskSchema, { id: 'p', labels: ['epic'], status: TaskStatus.BACKLOG })
+    const child = create(TaskSchema, {
+      id: 'c',
+      labels: ['epic:reader'],
+      status: TaskStatus.BACKLOG
+    })
+    const groups = groupByStatus([parent, child], true)
+    expect(groups.flatMap((g) => g.tasks).map((t) => t.id)).toEqual(['c'])
   })
 
   it('counts an epic through its parent and sub-tasks, and closes only when all are Done', () => {
@@ -163,6 +180,28 @@ describe('board', () => {
     expect(filterByRepo(tasks, '')).toBe(tasks)
     expect(filterByRepo(tasks, 'r2').map((t) => t.id)).toEqual(['b'])
     expect(filterByRepo(tasks, 'nope')).toEqual([])
+  })
+
+  it('filters tasks by query over id, title and body', () => {
+    const tasks = [
+      create(TaskSchema, { id: 'T-828', title: 'Alpha', body: 'users get signed out' }),
+      create(TaskSchema, { id: 'T-9', title: 'Beta', body: '' })
+    ]
+    expect(filterByQuery(tasks, '  ')).toBe(tasks)
+    expect(filterByQuery(tasks, 'SIGNED OUT').map((t) => t.id)).toEqual(['T-828'])
+    expect(filterByQuery(tasks, 'beta').map((t) => t.id)).toEqual(['T-9'])
+    expect(filterByQuery(tasks, 't-828').map((t) => t.id)).toEqual(['T-828'])
+    expect(filterByQuery(tasks, 'nope')).toEqual([])
+  })
+
+  it('finds the task an exact id query names', () => {
+    const tasks = [create(TaskSchema, { id: 'T-828' }), create(TaskSchema, { id: 'T-8' })]
+    for (const q of ['T-828', 't828', '828', ' t-828 ']) {
+      expect(taskForIdQuery(tasks, q)?.id).toBe('T-828')
+    }
+    expect(taskForIdQuery(tasks, '8')?.id).toBe('T-8')
+    expect(taskForIdQuery(tasks, '829')).toBeUndefined()
+    expect(taskForIdQuery(tasks, 'signed out')).toBeUndefined()
   })
 
   it('filters tasks by label, and lists the distinct labels across them sorted', () => {
@@ -464,6 +503,25 @@ describe('pullRequestLabel', () => {
   it('shortens a GitHub pull request address to its number', () => {
     expect(pullRequestLabel('https://github.com/o/n/pull/7')).toBe('#7')
     expect(pullRequestLabel('https://example.com/x')).toBe('https://example.com/x')
+  })
+})
+
+describe('source signals', () => {
+  it('labels a signal by its source and id', () => {
+    const signal = create(TaskSignalSchema, { source: 'sentry', externalId: '4501' })
+    expect(signalLabel(signal)).toBe('sentry 4501')
+    expect(signalKey(signal)).toBe('sentry:4501')
+  })
+
+  it('says whether the source event is still open', () => {
+    const open = create(TaskSignalSchema, { source: 'sentry', externalId: '1', state: 'open' })
+    expect(signalBadge(open)).toEqual({ label: 'Source open', variant: 'warn' })
+    const closed = create(TaskSignalSchema, {
+      source: 'sentry',
+      externalId: '1',
+      state: 'closed'
+    })
+    expect(signalBadge(closed)).toEqual({ label: 'Source closed', variant: 'secondary' })
   })
 })
 

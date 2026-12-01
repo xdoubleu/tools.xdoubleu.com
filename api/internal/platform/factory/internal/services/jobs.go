@@ -843,6 +843,7 @@ func approvedTask(c *models.PickupCandidate) *models.Task {
 		PickupApproved: true, PickupBlocked: "", MergeSHA: "", Deploy: "",
 		DeployReason: "",
 		Wait:         nil,
+		Signals:      nil,
 	}
 }
 

@@ -21,6 +21,7 @@ func repoInput(mod func(*RepoInput)) RepoInput {
 		DefaultBranch:     "main",
 		TimeLimitMinutes:  60,
 		AutoPickup:        false,
+		RequireReview:     false,
 		SentryProject:     "",
 		RedPRLabel:        "",
 		RedPRBranchPrefix: "",
@@ -154,6 +155,25 @@ func TestNormaliseRepoSignalSettings(t *testing.T) {
 		r.Name = strings.Repeat("b", 100)
 	}))
 	assert.NoError(t, err, "limits are inclusive")
+}
+
+func TestCheckModel(t *testing.T) {
+	for _, model := range []string{
+		"vendor/model", "vendor/model:free", "~deepseek/deepseek-flash-latest",
+	} {
+		assert.NoError(t, checkModel(models.HarnessOpenCode, model), model)
+	}
+	for _, model := range []string{
+		"", "~", "~/model", "vendor/", "no slash", "-x/model",
+		strings.Repeat("a", maxModelLen+1) + "/b",
+	} {
+		assert.Equal(t, http.StatusBadRequest,
+			status(t, checkModel(models.HarnessOpenCode, model)), model)
+	}
+
+	assert.NoError(t, checkModel(models.HarnessClaudeCode, ""))
+	assert.Equal(t, http.StatusBadRequest,
+		status(t, checkModel(models.HarnessClaudeCode, "vendor/model")))
 }
 
 func TestRepoSettingsNeedABrowserSession(t *testing.T) {

@@ -43,6 +43,7 @@ type JobAccounts interface {
 	RevokeForJob(ctx context.Context, jobID uuid.UUID) error
 	ActiveJobs(ctx context.Context) ([]uuid.UUID, error)
 	ScopeOf(ctx context.Context, userID uuid.UUID) (*agentaccounts.Scope, error)
+	UserForJob(ctx context.Context, jobID uuid.UUID) (uuid.UUID, bool, error)
 	OwnerNames(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]string, error)
 }
 
@@ -181,6 +182,13 @@ func (p accountsPort) RevokeForJob(ctx context.Context, jobID uuid.UUID) error {
 
 func (p accountsPort) ActiveJobs(ctx context.Context) ([]uuid.UUID, error) {
 	return p.accounts.ActiveJobs(ctx)
+}
+
+func (p accountsPort) UserForJob(
+	ctx context.Context,
+	jobID uuid.UUID,
+) (uuid.UUID, bool, error) {
+	return p.accounts.UserForJob(ctx, jobID)
 }
 
 func (p accountsPort) ScopeOf(

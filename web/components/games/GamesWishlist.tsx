@@ -27,8 +27,8 @@ export default function GamesWishlist({
           <Card key={g.id} className="relative flex gap-3">
             <Artwork
               src={g.imageUrl}
-              srcSet={capsuleSrcSet(g.imageUrl) || undefined}
-              fallbackSrc={headerFallback(g.imageUrl)}
+              srcSet={capsuleSrcSet(g.imageUrl, g.smallCapsuleUrl) || undefined}
+              fallbackSrc={headerFallback(g.imageUrl, g.headerUrl)}
               title={g.name}
               size="wide"
             />

@@ -102,10 +102,8 @@ func TestRedCIAfterThePullRequestOpensIsFedBackAndPushedAgain(t *testing.T) {
 	))
 	p.gh.head = cloneHead(t, p)
 	p.gh.statuses = []runner.PullStatus{
-		{State: runner.PullOpen, HeadSHA: "", CI: runner.CIPending,
-			Failed: nil, Conflict: false, NoChecks: false},
 		ciRed("api-test", "web-lint"),
-		{State: runner.PullMerged, HeadSHA: "", CI: "",
+		{State: runner.PullOpen, HeadSHA: "", CI: runner.CIPending,
 			Failed: nil, Conflict: false, NoChecks: false},
 	}
 
@@ -244,27 +242,7 @@ func TestAPullRequestClosedWithoutMergingEndsTheJob(t *testing.T) {
 	assert.NotEmpty(t, got.prURL)
 }
 
-func TestAJobStoppedFromTheBoardWhileWatchingItsPullRequestEnds(t *testing.T) {
-	p := newPublishing(t, attempts(agentRuns("Did it"+passAll, true)))
-	p.gh.statuses = []runner.PullStatus{{
-		State: runner.PullOpen, HeadSHA: "", CI: runner.CIPending, Failed: nil,
-		Conflict: false, NoChecks: false,
-	}}
-	p.gh.onRead = func() {
-		p.api.mu.Lock()
-		p.api.stop = true
-		p.api.mu.Unlock()
-	}
-
-	_, err := p.runner.Next(context.Background())
-	require.NoError(t, err)
-
-	got := p.api.done()[0]
-	assert.False(t, got.succeeded)
-	assert.Contains(t, got.outcome, "Stopped: the server no longer counts this job")
-}
-
-func TestARunnerShutdownWhileWatchingEndsTheJobAndTellsTheServer(t *testing.T) {
+func TestARunnerShutdownWhileParkingEndsTheJobAndTellsTheServer(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	p := newPublishing(t, attempts(agentRuns("Did it"+passAll, true)))
@@ -279,32 +257,17 @@ func TestARunnerShutdownWhileWatchingEndsTheJobAndTellsTheServer(t *testing.T) {
 	assert.Contains(t, p.api.done()[0].outcome, "The runner shut down")
 }
 
-func TestAPullRequestThatNeverMergesIsGivenUpOn(t *testing.T) {
-	p := newPublishing(t, attempts(agentRuns("Did it"+passAll, true)))
-	p.runner.MaxWatch = 30 * time.Millisecond
-	p.gh.statuses = []runner.PullStatus{{
-		State: runner.PullOpen, HeadSHA: "", CI: runner.CIPending, Failed: nil,
-		Conflict: false, NoChecks: false,
-	}}
-
-	_, err := p.runner.Next(context.Background())
-	require.NoError(t, err)
-
-	got := p.api.done()[0]
-	assert.False(t, got.succeeded)
-	assert.Contains(t, got.outcome, "was not merged within")
-	assert.Greater(t, p.gh.reads, 1)
-}
-
-func TestAFailedReadOfThePullRequestIsRetriedNotFatal(t *testing.T) {
+func TestAFailedReadOfThePullRequestStillParks(t *testing.T) {
 	p := newPublishing(t, attempts(agentRuns("Did it"+passAll, true)))
 	p.gh.statusErrs = 3
 
 	_, err := p.runner.Next(context.Background())
 	require.NoError(t, err)
 
-	assert.True(t, p.api.done()[0].succeeded)
-	assert.Equal(t, 4, p.gh.reads)
+	got := p.api.done()[0]
+	assert.True(t, got.succeeded, "the work is fine; the board reads the PR next")
+	assert.NotEmpty(t, got.prURL)
+	assert.Equal(t, 1, p.gh.reads)
 }
 
 func TestAGateOnlyCIChecksStillOpensThePullRequest(t *testing.T) {
@@ -430,30 +393,38 @@ func countOf(steps []string, name string) int {
 	return n
 }
 
-func TestWatchPollsFastWhileChecksRunAndSlowerOnceGreen(t *testing.T) {
-	p := newPublishing(t, attempts(agentRuns("Did it"+passAll, true)))
-	p.runner.PollEvery = 7 * time.Millisecond
-	p.runner.RunningPollEvery = 3 * time.Millisecond
-	p.gh.head = cloneHead(t, p)
-	p.gh.statuses = []runner.PullStatus{
-		{State: runner.PullOpen, HeadSHA: "", CI: runner.CIPending,
-			Failed: nil, Conflict: false, NoChecks: false},
-		{State: runner.PullOpen, HeadSHA: "", CI: runner.CISuccess,
-			Failed: nil, Conflict: false, NoChecks: false},
-		{State: runner.PullMerged, HeadSHA: "", CI: "",
-			Failed: nil, Conflict: false, NoChecks: false},
-	}
+func TestANonZeroExitWithACompleteOutcomeIsPublishedForReview(t *testing.T) {
+	p := newPublishing(t, writes("Fix the redirect"+passAll, 1))
 
 	_, err := p.runner.Next(context.Background())
 	require.NoError(t, err)
 
-	var polls []time.Duration
-	for _, d := range p.api.sleeps {
-		if d == 3*time.Millisecond || d == 7*time.Millisecond {
-			polls = append(polls, d)
-		}
-	}
-	assert.Equal(t, []time.Duration{3 * time.Millisecond, 7 * time.Millisecond}, polls)
+	got := p.api.done()[0]
+	assert.True(t, got.succeeded,
+		"the exit code alone does not fail the job: "+got.outcome)
+	assert.NotEmpty(t, got.prURL)
+	assert.Equal(t, "Fix the redirect"+passAll, got.outcome,
+		"the agent's own outcome is what the pull request carries")
+	require.Len(t, p.gh.opened, 1)
+	assert.True(t, p.gh.opened[0].NoAutoMerge, "a failed attempt must not auto-merge")
+}
+
+func TestTheRunParksWhileChecksArePending(t *testing.T) {
+	p := newPublishing(t, attempts(agentRuns("Did it"+passAll, true)))
+	p.gh.head = cloneHead(t, p)
+	p.gh.statuses = []runner.PullStatus{{
+		State: runner.PullOpen, HeadSHA: "", CI: runner.CIPending,
+		Failed: nil, Conflict: false, NoChecks: false,
+	}}
+
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	got := p.api.done()[0]
+	assert.True(t, got.succeeded)
+	assert.NotEmpty(t, got.prURL, "the board follows the pull request from here")
+	assert.Equal(t, 1, p.gh.reads, "one read, no polling")
+	assert.Empty(t, p.api.sleeps, "pending checks do not hold the VM")
 }
 
 func TestAConflictingPullRequestIsHandedBackWithTheBaseFetched(t *testing.T) {
@@ -465,8 +436,8 @@ func TestAConflictingPullRequestIsHandedBackWithTheBaseFetched(t *testing.T) {
 	p.gh.statuses = []runner.PullStatus{
 		{State: runner.PullOpen, HeadSHA: "", CI: runner.CISuccess, Failed: nil,
 			Conflict: true, NoChecks: false},
-		{State: runner.PullMerged, HeadSHA: "", CI: "",
-			Failed: nil, Conflict: false, NoChecks: false},
+		{State: runner.PullOpen, HeadSHA: "", CI: runner.CIPending, Failed: nil,
+			Conflict: false, NoChecks: false},
 	}
 
 	_, err := p.runner.Next(context.Background())
@@ -478,6 +449,8 @@ func TestAConflictingPullRequestIsHandedBackWithTheBaseFetched(t *testing.T) {
 	assert.Contains(t, feedback, "merge, not a rebase")
 	got := p.api.done()[0]
 	assert.True(t, got.succeeded)
+	assert.Equal(t, "Merged main"+passAll, got.outcome,
+		"the resumed run repairs the conflict, then parks")
 	assert.Equal(t, map[string]int{"conflict": 1}, runner.RetriesOf(got.end))
 }
 
@@ -488,9 +461,10 @@ func bareStatus() runner.PullStatus {
 	}
 }
 
-func TestNoChecksAfterTheGraceEndTheWatchAndFreeTheSlot(t *testing.T) {
+func TestNoChecksAfterTheGracePark(t *testing.T) {
 	p := newPublishing(t, attempts(agentRuns("Did it"+passAll, true)))
 	p.runner.NoCIGrace = 20 * time.Millisecond
+	p.gh.head = cloneHead(t, p)
 	p.gh.statuses = []runner.PullStatus{bareStatus()}
 
 	_, err := p.runner.Next(context.Background())
@@ -500,13 +474,15 @@ func TestNoChecksAfterTheGraceEndTheWatchAndFreeTheSlot(t *testing.T) {
 	require.Len(t, got, 1)
 	assert.True(t, got[0].succeeded)
 	assert.NotEmpty(t, got[0].prURL)
-	assert.Contains(t, got[0].outcome, "no CI")
-	assert.Contains(t, got[0].outcome, "Did it")
+	assert.Equal(t, "Did it"+passAll, got[0].outcome)
+	assert.GreaterOrEqual(t, p.gh.reads, 2, "the grace is waited out before parking")
+	assert.NotEmpty(t, p.api.sleeps, "the no-CI grace is kept")
 }
 
-func TestChecksAppearingWithinTheGraceKeepTheWatchGoing(t *testing.T) {
+func TestChecksAppearingWithinTheGraceStillPark(t *testing.T) {
 	p := newPublishing(t, attempts(agentRuns("Did it"+passAll, true)))
 	p.runner.NoCIGrace = time.Hour
+	p.gh.head = cloneHead(t, p)
 	p.gh.statuses = []runner.PullStatus{
 		bareStatus(), bareStatus(),
 		{State: runner.PullOpen, HeadSHA: "", CI: runner.CIPending, Failed: nil,
