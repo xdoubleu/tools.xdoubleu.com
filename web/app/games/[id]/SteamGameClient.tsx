@@ -94,7 +94,7 @@ export default function SteamGameClient({ id }: { id: string }) {
         artwork={
           <Artwork
             src={game.imageUrl}
-            fallbackSrc={headerFallback(game.imageUrl)}
+            fallbackSrc={headerFallback(game.imageUrl, game.headerUrl)}
             title={game.name}
             size="wide"
           />

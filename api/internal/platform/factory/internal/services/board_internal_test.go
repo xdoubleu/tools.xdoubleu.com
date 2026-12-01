@@ -116,7 +116,8 @@ func TestScopeConfinesOnlyAJobsOwnTask(t *testing.T) {
 func TestListTasksRefusesAnUnknownStatus(t *testing.T) {
 	b := &BoardService{tasks: nil, jobs: nil}
 	_, err := b.ListTasks(t.Context(), actorOf(models.ActorHuman, true),
-		models.TaskFilter{Query: "", Status: "archived", RepoID: nil, Label: ""})
+		models.TaskFilter{Query: "", Status: "archived", RepoID: nil, Label: "",
+			Signal: ""})
 	require.Error(t, err)
 	assert.Equal(t, http.StatusBadRequest, status(t, err))
 	assert.True(t, strings.Contains(err.Error(), StatusNames))

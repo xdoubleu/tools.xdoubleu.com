@@ -3,11 +3,6 @@ package factory
 import (
 	"context"
 	"errors"
-	"fmt"
-	"io"
-	"net/http"
-	"strings"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -212,41 +207,4 @@ func (p accountsPort) OwnerNames(
 	userIDs []uuid.UUID,
 ) (map[uuid.UUID]string, error) {
 	return p.accounts.OwnerNames(ctx, userIDs)
-}
-
-const (
-	// jobImageManifest is the manifest build-api stages under /downloads/.
-	jobImageManifest = "factory-job-image.txt"
-	maxManifestBytes = 1 << 10
-	// manifestTimeout bounds one manifest download.
-	manifestTimeout = 30 * time.Second
-)
-
-// manifestDigest reads the digest from the manifest served under webURL: a
-// first-party URL from config, not user input.
-func manifestDigest(webURL string, client *http.Client) services.DigestSource {
-	return func(ctx context.Context) (string, error) {
-		url := strings.TrimRight(webURL, "/") + "/downloads/" + jobImageManifest
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-		if err != nil {
-			return "", err
-		}
-		resp, err := client.Do(req)
-		if err != nil {
-			return "", err
-		}
-		defer resp.Body.Close()
-		if resp.StatusCode != http.StatusOK {
-			return "", fmt.Errorf("job image manifest: %s", resp.Status)
-		}
-		raw, err := io.ReadAll(io.LimitReader(resp.Body, maxManifestBytes))
-		if err != nil {
-			return "", err
-		}
-		release, digest, ok := strings.Cut(strings.TrimSpace(string(raw)), " ")
-		if !ok || release == "" || strings.ContainsAny(digest, " \n") || digest == "" {
-			return "", errors.New("job image manifest is malformed")
-		}
-		return digest, nil
-	}
 }

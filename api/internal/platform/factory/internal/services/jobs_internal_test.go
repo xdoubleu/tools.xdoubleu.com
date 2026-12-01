@@ -38,6 +38,7 @@ func testTask(id uuid.UUID, title, body string) *models.Task {
 		PickupApproved: false, PickupBlocked: "", MergeSHA: "", Deploy: "",
 		DeployReason: "",
 		Wait:         nil,
+		Signals:      nil,
 	}
 }
 

@@ -276,8 +276,8 @@ func (r *Runner) writeHandoff(
 	text := handoff(
 		Header{Version: HandoffVersion, From: from, To: to, Base: since},
 		gitState(ctx, r.Git, checkout, since),
-		conversationOf(from, r.sessionDir(checkout, from)))
-	dir := r.sessionDir(checkout, to)
+		conversationOf(from, r.runSessionDir(checkout, from)))
+	dir := r.runSessionDir(checkout, to)
 	if err := os.MkdirAll(dir, stateDirPerm); err != nil {
 		return fmt.Errorf("session directory: %w", err)
 	}
@@ -294,6 +294,16 @@ func (r *Runner) sessionDir(checkout, name string) string {
 	return filepath.Join(r.StateDir, hex.EncodeToString(sum[:])[:checkoutKey], name)
 }
 
+// runSessionDir is where a run keeps the harness's sessions: the caller's own
+// directory when it keeps them, one for every harness so a handoff reaches the
+// harness that takes over.
+func (r *Runner) runSessionDir(checkout, name string) string {
+	if x := r.extra; x != nil && x.SessionDir != "" {
+		return x.SessionDir
+	}
+	return r.sessionDir(checkout, name)
+}
+
 func (r *Runner) now() time.Time {
 	if r.Now != nil {
 		return r.Now()
@@ -304,10 +314,7 @@ func (r *Runner) now() time.Time {
 // runDirs are a run's harness session directory and outcome directory, and what
 // removes the outcome directory when wardcase made it.
 func (r *Runner) runDirs(checkout, name string) (string, string, func(), error) {
-	sessionDir := r.sessionDir(checkout, name)
-	if x := r.extra; x != nil && x.SessionDir != "" {
-		sessionDir = x.SessionDir
-	}
+	sessionDir := r.runSessionDir(checkout, name)
 	if err := os.MkdirAll(sessionDir, stateDirPerm); err != nil {
 		return "", "", nil, fmt.Errorf("session directory: %w", err)
 	}

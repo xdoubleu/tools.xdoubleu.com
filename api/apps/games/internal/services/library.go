@@ -66,6 +66,11 @@ func (s *LibraryService) GetSteam(
 		return nil, err
 	}
 
+	realRate, err := s.steam.GetRealCompletionRate(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
 	labels, values, err := s.progress.GetByDates(ctx, userID, dateStart, dateEnd)
 	if err != nil {
 		return nil, err
@@ -79,6 +84,7 @@ func (s *LibraryService) GetSteam(
 		TotalBacklog: len(notStarted) + len(inProgress),
 		Distribution: distribution,
 		CurrentRate:  currentRate,
+		RealRate:     realRate,
 		Labels:       labels,
 		Values:       values,
 		DateStart:    dateStart,

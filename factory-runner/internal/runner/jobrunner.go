@@ -120,7 +120,10 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 	`Your work continues until its pull request merges: the ` +
 	`runner opens the pull request, and when a gate, the push or CI fails it ` +
 	`resumes this session with what failed. Fix it, commit, and write the ` +
-	`outcome again. If the task depends on other tasks that are not done yet, ` +
+	`outcome again. To update the branch from the base, merge origin/<base>; ` +
+	`never rebase or rewrite commits (the runner checks the branch still ` +
+	`contains the commit the job began at). ` +
+	`If the task depends on other tasks that are not done yet, ` +
 	`add one line "Waiting-on: T-6, T-8" naming them and nothing else: the ` +
 	`task moves to Waiting on them and no sandbox task is filed. A blocker that ` +
 	`is not the sandbox (an upstream release not yet tagged, work another ` +
@@ -199,9 +202,12 @@ type JobRunner struct {
 	Git     *Git
 	Sandbox Sandbox
 	Harness Harness
-	// Mode reports this Mac's config mode (ModeClaude or ModeOff); nil means
-	// ModeClaude. The job's own harness and model are ignored.
+	// Mode reports this Mac's config mode (ModeClaude, ModeOpenCode or ModeOff);
+	// nil means ModeClaude. The job's own harness and model are ignored.
 	Mode func() string
+	// HarnessFor, when set, chooses the harness at each claim from the config, so
+	// switching modes needs no restart; nil uses Harness.
+	HarnessFor func() Harness
 	// Paused, when it reports true, stops the loop claiming new jobs.
 	Paused func() bool
 	// MaxJobs is how many jobs run at once, read at each claim; nil or below 1
@@ -328,14 +334,9 @@ func (r *JobRunner) RunningJobs() []string {
 	return ids
 }
 
-// LimitUntil is when the usage limit holding claims lifts; zero when none does.
-func (r *JobRunner) LimitUntil() time.Time {
-	n := r.limitUntil.Load()
-	if n == 0 {
-		return time.Time{}
-	}
-	return time.Unix(0, n)
-}
+// LimitUntil is when a Claude usage limit holding claims lifts; zero when none
+// does or the Mac runs OpenCode.
+func (r *JobRunner) LimitUntil() time.Time { return r.usageLimit() }
 
 // MaxJobsNow is how many jobs may run at once.
 func (r *JobRunner) MaxJobsNow() int { return r.maxJobs() }
@@ -436,9 +437,22 @@ func (r *JobRunner) holdClaims(t time.Time) {
 	}
 }
 
+// usageLimit is when a Claude usage limit holds this runner's claims; zero in
+// OpenCode mode, whose jobs do not meet Claude's limit.
+func (r *JobRunner) usageLimit() time.Time {
+	if _, ok := r.harnessFor(nil).(OpenCode); ok {
+		return time.Time{}
+	}
+	n := r.limitUntil.Load()
+	if n == 0 {
+		return time.Time{}
+	}
+	return time.Unix(0, n)
+}
+
 // claimsHeld says whether a usage limit or a runner fault still holds back new claims.
 func (r *JobRunner) claimsHeld(now time.Time) bool {
-	return now.UnixNano() < max(r.limitUntil.Load(), r.faultUntil.Load())
+	return now.Before(r.usageLimit()) || now.UnixNano() < r.faultUntil.Load()
 }
 
 // holdFault stops new claims until t because the VM could not start, which
@@ -637,6 +651,9 @@ func (r *JobRunner) check(job *ClaimedJob) error {
 // ModeClaude is the config mode that runs every job on Claude Code.
 const ModeClaude = "claude"
 
+// ModeOpenCode is the config mode that runs every job on OpenCode, on OpenRouter.
+const ModeOpenCode = "opencode"
+
 // ModeOff is the config mode that claims nothing.
 const ModeOff = "off"
 
@@ -644,14 +661,15 @@ const ModeOff = "off"
 const openCodeSessionPrefix = "ses_"
 
 // checkHarness applies this Mac's choice, whatever harness and model the job
-// carries: nothing runs when it is off, and a Reply resumes only a session of the
-// harness this Mac runs.
+// carries: nothing runs when it is off. A session of the other harness is dropped
+// rather than refused: a task a usage limit requeued continues from its branch and
+// the clone the limit kept, on a fresh session of the harness this Mac runs.
 func (r *JobRunner) checkHarness(job *ClaimedJob) error {
-	if r.Mode != nil && r.Mode() != ModeClaude {
+	if r.Mode != nil && r.Mode() == ModeOff {
 		return fmt.Errorf("%w: this Mac's mode is off", ErrRefused)
 	}
 	mine := HarnessClaudeCode
-	if oc, ok := r.Harness.(OpenCode); ok {
+	if oc, ok := r.harnessFor(job).(OpenCode); ok {
 		mine = HarnessOpenCode
 		if !validModel(oc.Model) {
 			return fmt.Errorf("%w: invalid model", ErrRefused)
@@ -665,8 +683,9 @@ func (r *JobRunner) checkHarness(job *ClaimedJob) error {
 		session = HarnessOpenCode
 	}
 	if session != mine {
-		return fmt.Errorf("%w: the session was started on %s, but this Mac runs %s",
-			ErrRefused, session, mine)
+		r.Log.Info("the job's session is another harness's; continuing on its branch",
+			"job", job.ID, "session", session, "harness", mine)
+		job.ResumeSessionID = ""
 	}
 	return nil
 }
@@ -682,7 +701,10 @@ func (r *JobRunner) claimJob(ctx context.Context, limit int) (*ClaimedJob, error
 	if !r.envReady(ctx) {
 		return nil, nil //nolint:nilnil // holding is not an error
 	}
-	if oc, ok := r.Harness.(OpenCode); ok {
+	if oc, ok := r.harnessFor(nil).(OpenCode); ok {
+		if !validModel(oc.Model) {
+			return nil, errors.New("mode opencode needs a fallback-model first")
+		}
 		return r.API.ClaimJob(ctx, r.Token, limit, HarnessOpenCode, oc.Model)
 	}
 	return r.API.ClaimJob(ctx, r.Token, limit, HarnessClaudeCode, "")
@@ -690,7 +712,7 @@ func (r *JobRunner) claimJob(ctx context.Context, limit int) (*ClaimedJob, error
 
 // checkCredential reports an error when the harness's stored credential is missing.
 func (r *JobRunner) checkCredential() error {
-	if _, ok := r.Harness.(OpenCode); ok {
+	if _, ok := r.harnessFor(nil).(OpenCode); ok {
 		if r.OpenRouterKey == nil {
 			return nil
 		}
@@ -708,8 +730,12 @@ func (r *JobRunner) checkCredential() error {
 	return nil
 }
 
-// harnessFor is the harness a job runs on: this Mac's, not the job's.
+// harnessFor is the harness a job runs on: this Mac's, not the job's. HarnessFor
+// is read per call, so a mode change applies to the next claim.
 func (r *JobRunner) harnessFor(*ClaimedJob) Harness {
+	if r.HarnessFor != nil {
+		return r.HarnessFor()
+	}
 	return r.Harness
 }
 
@@ -1139,6 +1165,7 @@ func (r *JobRunner) publish(
 	prURL, err := r.openPullRequest(ctx, token, PullRequest{
 		Owner: job.RepoOwner, Repo: job.RepoName, Head: job.Branch,
 		Base: job.DefaultBranch, Title: title, Body: body,
+		NoAutoMerge: job.RequireReview,
 	})
 	if err != nil {
 		r.Log.Warn("pull request failed", "job", job.ID, "error", scrub(err.Error(), token))

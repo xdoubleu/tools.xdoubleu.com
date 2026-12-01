@@ -1,0 +1,170 @@
+syntax = "proto3";
+package polls.v1;
+option go_package = "tools.xdoubleu.com/gen/polls/v1;pollsv1";
+
+// Times are RFC 3339. A poll's share_token is unguessable; whoever holds it can
+// read the poll and vote on it without an account.
+
+enum Answer {
+  ANSWER_UNSPECIFIED = 0;
+  ANSWER_YES         = 1;
+  ANSWER_MAYBE       = 2;
+  ANSWER_NO          = 3;
+}
+
+message PollOption {
+  string id        = 1;
+  string starts_at = 2;
+}
+
+message VoteAnswer {
+  string option_id = 1;
+  Answer answer    = 2;
+}
+
+// A Vote never carries its secret; only CastVote returns it, once.
+message Vote {
+  string id                      = 1;
+  string name                    = 2;
+  repeated VoteAnswer answers    = 3;
+}
+
+message Poll {
+  string id                      = 1;
+  string title                   = 2;
+  string share_token             = 3;
+  repeated PollOption options    = 4;
+  // Empty in ListPolls, which sets vote_count instead.
+  repeated Vote votes            = 5;
+  int32  vote_count              = 6;
+  string created_at              = 7;
+  // Public voters see only counts per option, never other voters' names.
+  bool hide_participants         = 8;
+  // Empty when the poll has no deadline.
+  string closes_at               = 9;
+  // True once the owner closed it or closes_at passed; votes are then refused.
+  bool   closed                  = 10;
+  // Only set when closed: the options with the most yes votes, ties broken by
+  // yes plus maybe; several ids mean a remaining tie.
+  repeated string winner_option_ids = 11;
+}
+
+// --- Owner (signed in) ---
+
+message CreatePollRequest {
+  string title                   = 1;
+  // At least one, no duplicates.
+  repeated string option_starts_at = 2;
+  bool hide_participants         = 3;
+  // Optional deadline, in the future.
+  string closes_at                 = 4;
+}
+
+message CreatePollResponse {
+  Poll poll = 1;
+}
+
+message ListPollsRequest {}
+
+message ListPollsResponse {
+  repeated Poll polls = 1;
+}
+
+message GetPollRequest {
+  string id = 1;
+}
+
+message GetPollResponse {
+  Poll poll = 1;
+}
+
+// SetDeadline changes the deadline; an empty closes_at removes it.
+message SetDeadlineRequest {
+  string id        = 1;
+  string closes_at = 2;
+}
+
+message SetDeadlineResponse {
+  Poll poll = 1;
+}
+
+// ClosePoll closes the poll now, whatever its deadline.
+message ClosePollRequest {
+  string id = 1;
+}
+
+message ClosePollResponse {
+  Poll poll = 1;
+}
+
+service PollsService {
+  rpc CreatePoll(CreatePollRequest) returns (CreatePollResponse);
+  rpc ListPolls(ListPollsRequest) returns (ListPollsResponse);
+  rpc GetPoll(GetPollRequest) returns (GetPollResponse);
+  rpc SetDeadline(SetDeadlineRequest) returns (SetDeadlineResponse);
+  rpc ClosePoll(ClosePollRequest) returns (ClosePollResponse);
+}
+
+// --- Public (no account, by share token) ---
+
+// Answer counts for one option.
+message OptionTally {
+  string option_id = 1;
+  int32 yes        = 2;
+  int32 maybe      = 3;
+  int32 no         = 4;
+}
+
+message PublicPoll {
+  string title                   = 1;
+  repeated PollOption options    = 2;
+  // Empty when hide_participants is set.
+  repeated Vote votes            = 3;
+  bool hide_participants         = 4;
+  // Always set, so a client can show counts whether or not names are hidden.
+  repeated OptionTally tallies   = 5;
+  string closes_at               = 6;
+  bool   closed                  = 7;
+  repeated string winner_option_ids = 8;
+}
+
+message GetSharedPollRequest {
+  string token = 1;
+}
+
+message GetSharedPollResponse {
+  PublicPoll poll = 1;
+}
+
+// CastVote adds a vote with an answer for every option.
+message CastVoteRequest {
+  string token                   = 1;
+  string name                    = 2;
+  repeated VoteAnswer answers    = 3;
+}
+
+message CastVoteResponse {
+  Vote vote        = 1;
+  // Keep it client-side: it is the only way to edit the vote later.
+  string vote_secret = 2;
+}
+
+// UpdateVote replaces the name and answers of the vote the secret belongs to.
+message UpdateVoteRequest {
+  string token                   = 1;
+  string vote_id                 = 2;
+  string vote_secret             = 3;
+  string name                    = 4;
+  repeated VoteAnswer answers    = 5;
+}
+
+message UpdateVoteResponse {
+  Vote vote = 1;
+}
+
+// PublicPollsService runs without auth middleware and is rate limited per IP.
+service PublicPollsService {
+  rpc GetSharedPoll(GetSharedPollRequest) returns (GetSharedPollResponse);
+  rpc CastVote(CastVoteRequest) returns (CastVoteResponse);
+  rpc UpdateVote(UpdateVoteRequest) returns (UpdateVoteResponse);
+}

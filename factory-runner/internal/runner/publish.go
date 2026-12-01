@@ -40,6 +40,8 @@ type PullRequest struct {
 	Owner, Repo string
 	Head, Base  string
 	Title, Body string
+	// NoAutoMerge leaves the pull request for a human to merge after review.
+	NoAutoMerge bool
 }
 
 // GitHubAPI opens pull requests. It is a seam so tests never reach GitHub.
@@ -159,7 +161,9 @@ func (c *GitHubClient) OpenPullRequest(
 	if created.HTMLURL == "" {
 		return "", errors.New("open a pull request: no address in the answer")
 	}
-	c.armAutoMerge(ctx, token, created.NodeID)
+	if !pr.NoAutoMerge {
+		c.armAutoMerge(ctx, token, created.NodeID)
+	}
 	return created.HTMLURL, nil
 }
 
@@ -205,7 +209,9 @@ func (c *GitHubClient) existing(
 	if len(found) == 0 || found[0].HTMLURL == "" {
 		return "", errors.New("find the open pull request: none found")
 	}
-	c.armAutoMerge(ctx, token, found[0].NodeID)
+	if !pr.NoAutoMerge {
+		c.armAutoMerge(ctx, token, found[0].NodeID)
+	}
 	return found[0].HTMLURL, nil
 }
 

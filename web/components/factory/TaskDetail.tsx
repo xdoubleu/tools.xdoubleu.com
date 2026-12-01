@@ -1,6 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { useFactoryActions, useFactoryAgents, useFactoryTask } from '@/hooks/useFactory'
-import { type Job, type PullRequest, type Task } from '@/lib/gen/factory/v1/factory_pb'
+import {
+  type Job,
+  type PullRequest,
+  type Task,
+  type TaskSignal
+} from '@/lib/gen/factory/v1/factory_pb'
 import {
   accountsOf,
   actorLabel,
@@ -12,6 +17,9 @@ import {
   priorityLabel,
   pullRequestLabel,
   pullRequestLine,
+  signalBadge,
+  signalKey,
+  signalLabel,
   statusLabel
 } from '@/lib/factory/board'
 import { MoveSelect } from '@/components/factory/MoveSelect'
@@ -90,6 +98,38 @@ function PullRequests({ pulls }: { pulls: PullRequest[] }) {
           {pullRequestLine(pr) && <span className="text-muted"> · {pullRequestLine(pr)}</span>}
         </p>
       ))}
+    </section>
+  )
+}
+
+/** The task's source events, each a link with whether it is still open. */
+function Signals({ signals }: { signals: TaskSignal[] }) {
+  if (signals.length === 0) return null
+  return (
+    <section className="space-y-1" aria-label="Source events">
+      {signals.map((s) => {
+        const badge = signalBadge(s)
+        return (
+          <p
+            key={signalKey(s)}
+            className="flex flex-wrap items-center gap-2 text-xs"
+            data-testid="task-signal"
+          >
+            {s.url ? (
+              <Button asChild variant="link" className="h-auto p-0 text-xs">
+                <a href={s.url} target="_blank" rel="noopener noreferrer">
+                  {signalLabel(s)}
+                </a>
+              </Button>
+            ) : (
+              <span>{signalLabel(s)}</span>
+            )}
+            <Badge variant={badge.variant} data-testid="signal-state">
+              {badge.label}
+            </Badge>
+          </p>
+        )
+      })}
     </section>
   )
 }
@@ -229,6 +269,7 @@ export default function TaskDetail({ id, onClose }: TaskDetailProps) {
                 </Badge>
               ))}
             </div>
+            <Signals signals={task.signals} />
             <p className="whitespace-pre-wrap break-words text-sm">
               {task.body || 'No description.'}
             </p>

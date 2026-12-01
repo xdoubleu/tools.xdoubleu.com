@@ -240,10 +240,10 @@ func (r *JobRunner) checkChat(job *ClaimedJob) error {
 	if !jobIDPattern.MatchString(job.ID) || !jobIDPattern.MatchString(job.ChatID) {
 		return fmt.Errorf("%w: invalid chat id", ErrRefused)
 	}
-	if r.Mode != nil && r.Mode() != ModeClaude {
+	if r.Mode != nil && r.Mode() == ModeOff {
 		return fmt.Errorf("%w: this Mac's mode is off", ErrRefused)
 	}
-	if _, ok := r.Harness.(OpenCode); !ok {
+	if _, ok := r.harnessFor(job).(OpenCode); !ok {
 		return fmt.Errorf("%w: this Mac runs Claude Code, which has no chat mode", ErrRefused)
 	}
 	if job.RepoOwner == "" && job.RepoName == "" {
@@ -343,8 +343,9 @@ func (r *JobRunner) openChat(
 	job *ClaimedJob,
 	onEvent func(kind, payload string),
 ) (ChatSession, error) {
+	harness := r.harnessFor(job)
 	spec := ChatSpec{
-		Job: job, Token: "", Model: "", MCP: nil, Order: chatOrder(r.Harness, r.ChatOrder),
+		Job: job, Token: "", Model: "", MCP: nil, Order: chatOrder(harness, r.ChatOrder),
 		Instructions: chatInstructions, NoRepo: job.RepoOwner == "", OnEvent: onEvent,
 		Reopen: r.loadPaused(job.ChatID),
 	}
@@ -354,7 +355,7 @@ func (r *JobRunner) openChat(
 	if spec.NoRepo {
 		spec.Instructions += boardOnlyInstructions
 	}
-	if oc, ok := r.Harness.(OpenCode); ok {
+	if oc, ok := harness.(OpenCode); ok {
 		spec.Model = oc.Model
 	}
 	// The token is the host's: wardcase clones with it and it never enters the VM.

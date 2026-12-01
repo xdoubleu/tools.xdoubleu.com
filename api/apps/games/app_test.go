@@ -80,3 +80,18 @@ func getRoutes() http.Handler {
 func TestGetDisplayName(t *testing.T) {
 	assert.Equal(t, "Games", testApp.GetDisplayName())
 }
+
+// TestNew_ResolvesStoreItems covers the production constructor's hashed-asset
+// resolver wiring; NewInner leaves it nil so tests stay hermetic.
+func TestNew_ResolvesStoreItems(t *testing.T) {
+	cfg := testhelper.NewTestConfig()
+	cfg.SteamAPIKey = "test-key"
+	app := games.New(
+		context.Background(),
+		sharedmocks.NewMockedAuthService(userID),
+		logging.NewNopLogger(),
+		cfg,
+		testDB,
+	)
+	assert.NotNil(t, app)
+}

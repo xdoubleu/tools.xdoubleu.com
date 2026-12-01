@@ -2,9 +2,12 @@ package runner_test
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -18,6 +21,7 @@ func advanceMain(t *testing.T, remote, name, content string) {
 	t.Helper()
 	work := t.TempDir()
 	gitIn(t, work, "clone", remote, ".")
+	require.NoError(t, os.MkdirAll(filepath.Dir(filepath.Join(work, name)), 0o755))
 	require.NoError(t, os.WriteFile(filepath.Join(work, name), []byte(content), 0o644))
 	gitIn(t, work, "add", ".")
 	gitIn(t, work, "-c", "user.name=a", "-c", "user.email=a@example.com",
@@ -111,5 +115,216 @@ func TestAGateRunConflictingWithMainGoesBackToTheAgentAsFeedback(t *testing.T) {
 	}
 	require.GreaterOrEqual(t, len(prompts), 2)
 	assert.Contains(t, prompts[1], "merging origin/main")
+	assert.True(t, p.api.done()[0].succeeded)
+}
+
+// resolveGeneratedStub runs the git side of the runner's regeneration for
+// api/gen/agent-1.pb.go, writing what the generators would produce.
+func resolveGeneratedStub(t *testing.T, spec runner.SandboxSpec, content string) {
+	t.Helper()
+	gitIn(t, spec.CloneDir, "checkout", "--theirs", "--", "api/gen/agent-1.pb.go")
+	require.NoError(t, os.WriteFile(
+		filepath.Join(spec.CloneDir, "api", "gen", "agent-1.pb.go"),
+		[]byte(content), 0o644))
+	gitIn(t, spec.CloneDir, "add", "-A")
+	gitIn(t, spec.CloneDir, "-c", "user.name=a", "-c", "user.email=a@e.com",
+		"commit", "--no-edit", "-q")
+}
+
+// generatedConflictSandbox answers a pull request whose generated stub conflicts
+// with main: the agent commits a generated stub and writes a passing outcome, and
+// onRegen answers the runner's regeneration command (the sandbox cannot run the
+// generators); gate answers a gate command when one is defined. It counts the
+// agent's runs, not the closing retro.
+func generatedConflictSandbox(
+	t *testing.T,
+	onRegen func(ctx context.Context, spec runner.SandboxSpec) int,
+	gate func(command string) (int, bool),
+) (func(context.Context, runner.SandboxSpec) (int, error), *int) {
+	t.Helper()
+	agentRuns := 0
+	return func(ctx context.Context, spec runner.SandboxSpec) (int, error) {
+		joined := strings.Join(spec.Command, " ")
+		switch {
+		case strings.Contains(joined, "git checkout --theirs"):
+			return onRegen(ctx, spec), nil
+		case strings.Contains(joined, "git merge --abort"):
+			cmd := exec.CommandContext(ctx, spec.Command[0], spec.Command[1:]...)
+			cmd.Dir = spec.CloneDir
+			require.NoError(t, cmd.Run())
+			return 0, nil
+		case len(spec.Command) > 1 && spec.Command[0] == "bash":
+			if gate != nil {
+				if code, ok := gate(joined); ok {
+					return code, nil
+				}
+			}
+			return 0, nil
+		case strings.Contains(spec.Stdin, "List repeatable friction"):
+			return 0, nil // the closing retro
+		}
+		agentRuns++
+		_, _ = fmt.Fprintln(spec.Log, `{"type":"system","session_id":"sess-9"}`)
+		commitFile(spec.CloneDir, fmt.Sprintf("api/gen/agent-%d.pb.go", agentRuns), "mine")
+		_ = os.WriteFile(filepath.Join(spec.OutcomeDir, "outcome.md"),
+			[]byte("Did it"+passAll), 0o644)
+		return 0, nil
+	}, &agentRuns
+}
+
+// conflictStatuses answers a pull request that conflicts once and then merges.
+func conflictStatuses() []runner.PullStatus {
+	return []runner.PullStatus{
+		{State: runner.PullOpen, HeadSHA: "", CI: runner.CISuccess, Failed: nil,
+			Conflict: true, NoChecks: false},
+		{State: runner.PullMerged, HeadSHA: "", CI: "", Failed: nil,
+			Conflict: false, NoChecks: false},
+	}
+}
+
+// conflictingPR is a job whose pull request conflicts with main the first time
+// its status is read, so the runner meets the conflict before the merge poll.
+func conflictingPR(
+	t *testing.T,
+	sandbox func(context.Context, runner.SandboxSpec) (int, error),
+) *publishing {
+	t.Helper()
+	p := newPublishing(t, sandbox)
+	p.sandbox.realSync = true
+	p.gh.head = cloneHead(t, p)
+	p.gh.statuses = conflictStatuses()
+	advanced := false
+	p.gh.onRead = func() {
+		if !advanced {
+			advanced = true
+			advanceMain(t, p.remote, "api/gen/agent-1.pb.go", "theirs")
+		}
+	}
+	return p
+}
+
+// conflictFeedback is the agent prompt carrying the pull request conflict, which
+// is not the closing retro's.
+func conflictFeedback(p *publishing) string {
+	for _, s := range p.sandbox.specs {
+		if strings.Contains(s.Stdin, "conflicts with main") &&
+			!strings.Contains(s.Stdin, "List repeatable friction") {
+			return s.Stdin
+		}
+	}
+	return ""
+}
+
+func TestAGeneratedStubConflictOnThePullRequestIsResolvedByTheRunner(t *testing.T) {
+	sandbox, agentRuns := generatedConflictSandbox(t, func(
+		_ context.Context, spec runner.SandboxSpec,
+	) int {
+		resolveGeneratedStub(t, spec, "merged")
+		return 0
+	}, nil)
+	p := conflictingPR(t, sandbox)
+
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	assert.Equal(t, 1, *agentRuns, "the agent never woke again")
+	got := p.api.done()[0]
+	assert.True(t, got.succeeded, got.outcome)
+	assert.Empty(t, runner.RetriesOf(got.end),
+		"resolving the conflict is not an agent retry")
+	assert.Contains(t, strings.Join(p.api.noted(), "\n"),
+		"regenerated the generated stubs")
+	assert.NotEmpty(t, gitIn(t, p.remote, "log", "--merges", "-1", "--format=%H", branch),
+		"the base is merged in")
+	assert.Equal(t, "merged", gitIn(t, p.remote, "show", branch+":api/gen/agent-1.pb.go"),
+		"the regenerated stub is pushed")
+}
+
+func TestAGeneratedStubConflictTheRunnerCannotRegenerateGoesToTheAgent(t *testing.T) {
+	sandbox, agentRuns := generatedConflictSandbox(t, func(
+		_ context.Context, _ runner.SandboxSpec,
+	) int {
+		return 1 // the generators fail
+	}, nil)
+	p := conflictingPR(t, sandbox)
+
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	assert.Equal(t, 2, *agentRuns, "the agent is handed the conflict")
+	feedback := conflictFeedback(p)
+	require.NotEmpty(t, feedback, "the agent was told to resolve the conflict")
+	assert.Contains(t, feedback, "merge, not a rebase")
+	for _, s := range p.sandbox.specs {
+		assert.NoFileExists(t, filepath.Join(s.CloneDir, ".git", "MERGE_HEAD"),
+			"the aborted merge leaves a clean tree")
+	}
+	assert.True(t, p.api.done()[0].succeeded)
+}
+
+func TestAGeneratedStubConflictThatFailsAGateGoesToTheAgent(t *testing.T) {
+	gateRuns := 0
+	sandbox, agentRuns := generatedConflictSandbox(t, func(
+		_ context.Context, spec runner.SandboxSpec,
+	) int {
+		resolveGeneratedStub(t, spec, "merged")
+		return 0
+	}, func(command string) (int, bool) {
+		if !strings.Contains(command, "make test") {
+			return 0, false
+		}
+		gateRuns++
+		if gateRuns == 2 {
+			return 1, true // the gate first fails on the regenerated tree
+		}
+		return 0, true
+	})
+	p := conflictingPR(t, sandbox)
+	p.runner.Git.Run = func(
+		ctx context.Context, dir string, args ...string,
+	) ([]byte, error) {
+		if len(args) > 0 && args[0] == "cat-file" {
+			return []byte("* | make test\n"), nil
+		}
+		cmd := exec.CommandContext(ctx, "git", args...)
+		cmd.Dir = dir
+		return cmd.CombinedOutput()
+	}
+
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	assert.Equal(t, 2, *agentRuns, "the agent is handed the gate failure")
+	assert.Contains(t, conflictFeedback(p), "make test")
+	assert.True(t, p.api.done()[0].succeeded)
+}
+
+func TestAFailedPushOfTheResolvedMergeGoesToTheAgent(t *testing.T) {
+	sandbox, agentRuns := generatedConflictSandbox(t, func(
+		_ context.Context, spec runner.SandboxSpec,
+	) int {
+		resolveGeneratedStub(t, spec, "merged")
+		return 0
+	}, nil)
+	p := conflictingPR(t, sandbox)
+	pushes := 0
+	push := p.runner.Git.RunWithEnv
+	p.runner.Git.RunWithEnv = func(
+		ctx context.Context, dir string, env []string, args ...string,
+	) ([]byte, error) {
+		if len(args) > 4 && args[4] == "push" {
+			pushes++
+			if pushes == 2 {
+				return nil, errors.New("push refused")
+			}
+		}
+		return push(ctx, dir, env, args...)
+	}
+
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	assert.Equal(t, 2, *agentRuns, "the agent is handed the push failure")
+	assert.Contains(t, conflictFeedback(p), "pushing it failed")
 	assert.True(t, p.api.done()[0].succeeded)
 }

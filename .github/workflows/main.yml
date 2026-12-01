@@ -25,7 +25,8 @@ jobs:
       api: ${{ steps.filter.outputs.api }}
       web: ${{ steps.filter.outputs.web }}
       proto: ${{ steps.proto-workflows.outputs.proto }}
-      workflows: ${{ steps.proto-workflows.outputs.workflows }}
+      # A flake.lock bump (nixpkgs moves Go and every tool) runs every job, like a workflow edit.
+      workflows: ${{ steps.proto-workflows.outputs.workflows == 'true' || steps.proto-workflows.outputs.flake_lock == 'true' }}
       # selfupdate/ is compiled into both menu-bar helpers, wardcase/ into factory-runner.
       kobo_gateway: ${{ steps.filter.outputs.kobo_gateway == 'true' || steps.proto-workflows.outputs.selfupdate == 'true' }}
       factory_runner: ${{ steps.filter.outputs.factory_runner == 'true' || steps.proto-workflows.outputs.selfupdate == 'true' || steps.proto-workflows.outputs.wardcase == 'true' }}
@@ -85,6 +86,8 @@ jobs:
               - 'selfupdate/**'
             flake:
               - 'flake.nix'
+              - 'flake.lock'
+            flake_lock:
               - 'flake.lock'
             wardcase:
               - 'wardcase/**'
@@ -546,6 +549,18 @@ jobs:
           GRAFANA_GITHUB_DATASOURCE_TOKEN: ${{ secrets.GRAFANA_GITHUB_DATASOURCE_TOKEN }}
           GRAFANA_SENTRY_DATASOURCE_TOKEN: ${{ secrets.GRAFANA_SENTRY_DATASOURCE_TOKEN }}
         run: bundle exec kamal deploy -c config/deploy.grafana.yml --skip-push --version="$KAMAL_VERSION"
+
+      # Tells Sentry the release is live, which resolves issues whose linked
+      # commit says `Fixes <SHORT-ID>` (adr-0004). Best effort: the deploy is
+      # already done.
+      - name: Mark the api release deployed in Sentry
+        if: steps.version.outputs.api != 'skip'
+        continue-on-error: true
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          VERSION: ${{ steps.version.outputs.api }}
+        run: npx --yes @sentry/cli@2 releases deploys "$VERSION" new -e production
 
   # Applies infra/ (state in Cloudflare R2). harden.sh and the Postgres
   # provisioner mutate the box in place, so this snapshots the VPS first and

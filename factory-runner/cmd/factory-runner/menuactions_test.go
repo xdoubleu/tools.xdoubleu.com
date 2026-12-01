@@ -32,7 +32,15 @@ func TestMenuModeWritesTheConfigAndTheStopFlag(t *testing.T) {
 	assert.Equal(t, runner.ModeOff, e.app.configMode())
 	assert.True(t, e.app.control.Paused())
 
-	require.Error(t, e.app.chooseMode("opencode"))
+	require.Error(t, e.app.chooseMode(runner.ModeOpenCode), "no model yet")
+
+	cfg, path, err := e.app.loadConfig()
+	require.NoError(t, err)
+	require.NoError(t, cfg.SetFallbackModel("deepseek/deepseek-chat"))
+	require.NoError(t, cfg.Save(path))
+	require.NoError(t, e.app.chooseMode(runner.ModeOpenCode))
+	assert.Equal(t, runner.ModeOpenCode, e.app.configMode())
+	assert.False(t, e.app.control.Paused())
 }
 
 func TestMenuReposAddAndRemove(t *testing.T) {

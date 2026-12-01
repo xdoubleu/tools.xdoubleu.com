@@ -272,6 +272,7 @@ func lifeJob(n int) *runner.ClaimedJob {
 		Prompt: "# Task: Fix it", Branch: fmt.Sprintf("agent/%d-work", n),
 		TimeLimitMinutes: 1, MCPClientID: "", MCPClientSecret: "",
 		ResumeSessionID: "", Routine: "", ChatID: "", LocalBranch: false,
+		RequireReview: false,
 	}
 }
 
@@ -310,7 +311,7 @@ func (e *lifeEnv) start() *generation {
 			OpenChat: nil, DiscardChat: nil, CommitChat: nil, ChatOrder: nil,
 			NoCIGrace: 0,
 			API:       e.board, Token: "frt_x", Paused: a.holdClaims, MaxJobs: a.maxJobs,
-			Mode: a.mode, Harness: runner.ClaudeCode{Provider: ""},
+			Mode: a.mode, Harness: runner.ClaudeCode{Provider: ""}, HarnessFor: a.harness,
 			Allowed: func() ([]string, error) {
 				return []string{"xdoubleu/tools.xdoubleu.com"}, nil
 			},

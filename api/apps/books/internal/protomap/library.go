@@ -1,6 +1,8 @@
 package protomap
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"slices"
 	"time"
@@ -33,6 +35,11 @@ func ProtoBook(book *models.Book, coverBaseURL string) *booksv1.Book {
 	proxyURL := ""
 	if book.CoverURL != nil && *book.CoverURL != "" {
 		proxyURL = CoverProxyURL(book.ID, coverBaseURL)
+		if proxyURL != "" {
+			// Versioned so the immutable cover cache turns over when the source changes.
+			sum := sha256.Sum256([]byte(*book.CoverURL))
+			proxyURL += "?v=" + hex.EncodeToString(sum[:4])
+		}
 	}
 
 	out := &booksv1.Book{

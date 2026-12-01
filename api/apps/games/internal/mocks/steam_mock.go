@@ -109,9 +109,11 @@ func (client MockSteamClient) GetStoreItems(
 	apps := make([]steam.StoreApp, len(appIDs))
 	for i, id := range appIDs {
 		apps[i] = steam.StoreApp{
-			AppID:  id,
-			Name:   "wished",
-			Assets: steam.StoreAssets{MainCapsule: ""},
+			AppID: id,
+			Name:  "wished",
+			Assets: steam.StoreAssets{
+				MainCapsule: "", SmallCapsule: "", Header: "",
+			},
 		}
 	}
 	return apps, nil

@@ -44,6 +44,7 @@ function GamesStatsPanelContent() {
           <div className="grid grid-cols-2 gap-3">
             <StatTile label="Total backlog" value={steam.totalBacklog} />
             <StatTile label="Current rate" value={formatPercent(steam.currentRate)} />
+            <StatTile label="Real rate" value={formatPercent(steam.realRate)} />
             <StatTile label="In progress" value={steam.inProgress.length} />
             <StatTile label="Completed" value={steam.completed.length} />
           </div>
