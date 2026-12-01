@@ -4,18 +4,20 @@ import (
 	"context"
 	"time"
 
+	"tools.xdoubleu.com/apps/games/internal/models"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 )
 
 // BuildSharedSteam assembles the public games dashboard's Steam payload plus
-// the last library sync time ("" if never synced).
+// the last library sync time ("" if never synced). The public dashboard is
+// always unfiltered.
 func (a *Games) BuildSharedSteam(
 	ctx context.Context,
 	userID string,
 	dateStart, dateEnd time.Time,
 ) (*gamesv1.SteamResponse, string, error) {
 	h := a.connectHandler()
-	steam, err := h.SteamResponse(ctx, userID, dateStart, dateEnd)
+	steam, err := h.SteamResponse(ctx, userID, dateStart, dateEnd, models.PlayModeAll)
 	if err != nil {
 		return nil, "", err
 	}

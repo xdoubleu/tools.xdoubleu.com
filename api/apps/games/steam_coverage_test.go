@@ -170,6 +170,42 @@ func TestGetRecentlyActiveGames_Repo(t *testing.T) {
 	}
 }
 
+// TestGetAveragedGames_FiltersByMode: the co-op filter narrows the averaged
+// set the distribution and headline rate read.
+func TestGetAveragedGames_FiltersByMode(t *testing.T) {
+	ctx := context.Background()
+	const isolatedUser = "averaged-mode-filter-user"
+
+	t.Cleanup(func() {
+		_, _ = testDB.Exec(ctx,
+			`DELETE FROM games.steam_games WHERE user_id = $1`, isolatedUser)
+	})
+
+	_, err := testDB.Exec(ctx, `
+		INSERT INTO games.steam_games (id, user_id, name, completion_rate,
+		                               in_completion_average, co_op)
+		VALUES (1, $1, 'solo', '50.00', true, false),
+		       (2, $1, 'co-op', '50.00', true, true),
+		       (3, $1, 'outside average', '50.00', false, true)`, isolatedUser)
+	require.NoError(t, err)
+
+	repo := testApp.TestSeeds().Repositories.Steam
+
+	all, err := repo.GetAveragedGames(ctx, isolatedUser, models.PlayModeAll)
+	require.NoError(t, err)
+	assert.Len(t, all, 2, "all keeps every averaged game regardless of co_op")
+
+	solo, err := repo.GetAveragedGames(ctx, isolatedUser, models.PlayModeSolo)
+	require.NoError(t, err)
+	require.Len(t, solo, 1)
+	assert.Equal(t, 1, solo[0].ID)
+
+	coOp, err := repo.GetAveragedGames(ctx, isolatedUser, models.PlayModeCoOp)
+	require.NoError(t, err)
+	require.Len(t, coOp, 1)
+	assert.Equal(t, 2, coOp[0].ID)
+}
+
 // TestGetRecentlyActive_Service covers the service wrapper.
 func TestGetRecentlyActive_Service(t *testing.T) {
 	seedSteamData(t)

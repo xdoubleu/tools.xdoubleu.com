@@ -8,6 +8,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/proto"
 
+	"tools.xdoubleu.com/apps/games/internal/models"
 	"tools.xdoubleu.com/apps/games/internal/protomap"
 	"tools.xdoubleu.com/apps/games/internal/services"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
@@ -32,7 +33,8 @@ type steamRangeArgs struct {
 // bucketArgs indexes services.DistributionLabels (0 = 0-9%, ..., 10 = 100%).
 // Keep the documented range in step with it, or agents miss buckets.
 type bucketArgs struct {
-	Bucket int32 `json:"bucket,omitempty" jsonschema:"bucket (0-10; 10=100%)"`
+	Bucket int32  `json:"bucket,omitempty" jsonschema:"bucket (0-10; 10=100%)"`
+	Mode   string `json:"mode,omitempty"   jsonschema:"play mode: all, solo or co-op"`
 }
 
 type tools struct{ s *services.Services }
@@ -80,7 +82,9 @@ func (t tools) mcpGetSteam(
 		return nil, err
 	}
 	dateStart, dateEnd := protomap.DateRange(args.DateStart, args.DateEnd)
-	o, err := t.s.Library.GetSteam(ctx, uid, dateStart, dateEnd)
+	o, err := t.s.Library.GetSteam(
+		ctx, uid, dateStart, dateEnd, models.PlayModeAll,
+	)
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
@@ -108,8 +112,12 @@ func (t tools) mcpGetSteamDistribution(
 	if err != nil {
 		return nil, err
 	}
+	mode, err := models.ParsePlayMode(args.Mode)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err.Error())
+	}
 	label, bucketGames, err := t.s.Progress.GetDistributionBucket(
-		ctx, uid, int(args.Bucket),
+		ctx, uid, int(args.Bucket), mode,
 	)
 	if err != nil {
 		return nil, connecttools.MapError(

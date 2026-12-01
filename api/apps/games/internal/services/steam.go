@@ -493,12 +493,14 @@ func (service *SteamService) GetAllGames(
 	return service.steam.GetAllGames(ctx, userID)
 }
 
-// GetAveragedGames returns the games in the library-wide completion averages.
+// GetAveragedGames returns the games in the library-wide completion averages,
+// filtered by play mode.
 func (service *SteamService) GetAveragedGames(
 	ctx context.Context,
 	userID string,
+	mode models.PlayMode,
 ) ([]models.Game, error) {
-	return service.steam.GetAveragedGames(ctx, userID)
+	return service.steam.GetAveragedGames(ctx, userID, mode)
 }
 
 // GetRealCompletionRate averages every averaged game that has achievements,

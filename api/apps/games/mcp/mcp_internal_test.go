@@ -1,12 +1,15 @@
 package mcp
 
 import (
+	"context"
 	"testing"
 
 	"connectrpc.com/connect/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/internal/kit/constants"
+	sharedmodels "tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/mcptools"
 )
 
@@ -39,4 +42,18 @@ func TestToolsRequireUser(t *testing.T) {
 		require.Error(t, err, name)
 		assert.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err), name)
 	}
+}
+
+// TestGetSteamDistributionRejectsInvalidMode: the mode argument is validated
+// before the read, so a typo is an invalid-argument error.
+func TestGetSteamDistributionRejectsInvalidMode(t *testing.T) {
+	//nolint:exhaustruct // only the user id matters
+	ctx := context.WithValue(
+		t.Context(), constants.UserContextKey, sharedmodels.User{ID: "u"},
+	)
+
+	//nolint:exhaustruct // the tool is not reached
+	_, err := tools{}.mcpGetSteamDistribution(ctx, bucketArgs{Bucket: 1, Mode: "bogus"})
+	require.Error(t, err)
+	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 }
