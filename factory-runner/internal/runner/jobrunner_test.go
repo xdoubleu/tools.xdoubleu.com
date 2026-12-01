@@ -490,12 +490,18 @@ func TestAJobPastItsTimeLimitIsStopped(t *testing.T) {
 }
 
 func TestCheckInsCarryTheSessionAndAStopEndsTheJob(t *testing.T) {
-	env := newEnv(t, func(ctx context.Context, spec runner.SandboxSpec) (int, error) {
+	var env *jobEnv
+	env = newEnv(t, func(ctx context.Context, spec runner.SandboxSpec) (int, error) {
 		_, _ = io.WriteString(spec.Log, `{"session_id":"sess-1"}`+"\n")
+		// The runner merges the base before the agent runs, so an early check-in
+		// may land before the agent has a session; ask the server to stop only
+		// once it does.
+		env.api.mu.Lock()
+		env.api.stop = true
+		env.api.mu.Unlock()
 		<-ctx.Done()
 		return 0, ctx.Err()
 	}, newJob())
-	env.api.stop = true
 
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
