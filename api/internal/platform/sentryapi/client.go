@@ -173,14 +173,15 @@ func (c *client) GetLatestEvent(ctx context.Context, issueID string) (Event, err
 }
 
 // ResolveIssue resolves issueID and returns the status Sentry reports back.
-// The endpoint needs no org, but config is checked first so an unconfigured
-// connection fails consistently.
+// The org-scoped endpoint is the one Sentry still serves; the org-less
+// /api/0/issues/{id}/ was retired and returns 410.
 func (c *client) ResolveIssue(ctx context.Context, issueID string) (string, error) {
 	// issueID lands in the URL path; only a numeric ID keeps the PUT on it.
 	if _, err := strconv.ParseUint(issueID, 10, 64); err != nil {
 		return "", fmt.Errorf("invalid Sentry issue ID %q", issueID)
 	}
-	if _, err := c.resolveConfig(ctx); err != nil {
+	cfg, err := c.resolveConfig(ctx)
+	if err != nil {
 		return "", err
 	}
 
@@ -193,7 +194,10 @@ func (c *client) ResolveIssue(ctx context.Context, issueID string) (string, erro
 		return "", err
 	}
 
-	endpoint := fmt.Sprintf("%s/api/0/issues/%s/", baseURL, issueID)
+	endpoint := fmt.Sprintf(
+		"%s/api/0/organizations/%s/issues/%s/",
+		baseURL, url.PathEscape(cfg.Org), issueID,
+	)
 	var w struct {
 		Status string `json:"status"`
 	}
