@@ -164,7 +164,7 @@ export default function ChatClient() {
             <GroupedListItem key={chat.id}>
               <div className="min-w-0 flex-1">
                 <p className="break-words font-medium">
-                  {chat.repoId ? repoName(chat.repoId) : 'Chat'}
+                  {chat.repoId ? repoName(chat.repoId) : 'No repo'}
                 </p>
                 <p className="text-xs text-muted">
                   {harnessLabel(chat.harness)}

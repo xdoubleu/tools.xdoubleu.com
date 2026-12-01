@@ -52,7 +52,7 @@ describe('ChatView', () => {
     actions.attachRepo.mockRejectedValue(new Error('no'))
     const { unmount } = renderView({ state: 'idle', report: '', repoId: '' })
     fireEvent.click(screen.getByRole('button', { name: 'Attach repo' }))
-    await waitFor(() => expect(actions.attachRepo).toHaveBeenCalled())
+    expect(await screen.findByText(/didn't go through/)).toBeInTheDocument()
     unmount()
     renderView({ state: 'idle', report: '', repoId: 'r1' })
     expect(screen.queryByRole('button', { name: 'Attach repo' })).toBeNull()

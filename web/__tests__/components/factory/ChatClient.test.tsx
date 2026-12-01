@@ -88,7 +88,7 @@ describe('ChatClient', () => {
     setup({ chats: [chat({ id: 'c3', repoId: '', harness: 2, state: 'idle' })] })
     mockStart.mockResolvedValue({ id: 'c9' })
     render(<ChatClient />)
-    expect(screen.getByText('Chat')).toBeInTheDocument()
+    expect(screen.getByText('No repo')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Repo'), { target: { value: 'none' } })
     fireEvent.click(screen.getByRole('button', { name: 'Start chat' }))
     await waitFor(() => expect(mockStart).toHaveBeenCalledWith('', 2, 'run1'))

@@ -42,6 +42,7 @@ const mockClient = {
   revokeRunner: vi.fn().mockResolvedValue({}),
   listChats: vi.fn().mockResolvedValue({ chats: [] }),
   startChat: vi.fn().mockResolvedValue({ chat: { id: 'c1' } }),
+  attachChatRepo: vi.fn().mockResolvedValue({ chat: { id: 'c1', repoId: 'r1' } }),
   sendChatMessage: vi.fn().mockResolvedValue({}),
   answerChat: vi.fn().mockResolvedValue({}),
   switchChat: vi.fn().mockResolvedValue({}),
@@ -490,6 +491,14 @@ describe('chats', () => {
       summary: 'Done.'
     })
     expect(mockMutate).toHaveBeenCalledTimes(4)
+  })
+
+  it('attaches a repo to a repo-less chat and refreshes the chats', async () => {
+    mockMutate.mockClear()
+    const { result } = renderHook(() => useChatActions())
+    expect(await result.current.attachRepo('c1', 'r1')).toEqual({ id: 'c1', repoId: 'r1' })
+    expect(mockClient.attachChatRepo).toHaveBeenCalledWith({ id: 'c1', repoId: 'r1' })
+    expect(mockMutate).toHaveBeenCalledWith('/factory/chats')
   })
 
   it('hands a chat off and refreshes the chats and the board', async () => {
