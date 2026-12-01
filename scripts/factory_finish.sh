@@ -31,8 +31,9 @@ cache=$(git rev-parse --absolute-git-dir)/factory-finish-cache
 exec 3>&2 # live progress markers; gate output itself is buffered per group
 started=$SECONDS
 # The sandbox host's file table is shared and occasionally exhausted, failing a
-# gate with a transient error that passes on rerun: retry on that signature only.
-transient='too many open files|could not spawn|posix_spawn|go-build/[0-9a-f]{2}/[^ ]*: no such file'
+# gate with a transient error — a spawn, or a binary that cannot open a shared
+# library — that passes on rerun: retry on those signatures only.
+transient='too many open files|could not spawn|posix_spawn|error while loading shared libraries|go-build/[0-9a-f]{2}/[^ ]*: no such file'
 # Names the biggest fd holders (the file table is system-wide, so a ulimit does not help).
 fd_holders() {
 	awk '{printf "file-nr: open=%s max=%s\n", $1, $3}' /proc/sys/fs/file-nr 2>/dev/null
