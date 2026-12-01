@@ -290,13 +290,19 @@ func commitFile(dir, name, content string) {
 	run("commit", "-m", "work on "+name)
 }
 
+// testTimeLimitMinutes is an ordinary test job's claimed limit: with newEnv's
+// Minute of a second it gives an attempt a 60s budget. A fake agent runs real
+// git in the caller's goroutine, so on a loaded sandbox an attempt can outlast
+// the 1s a scaled minute allows; the timeout tests set their own limit.
+const testTimeLimitMinutes = 60
+
 func newJob() *runner.ClaimedJob {
 	return &runner.ClaimedJob{
 		Routine: "", ChatID: "", LocalBranch: false, RequireReview: false,
 		ID: jobID, TaskID: taskID, RepoID: repoID,
 		RepoOwner: "xdoubleu", RepoName: "tools.xdoubleu.com",
 		DefaultBranch: "main", Prompt: "# Task: Fix it",
-		Branch: branch, TimeLimitMinutes: 1,
+		Branch: branch, TimeLimitMinutes: testTimeLimitMinutes,
 		MCPClientID: "", MCPClientSecret: "", ResumeSessionID: "",
 	}
 }
@@ -476,10 +482,12 @@ func TestFailuresAreReportedWithTheReasonAndWhatTheAgentWrote(t *testing.T) {
 }
 
 func TestAJobPastItsTimeLimitIsStopped(t *testing.T) {
+	job := newJob()
+	job.TimeLimitMinutes = 1
 	env := newEnv(t, func(ctx context.Context, _ runner.SandboxSpec) (int, error) {
 		<-ctx.Done()
 		return 0, ctx.Err()
-	}, newJob())
+	}, job)
 	start := time.Now()
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
