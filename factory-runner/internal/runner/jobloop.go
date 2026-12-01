@@ -261,7 +261,7 @@ func (l *jobLoop) attempts() result {
 		l.note(l.dirs.note)
 	}
 	if l.since != "" || l.dirs.taken {
-		if c := l.syncBase(); c != "" {
+		if _, c := l.syncBase(); c != "" {
 			prompt += c + "\n\n"
 		}
 	}
@@ -647,7 +647,7 @@ func (l *jobLoop) watch(res result, text string) step {
 		if err != nil {
 			l.r.Log.Warn("could not read the pull request", "job", l.job.ID,
 				"error", scrub(err.Error(), l.token))
-		} else if s, over := l.judge(res, text, st); over {
+		} else if s, over := l.judge(&res, text, st); over {
 			return s
 		} else if bare.exceeded(st, l.now(), cmp.Or(l.r.NoCIGrace, DefaultNoCIGrace)) {
 			return l.noCI(res, text)
@@ -695,20 +695,22 @@ func (l *jobLoop) pollEvery(st PullStatus) time.Duration {
 	return cmp.Or(l.r.PollEvery, DefaultPollEvery)
 }
 
-// judge is what a pull request's status means for the job; over says it does.
-func (l *jobLoop) judge(res result, text string, st PullStatus) (step, bool) {
+// judge is what a pull request's status means for the job; over says it does. It
+// takes res by pointer so a conflict the runner resolves itself can update the
+// head the watch compares against.
+func (l *jobLoop) judge(res *result, text string, st PullStatus) (step, bool) {
 	switch {
 	case st.State == PullMerged:
 		res.succeeded, res.outcome = true, text
-		return over(res), true
+		return over(*res), true
 	case st.State == PullClosed:
-		return l.finish(res, "The pull request was closed without merging.", text), true
+		return l.finish(*res, "The pull request was closed without merging.", text), true
 	case res.head != "" && st.HeadSHA != res.head:
-		return over(res), false
+		return over(*res), false
 	case st.Conflict:
 		return l.conflict(res, st)
 	case st.CI != CIFailure:
-		return over(res), false
+		return over(*res), false
 	}
 	names := make([]string, len(st.Failed))
 	var detail strings.Builder
@@ -718,7 +720,7 @@ func (l *jobLoop) judge(res result, text string, st PullStatus) (step, bool) {
 	}
 	joined := strings.Join(names, ", ")
 	res.cause = "ci"
-	return again(res, "CI failed on "+short(joined), "ci:"+joined, st.HeadSHA,
+	return again(*res, "CI failed on "+short(joined), "ci:"+joined, st.HeadSHA,
 		"The pull request "+res.prURL+" is open, but CI failed on "+joined+"."+
 			detail.String()+"\n\nFix it, run those gates yourself where the sandbox "+
 			"allows, commit on the current branch (the runner pushes it to the same "+
@@ -726,26 +728,73 @@ func (l *jobLoop) judge(res result, text string, st PullStatus) (step, bool) {
 			"the pull request merges."), true
 }
 
-// conflict hands a pull request that conflicts with its base back to the agent,
-// once the host has fetched the base into the clone. A failed fetch keeps the
-// watch going: the next poll tries again.
-func (l *jobLoop) conflict(res result, st PullStatus) (step, bool) {
-	err := l.r.Git.FetchBase(l.ctx, l.job.RepoOwner, l.job.RepoName,
-		l.job.DefaultBranch, l.dirs.clone)
-	if err != nil {
-		l.r.Log.Warn("could not fetch the base branch", "job", l.job.ID,
-			"error", scrub(err.Error(), l.token))
-		return over(res), false
-	}
+// conflict handles a pull request that conflicts with its base. A conflict only
+// in committed generated stubs is merged, regenerated and pushed by the runner,
+// so auto-merge can proceed without waking the agent; anything else goes back to
+// the agent with the base fetched into the clone. A failed fetch keeps the watch
+// going: the next poll tries again.
+func (l *jobLoop) conflict(res *result, st PullStatus) (step, bool) {
 	base := l.job.DefaultBranch
+	pushed, advice, env := l.resolveConflict(res, base)
+	if pushed {
+		return over(*res), false
+	}
+	if env != nil {
+		return *env, true
+	}
+	if advice == "" {
+		advice = mergeByHand(base)
+	}
 	res.cause = "conflict"
-	return again(res, "the pull request conflicts with "+base, "conflict:"+st.HeadSHA,
-		st.HeadSHA, "The pull request "+res.prURL+" conflicts with "+base+
-			". The host fetched origin/"+base+" into the clone. Merge origin/"+base+
-			" into the current branch (a merge, not a rebase: the runner pushes a "+
-			"fast-forward), resolve the conflicts, "+generatedAdvice+" "+
-			"Run the gates, commit, and write the outcome "+
-			"again. Your work continues until the pull request merges."), true
+	return again(*res, "the pull request conflicts with "+base,
+		"conflict:"+st.HeadSHA, st.HeadSHA, "The pull request "+res.prURL+
+			" conflicts with "+base+". The host fetched origin/"+base+
+			" into the clone. "+advice+
+			" Your work continues until the pull request merges."), true
+}
+
+// resolveConflict merges the base, runs the gates and, when the merge was made,
+// pushes it. pushed says the watch can go on; env, when set, is the environment
+// fault that ended the job; else advice is what to tell the agent.
+func (l *jobLoop) resolveConflict(res *result, base string) (bool, string, *step) {
+	merged, advice := l.syncBase()
+	if !merged {
+		return false, advice, nil
+	}
+	fb, _ := l.runGates()
+	if l.gateEnv != "" {
+		return false, "", l.environmentEnd(l.gateEnv, *res)
+	}
+	if fb != "" {
+		return false, fb, nil
+	}
+	if head := l.pushMerged(); head != "" {
+		res.head = head
+		l.note("Merged " + base + " and regenerated the generated stubs; " +
+			"the pull request is up to date and CI runs again.")
+		return true, "", nil
+	}
+	return false, "The merge with origin/" + base + " was made and its generated " +
+		"stubs regenerated, but pushing it failed. Push the current branch.", nil
+}
+
+// pushMerged pushes a merge commit the runner made resolving a conflict, so the
+// open pull request picks it up (its address and title stay). It returns the
+// pushed head, or "" when it could not push.
+func (l *jobLoop) pushMerged() string {
+	reviewed, err := l.r.Git.Inspect(l.parent, l.job.RepoOwner, l.job.RepoName,
+		l.job.DefaultBranch, l.job.Branch, l.job.ID, l.dirs.clone, l.since, l.secrets)
+	if err != nil {
+		l.r.Log.Warn("could not review the merged branch", "job", l.job.ID,
+			"error", scrub(err.Error(), l.token))
+		return ""
+	}
+	defer reviewed.Close()
+	if _, why, _ := l.r.publish(l.parent, l.job, reviewed, ""); why != "" {
+		l.r.Log.Warn("could not push the merge", "job", l.job.ID)
+		return ""
+	}
+	return reviewed.Head(l.parent)
 }
 
 // finish ends the job on a pull request that will not merge, keeping its link.

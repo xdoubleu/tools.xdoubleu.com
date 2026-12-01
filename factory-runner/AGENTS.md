@@ -15,7 +15,7 @@ internal/runner/
   jobrunner.go                claim loop, `max_jobs`; prompt; Checks:/Blocked:/Waiting-on:/Already-fixed:
   sessions.go, jobsweep.go    hourly dir sweep
   attemptsession.go           Claude attempts via wardcase
-  jobloop.go, pullstatus.go, gates.go, localci.go, routines.go  attempts until merge; CI verdict; routines
+  jobloop.go, basesync.go, pullstatus.go, gates.go, localci.go, routines.go  attempts until merge; base sync; CI verdict; routines
   gitclone.go, hostcheck.go   clone; host checks (`container` ≥ `vm.ContainerVersion` or jobs are off; `brew pin container`)
   events.go, publish.go       board log lines; push, open the PR
   vm.go, mcp_token.go         the job VM, proxy and harnesses (../wardcase/vm); board token
