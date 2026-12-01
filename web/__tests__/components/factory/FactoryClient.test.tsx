@@ -860,4 +860,57 @@ describe('closing an epic', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close epic' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/Couldn.t close the epic/)
   })
+
+  describe('search', () => {
+    const searchBoard = create(ListTasksResponseSchema, {
+      tasks: [
+        create(TaskSchema, {
+          id: 'T-828',
+          title: 'Alpha',
+          body: 'signed out',
+          status: TaskStatus.BACKLOG
+        }),
+        create(TaskSchema, { id: 'T-9', title: 'Beta', status: TaskStatus.BACKLOG })
+      ]
+    })
+
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+
+    const type = (value: string) => {
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search tasks' }), {
+        target: { value }
+      })
+      act(() => {
+        vi.advanceTimersByTime(400)
+      })
+    }
+
+    it('narrows the board by text and keeps the query in the URL', () => {
+      mockTasks({ data: searchBoard })
+      render(<FactoryClient />)
+      type('signed out')
+      expect(screen.queryByText('Beta')).not.toBeInTheDocument()
+      expect(screen.getByText('Alpha')).toBeInTheDocument()
+      expect(mockReplace).toHaveBeenLastCalledWith('/factory?q=signed+out')
+      expect(screen.queryByTestId('detail')).not.toBeInTheDocument()
+    })
+
+    it('restores the board and the URL when cleared', () => {
+      mockQuery = '?q=beta'
+      mockTasks({ data: searchBoard })
+      render(<FactoryClient />)
+      expect(screen.queryByText('Alpha')).not.toBeInTheDocument()
+      type('')
+      expect(screen.getByText('Alpha')).toBeInTheDocument()
+      expect(mockReplace).toHaveBeenLastCalledWith('/factory')
+    })
+
+    it('opens the task named by an exact id', () => {
+      mockTasks({ data: searchBoard })
+      render(<FactoryClient />)
+      type('t828')
+      expect(screen.getByTestId('detail')).toHaveTextContent('T-828')
+    })
+  })
 })
