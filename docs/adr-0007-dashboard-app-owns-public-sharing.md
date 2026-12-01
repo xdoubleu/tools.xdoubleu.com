@@ -1,6 +1,6 @@
 # ADR-0007: A schema-less `dashboard` app owns the public dashboards and share tokens
 
-- Status: Accepted
+- Status: Superseded by [ADR-0074](adr-0074-books-games-own-stats.md)
 - Issues: #737
 - Affects: `api/apps/dashboard/`, `api/apps/games`, `api/apps/books`, `api/apps/feeds`, `web/app/dashboard/`
 

@@ -1,7 +1,7 @@
 import { create } from '@bufbuild/protobuf'
 import { render, screen } from '@testing-library/react'
 import TodayView from '@/components/today/TodayView'
-import { GetTodayResponseSchema } from '@/lib/gen/dashboard/v1/today_pb'
+import { GetTodayResponseSchema } from '@/lib/gen/home/v1/home_pb'
 
 vi.mock('@/hooks/useToday', () => ({ useToday: vi.fn() }))
 

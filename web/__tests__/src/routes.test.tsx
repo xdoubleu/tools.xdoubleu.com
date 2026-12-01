@@ -7,11 +7,11 @@ describe('routePath', () => {
     ['../app/page.tsx', ''],
     ['../app/feeds/page.tsx', 'feeds'],
     ['../app/books/[id]/read/page.tsx', 'books/:id/read'],
+    ['../app/books/stats/page.tsx', 'books/stats'],
     [
       '../app/books/external/[provider]/[providerId]/page.tsx',
       'books/external/:provider/:providerId'
-    ],
-    ['../app/dashboard/games/[token]/page.tsx', 'dashboard/games/:token']
+    ]
   ])('maps %s to %j', (file, path) => {
     expect(routePath(file)).toBe(path)
   })

@@ -29,6 +29,7 @@ import (
 	"tools.xdoubleu.com/internal/platform/factory"
 	"tools.xdoubleu.com/internal/platform/family"
 	"tools.xdoubleu.com/internal/platform/github"
+	"tools.xdoubleu.com/internal/platform/home"
 	"tools.xdoubleu.com/internal/platform/identity/oauth2as"
 	"tools.xdoubleu.com/internal/platform/jobqueue"
 	"tools.xdoubleu.com/internal/platform/mailer"
@@ -71,8 +72,8 @@ type Application struct {
 	disabledApps                  DisabledApps
 	booksApp                      storageScanRunner
 	feedsApp                      unhealthyFeedLister
+	homeSources                   home.Sources
 	appUsersRepo                  *account.AppUsersRepository
-	profileSharesRepo             *account.ProfileSharesRepository
 	usage                         *observability.UsageRecorder
 	notifications                 *notifications.Service
 	jobRunsRepo                   *platformrepositories.JobRunsRepository
@@ -103,7 +104,6 @@ func (app *Application) accountDeps() *account.Deps {
 		Config:   app.config,
 		AppUsers: app.appUsersRepo,
 		Family:   app.family,
-		Shares:   app.profileSharesRepo,
 	}
 }
 
@@ -564,7 +564,6 @@ func NewApplication(
 		oauth2as:                 nil,
 		family:                   familySvc,
 		appUsersRepo:             appUsersRepo,
-		profileSharesRepo:        account.NewProfileSharesRepository(db),
 		usage:                    observability.NewUsageRecorder(logger, db),
 		notifications:            notificationsSvc,
 		jobRunsRepo:              platformrepositories.NewJobRunsRepository(db),
@@ -592,11 +591,13 @@ func NewApplication(
 	// One tracing wrapper for every app's queries; migrations keep the raw pool.
 	spanDB := postgres.NewSpanDB(db)
 	var feedsApp *feeds.Feeds
-	app.platform, app.apps, app.booksApp, feedsApp = NewApps(
+	var homeSources home.Sources
+	app.platform, app.apps, app.booksApp, feedsApp, homeSources = NewApps(
 		ctx, app.auth, logger, config, spanDB, notificationsSvc, appUsersRepo,
 		familyRepo, authSealer,
 	)
 	app.feedsApp = feedsApp
+	app.homeSources = homeSources
 	app.weeklyDigestJob = newWeeklyDigestJob(
 		feedsApp, notificationsSvc, notificationSettingsRepo,
 	)

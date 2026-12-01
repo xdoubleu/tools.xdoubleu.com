@@ -8,7 +8,7 @@ import { EmptyState, ErrorState } from '@/components/ui/states'
 import { useCurrentHref } from '@/hooks/navigation'
 import { withFrom } from '@/lib/origin'
 import { useToday } from '@/hooks/useToday'
-import type { GetTodayResponse } from '@/lib/gen/dashboard/v1/today_pb'
+import type { GetTodayResponse } from '@/lib/gen/home/v1/home_pb'
 
 const SLOT_LABELS: Record<string, string> = {
   breakfast: 'Breakfast',
