@@ -55,15 +55,15 @@ const (
 	// jobNPMCache is the writable copy npm uses: npm writes to its cache, and both
 	// sources are read-only.
 	jobNPMCache = "/tmp/npmcache"
-	// jobGoBuildCache is the Go build cache on the session disk: on the 4 GB tmpfs
-	// `make lint test` in api fills it.
+	// jobGoBuildCache is the Go build cache; start mounts it VM-local, as every
+	// file on the session virtiofs share holds a host file descriptor.
 	jobGoBuildCache = SandboxSessionDir + "/go-build"
-	// jobGoModCache is the writable module cache, on the session disk for the same
+	// jobGoModCache is the writable module cache, mounted VM-local for the same
 	// reason (about 1.5 GB).
 	jobGoModCache = SandboxSessionDir + "/gomodcache"
 
 	// imageGoDownloadCache and imageNPMCache are baked into the job image
-	// (Containerfile); the root is read-only, so GOMODCACHE lives on the session disk.
+	// (Containerfile); the root is read-only, so GOMODCACHE is VM-local.
 	imageGoDownloadCache = "/opt/gomodcache/cache/download"
 	imageNPMCache        = "/opt/npmcache"
 
@@ -468,6 +468,12 @@ func (s *ContainerSandbox) start(
 		for _, dir := range localBuildDirs(spec.CloneDir) {
 			args = append(args, "--tmpfs", dir)
 		}
+	}
+	// The Go toolchain's caches hold tens of thousands of small files, and the
+	// session dir is a virtiofs share: mount them VM-local, as the npm build
+	// output is. They are per-job, so mounting them here loses no reuse.
+	for _, dir := range []string{jobGoBuildCache, jobGoModCache} {
+		args = append(args, "--tmpfs", dir)
 	}
 	args = append(args, "--entrypoint", "sleep", s.Image, "infinity")
 
