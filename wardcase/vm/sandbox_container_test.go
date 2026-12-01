@@ -502,6 +502,78 @@ func TestStopRunsStopsEachRunsVMAndNamesTheFailures(t *testing.T) {
 	assert.Equal(t, []string{"wardcase-bad"}, failed)
 }
 
+func TestSweepRemovesWardcaseContainersAndNetworksNoSessionOwns(t *testing.T) {
+	exec := newExecScript(func(argv []string) (int, string, error) {
+		switch {
+		case argv[0] == "netstat":
+			return 0, hostRoutes, nil
+		case len(argv) > 1 && argv[1] == "ls":
+			return 0, `[{"configuration":{"name":"wardcase-aaaaaaaa"}},` +
+				`{"configuration":{"name":"other-thing"}}]`, nil
+		case len(argv) > 2 && argv[1] == "network" && argv[2] == "list":
+			return 0, `[{"configuration":{"name":"wardcase-aaaaaaaa"}},` +
+				`{"configuration":{"name":"wardcase-bbbbbbbb"}},` +
+				`{"name":"default"}]`, nil
+		}
+		return 0, "", nil
+	})
+	box := sandboxWith(t, exec)
+
+	removed := box.Sweep(context.Background())
+
+	assert.ElementsMatch(t, []string{"wardcase-aaaaaaaa", "wardcase-bbbbbbbb"}, removed)
+	for _, want := range [][]string{
+		{"container", "kill", "wardcase-aaaaaaaa"},
+		{"container", "delete", "--force", "wardcase-aaaaaaaa"},
+		{"container", "network", "delete", "wardcase-aaaaaaaa"},
+		{"container", "network", "delete", "wardcase-bbbbbbbb"},
+	} {
+		assert.Contains(t, exec.calls, want)
+	}
+	for _, c := range exec.calls {
+		assert.NotContains(t, strings.Join(c, " "), "other-thing")
+		assert.NotContains(t, strings.Join(c, " "), "default")
+	}
+}
+
+func TestSweepSparesAVMsSessionThatIsStillOpen(t *testing.T) {
+	exec := newExecScript(func(argv []string) (int, string, error) {
+		switch {
+		case argv[0] == "netstat":
+			return 0, hostRoutes, nil
+		case len(argv) > 1 && argv[1] == "ls":
+			return 0, `[{"configuration":{"name":"wardcase-0a1b2c3d4e5f"}}]`, nil
+		case len(argv) > 2 && argv[1] == "network" && argv[2] == "list":
+			return 0, `[{"configuration":{"name":"wardcase-0a1b2c3d4e5f"}}]`, nil
+		}
+		return 0, "", nil
+	})
+	box := sandboxWith(t, exec)
+	session, err := box.Open(context.Background(), spec(t, io.Discard))
+	require.NoError(t, err)
+
+	assert.Empty(t, box.Sweep(context.Background()), "a running job's VM is kept")
+
+	session.Close()
+	assert.Equal(t, []string{"wardcase-0a1b2c3d4e5f"},
+		box.Sweep(context.Background()), "once closed it is swept")
+}
+
+func TestSweepReadsANetworkTableWhenJSONIsNotSupported(t *testing.T) {
+	exec := newExecScript(func(argv []string) (int, string, error) {
+		switch {
+		case len(argv) > 1 && argv[1] == "ls":
+			return 1, "unknown flag: --format", nil
+		case len(argv) > 2 && argv[1] == "network" && argv[2] == "list":
+			return 0, "NAME MODE\nwardcase-cccccccc nat\ndefault nat\n", nil
+		}
+		return 0, "", nil
+	})
+	box := sandboxWith(t, exec)
+
+	assert.Equal(t, []string{"wardcase-cccccccc"}, box.Sweep(context.Background()))
+}
+
 func TestBuildOutputDirsOfEachNPMProjectAreVMLocalTmpfs(t *testing.T) {
 	clone := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(clone, "web"), 0o755))
