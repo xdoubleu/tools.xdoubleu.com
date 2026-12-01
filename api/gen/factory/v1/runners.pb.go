@@ -675,7 +675,9 @@ type ClaimedJob struct {
 	RepoId string `protobuf:"bytes,17,opt,name=repo_id,json=repoId,proto3" json:"repo_id,omitempty"`
 	// Set when the task was handed off from a chat on this runner: the branch may
 	// exist only in that chat's clone on this Mac, which the job continues from.
-	LocalBranch   bool `protobuf:"varint,18,opt,name=local_branch,json=localBranch,proto3" json:"local_branch,omitempty"`
+	LocalBranch bool `protobuf:"varint,18,opt,name=local_branch,json=localBranch,proto3" json:"local_branch,omitempty"`
+	// The repo requires a human review: the runner opens the PR without auto-merge.
+	RequireReview bool `protobuf:"varint,19,opt,name=require_review,json=requireReview,proto3" json:"require_review,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -811,6 +813,13 @@ func (x *ClaimedJob) GetRepoId() string {
 func (x *ClaimedJob) GetLocalBranch() bool {
 	if x != nil {
 		return x.LocalBranch
+	}
+	return false
+}
+
+func (x *ClaimedJob) GetRequireReview() bool {
+	if x != nil {
+		return x.RequireReview
 	}
 	return false
 }
@@ -2029,7 +2038,7 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\x11HeartbeatResponse\x12\x1f\n" +
 	"\vqueued_jobs\x18\x01 \x01(\x05R\n" +
 	"queuedJobs\x126\n" +
-	"\x17lingering_pull_requests\x18\x02 \x01(\x05R\x15lingeringPullRequests\"\x93\x04\n" +
+	"\x17lingering_pull_requests\x18\x02 \x01(\x05R\x15lingeringPullRequests\"\xba\x04\n" +
 	"\n" +
 	"ClaimedJob\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
@@ -2048,7 +2057,8 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\aroutine\x18\x0f \x01(\tR\aroutine\x12\x17\n" +
 	"\achat_id\x18\x10 \x01(\tR\x06chatId\x12\x17\n" +
 	"\arepo_id\x18\x11 \x01(\tR\x06repoId\x12!\n" +
-	"\flocal_branch\x18\x12 \x01(\bR\vlocalBranchJ\x04\b\x06\x10\aJ\x04\b\t\x10\n" +
+	"\flocal_branch\x18\x12 \x01(\bR\vlocalBranch\x12%\n" +
+	"\x0erequire_review\x18\x13 \x01(\bR\rrequireReviewJ\x04\b\x06\x10\aJ\x04\b\t\x10\n" +
 	"J\x04\b\x0e\x10\x0fR\aharnessR\x05modelR\x0esetup_commands\"q\n" +
 	"\x0fClaimJobRequest\x12\x19\n" +
 	"\bmax_jobs\x18\x01 \x01(\x05R\amaxJobs\x12-\n" +

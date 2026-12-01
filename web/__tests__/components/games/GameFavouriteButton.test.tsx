@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
 import { GameSchema } from '@/lib/gen/games/v1/games_pb'
+import { isGamesLibraryKey } from '@/lib/swrKeys'
 
 const mockSetGameFavourite = vi.fn()
 const mockMutate = vi.fn()
@@ -50,7 +51,7 @@ describe('GameFavouriteButton', () => {
       expect(mockSetGameFavourite).toHaveBeenCalledWith(42, true)
     })
     expect(mockMutate).toHaveBeenCalledWith('/games/42')
-    expect(mockMutate).toHaveBeenCalledWith('/games')
+    expect(mockMutate).toHaveBeenCalledWith(isGamesLibraryKey)
   })
 
   it('calls SetGameFavourite with false when toggled off', async () => {

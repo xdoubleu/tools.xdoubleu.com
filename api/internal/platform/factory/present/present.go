@@ -167,7 +167,24 @@ func protoTask(t *models.Task, labels map[string]string) *factoryv1.Task {
 		DeployState:       string(t.Deploy),
 		DeployReason:      t.DeployReason,
 		Wait:              protoWait(t.Wait),
+		Signals:           protoSignals(t.Signals),
 	}
+}
+
+// protoSignals maps a task's source event signals for the board.
+func protoSignals(sigs []models.TaskSignal) []*factoryv1.TaskSignal {
+	out := make([]*factoryv1.TaskSignal, len(sigs))
+	for i, s := range sigs {
+		closedAt := ""
+		if s.ClosedAt != nil {
+			closedAt = s.ClosedAt.UTC().Format(time.RFC3339)
+		}
+		out[i] = &factoryv1.TaskSignal{
+			Source: s.Source, ExternalId: s.ExternalID, Url: s.URL,
+			State: s.State, ClosedAt: closedAt, ClosedReason: s.ClosedReason,
+		}
+	}
+	return out
 }
 
 func protoWait(w *models.TaskWait) *factoryv1.TaskWait {

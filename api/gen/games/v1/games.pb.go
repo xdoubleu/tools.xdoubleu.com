@@ -21,6 +21,59 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// PlayMode filters library reads by the user-set co-op flag.
+type PlayMode int32
+
+const (
+	PlayMode_PLAY_MODE_UNSPECIFIED PlayMode = 0
+	PlayMode_PLAY_MODE_ALL         PlayMode = 1
+	PlayMode_PLAY_MODE_SOLO        PlayMode = 2
+	PlayMode_PLAY_MODE_CO_OP       PlayMode = 3
+)
+
+// Enum value maps for PlayMode.
+var (
+	PlayMode_name = map[int32]string{
+		0: "PLAY_MODE_UNSPECIFIED",
+		1: "PLAY_MODE_ALL",
+		2: "PLAY_MODE_SOLO",
+		3: "PLAY_MODE_CO_OP",
+	}
+	PlayMode_value = map[string]int32{
+		"PLAY_MODE_UNSPECIFIED": 0,
+		"PLAY_MODE_ALL":         1,
+		"PLAY_MODE_SOLO":        2,
+		"PLAY_MODE_CO_OP":       3,
+	}
+)
+
+func (x PlayMode) Enum() *PlayMode {
+	p := new(PlayMode)
+	*p = x
+	return p
+}
+
+func (x PlayMode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (PlayMode) Descriptor() protoreflect.EnumDescriptor {
+	return file_games_v1_games_proto_enumTypes[0].Descriptor()
+}
+
+func (PlayMode) Type() protoreflect.EnumType {
+	return &file_games_v1_games_proto_enumTypes[0]
+}
+
+func (x PlayMode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use PlayMode.Descriptor instead.
+func (PlayMode) EnumDescriptor() ([]byte, []int) {
+	return file_games_v1_games_proto_rawDescGZIP(), []int{0}
+}
+
 type Game struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	Id         int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -36,9 +89,13 @@ type Game struct {
 	LastSyncedAt        string `protobuf:"bytes,8,opt,name=last_synced_at,json=lastSyncedAt,proto3" json:"last_synced_at,omitempty"`
 	Favourite           bool   `protobuf:"varint,9,opt,name=favourite,proto3" json:"favourite,omitempty"`
 	// Played only with others; user-set.
-	CoOp          bool `protobuf:"varint,13,opt,name=co_op,json=coOp,proto3" json:"co_op,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	CoOp bool `protobuf:"varint,13,opt,name=co_op,json=coOp,proto3" json:"co_op,omitempty"`
+	// The store's 231x87 capsule and header images. Steam hashes each asset
+	// separately, so these can't be derived from image_url; empty when unknown.
+	SmallCapsuleUrl string `protobuf:"bytes,14,opt,name=small_capsule_url,json=smallCapsuleUrl,proto3" json:"small_capsule_url,omitempty"`
+	HeaderUrl       string `protobuf:"bytes,15,opt,name=header_url,json=headerUrl,proto3" json:"header_url,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Game) Reset() {
@@ -148,6 +205,20 @@ func (x *Game) GetCoOp() bool {
 	return false
 }
 
+func (x *Game) GetSmallCapsuleUrl() string {
+	if x != nil {
+		return x.SmallCapsuleUrl
+	}
+	return ""
+}
+
+func (x *Game) GetHeaderUrl() string {
+	if x != nil {
+		return x.HeaderUrl
+	}
+	return ""
+}
+
 type Achievement struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -246,7 +317,9 @@ type SteamResponse struct {
 	DateEnd      string                 `protobuf:"bytes,10,opt,name=date_end,json=dateEnd,proto3" json:"date_end,omitempty"`
 	// Games Steam no longer lists; absent from the lists above but mostly
 	// still in current_rate and distribution (see in_completion_average).
-	Delisted      []*Game `protobuf:"bytes,11,rep,name=delisted,proto3" json:"delisted,omitempty"`
+	Delisted []*Game `protobuf:"bytes,11,rep,name=delisted,proto3" json:"delisted,omitempty"`
+	// Mean over every averaged game with achievements, not-started ones as 0%.
+	RealRate      string `protobuf:"bytes,12,opt,name=real_rate,json=realRate,proto3" json:"real_rate,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -358,6 +431,13 @@ func (x *SteamResponse) GetDelisted() []*Game {
 	return nil
 }
 
+func (x *SteamResponse) GetRealRate() string {
+	if x != nil {
+		return x.RealRate
+	}
+	return ""
+}
+
 type SteamGameResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Game          *Game                  `protobuf:"bytes,1,opt,name=game,proto3" json:"game,omitempty"`
@@ -463,15 +543,17 @@ func (x *SteamDistributionResponse) GetGames() []*Game {
 }
 
 type RecentGame struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Id             int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name           string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	CompletionRate string                 `protobuf:"bytes,3,opt,name=completion_rate,json=completionRate,proto3" json:"completion_rate,omitempty"`
-	ImageUrl       string                 `protobuf:"bytes,6,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
-	LastPlayedAt   string                 `protobuf:"bytes,7,opt,name=last_played_at,json=lastPlayedAt,proto3" json:"last_played_at,omitempty"`
-	Playtime       int32                  `protobuf:"varint,8,opt,name=playtime,proto3" json:"playtime,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name            string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	CompletionRate  string                 `protobuf:"bytes,3,opt,name=completion_rate,json=completionRate,proto3" json:"completion_rate,omitempty"`
+	ImageUrl        string                 `protobuf:"bytes,6,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
+	LastPlayedAt    string                 `protobuf:"bytes,7,opt,name=last_played_at,json=lastPlayedAt,proto3" json:"last_played_at,omitempty"`
+	Playtime        int32                  `protobuf:"varint,8,opt,name=playtime,proto3" json:"playtime,omitempty"`
+	SmallCapsuleUrl string                 `protobuf:"bytes,9,opt,name=small_capsule_url,json=smallCapsuleUrl,proto3" json:"small_capsule_url,omitempty"`
+	HeaderUrl       string                 `protobuf:"bytes,10,opt,name=header_url,json=headerUrl,proto3" json:"header_url,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *RecentGame) Reset() {
@@ -546,6 +628,20 @@ func (x *RecentGame) GetPlaytime() int32 {
 	return 0
 }
 
+func (x *RecentGame) GetSmallCapsuleUrl() string {
+	if x != nil {
+		return x.SmallCapsuleUrl
+	}
+	return ""
+}
+
+func (x *RecentGame) GetHeaderUrl() string {
+	if x != nil {
+		return x.HeaderUrl
+	}
+	return ""
+}
+
 // Integrations holds the user's external-account settings for the games app.
 type Integrations struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -595,6 +691,7 @@ type GetSteamRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	DateStart     string                 `protobuf:"bytes,1,opt,name=date_start,json=dateStart,proto3" json:"date_start,omitempty"`
 	DateEnd       string                 `protobuf:"bytes,2,opt,name=date_end,json=dateEnd,proto3" json:"date_end,omitempty"`
+	Mode          *PlayMode              `protobuf:"varint,3,opt,name=mode,proto3,enum=games.v1.PlayMode,oneof" json:"mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -641,6 +738,13 @@ func (x *GetSteamRequest) GetDateEnd() string {
 		return x.DateEnd
 	}
 	return ""
+}
+
+func (x *GetSteamRequest) GetMode() PlayMode {
+	if x != nil && x.Mode != nil {
+		return *x.Mode
+	}
+	return PlayMode_PLAY_MODE_UNSPECIFIED
 }
 
 type GetSteamResponse struct {
@@ -778,6 +882,7 @@ func (x *GetSteamGameResponse) GetData() *SteamGameResponse {
 type GetSteamDistributionRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Bucket        int32                  `protobuf:"varint,1,opt,name=bucket,proto3" json:"bucket,omitempty"`
+	Mode          *PlayMode              `protobuf:"varint,2,opt,name=mode,proto3,enum=games.v1.PlayMode,oneof" json:"mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -817,6 +922,13 @@ func (x *GetSteamDistributionRequest) GetBucket() int32 {
 		return x.Bucket
 	}
 	return 0
+}
+
+func (x *GetSteamDistributionRequest) GetMode() PlayMode {
+	if x != nil && x.Mode != nil {
+		return *x.Mode
+	}
+	return PlayMode_PLAY_MODE_UNSPECIFIED
 }
 
 type GetSteamDistributionResponse struct {
@@ -1039,9 +1151,11 @@ type WishlistGame struct {
 	// Steam's rank on the wishlist, 1 first; 0 when unranked.
 	Priority int32 `protobuf:"varint,4,opt,name=priority,proto3" json:"priority,omitempty"`
 	// RFC 3339; empty when Steam gave no date.
-	AddedAt       string `protobuf:"bytes,5,opt,name=added_at,json=addedAt,proto3" json:"added_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	AddedAt         string `protobuf:"bytes,5,opt,name=added_at,json=addedAt,proto3" json:"added_at,omitempty"`
+	SmallCapsuleUrl string `protobuf:"bytes,6,opt,name=small_capsule_url,json=smallCapsuleUrl,proto3" json:"small_capsule_url,omitempty"`
+	HeaderUrl       string `protobuf:"bytes,7,opt,name=header_url,json=headerUrl,proto3" json:"header_url,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *WishlistGame) Reset() {
@@ -1105,6 +1219,20 @@ func (x *WishlistGame) GetPriority() int32 {
 func (x *WishlistGame) GetAddedAt() string {
 	if x != nil {
 		return x.AddedAt
+	}
+	return ""
+}
+
+func (x *WishlistGame) GetSmallCapsuleUrl() string {
+	if x != nil {
+		return x.SmallCapsuleUrl
+	}
+	return ""
+}
+
+func (x *WishlistGame) GetHeaderUrl() string {
+	if x != nil {
+		return x.HeaderUrl
 	}
 	return ""
 }
@@ -1545,7 +1673,7 @@ var File_games_v1_games_proto protoreflect.FileDescriptor
 
 const file_games_v1_games_proto_rawDesc = "" +
 	"\n" +
-	"\x14games/v1/games.proto\x12\bgames.v1\"\xde\x02\n" +
+	"\x14games/v1/games.proto\x12\bgames.v1\"\xa9\x03\n" +
 	"\x04Game\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1f\n" +
@@ -1558,7 +1686,10 @@ const file_games_v1_games_proto_rawDesc = "" +
 	"\timage_url\x18\a \x01(\tR\bimageUrl\x12$\n" +
 	"\x0elast_synced_at\x18\b \x01(\tR\flastSyncedAt\x12\x1c\n" +
 	"\tfavourite\x18\t \x01(\bR\tfavourite\x12\x13\n" +
-	"\x05co_op\x18\r \x01(\bR\x04coOp\"\xdc\x01\n" +
+	"\x05co_op\x18\r \x01(\bR\x04coOp\x12*\n" +
+	"\x11small_capsule_url\x18\x0e \x01(\tR\x0fsmallCapsuleUrl\x12\x1d\n" +
+	"\n" +
+	"header_url\x18\x0f \x01(\tR\theaderUrl\"\xdc\x01\n" +
 	"\vAchievement\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12!\n" +
 	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12 \n" +
@@ -1566,7 +1697,7 @@ const file_games_v1_games_proto_rawDesc = "" +
 	"\bicon_url\x18\x04 \x01(\tR\aiconUrl\x12\x1a\n" +
 	"\bachieved\x18\x05 \x01(\bR\bachieved\x12*\n" +
 	"\x0eglobal_percent\x18\x06 \x01(\x01H\x00R\rglobalPercent\x88\x01\x01B\x11\n" +
-	"\x0f_global_percent\"\xa1\x03\n" +
+	"\x0f_global_percent\"\xbe\x03\n" +
 	"\rSteamResponse\x12/\n" +
 	"\vnot_started\x18\x01 \x03(\v2\x0e.games.v1.GameR\n" +
 	"notStarted\x12/\n" +
@@ -1582,13 +1713,14 @@ const file_games_v1_games_proto_rawDesc = "" +
 	"date_start\x18\t \x01(\tR\tdateStart\x12\x19\n" +
 	"\bdate_end\x18\n" +
 	" \x01(\tR\adateEnd\x12*\n" +
-	"\bdelisted\x18\v \x03(\v2\x0e.games.v1.GameR\bdelisted\"r\n" +
+	"\bdelisted\x18\v \x03(\v2\x0e.games.v1.GameR\bdelisted\x12\x1b\n" +
+	"\treal_rate\x18\f \x01(\tR\brealRate\"r\n" +
 	"\x11SteamGameResponse\x12\"\n" +
 	"\x04game\x18\x01 \x01(\v2\x0e.games.v1.GameR\x04game\x129\n" +
 	"\fachievements\x18\x02 \x03(\v2\x15.games.v1.AchievementR\fachievements\"W\n" +
 	"\x19SteamDistributionResponse\x12\x14\n" +
 	"\x05label\x18\x01 \x01(\tR\x05label\x12$\n" +
-	"\x05games\x18\x02 \x03(\v2\x0e.games.v1.GameR\x05games\"\xe6\x01\n" +
+	"\x05games\x18\x02 \x03(\v2\x0e.games.v1.GameR\x05games\"\xb1\x02\n" +
 	"\n" +
 	"RecentGame\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
@@ -1596,21 +1728,29 @@ const file_games_v1_games_proto_rawDesc = "" +
 	"\x0fcompletion_rate\x18\x03 \x01(\tR\x0ecompletionRate\x12\x1b\n" +
 	"\timage_url\x18\x06 \x01(\tR\bimageUrl\x12$\n" +
 	"\x0elast_played_at\x18\a \x01(\tR\flastPlayedAt\x12\x1a\n" +
-	"\bplaytime\x18\b \x01(\x05R\bplaytimeJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\x0erecent_unlocksR\x10last_unlocked_at\"`\n" +
+	"\bplaytime\x18\b \x01(\x05R\bplaytime\x12*\n" +
+	"\x11small_capsule_url\x18\t \x01(\tR\x0fsmallCapsuleUrl\x12\x1d\n" +
+	"\n" +
+	"header_url\x18\n" +
+	" \x01(\tR\theaderUrlJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\x0erecent_unlocksR\x10last_unlocked_at\"`\n" +
 	"\fIntegrations\x12\"\n" +
-	"\rsteam_user_id\x18\x02 \x01(\tR\vsteamUserIdJ\x04\b\x01\x10\x02J\x04\b\x03\x10\x04R\rsteam_api_keyR\x11hardcover_api_key\"K\n" +
+	"\rsteam_user_id\x18\x02 \x01(\tR\vsteamUserIdJ\x04\b\x01\x10\x02J\x04\b\x03\x10\x04R\rsteam_api_keyR\x11hardcover_api_key\"\x81\x01\n" +
 	"\x0fGetSteamRequest\x12\x1d\n" +
 	"\n" +
 	"date_start\x18\x01 \x01(\tR\tdateStart\x12\x19\n" +
-	"\bdate_end\x18\x02 \x01(\tR\adateEnd\"A\n" +
+	"\bdate_end\x18\x02 \x01(\tR\adateEnd\x12+\n" +
+	"\x04mode\x18\x03 \x01(\x0e2\x12.games.v1.PlayModeH\x00R\x04mode\x88\x01\x01B\a\n" +
+	"\x05_mode\"A\n" +
 	"\x10GetSteamResponse\x12-\n" +
 	"\x05steam\x18\x01 \x01(\v2\x17.games.v1.SteamResponseR\x05steam\".\n" +
 	"\x13GetSteamGameRequest\x12\x17\n" +
 	"\agame_id\x18\x01 \x01(\x05R\x06gameId\"G\n" +
 	"\x14GetSteamGameResponse\x12/\n" +
-	"\x04data\x18\x01 \x01(\v2\x1b.games.v1.SteamGameResponseR\x04data\"5\n" +
+	"\x04data\x18\x01 \x01(\v2\x1b.games.v1.SteamGameResponseR\x04data\"k\n" +
 	"\x1bGetSteamDistributionRequest\x12\x16\n" +
-	"\x06bucket\x18\x01 \x01(\x05R\x06bucket\"W\n" +
+	"\x06bucket\x18\x01 \x01(\x05R\x06bucket\x12+\n" +
+	"\x04mode\x18\x02 \x01(\x0e2\x12.games.v1.PlayModeH\x00R\x04mode\x88\x01\x01B\a\n" +
+	"\x05_mode\"W\n" +
 	"\x1cGetSteamDistributionResponse\x127\n" +
 	"\x04data\x18\x01 \x01(\v2#.games.v1.SteamDistributionResponseR\x04data\"\x1f\n" +
 	"\x1dGetRecentlyActiveGamesRequest\"L\n" +
@@ -1619,13 +1759,16 @@ const file_games_v1_games_proto_rawDesc = "" +
 	"\x17RefreshSteamGameRequest\x12\x17\n" +
 	"\agame_id\x18\x01 \x01(\x05R\x06gameId\"K\n" +
 	"\x18RefreshSteamGameResponse\x12/\n" +
-	"\x04data\x18\x01 \x01(\v2\x1b.games.v1.SteamGameResponseR\x04data\"\x86\x01\n" +
+	"\x04data\x18\x01 \x01(\v2\x1b.games.v1.SteamGameResponseR\x04data\"\xd1\x01\n" +
 	"\fWishlistGame\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1b\n" +
 	"\timage_url\x18\x03 \x01(\tR\bimageUrl\x12\x1a\n" +
 	"\bpriority\x18\x04 \x01(\x05R\bpriority\x12\x19\n" +
-	"\badded_at\x18\x05 \x01(\tR\aaddedAt\"\x14\n" +
+	"\badded_at\x18\x05 \x01(\tR\aaddedAt\x12*\n" +
+	"\x11small_capsule_url\x18\x06 \x01(\tR\x0fsmallCapsuleUrl\x12\x1d\n" +
+	"\n" +
+	"header_url\x18\a \x01(\tR\theaderUrl\"\x14\n" +
 	"\x12GetWishlistRequest\"C\n" +
 	"\x13GetWishlistResponse\x12,\n" +
 	"\x05games\x18\x01 \x03(\v2\x16.games.v1.WishlistGameR\x05games\"\x18\n" +
@@ -1644,7 +1787,12 @@ const file_games_v1_games_proto_rawDesc = "" +
 	"\agame_id\x18\x01 \x01(\x05R\x06gameId\x12\x13\n" +
 	"\x05co_op\x18\x02 \x01(\bR\x04coOp\"9\n" +
 	"\x13SetGameCoOpResponse\x12\"\n" +
-	"\x04game\x18\x01 \x01(\v2\x0e.games.v1.GameR\x04game2\xf5\x06\n" +
+	"\x04game\x18\x01 \x01(\v2\x0e.games.v1.GameR\x04game*a\n" +
+	"\bPlayMode\x12\x19\n" +
+	"\x15PLAY_MODE_UNSPECIFIED\x10\x00\x12\x11\n" +
+	"\rPLAY_MODE_ALL\x10\x01\x12\x12\n" +
+	"\x0ePLAY_MODE_SOLO\x10\x02\x12\x13\n" +
+	"\x0fPLAY_MODE_CO_OP\x10\x032\xf5\x06\n" +
 	"\fGamesService\x12A\n" +
 	"\bGetSteam\x12\x19.games.v1.GetSteamRequest\x1a\x1a.games.v1.GetSteamResponse\x12M\n" +
 	"\fGetSteamGame\x12\x1d.games.v1.GetSteamGameRequest\x1a\x1e.games.v1.GetSteamGameResponse\x12e\n" +
@@ -1669,80 +1817,84 @@ func file_games_v1_games_proto_rawDescGZIP() []byte {
 	return file_games_v1_games_proto_rawDescData
 }
 
+var file_games_v1_games_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_games_v1_games_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_games_v1_games_proto_goTypes = []any{
-	(*Game)(nil),                           // 0: games.v1.Game
-	(*Achievement)(nil),                    // 1: games.v1.Achievement
-	(*SteamResponse)(nil),                  // 2: games.v1.SteamResponse
-	(*SteamGameResponse)(nil),              // 3: games.v1.SteamGameResponse
-	(*SteamDistributionResponse)(nil),      // 4: games.v1.SteamDistributionResponse
-	(*RecentGame)(nil),                     // 5: games.v1.RecentGame
-	(*Integrations)(nil),                   // 6: games.v1.Integrations
-	(*GetSteamRequest)(nil),                // 7: games.v1.GetSteamRequest
-	(*GetSteamResponse)(nil),               // 8: games.v1.GetSteamResponse
-	(*GetSteamGameRequest)(nil),            // 9: games.v1.GetSteamGameRequest
-	(*GetSteamGameResponse)(nil),           // 10: games.v1.GetSteamGameResponse
-	(*GetSteamDistributionRequest)(nil),    // 11: games.v1.GetSteamDistributionRequest
-	(*GetSteamDistributionResponse)(nil),   // 12: games.v1.GetSteamDistributionResponse
-	(*GetRecentlyActiveGamesRequest)(nil),  // 13: games.v1.GetRecentlyActiveGamesRequest
-	(*GetRecentlyActiveGamesResponse)(nil), // 14: games.v1.GetRecentlyActiveGamesResponse
-	(*RefreshSteamGameRequest)(nil),        // 15: games.v1.RefreshSteamGameRequest
-	(*RefreshSteamGameResponse)(nil),       // 16: games.v1.RefreshSteamGameResponse
-	(*WishlistGame)(nil),                   // 17: games.v1.WishlistGame
-	(*GetWishlistRequest)(nil),             // 18: games.v1.GetWishlistRequest
-	(*GetWishlistResponse)(nil),            // 19: games.v1.GetWishlistResponse
-	(*GetIntegrationsRequest)(nil),         // 20: games.v1.GetIntegrationsRequest
-	(*GetIntegrationsResponse)(nil),        // 21: games.v1.GetIntegrationsResponse
-	(*SaveIntegrationsRequest)(nil),        // 22: games.v1.SaveIntegrationsRequest
-	(*SaveIntegrationsResponse)(nil),       // 23: games.v1.SaveIntegrationsResponse
-	(*SetGameFavouriteRequest)(nil),        // 24: games.v1.SetGameFavouriteRequest
-	(*SetGameFavouriteResponse)(nil),       // 25: games.v1.SetGameFavouriteResponse
-	(*SetGameCoOpRequest)(nil),             // 26: games.v1.SetGameCoOpRequest
-	(*SetGameCoOpResponse)(nil),            // 27: games.v1.SetGameCoOpResponse
+	(PlayMode)(0),                          // 0: games.v1.PlayMode
+	(*Game)(nil),                           // 1: games.v1.Game
+	(*Achievement)(nil),                    // 2: games.v1.Achievement
+	(*SteamResponse)(nil),                  // 3: games.v1.SteamResponse
+	(*SteamGameResponse)(nil),              // 4: games.v1.SteamGameResponse
+	(*SteamDistributionResponse)(nil),      // 5: games.v1.SteamDistributionResponse
+	(*RecentGame)(nil),                     // 6: games.v1.RecentGame
+	(*Integrations)(nil),                   // 7: games.v1.Integrations
+	(*GetSteamRequest)(nil),                // 8: games.v1.GetSteamRequest
+	(*GetSteamResponse)(nil),               // 9: games.v1.GetSteamResponse
+	(*GetSteamGameRequest)(nil),            // 10: games.v1.GetSteamGameRequest
+	(*GetSteamGameResponse)(nil),           // 11: games.v1.GetSteamGameResponse
+	(*GetSteamDistributionRequest)(nil),    // 12: games.v1.GetSteamDistributionRequest
+	(*GetSteamDistributionResponse)(nil),   // 13: games.v1.GetSteamDistributionResponse
+	(*GetRecentlyActiveGamesRequest)(nil),  // 14: games.v1.GetRecentlyActiveGamesRequest
+	(*GetRecentlyActiveGamesResponse)(nil), // 15: games.v1.GetRecentlyActiveGamesResponse
+	(*RefreshSteamGameRequest)(nil),        // 16: games.v1.RefreshSteamGameRequest
+	(*RefreshSteamGameResponse)(nil),       // 17: games.v1.RefreshSteamGameResponse
+	(*WishlistGame)(nil),                   // 18: games.v1.WishlistGame
+	(*GetWishlistRequest)(nil),             // 19: games.v1.GetWishlistRequest
+	(*GetWishlistResponse)(nil),            // 20: games.v1.GetWishlistResponse
+	(*GetIntegrationsRequest)(nil),         // 21: games.v1.GetIntegrationsRequest
+	(*GetIntegrationsResponse)(nil),        // 22: games.v1.GetIntegrationsResponse
+	(*SaveIntegrationsRequest)(nil),        // 23: games.v1.SaveIntegrationsRequest
+	(*SaveIntegrationsResponse)(nil),       // 24: games.v1.SaveIntegrationsResponse
+	(*SetGameFavouriteRequest)(nil),        // 25: games.v1.SetGameFavouriteRequest
+	(*SetGameFavouriteResponse)(nil),       // 26: games.v1.SetGameFavouriteResponse
+	(*SetGameCoOpRequest)(nil),             // 27: games.v1.SetGameCoOpRequest
+	(*SetGameCoOpResponse)(nil),            // 28: games.v1.SetGameCoOpResponse
 }
 var file_games_v1_games_proto_depIdxs = []int32{
-	0,  // 0: games.v1.SteamResponse.not_started:type_name -> games.v1.Game
-	0,  // 1: games.v1.SteamResponse.in_progress:type_name -> games.v1.Game
-	0,  // 2: games.v1.SteamResponse.completed:type_name -> games.v1.Game
-	0,  // 3: games.v1.SteamResponse.delisted:type_name -> games.v1.Game
-	0,  // 4: games.v1.SteamGameResponse.game:type_name -> games.v1.Game
-	1,  // 5: games.v1.SteamGameResponse.achievements:type_name -> games.v1.Achievement
-	0,  // 6: games.v1.SteamDistributionResponse.games:type_name -> games.v1.Game
-	2,  // 7: games.v1.GetSteamResponse.steam:type_name -> games.v1.SteamResponse
-	3,  // 8: games.v1.GetSteamGameResponse.data:type_name -> games.v1.SteamGameResponse
-	4,  // 9: games.v1.GetSteamDistributionResponse.data:type_name -> games.v1.SteamDistributionResponse
-	5,  // 10: games.v1.GetRecentlyActiveGamesResponse.games:type_name -> games.v1.RecentGame
-	3,  // 11: games.v1.RefreshSteamGameResponse.data:type_name -> games.v1.SteamGameResponse
-	17, // 12: games.v1.GetWishlistResponse.games:type_name -> games.v1.WishlistGame
-	6,  // 13: games.v1.GetIntegrationsResponse.integrations:type_name -> games.v1.Integrations
-	6,  // 14: games.v1.SaveIntegrationsRequest.integrations:type_name -> games.v1.Integrations
-	0,  // 15: games.v1.SetGameFavouriteResponse.game:type_name -> games.v1.Game
-	0,  // 16: games.v1.SetGameCoOpResponse.game:type_name -> games.v1.Game
-	7,  // 17: games.v1.GamesService.GetSteam:input_type -> games.v1.GetSteamRequest
-	9,  // 18: games.v1.GamesService.GetSteamGame:input_type -> games.v1.GetSteamGameRequest
-	11, // 19: games.v1.GamesService.GetSteamDistribution:input_type -> games.v1.GetSteamDistributionRequest
-	13, // 20: games.v1.GamesService.GetRecentlyActiveGames:input_type -> games.v1.GetRecentlyActiveGamesRequest
-	15, // 21: games.v1.GamesService.RefreshSteamGame:input_type -> games.v1.RefreshSteamGameRequest
-	18, // 22: games.v1.GamesService.GetWishlist:input_type -> games.v1.GetWishlistRequest
-	20, // 23: games.v1.GamesService.GetIntegrations:input_type -> games.v1.GetIntegrationsRequest
-	22, // 24: games.v1.GamesService.SaveIntegrations:input_type -> games.v1.SaveIntegrationsRequest
-	24, // 25: games.v1.GamesService.SetGameFavourite:input_type -> games.v1.SetGameFavouriteRequest
-	26, // 26: games.v1.GamesService.SetGameCoOp:input_type -> games.v1.SetGameCoOpRequest
-	8,  // 27: games.v1.GamesService.GetSteam:output_type -> games.v1.GetSteamResponse
-	10, // 28: games.v1.GamesService.GetSteamGame:output_type -> games.v1.GetSteamGameResponse
-	12, // 29: games.v1.GamesService.GetSteamDistribution:output_type -> games.v1.GetSteamDistributionResponse
-	14, // 30: games.v1.GamesService.GetRecentlyActiveGames:output_type -> games.v1.GetRecentlyActiveGamesResponse
-	16, // 31: games.v1.GamesService.RefreshSteamGame:output_type -> games.v1.RefreshSteamGameResponse
-	19, // 32: games.v1.GamesService.GetWishlist:output_type -> games.v1.GetWishlistResponse
-	21, // 33: games.v1.GamesService.GetIntegrations:output_type -> games.v1.GetIntegrationsResponse
-	23, // 34: games.v1.GamesService.SaveIntegrations:output_type -> games.v1.SaveIntegrationsResponse
-	25, // 35: games.v1.GamesService.SetGameFavourite:output_type -> games.v1.SetGameFavouriteResponse
-	27, // 36: games.v1.GamesService.SetGameCoOp:output_type -> games.v1.SetGameCoOpResponse
-	27, // [27:37] is the sub-list for method output_type
-	17, // [17:27] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	1,  // 0: games.v1.SteamResponse.not_started:type_name -> games.v1.Game
+	1,  // 1: games.v1.SteamResponse.in_progress:type_name -> games.v1.Game
+	1,  // 2: games.v1.SteamResponse.completed:type_name -> games.v1.Game
+	1,  // 3: games.v1.SteamResponse.delisted:type_name -> games.v1.Game
+	1,  // 4: games.v1.SteamGameResponse.game:type_name -> games.v1.Game
+	2,  // 5: games.v1.SteamGameResponse.achievements:type_name -> games.v1.Achievement
+	1,  // 6: games.v1.SteamDistributionResponse.games:type_name -> games.v1.Game
+	0,  // 7: games.v1.GetSteamRequest.mode:type_name -> games.v1.PlayMode
+	3,  // 8: games.v1.GetSteamResponse.steam:type_name -> games.v1.SteamResponse
+	4,  // 9: games.v1.GetSteamGameResponse.data:type_name -> games.v1.SteamGameResponse
+	0,  // 10: games.v1.GetSteamDistributionRequest.mode:type_name -> games.v1.PlayMode
+	5,  // 11: games.v1.GetSteamDistributionResponse.data:type_name -> games.v1.SteamDistributionResponse
+	6,  // 12: games.v1.GetRecentlyActiveGamesResponse.games:type_name -> games.v1.RecentGame
+	4,  // 13: games.v1.RefreshSteamGameResponse.data:type_name -> games.v1.SteamGameResponse
+	18, // 14: games.v1.GetWishlistResponse.games:type_name -> games.v1.WishlistGame
+	7,  // 15: games.v1.GetIntegrationsResponse.integrations:type_name -> games.v1.Integrations
+	7,  // 16: games.v1.SaveIntegrationsRequest.integrations:type_name -> games.v1.Integrations
+	1,  // 17: games.v1.SetGameFavouriteResponse.game:type_name -> games.v1.Game
+	1,  // 18: games.v1.SetGameCoOpResponse.game:type_name -> games.v1.Game
+	8,  // 19: games.v1.GamesService.GetSteam:input_type -> games.v1.GetSteamRequest
+	10, // 20: games.v1.GamesService.GetSteamGame:input_type -> games.v1.GetSteamGameRequest
+	12, // 21: games.v1.GamesService.GetSteamDistribution:input_type -> games.v1.GetSteamDistributionRequest
+	14, // 22: games.v1.GamesService.GetRecentlyActiveGames:input_type -> games.v1.GetRecentlyActiveGamesRequest
+	16, // 23: games.v1.GamesService.RefreshSteamGame:input_type -> games.v1.RefreshSteamGameRequest
+	19, // 24: games.v1.GamesService.GetWishlist:input_type -> games.v1.GetWishlistRequest
+	21, // 25: games.v1.GamesService.GetIntegrations:input_type -> games.v1.GetIntegrationsRequest
+	23, // 26: games.v1.GamesService.SaveIntegrations:input_type -> games.v1.SaveIntegrationsRequest
+	25, // 27: games.v1.GamesService.SetGameFavourite:input_type -> games.v1.SetGameFavouriteRequest
+	27, // 28: games.v1.GamesService.SetGameCoOp:input_type -> games.v1.SetGameCoOpRequest
+	9,  // 29: games.v1.GamesService.GetSteam:output_type -> games.v1.GetSteamResponse
+	11, // 30: games.v1.GamesService.GetSteamGame:output_type -> games.v1.GetSteamGameResponse
+	13, // 31: games.v1.GamesService.GetSteamDistribution:output_type -> games.v1.GetSteamDistributionResponse
+	15, // 32: games.v1.GamesService.GetRecentlyActiveGames:output_type -> games.v1.GetRecentlyActiveGamesResponse
+	17, // 33: games.v1.GamesService.RefreshSteamGame:output_type -> games.v1.RefreshSteamGameResponse
+	20, // 34: games.v1.GamesService.GetWishlist:output_type -> games.v1.GetWishlistResponse
+	22, // 35: games.v1.GamesService.GetIntegrations:output_type -> games.v1.GetIntegrationsResponse
+	24, // 36: games.v1.GamesService.SaveIntegrations:output_type -> games.v1.SaveIntegrationsResponse
+	26, // 37: games.v1.GamesService.SetGameFavourite:output_type -> games.v1.SetGameFavouriteResponse
+	28, // 38: games.v1.GamesService.SetGameCoOp:output_type -> games.v1.SetGameCoOpResponse
+	29, // [29:39] is the sub-list for method output_type
+	19, // [19:29] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_games_v1_games_proto_init() }
@@ -1751,18 +1903,21 @@ func file_games_v1_games_proto_init() {
 		return
 	}
 	file_games_v1_games_proto_msgTypes[1].OneofWrappers = []any{}
+	file_games_v1_games_proto_msgTypes[7].OneofWrappers = []any{}
+	file_games_v1_games_proto_msgTypes[11].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_games_v1_games_proto_rawDesc), len(file_games_v1_games_proto_rawDesc)),
-			NumEnums:      0,
+			NumEnums:      1,
 			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_games_v1_games_proto_goTypes,
 		DependencyIndexes: file_games_v1_games_proto_depIdxs,
+		EnumInfos:         file_games_v1_games_proto_enumTypes,
 		MessageInfos:      file_games_v1_games_proto_msgTypes,
 	}.Build()
 	File_games_v1_games_proto = out.File

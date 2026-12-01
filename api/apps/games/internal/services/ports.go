@@ -11,7 +11,15 @@ import (
 // SteamStore is the storage the Steam service needs.
 type SteamStore interface {
 	GetAllGames(ctx context.Context, userID string) ([]models.Game, error)
-	GetAveragedGames(ctx context.Context, userID string) ([]models.Game, error)
+	GetAveragedGames(
+		ctx context.Context,
+		userID string,
+		mode models.PlayMode,
+	) ([]models.Game, error)
+	GetAveragedGamesWithAchievements(
+		ctx context.Context,
+		userID string,
+	) ([]models.Game, error)
 	GetDelisted(ctx context.Context, userID string) ([]models.Game, error)
 	GetBacklog(ctx context.Context, userID string) ([]models.Game, error)
 	GetInProgress(ctx context.Context, userID string) ([]models.Game, error)

@@ -54,6 +54,8 @@ A cover, poster or artwork thumbnail that keeps its box, with a muted-initials f
 | `size` | `keyof typeof SIZES` | yes | sm/md/lg are 2:3 covers and posters; square is 64px; wide is 16:9. |
 | `initials` | `1 \| 2` |  | Words the fallback takes an initial from. |
 | `alt` | `string` |  | Empty by default: a caption beside the artwork usually names it. |
+| `srcSet` | `string` |  | Smaller variants of `src`, tried before it (`url 231w, …`). |
+| `eager` | `boolean` |  | Above the fold: load now at high priority instead of lazily. |
 | `className` | `string` |  |  |
 
 ### `badge.tsx`
@@ -155,6 +157,11 @@ Disclosure section with a chevron trigger and its own open state.
 #### `CollectionGrid`
 
 The responsive grid of a collection's `ItemCard`s: one column on phones, two, then three.
+
+| Prop | Type | Required | Notes |
+|---|---|---|---|
+| `children` | `ReactNode` | yes |  |
+| `columns` | `keyof typeof COLUMNS` |  | Widest column count; `1` for a collection in a narrow column. |
 
 ### `collection-toolbar.tsx`
 
@@ -764,4 +771,17 @@ The search-and-filter row between `PageHeader` and a list; every list page uses 
 | `trailing` | `ReactNode` |  | Right-aligned trailing slot: a result count or a view toggle. |
 | `'aria-label'` | `string` |  | Names the toolbar for screen readers, e.g. "Filter books". |
 | `className` | `string` |  |  |
+
+### `undo-toast.tsx`
+
+#### `UndoToast`
+
+Floating "done · Undo" confirmation above the tab bar. Announced politely; dismisses itself after `duration`.
+
+| Prop | Type | Required | Notes |
+|---|---|---|---|
+| `message` | `string` | yes |  |
+| `onUndo` | `() => void` | yes |  |
+| `onDismiss` | `() => void` | yes |  |
+| `duration` | `number` |  | Milliseconds before it dismisses itself. |
 

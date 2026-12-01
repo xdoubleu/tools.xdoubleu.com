@@ -50,6 +50,13 @@ describe('ShowFavourites', () => {
     expect(screen.queryByText(/Loading favourites/)).not.toBeInTheDocument()
   })
 
+  it('lays the favourites out in one column when told to', () => {
+    mockFavourites({ data: list })
+    const { container } = render(<ShowFavourites columns={1} />)
+    expect(container.querySelector('.grid')).toHaveClass('grid-cols-1')
+    expect(container.querySelector('.grid')).not.toHaveClass('sm:grid-cols-2')
+  })
+
   const confirmRemove = () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0])
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }))

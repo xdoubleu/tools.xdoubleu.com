@@ -15,6 +15,10 @@ vi.mock('@/hooks/useFactory', () => ({
     stop: mockStop
   }))
 }))
+vi.mock('@/components/factory/TaskChats', () => ({
+  __esModule: true,
+  default: () => <div data-testid="task-chats" />
+}))
 vi.mock('@/components/factory/JobLog', () => ({
   __esModule: true,
   default: ({ jobId, active }: { jobId: string; active: boolean }) => (
@@ -42,6 +46,7 @@ import {
   JobStatus,
   TaskPriority,
   TaskSchema,
+  TaskSignalSchema,
   TaskStatus
 } from '@/lib/gen/factory/v1/factory_pb'
 
@@ -80,6 +85,13 @@ describe('TaskDetail', () => {
     expect(screen.getByText('Steps to reproduce')).toBeInTheDocument()
     expect(screen.getByText('bug')).toBeInTheDocument()
     expect(screen.getByText('On it')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Source events')).not.toBeInTheDocument()
+  })
+
+  it('shows the task chats section', () => {
+    mockTask({ data: detail })
+    render(<TaskDetail id="t-1" onClose={vi.fn()} />)
+    expect(screen.getByTestId('task-chats')).toBeInTheDocument()
   })
 
   it('shows whether the merged change is live', () => {
@@ -94,6 +106,39 @@ describe('TaskDetail', () => {
     })
     rerender(<TaskDetail id="t-1" onClose={vi.fn()} />)
     expect(screen.getByTestId('deploy-badge')).toHaveTextContent('Deployed')
+  })
+
+  it("shows a task's source events and whether they are open", () => {
+    mockTask({
+      data: create(GetTaskResponseSchema, {
+        task: create(TaskSchema, {
+          id: 't-1',
+          title: 'Fix login',
+          signals: [
+            create(TaskSignalSchema, {
+              source: 'sentry',
+              externalId: '4501',
+              url: 'https://xdoubleu.sentry.io/issues/4501/',
+              state: 'open'
+            }),
+            create(TaskSignalSchema, {
+              source: 'dependabot',
+              externalId: 'xdoubleu/tools.xdoubleu.com#7',
+              state: 'closed'
+            })
+          ]
+        })
+      })
+    })
+    render(<TaskDetail id="t-1" onClose={vi.fn()} />)
+    const states = screen.getAllByTestId('signal-state')
+    expect(states[0]).toHaveTextContent('Source open')
+    expect(states[1]).toHaveTextContent('Source closed')
+    expect(screen.getByRole('link', { name: 'sentry 4501' })).toHaveAttribute(
+      'href',
+      'https://xdoubleu.sentry.io/issues/4501/'
+    )
+    expect(screen.getByText('dependabot xdoubleu/tools.xdoubleu.com#7')).toBeInTheDocument()
   })
 
   it('shows the task id and copies it', async () => {

@@ -68,7 +68,14 @@ export default defineConfig(({ mode }) => {
         org: process.env.SENTRY_ORG,
         project: process.env.SENTRY_PROJECT,
         authToken: sentryToken,
-        release: { name: process.env.RELEASE || 'dev' },
+        release: {
+          name: process.env.RELEASE || 'dev',
+          // Links commits so `Fixes <SHORT-ID>` in a commit resolves the
+          // issue; needs the Sentry GitHub integration (adr-0004).
+          setCommits: { auto: true, ignoreMissing: true, ignoreEmpty: true }
+        },
+        // A commit-association failure must not fail the image build.
+        errorHandler: (err) => console.warn(`sentry: ${err.message}`),
         sourcemaps: { filesToDeleteAfterUpload: ['dist/**/*.map'] },
         // Without a token the plugin skips the source-map upload.
         disable: !sentryToken,
@@ -93,6 +100,9 @@ export default defineConfig(({ mode }) => {
       include: ['__tests__/**/*.test.{ts,tsx}'],
       coverage: {
         provider: 'v8',
+        // The reports directory can be a mount (VM-local build dirs), which
+        // vitest's default clean cannot remove.
+        clean: false,
         include: [
           'components/**/*.{ts,tsx}',
           'lib/**/*.{ts,tsx}',

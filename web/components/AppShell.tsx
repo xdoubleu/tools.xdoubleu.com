@@ -14,7 +14,7 @@ import { usePathname, useRouter, useSearchParams } from '@/hooks/navigation'
 import { useCurrentUser } from '@/hooks/useAuth'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { cn } from '@/lib/cn'
-import { isSharedDashboard, signInRedirect } from '@/lib/signIn'
+import { isSharedPage, signInRedirect } from '@/lib/signIn'
 
 // Sends a visitor without a session to sign-in, returning here after. The page
 // isn't rendered meanwhile, so it can't flash its "Failed to load" state.
@@ -57,7 +57,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     currentUser !== undefined &&
     (currentUser.role === 'admin' || currentUser.appAccess.includes('books'))
 
-  const signedIn = currentUser !== undefined && !isSharedDashboard(pathname)
+  const signedIn = currentUser !== undefined && !isSharedPage(pathname)
 
   return (
     <>

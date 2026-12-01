@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"connectrpc.com/connect/v2"
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -39,6 +40,22 @@ func TestQuickAdd_CreatesProjectLabelsAndFields(t *testing.T) {
 	assert.Len(t, projects.Projects, 1)
 }
 
+func TestQuickAdd_ClientIDIsIdempotent(t *testing.T) {
+	c := newClient(t)
+	ctx := t.Context()
+	id := uuid.NewString()
+
+	first, err := c.QuickAdd(ctx, &todosv1.QuickAddRequest{Id: id, Text: "Buy milk"})
+	require.NoError(t, err)
+	second, err := c.QuickAdd(ctx, &todosv1.QuickAddRequest{Id: id, Text: "Buy milk"})
+	require.NoError(t, err)
+	assert.Equal(t, first.Task.Id, second.Task.Id)
+
+	list, err := c.ListTasks(ctx, &todosv1.ListTasksRequest{})
+	require.NoError(t, err)
+	assert.Len(t, list.Tasks, 1)
+}
+
 func TestQuickAdd_Invalid(t *testing.T) {
 	c := newClient(t)
 	ctx := t.Context()
@@ -46,6 +63,8 @@ func TestQuickAdd_Invalid(t *testing.T) {
 	_, err := c.QuickAdd(ctx, &todosv1.QuickAddRequest{Text: "#inbox @x p1"})
 	requireCode(t, err, connect.CodeInvalidArgument)
 	_, err = c.QuickAdd(ctx, &todosv1.QuickAddRequest{Text: "x", Today: "soon"})
+	requireCode(t, err, connect.CodeInvalidArgument)
+	_, err = c.QuickAdd(ctx, &todosv1.QuickAddRequest{Text: "x", Id: "nope"})
 	requireCode(t, err, connect.CodeInvalidArgument)
 
 	// Nothing was created for the rejected text.

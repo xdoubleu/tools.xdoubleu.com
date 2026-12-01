@@ -121,10 +121,11 @@ func (s *TodosService) day(today time.Time) time.Time {
 }
 
 // QuickAdd creates a task from input. Unknown #project and @label names are
-// created.
+// created. A valid id makes a replayed add idempotent.
 func (s *TodosService) QuickAdd(
 	ctx context.Context,
 	userID string,
+	id uuid.NullUUID,
 	input string,
 	today time.Time,
 ) (models.Task, error) {
@@ -158,7 +159,7 @@ func (s *TodosService) QuickAdd(
 		}
 		in.LabelIDs = ids
 	}
-	return s.CreateTask(ctx, userID, uuid.NullUUID{UUID: uuid.Nil, Valid: false}, in)
+	return s.CreateTask(ctx, userID, id, in)
 }
 
 func (s *TodosService) projectByName(

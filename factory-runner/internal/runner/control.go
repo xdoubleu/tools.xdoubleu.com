@@ -24,7 +24,7 @@ type Status struct {
 	LastHeartbeat time.Time
 	// Update is the outcome of the latest self-update check, empty before the first.
 	Update string
-	// Mode is the config mode ("claude" or "off"); empty when unknown.
+	// Mode is the config mode ("claude", "opencode" or "off"); empty when unknown.
 	Mode string
 	// Draining is true while a newer release waits for running jobs to end.
 	Draining bool

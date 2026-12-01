@@ -65,6 +65,8 @@ func (repo *SteamRepository) queryGames(
 			&game.Contribution,
 			&game.Playtime,
 			&game.ImageURL,
+			&game.SmallCapsuleURL,
+			&game.HeaderURL,
 			&game.LastSyncedAt,
 			&game.Favourite,
 			&game.CoOp,
@@ -93,8 +95,8 @@ func (repo *SteamRepository) GetAllGames(
 ) ([]models.Game, error) {
 	query := `
 		SELECT id, name, is_delisted, in_completion_average, completion_rate,
-		       contribution, playtime_forever, image_url, last_synced_at,
-		       favourite, co_op, last_played
+		       contribution, playtime_forever, image_url, small_capsule_url,
+		       header_url, last_synced_at, favourite, co_op, last_played
 		FROM games.steam_games
 		WHERE user_id = $1
 	`
@@ -104,18 +106,44 @@ func (repo *SteamRepository) GetAllGames(
 
 // GetAveragedGames returns the games in the library-wide averages; the
 // distribution chart and headline rate must both use it
-// (docs/adr-0018-completion-average-population.md).
+// (docs/adr-0018-completion-average-population.md). mode nil-matches every
+// game, otherwise it keeps only games whose co_op flag agrees.
 func (repo *SteamRepository) GetAveragedGames(
+	ctx context.Context,
+	userID string,
+	mode models.PlayMode,
+) ([]models.Game, error) {
+	query := `
+		SELECT id, name, is_delisted, in_completion_average, completion_rate,
+		       contribution, playtime_forever, image_url, small_capsule_url,
+		       header_url, last_synced_at, favourite, co_op, last_played
+		FROM games.steam_games
+		WHERE user_id = $1
+		    AND in_completion_average = true
+		    AND ($2::boolean IS NULL OR co_op = $2)
+	`
+
+	return repo.queryGames(ctx, query, userID, mode.CoOpFilter())
+}
+
+// GetAveragedGamesWithAchievements is GetAveragedGames limited to games that
+// have achievements, so not-started ones count as 0% in the real rate.
+func (repo *SteamRepository) GetAveragedGamesWithAchievements(
 	ctx context.Context,
 	userID string,
 ) ([]models.Game, error) {
 	query := `
-		SELECT id, name, is_delisted, in_completion_average, completion_rate,
-		       contribution, playtime_forever, image_url, last_synced_at,
-		       favourite, co_op, last_played
-		FROM games.steam_games
-		WHERE user_id = $1
-		    AND in_completion_average = true
+		SELECT sg.id, sg.name, sg.is_delisted, sg.in_completion_average,
+		       sg.completion_rate, sg.contribution, sg.playtime_forever,
+		       sg.image_url, sg.small_capsule_url, sg.header_url,
+		       sg.last_synced_at, sg.favourite, sg.co_op, sg.last_played
+		FROM games.steam_games sg
+		WHERE sg.user_id = $1
+		    AND sg.in_completion_average = true
+		    AND EXISTS (
+		        SELECT 1 FROM games.steam_achievements sa
+		        WHERE sa.game_id = sg.id AND sa.user_id = $1
+		    )
 	`
 
 	return repo.queryGames(ctx, query, userID)
@@ -130,8 +158,8 @@ func (repo *SteamRepository) GetDelisted(
 ) ([]models.Game, error) {
 	query := `
 		SELECT id, name, is_delisted, in_completion_average, completion_rate,
-		       contribution, playtime_forever, image_url, last_synced_at,
-		       favourite, co_op, last_played
+		       contribution, playtime_forever, image_url, small_capsule_url,
+		       header_url, last_synced_at, favourite, co_op, last_played
 		FROM games.steam_games
 		WHERE user_id = $1
 		    AND is_delisted = true
@@ -148,7 +176,8 @@ func (repo *SteamRepository) GetBacklog(
 	query := `
 		SELECT sg.id, sg.name, sg.is_delisted, sg.in_completion_average,
 		       sg.completion_rate, sg.contribution, sg.playtime_forever,
-		       sg.image_url, sg.last_synced_at, sg.favourite, sg.co_op, sg.last_played
+		       sg.image_url, sg.small_capsule_url, sg.header_url,
+		       sg.last_synced_at, sg.favourite, sg.co_op, sg.last_played
 		FROM games.steam_games sg
 		WHERE sg.user_id = $1
 		    AND CAST(sg.completion_rate AS FLOAT) = 0
@@ -170,7 +199,8 @@ func (repo *SteamRepository) GetInProgress(
 	query := `
 		SELECT sg.id, sg.name, sg.is_delisted, sg.in_completion_average,
 		       sg.completion_rate, sg.contribution, sg.playtime_forever,
-		       sg.image_url, sg.last_synced_at, sg.favourite, sg.co_op, sg.last_played
+		       sg.image_url, sg.small_capsule_url, sg.header_url,
+		       sg.last_synced_at, sg.favourite, sg.co_op, sg.last_played
 		FROM games.steam_games sg
 		WHERE sg.user_id = $1
 		    AND CAST(sg.completion_rate AS FLOAT) > 0
@@ -193,7 +223,8 @@ func (repo *SteamRepository) GetCompleted(
 	query := `
 		SELECT sg.id, sg.name, sg.is_delisted, sg.in_completion_average,
 		       sg.completion_rate, sg.contribution, sg.playtime_forever,
-		       sg.image_url, sg.last_synced_at, sg.favourite, sg.co_op, sg.last_played
+		       sg.image_url, sg.small_capsule_url, sg.header_url,
+		       sg.last_synced_at, sg.favourite, sg.co_op, sg.last_played
 		FROM games.steam_games sg
 		WHERE sg.user_id = $1
 		    AND sg.is_delisted = false
@@ -215,7 +246,8 @@ func (repo *SteamRepository) GetRecentlyActiveGames(
 	limit int,
 ) ([]models.RecentGame, error) {
 	query := `
-		SELECT id, name, completion_rate, image_url, playtime_forever, last_played
+		SELECT id, name, completion_rate, image_url, small_capsule_url,
+		       header_url, playtime_forever, last_played
 		FROM games.steam_games
 		WHERE user_id = $1
 		    AND last_played IS NOT NULL
@@ -239,6 +271,8 @@ func (repo *SteamRepository) GetRecentlyActiveGames(
 			&game.Name,
 			&game.CompletionRate,
 			&game.ImageURL,
+			&game.SmallCapsuleURL,
+			&game.HeaderURL,
 			&game.Playtime,
 			&game.LastPlayed,
 		)
@@ -272,13 +306,14 @@ func (repo *SteamRepository) UpsertGames(
 		INSERT INTO games.steam_games
 		    (id, user_id, name, is_delisted, in_completion_average,
 		     completion_rate, contribution, playtime_forever, image_url,
-		     last_synced_at, last_played)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now(), $10)
+		     small_capsule_url, header_url, last_synced_at, last_played)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now(), $12)
 		ON CONFLICT (id, user_id)
 		DO UPDATE SET name = $3, is_delisted = $4, in_completion_average = $5,
 		              completion_rate = $6, contribution = $7,
 		              playtime_forever = $8, image_url = $9,
-		              last_synced_at = now(), last_played = $10
+		              small_capsule_url = $10, header_url = $11,
+		              last_synced_at = now(), last_played = $12
 	`
 
 	//nolint:exhaustruct //fields are optional
@@ -295,6 +330,8 @@ func (repo *SteamRepository) UpsertGames(
 			game.Contribution,
 			game.Playtime,
 			game.ImageURL,
+			game.SmallCapsuleURL,
+			game.HeaderURL,
 			game.LastPlayed,
 		)
 	}
@@ -423,8 +460,8 @@ func (repo *SteamRepository) GetGameByID(
 ) (*models.Game, error) {
 	query := `
 		SELECT id, name, is_delisted, in_completion_average, completion_rate,
-		       contribution, playtime_forever, image_url, last_synced_at,
-		       favourite, co_op, last_played
+		       contribution, playtime_forever, image_url, small_capsule_url,
+		       header_url, last_synced_at, favourite, co_op, last_played
 		FROM games.steam_games
 		WHERE id = $1 AND user_id = $2
 	`
@@ -439,6 +476,8 @@ func (repo *SteamRepository) GetGameByID(
 		&game.Contribution,
 		&game.Playtime,
 		&game.ImageURL,
+		&game.SmallCapsuleURL,
+		&game.HeaderURL,
 		&game.LastSyncedAt,
 		&game.Favourite,
 		&game.CoOp,

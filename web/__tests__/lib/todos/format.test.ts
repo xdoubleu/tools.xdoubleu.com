@@ -1,4 +1,11 @@
-import { dueLabel, priorityShortcut, splitQuickAdd } from '@/lib/todos/format'
+import {
+  SWIPE_THRESHOLD,
+  addDays,
+  dueLabel,
+  priorityShortcut,
+  splitQuickAdd,
+  swipeAction
+} from '@/lib/todos/format'
 import { localToday } from '@/lib/dates'
 
 describe('todos format', () => {
@@ -32,5 +39,19 @@ describe('todos format', () => {
 
   it('formats the local day', () => {
     expect(localToday(new Date(2026, 0, 5))).toBe('2026-01-05')
+  })
+})
+
+describe('swipe helpers', () => {
+  it('adds days across month ends', () => {
+    expect(addDays('2030-01-31', 1)).toBe('2030-02-01')
+    expect(addDays('2030-03-01', -1)).toBe('2030-02-28')
+  })
+
+  it('maps travel to an action at the threshold', () => {
+    expect(swipeAction(SWIPE_THRESHOLD)).toBe('complete')
+    expect(swipeAction(-SWIPE_THRESHOLD)).toBe('reschedule')
+    expect(swipeAction(SWIPE_THRESHOLD - 1)).toBeNull()
+    expect(swipeAction(-SWIPE_THRESHOLD + 1)).toBeNull()
   })
 })

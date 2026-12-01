@@ -137,6 +137,7 @@ func (s *JobService) giveUpLingering(
 	key := lingeringAlertKey(p)
 	existing, err := s.tasks.Find(ctx, models.TaskFilter{
 		Query: key, Status: "", RepoID: nil, Label: routineFoundLabel,
+		Signal: "",
 	})
 	if err != nil || len(existing) > 0 {
 		return err
@@ -168,6 +169,7 @@ func newLingeringTask(
 		PRURL: "", PRState: "", PRCI: "", PRReview: "", PRMergeable: "",
 		PickupApproved: false, PickupBlocked: "", MergeSHA: "", Deploy: "",
 		DeployReason: "", Wait: nil,
+		Signals: nil,
 	}
 }
 

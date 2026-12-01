@@ -30,6 +30,17 @@ func TestOpenCodeRunsHeadlessOnOpenRouterWithTheModelAsAParameter(t *testing.T) 
 	assert.NotContains(t, again[2], "ses_abc123", "the session id is a parameter too")
 }
 
+func TestValidModelAcceptsOpenRouterLatestAliases(t *testing.T) {
+	for _, model := range []string{
+		"vendor/model", "vendor/model:free", "~deepseek/deepseek-flash-latest",
+	} {
+		assert.True(t, vm.ValidModel(model), model)
+	}
+	for _, model := range []string{"", "~", "~/model", "vendor/", "no slash"} {
+		assert.False(t, vm.ValidModel(model), model)
+	}
+}
+
 func TestOpenCodeKeepsItsSessionsInThePerTaskDirectoryWithoutTheRealKey(t *testing.T) {
 	env := vm.OpenCode{Model: "a/b", Provider: ""}.SessionEnv("/session")
 	assert.Equal(t, "/session", env["XDG_DATA_HOME"])

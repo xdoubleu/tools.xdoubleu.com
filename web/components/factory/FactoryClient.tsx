@@ -1,5 +1,5 @@
 import AppSections from '@/components/AppSections'
-import { useEffect, useState, type DragEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { usePathname, useRouter, useSearchParams } from '@/hooks/navigation'
 import {
   activeRunner,
@@ -10,7 +10,9 @@ import {
   epicParent,
   epicProgress,
   filterByLabels,
+  filterByQuery,
   filterByRepo,
+  filterByWaitKind,
   groupByStatus,
   isEpicLabel,
   isProductLabel,
@@ -24,7 +26,10 @@ import {
   runnerJobsOff,
   runnerState,
   TASK_DATA_TYPE,
+  taskForIdQuery,
   toggleLabel,
+  WAIT_KINDS,
+  waitChip,
   withGroupLabel
 } from '@/lib/factory/board'
 import {
@@ -33,10 +38,11 @@ import {
   useFactoryRunners,
   useFactoryTasks
 } from '@/hooks/useFactory'
-import { TaskStatus, type Task } from '@/lib/gen/factory/v1/factory_pb'
+import { TaskStatus, WaitKind, type Task } from '@/lib/gen/factory/v1/factory_pb'
 import TaskCard from '@/components/factory/TaskCard'
 import TaskDetail from '@/components/factory/TaskDetail'
 import TaskDialog from '@/components/factory/TaskDialog'
+import WaitDialog from '@/components/factory/WaitDialog'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -45,6 +51,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { SectionHeading } from '@/components/ui/section-heading'
+import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { TogglePill } from '@/components/ui/toggle-pill'
 import { Toolbar } from '@/components/ui/toolbar'
@@ -53,6 +60,9 @@ import { cn } from '@/lib/cn'
 const LIMIT_TICK_MS = 30_000
 const REPO_PARAM = 'repo'
 const LABEL_PARAM = 'label'
+const QUERY_PARAM = 'q'
+const SEARCH_DEBOUNCE_MS = 300
+const WAIT_PARAM = 'wait'
 
 /** The task board: collapsible sections per state on a phone, columns side by side on a wide screen. */
 export default function FactoryClient() {
@@ -67,6 +77,14 @@ export default function FactoryClient() {
   // The filter lives in the URL (?repo=<id>&label=a&label=b), so a refresh or a shared link keeps it.
   const [repoFilter, setRepoFilter] = useState(searchParams.get('repo') ?? '')
   const [labelFilter, setLabelFilter] = useState(searchParams.getAll(LABEL_PARAM))
+  // The box shows what is typed; the board and the URL follow after a pause.
+  const [search, setSearch] = useState(searchParams.get(QUERY_PARAM) ?? '')
+  const [query, setQuery] = useState(search)
+  const [waitFilter, setWaitFilter] = useState<WaitKind>(
+    WAIT_KINDS.find((k) => k.slug === searchParams.get(WAIT_PARAM))?.kind ?? WaitKind.UNSPECIFIED
+  )
+  // A task dropped on Waiting, until its reason is given.
+  const [waitingTask, setWaitingTask] = useState<Task | null>(null)
   // A link such as /factory?task=<id> (from a Slack message) opens that task.
   const [openId, setOpenId] = useState<string | null>(searchParams.get('task'))
   const [creating, setCreating] = useState(false)
@@ -90,6 +108,27 @@ export default function FactoryClient() {
   }, [])
   const limit = limitNotice(data?.claudeLimitedUntil ?? '', now)
 
+  // Latest values for the debounced callback below.
+  const latest = useRef({ searchParams, tasks: data?.tasks ?? [] })
+  latest.current = { searchParams, tasks: data?.tasks ?? [] }
+
+  useEffect(() => {
+    const id = setTimeout(() => {
+      const text = search.trim()
+      setQuery(text)
+      const next = new URLSearchParams(latest.current.searchParams)
+      if (text === '') next.delete(QUERY_PARAM)
+      else next.set(QUERY_PARAM, text)
+      if (next.toString() !== latest.current.searchParams.toString()) {
+        const url = next.toString()
+        router.replace(url === '' ? pathname : `${pathname}?${url}`)
+      }
+      const hit = taskForIdQuery(latest.current.tasks, text)
+      if (hit) setOpenId(hit.id)
+    }, SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(id)
+  }, [search])
+
   const applyFilter = (repo: string, labels: string[]) => {
     setRepoFilter(repo)
     setLabelFilter(labels)
@@ -98,6 +137,16 @@ export default function FactoryClient() {
     next.delete(LABEL_PARAM)
     if (repo !== '') next.set(REPO_PARAM, repo)
     labels.forEach((l) => next.append(LABEL_PARAM, l))
+    const query = next.toString()
+    router.replace(query === '' ? pathname : `${pathname}?${query}`)
+  }
+
+  const applyWaitFilter = (kind: WaitKind) => {
+    setWaitFilter(kind)
+    const next = new URLSearchParams(searchParams)
+    next.delete(WAIT_PARAM)
+    const slug = WAIT_KINDS.find((k) => k.kind === kind)?.slug
+    if (slug) next.set(WAIT_PARAM, slug)
     const query = next.toString()
     router.replace(query === '' ? pathname : `${pathname}?${query}`)
   }
@@ -113,7 +162,15 @@ export default function FactoryClient() {
     }
   }
 
-  const filtered = data ? filterByLabels(filterByRepo(data.tasks, repoFilter), labelFilter) : []
+  const filtered = data
+    ? filterByQuery(
+        filterByWaitKind(
+          filterByLabels(filterByRepo(data.tasks, repoFilter), labelFilter),
+          waitFilter
+        ),
+        query
+      )
+    : []
   const lower = (l: string) => l.trim().toLowerCase()
   const picked = (inGroup: (l: string) => boolean) => labelFilter.find(inGroup) ?? ''
   const isOther = (l: string) => !isProductLabel(l) && !isEpicLabel(l) && !isTypeLabel(l)
@@ -147,9 +204,6 @@ export default function FactoryClient() {
   const epicLabel = picked(isEpicLabel)
   const parent = epicLabel === '' ? undefined : epicParent(epicLabel, allTasks)
   const progress = epicLabel === '' ? undefined : epicProgress(epicLabel, allTasks)
-  // The picked epic's parent is opened from the toolbar, not shown among its sub-tasks.
-  const visible = parent ? filtered.filter((t) => t.id !== parent.id) : filtered
-  const closable = (task: Task) => canCloseEpic(task, allTasks)
 
   const closeEpic = async (task: Task) => {
     setMoveError('')
@@ -163,6 +217,10 @@ export default function FactoryClient() {
   const dropTask = async (task: Task, status: number) => {
     setMoveError('')
     if (task.status === status) return
+    if (status === TaskStatus.WAITING) {
+      setWaitingTask(task)
+      return
+    }
     try {
       await move(task.id, status)
     } catch (err) {
@@ -229,7 +287,18 @@ export default function FactoryClient() {
           {pickupError}
         </Alert>
       )}
-      <Toolbar aria-label="Filter tasks">
+      <Toolbar
+        aria-label="Filter tasks"
+        search={
+          <Input
+            type="search"
+            aria-label="Search tasks"
+            placeholder="Search tasks…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        }
+      >
         <Select
           aria-label="Product"
           value={picked(isProductLabel)}
@@ -257,6 +326,19 @@ export default function FactoryClient() {
           {TYPE_LABELS.map((t) => (
             <option key={t} value={t}>
               {t} ({countWith(isTypeLabel, t)})
+            </option>
+          ))}
+        </Select>
+        <Select
+          aria-label="Waiting on"
+          value={waitFilter}
+          onChange={(e) => applyWaitFilter(Number(e.target.value))}
+          className="w-full sm:w-auto"
+        >
+          <option value={WaitKind.UNSPECIFIED}>Any wait</option>
+          {WAIT_KINDS.map((k) => (
+            <option key={k.kind} value={k.kind}>
+              Waiting on {k.label.toLowerCase()}
             </option>
           ))}
         </Select>
@@ -358,10 +440,10 @@ export default function FactoryClient() {
         <div
           className={cn(
             'grid min-h-0 flex-1 auto-rows-min grid-cols-1 gap-3 overflow-y-auto md:auto-rows-auto md:grid-cols-3 lg:grid-cols-5 md:overflow-visible',
-            showDone ? 'xl:grid-cols-7' : 'xl:grid-cols-6'
+            showDone ? 'xl:grid-cols-8' : 'xl:grid-cols-7'
           )}
         >
-          {groupByStatus(visible, showDone).map((column) => (
+          {groupByStatus(filtered, showDone).map((column) => (
             <section
               key={column.status}
               aria-label={column.label}
@@ -407,8 +489,8 @@ export default function FactoryClient() {
                       task={task}
                       repo={repos.length > 1 ? repos.find((r) => r.id === task.repoId) : undefined}
                       awaitingApproval={awaitingPickupApproval(task, repos)}
+                      waitLabel={waitChip(task, allTasks)}
                       dragging={draggingId === task.id}
-                      onCloseEpic={closable(task) ? () => void closeEpic(task) : undefined}
                       onOpen={setOpenId}
                       onDragStart={(e, t) => {
                         e.dataTransfer.setData(TASK_DATA_TYPE, t.id)
@@ -426,6 +508,13 @@ export default function FactoryClient() {
             </section>
           ))}
         </div>
+      )}
+      {waitingTask && (
+        <WaitDialog
+          task={waitingTask}
+          onSubmit={(wait) => move(waitingTask.id, TaskStatus.WAITING, wait)}
+          onClose={() => setWaitingTask(null)}
+        />
       )}
       {openId && <TaskDetail id={openId} onClose={() => setOpenId(null)} />}
       {creating && (

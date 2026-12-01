@@ -5,7 +5,7 @@ import { create } from '@bufbuild/protobuf'
 import { mutate as globalMutate } from 'swr'
 import { useSteamGame, useRefreshSteamGame } from '@/hooks/useGames'
 import { GetSteamGameResponseSchema } from '@/lib/gen/games/v1/games_pb'
-import { swrKeys } from '@/lib/swrKeys'
+import { isGamesLibraryKey } from '@/lib/swrKeys'
 import { Alert } from '@/components/ui/alert'
 import type { BreadcrumbItem } from '@/components/ui/breadcrumb'
 import { Badge } from '@/components/ui/badge'
@@ -44,7 +44,7 @@ export default function SteamGameClient({ id }: { id: string }) {
     return run(async () => {
       const fresh = await refreshGame(gameId)
       // The refetch also updates the library-wide completion graph.
-      void globalMutate(swrKeys.games)
+      void globalMutate(isGamesLibraryKey)
       await mutate(create(GetSteamGameResponseSchema, { data: fresh.data }), { revalidate: false })
     }, "Couldn't refresh the game. Try again.")
   }, [gameId, mutate, refreshGame, run])
@@ -60,14 +60,17 @@ export default function SteamGameClient({ id }: { id: string }) {
 
   const bucket = searchParams.get('bucket')
   const bucketLabel = searchParams.get('label')
+  const mode = searchParams.get('mode')
   const from = parseFrom(searchParams.get('from'))
   const breadcrumbItems: BreadcrumbItem[] = [
-    from ? { label: originLabel(from), href: from } : { label: 'Games', href: '/games/library' },
+    from
+      ? { label: originLabel(from), href: from }
+      : { label: 'Games', href: `/games/library${mode ? `?mode=${mode}` : ''}` },
     ...(bucket
       ? [
           {
             label: bucketLabel ?? `${bucket}% range`,
-            href: `/games/distribution/${bucket}`
+            href: `/games/distribution/${bucket}${mode ? `?mode=${mode}` : ''}`
           }
         ]
       : []),
@@ -94,7 +97,7 @@ export default function SteamGameClient({ id }: { id: string }) {
         artwork={
           <Artwork
             src={game.imageUrl}
-            fallbackSrc={headerFallback(game.imageUrl)}
+            fallbackSrc={headerFallback(game.imageUrl, game.headerUrl)}
             title={game.name}
             size="wide"
           />

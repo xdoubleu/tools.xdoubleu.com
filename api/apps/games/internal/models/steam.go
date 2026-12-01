@@ -17,6 +17,8 @@ type Game struct {
 	Contribution        string     `json:"contribution"`
 	Playtime            int        `json:"playtime"`
 	ImageURL            string     `json:"imageUrl"`
+	SmallCapsuleURL     string     `json:"smallCapsuleUrl"`
+	HeaderURL           string     `json:"headerUrl"`
 	LastSyncedAt        time.Time  `json:"lastSyncedAt"`
 	Favourite           bool       `json:"favourite"`
 	CoOp                bool       `json:"coOp"`
@@ -36,12 +38,14 @@ type Achievement struct {
 
 // RecentGame is a recently played game.
 type RecentGame struct {
-	ID             int       `json:"id"`
-	Name           string    `json:"name"`
-	CompletionRate string    `json:"completionRate"`
-	Playtime       int       `json:"playtime"`
-	LastPlayed     time.Time `json:"lastPlayed"`
-	ImageURL       string    `json:"imageUrl"`
+	ID              int       `json:"id"`
+	Name            string    `json:"name"`
+	CompletionRate  string    `json:"completionRate"`
+	Playtime        int       `json:"playtime"`
+	LastPlayed      time.Time `json:"lastPlayed"`
+	ImageURL        string    `json:"imageUrl"`
+	SmallCapsuleURL string    `json:"smallCapsuleUrl"`
+	HeaderURL       string    `json:"headerUrl"`
 }
 
 func (a Achievement) HasGlobalPercent() bool {
@@ -92,9 +96,11 @@ func CalculateAvgCompletionRate(percentageSum float64, totalGames int) string {
 
 // WishlistItem is a game on the user's Steam wishlist.
 type WishlistItem struct {
-	ID       int        `json:"id"`
-	Name     string     `json:"name"`
-	ImageURL string     `json:"imageUrl"`
-	Priority int        `json:"priority"`
-	AddedAt  *time.Time `json:"addedAt"`
+	ID              int        `json:"id"`
+	Name            string     `json:"name"`
+	ImageURL        string     `json:"imageUrl"`
+	SmallCapsuleURL string     `json:"smallCapsuleUrl"`
+	HeaderURL       string     `json:"headerUrl"`
+	Priority        int        `json:"priority"`
+	AddedAt         *time.Time `json:"addedAt"`
 }

@@ -132,3 +132,35 @@ func TestADeliberateNoPROutcomeIsNotCounted(t *testing.T) {
 
 	assert.InDelta(t, noPR, gaugeValue(t, "factory_jobs_finished_without_pr"), 0)
 }
+
+func TestAJobSupersededByALaterPRIsNotCounted(t *testing.T) {
+	env, _ := githubEnv(t)
+	ctx := context.Background()
+	require.NoError(t, env.app.CollectSignalsNow(ctx))
+	noPR := gaugeValue(t, "factory_jobs_finished_without_pr")
+	unverified := gaugeValue(t, "factory_jobs_unverified_outcome")
+
+	complete := func(task *factoryv1.Task) string {
+		env.run(t, task.Id)
+		job := env.claim(t)
+		_, err := env.runner.CompleteJob(bearer(env.token), &factoryv1.CompleteJobRequest{
+			JobId: job.Id, Succeeded: true, Outcome: "Not published, not verified.",
+		})
+		require.NoError(t, err)
+		return job.Id
+	}
+	retried := env.newTask(t, "superseded")
+	complete(retried)
+	later := complete(retried)
+	_, err := testDB.Exec(ctx,
+		`UPDATE factory.jobs SET pr_url = $1 WHERE id = $2`, pullURL(77), later)
+	require.NoError(t, err)
+	require.NoError(t, env.app.CollectSignalsNow(ctx))
+	assert.InDelta(t, noPR, gaugeValue(t, "factory_jobs_finished_without_pr"), 0)
+	assert.InDelta(t, unverified, gaugeValue(t, "factory_jobs_unverified_outcome"), 0)
+
+	complete(env.newTask(t, "lone"))
+	require.NoError(t, env.app.CollectSignalsNow(ctx))
+	assert.InDelta(t, noPR+1, gaugeValue(t, "factory_jobs_finished_without_pr"), 0)
+	assert.InDelta(t, unverified+1, gaugeValue(t, "factory_jobs_unverified_outcome"), 0)
+}

@@ -50,6 +50,21 @@ func TestAQueuedJobHasNoHarnessUntilARunnerClaimsIt(t *testing.T) {
 	assert.Equal(t, "vendor/mine:free", ran.Model)
 }
 
+func TestAClaimAcceptsAnOpenRouterLatestAliasModel(t *testing.T) {
+	env := browserJobEnv(t)
+	task := env.newTask(t, "alias")
+	env.run(t, task.Id)
+
+	claimed, err := env.claimOn(
+		t, factoryv1.Harness_HARNESS_OPENCODE, "~deepseek/deepseek-flash-latest",
+	)
+	require.NoError(t, err)
+	require.NotNil(t, claimed)
+
+	ran := env.jobOf(t, task.Id)
+	assert.Equal(t, "~deepseek/deepseek-flash-latest", ran.Model)
+}
+
 func TestAClaimWithoutAHarnessIsClaudeCode(t *testing.T) {
 	env := browserJobEnv(t)
 	task := env.newTask(t, "default")
