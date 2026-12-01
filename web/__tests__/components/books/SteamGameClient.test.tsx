@@ -30,7 +30,7 @@ import {
   SteamGameResponseSchema,
   RefreshSteamGameResponseSchema
 } from '@/lib/gen/games/v1/games_pb'
-import { swrKeys } from '@/lib/swrKeys'
+import { isGamesLibraryKey } from '@/lib/swrKeys'
 
 const mockGame = create(GameSchema, {
   id: 1,
@@ -296,6 +296,20 @@ describe('SteamGameClient', () => {
     expect(backlogLink).toHaveAttribute('href', '/games/library')
   })
 
+  it('keeps the play mode on the games breadcrumb', () => {
+    mockSearchParams = new URLSearchParams({ mode: 'co-op' })
+    // @ts-expect-error -- mock returns partial SWRResponse for test purposes
+    vi.mocked(useSteamGame).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: undefined
+    })
+
+    render(<SteamGameClient id="123" />)
+    const backlogLink = screen.getByText('Games').closest('a')
+    expect(backlogLink).toHaveAttribute('href', '/games/library?mode=co-op')
+  })
+
   it('does not render a distribution breadcrumb without a bucket param', () => {
     // @ts-expect-error -- mock returns partial SWRResponse for test purposes
     vi.mocked(useSteamGame).mockReturnValue({
@@ -320,6 +334,20 @@ describe('SteamGameClient', () => {
     render(<SteamGameClient id="123" />)
     const bucketLink = screen.getByText('80-89%').closest('a')
     expect(bucketLink).toHaveAttribute('href', '/games/distribution/8')
+  })
+
+  it('keeps the play mode on the bucket breadcrumb', () => {
+    mockSearchParams = new URLSearchParams({ bucket: '8', label: '80-89%', mode: 'co-op' })
+    // @ts-expect-error -- mock returns partial SWRResponse for test purposes
+    vi.mocked(useSteamGame).mockReturnValue({
+      data: mockSteamGameResponse(mockGame, []),
+      isLoading: false,
+      error: undefined
+    })
+
+    render(<SteamGameClient id="123" />)
+    const bucketLink = screen.getByText('80-89%').closest('a')
+    expect(bucketLink).toHaveAttribute('href', '/games/distribution/8?mode=co-op')
   })
 
   it('falls back to a range label when only the bucket param is present', () => {
@@ -508,7 +536,7 @@ describe('SteamGameClient', () => {
       expect.objectContaining({ data: freshRefreshResponse.data }),
       { revalidate: false }
     )
-    expect(mockGlobalMutate).toHaveBeenCalledWith(swrKeys.games)
+    expect(mockGlobalMutate).toHaveBeenCalledWith(isGamesLibraryKey)
   })
 
   it('shows an alert when the refresh fails', async () => {

@@ -272,15 +272,8 @@ type JobRunner struct {
 	Minute       time.Duration
 	// EventsEvery is how often the job's log is forwarded; zero means EventsEvery.
 	EventsEvery time.Duration
-	// PollEvery is how often a job's open pull request is read, and MaxWatch how
-	// long it may stay unmerged before the job gives up; zero means PollEvery
-	// (a minute) and MaxWatch (six hours).
-	PollEvery time.Duration
-	// RunningPollEvery is the read interval while checks run; zero means 20s.
-	RunningPollEvery time.Duration
-	MaxWatch         time.Duration
 	// NoCIGrace is how long a pull request head may have no check runs before the
-	// repo counts as having no CI and the job stops watching; zero means 5 minutes.
+	// repo counts as having no CI; zero means 5 minutes.
 	NoCIGrace time.Duration
 	// Preflight runs before each claim and reports whether the environment can run
 	// a job (the Nix store readable); nil skips it. A failure opens the breaker
@@ -289,6 +282,12 @@ type JobRunner struct {
 	// StopVMs stops the VMs of the given running jobs and names those it could
 	// not; nil stops none.
 	StopVMs func(ctx context.Context, jobs []string) []string
+	// SweepVMs removes wardcase-* containers and networks no running job owns,
+	// before the first claim and before each later one, naming what it removed;
+	// nil sweeps none. A crashed runner or a job whose loop ended without its
+	// network removed otherwise leaves them behind, each holding host
+	// descriptors and a vmnet subnet the next claim needs.
+	SweepVMs func(ctx context.Context) []string
 	// Remount re-attaches the Nix store volume when its preflight fails and no job
 	// runs; nil never does.
 	Remount func(ctx context.Context) error
@@ -369,7 +368,8 @@ func failed(outcome string) result {
 		succeeded: false, outcome: outcome, session: "", prURL: "",
 		limited: false, resetsAt: time.Time{}, blocked: "", waitingOn: nil,
 		finishedHarness: "", finishedModel: "",
-		failure: "", retry: false, head: "", cause: "", times: nil, total: 0,
+		failure: "", retry: false, head: "", review: false, cause: "",
+		times: nil, total: 0,
 	}
 }
 
@@ -410,6 +410,9 @@ type result struct {
 	failure string
 	retry   bool
 	head    string
+	// review keeps the pull request from being armed for auto-merge: the attempt
+	// that produced it exited non-zero.
+	review bool
 	// cause says which stage failed a retryable attempt: gate, push or ci.
 	cause string
 	// times and total are the job's phase times, set when its loop ends.
@@ -502,6 +505,9 @@ func (r *JobRunner) loop(ctx context.Context, clk clock) error {
 	r.CleanSessions(ctx)
 	r.CleanJobs(ctx)
 	r.CleanChats(ctx)
+	// A boot-time sweep covers a crash or a self-update restart, which may have
+	// left a job VM and its network behind.
+	r.sweepVMs(ctx)
 	swept := clk.now()
 	var (
 		wg      sync.WaitGroup
@@ -697,6 +703,9 @@ func (r *JobRunner) claimJob(ctx context.Context, limit int) (*ClaimedJob, error
 	if err := r.checkCredential(); err != nil {
 		return nil, err
 	}
+	// A leaked VM holds descriptors and a vmnet subnet, which would fail the
+	// preflight and the next VM start: clear it before asking for work.
+	r.sweepVMs(ctx)
 	// A dead mount would use up the task: claim nothing until the preflight passes.
 	if !r.envReady(ctx) {
 		return nil, nil //nolint:nilnil // holding is not an error
@@ -728,6 +737,17 @@ func (r *JobRunner) checkCredential() error {
 		return fmt.Errorf("the Claude token: %w", err)
 	}
 	return nil
+}
+
+// sweepVMs removes wardcase VMs and networks no running job owns. A failure is
+// logged, never a job failure: the next claim sweeps again.
+func (r *JobRunner) sweepVMs(ctx context.Context) {
+	if r.SweepVMs == nil {
+		return
+	}
+	if removed := r.SweepVMs(ctx); len(removed) > 0 {
+		r.Log.Info("removed leftover job VMs", "names", removed)
+	}
 }
 
 // harnessFor is the harness a job runs on: this Mac's, not the job's. HarnessFor
@@ -1120,7 +1140,7 @@ func (r *JobRunner) publishable(
 		res.failure, res.retry, res.cause = why, true, "gate"
 		return res
 	}
-	prURL, why, final := r.publish(ctx, job, reviewed, text)
+	prURL, why, final := r.publish(ctx, job, reviewed, text, res.review)
 	if why != "" {
 		// The agent's work is fine, so the job still succeeded; the task just goes
 		// to Needs you with the branch on the Mac, and the reason ahead of the text.
@@ -1134,12 +1154,14 @@ func (r *JobRunner) publishable(
 
 // publish pushes the reviewed branch and opens its pull request. It returns the
 // pull request's address, or why that didn't happen: no secret is ever in it.
-// final says another attempt cannot change that.
+// final says another attempt cannot change that. review opens the pull request
+// without auto-merge, whatever the repo wants.
 func (r *JobRunner) publish(
 	ctx context.Context,
 	job *ClaimedJob,
 	reviewed *Reviewed,
 	text string,
+	review bool,
 ) (string, string, bool) {
 	ctx, cancel := context.WithTimeout(ctx, publishTimeout)
 	defer cancel()
@@ -1165,7 +1187,7 @@ func (r *JobRunner) publish(
 	prURL, err := r.openPullRequest(ctx, token, PullRequest{
 		Owner: job.RepoOwner, Repo: job.RepoName, Head: job.Branch,
 		Base: job.DefaultBranch, Title: title, Body: body,
-		NoAutoMerge: job.RequireReview,
+		NoAutoMerge: job.RequireReview || review,
 	})
 	if err != nil {
 		r.Log.Warn("pull request failed", "job", job.ID, "error", scrub(err.Error(), token))

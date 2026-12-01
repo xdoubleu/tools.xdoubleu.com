@@ -11,7 +11,10 @@ vi.mock('@/lib/client', () => ({
     saveIntegrations: vi.fn().mockResolvedValue({})
   }))
 }))
-vi.mock('@/lib/gen/games/v1/games_pb', () => ({ GamesService: {} }))
+vi.mock('@/lib/gen/games/v1/games_pb', () => ({
+  GamesService: {},
+  PlayMode: { ALL: 1, SOLO: 2, CO_OP: 3 }
+}))
 vi.mock('@/lib/env', () => ({ getApiUrl: () => 'https://api.test' }))
 
 import useSWR from 'swr'
@@ -44,6 +47,27 @@ describe('useSteam', () => {
   it('uses /games as key', () => {
     renderHook(() => useSteam())
     expect(mockUseSWR).toHaveBeenCalledWith('/games', expect.any(Function))
+  })
+
+  it('omits the filter for the default all mode', async () => {
+    const mockClient = { getSteam: vi.fn().mockResolvedValue({}) }
+    // @ts-expect-error -- mock client returns partial shape
+    mockCreateServiceClient.mockReturnValueOnce(mockClient)
+    renderHook(() => useSteam())
+    const fetcher = mockUseSWR.mock.calls[0]![1]!
+    await fetcher()
+    expect(mockClient.getSteam).toHaveBeenCalledWith({})
+  })
+
+  it('uses a mode-qualified key and sends the filter for a mode', async () => {
+    const mockClient = { getSteam: vi.fn().mockResolvedValue({}) }
+    // @ts-expect-error -- mock client returns partial shape
+    mockCreateServiceClient.mockReturnValueOnce(mockClient)
+    renderHook(() => useSteam('co-op'))
+    expect(mockUseSWR).toHaveBeenCalledWith(['/games', 'co-op'], expect.any(Function))
+    const fetcher = mockUseSWR.mock.calls[0]![1]!
+    await fetcher()
+    expect(mockClient.getSteam).toHaveBeenCalledWith({ mode: 3 })
   })
 })
 
@@ -113,6 +137,20 @@ describe('useSteamDistribution', () => {
     const fetcher = mockUseSWR.mock.calls[0]![1]!
     await fetcher()
     expect(mockClient.getSteamDistribution).toHaveBeenCalledWith({ bucket: 10 })
+  })
+
+  it('qualifies the key and sends the filter for a mode', async () => {
+    const mockClient = { getSteamDistribution: vi.fn().mockResolvedValue({}) }
+    // @ts-expect-error -- mock client returns partial shape
+    mockCreateServiceClient.mockReturnValueOnce(mockClient)
+    renderHook(() => useSteamDistribution(10, 'solo'))
+    expect(mockUseSWR).toHaveBeenCalledWith(
+      ['/games/distribution', 10, 'solo'],
+      expect.any(Function)
+    )
+    const fetcher = mockUseSWR.mock.calls[0]![1]!
+    await fetcher()
+    expect(mockClient.getSteamDistribution).toHaveBeenCalledWith({ bucket: 10, mode: 2 })
   })
 })
 

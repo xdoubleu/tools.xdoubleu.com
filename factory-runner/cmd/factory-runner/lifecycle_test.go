@@ -162,15 +162,99 @@ func (lifeGitHub) PullRequestStatus(
 }
 
 // lifeSandbox runs the host's base sync for real and every agent run as agent.
+// It is a SessionSandbox so the runner's VM lifecycle is observable: each Open
+// registers the job's VM and network, subnets bounds how many may exist at once
+// (a leaked network holds one), and Sweep reclaims those no open VM owns.
 type lifeSandbox struct {
 	agent func(ctx context.Context, spec runner.SandboxSpec) (int, error)
 	mu    sync.Mutex
 	clone []string
+	// subnets is how many job networks may exist at once; 0 means no bound.
+	subnets int
+	// nets are the registered job networks, live the VMs still open.
+	nets map[string]bool
+	live map[string]bool
+	// swept records the names Sweep reclaimed.
+	swept []string
 }
 
 func (s *lifeSandbox) Run(ctx context.Context, spec runner.SandboxSpec) (int, error) {
-	if len(spec.Command) == 5 && spec.Command[3] == "sync" {
-		cmd := exec.CommandContext(ctx, spec.Command[0], spec.Command[1:]...)
+	session, err := s.Open(ctx, spec)
+	if err != nil {
+		return -1, err
+	}
+	defer session.Close()
+	return session.Exec(ctx, spec.Command, spec.Stdin, spec.Log)
+}
+
+func (s *lifeSandbox) Open(
+	_ context.Context, spec runner.SandboxSpec,
+) (runner.SandboxSession, error) {
+	name := "wardcase-" + spec.Env["WARDCASE_RUN"]
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.subnets > 0 && len(s.nets) >= s.subnets {
+		return nil, errors.New("no free subnet for the job network")
+	}
+	s.nets[name] = true
+	s.live[name] = true
+	return &lifeSession{s: s, spec: spec}, nil
+}
+
+// Sweep removes the networks no open VM owns, as the container sandbox does.
+func (s *lifeSandbox) Sweep(context.Context) []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var removed []string
+	for name := range s.nets {
+		if s.live[name] {
+			continue
+		}
+		delete(s.nets, name)
+		removed = append(removed, name)
+	}
+	s.swept = append(s.swept, removed...)
+	return removed
+}
+
+func (s *lifeSandbox) sweptNames() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.swept...)
+}
+
+func (s *lifeSandbox) openNetworks() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.nets)
+}
+
+// lifeSession is one job's VM in the fake sandbox.
+type lifeSession struct {
+	s    *lifeSandbox
+	spec runner.SandboxSpec
+}
+
+func (v *lifeSession) Exec(
+	ctx context.Context, command []string, stdin string, log io.Writer,
+) (int, error) {
+	return v.s.exec(ctx, v.spec, command, stdin, log)
+}
+
+func (v *lifeSession) Close() {
+	v.s.mu.Lock()
+	defer v.s.mu.Unlock()
+	name := "wardcase-" + v.spec.Env["WARDCASE_RUN"]
+	delete(v.s.live, name)
+	delete(v.s.nets, name)
+}
+
+func (s *lifeSandbox) exec(
+	ctx context.Context, spec runner.SandboxSpec, command []string, stdin string,
+	log io.Writer,
+) (int, error) {
+	if len(command) == 5 && command[3] == "sync" {
+		cmd := exec.CommandContext(ctx, command[0], command[1:]...)
 		cmd.Dir = spec.CloneDir
 		if err := cmd.Run(); err != nil {
 			var ee *exec.ExitError
@@ -184,6 +268,7 @@ func (s *lifeSandbox) Run(ctx context.Context, spec runner.SandboxSpec) (int, er
 	s.mu.Lock()
 	s.clone = append(s.clone, spec.CloneDir)
 	s.mu.Unlock()
+	spec.Command, spec.Stdin, spec.Log = command, stdin, log
 	return s.agent(ctx, spec)
 }
 
@@ -237,7 +322,8 @@ func newLife(t *testing.T) *lifeEnv {
 			beatFails: 0, done: map[string]runner.JobEnd{},
 		},
 	}
-	e.sandbox = &lifeSandbox{agent: e.agentWrites, mu: sync.Mutex{}, clone: nil}
+	e.sandbox = &lifeSandbox{agent: e.agentWrites, mu: sync.Mutex{}, clone: nil,
+		subnets: 0, nets: map[string]bool{}, live: map[string]bool{}, swept: nil}
 	oldSleep := jobRetrySleep
 	jobRetrySleep = func(ctx context.Context, _ time.Duration) {
 		select {
@@ -321,13 +407,13 @@ func (e *lifeEnv) start() *generation {
 			},
 			ClaudeToken: nil, OpenRouterKey: nil, AuthorEmail: "",
 			MCP: nil, Proxy: nil, Sessions: nil, OnLimit: nil, DiskFree: nil, Secrets: nil,
-			EventsEvery: 0, RunningPollEvery: 0, Sleep: nil, Now: nil, Preflight: nil,
-			StopVMs: nil, Remount: nil,
+			EventsEvery: 0, Sleep: nil, Now: nil, Preflight: nil,
+			StopVMs: nil, SweepVMs: e.sandbox.Sweep, Remount: nil,
 			Sandbox: e.sandbox, Activity: a.activity, DataDir: dir,
 			GitHub: lifeGitHub{}, ServerURL: "https://tools.example.com/", LocalCI: false,
 			PublishRetry: time.Millisecond, CheckInEvery: 10 * time.Millisecond,
-			Minute: time.Second, PollEvery: time.Millisecond, MaxWatch: 5 * time.Second,
-			Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
+			Minute: time.Second,
+			Log:    slog.New(slog.NewTextHandler(io.Discard, nil)),
 		}
 		a.control.SetClaimSources(runner.ClaimSources{
 			Max: jobs.MaxJobsNow, Jobs: jobs.RunningJobs, LimitUntil: jobs.LimitUntil,
@@ -401,6 +487,17 @@ func (e *lifeEnv) provesClaiming(n int) {
 	e.board.enqueue(job)
 	e.waitDone(job.ID)
 	assert.True(e.t, e.succeeded(job.ID))
+}
+
+// switchToOpenCode saves this Mac's mode as OpenCode, as the owner does when a
+// Claude usage limit stops a job; it lifts the limit holding claims.
+func (e *lifeEnv) switchToOpenCode(g *generation) {
+	e.t.Helper()
+	cfg, path, err := g.app.loadConfig()
+	require.NoError(e.t, err)
+	cfg.Mode = runner.ModeOpenCode
+	cfg.FallbackModel = "vendor/model"
+	require.NoError(e.t, cfg.Save(path))
 }
 
 func TestAnUpdateArrivingMidJobDrainsRestartsAndClaimsAgain(t *testing.T) {
@@ -565,4 +662,55 @@ func TestAResumedBranchOnAnOldBaseIsBroughtUpToDateAndFinishes(t *testing.T) {
 	e.sandbox.mu.Unlock()
 	assert.FileExists(t, filepath.Join(clone, "main-only.txt"), "the base was merged in")
 	e.provesClaiming(2)
+}
+
+// lifeLimitLine is a Claude usage-limit rejection, as the harness writes it.
+func lifeLimitLine(resets int64) string {
+	return fmt.Sprintf(`{"type":"rate_limit_event","rate_limit_info":`+
+		`{"status":"rejected","resetsAt":%d,"rateLimitType":"five_hour"}}`, resets)
+}
+
+func TestAJobTheLimitStoppedFreesItsVMForTheNextClaim(t *testing.T) {
+	e := newLife(t)
+	// One subnet, so the next claim can start a VM only if the limit stop
+	// removed the first job's VM and its network.
+	e.sandbox.subnets = 1
+	e.sandbox.agent = func(_ context.Context, spec runner.SandboxSpec) (int, error) {
+		_, _ = io.WriteString(spec.Log, lifeLimitLine(time.Now().Add(-time.Hour).Unix())+"\n")
+		return 1, nil
+	}
+	first := lifeJob(1)
+	e.board.enqueue(first)
+	g := e.start()
+	e.waitDone(first.ID)
+	end, _ := e.board.completed(first.ID)
+	require.True(t, end.Limited)
+	assert.Zero(t, e.sandbox.openNetworks(),
+		"the limited job's VM and its network were removed")
+
+	// The owner switches harness, which lifts the Claude limit; the next claim
+	// starts a VM on the freed subnet without any manual container cleanup.
+	e.switchToOpenCode(g)
+	e.sandbox.agent = e.agentWrites
+	second := lifeJob(2)
+	e.board.enqueue(second)
+	e.waitDone(second.ID)
+	assert.True(t, e.succeeded(second.ID))
+}
+
+func TestARestartReclaimsAStaleJobNetwork(t *testing.T) {
+	e := newLife(t)
+	// One subnet, already held by a finished job whose runner was killed
+	// before removing its network.
+	e.sandbox.subnets = 1
+	e.sandbox.mu.Lock()
+	e.sandbox.nets["wardcase-stale"] = true
+	e.sandbox.mu.Unlock()
+
+	job := lifeJob(1)
+	e.board.enqueue(job)
+	e.start() // the boot sweep reclaims the network before the first claim
+	e.waitDone(job.ID)
+	assert.True(t, e.succeeded(job.ID), "the next claim started a VM")
+	assert.Contains(t, e.sandbox.sweptNames(), "wardcase-stale")
 }

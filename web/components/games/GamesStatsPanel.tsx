@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { useSteam, useSteamProgress } from '@/hooks/useGames'
+import { useSteam, useSteamProgress, type SteamMode } from '@/hooks/useGames'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { StatTile } from '@/components/ui/stat'
+import { SegmentedTabs } from '@/components/ui/segmented-tabs'
 import SteamDistributionChart from '@/components/games/SteamDistributionChart'
 import SteamProgressChart from '@/components/games/SteamProgressChart'
 import { Button } from '@/components/ui/button'
@@ -19,8 +20,9 @@ const PANEL_OFFSET = 'right-[min(calc(100%_-_3rem),28rem)]'
 function GamesStatsPanelContent() {
   const [progressStart, setProgressStart] = useState(oneYearAgo())
   const [progressEnd, setProgressEnd] = useState(today())
+  const [mode, setMode] = useState<SteamMode>('all')
 
-  const { data: steamData, error: steamError, isLoading: steamLoading } = useSteam()
+  const { data: steamData, error: steamError, isLoading: steamLoading } = useSteam(mode)
   const { data: progressData, isLoading: progressLoading } = useSteamProgress(
     progressStart,
     progressEnd
@@ -35,12 +37,23 @@ function GamesStatsPanelContent() {
     })) ?? []
 
   return (
-    <>
+    <div className="flex flex-col gap-6">
+      <SegmentedTabs
+        aria-label="Play mode"
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: 'all', label: 'All' },
+          { value: 'solo', label: 'Solo' },
+          { value: 'co-op', label: 'Co-op' }
+        ]}
+      />
+
       {steamLoading && <LoadingState placement="inline" label="stats" />}
       {steamError && <ErrorState placement="inline" what="Steam data" />}
 
       {steam && (
-        <div className="flex flex-col gap-6">
+        <>
           <div className="grid grid-cols-2 gap-3">
             <StatTile label="Total backlog" value={steam.totalBacklog} />
             <StatTile label="Current rate" value={formatPercent(steam.currentRate)} />
@@ -79,9 +92,9 @@ function GamesStatsPanelContent() {
               </div>
             )}
           </div>
-        </div>
+        </>
       )}
-    </>
+    </div>
   )
 }
 

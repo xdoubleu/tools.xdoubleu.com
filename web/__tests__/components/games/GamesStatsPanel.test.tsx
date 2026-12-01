@@ -85,6 +85,28 @@ describe('GamesStatsPanel', () => {
     expect(screen.getByTestId('progress-chart')).toBeInTheDocument()
   })
 
+  it('refetches with the chosen play mode', () => {
+    mockSteam()
+    mockProgress()
+    render(<GamesStatsPanel />)
+    fireEvent.click(screen.getByRole('button', { name: 'Open library stats' }))
+    expect(mockUseSteam).toHaveBeenLastCalledWith('all')
+
+    // Every segment is labelled and switches the read.
+    expect(screen.getByRole('tab', { name: 'All' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Solo' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Co-op' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Solo' }))
+    expect(mockUseSteam).toHaveBeenLastCalledWith('solo')
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Co-op' }))
+    expect(mockUseSteam).toHaveBeenLastCalledWith('co-op')
+
+    fireEvent.click(screen.getByRole('tab', { name: 'All' }))
+    expect(mockUseSteam).toHaveBeenLastCalledWith('all')
+  })
+
   it('shows an empty progress message when there is no data in range', () => {
     mockSteam()
     mockProgress()
