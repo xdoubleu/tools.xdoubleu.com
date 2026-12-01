@@ -153,8 +153,8 @@ describe('ChatView', () => {
   it('closes a task chat without a summary when it is left empty', async () => {
     setSocket('working')
     actions.close.mockResolvedValue({ report: '' })
-    // @ts-expect-error -- partial Chat
     render(
+      // @ts-expect-error -- partial Chat
       <ChatView id="c1" chat={{ state: 'working', report: '', taskId: 't1' }} onLeave={vi.fn()} />
     )
     fireEvent.click(screen.getByRole('button', { name: 'Close chat' }))

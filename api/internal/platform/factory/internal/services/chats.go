@@ -139,11 +139,7 @@ func taskContext(task *models.Task, comments []models.Comment) string {
 		b.WriteString("Comment by " + c.Author + ":\n" + c.Body + "\n\n")
 	}
 	b.WriteString("Read this as context and wait for my instructions.")
-	out := b.String()
-	if utf8.RuneCountInString(out) > maxChatMessageLen {
-		out = string([]rune(out)[:maxChatMessageLen])
-	}
-	return out
+	return clipRunes(b.String(), maxChatMessageLen)
 }
 
 // AttachRepo gives an open chat that has no repo its repo, and tells the runner
@@ -417,6 +413,8 @@ func (s *ChatService) summaryAuthor(
 	ctx context.Context,
 	session *models.ChatSession,
 ) string {
+	// Attribution is best-effort: a lookup failure falls back to the runner
+	// rather than failing the close.
 	if s.accounts != nil {
 		userID, ok, err := s.accounts.UserForJob(ctx, session.JobID)
 		if err == nil && ok {

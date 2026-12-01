@@ -15,6 +15,8 @@ import TaskChats from '@/components/factory/TaskChats'
 
 // @ts-expect-error -- partial Task
 const task: Task = { id: 't1', repoId: 'r1' }
+// @ts-expect-error -- partial Task
+const taskWithoutRepo: Task = { id: 't1', repoId: '' }
 type Task = Parameters<typeof TaskChats>[0]['task']
 
 const online = { data: { runners: [{ id: 'run1', online: true, revokedAt: '' }] } }
@@ -66,5 +68,26 @@ describe('TaskChats', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Chat' }))
     expect(await screen.findByText(/Couldn't start the chat/)).toBeInTheDocument()
     expect(push).not.toHaveBeenCalled()
+  })
+
+  it('shows the chat starting and blocks a second tap', async () => {
+    let resolveStart: (chat: { id: string }) => void = () => {}
+    start.mockReturnValue(new Promise((resolve) => (resolveStart = resolve)))
+    render(<TaskChats task={task} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Chat' }))
+    expect(screen.getByRole('button', { name: 'Starting…' })).toBeDisabled()
+    resolveStart({ id: 'c9' })
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/factory/chat?chat=c9'))
+  })
+
+  it('disables the chat button when the task has no repo', () => {
+    render(<TaskChats task={taskWithoutRepo} />)
+    expect(screen.getByRole('button', { name: 'Chat' })).toBeDisabled()
+  })
+
+  it('lists nothing before the chats load', () => {
+    chats.mockReturnValue({ data: undefined })
+    render(<TaskChats task={task} />)
+    expect(screen.queryByTestId('task-chat')).not.toBeInTheDocument()
   })
 })
