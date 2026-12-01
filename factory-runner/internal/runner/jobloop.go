@@ -303,7 +303,7 @@ func (l *jobLoop) runRoutine(prompt string) result {
 	defer l.vmEnded()
 	defer l.session.Close()
 
-	text, end := l.agent(l.launch.command, prompt)
+	text, _, end := l.agent(l.launch.command, prompt, false)
 	if end != nil {
 		return end.res
 	}
@@ -343,12 +343,15 @@ func (l *jobLoop) ended() string {
 // the pull request is open, watches it.
 func (l *jobLoop) attempt(command []string, prompt string) step {
 	began := l.now()
-	text, end := l.agent(command, prompt)
+	text, nonZero, end := l.agent(command, prompt, true)
 	l.times.agent += l.now().Sub(began)
 	if end != nil {
 		return *end
 	}
 	res := l.baseResult()
+	// A non-zero exit still publishes, but never auto-merges: a failed attempt
+	// is the owner's to review.
+	res.review = nonZero
 	if b, ok := findLine(text, "Blocked:"); ok && !strings.EqualFold(b, "none") &&
 		!leaks(b, l.secrets) {
 		res.blocked = b
@@ -457,9 +460,13 @@ const noOutcomeNudge = "You finished without writing the outcome file. Write it 
 	"to the path in $FACTORY_OUTCOME_PATH (first line the pull request title, " +
 	"last line the Checks: line), then stop. Do not redo the work."
 
-// agent runs the agent once. It returns the outcome the agent wrote, or the step
-// that ends or pauses the job when there is none worth publishing.
-func (l *jobLoop) agent(command []string, prompt string) (string, *step) {
+// agent runs the agent once. It returns the outcome the agent wrote and whether
+// the agent exited non-zero with it, or the step that ends or pauses the job when
+// there is none worth publishing. acceptNonZero lets a job keep the outcome of a
+// non-zero exit; a routine, which publishes nothing, does not.
+func (l *jobLoop) agent(
+	command []string, prompt string, acceptNonZero bool,
+) (string, bool, *step) {
 	attemptCtx, cancel := context.WithTimeout(l.ctx, l.limit)
 	defer cancel()
 	l.tap.resetLimit()
@@ -498,7 +505,7 @@ func (l *jobLoop) agent(command []string, prompt string) (string, *step) {
 	case timedOut:
 		reason = fmt.Sprintf("Timed out after %d minutes.", l.limit/l.r.minute())
 	case env != "":
-		return "", l.environmentEnd(env, res)
+		return "", false, l.environmentEnd(env, res)
 	case runErr != nil:
 		reason = "The sandbox could not run the job: " + runErr.Error()
 		res.blocked = noOutcomeBlock(text, reason, l.secrets, res.blocked)
@@ -512,8 +519,8 @@ func (l *jobLoop) agent(command []string, prompt string) (string, *step) {
 		// The job ends and the server requeues the task: it continues in this
 		// clone, on this session, once the limit lifts.
 		end := over(res)
-		return "", &end
-	case exit != 0:
+		return "", false, &end
+	case exit != 0 && (text == "" || !acceptNonZero):
 		reason = fmt.Sprintf("The agent exited with status %d.", exit)
 		if tail := l.failureTail(); tail != "" {
 			reason += "\n\nIts last output:\n" + tail
@@ -522,11 +529,11 @@ func (l *jobLoop) agent(command []string, prompt string) (string, *step) {
 		reason = "The agent exited cleanly but wrote no outcome file."
 		res.blocked = noOutcomeBlock(text, reason, l.secrets, res.blocked)
 	default:
-		return text, nil
+		return text, exit != 0, nil
 	}
 	res.outcome = strings.TrimSpace(reason + "\n\n" + text)
 	end := over(res)
-	return "", &end
+	return "", false, &end
 }
 
 // envFailure names the environment fault that ended an attempt before the agent
@@ -768,7 +775,7 @@ func (l *jobLoop) resolveConflict(res *result, base string) (bool, string, *step
 	if fb != "" {
 		return false, fb, nil
 	}
-	if head := l.pushMerged(); head != "" {
+	if head := l.pushMerged(res.review); head != "" {
 		res.head = head
 		l.note("Merged " + base + " and regenerated the generated stubs; " +
 			"the pull request is up to date and CI runs again.")
@@ -780,8 +787,9 @@ func (l *jobLoop) resolveConflict(res *result, base string) (bool, string, *step
 
 // pushMerged pushes a merge commit the runner made resolving a conflict, so the
 // open pull request picks it up (its address and title stay). It returns the
-// pushed head, or "" when it could not push.
-func (l *jobLoop) pushMerged() string {
+// pushed head, or "" when it could not push. review keeps a failed attempt's pull
+// request from being armed for auto-merge.
+func (l *jobLoop) pushMerged(review bool) string {
 	reviewed, err := l.r.Git.Inspect(l.parent, l.job.RepoOwner, l.job.RepoName,
 		l.job.DefaultBranch, l.job.Branch, l.job.ID, l.dirs.clone, l.since, l.secrets)
 	if err != nil {
@@ -790,7 +798,7 @@ func (l *jobLoop) pushMerged() string {
 		return ""
 	}
 	defer reviewed.Close()
-	if _, why, _ := l.r.publish(l.parent, l.job, reviewed, ""); why != "" {
+	if _, why, _ := l.r.publish(l.parent, l.job, reviewed, "", review); why != "" {
 		l.r.Log.Warn("could not push the merge", "job", l.job.ID)
 		return ""
 	}
