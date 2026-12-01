@@ -15,7 +15,7 @@ internal/runner/
   jobrunner.go                claim loop, `max_jobs`; prompt; Checks:/Blocked:/Waiting-on:/Already-fixed:
   sessions.go, jobsweep.go    hourly dir sweep
   attemptsession.go           Claude attempts via wardcase
-  jobloop.go, basesync.go, pullstatus.go, gates.go, localci.go, routines.go  attempts until merge; base sync; CI verdict; routines
+  jobloop.go, basesync.go, pullstatus.go, gates.go, localci.go, routines.go  attempts then a park; base sync; CI verdict; routines
   gitclone.go, hostcheck.go   clone; host checks (`container` ≥ `vm.ContainerVersion` or jobs are off; `brew pin container`)
   events.go, publish.go       board log lines; push, open the PR
   vm.go, mcp_token.go         the job VM, proxy and harnesses (../wardcase/vm); board token
@@ -35,7 +35,7 @@ The server is untrusted; each job needs UUID ids, an allowlisted repo, an `agent
 
 A Claude job's attempts run through `wardcase/session` on the job's clone: `on-limit fallback` (or `routines`, for routine jobs only) is `OverflowAuto` on `fallback-model`; `wait` or a Reply is `OverflowOff` and the limited job requeues. The OpenRouter key stays on the host; tests fake `SessionAPI`. `mode` is `off`, `claude` or `opencode`: OpenCode runs every job on OpenRouter with `fallback-model` in the same sandbox, is not blocked by the board's Claude usage limit, and is the only mode with chats; the harness is read per claim.
 
-`jobLoop` resumes the agent's session in one VM with each failure (gate, push, CI) until the PR merges, sharing no state → [`adr-0044`](../docs/adr-0044-factory-jobs-queue.md). A run that lost its provider is repeated in place.
+`jobLoop` resumes the agent's session in one VM with each failure (gate, push, an immediate CI failure or conflict), parks once the pull request is open, and releases the VM and the slot; the board follows the pull request from there and requeues a job for one that lingers → [`adr-0044`](../docs/adr-0044-factory-jobs-queue.md), [`adr-0069`](../docs/adr-0069-lingering-pull-requests.md). A run that lost its provider is repeated in place.
 
 After each push the runner runs `nix develop --command make ci` in the VM and posts the `local-ci` commit status (shadow mode, not required; the description lists `make ci`'s `==> <name>` lines, its tail goes to the board log). The agent never runs it; a failure to run or post is logged, never a job failure.
 

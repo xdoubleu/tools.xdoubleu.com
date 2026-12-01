@@ -272,15 +272,8 @@ type JobRunner struct {
 	Minute       time.Duration
 	// EventsEvery is how often the job's log is forwarded; zero means EventsEvery.
 	EventsEvery time.Duration
-	// PollEvery is how often a job's open pull request is read, and MaxWatch how
-	// long it may stay unmerged before the job gives up; zero means PollEvery
-	// (a minute) and MaxWatch (six hours).
-	PollEvery time.Duration
-	// RunningPollEvery is the read interval while checks run; zero means 20s.
-	RunningPollEvery time.Duration
-	MaxWatch         time.Duration
 	// NoCIGrace is how long a pull request head may have no check runs before the
-	// repo counts as having no CI and the job stops watching; zero means 5 minutes.
+	// repo counts as having no CI; zero means 5 minutes.
 	NoCIGrace time.Duration
 	// Preflight runs before each claim and reports whether the environment can run
 	// a job (the Nix store readable); nil skips it. A failure opens the breaker
