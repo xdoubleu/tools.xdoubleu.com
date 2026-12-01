@@ -202,6 +202,27 @@ func TestTheFactoryRetroRoutineRunsTheSkillAndFilesNothing(t *testing.T) {
 	assert.NotContains(t, prompt, "Delete everything", "the server's text is not used")
 }
 
+func TestTheBoardHygieneRoutineRunsTheSkillAndStaysOffReady(t *testing.T) {
+	job := newRoutineJob()
+	job.Routine = "board-hygiene"
+	job.Branch = "agent/routine-board-hygiene"
+	env := newEnv(t, outcomeOnly("clean"), job)
+
+	ran, err := env.runner.Next(context.Background())
+	require.NoError(t, err)
+	require.True(t, ran)
+
+	require.Len(t, env.api.done(), 1)
+	assert.True(t, env.api.done()[0].succeeded)
+	assert.Equal(t, "clean", env.api.done()[0].outcome)
+	require.Len(t, env.sandbox.specs, 1)
+	prompt := env.sandbox.specs[0].Stdin
+	assert.Contains(t, prompt, "# Routine: board-hygiene")
+	assert.Contains(t, prompt, ".agents/skills/board-hygiene/SKILL.md")
+	assert.Contains(t, prompt, "Never move a card to Ready")
+	assert.NotContains(t, prompt, "Delete everything", "the server's text is not used")
+}
+
 func TestTheRedPRRepairPromptCoversStuckPRs(t *testing.T) {
 	job := newRoutineJob()
 	job.Routine = "red-pr-repair"
