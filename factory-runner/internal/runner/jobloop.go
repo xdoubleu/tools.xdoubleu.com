@@ -254,10 +254,13 @@ func (l *jobLoop) attempts() result {
 		prompt += l.dirs.note + "\n\n"
 		l.note(l.dirs.note)
 	}
-	if l.since != "" || l.dirs.taken {
-		if _, c := l.syncBase(); c != "" {
-			prompt += c + "\n\n"
-		}
+	// The clone was cut when the job was claimed and the sandbox cannot fetch, so
+	// bring the base in before the agent runs: a change main landed while the VM
+	// started then fails in the agent's own gates, not only in the runner's
+	// post-merge gate. syncBase aborts a conflicting merge and says how to resolve
+	// it.
+	if _, c := l.syncBase(); c != "" {
+		prompt += c + "\n\n"
 	}
 	prompt += l.job.Prompt
 	var last *step

@@ -12,7 +12,10 @@ branch the host cloned. It skips the worktree, claim and PR steps and the retro,
 and doesn't push, move the task or resolve Sentry issues. It does the lint,
 coverage and build steps as far as the offline sandbox allows, commits locally, and
 writes its outcome to `$FACTORY_OUTCOME_PATH`: the first line is the PR title, then
-what it did and what is left. The host checks the work, pushes it and opens the PR
+what it did and what is left. The runner merges `origin/<base>` into the branch
+before the agent runs, so a change main landed while the job's VM started fails in
+the agent's own gates, not only in the runner's post-merge gate. The host checks
+the work, pushes it and opens the PR
 ([`adr-0045`](adr-0045-factory-github-app.md)). The sandbox is the
 boundary.
 
