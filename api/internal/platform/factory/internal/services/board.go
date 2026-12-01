@@ -74,8 +74,8 @@ type BulkMove struct {
 }
 
 // scope is the task a job's own account is confined to. A routine job's account
-// is scoped but has no task, so it reads, files and comments board-wide while
-// still unable to move or edit tasks.
+// is scoped but has no task: it reads, files and comments board-wide, and may
+// move a card into Testing or Done, never Ready.
 type scope struct {
 	scoped bool
 	task   uuid.UUID
@@ -283,8 +283,9 @@ type WaitInput struct {
 }
 
 // MoveTask moves the task a reference names to a column; a move into Waiting
-// carries its wait. A job's account can't: the factory moves its task when the
-// job ends.
+// carries its wait. A task job's account can't: the factory moves its task when
+// the job ends. A routine's account may move a card into Testing or Done, never
+// Ready.
 func (b *BoardService) MoveTask(
 	ctx context.Context,
 	actor models.Actor,
@@ -296,7 +297,7 @@ func (b *BoardService) MoveTask(
 	if err != nil {
 		return nil, err
 	}
-	if err = b.refuseJobMove(ctx, actor); err != nil {
+	if err = b.checkJobMove(ctx, actor, status); err != nil {
 		return nil, err
 	}
 	params, err := b.waitParams(ctx, wait)
@@ -357,14 +358,34 @@ func (b *BoardService) waitParams(
 	return out, nil
 }
 
-func (b *BoardService) refuseJobMove(ctx context.Context, actor models.Actor) error {
+// routineMove is where a routine's own account may move a card: merged work
+// into Testing, superseded work into Done. Ready stays the approval only a
+// person or a person-made agent gives.
+func routineMove(status models.Status) bool {
+	return status == models.StatusTesting || status == models.StatusDone
+}
+
+// checkJobMove stops a job's own account from moving what it may not: a task job
+// never moves its task (the factory does when the job ends), and a routine's
+// account may only move a card into Testing or Done.
+func (b *BoardService) checkJobMove(
+	ctx context.Context,
+	actor models.Actor,
+	status models.Status,
+) error {
 	sc, err := b.scopeOf(ctx, actor)
 	if err != nil {
 		return err
 	}
-	if sc.scoped {
+	if !sc.scoped {
+		return nil
+	}
+	if sc.confined() {
 		return forbidden(
 			"a job can't move tasks: the factory moves its task when the job ends")
+	}
+	if !routineMove(status) {
+		return forbidden("a routine can only move a card to testing or done")
 	}
 	return nil
 }
@@ -376,11 +397,11 @@ func (b *BoardService) MoveTasks(
 	refs []string,
 	status models.Status,
 ) (*BulkMove, error) {
-	if err := b.refuseJob(ctx, actor, "move tasks"); err != nil {
-		return nil, err
-	}
 	refs, err := checkBulk(refs, status)
 	if err != nil {
+		return nil, err
+	}
+	if err = b.checkJobMove(ctx, actor, status); err != nil {
 		return nil, err
 	}
 	out := &BulkMove{Moved: make([]string, 0, len(refs)), Failed: []BulkFailure{}}
