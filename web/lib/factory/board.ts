@@ -376,7 +376,12 @@ export function pullRequestLabel(url: string): string {
 
 /** One source event signal as a short label, e.g. "sentry 42". */
 export function signalLabel(signal: TaskSignal): string {
-  return `${signal.source} ${signal.externalId}`.trim()
+  return `${signal.source} ${signal.externalId}`
+}
+
+/** A signal's stable identity: its source and external id. */
+export function signalKey(signal: TaskSignal): string {
+  return `${signal.source}:${signal.externalId}`
 }
 
 /** What a board card says about a signal's source event, open or closed. */

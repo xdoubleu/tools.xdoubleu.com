@@ -18,6 +18,7 @@ import {
   pullRequestLabel,
   pullRequestLine,
   signalBadge,
+  signalKey,
   signalLabel,
   statusLabel
 } from '@/lib/factory/board'
@@ -109,7 +110,7 @@ function Signals({ signals }: { signals: TaskSignal[] }) {
         const badge = signalBadge(s)
         return (
           <p
-            key={`${s.source}:${s.externalId}`}
+            key={signalKey(s)}
             className="flex flex-wrap items-center gap-2 text-xs"
             data-testid="task-signal"
           >

@@ -81,6 +81,7 @@ describe('TaskDetail', () => {
     expect(screen.getByText('Steps to reproduce')).toBeInTheDocument()
     expect(screen.getByText('bug')).toBeInTheDocument()
     expect(screen.getByText('On it')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Source events')).not.toBeInTheDocument()
   })
 
   it('shows whether the merged change is live', () => {
