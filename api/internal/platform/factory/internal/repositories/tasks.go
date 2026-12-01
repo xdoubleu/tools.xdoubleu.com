@@ -41,6 +41,12 @@ const prColumn = `(SELECT ARRAY[u.url, u.state, u.ci, u.review, u.mergeable] FRO
 		FROM factory.linked_pull_requests l WHERE l.task_id = t.id) u
 		ORDER BY (u.state = 'open') DESC, u.ts DESC, u.url LIMIT 1)`
 
+// signalsColumn is the task's source event signals, as a jsonb array.
+const signalsColumn = `(SELECT COALESCE(jsonb_agg(
+		to_jsonb(s) - 'id' - 'task_id' - 'created_at' - 'updated_at'
+		ORDER BY s.source, s.external_id), '[]'::jsonb)
+	FROM factory.task_signals s WHERE s.task_id = t.id)`
+
 // listColumns leaves out body: list rows never carry the wide column.
 const listColumns = `id, number, repo_id, title, '', status, priority, labels,
 	created_by, created_at, updated_at,
@@ -48,7 +54,8 @@ const listColumns = `id, number, repo_id, title, '', status, priority, labels,
 	` + prColumn + `,
 	ready_body IS NOT NULL, pickup_blocked, merge_sha,
 	(SELECT to_jsonb(w) - 'task_id' FROM factory.task_wait w
-		WHERE w.task_id = t.id AND t.status = 'waiting')`
+		WHERE w.task_id = t.id AND t.status = 'waiting'),
+	` + signalsColumn
 
 const getColumns = `id, number, repo_id, title, body, status, priority, labels,
 	created_by, created_at, updated_at,
@@ -56,16 +63,18 @@ const getColumns = `id, number, repo_id, title, body, status, priority, labels,
 	` + prColumn + `,
 	ready_body IS NOT NULL, pickup_blocked, merge_sha,
 	(SELECT to_jsonb(w) - 'task_id' FROM factory.task_wait w
-		WHERE w.task_id = t.id AND t.status = 'waiting')`
+		WHERE w.task_id = t.id AND t.status = 'waiting'),
+	` + signalsColumn
 
 func scanTask(row rowScanner) (*models.Task, error) {
 	var t models.Task
 	var pr []string
 	var wait []byte
+	var signals []byte
 	err := row.Scan(
 		&t.ID, &t.Number, &t.RepoID, &t.Title, &t.Body, &t.Status, &t.Priority, &t.Labels,
 		&t.CreatedBy, &t.CreatedAt, &t.UpdatedAt, &t.CommentCount, &pr,
-		&t.PickupApproved, &t.PickupBlocked, &t.MergeSHA, &wait,
+		&t.PickupApproved, &t.PickupBlocked, &t.MergeSHA, &wait, &signals,
 	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
@@ -80,6 +89,11 @@ func scanTask(row rowScanner) (*models.Task, error) {
 			return nil, err
 		}
 	}
+	if len(signals) > 0 {
+		if err = json.Unmarshal(signals, &t.Signals); err != nil {
+			return nil, err
+		}
+	}
 	return &t, nil
 }
 
@@ -91,7 +105,7 @@ func (r *TasksRepository) List(
 	query string,
 ) ([]models.Task, error) {
 	return r.Find(ctx, models.TaskFilter{
-		Query: query, Status: "", RepoID: nil, Label: "",
+		Query: query, Status: "", RepoID: nil, Label: "", Signal: "",
 	})
 }
 
@@ -108,8 +122,14 @@ func (r *TasksRepository) Find(
 			AND ($3::uuid IS NULL OR t.repo_id = $3::uuid)
 			AND ($4 = '' OR EXISTS (
 				SELECT 1 FROM unnest(t.labels) l WHERE lower(l) = lower($4)))
+			AND ($5 = '' OR EXISTS (
+				SELECT 1 FROM factory.task_signals s WHERE s.task_id = t.id AND (
+					lower(s.source) = lower($5)
+					OR lower(s.external_id) = lower($5)
+					OR lower(s.source || ':' || s.external_id) = lower($5)
+					OR lower(s.source || '#' || s.external_id) = lower($5))))
 		ORDER BY updated_at DESC, id`,
-		f.Query, string(f.Status), f.RepoID, f.Label)
+		f.Query, string(f.Status), f.RepoID, f.Label, f.Signal)
 	if err != nil {
 		return nil, err
 	}
@@ -212,7 +232,7 @@ func (r *TasksRepository) Create(
 	t models.Task,
 	actor models.Actor,
 ) (*models.Task, error) {
-	return scanTask(r.db.QueryRow(ctx, `
+	created, err := scanTask(r.db.QueryRow(ctx, `
 		WITH t AS (
 			INSERT INTO factory.tasks
 				(repo_id, title, body, priority, labels, created_by,
@@ -225,6 +245,13 @@ func (r *TasksRepository) Create(
 		t.RepoID, t.Title, t.Body, t.Priority, t.Labels, actor.String(),
 		actor.Channel(), cmp.Or(t.Status, models.StatusBacklog),
 	))
+	if err != nil {
+		return nil, err
+	}
+	if err = r.observeSignals(ctx, created.ID, created.Title, created.Body); err != nil {
+		return nil, err
+	}
+	return created, nil
 }
 
 // Update replaces title, body, priority and labels. The body's editor is
@@ -234,7 +261,7 @@ func (r *TasksRepository) Update(
 	t models.Task,
 	actor models.Actor,
 ) (*models.Task, error) {
-	return scanTask(r.db.QueryRow(ctx, `
+	updated, err := scanTask(r.db.QueryRow(ctx, `
 		WITH t AS (
 			UPDATE factory.tasks SET
 				title = $2,
@@ -261,6 +288,13 @@ func (r *TasksRepository) Update(
 		t.ID, t.Title, t.Body, t.Priority, t.Labels, actor.String(),
 		actor.Channel(),
 	))
+	if err != nil {
+		return nil, err
+	}
+	if err = r.observeSignals(ctx, updated.ID, updated.Title, updated.Body); err != nil {
+		return nil, err
+	}
+	return updated, nil
 }
 
 // SetReporter records the user whose report filed the task.
@@ -453,6 +487,9 @@ func (r *TasksRepository) AddComment(
 	).Scan(&c.ID, &c.TaskID, &c.Author, &c.Body, &c.CreatedAt)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	if err = r.observeSignals(ctx, taskID, body); err != nil {
+		return nil, err
 	}
 	return &c, nil
 }

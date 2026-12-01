@@ -124,6 +124,10 @@ type TaskFilter struct {
 	RepoID *uuid.UUID
 	// Label matches one of the task's labels, ignoring case.
 	Label string
+	// Signal keeps only tasks with a source event signal. It matches a source
+	// ("sentry"), an external id, or "source:external_id" / "source#external_id",
+	// ignoring case; empty keeps all.
+	Signal string
 }
 
 type Task struct {
@@ -163,6 +167,8 @@ type Task struct {
 	DeployReason string
 	// Wait is why a Waiting task waits; nil in every other column.
 	Wait *TaskWait
+	// Signals are the source events the task fixes, derived from its text.
+	Signals []TaskSignal
 }
 
 // WaitKind is what a Waiting task waits on.
