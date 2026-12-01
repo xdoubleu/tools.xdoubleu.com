@@ -16,14 +16,19 @@ import (
 
 // Adapters from each app's exported Today method to the ports the home
 // summary declares. They live here, not in platform/home, so that package
-// stays independent of the apps.
+// stays independent of the apps. Each wraps an interface holding the app's
+// method, so the conversions are testable without a database.
 
-type homeReading struct{ *books.Books }
+type currentlyReadingLister interface {
+	ListCurrentlyReading(ctx context.Context, userID string, limit int) ([]books.ReadingBook, error)
+}
+
+type homeReading struct{ lister currentlyReadingLister }
 
 func (a homeReading) ListCurrentlyReading(
 	ctx context.Context, userID string, limit int,
 ) ([]home.ReadingBook, error) {
-	list, err := a.Books.ListCurrentlyReading(ctx, userID, limit)
+	list, err := a.lister.ListCurrentlyReading(ctx, userID, limit)
 	out := make([]home.ReadingBook, 0, len(list))
 	for _, b := range list {
 		out = append(out, home.ReadingBook(b))
@@ -31,12 +36,16 @@ func (a homeReading) ListCurrentlyReading(
 	return out, err
 }
 
-type homeFeeds struct{ *feeds.Feeds }
+type todayUnreadBuilder interface {
+	BuildTodayUnread(ctx context.Context, userID string, limit int32) (int, []feeds.TodayItem, error)
+}
+
+type homeFeeds struct{ builder todayUnreadBuilder }
 
 func (a homeFeeds) BuildTodayUnread(
 	ctx context.Context, userID string, limit int32,
 ) (int, []home.FeedItem, error) {
-	count, items, err := a.Feeds.BuildTodayUnread(ctx, userID, limit)
+	count, items, err := a.builder.BuildTodayUnread(ctx, userID, limit)
 	out := make([]home.FeedItem, 0, len(items))
 	for _, it := range items {
 		out = append(out, home.FeedItem(it))
@@ -44,12 +53,16 @@ func (a homeFeeds) BuildTodayUnread(
 	return count, out, err
 }
 
-type homeMeals struct{ *mealplans.MealPlans }
+type todayMealsLister interface {
+	ListTodayMeals(ctx context.Context, userID string, today time.Time) ([]mealplans.TodayMeal, error)
+}
+
+type homeMeals struct{ lister todayMealsLister }
 
 func (a homeMeals) ListTodayMeals(
 	ctx context.Context, userID string, today time.Time,
 ) ([]home.Meal, error) {
-	meals, err := a.MealPlans.ListTodayMeals(ctx, userID, today)
+	meals, err := a.lister.ListTodayMeals(ctx, userID, today)
 	out := make([]home.Meal, 0, len(meals))
 	for _, m := range meals {
 		out = append(out, home.Meal(m))
@@ -57,20 +70,28 @@ func (a homeMeals) ListTodayMeals(
 	return out, err
 }
 
-type homeShopping struct{ *shoppinglist.ShoppingList }
+type customListCounter interface {
+	CountCustomListItems(ctx context.Context, userID string) (int, error)
+}
+
+type homeShopping struct{ counter customListCounter }
 
 func (a homeShopping) CountCustomListItems(
 	ctx context.Context, userID string,
 ) (int, error) {
-	return a.ShoppingList.CountCustomListItems(ctx, userID)
+	return a.counter.CountCustomListItems(ctx, userID)
 }
 
-type homeWatching struct{ *movies.Movies }
+type watchingLister interface {
+	ListWatching(ctx context.Context, userID string, limit int32) ([]movies.WatchingTitle, error)
+}
+
+type homeWatching struct{ lister watchingLister }
 
 func (a homeWatching) ListWatching(
 	ctx context.Context, userID string, limit int32,
 ) ([]home.WatchingTitle, error) {
-	titles, err := a.Movies.ListWatching(ctx, userID, limit)
+	titles, err := a.lister.ListWatching(ctx, userID, limit)
 	out := make([]home.WatchingTitle, 0, len(titles))
 	for _, t := range titles {
 		out = append(out, home.WatchingTitle(t))
@@ -78,12 +99,16 @@ func (a homeWatching) ListWatching(
 	return out, err
 }
 
-type homeLearning struct{ *learningpaths.LearningPaths }
+type activePathLister interface {
+	ListActivePaths(ctx context.Context, userID string, limit int32) ([]learningpaths.ActivePath, error)
+}
+
+type homeLearning struct{ lister activePathLister }
 
 func (a homeLearning) ListActivePaths(
 	ctx context.Context, userID string, limit int32,
 ) ([]home.LearningPath, error) {
-	paths, err := a.LearningPaths.ListActivePaths(ctx, userID, limit)
+	paths, err := a.lister.ListActivePaths(ctx, userID, limit)
 	out := make([]home.LearningPath, 0, len(paths))
 	for _, p := range paths {
 		out = append(out, home.LearningPath(p))
@@ -91,12 +116,16 @@ func (a homeLearning) ListActivePaths(
 	return out, err
 }
 
-type homeAttention struct{ *factory.Factory }
+type attentionTaskLister interface {
+	ListAttentionTasks(ctx context.Context, limit int) ([]factory.AttentionTask, error)
+}
+
+type homeAttention struct{ lister attentionTaskLister }
 
 func (a homeAttention) ListAttentionTasks(
 	ctx context.Context, limit int,
 ) ([]home.AttentionTask, error) {
-	tasks, err := a.Factory.ListAttentionTasks(ctx, limit)
+	tasks, err := a.lister.ListAttentionTasks(ctx, limit)
 	out := make([]home.AttentionTask, 0, len(tasks))
 	for _, t := range tasks {
 		out = append(out, home.AttentionTask(t))
@@ -104,7 +133,7 @@ func (a homeAttention) ListAttentionTasks(
 	return out, err
 }
 
-// homeSources wires the apps the home summary reads.
+// homeApps wires the apps the home summary reads.
 type homeApps struct {
 	Books         *books.Books
 	Feeds         *feeds.Feeds
