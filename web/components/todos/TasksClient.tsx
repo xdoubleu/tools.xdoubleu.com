@@ -47,8 +47,11 @@ export default function TasksClient({
   const actions = useTodoActions()
   const [quickAddOpen, setQuickAddOpen] = useState(false)
   const [openId, setOpenId] = useState('')
-  const [undo, setUndo] = useState<{ message: string; run: () => void } | null>(null)
+  // The key remounts the toast, so a repeat message restarts its dismiss timer.
+  const [undo, setUndo] = useState<{ key: string; message: string; run: () => void } | null>(null)
   const dismissUndo = useCallback(() => setUndo(null), [])
+  const showUndo = (message: string, run: () => void) =>
+    setUndo({ key: crypto.randomUUID(), message, run })
 
   const projectName = useMemo(
     () => new Map((projectsData?.projects ?? []).map((p) => [p.id, p.name])),
@@ -80,18 +83,18 @@ export default function TasksClient({
     if (action === 'complete') {
       const done = !task.done
       void actions.setDone(task.id, done)
-      setUndo({
-        message: done ? 'Task completed' : 'Task reopened',
-        run: () => void actions.setDone(task.id, task.done)
-      })
+      showUndo(
+        done ? 'Task completed' : 'Task reopened',
+        () => void actions.setDone(task.id, task.done)
+      )
       return
     }
     const fields = editable(task)
     void actions.updateTask({ ...fields, dueDate: addDays(today, 1) })
-    setUndo({
-      message: 'Moved to tomorrow',
-      run: () => void actions.updateTask({ ...fields, dueDate: task.dueDate })
-    })
+    showUndo(
+      'Moved to tomorrow',
+      () => void actions.updateTask({ ...fields, dueDate: task.dueDate })
+    )
   }
 
   return (
@@ -143,6 +146,7 @@ export default function TasksClient({
 
       {undo && (
         <UndoToast
+          key={undo.key}
           message={undo.message}
           onUndo={() => {
             undo.run()

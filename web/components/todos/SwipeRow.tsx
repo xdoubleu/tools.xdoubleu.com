@@ -99,7 +99,8 @@ export default function SwipeRow({
         style={{ transform: dx === 0 ? undefined : `translateX(${dx}px)` }}
         className={cn(
           'relative flex min-w-0 flex-1 touch-pan-y items-center gap-1 bg-card py-0 pl-1',
-          dx === 0 && 'transition-transform'
+          dx === 0 &&
+            'transition-transform duration-settle ease-spring motion-reduce:transition-none'
         )}
       >
         {children}

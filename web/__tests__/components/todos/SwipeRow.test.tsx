@@ -63,6 +63,25 @@ describe('SwipeRow', () => {
     expect(onSwipe).toHaveBeenCalledWith('reschedule')
   })
 
+  it('follows the finger and tints the revealed side', () => {
+    const { target } = setup()
+    const move = (clientX: number) =>
+      fireEvent(
+        target,
+        new TestPointerEvent('pointermove', { bubbles: true, clientX, pointerType: 'touch' })
+      )
+    fireEvent(
+      target,
+      new TestPointerEvent('pointerdown', { bubbles: true, clientX: 200, pointerType: 'touch' })
+    )
+    move(320)
+    expect(target).toHaveStyle({ transform: 'translateX(120px)' })
+    expect(screen.getByText('Done').parentElement).toHaveClass('bg-success')
+    move(80)
+    expect(screen.getByText('Tomorrow').parentElement).toHaveClass('bg-accent')
+    fireEvent(target, new TestPointerEvent('pointerup', { bubbles: true, pointerType: 'touch' }))
+  })
+
   it('ignores short swipes, vertical scrolls and the mouse', () => {
     const { onSwipe, target } = setup()
     drag(target, [0, 0], [40, 0])

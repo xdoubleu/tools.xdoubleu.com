@@ -10,8 +10,8 @@ interface UndoToastProps {
 }
 
 /**
- * Floating "done · Undo" confirmation above the tab bar. Announced politely; dismisses itself, and
- * a new message restarts the timer.
+ * Floating "done · Undo" confirmation above the tab bar. Announced politely; dismisses itself
+ * after `duration`.
  */
 function UndoToast({ message, onUndo, onDismiss, duration = 5000 }: UndoToastProps) {
   useEffect(() => {

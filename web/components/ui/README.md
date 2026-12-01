@@ -776,7 +776,7 @@ The search-and-filter row between `PageHeader` and a list; every list page uses 
 
 #### `UndoToast`
 
-Floating "done · Undo" confirmation above the tab bar. Announced politely; dismisses itself, and a new message restarts the timer.
+Floating "done · Undo" confirmation above the tab bar. Announced politely; dismisses itself after `duration`.
 
 | Prop | Type | Required | Notes |
 |---|---|---|---|

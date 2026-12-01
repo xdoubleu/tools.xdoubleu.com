@@ -1,7 +1,12 @@
 import { create, isMessage, type DescMessage, type MessageInitShape } from '@bufbuild/protobuf'
 import type { OfflineWrite } from '@/lib/offline/registry'
 import { ListTasksResponseSchema, TaskSchema } from '@/lib/gen/todos/v1/todos_pb'
-import { quickAddWrite, setTaskDoneWrite, updateTaskWrite } from '@/lib/todos/offlineWrites'
+import {
+  quickAddWrite,
+  setTaskDoneWrite,
+  todoWrites,
+  updateTaskWrite
+} from '@/lib/todos/offlineWrites'
 
 function run<I extends DescMessage>(
   write: OfflineWrite<I>,
@@ -35,9 +40,13 @@ describe('todos offline writes', () => {
     expect(run(quickAddWrite, init, inbox, arrived)).toEqual(arrived)
 
     const data = list('a')
+    expect(
+      tasks(run(quickAddWrite, init, ['/todos/tasks', 'all'], list('a'))).map((t) => t.id)
+    ).toEqual(['a', ID])
     expect(run(quickAddWrite, init, today, data)).toBe(data)
     expect(run(quickAddWrite, init, '/todos/projects', data)).toBe(data)
     expect(quickAddWrite.describe(quickAddWrite.encode(init))).toBe('Add “Pay rent”')
+    expect(todoWrites).toEqual([quickAddWrite, setTaskDoneWrite, updateTaskWrite])
   })
 
   it('edits a task added offline, before the add is sent', () => {
