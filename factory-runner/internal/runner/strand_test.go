@@ -104,6 +104,32 @@ func TestAJobThatEndsWithoutAPullRequestPushesItsBranchAnyway(t *testing.T) {
 	assert.Empty(t, p.gh.opened)
 }
 
+func TestANonZeroExitWithNoOutcomeStillStrandsOnTheBranch(t *testing.T) {
+	p := newPublishing(t, writes("", 1))
+
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	got := p.api.done()[0]
+	assert.False(t, got.succeeded)
+	assert.Empty(t, got.prURL)
+	assert.Empty(t, p.gh.opened)
+	assert.NotEmpty(t, p.remoteBranch(t), "the work is on GitHub for a later job")
+	assert.Contains(t, got.outcome, "on GitHub, without a pull request")
+}
+
+func TestANonZeroExitWithAFailingOutcomeStillStrands(t *testing.T) {
+	p := newPublishing(t, writes("Did it\n\nChecks: lint=pass, test=fail", 1))
+
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	got := p.api.done()[0]
+	assert.Empty(t, got.prURL, "a gate failure is not published")
+	assert.Empty(t, p.gh.opened)
+	assert.NotEmpty(t, p.remoteBranch(t), "the work is on GitHub for a later job")
+}
+
 func TestABlockedJobWithNothingToPushLeavesNoBranch(t *testing.T) {
 	p := newPublishing(t, func(_ context.Context, spec runner.SandboxSpec) (int, error) {
 		_ = os.WriteFile(filepath.Join(spec.OutcomeDir, "outcome.md"),

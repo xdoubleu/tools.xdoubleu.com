@@ -430,6 +430,22 @@ func countOf(steps []string, name string) int {
 	return n
 }
 
+func TestANonZeroExitWithACompleteOutcomeIsPublishedForReview(t *testing.T) {
+	p := newPublishing(t, writes("Fix the redirect"+passAll, 1))
+
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	got := p.api.done()[0]
+	assert.True(t, got.succeeded,
+		"the exit code alone does not fail the job: "+got.outcome)
+	assert.NotEmpty(t, got.prURL)
+	assert.Equal(t, "Fix the redirect"+passAll, got.outcome,
+		"the agent's own outcome is what the pull request carries")
+	require.Len(t, p.gh.opened, 1)
+	assert.True(t, p.gh.opened[0].NoAutoMerge, "a failed attempt must not auto-merge")
+}
+
 func TestWatchPollsFastWhileChecksRunAndSlowerOnceGreen(t *testing.T) {
 	p := newPublishing(t, attempts(agentRuns("Did it"+passAll, true)))
 	p.runner.PollEvery = 7 * time.Millisecond
