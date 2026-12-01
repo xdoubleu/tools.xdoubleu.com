@@ -599,3 +599,22 @@ func TestBuildOutputDirsOfEachNPMProjectAreVMLocalTmpfs(t *testing.T) {
 	assert.NotContains(t, got, "/work/api/node_modules")
 	assert.NotContains(t, run(true), "node_modules", "own checkout is left alone")
 }
+
+func TestGoCachesAreVMLocalTmpfs(t *testing.T) {
+	run := func(skip bool) string {
+		exec := newExecScript(routesAnswer)
+		s := spec(t, io.Discard)
+		s.SkipInstall = skip
+		_, err := sandboxWith(t, exec).Run(context.Background(), s)
+		require.NoError(t, err)
+		return strings.Join(exec.find("run")[0], " ")
+	}
+
+	for _, skip := range []bool{false, true} {
+		got := run(skip)
+		assert.Contains(t, got, "--tmpfs /session/go-build ",
+			"the build cache holds a host fd on the session share")
+		assert.Contains(t, got, "--tmpfs /session/gomodcache ",
+			"the module cache holds a host fd on the session share")
+	}
+}
