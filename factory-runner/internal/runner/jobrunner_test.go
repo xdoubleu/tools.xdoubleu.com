@@ -290,7 +290,7 @@ func commitFile(dir, name, content string) {
 
 func newJob() *runner.ClaimedJob {
 	return &runner.ClaimedJob{
-		Routine: "", ChatID: "", LocalBranch: false,
+		Routine: "", ChatID: "", LocalBranch: false, RequireReview: false,
 		ID: jobID, TaskID: taskID, RepoID: repoID,
 		RepoOwner: "xdoubleu", RepoName: "tools.xdoubleu.com",
 		DefaultBranch: "main", Prompt: "# Task: Fix it",

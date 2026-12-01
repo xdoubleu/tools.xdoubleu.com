@@ -2934,8 +2934,10 @@ type Repo struct {
 	// covered, the GitHub page where the owner adds it (empty if unknown).
 	GithubAccess     GitHubAccess `protobuf:"varint,14,opt,name=github_access,json=githubAccess,proto3,enum=factory.v1.GitHubAccess" json:"github_access,omitempty"`
 	GithubInstallUrl string       `protobuf:"bytes,15,opt,name=github_install_url,json=githubInstallUrl,proto3" json:"github_install_url,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Agent PRs on this repo are not auto-merged: they wait for a human review.
+	RequireReview bool `protobuf:"varint,16,opt,name=require_review,json=requireReview,proto3" json:"require_review,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Repo) Reset() {
@@ -3043,6 +3045,13 @@ func (x *Repo) GetGithubInstallUrl() string {
 		return x.GithubInstallUrl
 	}
 	return ""
+}
+
+func (x *Repo) GetRequireReview() bool {
+	if x != nil {
+		return x.RequireReview
+	}
+	return false
 }
 
 type ListReposRequest struct {
@@ -4474,7 +4483,7 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"\x03job\x18\x01 \x01(\v2\x0f.factory.v1.JobR\x03job\"*\n" +
 	"\x14DeleteRoutineRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"\x17\n" +
-	"\x15DeleteRoutineResponse\"\xf9\x03\n" +
+	"\x15DeleteRoutineResponse\"\xa0\x04\n" +
 	"\x04Repo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05owner\x18\x02 \x01(\tR\x05owner\x12\x12\n" +
@@ -4489,7 +4498,8 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"redPrLabel\x12/\n" +
 	"\x14red_pr_branch_prefix\x18\r \x01(\tR\x11redPrBranchPrefix\x12=\n" +
 	"\rgithub_access\x18\x0e \x01(\x0e2\x18.factory.v1.GitHubAccessR\fgithubAccess\x12,\n" +
-	"\x12github_install_url\x18\x0f \x01(\tR\x10githubInstallUrlJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\t\x10\n" +
+	"\x12github_install_url\x18\x0f \x01(\tR\x10githubInstallUrl\x12%\n" +
+	"\x0erequire_review\x18\x10 \x01(\bR\rrequireReviewJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\t\x10\n" +
 	"R\x0fdefault_harnessR\rdefault_modelR\x0esetup_commandsR\x12agent_instructions\"\x12\n" +
 	"\x10ListReposRequest\";\n" +
 	"\x11ListReposResponse\x12&\n" +

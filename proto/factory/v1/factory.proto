@@ -430,6 +430,8 @@ message Repo {
   // covered, the GitHub page where the owner adds it (empty if unknown).
   GitHubAccess github_access = 14;
   string github_install_url = 15;
+  // Agent PRs on this repo are not auto-merged: they wait for a human review.
+  bool require_review = 16;
 }
 
 message ListReposRequest {}

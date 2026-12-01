@@ -272,6 +272,7 @@ func lifeJob(n int) *runner.ClaimedJob {
 		Prompt: "# Task: Fix it", Branch: fmt.Sprintf("agent/%d-work", n),
 		TimeLimitMinutes: 1, MCPClientID: "", MCPClientSecret: "",
 		ResumeSessionID: "", Routine: "", ChatID: "", LocalBranch: false,
+		RequireReview: false,
 	}
 }
 
