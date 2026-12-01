@@ -746,8 +746,8 @@ describe('SteamGameClient', () => {
         .getAttribute('href')
 
     it('returns to stats when opened from stats', () => {
-      renderWith('from=%2Fdashboard%2Fgames')
-      expect(hrefOf('Stats')).toBe('/dashboard/games')
+      renderWith('from=%2Fgames%2Fstats')
+      expect(hrefOf('Stats')).toBe('/games/stats')
     })
 
     it('returns to the library with its filters', () => {

@@ -16,7 +16,6 @@ const DOMAIN_HOOKS = {
     'usePhysicalCopy',
     'useReadingState'
   ],
-  dashboard: ['useDashboardChartState', 'useDashboardShare'],
   family: ['useFamily'],
   feeds: ['useFeeds', 'useFeedExpiry', 'useFeedFilteredItems', 'useFeedRuleSuggestions'],
   games: ['useGames'],
@@ -36,6 +35,7 @@ const DOMAIN_HOOKS = {
 const SHARED_HOOKS = [
   'navigation',
   'useAsyncAction',
+  'useDashboardChartState',
   'useAuth',
   'useCopyFeedback',
   'useIngredientCatalog',
@@ -52,16 +52,17 @@ const SHARED_HOOKS = [
 
 // The only cross-domain edges, importer → imported. Each follows the api:
 // shoppinglist reads mealplans, which reads recipes; learningpaths resolves
-// books and feeds; the oauth consent page delegates to agent accounts
-// (ADR-0048); dashboard reaches every app (ADR-0007). Shared code (outside any
-// domain) may import every domain.
+// books and feeds; books' stats page shows the feeds widget, mirroring the
+// api's books reading view; the oauth consent page delegates to agent accounts
+// (ADR-0048). Shared code (outside any domain) may import every domain.
 const ALLOWED_EDGES = {
+  books: ['feeds'],
   learningpaths: ['books', 'feeds'],
   mealplans: ['recipes'],
   oauth: ['user-management'],
   shoppinglist: ['mealplans', 'recipes']
 }
-const UNRESTRICTED_IMPORTERS = ['dashboard']
+const UNRESTRICTED_IMPORTERS = []
 
 const subfolders = (dir) =>
   fs

@@ -18,7 +18,7 @@ export const swrKeys = {
   monitoringOAuthConnections: '/monitoring/oauth-connections',
   monitoringNotificationSettings: '/monitoring/notification-settings',
   family: '/family',
-  today: '/dashboard/today',
+  today: '/home/today',
   // Not under /api: kamal-proxy routes that to the Go service.
   webRelease: '/release',
 
@@ -31,18 +31,6 @@ export const swrKeys = {
   ) => ['/trains/journeys', originStopId, destinationStopId, time, arriveBy] as const,
   trainsJourneyDetail: (journeyId: string) => ['/trains/journey', journeyId] as const,
   trainsSavedCommutes: '/trains/saved-commutes',
-
-  dashboardShare: (kind: 'games' | 'reading') => `/dashboard/share/${kind}`,
-  dashboardReading: (token: string) => `/dashboard/reading/${token}`,
-  dashboardReadingProgress: (token: string, dateStart?: string, dateEnd?: string) =>
-    ['/dashboard/reading-progress', token, dateStart, dateEnd] as const,
-  dashboardReadingSeries: (token: string) => `/dashboard/reading/${token}/series`,
-  dashboardFeedsSummary: (token: string) => `/dashboard/reading/${token}/feeds-summary`,
-  dashboardGames: (token: string) => `/dashboard/games/${token}`,
-  dashboardGamesProgress: (token: string, dateStart?: string, dateEnd?: string) =>
-    ['/dashboard/games-progress', token, dateStart, dateEnd] as const,
-  dashboardGame: (token: string, gameId: number) => `/dashboard/games/${token}/${gameId}`,
-  dashboardRecentGames: (token: string) => `/dashboard/games/${token}/recent`,
 
   books: '/books',
   booksProgress: (dateStart?: string, dateEnd?: string) =>

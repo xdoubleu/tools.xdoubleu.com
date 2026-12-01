@@ -40,7 +40,7 @@ describe('PhoneTabBar', () => {
     expect(renderBar('/').container.firstChild).toBeNull()
   })
 
-  it.each(['/books/1/read', '/dashboard/games/some-token'])('renders nothing on %s', (path) => {
+  it.each(['/books/1/read', '/polls/vote/some-token'])('renders nothing on %s', (path) => {
     user('admin', [])
     expect(renderBar(path).container.firstChild).toBeNull()
   })

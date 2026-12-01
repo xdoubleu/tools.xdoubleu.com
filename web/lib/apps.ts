@@ -70,12 +70,12 @@ export const APPS: AppEntry[] = [
   {
     id: 'books',
     label: 'Books',
-    href: '/dashboard/reading',
+    href: '/books/stats',
     description: 'Search, library and reading progress.',
     base: '/books',
-    extraBases: ['/dashboard/reading'],
+    extraBases: ['/books/stats'],
     sections: [
-      { label: 'Stats', href: '/dashboard/reading' },
+      { label: 'Stats', href: '/books/stats' },
       { label: 'Library', href: '/books/library' }
     ],
     group: 'Media',
@@ -84,12 +84,12 @@ export const APPS: AppEntry[] = [
   {
     id: 'games',
     label: 'Games',
-    href: '/dashboard/games',
+    href: '/games/stats',
     description: 'Steam backlog, progress and distribution.',
     base: '/games',
-    extraBases: ['/dashboard/games'],
+    extraBases: ['/games/stats'],
     sections: [
-      { label: 'Stats', href: '/dashboard/games' },
+      { label: 'Stats', href: '/games/stats' },
       { label: 'Library', href: '/games/library' }
     ],
     group: 'Media',

@@ -10,7 +10,7 @@ export interface DashboardChartState<V extends string> {
   setEnd: (v: string) => void
 }
 
-/** Chart view + date-range state shared by the private and public dashboards. */
+/** Chart view + date-range state for the stats pages. */
 export function useDashboardChartState<V extends string>(defaultView: V): DashboardChartState<V> {
   const [view, setView] = useState<V>(defaultView)
   const [start, setStart] = useState(oneYearAgo())

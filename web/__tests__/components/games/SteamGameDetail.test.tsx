@@ -25,7 +25,7 @@ describe('SteamGameHeader', () => {
     render(
       <SteamGameHeader
         game={game}
-        breadcrumb={[{ label: 'Games', href: '/dashboard/games' }, { label: 'Old Game' }]}
+        breadcrumb={[{ label: 'Games', href: '/games/stats' }, { label: 'Old Game' }]}
         meta={<span>extra</span>}
       />
     )
@@ -35,7 +35,7 @@ describe('SteamGameHeader', () => {
     expect(screen.getByText('Completion: 40%')).toBeInTheDocument()
     expect(screen.getByText('Delisted')).toBeInTheDocument()
     expect(screen.getByText('extra')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Games' })).toHaveAttribute('href', '/dashboard/games')
+    expect(screen.getByRole('link', { name: 'Games' })).toHaveAttribute('href', '/games/stats')
   })
 })
 

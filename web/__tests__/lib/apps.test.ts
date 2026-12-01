@@ -73,11 +73,11 @@ describe('sections', () => {
         { label: 'Stats', href: '/feeds/stats' }
       ],
       books: [
-        { label: 'Stats', href: '/dashboard/reading' },
+        { label: 'Stats', href: '/books/stats' },
         { label: 'Library', href: '/books/library' }
       ],
       games: [
-        { label: 'Stats', href: '/dashboard/games' },
+        { label: 'Stats', href: '/games/stats' },
         { label: 'Library', href: '/games/library' }
       ],
       factory: [
@@ -110,10 +110,10 @@ describe('appForPath', () => {
     ['/feeds', 'feeds'],
     ['/recipes/list', 'recipes'],
     ['/recipes/abc-123', 'recipes'],
-    ['/dashboard/reading', 'books'],
+    ['/books/stats', 'books'],
     ['/books/library', 'books'],
     ['/games/123', 'games'],
-    ['/dashboard/games/library', 'games'],
+    ['/games/stats', 'games'],
     ['/monitoring/connections', 'monitoring'],
     ['/monitoring/issues', 'monitoring'],
     ['/settings', 'settings']
