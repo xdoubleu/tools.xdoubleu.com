@@ -447,9 +447,20 @@ func TestARoutineJobGetsAnAccountWithoutATaskScope(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "TASK_STATUS_BACKLOG", str(t, made, "task", "status"))
 
-	// ...but doesn't move or edit tasks, nor run or change its own routine.
+	// It may move a card into Testing or Done for the hygiene pass...
+	moved, err := callTool(t, session, "factory_move_task",
+		map[string]any{"id": task.Id, "status": "testing"})
+	require.NoError(t, err)
+	assert.Equal(t, "TASK_STATUS_TESTING", str(t, moved, "task", "status"))
+	moved, err = callTool(t, session, "factory_move_task",
+		map[string]any{"id": task.Id, "status": "done"})
+	require.NoError(t, err)
+	assert.Equal(t, "TASK_STATUS_DONE", str(t, moved, "task", "status"))
+
+	// ...but not to Ready, and it can't edit a task, nor run or change its own
+	// routine.
 	for name, args := range map[string]map[string]any{
-		"factory_move_task":      {"id": task.Id, "status": "done"},
+		"factory_move_task":      {"id": task.Id, "status": "ready"},
 		"factory_update_task":    {"id": task.Id, "title": "Renamed"},
 		"factory_run_routine":    {"name": "sweep"},
 		"factory_delete_routine": {"name": "sweep"},
@@ -460,6 +471,10 @@ func TestARoutineJobGetsAnAccountWithoutATaskScope(t *testing.T) {
 		_, err = callTool(t, session, name, args)
 		require.Error(t, err, name)
 	}
+	_, err = callTool(t, session, "factory_move_tasks",
+		map[string]any{"ids": []string{task.Id}, "status": "ready"})
+	require.Error(t, err, "a bulk move follows the same rule")
+	assert.Equal(t, "on the board", env.task(t, task.Id).Task.Title)
 }
 
 func TestARoutineJobManagesOtherRoutinesAndIsNamedInTheNotice(t *testing.T) {
