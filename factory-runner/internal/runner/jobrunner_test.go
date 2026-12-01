@@ -235,7 +235,9 @@ type fakeSandbox struct {
 func (f *fakeSandbox) Run(ctx context.Context, spec runner.SandboxSpec) (int, error) {
 	if len(spec.Command) == 5 && spec.Command[3] == "sync" {
 		if !f.realSync {
-			return 0, nil
+			// 4 is the script's "nothing to merge", so a fake without a real
+			// checkout never looks like it merged the base.
+			return 4, nil
 		}
 		cmd := exec.CommandContext(ctx, spec.Command[0], spec.Command[1:]...)
 		cmd.Dir = spec.CloneDir
