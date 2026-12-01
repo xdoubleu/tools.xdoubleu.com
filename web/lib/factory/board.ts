@@ -8,7 +8,8 @@ import {
   type ListReposResponse,
   type PullRequest,
   type Repo,
-  type Task
+  type Task,
+  type TaskSignal
 } from '@/lib/gen/factory/v1/factory_pb'
 import type {
   AgentAccount,
@@ -371,6 +372,25 @@ export function pullRequestLine(pr: PullRequest): string {
 export function pullRequestLabel(url: string): string {
   const m = /\/pull\/(\d+)\/?$/.exec(url)
   return m ? `#${m[1]}` : url
+}
+
+/** One source event signal as a short label, e.g. "sentry 42". */
+export function signalLabel(signal: TaskSignal): string {
+  return `${signal.source} ${signal.externalId}`
+}
+
+/** A signal's stable identity: its source and external id. */
+export function signalKey(signal: TaskSignal): string {
+  return `${signal.source}:${signal.externalId}`
+}
+
+/** What a board card says about a signal's source event, open or closed. */
+export function signalBadge(signal: TaskSignal): {
+  label: string
+  variant: 'warn' | 'secondary'
+} {
+  if (signal.state === 'closed') return { label: 'Source closed', variant: 'secondary' }
+  return { label: 'Source open', variant: 'warn' }
 }
 
 /** What a board card says about the task's pull request, most pressing first. */

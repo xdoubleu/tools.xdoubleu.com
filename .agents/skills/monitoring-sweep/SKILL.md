@@ -45,8 +45,9 @@ worktrees; the outcome file's first line is the summary (step 8).
    - `prom_query` for raw gauges (`issue_signal_collector.go`).
 
 2. **Sentry resolution backstop** (inline): for each unresolved Sentry id
-   from step 1, `factory_list_tasks(status: "done", query:
-   "sentry.io/issues/<id>/")`; a hit is a task whose fix shipped.
+   from step 1, `factory_list_tasks(signal: "sentry:<id>")`; a hit is a task
+   linked to that issue in any column, whether the id is in its body or a
+   comment. One in Done or Testing means the fix shipped.
    - `resolve_sentry_issue(issue_id)` only when the error stopped: Sentry
      `lastSeen` is **over 3 days old**, since a task's `updated_at` moves with
      every comment and is no fix date. Done may mean "won't fix"; otherwise

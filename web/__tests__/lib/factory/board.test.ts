@@ -7,6 +7,7 @@ import {
   RepoSchema,
   TaskPriority,
   TaskSchema,
+  TaskSignalSchema,
   TaskStatus,
   WaitKind
 } from '@/lib/gen/factory/v1/factory_pb'
@@ -59,6 +60,9 @@ import {
   shortRelease,
   pullRequestLabel,
   runnersOf,
+  signalBadge,
+  signalKey,
+  signalLabel,
   statusLabel,
   filterByWaitKind,
   waitChip,
@@ -475,6 +479,25 @@ describe('pullRequestLabel', () => {
   it('shortens a GitHub pull request address to its number', () => {
     expect(pullRequestLabel('https://github.com/o/n/pull/7')).toBe('#7')
     expect(pullRequestLabel('https://example.com/x')).toBe('https://example.com/x')
+  })
+})
+
+describe('source signals', () => {
+  it('labels a signal by its source and id', () => {
+    const signal = create(TaskSignalSchema, { source: 'sentry', externalId: '4501' })
+    expect(signalLabel(signal)).toBe('sentry 4501')
+    expect(signalKey(signal)).toBe('sentry:4501')
+  })
+
+  it('says whether the source event is still open', () => {
+    const open = create(TaskSignalSchema, { source: 'sentry', externalId: '1', state: 'open' })
+    expect(signalBadge(open)).toEqual({ label: 'Source open', variant: 'warn' })
+    const closed = create(TaskSignalSchema, {
+      source: 'sentry',
+      externalId: '1',
+      state: 'closed'
+    })
+    expect(signalBadge(closed)).toEqual({ label: 'Source closed', variant: 'secondary' })
   })
 })
 

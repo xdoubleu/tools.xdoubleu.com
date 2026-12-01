@@ -172,6 +172,7 @@ func (s *TaskService) Create(
 		Deploy:         "",
 		DeployReason:   "",
 		Wait:           nil,
+		Signals:        nil,
 	}, actor)
 	if err != nil || status != models.StatusReady || actor.Kind != models.ActorAgent {
 		return task, err
@@ -264,6 +265,7 @@ func (s *TaskService) Update(
 		Deploy:         "",
 		DeployReason:   "",
 		Wait:           nil,
+		Signals:        nil,
 	}, actor)
 }
 
