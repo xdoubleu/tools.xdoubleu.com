@@ -124,7 +124,6 @@ export default function FactoryClient() {
       if (hit) setOpenId(hit.id)
     }, SEARCH_DEBOUNCE_MS)
     return () => clearTimeout(id)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search])
 
   const applyFilter = (repo: string, labels: string[]) => {
