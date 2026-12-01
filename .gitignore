@@ -3,8 +3,13 @@
 .DS_Store
 __debug_*
 
-# Scratch git worktrees created by parallel Agent-tool subagents
-# (isolation: "worktree") - each is its own checkout with its own
-# branch, never meant to be committed into this one.
-.claude/worktrees/
+# Harness config: wardcase (or a bare harness) generates it per session, so
+# never commit it. `.claude/worktrees/` also holds scratch worktrees created
+# by parallel Agent-tool subagents (isolation: "worktree").
+.claude/
+.opencode/
+opencode.json
+opencode.json.bak
+.mcp.json
+CLAUDE.md
 __pycache__/
