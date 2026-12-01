@@ -88,6 +88,22 @@ export function filterByRepo(tasks: Task[], repoId: string): Task[] {
   return repoId === '' ? tasks : tasks.filter((t) => t.repoId === repoId)
 }
 
+/** Tasks whose id, title or body contains the query, ignoring case; blank keeps them all. */
+export function filterByQuery(tasks: Task[], query: string): Task[] {
+  const q = query.trim().toLowerCase()
+  if (q === '') return tasks
+  return tasks.filter((t) =>
+    [t.id, t.title, t.body].some((field) => field.toLowerCase().includes(q))
+  )
+}
+
+/** The task an exact ID query (`T-828`, `t828` or `828`) names, if the board has it. */
+export function taskForIdQuery(tasks: Task[], query: string): Task | undefined {
+  const m = /^t?-?(\d+)$/i.exec(query.trim())
+  if (!m) return undefined
+  return tasks.find((t) => t.id.toLowerCase() === `t-${Number(m[1])}`)
+}
+
 /**
  * The product a task belongs to, from a fixed set so the board can focus on one
  * app at a time. "platform" covers cross-cutting work (auth, deploy, runners).
