@@ -44,3 +44,22 @@ export function splitQuickAdd(text: string): TextPart[] {
   if (at < text.length) parts.push({ text: text.slice(at), token: false })
   return parts
 }
+
+/** The calendar day `days` after `date` (YYYY-MM-DD). */
+export function addDays(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+/** Horizontal travel, in px, that commits a swipe. */
+export const SWIPE_THRESHOLD = 80
+
+export type SwipeAction = 'complete' | 'reschedule' | null
+
+/** Right completes, left moves to tomorrow; shorter travel does nothing. */
+export function swipeAction(dx: number): SwipeAction {
+  if (dx >= SWIPE_THRESHOLD) return 'complete'
+  if (dx <= -SWIPE_THRESHOLD) return 'reschedule'
+  return null
+}

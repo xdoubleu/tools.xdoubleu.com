@@ -100,10 +100,12 @@ message SetTaskDoneResponse { Task task = 1; }
 
 // QuickAdd reads shortcuts from raw text: #project, @label, p1-p4 (p1 most
 // urgent), !deadline, a natural-language date and "every …" recurrence. Unknown
-// projects and labels are created. today is the caller's local date.
+// projects and labels are created. today is the caller's local date. id is an
+// optional client-generated UUID, so a replayed add is idempotent.
 message QuickAddRequest {
   string text  = 1;
   string today = 2;
+  string id    = 3;
 }
 message QuickAddResponse { Task task = 1; }
 

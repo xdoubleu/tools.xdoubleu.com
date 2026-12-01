@@ -265,7 +265,11 @@ func (h *Handler) QuickAdd(
 	if err != nil {
 		return nil, err
 	}
-	t, err := h.todos.QuickAdd(ctx, userID, req.Text, today)
+	id, err := connecttools.ParseClientID(req.Id)
+	if err != nil {
+		return nil, err
+	}
+	t, err := h.todos.QuickAdd(ctx, userID, id, req.Text, today)
 	if err != nil {
 		return nil, mapError(err)
 	}
