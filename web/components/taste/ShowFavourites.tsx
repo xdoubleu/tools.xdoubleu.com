@@ -58,7 +58,7 @@ function FavouriteCard({ favourite }: { favourite: FavouriteShow }) {
 }
 
 /** The favourite shows, filtered by the toolbar's search. */
-export default function ShowFavourites() {
+export default function ShowFavourites({ columns }: { columns?: 1 | 2 | 3 }) {
   const { data, error, isLoading } = useShowFavourites()
   const [query, setQuery] = useState('')
   const all = data?.favourites
@@ -85,7 +85,7 @@ export default function ShowFavourites() {
       {shown.length === 0 ? (
         <EmptyState placement="inline">No shows match.</EmptyState>
       ) : (
-        <CollectionGrid>
+        <CollectionGrid columns={columns}>
           {shown.map((f) => (
             <FavouriteCard key={f.id} favourite={f} />
           ))}

@@ -56,7 +56,7 @@ function AddShowDialog({
 }
 
 /** The favourite shows, which feed the podcasts domain; adding one is a header action. */
-export default function TasteShows() {
+export default function TasteShows({ columns }: { columns?: 1 | 2 | 3 }) {
   const [adding, setAdding] = useState(false)
 
   return (
@@ -65,7 +65,7 @@ export default function TasteShows() {
       description="Favourite shows count as podcasts you like."
       action={<Button onClick={() => setAdding(true)}>Add a show</Button>}
     >
-      <ShowFavourites />
+      <ShowFavourites columns={columns} />
       <AddShowDialog open={adding} onOpenChange={setAdding} />
     </SectionCard>
   )

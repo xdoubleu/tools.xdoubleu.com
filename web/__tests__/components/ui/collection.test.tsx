@@ -82,6 +82,16 @@ describe('CollectionGrid', () => {
       'lg:grid-cols-3'
     )
   })
+
+  it('stays one column wide when told to, for a collection in a side column', () => {
+    render(
+      <CollectionGrid columns={1}>
+        <p>child</p>
+      </CollectionGrid>
+    )
+    expect(screen.getByText('child').parentElement).toHaveClass('grid-cols-1')
+    expect(screen.getByText('child').parentElement).not.toHaveClass('sm:grid-cols-2')
+  })
 })
 
 describe('CollectionToolbar', () => {
