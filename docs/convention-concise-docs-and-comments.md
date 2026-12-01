@@ -1,13 +1,13 @@
 # Convention: concise docs and comments
 
-- Enforced by: the `doc-budgets` plugin from `xdoubleu/skills` (its README has the config format and the exemptions), configured by `.claude/doc-budgets.json`. `make lint/docs` runs it in CI `docs-lint` and `finish-task`; the plugin's `PostToolUse` hook (Claude Code) and `doc-budgets.js` port (OpenCode) run it on edit. It checks line budgets (instruction files, skills, ADRs) and backticked repo paths in the instruction files; review covers the rest
+- Enforced by: the `doc-budgets` plugin from `xdoubleu/skills` (its README has the config format and the exemptions), configured by `.agents/doc-budgets.json`. `make lint/docs` runs it in CI `docs-lint` and `finish-task`; the plugin's `PostToolUse` hook (Claude Code) and `doc-budgets.js` port (OpenCode) run it on edit. It checks line budgets (instruction files, skills, ADRs) and backticked repo paths in the instruction files; review covers the rest
 - Issues: #1850
 
 ## Rule
 
 Every sentence in a doc or comment costs every future reader, human or agent, and agents pay it on every session. Write less:
 
-- **Say it once.** Each fact has one home. Link to it rather than restating it; don't repeat a rule in `AGENTS.md`, `CLAUDE.md`, a skill and a doc.
+- **Say it once.** Each fact has one home. Link to it rather than restating it; don't repeat a rule in `AGENTS.md`, a skill and a doc.
 - **Don't overexplain.** State the rule or the non-obvious *why*, not the reasoning trail, alternatives considered, or examples that restate the rule.
 - **No comment that restates the code.** Comment only what the code can't say: a hidden constraint, a surprising invariant, a workaround's cause.
 - **Current behavior only.** Never reference removed code or frame a landed change as pending. If history explains the code, phrase it to stay true ("replicating what X used to provide").

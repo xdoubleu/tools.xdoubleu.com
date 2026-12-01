@@ -4,7 +4,7 @@
 
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
-import type { BooksProgressResponse, LibraryResponse } from "../../books/v1/library_pb";
+import type { BooksProgressResponse, LibraryResponse, SeriesSummary } from "../../books/v1/library_pb";
 import { file_books_v1_library } from "../../books/v1/library_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file dashboard/v1/reading.proto.
  */
 export const file_dashboard_v1_reading: GenFile = /*@__PURE__*/
-  fileDesc("ChpkYXNoYm9hcmQvdjEvcmVhZGluZy5wcm90bxIMZGFzaGJvYXJkLnYxIigKF0dldFNoYXJlZExpYnJhcnlSZXF1ZXN0Eg0KBXRva2VuGAEgASgJInQKGEdldFNoYXJlZExpYnJhcnlSZXNwb25zZRIqCgdsaWJyYXJ5GAEgASgLMhkuYm9va3MudjEuTGlicmFyeVJlc3BvbnNlEhYKDmxhc3Rfc3luY2VkX2F0GAIgASgJEhQKDGRpc3BsYXlfbmFtZRgDIAEoCSJUCh1HZXRTaGFyZWRCb29rc1Byb2dyZXNzUmVxdWVzdBINCgV0b2tlbhgBIAEoCRISCgpkYXRlX3N0YXJ0GAIgASgJEhAKCGRhdGVfZW5kGAMgASgJIlMKHkdldFNoYXJlZEJvb2tzUHJvZ3Jlc3NSZXNwb25zZRIxCghwcm9ncmVzcxgBIAEoCzIfLmJvb2tzLnYxLkJvb2tzUHJvZ3Jlc3NSZXNwb25zZSItChxHZXRTaGFyZWRGZWVkc1N1bW1hcnlSZXF1ZXN0Eg0KBXRva2VuGAEgASgJIigKClNoYXJlZEZlZWQSDQoFdGl0bGUYASABKAkSCwoDdXJsGAIgASgJIkgKHUdldFNoYXJlZEZlZWRzU3VtbWFyeVJlc3BvbnNlEicKBWZlZWRzGAEgAygLMhguZGFzaGJvYXJkLnYxLlNoYXJlZEZlZWQy6QIKHVB1YmxpY1JlYWRpbmdEYXNoYm9hcmRTZXJ2aWNlEmEKEEdldFNoYXJlZExpYnJhcnkSJS5kYXNoYm9hcmQudjEuR2V0U2hhcmVkTGlicmFyeVJlcXVlc3QaJi5kYXNoYm9hcmQudjEuR2V0U2hhcmVkTGlicmFyeVJlc3BvbnNlEnMKFkdldFNoYXJlZEJvb2tzUHJvZ3Jlc3MSKy5kYXNoYm9hcmQudjEuR2V0U2hhcmVkQm9va3NQcm9ncmVzc1JlcXVlc3QaLC5kYXNoYm9hcmQudjEuR2V0U2hhcmVkQm9va3NQcm9ncmVzc1Jlc3BvbnNlEnAKFUdldFNoYXJlZEZlZWRzU3VtbWFyeRIqLmRhc2hib2FyZC52MS5HZXRTaGFyZWRGZWVkc1N1bW1hcnlSZXF1ZXN0GisuZGFzaGJvYXJkLnYxLkdldFNoYXJlZEZlZWRzU3VtbWFyeVJlc3BvbnNlQjFaL3Rvb2xzLnhkb3VibGV1LmNvbS9nZW4vZGFzaGJvYXJkL3YxO2Rhc2hib2FyZHYxYgZwcm90bzM", [file_books_v1_library]);
+  fileDesc("ChpkYXNoYm9hcmQvdjEvcmVhZGluZy5wcm90bxIMZGFzaGJvYXJkLnYxIigKF0dldFNoYXJlZExpYnJhcnlSZXF1ZXN0Eg0KBXRva2VuGAEgASgJInQKGEdldFNoYXJlZExpYnJhcnlSZXNwb25zZRIqCgdsaWJyYXJ5GAEgASgLMhkuYm9va3MudjEuTGlicmFyeVJlc3BvbnNlEhYKDmxhc3Rfc3luY2VkX2F0GAIgASgJEhQKDGRpc3BsYXlfbmFtZRgDIAEoCSInChZHZXRTaGFyZWRTZXJpZXNSZXF1ZXN0Eg0KBXRva2VuGAEgASgJIkIKF0dldFNoYXJlZFNlcmllc1Jlc3BvbnNlEicKBnNlcmllcxgBIAMoCzIXLmJvb2tzLnYxLlNlcmllc1N1bW1hcnkiVAodR2V0U2hhcmVkQm9va3NQcm9ncmVzc1JlcXVlc3QSDQoFdG9rZW4YASABKAkSEgoKZGF0ZV9zdGFydBgCIAEoCRIQCghkYXRlX2VuZBgDIAEoCSJTCh5HZXRTaGFyZWRCb29rc1Byb2dyZXNzUmVzcG9uc2USMQoIcHJvZ3Jlc3MYASABKAsyHy5ib29rcy52MS5Cb29rc1Byb2dyZXNzUmVzcG9uc2UiLQocR2V0U2hhcmVkRmVlZHNTdW1tYXJ5UmVxdWVzdBINCgV0b2tlbhgBIAEoCSIoCgpTaGFyZWRGZWVkEg0KBXRpdGxlGAEgASgJEgsKA3VybBgCIAEoCSJICh1HZXRTaGFyZWRGZWVkc1N1bW1hcnlSZXNwb25zZRInCgVmZWVkcxgBIAMoCzIYLmRhc2hib2FyZC52MS5TaGFyZWRGZWVkMskDCh1QdWJsaWNSZWFkaW5nRGFzaGJvYXJkU2VydmljZRJhChBHZXRTaGFyZWRMaWJyYXJ5EiUuZGFzaGJvYXJkLnYxLkdldFNoYXJlZExpYnJhcnlSZXF1ZXN0GiYuZGFzaGJvYXJkLnYxLkdldFNoYXJlZExpYnJhcnlSZXNwb25zZRJeCg9HZXRTaGFyZWRTZXJpZXMSJC5kYXNoYm9hcmQudjEuR2V0U2hhcmVkU2VyaWVzUmVxdWVzdBolLmRhc2hib2FyZC52MS5HZXRTaGFyZWRTZXJpZXNSZXNwb25zZRJzChZHZXRTaGFyZWRCb29rc1Byb2dyZXNzEisuZGFzaGJvYXJkLnYxLkdldFNoYXJlZEJvb2tzUHJvZ3Jlc3NSZXF1ZXN0GiwuZGFzaGJvYXJkLnYxLkdldFNoYXJlZEJvb2tzUHJvZ3Jlc3NSZXNwb25zZRJwChVHZXRTaGFyZWRGZWVkc1N1bW1hcnkSKi5kYXNoYm9hcmQudjEuR2V0U2hhcmVkRmVlZHNTdW1tYXJ5UmVxdWVzdBorLmRhc2hib2FyZC52MS5HZXRTaGFyZWRGZWVkc1N1bW1hcnlSZXNwb25zZUIxWi90b29scy54ZG91YmxldS5jb20vZ2VuL2Rhc2hib2FyZC92MTtkYXNoYm9hcmR2MWIGcHJvdG8z", [file_books_v1_library]);
 
 /**
  * @generated from message dashboard.v1.GetSharedLibraryRequest
@@ -63,6 +63,42 @@ export const GetSharedLibraryResponseSchema: GenMessage<GetSharedLibraryResponse
   messageDesc(file_dashboard_v1_reading, 1);
 
 /**
+ * @generated from message dashboard.v1.GetSharedSeriesRequest
+ */
+export type GetSharedSeriesRequest = Message<"dashboard.v1.GetSharedSeriesRequest"> & {
+  /**
+   * @generated from field: string token = 1;
+   */
+  token: string;
+};
+
+/**
+ * Describes the message dashboard.v1.GetSharedSeriesRequest.
+ * Use `create(GetSharedSeriesRequestSchema)` to create a new message.
+ */
+export const GetSharedSeriesRequestSchema: GenMessage<GetSharedSeriesRequest> = /*@__PURE__*/
+  messageDesc(file_dashboard_v1_reading, 2);
+
+/**
+ * The owner's in-progress series; dropped ones are left out.
+ *
+ * @generated from message dashboard.v1.GetSharedSeriesResponse
+ */
+export type GetSharedSeriesResponse = Message<"dashboard.v1.GetSharedSeriesResponse"> & {
+  /**
+   * @generated from field: repeated books.v1.SeriesSummary series = 1;
+   */
+  series: SeriesSummary[];
+};
+
+/**
+ * Describes the message dashboard.v1.GetSharedSeriesResponse.
+ * Use `create(GetSharedSeriesResponseSchema)` to create a new message.
+ */
+export const GetSharedSeriesResponseSchema: GenMessage<GetSharedSeriesResponse> = /*@__PURE__*/
+  messageDesc(file_dashboard_v1_reading, 3);
+
+/**
  * @generated from message dashboard.v1.GetSharedBooksProgressRequest
  */
 export type GetSharedBooksProgressRequest = Message<"dashboard.v1.GetSharedBooksProgressRequest"> & {
@@ -87,7 +123,7 @@ export type GetSharedBooksProgressRequest = Message<"dashboard.v1.GetSharedBooks
  * Use `create(GetSharedBooksProgressRequestSchema)` to create a new message.
  */
 export const GetSharedBooksProgressRequestSchema: GenMessage<GetSharedBooksProgressRequest> = /*@__PURE__*/
-  messageDesc(file_dashboard_v1_reading, 2);
+  messageDesc(file_dashboard_v1_reading, 4);
 
 /**
  * @generated from message dashboard.v1.GetSharedBooksProgressResponse
@@ -104,7 +140,7 @@ export type GetSharedBooksProgressResponse = Message<"dashboard.v1.GetSharedBook
  * Use `create(GetSharedBooksProgressResponseSchema)` to create a new message.
  */
 export const GetSharedBooksProgressResponseSchema: GenMessage<GetSharedBooksProgressResponse> = /*@__PURE__*/
-  messageDesc(file_dashboard_v1_reading, 3);
+  messageDesc(file_dashboard_v1_reading, 5);
 
 /**
  * @generated from message dashboard.v1.GetSharedFeedsSummaryRequest
@@ -121,7 +157,7 @@ export type GetSharedFeedsSummaryRequest = Message<"dashboard.v1.GetSharedFeedsS
  * Use `create(GetSharedFeedsSummaryRequestSchema)` to create a new message.
  */
 export const GetSharedFeedsSummaryRequestSchema: GenMessage<GetSharedFeedsSummaryRequest> = /*@__PURE__*/
-  messageDesc(file_dashboard_v1_reading, 4);
+  messageDesc(file_dashboard_v1_reading, 6);
 
 /**
  * SharedFeed is a feed's public name and URL, without private fields.
@@ -147,7 +183,7 @@ export type SharedFeed = Message<"dashboard.v1.SharedFeed"> & {
  * Use `create(SharedFeedSchema)` to create a new message.
  */
 export const SharedFeedSchema: GenMessage<SharedFeed> = /*@__PURE__*/
-  messageDesc(file_dashboard_v1_reading, 5);
+  messageDesc(file_dashboard_v1_reading, 7);
 
 /**
  * @generated from message dashboard.v1.GetSharedFeedsSummaryResponse
@@ -164,7 +200,7 @@ export type GetSharedFeedsSummaryResponse = Message<"dashboard.v1.GetSharedFeeds
  * Use `create(GetSharedFeedsSummaryResponseSchema)` to create a new message.
  */
 export const GetSharedFeedsSummaryResponseSchema: GenMessage<GetSharedFeedsSummaryResponse> = /*@__PURE__*/
-  messageDesc(file_dashboard_v1_reading, 6);
+  messageDesc(file_dashboard_v1_reading, 8);
 
 /**
  * PublicReadingDashboardService serves the shareable reading dashboard
@@ -181,6 +217,14 @@ export const PublicReadingDashboardService: GenService<{
     methodKind: "unary";
     input: typeof GetSharedLibraryRequestSchema;
     output: typeof GetSharedLibraryResponseSchema;
+  },
+  /**
+   * @generated from rpc dashboard.v1.PublicReadingDashboardService.GetSharedSeries
+   */
+  getSharedSeries: {
+    methodKind: "unary";
+    input: typeof GetSharedSeriesRequestSchema;
+    output: typeof GetSharedSeriesResponseSchema;
   },
   /**
    * @generated from rpc dashboard.v1.PublicReadingDashboardService.GetSharedBooksProgress

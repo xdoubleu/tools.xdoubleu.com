@@ -1,5 +1,4 @@
 import { MemoryRouter } from 'react-router'
-import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const { queueItemCategory } = vi.hoisted(() => ({

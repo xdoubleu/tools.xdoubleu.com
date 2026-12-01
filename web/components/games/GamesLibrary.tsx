@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { mutate } from 'swr'
-import { useRouter, useSearchParams } from '@/hooks/navigation'
+import { useCurrentHref, useRouter, useSearchParams } from '@/hooks/navigation'
 import { useSteam, useWishlist } from '@/hooks/useGames'
 import { useSteamRefresh } from '@/lib/games/steamRefresh'
 import type { Game } from '@/lib/gen/games/v1/games_pb'
@@ -8,33 +8,45 @@ import { Button } from '@/components/ui/button'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { SegmentedTabs } from '@/components/ui/segmented-tabs'
 import { Toolbar } from '@/components/ui/toolbar'
 import GamesWishlist from '@/components/games/GamesWishlist'
 import { ShelfSidebar } from '@/components/ui/shelf-sidebar'
 import { GameGroup } from '@/components/games/GameCards'
+import { withFrom } from '@/lib/origin'
 import { swrKeys } from '@/lib/swrKeys'
 import { formatDateTime } from '@/lib/dates'
-
-const ownerGameHref = (game: Game) => `/games/${game.id}`
 
 const SHELVES = ['all', 'wishlist', 'not-started', 'in-progress', 'done', 'favourites'] as const
 type Shelf = (typeof SHELVES)[number]
 
+const MODES = ['all', 'solo', 'co-op'] as const
+type Mode = (typeof MODES)[number]
+
+const isMode = (v: string | null): v is Mode => MODES.some((m) => m === v)
+
 const isShelf = (v: string | null): v is Shelf => SHELVES.some((s) => s === v)
 
 export default function GamesLibrary() {
+  const current = useCurrentHref()
+  const ownerGameHref = (game: Game) => withFrom(`/games/${game.id}`, current)
   const [search, setSearch] = useState('')
   const router = useRouter()
   const searchParams = useSearchParams()
   // The shelf lives in ?shelf= so reload and Back keep it.
   const param = searchParams.get('shelf')
   const shelf: Shelf = isShelf(param) ? param : 'all'
-  const setShelf = (value: Shelf) => {
+  const modeParam = searchParams.get('mode')
+  const mode: Mode = isMode(modeParam) ? modeParam : 'all'
+  const setParam = (key: 'shelf' | 'mode', value: string) => {
     const params = new URLSearchParams(searchParams)
-    if (value === 'all') params.delete('shelf')
-    else params.set('shelf', value)
+    if (value === 'all') params.delete(key)
+    else params.set(key, value)
     router.replace(`/games/library${params.size ? `?${params}` : ''}`)
   }
+  const setShelf = (value: Shelf) => setParam('shelf', value)
+  const setMode = (value: Mode) => setParam('mode', value)
+  const matchesMode = (g: { coOp: boolean }) => mode === 'all' || g.coOp === (mode === 'co-op')
   const { data: wishlistData, error: wishlistError } = useWishlist()
 
   const { data: steamData, error: steamError, isLoading: steamLoading } = useSteam()
@@ -51,10 +63,11 @@ export default function GamesLibrary() {
     if (!q) return games
     return games.filter((g) => g.name.toLowerCase().includes(q))
   }
+  const filterOwned = (games: Game[]) => filterGames(games.filter(matchesMode))
 
-  const inProgress = steam ? filterGames(steam.inProgress) : []
-  const notStarted = steam ? filterGames(steam.notStarted) : []
-  const completed = steam ? filterGames(steam.completed) : []
+  const inProgress = steam ? filterOwned(steam.inProgress) : []
+  const notStarted = steam ? filterOwned(steam.notStarted) : []
+  const completed = steam ? filterOwned(steam.completed) : []
   const favourites = [...inProgress, ...notStarted, ...completed].filter((g) => g.favourite)
   const wishlist = filterGames(wishlistData?.games ?? [])
 
@@ -67,13 +80,15 @@ export default function GamesLibrary() {
     favourites: 'Favourites'
   }
   // Counts ignore the search so they stay stable while typing.
-  const owned = steam ? [...steam.inProgress, ...steam.notStarted, ...steam.completed] : []
+  const owned = steam
+    ? [...steam.inProgress, ...steam.notStarted, ...steam.completed].filter(matchesMode)
+    : []
   const counts: Record<Shelf, number> = {
     all: owned.length,
     wishlist: wishlistData?.games.length ?? 0,
-    'not-started': steam?.notStarted.length ?? 0,
-    'in-progress': steam?.inProgress.length ?? 0,
-    done: steam?.completed.length ?? 0,
+    'not-started': steam?.notStarted.filter(matchesMode).length ?? 0,
+    'in-progress': steam?.inProgress.filter(matchesMode).length ?? 0,
+    done: steam?.completed.filter(matchesMode).length ?? 0,
     favourites: owned.filter((g) => g.favourite).length
   }
   const groups = [
@@ -113,7 +128,18 @@ export default function GamesLibrary() {
             </Button>
           </>
         }
-      />
+      >
+        <SegmentedTabs
+          aria-label="Play mode"
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: 'all', label: 'All' },
+            { value: 'solo', label: 'Solo' },
+            { value: 'co-op', label: 'Co-op' }
+          ]}
+        />
+      </Toolbar>
 
       <div className="flex flex-col md:flex-row gap-6">
         <ShelfSidebar
@@ -133,6 +159,7 @@ export default function GamesLibrary() {
             <>
               <p className="mb-4 text-muted text-sm">
                 Total backlog: {steam.totalBacklog} games &mdash; Current rate: {steam.currentRate}
+                &mdash; Real rate: {steam.realRate}
               </p>
               {visible.map((g) => (
                 <GameGroup

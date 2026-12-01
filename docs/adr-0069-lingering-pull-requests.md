@@ -1,0 +1,54 @@
+# ADR-0069: The factory polls every armed pull request and fixes the ones that linger
+
+- Status: Accepted
+- Issues: T-989 (feature), T-1012 (slice 1)
+- Affects: `api/internal/platform/factory`, `api/internal/platform/githubapp`
+
+## Context
+
+Every PR auto-merges on green CI ([adr-0044](adr-0044-factory-jobs-queue.md)), so
+an armed PR that never merges sits unnoticed: it conflicts with the base, or
+`ci-pass` failed. The poll only follows PRs a job opened or that link a task, and
+a job watches its own PR only while it runs.
+
+## Decision
+
+- **The poll reads every open same-repo PR with auto-merge armed**, task-linked or
+  not, through the GitHub App; forks are never read. The same listing feeds the
+  task-linked sync, so a repo is listed once per poll.
+- **A PR lingers** when `mergeable` is conflicting, or the required check
+  `ci-pass` failed at its current head. Pending CI, a head behind the base and
+  a red check other than `ci-pass` do not count.
+- **`factory.lingering_pull_requests` holds one row per armed PR**: head sha,
+  lingering and why, and the head at which a fix job already failed. A read
+  replaces the repo's rows, so a merged, closed or disarmed PR is forgotten; a
+  repo that could not be listed, or had a PR that could not be read, is left as
+  it was.
+- **A fix job per lingering PR**, once per head. On a task's own branch
+  (`agent/t…`) a job merges the base or repairs the red check, and the host pushes a
+  fast-forward. Any other PR whose author is Dependabot, Renovate, the repo's owner
+  or the factory App gets `red-pr-repair`, scoped to it: alert key is PR plus head.
+  Other authors are left alone, so the push rule never widens beyond those four.
+- **Give-up.** A task's PR still lingering at the head a fix job already ran at moves
+  the task to Needs you. Any other PR still lingering at the head a repair was
+  queued at (`tried_head_sha`), once that job has ended, is marked failed at that head
+  and gets one `routine-found` task.
+- **Auto pickup waits on a lingering PR.** `pickUp` queues no new Ready task for a
+  repo with a lingering PR that has no failed fix at its head; unblock jobs and
+  chats are not gated. A PR given up on is ignored until its head changes.
+- **The gate is shown.** `ListTasks` and the runner `Heartbeat` carry the count of PRs
+  holding pickup; the board banners it and the menu bar reads "Paused: 2 lingering PRs".
+
+## Alternatives considered
+
+- Webhooks for check and merge events: needs a public endpoint the poll avoids.
+- Widening `linked_pull_requests`: it is keyed by task, and these PRs have none.
+
+## Consequences
+
+- Each armed PR costs a status read per poll, on top of the task-linked reads.
+- A PR is detected up to one poll interval (five minutes) after it gets stuck.
+
+## Revisit when
+
+Armed PRs outgrow one poll batch, or a webhook replaces the poll.

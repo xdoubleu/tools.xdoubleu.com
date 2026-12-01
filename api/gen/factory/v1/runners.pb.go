@@ -575,9 +575,11 @@ type HeartbeatResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Jobs queued and unclaimed when the hold ended: work a runner with a free slot
 	// would take, for its stall watchdog.
-	QueuedJobs    int32 `protobuf:"varint,1,opt,name=queued_jobs,json=queuedJobs,proto3" json:"queued_jobs,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	QueuedJobs int32 `protobuf:"varint,1,opt,name=queued_jobs,json=queuedJobs,proto3" json:"queued_jobs,omitempty"`
+	// Lingering pull requests holding auto pickup, for the menu bar.
+	LingeringPullRequests int32 `protobuf:"varint,2,opt,name=lingering_pull_requests,json=lingeringPullRequests,proto3" json:"lingering_pull_requests,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *HeartbeatResponse) Reset() {
@@ -617,6 +619,13 @@ func (x *HeartbeatResponse) GetQueuedJobs() int32 {
 	return 0
 }
 
+func (x *HeartbeatResponse) GetLingeringPullRequests() int32 {
+	if x != nil {
+		return x.LingeringPullRequests
+	}
+	return 0
+}
+
 // What the runner needs to run one job. The prompt is the frozen task part; the
 // runner adds its own preamble, and validates repo, branch and base itself.
 type ClaimedJob struct {
@@ -641,7 +650,15 @@ type ClaimedJob struct {
 	// Set for a chat session's job (task_id is empty): the session the runner
 	// bridges to a harness over /factory/chats/{chat_id}/runner. The job holds a
 	// slot until the session ends; branch, repo and the account are the session's.
-	ChatId        string `protobuf:"bytes,16,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
+	ChatId string `protobuf:"bytes,16,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
+	// The board id of the job's repo, which the runner hands every harness as
+	// FACTORY_REPO_ID.
+	RepoId string `protobuf:"bytes,17,opt,name=repo_id,json=repoId,proto3" json:"repo_id,omitempty"`
+	// Set when the task was handed off from a chat on this runner: the branch may
+	// exist only in that chat's clone on this Mac, which the job continues from.
+	LocalBranch bool `protobuf:"varint,18,opt,name=local_branch,json=localBranch,proto3" json:"local_branch,omitempty"`
+	// The repo requires a human review: the runner opens the PR without auto-merge.
+	RequireReview bool `protobuf:"varint,19,opt,name=require_review,json=requireReview,proto3" json:"require_review,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -765,6 +782,27 @@ func (x *ClaimedJob) GetChatId() string {
 		return x.ChatId
 	}
 	return ""
+}
+
+func (x *ClaimedJob) GetRepoId() string {
+	if x != nil {
+		return x.RepoId
+	}
+	return ""
+}
+
+func (x *ClaimedJob) GetLocalBranch() bool {
+	if x != nil {
+		return x.LocalBranch
+	}
+	return false
+}
+
+func (x *ClaimedJob) GetRequireReview() bool {
+	if x != nil {
+		return x.RequireReview
+	}
+	return false
 }
 
 type ClaimJobRequest struct {
@@ -1975,10 +2013,11 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\x10HeartbeatRequest\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\tR\aversion\x12\x14\n" +
 	"\x05repos\x18\x02 \x03(\tR\x05repos\x12%\n" +
-	"\x0erepos_reported\x18\x03 \x01(\bR\rreposReported\"4\n" +
+	"\x0erepos_reported\x18\x03 \x01(\bR\rreposReported\"l\n" +
 	"\x11HeartbeatResponse\x12\x1f\n" +
 	"\vqueued_jobs\x18\x01 \x01(\x05R\n" +
-	"queuedJobs\"\xd7\x03\n" +
+	"queuedJobs\x126\n" +
+	"\x17lingering_pull_requests\x18\x02 \x01(\x05R\x15lingeringPullRequests\"\xba\x04\n" +
 	"\n" +
 	"ClaimedJob\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
@@ -1995,7 +2034,10 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\x11mcp_client_secret\x18\f \x01(\tR\x0fmcpClientSecret\x12*\n" +
 	"\x11resume_session_id\x18\r \x01(\tR\x0fresumeSessionId\x12\x18\n" +
 	"\aroutine\x18\x0f \x01(\tR\aroutine\x12\x17\n" +
-	"\achat_id\x18\x10 \x01(\tR\x06chatIdJ\x04\b\x06\x10\aJ\x04\b\t\x10\n" +
+	"\achat_id\x18\x10 \x01(\tR\x06chatId\x12\x17\n" +
+	"\arepo_id\x18\x11 \x01(\tR\x06repoId\x12!\n" +
+	"\flocal_branch\x18\x12 \x01(\bR\vlocalBranch\x12%\n" +
+	"\x0erequire_review\x18\x13 \x01(\bR\rrequireReviewJ\x04\b\x06\x10\aJ\x04\b\t\x10\n" +
 	"J\x04\b\x0e\x10\x0fR\aharnessR\x05modelR\x0esetup_commands\"q\n" +
 	"\x0fClaimJobRequest\x12\x19\n" +
 	"\bmax_jobs\x18\x01 \x01(\x05R\amaxJobs\x12-\n" +

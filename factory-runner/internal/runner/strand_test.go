@@ -42,7 +42,7 @@ func TestAReplyWithNoPushedBranchTakesOverTheClonePreviousJobLeft(t *testing.T) 
 	second := env.sandbox.specs[1]
 	assert.FileExists(t, filepath.Join(second.CloneDir, "agent.txt"), "the earlier work")
 	assert.Contains(t, second.Stdin, "taken over from an earlier job's clone")
-	assert.Equal(t, runner.ClaudeCode{}.Resume("sess-9"), second.Command)
+	assert.Equal(t, runner.ClaudeCode{Provider: ""}.Resume("sess-9"), second.Command)
 	assert.True(t, env.api.done()[1].succeeded, env.api.done()[1].outcome)
 	assert.Contains(t, strings.Join(env.api.noted(), "\n"), "never pushed")
 	assert.NoFileExists(t, filepath.Join(env.dir, "jobs", jobID, "clone", "agent.txt"),

@@ -51,10 +51,11 @@ func TestAWaitingTaskResumesItsSessionOnceItsDependencyIsDone(t *testing.T) {
 	markMerged(t, dep.Id)
 	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
 	got := env.task(t, id)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS, got.Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, got.Task.Status)
 	assert.Contains(t, lastComment(got), "resumes on its branch")
 	resumed := env.claim(t)
 	require.NotNil(t, resumed)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS, env.status(t, id))
 	assert.Equal(t, id, resumed.TaskId)
 	assert.Contains(t, resumed.Prompt, "you were waiting on are merged")
 	assert.NotEmpty(t, resumed.ResumeSessionId)
@@ -169,4 +170,26 @@ func TestAJobWaitingOnlyOnMergedTasksGoesToNeedsYouNotAResume(t *testing.T) {
 	assert.Contains(t, lastComment(got), "the real blocker is elsewhere")
 	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
 	assert.Nil(t, env.claim(t), "nothing resumes it")
+}
+
+func TestAResumeWaitsWhilePickupIsPaused(t *testing.T) {
+	env, _ := parkEnv(t)
+	dep := env.newTask(t, "dependency "+uuid.NewString())
+	id := env.waitingJob(t, dep.Id, true)
+	markMerged(t, dep.Id)
+
+	_, err := env.tasks.SetPickupPaused(context.Background(),
+		&factoryv1.SetPickupPausedRequest{Paused: true})
+	require.NoError(t, err)
+	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, env.status(t, id))
+	assert.Nil(t, env.claim(t))
+
+	_, err = env.tasks.SetPickupPaused(context.Background(),
+		&factoryv1.SetPickupPausedRequest{Paused: false})
+	require.NoError(t, err)
+	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, env.status(t, id))
+	require.NotNil(t, env.claim(t))
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS, env.status(t, id))
 }

@@ -18,6 +18,8 @@ const (
 	maxChatMessageLen = 20000
 	maxChatReportLen  = 20000
 	maxChatBatch      = 200
+	// maxHandOffReport is how much of a chat's report a hand-off puts in a task.
+	maxHandOffReport = 4000
 	// DefaultChatEvents and MaxChatEvents bound one replay.
 	DefaultChatEvents = 200
 	MaxChatEvents     = 500
@@ -38,7 +40,8 @@ type ChatService struct {
 	askPoll time.Duration
 }
 
-// StartChat is what a new session needs; TaskID is uuid.Nil for none.
+// StartChat is what a new session needs; RepoID and TaskID are uuid.Nil for none,
+// and a task needs its repo.
 type StartChat struct {
 	RepoID   uuid.UUID
 	TaskID   uuid.UUID
@@ -68,34 +71,81 @@ func (s *ChatService) Start(
 	if !in.Harness.Valid() {
 		return nil, badRequest("invalid harness")
 	}
-	repo, err := s.repos.Get(ctx, in.RepoID)
-	if err != nil {
-		return nil, err
+	repoID := uuid.Nil
+	if in.RepoID != uuid.Nil {
+		repo, repoErr := s.repos.Get(ctx, in.RepoID)
+		if repoErr != nil {
+			return nil, repoErr
+		}
+		repoID = repo.ID
 	}
 	branch := "agent/chat-" + uuid.NewString()[:8]
 	if in.TaskID != uuid.Nil {
+		if repoID == uuid.Nil {
+			return nil, badRequest("a task needs its repo")
+		}
 		task, taskErr := s.tasks.Get(ctx, in.TaskID)
 		if taskErr != nil {
 			return nil, taskErr
 		}
-		if task.RepoID != repo.ID {
+		if task.RepoID != repoID {
 			return nil, badRequest("the task belongs to another repo")
 		}
 		branch = branchFor(task)
 	}
-	if err = s.requireOnline(ctx, in.RunnerID); err != nil {
+	if err := s.requireOnline(ctx, in.RunnerID); err != nil {
 		return nil, err
 	}
 
 	session, err := s.chats.Start(ctx, models.ChatSession{
-		ID: uuid.Nil, RepoID: repo.ID, TaskID: in.TaskID, Harness: in.Harness,
+		ID: uuid.Nil, RepoID: repoID, TaskID: in.TaskID, Harness: in.Harness,
 		RunnerID: in.RunnerID, JobID: uuid.Nil, State: "", Branch: branch,
 		Report: "", LastMessage: "", NextHarness: "", LimitResets: nil,
-		LastSeq: 0, CreatedBy: "", CreatedAt: time.Time{},
+		LastSeq: 0, HandOffTaskID: uuid.Nil, CreatedBy: "", CreatedAt: time.Time{},
 		UpdatedAt: time.Time{}, StoppedAt: nil,
 	}, actor.String())
 	if errors.Is(err, database.ErrResourceConflict) {
 		return nil, conflict("the runner is already running as many jobs as it allows")
+	}
+	return session, err
+}
+
+// AttachRepo gives an open chat that has no repo its repo, and tells the runner
+// and the web with a repo_attached event naming it.
+func (s *ChatService) AttachRepo(
+	ctx context.Context,
+	actor models.Actor,
+	id, repoID uuid.UUID,
+) (*models.ChatSession, error) {
+	if err := requireChatActor(actor); err != nil {
+		return nil, err
+	}
+	repo, err := s.repos.Get(ctx, repoID)
+	if err != nil {
+		return nil, err
+	}
+	// Not found stays distinct from a session that cannot take a repo.
+	session, err := s.chats.Get(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if session.State == models.ChatStopped {
+		return nil, conflict("the session has already stopped")
+	}
+	if session.RepoID != uuid.Nil {
+		return nil, conflict("the session already has a repo")
+	}
+	payload, err := json.Marshal(map[string]string{
+		"repo_id": repo.ID.String(), "owner": repo.Owner, "name": repo.Name,
+	})
+	if err != nil {
+		return nil, err
+	}
+	session, err = s.chats.AttachRepo(ctx, id, repo.ID, models.ChatEventInput{
+		Kind: models.ChatEventRepoAttached, Payload: string(payload),
+	})
+	if errors.Is(err, database.ErrResourceConflict) {
+		return nil, conflict("the session is closed or already has a repo")
 	}
 	return session, err
 }
@@ -324,6 +374,129 @@ func (s *ChatService) Stop(
 	return session, nil
 }
 
+// HandOff closes a chat that has a repo and hands what it left to the board: the
+// runner commits the changes to the chat's branch when it closes, nothing is
+// pushed, and a task in Backlog names the branch. The chat's own task is updated,
+// else a new one is created with title. The task records the chat's runner.
+func (s *ChatService) HandOff(
+	ctx context.Context,
+	actor models.Actor,
+	id uuid.UUID,
+	title, report string,
+) (*models.ChatSession, *models.Task, error) {
+	if err := requireChatActor(actor); err != nil {
+		return nil, nil, err
+	}
+	report = strings.TrimSpace(report)
+	if utf8.RuneCountInString(report) > maxChatReportLen {
+		return nil, nil, badRequest("the report is too long")
+	}
+	session, err := s.chats.Get(ctx, id)
+	if err != nil {
+		return nil, nil, err
+	}
+	switch {
+	case session.State == models.ChatStopped:
+		return nil, nil, conflict("the session has already stopped")
+	case session.State == models.ChatPaused:
+		return nil, nil, conflict("the session is paused; send it a message first")
+	case session.RepoID == uuid.Nil:
+		return nil, nil, badRequest("the session has no repo to hand off")
+	}
+	task, err := s.handOffTask(ctx, actor, session, title, report)
+	if err != nil {
+		return nil, nil, err
+	}
+	err = s.tasks.SetRunner(ctx, task.ID, session.RunnerID, session.Branch)
+	if err != nil {
+		return nil, nil, err
+	}
+	if _, err = s.chats.HandOff(ctx, id, task.ID); err != nil {
+		return nil, nil, stoppedIsConflict(err)
+	}
+	stopped, err := s.chats.Stop(ctx, id, report, models.JobSucceeded)
+	if err != nil {
+		return nil, nil, stoppedIsConflict(err)
+	}
+	return stopped, task, nil
+}
+
+// handOffTask creates the task a chat is handed off to, or appends the hand-off to
+// the chat's own and moves it to Backlog. A task being worked on is a conflict.
+func (s *ChatService) handOffTask(
+	ctx context.Context,
+	actor models.Actor,
+	session *models.ChatSession,
+	title, report string,
+) (*models.Task, error) {
+	section := handOffSection(session.Branch, clipRunes(report, maxHandOffReport))
+	if session.TaskID == uuid.Nil {
+		title = strings.TrimSpace(title)
+		if title == "" {
+			return nil, badRequest("a new task needs a title")
+		}
+		in, err := normalise(TaskInput{
+			Title: title, Body: section, Priority: models.PriorityP2,
+			Labels: nil, Status: models.StatusBacklog,
+		})
+		if err != nil {
+			return nil, err
+		}
+		return s.tasks.Create(ctx, models.Task{
+			ID: uuid.Nil, Number: 0, RepoID: session.RepoID, Title: in.Title,
+			Body: in.Body, Status: models.StatusBacklog, Priority: in.Priority,
+			Labels: in.Labels, CreatedBy: "", CreatedAt: time.Time{},
+			UpdatedAt: time.Time{}, CommentCount: 0, PRURL: "", PRState: "", PRCI: "",
+			PRReview: "", PRMergeable: "", PickupApproved: false, PickupBlocked: "",
+			MergeSHA: "", Deploy: "", DeployReason: "", Wait: nil,
+			Signals: nil,
+		}, actor)
+	}
+	task, err := s.tasks.Get(ctx, session.TaskID)
+	if err != nil {
+		return nil, err
+	}
+	if task.Status == models.StatusInProgress || task.Status == models.StatusInReview {
+		return nil, conflict("the task is being worked on")
+	}
+	in, err := normalise(TaskInput{
+		Title: task.Title, Body: strings.TrimSpace(task.Body + "\n\n" + section),
+		Priority: task.Priority, Labels: task.Labels, Status: "",
+	})
+	if err != nil {
+		return nil, err
+	}
+	updated, err := s.tasks.Update(ctx, taskEdit(task.ID, in), actor)
+	if err != nil {
+		return nil, err
+	}
+	if updated.Status == models.StatusBacklog {
+		return updated, nil
+	}
+	return s.tasks.Move(ctx, task.ID, models.StatusBacklog)
+}
+
+// taskEdit is the task an Update takes: the fields it replaces.
+func taskEdit(id uuid.UUID, in TaskInput) models.Task {
+	return models.Task{
+		ID: id, Number: 0, RepoID: uuid.Nil, Title: in.Title, Body: in.Body,
+		Status: "", Priority: in.Priority, Labels: in.Labels, CreatedBy: "",
+		CreatedAt: time.Time{}, UpdatedAt: time.Time{}, CommentCount: 0, PRURL: "",
+		PRState: "", PRCI: "", PRReview: "", PRMergeable: "", PickupApproved: false,
+		PickupBlocked: "", MergeSHA: "", Deploy: "", DeployReason: "", Wait: nil,
+		Signals: nil,
+	}
+}
+
+func handOffSection(branch, report string) string {
+	out := "## Chat hand-off\n\nThe changes are committed on branch `" + branch +
+		"` on the chat's runner, not pushed."
+	if report != "" {
+		out += "\n\n" + report
+	}
+	return out
+}
+
 // Events replays a session's events with seq above afterSeq, oldest first, so a
 // client resumes from the last seq it saw.
 func (s *ChatService) Events(
@@ -453,6 +626,8 @@ func cleanChatEvents(
 		case e.Kind == models.ChatEventMessage || e.Kind == models.ChatEventAnswer ||
 			e.Kind == models.ChatEventStopped || e.Kind == models.ChatEventAsk ||
 			e.Kind == models.ChatEventSwitchRequest ||
+			e.Kind == models.ChatEventRepoAttached ||
+			e.Kind == models.ChatEventHandOff ||
 			e.Kind == models.ChatEventAskAnswer:
 			return nil, badRequest("the kind " + e.Kind + " is reserved")
 		}
@@ -527,7 +702,49 @@ func (s *ChatService) End(
 	if report == "" {
 		return session, nil
 	}
-	return session, s.chats.AppendReport(ctx, id, report)
+	if err = s.chats.AppendReport(ctx, id, report); err != nil {
+		return session, err
+	}
+	return session, s.noteHandOff(ctx, session, report)
+}
+
+// noteHandOff adds the runner's leftover report to the body of the task a chat was
+// handed off to; a body that cannot take it gets a comment instead.
+func (s *ChatService) noteHandOff(
+	ctx context.Context,
+	session *models.ChatSession,
+	report string,
+) error {
+	if session.HandOffTaskID == uuid.Nil {
+		return nil
+	}
+	note := "Leftover report: " + clipRunes(report, maxHandOffReport)
+	runner := models.Actor{
+		Kind: models.ActorAgent, ID: "runner:" + session.RunnerID.String(),
+		Browser: false, Admin: false, Via: "",
+	}
+	task, err := s.tasks.Get(ctx, session.HandOffTaskID)
+	if err != nil {
+		return err
+	}
+	in, err := normalise(TaskInput{
+		Title: task.Title, Body: strings.TrimSpace(task.Body + "\n\n" + note),
+		Priority: task.Priority, Labels: task.Labels, Status: "",
+	})
+	if err == nil {
+		_, err = s.tasks.Update(ctx, taskEdit(task.ID, in), runner)
+		return err
+	}
+	_, err = s.tasks.AddComment(ctx, task.ID, runner.String(), note)
+	return err
+}
+
+// clipRunes cuts text to at most n runes.
+func clipRunes(text string, n int) string {
+	if utf8.RuneCountInString(text) <= n {
+		return text
+	}
+	return string([]rune(text)[:n])
 }
 
 // maxStoppedQuery bounds one Stopped call.

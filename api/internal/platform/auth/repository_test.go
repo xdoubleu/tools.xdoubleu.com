@@ -19,15 +19,32 @@ func TestRepository_CreateUser(t *testing.T) {
 	repo := auth.NewRepository(db)
 
 	email := uuid.NewString() + "@example.com"
-	user, err := repo.CreateUser(context.Background(), email, "some-bcrypt-hash")
+	hash := "some-bcrypt-hash"
+	user, err := repo.CreateUser(context.Background(), email, &hash)
 	require.NoError(t, err)
 	assert.Equal(t, email, user.Email)
-	assert.Equal(t, "some-bcrypt-hash", user.PasswordHash)
+	require.NotNil(t, user.PasswordHash)
+	assert.Equal(t, hash, *user.PasswordHash)
 	assert.NotEmpty(t, user.ID)
 
 	got, err := repo.GetUserByEmail(context.Background(), email)
 	require.NoError(t, err)
 	assert.Equal(t, user.ID, got.ID)
+}
+
+func TestRepository_CreateUser_Passwordless(t *testing.T) {
+	db := testhelper.ConnectTestDB(testhelper.NewTestConfig().DBDsn)
+	t.Cleanup(db.Close)
+	repo := auth.NewRepository(db)
+
+	email := uuid.NewString() + "@example.com"
+	user, err := repo.CreateUser(context.Background(), email, nil)
+	require.NoError(t, err)
+	assert.Nil(t, user.PasswordHash)
+
+	got, err := repo.GetUserByEmail(context.Background(), email)
+	require.NoError(t, err)
+	assert.Nil(t, got.PasswordHash)
 }
 
 func TestRepository_GetTOTPFactor_NotFound(t *testing.T) {
@@ -55,7 +72,8 @@ func TestRepository_SetDeactivated(t *testing.T) {
 	repo := auth.NewRepository(db)
 	ctx := context.Background()
 
-	user, err := repo.CreateUser(ctx, uuid.NewString()+"@example.com", "hash")
+	hash := "hash"
+	user, err := repo.CreateUser(ctx, uuid.NewString()+"@example.com", &hash)
 	require.NoError(t, err)
 	assert.False(t, user.Deactivated)
 

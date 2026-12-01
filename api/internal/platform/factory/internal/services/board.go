@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -37,6 +38,8 @@ type Board struct {
 	// LimitedUntil is nil when the model is not rate limited.
 	LimitedUntil *time.Time
 	QueueStalled bool
+	// LingeringGate counts the lingering pull requests holding auto pickup.
+	LingeringGate int
 }
 
 // TaskDetail is a task with everything shown beside it.
@@ -174,8 +177,10 @@ func (b *BoardService) ListTasks(
 	// The hints below are optional: if one cannot be read, the board still loads.
 	until, _ := b.jobs.ActiveLimit(ctx)
 	stalled, _ := b.jobs.Stalled(ctx)
+	gate, _ := b.jobs.LingeringGate(ctx)
 	return &Board{
 		Tasks: tasks, PickupPaused: paused, LimitedUntil: until, QueueStalled: stalled,
+		LingeringGate: gate,
 	}, nil
 }
 
@@ -298,7 +303,26 @@ func (b *BoardService) MoveTask(
 	if err != nil {
 		return nil, err
 	}
-	return b.tasks.MoveWaiting(ctx, actor, id, status, params)
+	task, err := b.tasks.MoveWaiting(ctx, actor, id, status, params)
+	if err != nil {
+		return nil, err
+	}
+	b.settleDone(ctx, id, status)
+	return task, nil
+}
+
+// settleDone cancels the task's queued or running job when the task is moved to
+// Done, so a stale job cannot run finished work again. Best effort: the task is
+// Done either way, and a missed cancel is what the reconciler repairs.
+func (b *BoardService) settleDone(
+	ctx context.Context,
+	id uuid.UUID,
+	status models.Status,
+) {
+	if status != models.StatusDone {
+		return
+	}
+	_ = b.jobs.CancelForTask(ctx, id)
 }
 
 // waitParams resolves a wait's task references; nil stays nil.
@@ -369,6 +393,7 @@ func (b *BoardService) MoveTasks(
 			out.Failed = append(out.Failed, BulkFailure{ID: ref, Error: moveErr.Error()})
 			continue
 		}
+		b.settleDone(ctx, id, status)
 		out.Moved = append(out.Moved, ref)
 	}
 	return out, nil
@@ -528,4 +553,99 @@ func (b *BoardService) routineActor(
 		actor.Via += " on T-" + strconv.FormatInt(job.TaskNumber, 10)
 	}
 	return actor, nil
+}
+
+// sliceDropped is the labels a slice never inherits or takes from its caller: the
+// ones that start work in Ready or on the maintenance track, and the epic marker
+// that makes pickup skip a task.
+func sliceDropped() []string {
+	return []string{
+		"bug", SandboxLabel, "factory-retro", routineFoundLabel, models.LabelSpike, "epic",
+	}
+}
+
+// CreateSlice files a slice of the job's own task. The slice inherits the parent's
+// labels and gets a "Part of" line and, when dependsOn names tasks, a "Depends on"
+// line pickup reads. It may start in Ready (in.Status) only with that Depends on
+// line, or as the first slice of the parent.
+func (b *BoardService) CreateSlice(
+	ctx context.Context,
+	actor models.Actor,
+	in TaskInput,
+	dependsOn []string,
+) (*models.Task, error) {
+	sc, err := b.scopeOf(ctx, actor)
+	if err != nil {
+		return nil, err
+	}
+	if !sc.confined() {
+		return nil, forbidden("only a job can slice its own task")
+	}
+	parent, _, err := b.tasks.Get(ctx, sc.task)
+	if err != nil {
+		return nil, err
+	}
+	in.Labels = sliceLabels(parent.Labels, in.Labels)
+	numbers, err := b.sliceDependencies(ctx, dependsOn)
+	if err != nil {
+		return nil, err
+	}
+	if in.Status == models.StatusReady && len(numbers) == 0 {
+		first, firstErr := b.tasks.hasNoSlices(ctx, parent.Number)
+		if firstErr != nil {
+			return nil, firstErr
+		}
+		if !first {
+			return nil, badRequest(
+				"a slice starts in Ready only with depends_on, unless it is the first slice")
+		}
+	}
+	in.Body = sliceBody(in.Body, parent.Title, parent.Number, numbers)
+	return b.tasks.Create(ctx, actor, parent.RepoID, in)
+}
+
+// sliceLabels is the parent's labels and the caller's, less sliceDropped.
+func sliceLabels(parent, own []string) []string {
+	var out []string
+	for _, l := range slices.Concat(parent, own) {
+		if !slices.ContainsFunc(sliceDropped(), func(d string) bool {
+			return strings.EqualFold(d, l)
+		}) && !slices.Contains(out, l) {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// sliceDependencies resolves task refs to their numbers, so a typo is refused.
+func (b *BoardService) sliceDependencies(
+	ctx context.Context,
+	refs []string,
+) ([]int64, error) {
+	var out []int64
+	for _, ref := range refs {
+		id, err := b.tasks.Resolve(ctx, ref)
+		if err != nil {
+			return nil, err
+		}
+		dep, _, err := b.tasks.Get(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, dep.Number)
+	}
+	return out, nil
+}
+
+// sliceBody puts the "Part of" and "Depends on" lines ahead of the slice's text.
+func sliceBody(body, parentTitle string, parent int64, deps []int64) string {
+	head := fmt.Sprintf("Part of %s (T-%d).", parentTitle, parent)
+	if len(deps) > 0 {
+		refs := make([]string, len(deps))
+		for i, n := range deps {
+			refs[i] = fmt.Sprintf("T-%d", n)
+		}
+		head += "\nDepends on: " + strings.Join(refs, ", ")
+	}
+	return head + "\n\n" + body
 }

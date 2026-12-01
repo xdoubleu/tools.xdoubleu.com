@@ -12,7 +12,7 @@ import (
 )
 
 // repoConfigPath is the repo file, relative to the session's checkout.
-const repoConfigPath = ".wardcase/config.toml"
+const repoConfigPath = ".agents/wardcase.toml"
 
 // RepoConfig narrows what the device gives a session. It only names things the
 // device configures: a repo never defines a server, URL or credential, so repo
@@ -30,7 +30,7 @@ func noRepoConfig() RepoConfig {
 	return RepoConfig{MCP: nil, Credentials: nil, Plugins: nil}
 }
 
-// LoadRepoConfig reads .wardcase/config.toml of the checkout; a missing file
+// LoadRepoConfig reads .agents/wardcase.toml of the checkout; a missing file
 // narrows nothing.
 func LoadRepoConfig(checkout string) (RepoConfig, error) {
 	path := filepath.Join(checkout, repoConfigPath)

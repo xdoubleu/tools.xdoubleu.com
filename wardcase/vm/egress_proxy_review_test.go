@@ -30,7 +30,7 @@ func TestTheBoardRejectingTheTokenTellsTheTokenSource(t *testing.T) {
 	assert.Equal(t, http.StatusUnauthorized, rec.Code)
 	assert.Equal(t, 1, rejected)
 
-	rec = do(t, p, http.MethodPost, "/anthropic/v1/messages", "{}", nil)
+	rec = do(t, p, http.MethodPost, "/provider-anthropic/v1/messages", "{}", nil)
 	assert.Equal(t, http.StatusUnauthorized, rec.Code)
 	assert.Equal(t, 1, rejected, "another route's 401 is the VM's own business")
 }
@@ -38,11 +38,11 @@ func TestTheBoardRejectingTheTokenTellsTheTokenSource(t *testing.T) {
 func TestPathsReachTheUpstreamAsSentAndOnlyDotSegmentsAreRefused(t *testing.T) {
 	p, up := proxyFor(t, nil)
 	for target, want := range map[string]string{
-		"/anthropic/v1/messages/": "/v1/messages/",
-		"/anthropic/v1//x":        "/v1//x",
-		"/anthropic/v1..beta/x":   "/v1..beta/x",
-		"/anthropic/a%20b":        "/a b",
-		"/openrouter/v1/models":   "/api/v1/models",
+		"/provider-anthropic/v1/messages/": "/v1/messages/",
+		"/provider-anthropic/v1//x":        "/v1//x",
+		"/provider-anthropic/v1..beta/x":   "/v1..beta/x",
+		"/provider-anthropic/a%20b":        "/a b",
+		"/provider-openrouter/v1/models":   "/api/v1/models",
 	} {
 		up.got = nil
 		rec := do(t, p, http.MethodGet, target, "", nil)
@@ -51,7 +51,7 @@ func TestPathsReachTheUpstreamAsSentAndOnlyDotSegmentsAreRefused(t *testing.T) {
 	}
 	up.got = nil
 	for _, target := range []string{
-		"/anthropic/./x", "/anthropic/a/../x", "/anthropic/..",
+		"/provider-anthropic/./x", "/provider-anthropic/a/../x", "/provider-anthropic/..",
 	} {
 		req := httptest.NewRequest(http.MethodGet, "/", nil)
 		req.URL.Path = target

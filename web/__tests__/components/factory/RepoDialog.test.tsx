@@ -1,4 +1,3 @@
-import React from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
@@ -44,6 +43,8 @@ describe('RepoDialog', () => {
     fill('Default branch', 'dev')
     expect(screen.getByLabelText('Pick up Ready tasks automatically')).not.toBeChecked()
     fireEvent.click(screen.getByLabelText('Pick up Ready tasks automatically'))
+    expect(screen.getByLabelText('Require a code review before merging')).not.toBeChecked()
+    fireEvent.click(screen.getByLabelText('Require a code review before merging'))
     fill('Time limit (minutes)', '15')
     fill('Sentry project', 'check-in')
     fill('Red PR label', 'deps')
@@ -56,6 +57,7 @@ describe('RepoDialog', () => {
         name: 'cat',
         defaultBranch: 'dev',
         autoPickup: true,
+        requireReview: true,
         timeLimitMinutes: 15,
         sentryProject: 'check-in',
         redPrLabel: 'deps',
@@ -73,6 +75,7 @@ describe('RepoDialog', () => {
       name: 'cat',
       defaultBranch: 'trunk',
       autoPickup: true,
+      requireReview: true,
       timeLimitMinutes: 90,
       sentryProject: 'cat-web',
       redPrLabel: '',
@@ -86,6 +89,7 @@ describe('RepoDialog', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('cat')
     expect(screen.getByLabelText('Default branch')).toHaveValue('trunk')
     expect(screen.getByLabelText('Pick up Ready tasks automatically')).toBeChecked()
+    expect(screen.getByLabelText('Require a code review before merging')).toBeChecked()
     expect(screen.getByLabelText('Time limit (minutes)')).toHaveValue(90)
     expect(screen.getByLabelText('Sentry project')).toHaveValue('cat-web')
     expect(screen.getByLabelText('Red PR label')).toHaveValue('')

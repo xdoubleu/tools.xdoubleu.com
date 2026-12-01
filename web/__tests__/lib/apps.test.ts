@@ -44,10 +44,11 @@ describe('artworkApp', () => {
 
 describe('registry', () => {
   it('flags the apps with artwork and the external ones', () => {
-    expect(ids(APPS.filter((a) => a.artwork))).toEqual([
+    expect(ids(APPS.filter((a) => artworkApp(a.id)))).toEqual([
       'feeds',
       'books',
       'games',
+      'todos',
       'recipes',
       'mealplans',
       'shoppinglist'
@@ -93,6 +94,12 @@ describe('sections', () => {
       movies: [
         { label: 'Backlog', href: '/movies' },
         { label: 'Stats', href: '/movies/stats' }
+      ],
+      todos: [
+        { label: 'Inbox', href: '/todos' },
+        { label: 'Today', href: '/todos/today' },
+        { label: 'Upcoming', href: '/todos/upcoming' },
+        { label: 'Lists', href: '/todos/lists' }
       ]
     })
   })

@@ -38,6 +38,7 @@ type stubSteamClient struct {
 		ctx context.Context,
 		appID int,
 	) (*steam.GlobalAchievementPercentagesResponse, error)
+	archived func(ctx context.Context, appID int) (map[string]bool, error)
 }
 
 func (c stubSteamClient) GetOwnedGames(
@@ -67,6 +68,16 @@ func (c stubSteamClient) GetGlobalAchievementPercentagesForApp(
 	appID int,
 ) (*steam.GlobalAchievementPercentagesResponse, error) {
 	return c.globalPercents(ctx, appID)
+}
+
+func (c stubSteamClient) GetArchivedAchievements(
+	ctx context.Context,
+	appID int,
+) (map[string]bool, error) {
+	if c.archived == nil {
+		return map[string]bool{}, nil
+	}
+	return c.archived(ctx, appID)
 }
 
 func gameWith(id int, delisted bool) *models.Game {
@@ -454,6 +465,36 @@ func TestFetchAchievementsForGame(t *testing.T) {
 		assert.Equal(t, "A name", rows[0].DisplayName)
 		assert.Equal(t, 9, rows[0].GameID)
 		assert.True(t, rows[0].Achieved)
+	})
+}
+
+func TestDropArchived(t *testing.T) {
+	//nolint:exhaustruct //only the field this method reads
+	service := &SteamService{logger: discardLogger()}
+
+	t.Run("drops archived", func(t *testing.T) {
+		//nolint:exhaustruct //only the field this test exercises
+		client := stubSteamClient{
+			archived: func(context.Context, int) (map[string]bool, error) {
+				return map[string]bool{"B": true}, nil
+			},
+		}
+
+		kept := service.dropArchived(context.Background(), client, 1, rows("A", "B"))
+		require.Len(t, kept, 1)
+		assert.Equal(t, "A", kept[0].Name)
+	})
+
+	t.Run("keeps all on error", func(t *testing.T) {
+		//nolint:exhaustruct //only the field this test exercises
+		client := stubSteamClient{
+			archived: func(context.Context, int) (map[string]bool, error) {
+				return nil, errors.New("unavailable")
+			},
+		}
+
+		kept := service.dropArchived(context.Background(), client, 1, rows("A", "B"))
+		assert.Len(t, kept, 2)
 	})
 }
 

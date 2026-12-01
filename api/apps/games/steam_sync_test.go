@@ -758,3 +758,10 @@ func TestSyncGame_DelistedGameCountsTowardTotalRate(t *testing.T) {
 	assert.Equal(t, "75.00", rate,
 		"single-game refresh keeps counting a delisted game in the average")
 }
+
+func (c syncFakeClient) GetArchivedAchievements(
+	_ context.Context,
+	_ int,
+) (map[string]bool, error) {
+	return map[string]bool{}, nil
+}

@@ -165,8 +165,9 @@ func countBy(jobs []models.Job, author string) int {
 
 // ReconcileBoard moves the tasks the board shows wrongly: an In progress task
 // with no job, untouched for a while, to where its work stands (a parked one to
-// Backlog), and a Needs you or In review task whose pull request merged to
-// Testing. It returns how many moved; one failing task doesn't stop the others.
+// Backlog), a Needs you or In review task whose pull request merged to
+// Testing, and a Testing task its automation has proven to Done. It returns
+// how many moved; one failing task doesn't stop the others.
 func (s *JobService) ReconcileBoard(ctx context.Context) (int, error) {
 	all, err := s.tasks.List(ctx, "")
 	if err != nil {
@@ -184,8 +185,10 @@ func (s *JobService) ReconcileBoard(ctx context.Context) (int, error) {
 			did, err = s.reconcileNeedsYou(ctx, t)
 		case models.StatusInReview:
 			did, err = s.reconcileInReview(ctx, t)
+		case models.StatusTesting:
+			did, err = s.reconcileTesting(ctx, t)
 		case models.StatusBacklog, models.StatusWaiting, models.StatusReady,
-			models.StatusTesting, models.StatusDone:
+			models.StatusDone:
 			continue
 		}
 		if err != nil {
@@ -206,14 +209,26 @@ func (s *JobService) reconcileInProgress(
 		return false, nil
 	}
 	jobs, err := s.jobs.ByTask(ctx, t.ID)
-	if err != nil || hasActive(jobs) {
+	if err != nil {
 		return false, err
+	}
+	body := "No job is running for this task."
+	if hasActive(jobs) {
+		// A queued job left for a task whose pull request has merged would run
+		// finished work again; drop it and settle the task where it stands.
+		if t.PRState != StateMerged || !onlyQueued(jobs) {
+			return false, nil
+		}
+		if _, err = s.jobs.CancelForTask(ctx, t.ID); err != nil {
+			return false, err
+		}
+		body = "Its pull request merged; the queued job was dropped."
 	}
 	var last *models.Job
 	if len(jobs) > 0 {
 		last = &jobs[0]
 	}
-	return true, s.settle(ctx, t, last, "No job is running for this task.")
+	return true, s.settle(ctx, t, last, body)
 }
 
 func (s *JobService) reconcileNeedsYou(
@@ -251,5 +266,12 @@ func (s *JobService) reconcileInReview(
 func hasActive(jobs []models.Job) bool {
 	return slices.ContainsFunc(jobs, func(j models.Job) bool {
 		return !j.Status.Finished()
+	})
+}
+
+// onlyQueued says the task holds no running job: only one waiting in the queue.
+func onlyQueued(jobs []models.Job) bool {
+	return !slices.ContainsFunc(jobs, func(j models.Job) bool {
+		return !j.Status.Finished() && j.Status != models.JobQueued
 	})
 }

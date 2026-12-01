@@ -265,12 +265,14 @@ func (e *lifeEnv) agentWrites(_ context.Context, spec runner.SandboxSpec) (int, 
 
 func lifeJob(n int) *runner.ClaimedJob {
 	return &runner.ClaimedJob{
+		RepoID:    "",
 		ID:        fmt.Sprintf("11111111-2222-3333-4444-%012d", n),
 		TaskID:    fmt.Sprintf("T-%d", n),
 		RepoOwner: "xdoubleu", RepoName: "tools.xdoubleu.com", DefaultBranch: "main",
 		Prompt: "# Task: Fix it", Branch: fmt.Sprintf("agent/%d-work", n),
 		TimeLimitMinutes: 1, MCPClientID: "", MCPClientSecret: "",
-		ResumeSessionID: "", Routine: "", ChatID: "",
+		ResumeSessionID: "", Routine: "", ChatID: "", LocalBranch: false,
+		RequireReview: false,
 	}
 }
 
@@ -306,10 +308,10 @@ func (e *lifeEnv) start() *generation {
 		}
 		dir := e.t.TempDir()
 		jobs := &runner.JobRunner{
-			OpenChat: nil, DiscardChat: nil, ChatOrder: nil,
+			OpenChat: nil, DiscardChat: nil, CommitChat: nil, ChatOrder: nil,
 			NoCIGrace: 0,
 			API:       e.board, Token: "frt_x", Paused: a.holdClaims, MaxJobs: a.maxJobs,
-			Mode: a.mode, Harness: runner.ClaudeCode{},
+			Mode: a.mode, Harness: runner.ClaudeCode{Provider: ""}, HarnessFor: a.harness,
 			Allowed: func() ([]string, error) {
 				return []string{"xdoubleu/tools.xdoubleu.com"}, nil
 			},

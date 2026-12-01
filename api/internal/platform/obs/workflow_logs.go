@@ -109,7 +109,8 @@ func (h *obsConnectHandler) logsFailure(
 	return resp, nil
 }
 
-// logRunIDs is runID, or the failed pull_request runs of prNumber.
+// logRunIDs is runID, or the pull_request runs of prNumber that failed or are
+// still running (a run keeps no conclusion while one of its jobs has failed).
 func (h *obsConnectHandler) logRunIDs(
 	ctx context.Context, runID, prNumber int64,
 ) ([]int64, error) {
@@ -123,11 +124,21 @@ func (h *obsConnectHandler) logRunIDs(
 	var ids []int64
 	for _, r := range runs {
 		if r.Event == "pull_request" && r.PRNumber == prNumber &&
-			r.Conclusion == conclusionFailure {
+			runMayHaveFailedJobs(r) {
 			ids = append(ids, r.ID)
 		}
 	}
 	return ids, nil
+}
+
+func runMayHaveFailedJobs(r github.WorkflowRun) bool {
+	switch r.Conclusion {
+	case conclusionFailure, "timed_out":
+		return true
+	case "":
+		return r.Status != "completed"
+	}
+	return false
 }
 
 func jobFailed(j github.WorkflowJob) bool {

@@ -69,7 +69,7 @@ func (service *LocalService) RequestPasskeyRecovery(
 	if err != nil || user.Deactivated {
 		return nil //nolint:nilerr //deliberately not revealing account existence
 	}
-	token, err := generateOpaqueToken(refreshTokenBytes)
+	token, err := generateOpaqueToken()
 	if err != nil {
 		return nil //nolint:nilerr //see above
 	}
@@ -162,10 +162,10 @@ func (service *LocalService) IsRecoverySession(accessToken string) bool {
 // account is emailed that a passkey was added through recovery.
 func (service *LocalService) FinishRecoveryPasskeyRegistration(
 	ctx context.Context,
-	ip, accessToken, name string,
+	ip, accessToken, name, userAgent string,
 	response []byte,
 ) (*Passkey, string, string, error) {
-	name, err := cleanPasskeyName(name)
+	name, err := registrationName(name)
 	if err != nil {
 		return nil, "", "", err
 	}
@@ -187,6 +187,9 @@ func (service *LocalService) FinishRecoveryPasskeyRegistration(
 	}
 	if !done {
 		return nil, "", "", recoveryRejected()
+	}
+	if name == "" {
+		name = defaultPasskeyName(cred.Authenticator.AAGUID, userAgent)
 	}
 	passkey, err := service.usersStore.CreatePasskey(ctx, user.id, name, *cred)
 	if err != nil {

@@ -3,7 +3,6 @@ import { Code, ConnectError } from '@connectrpc/connect'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/dialog'
-import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { SettingsSection } from '@/components/ui/settings-section'
 import { EmptyState } from '@/components/ui/states'
@@ -21,16 +20,18 @@ import type { Passkey } from '@/lib/gen/auth/v1/auth_pb'
 
 const REAUTH_HREF = `/auth/sign-in?next=${encodeURIComponent('/settings')}`
 
-/** Adds, renames and removes the signed-in person's passkeys; they sit beside the password, never replace it. */
+/** Adds, renames and removes the signed-in person's passkeys; the last one stays while the account has no password. */
 export function PasskeysSection() {
-  const { data: passkeys, error: loadError, mutate } = usePasskeys()
+  const { data, error: loadError, mutate } = usePasskeys()
+  const passkeys = data?.passkeys
+  // The last passkey of a passwordless account is its only way in.
+  const lastKey = passkeys?.length === 1 && data?.hasPassword === false
   const register = useRegisterPasskey()
   const rename = useRenamePasskey()
   const remove = useRemovePasskey()
   const signOut = useSignOut()
   const router = useRouter()
 
-  const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [needsReauth, setNeedsReauth] = useState(false)
@@ -61,10 +62,7 @@ export function PasskeysSection() {
     }
   }
 
-  const add = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (await run(() => register(name.trim()), 'Could not add the passkey.')) setName('')
-  }
+  const add = () => void run(() => register(), 'Could not add the passkey.')
 
   const saveName = async () => {
     if (!editing) return
@@ -87,7 +85,7 @@ export function PasskeysSection() {
   return (
     <SettingsSection
       title="Passkeys"
-      description="Sign in with your fingerprint, face or a security key. A passkey is an extra method: your password keeps working."
+      description="Sign in with your fingerprint, face or a security key. Your password keeps working unless you remove it."
     >
       {error && <Alert tone="danger">{error}</Alert>}
       {loadError && <Alert tone="danger">Could not load your passkeys.</Alert>}
@@ -149,7 +147,7 @@ export function PasskeysSection() {
                     variant="destructive"
                     size="sm"
                     aria-label={`Remove ${p.name}`}
-                    disabled={busy}
+                    disabled={busy || lastKey}
                     onClick={() => setRemoving(p)}
                   >
                     Remove
@@ -161,22 +159,17 @@ export function PasskeysSection() {
         </ul>
       )}
 
+      {lastKey && (
+        <p className="text-sm text-muted">
+          This is your only way to sign in, so it can&apos;t be removed. Set a password first, or
+          add another passkey. If you lose it, recovery by email still works.
+        </p>
+      )}
+
       {passkeysSupported() ? (
-        <form onSubmit={add} className="space-y-3">
-          <Field label="Passkey name" htmlFor="passkey_name">
-            <Input
-              id="passkey_name"
-              placeholder="e.g. Laptop"
-              maxLength={64}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-          </Field>
-          <Button type="submit" disabled={busy || !name.trim()}>
-            {busy ? 'Waiting…' : 'Add a passkey'}
-          </Button>
-        </form>
+        <Button onClick={add} disabled={busy}>
+          {busy ? 'Waiting…' : 'Add a passkey'}
+        </Button>
       ) : (
         <p className="text-sm text-muted">This browser can&apos;t create passkeys.</p>
       )}

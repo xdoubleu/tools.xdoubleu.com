@@ -111,11 +111,19 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 	"`grafana/verify` and `lint/infra`" + `: the sandbox has no docker, so mark ` +
 	`them "not run (CI checks it)", never a bare "not run". ` +
 	"`make factory/finish`" + ` runs every gate for the changed modules offline and ` +
-	`prints the Checks: line. ` +
+	`prints the Checks: line: run it in the foreground with the longest timeout ` +
+	`your shell allows (it blocks until every gate is done and runs the modules in ` +
+	`parallel), never in the background with sleep-and-grep polling; copy its ` +
+	`Checks: line as the outcome's last line, and never ` +
+	`mark a gate "not run" for a module your change leaves untouched (it ` +
+	`passes, or the line omits it). ` +
 	`Your work continues until its pull request merges: the ` +
 	`runner opens the pull request, and when a gate, the push or CI fails it ` +
 	`resumes this session with what failed. Fix it, commit, and write the ` +
-	`outcome again. If the task depends on other tasks that are not done yet, ` +
+	`outcome again. To update the branch from the base, merge origin/<base>; ` +
+	`never rebase or rewrite commits (the runner checks the branch still ` +
+	`contains the commit the job began at). ` +
+	`If the task depends on other tasks that are not done yet, ` +
 	`add one line "Waiting-on: T-6, T-8" naming them and nothing else: the ` +
 	`task moves to Waiting on them and no sandbox task is filed. A blocker that ` +
 	`is not the sandbox (an upstream release not yet tagged, work another ` +
@@ -155,6 +163,13 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 	`"Feature gate: mutation=pass, review=pass". If the sandbox cannot run ` +
 	`it, write "Feature gate: mutation=skipped, review=skipped (<why>)"; CI ` +
 	`then blocks the merge for the owner. ` +
+	`Also add a line "Verify: owner: <steps>" when the owner must test it ` +
+	`by hand, "Verify: review" for a refactor or anything else the owner ` +
+	`reads in the pull request, or "Verify: auto: job" (a later job's ` +
+	`passing gates prove it, as for a sandbox fix), "Verify: auto: deploy" ` +
+	`or "Verify: auto: routine:<name>" when automation proves it; the ` +
+	`board closes an auto task itself once it sees that signal. Anything ` +
+	`user-visible is owner or review. ` +
 	`If the problem the task reports no longer reproduces (re-run the ` +
 	`reported check first, whatever the task body says), there is nothing to ` +
 	`commit: comment the evidence with factory_comment_task, move the task to ` +
@@ -187,9 +202,12 @@ type JobRunner struct {
 	Git     *Git
 	Sandbox Sandbox
 	Harness Harness
-	// Mode reports this Mac's config mode (ModeClaude or ModeOff); nil means
-	// ModeClaude. The job's own harness and model are ignored.
+	// Mode reports this Mac's config mode (ModeClaude, ModeOpenCode or ModeOff);
+	// nil means ModeClaude. The job's own harness and model are ignored.
 	Mode func() string
+	// HarnessFor, when set, chooses the harness at each claim from the config, so
+	// switching modes needs no restart; nil uses Harness.
+	HarnessFor func() Harness
 	// Paused, when it reports true, stops the loop claiming new jobs.
 	Paused func() bool
 	// MaxJobs is how many jobs run at once, read at each claim; nil or below 1
@@ -217,14 +235,17 @@ type JobRunner struct {
 	// DiscardChat removes a closed chat's worktree; nil means wardcase's. Tests
 	// replace it.
 	DiscardChat func(ctx context.Context, path string) error
+	// CommitChat commits a handed-off chat's leftovers to its branch and returns the
+	// head; nil means wardcase's. Tests replace it.
+	CommitChat func(ctx context.Context, path, message string) (string, error)
 	// ChatOrder is the harnesses a chat may move to at a usage limit, in turn.
 	ChatOrder []string
 	// Activity, when set, holds the Mac awake and blocks self-update while a job runs.
 	Activity *Activity
 	// Sessions runs a Claude job's attempts through wardcase's session API; nil
 	// runs them in the job's own VM session. OnLimit says what a usage limit does:
-	// OnLimitFallback or OnLimitWait, and the OpenRouter model id it falls back to;
-	// nil waits.
+	// OnLimitFallback, OnLimitRoutines or OnLimitWait, and the OpenRouter model
+	// id it falls back to; nil waits.
 	Sessions func(session.Options) SessionAPI
 	OnLimit  func() (policy, model string)
 	// DataDir holds <DataDir>/jobs/<job id>/{clone,outcome}.
@@ -313,14 +334,9 @@ func (r *JobRunner) RunningJobs() []string {
 	return ids
 }
 
-// LimitUntil is when the usage limit holding claims lifts; zero when none does.
-func (r *JobRunner) LimitUntil() time.Time {
-	n := r.limitUntil.Load()
-	if n == 0 {
-		return time.Time{}
-	}
-	return time.Unix(0, n)
-}
+// LimitUntil is when a Claude usage limit holding claims lifts; zero when none
+// does or the Mac runs OpenCode.
+func (r *JobRunner) LimitUntil() time.Time { return r.usageLimit() }
 
 // MaxJobsNow is how many jobs may run at once.
 func (r *JobRunner) MaxJobsNow() int { return r.maxJobs() }
@@ -421,9 +437,22 @@ func (r *JobRunner) holdClaims(t time.Time) {
 	}
 }
 
+// usageLimit is when a Claude usage limit holds this runner's claims; zero in
+// OpenCode mode, whose jobs do not meet Claude's limit.
+func (r *JobRunner) usageLimit() time.Time {
+	if _, ok := r.harnessFor(nil).(OpenCode); ok {
+		return time.Time{}
+	}
+	n := r.limitUntil.Load()
+	if n == 0 {
+		return time.Time{}
+	}
+	return time.Unix(0, n)
+}
+
 // claimsHeld says whether a usage limit or a runner fault still holds back new claims.
 func (r *JobRunner) claimsHeld(now time.Time) bool {
-	return now.UnixNano() < max(r.limitUntil.Load(), r.faultUntil.Load())
+	return now.Before(r.usageLimit()) || now.UnixNano() < r.faultUntil.Load()
 }
 
 // holdFault stops new claims until t because the VM could not start, which
@@ -622,6 +651,9 @@ func (r *JobRunner) check(job *ClaimedJob) error {
 // ModeClaude is the config mode that runs every job on Claude Code.
 const ModeClaude = "claude"
 
+// ModeOpenCode is the config mode that runs every job on OpenCode, on OpenRouter.
+const ModeOpenCode = "opencode"
+
 // ModeOff is the config mode that claims nothing.
 const ModeOff = "off"
 
@@ -629,14 +661,15 @@ const ModeOff = "off"
 const openCodeSessionPrefix = "ses_"
 
 // checkHarness applies this Mac's choice, whatever harness and model the job
-// carries: nothing runs when it is off, and a Reply resumes only a session of the
-// harness this Mac runs.
+// carries: nothing runs when it is off. A session of the other harness is dropped
+// rather than refused: a task a usage limit requeued continues from its branch and
+// the clone the limit kept, on a fresh session of the harness this Mac runs.
 func (r *JobRunner) checkHarness(job *ClaimedJob) error {
-	if r.Mode != nil && r.Mode() != ModeClaude {
+	if r.Mode != nil && r.Mode() == ModeOff {
 		return fmt.Errorf("%w: this Mac's mode is off", ErrRefused)
 	}
 	mine := HarnessClaudeCode
-	if oc, ok := r.Harness.(OpenCode); ok {
+	if oc, ok := r.harnessFor(job).(OpenCode); ok {
 		mine = HarnessOpenCode
 		if !validModel(oc.Model) {
 			return fmt.Errorf("%w: invalid model", ErrRefused)
@@ -650,8 +683,9 @@ func (r *JobRunner) checkHarness(job *ClaimedJob) error {
 		session = HarnessOpenCode
 	}
 	if session != mine {
-		return fmt.Errorf("%w: the session was started on %s, but this Mac runs %s",
-			ErrRefused, session, mine)
+		r.Log.Info("the job's session is another harness's; continuing on its branch",
+			"job", job.ID, "session", session, "harness", mine)
+		job.ResumeSessionID = ""
 	}
 	return nil
 }
@@ -667,7 +701,10 @@ func (r *JobRunner) claimJob(ctx context.Context, limit int) (*ClaimedJob, error
 	if !r.envReady(ctx) {
 		return nil, nil //nolint:nilnil // holding is not an error
 	}
-	if oc, ok := r.Harness.(OpenCode); ok {
+	if oc, ok := r.harnessFor(nil).(OpenCode); ok {
+		if !validModel(oc.Model) {
+			return nil, errors.New("mode opencode needs a fallback-model first")
+		}
 		return r.API.ClaimJob(ctx, r.Token, limit, HarnessOpenCode, oc.Model)
 	}
 	return r.API.ClaimJob(ctx, r.Token, limit, HarnessClaudeCode, "")
@@ -675,7 +712,7 @@ func (r *JobRunner) claimJob(ctx context.Context, limit int) (*ClaimedJob, error
 
 // checkCredential reports an error when the harness's stored credential is missing.
 func (r *JobRunner) checkCredential() error {
-	if _, ok := r.Harness.(OpenCode); ok {
+	if _, ok := r.harnessFor(nil).(OpenCode); ok {
 		if r.OpenRouterKey == nil {
 			return nil
 		}
@@ -693,8 +730,12 @@ func (r *JobRunner) checkCredential() error {
 	return nil
 }
 
-// harnessFor is the harness a job runs on: this Mac's, not the job's.
+// harnessFor is the harness a job runs on: this Mac's, not the job's. HarnessFor
+// is read per call, so a mode change applies to the next claim.
 func (r *JobRunner) harnessFor(*ClaimedJob) Harness {
+	if r.HarnessFor != nil {
+		return r.HarnessFor()
+	}
 	return r.Harness
 }
 
@@ -930,6 +971,9 @@ func (r *JobRunner) invocation(
 	env["FACTORY_JOB"] = job.ID
 	env["WARDCASE_RUN"] = job.ID
 	env["FACTORY_OUTCOME_PATH"] = SandboxOutcomePath
+	if job.RepoID != "" {
+		env["FACTORY_REPO_ID"] = job.RepoID
+	}
 	author := cmp.Or(job.MCPClientID, "factory")
 	email := cmp.Or(r.AuthorEmail, DefaultBotEmail)
 	env["GIT_AUTHOR_NAME"], env["GIT_COMMITTER_NAME"] = author, author
@@ -945,9 +989,10 @@ func (r *JobRunner) invocation(
 }
 
 // prepareClone makes the job's clone: the task's existing branch when it was
-// pushed, else the work an earlier job left in a clone on this Mac, else a new
-// branch off the base. It also returns the commit an existing branch began at ("" for
-// a new one or a taken-over clone), where the host's checks start.
+// pushed, else a handed-off chat's branch on this Mac, else the work an earlier job
+// left in a clone on this Mac, else a new branch off the base. It also returns the
+// commit an existing branch began at ("" for a new one or a taken-over clone),
+// where the host's checks start.
 func (r *JobRunner) prepareClone(
 	ctx context.Context,
 	job *ClaimedJob,
@@ -966,6 +1011,15 @@ func (r *JobRunner) prepareClone(
 	}
 	if found {
 		return tip, nil
+	}
+	if job.LocalBranch {
+		local, localErr := r.cloneLocal(ctx, job, cloneDir)
+		if localErr != nil {
+			return "", fmt.Errorf("continue the chat's branch %s: %w", job.Branch, localErr)
+		}
+		if local {
+			return "", nil
+		}
 	}
 	if r.takeStranded(job, cloneDir, kept) == nil {
 		dirs.note, dirs.taken = noteFromMac, true
@@ -1111,6 +1165,7 @@ func (r *JobRunner) publish(
 	prURL, err := r.openPullRequest(ctx, token, PullRequest{
 		Owner: job.RepoOwner, Repo: job.RepoName, Head: job.Branch,
 		Base: job.DefaultBranch, Title: title, Body: body,
+		NoAutoMerge: job.RequireReview,
 	})
 	if err != nil {
 		r.Log.Warn("pull request failed", "job", job.ID, "error", scrub(err.Error(), token))

@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen } from '@testing-library/react'
 import MealPlanItemsPreview from '@/components/shoppinglist/MealPlanItemsPreview'
 import type { ShoppingItem } from '@/lib/shoppinglist/shoppingExport'

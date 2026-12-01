@@ -35,3 +35,12 @@ func (s *TestSeeds) SetStore(t *testing.T, store steam.StoreSearcher) {
 	s.a.store = store
 	t.Cleanup(func() { s.a.store = old })
 }
+
+// SetStoreItems swaps the hashed-asset resolver for tests, restoring the
+// previous resolver when the test finishes.
+func (s *TestSeeds) SetStoreItems(t *testing.T, items steam.WishlistClient) {
+	t.Helper()
+	old := s.a.storeItems
+	s.a.storeItems = items
+	t.Cleanup(func() { s.a.storeItems = old })
+}

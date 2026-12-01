@@ -1,4 +1,3 @@
-import React from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import ReaderTocDrawer from '@/components/books/reader/ReaderTocDrawer'
 import type { ReaderTocItem } from '@/lib/books/readerPosition'

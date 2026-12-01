@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
 import { GameSchema, RecentGameSchema, SteamResponseSchema } from '@/lib/gen/games/v1/games_pb'
@@ -94,6 +93,21 @@ describe('GamesDashboardView', () => {
       />
     )
     expect(screen.getByText('Fav').closest('a')).toHaveAttribute('href', '/profile/games/tok/2')
+  })
+
+  it('sizes recent-card rows to their content so a height-capped list scrolls instead of clipping', () => {
+    render(
+      <GamesDashboardView
+        steam={makeSteam()}
+        recentGames={recent}
+        gameHref={(g) => `/games/${g.id}`}
+        chart={makeChart()}
+        progressChartData={[]}
+        actions={null}
+      />
+    )
+    const list = screen.getByText('Fav').closest('a')?.parentElement?.parentElement
+    expect(list).toHaveClass('auto-rows-min', 'overflow-y-auto')
   })
 
   it('renders the actions slot', () => {

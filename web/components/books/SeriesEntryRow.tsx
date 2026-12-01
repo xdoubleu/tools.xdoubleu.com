@@ -31,7 +31,7 @@ export default function SeriesEntryRow({ entry, onAdded }: SeriesEntryRowProps) 
           title={owned.book.title}
           alt={owned.book.title}
           initials={2}
-          size="sm"
+          size="md"
         />
         <div className="min-w-0 flex-1">
           {position && <p className="text-xs text-muted">{position}</p>}
@@ -87,13 +87,9 @@ function MissingEntry({
   }
 
   return (
-    <Card
-      padding="sm"
-      className="flex flex-col gap-3 sm:flex-row sm:items-start"
-      data-testid="series-missing"
-    >
+    <Card className="flex flex-col gap-3 sm:flex-row sm:items-start" data-testid="series-missing">
       <div className="flex min-w-0 flex-1 items-start gap-3">
-        <Artwork src={ext.coverUrl} title={ext.title} alt={ext.title} initials={2} size="sm" />
+        <Artwork src={ext.coverUrl} title={ext.title} alt={ext.title} initials={2} size="md" />
         <div className="min-w-0 flex-1">
           {position && <p className="text-xs text-muted">{position}</p>}
           <h3 className="text-sm font-semibold leading-snug">{ext.title}</h3>

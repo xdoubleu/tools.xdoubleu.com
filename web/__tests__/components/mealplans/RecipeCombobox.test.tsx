@@ -1,4 +1,3 @@
-import React from 'react'
 import { create } from '@bufbuild/protobuf'
 import { render, screen, fireEvent } from '@testing-library/react'
 import RecipeCombobox from '@/components/mealplans/RecipeCombobox'

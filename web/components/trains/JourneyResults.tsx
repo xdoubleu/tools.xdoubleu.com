@@ -31,7 +31,7 @@ export function JourneyRow({ journey }: { journey: Journey }) {
   }
 
   return (
-    <LinkCard href={`/trains/${encodeURIComponent(journey.journeyId)}`} linkClassName="p-4">
+    <LinkCard href={`/trains/${encodeURIComponent(journey.journeyId)}`}>
       <JourneyRowContent journey={journey} trains={trains} />
     </LinkCard>
   )

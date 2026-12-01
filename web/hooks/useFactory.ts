@@ -14,12 +14,16 @@ import type {
   ListRoutinesResponse,
   ListTasksResponse,
   TaskPriority,
-  TaskStatus
+  TaskStatus,
+  WaitParams
 } from '@/lib/gen/factory/v1/factory_pb'
 import type { ListAgentAccountsResponse } from '@/lib/gen/factory/v1/agent_accounts_pb'
 import type { ListRunnersResponse } from '@/lib/gen/factory/v1/runners_pb'
 import { JOB_POLL_MS, jobActive } from '@/lib/factory/board'
 import { LOG_POLL_MS } from '@/lib/factory/joblog'
+
+/** What a move into Waiting records. */
+export type WaitFields = Pick<WaitParams, 'kind' | 'taskIds' | 'text' | 'reviewAt'>
 
 export function useFactoryTasks() {
   const client = createServiceClient(TaskService)
@@ -80,6 +84,13 @@ export function useChatActions() {
       const { chat } = await client.stopChat({ id, report: '' })
       await mutate(swrKeys.factoryChats)
       return chat
+    },
+    /** Closes the chat and files its changes as a Backlog task; `title` names a new task. */
+    handOff: async (id: string, title: string, report: string) => {
+      const res = await client.handOffChat({ id, title, report })
+      await mutate(swrKeys.factoryChats)
+      await mutate(swrKeys.factoryTasks)
+      return res
     }
   }
 }
@@ -180,6 +191,7 @@ export interface RepoFields {
   name: string
   defaultBranch: string
   autoPickup: boolean
+  requireReview: boolean
   timeLimitMinutes: number
   sentryProject: string
   redPrLabel: string
@@ -209,8 +221,9 @@ export function useFactoryActions() {
       await client.updateTask({ id, ...fields })
       await refresh()
     },
-    move: async (id: string, status: TaskStatus) => {
-      await client.moveTask({ id, status })
+    /** `wait` is required, and only read, when moving into Waiting. */
+    move: async (id: string, status: TaskStatus, wait?: WaitFields) => {
+      await client.moveTask({ id, status, wait })
       await refresh()
     },
     comment: async (taskId: string, body: string) => {

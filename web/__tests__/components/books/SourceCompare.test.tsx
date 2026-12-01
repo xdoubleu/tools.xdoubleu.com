@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
 import { ResyncProposalSchema, SourceBookSchema } from '@/lib/gen/books/v1/catalog_pb'

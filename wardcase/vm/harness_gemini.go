@@ -13,9 +13,9 @@ const geminiBin = "gemini"
 // puts the real one on the request (adr-0043), so the VM never holds it.
 const geminiPlaceholder = "replaced-by-the-host-proxy"
 
-// geminiPrelude points Gemini at the proxy's /gemini route when the sandbox has one.
+// geminiPrelude points Gemini at the provider's proxy route when the sandbox has one.
 const geminiPrelude = `if [ -n "${WARDCASE_PROXY:-}" ]; then
-  export GOOGLE_GEMINI_BASE_URL="$WARDCASE_PROXY/gemini"
+  export GOOGLE_GEMINI_BASE_URL="$WARDCASE_PROXY/provider-@PROVIDER@"
 fi
 `
 
@@ -32,22 +32,34 @@ const (
 // stdin; the key stays on the host and the proxy adds it. The flags follow Gemini
 // CLI's documented options; the event shape (`init`, `error`, `result`) comes from
 // its stream-json mode.
-type Gemini struct{}
+type Gemini struct {
+	// Provider is the proxy route of the Gemini API provider; empty means "gemini".
+	// The model reaches Gemini as GEMINI_MODEL, from the wardcase config.
+	Provider string
+}
+
+func (g Gemini) script(tmpl string) string {
+	return withProvider(tmpl, providerRoute(g.Provider, "gemini"))
+}
 
 // Command implements Harness.
-func (Gemini) Command() []string { return []string{"sh", "-c", geminiStart, geminiBin} }
+func (g Gemini) Command() []string {
+	return []string{"sh", "-c", g.script(geminiStart), geminiBin}
+}
 
 // ACP implements Harness: Gemini CLI serves ACP on stdio from `gemini --acp`.
-func (Gemini) ACP() []string { return []string{"sh", "-c", geminiACP, geminiBin} }
+func (g Gemini) ACP() []string {
+	return []string{"sh", "-c", g.script(geminiACP), geminiBin}
+}
 
 // Resume implements Harness.
-func (Gemini) Resume(sessionID string) []string {
-	return []string{"sh", "-c", geminiAgain, geminiBin, sessionID}
+func (g Gemini) Resume(sessionID string) []string {
+	return []string{"sh", "-c", g.script(geminiAgain), geminiBin, sessionID}
 }
 
 // Interactive is the argv for Gemini's terminal UI, with args passed on.
-func (Gemini) Interactive(args []string) []string {
-	return append([]string{"sh", "-c", geminiTerminal, geminiBin}, args...)
+func (g Gemini) Interactive(args []string) []string {
+	return append([]string{"sh", "-c", g.script(geminiTerminal), geminiBin}, args...)
 }
 
 // SessionEnv implements Harness: Gemini keeps its state under GEMINI_CLI_HOME, and

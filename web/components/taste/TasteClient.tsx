@@ -7,7 +7,7 @@ import TasteStats from '@/components/taste/TasteStats'
 import { useSharedList } from '@/hooks/useSharedList'
 import { SectionCard } from '@/components/ui/section-card'
 
-/** The taste profile and picks, then cross-domain stats above the consumption log. */
+/** The profile, then picks with the shows that steer them, then stats above the log. */
 export default function TasteClient() {
   const shared = useSharedList()
   return (
@@ -20,9 +20,17 @@ export default function TasteClient() {
         </p>
       )}
       <TasteProfile />
-      <TasteRecommendations />
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <div className="min-w-0 flex-1">
+          <TasteRecommendations />
+        </div>
+        {!shared && (
+          <div className="min-w-0 lg:w-96 lg:shrink-0">
+            <TasteShows columns={1} />
+          </div>
+        )}
+      </div>
       <TasteStats />
-      {!shared && <TasteShows />}
       <SectionCard title="Log">
         <TasteEvents />
       </SectionCard>

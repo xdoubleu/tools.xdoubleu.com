@@ -13,9 +13,10 @@ import (
 
 // User is the row shape read back from auth.users.
 type User struct {
-	ID           string
-	Email        string
-	PasswordHash string
+	ID    string
+	Email string
+	// PasswordHash is nil for a passwordless (passkey-only) account.
+	PasswordHash *string
 	CreatedAt    time.Time
 	Deactivated  bool
 }
@@ -56,8 +57,10 @@ type PasswordResetTokenRow struct {
 type usersStore interface {
 	GetUserByEmail(ctx context.Context, email string) (*User, error)
 	GetUserByID(ctx context.Context, id string) (*User, error)
-	CreateUser(ctx context.Context, email, passwordHash string) (*User, error)
+	CreateUser(ctx context.Context, email string, passwordHash *string) (*User, error)
 	SetPasswordHash(ctx context.Context, userID, hash string) error
+	// ClearPasswordHash makes the account passwordless.
+	ClearPasswordHash(ctx context.Context, userID string) error
 	SetDeactivated(ctx context.Context, userID string) error
 
 	CreateTOTPFactor(
@@ -93,6 +96,7 @@ type usersStore interface {
 
 	passkeyStore
 	passkeyRecoveryStore
+	signUpStore
 
 	CreatePasswordResetToken(
 		ctx context.Context, userID, tokenHash string, expiresAt time.Time,
@@ -160,9 +164,11 @@ func (r *Repository) GetUserByID(
 	return &u, nil
 }
 
+// CreateUser inserts a user; a nil passwordHash creates a passwordless account.
 func (r *Repository) CreateUser(
 	ctx context.Context,
-	email, passwordHash string,
+	email string,
+	passwordHash *string,
 ) (*User, error) {
 	var u User
 	err := r.db.QueryRow(ctx, `
@@ -183,6 +189,13 @@ func (r *Repository) SetPasswordHash(
 	_, err := r.db.Exec(
 		ctx, `UPDATE auth.users SET password_hash = $2 WHERE id = $1`,
 		userID, hash,
+	)
+	return err
+}
+
+func (r *Repository) ClearPasswordHash(ctx context.Context, userID string) error {
+	_, err := r.db.Exec(
+		ctx, `UPDATE auth.users SET password_hash = NULL WHERE id = $1`, userID,
 	)
 	return err
 }

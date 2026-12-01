@@ -135,6 +135,9 @@ func TestGetSchemaForGame(t *testing.T) {
 					{ //nolint:exhaustruct //only relevant fields needed
 						Name:        "ACH_WIN",
 						DisplayName: "First Win",
+						Icon: "https://steamcdn-a.akamaihd.net/" +
+							"steamcommunity/public/images/apps/440/a.jpg",
+						IconGray: "https://example.com/b.jpg",
 					},
 				},
 			},
@@ -152,6 +155,13 @@ func TestGetSchemaForGame(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Team Fortress 2", resp.Game.GameName)
 	assert.Len(t, resp.Game.AvailableGameStats.Achievements, 1)
+	ach := resp.Game.AvailableGameStats.Achievements[0]
+	assert.Equal(
+		t,
+		"https://shared.fastly.steamstatic.com/community_assets/images/apps/440/a.jpg",
+		ach.Icon,
+	)
+	assert.Equal(t, "https://example.com/b.jpg", ach.IconGray)
 }
 
 func TestGetSchemaForGameInvalidJSON(t *testing.T) {
@@ -199,27 +209,36 @@ func TestGetStoreItems(t *testing.T) {
 		assert.Contains(t, r.URL.Query().Get("input_json"), `"include_assets":true`)
 		_, _ = w.Write([]byte(
 			`{"response":{"store_items":[{"appid":10,"name":"Ten",` +
-				`"assets":{"main_capsule":"abc/capsule_616x353.jpg"}}]}}`))
+				`"assets":{"main_capsule":"abc/capsule_616x353.jpg",` +
+				`"small_capsule":"def/capsule_231x87.jpg",` +
+				`"header":"ghi/header.jpg"}}]}}`))
 	})()
 
 	client := newWishlistClient(t)
 	apps, err := client.GetStoreItems(context.Background(), []int{10})
 	require.NoError(t, err)
 	assert.Equal(t, []steam.StoreApp{{
-		AppID:  10,
-		Name:   "Ten",
-		Assets: steam.StoreAssets{MainCapsule: "abc/capsule_616x353.jpg"},
+		AppID: 10,
+		Name:  "Ten",
+		Assets: steam.StoreAssets{
+			MainCapsule:  "abc/capsule_616x353.jpg",
+			SmallCapsule: "def/capsule_231x87.jpg",
+			Header:       "ghi/header.jpg",
+		},
 	}}, apps)
-	assert.Equal(t,
-		"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/"+
-			"10/abc/capsule_616x353.jpg",
-		apps[0].ImageURL())
+	const base = "https://shared.cloudflare.steamstatic.com/store_item_assets/" +
+		"steam/apps/10/"
+	assert.Equal(t, base+"abc/capsule_616x353.jpg", apps[0].ImageURL())
+	assert.Equal(t, base+"def/capsule_231x87.jpg", apps[0].SmallCapsuleURL())
+	assert.Equal(t, base+"ghi/header.jpg", apps[0].HeaderURL())
 	unhashed := steam.StoreApp{
 		AppID:  11,
 		Name:   "",
-		Assets: steam.StoreAssets{MainCapsule: ""},
+		Assets: steam.StoreAssets{MainCapsule: "", SmallCapsule: "", Header: ""},
 	}
 	assert.Equal(t, steam.CapsuleURL(11), unhashed.ImageURL())
+	assert.Empty(t, unhashed.SmallCapsuleURL())
+	assert.Empty(t, unhashed.HeaderURL())
 
 	apps, err = client.GetStoreItems(context.Background(), nil)
 	require.NoError(t, err)
@@ -241,4 +260,31 @@ func newWishlistClient(t *testing.T) steam.WishlistClient {
 	client, ok := steam.New(logging.NewNopLogger(), "k").(steam.WishlistClient)
 	require.True(t, ok)
 	return client
+}
+
+func TestGetArchivedAchievements(t *testing.T) {
+	cleanup := mockSteamServer(t, func(w http.ResponseWriter, r *http.Request) {
+		assert.Contains(t, r.URL.Path, "IPlayerService/GetGameAchievements/v1")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"response":{"achievements":[
+			{"internal_name":"A","archived":false},
+			{"internal_name":"B","archived":true}]}}`))
+	})
+	defer cleanup()
+
+	client := steam.New(logging.NewNopLogger(), "test-key")
+	archived, err := client.GetArchivedAchievements(context.Background(), 440)
+	require.NoError(t, err)
+	assert.Equal(t, map[string]bool{"B": true}, archived)
+}
+
+func TestGetArchivedAchievementsInvalidJSON(t *testing.T) {
+	cleanup := mockSteamServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`not-valid-json`))
+	})
+	defer cleanup()
+
+	client := steam.New(logging.NewNopLogger(), "test-key")
+	_, err := client.GetArchivedAchievements(context.Background(), 440)
+	require.Error(t, err)
 }

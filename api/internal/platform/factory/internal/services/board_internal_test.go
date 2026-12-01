@@ -116,8 +116,26 @@ func TestScopeConfinesOnlyAJobsOwnTask(t *testing.T) {
 func TestListTasksRefusesAnUnknownStatus(t *testing.T) {
 	b := &BoardService{tasks: nil, jobs: nil}
 	_, err := b.ListTasks(t.Context(), actorOf(models.ActorHuman, true),
-		models.TaskFilter{Query: "", Status: "archived", RepoID: nil, Label: ""})
+		models.TaskFilter{Query: "", Status: "archived", RepoID: nil, Label: "",
+			Signal: ""})
 	require.Error(t, err)
 	assert.Equal(t, http.StatusBadRequest, status(t, err))
 	assert.True(t, strings.Contains(err.Error(), StatusNames))
+}
+
+func TestSliceLabelsInheritTheParentsAndNeverForceBugOrSandbox(t *testing.T) {
+	got := sliceLabels(
+		[]string{"epic:billing", "Billing", "feature", "epic", "bug", "factory-sandbox"},
+		[]string{"web", "Bug", "feature"},
+	)
+
+	assert.ElementsMatch(t, []string{"epic:billing", "Billing", "feature", "web"}, got)
+}
+
+func TestSliceBodyLeadsWithPartOfAndDependsOnLines(t *testing.T) {
+	body := sliceBody("Do it.", "Big feature", 9, []int64{3, 4})
+
+	assert.Equal(t, "Part of Big feature (T-9).\nDepends on: T-3, T-4\n\nDo it.", body)
+	assert.Equal(t, "Part of Big feature (T-9).\n\nDo it.",
+		sliceBody("Do it.", "Big feature", 9, nil))
 }

@@ -52,14 +52,15 @@ type Config struct {
 	NPMCache   string `json:"npmCache,omitempty"`
 	// BotEmail is the author email of a job's commits; empty means DefaultBotEmail.
 	BotEmail string `json:"botEmail,omitempty"`
-	// Mode is the harness this Mac runs jobs on: ModeClaude, or ModeOff (also the
-	// empty default), which claims nothing.
+	// Mode is the harness this Mac runs jobs on: ModeClaude, ModeOpenCode, or
+	// ModeOff (also the empty default), which claims nothing.
 	Mode string `json:"mode,omitempty"`
 	// OnLimit is what a Claude usage limit does: OnLimitWait (also the empty
-	// default) holds claims until it resets; OnLimitFallback is accepted but inert
-	// until a fallback harness exists, and needs FallbackModel.
+	// default) holds claims until it resets; OnLimitFallback falls back for every
+	// job, OnLimitRoutines for routines only. Both need FallbackModel.
 	OnLimit string `json:"onLimit,omitempty"`
-	// FallbackModel is the OpenRouter model id OnLimitFallback runs on; empty is unset.
+	// FallbackModel is the OpenRouter model id OpenCode runs, as this Mac's mode or
+	// as Claude's on-limit fallback; empty is unset.
 	FallbackModel string `json:"fallbackModel,omitempty"`
 	// MaxJobs is how many jobs run at once, one VM each; 0 means DefaultMaxJobs.
 	MaxJobs int `json:"maxJobs,omitempty"`
@@ -283,10 +284,14 @@ func MigrateMode(path string) (bool, error) {
 	return true, cfg.Save(path)
 }
 
-// EffectiveMode is ModeClaude or ModeOff; anything unset or unknown is off.
+// EffectiveMode is ModeClaude, ModeOpenCode or ModeOff; anything unset or unknown
+// is off.
 func (c Config) EffectiveMode() string {
-	if c.Mode == ModeClaude {
+	switch c.Mode {
+	case ModeClaude:
 		return ModeClaude
+	case ModeOpenCode:
+		return ModeOpenCode
 	}
 	return ModeOff
 }
@@ -295,23 +300,25 @@ func (c Config) EffectiveMode() string {
 const (
 	OnLimitWait     = "wait"
 	OnLimitFallback = "fallback"
+	OnLimitRoutines = "routines"
 )
 
-// EffectiveOnLimit is OnLimitFallback or, for anything else, OnLimitWait.
+// EffectiveOnLimit is OnLimitFallback, OnLimitRoutines or, for anything else,
+// OnLimitWait.
 func (c Config) EffectiveOnLimit() string {
-	if c.OnLimit == OnLimitFallback {
-		return OnLimitFallback
+	if c.OnLimit == OnLimitFallback || c.OnLimit == OnLimitRoutines {
+		return c.OnLimit
 	}
 	return OnLimitWait
 }
 
 // SetOnLimit chooses what a usage limit does.
 func (c *Config) SetOnLimit(v string) error {
-	if v != OnLimitWait && v != OnLimitFallback {
-		return fmt.Errorf("on-limit %q must be wait or fallback", v)
+	if v != OnLimitWait && v != OnLimitFallback && v != OnLimitRoutines {
+		return fmt.Errorf("on-limit %q must be wait, fallback or routines", v)
 	}
-	if v == OnLimitFallback && c.FallbackModel == "" {
-		return errors.New("on-limit fallback needs a fallback-model first")
+	if v != OnLimitWait && c.FallbackModel == "" {
+		return fmt.Errorf("on-limit %s needs a fallback-model first", v)
 	}
 	c.OnLimit = v
 	return nil
@@ -320,12 +327,15 @@ func (c *Config) SetOnLimit(v string) error {
 // ClearFallbackModel is the fallback-model argument that unsets it.
 const ClearFallbackModel = "none"
 
-// SetFallbackModel sets the OpenRouter model id used when on-limit is fallback;
-// ClearFallbackModel unsets it, which on-limit fallback refuses.
+// SetFallbackModel sets the OpenRouter model id OpenCode runs; ClearFallbackModel
+// unsets it, which on-limit fallback and mode opencode refuse.
 func (c *Config) SetFallbackModel(v string) error {
 	if v == ClearFallbackModel {
-		if c.EffectiveOnLimit() == OnLimitFallback {
-			return errors.New("fallback-model cannot be cleared while on-limit is fallback")
+		if c.EffectiveOnLimit() != OnLimitWait {
+			return errors.New("fallback-model cannot be cleared while on-limit falls back")
+		}
+		if c.EffectiveMode() == ModeOpenCode {
+			return errors.New("fallback-model cannot be cleared while the mode is opencode")
 		}
 		c.FallbackModel = ""
 		return nil
@@ -354,10 +364,17 @@ func (c *Config) SetMaxJobs(n int) error {
 	return nil
 }
 
-// SetMode chooses the harness this Mac runs jobs on.
+// SetMode chooses the harness this Mac runs jobs on. OpenCode needs the OpenRouter
+// model it runs on.
 func (c *Config) SetMode(mode string) error {
-	if mode != ModeOff && mode != ModeClaude {
-		return fmt.Errorf("mode %q must be off or claude", mode)
+	switch mode {
+	case ModeOff, ModeClaude:
+	case ModeOpenCode:
+		if c.FallbackModel == "" {
+			return errors.New("mode opencode needs a fallback-model first")
+		}
+	default:
+		return fmt.Errorf("mode %q must be off, claude or opencode", mode)
 	}
 	c.Mode = mode
 	return nil

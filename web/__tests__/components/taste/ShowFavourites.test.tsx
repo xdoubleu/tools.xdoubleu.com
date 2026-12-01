@@ -1,4 +1,3 @@
-import React from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
 
@@ -49,6 +48,13 @@ describe('ShowFavourites', () => {
     render(<ShowFavourites />)
     expect(screen.getByText('Hardcore History')).toBeInTheDocument()
     expect(screen.queryByText(/Loading favourites/)).not.toBeInTheDocument()
+  })
+
+  it('lays the favourites out in one column when told to', () => {
+    mockFavourites({ data: list })
+    const { container } = render(<ShowFavourites columns={1} />)
+    expect(container.querySelector('.grid')).toHaveClass('grid-cols-1')
+    expect(container.querySelector('.grid')).not.toHaveClass('sm:grid-cols-2')
   })
 
   const confirmRemove = () => {

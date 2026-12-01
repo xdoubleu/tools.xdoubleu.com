@@ -33,6 +33,15 @@ const (
 	JobKindChat JobKind = "chat"
 )
 
+const (
+	// ConflictAuthor creates the jobs that fix a lingering pull request of a task.
+	ConflictAuthor = "system:conflict"
+	// LimitRequeueAuthor creates the jobs that continue a task after a usage limit.
+	LimitRequeueAuthor = "system:limit-requeue"
+	// RedPRRoutine is the routine that repairs a red or lingering pull request.
+	RedPRRoutine = "red-pr-repair"
+)
+
 // Job is one run of a harness on a task, on the runner's Mac.
 type Job struct {
 	ID uuid.UUID
@@ -165,7 +174,8 @@ const (
 // ChatSession is an interactive session between a person and a harness on one
 // runner.
 type ChatSession struct {
-	ID     uuid.UUID
+	ID uuid.UUID
+	// RepoID is uuid.Nil until a repo is attached to a repo-less chat.
 	RepoID uuid.UUID
 	// TaskID is uuid.Nil for a session about no task.
 	TaskID  uuid.UUID
@@ -185,15 +195,21 @@ type ChatSession struct {
 	// switch to ("" for none) and when the limit lifts (nil if unknown).
 	NextHarness string
 	LimitResets *time.Time
-	LastSeq     int
-	CreatedBy   string
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
-	StoppedAt   *time.Time
+	// HandOffTaskID is the task the chat was handed off to, uuid.Nil for none; the
+	// runner commits the chat's changes to its branch when it closes.
+	HandOffTaskID uuid.UUID
+	LastSeq       int
+	CreatedBy     string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	StoppedAt     *time.Time
 }
 
-// KeepsWorktree says the chat belongs to a task, so its worktree outlives it.
-func (c ChatSession) KeepsWorktree() bool { return c.TaskID != uuid.Nil }
+// KeepsWorktree says the chat belongs to a task or was handed off to one, so its
+// worktree outlives it.
+func (c ChatSession) KeepsWorktree() bool {
+	return c.TaskID != uuid.Nil || c.HandOffTaskID != uuid.Nil
+}
 
 // ChatEvent is one numbered entry of a chat session's transcript.
 type ChatEvent struct {
@@ -222,8 +238,47 @@ const (
 	// payload {"next","resets"}; ChatEventSwitch reports the move is done.
 	ChatEventLimited = "limited"
 	ChatEventSwitch  = "switch"
+	// ChatEventRepoAttached is the board attaching a repo to a repo-less chat; its
+	// payload is JSON {"repo_id","owner","name"}.
+	ChatEventRepoAttached = "repo_attached"
+	// ChatEventHandOff tells the runner the chat is handed off as a task, so it
+	// commits what the closed chat left; it comes before the stopped event.
+	ChatEventHandOff = "handoff"
 	// ChatEventAsk is a question the agent put to the person with chat_ask; its
 	// seq is the question's id. ChatEventAskAnswer is the person's reply to it.
 	ChatEventAsk       = "ask"
 	ChatEventAskAnswer = "ask_answer"
 )
+
+// PhaseStat is the spread of one phase's seconds over the jobs that reached it.
+type PhaseStat struct {
+	Phase  string
+	Jobs   int
+	Median float64
+	P90    float64
+}
+
+// JobDay is one UTC day of jobs, by the day they were created.
+type JobDay struct {
+	Day         time.Time
+	Jobs        int
+	MedianTotal float64
+	// FirstGreen and FirstRed count the jobs whose pull request's first
+	// settled CI run passed or failed.
+	FirstGreen, FirstRed int
+}
+
+// RedFirstRun is a job whose pull request's first settled CI run failed.
+type RedFirstRun struct {
+	JobID      uuid.UUID
+	TaskNumber int
+	PRURL      string
+	CreatedAt  time.Time
+}
+
+// FactoryJobStats is how the factory's jobs performed over a window.
+type FactoryJobStats struct {
+	Phases []PhaseStat
+	Days   []JobDay
+	Red    []RedFirstRun
+}

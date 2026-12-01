@@ -23,6 +23,7 @@ import (
 
 const (
 	jobID  = "11111111-2222-3333-4444-555555555555"
+	repoID = "66666666-7777-8888-9999-000000000000"
 	taskID = "66666666-7777-8888-9999-000000000000"
 	branch = "agent/22222222-3333-4444-5555-666666666666-fix-it"
 )
@@ -71,6 +72,9 @@ type fakeAPI struct {
 	tokenAsks int
 	// pushHook, when set, answers GetPushToken instead.
 	pushHook func() (string, error)
+	// claimedHarness and claimedModel record what the last claim asked for.
+	claimedHarness string
+	claimedModel   string
 	// finished answers ListFinishedTasks with the asked ids it contains (or an
 	// error); asked records each call's ids.
 	finished    []string
@@ -98,16 +102,18 @@ func newFakeAPI(jobs ...*runner.ClaimedJob) *fakeAPI {
 		completed: nil, completes: make(chan struct{}, 10),
 		events: nil, appendErr: nil, batches: 0,
 		pushToken: "", pushErr: nil, tokenAsks: 0, pushHook: nil,
+		claimedHarness: "", claimedModel: "",
 		finished: nil, finishedErr: nil, asked: nil, comments: nil,
 		sleeps: nil,
 	}
 }
 
 func (f *fakeAPI) ClaimJob(
-	context.Context, string, int, string, string,
+	_ context.Context, _ string, _ int, harness, model string,
 ) (*runner.ClaimedJob, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.claimedHarness, f.claimedModel = harness, model
 	if f.claimErr != nil {
 		return nil, f.claimErr
 	}
@@ -284,8 +290,9 @@ func commitFile(dir, name, content string) {
 
 func newJob() *runner.ClaimedJob {
 	return &runner.ClaimedJob{
-		Routine: "", ChatID: "",
-		ID: jobID, TaskID: taskID, RepoOwner: "xdoubleu", RepoName: "tools.xdoubleu.com",
+		Routine: "", ChatID: "", LocalBranch: false, RequireReview: false,
+		ID: jobID, TaskID: taskID, RepoID: repoID,
+		RepoOwner: "xdoubleu", RepoName: "tools.xdoubleu.com",
 		DefaultBranch: "main", Prompt: "# Task: Fix it",
 		Branch: branch, TimeLimitMinutes: 1,
 		MCPClientID: "", MCPClientSecret: "", ResumeSessionID: "",
@@ -313,7 +320,7 @@ func newEnv(
 	return &jobEnv{
 		api: api, sandbox: sb, dir: dir, remote: remote,
 		runner: &runner.JobRunner{
-			OpenChat: nil, DiscardChat: nil, ChatOrder: nil,
+			OpenChat: nil, DiscardChat: nil, CommitChat: nil, ChatOrder: nil,
 			API: api, Token: "frt_x", Paused: nil, MaxJobs: nil, Mode: nil,
 			Allowed: func() ([]string, error) {
 				return []string{"xdoubleu/tools.xdoubleu.com"}, nil
@@ -322,7 +329,8 @@ func newEnv(
 				Dir: dir, RemoteURL: func(string, string) string { return remote }, Run: nil,
 				RunWithEnv: nil,
 			},
-			Sandbox: sb, Harness: runner.ClaudeCode{}, ClaudeToken: nil,
+			Sandbox: sb, Harness: runner.ClaudeCode{Provider: ""}, HarnessFor: nil,
+			ClaudeToken:   nil,
 			OpenRouterKey: nil, AuthorEmail: "",
 			MCP: nil, Proxy: nil, Sessions: nil, OnLimit: nil, Activity: nil, DataDir: dir,
 			DiskFree: nil, Secrets: nil,
@@ -367,7 +375,8 @@ func TestAJobRunsInACloneOnItsBranchAndReportsItsOutcome(t *testing.T) {
 	assert.Equal(t, jobID, spec.Env["FACTORY_JOB"])
 	assert.Equal(t, jobID, spec.Env["WARDCASE_RUN"])
 	assert.Equal(t, runner.SandboxOutcomePath, spec.Env["FACTORY_OUTCOME_PATH"])
-	assert.Equal(t, runner.ClaudeCode{}.Command(), spec.Command)
+	assert.Equal(t, repoID, spec.Env["FACTORY_REPO_ID"])
+	assert.Equal(t, runner.ClaudeCode{Provider: ""}.Command(), spec.Command)
 	assert.Contains(
 		t,
 		spec.Stdin,
@@ -774,7 +783,7 @@ func TestEveryJobGetsItsTasksSessionDirectory(t *testing.T) {
 	assert.Equal(t, runner.SandboxSessionDir, spec.Env["CLAUDE_CONFIG_DIR"])
 	assert.Equal(
 		t,
-		runner.ClaudeCode{}.Command(),
+		runner.ClaudeCode{Provider: ""}.Command(),
 		spec.Command,
 		"a first job starts fresh",
 	)
@@ -805,7 +814,7 @@ func TestAReplyResumesTheSessionOnTheTasksBranch(t *testing.T) {
 
 	first, second := env.sandbox.specs[0], env.sandbox.specs[1]
 	assert.Equal(t, first.SessionDir, second.SessionDir, "the same task, the same session")
-	assert.Equal(t, runner.ClaudeCode{}.Resume("sess-9"), second.Command)
+	assert.Equal(t, runner.ClaudeCode{Provider: ""}.Resume("sess-9"), second.Command)
 	assert.Contains(t, second.Command, "--resume")
 	assert.True(t, strings.HasSuffix(second.Stdin, "CI is red, fix it"))
 	assert.Equal(t, branch, gitIn(t, second.CloneDir, "branch", "--show-current"))
@@ -919,12 +928,13 @@ func writesOpenCode(
 
 func TestAnOpenCodeJobRunsTheOpenCodeCommandAndReportsItsSession(t *testing.T) {
 	env := newEnv(t, writesOpenCode("Did it."), openCodeJob())
-	env.runner.Harness = runner.OpenCode{Model: "vendor/model"}
+	env.runner.Harness = runner.OpenCode{Model: "vendor/model", Provider: ""}
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
 
 	spec := env.sandbox.specs[0]
-	assert.Equal(t, runner.OpenCode{Model: "vendor/model"}.Command(), spec.Command)
+	assert.Equal(t, runner.OpenCode{Model: "vendor/model", Provider: ""}.Command(),
+		spec.Command)
 	assert.Equal(t, runner.SandboxSessionDir, spec.Env["XDG_DATA_HOME"])
 	assert.NotContains(t, spec.Env, "CLAUDE_CONFIG_DIR")
 	assert.Equal(t, runner.SandboxOutcomePath, spec.Env["FACTORY_OUTCOME_PATH"])
@@ -932,6 +942,32 @@ func TestAnOpenCodeJobRunsTheOpenCodeCommandAndReportsItsSession(t *testing.T) {
 	got := env.api.done()[0]
 	assert.True(t, got.succeeded, got.outcome)
 	assert.Equal(t, "ses_42", got.session, "the OpenCode session id is what gets reported")
+}
+
+func TestAnOpenCodeModePicksTheHarnessAtEachClaim(t *testing.T) {
+	env := newEnv(t, writesOpenCode("Did it."), openCodeJob())
+	env.runner.Mode = func() string { return runner.ModeOpenCode }
+	env.runner.HarnessFor = func() runner.Harness {
+		return runner.OpenCode{Model: "vendor/model", Provider: ""}
+	}
+	_, err := env.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	assert.Equal(t, runner.HarnessOpenCode, env.api.claimedHarness)
+	assert.Equal(t, "vendor/model", env.api.claimedModel)
+	assert.Equal(t, runner.OpenCode{Model: "vendor/model", Provider: ""}.Command(),
+		env.sandbox.specs[0].Command)
+}
+
+func TestAnOpenCodeModeWithoutAModelClaimsNothing(t *testing.T) {
+	env := newEnv(t, writesOpenCode("Did it."), openCodeJob())
+	env.runner.Mode = func() string { return runner.ModeOpenCode }
+	env.runner.HarnessFor = func() runner.Harness {
+		return runner.OpenCode{Model: "", Provider: ""}
+	}
+	_, err := env.runner.Next(context.Background())
+	require.ErrorContains(t, err, "fallback-model")
+	assert.Empty(t, env.api.claimedHarness)
 }
 
 func TestAnOpenCodeReplyResumesItsSession(t *testing.T) {
@@ -951,7 +987,7 @@ func TestAnOpenCodeReplyResumesItsSession(t *testing.T) {
 		)
 		return 0, nil
 	}, openCodeJob())
-	env.runner.Harness = runner.OpenCode{Model: "vendor/model"}
+	env.runner.Harness = runner.OpenCode{Model: "vendor/model", Provider: ""}
 	ranFirstJob(t, env)
 
 	reply := replyJob()
@@ -963,7 +999,7 @@ func TestAnOpenCodeReplyResumesItsSession(t *testing.T) {
 	second := env.sandbox.specs[1]
 	assert.Equal(
 		t,
-		runner.OpenCode{Model: "vendor/model"}.Resume("ses_42"),
+		runner.OpenCode{Model: "vendor/model", Provider: ""}.Resume("ses_42"),
 		second.Command,
 	)
 	assert.Equal(t, env.sandbox.specs[0].SessionDir, second.SessionDir)
@@ -974,7 +1010,8 @@ func TestAClaudeCodeJobStillRunsClaudeCode(t *testing.T) {
 	env := newEnv(t, writes("ok", 0), newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
-	assert.Equal(t, runner.ClaudeCode{}.Command(), env.sandbox.specs[0].Command)
+	assert.Equal(t, runner.ClaudeCode{Provider: ""}.Command(),
+		env.sandbox.specs[0].Command)
 	assert.Contains(t, env.sandbox.specs[0].Env, "CLAUDE_CONFIG_DIR")
 }
 
@@ -1006,7 +1043,8 @@ func TestTheMacsModeDecidesTheHarnessNotTheJob(t *testing.T) {
 
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
-	assert.Equal(t, runner.ClaudeCode{}.Command(), env.sandbox.specs[0].Command)
+	assert.Equal(t, runner.ClaudeCode{Provider: ""}.Command(),
+		env.sandbox.specs[0].Command)
 	assert.True(t, env.api.done()[0].succeeded, env.api.done()[0].outcome)
 }
 
@@ -1021,18 +1059,39 @@ func TestModeOffRefusesEveryJob(t *testing.T) {
 	assert.Contains(t, env.api.done()[0].outcome, "mode is off")
 }
 
-func TestAReplyOfAnotherHarnessIsRefusedWithAReason(t *testing.T) {
-	reply := replyJob()
-	reply.ResumeSessionID = "ses_42"
-	env := newEnv(t, writes("ok", 0), reply)
+func TestAReplyOfAnotherHarnessContinuesOnItsBranch(t *testing.T) {
+	var runs int
+	env := newEnv(t, func(
+		ctx context.Context, spec runner.SandboxSpec,
+	) (int, error) {
+		runs++
+		if runs == 1 {
+			return writes("First.", 0)(ctx, spec)
+		}
+		commitFile(spec.CloneDir, "fix.txt", "fixed")
+		_ = os.WriteFile(
+			filepath.Join(spec.OutcomeDir, "outcome.md"),
+			[]byte("Fixed."),
+			0o644,
+		)
+		return 0, nil
+	}, newJob())
 	env.runner.Mode = func() string { return runner.ModeClaude }
+	ranFirstJob(t, env)
 
+	reply := replyJob()
+	reply.ResumeSessionID = "ses_42" // the session was started on OpenCode
+	env.api.jobs = append(env.api.jobs, reply)
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
-	assert.Empty(t, env.sandbox.specs)
-	assert.Contains(
-		t, env.api.done()[0].outcome, "this Mac runs "+runner.HarnessClaudeCode,
-	)
+
+	second := env.sandbox.specs[1]
+	assert.Equal(t, runner.ClaudeCode{Provider: ""}.Command(), second.Command,
+		"the other harness's session is not resumed")
+	assert.Contains(t, second.Stdin, "continuing earlier work")
+	assert.FileExists(t, filepath.Join(second.CloneDir, "agent.txt"), "the earlier work")
+	got := env.api.done()[1]
+	assert.True(t, got.succeeded, got.outcome)
 }
 
 func TestARerunTaskWithAPushedBranchContinuesFromIt(t *testing.T) {
@@ -1059,7 +1118,8 @@ func TestARerunTaskWithAPushedBranchContinuesFromIt(t *testing.T) {
 	require.NoError(t, err)
 
 	second := env.sandbox.specs[1]
-	assert.Equal(t, runner.ClaudeCode{}.Command(), second.Command, "no session to resume")
+	assert.Equal(t, runner.ClaudeCode{Provider: ""}.Command(),
+		second.Command, "no session to resume")
 	assert.Contains(t, second.Stdin, "continuing earlier work")
 	assert.Contains(t, second.Stdin, "Merge origin/main")
 	assert.FileExists(t, filepath.Join(second.CloneDir, "agent.txt"), "the earlier work")

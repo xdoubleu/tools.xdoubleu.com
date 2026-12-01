@@ -1,4 +1,3 @@
-import React from 'react'
 let mockListParam = ''
 const mockReplace = vi.fn()
 vi.mock('@/hooks/navigation', () => ({
@@ -45,6 +44,14 @@ describe('TasteClient', () => {
     expect(screen.getByTestId('shows')).toBeInTheDocument()
     expect(screen.getByText('Log')).toBeInTheDocument()
     expect(screen.getByTestId('events')).toBeInTheDocument()
+  })
+
+  it('puts the shows that steer the picks beside them, above the stats', () => {
+    render(<TasteClient />)
+    const row = screen.getByTestId('recommendations').parentElement?.parentElement
+    expect(row).toBe(screen.getByTestId('shows').parentElement?.parentElement)
+    expect(row).toHaveClass('lg:flex-row')
+    expect(row?.nextElementSibling).toBe(screen.getByTestId('stats'))
   })
 
   it('switches to the family taste and says what it covers', () => {

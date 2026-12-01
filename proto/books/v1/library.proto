@@ -297,6 +297,40 @@ message GetSeriesResponse {
   bool external_unavailable = 4;
 }
 
+// A series the caller wants, with its state derived from their books and
+// Hardcover's volumes. Series actions never change book statuses.
+enum SeriesState {
+  SERIES_STATE_UNSPECIFIED = 0;
+  SERIES_STATE_WANTED = 1;
+  SERIES_STATE_IN_PROGRESS = 2;
+  SERIES_STATE_FINISHED = 3;
+  SERIES_STATE_DROPPED = 4;
+}
+// The lowest-positioned volume not read yet.
+message NextSeriesVolume {
+  optional double position = 1;
+  string title = 2;
+  bool owned = 3;
+}
+message SeriesSummary {
+  string name = 1;
+  SeriesState state = 2;
+  // Main-volume count; 0 when unknown.
+  int32 total = 3;
+  // Unset when every known volume is read.
+  NextSeriesVolume next = 4;
+  // Hardcover couldn't be asked, so the state covers the library only.
+  bool external_unavailable = 5;
+}
+message ListSeriesRequest {}
+message ListSeriesResponse { repeated SeriesSummary series = 1; }
+message AddSeriesRequest { string name = 1; }
+message AddSeriesResponse {}
+message DropSeriesRequest { string name = 1; }
+message DropSeriesResponse {}
+message UndoDropSeriesRequest { string name = 1; }
+message UndoDropSeriesResponse {}
+
 message CreateShelfRequest { string name = 1; }
 message CreateShelfResponse {}
 message RenameShelfRequest { string old_name = 1; string new_name = 2; }
@@ -329,6 +363,10 @@ service LibraryService {
   rpc UpdatePhysicalCopy(UpdatePhysicalCopyRequest) returns (UpdatePhysicalCopyResponse);
   rpc GetBookContent(GetBookContentRequest) returns (GetBookContentResponse);
   rpc GetSeries(GetSeriesRequest) returns (GetSeriesResponse);
+  rpc ListSeries(ListSeriesRequest) returns (ListSeriesResponse);
+  rpc AddSeries(AddSeriesRequest) returns (AddSeriesResponse);
+  rpc DropSeries(DropSeriesRequest) returns (DropSeriesResponse);
+  rpc UndoDropSeries(UndoDropSeriesRequest) returns (UndoDropSeriesResponse);
   rpc CreateShelf(CreateShelfRequest) returns (CreateShelfResponse);
   rpc RenameShelf(RenameShelfRequest) returns (RenameShelfResponse);
   rpc DeleteShelf(DeleteShelfRequest) returns (DeleteShelfResponse);

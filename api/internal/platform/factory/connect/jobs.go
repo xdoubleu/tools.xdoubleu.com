@@ -104,16 +104,19 @@ func claimedJobToProto(c *services.ClaimedJob) *factoryv1.ClaimedJob {
 		Id:               c.Job.ID.String(),
 		TaskId:           taskID,
 		Routine:          c.Job.Routine,
+		RepoId:           c.Repo.ID.String(),
 		RepoOwner:        c.Repo.Owner,
 		RepoName:         c.Repo.Name,
 		DefaultBranch:    c.Repo.DefaultBranch,
 		Prompt:           c.Job.Prompt,
 		Branch:           c.Job.Branch,
 		TimeLimitMinutes: timeLimit,
+		RequireReview:    c.Repo.RequireReview,
 		McpClientId:      c.MCPClientID,
 		McpClientSecret:  c.MCPClientSecret,
 		ResumeSessionId:  c.ResumeSessionID,
 		ChatId:           chatID,
+		LocalBranch:      c.LocalBranch,
 	}
 }
 

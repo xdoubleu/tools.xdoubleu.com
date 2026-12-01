@@ -12,6 +12,7 @@ type SteamOverview struct {
 	TotalBacklog int
 	Distribution []int
 	CurrentRate  string
+	RealRate     string
 	Labels       []string
 	Values       []string
 	DateStart    time.Time

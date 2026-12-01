@@ -237,10 +237,26 @@ func (s *JobService) endRoutine(
 	switch {
 	case isEnvFault(outcome):
 		s.say.say(ctx, ":wrench: Routine "+job.Routine+": "+escape(firstLine(outcome)))
-	case job.Limited, succeeded:
+	case job.Limited:
+		s.requeueLimitedRoutine(ctx, job)
+	case succeeded:
 	default:
 		s.say.say(ctx, ":x: Routine "+job.Routine+" failed: "+
 			escape(firstLine(outcome)))
+	}
+}
+
+// requeueLimitedRoutine queues the routine again, with the alert that queued it,
+// so a run the usage limit stopped waits out the limit in the queue.
+func (s *JobService) requeueLimitedRoutine(ctx context.Context, job *models.Job) {
+	routine, err := s.routines.Get(ctx, job.Routine)
+	if err == nil {
+		_, err = s.createRoutineJob(ctx, routine, job.CreatedBy,
+			job.AlertKey, job.AlertContext)
+	}
+	if err != nil && !isConflict(err) {
+		s.say.say(ctx, ":x: Routine "+job.Routine+
+			" stopped at the usage limit and couldn't be queued again: "+escape(err.Error()))
 	}
 }
 
@@ -248,7 +264,7 @@ func (s *JobService) endRoutine(
 const githubAuthor = "system:github"
 
 // RedPRRoutine is the routine a failed CI run queues.
-const RedPRRoutine = "red-pr-repair"
+const RedPRRoutine = models.RedPRRoutine
 
 // FailedRun is a CI run that finished red, from a workflow_run event.
 type FailedRun struct {

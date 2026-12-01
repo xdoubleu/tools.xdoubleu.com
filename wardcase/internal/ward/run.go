@@ -161,6 +161,7 @@ func (r *Runner) loop(
 		code: 0, harness: name, continued: false, limited: false, sessionID: "",
 		model: "",
 	}
+	var spent []string
 	for {
 		res, runErr := r.runOnce(ctx, name, checkout, mounts, args, prompt, req.Print,
 			resume)
@@ -171,8 +172,12 @@ func (r *Runner) loop(
 		}
 		out.code, out.limited = res.code, res.limited
 		out.sessionID, out.model = res.sessionID, res.model
-		next := r.Config.next(name)
-		if !res.limited || next == "" || !r.mayOverflow(name, next, res.resets, req.Print) {
+		if !res.limited {
+			return out, nil
+		}
+		var next string
+		if spent, next = r.overflowTo(name, spent); next == "" ||
+			!r.mayOverflow(name, next, res.resets, req.Print) {
 			return out, nil
 		}
 		if err := r.writeHandoff(ctx, checkout, since, name, next); err != nil {
@@ -187,6 +192,19 @@ func (r *Runner) loop(
 		}
 		name, out.harness, out.continued = next, next, true
 	}
+}
+
+// overflowTo records name's provider as spent and picks the harness to go on to,
+// "" when none is left on another provider.
+func (r *Runner) overflowTo(name string, spent []string) ([]string, string) {
+	provider := r.Config.providerOf(name)
+	spent = append(spent, provider)
+	next := r.Config.nextOff(name, spent, nil)
+	if next == "" && r.Config.next(name) != "" {
+		fmt.Fprintf(r.Notes, "wardcase: %s; no harness is left on another provider\n",
+			LimitMessage(provider))
+	}
+	return spent, next
 }
 
 // prompt is the headless run's prompt: the arguments, else standard input.
@@ -223,6 +241,7 @@ func (r *Runner) workspace(ctx context.Context, dir string) (string, []vm.Mount)
 }
 
 func (r *Runner) mayOverflow(from, to string, resets time.Time, headless bool) bool {
+	why := LimitMessage(r.Config.providerOf(from))
 	when := ""
 	if !resets.IsZero() {
 		when = " (it resets " + resets.Local().Format("Mon 15:04") + ")"
@@ -232,13 +251,13 @@ func (r *Runner) mayOverflow(from, to string, resets time.Time, headless bool) b
 		return true
 	case OverflowAsk:
 		if headless || !r.Terminal || r.Ask == nil {
-			fmt.Fprintf(r.Notes, "wardcase: %s hit its usage limit%s; overflow is ask and "+
-				"no one can answer here, so it stops\n", from, when)
+			fmt.Fprintf(r.Notes, "wardcase: %s%s; overflow is ask and "+
+				"no one can answer here, so it stops\n", why, when)
 			return false
 		}
-		return r.Ask(fmt.Sprintf("%s hit its usage limit%s. Continue in %s?", from, when, to))
+		return r.Ask(fmt.Sprintf("%s%s. Continue in %s?", why, when, to))
 	default:
-		fmt.Fprintf(r.Notes, "wardcase: %s hit its usage limit%s\n", from, when)
+		fmt.Fprintf(r.Notes, "wardcase: %s%s\n", why, when)
 		return false
 	}
 }
@@ -257,8 +276,8 @@ func (r *Runner) writeHandoff(
 	text := handoff(
 		Header{Version: HandoffVersion, From: from, To: to, Base: since},
 		gitState(ctx, r.Git, checkout, since),
-		conversationOf(from, r.sessionDir(checkout, from)))
-	dir := r.sessionDir(checkout, to)
+		conversationOf(from, r.runSessionDir(checkout, from)))
+	dir := r.runSessionDir(checkout, to)
 	if err := os.MkdirAll(dir, stateDirPerm); err != nil {
 		return fmt.Errorf("session directory: %w", err)
 	}
@@ -275,6 +294,16 @@ func (r *Runner) sessionDir(checkout, name string) string {
 	return filepath.Join(r.StateDir, hex.EncodeToString(sum[:])[:checkoutKey], name)
 }
 
+// runSessionDir is where a run keeps the harness's sessions: the caller's own
+// directory when it keeps them, one for every harness so a handoff reaches the
+// harness that takes over.
+func (r *Runner) runSessionDir(checkout, name string) string {
+	if x := r.extra; x != nil && x.SessionDir != "" {
+		return x.SessionDir
+	}
+	return r.sessionDir(checkout, name)
+}
+
 func (r *Runner) now() time.Time {
 	if r.Now != nil {
 		return r.Now()
@@ -285,10 +314,7 @@ func (r *Runner) now() time.Time {
 // runDirs are a run's harness session directory and outcome directory, and what
 // removes the outcome directory when wardcase made it.
 func (r *Runner) runDirs(checkout, name string) (string, string, func(), error) {
-	sessionDir := r.sessionDir(checkout, name)
-	if x := r.extra; x != nil && x.SessionDir != "" {
-		sessionDir = x.SessionDir
-	}
+	sessionDir := r.runSessionDir(checkout, name)
 	if err := os.MkdirAll(sessionDir, stateDirPerm); err != nil {
 		return "", "", nil, fmt.Errorf("session directory: %w", err)
 	}
@@ -325,6 +351,7 @@ func (r *Runner) runOnce(
 		return outcome{}, err
 	}
 	mounts = append(slices.Clone(mounts), r.addSkills(ctx, env, checkout)...)
+	r.addRepoEnv(ctx, env, checkout)
 	env[vm.MCPEnv] = vm.MCPOff
 	if x := r.extra; x != nil {
 		addChatMCP(&egress, env, x.chatRequest())
@@ -387,52 +414,70 @@ func (r *Runner) runOnce(
 
 // harness builds the named harness, its environment and the proxy's credentials.
 // Claude Code's token goes in the VM, which can send it only to Anthropic through
-// the proxy (adr-0043); OpenRouter's, OpenAI's and Gemini's keys stay on the host and
-// the proxy adds them.
+// the proxy (adr-0043); the other providers' keys stay on the host and the proxy adds
+// them.
 func (r *Runner) harness(
 	name string,
 ) (interactive, map[string]string, vm.EgressConfig, error) {
 	egress := vm.EgressConfig{
-		Server: "", MCPToken: nil, OpenRouterKey: nil, OpenAIKey: nil,
-		GeminiKey: nil, MCPServers: nil, Credentials: nil,
-		MCPRejected: nil, Transport: nil, Anthropic: "", OpenRouter: "", OpenAI: "",
-		Gemini:  "",
+		Server: "", MCPToken: nil, Providers: nil, MCPServers: nil, Credentials: nil,
+		MCPRejected: nil, Transport: nil,
 		GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "", Log: nil,
 		FetchHosts: nil, Dial: nil,
 	}
+	prov, err := r.Config.HarnessProvider(name)
+	if err != nil {
+		return nil, nil, egress, err
+	}
+	key, err := r.Secrets.Get(prov.Name)
+	if err != nil {
+		return nil, nil, egress, secretErr(prov.Name, err)
+	}
+	getKey := func() (string, error) { return r.Secrets.Get(prov.Name) }
+	egress.Providers = r.providerRoutes(name, prov, getKey)
+	model := r.Config.HarnessModel(name)
 	switch name {
 	case Claude:
-		token, err := r.Secrets.Get(SecretAnthropic)
-		if err != nil {
-			return nil, nil, egress, secretErr(SecretAnthropic, err)
+		env := map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": key}
+		if model != "" {
+			env["ANTHROPIC_MODEL"] = model
 		}
-		env := map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": token}
-		return vm.ClaudeCode{}, env, egress, nil
+		return vm.ClaudeCode{Provider: prov.Name}, env, egress, nil
 	case OpenCode:
-		if r.Config.OpenCode.Model == "" {
-			return nil, nil, egress, errors.New("set opencode.model in the wardcase config")
+		if model == "" {
+			return nil, nil, egress, errors.New("set harness.opencode.model in the config")
 		}
-		if _, err := r.Secrets.Get(SecretOpenRouter); err != nil {
-			return nil, nil, egress, secretErr(SecretOpenRouter, err)
-		}
-		egress.OpenRouterKey = func() (string, error) {
-			return r.Secrets.Get(SecretOpenRouter)
-		}
-		return vm.OpenCode{Model: r.Config.OpenCode.Model}, map[string]string{}, egress, nil
+		oc := vm.OpenCode{Model: model, Provider: prov.Name}
+		return oc, map[string]string{}, egress, nil
 	case Codex:
-		if _, err := r.Secrets.Get(SecretOpenAI); err != nil {
-			return nil, nil, egress, secretErr(SecretOpenAI, err)
+		return vm.Codex{Model: model, Provider: prov.Name}, map[string]string{}, egress, nil
+	case Hermes:
+		if model == "" {
+			return nil, nil, egress, errors.New("set harness.hermes.model in the config")
 		}
-		egress.OpenAIKey = func() (string, error) { return r.Secrets.Get(SecretOpenAI) }
-		return vm.Codex{}, map[string]string{}, egress, nil
+		return vm.Hermes{Model: model, Provider: prov.Name}, map[string]string{}, egress, nil
 	case Gemini:
-		if _, err := r.Secrets.Get(SecretGemini); err != nil {
-			return nil, nil, egress, secretErr(SecretGemini, err)
+		env := map[string]string{}
+		if model != "" {
+			env["GEMINI_MODEL"] = model
 		}
-		egress.GeminiKey = func() (string, error) { return r.Secrets.Get(SecretGemini) }
-		return vm.Gemini{}, map[string]string{}, egress, nil
+		return vm.Gemini{Provider: prov.Name}, env, egress, nil
 	}
 	return nil, nil, egress, fmt.Errorf("unknown harness %q", name)
+}
+
+// providerRoutes is the harness's provider as a proxy route. Claude Code's token is
+// the VM's own, so its route adds none.
+func (r *Runner) providerRoutes(
+	name string, prov ProviderConfig, key func() (string, error),
+) []vm.ProviderRoute {
+	route := vm.ProviderRoute{
+		Name: prov.Name, Kind: prov.Kind, URL: prov.URL, Key: key, KeyHeader: prov.KeyHeader,
+	}
+	if name == Claude {
+		route.Key = nil
+	}
+	return []vm.ProviderRoute{route}
 }
 
 func secretErr(name string, err error) error {

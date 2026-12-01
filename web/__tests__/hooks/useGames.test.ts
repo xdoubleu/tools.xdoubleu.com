@@ -25,7 +25,8 @@ import {
   useRefreshSteam,
   useRefreshSteamGame,
   useIntegrations,
-  useSaveIntegrations
+  useSaveIntegrations,
+  useSetGameCoOp
 } from '@/hooks/useGames'
 import { createServiceClient } from '@/lib/client'
 
@@ -206,5 +207,16 @@ describe('useRefreshSteamGame', () => {
     rerender()
     rerender()
     expect(result.current).toBe(first)
+  })
+})
+
+describe('useSetGameCoOp', () => {
+  it('calls client.setGameCoOp with the game id and flag', async () => {
+    const mockSet = vi.fn().mockResolvedValue({})
+    // @ts-expect-error -- mock client returns partial shape
+    mockCreateServiceClient.mockReturnValueOnce({ setGameCoOp: mockSet })
+    const { result } = renderHook(() => useSetGameCoOp())
+    await result.current(7, true)
+    expect(mockSet).toHaveBeenCalledWith({ gameId: 7, coOp: true })
   })
 })

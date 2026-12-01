@@ -37,10 +37,10 @@ interface TaskCardProps {
   repo?: Repo
   /** A Ready task of a repo with auto pickup whose text no human has approved yet. */
   awaitingApproval?: boolean
+  /** What a Waiting task waits on, as a chip. */
+  waitLabel?: string
   /** Set by the board while this task is being dragged, to dim the source card. */
   dragging?: boolean
-  /** Set when this is an epic whose sub-tasks are all Done: closes the epic. */
-  onCloseEpic?: () => void
   onOpen: (id: string) => void
   onDragStart: (event: DragEvent<HTMLDivElement>, task: Task) => void
   onDragEnd: () => void
@@ -50,8 +50,8 @@ export default function TaskCard({
   task,
   repo,
   awaitingApproval,
+  waitLabel,
   dragging,
-  onCloseEpic,
   onOpen,
   onDragStart,
   onDragEnd
@@ -103,6 +103,11 @@ export default function TaskCard({
         <Badge variant={PRIORITY_VARIANT[task.priority] ?? 'secondary'}>
           {priorityLabel(task.priority)}
         </Badge>
+        {waitLabel && (
+          <Badge variant="warn" className="max-w-full whitespace-normal" data-testid="wait-chip">
+            {waitLabel}
+          </Badge>
+        )}
         {pr && (
           <Badge variant={pr.variant} data-testid="pr-badge">
             {pr.label}
@@ -141,11 +146,6 @@ export default function TaskCard({
           <span className="text-xs text-muted">{pluralize(task.commentCount, 'comment')}</span>
         )}
       </div>
-      {onCloseEpic && (
-        <Button variant="secondary" size="sm" onClick={onCloseEpic}>
-          Close epic
-        </Button>
-      )}
       {awaitingApproval && (
         <p className="text-xs text-warn" data-testid="approval-hint">
           Not approved for auto pickup. Edit and save its text in the app to approve it.

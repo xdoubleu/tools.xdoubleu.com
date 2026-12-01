@@ -12,6 +12,7 @@ import {
   filterByLabels,
   filterByQuery,
   filterByRepo,
+  filterByWaitKind,
   groupByStatus,
   isEpicLabel,
   isProductLabel,
@@ -26,6 +27,8 @@ import {
   TASK_DATA_TYPE,
   taskForIdQuery,
   toggleLabel,
+  WAIT_KINDS,
+  waitChip,
   withGroupLabel
 } from '@/lib/factory/board'
 import {
@@ -34,10 +37,11 @@ import {
   useFactoryRunners,
   useFactoryTasks
 } from '@/hooks/useFactory'
-import { TaskStatus, type Task } from '@/lib/gen/factory/v1/factory_pb'
+import { TaskStatus, WaitKind, type Task } from '@/lib/gen/factory/v1/factory_pb'
 import TaskCard from '@/components/factory/TaskCard'
 import TaskDetail from '@/components/factory/TaskDetail'
 import TaskDialog from '@/components/factory/TaskDialog'
+import WaitDialog from '@/components/factory/WaitDialog'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -57,6 +61,7 @@ const REPO_PARAM = 'repo'
 const LABEL_PARAM = 'label'
 const QUERY_PARAM = 'q'
 const SEARCH_DEBOUNCE_MS = 300
+const WAIT_PARAM = 'wait'
 
 /** The task board: collapsible sections per state on a phone, columns side by side on a wide screen. */
 export default function FactoryClient() {
@@ -72,6 +77,11 @@ export default function FactoryClient() {
   // The box shows what is typed; the board and the URL follow after a pause.
   const [search, setSearch] = useState(searchParams.get(QUERY_PARAM) ?? '')
   const [query, setQuery] = useState(search)
+  const [waitFilter, setWaitFilter] = useState<WaitKind>(
+    WAIT_KINDS.find((k) => k.slug === searchParams.get(WAIT_PARAM))?.kind ?? WaitKind.UNSPECIFIED
+  )
+  // A task dropped on Waiting, until its reason is given.
+  const [waitingTask, setWaitingTask] = useState<Task | null>(null)
   // A link such as /factory?task=<id> (from a Slack message) opens that task.
   const [openId, setOpenId] = useState<string | null>(searchParams.get('task'))
   const [creating, setCreating] = useState(false)
@@ -86,6 +96,7 @@ export default function FactoryClient() {
   const isOpen = (column: { status: number; tasks: unknown[] }) =>
     sectionOpen[column.status] ?? column.tasks.length > 0
   const paused = data?.pickupPaused === true
+  const lingering = data?.lingeringPullRequests ?? 0
   // Ticks, so the notice goes away by itself when the limit lifts.
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -128,6 +139,16 @@ export default function FactoryClient() {
     router.replace(query === '' ? pathname : `${pathname}?${query}`)
   }
 
+  const applyWaitFilter = (kind: WaitKind) => {
+    setWaitFilter(kind)
+    const next = new URLSearchParams(searchParams)
+    next.delete(WAIT_PARAM)
+    const slug = WAIT_KINDS.find((k) => k.kind === kind)?.slug
+    if (slug) next.set(WAIT_PARAM, slug)
+    const query = next.toString()
+    router.replace(query === '' ? pathname : `${pathname}?${query}`)
+  }
+
   const togglePickup = async () => {
     setPickupError('')
     try {
@@ -140,7 +161,13 @@ export default function FactoryClient() {
   }
 
   const filtered = data
-    ? filterByQuery(filterByLabels(filterByRepo(data.tasks, repoFilter), labelFilter), query)
+    ? filterByQuery(
+        filterByWaitKind(
+          filterByLabels(filterByRepo(data.tasks, repoFilter), labelFilter),
+          waitFilter
+        ),
+        query
+      )
     : []
   const lower = (l: string) => l.trim().toLowerCase()
   const picked = (inGroup: (l: string) => boolean) => labelFilter.find(inGroup) ?? ''
@@ -175,9 +202,6 @@ export default function FactoryClient() {
   const epicLabel = picked(isEpicLabel)
   const parent = epicLabel === '' ? undefined : epicParent(epicLabel, allTasks)
   const progress = epicLabel === '' ? undefined : epicProgress(epicLabel, allTasks)
-  // The picked epic's parent is opened from the toolbar, not shown among its sub-tasks.
-  const visible = parent ? filtered.filter((t) => t.id !== parent.id) : filtered
-  const closable = (task: Task) => canCloseEpic(task, allTasks)
 
   const closeEpic = async (task: Task) => {
     setMoveError('')
@@ -191,6 +215,10 @@ export default function FactoryClient() {
   const dropTask = async (task: Task, status: number) => {
     setMoveError('')
     if (task.status === status) return
+    if (status === TaskStatus.WAITING) {
+      setWaitingTask(task)
+      return
+    }
     try {
       await move(task.id, status)
     } catch (err) {
@@ -242,20 +270,28 @@ export default function FactoryClient() {
           Work is waiting but nothing is running. Check the runner.
         </Alert>
       )}
+      {lingering > 0 && (
+        <Alert tone="warn" className="mb-4">
+          Paused: {lingering} lingering {lingering === 1 ? 'PR' : 'PRs'}
+        </Alert>
+      )}
       {pickupError && (
         <Alert tone="danger" className="mb-4">
           {pickupError}
         </Alert>
       )}
-      <Toolbar aria-label="Filter tasks">
-        <Input
-          type="search"
-          aria-label="Search tasks"
-          placeholder="Search tasks…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full sm:w-56"
-        />
+      <Toolbar
+        aria-label="Filter tasks"
+        search={
+          <Input
+            type="search"
+            aria-label="Search tasks"
+            placeholder="Search tasks…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        }
+      >
         <Select
           aria-label="Product"
           value={picked(isProductLabel)}
@@ -283,6 +319,19 @@ export default function FactoryClient() {
           {TYPE_LABELS.map((t) => (
             <option key={t} value={t}>
               {t} ({countWith(isTypeLabel, t)})
+            </option>
+          ))}
+        </Select>
+        <Select
+          aria-label="Waiting on"
+          value={waitFilter}
+          onChange={(e) => applyWaitFilter(Number(e.target.value))}
+          className="w-full sm:w-auto"
+        >
+          <option value={WaitKind.UNSPECIFIED}>Any wait</option>
+          {WAIT_KINDS.map((k) => (
+            <option key={k.kind} value={k.kind}>
+              Waiting on {k.label.toLowerCase()}
             </option>
           ))}
         </Select>
@@ -384,10 +433,10 @@ export default function FactoryClient() {
         <div
           className={cn(
             'grid min-h-0 flex-1 auto-rows-min grid-cols-1 gap-3 overflow-y-auto md:auto-rows-auto md:grid-cols-3 lg:grid-cols-5 md:overflow-visible',
-            showDone ? 'xl:grid-cols-7' : 'xl:grid-cols-6'
+            showDone ? 'xl:grid-cols-8' : 'xl:grid-cols-7'
           )}
         >
-          {groupByStatus(visible, showDone).map((column) => (
+          {groupByStatus(filtered, showDone).map((column) => (
             <section
               key={column.status}
               aria-label={column.label}
@@ -433,8 +482,8 @@ export default function FactoryClient() {
                       task={task}
                       repo={repos.length > 1 ? repos.find((r) => r.id === task.repoId) : undefined}
                       awaitingApproval={awaitingPickupApproval(task, repos)}
+                      waitLabel={waitChip(task, allTasks)}
                       dragging={draggingId === task.id}
-                      onCloseEpic={closable(task) ? () => void closeEpic(task) : undefined}
                       onOpen={setOpenId}
                       onDragStart={(e, t) => {
                         e.dataTransfer.setData(TASK_DATA_TYPE, t.id)
@@ -452,6 +501,13 @@ export default function FactoryClient() {
             </section>
           ))}
         </div>
+      )}
+      {waitingTask && (
+        <WaitDialog
+          task={waitingTask}
+          onSubmit={(wait) => move(waitingTask.id, TaskStatus.WAITING, wait)}
+          onClose={() => setWaitingTask(null)}
+        />
       )}
       {openId && <TaskDetail id={openId} onClose={() => setOpenId(null)} />}
       {creating && (

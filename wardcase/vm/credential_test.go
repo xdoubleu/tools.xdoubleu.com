@@ -39,12 +39,11 @@ func credProxy(
 	t.Helper()
 	tr := &capture{got: nil}
 	logs := &bytes.Buffer{}
-	p, err := vm.NewEgressProxy(vm.EgressConfig{
+	p, err := vm.NewEgressProxy(vm.EgressConfig{Providers: nil,
 		Credentials: []vm.CredentialRoute{route}, Transport: tr,
 		Log:    slog.New(slog.NewTextHandler(logs, nil)),
-		Server: "", MCPToken: nil, OpenRouterKey: nil, OpenAIKey: nil, GeminiKey: nil,
-		MCPServers: nil, MCPRejected: nil, Anthropic: "", OpenRouter: "", OpenAI: "",
-		Gemini: "", GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
+		Server: "", MCPToken: nil, MCPServers: nil, MCPRejected: nil, GoProxy: "",
+		NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
 		FetchHosts: nil, Dial: nil,
 	})
 	require.NoError(t, err)
@@ -111,7 +110,7 @@ func TestAnAllowedWriteGoesThrough(t *testing.T) {
 func TestPutIsRefusedOnOtherRoutes(t *testing.T) {
 	p, _ := proxyFor(t, nil)
 
-	rec := do(t, p, http.MethodPut, "/anthropic/v1/messages", "{}", nil)
+	rec := do(t, p, http.MethodPut, "/provider-anthropic/v1/messages", "{}", nil)
 
 	assert.Equal(t, http.StatusMethodNotAllowed, rec.Code)
 }
@@ -152,11 +151,10 @@ func TestBadCredentialRoutesAreRefused(t *testing.T) {
 		{Name: "ok", Host: "h.example", Token: tok, Rejected: nil,
 			Allow: []string{"fetch /x"}, Deny: nil},
 	} {
-		_, err := vm.NewEgressProxy(vm.EgressConfig{
+		_, err := vm.NewEgressProxy(vm.EgressConfig{Providers: nil,
 			Credentials: []vm.CredentialRoute{route}, Transport: nil, Log: nil,
-			Server: "", MCPToken: nil, OpenRouterKey: nil, OpenAIKey: nil, GeminiKey: nil,
-			MCPServers: nil, MCPRejected: nil, Anthropic: "", OpenRouter: "", OpenAI: "",
-			Gemini: "", GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
+			Server: "", MCPToken: nil, MCPServers: nil, MCPRejected: nil, GoProxy: "",
+			NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
 			FetchHosts: nil, Dial: nil,
 		})
 		require.Error(t, err)

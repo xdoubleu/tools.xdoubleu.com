@@ -140,7 +140,7 @@ func TestGetBookCover_UnknownBook(t *testing.T) {
 	assert.ErrorIs(t, err, services.ErrCoverNotFound)
 }
 
-// TestCoverHandler_Hit checks the 302 on a hit.
+// TestCoverHandler_Hit checks the image is served with a long-lived cache.
 func TestCoverHandler_Hit(t *testing.T) {
 	ub := addTestBook(t, "CoverHandlerHitBook")
 	app, store := buildCoverApp(t)
@@ -163,10 +163,9 @@ func TestCoverHandler_Hit(t *testing.T) {
 	w := httptest.NewRecorder()
 	mux.ServeHTTP(w, req)
 
-	assert.Equal(t, http.StatusFound, w.Code)
-	loc := w.Header().Get("Location")
-	assert.NotEmpty(t, loc)
-	assert.Contains(t, w.Header().Get("Cache-Control"), "public")
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Equal(t, "img", w.Body.String())
+	assert.Contains(t, w.Header().Get("Cache-Control"), "immutable")
 }
 
 // TestCoverHandler_NotFound checks the 404 without a cover.

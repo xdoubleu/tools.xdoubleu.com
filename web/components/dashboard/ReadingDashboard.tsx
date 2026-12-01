@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from '@/components/ui/link'
 import { useLibrary, useBooksProgress } from '@/hooks/useBooks'
+import { useSeriesList } from '@/hooks/useSeriesList'
 import type { UserBook } from '@/lib/gen/books/v1/library_pb'
 import { Artwork } from '@/components/ui/artwork'
 import BookSearchBar from '@/components/books/BookSearchBar'
@@ -12,18 +13,20 @@ import { Button } from '@/components/ui/button'
 import { LinkCard } from '@/components/ui/link-card'
 import { ErrorState, LoadingState } from '@/components/ui/states'
 import { useDashboardChartState } from '@/hooks/useDashboardChartState'
+import { useCurrentHref } from '@/hooks/navigation'
+import { withFrom } from '@/lib/origin'
 import { readerFormats } from '@/lib/books/readerSettings'
 
 function ReadingBookCard({ userBook }: { userBook: UserBook }) {
   const [completing, setCompleting] = useState(false)
+  const current = useCurrentHref()
   const book = userBook.book
   if (!book) return null
   return (
     <LinkCard
-      href={`/books/${userBook.id}`}
+      href={withFrom(`/books/${userBook.id}`, current)}
       aria-label={book.title}
-      className="w-full self-start sm:w-72"
-      linkClassName="flex gap-3 p-4"
+      linkClassName="flex gap-3"
       actions={
         <>
           {/* Physical and Kobo store books have no file the web reader opens. */}
@@ -68,6 +71,8 @@ export default function ReadingDashboard() {
     chart.view === 'all' ? chart.end : undefined
   )
 
+  const { data: seriesData } = useSeriesList()
+
   const library = libraryData?.library
   const allTimeChartData =
     progressData?.progress?.labels?.map((label: string, idx: number) => ({
@@ -85,6 +90,7 @@ export default function ReadingDashboard() {
       chart={chart}
       allTimeChartData={allTimeChartData}
       renderReadingCard={(ub) => <ReadingBookCard userBook={ub} />}
+      seriesStates={seriesData}
       // Feeds are hidden from the reading dashboard for now.
       actions={
         <>

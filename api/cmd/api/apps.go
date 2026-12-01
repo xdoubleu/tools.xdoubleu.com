@@ -18,13 +18,16 @@ import (
 	"tools.xdoubleu.com/apps/learningpaths"
 	"tools.xdoubleu.com/apps/mealplans"
 	"tools.xdoubleu.com/apps/movies"
+	"tools.xdoubleu.com/apps/polls"
 	"tools.xdoubleu.com/apps/recipes"
 	"tools.xdoubleu.com/apps/shoppinglist"
 	"tools.xdoubleu.com/apps/taste"
+	"tools.xdoubleu.com/apps/todos"
 	"tools.xdoubleu.com/apps/trains"
 	"tools.xdoubleu.com/internal/config"
 	"tools.xdoubleu.com/internal/kit/crypto"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
+	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/account"
 	"tools.xdoubleu.com/internal/platform/auth"
 	"tools.xdoubleu.com/internal/platform/factory"
@@ -106,6 +109,10 @@ func NewApps(
 	// movies has no schema dependencies.
 	moviesApp := movies.New(ctx, authService, logger, cfg, db, familyRepo)
 	apps.addApp(moviesApp)
+	// todos has no schema dependencies.
+	apps.addApp(todos.New(ctx, authService, logger, cfg, db))
+	// polls has no schema dependencies.
+	apps.addApp(polls.New(ctx, authService, logger, cfg, db))
 
 	// factory is platform: no schema dependencies, and it imports no app
 	// (depguard).
@@ -124,7 +131,8 @@ func NewApps(
 		factory.WithGitHubWebhookSecret(cfg.FactoryGitHubWebhookSecret),
 		factory.WithAlertTrigger(cfg.FactoryAlertWebhookSecret),
 		factory.WithSlackBot(cfg.FactorySlackBotToken, cfg.FactorySlackChannel),
-		factory.WithSlack(cfg.FactorySlackWebhookURL, cfg.WebURL))
+		factory.WithSlack(cfg.FactorySlackWebhookURL, cfg.WebURL),
+		reporterMailOption(appUsersRepo, notifications))
 	factoryApp := factory.New(ctx, authService, logger, cfg, db, factoryOpts...)
 	platform = append(platform, factoryApp)
 
@@ -325,4 +333,33 @@ func joinServices(platform Platform, apps Apps) []App {
 	all = append(all, platform...)
 
 	return append(all, apps...)
+}
+
+type userByID interface {
+	GetByID(ctx context.Context, id string) (*models.User, error)
+}
+
+type mailQueue interface {
+	EnqueueTo(to, subject, body string, onResult notifications.OnResult)
+}
+
+// reporterMailOption emails the user who reported a problem when its task is Done.
+func reporterMailOption(users userByID, queue mailQueue) factory.Option {
+	return factory.WithReporterMail(reporterEmail(users), reporterSend(queue))
+}
+
+func reporterEmail(
+	users userByID,
+) func(ctx context.Context, userID string) (string, error) {
+	return func(ctx context.Context, userID string) (string, error) {
+		u, err := users.GetByID(ctx, userID)
+		if err != nil {
+			return "", err
+		}
+		return u.Email, nil
+	}
+}
+
+func reporterSend(queue mailQueue) func(to, subject, body string) {
+	return func(to, subject, body string) { queue.EnqueueTo(to, subject, body, nil) }
 }

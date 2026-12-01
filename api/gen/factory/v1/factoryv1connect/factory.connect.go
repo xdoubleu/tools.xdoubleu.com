@@ -76,6 +76,10 @@ const (
 	ChatServiceSwitchChatProcedure = "/factory.v1.ChatService/SwitchChat"
 	// ChatServiceStopChatProcedure is the procedure name of the ChatService's StopChat RPC.
 	ChatServiceStopChatProcedure = "/factory.v1.ChatService/StopChat"
+	// ChatServiceHandOffChatProcedure is the procedure name of the ChatService's HandOffChat RPC.
+	ChatServiceHandOffChatProcedure = "/factory.v1.ChatService/HandOffChat"
+	// ChatServiceAttachChatRepoProcedure is the procedure name of the ChatService's AttachChatRepo RPC.
+	ChatServiceAttachChatRepoProcedure = "/factory.v1.ChatService/AttachChatRepo"
 	// ChatServiceListChatsProcedure is the procedure name of the ChatService's ListChats RPC.
 	ChatServiceListChatsProcedure = "/factory.v1.ChatService/ListChats"
 )
@@ -794,6 +798,20 @@ var (
 			Procedure:  ChatServiceStopChatProcedure,
 		}
 	})
+	chatServiceHandOffChatSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_factory_v1_factory_proto.Services().ByName("ChatService").Methods().ByName("HandOffChat"),
+			Procedure:  ChatServiceHandOffChatProcedure,
+		}
+	})
+	chatServiceAttachChatRepoSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_factory_v1_factory_proto.Services().ByName("ChatService").Methods().ByName("AttachChatRepo"),
+			Procedure:  ChatServiceAttachChatRepoProcedure,
+		}
+	})
 	chatServiceListChatsSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -810,6 +828,8 @@ type ChatServiceClient interface {
 	AnswerChat(context.Context, *v1.AnswerChatRequest) (*v1.AnswerChatResponse, error)
 	SwitchChat(context.Context, *v1.SwitchChatRequest) (*v1.SwitchChatResponse, error)
 	StopChat(context.Context, *v1.StopChatRequest) (*v1.StopChatResponse, error)
+	HandOffChat(context.Context, *v1.HandOffChatRequest) (*v1.HandOffChatResponse, error)
+	AttachChatRepo(context.Context, *v1.AttachChatRepoRequest) (*v1.AttachChatRepoResponse, error)
 	ListChats(context.Context, *v1.ListChatsRequest) (*v1.ListChatsResponse, error)
 }
 
@@ -826,6 +846,8 @@ type ChatServiceHandler interface {
 	AnswerChat(context.Context, *v1.AnswerChatRequest) (*v1.AnswerChatResponse, error)
 	SwitchChat(context.Context, *v1.SwitchChatRequest) (*v1.SwitchChatResponse, error)
 	StopChat(context.Context, *v1.StopChatRequest) (*v1.StopChatResponse, error)
+	HandOffChat(context.Context, *v1.HandOffChatRequest) (*v1.HandOffChatResponse, error)
+	AttachChatRepo(context.Context, *v1.AttachChatRepoRequest) (*v1.AttachChatRepoResponse, error)
 	ListChats(context.Context, *v1.ListChatsRequest) (*v1.ListChatsResponse, error)
 }
 
@@ -838,6 +860,8 @@ func RegisterChatServiceHandler(server *connect.Server, svc ChatServiceHandler) 
 		connect.Method{Spec: chatServiceAnswerChatSpec(), Handler: adapter.answerChat},
 		connect.Method{Spec: chatServiceSwitchChatSpec(), Handler: adapter.switchChat},
 		connect.Method{Spec: chatServiceStopChatSpec(), Handler: adapter.stopChat},
+		connect.Method{Spec: chatServiceHandOffChatSpec(), Handler: adapter.handOffChat},
+		connect.Method{Spec: chatServiceAttachChatRepoSpec(), Handler: adapter.attachChatRepo},
 		connect.Method{Spec: chatServiceListChatsSpec(), Handler: adapter.listChats},
 	)
 }
@@ -863,6 +887,14 @@ func (UnimplementedChatServiceHandler) SwitchChat(context.Context, *v1.SwitchCha
 
 func (UnimplementedChatServiceHandler) StopChat(context.Context, *v1.StopChatRequest) (*v1.StopChatResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "factory.v1.ChatService.StopChat is not implemented")
+}
+
+func (UnimplementedChatServiceHandler) HandOffChat(context.Context, *v1.HandOffChatRequest) (*v1.HandOffChatResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "factory.v1.ChatService.HandOffChat is not implemented")
+}
+
+func (UnimplementedChatServiceHandler) AttachChatRepo(context.Context, *v1.AttachChatRepoRequest) (*v1.AttachChatRepoResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "factory.v1.ChatService.AttachChatRepo is not implemented")
 }
 
 func (UnimplementedChatServiceHandler) ListChats(context.Context, *v1.ListChatsRequest) (*v1.ListChatsResponse, error) {
@@ -908,6 +940,22 @@ func (c *chatServiceClient) SwitchChat(ctx context.Context, req *v1.SwitchChatRe
 func (c *chatServiceClient) StopChat(ctx context.Context, req *v1.StopChatRequest) (*v1.StopChatResponse, error) {
 	var res v1.StopChatResponse
 	if err := c.client.CallUnary(ctx, chatServiceStopChatSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *chatServiceClient) HandOffChat(ctx context.Context, req *v1.HandOffChatRequest) (*v1.HandOffChatResponse, error) {
+	var res v1.HandOffChatResponse
+	if err := c.client.CallUnary(ctx, chatServiceHandOffChatSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *chatServiceClient) AttachChatRepo(ctx context.Context, req *v1.AttachChatRepoRequest) (*v1.AttachChatRepoResponse, error) {
+	var res v1.AttachChatRepoResponse
+	if err := c.client.CallUnary(ctx, chatServiceAttachChatRepoSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -977,6 +1025,30 @@ func (h chatServiceHandler) stopChat(ctx context.Context, _ connect.Spec, stream
 		return err
 	}
 	res, err := h.svc.StopChat(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h chatServiceHandler) handOffChat(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.HandOffChatRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.HandOffChat(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h chatServiceHandler) attachChatRepo(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AttachChatRepoRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.AttachChatRepo(ctx, &req)
 	if err != nil {
 		return err
 	}

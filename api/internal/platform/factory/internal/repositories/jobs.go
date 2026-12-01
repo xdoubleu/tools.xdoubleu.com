@@ -17,7 +17,8 @@ type JobsRepository struct {
 }
 
 const jobColumns = `id,
-	COALESCE(task_id, '00000000-0000-0000-0000-000000000000'), repo_id, harness,
+	COALESCE(task_id, '00000000-0000-0000-0000-000000000000'),
+	COALESCE(repo_id, '00000000-0000-0000-0000-000000000000'), harness,
 	prompt, status, branch,
 	session_id, outcome, created_by, created_at, started_at, last_check_in,
 	finished_at, pr_url, runner_id, pr_state, pr_ci, pr_review, parent_job_id,
@@ -165,9 +166,17 @@ func (r *JobsRepository) Claim(
 						AND (rn.repos IS NULL OR lower(rp.owner || '/' || rp.name) = ANY(
 							SELECT lower(x) FROM unnest(rn.repos) x))
 				)
-			ORDER BY j.created_at, j.id LIMIT 1 FOR UPDATE SKIP LOCKED
+				AND NOT EXISTS (
+					SELECT 1 FROM factory.tasks t WHERE t.id = j.task_id
+						AND t.runner_id IS NOT NULL AND t.runner_id <> $1
+				)
+			ORDER BY (j.created_by = ANY($4) OR coalesce(j.routine, '') = $5) DESC,
+				(j.created_by = 'system:github') DESC, j.created_at, j.id
+			LIMIT 1 FOR UPDATE SKIP LOCKED
 		)
-		RETURNING `+jobColumns, runnerID, harness, model))
+		RETURNING `+jobColumns, runnerID, harness, model,
+		[]string{models.ConflictAuthor, models.LimitRequeueAuthor},
+		models.RedPRRoutine))
 	if err != nil {
 		return nil, err
 	}
@@ -273,6 +282,39 @@ func (r *JobsRepository) CancelForTask(
 			outcome = CASE WHEN outcome = '' THEN 'Stopped from the board.' ELSE outcome END
 		WHERE task_id = $1 AND status IN ('queued', 'running')
 		RETURNING `+jobColumns, taskID))
+}
+
+// ExpirePinned cancels the queued jobs of tasks pinned to a runner that has been
+// silent or revoked since cutoff, among those queued since before it, and returns
+// them.
+func (r *JobsRepository) ExpirePinned(
+	ctx context.Context,
+	cutoff time.Time,
+) ([]models.Job, error) {
+	rows, err := r.db.Query(ctx, `
+		UPDATE factory.jobs SET status = 'cancelled', finished_at = now(),
+			outcome = 'The runner holding the task''s branch is gone.'
+		WHERE status = 'queued' AND created_at < $1 AND id IN (
+			SELECT j.id FROM factory.jobs j
+				JOIN factory.tasks t ON t.id = j.task_id
+				JOIN factory.runners rn ON rn.id = t.runner_id
+			WHERE rn.revoked_at IS NOT NULL OR rn.last_seen IS NULL
+				OR rn.last_seen < $1)
+		RETURNING `+jobColumns, cutoff)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []models.Job
+	for rows.Next() {
+		j, scanErr := scanJob(rows)
+		if scanErr != nil {
+			return nil, scanErr
+		}
+		out = append(out, *j)
+	}
+	return out, rows.Err()
 }
 
 // ExpireLost marks every running job that hasn't checked in since cutoff as
@@ -398,7 +440,9 @@ func (r *JobsRepository) SetPullRequestStatus(
 ) error {
 	_, err := r.db.Exec(ctx, `
 		UPDATE factory.jobs
-		SET pr_state = $2, pr_ci = $3, pr_review = $4, pr_checked_at = now()
+		SET pr_state = $2, pr_ci = $3, pr_review = $4, pr_checked_at = now(),
+			first_pr_ci = COALESCE(first_pr_ci,
+				CASE WHEN $3 IN ('passing', 'failing') THEN $3 END)
 		WHERE id = $1`, id, state, ci, review)
 	return postgres.PgxErrorToHTTPError(err)
 }
@@ -457,11 +501,11 @@ func (r *JobsRepository) RecordTimings(
 		UPDATE factory.jobs SET
 			agent_seconds = $3, publish_seconds = $4, ci_seconds = $5,
 			merge_seconds = $6, total_seconds = $7, gate_retries = $8,
-			push_retries = $9, ci_retries = $10
+			push_retries = $9, ci_retries = $10, gates_seconds = $11
 		WHERE id = $1 AND status NOT IN ('queued', 'running')
 			AND runner_id = $2 AND total_seconds IS NULL`,
 		id, runnerID, t.Agent, t.Publish, t.CI, t.Merge, t.Total,
-		t.GateRetries, t.PushRetries, t.CIRetries)
+		t.GateRetries, t.PushRetries, t.CIRetries, t.Gates)
 	if err != nil {
 		return postgres.PgxErrorToHTTPError(err)
 	}
@@ -469,4 +513,32 @@ func (r *JobsRepository) RecordTimings(
 		return database.ErrResourceNotFound
 	}
 	return nil
+}
+
+// SucceededSince lists the succeeded task jobs of a repo that started after
+// since, oldest first.
+func (r *JobsRepository) SucceededSince(
+	ctx context.Context,
+	repoID uuid.UUID,
+	since time.Time,
+) ([]models.Job, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT `+jobColumns+` FROM factory.jobs
+		WHERE repo_id = $1 AND kind = 'task' AND status = 'succeeded'
+			AND task_id IS NOT NULL AND started_at > $2
+		ORDER BY started_at LIMIT 20`, repoID, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := []models.Job{}
+	for rows.Next() {
+		j, scanErr := scanJob(rows)
+		if scanErr != nil {
+			return nil, scanErr
+		}
+		out = append(out, *j)
+	}
+	return out, rows.Err()
 }

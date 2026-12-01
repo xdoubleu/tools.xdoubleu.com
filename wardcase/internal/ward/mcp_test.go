@@ -173,7 +173,7 @@ func browser(t *testing.T) func(string) error {
 }
 
 func mcpConfig(f *fakeMCP, jobs bool) ward.Config {
-	return ward.Config{
+	return ward.Config{Provider: nil, Harness: nil,
 		Order: []string{"claude"}, Overflow: ward.OverflowOff,
 		OpenCode:   ward.OpenCodeConfig{Model: ""},
 		MCP:        []ward.MCPConfig{{Name: "fake", URL: f.srv.URL + "/mcp", Jobs: jobs}},
@@ -212,7 +212,7 @@ func TestLoginRefusesAServerWithoutDiscoveryOrAnUnknownName(t *testing.T) {
 	f := newFakeMCP(t)
 	plain := httptest.NewServer(http.NotFoundHandler())
 	defer plain.Close()
-	cfg := ward.Config{
+	cfg := ward.Config{Provider: nil, Harness: nil,
 		Order: nil, Overflow: "", OpenCode: ward.OpenCodeConfig{Model: ""},
 		MCP:        []ward.MCPConfig{{Name: "plain", URL: plain.URL + "/mcp", Jobs: false}},
 		Credential: nil, Marketplace: nil,

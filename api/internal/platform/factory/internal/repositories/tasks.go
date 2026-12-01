@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -40,6 +41,12 @@ const prColumn = `(SELECT ARRAY[u.url, u.state, u.ci, u.review, u.mergeable] FRO
 		FROM factory.linked_pull_requests l WHERE l.task_id = t.id) u
 		ORDER BY (u.state = 'open') DESC, u.ts DESC, u.url LIMIT 1)`
 
+// signalsColumn is the task's source event signals, as a jsonb array.
+const signalsColumn = `(SELECT COALESCE(jsonb_agg(
+		to_jsonb(s) - 'id' - 'task_id' - 'created_at' - 'updated_at'
+		ORDER BY s.source, s.external_id), '[]'::jsonb)
+	FROM factory.task_signals s WHERE s.task_id = t.id)`
+
 // listColumns leaves out body: list rows never carry the wide column.
 const listColumns = `id, number, repo_id, title, '', status, priority, labels,
 	created_by, created_at, updated_at,
@@ -47,7 +54,8 @@ const listColumns = `id, number, repo_id, title, '', status, priority, labels,
 	` + prColumn + `,
 	ready_body IS NOT NULL, pickup_blocked, merge_sha,
 	(SELECT to_jsonb(w) - 'task_id' FROM factory.task_wait w
-		WHERE w.task_id = t.id AND t.status = 'waiting')`
+		WHERE w.task_id = t.id AND t.status = 'waiting'),
+	` + signalsColumn
 
 const getColumns = `id, number, repo_id, title, body, status, priority, labels,
 	created_by, created_at, updated_at,
@@ -55,16 +63,18 @@ const getColumns = `id, number, repo_id, title, body, status, priority, labels,
 	` + prColumn + `,
 	ready_body IS NOT NULL, pickup_blocked, merge_sha,
 	(SELECT to_jsonb(w) - 'task_id' FROM factory.task_wait w
-		WHERE w.task_id = t.id AND t.status = 'waiting')`
+		WHERE w.task_id = t.id AND t.status = 'waiting'),
+	` + signalsColumn
 
 func scanTask(row rowScanner) (*models.Task, error) {
 	var t models.Task
 	var pr []string
 	var wait []byte
+	var signals []byte
 	err := row.Scan(
 		&t.ID, &t.Number, &t.RepoID, &t.Title, &t.Body, &t.Status, &t.Priority, &t.Labels,
 		&t.CreatedBy, &t.CreatedAt, &t.UpdatedAt, &t.CommentCount, &pr,
-		&t.PickupApproved, &t.PickupBlocked, &t.MergeSHA, &wait,
+		&t.PickupApproved, &t.PickupBlocked, &t.MergeSHA, &wait, &signals,
 	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
@@ -79,6 +89,11 @@ func scanTask(row rowScanner) (*models.Task, error) {
 			return nil, err
 		}
 	}
+	if len(signals) > 0 {
+		if err = json.Unmarshal(signals, &t.Signals); err != nil {
+			return nil, err
+		}
+	}
 	return &t, nil
 }
 
@@ -90,7 +105,7 @@ func (r *TasksRepository) List(
 	query string,
 ) ([]models.Task, error) {
 	return r.Find(ctx, models.TaskFilter{
-		Query: query, Status: "", RepoID: nil, Label: "",
+		Query: query, Status: "", RepoID: nil, Label: "", Signal: "",
 	})
 }
 
@@ -107,8 +122,14 @@ func (r *TasksRepository) Find(
 			AND ($3::uuid IS NULL OR t.repo_id = $3::uuid)
 			AND ($4 = '' OR EXISTS (
 				SELECT 1 FROM unnest(t.labels) l WHERE lower(l) = lower($4)))
+			AND ($5 = '' OR EXISTS (
+				SELECT 1 FROM factory.task_signals s WHERE s.task_id = t.id AND (
+					lower(s.source) = lower($5)
+					OR lower(s.external_id) = lower($5)
+					OR lower(s.source || ':' || s.external_id) = lower($5)
+					OR lower(s.source || '#' || s.external_id) = lower($5))))
 		ORDER BY updated_at DESC, id`,
-		f.Query, string(f.Status), f.RepoID, f.Label)
+		f.Query, string(f.Status), f.RepoID, f.Label, f.Signal)
 	if err != nil {
 		return nil, err
 	}
@@ -211,7 +232,7 @@ func (r *TasksRepository) Create(
 	t models.Task,
 	actor models.Actor,
 ) (*models.Task, error) {
-	return scanTask(r.db.QueryRow(ctx, `
+	created, err := scanTask(r.db.QueryRow(ctx, `
 		WITH t AS (
 			INSERT INTO factory.tasks
 				(repo_id, title, body, priority, labels, created_by,
@@ -224,6 +245,13 @@ func (r *TasksRepository) Create(
 		t.RepoID, t.Title, t.Body, t.Priority, t.Labels, actor.String(),
 		actor.Channel(), cmp.Or(t.Status, models.StatusBacklog),
 	))
+	if err != nil {
+		return nil, err
+	}
+	if err = r.observeSignals(ctx, created.ID, created.Title, created.Body); err != nil {
+		return nil, err
+	}
+	return created, nil
 }
 
 // Update replaces title, body, priority and labels. The body's editor is
@@ -233,7 +261,7 @@ func (r *TasksRepository) Update(
 	t models.Task,
 	actor models.Actor,
 ) (*models.Task, error) {
-	return scanTask(r.db.QueryRow(ctx, `
+	updated, err := scanTask(r.db.QueryRow(ctx, `
 		WITH t AS (
 			UPDATE factory.tasks SET
 				title = $2,
@@ -260,6 +288,72 @@ func (r *TasksRepository) Update(
 		t.ID, t.Title, t.Body, t.Priority, t.Labels, actor.String(),
 		actor.Channel(),
 	))
+	if err != nil {
+		return nil, err
+	}
+	if err = r.observeSignals(ctx, updated.ID, updated.Title, updated.Body); err != nil {
+		return nil, err
+	}
+	return updated, nil
+}
+
+// SetReporter records the user whose report filed the task.
+func (r *TasksRepository) SetReporter(
+	ctx context.Context,
+	id uuid.UUID,
+	userID string,
+) error {
+	_, err := r.db.Exec(ctx,
+		`UPDATE factory.tasks SET reporter_id = $2 WHERE id = $1`, id, userID)
+	return err
+}
+
+// SetRunner pins the task to the runner that holds its local branch.
+func (r *TasksRepository) SetRunner(
+	ctx context.Context,
+	id, runnerID uuid.UUID,
+	branch string,
+) error {
+	_, err := r.db.Exec(ctx,
+		`UPDATE factory.tasks SET runner_id = $2, runner_branch = $3 WHERE id = $1`,
+		id, runnerID, branch)
+	return err
+}
+
+// Pin is the runner a task is pinned to and its local branch; uuid.Nil and "" for a
+// task that is not pinned.
+func (r *TasksRepository) Pin(
+	ctx context.Context,
+	id uuid.UUID,
+) (uuid.UUID, string, error) {
+	var runnerID uuid.UUID
+	var branch string
+	err := r.db.QueryRow(ctx, `
+		SELECT COALESCE(runner_id, '00000000-0000-0000-0000-000000000000'),
+			runner_branch FROM factory.tasks WHERE id = $1`, id).Scan(&runnerID, &branch)
+	if err != nil {
+		return uuid.Nil, "", postgres.PgxErrorToHTTPError(err)
+	}
+	return runnerID, branch, nil
+}
+
+// ClaimReporterNotice marks the reporter of a Done task as told and returns
+// them. Only the first call for a task claims; none is reported for a task with
+// no reporter, one not Done, or one already claimed.
+func (r *TasksRepository) ClaimReporterNotice(
+	ctx context.Context,
+	id uuid.UUID,
+) (string, bool, error) {
+	var reporter string
+	err := r.db.QueryRow(ctx, `
+		UPDATE factory.tasks SET reporter_notified_at = now()
+		WHERE id = $1 AND status = 'done' AND reporter_id IS NOT NULL
+			AND reporter_notified_at IS NULL
+		RETURNING reporter_id`, id).Scan(&reporter)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	return reporter, err == nil, err
 }
 
 func (r *TasksRepository) Move(
@@ -394,6 +488,9 @@ func (r *TasksRepository) AddComment(
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
+	if err = r.observeSignals(ctx, taskID, body); err != nil {
+		return nil, err
+	}
 	return &c, nil
 }
 
@@ -472,7 +569,9 @@ func (r *TasksRepository) NoteAutoPickupOff(ctx context.Context) error {
 // NextReady is the oldest highest-priority Ready task of a repo that has auto pickup
 // on, with its approved text. It finds none while the board is paused, a job is
 // queued, or the running jobs fill the max_jobs slots of the online runners, so it
-// is the only query a quiet claim needs. A task from before
+// is the only query a quiet claim needs. A repo with a lingering pull request that
+// has no failed fix at its head is passed over; one given up on is ignored until
+// its head changes. A task from before
 // the Ready snapshots existed has no approved text and is skipped, as is one that
 // pickupSkipReason rules out; that reason is stored in pickup_blocked and cleared
 // once the task is clear again. None is not found.
@@ -491,6 +590,11 @@ func (r *TasksRepository) NextReady(
 				), false
 			)
 			AND NOT EXISTS (SELECT 1 FROM factory.jobs j WHERE j.status = 'queued')
+			AND NOT EXISTS (
+				SELECT 1 FROM factory.lingering_pull_requests l
+				WHERE l.repo_id = t.repo_id AND l.lingering
+					AND l.failed_head_sha <> l.head_sha
+			)
 			AND (SELECT count(*) FROM factory.jobs j WHERE j.status = 'running') < (
 				SELECT COALESCE(sum(max_jobs), 0) FROM factory.runners
 				WHERE paired_at IS NOT NULL AND revoked_at IS NULL

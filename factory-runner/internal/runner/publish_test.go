@@ -356,7 +356,7 @@ func TestScrubRemovesTheTokenAndItsBasicAuthForm(t *testing.T) {
 
 func TestPullRequestTextTakesTheTitleFromTheFirstLine(t *testing.T) {
 	job := &runner.ClaimedJob{
-		Routine: "", ChatID: "",
+		Routine: "", ChatID: "", LocalBranch: false, RequireReview: false, RepoID: "",
 		ID: "job-1", TaskID: "task-1", Branch: "agent/x",
 		RepoOwner: "", RepoName: "", DefaultBranch: "", Prompt: "", TimeLimitMinutes: 0,
 		MCPClientID: "", MCPClientSecret: "",
@@ -410,7 +410,7 @@ func TestTheGitHubClientOpensAPullRequest(t *testing.T) {
 
 	url, err := c.OpenPullRequest(t.Context(), pushToken, runner.PullRequest{
 		Owner: "xdoubleu", Repo: "tools.xdoubleu.com", Head: "agent/x", Base: "main",
-		Title: "T", Body: "B",
+		Title: "T", Body: "B", NoAutoMerge: false,
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "https://github.com/o/r/pull/9", url)
@@ -442,6 +442,7 @@ func TestTheGitHubClientReusesTheOpenPullRequestOfABranch(t *testing.T) {
 
 	url, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
 		Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
+		NoAutoMerge: false,
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "https://github.com/o/r/pull/3", url)
@@ -487,6 +488,7 @@ func TestTheGitHubClientArmsSquashAutoMergeOnTheNewPullRequest(t *testing.T) {
 
 	url, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
 		Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
+		NoAutoMerge: false,
 	})
 
 	require.NoError(t, err)
@@ -496,11 +498,38 @@ func TestTheGitHubClientArmsSquashAutoMergeOnTheNewPullRequest(t *testing.T) {
 	assert.Contains(t, *mutation, `"id":"PR_9"`)
 }
 
+func TestTheGitHubClientLeavesAutoMergeOffWhenAReviewIsRequired(t *testing.T) {
+	for _, exists := range []bool{false, true} {
+		c, mutation := graphQLServer(t, exists, `{"data":{}}`)
+
+		url, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
+			Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
+			NoAutoMerge: true,
+		})
+
+		require.NoError(t, err)
+		assert.NotEmpty(t, url)
+		assert.Empty(t, *mutation, "no auto-merge mutation is sent")
+	}
+}
+
+func TestARepoRequiringReviewGetsItsPullRequestWithoutAutoMerge(t *testing.T) {
+	p := newPublishing(t, writes("Fix the login redirect"+allPass, 0))
+	p.api.jobs[0].RequireReview = true
+
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	require.Len(t, p.gh.opened, 1)
+	assert.True(t, p.gh.opened[0].NoAutoMerge)
+}
+
 func TestTheGitHubClientArmsAutoMergeOnTheExistingPullRequestToo(t *testing.T) {
 	c, mutation := graphQLServer(t, true, `{"data":{}}`)
 
 	url, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
 		Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
+		NoAutoMerge: false,
 	})
 
 	require.NoError(t, err)
@@ -517,6 +546,7 @@ func TestARefusedAutoMergeStillReturnsThePullRequest(t *testing.T) {
 
 		url, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
 			Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
+			NoAutoMerge: false,
 		})
 
 		require.NoError(t, err, name)
@@ -538,6 +568,7 @@ func TestTheGitHubClientFailsWithoutLeakingGitHubsText(t *testing.T) {
 	}
 	pr := runner.PullRequest{
 		Owner: "o", Repo: "r", Head: "h", Base: "b", Title: "", Body: "",
+		NoAutoMerge: false,
 	}
 
 	_, err := answer(http.StatusForbidden, `{"message":"secret detail"}`).
@@ -726,7 +757,7 @@ func TestAStoppedRunnerDoesNotWaitOutItsRetries(t *testing.T) {
 
 func TestAPullRequestTitleLabelWinsWhereverItIs(t *testing.T) {
 	job := &runner.ClaimedJob{
-		Routine: "", ChatID: "",
+		Routine: "", ChatID: "", LocalBranch: false, RequireReview: false, RepoID: "",
 		ID: "j", TaskID: "t", Branch: "agent/x", RepoOwner: "", RepoName: "",
 		DefaultBranch: "", Prompt: "",
 		TimeLimitMinutes: 0, MCPClientID: "", MCPClientSecret: "",
@@ -767,7 +798,7 @@ func TestMentionsAndClosingKeywordsInAgentTextAreDefused(t *testing.T) {
 
 	// And it reaches the pull request's body.
 	job := &runner.ClaimedJob{
-		Routine: "", ChatID: "",
+		Routine: "", ChatID: "", LocalBranch: false, RequireReview: false, RepoID: "",
 		ID: "j", TaskID: "t", Branch: "agent/x", RepoOwner: "", RepoName: "",
 		DefaultBranch: "", Prompt: "",
 		TimeLimitMinutes: 0, MCPClientID: "", MCPClientSecret: "",

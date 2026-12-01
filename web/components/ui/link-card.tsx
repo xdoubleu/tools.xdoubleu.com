@@ -32,7 +32,7 @@ function LinkCard({
     href,
     'aria-label': ariaLabel,
     className: cn(
-      'relative block min-w-0 p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
+      'relative block min-w-0 p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
       linkClassName
     )
   }
@@ -53,7 +53,7 @@ function LinkCard({
         </Link>
       )}
       {actions && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2">
+        <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
           {actions}
         </div>
       )}

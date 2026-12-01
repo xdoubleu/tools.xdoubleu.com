@@ -47,6 +47,22 @@ message TaskWait {
   string set_at = 6;
 }
 
+// A source event a task fixes: a Sentry issue, or a Dependabot, code-scanning or
+// secret-scanning alert, derived from the task's text.
+message TaskSignal {
+  // "sentry", "dependabot", "code_scanning" or "secret_scanning".
+  string source = 1;
+  // The source's own id: the Sentry issue id, or "<owner>/<repo>#<number>".
+  string external_id = 2;
+  // A link to the event; empty when only an id was seen.
+  string url = 3;
+  // "open" until a closer records the close, then "closed".
+  string state = 4;
+  // RFC3339; set with a close.
+  string closed_at = 5;
+  string closed_reason = 6;
+}
+
 enum TaskPriority {
   TASK_PRIORITY_UNSPECIFIED = 0;
   TASK_PRIORITY_P0 = 1;
@@ -108,6 +124,8 @@ message Task {
   string deploy_reason = 20;
   // Set while the task is Waiting.
   TaskWait wait = 21;
+  // The source events the task fixes, derived from its text.
+  repeated TaskSignal signals = 22;
 }
 
 message Comment {
@@ -122,6 +140,9 @@ message Comment {
 message ListTasksRequest {
   // Only tasks in this column; unspecified keeps all.
   TaskStatus status = 1;
+  // Only tasks with this source event signal: a source ("sentry"), an external
+  // id, or "source:external_id". Empty keeps all.
+  string signal = 2;
 }
 message ListTasksResponse {
   repeated Task tasks = 1;
@@ -131,6 +152,9 @@ message ListTasksResponse {
   string claude_limited_until = 3;
   // Whether a job has been queued for 15 minutes with no job running.
   bool queue_stalled = 4;
+  // Armed pull requests that linger with no failed fix at their head: while any
+  // exists, auto pickup waits in that repo.
+  int32 lingering_pull_requests = 5;
 }
 
 // Pauses or resumes auto pickup for the whole board. A human admin in a browser
@@ -406,6 +430,8 @@ message Repo {
   // covered, the GitHub page where the owner adds it (empty if unknown).
   GitHubAccess github_access = 14;
   string github_install_url = 15;
+  // Agent PRs on this repo are not auto-merged: they wait for a human review.
+  bool require_review = 16;
 }
 
 message ListReposRequest {}
@@ -439,6 +465,7 @@ service RepoService {
 // streams over the WebSocket at /factory/chats/{id}/ws.
 message Chat {
   string id = 1;
+  // Empty until a repo is attached to a repo-less chat.
   string repo_id = 2;
   // Empty for a chat about no task.
   string task_id = 3;
@@ -460,9 +487,12 @@ message Chat {
   // usage limit lifts (RFC 3339), if known.
   string next_harness = 15;
   string limit_resets_at = 16;
+  // The task the chat was handed off to; empty for none.
+  string handoff_task_id = 17;
 }
 
 message StartChatRequest {
+  // Empty for a chat about no repo yet; a task needs one.
   string repo_id = 1;
   string task_id = 2;
   Harness harness = 3;
@@ -506,6 +536,31 @@ message StopChatResponse {
   Chat chat = 1;
 }
 
+// Closes a chat that has a repo and hands what it left to the board: the chat's
+// runner commits the changes to the chat's branch (nothing is pushed) and a task
+// in Backlog names the branch. The chat's own task is updated, else a new one is
+// created with title.
+message HandOffChatRequest {
+  string id = 1;
+  // Required for a chat about no task.
+  string title = 2;
+  // The person's note, added to the chat's report and the task.
+  string report = 3;
+}
+message HandOffChatResponse {
+  Chat chat = 1;
+  Task task = 2;
+}
+
+// Attaches a repo to an open chat that has none.
+message AttachChatRepoRequest {
+  string id = 1;
+  string repo_id = 2;
+}
+message AttachChatRepoResponse {
+  Chat chat = 1;
+}
+
 // Newest first.
 message ListChatsRequest {
   bool active_only = 1;
@@ -520,5 +575,7 @@ service ChatService {
   rpc AnswerChat(AnswerChatRequest) returns (AnswerChatResponse);
   rpc SwitchChat(SwitchChatRequest) returns (SwitchChatResponse);
   rpc StopChat(StopChatRequest) returns (StopChatResponse);
+  rpc HandOffChat(HandOffChatRequest) returns (HandOffChatResponse);
+  rpc AttachChatRepo(AttachChatRepoRequest) returns (AttachChatRepoResponse);
   rpc ListChats(ListChatsRequest) returns (ListChatsResponse);
 }
