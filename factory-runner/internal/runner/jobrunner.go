@@ -289,6 +289,12 @@ type JobRunner struct {
 	// StopVMs stops the VMs of the given running jobs and names those it could
 	// not; nil stops none.
 	StopVMs func(ctx context.Context, jobs []string) []string
+	// SweepVMs removes wardcase-* containers and networks no running job owns,
+	// before the first claim and before each later one, naming what it removed;
+	// nil sweeps none. A crashed runner or a job whose loop ended without its
+	// network removed otherwise leaves them behind, each holding host
+	// descriptors and a vmnet subnet the next claim needs.
+	SweepVMs func(ctx context.Context) []string
 	// Remount re-attaches the Nix store volume when its preflight fails and no job
 	// runs; nil never does.
 	Remount func(ctx context.Context) error
@@ -502,6 +508,9 @@ func (r *JobRunner) loop(ctx context.Context, clk clock) error {
 	r.CleanSessions(ctx)
 	r.CleanJobs(ctx)
 	r.CleanChats(ctx)
+	// A boot-time sweep covers a crash or a self-update restart, which may have
+	// left a job VM and its network behind.
+	r.sweepVMs(ctx)
 	swept := clk.now()
 	var (
 		wg      sync.WaitGroup
@@ -697,6 +706,9 @@ func (r *JobRunner) claimJob(ctx context.Context, limit int) (*ClaimedJob, error
 	if err := r.checkCredential(); err != nil {
 		return nil, err
 	}
+	// A leaked VM holds descriptors and a vmnet subnet, which would fail the
+	// preflight and the next VM start: clear it before asking for work.
+	r.sweepVMs(ctx)
 	// A dead mount would use up the task: claim nothing until the preflight passes.
 	if !r.envReady(ctx) {
 		return nil, nil //nolint:nilnil // holding is not an error
@@ -728,6 +740,17 @@ func (r *JobRunner) checkCredential() error {
 		return fmt.Errorf("the Claude token: %w", err)
 	}
 	return nil
+}
+
+// sweepVMs removes wardcase VMs and networks no running job owns. A failure is
+// logged, never a job failure: the next claim sweeps again.
+func (r *JobRunner) sweepVMs(ctx context.Context) {
+	if r.SweepVMs == nil {
+		return
+	}
+	if removed := r.SweepVMs(ctx); len(removed) > 0 {
+		r.Log.Info("removed leftover job VMs", "names", removed)
+	}
 }
 
 // harnessFor is the harness a job runs on: this Mac's, not the job's. HarnessFor

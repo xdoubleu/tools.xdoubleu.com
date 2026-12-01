@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -36,6 +37,13 @@ var containerVersionPattern = regexp.MustCompile(`version (\d+)\.(\d+)\.`)
 const (
 	ContainerCLI = "container"
 	mountFlag    = "--mount"
+	// vmNamePrefix names every job VM and its network, so a sweep can tell them
+	// from anything else on the host.
+	vmNamePrefix = "wardcase-"
+	// networkVerb and deleteVerb are the `container` subcommands the VM's network
+	// and a container are removed with.
+	networkVerb = "network"
+	deleteVerb  = "delete"
 
 	// sandboxUser is the non-root user the job runs as.
 	sandboxUser = "1000:1000"
@@ -176,6 +184,10 @@ type ContainerSandbox struct {
 	// mu covers choosing a subnet through the VM starting: a network's route
 	// exists only once its VM does, so a second job must wait to see it.
 	mu sync.Mutex
+	// liveMu and live name the VMs this sandbox has open, so Sweep spares a
+	// running job's VM. A crashed runner's VMs are not here.
+	liveMu sync.Mutex
+	live   map[string]struct{}
 }
 
 // Check reports whether the `container` CLI is installed at ContainerVersion or newer.
@@ -238,9 +250,10 @@ func (s *ContainerSandbox) Open(
 	if err := checkSpec(spec); err != nil {
 		return nil, err
 	}
-	name := "wardcase-" + shortID(spec.Env["WARDCASE_RUN"])
+	name := vmNamePrefix + shortID(spec.Env["WARDCASE_RUN"])
 	// A crashed runner may have left these behind.
 	s.cleanup(name)
+	s.markLive(name)
 	v := &vmSession{
 		s: s, name: name, envFile: "", proxyURL: "", spec: spec, cleanups: nil,
 		ran: false,
@@ -328,6 +341,7 @@ func (v *vmSession) Close() {
 		v.cleanups[i]()
 	}
 	v.cleanups = nil
+	v.s.markGone(v.name)
 }
 
 // checkSpec refuses a spec the VM's command line or env file could not carry
@@ -400,7 +414,7 @@ func (s *ContainerSandbox) createNetwork(
 	for _, subnet := range freeSubnets(routes.String(), subnetAttempts) {
 		var out bytes.Buffer
 		code, err := s.Exec.Exec(ctx, []string{
-			ContainerCLI, "network", "create", "--internal",
+			ContainerCLI, networkVerb, "create", "--internal",
 			"--subnet", subnet.String(), name,
 		}, nil, &out)
 		if err != nil {
@@ -682,9 +696,9 @@ func (s *ContainerSandbox) cleanup(name string) {
 	defer cancel()
 	var sink bytes.Buffer
 	_, _ = s.Exec.Exec(ctx, []string{ContainerCLI, "kill", name}, nil, &sink)
-	_, _ = s.Exec.Exec(ctx, []string{ContainerCLI, "delete", "--force", name}, nil,
+	_, _ = s.Exec.Exec(ctx, []string{ContainerCLI, deleteVerb, "--force", name}, nil,
 		&sink)
-	_, _ = s.Exec.Exec(ctx, []string{ContainerCLI, "network", "delete", name}, nil,
+	_, _ = s.Exec.Exec(ctx, []string{ContainerCLI, networkVerb, deleteVerb, name}, nil,
 		&sink)
 }
 
@@ -694,7 +708,7 @@ func (s *ContainerSandbox) cleanup(name string) {
 func (s *ContainerSandbox) StopRuns(ctx context.Context, runs []string) []string {
 	var failed []string
 	for _, run := range runs {
-		name := "wardcase-" + shortID(run)
+		name := vmNamePrefix + shortID(run)
 		var sink bytes.Buffer
 		code, err := s.Exec.Exec(ctx, []string{ContainerCLI, "stop", name}, nil, &sink)
 		if err != nil || code != 0 {
@@ -702,6 +716,142 @@ func (s *ContainerSandbox) StopRuns(ctx context.Context, runs []string) []string
 		}
 	}
 	return failed
+}
+
+// markLive records a VM this sandbox has open, so Sweep spares it.
+func (s *ContainerSandbox) markLive(name string) {
+	s.liveMu.Lock()
+	defer s.liveMu.Unlock()
+	if s.live == nil {
+		s.live = map[string]struct{}{}
+	}
+	s.live[name] = struct{}{}
+}
+
+// markGone forgets a closed VM.
+func (s *ContainerSandbox) markGone(name string) {
+	s.liveMu.Lock()
+	defer s.liveMu.Unlock()
+	delete(s.live, name)
+}
+
+// isLive reports whether this sandbox still has name open.
+func (s *ContainerSandbox) isLive(name string) bool {
+	s.liveMu.Lock()
+	defer s.liveMu.Unlock()
+	_, ok := s.live[name]
+	return ok
+}
+
+// Sweep removes the wardcase-* containers and networks this sandbox has no open
+// session for: a crashed runner, or a job whose loop ended without its network
+// being removed, leaves them behind, each holding host descriptors and a vmnet
+// subnet. It returns the names it removed. A failed listing is skipped, not
+// fatal: the next sweep tries again.
+func (s *ContainerSandbox) Sweep(ctx context.Context) []string {
+	var removed []string
+	seen := map[string]bool{}
+	for _, args := range [][]string{
+		{"ls", "--all", "--format", "json"},
+		{networkVerb, "list", "--format", "json"},
+	} {
+		names, err := s.listNames(ctx, args...)
+		if err != nil {
+			continue
+		}
+		network := args[0] == networkVerb
+		for _, name := range names {
+			if !s.stale(name) {
+				continue
+			}
+			s.remove(ctx, network, name)
+			if !seen[name] {
+				seen[name] = true
+				removed = append(removed, name)
+			}
+		}
+	}
+	return removed
+}
+
+// stale reports whether name is a wardcase VM or network this sandbox does not
+// have open.
+func (s *ContainerSandbox) stale(name string) bool {
+	return strings.HasPrefix(name, vmNamePrefix) && !s.isLive(name)
+}
+
+// remove deletes one leftover container or, for a network, its network; both
+// named after the job. Errors are ignored and the next sweep retries.
+func (s *ContainerSandbox) remove(ctx context.Context, network bool, name string) {
+	var sink bytes.Buffer
+	if network {
+		_, _ = s.Exec.Exec(ctx,
+			[]string{ContainerCLI, networkVerb, deleteVerb, name}, nil, &sink)
+		return
+	}
+	_, _ = s.Exec.Exec(ctx, []string{ContainerCLI, "kill", name}, nil, &sink)
+	_, _ = s.Exec.Exec(ctx, []string{ContainerCLI, deleteVerb, "--force", name}, nil,
+		&sink)
+}
+
+// listNames reads the names a `container … --format json` listing names, falling
+// back to the first column of its table output when the JSON is unsupported.
+func (s *ContainerSandbox) listNames(
+	ctx context.Context, args ...string,
+) ([]string, error) {
+	var out bytes.Buffer
+	code, err := s.Exec.Exec(ctx, append([]string{ContainerCLI}, args...), nil, &out)
+	if err != nil {
+		return nil, err
+	}
+	if code != 0 {
+		return nil, fmt.Errorf("container %s failed (exit %d)", args[0], code)
+	}
+	raw := out.Bytes()
+	if names, parseErr := jsonNames(raw); parseErr == nil {
+		return names, nil
+	}
+	return textNames(string(raw)), nil
+}
+
+// jsonNames reads container or network names from a JSON listing, which names
+// them under configuration.name (older output uses name).
+func jsonNames(raw []byte) ([]string, error) {
+	var entries []map[string]any
+	if err := json.Unmarshal(raw, &entries); err != nil {
+		return nil, fmt.Errorf("parse container output: %w", err)
+	}
+	names := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		if name := jsonName(entry); name != "" {
+			names = append(names, name)
+		}
+	}
+	return names, nil
+}
+
+func jsonName(entry map[string]any) string {
+	if cfg, ok := entry["configuration"].(map[string]any); ok {
+		if name, hasName := cfg["name"].(string); hasName && name != "" {
+			return name
+		}
+	}
+	name, _ := entry["name"].(string)
+	return name
+}
+
+// textNames is the first column of a `container` table listing, skipping its
+// header and blank lines.
+func textNames(out string) []string {
+	var names []string
+	for i, line := range strings.Split(out, "\n") {
+		fields := strings.Fields(line)
+		if i == 0 || len(fields) == 0 {
+			continue
+		}
+		names = append(names, fields[0])
+	}
+	return names
 }
 
 func mount(source, target string, readonly bool) string {
