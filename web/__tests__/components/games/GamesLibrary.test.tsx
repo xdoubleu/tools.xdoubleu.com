@@ -35,6 +35,7 @@ vi.mock('@/lib/games/steamRefresh', () => ({
 
 vi.mock('swr', () => ({ mutate: vi.fn() }))
 import { mutate } from 'swr'
+import { isGamesLibraryKey } from '@/lib/swrKeys'
 
 import GamesLibrary from '@/components/games/GamesLibrary'
 import { useSteam } from '@/hooks/useGames'
@@ -422,7 +423,7 @@ describe('GamesLibrary', () => {
     render(<GamesLibrary />)
     const onSynced = mockUseSteamRefresh.mock.calls[0]![0]
     onSynced?.()
-    expect(mutate).toHaveBeenCalledWith('/games')
+    expect(mutate).toHaveBeenCalledWith(isGamesLibraryKey)
   })
 
   it('shows the game artwork in a locked 16:9 box', () => {

@@ -45,9 +45,9 @@ func (f *fakeSteamStore) GetAllGames(context.Context, string) ([]models.Game, er
 }
 
 func (f *fakeSteamStore) GetAveragedGames(
-	context.Context, string,
+	_ context.Context, _ string, mode models.PlayMode,
 ) ([]models.Game, error) {
-	return f.averaged, f.err("GetAveragedGames")
+	return filterPlayMode(f.averaged, mode), f.err("GetAveragedGames")
 }
 
 func (f *fakeSteamStore) GetAveragedGamesWithAchievements(
@@ -163,7 +163,10 @@ func TestLibraryGetSteam(t *testing.T) {
 		records:   []progresshistory.Record{{Date: start, Value: "5.00"}},
 	}
 
-	o, err := newLibrary(steam, progress).GetSteam(ctx, "u", start, end)
+	o, err := newLibrary(
+		steam,
+		progress,
+	).GetSteam(ctx, "u", start, end, models.PlayModeAll)
 	require.NoError(t, err)
 	assert.Equal(t, 3, o.TotalBacklog)
 	assert.Len(t, o.Completed, 1)
@@ -175,6 +178,52 @@ func TestLibraryGetSteam(t *testing.T) {
 	assert.NotEmpty(t, o.Labels)
 	assert.Equal(t, start, o.DateStart)
 	assert.Equal(t, end, o.DateEnd)
+}
+
+func TestLibraryGetSteam_FiltersByPlayMode(t *testing.T) {
+	ctx := context.Background()
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	end := start.AddDate(0, 0, 1)
+
+	steam := &fakeSteamStore{
+		backlog:    []models.Game{{ID: 1}, {ID: 2, CoOp: true}},
+		inProgress: []models.Game{{ID: 3}, {ID: 4, CoOp: true}},
+		completed:  []models.Game{{ID: 5, CoOp: true}},
+		averaged: []models.Game{
+			{ID: 3, CompletionRate: "50.00"},
+			{ID: 4, CompletionRate: "50.00", CoOp: true},
+		},
+	}
+	progress := &fakeProgressStore{latestErr: database.ErrResourceNotFound}
+
+	o, err := newLibrary(steam, progress).GetSteam(
+		ctx, "u", start, end, models.PlayModeCoOp,
+	)
+	require.NoError(t, err)
+	require.Len(t, o.NotStarted, 1)
+	assert.Equal(t, 2, o.NotStarted[0].ID)
+	require.Len(t, o.InProgress, 1)
+	assert.Equal(t, 4, o.InProgress[0].ID)
+	require.Len(t, o.Completed, 1)
+	assert.Equal(t, 5, o.Completed[0].ID)
+	assert.Equal(t, 2, o.TotalBacklog)
+
+	total := 0
+	for _, c := range o.Distribution {
+		total += c
+	}
+	assert.Equal(t, 1, total, "distribution counts only the co-op averaged game")
+
+	all, err := newLibrary(steam, progress).GetSteam(
+		ctx, "u", start, end, models.PlayModeAll,
+	)
+	require.NoError(t, err)
+	assert.Equal(t, 4, all.TotalBacklog)
+	allTotal := 0
+	for _, c := range all.Distribution {
+		allTotal += c
+	}
+	assert.Equal(t, 2, allTotal)
 }
 
 func TestLibraryGetSteam_Errors(t *testing.T) {
@@ -189,7 +238,7 @@ func TestLibraryGetSteam_Errors(t *testing.T) {
 		t.Run(fail, func(t *testing.T) {
 			_, err := newLibrary(
 				&fakeSteamStore{fail: fail}, &fakeProgressStore{},
-			).GetSteam(ctx, "u", now, now)
+			).GetSteam(ctx, "u", now, now, models.PlayModeAll)
 			require.ErrorIs(t, err, errStore)
 		})
 	}
@@ -197,14 +246,14 @@ func TestLibraryGetSteam_Errors(t *testing.T) {
 	t.Run("latest rate", func(t *testing.T) {
 		_, err := newLibrary(
 			&fakeSteamStore{}, &fakeProgressStore{latestErr: errStore},
-		).GetSteam(ctx, "u", now, now)
+		).GetSteam(ctx, "u", now, now, models.PlayModeAll)
 		require.ErrorIs(t, err, errStore)
 	})
 
 	t.Run("history", func(t *testing.T) {
 		_, err := newLibrary(
 			&fakeSteamStore{}, &fakeProgressStore{fail: true},
-		).GetSteam(ctx, "u", now, now)
+		).GetSteam(ctx, "u", now, now, models.PlayModeAll)
 		require.ErrorIs(t, err, errStore)
 	})
 }
