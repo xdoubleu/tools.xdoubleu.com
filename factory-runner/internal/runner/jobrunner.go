@@ -362,7 +362,8 @@ func failed(outcome string) result {
 		succeeded: false, outcome: outcome, session: "", prURL: "",
 		limited: false, resetsAt: time.Time{}, blocked: "", waitingOn: nil,
 		finishedHarness: "", finishedModel: "",
-		failure: "", retry: false, head: "", cause: "", times: nil, total: 0,
+		failure: "", retry: false, head: "", review: false, cause: "",
+		times: nil, total: 0,
 	}
 }
 
@@ -403,6 +404,9 @@ type result struct {
 	failure string
 	retry   bool
 	head    string
+	// review keeps the pull request from being armed for auto-merge: the attempt
+	// that produced it exited non-zero.
+	review bool
 	// cause says which stage failed a retryable attempt: gate, push or ci.
 	cause string
 	// times and total are the job's phase times, set when its loop ends.
@@ -1113,7 +1117,7 @@ func (r *JobRunner) publishable(
 		res.failure, res.retry, res.cause = why, true, "gate"
 		return res
 	}
-	prURL, why, final := r.publish(ctx, job, reviewed, text)
+	prURL, why, final := r.publish(ctx, job, reviewed, text, res.review)
 	if why != "" {
 		// The agent's work is fine, so the job still succeeded; the task just goes
 		// to Needs you with the branch on the Mac, and the reason ahead of the text.
@@ -1127,12 +1131,14 @@ func (r *JobRunner) publishable(
 
 // publish pushes the reviewed branch and opens its pull request. It returns the
 // pull request's address, or why that didn't happen: no secret is ever in it.
-// final says another attempt cannot change that.
+// final says another attempt cannot change that. review opens the pull request
+// without auto-merge, whatever the repo wants.
 func (r *JobRunner) publish(
 	ctx context.Context,
 	job *ClaimedJob,
 	reviewed *Reviewed,
 	text string,
+	review bool,
 ) (string, string, bool) {
 	ctx, cancel := context.WithTimeout(ctx, publishTimeout)
 	defer cancel()
@@ -1158,7 +1164,7 @@ func (r *JobRunner) publish(
 	prURL, err := r.openPullRequest(ctx, token, PullRequest{
 		Owner: job.RepoOwner, Repo: job.RepoName, Head: job.Branch,
 		Base: job.DefaultBranch, Title: title, Body: body,
-		NoAutoMerge: job.RequireReview,
+		NoAutoMerge: job.RequireReview || review,
 	})
 	if err != nil {
 		r.Log.Warn("pull request failed", "job", job.ID, "error", scrub(err.Error(), token))
