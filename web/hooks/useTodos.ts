@@ -76,7 +76,8 @@ export function useTodoActions() {
   return {
     // The three task writes go through the outbox: shown at once, sent when online.
     quickAdd: async (text: string, today: string) => {
-      await enqueueWrite(quickAddWrite, { text, today })
+      // A client id makes a replayed add idempotent and lets an offline edit target the new task.
+      await enqueueWrite(quickAddWrite, { id: crypto.randomUUID(), text, today })
       await flushOutbox()
       // Quick add creates unknown projects and labels.
       await Promise.all([mutate(swrKeys.todosProjects), mutate(swrKeys.todosLabels)])

@@ -63,6 +63,19 @@ export default function TasksClient({
 
   const toggle = (task: Task) => void actions.setDone(task.id, !task.done)
 
+  /** The task's editable fields, without the server-owned subtasks and done. */
+  const editable = (task: Task) => ({
+    id: task.id,
+    title: task.title,
+    description: task.description,
+    projectId: task.projectId,
+    dueDate: task.dueDate,
+    deadline: task.deadline,
+    priority: task.priority,
+    recur: task.recur,
+    labelIds: task.labelIds
+  })
+
   const swipe = (task: Task, action: NonNullable<SwipeAction>) => {
     if (action === 'complete') {
       const done = !task.done
@@ -73,7 +86,7 @@ export default function TasksClient({
       })
       return
     }
-    const { subtasks: _subtasks, done: _done, ...fields } = task
+    const fields = editable(task)
     void actions.updateTask({ ...fields, dueDate: addDays(today, 1) })
     setUndo({
       message: 'Moved to tomorrow',

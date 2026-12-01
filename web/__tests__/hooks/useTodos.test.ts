@@ -12,6 +12,11 @@ const outbox = vi.hoisted(() => ({
   flushOutbox: vi.fn().mockResolvedValue(undefined)
 }))
 vi.mock('@/lib/offline/outbox', () => outbox)
+vi.mock('@/lib/todos/offlineWrites', () => ({
+  quickAddWrite: { id: 'quickAdd' },
+  setTaskDoneWrite: { id: 'setDone' },
+  updateTaskWrite: { id: 'update' }
+}))
 const c = vi.hoisted(() => {
   const ok = () => vi.fn().mockResolvedValue({})
   return {

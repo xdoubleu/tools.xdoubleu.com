@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { Check, CalendarClock } from 'lucide-react'
 import { swipeAction, type SwipeAction } from '@/lib/todos/format'
 import { GroupedListItem } from '@/components/ui/grouped-list'
@@ -28,6 +28,8 @@ export default function SwipeRow({
 }: SwipeRowProps) {
   const [dx, setDx] = useState(0)
   const start = useRef<{ x: number; y: number; swiping: boolean } | null>(null)
+  // A swipe ends where it began, so the browser can still fire a click on the row: swallow that one.
+  const suppressClick = useRef(false)
 
   const end = () => {
     start.current = null
@@ -36,6 +38,7 @@ export default function SwipeRow({
 
   const onDown = (e: PointerEvent) => {
     if (e.pointerType === 'mouse') return
+    suppressClick.current = false
     start.current = { x: e.clientX, y: e.clientY, swiping: false }
   }
 
@@ -53,9 +56,18 @@ export default function SwipeRow({
   }
 
   const onUp = () => {
-    const action = start.current?.swiping ? swipeAction(dx) : null
+    const swiping = start.current?.swiping ?? false
+    const action = swiping ? swipeAction(dx) : null
+    suppressClick.current = swiping
     end()
     if (action) onSwipe(action)
+  }
+
+  const swallowClick = (e: MouseEvent) => {
+    if (!suppressClick.current) return
+    suppressClick.current = false
+    e.preventDefault()
+    e.stopPropagation()
   }
 
   const action = swipeAction(dx)
@@ -83,6 +95,7 @@ export default function SwipeRow({
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={end}
+        onClickCapture={swallowClick}
         style={{ transform: dx === 0 ? undefined : `translateX(${dx}px)` }}
         className={cn(
           'relative flex min-w-0 flex-1 touch-pan-y items-center gap-1 bg-card py-0 pl-1',

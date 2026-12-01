@@ -772,7 +772,6 @@ The search-and-filter row between `PageHeader` and a list; every list page uses 
 | `'aria-label'` | `string` |  | Names the toolbar for screen readers, e.g. "Filter books". |
 | `className` | `string` |  |  |
 
-
 ### `undo-toast.tsx`
 
 #### `UndoToast`

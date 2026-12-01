@@ -17,7 +17,7 @@ function setup() {
       <span>row</span>
     </SwipeRow>
   )
-  return { onSwipe, target: screen.getByText('row').parentElement as HTMLElement }
+  return { onSwipe, target: screen.getByText('row').parentElement! }
 }
 
 function drag(
@@ -69,6 +69,25 @@ describe('SwipeRow', () => {
     drag(target, [0, 0], [30, 120])
     drag(target, [0, 0], [120, 0], 'mouse')
     expect(onSwipe).not.toHaveBeenCalled()
+  })
+
+  it('swallows the click that follows a swipe, but not the next tap', () => {
+    const onClick = vi.fn()
+    const onSwipe = vi.fn()
+    render(
+      <SwipeRow completeLabel="Done" rescheduleLabel="Tomorrow" onSwipe={onSwipe}>
+        <button type="button" onClick={onClick}>
+          row
+        </button>
+      </SwipeRow>
+    )
+    const button = screen.getByRole('button', { name: 'row' })
+    drag(button.parentElement!, [0, 0], [120, 2])
+    expect(onSwipe).toHaveBeenCalledWith('complete')
+    fireEvent.click(button)
+    expect(onClick).not.toHaveBeenCalled()
+    fireEvent.click(button)
+    expect(onClick).toHaveBeenCalledTimes(1)
   })
 
   it('drops the gesture on cancel', () => {

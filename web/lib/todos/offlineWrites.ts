@@ -20,18 +20,16 @@ function onTasks(key: unknown, data: unknown, fn: (tasks: Task[]) => Task[]): un
   return { ...data, tasks: fn(data.tasks) }
 }
 
-/** The id of the placeholder shown for text quick-added while offline. */
-export const pendingTaskId = (text: string) => `pending:${text}`
-
 export const quickAddWrite = defineOfflineWrite({
   method: method.quickAdd,
-  // The server reads the shortcuts, so the placeholder shows the raw text until the refetch.
+  // The server reads the shortcuts, so the placeholder shows the raw text until the refetch. Its id
+  // is the client id the server uses, so a refetch while the add is queued never duplicates it.
   apply: (key, data, req) =>
     Array.isArray(key) && ADD_VIEWS.has(String(key[1]))
       ? onTasks(key, data, (tasks) =>
-          tasks.some((t) => t.id === pendingTaskId(req.text))
+          tasks.some((t) => t.id === req.id)
             ? tasks
-            : [...tasks, create(TaskSchema, { id: pendingTaskId(req.text), title: req.text })]
+            : [...tasks, create(TaskSchema, { id: req.id, title: req.text })]
         )
       : data,
   describe: (req) => `Add “${req.text}”`,
