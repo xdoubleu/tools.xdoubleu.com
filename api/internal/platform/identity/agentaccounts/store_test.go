@@ -606,3 +606,22 @@ func TestCreateRecordsThePersonAsPrincipalAndDelegateFillsAMissingOne(t *testing
 	require.NoError(t, err)
 	assert.Equal(t, &admin, principalOf(t, db, byPerson.ID), "kept, not replaced")
 }
+
+func TestUserForJobFindsTheJobsAccountEvenOnceRevoked(t *testing.T) {
+	store, _ := newStore(t, nil)
+	ctx := context.Background()
+	jobID := uuid.New()
+	account, _, err := store.CreateForJob(ctx, "system:factory", "job #1",
+		agentaccounts.Scope{JobID: jobID, TaskID: uuid.New()})
+	require.NoError(t, err)
+	require.NoError(t, store.RevokeForJob(ctx, jobID))
+
+	got, ok, err := store.UserForJob(ctx, jobID)
+	require.NoError(t, err)
+	assert.True(t, ok)
+	assert.Equal(t, account.UserID, got)
+
+	_, ok, err = store.UserForJob(ctx, uuid.New())
+	require.NoError(t, err)
+	assert.False(t, ok)
+}

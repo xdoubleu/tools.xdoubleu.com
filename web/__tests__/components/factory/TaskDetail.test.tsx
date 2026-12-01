@@ -15,6 +15,10 @@ vi.mock('@/hooks/useFactory', () => ({
     stop: mockStop
   }))
 }))
+vi.mock('@/components/factory/TaskChats', () => ({
+  __esModule: true,
+  default: () => <div data-testid="task-chats" />
+}))
 vi.mock('@/components/factory/JobLog', () => ({
   __esModule: true,
   default: ({ jobId, active }: { jobId: string; active: boolean }) => (
@@ -82,6 +86,12 @@ describe('TaskDetail', () => {
     expect(screen.getByText('bug')).toBeInTheDocument()
     expect(screen.getByText('On it')).toBeInTheDocument()
     expect(screen.queryByLabelText('Source events')).not.toBeInTheDocument()
+  })
+
+  it('shows the task chats section', () => {
+    mockTask({ data: detail })
+    render(<TaskDetail id="t-1" onClose={vi.fn()} />)
+    expect(screen.getByTestId('task-chats')).toBeInTheDocument()
   })
 
   it('shows whether the merged change is live', () => {

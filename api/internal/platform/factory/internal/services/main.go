@@ -50,7 +50,8 @@ func New(
 		Reports: newReportService(tasks, stores.Repos),
 		Chats: &ChatService{
 			chats: stores.Chats, repos: stores.Repos, tasks: stores.Tasks,
-			runners: stores.Runners, now: time.Now, askPoll: askPollEvery,
+			runners: stores.Runners, accounts: accounts, now: time.Now,
+			askPoll: askPollEvery,
 		},
 	}
 }
