@@ -8,8 +8,9 @@
 
 Every PR auto-merges on green CI ([adr-0044](adr-0044-factory-jobs-queue.md)), so
 an armed PR that never merges sits unnoticed: it conflicts with the base, or
-`ci-pass` failed. The poll only follows PRs a job opened or that link a task, and
-a job watches its own PR only while it runs.
+`ci-pass` failed. The poll only follows PRs a job opened or that link a task; a
+job parks its own PR as soon as it opens and releases its slot, so nothing else
+notices a PR that stops moving.
 
 ## Decision
 
