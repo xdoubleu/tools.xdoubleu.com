@@ -3,6 +3,13 @@
 
 const tasteRecommendations = '/taste/recommendations'
 
+// The library overview and distribution keys, across every play mode, so one
+// mutate filter refreshes them all (the bare '/games' key is unfiltered).
+export const isGamesLibraryKey = (key: unknown): boolean =>
+  typeof key === 'string'
+    ? key === '/games' || key.startsWith('/games/distribution')
+    : Array.isArray(key) && (key[0] === '/games' || key[0] === '/games/distribution')
+
 export const swrKeys = {
   currentUser: '/auth/current-user',
   passkeys: '/auth/passkeys',
@@ -29,6 +36,7 @@ export const swrKeys = {
   dashboardReading: (token: string) => `/dashboard/reading/${token}`,
   dashboardReadingProgress: (token: string, dateStart?: string, dateEnd?: string) =>
     ['/dashboard/reading-progress', token, dateStart, dateEnd] as const,
+  dashboardReadingSeries: (token: string) => `/dashboard/reading/${token}/series`,
   dashboardFeedsSummary: (token: string) => `/dashboard/reading/${token}/feeds-summary`,
   dashboardGames: (token: string) => `/dashboard/games/${token}`,
   dashboardGamesProgress: (token: string, dateStart?: string, dateEnd?: string) =>
@@ -56,11 +64,16 @@ export const swrKeys = {
   physicalCopy: (bookId: string) => ['/books/physical-copy', bookId] as const,
   externalBook: (provider: string, providerId: string) =>
     ['/books/external', provider, providerId] as const,
+  bookSeriesList: '/books/series-list',
   bookSeries: (name: string) => ['/books/series', name] as const,
 
   games: '/games',
+  gamesByMode: (mode: string) => ['/games', mode] as const,
   game: (gameId: number) => `/games/${gameId}`,
-  gamesDistribution: (bucket: number) => `/games/distribution/${bucket}`,
+  gamesDistribution: (bucket: number, mode = 'all') =>
+    mode === 'all'
+      ? `/games/distribution/${bucket}`
+      : (['/games/distribution', bucket, mode] as const),
   gamesProgress: (dateStart?: string, dateEnd?: string) =>
     ['/games/progress', dateStart, dateEnd] as const,
   gamesRecent: '/games/recent',
@@ -122,6 +135,10 @@ export const swrKeys = {
   todosProjects: '/todos/projects',
   todosLabels: '/todos/labels',
   todosParse: (text: string, today: string) => ['/todos/parse', text, today] as const,
+
+  polls: '/polls',
+  poll: (id: string) => `/polls/${id}`,
+  sharedPoll: (token: string) => ['/polls/shared', token] as const,
 
   factoryTasks: '/factory/tasks',
   factoryRepos: '/factory/repos',

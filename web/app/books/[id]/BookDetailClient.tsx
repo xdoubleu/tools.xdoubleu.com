@@ -28,6 +28,8 @@ import { PageContainer } from '@/components/ui/page-container'
 import { DetailHeader } from '@/components/ui/detail-header'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { originLabel, parseFrom } from '@/lib/origin'
+import SeriesNudge from '@/components/books/SeriesNudge'
+import { AddSeriesButton } from '@/components/books/SeriesActions'
 import { seriesHref, seriesLabel } from '@/lib/books/series'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { swrKeys } from '@/lib/swrKeys'
@@ -128,14 +130,17 @@ export default function BookDetailClient({ id }: { id: string }) {
           />
           <div className="space-y-3">
             {book.seriesName && (
-              <p className="mt-1 text-sm">
+              <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
                 <Button asChild variant="link" className="max-w-full">
                   <Link href={seriesHref(book.seriesName)}>
                     <span className="truncate">{seriesLabel(book)}</span>
                   </Link>
                 </Button>
+                <AddSeriesButton name={book.seriesName} />
               </p>
             )}
+
+            {userBook.status !== 'read' && <SeriesNudge library={data?.library} book={book} />}
 
             {userBook.status === 'read' && (
               <BookRatingStars userBook={userBook} size="md" onSaved={handleSaved} />

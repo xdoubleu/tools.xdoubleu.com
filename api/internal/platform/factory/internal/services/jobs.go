@@ -70,6 +70,9 @@ type ClaimedJob struct {
 	// ChatID is set when the job is a chat session's: the runner bridges it to a
 	// harness session instead of running a prompt.
 	ChatID uuid.UUID
+	// LocalBranch is set when the job's task was handed off from a chat on this
+	// runner, whose clone may hold the branch.
+	LocalBranch bool
 }
 
 func conflict(msg string) error {
@@ -100,6 +103,15 @@ func slug(title string) string {
 // branchFor is the agent/t<number>-<slug> branch a task's jobs commit to.
 func branchFor(task *models.Task) string {
 	return "agent/t" + strconv.FormatInt(task.Number, 10) + "-" + slug(task.Title)
+}
+
+// branchOf is the branch a task's job works on: the local branch of a task handed
+// off from a chat, else the task's own.
+func (s *JobService) branchOf(ctx context.Context, task *models.Task) string {
+	if _, branch, err := s.tasks.Pin(ctx, task.ID); err == nil && branch != "" {
+		return branch
+	}
+	return branchFor(task)
 }
 
 // promptFor freezes what the agent is told: the task as it stands. The runner
@@ -151,7 +163,7 @@ func (s *JobService) Run(
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID: uuid.Nil, Kind: "", TaskID: taskID, TaskNumber: 0, Routine: "", RepoID: repo.ID,
 		Harness: "", Model: "",
-		Prompt: promptFor(task), Status: "", Branch: branchFor(task),
+		Prompt: promptFor(task), Status: "", Branch: s.branchOf(ctx, task),
 		SessionID: "", Outcome: "", ParentJobID: nil, PRURL: "", RunnerID: nil,
 		PRState: "", PRCI: "", PRReview: "", CreatedBy: actor.String(),
 		CreatedAt: time.Time{}, Limited: false, LimitResetsAt: nil,
@@ -228,6 +240,20 @@ func (s *JobService) Stop(
 	return job, nil
 }
 
+// CancelForTask ends the task's queued or running job without moving the task, for
+// a task that no longer needs it. A task with no active job is not an error.
+func (s *JobService) CancelForTask(ctx context.Context, taskID uuid.UUID) error {
+	job, err := s.jobs.CancelForTask(ctx, taskID)
+	if errors.Is(err, database.ErrResourceNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	s.revokeAccount(ctx, job.ID)
+	return nil
+}
+
 // PrepareClaim does the bookkeeping a claim starts with: it checks the harness and
 // model, marks lost jobs, records the runner's slots and picks up Ready tasks. A
 // runner polling for a job calls it once, then ClaimQueued on each poll.
@@ -294,6 +320,10 @@ func (s *JobService) ClaimQueued(
 	if err != nil {
 		return nil, err
 	}
+	localBranch, err := s.pinnedHere(ctx, job, runnerID)
+	if err != nil {
+		return nil, err
+	}
 	resume := ""
 	if job.ParentJobID != nil {
 		parent, parentErr := s.jobs.Get(ctx, *job.ParentJobID)
@@ -303,7 +333,7 @@ func (s *JobService) ClaimQueued(
 		resume = parent.SessionID
 	}
 	claimed := &ClaimedJob{Job: *job, Repo: *repo, MCPClientID: "", MCPClientSecret: "",
-		ResumeSessionID: resume, ChatID: uuid.Nil}
+		ResumeSessionID: resume, ChatID: uuid.Nil, LocalBranch: localBranch}
 	if s.accounts != nil {
 		if err = s.issueAccount(ctx, claimed, runnerID); err != nil {
 			return nil, err
@@ -311,6 +341,45 @@ func (s *JobService) ClaimQueued(
 	}
 	s.threadReply(ctx, job, ":hourglass_flowing_sand: The routine started.")
 	return claimed, nil
+}
+
+// pinnedHere says the job's task is pinned to this runner, whose chat clone may
+// hold the job's branch.
+func (s *JobService) pinnedHere(
+	ctx context.Context,
+	job *models.Job,
+	runnerID uuid.UUID,
+) (bool, error) {
+	if job.TaskID == uuid.Nil {
+		return false, nil
+	}
+	pinned, branch, err := s.tasks.Pin(ctx, job.TaskID)
+	if err != nil {
+		return false, err
+	}
+	return pinned == runnerID && branch == job.Branch, nil
+}
+
+// PinnedWait is how long a task's job may wait for the runner holding its branch
+// to come back before the task goes to Needs you.
+const PinnedWait = 10 * time.Minute
+
+// expirePinned parks the tasks whose queued job waits for a runner that is gone.
+func (s *JobService) expirePinned(ctx context.Context) error {
+	expired, err := s.jobs.ExpirePinned(ctx, s.now().Add(-PinnedWait))
+	if err != nil {
+		return err
+	}
+	var failures []error
+	for i := range expired {
+		body := "This task was handed off from a chat on a runner that has not been " +
+			"seen for " + PinnedWait.String() + ", so its job was cancelled. Its " +
+			"branch `" + expired[i].Branch + "` is only on that Mac: bring the " +
+			"runner back and move the task to Ready again."
+		failures = append(failures, s.finishTask(
+			ctx, expired[i].TaskID, systemAuthor, body, models.StatusNeedsYou))
+	}
+	return errors.Join(failures...)
 }
 
 // claimChat hands the runner a chat session pinned to it that no one has taken
@@ -343,7 +412,7 @@ func (s *JobService) claimChat(
 	// The account reads the session's task, when it has one.
 	job.TaskID = session.TaskID
 	claimed := &ClaimedJob{Job: *job, Repo: repo, MCPClientID: "", MCPClientSecret: "",
-		ResumeSessionID: "", ChatID: session.ID}
+		ResumeSessionID: "", ChatID: session.ID, LocalBranch: false}
 	if s.accounts != nil {
 		if err = s.issueAccount(ctx, claimed, runnerID); err != nil {
 			return nil, err
@@ -488,8 +557,9 @@ func isEnvFault(outcome string) bool {
 const maxLimitRequeues = 10
 
 // limitContinuation is a continuing job's prompt: its session has the rest.
-const limitContinuation = "The usage limit has lifted. Carry on where you stopped, " +
-	"and write the outcome when you are done."
+const limitContinuation = "The usage limit has lifted, or this task is continuing on " +
+	"another harness. Carry on where you stopped, and write the outcome when you " +
+	"are done."
 
 // requeueLimited queues a job that continues the limited one on the same branch,
 // resuming its session when it has one, so the task waits out the limit in the
@@ -653,7 +723,7 @@ func (s *JobService) ExpireLost(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	var failures []error
+	failures := []error{s.expirePinned(ctx)}
 	for i := range lost {
 		if lost[i].IsChat() {
 			// Best effort: a session that already stopped has nothing to close.
@@ -698,11 +768,9 @@ func (s *JobService) pickUp(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	// While Claude is limited a Claude job would only fail the same way, and each
-	// one would park its task in Needs you. The oldest Ready task waits.
-	if until, limitErr := s.jobs.ActiveLimit(ctx); limitErr == nil && until != nil {
-		return nil
-	}
+	// A Claude usage limit does not hold pickup: a Claude runner claims nothing
+	// while it holds (see JobsRepository.Claim), and an OpenCode runner runs the
+	// queued job.
 	approved := approvedTask(next)
 	if err = checkRenderable(approved.Title, approved.Body); err != nil {
 		return s.blockPickup(ctx, next.TaskID, err.Error())
@@ -722,7 +790,7 @@ func (s *JobService) pickUp(ctx context.Context) error {
 		Model:           "",
 		Prompt:          promptFor(approved),
 		Status:          "",
-		Branch:          branchFor(approved),
+		Branch:          s.branchOf(ctx, approved),
 		SessionID:       "",
 		Outcome:         "",
 		ParentJobID:     nil,
@@ -775,6 +843,7 @@ func approvedTask(c *models.PickupCandidate) *models.Task {
 		PickupApproved: true, PickupBlocked: "", MergeSHA: "", Deploy: "",
 		DeployReason: "",
 		Wait:         nil,
+		Signals:      nil,
 	}
 }
 

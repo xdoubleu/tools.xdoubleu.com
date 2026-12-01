@@ -20,6 +20,7 @@ static NSMenuItem *frLogin;
 static NSMenuItem *frJobs[FR_MAX_JOBS_CHOICES + 1];
 static NSMenuItem *frModeOff;
 static NSMenuItem *frModeClaude;
+static NSMenuItem *frModeOpenCode;
 static NSMenuItem *frPair;
 static NSMenu *frReposMenu;
 static NSMenuItem *frMCPSignIns[FR_MAX_MCP_SIGNINS];
@@ -152,8 +153,10 @@ void frBuildStatusItem(const void *icon, size_t iconLen, double iconSize) {
 		modeMenu.autoenablesItems = NO;
 		frModeOff = frMenuItem(@"Off", FRActionModeOff);
 		frModeClaude = frMenuItem(@"Claude", FRActionModeClaude);
+		frModeOpenCode = frMenuItem(@"OpenCode", FRActionModeOpenCode);
 		[modeMenu addItem:frModeOff];
 		[modeMenu addItem:frModeClaude];
+		[modeMenu addItem:frModeOpenCode];
 		mode.submenu = modeMenu;
 		[menu addItem:mode];
 
@@ -190,7 +193,7 @@ void frBuildStatusItem(const void *icon, size_t iconLen, double iconSize) {
 
 void frSetMenu(const char *header, const char *status, const char *beat,
                const char *update, bool stopped, bool loginOn, int maxJobs,
-               bool modeClaude, bool unpaired) {
+               bool modeClaude, bool modeOpenCode, bool unpaired) {
 	@autoreleasepool {
 		frHeader.title = frString(header);
 		frStatus.title = frString(status);
@@ -201,10 +204,12 @@ void frSetMenu(const char *header, const char *status, const char *beat,
 			frJobs[n].state =
 			    n == maxJobs ? NSControlStateValueOn : NSControlStateValueOff;
 		}
-		frModeOff.state =
-		    modeClaude ? NSControlStateValueOff : NSControlStateValueOn;
+		frModeOff.state = (!modeClaude && !modeOpenCode)
+		    ? NSControlStateValueOn : NSControlStateValueOff;
 		frModeClaude.state =
 		    modeClaude ? NSControlStateValueOn : NSControlStateValueOff;
+		frModeOpenCode.state =
+		    modeOpenCode ? NSControlStateValueOn : NSControlStateValueOff;
 		frPair.hidden = !unpaired;
 		frLogin.state = loginOn ? NSControlStateValueOn : NSControlStateValueOff;
 	}

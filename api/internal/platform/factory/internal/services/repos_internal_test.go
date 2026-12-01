@@ -21,6 +21,7 @@ func repoInput(mod func(*RepoInput)) RepoInput {
 		DefaultBranch:     "main",
 		TimeLimitMinutes:  60,
 		AutoPickup:        false,
+		RequireReview:     false,
 		SentryProject:     "",
 		RedPRLabel:        "",
 		RedPRBranchPrefix: "",

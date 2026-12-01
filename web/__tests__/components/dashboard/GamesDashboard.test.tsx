@@ -15,6 +15,7 @@ vi.mock('@/lib/games/steamRefresh', () => ({
 
 vi.mock('swr', () => ({ mutate: vi.fn() }))
 import { mutate } from 'swr'
+import { isGamesLibraryKey } from '@/lib/swrKeys'
 
 vi.mock('@/hooks/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
@@ -302,7 +303,7 @@ describe('GamesDashboard', () => {
     expect(mockRefresh).toHaveBeenCalled()
     const onSynced = mockUseSteamRefresh.mock.calls[0]![0]
     onSynced?.()
-    expect(mutate).toHaveBeenCalledWith('/games')
+    expect(mutate).toHaveBeenCalledWith(isGamesLibraryKey)
     expect(mutate).toHaveBeenCalledWith('/games/recent')
   })
 

@@ -33,6 +33,10 @@ const (
 	// frameRepoAttached says the board attached a repo to a chat that had none; its
 	// payload is {"repo_id": "...", "owner": "...", "name": "..."}.
 	frameRepoAttached = "repo_attached"
+	// frameHandOff says the person hands the chat off as a task: the runner commits
+	// what the closed chat left to its branch and keeps the worktree. It comes
+	// before the stopped frame.
+	frameHandOff = "handoff"
 )
 
 // ChatFrame is one message of a chat's runner socket. An event carries its seq; a

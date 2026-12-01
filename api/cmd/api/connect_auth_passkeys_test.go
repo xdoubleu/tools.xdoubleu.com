@@ -73,6 +73,8 @@ func TestPasskeyRPCs_RequireSignIn(t *testing.T) {
 	requireCode(t, err, connect.CodeUnauthenticated)
 	_, err = client.RemovePasskey(ctx, &authv1.RemovePasskeyRequest{})
 	requireCode(t, err, connect.CodeUnauthenticated)
+	_, err = client.RemovePassword(ctx, &authv1.RemovePasswordRequest{})
+	requireCode(t, err, connect.CodeUnauthenticated)
 }
 
 func TestPasskeyRPCs_BeginAndBadFinish(t *testing.T) {
@@ -119,6 +121,7 @@ func TestPasskeyRPCs_ListRenameRemove(t *testing.T) {
 	require.Len(t, list.Passkeys, 1)
 	assert.Equal(t, id, list.Passkeys[0].Id)
 	assert.NotEmpty(t, list.Passkeys[0].LastUsedAt)
+	assert.True(t, list.HasPassword)
 
 	_, err = client.RenamePasskey(ctx, &authv1.RenamePasskeyRequest{Id: id, Name: "New"})
 	require.NoError(t, err)
@@ -466,4 +469,36 @@ func TestSignUpRPCs_CreatePasswordlessAccount(t *testing.T) {
 	cookies := strings.Join(finishInfo.ResponseHeader().Values("Set-Cookie"), "\n")
 	assert.Contains(t, cookies, "accessToken=")
 	assert.Contains(t, cookies, "refreshToken=")
+}
+
+func TestPasskeyRPCs_RemovePasswordAndLastPasskey(t *testing.T) {
+	client := mfaClient(t)
+	token := freshTestUser(t)
+	userID := subjectOf(t, token)
+	ctx := withCookies(
+		context.Background(),
+		http.Cookie{Name: "accessToken", Value: token},
+	)
+
+	_, err := client.RemovePassword(ctx, &authv1.RemovePasswordRequest{})
+	requireCode(t, err, connect.CodeInvalidArgument)
+
+	id := uuid.NewString()
+	_, err = testApp.db.Exec(context.Background(), `
+		INSERT INTO auth.passkeys (id, user_id, credential_id, public_key,
+			attestation_type, aaguid, flags, name)
+		VALUES ($1, $2, $3, '\x00', 'none', '\x00', 69, 'Key')
+	`, id, userID, []byte(id))
+	require.NoError(t, err)
+
+	_, err = client.RemovePassword(ctx, &authv1.RemovePasswordRequest{})
+	require.NoError(t, err)
+	list, err := client.ListPasskeys(ctx, &authv1.ListPasskeysRequest{})
+	require.NoError(t, err)
+	assert.False(t, list.HasPassword)
+
+	_, err = client.RemovePassword(ctx, &authv1.RemovePasswordRequest{})
+	requireCode(t, err, connect.CodeInvalidArgument)
+	_, err = client.RemovePasskey(ctx, &authv1.RemovePasskeyRequest{Id: id})
+	requireCode(t, err, connect.CodeInvalidArgument)
 }

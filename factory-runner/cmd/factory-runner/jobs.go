@@ -57,7 +57,7 @@ func newJobRunner(
 	}
 	jobs := &runner.JobRunner{
 		NoCIGrace: 0,
-		OpenChat:  nil, DiscardChat: nil,
+		OpenChat:  nil, DiscardChat: nil, CommitChat: nil,
 		ChatOrder: cfg.ChatOrder,
 		API:       runner.NewClient(cfg.Server, Release),
 		Token:     token,
@@ -78,11 +78,13 @@ func newJobRunner(
 			runner.NixStorePreflight(box.NixStore),
 		),
 		StopVMs:       box.StopRuns,
+		SweepVMs:      box.Sweep,
 		Remount:       runner.NixRemounter{Dir: box.NixStore, Exec: exec}.Remount,
 		Paused:        a.holdClaims,
 		MaxJobs:       a.maxJobs,
 		Mode:          a.mode,
 		Harness:       runner.ClaudeCode{Provider: ""},
+		HarnessFor:    a.harness,
 		ClaudeToken:   storedSecret(a.secrets, runner.SecretClaude),
 		OpenRouterKey: storedSecret(a.secrets, runner.SecretOpenRouter),
 		AuthorEmail:   cfg.BotEmail,
@@ -94,23 +96,20 @@ func newJobRunner(
 		) (runner.ProxyListener, error) {
 			return newJobProxy(cfg, job, a.secrets, servers, log)
 		},
-		Activity:         a.activity,
-		DataDir:          dataDir,
-		DiskFree:         func() (uint64, error) { return diskFree(dataDir) },
-		Secrets:          []string{token},
-		GitHub:           runner.NewGitHubClient(),
-		LocalCI:          true,
-		ServerURL:        cfg.Server,
-		PublishRetry:     0,
-		CheckInEvery:     0,
-		Minute:           0,
-		EventsEvery:      0,
-		PollEvery:        0,
-		RunningPollEvery: 0,
-		MaxWatch:         0,
-		Sleep:            nil,
-		Now:              nil,
-		Log:              log,
+		Activity:     a.activity,
+		DataDir:      dataDir,
+		DiskFree:     func() (uint64, error) { return diskFree(dataDir) },
+		Secrets:      []string{token},
+		GitHub:       runner.NewGitHubClient(),
+		LocalCI:      true,
+		ServerURL:    cfg.Server,
+		PublishRetry: 0,
+		CheckInEvery: 0,
+		Minute:       0,
+		EventsEvery:  0,
+		Sleep:        nil,
+		Now:          nil,
+		Log:          log,
 	}
 	// Before a pull, which needs room, and on every retry of a failed one: a
 	// runner whose jobs are off still sweeps.
@@ -151,6 +150,19 @@ func (a *app) mode() string {
 		return runner.ModeOff
 	}
 	return cfg.EffectiveMode()
+}
+
+// harness is the harness jobs run on, read each time so `config mode` takes effect
+// without a restart: OpenCode on the configured OpenRouter model, else Claude Code.
+func (a *app) harness() runner.Harness {
+	cfg, _, err := a.loadConfig()
+	if err != nil {
+		return runner.ClaudeCode{Provider: ""}
+	}
+	if cfg.EffectiveMode() == runner.ModeOpenCode {
+		return runner.OpenCode{Model: cfg.FallbackModel, Provider: ""}
+	}
+	return runner.ClaudeCode{Provider: ""}
 }
 
 // maxJobs is how many jobs run at once, read each time so the menu bar's choice

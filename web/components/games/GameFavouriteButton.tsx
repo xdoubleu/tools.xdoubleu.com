@@ -3,7 +3,7 @@ import { mutate } from 'swr'
 import { useSetGameFavourite } from '@/hooks/useGames'
 import type { Game } from '@/lib/gen/games/v1/games_pb'
 import { ToggleIconButton } from '@/components/ui/toggle-icon-button'
-import { swrKeys } from '@/lib/swrKeys'
+import { isGamesLibraryKey, swrKeys } from '@/lib/swrKeys'
 
 interface GameFavouriteButtonProps {
   game: Game
@@ -26,7 +26,7 @@ export default function GameFavouriteButton({ game, className }: GameFavouriteBu
     try {
       await setGameFavourite(game.id, newFavourite)
       mutate(swrKeys.game(game.id))
-      mutate(swrKeys.games)
+      mutate(isGamesLibraryKey)
     } catch {
       setFavourite(prev)
     }

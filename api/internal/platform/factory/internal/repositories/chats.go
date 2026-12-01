@@ -26,7 +26,8 @@ const chatColumns = `id,
 	COALESCE(task_id, '00000000-0000-0000-0000-000000000000'), harness, runner_id,
 	COALESCE(job_id, '00000000-0000-0000-0000-000000000000'), state, branch, report,
 	last_seq, created_by, created_at, updated_at, stopped_at, last_message,
-	limit_next_harness, limit_resets_at`
+	limit_next_harness, limit_resets_at,
+	COALESCE(handoff_task_id, '00000000-0000-0000-0000-000000000000')`
 
 func scanChat(row rowScanner) (*models.ChatSession, error) {
 	var c models.ChatSession
@@ -34,6 +35,7 @@ func scanChat(row rowScanner) (*models.ChatSession, error) {
 		&c.ID, &c.RepoID, &c.TaskID, &c.Harness, &c.RunnerID, &c.JobID, &c.State,
 		&c.Branch, &c.Report, &c.LastSeq, &c.CreatedBy, &c.CreatedAt, &c.UpdatedAt,
 		&c.StoppedAt, &c.LastMessage, &c.NextHarness, &c.LimitResets,
+		&c.HandOffTaskID,
 	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
@@ -149,6 +151,39 @@ func (r *ChatsRepository) AttachRepo(
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 	return session, nil
+}
+
+// HandOff records the task a session is handed off to and appends the handoff
+// event the runner reads before the stop. A stopped or paused session is a
+// conflict.
+func (r *ChatsRepository) HandOff(
+	ctx context.Context,
+	id, taskID uuid.UUID,
+) (*models.ChatSession, error) {
+	//nolint:exhaustruct // default tx options
+	tx, err := r.db.BeginTx(ctx, pgx.TxOptions{})
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	c, err := scanChat(tx.QueryRow(ctx, `
+		UPDATE factory.chat_sessions SET handoff_task_id = $2, updated_at = now()
+		WHERE id = $1 AND state NOT IN ('stopped', 'paused')
+		RETURNING `+chatColumns, id, taskID))
+	if err != nil {
+		return nil, notFoundIsConflict(err)
+	}
+	if err = appendChatEvents(ctx, tx, id, []models.ChatEventInput{
+		{Kind: models.ChatEventHandOff, Payload: ""},
+	}, false); err != nil {
+		return nil, err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	c.LastSeq++
+	return c, nil
 }
 
 // Get returns one session.

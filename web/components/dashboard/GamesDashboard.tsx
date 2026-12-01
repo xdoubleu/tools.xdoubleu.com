@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { ErrorState, LoadingState } from '@/components/ui/states'
 import { useDashboardChartState } from '@/hooks/useDashboardChartState'
 import { withFrom } from '@/lib/origin'
-import { swrKeys } from '@/lib/swrKeys'
+import { isGamesLibraryKey, swrKeys } from '@/lib/swrKeys'
 import { formatDateTime } from '@/lib/dates'
 
 export default function GamesDashboard() {
@@ -27,7 +27,7 @@ export default function GamesDashboard() {
   const { data: recentData } = useRecentlyActiveGames()
 
   const onSynced = useCallback(() => {
-    void mutate(swrKeys.games)
+    void mutate(isGamesLibraryKey)
     void mutate(swrKeys.gamesRecent)
   }, [])
   const { isRefreshing, lastRefresh, refresh } = useSteamRefresh(onSynced)

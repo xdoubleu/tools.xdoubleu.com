@@ -182,6 +182,26 @@ func TestTheFilingRoutinesRunOnTheirSkillsNotTheServersText(t *testing.T) {
 	}
 }
 
+func TestTheFactoryRetroRoutineRunsTheSkillAndFilesNothing(t *testing.T) {
+	job := newRoutineJob()
+	job.Routine = "factory-retro"
+	job.Branch = "agent/routine-factory-retro"
+	env := newEnv(t, outcomeOnly("Aggregated 4 retro tasks, merged 1 duplicate."), job)
+
+	ran, err := env.runner.Next(context.Background())
+	require.NoError(t, err)
+	require.True(t, ran)
+
+	require.Len(t, env.api.done(), 1)
+	assert.True(t, env.api.done()[0].succeeded)
+	require.Len(t, env.sandbox.specs, 1)
+	prompt := env.sandbox.specs[0].Stdin
+	assert.Contains(t, prompt, "# Routine: factory-retro")
+	assert.Contains(t, prompt, ".agents/skills/factory-retro/SKILL.md")
+	assert.Contains(t, prompt, "File nothing")
+	assert.NotContains(t, prompt, "Delete everything", "the server's text is not used")
+}
+
 func TestTheRedPRRepairPromptCoversStuckPRs(t *testing.T) {
 	job := newRoutineJob()
 	job.Routine = "red-pr-repair"

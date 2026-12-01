@@ -3,7 +3,7 @@ import useSWR from 'swr'
 import { createServiceClient } from '@/lib/client'
 import { getApiUrl } from '@/lib/env'
 import { swrKeys } from '@/lib/swrKeys'
-import { GamesService } from '@/lib/gen/games/v1/games_pb'
+import { GamesService, PlayMode } from '@/lib/gen/games/v1/games_pb'
 import type {
   GetSteamResponse,
   GetSteamGameResponse,
@@ -14,9 +14,21 @@ import type {
   Integrations
 } from '@/lib/gen/games/v1/games_pb'
 
-export function useSteam() {
+/** The All/Solo/Co-op filter shared by the library, stats panel and distribution. */
+export type SteamMode = 'all' | 'solo' | 'co-op'
+
+const PLAY_MODE: Record<SteamMode, PlayMode> = {
+  all: PlayMode.ALL,
+  solo: PlayMode.SOLO,
+  'co-op': PlayMode.CO_OP
+}
+
+export function useSteam(mode: SteamMode = 'all') {
   const client = createServiceClient(GamesService)
-  return useSWR<GetSteamResponse, Error>(swrKeys.games, () => client.getSteam({}))
+  const key = mode === 'all' ? swrKeys.games : swrKeys.gamesByMode(mode)
+  return useSWR<GetSteamResponse, Error>(key, () =>
+    client.getSteam(mode === 'all' ? {} : { mode: PLAY_MODE[mode] })
+  )
 }
 
 export function useSteamGame(gameId: number) {
@@ -26,10 +38,10 @@ export function useSteamGame(gameId: number) {
   )
 }
 
-export function useSteamDistribution(bucket: number) {
+export function useSteamDistribution(bucket: number, mode: SteamMode = 'all') {
   const client = createServiceClient(GamesService)
-  return useSWR<GetSteamDistributionResponse, Error>(swrKeys.gamesDistribution(bucket), () =>
-    client.getSteamDistribution({ bucket })
+  return useSWR<GetSteamDistributionResponse, Error>(swrKeys.gamesDistribution(bucket, mode), () =>
+    client.getSteamDistribution(mode === 'all' ? { bucket } : { bucket, mode: PLAY_MODE[mode] })
   )
 }
 
@@ -55,6 +67,11 @@ export function useWishlist() {
 export function useSetGameFavourite() {
   const client = createServiceClient(GamesService)
   return (gameId: number, favourite: boolean) => client.setGameFavourite({ gameId, favourite })
+}
+
+export function useSetGameCoOp() {
+  const client = createServiceClient(GamesService)
+  return (gameId: number, coOp: boolean) => client.setGameCoOp({ gameId, coOp })
 }
 
 // Must be stable: SteamGameClient's poll interval depends on it.

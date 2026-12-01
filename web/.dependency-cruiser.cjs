@@ -10,6 +10,7 @@ const DOMAIN_HOOKS = {
   books: [
     'useBooks',
     'useBookSeries',
+    'useSeriesList',
     'useKoboGateway',
     'useOfflineBooks',
     'usePhysicalCopy',
@@ -24,6 +25,7 @@ const DOMAIN_HOOKS = {
   monitoring: ['useMonitoring'],
   movies: ['useMovies'],
   factory: ['useFactory', 'useChatSocket'],
+  polls: ['usePolls'],
   recipes: ['useRecipes'],
   shoppinglist: ['useShoppingList'],
   taste: ['useTaste', 'useTasteShows'],

@@ -45,6 +45,7 @@ type RepoInput struct {
 	DefaultBranch     string
 	TimeLimitMinutes  int
 	AutoPickup        bool
+	RequireReview     bool
 	SentryProject     string
 	RedPRLabel        string
 	RedPRBranchPrefix string
@@ -121,6 +122,7 @@ func repoFrom(id uuid.UUID, in RepoInput) models.Repo {
 		DefaultBranch:     in.DefaultBranch,
 		TimeLimitMinutes:  in.TimeLimitMinutes,
 		AutoPickup:        in.AutoPickup,
+		RequireReview:     in.RequireReview,
 		SentryProject:     in.SentryProject,
 		RedPRLabel:        in.RedPRLabel,
 		RedPRBranchPrefix: in.RedPRBranchPrefix,

@@ -68,16 +68,6 @@ describe('TaskCard', () => {
     expect(screen.getByText('2 comments')).toBeInTheDocument()
   })
 
-  it('offers Close epic only when the board says the epic can be closed', () => {
-    const onCloseEpic = vi.fn()
-    const { rerender } = render(<TaskCard {...props} />)
-    expect(screen.queryByRole('button', { name: 'Close epic' })).not.toBeInTheDocument()
-
-    rerender(<TaskCard {...props} onCloseEpic={onCloseEpic} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Close epic' }))
-    expect(onCloseEpic).toHaveBeenCalledTimes(1)
-  })
-
   it('shows where the pull request stands, only when there is one', () => {
     const { rerender } = render(<TaskCard {...props} />)
     expect(screen.queryByTestId('pr-badge')).not.toBeInTheDocument()
@@ -213,5 +203,10 @@ describe('TaskCard', () => {
     rerender(<TaskCard {...props} repo={create(RepoSchema, { owner: 'octo', name: 'cat' })} />)
     expect(screen.getByText('octo/cat')).toBeInTheDocument()
     expect(screen.getByTestId('task-id').parentElement).toHaveTextContent('t-1 · octo/cat')
+  })
+
+  it('shows what a Waiting task waits on', () => {
+    render(<TaskCard {...props} waitLabel="T-935 · in progress" />)
+    expect(screen.getByTestId('wait-chip')).toHaveTextContent('T-935 · in progress')
   })
 })

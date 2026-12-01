@@ -120,7 +120,10 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 	`Your work continues until its pull request merges: the ` +
 	`runner opens the pull request, and when a gate, the push or CI fails it ` +
 	`resumes this session with what failed. Fix it, commit, and write the ` +
-	`outcome again. If the task depends on other tasks that are not done yet, ` +
+	`outcome again. To update the branch from the base, merge origin/<base>; ` +
+	`never rebase or rewrite commits (the runner checks the branch still ` +
+	`contains the commit the job began at). ` +
+	`If the task depends on other tasks that are not done yet, ` +
 	`add one line "Waiting-on: T-6, T-8" naming them and nothing else: the ` +
 	`task moves to Waiting on them and no sandbox task is filed. A blocker that ` +
 	`is not the sandbox (an upstream release not yet tagged, work another ` +
@@ -199,9 +202,12 @@ type JobRunner struct {
 	Git     *Git
 	Sandbox Sandbox
 	Harness Harness
-	// Mode reports this Mac's config mode (ModeClaude or ModeOff); nil means
-	// ModeClaude. The job's own harness and model are ignored.
+	// Mode reports this Mac's config mode (ModeClaude, ModeOpenCode or ModeOff);
+	// nil means ModeClaude. The job's own harness and model are ignored.
 	Mode func() string
+	// HarnessFor, when set, chooses the harness at each claim from the config, so
+	// switching modes needs no restart; nil uses Harness.
+	HarnessFor func() Harness
 	// Paused, when it reports true, stops the loop claiming new jobs.
 	Paused func() bool
 	// MaxJobs is how many jobs run at once, read at each claim; nil or below 1
@@ -229,6 +235,9 @@ type JobRunner struct {
 	// DiscardChat removes a closed chat's worktree; nil means wardcase's. Tests
 	// replace it.
 	DiscardChat func(ctx context.Context, path string) error
+	// CommitChat commits a handed-off chat's leftovers to its branch and returns the
+	// head; nil means wardcase's. Tests replace it.
+	CommitChat func(ctx context.Context, path, message string) (string, error)
 	// ChatOrder is the harnesses a chat may move to at a usage limit, in turn.
 	ChatOrder []string
 	// Activity, when set, holds the Mac awake and blocks self-update while a job runs.
@@ -263,15 +272,8 @@ type JobRunner struct {
 	Minute       time.Duration
 	// EventsEvery is how often the job's log is forwarded; zero means EventsEvery.
 	EventsEvery time.Duration
-	// PollEvery is how often a job's open pull request is read, and MaxWatch how
-	// long it may stay unmerged before the job gives up; zero means PollEvery
-	// (a minute) and MaxWatch (six hours).
-	PollEvery time.Duration
-	// RunningPollEvery is the read interval while checks run; zero means 20s.
-	RunningPollEvery time.Duration
-	MaxWatch         time.Duration
 	// NoCIGrace is how long a pull request head may have no check runs before the
-	// repo counts as having no CI and the job stops watching; zero means 5 minutes.
+	// repo counts as having no CI; zero means 5 minutes.
 	NoCIGrace time.Duration
 	// Preflight runs before each claim and reports whether the environment can run
 	// a job (the Nix store readable); nil skips it. A failure opens the breaker
@@ -280,6 +282,12 @@ type JobRunner struct {
 	// StopVMs stops the VMs of the given running jobs and names those it could
 	// not; nil stops none.
 	StopVMs func(ctx context.Context, jobs []string) []string
+	// SweepVMs removes wardcase-* containers and networks no running job owns,
+	// before the first claim and before each later one, naming what it removed;
+	// nil sweeps none. A crashed runner or a job whose loop ended without its
+	// network removed otherwise leaves them behind, each holding host
+	// descriptors and a vmnet subnet the next claim needs.
+	SweepVMs func(ctx context.Context) []string
 	// Remount re-attaches the Nix store volume when its preflight fails and no job
 	// runs; nil never does.
 	Remount func(ctx context.Context) error
@@ -325,14 +333,9 @@ func (r *JobRunner) RunningJobs() []string {
 	return ids
 }
 
-// LimitUntil is when the usage limit holding claims lifts; zero when none does.
-func (r *JobRunner) LimitUntil() time.Time {
-	n := r.limitUntil.Load()
-	if n == 0 {
-		return time.Time{}
-	}
-	return time.Unix(0, n)
-}
+// LimitUntil is when a Claude usage limit holding claims lifts; zero when none
+// does or the Mac runs OpenCode.
+func (r *JobRunner) LimitUntil() time.Time { return r.usageLimit() }
 
 // MaxJobsNow is how many jobs may run at once.
 func (r *JobRunner) MaxJobsNow() int { return r.maxJobs() }
@@ -365,7 +368,8 @@ func failed(outcome string) result {
 		succeeded: false, outcome: outcome, session: "", prURL: "",
 		limited: false, resetsAt: time.Time{}, blocked: "", waitingOn: nil,
 		finishedHarness: "", finishedModel: "",
-		failure: "", retry: false, head: "", cause: "", times: nil, total: 0,
+		failure: "", retry: false, head: "", review: false, cause: "",
+		times: nil, total: 0,
 	}
 }
 
@@ -406,6 +410,9 @@ type result struct {
 	failure string
 	retry   bool
 	head    string
+	// review keeps the pull request from being armed for auto-merge: the attempt
+	// that produced it exited non-zero.
+	review bool
 	// cause says which stage failed a retryable attempt: gate, push or ci.
 	cause string
 	// times and total are the job's phase times, set when its loop ends.
@@ -433,9 +440,22 @@ func (r *JobRunner) holdClaims(t time.Time) {
 	}
 }
 
+// usageLimit is when a Claude usage limit holds this runner's claims; zero in
+// OpenCode mode, whose jobs do not meet Claude's limit.
+func (r *JobRunner) usageLimit() time.Time {
+	if _, ok := r.harnessFor(nil).(OpenCode); ok {
+		return time.Time{}
+	}
+	n := r.limitUntil.Load()
+	if n == 0 {
+		return time.Time{}
+	}
+	return time.Unix(0, n)
+}
+
 // claimsHeld says whether a usage limit or a runner fault still holds back new claims.
 func (r *JobRunner) claimsHeld(now time.Time) bool {
-	return now.UnixNano() < max(r.limitUntil.Load(), r.faultUntil.Load())
+	return now.Before(r.usageLimit()) || now.UnixNano() < r.faultUntil.Load()
 }
 
 // holdFault stops new claims until t because the VM could not start, which
@@ -485,6 +505,9 @@ func (r *JobRunner) loop(ctx context.Context, clk clock) error {
 	r.CleanSessions(ctx)
 	r.CleanJobs(ctx)
 	r.CleanChats(ctx)
+	// A boot-time sweep covers a crash or a self-update restart, which may have
+	// left a job VM and its network behind.
+	r.sweepVMs(ctx)
 	swept := clk.now()
 	var (
 		wg      sync.WaitGroup
@@ -634,6 +657,9 @@ func (r *JobRunner) check(job *ClaimedJob) error {
 // ModeClaude is the config mode that runs every job on Claude Code.
 const ModeClaude = "claude"
 
+// ModeOpenCode is the config mode that runs every job on OpenCode, on OpenRouter.
+const ModeOpenCode = "opencode"
+
 // ModeOff is the config mode that claims nothing.
 const ModeOff = "off"
 
@@ -641,14 +667,15 @@ const ModeOff = "off"
 const openCodeSessionPrefix = "ses_"
 
 // checkHarness applies this Mac's choice, whatever harness and model the job
-// carries: nothing runs when it is off, and a Reply resumes only a session of the
-// harness this Mac runs.
+// carries: nothing runs when it is off. A session of the other harness is dropped
+// rather than refused: a task a usage limit requeued continues from its branch and
+// the clone the limit kept, on a fresh session of the harness this Mac runs.
 func (r *JobRunner) checkHarness(job *ClaimedJob) error {
-	if r.Mode != nil && r.Mode() != ModeClaude {
+	if r.Mode != nil && r.Mode() == ModeOff {
 		return fmt.Errorf("%w: this Mac's mode is off", ErrRefused)
 	}
 	mine := HarnessClaudeCode
-	if oc, ok := r.Harness.(OpenCode); ok {
+	if oc, ok := r.harnessFor(job).(OpenCode); ok {
 		mine = HarnessOpenCode
 		if !validModel(oc.Model) {
 			return fmt.Errorf("%w: invalid model", ErrRefused)
@@ -662,8 +689,9 @@ func (r *JobRunner) checkHarness(job *ClaimedJob) error {
 		session = HarnessOpenCode
 	}
 	if session != mine {
-		return fmt.Errorf("%w: the session was started on %s, but this Mac runs %s",
-			ErrRefused, session, mine)
+		r.Log.Info("the job's session is another harness's; continuing on its branch",
+			"job", job.ID, "session", session, "harness", mine)
+		job.ResumeSessionID = ""
 	}
 	return nil
 }
@@ -675,11 +703,17 @@ func (r *JobRunner) claimJob(ctx context.Context, limit int) (*ClaimedJob, error
 	if err := r.checkCredential(); err != nil {
 		return nil, err
 	}
+	// A leaked VM holds descriptors and a vmnet subnet, which would fail the
+	// preflight and the next VM start: clear it before asking for work.
+	r.sweepVMs(ctx)
 	// A dead mount would use up the task: claim nothing until the preflight passes.
 	if !r.envReady(ctx) {
 		return nil, nil //nolint:nilnil // holding is not an error
 	}
-	if oc, ok := r.Harness.(OpenCode); ok {
+	if oc, ok := r.harnessFor(nil).(OpenCode); ok {
+		if !validModel(oc.Model) {
+			return nil, errors.New("mode opencode needs a fallback-model first")
+		}
 		return r.API.ClaimJob(ctx, r.Token, limit, HarnessOpenCode, oc.Model)
 	}
 	return r.API.ClaimJob(ctx, r.Token, limit, HarnessClaudeCode, "")
@@ -687,7 +721,7 @@ func (r *JobRunner) claimJob(ctx context.Context, limit int) (*ClaimedJob, error
 
 // checkCredential reports an error when the harness's stored credential is missing.
 func (r *JobRunner) checkCredential() error {
-	if _, ok := r.Harness.(OpenCode); ok {
+	if _, ok := r.harnessFor(nil).(OpenCode); ok {
 		if r.OpenRouterKey == nil {
 			return nil
 		}
@@ -705,8 +739,23 @@ func (r *JobRunner) checkCredential() error {
 	return nil
 }
 
-// harnessFor is the harness a job runs on: this Mac's, not the job's.
+// sweepVMs removes wardcase VMs and networks no running job owns. A failure is
+// logged, never a job failure: the next claim sweeps again.
+func (r *JobRunner) sweepVMs(ctx context.Context) {
+	if r.SweepVMs == nil {
+		return
+	}
+	if removed := r.SweepVMs(ctx); len(removed) > 0 {
+		r.Log.Info("removed leftover job VMs", "names", removed)
+	}
+}
+
+// harnessFor is the harness a job runs on: this Mac's, not the job's. HarnessFor
+// is read per call, so a mode change applies to the next claim.
 func (r *JobRunner) harnessFor(*ClaimedJob) Harness {
+	if r.HarnessFor != nil {
+		return r.HarnessFor()
+	}
 	return r.Harness
 }
 
@@ -960,9 +1009,10 @@ func (r *JobRunner) invocation(
 }
 
 // prepareClone makes the job's clone: the task's existing branch when it was
-// pushed, else the work an earlier job left in a clone on this Mac, else a new
-// branch off the base. It also returns the commit an existing branch began at ("" for
-// a new one or a taken-over clone), where the host's checks start.
+// pushed, else a handed-off chat's branch on this Mac, else the work an earlier job
+// left in a clone on this Mac, else a new branch off the base. It also returns the
+// commit an existing branch began at ("" for a new one or a taken-over clone),
+// where the host's checks start.
 func (r *JobRunner) prepareClone(
 	ctx context.Context,
 	job *ClaimedJob,
@@ -981,6 +1031,15 @@ func (r *JobRunner) prepareClone(
 	}
 	if found {
 		return tip, nil
+	}
+	if job.LocalBranch {
+		local, localErr := r.cloneLocal(ctx, job, cloneDir)
+		if localErr != nil {
+			return "", fmt.Errorf("continue the chat's branch %s: %w", job.Branch, localErr)
+		}
+		if local {
+			return "", nil
+		}
 	}
 	if r.takeStranded(job, cloneDir, kept) == nil {
 		dirs.note, dirs.taken = noteFromMac, true
@@ -1081,7 +1140,7 @@ func (r *JobRunner) publishable(
 		res.failure, res.retry, res.cause = why, true, "gate"
 		return res
 	}
-	prURL, why, final := r.publish(ctx, job, reviewed, text)
+	prURL, why, final := r.publish(ctx, job, reviewed, text, res.review)
 	if why != "" {
 		// The agent's work is fine, so the job still succeeded; the task just goes
 		// to Needs you with the branch on the Mac, and the reason ahead of the text.
@@ -1095,12 +1154,14 @@ func (r *JobRunner) publishable(
 
 // publish pushes the reviewed branch and opens its pull request. It returns the
 // pull request's address, or why that didn't happen: no secret is ever in it.
-// final says another attempt cannot change that.
+// final says another attempt cannot change that. review opens the pull request
+// without auto-merge, whatever the repo wants.
 func (r *JobRunner) publish(
 	ctx context.Context,
 	job *ClaimedJob,
 	reviewed *Reviewed,
 	text string,
+	review bool,
 ) (string, string, bool) {
 	ctx, cancel := context.WithTimeout(ctx, publishTimeout)
 	defer cancel()
@@ -1126,6 +1187,7 @@ func (r *JobRunner) publish(
 	prURL, err := r.openPullRequest(ctx, token, PullRequest{
 		Owner: job.RepoOwner, Repo: job.RepoName, Head: job.Branch,
 		Base: job.DefaultBranch, Title: title, Body: body,
+		NoAutoMerge: job.RequireReview || review,
 	})
 	if err != nil {
 		r.Log.Warn("pull request failed", "job", job.ID, "error", scrub(err.Error(), token))

@@ -108,7 +108,7 @@ func (r *JobRunner) publishSandboxFix(
 		Owner: job.RepoOwner, Repo: job.RepoName, Head: name, Base: job.DefaultBranch,
 		Title: "Sandbox: " + strings.ReplaceAll(
 			strings.TrimPrefix(name, "agent/sandbox-"), "-", " "),
-		Body: body,
+		Body: body, NoAutoMerge: false,
 	})
 	if err != nil {
 		r.Log.Warn("sandbox fix pull request failed", "job", job.ID,

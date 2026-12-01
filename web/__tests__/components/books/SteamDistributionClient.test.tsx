@@ -1,6 +1,20 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 
 const mockSetGameFavourite = vi.fn().mockResolvedValue({})
+const mockReplace = vi.fn()
+let mockMode: string | null = null
+
+vi.mock('@/hooks/navigation', () => ({
+  useRouter: () => ({ replace: mockReplace }),
+  useSearchParams: () => {
+    const params = new URLSearchParams()
+    if (mockMode) params.set('mode', mockMode)
+    return params
+  },
+  useCurrentHref: () => '/games/distribution/8',
+  usePathname: () => '/games/distribution/8',
+  useRouteParams: () => ({ bucket: '8' })
+}))
 
 vi.mock('@/hooks/useGames', () => ({
   useSteamDistribution: vi.fn(),
@@ -29,6 +43,7 @@ const mockResponse = create(GetSteamDistributionResponseSchema, {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mockMode = null
 })
 
 describe('SteamDistributionClient', () => {
@@ -94,5 +109,57 @@ describe('SteamDistributionClient', () => {
     render(<SteamDistributionClient bucket="8" />)
     const link = screen.getByText('Hollow Knight').closest('a')
     expect(link).toHaveAttribute('href', '/games/42?bucket=8&label=80-89%25')
+  })
+
+  it('refetches with the mode from the URL', () => {
+    mockMode = 'co-op'
+    // @ts-expect-error -- mock returns partial SWRResponse for test purposes
+    vi.mocked(useSteamDistribution).mockReturnValue({
+      data: mockResponse,
+      isLoading: false,
+      error: undefined
+    })
+
+    render(<SteamDistributionClient bucket="8" />)
+    expect(vi.mocked(useSteamDistribution)).toHaveBeenCalledWith(8, 'co-op')
+    expect(screen.getByRole('tab', { name: 'Co-op' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('writes the chosen mode to the URL, dropping it for all', () => {
+    // @ts-expect-error -- mock returns partial SWRResponse for test purposes
+    vi.mocked(useSteamDistribution).mockReturnValue({
+      data: mockResponse,
+      isLoading: false,
+      error: undefined
+    })
+
+    const { unmount } = render(<SteamDistributionClient bucket="8" />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Solo' }))
+    expect(mockReplace).toHaveBeenCalledWith('/games/distribution/8?mode=solo')
+    unmount()
+
+    mockMode = 'co-op'
+    render(<SteamDistributionClient bucket="8" />)
+    fireEvent.click(screen.getByRole('tab', { name: 'All' }))
+    expect(mockReplace).toHaveBeenLastCalledWith('/games/distribution/8')
+  })
+
+  it('preserves the mode in breadcrumb and game links', () => {
+    mockMode = 'co-op'
+    // @ts-expect-error -- mock returns partial SWRResponse for test purposes
+    vi.mocked(useSteamDistribution).mockReturnValue({
+      data: mockResponse,
+      isLoading: false,
+      error: undefined
+    })
+
+    render(<SteamDistributionClient bucket="8" />)
+    const crumbs = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
+    expect(crumbs.getByRole('link', { name: 'Games' })).toHaveAttribute(
+      'href',
+      '/games/library?mode=co-op'
+    )
+    const link = screen.getByText('Hollow Knight').closest('a')
+    expect(link).toHaveAttribute('href', '/games/42?bucket=8&label=80-89%25&mode=co-op')
   })
 })

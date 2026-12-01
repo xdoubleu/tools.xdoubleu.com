@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/url"
 	"strings"
 	"time"
@@ -52,6 +53,42 @@ func (s *BookService) GetBookCover(
 	}
 
 	return s.presignCover(ctx, coverKey)
+}
+
+// CoverImage is a cached cover's bytes.
+type CoverImage struct {
+	Data        []byte
+	ContentType string
+}
+
+// ReadBookCover is GetBookCover returning the image itself, so the API can
+// serve it under a stable URL instead of a per-signing presigned one.
+func (s *BookService) ReadBookCover(
+	ctx context.Context,
+	bookID uuid.UUID,
+) (*CoverImage, error) {
+	cached, err := s.EnsureCoverCached(ctx, bookID)
+	if err != nil {
+		if errors.Is(err, ctx.Err()) {
+			return nil, fmt.Errorf("cache cover: %w", err)
+		}
+		return nil, ErrCoverNotFound
+	}
+	if !cached {
+		return nil, ErrCoverNotFound
+	}
+
+	body, err := s.objectStore.Get(ctx, bookCoverKey(bookID))
+	if err != nil {
+		return nil, fmt.Errorf("get cover: %w", err)
+	}
+	defer body.Close()
+
+	data, err := io.ReadAll(io.LimitReader(body, maxCoverBytes))
+	if err != nil {
+		return nil, fmt.Errorf("read cover: %w", err)
+	}
+	return &CoverImage{Data: data, ContentType: sniff.ContentType(data)}, nil
 }
 
 func (s *BookService) presignCover(

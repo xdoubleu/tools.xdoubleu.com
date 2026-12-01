@@ -13,6 +13,9 @@ func NewTestConfig() config.Config {
 	cfg.Throttle = false
 	// Disable the auth cache so role/access changes are seen immediately.
 	cfg.AuthCacheTTL = 0
+	// A job sandbox exports a placeholder OPENROUTER_API_KEY, which would make
+	// the taste "without key" tests non-hermetic; callers set a key explicitly.
+	cfg.OpenRouterAPIKey = ""
 	if cfg.JWTSecret == "" {
 		cfg.JWTSecret = "test-jwt-secret-test-jwt-secret"
 	}

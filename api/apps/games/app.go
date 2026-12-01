@@ -29,8 +29,10 @@ type Games struct {
 	services     *services.Services
 	repositories *repositories.Repositories
 	// store finds recommended games; tests swap in a fake via TestSeeds.
-	store    steam.StoreSearcher
-	jobQueue *jobqueue.JobQueue
+	store steam.StoreSearcher
+	// storeItems resolves a store-search hit's hashed assets; nil without a key.
+	storeItems steam.WishlistClient
+	jobQueue   *jobqueue.JobQueue
 }
 
 func New(
@@ -50,7 +52,14 @@ func New(
 		return steam.New(logger, apiKey)
 	}
 
-	return NewInner(ctx, authService, logger, cfg, db, steamFactory)
+	a := NewInner(ctx, authService, logger, cfg, db, steamFactory)
+	// Only the production path resolves hashed asset URLs; tests inject a fake.
+	if cfg.SteamAPIKey != "" {
+		if wc, ok := steamFactory(cfg.SteamAPIKey).(steam.WishlistClient); ok {
+			a.storeItems = wc
+		}
+	}
+	return a
 }
 
 func NewInner(

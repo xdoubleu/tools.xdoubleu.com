@@ -240,10 +240,10 @@ func (r *JobRunner) checkChat(job *ClaimedJob) error {
 	if !jobIDPattern.MatchString(job.ID) || !jobIDPattern.MatchString(job.ChatID) {
 		return fmt.Errorf("%w: invalid chat id", ErrRefused)
 	}
-	if r.Mode != nil && r.Mode() != ModeClaude {
+	if r.Mode != nil && r.Mode() == ModeOff {
 		return fmt.Errorf("%w: this Mac's mode is off", ErrRefused)
 	}
-	if _, ok := r.Harness.(OpenCode); !ok {
+	if _, ok := r.harnessFor(job).(OpenCode); !ok {
 		return fmt.Errorf("%w: this Mac runs Claude Code, which has no chat mode", ErrRefused)
 	}
 	if job.RepoOwner == "" && job.RepoName == "" {
@@ -308,7 +308,7 @@ func (r *JobRunner) runChat(ctx context.Context, job *ClaimedJob) {
 	b := &chatBridge{
 		r: r, api: api, job: job, redactions: redactions(secrets),
 		sleep: r.sleeper(), sess: nil, mu: sync.Mutex{}, pending: nil,
-		flushMu: sync.Mutex{}, worktree: "",
+		flushMu: sync.Mutex{}, worktree: "", handOff: false,
 		// A paused chat that never got a repo still needs its clone.
 		attached: job.RepoOwner != "" && (kept == nil || kept.Branch != ""),
 	}
@@ -343,8 +343,9 @@ func (r *JobRunner) openChat(
 	job *ClaimedJob,
 	onEvent func(kind, payload string),
 ) (ChatSession, error) {
+	harness := r.harnessFor(job)
 	spec := ChatSpec{
-		Job: job, Token: "", Model: "", MCP: nil, Order: chatOrder(r.Harness, r.ChatOrder),
+		Job: job, Token: "", Model: "", MCP: nil, Order: chatOrder(harness, r.ChatOrder),
 		Instructions: chatInstructions, NoRepo: job.RepoOwner == "", OnEvent: onEvent,
 		Reopen: r.loadPaused(job.ChatID),
 	}
@@ -354,7 +355,7 @@ func (r *JobRunner) openChat(
 	if spec.NoRepo {
 		spec.Instructions += boardOnlyInstructions
 	}
-	if oc, ok := r.Harness.(OpenCode); ok {
+	if oc, ok := harness.(OpenCode); ok {
 		spec.Model = oc.Model
 	}
 	// The token is the host's: wardcase clones with it and it never enters the VM.
@@ -399,6 +400,9 @@ type chatBridge struct {
 	worktree string
 	// attached is whether the chat has its repo; only the work goroutine moves it.
 	attached bool
+	// handOff is whether the person handed the chat off as a task; only run's
+	// loop sets it, before finish reads it.
+	handOff bool
 }
 
 // onEvent queues one harness event for the server.
@@ -468,6 +472,8 @@ loop:
 		case f := <-inbox:
 			idle.reset()
 			switch f.Kind {
+			case frameHandOff:
+				b.handOff = true
 			case frameStopped:
 				break loop
 			case frameMessage, frameAnswer:
@@ -541,7 +547,28 @@ func (b *chatBridge) finish(
 	defer cancelClose()
 	left := b.sess.Close(closeCtx)
 	b.worktree = left.Path
-	return chatReport(left, why), false
+	report := chatReport(left, why)
+	if b.handOff && left.Path != "" {
+		report += " " + b.commitLeft(closeCtx, left)
+	}
+	return report, false
+}
+
+// commitLeft commits what a handed-off chat left to its branch, which stays on
+// this Mac, and says what came of it.
+func (b *chatBridge) commitLeft(ctx context.Context, left ChatLeft) string {
+	commit := b.r.CommitChat
+	if commit == nil {
+		commit = b.r.commitWardcase
+	}
+	sha, err := commit(ctx, left.Path, "Chat hand-off on "+left.Branch)
+	if err != nil {
+		b.r.Log.Warn("could not commit the handed-off chat",
+			"chat", b.job.ChatID, "error", err)
+		return "Handed off, but the changes could not be committed: " + err.Error() + "."
+	}
+	return fmt.Sprintf("Handed off: committed to branch %s at %s, not pushed.",
+		left.Branch, sha)
 }
 
 // pause keeps an idle chat's worktree and tells the server it is paused, which

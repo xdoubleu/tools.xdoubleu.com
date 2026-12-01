@@ -34,6 +34,7 @@ vi.mock('@/components/dashboard/DashboardShareButton', () => {
   }
 })
 
+vi.mock('@/hooks/useSeriesList', () => ({ useSeriesList: () => ({ data: undefined }) }))
 vi.mock('swr', () => ({ mutate: vi.fn() }))
 vi.mock('@/hooks/usePhysicalCopy', () => ({
   usePhysicalCopy: () => ({ data: undefined }),

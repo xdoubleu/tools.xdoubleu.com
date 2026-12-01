@@ -267,7 +267,8 @@ func TestSetupInstallsNodeModulesForEachLockfileThatLacksThem(t *testing.T) {
 	require.NoError(t, os.Mkdir(filepath.Join(clone, "done", "node_modules"), 0o755))
 	require.NoError(t, os.WriteFile(
 		filepath.Join(clone, "done", "node_modules", "x"), nil, 0o600))
-	npm := "#!/bin/sh\npwd >> \"$CALLS\"\n[ \"$(basename \"$PWD\")\" != web ]\n"
+	npm := "#!/bin/sh\npwd >> \"$CALLS\"\n" +
+		"[ \"$(basename \"$PWD\")\" != web ] || { echo 'E400 registry blip' >&2; exit 1; }\n"
 	require.NoError(t, os.WriteFile(filepath.Join(bin, "npm"), []byte(npm), 0o700))
 	calls := filepath.Join(t.TempDir(), "calls")
 
@@ -281,8 +282,10 @@ func TestSetupInstallsNodeModulesForEachLockfileThatLacksThem(t *testing.T) {
 	require.NoError(t, err)
 	root, err := filepath.EvalSymlinks(clone)
 	require.NoError(t, err)
-	assert.Equal(t, root+"\n"+filepath.Join(root, "web")+"\n", string(got))
-	assert.Contains(t, string(out), "npm ci failed in web")
+	web := filepath.Join(root, "web")
+	assert.Equal(t, root+"\n"+web+"\n"+web+"\n", string(got), "web is retried once")
+	assert.Contains(t, string(out), "npm ci failed twice in web")
+	assert.Contains(t, string(out), "E400 registry blip")
 }
 
 func TestTheJobsExitCodeIsReturnedAndTheVMStillCleanedUp(t *testing.T) {
@@ -499,6 +502,78 @@ func TestStopRunsStopsEachRunsVMAndNamesTheFailures(t *testing.T) {
 	assert.Equal(t, []string{"wardcase-bad"}, failed)
 }
 
+func TestSweepRemovesWardcaseContainersAndNetworksNoSessionOwns(t *testing.T) {
+	exec := newExecScript(func(argv []string) (int, string, error) {
+		switch {
+		case argv[0] == "netstat":
+			return 0, hostRoutes, nil
+		case len(argv) > 1 && argv[1] == "ls":
+			return 0, `[{"configuration":{"name":"wardcase-aaaaaaaa"}},` +
+				`{"configuration":{"name":"other-thing"}}]`, nil
+		case len(argv) > 2 && argv[1] == "network" && argv[2] == "list":
+			return 0, `[{"configuration":{"name":"wardcase-aaaaaaaa"}},` +
+				`{"configuration":{"name":"wardcase-bbbbbbbb"}},` +
+				`{"name":"default"}]`, nil
+		}
+		return 0, "", nil
+	})
+	box := sandboxWith(t, exec)
+
+	removed := box.Sweep(context.Background())
+
+	assert.ElementsMatch(t, []string{"wardcase-aaaaaaaa", "wardcase-bbbbbbbb"}, removed)
+	for _, want := range [][]string{
+		{"container", "kill", "wardcase-aaaaaaaa"},
+		{"container", "delete", "--force", "wardcase-aaaaaaaa"},
+		{"container", "network", "delete", "wardcase-aaaaaaaa"},
+		{"container", "network", "delete", "wardcase-bbbbbbbb"},
+	} {
+		assert.Contains(t, exec.calls, want)
+	}
+	for _, c := range exec.calls {
+		assert.NotContains(t, strings.Join(c, " "), "other-thing")
+		assert.NotContains(t, strings.Join(c, " "), "default")
+	}
+}
+
+func TestSweepSparesAVMsSessionThatIsStillOpen(t *testing.T) {
+	exec := newExecScript(func(argv []string) (int, string, error) {
+		switch {
+		case argv[0] == "netstat":
+			return 0, hostRoutes, nil
+		case len(argv) > 1 && argv[1] == "ls":
+			return 0, `[{"configuration":{"name":"wardcase-0a1b2c3d4e5f"}}]`, nil
+		case len(argv) > 2 && argv[1] == "network" && argv[2] == "list":
+			return 0, `[{"configuration":{"name":"wardcase-0a1b2c3d4e5f"}}]`, nil
+		}
+		return 0, "", nil
+	})
+	box := sandboxWith(t, exec)
+	session, err := box.Open(context.Background(), spec(t, io.Discard))
+	require.NoError(t, err)
+
+	assert.Empty(t, box.Sweep(context.Background()), "a running job's VM is kept")
+
+	session.Close()
+	assert.Equal(t, []string{"wardcase-0a1b2c3d4e5f"},
+		box.Sweep(context.Background()), "once closed it is swept")
+}
+
+func TestSweepReadsANetworkTableWhenJSONIsNotSupported(t *testing.T) {
+	exec := newExecScript(func(argv []string) (int, string, error) {
+		switch {
+		case len(argv) > 1 && argv[1] == "ls":
+			return 1, "unknown flag: --format", nil
+		case len(argv) > 2 && argv[1] == "network" && argv[2] == "list":
+			return 0, "NAME MODE\nwardcase-cccccccc nat\ndefault nat\n", nil
+		}
+		return 0, "", nil
+	})
+	box := sandboxWith(t, exec)
+
+	assert.Equal(t, []string{"wardcase-cccccccc"}, box.Sweep(context.Background()))
+}
+
 func TestBuildOutputDirsOfEachNPMProjectAreVMLocalTmpfs(t *testing.T) {
 	clone := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(clone, "web"), 0o755))
@@ -523,4 +598,23 @@ func TestBuildOutputDirsOfEachNPMProjectAreVMLocalTmpfs(t *testing.T) {
 	}
 	assert.NotContains(t, got, "/work/api/node_modules")
 	assert.NotContains(t, run(true), "node_modules", "own checkout is left alone")
+}
+
+func TestGoCachesAreVMLocalTmpfs(t *testing.T) {
+	run := func(skip bool) string {
+		exec := newExecScript(routesAnswer)
+		s := spec(t, io.Discard)
+		s.SkipInstall = skip
+		_, err := sandboxWith(t, exec).Run(context.Background(), s)
+		require.NoError(t, err)
+		return strings.Join(exec.find("run")[0], " ")
+	}
+
+	for _, skip := range []bool{false, true} {
+		got := run(skip)
+		assert.Contains(t, got, "--tmpfs /session/go-build ",
+			"the build cache holds a host fd on the session share")
+		assert.Contains(t, got, "--tmpfs /session/gomodcache ",
+			"the module cache holds a host fd on the session share")
+	}
 }

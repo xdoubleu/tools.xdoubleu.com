@@ -21,6 +21,12 @@ vi.mock('@/hooks/useBooks', () => ({
 const mockRouterPush = vi.fn()
 const mockUseSearchParams = vi.fn(() => new URLSearchParams())
 
+vi.mock('@/components/books/SeriesActions', () => ({
+  AddSeriesButton: ({ name }: { name: string }) => <button type="button">Add series {name}</button>
+}))
+vi.mock('@/components/books/SeriesNudge', () => ({
+  default: () => <div data-testid="series-nudge" />
+}))
 vi.mock('@/hooks/useAuth', () => ({
   useCurrentUser: vi.fn()
 }))
@@ -198,6 +204,7 @@ describe('BookDetailClient', () => {
       error: undefined
     })
     render(<BookDetailClient id="ub-1" />)
+    expect(screen.getByRole('button', { name: 'Add series Dune Chronicles' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Dune Chronicles #1' })).toHaveAttribute(
       'href',
       '/books/series/Dune%20Chronicles'
@@ -369,6 +376,12 @@ describe('BookDetailClient', () => {
     mockUseSearchParams.mockReturnValueOnce(new URLSearchParams('from=%2Fdashboard%2Freading'))
     render(<BookDetailClient id="ub-1" />)
     expect(screen.getByText('Reading').closest('a')).toHaveAttribute('href', '/dashboard/reading')
+  })
+
+  it('shows the series nudge next to, never instead of, the status controls', () => {
+    render(<BookDetailClient id="ub-1" />)
+    expect(screen.getByTestId('series-nudge')).toBeInTheDocument()
+    expect(screen.getByTestId('shelf-tag-fields')).toBeInTheDocument()
   })
 
   it('renders shelf/tag fields', () => {
