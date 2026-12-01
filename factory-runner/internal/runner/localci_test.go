@@ -44,8 +44,9 @@ func TestLocalCIPostsASuccessStatusOnTheHead(t *testing.T) {
 	_, err := p.runner.Next(context.Background())
 	require.NoError(t, err)
 
-	require.Len(t, p.gh.commitStatuses, 1)
-	s := p.gh.commitStatuses[0]
+	require.Len(t, p.gh.commitStatuses, 2)
+	assert.Equal(t, "pending", p.gh.commitStatuses[0].State)
+	s := p.gh.commitStatuses[1]
 	assert.Equal(t, "success", s.State)
 	assert.Equal(t, "local-ci", s.Context)
 	assert.Equal(t, "make ci passed: lint, test", s.Description)
@@ -62,22 +63,38 @@ func TestLocalCIFailureIsAFailureStatusNotAFailedJob(t *testing.T) {
 	_, err := p.runner.Next(context.Background())
 	require.NoError(t, err)
 
-	require.Len(t, p.gh.commitStatuses, 1)
-	s := p.gh.commitStatuses[0]
+	require.Len(t, p.gh.commitStatuses, 2)
+	s := p.gh.commitStatuses[1]
 	assert.Equal(t, "failure", s.State)
 	assert.True(t, strings.HasPrefix(s.Description, "make ci failed: "))
 	assert.LessOrEqual(t, len(s.Description), 140)
-	assert.True(t, p.api.done()[0].succeeded, "shadow mode: the job is unaffected")
+	assert.True(t, p.api.done()[0].succeeded, "the job itself is unaffected")
 }
 
-func TestLocalCIThatCannotRunPostsNothingAndKeepsTheJob(t *testing.T) {
+func TestLocalCIThatCannotRunResolvesThePendingStatusAndKeepsTheJob(t *testing.T) {
 	p := localCIJob(t, "", 0, errors.New("no vm"))
 	_, err := p.runner.Next(context.Background())
 	require.NoError(t, err)
 
-	assert.Empty(t, p.gh.commitStatuses)
+	require.Len(t, p.gh.commitStatuses, 2)
+	assert.Equal(t, "pending", p.gh.commitStatuses[0].State)
+	assert.Equal(t, "failure", p.gh.commitStatuses[1].State,
+		"a pending status must not be left hanging")
 	assert.Contains(t, p.logs.String(), "local CI did not run")
 	assert.True(t, p.api.done()[0].succeeded)
+}
+
+func TestLocalCIIsNotPostedForAPullRequestTheRunnerDidNotProduce(t *testing.T) {
+	// A routine job never pushes, so it never reaches here; a branch outside the
+	// agent/ prefix must not be claimed either.
+	p := localCIJob(t, "ok\n", 0, nil)
+	p.api.mu.Lock()
+	p.api.jobs[0].Branch = "dependabot/npm_and_yarn/lodash-1.2.3"
+	p.api.mu.Unlock()
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	assert.Empty(t, p.gh.commitStatuses, "never a local-ci for someone else's PR")
 }
 
 func TestLocalCIThatCannotPostKeepsTheJob(t *testing.T) {
