@@ -46,9 +46,14 @@ type StoreApp struct {
 }
 
 // StoreAssets holds an app's image paths, relative to its asset directory.
+// Steam hashes each asset separately, so each path carries its own hash.
 type StoreAssets struct {
-	// MainCapsule is "<hash>/capsule_616x353.jpg".
+	// MainCapsule is "[<hash>/]capsule_616x353.jpg".
 	MainCapsule string `json:"main_capsule"`
+	// SmallCapsule is "[<hash>/]capsule_231x87.jpg".
+	SmallCapsule string `json:"small_capsule"`
+	// Header is "[<hash>/]header.jpg".
+	Header string `json:"header"`
 }
 
 const capsuleBase = "https://shared.cloudflare.steamstatic.com/" +
@@ -66,6 +71,23 @@ func (a StoreApp) ImageURL() string {
 		return CapsuleURL(a.AppID)
 	}
 	return fmt.Sprintf("%s%d/%s", capsuleBase, a.AppID, a.Assets.MainCapsule)
+}
+
+// SmallCapsuleURL is the app's 231x87 capsule, empty when the store omits it.
+func (a StoreApp) SmallCapsuleURL() string {
+	return assetURL(a.AppID, a.Assets.SmallCapsule)
+}
+
+// HeaderURL is the app's header image, empty when the store omits it.
+func (a StoreApp) HeaderURL() string {
+	return assetURL(a.AppID, a.Assets.Header)
+}
+
+func assetURL(appID int, asset string) string {
+	if asset == "" {
+		return ""
+	}
+	return fmt.Sprintf("%s%d/%s", capsuleBase, appID, asset)
 }
 
 type storeItemsResponse struct {

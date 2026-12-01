@@ -586,6 +586,24 @@ func (s *Store) RevokeForJob(ctx context.Context, jobID uuid.UUID) error {
 	return err
 }
 
+// UserForJob is the user of the job's account, revoked or not; false when the
+// job has none.
+func (s *Store) UserForJob(
+	ctx context.Context,
+	jobID uuid.UUID,
+) (uuid.UUID, bool, error) {
+	var id uuid.UUID
+	err := s.db.QueryRow(ctx, `
+		SELECT user_id FROM global.agent_accounts WHERE job_id = $1`, jobID).Scan(&id)
+	if errors.Is(postgres.PgxErrorToHTTPError(err), database.ErrResourceNotFound) {
+		return uuid.Nil, false, nil
+	}
+	if err != nil {
+		return uuid.Nil, false, err
+	}
+	return id, true, nil
+}
+
 // ActiveJobs lists the jobs that still have an active account.
 func (s *Store) ActiveJobs(ctx context.Context) ([]uuid.UUID, error) {
 	rows, err := s.db.Query(ctx, `

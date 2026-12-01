@@ -7,7 +7,9 @@ import {
   RepoSchema,
   TaskPriority,
   TaskSchema,
-  TaskStatus
+  TaskSignalSchema,
+  TaskStatus,
+  WaitKind
 } from '@/lib/gen/factory/v1/factory_pb'
 import { ListRunnersResponseSchema, RunnerSchema } from '@/lib/gen/factory/v1/runners_pb'
 import {
@@ -33,7 +35,9 @@ import {
   toggleLabel,
   withGroupLabel,
   filterByLabels,
+  filterByQuery,
   filterByRepo,
+  taskForIdQuery,
   groupByStatus,
   harnessLabel,
   isProductLabel,
@@ -58,13 +62,20 @@ import {
   shortRelease,
   pullRequestLabel,
   runnersOf,
-  statusLabel
+  signalBadge,
+  signalKey,
+  signalLabel,
+  statusLabel,
+  filterByWaitKind,
+  waitChip,
+  waitParams
 } from '@/lib/factory/board'
 
 describe('board', () => {
-  it('lists the six columns in board order', () => {
+  it('lists the columns in board order', () => {
     expect(COLUMNS.map((c) => c.label)).toEqual([
       'Backlog',
+      'Waiting',
       'Ready',
       'In progress',
       'In review',
@@ -90,16 +101,27 @@ describe('board', () => {
       create(TaskSchema, { id: 'c', status: TaskStatus.DONE })
     ]
     const groups = groupByStatus(tasks, true)
-    expect(groups).toHaveLength(7)
+    expect(groups).toHaveLength(8)
     expect(groups[0].tasks.map((t) => t.id)).toEqual(['b'])
     expect(groups[1].tasks).toEqual([])
-    expect(groups[6].tasks.map((t) => t.id)).toEqual(['a', 'c'])
+    expect(groups[7].tasks.map((t) => t.id)).toEqual(['a', 'c'])
   })
 
   it('leaves the Done column off by default', () => {
     const groups = groupByStatus([create(TaskSchema, { id: 'a', status: TaskStatus.DONE })])
     expect(groups.map((g) => g.label)).not.toContain('Done')
     expect(groups.flatMap((g) => g.tasks)).toEqual([])
+  })
+
+  it('gives an epic parent no card in any column', () => {
+    const parent = create(TaskSchema, { id: 'p', labels: ['epic'], status: TaskStatus.BACKLOG })
+    const child = create(TaskSchema, {
+      id: 'c',
+      labels: ['epic:reader'],
+      status: TaskStatus.BACKLOG
+    })
+    const groups = groupByStatus([parent, child], true)
+    expect(groups.flatMap((g) => g.tasks).map((t) => t.id)).toEqual(['c'])
   })
 
   it('counts an epic through its parent and sub-tasks, and closes only when all are Done', () => {
@@ -158,6 +180,28 @@ describe('board', () => {
     expect(filterByRepo(tasks, '')).toBe(tasks)
     expect(filterByRepo(tasks, 'r2').map((t) => t.id)).toEqual(['b'])
     expect(filterByRepo(tasks, 'nope')).toEqual([])
+  })
+
+  it('filters tasks by query over id, title and body', () => {
+    const tasks = [
+      create(TaskSchema, { id: 'T-828', title: 'Alpha', body: 'users get signed out' }),
+      create(TaskSchema, { id: 'T-9', title: 'Beta', body: '' })
+    ]
+    expect(filterByQuery(tasks, '  ')).toBe(tasks)
+    expect(filterByQuery(tasks, 'SIGNED OUT').map((t) => t.id)).toEqual(['T-828'])
+    expect(filterByQuery(tasks, 'beta').map((t) => t.id)).toEqual(['T-9'])
+    expect(filterByQuery(tasks, 't-828').map((t) => t.id)).toEqual(['T-828'])
+    expect(filterByQuery(tasks, 'nope')).toEqual([])
+  })
+
+  it('finds the task an exact id query names', () => {
+    const tasks = [create(TaskSchema, { id: 'T-828' }), create(TaskSchema, { id: 'T-8' })]
+    for (const q of ['T-828', 't828', '828', ' t-828 ']) {
+      expect(taskForIdQuery(tasks, q)?.id).toBe('T-828')
+    }
+    expect(taskForIdQuery(tasks, '8')?.id).toBe('T-8')
+    expect(taskForIdQuery(tasks, '829')).toBeUndefined()
+    expect(taskForIdQuery(tasks, 'signed out')).toBeUndefined()
   })
 
   it('filters tasks by label, and lists the distinct labels across them sorted', () => {
@@ -462,6 +506,25 @@ describe('pullRequestLabel', () => {
   })
 })
 
+describe('source signals', () => {
+  it('labels a signal by its source and id', () => {
+    const signal = create(TaskSignalSchema, { source: 'sentry', externalId: '4501' })
+    expect(signalLabel(signal)).toBe('sentry 4501')
+    expect(signalKey(signal)).toBe('sentry:4501')
+  })
+
+  it('says whether the source event is still open', () => {
+    const open = create(TaskSignalSchema, { source: 'sentry', externalId: '1', state: 'open' })
+    expect(signalBadge(open)).toEqual({ label: 'Source open', variant: 'warn' })
+    const closed = create(TaskSignalSchema, {
+      source: 'sentry',
+      externalId: '1',
+      state: 'closed'
+    })
+    expect(signalBadge(closed)).toEqual({ label: 'Source closed', variant: 'secondary' })
+  })
+})
+
 describe('cardLabels', () => {
   it('keeps type, product and epic in that order and drops the rest', () => {
     const task = create(TaskSchema, {
@@ -490,5 +553,50 @@ describe('routines', () => {
     expect(routineIntervalLabel(0)).toBe('Manual only')
     expect(routineIntervalLabel(1440)).toBe('Daily')
     expect(routineIntervalLabel(45)).toBe('Every 45 minutes')
+  })
+})
+
+describe('waiting', () => {
+  const waiting = (id: string, wait: object) =>
+    create(TaskSchema, { id, status: TaskStatus.WAITING, wait })
+
+  it('filters Waiting tasks by kind and keeps other columns', () => {
+    const tasks = [
+      waiting('a', { kind: WaitKind.OWNER }),
+      waiting('b', { kind: WaitKind.DEPLOY }),
+      create(TaskSchema, { id: 'c', status: TaskStatus.READY })
+    ]
+    expect(filterByWaitKind(tasks, WaitKind.OWNER).map((t) => t.id)).toEqual(['a', 'c'])
+    expect(filterByWaitKind(tasks, WaitKind.UNSPECIFIED)).toHaveLength(3)
+  })
+
+  it('words a chip per kind', () => {
+    const blocker = create(TaskSchema, { id: 'T-935', status: TaskStatus.IN_PROGRESS })
+    const byTask = waiting('a', { kind: WaitKind.TASKS, taskIds: ['T-935', 'T-1'] })
+    expect(waitChip(byTask, [blocker])).toBe('T-935 · in progress, T-1')
+    const owner = waiting('b', { kind: WaitKind.OWNER, text: 'after runner is stable' })
+    expect(waitChip(owner, [])).toBe('you: after runner is stable')
+    const deploy = waiting('c', {
+      kind: WaitKind.DEPLOY,
+      text: 'api',
+      reviewAt: '2026-12-12T12:00:00Z'
+    })
+    expect(waitChip(deploy, [])).toMatch(/^deploy: api · review .*12/)
+    expect(waitChip(waiting('d', { kind: WaitKind.OWNER, text: 'x', reviewAt: 'bad' }), [])).toBe(
+      'you: x'
+    )
+    expect(waitChip(create(TaskSchema, { id: 'e', status: TaskStatus.READY }), [])).toBe('')
+  })
+
+  it('builds wait params from the form', () => {
+    expect(waitParams(WaitKind.TASKS, 'T-1, T-2  T-3', ' why ', '')).toEqual({
+      kind: WaitKind.TASKS,
+      taskIds: ['T-1', 'T-2', 'T-3'],
+      text: 'why',
+      reviewAt: ''
+    })
+    const owner = waitParams(WaitKind.OWNER, 'T-1', 'why', '2026-12-12')
+    expect(owner.taskIds).toEqual([])
+    expect(Date.parse(owner.reviewAt)).not.toBeNaN()
   })
 })

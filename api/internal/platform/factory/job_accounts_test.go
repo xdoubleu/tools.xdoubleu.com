@@ -96,6 +96,18 @@ func (f *fakeAccounts) ScopeOf(
 	return nil, nil //nolint:nilnil // not scoped
 }
 
+func (f *fakeAccounts) UserForJob(
+	_ context.Context, jobID uuid.UUID,
+) (uuid.UUID, bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	acc, ok := f.accounts[jobID]
+	if !ok {
+		return uuid.Nil, false, nil
+	}
+	return uuid.MustParse(acc.userID), true, nil
+}
+
 // OwnerNames names the person in created_by as its id, like a store would a
 // display name; the factory itself has none.
 func (f *fakeAccounts) OwnerNames(
@@ -241,6 +253,12 @@ func (brokenAccounts) ScopeOf(
 	context.Context, uuid.UUID,
 ) (*agentaccounts.Scope, error) {
 	return nil, nil //nolint:nilnil // not scoped
+}
+
+func (brokenAccounts) UserForJob(
+	context.Context, uuid.UUID,
+) (uuid.UUID, bool, error) {
+	return uuid.Nil, false, nil
 }
 
 func (brokenAccounts) OwnerNames(

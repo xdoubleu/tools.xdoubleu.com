@@ -240,6 +240,20 @@ func (s *JobService) Stop(
 	return job, nil
 }
 
+// CancelForTask ends the task's queued or running job without moving the task, for
+// a task that no longer needs it. A task with no active job is not an error.
+func (s *JobService) CancelForTask(ctx context.Context, taskID uuid.UUID) error {
+	job, err := s.jobs.CancelForTask(ctx, taskID)
+	if errors.Is(err, database.ErrResourceNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	s.revokeAccount(ctx, job.ID)
+	return nil
+}
+
 // PrepareClaim does the bookkeeping a claim starts with: it checks the harness and
 // model, marks lost jobs, records the runner's slots and picks up Ready tasks. A
 // runner polling for a job calls it once, then ClaimQueued on each poll.
@@ -543,8 +557,9 @@ func isEnvFault(outcome string) bool {
 const maxLimitRequeues = 10
 
 // limitContinuation is a continuing job's prompt: its session has the rest.
-const limitContinuation = "The usage limit has lifted. Carry on where you stopped, " +
-	"and write the outcome when you are done."
+const limitContinuation = "The usage limit has lifted, or this task is continuing on " +
+	"another harness. Carry on where you stopped, and write the outcome when you " +
+	"are done."
 
 // requeueLimited queues a job that continues the limited one on the same branch,
 // resuming its session when it has one, so the task waits out the limit in the
@@ -753,11 +768,9 @@ func (s *JobService) pickUp(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	// While Claude is limited a Claude job would only fail the same way, and each
-	// one would park its task in Needs you. The oldest Ready task waits.
-	if until, limitErr := s.jobs.ActiveLimit(ctx); limitErr == nil && until != nil {
-		return nil
-	}
+	// A Claude usage limit does not hold pickup: a Claude runner claims nothing
+	// while it holds (see JobsRepository.Claim), and an OpenCode runner runs the
+	// queued job.
 	approved := approvedTask(next)
 	if err = checkRenderable(approved.Title, approved.Body); err != nil {
 		return s.blockPickup(ctx, next.TaskID, err.Error())
@@ -830,6 +843,7 @@ func approvedTask(c *models.PickupCandidate) *models.Task {
 		PickupApproved: true, PickupBlocked: "", MergeSHA: "", Deploy: "",
 		DeployReason: "",
 		Wait:         nil,
+		Signals:      nil,
 	}
 }
 

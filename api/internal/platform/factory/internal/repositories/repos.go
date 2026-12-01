@@ -14,14 +14,14 @@ type ReposRepository struct {
 }
 
 const repoColumns = `id, owner, name, default_branch,
-	time_limit_minutes, auto_pickup,
+	time_limit_minutes, auto_pickup, require_review,
 	sentry_project, red_pr_label, red_pr_branch_prefix, created_at, updated_at`
 
 func scanRepo(row rowScanner) (*models.Repo, error) {
 	var r models.Repo
 	err := row.Scan(
 		&r.ID, &r.Owner, &r.Name, &r.DefaultBranch,
-		&r.TimeLimitMinutes, &r.AutoPickup,
+		&r.TimeLimitMinutes, &r.AutoPickup, &r.RequireReview,
 		&r.SentryProject, &r.RedPRLabel, &r.RedPRBranchPrefix, &r.CreatedAt, &r.UpdatedAt,
 	)
 	if err != nil {
@@ -58,12 +58,12 @@ func (r *ReposRepository) Create(
 	return scanRepo(r.db.QueryRow(ctx, `
 		INSERT INTO factory.repos
 			(owner, name, default_branch,
-			 time_limit_minutes, auto_pickup,
+			 time_limit_minutes, auto_pickup, require_review,
 			 sentry_project, red_pr_label, red_pr_branch_prefix)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 		RETURNING `+repoColumns,
 		repo.Owner, repo.Name, repo.DefaultBranch,
-		repo.TimeLimitMinutes, repo.AutoPickup,
+		repo.TimeLimitMinutes, repo.AutoPickup, repo.RequireReview,
 		repo.SentryProject, repo.RedPRLabel, repo.RedPRBranchPrefix,
 	))
 }
@@ -76,14 +76,14 @@ func (r *ReposRepository) Update(
 	return scanRepo(r.db.QueryRow(ctx, `
 		UPDATE factory.repos SET
 			owner = $2, name = $3, default_branch = $4,
-			time_limit_minutes = $5, auto_pickup = $6,
+			time_limit_minutes = $5, auto_pickup = $6, require_review = $10,
 			sentry_project = $7, red_pr_label = $8, red_pr_branch_prefix = $9,
 			updated_at = now()
 		WHERE id = $1
 		RETURNING `+repoColumns,
 		repo.ID, repo.Owner, repo.Name, repo.DefaultBranch,
 		repo.TimeLimitMinutes, repo.AutoPickup,
-		repo.SentryProject, repo.RedPRLabel, repo.RedPRBranchPrefix,
+		repo.SentryProject, repo.RedPRLabel, repo.RedPRBranchPrefix, repo.RequireReview,
 	))
 }
 

@@ -27,6 +27,7 @@ func validRepo(name string) *factoryv1.Repo {
 		Name:              name,
 		DefaultBranch:     "trunk",
 		AutoPickup:        true,
+		RequireReview:     true,
 		TimeLimitMinutes:  15,
 		SentryProject:     "check-in",
 		RedPrLabel:        "deps",
@@ -86,6 +87,7 @@ func TestCreateRepoStoresEverySetting(t *testing.T) {
 	assert.Equal(t, "alpha", got.Name)
 	assert.Equal(t, "trunk", got.DefaultBranch)
 	assert.True(t, got.AutoPickup)
+	assert.True(t, got.RequireReview)
 	assert.EqualValues(t, 15, got.TimeLimitMinutes)
 	assert.Equal(t, "check-in", got.SentryProject)
 	assert.Equal(t, "deps", got.RedPrLabel)
@@ -103,6 +105,7 @@ func TestCreateRepoDefaults(t *testing.T) {
 	assert.Equal(t, "main", got.DefaultBranch)
 	assert.EqualValues(t, 60, got.TimeLimitMinutes)
 	assert.False(t, got.AutoPickup, "off unless asked for")
+	assert.False(t, got.RequireReview, "off unless asked for")
 }
 
 func TestCreateRepoValidation(t *testing.T) {
@@ -166,6 +169,7 @@ func TestUpdateRepoReplacesEverySetting(t *testing.T) {
 
 	repo.DefaultBranch = "develop"
 	repo.AutoPickup = false
+	repo.RequireReview = false
 	repo.TimeLimitMinutes = 90
 	resp, err := c.UpdateRepo(
 		context.Background(), &factoryv1.UpdateRepoRequest{Repo: repo},
@@ -176,6 +180,7 @@ func TestUpdateRepoReplacesEverySetting(t *testing.T) {
 	assert.Equal(t, repo.Id, got.Id)
 	assert.Equal(t, "develop", got.DefaultBranch)
 	assert.EqualValues(t, 90, got.TimeLimitMinutes)
+	assert.False(t, got.RequireReview)
 }
 
 func TestUpdateRepoErrors(t *testing.T) {

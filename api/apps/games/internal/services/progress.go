@@ -57,7 +57,7 @@ func (s *ProgressService) GetCurrentSteamCompletionRate(
 	value, err := s.progress.GetLatest(ctx, userID)
 	if err != nil {
 		if errors.Is(err, database.ErrResourceNotFound) {
-			return "0.00", nil
+			return zeroRate, nil
 		}
 		return "", err
 	}
@@ -66,11 +66,13 @@ func (s *ProgressService) GetCurrentSteamCompletionRate(
 
 // GetCompletionRateDistribution buckets the averaged games, so the chart
 // matches the headline rate (docs/adr-0018-completion-average-population.md).
+// mode keeps only games whose co-op flag agrees with the filter.
 func (s *ProgressService) GetCompletionRateDistribution(
 	ctx context.Context,
 	userID string,
+	mode models.PlayMode,
 ) ([]int, [][]models.Game, error) {
-	games, err := s.steam.GetAveragedGames(ctx, userID)
+	games, err := s.steam.GetAveragedGames(ctx, userID, mode)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -142,13 +144,14 @@ func (s *ProgressService) GetDistributionBucket(
 	ctx context.Context,
 	userID string,
 	bucket int,
+	mode models.PlayMode,
 ) (string, []models.Game, error) {
 	labels := DistributionLabels()
 	if bucket < 0 || bucket >= len(labels) {
 		return "", nil, ErrInvalidBucket
 	}
 
-	_, bucketGames, err := s.GetCompletionRateDistribution(ctx, userID)
+	_, bucketGames, err := s.GetCompletionRateDistribution(ctx, userID, mode)
 	if err != nil {
 		return "", nil, err
 	}

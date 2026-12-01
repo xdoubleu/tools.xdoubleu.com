@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"tools.xdoubleu.com/apps/games/internal/models"
 	"tools.xdoubleu.com/apps/games/internal/services"
 )
 
@@ -19,9 +20,19 @@ func TestDistributionLabels(t *testing.T) {
 func TestGetDistributionBucket_InvalidBucket(t *testing.T) {
 	s := services.NewProgressService(nil, nil)
 
-	_, _, err := s.GetDistributionBucket(context.Background(), "user-1", -1)
+	_, _, err := s.GetDistributionBucket(
+		context.Background(),
+		"user-1",
+		-1,
+		models.PlayModeAll,
+	)
 	assert.ErrorIs(t, err, services.ErrInvalidBucket)
 
-	_, _, err = s.GetDistributionBucket(context.Background(), "user-1", 11)
+	_, _, err = s.GetDistributionBucket(
+		context.Background(),
+		"user-1",
+		11,
+		models.PlayModeAll,
+	)
 	assert.ErrorIs(t, err, services.ErrInvalidBucket)
 }

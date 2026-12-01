@@ -33,6 +33,7 @@ type mcpListTasksArgs struct {
 	RepoID string `json:"repo_id,omitempty" jsonschema:"only tasks of this repo id or owner/name"`
 	Label  string `json:"label,omitempty"   jsonschema:"only tasks with this label, ignoring case"`
 	Query  string `json:"query,omitempty"   jsonschema:"only tasks whose title or body contains this text, ignoring case"`
+	Signal string `json:"signal,omitempty"  jsonschema:"only tasks whose source event signal matches: a source such as sentry, an external id, or source:external_id"`
 }
 
 //nolint:lll // struct tags can't wrap
@@ -149,8 +150,9 @@ func Register(srv *mcp.Server, svc *services.Services, chats ChatPublisher) {
 			"Use the id when creating a task.", t.listRepos)
 	mcptools.AddAgentReadTool(srv, mcpAppName, "factory_list_tasks",
 		"Tasks on the board, most recently updated first, without their bodies. "+
-			"Filter by status (one of "+statusNames+"), repo_id, label, or query, "+
-			"which searches titles and bodies.", t.listTasks)
+			"Filter by status (one of "+statusNames+"), repo_id, label, query "+
+			"(which searches titles and bodies), or signal (a source event, such "+
+			"as sentry).", t.listTasks)
 	mcptools.AddAgentReadTool(srv, mcpAppName, "factory_get_task",
 		"A task with its body, comments and jobs (id, status, harness, outcome: "+
 			"how the job ended, or why it failed or was stopped).", t.getTask)
@@ -283,7 +285,7 @@ func (t *mcpTools) listTasks(
 	}
 	filter := models.TaskFilter{
 		Query: args.Query, Status: models.Status(args.Status), RepoID: nil,
-		Label: args.Label,
+		Label: args.Label, Signal: args.Signal,
 	}
 	if args.RepoID != "" {
 		repoID, idErr := t.resolveRepo(ctx, args.RepoID)
@@ -296,9 +298,13 @@ func (t *mcpTools) listTasks(
 	if err != nil {
 		return nil, present.MapError(err)
 	}
+	limited := ""
+	if board.LimitedUntil != nil {
+		limited = board.LimitedUntil.UTC().Format(time.RFC3339)
+	}
 	return &factoryv1.ListTasksResponse{
 		Tasks: t.present.Tasks(ctx, board.Tasks), PickupPaused: board.PickupPaused,
-		ClaudeLimitedUntil: "", QueueStalled: board.QueueStalled,
+		ClaudeLimitedUntil: limited, QueueStalled: board.QueueStalled,
 		LingeringPullRequests: int32(board.LingeringGate), //nolint:gosec // a small count
 	}, nil
 }

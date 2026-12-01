@@ -30,23 +30,31 @@ func NewLibraryService(steam *SteamService, progress *ProgressService) *LibraryS
 	return &LibraryService{steam: steam, progress: progress}
 }
 
-// GetSteam assembles userID's library payload over the date window.
+// GetSteam assembles userID's library payload over the date window. mode
+// filters the counted lists and the distribution; the stored progress history
+// and the current/real rate tiles stay library-wide because the history is a
+// snapshot that cannot be recomputed per mode.
 func (s *LibraryService) GetSteam(
 	ctx context.Context,
 	userID string,
 	dateStart, dateEnd time.Time,
+	mode models.PlayMode,
 ) (*models.SteamOverview, error) {
 	notStarted, err := s.steam.GetBacklog(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
+	notStarted = filterPlayMode(notStarted, mode)
 
 	inProgress, err := s.steam.GetInProgress(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
+	inProgress = filterPlayMode(inProgress, mode)
 
-	distribution, _, err := s.progress.GetCompletionRateDistribution(ctx, userID)
+	distribution, _, err := s.progress.GetCompletionRateDistribution(
+		ctx, userID, mode,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -55,6 +63,7 @@ func (s *LibraryService) GetSteam(
 	if err != nil {
 		return nil, err
 	}
+	completed = filterPlayMode(completed, mode)
 
 	delisted, err := s.steam.GetDelisted(ctx, userID)
 	if err != nil {
@@ -62,6 +71,11 @@ func (s *LibraryService) GetSteam(
 	}
 
 	currentRate, err := s.progress.GetCurrentSteamCompletionRate(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	realRate, err := s.steam.GetRealCompletionRate(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -79,11 +93,27 @@ func (s *LibraryService) GetSteam(
 		TotalBacklog: len(notStarted) + len(inProgress),
 		Distribution: distribution,
 		CurrentRate:  currentRate,
+		RealRate:     realRate,
 		Labels:       labels,
 		Values:       values,
 		DateStart:    dateStart,
 		DateEnd:      dateEnd,
 	}, nil
+}
+
+// filterPlayMode keeps the games whose co-op flag agrees with mode; ALL keeps
+// the input unchanged.
+func filterPlayMode(games []models.Game, mode models.PlayMode) []models.Game {
+	if mode == models.PlayModeAll {
+		return games
+	}
+	filtered := make([]models.Game, 0, len(games))
+	for _, g := range games {
+		if mode.Matches(g.CoOp) {
+			filtered = append(filtered, g)
+		}
+	}
+	return filtered
 }
 
 // GetSteamGame returns one game with achievements sorted by global percent.

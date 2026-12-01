@@ -14,11 +14,17 @@ import (
 )
 
 const (
-	// localCIContext is the commit status the runner posts; it is not a required
-	// check, so it only records what `make ci` said (shadow mode).
+	// localCIContext is the commit status the runner posts on a head it pushed.
+	// A pull request carrying one (from the factory App) skips the hosted jobs it
+	// covers and lets ci-pass judge the runner's verdict instead.
 	localCIContext = "local-ci"
 	localCILimit   = 60 * time.Minute
 	localCITail    = 6000
+	// localCIBranch is the branch prefix of a pull request the runner produced;
+	// it never posts local-ci for any other pull request (adr-0072).
+	localCIBranch = "agent/"
+	// localCIPending is the description of the status posted while make ci runs.
+	localCIPending = "make ci is running"
 	// maxStatusDesc is GitHub's limit on a status description.
 	maxStatusDesc = 140
 	localCICmd    = "nix develop --command make ci"
@@ -26,6 +32,7 @@ const (
 
 // Commit statuses as GitHub names them.
 const (
+	StatusPending = "pending"
 	StatusSuccess = "success"
 	StatusFailure = "failure"
 )
@@ -97,41 +104,55 @@ func (l *jobLoop) githubToken() (string, error) {
 }
 
 // localCI runs `make ci` in the job VM on the pushed head and posts the verdict as
-// the local-ci commit status. The agent never runs or posts it, and nothing here
-// can fail the job: a CI that cannot run or post is logged and skipped.
+// the local-ci commit status. It posts a `pending` status first, so the hosted
+// workflow can tell a factory head from any other and skip the jobs it covers; the
+// agent never runs or posts it. Posting a pending status is the runner's marker
+// that it owns this head, so a failure to post one leaves the hosted run to judge.
 func (l *jobLoop) localCI(res result) {
 	if !l.r.LocalCI || l.r.GitHub == nil || res.prURL == "" || res.head == "" ||
-		l.localCIHead == res.head || l.ended() != "" {
+		l.localCIHead == res.head || l.ended() != "" ||
+		!strings.HasPrefix(l.job.Branch, localCIBranch) {
 		return
 	}
 	l.localCIHead = res.head
+	token, tokenErr := l.githubToken()
+	if tokenErr != nil {
+		l.r.Log.Warn("local CI has no GitHub token", "job", l.job.ID,
+			"error", scrub(tokenErr.Error(), l.token))
+	}
+	post := func(state, description string) {
+		if tokenErr != nil {
+			return
+		}
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(l.ctx),
+			publishTimeout)
+		defer cancel()
+		err := l.r.GitHub.SetCommitStatus(ctx, token, CommitStatus{
+			Owner: l.job.RepoOwner, Repo: l.job.RepoName, SHA: res.head,
+			State: state, Context: localCIContext, Description: description,
+			TargetURL: strings.TrimRight(l.r.ServerURL, "/") + "/factory",
+		})
+		if err != nil {
+			l.r.Log.Warn("could not post the local-ci status", "job", l.job.ID,
+				"state", state, "error", scrub(err.Error(), l.token))
+		}
+	}
+	post(StatusPending, localCIPending)
+
 	ctx, cancel := context.WithTimeout(l.ctx, localCILimit)
 	var out bytes.Buffer
 	code, err := l.session.Exec(ctx, []string{bashCmd, "-c", localCICmd}, "", &out)
 	cancel()
 	if err != nil || l.ended() != "" {
 		l.r.Log.Warn("local CI did not run", "job", l.job.ID, "error", err)
+		// Resolve the pending status: a hosted run cannot, ci-pass waits on this.
+		post(StatusFailure, "make ci did not run")
 		return
 	}
 	output := redact(out.String(), l.events.redactions)
 	passed := code == 0
 	l.events.note("make ci " + map[bool]string{true: "passed", false: "failed"}[passed] +
 		":\n" + gateExcerpt(output, localCITail))
-
-	token, err := l.githubToken()
-	if err == nil {
-		ctx, cancel = context.WithTimeout(l.ctx, publishTimeout)
-		defer cancel()
-		err = l.r.GitHub.SetCommitStatus(ctx, token, CommitStatus{
-			Owner: l.job.RepoOwner, Repo: l.job.RepoName, SHA: res.head,
-			State:       map[bool]string{true: StatusSuccess, false: StatusFailure}[passed],
-			Context:     localCIContext,
-			Description: localCIDescription(passed, output),
-			TargetURL:   strings.TrimRight(l.r.ServerURL, "/") + "/factory",
-		})
-	}
-	if err != nil {
-		l.r.Log.Warn("could not post the local-ci status", "job", l.job.ID,
-			"error", scrub(err.Error(), l.token))
-	}
+	post(map[bool]string{true: StatusSuccess, false: StatusFailure}[passed],
+		localCIDescription(passed, output))
 }

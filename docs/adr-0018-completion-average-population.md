@@ -50,6 +50,12 @@ single listed game contains its full achievement set.
   sync cycle — accepted over backfilling.
 - O(delisted × listed) containment checks per sync, in memory.
 
+## Real rate
+
+`SteamResponse.real_rate` averages the same population over every game that has
+achievements, not-started games counting as 0%. It sits beside `current_rate`,
+which only covers games with an unlock.
+
 ## Revisit when
 
 **Never on the profile's whole-number percentage alone** — it hides up to a

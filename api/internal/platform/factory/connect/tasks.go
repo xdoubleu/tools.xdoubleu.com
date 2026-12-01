@@ -138,6 +138,7 @@ func (h *taskConnectHandler) ListTasks(
 	}
 	board, err := h.app.Services.Board.ListTasks(ctx, actor, models.TaskFilter{
 		Query: "", Status: statusFromProto(req.Status), RepoID: nil, Label: "",
+		Signal: req.Signal,
 	})
 	if err != nil {
 		return nil, present.MapError(err)

@@ -65,7 +65,7 @@ func (l *jobLoop) runGates() (string, string) {
 	if len(gates) == 0 {
 		return "", ""
 	}
-	if c := l.syncBase(); c != "" {
+	if _, c := l.syncBase(); c != "" {
 		return c, short(c)
 	}
 	var diff bytes.Buffer

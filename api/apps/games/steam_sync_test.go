@@ -609,7 +609,7 @@ func TestSyncUser_DelistedGameStillCountsWhenNothingTookItOver(t *testing.T) {
 		"headline rate counts a delisted game nothing took over")
 
 	counts, bucketGames, err := app2.TestSeeds().Services.Progress.
-		GetCompletionRateDistribution(ctx, user)
+		GetCompletionRateDistribution(ctx, user, models.PlayModeAll)
 	require.NoError(t, err)
 	assert.Equal(t, 1, counts[10],
 		"the delisted 100 percent game occupies its distribution bucket")
@@ -698,7 +698,7 @@ func TestSyncUser_SupersededDelistedGameLeavesTheAverage(t *testing.T) {
 		"a superseded game must not put its achievements in the average twice")
 
 	counts, _, err := app2.TestSeeds().Services.Progress.
-		GetCompletionRateDistribution(ctx, user)
+		GetCompletionRateDistribution(ctx, user, models.PlayModeAll)
 	require.NoError(t, err)
 	total := 0
 	for _, c := range counts {

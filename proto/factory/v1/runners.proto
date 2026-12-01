@@ -112,6 +112,8 @@ message ClaimedJob {
   // Set when the task was handed off from a chat on this runner: the branch may
   // exist only in that chat's clone on this Mac, which the job continues from.
   bool local_branch = 18;
+  // The repo requires a human review: the runner opens the PR without auto-merge.
+  bool require_review = 19;
 }
 
 message ClaimJobRequest {

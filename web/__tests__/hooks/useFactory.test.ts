@@ -93,6 +93,7 @@ const repoFields = {
   name: 'n',
   defaultBranch: 'main',
   autoPickup: false,
+  requireReview: false,
   timeLimitMinutes: 30,
   sentryProject: 'check-in',
   redPrLabel: 'deps',
@@ -464,7 +465,15 @@ describe('chats', () => {
     expect(mockClient.startChat).toHaveBeenCalledWith({
       repoId: 'r1',
       harness: 2,
-      runnerId: 'run1'
+      runnerId: 'run1',
+      taskId: ''
+    })
+    await result.current.start('r1', 2, 'run1', 't1')
+    expect(mockClient.startChat).toHaveBeenLastCalledWith({
+      repoId: 'r1',
+      harness: 2,
+      runnerId: 'run1',
+      taskId: 't1'
     })
     await result.current.send('c1', 'hi')
     expect(mockClient.sendChatMessage).toHaveBeenCalledWith({ id: 'c1', text: 'hi' })
@@ -473,8 +482,14 @@ describe('chats', () => {
     await result.current.switchTo('c1', 1)
     expect(mockClient.switchChat).toHaveBeenCalledWith({ id: 'c1', harness: 1, model: '' })
     expect(await result.current.close('c1')).toEqual({ id: 'c1', report: 'left' })
-    expect(mockClient.stopChat).toHaveBeenCalledWith({ id: 'c1', report: '' })
-    expect(mockMutate).toHaveBeenCalledTimes(2)
+    expect(mockClient.stopChat).toHaveBeenCalledWith({ id: 'c1', report: '', summary: '' })
+    await result.current.close('c1', 'Done.')
+    expect(mockClient.stopChat).toHaveBeenLastCalledWith({
+      id: 'c1',
+      report: '',
+      summary: 'Done.'
+    })
+    expect(mockMutate).toHaveBeenCalledTimes(4)
   })
 
   it('hands a chat off and refreshes the chats and the board', async () => {
