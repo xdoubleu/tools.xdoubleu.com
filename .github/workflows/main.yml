@@ -99,10 +99,64 @@ jobs:
               - 'scripts/validate_grafana_dashboards.py'
               - 'scripts/verify_grafana_image.sh'
 
-  proto-check:
+  # A factory job's runner runs `make ci` on the head it pushed and posts the
+  # `local-ci` commit status (pending, then success or failure) with its GitHub App
+  # token. When that status is on the pull request's head, the jobs it covers are
+  # skipped and ci-pass judges the runner's verdict instead. Every other pull
+  # request — human, Renovate, Dependabot — never carries one, so it always runs
+  # the full hosted CI → adr-0072.
+  local-ci:
     needs: changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      statuses: read
+    outputs:
+      covered: ${{ steps.check.outputs.covered }}
+    steps:
+      - name: Detect a runner-posted local-ci status
+        id: check
+        # Detection is an optimization: a failure here must never block the pull
+        # request, so an unset output falls back to the full hosted run.
+        continue-on-error: true
+        env:
+          REPO: ${{ github.repository }}
+          API: https://api.github.com
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          covered=false
+          # Only a factory job pushes an agent/ branch, so only those can carry a
+          # local-ci status; everyone else skips straight to the hosted run.
+          if [[ "$HEAD_REF" == agent/* ]]; then
+            for _ in $(seq 1 24); do
+              body=$(curl -sf -H "Authorization: Bearer $GH_TOKEN" \
+                -H "Accept: application/vnd.github+json" \
+                "$API/repos/$REPO/commits/$SHA/statuses?per_page=100" || echo '[]')
+              state=$(jq -r '[.[]
+                | select(.context=="local-ci")
+                | select((.creator.login // "" | ascii_downcase)
+                    | endswith("-factory[bot]"))][0].state // ""' \
+                <<<"$body")
+              if [[ -n "$state" ]]; then
+                covered=true
+                echo "local-ci status on $SHA is '$state'"
+                break
+              fi
+              sleep 10
+            done
+          fi
+          echo "covered=$covered" >> "$GITHUB_OUTPUT"
+
+  proto-check:
+    needs: [changes, local-ci]
     if: |
+      always() &&
       github.event_name != 'push' &&
+      needs.local-ci.outputs.covered != 'true' &&
       (github.event_name == 'workflow_dispatch' ||
       needs.changes.outputs.proto == 'true' ||
       needs.changes.outputs.workflows == 'true')
@@ -174,14 +228,16 @@ jobs:
     secrets: inherit
 
   api:
-    needs: changes
+    needs: [changes, local-ci]
     if: |
-      github.event_name == 'workflow_dispatch' ||
+      always() &&
+      needs.local-ci.outputs.covered != 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
       needs.changes.outputs.api == 'true' ||
       needs.changes.outputs.proto == 'true' ||
       needs.changes.outputs.config_api == 'true' ||
       needs.changes.outputs.config_grafana == 'true' ||
-      needs.changes.outputs.workflows == 'true'
+      needs.changes.outputs.workflows == 'true')
     name: API Workflow
     uses: ./.github/workflows/api.yml
     with:
@@ -189,12 +245,14 @@ jobs:
     secrets: inherit
 
   web:
-    needs: changes
+    needs: [changes, local-ci]
     if: |
-      github.event_name == 'workflow_dispatch' ||
+      always() &&
+      needs.local-ci.outputs.covered != 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
       needs.changes.outputs.web == 'true' ||
       needs.changes.outputs.proto == 'true' ||
-      needs.changes.outputs.workflows == 'true'
+      needs.changes.outputs.workflows == 'true')
     name: Web Workflow
     uses: ./.github/workflows/web.yml
     with:
@@ -331,6 +389,7 @@ jobs:
   ci-pass:
     needs:
       [
+        local-ci,
         proto-check,
         build-api,
         build-grafana,
@@ -348,6 +407,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      statuses: read
     steps:
       - name: Check all jobs passed or were skipped
         run: |
@@ -358,6 +418,41 @@ jobs:
               exit 1
             fi
           done
+
+      # A factory pull request carried a runner-posted local-ci status, so its
+      # covered jobs were skipped above and the runner's verdict is what decides.
+      # Wait for it to resolve; a status left pending never passes on its own.
+      - name: Wait for the runner's local-ci verdict
+        if: needs.local-ci.outputs.covered == 'true'
+        env:
+          REPO: ${{ github.repository }}
+          API: https://api.github.com
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          for _ in $(seq 1 180); do
+            body=$(curl -sf -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "$API/repos/$REPO/commits/$SHA/statuses?per_page=100" || echo '[]')
+            state=$(jq -r '[.[]
+              | select(.context=="local-ci")
+              | select((.creator.login // "" | ascii_downcase)
+                  | endswith("-factory[bot]"))][0].state // ""' \
+              <<<"$body")
+            case "$state" in
+              success)
+                echo "local-ci passed for $SHA"
+                exit 0
+                ;;
+              failure|error)
+                echo "::error::local-ci failed for $SHA; see the job on the board"
+                exit 1
+                ;;
+            esac
+            sleep 30
+          done
+          echo "::error::local-ci did not finish within 90 minutes for $SHA"
+          exit 1
 
   # The only production deploy. Runs `kamal deploy`, so the host must have been
   # bootstrapped once with `kamal setup` (infra/README.md). Waits for the build

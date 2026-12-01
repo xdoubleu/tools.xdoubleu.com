@@ -407,13 +407,13 @@ func (e *lifeEnv) start() *generation {
 			},
 			ClaudeToken: nil, OpenRouterKey: nil, AuthorEmail: "",
 			MCP: nil, Proxy: nil, Sessions: nil, OnLimit: nil, DiskFree: nil, Secrets: nil,
-			EventsEvery: 0, RunningPollEvery: 0, Sleep: nil, Now: nil, Preflight: nil,
+			EventsEvery: 0, Sleep: nil, Now: nil, Preflight: nil,
 			StopVMs: nil, SweepVMs: e.sandbox.Sweep, Remount: nil,
 			Sandbox: e.sandbox, Activity: a.activity, DataDir: dir,
 			GitHub: lifeGitHub{}, ServerURL: "https://tools.example.com/", LocalCI: false,
 			PublishRetry: time.Millisecond, CheckInEvery: 10 * time.Millisecond,
-			Minute: time.Second, PollEvery: time.Millisecond, MaxWatch: 5 * time.Second,
-			Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
+			Minute: time.Second,
+			Log:    slog.New(slog.NewTextHandler(io.Discard, nil)),
 		}
 		a.control.SetClaimSources(runner.ClaimSources{
 			Max: jobs.MaxJobsNow, Jobs: jobs.RunningJobs, LimitUntil: jobs.LimitUntil,

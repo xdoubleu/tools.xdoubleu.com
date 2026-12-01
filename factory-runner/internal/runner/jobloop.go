@@ -14,13 +14,6 @@ import (
 )
 
 const (
-	// DefaultPollEvery is how often a job's open pull request is read.
-	DefaultPollEvery = time.Minute
-	// DefaultRunningPollEvery is how often it is read while checks are still running.
-	DefaultRunningPollEvery = 20 * time.Second
-	// DefaultMaxWatch is how long a pull request may stay unmerged before the job
-	// gives up on it.
-	DefaultMaxWatch = 6 * time.Hour
 	// DefaultNoCIGrace is how long a pull request head may show no checks before
 	// the repo counts as having no CI.
 	DefaultNoCIGrace = 5 * time.Minute
@@ -48,8 +41,9 @@ const (
 
 // jobLoop is one job's whole run in one VM: agent attempts (the first on the
 // job's prompt, then resumed with what failed), the host's checks and the push
-// after each, and the pull request watched until it merges. It holds no state
-// shared with another job, so several can run side by side.
+// after each, and a park once the pull request is open. The board follows the
+// pull request from there and requeues a job for one that lingers. It holds no
+// state shared with another job, so several can run side by side.
 type jobLoop struct {
 	// gateEnv is the environment fault a gate met, "" for none.
 	gateEnv string
@@ -84,7 +78,7 @@ type jobLoop struct {
 	times   phaseTimes
 	// localCIHead is the head `make ci` last ran on.
 	localCIHead string
-	// greenAt is when CI first passed in the current watch.
+	// greenAt is when the settle read found CI passing.
 	greenAt time.Time
 	// began is when the job started; causes is why each retry was needed.
 	began  time.Time
@@ -340,7 +334,7 @@ func (l *jobLoop) ended() string {
 }
 
 // attempt runs the agent once, then checks and publishes what it left, and, once
-// the pull request is open, watches it.
+// the pull request is open, parks.
 func (l *jobLoop) attempt(command []string, prompt string) step {
 	began := l.now()
 	text, nonZero, end := l.agent(command, prompt, true)
@@ -392,8 +386,8 @@ func (l *jobLoop) attempt(command []string, prompt string) step {
 			l.job.Branch))
 		res.head = strings.TrimSpace(string(ref))
 	}
-	// An open pull request is watched even when blocked: CI checks what the
-	// sandbox could not, and its failures go back to the agent.
+	// An open pull request is settled even when blocked: an immediate failure
+	// goes back to the agent, the rest is left to the board.
 	if res.prURL != "" {
 		l.localCI(res)
 	}
@@ -401,7 +395,7 @@ func (l *jobLoop) attempt(command []string, prompt string) step {
 	case res.prURL != "":
 		began = l.now()
 		l.greenAt = time.Time{}
-		st := l.watch(res, text)
+		st := l.park(res, text)
 		l.times.addWatch(began, l.greenAt, l.now())
 		return st
 	case res.blocked != "" || len(res.waitingOn) > 0:
@@ -637,88 +631,66 @@ func maxTime(a, b time.Time) time.Time {
 	return b
 }
 
-// watch follows the job's open pull request until it merges, closes or fails CI.
-func (l *jobLoop) watch(res result, text string) step {
+// park ends the run once the pull request is open: the board follows it from
+// here, so the VM and the runner's slot are released. It settles the pull
+// request, handing back the one push that can still use the session — an
+// immediate conflict or a red check — and parks on anything else.
+func (l *jobLoop) park(res result, text string) step {
 	number, ok := pullNumber(res.prURL)
 	if !ok {
 		return over(res)
 	}
 	ref := PullRef{Owner: l.job.RepoOwner, Repo: l.job.RepoName, Number: number}
-	deadline := l.now().Add(cmp.Or(l.r.MaxWatch, DefaultMaxWatch))
-	var bare bareChecks
-	for {
-		if why := l.ended(); why != "" {
-			return l.finish(res, why, text)
-		}
-		st, err := l.status(ref)
-		if err != nil {
-			l.r.Log.Warn("could not read the pull request", "job", l.job.ID,
-				"error", scrub(err.Error(), l.token))
-		} else if s, over := l.judge(&res, text, st); over {
-			return s
-		} else if bare.exceeded(st, l.now(), cmp.Or(l.r.NoCIGrace, DefaultNoCIGrace)) {
-			return l.noCI(res, text)
-		}
-		if l.now().After(deadline) {
-			return l.finish(res, "The pull request was not merged within "+
-				cmp.Or(l.r.MaxWatch, DefaultMaxWatch).String()+".", text)
-		}
-		l.sleep(l.pollEvery(st))
+	st, err := l.settle(ref)
+	if why := l.ended(); why != "" {
+		return l.finish(res, why, text)
 	}
-}
-
-// bareChecks tracks how long the pull request's head has shown no check runs.
-type bareChecks struct {
-	head  string
-	since time.Time
-}
-
-// exceeded reports whether the open head has had no checks for longer than grace.
-func (b *bareChecks) exceeded(st PullStatus, now time.Time, grace time.Duration) bool {
-	if st.State != PullOpen || !st.NoChecks {
-		b.since = time.Time{}
-		return false
+	if err != nil {
+		l.r.Log.Warn("could not read the pull request", "job", l.job.ID,
+			"error", scrub(err.Error(), l.token))
+		return over(res)
 	}
-	if b.head != st.HeadSHA || b.since.IsZero() {
-		b.head, b.since = st.HeadSHA, now
+	if st.State == PullMerged {
+		res.succeeded, res.outcome = true, text
+		return over(res)
 	}
-	return now.Sub(b.since) >= grace
-}
-
-// noCI ends the job on a pull request whose repo has no CI: nothing will ever
-// report on it, so the slot is freed and the open, armed pull request is left be.
-func (l *jobLoop) noCI(res result, text string) step {
-	res.succeeded = true
-	res.outcome = strings.TrimSpace("This repo has no CI checks, so nothing gates the " +
-		"merge of " + res.prURL + "; the job stopped watching it.\n\n" + text)
+	if st.State == PullClosed {
+		return l.finish(res, "The pull request was closed without merging.", text)
+	}
+	if res.head != "" && st.HeadSHA != res.head {
+		return over(res)
+	}
+	if st.Conflict {
+		return l.conflict(&res, st, text)
+	}
+	if st.CI == CIFailure {
+		return l.redCheck(res, st)
+	}
+	res.succeeded, res.outcome = true, text
 	return over(res)
 }
 
-// pollEvery polls fast while checks run and slowly once they are green.
-func (l *jobLoop) pollEvery(st PullStatus) time.Duration {
-	if st.State == PullOpen && st.CI == CIPending {
-		return cmp.Or(l.r.RunningPollEvery, DefaultRunningPollEvery)
+// settle reads the pull request, waiting out the no-CI grace while its open head
+// shows no checks: a repo whose checks are still starting must not be taken for
+// one without CI. The head is re-read after the grace, so a check that appeared
+// in the meantime is seen.
+func (l *jobLoop) settle(ref PullRef) (PullStatus, error) {
+	grace := cmp.Or(l.r.NoCIGrace, DefaultNoCIGrace)
+	deadline := l.now().Add(grace)
+	for {
+		st, err := l.status(ref)
+		if err != nil {
+			return PullStatus{}, err
+		}
+		if st.State != PullOpen || !st.NoChecks || !l.now().Before(deadline) {
+			return st, nil
+		}
+		l.sleep(grace)
 	}
-	return cmp.Or(l.r.PollEvery, DefaultPollEvery)
 }
 
-// judge is what a pull request's status means for the job; over says it does. It
-// takes res by pointer so a conflict the runner resolves itself can update the
-// head the watch compares against.
-func (l *jobLoop) judge(res *result, text string, st PullStatus) (step, bool) {
-	switch {
-	case st.State == PullMerged:
-		res.succeeded, res.outcome = true, text
-		return over(*res), true
-	case st.State == PullClosed:
-		return l.finish(*res, "The pull request was closed without merging.", text), true
-	case res.head != "" && st.HeadSHA != res.head:
-		return over(*res), false
-	case st.Conflict:
-		return l.conflict(res, st)
-	case st.CI != CIFailure:
-		return over(*res), false
-	}
+// redCheck hands a red pull request back to the agent with what failed.
+func (l *jobLoop) redCheck(res result, st PullStatus) step {
 	names := make([]string, len(st.Failed))
 	var detail strings.Builder
 	for i, f := range st.Failed {
@@ -727,27 +699,28 @@ func (l *jobLoop) judge(res *result, text string, st PullStatus) (step, bool) {
 	}
 	joined := strings.Join(names, ", ")
 	res.cause = "ci"
-	return again(*res, "CI failed on "+short(joined), "ci:"+joined, st.HeadSHA,
+	return again(res, "CI failed on "+short(joined), "ci:"+joined, st.HeadSHA,
 		"The pull request "+res.prURL+" is open, but CI failed on "+joined+"."+
 			detail.String()+"\n\nFix it, run those gates yourself where the sandbox "+
 			"allows, commit on the current branch (the runner pushes it to the same "+
 			"pull request), and write the outcome again. Your work continues until "+
-			"the pull request merges."), true
+			"the pull request merges.")
 }
 
 // conflict handles a pull request that conflicts with its base. A conflict only
 // in committed generated stubs is merged, regenerated and pushed by the runner,
-// so auto-merge can proceed without waking the agent; anything else goes back to
-// the agent with the base fetched into the clone. A failed fetch keeps the watch
-// going: the next poll tries again.
-func (l *jobLoop) conflict(res *result, st PullStatus) (step, bool) {
+// so the job parks without waking the agent; anything else goes back to the
+// agent with the base fetched into the clone. A failed fetch parks: the board
+// requeues a job that merges the base.
+func (l *jobLoop) conflict(res *result, st PullStatus, text string) step {
 	base := l.job.DefaultBranch
 	pushed, advice, env := l.resolveConflict(res, base)
-	if pushed {
-		return over(*res), false
-	}
 	if env != nil {
-		return *env, true
+		return *env
+	}
+	if pushed {
+		res.succeeded, res.outcome = true, text
+		return over(*res)
 	}
 	if advice == "" {
 		advice = mergeByHand(base)
@@ -757,12 +730,12 @@ func (l *jobLoop) conflict(res *result, st PullStatus) (step, bool) {
 		"conflict:"+st.HeadSHA, st.HeadSHA, "The pull request "+res.prURL+
 			" conflicts with "+base+". The host fetched origin/"+base+
 			" into the clone. "+advice+
-			" Your work continues until the pull request merges."), true
+			" Your work continues until the pull request merges.")
 }
 
 // resolveConflict merges the base, runs the gates and, when the merge was made,
-// pushes it. pushed says the watch can go on; env, when set, is the environment
-// fault that ended the job; else advice is what to tell the agent.
+// pushes it. pushed says the conflict was cleared; env, when set, is the
+// environment fault that ended the job; else advice is what to tell the agent.
 func (l *jobLoop) resolveConflict(res *result, base string) (bool, string, *step) {
 	merged, advice := l.syncBase()
 	if !merged {
