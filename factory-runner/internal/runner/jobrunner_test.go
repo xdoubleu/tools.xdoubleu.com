@@ -454,7 +454,7 @@ func TestFailuresAreReportedWithTheReasonAndWhatTheAgentWrote(t *testing.T) {
 		run  func(context.Context, runner.SandboxSpec) (int, error)
 		want string
 	}{
-		"a failing exit": {writes("Half done.", 3), "exited with status 3"},
+		"a failing exit with no outcome": {writes("", 3), "exited with status 3"},
 		"a sandbox that can't start": {
 			func(context.Context, runner.SandboxSpec) (int, error) {
 				return 0, errors.New("no vm")
@@ -469,8 +469,10 @@ func TestFailuresAreReportedWithTheReasonAndWhatTheAgentWrote(t *testing.T) {
 		assert.Contains(t, got.outcome, tc.want, name)
 	}
 
+	// A non-zero exit with an outcome is the agent's outcome, kept as written.
 	env := newEnv(t, writes("Half done.", 3), newJob())
 	_, _ = env.runner.Next(context.Background())
+	assert.True(t, env.api.done()[0].succeeded)
 	assert.Contains(t, env.api.done()[0].outcome, "Half done.")
 }
 
