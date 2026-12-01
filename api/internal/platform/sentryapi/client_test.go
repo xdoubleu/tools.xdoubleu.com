@@ -421,7 +421,7 @@ func TestResolveIssue_SendsResolvePUT(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "resolved", status)
 	assert.Equal(t, http.MethodPut, gotMethod)
-	assert.True(t, strings.HasSuffix(gotPath, "/api/0/issues/42/"))
+	assert.True(t, strings.HasSuffix(gotPath, "/api/0/organizations/org/issues/42/"))
 	assert.JSONEq(t, `{"status":"resolved"}`, gotBody)
 	assert.Equal(t, "Bearer token", authHeader)
 }

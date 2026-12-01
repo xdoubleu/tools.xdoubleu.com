@@ -15,7 +15,7 @@ func OAuthConfig(clientID, clientSecret, apiURL string) *oauth2.Config {
 		},
 		RedirectURL: apiURL + "/admin/oauth/sentry/callback",
 		// org:read lists orgs for the picker; event:write lets ResolveIssue PUT
-		// /api/0/issues/{id}/.
+		// /api/0/organizations/{org}/issues/{id}/.
 		Scopes: []string{"org:read", "project:read", "event:read", "event:write"},
 	}
 }

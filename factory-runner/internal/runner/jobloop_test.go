@@ -463,6 +463,14 @@ func bareStatus() runner.PullStatus {
 
 func TestNoChecksAfterTheGracePark(t *testing.T) {
 	p := newPublishing(t, attempts(agentRuns("Did it"+passAll, true)))
+	// A fake clock that only the recorded sleeps advance, so the grace cannot race
+	// the first status read on a slow machine.
+	now := time.Now()
+	p.runner.Now = func() time.Time { return now }
+	p.runner.Sleep = func(_ context.Context, d time.Duration) {
+		now = now.Add(d)
+		p.api.slept(d)
+	}
 	p.runner.NoCIGrace = 20 * time.Millisecond
 	p.gh.head = cloneHead(t, p)
 	p.gh.statuses = []runner.PullStatus{bareStatus()}
