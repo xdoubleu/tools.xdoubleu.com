@@ -189,10 +189,11 @@ func (s *RepoService) Update(
 	return s.repo.Update(ctx, repoFrom(id, in))
 }
 
-// modelPattern is an OpenRouter model id, "vendor/model" with an optional tag.
-// It goes into the runner's argv, so it can't start with a dash or hold spaces.
+// modelPattern is an OpenRouter model id, "vendor/model" with an optional tag and an
+// optional leading "~" for its latest-alias ids. It goes into the runner's argv, so it
+// can't start with a dash or hold spaces.
 var modelPattern = regexp.MustCompile(
-	`^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._:-]*$`,
+	`^~?[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._:-]*$`,
 )
 
 const maxModelLen = 100
