@@ -434,6 +434,30 @@ func TestGetMealPlanExportItems_IncludesCustomMealItems(t *testing.T) {
 	assert.Contains(t, names, "paper towels")
 }
 
+// Meals beyond a single week are still part of the planned fortnight's shop.
+func TestGetMealPlanExportItems_IncludesMealsInTheSecondWeek(t *testing.T) {
+	planID := createTestPlan(t, "Plan With Next Week")
+	t.Cleanup(func() { deletePlan(t, planID) })
+
+	nextWeek := time.Now().UTC().AddDate(0, 0, 9)
+	addCustomPlanMeal(t, planID, nextWeek, "evening", "Olive Oil")
+
+	client := newShoppingClient(t)
+	resp, err := client.GetMealPlanExportItems(
+		t.Context(),
+		&shoppinglistv1.GetMealPlanExportItemsRequest{
+			PlanId: planID.String(),
+		},
+	)
+	require.NoError(t, err)
+
+	names := make([]string, 0, len(resp.Items))
+	for _, item := range resp.Items {
+		names = append(names, item.Name)
+	}
+	assert.Contains(t, names, "olive oil")
+}
+
 // addExcludedPlanMeal inserts a recipe-less entry flagged
 // exclude_from_shopping_list.
 func addExcludedPlanMeal(
