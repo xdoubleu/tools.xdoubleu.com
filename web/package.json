@@ -93,7 +93,7 @@
       "@babel/core": "8.1.4"
     },
     "browserslist": "4.29.6",
-    "baseline-browser-mapping": "2.11.40",
+    "baseline-browser-mapping": "2.11.41",
     "postcss-selector-parser": "7.2.1",
     "minimatch": "^11.0.1",
     "glob": "^14.0.6",
