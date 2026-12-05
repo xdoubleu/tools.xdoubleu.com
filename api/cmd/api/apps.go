@@ -12,7 +12,6 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"tools.xdoubleu.com/apps/books"
-	"tools.xdoubleu.com/apps/dashboard"
 	"tools.xdoubleu.com/apps/feeds"
 	"tools.xdoubleu.com/apps/games"
 	"tools.xdoubleu.com/apps/learningpaths"
@@ -33,6 +32,7 @@ import (
 	"tools.xdoubleu.com/internal/platform/factory"
 	"tools.xdoubleu.com/internal/platform/family"
 	"tools.xdoubleu.com/internal/platform/githubapp"
+	"tools.xdoubleu.com/internal/platform/home"
 	"tools.xdoubleu.com/internal/platform/identity/agentaccounts"
 	"tools.xdoubleu.com/internal/platform/mcptools"
 	"tools.xdoubleu.com/internal/platform/notifications"
@@ -77,14 +77,13 @@ func NewApps(
 	appUsersRepo *account.AppUsersRepository,
 	familyRepo *family.Repository,
 	authSealer *crypto.Sealer,
-) (*Platform, *Apps, *books.Books, *feeds.Feeds) {
+) (*Platform, *Apps, *books.Books, *feeds.Feeds, home.Sources) {
 	var platform Platform = []App{}
 	var apps Apps = []App{}
 
 	// Migrations run in registration order. books adopts tables from the backlog
 	// schema before games' migration drops it; feeds copies data out of books'
-	// reading-era tables before they're dropped, so it follows books. dashboard
-	// has no migrations and delegates to the other apps' exported methods.
+	// reading-era tables before they're dropped, so it follows books.
 	booksApp := books.New(ctx, authService, logger, cfg, db)
 	apps.addApp(booksApp)
 	feedsApp := feeds.New(ctx, authService, logger, cfg, db, notifications, appUsersRepo)
@@ -136,21 +135,6 @@ func NewApps(
 	factoryApp := factory.New(ctx, authService, logger, cfg, db, factoryOpts...)
 	platform = append(platform, factoryApp)
 
-	// dashboard has no migrations and summarises the apps above on its Today
-	// page, so it follows them.
-	apps.addApp(dashboard.New(
-		ctx, authService, logger, cfg, db, gamesApp, booksApp, feedsApp,
-		dashboard.TodayApps{
-			Books:         booksApp,
-			Feeds:         feedsApp,
-			MealPlans:     mealplansApp,
-			ShoppingList:  shoppinglistApp,
-			Movies:        moviesApp,
-			LearningPaths: learningpathsApp,
-			Factory:       factoryApp,
-		},
-	))
-
 	// taste reads every media app through its exported ListConsumption, so it
 	// follows them. It also owns the favourite shows, whose migrations keep the
 	// "podcasts" schema.
@@ -171,7 +155,15 @@ func NewApps(
 		booksApp, feedsApp, gamesApp, moviesApp,
 	))
 
-	return &platform, &apps, booksApp, feedsApp
+	return &platform, &apps, booksApp, feedsApp, homeApps{
+		Books:         booksApp,
+		Feeds:         feedsApp,
+		MealPlans:     mealplansApp,
+		ShoppingList:  shoppinglistApp,
+		Movies:        moviesApp,
+		LearningPaths: learningpathsApp,
+		Factory:       factoryApp,
+	}.sources()
 }
 
 // Start runs each app's jobs for the role: every app's Start for web, only
@@ -217,7 +209,6 @@ const (
 var appDependsOn = map[string][]string{
 	appFeeds:        {appBooks},
 	"games":         {appBooks},
-	"dashboard":     {appBooks, appFeeds, "games"},
 	"learningpaths": {appBooks, appFeeds},
 	"mealplans":     {"recipes"},
 	"shoppinglist":  {"mealplans", "recipes"},

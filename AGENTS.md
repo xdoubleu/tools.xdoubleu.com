@@ -10,7 +10,7 @@ The repository contract for any coding agent. Repo agent config (skills, gates, 
 - `factory-runner/` — separate Go module, the Mac helper that pairs with the factory board and heartbeats.
 - `wardcase/` — separate Go module: the job VM factory-runner imports, and a CLI running any harness in it.
 
-Apps: games, books, feeds, recipes, mealplans, shoppinglist, dashboard (no schema; owns public dashboards and share tokens, using other apps only through exported methods → [adr-0007](docs/adr-0007-dashboard-app-owns-public-sharing.md)), trains (iRail journeys, live delays), learningpaths (agent-authored curricula, per-user), movies (TMDB backlog, per-user plus family-shared), taste (per-user stats, LLM profile and picks over apps' `ListConsumption`/`Find*`/`Want*`; owns favourite iTunes shows), todos (per-user tasks, projects, labels, subtasks; Inbox/Today/Upcoming views), polls (date polls voted on by unguessable share link without an account → [adr-0071](docs/adr-0071-polls-public-vote-links.md)). All are registered in `api/cmd/api/apps.go`; **migrations run in registration order**, so schema dependencies dictate the order.
+Apps: games, books, feeds, recipes, mealplans, shoppinglist, trains (iRail journeys, live delays), learningpaths (agent-authored curricula, per-user), movies (TMDB backlog, per-user plus family-shared), taste (per-user stats, LLM profile and picks over apps' `ListConsumption`/`Find*`/`Want*`; owns favourite iTunes shows), todos (per-user tasks, projects, labels, subtasks; Inbox/Today/Upcoming views), polls (date polls voted on by unguessable share link without an account → [adr-0071](docs/adr-0071-polls-public-vote-links.md)). All are registered in `api/cmd/api/apps.go`; **migrations run in registration order**, so schema dependencies dictate the order.
 
 **Platform** (`api/internal/platform/`): factory: its migrations run first, fatally.
 
@@ -57,7 +57,7 @@ make build | dist | test | lint/fix
 make build | test | test/mutation/diff | lint/fix
 
 # repo root
-make ci | flake/build | lint/docs | lint/skills | lint/workflows | lint/infra | lint/grafana | grafana/verify | hooks/test | lint/deploy-version
+make ci | flake/build | lint/docs | lint/skills | lint/workflows | lint/infra | lint/grafana | grafana/verify | lint/skills/test | lint/deploy-version
 
 # proto changes: run BOTH generators (sandbox: …/local; gen/ conflicts: regenerate)
 cd api && make proto/generate    # check: make proto/check
@@ -95,7 +95,7 @@ Update this file when structure, packages, targets or conventions change. `docs/
   - [0004](docs/adr-0004-runtime-release-env-vs-compile-stamp.md) `RELEASE`
   - [0005](docs/adr-0005-first-party-auth-replacing-gotrue.md) auth
   - [0006](docs/adr-0006-embedded-oauth21-authorization-server.md) OAuth AS
-  - [0007](docs/adr-0007-dashboard-app-owns-public-sharing.md) dashboard
+  - [0007](docs/adr-0007-dashboard-app-owns-public-sharing.md) dashboard (superseded)
   - [0008](docs/adr-0008-family-as-single-sharing-concept.md) family sharing
   - [0009](docs/adr-0009-sentrytools-extracted-module.md) sentrytools (superseded)
   - [0010](docs/adr-0010-two-weekly-digest-emails.md) digests
@@ -155,6 +155,6 @@ Update this file when structure, packages, targets or conventions change. `docs/
   - [0064](docs/adr-0064-wardcase-code-mode.md) code mode
   - [0065](docs/adr-0065-alerts-through-the-factory.md) alerts
   - [0066](docs/adr-0066-github-app-coverage-deep-link.md) app coverage · [0067](docs/adr-0067-feeds-reading-habit.md) feeds reading · [0068](docs/adr-0068-wardcase-providers-and-harnesses.md) providers
-  - [0069](docs/adr-0069-lingering-pull-requests.md) lingering PRs · [0070](docs/adr-0070-todos-mcp-write-tools.md) todos MCP · [0071](docs/adr-0071-polls-public-vote-links.md) vote links · [0072](docs/adr-0072-local-ci-runner-status.md) local CI
+  - [0069](docs/adr-0069-lingering-pull-requests.md) lingering PRs · [0070](docs/adr-0070-todos-mcp-write-tools.md) todos MCP · [0071](docs/adr-0071-polls-public-vote-links.md) vote links · [0072](docs/adr-0072-local-ci-runner-status.md) local CI · [0073](docs/adr-0073-agent-config-layout.md) agent config · [0074](docs/adr-0074-books-games-own-stats.md) stats in apps
 - **Conventions:** [concise-docs-and-comments](docs/convention-concise-docs-and-comments.md) · [hexagonal-apps](docs/convention-hexagonal-apps.md) · [database-queries](docs/convention-database-queries.md) · [task-lifecycle](docs/convention-task-lifecycle.md) · [deploy-secrets](docs/convention-deploy-secrets.md) · [feature-review-policy](docs/convention-feature-review-policy.md) · [mcp-gap-first](docs/convention-mcp-gap-first.md) · [ui-standards](docs/convention-ui-standards.md) · [unattended-agent-trust](docs/convention-unattended-agent-trust.md)
 - Host-layer decisions: [`infra/README.md`](infra/README.md).

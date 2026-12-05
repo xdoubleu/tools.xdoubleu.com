@@ -373,9 +373,9 @@ describe('BookDetailClient', () => {
   })
 
   it('leads back to the page the book was opened from', () => {
-    mockUseSearchParams.mockReturnValueOnce(new URLSearchParams('from=%2Fdashboard%2Freading'))
+    mockUseSearchParams.mockReturnValueOnce(new URLSearchParams('from=%2Fbooks%2Fstats'))
     render(<BookDetailClient id="ub-1" />)
-    expect(screen.getByText('Reading').closest('a')).toHaveAttribute('href', '/dashboard/reading')
+    expect(screen.getByText('Reading').closest('a')).toHaveAttribute('href', '/books/stats')
   })
 
   it('shows the series nudge next to, never instead of, the status controls', () => {

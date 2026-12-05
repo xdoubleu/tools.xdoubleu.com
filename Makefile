@@ -1,4 +1,5 @@
-hooks/test:
+# Exercise scripts/lint_skills.sh against a synthetic repo.
+lint/skills/test:
 	./scripts/test_lint_skills.sh
 
 # Validate the provisioned Grafana dashboards.

@@ -14,6 +14,7 @@ import (
 	"tools.xdoubleu.com/internal/platform/account"
 	"tools.xdoubleu.com/internal/platform/communication/httptools"
 	"tools.xdoubleu.com/internal/platform/family"
+	"tools.xdoubleu.com/internal/platform/home"
 	"tools.xdoubleu.com/internal/platform/identity/adapters"
 	"tools.xdoubleu.com/internal/platform/identity/agentaccounts"
 	accountsconnect "tools.xdoubleu.com/internal/platform/identity/agentaccounts/connect"
@@ -40,6 +41,7 @@ func (app *Application) mux() *http.ServeMux {
 	mux := http.NewServeMux()
 
 	account.Register(mux, app.logger, nil, app.auth.Access, app.accountDeps())
+	home.Register(mux, app.logger, app.auth.Access, app.homeSources)
 	agents := agentaccounts.NewStore(
 		app.db, app.auth.InvalidateUserCache, mcptools.ObservabilityGrant,
 	)

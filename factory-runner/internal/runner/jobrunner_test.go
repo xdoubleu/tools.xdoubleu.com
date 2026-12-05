@@ -290,13 +290,19 @@ func commitFile(dir, name, content string) {
 	run("commit", "-m", "work on "+name)
 }
 
+// testTimeLimitMinutes is an ordinary test job's claimed limit: with newEnv's
+// Minute of a second it gives an attempt a 60s budget. A fake agent runs real
+// git in the caller's goroutine, so on a loaded sandbox an attempt can outlast
+// the 1s a scaled minute allows; the timeout tests set their own limit.
+const testTimeLimitMinutes = 60
+
 func newJob() *runner.ClaimedJob {
 	return &runner.ClaimedJob{
 		Routine: "", ChatID: "", LocalBranch: false, RequireReview: false,
 		ID: jobID, TaskID: taskID, RepoID: repoID,
 		RepoOwner: "xdoubleu", RepoName: "tools.xdoubleu.com",
 		DefaultBranch: "main", Prompt: "# Task: Fix it",
-		Branch: branch, TimeLimitMinutes: 1,
+		Branch: branch, TimeLimitMinutes: testTimeLimitMinutes,
 		MCPClientID: "", MCPClientSecret: "", ResumeSessionID: "",
 	}
 }
@@ -476,10 +482,12 @@ func TestFailuresAreReportedWithTheReasonAndWhatTheAgentWrote(t *testing.T) {
 }
 
 func TestAJobPastItsTimeLimitIsStopped(t *testing.T) {
+	job := newJob()
+	job.TimeLimitMinutes = 1
 	env := newEnv(t, func(ctx context.Context, _ runner.SandboxSpec) (int, error) {
 		<-ctx.Done()
 		return 0, ctx.Err()
-	}, newJob())
+	}, job)
 	start := time.Now()
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -490,12 +498,18 @@ func TestAJobPastItsTimeLimitIsStopped(t *testing.T) {
 }
 
 func TestCheckInsCarryTheSessionAndAStopEndsTheJob(t *testing.T) {
-	env := newEnv(t, func(ctx context.Context, spec runner.SandboxSpec) (int, error) {
+	var env *jobEnv
+	env = newEnv(t, func(ctx context.Context, spec runner.SandboxSpec) (int, error) {
 		_, _ = io.WriteString(spec.Log, `{"session_id":"sess-1"}`+"\n")
+		// The runner merges the base before the agent runs, so an early check-in
+		// may land before the agent has a session; ask the server to stop only
+		// once it does.
+		env.api.mu.Lock()
+		env.api.stop = true
+		env.api.mu.Unlock()
 		<-ctx.Done()
 		return 0, ctx.Err()
 	}, newJob())
-	env.api.stop = true
 
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)

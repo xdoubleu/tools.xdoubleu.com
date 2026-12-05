@@ -1,6 +1,6 @@
 const LABELS: [prefix: string, label: string][] = [
-  ['/dashboard/games', 'Stats'],
-  ['/dashboard/reading', 'Reading'],
+  ['/games/stats', 'Stats'],
+  ['/books/stats', 'Reading'],
   ['/games/library', 'Library'],
   ['/books/library', 'Library']
 ]

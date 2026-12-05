@@ -102,7 +102,7 @@ describe('AppShell', () => {
 
   it('lets a signed-out visitor stay on a public page', () => {
     failsWith(new ConnectError('not signed in', Code.Unauthenticated))
-    renderAt('/dashboard/reading/tok')
+    renderAt('/polls/vote/tok')
 
     expect(replace()).not.toHaveBeenCalled()
     expect(screen.getByTestId('child')).toBeInTheDocument()
@@ -192,9 +192,9 @@ describe('AppShell', () => {
     expect(out.container.querySelector('.lg\\:pl-60')).toBeNull()
   })
 
-  it('does not make room for the sidebar on a shared dashboard', () => {
+  it('does not make room for the sidebar on a public vote page', () => {
     signedInAs({ role: 'user', appAccess: [] })
-    vi.mocked(usePathname).mockReturnValue('/dashboard/games/tok')
+    vi.mocked(usePathname).mockReturnValue('/polls/vote/tok')
     const { container } = render(<AppShell>{null}</AppShell>)
     expect(container.querySelector('.lg\\:pl-60')).toBeNull()
   })

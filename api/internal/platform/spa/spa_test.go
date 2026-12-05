@@ -203,30 +203,11 @@ func TestIndex_NoPostHogLeavesItOutOfThePolicy(t *testing.T) {
 	assert.NotContains(t, csp, "posthog")
 }
 
-func TestIndex_SharePagesGetATitleAndNoIndex(t *testing.T) {
-	h, _ := newHandler(t, nil)
-
-	for path, title := range map[string]string{
-		"/dashboard/games/tok":           "Shared games",
-		"/dashboard/games/tok/library":   "Shared library",
-		"/dashboard/games/tok/730":       "Shared game",
-		"/dashboard/reading/tok":         "Shared reading dashboard",
-		"/dashboard/reading/tok/library": "Shared library",
-	} {
-		body := get(t, h, path).Body.String()
-
-		assert.Contains(t, body, "<title>"+title+"</title>", path)
-		assert.Contains(t, body, `<meta name="robots" content="noindex, nofollow" />`, path)
-		assert.NotContains(t, body, "<title>tools.xdoubleu.com</title>", path)
-	}
-}
-
-func TestIndex_OwnerDashboardsKeepTheDefaultTitle(t *testing.T) {
+func TestIndex_AppPagesKeepTheDefaultTitle(t *testing.T) {
 	h, _ := newHandler(t, nil)
 
 	for _, path := range []string{
-		"/dashboard", "/dashboard/games", "/dashboard/reading", "/books/library",
-		"/dashboard/reading/tok/extra", "/dashboard/other/tok",
+		"/", "/books/stats", "/games/stats", "/books/library", "/dashboard",
 	} {
 		body := get(t, h, path).Body.String()
 

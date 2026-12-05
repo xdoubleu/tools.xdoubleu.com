@@ -2,7 +2,7 @@ import { nextVolumeLabel, type SeriesProgress } from '@/lib/books/series'
 import { Card } from '@/components/ui/card'
 import { ProgressBar } from '@/components/ui/progress-bar'
 
-/** In-progress series with their next volume. Plain text, as the public dashboard shares it. */
+/** In-progress series with their next volume, rendered as plain text. */
 export default function BooksSeriesProgress({ series }: { series: SeriesProgress[] }) {
   return (
     <ul className="flex flex-col gap-3">

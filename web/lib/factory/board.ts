@@ -116,7 +116,6 @@ export const PRODUCT_LABELS: string[] = [
   'recipes',
   'mealplans',
   'shoppinglist',
-  'dashboard',
   'trains',
   'learningpaths',
   'movies',

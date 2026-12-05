@@ -50,6 +50,40 @@ func TestABranchBehindMainGetsMainMergedBeforeTheAgentAndGates(t *testing.T) {
 	assert.True(t, env.api.done()[1].succeeded)
 }
 
+func TestAFreshJobMergesMainThatLandedWhileTheVMStarted(t *testing.T) {
+	env := newEnv(t, writes("First.", 0), newJob())
+	env.sandbox.realSync = true
+	clone := filepath.Join(env.dir, "jobs", jobID, "clone")
+	// Advance the remote at the base fetch that follows the clone, standing in for
+	// a PR that lands on main while the job's VM is starting. The clone's own
+	// creation is earlier, so only the pre-agent fetch sees the clone.
+	moved := false
+	env.runner.Git.Run = func(
+		ctx context.Context, dir string, args ...string,
+	) ([]byte, error) {
+		if !moved && len(args) >= 2 && args[0] == "remote" && args[1] == "update" {
+			if _, err := os.Stat(filepath.Join(clone, ".git")); err == nil {
+				moved = true
+				advanceMain(t, env.remote, "main-only.txt", "new")
+			}
+		}
+		cmd := exec.CommandContext(ctx, "git", args...)
+		cmd.Dir = dir
+		return cmd.CombinedOutput()
+	}
+
+	_, err := env.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	require.True(t, moved, "the base is fetched before the agent runs")
+	assert.FileExists(t, filepath.Join(clone, "main-only.txt"),
+		"main landed while the VM started and was merged before the agent")
+	assert.FileExists(t, filepath.Join(clone, "agent.txt"), "the agent's work stays")
+	assert.Equal(t, "", gitIn(t, clone, "status", "--porcelain"))
+	assert.NotContains(t, env.sandbox.specs[0].Stdin, "conflicts")
+	assert.True(t, env.api.done()[0].succeeded)
+}
+
 func TestAConflictWithMainIsHandedToTheAgentWithTheTreeClean(t *testing.T) {
 	env := newEnv(t, laterJob(writes("First.", 0)), newJob())
 	env.sandbox.realSync = true
