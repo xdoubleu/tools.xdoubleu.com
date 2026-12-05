@@ -254,7 +254,7 @@ export default function HomeClient() {
               autoComplete="username webauthn"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              required
+              required={showPassword}
             />
           </Field>
 
