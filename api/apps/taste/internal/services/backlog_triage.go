@@ -26,6 +26,9 @@ const (
 	triageMaxTokens = 4000
 	maxReasonRunes  = 160
 	maxConfidence   = 100
+
+	// feedbackLimit bounds the kept and removed items the profile reads.
+	feedbackLimit = 30
 )
 
 // verdictStore holds the triage verdicts.
@@ -184,6 +187,12 @@ func (s *TriageService) retitle(
 	return out
 }
 
+// RefreshVerdicts is Refresh without the verdicts, for the background job.
+func (s *TriageService) RefreshVerdicts(ctx context.Context, in TriageInput) error {
+	_, err := s.Refresh(ctx, in)
+	return err
+}
+
 // scoreNew scores todo in batches and records the verdicts in byKey. A failed
 // batch is skipped and reported in the error.
 func (s *TriageService) scoreNew(
@@ -261,6 +270,15 @@ func applyCaps(verdicts []models.BacklogVerdict) []models.BacklogVerdict {
 }
 
 func itemKey(app, itemID string) string { return app + "/" + itemID }
+
+// Feedback returns subject's kept and removed items, newest first, for the
+// profile to learn from.
+func (s *TriageService) Feedback(
+	ctx context.Context,
+	subject string,
+) ([]models.BacklogVerdict, error) {
+	return s.store.Feedback(ctx, subject, feedbackLimit)
+}
 
 // taste renders the members' profiles and histories, and hashes the profile
 // parts that say what they like and bounce off, so a rewording elsewhere in a

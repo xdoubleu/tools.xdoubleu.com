@@ -31,7 +31,7 @@ func (m *memVerdicts) List(
 ) ([]models.BacklogVerdict, error) {
 	var out []models.BacklogVerdict
 	for _, v := range m.rows {
-		if v.Subject == subject {
+		if v.Subject == subject && v.RemovedAt == nil {
 			out = append(out, v)
 		}
 	}
@@ -42,6 +42,7 @@ func (m *memVerdicts) Save(_ context.Context, vs []models.BacklogVerdict) error 
 	for _, v := range vs {
 		k := itemKey(v.App, v.ItemID)
 		v.Dismissed = m.rows[k].Dismissed
+		v.RemovedAt = nil
 		m.rows[k] = v
 	}
 	return m.err
@@ -52,6 +53,30 @@ func (m *memVerdicts) Dismiss(_ context.Context, _, app, id string) (bool, error
 	v.Dismissed, v.Verdict = true, models.VerdictKeep
 	m.rows[itemKey(app, id)] = v
 	return ok, m.err
+}
+
+func (m *memVerdicts) MarkRemoved(
+	_ context.Context, vs []models.BacklogVerdict, at time.Time,
+) error {
+	for _, v := range vs {
+		k := itemKey(v.App, v.ItemID)
+		row := m.rows[k]
+		row.RemovedAt = &at
+		m.rows[k] = row
+	}
+	return m.err
+}
+
+func (m *memVerdicts) Feedback(
+	_ context.Context, subject string, _ int,
+) ([]models.BacklogVerdict, error) {
+	var out []models.BacklogVerdict
+	for _, v := range m.rows {
+		if v.Subject == subject && (v.Dismissed || v.RemovedAt != nil) {
+			out = append(out, v)
+		}
+	}
+	return out, m.err
 }
 
 // verdictLLM answers each listed id with its verdict from byID, else keep.
@@ -278,4 +303,82 @@ func TestApplyCaps_LeavesEachAppItsOwnBudget(t *testing.T) {
 	}
 	changed := applyCaps(vs)
 	assert.Len(t, changed, 2, "one per app")
+}
+
+func TestTriage_RemovedItemsAreMarkedAndComeBack(t *testing.T) {
+	llm := &verdictLLM{byID: map[string]string{"movies/1": "consider_dropping"}}
+	svc, store := triageFixture(llm, profileWith("heist"))
+	ctx := context.Background()
+	in := TriageInput{Subject: "u", Members: []string{"u"}, Items: items(2), Include: nil}
+	require.NoError(t, svc.RefreshVerdicts(ctx, in))
+	assert.Equal(t, "T1", store.rows["movies/1"].Title)
+
+	in.Items = items(1)
+	require.NoError(t, svc.RefreshVerdicts(ctx, in))
+	require.NotNil(t, store.rows["movies/1"].RemovedAt)
+	assert.Nil(t, store.rows["movies/0"].RemovedAt)
+	fb, err := svc.Feedback(ctx, "u")
+	require.NoError(t, err)
+	require.Len(t, fb, 1)
+
+	// An app the scope doesn't cover is never read as removed.
+	in.Items = nil
+	in.Include = func(app string) bool { return app == "books" }
+	store.rows["movies/0"] = models.BacklogVerdict{Subject: "u", App: "movies", ItemID: "0"}
+	require.NoError(t, svc.RefreshVerdicts(ctx, in))
+	assert.Nil(t, store.rows["movies/0"].RemovedAt)
+
+	// Back on the list, it is no longer removed.
+	in.Items, in.Include = items(2), nil
+	require.NoError(t, svc.RefreshVerdicts(ctx, in))
+	assert.Nil(t, store.rows["movies/1"].RemovedAt)
+}
+
+func TestTriage_RetitlesStoredVerdicts(t *testing.T) {
+	svc, store := triageFixture(&verdictLLM{}, profileWith("heist"))
+	ctx := context.Background()
+	in := TriageInput{Subject: "u", Members: []string{"u"}, Items: items(1), Include: nil}
+	require.NoError(t, svc.RefreshVerdicts(ctx, in))
+	row := store.rows["movies/0"]
+	row.Title = ""
+	store.rows["movies/0"] = row
+	require.NoError(t, svc.RefreshVerdicts(ctx, in))
+	assert.Equal(t, "T0", store.rows["movies/0"].Title)
+}
+
+func TestBacklogFeedback(t *testing.T) {
+	assert.Empty(t, BacklogFeedback(nil))
+	gone := clock
+	out := BacklogFeedback([]models.BacklogVerdict{
+		{Title: "Kept", Domain: "movies", Dismissed: true},
+		{Title: "Dropped", Domain: "games", RemovedAt: &gone,
+			Verdict: models.VerdictConsiderDropping},
+		{Title: "Gone", Domain: "books", RemovedAt: &gone},
+		{Title: "Ignored", Domain: "books"},
+	})
+	assert.Contains(t, out, "- Kept (movies)")
+	assert.Contains(t, out, "- Dropped (games), removed after we suggested")
+	assert.Contains(t, out, "- Gone (books)\n")
+	assert.NotContains(t, out, "Ignored")
+}
+
+type fakeBacklog struct{ items []consumption.BacklogItem }
+
+func (f fakeBacklog) Owned(
+	context.Context, string, func(string) bool,
+) ([]consumption.BacklogItem, error) {
+	return f.items, nil
+}
+
+func TestBacklogRefreshService(t *testing.T) {
+	svc, store := triageFixture(&verdictLLM{}, profileWith("heist"))
+	r := NewBacklogRefreshService(fakeBacklog{items: items(1)}, svc, true)
+	assert.True(t, r.Configured())
+	require.NoError(t, r.Refresh(context.Background(), "u", func(string) bool { return true }))
+	assert.Contains(t, store.rows, "movies/0")
+
+	// No history and no profile: nothing to score against, not an error.
+	empty, _ := triageFixture(&verdictLLM{}, nil)
+	require.NoError(t, NewBacklogRefreshService(fakeBacklog{items: items(1)}, empty, true).
+		Refresh(context.Background(), "u", func(string) bool { return true }))
 }

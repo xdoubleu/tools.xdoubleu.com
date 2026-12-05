@@ -59,7 +59,20 @@ type ProfileService struct {
 	llm        openrouter.Client
 	model      string
 	configured bool
+	feedback   feedbackSource
 	now        func() time.Time
+}
+
+// feedbackSource returns the backlog items a subject kept or removed.
+type feedbackSource interface {
+	Feedback(ctx context.Context, subject string) ([]models.BacklogVerdict, error)
+}
+
+// WithFeedback also writes the kept and removed backlog items into the
+// profile's input.
+func (s *ProfileService) WithFeedback(f feedbackSource) *ProfileService {
+	s.feedback = f
+	return s
 }
 
 func NewProfileService(
@@ -71,7 +84,7 @@ func NewProfileService(
 ) *ProfileService {
 	return &ProfileService{
 		log: log, profiles: profiles, llm: llm, model: model,
-		configured: configured, now: time.Now,
+		configured: configured, feedback: nil, now: time.Now,
 	}
 }
 
@@ -147,12 +160,20 @@ func (s *ProfileService) generate(
 	if len(events) == 0 {
 		return nil, "", errNothingConsumed
 	}
+	input := Digest(events, s.now())
+	if s.feedback != nil {
+		verdicts, fbErr := s.feedback.Feedback(ctx, userID)
+		if fbErr != nil {
+			return nil, "", failure{note: "Your history couldn't be read.", err: fbErr}
+		}
+		input += BacklogFeedback(verdicts)
+	}
 
 	resp, err := s.llm.Complete(ctx, openrouter.Request{
 		Model: s.model,
 		Messages: []openrouter.Message{
 			openrouter.System(profileSystemPrompt),
-			openrouter.User(Digest(events, s.now())),
+			openrouter.User(input),
 		},
 		SchemaName: "taste_profile",
 		Schema:     profileSchema(),
@@ -201,7 +222,11 @@ Write for the person themselves, in second person, plainly and specifically: ` +
 - bounce: what they tend to drop or dislike.
 
 Each list holds at most 6 short bullets; use an empty list when the log ` +
-	`gives no evidence.`
+	`gives no evidence.
+
+A backlog section may list items they chose to keep on their backlog ` +
+	`(a signal of interest) and items they removed from it (a signal ` +
+	`of disinterest, strongest when we had suggested dropping them).`
 
 func profileSchema() map[string]any {
 	list := arraySchema(typeSchema("string"))

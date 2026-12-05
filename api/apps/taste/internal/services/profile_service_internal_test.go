@@ -222,3 +222,31 @@ func (r recordLLM) Complete(
 	//nolint:exhaustruct // only the answer matters
 	return &openrouter.Response{Model: "m", Content: `{"summary": "S"}`}, nil
 }
+
+type fakeFeedback struct{ verdicts []models.BacklogVerdict }
+
+func (f fakeFeedback) Feedback(
+	context.Context, string,
+) ([]models.BacklogVerdict, error) {
+	return f.verdicts, nil
+}
+
+func TestProfileService_FeedsBacklogFeedbackToTheModel(t *testing.T) {
+	llm := &recordingLLM{}
+	s := service(&memStore{}, llm, oneBook).WithFeedback(fakeFeedback{
+		verdicts: []models.BacklogVerdict{{Title: "Kept One", Domain: "movies", Dismissed: true}},
+	})
+	_ = s.Generate(context.Background(), "u", all)
+	require.Len(t, llm.reqs, 1)
+	assert.Contains(t, llm.reqs[0].Messages[1].Content, "Kept One")
+}
+
+type recordingLLM struct{ reqs []openrouter.Request }
+
+func (r *recordingLLM) Complete(
+	_ context.Context, req openrouter.Request,
+) (*openrouter.Response, error) {
+	r.reqs = append(r.reqs, req)
+	//nolint:exhaustruct // only the answer matters
+	return &openrouter.Response{Content: `{"summary":"S","know":[],"like":[],"drifting":[],"bounce":[]}`}, nil
+}
