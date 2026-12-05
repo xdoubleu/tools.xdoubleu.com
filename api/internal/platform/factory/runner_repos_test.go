@@ -55,6 +55,25 @@ func TestHeartbeatStoresTheRunnersAllowlist(t *testing.T) {
 	assert.Equal(t, []string{"a/b"}, repos)
 }
 
+func TestHeartbeatStoresAndClearsWhyJobsAreOff(t *testing.T) {
+	env := browserJobEnv(t)
+	jobsOff := func() string {
+		var got string
+		require.NoError(t, testDB.QueryRow(context.Background(),
+			`SELECT jobs_off FROM factory.runners WHERE revoked_at IS NULL`).Scan(&got))
+		return got
+	}
+	_, err := env.runner.Heartbeat(bearer(env.token), &factoryv1.HeartbeatRequest{
+		JobsOff: "container 0.1 unsupported",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "container 0.1 unsupported", jobsOff())
+
+	_, err = env.runner.Heartbeat(bearer(env.token), &factoryv1.HeartbeatRequest{})
+	require.NoError(t, err)
+	assert.Empty(t, jobsOff())
+}
+
 func TestAReadyTaskNoRunnerAllowsIsCommentedOnceAndNotPickedUp(t *testing.T) {
 	env := browserJobEnv(t)
 	autoPickup(t, true)
