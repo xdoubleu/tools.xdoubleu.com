@@ -338,6 +338,8 @@ POST /taste.v1.TasteService/AcceptRecommendation: 401, 403
 POST /taste.v1.TasteService/AddFavouriteShow: 401, 403
 POST /taste.v1.TasteService/GetProfile: 401, 403
 POST /taste.v1.TasteService/GetStats: 401, 403
+POST /taste.v1.TasteService/KeepBacklogItem: 401, 403
+POST /taste.v1.TasteService/ListBacklogVerdicts: 401, 403
 POST /taste.v1.TasteService/ListEvents: 401, 403
 POST /taste.v1.TasteService/ListFavouriteShows: 401, 403
 POST /taste.v1.TasteService/ListRecommendations: 401, 403
@@ -452,6 +454,7 @@ shoppinglist_list_stores
 taste_add_favourite_show
 taste_get_profile
 taste_get_stats
+taste_list_backlog_verdicts
 taste_list_events
 taste_list_favourite_shows
 taste_list_recommendations

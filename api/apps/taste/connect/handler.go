@@ -50,6 +50,7 @@ func mapError(err error) error {
 		connecttools.Code(services.ErrNoProfile, connect.CodeFailedPrecondition),
 		connecttools.Code(services.ErrUpstream, connect.CodeUnavailable),
 		connecttools.Code(services.ErrPickNotFound, connect.CodeNotFound),
+		connecttools.Code(services.ErrBacklogItemNotFound, connect.CodeNotFound),
 	)
 }
 

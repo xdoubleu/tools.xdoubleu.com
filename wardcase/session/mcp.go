@@ -76,3 +76,27 @@ func SignInMCPWith(
 	login := ward.MCPLogin{HTTP: nil, Open: open, Out: io.Discard}
 	return ward.LoginMCP(ctx, cfg, store, login, name) //nolint:wrapcheck // names it
 }
+
+// JobCredentials is the device's credential routes a headless job gets: the
+// `[[credential]]` entries marked `jobs = true` whose host CLI is signed in, and the
+// names of the marked ones that are not. The proxy adds the session; the VM holds
+// only a placeholder.
+func JobCredentials(ctx context.Context) ([]vm.CredentialRoute, []string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil, nil, err //nolint:wrapcheck // names itself
+	}
+	return JobCredentialsFrom(ctx, ward.ConfigPath(home), ward.NewHostCLIProvider(nil))
+}
+
+// JobCredentialsFrom is JobCredentials for the config at path and the given provider.
+func JobCredentialsFrom(
+	ctx context.Context, path string, p ward.CredentialProvider,
+) ([]vm.CredentialRoute, []string, error) {
+	cfg, err := ward.LoadConfig(path)
+	if err != nil {
+		return nil, nil, err //nolint:wrapcheck // names the path
+	}
+	routes, missing := ward.CredentialRoutes(ctx, cfg.Credential, p, true)
+	return routes, missing, nil
+}

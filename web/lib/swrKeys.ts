@@ -137,6 +137,7 @@ export const swrKeys = {
   factoryTask: (id: string) => ['/factory/task', id] as const,
   factoryJobEvents: (jobId: string) => ['/factory/job-events', jobId] as const,
 
+  tasteBacklog: (shared = false) => `/taste/backlog${shared ? '/shared' : ''}`,
   tasteShows: '/taste/shows',
   tasteShowSearch: (query: string) => ['/taste/shows/search', query] as const,
   tasteStats: (shared = false) => `/taste/stats${shared ? '/shared' : ''}`,

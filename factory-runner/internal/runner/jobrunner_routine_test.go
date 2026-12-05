@@ -270,3 +270,72 @@ func TestOnlyTheProdPentestJobGetsThePentestSecrets(t *testing.T) {
 		}
 	}
 }
+
+func credRoutes(names ...string) func() ([]runner.CredentialRoute, []string, error) {
+	return func() ([]runner.CredentialRoute, []string, error) {
+		var routes []runner.CredentialRoute
+		for _, n := range names {
+			routes = append(routes, runner.CredentialRoute{
+				Name: n, Host: "", Token: nil, Rejected: nil, Allow: nil, Deny: nil,
+			})
+		}
+		return routes, nil, nil
+	}
+}
+
+func TestARoutineGetsTheDeviceCredentialRoutesAndTheirNames(t *testing.T) {
+	env := newEnv(t, outcomeOnly("Ran."), newRoutineJob())
+	var given []runner.CredentialRoute
+	env.runner.Credentials = credRoutes("gh")
+	env.runner.Proxy = func(
+		j *runner.ClaimedJob, _ []runner.MCPServer, creds []runner.CredentialRoute,
+	) (runner.ProxyListener, error) {
+		given = creds
+		return proxyOK(j, nil, nil)
+	}
+
+	_, err := env.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	require.Len(t, given, 1)
+	got := env.sandbox.specs[0].Env
+	assert.Equal(t, "gh", got[runner.CredentialsEnv])
+	assert.Equal(t, runner.CredentialPlaceholder, got["GH_TOKEN"])
+}
+
+func TestATaskJobGetsNoDeviceCredentials(t *testing.T) {
+	env := newEnv(t, writes("Done.", 0), newJob())
+	env.runner.Credentials = credRoutes("gh")
+	env.runner.Proxy = proxyOK
+
+	_, err := env.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	assert.NotContains(t, env.sandbox.specs[0].Env, runner.CredentialsEnv)
+	assert.NotContains(t, env.sandbox.specs[0].Env, "GH_TOKEN")
+}
+
+func TestARoutineNamesCredentialsItCouldNotGet(t *testing.T) {
+	for name, creds := range map[string]func() ([]runner.CredentialRoute, []string, error){
+		"not signed in": func() ([]runner.CredentialRoute, []string, error) {
+			return nil, []string{"gh"}, nil
+		},
+		"unreadable": func() ([]runner.CredentialRoute, []string, error) {
+			return nil, nil, errors.New("bad toml")
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			env := newEnv(t, outcomeOnly("Ran."), newRoutineJob())
+			env.runner.Credentials = creds
+			env.runner.Proxy = proxyOK
+
+			_, err := env.runner.Next(context.Background())
+			require.NoError(t, err)
+
+			got := env.api.done()[0].outcome
+			assert.Contains(t, got, "redentials")
+			assert.Contains(t, got, "Ran.")
+			assert.NotContains(t, env.sandbox.specs[0].Env, runner.CredentialsEnv)
+		})
+	}
+}
