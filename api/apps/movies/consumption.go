@@ -55,7 +55,7 @@ func entryEvent(
 	rewatched := len(e.WatchedAt) > 1
 	at := consumption.Latest(e.WatchedAt)
 	domain := consumption.DomainMovies
-	if e.Title.MediaType == "series" {
+	if e.Title.MediaType == mediaSeries {
 		domain = consumption.DomainSeries
 		rewatched = seasons.Rewatched
 		at = consumption.Latest([]*time.Time{seasons.LatestAt})
