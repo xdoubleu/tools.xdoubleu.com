@@ -72,7 +72,7 @@ var appsToolNames = []string{
 	"movies_add_title", "movies_update_title", "movies_remove_title",
 	// taste (7); add/remove_favourite_show mutate
 	"taste_get_stats", "taste_list_events", "taste_get_profile",
-	"taste_list_recommendations",
+	"taste_list_recommendations", "taste_list_backlog_verdicts",
 	"taste_list_favourite_shows", "taste_add_favourite_show",
 	"taste_remove_favourite_show",
 	// todos (7); add_task/complete_task/update_task mutate (adr-0076)
