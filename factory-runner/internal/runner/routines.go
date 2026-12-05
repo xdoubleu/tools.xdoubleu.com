@@ -8,7 +8,8 @@ import (
 // routinePreamble is the runner's own part of every routine's prompt, which the
 // server can't change.
 const routinePreamble = `You are running unattended in a sandbox with no network ` +
-	`except the model. There is no GitHub: do not push or open a pull request. ` +
+	`except the model and the wardcase proxy routes (vendor MCP, gh, the board). ` +
+	`You push nothing and open no pull request. ` +
 	`When you are done, write a short outcome to the file named by ` +
 	`$FACTORY_OUTCOME_PATH: its first line says what the routine did, then what ` +
 	`it found. If something outside your reach stops you, add one line ` +
@@ -30,8 +31,9 @@ func routineBody(name string) (string, bool) {
 			"(.agents/skills/monitoring-sweep/SKILL.md) in its unattended, " +
 			"detection-only mode; if the skill tool can't load it, read that file " +
 			"and follow it by hand. Follow every step: get_grafana_alerts first; " +
-			"the Sentry resolution backstop, resolving only with evidence the fix " +
-			"shipped and the error stopped; per workstream, file one refined board " +
+			"the Sentry resolution backstop, flagging only an error whose fix " +
+			"didn't hold (never resolve one by hand: Sentry does on deploy); per " +
+			"workstream, file one refined board " +
 			"task (or comment on the existing one) with root cause and a concrete " +
 			"suggested fix, labeled bug, through the refine-task skill into " +
 			"Backlog; never a code fix, branch or PR. Skip red main and red PRs " +
@@ -67,11 +69,11 @@ func routineBody(name string) (string, bool) {
 		return "Run the red-pr-repair skill " +
 			"(.agents/skills/red-pr-repair/SKILL.md) in its factory-routine mode; " +
 			"if the skill tool can't load it, read that file and follow it by " +
-			"hand. Find red PRs in scope and a red main with the " +
-			"get_failing_pull_requests and get_workflow_runs MCP tools, and also " +
+			"hand. Find red PRs in scope and a red main with `gh pr list`, " +
+			"`gh run list` and `gh run view --log-failed`, and also " +
 			"stuck PRs in scope (merge conflict, checks pending over 30 minutes, " +
 			"or green with auto-merge not armed). Diagnose " +
-			"each red one from its failing job's logs (get_workflow_run_logs), and file " +
+			"each red one from its failing job's logs (`gh run view --log-failed`), and file " +
 			"one refined board task per PR or red main (or comment on the " +
 			"existing one) through the refine-task skill, with the diagnosis and a " +
 			"concrete suggested fix; " +
