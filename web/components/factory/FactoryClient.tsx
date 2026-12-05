@@ -25,7 +25,6 @@ import {
   runnersOf,
   runnerState,
   TASK_DATA_TYPE,
-  taskForIdQuery,
   toggleLabel,
   WAIT_KINDS,
   waitChip,
@@ -106,8 +105,8 @@ export default function FactoryClient() {
   const limit = limitNotice(data?.claudeLimitedUntil ?? '', now)
 
   // Latest values for the debounced callback below.
-  const latest = useRef({ searchParams, tasks: data?.tasks ?? [] })
-  latest.current = { searchParams, tasks: data?.tasks ?? [] }
+  const latest = useRef({ searchParams })
+  latest.current = { searchParams }
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -120,8 +119,6 @@ export default function FactoryClient() {
         const url = next.toString()
         router.replace(url === '' ? pathname : `${pathname}?${url}`)
       }
-      const hit = taskForIdQuery(latest.current.tasks, text)
-      if (hit) setOpenId(hit.id)
     }, SEARCH_DEBOUNCE_MS)
     return () => clearTimeout(id)
   }, [search])
