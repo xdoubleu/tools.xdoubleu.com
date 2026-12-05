@@ -16,6 +16,10 @@ Each MCP call's full result passes through the model's context. Bulk reads (boar
 - Each server is set to `direct`, `script` or `both` in `[[mcp]]`; **`both` is the default**. A skill note steers: direct calls for single lookups, a script for multi-call or bulk work, and print fields rather than raw upstream text.
 - **Measure first:** the first slice runs the monitoring-sweep gather step both ways. The generated client is built only if it saves a meaningful amount of context (about 30% or more) without losing findings.
 
+## Measurement
+
+Pending, no go/no-go yet. `.agents/skills/monitoring-sweep/gather.mjs` is the script side; the direct-vs-script run needs a session with the Sentry and GitHub routes, which job sessions lack (T-960).
+
 ## Alternatives considered
 
 - A host-side `run_code` MCP tool: it adds a host component, although the proxy routes are already reachable from the VM.

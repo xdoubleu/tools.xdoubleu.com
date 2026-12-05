@@ -42,6 +42,8 @@ worktrees; the outcome file's first line is the summary (step 8).
      main`), and security alerts (`gh api
      "/repos/{owner}/{repo}/dependabot/alerts?state=open"`, code- and
      secret-scanning) per registered repo.
+   - `gather.mjs <owner/repo>...` is a scripted version of the above, an unproven
+     candidate ([adr-0064](../../../docs/adr-0064-wardcase-code-mode.md)).
    - **`get_storage_stats`** — `.latest.orphanCount`/`orphanKeys`.
    - **`get_slow_transactions`** — informational p95 list.
    - **`prom_query`** for raw gauges (`issue_signal_collector.go`), which the
