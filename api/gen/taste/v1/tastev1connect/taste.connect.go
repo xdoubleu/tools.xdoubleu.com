@@ -46,6 +46,9 @@ const (
 	// TasteServiceAcceptRecommendationProcedure is the procedure name of the TasteService's
 	// AcceptRecommendation RPC.
 	TasteServiceAcceptRecommendationProcedure = "/taste.v1.TasteService/AcceptRecommendation"
+	// TasteServiceMarkRecommendationSeenProcedure is the procedure name of the TasteService's
+	// MarkRecommendationSeen RPC.
+	TasteServiceMarkRecommendationSeenProcedure = "/taste.v1.TasteService/MarkRecommendationSeen"
 	// TasteServiceSetEmailNewPicksProcedure is the procedure name of the TasteService's
 	// SetEmailNewPicks RPC.
 	TasteServiceSetEmailNewPicksProcedure = "/taste.v1.TasteService/SetEmailNewPicks"
@@ -132,6 +135,13 @@ var (
 			Procedure:  TasteServiceAcceptRecommendationProcedure,
 		}
 	})
+	tasteServiceMarkRecommendationSeenSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_taste_v1_taste_proto.Services().ByName("TasteService").Methods().ByName("MarkRecommendationSeen"),
+			Procedure:  TasteServiceMarkRecommendationSeenProcedure,
+		}
+	})
 	tasteServiceSetEmailNewPicksSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -194,6 +204,7 @@ type TasteServiceClient interface {
 	SetFeedback(context.Context, *v1.SetFeedbackRequest) (*v1.SetFeedbackResponse, error)
 	SetSaved(context.Context, *v1.SetSavedRequest) (*v1.SetSavedResponse, error)
 	AcceptRecommendation(context.Context, *v1.AcceptRecommendationRequest) (*v1.AcceptRecommendationResponse, error)
+	MarkRecommendationSeen(context.Context, *v1.MarkRecommendationSeenRequest) (*v1.MarkRecommendationSeenResponse, error)
 	SetEmailNewPicks(context.Context, *v1.SetEmailNewPicksRequest) (*v1.SetEmailNewPicksResponse, error)
 	// Favourite podcast shows (found through iTunes) are the podcasts domain's
 	// only signal.
@@ -224,6 +235,7 @@ type TasteServiceHandler interface {
 	SetFeedback(context.Context, *v1.SetFeedbackRequest) (*v1.SetFeedbackResponse, error)
 	SetSaved(context.Context, *v1.SetSavedRequest) (*v1.SetSavedResponse, error)
 	AcceptRecommendation(context.Context, *v1.AcceptRecommendationRequest) (*v1.AcceptRecommendationResponse, error)
+	MarkRecommendationSeen(context.Context, *v1.MarkRecommendationSeenRequest) (*v1.MarkRecommendationSeenResponse, error)
 	SetEmailNewPicks(context.Context, *v1.SetEmailNewPicksRequest) (*v1.SetEmailNewPicksResponse, error)
 	// Favourite podcast shows (found through iTunes) are the podcasts domain's
 	// only signal.
@@ -250,6 +262,7 @@ func RegisterTasteServiceHandler(server *connect.Server, svc TasteServiceHandler
 		connect.Method{Spec: tasteServiceSetFeedbackSpec(), Handler: adapter.setFeedback},
 		connect.Method{Spec: tasteServiceSetSavedSpec(), Handler: adapter.setSaved},
 		connect.Method{Spec: tasteServiceAcceptRecommendationSpec(), Handler: adapter.acceptRecommendation},
+		connect.Method{Spec: tasteServiceMarkRecommendationSeenSpec(), Handler: adapter.markRecommendationSeen},
 		connect.Method{Spec: tasteServiceSetEmailNewPicksSpec(), Handler: adapter.setEmailNewPicks},
 		connect.Method{Spec: tasteServiceSearchShowsSpec(), Handler: adapter.searchShows},
 		connect.Method{Spec: tasteServiceListFavouriteShowsSpec(), Handler: adapter.listFavouriteShows},
@@ -297,6 +310,10 @@ func (UnimplementedTasteServiceHandler) SetSaved(context.Context, *v1.SetSavedRe
 
 func (UnimplementedTasteServiceHandler) AcceptRecommendation(context.Context, *v1.AcceptRecommendationRequest) (*v1.AcceptRecommendationResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "taste.v1.TasteService.AcceptRecommendation is not implemented")
+}
+
+func (UnimplementedTasteServiceHandler) MarkRecommendationSeen(context.Context, *v1.MarkRecommendationSeenRequest) (*v1.MarkRecommendationSeenResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "taste.v1.TasteService.MarkRecommendationSeen is not implemented")
 }
 
 func (UnimplementedTasteServiceHandler) SetEmailNewPicks(context.Context, *v1.SetEmailNewPicksRequest) (*v1.SetEmailNewPicksResponse, error) {
@@ -398,6 +415,14 @@ func (c *tasteServiceClient) SetSaved(ctx context.Context, req *v1.SetSavedReque
 func (c *tasteServiceClient) AcceptRecommendation(ctx context.Context, req *v1.AcceptRecommendationRequest) (*v1.AcceptRecommendationResponse, error) {
 	var res v1.AcceptRecommendationResponse
 	if err := c.client.CallUnary(ctx, tasteServiceAcceptRecommendationSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *tasteServiceClient) MarkRecommendationSeen(ctx context.Context, req *v1.MarkRecommendationSeenRequest) (*v1.MarkRecommendationSeenResponse, error) {
+	var res v1.MarkRecommendationSeenResponse
+	if err := c.client.CallUnary(ctx, tasteServiceMarkRecommendationSeenSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -563,6 +588,18 @@ func (h tasteServiceHandler) acceptRecommendation(ctx context.Context, _ connect
 		return err
 	}
 	res, err := h.svc.AcceptRecommendation(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h tasteServiceHandler) markRecommendationSeen(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.MarkRecommendationSeenRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.MarkRecommendationSeen(ctx, &req)
 	if err != nil {
 		return err
 	}

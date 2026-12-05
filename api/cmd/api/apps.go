@@ -151,6 +151,8 @@ func NewApps(
 
 			WantBook:  booksApp.WantBook,
 			WantTitle: moviesApp.WantTitle,
+			SeenBook:  booksApp.MarkBookSeen,
+			SeenTitle: moviesApp.MarkTitleSeen,
 		},
 		booksApp, feedsApp, gamesApp, moviesApp,
 	))

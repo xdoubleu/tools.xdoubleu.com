@@ -97,13 +97,6 @@ export function filterByQuery(tasks: Task[], query: string): Task[] {
   )
 }
 
-/** The task an exact ID query (`T-828`, `t828` or `828`) names, if the board has it. */
-export function taskForIdQuery(tasks: Task[], query: string): Task | undefined {
-  const m = /^t?-?(\d+)$/i.exec(query.trim())
-  if (!m) return undefined
-  return tasks.find((t) => t.id.toLowerCase() === `t-${Number(m[1])}`)
-}
-
 /**
  * The product a task belongs to, from a fixed set so the board can focus on one
  * app at a time. "platform" covers cross-cutting work (auth, deploy, runners).
