@@ -120,6 +120,19 @@ func TestHeartbeatReportsTheLocalAllowlist(t *testing.T) {
 	assert.JSONEq(t, `{"version":"1.2.3","reposReported":true}`, got)
 }
 
+func TestHeartbeatReportsWhyJobsAreOff(t *testing.T) {
+	var got string
+	c := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		body := make([]byte, 300)
+		n, _ := r.Body.Read(body)
+		got = string(body[:n])
+		_, _ = w.Write([]byte(`{}`))
+	})
+	c.JobsOff = func() string { return "container 0.1 unsupported" }
+	require.NoError(t, c.Heartbeat(context.Background(), "frt_x"))
+	assert.JSONEq(t, `{"version":"1.2.3","jobsOff":"container 0.1 unsupported"}`, got)
+}
+
 func TestHeartbeatKeepsTheLingeringCountTheServerReports(t *testing.T) {
 	c := serve(t, func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte(`{"lingeringPullRequests": 2}`))

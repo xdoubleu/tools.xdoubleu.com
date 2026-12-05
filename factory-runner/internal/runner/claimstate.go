@@ -161,6 +161,16 @@ func (c *Control) SetJobsOff(reason string) {
 	c.jobsOff = reason
 }
 
+// JobsOff is why the job loop could not start, empty when it runs.
+func (c *Control) JobsOff() string {
+	if c == nil {
+		return ""
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.jobsOff
+}
+
 // RecordQueued notes the server's count of waiting jobs from a heartbeat.
 func (c *Control) RecordQueued(n int) {
 	if c == nil {

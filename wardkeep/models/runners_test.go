@@ -16,7 +16,7 @@ func runner(paired, seen, revoked *time.Time) models.Runner {
 	return models.Runner{
 		ID: uuid.Nil, Name: "r", CreatedBy: "human:x", CreatedAt: time.Time{},
 		PairingExpiresAt: nil, PairedAt: paired, LastSeen: seen, Version: "1",
-		RevokedAt: revoked,
+		RevokedAt: revoked, JobsOff: "",
 	}
 }
 

@@ -3,6 +3,7 @@ import type { Runner } from '@/lib/gen/factory/v1/runners_pb'
 import {
   activeRunner,
   RUNNER_DOWNLOAD_PATH,
+  runnerJobsOff,
   runnerState,
   runnerUpdate,
   runnersOf,
@@ -87,6 +88,11 @@ export default function RunnersClient() {
                   <p className="text-xs text-muted">
                     {runner.version ? `Version ${shortRelease(runner.version)}` : 'Not paired yet'}
                   </p>
+                  {runnerJobsOff(runner) && (
+                    <p className="break-words text-xs text-warn" data-testid="runner-jobs-off">
+                      Jobs are off: {runnerJobsOff(runner)}
+                    </p>
+                  )}
                 </div>
                 <Badge variant={state.online ? 'success' : 'secondary'}>{state.label}</Badge>
                 {runner.revokedAt === '' && (

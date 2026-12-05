@@ -16,13 +16,13 @@ type RunnersRepository struct {
 }
 
 const runnerColumns = `id, name, created_by, created_at, pairing_expires_at,
-	paired_at, last_seen, version, revoked_at`
+	paired_at, last_seen, version, revoked_at, jobs_off`
 
 func scanRunner(row rowScanner) (*models.Runner, error) {
 	var r models.Runner
 	err := row.Scan(
 		&r.ID, &r.Name, &r.CreatedBy, &r.CreatedAt, &r.PairingExpiresAt,
-		&r.PairedAt, &r.LastSeen, &r.Version, &r.RevokedAt,
+		&r.PairedAt, &r.LastSeen, &r.Version, &r.RevokedAt, &r.JobsOff,
 	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
@@ -106,6 +106,18 @@ func (r *RunnersRepository) Touch(
 		return postgres.PgxErrorToHTTPError(pgx.ErrNoRows)
 	}
 	return nil
+}
+
+// SetJobsOff records why the runner's job loop is off; "" clears it.
+func (r *RunnersRepository) SetJobsOff(
+	ctx context.Context,
+	id uuid.UUID,
+	reason string,
+) error {
+	_, err := r.db.Exec(ctx,
+		`UPDATE factory.runners SET jobs_off = $2 WHERE id = $1 AND jobs_off <> $2`,
+		id, reason)
+	return err
 }
 
 // RepoAllowed reports whether an online runner allows the repo ("owner/name"). A
