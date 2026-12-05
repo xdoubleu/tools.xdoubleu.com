@@ -5,6 +5,7 @@ type Services struct {
 	Scope    *ScopeService
 	Reads    *ReadService
 	Backlog  *BacklogService
+	Triage   *TriageService
 	Shows    *ShowService
 	Profiles *ProfileService
 	Picks    *RecommendService

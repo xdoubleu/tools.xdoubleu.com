@@ -1,0 +1,55 @@
+package taste_test
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"tools.xdoubleu.com/apps/taste/internal/models"
+	"tools.xdoubleu.com/apps/taste/internal/repositories"
+)
+
+func TestBacklogVerdictsRepository(t *testing.T) {
+	ctx := t.Context()
+	repo := repositories.NewBacklogVerdictsRepository(testDB)
+	subject := "verdicts-" + t.Name()
+	at := time.Date(2026, 12, 5, 8, 0, 0, 0, time.UTC)
+	v := models.BacklogVerdict{
+		Subject: subject, Scope: models.ScopePersonal, Domain: "movies",
+		App: "movies", ItemID: "1", Verdict: models.VerdictConsiderDropping,
+		Reason: "never finishes slow dramas", Confidence: 70,
+		ProfileHash: "h1", Dismissed: false, ScoredAt: at,
+	}
+	other := v
+	other.ItemID = "2"
+	other.Verdict = models.VerdictUpNext
+	require.NoError(t, repo.Save(ctx, []models.BacklogVerdict{v, other}))
+
+	got, err := repo.List(ctx, subject)
+	require.NoError(t, err)
+	require.Len(t, got, 2)
+	assert.Equal(t, v.Reason, got[0].Reason)
+	assert.True(t, at.Equal(got[0].ScoredAt))
+
+	ok, err := repo.Dismiss(ctx, subject, "movies", "1")
+	require.NoError(t, err)
+	assert.True(t, ok)
+	ok, err = repo.Dismiss(ctx, subject, "movies", "missing")
+	require.NoError(t, err)
+	assert.False(t, ok)
+
+	// A rescore keeps the dismissal.
+	v.ProfileHash = "h2"
+	require.NoError(t, repo.Save(ctx, []models.BacklogVerdict{v}))
+	got, err = repo.List(ctx, subject)
+	require.NoError(t, err)
+	assert.True(t, got[0].Dismissed)
+	assert.Equal(t, "h2", got[0].ProfileHash)
+	assert.Equal(t, models.VerdictKeep, got[0].Verdict)
+
+	none, err := repo.List(ctx, "nobody")
+	require.NoError(t, err)
+	assert.Empty(t, none)
+}
