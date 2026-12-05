@@ -335,6 +335,7 @@ func (b *BoardService) waitParams(
 	}
 	out := &models.WaitParams{
 		Kind: in.Kind, TaskNumbers: nil, Text: strings.TrimSpace(in.Text), ReviewAt: nil,
+		PRURL: "", Branch: "", HeadSHA: "", ResumeCount: 0, ParkedAt: nil,
 	}
 	if in.ReviewAt != "" {
 		at, err := time.Parse(time.RFC3339, in.ReviewAt)

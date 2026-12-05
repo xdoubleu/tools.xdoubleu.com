@@ -299,6 +299,9 @@ type LinkedPullRequestStore interface {
 		ctx context.Context,
 		limit int,
 	) ([]models.LinkedPullRequest, error)
+	// TasksForURLs maps each pull request url to the tasks linked to it, whether
+	// their bodies name one or not.
+	TasksForURLs(ctx context.Context, urls []string) (map[string][]uuid.UUID, error)
 	Upsert(
 		ctx context.Context,
 		p models.LinkedPullRequest,

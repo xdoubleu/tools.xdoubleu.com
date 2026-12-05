@@ -23,6 +23,9 @@ enum WaitKind {
   WAIT_KIND_DEPLOY = 2;
   // A person; only a human sets or lifts it.
   WAIT_KIND_OWNER = 3;
+  // An open pull request a job opened; the factory parks the task on it until
+  // it merges. Not set by a move.
+  WAIT_KIND_PULL_REQUEST = 4;
 }
 
 // Why and on what a task is Waiting.

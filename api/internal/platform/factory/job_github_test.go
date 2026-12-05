@@ -230,7 +230,10 @@ func complete(t *testing.T, env jobEnv, jobID string, ok bool, prURL string) {
 	require.NoError(t, err)
 }
 
-func TestAJobThatOpenedAPullRequestMovesItsTaskToInReview(t *testing.T) {
+func TestAJobThatOpenedAPullRequestMovesItsTaskToInReviewWhenReviewIsRequired(
+	t *testing.T,
+) {
+	setRequireReview(t)
 	env := browserJobEnv(t)
 	task := env.newTask(t, "gets a pr")
 	env.run(t, task.Id)
@@ -246,6 +249,25 @@ func TestAJobThatOpenedAPullRequestMovesItsTaskToInReview(t *testing.T) {
 	assert.Contains(t, got.Comments[0].Body, "pull request: "+ownPull)
 	assert.Contains(t, got.Comments[0].Body, "Did it.")
 	assert.NotContains(t, got.Comments[0].Body, "left out")
+}
+
+func TestAJobThatOpenedAnAutoMergePullRequestParksItsTaskInWaiting(t *testing.T) {
+	env := browserJobEnv(t)
+	task := env.newTask(t, "gets a pr")
+	env.run(t, task.Id)
+	job := env.claim(t)
+
+	complete(t, env, job.Id, true, ownPull)
+
+	got := env.task(t, task.Id)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, got.Task.Status)
+	require.NotNil(t, got.Task.Wait)
+	assert.Equal(t, factoryv1.WaitKind_WAIT_KIND_PULL_REQUEST, got.Task.Wait.Kind)
+	assert.Contains(t, got.Task.Wait.Text, ownPull)
+	require.Len(t, got.Jobs, 1)
+	assert.Equal(t, ownPull, got.Jobs[0].PrUrl)
+	require.Len(t, got.Comments, 1)
+	assert.Contains(t, got.Comments[0].Body, "pull request: "+ownPull)
 }
 
 func TestAPullRequestLinkThatIsNotThisReposIsLeftOut(t *testing.T) {
@@ -279,6 +301,7 @@ func TestAPullRequestLinkThatIsNotThisReposIsLeftOut(t *testing.T) {
 }
 
 func TestTheRepoNameInALinkIsMatchedIgnoringCase(t *testing.T) {
+	setRequireReview(t)
 	env := browserJobEnv(t)
 	task := env.newTask(t, "case")
 	env.run(t, task.Id)

@@ -179,11 +179,15 @@ const (
 	WaitDeploy WaitKind = "deploy"
 	// WaitOwner is a person's call; only a human sets or lifts it.
 	WaitOwner WaitKind = "owner"
+	// WaitPullRequest is an open pull request a job opened: the task is parked
+	// until the pull request merges, then the poll moves it on.
+	WaitPullRequest WaitKind = "pull_request"
 )
 
 // Valid reports whether k is a known kind.
 func (k WaitKind) Valid() bool {
-	return k == WaitTasks || k == WaitDeploy || k == WaitOwner
+	return k == WaitTasks || k == WaitDeploy || k == WaitOwner ||
+		k == WaitPullRequest
 }
 
 // WaitParams is what a move into Waiting records.
@@ -193,6 +197,14 @@ type WaitParams struct {
 	TaskNumbers []int64
 	Text        string
 	ReviewAt    *time.Time
+	// PRURL, Branch, HeadSHA, ResumeCount and ParkedAt are a WaitPullRequest's:
+	// the pull request the task is parked on, the branch it came from, the head
+	// it was parked at, how often it was resumed and when it was parked.
+	PRURL       string
+	Branch      string
+	HeadSHA     string
+	ResumeCount int
+	ParkedAt    *time.Time
 }
 
 // TaskWait is the stored wait of a Waiting task.
@@ -203,6 +215,12 @@ type TaskWait struct {
 	ReviewAt    *time.Time `json:"review_at"`
 	SetBy       string     `json:"set_by"`
 	SetAt       time.Time  `json:"set_at"`
+	// A WaitPullRequest's pull request fields.
+	PRURL       string     `json:"pr_url"`
+	Branch      string     `json:"branch"`
+	HeadSHA     string     `json:"head_sha"`
+	ResumeCount int        `json:"resume_count"`
+	ParkedAt    *time.Time `json:"parked_at"`
 }
 
 // DeployState is whether a merged change is live in production.
