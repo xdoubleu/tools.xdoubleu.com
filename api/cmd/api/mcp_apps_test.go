@@ -79,11 +79,9 @@ var appsToolNames = []string{
 	"todos_list_tasks", "todos_get_task", "todos_list_projects",
 	"todos_list_labels", "todos_add_task", "todos_complete_task",
 	"todos_update_task",
-	// observability (19, admin-gated)
+	// observability (11, admin-gated); vendor wrappers (Sentry, GitHub) are
+	// reached through wardcase, not /apps/mcp (adr-0063).
 	"get_job_stats", "get_usage_stats", "get_storage_stats", "get_database_stats",
-	"get_failing_pull_requests", "get_workflow_runs", "get_workflow_run_logs",
-	"get_security_alerts", "dismiss_security_alert",
-	"get_sentry_issues", "get_sentry_issue_event", "resolve_sentry_issue",
 	"get_logs",
 	"get_slow_transactions", "prom_query", "get_grafana_alerts",
 	"get_oauth_connections", "get_notification_settings",
@@ -99,12 +97,6 @@ var appsNetworkTools = map[string]bool{
 	"books_get_book_sources":       true,
 	"taste_add_favourite_show":     true,
 	"movies_add_title":             true,
-	"get_failing_pull_requests":    true,
-	"get_workflow_runs":            true,
-	"get_workflow_run_logs":        true,
-	"get_security_alerts":          true,
-	"get_sentry_issues":            true,
-	"get_sentry_issue_event":       true,
 	"get_slow_transactions":        true,
 	"get_project_issues_by_status": true,
 	"prom_query":                   true,
@@ -328,8 +320,7 @@ func TestAppsMCPReadToolsReturnData(t *testing.T) {
 		"shoppinglist_list_categories",
 		"get_job_stats", "get_usage_stats",
 		"get_storage_stats", "get_database_stats",
-		"get_failing_pull_requests", "get_workflow_runs", "get_security_alerts",
-		"get_sentry_issues", "get_logs", "get_slow_transactions",
+		"get_logs", "get_slow_transactions",
 		"get_oauth_connections", "get_project_issues_by_status",
 	}
 	// get_project_issues_by_status requires project_number since the field
@@ -401,12 +392,6 @@ func TestAppsMCPCallAllToolsAsAdmin(t *testing.T) {
 		},
 		"learningpaths_record_progress": map[string]any{
 			"item_id": uid, "completed": true,
-		},
-		"resolve_sentry_issue": map[string]any{"issue_id": uid},
-		"dismiss_security_alert": map[string]any{
-			"alert_type":   "dependabot",
-			"alert_number": 1,
-			"reason":       "not_used",
 		},
 	}
 
@@ -489,53 +474,4 @@ func TestAppsMCPObservabilityToolNonAdmin(t *testing.T) {
 	text, ok := res.Content[0].(*mcp.TextContent)
 	require.True(t, ok)
 	assert.Contains(t, strings.ToLower(text.Text), "admin")
-}
-
-// TestAppsMCPObservabilityToolReturnsData checks one tool end-to-end.
-func TestAppsMCPObservabilityToolReturnsData(t *testing.T) {
-	withoutMonitoredRepos(t)
-	promoteToAdmin(t)
-	t.Cleanup(func() { demoteToUser(t) })
-
-	srv := httptest.NewServer(http.HandlerFunc(
-		func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Type", "application/json")
-			switch r.URL.Path {
-			case "/repos/o/r/pulls":
-				_, _ = w.Write([]byte(`[
-					{"number":3,"title":"MCPBroken","html_url":"u",
-					 "updated_at":"2026-07-01T00:00:00Z",
-					 "user":{"login":"alice"},"head":{"sha":"sha1"},
-					 "labels":[{"name":"dependencies"}]}
-				]`))
-			case "/repos/o/r/commits/sha1/check-runs":
-				_, _ = w.Write([]byte(`{"check_runs":[
-					{"name":"ci-pass","status":"completed","conclusion":"failure",
-					 "html_url":"u"}
-				]}`))
-			default:
-				w.WriteHeader(http.StatusNotFound)
-			}
-		}))
-	t.Cleanup(srv.Close)
-	github.SetBaseURL(srv.URL)
-	t.Cleanup(func() { github.SetBaseURL("https://api.github.com") })
-	testApp.githubClient = github.New(
-		logging.NewNopLogger(), stubTok("tok"),
-		testConfigJSON(t, map[string]string{"repo": "o/r"}),
-	)
-
-	session := appsMCPSession(t, accessToken.Value)
-	//nolint:exhaustruct // only the tool name is required to call it
-	res, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name: "get_failing_pull_requests",
-	})
-	require.NoError(t, err)
-	assert.False(t, res.IsError)
-
-	require.Len(t, res.Content, 1)
-	text, ok := res.Content[0].(*mcp.TextContent)
-	require.True(t, ok)
-	assert.Contains(t, text.Text, "MCPBroken")
-	assert.Contains(t, text.Text, `"configured":true`)
 }

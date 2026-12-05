@@ -43,8 +43,7 @@ observability tools, and they must not see user data.
 
 ## Consequences
 
-- One secret opens every observability tool, including the mutating ones
-  (`resolve_sentry_issue`, `dismiss_security_alert`). Rotate
+- One secret opens every observability tool. Rotate
   it by updating the Actions and deploy secrets together.
 - Observability output that embeds user data (`get_logs` lines,
   `get_oauth_connections`' connected-by email) remains visible to the service
