@@ -5,20 +5,28 @@ description: Go through every open Dependabot/code-scanning/secret-scanning aler
 
 # Dependabot Triage
 
-Bulk triage of Dependabot, code-scanning, and secret-scanning alerts from
-`get_security_alerts`. Every alert ends fixed, dismissed, or tracked in a
-task — never silently skipped.
+Bulk triage of Dependabot, code-scanning, and secret-scanning alerts read
+through the `gh` credential route. Every alert ends fixed, dismissed, or
+tracked in a task — never silently skipped.
 
-`dismiss_security_alert(alert_type, alert_number, reason)` valid reasons:
+Dismiss with `gh api -X PATCH` (a write; if the route allows none, file a task
+for the owner instead). Valid reasons per type:
 
-- `dependabot`: `fix_started`|`inaccurate`|`no_bandwidth`|`not_used`|`tolerable_risk`
-- `code_scanning`: `"false positive"`|`"won't fix"`|`"used in tests"`
-- `secret_scanning`: `false_positive`|`wont_fix`|`revoked`|`used_in_tests`|`pattern_deleted`
+- `dependabot` (`/repos/{owner}/{repo}/dependabot/alerts/{n}`, body
+  `{"state":"dismissed","dismissed_reason":...}`): `fix_started`|`inaccurate`|
+  `no_bandwidth`|`not_used`|`tolerable_risk`
+- `code_scanning` (`/repos/{owner}/{repo}/code-scanning/alerts/{n}`,
+  `{"state":"dismissed","dismissed_reason":...}`): `"false positive"`|
+  `"won't fix"`|`"used in tests"`
+- `secret_scanning` (`/repos/{owner}/{repo}/secret-scanning/alerts/{n}`,
+  `{"state":"resolved","resolution":...}`): `false_positive`|`wont_fix`|
+  `revoked`|`used_in_tests`|`pattern_deleted`
 
 ## Steps
 
-1. **Pull alerts:** `get_security_alerts`, split by `alertType`
-   (`SECURITY_ALERT_TYPE_DEPENDABOT`, `_CODE_SCANNING`, `_SECRET_SCANNING`).
+1. **Pull alerts:** `gh api "/repos/{owner}/{repo}/dependabot/alerts?state=open"`,
+   `/code-scanning/alerts?state=open` and `/secret-scanning/alerts?state=open`
+   for each registered repo.
 
 2. **Dependabot** — per alert, find the module (`api/go.mod`,
    `kobo-gateway/go.mod`, `sentrytools/go.mod`, `web/package.json`), direct

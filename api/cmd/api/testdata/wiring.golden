@@ -397,7 +397,6 @@ books_list_kobo_store_books
 books_list_resync_proposals
 books_search_external
 books_search_library
-dismiss_security_alert
 feeds_get_filter_rule_suggestions
 feeds_get_item
 feeds_list_feeds
@@ -410,21 +409,15 @@ games_get_steam_distribution
 games_get_steam_game
 games_get_wishlist
 get_database_stats
-get_failing_pull_requests
 get_grafana_alerts
 get_job_stats
 get_logs
 get_notification_settings
 get_oauth_connections
 get_project_issues_by_status
-get_security_alerts
-get_sentry_issue_event
-get_sentry_issues
 get_slow_transactions
 get_storage_stats
 get_usage_stats
-get_workflow_run_logs
-get_workflow_runs
 learningpaths_create_path
 learningpaths_get_path
 learningpaths_get_progress
@@ -449,7 +442,6 @@ recipes_fetch_video
 recipes_get_recipe
 recipes_list_recipes
 recipes_update_recipe
-resolve_sentry_issue
 shoppinglist_get_custom_list
 shoppinglist_get_meal_plan_export_items
 shoppinglist_get_plan_ingredient_groups

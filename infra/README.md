@@ -551,8 +551,11 @@ the box. Delete the server itself in the console.
 The `prod-pentest` skill (a weekly routine runs it; seeded disabled, enable it
 on the board once this exists) signs in to production as a dedicated, non-admin
 user with no real data and owns a few throwaway objects for the IDOR and SSRF
-checks. Its email, password and TOTP secret live in the runner's host, never in
-the repo. The job sandbox has no egress to production (adr-0043), so a routine
-run does only the checks that need no network; run checks 1–5 by hand from the
-host with the same skill. Rotate the account if it is ever used outside the
-routine.
+checks. Its email, password and TOTP secret live in the runner's
+keychain, never in the repo: store them with `factory-runner config secret
+pentest-email|pentest-password|pentest-totp` (value on stdin). The runner puts them in the
+environment of the `prod-pentest` job only (`PENTEST_EMAIL`, `PENTEST_PASSWORD`,
+`PENTEST_TOTP_SECRET`), and the job's VM reaches production, `vuln.go.dev` and npm's
+advisories through three fixed proxy routes (adr-0077), so a routine run does all seven
+checks; one missing a secret or route reports which. Rotate the account if it is ever
+used outside the routine.
