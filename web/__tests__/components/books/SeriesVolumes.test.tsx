@@ -10,9 +10,9 @@ import SeriesVolumes from '@/components/books/SeriesVolumes'
 import { useBookSeries } from '@/hooks/useBookSeries'
 
 function mockSeries(entries: object[] | undefined) {
+  // @ts-expect-error -- partial SWRResponse for test purposes
   vi.mocked(useBookSeries).mockReturnValue({
     data: entries && create(GetSeriesResponseSchema, { name: 'Discworld', entries })
-    // @ts-expect-error -- partial SWRResponse for test purposes
   })
 }
 
