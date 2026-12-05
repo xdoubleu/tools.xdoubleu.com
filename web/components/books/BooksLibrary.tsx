@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
 import type { LibraryResponse, UserBook, ExternalBookResult } from '@/lib/gen/books/v1/library_pb'
 import LibrarySidebar, {
+  SERIES_SHELF,
   buildShelves,
   buildTags,
   type ShelfId
@@ -11,11 +12,12 @@ import BookSearchBar from '@/components/books/BookSearchBar'
 import { applyFilters, useLibraryTableState } from '@/components/books/useLibraryTableState'
 import BookCard from '@/components/books/BookCard'
 import SeriesBacklog from '@/components/books/SeriesBacklog'
+import SeriesView from '@/components/books/SeriesView'
 import ExternalBookCard from '@/components/books/ExternalBookCard'
 import ManageShelvesTagsDialog from '@/components/books/ManageShelvesTagsDialog'
 import { useSearchExternal } from '@/hooks/useBooks'
 import { SPECIAL_TAGS, flattenLibrary } from '@/lib/books/bookShelves'
-import { buildSeriesSummaries, groupSeries } from '@/lib/books/series'
+import { SeriesState } from '@/lib/gen/books/v1/library_pb'
 import { useSeriesList } from '@/hooks/useSeriesList'
 import { CollectionGrid } from '@/components/ui/collection-grid'
 import { SegmentedTabs } from '@/components/ui/segmented-tabs'
@@ -53,11 +55,11 @@ export default function BooksLibrary({
   onSearchChange,
   onSaved
 }: BooksLibraryProps) {
-  const shelves = buildShelves(library)
+  const editableShelves = buildShelves(library)
   const allTags = buildTags(library)
-  const librarySeries = buildSeriesSummaries(library)
   const { data: listedSeries } = useSeriesList()
-  const seriesSummaries = listedSeries ? groupSeries(listedSeries, librarySeries) : librarySeries
+  const inProgress = listedSeries?.filter((s) => s.state === SeriesState.IN_PROGRESS).length ?? 0
+  const shelves = buildShelves(library, inProgress)
 
   const [selection, setSelection] = useState<Selection>({ kind: 'shelf', id: 'all' })
   const [manageOpen, setManageOpen] = useState(false)
@@ -148,6 +150,7 @@ export default function BooksLibrary({
     : selection.kind === 'tag'
       ? selection.tag
       : (currentShelf?.label ?? '')
+  const seriesView = !isSearching && selection.kind === 'shelf' && selection.id === SERIES_SHELF
   const tableView = view === 'table'
   const resultCount = isSearching
     ? filteredBooks.length + externalResults.length
@@ -160,9 +163,9 @@ export default function BooksLibrary({
       <Toolbar
         aria-label="Filter books"
         search={<BookSearchBar query={searchQuery} onChange={onSearchChange} />}
-        trailing={`${resultCount} ${resultCount === 1 ? 'book' : 'books'}`}
+        trailing={seriesView ? undefined : `${resultCount} ${resultCount === 1 ? 'book' : 'books'}`}
       >
-        {!isSearching && (
+        {!isSearching && !seriesView && (
           <SegmentedTabs
             aria-label="Library view"
             value={view}
@@ -173,7 +176,7 @@ export default function BooksLibrary({
             ]}
           />
         )}
-        {!isSearching && tableView && <LibraryTableControls state={table} />}
+        {!isSearching && !seriesView && tableView && <LibraryTableControls state={table} />}
       </Toolbar>
 
       <div className="flex flex-col md:flex-row gap-6">
@@ -185,7 +188,6 @@ export default function BooksLibrary({
           onSelectShelf={handleSelectShelf}
           onSelectTag={handleSelectTag}
           onManage={() => setManageOpen(true)}
-          series={seriesSummaries}
         />
 
         <div className="flex-1 min-w-0">
@@ -195,7 +197,9 @@ export default function BooksLibrary({
             <SeriesBacklog />
           )}
 
-          {isSearching ? (
+          {seriesView ? (
+            <SeriesView library={library} listed={listedSeries} />
+          ) : isSearching ? (
             <CollectionGrid>
               {filteredBooks.map((ub) => (
                 <BookCard key={ub.id} userBook={ub} onSaved={onSaved} query={searchQuery} />
@@ -233,7 +237,7 @@ export default function BooksLibrary({
       <ManageShelvesTagsDialog
         open={manageOpen}
         onOpenChange={setManageOpen}
-        shelves={shelves}
+        shelves={editableShelves}
         tags={allTags.map((t) => t.name)}
       />
     </>

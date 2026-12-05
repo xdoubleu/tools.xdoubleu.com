@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ItemCard } from '@/components/ui/item-card'
 import { displayTags } from '@/lib/books/bookShelves'
+import { seriesLabel } from '@/lib/books/series'
 import { readerFormats } from '@/lib/books/readerSettings'
 
 interface BookCardProps {
@@ -64,7 +65,16 @@ export default function BookCard({
           />
         </div>
       }
-      meta={book.authors.join(', ')}
+      meta={
+        <>
+          {book.authors.join(', ')}
+          {book.seriesName && (
+            <span className="block truncate text-xs" data-testid="book-series">
+              {seriesLabel(book)}
+            </span>
+          )}
+        </>
+      }
       status={
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="secondary" className="capitalize">

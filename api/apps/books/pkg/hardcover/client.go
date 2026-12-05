@@ -128,7 +128,7 @@ func (c client) GetByISBN(
 	ed := resp.Data.Editions[0]
 	out := editionToExternalBook(ed)
 	if ed.Book != nil && ed.Book.ID != 0 {
-		out.Series = c.bookSeries(ctx, ed.Book.ID)
+		out.setSeries(c.bookSeries(ctx, ed.Book.ID))
 	}
 	return &out, nil
 }
@@ -237,7 +237,7 @@ func bookToExternalBook(b book) ExternalBook {
 		url := b.CachedImage.URL
 		out.CoverURL = &url
 	}
-	out.Series = pickSeries(b.BookSeries)
+	out.setSeries(rankSeries(b.BookSeries))
 	out.Readers = b.UsersCount
 	return out
 }

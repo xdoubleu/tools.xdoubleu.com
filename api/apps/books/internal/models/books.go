@@ -72,9 +72,9 @@ type Book struct {
 // (1.5) and may be 0 for prequels; nil when the series is unordered. Total is
 // the series' main-volume count when Hardcover reported one.
 type BookSeries struct {
-	Name     string
-	Position *float64
-	Total    *int
+	Name     string   `json:"name"`
+	Position *float64 `json:"position,omitempty"`
+	Total    *int     `json:"total,omitempty"`
 }
 
 // HasTag reports whether the user_book has the given tag.
