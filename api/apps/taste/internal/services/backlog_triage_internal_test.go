@@ -391,3 +391,36 @@ func TestBacklogRefreshService(t *testing.T) {
 	require.NoError(t, NewBacklogRefreshService(fakeBacklog{items: items(1)}, empty, true).
 		Refresh(context.Background(), "u", func(string) bool { return true }))
 }
+
+func TestTriageVerdictsAndKeepItem(t *testing.T) {
+	store := newMemVerdicts()
+	store.rows[itemKey("movies", "1")] = models.BacklogVerdict{
+		Subject: "u", App: "movies", ItemID: "1", Verdict: models.VerdictUpNext,
+	}
+	store.rows[itemKey("books", "2")] = models.BacklogVerdict{
+		Subject: "u", App: "books", ItemID: "2", Verdict: models.VerdictUpNext,
+	}
+	svc := &TriageService{store: store}
+	ctx := context.Background()
+	sc := Scope{User: "u", Subject: "u", Access: func(app string) bool {
+		return app == "movies"
+	}}
+
+	got, err := svc.Verdicts(ctx, sc, "")
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	assert.Equal(t, "movies", got[0].App)
+
+	got, err = svc.Verdicts(ctx, sc, "books")
+	require.NoError(t, err)
+	assert.Empty(t, got)
+
+	require.ErrorIs(t, svc.KeepItem(ctx, sc, "books", "2"), ErrBacklogItemNotFound)
+	require.NoError(t, svc.KeepItem(ctx, sc, "movies", "1"))
+	require.ErrorIs(t, svc.KeepItem(ctx, sc, "movies", "9"), ErrBacklogItemNotFound)
+
+	store.err = errors.New("db down")
+	_, err = svc.Verdicts(ctx, sc, "")
+	require.Error(t, err)
+	require.Error(t, svc.KeepItem(ctx, sc, "movies", "1"))
+}
