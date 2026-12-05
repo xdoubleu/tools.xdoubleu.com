@@ -41,7 +41,7 @@ ADR-0046 aimed for anyone to self-host the apps: a Compose file, a Helm chart, a
 - The self-hosting tasks are closed. Zitadel no longer ships in a Compose file or chart ([adr-0053](adr-0053-keep-first-party-auth.md)).
 - The repo carries no harness config: the worktree guard and unshipped-work hook are gone, and wardcase and the generic skills cover them (ADR-0014, removed).
 - Each extraction gets its own task under T-741, with its contract named.
-- Docs follow the code they govern, and the cross-repo plan is [adr-0073](adr-0073-docs-live-with-their-code.md).
+- Docs follow the code they govern, and the cross-repo plan is [adr-0075](adr-0075-docs-live-with-their-code.md).
 - Agent identity is decoupled in `api/internal/platform/identity`: `agentaccounts` and `oauth2as` import only `kit` and their own ports (depguard `identity-core`). `adapters` implements the ports over the platform; `connect` and `http` map requests and errors. The GitHub/Sentry connect flow moved to `platform/connectflow`.
 
 ## Revisit when

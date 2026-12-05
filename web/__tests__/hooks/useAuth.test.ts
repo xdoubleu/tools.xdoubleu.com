@@ -25,9 +25,6 @@ vi.mock('@/lib/offline/outbox', () => ({
   enqueueWrite: vi.fn(() => Promise.resolve('handle')),
   sendWrite: vi.fn().mockResolvedValue('sent')
 }))
-vi.mock('@/lib/gen/dashboard/v1/dashboard_pb', () => ({
-  DashboardService: {}
-}))
 
 import useSWR from 'swr'
 import { createServiceClient } from '@/lib/client'

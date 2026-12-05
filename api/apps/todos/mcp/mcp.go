@@ -95,7 +95,7 @@ func Register(srv *mcp.Server, svc *services.TodosService) {
 	mcptools.AddReadTool(srv, mcpAppName, "todos_list_labels",
 		"The user's task labels.", t.listLabels)
 
-	// Writes: adr-0074.
+	// Writes: adr-0076.
 	mcptools.AddWriteTool(srv, mcpAppName, "todos_add_task",
 		"Add a task. Without a project it lands in the Inbox. Project and "+
 			"label ids come from todos_list_projects and todos_list_labels.",

@@ -194,7 +194,7 @@ func (s *RecipeService) Update(
 }
 
 // UpdateKeepingDraft replaces a family recipe's content but keeps its stored
-// draft state (an agent edits, never publishes or unpublishes; adr-0074), and
+// draft state (an agent edits, never publishes or unpublishes; adr-0076), and
 // returns the stored result at its base servings.
 func (s *RecipeService) UpdateKeepingDraft(
 	ctx context.Context,

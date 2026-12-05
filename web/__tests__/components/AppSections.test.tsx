@@ -14,7 +14,7 @@ describe('AppSections', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Library' }))
     expect(push).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('tab', { name: 'Stats' }))
-    expect(push).toHaveBeenCalledWith('/dashboard/reading')
+    expect(push).toHaveBeenCalledWith('/books/stats')
   })
 
   it('links out to another service with a full navigation, not the router', () => {

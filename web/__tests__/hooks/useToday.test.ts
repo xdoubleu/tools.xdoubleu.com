@@ -4,7 +4,7 @@ vi.mock('swr', () => ({ __esModule: true, default: vi.fn() }))
 vi.mock('@/lib/client', () => ({
   createServiceClient: vi.fn(() => ({ getToday: vi.fn().mockResolvedValue({ shopping: {} }) }))
 }))
-vi.mock('@/lib/gen/dashboard/v1/today_pb', () => ({ TodayService: {} }))
+vi.mock('@/lib/gen/home/v1/home_pb', () => ({ HomeService: {} }))
 
 import useSWR from 'swr'
 import { useToday } from '@/hooks/useToday'

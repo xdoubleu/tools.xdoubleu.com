@@ -38,7 +38,7 @@ type mcpUpdateRecipeArgs struct {
 }
 
 // mcpUpdateRecipe preserves the recipe's current draft status: an agent can
-// edit a recipe but never publish or unpublish it (adr-0074). The update is a
+// edit a recipe but never publish or unpublish it (adr-0076). The update is a
 // full replacement of the recipe's content.
 func (h *tools) mcpUpdateRecipe(
 	ctx context.Context, args mcpUpdateRecipeArgs,

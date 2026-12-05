@@ -5,7 +5,7 @@ Vite 8 SPA: React 19, React Router (data router), TypeScript strict, Vitest. The
 ## Layout
 
 - `src/` — entry (`main.tsx`), `routes.tsx`, root layout, route error/not-found states, Sentry/PostHog init, Web Vitals.
-- `app/` — one route folder per app/domain; each `page.tsx` is a route (`[id]` → `:id`), loaded lazily by `import.meta.glob`. `dashboard/{games,reading}/` holds both owner and public (token-shared) dashboards → [`adr-0007`](../docs/adr-0007-dashboard-app-owns-public-sharing.md).
+- `app/` — one route folder per app/domain; each `page.tsx` is a route (`[id]` → `:id`), loaded lazily by `import.meta.glob`. each app owns its stats page (`app/books/stats/page.tsx`, `app/games/stats/page.tsx`), with no shared dashboard folder → [`adr-0074`](../docs/adr-0074-books-games-own-stats.md).
 - `components/` — shared at root, subfolder per domain, primitives in `components/ui/`; shell [`adr-0050`](../docs/adr-0050-global-navigation-model.md).
 - `lib/` — `apps.ts` (registry), `client.ts` (browser transport), `swrKeys.ts`, `env.ts`, `cn.ts`, per-domain subfolders; `gen/` is generated (read the `.proto` instead).
 - `hooks/` — SWR hooks per domain, client-only WebSocket hooks, and `navigation.ts`.

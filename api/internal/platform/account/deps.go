@@ -8,7 +8,6 @@ import (
 
 	accessv1connect "tools.xdoubleu.com/gen/access/v1/accessv1connect"
 	authv1connect "tools.xdoubleu.com/gen/auth/v1/authv1connect"
-	dashboardv1connect "tools.xdoubleu.com/gen/dashboard/v1/dashboardv1connect"
 	familyv1connect "tools.xdoubleu.com/gen/family/v1/familyv1connect"
 	iapp "tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/config"
@@ -17,13 +16,12 @@ import (
 )
 
 // Deps is the account module's slice of the Application: the auth service,
-// its repositories and config the auth/access/family/dashboard RPCs need.
+// its repositories and config the auth/access/family RPCs need.
 type Deps struct {
 	Auth     *auth.LocalService
 	Config   config.Config
 	AppUsers *AppUsersRepository
 	Family   family.Service
-	Shares   *ProfileSharesRepository
 }
 
 // Register mounts the account Connect handlers: AuthService is public
@@ -46,9 +44,6 @@ func Register(
 			)
 			familyv1connect.RegisterFamilyServiceHandler(
 				s, &familyConnectHandler{app: d},
-			)
-			dashboardv1connect.RegisterDashboardServiceHandler(
-				s, &dashboardConnectHandler{app: d},
 			)
 		})
 }

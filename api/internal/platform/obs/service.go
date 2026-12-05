@@ -136,10 +136,6 @@ func (h *obsConnectHandler) unusedApps(entries []models.UsageEntry) []string {
 
 	unused := make([]string, 0, len(h.deps.AppNames))
 	for _, name := range h.deps.AppNames {
-		// dashboard never logs usage under its own name.
-		if name == "dashboard" {
-			continue
-		}
 		if !used[name] {
 			unused = append(unused, name)
 		}

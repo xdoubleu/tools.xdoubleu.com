@@ -30,7 +30,7 @@ func (a *Recipes) Routes(prefix string, mux *http.ServeMux) {
 
 // RegisterMCPTools exposes the app's read RPCs, a video-text fetch and
 // draft-preserving create/update write tools, scoped to the caller's family
-// (docs/adr-0074-mcp-write-tools.md).
+// (docs/adr-0076-mcp-write-tools.md).
 func (a *Recipes) RegisterMCPTools(srv *mcp.Server) {
 	recipesmcp.Register(srv, a.services.Recipes, a.services.Videos)
 }

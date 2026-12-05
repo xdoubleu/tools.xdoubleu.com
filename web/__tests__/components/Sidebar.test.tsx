@@ -47,9 +47,9 @@ describe('Sidebar', () => {
     expect(renderSidebar().container.firstChild).toBeNull()
   })
 
-  it('renders nothing on a shared dashboard', () => {
+  it('renders nothing on a share link', () => {
     user('user', [])
-    vi.mocked(usePathname).mockReturnValue('/dashboard/games/some-token')
+    vi.mocked(usePathname).mockReturnValue('/polls/vote/some-token')
     expect(renderSidebar().container.firstChild).toBeNull()
   })
 

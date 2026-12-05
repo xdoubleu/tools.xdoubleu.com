@@ -1,7 +1,7 @@
 import { Code, ConnectError } from '@connectrpc/connect'
 
-// A page opened through a share link: /dashboard/<app>/<token>/… or /polls/vote/<token>
-const SHARED_PAGE = /^\/(dashboard\/[^/]+|polls\/vote)\/[^/]+/
+// A page opened through a share link: /polls/vote/<token>
+const SHARED_PAGE = /^\/polls\/vote\/[^/]+/
 
 // Pages a signed-out visitor may stay on: the home page and auth pages (both
 // show the sign-in form), OAuth consent (which sends to sign-in itself), and

@@ -349,6 +349,9 @@ func (e *lifeEnv) agentWrites(_ context.Context, spec runner.SandboxSpec) (int, 
 	return 0, nil
 }
 
+// lifeJob is a queued job. Its minute is scaled to a second, so 60 gives an
+// attempt a 60s budget: the fake agent runs real git, which can outlast the 1s
+// a scaled minute allows on a loaded sandbox.
 func lifeJob(n int) *runner.ClaimedJob {
 	return &runner.ClaimedJob{
 		RepoID:    "",
@@ -356,7 +359,7 @@ func lifeJob(n int) *runner.ClaimedJob {
 		TaskID:    fmt.Sprintf("T-%d", n),
 		RepoOwner: "xdoubleu", RepoName: "tools.xdoubleu.com", DefaultBranch: "main",
 		Prompt: "# Task: Fix it", Branch: fmt.Sprintf("agent/%d-work", n),
-		TimeLimitMinutes: 1, MCPClientID: "", MCPClientSecret: "",
+		TimeLimitMinutes: 60, MCPClientID: "", MCPClientSecret: "",
 		ResumeSessionID: "", Routine: "", ChatID: "", LocalBranch: false,
 		RequireReview: false,
 	}

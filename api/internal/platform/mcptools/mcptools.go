@@ -119,7 +119,7 @@ func agentGate(
 }
 
 // AddWriteTool registers a mutating tool behind RequireAppWrite. An app's
-// mutating tools are opt-in and need a real justification (adr-0074).
+// mutating tools are opt-in and need a real justification (adr-0076).
 func AddWriteTool[In any](
 	srv *mcp.Server,
 	appName, name, description string,

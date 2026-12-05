@@ -17,13 +17,12 @@ frontend (a single-page app the api serves). Architecture, commands, and convent
 - **mealplans** — Weekly meal plans built from recipes, with iCal export and ingredient aggregation into the shopping list. Shared with your family.
 - **shoppinglist** — Shopping list with meal-plan ingredient aggregation, categories, and store-ordered export. Shared with your family; stores stay per-user.
 - **family** — Invite users by email into one shared recipe book, meal plan set, and shopping list. One family per user.
-- **dashboard** — Read-only games and reading dashboards, including the public share views.
 - **trains** — SNCB/NMBS journey planner backed by the iRail API, with live delays, re-planning when a delay breaks a journey.
 - **learningpaths** — Personal learning curricula: ordered modules of checkable items plus resources, with an optional one-way Todoist connection. Per-user, no family sharing.
 - **taste** — One consumption log across books, feeds, games, movies, series and podcasts, each item rated from strong dislike to strong like within its domain, with combined stats. Podcasts come from favourite shows, searched on iTunes and managed on its Shows section. Per-user, no family sharing.
 - **movies** — Movies & series backlog: search TMDB, add in one tap, and track want/watching/watched/dropped. Per-user, no family sharing.
 
-Books and games can also be shared publicly via a revocable token link from the share button on their dashboards, at `/dashboard/games/<token>` and `/dashboard/reading/<token>` — read-only, no account needed.
+Books and games stats live at `/books/stats` and `/games/stats`; both need an account.
 
 ## Quick Start
 
@@ -91,6 +90,6 @@ and manual deploy/rollback; secret names must agree across three places →
 
 ## Agent Infrastructure
 
-Agents run through [wardcase](wardcase/), which supplies the harness, plugins and MCP servers from the device config. The repo keeps only `.agents/`: repo skills, `repo.json` (gates, board), `github-triage.config.json`, `doc-budgets.json` and an optional `wardcase.toml`.
+Agents run through [wardcase](wardcase/), which supplies the harness, plugins and MCP servers from the device config. The repo keeps only `.agents/`: repo skills, `repo.json` (gates, board), `github-triage.config.json`, `doc-budgets.json` and an optional `wardcase.toml` → [ADR-0073](docs/adr-0073-agent-config-layout.md).
 
 Both follow [convention-task-lifecycle](docs/convention-task-lifecycle.md).
