@@ -55,10 +55,12 @@ func routineBody(name string) (string, bool) {
 	case "prod-pentest":
 		return "Run the prod-pentest skill " +
 			"(.agents/skills/prod-pentest/SKILL.md); if the skill tool can't " +
-			"load it, read that file and follow it by hand. The job sandbox has " +
-			"no egress to production, so run the checks that need no network " +
-			"(dependency state and the canary) and report checks 1–5 as not run: " +
-			"they are a host procedure, not a blocker. File one refined board " +
+			"load it, read that file and follow it by hand. Run all seven checks: " +
+			"1–5 through the /audit-prod/ route with the PENTEST_EMAIL, " +
+			"PENTEST_PASSWORD and PENTEST_TOTP_SECRET variables, and check 6's " +
+			"govulncheck and npm audit through /audit-govuln/ and /audit-npm/. " +
+			"A check that can't run reports the specific fixable reason (which " +
+			"route or variable is missing), never clean. File one refined board " +
 			"task per new finding (or comment on the existing one) through the " +
 			"refine-task skill, labeled security. Never fix a finding, change " +
 			"code, create a branch or open a PR, and never touch another user's " +

@@ -38,10 +38,12 @@ const (
 )
 
 // PentestEnv maps each pentest secret to the env var the routine's job reads it from.
-var PentestEnv = map[string]string{
-	SecretPentestEmail:    "PENTEST_EMAIL",
-	SecretPentestPassword: "PENTEST_PASSWORD",
-	SecretPentestTOTP:     "PENTEST_TOTP_SECRET",
+func PentestEnv() map[string]string {
+	return map[string]string{ //nolint:gosec // env var names, not credentials
+		SecretPentestEmail:    "PENTEST_EMAIL",
+		SecretPentestPassword: "PENTEST_PASSWORD",
+		SecretPentestTOTP:     "PENTEST_TOTP_SECRET",
+	}
 }
 
 // SecretStore keeps the credentials jobs use: the Claude setup-token and the
@@ -127,7 +129,7 @@ func (k *Keychain) SetSecret(name, value string) error {
 }
 
 func validSecretName(name string) bool {
-	_, pentest := PentestEnv[name]
+	_, pentest := PentestEnv()[name]
 	return pentest || name == SecretClaude || name == SecretOpenRouter
 }
 

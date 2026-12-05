@@ -1014,7 +1014,7 @@ func (r *JobRunner) invocation(
 		env["CLAUDE_CODE_OAUTH_TOKEN"] = token
 	}
 	if job.Routine == PentestRoutine && r.PentestSecret != nil {
-		for name, key := range PentestEnv {
+		for name, key := range PentestEnv() {
 			if v, err := r.PentestSecret(name); err == nil {
 				env[key] = v
 			}
