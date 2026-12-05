@@ -87,6 +87,7 @@ func newJobRunner(
 		HarnessFor:    a.harness,
 		ClaudeToken:   storedSecret(a.secrets, runner.SecretClaude),
 		OpenRouterKey: storedSecret(a.secrets, runner.SecretOpenRouter),
+		PentestSecret: a.secrets.GetSecret,
 		AuthorEmail:   cfg.BotEmail,
 		MCP:           deviceMCP,
 		Sessions:      runner.NewSessionAPI,

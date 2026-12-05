@@ -239,3 +239,34 @@ func TestTheRedPRRepairPromptCoversStuckPRs(t *testing.T) {
 		assert.Contains(t, env.sandbox.specs[0].Stdin, want)
 	}
 }
+
+func TestOnlyTheProdPentestJobGetsThePentestSecrets(t *testing.T) {
+	stored := map[string]string{
+		runner.SecretPentestEmail:    "pentest@example.com",
+		runner.SecretPentestPassword: "pw",
+	}
+	for _, routine := range []string{"prod-pentest", "board-hygiene"} {
+		job := newRoutineJob()
+		job.Routine = routine
+		job.Branch = "agent/routine-" + routine
+		env := newEnv(t, outcomeOnly("Done."), job)
+		env.runner.PentestSecret = func(name string) (string, error) {
+			if v, ok := stored[name]; ok {
+				return v, nil
+			}
+			return "", runner.ErrNoSecret
+		}
+
+		_, err := env.runner.Next(context.Background())
+		require.NoError(t, err, routine)
+
+		got := env.sandbox.specs[0].Env
+		if routine == runner.PentestRoutine {
+			assert.Equal(t, "pentest@example.com", got["PENTEST_EMAIL"])
+			assert.Equal(t, "pw", got["PENTEST_PASSWORD"])
+			assert.NotContains(t, got, "PENTEST_TOTP_SECRET", "an unstored secret is left out")
+		} else {
+			assert.NotContains(t, got, "PENTEST_EMAIL", routine)
+		}
+	}
+}
