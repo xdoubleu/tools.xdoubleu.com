@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/internal/consumption"
 	"tools.xdoubleu.com/apps/movies"
 	"tools.xdoubleu.com/apps/movies/pkg/tmdb"
 	moviesv1 "tools.xdoubleu.com/gen/movies/v1"
@@ -122,4 +124,32 @@ func TestWantTitle(t *testing.T) {
 
 	assert.Error(t, a.WantTitle(ctx, uid, "movie:abc"))
 	assert.Error(t, a.WantTitle(ctx, uid, "movie:5"), "not on TMDB")
+}
+
+func TestMarkTitleSeen(t *testing.T) {
+	const uid = "movies-seen-test-user"
+	c := newClient(t, uid, fakeTMDB{})
+	a := newApp(uid, fakeTMDB{})
+	ctx := context.Background()
+
+	require.NoError(t, a.WantTitle(ctx, uid, "movie:129"))
+	require.NoError(t, a.MarkTitleSeen(ctx, uid, "movie:129", seenAs(5)))
+	require.NoError(t, a.MarkTitleSeen(ctx, uid, "movie:603", seenAs(0)))
+	require.NoError(t, a.MarkTitleSeen(ctx, uid, "movie:603", seenAs(3)))
+	resp, err := c.ListBacklog(ctx, &moviesv1.ListBacklogRequest{})
+	require.NoError(t, err)
+	got := map[string]string{}
+	for _, e := range resp.Entries {
+		got[e.Title] = fmt.Sprintf("%s %d", e.Status, e.GetRating())
+	}
+	assert.Equal(t, map[string]string{
+		"Spirited Away": "watched 5", "The Matrix": "watched 3",
+	}, got)
+
+	assert.Error(t, a.MarkTitleSeen(ctx, uid, "movie:abc", seenAs(0)))
+	assert.Error(t, a.MarkTitleSeen(ctx, uid, "movie:5", seenAs(0)), "not on TMDB")
+}
+
+func seenAs(rating int) consumption.Seen {
+	return consumption.Seen{Rating: rating, UnknownDate: false}
 }

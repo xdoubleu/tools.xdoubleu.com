@@ -3,6 +3,7 @@ package taste_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -59,6 +60,11 @@ func (pickLLM) Complete(
 //nolint:gochecknoglobals // test spy
 var wantedRefs []string
 
+// seenRefs records "ref:rating" for each SeenBook call.
+//
+//nolint:gochecknoglobals // test spy
+var seenRefs []string
+
 func pickCatalogs() taste.Catalogs {
 	found := func(title, creator string) *consumption.CatalogMatch {
 		return &consumption.CatalogMatch{
@@ -88,6 +94,11 @@ func pickCatalogs() taste.Catalogs {
 			return nil
 		},
 		WantTitle: nil,
+		SeenBook: func(_ context.Context, _, ref string, seen consumption.Seen) error {
+			seenRefs = append(seenRefs, fmt.Sprintf("%s:%d", ref, seen.Rating))
+			return nil
+		},
+		SeenTitle: nil,
 	}
 }
 
@@ -299,6 +310,38 @@ func TestRecommendations_FeedbackSaveAccept(t *testing.T) {
 	assert.True(t, acc.Recommendation.Saved, "no podcasts backlog: saved")
 	assert.False(t, acc.Recommendation.Accepted)
 	assert.Equal(t, []string{"Hyperion", "Radiolab"}, savedTitles(t, c))
+}
+
+func TestRecommendations_MarkSeen(t *testing.T) {
+	a, c := recsApp(t, sharedmocks.NewMockedAdminAuthService(userID))
+	ctx := context.Background()
+	require.NoError(t, a.GenerateProfilesNow(ctx))
+	first := listRecs(t, c, "", "").Recommendations
+	require.Len(t, first, 2)
+	hyperion, radiolab := first[0], first[1]
+	assert.True(t, hyperion.CanMarkSeen)
+	assert.False(t, radiolab.CanMarkSeen)
+
+	_, err := c.MarkRecommendationSeen(
+		ctx, &tastev1.MarkRecommendationSeenRequest{Id: radiolab.Id},
+	)
+	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	_, err = c.MarkRecommendationSeen(
+		ctx, &tastev1.MarkRecommendationSeenRequest{Id: hyperion.Id, Rating: 6},
+	)
+	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+
+	seenRefs = nil
+	res, err := c.MarkRecommendationSeen(
+		ctx, &tastev1.MarkRecommendationSeenRequest{Id: hyperion.Id, Rating: 4},
+	)
+	require.NoError(t, err)
+	assert.Equal(t, "seen", res.Recommendation.Feedback)
+	assert.Equal(t, []string{"ref-Hyperion:4"}, seenRefs)
+
+	open := listRecs(t, c, "", "").Recommendations
+	require.Len(t, open, 1)
+	assert.Equal(t, "Radiolab", open[0].Title)
 }
 
 func TestRecommendations_MutationErrors(t *testing.T) {
