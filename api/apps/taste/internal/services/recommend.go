@@ -384,7 +384,7 @@ func (s *RecommendService) generate(
 ) ([]models.Recommendation, error) {
 	events, err := s.log.Events(ctx, userID, include)
 	if err != nil {
-		return nil, failure{note: "Your history couldn't be read.", err: err}
+		return nil, failure{note: noteHistoryUnreadable, err: err}
 	}
 	if len(events) == 0 {
 		return nil, nil
