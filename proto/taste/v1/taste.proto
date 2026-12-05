@@ -296,6 +296,41 @@ message RemoveFavouriteShowResponse {}
 // The caller's consumption log across every app; per user. Requests with
 // shared set cover instead the family's shared movies & series list, treating
 // the family as one person.
+// The triage verdict on one backlog item. App and item_id name the item in its
+// owning app, which is the link target.
+message BacklogVerdict {
+  // books, games, movies or series.
+  string domain = 1;
+  string app = 2;
+  string item_id = 3;
+  // up_next, keep or consider_dropping.
+  string verdict = 4;
+  string reason = 5;
+  // The model's 0-100 certainty in the verdict.
+  int32 confidence = 6;
+  // True once the user kept the item; it never returns as consider_dropping.
+  bool dismissed = 7;
+  // RFC3339.
+  string scored_at = 8;
+}
+
+message ListBacklogVerdictsRequest {
+  // The family's shared movies & series backlog instead of the caller's own.
+  bool shared = 1;
+  // Empty for every app.
+  string app = 2;
+}
+message ListBacklogVerdictsResponse {
+  repeated BacklogVerdict verdicts = 1;
+}
+
+message KeepBacklogItemRequest {
+  bool shared = 1;
+  string app = 2;
+  string item_id = 3;
+}
+message KeepBacklogItemResponse {}
+
 service TasteService {
   rpc GetStats(GetStatsRequest) returns (GetStatsResponse);
   rpc ListEvents(ListEventsRequest) returns (ListEventsResponse);
@@ -318,4 +353,9 @@ service TasteService {
   rpc AddFavouriteShow(AddFavouriteShowRequest) returns (AddFavouriteShowResponse);
   rpc RemoveFavouriteShow(RemoveFavouriteShowRequest)
     returns (RemoveFavouriteShowResponse);
+  // Backlog triage verdicts. Keeping an item only dismisses its verdict in
+  // taste; nothing is removed from the owning app.
+  rpc ListBacklogVerdicts(ListBacklogVerdictsRequest)
+    returns (ListBacklogVerdictsResponse);
+  rpc KeepBacklogItem(KeepBacklogItemRequest) returns (KeepBacklogItemResponse);
 }

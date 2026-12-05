@@ -60,6 +60,12 @@ const (
 	// TasteServiceRemoveFavouriteShowProcedure is the procedure name of the TasteService's
 	// RemoveFavouriteShow RPC.
 	TasteServiceRemoveFavouriteShowProcedure = "/taste.v1.TasteService/RemoveFavouriteShow"
+	// TasteServiceListBacklogVerdictsProcedure is the procedure name of the TasteService's
+	// ListBacklogVerdicts RPC.
+	TasteServiceListBacklogVerdictsProcedure = "/taste.v1.TasteService/ListBacklogVerdicts"
+	// TasteServiceKeepBacklogItemProcedure is the procedure name of the TasteService's KeepBacklogItem
+	// RPC.
+	TasteServiceKeepBacklogItemProcedure = "/taste.v1.TasteService/KeepBacklogItem"
 )
 
 var (
@@ -161,6 +167,20 @@ var (
 			Procedure:  TasteServiceRemoveFavouriteShowProcedure,
 		}
 	})
+	tasteServiceListBacklogVerdictsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_taste_v1_taste_proto.Services().ByName("TasteService").Methods().ByName("ListBacklogVerdicts"),
+			Procedure:  TasteServiceListBacklogVerdictsProcedure,
+		}
+	})
+	tasteServiceKeepBacklogItemSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_taste_v1_taste_proto.Services().ByName("TasteService").Methods().ByName("KeepBacklogItem"),
+			Procedure:  TasteServiceKeepBacklogItemProcedure,
+		}
+	})
 )
 
 // TasteServiceClient is a client for the taste.v1.TasteService service.
@@ -181,6 +201,10 @@ type TasteServiceClient interface {
 	ListFavouriteShows(context.Context, *v1.ListFavouriteShowsRequest) (*v1.ListFavouriteShowsResponse, error)
 	AddFavouriteShow(context.Context, *v1.AddFavouriteShowRequest) (*v1.AddFavouriteShowResponse, error)
 	RemoveFavouriteShow(context.Context, *v1.RemoveFavouriteShowRequest) (*v1.RemoveFavouriteShowResponse, error)
+	// Backlog triage verdicts. Keeping an item only dismisses its verdict in
+	// taste; nothing is removed from the owning app.
+	ListBacklogVerdicts(context.Context, *v1.ListBacklogVerdictsRequest) (*v1.ListBacklogVerdictsResponse, error)
+	KeepBacklogItem(context.Context, *v1.KeepBacklogItemRequest) (*v1.KeepBacklogItemResponse, error)
 }
 
 // NewTasteServiceClient constructs a client for the taste.v1.TasteService service. Multiple service
@@ -207,6 +231,10 @@ type TasteServiceHandler interface {
 	ListFavouriteShows(context.Context, *v1.ListFavouriteShowsRequest) (*v1.ListFavouriteShowsResponse, error)
 	AddFavouriteShow(context.Context, *v1.AddFavouriteShowRequest) (*v1.AddFavouriteShowResponse, error)
 	RemoveFavouriteShow(context.Context, *v1.RemoveFavouriteShowRequest) (*v1.RemoveFavouriteShowResponse, error)
+	// Backlog triage verdicts. Keeping an item only dismisses its verdict in
+	// taste; nothing is removed from the owning app.
+	ListBacklogVerdicts(context.Context, *v1.ListBacklogVerdictsRequest) (*v1.ListBacklogVerdictsResponse, error)
+	KeepBacklogItem(context.Context, *v1.KeepBacklogItemRequest) (*v1.KeepBacklogItemResponse, error)
 }
 
 // RegisterTasteServiceHandler registers svc as the taste.v1.TasteService implementation on server.
@@ -227,6 +255,8 @@ func RegisterTasteServiceHandler(server *connect.Server, svc TasteServiceHandler
 		connect.Method{Spec: tasteServiceListFavouriteShowsSpec(), Handler: adapter.listFavouriteShows},
 		connect.Method{Spec: tasteServiceAddFavouriteShowSpec(), Handler: adapter.addFavouriteShow},
 		connect.Method{Spec: tasteServiceRemoveFavouriteShowSpec(), Handler: adapter.removeFavouriteShow},
+		connect.Method{Spec: tasteServiceListBacklogVerdictsSpec(), Handler: adapter.listBacklogVerdicts},
+		connect.Method{Spec: tasteServiceKeepBacklogItemSpec(), Handler: adapter.keepBacklogItem},
 	)
 }
 
@@ -287,6 +317,14 @@ func (UnimplementedTasteServiceHandler) AddFavouriteShow(context.Context, *v1.Ad
 
 func (UnimplementedTasteServiceHandler) RemoveFavouriteShow(context.Context, *v1.RemoveFavouriteShowRequest) (*v1.RemoveFavouriteShowResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "taste.v1.TasteService.RemoveFavouriteShow is not implemented")
+}
+
+func (UnimplementedTasteServiceHandler) ListBacklogVerdicts(context.Context, *v1.ListBacklogVerdictsRequest) (*v1.ListBacklogVerdictsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "taste.v1.TasteService.ListBacklogVerdicts is not implemented")
+}
+
+func (UnimplementedTasteServiceHandler) KeepBacklogItem(context.Context, *v1.KeepBacklogItemRequest) (*v1.KeepBacklogItemResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "taste.v1.TasteService.KeepBacklogItem is not implemented")
 }
 
 type tasteServiceClient struct {
@@ -400,6 +438,22 @@ func (c *tasteServiceClient) AddFavouriteShow(ctx context.Context, req *v1.AddFa
 func (c *tasteServiceClient) RemoveFavouriteShow(ctx context.Context, req *v1.RemoveFavouriteShowRequest) (*v1.RemoveFavouriteShowResponse, error) {
 	var res v1.RemoveFavouriteShowResponse
 	if err := c.client.CallUnary(ctx, tasteServiceRemoveFavouriteShowSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *tasteServiceClient) ListBacklogVerdicts(ctx context.Context, req *v1.ListBacklogVerdictsRequest) (*v1.ListBacklogVerdictsResponse, error) {
+	var res v1.ListBacklogVerdictsResponse
+	if err := c.client.CallUnary(ctx, tasteServiceListBacklogVerdictsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *tasteServiceClient) KeepBacklogItem(ctx context.Context, req *v1.KeepBacklogItemRequest) (*v1.KeepBacklogItemResponse, error) {
+	var res v1.KeepBacklogItemResponse
+	if err := c.client.CallUnary(ctx, tasteServiceKeepBacklogItemSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -569,6 +623,30 @@ func (h tasteServiceHandler) removeFavouriteShow(ctx context.Context, _ connect.
 		return err
 	}
 	res, err := h.svc.RemoveFavouriteShow(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h tasteServiceHandler) listBacklogVerdicts(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListBacklogVerdictsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListBacklogVerdicts(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h tasteServiceHandler) keepBacklogItem(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.KeepBacklogItemRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.KeepBacklogItem(ctx, &req)
 	if err != nil {
 		return err
 	}
