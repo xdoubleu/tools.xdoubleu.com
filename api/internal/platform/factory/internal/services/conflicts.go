@@ -87,7 +87,7 @@ func (s *JobService) resolveLingering(ctx context.Context, r linkedReview) error
 		return nil
 	}
 	task, err := s.tasks.Get(ctx, r.task.ID)
-	if err != nil || task.Status != models.StatusInReview {
+	if err != nil || !taskWaitsOnPullRequest(task, r.url) {
 		return nil //nolint:nilerr // a task that is gone is not a failure
 	}
 	jobs, err := s.jobs.ByTask(ctx, task.ID)

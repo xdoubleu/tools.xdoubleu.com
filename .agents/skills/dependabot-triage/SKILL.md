@@ -36,6 +36,12 @@ for the owner instead). Valid reasons per type:
      for npm (`npm install <pkg>@<fixed>`, then `npm run lint`/`npm test`/`npm
      run build`). Each goes through `start-task`/`finish-task`; list the
      alert numbers it resolves in the task/PR body.
+   - **One `overrides` PR per manifest.** Every `web/package.json` override
+     appends to the same `overrides` map, so two in-flight override tasks
+     conflict there. Batch every override bump into the one npm PR, and before
+     opening a second check the board for an open override task on the same
+     manifest and add to it instead; keep at most one override PR in flight
+     per manifest.
    - **No upstream fix:** no workarounds. Collect into one task (via
      `refine-task`) listing each alert's URL, package and reason, created with
      `status: ready` and the `routine-found` label; leave alerts open. Dismiss as

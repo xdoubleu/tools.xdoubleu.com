@@ -379,9 +379,10 @@ func percentPtr(globalPercents map[string]float64, name string) *float64 {
 	return nil
 }
 
-// markCompletionAverageMembership sets InCompletionAverage: listed games
-// count, and delisted ones too unless a listed game took over their
-// achievements (docs/adr-0018-completion-average-population.md).
+// markCompletionAverageMembership sets InCompletionAverage: a game counts in
+// the library-wide averages if Steam still lists it, or it is delisted and no
+// single listed game carries its full achievement set (a successor that took
+// the achievements would double-count them).
 func markCompletionAverageMembership(
 	gamesMap map[int]*models.Game,
 	achievements map[int][]models.Achievement,

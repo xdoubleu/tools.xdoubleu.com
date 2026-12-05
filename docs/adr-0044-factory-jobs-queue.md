@@ -26,6 +26,12 @@ its own work ([ADR-0041](adr-0041-factory-runner-pairing.md)).
 - **Logs are polled, not pushed**, with secrets removed, capped per job and expiring.
 - **Slack** notices go out in the background and never fail the work they report. They fire only when the owner must act or production is down: a job or routine that failed, a runner fault, a task left in Needs you, a lost job, no runner online or a stalled queue, an agent account created, and Grafana's outage-class alerts. A PR opened (it auto-merges), a usage limit (it resumes itself), a routine run, save, run or stop, a runner pairing, and an already-fixed task stay on the board; everything else on /monitoring is muted in Grafana and read in the nightly sweep.
 
+## Alternatives considered
+
+- **Push a job to the Mac** — the Mac accepts no inbound connection, so it must pull.
+- **A server-side timer for lost jobs** — a read-time sweep needs no timer; a timer is a revisit.
+- **Parallel jobs per runner** — one at a time keeps a task's branch and session single.
+
 ## Consequences
 
 - A lost job is only marked when something reads the board or a runner claims;

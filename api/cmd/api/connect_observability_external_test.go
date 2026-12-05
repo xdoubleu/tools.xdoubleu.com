@@ -708,7 +708,7 @@ func TestObservabilityResolveSentryIssue_AsAdmin(t *testing.T) {
 	assert.Equal(t, "42", resp.GetIssueId())
 	assert.Equal(t, "resolved", resp.GetStatus())
 	assert.Equal(t, http.MethodPut, gotMethod)
-	assert.True(t, strings.HasSuffix(gotPath, "/api/0/issues/42/"))
+	assert.True(t, strings.HasSuffix(gotPath, "/api/0/organizations/org/issues/42/"))
 }
 
 func TestObservabilityResolveSentryIssue_UpstreamError(t *testing.T) {

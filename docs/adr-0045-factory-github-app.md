@@ -60,6 +60,12 @@ deploy key can push but can't open a pull request.
   auto-merge on each PR it opens, like every other PR. `main`'s ruleset must not
   list the App as a bypass actor, so `ci-pass` still gates the merge.
 
+## Alternatives considered
+
+- **A personal access token on the Mac** — long-lived, broad, and readable by a hostile agent.
+- **A deploy key** — can push but can't open a pull request.
+- **The agent holding a GitHub credential** — the sandbox is assumed hostile, so writes stay on the host.
+
 ## Consequences
 
 - Revoking the App's installation stops all pushing at once.

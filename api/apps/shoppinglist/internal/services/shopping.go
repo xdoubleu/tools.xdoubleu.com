@@ -11,10 +11,13 @@ import (
 )
 
 const (
-	daysPerWeek = 7
-	hoursPerDay = 24
+	// shoppingListDays is how far ahead the shopping list aggregates. Two
+	// rolling weeks cover the planned week and the one after it, so meals a
+	// user has already scheduled for next week are included.
+	shoppingListDays = 14
 
-	// Slot end hours (UTC) — match the iCal DTEND times in mealplans/ical.go.
+	// Slot end hours in the owner's timezone — match the iCal DTEND times in
+	// mealplans/ical.go.
 	slotBreakfastEnd = 9
 	slotNoonEnd      = 13
 	slotEveningEnd   = 20
@@ -24,25 +27,43 @@ const (
 	slotEvening   = "evening"
 )
 
+// ownerLocation is the timezone the day and slot boundaries are read in.
+// cmd/api's other apps use this same owner-local timezone.
+//
+//nolint:gochecknoglobals // fixed timezone
+var ownerLocation = mustLoadLocation("Europe/Brussels")
+
+func mustLoadLocation(name string) *time.Location {
+	loc, err := time.LoadLocation(name)
+	if err != nil {
+		panic(err)
+	}
+	return loc
+}
+
 // ExportWindow returns the export window's day start, end, and today's
-// already-passed slots. The window is 8 days instead of 7 when a slot has
-// passed, so its next occurrence is included.
+// already-passed slots. The window spans two weeks; when a slot has passed,
+// the end extends a day so that slot's next occurrence is included. Boundaries
+// follow the owner's local day, so the window rolls over at local midnight.
 func ExportWindow(now time.Time) (time.Time, time.Time, []string) {
-	start := now.Truncate(hoursPerDay * time.Hour)
+	local := now.In(ownerLocation)
+	// A date-only UTC value keeps the comparison against mealplans.plan_meals'
+	// DATE column independent of the server's timezone.
+	start := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)
 	var pastSlots []string
-	if now.Hour() >= slotBreakfastEnd {
+	if local.Hour() >= slotBreakfastEnd {
 		pastSlots = append(pastSlots, slotBreakfast)
 	}
-	if now.Hour() >= slotNoonEnd {
+	if local.Hour() >= slotNoonEnd {
 		pastSlots = append(pastSlots, slotNoon)
 	}
-	if now.Hour() >= slotEveningEnd {
+	if local.Hour() >= slotEveningEnd {
 		pastSlots = append(pastSlots, slotEvening)
 	}
 
-	endOffset := daysPerWeek - 1
+	endOffset := shoppingListDays - 1
 	if len(pastSlots) > 0 {
-		endOffset = daysPerWeek
+		endOffset = shoppingListDays
 	}
 	end := start.AddDate(0, 0, endOffset)
 

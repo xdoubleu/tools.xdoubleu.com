@@ -137,6 +137,7 @@ func NewInner(
 		repositories.NewPreferencesRepository(db), svc.Picks, mail, cfg.WebURL, logger,
 	)
 	svc.Reads = services.NewReadService(log, svc.Picks)
+	svc.Backlog = services.NewBacklogService(backlogSources(sources), familyRepo)
 	svc.Scope = services.NewScopeService(familyRepo, mcpAccess{})
 
 	const amountOfWorkers = 1
@@ -187,6 +188,17 @@ func (a *Taste) GetName() string {
 
 func (a *Taste) GetDisplayName() string {
 	return "Taste"
+}
+
+// backlogSources picks the sources that export a backlog.
+func backlogSources(sources []Source) []services.BacklogSource {
+	var out []services.BacklogSource
+	for _, src := range sources {
+		if b, ok := src.(services.BacklogSource); ok {
+			out = append(out, b)
+		}
+	}
+	return out
 }
 
 // sharedSubjects lists the shared lists of every source that keeps one.

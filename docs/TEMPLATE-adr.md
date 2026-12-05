@@ -4,6 +4,10 @@
 - Issues: #NNNN, #NNNN
 - Affects: <paths this decision governs>
 
+An ADR records a choice that is hard to reverse, has real alternatives, and
+which a future agent might otherwise undo. A business rule, feature wiring or
+superseded history is not an ADR ([adr-0075](adr-0075-docs-live-with-their-code.md)).
+
 Keep it short: decision, why, consequences. Bullets over paragraphs; no
 narrative of how it was found — that lives in the issues.
 

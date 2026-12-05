@@ -132,21 +132,6 @@ POST /books.v1.LibraryService/UpdatePhysicalCopy: 401, 403
 POST /books.v1.LibraryService/UpdateProgress: 401, 403
 POST /books.v1.LibraryService/UpdateReadingProgress: 401, 403
 POST /books/kobo/{token}/v1/initialization: 403, 403
-POST /dashboard.v1.DashboardService/: 401, 404
-POST /dashboard.v1.DashboardService/CreateDashboardShare: 401, 415
-POST /dashboard.v1.DashboardService/DeleteDashboardShare: 401, 415
-POST /dashboard.v1.DashboardService/GetDashboardShare: 401, 415
-POST /dashboard.v1.PublicGamesDashboardService/: 404, 404
-POST /dashboard.v1.PublicGamesDashboardService/GetSharedRecentlyActiveGames: 415, 415
-POST /dashboard.v1.PublicGamesDashboardService/GetSharedSteam: 415, 415
-POST /dashboard.v1.PublicGamesDashboardService/GetSharedSteamGame: 415, 415
-POST /dashboard.v1.PublicReadingDashboardService/: 404, 404
-POST /dashboard.v1.PublicReadingDashboardService/GetSharedBooksProgress: 415, 415
-POST /dashboard.v1.PublicReadingDashboardService/GetSharedFeedsSummary: 415, 415
-POST /dashboard.v1.PublicReadingDashboardService/GetSharedLibrary: 415, 415
-POST /dashboard.v1.PublicReadingDashboardService/GetSharedSeries: 415, 415
-POST /dashboard.v1.TodayService/: 401, 404
-POST /dashboard.v1.TodayService/GetToday: 401, 415
 POST /factory.v1.AgentAccountService/: 401, 404
 POST /factory.v1.AgentAccountService/AddAgentAccountToFamily: 401, 415
 POST /factory.v1.AgentAccountService/CreateAgentAccount: 401, 415
@@ -240,6 +225,8 @@ POST /games.v1.GamesService/SaveIntegrations: 401, 403
 POST /games.v1.GamesService/SetGameCoOp: 401, 403
 POST /games.v1.GamesService/SetGameFavourite: 401, 403
 POST /games/api/progress/steam/refresh: 401, 403
+POST /home.v1.HomeService/: 401, 404
+POST /home.v1.HomeService/GetToday: 401, 415
 POST /learningpaths.v1.LearningPathsService/: 401, 403
 POST /learningpaths.v1.LearningPathsService/CreateLearningPath: 401, 403
 POST /learningpaths.v1.LearningPathsService/DeleteLearningPath: 401, 403
@@ -408,7 +395,6 @@ books_list_kobo_store_books
 books_list_resync_proposals
 books_search_external
 books_search_library
-dashboard_get_today
 dismiss_security_alert
 feeds_get_filter_rule_suggestions
 feeds_get_item

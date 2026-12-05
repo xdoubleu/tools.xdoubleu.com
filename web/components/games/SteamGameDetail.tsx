@@ -8,7 +8,7 @@ import { SectionHeading } from '@/components/ui/section-heading'
 import { EmptyState } from '@/components/ui/states'
 import { formatPercent } from '@/lib/format'
 
-// Game detail pieces shared by the owner's page and the public dashboard page.
+// Game detail pieces shared by the games library and detail pages.
 
 export function SteamGameHeader({
   game,

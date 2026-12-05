@@ -31,9 +31,11 @@ func pullURL(number int) string {
 	return fmt.Sprintf("https://github.com/xdoubleu/tools.xdoubleu.com/pull/%d", number)
 }
 
-// inReview runs a task to the end with a pull request, leaving it In review.
+// inReview runs a task to the end with a pull request on a repo that requires
+// review, leaving it In review.
 func inReview(t *testing.T, env jobEnv, title string, number int) *factoryv1.Task {
 	t.Helper()
+	setRequireReview(t)
 	task := env.newTask(t, title)
 	env.run(t, task.Id)
 	job := env.claim(t)
@@ -228,7 +230,7 @@ func TestWithoutAGitHubAppNothingIsPolled(t *testing.T) {
 
 	require.NoError(t, env.poll(t))
 	got := env.task(t, task.Id)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_REVIEW, got.Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, got.Task.Status)
 	assert.Empty(t, got.Jobs[0].PrState)
 }
 

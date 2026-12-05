@@ -20,7 +20,7 @@ make db/reset                      # recreate the Postgres volume — shared by 
 
 ## Architecture
 
-- `NewApps` (`cmd/api/apps.go`) registration order: `books` before `games` (games' last migration drops `backlog` after books adopted its tables); `dashboard` after apps it reads; `trains`/`learningpaths`/`movies`, then `taste` (reads apps; `showsmigrations` fill `podcasts`).
+- `NewApps` (`cmd/api/apps.go`) registration order: `books` before `games` (games' last migration drops `backlog` after books adopted its tables); `trains`/`learningpaths`/`movies`, then `taste` (reads apps; `showsmigrations` fill `podcasts`).
 - `main.go` wraps the pgx pool in `postgres.NewSpanDB` (tracing); migrations use the raw pool. Platform handlers (`internal/platform/obs`, `account`) each have `Deps`/`Register`.
 - `ApplyMigrations` takes a Postgres advisory lock (replicas never race), runs global migrations (`cmd/api/migrations/`), then each app's.
 - `ApplyMigrationsFromFS` (`internal/app/base.go`) runs goose with `WithAllowMissing()`, so out-of-order merges heal.
@@ -50,7 +50,7 @@ First-party: HS256 JWT access tokens, opaque rotating refresh tokens, TOTP 2FA +
 
 - **`app`** — `Base`, `HTTPError`, `ScrubInternalErrors` (every `New*ServiceHandler` call must pass it). Unawaited request work uses `Base.Background.Go`.
 - **`connecttools`** — `MapError`: DB/`HTTPError` errors → Connect codes.
-- **`sentrytools`** — Sentry hub middleware, `GoRoutineWrapper`, slog→Sentry `Init`/`LogHandler` → [`adr-0009`](../docs/adr-0009-sentrytools-extracted-module.md).
+- **`sentrytools`** — Sentry hub middleware, `GoRoutineWrapper`, slog→Sentry `Init`/`LogHandler`.
 - **`platform/family`** — the one sharing model; a user with no row is an implicit family-of-one (`EnsureFamily`). `InviteByEmail` requires a registered invitee and emails off the request path. **Leaving cannot un-merge family-scoped data** → [`adr-0008`](../docs/adr-0008-family-as-single-sharing-concept.md).
 - **`crypto`** — AES-256-GCM `Sealer` for OAuth tokens.
 - **`mailer`** — Resend HTTP client; `Send`/`SendTo` return `ErrNotConfigured` when unset.
@@ -72,12 +72,12 @@ First-party: HS256 JWT access tokens, opaque rotating refresh tokens, TOTP 2FA +
 - **books** — any byte change to the KEPUB pipeline files (list in `converter_version_check_test.go`), comments included, requires bumping `currentKEPUBConverterVersion`, which re-converts every book. A trigger pins `read` books at 100%.
 - **feeds** — queries exclude `expired_at` items.
 - **mealplans/shoppinglist/recipes** — family-scoped by `family_id`; shoppinglist stores stay per-user.
-- **dashboard** — public services (`apps/dashboard/connect/public.go`) run **without auth middleware**; they resolve an opaque share token (`global.profile_shares`) and **must never read the user-context key**, then delegate to exported methods on the live app structs. Token management is in `DashboardService` behind `Access`, not `dashboard`'s `AppAccess`. `GetToday` (and MCP `dashboard_get_today`) gives a block per usable app → [`adr-0007`](../docs/adr-0007-dashboard-app-owns-public-sharing.md).
+- **home** — `internal/platform/home` serves the signed-in Today summary (`home.v1`, `/home`), one block per app the caller can use. It declares a port per block and imports no app package: the adapters live in `cmd/api/home_adapters.go`. Per-block filtering by app access is the only gate → [`adr-0074`](../docs/adr-0074-books-games-own-stats.md).
 - **trains** → [`adr-0035`](../docs/adr-0035-trains-on-irail.md):
   - Everything goes through `pkg/irail` (rate-limited, 429 retried once, 20 s cache); handlers never call iRail directly.
   - **Keep a whole-train cancellation (`cancelled`) distinct from a skipped stop (`skipped`)** — conflating them fakes cancellations.
   - Station ids are 9-digit UIC codes; a `journey_id` carries the iRail vehicle id, never a stored row id.
-- **learningpaths** → [`adr-0023`](../docs/adr-0023-learningpaths-mcp-write-tools.md):
+- **learningpaths** → [`adr-0076`](../docs/adr-0076-mcp-write-tools.md):
   - Scoped by `user_id`; another user's path reads as not-found.
   - Proto nests `LearningPath{modules{items}}`; Create/Update replace the whole tree; `RecordItemProgress` is the single-item exception.
   - MCP write tools are gated by `RequireAppAccess` and scope via context, never an argument. Authoring guidance lives in tool descriptions and `mcp/guide.go`.
