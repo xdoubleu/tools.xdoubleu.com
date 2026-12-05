@@ -1,6 +1,7 @@
 import { mutate } from 'swr'
 import { useBookSeries } from '@/hooks/useBookSeries'
 import SeriesEntryRow from '@/components/books/SeriesEntryRow'
+import { SectionHeading } from '@/components/ui/section-heading'
 import { swrKeys } from '@/lib/swrKeys'
 
 /** The series' other volumes inline on a book page; renders nothing until there are any. */
@@ -16,7 +17,7 @@ export default function SeriesVolumes({ name, bookId }: { name: string; bookId: 
 
   return (
     <section aria-label="Other volumes in this series" className="space-y-2">
-      <h2 className="text-sm font-semibold">Other volumes</h2>
+      <SectionHeading level="eyebrow">Other volumes</SectionHeading>
       <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2" data-testid="series-volumes">
         {entries.map((entry, i) => (
           <li key={i}>
