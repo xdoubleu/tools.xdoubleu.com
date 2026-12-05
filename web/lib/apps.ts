@@ -112,6 +112,10 @@ export const APPS: AppEntry[] = [
     label: 'Taste',
     href: '/taste',
     description: 'What you read, play, watch and listen to, across every app.',
+    sections: [
+      { label: 'Overview', href: '/taste' },
+      { label: 'Backlog', href: '/taste/backlog' }
+    ],
     group: 'Media',
     icon: Sparkles
   },

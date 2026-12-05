@@ -1,3 +1,4 @@
+import AppSections from '@/components/AppSections'
 import ListSwitch from '@/components/ListSwitch'
 import TasteEvents from '@/components/taste/TasteEvents'
 import TasteProfile from '@/components/taste/TasteProfile'
@@ -12,6 +13,7 @@ export default function TasteClient() {
   const shared = useSharedList()
   return (
     <div className="space-y-6">
+      <AppSections app="taste" />
       <ListSwitch />
       {shared && (
         <p className="text-sm text-muted">
