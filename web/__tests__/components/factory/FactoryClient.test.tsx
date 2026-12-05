@@ -573,6 +573,18 @@ describe('FactoryClient', () => {
     })
   })
 
+  it('keeps the selects behind a Filters button on phones and counts the active ones', () => {
+    mockTasks({ data: board })
+    mockRepos(twoRepos)
+    render(<FactoryClient />)
+    const toggle = screen.getByRole('button', { name: 'Filters' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.change(screen.getByLabelText('Repo'), { target: { value: 'r2' } })
+    expect(screen.getByRole('button', { name: 'Filters (1)' })).toBeInTheDocument()
+  })
+
   it('offers no repo filter or repo names with a single repo', () => {
     mockTasks({ data: board })
     mockRepos(oneRepo)

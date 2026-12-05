@@ -88,6 +88,8 @@ export default function FactoryClient() {
   const [pickupError, setPickupError] = useState('')
   const [moveError, setMoveError] = useState('')
   const [showDone, setShowDone] = useState(false)
+  // Phones keep the selects behind one Filters button; from sm they sit inline.
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [dragOverStatus, setDragOverStatus] = useState<number | null>(null)
   // Phone sections: a state the user hasn't toggled is open only when it has tasks.
@@ -195,6 +197,10 @@ export default function FactoryClient() {
     (l) => isOther(l) && !labelFilter.some((f) => lower(f) === lower(l))
   )
 
+  const activeFilters =
+    labelFilter.filter((l) => !isOther(l)).length +
+    (repoFilter === '' ? 0 : 1) +
+    (waitFilter === WaitKind.UNSPECIFIED ? 0 : 1)
   const epicLabel = picked(isEpicLabel)
   const parent = epicLabel === '' ? undefined : epicParent(epicLabel, allTasks)
   const progress = epicLabel === '' ? undefined : epicProgress(epicLabel, allTasks)
@@ -242,7 +248,7 @@ export default function FactoryClient() {
         actions={<Button onClick={() => setCreating(true)}>New task</Button>}
       />
       <AppSections app="factory" />
-      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
+      <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted sm:mb-4">
         <span className="flex items-center gap-2">
           Runner <Badge variant={runner.online ? 'success' : 'secondary'}>{runner.label}</Badge>
         </span>
@@ -288,6 +294,22 @@ export default function FactoryClient() {
           />
         }
       >
+        <Button
+          variant="secondary"
+          aria-expanded={filtersOpen}
+          aria-controls="factory-filters"
+          className="sm:hidden"
+          onClick={() => setFiltersOpen(!filtersOpen)}
+        >
+          {activeFilters > 0 ? `Filters (${activeFilters})` : 'Filters'}
+        </Button>
+        <div
+          id="factory-filters"
+          className={cn(
+            'grid-cols-1 gap-2 min-[480px]:grid-cols-2 sm:contents',
+            filtersOpen ? 'order-last grid basis-full' : 'hidden'
+          )}
+        >
         <Select
           aria-label="Product"
           value={picked(isProductLabel)}
@@ -381,6 +403,7 @@ export default function FactoryClient() {
             ))}
           </Select>
         )}
+        </div>
         <TogglePill
           active={showDone}
           label={`Done ${allTasks.filter((t) => t.status === TaskStatus.DONE).length}`}
