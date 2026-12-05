@@ -105,8 +105,7 @@ func (repo *SteamRepository) GetAllGames(
 }
 
 // GetAveragedGames returns the games in the library-wide averages; the
-// distribution chart and headline rate must both use it
-// (docs/adr-0018-completion-average-population.md). mode nil-matches every
+// distribution chart and headline rate must both use it. mode nil-matches every
 // game, otherwise it keeps only games whose co_op flag agrees.
 func (repo *SteamRepository) GetAveragedGames(
 	ctx context.Context,

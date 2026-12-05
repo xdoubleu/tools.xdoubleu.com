@@ -20,6 +20,11 @@ The factory already has the parts: the Apple `container` VM, the egress proxy an
 - **Device config** in ~/.config/wardcase/config.toml: `order`, `overflow`, `opencode.model`. Harness versions are the image's.
 - **Overflow:** a usage limit is the only trigger. `ask` prompts on a terminal, `auto` goes on, `off` stops; headless runs treat `ask` as `off`. The next harness gets a handoff file in its session directory: the git state and Claude's conversation (the user's messages and its replies, no tool output, from its last compact summary on). Interactive Claude's limit is read from its transcript after it exits.
 
+## Alternatives considered
+
+- **Extend factory-runner** — the factory would keep owning isolation that an ADE also needs.
+- **An existing ADE (Orca)** — its bots run harnesses with full access by default, and the owner prefers the board's UI.
+
 ## Consequences
 
 - The factory runs unchanged; T-273 should reuse this overflow for runner jobs.

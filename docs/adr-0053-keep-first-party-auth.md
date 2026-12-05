@@ -3,7 +3,7 @@
 - Status: Accepted
 - Issues: T-687; hardening T-681, T-682, T-683, T-684, T-685
 - Affects: `api/internal/platform/auth/`, `web/app/auth/`
-- Supersedes: [adr-0051](adr-0051-zitadel-for-people-sign-in.md)
+- Supersedes: ADR-0051 (removed; see [redirect list](README.md))
 
 ## Context
 

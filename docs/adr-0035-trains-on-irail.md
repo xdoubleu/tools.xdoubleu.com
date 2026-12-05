@@ -3,7 +3,7 @@
 - Status: Accepted
 - Issues: #2556 (decided in #2553)
 - Affects: `api/apps/trains/`, `proto/trains/v1`, `web/components/trains`
-- Supersedes: [ADR-0019](adr-0019-trains-in-memory-router-and-dual-gtfs-feeds.md)
+- Supersedes: ADR-0019 (removed; see [redirect list](README.md))
 
 ## Context
 
@@ -29,6 +29,10 @@ bugs.
   3 req/s limit, retries a 429 once, and caches responses for 20 s.
 - `trains_get_irail_diagnostic` replaces the feed-info and realtime-trip
   tools: request/429/failure counts plus one train's raw response.
+
+## Alternatives considered
+
+- **Keep the GTFS pipeline** — 1.9 GB of Postgres, a 30 s realtime poll and ~1 GB heap peaks for ~105 requests in 30 days.
 
 ## Consequences
 

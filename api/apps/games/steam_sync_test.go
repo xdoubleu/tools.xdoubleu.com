@@ -555,7 +555,7 @@ func TestSyncGame_FetchErrorPropagates(t *testing.T) {
 }
 
 // TestSyncUser_DelistedGameStillCountsWhenNothingTookItOver: a delisted game
-// keeps counting (docs/adr-0018-completion-average-population.md).
+// keeps counting.
 func TestSyncUser_DelistedGameStillCountsWhenNothingTookItOver(t *testing.T) {
 	ctx := context.Background()
 	const user = "sync-delist-average-user"
