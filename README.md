@@ -41,10 +41,11 @@ Full command list: [AGENTS.md](AGENTS.md#commands). Run `make lint/fix` (from `a
 
 `/apps/mcp` exposes every app's read RPCs as `<app>_<rpc>` tools (e.g.
 `games_get_steam`, `books_search_library`, `trains_search_journeys`) plus
-unprefixed admin observability tools (`prom_query`, `get_grafana_alerts`,
-`get_sentry_issues`, `get_job_stats`, …), so a coding
-agent can pull production data and system health in as context. Which tools
-mutate is listed in [AGENTS.md](AGENTS.md#mcp).
+unprefixed observability tools over tools-apps' own data and Prometheus
+metrics (`prom_query`, `get_grafana_alerts`, `get_logs`, `get_job_stats`, …),
+so a coding agent can pull production data and system health in as context.
+Vendor wrappers (Sentry, GitHub) are reached through wardcase instead. Which
+tools mutate is listed in [AGENTS.md](AGENTS.md#mcp).
 
 - App tools are gated by the caller's per-app access and return only their own data (trains' timetable is public, so every caller with access sees the same data). Observability tools require admin.
 - `get_job_stats` reads in-process `global.job_runs`.

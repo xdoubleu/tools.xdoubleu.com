@@ -13,8 +13,8 @@ import (
 // tools over streamable HTTP. Tools are gated by per-app access or
 // obs.requireObservability. The observability tools live in internal/platform/obs.
 // Deliberate mutations: learningpaths' write tools (docs/adr-0023), movies'
-// (docs/adr-0058), todos' (docs/adr-0070) and the admin tools
-// resolve_sentry_issue and dismiss_security_alert.
+// (docs/adr-0058) and todos' (docs/adr-0070). Vendor wrappers are retired in
+// favour of wardcase (docs/adr-0063).
 
 const (
 	appsMCPServerName = "tools-apps"

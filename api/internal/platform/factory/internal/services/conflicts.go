@@ -33,7 +33,7 @@ func ciSignature(head string) string {
 // failed is told; it ends with the failure's signature.
 func ciPrompt(url, head string) string {
 	return "The required check ci-pass failed on the pull request " + url +
-		". Find the failing job's logs (the get_workflow_run_logs MCP tool), fix " +
+		". Find the failing job's logs (`gh run view --log-failed`), fix " +
 		"the cause on the current branch, run the gates, commit, and write the " +
 		"outcome again. The runner pushes a fast-forward. Your work continues " +
 		"until the pull request merges.\n\n(" + ciSignature(head) + ")"
