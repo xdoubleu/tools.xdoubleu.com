@@ -31,7 +31,18 @@ var ErrNoSecret = errors.New("secret not stored")
 const (
 	SecretClaude     = "claude"
 	SecretOpenRouter = "openrouter"
+	// The prod-pentest test account's credentials, given only to that routine's job.
+	SecretPentestEmail    = "pentest-email"
+	SecretPentestPassword = "pentest-password"
+	SecretPentestTOTP     = "pentest-totp"
 )
+
+// PentestEnv maps each pentest secret to the env var the routine's job reads it from.
+var PentestEnv = map[string]string{
+	SecretPentestEmail:    "PENTEST_EMAIL",
+	SecretPentestPassword: "PENTEST_PASSWORD",
+	SecretPentestTOTP:     "PENTEST_TOTP_SECRET",
+}
 
 // SecretStore keeps the credentials jobs use: the Claude setup-token and the
 // OpenRouter key.
@@ -116,7 +127,8 @@ func (k *Keychain) SetSecret(name, value string) error {
 }
 
 func validSecretName(name string) bool {
-	return name == SecretClaude || name == SecretOpenRouter
+	_, pentest := PentestEnv[name]
+	return pentest || name == SecretClaude || name == SecretOpenRouter
 }
 
 // Set stores the token, replacing any earlier one.

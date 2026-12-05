@@ -220,6 +220,10 @@ type JobRunner struct {
 	// OpenRouterKey returns the key an OpenCode job's model calls run on; it is
 	// only checked before a claim, the egress proxy adds it. Nil skips the check.
 	OpenRouterKey func() (string, error)
+	// PentestSecret returns a stored pentest test-account secret by name; it is put in
+	// the environment of the prod-pentest routine's job only. Nil, or ErrNoSecret for
+	// a name, sets none, and the skill then reports the missing secret.
+	PentestSecret func(name string) (string, error)
 	// AuthorEmail is the address commits carry; the name is the job's board account.
 	AuthorEmail string
 	// MCP returns the device's MCP servers a job gets (the ones the owner marked
@@ -977,6 +981,10 @@ func (r *JobRunner) deviceMCP(
 	return servers, note
 }
 
+// PentestRoutine is the one routine whose job gets the audit routes and the pentest
+// account's secrets.
+const PentestRoutine = "prod-pentest"
+
 // invocation is what the sandbox runs for the job, and its environment: a fresh
 // session, or a Reply's resumed one.
 func (r *JobRunner) invocation(
@@ -1004,6 +1012,13 @@ func (r *JobRunner) invocation(
 			return nil, nil, fmt.Errorf("the Claude token: %w", err)
 		}
 		env["CLAUDE_CODE_OAUTH_TOKEN"] = token
+	}
+	if job.Routine == PentestRoutine && r.PentestSecret != nil {
+		for name, key := range PentestEnv {
+			if v, err := r.PentestSecret(name); err == nil {
+				env[key] = v
+			}
+		}
 	}
 	return command, env, nil
 }

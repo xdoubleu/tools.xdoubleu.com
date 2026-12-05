@@ -408,7 +408,7 @@ func (e *lifeEnv) start() *generation {
 				Dir: dir, RemoteURL: func(string, string) string { return e.remote },
 				Run: nil, RunWithEnv: nil,
 			},
-			ClaudeToken: nil, OpenRouterKey: nil, AuthorEmail: "",
+			ClaudeToken: nil, OpenRouterKey: nil, PentestSecret: nil, AuthorEmail: "",
 			MCP: nil, Proxy: nil, Sessions: nil, OnLimit: nil, DiskFree: nil, Secrets: nil,
 			EventsEvery: 0, Sleep: nil, Now: nil, Preflight: nil,
 			StopVMs: nil, SweepVMs: e.sandbox.Sweep, Remount: nil,
