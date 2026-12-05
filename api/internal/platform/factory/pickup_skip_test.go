@@ -79,6 +79,17 @@ func TestPickupSkipsTheParentOfAnotherTask(t *testing.T) {
 	env.assertSkipped(t, parent, "parent of")
 }
 
+func TestPickupIgnoresADoneSubTaskOfAParent(t *testing.T) {
+	env := browserJobEnv(t)
+	autoPickup(t, true)
+	parent := seedTask(t, "parent", "Do it.", "ready", nil)
+	seedTask(t, "child", "Part of parent ("+parent.ref()+")\n\nDo it.", "done", nil)
+
+	claimed := env.claim(t)
+	require.NotNil(t, claimed)
+	assert.Equal(t, parent.ref(), claimed.TaskId)
+}
+
 func TestPickupSkipsATaskWhoseTaskDependencyIsNotMerged(t *testing.T) {
 	env := browserJobEnv(t)
 	autoPickup(t, true)
