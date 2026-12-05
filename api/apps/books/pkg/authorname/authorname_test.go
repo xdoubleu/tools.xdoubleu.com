@@ -64,3 +64,37 @@ func TestNormalizeAll(t *testing.T) {
 	)
 	assert.Equal(t, []string{"J.R.R. Tolkien", "George Orwell"}, got)
 }
+
+func TestSplit(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		input string
+		want  []string
+	}{
+		{
+			"Douglas Stone, Bruce Patton, Sheila Heen",
+			[]string{"Douglas Stone", "Bruce Patton", "Sheila Heen"},
+		},
+		{"Douglas Stone, Bruce Patton", []string{"Douglas Stone", "Bruce Patton"}},
+		{"Sanderson, Brandon", []string{"Brandon Sanderson"}},
+		{"Le Guin, Ursula K.", []string{"Ursula K. Le Guin"}},
+		{"King, Martin Luther, Jr", []string{"King, Martin Luther, Jr"}},
+		{"A B and C D; E F", []string{"A B", "C D", "E F"}},
+		{"Brandon Sanderson", []string{"Brandon Sanderson"}},
+		{"", []string{""}},
+	}
+	for _, tt := range tests {
+		assert.Equal(t, tt.want, authorname.Split(tt.input), tt.input)
+	}
+}
+
+func TestReconcile(t *testing.T) {
+	t.Parallel()
+
+	got := authorname.Reconcile(
+		[]string{"Brandon Sanderson"},
+		[]string{"Sanderson Brandon", "Other Person"},
+	)
+	assert.Equal(t, []string{"Brandon Sanderson", "Other Person"}, got)
+}
