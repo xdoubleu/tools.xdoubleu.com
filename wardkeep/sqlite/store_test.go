@@ -5,6 +5,7 @@ import (
 	"context"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -27,7 +28,11 @@ func open(t *testing.T, path string) *sqlite.Store {
 func TestStoreContract(t *testing.T) {
 	storetest.Run(t, func(t *testing.T) storetest.Stores {
 		s := open(t, ":memory:")
-		return storetest.Stores{Tasks: s.Tasks, Repos: s.Repos, Settings: s.Settings}
+		return storetest.Stores{
+			Tasks: s.Tasks, Repos: s.Repos, Settings: s.Settings,
+			Runners: s.Runners, Jobs: s.Jobs, Events: s.Events, Linked: s.Linked,
+			Lingering: s.Lingering, Routines: s.Routines, CI: s.CI,
+		}
 	})
 }
 
@@ -105,6 +110,7 @@ func TestNextReadyPicksByPriorityThenAge(t *testing.T) {
 	_, err = s.Tasks.NextReady(ctx)
 	require.ErrorIs(t, err, storage.ErrNotFound)
 
+	onlineRunner(t, s)
 	mk := func(repoID uuid.UUID, title string, p models.Priority) *models.Task {
 		task, createErr := s.Tasks.Create(ctx, models.Task{
 			RepoID: repoID, Title: title, Body: title + " body", Priority: p,
@@ -169,4 +175,102 @@ func TestRunnerPin(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, runner, id)
 	assert.Equal(t, "agent/t1", branch)
+}
+
+func onlineRunner(t *testing.T, s *sqlite.Store) *models.Runner {
+	t.Helper()
+	ctx := context.Background()
+	_, err := s.Runners.Create(ctx, "mac", "human:u", "code", time.Now().Add(time.Hour))
+	require.NoError(t, err)
+	runner, err := s.Runners.Pair(ctx, "code", "token", "v1")
+	require.NoError(t, err)
+	return runner
+}
+
+func TestNextReadyGating(t *testing.T) {
+	ctx := context.Background()
+	s := open(t, ":memory:")
+	repo, err := s.Repos.Create(ctx, models.Repo{
+		Owner: "o", Name: "n", TimeLimitMinutes: 60, AutoPickup: true,
+	})
+	require.NoError(t, err)
+	actor := models.Actor{Kind: models.ActorHuman, ID: "u"}
+	mk := func(title string, status models.Status) *models.Task {
+		task, createErr := s.Tasks.Create(ctx, models.Task{
+			RepoID: repo.ID, Title: title, Body: title, Priority: models.PriorityP2,
+			Status: status,
+		}, actor)
+		require.NoError(t, createErr)
+		return task
+	}
+	ready := mk("ready", models.StatusReady)
+
+	t.Run("no online runner has no slot", func(t *testing.T) {
+		_, err = s.Tasks.NextReady(ctx)
+		require.ErrorIs(t, err, storage.ErrNotFound)
+	})
+
+	runner := onlineRunner(t, s)
+
+	t.Run("a free slot picks", func(t *testing.T) {
+		got, nextErr := s.Tasks.NextReady(ctx)
+		require.NoError(t, nextErr)
+		assert.Equal(t, ready.ID, got.TaskID)
+	})
+
+	t.Run("a queued job holds pickup", func(t *testing.T) {
+		other := mk("other", models.StatusBacklog)
+		_, err = s.Jobs.Create(ctx, models.Job{
+			TaskID: other.ID, RepoID: repo.ID, Prompt: "p", Branch: "b",
+			CreatedBy: "human:u",
+		})
+		require.NoError(t, err)
+		_, err = s.Tasks.NextReady(ctx)
+		require.ErrorIs(t, err, storage.ErrNotFound)
+
+		_, err = s.Jobs.Claim(ctx, runner.ID, 1, models.HarnessOpenCode, "m", false)
+		require.NoError(t, err)
+		_, err = s.Tasks.NextReady(ctx)
+		require.ErrorIs(t, err, storage.ErrNotFound, "the only slot is taken")
+
+		require.NoError(t, s.Runners.SetMaxJobs(ctx, runner.ID, 2))
+		_, err = s.Tasks.NextReady(ctx)
+		require.NoError(t, err)
+	})
+
+	t.Run("a lingering pull request holds its repo until given up", func(t *testing.T) {
+		stuck := models.LingeringPullRequest{
+			URL: "https://github.com/o/n/pull/1", RepoID: repo.ID, Number: 1,
+			Branch: "b", HeadSHA: "h", Lingering: true, Reason: "ci_failed",
+		}
+		require.NoError(t, s.Lingering.Replace(ctx, repo.ID,
+			[]models.LingeringPullRequest{stuck}))
+		_, err = s.Tasks.NextReady(ctx)
+		require.ErrorIs(t, err, storage.ErrNotFound)
+
+		require.NoError(t, s.Lingering.MarkFailed(ctx, stuck.URL, "h"))
+		_, err = s.Tasks.NextReady(ctx)
+		require.NoError(t, err)
+	})
+}
+
+func TestStoresPersistAcrossReopening(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "board.db")
+	first, err := sqlite.Open(ctx, path)
+	require.NoError(t, err)
+	repo, err := first.Repos.Create(ctx, models.Repo{
+		Owner: "o", Name: "n", TimeLimitMinutes: 60,
+	})
+	require.NoError(t, err)
+	_, err = first.Routines.Save(ctx, models.Routine{
+		Name: "r", RepoID: repo.ID, Enabled: true, IntervalMinutes: 5,
+	})
+	require.NoError(t, err)
+	require.NoError(t, first.Close())
+
+	second := open(t, path)
+	got, err := second.Routines.Get(ctx, "r")
+	require.NoError(t, err)
+	assert.Equal(t, 5, got.IntervalMinutes)
 }
