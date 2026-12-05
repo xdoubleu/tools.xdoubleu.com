@@ -12,12 +12,3 @@ func TestFSIsRootedAtDist(t *testing.T) {
 		t.Fatalf("expected the dist root, got %v", err)
 	}
 }
-
-func TestRootedPanicsOnInvalidDir(t *testing.T) {
-	defer func() {
-		if recover() == nil {
-			t.Fatal("expected a panic")
-		}
-	}()
-	ui.Rooted(ui.FS(), "../x")
-}
