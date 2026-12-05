@@ -339,7 +339,7 @@ func newEnv(
 			},
 			Sandbox: sb, Harness: runner.ClaudeCode{Provider: ""}, HarnessFor: nil,
 			ClaudeToken:   nil,
-			OpenRouterKey: nil, AuthorEmail: "",
+			OpenRouterKey: nil, PentestSecret: nil, AuthorEmail: "",
 			MCP: nil, Proxy: nil, Sessions: nil, OnLimit: nil, Activity: nil, DataDir: dir,
 			DiskFree: nil, Secrets: nil,
 			GitHub: nil, ServerURL: "", LocalCI: false, PublishRetry: 0,
