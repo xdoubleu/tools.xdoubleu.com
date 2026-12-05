@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 
@@ -567,20 +569,25 @@ func (s *BookService) fetchUniCatBySearchFallback(
 		return nil, false
 	}
 
-	results, err := s.uniCat.Search(
-		ctx, buildSearchQuery(book.Title, book.Authors),
+	picked, err := searchRetrying(
+		buildSearchQueries(book.Title, book.Authors),
+		func(q string) ([]titleOnlyCandidate, error) {
+			results, searchErr := s.uniCat.Search(ctx, q)
+			return ucCandidates(results), searchErr
+		},
+		single(func(c []titleOnlyCandidate) (titleOnlyCandidate, bool) {
+			return matchSearchResult(book, c)
+		}),
 	)
 	if err != nil {
 		logger.WarnContext(ctx, "unicat search fallback failed",
 			slog.String("title", book.Title), slog.Any("error", err))
 		return nil, true
 	}
-
-	m, ok := matchSearchResult(book, ucCandidates(results))
-	if !ok {
+	if len(picked) == 0 {
 		return nil, false
 	}
-	p := newSourceProposalFromCandidate("unicat", m)
+	p := newSourceProposalFromCandidate("unicat", picked[0])
 	return &p, false
 }
 
@@ -647,7 +654,7 @@ func (s *BookService) fetchBySearch(
 	opts *scanOptions,
 ) ([]SourceProposal, map[string]bool) {
 	return s.searchProviders(
-		ctx, logger, book.Title, buildSearchQuery(book.Title, book.Authors),
+		ctx, logger, book.Title, buildSearchQueries(book.Title, book.Authors),
 		book.Authors,
 		single(func(candidates []titleOnlyCandidate) (titleOnlyCandidate, bool) {
 			return matchSearchResult(book, candidates)
@@ -688,7 +695,7 @@ func (s *BookService) searchProviders(
 	ctx context.Context,
 	logger *slog.Logger,
 	logTitle string,
-	query string,
+	queries []string,
 	authors []string,
 	pick func([]titleOnlyCandidate) []titleOnlyCandidate,
 	opts *scanOptions,
@@ -708,14 +715,17 @@ func (s *BookService) searchProviders(
 				ucUnresolved = true
 				return nil
 			}
-			results, err := s.uniCat.Search(egCtx, query)
+			picked, err := searchRetrying(queries, func(q string) ([]titleOnlyCandidate, error) {
+				results, searchErr := s.uniCat.Search(egCtx, q)
+				return ucCandidates(results), searchErr
+			}, pick)
 			if err != nil {
 				ucUnresolved = true
 				logger.WarnContext(egCtx, "unicat search failed",
 					slog.String("title", logTitle), slog.Any("error", err))
 				return nil
 			}
-			ucPicked = pick(ucCandidates(results))
+			ucPicked = picked
 			return nil
 		})
 	}
@@ -726,7 +736,7 @@ func (s *BookService) searchProviders(
 				hcUnresolved = true
 				return nil
 			}
-			results, err := s.hardcover.Search(egCtx, query)
+			results, err := s.hardcover.Search(egCtx, queries[0])
 			if err != nil {
 				hcUnresolved = true
 				logger.WarnContext(egCtx, "hardcover search failed",
@@ -757,6 +767,28 @@ func (s *BookService) searchProviders(
 	}
 
 	return out, unresolved
+}
+
+// searchRetrying runs each query in turn and returns the first non-empty pick.
+// A failure on the first query is an error; on a retry it just ends the search.
+func searchRetrying(
+	queries []string,
+	search func(string) ([]titleOnlyCandidate, error),
+	pick func([]titleOnlyCandidate) []titleOnlyCandidate,
+) ([]titleOnlyCandidate, error) {
+	for i, q := range queries {
+		candidates, err := search(q)
+		if err != nil {
+			if i == 0 {
+				return nil, err
+			}
+			return nil, nil
+		}
+		if picked := pick(candidates); len(picked) > 0 {
+			return picked, nil
+		}
+	}
+	return nil, nil
 }
 
 // fetchProposals is the on-demand book-page path. It always matches by
@@ -791,7 +823,7 @@ func (s *BookService) fetchProposals(
 	}
 
 	proposals, _ := s.searchProviders(
-		ctx, logger, title, buildSearchQuery(title, authors), authors,
+		ctx, logger, title, buildSearchQueries(title, authors), authors,
 		topCandidates(overrideMaxCandidates), nil,
 	)
 	return proposals
@@ -825,29 +857,23 @@ func ucCandidates(results []unicat.ExternalBook) []titleOnlyCandidate {
 	return out
 }
 
-// filterByAuthor keeps candidates sharing a normalised author last name with
+// filterByAuthor keeps candidates sharing a normalised author name with
 // authors; with no usable authors, all candidates pass.
 func filterByAuthor(
 	candidates []titleOnlyCandidate,
 	authors []string,
 ) []titleOnlyCandidate {
-	lastNames := make(map[string]struct{}, len(authors))
-	for _, a := range authors {
-		if n := normalizeAuthor(a); n != "" {
-			lastNames[n] = struct{}{}
-		}
-	}
-	if len(lastNames) == 0 {
+	if !slices.ContainsFunc(
+		authors,
+		func(a string) bool { return len(nameTokens(a)) > 0 },
+	) {
 		return candidates
 	}
 
 	var out []titleOnlyCandidate
 	for _, c := range candidates {
-		for _, a := range c.authors {
-			if _, ok := lastNames[normalizeAuthor(a)]; ok {
-				out = append(out, c)
-				break
-			}
+		if authorsOverlap(authors, c.authors) {
+			out = append(out, c)
 		}
 	}
 	return out
@@ -969,16 +995,17 @@ func sameSeries(a, b *models.BookSeries) bool {
 	return a.Position == nil || *a.Position == *b.Position
 }
 
+// sameAuthorSet compares authors ignoring case, accents and word order.
 func sameAuthorSet(a, b []string) bool {
 	if len(a) != len(b) {
 		return false
 	}
 	set := make(map[string]struct{}, len(a))
 	for _, x := range a {
-		set[normalizeAuthor(x)] = struct{}{}
+		set[nameKey(x)] = struct{}{}
 	}
 	for _, x := range b {
-		if _, ok := set[normalizeAuthor(x)]; !ok {
+		if _, ok := set[nameKey(x)]; !ok {
 			return false
 		}
 	}
@@ -1212,7 +1239,7 @@ func (s *BookService) writeResyncResult(
 	authors []string,
 	metadataSource string,
 ) error {
-	authors = authorname.NormalizeAll(authors)
+	authors = authorname.Reconcile(book.Authors, authorname.NormalizeAll(authors))
 
 	if dbErr := s.resyncSource.RefreshBookExternalData(
 		ctx,
@@ -1268,18 +1295,35 @@ func (s *BookService) ListBooksInExactSources(
 }
 
 func buildSearchQuery(title string, authors []string) string {
+	return buildSearchQueries(title, authors)[0]
+}
+
+// buildSearchQueries returns the title+author query as stored, then with the
+// author's name order swapped ("Last First", "Last, First"): catalogs differ in
+// which order they index. A title-only or single-word-author search has one.
+func buildSearchQueries(title string, authors []string) []string {
 	author := ""
 	if len(authors) > 0 {
-		author = authors[0]
+		author = strings.TrimSpace(authors[0])
 	}
 	if author == "" {
-		return fmt.Sprintf("intitle:%q", title)
+		return []string{fmt.Sprintf("intitle:%q", title)}
 	}
-	return fmt.Sprintf("intitle:%q inauthor:%q", title, author)
+	queries := []string{fmt.Sprintf("intitle:%q inauthor:%q", title, author)}
+	words := strings.Fields(author)
+	if len(words) < 2 || strings.Contains(author, ",") {
+		return queries
+	}
+	last := words[len(words)-1]
+	first := strings.Join(words[:len(words)-1], " ")
+	return append(queries,
+		fmt.Sprintf("intitle:%q inauthor:%q", title, last+" "+first),
+		fmt.Sprintf("intitle:%q inauthor:%q", title, last+", "+first),
+	)
 }
 
 // titleAuthorMatch reports whether normalised titles match and at least one
-// author last name overlaps. False when either title normalises to "".
+// author name overlaps, in any word order. False when either title normalises to "".
 func titleAuthorMatch(
 	bookTitle string,
 	bookAuthors []string,
@@ -1294,24 +1338,7 @@ func titleAuthorMatch(
 		return false
 	}
 
-	bookLastNames := make(map[string]struct{}, len(bookAuthors))
-	for _, a := range bookAuthors {
-		if n := normalizeAuthor(a); n != "" {
-			bookLastNames[n] = struct{}{}
-		}
-	}
-	if len(bookLastNames) == 0 {
-		return false
-	}
-
-	for _, a := range resultAuthors {
-		if n := normalizeAuthor(a); n != "" {
-			if _, ok := bookLastNames[n]; ok {
-				return true
-			}
-		}
-	}
-	return false
+	return authorsOverlap(bookAuthors, resultAuthors)
 }
 
 // titleOnlyCandidate is the provider-neutral search result shape.
@@ -1329,8 +1356,6 @@ type titleOnlyCandidate struct {
 
 // selectTitleOnlyMatch returns the first title match, unless two matches have
 // fully disjoint author sets (likely different books), in which case none.
-//
-//nolint:gocognit // pairwise disjoint-author check; split would not reduce complexity
 func selectTitleOnlyMatch(
 	bookTitle string,
 	candidates []titleOnlyCandidate,
@@ -1355,36 +1380,16 @@ func selectTitleOnlyMatch(
 	}
 
 	// A pair with no common author means two different books share the title.
-	authorSets := make([]map[string]struct{}, len(matching))
-	for i, m := range matching {
-		set := make(map[string]struct{}, len(m.authors))
-		for _, a := range m.authors {
-			if n := normalizeAuthor(a); n != "" {
-				set[n] = struct{}{}
-			}
-		}
-		authorSets[i] = set
-	}
-
-	for i := range authorSets {
-		for j := i + 1; j < len(authorSets); j++ {
-			if len(authorSets[i]) == 0 || len(authorSets[j]) == 0 {
+	for i := range matching {
+		for j := i + 1; j < len(matching); j++ {
+			if !hasNames(matching[i].authors) || !hasNames(matching[j].authors) {
 				continue
 			}
-			if !setsOverlap(authorSets[i], authorSets[j]) {
+			if !authorsOverlap(matching[i].authors, matching[j].authors) {
 				return titleOnlyCandidate{}, false //nolint:exhaustruct // zero value intended
 			}
 		}
 	}
 
 	return matching[0], true
-}
-
-func setsOverlap(a, b map[string]struct{}) bool {
-	for k := range a {
-		if _, ok := b[k]; ok {
-			return true
-		}
-	}
-	return false
 }
