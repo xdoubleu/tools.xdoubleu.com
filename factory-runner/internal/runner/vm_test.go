@@ -10,6 +10,7 @@ import (
 
 func TestTheJobProxyRefusesABadUpstream(t *testing.T) {
 	cfg := runner.EgressConfig{
+		Audit:       nil,
 		Credentials: nil,
 		Providers: []runner.ProviderRoute{{
 			Name: "anthropic", Kind: runner.ProviderAnthropic, URL: "not a url",

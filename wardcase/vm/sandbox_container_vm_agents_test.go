@@ -66,6 +66,7 @@ func agentRun(
 ) string {
 	t.Helper()
 	proxy, err := vm.NewEgressProxy(vm.EgressConfig{
+		Audit:    nil,
 		Server:   up.srv.URL,
 		MCPToken: func(context.Context) (string, error) { return "board-token", nil },
 		Providers: []vm.ProviderRoute{

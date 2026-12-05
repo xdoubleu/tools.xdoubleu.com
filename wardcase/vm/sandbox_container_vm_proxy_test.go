@@ -28,6 +28,7 @@ func TestRealVMReachesOnlyTheProxyAndTheProxyAddsTheKey(t *testing.T) {
 	}))
 	defer up.Close()
 	proxy, err := vm.NewEgressProxy(vm.EgressConfig{
+		Audit:  nil,
 		Server: "", MCPToken: nil, Transport: nil, Log: nil,
 		Providers: []vm.ProviderRoute{{
 			Name: "openrouter", Kind: vm.ProviderOpenAICompatible, URL: up.URL + "/api",
