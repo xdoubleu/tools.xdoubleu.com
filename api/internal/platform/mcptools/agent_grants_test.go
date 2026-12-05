@@ -281,7 +281,9 @@ func TestObservabilityGrantOpensOnlyItsTools(t *testing.T) {
 		toolNames(t, session))
 	_, err := session.CallTool(context.Background(), callParams("get_logs"))
 	require.NoError(t, err)
-	_, err = session.CallTool(context.Background(), callParams("get_failing_pull_requests"))
+	_, err = session.CallTool(
+		context.Background(), callParams("get_failing_pull_requests"),
+	)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "unknown tool")
 }
