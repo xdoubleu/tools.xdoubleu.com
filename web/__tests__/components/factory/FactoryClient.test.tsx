@@ -368,6 +368,25 @@ describe('FactoryClient', () => {
     expect(screen.getByText('Online').className).toContain('text-success')
   })
 
+  it('shows why jobs are off for an online runner', () => {
+    mockTasks({ data: board })
+    mockRunners(
+      create(ListRunnersResponseSchema, {
+        runners: [
+          create(RunnerSchema, {
+            id: 'r1',
+            pairedAt: 'x',
+            online: true,
+            lastSeen: 'x',
+            jobsOff: 'no sandbox'
+          })
+        ]
+      })
+    )
+    render(<FactoryClient />)
+    expect(screen.getByTestId('runner-jobs-off')).toHaveTextContent('no sandbox')
+  })
+
   it('no longer links to the agent accounts', () => {
     mockTasks({ data: board })
     render(<FactoryClient />)
