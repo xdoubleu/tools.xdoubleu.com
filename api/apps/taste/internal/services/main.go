@@ -4,6 +4,7 @@ package services
 type Services struct {
 	Scope    *ScopeService
 	Reads    *ReadService
+	Backlog  *BacklogService
 	Shows    *ShowService
 	Profiles *ProfileService
 	Picks    *RecommendService

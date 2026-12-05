@@ -34,7 +34,7 @@ func (a *Movies) FindTitle(
 	}
 	t := best.Title
 	path := "movie"
-	if t.MediaType == "series" {
+	if t.MediaType == mediaSeries {
 		path = "tv"
 	}
 	poster := ""
