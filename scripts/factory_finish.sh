@@ -108,6 +108,9 @@ gate_proto() {
 	{ touched web || [ -d web/node_modules ]; } && run proto web npm run generate:check:local
 }
 
+# The sandbox mounts an empty web/node_modules, so install when it has no binaries.
+web_deps() { [ -x web/node_modules/.bin/vitest ] || (cd web && npm ci --prefer-offline) >&2; }
+{ touched web || grep -q '\.proto$' <<<"$files"; } && web_deps
 touched api && group gate_api
 touched factory-runner && group gate_runner_own
 touched wardcase && group gate_wardcase
