@@ -39,7 +39,7 @@
     "@readium/shared": "2.9.0",
     "@sentry/react": "11.22.0",
     "clsx": "2.1.1",
-    "dompurify": "3.5.0",
+    "dompurify": "3.5.1",
     "lucide-react": "1.86.0",
     "pdfjs-dist": "6.5.438",
     "posthog-js": "1.456.6",
