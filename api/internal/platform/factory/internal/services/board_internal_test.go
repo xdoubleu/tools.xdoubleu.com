@@ -139,3 +139,36 @@ func TestSliceBodyLeadsWithPartOfAndDependsOnLines(t *testing.T) {
 	assert.Equal(t, "Part of Big feature (T-9).\n\nDo it.",
 		sliceBody("Do it.", "Big feature", 9, nil))
 }
+
+func TestTagRoutineFoundOnABodyThatNamesARoutine(t *testing.T) {
+	b := &BoardService{tasks: nil, jobs: nil}
+	agent := models.Actor{
+		Kind: models.ActorAgent, ID: "not-a-uuid", Browser: false, Admin: false, Via: "",
+	}
+	in := func(body string, labels ...string) TaskInput {
+		return TaskInput{
+			Title: "t", Body: body, Labels: labels, Priority: "", Status: "",
+		}
+	}
+
+	got, err := b.tagRoutineFound(t.Context(), agent,
+		in("Found by the `posthog-ux-discovery` routine.", "ux"))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"ux", "routine-found"}, got)
+
+	got, err = b.tagRoutineFound(t.Context(), agent, in("plain", "ux"))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"ux"}, got)
+
+	got, err = b.tagRoutineFound(t.Context(), agent,
+		in("found by the sweep routine", "routine-found"))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"routine-found"}, got)
+
+	human := models.Actor{
+		Kind: models.ActorHuman, ID: "u", Browser: false, Admin: false, Via: "",
+	}
+	got, err = b.tagRoutineFound(t.Context(), human, in("Found by the x routine"))
+	require.NoError(t, err)
+	assert.Empty(t, got)
+}

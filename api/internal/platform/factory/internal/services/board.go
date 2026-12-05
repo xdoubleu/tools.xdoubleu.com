@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -254,7 +255,43 @@ func (b *BoardService) CreateTask(
 		task, _, repErr := b.tasks.ReportSandbox(ctx, actor, repoID, in.Title, in.Body)
 		return task, repErr
 	}
+	if in.Labels, err = b.tagRoutineFound(ctx, actor, in); err != nil {
+		return nil, err
+	}
 	return b.tasks.Create(ctx, actor, repoID, in)
+}
+
+// foundByRoutine matches the line a session writes when it files a finding on a
+// routine's behalf.
+var foundByRoutine = regexp.MustCompile("(?i)found by the `?[a-z0-9-]+`? routine")
+
+// tagRoutineFound adds routine-found to the labels of an agent's task when the
+// agent runs a routine's job, or the body says a routine found it, so it starts
+// in Ready and skips Testing after its fix merges whatever the agent passed in.
+func (b *BoardService) tagRoutineFound(
+	ctx context.Context,
+	actor models.Actor,
+	in TaskInput,
+) ([]string, error) {
+	if actor.Kind != models.ActorAgent || models.HasLabel(in.Labels, routineFoundLabel) {
+		return in.Labels, nil
+	}
+	found := foundByRoutine.MatchString(in.Body)
+	if !found {
+		userID, err := uuid.Parse(actor.ID)
+		if err != nil {
+			return in.Labels, nil //nolint:nilerr // not a job's account; Create judges it
+		}
+		job, err := b.jobs.JobOf(ctx, userID)
+		if err != nil {
+			return nil, err
+		}
+		found = job != nil && job.IsRoutine()
+	}
+	if !found {
+		return in.Labels, nil
+	}
+	return append(slices.Clone(in.Labels), routineFoundLabel), nil
 }
 
 // AddComment comments on the task a reference names.
