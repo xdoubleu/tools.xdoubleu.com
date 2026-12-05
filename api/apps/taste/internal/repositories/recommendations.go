@@ -37,6 +37,7 @@ func (r *RecommendationsRepository) List(
 		SELECT `+recommendationColumns+`
 		FROM taste.recommendations
 		WHERE user_id = $1 AND ($2 = '' OR domain = $2) AND ($3 = '' OR track = $3)
+		  AND feedback <> 'seen'
 		  AND CASE WHEN $4 THEN saved ELSE generated_at = (
 		      SELECT recommended_at FROM taste.profiles WHERE user_id = $1
 		  ) END
@@ -138,6 +139,15 @@ func (r *RecommendationsRepository) SetAccepted(
 	userID, id string,
 ) (*models.Recommendation, error) {
 	return r.update(ctx, `accepted = TRUE`, userID, id)
+}
+
+// SetSeen marks userID's pick id as logged done in its app and returns it.
+func (r *RecommendationsRepository) SetSeen(
+	ctx context.Context,
+	userID, id string,
+	at time.Time,
+) (*models.Recommendation, error) {
+	return r.update(ctx, `feedback = 'seen', feedback_at = $3`, userID, id, at)
 }
 
 func (r *RecommendationsRepository) update(

@@ -1075,7 +1075,8 @@ type Recommendation struct {
 	Sources []*Source `protobuf:"bytes,10,rep,name=sources,proto3" json:"sources,omitempty"`
 	// The model's 0-100 score, plus the services bonus.
 	Score int32 `protobuf:"varint,11,opt,name=score,proto3" json:"score,omitempty"`
-	// hit, miss, not_interested, known (already knew it), or empty.
+	// hit, miss, not_interested, known (already knew it), seen (logged as done
+	// in its app), or empty.
 	Feedback string `protobuf:"bytes,12,opt,name=feedback,proto3" json:"feedback,omitempty"`
 	Saved    bool   `protobuf:"varint,13,opt,name=saved,proto3" json:"saved,omitempty"`
 	// Added to the books or movies backlog.
@@ -1086,7 +1087,10 @@ type Recommendation struct {
 	GeneratedAt string `protobuf:"bytes,16,opt,name=generated_at,json=generatedAt,proto3" json:"generated_at,omitempty"`
 	// AcceptRecommendation adds it to the books or movies backlog; otherwise
 	// it saves it.
-	CanAccept     bool `protobuf:"varint,17,opt,name=can_accept,json=canAccept,proto3" json:"can_accept,omitempty"`
+	CanAccept bool `protobuf:"varint,17,opt,name=can_accept,json=canAccept,proto3" json:"can_accept,omitempty"`
+	// MarkRecommendationSeen logs it as done in its app. Books, movies and
+	// series only; games sync from Steam.
+	CanMarkSeen   bool `protobuf:"varint,18,opt,name=can_mark_seen,json=canMarkSeen,proto3" json:"can_mark_seen,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1236,6 +1240,13 @@ func (x *Recommendation) GetGeneratedAt() string {
 func (x *Recommendation) GetCanAccept() bool {
 	if x != nil {
 		return x.CanAccept
+	}
+	return false
+}
+
+func (x *Recommendation) GetCanMarkSeen() bool {
+	if x != nil {
+		return x.CanMarkSeen
 	}
 	return false
 }
@@ -2692,6 +2703,124 @@ func (*KeepBacklogItemResponse) Descriptor() ([]byte, []int) {
 	return file_taste_v1_taste_proto_rawDescGZIP(), []int{43}
 }
 
+// Logs a book as read or a movie or series as watched in its own app, rated,
+// and takes the pick off the open picks.
+type MarkRecommendationSeenRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// 1-5 stars; 0 leaves it unrated.
+	Rating int32 `protobuf:"varint,2,opt,name=rating,proto3" json:"rating,omitempty"`
+	// Date a series' watches unknown instead of today.
+	UnknownDate bool `protobuf:"varint,3,opt,name=unknown_date,json=unknownDate,proto3" json:"unknown_date,omitempty"`
+	// Read or change the family's shared taste instead of the caller's own. It
+	// covers only the shared movies & series list.
+	Shared        bool `protobuf:"varint,4,opt,name=shared,proto3" json:"shared,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MarkRecommendationSeenRequest) Reset() {
+	*x = MarkRecommendationSeenRequest{}
+	mi := &file_taste_v1_taste_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarkRecommendationSeenRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarkRecommendationSeenRequest) ProtoMessage() {}
+
+func (x *MarkRecommendationSeenRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_taste_v1_taste_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarkRecommendationSeenRequest.ProtoReflect.Descriptor instead.
+func (*MarkRecommendationSeenRequest) Descriptor() ([]byte, []int) {
+	return file_taste_v1_taste_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *MarkRecommendationSeenRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *MarkRecommendationSeenRequest) GetRating() int32 {
+	if x != nil {
+		return x.Rating
+	}
+	return 0
+}
+
+func (x *MarkRecommendationSeenRequest) GetUnknownDate() bool {
+	if x != nil {
+		return x.UnknownDate
+	}
+	return false
+}
+
+func (x *MarkRecommendationSeenRequest) GetShared() bool {
+	if x != nil {
+		return x.Shared
+	}
+	return false
+}
+
+type MarkRecommendationSeenResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Recommendation *Recommendation        `protobuf:"bytes,1,opt,name=recommendation,proto3" json:"recommendation,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *MarkRecommendationSeenResponse) Reset() {
+	*x = MarkRecommendationSeenResponse{}
+	mi := &file_taste_v1_taste_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarkRecommendationSeenResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarkRecommendationSeenResponse) ProtoMessage() {}
+
+func (x *MarkRecommendationSeenResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_taste_v1_taste_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarkRecommendationSeenResponse.ProtoReflect.Descriptor instead.
+func (*MarkRecommendationSeenResponse) Descriptor() ([]byte, []int) {
+	return file_taste_v1_taste_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *MarkRecommendationSeenResponse) GetRecommendation() *Recommendation {
+	if x != nil {
+		return x.Recommendation
+	}
+	return nil
+}
+
 var File_taste_v1_taste_proto protoreflect.FileDescriptor
 
 const file_taste_v1_taste_proto_rawDesc = "" +
@@ -2768,7 +2897,7 @@ const file_taste_v1_taste_proto_rawDesc = "" +
 	"\x16RefreshProfileResponse\"0\n" +
 	"\x06Source\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x12\x14\n" +
-	"\x05title\x18\x02 \x01(\tR\x05title\"\xcb\x03\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\"\xef\x03\n" +
 	"\x0eRecommendation\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06domain\x18\x02 \x01(\tR\x06domain\x12\x14\n" +
@@ -2788,7 +2917,8 @@ const file_taste_v1_taste_proto_rawDesc = "" +
 	"\x0eon_my_services\x18\x0f \x01(\bR\fonMyServices\x12!\n" +
 	"\fgenerated_at\x18\x10 \x01(\tR\vgeneratedAt\x12\x1d\n" +
 	"\n" +
-	"can_accept\x18\x11 \x01(\bR\tcanAccept\"\x81\x01\n" +
+	"can_accept\x18\x11 \x01(\bR\tcanAccept\x12\"\n" +
+	"\rcan_mark_seen\x18\x12 \x01(\bR\vcanMarkSeen\"\x81\x01\n" +
 	"\x1aListRecommendationsRequest\x12\x16\n" +
 	"\x06domain\x18\x01 \x01(\tR\x06domain\x12\x14\n" +
 	"\x05track\x18\x02 \x01(\tR\x05track\x12\x1d\n" +
@@ -2878,7 +3008,14 @@ const file_taste_v1_taste_proto_rawDesc = "" +
 	"\x06shared\x18\x01 \x01(\bR\x06shared\x12\x10\n" +
 	"\x03app\x18\x02 \x01(\tR\x03app\x12\x17\n" +
 	"\aitem_id\x18\x03 \x01(\tR\x06itemId\"\x19\n" +
-	"\x17KeepBacklogItemResponse2\x82\v\n" +
+	"\x17KeepBacklogItemResponse\"\x82\x01\n" +
+	"\x1dMarkRecommendationSeenRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
+	"\x06rating\x18\x02 \x01(\x05R\x06rating\x12!\n" +
+	"\funknown_date\x18\x03 \x01(\bR\vunknownDate\x12\x16\n" +
+	"\x06shared\x18\x04 \x01(\bR\x06shared\"b\n" +
+	"\x1eMarkRecommendationSeenResponse\x12@\n" +
+	"\x0erecommendation\x18\x01 \x01(\v2\x18.taste.v1.RecommendationR\x0erecommendation2\xef\v\n" +
 	"\fTasteService\x12A\n" +
 	"\bGetStats\x12\x19.taste.v1.GetStatsRequest\x1a\x1a.taste.v1.GetStatsResponse\x12G\n" +
 	"\n" +
@@ -2890,7 +3027,8 @@ const file_taste_v1_taste_proto_rawDesc = "" +
 	"\x16RefreshRecommendations\x12'.taste.v1.RefreshRecommendationsRequest\x1a(.taste.v1.RefreshRecommendationsResponse\x12J\n" +
 	"\vSetFeedback\x12\x1c.taste.v1.SetFeedbackRequest\x1a\x1d.taste.v1.SetFeedbackResponse\x12A\n" +
 	"\bSetSaved\x12\x19.taste.v1.SetSavedRequest\x1a\x1a.taste.v1.SetSavedResponse\x12e\n" +
-	"\x14AcceptRecommendation\x12%.taste.v1.AcceptRecommendationRequest\x1a&.taste.v1.AcceptRecommendationResponse\x12Y\n" +
+	"\x14AcceptRecommendation\x12%.taste.v1.AcceptRecommendationRequest\x1a&.taste.v1.AcceptRecommendationResponse\x12k\n" +
+	"\x16MarkRecommendationSeen\x12'.taste.v1.MarkRecommendationSeenRequest\x1a(.taste.v1.MarkRecommendationSeenResponse\x12Y\n" +
 	"\x10SetEmailNewPicks\x12!.taste.v1.SetEmailNewPicksRequest\x1a\".taste.v1.SetEmailNewPicksResponse\x12J\n" +
 	"\vSearchShows\x12\x1c.taste.v1.SearchShowsRequest\x1a\x1d.taste.v1.SearchShowsResponse\x12_\n" +
 	"\x12ListFavouriteShows\x12#.taste.v1.ListFavouriteShowsRequest\x1a$.taste.v1.ListFavouriteShowsResponse\x12Y\n" +
@@ -2911,7 +3049,7 @@ func file_taste_v1_taste_proto_rawDescGZIP() []byte {
 	return file_taste_v1_taste_proto_rawDescData
 }
 
-var file_taste_v1_taste_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
+var file_taste_v1_taste_proto_msgTypes = make([]protoimpl.MessageInfo, 46)
 var file_taste_v1_taste_proto_goTypes = []any{
 	(*Event)(nil),                          // 0: taste.v1.Event
 	(*DomainStats)(nil),                    // 1: taste.v1.DomainStats
@@ -2957,6 +3095,8 @@ var file_taste_v1_taste_proto_goTypes = []any{
 	(*ListBacklogVerdictsResponse)(nil),    // 41: taste.v1.ListBacklogVerdictsResponse
 	(*KeepBacklogItemRequest)(nil),         // 42: taste.v1.KeepBacklogItemRequest
 	(*KeepBacklogItemResponse)(nil),        // 43: taste.v1.KeepBacklogItemResponse
+	(*MarkRecommendationSeenRequest)(nil),  // 44: taste.v1.MarkRecommendationSeenRequest
+	(*MarkRecommendationSeenResponse)(nil), // 45: taste.v1.MarkRecommendationSeenResponse
 }
 var file_taste_v1_taste_proto_depIdxs = []int32{
 	2,  // 0: taste.v1.MonthCounts.counts:type_name -> taste.v1.DomainCount
@@ -2976,43 +3116,46 @@ var file_taste_v1_taste_proto_depIdxs = []int32{
 	30, // 14: taste.v1.ListFavouriteShowsResponse.favourites:type_name -> taste.v1.FavouriteShow
 	30, // 15: taste.v1.AddFavouriteShowResponse.favourite:type_name -> taste.v1.FavouriteShow
 	39, // 16: taste.v1.ListBacklogVerdictsResponse.verdicts:type_name -> taste.v1.BacklogVerdict
-	5,  // 17: taste.v1.TasteService.GetStats:input_type -> taste.v1.GetStatsRequest
-	8,  // 18: taste.v1.TasteService.ListEvents:input_type -> taste.v1.ListEventsRequest
-	11, // 19: taste.v1.TasteService.GetProfile:input_type -> taste.v1.GetProfileRequest
-	13, // 20: taste.v1.TasteService.RefreshProfile:input_type -> taste.v1.RefreshProfileRequest
-	17, // 21: taste.v1.TasteService.ListRecommendations:input_type -> taste.v1.ListRecommendationsRequest
-	19, // 22: taste.v1.TasteService.RefreshRecommendations:input_type -> taste.v1.RefreshRecommendationsRequest
-	21, // 23: taste.v1.TasteService.SetFeedback:input_type -> taste.v1.SetFeedbackRequest
-	23, // 24: taste.v1.TasteService.SetSaved:input_type -> taste.v1.SetSavedRequest
-	27, // 25: taste.v1.TasteService.AcceptRecommendation:input_type -> taste.v1.AcceptRecommendationRequest
-	25, // 26: taste.v1.TasteService.SetEmailNewPicks:input_type -> taste.v1.SetEmailNewPicksRequest
-	31, // 27: taste.v1.TasteService.SearchShows:input_type -> taste.v1.SearchShowsRequest
-	33, // 28: taste.v1.TasteService.ListFavouriteShows:input_type -> taste.v1.ListFavouriteShowsRequest
-	35, // 29: taste.v1.TasteService.AddFavouriteShow:input_type -> taste.v1.AddFavouriteShowRequest
-	37, // 30: taste.v1.TasteService.RemoveFavouriteShow:input_type -> taste.v1.RemoveFavouriteShowRequest
-	40, // 31: taste.v1.TasteService.ListBacklogVerdicts:input_type -> taste.v1.ListBacklogVerdictsRequest
-	42, // 32: taste.v1.TasteService.KeepBacklogItem:input_type -> taste.v1.KeepBacklogItemRequest
-	6,  // 33: taste.v1.TasteService.GetStats:output_type -> taste.v1.GetStatsResponse
-	9,  // 34: taste.v1.TasteService.ListEvents:output_type -> taste.v1.ListEventsResponse
-	12, // 35: taste.v1.TasteService.GetProfile:output_type -> taste.v1.GetProfileResponse
-	14, // 36: taste.v1.TasteService.RefreshProfile:output_type -> taste.v1.RefreshProfileResponse
-	18, // 37: taste.v1.TasteService.ListRecommendations:output_type -> taste.v1.ListRecommendationsResponse
-	20, // 38: taste.v1.TasteService.RefreshRecommendations:output_type -> taste.v1.RefreshRecommendationsResponse
-	22, // 39: taste.v1.TasteService.SetFeedback:output_type -> taste.v1.SetFeedbackResponse
-	24, // 40: taste.v1.TasteService.SetSaved:output_type -> taste.v1.SetSavedResponse
-	28, // 41: taste.v1.TasteService.AcceptRecommendation:output_type -> taste.v1.AcceptRecommendationResponse
-	26, // 42: taste.v1.TasteService.SetEmailNewPicks:output_type -> taste.v1.SetEmailNewPicksResponse
-	32, // 43: taste.v1.TasteService.SearchShows:output_type -> taste.v1.SearchShowsResponse
-	34, // 44: taste.v1.TasteService.ListFavouriteShows:output_type -> taste.v1.ListFavouriteShowsResponse
-	36, // 45: taste.v1.TasteService.AddFavouriteShow:output_type -> taste.v1.AddFavouriteShowResponse
-	38, // 46: taste.v1.TasteService.RemoveFavouriteShow:output_type -> taste.v1.RemoveFavouriteShowResponse
-	41, // 47: taste.v1.TasteService.ListBacklogVerdicts:output_type -> taste.v1.ListBacklogVerdictsResponse
-	43, // 48: taste.v1.TasteService.KeepBacklogItem:output_type -> taste.v1.KeepBacklogItemResponse
-	33, // [33:49] is the sub-list for method output_type
-	17, // [17:33] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	16, // 17: taste.v1.MarkRecommendationSeenResponse.recommendation:type_name -> taste.v1.Recommendation
+	5,  // 18: taste.v1.TasteService.GetStats:input_type -> taste.v1.GetStatsRequest
+	8,  // 19: taste.v1.TasteService.ListEvents:input_type -> taste.v1.ListEventsRequest
+	11, // 20: taste.v1.TasteService.GetProfile:input_type -> taste.v1.GetProfileRequest
+	13, // 21: taste.v1.TasteService.RefreshProfile:input_type -> taste.v1.RefreshProfileRequest
+	17, // 22: taste.v1.TasteService.ListRecommendations:input_type -> taste.v1.ListRecommendationsRequest
+	19, // 23: taste.v1.TasteService.RefreshRecommendations:input_type -> taste.v1.RefreshRecommendationsRequest
+	21, // 24: taste.v1.TasteService.SetFeedback:input_type -> taste.v1.SetFeedbackRequest
+	23, // 25: taste.v1.TasteService.SetSaved:input_type -> taste.v1.SetSavedRequest
+	27, // 26: taste.v1.TasteService.AcceptRecommendation:input_type -> taste.v1.AcceptRecommendationRequest
+	44, // 27: taste.v1.TasteService.MarkRecommendationSeen:input_type -> taste.v1.MarkRecommendationSeenRequest
+	25, // 28: taste.v1.TasteService.SetEmailNewPicks:input_type -> taste.v1.SetEmailNewPicksRequest
+	31, // 29: taste.v1.TasteService.SearchShows:input_type -> taste.v1.SearchShowsRequest
+	33, // 30: taste.v1.TasteService.ListFavouriteShows:input_type -> taste.v1.ListFavouriteShowsRequest
+	35, // 31: taste.v1.TasteService.AddFavouriteShow:input_type -> taste.v1.AddFavouriteShowRequest
+	37, // 32: taste.v1.TasteService.RemoveFavouriteShow:input_type -> taste.v1.RemoveFavouriteShowRequest
+	40, // 33: taste.v1.TasteService.ListBacklogVerdicts:input_type -> taste.v1.ListBacklogVerdictsRequest
+	42, // 34: taste.v1.TasteService.KeepBacklogItem:input_type -> taste.v1.KeepBacklogItemRequest
+	6,  // 35: taste.v1.TasteService.GetStats:output_type -> taste.v1.GetStatsResponse
+	9,  // 36: taste.v1.TasteService.ListEvents:output_type -> taste.v1.ListEventsResponse
+	12, // 37: taste.v1.TasteService.GetProfile:output_type -> taste.v1.GetProfileResponse
+	14, // 38: taste.v1.TasteService.RefreshProfile:output_type -> taste.v1.RefreshProfileResponse
+	18, // 39: taste.v1.TasteService.ListRecommendations:output_type -> taste.v1.ListRecommendationsResponse
+	20, // 40: taste.v1.TasteService.RefreshRecommendations:output_type -> taste.v1.RefreshRecommendationsResponse
+	22, // 41: taste.v1.TasteService.SetFeedback:output_type -> taste.v1.SetFeedbackResponse
+	24, // 42: taste.v1.TasteService.SetSaved:output_type -> taste.v1.SetSavedResponse
+	28, // 43: taste.v1.TasteService.AcceptRecommendation:output_type -> taste.v1.AcceptRecommendationResponse
+	45, // 44: taste.v1.TasteService.MarkRecommendationSeen:output_type -> taste.v1.MarkRecommendationSeenResponse
+	26, // 45: taste.v1.TasteService.SetEmailNewPicks:output_type -> taste.v1.SetEmailNewPicksResponse
+	32, // 46: taste.v1.TasteService.SearchShows:output_type -> taste.v1.SearchShowsResponse
+	34, // 47: taste.v1.TasteService.ListFavouriteShows:output_type -> taste.v1.ListFavouriteShowsResponse
+	36, // 48: taste.v1.TasteService.AddFavouriteShow:output_type -> taste.v1.AddFavouriteShowResponse
+	38, // 49: taste.v1.TasteService.RemoveFavouriteShow:output_type -> taste.v1.RemoveFavouriteShowResponse
+	41, // 50: taste.v1.TasteService.ListBacklogVerdicts:output_type -> taste.v1.ListBacklogVerdictsResponse
+	43, // 51: taste.v1.TasteService.KeepBacklogItem:output_type -> taste.v1.KeepBacklogItemResponse
+	35, // [35:52] is the sub-list for method output_type
+	18, // [18:35] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_taste_v1_taste_proto_init() }
@@ -3026,7 +3169,7 @@ func file_taste_v1_taste_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_taste_v1_taste_proto_rawDesc), len(file_taste_v1_taste_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   44,
+			NumMessages:   46,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

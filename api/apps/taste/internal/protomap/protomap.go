@@ -152,6 +152,7 @@ func Recommendation(r models.Recommendation) *tastev1.Recommendation {
 		Accepted:     r.Accepted,
 		OnMyServices: r.OnMyServices,
 		CanAccept:    r.CanAccept(),
+		CanMarkSeen:  r.CanMarkSeen(),
 		GeneratedAt:  r.GeneratedAt.UTC().Format(time.RFC3339),
 	}
 }

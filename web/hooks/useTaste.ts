@@ -145,7 +145,10 @@ export function usePickActions() {
       setFeedback: (id: string, feedback: string) =>
         after(client.setFeedback({ id, feedback, ...scope })),
       setSaved: (id: string, saved: boolean) => after(client.setSaved({ id, saved, ...scope })),
-      accept: (id: string) => after(client.acceptRecommendation({ id, ...scope }))
+      accept: (id: string) => after(client.acceptRecommendation({ id, ...scope })),
+      // rating is 1-5, or 0 to leave it unrated.
+      markSeen: (id: string, rating: number, unknownDate: boolean) =>
+        after(client.markRecommendationSeen({ id, rating, unknownDate, ...scope }))
     }
   }, [client, mutate, shared])
 }
