@@ -173,3 +173,70 @@ func TestAnExpiredSignInIsMissingAndForgotten(t *testing.T) {
 	require.NoError(t, err)
 	assert.ElementsMatch(t, []string{"posthog", "linear"}, needing, "the menu offers it")
 }
+
+type fakeProvider struct{ signedIn map[string]bool }
+
+func (f fakeProvider) Token(
+	_ context.Context, c ward.CredentialConfig,
+) (string, error) {
+	if f.signedIn[c.Name] {
+		return "tok", nil
+	}
+	return "", ward.ErrNotSignedIn
+}
+
+func (fakeProvider) Reject(ward.CredentialConfig) {}
+
+func TestJobCredentialsAreTheSignedInJobsEntries(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	require.NoError(t, os.WriteFile(path, []byte(`
+[[credential]]
+name = "gh"
+host = "api.github.com"
+source = "gh"
+jobs = true
+
+[[credential]]
+name = "other"
+host = "api.example.com"
+source = "gh"
+jobs = true
+
+[[credential]]
+name = "private"
+host = "api.private.com"
+source = "gh"
+`), 0o600))
+
+	routes, missing, err := session.JobCredentialsFrom(context.Background(), path,
+		fakeProvider{signedIn: map[string]bool{"gh": true, "private": true}})
+
+	require.NoError(t, err)
+	require.Len(t, routes, 1)
+	assert.Equal(t, "gh", routes[0].Name)
+	assert.Equal(t, []string{"other"}, missing)
+}
+
+func TestJobCredentialsNameAnUnreadableConfig(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	require.NoError(t, os.WriteFile(path, []byte("not = [toml"), 0o600))
+
+	_, _, err := session.JobCredentialsFrom(context.Background(), path,
+		fakeProvider{signedIn: nil})
+
+	require.Error(t, err)
+}
+
+func TestJobCredentialsReadTheDeviceConfigUnderHome(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	path := ward.ConfigPath(home)
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
+	require.NoError(t, os.WriteFile(path, []byte(""), 0o600))
+
+	routes, missing, err := session.JobCredentials(context.Background())
+
+	require.NoError(t, err)
+	assert.Empty(t, routes)
+	assert.Empty(t, missing)
+}
