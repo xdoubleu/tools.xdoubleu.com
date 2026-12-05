@@ -56,6 +56,9 @@ export default function HomeClient() {
   const [authState, setAuthState] = useState<AuthState>(data ? 'authenticated' : 'loading')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  // Passkey-first where the browser can; the password field is one click away.
+  const canUsePasskey = passkeySignInSupported()
+  const [showPassword, setShowPassword] = useState(!canUsePasskey)
   const [rememberMe, setRememberMe] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [signInError, setSignInError] = useState<string | null>(null)
@@ -147,6 +150,10 @@ export default function HomeClient() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!showPassword) {
+      await handlePasskeySignIn()
+      return
+    }
     setSubmitting(true)
     setSignInError(null)
 
@@ -251,7 +258,7 @@ export default function HomeClient() {
             />
           </Field>
 
-          <div>
+          {showPassword && (
             <Field label="Password" htmlFor="password">
               <Input
                 id="password"
@@ -262,15 +269,7 @@ export default function HomeClient() {
                 required
               />
             </Field>
-            <div className="mt-2 flex flex-wrap justify-end gap-x-2">
-              <Button asChild variant="link">
-                <Link href="/auth/forgot-password">Forgot password?</Link>
-              </Button>
-              <Button asChild variant="link">
-                <Link href="/auth/recover">Can&apos;t sign in?</Link>
-              </Button>
-            </div>
-          </div>
+          )}
 
           <Checkbox
             id="rememberMe"
@@ -282,19 +281,29 @@ export default function HomeClient() {
           {signInError && <Alert tone="danger">{signInError}</Alert>}
 
           <Button type="submit" disabled={submitting} className="w-full">
-            {submitting ? 'Signing in…' : 'Sign in'}
+            {showPassword
+              ? submitting
+                ? 'Signing in…'
+                : 'Sign in'
+              : submitting
+                ? 'Waiting for passkey…'
+                : 'Sign in with a passkey'}
           </Button>
-          {passkeySignInSupported() && (
+          {canUsePasskey && (
             <Button
               type="button"
-              variant="secondary"
-              onClick={handlePasskeySignIn}
-              disabled={submitting}
+              variant="link"
+              onClick={() => setShowPassword((v) => !v)}
               className="w-full"
             >
-              Sign in with a passkey
+              {showPassword ? 'Use a passkey instead' : 'Use a password instead'}
             </Button>
           )}
+          <div className="text-center">
+            <Button asChild variant="link">
+              <Link href="/auth/recover">Can&apos;t sign in?</Link>
+            </Button>
+          </div>
         </form>
       </Card>
     </PageContainer>
