@@ -168,7 +168,9 @@ func Register(srv *mcp.Server, svc *services.Services, chats ChatPublisher) {
 	mcptools.AddAgentWriteTool(srv, mcpAppName, "factory_create_task",
 		"Create a task for a repo in the status given (backlog or ready). Without "+
 			"one it starts in Backlog, except a task labelled bug, factory-retro or "+
-			"routine-found, which starts in Ready.", t.createTask)
+			"routine-found, which starts in Ready. A task job's task is filed in Backlog "+
+			"with the labels given; a title starting \"Sandbox:\" files a sandbox "+
+			"report instead.", t.createTask)
 	mcptools.AddAgentWriteTool(srv, mcpAppName, "factory_comment_task",
 		"Add a comment to a task, as this agent.", t.commentTask)
 	mcptools.AddAgentWriteTool(srv, mcpAppName, "factory_move_task",
