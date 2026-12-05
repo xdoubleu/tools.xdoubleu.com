@@ -1,8 +1,10 @@
 package hardcover
 
 import (
+	"cmp"
 	"context"
 	"log/slog"
+	"slices"
 )
 
 // bookSeriesQuery is GetByISBN's series lookup: editions→book→book_series→
@@ -99,7 +101,7 @@ func (c client) GetSeries(ctx context.Context, name string) (*Series, error) {
 
 // bookSeries looks up a book's series. Series data is optional, so a failure
 // is logged rather than failing the lookup.
-func (c client) bookSeries(ctx context.Context, bookID int) *SeriesRef {
+func (c client) bookSeries(ctx context.Context, bookID int) []SeriesRef {
 	var resp bookSeriesResponse
 	err := c.post(ctx, bookSeriesQuery, map[string]any{"id": bookID}, &resp)
 	if err == nil {
@@ -110,37 +112,46 @@ func (c client) bookSeries(ctx context.Context, bookID int) *SeriesRef {
 			slog.Int("bookID", bookID), slog.Any("error", err))
 		return nil
 	}
-	return pickSeries(resp.Data.BookSeries)
+	return rankSeries(resp.Data.BookSeries)
 }
 
-// pickSeries chooses one series for a book in several: ordered entries
-// first, then the series with the most main volumes.
-func pickSeries(entries []bookSeries) *SeriesRef {
-	var best *bookSeries
-	for i := range entries {
-		e := &entries[i]
-		if e.Series == nil || e.Series.Name == "" {
-			continue
-		}
-		if best == nil || betterSeries(*e, *best) {
-			best = e
+// rankSeries chooses a book's series when it is in several: ordered entries
+// first, then the fewest main volumes, since umbrella and reading-order lists
+// ("Dune Universe (Chronological)") run larger than the story series. Unknown
+// totals rank after known ones. It lists every named series, best pick first.
+func rankSeries(entries []bookSeries) []SeriesRef {
+	valid := make([]bookSeries, 0, len(entries))
+	for _, e := range entries {
+		if e.Series != nil && e.Series.Name != "" {
+			valid = append(valid, e)
 		}
 	}
-	if best == nil {
-		return nil
+	slices.SortStableFunc(valid, func(a, b bookSeries) int {
+		if (a.Position != nil) != (b.Position != nil) {
+			return boolRank(a.Position == nil) - boolRank(b.Position == nil)
+		}
+		ta, tb := derefInt(a.Series.PrimaryBooksCount), derefInt(b.Series.PrimaryBooksCount)
+		if (ta > 0) != (tb > 0) {
+			return boolRank(ta == 0) - boolRank(tb == 0)
+		}
+		return cmp.Compare(ta, tb)
+	})
+	out := make([]SeriesRef, len(valid))
+	for i, e := range valid {
+		out[i] = SeriesRef{
+			Name:     e.Series.Name,
+			Position: e.Position,
+			Total:    positiveOrNil(e.Series.PrimaryBooksCount),
+		}
 	}
-	return &SeriesRef{
-		Name:     best.Series.Name,
-		Position: best.Position,
-		Total:    positiveOrNil(best.Series.PrimaryBooksCount),
-	}
+	return out
 }
 
-func betterSeries(a, b bookSeries) bool {
-	if (a.Position != nil) != (b.Position != nil) {
-		return a.Position != nil
+func boolRank(b bool) int {
+	if b {
+		return 1
 	}
-	return derefInt(a.Series.PrimaryBooksCount) > derefInt(b.Series.PrimaryBooksCount)
+	return 0
 }
 
 func positiveOrNil(n *int) *int {

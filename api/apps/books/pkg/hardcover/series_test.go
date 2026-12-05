@@ -72,11 +72,18 @@ func TestSearch_IncludesSeries(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, got, 1)
 	require.NotNil(t, got[0].Series)
-	assert.Equal(t, "Discworld", got[0].Series.Name)
+	// The smallest ordered series wins; unordered entries rank last.
+	assert.Equal(t, "Discworld: Death", got[0].Series.Name)
 	require.NotNil(t, got[0].Series.Position)
-	assert.InDelta(t, 4.0, *got[0].Series.Position, 0)
+	assert.InDelta(t, 1.0, *got[0].Series.Position, 0)
 	require.NotNil(t, got[0].Series.Total)
-	assert.Equal(t, 41, *got[0].Series.Total)
+	assert.Equal(t, 5, *got[0].Series.Total)
+
+	names := make([]string, len(got[0].SeriesAlts))
+	for i, alt := range got[0].SeriesAlts {
+		names[i] = alt.Name
+	}
+	assert.Equal(t, []string{"Discworld: Death", "Discworld", "Unordered"}, names)
 }
 
 func TestSearch_NoSeries(t *testing.T) {

@@ -57,6 +57,7 @@ func hcOdysseyBook() hardcover.ExternalBook {
 		Description: &desc,
 		PageCount:   &pages,
 		Series:      nil,
+		SeriesAlts:  nil,
 		Readers:     &readers,
 	}
 }

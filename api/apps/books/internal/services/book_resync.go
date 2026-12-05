@@ -63,6 +63,7 @@ type ResyncSource interface {
 		bookID uuid.UUID,
 		series *models.BookSeries,
 	) error
+	SetBookTitle(ctx context.Context, bookID uuid.UUID, title string) error
 }
 
 // SourceProposal is one candidate metadata set for a catalog book: the library's
@@ -79,6 +80,8 @@ type SourceProposal struct {
 	SeriesName     string   `json:"series_name,omitempty"`
 	SeriesPosition *float64 `json:"series_position,omitempty"`
 	SeriesTotal    *int     `json:"series_total,omitempty"`
+	// SeriesAlts is every series the source places the book in, best first.
+	SeriesAlts []models.BookSeries `json:"series_alts,omitempty"`
 	// Index is the 0-based ordinal among proposals from the same Source; nonzero
 	// only for the manual override search (see topCandidates).
 	Index int `json:"index,omitempty"`
@@ -109,6 +112,12 @@ func (p *SourceProposal) setSeries(series *models.BookSeries) {
 	p.SeriesName = series.Name
 	p.SeriesPosition = series.Position
 	p.SeriesTotal = series.Total
+}
+
+func (p *SourceProposal) setSeriesAlts(refs []hardcover.SeriesRef) {
+	for _, r := range refs {
+		p.SeriesAlts = append(p.SeriesAlts, *hcSeries(&r))
+	}
 }
 
 // ResyncProposal pairs a catalog book with its differing source proposals.
@@ -218,30 +227,66 @@ func (s *BookService) scanBookForResync(
 	if statusErr != nil {
 		acc.addError(fmt.Errorf("book %s: record scan status: %w", book.ID, statusErr))
 	}
-	if seriesErr := s.fillEmptySeries(ctx, book, proposals); seriesErr != nil {
+	if seriesErr := s.syncSeries(ctx, book, proposals); seriesErr != nil {
 		acc.addError(fmt.Errorf("book %s: fill series: %w", book.ID, seriesErr))
 	}
 	s.ensureCoverCached(ctx, book)
 }
 
-// fillEmptySeries writes a proposed series onto a book without one, directly
-// rather than as a proposal: filling an empty field loses nothing. Only an
-// exact ISBN match counts; a fuzzy search match waits for admin review.
-func (s *BookService) fillEmptySeries(
+// syncSeries cleans a Goodreads-style "(Series, #N)" title suffix into the
+// book's series and settles the series from the proposals, directly rather
+// than as a proposal. An empty series is filled; one that is among Hardcover's
+// own candidates for the book is replaced by the better pick (a hand-typed
+// series Hardcover doesn't list stays). Only an exact ISBN match counts; a
+// fuzzy search match waits for admin review. The forced resync is the backfill
+// for existing books, so no migration rewrites titles or series.
+func (s *BookService) syncSeries(
 	ctx context.Context,
 	book models.Book,
 	proposals []SourceProposal,
 ) error {
-	if book.Series != nil || book.ISBN13 == nil {
-		return nil
-	}
-	isbn := normalizeISBN(*book.ISBN13)
-	for _, p := range proposals {
-		if series := p.series(); series != nil && p.ISBN13 == isbn {
-			return s.resyncSource.SetBookSeries(ctx, book.ID, series)
+	title, hint := splitSeriesTitle(book.Title)
+	if hint != nil {
+		if err := s.resyncSource.SetBookTitle(ctx, book.ID, title); err != nil {
+			return err
 		}
 	}
-	return nil
+
+	var match SourceProposal
+	if book.ISBN13 != nil {
+		isbn := normalizeISBN(*book.ISBN13)
+		for _, p := range proposals {
+			if p.series() != nil && p.ISBN13 == isbn {
+				match = p
+				break
+			}
+		}
+	}
+	target := chooseSeries(match, hint)
+	if target == nil || !replaceableSeries(book.Series, match, target) {
+		return nil
+	}
+	return s.resyncSource.SetBookSeries(ctx, book.ID, target)
+}
+
+// replaceableSeries reports whether target should overwrite the book's series.
+func replaceableSeries(
+	cur *models.BookSeries,
+	p SourceProposal,
+	target *models.BookSeries,
+) bool {
+	if cur == nil {
+		return true
+	}
+	if sameSeriesName(cur.Name, target.Name) {
+		return false
+	}
+	for _, alt := range p.SeriesAlts {
+		if alt.Name == cur.Name {
+			return true
+		}
+	}
+	return false
 }
 
 // ensureCoverCached backfills the R2 cover for books with a CoverURL but no
@@ -846,7 +891,7 @@ func hcCandidate(r hardcover.ExternalBook) titleOnlyCandidate {
 	return titleOnlyCandidate{
 		title: r.Title, authors: r.Authors, isbn13: r.ISBN13,
 		coverURL: r.CoverURL, description: r.Description, pageCount: r.PageCount,
-		series: hcSeries(r.Series), readers: r.Readers,
+		series: hcSeries(r.Series), seriesAlts: r.SeriesAlts, readers: r.Readers,
 	}
 }
 
@@ -904,6 +949,7 @@ func newSourceProposalFromCandidate(
 		p.PageCount = *c.pageCount
 	}
 	p.setSeries(c.series)
+	p.setSeriesAlts(c.seriesAlts)
 	p.Readers = c.readers
 	return p
 }
@@ -1304,6 +1350,7 @@ type titleOnlyCandidate struct {
 	description *string
 	pageCount   *int
 	series      *models.BookSeries
+	seriesAlts  []hardcover.SeriesRef
 	readers     *int
 }
 

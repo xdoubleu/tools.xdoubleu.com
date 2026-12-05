@@ -320,7 +320,7 @@ func TestFillEmptySeries_OnlyFromExactISBN(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			repo := &fakeBooksResync{}              //nolint:exhaustruct // zero values fine
 			svc := &BookService{resyncSource: repo} //nolint:exhaustruct // partial
-			require.NoError(t, svc.fillEmptySeries(
+			require.NoError(t, svc.syncSeries(
 				context.Background(), tc.book, []SourceProposal{tc.p},
 			))
 			_, set := repo.seriesSet[tc.book.ID]

@@ -253,3 +253,24 @@ func TestNextVolume_UnpositionedFallsBackToTitle(t *testing.T) {
 	assert.True(t, next.Owned)
 	assert.Nil(t, next.Position)
 }
+
+func TestListSeries_PublisherCollectionsNeverStarted(t *testing.T) {
+	store := newSeriesStore()
+	store.entries = map[string]bool{}
+	store.started = []string{"Dune Universe (Chronological)", "Discworld"}
+	svc := seriesService(
+		[]models.UserBook{withStatus(ownedInSeries("One", fptr(1)), models.StatusRead)},
+		discworldHC(), store,
+	)
+
+	got, err := svc.ListSeries(context.Background(), "u")
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	assert.Equal(t, "Discworld", got[0].Name)
+
+	// An explicit want still lists a collection.
+	store.entries = map[string]bool{"Dune Universe (Chronological)": false}
+	got, err = svc.ListSeries(context.Background(), "u")
+	require.NoError(t, err)
+	assert.Len(t, got, 2)
+}

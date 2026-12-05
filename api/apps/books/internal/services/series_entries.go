@@ -60,7 +60,7 @@ func (s *BookService) UndoDropSeries(
 }
 
 // ListSeries lists the user's series by name: those with an entry plus those
-// they have started, each with its derived state.
+// they have started (publisher collections excepted), each with its derived state.
 func (s *BookService) ListSeries(
 	ctx context.Context,
 	userID string,
@@ -80,17 +80,22 @@ func (s *BookService) ListSeries(
 		dropped[e.Name] = e.Dropped
 		names = append(names, e.Name)
 	}
+	listed := len(names)
 	for _, name := range started {
-		if _, ok := dropped[name]; !ok {
+		if _, ok := dropped[name]; !ok && !isPublisherCollection(name, nil) {
 			names = append(names, name)
 		}
 	}
 
 	out := make([]SeriesSummary, 0, len(names))
-	for _, name := range names {
+	for i, name := range names {
 		view, viewErr := s.GetSeries(ctx, userID, name)
 		if viewErr != nil {
 			return nil, viewErr
+		}
+		// An explicit want lists a collection; merely owning a volume does not.
+		if i >= listed && isPublisherCollection(view.Name, view.Total) {
+			continue
 		}
 		out = append(out, summarizeSeries(view, dropped[name]))
 	}

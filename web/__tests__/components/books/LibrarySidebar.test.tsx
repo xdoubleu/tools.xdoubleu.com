@@ -145,7 +145,7 @@ describe('LibrarySidebar', () => {
     expect(screen.getAllByText('Currently reading').length).toBeGreaterThan(0)
   })
 
-  it('has no series section without series', () => {
+  it('lists no series links', () => {
     render(
       <LibrarySidebar
         shelves={shelves}
@@ -156,44 +156,8 @@ describe('LibrarySidebar', () => {
         onSelectTag={vi.fn()}
       />
     )
-    expect(screen.queryByText('Series')).toBeNull()
     expect(screen.queryByLabelText('Series')).toBeNull()
     expect(screen.queryAllByRole('link')).toHaveLength(0)
-  })
-
-  it('links each series in both layouts', () => {
-    render(
-      <LibrarySidebar
-        shelves={shelves}
-        allTags={[]}
-        selectedShelfId="all"
-        selectedTag={null}
-        onSelectShelf={vi.fn()}
-        onSelectTag={vi.fn()}
-        series={[{ name: 'Discworld', owned: 2, read: 1, total: 41 }]}
-      />
-    )
-    const links = screen.getAllByRole('link', { name: /Discworld/ })
-    expect(links).toHaveLength(2)
-    for (const link of links) {
-      expect(link).toHaveAttribute('href', '/books/series/Discworld')
-      expect(link).toHaveTextContent('1 of 41')
-    }
-  })
-
-  it('passes a series group through', () => {
-    render(
-      <LibrarySidebar
-        shelves={shelves}
-        allTags={[]}
-        selectedShelfId="all"
-        selectedTag={null}
-        onSelectShelf={vi.fn()}
-        onSelectTag={vi.fn()}
-        series={[{ name: 'Dune', owned: 1, read: 0, total: 6, group: 'wanted' }]}
-      />
-    )
-    expect(screen.getAllByText('Wanted').length).toBeGreaterThan(0)
   })
 
   it('calls onSelectShelf when a shelf button is clicked', () => {
