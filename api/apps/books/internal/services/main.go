@@ -59,19 +59,20 @@ func New(
 	koboLog := kobo.NewLogStore()
 
 	booksSvc := &BookService{
-		logger:       logger,
-		books:        repositories.Books,
-		seriesStore:  repositories.Books,
-		bookFiles:    repositories.BookFiles,
-		objectStore:  objectStore,
-		readingState: repositories.ReadingState,
-		uniCat:       uniCat,
-		hardcover:    hardcoverClient,
-		resyncSource: repositories.Books,
-		coverFetcher: coverFetcher,
-		coverWarms:   singleflight.Group{},
-		seriesCache:  newSeriesCache(),
-		physical:     nil, // set once the position service exists
+		logger:         logger,
+		books:          repositories.Books,
+		seriesStore:    repositories.Books,
+		bookFiles:      repositories.BookFiles,
+		objectStore:    objectStore,
+		readingState:   repositories.ReadingState,
+		uniCat:         uniCat,
+		hardcover:      hardcoverClient,
+		resyncSource:   repositories.Books,
+		coverFetcher:   coverFetcher,
+		coverWarms:     singleflight.Group{},
+		seriesCache:    newSeriesCache(),
+		seriesBackfill: repositories.Books,
+		physical:       nil, // set once the position service exists
 	}
 
 	conversionSvc := conversion.NewService(

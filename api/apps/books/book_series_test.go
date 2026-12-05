@@ -256,3 +256,26 @@ func TestMergeBooks_ResolvedMetadataKeepsSeries(t *testing.T) {
 	require.NotNil(t, book.Series)
 	assert.Equal(t, "Winner Saga "+uid, book.Series.Name)
 }
+
+func TestSeriesBackfill_ListsOnlyUncheckedWithoutSeries(t *testing.T) {
+	ctx := context.Background()
+	repo := testApp.TestSeeds().Repositories.Books
+	plain := addBookInSeries(t, "Backfill plain "+uuid.NewString(), "", nil)
+	checked := addBookInSeries(t, "Backfill checked "+uuid.NewString(), "", nil)
+	inSeries := addBookInSeries(
+		t, "Backfill series "+uuid.NewString(), "Some Series", f64(1),
+	)
+
+	require.NoError(t, repo.MarkSeriesChecked(ctx, checked.BookID))
+
+	books, err := repo.ListBooksForSeriesBackfill(ctx, 10000)
+	require.NoError(t, err)
+	ids := map[uuid.UUID]bool{}
+	for _, b := range books {
+		ids[b.ID] = true
+		require.NotNil(t, b.ISBN13)
+	}
+	assert.True(t, ids[plain.BookID])
+	assert.False(t, ids[checked.BookID])
+	assert.False(t, ids[inSeries.BookID])
+}
