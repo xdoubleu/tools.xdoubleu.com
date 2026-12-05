@@ -1,10 +1,13 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
 import { GetSeriesResponseSchema } from '@/lib/gen/books/v1/library_pb'
 
 vi.mock('@/hooks/useBookSeries', () => ({ useBookSeries: vi.fn() }))
-vi.mock('@/hooks/useBooks', () => ({ useCreateBook: () => vi.fn() }))
-vi.mock('swr', () => ({ mutate: vi.fn() }))
+const mockAddBook = vi.fn()
+const mockMutate = vi.fn()
+
+vi.mock('@/hooks/useBooks', () => ({ useCreateBook: () => mockAddBook }))
+vi.mock('swr', () => ({ mutate: (...args: unknown[]) => mockMutate(...args) }))
 
 import SeriesVolumes from '@/components/books/SeriesVolumes'
 import { useBookSeries } from '@/hooks/useBookSeries'
@@ -41,5 +44,15 @@ describe('SeriesVolumes', () => {
     mockSeries(undefined)
     rerender(<SeriesVolumes name="Discworld" bookId="b1" />)
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('refreshes the series and library after adding a missing volume', async () => {
+    mockAddBook.mockResolvedValue({})
+    mockSeries([
+      { position: 3, external: { provider: 'hardcover', title: 'Wyrd Sisters', authors: [] } }
+    ])
+    render(<SeriesVolumes name="Discworld" bookId="b1" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Want to read' }))
+    await waitFor(() => expect(mockMutate).toHaveBeenCalledTimes(2))
   })
 })
