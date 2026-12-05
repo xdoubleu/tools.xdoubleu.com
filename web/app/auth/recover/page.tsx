@@ -42,7 +42,8 @@ export default function RecoverPage() {
           <div className="space-y-4">
             <p className="text-sm text-subtle">
               If an account with that email exists, we sent a link. It works once and expires in 15
-              minutes. Open it to sign in and add a new passkey, then set a new password if you need one.
+              minutes. Open it to sign in and add a new passkey, then set a new password if you need
+              one.
             </p>
             <Button asChild variant="link" className="w-full">
               <Link href="/auth/sign-in">Back to sign in</Link>
@@ -51,7 +52,8 @@ export default function RecoverPage() {
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <p className="text-sm text-subtle">
-              Lost your passkey or password? Enter your email and we&apos;ll send a link to get back in and add a new passkey.
+              Lost your passkey or password? Enter your email and we&apos;ll send a link to get back
+              in and add a new passkey.
             </p>
             <Field label="Email" htmlFor="email">
               <Input
