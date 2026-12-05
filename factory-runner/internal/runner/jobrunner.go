@@ -230,9 +230,15 @@ type JobRunner struct {
 	// jobs = true and signed in) and the names of marked ones that are not signed
 	// in; nil gives a job none.
 	MCP func() (servers []MCPServer, missing []string, err error)
-	// Proxy builds a job's egress proxy, with the MCP servers the job gets; nil
-	// gives the job none.
-	Proxy func(job *ClaimedJob, servers []MCPServer) (ProxyListener, error)
+	// Credentials returns the device's credential routes a routine gets (the ones
+	// the owner marked jobs = true and signed in) and the names of marked ones that
+	// are not signed in; nil gives a routine none.
+	Credentials func() (routes []CredentialRoute, missing []string, err error)
+	// Proxy builds a job's egress proxy, with the MCP servers and credential routes
+	// the job gets; nil gives the job none.
+	Proxy func(
+		job *ClaimedJob, servers []MCPServer, creds []CredentialRoute,
+	) (ProxyListener, error)
 	// OpenChat opens a chat's harness session; nil means wardcase's, in a VM from
 	// Sandbox. Tests replace it.
 	OpenChat ChatOpener
@@ -937,7 +943,9 @@ func (r *JobRunner) launchOf(job *ClaimedJob) (launch, error) {
 	var mcp []MCPServer
 	if r.Proxy != nil {
 		mcp, note = r.deviceMCP(job, env)
-		if proxy, err = r.Proxy(job, mcp); err != nil {
+		creds, credNote := r.deviceCredentials(job, env)
+		note = strings.TrimSpace(note + "\n" + credNote)
+		if proxy, err = r.Proxy(job, mcp, creds); err != nil {
 			return launch{}, fmt.Errorf("prepare the egress proxy: %w", err)
 		}
 	}
@@ -979,6 +987,41 @@ func (r *JobRunner) deviceMCP(
 		env[MCPServersEnv] = strings.Join(names, " ")
 	}
 	return servers, note
+}
+
+// deviceCredentials is the device's credential routes a routine gets, named in its
+// environment with the placeholder token for gh. Task jobs get none. A credential
+// that is not signed in, or a config that cannot be read, does not stop the job: it
+// is returned as a note for the outcome.
+func (r *JobRunner) deviceCredentials(
+	job *ClaimedJob, env map[string]string,
+) ([]CredentialRoute, string) {
+	if r.Credentials == nil || job.Routine == "" {
+		return nil, ""
+	}
+	routes, missing, err := r.Credentials()
+	var note string
+	switch {
+	case err != nil:
+		routes = nil
+		note = "The device's credentials could not be read: " + err.Error()
+		r.Log.Warn("device credentials unavailable", "job", job.ID, "error", err)
+	case len(missing) > 0:
+		slices.Sort(missing)
+		note = "Credentials not signed in, so the job ran without them: " +
+			strings.Join(missing, ", ") + " (gh auth login on the runner's Mac)"
+		r.Log.Warn("device credentials not signed in", "job", job.ID, "names", missing)
+	}
+	names := make([]string, 0, len(routes))
+	for _, c := range routes {
+		names = append(names, c.Name)
+	}
+	slices.Sort(names)
+	if len(names) > 0 {
+		env[CredentialsEnv] = strings.Join(names, " ")
+		env["GH_TOKEN"] = CredentialPlaceholder
+	}
+	return routes, note
 }
 
 // PentestRoutine is the one routine whose job gets the audit routes and the pentest

@@ -19,10 +19,10 @@ func TestAJobGetsTheDeviceMCPServersAndTheirNames(t *testing.T) {
 			{Name: "linear", URL: "", Token: nil, Rejected: nil}}, nil, nil
 	}
 	env.runner.Proxy = func(
-		j *runner.ClaimedJob, servers []runner.MCPServer,
+		j *runner.ClaimedJob, servers []runner.MCPServer, _ []runner.CredentialRoute,
 	) (runner.ProxyListener, error) {
 		given = servers
-		return proxyOK(j, nil)
+		return proxyOK(j, nil, nil)
 	}
 
 	_, err := env.runner.Next(context.Background())

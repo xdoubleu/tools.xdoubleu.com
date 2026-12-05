@@ -71,11 +71,13 @@ func routineBody(name string) (string, bool) {
 		return "Run the red-pr-repair skill " +
 			"(.agents/skills/red-pr-repair/SKILL.md) in its factory-routine mode; " +
 			"if the skill tool can't load it, read that file and follow it by " +
-			"hand. Find red PRs in scope and a red main with `gh pr list`, " +
-			"`gh run list` and `gh run view --log-failed`, and also " +
+			"hand. The VM has no `gh`: read GitHub with `curl -fsS --noproxy '*' " +
+			"\"$WARDCASE_PROXY/cred-gh/<REST path>\"` (api.github.com paths, GET only, " +
+			"repo from `git remote get-url origin`). Find red PRs in scope and a " +
+			"red main from `pulls` and `actions/runs`, and also " +
 			"stuck PRs in scope (merge conflict, checks pending over 30 minutes, " +
 			"or green with auto-merge not armed). Diagnose " +
-			"each red one from its failing job's logs (`gh run view --log-failed`), and file " +
+			"each red one from its failing job's log (`actions/jobs/<id>/logs`), and file " +
 			"one refined board task per PR or red main (or comment on the " +
 			"existing one) through the refine-task skill, with the diagnosis and a " +
 			"concrete suggested fix; " +

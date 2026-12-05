@@ -38,11 +38,12 @@ func newJobProxy(
 	job *runner.ClaimedJob,
 	secrets runner.SecretStore,
 	servers []runner.MCPServer,
+	creds []runner.CredentialRoute,
 	log *slog.Logger,
 ) (*runner.EgressProxy, error) {
 	pc := runner.EgressConfig{
 		Audit:       nil,
-		Credentials: nil,
+		Credentials: creds,
 		Providers: []runner.ProviderRoute{
 			{Name: "anthropic", Kind: runner.ProviderAnthropic, URL: runner.AnthropicURL,
 				Key: nil, KeyHeader: ""},
