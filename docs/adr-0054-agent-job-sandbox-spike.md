@@ -23,6 +23,12 @@ The spike ran without network; the gates below were measured later on the runner
 - **Keep the current VM** until then. A second backend is another `Sandbox` implementation; one with its own proxy, as OpenShell has, also replaces the egress proxy.
 - **Nix flake first (T-722).** The toolchain and a size-capped shared cache fix most of the tool-drift and disk tasks on any runtime; a new runtime alone removes few of them. `flake.nix` holds every tool, including Playwright's browsers and PostgreSQL; `flake.lock` is the only pin. Jobs and CI use the same shell, jobs under a 3 GiB `/nix` cap. A writable shared `/nix` for wardcase is T-738.
 
+## Alternatives considered
+
+- **NVIDIA OpenShell** — passes four of five gates; fails cold-start time (see Prototype results).
+- **Google Agent Substrate** — needs Kubernetes and pays off only with a shared compute plane.
+- **Docker Sandboxes (`sbx`)** — proprietary and account-gated.
+
 ## Consequences
 
 - No code change now; the sandbox stays as ADR-0043 describes.

@@ -78,7 +78,7 @@ func Register(srv *mcp.Server, svc *services.MovieService) {
 			"Europe/Brussels), top genres, rating distribution and totals.",
 		h.mcpGetStats)
 
-	// Writes: adr-0058.
+	// Writes: adr-0074.
 	mcptools.AddWriteTool(srv, mcpAppName, "movies_add_title",
 		"Add a movie or series to the backlog (or, with shared, the family's "+
 			"shared one) by tmdb_id and media_type; movies_search_titles returns "+
