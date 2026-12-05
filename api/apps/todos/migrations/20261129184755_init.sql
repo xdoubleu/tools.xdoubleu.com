@@ -37,6 +37,9 @@ CREATE TABLE IF NOT EXISTS todos.tasks (
 CREATE INDEX IF NOT EXISTS idx_tasks_owner ON todos.tasks (
     owner_user_id, completed_at, due_date
 );
+-- A pre-existing todos.tasks from an earlier shape skips the CREATE above.
+ALTER TABLE todos.tasks ADD COLUMN IF NOT EXISTS project_id UUID
+REFERENCES todos.projects (id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS idx_tasks_project ON todos.tasks (project_id);
 
 CREATE TABLE IF NOT EXISTS todos.task_labels (
