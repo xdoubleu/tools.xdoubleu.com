@@ -98,7 +98,7 @@
     "minimatch": "^11.0.1",
     "glob": "^14.0.6",
     "qs": "6.17.1",
-    "cross-spawn": "^7.1.0"
+    "cross-spawn": "^8.0.0"
   },
   "engines": {
     "node": "26.x"
