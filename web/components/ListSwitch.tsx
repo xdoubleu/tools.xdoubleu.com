@@ -19,7 +19,11 @@ export default function ListSwitch({ className }: { className?: string }) {
       className={className}
       value={shared ? 'shared' : 'solo'}
       options={OPTIONS}
-      onChange={(next) => router.replace(listHref(pathname, next === 'shared'))}
+      onChange={(next) => {
+        // A re-tap on the active segment changes nothing on screen.
+        if ((next === 'shared') === shared) return
+        router.replace(listHref(pathname, next === 'shared'))
+      }}
     />
   )
 }
