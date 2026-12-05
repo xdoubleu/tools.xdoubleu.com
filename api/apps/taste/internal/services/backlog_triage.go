@@ -33,6 +33,8 @@ type verdictStore interface {
 	List(ctx context.Context, subject string) ([]models.BacklogVerdict, error)
 	Save(ctx context.Context, verdicts []models.BacklogVerdict) error
 	Dismiss(ctx context.Context, subject, app, itemID string) (bool, error)
+	MarkRemoved(ctx context.Context, verdicts []models.BacklogVerdict, at time.Time) error
+	Feedback(ctx context.Context, subject string, limit int) ([]models.BacklogVerdict, error)
 }
 
 // TriageInput is one backlog to triage. Personal and shared lists use the
@@ -101,6 +103,10 @@ func (s *TriageService) Refresh(
 		byKey[itemKey(v.App, v.ItemID)] = v
 	}
 
+	if err = s.markRemoved(ctx, in, stored); err != nil {
+		return nil, err
+	}
+
 	var todo []consumption.BacklogItem
 	for _, it := range in.Items {
 		if v, ok := byKey[itemKey(it.App, it.ItemID)]; !ok || v.ProfileHash != hash {
@@ -116,6 +122,7 @@ func (s *TriageService) Refresh(
 			current = append(current, v)
 		}
 	}
+	changed = append(changed, s.retitle(current, in.Items, changed)...)
 	for _, v := range applyCaps(current) {
 		if n := slices.IndexFunc(changed, func(c models.BacklogVerdict) bool {
 			return c.App == v.App && c.ItemID == v.ItemID
@@ -129,6 +136,52 @@ func (s *TriageService) Refresh(
 		return nil, errors.Join(scoreErr, err)
 	}
 	return current, scoreErr
+}
+
+// markRemoved records the stored verdicts of apps in.Include covers whose item
+// is no longer in in.Items: the owner removed it in its app.
+func (s *TriageService) markRemoved(
+	ctx context.Context,
+	in TriageInput,
+	stored []models.BacklogVerdict,
+) error {
+	present := make(map[string]bool, len(in.Items))
+	for _, it := range in.Items {
+		present[itemKey(it.App, it.ItemID)] = true
+	}
+	gone := slices.DeleteFunc(slices.Clone(stored), func(v models.BacklogVerdict) bool {
+		return present[itemKey(v.App, v.ItemID)] ||
+			(in.Include != nil && !in.Include(v.App))
+	})
+	if len(gone) == 0 {
+		return nil
+	}
+	return s.store.MarkRemoved(ctx, gone, s.now())
+}
+
+// retitle updates the title of verdicts whose item was renamed or predates
+// titles, and returns those that aren't already in changed.
+func (s *TriageService) retitle(
+	current []models.BacklogVerdict,
+	items []consumption.BacklogItem,
+	changed []models.BacklogVerdict,
+) []models.BacklogVerdict {
+	titles := make(map[string]string, len(items))
+	for _, it := range items {
+		titles[itemKey(it.App, it.ItemID)] = it.Title
+	}
+	var out []models.BacklogVerdict
+	for _, v := range current {
+		title := titles[itemKey(v.App, v.ItemID)]
+		if v.Title == title || slices.ContainsFunc(changed, func(c models.BacklogVerdict) bool {
+			return c.App == v.App && c.ItemID == v.ItemID
+		}) {
+			continue
+		}
+		v.Title = title
+		out = append(out, v)
+	}
+	return out
 }
 
 // scoreNew scores todo in batches and records the verdicts in byKey. A failed
@@ -159,6 +212,7 @@ func (s *TriageService) scoreNew(
 			}
 			v := byKey[itemKey(it.App, it.ItemID)]
 			v.Subject, v.Scope, v.Domain = subject, scope, string(it.Domain)
+			v.Title, v.RemovedAt = it.Title, nil
 			v.App, v.ItemID, v.ProfileHash, v.ScoredAt = it.App, it.ItemID, hash, now
 			v.Verdict, v.Reason, v.Confidence = sc.Verdict, sc.Reason, sc.Confidence
 			byKey[itemKey(it.App, it.ItemID)] = v
