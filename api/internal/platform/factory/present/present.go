@@ -206,6 +206,8 @@ func protoWait(w *models.TaskWait) *factoryv1.TaskWait {
 		out.Kind = factoryv1.WaitKind_WAIT_KIND_DEPLOY
 	case models.WaitOwner:
 		out.Kind = factoryv1.WaitKind_WAIT_KIND_OWNER
+	case models.WaitPullRequest:
+		out.Kind = factoryv1.WaitKind_WAIT_KIND_PULL_REQUEST
 	}
 	if w.ReviewAt != nil {
 		out.ReviewAt = w.ReviewAt.Format(time.RFC3339)

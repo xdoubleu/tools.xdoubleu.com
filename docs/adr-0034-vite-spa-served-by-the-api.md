@@ -3,7 +3,7 @@
 - Status: Accepted
 - Issues: #2555 (decided in #2553)
 - Affects: `web/`, `api/internal/platform/spa`, `api/cmd/api/spa.go`, `api/Dockerfile`, `config/deploy.api.yml`, `.github/workflows/main.yml`, `build-api.yml`, `infra/prometheus.yml`
-- Supersedes: [ADR-0001](adr-0001-two-service-kamal-deploy.md)
+- Supersedes: ADR-0001 (removed; see [redirect list](README.md))
 
 ## Context
 

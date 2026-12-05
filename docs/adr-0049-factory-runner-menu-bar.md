@@ -59,6 +59,11 @@ newer release", and the LaunchAgent had no log path, so stderr went nowhere.
 - **The LaunchAgent logs** to `~/Library/Logs/factory-runner.log`. An already
   installed agent gets the path on the next `install`.
 
+## Alternatives considered
+
+- **Stay headless** — no way to see the runner's state or stop it without a terminal.
+- **Stop by unloading the LaunchAgent** — Start would then need a terminal; a pause flag keeps the process and the icon.
+
 ## Consequences
 
 - A paused runner is offline on the board but not distinguishable there from a

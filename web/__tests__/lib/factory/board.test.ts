@@ -582,7 +582,12 @@ describe('waiting', () => {
       reviewAt: '2026-12-12T12:00:00Z'
     })
     expect(waitChip(deploy, [])).toMatch(/^deploy: api · review .*12/)
-    expect(waitChip(waiting('d', { kind: WaitKind.OWNER, text: 'x', reviewAt: 'bad' }), [])).toBe(
+    const pr = waiting('d', {
+      kind: WaitKind.PULL_REQUEST,
+      text: 'Pull request https://github.com/x/y/pull/7 waits to merge.'
+    })
+    expect(waitChip(pr, [])).toBe('Pull request https://github.com/x/y/pull/7 waits to merge.')
+    expect(waitChip(waiting('e', { kind: WaitKind.OWNER, text: 'x', reviewAt: 'bad' }), [])).toBe(
       'you: x'
     )
     expect(waitChip(create(TaskSchema, { id: 'e', status: TaskStatus.READY }), [])).toBe('')

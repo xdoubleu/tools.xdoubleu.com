@@ -30,6 +30,11 @@ themselves.
 - **Family.** Data then follows the principal's own family membership, so an
   agent's own family join adds nothing for these apps.
 
+## Alternatives considered
+
+- **Sign the agent in as the person** — it would lose its own agent identity and grants.
+- **Leave agents seeing only their own data** — per-user apps with no family sharing would be empty for them.
+
 ## Consequences
 
 An agent granted `write` on an app can change everything its principal owns

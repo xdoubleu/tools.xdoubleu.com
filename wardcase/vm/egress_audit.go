@@ -16,7 +16,7 @@ const (
 	auditInterval = 500 * time.Millisecond
 )
 
-// AuditRoutes are the extra fixed routes of the prod-pentest routine (docs/adr-0075):
+// AuditRoutes are the extra fixed routes of the prod-pentest routine (docs/adr-0077):
 // production at /audit-prod/, the Go vulnerability database at /audit-govuln/ and
 // npm's advisory endpoint at /audit-npm/. Only the runner sets them, by routine name.
 type AuditRoutes struct {

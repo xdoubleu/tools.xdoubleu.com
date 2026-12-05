@@ -105,6 +105,8 @@ func waitFromProto(w *factoryv1.WaitParams) *services.WaitInput {
 		kind = models.WaitDeploy
 	case factoryv1.WaitKind_WAIT_KIND_OWNER:
 		kind = models.WaitOwner
+	case factoryv1.WaitKind_WAIT_KIND_PULL_REQUEST:
+		kind = models.WaitPullRequest
 	case factoryv1.WaitKind_WAIT_KIND_UNSPECIFIED:
 	}
 	return &services.WaitInput{

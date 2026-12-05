@@ -28,7 +28,7 @@ func cachedKey(secrets runner.SecretStore, name string) func() (string, error) {
 	}
 }
 
-// pentestRoutine is the one routine whose VM gets the audit routes (adr-0075).
+// pentestRoutine is the one routine whose VM gets the audit routes (adr-0077).
 const pentestRoutine = "prod-pentest"
 
 // newJobProxy builds the egress proxy for one job: the board with the job's own

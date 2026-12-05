@@ -65,8 +65,8 @@ func (s *ProgressService) GetCurrentSteamCompletionRate(
 }
 
 // GetCompletionRateDistribution buckets the averaged games, so the chart
-// matches the headline rate (docs/adr-0018-completion-average-population.md).
-// mode keeps only games whose co-op flag agrees with the filter.
+// matches the headline rate. mode keeps only games whose co-op flag agrees
+// with the filter.
 func (s *ProgressService) GetCompletionRateDistribution(
 	ctx context.Context,
 	userID string,

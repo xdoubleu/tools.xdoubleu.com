@@ -41,6 +41,10 @@ func TestAfterMergeStatusADRGoesToTesting(t *testing.T) {
 		{"sandbox label with adr", []string{"factory-sandbox"},
 			[]string{"docs/adr-0054-x.md", "factory-runner/Containerfile"},
 			models.StatusTesting, true},
+		{"routine-found", []string{"routine-found"},
+			[]string{"web/a.tsx"}, models.StatusDone, false},
+		{"routine-found with adr", []string{"routine-found"},
+			[]string{"docs/adr-0054-x.md"}, models.StatusTesting, true},
 		{"sandbox label without adr", []string{"factory-sandbox"},
 			[]string{"web/a.tsx"}, models.StatusDone, false},
 	}

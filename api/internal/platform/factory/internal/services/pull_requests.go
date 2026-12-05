@@ -86,6 +86,13 @@ func (s *JobService) mergedLinked(ctx context.Context) (int, error) {
 			refs = append(refs, linkedTasks(pr)...)
 		}
 	}
+	// A task linked to the pull request without being named in its body, as a
+	// review-held one, moves on its merge too.
+	linked, listErr := s.linkedByURL(ctx, pulls)
+	if listErr != nil {
+		failures = append(failures, listErr)
+	}
+	refs = append(refs, linked...)
 	// One query for every task of every merged pull request, however many.
 	lookup, err := s.lookupTasks(ctx, refs)
 	if err != nil {
@@ -115,6 +122,29 @@ func (s *JobService) mergedLinked(ctx context.Context) (int, error) {
 		}
 	}
 	return moved, errors.Join(failures...)
+}
+
+// linkedByURL is the ids of the tasks linked to each pull request without being
+// named in its body, in one query however many there are.
+func (s *JobService) linkedByURL(
+	ctx context.Context,
+	pulls []PullRequestRef,
+) ([]string, error) {
+	urls := make([]string, len(pulls))
+	for i := range pulls {
+		urls[i] = pulls[i].URL
+	}
+	byURL, err := s.linked.TasksForURLs(ctx, urls)
+	if err != nil {
+		return nil, err
+	}
+	var refs []string
+	for _, pr := range pulls {
+		for _, id := range byURL[pr.URL] {
+			refs = append(refs, id.String())
+		}
+	}
+	return refs, nil
 }
 
 func mergedRow(url string, taskID uuid.UUID) models.LinkedPullRequest {
@@ -242,6 +272,70 @@ func (s *JobService) reviewOpenTask(
 	}
 	_, err = s.tasks.AddComment(ctx, id, systemAuthor, "A pull request was opened: "+url)
 	return err
+}
+
+// prHoldActor files the task of a review-held pull request that names none.
+const prHoldActor = "pull-request"
+
+// holdUnlinked files a review-held task for an open pull request that read no
+// task; it does nothing when the read failed or the pull request links one.
+func (s *JobService) holdUnlinked(
+	ctx context.Context,
+	o openPull,
+	rows int,
+	read bool,
+) error {
+	if !read || rows > 0 {
+		return nil
+	}
+	return s.holdPullRequest(ctx, o)
+}
+
+// holdPullRequest files one routine-found task for an open same-repo pull
+// request on a repo that requires review, when it links no board task, links it
+// and moves it to In review. A pull request already linked to a task is left
+// alone, so a repeat poll files nothing.
+func (s *JobService) holdPullRequest(ctx context.Context, o openPull) error {
+	if !o.repo.RequireReview || !o.pull.SameRepo {
+		return nil
+	}
+	linked, err := s.linked.TasksForURLs(ctx, []string{o.pull.URL})
+	if err != nil || len(linked[o.pull.URL]) > 0 {
+		return err
+	}
+	task, err := s.tasks.Create(ctx, models.Task{
+		ID: uuid.Nil, Number: 0, RepoID: o.repo.ID,
+		Title: "Review " + o.pull.URL,
+		Body: "The pull request " + o.pull.URL + " links no task and its repo " +
+			"requires review. Review it on GitHub.\n\n(" + prHoldKey(o.pull.URL) + ")",
+		Status: models.StatusInReview, Priority: models.PriorityP2,
+		Labels: []string{routineFoundLabel}, CreatedBy: "",
+		CreatedAt: time.Time{}, UpdatedAt: time.Time{}, CommentCount: 0,
+		PRURL: "", PRState: "", PRCI: "", PRReview: "", PRMergeable: "",
+		PickupApproved: false, PickupBlocked: "", MergeSHA: "", Deploy: "",
+		DeployReason: "", Wait: nil, Signals: nil,
+	}, models.Actor{
+		Kind: models.ActorAgent, ID: prHoldActor,
+		Browser: false, Admin: false, Via: "",
+	})
+	if err != nil {
+		return err
+	}
+	if err = s.linked.Upsert(ctx, models.LinkedPullRequest{
+		URL: o.pull.URL, TaskID: task.ID, State: StateOpen,
+		CI: "", Review: "", Mergeable: "", UnmergeableSince: nil,
+		CheckedAt: time.Time{},
+	}); err != nil {
+		return err
+	}
+	s.announceReview(ctx, task.ID, o.pull.URL)
+	return nil
+}
+
+// prHoldKey marks the body of a review-held pull request's task, so it is found
+// again rather than filed twice.
+func prHoldKey(url string) string {
+	return "review-held: " + url
 }
 
 // PullRequestClosed notes on each task a pull request names, that has no job of
@@ -410,9 +504,9 @@ func (s *JobService) pollPullRequest(ctx context.Context, job *models.Job) error
 	return s.jobs.SetPullRequestStatus(ctx, job.ID, status.State, status.CI, status.Review)
 }
 
-// pullRequestEnded moves the job's task, but only if it is still waiting in In
-// review and this is its newest job: a task a person has moved on, or one a later
-// job is working on, is not ours to move.
+// pullRequestEnded moves the job's task, but only if it still waits on the pull
+// request (In review, or parked in Waiting) and this is its newest job: a task a
+// person has moved on, or one a later job is working on, is not ours to move.
 func (s *JobService) pullRequestEnded(
 	ctx context.Context,
 	job *models.Job,
@@ -422,7 +516,7 @@ func (s *JobService) pullRequestEnded(
 	if err != nil {
 		return err
 	}
-	if task.Status != models.StatusInReview {
+	if !taskWaitsOnPullRequest(task, job.PRURL) {
 		return nil
 	}
 	jobs, err := s.jobs.ByTask(ctx, job.TaskID)
@@ -543,6 +637,12 @@ func (s *JobService) syncLinked(
 		}
 		if len(oRows) > 0 || readErr != nil {
 			seen[o.pull.URL] = true
+		}
+		// A review-held pull request that names no board task (Renovate,
+		// Dependabot, any same-repo one) still needs the owner: give it a task.
+		if holdErr := s.holdUnlinked(ctx, o, len(oRows), readErr == nil); holdErr != nil {
+			failures = append(failures, fmt.Errorf(
+				"pull request %s: %w", o.pull.URL, holdErr))
 		}
 		rows = append(rows, oRows...)
 		toReview = append(toReview, oReview...)

@@ -96,7 +96,7 @@ func rows(names ...string) []models.Achievement {
 
 // TestMarkCompletionAverageMembership covers the cases a game must not be
 // read as superseded (partial overlap, set spread across games) plus the
-// accepted false positive (docs/adr-0018-completion-average-population.md).
+// accepted false positive.
 func TestMarkCompletionAverageMembership(t *testing.T) {
 	const listed, other, delisted = 1, 2, 3
 
