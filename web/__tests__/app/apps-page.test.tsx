@@ -40,6 +40,12 @@ describe('AppsPage', () => {
     expect(screen.getByRole('heading', { name: 'Transit' })).toBeInTheDocument()
   })
 
+  it('links to the tab bar settings', () => {
+    user('user', ['feeds'])
+    renderPage()
+    expect(screen.getByRole('link', { name: 'Edit tab bar' })).toHaveAttribute('href', '/settings')
+  })
+
   it('filters by name or description and drops empty groups', () => {
     user('user', ['feeds', 'trains'])
     renderPage()
