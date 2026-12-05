@@ -61,6 +61,8 @@ type BookService struct {
 	coverFetcher CoverFetcher
 	coverWarms   singleflight.Group
 	seriesCache  *seriesCache
+	// seriesBackfill is nil in tests that build a BookService directly.
+	seriesBackfill SeriesBackfillStore
 	// physical follows digital positions on a physical copy; nil in tests
 	// that build a BookService directly.
 	physical *positions.PhysicalService
