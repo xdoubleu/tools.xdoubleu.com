@@ -11,7 +11,7 @@ import (
 
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/wardkeep/models"
 )
 
 // maxLastMessage is how many characters of a message the list keeps.

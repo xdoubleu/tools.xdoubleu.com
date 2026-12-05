@@ -238,7 +238,7 @@ COVERAGE ?= coverage.out
 
 # -count=1: a cached package result would leave stale blocks in the profile.
 test/cov/report: db/migrate
-	TZ=UTC go test -p 1 -count=1 ./... -coverpkg=./cmd/api,./internal/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp
+	TZ=UTC go test -p 1 -count=1 ./... -coverpkg=./cmd/api,./internal/...,./apps/...,tools.xdoubleu.com/wardkeep/... -covermode=set -coverprofile=$(COVERAGE).tmp
 	$(MAKE) test/cov/merge
 
 test/cov/merge:
@@ -247,6 +247,11 @@ test/cov/merge:
 	# -coverpkg makes other binaries emit count=0 duplicates of a block; keep the
 	# highest count per block.
 	tail -n +2 $(COVERAGE).filtered | sort -t' ' -k1,1 -k3,3rn | awk '!seen[$$1]++' >> $(COVERAGE)
+	# wardkeep's blocks are gated in its own module (make -C ../wardkeep test/cov/diff).
+	echo "mode: set" > $(COVERAGE).wardkeep
+	grep '^tools.xdoubleu.com/wardkeep/' $(COVERAGE) >> $(COVERAGE).wardkeep || true
+	grep -v '^tools.xdoubleu.com/wardkeep/' $(COVERAGE) > $(COVERAGE).api
+	mv $(COVERAGE).api $(COVERAGE)
 
 test/cov: test/cov/report
 	go tool cover -html=$(COVERAGE) -o=coverage.html
@@ -258,7 +263,7 @@ test/cov: test/cov/report
 test/cov/diff:
 ifndef COV_REUSE
 	@$(MAKE) --no-print-directory db/migrate > /dev/null
-	@TZ=UTC go test -p 1 -count=1 ./... -coverpkg=./cmd/api,./internal/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp > $(COVERAGE).log 2>&1 \
+	@TZ=UTC go test -p 1 -count=1 ./... -coverpkg=./cmd/api,./internal/...,./apps/...,tools.xdoubleu.com/wardkeep/... -covermode=set -coverprofile=$(COVERAGE).tmp > $(COVERAGE).log 2>&1 \
 		|| { grep -v -e '^ok ' -e 'no test files' -e '^coverage:' $(COVERAGE).log; echo "tests failed (full log: $(COVERAGE).log)"; exit 1; }
 	@$(MAKE) --no-print-directory test/cov/merge > /dev/null
 endif

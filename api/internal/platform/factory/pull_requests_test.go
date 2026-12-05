@@ -18,8 +18,8 @@ import (
 	"tools.xdoubleu.com/internal/kit/logging"
 	sharedmocks "tools.xdoubleu.com/internal/mocks"
 	"tools.xdoubleu.com/internal/platform/factory"
-	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 	"tools.xdoubleu.com/internal/platform/githubapp"
+	"tools.xdoubleu.com/wardkeep/services"
 )
 
 func ended(state string) githubapp.PullRequestStatus {

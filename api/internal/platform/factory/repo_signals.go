@@ -5,8 +5,8 @@ import (
 
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 	"tools.xdoubleu.com/internal/platform/factory/internal/repositories"
-	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 	"tools.xdoubleu.com/internal/platform/reposignals"
+	"tools.xdoubleu.com/wardkeep/services"
 )
 
 // RepoSignals lists the registered repos' monitoring settings.

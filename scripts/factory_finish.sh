@@ -87,7 +87,11 @@ gate_go() { # gate_go <module>
 	run lint "$1" golint make lint
 	run test "$1" make test/cov/diff
 }
-gate_api() { gate_go api; }
+# wardkeep follows api: its coverage reads the profile the api tests leave.
+gate_api() {
+	gate_go api
+	if touched wardkeep; then gate_go wardkeep; fi
+}
 gate_runner_own() { gate_go factory-runner; }
 gate_wardcase() { gate_go wardcase; }
 gate_selfupdate() { gate_go selfupdate; }
@@ -111,7 +115,8 @@ gate_proto() {
 # The sandbox mounts an empty web/node_modules, so install when it has no binaries.
 web_deps() { [ -x web/node_modules/.bin/vitest ] || (cd web && npm ci --prefer-offline) >&2; }
 { touched web || grep -q '\.proto$' <<<"$files"; } && web_deps
-touched api && group gate_api
+# api imports wardkeep, so a wardkeep change re-runs the api gates.
+(touched api || touched wardkeep) && group gate_api
 touched factory-runner && group gate_runner_own
 touched wardcase && group gate_wardcase
 touched selfupdate && group gate_selfupdate

@@ -29,6 +29,9 @@ flag api=true; flag web=true; flag flake=true; flag deployable=false
 echo x >selfupdate.txt; mkdir selfupdate && echo x >selfupdate/a.go
 flag kobo_gateway=true; flag factory_runner=true; flag deployable=true
 
+echo x >wardkeep.txt; mkdir wardkeep && echo x >wardkeep/a.go
+flag api=true; flag deployable=true
+
 out=$(CI_DRY=1 CI_REPORT="$tmp/r.json" scripts/ci.sh main)
 grep -q 'repo-checks: lint/docs' <<<"$out" || fail "plan lacks repo-checks"
 grep -q '"ok":true' "$tmp/r.json" || fail "report not ok"
