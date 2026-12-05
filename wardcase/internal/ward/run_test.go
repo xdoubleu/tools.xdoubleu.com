@@ -733,3 +733,19 @@ func TestLimitMessageNamesTheProvider(t *testing.T) {
 	assert.Equal(t, "Anthropic hit its usage limit", ward.LimitMessage("anthropic"))
 	assert.Equal(t, "acme hit its usage limit", ward.LimitMessage("acme"))
 }
+
+func TestAHeadlessRunFailsWhenAnMCPServerConnectsWithNoTools(t *testing.T) {
+	f := newFixture(t, ward.OverflowOff, false)
+	f.box.act = func(_ int, _ run, out io.Writer) int {
+		_, _ = io.WriteString(out, `{"type":"system","subtype":"init",`+
+			`"mcp_servers":[{"name":"tools-apps","status":"connected"}],`+
+			`"tools":["Bash"]}`+"\n")
+		return 0
+	}
+	_, err := f.r.Run(context.Background(), ward.Request{
+		Dir: "/Users/me/wt", Harness: "claude", Args: []string{"go"}, Print: true,
+		InPlace: true,
+	})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "MCP server tools-apps connected with no tools")
+}
