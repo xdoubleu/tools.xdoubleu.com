@@ -96,7 +96,11 @@ describe('sections', () => {
         { label: 'Stats', href: '/movies/stats' }
       ],
       taste: [
-        { label: 'Overview', href: '/taste' },
+        { label: 'Picks', href: '/taste' },
+        { label: 'Profile', href: '/taste/profile' },
+        { label: 'Stats', href: '/taste/stats' },
+        { label: 'Shows', href: '/taste/shows' },
+        { label: 'History', href: '/taste/history' },
         { label: 'Backlog', href: '/taste/backlog' }
       ],
       todos: [

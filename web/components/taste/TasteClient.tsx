@@ -6,10 +6,13 @@ import TasteRecommendations from '@/components/taste/TasteRecommendations'
 import TasteShows from '@/components/taste/TasteShows'
 import TasteStats from '@/components/taste/TasteStats'
 import { useSharedList } from '@/hooks/useSharedList'
+import { EmptyState } from '@/components/ui/states'
 import { SectionCard } from '@/components/ui/section-card'
 
-/** The profile, then picks with the shows that steer them, then stats above the log. */
-export default function TasteClient() {
+export type TasteSection = 'picks' | 'profile' | 'stats' | 'shows' | 'history'
+
+/** One taste subpage under the app's sections; shows are personal, so the family scope has none. */
+export default function TasteClient({ section }: { section: TasteSection }) {
   const shared = useSharedList()
   return (
     <div className="space-y-6">
@@ -21,21 +24,20 @@ export default function TasteClient() {
           stays separate.
         </p>
       )}
-      <TasteProfile />
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-        <div className="min-w-0 flex-1">
-          <TasteRecommendations />
-        </div>
-        {!shared && (
-          <div className="min-w-0 lg:w-96 lg:shrink-0">
-            <TasteShows columns={1} />
-          </div>
-        )}
-      </div>
-      <TasteStats />
-      <SectionCard title="Log">
-        <TasteEvents />
-      </SectionCard>
+      {section === 'picks' && <TasteRecommendations />}
+      {section === 'profile' && <TasteProfile />}
+      {section === 'stats' && <TasteStats />}
+      {section === 'shows' &&
+        (shared ? (
+          <EmptyState placement="inline">Favourite shows are personal: switch to Mine.</EmptyState>
+        ) : (
+          <TasteShows />
+        ))}
+      {section === 'history' && (
+        <SectionCard title="Log">
+          <TasteEvents />
+        </SectionCard>
+      )}
     </div>
   )
 }
