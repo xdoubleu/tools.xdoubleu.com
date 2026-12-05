@@ -23,6 +23,7 @@ type (
 	EgressProxy      = vm.EgressProxy
 	ProviderRoute    = vm.ProviderRoute
 	MCPServer        = vm.MCPServer
+	CredentialRoute  = vm.CredentialRoute
 	Harness          = vm.Harness
 	ClaudeCode       = vm.ClaudeCode
 	OpenCode         = vm.OpenCode
@@ -42,6 +43,8 @@ const (
 	HarnessOpenCode          = vm.HarnessOpenCode
 	ClaudeConfigSeed         = vm.ClaudeConfigSeed
 	MCPServersEnv            = vm.MCPServersEnv
+	CredentialsEnv           = vm.CredentialsEnv
+	CredentialPlaceholder    = vm.CredentialPlaceholder
 
 	containerCLI = vm.ContainerCLI
 )

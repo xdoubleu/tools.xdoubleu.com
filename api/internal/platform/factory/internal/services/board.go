@@ -251,14 +251,25 @@ func (b *BoardService) CreateTask(
 	if err != nil {
 		return nil, err
 	}
-	if sc.confined() {
+	if sc.confined() && isSandboxReport(in) {
 		task, _, repErr := b.tasks.ReportSandbox(ctx, actor, repoID, in.Title, in.Body)
 		return task, repErr
+	}
+	if sc.confined() {
+		// A job files what it asks for, but can't approve work: it starts in Backlog.
+		in.Status = models.StatusBacklog
 	}
 	if in.Labels, err = b.tagRoutineFound(ctx, actor, in); err != nil {
 		return nil, err
 	}
 	return b.tasks.Create(ctx, actor, repoID, in)
+}
+
+// isSandboxReport tells a job's sandbox-gap report (titled "Sandbox: ...", or
+// labelled factory-sandbox) from any other task it files.
+func isSandboxReport(in TaskInput) bool {
+	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(in.Title)), "sandbox:") ||
+		models.HasLabel(in.Labels, SandboxLabel)
 }
 
 // foundByRoutine matches the line a session writes when it files a finding on a
