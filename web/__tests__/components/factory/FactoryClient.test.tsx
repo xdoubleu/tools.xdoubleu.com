@@ -906,11 +906,13 @@ describe('closing an epic', () => {
       expect(mockReplace).toHaveBeenLastCalledWith('/factory')
     })
 
-    it('opens the task named by an exact id', () => {
+    it('filters to the task named by an exact id without opening it', () => {
       mockTasks({ data: searchBoard })
       render(<FactoryClient />)
-      type('t828')
-      expect(screen.getByTestId('detail')).toHaveTextContent('T-828')
+      type('t-828')
+      expect(screen.queryByTestId('detail')).not.toBeInTheDocument()
+      expect(screen.getByText('Alpha')).toBeInTheDocument()
+      expect(screen.queryByText('Beta')).not.toBeInTheDocument()
     })
   })
 })
