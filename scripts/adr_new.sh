@@ -16,7 +16,9 @@ if [[ ! "$slug" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
 fi
 
 base="${BASE_REF:-origin/main}"
-git fetch --quiet origin main 2>/dev/null || echo "adr_new: fetch failed, using local $base" >&2
+if ! git fetch --quiet origin main 2>/dev/null; then
+  echo "adr_new: fetch failed, numbering from stale local $base; a parallel ADR may take the same number — before finishing, merge origin/main and renumber on a clash" >&2
+fi
 
 max=0
 for name in $( (ls docs; git ls-tree --name-only "$base" docs/ 2>/dev/null | sed 's|^docs/||') | sort -u); do

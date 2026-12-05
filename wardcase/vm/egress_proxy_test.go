@@ -51,6 +51,7 @@ func proxyFor(
 	t.Helper()
 	up := newUpstream(t)
 	cfg := vm.EgressConfig{
+		Audit:       nil,
 		Credentials: nil,
 		FetchHosts:  nil, Dial: nil,
 		Server:   up.srv.URL,
@@ -244,6 +245,7 @@ func TestResponsesStreamAsTheyArrive(t *testing.T) {
 	up := httptest.NewServer(http.HandlerFunc(events))
 	defer up.Close()
 	p, err := vm.NewEgressProxy(vm.EgressConfig{
+		Audit: nil,
 		Providers: []vm.ProviderRoute{{
 			Name: "anthropic", Kind: vm.ProviderAnthropic, URL: up.URL, Key: nil,
 			KeyHeader: "",
@@ -274,6 +276,7 @@ func TestResponsesStreamAsTheyArrive(t *testing.T) {
 
 func TestABadUpstreamBaseIsRejectedWhenBuildingTheProxy(t *testing.T) {
 	_, err := vm.NewEgressProxy(vm.EgressConfig{
+		Audit: nil,
 		Providers: []vm.ProviderRoute{{
 			Name: "anthropic", Kind: vm.ProviderAnthropic, URL: "not a url", Key: nil,
 			KeyHeader: "",
@@ -455,7 +458,7 @@ func TestABadMCPServerIsRefusedWhenBuildingTheProxy(t *testing.T) {
 		{Name: "ok", URL: "https://x.example/mcp", Token: nil, Rejected: nil},
 		{Name: "ok", URL: "not a url", Token: token, Rejected: nil},
 	} {
-		_, err := vm.NewEgressProxy(vm.EgressConfig{Providers: nil,
+		_, err := vm.NewEgressProxy(vm.EgressConfig{Audit: nil, Providers: nil,
 			Credentials: nil,
 			FetchHosts:  nil, Dial: nil,
 			MCPServers: []vm.MCPServer{srv}, Server: "", MCPToken: nil, MCPRejected: nil,
@@ -616,6 +619,7 @@ func TestABadProviderRouteIsRefused(t *testing.T) {
 		},
 	} {
 		_, err := vm.NewEgressProxy(vm.EgressConfig{
+			Audit:  nil,
 			Server: "", MCPToken: nil, Providers: []vm.ProviderRoute{prov}, MCPServers: nil,
 			Credentials: nil, MCPRejected: nil, Transport: nil, GoProxy: "", NPM: "",
 			RubyGems: "",
