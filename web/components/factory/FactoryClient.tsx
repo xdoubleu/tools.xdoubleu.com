@@ -23,6 +23,7 @@ import {
   repoLabel,
   reposOf,
   runnersOf,
+  runnerJobsOff,
   runnerState,
   TASK_DATA_TYPE,
   toggleLabel,
@@ -67,7 +68,9 @@ const WAIT_PARAM = 'wait'
 export default function FactoryClient({ showSections = true }: { showSections?: boolean }) {
   const { data, error, isLoading } = useFactoryTasks()
   const repos = reposOf(useFactoryRepos().data)
-  const runner = runnerState(activeRunner(runnersOf(useFactoryRunners().data)), Date.now())
+  const activeRunnerNow = activeRunner(runnersOf(useFactoryRunners().data))
+  const runner = runnerState(activeRunnerNow, Date.now())
+  const jobsOff = runnerJobsOff(activeRunnerNow)
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -257,6 +260,11 @@ export default function FactoryClient({ showSections = true }: { showSections?: 
         <span className="flex items-center gap-2">
           Runner <Badge variant={runner.online ? 'success' : 'secondary'}>{runner.label}</Badge>
         </span>
+        {jobsOff && (
+          <span className="flex items-center gap-2" data-testid="runner-jobs-off">
+            Jobs <Badge variant="warn">Off</Badge> {jobsOff}
+          </span>
+        )}
         {limit && (
           <span className="flex items-center gap-2">
             Claude <Badge variant="warn">{limit}</Badge>

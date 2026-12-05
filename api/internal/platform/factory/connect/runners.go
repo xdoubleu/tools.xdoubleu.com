@@ -38,6 +38,7 @@ func protoRunner(r *models.Runner, now time.Time) *factoryv1.Runner {
 		RevokedAt:        formatTime(r.RevokedAt),
 		PairingExpiresAt: formatTime(r.PairingExpiresAt),
 		Online:           r.Online(now),
+		JobsOff:          r.JobsOff,
 	}
 }
 
@@ -213,6 +214,7 @@ func (h *runnerHandler) Heartbeat(
 	}
 	queued, err := h.app.Services.Jobs.HoldHeartbeat(
 		ctx, runner.ID, req.GetVersion(), req.GetRepos(), req.GetReposReported(),
+		req.GetJobsOff(),
 		h.app.HeartbeatHold,
 	)
 	if err != nil {

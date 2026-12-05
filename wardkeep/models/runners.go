@@ -23,6 +23,8 @@ type Runner struct {
 	LastSeen         *time.Time
 	Version          string
 	RevokedAt        *time.Time
+	// JobsOff is why the runner's job loop is off, empty while it runs.
+	JobsOff string
 }
 
 // Online reports whether the runner is paired, active and recently seen.
