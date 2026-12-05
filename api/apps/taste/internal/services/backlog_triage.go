@@ -73,7 +73,10 @@ func NewTriageService(
 
 // Keep dismisses an item's verdict: it becomes keep and never comes back as
 // consider_dropping. It reports whether the item had a verdict.
-func (s *TriageService) Keep(ctx context.Context, subject, app, itemID string) (bool, error) {
+func (s *TriageService) Keep(
+	ctx context.Context,
+	subject, app, itemID string,
+) (bool, error) {
 	return s.store.Dismiss(ctx, subject, app, itemID)
 }
 
@@ -105,32 +108,7 @@ func (s *TriageService) Refresh(
 		}
 	}
 
-	scope := models.ScopePersonal
-	if consumption.IsSharedSubject(in.Subject) {
-		scope = models.ScopeShared
-	}
-	now := s.now()
-	var changed []models.BacklogVerdict
-	var scoreErr error
-	for batch := range slices.Chunk(todo, triageBatchSize) {
-		scored, batchErr := s.Score(ctx, taste, batch)
-		if batchErr != nil {
-			scoreErr = errors.Join(scoreErr, batchErr)
-			continue
-		}
-		for _, it := range batch {
-			sc, ok := scored[itemKey(it.App, it.ItemID)]
-			if !ok {
-				continue
-			}
-			v := byKey[itemKey(it.App, it.ItemID)]
-			v.Subject, v.Scope, v.Domain = in.Subject, scope, string(it.Domain)
-			v.App, v.ItemID, v.ProfileHash, v.ScoredAt = it.App, it.ItemID, hash, now
-			v.Verdict, v.Reason, v.Confidence = sc.Verdict, sc.Reason, sc.Confidence
-			byKey[itemKey(it.App, it.ItemID)] = v
-			changed = append(changed, v)
-		}
-	}
+	changed, scoreErr := s.scoreNew(ctx, in.Subject, taste, hash, todo, byKey)
 
 	current := make([]models.BacklogVerdict, 0, len(in.Items))
 	for _, it := range in.Items {
@@ -151,6 +129,43 @@ func (s *TriageService) Refresh(
 		return nil, errors.Join(scoreErr, err)
 	}
 	return current, scoreErr
+}
+
+// scoreNew scores todo in batches and records the verdicts in byKey. A failed
+// batch is skipped and reported in the error.
+func (s *TriageService) scoreNew(
+	ctx context.Context,
+	subject, taste, hash string,
+	todo []consumption.BacklogItem,
+	byKey map[string]models.BacklogVerdict,
+) ([]models.BacklogVerdict, error) {
+	scope := models.ScopePersonal
+	if consumption.IsSharedSubject(subject) {
+		scope = models.ScopeShared
+	}
+	now := s.now()
+	var changed []models.BacklogVerdict
+	var scoreErr error
+	for batch := range slices.Chunk(todo, triageBatchSize) {
+		scored, batchErr := s.Score(ctx, taste, batch)
+		if batchErr != nil {
+			scoreErr = errors.Join(scoreErr, batchErr)
+			continue
+		}
+		for _, it := range batch {
+			sc, ok := scored[itemKey(it.App, it.ItemID)]
+			if !ok {
+				continue
+			}
+			v := byKey[itemKey(it.App, it.ItemID)]
+			v.Subject, v.Scope, v.Domain = subject, scope, string(it.Domain)
+			v.App, v.ItemID, v.ProfileHash, v.ScoredAt = it.App, it.ItemID, hash, now
+			v.Verdict, v.Reason, v.Confidence = sc.Verdict, sc.Reason, sc.Confidence
+			byKey[itemKey(it.App, it.ItemID)] = v
+			changed = append(changed, v)
+		}
+	}
+	return changed, scoreErr
 }
 
 // applyCaps enforces the per-app caps and the dismissal on verdicts in
@@ -196,7 +211,10 @@ func itemKey(app, itemID string) string { return app + "/" + itemID }
 // taste renders the members' profiles and histories, and hashes the profile
 // parts that say what they like and bounce off, so a rewording elsewhere in a
 // profile doesn't re-score the whole backlog.
-func (s *TriageService) taste(ctx context.Context, in TriageInput) (string, string, error) {
+func (s *TriageService) taste(
+	ctx context.Context,
+	in TriageInput,
+) (string, string, error) {
 	include := in.Include
 	if include == nil {
 		include = func(string) bool { return true }
@@ -262,7 +280,8 @@ func (s *TriageService) Score(
 ) (map[string]Scored, error) {
 	var list strings.Builder
 	for _, it := range items {
-		fmt.Fprintf(&list, "- id=%s | %s | %s", itemKey(it.App, it.ItemID), it.Domain, it.Title)
+		fmt.Fprintf(&list, "- id=%s | %s | %s",
+			itemKey(it.App, it.ItemID), it.Domain, it.Title)
 		if it.Creator != "" {
 			fmt.Fprintf(&list, " by %s", it.Creator)
 		}

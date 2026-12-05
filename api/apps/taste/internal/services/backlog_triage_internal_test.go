@@ -1,3 +1,4 @@
+//nolint:exhaustruct // fixtures set only what each test reads
 package services
 
 import (

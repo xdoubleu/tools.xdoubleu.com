@@ -43,7 +43,8 @@ func (r *BacklogVerdictsRepository) List(
 	return out, postgres.PgxErrorToHTTPError(rows.Err())
 }
 
-// Save upserts verdicts, keeping an item's dismissed flag.
+// Save upserts verdicts, keeping an item's dismissed flag and never storing
+// consider_dropping over it.
 func (r *BacklogVerdictsRepository) Save(
 	ctx context.Context,
 	verdicts []models.BacklogVerdict,
@@ -56,7 +57,11 @@ func (r *BacklogVerdictsRepository) Save(
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 			ON CONFLICT (subject, app, item_id) DO UPDATE
 			SET scope = EXCLUDED.scope, domain = EXCLUDED.domain,
-			    verdict = EXCLUDED.verdict, reason = EXCLUDED.reason,
+			    verdict = CASE
+			        WHEN taste.backlog_verdicts.dismissed
+			         AND EXCLUDED.verdict = 'consider_dropping' THEN 'keep'
+			        ELSE EXCLUDED.verdict END,
+			    reason = EXCLUDED.reason,
 			    confidence = EXCLUDED.confidence,
 			    profile_hash = EXCLUDED.profile_hash,
 			    scored_at = EXCLUDED.scored_at`,
