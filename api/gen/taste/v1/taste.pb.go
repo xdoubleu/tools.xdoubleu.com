@@ -2388,6 +2388,310 @@ func (*RemoveFavouriteShowResponse) Descriptor() ([]byte, []int) {
 	return file_taste_v1_taste_proto_rawDescGZIP(), []int{38}
 }
 
+// The caller's consumption log across every app; per user. Requests with
+// shared set cover instead the family's shared movies & series list, treating
+// the family as one person.
+// The triage verdict on one backlog item. App and item_id name the item in its
+// owning app, which is the link target.
+type BacklogVerdict struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// books, games, movies or series.
+	Domain string `protobuf:"bytes,1,opt,name=domain,proto3" json:"domain,omitempty"`
+	App    string `protobuf:"bytes,2,opt,name=app,proto3" json:"app,omitempty"`
+	ItemId string `protobuf:"bytes,3,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
+	// up_next, keep or consider_dropping.
+	Verdict string `protobuf:"bytes,4,opt,name=verdict,proto3" json:"verdict,omitempty"`
+	Reason  string `protobuf:"bytes,5,opt,name=reason,proto3" json:"reason,omitempty"`
+	// The model's 0-100 certainty in the verdict.
+	Confidence int32 `protobuf:"varint,6,opt,name=confidence,proto3" json:"confidence,omitempty"`
+	// True once the user kept the item; it never returns as consider_dropping.
+	Dismissed bool `protobuf:"varint,7,opt,name=dismissed,proto3" json:"dismissed,omitempty"`
+	// RFC3339.
+	ScoredAt      string `protobuf:"bytes,8,opt,name=scored_at,json=scoredAt,proto3" json:"scored_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BacklogVerdict) Reset() {
+	*x = BacklogVerdict{}
+	mi := &file_taste_v1_taste_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BacklogVerdict) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BacklogVerdict) ProtoMessage() {}
+
+func (x *BacklogVerdict) ProtoReflect() protoreflect.Message {
+	mi := &file_taste_v1_taste_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BacklogVerdict.ProtoReflect.Descriptor instead.
+func (*BacklogVerdict) Descriptor() ([]byte, []int) {
+	return file_taste_v1_taste_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *BacklogVerdict) GetDomain() string {
+	if x != nil {
+		return x.Domain
+	}
+	return ""
+}
+
+func (x *BacklogVerdict) GetApp() string {
+	if x != nil {
+		return x.App
+	}
+	return ""
+}
+
+func (x *BacklogVerdict) GetItemId() string {
+	if x != nil {
+		return x.ItemId
+	}
+	return ""
+}
+
+func (x *BacklogVerdict) GetVerdict() string {
+	if x != nil {
+		return x.Verdict
+	}
+	return ""
+}
+
+func (x *BacklogVerdict) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *BacklogVerdict) GetConfidence() int32 {
+	if x != nil {
+		return x.Confidence
+	}
+	return 0
+}
+
+func (x *BacklogVerdict) GetDismissed() bool {
+	if x != nil {
+		return x.Dismissed
+	}
+	return false
+}
+
+func (x *BacklogVerdict) GetScoredAt() string {
+	if x != nil {
+		return x.ScoredAt
+	}
+	return ""
+}
+
+type ListBacklogVerdictsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The family's shared movies & series backlog instead of the caller's own.
+	Shared bool `protobuf:"varint,1,opt,name=shared,proto3" json:"shared,omitempty"`
+	// Empty for every app.
+	App           string `protobuf:"bytes,2,opt,name=app,proto3" json:"app,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListBacklogVerdictsRequest) Reset() {
+	*x = ListBacklogVerdictsRequest{}
+	mi := &file_taste_v1_taste_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListBacklogVerdictsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListBacklogVerdictsRequest) ProtoMessage() {}
+
+func (x *ListBacklogVerdictsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_taste_v1_taste_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListBacklogVerdictsRequest.ProtoReflect.Descriptor instead.
+func (*ListBacklogVerdictsRequest) Descriptor() ([]byte, []int) {
+	return file_taste_v1_taste_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *ListBacklogVerdictsRequest) GetShared() bool {
+	if x != nil {
+		return x.Shared
+	}
+	return false
+}
+
+func (x *ListBacklogVerdictsRequest) GetApp() string {
+	if x != nil {
+		return x.App
+	}
+	return ""
+}
+
+type ListBacklogVerdictsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Verdicts      []*BacklogVerdict      `protobuf:"bytes,1,rep,name=verdicts,proto3" json:"verdicts,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListBacklogVerdictsResponse) Reset() {
+	*x = ListBacklogVerdictsResponse{}
+	mi := &file_taste_v1_taste_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListBacklogVerdictsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListBacklogVerdictsResponse) ProtoMessage() {}
+
+func (x *ListBacklogVerdictsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_taste_v1_taste_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListBacklogVerdictsResponse.ProtoReflect.Descriptor instead.
+func (*ListBacklogVerdictsResponse) Descriptor() ([]byte, []int) {
+	return file_taste_v1_taste_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *ListBacklogVerdictsResponse) GetVerdicts() []*BacklogVerdict {
+	if x != nil {
+		return x.Verdicts
+	}
+	return nil
+}
+
+type KeepBacklogItemRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Shared        bool                   `protobuf:"varint,1,opt,name=shared,proto3" json:"shared,omitempty"`
+	App           string                 `protobuf:"bytes,2,opt,name=app,proto3" json:"app,omitempty"`
+	ItemId        string                 `protobuf:"bytes,3,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *KeepBacklogItemRequest) Reset() {
+	*x = KeepBacklogItemRequest{}
+	mi := &file_taste_v1_taste_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *KeepBacklogItemRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*KeepBacklogItemRequest) ProtoMessage() {}
+
+func (x *KeepBacklogItemRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_taste_v1_taste_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use KeepBacklogItemRequest.ProtoReflect.Descriptor instead.
+func (*KeepBacklogItemRequest) Descriptor() ([]byte, []int) {
+	return file_taste_v1_taste_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *KeepBacklogItemRequest) GetShared() bool {
+	if x != nil {
+		return x.Shared
+	}
+	return false
+}
+
+func (x *KeepBacklogItemRequest) GetApp() string {
+	if x != nil {
+		return x.App
+	}
+	return ""
+}
+
+func (x *KeepBacklogItemRequest) GetItemId() string {
+	if x != nil {
+		return x.ItemId
+	}
+	return ""
+}
+
+type KeepBacklogItemResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *KeepBacklogItemResponse) Reset() {
+	*x = KeepBacklogItemResponse{}
+	mi := &file_taste_v1_taste_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *KeepBacklogItemResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*KeepBacklogItemResponse) ProtoMessage() {}
+
+func (x *KeepBacklogItemResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_taste_v1_taste_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use KeepBacklogItemResponse.ProtoReflect.Descriptor instead.
+func (*KeepBacklogItemResponse) Descriptor() ([]byte, []int) {
+	return file_taste_v1_taste_proto_rawDescGZIP(), []int{43}
+}
+
 var File_taste_v1_taste_proto protoreflect.FileDescriptor
 
 const file_taste_v1_taste_proto_rawDesc = "" +
@@ -2553,7 +2857,28 @@ const file_taste_v1_taste_proto_rawDesc = "" +
 	"\tfavourite\x18\x01 \x01(\v2\x17.taste.v1.FavouriteShowR\tfavourite\",\n" +
 	"\x1aRemoveFavouriteShowRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x1d\n" +
-	"\x1bRemoveFavouriteShowResponse2\xc6\t\n" +
+	"\x1bRemoveFavouriteShowResponse\"\xe0\x01\n" +
+	"\x0eBacklogVerdict\x12\x16\n" +
+	"\x06domain\x18\x01 \x01(\tR\x06domain\x12\x10\n" +
+	"\x03app\x18\x02 \x01(\tR\x03app\x12\x17\n" +
+	"\aitem_id\x18\x03 \x01(\tR\x06itemId\x12\x18\n" +
+	"\averdict\x18\x04 \x01(\tR\averdict\x12\x16\n" +
+	"\x06reason\x18\x05 \x01(\tR\x06reason\x12\x1e\n" +
+	"\n" +
+	"confidence\x18\x06 \x01(\x05R\n" +
+	"confidence\x12\x1c\n" +
+	"\tdismissed\x18\a \x01(\bR\tdismissed\x12\x1b\n" +
+	"\tscored_at\x18\b \x01(\tR\bscoredAt\"F\n" +
+	"\x1aListBacklogVerdictsRequest\x12\x16\n" +
+	"\x06shared\x18\x01 \x01(\bR\x06shared\x12\x10\n" +
+	"\x03app\x18\x02 \x01(\tR\x03app\"S\n" +
+	"\x1bListBacklogVerdictsResponse\x124\n" +
+	"\bverdicts\x18\x01 \x03(\v2\x18.taste.v1.BacklogVerdictR\bverdicts\"[\n" +
+	"\x16KeepBacklogItemRequest\x12\x16\n" +
+	"\x06shared\x18\x01 \x01(\bR\x06shared\x12\x10\n" +
+	"\x03app\x18\x02 \x01(\tR\x03app\x12\x17\n" +
+	"\aitem_id\x18\x03 \x01(\tR\x06itemId\"\x19\n" +
+	"\x17KeepBacklogItemResponse2\x82\v\n" +
 	"\fTasteService\x12A\n" +
 	"\bGetStats\x12\x19.taste.v1.GetStatsRequest\x1a\x1a.taste.v1.GetStatsResponse\x12G\n" +
 	"\n" +
@@ -2570,7 +2895,9 @@ const file_taste_v1_taste_proto_rawDesc = "" +
 	"\vSearchShows\x12\x1c.taste.v1.SearchShowsRequest\x1a\x1d.taste.v1.SearchShowsResponse\x12_\n" +
 	"\x12ListFavouriteShows\x12#.taste.v1.ListFavouriteShowsRequest\x1a$.taste.v1.ListFavouriteShowsResponse\x12Y\n" +
 	"\x10AddFavouriteShow\x12!.taste.v1.AddFavouriteShowRequest\x1a\".taste.v1.AddFavouriteShowResponse\x12b\n" +
-	"\x13RemoveFavouriteShow\x12$.taste.v1.RemoveFavouriteShowRequest\x1a%.taste.v1.RemoveFavouriteShowResponseB)Z'tools.xdoubleu.com/gen/taste/v1;tastev1b\x06proto3"
+	"\x13RemoveFavouriteShow\x12$.taste.v1.RemoveFavouriteShowRequest\x1a%.taste.v1.RemoveFavouriteShowResponse\x12b\n" +
+	"\x13ListBacklogVerdicts\x12$.taste.v1.ListBacklogVerdictsRequest\x1a%.taste.v1.ListBacklogVerdictsResponse\x12V\n" +
+	"\x0fKeepBacklogItem\x12 .taste.v1.KeepBacklogItemRequest\x1a!.taste.v1.KeepBacklogItemResponseB)Z'tools.xdoubleu.com/gen/taste/v1;tastev1b\x06proto3"
 
 var (
 	file_taste_v1_taste_proto_rawDescOnce sync.Once
@@ -2584,7 +2911,7 @@ func file_taste_v1_taste_proto_rawDescGZIP() []byte {
 	return file_taste_v1_taste_proto_rawDescData
 }
 
-var file_taste_v1_taste_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
+var file_taste_v1_taste_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
 var file_taste_v1_taste_proto_goTypes = []any{
 	(*Event)(nil),                          // 0: taste.v1.Event
 	(*DomainStats)(nil),                    // 1: taste.v1.DomainStats
@@ -2625,6 +2952,11 @@ var file_taste_v1_taste_proto_goTypes = []any{
 	(*AddFavouriteShowResponse)(nil),       // 36: taste.v1.AddFavouriteShowResponse
 	(*RemoveFavouriteShowRequest)(nil),     // 37: taste.v1.RemoveFavouriteShowRequest
 	(*RemoveFavouriteShowResponse)(nil),    // 38: taste.v1.RemoveFavouriteShowResponse
+	(*BacklogVerdict)(nil),                 // 39: taste.v1.BacklogVerdict
+	(*ListBacklogVerdictsRequest)(nil),     // 40: taste.v1.ListBacklogVerdictsRequest
+	(*ListBacklogVerdictsResponse)(nil),    // 41: taste.v1.ListBacklogVerdictsResponse
+	(*KeepBacklogItemRequest)(nil),         // 42: taste.v1.KeepBacklogItemRequest
+	(*KeepBacklogItemResponse)(nil),        // 43: taste.v1.KeepBacklogItemResponse
 }
 var file_taste_v1_taste_proto_depIdxs = []int32{
 	2,  // 0: taste.v1.MonthCounts.counts:type_name -> taste.v1.DomainCount
@@ -2643,39 +2975,44 @@ var file_taste_v1_taste_proto_depIdxs = []int32{
 	29, // 13: taste.v1.SearchShowsResponse.results:type_name -> taste.v1.SearchResult
 	30, // 14: taste.v1.ListFavouriteShowsResponse.favourites:type_name -> taste.v1.FavouriteShow
 	30, // 15: taste.v1.AddFavouriteShowResponse.favourite:type_name -> taste.v1.FavouriteShow
-	5,  // 16: taste.v1.TasteService.GetStats:input_type -> taste.v1.GetStatsRequest
-	8,  // 17: taste.v1.TasteService.ListEvents:input_type -> taste.v1.ListEventsRequest
-	11, // 18: taste.v1.TasteService.GetProfile:input_type -> taste.v1.GetProfileRequest
-	13, // 19: taste.v1.TasteService.RefreshProfile:input_type -> taste.v1.RefreshProfileRequest
-	17, // 20: taste.v1.TasteService.ListRecommendations:input_type -> taste.v1.ListRecommendationsRequest
-	19, // 21: taste.v1.TasteService.RefreshRecommendations:input_type -> taste.v1.RefreshRecommendationsRequest
-	21, // 22: taste.v1.TasteService.SetFeedback:input_type -> taste.v1.SetFeedbackRequest
-	23, // 23: taste.v1.TasteService.SetSaved:input_type -> taste.v1.SetSavedRequest
-	27, // 24: taste.v1.TasteService.AcceptRecommendation:input_type -> taste.v1.AcceptRecommendationRequest
-	25, // 25: taste.v1.TasteService.SetEmailNewPicks:input_type -> taste.v1.SetEmailNewPicksRequest
-	31, // 26: taste.v1.TasteService.SearchShows:input_type -> taste.v1.SearchShowsRequest
-	33, // 27: taste.v1.TasteService.ListFavouriteShows:input_type -> taste.v1.ListFavouriteShowsRequest
-	35, // 28: taste.v1.TasteService.AddFavouriteShow:input_type -> taste.v1.AddFavouriteShowRequest
-	37, // 29: taste.v1.TasteService.RemoveFavouriteShow:input_type -> taste.v1.RemoveFavouriteShowRequest
-	6,  // 30: taste.v1.TasteService.GetStats:output_type -> taste.v1.GetStatsResponse
-	9,  // 31: taste.v1.TasteService.ListEvents:output_type -> taste.v1.ListEventsResponse
-	12, // 32: taste.v1.TasteService.GetProfile:output_type -> taste.v1.GetProfileResponse
-	14, // 33: taste.v1.TasteService.RefreshProfile:output_type -> taste.v1.RefreshProfileResponse
-	18, // 34: taste.v1.TasteService.ListRecommendations:output_type -> taste.v1.ListRecommendationsResponse
-	20, // 35: taste.v1.TasteService.RefreshRecommendations:output_type -> taste.v1.RefreshRecommendationsResponse
-	22, // 36: taste.v1.TasteService.SetFeedback:output_type -> taste.v1.SetFeedbackResponse
-	24, // 37: taste.v1.TasteService.SetSaved:output_type -> taste.v1.SetSavedResponse
-	28, // 38: taste.v1.TasteService.AcceptRecommendation:output_type -> taste.v1.AcceptRecommendationResponse
-	26, // 39: taste.v1.TasteService.SetEmailNewPicks:output_type -> taste.v1.SetEmailNewPicksResponse
-	32, // 40: taste.v1.TasteService.SearchShows:output_type -> taste.v1.SearchShowsResponse
-	34, // 41: taste.v1.TasteService.ListFavouriteShows:output_type -> taste.v1.ListFavouriteShowsResponse
-	36, // 42: taste.v1.TasteService.AddFavouriteShow:output_type -> taste.v1.AddFavouriteShowResponse
-	38, // 43: taste.v1.TasteService.RemoveFavouriteShow:output_type -> taste.v1.RemoveFavouriteShowResponse
-	30, // [30:44] is the sub-list for method output_type
-	16, // [16:30] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	39, // 16: taste.v1.ListBacklogVerdictsResponse.verdicts:type_name -> taste.v1.BacklogVerdict
+	5,  // 17: taste.v1.TasteService.GetStats:input_type -> taste.v1.GetStatsRequest
+	8,  // 18: taste.v1.TasteService.ListEvents:input_type -> taste.v1.ListEventsRequest
+	11, // 19: taste.v1.TasteService.GetProfile:input_type -> taste.v1.GetProfileRequest
+	13, // 20: taste.v1.TasteService.RefreshProfile:input_type -> taste.v1.RefreshProfileRequest
+	17, // 21: taste.v1.TasteService.ListRecommendations:input_type -> taste.v1.ListRecommendationsRequest
+	19, // 22: taste.v1.TasteService.RefreshRecommendations:input_type -> taste.v1.RefreshRecommendationsRequest
+	21, // 23: taste.v1.TasteService.SetFeedback:input_type -> taste.v1.SetFeedbackRequest
+	23, // 24: taste.v1.TasteService.SetSaved:input_type -> taste.v1.SetSavedRequest
+	27, // 25: taste.v1.TasteService.AcceptRecommendation:input_type -> taste.v1.AcceptRecommendationRequest
+	25, // 26: taste.v1.TasteService.SetEmailNewPicks:input_type -> taste.v1.SetEmailNewPicksRequest
+	31, // 27: taste.v1.TasteService.SearchShows:input_type -> taste.v1.SearchShowsRequest
+	33, // 28: taste.v1.TasteService.ListFavouriteShows:input_type -> taste.v1.ListFavouriteShowsRequest
+	35, // 29: taste.v1.TasteService.AddFavouriteShow:input_type -> taste.v1.AddFavouriteShowRequest
+	37, // 30: taste.v1.TasteService.RemoveFavouriteShow:input_type -> taste.v1.RemoveFavouriteShowRequest
+	40, // 31: taste.v1.TasteService.ListBacklogVerdicts:input_type -> taste.v1.ListBacklogVerdictsRequest
+	42, // 32: taste.v1.TasteService.KeepBacklogItem:input_type -> taste.v1.KeepBacklogItemRequest
+	6,  // 33: taste.v1.TasteService.GetStats:output_type -> taste.v1.GetStatsResponse
+	9,  // 34: taste.v1.TasteService.ListEvents:output_type -> taste.v1.ListEventsResponse
+	12, // 35: taste.v1.TasteService.GetProfile:output_type -> taste.v1.GetProfileResponse
+	14, // 36: taste.v1.TasteService.RefreshProfile:output_type -> taste.v1.RefreshProfileResponse
+	18, // 37: taste.v1.TasteService.ListRecommendations:output_type -> taste.v1.ListRecommendationsResponse
+	20, // 38: taste.v1.TasteService.RefreshRecommendations:output_type -> taste.v1.RefreshRecommendationsResponse
+	22, // 39: taste.v1.TasteService.SetFeedback:output_type -> taste.v1.SetFeedbackResponse
+	24, // 40: taste.v1.TasteService.SetSaved:output_type -> taste.v1.SetSavedResponse
+	28, // 41: taste.v1.TasteService.AcceptRecommendation:output_type -> taste.v1.AcceptRecommendationResponse
+	26, // 42: taste.v1.TasteService.SetEmailNewPicks:output_type -> taste.v1.SetEmailNewPicksResponse
+	32, // 43: taste.v1.TasteService.SearchShows:output_type -> taste.v1.SearchShowsResponse
+	34, // 44: taste.v1.TasteService.ListFavouriteShows:output_type -> taste.v1.ListFavouriteShowsResponse
+	36, // 45: taste.v1.TasteService.AddFavouriteShow:output_type -> taste.v1.AddFavouriteShowResponse
+	38, // 46: taste.v1.TasteService.RemoveFavouriteShow:output_type -> taste.v1.RemoveFavouriteShowResponse
+	41, // 47: taste.v1.TasteService.ListBacklogVerdicts:output_type -> taste.v1.ListBacklogVerdictsResponse
+	43, // 48: taste.v1.TasteService.KeepBacklogItem:output_type -> taste.v1.KeepBacklogItemResponse
+	33, // [33:49] is the sub-list for method output_type
+	17, // [17:33] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_taste_v1_taste_proto_init() }
@@ -2689,7 +3026,7 @@ func file_taste_v1_taste_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_taste_v1_taste_proto_rawDesc), len(file_taste_v1_taste_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   39,
+			NumMessages:   44,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

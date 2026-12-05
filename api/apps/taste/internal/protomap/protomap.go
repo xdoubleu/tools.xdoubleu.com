@@ -179,3 +179,21 @@ func formatTime(t time.Time) string {
 func count32(n int) int32 {
 	return int32(n) //nolint:gosec // a user's item counts fit in int32
 }
+
+// BacklogVerdicts maps stored verdicts to their response.
+func BacklogVerdicts(vs []models.BacklogVerdict) *tastev1.ListBacklogVerdictsResponse {
+	out := make([]*tastev1.BacklogVerdict, len(vs))
+	for i, v := range vs {
+		out[i] = &tastev1.BacklogVerdict{
+			Domain:     v.Domain,
+			App:        v.App,
+			ItemId:     v.ItemID,
+			Verdict:    v.Verdict,
+			Reason:     v.Reason,
+			Confidence: int32(v.Confidence), //nolint:gosec // 0-100
+			Dismissed:  v.Dismissed,
+			ScoredAt:   v.ScoredAt.UTC().Format(time.RFC3339),
+		}
+	}
+	return &tastev1.ListBacklogVerdictsResponse{Verdicts: out}
+}

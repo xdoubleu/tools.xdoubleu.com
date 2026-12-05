@@ -28,6 +28,10 @@ const (
 	maxConfidence   = 100
 )
 
+// ErrBacklogItemNotFound means the scope has no verdict for the item, or its
+// app is closed to the caller.
+var ErrBacklogItemNotFound = errors.New("backlog item not found")
+
 // verdictStore holds the triage verdicts.
 type verdictStore interface {
 	List(ctx context.Context, subject string) ([]models.BacklogVerdict, error)
@@ -378,4 +382,41 @@ func triageSchema() map[string]any {
 			"confidence": typeSchema("integer"),
 		})),
 	})
+}
+
+// Verdicts returns the stored verdicts of the scope's subject, limited to the
+// apps the caller may read and to app when set. They are the cache Refresh
+// fills; nothing is scored here.
+func (s *TriageService) Verdicts(
+	ctx context.Context,
+	sc Scope,
+	app string,
+) ([]models.BacklogVerdict, error) {
+	all, err := s.store.List(ctx, sc.Subject)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(all, func(v models.BacklogVerdict) bool {
+		return (app != "" && v.App != app) || !sc.Access(v.App)
+	}), nil
+}
+
+// KeepItem dismisses the verdict of app's item within the scope. It never
+// touches the owning app; an item the caller may not read is not found.
+func (s *TriageService) KeepItem(
+	ctx context.Context,
+	sc Scope,
+	app, itemID string,
+) error {
+	if !sc.Access(app) {
+		return ErrBacklogItemNotFound
+	}
+	ok, err := s.store.Dismiss(ctx, sc.Subject, app, itemID)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrBacklogItemNotFound
+	}
+	return nil
 }
