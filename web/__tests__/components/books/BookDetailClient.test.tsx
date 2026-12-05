@@ -24,6 +24,9 @@ const mockUseSearchParams = vi.fn(() => new URLSearchParams())
 vi.mock('@/components/books/SeriesActions', () => ({
   AddSeriesButton: ({ name }: { name: string }) => <button type="button">Add series {name}</button>
 }))
+vi.mock('@/components/books/SeriesVolumes', () => ({
+  default: ({ name }: { name: string }) => <div data-testid="series-volumes">{name}</div>
+}))
 vi.mock('@/components/books/SeriesNudge', () => ({
   default: () => <div data-testid="series-nudge" />
 }))
@@ -209,6 +212,7 @@ describe('BookDetailClient', () => {
       'href',
       '/books/series/Dune%20Chronicles'
     )
+    expect(screen.getByTestId('series-volumes')).toHaveTextContent('Dune Chronicles')
   })
 
   it('shows loading state', () => {

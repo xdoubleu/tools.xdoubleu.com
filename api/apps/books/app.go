@@ -43,6 +43,7 @@ type Books struct {
 	repositories   *repositories.Repositories
 	jobQueue       *jobqueue.JobQueue
 	resyncBooksJob *jobs.ResyncMetadataJob
+	seriesJob      *jobs.SeriesBackfillJob
 	storageScanJob *jobs.StorageScanJob
 	figuresJob     *jobs.FigureAnalysisJob
 	kepubJob       *jobs.KEPUBConversionJob
@@ -146,6 +147,7 @@ func NewInner(
 		a.services.Books,
 		a.services.WebSocket,
 	)
+	a.seriesJob = jobs.NewSeriesBackfillJob(a.services.Books)
 	a.storageScanJob = jobs.NewStorageScanJob(
 		clients.ObjectStore,
 		a.repositories.BookFiles,
@@ -193,6 +195,12 @@ func (a *Books) Start() error {
 	}
 
 	noop := func(_ string, _ bool, _ *time.Time) {}
+	if err := a.jobQueue.AddJob(
+		observability.NewTrackedJob(a.seriesJob, a.db),
+		noop,
+	); err != nil {
+		return err
+	}
 	if err := a.jobQueue.AddJob(
 		observability.NewTrackedJob(a.storageScanJob, a.db),
 		noop,
