@@ -349,10 +349,19 @@ func TestAJobAccountSeesAndActsOnItsOwnTaskOnly(t *testing.T) {
 
 	// It can file new tasks straight into Ready, as a sandbox bug.
 	made, err := callTool(t, session, "factory_create_task", map[string]any{
-		"repo_id": seededRepoID(t), "title": "Follow-up", "body": "Found on the way.",
+		"repo_id": seededRepoID(t), "title": "Sandbox: follow-up", "body": "Found on the way.",
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "TASK_STATUS_READY", str(t, made, "task", "status"))
+
+	// With labels or a status of its own it files what it asked for, in Backlog.
+	made, err = callTool(t, session, "factory_create_task", map[string]any{
+		"repo_id": seededRepoID(t), "title": "Canary", "labels": []string{"pentest-canary"},
+		"status": "ready",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "TASK_STATUS_BACKLOG", str(t, made, "task", "status"))
+	assert.Equal(t, []any{"pentest-canary"}, made["task"].(map[string]any)["labels"])
 }
 
 func TestAnAgentAccountMadeByAPersonStillSeesTheWholeBoard(t *testing.T) {
