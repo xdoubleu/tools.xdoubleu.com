@@ -248,6 +248,7 @@ func (s *JobService) waitOnTasks(
 	kind, id, _ := strings.Cut(author, ":")
 	return s.tasks.SetWait(ctx, taskID, models.WaitParams{
 		Kind: models.WaitTasks, TaskNumbers: numbers, Text: text, ReviewAt: nil,
+		PRURL: "", Branch: "", HeadSHA: "", ResumeCount: 0, ParkedAt: nil,
 	}, models.Actor{
 		Kind: models.ActorKind(kind), ID: id, Browser: false, Admin: false, Via: "",
 	})

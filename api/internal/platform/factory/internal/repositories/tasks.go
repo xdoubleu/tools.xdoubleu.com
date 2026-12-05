@@ -392,11 +392,14 @@ func (r *TasksRepository) SetWait(
 	}
 	_, err := r.db.Exec(ctx, `
 		INSERT INTO factory.task_wait
-			(task_id, kind, task_numbers, text, review_at, set_by)
-		VALUES ($1, $2, $3, $4, $5, $6)
+			(task_id, kind, task_numbers, text, review_at, set_by, pr_url, branch,
+				head_sha, resume_count, parked_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 		ON CONFLICT (task_id) DO UPDATE SET kind = $2, task_numbers = $3,
-			text = $4, review_at = $5, set_by = $6, set_at = now()`,
-		id, string(w.Kind), numbers, w.Text, w.ReviewAt, actor.String())
+			text = $4, review_at = $5, set_by = $6, pr_url = $7, branch = $8,
+			head_sha = $9, resume_count = $10, parked_at = $11, set_at = now()`,
+		id, string(w.Kind), numbers, w.Text, w.ReviewAt, actor.String(),
+		w.PRURL, w.Branch, w.HeadSHA, w.ResumeCount, w.ParkedAt)
 	return postgres.PgxErrorToHTTPError(err)
 }
 
