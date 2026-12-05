@@ -39,7 +39,7 @@ func credProxy(
 	t.Helper()
 	tr := &capture{got: nil}
 	logs := &bytes.Buffer{}
-	p, err := vm.NewEgressProxy(vm.EgressConfig{Providers: nil,
+	p, err := vm.NewEgressProxy(vm.EgressConfig{Audit: nil, Providers: nil,
 		Credentials: []vm.CredentialRoute{route}, Transport: tr,
 		Log:    slog.New(slog.NewTextHandler(logs, nil)),
 		Server: "", MCPToken: nil, MCPServers: nil, MCPRejected: nil, GoProxy: "",
@@ -151,7 +151,7 @@ func TestBadCredentialRoutesAreRefused(t *testing.T) {
 		{Name: "ok", Host: "h.example", Token: tok, Rejected: nil,
 			Allow: []string{"fetch /x"}, Deny: nil},
 	} {
-		_, err := vm.NewEgressProxy(vm.EgressConfig{Providers: nil,
+		_, err := vm.NewEgressProxy(vm.EgressConfig{Audit: nil, Providers: nil,
 			Credentials: []vm.CredentialRoute{route}, Transport: nil, Log: nil,
 			Server: "", MCPToken: nil, MCPServers: nil, MCPRejected: nil, GoProxy: "",
 			NPM: "", RubyGems: "", NixCache: "", NixSrc: "",

@@ -71,7 +71,9 @@ type EgressConfig struct {
 	FetchHosts []string
 	// Dial opens a tunnel's upstream connection; nil means a plain TCP dial.
 	Dial func(ctx context.Context, network, addr string) (net.Conn, error)
-	Log  *slog.Logger
+	// Audit adds the prod-pentest routine's routes; nil, for every other job, none.
+	Audit *AuditRoutes
+	Log   *slog.Logger
 }
 
 // MCPServer is an MCP server the VM reaches through the proxy at /mcp-<Name>, with
@@ -118,6 +120,8 @@ type route struct {
 	// not refuse) pass, and PUT and PATCH are accepted.
 	rules       bool
 	allow, deny []string
+	// pace, when set, serialises the route's requests and spaces them out.
+	pace *pace
 }
 
 // EgressProxy is the only way out of a job's VM (docs/adr-0043): a handful of fixed
@@ -189,6 +193,9 @@ func NewEgressProxy(cfg EgressConfig) (*EgressProxy, error) {
 	if err := p.addCredentials(cfg.Credentials); err != nil {
 		return nil, err
 	}
+	if err := p.addAudit(cfg.Audit); err != nil {
+		return nil, err
+	}
 	if cfg.MCPToken != nil && cfg.Server != "" {
 		token := cfg.MCPToken
 		err := p.addRoute("mcp", "/mcp", true, strings.TrimRight(cfg.Server, "/")+"/apps/mcp",
@@ -255,7 +262,7 @@ func (p *EgressProxy) addRoute(
 	p.routes = append(p.routes, route{
 		name: name, prefix: prefix, exact: exact, target: target, auth: auth,
 		rejected: rejected, readOnly: false, header: "", followHosts: nil,
-		rules: false, allow: nil, deny: nil,
+		rules: false, allow: nil, deny: nil, pace: nil,
 	})
 	return nil
 }
@@ -379,6 +386,11 @@ func (p *EgressProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	release, ok := p.auditGate(w, r, rt, rest)
+	if !ok {
+		return
+	}
+	defer release()
 	ctx := r.Context()
 	if rt.auth != nil {
 		header, err := rt.auth(ctx)

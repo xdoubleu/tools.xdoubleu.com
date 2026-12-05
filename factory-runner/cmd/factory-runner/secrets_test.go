@@ -205,3 +205,25 @@ func TestAJobProxyReadsTheOpenRouterKeyOnlyWhenTheRouteIsUsed(t *testing.T) {
 	assert.Equal(t, http.StatusForbidden, proxyDo(p, http.MethodGet, "/other"))
 	_ = io.Discard
 }
+
+func TestOnlyTheProdPentestRoutineGetsTheAuditRoutes(t *testing.T) {
+	cfg := runner.Config{
+		Server: "http://127.0.0.1:1", Repos: nil, Image: "", DataDir: "",
+		GoModCache: "", NPMCache: "", BotEmail: "",
+		Mode:    "",
+		MaxJobs: 0,
+		OnLimit: "", FallbackModel: "", ChatOrder: nil,
+	}
+	// A POST is refused by the route's method rule before any network call.
+	for routine, want := range map[string]int{
+		"prod-pentest": http.StatusMethodNotAllowed,
+		"":             http.StatusForbidden,
+		"other":        http.StatusForbidden,
+	} {
+		job := claimedJob("", "")
+		job.Routine = routine
+		p, err := newJobProxy(cfg, job, newMemSecrets(), nil, quietLog())
+		require.NoError(t, err)
+		assert.Equal(t, want, proxyDo(p, http.MethodPost, "/audit-govuln/x"), routine)
+	}
+}

@@ -28,6 +28,9 @@ func cachedKey(secrets runner.SecretStore, name string) func() (string, error) {
 	}
 }
 
+// pentestRoutine is the one routine whose VM gets the audit routes (adr-0077).
+const pentestRoutine = "prod-pentest"
+
 // newJobProxy builds the egress proxy for one job: the board with the job's own
 // account (a job without one reaches no board), the device's MCP servers it was
 // given, OpenRouter with the stored key, and Anthropic with whatever the VM sends.
@@ -41,6 +44,7 @@ func newJobProxy(
 	log *slog.Logger,
 ) (*runner.EgressProxy, error) {
 	pc := runner.EgressConfig{
+		Audit:       nil,
 		Credentials: nil,
 		Providers: []runner.ProviderRoute{
 			{Name: "anthropic", Kind: runner.ProviderAnthropic, URL: runner.AnthropicURL,
@@ -57,6 +61,9 @@ func newJobProxy(
 		GoProxy:     "", NPM: "", RubyGems: "",
 		NixCache: "", NixSrc: "", FetchHosts: nil, Dial: nil,
 		Log: log,
+	}
+	if job.Routine == pentestRoutine {
+		pc.Audit = &runner.AuditRoutes{Prod: "", GoVuln: "", NPM: "", Interval: 0}
 	}
 	if job.MCPClientID != "" && job.MCPClientSecret != "" {
 		source := &runner.MCPTokenSource{
