@@ -1,0 +1,27 @@
+package factory_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"tools.xdoubleu.com/internal/platform/factory/internal/repositories"
+	"tools.xdoubleu.com/wardkeep/storetest"
+)
+
+func TestPostgresStoresKeepTheContract(t *testing.T) {
+	storetest.Run(t, func(t *testing.T) storetest.Stores {
+		ctx := context.Background()
+		_, err := testDB.Exec(ctx, "DELETE FROM factory.tasks")
+		require.NoError(t, err)
+		_, err = testDB.Exec(ctx, `UPDATE factory.board_settings SET
+			pickup_paused = false, image_digest = NULL, path_rules_backfilled = false`)
+		require.NoError(t, err)
+
+		repos := repositories.New(testDB)
+		return storetest.Stores{
+			Tasks: repos.Tasks, Repos: repos.Repos, Settings: repos.Settings,
+		}
+	})
+}
