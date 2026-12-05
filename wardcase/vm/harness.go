@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -39,6 +40,9 @@ type Harness interface {
 
 // errorEvent is the type of a harness stream's error event.
 const errorEvent = "error"
+
+// initEvent is the subtype of a harness stream's init event.
+const initEvent = "init"
 
 // transportErrorLine matches an error event whose text is a provider transport
 // failure. A usage limit is LimitFrom's, and any other error is the work's.
@@ -230,6 +234,43 @@ func (ClaudeCode) Model(line []byte) string {
 		return ""
 	}
 	return event.Model
+}
+
+// MCPReporter is a Harness whose output lists its MCP servers and their tools.
+type MCPReporter interface {
+	// ToollessMCP reads one line of output and returns the MCP servers it says are
+	// connected but offer no tools, or nil.
+	ToollessMCP(line []byte) []string
+}
+
+// ToollessMCP implements MCPReporter: the init event lists the servers with their
+// status and every tool, named mcp__<server>__<tool>.
+func (ClaudeCode) ToollessMCP(line []byte) []string {
+	if !bytes.Contains(line, []byte(`"mcp_servers"`)) {
+		return nil
+	}
+	var event struct {
+		Type    string   `json:"type"`
+		Subtype string   `json:"subtype"`
+		Tools   []string `json:"tools"`
+		Servers []struct {
+			Name   string `json:"name"`
+			Status string `json:"status"`
+		} `json:"mcp_servers"`
+	}
+	if json.Unmarshal(line, &event) != nil || event.Type != "system" ||
+		event.Subtype != initEvent {
+		return nil
+	}
+	var none []string
+	for _, srv := range event.Servers {
+		prefix := "mcp__" + srv.Name + "__"
+		if srv.Status == "connected" && !slices.ContainsFunc(event.Tools,
+			func(t string) bool { return strings.HasPrefix(t, prefix) }) {
+			none = append(none, srv.Name)
+		}
+	}
+	return none
 }
 
 // LimitFrom implements Harness. Claude Code's stream carries a `rate_limit_event`

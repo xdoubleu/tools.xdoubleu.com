@@ -19,6 +19,7 @@ type (
 	Execer           = vm.Execer
 	OSExecer         = vm.OSExecer
 	EgressConfig     = vm.EgressConfig
+	AuditRoutes      = vm.AuditRoutes
 	EgressProxy      = vm.EgressProxy
 	ProviderRoute    = vm.ProviderRoute
 	MCPServer        = vm.MCPServer
