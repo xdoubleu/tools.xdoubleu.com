@@ -10,10 +10,12 @@ import (
 var dist embed.FS
 
 // FS is the built board, rooted at its index.html.
-func FS() fs.FS {
-	sub, err := fs.Sub(dist, "dist")
+func FS() fs.FS { return rooted(dist, "dist") }
+
+func rooted(f fs.FS, dir string) fs.FS {
+	sub, err := fs.Sub(f, dir)
 	if err != nil {
-		panic(err) // "dist" is embedded above, so it always exists
+		panic(err) // dir is a constant path, so a bad one is a programming error
 	}
 	return sub
 }
