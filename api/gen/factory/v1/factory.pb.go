@@ -99,6 +99,9 @@ const (
 	WaitKind_WAIT_KIND_DEPLOY WaitKind = 2
 	// A person; only a human sets or lifts it.
 	WaitKind_WAIT_KIND_OWNER WaitKind = 3
+	// An open pull request a job opened; the factory parks the task on it until
+	// it merges. Not set by a move.
+	WaitKind_WAIT_KIND_PULL_REQUEST WaitKind = 4
 )
 
 // Enum value maps for WaitKind.
@@ -108,12 +111,14 @@ var (
 		1: "WAIT_KIND_TASKS",
 		2: "WAIT_KIND_DEPLOY",
 		3: "WAIT_KIND_OWNER",
+		4: "WAIT_KIND_PULL_REQUEST",
 	}
 	WaitKind_value = map[string]int32{
-		"WAIT_KIND_UNSPECIFIED": 0,
-		"WAIT_KIND_TASKS":       1,
-		"WAIT_KIND_DEPLOY":      2,
-		"WAIT_KIND_OWNER":       3,
+		"WAIT_KIND_UNSPECIFIED":  0,
+		"WAIT_KIND_TASKS":        1,
+		"WAIT_KIND_DEPLOY":       2,
+		"WAIT_KIND_OWNER":        3,
+		"WAIT_KIND_PULL_REQUEST": 4,
 	}
 )
 
@@ -4589,12 +4594,13 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"\x15TASK_STATUS_NEEDS_YOU\x10\x05\x12\x14\n" +
 	"\x10TASK_STATUS_DONE\x10\x06\x12\x17\n" +
 	"\x13TASK_STATUS_TESTING\x10\a\x12\x17\n" +
-	"\x13TASK_STATUS_WAITING\x10\b*e\n" +
+	"\x13TASK_STATUS_WAITING\x10\b*\x81\x01\n" +
 	"\bWaitKind\x12\x19\n" +
 	"\x15WAIT_KIND_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fWAIT_KIND_TASKS\x10\x01\x12\x14\n" +
 	"\x10WAIT_KIND_DEPLOY\x10\x02\x12\x13\n" +
-	"\x0fWAIT_KIND_OWNER\x10\x03*o\n" +
+	"\x0fWAIT_KIND_OWNER\x10\x03\x12\x1a\n" +
+	"\x16WAIT_KIND_PULL_REQUEST\x10\x04*o\n" +
 	"\fTaskPriority\x12\x1d\n" +
 	"\x19TASK_PRIORITY_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10TASK_PRIORITY_P0\x10\x01\x12\x14\n" +

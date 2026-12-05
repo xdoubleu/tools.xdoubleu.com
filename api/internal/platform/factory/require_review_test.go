@@ -8,11 +8,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// setRequireReview flips the seeded repo's review requirement and puts it back.
-func setRequireReview(t *testing.T, on bool) {
+// setRequireReview turns on the seeded repo's review requirement and puts it
+// back.
+func setRequireReview(t *testing.T) {
 	t.Helper()
 	_, err := testDB.Exec(context.Background(),
-		`UPDATE factory.repos SET require_review = $1 WHERE id = $2`, on, seededRepoID(t))
+		`UPDATE factory.repos SET require_review = true WHERE id = $1`, seededRepoID(t))
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		_, cleanErr := testDB.Exec(context.Background(),
@@ -22,7 +23,7 @@ func setRequireReview(t *testing.T, on bool) {
 }
 
 func TestClaimCarriesTheReposReviewRequirement(t *testing.T) {
-	setRequireReview(t, true)
+	setRequireReview(t)
 	env := browserJobEnv(t)
 	task := env.newTask(t, "Needs a review")
 
