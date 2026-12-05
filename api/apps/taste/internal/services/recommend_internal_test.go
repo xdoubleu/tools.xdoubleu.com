@@ -132,6 +132,14 @@ func (r *recStore) SetAccepted(
 	return &models.Recommendation{ID: id, Accepted: true}, nil
 }
 
+func (r *recStore) SetSeen(
+	_ context.Context, _, id string, _ time.Time,
+) (*models.Recommendation, error) {
+	r.calls = append(r.calls, "seen "+id)
+	//nolint:exhaustruct // what was set
+	return &models.Recommendation{ID: id, Feedback: models.FeedbackSeen}, nil
+}
+
 func (r *recStore) HitRates(context.Context, string) ([]models.HitRate, error) {
 	return r.rates, r.listErr
 }
@@ -581,7 +589,7 @@ func TestRecommend_NoCatalogsNoCall(t *testing.T) {
 	store := emptyStore(nil)
 	none := Catalogs{
 		Books: nil, Movies: nil, Games: nil, Podcasts: nil, Feeds: nil,
-		WantBook: nil, WantTitle: nil,
+		WantBook: nil, WantTitle: nil, SeenBook: nil, SeenTitle: nil,
 	}
 	require.NoError(t, recService(llm, none, store, oneBook, nil).
 		Generate(context.Background(), "u", all))
@@ -853,6 +861,60 @@ func TestRecommend_Accept(t *testing.T) {
 	//nolint:exhaustruct // what Accept reads
 	_, err := s.Accept(context.Background(), "u",
 		models.Recommendation{ID: "x", Domain: "books", CatalogRef: "hardcover:1"})
+	assert.ErrorContains(t, err, "hardcover down")
+}
+
+func TestRecommend_MarkSeen(t *testing.T) {
+	var marked []string
+	mark := func(name string, err error) Marker {
+		return func(_ context.Context, userID, ref string, seen consumption.Seen) error {
+			marked = append(marked, fmt.Sprintf("%s %s %s %d %t",
+				name, userID, ref, seen.Rating, seen.UnknownDate))
+			return err
+		}
+	}
+	cats := catalogs()
+	cats.SeenBook = mark("book", nil)
+	cats.SeenTitle = mark("title", nil)
+	store := emptyStore(nil)
+	s := recService(script(nil), cats, store, oneBook, nil)
+	ctx := context.Background()
+	//nolint:exhaustruct // what MarkSeen reads
+	seen := func(domain, ref string, rating int) (*models.Recommendation, error) {
+		return s.MarkSeen(ctx, "u",
+			models.Recommendation{ID: domain, Domain: domain, CatalogRef: ref},
+			consumption.Seen{Rating: rating, UnknownDate: domain == "series"})
+	}
+
+	rec, err := seen("books", "hardcover:978", 4)
+	require.NoError(t, err)
+	assert.Equal(t, models.FeedbackSeen, rec.Feedback)
+	_, err = seen("movies", "movie:1", 0)
+	require.NoError(t, err)
+	_, err = seen("series", "series:2", 5)
+	require.NoError(t, err)
+	assert.Equal(t, []string{
+		"book u hardcover:978 4 false", "title u movie:1 0 false", "title u series:2 5 true",
+	}, marked)
+	assert.Equal(t, []string{"seen books", "seen movies", "seen series"}, store.calls)
+
+	for _, tc := range []struct {
+		domain, ref string
+		rating      int
+	}{
+		{"games", "620", 3},
+		{"books", "", 3},
+		{"books", "hardcover:1", 6},
+		{"books", "hardcover:1", -1},
+	} {
+		_, err = seen(tc.domain, tc.ref, tc.rating)
+		assert.Error(t, err, "%+v", tc)
+	}
+	assert.Len(t, store.calls, 3, "a refused pick isn't marked")
+
+	cats.SeenBook = mark("book", errors.New("hardcover down"))
+	s = recService(script(nil), cats, emptyStore(nil), oneBook, nil)
+	_, err = seen("books", "hardcover:1", 3)
 	assert.ErrorContains(t, err, "hardcover down")
 }
 

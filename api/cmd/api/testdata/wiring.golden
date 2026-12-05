@@ -342,6 +342,7 @@ POST /taste.v1.TasteService/ListBacklogVerdicts: 401, 403
 POST /taste.v1.TasteService/ListEvents: 401, 403
 POST /taste.v1.TasteService/ListFavouriteShows: 401, 403
 POST /taste.v1.TasteService/ListRecommendations: 401, 403
+POST /taste.v1.TasteService/MarkRecommendationSeen: 401, 403
 POST /taste.v1.TasteService/RefreshProfile: 401, 403
 POST /taste.v1.TasteService/RefreshRecommendations: 401, 403
 POST /taste.v1.TasteService/RemoveFavouriteShow: 401, 403
