@@ -55,6 +55,9 @@ func (s *JobService) settleLost(
 	job *models.Job,
 	body string,
 ) error {
+	if job.CreatedBy == retroAuthor {
+		return nil
+	}
 	task, err := s.tasks.Get(ctx, job.TaskID)
 	if err != nil {
 		return err

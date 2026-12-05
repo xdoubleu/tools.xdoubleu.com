@@ -501,7 +501,14 @@ func (s *JobService) pollPullRequest(ctx context.Context, job *models.Job) error
 			return err
 		}
 	}
-	return s.jobs.SetPullRequestStatus(ctx, job.ID, status.State, status.CI, status.Review)
+	if status.State == StateOpen {
+		err = s.resumeParked(ctx, job, repo, status)
+	}
+	if err == nil {
+		err = s.jobs.SetPullRequestStatus(
+			ctx, job.ID, status.State, status.CI, status.Review)
+	}
+	return err
 }
 
 // pullRequestEnded moves the job's task, but only if it still waits on the pull
@@ -544,6 +551,9 @@ func (s *JobService) pullRequestEnded(
 		return err
 	}
 	_, err = s.tasks.AddComment(ctx, job.TaskID, systemAuthor, body+job.PRURL+suffix)
+	if err == nil && status.State == StateMerged {
+		err = s.queueRetro(ctx, job)
+	}
 	return err
 }
 

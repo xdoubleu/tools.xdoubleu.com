@@ -493,6 +493,10 @@ func (s *JobService) Complete(
 		s.endRoutine(ctx, job, succeeded, outcome)
 		return job, nil
 	}
+	if job.CreatedBy == retroAuthor {
+		s.settleRetro(ctx, job, outcome)
+		return job, nil
+	}
 	if err = s.settleCompletedTask(
 		ctx, job, runnerID, succeeded, status, outcome, note, prURL, limited, envFault,
 	); err != nil {

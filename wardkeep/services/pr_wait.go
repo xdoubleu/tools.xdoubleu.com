@@ -40,12 +40,18 @@ func (s *JobService) parkOnPullRequest(
 	if err != nil {
 		return err
 	}
-	parkedAt := s.now().UTC()
+	jobs, err := s.jobs.ByTask(ctx, job.TaskID)
+	if err != nil {
+		return err
+	}
+	// Resumes and the first park carry over, so the bounds count the whole task.
+	resumes := repairJobs(jobs)
+	parkedAt := firstParkedAt(jobs, job.PRURL, s.now()).UTC()
 	kind, id, _ := strings.Cut(prWaitAuthor, ":")
 	return s.tasks.SetWait(ctx, job.TaskID, models.WaitParams{
 		Kind: models.WaitPullRequest, TaskNumbers: nil, Text: prWaitText(job.PRURL),
 		ReviewAt: nil, PRURL: job.PRURL, Branch: job.Branch, HeadSHA: "",
-		ResumeCount: 0, ParkedAt: &parkedAt,
+		ResumeCount: resumes, ParkedAt: &parkedAt,
 	}, models.Actor{
 		Kind: models.ActorKind(kind), ID: id, Browser: false, Admin: false, Via: "",
 	})
