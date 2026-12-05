@@ -95,6 +95,14 @@ describe('sections', () => {
         { label: 'Backlog', href: '/movies' },
         { label: 'Stats', href: '/movies/stats' }
       ],
+      taste: [
+        { label: 'Picks', href: '/taste' },
+        { label: 'Profile', href: '/taste/profile' },
+        { label: 'Stats', href: '/taste/stats' },
+        { label: 'Shows', href: '/taste/shows' },
+        { label: 'History', href: '/taste/history' },
+        { label: 'Backlog', href: '/taste/backlog' }
+      ],
       todos: [
         { label: 'Inbox', href: '/todos' },
         { label: 'Today', href: '/todos/today' },
@@ -128,63 +136,21 @@ describe('appForPath', () => {
   })
 })
 
-describe('defaultPins with usage', () => {
-  const user = {
-    role: 'user',
-    appAccess: ['books', 'feeds', 'mealplans', 'recipes', 'trains']
-  }
-
-  it('puts the most opened apps first, then the fixed favourites', () => {
-    expect(ids(defaultPins({ ...user, suggestedPins: ['recipes', 'trains'] }))).toEqual([
-      'recipes',
-      'trains',
-      'books'
-    ])
-  })
-
-  it('takes the top three when there are that many', () => {
-    const pins = ['mealplans', 'recipes', 'trains', 'books']
-    expect(ids(defaultPins({ ...user, suggestedPins: pins }))).toEqual([
-      'mealplans',
-      'recipes',
-      'trains'
-    ])
-  })
-
-  it('skips suggestions the user can not pin or open, and duplicates', () => {
-    const pins = ['settings', 'factory', 'movies', 'recipes', 'recipes']
-    expect(ids(defaultPins({ ...user, suggestedPins: pins }))).toEqual([
-      'recipes',
-      'books',
-      'feeds'
-    ])
-  })
-
-  it('falls back to the fixed order without history', () => {
-    expect(ids(defaultPins({ ...user, suggestedPins: [] }))).toEqual([
-      'books',
-      'feeds',
-      'mealplans'
-    ])
-  })
-})
-
 describe('defaultPins', () => {
   it('prefers books, feeds and meal plans, in that order', () => {
     const user = { role: 'user', appAccess: ['mealplans', 'trains', 'feeds', 'books'] }
     expect(ids(defaultPins(user))).toEqual(['books', 'feeds', 'mealplans'])
   })
 
-  it('fills the rest from other apps the user can open, never account or admin apps', () => {
+  it('uses only the fixed favourites the user can open', () => {
     expect(
       ids(defaultPins({ role: 'user', appAccess: ['books', 'trains', 'movies', 'taste'] }))
-    ).toEqual(['books', 'movies', 'taste'])
+    ).toEqual(['books'])
     expect(ids(defaultPins({ role: 'user', appAccess: [] }))).toEqual([])
   })
 
-  it('caps at three for an admin', () => {
-    expect(defaultPins({ role: 'admin' })).toHaveLength(3)
-    expect(defaultPins({ role: 'admin' }).every((a) => !a.adminOnly)).toBe(true)
+  it('gives an admin the same fixed favourites', () => {
+    expect(ids(defaultPins({ role: 'admin' }))).toEqual(['books', 'feeds', 'mealplans'])
   })
 })
 
@@ -212,24 +178,24 @@ describe('resolvePins', () => {
     expect(ids(resolvePins({ ...books, tabPins: [], tabPinsCustomised: true }))).toEqual([])
   })
 
-  it('replaces a pin the user lost access to with the next default', () => {
+  it('drops a pin the user lost access to without filling the gap', () => {
     const user = {
       role: 'user',
       appAccess: ['books', 'feeds'],
       tabPins: ['movies', 'books'],
       tabPinsCustomised: true
     }
-    expect(ids(resolvePins(user))).toEqual(['books', 'feeds'])
+    expect(ids(resolvePins(user))).toEqual(['books'])
   })
 
-  it('ignores duplicates and never fills past the saved count', () => {
+  it('ignores duplicates and unknown ids', () => {
     const user = { ...books, tabPins: ['books', 'books', 'ghost'], tabPinsCustomised: true }
-    expect(ids(resolvePins(user))).toEqual(['books', 'feeds'])
+    expect(ids(resolvePins(user))).toEqual(['books'])
   })
 
   it('never pins the account entries', () => {
     const user = { ...books, tabPins: ['settings'], tabPinsCustomised: true }
-    expect(ids(resolvePins(user))).toEqual(['books'])
+    expect(ids(resolvePins(user))).toEqual([])
   })
 
   it('lets an admin pin an admin app', () => {

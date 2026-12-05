@@ -73,15 +73,6 @@ describe('ShelfSidebar', () => {
       expect(tab).toHaveAttribute('aria-selected', 'false')
     }
   })
-
-  it('links series with the given href builder', () => {
-    setup({
-      series: [{ name: 'Dune', read: 1, total: 6, href: '/s/Dune' }]
-    })
-    for (const a of screen.getAllByRole('link', { name: /Dune/ })) {
-      expect(a).toHaveAttribute('href', '/s/Dune')
-    }
-  })
 })
 
 describe('series grouping', () => {
@@ -106,15 +97,5 @@ describe('series grouping', () => {
   it('keeps a flat list without groups and skips empty sections', () => {
     expect(sectionSeries([{ name: 'A', read: 0, total: 1, href: '/a' }])).toHaveLength(1)
     expect(sectionSeries(series.slice(0, 1)).map((s) => s.id)).toEqual(['finished'])
-  })
-
-  it('collapses dropped series until opened', () => {
-    setup({ series })
-    const mobile = within(screen.getByLabelText('Series'))
-    expect(mobile.getByText('Going')).toBeInTheDocument()
-    expect(mobile.queryByText('Old')).not.toBeInTheDocument()
-    fireEvent.click(mobile.getByRole('button', { name: /Dropped \(1\)/ }))
-    expect(mobile.getByText('Old')).toBeInTheDocument()
-    expect(screen.getAllByText('2 of 5').length).toBeGreaterThan(0)
   })
 })

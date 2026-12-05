@@ -3,19 +3,21 @@ import type { Recommendation } from '@/lib/gen/taste/v1/taste_pb'
 import { usePickActions } from '@/hooks/useTaste'
 import { FEEDBACK } from '@/lib/taste/format'
 import { Badge } from '@/components/ui/badge'
+import SeenDialog from '@/components/taste/SeenDialog'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field-error'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { ToggleIconButton } from '@/components/ui/toggle-icon-button'
 
-/** Feedback, save and add-to-backlog controls for one pick. */
+/** Feedback, save, add-to-backlog and already-seen controls for one pick. */
 export default function PickActions({ pick }: { pick: Recommendation }) {
   const actions = usePickActions()
   // One action at a time, so the error shown is that action's.
   const [busy, setBusy] = useState(false)
   const [accepting, setAccepting] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [asking, setAsking] = useState(false)
 
   const run = async (call: () => Promise<void>, isAccept = false) => {
     if (busy) return
@@ -81,7 +83,32 @@ export default function PickActions({ pick }: { pick: Recommendation }) {
             </Button>
           )
         )}
+        {pick.canMarkSeen && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="min-h-11"
+            disabled={busy}
+            onClick={() => setAsking(true)}
+          >
+            {pick.domain === 'books' ? 'Already read' : 'Already seen'}
+          </Button>
+        )}
       </div>
+      {pick.canMarkSeen && (
+        <SeenDialog
+          open={asking}
+          onOpenChange={setAsking}
+          pick={pick}
+          pending={busy}
+          onConfirm={(rating, unknownDate) =>
+            void run(async () => {
+              await actions.markSeen(pick.id, rating, unknownDate)
+              setAsking(false)
+            })
+          }
+        />
+      )}
       {failed && <FieldError>That didn&apos;t save. Try again.</FieldError>}
     </div>
   )

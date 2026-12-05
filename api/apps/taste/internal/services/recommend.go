@@ -36,6 +36,7 @@ const (
 	// nichePenalty is taken off the score of a pick with a small following.
 	nichePenalty = 15
 	maxScore     = 100
+	maxRating    = 5
 )
 
 // A pick's reach as the generator judged it.
@@ -76,6 +77,9 @@ type (
 	SiteFinder func(
 		ctx context.Context, userID, title, url string,
 	) (*consumption.CatalogMatch, error)
+	// Marker logs an item, by the catalog ref its finder returned, as done in
+	// the owning app for userID.
+	Marker func(ctx context.Context, userID, ref string, seen consumption.Seen) error
 	// Wanter adds an item, by the catalog ref its finder returned, to userID's
 	// backlog in the owning app.
 	Wanter func(ctx context.Context, userID, ref string) error
@@ -93,6 +97,9 @@ type Catalogs struct {
 	WantBook Wanter
 	// WantTitle takes movies and series.
 	WantTitle Wanter
+	// SeenBook logs a book as read; SeenTitle a movie or series as watched.
+	SeenBook  Marker
+	SeenTitle Marker
 }
 
 // AppOf is the app a domain's items live in.
@@ -142,6 +149,11 @@ type recommendationStore interface {
 		saved bool,
 	) (*models.Recommendation, error)
 	SetAccepted(ctx context.Context, userID, id string) (*models.Recommendation, error)
+	SetSeen(
+		ctx context.Context,
+		userID, id string,
+		at time.Time,
+	) (*models.Recommendation, error)
 	HitRates(ctx context.Context, userID string) ([]models.HitRate, error)
 	Replace(
 		ctx context.Context,
@@ -310,6 +322,40 @@ func (s *RecommendService) Accept(
 	return s.recs.SetAccepted(ctx, userID, rec.ID)
 }
 
+// ErrCannotMarkSeen means the pick's app can't log it as done.
+var ErrCannotMarkSeen = errors.New("this pick can't be logged as done")
+
+// MarkSeen logs rec as done in its app with seen, then takes it off the open
+// picks; the app's own log is what the profile learns the rating from.
+func (s *RecommendService) MarkSeen(
+	ctx context.Context,
+	userID string,
+	rec models.Recommendation,
+	seen consumption.Seen,
+) (*models.Recommendation, error) {
+	if seen.Rating < 0 || seen.Rating > maxRating {
+		return nil, app.NewBadRequestError("rating must be 0 to 5")
+	}
+	mark := s.marker(consumption.Domain(rec.Domain))
+	if mark == nil || !rec.CanMarkSeen() {
+		return nil, app.NewBadRequestError(ErrCannotMarkSeen.Error())
+	}
+	if err := mark(ctx, userID, rec.CatalogRef, seen); err != nil {
+		return nil, err
+	}
+	return s.recs.SetSeen(ctx, userID, rec.ID, s.now())
+}
+
+func (s *RecommendService) marker(d consumption.Domain) Marker {
+	switch d { //nolint:exhaustive // other domains aren't logged by hand
+	case consumption.DomainBooks:
+		return s.catalogs.SeenBook
+	case consumption.DomainMovies, consumption.DomainSeries:
+		return s.catalogs.SeenTitle
+	}
+	return nil
+}
+
 func (s *RecommendService) wanter(d consumption.Domain) Wanter {
 	switch d { //nolint:exhaustive // other domains have no backlog
 	case consumption.DomainBooks:
@@ -384,7 +430,7 @@ func (s *RecommendService) generate(
 ) ([]models.Recommendation, error) {
 	events, err := s.log.Events(ctx, userID, include)
 	if err != nil {
-		return nil, failure{note: "Your history couldn't be read.", err: err}
+		return nil, failure{note: noteHistoryUnreadable, err: err}
 	}
 	if len(events) == 0 {
 		return nil, nil

@@ -87,14 +87,17 @@ func newJobRunner(
 		HarnessFor:    a.harness,
 		ClaudeToken:   storedSecret(a.secrets, runner.SecretClaude),
 		OpenRouterKey: storedSecret(a.secrets, runner.SecretOpenRouter),
+		PentestSecret: a.secrets.GetSecret,
 		AuthorEmail:   cfg.BotEmail,
 		MCP:           deviceMCP,
+		Credentials:   deviceCredentials,
 		Sessions:      runner.NewSessionAPI,
 		OnLimit:       a.onLimit,
 		Proxy: func(
 			job *runner.ClaimedJob, servers []runner.MCPServer,
+			creds []runner.CredentialRoute,
 		) (runner.ProxyListener, error) {
-			return newJobProxy(cfg, job, a.secrets, servers, log)
+			return newJobProxy(cfg, job, a.secrets, servers, creds, log)
 		},
 		Activity:     a.activity,
 		DataDir:      dataDir,
@@ -239,4 +242,12 @@ func deviceMCP() ([]runner.MCPServer, []string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), mcpCheckTimeout)
 	defer cancel()
 	return session.JobMCPServers(ctx)
+}
+
+// deviceCredentials is the credential routes a routine gets: the signed-in ones
+// marked for jobs, and the names of those it must run without.
+func deviceCredentials() ([]runner.CredentialRoute, []string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), mcpCheckTimeout)
+	defer cancel()
+	return session.JobCredentials(ctx)
 }

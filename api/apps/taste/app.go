@@ -53,6 +53,7 @@ type Taste struct {
 	services *services.Services
 	jobQueue *jobqueue.JobQueue
 	genJob   jobs.GenerateProfilesJob
+	backJob  jobs.RefreshBacklogJob
 }
 
 // New builds the app over sources, which must already be constructed
@@ -138,6 +139,14 @@ func NewInner(
 	)
 	svc.Reads = services.NewReadService(log, svc.Picks)
 	svc.Backlog = services.NewBacklogService(backlogSources(sources), familyRepo)
+	svc.Triage = services.NewTriageService(
+		log, profiles, repositories.NewBacklogVerdictsRepository(db), llm,
+		cfg.TasteGeneratorModel,
+	)
+	svc.Profiles.WithFeedback(svc.Triage)
+	svc.BacklogRefresh = services.NewBacklogRefreshService(
+		svc.Backlog, svc.Triage, cfg.OpenRouterAPIKey != "",
+	)
 	svc.Scope = services.NewScopeService(familyRepo, mcpAccess{})
 
 	const amountOfWorkers = 1
@@ -145,6 +154,9 @@ func NewInner(
 	a.jobQueue = jobqueue.NewJobQueue(a.Ctx, logger, amountOfWorkers, jobQueueSize, db)
 	a.genJob = jobs.NewGenerateProfilesJob(
 		authService, svc.Profiles, svc.Picks, svc.Notify, a.GetName(),
+	).WithShared(sharedSubjects(sources))
+	a.backJob = jobs.NewRefreshBacklogJob(
+		authService, svc.BacklogRefresh, a.GetName(),
 	).WithShared(sharedSubjects(sources))
 	return a
 }
@@ -174,7 +186,10 @@ func (a *Taste) ApplyMigrations(ctx context.Context, db *pgxpool.Pool) error {
 
 func (a *Taste) Start() error {
 	noop := func(_ string, _ bool, _ *time.Time) {}
-	return a.jobQueue.AddJob(observability.NewTrackedJob(a.genJob, a.db), noop)
+	return errors.Join(
+		a.jobQueue.AddJob(observability.NewTrackedJob(a.genJob, a.db), noop),
+		a.jobQueue.AddJob(observability.NewTrackedJob(a.backJob, a.db), noop),
+	)
 }
 
 // GenerateProfilesNow runs the profile job once, outside its schedule.

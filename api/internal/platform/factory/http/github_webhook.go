@@ -10,7 +10,7 @@ import (
 	"net/http"
 	"strings"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/services"
+	"tools.xdoubleu.com/wardkeep/services"
 )
 
 // webhookMaxBody caps a delivery; the fields read here sit in a pull request

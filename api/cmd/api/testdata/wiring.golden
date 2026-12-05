@@ -57,7 +57,6 @@ POST /auth.v1.AuthService/PasskeyRegisterBegin: 415, 415
 POST /auth.v1.AuthService/PasskeyRegisterFinish: 415, 415
 POST /auth.v1.AuthService/PasskeySignInBegin: 415, 415
 POST /auth.v1.AuthService/PasskeySignInFinish: 415, 415
-POST /auth.v1.AuthService/RecordAppOpen: 415, 415
 POST /auth.v1.AuthService/RedeemPasskeyRecovery: 415, 415
 POST /auth.v1.AuthService/RedeemSignUp: 415, 415
 POST /auth.v1.AuthService/RegenerateRecoveryCodes: 415, 415
@@ -338,9 +337,12 @@ POST /taste.v1.TasteService/AcceptRecommendation: 401, 403
 POST /taste.v1.TasteService/AddFavouriteShow: 401, 403
 POST /taste.v1.TasteService/GetProfile: 401, 403
 POST /taste.v1.TasteService/GetStats: 401, 403
+POST /taste.v1.TasteService/KeepBacklogItem: 401, 403
+POST /taste.v1.TasteService/ListBacklogVerdicts: 401, 403
 POST /taste.v1.TasteService/ListEvents: 401, 403
 POST /taste.v1.TasteService/ListFavouriteShows: 401, 403
 POST /taste.v1.TasteService/ListRecommendations: 401, 403
+POST /taste.v1.TasteService/MarkRecommendationSeen: 401, 403
 POST /taste.v1.TasteService/RefreshProfile: 401, 403
 POST /taste.v1.TasteService/RefreshRecommendations: 401, 403
 POST /taste.v1.TasteService/RemoveFavouriteShow: 401, 403
@@ -395,7 +397,6 @@ books_list_kobo_store_books
 books_list_resync_proposals
 books_search_external
 books_search_library
-dismiss_security_alert
 feeds_get_filter_rule_suggestions
 feeds_get_item
 feeds_list_feeds
@@ -408,21 +409,15 @@ games_get_steam_distribution
 games_get_steam_game
 games_get_wishlist
 get_database_stats
-get_failing_pull_requests
 get_grafana_alerts
 get_job_stats
 get_logs
 get_notification_settings
 get_oauth_connections
 get_project_issues_by_status
-get_security_alerts
-get_sentry_issue_event
-get_sentry_issues
 get_slow_transactions
 get_storage_stats
 get_usage_stats
-get_workflow_run_logs
-get_workflow_runs
 learningpaths_create_path
 learningpaths_get_path
 learningpaths_get_progress
@@ -447,7 +442,6 @@ recipes_fetch_video
 recipes_get_recipe
 recipes_list_recipes
 recipes_update_recipe
-resolve_sentry_issue
 shoppinglist_get_custom_list
 shoppinglist_get_meal_plan_export_items
 shoppinglist_get_plan_ingredient_groups
@@ -460,6 +454,7 @@ shoppinglist_list_stores
 taste_add_favourite_show
 taste_get_profile
 taste_get_stats
+taste_list_backlog_verdicts
 taste_list_events
 taste_list_favourite_shows
 taste_list_recommendations

@@ -61,6 +61,8 @@ type BookService struct {
 	coverFetcher CoverFetcher
 	coverWarms   singleflight.Group
 	seriesCache  *seriesCache
+	// seriesBackfill is nil in tests that build a BookService directly.
+	seriesBackfill SeriesBackfillStore
 	// physical follows digital positions on a physical copy; nil in tests
 	// that build a BookService directly.
 	physical *positions.PhysicalService
@@ -101,7 +103,7 @@ func (s *BookService) SearchExternal(
 		return nil
 	}
 	proposals, _ := s.searchProviders(
-		ctx, s.logger, query, buildSearchQuery(query, nil), nil,
+		ctx, s.logger, query, buildSearchQueries(query, nil), nil,
 		topCandidates(externalSearchMaxCandidates), nil,
 	)
 	return proposals
@@ -584,6 +586,11 @@ func (s *BookService) ImportFromCSV(
 	for i, e := range entries {
 		bookList[i] = e.Book
 		bookList[i].Authors = authorname.NormalizeAll(e.Book.Authors)
+		title, hint := splitSeriesTitle(e.Book.Title)
+		bookList[i].Title = title
+		if bookList[i].Series == nil {
+			bookList[i].Series = hint
+		}
 		ubList[i] = e.UserBook
 		ubList[i].UserID = userID
 	}
@@ -664,6 +671,7 @@ func (s *BookService) enrichByISBN(
 			ext.CoverURL = fillStrIfEmpty(ext.CoverURL, detail.CoverURL)
 			if ext.SeriesName == "" {
 				ext.setSeries(hcSeries(detail.Series))
+				ext.setSeriesAlts(detail.SeriesAlts)
 			}
 		}
 	}
@@ -697,6 +705,7 @@ func fillIntIfZero(cur int, src *int) int {
 }
 
 func externalToBook(ext SourceProposal) models.Book {
+	title, hint := splitSeriesTitle(ext.Title)
 	var coverURL *string
 	if ext.CoverURL != "" {
 		coverURL = &ext.CoverURL
@@ -722,14 +731,14 @@ func externalToBook(ext SourceProposal) models.Book {
 	}
 
 	return models.Book{ //nolint:exhaustruct //optional fields
-		Title:          ext.Title,
+		Title:          title,
 		Authors:        authorname.NormalizeAll(ext.Authors),
 		ISBN13:         isbn13,
 		CoverURL:       coverURL,
 		Description:    description,
 		PageCount:      pageCount,
 		MetadataSource: metadataSource,
-		Series:         ext.series(),
+		Series:         chooseSeries(ext, hint),
 	}
 }
 

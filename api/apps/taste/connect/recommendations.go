@@ -5,6 +5,7 @@ import (
 
 	"connectrpc.com/connect/v2"
 
+	"tools.xdoubleu.com/apps/internal/consumption"
 	"tools.xdoubleu.com/apps/taste/internal/jobs"
 	"tools.xdoubleu.com/apps/taste/internal/models"
 	"tools.xdoubleu.com/apps/taste/internal/protomap"
@@ -131,6 +132,26 @@ func (h *Handler) AcceptRecommendation(
 		return nil, mapError(err)
 	}
 	return &tastev1.AcceptRecommendationResponse{
+		Recommendation: protomap.Recommendation(*rec),
+	}, nil
+}
+
+func (h *Handler) MarkRecommendationSeen(
+	ctx context.Context,
+	req *tastev1.MarkRecommendationSeenRequest,
+) (*tastev1.MarkRecommendationSeenResponse, error) {
+	uid, rec, err := h.ownPick(ctx, req.Shared, req.Id)
+	if err != nil {
+		return nil, err
+	}
+	rec, err = h.svc.Picks.MarkSeen(ctx, uid, *rec, consumption.Seen{
+		Rating:      int(req.Rating),
+		UnknownDate: req.UnknownDate,
+	})
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &tastev1.MarkRecommendationSeenResponse{
 		Recommendation: protomap.Recommendation(*rec),
 	}, nil
 }

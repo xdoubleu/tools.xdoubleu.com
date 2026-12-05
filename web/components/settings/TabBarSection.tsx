@@ -108,7 +108,7 @@ export function TabBarSection() {
           disabled={saving}
           onClick={() => save(defaultPins(data).map((a) => a.id))}
         >
-          Reset to most used
+          Reset to default
         </Button>
       )}
     </SettingsSection>

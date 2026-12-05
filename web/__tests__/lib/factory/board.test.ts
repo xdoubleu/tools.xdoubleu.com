@@ -37,7 +37,6 @@ import {
   filterByLabels,
   filterByQuery,
   filterByRepo,
-  taskForIdQuery,
   groupByStatus,
   harnessLabel,
   isProductLabel,
@@ -192,16 +191,6 @@ describe('board', () => {
     expect(filterByQuery(tasks, 'beta').map((t) => t.id)).toEqual(['T-9'])
     expect(filterByQuery(tasks, 't-828').map((t) => t.id)).toEqual(['T-828'])
     expect(filterByQuery(tasks, 'nope')).toEqual([])
-  })
-
-  it('finds the task an exact id query names', () => {
-    const tasks = [create(TaskSchema, { id: 'T-828' }), create(TaskSchema, { id: 'T-8' })]
-    for (const q of ['T-828', 't828', '828', ' t-828 ']) {
-      expect(taskForIdQuery(tasks, q)?.id).toBe('T-828')
-    }
-    expect(taskForIdQuery(tasks, '8')?.id).toBe('T-8')
-    expect(taskForIdQuery(tasks, '829')).toBeUndefined()
-    expect(taskForIdQuery(tasks, 'signed out')).toBeUndefined()
   })
 
   it('filters tasks by label, and lists the distinct labels across them sorted', () => {

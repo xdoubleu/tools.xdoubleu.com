@@ -60,3 +60,57 @@ func (repo *BooksRepository) ListUserBooksInSeries(
 	`
 	return repo.queryUserBooks(ctx, query, userID, name)
 }
+
+// ListBooksForSeriesBackfill returns up to limit books with an ISBN, no series
+// and no earlier Hardcover lookup, oldest first.
+func (repo *BooksRepository) ListBooksForSeriesBackfill(
+	ctx context.Context,
+	limit int,
+) ([]models.Book, error) {
+	query := `
+		SELECT id, isbn13
+		FROM books.books
+		WHERE series_name IS NULL
+		  AND series_checked_at IS NULL
+		  AND isbn13 IS NOT NULL AND isbn13 <> ''
+		ORDER BY created_at
+		LIMIT $1
+	`
+	rows, err := repo.db.Query(ctx, query, limit)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	defer rows.Close()
+
+	var books []models.Book
+	for rows.Next() {
+		var book models.Book
+		if err = rows.Scan(&book.ID, &book.ISBN13); err != nil {
+			return nil, postgres.PgxErrorToHTTPError(err)
+		}
+		books = append(books, book)
+	}
+	return books, postgres.PgxErrorToHTTPError(rows.Err())
+}
+
+// MarkSeriesChecked records that Hardcover was asked about the book's series.
+func (repo *BooksRepository) MarkSeriesChecked(
+	ctx context.Context,
+	bookID uuid.UUID,
+) error {
+	_, err := repo.db.Exec(ctx,
+		`UPDATE books.books SET series_checked_at = now() WHERE id = $1`, bookID)
+	return postgres.PgxErrorToHTTPError(err)
+}
+
+// SetBookTitle overwrites a book's title.
+func (repo *BooksRepository) SetBookTitle(
+	ctx context.Context,
+	bookID uuid.UUID,
+	title string,
+) error {
+	_, err := repo.db.Exec(ctx,
+		`UPDATE books.books SET title = $2, updated_at = now() WHERE id = $1`,
+		bookID, title)
+	return postgres.PgxErrorToHTTPError(err)
+}

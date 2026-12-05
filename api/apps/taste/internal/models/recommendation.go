@@ -23,6 +23,9 @@ const (
 	FeedbackMiss          = "miss"
 	FeedbackNotInterested = "not_interested"
 	FeedbackKnown         = "known"
+	// FeedbackSeen is set by logging the pick as done in its app, never by
+	// the user's own feedback.
+	FeedbackSeen = "seen"
 )
 
 // IsFeedback reports whether f is a known feedback value, including none.
@@ -70,6 +73,12 @@ func HasBacklog(domain string) bool {
 		return true
 	}
 	return false
+}
+
+// CanMarkSeen reports whether r can be logged as done in its app: books,
+// movies and series, not games, which sync from Steam.
+func (r Recommendation) CanMarkSeen() bool {
+	return r.CanAccept()
 }
 
 // CanAccept reports whether accepting r adds it to its app's backlog, rather

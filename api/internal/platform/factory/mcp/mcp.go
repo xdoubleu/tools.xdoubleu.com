@@ -16,10 +16,10 @@ import (
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	sharedmodels "tools.xdoubleu.com/internal/models"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
-	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 	"tools.xdoubleu.com/internal/platform/factory/present"
 	"tools.xdoubleu.com/internal/platform/mcptools"
+	"tools.xdoubleu.com/wardkeep/models"
+	"tools.xdoubleu.com/wardkeep/services"
 )
 
 // mcpAppName is the app whose grant the factory_ tools need.
@@ -168,7 +168,9 @@ func Register(srv *mcp.Server, svc *services.Services, chats ChatPublisher) {
 	mcptools.AddAgentWriteTool(srv, mcpAppName, "factory_create_task",
 		"Create a task for a repo in the status given (backlog or ready). Without "+
 			"one it starts in Backlog, except a task labelled bug, factory-retro or "+
-			"routine-found, which starts in Ready.", t.createTask)
+			"routine-found, which starts in Ready. A task job's task is filed in Backlog "+
+			"with the labels given; a title starting \"Sandbox:\" files a sandbox "+
+			"report instead.", t.createTask)
 	mcptools.AddAgentWriteTool(srv, mcpAppName, "factory_comment_task",
 		"Add a comment to a task, as this agent.", t.commentTask)
 	mcptools.AddAgentWriteTool(srv, mcpAppName, "factory_move_task",

@@ -14,18 +14,17 @@ import (
 // job's account holds it.
 const ObservabilityGrant = "observability"
 
-// agentObservabilityTools are the observability tools a grant opens: the read
-// tools and resolve_sentry_issue. dismiss_security_alert stays admin-only.
+// agentObservabilityTools are the observability tools a grant opens: the
+// tools-apps-native reads (its own data, Prometheus metrics, and its own
+// cross-source correlation). Vendor wrappers (Sentry, GitHub) are reached
+// through wardcase (adr-0063).
 //
 //nolint:gochecknoglobals // read-only allowlist
 var agentObservabilityTools = []string{
-	"get_database_stats", "get_failing_pull_requests", "get_grafana_alerts",
-	"get_job_stats", "get_logs", "get_notification_settings",
-	"get_oauth_connections", "get_project_issues_by_status",
-	"get_security_alerts", "get_sentry_issue_event", "get_sentry_issues",
-	"get_slow_transactions", "get_storage_stats", "get_usage_stats",
-	"get_workflow_run_logs", "get_workflow_runs", "prom_query",
-	"resolve_sentry_issue",
+	"get_database_stats", "get_grafana_alerts", "get_job_stats", "get_logs",
+	"get_notification_settings", "get_oauth_connections",
+	"get_project_issues_by_status", "get_slow_transactions",
+	"get_storage_stats", "get_usage_stats", "prom_query",
 }
 
 // agentMayObserve reports whether an agent holding apps may call the tool.

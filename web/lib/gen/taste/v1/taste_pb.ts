@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file taste/v1/taste.proto.
  */
 export const file_taste_v1_taste: GenFile = /*@__PURE__*/
-  fileDesc("ChR0YXN0ZS92MS90YXN0ZS5wcm90bxIIdGFzdGUudjEiggEKBUV2ZW50Eg4KBmRvbWFpbhgBIAEoCRIPCgdpdGVtX2lkGAIgASgJEg0KBXRpdGxlGAMgASgJEg8KB2NyZWF0b3IYBCABKAkSDAoEdGFncxgFIAMoCRIKCgJhdBgGIAEoCRIOCgZzaWduYWwYByABKAUSDgoGcmVhc29uGAggASgJImQKC0RvbWFpblN0YXRzEg4KBmRvbWFpbhgBIAEoCRIQCghjb25zdW1lZBgCIAEoBRIQCghwb3NpdGl2ZRgDIAEoBRIQCghuZWdhdGl2ZRgEIAEoBRIPCgdsYXN0X2F0GAUgASgJIiwKC0RvbWFpbkNvdW50Eg4KBmRvbWFpbhgBIAEoCRINCgVjb3VudBgCIAEoBSJDCgtNb250aENvdW50cxINCgVtb250aBgBIAEoCRIlCgZjb3VudHMYAiADKAsyFS50YXN0ZS52MS5Eb21haW5Db3VudCI9CgpSYW5rZWROYW1lEgwKBG5hbWUYASABKAkSEAoIcG9zaXRpdmUYAiABKAUSDwoHZG9tYWlucxgDIAMoCSIhCg9HZXRTdGF0c1JlcXVlc3QSDgoGc2hhcmVkGAEgASgIItsBChBHZXRTdGF0c1Jlc3BvbnNlEiYKB2RvbWFpbnMYASADKAsyFS50YXN0ZS52MS5Eb21haW5TdGF0cxIlCgZtb250aHMYAiADKAsyFS50YXN0ZS52MS5Nb250aENvdW50cxImCgh0b3BfdGFncxgDIAMoCzIULnRhc3RlLnYxLlJhbmtlZE5hbWUSKgoMdG9wX2NyZWF0b3JzGAQgAygLMhQudGFzdGUudjEuUmFua2VkTmFtZRIkCgloaXRfcmF0ZXMYBSADKAsyES50YXN0ZS52MS5IaXRSYXRlIkYKB0hpdFJhdGUSDgoGZG9tYWluGAEgASgJEg0KBXRyYWNrGAIgASgJEgwKBGhpdHMYAyABKAUSDgoGbWlzc2VzGAQgASgFIlIKEUxpc3RFdmVudHNSZXF1ZXN0Eg4KBmRvbWFpbhgBIAEoCRINCgVsaW1pdBgCIAEoBRIOCgZvZmZzZXQYAyABKAUSDgoGc2hhcmVkGAQgASgIIkcKEkxpc3RFdmVudHNSZXNwb25zZRIfCgZldmVudHMYASADKAsyDy50YXN0ZS52MS5FdmVudBIQCghoYXNfbW9yZRgCIAEoCCJgCg9Qcm9maWxlU2VjdGlvbnMSDwoHc3VtbWFyeRgBIAEoCRIMCgRrbm93GAIgAygJEgwKBGxpa2UYAyADKAkSEAoIZHJpZnRpbmcYBCADKAkSDgoGYm91bmNlGAUgAygJIiMKEUdldFByb2ZpbGVSZXF1ZXN0Eg4KBnNoYXJlZBgBIAEoCCK4AQoSR2V0UHJvZmlsZVJlc3BvbnNlEhIKCmNvbmZpZ3VyZWQYASABKAgSKwoIc2VjdGlvbnMYAiABKAsyGS50YXN0ZS52MS5Qcm9maWxlU2VjdGlvbnMSDQoFbW9kZWwYAyABKAkSFAoMZ2VuZXJhdGVkX2F0GAQgASgJEg8KB3BlbmRpbmcYBSABKAgSEgoKbGFzdF9lcnJvchgGIAEoCRIXCg9uZXh0X3JlZnJlc2hfYXQYByABKAkiJwoVUmVmcmVzaFByb2ZpbGVSZXF1ZXN0Eg4KBnNoYXJlZBgBIAEoCCIYChZSZWZyZXNoUHJvZmlsZVJlc3BvbnNlIiQKBlNvdXJjZRILCgN1cmwYASABKAkSDQoFdGl0bGUYAiABKAkivQIKDlJlY29tbWVuZGF0aW9uEgoKAmlkGAEgASgJEg4KBmRvbWFpbhgCIAEoCRINCgV0cmFjaxgDIAEoCRINCgV0aXRsZRgEIAEoCRIPCgdjcmVhdG9yGAUgASgJEgwKBHllYXIYBiABKAUSCwoDdXJsGAcgASgJEhEKCWltYWdlX3VybBgIIAEoCRILCgN3aHkYCSABKAkSIQoHc291cmNlcxgKIAMoCzIQLnRhc3RlLnYxLlNvdXJjZRINCgVzY29yZRgLIAEoBRIQCghmZWVkYmFjaxgMIAEoCRINCgVzYXZlZBgNIAEoCBIQCghhY2NlcHRlZBgOIAEoCBIWCg5vbl9teV9zZXJ2aWNlcxgPIAEoCBIUCgxnZW5lcmF0ZWRfYXQYECABKAkSEgoKY2FuX2FjY2VwdBgRIAEoCCJfChpMaXN0UmVjb21tZW5kYXRpb25zUmVxdWVzdBIOCgZkb21haW4YASABKAkSDQoFdHJhY2sYAiABKAkSEgoKc2F2ZWRfb25seRgDIAEoCBIOCgZzaGFyZWQYBCABKAgivQEKG0xpc3RSZWNvbW1lbmRhdGlvbnNSZXNwb25zZRIxCg9yZWNvbW1lbmRhdGlvbnMYASADKAsyGC50YXN0ZS52MS5SZWNvbW1lbmRhdGlvbhIUCgxnZW5lcmF0ZWRfYXQYAiABKAkSEgoKbGFzdF9lcnJvchgDIAEoCRIXCg9lbWFpbF9uZXdfcGlja3MYBCABKAgSDwoHcGVuZGluZxgFIAEoCBIXCg9uZXh0X3JlZnJlc2hfYXQYBiABKAkiLwodUmVmcmVzaFJlY29tbWVuZGF0aW9uc1JlcXVlc3QSDgoGc2hhcmVkGAEgASgIIiAKHlJlZnJlc2hSZWNvbW1lbmRhdGlvbnNSZXNwb25zZSJCChJTZXRGZWVkYmFja1JlcXVlc3QSCgoCaWQYASABKAkSEAoIZmVlZGJhY2sYAiABKAkSDgoGc2hhcmVkGAMgASgIIkcKE1NldEZlZWRiYWNrUmVzcG9uc2USMAoOcmVjb21tZW5kYXRpb24YASABKAsyGC50YXN0ZS52MS5SZWNvbW1lbmRhdGlvbiI8Cg9TZXRTYXZlZFJlcXVlc3QSCgoCaWQYASABKAkSDQoFc2F2ZWQYAiABKAgSDgoGc2hhcmVkGAMgASgIIkQKEFNldFNhdmVkUmVzcG9uc2USMAoOcmVjb21tZW5kYXRpb24YASABKAsyGC50YXN0ZS52MS5SZWNvbW1lbmRhdGlvbiIqChdTZXRFbWFpbE5ld1BpY2tzUmVxdWVzdBIPCgdlbmFibGVkGAEgASgIIhoKGFNldEVtYWlsTmV3UGlja3NSZXNwb25zZSI5ChtBY2NlcHRSZWNvbW1lbmRhdGlvblJlcXVlc3QSCgoCaWQYASABKAkSDgoGc2hhcmVkGAIgASgIIlAKHEFjY2VwdFJlY29tbWVuZGF0aW9uUmVzcG9uc2USMAoOcmVjb21tZW5kYXRpb24YASABKAsyGC50YXN0ZS52MS5SZWNvbW1lbmRhdGlvbiJoCgxTZWFyY2hSZXN1bHQSEQoJaXR1bmVzX2lkGAEgASgDEg0KBXRpdGxlGAIgASgJEg4KBmF1dGhvchgDIAEoCRITCgthcnR3b3JrX3VybBgEIAEoCRIRCglmYXZvdXJpdGUYBSABKAgihwEKDUZhdm91cml0ZVNob3cSCgoCaWQYASABKAkSEQoJaXR1bmVzX2lkGAIgASgDEg0KBXRpdGxlGAMgASgJEg4KBmF1dGhvchgEIAEoCRITCgthcnR3b3JrX3VybBgFIAEoCRIRCglhcHBsZV91cmwYBiABKAkSEAoIYWRkZWRfYXQYByABKAkiIwoSU2VhcmNoU2hvd3NSZXF1ZXN0Eg0KBXF1ZXJ5GAEgASgJIj4KE1NlYXJjaFNob3dzUmVzcG9uc2USJwoHcmVzdWx0cxgBIAMoCzIWLnRhc3RlLnYxLlNlYXJjaFJlc3VsdCIbChlMaXN0RmF2b3VyaXRlU2hvd3NSZXF1ZXN0IkkKGkxpc3RGYXZvdXJpdGVTaG93c1Jlc3BvbnNlEisKCmZhdm91cml0ZXMYASADKAsyFy50YXN0ZS52MS5GYXZvdXJpdGVTaG93IiwKF0FkZEZhdm91cml0ZVNob3dSZXF1ZXN0EhEKCWl0dW5lc19pZBgBIAEoAyJGChhBZGRGYXZvdXJpdGVTaG93UmVzcG9uc2USKgoJZmF2b3VyaXRlGAEgASgLMhcudGFzdGUudjEuRmF2b3VyaXRlU2hvdyIoChpSZW1vdmVGYXZvdXJpdGVTaG93UmVxdWVzdBIKCgJpZBgBIAEoCSIdChtSZW1vdmVGYXZvdXJpdGVTaG93UmVzcG9uc2UyxgkKDFRhc3RlU2VydmljZRJBCghHZXRTdGF0cxIZLnRhc3RlLnYxLkdldFN0YXRzUmVxdWVzdBoaLnRhc3RlLnYxLkdldFN0YXRzUmVzcG9uc2USRwoKTGlzdEV2ZW50cxIbLnRhc3RlLnYxLkxpc3RFdmVudHNSZXF1ZXN0GhwudGFzdGUudjEuTGlzdEV2ZW50c1Jlc3BvbnNlEkcKCkdldFByb2ZpbGUSGy50YXN0ZS52MS5HZXRQcm9maWxlUmVxdWVzdBocLnRhc3RlLnYxLkdldFByb2ZpbGVSZXNwb25zZRJTCg5SZWZyZXNoUHJvZmlsZRIfLnRhc3RlLnYxLlJlZnJlc2hQcm9maWxlUmVxdWVzdBogLnRhc3RlLnYxLlJlZnJlc2hQcm9maWxlUmVzcG9uc2USYgoTTGlzdFJlY29tbWVuZGF0aW9ucxIkLnRhc3RlLnYxLkxpc3RSZWNvbW1lbmRhdGlvbnNSZXF1ZXN0GiUudGFzdGUudjEuTGlzdFJlY29tbWVuZGF0aW9uc1Jlc3BvbnNlEmsKFlJlZnJlc2hSZWNvbW1lbmRhdGlvbnMSJy50YXN0ZS52MS5SZWZyZXNoUmVjb21tZW5kYXRpb25zUmVxdWVzdBooLnRhc3RlLnYxLlJlZnJlc2hSZWNvbW1lbmRhdGlvbnNSZXNwb25zZRJKCgtTZXRGZWVkYmFjaxIcLnRhc3RlLnYxLlNldEZlZWRiYWNrUmVxdWVzdBodLnRhc3RlLnYxLlNldEZlZWRiYWNrUmVzcG9uc2USQQoIU2V0U2F2ZWQSGS50YXN0ZS52MS5TZXRTYXZlZFJlcXVlc3QaGi50YXN0ZS52MS5TZXRTYXZlZFJlc3BvbnNlEmUKFEFjY2VwdFJlY29tbWVuZGF0aW9uEiUudGFzdGUudjEuQWNjZXB0UmVjb21tZW5kYXRpb25SZXF1ZXN0GiYudGFzdGUudjEuQWNjZXB0UmVjb21tZW5kYXRpb25SZXNwb25zZRJZChBTZXRFbWFpbE5ld1BpY2tzEiEudGFzdGUudjEuU2V0RW1haWxOZXdQaWNrc1JlcXVlc3QaIi50YXN0ZS52MS5TZXRFbWFpbE5ld1BpY2tzUmVzcG9uc2USSgoLU2VhcmNoU2hvd3MSHC50YXN0ZS52MS5TZWFyY2hTaG93c1JlcXVlc3QaHS50YXN0ZS52MS5TZWFyY2hTaG93c1Jlc3BvbnNlEl8KEkxpc3RGYXZvdXJpdGVTaG93cxIjLnRhc3RlLnYxLkxpc3RGYXZvdXJpdGVTaG93c1JlcXVlc3QaJC50YXN0ZS52MS5MaXN0RmF2b3VyaXRlU2hvd3NSZXNwb25zZRJZChBBZGRGYXZvdXJpdGVTaG93EiEudGFzdGUudjEuQWRkRmF2b3VyaXRlU2hvd1JlcXVlc3QaIi50YXN0ZS52MS5BZGRGYXZvdXJpdGVTaG93UmVzcG9uc2USYgoTUmVtb3ZlRmF2b3VyaXRlU2hvdxIkLnRhc3RlLnYxLlJlbW92ZUZhdm91cml0ZVNob3dSZXF1ZXN0GiUudGFzdGUudjEuUmVtb3ZlRmF2b3VyaXRlU2hvd1Jlc3BvbnNlQilaJ3Rvb2xzLnhkb3VibGV1LmNvbS9nZW4vdGFzdGUvdjE7dGFzdGV2MWIGcHJvdG8z");
+  fileDesc("ChR0YXN0ZS92MS90YXN0ZS5wcm90bxIIdGFzdGUudjEiggEKBUV2ZW50Eg4KBmRvbWFpbhgBIAEoCRIPCgdpdGVtX2lkGAIgASgJEg0KBXRpdGxlGAMgASgJEg8KB2NyZWF0b3IYBCABKAkSDAoEdGFncxgFIAMoCRIKCgJhdBgGIAEoCRIOCgZzaWduYWwYByABKAUSDgoGcmVhc29uGAggASgJImQKC0RvbWFpblN0YXRzEg4KBmRvbWFpbhgBIAEoCRIQCghjb25zdW1lZBgCIAEoBRIQCghwb3NpdGl2ZRgDIAEoBRIQCghuZWdhdGl2ZRgEIAEoBRIPCgdsYXN0X2F0GAUgASgJIiwKC0RvbWFpbkNvdW50Eg4KBmRvbWFpbhgBIAEoCRINCgVjb3VudBgCIAEoBSJDCgtNb250aENvdW50cxINCgVtb250aBgBIAEoCRIlCgZjb3VudHMYAiADKAsyFS50YXN0ZS52MS5Eb21haW5Db3VudCI9CgpSYW5rZWROYW1lEgwKBG5hbWUYASABKAkSEAoIcG9zaXRpdmUYAiABKAUSDwoHZG9tYWlucxgDIAMoCSIhCg9HZXRTdGF0c1JlcXVlc3QSDgoGc2hhcmVkGAEgASgIItsBChBHZXRTdGF0c1Jlc3BvbnNlEiYKB2RvbWFpbnMYASADKAsyFS50YXN0ZS52MS5Eb21haW5TdGF0cxIlCgZtb250aHMYAiADKAsyFS50YXN0ZS52MS5Nb250aENvdW50cxImCgh0b3BfdGFncxgDIAMoCzIULnRhc3RlLnYxLlJhbmtlZE5hbWUSKgoMdG9wX2NyZWF0b3JzGAQgAygLMhQudGFzdGUudjEuUmFua2VkTmFtZRIkCgloaXRfcmF0ZXMYBSADKAsyES50YXN0ZS52MS5IaXRSYXRlIkYKB0hpdFJhdGUSDgoGZG9tYWluGAEgASgJEg0KBXRyYWNrGAIgASgJEgwKBGhpdHMYAyABKAUSDgoGbWlzc2VzGAQgASgFIlIKEUxpc3RFdmVudHNSZXF1ZXN0Eg4KBmRvbWFpbhgBIAEoCRINCgVsaW1pdBgCIAEoBRIOCgZvZmZzZXQYAyABKAUSDgoGc2hhcmVkGAQgASgIIkcKEkxpc3RFdmVudHNSZXNwb25zZRIfCgZldmVudHMYASADKAsyDy50YXN0ZS52MS5FdmVudBIQCghoYXNfbW9yZRgCIAEoCCJgCg9Qcm9maWxlU2VjdGlvbnMSDwoHc3VtbWFyeRgBIAEoCRIMCgRrbm93GAIgAygJEgwKBGxpa2UYAyADKAkSEAoIZHJpZnRpbmcYBCADKAkSDgoGYm91bmNlGAUgAygJIiMKEUdldFByb2ZpbGVSZXF1ZXN0Eg4KBnNoYXJlZBgBIAEoCCK4AQoSR2V0UHJvZmlsZVJlc3BvbnNlEhIKCmNvbmZpZ3VyZWQYASABKAgSKwoIc2VjdGlvbnMYAiABKAsyGS50YXN0ZS52MS5Qcm9maWxlU2VjdGlvbnMSDQoFbW9kZWwYAyABKAkSFAoMZ2VuZXJhdGVkX2F0GAQgASgJEg8KB3BlbmRpbmcYBSABKAgSEgoKbGFzdF9lcnJvchgGIAEoCRIXCg9uZXh0X3JlZnJlc2hfYXQYByABKAkiJwoVUmVmcmVzaFByb2ZpbGVSZXF1ZXN0Eg4KBnNoYXJlZBgBIAEoCCIYChZSZWZyZXNoUHJvZmlsZVJlc3BvbnNlIiQKBlNvdXJjZRILCgN1cmwYASABKAkSDQoFdGl0bGUYAiABKAki1AIKDlJlY29tbWVuZGF0aW9uEgoKAmlkGAEgASgJEg4KBmRvbWFpbhgCIAEoCRINCgV0cmFjaxgDIAEoCRINCgV0aXRsZRgEIAEoCRIPCgdjcmVhdG9yGAUgASgJEgwKBHllYXIYBiABKAUSCwoDdXJsGAcgASgJEhEKCWltYWdlX3VybBgIIAEoCRILCgN3aHkYCSABKAkSIQoHc291cmNlcxgKIAMoCzIQLnRhc3RlLnYxLlNvdXJjZRINCgVzY29yZRgLIAEoBRIQCghmZWVkYmFjaxgMIAEoCRINCgVzYXZlZBgNIAEoCBIQCghhY2NlcHRlZBgOIAEoCBIWCg5vbl9teV9zZXJ2aWNlcxgPIAEoCBIUCgxnZW5lcmF0ZWRfYXQYECABKAkSEgoKY2FuX2FjY2VwdBgRIAEoCBIVCg1jYW5fbWFya19zZWVuGBIgASgIIl8KGkxpc3RSZWNvbW1lbmRhdGlvbnNSZXF1ZXN0Eg4KBmRvbWFpbhgBIAEoCRINCgV0cmFjaxgCIAEoCRISCgpzYXZlZF9vbmx5GAMgASgIEg4KBnNoYXJlZBgEIAEoCCK9AQobTGlzdFJlY29tbWVuZGF0aW9uc1Jlc3BvbnNlEjEKD3JlY29tbWVuZGF0aW9ucxgBIAMoCzIYLnRhc3RlLnYxLlJlY29tbWVuZGF0aW9uEhQKDGdlbmVyYXRlZF9hdBgCIAEoCRISCgpsYXN0X2Vycm9yGAMgASgJEhcKD2VtYWlsX25ld19waWNrcxgEIAEoCBIPCgdwZW5kaW5nGAUgASgIEhcKD25leHRfcmVmcmVzaF9hdBgGIAEoCSIvCh1SZWZyZXNoUmVjb21tZW5kYXRpb25zUmVxdWVzdBIOCgZzaGFyZWQYASABKAgiIAoeUmVmcmVzaFJlY29tbWVuZGF0aW9uc1Jlc3BvbnNlIkIKElNldEZlZWRiYWNrUmVxdWVzdBIKCgJpZBgBIAEoCRIQCghmZWVkYmFjaxgCIAEoCRIOCgZzaGFyZWQYAyABKAgiRwoTU2V0RmVlZGJhY2tSZXNwb25zZRIwCg5yZWNvbW1lbmRhdGlvbhgBIAEoCzIYLnRhc3RlLnYxLlJlY29tbWVuZGF0aW9uIjwKD1NldFNhdmVkUmVxdWVzdBIKCgJpZBgBIAEoCRINCgVzYXZlZBgCIAEoCBIOCgZzaGFyZWQYAyABKAgiRAoQU2V0U2F2ZWRSZXNwb25zZRIwCg5yZWNvbW1lbmRhdGlvbhgBIAEoCzIYLnRhc3RlLnYxLlJlY29tbWVuZGF0aW9uIioKF1NldEVtYWlsTmV3UGlja3NSZXF1ZXN0Eg8KB2VuYWJsZWQYASABKAgiGgoYU2V0RW1haWxOZXdQaWNrc1Jlc3BvbnNlIjkKG0FjY2VwdFJlY29tbWVuZGF0aW9uUmVxdWVzdBIKCgJpZBgBIAEoCRIOCgZzaGFyZWQYAiABKAgiUAocQWNjZXB0UmVjb21tZW5kYXRpb25SZXNwb25zZRIwCg5yZWNvbW1lbmRhdGlvbhgBIAEoCzIYLnRhc3RlLnYxLlJlY29tbWVuZGF0aW9uImgKDFNlYXJjaFJlc3VsdBIRCglpdHVuZXNfaWQYASABKAMSDQoFdGl0bGUYAiABKAkSDgoGYXV0aG9yGAMgASgJEhMKC2FydHdvcmtfdXJsGAQgASgJEhEKCWZhdm91cml0ZRgFIAEoCCKHAQoNRmF2b3VyaXRlU2hvdxIKCgJpZBgBIAEoCRIRCglpdHVuZXNfaWQYAiABKAMSDQoFdGl0bGUYAyABKAkSDgoGYXV0aG9yGAQgASgJEhMKC2FydHdvcmtfdXJsGAUgASgJEhEKCWFwcGxlX3VybBgGIAEoCRIQCghhZGRlZF9hdBgHIAEoCSIjChJTZWFyY2hTaG93c1JlcXVlc3QSDQoFcXVlcnkYASABKAkiPgoTU2VhcmNoU2hvd3NSZXNwb25zZRInCgdyZXN1bHRzGAEgAygLMhYudGFzdGUudjEuU2VhcmNoUmVzdWx0IhsKGUxpc3RGYXZvdXJpdGVTaG93c1JlcXVlc3QiSQoaTGlzdEZhdm91cml0ZVNob3dzUmVzcG9uc2USKwoKZmF2b3VyaXRlcxgBIAMoCzIXLnRhc3RlLnYxLkZhdm91cml0ZVNob3ciLAoXQWRkRmF2b3VyaXRlU2hvd1JlcXVlc3QSEQoJaXR1bmVzX2lkGAEgASgDIkYKGEFkZEZhdm91cml0ZVNob3dSZXNwb25zZRIqCglmYXZvdXJpdGUYASABKAsyFy50YXN0ZS52MS5GYXZvdXJpdGVTaG93IigKGlJlbW92ZUZhdm91cml0ZVNob3dSZXF1ZXN0EgoKAmlkGAEgASgJIh0KG1JlbW92ZUZhdm91cml0ZVNob3dSZXNwb25zZSKZAQoOQmFja2xvZ1ZlcmRpY3QSDgoGZG9tYWluGAEgASgJEgsKA2FwcBgCIAEoCRIPCgdpdGVtX2lkGAMgASgJEg8KB3ZlcmRpY3QYBCABKAkSDgoGcmVhc29uGAUgASgJEhIKCmNvbmZpZGVuY2UYBiABKAUSEQoJZGlzbWlzc2VkGAcgASgIEhEKCXNjb3JlZF9hdBgIIAEoCSI5ChpMaXN0QmFja2xvZ1ZlcmRpY3RzUmVxdWVzdBIOCgZzaGFyZWQYASABKAgSCwoDYXBwGAIgASgJIkkKG0xpc3RCYWNrbG9nVmVyZGljdHNSZXNwb25zZRIqCgh2ZXJkaWN0cxgBIAMoCzIYLnRhc3RlLnYxLkJhY2tsb2dWZXJkaWN0IkYKFktlZXBCYWNrbG9nSXRlbVJlcXVlc3QSDgoGc2hhcmVkGAEgASgIEgsKA2FwcBgCIAEoCRIPCgdpdGVtX2lkGAMgASgJIhkKF0tlZXBCYWNrbG9nSXRlbVJlc3BvbnNlImEKHU1hcmtSZWNvbW1lbmRhdGlvblNlZW5SZXF1ZXN0EgoKAmlkGAEgASgJEg4KBnJhdGluZxgCIAEoBRIUCgx1bmtub3duX2RhdGUYAyABKAgSDgoGc2hhcmVkGAQgASgIIlIKHk1hcmtSZWNvbW1lbmRhdGlvblNlZW5SZXNwb25zZRIwCg5yZWNvbW1lbmRhdGlvbhgBIAEoCzIYLnRhc3RlLnYxLlJlY29tbWVuZGF0aW9uMu8LCgxUYXN0ZVNlcnZpY2USQQoIR2V0U3RhdHMSGS50YXN0ZS52MS5HZXRTdGF0c1JlcXVlc3QaGi50YXN0ZS52MS5HZXRTdGF0c1Jlc3BvbnNlEkcKCkxpc3RFdmVudHMSGy50YXN0ZS52MS5MaXN0RXZlbnRzUmVxdWVzdBocLnRhc3RlLnYxLkxpc3RFdmVudHNSZXNwb25zZRJHCgpHZXRQcm9maWxlEhsudGFzdGUudjEuR2V0UHJvZmlsZVJlcXVlc3QaHC50YXN0ZS52MS5HZXRQcm9maWxlUmVzcG9uc2USUwoOUmVmcmVzaFByb2ZpbGUSHy50YXN0ZS52MS5SZWZyZXNoUHJvZmlsZVJlcXVlc3QaIC50YXN0ZS52MS5SZWZyZXNoUHJvZmlsZVJlc3BvbnNlEmIKE0xpc3RSZWNvbW1lbmRhdGlvbnMSJC50YXN0ZS52MS5MaXN0UmVjb21tZW5kYXRpb25zUmVxdWVzdBolLnRhc3RlLnYxLkxpc3RSZWNvbW1lbmRhdGlvbnNSZXNwb25zZRJrChZSZWZyZXNoUmVjb21tZW5kYXRpb25zEicudGFzdGUudjEuUmVmcmVzaFJlY29tbWVuZGF0aW9uc1JlcXVlc3QaKC50YXN0ZS52MS5SZWZyZXNoUmVjb21tZW5kYXRpb25zUmVzcG9uc2USSgoLU2V0RmVlZGJhY2sSHC50YXN0ZS52MS5TZXRGZWVkYmFja1JlcXVlc3QaHS50YXN0ZS52MS5TZXRGZWVkYmFja1Jlc3BvbnNlEkEKCFNldFNhdmVkEhkudGFzdGUudjEuU2V0U2F2ZWRSZXF1ZXN0GhoudGFzdGUudjEuU2V0U2F2ZWRSZXNwb25zZRJlChRBY2NlcHRSZWNvbW1lbmRhdGlvbhIlLnRhc3RlLnYxLkFjY2VwdFJlY29tbWVuZGF0aW9uUmVxdWVzdBomLnRhc3RlLnYxLkFjY2VwdFJlY29tbWVuZGF0aW9uUmVzcG9uc2USawoWTWFya1JlY29tbWVuZGF0aW9uU2VlbhInLnRhc3RlLnYxLk1hcmtSZWNvbW1lbmRhdGlvblNlZW5SZXF1ZXN0GigudGFzdGUudjEuTWFya1JlY29tbWVuZGF0aW9uU2VlblJlc3BvbnNlElkKEFNldEVtYWlsTmV3UGlja3MSIS50YXN0ZS52MS5TZXRFbWFpbE5ld1BpY2tzUmVxdWVzdBoiLnRhc3RlLnYxLlNldEVtYWlsTmV3UGlja3NSZXNwb25zZRJKCgtTZWFyY2hTaG93cxIcLnRhc3RlLnYxLlNlYXJjaFNob3dzUmVxdWVzdBodLnRhc3RlLnYxLlNlYXJjaFNob3dzUmVzcG9uc2USXwoSTGlzdEZhdm91cml0ZVNob3dzEiMudGFzdGUudjEuTGlzdEZhdm91cml0ZVNob3dzUmVxdWVzdBokLnRhc3RlLnYxLkxpc3RGYXZvdXJpdGVTaG93c1Jlc3BvbnNlElkKEEFkZEZhdm91cml0ZVNob3cSIS50YXN0ZS52MS5BZGRGYXZvdXJpdGVTaG93UmVxdWVzdBoiLnRhc3RlLnYxLkFkZEZhdm91cml0ZVNob3dSZXNwb25zZRJiChNSZW1vdmVGYXZvdXJpdGVTaG93EiQudGFzdGUudjEuUmVtb3ZlRmF2b3VyaXRlU2hvd1JlcXVlc3QaJS50YXN0ZS52MS5SZW1vdmVGYXZvdXJpdGVTaG93UmVzcG9uc2USYgoTTGlzdEJhY2tsb2dWZXJkaWN0cxIkLnRhc3RlLnYxLkxpc3RCYWNrbG9nVmVyZGljdHNSZXF1ZXN0GiUudGFzdGUudjEuTGlzdEJhY2tsb2dWZXJkaWN0c1Jlc3BvbnNlElYKD0tlZXBCYWNrbG9nSXRlbRIgLnRhc3RlLnYxLktlZXBCYWNrbG9nSXRlbVJlcXVlc3QaIS50YXN0ZS52MS5LZWVwQmFja2xvZ0l0ZW1SZXNwb25zZUIpWid0b29scy54ZG91YmxldS5jb20vZ2VuL3Rhc3RlL3YxO3Rhc3RldjFiBnByb3RvMw");
 
 /**
  * One consumed item. Signal is engagement normalized within its domain, from
@@ -617,7 +617,8 @@ export type Recommendation = Message<"taste.v1.Recommendation"> & {
   score: number;
 
   /**
-   * hit, miss, not_interested, known (already knew it), or empty.
+   * hit, miss, not_interested, known (already knew it), seen (logged as done
+   * in its app), or empty.
    *
    * @generated from field: string feedback = 12;
    */
@@ -656,6 +657,14 @@ export type Recommendation = Message<"taste.v1.Recommendation"> & {
    * @generated from field: bool can_accept = 17;
    */
   canAccept: boolean;
+
+  /**
+   * MarkRecommendationSeen logs it as done in its app. Books, movies and
+   * series only; games sync from Steam.
+   *
+   * @generated from field: bool can_mark_seen = 18;
+   */
+  canMarkSeen: boolean;
 };
 
 /**
@@ -1192,7 +1201,213 @@ export const RemoveFavouriteShowResponseSchema: GenMessage<RemoveFavouriteShowRe
  * The caller's consumption log across every app; per user. Requests with
  * shared set cover instead the family's shared movies & series list, treating
  * the family as one person.
+ * The triage verdict on one backlog item. App and item_id name the item in its
+ * owning app, which is the link target.
  *
+ * @generated from message taste.v1.BacklogVerdict
+ */
+export type BacklogVerdict = Message<"taste.v1.BacklogVerdict"> & {
+  /**
+   * books, games, movies or series.
+   *
+   * @generated from field: string domain = 1;
+   */
+  domain: string;
+
+  /**
+   * @generated from field: string app = 2;
+   */
+  app: string;
+
+  /**
+   * @generated from field: string item_id = 3;
+   */
+  itemId: string;
+
+  /**
+   * up_next, keep or consider_dropping.
+   *
+   * @generated from field: string verdict = 4;
+   */
+  verdict: string;
+
+  /**
+   * @generated from field: string reason = 5;
+   */
+  reason: string;
+
+  /**
+   * The model's 0-100 certainty in the verdict.
+   *
+   * @generated from field: int32 confidence = 6;
+   */
+  confidence: number;
+
+  /**
+   * True once the user kept the item; it never returns as consider_dropping.
+   *
+   * @generated from field: bool dismissed = 7;
+   */
+  dismissed: boolean;
+
+  /**
+   * RFC3339.
+   *
+   * @generated from field: string scored_at = 8;
+   */
+  scoredAt: string;
+};
+
+/**
+ * Describes the message taste.v1.BacklogVerdict.
+ * Use `create(BacklogVerdictSchema)` to create a new message.
+ */
+export const BacklogVerdictSchema: GenMessage<BacklogVerdict> = /*@__PURE__*/
+  messageDesc(file_taste_v1_taste, 39);
+
+/**
+ * @generated from message taste.v1.ListBacklogVerdictsRequest
+ */
+export type ListBacklogVerdictsRequest = Message<"taste.v1.ListBacklogVerdictsRequest"> & {
+  /**
+   * The family's shared movies & series backlog instead of the caller's own.
+   *
+   * @generated from field: bool shared = 1;
+   */
+  shared: boolean;
+
+  /**
+   * Empty for every app.
+   *
+   * @generated from field: string app = 2;
+   */
+  app: string;
+};
+
+/**
+ * Describes the message taste.v1.ListBacklogVerdictsRequest.
+ * Use `create(ListBacklogVerdictsRequestSchema)` to create a new message.
+ */
+export const ListBacklogVerdictsRequestSchema: GenMessage<ListBacklogVerdictsRequest> = /*@__PURE__*/
+  messageDesc(file_taste_v1_taste, 40);
+
+/**
+ * @generated from message taste.v1.ListBacklogVerdictsResponse
+ */
+export type ListBacklogVerdictsResponse = Message<"taste.v1.ListBacklogVerdictsResponse"> & {
+  /**
+   * @generated from field: repeated taste.v1.BacklogVerdict verdicts = 1;
+   */
+  verdicts: BacklogVerdict[];
+};
+
+/**
+ * Describes the message taste.v1.ListBacklogVerdictsResponse.
+ * Use `create(ListBacklogVerdictsResponseSchema)` to create a new message.
+ */
+export const ListBacklogVerdictsResponseSchema: GenMessage<ListBacklogVerdictsResponse> = /*@__PURE__*/
+  messageDesc(file_taste_v1_taste, 41);
+
+/**
+ * @generated from message taste.v1.KeepBacklogItemRequest
+ */
+export type KeepBacklogItemRequest = Message<"taste.v1.KeepBacklogItemRequest"> & {
+  /**
+   * @generated from field: bool shared = 1;
+   */
+  shared: boolean;
+
+  /**
+   * @generated from field: string app = 2;
+   */
+  app: string;
+
+  /**
+   * @generated from field: string item_id = 3;
+   */
+  itemId: string;
+};
+
+/**
+ * Describes the message taste.v1.KeepBacklogItemRequest.
+ * Use `create(KeepBacklogItemRequestSchema)` to create a new message.
+ */
+export const KeepBacklogItemRequestSchema: GenMessage<KeepBacklogItemRequest> = /*@__PURE__*/
+  messageDesc(file_taste_v1_taste, 42);
+
+/**
+ * @generated from message taste.v1.KeepBacklogItemResponse
+ */
+export type KeepBacklogItemResponse = Message<"taste.v1.KeepBacklogItemResponse"> & {
+};
+
+/**
+ * Describes the message taste.v1.KeepBacklogItemResponse.
+ * Use `create(KeepBacklogItemResponseSchema)` to create a new message.
+ */
+export const KeepBacklogItemResponseSchema: GenMessage<KeepBacklogItemResponse> = /*@__PURE__*/
+  messageDesc(file_taste_v1_taste, 43);
+
+/**
+ * Logs a book as read or a movie or series as watched in its own app, rated,
+ * and takes the pick off the open picks.
+ *
+ * @generated from message taste.v1.MarkRecommendationSeenRequest
+ */
+export type MarkRecommendationSeenRequest = Message<"taste.v1.MarkRecommendationSeenRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * 1-5 stars; 0 leaves it unrated.
+   *
+   * @generated from field: int32 rating = 2;
+   */
+  rating: number;
+
+  /**
+   * Date a series' watches unknown instead of today.
+   *
+   * @generated from field: bool unknown_date = 3;
+   */
+  unknownDate: boolean;
+
+  /**
+   * Read or change the family's shared taste instead of the caller's own. It
+   * covers only the shared movies & series list.
+   *
+   * @generated from field: bool shared = 4;
+   */
+  shared: boolean;
+};
+
+/**
+ * Describes the message taste.v1.MarkRecommendationSeenRequest.
+ * Use `create(MarkRecommendationSeenRequestSchema)` to create a new message.
+ */
+export const MarkRecommendationSeenRequestSchema: GenMessage<MarkRecommendationSeenRequest> = /*@__PURE__*/
+  messageDesc(file_taste_v1_taste, 44);
+
+/**
+ * @generated from message taste.v1.MarkRecommendationSeenResponse
+ */
+export type MarkRecommendationSeenResponse = Message<"taste.v1.MarkRecommendationSeenResponse"> & {
+  /**
+   * @generated from field: taste.v1.Recommendation recommendation = 1;
+   */
+  recommendation?: Recommendation | undefined;
+};
+
+/**
+ * Describes the message taste.v1.MarkRecommendationSeenResponse.
+ * Use `create(MarkRecommendationSeenResponseSchema)` to create a new message.
+ */
+export const MarkRecommendationSeenResponseSchema: GenMessage<MarkRecommendationSeenResponse> = /*@__PURE__*/
+  messageDesc(file_taste_v1_taste, 45);
+
+/**
  * @generated from service taste.v1.TasteService
  */
 export const TasteService: GenService<{
@@ -1269,6 +1484,14 @@ export const TasteService: GenService<{
     output: typeof AcceptRecommendationResponseSchema;
   },
   /**
+   * @generated from rpc taste.v1.TasteService.MarkRecommendationSeen
+   */
+  markRecommendationSeen: {
+    methodKind: "unary";
+    input: typeof MarkRecommendationSeenRequestSchema;
+    output: typeof MarkRecommendationSeenResponseSchema;
+  },
+  /**
    * @generated from rpc taste.v1.TasteService.SetEmailNewPicks
    */
   setEmailNewPicks: {
@@ -1310,6 +1533,25 @@ export const TasteService: GenService<{
     methodKind: "unary";
     input: typeof RemoveFavouriteShowRequestSchema;
     output: typeof RemoveFavouriteShowResponseSchema;
+  },
+  /**
+   * Backlog triage verdicts. Keeping an item only dismisses its verdict in
+   * taste; nothing is removed from the owning app.
+   *
+   * @generated from rpc taste.v1.TasteService.ListBacklogVerdicts
+   */
+  listBacklogVerdicts: {
+    methodKind: "unary";
+    input: typeof ListBacklogVerdictsRequestSchema;
+    output: typeof ListBacklogVerdictsResponseSchema;
+  },
+  /**
+   * @generated from rpc taste.v1.TasteService.KeepBacklogItem
+   */
+  keepBacklogItem: {
+    methodKind: "unary";
+    input: typeof KeepBacklogItemRequestSchema;
+    output: typeof KeepBacklogItemResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_taste_v1_taste, 0);

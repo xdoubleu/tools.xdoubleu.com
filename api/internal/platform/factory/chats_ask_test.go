@@ -16,8 +16,8 @@ import (
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/factory"
-	fmodels "tools.xdoubleu.com/internal/platform/factory/internal/models"
 	fmcp "tools.xdoubleu.com/internal/platform/factory/mcp"
+	fmodels "tools.xdoubleu.com/wardkeep/models"
 )
 
 // askEnv is a chat whose job runs as the agent account, with the person's client

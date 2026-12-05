@@ -338,8 +338,8 @@ func TestAgentUser_AdminGrantsAndRevokesAppAccess(t *testing.T) {
 	assert.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
 }
 
-// A routine job's account lists the observability tools it needs and calls
-// resolve_sentry_issue past the gate; a task job's account sees neither.
+// A routine job's account lists the observability tools it needs; a task
+// job's account sees neither, and the retired vendor wrappers are gone.
 func TestAgentAccount_OnlyARoutineJobSeesTheObservabilityTools(t *testing.T) {
 	store := agentaccounts.NewStore(
 		testApp.db, testApp.auth.InvalidateUserCache, mcptools.ObservabilityGrant,
@@ -367,18 +367,16 @@ func TestAgentAccount_OnlyARoutineJobSeesTheObservabilityTools(t *testing.T) {
 	_, taskTools := toolsOf(agentaccounts.Scope{JobID: uuid.New(), TaskID: uuid.New()})
 
 	for _, name := range []string{
-		"get_grafana_alerts", "get_sentry_issues", "get_failing_pull_requests",
-		"get_workflow_runs", "get_workflow_run_logs", "get_security_alerts",
-		"get_storage_stats",
-		"prom_query", "resolve_sentry_issue",
+		"get_grafana_alerts", "get_logs", "get_storage_stats",
+		"get_slow_transactions", "prom_query",
 	} {
 		assert.Contains(t, routineTools, name)
 		assert.NotContains(t, taskTools, name)
 	}
-	assert.NotContains(t, routineTools, "dismiss_security_alert")
 	assert.Subset(t, routineTools, taskTools)
 
-	_, err := routine.CallTool(ctx, toolCall("dismiss_security_alert"))
+	// The retired vendor wrappers are gone for every account.
+	_, err := routine.CallTool(ctx, toolCall("resolve_sentry_issue"))
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "unknown tool")
 	// An allowed tool passes the gate; any failure is the tool's own.

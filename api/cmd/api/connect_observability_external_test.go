@@ -75,6 +75,15 @@ func jsonServer(t *testing.T, status int, body string) *httptest.Server {
 	return srv
 }
 
+// withoutMonitoredRepos makes the failing-PR paths use the admin-picked
+// GitHub repo, as before any repo is registered on the board.
+func withoutMonitoredRepos(t *testing.T) {
+	t.Helper()
+	prev := testApp.repoSignals
+	testApp.repoSignals = nil
+	t.Cleanup(func() { testApp.repoSignals = prev })
+}
+
 // --- Failing pull requests ---
 
 func TestObservabilityGetFailingPullRequests_AsAdmin(t *testing.T) {
