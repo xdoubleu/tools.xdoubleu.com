@@ -493,28 +493,78 @@ func (s *JobService) Complete(
 		s.endRoutine(ctx, job, succeeded, outcome)
 		return job, nil
 	}
+	if err = s.settleCompletedTask(
+		ctx, job, runnerID, succeeded, status, outcome, note, prURL, limited, envFault,
+	); err != nil {
+		return nil, err
+	}
+	return job, nil
+}
+
+// settleCompletedTask comments a completed job's outcome and moves its task
+// where the job leaves it: In review or Waiting on a pull request, Done for an
+// already-fixed one, Needs you otherwise.
+func (s *JobService) settleCompletedTask(
+	ctx context.Context,
+	job *models.Job,
+	runnerID uuid.UUID,
+	succeeded bool,
+	status models.JobStatus,
+	outcome, note, prURL string,
+	limited, envFault bool,
+) error {
 	body, next := "Job "+string(status)+" on branch `"+job.Branch+"`",
 		models.StatusNeedsYou
 	if limited || envFault {
+		var err error
 		if body, next, err = s.stopped(ctx, job, envFault, prURL); err != nil {
-			return nil, err
+			return err
 		}
 	}
+	review := false
 	if prURL != "" {
 		body += ", pull request: " + prURL
 		if succeeded {
-			next = models.StatusInReview
+			// A repo that requires review leaves the pull request for the owner;
+			// otherwise the task parks on it until the auto-merge lands.
+			var err error
+			if review, next, err = s.pullRequestOutcome(ctx, job.RepoID); err != nil {
+				return err
+			}
 		}
 	} else if succeeded && alreadyFixed(outcome) {
 		next = models.StatusDone
 	}
 	body += ":\n\n" + outcome + note
 	author := "runner:" + runnerID.String()
-	if err = s.finishTask(ctx, job.TaskID, author, body, next); err != nil {
-		return nil, err
+	var err error
+	if next == models.StatusWaiting {
+		err = s.parkOnPullRequest(ctx, job, author, body)
+	} else {
+		err = s.finishTask(ctx, job.TaskID, author, body, next)
 	}
-	s.announceEnd(ctx, job, succeeded, prURL, outcome)
-	return job, nil
+	if err != nil {
+		return err
+	}
+	s.announceEnd(ctx, job, succeeded, prURL, outcome, review)
+	return nil
+}
+
+// pullRequestOutcome is where a succeeded job's task goes for its open pull
+// request: In review when the repo requires a human review, else Waiting parked
+// on the pull request. It reports whether a review is required.
+func (s *JobService) pullRequestOutcome(
+	ctx context.Context,
+	repoID uuid.UUID,
+) (bool, models.Status, error) {
+	repo, err := s.repos.Get(ctx, repoID)
+	if err != nil {
+		return false, "", err
+	}
+	if repo.RequireReview {
+		return true, models.StatusInReview, nil
+	}
+	return false, models.StatusWaiting, nil
 }
 
 // stopped words a job a usage limit or an environment fault stopped, and
@@ -648,17 +698,20 @@ func (s *JobService) ActiveLimit(ctx context.Context) (*time.Time, error) {
 }
 
 // announceEnd tells Slack only when a job's end needs the owner: a runner fault, a
-// failure, or a task left in Needs you. A pull request opened, a usage limit that
-// lifts on its own and an already-fixed task stay quiet; the board shows them. Only
-// the task's title, a link and the outcome's first line leave; none of the job's log
-// or diff does.
+// failure, a task left in Needs you, or a pull request held for review. A pull
+// request the factory auto-merges, a usage limit that lifts on its own and an
+// already-fixed task stay quiet; the board shows them. Only the task's title, a
+// link and the outcome's first line leave; none of the job's log or diff does.
 func (s *JobService) announceEnd(
 	ctx context.Context,
 	job *models.Job,
 	succeeded bool,
 	prURL, outcome string,
+	review bool,
 ) {
 	switch {
+	case review && succeeded && prURL != "":
+		s.announceReview(ctx, job.TaskID, prURL)
 	case isEnvFault(outcome):
 		s.say.say(ctx, ":wrench: "+escape(firstLine(outcome))+
 			" ("+s.taskLink(ctx, job.TaskID)+")")

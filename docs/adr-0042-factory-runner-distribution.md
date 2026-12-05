@@ -64,6 +64,11 @@ without the server being able to push arbitrary code.
 - **Awake only while a job runs.** `Activity` holds `caffeinate -is -w <pid>` while
   any job runs. A closed lid stays awake only on AC power with an external display.
 
+## Alternatives considered
+
+- **Server-pushed updates** — the server could install arbitrary code on the Mac; a signed self-update keeps the key with the owner.
+- **A manual reinstall per release** — the runner would fall behind, and a bad binary would need a rollback path.
+
 ## Consequences
 
 - The signature stops an untrusted server from installing code, but not a replay of

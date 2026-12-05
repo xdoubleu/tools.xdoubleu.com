@@ -427,7 +427,7 @@ func TestARoutineJobGetsAnAccountWithoutATaskScope(t *testing.T) {
 		PrincipalID: "", HasMFA: false, DisplayName: "",
 	})
 
-	// It reads and comments across the board and files a Backlog task...
+	// It reads and comments across the board and files a routine-found task in Ready...
 	list, err := callTool(t, session, "factory_list_tasks", map[string]any{})
 	require.NoError(t, err)
 	tasks, ok := list["tasks"].([]any)
@@ -445,7 +445,12 @@ func TestARoutineJobGetsAnAccountWithoutATaskScope(t *testing.T) {
 		"repo_id": seededRepoID(t), "title": "Found by the sweep",
 	})
 	require.NoError(t, err)
-	assert.Equal(t, "TASK_STATUS_BACKLOG", str(t, made, "task", "status"))
+	assert.Equal(t, "TASK_STATUS_READY", str(t, made, "task", "status"))
+	taskJSON, ok := made["task"].(map[string]any)
+	require.True(t, ok)
+	labels, ok := taskJSON["labels"].([]any)
+	require.True(t, ok)
+	assert.Contains(t, labels, "routine-found")
 
 	// It may move a card into Testing or Done for the hygiene pass...
 	moved, err := callTool(t, session, "factory_move_task",

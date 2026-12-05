@@ -46,7 +46,7 @@ var appsToolNames = []string{
 	// feeds (5)
 	"feeds_list_feeds", "feeds_list_items", "feeds_get_item",
 	"feeds_list_filter_rules", "feeds_get_filter_rule_suggestions",
-	// recipes (5); create_recipe/update_recipe mutate, draft-preserving (adr-0026)
+	// recipes (5); create_recipe/update_recipe mutate, draft-preserving (adr-0076)
 	"recipes_list_recipes", "recipes_get_recipe", "recipes_create_recipe",
 	"recipes_update_recipe",
 	"recipes_fetch_video",
@@ -61,12 +61,12 @@ var appsToolNames = []string{
 	// trains (4)
 	"trains_search_stations", "trains_search_journeys",
 	"trains_get_journey_detail", "trains_get_irail_diagnostic",
-	// learningpaths (7); create_path/update_path/record_progress mutate (adr-0023)
+	// learningpaths (7); create_path/update_path/record_progress mutate (adr-0076)
 	"learningpaths_list_paths", "learningpaths_get_path",
 	"learningpaths_get_progress", "learningpaths_get_todoist_status",
 	"learningpaths_create_path", "learningpaths_update_path",
 	"learningpaths_record_progress",
-	// movies (8); add/update/remove_title mutate (adr-0058)
+	// movies (8); add/update/remove_title mutate (adr-0076)
 	"movies_search_titles", "movies_list_backlog", "movies_get_title",
 	"movies_get_stats", "movies_get_settings",
 	"movies_add_title", "movies_update_title", "movies_remove_title",
@@ -75,7 +75,7 @@ var appsToolNames = []string{
 	"taste_list_recommendations",
 	"taste_list_favourite_shows", "taste_add_favourite_show",
 	"taste_remove_favourite_show",
-	// todos (7); add_task/complete_task/update_task mutate (adr-0070)
+	// todos (7); add_task/complete_task/update_task mutate (adr-0076)
 	"todos_list_tasks", "todos_get_task", "todos_list_projects",
 	"todos_list_labels", "todos_add_task", "todos_complete_task",
 	"todos_update_task",

@@ -9,6 +9,35 @@ import (
 	"tools.xdoubleu.com/internal/platform/factory/internal/models"
 )
 
+// TasksForURLs maps each pull request url to the tasks linked to it, in one
+// query however many urls there are.
+func (r *LinkedPullRequestsRepository) TasksForURLs(
+	ctx context.Context,
+	urls []string,
+) (map[string][]uuid.UUID, error) {
+	if len(urls) == 0 {
+		return map[string][]uuid.UUID{}, nil
+	}
+	rows, err := r.db.Query(ctx,
+		`SELECT url, task_id FROM factory.linked_pull_requests WHERE url = ANY($1)`,
+		urls)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	defer rows.Close()
+
+	out := map[string][]uuid.UUID{}
+	for rows.Next() {
+		var url string
+		var id uuid.UUID
+		if err = rows.Scan(&url, &id); err != nil {
+			return nil, postgres.PgxErrorToHTTPError(err)
+		}
+		out[url] = append(out[url], id)
+	}
+	return out, postgres.PgxErrorToHTTPError(rows.Err())
+}
+
 type LinkedPullRequestsRepository struct {
 	db postgres.DB
 }

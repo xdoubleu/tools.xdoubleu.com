@@ -37,7 +37,7 @@ type IngredientInput struct {
 type CreateOption func(*models.Recipe)
 
 // AsAgentDraft stores the recipe as a draft, whatever the input says: agents
-// propose recipes and the user publishes them (adr-0026).
+// propose recipes and the user publishes them (adr-0076).
 func AsAgentDraft() CreateOption {
 	return func(r *models.Recipe) { r.IsDraft = true }
 }

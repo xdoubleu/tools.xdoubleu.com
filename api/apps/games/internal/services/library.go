@@ -241,6 +241,70 @@ func (s *LibraryService) ListConsumption(
 	return events, nil
 }
 
+// ListBacklog returns userID's owned games played under an hour, then their
+// wishlist, for the taste app's backlog triage. appName names the owning app.
+func (s *LibraryService) ListBacklog(
+	ctx context.Context,
+	userID, appName string,
+) ([]consumption.BacklogItem, error) {
+	games, err := s.steam.GetAllGames(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	wishlist, err := s.steam.GetWishlist(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	return backlogItems(appName, games, wishlist), nil
+}
+
+func backlogItems(
+	appName string,
+	games []models.Game,
+	wishlist []models.WishlistItem,
+) []consumption.BacklogItem {
+	items := make([]consumption.BacklogItem, 0, len(games)+len(wishlist))
+	for _, g := range games {
+		if g.Playtime >= bouncedMinutes || !g.InCompletionAverage {
+			continue
+		}
+		reason := "owned, barely played"
+		if g.Playtime <= 0 {
+			reason = "owned, never played"
+		}
+		items = append(items, consumption.BacklogItem{
+			Domain:  consumption.DomainGames,
+			App:     appName,
+			ItemID:  strconv.Itoa(g.ID),
+			Title:   g.Name,
+			Creator: "",
+			Year:    0,
+			AddedAt: time.Time{},
+			Source:  consumption.SourcePersonal,
+			Reason:  reason,
+		})
+	}
+	for _, w := range wishlist {
+		var added time.Time
+		if w.AddedAt != nil {
+			added = *w.AddedAt
+		}
+		items = append(items, consumption.BacklogItem{
+			Domain:  consumption.DomainGames,
+			App:     appName,
+			ItemID:  strconv.Itoa(w.ID),
+			Title:   w.Name,
+			Creator: "",
+			Year:    0,
+			AddedAt: added,
+			Source:  consumption.SourcePersonal,
+			Reason:  "on your wishlist",
+		})
+	}
+	return items
+}
+
 func gameSignal(g models.Game, topQuartile int) (consumption.Signal, string) {
 	rate, _ := strconv.ParseFloat(g.CompletionRate, 64)
 	switch {

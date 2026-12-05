@@ -538,7 +538,8 @@ function reviewDate(iso: string): string {
 
 /**
  * What a Waiting task waits on, as a card chip: "T-935 · in progress" for tasks
- * (each with its status), "you: <reason> · review 12 Dec" for the owner, "deploy: <reason>".
+ * (each with its status), "you: <reason> · review 12 Dec" for the owner, "deploy: <reason>",
+ * and the wait's own text for a pull request.
  */
 export function waitChip(task: Task, all: Task[]): string {
   const wait = task.wait
@@ -551,6 +552,8 @@ export function waitChip(task: Task, all: Task[]): string {
         return status === undefined ? id : `${id} · ${statusLabel(status).toLowerCase()}`
       })
       .join(', ')
+  } else if (wait.kind === WaitKind.PULL_REQUEST) {
+    head = wait.text
   } else {
     head = `${wait.kind === WaitKind.OWNER ? 'you' : 'deploy'}: ${wait.text}`
   }

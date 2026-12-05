@@ -65,13 +65,13 @@ The same AS is an OIDC provider for Grafana SSO (admin-only) →
 ## Deploy Notes
 
 Every push to `main` builds the images and `deploy-kamal` ships them to the
-Hetzner VPS with Kamal (`config/deploy.{api,web,grafana}.yml`, ERB, read
+Hetzner VPS with Kamal (`config/deploy.{api,grafana}.yml`, ERB, read
 as-is). OpenTofu under `infra/` provisions the host only.
 [`infra/README.md`](infra/README.md) has the full secret list, host bootstrap,
 and manual deploy/rollback; secret names must agree across three places →
 [convention-deploy-secrets](docs/convention-deploy-secrets.md).
 
-- **Services:** `api` and `web` are independent Kamal services on one kamal-proxy (`/api/*`, `/.well-known/*` → `api`; the rest → `web`) → [ADR-0001](docs/adr-0001-two-service-kamal-deploy.md). `grafana` is a third at `/grafana`, backed by Tofu-managed Prometheus + postgres_exporter → [ADR-0022](docs/adr-0022-prometheus-grafana-metrics.md).
+- **Services:** the `api` is the single Kamal root service; it serves the SPA and strips `/api` in-process → [ADR-0034](docs/adr-0034-vite-spa-served-by-the-api.md). `grafana` sits beside it at `/grafana`, backed by Tofu-managed Prometheus + postgres_exporter → [ADR-0022](docs/adr-0022-prometheus-grafana-metrics.md).
 - **`GOMEMLIMIT=300MiB`** on `api` is carried over from when it shared a container with Node and hasn't been re-tuned; watch `docker stats` before changing it.
 - **R2 bucket CORS:** each bucket needs a `GET`/`HEAD` CORS rule for its web origin (`http://localhost:3000` dev, `https://tools.xdoubleu.com` prod) for the in-browser book preview; re-apply if a bucket is recreated. Exact rule: [api/AGENTS.md](api/AGENTS.md).
 - **PostHog:** product analytics + session replay on `web`, on for every family member with a passive disclosure in `/settings`. Needs a hand-created PostHog Cloud **EU** project and its key as `POSTHOG_KEY` → [ADR-0024](docs/adr-0024-posthog-product-analytics.md).

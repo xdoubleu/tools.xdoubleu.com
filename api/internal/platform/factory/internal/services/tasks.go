@@ -367,6 +367,8 @@ func checkWait(actor models.Actor, status models.Status, w *models.WaitParams) e
 		return badRequest("a move into Waiting needs a wait with a reason")
 	case !w.Kind.Valid():
 		return badRequest("wait kind must be tasks, deploy or owner")
+	case w.Kind == models.WaitPullRequest:
+		return badRequest("a wait on a pull request is set by the factory, not a move")
 	case w.Kind == models.WaitTasks && len(w.TaskNumbers) == 0:
 		return badRequest("a wait on tasks names the tasks")
 	case w.Kind == models.WaitOwner && len(w.TaskNumbers) > 0:

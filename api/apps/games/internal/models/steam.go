@@ -10,8 +10,8 @@ type Game struct {
 	ID         int    `json:"id"`
 	Name       string `json:"name"`
 	IsDelisted bool   `json:"isDelisted"`
-	// InCompletionAverage is false only for a delisted game whose achievements
-	// a listed game took over (docs/adr-0018-completion-average-population.md).
+	// InCompletionAverage is false only for a delisted game whose full
+	// achievement set a single listed game carries.
 	InCompletionAverage bool       `json:"inCompletionAverage"`
 	CompletionRate      string     `json:"completionRate"`
 	Contribution        string     `json:"contribution"`

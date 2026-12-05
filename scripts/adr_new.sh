@@ -37,4 +37,5 @@ last = max(i for i, l in enumerate(lines) if l.startswith("  - [") and "(docs/ad
 lines.insert(last + 1, f"  - [{num}]({file}) {label}")
 open("AGENTS.md", "w").write("\n".join(lines))
 PY
+echo "adr_new: record a decision (hard to reverse, real alternatives), not a rule, feature or history — see docs/README.md" >&2
 echo "$file"
