@@ -31,5 +31,8 @@ lint: tools/lint
 lint/fix: tools/lint
 	golangci-lint run --fix
 
+ui:
+	cd ../web && npm run build:board
+
 build:
 	go build ./...
