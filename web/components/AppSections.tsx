@@ -20,7 +20,7 @@ export default function AppSections({ app, hrefFor = (href) => href }: AppSectio
     .sort((a, b) => b.href.length - a.href.length)[0]
 
   return (
-    <div className="mb-4">
+    <div className="mb-4 overflow-x-auto">
       <SegmentedTabs
         aria-label={`${APPS.find((a) => a.id === app)?.label ?? app} sections`}
         value={current?.href ?? null}
