@@ -19,8 +19,8 @@ type noArgs struct{}
 func toolsOnServer() []string {
 	return []string{
 		"factory_list_tasks", "books_get_library", "books_get_shelf",
-		"movies_list_backlog", "get_logs", "resolve_sentry_issue",
-		"dismiss_security_alert",
+		"movies_list_backlog", "get_logs", "get_grafana_alerts",
+		"get_slow_transactions",
 	}
 }
 
@@ -199,7 +199,7 @@ func TestCallersWithoutTheGrantDoNotSeeTheBoardTools(t *testing.T) {
 		assert.ElementsMatch(t,
 			[]string{
 				"books_get_library", "books_get_shelf", "movies_list_backlog",
-				"get_logs", "resolve_sentry_issue", "dismiss_security_alert",
+				"get_logs", "get_grafana_alerts", "get_slow_transactions",
 			},
 			toolNames(t, session), name)
 		_, err := session.CallTool(context.Background(), callParams("books_get_library"))
@@ -267,17 +267,23 @@ func TestWriteNeedsTheWriteLevelForAnAgentAndAnyAccessForAPerson(t *testing.T) {
 	}
 }
 
-// The observability grant opens the read tools and resolve_sentry_issue, and
-// nothing else: not the admin-only dismissal, not another app's tools.
+// The observability grant opens only the tools-apps-native observability
+// tools, and nothing else: not the board's own tools it wasn't granted, not
+// another app's tools, and not the retired vendor wrappers (adr-0063).
 func TestObservabilityGrantOpensOnlyItsTools(t *testing.T) {
 	session := connectAs(t, agent("factory", mcptools.ObservabilityGrant))
 
 	assert.ElementsMatch(t,
-		[]string{"factory_list_tasks", "get_logs", "resolve_sentry_issue"},
+		[]string{
+			"factory_list_tasks", "get_logs", "get_grafana_alerts",
+			"get_slow_transactions",
+		},
 		toolNames(t, session))
-	_, err := session.CallTool(context.Background(), callParams("resolve_sentry_issue"))
+	_, err := session.CallTool(context.Background(), callParams("get_logs"))
 	require.NoError(t, err)
-	_, err = session.CallTool(context.Background(), callParams("dismiss_security_alert"))
+	_, err = session.CallTool(
+		context.Background(), callParams("get_failing_pull_requests"),
+	)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "unknown tool")
 }
@@ -302,7 +308,7 @@ func TestCanObserveByRoleAndGrant(t *testing.T) {
 	assert.False(t, mcptools.CanObserve(withRole(agent("factory")), "get_logs"))
 	granted := agent(mcptools.ObservabilityGrant)
 	assert.True(t, mcptools.CanObserve(withRole(granted), "prom_query"))
-	assert.False(t, mcptools.CanObserve(withRole(granted), "dismiss_security_alert"))
+	assert.False(t, mcptools.CanObserve(withRole(granted), "get_failing_pull_requests"))
 }
 
 // A per-user app's tools and resources run as the person the agent acts for,

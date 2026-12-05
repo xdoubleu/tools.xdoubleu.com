@@ -41,6 +41,10 @@ the opposite of what the board needs.
   out of the tool list of anyone without the grant. A person acts as
   `human:<user id>` with their own role, so an admin may mark tasks Ready and
   manage routines over MCP as in the browser.
+- The parallel `observability` grant maps to tools-apps' own observability
+  tools only — its data, Prometheus metrics and cross-source correlation.
+  Vendor wrappers are reached through wardcase, not `/apps/mcp`
+  ([adr-0063](adr-0063-integrations-through-wardcase-sessions.md)).
 - The tools call the services as an agent actor (`agent:<user id>`), which is
   neither a browser nor an admin. `TaskService.Move` lets an agent or an admin, on
   any channel, move a task into Ready and records the actor in a comment.

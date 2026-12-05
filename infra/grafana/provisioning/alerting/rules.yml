@@ -736,8 +736,7 @@ groups:
           summary: Unresolved error-level Sentry issues present
           description: >-
             {{ $values.A }} unresolved error- or fatal-level Sentry issue(s).
-            Info and warning issues are not counted. See get_sentry_issues for
-            titles.
+            Info and warning issues are not counted. See Sentry for titles.
         noDataState: OK
         execErrState: Alerting
         data:

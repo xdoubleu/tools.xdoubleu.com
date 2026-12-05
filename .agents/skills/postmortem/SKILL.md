@@ -16,11 +16,12 @@ one incident. Read-mostly plus issue filing — no code fixes; those go through
    symptom and the app isn't obvious, ask which — don't read the wrong app's
    logs.
 
-2. **Gather evidence** via MCP: `get_logs` (source, min_level, since/until, contains),
-   `get_job_stats`, `prom_query` (host, Postgres, `/metrics` latency
-   histograms), `get_grafana_alerts`, `get_sentry_issues`,
-   `get_slow_transactions`, `get_database_stats`, `get_workflow_runs`.
-   Delegate the noisy pulls (`get_logs`, `get_sentry_issues`) to a subagent
+2. **Gather evidence:** tools-apps' own tools — `get_logs` (source,
+   min_level, since/until, contains), `get_job_stats`, `get_database_stats`,
+   `get_slow_transactions`, `prom_query` (host, Postgres, `/metrics` latency
+   histograms), `get_grafana_alerts` — plus Sentry's hosted MCP
+   (`search_issues`) and `gh` (`gh run view --log-failed`) for vendor data.
+   Delegate the noisy pulls (`get_logs`, `search_issues`) to a subagent
    that returns distilled findings.
 
 3. **Root cause** as `file:line`, not a paraphrase of the error (`ast-grep`,

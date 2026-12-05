@@ -1,13 +1,13 @@
 ---
 name: monitoring-sweep
-description: Sweep the /monitoring Issues page for every currently-open problem (Sentry errors, red CI/failing PRs, breaching perf alerts, security alerts, Grafana-managed alert state, orphaned storage) and dispatch one isolated subagent per problem to root-cause it, then close the loop on the monitoring page itself. Also resolves Sentry issues closed by a shipped fix. Use whenever the user asks to "check the monitoring page", "look into open issues", "fix what's flagged on /monitoring", or "do a monitoring sweep".
+description: Sweep every currently-open monitoring problem (Sentry errors, red CI/failing PRs, breaching perf alerts, security alerts, Grafana-managed alert state, orphaned storage) and dispatch one isolated subagent per problem to root-cause it, then close the loop on the signal itself. Also flags Sentry issues a shipped fix should have closed. Use whenever the user asks to "check the monitoring page", "look into open issues", "fix what's flagged on /monitoring", or "do a monitoring sweep".
 ---
 
 # Monitoring Sweep
 
-Work through everything `/monitoring`
-(`web/components/monitoring/ObservabilityClient.tsx`) reports as non-zero via
-isolated subagents; this session only triages and dispatches.
+Work through everything Grafana's alert rules and the observability tools report
+as non-zero, via isolated subagents; this session only triages and dispatches.
+Grafana aggregates and detects ([adr-0063](../../../docs/adr-0063-integrations-through-wardcase-sessions.md)).
 
 ## Modes
 
@@ -26,36 +26,39 @@ worktrees; the outcome file's first line is the summary (step 8).
 
 ## Steps
 
-1. **Pull every data source, MCP-only.**
+1. **Pull every source.** Vendor data and GitHub come through the routes
+   wardcase gives the session, not tools-apps; tools-apps keeps only its own
+   data and Prometheus metrics.
    - **`get_grafana_alerts` first** — the only source of rule state
      (Grafana-managed alerts never reach `ALERTS{}`). A rule in
      `Alerting` is the ground truth for "something changed". Rules:
      `infra/grafana/provisioning/alerting/rules.yml`.
-   - `get_sentry_issues` — unresolved errors, each tagged with its registered
-     repo (cross-check Grafana's `IssueSentryUnresolved`).
-   - `get_failing_pull_requests` — every registered repo's red PRs, each in the
-     repo's own scope (gauge `github_failing_pull_requests`). Both tools take
-     an optional `repo`.
-   - `get_workflow_runs` — is the *latest* `event: push, branch: main` run
-     failed? Gauge `github_workflow_run_failed{branch="main"}`.
-   - `get_security_alerts` — zero is blind while `SecurityAlertsUnreadable`
-     fires.
-   - `get_storage_stats` — `.latest.orphanCount`/`orphanKeys`.
-   - `get_slow_transactions` — informational p95 list.
-   - `prom_query` for raw gauges (`issue_signal_collector.go`).
+   - **Sentry** — unresolved errors via Sentry's hosted MCP (`search_issues`,
+     query `is:unresolved`), each issue's project mapped to a registered repo
+     (cross-check Grafana's `IssueSentryUnresolved`).
+   - **GitHub** — red PRs (`gh pr list --json
+     number,title,headRefName,mergeStateStatus,statusCheckRollup` per
+     registered repo), the latest `main` push run (`gh run list --branch
+     main`), and security alerts (`gh api
+     "/repos/{owner}/{repo}/dependabot/alerts?state=open"`, code- and
+     secret-scanning) per registered repo.
+   - **`get_storage_stats`** — `.latest.orphanCount`/`orphanKeys`.
+   - **`get_slow_transactions`** — informational p95 list.
+   - **`prom_query`** for raw gauges (`issue_signal_collector.go`), which the
+     Grafana issue-signal dashboards read.
 
 2. **Sentry resolution backstop** (inline): for each unresolved Sentry id
    from step 1, `factory_list_tasks(signal: "sentry:<id>")`; a hit is a task
    linked to that issue in any column, whether the id is in its body or a
    comment. One in Done or Testing means the fix shipped.
-   - `resolve_sentry_issue(issue_id)` only when the error stopped: Sentry
-     `lastSeen` is **over 3 days old**, since a task's `updated_at` moves with
-     every comment and is no fix date. Done may mean "won't fix"; otherwise
-     flag it. Its `status: "resolved"` confirms it; don't re-list.
-   - `lastSeen` within 3 days: the fix didn't hold or isn't deployed. Leave the
-     Sentry issue open; its workstream files a new task linking the Done one
-     (`refine-task`). Fix PRs only reference the task for Sentry issues until
-     post-deploy verification passes.
+   - Sentry resolves its own issue on the deploy carrying the fix's
+     `Fixes <SHORT-ID>` ([adr-0063](../../../docs/adr-0063-integrations-through-wardcase-sessions.md)).
+     The sweep never resolves one by hand.
+   - `lastSeen` over 3 days old: the error stopped; leave it for Sentry's
+     own resolution. **Within 3 days** (or `lastSeen` newer than the fix's
+     deploy) the fix didn't hold or isn't deployed — its workstream files a
+     new task linking the Done one (`refine-task`). Fix PRs only reference the
+     task for Sentry issues until post-deploy verification passes.
 
 3. **Cluster into independent workstreams** by root cause and files touched,
    so parallel subagents never collide:
@@ -89,10 +92,10 @@ worktrees; the outcome file's first line is the summary (step 8).
      `refine-task` with root cause, evidence, and a concrete suggested fix.
      No branch, no PR. **Always add the `bug` and `routine-found` labels**; it
      is created with `status: ready`.
-   - Close the loop on signal data: `resolve_sentry_issue` (interactive: only
-     after the fix is confirmed; unattended: only for confirmed
-     duplicates/false positives), `dismiss_security_alert` per
-     `dependabot-triage`'s judgement; report what was dismissed. Confirm with `get_security_alerts`; the gauge lags ~5 min, don't poll it.
+   - Close the loop on signal data: Sentry resolves itself on deploy; dismiss
+     security alerts per `dependabot-triage`'s judgement through `gh api` and
+     report what was dismissed. Confirm reads with `gh api`; the gauge lags
+     ~5 min, don't poll it.
    - Report: root cause, plus PR URL(s) (interactive) or task id
      (unattended).
 
@@ -102,8 +105,8 @@ worktrees; the outcome file's first line is the summary (step 8).
    `.agents/skills/<name>/`; unattended runs only note the idea.
 
 8. **Final summary:** one line per workstream (task → root cause → outcome →
-   link), backstop resolutions and leftovers, items needing a human,
-   `rules.yml` tasks filed, Sentry resolutions/alert dismissals.
+   link), backstop leftovers, items needing a human, `rules.yml` tasks filed,
+   Sentry resolutions/alert dismissals.
    Interactive: reply. Unattended: write it as the outcome and comment it on the last
    filed/updated task.
 

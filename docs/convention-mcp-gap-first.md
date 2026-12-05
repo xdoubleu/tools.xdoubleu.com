@@ -7,7 +7,9 @@
 
 If a production issue has **no MCP tool that surfaces it**, or a tool returns
 wrong or incomplete data, **fix the tool first**, then investigate. Add a line
-to the log below.
+to the log below. For a vendor's data the fix is the vendor's route through
+wardcase, or our own signals and Prometheus metrics — never a new tools-apps
+wrapper ([adr-0063](adr-0063-integrations-through-wardcase-sessions.md)).
 
 ## Why
 

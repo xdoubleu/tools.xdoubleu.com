@@ -7,7 +7,6 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	observabilityv1 "tools.xdoubleu.com/gen/observability/v1"
-	"tools.xdoubleu.com/internal/platform/github"
 )
 
 // WindowArgs/NoArgs are structs so their JSON schema is an object, as MCP
@@ -17,44 +16,6 @@ type WindowArgs struct {
 }
 
 type NoArgs struct{}
-
-// resolveSentryIssueArgs is the input for resolve_sentry_issue.
-type resolveSentryIssueArgs struct {
-	IssueID string `json:"issue_id" jsonschema:"Sentry issue ID, from get_sentry_issues"`
-}
-
-// repoArgs is the input for the per-repo tools; Repo empty covers every
-// registered repo.
-type repoArgs struct {
-	Repo string `json:"repo,omitempty" jsonschema:"owner/name of a repo; omit for all"`
-}
-
-// workflowRunLogsArgs is the input for get_workflow_run_logs.
-type workflowRunLogsArgs struct {
-	RunID int64 `json:"run_id,omitempty" jsonschema:"run id, from get_workflow_runs"`
-
-	//nolint:lll // jsonschema description
-	PRNumber int64 `json:"pr_number,omitempty" jsonschema:"PR number, used when run_id is omitted"`
-
-	//nolint:lll // jsonschema description
-	Job string `json:"job,omitempty" jsonschema:"only jobs whose name contains this, case-insensitive"`
-}
-
-// getSentryIssueEventArgs is the input for get_sentry_issue_event.
-type getSentryIssueEventArgs struct {
-	IssueID string `json:"issue_id" jsonschema:"Sentry issue ID, from get_sentry_issues"`
-}
-
-// dismissSecurityAlertArgs: AlertType is "dependabot", "code_scanning" or
-// "secret_scanning". Valid Reasons per type:
-// dependabot: fix_started|inaccurate|no_bandwidth|not_used|tolerable_risk.
-// code_scanning: "false positive"|"won't fix"|"used in tests".
-// secret_scanning: false_positive|wont_fix|revoked|used_in_tests|pattern_deleted.
-type dismissSecurityAlertArgs struct {
-	AlertType   string `json:"alert_type"   jsonschema:"see this type's doc comment"`
-	AlertNumber int64  `json:"alert_number" jsonschema:"see get_security_alerts"`
-	Reason      string `json:"reason"       jsonschema:"see this type's doc comment"`
-}
 
 // projectIssuesByStatusArgs is the input for get_project_issues_by_status.
 type projectIssuesByStatusArgs struct {
@@ -107,36 +68,6 @@ func RegisterMCPTools(srv *mcp.Server, deps *Deps) {
 		func(ctx context.Context, _ NoArgs) (proto.Message, error) {
 			return h.databaseStats(ctx)
 		})
-	addObsToolWithDefaults(srv, "get_failing_pull_requests",
-		"Open pull requests with at least one failing CI check, across every "+
-			"registered repo (or one, via repo), limited to each repo's red-PR "+
-			"scope: its label or branch prefix. An empty pullRequests list "+
-			"means none; an upstream GitHub failure is a tool error.",
-		func(ctx context.Context, a repoArgs) (proto.Message, error) {
-			return h.failingPullRequests(ctx, a.Repo)
-		})
-	addObsToolWithDefaults(srv, "get_workflow_runs",
-		"Recent pull-request and push (main branch) GitHub Actions workflow "+
-			"runs, with duration for each completed run.",
-		func(ctx context.Context, _ NoArgs) (proto.Message, error) {
-			return h.workflowRuns(ctx), nil
-		})
-	addObsToolWithDefaults(srv, "get_workflow_run_logs",
-		"Tail of the log of each failed job in a workflow run (run_id) or in "+
-			"a pull request's failed runs (pr_number), ANSI-stripped and "+
-			"size-capped; job filters by name. Use it to see why CI failed.",
-		func(ctx context.Context, a workflowRunLogsArgs) (proto.Message, error) {
-			return h.workflowRunLogs(ctx, a.RunID, a.PRNumber, a.Job)
-		})
-	addObsToolWithDefaults(srv, "get_security_alerts",
-		"Open GitHub security alerts: Dependabot (dependencies), code "+
-			"scanning (CodeQL/SARIF findings), and secret scanning (leaked "+
-			"credentials). Dependabot alerts carry advisory_id and "+
-			"first_patched_version. A set error means the fetch failed and the alerts "+
-			"are unknown, not zero.",
-		func(ctx context.Context, _ NoArgs) (proto.Message, error) {
-			return h.securityAlerts(ctx), nil
-		})
 	addObsTool(srv, "get_oauth_connections",
 		"Connection state of each external provider (GitHub, Sentry, "+
 			"DigitalOcean), with the scopes each connection was authorized "+
@@ -146,49 +77,13 @@ func RegisterMCPTools(srv *mcp.Server, deps *Deps) {
 		func(ctx context.Context, _ NoArgs) (proto.Message, error) {
 			return h.oauthConnections(ctx)
 		})
-	addObsToolWithDefaults(srv, "get_sentry_issues",
-		"Unresolved Sentry issues across the picked projects, each tagged with "+
-			"the registered repo that owns its project (or one repo's, via "+
-			"repo). An empty issues list means none.",
-		func(ctx context.Context, a repoArgs) (proto.Message, error) {
-			return h.sentryIssues(ctx, a.Repo), nil
-		})
-	addObsToolWithDefaults(srv, "get_sentry_issue_event",
-		"Latest event of a Sentry issue with its database spans (offender=true "+
-			"marks the spans Sentry's N+1/slow-query detector flagged). Use it to "+
-			"find the exact query before fixing a performance issue.",
-		func(ctx context.Context, a getSentryIssueEventArgs) (proto.Message, error) {
-			return h.sentryIssueEvent(ctx, a.IssueID)
-		})
 	addObsTool(srv, "get_slow_transactions",
 		"Slow API endpoints/pages: currently-slowest transactions (live from "+
 			"Sentry) plus ones regressing over time (from stored history).",
 		func(ctx context.Context, _ NoArgs) (proto.Message, error) {
 			return h.slowTransactions(ctx)
 		})
-	registerMutatingMCPTools(srv, h)
 	registerAlertMCPTools(srv, h)
-}
-
-// registerMutatingMCPTools registers the two mutating tools (split out for
-// the function-length lint).
-func registerMutatingMCPTools(srv *mcp.Server, h *obsConnectHandler) {
-	addObsTool(srv, "resolve_sentry_issue",
-		"Marks a Sentry issue as resolved and returns the status Sentry reports "+
-			"back (\"resolved\" on success). One of two mutating observability "+
-			"tools, alongside dismiss_security_alert.",
-		func(ctx context.Context, a resolveSentryIssueArgs) (proto.Message, error) {
-			return h.resolveSentryIssue(ctx, a.IssueID)
-		})
-	addObsTool(srv, "dismiss_security_alert",
-		"Dismisses/resolves a GitHub Dependabot, code-scanning, or "+
-			"secret-scanning security alert. One of two mutating observability "+
-			"tools, alongside resolve_sentry_issue.",
-		func(ctx context.Context, a dismissSecurityAlertArgs) (proto.Message, error) {
-			return h.dismissSecurityAlert(
-				ctx, github.SecurityAlertType(a.AlertType), a.AlertNumber, a.Reason,
-			)
-		})
 }
 
 // registerAlertMCPTools registers get_logs, get_notification_settings and
