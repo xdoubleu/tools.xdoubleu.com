@@ -9,7 +9,7 @@ import (
 
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/wardkeep/models"
 )
 
 type JobsRepository struct {

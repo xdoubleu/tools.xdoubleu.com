@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
 	"tools.xdoubleu.com/internal/platform/factory/internal/repositories"
+	"tools.xdoubleu.com/wardkeep/models"
 )
 
 func startedChat(t *testing.T) (*repositories.ChatsRepository, *models.ChatSession) {

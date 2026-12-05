@@ -11,6 +11,7 @@
     'tools.xdoubleu.com/sentrytools',
     'tools.xdoubleu.com/selfupdate',
     'tools.xdoubleu.com/wardcase',
+    'tools.xdoubleu.com/wardkeep',
   ],
   // flake.lock is the nixpkgs pin (Go's patch, every tool): refresh it weekly;
   // the PR runs every CI job (scripts/ci_changes.sh) and auto-merges on green.

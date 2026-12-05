@@ -83,6 +83,19 @@
       }
     },
     {
+      "name": "wardkeep",
+      "paths": [
+        "wardkeep/**"
+      ],
+      "gates": {
+        "lint": "make -C wardkeep lint",
+        "test": "make -C wardkeep test",
+        "coverage": "make -C wardkeep test/cov/diff",
+        "docs": "make lint/docs",
+        "build": "make -C wardkeep build"
+      }
+    },
+    {
       "name": "selfupdate",
       "paths": [
         "selfupdate/**"

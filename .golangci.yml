@@ -167,22 +167,22 @@ linters:
               desc: services reach storage through their own interfaces
             - pkg: net/http
               desc: services know no transport
-        # The factory services import only kit and the factory's own models;
-        # agent accounts, GitHub, Slack and auth reach them through ports that
-        # the root wiring adapts, so the factory can be extracted.
+        # Wardkeep, the factory core, imports only its own packages and wardcase;
+        # the api's store, auth, GitHub, Slack and transport reach it through
+        # ports the platform adapts (adr-0078).
         factory-core:
           files:
-            - "**/platform/factory/internal/services/**"
+            - "**/wardkeep/**"
             - "!**/*_test.go"
           list-mode: lax
           deny:
             - pkg: tools.xdoubleu.com/internal
-              desc: factory services import only kit and the factory's models
+              desc: wardkeep never imports the product that imports it
             - pkg: tools.xdoubleu.com/apps
-              desc: factory services import only kit and the factory's models
+              desc: wardkeep never imports the product that imports it
           allow:
-            - tools.xdoubleu.com/internal/kit
-            - tools.xdoubleu.com/internal/platform/factory/internal/models
+            - tools.xdoubleu.com/wardkeep
+            - tools.xdoubleu.com/wardcase
         apps-books-internal:
           files:
             - "!**/apps/books/**"

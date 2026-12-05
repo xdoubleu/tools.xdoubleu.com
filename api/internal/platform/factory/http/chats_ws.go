@@ -17,8 +17,8 @@ import (
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/platform/communication/wstools"
 	fconnect "tools.xdoubleu.com/internal/platform/factory/connect"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
-	"tools.xdoubleu.com/internal/platform/factory/internal/services"
+	"tools.xdoubleu.com/wardkeep/models"
+	"tools.xdoubleu.com/wardkeep/services"
 )
 
 const (

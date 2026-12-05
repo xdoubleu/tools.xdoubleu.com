@@ -70,8 +70,8 @@ sh_() { bash -euo pipefail -c "$1"; } # multi-step check body
 check proto-check proto buf . sh_ 'cd api && buf generate && cd ../web && buf generate && cd .. && git diff --exit-code api/gen/ web/lib/gen/ && ./api/scripts/check_proto_local_versions.sh && cd proto && buf lint'
 
 # api: lint (golangci-lint, golines, sqlfluff, migrations, static checks) and test
-check api-lint api golangci-lint api make lint
-check api-test api go api sh_ 'make test/cov/report && make test/reads && ../scripts/diff_coverage.sh go coverage.out'
+check api-lint api golangci-lint api sh_ 'make lint && make -C ../wardkeep lint'
+check api-test api go api sh_ 'make test/cov/report && make test/reads && ../scripts/diff_coverage.sh go coverage.out && make -C ../wardkeep test/cov/diff'
 
 # web
 check web-lint web npm web sh_ 'npm ci && npm run lint'

@@ -38,6 +38,7 @@ workflows=0; any '^(\.github/workflows/|flake\.lock$)' '' || workflows=1
 selfupdate=0; any '^selfupdate/' '' || selfupdate=1
 flake=0; any '^(flake\.nix|flake\.lock)$' '' || flake=1
 wardcase=0; any '^wardcase/' '' || wardcase=1
+wardkeep=0; any '^wardkeep/' '' || wardkeep=1
 grafana=0; any '^(infra/grafana\.Dockerfile|infra/grafana/|scripts/validate_grafana_dashboards\.py$|scripts/verify_grafana_image\.sh$)' '' || grafana=1
 
 # Which jobs main.yml runs (workflow edits run every module job).
@@ -50,7 +51,7 @@ kobo_t() { on "$kobo" "$selfupdate"; }
 runner_t() { on "$runner" "$selfupdate" "$wardcase"; }
 
 echo "proto=$(yn on "$proto")"
-echo "api=$(yn on "$api" "$proto" "$config_api" "$config_grafana")"
+echo "api=$(yn on "$api" "$wardkeep" "$proto" "$config_api" "$config_grafana")"
 echo "web=$(yn on "$web" "$proto")"
 echo "kobo_gateway=$(yn kobo_t)"
 echo "factory_runner=$(yn runner_t)"
@@ -58,4 +59,4 @@ echo "infra=$(yn on "$infra")"
 echo "flake=$(yn on "$flake")"
 echo "grafana=$(yn on "$grafana" "$config_grafana")"
 # Anything baked into the api image (build-api and the macOS builds it bundles).
-echo "deployable=$(yn direct "$api" "$web" "$proto" "$kobo" "$selfupdate" "$runner" "$wardcase" "$config_api" "$config_grafana")"
+echo "deployable=$(yn direct "$api" "$web" "$proto" "$kobo" "$selfupdate" "$runner" "$wardcase" "$wardkeep" "$config_api" "$config_grafana")"

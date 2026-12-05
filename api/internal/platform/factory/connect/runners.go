@@ -13,8 +13,8 @@ import (
 	"tools.xdoubleu.com/internal/connecttools"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/platform/auth"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
 	"tools.xdoubleu.com/internal/platform/factory/present"
+	"tools.xdoubleu.com/wardkeep/models"
 )
 
 // StepUp checks a TOTP or recovery code for the signed-in user's session.
