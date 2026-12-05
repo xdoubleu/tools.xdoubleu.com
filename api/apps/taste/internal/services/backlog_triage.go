@@ -1,0 +1,362 @@
+package services
+
+import (
+	"cmp"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	"tools.xdoubleu.com/apps/internal/consumption"
+	"tools.xdoubleu.com/apps/taste/internal/models"
+	"tools.xdoubleu.com/internal/kit/openrouter"
+)
+
+const (
+	// upNextCap and dropCap bound the verdicts of each kind per app.
+	upNextCap = 5
+	dropCap   = 5
+
+	triageBatchSize = 40
+	triageMaxTokens = 4000
+	maxReasonRunes  = 160
+	maxConfidence   = 100
+)
+
+// verdictStore holds the triage verdicts.
+type verdictStore interface {
+	List(ctx context.Context, subject string) ([]models.BacklogVerdict, error)
+	Save(ctx context.Context, verdicts []models.BacklogVerdict) error
+	Dismiss(ctx context.Context, subject, app, itemID string) (bool, error)
+}
+
+// TriageInput is one backlog to triage. Personal and shared lists use the
+// same engine: a personal list's Members is its owner, a shared list's the
+// family, whose tastes together are what its items are scored against.
+type TriageInput struct {
+	// Subject owns the verdicts: a user, or the family's shared subject.
+	Subject string
+	Members []string
+	Items   []consumption.BacklogItem
+	// Include selects the apps whose history informs the scoring.
+	Include func(appName string) bool
+}
+
+// TriageService scores backlog items against the taste of whoever the list
+// belongs to, and caches the verdicts.
+type TriageService struct {
+	log      *LogService
+	profiles profileStore
+	store    verdictStore
+	llm      openrouter.Client
+	model    string
+	now      func() time.Time
+}
+
+func NewTriageService(
+	log *LogService,
+	profiles profileStore,
+	store verdictStore,
+	llm openrouter.Client,
+	model string,
+) *TriageService {
+	return &TriageService{
+		log: log, profiles: profiles, store: store, llm: llm, model: model,
+		now: time.Now,
+	}
+}
+
+// Keep dismisses an item's verdict: it becomes keep and never comes back as
+// consider_dropping. It reports whether the item had a verdict.
+func (s *TriageService) Keep(ctx context.Context, subject, app, itemID string) (bool, error) {
+	return s.store.Dismiss(ctx, subject, app, itemID)
+}
+
+// Refresh scores the items without a verdict, or whose verdict was scored
+// against other taste, then caps up next and consider dropping per app. It
+// returns the verdicts of in.Items, which are all unchanged when nothing is
+// new and the taste is the same.
+func (s *TriageService) Refresh(
+	ctx context.Context,
+	in TriageInput,
+) ([]models.BacklogVerdict, error) {
+	taste, hash, err := s.taste(ctx, in)
+	if err != nil {
+		return nil, err
+	}
+	stored, err := s.store.List(ctx, in.Subject)
+	if err != nil {
+		return nil, err
+	}
+	byKey := make(map[string]models.BacklogVerdict, len(stored))
+	for _, v := range stored {
+		byKey[itemKey(v.App, v.ItemID)] = v
+	}
+
+	var todo []consumption.BacklogItem
+	for _, it := range in.Items {
+		if v, ok := byKey[itemKey(it.App, it.ItemID)]; !ok || v.ProfileHash != hash {
+			todo = append(todo, it)
+		}
+	}
+
+	scope := models.ScopePersonal
+	if consumption.IsSharedSubject(in.Subject) {
+		scope = models.ScopeShared
+	}
+	now := s.now()
+	var changed []models.BacklogVerdict
+	var scoreErr error
+	for batch := range slices.Chunk(todo, triageBatchSize) {
+		scored, batchErr := s.Score(ctx, taste, batch)
+		if batchErr != nil {
+			scoreErr = errors.Join(scoreErr, batchErr)
+			continue
+		}
+		for _, it := range batch {
+			sc, ok := scored[itemKey(it.App, it.ItemID)]
+			if !ok {
+				continue
+			}
+			v := byKey[itemKey(it.App, it.ItemID)]
+			v.Subject, v.Scope, v.Domain = in.Subject, scope, string(it.Domain)
+			v.App, v.ItemID, v.ProfileHash, v.ScoredAt = it.App, it.ItemID, hash, now
+			v.Verdict, v.Reason, v.Confidence = sc.Verdict, sc.Reason, sc.Confidence
+			byKey[itemKey(it.App, it.ItemID)] = v
+			changed = append(changed, v)
+		}
+	}
+
+	current := make([]models.BacklogVerdict, 0, len(in.Items))
+	for _, it := range in.Items {
+		if v, ok := byKey[itemKey(it.App, it.ItemID)]; ok {
+			current = append(current, v)
+		}
+	}
+	for _, v := range applyCaps(current) {
+		if n := slices.IndexFunc(changed, func(c models.BacklogVerdict) bool {
+			return c.App == v.App && c.ItemID == v.ItemID
+		}); n >= 0 {
+			changed[n] = v
+		} else {
+			changed = append(changed, v)
+		}
+	}
+	if err = s.store.Save(ctx, changed); err != nil {
+		return nil, errors.Join(scoreErr, err)
+	}
+	return current, scoreErr
+}
+
+// applyCaps enforces the per-app caps and the dismissal on verdicts in
+// place, and returns those it changed. The most confident verdicts keep
+// their place; the rest become keep.
+func applyCaps(verdicts []models.BacklogVerdict) []models.BacklogVerdict {
+	var changed []models.BacklogVerdict
+	demote := func(i int) {
+		verdicts[i].Verdict = models.VerdictKeep
+		changed = append(changed, verdicts[i])
+	}
+	type slot struct{ app, verdict string }
+	groups := map[slot][]int{}
+	for i, v := range verdicts {
+		if v.Dismissed && v.Verdict == models.VerdictConsiderDropping {
+			demote(i)
+			continue
+		}
+		if v.Verdict != models.VerdictKeep {
+			groups[slot{v.App, v.Verdict}] = append(groups[slot{v.App, v.Verdict}], i)
+		}
+	}
+	for sl, idx := range groups {
+		limit := upNextCap
+		if sl.verdict == models.VerdictConsiderDropping {
+			limit = dropCap
+		}
+		slices.SortFunc(idx, func(a, b int) int {
+			return cmp.Or(
+				cmp.Compare(verdicts[b].Confidence, verdicts[a].Confidence),
+				cmp.Compare(verdicts[a].ItemID, verdicts[b].ItemID),
+			)
+		})
+		for _, i := range idx[min(limit, len(idx)):] {
+			demote(i)
+		}
+	}
+	return changed
+}
+
+func itemKey(app, itemID string) string { return app + "/" + itemID }
+
+// taste renders the members' profiles and histories, and hashes the profile
+// parts that say what they like and bounce off, so a rewording elsewhere in a
+// profile doesn't re-score the whole backlog.
+func (s *TriageService) taste(ctx context.Context, in TriageInput) (string, string, error) {
+	include := in.Include
+	if include == nil {
+		include = func(string) bool { return true }
+	}
+	members := slices.Sorted(slices.Values(in.Members))
+	var b strings.Builder
+	h := sha256.New()
+	empty := true
+	for n, member := range members {
+		if len(members) > 1 {
+			fmt.Fprintf(&b, "\n# Family member %d\n", n+1)
+		}
+		p, err := s.profiles.Get(ctx, member)
+		if err != nil {
+			return "", "", err
+		}
+		if p != nil && p.Sections != nil {
+			empty = false
+			writeProfile(&b, *p.Sections)
+			fmt.Fprintf(h, "%s\x00%q\x00%q\n", member, p.Sections.Like, p.Sections.Bounce)
+		}
+		events, err := s.log.Events(ctx, member, include)
+		if err != nil {
+			return "", "", err
+		}
+		if len(events) > 0 {
+			empty = false
+			b.WriteString(Digest(events, s.now()))
+		}
+	}
+	if empty {
+		return "", "", errNothingConsumed
+	}
+	return b.String(), hex.EncodeToString(h.Sum(nil)), nil
+}
+
+func writeProfile(b *strings.Builder, p models.ProfileSections) {
+	fmt.Fprintf(b, "Profile: %s\n", p.Summary)
+	for _, l := range []struct {
+		name  string
+		lines []string
+	}{{"Likes", p.Like}, {"Drifting towards", p.Drifting}, {"Bounces off", p.Bounce}} {
+		if len(l.lines) > 0 {
+			fmt.Fprintf(b, "%s: %s\n", l.name, strings.Join(l.lines, "; "))
+		}
+	}
+}
+
+// Scored is the model's verdict on one item.
+type Scored struct {
+	Verdict    string
+	Reason     string
+	Confidence int
+}
+
+// Score asks the model for a verdict on each item against taste. Items the
+// reply skips or answers invalidly are missing from the result. It is the
+// engine for any list of items, not only backlogs.
+func (s *TriageService) Score(
+	ctx context.Context,
+	taste string,
+	items []consumption.BacklogItem,
+) (map[string]Scored, error) {
+	var list strings.Builder
+	for _, it := range items {
+		fmt.Fprintf(&list, "- id=%s | %s | %s", itemKey(it.App, it.ItemID), it.Domain, it.Title)
+		if it.Creator != "" {
+			fmt.Fprintf(&list, " by %s", it.Creator)
+		}
+		if it.Year > 0 {
+			fmt.Fprintf(&list, " (%d)", it.Year)
+		}
+		if !it.AddedAt.IsZero() {
+			fmt.Fprintf(&list, " | added %s", it.AddedAt.Format(time.DateOnly))
+		}
+		if it.Reason != "" {
+			fmt.Fprintf(&list, " | %s", it.Reason)
+		}
+		list.WriteByte('\n')
+	}
+	resp, err := s.llm.Complete(ctx, openrouter.Request{
+		Model: s.model,
+		Messages: []openrouter.Message{
+			openrouter.System(triageSystemPrompt),
+			openrouter.User(taste + "\n## Backlog\n" + list.String()),
+		},
+		SchemaName: "taste_backlog_verdicts",
+		Schema:     triageSchema(),
+		WebSearch:  nil,
+		MaxTokens:  triageMaxTokens,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("scoring backlog: %w", err)
+	}
+	var reply struct {
+		Verdicts []struct {
+			ID         string `json:"id"`
+			Verdict    string `json:"verdict"`
+			Reason     string `json:"reason"`
+			Confidence int    `json:"confidence"`
+		} `json:"verdicts"`
+	}
+	if err = json.Unmarshal([]byte(resp.Content), &reply); err != nil {
+		return nil, fmt.Errorf("backlog verdicts are not valid JSON: %w", err)
+	}
+	asked := make(map[string]bool, len(items))
+	for _, it := range items {
+		asked[itemKey(it.App, it.ItemID)] = true
+	}
+	out := make(map[string]Scored, len(reply.Verdicts))
+	for _, v := range reply.Verdicts {
+		if !asked[v.ID] || !slices.Contains(triageVerdicts, v.Verdict) {
+			continue
+		}
+		out[v.ID] = Scored{
+			Verdict:    v.Verdict,
+			Reason:     truncateRunes(strings.TrimSpace(v.Reason), maxReasonRunes),
+			Confidence: min(max(v.Confidence, 0), maxConfidence),
+		}
+	}
+	return out, nil
+}
+
+func truncateRunes(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n])
+}
+
+//nolint:gochecknoglobals // read-only list of the verdicts
+var triageVerdicts = []string{
+	models.VerdictUpNext, models.VerdictKeep, models.VerdictConsiderDropping,
+}
+
+const triageSystemPrompt = `You triage a person's backlog of books, movies, ` +
+	`series and games waiting to be consumed, against their taste: a profile ` +
+	`and a history with ratings, including what they abandoned or rated low. ` +
+	`More than one person means a shared list: weigh everyone's taste, and ` +
+	`prefer what suits them together.
+
+Give every listed item exactly one verdict:
+- up_next: a strong fit for them now; pick only the best three to five per ` +
+	`app.
+- keep: fine to leave on the list. The default.
+- consider_dropping: unlikely to suit them, given what they dropped or ` +
+	`rated low; at most five per app, and only with real evidence.
+
+Each reason is one short sentence naming the evidence in their history or ` +
+	`profile. Never invent items or ratings. confidence is 0-100 certainty in ` +
+	`the verdict. Answer with each item's id exactly as listed.`
+
+func triageSchema() map[string]any {
+	return objectSchema(map[string]any{
+		"verdicts": arraySchema(objectSchema(map[string]any{
+			"id":         typeSchema("string"),
+			"verdict":    enumSchema(triageVerdicts...),
+			"reason":     typeSchema("string"),
+			"confidence": typeSchema("integer"),
+		})),
+	})
+}

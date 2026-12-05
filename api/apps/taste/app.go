@@ -138,6 +138,10 @@ func NewInner(
 	)
 	svc.Reads = services.NewReadService(log, svc.Picks)
 	svc.Backlog = services.NewBacklogService(backlogSources(sources), familyRepo)
+	svc.Triage = services.NewTriageService(
+		log, profiles, repositories.NewBacklogVerdictsRepository(db), llm,
+		cfg.TasteGeneratorModel,
+	)
 	svc.Scope = services.NewScopeService(familyRepo, mcpAccess{})
 
 	const amountOfWorkers = 1
