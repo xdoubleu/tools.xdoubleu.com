@@ -103,7 +103,7 @@ func (s *BookService) SearchExternal(
 		return nil
 	}
 	proposals, _ := s.searchProviders(
-		ctx, s.logger, query, buildSearchQuery(query, nil), nil,
+		ctx, s.logger, query, buildSearchQueries(query, nil), nil,
 		topCandidates(externalSearchMaxCandidates), nil,
 	)
 	return proposals
