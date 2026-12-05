@@ -1,3 +1,4 @@
+//nolint:exhaustruct // fixtures set only the fields a test reads
 package services
 
 import (
@@ -234,7 +235,9 @@ func (f fakeFeedback) Feedback(
 func TestProfileService_FeedsBacklogFeedbackToTheModel(t *testing.T) {
 	llm := &recordingLLM{}
 	s := service(&memStore{}, llm, oneBook).WithFeedback(fakeFeedback{
-		verdicts: []models.BacklogVerdict{{Title: "Kept One", Domain: "movies", Dismissed: true}},
+		verdicts: []models.BacklogVerdict{
+			{Title: "Kept One", Domain: "movies", Dismissed: true},
+		},
 	})
 	_ = s.Generate(context.Background(), "u", all)
 	require.Len(t, llm.reqs, 1)
@@ -248,5 +251,7 @@ func (r *recordingLLM) Complete(
 ) (*openrouter.Response, error) {
 	r.reqs = append(r.reqs, req)
 	//nolint:exhaustruct // only the answer matters
-	return &openrouter.Response{Content: `{"summary":"S","know":[],"like":[],"drifting":[],"bounce":[]}`}, nil
+	return &openrouter.Response{
+		Content: `{"summary":"S","know":[],"like":[],"drifting":[],"bounce":[]}`,
+	}, nil
 }

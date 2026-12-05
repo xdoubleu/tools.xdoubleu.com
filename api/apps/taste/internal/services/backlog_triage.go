@@ -37,7 +37,11 @@ type verdictStore interface {
 	Save(ctx context.Context, verdicts []models.BacklogVerdict) error
 	Dismiss(ctx context.Context, subject, app, itemID string) (bool, error)
 	MarkRemoved(ctx context.Context, verdicts []models.BacklogVerdict, at time.Time) error
-	Feedback(ctx context.Context, subject string, limit int) ([]models.BacklogVerdict, error)
+	Feedback(
+		ctx context.Context,
+		subject string,
+		limit int,
+	) ([]models.BacklogVerdict, error)
 }
 
 // TriageInput is one backlog to triage. Personal and shared lists use the
@@ -176,9 +180,10 @@ func (s *TriageService) retitle(
 	var out []models.BacklogVerdict
 	for _, v := range current {
 		title := titles[itemKey(v.App, v.ItemID)]
-		if v.Title == title || slices.ContainsFunc(changed, func(c models.BacklogVerdict) bool {
-			return c.App == v.App && c.ItemID == v.ItemID
-		}) {
+		if v.Title == title ||
+			slices.ContainsFunc(changed, func(c models.BacklogVerdict) bool {
+				return c.App == v.App && c.ItemID == v.ItemID
+			}) {
 			continue
 		}
 		v.Title = title

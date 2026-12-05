@@ -1,3 +1,4 @@
+//nolint:exhaustruct // fixtures set only the fields a test reads
 package jobs_test
 
 import (

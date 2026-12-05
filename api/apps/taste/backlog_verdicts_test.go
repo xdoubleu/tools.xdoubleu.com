@@ -1,3 +1,4 @@
+//nolint:exhaustruct // fixtures set only the fields a test reads
 package taste_test
 
 import (
@@ -71,7 +72,10 @@ func TestBacklogVerdictsRepository_RemovedAndFeedback(t *testing.T) {
 	}))
 	_, err := repo.Dismiss(ctx, subject, "movies", "2")
 	require.NoError(t, err)
-	require.NoError(t, repo.MarkRemoved(ctx, []models.BacklogVerdict{mk("1", ""), mk("4", "")}, at))
+	require.NoError(
+		t,
+		repo.MarkRemoved(ctx, []models.BacklogVerdict{mk("1", ""), mk("4", "")}, at),
+	)
 
 	listed, err := repo.List(ctx, subject)
 	require.NoError(t, err)

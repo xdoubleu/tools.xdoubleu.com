@@ -324,7 +324,11 @@ func TestTriage_RemovedItemsAreMarkedAndComeBack(t *testing.T) {
 	// An app the scope doesn't cover is never read as removed.
 	in.Items = nil
 	in.Include = func(app string) bool { return app == "books" }
-	store.rows["movies/0"] = models.BacklogVerdict{Subject: "u", App: "movies", ItemID: "0"}
+	store.rows["movies/0"] = models.BacklogVerdict{
+		Subject: "u",
+		App:     "movies",
+		ItemID:  "0",
+	}
 	require.NoError(t, svc.RefreshVerdicts(ctx, in))
 	assert.Nil(t, store.rows["movies/0"].RemovedAt)
 
@@ -335,7 +339,8 @@ func TestTriage_RemovedItemsAreMarkedAndComeBack(t *testing.T) {
 }
 
 func TestTriage_RetitlesStoredVerdicts(t *testing.T) {
-	svc, store := triageFixture(&verdictLLM{}, profileWith("heist"))
+	svc, store := triageFixture(
+		&verdictLLM{byID: map[string]string{"movies/0": "keep"}}, profileWith("heist"))
 	ctx := context.Background()
 	in := TriageInput{Subject: "u", Members: []string{"u"}, Items: items(1), Include: nil}
 	require.NoError(t, svc.RefreshVerdicts(ctx, in))
@@ -371,10 +376,14 @@ func (f fakeBacklog) Owned(
 }
 
 func TestBacklogRefreshService(t *testing.T) {
-	svc, store := triageFixture(&verdictLLM{}, profileWith("heist"))
+	svc, store := triageFixture(
+		&verdictLLM{byID: map[string]string{"movies/0": "keep"}}, profileWith("heist"))
 	r := NewBacklogRefreshService(fakeBacklog{items: items(1)}, svc, true)
 	assert.True(t, r.Configured())
-	require.NoError(t, r.Refresh(context.Background(), "u", func(string) bool { return true }))
+	require.NoError(
+		t,
+		r.Refresh(context.Background(), "u", func(string) bool { return true }),
+	)
 	assert.Contains(t, store.rows, "movies/0")
 
 	// No history and no profile: nothing to score against, not an error.

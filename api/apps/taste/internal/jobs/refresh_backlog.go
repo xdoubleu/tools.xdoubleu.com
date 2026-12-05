@@ -12,6 +12,9 @@ import (
 	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
+// refreshEvery is how often the verdicts are brought in step with the backlogs.
+const refreshEvery = 6 * time.Hour
+
 // RefreshBacklogID is the job's ID.
 const RefreshBacklogID = "taste-refresh-backlog"
 
@@ -51,7 +54,7 @@ func (j RefreshBacklogJob) ID() string {
 }
 
 func (j RefreshBacklogJob) RunEvery() time.Duration {
-	return 6 * time.Hour
+	return refreshEvery
 }
 
 func (j RefreshBacklogJob) Run(ctx context.Context, logger *slog.Logger) error {

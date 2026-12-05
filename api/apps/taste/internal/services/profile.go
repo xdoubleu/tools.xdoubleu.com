@@ -32,8 +32,9 @@ var errNothingConsumed = errors.New("nothing consumed yet")
 
 // Notes the user sees when a model call fails.
 const (
-	noteModelFailed      = "The model service failed."
-	noteAnswerUnreadable = "The model's answer couldn't be read."
+	noteModelFailed       = "The model service failed."
+	noteAnswerUnreadable  = "The model's answer couldn't be read."
+	noteHistoryUnreadable = "Your history couldn't be read."
 )
 
 // nothingConsumedNote is noted on the profile for an empty log.
@@ -155,7 +156,7 @@ func (s *ProfileService) generate(
 ) (*models.ProfileSections, string, error) {
 	events, err := s.log.Events(ctx, userID, include)
 	if err != nil {
-		return nil, "", failure{note: "Your history couldn't be read.", err: err}
+		return nil, "", failure{note: noteHistoryUnreadable, err: err}
 	}
 	if len(events) == 0 {
 		return nil, "", errNothingConsumed
@@ -164,7 +165,7 @@ func (s *ProfileService) generate(
 	if s.feedback != nil {
 		verdicts, fbErr := s.feedback.Feedback(ctx, userID)
 		if fbErr != nil {
-			return nil, "", failure{note: "Your history couldn't be read.", err: fbErr}
+			return nil, "", failure{note: noteHistoryUnreadable, err: fbErr}
 		}
 		input += BacklogFeedback(verdicts)
 	}
