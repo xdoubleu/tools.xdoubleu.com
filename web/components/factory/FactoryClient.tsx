@@ -62,8 +62,8 @@ const QUERY_PARAM = 'q'
 const SEARCH_DEBOUNCE_MS = 300
 const WAIT_PARAM = 'wait'
 
-/** The task board: collapsible sections per state on a phone, columns side by side on a wide screen. */
-export default function FactoryClient() {
+/** The task board, shared by the hosted app and the embedded Wardkeep one (`showSections` is off there: its sibling pages are hosted only). Collapsible sections per state on a phone, columns side by side on a wide screen. */
+export default function FactoryClient({ showSections = true }: { showSections?: boolean }) {
   const { data, error, isLoading } = useFactoryTasks()
   const repos = reposOf(useFactoryRepos().data)
   const runner = runnerState(activeRunner(runnersOf(useFactoryRunners().data)), Date.now())
@@ -241,7 +241,7 @@ export default function FactoryClient() {
         title="Factory"
         actions={<Button onClick={() => setCreating(true)}>New task</Button>}
       />
-      <AppSections app="factory" />
+      {showSections && <AppSections app="factory" />}
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
         <span className="flex items-center gap-2">
           Runner <Badge variant={runner.online ? 'success' : 'secondary'}>{runner.label}</Badge>

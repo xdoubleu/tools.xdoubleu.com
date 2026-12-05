@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/generate-icons.mjs && vite build",
+    "build:board": "vite build --config vite.board.config.ts && touch ../wardkeep/ui/dist/.gitkeep",
     "dev": "node scripts/generate-icons.mjs && vite",
     "lint": "eslint . && npm run test:eslint-rules && tsc --noEmit && prettier --check './**/*.{ts,tsx}' && knip && syncpack lint && npm run generate:ui-catalog:check && npm run arch:check",
     "lint:fix": "eslint . --fix && prettier --write './**/*.{ts,tsx}'",
