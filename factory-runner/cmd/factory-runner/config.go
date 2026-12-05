@@ -18,7 +18,7 @@ var errConfigUsage = errors.New(
 		"repos add|remove <owner/name> | repos list | image <ref> | max-jobs <n> | " +
 		"on-limit wait|fallback|routines | fallback-model <openrouter-model-id>|none | " +
 		"data|gocache|npmcache <dir> | bot-email <address> | " +
-		"secret claude|openrouter",
+		"secret claude|openrouter|pentest-email|pentest-password|pentest-totp",
 )
 
 func (a *app) config(args []string) error {
