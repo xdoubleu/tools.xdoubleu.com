@@ -376,16 +376,22 @@ func (r *Runner) runOnce(
 
 	started := r.now()
 	if headless {
+		execCtx, stop := context.WithCancel(ctx)
+		defer stop()
 		w := &limitWriter{
 			h: h, out: r.Out, buf: nil, limited: false, resets: time.Time{},
-			sessionID: "", model: "",
+			sessionID: "", model: "", toolless: "", stop: stop,
 		}
 		command := h.Command()
 		if resume != "" {
 			command = h.Resume(resume)
 		}
-		code, execErr := session.Exec(ctx, command, prompt, w)
+		code, execErr := session.Exec(execCtx, command, prompt, w)
 		w.flush()
+		if w.toolless != "" {
+			return outcome{}, fmt.Errorf("MCP server %s connected with no tools",
+				w.toolless)
+		}
 		return outcome{
 			code: code, limited: w.limited, resets: w.resets,
 			sessionID: w.sessionID, model: w.model,
@@ -420,6 +426,7 @@ func (r *Runner) harness(
 	name string,
 ) (interactive, map[string]string, vm.EgressConfig, error) {
 	egress := vm.EgressConfig{
+		Audit:  nil,
 		Server: "", MCPToken: nil, Providers: nil, MCPServers: nil, Credentials: nil,
 		MCPRejected: nil, Transport: nil,
 		GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "", Log: nil,
@@ -507,6 +514,10 @@ type limitWriter struct {
 	// sessionID and model are the last the output named.
 	sessionID string
 	model     string
+	// toolless names an MCP server that connected with no tools; stop is called
+	// at once when it is first seen.
+	toolless string
+	stop     context.CancelFunc
 }
 
 func (w *limitWriter) Write(p []byte) (int, error) {
@@ -532,6 +543,14 @@ func (w *limitWriter) line(l []byte) {
 	if m, ok := w.h.(vm.ModelReporter); ok {
 		if model := m.Model(l); model != "" {
 			w.model = model
+		}
+	}
+	if m, ok := w.h.(vm.MCPReporter); ok && w.toolless == "" {
+		if names := m.ToollessMCP(l); len(names) > 0 {
+			w.toolless = names[0]
+			if w.stop != nil {
+				w.stop()
+			}
 		}
 	}
 	if hit, at := w.h.LimitFrom(l); hit {

@@ -116,3 +116,19 @@ func TestClaudeWithNoMarketplaceGetsNoSettingsFile(t *testing.T) {
 	runClaude(t, zeroClaude().Command(), seed, session)
 	assert.NoFileExists(t, filepath.Join(session, "settings.json"))
 }
+
+func TestClaudeCodeReportsConnectedMCPServersWithoutTools(t *testing.T) {
+	var h vm.MCPReporter = zeroClaude()
+	init := func(servers, tools string) []byte {
+		return []byte(`{"type":"system","subtype":"init","mcp_servers":[` + servers +
+			`],"tools":[` + tools + `]}`)
+	}
+	ok := `{"name":"tools-apps","status":"connected"}`
+	assert.Equal(t, []string{"tools-apps"}, h.ToollessMCP(init(ok, `"Bash"`)))
+	listed := `"Bash","mcp__tools-apps__factory_list_tasks"`
+	failed := `{"name":"tools-apps","status":"failed"}`
+	assert.Empty(t, h.ToollessMCP(init(ok, listed)))
+	assert.Empty(t, h.ToollessMCP(init(failed, `"Bash"`)))
+	assert.Empty(t, h.ToollessMCP([]byte(`{"type":"assistant","mcp_servers":[]}`)))
+	assert.Empty(t, h.ToollessMCP([]byte(`not json "mcp_servers"`)))
+}

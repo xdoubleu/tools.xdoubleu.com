@@ -86,6 +86,7 @@ func TestRealVMStartsEachHarnessInteractively(t *testing.T) {
 	image := os.Getenv("WARDCASE_IMAGE")
 	require.NotEmpty(t, image, "set WARDCASE_IMAGE")
 	proxy, err := vm.NewEgressProxy(vm.EgressConfig{
+		Audit:  nil,
 		Server: "", MCPToken: nil, MCPServers: nil,
 		MCPRejected: nil, Transport: nil, GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "", Log: nil,
 	})
