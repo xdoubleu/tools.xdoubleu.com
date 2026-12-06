@@ -220,6 +220,7 @@ func TestTheBoardHygieneRoutineRunsTheSkillAndStaysOffReady(t *testing.T) {
 	assert.Contains(t, prompt, "# Routine: board-hygiene")
 	assert.Contains(t, prompt, ".agents/skills/board-hygiene/SKILL.md")
 	assert.Contains(t, prompt, "Never move a card to Ready")
+	assert.Contains(t, prompt, "never a \"Blocked:\" line")
 	assert.NotContains(t, prompt, "Delete everything", "the server's text is not used")
 }
 

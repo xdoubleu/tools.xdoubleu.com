@@ -63,7 +63,9 @@ unscanned.
 - **An enabled routine whose last job failed.** `factory_list_routines`; report
   each failed `lastJob` in the outcome line, and comment on the failed job's
   task when it has one. A common cause is a routine name the runner doesn't
-  know — the runner refuses it.
+  know — the runner refuses it. Another routine's failure is a finding, never a
+  `Blocked:` line: that files a sandbox task and stops this routine, which only
+  a gap in its own run (a missing `factory_*` tool) warrants.
 - **A Ready card with unmet dependencies.** For each Ready card with a
   `Depends on: T-n` line, `factory_get_task` each dependency; if any is not Done
   or Testing, `factory_comment_task` the card naming it. Leave it in Ready.
