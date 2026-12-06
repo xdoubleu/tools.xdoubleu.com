@@ -41,7 +41,7 @@
     "@sentry/react": "11.23.0",
     "clsx": "2.1.1",
     "dompurify": "3.5.1",
-    "lucide-react": "1.86.0",
+    "lucide-react": "1.87.0",
     "pdfjs-dist": "6.5.438",
     "posthog-js": "1.456.7",
     "react": "19.3.1",
