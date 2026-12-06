@@ -12,10 +12,11 @@ import (
 // and the service sends once per user per day, from 07:00 UTC.
 type DailyEmailJob struct {
 	email *services.DailyEmailService
+	now   func() time.Time
 }
 
 func NewDailyEmailJob(email *services.DailyEmailService) *DailyEmailJob {
-	return &DailyEmailJob{email: email}
+	return &DailyEmailJob{email: email, now: time.Now}
 }
 
 func (j *DailyEmailJob) ID() string {
@@ -27,7 +28,7 @@ func (j *DailyEmailJob) RunEvery() time.Duration {
 }
 
 func (j *DailyEmailJob) Run(ctx context.Context, logger *slog.Logger) error {
-	sent, err := j.email.SendDue(ctx, time.Now())
+	sent, err := j.email.SendDue(ctx, j.now())
 	if err != nil {
 		return err
 	}
