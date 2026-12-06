@@ -1,0 +1,87 @@
+// Package local is the Wardkeep app: the board served to one person's browser
+// over a SQLite store on the loopback interface.
+package local
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+)
+
+const (
+	// DefaultAddr is where the board listens until the config says otherwise.
+	DefaultAddr = "127.0.0.1:7878"
+
+	dirPerm  = 0o700
+	filePerm = 0o600
+)
+
+// Config is the product's one config file. Every field is optional: a zero
+// Config runs a local board with no server and no account.
+type Config struct {
+	// Addr is the loopback address to listen on; empty means DefaultAddr.
+	Addr string `json:"addr,omitempty"`
+	// DataDir holds the database; empty means the directory beside the config.
+	DataDir string `json:"dataDir,omitempty"`
+	// Server is a hosted board to sync with; empty runs standalone.
+	Server string `json:"server,omitempty"`
+}
+
+// ConfigPath is the config file under the user's config directory.
+func ConfigPath() (string, error) {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return "", fmt.Errorf("find the config directory: %w", err)
+	}
+	return filepath.Join(dir, "wardkeep", "config.json"), nil
+}
+
+// LoadConfig reads the config; a missing file is the zero Config.
+func LoadConfig(path string) (Config, error) {
+	var cfg Config
+	data, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return cfg, nil
+	}
+	if err != nil {
+		return cfg, fmt.Errorf("read config: %w", err)
+	}
+	if err = json.Unmarshal(data, &cfg); err != nil {
+		return cfg, fmt.Errorf("parse %s: %w", path, err)
+	}
+	return cfg, nil
+}
+
+// Save writes the config, creating its directory.
+func (c Config) Save(path string) error {
+	if err := os.MkdirAll(filepath.Dir(path), dirPerm); err != nil {
+		return fmt.Errorf("create config dir: %w", err)
+	}
+	data, err := json.MarshalIndent(c, "", "  ")
+	if err != nil {
+		return fmt.Errorf("encode config: %w", err)
+	}
+	if err = os.WriteFile(path, append(data, '\n'), filePerm); err != nil {
+		return fmt.Errorf("write config: %w", err)
+	}
+	return nil
+}
+
+// ListenAddr is the address to bind.
+func (c Config) ListenAddr() string {
+	if c.Addr == "" {
+		return DefaultAddr
+	}
+	return c.Addr
+}
+
+// DBPath is the database file; configPath locates the default data directory.
+func (c Config) DBPath(configPath string) string {
+	dir := c.DataDir
+	if dir == "" {
+		dir = filepath.Dir(configPath)
+	}
+	return filepath.Join(dir, "wardkeep.db")
+}

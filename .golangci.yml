@@ -273,6 +273,7 @@ linters:
         - mapliteral
     exhaustruct:
       exclude:
+        - ^net.ListenConfig$
         - ^net/http.Client$
         - ^net/http.Cookie$
         - ^net/http.Request$
@@ -295,6 +296,7 @@ linters:
         - ^google.golang.org/protobuf/.+Options$
         - ^gopkg.in/yaml.v3.Node$
         - ^tools\.xdoubleu\.com/gen/.+$
+        - ^tools\.xdoubleu\.com/wardkeep/gen/.+$
         - ^tools\.xdoubleu\.com/internal/kit/httpclient\.Config$
         - ^crypto/tls.Config$
         - ^crypto/x509.Certificate$
