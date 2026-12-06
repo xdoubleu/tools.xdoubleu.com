@@ -81,6 +81,7 @@ export const swrKeys = {
   feedStats: '/feeds/stats',
   feedFilterRules: '/feeds/filter-rules',
   feedFilterRuleSuggestions: '/feeds/filter-rule-suggestions',
+  feedDropSuggestions: '/feeds/drop-suggestions',
   // Owner's reading-dashboard feeds widget.
   feedsSummary: '/feeds/summary',
   unhealthyFeeds: '/feeds/unhealthy',

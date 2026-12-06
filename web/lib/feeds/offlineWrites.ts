@@ -3,6 +3,7 @@ import { defineOfflineWrite } from '@/lib/offline/registry'
 import { swrKeys } from '@/lib/swrKeys'
 import {
   FeedService,
+  GetDropSuggestionsResponseSchema,
   GetFeedItemResponseSchema,
   GetFilterRuleSuggestionsResponseSchema,
   ListFeedItemsResponseSchema,
@@ -84,6 +85,9 @@ export const deleteFeedWrite = defineOfflineWrite({
     ) {
       return { ...data, suggestions: other(data.suggestions) }
     }
+    if (key === swrKeys.feedDropSuggestions && isMessage(data, GetDropSuggestionsResponseSchema)) {
+      return { ...data, suggestions: other(data.suggestions) }
+    }
     return onItemLists(key, data, other)
   },
   describe: () => 'Remove a feed',
@@ -116,10 +120,21 @@ export const dismissSuggestionWrite = defineOfflineWrite({
   revalidate: REVALIDATE
 })
 
+export const dismissDropSuggestionWrite = defineOfflineWrite({
+  method: method.dismissDropSuggestion,
+  apply: (key, data, req) =>
+    key === swrKeys.feedDropSuggestions && isMessage(data, GetDropSuggestionsResponseSchema)
+      ? { ...data, suggestions: data.suggestions.filter((s) => s.feedId !== req.feedId) }
+      : data,
+  describe: () => 'Dismiss a drop suggestion',
+  revalidate: REVALIDATE
+})
+
 export const feedWrites = [
   updateItemWrite,
   restoreFeedItemWrite,
   deleteFeedWrite,
   deleteFilterRuleWrite,
-  dismissSuggestionWrite
+  dismissSuggestionWrite,
+  dismissDropSuggestionWrite
 ]

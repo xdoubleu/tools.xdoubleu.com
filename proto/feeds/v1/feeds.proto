@@ -258,6 +258,30 @@ message DismissFilterRuleSuggestionRequest {
 }
 message DismissFilterRuleSuggestionResponse {}
 
+// DropSuggestion proposes unsubscribing from a feed. Nothing is removed
+// until the caller deletes the feed.
+message DropSuggestion {
+  string feed_id = 1;
+  string feed_title = 2;
+  string feed_url = 3;
+  // "failing": the feed keeps failing to poll; "dismissed": the caller
+  // almost always dismisses its items.
+  string reason = 4;
+  int32 consecutive_failures = 5;
+  // Empty unless the last poll failed.
+  string last_error = 6;
+  // Items published in the last 90 days.
+  int32 item_count = 7;
+  int32 dismissed_count = 8;
+}
+
+message GetDropSuggestionsRequest {}
+message GetDropSuggestionsResponse { repeated DropSuggestion suggestions = 1; }
+
+// DismissDropSuggestion hides the feed's drop suggestion for good.
+message DismissDropSuggestionRequest { string feed_id = 1; }
+message DismissDropSuggestionResponse {}
+
 // ListTopFeedItems returns today's ten best items ranked from the caller's
 // own reading history: unread items plus those read since midnight UTC, so
 // the list ends instead of refilling. Best first; read items carry read_at.
@@ -333,6 +357,10 @@ service FeedService {
       returns (GetFilterRuleSuggestionsResponse);
   rpc DismissFilterRuleSuggestion(DismissFilterRuleSuggestionRequest)
       returns (DismissFilterRuleSuggestionResponse);
+  rpc GetDropSuggestions(GetDropSuggestionsRequest)
+      returns (GetDropSuggestionsResponse);
+  rpc DismissDropSuggestion(DismissDropSuggestionRequest)
+      returns (DismissDropSuggestionResponse);
   rpc GetEmailPreferences(GetEmailPreferencesRequest)
       returns (GetEmailPreferencesResponse);
   rpc SetEmailPreferences(SetEmailPreferencesRequest)
