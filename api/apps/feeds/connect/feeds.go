@@ -88,6 +88,7 @@ func mapError(err error) error {
 		connecttools.Code(services.ErrNoPostsFound, connect.CodeInvalidArgument),
 		connecttools.Code(services.ErrInvalidFilterRule, connect.CodeInvalidArgument),
 		connecttools.Code(services.ErrInvalidExpiryDays, connect.CodeInvalidArgument),
+		connecttools.Code(services.ErrInvalidSignalKind, connect.CodeInvalidArgument),
 		connecttools.Code(
 			services.ErrEmailFeedsNotConfigured, connect.CodeFailedPrecondition,
 		),
@@ -397,4 +398,59 @@ func (h *Handler) ListTopFeedItems(
 		out[i] = protomap.Item(item)
 	}
 	return &feedsv1.ListTopFeedItemsResponse{Items: out}, nil
+}
+
+// ListCuratedFeed ranks the caller's unread items from their open, read and
+// dismiss history.
+func (h *Handler) ListCuratedFeed(
+	ctx context.Context,
+	req *feedsv1.ListCuratedFeedRequest,
+) (*feedsv1.ListCuratedFeedResponse, error) {
+	user, cerr := feedUser(ctx)
+	if cerr != nil {
+		return nil, cerr
+	}
+	items, err := h.feeds.ListCuratedFeed(ctx, user.ID, int(req.GetLimit()))
+	if err != nil {
+		return nil, mapError(err)
+	}
+	out := make([]*feedsv1.CuratedItem, len(items))
+	for i, it := range items {
+		out[i] = &feedsv1.CuratedItem{
+			Item:    protomap.Item(it.Item),
+			Source:  it.FeedTitle,
+			Summary: it.Summary,
+			Why:     it.Why,
+		}
+	}
+	return &feedsv1.ListCuratedFeedResponse{Items: out}, nil
+}
+
+//nolint:gochecknoglobals // static lookup table, read-only after init
+var signalKinds = map[feedsv1.ItemSignalKind]string{
+	feedsv1.ItemSignalKind_ITEM_SIGNAL_KIND_UNSPECIFIED: "",
+	feedsv1.ItemSignalKind_ITEM_SIGNAL_KIND_OPENED:      models.SignalOpened,
+	feedsv1.ItemSignalKind_ITEM_SIGNAL_KIND_READ:        models.SignalRead,
+	feedsv1.ItemSignalKind_ITEM_SIGNAL_KIND_DISMISSED:   models.SignalDismissed,
+}
+
+// RecordItemSignal stores that the caller opened, read or dismissed an item.
+func (h *Handler) RecordItemSignal(
+	ctx context.Context,
+	req *feedsv1.RecordItemSignalRequest,
+) (*feedsv1.RecordItemSignalResponse, error) {
+	user, cerr := feedUser(ctx)
+	if cerr != nil {
+		return nil, cerr
+	}
+	itemID, cerr := parseItemID(req.GetItemId())
+	if cerr != nil {
+		return nil, cerr
+	}
+	if err := h.feeds.RecordItemSignal(
+		ctx, user.ID, itemID, signalKinds[req.GetKind()],
+	); err != nil {
+		return nil, mapError(err)
+	}
+	return &feedsv1.RecordItemSignalResponse{}, nil
 }

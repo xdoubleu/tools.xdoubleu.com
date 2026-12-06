@@ -144,7 +144,7 @@ Update this file when structure, packages, targets or conventions change. `docs/
   - [0063](docs/adr-0063-integrations-through-wardcase-sessions.md) integrations
   - [0064](docs/adr-0064-wardcase-code-mode.md) code mode
   - [0065](docs/adr-0065-alerts-through-the-factory.md) alerts
-  - [0066](docs/adr-0066-github-app-coverage-deep-link.md) app coverage · [0068](docs/adr-0068-wardcase-providers-and-harnesses.md) providers
+  - [0066](docs/adr-0066-github-app-coverage-deep-link.md) app coverage · [0067](docs/adr-0067-feeds-curated-ranked-feed.md) curated feed · [0068](docs/adr-0068-wardcase-providers-and-harnesses.md) providers
   - [0069](docs/adr-0069-lingering-pull-requests.md) lingering PRs · [0071](docs/adr-0071-polls-public-vote-links.md) vote links · [0072](docs/adr-0072-local-ci-runner-status.md) local CI · [0073](docs/adr-0073-agent-config-layout.md) agent config · [0074](docs/adr-0074-books-games-own-stats.md) stats in apps
   - [0075](docs/adr-0075-docs-live-with-their-code.md) docs · [0076](docs/adr-0076-mcp-write-tools.md) MCP writes · [0077](docs/adr-0077-wardcase-pentest-audit-routes.md) pentest routes · [0078](docs/adr-0078-wardkeep-factory-core.md) wardkeep
   - [0078](docs/adr-0078-wardkeep-factory-core.md) wardkeep-factory-core
