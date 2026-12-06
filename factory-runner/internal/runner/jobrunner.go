@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/wardcase/session"
+	wk "tools.xdoubleu.com/wardkeep/runner"
 )
 
 const (
@@ -41,12 +42,6 @@ const (
 
 var jobIDPattern = regexp.MustCompile(
 	`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`,
-)
-
-// taskIDPattern is a task id: T-<number>, or the UUID of a task from before
-// numbers. It names a session directory.
-var taskIDPattern = regexp.MustCompile(
-	`^(T-[0-9]{1,18}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$`,
 )
 
 // sessionIDPattern is what a harness session id may look like: it goes into the
@@ -426,7 +421,7 @@ type result struct {
 	// cause says which stage failed a retryable attempt: gate, push or ci.
 	cause string
 	// times and total are the job's phase times, set when its loop ends.
-	times *phaseTimes
+	times *PhaseTimes
 	total time.Duration
 }
 
@@ -644,7 +639,7 @@ func (r *JobRunner) check(job *ClaimedJob) error {
 		if err := checkRoutine(job); err != nil {
 			return err
 		}
-	} else if !taskIDPattern.MatchString(job.TaskID) {
+	} else if !wk.TaskIDPattern.MatchString(job.TaskID) {
 		return fmt.Errorf("%w: invalid task id", ErrRefused)
 	}
 	if job.ResumeSessionID != "" && !sessionIDPattern.MatchString(job.ResumeSessionID) {
@@ -835,7 +830,7 @@ func (r *JobRunner) execute(ctx context.Context, job *ClaimedJob) result {
 	if launch.mcpNote != "" {
 		res.outcome = strings.TrimSpace(launch.mcpNote + "\n\n" + res.outcome)
 	}
-	if job.Routine != "" && !job.hasBoard() {
+	if job.Routine != "" && !job.HasBoard() {
 		res.outcome = strings.TrimSpace(
 			"The board tools (factory_*) were unavailable: the job had no board account.\n\n" +
 				res.outcome)
@@ -885,12 +880,12 @@ func (r *JobRunner) prepareDirs(
 	// A job claimed again (after a restart) starts from a clean directory, except
 	// for a clone holding work that was never pushed.
 	kept := r.setAsideClone(job, dirs.clone)
-	if err := removeAll(dir); err != nil {
+	if err := wk.RemoveAll(dir); err != nil {
 		return jobDirs{}, "", fmt.Errorf("clear the job directory: %w", err)
 	}
 	since, err := r.prepareClone(ctx, job, &dirs, kept)
 	if kept != "" {
-		_ = removeAll(kept)
+		_ = wk.RemoveAll(kept)
 	}
 	if err != nil {
 		return jobDirs{}, "", fmt.Errorf("prepare the clone: %w", err)
@@ -1235,7 +1230,7 @@ func (r *JobRunner) publish(
 			"in the Mac's clone.", false
 	}
 	remote := r.Git.RemoteURL(job.RepoOwner, job.RepoName)
-	if err = reviewed.Push(ctx, remote, token); err != nil {
+	if err = pushReviewed(ctx, reviewed, remote, token); err != nil {
 		r.Log.Warn("push failed", "job", job.ID, "error", scrub(err.Error(), token))
 		return "", "the branch could not be pushed (it may already hold other work " +
 				"on GitHub, which is never overwritten), so the work stays in the Mac's clone.",
@@ -1262,7 +1257,7 @@ func (r *JobRunner) secrets() []string {
 // leaks reports whether text contains any secret long enough to search for.
 func leaks(text string, secrets []string) bool {
 	for _, secret := range secrets {
-		if len(secret) >= minSecretLen && strings.Contains(text, secret) {
+		if len(secret) >= wk.MinSecretLen && strings.Contains(text, secret) {
 			return true
 		}
 	}

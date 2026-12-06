@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	wk "tools.xdoubleu.com/wardkeep/runner"
 )
 
 const (
@@ -163,7 +165,7 @@ func (r *JobRunner) CleanChats(ctx context.Context) {
 	}
 	ids := r.pausedChats()
 	for len(ids) > 0 {
-		batch := ids[:min(len(ids), maxSessionQuery)]
+		batch := ids[:min(len(ids), wk.MaxSessionQuery)]
 		ids = ids[len(batch):]
 		stopped, err := api.ListStoppedChats(ctx, r.Token, batch)
 		if err != nil {
@@ -262,7 +264,7 @@ func (r *JobRunner) checkChat(job *ClaimedJob) error {
 }
 
 func checkChatBranch(branch string) error {
-	if !strings.HasPrefix(branch, BranchPrefix) || !validRef(branch) {
+	if !strings.HasPrefix(branch, BranchPrefix) || !wk.ValidRef(branch) {
 		return fmt.Errorf("%w: branch %q is outside %s*", ErrRefused, branch, BranchPrefix)
 	}
 	return nil
@@ -634,7 +636,7 @@ func (b *chatBridge) attachRepo(ctx context.Context, req *attachRequest) error {
 	if err != nil {
 		return fmt.Errorf("read the repo allowlist: %w", err)
 	}
-	if !allowedRepo(repo, allowed) {
+	if !wk.AllowedRepo(repo, allowed) {
 		return fmt.Errorf("%w: repo %q is not in the allowlist", ErrRefused, repo)
 	}
 	// The board gave the job its repo with the attach, so its token is the repo's.

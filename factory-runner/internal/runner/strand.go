@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	wk "tools.xdoubleu.com/wardkeep/runner"
 )
 
 // causePush marks a result whose push already failed.
@@ -66,7 +68,7 @@ func (r *JobRunner) setAsideClone(job *ClaimedJob, clone string) string {
 		return ""
 	}
 	kept := filepath.Join(r.DataDir, "jobs", ".kept-"+job.ID)
-	if removeAll(kept) != nil || os.Rename(clone, kept) != nil {
+	if wk.RemoveAll(kept) != nil || os.Rename(clone, kept) != nil {
 		return ""
 	}
 	return kept
@@ -74,7 +76,7 @@ func (r *JobRunner) setAsideClone(job *ClaimedJob, clone string) string {
 
 // moveClone puts the stranded clone at dest.
 func moveClone(from, dest string) bool {
-	if os.MkdirAll(filepath.Dir(dest), gitDirPerm) != nil {
+	if os.MkdirAll(filepath.Dir(dest), wk.GitDirPerm) != nil {
 		return false
 	}
 	return os.Rename(from, dest) == nil
@@ -106,7 +108,7 @@ func (r *JobRunner) pushStranded(
 		return ""
 	}
 	remote := r.Git.RemoteURL(job.RepoOwner, job.RepoName)
-	if err = reviewed.Push(ctx, remote, token); err != nil {
+	if err = pushReviewed(ctx, reviewed, remote, token); err != nil {
 		r.Log.Warn("could not push the stranded branch", "job", job.ID,
 			"error", scrub(err.Error(), token))
 		return ""
