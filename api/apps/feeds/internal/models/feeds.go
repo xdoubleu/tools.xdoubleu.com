@@ -168,6 +168,34 @@ type ReadStat struct {
 	Bookmarked int
 }
 
+// Signal kinds recorded per item for the curated feed.
+const (
+	SignalOpened    = "opened"
+	SignalRead      = "read"
+	SignalDismissed = "dismissed"
+)
+
+// SignalStat counts a feed's or topic's recorded signals by kind.
+type SignalStat struct {
+	Opened    int
+	Read      int
+	Dismissed int
+}
+
+// CuratedCandidate is an unread item with the text the curated feed shows.
+type CuratedCandidate struct {
+	Item      Item
+	FeedTitle string
+	Summary   string
+}
+
+// CuratedItem is a ranked candidate with the reason it ranked.
+type CuratedItem struct {
+	CuratedCandidate
+	Score float64
+	Why   string
+}
+
 // SuggestionCriteria bounds which feed categories the suggestions query returns.
 type SuggestionCriteria struct {
 	Since      time.Time

@@ -59,8 +59,8 @@ func scanItem(row pgx.Row) (*models.Item, error) {
 }
 
 // scanListItem scans an itemListColumns row, leaving ContentHTML empty.
-func scanListItem(row pgx.Row) (*models.Item, error) {
-	return scanItemInto(row, func(i *models.Item) any { return &i.HasContent })
+func scanListItem(row pgx.Row, extra ...any) (*models.Item, error) {
+	return scanItemInto(row, func(i *models.Item) any { return &i.HasContent }, extra...)
 }
 
 // scanItemInto holds the column order shared by both column lists; extra
