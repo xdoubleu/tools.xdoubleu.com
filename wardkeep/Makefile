@@ -36,3 +36,12 @@ ui:
 
 build:
 	go build ./...
+
+# The board RPCs the local app serves, generated apart from api/gen so the module
+# never imports the api; the api does not import wardkeep/gen (one proto registry).
+proto/generate:
+	@../scripts/require_tools.sh buf protoc-gen-go protoc-gen-connect-go
+	buf generate --template buf.gen.yaml
+
+run:
+	go run ./cmd/wardkeep

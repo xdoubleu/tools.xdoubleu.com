@@ -9,7 +9,7 @@ The repository contract for any coding agent. Repo agent config (skills, gates, 
 - `kobo-gateway/` — separate macOS-only Go module, a downloadable menu-bar helper.
 - `factory-runner/` — separate Go module, the Mac helper that pairs with the factory board and heartbeats.
 - `wardcase/` — separate Go module: the job VM factory-runner imports, and a CLI running any harness in it.
-- `wardkeep/` — separate Go module: the factory core (board models, services, `Store` ports) the api imports; never imports the api → [adr-0078](docs/adr-0078-wardkeep-factory-core.md).
+- `wardkeep/` — separate Go module: the factory core (board models, services, `Store` ports) the api imports; never imports the api → [adr-0078](docs/adr-0078-wardkeep-factory-core.md); `cmd/wardkeep` is the local board app (loopback only, SQLite, the shared SPA).
 
 Apps: games, books, feeds, recipes, mealplans, shoppinglist, trains (iRail journeys, live delays), learningpaths (agent-authored curricula, per-user), movies (TMDB backlog, per-user plus family-shared), taste (per-user stats, LLM profile and picks over apps' `ListConsumption`/`Find*`/`Want*`; owns favourite iTunes shows), todos (per-user tasks, projects, labels, subtasks; Inbox/Today/Upcoming views), polls (date polls voted on by unguessable share link without an account → [adr-0071](docs/adr-0071-polls-public-vote-links.md)). All are registered in `api/cmd/api/apps.go`; **migrations run in registration order**, so schema dependencies dictate the order.
 

@@ -7,6 +7,8 @@ import { defineConfig } from 'vite'
 // same components as the hosted app, so a board change needs no second copy.
 export default defineConfig({
   root: path.resolve(import.meta.dirname, 'board'),
+  // The host serves /theme-init.js and the icons from web/public.
+  publicDir: path.resolve(import.meta.dirname, 'public'),
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname) } },
   build: {
