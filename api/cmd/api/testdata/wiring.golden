@@ -25,6 +25,7 @@ GET /books/kobo/{token}/{revisionId}/{width}/{height}/{greyscale}/image.jpg: 403
 GET /books/kobo/{token}/{revisionId}/{width}/{height}/{quality}/{greyscale}/image.jpg: 403, 403
 GET /factory/chats/{id}/runner: 401, 401
 GET /factory/chats/{id}/ws: 401, 403
+GET /feeds/email/unsubscribe: 400, 400
 GET /games/api/progress: 401, 426
 GET /health: 200, 200
 GET /learningpaths/oauth/todoist/callback: 401, 302
@@ -199,6 +200,7 @@ POST /feeds.v1.FeedService/CreateFilterRule: 401, 403
 POST /feeds.v1.FeedService/DeleteFeed: 401, 403
 POST /feeds.v1.FeedService/DeleteFilterRule: 401, 403
 POST /feeds.v1.FeedService/DismissFilterRuleSuggestion: 401, 403
+POST /feeds.v1.FeedService/GetEmailPreferences: 401, 403
 POST /feeds.v1.FeedService/GetFeedItem: 401, 403
 POST /feeds.v1.FeedService/GetFeedStats: 401, 403
 POST /feeds.v1.FeedService/GetFilterRuleSuggestions: 401, 403
@@ -211,9 +213,11 @@ POST /feeds.v1.FeedService/ListTopFeedItems: 401, 403
 POST /feeds.v1.FeedService/RecordItemSignal: 401, 403
 POST /feeds.v1.FeedService/RefreshFeed: 401, 403
 POST /feeds.v1.FeedService/RestoreFeedItem: 401, 403
+POST /feeds.v1.FeedService/SetEmailPreferences: 401, 403
 POST /feeds.v1.FeedService/UpdateFeed: 401, 403
 POST /feeds.v1.FeedService/UpdateItem: 401, 403
 POST /feeds/email/inbound: 503, 503
+POST /feeds/email/unsubscribe: 404, 404
 POST /games.v1.GamesService/: 401, 403
 POST /games.v1.GamesService/GetIntegrations: 401, 403
 POST /games.v1.GamesService/GetRecentlyActiveGames: 401, 403

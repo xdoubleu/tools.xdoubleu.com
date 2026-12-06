@@ -128,6 +128,13 @@ type DigestItem struct {
 	ExpiresAt *time.Time
 }
 
+// DailyRecipient is a user due the daily email and the token in its
+// unsubscribe link.
+type DailyRecipient struct {
+	UserID           string
+	UnsubscribeToken string
+}
+
 // FeedStats aggregates one feed's posting cadence and read metrics.
 type FeedStats struct {
 	FeedID    uuid.UUID
