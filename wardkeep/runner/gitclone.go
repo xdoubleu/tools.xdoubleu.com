@@ -14,8 +14,8 @@ import (
 )
 
 const (
-	gitDirPerm  = 0o700
-	gitFilePerm = 0o600
+	GitDirPerm  = 0o700
+	GitFilePerm = 0o600
 )
 
 // mirrorLocks has one mutex per mirror: jobs on one repo, run side by side, must
@@ -30,11 +30,11 @@ func lockMirror(mirror string) (func(), error) {
 	mu, _ := mirrorLocks.LoadOrStore(mirror, &sync.Mutex{})
 	m, _ := mu.(*sync.Mutex)
 	m.Lock()
-	if err := os.MkdirAll(filepath.Dir(mirror), gitDirPerm); err != nil {
+	if err := os.MkdirAll(filepath.Dir(mirror), GitDirPerm); err != nil {
 		m.Unlock()
 		return nil, fmt.Errorf("create mirror dir: %w", err)
 	}
-	f, err := os.OpenFile(mirror+".lock", os.O_CREATE|os.O_RDWR, gitFilePerm)
+	f, err := os.OpenFile(mirror+".lock", os.O_CREATE|os.O_RDWR, GitFilePerm)
 	if err != nil {
 		m.Unlock()
 		return nil, fmt.Errorf("open mirror lock: %w", err)
@@ -58,7 +58,7 @@ func (g *Git) cloneFromMirror(
 	remote, mirror, branch, dest string,
 ) error {
 	args := []string{"clone", "--no-hardlinks", "--branch", branch, "--", mirror, dest}
-	if g.mustGit(ctx, "", args...) == nil {
+	if g.MustExec(ctx, "", args...) == nil {
 		return nil
 	}
 	if err := os.RemoveAll(dest); err != nil {
@@ -67,10 +67,10 @@ func (g *Git) cloneFromMirror(
 	if err := os.RemoveAll(mirror); err != nil {
 		return fmt.Errorf("remove a broken mirror: %w", err)
 	}
-	if err := g.mustGit(ctx, "", "clone", "--mirror", "--", remote, mirror); err != nil {
+	if err := g.MustExec(ctx, "", "clone", "--mirror", "--", remote, mirror); err != nil {
 		return err
 	}
-	return g.mustGit(ctx, "", args...)
+	return g.MustExec(ctx, "", args...)
 }
 
 // Git prepares a job's clone on the host before the sandbox starts. After that
@@ -97,7 +97,7 @@ func GitHubURL(owner, name string) string {
 	return "https://github.com/" + owner + "/" + name + ".git"
 }
 
-func (g *Git) git(ctx context.Context, dir string, args ...string) ([]byte, error) {
+func (g *Git) Exec(ctx context.Context, dir string, args ...string) ([]byte, error) {
 	if g.Run != nil {
 		return g.Run(ctx, dir, args...)
 	}
@@ -110,8 +110,8 @@ func (g *Git) git(ctx context.Context, dir string, args ...string) ([]byte, erro
 	return out.Bytes(), err
 }
 
-func (g *Git) mustGit(ctx context.Context, dir string, args ...string) error {
-	if out, err := g.git(ctx, dir, args...); err != nil {
+func (g *Git) MustExec(ctx context.Context, dir string, args ...string) error {
+	if out, err := g.Exec(ctx, dir, args...); err != nil {
 		return fmt.Errorf("git %s: %w: %s", args[0], err, bytes.TrimSpace(out))
 	}
 	return nil
@@ -122,17 +122,17 @@ func (g *Git) mustGit(ctx context.Context, dir string, args ...string) error {
 // works) is removed and cloned again once.
 func (g *Git) updateMirror(ctx context.Context, remote, mirror string) error {
 	if _, err := os.Stat(mirror); err == nil {
-		if g.mustGit(ctx, mirror, "remote", "update", "--prune") == nil {
+		if g.MustExec(ctx, mirror, "remote", "update", "--prune") == nil {
 			return nil
 		}
 		if err = os.RemoveAll(mirror); err != nil {
 			return fmt.Errorf("remove a broken mirror: %w", err)
 		}
 	}
-	if err := os.MkdirAll(filepath.Dir(mirror), gitDirPerm); err != nil {
+	if err := os.MkdirAll(filepath.Dir(mirror), GitDirPerm); err != nil {
 		return fmt.Errorf("create mirror dir: %w", err)
 	}
-	return g.mustGit(ctx, "", "clone", "--mirror", "--", remote, mirror)
+	return g.MustExec(ctx, "", "clone", "--mirror", "--", remote, mirror)
 }
 
 // Restore makes a standalone clone of owner/name at dest on the existing branch,
@@ -172,7 +172,7 @@ func (g *Git) restore(
 		return "", false, err
 	}
 	if !mustExist {
-		if _, err = g.git(
+		if _, err = g.Exec(
 			ctx, mirror, "rev-parse", "--verify", "--quiet", "refs/heads/"+branch,
 		); err != nil {
 			var exit *exec.ExitError
@@ -182,16 +182,16 @@ func (g *Git) restore(
 			return "", false, fmt.Errorf("look for the branch %s: %w", branch, err)
 		}
 	}
-	if err = os.MkdirAll(filepath.Dir(dest), gitDirPerm); err != nil {
+	if err = os.MkdirAll(filepath.Dir(dest), GitDirPerm); err != nil {
 		return "", false, fmt.Errorf("create job dir: %w", err)
 	}
 	if err = g.cloneFromMirror(ctx, remote, mirror, branch, dest); err != nil {
 		return "", false, err
 	}
-	if err = g.mustGit(ctx, dest, "remote", "set-url", "origin", remote); err != nil {
+	if err = g.MustExec(ctx, dest, "remote", "set-url", "origin", remote); err != nil {
 		return "", false, err
 	}
-	out, err := g.git(ctx, dest, "rev-parse", "HEAD")
+	out, err := g.Exec(ctx, dest, "rev-parse", "HEAD")
 	if err != nil {
 		return "", false, fmt.Errorf("git rev-parse: %w: %s", err, bytes.TrimSpace(out))
 	}
@@ -216,17 +216,17 @@ func (g *Git) Clone(ctx context.Context, owner, name, base, branch, dest string)
 		return err
 	}
 
-	if err = os.MkdirAll(filepath.Dir(dest), gitDirPerm); err != nil {
+	if err = os.MkdirAll(filepath.Dir(dest), GitDirPerm); err != nil {
 		return fmt.Errorf("create job dir: %w", err)
 	}
 	if err = g.cloneFromMirror(ctx, remote, mirror, base, dest); err != nil {
 		return err
 	}
 	// The clone points at the real remote, not the mirror's path.
-	if err = g.mustGit(ctx, dest, "remote", "set-url", "origin", remote); err != nil {
+	if err = g.MustExec(ctx, dest, "remote", "set-url", "origin", remote); err != nil {
 		return err
 	}
-	return g.mustGit(ctx, dest, "checkout", "-b", branch)
+	return g.MustExec(ctx, dest, "checkout", "-b", branch)
 }
 
 // FetchBase brings the base branch up to date in the job's clone as origin/<base>,
@@ -250,7 +250,7 @@ func (g *Git) FetchBase(
 	if err = g.updateMirror(ctx, remote, mirror); err != nil {
 		return err
 	}
-	return g.mustGit(ctx, cloneDir, "-c", "core.hooksPath=/dev/null", "fetch",
+	return g.MustExec(ctx, cloneDir, "-c", "core.hooksPath=/dev/null", "fetch",
 		"--no-tags", "--no-recurse-submodules", mirror,
 		"+refs/heads/"+base+":refs/remotes/origin/"+base)
 }
@@ -264,16 +264,39 @@ func (g *Git) CommitTracked(ctx context.Context, cloneDir string) error {
 		return err
 	}
 	safe := []string{"-c", "core.hooksPath=/dev/null"}
-	if _, err := g.git(ctx, cloneDir,
+	if _, err := g.Exec(ctx, cloneDir,
 		slices.Concat(safe, []string{"diff", "--quiet", "HEAD"})...); err == nil {
 		return nil
 	}
-	if err := g.mustGit(ctx, cloneDir,
+	if err := g.MustExec(ctx, cloneDir,
 		slices.Concat(safe, []string{"add", "-u"})...); err != nil {
 		return err
 	}
-	return g.mustGit(ctx, cloneDir, slices.Concat(safe, []string{
+	return g.MustExec(ctx, cloneDir, slices.Concat(safe, []string{
 		"-c", "user.name=factory-runner", "-c", "user.email=factory-runner@localhost",
 		"commit", "--no-verify", "-m", "WIP: uncommitted edits from an earlier job",
 	})...)
+}
+
+// ExecEnv is git with extra environment: the token for one push. A test's Run
+// stands in for it, and RunWithEnv for a Run that wants to see the environment.
+func (g *Git) ExecEnv(
+	ctx context.Context,
+	dir string,
+	env []string,
+	args ...string,
+) ([]byte, error) {
+	if g.RunWithEnv != nil {
+		return g.RunWithEnv(ctx, dir, env, args...)
+	}
+	if g.Run != nil {
+		return g.Run(ctx, dir, args...)
+	}
+	cmd := exec.CommandContext(ctx, "git", args...)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), env...)
+	var out bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &out
+	err := cmd.Run()
+	return out.Bytes(), err
 }

@@ -15,12 +15,12 @@ import (
 // message says why and becomes the job's outcome.
 var ErrHostCheck = errors.New("host check failed")
 
-// noCommitsWhy is the host check's reason for a branch without commits.
-const noCommitsWhy = "the agent made no commits on the branch"
+// NoCommitsWhy is the host check's reason for a branch without commits.
+const NoCommitsWhy = "the agent made no commits on the branch"
 
 const (
-	// minSecretLen skips values too short to search for without false hits.
-	minSecretLen = 8
+	// MinSecretLen skips values too short to search for without false hits.
+	MinSecretLen = 8
 	shortHashLen = 12
 )
 
@@ -35,12 +35,29 @@ type Reviewed struct {
 
 // Head is the commit the reviewed branch is at, or "" when git can't say.
 func (r *Reviewed) Head(ctx context.Context) string {
-	out, err := r.g.git(ctx, r.dir, "rev-parse", "refs/heads/"+r.branch)
+	out, err := r.g.Exec(ctx, r.dir, "rev-parse", "refs/heads/"+r.branch)
 	if err != nil {
 		return ""
 	}
 	return string(bytes.TrimSpace(out))
 }
+
+// Exec runs git in the host's copy.
+func (r *Reviewed) Exec(ctx context.Context, args ...string) ([]byte, error) {
+	return r.g.Exec(ctx, r.dir, args...)
+}
+
+// ExecEnv is Exec with extra environment.
+func (r *Reviewed) ExecEnv(
+	ctx context.Context,
+	env []string,
+	args ...string,
+) ([]byte, error) {
+	return r.g.ExecEnv(ctx, r.dir, env, args...)
+}
+
+// Branch is the reviewed branch's name.
+func (r *Reviewed) Branch() string { return r.branch }
 
 // Close removes the host's copy.
 func (r *Reviewed) Close() { _ = os.RemoveAll(r.dir) }
@@ -79,14 +96,14 @@ func (g *Git) review(
 	mirror, review, base, branch, cloneDir, since string,
 	secrets []string,
 ) error {
-	if err := os.MkdirAll(filepath.Dir(review), gitDirPerm); err != nil {
+	if err := os.MkdirAll(filepath.Dir(review), GitDirPerm); err != nil {
 		return fmt.Errorf("create the review dir: %w", err)
 	}
-	err := g.mustGit(ctx, "", "clone", "--bare", "--no-hardlinks", "--", mirror, review)
+	err := g.MustExec(ctx, "", "clone", "--bare", "--no-hardlinks", "--", mirror, review)
 	if err != nil {
 		return err
 	}
-	err = g.mustGit(ctx, review,
+	err = g.MustExec(ctx, review,
 		"-c", "core.hooksPath=/dev/null", "-c", "transfer.fsckObjects=true",
 		"fetch", "--no-tags", "--no-write-fetch-head", "--",
 		cloneDir, "+refs/heads/"+branch+":refs/heads/"+branch)
@@ -99,7 +116,7 @@ func (g *Git) review(
 	if since != "" {
 		// A Reply's job answers for the commits it added, not the earlier ones.
 		from = since
-		err = g.mustGit(ctx, review, "merge-base", "--is-ancestor", since, to)
+		err = g.MustExec(ctx, review, "merge-base", "--is-ancestor", since, to)
 		if err != nil {
 			return fmt.Errorf("%w: the branch no longer builds on where the job "+
 				"began (commit %s): merge instead of rebasing, so that commit stays in "+
@@ -143,7 +160,7 @@ func plainGitDir(cloneDir string) error {
 
 // commitCount is how many commits span holds, or -1 when git can't say.
 func (g *Git) commitCount(ctx context.Context, review, span string) int {
-	out, err := g.git(ctx, review, "rev-list", "--count", span)
+	out, err := g.Exec(ctx, review, "rev-list", "--count", span)
 	if err != nil {
 		return -1
 	}
@@ -157,15 +174,15 @@ func (g *Git) commitCount(ctx context.Context, review, span string) int {
 // hasChanges refuses a branch with no commits, or whose commits add up to no
 // change from base (an empty commit, or a change and its revert).
 func (g *Git) hasChanges(ctx context.Context, review, span, net string) error {
-	out, err := g.git(ctx, review, "rev-list", "--count", span)
+	out, err := g.Exec(ctx, review, "rev-list", "--count", span)
 	if err != nil {
 		return fmt.Errorf("%w: could not count commits: %w", ErrHostCheck, err)
 	}
 	n, convErr := strconv.Atoi(strings.TrimSpace(string(out)))
 	if convErr != nil || n == 0 {
-		return fmt.Errorf("%w: %s", ErrHostCheck, noCommitsWhy)
+		return fmt.Errorf("%w: %s", ErrHostCheck, NoCommitsWhy)
 	}
-	out, err = g.git(ctx, review, "diff", "--name-only", "--no-ext-diff", net)
+	out, err = g.Exec(ctx, review, "diff", "--name-only", "--no-ext-diff", net)
 	if err != nil {
 		return fmt.Errorf("%w: could not list changed files: %w", ErrHostCheck, err)
 	}
@@ -183,19 +200,19 @@ func (g *Git) noSecrets(
 	review, span string,
 	secrets []string,
 ) error {
-	meta, err := g.git(ctx, review, "log", "--format=%H %an %ae %cn %ce%n%B", span)
+	meta, err := g.Exec(ctx, review, "log", "--format=%H %an %ae %cn %ce%n%B", span)
 	if err != nil {
 		return fmt.Errorf("%w: could not read the commits: %w", ErrHostCheck, err)
 	}
 	for _, secret := range secrets {
-		if len(secret) < minSecretLen {
+		if len(secret) < MinSecretLen {
 			continue
 		}
 		if bytes.Contains(meta, []byte(secret)) {
 			return fmt.Errorf("%w: a credential value appears in a commit message or author",
 				ErrHostCheck)
 		}
-		out, logErr := g.git(ctx, review, "log", "-m", "--no-ext-diff", "--no-textconv",
+		out, logErr := g.Exec(ctx, review, "log", "-m", "--no-ext-diff", "--no-textconv",
 			"--format=%H", "-S"+secret, span)
 		if logErr != nil {
 			return fmt.Errorf("%w: could not search the commits: %w", ErrHostCheck, logErr)

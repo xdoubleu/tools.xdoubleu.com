@@ -13,13 +13,13 @@ internal/runner/
   claimstate.go, watchdog.go  why claims hold (`status`); stall watchdog
   envfault.go, filepressure*.go  environment breaker, preflight before each claim
   jobrunner.go                claim loop, `max_jobs`; prompt; Checks:/Blocked:/Waiting-on:/Already-fixed:
-  sessions.go, jobsweep.go    hourly dir sweep
+  jobsweep.go                 hourly dir sweep
   attemptsession.go           Claude attempts via wardcase
   jobloop.go, basesync.go, pullstatus.go, gates.go, localci.go, routines.go  attempts then a park; base sync; CI verdict; routines
-  gitclone.go, hostcheck.go   clone; host checks (`container` ≥ `vm.ContainerVersion` or jobs are off; `brew pin container`)
+  moved.go                    aliases for `../wardkeep/runner`: validator, `Git` clone + host checks, sessions, `JobAPI`
   events.go, publish.go       board log lines; push, open the PR
   vm.go, mcp_token.go         the job VM, proxy and harnesses (../wardcase/vm); board token
-  validate.go, config.go      job validator; config; cli_link.go PATH link
+  config.go                   config; cli_link.go PATH link (`container` ≥ `vm.ContainerVersion` or jobs are off; `brew pin container`)
   token.go, launchagent.go, update.go  keychain; plist; update
 ```
 

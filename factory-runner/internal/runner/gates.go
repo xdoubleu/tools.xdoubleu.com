@@ -54,9 +54,9 @@ func gatesFor(gates []hostGate, changed []string) []hostGate {
 // when all pass or none are defined.
 func (l *jobLoop) runGates() (string, string) {
 	began := l.now()
-	defer func() { l.times.gates += l.now().Sub(began) }()
+	defer func() { l.times.Gates += l.now().Sub(began) }()
 	// The base branch's list, so the agent cannot edit its own gates away.
-	raw, err := l.r.Git.git(l.ctx, l.dirs.clone, "cat-file", "blob",
+	raw, err := l.r.Git.Exec(l.ctx, l.dirs.clone, "cat-file", "blob",
 		"origin/main:"+gatesFile)
 	if err != nil {
 		return "", ""
