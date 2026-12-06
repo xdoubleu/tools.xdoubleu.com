@@ -86,8 +86,10 @@ type TodayItem struct {
 	URL       string
 }
 
-// BuildTodayUnread returns the user's unread count and their top unread items,
-// the Today page's only entry point into feeds.
+// BuildTodayUnread returns the user's unread count and their strong unread
+// items (above the score threshold, up to five), falling back to the newest
+// unread ones when none is strong. It is the Today page's only entry point
+// into feeds.
 func (a *Feeds) BuildTodayUnread(
 	ctx context.Context,
 	userID string,
@@ -97,11 +99,17 @@ func (a *Feeds) BuildTodayUnread(
 	if err != nil {
 		return 0, nil, err
 	}
-	items, _, err := a.Services.Feeds.ListItems(
-		ctx, userID, limit, 0, true, nil, false, services.ViewInbox,
-	)
+	items, err := a.Services.Feeds.ListStrongItems(ctx, userID)
 	if err != nil {
 		return 0, nil, err
+	}
+	if len(items) == 0 {
+		items, _, err = a.Services.Feeds.ListItems(
+			ctx, userID, limit, 0, true, nil, false, services.ViewInbox,
+		)
+		if err != nil {
+			return 0, nil, err
+		}
 	}
 	feeds, err := a.Services.Feeds.List(ctx, userID)
 	if err != nil {
