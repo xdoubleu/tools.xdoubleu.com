@@ -198,7 +198,7 @@ func TestTheFactoryRetroRoutineRunsTheSkillAndFilesNothing(t *testing.T) {
 	prompt := env.sandbox.specs[0].Stdin
 	assert.Contains(t, prompt, "# Routine: factory-retro")
 	assert.Contains(t, prompt, ".agents/skills/factory-retro/SKILL.md")
-	assert.Contains(t, prompt, "File nothing")
+	assert.Contains(t, prompt, "file nothing else")
 	assert.NotContains(t, prompt, "Delete everything", "the server's text is not used")
 }
 
