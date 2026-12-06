@@ -24,7 +24,9 @@ type failingPrefs struct{}
 func (failingPrefs) DailyEmailEnabled(context.Context, string) (bool, error) {
 	return false, errStore
 }
-func (failingPrefs) SetDailyEmail(context.Context, string, bool) error { return errStore }
+func (failingPrefs) SetDailyEmail(context.Context, string, bool) error {
+	return errStore
+}
 func (failingPrefs) UnsubscribeByToken(context.Context, string) (bool, error) {
 	return false, errStore
 }
@@ -34,7 +36,9 @@ func (failingPrefs) ListDailyDue(
 ) ([]models.DailyRecipient, error) {
 	return nil, errStore
 }
-func (failingPrefs) MarkDailySent(context.Context, string, time.Time) error { return errStore }
+func (failingPrefs) MarkDailySent(context.Context, string, time.Time) error {
+	return errStore
+}
 
 func newHandler() *connect.Handler {
 	email := services.NewDailyEmailService(
@@ -47,7 +51,7 @@ func userCtx() context.Context {
 	return context.WithValue(
 		context.Background(),
 		constants.UserContextKey,
-		sharedmodels.User{ID: "u1"},
+		sharedmodels.User{ID: "u1"}, //nolint:exhaustruct // fixture
 	)
 }
 

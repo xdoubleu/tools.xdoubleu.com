@@ -1,4 +1,4 @@
-package jobs
+package jobs_test
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/feeds/internal/jobs"
 	"tools.xdoubleu.com/apps/feeds/internal/models"
 	"tools.xdoubleu.com/apps/feeds/internal/services"
 	"tools.xdoubleu.com/internal/kit/logging"
@@ -23,47 +24,56 @@ type fakePrefs struct {
 	err error
 }
 
-func (fakePrefs) DailyEmailEnabled(context.Context, string) (bool, error)  { return true, nil }
-func (fakePrefs) SetDailyEmail(context.Context, string, bool) error        { return nil }
-func (fakePrefs) UnsubscribeByToken(context.Context, string) (bool, error) { return true, nil }
+func (fakePrefs) DailyEmailEnabled(context.Context, string) (bool, error) {
+	return true, nil
+}
+func (fakePrefs) SetDailyEmail(context.Context, string, bool) error {
+	return nil
+}
+func (fakePrefs) UnsubscribeByToken(context.Context, string) (bool, error) {
+	return true, nil
+}
 func (f fakePrefs) ListDailyDue(
 	context.Context, time.Time,
 ) ([]models.DailyRecipient, error) {
 	return f.due, f.err
 }
-func (fakePrefs) MarkDailySent(context.Context, string, time.Time) error { return nil }
+func (fakePrefs) MarkDailySent(context.Context, string, time.Time) error {
+	return nil
+}
 
 type fakeTop struct{}
 
 func (fakeTop) ListTopItems(context.Context, string) ([]models.Item, error) {
-	return []models.Item{{ID: uuid.New(), Title: "T", SourceURL: "https://x.test"}}, nil
+	return []models.Item{{ID: uuid.New(), Title: "T"}}, nil //nolint:exhaustruct // fixture
 }
 
 type fakeUsers struct{}
 
 func (fakeUsers) GetByID(context.Context, string) (*sharedmodels.User, error) {
-	return &sharedmodels.User{Email: "u@example.com"}, nil
+	u := sharedmodels.User{ID: "u", Email: "u@example.com"} //nolint:exhaustruct // fixture
+	return &u, nil
 }
 
-func newJob(prefs fakePrefs) *DailyEmailJob {
+func newJob(prefs fakePrefs) *jobs.DailyEmailJob {
 	logger := logging.NewNopLogger()
 	notif := notifications.New(
 		context.Background(), logger, mailer.New("", "", ""),
 	)
-	return NewDailyEmailJob(services.NewDailyEmailService(
+	return jobs.NewDailyEmailJob(services.NewDailyEmailService(
 		logger, prefs, fakeTop{}, nil, notif, fakeUsers{}, "https://web.test",
 	))
 }
 
 func TestDailyEmailJob_Metadata(t *testing.T) {
-	j := newJob(fakePrefs{})
+	j := newJob(fakePrefs{due: nil, err: nil})
 	assert.Equal(t, "feeds-daily-email", j.ID())
 	assert.Equal(t, time.Hour, j.RunEvery())
 }
 
 func TestDailyEmailJob_ReturnsStoreError(t *testing.T) {
-	j := newJob(fakePrefs{err: errors.New("db down")})
-	j.now = func() time.Time { return time.Date(2026, 1, 2, 9, 0, 0, 0, time.UTC) }
+	j := newJob(fakePrefs{due: nil, err: errors.New("db down")})
+	j.SetNow(func() time.Time { return time.Date(2026, 1, 2, 9, 0, 0, 0, time.UTC) })
 
 	require.Error(t, j.Run(context.Background(), logging.NewNopLogger()))
 }
