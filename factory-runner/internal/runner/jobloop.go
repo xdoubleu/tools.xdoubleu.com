@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+
+	wk "tools.xdoubleu.com/wardkeep/runner"
 )
 
 const (
@@ -75,7 +77,7 @@ type jobLoop struct {
 	limit   time.Duration
 	token   string
 	tokenAt time.Time
-	times   phaseTimes
+	times   PhaseTimes
 	// localCIHead is the head `make ci` last ran on.
 	localCIHead string
 	// greenAt is when the settle read found CI passing.
@@ -122,8 +124,8 @@ func newJobLoop(
 		limit:   r.limitFor(job),
 		token:   "",
 		tokenAt: time.Time{},
-		times: phaseTimes{
-			agent: 0, gates: 0, publish: 0, ci: 0, merge: 0, retries: nil,
+		times: PhaseTimes{
+			Agent: 0, Gates: 0, Publish: 0, CI: 0, Merge: 0, Retries: nil,
 		},
 		localCIHead:   "",
 		greenAt:       time.Time{},
@@ -226,7 +228,7 @@ func (l *jobLoop) run() result {
 	times := l.times
 	res.times = &times
 	if res.prURL != "" {
-		l.events.note(l.times.summary(res.total))
+		l.events.note(l.times.Summary(res.total))
 	}
 	return res
 }
@@ -282,7 +284,7 @@ func (l *jobLoop) attempts() result {
 			return l.stop(s, "Stopped: the agent has no session to resume.")
 		}
 		l.causes = append(l.causes, redact(short(s.why), l.events.redactions))
-		l.times.retry(s.res.cause)
+		l.times.Retry(s.res.cause)
 		l.note(fmt.Sprintf("Attempt %d: %s, retrying", attempt+1, s.why))
 		command, prompt = l.r.harnessFor(l.job).Resume(sid), s.feedback
 		l.resume = sid
@@ -341,7 +343,7 @@ func (l *jobLoop) ended() string {
 func (l *jobLoop) attempt(command []string, prompt string) step {
 	began := l.now()
 	text, nonZero, end := l.agent(command, prompt, true)
-	l.times.agent += l.now().Sub(began)
+	l.times.Agent += l.now().Sub(began)
 	if end != nil {
 		return *end
 	}
@@ -381,7 +383,7 @@ func (l *jobLoop) attempt(command []string, prompt string) step {
 	if retry != nil {
 		return *retry
 	}
-	l.times.publish += l.now().Sub(began)
+	l.times.Publish += l.now().Sub(began)
 	if res.head == "" {
 		// Only an identity for spotting no progress, so the agent's own ref file
 		// will do where the host never got to review the branch.
@@ -399,7 +401,7 @@ func (l *jobLoop) attempt(command []string, prompt string) step {
 		began = l.now()
 		l.greenAt = time.Time{}
 		st := l.park(res, text)
-		l.times.addWatch(began, l.greenAt, l.now())
+		l.times.AddWatch(began, l.greenAt, l.now())
 		return st
 	case res.blocked != "" || len(res.waitingOn) > 0:
 		return over(res)
@@ -417,7 +419,7 @@ func (l *jobLoop) attempt(command []string, prompt string) step {
 // sandboxFix publishes the outcome's Sandbox-fix branch once. A fix that is the
 // job's only work ends it, or, when refused, goes back to the agent as a step.
 func (l *jobLoop) sandboxFix(text string, res result) (result, *step) {
-	noWork := res.retry && res.failure == noCommitsWhy
+	noWork := res.retry && res.failure == wk.NoCommitsWhy
 	if _, ok := findLine(text, "Sandbox-fix:"); ok && l.r.GitHub != nil &&
 		!l.sandboxFixed {
 		n, refused := l.r.publishSandboxFix(l.parent, l.job, l.dirs.clone, text, l.secrets)
@@ -834,7 +836,7 @@ func (l *jobLoop) retro(res result) {
 	}
 	ctx, cancel := context.WithTimeout(l.ctx, retroMinutes*l.r.minute())
 	defer cancel()
-	prompt := fmt.Sprintf(retroPrompt, l.times.summary(l.now().Sub(l.began)),
+	prompt := fmt.Sprintf(retroPrompt, l.times.Summary(l.now().Sub(l.began)),
 		"- "+strings.Join(l.causes, "\n- "))
 	_, err := l.session.Exec(ctx, l.r.harnessFor(l.job).Resume(sid), prompt, l.events)
 	if err != nil {

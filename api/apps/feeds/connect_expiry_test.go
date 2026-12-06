@@ -297,3 +297,62 @@ func TestDigestItems_FailsOnCancelledContext(t *testing.T) {
 	_, err = testApp.Services.Feeds.ExpireDue(ctx)
 	require.Error(t, err)
 }
+
+func TestBuildTodayUnread_PrefersStrongItems(t *testing.T) {
+	ctx := context.Background()
+	owner := "strong-user-" + uuid.NewString()
+	var feedID string
+	require.NoError(t, testDB.QueryRow(ctx, `
+		INSERT INTO feeds.feeds (user_id, url, title, source_type)
+		VALUES ($1, $2, 'Strong feed', 'rss') RETURNING id
+	`, owner, uniqueBlogBase()+"/feed.xml").Scan(&feedID))
+
+	// A loved feed: twenty read, bookmarked items from the past week.
+	_, err := testDB.Exec(ctx, `
+		INSERT INTO feeds.items (feed_id, guid, title, source_url, published_at,
+		                         read_at, bookmarked)
+		SELECT $1, 'hist-' || g, 'hist', 'https://example.com/h',
+		       now() - interval '5 days', now() - interval '4 days', true
+		FROM generate_series(1, 20) g
+	`, feedID)
+	require.NoError(t, err)
+
+	// Nothing is strong yet beyond the fresh item, which is.
+	_, err = testDB.Exec(ctx, `
+		INSERT INTO feeds.items (feed_id, guid, title, source_url, published_at)
+		VALUES ($1, 'fresh', 'Fresh pick', 'https://example.com/f', now())
+	`, feedID)
+	require.NoError(t, err)
+
+	strong, err := testApp.Services.Feeds.ListStrongItems(ctx, owner)
+	require.NoError(t, err)
+	require.Len(t, strong, 1)
+	assert.Equal(t, "Fresh pick", strong[0].Title)
+
+	count, items, err := testApp.BuildTodayUnread(ctx, owner, 3)
+	require.NoError(t, err)
+	assert.Equal(t, 1, count)
+	require.Len(t, items, 1)
+	assert.Equal(t, "Fresh pick", items[0].Title)
+	assert.Equal(t, "Strong feed", items[0].FeedTitle)
+}
+
+func TestBuildTodayUnread_FallsBackToInboxWithoutStrongItems(t *testing.T) {
+	ctx := context.Background()
+	owner := "weak-user-" + uuid.NewString()
+	var feedID string
+	require.NoError(t, testDB.QueryRow(ctx, `
+		INSERT INTO feeds.feeds (user_id, url, title, source_type)
+		VALUES ($1, $2, 'Weak feed', 'rss') RETURNING id
+	`, owner, uniqueBlogBase()+"/feed.xml").Scan(&feedID))
+	_, err := testDB.Exec(ctx, `
+		INSERT INTO feeds.items (feed_id, guid, title, source_url, published_at)
+		VALUES ($1, 'plain', 'Plain item', 'https://example.com/p', now())
+	`, feedID)
+	require.NoError(t, err)
+
+	_, items, err := testApp.BuildTodayUnread(ctx, owner, 3)
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	assert.Equal(t, "Plain item", items[0].Title)
+}

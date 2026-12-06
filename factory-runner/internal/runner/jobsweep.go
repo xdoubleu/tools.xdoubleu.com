@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"slices"
 	"time"
+
+	wk "tools.xdoubleu.com/wardkeep/runner"
 )
 
 const (
@@ -26,7 +28,7 @@ const (
 func (r *JobRunner) CleanJobs(ctx context.Context) {
 	byTask, tasks := r.markedJobs()
 	for len(tasks) > 0 {
-		batch := tasks[:min(len(tasks), maxSessionQuery)]
+		batch := tasks[:min(len(tasks), wk.MaxSessionQuery)]
 		tasks = tasks[len(batch):]
 		finished, err := r.API.ListFinishedTasks(ctx, r.Token, batch)
 		if err != nil {
@@ -89,7 +91,7 @@ func (r *JobRunner) jobTask(dir string) string {
 	if err != nil {
 		return ""
 	}
-	if task := string(data); taskIDPattern.MatchString(task) {
+	if task := string(data); wk.TaskIDPattern.MatchString(task) {
 		return task
 	}
 	return ""
@@ -110,7 +112,7 @@ func (r *JobRunner) now() time.Time {
 
 // removeJobDir deletes one job's directory; id is a UUID.
 func (r *JobRunner) removeJobDir(id string) {
-	if err := removeAll(filepath.Join(r.DataDir, "jobs", id)); err != nil {
+	if err := wk.RemoveAll(filepath.Join(r.DataDir, "jobs", id)); err != nil {
 		r.Log.Warn("could not delete a job directory", "job", id, "error", err)
 	}
 }

@@ -16,7 +16,7 @@ func (r *JobRunner) chatRepoGlob() string {
 func (r *JobRunner) chatRepoWith(ctx context.Context, branch string) string {
 	matches, _ := filepath.Glob(r.chatRepoGlob()) // only a bad pattern errs
 	for _, repo := range matches {
-		if _, err := r.Git.git(ctx, repo,
+		if _, err := r.Git.Exec(ctx, repo,
 			"rev-parse", "--verify", "--quiet", "refs/heads/"+branch); err == nil {
 			return repo
 		}
@@ -35,13 +35,13 @@ func (r *JobRunner) cloneLocal(
 	if src == "" {
 		return false, nil
 	}
-	if err := r.Git.mustGit(ctx, "", "clone", "--no-hardlinks", "--branch",
+	if err := r.Git.MustExec(ctx, "", "clone", "--no-hardlinks", "--branch",
 		job.Branch, "--", src, cloneDir); err != nil {
 		_ = os.RemoveAll(cloneDir)
 		return false, err
 	}
 	// The clone points at the real remote, not the chat's cache.
-	err := r.Git.mustGit(ctx, cloneDir, "remote", "set-url", "origin",
+	err := r.Git.MustExec(ctx, cloneDir, "remote", "set-url", "origin",
 		r.Git.RemoteURL(job.RepoOwner, job.RepoName))
 	return err == nil, err
 }

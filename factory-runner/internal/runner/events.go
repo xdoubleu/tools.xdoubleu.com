@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	wk "tools.xdoubleu.com/wardkeep/runner"
 )
 
 const (
@@ -25,20 +27,13 @@ const (
 	appendTimeout = 10 * time.Second
 )
 
-// EventLine is one line of harness output with the number the server keeps it
-// under; a retried batch repeats the numbers, so nothing is stored twice.
-type EventLine struct {
-	Seq  int    `json:"seq"`
-	Line string `json:"line"`
-}
-
 // redactions lists what to search for: each secret as is and as a JSON string
 // holds it (the lines are JSON, so a quote, backslash or newline is escaped).
 // Values too short to search for are skipped, as in the host checks.
 func redactions(secrets []string) []string {
 	var out []string
 	for _, secret := range secrets {
-		if len(secret) < minSecretLen {
+		if len(secret) < wk.MinSecretLen {
 			continue
 		}
 		out = append(out, secret)

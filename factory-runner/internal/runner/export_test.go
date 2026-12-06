@@ -83,23 +83,8 @@ func NeutralizeForTest(text string) string { return neutralize(text) }
 // ScrubForTest removes a token from text.
 func ScrubForTest(text, token string) string { return scrub(text, token) }
 
-// GitEnvForTest runs git with extra environment, as a push does.
-func (g *Git) GitEnvForTest(
-	ctx context.Context, dir string, env []string, args ...string,
-) ([]byte, error) {
-	return g.gitEnv(ctx, dir, env, args...)
-}
-
 // ChecksFailureForTest exposes checksFailure.
 func ChecksFailureForTest(outcome string) error { return checksFailure(outcome) }
-
-// PhaseTimes is phaseTimes, for tests.
-type PhaseTimes struct{ phaseTimes }
-
-// Agent sets the agent time; AddWatch and Summary forward.
-func (p *PhaseTimes) AddWatch(b, g, e time.Time)     { p.addWatch(b, g, e) }
-func (p *PhaseTimes) Summary(d time.Duration) string { return p.summary(d) }
-func (p *PhaseTimes) SetAgent(d time.Duration)       { p.agent = d }
 
 // FlakeProblemForTest runs the sandbox-fix diff check.
 func FlakeProblemForTest(files []string) error {
@@ -107,16 +92,16 @@ func FlakeProblemForTest(files []string) error {
 }
 
 // RetriesOf is a finished job's repeated attempts by cause.
-func RetriesOf(e JobEnd) map[string]int { return e.Times.retries }
+func RetriesOf(e JobEnd) map[string]int { return e.Times.Retries }
 
 // NewPhaseTimings builds phase times for tests.
 func NewPhaseTimings(
 	agent, publish, ci, merge time.Duration,
 	retries map[string]int,
-) *phaseTimes {
-	return &phaseTimes{
-		agent: agent, gates: 0, publish: publish, ci: ci, merge: merge,
-		retries: retries,
+) *PhaseTimes {
+	return &PhaseTimes{
+		Agent: agent, Gates: 0, Publish: publish, CI: ci, Merge: merge,
+		Retries: retries,
 	}
 }
 
