@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/wardkeep/models"
 )
@@ -155,4 +156,11 @@ func TestLinkedTasksReadsKeywordAndTasksLists(t *testing.T) {
 	assert.Equal(t, []string{"T-3"}, linkedTasks(bodyRef("Part of T-3. Also T-4.")))
 	assert.Equal(t, []string{"T-5", "T-6", "T-7"},
 		linkedTasks(bodyRef("x\nTasks: T-5, T-6 and T-7\nmentions T-8")))
+}
+
+func TestClaimChatWithoutChatsClaimsNothing(t *testing.T) {
+	s := &JobService{} //nolint:exhaustruct // only chats matters
+	claimed, err := s.claimChat(t.Context(), uuid.New())
+	require.NoError(t, err)
+	assert.Nil(t, claimed)
 }

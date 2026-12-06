@@ -389,6 +389,9 @@ func (s *JobService) claimChat(
 	ctx context.Context,
 	runnerID uuid.UUID,
 ) (*ClaimedJob, error) {
+	if s.chats == nil {
+		return nil, nil //nolint:nilnil // the local board has no chat sessions
+	}
 	session, err := s.chats.ClaimFor(ctx, runnerID)
 	if errors.Is(err, storage.ErrNotFound) {
 		return nil, nil //nolint:nilnil // no chat is an answer, not an error
