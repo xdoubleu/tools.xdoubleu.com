@@ -124,6 +124,58 @@ func (FilterRuleKind) EnumDescriptor() ([]byte, []int) {
 	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{1}
 }
 
+type ItemSignalKind int32
+
+const (
+	ItemSignalKind_ITEM_SIGNAL_KIND_UNSPECIFIED ItemSignalKind = 0
+	ItemSignalKind_ITEM_SIGNAL_KIND_OPENED      ItemSignalKind = 1
+	ItemSignalKind_ITEM_SIGNAL_KIND_READ        ItemSignalKind = 2
+	ItemSignalKind_ITEM_SIGNAL_KIND_DISMISSED   ItemSignalKind = 3
+)
+
+// Enum value maps for ItemSignalKind.
+var (
+	ItemSignalKind_name = map[int32]string{
+		0: "ITEM_SIGNAL_KIND_UNSPECIFIED",
+		1: "ITEM_SIGNAL_KIND_OPENED",
+		2: "ITEM_SIGNAL_KIND_READ",
+		3: "ITEM_SIGNAL_KIND_DISMISSED",
+	}
+	ItemSignalKind_value = map[string]int32{
+		"ITEM_SIGNAL_KIND_UNSPECIFIED": 0,
+		"ITEM_SIGNAL_KIND_OPENED":      1,
+		"ITEM_SIGNAL_KIND_READ":        2,
+		"ITEM_SIGNAL_KIND_DISMISSED":   3,
+	}
+)
+
+func (x ItemSignalKind) Enum() *ItemSignalKind {
+	p := new(ItemSignalKind)
+	*p = x
+	return p
+}
+
+func (x ItemSignalKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ItemSignalKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_feeds_v1_feeds_proto_enumTypes[2].Descriptor()
+}
+
+func (ItemSignalKind) Type() protoreflect.EnumType {
+	return &file_feeds_v1_feeds_proto_enumTypes[2]
+}
+
+func (x ItemSignalKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ItemSignalKind.Descriptor instead.
+func (ItemSignalKind) EnumDescriptor() ([]byte, []int) {
+	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{2}
+}
+
 // Feed is an RSS/Atom, scrape or email-relay subscription.
 type Feed struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2753,6 +2805,255 @@ func (x *ListTopFeedItemsResponse) GetItems() []*Item {
 	return nil
 }
 
+// CuratedItem is an unread item ranked from the caller's history.
+type CuratedItem struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Item  *Item                  `protobuf:"bytes,1,opt,name=item,proto3" json:"item,omitempty"`
+	// Title of the feed the item came from.
+	Source string `protobuf:"bytes,2,opt,name=source,proto3" json:"source,omitempty"`
+	// Plain-text start of the article body; empty when there is none.
+	Summary string `protobuf:"bytes,3,opt,name=summary,proto3" json:"summary,omitempty"`
+	// Short reason the item ranked where it did.
+	Why           string `protobuf:"bytes,4,opt,name=why,proto3" json:"why,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CuratedItem) Reset() {
+	*x = CuratedItem{}
+	mi := &file_feeds_v1_feeds_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CuratedItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CuratedItem) ProtoMessage() {}
+
+func (x *CuratedItem) ProtoReflect() protoreflect.Message {
+	mi := &file_feeds_v1_feeds_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CuratedItem.ProtoReflect.Descriptor instead.
+func (*CuratedItem) Descriptor() ([]byte, []int) {
+	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *CuratedItem) GetItem() *Item {
+	if x != nil {
+		return x.Item
+	}
+	return nil
+}
+
+func (x *CuratedItem) GetSource() string {
+	if x != nil {
+		return x.Source
+	}
+	return ""
+}
+
+func (x *CuratedItem) GetSummary() string {
+	if x != nil {
+		return x.Summary
+	}
+	return ""
+}
+
+func (x *CuratedItem) GetWhy() string {
+	if x != nil {
+		return x.Why
+	}
+	return ""
+}
+
+type ListCuratedFeedRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Defaults to 10 when 0 or above 50.
+	Limit         int32 `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCuratedFeedRequest) Reset() {
+	*x = ListCuratedFeedRequest{}
+	mi := &file_feeds_v1_feeds_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCuratedFeedRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCuratedFeedRequest) ProtoMessage() {}
+
+func (x *ListCuratedFeedRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_feeds_v1_feeds_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCuratedFeedRequest.ProtoReflect.Descriptor instead.
+func (*ListCuratedFeedRequest) Descriptor() ([]byte, []int) {
+	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{47}
+}
+
+func (x *ListCuratedFeedRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type ListCuratedFeedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*CuratedItem         `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCuratedFeedResponse) Reset() {
+	*x = ListCuratedFeedResponse{}
+	mi := &file_feeds_v1_feeds_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCuratedFeedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCuratedFeedResponse) ProtoMessage() {}
+
+func (x *ListCuratedFeedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_feeds_v1_feeds_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCuratedFeedResponse.ProtoReflect.Descriptor instead.
+func (*ListCuratedFeedResponse) Descriptor() ([]byte, []int) {
+	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *ListCuratedFeedResponse) GetItems() []*CuratedItem {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+type RecordItemSignalRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ItemId        string                 `protobuf:"bytes,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
+	Kind          ItemSignalKind         `protobuf:"varint,2,opt,name=kind,proto3,enum=feeds.v1.ItemSignalKind" json:"kind,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RecordItemSignalRequest) Reset() {
+	*x = RecordItemSignalRequest{}
+	mi := &file_feeds_v1_feeds_proto_msgTypes[49]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordItemSignalRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordItemSignalRequest) ProtoMessage() {}
+
+func (x *RecordItemSignalRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_feeds_v1_feeds_proto_msgTypes[49]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecordItemSignalRequest.ProtoReflect.Descriptor instead.
+func (*RecordItemSignalRequest) Descriptor() ([]byte, []int) {
+	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *RecordItemSignalRequest) GetItemId() string {
+	if x != nil {
+		return x.ItemId
+	}
+	return ""
+}
+
+func (x *RecordItemSignalRequest) GetKind() ItemSignalKind {
+	if x != nil {
+		return x.Kind
+	}
+	return ItemSignalKind_ITEM_SIGNAL_KIND_UNSPECIFIED
+}
+
+type RecordItemSignalResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RecordItemSignalResponse) Reset() {
+	*x = RecordItemSignalResponse{}
+	mi := &file_feeds_v1_feeds_proto_msgTypes[50]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordItemSignalResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordItemSignalResponse) ProtoMessage() {}
+
+func (x *RecordItemSignalResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_feeds_v1_feeds_proto_msgTypes[50]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecordItemSignalResponse.ProtoReflect.Descriptor instead.
+func (*RecordItemSignalResponse) Descriptor() ([]byte, []int) {
+	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{50}
+}
+
 var File_feeds_v1_feeds_proto protoreflect.FileDescriptor
 
 const file_feeds_v1_feeds_proto_rawDesc = "" +
@@ -2961,7 +3262,20 @@ const file_feeds_v1_feeds_proto_rawDesc = "" +
 	"\x1dDismissDropSuggestionResponse\"\x19\n" +
 	"\x17ListTopFeedItemsRequest\"@\n" +
 	"\x18ListTopFeedItemsResponse\x12$\n" +
-	"\x05items\x18\x01 \x03(\v2\x0e.feeds.v1.ItemR\x05items*c\n" +
+	"\x05items\x18\x01 \x03(\v2\x0e.feeds.v1.ItemR\x05items\"u\n" +
+	"\vCuratedItem\x12\"\n" +
+	"\x04item\x18\x01 \x01(\v2\x0e.feeds.v1.ItemR\x04item\x12\x16\n" +
+	"\x06source\x18\x02 \x01(\tR\x06source\x12\x18\n" +
+	"\asummary\x18\x03 \x01(\tR\asummary\x12\x10\n" +
+	"\x03why\x18\x04 \x01(\tR\x03why\".\n" +
+	"\x16ListCuratedFeedRequest\x12\x14\n" +
+	"\x05limit\x18\x01 \x01(\x05R\x05limit\"F\n" +
+	"\x17ListCuratedFeedResponse\x12+\n" +
+	"\x05items\x18\x01 \x03(\v2\x15.feeds.v1.CuratedItemR\x05items\"`\n" +
+	"\x17RecordItemSignalRequest\x12\x17\n" +
+	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12,\n" +
+	"\x04kind\x18\x02 \x01(\x0e2\x18.feeds.v1.ItemSignalKindR\x04kind\"\x1a\n" +
+	"\x18RecordItemSignalResponse*c\n" +
 	"\bFeedKind\x12\x19\n" +
 	"\x15FEED_KIND_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rFEED_KIND_RSS\x10\x01\x12\x13\n" +
@@ -2970,7 +3284,12 @@ const file_feeds_v1_feeds_proto_rawDesc = "" +
 	"\x0eFilterRuleKind\x12 \n" +
 	"\x1cFILTER_RULE_KIND_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19FILTER_RULE_KIND_CATEGORY\x10\x01\x12\x1a\n" +
-	"\x16FILTER_RULE_KIND_TITLE\x10\x022\x89\r\n" +
+	"\x16FILTER_RULE_KIND_TITLE\x10\x02*\x8a\x01\n" +
+	"\x0eItemSignalKind\x12 \n" +
+	"\x1cITEM_SIGNAL_KIND_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17ITEM_SIGNAL_KIND_OPENED\x10\x01\x12\x19\n" +
+	"\x15ITEM_SIGNAL_KIND_READ\x10\x02\x12\x1e\n" +
+	"\x1aITEM_SIGNAL_KIND_DISMISSED\x10\x032\xbc\x0e\n" +
 	"\vFeedService\x12D\n" +
 	"\tListFeeds\x12\x1a.feeds.v1.ListFeedsRequest\x1a\x1b.feeds.v1.ListFeedsResponse\x12G\n" +
 	"\n" +
@@ -2990,7 +3309,9 @@ const file_feeds_v1_feeds_proto_rawDesc = "" +
 	"\x10CreateFilterRule\x12!.feeds.v1.CreateFilterRuleRequest\x1a\".feeds.v1.CreateFilterRuleResponse\x12Y\n" +
 	"\x10DeleteFilterRule\x12!.feeds.v1.DeleteFilterRuleRequest\x1a\".feeds.v1.DeleteFilterRuleResponse\x12V\n" +
 	"\x0fRestoreFeedItem\x12 .feeds.v1.RestoreFeedItemRequest\x1a!.feeds.v1.RestoreFeedItemResponse\x12Y\n" +
-	"\x10ListTopFeedItems\x12!.feeds.v1.ListTopFeedItemsRequest\x1a\".feeds.v1.ListTopFeedItemsResponse\x12q\n" +
+	"\x10ListTopFeedItems\x12!.feeds.v1.ListTopFeedItemsRequest\x1a\".feeds.v1.ListTopFeedItemsResponse\x12V\n" +
+	"\x0fListCuratedFeed\x12 .feeds.v1.ListCuratedFeedRequest\x1a!.feeds.v1.ListCuratedFeedResponse\x12Y\n" +
+	"\x10RecordItemSignal\x12!.feeds.v1.RecordItemSignalRequest\x1a\".feeds.v1.RecordItemSignalResponse\x12q\n" +
 	"\x18GetFilterRuleSuggestions\x12).feeds.v1.GetFilterRuleSuggestionsRequest\x1a*.feeds.v1.GetFilterRuleSuggestionsResponse\x12z\n" +
 	"\x1bDismissFilterRuleSuggestion\x12,.feeds.v1.DismissFilterRuleSuggestionRequest\x1a-.feeds.v1.DismissFilterRuleSuggestionResponse\x12_\n" +
 	"\x12GetDropSuggestions\x12#.feeds.v1.GetDropSuggestionsRequest\x1a$.feeds.v1.GetDropSuggestionsResponse\x12h\n" +
@@ -3008,120 +3329,133 @@ func file_feeds_v1_feeds_proto_rawDescGZIP() []byte {
 	return file_feeds_v1_feeds_proto_rawDescData
 }
 
-var file_feeds_v1_feeds_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_feeds_v1_feeds_proto_msgTypes = make([]protoimpl.MessageInfo, 46)
+var file_feeds_v1_feeds_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_feeds_v1_feeds_proto_msgTypes = make([]protoimpl.MessageInfo, 51)
 var file_feeds_v1_feeds_proto_goTypes = []any{
 	(FeedKind)(0),                               // 0: feeds.v1.FeedKind
 	(FilterRuleKind)(0),                         // 1: feeds.v1.FilterRuleKind
-	(*Feed)(nil),                                // 2: feeds.v1.Feed
-	(*ListFeedsRequest)(nil),                    // 3: feeds.v1.ListFeedsRequest
-	(*ListFeedsResponse)(nil),                   // 4: feeds.v1.ListFeedsResponse
-	(*CreateFeedRequest)(nil),                   // 5: feeds.v1.CreateFeedRequest
-	(*CreateFeedResponse)(nil),                  // 6: feeds.v1.CreateFeedResponse
-	(*UpdateFeedRequest)(nil),                   // 7: feeds.v1.UpdateFeedRequest
-	(*UpdateFeedResponse)(nil),                  // 8: feeds.v1.UpdateFeedResponse
-	(*DeleteFeedRequest)(nil),                   // 9: feeds.v1.DeleteFeedRequest
-	(*DeleteFeedResponse)(nil),                  // 10: feeds.v1.DeleteFeedResponse
-	(*RefreshFeedRequest)(nil),                  // 11: feeds.v1.RefreshFeedRequest
-	(*RefreshFeedResponse)(nil),                 // 12: feeds.v1.RefreshFeedResponse
-	(*Item)(nil),                                // 13: feeds.v1.Item
-	(*ListFeedItemsRequest)(nil),                // 14: feeds.v1.ListFeedItemsRequest
-	(*ListFeedItemsResponse)(nil),               // 15: feeds.v1.ListFeedItemsResponse
-	(*GetFeedItemRequest)(nil),                  // 16: feeds.v1.GetFeedItemRequest
-	(*GetFeedItemResponse)(nil),                 // 17: feeds.v1.GetFeedItemResponse
-	(*UpdateItemRequest)(nil),                   // 18: feeds.v1.UpdateItemRequest
-	(*UpdateItemResponse)(nil),                  // 19: feeds.v1.UpdateItemResponse
-	(*FeedStats)(nil),                           // 20: feeds.v1.FeedStats
-	(*DayCount)(nil),                            // 21: feeds.v1.DayCount
-	(*GetFeedStatsRequest)(nil),                 // 22: feeds.v1.GetFeedStatsRequest
-	(*GetFeedStatsResponse)(nil),                // 23: feeds.v1.GetFeedStatsResponse
-	(*UnhealthyFeed)(nil),                       // 24: feeds.v1.UnhealthyFeed
-	(*GetUnhealthyFeedsRequest)(nil),            // 25: feeds.v1.GetUnhealthyFeedsRequest
-	(*GetUnhealthyFeedsResponse)(nil),           // 26: feeds.v1.GetUnhealthyFeedsResponse
-	(*FilterRule)(nil),                          // 27: feeds.v1.FilterRule
-	(*ListFilterRulesRequest)(nil),              // 28: feeds.v1.ListFilterRulesRequest
-	(*ListFilterRulesResponse)(nil),             // 29: feeds.v1.ListFilterRulesResponse
-	(*CreateFilterRuleRequest)(nil),             // 30: feeds.v1.CreateFilterRuleRequest
-	(*CreateFilterRuleResponse)(nil),            // 31: feeds.v1.CreateFilterRuleResponse
-	(*DeleteFilterRuleRequest)(nil),             // 32: feeds.v1.DeleteFilterRuleRequest
-	(*DeleteFilterRuleResponse)(nil),            // 33: feeds.v1.DeleteFilterRuleResponse
-	(*RestoreFeedItemRequest)(nil),              // 34: feeds.v1.RestoreFeedItemRequest
-	(*RestoreFeedItemResponse)(nil),             // 35: feeds.v1.RestoreFeedItemResponse
-	(*FilterRuleSuggestion)(nil),                // 36: feeds.v1.FilterRuleSuggestion
-	(*GetFilterRuleSuggestionsRequest)(nil),     // 37: feeds.v1.GetFilterRuleSuggestionsRequest
-	(*GetFilterRuleSuggestionsResponse)(nil),    // 38: feeds.v1.GetFilterRuleSuggestionsResponse
-	(*DismissFilterRuleSuggestionRequest)(nil),  // 39: feeds.v1.DismissFilterRuleSuggestionRequest
-	(*DismissFilterRuleSuggestionResponse)(nil), // 40: feeds.v1.DismissFilterRuleSuggestionResponse
-	(*DropSuggestion)(nil),                      // 41: feeds.v1.DropSuggestion
-	(*GetDropSuggestionsRequest)(nil),           // 42: feeds.v1.GetDropSuggestionsRequest
-	(*GetDropSuggestionsResponse)(nil),          // 43: feeds.v1.GetDropSuggestionsResponse
-	(*DismissDropSuggestionRequest)(nil),        // 44: feeds.v1.DismissDropSuggestionRequest
-	(*DismissDropSuggestionResponse)(nil),       // 45: feeds.v1.DismissDropSuggestionResponse
-	(*ListTopFeedItemsRequest)(nil),             // 46: feeds.v1.ListTopFeedItemsRequest
-	(*ListTopFeedItemsResponse)(nil),            // 47: feeds.v1.ListTopFeedItemsResponse
+	(ItemSignalKind)(0),                         // 2: feeds.v1.ItemSignalKind
+	(*Feed)(nil),                                // 3: feeds.v1.Feed
+	(*ListFeedsRequest)(nil),                    // 4: feeds.v1.ListFeedsRequest
+	(*ListFeedsResponse)(nil),                   // 5: feeds.v1.ListFeedsResponse
+	(*CreateFeedRequest)(nil),                   // 6: feeds.v1.CreateFeedRequest
+	(*CreateFeedResponse)(nil),                  // 7: feeds.v1.CreateFeedResponse
+	(*UpdateFeedRequest)(nil),                   // 8: feeds.v1.UpdateFeedRequest
+	(*UpdateFeedResponse)(nil),                  // 9: feeds.v1.UpdateFeedResponse
+	(*DeleteFeedRequest)(nil),                   // 10: feeds.v1.DeleteFeedRequest
+	(*DeleteFeedResponse)(nil),                  // 11: feeds.v1.DeleteFeedResponse
+	(*RefreshFeedRequest)(nil),                  // 12: feeds.v1.RefreshFeedRequest
+	(*RefreshFeedResponse)(nil),                 // 13: feeds.v1.RefreshFeedResponse
+	(*Item)(nil),                                // 14: feeds.v1.Item
+	(*ListFeedItemsRequest)(nil),                // 15: feeds.v1.ListFeedItemsRequest
+	(*ListFeedItemsResponse)(nil),               // 16: feeds.v1.ListFeedItemsResponse
+	(*GetFeedItemRequest)(nil),                  // 17: feeds.v1.GetFeedItemRequest
+	(*GetFeedItemResponse)(nil),                 // 18: feeds.v1.GetFeedItemResponse
+	(*UpdateItemRequest)(nil),                   // 19: feeds.v1.UpdateItemRequest
+	(*UpdateItemResponse)(nil),                  // 20: feeds.v1.UpdateItemResponse
+	(*FeedStats)(nil),                           // 21: feeds.v1.FeedStats
+	(*DayCount)(nil),                            // 22: feeds.v1.DayCount
+	(*GetFeedStatsRequest)(nil),                 // 23: feeds.v1.GetFeedStatsRequest
+	(*GetFeedStatsResponse)(nil),                // 24: feeds.v1.GetFeedStatsResponse
+	(*UnhealthyFeed)(nil),                       // 25: feeds.v1.UnhealthyFeed
+	(*GetUnhealthyFeedsRequest)(nil),            // 26: feeds.v1.GetUnhealthyFeedsRequest
+	(*GetUnhealthyFeedsResponse)(nil),           // 27: feeds.v1.GetUnhealthyFeedsResponse
+	(*FilterRule)(nil),                          // 28: feeds.v1.FilterRule
+	(*ListFilterRulesRequest)(nil),              // 29: feeds.v1.ListFilterRulesRequest
+	(*ListFilterRulesResponse)(nil),             // 30: feeds.v1.ListFilterRulesResponse
+	(*CreateFilterRuleRequest)(nil),             // 31: feeds.v1.CreateFilterRuleRequest
+	(*CreateFilterRuleResponse)(nil),            // 32: feeds.v1.CreateFilterRuleResponse
+	(*DeleteFilterRuleRequest)(nil),             // 33: feeds.v1.DeleteFilterRuleRequest
+	(*DeleteFilterRuleResponse)(nil),            // 34: feeds.v1.DeleteFilterRuleResponse
+	(*RestoreFeedItemRequest)(nil),              // 35: feeds.v1.RestoreFeedItemRequest
+	(*RestoreFeedItemResponse)(nil),             // 36: feeds.v1.RestoreFeedItemResponse
+	(*FilterRuleSuggestion)(nil),                // 37: feeds.v1.FilterRuleSuggestion
+	(*GetFilterRuleSuggestionsRequest)(nil),     // 38: feeds.v1.GetFilterRuleSuggestionsRequest
+	(*GetFilterRuleSuggestionsResponse)(nil),    // 39: feeds.v1.GetFilterRuleSuggestionsResponse
+	(*DismissFilterRuleSuggestionRequest)(nil),  // 40: feeds.v1.DismissFilterRuleSuggestionRequest
+	(*DismissFilterRuleSuggestionResponse)(nil), // 41: feeds.v1.DismissFilterRuleSuggestionResponse
+	(*DropSuggestion)(nil),                      // 42: feeds.v1.DropSuggestion
+	(*GetDropSuggestionsRequest)(nil),           // 43: feeds.v1.GetDropSuggestionsRequest
+	(*GetDropSuggestionsResponse)(nil),          // 44: feeds.v1.GetDropSuggestionsResponse
+	(*DismissDropSuggestionRequest)(nil),        // 45: feeds.v1.DismissDropSuggestionRequest
+	(*DismissDropSuggestionResponse)(nil),       // 46: feeds.v1.DismissDropSuggestionResponse
+	(*ListTopFeedItemsRequest)(nil),             // 47: feeds.v1.ListTopFeedItemsRequest
+	(*ListTopFeedItemsResponse)(nil),            // 48: feeds.v1.ListTopFeedItemsResponse
+	(*CuratedItem)(nil),                         // 49: feeds.v1.CuratedItem
+	(*ListCuratedFeedRequest)(nil),              // 50: feeds.v1.ListCuratedFeedRequest
+	(*ListCuratedFeedResponse)(nil),             // 51: feeds.v1.ListCuratedFeedResponse
+	(*RecordItemSignalRequest)(nil),             // 52: feeds.v1.RecordItemSignalRequest
+	(*RecordItemSignalResponse)(nil),            // 53: feeds.v1.RecordItemSignalResponse
 }
 var file_feeds_v1_feeds_proto_depIdxs = []int32{
-	2,  // 0: feeds.v1.ListFeedsResponse.feeds:type_name -> feeds.v1.Feed
+	3,  // 0: feeds.v1.ListFeedsResponse.feeds:type_name -> feeds.v1.Feed
 	0,  // 1: feeds.v1.CreateFeedRequest.kind:type_name -> feeds.v1.FeedKind
-	2,  // 2: feeds.v1.CreateFeedResponse.feed:type_name -> feeds.v1.Feed
-	27, // 3: feeds.v1.Item.filter_rule:type_name -> feeds.v1.FilterRule
-	13, // 4: feeds.v1.ListFeedItemsResponse.items:type_name -> feeds.v1.Item
-	13, // 5: feeds.v1.GetFeedItemResponse.item:type_name -> feeds.v1.Item
-	13, // 6: feeds.v1.UpdateItemResponse.item:type_name -> feeds.v1.Item
-	20, // 7: feeds.v1.GetFeedStatsResponse.stats:type_name -> feeds.v1.FeedStats
-	21, // 8: feeds.v1.GetFeedStatsResponse.items_per_day:type_name -> feeds.v1.DayCount
-	24, // 9: feeds.v1.GetUnhealthyFeedsResponse.feeds:type_name -> feeds.v1.UnhealthyFeed
+	3,  // 2: feeds.v1.CreateFeedResponse.feed:type_name -> feeds.v1.Feed
+	28, // 3: feeds.v1.Item.filter_rule:type_name -> feeds.v1.FilterRule
+	14, // 4: feeds.v1.ListFeedItemsResponse.items:type_name -> feeds.v1.Item
+	14, // 5: feeds.v1.GetFeedItemResponse.item:type_name -> feeds.v1.Item
+	14, // 6: feeds.v1.UpdateItemResponse.item:type_name -> feeds.v1.Item
+	21, // 7: feeds.v1.GetFeedStatsResponse.stats:type_name -> feeds.v1.FeedStats
+	22, // 8: feeds.v1.GetFeedStatsResponse.items_per_day:type_name -> feeds.v1.DayCount
+	25, // 9: feeds.v1.GetUnhealthyFeedsResponse.feeds:type_name -> feeds.v1.UnhealthyFeed
 	1,  // 10: feeds.v1.FilterRule.kind:type_name -> feeds.v1.FilterRuleKind
-	27, // 11: feeds.v1.ListFilterRulesResponse.rules:type_name -> feeds.v1.FilterRule
+	28, // 11: feeds.v1.ListFilterRulesResponse.rules:type_name -> feeds.v1.FilterRule
 	1,  // 12: feeds.v1.CreateFilterRuleRequest.kind:type_name -> feeds.v1.FilterRuleKind
-	27, // 13: feeds.v1.CreateFilterRuleResponse.rule:type_name -> feeds.v1.FilterRule
-	13, // 14: feeds.v1.RestoreFeedItemResponse.item:type_name -> feeds.v1.Item
-	36, // 15: feeds.v1.GetFilterRuleSuggestionsResponse.suggestions:type_name -> feeds.v1.FilterRuleSuggestion
-	41, // 16: feeds.v1.GetDropSuggestionsResponse.suggestions:type_name -> feeds.v1.DropSuggestion
-	13, // 17: feeds.v1.ListTopFeedItemsResponse.items:type_name -> feeds.v1.Item
-	3,  // 18: feeds.v1.FeedService.ListFeeds:input_type -> feeds.v1.ListFeedsRequest
-	5,  // 19: feeds.v1.FeedService.CreateFeed:input_type -> feeds.v1.CreateFeedRequest
-	7,  // 20: feeds.v1.FeedService.UpdateFeed:input_type -> feeds.v1.UpdateFeedRequest
-	9,  // 21: feeds.v1.FeedService.DeleteFeed:input_type -> feeds.v1.DeleteFeedRequest
-	11, // 22: feeds.v1.FeedService.RefreshFeed:input_type -> feeds.v1.RefreshFeedRequest
-	14, // 23: feeds.v1.FeedService.ListFeedItems:input_type -> feeds.v1.ListFeedItemsRequest
-	16, // 24: feeds.v1.FeedService.GetFeedItem:input_type -> feeds.v1.GetFeedItemRequest
-	18, // 25: feeds.v1.FeedService.UpdateItem:input_type -> feeds.v1.UpdateItemRequest
-	22, // 26: feeds.v1.FeedService.GetFeedStats:input_type -> feeds.v1.GetFeedStatsRequest
-	25, // 27: feeds.v1.FeedService.GetUnhealthyFeeds:input_type -> feeds.v1.GetUnhealthyFeedsRequest
-	28, // 28: feeds.v1.FeedService.ListFilterRules:input_type -> feeds.v1.ListFilterRulesRequest
-	30, // 29: feeds.v1.FeedService.CreateFilterRule:input_type -> feeds.v1.CreateFilterRuleRequest
-	32, // 30: feeds.v1.FeedService.DeleteFilterRule:input_type -> feeds.v1.DeleteFilterRuleRequest
-	34, // 31: feeds.v1.FeedService.RestoreFeedItem:input_type -> feeds.v1.RestoreFeedItemRequest
-	46, // 32: feeds.v1.FeedService.ListTopFeedItems:input_type -> feeds.v1.ListTopFeedItemsRequest
-	37, // 33: feeds.v1.FeedService.GetFilterRuleSuggestions:input_type -> feeds.v1.GetFilterRuleSuggestionsRequest
-	39, // 34: feeds.v1.FeedService.DismissFilterRuleSuggestion:input_type -> feeds.v1.DismissFilterRuleSuggestionRequest
-	42, // 35: feeds.v1.FeedService.GetDropSuggestions:input_type -> feeds.v1.GetDropSuggestionsRequest
-	44, // 36: feeds.v1.FeedService.DismissDropSuggestion:input_type -> feeds.v1.DismissDropSuggestionRequest
-	4,  // 37: feeds.v1.FeedService.ListFeeds:output_type -> feeds.v1.ListFeedsResponse
-	6,  // 38: feeds.v1.FeedService.CreateFeed:output_type -> feeds.v1.CreateFeedResponse
-	8,  // 39: feeds.v1.FeedService.UpdateFeed:output_type -> feeds.v1.UpdateFeedResponse
-	10, // 40: feeds.v1.FeedService.DeleteFeed:output_type -> feeds.v1.DeleteFeedResponse
-	12, // 41: feeds.v1.FeedService.RefreshFeed:output_type -> feeds.v1.RefreshFeedResponse
-	15, // 42: feeds.v1.FeedService.ListFeedItems:output_type -> feeds.v1.ListFeedItemsResponse
-	17, // 43: feeds.v1.FeedService.GetFeedItem:output_type -> feeds.v1.GetFeedItemResponse
-	19, // 44: feeds.v1.FeedService.UpdateItem:output_type -> feeds.v1.UpdateItemResponse
-	23, // 45: feeds.v1.FeedService.GetFeedStats:output_type -> feeds.v1.GetFeedStatsResponse
-	26, // 46: feeds.v1.FeedService.GetUnhealthyFeeds:output_type -> feeds.v1.GetUnhealthyFeedsResponse
-	29, // 47: feeds.v1.FeedService.ListFilterRules:output_type -> feeds.v1.ListFilterRulesResponse
-	31, // 48: feeds.v1.FeedService.CreateFilterRule:output_type -> feeds.v1.CreateFilterRuleResponse
-	33, // 49: feeds.v1.FeedService.DeleteFilterRule:output_type -> feeds.v1.DeleteFilterRuleResponse
-	35, // 50: feeds.v1.FeedService.RestoreFeedItem:output_type -> feeds.v1.RestoreFeedItemResponse
-	47, // 51: feeds.v1.FeedService.ListTopFeedItems:output_type -> feeds.v1.ListTopFeedItemsResponse
-	38, // 52: feeds.v1.FeedService.GetFilterRuleSuggestions:output_type -> feeds.v1.GetFilterRuleSuggestionsResponse
-	40, // 53: feeds.v1.FeedService.DismissFilterRuleSuggestion:output_type -> feeds.v1.DismissFilterRuleSuggestionResponse
-	43, // 54: feeds.v1.FeedService.GetDropSuggestions:output_type -> feeds.v1.GetDropSuggestionsResponse
-	45, // 55: feeds.v1.FeedService.DismissDropSuggestion:output_type -> feeds.v1.DismissDropSuggestionResponse
-	37, // [37:56] is the sub-list for method output_type
-	18, // [18:37] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	28, // 13: feeds.v1.CreateFilterRuleResponse.rule:type_name -> feeds.v1.FilterRule
+	14, // 14: feeds.v1.RestoreFeedItemResponse.item:type_name -> feeds.v1.Item
+	37, // 15: feeds.v1.GetFilterRuleSuggestionsResponse.suggestions:type_name -> feeds.v1.FilterRuleSuggestion
+	42, // 16: feeds.v1.GetDropSuggestionsResponse.suggestions:type_name -> feeds.v1.DropSuggestion
+	14, // 17: feeds.v1.ListTopFeedItemsResponse.items:type_name -> feeds.v1.Item
+	14, // 18: feeds.v1.CuratedItem.item:type_name -> feeds.v1.Item
+	49, // 19: feeds.v1.ListCuratedFeedResponse.items:type_name -> feeds.v1.CuratedItem
+	2,  // 20: feeds.v1.RecordItemSignalRequest.kind:type_name -> feeds.v1.ItemSignalKind
+	4,  // 21: feeds.v1.FeedService.ListFeeds:input_type -> feeds.v1.ListFeedsRequest
+	6,  // 22: feeds.v1.FeedService.CreateFeed:input_type -> feeds.v1.CreateFeedRequest
+	8,  // 23: feeds.v1.FeedService.UpdateFeed:input_type -> feeds.v1.UpdateFeedRequest
+	10, // 24: feeds.v1.FeedService.DeleteFeed:input_type -> feeds.v1.DeleteFeedRequest
+	12, // 25: feeds.v1.FeedService.RefreshFeed:input_type -> feeds.v1.RefreshFeedRequest
+	15, // 26: feeds.v1.FeedService.ListFeedItems:input_type -> feeds.v1.ListFeedItemsRequest
+	17, // 27: feeds.v1.FeedService.GetFeedItem:input_type -> feeds.v1.GetFeedItemRequest
+	19, // 28: feeds.v1.FeedService.UpdateItem:input_type -> feeds.v1.UpdateItemRequest
+	23, // 29: feeds.v1.FeedService.GetFeedStats:input_type -> feeds.v1.GetFeedStatsRequest
+	26, // 30: feeds.v1.FeedService.GetUnhealthyFeeds:input_type -> feeds.v1.GetUnhealthyFeedsRequest
+	29, // 31: feeds.v1.FeedService.ListFilterRules:input_type -> feeds.v1.ListFilterRulesRequest
+	31, // 32: feeds.v1.FeedService.CreateFilterRule:input_type -> feeds.v1.CreateFilterRuleRequest
+	33, // 33: feeds.v1.FeedService.DeleteFilterRule:input_type -> feeds.v1.DeleteFilterRuleRequest
+	35, // 34: feeds.v1.FeedService.RestoreFeedItem:input_type -> feeds.v1.RestoreFeedItemRequest
+	47, // 35: feeds.v1.FeedService.ListTopFeedItems:input_type -> feeds.v1.ListTopFeedItemsRequest
+	50, // 36: feeds.v1.FeedService.ListCuratedFeed:input_type -> feeds.v1.ListCuratedFeedRequest
+	52, // 37: feeds.v1.FeedService.RecordItemSignal:input_type -> feeds.v1.RecordItemSignalRequest
+	38, // 38: feeds.v1.FeedService.GetFilterRuleSuggestions:input_type -> feeds.v1.GetFilterRuleSuggestionsRequest
+	40, // 39: feeds.v1.FeedService.DismissFilterRuleSuggestion:input_type -> feeds.v1.DismissFilterRuleSuggestionRequest
+	43, // 40: feeds.v1.FeedService.GetDropSuggestions:input_type -> feeds.v1.GetDropSuggestionsRequest
+	45, // 41: feeds.v1.FeedService.DismissDropSuggestion:input_type -> feeds.v1.DismissDropSuggestionRequest
+	5,  // 42: feeds.v1.FeedService.ListFeeds:output_type -> feeds.v1.ListFeedsResponse
+	7,  // 43: feeds.v1.FeedService.CreateFeed:output_type -> feeds.v1.CreateFeedResponse
+	9,  // 44: feeds.v1.FeedService.UpdateFeed:output_type -> feeds.v1.UpdateFeedResponse
+	11, // 45: feeds.v1.FeedService.DeleteFeed:output_type -> feeds.v1.DeleteFeedResponse
+	13, // 46: feeds.v1.FeedService.RefreshFeed:output_type -> feeds.v1.RefreshFeedResponse
+	16, // 47: feeds.v1.FeedService.ListFeedItems:output_type -> feeds.v1.ListFeedItemsResponse
+	18, // 48: feeds.v1.FeedService.GetFeedItem:output_type -> feeds.v1.GetFeedItemResponse
+	20, // 49: feeds.v1.FeedService.UpdateItem:output_type -> feeds.v1.UpdateItemResponse
+	24, // 50: feeds.v1.FeedService.GetFeedStats:output_type -> feeds.v1.GetFeedStatsResponse
+	27, // 51: feeds.v1.FeedService.GetUnhealthyFeeds:output_type -> feeds.v1.GetUnhealthyFeedsResponse
+	30, // 52: feeds.v1.FeedService.ListFilterRules:output_type -> feeds.v1.ListFilterRulesResponse
+	32, // 53: feeds.v1.FeedService.CreateFilterRule:output_type -> feeds.v1.CreateFilterRuleResponse
+	34, // 54: feeds.v1.FeedService.DeleteFilterRule:output_type -> feeds.v1.DeleteFilterRuleResponse
+	36, // 55: feeds.v1.FeedService.RestoreFeedItem:output_type -> feeds.v1.RestoreFeedItemResponse
+	48, // 56: feeds.v1.FeedService.ListTopFeedItems:output_type -> feeds.v1.ListTopFeedItemsResponse
+	51, // 57: feeds.v1.FeedService.ListCuratedFeed:output_type -> feeds.v1.ListCuratedFeedResponse
+	53, // 58: feeds.v1.FeedService.RecordItemSignal:output_type -> feeds.v1.RecordItemSignalResponse
+	39, // 59: feeds.v1.FeedService.GetFilterRuleSuggestions:output_type -> feeds.v1.GetFilterRuleSuggestionsResponse
+	41, // 60: feeds.v1.FeedService.DismissFilterRuleSuggestion:output_type -> feeds.v1.DismissFilterRuleSuggestionResponse
+	44, // 61: feeds.v1.FeedService.GetDropSuggestions:output_type -> feeds.v1.GetDropSuggestionsResponse
+	46, // 62: feeds.v1.FeedService.DismissDropSuggestion:output_type -> feeds.v1.DismissDropSuggestionResponse
+	42, // [42:63] is the sub-list for method output_type
+	21, // [21:42] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_feeds_v1_feeds_proto_init() }
@@ -3137,8 +3471,8 @@ func file_feeds_v1_feeds_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_feeds_v1_feeds_proto_rawDesc), len(file_feeds_v1_feeds_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   46,
+			NumEnums:      3,
+			NumMessages:   51,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

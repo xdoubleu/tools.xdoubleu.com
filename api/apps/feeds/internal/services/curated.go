@@ -1,0 +1,189 @@
+package services
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"math"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"tools.xdoubleu.com/apps/feeds/internal/models"
+)
+
+const (
+	// CuratedMaxCount caps a curated feed page.
+	CuratedMaxCount = 50
+
+	curatedCandidates = 300
+	// A feed or topic needs minSignals signals before the reason names it.
+	minSignals   = 3
+	likedRate    = 0.6
+	dislikedRate = 0.2
+	// lowScoreBase is the history score under which an old unread item
+	// quietly expires; lowScoreAge is how old it must be.
+	lowScoreBase = 0.15
+	lowScoreAge  = 3 * day
+	expiryBatch  = 500
+)
+
+// ErrInvalidSignalKind is returned for a signal kind other than opened, read
+// or dismissed.
+var ErrInvalidSignalKind = errors.New("signal kind must be opened, read or dismissed")
+
+// signalRate is the smoothed share of positive signals; opened and read are
+// positive, dismissed negative.
+func signalRate(st models.SignalStat) (float64, int) {
+	pos := st.Opened + st.Read
+	total := pos + st.Dismissed
+	return smoothedRate(pos, total), total
+}
+
+// history is an item's undecayed score and the feed and topic rates behind
+// it, with how many signals each rests on.
+type history struct {
+	base, feedRate, topicRate float64
+	feedN, topicN             int
+}
+
+// historyScore scores an item from its feed's and topic's signals.
+func historyScore(
+	item models.Item,
+	feeds map[uuid.UUID]models.SignalStat,
+	topics map[string]models.SignalStat,
+) history {
+	var h history
+	h.feedRate, h.feedN = signalRate(feeds[item.FeedID])
+	h.topicRate = h.feedRate
+	if len(item.Categories) > 0 {
+		rate, n := signalRate(topics[strings.ToLower(item.Categories[0])])
+		if n > 0 {
+			h.topicRate, h.topicN = rate, n
+		}
+	}
+	h.base = (h.feedRate + h.topicRate) / 2 //nolint:mnd // equal weights
+	return h
+}
+
+// whyRanked is a short reason for the item's rank.
+func whyRanked(
+	c models.CuratedCandidate,
+	h history,
+) string {
+	topic := ""
+	if len(c.Item.Categories) > 0 {
+		topic = c.Item.Categories[0]
+	}
+	switch {
+	case h.topicN >= minSignals && h.topicRate >= likedRate:
+		return fmt.Sprintf("You often open %s items", topic)
+	case h.feedN >= minSignals && h.feedRate >= likedRate:
+		return fmt.Sprintf("You often open items from %s", c.FeedTitle)
+	case h.feedN >= minSignals && h.feedRate <= dislikedRate,
+		h.topicN >= minSignals && h.topicRate <= dislikedRate:
+		return "You usually skip this source or topic, so it ranks low"
+	}
+	return fmt.Sprintf("New from %s", c.FeedTitle)
+}
+
+// rankCurated scores and orders candidates, best first, capped at n.
+func rankCurated(
+	cands []models.CuratedCandidate,
+	feeds map[uuid.UUID]models.SignalStat,
+	topics map[string]models.SignalStat,
+	now time.Time,
+	n int,
+) []models.CuratedItem {
+	out := make([]models.CuratedItem, len(cands))
+	for i, c := range cands {
+		h := historyScore(c.Item, feeds, topics)
+		age := math.Max(now.Sub(c.Item.PublishedAt).Hours(), 0)
+		out[i] = models.CuratedItem{
+			CuratedCandidate: c,
+			Score:            h.base * math.Pow(half, age/halfLife.Hours()),
+			Why:              whyRanked(c, h),
+		}
+	}
+	sort.SliceStable(out, func(a, b int) bool { return out[a].Score > out[b].Score })
+	if len(out) > n {
+		out = out[:n]
+	}
+	return out
+}
+
+// ListCuratedFeed returns up to limit unread items ranked from the user's
+// open, read and dismiss history, each with the reason it ranked.
+func (s *FeedService) ListCuratedFeed(
+	ctx context.Context,
+	userID string,
+	limit int,
+) ([]models.CuratedItem, error) {
+	if limit <= 0 || limit > CuratedMaxCount {
+		limit = TopItemsCount
+	}
+	now := time.Now().UTC()
+	cands, err := s.items.ListCuratedCandidates(ctx, userID, curatedCandidates)
+	if err != nil {
+		return nil, err
+	}
+	feeds, topics, err := s.items.SignalStats(ctx, userID, now.Add(-rankingHistory))
+	if err != nil {
+		return nil, err
+	}
+	return rankCurated(cands, feeds, topics, now, limit), nil
+}
+
+// RecordItemSignal stores that the user opened, read or dismissed an item.
+func (s *FeedService) RecordItemSignal(
+	ctx context.Context,
+	userID string,
+	itemID uuid.UUID,
+	kind string,
+) error {
+	switch kind {
+	case models.SignalOpened, models.SignalRead, models.SignalDismissed:
+	default:
+		return ErrInvalidSignalKind
+	}
+	return s.items.RecordSignal(ctx, userID, itemID, kind)
+}
+
+// expireLowScoring hides old unread items whose feed and topic the user keeps
+// skipping, and returns how many it hid.
+func (s *FeedService) expireLowScoring(ctx context.Context) (int64, error) {
+	now := time.Now().UTC()
+	users, err := s.items.ListSignalUsers(ctx, now.Add(-rankingHistory))
+	if err != nil {
+		return 0, err
+	}
+	var total int64
+	for _, userID := range users {
+		feeds, topics, statsErr := s.items.SignalStats(
+			ctx, userID, now.Add(-rankingHistory),
+		)
+		if statsErr != nil {
+			return total, statsErr
+		}
+		items, listErr := s.items.ListExpirableOlderThan(
+			ctx, userID, now.Add(-lowScoreAge), expiryBatch,
+		)
+		if listErr != nil {
+			return total, listErr
+		}
+		var ids []uuid.UUID
+		for _, it := range items {
+			if historyScore(it, feeds, topics).base < lowScoreBase {
+				ids = append(ids, it.ID)
+			}
+		}
+		n, expErr := s.items.ExpireIDs(ctx, ids)
+		total += n
+		if expErr != nil {
+			return total, expErr
+		}
+	}
+	return total, nil
+}
