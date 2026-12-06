@@ -211,3 +211,36 @@ type SuggestionCriteria struct {
 	// MaxCategoryLen (bytes) leaves out categories no rule could hold.
 	MaxCategoryLen int
 }
+
+// Why a feed is suggested for dropping (DropSuggestion.Reason).
+const (
+	DropReasonFailing   = "failing"
+	DropReasonDismissed = "dismissed"
+)
+
+// DropSuggestion is a feed the user could unsubscribe from: it keeps
+// failing to poll, or they almost always dismiss its items.
+type DropSuggestion struct {
+	FeedID    uuid.UUID
+	FeedTitle string
+	FeedURL   string
+	// Reason is one of the DropReason* constants; failing wins over dismissed.
+	Reason              string
+	ConsecutiveFailures int
+	// LastError is empty unless the feed's last poll failed.
+	LastError string
+	// ItemCount and DismissedCount cover items published since the window start.
+	ItemCount      int
+	DismissedCount int
+}
+
+// DropCriteria bounds which feeds the drop suggestions query returns.
+type DropCriteria struct {
+	Since time.Time
+	// MinFailures is the consecutive poll failures that make a feed failing.
+	MinFailures int
+	// MinItems and MinDismissedPct are the items since Since and the
+	// percentage of them dismissed that make a feed mostly dismissed.
+	MinItems        int
+	MinDismissedPct int
+}
