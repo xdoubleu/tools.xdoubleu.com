@@ -100,7 +100,7 @@ func (l *jobLoop) fallsBack(policy string) bool {
 
 // board is the job's own board account, or nil for a job without one.
 func (l *jobLoop) board() *session.Board {
-	if !l.job.hasBoard() {
+	if !l.job.HasBoard() {
 		l.r.Log.Warn("the job has no board credentials; its board tools are unavailable",
 			"job", l.job.ID)
 		return nil

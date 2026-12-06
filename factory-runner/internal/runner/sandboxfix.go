@@ -33,11 +33,11 @@ func flakeProblem(files []string) error {
 	return nil
 }
 
-// CheckSandboxFix refuses a reviewed sandbox-fix branch whose net change from
+// checkSandboxFix refuses a reviewed sandbox-fix branch whose net change from
 // base is anything but the repo's flake.nix and flake.lock.
-func (r *Reviewed) CheckSandboxFix(ctx context.Context, base string) error {
-	net := "refs/heads/" + base + "...refs/heads/" + r.branch
-	out, err := r.g.git(ctx, r.dir, "diff", "--name-only", "--no-renames",
+func checkSandboxFix(ctx context.Context, r *Reviewed, base string) error {
+	net := "refs/heads/" + base + "...refs/heads/" + r.Branch()
+	out, err := r.Exec(ctx, "diff", "--name-only", "--no-renames",
 		"--no-ext-diff", net)
 	if err != nil {
 		return fmt.Errorf("%w: could not list changed files: %w", ErrHostCheck, err)
@@ -75,7 +75,7 @@ func (r *JobRunner) publishSandboxFix(
 	reviewed, err := r.Git.Inspect(ctx, job.RepoOwner, job.RepoName, job.DefaultBranch,
 		name, job.ID+"-sandbox", cloneDir, "", secrets)
 	if err == nil {
-		err = reviewed.CheckSandboxFix(ctx, job.DefaultBranch)
+		err = checkSandboxFix(ctx, reviewed, job.DefaultBranch)
 	}
 	if err != nil {
 		if reviewed != nil {
@@ -93,7 +93,7 @@ func (r *JobRunner) publishSandboxFix(
 		return "Sandbox fix not published: could not get a push token.", ""
 	}
 	remote := r.Git.RemoteURL(job.RepoOwner, job.RepoName)
-	if err = reviewed.Push(ctx, remote, token); err != nil {
+	if err = pushReviewed(ctx, reviewed, remote, token); err != nil {
 		r.Log.Warn("sandbox fix push failed", "job", job.ID,
 			"error", scrub(err.Error(), token))
 		return "Sandbox fix not published: the branch could not be pushed.", ""

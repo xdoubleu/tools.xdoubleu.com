@@ -654,41 +654,6 @@ func TestAJobIsPushedByTheRealGitToo(t *testing.T) {
 	require.NoError(t, err, string(out))
 }
 
-func TestGitWithEnvironmentUsesTheHooksInOrderOfPreference(t *testing.T) {
-	ctx := context.Background()
-	var sawEnv []string
-	withEnv := &runner.Git{
-		Dir: "", RemoteURL: nil, Run: nil,
-		RunWithEnv: func(
-			_ context.Context, _ string, env []string, _ ...string,
-		) ([]byte, error) {
-			sawEnv = env
-			return []byte("env"), nil
-		},
-	}
-	out, err := withEnv.GitEnvForTest(ctx, "", []string{"A=1"}, "x")
-	require.NoError(t, err)
-	assert.Equal(t, "env", string(out))
-	assert.Equal(t, []string{"A=1"}, sawEnv)
-
-	plain := &runner.Git{
-		Dir: "", RemoteURL: nil, RunWithEnv: nil,
-		Run: func(_ context.Context, _ string, args ...string) ([]byte, error) {
-			return []byte(strings.Join(args, " ")), nil
-		},
-	}
-	out, err = plain.GitEnvForTest(ctx, "", []string{"A=1"}, "a", "b")
-	require.NoError(t, err)
-	assert.Equal(t, "a b", string(out))
-
-	actual := &runner.Git{Dir: "", RemoteURL: nil, Run: nil, RunWithEnv: nil}
-	ident := []string{"GIT_AUTHOR_NAME=zed", "GIT_AUTHOR_EMAIL=z@example.com"}
-	out, err = actual.GitEnvForTest(ctx, t.TempDir(), ident,
-		"var", "GIT_AUTHOR_IDENT")
-	require.NoError(t, err)
-	assert.Contains(t, string(out), "zed", "the environment reaches git")
-}
-
 func joined(env []string) string { return strings.Join(env, "\n") }
 
 func TestATransientTokenFailureIsRetriedButAFinalOneIsNot(t *testing.T) {

@@ -12,8 +12,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
-	"os"
-	"os/exec"
 	"regexp"
 	"strings"
 	"time"
@@ -294,15 +292,15 @@ func pushEnv(token string) []string {
 	}
 }
 
-// Push sends the reviewed branch to remote with the token. It never forces: a
+// pushReviewed sends the reviewed branch to remote with the token. It never forces: a
 // branch that already has other work on GitHub is left alone and the push fails.
-func (r *Reviewed) Push(ctx context.Context, remote, token string) error {
+func pushReviewed(ctx context.Context, r *Reviewed, remote, token string) error {
 	args := []string{
 		"-c", "core.hooksPath=/dev/null", "-c", "credential.helper=",
 		"push", "--no-verify", "--",
-		remote, "refs/heads/" + r.branch + ":refs/heads/" + r.branch,
+		remote, "refs/heads/" + r.Branch() + ":refs/heads/" + r.Branch(),
 	}
-	out, err := r.g.gitEnv(ctx, r.dir, pushEnv(token), args...)
+	out, err := r.ExecEnv(ctx, pushEnv(token), args...)
 	if err != nil {
 		return fmt.Errorf("git push: %w: %s", err, scrub(string(bytes.TrimSpace(out)), token))
 	}
@@ -317,29 +315,6 @@ func scrub(text, token string) string {
 	}
 	basic := base64.StdEncoding.EncodeToString([]byte("x-access-token:" + token))
 	return strings.NewReplacer(token, redacted, basic, redacted).Replace(text)
-}
-
-// gitEnv is git with extra environment: the token for one push. A test's Run
-// stands in for it, and RunWithEnv for a Run that wants to see the environment.
-func (g *Git) gitEnv(
-	ctx context.Context,
-	dir string,
-	env []string,
-	args ...string,
-) ([]byte, error) {
-	if g.RunWithEnv != nil {
-		return g.RunWithEnv(ctx, dir, env, args...)
-	}
-	if g.Run != nil {
-		return g.Run(ctx, dir, args...)
-	}
-	cmd := exec.CommandContext(ctx, "git", args...)
-	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), env...)
-	var out bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &out, &out
-	err := cmd.Run()
-	return out.Bytes(), err //nolint:wrapcheck // the caller names it
 }
 
 // pushToken asks the server for the job's push token, trying again when the
