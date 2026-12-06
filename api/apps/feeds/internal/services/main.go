@@ -12,6 +12,7 @@ import (
 type Services struct {
 	Auth  auth.Service
 	Feeds *FeedService
+	Email *DailyEmailService
 }
 
 // Stores are the storage ports the services run on.
@@ -19,6 +20,7 @@ type Stores struct {
 	Feeds       feedsStore
 	Items       itemsStore
 	FilterRules filterRulesStore
+	Email       emailPreferencesStore
 }
 
 func New(
@@ -33,20 +35,24 @@ func New(
 	webURL string,
 	mail ReceivedMail,
 ) *Services {
+	feedService := NewFeedService(
+		logger,
+		background,
+		stores.Feeds,
+		stores.Items,
+		stores.FilterRules,
+		webFetchClient,
+		inboundDomain,
+		notifications,
+		users,
+		webURL,
+		mail,
+	)
 	return &Services{
-		Auth: authService,
-		Feeds: NewFeedService(
-			logger,
-			background,
-			stores.Feeds,
-			stores.Items,
-			stores.FilterRules,
-			webFetchClient,
-			inboundDomain,
-			notifications,
-			users,
-			webURL,
-			mail,
+		Auth:  authService,
+		Feeds: feedService,
+		Email: NewDailyEmailService(
+			logger, stores.Email, feedService, stores.Feeds, notifications, users, webURL,
 		),
 	}
 }

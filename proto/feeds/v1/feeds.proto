@@ -264,6 +264,17 @@ message DismissFilterRuleSuggestionResponse {}
 message ListTopFeedItemsRequest {}
 message ListTopFeedItemsResponse { repeated Item items = 1; }
 
+// GetEmailPreferences returns the caller's email settings.
+message GetEmailPreferencesRequest {}
+message GetEmailPreferencesResponse {
+  // Whether the caller gets the morning email of their top unread items.
+  bool daily_email = 1;
+}
+
+// SetEmailPreferences opts the caller in or out of the daily email.
+message SetEmailPreferencesRequest { bool daily_email = 1; }
+message SetEmailPreferencesResponse {}
+
 service FeedService {
   rpc ListFeeds(ListFeedsRequest) returns (ListFeedsResponse);
   rpc CreateFeed(CreateFeedRequest) returns (CreateFeedResponse);
@@ -290,4 +301,8 @@ service FeedService {
       returns (GetFilterRuleSuggestionsResponse);
   rpc DismissFilterRuleSuggestion(DismissFilterRuleSuggestionRequest)
       returns (DismissFilterRuleSuggestionResponse);
+  rpc GetEmailPreferences(GetEmailPreferencesRequest)
+      returns (GetEmailPreferencesResponse);
+  rpc SetEmailPreferences(SetEmailPreferencesRequest)
+      returns (SetEmailPreferencesResponse);
 }

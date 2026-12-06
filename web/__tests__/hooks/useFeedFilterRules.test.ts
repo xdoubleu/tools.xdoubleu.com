@@ -90,3 +90,21 @@ describe('filter rule hooks', () => {
     expect(sendWrite).toHaveBeenCalled()
   })
 })
+
+describe('email preference hooks', () => {
+  it('useEmailPreferences reads the preferences', async () => {
+    const { useEmailPreferences } = await import('@/hooks/useFeeds')
+    renderHook(() => useEmailPreferences())
+    expect(vi.mocked(useSWR).mock.calls.at(-1)?.[0]).toBe(swrKeys.feedEmailPreferences)
+  })
+
+  it('useSetDailyEmail saves then refetches the preferences', async () => {
+    const setEmailPreferences = vi.fn().mockResolvedValue({})
+    Object.assign(clientMocks, { setEmailPreferences })
+    const { useSetDailyEmail } = await import('@/hooks/useFeeds')
+    const { result } = renderHook(() => useSetDailyEmail())
+    await result.current(false)
+    expect(setEmailPreferences).toHaveBeenCalledWith({ dailyEmail: false })
+    expect(mutateMock).toHaveBeenCalledWith(swrKeys.feedEmailPreferences)
+  })
+})

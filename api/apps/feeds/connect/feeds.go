@@ -24,12 +24,17 @@ import (
 // Handler serves feeds.v1.FeedService.
 type Handler struct {
 	feeds  *services.FeedService
+	email  *services.DailyEmailService
 	logger *slog.Logger
 }
 
 // NewHandler returns a Handler backed by feeds.
-func NewHandler(feeds *services.FeedService, logger *slog.Logger) *Handler {
-	return &Handler{feeds: feeds, logger: logger}
+func NewHandler(
+	feeds *services.FeedService,
+	email *services.DailyEmailService,
+	logger *slog.Logger,
+) *Handler {
+	return &Handler{feeds: feeds, email: email, logger: logger}
 }
 
 var _ feedsv1connect.FeedServiceHandler = (*Handler)(nil)
@@ -397,4 +402,35 @@ func (h *Handler) ListTopFeedItems(
 		out[i] = protomap.Item(item)
 	}
 	return &feedsv1.ListTopFeedItemsResponse{Items: out}, nil
+}
+
+// GetEmailPreferences returns the caller's email settings.
+func (h *Handler) GetEmailPreferences(
+	ctx context.Context,
+	_ *feedsv1.GetEmailPreferencesRequest,
+) (*feedsv1.GetEmailPreferencesResponse, error) {
+	user, cerr := feedUser(ctx)
+	if cerr != nil {
+		return nil, cerr
+	}
+	enabled, err := h.email.DailyEmailEnabled(ctx, user.ID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &feedsv1.GetEmailPreferencesResponse{DailyEmail: enabled}, nil
+}
+
+// SetEmailPreferences opts the caller in or out of the daily email.
+func (h *Handler) SetEmailPreferences(
+	ctx context.Context,
+	req *feedsv1.SetEmailPreferencesRequest,
+) (*feedsv1.SetEmailPreferencesResponse, error) {
+	user, cerr := feedUser(ctx)
+	if cerr != nil {
+		return nil, cerr
+	}
+	if err := h.email.SetDailyEmail(ctx, user.ID, req.GetDailyEmail()); err != nil {
+		return nil, mapError(err)
+	}
+	return &feedsv1.SetEmailPreferencesResponse{}, nil
 }

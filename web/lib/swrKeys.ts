@@ -84,6 +84,7 @@ export const swrKeys = {
   // Owner's reading-dashboard feeds widget.
   feedsSummary: '/feeds/summary',
   unhealthyFeeds: '/feeds/unhealthy',
+  feedEmailPreferences: '/feeds/email-preferences',
 
   mealPlans: '/mealplans',
   mealPlan: (id: string, offset: number) => `/mealplans/${id}?offset=${offset}`,

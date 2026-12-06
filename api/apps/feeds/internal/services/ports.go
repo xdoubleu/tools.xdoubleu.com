@@ -144,3 +144,17 @@ type ReceivedMail interface {
 	// HTML returns the email's HTML body, or its text part wrapped for display.
 	HTML(ctx context.Context, emailID string) (string, error)
 }
+
+// emailPreferencesStore is the email opt-out storage DailyEmailService needs.
+type emailPreferencesStore interface {
+	DailyEmailEnabled(ctx context.Context, userID string) (bool, error)
+	SetDailyEmail(ctx context.Context, userID string, enabled bool) error
+	UnsubscribeByToken(ctx context.Context, token string) (bool, error)
+	ListDailyDue(ctx context.Context, day time.Time) ([]models.DailyRecipient, error)
+	MarkDailySent(ctx context.Context, userID string, day time.Time) error
+}
+
+// topItemsLister ranks a user's items for the daily email.
+type topItemsLister interface {
+	ListTopItems(ctx context.Context, userID string) ([]models.Item, error)
+}
