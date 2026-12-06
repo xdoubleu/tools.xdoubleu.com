@@ -288,6 +288,17 @@ message DismissDropSuggestionResponse {}
 message ListTopFeedItemsRequest {}
 message ListTopFeedItemsResponse { repeated Item items = 1; }
 
+// GetEmailPreferences returns the caller's email settings.
+message GetEmailPreferencesRequest {}
+message GetEmailPreferencesResponse {
+  // Whether the caller gets the morning email of their top unread items.
+  bool daily_email = 1;
+}
+
+// SetEmailPreferences opts the caller in or out of the daily email.
+message SetEmailPreferencesRequest { bool daily_email = 1; }
+message SetEmailPreferencesResponse {}
+
 // CuratedItem is an unread item ranked from the caller's history.
 message CuratedItem {
   Item item = 1;
@@ -350,4 +361,8 @@ service FeedService {
       returns (GetDropSuggestionsResponse);
   rpc DismissDropSuggestion(DismissDropSuggestionRequest)
       returns (DismissDropSuggestionResponse);
+  rpc GetEmailPreferences(GetEmailPreferencesRequest)
+      returns (GetEmailPreferencesResponse);
+  rpc SetEmailPreferences(SetEmailPreferencesRequest)
+      returns (SetEmailPreferencesResponse);
 }

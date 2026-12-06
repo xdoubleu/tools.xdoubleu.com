@@ -78,6 +78,12 @@ const (
 	// FeedServiceDismissDropSuggestionProcedure is the procedure name of the FeedService's
 	// DismissDropSuggestion RPC.
 	FeedServiceDismissDropSuggestionProcedure = "/feeds.v1.FeedService/DismissDropSuggestion"
+	// FeedServiceGetEmailPreferencesProcedure is the procedure name of the FeedService's
+	// GetEmailPreferences RPC.
+	FeedServiceGetEmailPreferencesProcedure = "/feeds.v1.FeedService/GetEmailPreferences"
+	// FeedServiceSetEmailPreferencesProcedure is the procedure name of the FeedService's
+	// SetEmailPreferences RPC.
+	FeedServiceSetEmailPreferencesProcedure = "/feeds.v1.FeedService/SetEmailPreferences"
 )
 
 var (
@@ -228,6 +234,20 @@ var (
 			Procedure:  FeedServiceDismissDropSuggestionProcedure,
 		}
 	})
+	feedServiceGetEmailPreferencesSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_feeds_v1_feeds_proto.Services().ByName("FeedService").Methods().ByName("GetEmailPreferences"),
+			Procedure:  FeedServiceGetEmailPreferencesProcedure,
+		}
+	})
+	feedServiceSetEmailPreferencesSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_feeds_v1_feeds_proto.Services().ByName("FeedService").Methods().ByName("SetEmailPreferences"),
+			Procedure:  FeedServiceSetEmailPreferencesProcedure,
+		}
+	})
 )
 
 // FeedServiceClient is a client for the feeds.v1.FeedService service.
@@ -253,6 +273,8 @@ type FeedServiceClient interface {
 	DismissFilterRuleSuggestion(context.Context, *v1.DismissFilterRuleSuggestionRequest) (*v1.DismissFilterRuleSuggestionResponse, error)
 	GetDropSuggestions(context.Context, *v1.GetDropSuggestionsRequest) (*v1.GetDropSuggestionsResponse, error)
 	DismissDropSuggestion(context.Context, *v1.DismissDropSuggestionRequest) (*v1.DismissDropSuggestionResponse, error)
+	GetEmailPreferences(context.Context, *v1.GetEmailPreferencesRequest) (*v1.GetEmailPreferencesResponse, error)
+	SetEmailPreferences(context.Context, *v1.SetEmailPreferencesRequest) (*v1.SetEmailPreferencesResponse, error)
 }
 
 // NewFeedServiceClient constructs a client for the feeds.v1.FeedService service. Multiple service
@@ -284,6 +306,8 @@ type FeedServiceHandler interface {
 	DismissFilterRuleSuggestion(context.Context, *v1.DismissFilterRuleSuggestionRequest) (*v1.DismissFilterRuleSuggestionResponse, error)
 	GetDropSuggestions(context.Context, *v1.GetDropSuggestionsRequest) (*v1.GetDropSuggestionsResponse, error)
 	DismissDropSuggestion(context.Context, *v1.DismissDropSuggestionRequest) (*v1.DismissDropSuggestionResponse, error)
+	GetEmailPreferences(context.Context, *v1.GetEmailPreferencesRequest) (*v1.GetEmailPreferencesResponse, error)
+	SetEmailPreferences(context.Context, *v1.SetEmailPreferencesRequest) (*v1.SetEmailPreferencesResponse, error)
 }
 
 // RegisterFeedServiceHandler registers svc as the feeds.v1.FeedService implementation on server.
@@ -311,6 +335,8 @@ func RegisterFeedServiceHandler(server *connect.Server, svc FeedServiceHandler) 
 		connect.Method{Spec: feedServiceDismissFilterRuleSuggestionSpec(), Handler: adapter.dismissFilterRuleSuggestion},
 		connect.Method{Spec: feedServiceGetDropSuggestionsSpec(), Handler: adapter.getDropSuggestions},
 		connect.Method{Spec: feedServiceDismissDropSuggestionSpec(), Handler: adapter.dismissDropSuggestion},
+		connect.Method{Spec: feedServiceGetEmailPreferencesSpec(), Handler: adapter.getEmailPreferences},
+		connect.Method{Spec: feedServiceSetEmailPreferencesSpec(), Handler: adapter.setEmailPreferences},
 	)
 }
 
@@ -399,6 +425,14 @@ func (UnimplementedFeedServiceHandler) GetDropSuggestions(context.Context, *v1.G
 
 func (UnimplementedFeedServiceHandler) DismissDropSuggestion(context.Context, *v1.DismissDropSuggestionRequest) (*v1.DismissDropSuggestionResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "feeds.v1.FeedService.DismissDropSuggestion is not implemented")
+}
+
+func (UnimplementedFeedServiceHandler) GetEmailPreferences(context.Context, *v1.GetEmailPreferencesRequest) (*v1.GetEmailPreferencesResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "feeds.v1.FeedService.GetEmailPreferences is not implemented")
+}
+
+func (UnimplementedFeedServiceHandler) SetEmailPreferences(context.Context, *v1.SetEmailPreferencesRequest) (*v1.SetEmailPreferencesResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "feeds.v1.FeedService.SetEmailPreferences is not implemented")
 }
 
 type feedServiceClient struct {
@@ -568,6 +602,22 @@ func (c *feedServiceClient) GetDropSuggestions(ctx context.Context, req *v1.GetD
 func (c *feedServiceClient) DismissDropSuggestion(ctx context.Context, req *v1.DismissDropSuggestionRequest) (*v1.DismissDropSuggestionResponse, error) {
 	var res v1.DismissDropSuggestionResponse
 	if err := c.client.CallUnary(ctx, feedServiceDismissDropSuggestionSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *feedServiceClient) GetEmailPreferences(ctx context.Context, req *v1.GetEmailPreferencesRequest) (*v1.GetEmailPreferencesResponse, error) {
+	var res v1.GetEmailPreferencesResponse
+	if err := c.client.CallUnary(ctx, feedServiceGetEmailPreferencesSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *feedServiceClient) SetEmailPreferences(ctx context.Context, req *v1.SetEmailPreferencesRequest) (*v1.SetEmailPreferencesResponse, error) {
+	var res v1.SetEmailPreferencesResponse
+	if err := c.client.CallUnary(ctx, feedServiceSetEmailPreferencesSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -821,6 +871,30 @@ func (h feedServiceHandler) dismissDropSuggestion(ctx context.Context, _ connect
 		return err
 	}
 	res, err := h.svc.DismissDropSuggestion(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h feedServiceHandler) getEmailPreferences(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetEmailPreferencesRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetEmailPreferences(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h feedServiceHandler) setEmailPreferences(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SetEmailPreferencesRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SetEmailPreferences(ctx, &req)
 	if err != nil {
 		return err
 	}
