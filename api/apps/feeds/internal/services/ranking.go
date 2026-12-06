@@ -13,6 +13,10 @@ import (
 const (
 	// TopItemsCount is the length of the ranked "Today's top" list.
 	TopItemsCount = 10
+	// StrongItemsCount caps the dashboard's strong items.
+	StrongItemsCount = 5
+	// StrongScore is the score an unread item needs to count as strong.
+	StrongScore = 0.6
 
 	day               = 24 * time.Hour
 	rankingHistory    = 90 * day
@@ -90,6 +94,48 @@ func rankItems(
 		items = items[:n]
 	}
 	return items
+}
+
+// strongItems returns up to n unread items scoring at least StrongScore,
+// best first.
+func strongItems(
+	items []models.Item,
+	feeds map[string]models.ReadStat,
+	cats map[string]models.ReadStat,
+	now time.Time,
+	n int,
+) []models.Item {
+	unread := make([]models.Item, 0, len(items))
+	for _, it := range items {
+		if it.ReadAt == nil && scoreItem(it, feeds, cats, now) >= StrongScore {
+			unread = append(unread, it)
+		}
+	}
+	return rankItems(unread, feeds, cats, now, n)
+}
+
+// ListStrongItems returns the user's unread items scoring above the strong
+// threshold, best first, at most StrongItemsCount.
+func (s *FeedService) ListStrongItems(
+	ctx context.Context,
+	userID string,
+) ([]models.Item, error) {
+	now := time.Now().UTC()
+	items, err := s.items.ListRankingCandidates(
+		ctx, userID, now.Truncate(day), rankingCandidates,
+	)
+	if err != nil {
+		return nil, err
+	}
+	feedStats, catStats, err := s.items.ReadStats(ctx, userID, now.Add(-rankingHistory))
+	if err != nil {
+		return nil, err
+	}
+	feeds := make(map[string]models.ReadStat, len(feedStats))
+	for id, st := range feedStats {
+		feeds[id.String()] = st
+	}
+	return strongItems(items, feeds, catStats, now, StrongItemsCount), nil
 }
 
 // ListTopItems returns today's best TopItemsCount items: the unread ones
