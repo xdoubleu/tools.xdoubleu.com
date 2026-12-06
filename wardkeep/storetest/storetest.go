@@ -1,6 +1,5 @@
-// Package storetest is the contract every store of tasks, repos and settings
-// keeps: wardkeep's SQLite store and the api's Postgres repositories run the
-// same suite.
+// Package storetest is the contract every store of the factory core keeps:
+// wardkeep's SQLite store and the api's Postgres repositories run the same suite.
 //
 //nolint:exhaustruct,mnd,funlen,gochecknoglobals // fixtures set what a case needs
 package storetest
@@ -21,9 +20,16 @@ import (
 
 // Stores are the stores under test.
 type Stores struct {
-	Tasks    services.TaskStore
-	Repos    services.RepoStore
-	Settings services.SettingsStore
+	Tasks     services.TaskStore
+	Repos     services.RepoStore
+	Settings  services.SettingsStore
+	Runners   services.RunnerStore
+	Jobs      services.JobStore
+	Events    services.JobEventStore
+	Linked    services.LinkedPullRequestStore
+	Lingering services.LingeringPullRequestStore
+	Routines  services.RoutineStore
+	CI        services.CIAgreementStore
 }
 
 // Fresh returns stores with no tasks and default settings. Repos left by
@@ -47,6 +53,12 @@ func Run(t *testing.T, fresh Fresh) {
 		"pickup":   pickupContract,
 		"signals":  signalsContract,
 		"refs":     refsContract,
+		"runners":  runnersContract,
+		"jobs":     jobsContract,
+		"routines": routinesContract,
+		"events":   eventsContract,
+		"prs":      pullRequestsContract,
+		"ci":       ciContract,
 	}
 	for name, suite := range suites {
 		t.Run(name, func(t *testing.T) {

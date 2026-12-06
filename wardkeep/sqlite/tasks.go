@@ -26,7 +26,7 @@ type tasks struct {
 }
 
 // taskSelect reads a task with its comment count and wait; list rows leave out
-// the body. Pull requests come with the jobs store, so they stay empty.
+// the body.
 func taskSelect(withBody bool) string {
 	body := "''"
 	if withBody {
@@ -133,7 +133,56 @@ func collect(ctx context.Context, q queryer, rows *sql.Rows) ([]models.Task, err
 		return nil, err
 	}
 	_ = rows.Close()
-	return out, loadSignals(ctx, q, out)
+	if err := loadSignals(ctx, q, out); err != nil {
+		return nil, err
+	}
+	return out, loadPullRequests(ctx, q, out)
+}
+
+// loadPullRequests fills each task's pull request: the one still open, else the
+// newest, among those its jobs opened and those linking it in their body.
+func loadPullRequests(ctx context.Context, q queryer, ts []models.Task) error {
+	if len(ts) == 0 {
+		return nil
+	}
+	at := make(map[uuid.UUID]int, len(ts))
+	args := make([]any, len(ts))
+	for i := range ts {
+		at[ts[i].ID] = i
+		args[i] = ts[i].ID
+	}
+	rows, err := q.QueryContext(ctx, `
+		SELECT task_id, url, state, ci, review, mergeable FROM (
+			SELECT task_id, url, state, ci, review, mergeable, row_number() OVER (
+				PARTITION BY task_id
+				ORDER BY (state = 'open') DESC, ts DESC, url) AS n
+			FROM (
+				SELECT j.task_id, j.pr_url AS url, j.pr_state AS state,
+					j.pr_ci AS ci, j.pr_review AS review, j.created_at AS ts,
+					COALESCE((SELECT m.mergeable FROM linked_pull_requests m
+						WHERE m.url = j.pr_url LIMIT 1), '') AS mergeable
+				FROM jobs j WHERE j.pr_url <> ''
+				UNION ALL
+				SELECT l.task_id, l.url, l.state, l.ci, l.review, l.checked_at,
+					l.mergeable
+				FROM linked_pull_requests l
+			) WHERE task_id IN (`+placeholders(len(ts))+`)
+		) WHERE n = 1`, args...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id uuid.UUID
+		var url, state, ci, review, mergeable string
+		if err = rows.Scan(&id, &url, &state, &ci, &review, &mergeable); err != nil {
+			return err
+		}
+		t := &ts[at[id]]
+		t.PRURL, t.PRState, t.PRCI, t.PRReview, t.PRMergeable = url, state, ci, review,
+			mergeable
+	}
+	return rows.Err()
 }
 
 func get(ctx context.Context, q queryer, id uuid.UUID) (*models.Task, error) {
@@ -756,10 +805,12 @@ func autoPickupOff(ctx context.Context, q queryer) (map[uuid.UUID]string, error)
 }
 
 // NextReady is the oldest highest-priority approved Ready task of a repo with
-// auto pickup on, while the board is not paused; none is not found. Gating on
-// queued and running jobs, runners and lingering pull requests, and the vetting
-// of a task's dependencies, come with the jobs store.
+// auto pickup on, while the board is not paused, no job is queued, the running
+// jobs leave a slot on the online runners, and the repo has no lingering pull
+// request without a failed fix at its head; none is not found. The vetting of a
+// task's dependencies is not here yet.
 func (r *tasks) NextReady(ctx context.Context) (*models.PickupCandidate, error) {
+	onlineSince := micros(now().Add(-models.OnlineWindow))
 	var c models.PickupCandidate
 	var blocked string
 	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
@@ -770,7 +821,18 @@ func (r *tasks) NextReady(ctx context.Context) (*models.PickupCandidate, error) 
 			WHERE t.status = 'ready' AND r.auto_pickup AND t.ready_body IS NOT NULL
 				AND (t.pickup_blocked = '' OR t.pickup_blocked LIKE ? || '%')
 				AND NOT (SELECT pickup_paused FROM board_settings)
-			ORDER BY t.priority, t.created_at, t.id LIMIT 1`, skipPrefix,
+				AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.status = 'queued')
+				AND NOT EXISTS (
+					SELECT 1 FROM lingering_pull_requests l
+					WHERE l.repo_id = t.repo_id AND l.lingering
+						AND l.failed_head_sha <> l.head_sha
+				)
+				AND (SELECT count(*) FROM jobs j WHERE j.status = 'running') < (
+					SELECT COALESCE(sum(max_jobs), 0) FROM runners
+					WHERE paired_at IS NOT NULL AND revoked_at IS NULL
+						AND last_seen > ?
+				)
+			ORDER BY t.priority, t.created_at, t.id LIMIT 1`, skipPrefix, onlineSince,
 		).Scan(&c.TaskID, &c.Number, &c.RepoID, &c.Title, &c.Body, &blocked)
 		if err != nil {
 			return storageErr(err)

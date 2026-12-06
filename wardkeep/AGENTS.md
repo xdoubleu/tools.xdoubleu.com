@@ -7,7 +7,7 @@ models/    tasks, columns (Waiting included), jobs, runners, repos, signals
 services/  board rules (TaskService.Move and its Ready guard), jobs, chats, routines; ports.go declares the Store interfaces
 ui/        embeds the board SPA built from web/ (`make ui`) → [adr-0079](../docs/adr-0079-one-board-spa-for-hosted-and-local.md)
 storage/   ErrNotFound and ErrConflict, which a Store returns
-sqlite/    pure-Go SQLite stores (tasks, repos, settings) with embedded migrations; the other stores follow
+sqlite/    pure-Go SQLite stores (everything in `services/ports.go` but chats) with embedded migrations
 storetest/ the store contract suite; sqlite and the api's Postgres repositories both run it
 ```
 

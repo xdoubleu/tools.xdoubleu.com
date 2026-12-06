@@ -30,10 +30,17 @@ const (
 
 // Store is a SQLite database with the board's stores on it.
 type Store struct {
-	db       *sql.DB
-	Tasks    services.TaskStore
-	Repos    services.RepoStore
-	Settings services.SettingsStore
+	db        *sql.DB
+	Tasks     services.TaskStore
+	Repos     services.RepoStore
+	Settings  services.SettingsStore
+	Runners   services.RunnerStore
+	Jobs      services.JobStore
+	Events    services.JobEventStore
+	Linked    services.LinkedPullRequestStore
+	Lingering services.LingeringPullRequestStore
+	Routines  services.RoutineStore
+	CI        services.CIAgreementStore
 }
 
 // Open opens the database file, creating it and applying the migrations that
@@ -51,10 +58,17 @@ func Open(ctx context.Context, path string) (*Store, error) {
 		return nil, fmt.Errorf("sqlite migrations: %w", err)
 	}
 	return &Store{
-		db:       db,
-		Tasks:    &tasks{db: db},
-		Repos:    &repos{db: db},
-		Settings: &settings{db: db},
+		db:        db,
+		Tasks:     &tasks{db: db},
+		Repos:     &repos{db: db},
+		Settings:  &settings{db: db},
+		Runners:   &runners{db: db},
+		Jobs:      &jobs{db: db},
+		Events:    &jobEvents{db: db},
+		Linked:    &linkedPullRequests{db: db},
+		Lingering: &lingeringPullRequests{db: db},
+		Routines:  &routines{db: db},
+		CI:        &ciAgreements{db: db},
 	}, nil
 }
 
