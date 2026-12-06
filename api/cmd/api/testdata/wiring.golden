@@ -198,7 +198,9 @@ POST /feeds.v1.FeedService/CreateFeed: 401, 403
 POST /feeds.v1.FeedService/CreateFilterRule: 401, 403
 POST /feeds.v1.FeedService/DeleteFeed: 401, 403
 POST /feeds.v1.FeedService/DeleteFilterRule: 401, 403
+POST /feeds.v1.FeedService/DismissDropSuggestion: 401, 403
 POST /feeds.v1.FeedService/DismissFilterRuleSuggestion: 401, 403
+POST /feeds.v1.FeedService/GetDropSuggestions: 401, 403
 POST /feeds.v1.FeedService/GetFeedItem: 401, 403
 POST /feeds.v1.FeedService/GetFeedStats: 401, 403
 POST /feeds.v1.FeedService/GetFilterRuleSuggestions: 401, 403

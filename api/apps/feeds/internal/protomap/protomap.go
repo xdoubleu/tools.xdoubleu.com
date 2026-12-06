@@ -131,3 +131,17 @@ func FilterRuleSuggestion(
 		ReadRate:  float64(s.ReadCount) / float64(s.ItemCount),
 	}
 }
+
+// DropSuggestion maps the model to its wire message.
+func DropSuggestion(s models.DropSuggestion) *feedsv1.DropSuggestion {
+	return &feedsv1.DropSuggestion{
+		FeedId:              s.FeedID.String(),
+		FeedTitle:           s.FeedTitle,
+		FeedUrl:             s.FeedURL,
+		Reason:              s.Reason,
+		ConsecutiveFailures: int32(s.ConsecutiveFailures), //nolint:gosec // fits int32
+		LastError:           s.LastError,
+		ItemCount:           int32(s.ItemCount),      //nolint:gosec // item counts fit int32
+		DismissedCount:      int32(s.DismissedCount), //nolint:gosec // item counts fit int32
+	}
+}

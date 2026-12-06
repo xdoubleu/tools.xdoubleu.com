@@ -15,6 +15,10 @@ type feedsStore interface {
 	List(ctx context.Context, userID string) ([]models.Feed, error)
 	ListAll(ctx context.Context) ([]models.Feed, error)
 	ListUnhealthy(ctx context.Context) ([]models.Feed, error)
+	ListDropSuggestions(
+		ctx context.Context, userID string, c models.DropCriteria,
+	) ([]models.DropSuggestion, error)
+	DismissDropSuggestion(ctx context.Context, userID string, feedID uuid.UUID) error
 	GetByID(ctx context.Context, userID string, id uuid.UUID) (*models.Feed, error)
 	GetByInboundTokenHash(ctx context.Context, hash string) (*models.Feed, error)
 	Insert(ctx context.Context, feed models.Feed) (*models.Feed, error)

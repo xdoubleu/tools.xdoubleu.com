@@ -2,6 +2,7 @@ import { create, isMessage, type DescMessage, type MessageInitShape } from '@buf
 import type { OfflineWrite } from '@/lib/offline/registry'
 import { swrKeys } from '@/lib/swrKeys'
 import {
+  GetDropSuggestionsResponseSchema,
   GetFeedItemResponseSchema,
   GetFilterRuleSuggestionsResponseSchema,
   ListFeedItemsResponseSchema,
@@ -11,6 +12,7 @@ import {
 import {
   deleteFeedWrite,
   deleteFilterRuleWrite,
+  dismissDropSuggestionWrite,
   dismissSuggestionWrite,
   feedWrites,
   restoreFeedItemWrite,
@@ -195,6 +197,24 @@ describe('feed offline writes', () => {
     )
   })
 
+  it('removes a dropped or dismissed feed from the drop suggestions', () => {
+    const suggestions = create(GetDropSuggestionsResponseSchema, {
+      suggestions: [{ feedId: 'f1' }, { feedId: 'f2' }]
+    })
+    expect(
+      run(deleteFeedWrite, { feedId: 'f1' }, swrKeys.feedDropSuggestions, suggestions)
+    ).toMatchObject({ suggestions: [{ feedId: 'f2' }] })
+    expect(
+      run(dismissDropSuggestionWrite, { feedId: 'f2' }, swrKeys.feedDropSuggestions, suggestions)
+    ).toMatchObject({ suggestions: [{ feedId: 'f1' }] })
+    expect(run(dismissDropSuggestionWrite, { feedId: 'f2' }, swrKeys.feeds, suggestions)).toBe(
+      suggestions
+    )
+    expect(dismissDropSuggestionWrite.describe(dismissDropSuggestionWrite.encode({}))).toBe(
+      'Dismiss a drop suggestion'
+    )
+  })
+
   it('describes each write', () => {
     expect(updateItemWrite.describe(updateItemWrite.encode({}))).toBe('Update an article')
     expect(restoreFeedItemWrite.describe(restoreFeedItemWrite.encode({}))).toBe(
@@ -215,7 +235,8 @@ describe('feed offline writes', () => {
       restoreFeedItemWrite,
       deleteFeedWrite,
       deleteFilterRuleWrite,
-      dismissSuggestionWrite
+      dismissSuggestionWrite,
+      dismissDropSuggestionWrite
     ])
     for (const write of feedWrites) {
       expect(write.revalidate).toBe('/feeds')

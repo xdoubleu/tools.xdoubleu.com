@@ -66,6 +66,12 @@ const (
 	// FeedServiceDismissFilterRuleSuggestionProcedure is the procedure name of the FeedService's
 	// DismissFilterRuleSuggestion RPC.
 	FeedServiceDismissFilterRuleSuggestionProcedure = "/feeds.v1.FeedService/DismissFilterRuleSuggestion"
+	// FeedServiceGetDropSuggestionsProcedure is the procedure name of the FeedService's
+	// GetDropSuggestions RPC.
+	FeedServiceGetDropSuggestionsProcedure = "/feeds.v1.FeedService/GetDropSuggestions"
+	// FeedServiceDismissDropSuggestionProcedure is the procedure name of the FeedService's
+	// DismissDropSuggestion RPC.
+	FeedServiceDismissDropSuggestionProcedure = "/feeds.v1.FeedService/DismissDropSuggestion"
 )
 
 var (
@@ -188,6 +194,20 @@ var (
 			Procedure:  FeedServiceDismissFilterRuleSuggestionProcedure,
 		}
 	})
+	feedServiceGetDropSuggestionsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_feeds_v1_feeds_proto.Services().ByName("FeedService").Methods().ByName("GetDropSuggestions"),
+			Procedure:  FeedServiceGetDropSuggestionsProcedure,
+		}
+	})
+	feedServiceDismissDropSuggestionSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_feeds_v1_feeds_proto.Services().ByName("FeedService").Methods().ByName("DismissDropSuggestion"),
+			Procedure:  FeedServiceDismissDropSuggestionProcedure,
+		}
+	})
 )
 
 // FeedServiceClient is a client for the feeds.v1.FeedService service.
@@ -209,6 +229,8 @@ type FeedServiceClient interface {
 	ListTopFeedItems(context.Context, *v1.ListTopFeedItemsRequest) (*v1.ListTopFeedItemsResponse, error)
 	GetFilterRuleSuggestions(context.Context, *v1.GetFilterRuleSuggestionsRequest) (*v1.GetFilterRuleSuggestionsResponse, error)
 	DismissFilterRuleSuggestion(context.Context, *v1.DismissFilterRuleSuggestionRequest) (*v1.DismissFilterRuleSuggestionResponse, error)
+	GetDropSuggestions(context.Context, *v1.GetDropSuggestionsRequest) (*v1.GetDropSuggestionsResponse, error)
+	DismissDropSuggestion(context.Context, *v1.DismissDropSuggestionRequest) (*v1.DismissDropSuggestionResponse, error)
 }
 
 // NewFeedServiceClient constructs a client for the feeds.v1.FeedService service. Multiple service
@@ -236,6 +258,8 @@ type FeedServiceHandler interface {
 	ListTopFeedItems(context.Context, *v1.ListTopFeedItemsRequest) (*v1.ListTopFeedItemsResponse, error)
 	GetFilterRuleSuggestions(context.Context, *v1.GetFilterRuleSuggestionsRequest) (*v1.GetFilterRuleSuggestionsResponse, error)
 	DismissFilterRuleSuggestion(context.Context, *v1.DismissFilterRuleSuggestionRequest) (*v1.DismissFilterRuleSuggestionResponse, error)
+	GetDropSuggestions(context.Context, *v1.GetDropSuggestionsRequest) (*v1.GetDropSuggestionsResponse, error)
+	DismissDropSuggestion(context.Context, *v1.DismissDropSuggestionRequest) (*v1.DismissDropSuggestionResponse, error)
 }
 
 // RegisterFeedServiceHandler registers svc as the feeds.v1.FeedService implementation on server.
@@ -259,6 +283,8 @@ func RegisterFeedServiceHandler(server *connect.Server, svc FeedServiceHandler) 
 		connect.Method{Spec: feedServiceListTopFeedItemsSpec(), Handler: adapter.listTopFeedItems},
 		connect.Method{Spec: feedServiceGetFilterRuleSuggestionsSpec(), Handler: adapter.getFilterRuleSuggestions},
 		connect.Method{Spec: feedServiceDismissFilterRuleSuggestionSpec(), Handler: adapter.dismissFilterRuleSuggestion},
+		connect.Method{Spec: feedServiceGetDropSuggestionsSpec(), Handler: adapter.getDropSuggestions},
+		connect.Method{Spec: feedServiceDismissDropSuggestionSpec(), Handler: adapter.dismissDropSuggestion},
 	)
 }
 
@@ -331,6 +357,14 @@ func (UnimplementedFeedServiceHandler) GetFilterRuleSuggestions(context.Context,
 
 func (UnimplementedFeedServiceHandler) DismissFilterRuleSuggestion(context.Context, *v1.DismissFilterRuleSuggestionRequest) (*v1.DismissFilterRuleSuggestionResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "feeds.v1.FeedService.DismissFilterRuleSuggestion is not implemented")
+}
+
+func (UnimplementedFeedServiceHandler) GetDropSuggestions(context.Context, *v1.GetDropSuggestionsRequest) (*v1.GetDropSuggestionsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "feeds.v1.FeedService.GetDropSuggestions is not implemented")
+}
+
+func (UnimplementedFeedServiceHandler) DismissDropSuggestion(context.Context, *v1.DismissDropSuggestionRequest) (*v1.DismissDropSuggestionResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "feeds.v1.FeedService.DismissDropSuggestion is not implemented")
 }
 
 type feedServiceClient struct {
@@ -468,6 +502,22 @@ func (c *feedServiceClient) GetFilterRuleSuggestions(ctx context.Context, req *v
 func (c *feedServiceClient) DismissFilterRuleSuggestion(ctx context.Context, req *v1.DismissFilterRuleSuggestionRequest) (*v1.DismissFilterRuleSuggestionResponse, error) {
 	var res v1.DismissFilterRuleSuggestionResponse
 	if err := c.client.CallUnary(ctx, feedServiceDismissFilterRuleSuggestionSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *feedServiceClient) GetDropSuggestions(ctx context.Context, req *v1.GetDropSuggestionsRequest) (*v1.GetDropSuggestionsResponse, error) {
+	var res v1.GetDropSuggestionsResponse
+	if err := c.client.CallUnary(ctx, feedServiceGetDropSuggestionsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *feedServiceClient) DismissDropSuggestion(ctx context.Context, req *v1.DismissDropSuggestionRequest) (*v1.DismissDropSuggestionResponse, error) {
+	var res v1.DismissDropSuggestionResponse
+	if err := c.client.CallUnary(ctx, feedServiceDismissDropSuggestionSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -673,6 +723,30 @@ func (h feedServiceHandler) dismissFilterRuleSuggestion(ctx context.Context, _ c
 		return err
 	}
 	res, err := h.svc.DismissFilterRuleSuggestion(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h feedServiceHandler) getDropSuggestions(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetDropSuggestionsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetDropSuggestions(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h feedServiceHandler) dismissDropSuggestion(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.DismissDropSuggestionRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.DismissDropSuggestion(ctx, &req)
 	if err != nil {
 		return err
 	}
