@@ -46,6 +46,7 @@ type itemsStore interface {
 		ctx context.Context, feedID uuid.UUID, titles []string,
 	) (map[string]bool, error)
 	ExpireDue(ctx context.Context) (int64, error)
+	ExpireIDs(ctx context.Context, ids []uuid.UUID) (int64, error)
 	FillMissingCategories(
 		ctx context.Context, feedID uuid.UUID, categories map[string][]string,
 	) error
@@ -88,6 +89,19 @@ type itemsStore interface {
 		window time.Duration,
 		feedID *uuid.UUID,
 	) ([]models.Item, bool, error)
+	ListCuratedCandidates(
+		ctx context.Context, userID string, limit int,
+	) ([]models.CuratedCandidate, error)
+	ListExpirableOlderThan(
+		ctx context.Context, userID string, cutoff time.Time, limit int,
+	) ([]models.Item, error)
+	ListSignalUsers(ctx context.Context, since time.Time) ([]string, error)
+	RecordSignal(
+		ctx context.Context, userID string, itemID uuid.UUID, kind string,
+	) error
+	SignalStats(
+		ctx context.Context, userID string, since time.Time,
+	) (map[uuid.UUID]models.SignalStat, map[string]models.SignalStat, error)
 	ListRankingCandidates(
 		ctx context.Context, userID string, readSince time.Time, limit int,
 	) ([]models.Item, error)
@@ -154,7 +168,7 @@ type emailPreferencesStore interface {
 	MarkDailySent(ctx context.Context, userID string, day time.Time) error
 }
 
-// topItemsLister ranks a user's items for the daily email.
+// topItemsLister returns a user's strong unread items for the daily email.
 type topItemsLister interface {
-	ListTopItems(ctx context.Context, userID string) ([]models.Item, error)
+	ListStrongItems(ctx context.Context, userID string) ([]models.Item, error)
 }

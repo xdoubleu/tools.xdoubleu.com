@@ -44,7 +44,7 @@ func (fakePrefs) MarkDailySent(context.Context, string, time.Time) error {
 
 type fakeTop struct{}
 
-func (fakeTop) ListTopItems(context.Context, string) ([]models.Item, error) {
+func (fakeTop) ListStrongItems(context.Context, string) ([]models.Item, error) {
 	return []models.Item{{ID: uuid.New(), Title: "T"}}, nil //nolint:exhaustruct // fixture
 }
 

@@ -205,10 +205,12 @@ POST /feeds.v1.FeedService/GetFeedItem: 401, 403
 POST /feeds.v1.FeedService/GetFeedStats: 401, 403
 POST /feeds.v1.FeedService/GetFilterRuleSuggestions: 401, 403
 POST /feeds.v1.FeedService/GetUnhealthyFeeds: 401, 403
+POST /feeds.v1.FeedService/ListCuratedFeed: 401, 403
 POST /feeds.v1.FeedService/ListFeedItems: 401, 403
 POST /feeds.v1.FeedService/ListFeeds: 401, 403
 POST /feeds.v1.FeedService/ListFilterRules: 401, 403
 POST /feeds.v1.FeedService/ListTopFeedItems: 401, 403
+POST /feeds.v1.FeedService/RecordItemSignal: 401, 403
 POST /feeds.v1.FeedService/RefreshFeed: 401, 403
 POST /feeds.v1.FeedService/RestoreFeedItem: 401, 403
 POST /feeds.v1.FeedService/SetEmailPreferences: 401, 403

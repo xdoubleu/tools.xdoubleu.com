@@ -72,7 +72,8 @@ func (e *dailyEmailEnv) mailsTo(email string) []map[string]any {
 	return out
 }
 
-// seedDailyUser adds a user with one feed of n unread items, the first read.
+// seedDailyUser adds a user with a read history and one feed of n fresh items,
+// the first read.
 func seedDailyUser(t *testing.T, n int) (string, string) {
 	t.Helper()
 	ctx := context.Background()
@@ -86,6 +87,15 @@ func seedDailyUser(t *testing.T, n int) (string, string) {
 		INSERT INTO feeds.feeds (user_id, url, title, source_type)
 		VALUES ($1, $2, 'Daily feed', 'rss') RETURNING id
 	`, uid, uniqueBlogBase()+"/feed.xml").Scan(&feedID))
+	// A loved feed (read, bookmarked history) makes fresh items strong.
+	_, err = testDB.Exec(ctx, `
+		INSERT INTO feeds.items (feed_id, guid, title, source_url, published_at,
+		                         read_at, bookmarked)
+		SELECT $1, 'hist-' || g, 'hist', 'https://example.com/h',
+		       now() - interval '5 days', now() - interval '4 days', true
+		FROM generate_series(1, 20) g
+	`, feedID)
+	require.NoError(t, err)
 	for i := range n {
 		title := fmt.Sprintf("Item%d", i)
 		seedAgedItem(t, feedID, title, time.Duration(i)*time.Minute, "")

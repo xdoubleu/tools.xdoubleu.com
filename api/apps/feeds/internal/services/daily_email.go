@@ -16,15 +16,13 @@ import (
 )
 
 const (
-	// DailyEmailItems is how many of today's top items the email lists.
-	DailyEmailItems = 5
 	// dailyEmailHour is the first UTC hour the email goes out.
 	dailyEmailHour = 7
 	dayLength      = 24 * time.Hour
 )
 
-// DailyEmailService emails each opted-in user the top unread items of their
-// "Today's top" list once a morning.
+// DailyEmailService emails each opted-in user their strong unread items (the
+// Today card's top 5) once a morning.
 type DailyEmailService struct {
 	logger        *slog.Logger
 	prefs         emailPreferencesStore
@@ -125,18 +123,9 @@ func (s *DailyEmailService) sendOne(
 	ctx context.Context,
 	r models.DailyRecipient,
 ) (bool, error) {
-	ranked, err := s.top.ListTopItems(ctx, r.UserID)
+	unread, err := s.top.ListStrongItems(ctx, r.UserID)
 	if err != nil {
 		return false, err
-	}
-	unread := make([]models.Item, 0, DailyEmailItems)
-	for _, it := range ranked {
-		if it.ReadAt == nil {
-			unread = append(unread, it)
-		}
-		if len(unread) == DailyEmailItems {
-			break
-		}
 	}
 	if len(unread) == 0 {
 		return false, nil
@@ -176,7 +165,7 @@ func (s *DailyEmailService) dailyBody(
 	token string,
 ) string {
 	var b strings.Builder
-	b.WriteString("Today's top unread items:\n\n")
+	b.WriteString("Today's top picks:\n\n")
 	for _, it := range items {
 		fmt.Fprintf(&b, "- %s (%s)\n  %s\n", it.Title, titles[it.FeedID], it.SourceURL)
 	}
