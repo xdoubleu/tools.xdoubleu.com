@@ -7,8 +7,8 @@ models/    tasks, columns (Waiting included), jobs, runners, repos, signals
 services/  board rules (TaskService.Move and its Ready guard), jobs, chats, routines; ports.go declares the Store interfaces
 ui/        embeds the board SPA built from web/ (`make ui`) → [adr-0079](../docs/adr-0079-one-board-spa-for-hosted-and-local.md)
 storage/   ErrNotFound and ErrConflict, which a Store returns
-local/     the Wardkeep app: loopback-only server, config, Keychain namespace, board RPCs over `sqlite/`
-runner/    what a runner runs a job with: validate, `Git` clone and host checks, session cleanup, the `JobAPI` transport interface; factory-runner's HTTP client implements it
+local/     the Wardkeep app: loopback-only server, config, Keychain namespace, board RPCs over `sqlite/`, `JobAPI` (runner.JobAPI in-process; a repo added here is approved, as the runner reports no allowlist)
+runner/    what a runner runs a job with: validate, `Git` clone and host checks, session cleanup, the `JobAPI` transport interface; factory-runner's HTTP client implements it; `jobapitest` is the contract every transport runs
 cmd/wardkeep/ its binary (`make run`)
 gen/       factory.proto's Go stubs for `local/` (`make proto/generate`); the api never imports them, or the proto registry would hold the file twice
 sqlite/    pure-Go SQLite stores (everything in `services/ports.go` but chats) with embedded migrations
