@@ -94,3 +94,22 @@ func TestRankItemsReturnsTopNBestFirst(t *testing.T) {
 	assert.Equal(t, newest, top[0].ID)
 	assert.Equal(t, mid, top[1].ID)
 }
+
+func TestStrongItemsKeepsUnreadAboveThreshold(t *testing.T) {
+	now := time.Now()
+	loved := uuid.New()
+	feeds := map[string]models.ReadStat{
+		loved.String(): {Items: 20, Read: 20, Bookmarked: 10},
+	}
+	fresh := rankItem(loved, time.Hour, now)
+	stale := rankItem(loved, 400*time.Hour, now)
+	read := rankItem(loved, time.Hour, now)
+	readAt := now
+	read.ReadAt = &readAt
+	unknown := rankItem(uuid.New(), time.Hour, now)
+
+	got := strongItems([]models.Item{stale, read, unknown, fresh}, feeds, nil, now, 5)
+
+	assert.Len(t, got, 1)
+	assert.Equal(t, fresh.ID, got[0].ID)
+}
