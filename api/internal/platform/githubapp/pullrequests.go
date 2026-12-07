@@ -1,7 +1,9 @@
 package githubapp
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -148,6 +150,55 @@ func (c *Client) PullRequest(
 		MergeSHA:  "", HeadSHA: pull.Head.SHA,
 		Armed: pull.AutoMerge != nil, RequiredCI: required,
 	}, nil
+}
+
+// MergeRefusedError is GitHub declining to merge a pull request, with its message.
+type MergeRefusedError struct{ Message string }
+
+func (e *MergeRefusedError) Error() string {
+	return "github: merge refused: " + e.Message
+}
+
+// MergePullRequest squash-merges a pull request whose head is still sha. GitHub
+// refusing (not mergeable, head moved, a check or review missing) is a
+// *MergeRefusedError with its message; anything else is a plain error.
+func (c *Client) MergePullRequest(
+	ctx context.Context,
+	owner, repo string,
+	number int,
+	sha string,
+) error {
+	if number < 1 {
+		return errors.New("github: invalid pull request number")
+	}
+	token, err := c.InstallationToken(ctx, owner, repo)
+	if err != nil {
+		return err
+	}
+	raw, err := json.Marshal(map[string]string{"merge_method": "squash", "sha": sha})
+	if err != nil {
+		return err
+	}
+	path := "/repos/" + owner + "/" + repo + "/pulls/" + strconv.Itoa(number) + "/merge"
+	status, data, err := c.send(ctx, http.MethodPut, path, token.Value,
+		bytes.NewReader(raw))
+	if err != nil {
+		return err
+	}
+	switch {
+	case status < http.StatusMultipleChoices:
+		return nil
+	case status == http.StatusMethodNotAllowed, status == http.StatusConflict,
+		status == http.StatusUnprocessableEntity:
+		var refusal struct {
+			Message string `json:"message"`
+		}
+		if json.Unmarshal(data, &refusal) != nil || refusal.Message == "" {
+			refusal.Message = "status " + strconv.Itoa(status)
+		}
+		return &MergeRefusedError{Message: refusal.Message}
+	}
+	return fmt.Errorf("github: PUT %s: status %d", path, status)
 }
 
 // stuck maps GitHub's mergeable_state to what keeps an armed pull request from

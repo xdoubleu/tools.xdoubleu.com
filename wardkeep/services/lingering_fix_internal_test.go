@@ -20,3 +20,8 @@ func TestPushableIsDependabotRenovateTheOwnerAndTheFactoryApp(t *testing.T) {
 		assert.Equal(t, want, pushable(author, "xdoubleu"), author)
 	}
 }
+
+func TestMergeRefusedErrorCarriesGitHubsMessage(t *testing.T) {
+	err := &MergeRefusedError{Message: "Base branch was modified."}
+	assert.Equal(t, "merge refused: Base branch was modified.", err.Error())
+}
