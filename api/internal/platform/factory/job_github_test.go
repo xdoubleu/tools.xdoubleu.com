@@ -13,7 +13,7 @@ import (
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/internal/platform/factory"
-	"tools.xdoubleu.com/internal/platform/githubapp"
+	"tools.xdoubleu.com/wardkeep/githubapp"
 )
 
 const ownPull = "https://github.com/xdoubleu/tools.xdoubleu.com/pull/42"

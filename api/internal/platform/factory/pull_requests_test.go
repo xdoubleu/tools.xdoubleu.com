@@ -18,7 +18,7 @@ import (
 	"tools.xdoubleu.com/internal/kit/logging"
 	sharedmocks "tools.xdoubleu.com/internal/mocks"
 	"tools.xdoubleu.com/internal/platform/factory"
-	"tools.xdoubleu.com/internal/platform/githubapp"
+	"tools.xdoubleu.com/wardkeep/githubapp"
 	"tools.xdoubleu.com/wardkeep/services"
 )
 

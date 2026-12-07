@@ -15,7 +15,7 @@ import (
 	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/factory"
 	"tools.xdoubleu.com/internal/platform/factory/messyseed"
-	"tools.xdoubleu.com/internal/platform/githubapp"
+	"tools.xdoubleu.com/wardkeep/githubapp"
 )
 
 // The TestMessyReads tests (`make test/reads`) call every read of the factory

@@ -16,6 +16,9 @@ type Services struct {
 	Board   *BoardService
 	Chats   *ChatService
 	Reports *ReportService
+	// GitHub is the App client the services use; the local app sets it when the
+	// App is entered in Settings.
+	GitHub *GitHubRef
 }
 
 func New(
@@ -26,10 +29,11 @@ func New(
 	webURL, release string,
 ) *Services {
 	say := notices{out: notifier, webURL: webURL}
+	ref := NewGitHubRef(github)
 	tasks := &TaskService{repo: stores.Tasks}
 	jobs := &JobService{
 		jobs: stores.Jobs, tasks: stores.Tasks, repos: stores.Repos,
-		events: stores.Events, accounts: accounts, github: github, release: release,
+		events: stores.Events, accounts: accounts, github: ref, release: release,
 		deploys: newDeployCache(), now: time.Now,
 		say: say, runners: stores.Runners, settings: stores.Settings,
 		linked:       stores.Linked,
@@ -42,8 +46,9 @@ func New(
 		offlineMu:    sync.Mutex{}, alertedOffline: uuid.Nil, alertedStalled: uuid.Nil,
 	}
 	return &Services{
+		GitHub:  ref,
 		Tasks:   tasks,
-		Repos:   &RepoService{repo: stores.Repos, github: github},
+		Repos:   &RepoService{repo: stores.Repos, github: ref},
 		Runners: &RunnerService{repo: stores.Runners, now: time.Now, say: say},
 		Jobs:    jobs,
 		Board:   &BoardService{tasks: tasks, jobs: jobs},

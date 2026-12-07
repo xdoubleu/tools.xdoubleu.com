@@ -31,7 +31,7 @@ func (s *JobService) livePR(
 	ctx context.Context,
 	job *models.Job,
 ) *PullRequestStatus {
-	if s.github == nil || job == nil || job.PRURL == "" {
+	if s.github.Get() == nil || job == nil || job.PRURL == "" {
 		return nil
 	}
 	repo, err := s.repos.Get(ctx, job.RepoID)
@@ -42,7 +42,7 @@ func (s *JobService) livePR(
 	if !ok {
 		return nil
 	}
-	status, err := s.github.PullRequest(ctx, repo.Owner, repo.Name, number)
+	status, err := s.github.Get().PullRequest(ctx, repo.Owner, repo.Name, number)
 	if err != nil {
 		return nil
 	}

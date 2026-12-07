@@ -35,7 +35,7 @@ func StartJobs(
 	exec runner.Execer,
 	logger *slog.Logger,
 ) (func(), error) {
-	return startJobs(ctx, svc, cfg, settings, dataDir, secrets, exec, logger)
+	return startJobs(ctx, svc, cfg, settings, dataDir, secrets, exec, logger, nil)
 }
 
 // OpenBrowser exposes openBrowser.

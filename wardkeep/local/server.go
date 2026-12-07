@@ -67,6 +67,18 @@ func Handler(svc *services.Services, ui fs.FS, logger *slog.Logger) http.Handler
 func HandlerWith(
 	svc *services.Services, ui fs.FS, logger *slog.Logger, settings *Settings,
 ) http.Handler {
+	return HandlerWithGitHub(svc, ui, logger, settings, nil)
+}
+
+// HandlerWithGitHub is HandlerWith with the GitHub App's Settings and webhook
+// mounted when gh is set.
+func HandlerWithGitHub(
+	svc *services.Services,
+	ui fs.FS,
+	logger *slog.Logger,
+	settings *Settings,
+	gh *GitHubSettings,
+) http.Handler {
 	server := connect.NewServer()
 	factoryv1connect.RegisterTaskServiceHandler(server, newTaskHandler(svc))
 	factoryv1connect.RegisterRepoServiceHandler(server, &repoHandler{svc: svc})
@@ -78,7 +90,16 @@ func HandlerWith(
 	}
 	mux.HandleFunc("GET /env.js", serveEnv)
 	mux.Handle("GET /", spa(ui))
-	return localOnly(logger, withActor(mux))
+	if gh == nil {
+		return localOnly(logger, withActor(mux))
+	}
+	mux.HandleFunc("GET /local/github-app", gh.handleStatus)
+	mux.HandleFunc("PUT /local/github-app", gh.handleSave)
+	local := localOnly(logger, withActor(mux))
+	outer := http.NewServeMux()
+	outer.HandleFunc("POST /github-webhook", gh.webhookHandler(logger))
+	outer.Handle("/", local)
+	return outer
 }
 
 // postMux mounts each Connect procedure as a POST route.

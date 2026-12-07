@@ -188,7 +188,7 @@ func TestJobRunnerMCPComesFromTheConfig(t *testing.T) {
 	cfg.Mode = runner.ModeClaude
 	cfg.MCP = []local.MCPServer{{Name: "ph", URL: "https://mcp.example/ph", Jobs: true}}
 	jobs, err := local.NewJobRunner(local.NewServices(store), cfg, nil, "t", t.TempDir(),
-		memSecrets{}, noExec{}, slog.New(slog.DiscardHandler))
+		memSecrets{}, noExec{}, slog.New(slog.DiscardHandler), nil)
 	require.NoError(t, err)
 	servers, missing, err := jobs.MCP()
 	require.NoError(t, err)
@@ -212,7 +212,7 @@ func TestJobRunnerMCPFollowsTheSettingsLive(t *testing.T) {
 	settings := local.NewSettings(cfg, filepath.Join(t.TempDir(), "c.json"),
 		memSecrets{}, nil)
 	jobs, err := local.NewJobRunner(local.NewServices(store), cfg, settings, "t",
-		t.TempDir(), memSecrets{}, noExec{}, slog.New(slog.DiscardHandler))
+		t.TempDir(), memSecrets{}, noExec{}, slog.New(slog.DiscardHandler), nil)
 	require.NoError(t, err)
 	_, missing, err := jobs.MCP()
 	require.NoError(t, err)

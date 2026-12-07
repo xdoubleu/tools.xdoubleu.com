@@ -74,13 +74,13 @@ func TestNewJobRunnerFollowsTheConfiguredMode(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
 
 	off, err := local.NewJobRunner(
-		svc, local.Config{}, nil, "t", t.TempDir(), memSecrets{}, noExec{}, log)
+		svc, local.Config{}, nil, "t", t.TempDir(), memSecrets{}, noExec{}, log, nil)
 	require.NoError(t, err)
 	assert.Nil(t, off)
 
 	cfg := local.Config{Mode: runner.ModeOpenCode, Model: "vendor/model"}
 	jobs, err := local.NewJobRunner(
-		svc, cfg, nil, "t", t.TempDir(), memSecrets{}, noExec{}, log)
+		svc, cfg, nil, "t", t.TempDir(), memSecrets{}, noExec{}, log, nil)
 	require.NoError(t, err)
 	require.NotNil(t, jobs)
 	assert.Equal(t, runner.ModeOpenCode, jobs.Mode())
@@ -88,7 +88,7 @@ func TestNewJobRunnerFollowsTheConfiguredMode(t *testing.T) {
 
 	jobs, err = local.NewJobRunner(
 		svc, local.Config{Mode: runner.ModeClaude}, nil, "t", t.TempDir(),
-		memSecrets{}, noExec{}, log)
+		memSecrets{}, noExec{}, log, nil)
 	require.NoError(t, err)
 	assert.Equal(t, runner.ClaudeCode{}, jobs.HarnessFor())
 }
@@ -105,7 +105,7 @@ func TestJobVMCannotReachTheBoardPort(t *testing.T) {
 	}
 	_, err = local.NewJobRunner(
 		svc, cfg, nil, "t", t.TempDir(), memSecrets{}, noExec{},
-		slog.New(slog.DiscardHandler))
+		slog.New(slog.DiscardHandler), nil)
 	require.ErrorIs(t, err, local.ErrProxyOnUIPort)
 
 	// The board only binds loopback, so the gateway address is never its own.
@@ -209,7 +209,7 @@ func TestJobRunnerReadsItsSecretsAndBuildsAProxy(t *testing.T) {
 	secrets := memSecrets{"claude": "tok"}
 	jobs, err := local.NewJobRunner(
 		local.NewServices(store), local.Config{Mode: runner.ModeClaude}, nil, "t",
-		t.TempDir(), secrets, noExec{}, slog.New(slog.DiscardHandler))
+		t.TempDir(), secrets, noExec{}, slog.New(slog.DiscardHandler), nil)
 	require.NoError(t, err)
 
 	got, err := jobs.ClaudeToken()
