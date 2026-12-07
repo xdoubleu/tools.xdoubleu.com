@@ -16,14 +16,14 @@ type runners struct {
 }
 
 const runnerColumns = `id, name, created_by, created_at, pairing_expires_at,
-	paired_at, last_seen, version, revoked_at`
+	paired_at, last_seen, version, revoked_at, jobs_off`
 
 func scanRunner(row rowScanner) (*models.Runner, error) {
 	var r models.Runner
 	var created int64
 	var expires, paired, seen, revoked sql.NullInt64
 	err := row.Scan(&r.ID, &r.Name, &r.CreatedBy, &created, &expires, &paired,
-		&seen, &r.Version, &revoked)
+		&seen, &r.Version, &revoked, &r.JobsOff)
 	if err != nil {
 		return nil, storageErr(err)
 	}
@@ -121,6 +121,13 @@ func (r *runners) Touch(
 func (r *runners) SetMaxJobs(ctx context.Context, id uuid.UUID, maxJobs int) error {
 	_, err := r.db.ExecContext(ctx,
 		`UPDATE runners SET max_jobs = ? WHERE id = ?`, maxJobs, id)
+	return err
+}
+
+// SetJobsOff records why the runner's job loop is off; "" clears it.
+func (r *runners) SetJobsOff(ctx context.Context, id uuid.UUID, reason string) error {
+	_, err := r.db.ExecContext(ctx,
+		`UPDATE runners SET jobs_off = ? WHERE id = ?`, reason, id)
 	return err
 }
 
