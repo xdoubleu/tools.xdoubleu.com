@@ -187,8 +187,8 @@ func TestJobRunnerMCPComesFromTheConfig(t *testing.T) {
 	cfg := emptyConfig()
 	cfg.Mode = runner.ModeClaude
 	cfg.MCP = []local.MCPServer{{Name: "ph", URL: "https://mcp.example/ph", Jobs: true}}
-	jobs, err := local.NewJobRunner(local.NewServices(store, nil), cfg, nil, "t", t.TempDir(),
-		memSecrets{}, noExec{}, slog.New(slog.DiscardHandler), nil)
+	jobs, err := local.NewJobRunner(local.NewServices(store, nil), cfg, nil, "t",
+		t.TempDir(), memSecrets{}, noExec{}, slog.New(slog.DiscardHandler), nil)
 	require.NoError(t, err)
 	servers, missing, err := jobs.MCP()
 	require.NoError(t, err)
