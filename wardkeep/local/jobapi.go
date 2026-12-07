@@ -2,7 +2,6 @@ package local
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -16,10 +15,6 @@ import (
 // server's hold does.
 const DefaultClaimHold = 20 * time.Second
 
-// ErrNoPush is what GetPushToken returns: the local board has no GitHub App, so a
-// job's work stays in its clone.
-var ErrNoPush = errors.New("the local board has no GitHub App to push with")
-
 // JobAPI is runner.JobAPI served in-process over the board's job services. The
 // token is the paired runner's device token, checked as the hosted server does.
 // A runner here reports no repo allowlist, so every repo added on the local board
@@ -27,6 +22,7 @@ var ErrNoPush = errors.New("the local board has no GitHub App to push with")
 type JobAPI struct {
 	svc  *services.Services
 	hold time.Duration
+	push PushCredentials
 }
 
 var _ runner.JobAPI = (*JobAPI)(nil)
@@ -36,7 +32,14 @@ func NewJobAPI(svc *services.Services, hold time.Duration) *JobAPI {
 	if hold <= 0 {
 		hold = DefaultClaimHold
 	}
-	return &JobAPI{svc: svc, hold: hold}
+	return &JobAPI{svc: svc, hold: hold, push: nil}
+}
+
+// WithPush gives the API the credentials GetPushToken answers from; without them
+// no job can push.
+func (a *JobAPI) WithPush(p PushCredentials) *JobAPI {
+	a.push = p
+	return a
 }
 
 func (a *JobAPI) runnerOf(ctx context.Context, token string) (uuid.UUID, error) {
@@ -122,11 +125,26 @@ func (a *JobAPI) AppendJobEvents(
 }
 
 // GetPushToken implements runner.JobAPI.
-func (a *JobAPI) GetPushToken(ctx context.Context, token, _ string) (string, error) {
-	if _, err := a.runnerOf(ctx, token); err != nil {
+func (a *JobAPI) GetPushToken(
+	ctx context.Context,
+	token, jobID string,
+) (string, error) {
+	runnerID, err := a.runnerOf(ctx, token)
+	if err != nil {
 		return "", err
 	}
-	return "", ErrNoPush
+	if a.push == nil {
+		return "", ErrNoPush
+	}
+	id, err := uuid.Parse(jobID)
+	if err != nil {
+		return "", err
+	}
+	repo, err := a.svc.Jobs.RunningRepo(ctx, runnerID, id)
+	if err != nil {
+		return "", err
+	}
+	return a.push.Token(ctx, repo.Owner, repo.Name)
 }
 
 // ListFinishedTasks implements runner.JobAPI.

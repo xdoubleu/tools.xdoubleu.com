@@ -145,6 +145,24 @@ type GitHub interface {
 // not being installed: worth retrying, and with none of GitHub's text.
 var ErrGitHubFailed = errors.New("could not get a token from GitHub")
 
+// RunningRepo is the repo of a running job, for the runner that claimed it.
+func (s *JobService) RunningRepo(
+	ctx context.Context,
+	runnerID, jobID uuid.UUID,
+) (*models.Repo, error) {
+	job, err := s.jobs.Get(ctx, jobID)
+	if err != nil {
+		return nil, err
+	}
+	if job.Status != models.JobRunning {
+		return nil, conflict("the job is no longer running")
+	}
+	if job.RunnerID == nil || *job.RunnerID != runnerID {
+		return nil, forbidden("the job was claimed by another runner")
+	}
+	return s.repos.Get(ctx, job.RepoID)
+}
+
 // PushToken is a short-lived token for the repo of a running job: contents and
 // pull requests write on that repo alone. Only the runner that claimed the job
 // may ask for it.
@@ -155,17 +173,7 @@ func (s *JobService) PushToken(
 	if s.github == nil {
 		return Token{}, ErrPushNotConfigured
 	}
-	job, err := s.jobs.Get(ctx, jobID)
-	if err != nil {
-		return Token{}, err
-	}
-	if job.Status != models.JobRunning {
-		return Token{}, conflict("the job is no longer running")
-	}
-	if job.RunnerID == nil || *job.RunnerID != runnerID {
-		return Token{}, forbidden("the job was claimed by another runner")
-	}
-	repo, err := s.repos.Get(ctx, job.RepoID)
+	repo, err := s.RunningRepo(ctx, runnerID, jobID)
 	if err != nil {
 		return Token{}, err
 	}
