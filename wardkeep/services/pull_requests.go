@@ -746,7 +746,8 @@ func (s *JobService) readOpenPull(
 	if len(tasks) == 0 {
 		return nil, nil, nil
 	}
-	status, err := s.github.Get().PullRequest(ctx, o.repo.Owner, o.repo.Name, o.pull.Number)
+	status, err := s.github.Get().PullRequest(
+		ctx, o.repo.Owner, o.repo.Name, o.pull.Number)
 	if err != nil {
 		return nil, nil, err
 	}

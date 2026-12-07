@@ -11,9 +11,19 @@ import (
 type API interface {
 	InstallationToken(ctx context.Context, owner, repo string) (Token, error)
 	Access(ctx context.Context, owner, repo string) (Access, error)
-	PullRequest(ctx context.Context, owner, repo string, number int) (PullRequestStatus, error)
-	MergedPullRequests(ctx context.Context, owner, repo string) ([]MergedPullRequest, error)
-	OpenPullRequests(ctx context.Context, owner, repo string) ([]OpenPullRequest, error)
+	PullRequest(
+		ctx context.Context,
+		owner, repo string,
+		number int,
+	) (PullRequestStatus, error)
+	MergedPullRequests(
+		ctx context.Context,
+		owner, repo string,
+	) ([]MergedPullRequest, error)
+	OpenPullRequests(
+		ctx context.Context,
+		owner, repo string,
+	) ([]OpenPullRequest, error)
 	PullRequestFiles(ctx context.Context, owner, repo string, number int) ([]string, error)
 	MergePullRequest(ctx context.Context, owner, repo string, number int, sha string) error
 	Deployed(ctx context.Context, owner, repo, sha, release string) (bool, error)

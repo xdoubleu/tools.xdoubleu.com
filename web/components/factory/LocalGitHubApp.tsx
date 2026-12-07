@@ -64,7 +64,7 @@ export default function LocalGitHubApp({ onClose }: { onClose: () => void }) {
           <DialogTitle>Settings</DialogTitle>
         </DialogHeader>
         <SettingsSection
-          title="GitHub App"
+          title="GitHub app"
           description="With an App, pushes use a token scoped to one repo, merged pull requests move their task to Testing, and the board shows whether a change is deployed."
           actions={
             data && (

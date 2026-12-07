@@ -150,7 +150,9 @@ type GitHubRef struct {
 }
 
 // NewGitHubRef holds gh, which may be nil.
-func NewGitHubRef(gh GitHub) *GitHubRef { return &GitHubRef{mu: sync.RWMutex{}, gh: gh} }
+func NewGitHubRef(gh GitHub) *GitHubRef {
+	return &GitHubRef{mu: sync.RWMutex{}, gh: gh}
+}
 
 // Get is the client, or nil when there is none.
 func (r *GitHubRef) Get() GitHub {
@@ -270,7 +272,8 @@ func notCoveredReason(access RepoAccess, repo *models.Repo) string {
 
 // requireCovered refuses to queue a job the App could not publish.
 func (s *JobService) requireCovered(ctx context.Context, repo *models.Repo) error {
-	if reason := notCoveredReason(repoAccess(ctx, s.github.Get(), repo), repo); reason != "" {
+	access := repoAccess(ctx, s.github.Get(), repo)
+	if reason := notCoveredReason(access, repo); reason != "" {
 		return conflict("not run: " + reason)
 	}
 	return nil

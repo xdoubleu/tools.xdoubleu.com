@@ -835,7 +835,8 @@ func (s *JobService) pickUp(ctx context.Context) error {
 	if err = checkRenderable(approved.Title, approved.Body); err != nil {
 		return s.blockPickup(ctx, next.TaskID, err.Error())
 	}
-	if reason := notCoveredReason(repoAccess(ctx, s.github.Get(), repo), repo); reason != "" {
+	access := repoAccess(ctx, s.github.Get(), repo)
+	if reason := notCoveredReason(access, repo); reason != "" {
 		return s.blockPickup(ctx, next.TaskID, reason)
 	}
 	_, err = s.jobs.Create(ctx, models.Job{

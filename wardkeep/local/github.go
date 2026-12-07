@@ -19,9 +19,9 @@ import (
 
 // Secret names of the GitHub App, in the app's Keychain namespace.
 const (
-	secretGitHubAppID   = "github-app-id"
-	secretGitHubAppKey  = "github-app-key"
-	secretGitHubWebhook = "github-webhook-secret"
+	itemGitHubAppID  = "github-app-id"
+	itemGitHubAppPEM = "github-app-key"
+	itemGitHubHook   = "github-webhook-secret"
 
 	// pollEvery is how often linked pull requests are read with the App token.
 	pollEvery = 5 * time.Minute
@@ -67,8 +67,8 @@ func NewGitHubSettings(
 	g := &GitHubSettings{
 		svc: svc, secrets: secrets, opts: opts, mu: sync.Mutex{}, client: nil, appID: "",
 	}
-	id, idErr := secrets.Get(secretGitHubAppID)
-	key, keyErr := secrets.Get(secretGitHubAppKey)
+	id, idErr := secrets.Get(itemGitHubAppID)
+	key, keyErr := secrets.Get(itemGitHubAppPEM)
 	if errors.Is(idErr, ErrNoSecret) || errors.Is(keyErr, ErrNoSecret) {
 		return g, nil
 	}
@@ -99,14 +99,14 @@ func (g *GitHubSettings) Save(id, key, webhookSecret string) error {
 	if err := g.apply(id, key); err != nil {
 		return err
 	}
-	if err := g.secrets.Set(secretGitHubAppID, id); err != nil {
+	if err := g.secrets.Set(itemGitHubAppID, id); err != nil {
 		return err
 	}
-	if err := g.secrets.Set(secretGitHubAppKey, key); err != nil {
+	if err := g.secrets.Set(itemGitHubAppPEM, key); err != nil {
 		return err
 	}
 	if webhookSecret != "" {
-		return g.secrets.Set(secretGitHubWebhook, webhookSecret)
+		return g.secrets.Set(itemGitHubHook, webhookSecret)
 	}
 	return nil
 }
@@ -119,13 +119,16 @@ func (g *GitHubSettings) Status() GitHubStatus {
 	if !on {
 		return GitHubStatus{Configured: false, AppID: "", Webhook: false, Reason: reasonNoApp}
 	}
-	_, err := g.secrets.Get(secretGitHubWebhook)
+	_, err := g.secrets.Get(itemGitHubHook)
 	return GitHubStatus{Configured: true, AppID: id, Webhook: err == nil, Reason: ""}
 }
 
 // Token implements PushCredentials with a token for owner/repo alone, or ErrNoPush
 // without an App or where it isn't installed.
-func (g *GitHubSettings) Token(ctx context.Context, owner, repo string) (string, error) {
+func (g *GitHubSettings) Token(
+	ctx context.Context,
+	owner, repo string,
+) (string, error) {
 	g.mu.Lock()
 	client := g.client
 	g.mu.Unlock()
@@ -206,7 +209,7 @@ func (g *GitHubSettings) handleSave(w http.ResponseWriter, r *http.Request) {
 // sits outside the loopback host check: a tunnel to the board reaches it.
 func (g *GitHubSettings) webhookHandler(logger *slog.Logger) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		secret, _ := g.secrets.Get(secretGitHubWebhook)
+		secret, _ := g.secrets.Get(itemGitHubHook)
 		recv := &webhook.Receiver{Jobs: g.svc.Jobs, Logger: logger, Secret: secret}
 		recv.Handle(w, r)
 	}
@@ -214,7 +217,11 @@ func (g *GitHubSettings) webhookHandler(logger *slog.Logger) http.HandlerFunc {
 
 // PollPullRequests reads the linked pull requests every pollEvery until ctx ends;
 // without an App it does nothing, as the services do.
-func PollPullRequests(ctx context.Context, svc *services.Services, logger *slog.Logger) {
+func PollPullRequests(
+	ctx context.Context,
+	svc *services.Services,
+	logger *slog.Logger,
+) {
 	ticker := time.NewTicker(pollEvery)
 	defer ticker.Stop()
 	for {

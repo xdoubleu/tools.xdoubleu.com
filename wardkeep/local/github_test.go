@@ -42,25 +42,27 @@ func testKey(t *testing.T) string {
 func fakeGitHub(t *testing.T, merged string) *httptest.Server {
 	t.Helper()
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /repos/{o}/{r}/installation", func(w http.ResponseWriter, r *http.Request) {
-		if r.PathValue("r") == "missing" {
-			http.NotFound(w, r)
-			return
-		}
-		_, _ = io.WriteString(w, `{"id":7}`)
-	})
+	mux.HandleFunc("GET /repos/{o}/{r}/installation",
+		func(w http.ResponseWriter, r *http.Request) {
+			if r.PathValue("r") == "missing" {
+				http.NotFound(w, r)
+				return
+			}
+			_, _ = io.WriteString(w, `{"id":7}`)
+		})
 	mux.HandleFunc("POST /app/installations/7/access_tokens",
 		func(w http.ResponseWriter, _ *http.Request) {
 			exp := time.Now().Add(time.Hour).UTC().Format(time.RFC3339)
 			_, _ = io.WriteString(w, `{"token":"ghs_scoped","expires_at":"`+exp+`"}`)
 		})
-	mux.HandleFunc("GET /repos/{o}/{r}/pulls", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Query().Get("state") == "closed" {
-			_, _ = io.WriteString(w, merged)
-			return
-		}
-		_, _ = io.WriteString(w, `[]`)
-	})
+	mux.HandleFunc("GET /repos/{o}/{r}/pulls",
+		func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Query().Get("state") == "closed" {
+				_, _ = io.WriteString(w, merged)
+				return
+			}
+			_, _ = io.WriteString(w, `[]`)
+		})
 	mux.HandleFunc("GET /repos/{o}/{r}/pulls/{n}/files",
 		func(w http.ResponseWriter, _ *http.Request) {
 			_, _ = io.WriteString(w, `[{"filename":"cmd/main.go"}]`)
@@ -78,9 +80,15 @@ func newSvc(t *testing.T) *services.Services {
 	return local.NewServices(store)
 }
 
-func putGitHub(t *testing.T, h http.Handler, browser bool, body string) *httptest.ResponseRecorder {
+func putGitHub(
+	t *testing.T,
+	h http.Handler,
+	browser bool,
+	body string,
+) *httptest.ResponseRecorder {
 	t.Helper()
-	req := httptest.NewRequest(http.MethodPut, "/local/github-app", strings.NewReader(body))
+	req := httptest.NewRequest(
+		http.MethodPut, "/local/github-app", strings.NewReader(body))
 	req.Host = "127.0.0.1:7878"
 	if browser {
 		req.Header.Set("Sec-Fetch-Site", "same-origin")
@@ -180,7 +188,8 @@ func TestAppPushTokensAreScopedAndAnUninstalledRepoIsRefused(t *testing.T) {
 func TestWithoutAnAppPushFallsBackToTheHostLogin(t *testing.T) {
 	gh, err := local.NewGitHubSettings(newSvc(t), memSecrets{})
 	require.NoError(t, err)
-	push := local.AppOrLogin{App: gh, Login: local.GHLogin{Exec: &fakeExec{out: "gho_host"}}}
+	login := local.GHLogin{Exec: &fakeExec{out: "gho_host"}}
+	push := local.AppOrLogin{App: gh, Login: login}
 	token, err := push.Token(t.Context(), "acme", "widgets")
 	require.NoError(t, err)
 	assert.Equal(t, "gho_host", token)
@@ -226,7 +235,8 @@ func TestTheWebhookSitsOutsideTheHostCheckAndNeedsItsSignature(t *testing.T) {
 	h := local.HandlerWith(svc, nil, slog.New(slog.DiscardHandler), gh)
 
 	deliver := func(sig string) int {
-		req := httptest.NewRequest(http.MethodPost, "/github-webhook", strings.NewReader("{}"))
+		req := httptest.NewRequest(
+			http.MethodPost, "/github-webhook", strings.NewReader("{}"))
 		req.Host = "board.example.com"
 		req.Header.Set("X-GitHub-Event", "ping")
 		req.Header.Set("X-Hub-Signature-256", sig)

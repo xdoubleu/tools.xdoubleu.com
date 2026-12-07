@@ -101,7 +101,8 @@ func TestJobVMCannotReachTheBoardPort(t *testing.T) {
 		Mode: runner.ModeClaude, Addr: "127.0.0.1:8118",
 	}
 	_, err = local.NewJobRunner(
-		svc, cfg, "t", t.TempDir(), memSecrets{}, noExec{}, slog.New(slog.DiscardHandler), nil)
+		svc, cfg, "t", t.TempDir(), memSecrets{}, noExec{},
+		slog.New(slog.DiscardHandler), nil)
 	require.ErrorIs(t, err, local.ErrProxyOnUIPort)
 
 	// The board only binds loopback, so the gateway address is never its own.
