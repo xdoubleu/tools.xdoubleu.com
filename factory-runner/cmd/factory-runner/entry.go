@@ -78,6 +78,14 @@ func main() {
 	a.activity = runner.NewActivity(runner.NewCaffeinate())
 	a.control = runner.NewControl(runner.PausePath(home), Release, a.activity)
 	a.control.SetModeSource(a.mode)
+	newBeat := a.newBeat
+	a.newBeat = func(server string) pairHeartbeater {
+		hb := newBeat(server)
+		if c, ok := hb.(*runner.Client); ok {
+			c.JobsOff = a.control.JobsOff
+		}
+		return hb
+	}
 	a.jobs = func(ctx context.Context, cfg runner.Config, token string) (jobLoop, error) {
 		return newJobRunner(ctx, a, cfg, token, log, runner.OSExecer{BinDirs: nil})
 	}

@@ -218,6 +218,20 @@ func TestRestartingHoldsUntilSet(t *testing.T) {
 	assert.True(t, c.Restarting())
 }
 
+func TestMenuShowsWhyJobsAreOff(t *testing.T) {
+	c := runner.NewControl(filepath.Join(t.TempDir(), "paused"), "v", nil)
+	assert.Empty(t, c.JobsOff())
+
+	c.SetJobsOff("container 0.1 unsupported")
+	assert.Equal(t, "container 0.1 unsupported", c.JobsOff())
+	assert.Contains(t, c.Snapshot().Claim.Reason, "jobs off: container 0.1 unsupported")
+	menu := c.Snapshot().MenuLines("v", time.Now())
+	assert.Contains(t, menu.Status, "jobs off: container 0.1 unsupported")
+
+	c.SetJobsOff("")
+	assert.Empty(t, c.JobsOff())
+}
+
 func TestMenuShowsTheLingeringPullRequestsHoldingPickup(t *testing.T) {
 	now := time.Now()
 	line := func(set func(*runner.Status)) string {
