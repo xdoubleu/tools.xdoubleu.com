@@ -10,6 +10,7 @@ import (
 	fconnect "tools.xdoubleu.com/internal/platform/factory/connect"
 	fhttp "tools.xdoubleu.com/internal/platform/factory/http"
 	fmcp "tools.xdoubleu.com/internal/platform/factory/mcp"
+	"tools.xdoubleu.com/wardkeep/relay"
 )
 
 func (a *Factory) Routes(prefix string, mux *http.ServeMux) {
@@ -36,6 +37,12 @@ func (a *Factory) Routes(prefix string, mux *http.ServeMux) {
 	mux.HandleFunc(
 		"GET /"+prefix+"/chats/{id}/ws", a.Auth.AppAccess(prefix, chats.Browser))
 	mux.HandleFunc("GET /"+prefix+"/chats/{id}/runner", chats.Runner)
+	// The relay carries the owner's browser to a paired local Wardkeep and holds
+	// no board; its device routes authenticate with the device token.
+	relay.New("/api/"+prefix+"/relay/board").Mount(mux, "/"+prefix+"/relay",
+		func(next http.HandlerFunc) http.HandlerFunc {
+			return a.Auth.AppAccess(prefix, next)
+		})
 	iapp.MountConnect(
 		mux,
 		a.Logger,
