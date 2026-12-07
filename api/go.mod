@@ -98,5 +98,3 @@ tool github.com/xdoubleu/diff-coverage
 
 replace tools.xdoubleu.com/wardcase => ../wardcase
 replace tools.xdoubleu.com/wardkeep => ../wardkeep
-
-replace tools.xdoubleu.com/wardcase => ../wardcase

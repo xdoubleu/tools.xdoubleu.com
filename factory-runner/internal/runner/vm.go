@@ -1,8 +1,6 @@
 package runner
 
 import (
-	"context"
-
 	"tools.xdoubleu.com/wardcase/vm"
 )
 
@@ -40,10 +38,4 @@ const (
 // NewEgressProxy builds the proxy for one job.
 func NewEgressProxy(cfg EgressConfig) (*EgressProxy, error) {
 	return vm.NewEgressProxy(cfg)
-}
-
-func openSession(
-	ctx context.Context, box Sandbox, spec SandboxSpec,
-) (SandboxSession, error) {
-	return vm.OpenSession(ctx, box, spec)
 }

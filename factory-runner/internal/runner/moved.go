@@ -91,21 +91,12 @@ const (
 	minLoop       = wk.MinLoop
 	maxBackoff    = wk.MaxBackoff
 	backoffFactor = wk.BackoffFactor
-
-	frameStopped      = wk.FrameStopped
-	frameMessage      = wk.FrameMessage
-	frameAnswer       = wk.FrameAnswer
-	frameState        = wk.FrameState
-	frameSwitch       = wk.FrameSwitch
-	frameRepoAttached = wk.FrameRepoAttached
-	frameHandOff      = wk.FrameHandOff
 )
 
 var (
 	ErrRefused   = wk.ErrRefused
 	ErrHostCheck = wk.ErrHostCheck
 	ErrRevoked   = wk.ErrRevoked
-	errChecks    = wk.ErrChecks
 )
 
 // Validate refuses a job outside the runner's allowlist.
@@ -116,18 +107,6 @@ func ValidRepo(s string) bool { return wk.ValidRepo(s) }
 
 // GitHubURL is the usual remote.
 func GitHubURL(owner, name string) string { return wk.GitHubURL(owner, name) }
-
-func findLine(text, prefix string) (string, bool) { return wk.FindLine(text, prefix) }
-
-func waitingOn(text string) []string { return wk.WaitingOn(text) }
-
-func checksFailure(outcome string) error { return wk.ChecksFailure(outcome) }
-
-func routinePrompt(name string) (string, bool) { return wk.RoutinePrompt(name) }
-
-func checkRoutine(job *ClaimedJob) error { return wk.CheckRoutine(job) }
-
-func pullNumber(prURL string) (int, bool) { return wk.PullNumber(prURL) }
 
 func validModel(model string) bool { return wk.ValidModel(model) }
 
