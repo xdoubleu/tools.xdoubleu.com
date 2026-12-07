@@ -294,3 +294,33 @@ func TestServeReportsAClosedListener(t *testing.T) {
 	require.NoError(t, ln.Close())
 	require.Error(t, local.Serve(t.Context(), ln, http.NotFoundHandler()))
 }
+
+func TestReadyRefusesDependenciesNoTaskTracks(t *testing.T) {
+	b := newBoard(t)
+	ctx := t.Context()
+	task := b.newTask(t)
+	ready := &factoryv1.MoveTaskRequest{
+		Id: task.Id, Status: factoryv1.TaskStatus_TASK_STATUS_READY,
+	}
+
+	for _, body := range []string{
+		"Part of Feed (T-1).\nDepends on slice 1/5\n\nwork",
+		"Depends on: T-999\n\nwork",
+	} {
+		_, err := b.tasks.UpdateTask(ctx, &factoryv1.UpdateTaskRequest{
+			Id: task.Id, Title: task.Title, Body: body,
+		})
+		require.NoError(t, err)
+		_, err = b.tasks.MoveTask(ctx, ready)
+		require.Error(t, err, body)
+		assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	}
+
+	_, err := b.tasks.UpdateTask(ctx, &factoryv1.UpdateTaskRequest{
+		Id: task.Id, Title: task.Title,
+		Body: "Depends on: T-1\n\nwork",
+	})
+	require.NoError(t, err)
+	_, err = b.tasks.MoveTask(ctx, ready)
+	require.NoError(t, err)
+}

@@ -11,7 +11,7 @@ local/     the Wardkeep app: loopback-only server, config, Keychain namespace, b
 runner/    what a runner runs a job with: validate, `Git` clone and host checks, session cleanup, the `JobAPI` transport interface; factory-runner's HTTP client implements it; `jobapitest` is the contract every transport runs
 cmd/wardkeep/ its binary (`make run`)
 gen/       factory.proto's Go stubs for `local/` (`make proto/generate`); the api never imports them, or the proto registry would hold the file twice
-sqlite/    pure-Go SQLite stores (everything in `services/ports.go` but chats) with embedded migrations
+sqlite/    pure-Go SQLite stores (everything in `services/ports.go`) with embedded migrations
 storetest/ the store contract suite; sqlite and the api's Postgres repositories both run it
 ```
 
