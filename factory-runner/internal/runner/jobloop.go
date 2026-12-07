@@ -427,8 +427,8 @@ func (l *jobLoop) attempt(command []string, prompt string) step {
 // commits add nothing to the base, or "": the work landed while the job ran, and
 // another attempt would find the same empty diff.
 func (l *jobLoop) alreadyMerged(res result) string {
-	if !res.retry || res.cause != "gate" || l.r.GitHub == nil ||
-		(res.failure != wk.NoChangeWhy && res.failure != wk.NoCommitsWhy) {
+	if !res.retry || res.cause != causeGate || l.r.GitHub == nil ||
+		res.failure != wk.NoChangeWhy {
 		return ""
 	}
 	token, err := l.githubToken()

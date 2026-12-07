@@ -12,6 +12,9 @@ import (
 )
 
 const (
+	// Query parameters of GitHub's pull request list.
+	queryHead  = "head"
+	queryState = "state"
 	// RequiredCheck is the CI check a pull request needs to merge.
 	RequiredCheck = "ci-pass"
 
@@ -68,7 +71,7 @@ func (c *GitHubClient) MergedPullRequest(
 	ref BranchRef,
 ) (string, error) {
 	query := url.Values{
-		"head": {ref.Owner + ":" + ref.Branch}, "state": {"closed"},
+		queryHead: {ref.Owner + ":" + ref.Branch}, queryState: {"closed"},
 		"sort": {"updated"}, "direction": {"desc"}, "per_page": {"10"},
 	}
 	path := "/repos/" + url.PathEscape(ref.Owner) + "/" + url.PathEscape(ref.Repo) +

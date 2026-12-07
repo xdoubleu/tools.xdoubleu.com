@@ -507,8 +507,19 @@ func TestChecksAppearingWithinTheGraceStillPark(t *testing.T) {
 	assert.Equal(t, "Did it"+passAll, got.outcome)
 }
 
+// agentEmptyCommit commits nothing but an empty commit, then writes the outcome.
+func agentEmptyCommit(outcome string) func(int, runner.SandboxSpec) int {
+	return func(_ int, spec runner.SandboxSpec) int {
+		cmd := exec.Command("git", "-c", "user.name=a", "-c", "user.email=a@example.com",
+			"commit", "--allow-empty", "-m", "empty")
+		cmd.Dir = spec.CloneDir
+		_ = cmd.Run()
+		return agentRuns(outcome, false)(1, spec)
+	}
+}
+
 func TestAnEmptyDiffAfterTheBranchMergedEndsTheJobWithThatPullRequest(t *testing.T) {
-	p := newPublishing(t, attempts(agentRuns("Nothing left"+passAll, false)))
+	p := newPublishing(t, attempts(agentEmptyCommit("Nothing left"+passAll)))
 	p.gh.merged = "https://github.com/xdoubleu/tools.xdoubleu.com/pull/3777"
 
 	_, err := p.runner.Next(context.Background())
@@ -527,7 +538,7 @@ func TestAnEmptyDiffWithoutAMergedPullRequestIsStillRetried(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			p := newPublishing(t, attempts(
-				agentRuns("Nothing"+passAll, false),
+				agentEmptyCommit("Nothing"+passAll),
 				agentRuns("Something"+passAll, true),
 			))
 			p.gh.mergedErr = err

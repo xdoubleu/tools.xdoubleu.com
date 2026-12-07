@@ -197,7 +197,7 @@ func (c *GitHubClient) existing(
 	pr PullRequest,
 ) (string, error) {
 	query := url.Values{
-		"head": {pr.Owner + ":" + pr.Head}, "state": {"open"}, "per_page": {"1"},
+		queryHead: {pr.Owner + ":" + pr.Head}, queryState: {"open"}, "per_page": {"1"},
 	}
 	var found []struct {
 		HTMLURL string `json:"html_url"`
