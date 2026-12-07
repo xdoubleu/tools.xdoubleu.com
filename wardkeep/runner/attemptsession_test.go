@@ -292,3 +292,32 @@ func TestAJobWithoutBoardCredentialsGetsNoBoardInItsSession(t *testing.T) {
 	require.Len(t, fake.reqs, 1)
 	assert.Nil(t, fake.reqs[0].Extra.Board)
 }
+
+func TestARoutineSessionGetsTheDeviceCredentialsAndATaskJobNone(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	cfgDir := filepath.Join(home, ".config", "wardcase")
+	require.NoError(t, os.MkdirAll(cfgDir, 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(cfgDir, "config.toml"), []byte(
+		"[[credential]]\nname = \"gh\"\nhost = \"api.github.com\"\nsource = \"gh\"\njobs = true\n",
+	), 0o600))
+
+	for name, tc := range map[string]struct {
+		job  *runner.ClaimedJob
+		want int
+	}{
+		"a routine": {newRoutineJob(), 1},
+		"a task":    {newJob(), 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			env, fake := sessionEnv(t, runner.OnLimitWait, "", tc.job)
+			env.runner.Credentials = func() ([]runner.CredentialRoute, []string, error) {
+				return nil, nil, nil
+			}
+			_, err := env.runner.Next(context.Background())
+			require.NoError(t, err)
+			require.Len(t, fake.opts, 1)
+			assert.Len(t, fake.opts[0].Credentials, tc.want)
+		})
+	}
+}
