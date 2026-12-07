@@ -133,12 +133,28 @@ func TestATaskParkedForTooLongGoesToNeedsYou(t *testing.T) {
 	task, _ := parked(t, env, "slow")
 	backdateParked(t, 7)
 	gh.answer(42, green("h1"), nil)
+	gh.refuseMerge(42, "Required status check is expected.")
 
 	require.NoError(t, env.poll(t))
 
 	got := env.task(t, task.Id)
 	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_NEEDS_YOU, got.Task.Status)
 	assert.Contains(t, got.Comments[len(got.Comments)-1].Body, "without a merge")
+	assert.Contains(t, got.Comments[len(got.Comments)-1].Body,
+		"refused by GitHub: Required status check is expected.")
+}
+
+func TestAGreenMergeablePullRequestThatDidNotMergeIsMergedByTheFactory(t *testing.T) {
+	env, gh := githubEnv(t)
+	task, _ := parked(t, env, "stuck green")
+	backdateParked(t, 7)
+	gh.answer(42, green("h2"), nil)
+
+	require.NoError(t, env.poll(t))
+
+	assert.Equal(t, []int{42}, gh.merges)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING,
+		env.task(t, task.Id).Task.Status, "a merged pull request is not escalated")
 }
 
 func TestARepairedTaskGetsARetroAfterTheMergeThatMovesNothing(t *testing.T) {
