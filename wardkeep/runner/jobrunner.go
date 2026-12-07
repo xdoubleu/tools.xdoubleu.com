@@ -188,18 +188,6 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 	`instead of attempting a partial change. ` +
 	`Nobody can answer questions while you run.`
 
-// Activity is the host's count of running jobs and VMs; it holds the Mac awake and
-// blocks self-update while any runs.
-type Activity interface {
-	// Reconcile corrects the count of running jobs to live and returns how many
-	// it freed.
-	Reconcile(live int) int
-	Begin() error
-	End()
-	BeginVM()
-	EndVM()
-}
-
 // JobRunner claims jobs from the server and runs each one in a sandbox.
 type JobRunner struct {
 	API     JobAPI
@@ -388,7 +376,7 @@ func (r *JobRunner) Reconcile() int {
 func failed(outcome string) result {
 	return result{
 		succeeded: false, outcome: outcome, session: "", prURL: "",
-		limited: false, resetsAt: time.Time{}, blocked: "", waitingOn: nil,
+		limited: false, resetsAt: time.Time{}, blocked: "", WaitingOn: nil,
 		finishedHarness: "", finishedModel: "",
 		failure: "", retry: false, head: "", review: false, cause: "",
 		times: nil, total: 0,
@@ -420,8 +408,8 @@ type result struct {
 	resetsAt time.Time
 	// blocked is what stopped the agent in the sandbox, for the board.
 	blocked string
-	// waitingOn is the tasks this one depends on, from the agent's Waiting-on line.
-	waitingOn []string
+	// WaitingOn is the tasks this one depends on, from the agent's Waiting-on line.
+	WaitingOn []string
 	// finishedHarness and finishedModel name what finished the job after it
 	// continued on the fallback; empty when the first harness did.
 	finishedHarness string
@@ -520,17 +508,17 @@ func (r *JobRunner) Next(ctx context.Context) (bool, error) {
 // revoked, then waits for the running ones. The server holds an empty claim open,
 // so a healthy loop makes one call per hold.
 func (r *JobRunner) Loop(ctx context.Context) error {
-	return r.loop(ctx, clock{sleep: SleepCtx, now: time.Now})
+	return r.loop(ctx, Clock{Sleep: SleepCtx, Now: time.Now})
 }
 
-func (r *JobRunner) loop(ctx context.Context, clk clock) error {
+func (r *JobRunner) loop(ctx context.Context, clk Clock) error {
 	r.CleanSessions(ctx)
 	r.CleanJobs(ctx)
 	r.CleanChats(ctx)
 	// A boot-time sweep covers a crash or a self-update restart, which may have
 	// left a job VM and its network behind.
 	r.sweepVMs(ctx)
-	swept := clk.now()
+	swept := clk.Now()
 	var (
 		wg      sync.WaitGroup
 		running = &r.slots
@@ -540,15 +528,15 @@ func (r *JobRunner) loop(ctx context.Context, clk clock) error {
 	)
 	defer wg.Wait()
 	for ctx.Err() == nil {
-		if clk.now().Sub(swept) >= sweepEvery {
-			swept = clk.now()
+		if clk.Now().Sub(swept) >= sweepEvery {
+			swept = clk.Now()
 			r.CleanSessions(ctx)
 			r.CleanJobs(ctx)
 			r.CleanChats(ctx)
 		}
 		limit := r.maxJobs()
-		if (r.Paused != nil && r.Paused()) || r.claimsHeld(clk.now()) {
-			clk.sleep(ctx, MinLoop)
+		if (r.Paused != nil && r.Paused()) || r.claimsHeld(clk.Now()) {
+			clk.Sleep(ctx, MinLoop)
 			continue
 		}
 		if int(running.Load()) >= limit {
@@ -559,7 +547,7 @@ func (r *JobRunner) loop(ctx context.Context, clk clock) error {
 			}
 			continue
 		}
-		started := clk.now()
+		started := clk.Now()
 		job, err := r.claimJob(ctx, limit)
 		switch {
 		case err == nil:
@@ -567,8 +555,8 @@ func (r *JobRunner) loop(ctx context.Context, clk clock) error {
 			if job != nil {
 				running.Add(1)
 				wg.Go(func() { r.runClaimed(ctx, job, running, freed) })
-			} else if wait := MinLoop - clk.now().Sub(started); wait > 0 {
-				clk.sleep(ctx, wait)
+			} else if wait := MinLoop - clk.Now().Sub(started); wait > 0 {
+				clk.Sleep(ctx, wait)
 			}
 		case ctx.Err() != nil:
 			return nil
@@ -576,7 +564,7 @@ func (r *JobRunner) loop(ctx context.Context, clk clock) error {
 			return ErrRevoked
 		default:
 			r.Log.Warn("claiming a job failed", "error", err, "retry_in", backoff)
-			clk.sleep(ctx, backoff)
+			clk.Sleep(ctx, backoff)
 			backoff = min(backoff*BackoffFactor, MaxBackoff)
 		}
 	}
@@ -635,7 +623,7 @@ func (r *JobRunner) run(ctx context.Context, job *ClaimedJob) {
 	err := r.API.CompleteJob(done, r.Token, job.ID, JobEnd{
 		Succeeded: res.succeeded, Outcome: res.outcome, SessionID: res.session,
 		PRURL: res.prURL, Limited: res.limited, ResetsAt: res.resetsAt,
-		Blocked: res.blocked, WaitingOn: res.waitingOn,
+		Blocked: res.blocked, WaitingOn: res.WaitingOn,
 		FinishedHarness: res.finishedHarness, FinishedModel: res.finishedModel,
 		Times: res.times, Total: res.total,
 	})
@@ -653,7 +641,7 @@ func (r *JobRunner) check(job *ClaimedJob) error {
 		return fmt.Errorf("%w: invalid job id", ErrRefused)
 	}
 	if job.Routine != "" {
-		if err := checkRoutine(job); err != nil {
+		if err := CheckRoutine(job); err != nil {
 			return err
 		}
 	} else if !TaskIDPattern.MatchString(job.TaskID) {
@@ -699,7 +687,7 @@ func (r *JobRunner) checkHarness(job *ClaimedJob) error {
 	mine := HarnessClaudeCode
 	if oc, ok := r.harnessFor(job).(OpenCode); ok {
 		mine = HarnessOpenCode
-		if !validModel(oc.Model) {
+		if !ValidModel(oc.Model) {
 			return fmt.Errorf("%w: invalid model", ErrRefused)
 		}
 	}
@@ -733,7 +721,7 @@ func (r *JobRunner) claimJob(ctx context.Context, limit int) (*ClaimedJob, error
 		return nil, nil //nolint:nilnil // holding is not an error
 	}
 	if oc, ok := r.harnessFor(nil).(OpenCode); ok {
-		if !validModel(oc.Model) {
+		if !ValidModel(oc.Model) {
 			return nil, errors.New("mode opencode needs a fallback-model first")
 		}
 		return r.API.ClaimJob(ctx, r.Token, limit, HarnessOpenCode, oc.Model)
@@ -832,7 +820,7 @@ func (r *JobRunner) execute(ctx context.Context, job *ClaimedJob) result {
 		tap: tap, events: events, stopped: &stopped,
 	})
 	var res result
-	if prompt, ok := routinePrompt(job.Routine); ok {
+	if prompt, ok := RoutinePrompt(job.Routine); ok {
 		res = loop.runRoutine(prompt)
 	} else {
 		res = loop.run()
@@ -852,9 +840,30 @@ func (r *JobRunner) execute(ctx context.Context, job *ClaimedJob) result {
 			"The board tools (factory_*) were unavailable: the job had no board account.\n\n" +
 				res.outcome)
 	}
+	if job.Routine != "" {
+		res.outcome = strings.TrimSpace(res.outcome + "\n\n" + routesLine(job, launch))
+	}
 	// What the agent said last is what you most want to read.
 	r.flush(ctx, job.ID, events)
 	return res
+}
+
+// routesLine records the proxy routes a routine's job had, so a gap reads from the
+// outcome: the board (with its observability tools), each device MCP server and each
+// credential route.
+func routesLine(job *ClaimedJob, l launch) string {
+	routes := []string{}
+	if job.HasBoard() {
+		routes = append(routes, "mcp")
+	}
+	for _, s := range l.mcp {
+		routes = append(routes, "mcp-"+s.Name)
+	}
+	for _, name := range strings.Fields(l.env[CredentialsEnv]) {
+		routes = append(routes, "cred-"+name)
+	}
+	slices.Sort(routes)
+	return "Routes: " + strings.Join(routes, ", ")
 }
 
 // noOutcomeBlock is the report for a job that ended before the agent said
@@ -1209,7 +1218,7 @@ func (r *JobRunner) publishable(
 		if !leaks(text, secrets) {
 			res.outcome += "\n\n" + text
 		}
-		res.failure, res.retry, res.cause = why, true, "gate"
+		res.failure, res.retry, res.cause = why, true, causeGate
 		return res
 	}
 	defer reviewed.Close()
@@ -1220,10 +1229,10 @@ func (r *JobRunner) publishable(
 		return res
 	}
 	res.head = reviewed.Head(ctx)
-	if err = checksFailure(text); err != nil {
-		why := strings.TrimPrefix(err.Error(), errChecks.Error()+": ")
+	if err = ChecksFailure(text); err != nil {
+		why := strings.TrimPrefix(err.Error(), ErrChecks.Error()+": ")
 		res.outcome = "Not published: " + why + "\n\n" + text
-		res.failure, res.retry, res.cause = why, true, "gate"
+		res.failure, res.retry, res.cause = why, true, causeGate
 		return res
 	}
 	prURL, why, final := r.publish(ctx, job, reviewed, text, res.review)

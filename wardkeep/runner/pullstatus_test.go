@@ -198,3 +198,36 @@ func TestChecksWithoutCiPassAreNotNoChecks(t *testing.T) {
 	assert.False(t, st.NoChecks)
 	assert.Equal(t, runner.CIPending, st.CI)
 }
+
+func TestMergedPullRequestSkipsClosedUnmergedOnes(t *testing.T) {
+	var query string
+	srv := httptest.NewServer(http.HandlerFunc(func(
+		w http.ResponseWriter, r *http.Request,
+	) {
+		query = r.URL.RawQuery
+		assert.Equal(t, "/repos/o/r/pulls", r.URL.Path)
+		_, _ = w.Write([]byte(`[{"html_url":"https://x/pull/1","merged_at":null},` +
+			`{"html_url":"https://x/pull/2","merged_at":"2026-12-07T08:00:00Z"}]`))
+	}))
+	t.Cleanup(srv.Close)
+	c := &runner.GitHubClient{BaseURL: srv.URL, HTTP: srv.Client()}
+	ref := runner.BranchRef{Owner: "o", Repo: "r", Branch: "agent/t1"}
+
+	got, err := c.MergedPullRequest(context.Background(), "tok", ref)
+	require.NoError(t, err)
+	assert.Equal(t, "https://x/pull/2", got)
+	assert.Contains(t, query, "head=o%3Aagent%2Ft1")
+
+	srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`[{"html_url":"https://x/pull/1","merged_at":null}]`))
+	})
+	got, err = c.MergedPullRequest(context.Background(), "tok", ref)
+	require.NoError(t, err)
+	assert.Empty(t, got)
+
+	srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+	})
+	_, err = c.MergedPullRequest(context.Background(), "tok", ref)
+	require.Error(t, err)
+}

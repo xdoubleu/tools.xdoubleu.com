@@ -6,25 +6,16 @@ import (
 	"log/slog"
 	"sync/atomic"
 	"time"
-
-	wk "tools.xdoubleu.com/wardkeep/runner"
 )
 
 const (
-	minLoop       = wk.MinLoop
-	maxBackoff    = wk.MaxBackoff
-	backoffFactor = wk.BackoffFactor
 	// UpdateEvery is how often the runner looks for a newer release.
 	UpdateEvery = time.Hour
 )
 
-var (
-	// ErrRevoked ends the daemon: the server no longer accepts its token.
-	ErrRevoked = wk.ErrRevoked
-	// ErrRestart ends the daemon after a self-update; launchd starts the new
-	// binary.
-	ErrRestart = errors.New("updated: restarting")
-)
+// ErrRestart ends the daemon after a self-update; launchd starts the new
+// binary.
+var ErrRestart = errors.New("updated: restarting")
 
 // Heartbeater is the server call the daemon repeats.
 type Heartbeater interface {
@@ -45,12 +36,6 @@ type Options struct {
 	Sleep func(context.Context, time.Duration)
 }
 
-// clock is what the loop waits and reads time with, swapped in tests.
-type clock struct {
-	sleep func(context.Context, time.Duration)
-	now   func() time.Time
-}
-
 // Run heartbeats until ctx ends, the token is revoked or a self-update replaced
 // the binary. The server holds each call open, so a healthy loop makes one call
 // per hold; a failing one backs off up to 30 seconds, and a fast answer is never
@@ -67,7 +52,7 @@ func Run(
 	if sleep == nil {
 		sleep = sleepCtx
 	}
-	return run(ctx, hb, token, log, opts, clock{sleep: sleep, now: time.Now})
+	return run(ctx, hb, token, log, opts, clock{Sleep: sleep, Now: time.Now})
 }
 
 func run(
@@ -89,19 +74,19 @@ func run(
 			return ErrRestart
 		}
 		if !updating {
-			if check, requested := due(opts, clk.now(), lastCheck); check {
-				lastCheck = clk.now()
+			if check, requested := due(opts, clk.Now(), lastCheck); check {
+				lastCheck = clk.Now()
 				updating = true
 				go func() { updated <- tryUpdate(ctx, opts, log, requested) }()
 			}
 		}
 
 		if opts.Control != nil && opts.Control.Quiet() {
-			clk.sleep(ctx, minLoop)
+			clk.Sleep(ctx, minLoop)
 			continue
 		}
 
-		started := clk.now()
+		started := clk.Now()
 		woken, err := beatOnce(ctx, hb, token, opts.Control)
 		switch {
 		case ctx.Err() == nil && woken:
@@ -112,8 +97,8 @@ func run(
 			opts.Control.RecordBeat()
 			recordQueued(hb, opts.Control)
 			recordLingering(hb, opts.Control)
-			if wait := minLoop - clk.now().Sub(started); wait > 0 {
-				clk.sleep(ctx, wait)
+			if wait := minLoop - clk.Now().Sub(started); wait > 0 {
+				clk.Sleep(ctx, wait)
 			}
 		case ctx.Err() != nil:
 			return nil //nolint:nilerr // a stop is not a failure
@@ -121,7 +106,7 @@ func run(
 			return ErrRevoked
 		default:
 			log.Warn("heartbeat failed", "error", err, "retry_in", backoff)
-			clk.sleep(ctx, backoff)
+			clk.Sleep(ctx, backoff)
 			backoff = min(backoff*backoffFactor, maxBackoff)
 		}
 	}
@@ -274,5 +259,3 @@ func tryUpdate(
 	}
 	return replaced
 }
-
-func sleepCtx(ctx context.Context, d time.Duration) { wk.SleepCtx(ctx, d) }

@@ -9,20 +9,20 @@ import (
 
 // Frame kinds of a chat socket, as the server sends them.
 const (
-	frameStopped = "stopped"
-	frameMessage = "user_message"
-	frameAnswer  = "user_answer"
-	frameState   = "state"
-	// frameSwitch asks the runner to continue on another harness; its payload is
+	FrameStopped = "stopped"
+	FrameMessage = "user_message"
+	FrameAnswer  = "user_answer"
+	FrameState   = "state"
+	// FrameSwitch asks the runner to continue on another harness; its payload is
 	// {"harness": "...", "model": "..."}.
-	frameSwitch = "switch_request"
-	// frameRepoAttached says the board attached a repo to a chat that had none; its
+	FrameSwitch = "switch_request"
+	// FrameRepoAttached says the board attached a repo to a chat that had none; its
 	// payload is {"repo_id": "...", "owner": "...", "name": "..."}.
-	frameRepoAttached = "repo_attached"
-	// frameHandOff says the person hands the chat off as a task: the runner commits
+	FrameRepoAttached = "repo_attached"
+	// FrameHandOff says the person hands the chat off as a task: the runner commits
 	// what the closed chat left to its branch and keeps the worktree. It comes
 	// before the stopped frame.
-	frameHandOff = "handoff"
+	FrameHandOff = "handoff"
 )
 
 // ChatFrame is one message of a chat's runner socket. An event carries its seq; a
@@ -73,7 +73,7 @@ func ChatGone(err error) bool {
 }
 
 // ChatAPI is the server side of chats beyond what a job has: the socket and the
-// close. The real Client has it; a JobAPI without it cannot run chats.
+// close. A JobAPI without it cannot run chats.
 type ChatAPI interface {
 	// DialChat opens the chat's socket with the device token; the server replays
 	// the person's messages after the seq first.

@@ -474,16 +474,16 @@ loop:
 		case f := <-inbox:
 			idle.reset()
 			switch f.Kind {
-			case frameHandOff:
+			case FrameHandOff:
 				b.handOff = true
-			case frameStopped:
+			case FrameStopped:
 				break loop
-			case frameMessage, frameAnswer:
+			case FrameMessage, FrameAnswer:
 				queue = append(queue, chatWork{text: f.Payload, switchTo: nil, attach: nil})
-			case frameSwitch:
+			case FrameSwitch:
 				queue = append(queue,
 					chatWork{text: "", switchTo: parseSwitch(f.Payload), attach: nil})
-			case frameRepoAttached:
+			case FrameRepoAttached:
 				queue = append(queue,
 					chatWork{text: "", switchTo: nil, attach: parseAttach(f.Payload)})
 			}
@@ -884,7 +884,7 @@ func (l *chatLink) read(ctx context.Context, conn ChatConn, inbox chan<- ChatFra
 		if err != nil {
 			return
 		}
-		if f.Kind == "" || f.Kind == frameState || (f.Seq > 0 && !l.fresh(f.Seq)) {
+		if f.Kind == "" || f.Kind == FrameState || (f.Seq > 0 && !l.fresh(f.Seq)) {
 			continue
 		}
 		select {

@@ -29,7 +29,7 @@ func NewServices(store *sqlite.Store) *services.Services {
 		Linked:    store.Linked,
 		Lingering: store.Lingering,
 		Routines:  store.Routines,
-		Chats:     nil,
+		Chats:     store.Chats,
 		CI:        store.CI,
 	}, nil, nil, nil, "", release)
 }

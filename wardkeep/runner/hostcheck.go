@@ -18,6 +18,9 @@ var ErrHostCheck = errors.New("host check failed")
 // NoCommitsWhy is the host check's reason for a branch without commits.
 const NoCommitsWhy = "the agent made no commits on the branch"
 
+// NoChangeWhy is the host check's reason for commits that add up to no change.
+const NoChangeWhy = "the agent's commits change nothing"
+
 const (
 	// MinSecretLen skips values too short to search for without false hits.
 	MinSecretLen = 8
@@ -187,7 +190,7 @@ func (g *Git) hasChanges(ctx context.Context, review, span, net string) error {
 		return fmt.Errorf("%w: could not list changed files: %w", ErrHostCheck, err)
 	}
 	if strings.TrimSpace(string(out)) == "" {
-		return fmt.Errorf("%w: the agent's commits change nothing", ErrHostCheck)
+		return fmt.Errorf("%w: %s", ErrHostCheck, NoChangeWhy)
 	}
 	return nil
 }

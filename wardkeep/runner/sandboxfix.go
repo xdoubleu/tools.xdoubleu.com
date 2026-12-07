@@ -64,7 +64,7 @@ func (r *JobRunner) publishSandboxFix(
 	cloneDir, text string,
 	secrets []string,
 ) (string, string) {
-	name, ok := findLine(text, "Sandbox-fix:")
+	name, ok := FindLine(text, "Sandbox-fix:")
 	if !ok {
 		return "", ""
 	}
@@ -98,7 +98,7 @@ func (r *JobRunner) publishSandboxFix(
 			"error", scrub(err.Error(), token))
 		return "Sandbox fix not published: the branch could not be pushed.", ""
 	}
-	problem, _ := findLine(text, "Blocked:")
+	problem, _ := FindLine(text, "Blocked:")
 	body := neutralize("The sandbox lacked a tool while running task `" + job.TaskID +
 		"` (job `" + job.ID + "`): " +
 		cmp.Or(problem, "see the job outcome") + "\n\nThis changes only the " +

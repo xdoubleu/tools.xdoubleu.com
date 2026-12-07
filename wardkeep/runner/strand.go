@@ -11,8 +11,12 @@ import (
 	"time"
 )
 
-// causePush marks a result whose push already failed.
-const causePush = "push"
+// causeGate marks a result a gate or host check failed, causePush one whose push
+// already failed.
+const (
+	causeGate = "gate"
+	causePush = "push"
+)
 
 // Notes on where a job's work came from, for the board and the agent.
 const (

@@ -321,6 +321,9 @@ func (s *TaskService) MoveWaiting(
 		if err = checkRenderable(current.Title, current.Body); err != nil {
 			return nil, err
 		}
+		if err = s.checkDependencies(ctx, current.Body); err != nil {
+			return nil, err
+		}
 	}
 	if wait != nil {
 		return s.moveToWaiting(ctx, actor, id, wait)

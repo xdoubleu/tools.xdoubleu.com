@@ -14,7 +14,6 @@ import (
 )
 
 const (
-	maxResponseBytes = 1 << 20
 	// tokenRefreshMargin is how long before expiry a cached token is replaced, or a
 	// tenth of its life if that is shorter.
 	tokenRefreshMargin = time.Minute
@@ -22,6 +21,7 @@ const (
 	// tokenFallbackLife is used when the server omits expires_in.
 	tokenFallbackLife = 5 * time.Minute
 	tokenTimeout      = 15 * time.Second
+	maxResponseBytes  = 1 << 20
 )
 
 // MCPTokenSource mints the job's board token with the OAuth client_credentials grant

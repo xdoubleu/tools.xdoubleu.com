@@ -45,7 +45,7 @@ func TestARoutineRunsOnTheRunnersOwnPromptAndNeedsNoPullRequest(t *testing.T) {
 	require.Len(t, env.api.done(), 1)
 	got := env.api.done()[0]
 	assert.True(t, got.succeeded)
-	assert.Equal(t, "No-op routine ran.", got.outcome)
+	assert.Equal(t, "No-op routine ran.\n\nRoutes: mcp", got.outcome)
 	assert.Empty(t, got.prURL)
 
 	require.Len(t, env.sandbox.specs, 1)
@@ -214,7 +214,7 @@ func TestTheBoardHygieneRoutineRunsTheSkillAndStaysOffReady(t *testing.T) {
 
 	require.Len(t, env.api.done(), 1)
 	assert.True(t, env.api.done()[0].succeeded)
-	assert.Equal(t, "clean", env.api.done()[0].outcome)
+	assert.Equal(t, "clean\n\nRoutes: mcp", env.api.done()[0].outcome)
 	require.Len(t, env.sandbox.specs, 1)
 	prompt := env.sandbox.specs[0].Stdin
 	assert.Contains(t, prompt, "# Routine: board-hygiene")
@@ -339,4 +339,28 @@ func TestARoutineNamesCredentialsItCouldNotGet(t *testing.T) {
 			assert.NotContains(t, env.sandbox.specs[0].Env, runner.CredentialsEnv)
 		})
 	}
+}
+
+func TestARoutineOutcomeRecordsItsRoutes(t *testing.T) {
+	env := newEnv(t, outcomeOnly("Ran."), newRoutineJob())
+	env.runner.Credentials = credRoutes("gh")
+	env.runner.Proxy = proxyOK
+
+	_, err := env.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	got := env.api.done()[0].outcome
+	assert.Contains(t, got, "Ran.")
+	assert.Contains(t, got, "Routes: ")
+	assert.Contains(t, got, "cred-gh")
+}
+
+func TestATaskJobOutcomeHasNoRoutesLine(t *testing.T) {
+	env := newEnv(t, writes("Done.", 0), newJob())
+	env.runner.Proxy = proxyOK
+
+	_, err := env.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	assert.NotContains(t, env.api.done()[0].outcome, "Routes: ")
 }

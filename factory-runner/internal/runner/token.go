@@ -27,7 +27,7 @@ type TokenStore interface {
 }
 
 // ErrNoSecret means a credential the runner injects has not been stored.
-var ErrNoSecret = wk.ErrNoSecret
+var ErrNoSecret = errors.New("secret not stored")
 
 // Secret names the runner stores besides the device token.
 const (
@@ -38,9 +38,6 @@ const (
 	SecretPentestPassword = wk.SecretPentestPassword
 	SecretPentestTOTP     = wk.SecretPentestTOTP
 )
-
-// PentestEnv maps each pentest secret to the env var the routine's job reads it from.
-func PentestEnv() map[string]string { return wk.PentestEnv() }
 
 // SecretStore keeps the credentials jobs use: the Claude setup-token and the
 // OpenRouter key.

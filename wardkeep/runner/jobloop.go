@@ -306,7 +306,7 @@ func (l *jobLoop) runRoutine(prompt string) result {
 	}
 	res := l.baseResult()
 	res.outcome = text
-	if b, ok := findLine(text, "Blocked:"); ok && !strings.EqualFold(b, "none") &&
+	if b, ok := FindLine(text, "Blocked:"); ok && !strings.EqualFold(b, "none") &&
 		!leaks(b, l.secrets) {
 		res.blocked = b
 		return res
@@ -349,20 +349,20 @@ func (l *jobLoop) attempt(command []string, prompt string) step {
 	// A non-zero exit still publishes, but never auto-merges: a failed attempt
 	// is the owner's to review.
 	res.review = nonZero
-	if b, ok := findLine(text, "Blocked:"); ok && !strings.EqualFold(b, "none") &&
+	if b, ok := FindLine(text, "Blocked:"); ok && !strings.EqualFold(b, "none") &&
 		!leaks(b, l.secrets) {
 		res.blocked = b
 	}
-	res.waitingOn = waitingOn(text)
+	res.WaitingOn = WaitingOn(text)
 	// A reported problem that no longer reproduces leaves nothing to commit,
 	// check or publish; the server moves the task to Done from the outcome line.
-	if _, ok := findLine(text, "Already-fixed:"); ok && res.blocked == "" &&
-		len(res.waitingOn) == 0 {
+	if _, ok := FindLine(text, "Already-fixed:"); ok && res.blocked == "" &&
+		len(res.WaitingOn) == 0 {
 		res.succeeded = true
 		res.outcome = text
 		return over(res)
 	}
-	if res.blocked == "" && len(res.waitingOn) == 0 {
+	if res.blocked == "" && len(res.WaitingOn) == 0 {
 		fb, why := l.runGates()
 		if l.gateEnv != "" {
 			// The VM failed under the gate, not the work: hand the job back.
@@ -382,6 +382,13 @@ func (l *jobLoop) attempt(command []string, prompt string) step {
 		return *retry
 	}
 	l.times.Publish += l.now().Sub(began)
+	if merged := l.alreadyMerged(res); merged != "" {
+		res.succeeded, res.retry, res.failure, res.cause = true, false, "", ""
+		res.prURL, res.outcome = merged, text
+		l.note("The pull request " + merged + " merged while the job ran; " +
+			"nothing is left to publish.")
+		return over(res)
+	}
 	if res.head == "" {
 		// Only an identity for spotting no progress, so the agent's own ref file
 		// will do where the host never got to review the branch.
@@ -401,7 +408,7 @@ func (l *jobLoop) attempt(command []string, prompt string) step {
 		st := l.park(res, text)
 		l.times.AddWatch(began, l.greenAt, l.now())
 		return st
-	case res.blocked != "" || len(res.waitingOn) > 0:
+	case res.blocked != "" || len(res.WaitingOn) > 0:
 		return over(res)
 	case res.retry:
 		return again(res, "not published: "+short(res.failure),
@@ -414,11 +421,35 @@ func (l *jobLoop) attempt(command []string, prompt string) step {
 	return over(res)
 }
 
+// alreadyMerged is the address of the merged pull request of a branch whose
+// commits add nothing to the base, or "": the work landed while the job ran, and
+// another attempt would find the same empty diff.
+func (l *jobLoop) alreadyMerged(res result) string {
+	if !res.retry || res.cause != causeGate || l.r.GitHub == nil ||
+		res.failure != NoChangeWhy {
+		return ""
+	}
+	token, err := l.githubToken()
+	if err != nil {
+		return ""
+	}
+	ctx, cancel := context.WithTimeout(l.ctx, publishTimeout)
+	defer cancel()
+	url, err := l.r.GitHub.MergedPullRequest(ctx, token, BranchRef{
+		Owner: l.job.RepoOwner, Repo: l.job.RepoName, Branch: l.job.Branch})
+	if err != nil {
+		l.r.Log.Warn("could not look for a merged pull request", "job", l.job.ID,
+			"error", scrub(err.Error(), l.token))
+		return ""
+	}
+	return url
+}
+
 // sandboxFix publishes the outcome's Sandbox-fix branch once. A fix that is the
 // job's only work ends it, or, when refused, goes back to the agent as a step.
 func (l *jobLoop) sandboxFix(text string, res result) (result, *step) {
 	noWork := res.retry && res.failure == NoCommitsWhy
-	if _, ok := findLine(text, "Sandbox-fix:"); ok && l.r.GitHub != nil &&
+	if _, ok := FindLine(text, "Sandbox-fix:"); ok && l.r.GitHub != nil &&
 		!l.sandboxFixed {
 		n, refused := l.r.publishSandboxFix(l.parent, l.job, l.dirs.clone, text, l.secrets)
 		if n != "" {
@@ -427,7 +458,7 @@ func (l *jobLoop) sandboxFix(text string, res result) (result, *step) {
 		l.sandboxFixed = refused == ""
 		l.sandboxOpened = strings.HasPrefix(n, "Sandbox fix opened")
 		if refused != "" && noWork {
-			fixBranch, _ := findLine(text, "Sandbox-fix:")
+			fixBranch, _ := FindLine(text, "Sandbox-fix:")
 			var ref []byte
 			if sandboxBranchPattern.MatchString(fixBranch) {
 				ref, _ = os.ReadFile(filepath.Join(l.dirs.clone, ".git", "refs", "heads",
@@ -491,7 +522,7 @@ func (l *jobLoop) agent(
 	text := readOutcome(outPath)
 	limited, resetsAt := l.tap.Limit()
 	res := l.baseResult()
-	if b, ok := findLine(text, "Blocked:"); ok && !strings.EqualFold(b, "none") &&
+	if b, ok := FindLine(text, "Blocked:"); ok && !strings.EqualFold(b, "none") &&
 		!leaks(b, l.secrets) {
 		res.blocked = b
 	}
@@ -639,7 +670,7 @@ func maxTime(a, b time.Time) time.Time {
 // request, handing back the one push that can still use the session — an
 // immediate conflict or a red check — and parks on anything else.
 func (l *jobLoop) park(res result, text string) step {
-	number, ok := pullNumber(res.prURL)
+	number, ok := PullNumber(res.prURL)
 	if !ok {
 		return over(res)
 	}

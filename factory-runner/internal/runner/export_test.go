@@ -30,7 +30,7 @@ func RunForTest(
 	sleep func(context.Context, time.Duration),
 	clk func() time.Time,
 ) error {
-	return run(ctx, hb, token, log, opts, clock{sleep: sleep, now: clk})
+	return run(ctx, hb, token, log, opts, clock{Sleep: sleep, Now: clk})
 }
 
 // NewCaffeinateWith returns a Caffeinate with its process starter replaced.

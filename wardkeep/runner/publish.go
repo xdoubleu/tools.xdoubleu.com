@@ -47,6 +47,9 @@ type GitHubAPI interface {
 	// OpenPullRequest returns the address of the new pull request, or of the open
 	// one the branch already has.
 	OpenPullRequest(ctx context.Context, token string, pr PullRequest) (string, error)
+	// MergedPullRequest returns the address of a merged pull request from the
+	// branch, or "" when it has none.
+	MergedPullRequest(ctx context.Context, token string, ref BranchRef) (string, error)
 	// PullRequestStatus reads a pull request's state and its CI verdict.
 	PullRequestStatus(ctx context.Context, token string, ref PullRef) (PullStatus, error)
 	// SetCommitStatus posts a status on a commit.
@@ -194,7 +197,7 @@ func (c *GitHubClient) existing(
 	pr PullRequest,
 ) (string, error) {
 	query := url.Values{
-		"head": {pr.Owner + ":" + pr.Head}, "state": {"open"}, "per_page": {"1"},
+		queryHead: {pr.Owner + ":" + pr.Head}, queryState: {"open"}, "per_page": {"1"},
 	}
 	var found []struct {
 		HTMLURL string `json:"html_url"`
