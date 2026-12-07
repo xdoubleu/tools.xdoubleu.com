@@ -56,6 +56,38 @@ type PullRef struct {
 	Number      int
 }
 
+// BranchRef names a branch of a repository.
+type BranchRef struct {
+	Owner, Repo, Branch string
+}
+
+// MergedPullRequest implements GitHubAPI.
+func (c *GitHubClient) MergedPullRequest(
+	ctx context.Context,
+	token string,
+	ref BranchRef,
+) (string, error) {
+	query := url.Values{
+		"head": {ref.Owner + ":" + ref.Branch}, "state": {"closed"},
+		"sort": {"updated"}, "direction": {"desc"}, "per_page": {"10"},
+	}
+	path := "/repos/" + url.PathEscape(ref.Owner) + "/" + url.PathEscape(ref.Repo) +
+		"/pulls?" + query.Encode()
+	var found []struct {
+		HTMLURL  string  `json:"html_url"`
+		MergedAt *string `json:"merged_at"`
+	}
+	if err := c.do(ctx, http.MethodGet, path, token, nil, &found); err != nil {
+		return "", fmt.Errorf("find a merged pull request: %w", err)
+	}
+	for _, pr := range found {
+		if pr.MergedAt != nil {
+			return pr.HTMLURL, nil
+		}
+	}
+	return "", nil
+}
+
 // CheckFailure is one failed CI check and what GitHub says about it.
 type CheckFailure struct {
 	Name    string

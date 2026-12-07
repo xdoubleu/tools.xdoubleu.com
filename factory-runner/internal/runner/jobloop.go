@@ -384,6 +384,13 @@ func (l *jobLoop) attempt(command []string, prompt string) step {
 		return *retry
 	}
 	l.times.Publish += l.now().Sub(began)
+	if merged := l.alreadyMerged(res); merged != "" {
+		res.succeeded, res.retry, res.failure, res.cause = true, false, "", ""
+		res.prURL, res.outcome = merged, text
+		l.note("The pull request " + merged + " merged while the job ran; " +
+			"nothing is left to publish.")
+		return over(res)
+	}
 	if res.head == "" {
 		// Only an identity for spotting no progress, so the agent's own ref file
 		// will do where the host never got to review the branch.
@@ -414,6 +421,30 @@ func (l *jobLoop) attempt(command []string, prompt string) step {
 				"line). Your work continues until its pull request merges.")
 	}
 	return over(res)
+}
+
+// alreadyMerged is the address of the merged pull request of a branch whose
+// commits add nothing to the base, or "": the work landed while the job ran, and
+// another attempt would find the same empty diff.
+func (l *jobLoop) alreadyMerged(res result) string {
+	if !res.retry || res.cause != "gate" || l.r.GitHub == nil ||
+		(res.failure != wk.NoChangeWhy && res.failure != wk.NoCommitsWhy) {
+		return ""
+	}
+	token, err := l.githubToken()
+	if err != nil {
+		return ""
+	}
+	ctx, cancel := context.WithTimeout(l.ctx, publishTimeout)
+	defer cancel()
+	url, err := l.r.GitHub.MergedPullRequest(ctx, token, BranchRef{
+		Owner: l.job.RepoOwner, Repo: l.job.RepoName, Branch: l.job.Branch})
+	if err != nil {
+		l.r.Log.Warn("could not look for a merged pull request", "job", l.job.ID,
+			"error", scrub(err.Error(), l.token))
+		return ""
+	}
+	return url
 }
 
 // sandboxFix publishes the outcome's Sandbox-fix branch once. A fix that is the

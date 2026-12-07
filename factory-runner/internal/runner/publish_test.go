@@ -43,6 +43,17 @@ type fakeGitHub struct {
 	// commitStatuses records SetCommitStatus; statusPostErr fails it.
 	commitStatuses []runner.CommitStatus
 	statusPostErr  error
+	// merged answers MergedPullRequest, failing with mergedErr.
+	merged    string
+	mergedErr error
+}
+
+func (f *fakeGitHub) MergedPullRequest(
+	context.Context, string, runner.BranchRef,
+) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.merged, f.mergedErr
 }
 
 func (f *fakeGitHub) PullRequestStatus(
