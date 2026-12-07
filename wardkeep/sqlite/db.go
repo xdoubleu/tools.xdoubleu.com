@@ -40,6 +40,7 @@ type Store struct {
 	Linked    services.LinkedPullRequestStore
 	Lingering services.LingeringPullRequestStore
 	Routines  services.RoutineStore
+	Chats     services.ChatStore
 	CI        services.CIAgreementStore
 }
 
@@ -68,6 +69,7 @@ func Open(ctx context.Context, path string) (*Store, error) {
 		Linked:    &linkedPullRequests{db: db},
 		Lingering: &lingeringPullRequests{db: db},
 		Routines:  &routines{db: db},
+		Chats:     &chats{db: db},
 		CI:        &ciAgreements{db: db},
 	}, nil
 }
