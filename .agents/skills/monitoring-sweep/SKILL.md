@@ -29,6 +29,11 @@ worktrees; the outcome file's first line is the summary (step 8).
 1. **Pull every source.** Vendor data and GitHub come through the routes
    wardcase gives the session, not tools-apps; tools-apps keeps only its own
    data and Prometheus metrics.
+   - **`node .agents/skills/monitoring-sweep/gather.mjs`** pulls the sources
+     below in one script and prints a compact JSON digest; what it lists
+     under `unavailable` was not read, never clean. `context-use.mjs` prints
+     the session's context-token use. A routine's outcome ends with a `Routes:`
+     line naming the proxy routes the job had.
    - **`get_grafana_alerts` first** — the only source of rule state
      (Grafana-managed alerts never reach `ALERTS{}`). A rule in
      `Alerting` is the ground truth for "something changed". Rules:

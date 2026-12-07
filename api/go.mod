@@ -40,6 +40,7 @@ require (
 	golang.org/x/text v0.44.0
 	golang.org/x/time v0.16.0
 	google.golang.org/protobuf v1.36.12
+	tools.xdoubleu.com/wardcase v0.0.0 // indirect
 	tools.xdoubleu.com/wardkeep v0.0.0
 )
 
@@ -95,4 +96,5 @@ require (
 
 tool github.com/xdoubleu/diff-coverage
 
+replace tools.xdoubleu.com/wardcase => ../wardcase
 replace tools.xdoubleu.com/wardkeep => ../wardkeep

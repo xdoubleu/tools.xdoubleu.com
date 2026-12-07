@@ -18,13 +18,6 @@ const (
 	// RequiredCheck is the CI check a pull request needs to merge.
 	RequiredCheck = "ci-pass"
 
-	// Pull request and CI states as PullRequestStatus reports them.
-	PullOpen    = "open"
-	PullMerged  = "merged"
-	PullClosed  = "closed"
-	CIPending   = "pending"
-	CISuccess   = "success"
-	CIFailure   = "failure"
 	maxFailures = 8
 	// maxAnnotations is how many annotations of a failed check are read.
 	maxAnnotations = 10
@@ -40,24 +33,6 @@ var (
 	logPrefix     = regexp.MustCompile(`(?m)^(?:\x{FEFF})?\d{4}-\d\d-\d\dT[0-9:.]+Z `)
 	ansiPattern   = regexp.MustCompile(`\x1b\[[0-9;]*[A-Za-z]`)
 )
-
-var pullURLPattern = regexp.MustCompile(`/pull/([0-9]{1,9})/?$`)
-
-// pullNumber is the number in a pull request's address, if it has one.
-func pullNumber(prURL string) (int, bool) {
-	m := pullURLPattern.FindStringSubmatch(prURL)
-	if m == nil {
-		return 0, false
-	}
-	n, err := strconv.Atoi(m[1])
-	return n, err == nil
-}
-
-// PullRef names a pull request.
-type PullRef struct {
-	Owner, Repo string
-	Number      int
-}
 
 // BranchRef names a branch of a repository.
 type BranchRef struct {
@@ -89,30 +64,6 @@ func (c *GitHubClient) MergedPullRequest(
 		}
 	}
 	return "", nil
-}
-
-// CheckFailure is one failed CI check and what GitHub says about it.
-type CheckFailure struct {
-	Name    string
-	Excerpt string
-}
-
-// PullStatus is where a job's pull request stands.
-type PullStatus struct {
-	// State is PullOpen, PullMerged or PullClosed.
-	State string
-	// HeadSHA is the commit the pull request is at.
-	HeadSHA string
-	// CI is CIPending until a check has failed or RequiredCheck has finished,
-	// then CISuccess or CIFailure.
-	CI string
-	// Failed lists the failed checks of a CIFailure.
-	Failed []CheckFailure
-	// Conflict is set when the pull request conflicts with its base. While GitHub
-	// is still computing that, it stays false.
-	Conflict bool
-	// NoChecks is set when the head commit has no check runs at all.
-	NoChecks bool
 }
 
 type checkRun struct {

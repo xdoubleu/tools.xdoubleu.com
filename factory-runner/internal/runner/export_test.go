@@ -30,7 +30,7 @@ func RunForTest(
 	sleep func(context.Context, time.Duration),
 	clk func() time.Time,
 ) error {
-	return run(ctx, hb, token, log, opts, clock{sleep: sleep, now: clk})
+	return run(ctx, hb, token, log, opts, clock{Sleep: sleep, Now: clk})
 }
 
 // NewCaffeinateWith returns a Caffeinate with its process starter replaced.
@@ -64,7 +64,7 @@ func (r *JobRunner) LoopForTest(
 	sleep func(context.Context, time.Duration),
 	now func() time.Time,
 ) error {
-	return r.loop(ctx, clock{sleep: sleep, now: now})
+	return r.loop(ctx, clock{Sleep: sleep, Now: now})
 }
 
 // PullRequestTextForTest is the title and body of a job's pull request.
@@ -84,9 +84,6 @@ func NeutralizeForTest(text string) string { return neutralize(text) }
 
 // ScrubForTest removes a token from text.
 func ScrubForTest(text, token string) string { return scrub(text, token) }
-
-// ChecksFailureForTest exposes checksFailure.
-func ChecksFailureForTest(outcome string) error { return checksFailure(outcome) }
 
 // FlakeProblemForTest runs the sandbox-fix diff check.
 func FlakeProblemForTest(files []string) error {

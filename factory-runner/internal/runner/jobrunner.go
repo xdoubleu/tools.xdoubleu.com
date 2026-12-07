@@ -509,7 +509,7 @@ func (r *JobRunner) Next(ctx context.Context) (bool, error) {
 // revoked, then waits for the running ones. The server holds an empty claim open,
 // so a healthy loop makes one call per hold.
 func (r *JobRunner) Loop(ctx context.Context) error {
-	return r.loop(ctx, clock{sleep: sleepCtx, now: time.Now})
+	return r.loop(ctx, clock{Sleep: sleepCtx, Now: time.Now})
 }
 
 func (r *JobRunner) loop(ctx context.Context, clk clock) error {
@@ -519,7 +519,7 @@ func (r *JobRunner) loop(ctx context.Context, clk clock) error {
 	// A boot-time sweep covers a crash or a self-update restart, which may have
 	// left a job VM and its network behind.
 	r.sweepVMs(ctx)
-	swept := clk.now()
+	swept := clk.Now()
 	var (
 		wg      sync.WaitGroup
 		running = &r.slots
@@ -529,15 +529,15 @@ func (r *JobRunner) loop(ctx context.Context, clk clock) error {
 	)
 	defer wg.Wait()
 	for ctx.Err() == nil {
-		if clk.now().Sub(swept) >= sweepEvery {
-			swept = clk.now()
+		if clk.Now().Sub(swept) >= sweepEvery {
+			swept = clk.Now()
 			r.CleanSessions(ctx)
 			r.CleanJobs(ctx)
 			r.CleanChats(ctx)
 		}
 		limit := r.maxJobs()
-		if (r.Paused != nil && r.Paused()) || r.claimsHeld(clk.now()) {
-			clk.sleep(ctx, minLoop)
+		if (r.Paused != nil && r.Paused()) || r.claimsHeld(clk.Now()) {
+			clk.Sleep(ctx, minLoop)
 			continue
 		}
 		if int(running.Load()) >= limit {
@@ -548,7 +548,7 @@ func (r *JobRunner) loop(ctx context.Context, clk clock) error {
 			}
 			continue
 		}
-		started := clk.now()
+		started := clk.Now()
 		job, err := r.claimJob(ctx, limit)
 		switch {
 		case err == nil:
@@ -556,8 +556,8 @@ func (r *JobRunner) loop(ctx context.Context, clk clock) error {
 			if job != nil {
 				running.Add(1)
 				wg.Go(func() { r.runClaimed(ctx, job, running, freed) })
-			} else if wait := minLoop - clk.now().Sub(started); wait > 0 {
-				clk.sleep(ctx, wait)
+			} else if wait := minLoop - clk.Now().Sub(started); wait > 0 {
+				clk.Sleep(ctx, wait)
 			}
 		case ctx.Err() != nil:
 			return nil
@@ -565,7 +565,7 @@ func (r *JobRunner) loop(ctx context.Context, clk clock) error {
 			return ErrRevoked
 		default:
 			r.Log.Warn("claiming a job failed", "error", err, "retry_in", backoff)
-			clk.sleep(ctx, backoff)
+			clk.Sleep(ctx, backoff)
 			backoff = min(backoff*backoffFactor, maxBackoff)
 		}
 	}
@@ -841,9 +841,30 @@ func (r *JobRunner) execute(ctx context.Context, job *ClaimedJob) result {
 			"The board tools (factory_*) were unavailable: the job had no board account.\n\n" +
 				res.outcome)
 	}
+	if job.Routine != "" {
+		res.outcome = strings.TrimSpace(res.outcome + "\n\n" + routesLine(job, launch))
+	}
 	// What the agent said last is what you most want to read.
 	r.flush(ctx, job.ID, events)
 	return res
+}
+
+// routesLine records the proxy routes a routine's job had, so a gap reads from the
+// outcome: the board (with its observability tools), each device MCP server and each
+// credential route.
+func routesLine(job *ClaimedJob, l launch) string {
+	routes := []string{}
+	if job.HasBoard() {
+		routes = append(routes, "mcp")
+	}
+	for _, s := range l.mcp {
+		routes = append(routes, "mcp-"+s.Name)
+	}
+	for _, name := range strings.Fields(l.env[CredentialsEnv]) {
+		routes = append(routes, "cred-"+name)
+	}
+	slices.Sort(routes)
+	return "Routes: " + strings.Join(routes, ", ")
 }
 
 // noOutcomeBlock is the report for a job that ended before the agent said
