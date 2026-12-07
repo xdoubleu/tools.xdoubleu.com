@@ -596,6 +596,11 @@ func TestAJobSlicesItsTaskWithInheritedLabelsAndDependencies(t *testing.T) {
 	require.True(t, ok)
 	assert.ElementsMatch(t, []any{"epic:big", "web"}, firstTask["labels"])
 
+	// A slice filed without a status still starts in Ready, never Backlog.
+	unset, err := slice("slice unset", "", str(t, first, "task", "id"))
+	require.NoError(t, err)
+	assert.Equal(t, "TASK_STATUS_READY", str(t, unset, "task", "status"))
+
 	// A later Ready slice needs its dependency.
 	_, err = slice("slice two", "ready")
 	require.Error(t, err)

@@ -2,6 +2,7 @@ package factory_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -192,4 +193,22 @@ func TestAResumeWaitsWhilePickupIsPaused(t *testing.T) {
 	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, env.status(t, id))
 	require.NotNil(t, env.claim(t))
 	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS, env.status(t, id))
+}
+
+func TestAWaitingTaskIsFlaggedOnceWhileItsBlockerSitsInBacklog(t *testing.T) {
+	env, _ := parkEnv(t)
+	dep := env.newTask(t, "dependency "+uuid.NewString())
+	id := env.waitingJob(t, dep.Id, true)
+
+	for range 2 {
+		require.NoError(t, env.app.ResumeParkedNow(context.Background()))
+	}
+	n := 0
+	for _, c := range env.task(t, id).Comments {
+		if strings.Contains(c.Body, "Stalled: ") &&
+			strings.Contains(c.Body, "is in backlog") {
+			n++
+		}
+	}
+	assert.Equal(t, 1, n)
 }

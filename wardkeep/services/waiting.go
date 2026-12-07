@@ -148,6 +148,9 @@ func (s *JobService) settleWait(ctx context.Context, t *models.Task) (bool, erro
 			"Dropped "+strings.Join(dropped, ", ")+" without shipping it, so this "+
 				"task no longer waits on it. Moved to Backlog.", models.StatusBacklog)
 	}
+	if flagErr := s.flagStalledBlockers(ctx, t, blockers); flagErr != nil {
+		return false, flagErr
+	}
 	if t.Wait.Kind == models.WaitDeploy {
 		s.FillDeploy(ctx, blockers)
 	}
@@ -178,6 +181,45 @@ func (s *JobService) settleWait(ctx context.Context, t *models.Task) (bool, erro
 	return true, s.finishTask(ctx, t.ID, systemAuthor,
 		"Everything this task waited on is "+what+": moved to Ready.",
 		models.StatusReady)
+}
+
+// stalledMarker starts the comment that flags a wait nothing will end.
+const stalledMarker = "Stalled: "
+
+// flagStalledBlockers comments on a waiting task, once per blocker, when a task it
+// waits on is in Backlog or Needs you: nothing runs those, so the wait never ends.
+func (s *JobService) flagStalledBlockers(
+	ctx context.Context,
+	t *models.Task,
+	blockers []models.Task,
+) error {
+	var comments []models.Comment
+	loaded := false
+	for i := range blockers {
+		b := &blockers[i]
+		if b.Status != models.StatusBacklog && b.Status != models.StatusNeedsYou {
+			continue
+		}
+		if !loaded {
+			var err error
+			if comments, err = s.tasks.Comments(ctx, t.ID); err != nil {
+				return err
+			}
+			loaded = true
+		}
+		body := stalledMarker + models.TaskRef(b.Number) + " is in " +
+			string(b.Status) + ", where nothing runs it, so this task keeps waiting. " +
+			"Move it to Ready."
+		if slices.ContainsFunc(comments, func(c models.Comment) bool {
+			return c.Author == systemAuthor && c.Body == body
+		}) {
+			continue
+		}
+		if _, err := s.tasks.AddComment(ctx, t.ID, systemAuthor, body); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // droppedBlockers names the awaited tasks that are gone or Done with nothing
