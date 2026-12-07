@@ -29,7 +29,7 @@ func (s *JobService) syncLingering(
 		if !o.pull.SameRepo {
 			continue
 		}
-		status, err := s.github.PullRequest(ctx, o.repo.Owner, o.repo.Name, o.pull.Number)
+		status, err := s.github.Get().PullRequest(ctx, o.repo.Owner, o.repo.Name, o.pull.Number)
 		if err != nil {
 			failures = append(failures, fmt.Errorf("pull request %s: %w", o.pull.URL, err))
 			delete(rows, o.repo.ID)
@@ -94,11 +94,11 @@ func (s *JobService) tryMerge(
 	number int,
 	status PullRequestStatus,
 ) (bool, string, error) {
-	if s.github == nil || status.RequiredCI != "passing" || status.Mergeable != "" ||
+	if s.github.Get() == nil || status.RequiredCI != "passing" || status.Mergeable != "" ||
 		status.HeadSHA == "" {
 		return false, "", nil
 	}
-	err := s.github.MergePullRequest(ctx, repo.Owner, repo.Name, number, status.HeadSHA)
+	err := s.github.Get().MergePullRequest(ctx, repo.Owner, repo.Name, number, status.HeadSHA)
 	var refused *MergeRefusedError
 	switch {
 	case err == nil:

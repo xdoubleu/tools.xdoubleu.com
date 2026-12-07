@@ -33,5 +33,5 @@ func StartJobs(
 	exec runner.Execer,
 	logger *slog.Logger,
 ) (func(), error) {
-	return startJobs(ctx, svc, cfg, dataDir, secrets, exec, logger)
+	return startJobs(ctx, svc, cfg, dataDir, secrets, exec, logger, nil)
 }

@@ -24,6 +24,8 @@ const (
 	deployConcurrency = 8
 	// devRelease is what a build without a deploy reports as its release.
 	devRelease = "dev"
+	// LocalRelease is what the local app reports; it is never deployed.
+	LocalRelease = "local"
 )
 
 // Why a merged task's deploy state is unknown, shown on the board.
@@ -131,9 +133,9 @@ func unknownReason(s *JobService, t *models.Task, now time.Time) string {
 		return ReasonNoMergeCommit
 	case t.MergeSHA == "":
 		return reasonSilent
-	case s.github == nil:
+	case s.github.Get() == nil:
 		return ReasonNoGitHub
-	case s.release == "" || s.release == devRelease:
+	case s.release == "" || s.release == devRelease || s.release == LocalRelease:
 		return ReasonNoRelease
 	}
 	return ""
@@ -149,7 +151,7 @@ func (s *JobService) deployState(
 	if a, ok := s.deploys.get(key, now); ok {
 		return a
 	}
-	live, err := s.github.Deployed(ctx, repo.Owner, repo.Name, sha, s.release)
+	live, err := s.github.Get().Deployed(ctx, repo.Owner, repo.Name, sha, s.release)
 	a := deployAnswer{state: models.DeployPending, reason: "", at: now}
 	switch {
 	case err != nil:

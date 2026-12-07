@@ -1,4 +1,4 @@
-package http
+package webhook
 
 import (
 	"crypto/hmac"
@@ -17,9 +17,9 @@ import (
 // body.
 const webhookMaxBody = 1 << 20
 
-// Webhook serves POST /factory/github-webhook, which the factory GitHub App
+// Receiver serves POST /factory/github-webhook, which the factory GitHub App
 // calls when a pull request changes.
-type Webhook struct {
+type Receiver struct {
 	Jobs   *services.JobService
 	Logger *slog.Logger
 	// Secret signs the deliveries; empty answers 503.
@@ -58,7 +58,7 @@ type pullRequestEvent struct {
 
 // Handle handles pull request, workflow run and status events. The signature is
 // the only authentication; other events are acknowledged and ignored.
-func (a *Webhook) Handle(w http.ResponseWriter, r *http.Request) {
+func (a *Receiver) Handle(w http.ResponseWriter, r *http.Request) {
 	if a.Secret == "" {
 		http.Error(w, "not configured", http.StatusServiceUnavailable)
 		return
@@ -108,7 +108,7 @@ type statusEvent struct {
 
 // statusWebhook records the local-ci verdict of a commit; other statuses and
 // pending ones are ignored.
-func (a *Webhook) statusWebhook(
+func (a *Receiver) statusWebhook(
 	w http.ResponseWriter,
 	r *http.Request,
 	body []byte,
@@ -155,7 +155,7 @@ type workflowRunEvent struct {
 }
 
 // workflowRunWebhook queues red-pr-repair when a CI run fails.
-func (a *Webhook) workflowRunWebhook(
+func (a *Receiver) workflowRunWebhook(
 	w http.ResponseWriter,
 	r *http.Request,
 	body []byte,
@@ -198,7 +198,7 @@ func (a *Webhook) workflowRunWebhook(
 // pullRequestWebhook links the tasks a pull request names and moves them: In
 // review while it is open, Testing once it merges; a close without a merge only
 // leaves a comment.
-func (a *Webhook) pullRequestWebhook(
+func (a *Receiver) pullRequestWebhook(
 	w http.ResponseWriter,
 	r *http.Request,
 	body []byte,

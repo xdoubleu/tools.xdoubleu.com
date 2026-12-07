@@ -18,7 +18,7 @@ import (
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/internal/kit/testhelper"
 	"tools.xdoubleu.com/internal/platform/factory"
-	"tools.xdoubleu.com/internal/platform/githubapp"
+	"tools.xdoubleu.com/wardkeep/githubapp"
 )
 
 const webhookSecret = "hook-secret"

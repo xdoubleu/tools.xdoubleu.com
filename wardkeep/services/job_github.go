@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -141,6 +142,33 @@ type GitHub interface {
 	PullRequestSource
 }
 
+// GitHubRef holds the GitHub App client, which the local app may set or clear
+// while it runs. The zero value and a nil *GitHubRef hold nothing.
+type GitHubRef struct {
+	mu sync.RWMutex
+	gh GitHub
+}
+
+// NewGitHubRef holds gh, which may be nil.
+func NewGitHubRef(gh GitHub) *GitHubRef { return &GitHubRef{mu: sync.RWMutex{}, gh: gh} }
+
+// Get is the client, or nil when there is none.
+func (r *GitHubRef) Get() GitHub {
+	if r == nil {
+		return nil
+	}
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.gh
+}
+
+// Set replaces the client; nil turns GitHub off.
+func (r *GitHubRef) Set(gh GitHub) {
+	r.mu.Lock()
+	r.gh = gh
+	r.mu.Unlock()
+}
+
 // ErrGitHubFailed is any failure to get a token from GitHub other than the App
 // not being installed: worth retrying, and with none of GitHub's text.
 var ErrGitHubFailed = errors.New("could not get a token from GitHub")
@@ -170,14 +198,14 @@ func (s *JobService) PushToken(
 	ctx context.Context,
 	runnerID, jobID uuid.UUID,
 ) (Token, error) {
-	if s.github == nil {
+	if s.github.Get() == nil {
 		return Token{}, ErrPushNotConfigured
 	}
 	repo, err := s.RunningRepo(ctx, runnerID, jobID)
 	if err != nil {
 		return Token{}, err
 	}
-	token, err := s.github.InstallationToken(ctx, repo.Owner, repo.Name)
+	token, err := s.github.Get().InstallationToken(ctx, repo.Owner, repo.Name)
 	if errors.Is(err, ErrNotInstalled) {
 		return Token{}, err
 	}
@@ -242,7 +270,7 @@ func notCoveredReason(access RepoAccess, repo *models.Repo) string {
 
 // requireCovered refuses to queue a job the App could not publish.
 func (s *JobService) requireCovered(ctx context.Context, repo *models.Repo) error {
-	if reason := notCoveredReason(repoAccess(ctx, s.github, repo), repo); reason != "" {
+	if reason := notCoveredReason(repoAccess(ctx, s.github.Get(), repo), repo); reason != "" {
 		return conflict("not run: " + reason)
 	}
 	return nil

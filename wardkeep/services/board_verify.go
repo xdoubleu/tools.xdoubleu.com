@@ -91,7 +91,7 @@ func (s *JobService) deployLive(
 	ctx context.Context,
 	t *models.Task,
 ) (bool, bool) {
-	if t.MergeSHA == "" || s.github == nil || s.release == "" ||
+	if t.MergeSHA == "" || s.github.Get() == nil || s.release == "" ||
 		s.release == devRelease {
 		return false, false
 	}

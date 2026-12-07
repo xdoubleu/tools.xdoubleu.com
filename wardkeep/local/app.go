@@ -16,10 +16,10 @@ import (
 )
 
 // release is what the board reports as its version.
-const release = "local"
+const release = services.LocalRelease
 
-// NewServices is the board rules over the SQLite store. The local app has no
-// GitHub App, Slack or agent accounts yet, so those ports are unset.
+// NewServices is the board rules over the SQLite store. Slack and agent accounts
+// are unset; the GitHub App is set from Settings (GitHubSettings).
 func NewServices(store *sqlite.Store) *services.Services {
 	return services.New(services.Stores{
 		Tasks:     store.Tasks,
@@ -64,13 +64,22 @@ func Run(
 	logger := slog.New(slog.NewTextHandler(out, nil))
 	_, _ = fmt.Fprintf(out, "Wardkeep is at http://%s\n", ln.Addr())
 	svc := NewServices(store)
+	keys := NewKeychain()
+	gh, err := NewGitHubSettings(svc, keys)
+	if err != nil {
+		logger.Error("the GitHub App is off", "error", err)
+	}
+	pollCtx, stopPolling := context.WithCancel(ctx)
+	polled := make(chan struct{})
+	go func() { defer close(polled); PollPullRequests(pollCtx, svc, logger) }()
+	defer func() { stopPolling(); <-polled }()
 	jobs, err := startJobs(
-		ctx, svc, cfg, filepath.Dir(dbPath), NewKeychain(), vm.OSExecer{BinDirs: nil}, logger)
+		ctx, svc, cfg, filepath.Dir(dbPath), keys, vm.OSExecer{BinDirs: nil}, logger, gh)
 	if err != nil {
 		return err
 	}
 	defer jobs()
-	return Serve(ctx, ln, Handler(svc, ui, logger))
+	return Serve(ctx, ln, HandlerWith(svc, ui, logger, gh))
 }
 
 // startJobs pairs the app's own runner and starts its claim loop when the config's
@@ -83,6 +92,7 @@ func startJobs(
 	secrets Secrets,
 	exec runner.Execer,
 	logger *slog.Logger,
+	gh *GitHubSettings,
 ) (func(), error) {
 	if mode(cfg) == runner.ModeOff {
 		return func() {}, nil
@@ -92,7 +102,7 @@ func startJobs(
 		return nil, fmt.Errorf("pair the runner: %w", err)
 	}
 	jobs, err := NewJobRunner(
-		svc, cfg, token, dataDir, secrets, exec, logger)
+		svc, cfg, token, dataDir, secrets, exec, logger, gh)
 	if err != nil || jobs == nil {
 		return func() {}, err
 	}

@@ -24,7 +24,7 @@ const pollBatch = 50
 // to Needs you. It does nothing without a GitHub App. One failing pull request
 // doesn't stop the others; the errors come back together.
 func (s *JobService) PollPullRequests(ctx context.Context) (int, error) {
-	if s.github == nil {
+	if s.github.Get() == nil {
 		return 0, nil
 	}
 	jobs, err := s.jobs.WithOpenPullRequest(ctx, pollBatch)
@@ -74,7 +74,7 @@ func (s *JobService) mergedLinked(ctx context.Context) (int, error) {
 	var refs []string
 	for i := range repos {
 		listed, listErr := skipNotInstalled(
-			s.github.MergedPullRequests(ctx, repos[i].Owner, repos[i].Name),
+			s.github.Get().MergedPullRequests(ctx, repos[i].Owner, repos[i].Name),
 		)
 		if listErr != nil {
 			failures = append(failures, fmt.Errorf("repo %s: %w", repos[i].Name, listErr))
@@ -490,7 +490,7 @@ func (s *JobService) pollPullRequest(ctx context.Context, job *models.Job) error
 	// A pull request can't be deleted, only closed, so "not found" means the App can
 	// no longer see it (a rename, a transfer, changed access): that is a failure to
 	// look into, never a reason to call the pull request closed.
-	status, err := s.github.PullRequest(ctx, repo.Owner, repo.Name, number)
+	status, err := s.github.Get().PullRequest(ctx, repo.Owner, repo.Name, number)
 	if err != nil {
 		return err
 	}
@@ -709,7 +709,7 @@ func (s *JobService) listOpenPulls(
 	var failures []error
 	listed := map[uuid.UUID]models.Repo{}
 	for i := range repos {
-		pulls, err := s.github.OpenPullRequests(ctx, repos[i].Owner, repos[i].Name)
+		pulls, err := s.github.Get().OpenPullRequests(ctx, repos[i].Owner, repos[i].Name)
 		if errors.Is(err, ErrNotInstalled) {
 			continue
 		}
@@ -746,7 +746,7 @@ func (s *JobService) readOpenPull(
 	if len(tasks) == 0 {
 		return nil, nil, nil
 	}
-	status, err := s.github.PullRequest(ctx, o.repo.Owner, o.repo.Name, o.pull.Number)
+	status, err := s.github.Get().PullRequest(ctx, o.repo.Owner, o.repo.Name, o.pull.Number)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -825,7 +825,7 @@ func (s *JobService) refreshStale(
 		if !ok {
 			continue
 		}
-		status, readErr := s.github.PullRequest(ctx, repo.Owner, repo.Name, number)
+		status, readErr := s.github.Get().PullRequest(ctx, repo.Owner, repo.Name, number)
 		if readErr != nil {
 			failures = append(failures, fmt.Errorf("pull request %s: %w", p.URL, readErr))
 			continue

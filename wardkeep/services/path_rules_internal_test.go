@@ -51,7 +51,7 @@ func TestAfterMergeStatusADRGoesToTesting(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := new(JobService)
-			s.github = filesGitHub{GitHub: nil, files: tt.files}
+			s.github = NewGitHubRef(filesGitHub{GitHub: nil, files: tt.files})
 			task := new(models.Task)
 			task.Labels = tt.labels
 			got, note := s.afterMergeStatus(t.Context(), task, pr)

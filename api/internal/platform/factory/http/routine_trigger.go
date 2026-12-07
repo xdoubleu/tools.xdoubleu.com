@@ -98,6 +98,9 @@ func (b triggerBody) alerts() []services.Alert {
 	return out
 }
 
+// webhookMaxBody caps a delivery.
+const webhookMaxBody = 1 << 20
+
 // Handle queues the routine of each firing alert. The signature is the only
 // authentication.
 func (t *RoutineTrigger) Handle(w http.ResponseWriter, r *http.Request) {

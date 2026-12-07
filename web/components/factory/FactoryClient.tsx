@@ -37,6 +37,7 @@ import {
   useFactoryTasks
 } from '@/hooks/useFactory'
 import { TaskStatus, WaitKind, type Task } from '@/lib/gen/factory/v1/factory_pb'
+import LocalGitHubApp from '@/components/factory/LocalGitHubApp'
 import TaskCard from '@/components/factory/TaskCard'
 import TaskDetail from '@/components/factory/TaskDetail'
 import TaskDialog from '@/components/factory/TaskDialog'
@@ -84,6 +85,7 @@ export default function FactoryClient({ showSections = true }: { showSections?: 
   // A link such as /factory?task=<id> (from a Slack message) opens that task.
   const [openId, setOpenId] = useState<string | null>(searchParams.get('task'))
   const [creating, setCreating] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const { setPickupPaused, move } = useFactoryActions()
   const [pickupError, setPickupError] = useState('')
   const [moveError, setMoveError] = useState('')
@@ -239,7 +241,16 @@ export default function FactoryClient({ showSections = true }: { showSections?: 
     <PageContainer size="wide" className="flex h-dvh flex-col lg:h-[calc(100dvh-9rem)]">
       <PageHeader
         title="Factory"
-        actions={<Button onClick={() => setCreating(true)}>New task</Button>}
+        actions={
+          <>
+            {!showSections && (
+              <Button variant="ghost" onClick={() => setSettingsOpen(true)}>
+                Settings
+              </Button>
+            )}
+            <Button onClick={() => setCreating(true)}>New task</Button>
+          </>
+        }
       />
       {showSections && <AppSections app="factory" />}
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
@@ -505,6 +516,7 @@ export default function FactoryClient({ showSections = true }: { showSections?: 
           onClose={() => setWaitingTask(null)}
         />
       )}
+      {settingsOpen && <LocalGitHubApp onClose={() => setSettingsOpen(false)} />}
       {openId && <TaskDetail id={openId} onClose={() => setOpenId(null)} />}
       {creating && (
         <TaskDialog

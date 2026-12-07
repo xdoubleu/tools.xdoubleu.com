@@ -45,7 +45,7 @@ func selfCheckedRule(file string) string {
 		path.Base(file) == "flake.nix" || path.Base(file) == "flake.lock":
 		return "CI/build"
 	case hasAnyPrefix(file, "factory-runner/", "api/internal/platform/factory/",
-		"api/internal/platform/githubapp/"):
+		"wardkeep/githubapp/"):
 		return "factory"
 	case hasAnyPrefix(file, "diff-coverage/"):
 		return "CI/build"
@@ -136,13 +136,13 @@ func (s *JobService) changedFiles(ctx context.Context, prURL string) ([]string, 
 	if err != nil {
 		return nil, err
 	}
-	return s.github.PullRequestFiles(ctx, m[1], m[2], number)
+	return s.github.Get().PullRequestFiles(ctx, m[1], m[2], number)
 }
 
 // mergedFiles are the changed files of a merged pull request, or nil when they
 // can't be read: the task then goes to Testing.
 func (s *JobService) mergedFiles(ctx context.Context, prURL string) []string {
-	if s.github == nil || prURL == "" {
+	if s.github.Get() == nil || prURL == "" {
 		return nil
 	}
 	files, err := s.changedFiles(ctx, prURL)
@@ -157,7 +157,7 @@ func (s *JobService) mergedFiles(ctx context.Context, prURL string) []string {
 // a task moved back to Testing stays there. A failed read leaves the task and
 // repeats the whole pass on the next poll.
 func (s *JobService) BackfillPathRules(ctx context.Context) (int, error) {
-	if s.github == nil {
+	if s.github.Get() == nil {
 		return 0, nil
 	}
 	if done, err := s.settings.PathRulesBackfilled(ctx); err != nil || done {

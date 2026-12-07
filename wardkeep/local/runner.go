@@ -124,6 +124,7 @@ func NewJobRunner(
 	secrets Secrets,
 	exec runner.Execer,
 	log *slog.Logger,
+	gh *GitHubSettings,
 ) (*runner.JobRunner, error) {
 	if mode(cfg) == runner.ModeOff {
 		return nil, nil //nolint:nilnil // no runner is a valid answer
@@ -149,7 +150,7 @@ func NewJobRunner(
 		CPUs: "", Memory: "", TempDir: "",
 	}
 	return &runner.JobRunner{
-		API:     NewJobAPI(svc, 0).WithPush(GHLogin{Exec: exec}),
+		API:     NewJobAPI(svc, 0).WithPush(pushFor(gh, exec)),
 		Token:   token,
 		Allowed: func() ([]string, error) { return nil, nil },
 		Git: &runner.Git{
@@ -200,4 +201,13 @@ func NewJobRunner(
 		Secrets: []string{token},
 		Log:     log,
 	}, nil
+}
+
+// pushFor pushes with the GitHub App when one is configured, else the host's login.
+func pushFor(gh *GitHubSettings, exec runner.Execer) PushCredentials {
+	login := GHLogin{Exec: exec}
+	if gh == nil {
+		return login
+	}
+	return AppOrLogin{App: gh, Login: login}
 }
