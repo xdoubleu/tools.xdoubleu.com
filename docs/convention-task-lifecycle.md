@@ -49,6 +49,8 @@ earlier one, so field numbers and generated stubs are never claimed twice.
    task's branch.
 2. **Fresh branch/worktree per task** — never reuse one, even from earlier in
    the same session.
+   A task with a `Depends on` line: merge `origin/main` before the first edit,
+   so a dependency that landed meanwhile is already in the branch.
 3. **A board task with a real scope before the first edit.** A title is
    not a scope: if the body is empty, find out what's wanted first. Record
    the plan in the task (its body, or a `## Plan` comment: agents can't edit a
