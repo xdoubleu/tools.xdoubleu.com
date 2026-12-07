@@ -25,6 +25,17 @@
   <button>Add</button>
 </form>
 
+<h2>Routines</h2>
+<p>Enabling a routine lets it run unattended on its schedule. Runs missed while the Mac slept become one.</p>
+<ul id="routines"></ul>
+<form id="addRoutine">
+  <input name="name" placeholder="name" required>
+  <select name="repo" id="repos" required></select>
+  <input name="interval" type="number" min="0" value="1440" size="6"> minutes
+  <label><input type="checkbox" name="enabled"> enabled</label>
+  <button>Save</button>
+</form>
+
 <script>
 const err = document.getElementById("err");
 async function call(method, path, body) {
@@ -42,7 +53,40 @@ function button(label, fn) {
   b.onclick = () => fn().then(load, () => {});
   return b;
 }
+async function loadRoutines() {
+  const res = await fetch("/local/routines");
+  const data = await res.json();
+  if (!res.ok) { err.textContent = data.error; return; }
+  const save = (r, over) => call2("PUT", "/local/routines/" + r.name,
+    { repoId: r.repoId, enabled: r.enabled, intervalMinutes: r.intervalMinutes, ...over });
+  document.getElementById("repos").replaceChildren(...data.repos.map((r) =>
+    Object.assign(document.createElement("option"), { value: r.id, textContent: r.name })));
+  document.getElementById("routines").replaceChildren(...data.routines.map((r) => {
+    const last = r.lastJob ? `${r.lastJob.status} ${r.lastJob.createdAt}` : "never run";
+    const li = el("li", `${r.name} on ${r.repo}, every ${r.intervalMinutes} min — ${r.enabled ? "enabled" : "disabled"}, ${last} `);
+    li.append(button(r.enabled ? "Disable" : "Enable", () => save(r, { enabled: !r.enabled })));
+    li.append(button("Run now", () => call2("POST", `/local/routines/${r.name}/run`)));
+    li.append(button("Stop", () => call2("POST", `/local/routines/${r.name}/stop`)));
+    li.append(button("Delete", () => call2("DELETE", "/local/routines/" + r.name)));
+    return li;
+  }));
+}
+async function call2(method, path, body) {
+  err.textContent = "";
+  const res = await fetch(path, { method, body: body && JSON.stringify(body) });
+  const data = await res.json();
+  if (!res.ok) { err.textContent = data.error; throw new Error(data.error); }
+  return data;
+}
+document.getElementById("addRoutine").onsubmit = (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  call2("PUT", "/local/routines/" + f.get("name"), {
+    repoId: f.get("repo"), enabled: f.has("enabled"), intervalMinutes: Number(f.get("interval")),
+  }).then(() => { e.target.reset(); return load(); }, () => {});
+};
 async function load() {
+  loadRoutines();
   const st = await call("GET", "");
   const secrets = document.getElementById("secrets");
   secrets.replaceChildren(...st.secrets.map((s) => {

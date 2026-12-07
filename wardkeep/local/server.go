@@ -99,6 +99,7 @@ func HandlerWithGitHub(
 	if settings != nil {
 		settings.register(mux)
 	}
+	routinesAPI{svc: svc}.register(mux)
 	mux.HandleFunc("GET /env.js", serveEnv)
 	mux.Handle("GET /", spa(ui))
 	if gh == nil {
