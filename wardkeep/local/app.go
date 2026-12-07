@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"os"
+	"os/exec"
 	"path/filepath"
 
 	"tools.xdoubleu.com/wardcase/vm"
@@ -65,6 +66,7 @@ func Run(
 	_, _ = fmt.Fprintf(out, "Wardkeep is at http://%s\n", ln.Addr())
 	svc := NewServices(store)
 	keys := NewKeychain()
+	settings := NewSettings(cfg, configPath, keys, openBrowser)
 	gh, err := NewGitHubSettings(svc, keys)
 	if err != nil {
 		logger.Error("the GitHub App is off", "error", err)
@@ -73,13 +75,18 @@ func Run(
 	polled := make(chan struct{})
 	go func() { defer close(polled); PollPullRequests(pollCtx, svc, logger) }()
 	defer func() { stopPolling(); <-polled }()
-	jobs, err := startJobs(
-		ctx, svc, cfg, filepath.Dir(dbPath), keys, vm.OSExecer{BinDirs: nil}, logger, gh)
+	jobs, err := startJobs(ctx, svc, cfg, settings, filepath.Dir(dbPath), keys,
+		vm.OSExecer{BinDirs: nil}, logger, gh)
 	if err != nil {
 		return err
 	}
 	defer jobs()
-	return Serve(ctx, ln, HandlerWith(svc, ui, logger, gh))
+	return Serve(ctx, ln, HandlerWithGitHub(svc, ui, logger, settings, gh))
+}
+
+// openBrowser shows url in the default browser with macOS's `open`.
+func openBrowser(url string) error {
+	return exec.CommandContext(context.Background(), "open", url).Run()
 }
 
 // startJobs pairs the app's own runner and starts its claim loop when the config's
@@ -88,6 +95,7 @@ func startJobs(
 	ctx context.Context,
 	svc *services.Services,
 	cfg Config,
+	settings *Settings,
 	dataDir string,
 	secrets Secrets,
 	exec runner.Execer,
@@ -102,7 +110,7 @@ func startJobs(
 		return nil, fmt.Errorf("pair the runner: %w", err)
 	}
 	jobs, err := NewJobRunner(
-		svc, cfg, token, dataDir, secrets, exec, logger, gh)
+		svc, cfg, settings, token, dataDir, secrets, exec, logger, gh)
 	if err != nil || jobs == nil {
 		return func() {}, err
 	}

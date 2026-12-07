@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -667,6 +669,11 @@ func (r *TasksRepository) vet(
 	reason string,
 ) (bool, error) {
 	if reason != "" {
+		if x.blocked != skipPrefix+reason {
+			if err := r.noteStuckDependencies(ctx, x.c); err != nil {
+				return true, err
+			}
+		}
 		return true, r.setPickupBlock(ctx, x.c.TaskID, skipPrefix+reason)
 	}
 	noRunner, err := r.noRunnerReason(ctx, x.c.TaskID, x.repo, x.blocked)
@@ -694,4 +701,45 @@ func (r *TasksRepository) noRunnerReason(
 		return "", err
 	}
 	return reason, r.setPickupBlock(ctx, id, reason)
+}
+
+// noteStuckDependencies comments on a Ready task naming each task it depends on
+// that sits in Backlog or Needs you, where nothing runs it, so the block is seen.
+func (r *TasksRepository) noteStuckDependencies(
+	ctx context.Context,
+	c models.PickupCandidate,
+) error {
+	deps, _, _ := pickupRefs(c.Body)
+	if len(deps) == 0 {
+		return nil
+	}
+	rows, err := r.db.Query(ctx, `
+		SELECT number, status FROM factory.tasks
+		WHERE number = ANY($1) AND status IN ('backlog', 'needs_you')
+			AND merge_sha = ''
+		ORDER BY number`, deps)
+	if err != nil {
+		return postgres.PgxErrorToHTTPError(err)
+	}
+	var stuck []string
+	for rows.Next() {
+		var n int64
+		var status string
+		if err = rows.Scan(&n, &status); err != nil {
+			rows.Close()
+			return postgres.PgxErrorToHTTPError(err)
+		}
+		stuck = append(stuck, fmt.Sprintf("T-%d (%s)", n, status))
+	}
+	rows.Close()
+	if err = rows.Err(); err != nil {
+		return postgres.PgxErrorToHTTPError(err)
+	}
+	if len(stuck) == 0 {
+		return nil
+	}
+	_, err = r.AddComment(ctx, c.TaskID, pickupAuthor, "Not picked up: it depends on "+
+		strings.Join(stuck, ", ")+", where nothing runs it. Move it to Ready, or "+
+		"drop the dependency.")
+	return err
 }

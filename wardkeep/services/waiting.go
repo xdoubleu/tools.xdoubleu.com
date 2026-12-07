@@ -41,9 +41,6 @@ func (s *JobService) resumeWaiting(ctx context.Context, t *models.Task) error {
 		return err
 	}
 	taskID := t.ID
-	if done, splitErr := s.resolveSplit(ctx, t); done || splitErr != nil {
-		return splitErr
-	}
 	// Jobs are newest first: resume the newest session there is.
 	i := slices.IndexFunc(jobs, func(j models.Job) bool { return j.SessionID != "" })
 	if i < 0 {
@@ -95,7 +92,7 @@ func (s *JobService) resolveSplit(ctx context.Context, t *models.Task) (bool, er
 		refs = append(refs, "T-"+strconv.FormatInt(sl.Number, 10))
 	}
 	return true, s.finishTask(ctx, t.ID, systemAuthor,
-		"Split into "+strings.Join(refs, ", ")+", all merged; nothing is left here.",
+		"Split into "+strings.Join(refs, ", ")+", all done; nothing is left here.",
 		models.StatusDone)
 }
 
@@ -133,20 +130,40 @@ func (s *JobService) resumeWaitingColumn(ctx context.Context) (int, error) {
 	return n, errors.Join(errs...)
 }
 
+// settleDropped requeues or backlogs a waiting task whose awaited task was closed
+// without shipping, reporting whether it moved.
+func (s *JobService) settleDropped(
+	ctx context.Context,
+	t *models.Task,
+	blockers []models.Task,
+) (bool, error) {
+	nums := t.Wait.TaskNumbers
+	dropped := droppedBlockers(nums, blockers)
+	if len(dropped) == 0 {
+		return false, nil
+	}
+	if requeued, rqErr := s.requeueAlreadyFixed(ctx, t, nums, blockers); requeued ||
+		rqErr != nil {
+		return requeued, rqErr
+	}
+	return true, s.finishTask(ctx, t.ID, systemAuthor,
+		"Dropped "+strings.Join(dropped, ", ")+" without shipping it, so this "+
+			"task no longer waits on it. Moved to Backlog.", models.StatusBacklog)
+}
+
 func (s *JobService) settleWait(ctx context.Context, t *models.Task) (bool, error) {
 	nums := t.Wait.TaskNumbers
 	blockers, err := s.tasks.ByKeys(ctx, nil, nums)
 	if err != nil {
 		return false, err
 	}
-	if dropped := droppedBlockers(nums, blockers); len(dropped) > 0 {
-		if requeued, rqErr := s.requeueAlreadyFixed(ctx, t, nums, blockers); requeued ||
-			rqErr != nil {
-			return requeued, rqErr
+	if t.Wait.Kind == models.WaitTasks && allResolved(blockers, nums) {
+		if done, splitErr := s.resolveSplit(ctx, t); done || splitErr != nil {
+			return done, splitErr
 		}
-		return true, s.finishTask(ctx, t.ID, systemAuthor,
-			"Dropped "+strings.Join(dropped, ", ")+" without shipping it, so this "+
-				"task no longer waits on it. Moved to Backlog.", models.StatusBacklog)
+	}
+	if handled, dropErr := s.settleDropped(ctx, t, blockers); handled || dropErr != nil {
+		return handled, dropErr
 	}
 	if flagErr := s.flagStalledBlockers(ctx, t, blockers); flagErr != nil {
 		return false, flagErr
@@ -181,6 +198,22 @@ func (s *JobService) settleWait(ctx context.Context, t *models.Task) (bool, erro
 	return true, s.finishTask(ctx, t.ID, systemAuthor,
 		"Everything this task waited on is "+what+": moved to Ready.",
 		models.StatusReady)
+}
+
+// allResolved reports whether every awaited task is Done, Testing or merged; a
+// slice closed as superseded counts, though nothing merged for it.
+func allResolved(blockers []models.Task, nums []int64) bool {
+	if len(blockers) != len(nums) {
+		return false
+	}
+	for i := range blockers {
+		b := &blockers[i]
+		if b.Status != models.StatusDone && b.Status != models.StatusTesting &&
+			b.MergeSHA == "" {
+			return false
+		}
+	}
+	return true
 }
 
 // stalledMarker starts the comment that flags a wait nothing will end.

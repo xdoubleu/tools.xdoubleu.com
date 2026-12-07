@@ -28,10 +28,14 @@ func StartJobs(
 	ctx context.Context,
 	svc *services.Services,
 	cfg Config,
+	settings *Settings,
 	dataDir string,
 	secrets Secrets,
 	exec runner.Execer,
 	logger *slog.Logger,
 ) (func(), error) {
-	return startJobs(ctx, svc, cfg, dataDir, secrets, exec, logger, nil)
+	return startJobs(ctx, svc, cfg, settings, dataDir, secrets, exec, logger, nil)
 }
+
+// OpenBrowser exposes openBrowser.
+func OpenBrowser(url string) error { return openBrowser(url) }

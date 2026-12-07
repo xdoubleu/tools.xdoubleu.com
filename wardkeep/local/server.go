@@ -63,12 +63,20 @@ func Handler(svc *services.Services, ui fs.FS, logger *slog.Logger) http.Handler
 	return HandlerWith(svc, ui, logger, nil)
 }
 
-// HandlerWith is Handler with the GitHub App's Settings and webhook mounted when
-// gh is set.
+// HandlerWith is Handler plus the settings page and its API when settings is set.
 func HandlerWith(
+	svc *services.Services, ui fs.FS, logger *slog.Logger, settings *Settings,
+) http.Handler {
+	return HandlerWithGitHub(svc, ui, logger, settings, nil)
+}
+
+// HandlerWithGitHub is HandlerWith with the GitHub App's Settings and webhook
+// mounted when gh is set.
+func HandlerWithGitHub(
 	svc *services.Services,
 	ui fs.FS,
 	logger *slog.Logger,
+	settings *Settings,
 	gh *GitHubSettings,
 ) http.Handler {
 	server := connect.NewServer()
@@ -77,6 +85,9 @@ func HandlerWith(
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(postMux{mux: mux}, server)
+	if settings != nil {
+		settings.register(mux)
+	}
 	mux.HandleFunc("GET /env.js", serveEnv)
 	mux.Handle("GET /", spa(ui))
 	if gh == nil {
