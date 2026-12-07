@@ -38,6 +38,9 @@ type fakeGitHub struct {
 	// files answers PullRequestFiles by number; filesErr fails it.
 	files    map[int][]string
 	filesErr error
+	// merges records the pull requests a merge was asked for; mergeErr answers by number.
+	merges   []int
+	mergeErr map[int]error
 	// uncovered is the set of repo names the installation doesn't cover.
 	uncovered map[string]bool
 }
@@ -82,6 +85,25 @@ func (f *fakeGitHub) PullRequestFiles(
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.files[number], f.filesErr
+}
+
+func (f *fakeGitHub) MergePullRequest(
+	_ context.Context, _, _ string, number int, _ string,
+) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.merges = append(f.merges, number)
+	return f.mergeErr[number]
+}
+
+// refuseMerge makes GitHub refuse to merge a pull request with message.
+func (f *fakeGitHub) refuseMerge(number int, message string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.mergeErr == nil {
+		f.mergeErr = map[int]error{}
+	}
+	f.mergeErr[number] = &githubapp.MergeRefusedError{Message: message}
 }
 
 func (f *fakeGitHub) MergedPullRequests(
@@ -143,7 +165,7 @@ func newFakeGitHub() *fakeGitHub {
 		mu: sync.Mutex{}, asked: nil, err: nil, pulls: map[int]pullAnswer{},
 		polled: nil, merged: nil, open: nil, listErr: nil, live: map[string]bool{},
 		deployErr: nil, deployHangs: false, files: map[int][]string{}, filesErr: nil,
-		uncovered: map[string]bool{},
+		merges: nil, mergeErr: nil, uncovered: map[string]bool{},
 	}
 }
 

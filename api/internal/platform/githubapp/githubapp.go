@@ -168,36 +168,45 @@ func (c *Client) do(
 		}
 		reader = bytes.NewReader(raw)
 	}
+	status, data, err := c.send(ctx, method, path, jwt, reader)
+	if err != nil {
+		return status, err
+	}
+	if status >= http.StatusMultipleChoices {
+		// The body is left out: it is GitHub's text, and none of it is ours to log.
+		return status, fmt.Errorf("github: %s %s: status %d", method, path, status)
+	}
+	if out != nil {
+		if err = json.Unmarshal(data, out); err != nil {
+			return status, fmt.Errorf("github: %s %s: bad response", method, path)
+		}
+	}
+	return status, nil
+}
+
+// send makes the request and returns the status and body, whatever the status.
+func (c *Client) send(
+	ctx context.Context,
+	method, path, jwt string,
+	reader io.Reader,
+) (int, []byte, error) {
 	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, reader)
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 	req.Header.Set("Authorization", "Bearer "+jwt)
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-	if body != nil {
+	if reader != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 	defer resp.Body.Close()
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
-	if err != nil {
-		return resp.StatusCode, err
-	}
-	if resp.StatusCode >= http.StatusMultipleChoices {
-		// The body is left out: it is GitHub's text, and none of it is ours to log.
-		return resp.StatusCode, fmt.Errorf("github: %s %s: status %d",
-			method, path, resp.StatusCode)
-	}
-	if out != nil {
-		if err = json.Unmarshal(data, out); err != nil {
-			return resp.StatusCode, fmt.Errorf("github: %s %s: bad response", method, path)
-		}
-	}
-	return resp.StatusCode, nil
+	return resp.StatusCode, data, err
 }
 
 // installationID is the App's installation on the repository, remembered.

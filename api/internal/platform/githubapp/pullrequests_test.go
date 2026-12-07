@@ -588,3 +588,42 @@ func TestTheRequiredCheckIsReadApartFromTheRest(t *testing.T) {
 	unarmed := `{"state":"open","merged":false,"head":{"sha":"abc123"},"auto_merge":null}`
 	assert.False(t, status(t, newPulls(unarmed, noChecks, `[]`)).Armed)
 }
+
+func TestAMergeRefusalCarriesGitHubsMessageAndAnyOtherFailureDoesNot(t *testing.T) {
+	key, pkcs1, _ := newKey(t)
+	f := newFake(t, key)
+	var body string
+	status := http.StatusOK
+	f.mux.HandleFunc("PUT /repos/{o}/{r}/pulls/{n}/merge",
+		func(w http.ResponseWriter, r *http.Request) {
+			raw, _ := io.ReadAll(r.Body)
+			body = string(raw)
+			w.WriteHeader(status)
+			_, _ = io.WriteString(w, `{"message":"Base branch was modified."}`)
+		})
+	c := newClient(t, f, pkcs1)
+
+	require.NoError(t, c.MergePullRequest(t.Context(), "xdoubleu", "r", 7, "abc123"))
+	assert.JSONEq(t, `{"merge_method":"squash","sha":"abc123"}`, body)
+
+	for _, refused := range []int{405, 409, 422} {
+		status = refused
+		err := c.MergePullRequest(t.Context(), "xdoubleu", "r", 7, "abc123")
+		var refusal *githubapp.MergeRefusedError
+		require.ErrorAs(t, err, &refusal)
+		assert.Equal(t, "Base branch was modified.", refusal.Message)
+		assert.Contains(t, err.Error(), "Base branch was modified.")
+	}
+
+	status = http.StatusInternalServerError
+	err := c.MergePullRequest(t.Context(), "xdoubleu", "r", 7, "abc123")
+	require.Error(t, err)
+	var refusal *githubapp.MergeRefusedError
+	assert.NotErrorAs(t, err, &refusal)
+
+	require.Error(t, c.MergePullRequest(t.Context(), "xdoubleu", "r", 0, "abc123"))
+
+	f.mintStatus = http.StatusInternalServerError
+	c = newClient(t, f, pkcs1)
+	require.Error(t, c.MergePullRequest(t.Context(), "xdoubleu", "r", 7, "abc123"))
+}
