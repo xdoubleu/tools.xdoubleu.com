@@ -168,3 +168,18 @@ func (h *repoHandler) UpdateRepo(
 	}
 	return &factoryv1.UpdateRepoResponse{Repo: protoRepo(repo)}, nil
 }
+
+func (h *taskHandler) StopJob(
+	ctx context.Context,
+	req *factoryv1.StopJobRequest,
+) (*factoryv1.StopJobResponse, error) {
+	id, err := h.svc.Tasks.Resolve(ctx, req.TaskId)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	job, err := h.svc.Jobs.Stop(ctx, actorFrom(ctx), id)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &factoryv1.StopJobResponse{Job: protoJob(job)}, nil
+}

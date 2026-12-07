@@ -27,6 +27,14 @@ type Config struct {
 	DataDir string `json:"dataDir,omitempty"`
 	// Server is a hosted board to sync with; empty runs standalone.
 	Server string `json:"server,omitempty"`
+	// Mode is the harness jobs run on: runner.ModeClaude or runner.ModeOpenCode.
+	// Empty or runner.ModeOff runs no jobs.
+	Mode string `json:"mode,omitempty"`
+	// Model is the OpenRouter model id OpenCode runs; Claude Code ignores it.
+	Model string `json:"model,omitempty"`
+	// Image is the wardcase job image; empty means the image of the release the
+	// app was built with.
+	Image string `json:"image,omitempty"`
 }
 
 // ConfigPath is the config file under the user's config directory.

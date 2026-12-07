@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 
+	"tools.xdoubleu.com/wardcase/vm"
+	"tools.xdoubleu.com/wardkeep/runner"
 	"tools.xdoubleu.com/wardkeep/services"
 	"tools.xdoubleu.com/wardkeep/sqlite"
 )
@@ -61,5 +63,46 @@ func Run(
 
 	logger := slog.New(slog.NewTextHandler(out, nil))
 	_, _ = fmt.Fprintf(out, "Wardkeep is at http://%s\n", ln.Addr())
-	return Serve(ctx, ln, Handler(NewServices(store), ui, logger))
+	svc := NewServices(store)
+	jobs, err := startJobs(
+		ctx, svc, cfg, filepath.Dir(dbPath), NewKeychain(), vm.OSExecer{BinDirs: nil}, logger)
+	if err != nil {
+		return err
+	}
+	defer jobs()
+	return Serve(ctx, ln, Handler(svc, ui, logger))
+}
+
+// startJobs pairs the app's own runner and starts its claim loop when the config's
+// mode runs jobs; the returned func stops it and waits.
+func startJobs(
+	ctx context.Context,
+	svc *services.Services,
+	cfg Config,
+	dataDir string,
+	secrets Secrets,
+	exec runner.Execer,
+	logger *slog.Logger,
+) (func(), error) {
+	if mode(cfg) == runner.ModeOff {
+		return func() {}, nil
+	}
+	token, err := ensureRunner(ctx, svc, secrets)
+	if err != nil {
+		return nil, fmt.Errorf("pair the runner: %w", err)
+	}
+	jobs, err := NewJobRunner(
+		svc, cfg, token, dataDir, secrets, exec, logger)
+	if err != nil || jobs == nil {
+		return func() {}, err
+	}
+	loopCtx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		if loopErr := jobs.Loop(loopCtx); loopErr != nil {
+			logger.Error("the job runner ended", "error", loopErr)
+		}
+	}()
+	return func() { cancel(); <-done }, nil
 }
