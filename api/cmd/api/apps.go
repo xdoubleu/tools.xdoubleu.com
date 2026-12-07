@@ -31,11 +31,11 @@ import (
 	"tools.xdoubleu.com/internal/platform/auth"
 	"tools.xdoubleu.com/internal/platform/factory"
 	"tools.xdoubleu.com/internal/platform/family"
-	"tools.xdoubleu.com/wardkeep/githubapp"
 	"tools.xdoubleu.com/internal/platform/home"
 	"tools.xdoubleu.com/internal/platform/identity/agentaccounts"
 	"tools.xdoubleu.com/internal/platform/mcptools"
 	"tools.xdoubleu.com/internal/platform/notifications"
+	"tools.xdoubleu.com/wardkeep/githubapp"
 )
 
 type Apps []App
