@@ -6,6 +6,7 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -81,7 +82,9 @@ func Run(
 		return err
 	}
 	defer jobs()
-	return Serve(ctx, ln, HandlerWithGitHub(svc, ui, logger, settings, gh))
+	handler := HandlerWithGitHub(svc, ui, logger, settings, gh)
+	defer startTunnel(ctx, cfg, ln.Addr().String(), handler, keys, logger)()
+	return Serve(ctx, ln, handler)
 }
 
 // openBrowser shows url in the default browser with macOS's `open`.
@@ -123,4 +126,34 @@ func startJobs(
 		}
 	}()
 	return func() { cancel(); <-done }, nil
+}
+
+// startTunnel connects the board to its relay when the config names one; a relay
+// that cannot be reached or paired never stops the board. The returned func
+// stops the tunnel and waits.
+func startTunnel(
+	ctx context.Context,
+	cfg Config,
+	host string,
+	handler http.Handler,
+	secrets Secrets,
+	logger *slog.Logger,
+) func() {
+	if cfg.Relay == "" {
+		return func() {}
+	}
+	client := &http.Client{Timeout: tunnelPollWait}
+	token, err := relayToken(ctx, client, cfg, secrets)
+	if err != nil {
+		logger.WarnContext(ctx, "the relay is not paired", "error", err)
+		return func() {}
+	}
+	tunnel := &Tunnel{
+		Base: cfg.Relay, Token: token, Host: host, Handler: handler,
+		Client: client, Logger: logger, Wait: 0,
+	}
+	loopCtx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() { defer close(done); tunnel.Run(loopCtx) }()
+	return func() { cancel(); <-done }
 }

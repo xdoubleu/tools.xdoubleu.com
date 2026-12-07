@@ -43,6 +43,7 @@ func (b *syncBuffer) String() string {
 func testConfig(addr, dir string) local.Config {
 	return local.Config{
 		Addr: addr, DataDir: dir, Server: "", Mode: "", Model: "", Image: "", MCP: nil,
+		Relay: "", RelayCode: "",
 	}
 }
 

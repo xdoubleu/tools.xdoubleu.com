@@ -3,6 +3,7 @@ package local
 import (
 	"context"
 	"log/slog"
+	"net/http"
 
 	"tools.xdoubleu.com/wardkeep/runner"
 	"tools.xdoubleu.com/wardkeep/services"
@@ -39,3 +40,14 @@ func StartJobs(
 
 // OpenBrowser exposes openBrowser.
 func OpenBrowser(url string) error { return openBrowser(url) }
+
+// StartTunnel exposes startTunnel.
+func StartTunnel(
+	ctx context.Context, cfg Config, host string, handler http.Handler,
+	secrets Secrets, logger *slog.Logger,
+) func() {
+	return startTunnel(ctx, cfg, host, handler, secrets, logger)
+}
+
+// TunnelAllowed exposes tunnelAllowed.
+func TunnelAllowed(method, path string) bool { return tunnelAllowed(method, path) }
