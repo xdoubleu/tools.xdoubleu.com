@@ -45,11 +45,11 @@ func (r *JobRunner) openWardcaseChat(
 	}
 	if job.MCPClientID != "" && job.MCPClientSecret != "" {
 		source := &MCPTokenSource{ //nolint:exhaustruct // the cache starts empty
-			ServerURL: r.ServerURL, ClientID: job.MCPClientID,
+			ServerURL: r.boardURL(), ClientID: job.MCPClientID,
 			ClientSecret: job.MCPClientSecret, HTTP: nil, Now: nil,
 		}
 		req.Board = &session.Board{
-			Server: r.ServerURL, Token: source.Token, Rejected: source.Invalidate,
+			Server: r.boardURL(), Token: source.Token, Rejected: source.Invalidate,
 		}
 	}
 	var chat *session.Chat

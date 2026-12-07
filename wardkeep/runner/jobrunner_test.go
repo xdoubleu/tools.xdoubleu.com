@@ -331,7 +331,7 @@ func newEnv(
 			MCP: nil, Credentials: nil, Proxy: nil, Sessions: nil, OnLimit: nil,
 			Activity: nil, DataDir: dir,
 			DiskFree: nil, Secrets: nil,
-			GitHub: nil, ServerURL: "", LocalCI: false, PublishRetry: 0,
+			GitHub: nil, ServerURL: "", BoardURL: "", LocalCI: false, PublishRetry: 0,
 			CheckInEvery: 10 * time.Millisecond, Minute: time.Second, EventsEvery: 0,
 			NoCIGrace: 0,
 			// Waits are recorded, not slept, so a test never idles for an hour.

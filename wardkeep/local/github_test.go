@@ -77,7 +77,7 @@ func newSvc(t *testing.T) *services.Services {
 	store, err := sqlite.Open(t.Context(), t.TempDir()+"/db")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
-	return local.NewServices(store)
+	return local.NewServices(store, nil)
 }
 
 func putGitHub(
@@ -120,7 +120,7 @@ func TestSavingAnAppTurnsTrackingOnAndKeepsTheKeyInTheKeychain(t *testing.T) {
 	secrets := memSecrets{}
 	gh, err := local.NewGitHubSettings(svc, secrets)
 	require.NoError(t, err)
-	h := local.HandlerWithGitHub(svc, nil, slog.New(slog.DiscardHandler), nil, gh)
+	h := local.HandlerWithGitHub(svc, nil, nil, slog.New(slog.DiscardHandler), nil, gh)
 	key := testKey(t)
 
 	body, err := json.Marshal(map[string]string{
@@ -232,7 +232,7 @@ func TestTheWebhookSitsOutsideTheHostCheckAndNeedsItsSignature(t *testing.T) {
 	secrets := memSecrets{}
 	gh, err := local.NewGitHubSettings(svc, secrets)
 	require.NoError(t, err)
-	h := local.HandlerWithGitHub(svc, nil, slog.New(slog.DiscardHandler), nil, gh)
+	h := local.HandlerWithGitHub(svc, nil, nil, slog.New(slog.DiscardHandler), nil, gh)
 
 	deliver := func(sig string) int {
 		req := httptest.NewRequest(

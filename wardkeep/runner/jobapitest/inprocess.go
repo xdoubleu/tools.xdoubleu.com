@@ -26,7 +26,7 @@ func InProcess(t *testing.T) (Fixture, *services.Services) {
 	store, err := sqlite.Open(ctx, ":memory:")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
-	svc := local.NewServices(store)
+	svc := local.NewServices(store, nil)
 
 	_, code, err := svc.Runners.Create(ctx, admin, "mac",
 		func(context.Context) error { return nil })

@@ -4,7 +4,9 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"time"
 
+	"tools.xdoubleu.com/wardkeep/boardmcp"
 	"tools.xdoubleu.com/wardkeep/runner"
 	"tools.xdoubleu.com/wardkeep/services"
 )
@@ -51,3 +53,11 @@ func StartTunnel(
 
 // TunnelAllowed exposes tunnelAllowed.
 func TunnelAllowed(method, path string) bool { return tunnelAllowed(method, path) }
+
+// SetClock replaces the accounts' clock.
+func (a *JobAccounts) SetClock(now func() time.Time) { a.now = now }
+
+// MCPPresenter is the presenter of the job tools' results.
+func MCPPresenter(svc *services.Services) boardmcp.Presenter {
+	return mcpPresenter{p: presenter{labels: svc.Jobs}}
+}

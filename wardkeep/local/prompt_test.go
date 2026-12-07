@@ -55,7 +55,7 @@ func TestRunRefusesATaskHoldingUnrenderedText(t *testing.T) {
 	store, err := sqlite.Open(t.Context(), ":memory:")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
-	svc := local.NewServices(store)
+	svc := local.NewServices(store, nil)
 	admin := models.Actor{Kind: models.ActorHuman, ID: "u", Browser: true, Admin: true}
 
 	repo, err := store.Repos.Create(t.Context(), models.Repo{
@@ -78,7 +78,7 @@ func TestRunFreezesThePromptAndLeavesCommentsOut(t *testing.T) {
 	store, err := sqlite.Open(t.Context(), ":memory:")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
-	svc := local.NewServices(store)
+	svc := local.NewServices(store, nil)
 	admin := models.Actor{Kind: models.ActorHuman, ID: "u", Browser: true, Admin: true}
 	agent := models.Actor{Kind: models.ActorAgent, ID: "a"}
 

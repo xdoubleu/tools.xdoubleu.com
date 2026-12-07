@@ -57,23 +57,31 @@ func Listen(ctx context.Context, addr string) (net.Listener, error) {
 	return (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
 }
 
-// Handler serves the board's RPCs and the built SPA from ui, checking every
+// Handler serves the board's RPCs, the job tools' MCP endpoint (when accounts is
+// set) and the built SPA from ui, checking every
 // request's Host so a page on another origin cannot reach it by DNS rebinding.
-func Handler(svc *services.Services, ui fs.FS, logger *slog.Logger) http.Handler {
-	return HandlerWith(svc, ui, logger, nil)
+func Handler(
+	svc *services.Services, accounts *JobAccounts, ui fs.FS, logger *slog.Logger,
+) http.Handler {
+	return HandlerWith(svc, accounts, ui, logger, nil)
 }
 
 // HandlerWith is Handler plus the settings page and its API when settings is set.
 func HandlerWith(
-	svc *services.Services, ui fs.FS, logger *slog.Logger, settings *Settings,
+	svc *services.Services,
+	accounts *JobAccounts,
+	ui fs.FS,
+	logger *slog.Logger,
+	settings *Settings,
 ) http.Handler {
-	return HandlerWithGitHub(svc, ui, logger, settings, nil)
+	return HandlerWithGitHub(svc, accounts, ui, logger, settings, nil)
 }
 
 // HandlerWithGitHub is HandlerWith with the GitHub App's Settings and webhook
 // mounted when gh is set.
 func HandlerWithGitHub(
 	svc *services.Services,
+	accounts *JobAccounts,
 	ui fs.FS,
 	logger *slog.Logger,
 	settings *Settings,
@@ -85,6 +93,9 @@ func HandlerWithGitHub(
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(postMux{mux: mux}, server)
+	if accounts != nil {
+		mcpRoutes(mux, svc, accounts)
+	}
 	if settings != nil {
 		settings.register(mux)
 	}

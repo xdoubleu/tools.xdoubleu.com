@@ -59,7 +59,8 @@ func TestPhoneControlsTheLocalBoardThroughTheRelay(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	ui := fstest.MapFS{"index.html": {Data: []byte(`<script src="/env.js"></script>`)}}
-	handler := local.Handler(local.NewServices(store), ui, slog.New(slog.DiscardHandler))
+	handler := local.Handler(
+		local.NewServices(store, nil), nil, ui, slog.New(slog.DiscardHandler))
 
 	// The board's own tasks, filed on the machine.
 	direct := httptest.NewServer(handler)

@@ -20,9 +20,14 @@ import (
 // release is what the board reports as its version.
 const release = services.LocalRelease
 
-// NewServices is the board rules over the SQLite store. Slack and agent accounts
-// are unset; the GitHub App is set from Settings (GitHubSettings).
-func NewServices(store *sqlite.Store) *services.Services {
+// NewServices is the board rules over the SQLite store. Slack is unset and the
+// GitHub App is set from Settings (GitHubSettings); accounts, when set, are the
+// jobs' board accounts.
+func NewServices(store *sqlite.Store, accounts *JobAccounts) *services.Services {
+	var jobAccounts services.JobAccounts
+	if accounts != nil {
+		jobAccounts = accounts
+	}
 	return services.New(services.Stores{
 		Tasks:     store.Tasks,
 		Repos:     store.Repos,
@@ -35,7 +40,7 @@ func NewServices(store *sqlite.Store) *services.Services {
 		Routines:  store.Routines,
 		Chats:     store.Chats,
 		CI:        store.CI,
-	}, nil, nil, nil, "", release)
+	}, jobAccounts, nil, nil, "", release)
 }
 
 // Run opens the store the config names and serves the board on its loopback
@@ -65,7 +70,8 @@ func Run(
 
 	logger := slog.New(slog.NewTextHandler(out, nil))
 	_, _ = fmt.Fprintf(out, "Wardkeep is at http://%s\n", ln.Addr())
-	svc := NewServices(store)
+	accounts := NewJobAccounts()
+	svc := NewServices(store, accounts)
 	keys := NewKeychain()
 	settings := NewSettings(cfg, configPath, keys, openBrowser)
 	gh, err := NewGitHubSettings(svc, keys)
@@ -82,7 +88,7 @@ func Run(
 		return err
 	}
 	defer jobs()
-	handler := HandlerWithGitHub(svc, ui, logger, settings, gh)
+	handler := HandlerWithGitHub(svc, accounts, ui, logger, settings, gh)
 	defer startTunnel(ctx, cfg, ln.Addr().String(), handler, keys, logger)()
 	return Serve(ctx, ln, handler)
 }
