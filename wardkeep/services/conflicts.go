@@ -29,14 +29,26 @@ func ciSignature(head string) string {
 	return "ci:" + head
 }
 
+// repairRules are the steps every job that repairs a pull request follows: the
+// fix lands on the pull request's own head branch, and a build proves it even
+// when lint or test cannot run, so CI decides the rest.
+func repairRules(head string) string {
+	return "Push to the pull request's own head branch" + head + ", never a new " +
+		"branch (when you may not push there, comment the exact steps on the pull " +
+		"request instead). When the merge moved files (renames), run `go build ./...` " +
+		"in every touched Go module before publishing, even if lint or test cannot " +
+		"run. When a gate cannot run, say which in the outcome and publish anyway " +
+		"once the build passes."
+}
+
 // ciPrompt is what a job that repairs a pull request whose required check
 // failed is told; it ends with the failure's signature.
 func ciPrompt(url, head string) string {
 	return "The required check ci-pass failed on the pull request " + url +
 		". Find the failing job's logs (`gh run view --log-failed`), fix " +
 		"the cause on the current branch, run the gates, commit, and write the " +
-		"outcome again. The runner pushes a fast-forward. Your work continues " +
-		"until the pull request merges.\n\n(" + ciSignature(head) + ")"
+		"outcome again. The runner pushes a fast-forward. " + repairRules("") +
+		" Your work continues until the pull request merges.\n\n(" + ciSignature(head) + ")"
 }
 
 // conflictPrompt is what a job that merges the base into a conflicting pull
@@ -47,8 +59,9 @@ func conflictPrompt(url, base, head string) string {
 		"a fast-forward), resolve the conflicts, take the base's version of " +
 		"generated stubs (api/gen, web/lib/gen) and regenerate them with the " +
 		"/local generators (`make proto/generate/local`, `npm run generate:local`), " +
-		"run the gates, commit, and write the outcome again. Your work continues " +
-		"until the pull request merges.\n\n(" + conflictSignature(head) + ")"
+		"run the gates, commit, and write the outcome again. " + repairRules("") +
+		" Your work continues until the pull request merges.\n\n(" +
+		conflictSignature(head) + ")"
 }
 
 // lingeringFix is what a task's pull request needs once no job is left to watch
