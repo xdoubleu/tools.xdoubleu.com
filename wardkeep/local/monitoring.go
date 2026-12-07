@@ -5,6 +5,7 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -220,6 +221,9 @@ func (m *Monitor) Report(ctx context.Context) (MonitorReport, error) {
 	for _, src := range m.Sources {
 		sec := ReportSection{Name: src.Name(), Error: "", Issues: []ReportIssue{}}
 		issues, err := src.Issues(ctx)
+		if errors.Is(err, ErrSourceOff) {
+			continue
+		}
 		if err != nil {
 			m.Logger.WarnContext(ctx, "monitoring source failed",
 				"source", src.Name(), "error", err)

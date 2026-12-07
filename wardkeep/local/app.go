@@ -91,8 +91,15 @@ func Run(
 	defer jobs()
 	handler := HandlerWithGitHub(svc, accounts, ui, logger, settings, gh)
 	monitor := &Monitor{
-		Sources: []MonitoringSource{FactoryHealth{Svc: svc, Log: store, Now: nil}},
-		Log:     store, Logger: logger, Now: nil,
+		Sources: []MonitoringSource{
+			FactoryHealth{Svc: svc, Log: store, Now: nil},
+			SentrySource{
+				Config: settings.Sentry,
+				Token:  func() (string, error) { return keys.Get(secretSentry) },
+				Client: SafeClient(false),
+			},
+		},
+		Log: store, Logger: logger, Now: nil,
 	}
 	handler = WithMonitoring(monitor, logger, handler)
 	defer startTunnel(ctx, cfg, ln.Addr().String(), handler, keys, logger)()
