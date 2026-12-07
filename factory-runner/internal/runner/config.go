@@ -17,10 +17,6 @@ const (
 	// DefaultServer is the API root the runner talks to.
 	DefaultServer = "https://tools.xdoubleu.com/api"
 
-	// DefaultBotEmail is the address commits carry until `config bot-email` sets the
-	// factory App's. It is on a reserved domain, so it matches no GitHub account.
-	DefaultBotEmail = "factory-bot@users.invalid"
-
 	// DefaultImage is the base image `make image` builds.
 	DefaultImage = vm.ImageRepo + ":dev"
 

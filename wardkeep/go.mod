@@ -9,6 +9,7 @@ require (
 	github.com/stretchr/testify v1.12.1
 	google.golang.org/protobuf v1.36.12
 	modernc.org/sqlite v1.64.0
+	tools.xdoubleu.com/wardcase v0.0.0
 )
 
 require (
@@ -31,3 +32,5 @@ require (
 )
 
 tool github.com/xdoubleu/diff-coverage
+
+replace tools.xdoubleu.com/wardcase => ../wardcase

@@ -30,22 +30,6 @@ const (
 	localCICmd    = "nix develop --command make ci"
 )
 
-// Commit statuses as GitHub names them.
-const (
-	StatusPending = "pending"
-	StatusSuccess = "success"
-	StatusFailure = "failure"
-)
-
-// CommitStatus is a status on a commit.
-type CommitStatus struct {
-	Owner, Repo, SHA string
-	State            string
-	Context          string
-	Description      string
-	TargetURL        string
-}
-
 // SetCommitStatus implements GitHubAPI.
 func (c *GitHubClient) SetCommitStatus(
 	ctx context.Context,

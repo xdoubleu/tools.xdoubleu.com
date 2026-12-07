@@ -106,7 +106,6 @@ func (l *jobLoop) board() *session.Board {
 		return nil
 	}
 	l.r.Log.Info("attaching the board MCP server", "job", l.job.ID)
-	//nolint:exhaustruct // the token cache starts empty
 	source := &MCPTokenSource{
 		ServerURL: l.r.ServerURL, ClientID: l.job.MCPClientID,
 		ClientSecret: l.job.MCPClientSecret, HTTP: nil, Now: nil,

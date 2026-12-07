@@ -120,9 +120,9 @@ func routineBody(name string) (string, bool) {
 	return "", false
 }
 
-// routinePrompt is the prompt of a routine's job, or false for a routine this
+// RoutinePrompt is the prompt of a routine's job, or false for a routine this
 // Mac doesn't run.
-func routinePrompt(name string) (string, bool) {
+func RoutinePrompt(name string) (string, bool) {
 	body, ok := routineBody(name)
 	if !ok {
 		return "", false
@@ -130,11 +130,11 @@ func routinePrompt(name string) (string, bool) {
 	return routinePreamble + "\n\n# Routine: " + name + "\n\n" + body, true
 }
 
-// checkRoutine refuses a routine job the runner's own rules don't allow: a name
+// CheckRoutine refuses a routine job the runner's own rules don't allow: a name
 // outside its allowlist, a task id (a routine has none), or the branch the server
 // names for it.
-func checkRoutine(job *ClaimedJob) error {
-	if _, ok := routinePrompt(job.Routine); !ok {
+func CheckRoutine(job *ClaimedJob) error {
+	if _, ok := RoutinePrompt(job.Routine); !ok {
 		return fmt.Errorf("%w: unknown routine %q", ErrRefused, job.Routine)
 	}
 	if job.TaskID != "" {
