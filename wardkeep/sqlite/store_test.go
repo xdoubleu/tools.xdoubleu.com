@@ -187,6 +187,22 @@ func onlineRunner(t *testing.T, s *sqlite.Store) *models.Runner {
 	return runner
 }
 
+func TestSetJobsOffRecordsAndClearsTheReason(t *testing.T) {
+	ctx := context.Background()
+	s := open(t, ":memory:")
+	runner := onlineRunner(t, s)
+
+	require.NoError(t, s.Runners.SetJobsOff(ctx, runner.ID, "unsupported container"))
+	got, err := s.Runners.ByToken(ctx, "token")
+	require.NoError(t, err)
+	assert.Equal(t, "unsupported container", got.JobsOff)
+
+	require.NoError(t, s.Runners.SetJobsOff(ctx, runner.ID, ""))
+	got, err = s.Runners.ByToken(ctx, "token")
+	require.NoError(t, err)
+	assert.Empty(t, got.JobsOff)
+}
+
 func TestNextReadyGating(t *testing.T) {
 	ctx := context.Background()
 	s := open(t, ":memory:")
