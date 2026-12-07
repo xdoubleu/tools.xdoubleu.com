@@ -149,5 +149,6 @@ Update this file when structure, packages, targets or conventions change. `docs/
   - [0075](docs/adr-0075-docs-live-with-their-code.md) docs · [0076](docs/adr-0076-mcp-write-tools.md) MCP writes · [0077](docs/adr-0077-wardcase-pentest-audit-routes.md) pentest routes · [0078](docs/adr-0078-wardkeep-factory-core.md) wardkeep
   - [0078](docs/adr-0078-wardkeep-factory-core.md) wardkeep-factory-core
   - [0079](docs/adr-0079-one-board-spa-for-hosted-and-local.md) one board SPA
+  - [0080](docs/adr-0080-wardkeep-remote-control-relay.md) remote-control relay
 - **Conventions:** [concise-docs-and-comments](docs/convention-concise-docs-and-comments.md) · [hexagonal-apps](docs/convention-hexagonal-apps.md) · [database-queries](docs/convention-database-queries.md) · [task-lifecycle](docs/convention-task-lifecycle.md) · [deploy-secrets](docs/convention-deploy-secrets.md) · [feature-review-policy](docs/convention-feature-review-policy.md) · [mcp-gap-first](docs/convention-mcp-gap-first.md) · [ui-standards](docs/convention-ui-standards.md) · [unattended-agent-trust](docs/convention-unattended-agent-trust.md)
 - Host-layer decisions: [`infra/README.md`](infra/README.md).
