@@ -225,7 +225,7 @@ func TestJobRunnerReadsItsSecretsAndBuildsAProxy(t *testing.T) {
 	assert.NotNil(t, proxy)
 	allowed, err := jobs.Allowed()
 	require.NoError(t, err)
-	assert.Empty(t, allowed)
+	assert.Empty(t, allowed, "a board with no repos approves none")
 }
 
 func TestStopJobRefusesWhatIsNotAJob(t *testing.T) {

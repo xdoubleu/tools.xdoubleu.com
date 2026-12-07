@@ -73,7 +73,7 @@ func TestExitCodeReportsFailure(t *testing.T) {
 	useConfigDir(t, `{`)
 	var errOut bytes.Buffer
 
-	assert.Equal(t, 1, exitCode(t.Context(), new(syncBuffer), &errOut))
+	assert.Equal(t, 1, exitCode(t.Context(), nil, new(syncBuffer), &errOut))
 	assert.Contains(t, errOut.String(), "wardkeep:")
 }
 
@@ -82,10 +82,55 @@ func TestExitCodeIsZeroAfterAGracefulStop(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	out := new(syncBuffer)
 	done := make(chan int, 1)
-	go func() { done <- exitCode(ctx, out, new(syncBuffer)) }()
+	go func() { done <- exitCode(ctx, nil, out, new(syncBuffer)) }()
 
 	require.Eventually(t, func() bool { return out.String() != "" },
 		5*time.Second, 5*time.Millisecond)
 	cancel()
 	assert.Equal(t, 0, <-done)
+}
+
+func TestUnknownArgumentsAreRefused(t *testing.T) {
+	var errOut syncBuffer
+	assert.Equal(t, 1,
+		exitCode(t.Context(), []string{"frobnicate"}, new(syncBuffer), &errOut))
+	assert.Contains(t, errOut.String(), "unknown arguments")
+}
+
+func TestUninstallRemovesTheLaunchAgent(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	plist := filepath.Join(home, "Library", "LaunchAgents", "com.xdoubleu.wardkeep.plist")
+	require.NoError(t, os.MkdirAll(filepath.Dir(plist), 0o700))
+	require.NoError(t, os.WriteFile(plist, []byte("x"), 0o600))
+	out := new(syncBuffer)
+	assert.Equal(t, 0, exitCode(t.Context(), []string{"uninstall"}, out, new(syncBuffer)))
+	assert.Contains(t, out.String(), "no longer starts")
+	assert.NoFileExists(t, plist)
+}
+
+func TestInstallWritesTheLaunchAgent(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	bin := t.TempDir()
+	t.Setenv("PATH", bin)
+	var errOut syncBuffer
+	// launchctl does not exist here, so the start fails; the plist is written.
+	assert.Equal(t, 1,
+		exitCode(t.Context(), []string{"install"}, new(syncBuffer), &errOut))
+	assert.Contains(t, errOut.String(), "launchctl")
+	assert.FileExists(t,
+		filepath.Join(home, "Library", "LaunchAgents", "com.xdoubleu.wardkeep.plist"))
+}
+
+func TestInstallStartsTheLaunchAgent(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	bin := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(bin, "launchctl"),
+		[]byte("#!/bin/sh\nexit 0\n"), 0o700))
+	t.Setenv("PATH", bin)
+	out := new(syncBuffer)
+	assert.Equal(t, 0, exitCode(t.Context(), []string{"install"}, out, new(syncBuffer)))
+	assert.Contains(t, out.String(), "starts at login")
 }
