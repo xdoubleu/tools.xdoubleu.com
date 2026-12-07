@@ -6,17 +6,19 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
+
+	"tools.xdoubleu.com/wardcase/session"
 )
 
 // KeychainService is the one Keychain namespace the product owns; every
-// secret it keeps lives under it, apart from the factory runner's.
+// secret it keeps lives under it: runner token, provider keys and MCP sign-ins.
 const KeychainService = "com.xdoubleu.tools.wardkeep"
 
 // securityItemNotFound is `security`'s exit status for a missing item.
 const securityItemNotFound = 44
 
 // ErrNoSecret means the Keychain holds no such secret.
-var ErrNoSecret = errors.New("no such secret")
+var ErrNoSecret = session.ErrNoSecret
 
 // Keychain keeps secrets in the macOS login keychain through `security`.
 type Keychain struct {
@@ -56,6 +58,19 @@ func (k *Keychain) Set(name, value string) error {
 		"add-generic-password", "-U", "-s", KeychainService, "-a", name, "-w", value)
 	if err != nil {
 		return fmt.Errorf("write keychain: %w", err)
+	}
+	return nil
+}
+
+// Delete removes the named secret; one never stored is not an error.
+func (k *Keychain) Delete(name string) error {
+	_, code, err := k.run(
+		"delete-generic-password", "-s", KeychainService, "-a", name)
+	if code == securityItemNotFound {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("delete from keychain: %w", err)
 	}
 	return nil
 }

@@ -60,12 +60,22 @@ func Listen(ctx context.Context, addr string) (net.Listener, error) {
 // Handler serves the board's RPCs and the built SPA from ui, checking every
 // request's Host so a page on another origin cannot reach it by DNS rebinding.
 func Handler(svc *services.Services, ui fs.FS, logger *slog.Logger) http.Handler {
+	return HandlerWith(svc, ui, logger, nil)
+}
+
+// HandlerWith is Handler plus the settings page and its API when settings is set.
+func HandlerWith(
+	svc *services.Services, ui fs.FS, logger *slog.Logger, settings *Settings,
+) http.Handler {
 	server := connect.NewServer()
 	factoryv1connect.RegisterTaskServiceHandler(server, newTaskHandler(svc))
 	factoryv1connect.RegisterRepoServiceHandler(server, &repoHandler{svc: svc})
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(postMux{mux: mux}, server)
+	if settings != nil {
+		settings.register(mux)
+	}
 	mux.HandleFunc("GET /env.js", serveEnv)
 	mux.Handle("GET /", spa(ui))
 	return localOnly(logger, withActor(mux))

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestUnrenderedText(t *testing.T) {
@@ -19,4 +20,11 @@ func TestUnrenderedText(t *testing.T) {
 	for in, want := range tests {
 		assert.Equal(t, want, unrenderedText(in), "%q", in)
 	}
+}
+
+func TestCheckRenderableCoversTitleAndBody(t *testing.T) {
+	require.NoError(t, checkRenderable("Title", "Body\nwith lines"))
+	require.Error(t, checkRenderable("Ti\u200btle", "Body"))
+	require.Error(t, checkRenderable("Title", "Body <!-- x -->"))
+	assert.Equal(t, "an invisible character", unrenderedText("a\u2066b"))
 }
