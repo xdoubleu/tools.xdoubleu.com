@@ -212,3 +212,26 @@ func TestAWaitingTaskIsFlaggedOnceWhileItsBlockerSitsInBacklog(t *testing.T) {
 	}
 	assert.Equal(t, 1, n)
 }
+
+func TestASplitTaskIsDoneWhenASliceWasClosedAsSuperseded(t *testing.T) {
+	env, _ := parkEnv(t)
+	task := env.newTask(t, "too big "+uuid.NewString())
+	env.run(t, task.Id)
+	claimed := env.claim(t)
+	merged := env.newLabelledTask(t, "slice "+uuid.NewString(), "epic:big")
+	superseded := env.newLabelledTask(t, "slice "+uuid.NewString(), "epic:big")
+	_, err := env.runner.CompleteJob(bearer(env.token), &factoryv1.CompleteJobRequest{
+		JobId: claimed.Id, SessionId: "sess", WaitingOn: []string{merged.Id, superseded.Id},
+	})
+	require.NoError(t, err)
+
+	markMerged(t, merged.Id)
+	_, err = testDB.Exec(context.Background(),
+		`UPDATE factory.tasks SET status = 'done' WHERE number = $1`,
+		taskNumber(t, superseded.Id))
+	require.NoError(t, err)
+	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
+
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_DONE,
+		env.task(t, task.Id).Task.Status)
+}
