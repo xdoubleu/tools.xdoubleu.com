@@ -93,7 +93,13 @@ func Run(
 	grafana := NewGrafana(keys, nil)
 	monitor := &Monitor{
 		Sources: []MonitoringSource{
-			FactoryHealth{Svc: svc, Log: store, Now: nil}, grafana,
+			FactoryHealth{Svc: svc, Log: store, Now: nil},
+			SentrySource{
+				Config: settings.Sentry,
+				Token:  func() (string, error) { return keys.Get(secretSentry) },
+				Client: SafeClient(false),
+			},
+			grafana,
 		},
 		Log: store, Logger: logger, Now: nil,
 	}

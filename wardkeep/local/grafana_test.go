@@ -49,7 +49,6 @@ func configured(t *testing.T, ts *httptest.Server, token string) *local.Grafana 
 func TestGrafanaListsFiringAndPendingAlerts(t *testing.T) {
 	ts := grafanaServer(t, http.StatusOK, rulesJSON)
 	g := configured(t, ts, "tok")
-	assert.True(t, g.Enabled())
 
 	issues, err := g.Issues(t.Context())
 	require.NoError(t, err)
@@ -88,9 +87,8 @@ func TestGrafanaOtherFailures(t *testing.T) {
 
 func TestGrafanaUnsetIsLeftOffThePage(t *testing.T) {
 	g := local.NewGrafana(memSecrets{}, nil)
-	assert.False(t, g.Enabled())
 	_, err := g.Issues(t.Context())
-	require.Error(t, err)
+	require.ErrorIs(t, err, local.ErrSourceOff)
 
 	e := newMonitorEnv(t)
 	rep, err := e.monitor(g).Report(t.Context())

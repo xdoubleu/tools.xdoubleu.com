@@ -67,25 +67,39 @@ type mcpState struct {
 type settingsState struct {
 	Secrets []secretState `json:"secrets"`
 	MCP     []mcpState    `json:"mcp"`
+	Sentry  sentryState   `json:"sentry"`
+}
+
+type sentryState struct {
+	SentryConfig
+
+	TokenSet bool `json:"tokenSet"`
 }
 
 // state never carries a secret's value, only whether it is set.
 func (s *Settings) state() (settingsState, error) {
-	st := settingsState{Secrets: nil, MCP: nil}
+	st := settingsState{Secrets: nil, MCP: nil, Sentry: sentryState{
+		SentryConfig: SentryConfig{BaseURL: "", Org: "", Projects: nil}, TokenSet: false,
+	}}
+	_, err := s.secrets.Get(secretSentry)
+	if err != nil && !errors.Is(err, ErrNoSecret) {
+		return st, err
+	}
+	st.Sentry = sentryState{SentryConfig: s.Sentry(), TokenSet: err == nil}
 	for _, name := range providerSecrets() {
-		_, err := s.secrets.Get(name)
-		if err != nil && !errors.Is(err, ErrNoSecret) {
-			return st, err
+		_, gerr := s.secrets.Get(name)
+		if gerr != nil && !errors.Is(gerr, ErrNoSecret) {
+			return st, gerr
 		}
-		st.Secrets = append(st.Secrets, secretState{Name: name, Set: err == nil})
+		st.Secrets = append(st.Secrets, secretState{Name: name, Set: gerr == nil})
 	}
 	s.mu.Lock()
 	servers := slices.Clone(s.cfg.MCP)
 	s.mu.Unlock()
 	for _, m := range servers {
-		in, err := session.MCPSignedIn(s.secrets, m.Name)
-		if err != nil {
-			return st, err //nolint:wrapcheck // names itself
+		in, serr := session.MCPSignedIn(s.secrets, m.Name)
+		if serr != nil {
+			return st, serr //nolint:wrapcheck // names itself
 		}
 		st.MCP = append(st.MCP, mcpState{MCPServer: m, SignedIn: in})
 	}
@@ -144,6 +158,7 @@ func (s *Settings) register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /settings/api", s.api(s.getState))
 	mux.HandleFunc("PUT /settings/api/secrets/{name}", s.api(s.putSecret))
 	mux.HandleFunc("DELETE /settings/api/secrets/{name}", s.api(s.deleteSecret))
+	mux.HandleFunc("PUT /settings/api/sentry", s.api(s.putSentry))
 	mux.HandleFunc("POST /settings/api/mcp", s.api(s.postServer))
 	mux.HandleFunc("DELETE /settings/api/mcp/{name}", s.api(
 		func(_ http.ResponseWriter, r *http.Request) error {
@@ -231,4 +246,40 @@ func (s *Settings) login(_ http.ResponseWriter, r *http.Request) error {
 	}
 	//nolint:wrapcheck // names it
 	return session.SignInMCPFor(r.Context(), servers, s.secrets, name, s.open)
+}
+
+// Sentry is the connector config the settings hold now.
+func (s *Settings) Sentry() SentryConfig {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.cfg.Sentry
+}
+
+// putSentry saves the connector's config and, when given, its token.
+func (s *Settings) putSentry(w http.ResponseWriter, r *http.Request) error {
+	var body struct {
+		SentryConfig
+
+		Token string `json:"token"`
+	}
+	if err := decodeBody(w, r, &body); err != nil {
+		return fmt.Errorf("read Sentry: %w", err)
+	}
+	if !body.Valid() {
+		return errBadSentry
+	}
+	if body.Token != "" {
+		if err := s.secrets.Set(secretSentry, body.Token); err != nil {
+			return err
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	next := s.cfg
+	next.Sentry = body.SentryConfig
+	if err := next.Save(s.path); err != nil {
+		return err
+	}
+	s.cfg = next
+	return nil
 }

@@ -7,13 +7,10 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"net"
 	"net/http"
-	"net/netip"
 	"net/url"
 	"slices"
 	"strings"
-	"syscall"
 	"time"
 )
 
@@ -22,10 +19,7 @@ const (
 	itemGrafanaURL   = "grafana-url"
 	itemGrafanaToken = "grafana-token"
 
-	grafanaName    = "Grafana"
-	grafanaTimeout = 15 * time.Second
-	grafanaHops    = 3
-	keepAlive      = 30 * time.Second
+	grafanaName = "Grafana"
 	// maxGrafanaBody caps what one rules response may weigh.
 	maxGrafanaBody = 8 << 20
 	rulesPath      = "/api/prometheus/grafana/api/v1/rules"
@@ -33,65 +27,7 @@ const (
 
 var (
 	errBadGrafanaURL = errors.New("the Grafana URL must be an http(s) URL")
-	errGrafanaOff    = errors.New("Grafana is not configured")
-	// errBlockedAddress is a dial to a non-public IP, refused.
-	errBlockedAddress = errors.New("connection to non-public address blocked")
 )
-
-// inBlockedRange reports whether ip is in a non-public range netip's predicates
-// don't cover.
-func inBlockedRange(ip netip.Addr) bool {
-	for _, prefix := range []string{
-		"0.0.0.0/8", "100.64.0.0/10", "192.0.0.0/24", "198.18.0.0/15", "240.0.0.0/4",
-		"64:ff9b::/96", "64:ff9b:1::/48", "2002::/16",
-	} {
-		if netip.MustParsePrefix(prefix).Contains(ip) {
-			return true
-		}
-	}
-	return false
-}
-
-func publicAddr(addr string) bool {
-	ip, err := netip.ParseAddr(addr)
-	if err != nil {
-		return false
-	}
-	ip = ip.Unmap()
-	return ip.IsGlobalUnicast() && !ip.IsPrivate() && !ip.IsLoopback() &&
-		!ip.IsLinkLocalUnicast() && !inBlockedRange(ip)
-}
-
-// safeClient refuses every dial to a non-public IP, redirects and DNS rebinding
-// included: the Grafana URL is user-supplied. wardkeep never imports the api's
-// kit, so this mirrors its safedial.
-func safeClient() *http.Client {
-	dialer := &net.Dialer{ //nolint:exhaustruct //defaults are fine
-		Timeout: grafanaTimeout, KeepAlive: keepAlive,
-		Control: func(_, address string, _ syscall.RawConn) error {
-			host, _, err := net.SplitHostPort(address)
-			if err != nil || !publicAddr(host) {
-				return fmt.Errorf("%w: %s", errBlockedAddress, address)
-			}
-			return nil
-		},
-	}
-	transport := &http.Transport{
-		// A proxy would dial the target itself, bypassing the check.
-		Proxy:       nil,
-		DialContext: dialer.DialContext,
-	}
-	return &http.Client{
-		Timeout:   grafanaTimeout,
-		Transport: transport,
-		CheckRedirect: func(_ *http.Request, via []*http.Request) error {
-			if len(via) >= grafanaHops {
-				return fmt.Errorf("stopped after %d redirects", grafanaHops)
-			}
-			return nil
-		},
-	}
-}
 
 // Grafana is the user's own Grafana as a MonitoringSource: its firing and pending
 // Grafana-managed alerts. The URL and a service-account token with alert read
@@ -105,7 +41,7 @@ type Grafana struct {
 // NewGrafana returns the connector. client nil dials public addresses only.
 func NewGrafana(secrets Secrets, client *http.Client) *Grafana {
 	if client == nil {
-		client = safeClient()
+		client = SafeClient(false)
 	}
 	return &Grafana{secrets: secrets, client: client, now: time.Now}
 }
@@ -117,18 +53,12 @@ func (g *Grafana) creds() (string, string, error) {
 	base, urlErr := g.secrets.Get(itemGrafanaURL)
 	token, tokenErr := g.secrets.Get(itemGrafanaToken)
 	if errors.Is(urlErr, ErrNoSecret) || errors.Is(tokenErr, ErrNoSecret) {
-		return "", "", errGrafanaOff
+		return "", "", ErrSourceOff
 	}
 	if err := errors.Join(urlErr, tokenErr); err != nil {
 		return "", "", err
 	}
 	return base, token, nil
-}
-
-// Enabled is whether a URL and token are set; the page leaves an unset connector out.
-func (g *Grafana) Enabled() bool {
-	_, _, err := g.creds()
-	return !errors.Is(err, errGrafanaOff)
 }
 
 // GrafanaStatus is what Settings shows; the token is never read back.
@@ -195,7 +125,7 @@ func (g *Grafana) Issues(ctx context.Context) ([]Issue, error) {
 	if err != nil {
 		return nil, err
 	}
-	//nolint:gosec // user-supplied URL, dialed through safeClient
+	//nolint:gosec // user-supplied URL, dialed through SafeClient
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+rulesPath, nil)
 	if err != nil {
 		return nil, errBadGrafanaURL
