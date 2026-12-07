@@ -1,0 +1,53 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Wardkeep monitoring</title>
+<style>
+  body { font: 15px system-ui; max-width: 48rem; margin: 2rem auto; padding: 0 1rem; }
+  h2 { margin-top: 2rem; }
+  li { margin: .5rem 0; }
+  .error, .critical { color: #b00020; }
+  .warning { color: #8a6100; }
+  #err { color: #b00020; }
+</style>
+<p><a href="/">&larr; Board</a> · <a href="/settings">Settings</a></p>
+<h1>Monitoring <small id="count"></small></h1>
+<p id="err"></p>
+<div id="sections"></div>
+
+<h2>Agent actions</h2>
+<ul id="actions"></ul>
+
+<script>
+const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+function age(s) {
+  if (s < 3600) return Math.max(1, Math.round(s / 60)) + " min";
+  if (s < 172800) return Math.round(s / 3600) + " h";
+  return Math.round(s / 86400) + " d";
+}
+async function load() {
+  const res = await fetch("/local/monitoring");
+  const data = await res.json();
+  if (!res.ok) { document.getElementById("err").textContent = data.error; return; }
+  document.getElementById("count").textContent = `(${data.count} open)`;
+  document.getElementById("sections").replaceChildren(...data.sections.flatMap((s) => {
+    const ul = el("ul");
+    if (s.error) ul.append(Object.assign(el("li", s.error), { className: "error" }));
+    else if (!s.issues.length) ul.append(el("li", "Nothing open."));
+    for (const i of s.issues) {
+      const li = el("li");
+      li.className = i.severity;
+      li.append(Object.assign(el("a", i.title), { href: i.link }), ` — ${age(i.ageSeconds)}`);
+      ul.append(li);
+    }
+    return [el("h2", s.name), ul];
+  }));
+  document.getElementById("actions").replaceChildren(...data.actions.map((a) => {
+    const li = el("li");
+    li.append(Object.assign(el("a", a.job), { href: a.link }),
+      ` ${a.status} ${a.createdAt}${a.outcome ? " — " + a.outcome : ""}`);
+    return li;
+  }));
+}
+load();
+setInterval(load, 30000);
+</script>

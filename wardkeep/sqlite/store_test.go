@@ -290,3 +290,29 @@ func TestStoresPersistAcrossReopening(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 5, got.IntervalMinutes)
 }
+
+func TestRecentJobsAreNewestFirstWithinTheCutoff(t *testing.T) {
+	ctx := context.Background()
+	s := open(t, ":memory:")
+	repo, err := s.Repos.Create(ctx, models.Repo{
+		Owner: "o", Name: "n", TimeLimitMinutes: 60,
+	})
+	require.NoError(t, err)
+	for _, name := range []string{"a", "b", "c"} {
+		_, err = s.Jobs.Create(ctx, models.Job{
+			RepoID: repo.ID, Routine: name, Status: models.JobQueued, Prompt: name,
+		})
+		require.NoError(t, err)
+		time.Sleep(2 * time.Millisecond)
+	}
+
+	jobs, err := s.RecentJobs(ctx, time.Now().Add(-time.Hour), 2)
+	require.NoError(t, err)
+	require.Len(t, jobs, 2)
+	assert.Equal(t, "c", jobs[0].Routine)
+	assert.Equal(t, "b", jobs[1].Routine)
+
+	jobs, err = s.RecentJobs(ctx, time.Now().Add(time.Hour), 10)
+	require.NoError(t, err)
+	assert.Empty(t, jobs)
+}

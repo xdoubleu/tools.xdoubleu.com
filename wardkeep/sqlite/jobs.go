@@ -461,3 +461,29 @@ func (r *jobs) SucceededSince(
 			AND task_id IS NOT NULL AND started_at > ?
 		ORDER BY started_at LIMIT 20`, repoID, micros(since))
 }
+
+// RecentJobs returns the jobs created since the cutoff, newest first, at most
+// limit of them.
+func (s *Store) RecentJobs(
+	ctx context.Context,
+	since time.Time,
+	limit int,
+) ([]models.Job, error) {
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT `+jobColumns+` FROM jobs WHERE created_at >= ?
+		ORDER BY created_at DESC, id LIMIT ?`, micros(since), limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := []models.Job{}
+	for rows.Next() {
+		job, scanErr := scanJob(rows)
+		if scanErr != nil {
+			return nil, scanErr
+		}
+		out = append(out, *job)
+	}
+	return out, rows.Err()
+}
