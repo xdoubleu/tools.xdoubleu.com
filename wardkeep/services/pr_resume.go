@@ -88,10 +88,21 @@ func (s *JobService) resumeParked(
 		task: task, url: job.PRURL, repo: *repo, branch: job.Branch, status: status,
 	}
 	what := lingeringFix(r).what
+	refusal := ""
+	if n, ok := pullNumber(job.PRURL, repo); ok && what == "" {
+		merged, msg, mergeErr := s.tryMerge(ctx, *repo, n, status)
+		if merged {
+			return nil
+		}
+		refusal = msg
+		if mergeErr != nil {
+			return mergeErr
+		}
+	}
 	if task.Wait.ParkedAt != nil {
 		if parked := s.now().Sub(*task.Wait.ParkedAt); parked >= maxParkedFor {
 			return s.boundReached(ctx, task.ID, job.PRURL, "parked for "+
-				parked.Truncate(time.Minute).String()+" without a merge", what)
+				parked.Truncate(time.Minute).String()+" without a merge", what, refusal)
 		}
 	}
 	if what == "" {
@@ -99,7 +110,7 @@ func (s *JobService) resumeParked(
 	}
 	if n := task.Wait.ResumeCount; n >= maxPRResumes {
 		return s.boundReached(ctx, task.ID, job.PRURL,
-			"resumed "+strconv.Itoa(n)+" times without a merge", what)
+			"resumed "+strconv.Itoa(n)+" times without a merge", what, refusal)
 	}
 	return s.resolveLingering(ctx, r)
 }
@@ -108,12 +119,15 @@ func (s *JobService) resumeParked(
 func (s *JobService) boundReached(
 	ctx context.Context,
 	taskID uuid.UUID,
-	url, reason, what string,
+	url, reason, what, refusal string,
 ) error {
 	body := "The pull request " + url + " was " + reason + "."
-	if what != "" {
+	switch {
+	case what != "":
 		body += " It " + what + "."
-	} else {
+	case refusal != "":
+		body += " Merging it was refused by GitHub: " + refusal
+	default:
 		body += " Its last check did not fail."
 	}
 	return s.finishTask(ctx, taskID, systemAuthor, body, models.StatusNeedsYou)
