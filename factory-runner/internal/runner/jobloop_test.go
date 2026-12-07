@@ -506,3 +506,47 @@ func TestChecksAppearingWithinTheGraceStillPark(t *testing.T) {
 	assert.True(t, got.succeeded)
 	assert.Equal(t, "Did it"+passAll, got.outcome)
 }
+
+// agentEmptyCommit commits nothing but an empty commit, then writes the outcome.
+func agentEmptyCommit(outcome string) func(int, runner.SandboxSpec) int {
+	return func(_ int, spec runner.SandboxSpec) int {
+		cmd := exec.Command("git", "-c", "user.name=a", "-c", "user.email=a@example.com",
+			"commit", "--allow-empty", "-m", "empty")
+		cmd.Dir = spec.CloneDir
+		_ = cmd.Run()
+		return agentRuns(outcome, false)(1, spec)
+	}
+}
+
+func TestAnEmptyDiffAfterTheBranchMergedEndsTheJobWithThatPullRequest(t *testing.T) {
+	p := newPublishing(t, attempts(agentEmptyCommit("Nothing left"+passAll)))
+	p.gh.merged = "https://github.com/xdoubleu/tools.xdoubleu.com/pull/3777"
+
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	require.Len(t, p.sandbox.specs, 1, "no retry")
+	done := p.api.done()
+	require.Len(t, done, 1)
+	assert.True(t, done[0].succeeded)
+	assert.Equal(t, p.gh.merged, done[0].prURL)
+}
+
+func TestAnEmptyDiffWithoutAMergedPullRequestIsStillRetried(t *testing.T) {
+	for name, err := range map[string]error{
+		"none merged": nil, "lookup failed": errors.New("status 502"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := newPublishing(t, attempts(
+				agentEmptyCommit("Nothing"+passAll),
+				agentRuns("Something"+passAll, true),
+			))
+			p.gh.mergedErr = err
+
+			_, nextErr := p.runner.Next(context.Background())
+			require.NoError(t, nextErr)
+
+			assert.Greater(t, len(p.sandbox.specs), 1)
+		})
+	}
+}

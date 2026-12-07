@@ -12,6 +12,9 @@ import (
 )
 
 const (
+	// Query parameters of GitHub's pull request list.
+	queryHead  = "head"
+	queryState = "state"
 	// RequiredCheck is the CI check a pull request needs to merge.
 	RequiredCheck = "ci-pass"
 
@@ -30,6 +33,38 @@ var (
 	logPrefix     = regexp.MustCompile(`(?m)^(?:\x{FEFF})?\d{4}-\d\d-\d\dT[0-9:.]+Z `)
 	ansiPattern   = regexp.MustCompile(`\x1b\[[0-9;]*[A-Za-z]`)
 )
+
+// BranchRef names a branch of a repository.
+type BranchRef struct {
+	Owner, Repo, Branch string
+}
+
+// MergedPullRequest implements GitHubAPI.
+func (c *GitHubClient) MergedPullRequest(
+	ctx context.Context,
+	token string,
+	ref BranchRef,
+) (string, error) {
+	query := url.Values{
+		queryHead: {ref.Owner + ":" + ref.Branch}, queryState: {"closed"},
+		"sort": {"updated"}, "direction": {"desc"}, "per_page": {"10"},
+	}
+	path := "/repos/" + url.PathEscape(ref.Owner) + "/" + url.PathEscape(ref.Repo) +
+		"/pulls?" + query.Encode()
+	var found []struct {
+		HTMLURL  string  `json:"html_url"`
+		MergedAt *string `json:"merged_at"`
+	}
+	if err := c.do(ctx, http.MethodGet, path, token, nil, &found); err != nil {
+		return "", fmt.Errorf("find a merged pull request: %w", err)
+	}
+	for _, pr := range found {
+		if pr.MergedAt != nil {
+			return pr.HTMLURL, nil
+		}
+	}
+	return "", nil
+}
 
 type checkRun struct {
 	ID         int64  `json:"id"`

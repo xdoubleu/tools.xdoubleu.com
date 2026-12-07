@@ -65,7 +65,7 @@ func timingsOf(p *PhaseTimes, total time.Duration) *timingsJSON {
 		AgentSeconds: p.Agent.Seconds(), GatesSeconds: p.Gates.Seconds(),
 		PublishSeconds: p.Publish.Seconds(),
 		CISeconds:      p.CI.Seconds(), MergeSeconds: p.Merge.Seconds(),
-		TotalSeconds: total.Seconds(), GateRetries: p.Retries["gate"],
+		TotalSeconds: total.Seconds(), GateRetries: p.Retries[causeGate],
 		PushRetries: p.Retries["push"], CIRetries: p.Retries["ci"],
 	}
 }

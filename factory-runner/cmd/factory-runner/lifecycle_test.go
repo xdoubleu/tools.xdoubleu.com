@@ -152,6 +152,12 @@ func (lifeGitHub) SetCommitStatus(
 	return nil
 }
 
+func (lifeGitHub) MergedPullRequest(
+	context.Context, string, runner.BranchRef,
+) (string, error) {
+	return "", nil
+}
+
 func (lifeGitHub) PullRequestStatus(
 	context.Context, string, runner.PullRef,
 ) (runner.PullStatus, error) {

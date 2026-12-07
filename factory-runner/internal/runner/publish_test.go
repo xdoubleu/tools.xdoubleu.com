@@ -43,6 +43,17 @@ type fakeGitHub struct {
 	// commitStatuses records SetCommitStatus; statusPostErr fails it.
 	commitStatuses []runner.CommitStatus
 	statusPostErr  error
+	// merged answers MergedPullRequest, failing with mergedErr.
+	merged    string
+	mergedErr error
+}
+
+func (f *fakeGitHub) MergedPullRequest(
+	context.Context, string, runner.BranchRef,
+) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.merged, f.mergedErr
 }
 
 func (f *fakeGitHub) PullRequestStatus(
@@ -120,7 +131,7 @@ func newPublishing(
 		gh: &fakeGitHub{
 			mu: sync.Mutex{}, opened: nil, tokens: nil, err: nil, failFirst: 0,
 			statuses: nil, reads: 0, head: nil, onRead: nil, statusErrs: 0,
-			commitStatuses: nil, statusPostErr: nil,
+			commitStatuses: nil, statusPostErr: nil, merged: "", mergedErr: nil,
 			url: "https://github.com/xdoubleu/tools.xdoubleu.com/pull/7",
 		},
 	}
@@ -638,7 +649,7 @@ func TestAJobIsPushedByTheRealGitToo(t *testing.T) {
 	gh := &fakeGitHub{
 		mu: sync.Mutex{}, opened: nil, tokens: nil, err: nil, failFirst: 0,
 		statuses: nil, reads: 0, head: nil, onRead: nil, statusErrs: 0,
-		commitStatuses: nil, statusPostErr: nil,
+		commitStatuses: nil, statusPostErr: nil, merged: "", mergedErr: nil,
 		url: "https://github.com/xdoubleu/tools.xdoubleu.com/pull/8",
 	}
 	env.api.pushToken = pushToken
@@ -794,7 +805,7 @@ func TestAHostileGlobalGitConfigDoesNotRedirectThePush(t *testing.T) {
 	env.runner.GitHub = &fakeGitHub{
 		mu: sync.Mutex{}, opened: nil, tokens: nil, err: nil, failFirst: 0,
 		statuses: nil, reads: 0, head: nil, onRead: nil, statusErrs: 0,
-		commitStatuses: nil, statusPostErr: nil,
+		commitStatuses: nil, statusPostErr: nil, merged: "", mergedErr: nil,
 		url: "https://github.com/xdoubleu/tools.xdoubleu.com/pull/8",
 	}
 

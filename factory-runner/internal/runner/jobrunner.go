@@ -1219,7 +1219,7 @@ func (r *JobRunner) publishable(
 		if !leaks(text, secrets) {
 			res.outcome += "\n\n" + text
 		}
-		res.failure, res.retry, res.cause = why, true, "gate"
+		res.failure, res.retry, res.cause = why, true, causeGate
 		return res
 	}
 	defer reviewed.Close()
@@ -1233,7 +1233,7 @@ func (r *JobRunner) publishable(
 	if err = checksFailure(text); err != nil {
 		why := strings.TrimPrefix(err.Error(), errChecks.Error()+": ")
 		res.outcome = "Not published: " + why + "\n\n" + text
-		res.failure, res.retry, res.cause = why, true, "gate"
+		res.failure, res.retry, res.cause = why, true, causeGate
 		return res
 	}
 	prURL, why, final := r.publish(ctx, job, reviewed, text, res.review)
