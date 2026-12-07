@@ -149,7 +149,7 @@ func NewJobRunner(
 		CPUs: "", Memory: "", TempDir: "",
 	}
 	return &runner.JobRunner{
-		API:     NewJobAPI(svc, 0),
+		API:     NewJobAPI(svc, 0).WithPush(GHLogin{Exec: exec}),
 		Token:   token,
 		Allowed: func() ([]string, error) { return nil, nil },
 		Git: &runner.Git{
@@ -164,7 +164,7 @@ func NewJobRunner(
 		AuthorEmail:   runner.DefaultBotEmail,
 		Paused:        nil, MaxJobs: nil, PentestSecret: nil, MCP: nil, Alert: nil,
 		Credentials: nil, OpenChat: nil, DiscardChat: nil, CommitChat: nil,
-		ChatOrder: nil, Activity: nil, OnLimit: nil, DiskFree: nil, GitHub: nil,
+		ChatOrder: nil, Activity: nil, OnLimit: nil, DiskFree: nil, GitHub: runner.NewGitHubClient(),
 		ServerURL: "", LocalCI: false, PublishRetry: 0, CheckInEvery: 0, Minute: 0,
 		EventsEvery: 0, NoCIGrace: 0, Preflight: nil, Remount: nil, Sleep: nil,
 		Now:      nil,

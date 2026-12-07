@@ -817,3 +817,23 @@ func TestAHostileGlobalGitConfigDoesNotRedirectThePush(t *testing.T) {
 		"refs/heads/"+branch).CombinedOutput()
 	require.NoError(t, err, string(out))
 }
+
+func TestThePushTokenNeverReachesTheVM(t *testing.T) {
+	p := newPublishing(t, writes("done"+allPass, 0))
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+	require.NotEmpty(t, p.gh.opened, "the job was pushed with the token")
+
+	require.NotEmpty(t, p.sandbox.specs)
+	for _, spec := range p.sandbox.specs {
+		for k, v := range spec.Env {
+			assert.NotContains(t, k+"="+v, pushToken)
+		}
+		for _, m := range spec.Mounts {
+			assert.NotContains(t, m.Source+m.Target, pushToken)
+		}
+		assert.NotContains(t, strings.Join(spec.Command, " "), pushToken)
+		assert.NotContains(t, spec.Stdin, pushToken)
+		assert.NotContains(t, spec.CloneDir+spec.OutcomeDir+spec.SessionDir, pushToken)
+	}
+}
