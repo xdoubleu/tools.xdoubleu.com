@@ -31,7 +31,7 @@ func TestStoreContract(t *testing.T) {
 		return storetest.Stores{
 			Tasks: s.Tasks, Repos: s.Repos, Settings: s.Settings,
 			Runners: s.Runners, Jobs: s.Jobs, Events: s.Events, Linked: s.Linked,
-			Lingering: s.Lingering, Routines: s.Routines, CI: s.CI,
+			Lingering: s.Lingering, Routines: s.Routines, Chats: s.Chats, CI: s.CI,
 		}
 	})
 }
