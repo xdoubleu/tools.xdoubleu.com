@@ -36,8 +36,8 @@
     "@dnd-kit/utilities": "3.2.2",
     "@radix-ui/react-dialog": "1.3.1",
     "@radix-ui/react-slot": "1.5.0",
-    "@readium/navigator": "2.17.0",
-    "@readium/shared": "2.9.0",
+    "@readium/navigator": "2.18.0",
+    "@readium/shared": "2.10.0",
     "@sentry/react": "11.23.0",
     "clsx": "2.1.1",
     "dompurify": "3.5.1",
@@ -87,7 +87,7 @@
     "vitest": "5.1.2"
   },
   "overrides": {
-    "@readium/shared": "2.9.0",
+    "@readium/shared": "2.10.0",
     "brace-expansion": "5.1.2",
     "@babel/core": "8.1.5",
     "@stryker-mutator/instrumenter": {
