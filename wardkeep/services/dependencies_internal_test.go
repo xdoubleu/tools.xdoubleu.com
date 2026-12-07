@@ -3,10 +3,10 @@ package services
 import (
 	"context"
 	"net/http"
+	"slices"
 	"testing"
 
 	"github.com/google/uuid"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -16,22 +16,33 @@ import (
 type depStore struct {
 	TaskStore
 	have []int64
+	body string
 }
 
-func (d depStore) ByKeys(_ context.Context, _ []uuid.UUID, nums []int64) ([]models.Task, error) {
+func (d depStore) Get(context.Context, uuid.UUID) (*models.Task, error) {
+	var task models.Task
+	task.Body = d.body
+	return &task, nil
+}
+
+func (d depStore) ByKeys(
+	_ context.Context,
+	_ []uuid.UUID,
+	nums []int64,
+) ([]models.Task, error) {
 	var out []models.Task
 	for _, n := range nums {
-		for _, h := range d.have {
-			if n == h {
-				out = append(out, models.Task{Number: n})
-			}
+		if slices.Contains(d.have, n) {
+			var task models.Task
+			task.Number = n
+			out = append(out, task)
 		}
 	}
 	return out, nil
 }
 
 func TestCheckDependencies(t *testing.T) {
-	s := &TaskService{repo: depStore{have: []int64{5}}}
+	s := &TaskService{repo: depStore{TaskStore: nil, have: []int64{5}, body: ""}}
 	ctx := t.Context()
 
 	for _, ok := range []string{
@@ -52,4 +63,15 @@ func TestCheckDependencies(t *testing.T) {
 		assert.Equal(t, http.StatusBadRequest, status(t, err))
 		assert.Contains(t, err.Error(), want)
 	}
+}
+
+func TestMoveToReadyChecksDependencies(t *testing.T) {
+	s := &TaskService{repo: depStore{
+		TaskStore: nil, have: nil, body: "Depends on slice 1/5",
+	}}
+	admin := models.Actor{
+		Kind: models.ActorHuman, ID: "u", Browser: true, Admin: true, Via: "",
+	}
+	_, err := s.Move(t.Context(), admin, uuid.New(), models.StatusReady)
+	assert.Equal(t, http.StatusBadRequest, status(t, err))
 }
