@@ -298,9 +298,10 @@ func TestARoutineSessionGetsTheDeviceCredentialsAndATaskJobNone(t *testing.T) {
 	t.Setenv("HOME", home)
 	cfgDir := filepath.Join(home, ".config", "wardcase")
 	require.NoError(t, os.MkdirAll(cfgDir, 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(cfgDir, "config.toml"), []byte(
-		"[[credential]]\nname = \"gh\"\nhost = \"api.github.com\"\nsource = \"gh\"\njobs = true\n",
-	), 0o600))
+	toml := "[[credential]]\nname = \"gh\"\nhost = \"api.github.com\"\n" +
+		"source = \"gh\"\njobs = true\n"
+	require.NoError(t, os.WriteFile(
+		filepath.Join(cfgDir, "config.toml"), []byte(toml), 0o600))
 
 	for name, tc := range map[string]struct {
 		job  *runner.ClaimedJob
@@ -320,4 +321,22 @@ func TestARoutineSessionGetsTheDeviceCredentialsAndATaskJobNone(t *testing.T) {
 			assert.Len(t, fake.opts[0].Credentials, tc.want)
 		})
 	}
+}
+
+func TestARoutineRunsWithoutCredentialsWhenTheDeviceConfigIsUnreadable(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	cfgDir := filepath.Join(home, ".config", "wardcase")
+	require.NoError(t, os.MkdirAll(cfgDir, 0o755))
+	cfg := filepath.Join(cfgDir, "config.toml")
+	require.NoError(t, os.WriteFile(cfg, []byte("x ="), 0o600))
+
+	env, fake := sessionEnv(t, runner.OnLimitWait, "", newRoutineJob())
+	env.runner.Credentials = func() ([]runner.CredentialRoute, []string, error) {
+		return nil, nil, nil
+	}
+	_, err := env.runner.Next(context.Background())
+	require.NoError(t, err)
+	require.Len(t, fake.opts, 1)
+	assert.Empty(t, fake.opts[0].Credentials)
 }
