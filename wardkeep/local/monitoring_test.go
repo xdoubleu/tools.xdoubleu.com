@@ -251,7 +251,7 @@ func TestTheGitHubSourceKeepsFindingsBesideAReadError(t *testing.T) {
 	assert.Len(t, issues, 1)
 }
 
-func TestTheGitHubSourceSaysWhyWithoutAnApp(t *testing.T) {
+func TestTheGitHubSourceIsOffWithoutAnApp(t *testing.T) {
 	e := newMonitorEnv(t)
 	src := &local.GitHubSource{
 		Repos: e.svc.Repos, Reader: func() local.FindingsReader { return nil },
@@ -260,5 +260,5 @@ func TestTheGitHubSourceSaysWhyWithoutAnApp(t *testing.T) {
 
 	_, err := src.Issues(t.Context())
 
-	require.ErrorContains(t, err, "no GitHub App")
+	require.ErrorIs(t, err, local.ErrSourceOff)
 }

@@ -94,6 +94,11 @@ func Run(
 		Sources: []MonitoringSource{
 			FactoryHealth{Svc: svc, Log: store, Now: nil},
 			NewGitHubSource(svc.Repos, gh.Reader),
+			SentrySource{
+				Config: settings.Sentry,
+				Token:  func() (string, error) { return keys.Get(secretSentry) },
+				Client: SafeClient(false),
+			},
 		},
 		Log: store, Logger: logger, Now: nil,
 	}

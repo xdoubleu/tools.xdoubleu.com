@@ -16,6 +16,16 @@
 <p>Kept in your Keychain; never shown again.</p>
 <ul id="secrets"></ul>
 
+<h2>Sentry</h2>
+<p>Unresolved issues show on Monitoring. The auth token needs <code>event:read</code> and is kept in your Keychain; leave it empty to keep the saved one. Self-hosted instances must be publicly reachable.</p>
+<form id="sentry">
+  <input name="baseUrl" placeholder="https://sentry.io" size="24">
+  <input name="org" placeholder="organization" required>
+  <input name="projects" placeholder="projects, comma separated" required size="24">
+  <input name="token" type="password" placeholder="auth token" autocomplete="off">
+  <button>Save</button> <span id="sentryState"></span>
+</form>
+
 <h2>MCP servers</h2>
 <ul id="mcp"></ul>
 <form id="add">
@@ -98,6 +108,12 @@ async function load() {
     if (s.set) li.append(button("Remove", () => call("DELETE", "/secrets/" + s.name)));
     return li;
   }));
+  const sf = document.getElementById("sentry");
+  sf.baseUrl.value = st.sentry.baseUrl || "";
+  sf.org.value = st.sentry.org || "";
+  sf.projects.value = (st.sentry.projects || []).join(", ");
+  sf.token.value = "";
+  document.getElementById("sentryState").textContent = st.sentry.tokenSet ? "token set" : "token not set";
   document.getElementById("mcp").replaceChildren(...st.mcp.map((m) => {
     const li = el("li", `${m.name} ${m.url} — ${m.signedIn ? "signed in" : "not signed in"} `);
     li.append(button(m.signedIn ? "Sign in again" : "Sign in", () => call("POST", `/mcp/${m.name}/login`)));
@@ -106,6 +122,14 @@ async function load() {
     return li;
   }));
 }
+document.getElementById("sentry").onsubmit = (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  call("PUT", "/sentry", {
+    baseUrl: f.get("baseUrl"), org: f.get("org"), token: f.get("token"),
+    projects: f.get("projects").split(",").map((p) => p.trim()).filter(Boolean),
+  }).then(load, () => {});
+};
 document.getElementById("add").onsubmit = (e) => {
   e.preventDefault();
   const f = new FormData(e.target);

@@ -200,6 +200,7 @@ func emptyConfig() local.Config {
 	return local.Config{
 		Addr: "", DataDir: "", Server: "", Mode: "", Model: "", Image: "", MCP: nil,
 		Relay: "", RelayCode: "",
+		Sentry: local.SentryConfig{BaseURL: "", Org: "", Projects: nil},
 	}
 }
 

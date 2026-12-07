@@ -44,6 +44,8 @@ type Config struct {
 	// MCP is the MCP servers jobs may use; each is signed in from the app's
 	// settings page and marked Jobs to reach headless jobs.
 	MCP []MCPServer `json:"mcp,omitempty"`
+	// Sentry is the connector whose unresolved issues the Monitoring page shows.
+	Sentry SentryConfig `json:"sentry,omitzero"`
 }
 
 // MCPServer is one MCP server of the config.

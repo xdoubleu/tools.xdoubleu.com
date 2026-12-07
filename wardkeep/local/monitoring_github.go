@@ -17,8 +17,6 @@ const (
 	githubCacheTTL = time.Minute
 )
 
-var errNoApp = errors.New("GitHub monitoring is off: no GitHub App is configured")
-
 // FindingsReader reads a repository's open problems; *githubapp.Client does.
 type FindingsReader interface {
 	Findings(ctx context.Context, owner, repo, branch string) ([]githubapp.Finding, error)
@@ -77,7 +75,7 @@ func (s *GitHubSource) Issues(ctx context.Context) ([]Issue, error) {
 func (s *GitHubSource) read(ctx context.Context) ([]Issue, error) {
 	reader := s.Reader()
 	if reader == nil {
-		return nil, errNoApp
+		return nil, ErrSourceOff
 	}
 	repos, err := s.Repos.List(ctx)
 	if err != nil {
