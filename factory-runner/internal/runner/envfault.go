@@ -47,6 +47,8 @@ var envSignatures = []struct { //nolint:gochecknoglobals // a constant table
 		`(?i)'nix': No such device|Device not configured|` +
 			`wardcase: seeding /nix from \S+ failed|wardcase: /nix is not empty|` +
 			`wardcase: cannot lock /nix`)},
+	{"npm ci left no node_modules in the VM", true, regexp.MustCompile(
+		`wardcase: npm ci failed twice`)},
 	{"the job VM is gone", true, regexp.MustCompile(
 		`(?i)container \S+ not found`)},
 	{nixUnreadable, false, regexp.MustCompile(

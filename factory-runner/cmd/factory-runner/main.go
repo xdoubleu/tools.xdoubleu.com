@@ -210,6 +210,7 @@ func (a *app) start(ctx context.Context, token string) error {
 	if err != nil {
 		return err
 	}
+	a.logFileLimits()
 	opts := runner.Options{
 		Updater: upd, Activity: a.activity, Control: a.control,
 		UpdateEvery: 0, Sleep: nil,
@@ -218,6 +219,27 @@ func (a *app) start(ctx context.Context, token string) error {
 		return a.daemon(ctx, a.newBeat(cfg.Server), token, opts)
 	}
 	return a.serve(ctx, cfg, token, beat)
+}
+
+// wantOpenFiles is the soft open-file limit the runner asks for; job VMs and the
+// tools in them inherit it.
+const wantOpenFiles = 65536
+
+// logFileLimits raises the process's open-file limit and logs it with the
+// system's, so a "too many open files" in a job can be matched to a number.
+func (a *app) logFileLimits() {
+	log := a.log
+	if log == nil {
+		log = slog.Default()
+	}
+	soft, hard, err := runner.RaiseFileLimit(wantOpenFiles)
+	if err != nil {
+		log.Warn("could not raise the open-file limit",
+			"soft", soft, "hard", hard, "error", err)
+	}
+	open, limit, _ := runner.SystemFiles()
+	log.Info("open-file limits", "soft", soft, "hard", hard, "system_open", open,
+		"system_limit", limit)
 }
 
 // migrateLegacyInstall moves an older install (the bare binary, or the app under

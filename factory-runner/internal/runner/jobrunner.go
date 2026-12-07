@@ -225,6 +225,9 @@ type JobRunner struct {
 	// jobs = true and signed in) and the names of marked ones that are not signed
 	// in; nil gives a job none.
 	MCP func() (servers []MCPServer, missing []string, err error)
+	// Alert reports a standing runner problem (an MCP server not signed in) to the
+	// owner, once per distinct message; nil leaves it as a note on each job.
+	Alert func(msg string)
 	// Credentials returns the device's credential routes a routine gets (the ones
 	// the owner marked jobs = true and signed in) and the names of marked ones that
 	// are not signed in; nil gives a routine none.
@@ -324,6 +327,9 @@ type JobRunner struct {
 	// slots counts the claimed jobs whose goroutines have not ended: the loop's
 	// own idea of how full it is.
 	slots atomic.Int32
+	// alerted is the last Alert message, so a standing problem is raised once.
+	alertMu sync.Mutex
+	alerted string
 }
 
 // RunningJobs are the ids of the jobs in flight.
@@ -950,6 +956,17 @@ func (r *JobRunner) launchOf(job *ClaimedJob) (launch, error) {
 	}, nil
 }
 
+// alertOnce raises msg through Alert unless it is the last one raised.
+func (r *JobRunner) alertOnce(msg string) {
+	r.alertMu.Lock()
+	same := r.alerted == msg
+	r.alerted = msg
+	r.alertMu.Unlock()
+	if !same {
+		r.Alert(msg)
+	}
+}
+
 // deviceMCP is the device's MCP servers the job gets, named in its environment. A
 // server that is not signed in, or a config that cannot be read, does not stop the
 // job: it is logged once and returned as a note for the outcome.
@@ -968,10 +985,15 @@ func (r *JobRunner) deviceMCP(
 		r.Log.Warn("device MCP servers unavailable", "job", job.ID, "error", err)
 	case len(missing) > 0:
 		slices.Sort(missing)
-		note = "MCP servers not signed in, so the job ran without them: " +
+		msg := "MCP servers not signed in, so jobs run without them: " +
 			strings.Join(missing, ", ") +
 			" (sign in from the runner's menu bar, or wardcase mcp login <name>)"
 		r.Log.Warn("device MCP servers not signed in", "job", job.ID, "servers", missing)
+		if r.Alert == nil {
+			note = msg
+		} else {
+			r.alertOnce(msg)
+		}
 	}
 	names := make([]string, 0, len(servers))
 	for _, s := range servers {

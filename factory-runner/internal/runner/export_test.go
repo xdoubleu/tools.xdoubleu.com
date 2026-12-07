@@ -5,6 +5,8 @@ import (
 	"log/slog"
 	"strings"
 	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 // BundleInfoPlistForTest returns the Info.plist of a made-up bundle.
@@ -120,3 +122,13 @@ func SystemFilesWith(sysctl func(string) (uint32, error)) (uint32, uint32, error
 
 // NixStoreFault wraps err as the store preflight does.
 func NixStoreFault(err error) error { return nixStoreError{err} }
+
+// RaiseFileLimitWith raises the open-file limit through the given getrlimit and
+// setrlimit.
+func RaiseFileLimitWith(
+	want uint64,
+	get func(int, *unix.Rlimit) error,
+	set func(int, *unix.Rlimit) error,
+) (uint64, uint64, error) {
+	return raiseFileLimit(want, get, set)
+}
