@@ -35,6 +35,16 @@ type Config struct {
 	// Image is the wardcase job image; empty means the image of the release the
 	// app was built with.
 	Image string `json:"image,omitempty"`
+	// MCP is the MCP servers jobs may use; each is signed in from the app's
+	// settings page and marked Jobs to reach headless jobs.
+	MCP []MCPServer `json:"mcp,omitempty"`
+}
+
+// MCPServer is one MCP server of the config.
+type MCPServer struct {
+	Name string `json:"name"`
+	URL  string `json:"url"`
+	Jobs bool   `json:"jobs,omitempty"`
 }
 
 // ConfigPath is the config file under the user's config directory.

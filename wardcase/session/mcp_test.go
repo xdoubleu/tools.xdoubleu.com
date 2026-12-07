@@ -240,3 +240,35 @@ func TestJobCredentialsReadTheDeviceConfigUnderHome(t *testing.T) {
 	assert.Empty(t, routes)
 	assert.Empty(t, missing)
 }
+
+func TestMCPForAHostWithItsOwnConfig(t *testing.T) {
+	servers := []session.MCPConfig{
+		{Name: "posthog", URL: "https://mcp.example.com/posthog", Jobs: true},
+		{Name: "private", URL: "https://mcp.example.com/private", Jobs: false},
+	}
+	store := memStore{}
+
+	got, missing, err := session.MCPServersFor(t.Context(), servers, store)
+	require.NoError(t, err)
+	assert.Empty(t, got)
+	assert.Equal(t, []string{"posthog"}, missing)
+
+	in, err := session.MCPSignedIn(store, "posthog")
+	require.NoError(t, err)
+	assert.False(t, in)
+
+	require.ErrorContains(t,
+		session.SignInMCPFor(t.Context(), servers, store, "nope", nil), "nope")
+
+	store["mcp-posthog"] = `{"refresh_token":"refresh-1"}`
+	in, err = session.MCPSignedIn(store, "posthog")
+	require.NoError(t, err)
+	assert.True(t, in)
+
+	require.NoError(t, session.SignOutMCP(store, "posthog"))
+	in, err = session.MCPSignedIn(store, "posthog")
+	require.NoError(t, err)
+	assert.False(t, in)
+	require.ErrorIs(t, func() error { _, e := store.Get("x"); return e }(),
+		session.ErrNoSecret)
+}

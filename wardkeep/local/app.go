@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"os"
+	"os/exec"
 	"path/filepath"
 
 	"tools.xdoubleu.com/wardcase/vm"
@@ -64,13 +65,20 @@ func Run(
 	logger := slog.New(slog.NewTextHandler(out, nil))
 	_, _ = fmt.Fprintf(out, "Wardkeep is at http://%s\n", ln.Addr())
 	svc := NewServices(store)
-	jobs, err := startJobs(
-		ctx, svc, cfg, filepath.Dir(dbPath), NewKeychain(), vm.OSExecer{BinDirs: nil}, logger)
+	keys := NewKeychain()
+	settings := NewSettings(cfg, configPath, keys, openBrowser)
+	jobs, err := startJobs(ctx, svc, cfg, settings, filepath.Dir(dbPath), keys,
+		vm.OSExecer{BinDirs: nil}, logger)
 	if err != nil {
 		return err
 	}
 	defer jobs()
-	return Serve(ctx, ln, Handler(svc, ui, logger))
+	return Serve(ctx, ln, HandlerWith(svc, ui, logger, settings))
+}
+
+// openBrowser shows url in the default browser with macOS's `open`.
+func openBrowser(url string) error {
+	return exec.CommandContext(context.Background(), "open", url).Run()
 }
 
 // startJobs pairs the app's own runner and starts its claim loop when the config's
@@ -79,6 +87,7 @@ func startJobs(
 	ctx context.Context,
 	svc *services.Services,
 	cfg Config,
+	settings *Settings,
 	dataDir string,
 	secrets Secrets,
 	exec runner.Execer,
@@ -92,7 +101,7 @@ func startJobs(
 		return nil, fmt.Errorf("pair the runner: %w", err)
 	}
 	jobs, err := NewJobRunner(
-		svc, cfg, token, dataDir, secrets, exec, logger)
+		svc, cfg, settings, token, dataDir, secrets, exec, logger)
 	if err != nil || jobs == nil {
 		return func() {}, err
 	}

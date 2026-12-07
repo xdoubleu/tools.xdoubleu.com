@@ -100,3 +100,41 @@ func JobCredentialsFrom(
 	routes, missing := ward.CredentialRoutes(ctx, cfg.Credential, p, true)
 	return routes, missing, nil
 }
+
+// MCPConfig is one MCP server of a host's configuration: Name, URL and Jobs.
+type MCPConfig = ward.MCPConfig
+
+// ErrNoSecret is what a Secrets store returns for a secret never stored.
+var ErrNoSecret = ward.ErrNoSecret
+
+// MCPServersFor is the signed-in servers among servers a headless job gets, and the
+// names of the ones marked for jobs that are not, for a host that keeps its own
+// config instead of wardcase's.
+func MCPServersFor(
+	ctx context.Context, servers []MCPConfig, store ward.Secrets,
+) ([]vm.MCPServer, []string, error) {
+	return ward.MCPServers(ctx, servers, store, true) //nolint:wrapcheck // names it
+}
+
+// MCPSignedIn reports whether the named server has a stored sign-in.
+func MCPSignedIn(store ward.Secrets, name string) (bool, error) {
+	return ward.MCPSignedIn(store, name) //nolint:wrapcheck // names it
+}
+
+// SignInMCPFor runs the browser sign-in for the named server of servers and keeps it
+// in store. open shows the sign-in URL to the user.
+func SignInMCPFor(
+	ctx context.Context, servers []MCPConfig, store ward.Secrets, name string,
+	open func(url string) error,
+) error {
+	cfg := ward.Config{
+		Order: nil, Overflow: "", OpenCode: ward.OpenCodeConfig{Model: ""},
+		Provider: nil, Harness: nil, MCP: servers, Credential: nil, Marketplace: nil,
+	}
+	return SignInMCPWith(ctx, cfg, store, name, open)
+}
+
+// SignOutMCP removes the named server's stored sign-in.
+func SignOutMCP(store ward.Secrets, name string) error {
+	return ward.LogoutMCP(store, name) //nolint:wrapcheck // names it
+}
