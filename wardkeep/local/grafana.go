@@ -19,6 +19,7 @@ const (
 	itemGrafanaURL   = "grafana-url"
 	itemGrafanaToken = "grafana-token"
 
+	schemeHTTP  = "http"
 	grafanaName = "Grafana"
 	// maxGrafanaBody caps what one rules response may weigh.
 	maxGrafanaBody = 8 << 20
@@ -96,7 +97,7 @@ func (g *Grafana) Remove() error {
 
 func cleanGrafanaURL(raw string) (string, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
+	if err != nil || u.Host == "" || (u.Scheme != schemeHTTPS && u.Scheme != schemeHTTP) {
 		return "", errBadGrafanaURL
 	}
 	u.User, u.RawQuery, u.Fragment = nil, "", ""
