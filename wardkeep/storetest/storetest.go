@@ -29,6 +29,7 @@ type Stores struct {
 	Linked    services.LinkedPullRequestStore
 	Lingering services.LingeringPullRequestStore
 	Routines  services.RoutineStore
+	Chats     services.ChatStore
 	CI        services.CIAgreementStore
 }
 
@@ -59,6 +60,7 @@ func Run(t *testing.T, fresh Fresh) {
 		"events":   eventsContract,
 		"prs":      pullRequestsContract,
 		"ci":       ciContract,
+		"chats":    chatsContract,
 	}
 	for name, suite := range suites {
 		t.Run(name, func(t *testing.T) {
@@ -407,7 +409,7 @@ func commentsContract(t *testing.T, s Stores) {
 	list, err := s.Tasks.Comments(ctx, task.ID)
 	require.NoError(t, err)
 	require.Len(t, list, 2)
-	assert.Equal(t, []string{"one", "two"}, []string{list[0].Body, list[1].Body})
+	assert.Equal(t, []string{chatOne, chatTwo}, []string{list[0].Body, list[1].Body})
 
 	got, err := s.Tasks.Get(ctx, task.ID)
 	require.NoError(t, err)
