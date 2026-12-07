@@ -82,6 +82,7 @@ func Run(
 	polled := make(chan struct{})
 	go func() { defer close(polled); PollPullRequests(pollCtx, svc, logger) }()
 	defer func() { stopPolling(); <-polled }()
+	defer startScheduler(ctx, svc, logger)()
 	jobs, err := startJobs(ctx, svc, cfg, settings, filepath.Dir(dbPath), keys,
 		vm.OSExecer{BinDirs: nil}, logger, gh)
 	if err != nil {
