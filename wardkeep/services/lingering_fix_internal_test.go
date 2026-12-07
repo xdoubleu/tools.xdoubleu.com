@@ -25,6 +25,11 @@ func TestPushableIsDependabotRenovateTheOwnerAndTheFactoryApp(t *testing.T) {
 	}
 }
 
+func TestMergeRefusedErrorCarriesGitHubsMessage(t *testing.T) {
+	err := &MergeRefusedError{Message: "Base branch was modified."}
+	assert.Equal(t, "merge refused: Base branch was modified.", err.Error())
+}
+
 func TestRepairTaskNamesThePullRequestBranchAndRequiresABuild(t *testing.T) {
 	p := models.LingeringPullRequest{
 		URL: "https://github.com/o/r/pull/3721", Branch: "fix/t1004-runner-jobs-off",

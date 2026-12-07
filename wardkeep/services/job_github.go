@@ -108,9 +108,17 @@ type PullRequestSource interface {
 	) ([]OpenPullRequest, error)
 	// PullRequestFiles lists the paths a pull request changes.
 	PullRequestFiles(ctx context.Context, owner, repo string, number int) ([]string, error)
+	// MergePullRequest squash-merges a pull request whose head is still sha; a
+	// refusal by GitHub is a *MergeRefusedError.
+	MergePullRequest(ctx context.Context, owner, repo string, number int, sha string) error
 	// Deployed reports whether release contains the commit sha.
 	Deployed(ctx context.Context, owner, repo, sha, release string) (bool, error)
 }
+
+// MergeRefusedError is GitHub declining a merge, with its message.
+type MergeRefusedError struct{ Message string }
+
+func (e *MergeRefusedError) Error() string { return "merge refused: " + e.Message }
 
 // RepoAccess is whether the App's installation covers a repo. Known is false
 // when GitHub couldn't say, which blocks nothing.

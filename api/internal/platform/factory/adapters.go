@@ -30,6 +30,7 @@ type GitHub interface {
 		owner, repo string,
 	) ([]githubapp.OpenPullRequest, error)
 	PullRequestFiles(ctx context.Context, owner, repo string, number int) ([]string, error)
+	MergePullRequest(ctx context.Context, owner, repo string, number int, sha string) error
 	Deployed(ctx context.Context, owner, repo, sha, release string) (bool, error)
 }
 
@@ -140,6 +141,20 @@ func (p githubPort) PullRequestFiles(
 ) ([]string, error) {
 	files, err := p.gh.PullRequestFiles(ctx, owner, repo, number)
 	return files, mapGitHubErr(err)
+}
+
+func (p githubPort) MergePullRequest(
+	ctx context.Context,
+	owner, repo string,
+	number int,
+	sha string,
+) error {
+	err := p.gh.MergePullRequest(ctx, owner, repo, number, sha)
+	var refused *githubapp.MergeRefusedError
+	if errors.As(err, &refused) {
+		return &services.MergeRefusedError{Message: refused.Message}
+	}
+	return mapGitHubErr(err)
 }
 
 func (p githubPort) Deployed(
