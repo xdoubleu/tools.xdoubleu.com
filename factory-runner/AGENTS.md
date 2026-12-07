@@ -11,14 +11,10 @@ internal/runner/
   client.go, jobs_client.go   the server calls
   daemon.go, control.go       heartbeat loop; pause flag, status
   claimstate.go, watchdog.go  why claims hold (`status`); stall watchdog
-  envfault.go, filepressure*.go  environment breaker, preflight before each claim
-  jobrunner.go                claim loop, `max_jobs`; prompt; Checks:/Blocked:/Waiting-on:/Already-fixed:
-  jobsweep.go                 hourly dir sweep
-  attemptsession.go           Claude attempts via wardcase
-  jobloop.go, basesync.go, pullstatus.go, gates.go, localci.go, routines.go  attempts then a park; base sync; CI verdict; routines
-  moved.go                    aliases for `../wardkeep/runner`: validator, `Git` clone + host checks, sessions, `JobAPI`
-  events.go, publish.go       board log lines; push, open the PR
-  vm.go, mcp_token.go         the job VM, proxy and harnesses (../wardcase/vm); board token
+  filepressure*.go            preflight before each claim (the environment breaker is `envfault.go` in wardkeep)
+  moved.go                    aliases for `../wardkeep/runner`: `JobRunner` and its job loop, publish, gates, chat bridge, validator, `Git` clone + host checks, sessions, `JobAPI`; this package sets its host fields (`Activity`, `Preflight`, `Remount`, `DiskFree`, `MCP`, `Credentials`, `Proxy`)
+  chat_http.go                the chat socket over HTTP (`ChatAPI`)
+  vm.go                       the job VM, proxy and harnesses (../wardcase/vm)
   config.go                   config; cli_link.go PATH link (`container` ≥ `vm.ContainerVersion` or jobs are off; `brew pin container`)
   token.go, launchagent.go, update.go  keychain; plist; update
 ```

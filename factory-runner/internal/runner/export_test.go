@@ -58,43 +58,20 @@ func LaunchAgentPlistForTest(
 	return launchAgentPlist(homeDir, execPath)
 }
 
-// LoopForTest runs the job loop with a stubbed sleep and a ticking clock.
-func (r *JobRunner) LoopForTest(
-	ctx context.Context,
-	sleep func(context.Context, time.Duration),
-	now func() time.Time,
-) error {
-	return r.loop(ctx, clock{sleep: sleep, now: now})
+// SystemFilesWith reads the file counts through sysctl.
+func SystemFilesWith(sysctl func(string) (uint32, error)) (uint32, uint32, error) {
+	return systemFiles(sysctl)
 }
 
-// PullRequestTextForTest is the title and body of a job's pull request.
-func PullRequestTextForTest(
-	outcome string,
-	job *ClaimedJob,
-	server string,
-) (string, string) {
-	return pullRequestText(outcome, job, server)
+// RaiseFileLimitWith raises the open-file limit through the given getrlimit and
+// setrlimit.
+func RaiseFileLimitWith(
+	want uint64,
+	get func(int, *unix.Rlimit) error,
+	set func(int, *unix.Rlimit) error,
+) (uint64, uint64, error) {
+	return raiseFileLimit(want, get, set)
 }
-
-// PushEnvForTest is the environment a push carries its token in.
-func PushEnvForTest(token string) []string { return pushEnv(token) }
-
-// NeutralizeForTest defuses mentions and closing keywords in agent text.
-func NeutralizeForTest(text string) string { return neutralize(text) }
-
-// ScrubForTest removes a token from text.
-func ScrubForTest(text, token string) string { return scrub(text, token) }
-
-// ChecksFailureForTest exposes checksFailure.
-func ChecksFailureForTest(outcome string) error { return checksFailure(outcome) }
-
-// FlakeProblemForTest runs the sandbox-fix diff check.
-func FlakeProblemForTest(files []string) error {
-	return flakeProblem(files)
-}
-
-// RetriesOf is a finished job's repeated attempts by cause.
-func RetriesOf(e JobEnd) map[string]int { return e.Times.Retries }
 
 // NewPhaseTimings builds phase times for tests.
 func NewPhaseTimings(
@@ -105,30 +82,4 @@ func NewPhaseTimings(
 		Agent: agent, Gates: 0, Publish: publish, CI: ci, Merge: merge,
 		Retries: retries,
 	}
-}
-
-// LeakSlotForTest counts a job slot no job holds.
-func (r *JobRunner) LeakSlotForTest() { r.slots.Add(1) }
-
-// EnvironmentFailure exposes environmentFailure to the tests.
-func EnvironmentFailure(text string, setupOnly bool) string {
-	return environmentFailure(text, setupOnly)
-}
-
-// SystemFilesWith reads the file counts through sysctl.
-func SystemFilesWith(sysctl func(string) (uint32, error)) (uint32, uint32, error) {
-	return systemFiles(sysctl)
-}
-
-// NixStoreFault wraps err as the store preflight does.
-func NixStoreFault(err error) error { return nixStoreError{err} }
-
-// RaiseFileLimitWith raises the open-file limit through the given getrlimit and
-// setrlimit.
-func RaiseFileLimitWith(
-	want uint64,
-	get func(int, *unix.Rlimit) error,
-	set func(int, *unix.Rlimit) error,
-) (uint64, uint64, error) {
-	return raiseFileLimit(want, get, set)
 }

@@ -6,19 +6,21 @@ import (
 	"log/slog"
 	"sync/atomic"
 	"time"
+
+	wk "tools.xdoubleu.com/wardkeep/runner"
 )
 
 const (
-	minLoop       = time.Second
-	maxBackoff    = 30 * time.Second
-	backoffFactor = 2
+	minLoop       = wk.MinLoop
+	maxBackoff    = wk.MaxBackoff
+	backoffFactor = wk.BackoffFactor
 	// UpdateEvery is how often the runner looks for a newer release.
 	UpdateEvery = time.Hour
 )
 
 var (
 	// ErrRevoked ends the daemon: the server no longer accepts its token.
-	ErrRevoked = errors.New("device token revoked: pair again with a new code")
+	ErrRevoked = wk.ErrRevoked
 	// ErrRestart ends the daemon after a self-update; launchd starts the new
 	// binary.
 	ErrRestart = errors.New("updated: restarting")
@@ -273,11 +275,4 @@ func tryUpdate(
 	return replaced
 }
 
-func sleepCtx(ctx context.Context, d time.Duration) {
-	t := time.NewTimer(d)
-	defer t.Stop()
-	select {
-	case <-t.C:
-	case <-ctx.Done():
-	}
-}
+func sleepCtx(ctx context.Context, d time.Duration) { wk.SleepCtx(ctx, d) }

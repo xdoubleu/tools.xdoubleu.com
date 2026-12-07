@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
+
+	wk "tools.xdoubleu.com/wardkeep/runner"
 )
 
 const (
@@ -25,26 +27,20 @@ type TokenStore interface {
 }
 
 // ErrNoSecret means a credential the runner injects has not been stored.
-var ErrNoSecret = errors.New("secret not stored")
+var ErrNoSecret = wk.ErrNoSecret
 
 // Secret names the runner stores besides the device token.
 const (
 	SecretClaude     = "claude"
 	SecretOpenRouter = "openrouter"
 	// The prod-pentest test account's credentials, given only to that routine's job.
-	SecretPentestEmail    = "pentest-email"
-	SecretPentestPassword = "pentest-password"
-	SecretPentestTOTP     = "pentest-totp"
+	SecretPentestEmail    = wk.SecretPentestEmail
+	SecretPentestPassword = wk.SecretPentestPassword
+	SecretPentestTOTP     = wk.SecretPentestTOTP
 )
 
 // PentestEnv maps each pentest secret to the env var the routine's job reads it from.
-func PentestEnv() map[string]string {
-	return map[string]string{ //nolint:gosec // env var names, not credentials
-		SecretPentestEmail:    "PENTEST_EMAIL",
-		SecretPentestPassword: "PENTEST_PASSWORD",
-		SecretPentestTOTP:     "PENTEST_TOTP_SECRET",
-	}
-}
+func PentestEnv() map[string]string { return wk.PentestEnv() }
 
 // SecretStore keeps the credentials jobs use: the Claude setup-token and the
 // OpenRouter key.

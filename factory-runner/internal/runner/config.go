@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"tools.xdoubleu.com/wardcase/vm"
+	wk "tools.xdoubleu.com/wardkeep/runner"
 )
 
 const (
@@ -18,8 +19,8 @@ const (
 	DefaultServer = "https://tools.xdoubleu.com/api"
 
 	// DefaultBotEmail is the address commits carry until `config bot-email` sets the
-	// factory App's. It is on a reserved domain, so it matches no GitHub account.
-	DefaultBotEmail = "factory-bot@users.invalid"
+	// factory App's.
+	DefaultBotEmail = wk.DefaultBotEmail
 
 	// DefaultImage is the base image `make image` builds.
 	DefaultImage = vm.ImageRepo + ":dev"
@@ -298,9 +299,9 @@ func (c Config) EffectiveMode() string {
 
 // On-limit choices.
 const (
-	OnLimitWait     = "wait"
-	OnLimitFallback = "fallback"
-	OnLimitRoutines = "routines"
+	OnLimitWait     = wk.OnLimitWait
+	OnLimitFallback = wk.OnLimitFallback
+	OnLimitRoutines = wk.OnLimitRoutines
 )
 
 // EffectiveOnLimit is OnLimitFallback, OnLimitRoutines or, for anything else,

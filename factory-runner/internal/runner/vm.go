@@ -1,10 +1,6 @@
 package runner
 
-import (
-	"context"
-
-	"tools.xdoubleu.com/wardcase/vm"
-)
+import "tools.xdoubleu.com/wardcase/vm"
 
 // The job VM, its egress proxy and the harness adapters live in wardcase
 // (docs/adr-0055); these names keep the runner's own.
@@ -55,9 +51,3 @@ func NewEgressProxy(cfg EgressConfig) (*EgressProxy, error) {
 }
 
 func validModel(model string) bool { return vm.ValidModel(model) }
-
-func openSession(
-	ctx context.Context, box Sandbox, spec SandboxSpec,
-) (SandboxSession, error) {
-	return vm.OpenSession(ctx, box, spec)
-}
