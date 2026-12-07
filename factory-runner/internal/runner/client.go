@@ -22,22 +22,6 @@ const (
 	maxResponseBytes = 1 << 20
 )
 
-// Error is a Connect error answered by the server.
-type Error struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
-}
-
-func (e *Error) Error() string {
-	return fmt.Sprintf("server: %s: %s", e.Code, e.Message)
-}
-
-// Unauthenticated reports a rejected device token: the runner was revoked.
-func Unauthenticated(err error) bool {
-	var e *Error
-	return errors.As(err, &e) && e.Code == "unauthenticated"
-}
-
 // Client calls the server's RunnerService over the Connect protocol's JSON
 // encoding, so the module needs no generated code.
 type Client struct {

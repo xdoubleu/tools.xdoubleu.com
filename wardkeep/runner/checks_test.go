@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"tools.xdoubleu.com/factory-runner/internal/runner"
+	"tools.xdoubleu.com/wardkeep/runner"
 )
 
 func TestChecksFailure(t *testing.T) {
@@ -25,7 +25,7 @@ func TestChecksFailure(t *testing.T) {
 		"Checks:   ":                                                   "lists no gate",
 	}
 	for in, want := range cases {
-		err := runner.ChecksFailureForTest(in)
+		err := runner.ChecksFailure(in)
 		switch {
 		case want == "" && err != nil:
 			t.Errorf("%q: unexpected %v", in, err)

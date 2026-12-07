@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
+
+	wk "tools.xdoubleu.com/wardkeep/runner"
 )
 
 const (
@@ -32,19 +34,10 @@ const (
 	SecretClaude     = "claude"
 	SecretOpenRouter = "openrouter"
 	// The prod-pentest test account's credentials, given only to that routine's job.
-	SecretPentestEmail    = "pentest-email"
-	SecretPentestPassword = "pentest-password"
-	SecretPentestTOTP     = "pentest-totp"
+	SecretPentestEmail    = wk.SecretPentestEmail
+	SecretPentestPassword = wk.SecretPentestPassword
+	SecretPentestTOTP     = wk.SecretPentestTOTP
 )
-
-// PentestEnv maps each pentest secret to the env var the routine's job reads it from.
-func PentestEnv() map[string]string {
-	return map[string]string{ //nolint:gosec // env var names, not credentials
-		SecretPentestEmail:    "PENTEST_EMAIL",
-		SecretPentestPassword: "PENTEST_PASSWORD",
-		SecretPentestTOTP:     "PENTEST_TOTP_SECRET",
-	}
-}
 
 // SecretStore keeps the credentials jobs use: the Claude setup-token and the
 // OpenRouter key.
