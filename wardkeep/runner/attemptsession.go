@@ -46,11 +46,12 @@ func (l *jobLoop) exec(
 		l.note("The device's skill marketplaces are unreadable, so the job runs without: " +
 			mkErr.Error())
 	}
+	creds := l.deviceCredentialConfigs()
 	api := l.r.Sessions(session.Options{
 		Box: box, Secrets: l.sessionSecrets(),
 		StateDir: filepath.Join(l.r.DataDir, "attempts"), TempDir: "",
 		Out: log, Notes: log, GH: nil, Marketplaces: marketplaces,
-		Credentials: nil, CredentialProvider: nil,
+		Credentials: creds, CredentialProvider: nil,
 	})
 	req := l.sessionRequest(prompt)
 	res, err := api.Run(ctx, req)
@@ -65,6 +66,21 @@ func (l *jobLoop) exec(
 			res.Harness + " (" + req.OpenCodeModel + ")")
 	}
 	return res.ExitCode, nil
+}
+
+// deviceCredentialConfigs is the device's credentials a routine's session may get;
+// wardcase keeps the signed-in `jobs = true` ones. Task jobs get none.
+func (l *jobLoop) deviceCredentialConfigs() []session.Credential {
+	if l.job.Routine == "" || l.r.Credentials == nil {
+		return nil
+	}
+	creds, err := session.DeviceCredentials()
+	if err != nil {
+		l.note("The device's credentials are unreadable, so the job runs without: " +
+			err.Error())
+		return nil
+	}
+	return creds
 }
 
 // sessionRequest is one run on the job's clone. A usage limit falls back only on
