@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"tools.xdoubleu.com/wardcase/vm"
 	"tools.xdoubleu.com/wardkeep/models"
 	"tools.xdoubleu.com/wardkeep/runner"
 	"tools.xdoubleu.com/wardkeep/services"
@@ -50,6 +51,19 @@ func (a *JobAPI) runnerOf(ctx context.Context, token string) (uuid.UUID, error) 
 	return r.ID, nil
 }
 
+// harnessOf is the board's harness for the runner's name, which is the wire enum
+// name (vm.HarnessClaudeCode) or the board's own.
+func harnessOf(name string) models.Harness {
+	switch name {
+	case vm.HarnessClaudeCode:
+		return models.HarnessClaudeCode
+	case vm.HarnessOpenCode:
+		return models.HarnessOpenCode
+	default:
+		return models.Harness(name)
+	}
+}
+
 // ClaimJob implements runner.JobAPI.
 func (a *JobAPI) ClaimJob(
 	ctx context.Context,
@@ -62,7 +76,7 @@ func (a *JobAPI) ClaimJob(
 		return nil, err
 	}
 	claimed, err := a.svc.Jobs.ClaimJob(
-		ctx, id, maxJobs, models.Harness(harness), model, a.hold)
+		ctx, id, maxJobs, harnessOf(harness), model, a.hold)
 	if err != nil || claimed == nil {
 		return nil, err
 	}
@@ -219,7 +233,7 @@ func (a *JobAPI) CompleteJob(
 	_ = a.svc.Jobs.ReportBlocked(ctx, rid, id, end.Blocked, end.WaitingOn)
 	if end.FinishedHarness != "" {
 		_ = a.svc.Jobs.RecordFinishedBy(
-			ctx, rid, id, models.Harness(end.FinishedHarness), end.FinishedModel)
+			ctx, rid, id, harnessOf(end.FinishedHarness), end.FinishedModel)
 	}
 	if t := end.Times; t != nil {
 		_ = a.svc.Jobs.RecordTimings(ctx, rid, id, models.JobTimings{

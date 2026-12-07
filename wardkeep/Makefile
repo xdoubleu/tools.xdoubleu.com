@@ -34,6 +34,18 @@ lint/fix: tools/lint
 ui:
 	cd ../web && npm run build:board
 
+# The wardcase release whose base image jobs run in (wardcase-v<version> tags).
+WARDCASE_VERSION ?= dev
+
+# The downloadable app: one static binary with the board and engine inside, for
+# Apple silicon, as dist/wardkeep-darwin-arm64.tar.gz. Run `make ui` first.
+dist:
+	mkdir -p dist
+	GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -trimpath \
+		-ldflags="-s -w -X tools.xdoubleu.com/wardkeep/local.ImageVersion=$(WARDCASE_VERSION)" \
+		-o dist/wardkeep ./cmd/wardkeep
+	tar -C dist -czf dist/wardkeep-darwin-arm64.tar.gz wardkeep
+
 build:
 	go build ./...
 

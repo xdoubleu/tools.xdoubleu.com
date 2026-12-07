@@ -44,3 +44,9 @@ func TestJobAPIMeetsTheTransportContract(t *testing.T) {
 		return f
 	})
 }
+
+func TestHarnessNamesMapToTheBoardsHarnesses(t *testing.T) {
+	assert.Equal(t, "claude_code", local.HarnessOf("HARNESS_CLAUDE_CODE"))
+	assert.Equal(t, "opencode", local.HarnessOf("HARNESS_OPENCODE"))
+	assert.Equal(t, "claude_code", local.HarnessOf("claude_code"))
+}
