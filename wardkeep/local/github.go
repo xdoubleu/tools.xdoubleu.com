@@ -96,7 +96,7 @@ func (g *GitHubSettings) apply(id, key string) error {
 // Save checks the App's id and key, keeps them in the Keychain and turns tracking
 // on. A webhook secret is kept when given; without one the webhook stays off.
 func (g *GitHubSettings) Save(id, key, webhookSecret string) error {
-	if err := g.apply(id, key); err != nil {
+	if _, err := githubapp.New(id, key, g.opts...); err != nil {
 		return err
 	}
 	if err := g.secrets.Set(itemGitHubAppID, id); err != nil {
@@ -106,9 +106,11 @@ func (g *GitHubSettings) Save(id, key, webhookSecret string) error {
 		return err
 	}
 	if webhookSecret != "" {
-		return g.secrets.Set(itemGitHubHook, webhookSecret)
+		if err := g.secrets.Set(itemGitHubHook, webhookSecret); err != nil {
+			return err
+		}
 	}
-	return nil
+	return g.apply(id, key)
 }
 
 // Status is what Settings shows.
