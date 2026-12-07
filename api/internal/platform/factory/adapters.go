@@ -2,37 +2,17 @@ package factory
 
 import (
 	"context"
-	"errors"
 
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/internal/platform/factory/internal/repositories"
-	"tools.xdoubleu.com/internal/platform/githubapp"
 	"tools.xdoubleu.com/internal/platform/identity/agentaccounts"
+	"tools.xdoubleu.com/wardkeep/githubapp"
 	"tools.xdoubleu.com/wardkeep/services"
 )
 
 // GitHub is everything the factory asks of the GitHub App.
-type GitHub interface {
-	InstallationToken(ctx context.Context, owner, repo string) (githubapp.Token, error)
-	Access(ctx context.Context, owner, repo string) (githubapp.Access, error)
-	PullRequest(
-		ctx context.Context,
-		owner, repo string,
-		number int,
-	) (githubapp.PullRequestStatus, error)
-	MergedPullRequests(
-		ctx context.Context,
-		owner, repo string,
-	) ([]githubapp.MergedPullRequest, error)
-	OpenPullRequests(
-		ctx context.Context,
-		owner, repo string,
-	) ([]githubapp.OpenPullRequest, error)
-	PullRequestFiles(ctx context.Context, owner, repo string, number int) ([]string, error)
-	MergePullRequest(ctx context.Context, owner, repo string, number int, sha string) error
-	Deployed(ctx context.Context, owner, repo, sha, release string) (bool, error)
-}
+type GitHub = githubapp.API
 
 // JobAccounts makes and ends the agent account a job runs as.
 type JobAccounts interface {
@@ -56,113 +36,12 @@ func newStores(r *repositories.Repositories) services.Stores {
 	}
 }
 
-// githubPort adapts the GitHub App client to the services' port.
-type githubPort struct{ gh GitHub }
-
-var _ services.GitHub = githubPort{nil}
-
 // adaptGitHub is nil for no client, which turns pushing off.
 func adaptGitHub(gh GitHub) services.GitHub {
 	if gh == nil {
 		return nil
 	}
-	return githubPort{gh: gh}
-}
-
-func mapGitHubErr(err error) error {
-	switch {
-	case errors.Is(err, githubapp.ErrNotInstalled):
-		return services.ErrNotInstalled
-	case errors.Is(err, githubapp.ErrPullRequestGone):
-		return services.ErrPullRequestGone
-	}
-	return err
-}
-
-func (p githubPort) InstallationToken(
-	ctx context.Context,
-	owner, repo string,
-) (services.Token, error) {
-	t, err := p.gh.InstallationToken(ctx, owner, repo)
-	return services.Token{Value: t.Value, ExpiresAt: t.ExpiresAt}, mapGitHubErr(err)
-}
-
-func (p githubPort) RepoAccess(
-	ctx context.Context,
-	owner, repo string,
-) (services.RepoAccess, error) {
-	a, err := p.gh.Access(ctx, owner, repo)
-	return services.RepoAccess{
-		Known: true, Covered: a.Covered, InstallURL: a.InstallURL,
-	}, err
-}
-
-func (p githubPort) PullRequest(
-	ctx context.Context,
-	owner, repo string,
-	number int,
-) (services.PullRequestStatus, error) {
-	s, err := p.gh.PullRequest(ctx, owner, repo, number)
-	return services.PullRequestStatus{
-		State: s.State, CI: s.CI, Review: s.Review,
-		Mergeable: s.Mergeable, MergeSHA: s.MergeSHA, HeadSHA: s.HeadSHA,
-		Armed: s.Armed, RequiredCI: s.RequiredCI,
-	}, mapGitHubErr(err)
-}
-
-func (p githubPort) MergedPullRequests(
-	ctx context.Context,
-	owner, repo string,
-) ([]services.MergedPullRequest, error) {
-	pulls, err := p.gh.MergedPullRequests(ctx, owner, repo)
-	out := make([]services.MergedPullRequest, len(pulls))
-	for i, pr := range pulls {
-		out[i] = services.MergedPullRequest(pr)
-	}
-	return out, mapGitHubErr(err)
-}
-
-func (p githubPort) OpenPullRequests(
-	ctx context.Context,
-	owner, repo string,
-) ([]services.OpenPullRequest, error) {
-	pulls, err := p.gh.OpenPullRequests(ctx, owner, repo)
-	out := make([]services.OpenPullRequest, len(pulls))
-	for i, pr := range pulls {
-		out[i] = services.OpenPullRequest(pr)
-	}
-	return out, mapGitHubErr(err)
-}
-
-func (p githubPort) PullRequestFiles(
-	ctx context.Context,
-	owner, repo string,
-	number int,
-) ([]string, error) {
-	files, err := p.gh.PullRequestFiles(ctx, owner, repo, number)
-	return files, mapGitHubErr(err)
-}
-
-func (p githubPort) MergePullRequest(
-	ctx context.Context,
-	owner, repo string,
-	number int,
-	sha string,
-) error {
-	err := p.gh.MergePullRequest(ctx, owner, repo, number, sha)
-	var refused *githubapp.MergeRefusedError
-	if errors.As(err, &refused) {
-		return &services.MergeRefusedError{Message: refused.Message}
-	}
-	return mapGitHubErr(err)
-}
-
-func (p githubPort) Deployed(
-	ctx context.Context,
-	owner, repo, sha, release string,
-) (bool, error) {
-	ok, err := p.gh.Deployed(ctx, owner, repo, sha, release)
-	return ok, mapGitHubErr(err)
+	return githubapp.NewPort(gh)
 }
 
 // accountsPort adapts the agent accounts store to the services' port.

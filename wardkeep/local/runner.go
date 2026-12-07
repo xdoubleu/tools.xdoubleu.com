@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 
+	"tools.xdoubleu.com/wardcase/session"
 	"tools.xdoubleu.com/wardcase/vm"
 	"tools.xdoubleu.com/wardkeep/runner"
 	"tools.xdoubleu.com/wardkeep/services"
@@ -31,6 +32,7 @@ var ErrProxyOnUIPort = errors.New("the egress proxy port is the board's port")
 type Secrets interface {
 	Get(name string) (string, error)
 	Set(name, value string) error
+	Delete(name string) error
 }
 
 // ensureRunner returns the device token of the app's own runner, pairing one when
@@ -69,6 +71,15 @@ func ensureRunner(
 		return "", err
 	}
 	return token, nil
+}
+
+// mcpConfigs is the config's servers as the engine reads them.
+func mcpConfigs(servers []MCPServer) []session.MCPConfig {
+	out := make([]session.MCPConfig, len(servers))
+	for i, s := range servers {
+		out[i] = session.MCPConfig{Name: s.Name, URL: s.URL, Jobs: s.Jobs}
+	}
+	return out
 }
 
 // harnessFor is the harness the config's mode runs jobs on.
@@ -115,15 +126,18 @@ func checkProxyPort(uiAddr string, proxyPort int) error {
 }
 
 // NewJobRunner is the claim loop over the in-process job API, running jobs in
-// wardcase's VM with the device's harness settings. dataDir holds the clones. It
+// wardcase's VM with the device's harness settings. settings, when set, is where
+// the MCP servers are read from; dataDir holds the clones. It
 // returns nil when the config's mode runs no jobs.
 func NewJobRunner(
 	svc *services.Services,
 	cfg Config,
+	settings *Settings,
 	token, dataDir string,
 	secrets Secrets,
 	exec runner.Execer,
 	log *slog.Logger,
+	gh *GitHubSettings,
 ) (*runner.JobRunner, error) {
 	if mode(cfg) == runner.ModeOff {
 		return nil, nil //nolint:nilnil // no runner is a valid answer
@@ -149,7 +163,7 @@ func NewJobRunner(
 		CPUs: "", Memory: "", TempDir: "",
 	}
 	return &runner.JobRunner{
-		API:     NewJobAPI(svc, 0),
+		API:     NewJobAPI(svc, 0).WithPush(pushFor(gh, exec)),
 		Token:   token,
 		Allowed: func() ([]string, error) { return nil, nil },
 		Git: &runner.Git{
@@ -162,9 +176,18 @@ func NewJobRunner(
 		ClaudeToken:   secretFunc(secrets, secretClaude),
 		OpenRouterKey: secretFunc(secrets, secretOpenRouter),
 		AuthorEmail:   runner.DefaultBotEmail,
-		Paused:        nil, MaxJobs: nil, PentestSecret: nil, MCP: nil, Alert: nil,
+		MCP: func() ([]runner.MCPServer, []string, error) {
+			servers := mcpConfigs(cfg.MCP)
+			if settings != nil {
+				// Servers added or signed in from the settings page reach the next job.
+				servers = settings.MCPServers()
+			}
+			return session.MCPServersFor(context.Background(), servers, secrets)
+		},
+		Paused: nil, MaxJobs: nil, PentestSecret: nil, Alert: nil,
 		Credentials: nil, OpenChat: nil, DiscardChat: nil, CommitChat: nil,
-		ChatOrder: nil, Activity: nil, OnLimit: nil, DiskFree: nil, GitHub: nil,
+		ChatOrder: nil, Activity: nil, OnLimit: nil, DiskFree: nil,
+		GitHub:    runner.NewGitHubClient(),
 		ServerURL: "", BoardURL: "http://" + cfg.ListenAddr(), LocalCI: false,
 		PublishRetry: 0, CheckInEvery: 0, Minute: 0,
 		EventsEvery: 0, NoCIGrace: 0, Preflight: nil, Remount: nil, Sleep: nil,
@@ -200,4 +223,13 @@ func NewJobRunner(
 		Secrets: []string{token},
 		Log:     log,
 	}, nil
+}
+
+// pushFor pushes with the GitHub App when one is configured, else the host's login.
+func pushFor(gh *GitHubSettings, exec runner.Execer) PushCredentials {
+	login := GHLogin{Exec: exec}
+	if gh == nil {
+		return login
+	}
+	return AppOrLogin{App: gh, Login: login}
 }

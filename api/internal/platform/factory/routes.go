@@ -10,6 +10,8 @@ import (
 	fconnect "tools.xdoubleu.com/internal/platform/factory/connect"
 	fhttp "tools.xdoubleu.com/internal/platform/factory/http"
 	fmcp "tools.xdoubleu.com/internal/platform/factory/mcp"
+	"tools.xdoubleu.com/wardkeep/relay"
+	"tools.xdoubleu.com/wardkeep/webhook"
 )
 
 func (a *Factory) Routes(prefix string, mux *http.ServeMux) {
@@ -21,7 +23,7 @@ func (a *Factory) Routes(prefix string, mux *http.ServeMux) {
 		StepUp:        a.stepUp,
 		Chats:         chats,
 	}
-	webhook := &fhttp.Webhook{
+	receiver := &webhook.Receiver{
 		Jobs: a.services.Jobs, Logger: a.Logger, Secret: a.webhookSecret,
 	}
 	trigger := &fhttp.RoutineTrigger{
@@ -29,13 +31,19 @@ func (a *Factory) Routes(prefix string, mux *http.ServeMux) {
 	}
 	// Grafana and PostHog sign their deliveries (RoutineTrigger checks it).
 	mux.HandleFunc("POST /"+prefix+"/routine-trigger", trigger.Handle)
-	// GitHub signs its deliveries (Webhook checks it), so no cookie gate.
-	mux.HandleFunc("POST /"+prefix+"/github-webhook", webhook.Handle)
+	// GitHub signs its deliveries (Receiver checks it), so no cookie gate.
+	mux.HandleFunc("POST /"+prefix+"/github-webhook", receiver.Handle)
 	// The browser's socket is cookie-gated like the RPCs; the runner's carries its
 	// device token instead.
 	mux.HandleFunc(
 		"GET /"+prefix+"/chats/{id}/ws", a.Auth.AppAccess(prefix, chats.Browser))
 	mux.HandleFunc("GET /"+prefix+"/chats/{id}/runner", chats.Runner)
+	// The relay carries the owner's browser to a paired local Wardkeep and holds
+	// no board; its device routes authenticate with the device token.
+	relay.New("/api/"+prefix+"/relay/board").Mount(mux, "/"+prefix+"/relay",
+		func(next http.HandlerFunc) http.HandlerFunc {
+			return a.Auth.AppAccess(prefix, next)
+		})
 	iapp.MountConnect(
 		mux,
 		a.Logger,

@@ -1010,7 +1010,7 @@ func (r *JobRunner) deviceMCP(
 		slices.Sort(missing)
 		msg := "MCP servers not signed in, so jobs run without them: " +
 			strings.Join(missing, ", ") +
-			" (sign in from the runner's menu bar, or wardcase mcp login <name>)"
+			" (sign in from the app's settings or the runner's menu bar)"
 		r.Log.Warn("device MCP servers not signed in", "job", job.ID, "servers", missing)
 		if r.Alert == nil {
 			note = msg

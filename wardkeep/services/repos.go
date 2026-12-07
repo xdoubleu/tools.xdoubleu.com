@@ -29,7 +29,7 @@ var (
 
 type RepoService struct {
 	repo   RepoStore
-	github AccessSource
+	github *GitHubRef
 }
 
 // NewRepoService is the repo rules over a store, for callers that need no other
@@ -133,7 +133,7 @@ func repoFrom(id uuid.UUID, in RepoInput) models.Repo {
 
 // Access is whether the App's installation covers repo.
 func (s *RepoService) Access(ctx context.Context, repo *models.Repo) RepoAccess {
-	return repoAccess(ctx, s.github, repo)
+	return repoAccess(ctx, s.github.Get(), repo)
 }
 
 // List returns every configured repo.

@@ -63,6 +63,30 @@ func Listen(ctx context.Context, addr string) (net.Listener, error) {
 func Handler(
 	svc *services.Services, accounts *JobAccounts, ui fs.FS, logger *slog.Logger,
 ) http.Handler {
+	return HandlerWith(svc, accounts, ui, logger, nil)
+}
+
+// HandlerWith is Handler plus the settings page and its API when settings is set.
+func HandlerWith(
+	svc *services.Services,
+	accounts *JobAccounts,
+	ui fs.FS,
+	logger *slog.Logger,
+	settings *Settings,
+) http.Handler {
+	return HandlerWithGitHub(svc, accounts, ui, logger, settings, nil)
+}
+
+// HandlerWithGitHub is HandlerWith with the GitHub App's Settings and webhook
+// mounted when gh is set.
+func HandlerWithGitHub(
+	svc *services.Services,
+	accounts *JobAccounts,
+	ui fs.FS,
+	logger *slog.Logger,
+	settings *Settings,
+	gh *GitHubSettings,
+) http.Handler {
 	server := connect.NewServer()
 	factoryv1connect.RegisterTaskServiceHandler(server, newTaskHandler(svc))
 	factoryv1connect.RegisterRepoServiceHandler(server, &repoHandler{svc: svc})
@@ -72,9 +96,21 @@ func Handler(
 	if accounts != nil {
 		mcpRoutes(mux, svc, accounts)
 	}
+	if settings != nil {
+		settings.register(mux)
+	}
 	mux.HandleFunc("GET /env.js", serveEnv)
 	mux.Handle("GET /", spa(ui))
-	return localOnly(logger, withActor(mux))
+	if gh == nil {
+		return localOnly(logger, withActor(mux))
+	}
+	mux.HandleFunc("GET /local/github-app", gh.handleStatus)
+	mux.HandleFunc("PUT /local/github-app", gh.handleSave)
+	local := localOnly(logger, withActor(mux))
+	outer := http.NewServeMux()
+	outer.HandleFunc("POST /github-webhook", gh.webhookHandler(logger))
+	outer.Handle("/", local)
+	return outer
 }
 
 // postMux mounts each Connect procedure as a POST route.

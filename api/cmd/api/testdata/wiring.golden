@@ -4,6 +4,8 @@
 /.well-known/oauth-protected-resource/apps/mcp: 200, 200
 /apps/mcp: 401, 401
 /books/kobo/{token}/: 403, 403
+/factory/relay/board/: 401, 403
+DELETE /factory/relay/pairing: 401, 403
 GET /.well-known/oauth-authorization-server: 200, 200
 GET /.well-known/oauth-authorization-server/api: 200, 200
 GET /.well-known/openid-configuration: 200, 200
@@ -25,6 +27,7 @@ GET /books/kobo/{token}/{revisionId}/{width}/{height}/{greyscale}/image.jpg: 403
 GET /books/kobo/{token}/{revisionId}/{width}/{height}/{quality}/{greyscale}/image.jpg: 403, 403
 GET /factory/chats/{id}/runner: 401, 401
 GET /factory/chats/{id}/ws: 401, 403
+GET /factory/relay/status: 401, 403
 GET /feeds/email/unsubscribe: 400, 400
 GET /games/api/progress: 401, 426
 GET /health: 200, 200
@@ -187,6 +190,10 @@ POST /factory.v1.TaskService/StopJob: 401, 403
 POST /factory.v1.TaskService/StopRoutine: 401, 403
 POST /factory.v1.TaskService/UpdateTask: 401, 403
 POST /factory/github-webhook: 503, 503
+POST /factory/relay/code: 401, 403
+POST /factory/relay/pair: 400, 400
+POST /factory/relay/poll: 401, 401
+POST /factory/relay/respond/{id}: 401, 401
 POST /factory/routine-trigger: 503, 503
 POST /family.v1.FamilyService/: 401, 404
 POST /family.v1.FamilyService/AcceptFamilyInvite: 401, 415

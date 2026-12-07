@@ -27,6 +27,12 @@ type Config struct {
 	DataDir string `json:"dataDir,omitempty"`
 	// Server is a hosted board to sync with; empty runs standalone.
 	Server string `json:"server,omitempty"`
+	// Relay is the URL of a relay that reaches this board from a phone, for
+	// example https://tools.xdoubleu.com/api/relay; empty runs no tunnel.
+	Relay string `json:"relay,omitempty"`
+	// RelayCode is a pairing code from the relay's owner page; the app trades
+	// it once for a device token kept in the Keychain.
+	RelayCode string `json:"relayCode,omitempty"`
 	// Mode is the harness jobs run on: runner.ModeClaude or runner.ModeOpenCode.
 	// Empty or runner.ModeOff runs no jobs.
 	Mode string `json:"mode,omitempty"`
@@ -35,6 +41,16 @@ type Config struct {
 	// Image is the wardcase job image; empty means the image of the release the
 	// app was built with.
 	Image string `json:"image,omitempty"`
+	// MCP is the MCP servers jobs may use; each is signed in from the app's
+	// settings page and marked Jobs to reach headless jobs.
+	MCP []MCPServer `json:"mcp,omitempty"`
+}
+
+// MCPServer is one MCP server of the config.
+type MCPServer struct {
+	Name string `json:"name"`
+	URL  string `json:"url"`
+	Jobs bool   `json:"jobs,omitempty"`
 }
 
 // ConfigPath is the config file under the user's config directory.

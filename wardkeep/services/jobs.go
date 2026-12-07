@@ -32,8 +32,8 @@ type JobService struct {
 	events JobEventStore
 	// accounts is nil when jobs get no agent account of their own.
 	accounts JobAccounts
-	// github is nil when no GitHub App is set up.
-	github GitHub
+	// github holds nothing while no GitHub App is set up.
+	github *GitHubRef
 	// release is the commit the running deployment was built from.
 	release   string
 	deploys   *deployCache
@@ -835,7 +835,8 @@ func (s *JobService) pickUp(ctx context.Context) error {
 	if err = checkRenderable(approved.Title, approved.Body); err != nil {
 		return s.blockPickup(ctx, next.TaskID, err.Error())
 	}
-	if reason := notCoveredReason(repoAccess(ctx, s.github, repo), repo); reason != "" {
+	access := repoAccess(ctx, s.github.Get(), repo)
+	if reason := notCoveredReason(access, repo); reason != "" {
 		return s.blockPickup(ctx, next.TaskID, reason)
 	}
 	_, err = s.jobs.Create(ctx, models.Job{

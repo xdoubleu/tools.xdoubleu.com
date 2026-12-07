@@ -6,7 +6,9 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
+	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 
 	"tools.xdoubleu.com/wardcase/vm"
@@ -16,11 +18,11 @@ import (
 )
 
 // release is what the board reports as its version.
-const release = "local"
+const release = services.LocalRelease
 
-// NewServices is the board rules over the SQLite store. The local app has no
-// GitHub App or Slack, so those ports are unset; accounts, when set, are the jobs'
-// board accounts.
+// NewServices is the board rules over the SQLite store. Slack is unset and the
+// GitHub App is set from Settings (GitHubSettings); accounts, when set, are the
+// jobs' board accounts.
 func NewServices(store *sqlite.Store, accounts *JobAccounts) *services.Services {
 	var jobAccounts services.JobAccounts
 	if accounts != nil {
@@ -70,13 +72,30 @@ func Run(
 	_, _ = fmt.Fprintf(out, "Wardkeep is at http://%s\n", ln.Addr())
 	accounts := NewJobAccounts()
 	svc := NewServices(store, accounts)
-	jobs, err := startJobs(
-		ctx, svc, cfg, filepath.Dir(dbPath), NewKeychain(), vm.OSExecer{BinDirs: nil}, logger)
+	keys := NewKeychain()
+	settings := NewSettings(cfg, configPath, keys, openBrowser)
+	gh, err := NewGitHubSettings(svc, keys)
+	if err != nil {
+		logger.Error("the GitHub App is off", "error", err)
+	}
+	pollCtx, stopPolling := context.WithCancel(ctx)
+	polled := make(chan struct{})
+	go func() { defer close(polled); PollPullRequests(pollCtx, svc, logger) }()
+	defer func() { stopPolling(); <-polled }()
+	jobs, err := startJobs(ctx, svc, cfg, settings, filepath.Dir(dbPath), keys,
+		vm.OSExecer{BinDirs: nil}, logger, gh)
 	if err != nil {
 		return err
 	}
 	defer jobs()
-	return Serve(ctx, ln, Handler(svc, accounts, ui, logger))
+	handler := HandlerWithGitHub(svc, accounts, ui, logger, settings, gh)
+	defer startTunnel(ctx, cfg, ln.Addr().String(), handler, keys, logger)()
+	return Serve(ctx, ln, handler)
+}
+
+// openBrowser shows url in the default browser with macOS's `open`.
+func openBrowser(url string) error {
+	return exec.CommandContext(context.Background(), "open", url).Run()
 }
 
 // startJobs pairs the app's own runner and starts its claim loop when the config's
@@ -85,10 +104,12 @@ func startJobs(
 	ctx context.Context,
 	svc *services.Services,
 	cfg Config,
+	settings *Settings,
 	dataDir string,
 	secrets Secrets,
 	exec runner.Execer,
 	logger *slog.Logger,
+	gh *GitHubSettings,
 ) (func(), error) {
 	if mode(cfg) == runner.ModeOff {
 		return func() {}, nil
@@ -98,7 +119,7 @@ func startJobs(
 		return nil, fmt.Errorf("pair the runner: %w", err)
 	}
 	jobs, err := NewJobRunner(
-		svc, cfg, token, dataDir, secrets, exec, logger)
+		svc, cfg, settings, token, dataDir, secrets, exec, logger, gh)
 	if err != nil || jobs == nil {
 		return func() {}, err
 	}
@@ -111,4 +132,34 @@ func startJobs(
 		}
 	}()
 	return func() { cancel(); <-done }, nil
+}
+
+// startTunnel connects the board to its relay when the config names one; a relay
+// that cannot be reached or paired never stops the board. The returned func
+// stops the tunnel and waits.
+func startTunnel(
+	ctx context.Context,
+	cfg Config,
+	host string,
+	handler http.Handler,
+	secrets Secrets,
+	logger *slog.Logger,
+) func() {
+	if cfg.Relay == "" {
+		return func() {}
+	}
+	client := &http.Client{Timeout: tunnelPollWait}
+	token, err := relayToken(ctx, client, cfg, secrets)
+	if err != nil {
+		logger.WarnContext(ctx, "the relay is not paired", "error", err)
+		return func() {}
+	}
+	tunnel := &Tunnel{
+		Base: cfg.Relay, Token: token, Host: host, Handler: handler,
+		Client: client, Logger: logger, Wait: 0,
+	}
+	loopCtx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() { defer close(done); tunnel.Run(loopCtx) }()
+	return func() { cancel(); <-done }
 }

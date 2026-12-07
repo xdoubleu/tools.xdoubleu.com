@@ -3,6 +3,7 @@ package local
 import (
 	"context"
 	"log/slog"
+	"net/http"
 	"time"
 
 	"tools.xdoubleu.com/wardkeep/boardmcp"
@@ -30,13 +31,28 @@ func StartJobs(
 	ctx context.Context,
 	svc *services.Services,
 	cfg Config,
+	settings *Settings,
 	dataDir string,
 	secrets Secrets,
 	exec runner.Execer,
 	logger *slog.Logger,
 ) (func(), error) {
-	return startJobs(ctx, svc, cfg, dataDir, secrets, exec, logger)
+	return startJobs(ctx, svc, cfg, settings, dataDir, secrets, exec, logger, nil)
 }
+
+// OpenBrowser exposes openBrowser.
+func OpenBrowser(url string) error { return openBrowser(url) }
+
+// StartTunnel exposes startTunnel.
+func StartTunnel(
+	ctx context.Context, cfg Config, host string, handler http.Handler,
+	secrets Secrets, logger *slog.Logger,
+) func() {
+	return startTunnel(ctx, cfg, host, handler, secrets, logger)
+}
+
+// TunnelAllowed exposes tunnelAllowed.
+func TunnelAllowed(method, path string) bool { return tunnelAllowed(method, path) }
 
 // SetClock replaces the accounts' clock.
 func (a *JobAccounts) SetClock(now func() time.Time) { a.now = now }

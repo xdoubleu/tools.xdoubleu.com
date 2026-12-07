@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Issues: T-989 (feature), T-1012 (slice 1)
-- Affects: `api/internal/platform/factory`, `api/internal/platform/githubapp`
+- Affects: `api/internal/platform/factory`, `wardkeep/githubapp`
 
 ## Context
 
