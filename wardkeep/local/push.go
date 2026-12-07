@@ -27,7 +27,7 @@ type GHLogin struct {
 	Exec runner.Execer
 }
 
-var _ PushCredentials = GHLogin{}
+var _ PushCredentials = GHLogin{Exec: nil}
 
 // Token implements PushCredentials.
 func (g GHLogin) Token(ctx context.Context, _, _ string) (string, error) {

@@ -32,7 +32,7 @@ func NewJobAPI(svc *services.Services, hold time.Duration) *JobAPI {
 	if hold <= 0 {
 		hold = DefaultClaimHold
 	}
-	return &JobAPI{svc: svc, hold: hold}
+	return &JobAPI{svc: svc, hold: hold, push: nil}
 }
 
 // WithPush gives the API the credentials GetPushToken answers from; without them
@@ -125,7 +125,10 @@ func (a *JobAPI) AppendJobEvents(
 }
 
 // GetPushToken implements runner.JobAPI.
-func (a *JobAPI) GetPushToken(ctx context.Context, token, jobID string) (string, error) {
+func (a *JobAPI) GetPushToken(
+	ctx context.Context,
+	token, jobID string,
+) (string, error) {
 	runnerID, err := a.runnerOf(ctx, token)
 	if err != nil {
 		return "", err

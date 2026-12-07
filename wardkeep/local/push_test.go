@@ -53,7 +53,9 @@ func TestGHLoginWithoutALoginHasNoPush(t *testing.T) {
 
 func TestJobAPIPushTokenComesFromTheHostLogin(t *testing.T) {
 	f, _ := jobapitest.InProcess(t)
-	api := f.API.(*local.JobAPI).WithPush(local.GHLogin{Exec: &fakeExec{out: "gho_abc"}})
+	jobAPI, ok := f.API.(*local.JobAPI)
+	require.True(t, ok)
+	api := jobAPI.WithPush(local.GHLogin{Exec: &fakeExec{out: "gho_abc"}})
 	f.Queue(t)
 	job, err := api.ClaimJob(t.Context(), f.Token, 1, "claude_code", "")
 	require.NoError(t, err)
