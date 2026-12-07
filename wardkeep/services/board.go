@@ -636,8 +636,9 @@ func sliceDropped() []string {
 
 // CreateSlice files a slice of the job's own task. The slice inherits the parent's
 // labels and gets a "Part of" line and, when dependsOn names tasks, a "Depends on"
-// line pickup reads. It may start in Ready (in.Status) only with that Depends on
-// line, or as the first slice of the parent.
+// line pickup reads. It always starts in Ready, since the parent waits on its
+// slices and a Backlog slice would never run; that needs the Depends on line, or
+// the slice being the first of the parent.
 func (b *BoardService) CreateSlice(
 	ctx context.Context,
 	actor models.Actor,
@@ -660,7 +661,8 @@ func (b *BoardService) CreateSlice(
 	if err != nil {
 		return nil, err
 	}
-	if in.Status == models.StatusReady && len(numbers) == 0 {
+	in.Status = models.StatusReady
+	if len(numbers) == 0 {
 		first, firstErr := b.tasks.hasNoSlices(ctx, parent.Number)
 		if firstErr != nil {
 			return nil, firstErr
