@@ -107,7 +107,7 @@ Apps opt in via `MCPToolProvider` (`cmd/api/apps.go`) in `apps/<name>/mcp.go`; s
 - **One Postgres container (`api-db-1`) is shared by every worktree.** `docker-compose down` and `make db/reset` hit all sessions; never stop it. `relation ... does not exist` is leftover state, teardown, or (CI only) a `global.*` table a test assumed: `cmd/api` creates those, so fake the interface or create it (`feeds` does).
 - **`relation "X" already exists` panic** = another worktree's DDL ran without its `goose_db_version` row (in `global`; check via `docker exec api-db-1 psql`). If the schema matches, insert the row.
 - **Concurrent `go test` from two worktrees races on fixtures**, e.g. `TestAppsMCPCallAllToolsAsAdmin`. Re-run alone first.
-- No Docker? Try `scripts/session-start.sh`, or in a sandbox `scripts/sandbox_postgres.sh`, then `make db/migrate`. Modules resolve offline; build before reporting a gap.
+- No Docker? Try `scripts/session-start.sh`, or in a sandbox `scripts/sandbox_postgres.sh` (also migrates a fresh cluster). Modules resolve offline; build before reporting a gap.
 - Bug fixes: failing test first. Reproduce production state via the MCP read tools; commit external input's **real bytes** as gzipped `testdata/` from the app's own client (example: `apps/feeds/internal/services/scrape_live_internal_test.go`).
 - A bug closes on production observation or user confirmation, not a green suite.
 - `git stash` is repo-global: never blind-`pop`.
