@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -35,6 +36,8 @@ func (m memSecrets) Get(name string) (string, error) {
 }
 
 func (m memSecrets) Set(name, value string) error { m[name] = value; return nil }
+
+func (m memSecrets) Delete(name string) error { delete(m, name); return nil }
 
 type noExec struct{}
 
@@ -71,20 +74,20 @@ func TestNewJobRunnerFollowsTheConfiguredMode(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
 
 	off, err := local.NewJobRunner(
-		svc, local.Config{}, "t", t.TempDir(), memSecrets{}, noExec{}, log)
+		svc, local.Config{}, nil, "t", t.TempDir(), memSecrets{}, noExec{}, log)
 	require.NoError(t, err)
 	assert.Nil(t, off)
 
 	cfg := local.Config{Mode: runner.ModeOpenCode, Model: "vendor/model"}
 	jobs, err := local.NewJobRunner(
-		svc, cfg, "t", t.TempDir(), memSecrets{}, noExec{}, log)
+		svc, cfg, nil, "t", t.TempDir(), memSecrets{}, noExec{}, log)
 	require.NoError(t, err)
 	require.NotNil(t, jobs)
 	assert.Equal(t, runner.ModeOpenCode, jobs.Mode())
 	assert.Equal(t, runner.OpenCode{Model: "vendor/model"}, jobs.HarnessFor())
 
 	jobs, err = local.NewJobRunner(
-		svc, local.Config{Mode: runner.ModeClaude}, "t", t.TempDir(),
+		svc, local.Config{Mode: runner.ModeClaude}, nil, "t", t.TempDir(),
 		memSecrets{}, noExec{}, log)
 	require.NoError(t, err)
 	assert.Equal(t, runner.ClaudeCode{}, jobs.HarnessFor())
@@ -101,7 +104,8 @@ func TestJobVMCannotReachTheBoardPort(t *testing.T) {
 		Mode: runner.ModeClaude, Addr: "127.0.0.1:8118",
 	}
 	_, err = local.NewJobRunner(
-		svc, cfg, "t", t.TempDir(), memSecrets{}, noExec{}, slog.New(slog.DiscardHandler))
+		svc, cfg, nil, "t", t.TempDir(), memSecrets{}, noExec{},
+		slog.New(slog.DiscardHandler))
 	require.ErrorIs(t, err, local.ErrProxyOnUIPort)
 
 	// The board only binds loopback, so the gateway address is never its own.
@@ -184,13 +188,15 @@ func TestStartJobsRunsTheLoopUntilStopped(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
 
 	stop, err := local.StartJobs(
-		t.Context(), svc, local.Config{}, t.TempDir(), memSecrets{}, noExec{}, log)
+		t.Context(), svc, local.Config{}, nil, t.TempDir(), memSecrets{}, noExec{}, log)
 	require.NoError(t, err)
 	stop()
 
 	secrets := memSecrets{}
+	settings := local.NewSettings(local.Config{}, filepath.Join(t.TempDir(), "c.json"),
+		secrets, nil)
 	stop, err = local.StartJobs(t.Context(), svc,
-		local.Config{Mode: runner.ModeClaude}, t.TempDir(), secrets, noExec{}, log)
+		local.Config{Mode: runner.ModeClaude}, settings, t.TempDir(), secrets, noExec{}, log)
 	require.NoError(t, err)
 	assert.NotEmpty(t, secrets["runner-token"])
 	stop()
@@ -202,7 +208,7 @@ func TestJobRunnerReadsItsSecretsAndBuildsAProxy(t *testing.T) {
 	t.Cleanup(func() { _ = store.Close() })
 	secrets := memSecrets{"claude": "tok"}
 	jobs, err := local.NewJobRunner(
-		local.NewServices(store), local.Config{Mode: runner.ModeClaude}, "t",
+		local.NewServices(store), local.Config{Mode: runner.ModeClaude}, nil, "t",
 		t.TempDir(), secrets, noExec{}, slog.New(slog.DiscardHandler))
 	require.NoError(t, err)
 

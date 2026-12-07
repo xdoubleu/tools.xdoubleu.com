@@ -1,0 +1,72 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Wardkeep settings</title>
+<style>
+  body { font: 15px system-ui; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+  h2 { margin-top: 2rem; }
+  li { margin: .5rem 0; }
+  input { font: inherit; }
+  #err { color: #b00020; }
+</style>
+<p><a href="/">&larr; Board</a></p>
+<h1>Settings</h1>
+<p id="err"></p>
+
+<h2>Provider keys</h2>
+<p>Kept in your Keychain; never shown again.</p>
+<ul id="secrets"></ul>
+
+<h2>MCP servers</h2>
+<ul id="mcp"></ul>
+<form id="add">
+  <input name="name" placeholder="name" required>
+  <input name="url" placeholder="https://…" required size="30">
+  <label><input type="checkbox" name="jobs"> for jobs</label>
+  <button>Add</button>
+</form>
+
+<script>
+const err = document.getElementById("err");
+async function call(method, path, body) {
+  err.textContent = "";
+  const res = await fetch("/settings/api" + path, {
+    method, body: body && JSON.stringify(body),
+  });
+  const data = res.headers.get("content-type")?.includes("json") ? await res.json() : {};
+  if (!res.ok) { err.textContent = data.error || res.statusText; throw new Error(data.error); }
+  return data;
+}
+const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+function button(label, fn) {
+  const b = el("button", label);
+  b.onclick = () => fn().then(load, () => {});
+  return b;
+}
+async function load() {
+  const st = await call("GET", "");
+  const secrets = document.getElementById("secrets");
+  secrets.replaceChildren(...st.secrets.map((s) => {
+    const li = el("li", s.name + (s.set ? " (set) " : " (not set) "));
+    const input = Object.assign(document.createElement("input"), {
+      type: "password", placeholder: "paste key", autocomplete: "off",
+    });
+    li.append(input, button("Save", () => call("PUT", "/secrets/" + s.name, { value: input.value })));
+    if (s.set) li.append(button("Remove", () => call("DELETE", "/secrets/" + s.name)));
+    return li;
+  }));
+  document.getElementById("mcp").replaceChildren(...st.mcp.map((m) => {
+    const li = el("li", `${m.name} ${m.url} — ${m.signedIn ? "signed in" : "not signed in"} `);
+    li.append(button(m.signedIn ? "Sign in again" : "Sign in", () => call("POST", `/mcp/${m.name}/login`)));
+    if (m.signedIn) li.append(button("Sign out", () => call("POST", `/mcp/${m.name}/logout`)));
+    li.append(button("Remove", () => call("DELETE", "/mcp/" + m.name)));
+    return li;
+  }));
+}
+document.getElementById("add").onsubmit = (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  call("POST", "/mcp", { name: f.get("name"), url: f.get("url"), jobs: f.has("jobs") })
+    .then(() => { e.target.reset(); return load(); }, () => {});
+};
+load();
+</script>

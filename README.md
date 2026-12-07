@@ -85,6 +85,10 @@ and manual deploy/rollback; secret names must agree across three places →
 
   Either unset disables the feature: no addresses are minted and the webhook rejects everything.
 
+## Wardkeep
+
+Run the app, open `http://127.0.0.1:7878/settings`, paste your provider keys and sign in your MCP servers there; the Keychain and one config file under `wardkeep` hold everything. The `wardcase` CLI is not part of setup.
+
 ## Contributing
 
 [AGENTS.md](AGENTS.md) is the shared contract for any coding agent.

@@ -112,3 +112,25 @@ func TestKeychainSetReportsFailure(t *testing.T) {
 	})
 	require.Error(t, k.Set("token", "v"))
 }
+
+func TestKeychainDelete(t *testing.T) {
+	code := 0
+	var last []string
+	k := local.NewTestKeychain(func(args ...string) ([]byte, int, error) {
+		last = args
+		if code != 0 {
+			return nil, code, errors.New("exit")
+		}
+		return nil, 0, nil
+	})
+
+	require.NoError(t, k.Delete("token"))
+	assert.Equal(t, []string{
+		"delete-generic-password", "-s", local.KeychainService, "-a", "token",
+	}, last)
+
+	code = 44
+	require.NoError(t, k.Delete("token"))
+	code = 1
+	require.Error(t, k.Delete("token"))
+}
