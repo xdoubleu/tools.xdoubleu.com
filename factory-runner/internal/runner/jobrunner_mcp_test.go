@@ -73,3 +73,24 @@ func TestAnUnreadableDeviceConfigIsReportedAndTheJobRuns(t *testing.T) {
 	assert.True(t, got.succeeded)
 	assert.Contains(t, got.outcome, "MCP servers could not be read")
 }
+
+func TestAServerThatIsNotSignedInIsAlertedOnceNotNotedOnEachJob(t *testing.T) {
+	env := newEnv(t, writes("Done.", 0), newJob(), newJob())
+	env.runner.MCP = func() ([]runner.MCPServer, []string, error) {
+		return nil, []string{"sentry"}, nil
+	}
+	env.runner.Proxy = proxyOK
+	var alerts []string
+	env.runner.Alert = func(msg string) { alerts = append(alerts, msg) }
+
+	for range 2 {
+		_, err := env.runner.Next(context.Background())
+		require.NoError(t, err)
+	}
+
+	require.Len(t, alerts, 1)
+	assert.Contains(t, alerts[0], "sentry")
+	for _, done := range env.api.done() {
+		assert.NotContains(t, done.outcome, "not signed in")
+	}
+}
