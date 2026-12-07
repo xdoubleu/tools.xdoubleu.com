@@ -57,15 +57,21 @@ func Listen(ctx context.Context, addr string) (net.Listener, error) {
 	return (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
 }
 
-// Handler serves the board's RPCs and the built SPA from ui, checking every
+// Handler serves the board's RPCs, the job tools' MCP endpoint (when accounts is
+// set) and the built SPA from ui, checking every
 // request's Host so a page on another origin cannot reach it by DNS rebinding.
-func Handler(svc *services.Services, ui fs.FS, logger *slog.Logger) http.Handler {
+func Handler(
+	svc *services.Services, accounts *JobAccounts, ui fs.FS, logger *slog.Logger,
+) http.Handler {
 	server := connect.NewServer()
 	factoryv1connect.RegisterTaskServiceHandler(server, newTaskHandler(svc))
 	factoryv1connect.RegisterRepoServiceHandler(server, &repoHandler{svc: svc})
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(postMux{mux: mux}, server)
+	if accounts != nil {
+		mcpRoutes(mux, svc, accounts)
+	}
 	mux.HandleFunc("GET /env.js", serveEnv)
 	mux.Handle("GET /", spa(ui))
 	return localOnly(logger, withActor(mux))

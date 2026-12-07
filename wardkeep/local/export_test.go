@@ -3,7 +3,9 @@ package local
 import (
 	"context"
 	"log/slog"
+	"time"
 
+	"tools.xdoubleu.com/wardkeep/boardmcp"
 	"tools.xdoubleu.com/wardkeep/runner"
 	"tools.xdoubleu.com/wardkeep/services"
 )
@@ -34,4 +36,12 @@ func StartJobs(
 	logger *slog.Logger,
 ) (func(), error) {
 	return startJobs(ctx, svc, cfg, dataDir, secrets, exec, logger)
+}
+
+// SetClock replaces the accounts' clock.
+func (a *JobAccounts) SetClock(now func() time.Time) { a.now = now }
+
+// MCPPresenter is the presenter of the job tools' results.
+func MCPPresenter(svc *services.Services) boardmcp.Presenter {
+	return mcpPresenter{p: presenter{labels: svc.Jobs}}
 }

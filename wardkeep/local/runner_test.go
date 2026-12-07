@@ -46,7 +46,7 @@ func TestEnsureRunnerPairsOnceAndRepairsAStaleToken(t *testing.T) {
 	store, err := sqlite.Open(t.Context(), ":memory:")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
-	svc := local.NewServices(store)
+	svc := local.NewServices(store, nil)
 	secrets := memSecrets{}
 
 	first, err := local.EnsureRunner(t.Context(), svc, secrets)
@@ -67,7 +67,7 @@ func TestNewJobRunnerFollowsTheConfiguredMode(t *testing.T) {
 	store, err := sqlite.Open(t.Context(), ":memory:")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
-	svc := local.NewServices(store)
+	svc := local.NewServices(store, nil)
 	log := slog.New(slog.DiscardHandler)
 
 	off, err := local.NewJobRunner(
@@ -81,6 +81,8 @@ func TestNewJobRunnerFollowsTheConfiguredMode(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, jobs)
 	assert.Equal(t, runner.ModeOpenCode, jobs.Mode())
+	assert.Equal(t, "http://"+cfg.ListenAddr(), jobs.BoardURL,
+		"jobs reach the board over loopback, apart from the PR links")
 	assert.Equal(t, runner.OpenCode{Model: "vendor/model"}, jobs.HarnessFor())
 
 	jobs, err = local.NewJobRunner(
@@ -96,7 +98,7 @@ func TestJobVMCannotReachTheBoardPort(t *testing.T) {
 	store, err := sqlite.Open(t.Context(), ":memory:")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
-	svc := local.NewServices(store)
+	svc := local.NewServices(store, nil)
 	cfg := local.Config{
 		Mode: runner.ModeClaude, Addr: "127.0.0.1:8118",
 	}
@@ -126,9 +128,9 @@ func TestStopCancelsTheRunningJob(t *testing.T) {
 	store, err := sqlite.Open(t.Context(), ":memory:")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
-	svc := local.NewServices(store)
+	svc := local.NewServices(store, nil)
 	ts := httptest.NewServer(
-		local.Handler(svc, fstest.MapFS{"index.html": {Data: []byte("x")}},
+		local.Handler(svc, nil, fstest.MapFS{"index.html": {Data: []byte("x")}},
 			slog.New(slog.DiscardHandler)))
 	t.Cleanup(ts.Close)
 	browser := connecthttp.NewTransport(
@@ -180,7 +182,7 @@ func TestStartJobsRunsTheLoopUntilStopped(t *testing.T) {
 	store, err := sqlite.Open(t.Context(), ":memory:")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
-	svc := local.NewServices(store)
+	svc := local.NewServices(store, nil)
 	log := slog.New(slog.DiscardHandler)
 
 	stop, err := local.StartJobs(
@@ -202,7 +204,7 @@ func TestJobRunnerReadsItsSecretsAndBuildsAProxy(t *testing.T) {
 	t.Cleanup(func() { _ = store.Close() })
 	secrets := memSecrets{"claude": "tok"}
 	jobs, err := local.NewJobRunner(
-		local.NewServices(store), local.Config{Mode: runner.ModeClaude}, "t",
+		local.NewServices(store, nil), local.Config{Mode: runner.ModeClaude}, "t",
 		t.TempDir(), secrets, noExec{}, slog.New(slog.DiscardHandler))
 	require.NoError(t, err)
 

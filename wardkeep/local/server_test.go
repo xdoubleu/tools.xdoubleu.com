@@ -77,7 +77,8 @@ func newBoard(t *testing.T) *board {
 		"assets/app.js": {Data: []byte("console.log(1)")},
 		"theme-init.js": {Data: []byte("theme()")},
 	}
-	h := local.Handler(local.NewServices(store), ui, slog.New(slog.DiscardHandler))
+	h := local.Handler(
+		local.NewServices(store, nil), nil, ui, slog.New(slog.DiscardHandler))
 	ts := httptest.NewServer(h)
 	t.Cleanup(ts.Close)
 

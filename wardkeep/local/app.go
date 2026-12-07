@@ -19,8 +19,13 @@ import (
 const release = "local"
 
 // NewServices is the board rules over the SQLite store. The local app has no
-// GitHub App, Slack or agent accounts yet, so those ports are unset.
-func NewServices(store *sqlite.Store) *services.Services {
+// GitHub App or Slack, so those ports are unset; accounts, when set, are the jobs'
+// board accounts.
+func NewServices(store *sqlite.Store, accounts *JobAccounts) *services.Services {
+	var jobAccounts services.JobAccounts
+	if accounts != nil {
+		jobAccounts = accounts
+	}
 	return services.New(services.Stores{
 		Tasks:     store.Tasks,
 		Repos:     store.Repos,
@@ -33,7 +38,7 @@ func NewServices(store *sqlite.Store) *services.Services {
 		Routines:  store.Routines,
 		Chats:     store.Chats,
 		CI:        store.CI,
-	}, nil, nil, nil, "", release)
+	}, jobAccounts, nil, nil, "", release)
 }
 
 // Run opens the store the config names and serves the board on its loopback
@@ -63,14 +68,15 @@ func Run(
 
 	logger := slog.New(slog.NewTextHandler(out, nil))
 	_, _ = fmt.Fprintf(out, "Wardkeep is at http://%s\n", ln.Addr())
-	svc := NewServices(store)
+	accounts := NewJobAccounts()
+	svc := NewServices(store, accounts)
 	jobs, err := startJobs(
 		ctx, svc, cfg, filepath.Dir(dbPath), NewKeychain(), vm.OSExecer{BinDirs: nil}, logger)
 	if err != nil {
 		return err
 	}
 	defer jobs()
-	return Serve(ctx, ln, Handler(svc, ui, logger))
+	return Serve(ctx, ln, Handler(svc, accounts, ui, logger))
 }
 
 // startJobs pairs the app's own runner and starts its claim loop when the config's

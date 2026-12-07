@@ -268,6 +268,9 @@ type JobRunner struct {
 	// the pull request's footer.
 	GitHub    GitHubAPI
 	ServerURL string
+	// BoardURL is where a job gets its board token and tools; empty means ServerURL.
+	// The local app serves them on loopback, apart from its pull request links.
+	BoardURL string
 	// LocalCI runs `make ci` on each pushed head and posts the local-ci status.
 	LocalCI bool
 	// PublishRetry is the pause between tries of the server's token and GitHub's
@@ -1504,4 +1507,9 @@ func (t *sessionTap) Session() string {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	return t.session
+}
+
+// boardURL is the root a job's board token and MCP endpoint are served from.
+func (r *JobRunner) boardURL() string {
+	return cmp.Or(r.BoardURL, r.ServerURL)
 }
