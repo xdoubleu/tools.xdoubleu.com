@@ -150,6 +150,16 @@ func (g *GitHubSettings) Token(
 	return token.Value, nil
 }
 
+// Reader is the App's client for monitoring, or nil while none is set.
+func (g *GitHubSettings) Reader() FindingsReader {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.client == nil {
+		return nil
+	}
+	return g.client
+}
+
 // Configured is whether an App is set.
 func (g *GitHubSettings) Configured() bool { return g.Status().Configured }
 

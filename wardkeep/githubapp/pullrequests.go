@@ -14,6 +14,9 @@ import (
 
 const (
 	permRead = "read"
+	// Names of the installation permissions.
+	permPulls  = "pull_requests"
+	permChecks = "checks"
 	// refreshBefore is how long before a read token expires it is replaced.
 	refreshBefore = 5 * time.Minute
 	// pageSize and maxPages bound what is read of a long list: 500 is far more than
@@ -69,17 +72,26 @@ var ErrPullRequestGone = errors.New("github: pull request not found")
 // checks, remembered until shortly before it expires: polling every few minutes
 // must not mint a token per call.
 func (c *Client) readToken(ctx context.Context, owner, repo string) (string, error) {
-	key := owner + "/" + repo
+	return c.cachedToken(ctx, owner+"/"+repo, owner, repo,
+		map[string]string{
+			permPulls: permRead, permChecks: permRead, "contents": permRead,
+		})
+}
+
+// cachedToken is a token for the permissions, remembered under key until shortly
+// before it expires.
+func (c *Client) cachedToken(
+	ctx context.Context,
+	key, owner, repo string,
+	perms map[string]string,
+) (string, error) {
 	c.mu.Lock()
 	cached, ok := c.readTokens[key]
 	c.mu.Unlock()
 	if ok && c.now().Before(cached.ExpiresAt.Add(-refreshBefore)) {
 		return cached.Value, nil
 	}
-	token, err := c.mint(ctx, owner, repo,
-		map[string]string{
-			"pull_requests": permRead, "checks": permRead, "contents": permRead,
-		})
+	token, err := c.mint(ctx, owner, repo, perms)
 	if err != nil {
 		c.mu.Lock()
 		delete(c.readTokens, key)

@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/wardkeep/githubapp"
 	"tools.xdoubleu.com/wardkeep/local"
 	"tools.xdoubleu.com/wardkeep/models"
 	"tools.xdoubleu.com/wardkeep/services"
@@ -192,4 +193,72 @@ func TestMonitoringPageAndData(t *testing.T) {
 	require.NoError(t, err)
 	_ = res.Body.Close()
 	assert.Equal(t, http.StatusForbidden, res.StatusCode)
+}
+
+type fakeFindings struct {
+	found []githubapp.Finding
+	err   error
+	calls int
+}
+
+func (f *fakeFindings) Findings(
+	_ context.Context,
+	_, _, _ string,
+) ([]githubapp.Finding, error) {
+	f.calls++
+	return f.found, f.err
+}
+
+func TestTheGitHubSourceListsEachReposFindingsAndCachesForAMinute(t *testing.T) {
+	e := newMonitorEnv(t)
+	now := time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)
+	reader := &fakeFindings{found: []githubapp.Finding{{
+		Kind: githubapp.KindPullCI, Title: "PR #1 X: checks failing", URL: "pr1",
+		Severity: githubapp.SeverityWarning, Since: now.Add(-time.Hour),
+	}}, err: nil, calls: 0}
+	src := &local.GitHubSource{
+		Repos: e.svc.Repos, Reader: func() local.FindingsReader { return reader },
+		Now: func() time.Time { return now },
+	}
+
+	issues, err := src.Issues(t.Context())
+	require.NoError(t, err)
+	_, _ = src.Issues(t.Context())
+
+	assert.Equal(t, "GitHub", src.Name())
+	require.Len(t, issues, 1)
+	assert.Equal(t, "acme/widgets: PR #1 X: checks failing", issues[0].Title)
+	assert.Equal(t, "pr1", issues[0].Link)
+	assert.Equal(t, 1, reader.calls)
+}
+
+func TestTheGitHubSourceKeepsFindingsBesideAReadError(t *testing.T) {
+	e := newMonitorEnv(t)
+	reader := &fakeFindings{
+		found: []githubapp.Finding{{
+			Kind: "", Title: "t", URL: "", Severity: "critical", Since: time.Time{},
+		}},
+		err: errors.New("alerts denied"), calls: 0,
+	}
+	src := &local.GitHubSource{
+		Repos: e.svc.Repos, Reader: func() local.FindingsReader { return reader },
+		Now: nil,
+	}
+
+	issues, err := src.Issues(t.Context())
+
+	require.ErrorContains(t, err, "acme/widgets: alerts denied")
+	assert.Len(t, issues, 1)
+}
+
+func TestTheGitHubSourceIsOffWithoutAnApp(t *testing.T) {
+	e := newMonitorEnv(t)
+	src := &local.GitHubSource{
+		Repos: e.svc.Repos, Reader: func() local.FindingsReader { return nil },
+		Now: nil,
+	}
+
+	_, err := src.Issues(t.Context())
+
+	require.ErrorIs(t, err, local.ErrSourceOff)
 }

@@ -93,6 +93,7 @@ func Run(
 	monitor := &Monitor{
 		Sources: []MonitoringSource{
 			FactoryHealth{Svc: svc, Log: store, Now: nil},
+			NewGitHubSource(svc.Repos, gh.Reader),
 			SentrySource{
 				Config: settings.Sentry,
 				Token:  func() (string, error) { return keys.Get(secretSentry) },

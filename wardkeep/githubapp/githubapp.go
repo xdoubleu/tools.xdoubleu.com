@@ -251,8 +251,8 @@ func (c *Client) InstallationToken(
 	owner, repo string,
 ) (Token, error) {
 	perms := map[string]string{
-		"contents": permWrite, "pull_requests": permWrite, "workflows": permWrite,
-		"checks": "read", "actions": "read",
+		"contents": permWrite, permPulls: permWrite, "workflows": permWrite,
+		permChecks: permRead, "actions": permRead,
 	}
 	token, err := c.mint(ctx, owner, repo, perms)
 	if err != nil && !errors.Is(err, ErrNotInstalled) && ctx.Err() == nil {
