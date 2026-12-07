@@ -61,3 +61,6 @@ func (a *JobAccounts) SetClock(now func() time.Time) { a.now = now }
 func MCPPresenter(svc *services.Services) boardmcp.Presenter {
 	return mcpPresenter{p: presenter{labels: svc.Jobs}}
 }
+
+// HarnessOf exposes harnessOf.
+func HarnessOf(name string) string { return string(harnessOf(name)) }

@@ -25,6 +25,10 @@ const (
 	runnerName = "this Mac"
 )
 
+// ImageVersion is the wardcase release whose base image jobs run in, stamped at
+// build time (-X) when the config names no image.
+var ImageVersion = "dev" //nolint:gochecknoglobals // set by the linker
+
 // ErrProxyOnUIPort means the job VM's proxy would listen where the board does.
 var ErrProxyOnUIPort = errors.New("the egress proxy port is the board's port")
 
@@ -155,7 +159,7 @@ func NewJobRunner(
 	}
 	image := cfg.Image
 	if image == "" {
-		image = vm.ImageRef(release)
+		image = vm.ImageRef(ImageVersion)
 	}
 	box := &vm.ContainerSandbox{
 		Image: image, Exec: exec, Proxy: nil, ProxyPort: vm.EgressProxyPort,
@@ -165,7 +169,7 @@ func NewJobRunner(
 	return &runner.JobRunner{
 		API:     NewJobAPI(svc, 0).WithPush(pushFor(gh, exec)),
 		Token:   token,
-		Allowed: func() ([]string, error) { return nil, nil },
+		Allowed: func() ([]string, error) { return approvedRepos(svc) },
 		Git: &runner.Git{
 			Dir: dataDir, RemoteURL: runner.GitHubURL, Run: nil, RunWithEnv: nil,
 		},
@@ -223,6 +227,19 @@ func NewJobRunner(
 		Secrets: []string{token},
 		Log:     log,
 	}, nil
+}
+
+// approvedRepos is every repo on the board: adding one there is the approval.
+func approvedRepos(svc *services.Services) ([]string, error) {
+	repos, err := svc.Repos.List(context.Background())
+	if err != nil {
+		return nil, err
+	}
+	names := make([]string, len(repos))
+	for i := range repos {
+		names[i] = repos[i].Owner + "/" + repos[i].Name
+	}
+	return names, nil
 }
 
 // pushFor pushes with the GitHub App when one is configured, else the host's login.
