@@ -44,7 +44,6 @@ func (r *JobRunner) openWardcaseChat(
 		OnEvent: func(e acp.Event) { forwardEvent(spec.OnEvent, e) },
 	}
 	if job.MCPClientID != "" && job.MCPClientSecret != "" {
-		//nolint:exhaustruct // the token cache starts empty
 		source := &MCPTokenSource{
 			ServerURL: r.ServerURL, ClientID: job.MCPClientID,
 			ClientSecret: job.MCPClientSecret, HTTP: nil, Now: nil,

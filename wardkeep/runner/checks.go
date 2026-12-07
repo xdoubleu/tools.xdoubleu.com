@@ -8,21 +8,21 @@ import (
 	"strings"
 )
 
-// errChecks is why a finished job's quality gates don't allow a pull request.
-var errChecks = errors.New("checks")
+// ErrChecks is why a finished job's quality gates don't allow a pull request.
+var ErrChecks = errors.New("checks")
 
 // ciCovered is the note that marks a gate the sandbox can't run but CI does, as in
 // `build=not run (CI checks it)`.
 const ciCovered = "ci checks it"
 
-// checksFailure is nil when the outcome has a `Checks:` line and every gate on
+// ChecksFailure is nil when the outcome has a `Checks:` line and every gate on
 // it passed or was not run because CI checks it. The line looks like
 // `Checks: lint=pass, test=pass, docs=pass`; a gate is pass, fail or "not run",
 // and a "not run" followed by "(CI checks it)" is left to CI.
-func checksFailure(outcome string) error {
-	line, ok := findLine(outcome, "Checks:")
+func ChecksFailure(outcome string) error {
+	line, ok := FindLine(outcome, "Checks:")
 	if !ok {
-		return fmt.Errorf("%w: the outcome has no `Checks:` line", errChecks)
+		return fmt.Errorf("%w: the outcome has no `Checks:` line", ErrChecks)
 	}
 	var bad []string
 	n := 0
@@ -31,7 +31,7 @@ func checksFailure(outcome string) error {
 		name = strings.TrimSpace(name)
 		status = strings.ToLower(strings.Join(strings.Fields(status), " "))
 		if !found || name == "" {
-			return fmt.Errorf("%w: malformed `Checks:` line %q", errChecks, line)
+			return fmt.Errorf("%w: malformed `Checks:` line %q", ErrChecks, line)
 		}
 		n++
 		switch {
@@ -45,10 +45,10 @@ func checksFailure(outcome string) error {
 	}
 	switch {
 	case n == 0:
-		return fmt.Errorf("%w: the `Checks:` line lists no gate", errChecks)
+		return fmt.Errorf("%w: the `Checks:` line lists no gate", ErrChecks)
 	case len(bad) > 0:
 		return fmt.Errorf("%w: not every check passed (%s)",
-			errChecks, strings.Join(bad, ", "))
+			ErrChecks, strings.Join(bad, ", "))
 	}
 	return nil
 }
@@ -95,8 +95,8 @@ func splitGates(line string) []gate {
 	return gates
 }
 
-// findLine returns the text after the last line starting with prefix.
-func findLine(text, prefix string) (string, bool) {
+// FindLine returns the text after the last line starting with prefix.
+func FindLine(text, prefix string) (string, bool) {
 	var (
 		found string
 		ok    bool
@@ -111,11 +111,11 @@ func findLine(text, prefix string) (string, bool) {
 
 var taskRefPattern = regexp.MustCompile(`\bT-\d{1,18}\b`)
 
-// waitingOn returns the tasks named on the outcome's last Waiting-on: or
+// WaitingOn returns the tasks named on the outcome's last Waiting-on: or
 // Blocked-by: line, in order and without repeats; nil when it has neither.
-func waitingOn(text string) []string {
-	line, ok := findLine(text, "Waiting-on:")
-	if by, has := findLine(text, "Blocked-by:"); has && !ok {
+func WaitingOn(text string) []string {
+	line, ok := FindLine(text, "Waiting-on:")
+	if by, has := FindLine(text, "Blocked-by:"); has && !ok {
 		line, ok = by, true
 	}
 	if !ok {

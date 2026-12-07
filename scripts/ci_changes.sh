@@ -51,7 +51,7 @@ kobo_t() { on "$kobo" "$selfupdate"; }
 runner_t() { on "$runner" "$selfupdate" "$wardcase"; }
 
 echo "proto=$(yn on "$proto")"
-echo "api=$(yn on "$api" "$wardkeep" "$proto" "$config_api" "$config_grafana")"
+echo "api=$(yn on "$api" "$wardkeep" "$wardcase" "$proto" "$config_api" "$config_grafana")"
 echo "web=$(yn on "$web" "$proto")"
 echo "kobo_gateway=$(yn kobo_t)"
 echo "factory_runner=$(yn runner_t)"
