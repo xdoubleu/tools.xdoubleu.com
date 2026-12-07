@@ -841,9 +841,30 @@ func (r *JobRunner) execute(ctx context.Context, job *ClaimedJob) result {
 			"The board tools (factory_*) were unavailable: the job had no board account.\n\n" +
 				res.outcome)
 	}
+	if job.Routine != "" {
+		res.outcome = strings.TrimSpace(res.outcome + "\n\n" + routesLine(job, launch))
+	}
 	// What the agent said last is what you most want to read.
 	r.flush(ctx, job.ID, events)
 	return res
+}
+
+// routesLine records the proxy routes a routine's job had, so a gap reads from the
+// outcome: the board (with its observability tools), each device MCP server and each
+// credential route.
+func routesLine(job *ClaimedJob, l launch) string {
+	routes := []string{}
+	if job.HasBoard() {
+		routes = append(routes, "mcp")
+	}
+	for _, s := range l.mcp {
+		routes = append(routes, "mcp-"+s.Name)
+	}
+	for _, name := range strings.Fields(l.env[CredentialsEnv]) {
+		routes = append(routes, "cred-"+name)
+	}
+	slices.Sort(routes)
+	return "Routes: " + strings.Join(routes, ", ")
 }
 
 // noOutcomeBlock is the report for a job that ended before the agent said
