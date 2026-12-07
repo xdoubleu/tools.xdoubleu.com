@@ -25,6 +25,16 @@
   <button>Add</button>
 </form>
 
+<h2>Grafana</h2>
+<p>Lists your Grafana's firing and pending alerts on Monitoring. The token is a service account's, with alert read access; it stays in your Keychain and is never shown again.</p>
+<p id="grafana"></p>
+<form id="addGrafana">
+  <input name="url" placeholder="https://grafana.example.com" required size="30">
+  <input name="token" type="password" placeholder="service-account token" autocomplete="off" required>
+  <button>Save</button>
+  <button type="button" id="rmGrafana">Remove</button>
+</form>
+
 <h2>Routines</h2>
 <p>Enabling a routine lets it run unattended on its schedule. Runs missed while the Mac slept become one.</p>
 <ul id="routines"></ul>
@@ -85,8 +95,22 @@ document.getElementById("addRoutine").onsubmit = (e) => {
     repoId: f.get("repo"), enabled: f.has("enabled"), intervalMinutes: Number(f.get("interval")),
   }).then(() => { e.target.reset(); return load(); }, () => {});
 };
+async function loadGrafana() {
+  const res = await fetch("/local/grafana");
+  const st = await res.json();
+  document.getElementById("grafana").textContent = st.configured ? "Connected to " + st.url : "Not connected.";
+}
+document.getElementById("addGrafana").onsubmit = (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  call2("PUT", "/local/grafana", { url: f.get("url"), token: f.get("token") })
+    .then(() => { e.target.reset(); return loadGrafana(); }, () => {});
+};
+document.getElementById("rmGrafana").onclick = () =>
+  call2("DELETE", "/local/grafana").then(loadGrafana, () => {});
 async function load() {
   loadRoutines();
+  loadGrafana();
   const st = await call("GET", "");
   const secrets = document.getElementById("secrets");
   secrets.replaceChildren(...st.secrets.map((s) => {

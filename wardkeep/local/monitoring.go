@@ -56,6 +56,10 @@ type MonitoringSource interface {
 	Issues(ctx context.Context) ([]Issue, error)
 }
 
+// optionalSource is a MonitoringSource that can be switched off; the page leaves
+// it out while Enabled is false.
+type optionalSource interface{ Enabled() bool }
+
 // JobLog lists recent jobs, newest first; sqlite.Store implements it.
 type JobLog interface {
 	RecentJobs(ctx context.Context, since time.Time, limit int) ([]models.Job, error)
@@ -218,6 +222,9 @@ func (m *Monitor) Report(ctx context.Context) (MonitorReport, error) {
 		Count: 0, Sections: []ReportSection{}, Actions: []ReportAction{},
 	}
 	for _, src := range m.Sources {
+		if opt, ok := src.(optionalSource); ok && !opt.Enabled() {
+			continue
+		}
 		sec := ReportSection{Name: src.Name(), Error: "", Issues: []ReportIssue{}}
 		issues, err := src.Issues(ctx)
 		if err != nil {
