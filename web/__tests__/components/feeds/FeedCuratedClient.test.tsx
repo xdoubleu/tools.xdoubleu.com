@@ -60,6 +60,49 @@ describe('FeedCuratedClient', () => {
     expect(screen.queryByText('T1')).toBeNull()
   })
 
+  const swipe = (dx: number, dy: number, type = 'touch') => {
+    const surface = screen.getAllByTestId('swipe-surface')[0]
+    fireEvent.pointerDown(surface, { pointerType: type, clientX: 0, clientY: 0 })
+    fireEvent.pointerMove(surface, { pointerType: type, clientX: dx, clientY: dy })
+    fireEvent.pointerUp(surface, { pointerType: type })
+    return surface
+  }
+
+  it('keeps the card on a short swipe', () => {
+    render(<FeedCuratedClient />)
+    swipe(40, 0)
+    expect(screen.getByText('T1')).toBeTruthy()
+  })
+
+  it('ignores a vertical scroll', () => {
+    render(<FeedCuratedClient />)
+    swipe(5, 80)
+    expect(screen.getByText('T1')).toBeTruthy()
+  })
+
+  it('ignores a tiny move and mouse drags', () => {
+    render(<FeedCuratedClient />)
+    swipe(3, 3)
+    swipe(200, 0, 'mouse')
+    expect(screen.getByText('T1')).toBeTruthy()
+  })
+
+  it('swallows the click that ends a swipe', () => {
+    render(<FeedCuratedClient />)
+    const surface = swipe(40, 0)
+    fireEvent.click(surface.querySelector('button')!)
+    expect(record).not.toHaveBeenCalled()
+  })
+
+  it('cancels a swipe', () => {
+    render(<FeedCuratedClient />)
+    const surface = screen.getAllByTestId('swipe-surface')[0]
+    fireEvent.pointerDown(surface, { pointerType: 'touch', clientX: 0, clientY: 0 })
+    fireEvent.pointerMove(surface, { pointerType: 'touch', clientX: 50, clientY: 0 })
+    fireEvent.pointerCancel(surface)
+    expect(surface.style.transform).toBe('')
+  })
+
   it('shows an empty state', () => {
     items = []
     render(<FeedCuratedClient />)
