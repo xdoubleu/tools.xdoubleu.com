@@ -2,7 +2,6 @@ package runner
 
 import (
 	"context"
-	"errors"
 	"time"
 )
 
@@ -65,7 +64,7 @@ func timingsOf(p *PhaseTimes, total time.Duration) *timingsJSON {
 		AgentSeconds: p.Agent.Seconds(), GatesSeconds: p.Gates.Seconds(),
 		PublishSeconds: p.Publish.Seconds(),
 		CISeconds:      p.CI.Seconds(), MergeSeconds: p.Merge.Seconds(),
-		TotalSeconds: total.Seconds(), GateRetries: p.Retries[causeGate],
+		TotalSeconds: total.Seconds(), GateRetries: p.Retries["gate"],
 		PushRetries: p.Retries["push"], CIRetries: p.Retries["ci"],
 	}
 }
@@ -84,14 +83,6 @@ type pushTokenRequest struct {
 
 type pushTokenResponse struct {
 	Token string `json:"token"`
-}
-
-// PushUnavailable reports that the server can't give a push token for good: no
-// GitHub App is set up, or it isn't installed on the repo. The work then stays
-// on the Mac.
-func PushUnavailable(err error) bool {
-	var e *Error
-	return errors.As(err, &e) && e.Code == "failed_precondition"
 }
 
 // GetPushToken implements JobAPI.

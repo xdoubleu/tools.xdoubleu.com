@@ -13,12 +13,15 @@ import (
 type (
 	Sandbox         = vm.Sandbox
 	SandboxSession  = vm.SandboxSession
+	SessionSandbox  = vm.SessionSandbox
 	SandboxSpec     = vm.SandboxSpec
 	ProxyListener   = vm.ProxyListener
 	Execer          = vm.Execer
 	MCPServer       = vm.MCPServer
 	CredentialRoute = vm.CredentialRoute
 	Harness         = vm.Harness
+	ClaudeCode      = vm.ClaudeCode
+	OpenCode        = vm.OpenCode
 )
 
 const (
@@ -26,6 +29,10 @@ const (
 	HarnessOpenCode   = vm.HarnessOpenCode
 	MCPServersEnv     = vm.MCPServersEnv
 	CredentialsEnv    = vm.CredentialsEnv
+
+	SandboxOutcomePath    = vm.SandboxOutcomePath
+	SandboxSessionDir     = vm.SandboxSessionDir
+	CredentialPlaceholder = vm.CredentialPlaceholder
 )
 
 // ValidModel reports whether model is a usable OpenRouter model id.
@@ -37,6 +44,9 @@ const DefaultBotEmail = "factory-bot@users.invalid"
 
 // Activity counts the jobs running now on the host.
 type Activity interface {
+	// Reconcile lowers the count of running jobs to live and returns how many it
+	// dropped.
+	Reconcile(live int) int
 	Begin() error
 	End()
 	BeginVM()
@@ -100,4 +110,10 @@ func (e *Error) Error() string {
 func Unauthenticated(err error) bool {
 	var e *Error
 	return errors.As(err, &e) && e.Code == "unauthenticated"
+}
+
+func openSession(
+	ctx context.Context, box Sandbox, spec SandboxSpec,
+) (SandboxSession, error) {
+	return vm.OpenSession(ctx, box, spec)
 }

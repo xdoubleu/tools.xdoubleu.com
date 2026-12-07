@@ -292,13 +292,6 @@ func (c Config) EffectiveMode() string {
 	return ModeOff
 }
 
-// On-limit choices.
-const (
-	OnLimitWait     = "wait"
-	OnLimitFallback = "fallback"
-	OnLimitRoutines = "routines"
-)
-
 // EffectiveOnLimit is OnLimitFallback, OnLimitRoutines or, for anything else,
 // OnLimitWait.
 func (c Config) EffectiveOnLimit() string {

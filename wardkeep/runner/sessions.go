@@ -99,3 +99,9 @@ func RemoveAll(path string) error {
 	})
 	return os.RemoveAll(path)
 }
+
+// CleanSessions deletes the session state of tasks the server reports as Done
+// or gone.
+func (r *JobRunner) CleanSessions(ctx context.Context) {
+	CleanSessions(ctx, r.API, r.Token, r.DataDir, r.Log)
+}

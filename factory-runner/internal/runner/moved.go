@@ -34,6 +34,14 @@ type (
 	Harness         = wk.Harness
 
 	MCPTokenSource = wk.MCPTokenSource
+	JobRunner      = wk.JobRunner
+	PullRequest    = wk.PullRequest
+	BranchRef      = wk.BranchRef
+	NixRemounter   = wk.NixRemounter
+	PausedChat     = wk.PausedChat
+	ChatLeft       = wk.ChatLeft
+	ChatSpec       = wk.ChatSpec
+	SessionAPI     = wk.SessionAPI
 	Error          = wk.Error
 	clock          = wk.Clock
 
@@ -51,6 +59,17 @@ var _ wk.Activity = (*Activity)(nil)
 
 const (
 	BranchPrefix = wk.BranchPrefix
+
+	ModeClaude      = wk.ModeClaude
+	ModeOpenCode    = wk.ModeOpenCode
+	ModeOff         = wk.ModeOff
+	PentestRoutine  = wk.PentestRoutine
+	CheckInEvery    = wk.CheckInEvery
+	PublishRetry    = wk.PublishRetry
+	EventsEvery     = wk.EventsEvery
+	OnLimitWait     = wk.OnLimitWait
+	OnLimitFallback = wk.OnLimitFallback
+	OnLimitRoutines = wk.OnLimitRoutines
 
 	PullOpen   = wk.PullOpen
 	PullMerged = wk.PullMerged
@@ -72,21 +91,12 @@ const (
 	minLoop       = wk.MinLoop
 	maxBackoff    = wk.MaxBackoff
 	backoffFactor = wk.BackoffFactor
-
-	frameStopped      = wk.FrameStopped
-	frameMessage      = wk.FrameMessage
-	frameAnswer       = wk.FrameAnswer
-	frameState        = wk.FrameState
-	frameSwitch       = wk.FrameSwitch
-	frameRepoAttached = wk.FrameRepoAttached
-	frameHandOff      = wk.FrameHandOff
 )
 
 var (
 	ErrRefused   = wk.ErrRefused
 	ErrHostCheck = wk.ErrHostCheck
 	ErrRevoked   = wk.ErrRevoked
-	errChecks    = wk.ErrChecks
 )
 
 // Validate refuses a job outside the runner's allowlist.
@@ -95,26 +105,8 @@ func Validate(job Job, allowed []string) error { return wk.Validate(job, allowed
 // ValidRepo reports whether s is a plain owner/name.
 func ValidRepo(s string) bool { return wk.ValidRepo(s) }
 
-// CleanSessions deletes the session state of tasks the server reports as Done
-// or gone.
-func (r *JobRunner) CleanSessions(ctx context.Context) {
-	wk.CleanSessions(ctx, r.API, r.Token, r.DataDir, r.Log)
-}
-
 // GitHubURL is the usual remote.
 func GitHubURL(owner, name string) string { return wk.GitHubURL(owner, name) }
-
-func findLine(text, prefix string) (string, bool) { return wk.FindLine(text, prefix) }
-
-func waitingOn(text string) []string { return wk.WaitingOn(text) }
-
-func checksFailure(outcome string) error { return wk.ChecksFailure(outcome) }
-
-func routinePrompt(name string) (string, bool) { return wk.RoutinePrompt(name) }
-
-func checkRoutine(job *ClaimedJob) error { return wk.CheckRoutine(job) }
-
-func pullNumber(prURL string) (int, bool) { return wk.PullNumber(prURL) }
 
 func validModel(model string) bool { return wk.ValidModel(model) }
 
@@ -129,3 +121,14 @@ func ChatGone(err error) bool { return wk.ChatGone(err) }
 
 // PentestEnv maps each pentest secret to the env var the routine's job reads it from.
 func PentestEnv() map[string]string { return wk.PentestEnv() }
+
+// The job runner's host-facing constructors.
+//
+//nolint:gochecknoglobals // aliases of wardkeep's functions
+var (
+	PushUnavailable   = wk.PushUnavailable
+	NewGitHubClient   = wk.NewGitHubClient
+	NixStorePreflight = wk.NixStorePreflight
+	FreeBytes         = wk.FreeBytes
+	NewSessionAPI     = wk.NewSessionAPI
+)
