@@ -86,6 +86,8 @@ gate_go() { # gate_go <module>
 	[ "$1" = api ] && scripts/sandbox_postgres.sh >&2
 	run lint "$1" golint make lint
 	run test "$1" make test/cov/diff
+	# CI's api-test also runs the messy-reads suite.
+	[ "$1" = api ] && run test api make test/reads
 }
 # wardkeep follows api: its coverage reads the profile the api tests leave.
 gate_api() {
@@ -126,6 +128,10 @@ fi
 touched web && group gate_web
 grep -q '\.proto$' <<<"$files" && group gate_proto
 run docs . make lint/docs
+# The unconditional repo-checks of `make ci` (scripts/ci.sh), which CI also runs.
+for t in lint/docs/test lint/conflict-markers lint/workflows lint/script-modes lint/deploy-version lint/skills; do
+	run repo . make "$t"
+done
 for i in "${!pids[@]}"; do
 	wait "${pids[$i]}"
 	cat "$rd/out.$i" >&2
@@ -150,7 +156,7 @@ echo "$timing" >&2
 line="Checks:"
 sep=" "
 fail=0
-for g in lint test build proto docs build-mac lint-infra grafana-verify; do
+for g in lint test build proto docs repo build-mac lint-infra grafana-verify; do
 	[ -n "${res[$g]:-}" ] || continue
 	line+="$sep$g=${res[$g]}"
 	sep=", "
