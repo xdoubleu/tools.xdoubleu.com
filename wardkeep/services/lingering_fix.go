@@ -162,7 +162,8 @@ func newLingeringTask(
 		Title: "Pull request " + p.URL + " still " + lingerWords(p.Reason),
 		Body: "The pull request " + p.URL + " " + lingerWords(p.Reason) +
 			" at head " + p.HeadSHA + " and the repair job queued for it left it " +
-			"so. Fix it by hand or close it.\n\n(" + key + ")",
+			"so. Fix it by hand or close it.\n\n" + repairRules(" `"+p.Branch+"`") +
+			"\n\n(" + key + ")",
 		Status: models.StatusReady, Priority: models.PriorityP2,
 		Labels: []string{routineFoundLabel}, CreatedBy: "",
 		CreatedAt: time.Time{}, UpdatedAt: time.Time{}, CommentCount: 0,
