@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/factory-runner/internal/runner"
 	"tools.xdoubleu.com/wardcase/acp/acptest"
+	"tools.xdoubleu.com/wardkeep/runner"
 )
 
 // agentBox runs a scripted ACP agent as the harness, with no VM.

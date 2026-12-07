@@ -1,9 +1,6 @@
 package runner
 
 import (
-	"context"
-
-	"tools.xdoubleu.com/wardcase/session"
 	wk "tools.xdoubleu.com/wardkeep/runner"
 )
 
@@ -51,19 +48,16 @@ const (
 	PullMerged     = wk.PullMerged
 )
 
-func Unauthenticated(err error) bool { return wk.Unauthenticated(err) }
-
-func PushUnavailable(err error) bool { return wk.PushUnavailable(err) }
-
-func NewGitHubClient() *wk.GitHubClient { return wk.NewGitHubClient() }
-
-func NixStorePreflight(dir string) func(context.Context) error {
-	return wk.NixStorePreflight(dir)
-}
-
-func FreeBytes(dir string) (uint64, error) { return wk.FreeBytes(dir) }
-
-func NewSessionAPI(opts session.Options) wk.SessionAPI { return wk.NewSessionAPI(opts) }
+//nolint:gochecknoglobals // aliases of wardkeep's functions
+var (
+	Unauthenticated   = wk.Unauthenticated
+	PushUnavailable   = wk.PushUnavailable
+	ChatGone          = wk.ChatGone
+	NewGitHubClient   = wk.NewGitHubClient
+	NixStorePreflight = wk.NixStorePreflight
+	FreeBytes         = wk.FreeBytes
+	NewSessionAPI     = wk.NewSessionAPI
+)
 
 const BranchPrefix = wk.BranchPrefix
 

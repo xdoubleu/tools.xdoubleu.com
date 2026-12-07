@@ -2,25 +2,20 @@ package runner_test
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"strconv"
 	"sync"
 	"testing"
 	"time"
 
-	"github.com/coder/websocket"
-	"github.com/coder/websocket/wsjson"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/factory-runner/internal/runner"
+	"tools.xdoubleu.com/wardkeep/runner"
 )
 
 const (
@@ -28,16 +23,15 @@ const (
 	token  = "frt_0123456789abcdef"
 )
 
-// chatServer is the server's side of one chat: the Connect calls a runner makes
-// for it and its runner socket.
+// chatServer is the server's side of one chat: the calls a runner makes for it and
+// its runner socket, answered in memory.
 type chatServer struct {
 	t   *testing.T
-	srv *httptest.Server
 	job *runner.ClaimedJob
 
 	mu       sync.Mutex
 	frames   []runner.ChatFrame
-	conn     *websocket.Conn
+	conn     *chatConn
 	afters   []int
 	updates  []runner.ChatUpdate
 	ended    []string
@@ -46,11 +40,13 @@ type chatServer struct {
 	stop     bool
 	dialCode int
 	conns    int
-	// keep is what EndChat says about the worktree; endCode, when set, fails it.
-	keep    bool
-	endCode int
-	// stoppedChats is what ListStoppedChats answers, as chat id then keep.
+	// keep is what EndChat says about the worktree; endErr, when set, fails it.
+	keep   bool
+	endErr error
+	// stoppedChats is what ListStoppedChats answers, as chat id then keep; listErr,
+	// when set, fails it.
 	stoppedChats map[string]bool
+	listErr      error
 	asked        []string
 }
 
@@ -63,104 +59,137 @@ func newChatServer(t *testing.T) *chatServer {
 		ID: jobID, ChatID: chatID, RepoOwner: "xdoubleu", RepoName: "tools.xdoubleu.com",
 		DefaultBranch: "main", Branch: "agent/chat-abcd1234",
 	}
-	mux := http.NewServeMux()
-	rpc := "POST /factory.v1.RunnerService/"
-	mux.HandleFunc(rpc+"ClaimJob", func(w http.ResponseWriter, _ *http.Request) {
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		resp := map[string]any{}
-		if !s.claimed {
-			s.claimed = true
-			resp["job"] = s.job
-		}
-		_ = json.NewEncoder(w).Encode(resp)
-	})
-	mux.HandleFunc(rpc+"CheckIn", func(w http.ResponseWriter, _ *http.Request) {
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		_ = json.NewEncoder(w).Encode(map[string]bool{"stop": s.stop})
-	})
-	mux.HandleFunc(rpc+"GetPushToken", func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = io.WriteString(w, `{"token":"ghs_clone"}`)
-	})
-	mux.HandleFunc(rpc+"EndChat", func(w http.ResponseWriter, r *http.Request) {
-		var req struct {
-			ChatID string `json:"chatId"`
-			Report string `json:"report"`
-		}
-		_ = json.NewDecoder(r.Body).Decode(&req)
-		assert.Equal(t, s.job.ChatID, req.ChatID)
-		s.mu.Lock()
-		s.ended = append(s.ended, req.Report)
-		keep, code := s.keep, s.endCode
-		s.mu.Unlock()
-		s.endedAt <- struct{}{}
-		if code != 0 {
-			http.Error(w, "no", code)
-			return
-		}
-		_ = json.NewEncoder(w).Encode(map[string]bool{"keepWorktree": keep})
-	})
-	mux.HandleFunc(rpc+"ListStoppedChats", func(w http.ResponseWriter, r *http.Request) {
-		var req struct {
-			ChatIDs []string `json:"chatIds"`
-		}
-		_ = json.NewDecoder(r.Body).Decode(&req)
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		s.asked = append(s.asked, req.ChatIDs...)
-		var chats []map[string]any
-		for id, keep := range s.stoppedChats {
-			chats = append(chats, map[string]any{"chatId": id, "keepWorktree": keep})
-		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"chats": chats})
-	})
-	mux.HandleFunc("GET /factory/chats/{id}/runner", s.runnerSocket)
-	s.srv = httptest.NewServer(mux)
-	t.Cleanup(s.srv.Close)
 	return s
 }
 
-func (s *chatServer) runnerSocket(w http.ResponseWriter, r *http.Request) {
-	assert.Equal(s.t, "Bearer "+token, r.Header.Get("Authorization"))
-	assert.Equal(s.t, chatID, r.PathValue("id"))
+func (s *chatServer) ClaimJob(
+	context.Context, string, int, string, string,
+) (*runner.ClaimedJob, error) {
 	s.mu.Lock()
-	code := s.dialCode
+	defer s.mu.Unlock()
+	if s.claimed {
+		return nil, nil //nolint:nilnil // none came in the hold
+	}
+	s.claimed = true
+	return s.job, nil
+}
+
+func (s *chatServer) CheckIn(context.Context, string, string, string) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.stop, nil
+}
+
+func (*chatServer) AppendJobEvents(
+	context.Context, string, string, []runner.EventLine,
+) error {
+	return nil
+}
+
+func (*chatServer) GetPushToken(context.Context, string, string) (string, error) {
+	return "ghs_clone", nil
+}
+
+func (*chatServer) ListFinishedTasks(
+	context.Context, string, []string,
+) ([]string, error) {
+	return nil, nil
+}
+
+func (*chatServer) AddJobComment(context.Context, string, string, string) error {
+	return nil
+}
+
+func (*chatServer) CompleteJob(context.Context, string, string, runner.JobEnd) error {
+	return nil
+}
+
+func (s *chatServer) EndChat(
+	_ context.Context, _, id, report string,
+) (bool, error) {
+	assert.Equal(s.t, s.job.ChatID, id)
+	s.mu.Lock()
+	s.ended = append(s.ended, report)
+	keep, err := s.keep, s.endErr
 	s.mu.Unlock()
-	if code != 0 {
-		http.Error(w, "no", code)
-		return
-	}
-	after, _ := strconv.Atoi(r.URL.Query().Get("after"))
-	conn, acceptErr := websocket.Accept(w, r, nil)
-	if acceptErr != nil {
-		return
-	}
+	s.endedAt <- struct{}{}
+	return keep, err
+}
+
+func (s *chatServer) ListStoppedChats(
+	_ context.Context, _ string, ids []string,
+) ([]runner.StoppedChat, error) {
 	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.asked = append(s.asked, ids...)
+	if s.listErr != nil {
+		return nil, s.listErr
+	}
+	var chats []runner.StoppedChat
+	for id, keep := range s.stoppedChats {
+		chats = append(chats, runner.StoppedChat{ChatID: id, KeepWorktree: keep})
+	}
+	return chats, nil
+}
+
+// chatConn is the runner's end of the chat socket.
+type chatConn struct {
+	s    *chatServer
+	in   chan runner.ChatFrame
+	done chan struct{}
+	once sync.Once
+}
+
+func (c *chatConn) Read(ctx context.Context) (runner.ChatFrame, error) {
+	select {
+	case f := <-c.in:
+		return f, nil
+	case <-c.done:
+		return runner.ChatFrame{}, io.EOF
+	case <-ctx.Done():
+		return runner.ChatFrame{}, ctx.Err()
+	}
+}
+
+func (c *chatConn) Write(_ context.Context, u runner.ChatUpdate) error {
+	c.s.mu.Lock()
+	defer c.s.mu.Unlock()
+	c.s.updates = append(c.s.updates, u)
+	return nil
+}
+
+func (c *chatConn) Close() { c.drop() }
+
+func (c *chatConn) drop() { c.once.Do(func() { close(c.done) }) }
+
+func (s *chatServer) DialChat(
+	_ context.Context, tok, id string, after int,
+) (runner.ChatConn, error) {
+	assert.Equal(s.t, token, tok)
+	assert.Equal(s.t, chatID, id)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.dialCode != 0 {
+		return nil, &runner.DialError{Status: s.dialCode}
+	}
+	c := &chatConn{
+		s: s, in: make(chan runner.ChatFrame, 1024), done: make(chan struct{}),
+		once: sync.Once{},
+	}
 	s.conns++
 	s.afters = append(s.afters, after)
-	s.conn = conn
+	s.conn = c
 	for _, f := range s.frames {
 		if f.Seq > after {
-			_ = wsjson.Write(r.Context(), conn, f)
+			c.in <- f
 		}
 	}
 	// A push may repeat what the replay sent.
 	if len(s.frames) > 0 {
-		_ = wsjson.Write(r.Context(), conn, s.frames[len(s.frames)-1])
+		c.in <- s.frames[len(s.frames)-1]
 	}
-	_ = wsjson.Write(r.Context(), conn,
-		runner.ChatFrame{Seq: 0, Kind: "state", Payload: "", State: "idle"})
-	s.mu.Unlock()
-	for {
-		var u runner.ChatUpdate
-		if err := wsjson.Read(r.Context(), conn, &u); err != nil {
-			return
-		}
-		s.mu.Lock()
-		s.updates = append(s.updates, u)
-		s.mu.Unlock()
-	}
+	c.in <- runner.ChatFrame{Seq: 0, Kind: "state", Payload: "", State: "idle"}
+	return c, nil
 }
 
 // say is the person writing: kind is user_message, user_answer or stopped.
@@ -172,7 +201,7 @@ func (s *chatServer) say(kind, payload string) {
 	}
 	s.frames = append(s.frames, f)
 	if s.conn != nil {
-		_ = wsjson.Write(context.Background(), s.conn, f)
+		s.conn.in <- f
 	}
 }
 
@@ -181,7 +210,7 @@ func (s *chatServer) dropSocket() {
 	c := s.conn
 	s.mu.Unlock()
 	if c != nil {
-		_ = c.CloseNow()
+		c.drop()
 	}
 }
 
@@ -334,7 +363,7 @@ func chatRunner(
 ) *runner.JobRunner {
 	t.Helper()
 	return &runner.JobRunner{
-		API: runner.NewClient(s.srv.URL, "test"), Token: token, Harness: harness,
+		API: s, Token: token, Harness: harness,
 		Allowed: func() ([]string, error) {
 			return []string{"xdoubleu/tools.xdoubleu.com"}, nil
 		},
@@ -579,7 +608,7 @@ func newIdleClock() *idleClock {
 
 func (c *idleClock) sleep(ctx context.Context, d time.Duration) {
 	if d != 30*time.Minute {
-		runner.SleepForTest(ctx, d)
+		runner.SleepCtx(ctx, d)
 		return
 	}
 	c.mu.Lock()
@@ -747,7 +776,7 @@ func TestClosingAChatOnATaskKeepsItsWorktree(t *testing.T) {
 func TestAChatTheServerDidNotEndKeepsItsWorktreeAndInfo(t *testing.T) {
 	var info string
 	d, _ := closedChat(t, func(s *chatServer, r *runner.JobRunner) {
-		s.endCode = http.StatusInternalServerError
+		s.endErr = errors.New("server: internal")
 		info = filepath.Join(r.DataDir, "chats", chatID+".paused.json")
 		require.NoError(t, os.MkdirAll(filepath.Dir(info), 0o700))
 		require.NoError(t, os.WriteFile(info, []byte(`{"path":"/w"}`), 0o600))
@@ -826,7 +855,7 @@ func TestTheChatSweepSurvivesAServerThatCannotAnswer(t *testing.T) {
 	s := newChatServer(t)
 	r := chatRunner(t, s, newFakeChat(),
 		runner.OpenCode{Model: "vendor/model", Provider: ""})
-	r.API = runner.NewClient("http://127.0.0.1:1", "test")
+	s.listErr = errors.New("server down")
 	info := pausedInfo(t, r, chatID, chatWorktree(r))
 
 	r.CleanChats(context.Background())
