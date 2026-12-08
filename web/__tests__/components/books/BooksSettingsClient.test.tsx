@@ -26,6 +26,9 @@ vi.mock('@/components/books/OfflineBooksSettings', () => ({
   default: () => <div data-testid="offline-books-settings" />
 }))
 
+const mockUseCurrentUser = vi.fn()
+vi.mock('@/hooks/useAuth', () => ({ useCurrentUser: () => mockUseCurrentUser() }))
+
 vi.mock('swr', () => ({ __esModule: true, mutate: vi.fn(), default: vi.fn() }))
 
 import BooksSettingsClient from '@/components/books/BooksSettingsClient'
@@ -33,6 +36,25 @@ import BooksSettingsClient from '@/components/books/BooksSettingsClient'
 describe('BooksSettingsClient', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockUseCurrentUser.mockReturnValue({ data: undefined })
+  })
+
+  it('links admins to the admin tools', () => {
+    mockUseCurrentUser.mockReturnValue({ data: { role: 'admin' } })
+    render(<BooksSettingsClient />)
+    expect(screen.getByRole('link', { name: 'Open admin tools' })).toHaveAttribute(
+      'href',
+      '/books/admin'
+    )
+  })
+
+  it('hides the admin tools from non-admins and while loading', () => {
+    const { unmount } = render(<BooksSettingsClient />)
+    expect(screen.queryByRole('link', { name: 'Open admin tools' })).not.toBeInTheDocument()
+    unmount()
+    mockUseCurrentUser.mockReturnValue({ data: { role: 'user' } })
+    render(<BooksSettingsClient />)
+    expect(screen.queryByRole('link', { name: 'Open admin tools' })).not.toBeInTheDocument()
   })
 
   it('includes the offline books section', () => {
