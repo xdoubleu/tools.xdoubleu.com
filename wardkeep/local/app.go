@@ -90,6 +90,7 @@ func Run(
 	}
 	defer jobs()
 	handler := HandlerWithGitHub(svc, accounts, ui, logger, settings, gh)
+	grafana := NewGrafana(keys, nil)
 	monitor := &Monitor{
 		Sources: []MonitoringSource{
 			FactoryHealth{Svc: svc, Log: store, Now: nil},
@@ -99,10 +100,11 @@ func Run(
 				Token:  func() (string, error) { return keys.Get(secretSentry) },
 				Client: SafeClient(false),
 			},
+			grafana,
 		},
 		Log: store, Logger: logger, Now: nil,
 	}
-	handler = WithMonitoring(monitor, logger, handler)
+	handler = WithMonitoring(monitor, logger, WithGrafana(grafana, logger, handler))
 	defer startTunnel(ctx, cfg, ln.Addr().String(), handler, keys, logger)()
 	return Serve(ctx, ln, handler)
 }

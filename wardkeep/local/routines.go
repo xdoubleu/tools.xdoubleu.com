@@ -120,7 +120,7 @@ func (a routinesAPI) handle(
 		body, err := h(w, r)
 		if err != nil {
 			w.WriteHeader(routineStatus(err))
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+			_ = json.NewEncoder(w).Encode(errorBody(err))
 			return
 		}
 		_ = json.NewEncoder(w).Encode(body)

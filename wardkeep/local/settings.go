@@ -194,7 +194,7 @@ func (s *Settings) api(h handlerErr) http.HandlerFunc {
 		w.Header().Set("Cache-Control", "no-store")
 		if err := h(w, r); err != nil {
 			w.WriteHeader(http.StatusBadRequest)
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+			_ = json.NewEncoder(w).Encode(errorBody(err))
 		}
 	}
 }
