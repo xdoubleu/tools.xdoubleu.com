@@ -8,7 +8,10 @@ const mockUndo = vi.fn()
 const mockNotSeries = vi.fn()
 vi.mock('@/hooks/useSeriesList', () => ({
   useSeriesList: vi.fn(),
-  useSeriesActions: () => ({ add: mockAdd, drop: mockDrop, undoDrop: mockUndo,
+  useSeriesActions: () => ({
+    add: mockAdd,
+    drop: mockDrop,
+    undoDrop: mockUndo,
     setNotASeries: mockNotSeries
   })
 }))

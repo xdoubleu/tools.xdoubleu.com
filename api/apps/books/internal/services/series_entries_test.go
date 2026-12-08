@@ -222,7 +222,7 @@ func TestListSeries_States(t *testing.T) {
 
 func TestListSeries_StartedWithoutEntry(t *testing.T) {
 	store := &fakeSeriesStore{
-		entries: map[string]bool{}, started: []string{"Discworld"},
+		entries: map[string]bool{}, started: []string{"Discworld"}, notSeries: nil,
 	}
 	owned := []models.UserBook{
 		withStatus(ownedInSeries("One", fptr(1)), models.StatusRead),
@@ -304,8 +304,8 @@ func TestListSeries_PublisherCollectionsNeverStarted(t *testing.T) {
 
 func TestSeriesNotASeries(t *testing.T) {
 	ctx := context.Background()
-	store := &fakeSeriesStore{ //nolint:exhaustruct // partial
-		entries: map[string]bool{}, started: []string{"Discworld"},
+	store := &fakeSeriesStore{
+		entries: map[string]bool{}, started: []string{"Discworld"}, notSeries: nil,
 	}
 	owned := []models.UserBook{
 		withStatus(ownedInSeries("One", fptr(1)), models.StatusRead),

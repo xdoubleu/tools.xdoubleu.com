@@ -182,8 +182,8 @@ func TestSeriesEntries_NotASeries(t *testing.T) {
 	require.NoError(t, err)
 	list, err = client.ListSeries(ctx, &booksv1.ListSeriesRequest{})
 	require.NoError(t, err)
-	assert.Equal(t, booksv1.SeriesState_SERIES_STATE_IN_PROGRESS,
-		findSeries(list, name).State)
+	assert.Equal(t, booksv1.SeriesState_SERIES_STATE_FINISHED,
+		findSeries(list, name).State, "derived from the books again")
 	series, err = client.GetSeries(ctx, &booksv1.GetSeriesRequest{Name: name})
 	require.NoError(t, err)
 	assert.False(t, series.NotASeries)
