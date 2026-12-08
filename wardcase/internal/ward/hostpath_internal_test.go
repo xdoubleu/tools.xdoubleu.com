@@ -1,0 +1,38 @@
+package ward
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestHostPathAddsTheLoginShellsDirsAfterTheProcessOwn(t *testing.T) {
+	orig := loginShellPath
+	t.Cleanup(func() { loginShellPath = orig })
+	loginShellPath = func() string { return "/shell/bin:/usr/bin" }
+
+	got := buildHostPath("/usr/bin:/bin", "nobody")
+
+	assert.Contains(t, got, "/usr/bin:/bin:/shell/bin")
+}
+
+func TestLookInFindsAnExecutableOnThePath(t *testing.T) {
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "gh")
+	require.NoError(t, os.WriteFile(bin, []byte("#!/bin/sh\n"), 0o755))
+
+	got, err := lookIn("gh", "/nonexistent:"+dir)
+
+	require.NoError(t, err)
+	assert.Equal(t, bin, got)
+}
+
+func TestLookInNamesThePathSearchedWhenTheCLIIsMissing(t *testing.T) {
+	_, err := lookIn("gh", "/nonexistent:/also/not")
+
+	require.ErrorIs(t, err, ErrCLINotFound)
+	assert.Contains(t, err.Error(), "/nonexistent:/also/not")
+}

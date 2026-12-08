@@ -184,3 +184,14 @@ func TestASessionNamesTheCredentialsItRanWithout(t *testing.T) {
 	assert.NotContains(t, sf.f.box.runs[0].spec.Env, "GH_TOKEN")
 	assert.Contains(t, sf.f.notes.String(), "credential gh is not signed in")
 }
+
+func TestTheHostProviderSaysWhenGHIsNotFoundNotThatItHasNoSession(t *testing.T) {
+	p := ward.NewHostCLIProvider(func(context.Context, string, ...string) (string, error) {
+		return "", ward.ErrCLINotFound
+	})
+
+	_, err := p.Token(context.Background(), ghCred(false))
+
+	require.ErrorIs(t, err, ward.ErrCLINotFound)
+	assert.NotErrorIs(t, err, ward.ErrNotSignedIn)
+}

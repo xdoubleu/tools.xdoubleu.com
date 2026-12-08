@@ -65,7 +65,11 @@ func NewHostCLIProvider(run RunFunc) *HostCLIProvider {
 }
 
 func execRun(ctx context.Context, name string, args ...string) (string, error) {
-	out, err := exec.CommandContext(ctx, name, args...).Output()
+	path, err := LookHost(name)
+	if err != nil {
+		return "", err
+	}
+	out, err := exec.CommandContext(ctx, path, args...).Output()
 	return string(out), err
 }
 
@@ -87,6 +91,9 @@ func (p *HostCLIProvider) Token(
 	}
 	out, err := run(ctx, "gh", "auth", "token", "--hostname", ghHost(c.Host))
 	tok := strings.TrimSpace(out)
+	if errors.Is(err, ErrCLINotFound) {
+		return "", fmt.Errorf("credential %s: %w", c.Name, err)
+	}
 	if err != nil || tok == "" {
 		return "", fmt.Errorf("credential %s: gh has no session (gh auth login): %w",
 			c.Name, ErrNotSignedIn)
@@ -146,14 +153,32 @@ func CredentialRoutes(
 	ctx context.Context, configured []CredentialConfig, p CredentialProvider,
 	headless bool,
 ) ([]vm.CredentialRoute, []string) {
+	routes, missing := credentialRoutes(ctx, configured, p, headless)
+	names := make([]string, 0, len(missing))
+	for _, m := range missing {
+		names = append(names, m.name)
+	}
+	return routes, names
+}
+
+type missingCredential struct {
+	name string
+	err  error
+}
+
+func credentialRoutes(
+	ctx context.Context, configured []CredentialConfig, p CredentialProvider,
+	headless bool,
+) ([]vm.CredentialRoute, []missingCredential) {
 	var routes []vm.CredentialRoute
-	var missing []string
+	var missing []missingCredential
 	for _, c := range configured {
 		if headless && !c.Jobs {
 			continue
 		}
-		if _, err := p.Token(ctx, c); errors.Is(err, ErrNotSignedIn) {
-			missing = append(missing, c.Name)
+		if _, err := p.Token(ctx, c); errors.Is(err, ErrNotSignedIn) ||
+			errors.Is(err, ErrCLINotFound) {
+			missing = append(missing, missingCredential{name: c.Name, err: err})
 			continue
 		}
 		allow := c.Allow
@@ -186,7 +211,7 @@ func (r *Runner) addCredentials(
 	if p == nil {
 		p = NewHostCLIProvider(nil)
 	}
-	routes, missing := CredentialRoutes(ctx, allowed, p, headless)
+	routes, missing := credentialRoutes(ctx, allowed, p, headless)
 	egress.Credentials = append(egress.Credentials, routes...)
 	names := make([]string, 0, len(routes))
 	for _, c := range routes {
@@ -199,11 +224,18 @@ func (r *Runner) addCredentials(
 	if len(names) > 0 {
 		env[vm.CredentialsEnv] = strings.Join(names, " ")
 	}
-	for _, name := range missing {
+	missingNames := make([]string, 0, len(missing))
+	for _, m := range missing {
+		missingNames = append(missingNames, m.name)
+		if errors.Is(m.err, ErrCLINotFound) {
+			fmt.Fprintf(r.Notes, "wardcase: credential %s: %v; the session runs "+
+				"without it\n", m.name, m.err)
+			continue
+		}
 		fmt.Fprintf(r.Notes, "wardcase: credential %s is not signed in on the host "+
-			"(gh auth login); the session runs without it\n", name)
+			"(gh auth login); the session runs without it\n", m.name)
 	}
-	r.noteMissing(missing)
+	r.noteMissing(missingNames)
 }
 
 func sourceOf(configured []CredentialConfig, name string) string {
