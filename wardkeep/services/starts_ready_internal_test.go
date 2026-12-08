@@ -49,6 +49,8 @@ func TestStartColumn(t *testing.T) {
 		{agent, with(models.StatusBacklog, "bug"), models.StatusBacklog},
 		{agent, with(models.StatusReady), models.StatusReady},
 		{human, with(models.StatusBacklog), models.StatusBacklog},
+		{human, with("", "bug"), models.StatusBacklog},
+		{human, with("", "routine-found"), models.StatusBacklog},
 	} {
 		got, err := startColumn(c.actor, c.in)
 		assert.NoError(t, err)
