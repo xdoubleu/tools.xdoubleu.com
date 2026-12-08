@@ -118,6 +118,25 @@ describe('SeriesBooksClient', () => {
     expect(screen.getByText('2 of 2 read · 2 in your library')).toBeInTheDocument()
   })
 
+  it('labels a covered volume of an unread omnibus', () => {
+    mockState({
+      data: create(GetSeriesResponseSchema, {
+        name: 'Discworld',
+        total: 2,
+        entries: [
+          {
+            external: { title: 'Book Two' },
+            coveredBy: { id: 'ub-1', status: 'to-read', book: { title: 'Omnibus' } }
+          }
+        ]
+      })
+    })
+    render(<SeriesBooksClient name="Discworld" />)
+
+    expect(screen.getByTestId('series-covered')).toHaveTextContent('In omnibus')
+    expect(screen.queryByText('Read in omnibus')).toBeNull()
+  })
+
   it('opens the external page from a missing volume without the add button navigating', async () => {
     mockAddBook.mockResolvedValue({})
     mockState({ data: series() })
