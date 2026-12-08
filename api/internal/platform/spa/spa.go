@@ -32,9 +32,7 @@ const (
 	extMJS              = ".mjs"
 	extManifest         = ".webmanifest"
 	maxLogsBodyBytes    = 64 * 1024
-	maxVitalsBodyBytes  = 1024
 	logsPerMinute       = 60
-	vitalsPerMinute     = 600
 )
 
 // Config is what the shell and its runtime script need from the api config.
@@ -73,7 +71,6 @@ type Handler struct {
 
 	gzip   gzipCache
 	logs   *limiter
-	vitals *limiter
 }
 
 // New loads the build output; it fails when the build is missing, so a bad
@@ -125,7 +122,6 @@ func New(cfg Config, logger *slog.Logger) (*Handler, error) {
 		artwork:    artwork,
 		gzip:       newGzipCache(),
 		logs:       newLimiter(logsPerMinute),
-		vitals:     newLimiter(vitalsPerMinute),
 	}, nil
 }
 
@@ -188,8 +184,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.URL.Path == "/logs":
 		h.serveLogs(w, r)
-	case r.URL.Path == "/web-vitals":
-		h.serveVitals(w, r)
 	case r.Method != http.MethodGet && r.Method != http.MethodHead:
 		w.Header().Set("Allow", "GET, HEAD")
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)

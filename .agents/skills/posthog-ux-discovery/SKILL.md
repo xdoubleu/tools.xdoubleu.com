@@ -31,9 +31,9 @@ create a PR, or edit a repo file.
      report it as a gap. Mention in the summary when the setting and the
      events disagree. Then `$rageclick` and `$dead_click` grouped by
      element/page by `elements_chain`.
-   - **Layout shift:** p75 of `web_vital_cls` per `route` (`layout-shift.sql`),
+   - **Layout shift:** p75 of `$web_vitals_CLS_value` per `$pathname` (`layout-shift.sql`),
      plus `$rageclick`s within 5s of a mutation on the same route. No
-     `web_vital_cls` events → report a gap.
+     `$web_vitals` events → report a gap.
    - **Mis-navigation:** a detail page (`$pageview`, SPA navigations
      included) reached from a list page, left within **8s** — the
      user tapped the wrong thing (`mis-navigation.sql`).
