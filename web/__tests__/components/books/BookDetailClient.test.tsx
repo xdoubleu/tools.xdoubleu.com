@@ -213,6 +213,9 @@ describe('BookDetailClient', () => {
       '/books/series/Dune%20Chronicles'
     )
     expect(screen.getByTestId('series-volumes')).toHaveTextContent('Dune Chronicles')
+    const volumes = screen.getByTestId('series-volumes')
+    const sections = Array.from(volumes.closest('div')?.parentElement?.children ?? [])
+    expect(sections[sections.length - 1]).toBe(volumes)
   })
 
   it('shows loading state', () => {
