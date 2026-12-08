@@ -615,7 +615,6 @@ Vertical stack of `SettingsSection`s with the standard gap between them.
 | `onSelectShelf` | `(id: string) => void` | yes |  |
 | `onSelectTag` | `(tag: string) => void` | yes |  |
 | `onManage` | `() => void` |  | Omit on read-only views (public profile) to hide shelf/tag editing. |
-| `series` | `SidebarSeries[]` |  | Links to each series page; omit where those pages aren't reachable. |
 
 ### `skeleton.tsx`
 

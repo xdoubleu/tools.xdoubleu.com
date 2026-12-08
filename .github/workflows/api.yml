@@ -32,10 +32,10 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/.cache/go-build
-          key: go-${{ runner.os }}-${{ hashFiles('api/go.sum') }}
+          key: go-${{ runner.os }}-${{ hashFiles('api/go.sum', 'wardkeep/go.sum') }}
           restore-keys: go-${{ runner.os }}-
       - name: golangci-lint
-        run: golangci-lint run
+        run: for dir in . ../wardkeep; do (cd "$dir" && golangci-lint run); done
       - name: golines drift
         run: make lint/golines
       - name: sqlfluff
@@ -98,7 +98,7 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/.cache/go-build
-          key: go-${{ runner.os }}-${{ hashFiles('api/go.sum') }}
+          key: go-${{ runner.os }}-${{ hashFiles('api/go.sum', 'wardkeep/go.sum') }}
           restore-keys: go-${{ runner.os }}-
       # A transient proxy.golang.org error mid-test fails whole binaries at
       # setup, so fetch modules up front and retry that.
@@ -110,8 +110,12 @@ jobs:
           done
           exit 1
       - run: make test/cov/report
+      - name: Wardkeep tests
+        run: make -C ../wardkeep test/cov/report
       - name: Reads on messy data
         run: make test/reads
       - name: Patch coverage (changed lines >= 80%)
         if: github.event_name == 'pull_request'
-        run: ../scripts/diff_coverage.sh go coverage.out
+        run: |
+          ../scripts/diff_coverage.sh go coverage.out
+          (cd ../wardkeep && ../scripts/diff_coverage.sh go coverage.out)

@@ -200,7 +200,8 @@ func (c *Control) RecordUpdate(outcome string) {
 func (c *Control) Snapshot() Status {
 	c.mu.Lock()
 	mode := c.mode
-	sourced := c.sources.Max != nil
+	// A runner whose jobs are off has no sources, but its reason belongs in the menu.
+	sourced := c.sources.Max != nil || c.jobsOff != ""
 	s := Status{
 		Version:       c.version,
 		Paused:        c.paused,

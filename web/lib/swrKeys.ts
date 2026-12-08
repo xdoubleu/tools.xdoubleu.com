@@ -76,14 +76,17 @@ export const swrKeys = {
   feedExpiredItems: (feedId?: string) => `/feeds/items/expired?feed=${feedId ?? ''}`,
   feedLastChanceItems: '/feeds/items/last-chance',
   feedTopItems: '/feeds/items/top',
+  feedCurated: '/feeds/curated',
   // Singular so mutateFeedItems' '/feeds/items' prefix sweep keeps bodies.
   feedItem: (id: string) => `/feeds/item/${id}`,
   feedStats: '/feeds/stats',
   feedFilterRules: '/feeds/filter-rules',
   feedFilterRuleSuggestions: '/feeds/filter-rule-suggestions',
+  feedDropSuggestions: '/feeds/drop-suggestions',
   // Owner's reading-dashboard feeds widget.
   feedsSummary: '/feeds/summary',
   unhealthyFeeds: '/feeds/unhealthy',
+  feedEmailPreferences: '/feeds/email-preferences',
 
   mealPlans: '/mealplans',
   mealPlan: (id: string, offset: number) => `/mealplans/${id}?offset=${offset}`,
@@ -133,6 +136,7 @@ export const swrKeys = {
   factoryRunners: '/factory/runners',
   factoryRoutines: '/factory/routines',
   factoryChats: '/factory/chats',
+  localGitHubApp: '/local/github-app',
   factoryRunnerRelease: '/downloads/factory-runner-release.txt',
   factoryTask: (id: string) => ['/factory/task', id] as const,
   factoryJobEvents: (jobId: string) => ['/factory/job-events', jobId] as const,

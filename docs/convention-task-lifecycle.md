@@ -20,12 +20,13 @@ the work, pushes it and opens the PR
 boundary.
 
 `make factory/finish` (`scripts/factory_finish.sh`) is the job's finish step: it
-runs lint, diff coverage, the web build, proto checks and `make lint/docs` for the
+runs lint, diff coverage, the web build, proto checks, `make lint/docs` and the other repo-checks of `make ci` (`repo` gate) for the
 modules changed since `origin/main` (the proto checks use the local plugins, `make proto/check/local` and `npm run generate:check:local`, since the sandbox can't reach buf.build), marks the docker and macOS gates "not run (CI
 checks it)", and prints the `Checks:` line to end the outcome with. Modules run in parallel and
 the command blocks until every gate is done: run it in the foreground with a long timeout,
 never in the background with `sleep`/`grep` polling. A `Timing:` line before `Checks:` gives total
 and per-gate seconds for the retro.
+The `test` gate includes CI's changed-line coverage (80%), so hand-picked commands that skip it are what lets a PR go red on its first CI run; the `Checks:` line comes from this command, never from a hand-run subset.
 A passed gate is cached per working-tree hash in the git dir (`factory-finish-cache/`), so rerunning after a shell kill (600s cap) skips it.
 A gate failing on file-table exhaustion (or a missing go-build entry) logs the top fd holders and retries. Before a merge or rebase, check `/proc/sys/fs/file-nr` has headroom; after a failed one, `git merge --abort` (or `git status` for a half-done state) before retrying.
 
@@ -49,6 +50,8 @@ earlier one, so field numbers and generated stubs are never claimed twice.
    task's branch.
 2. **Fresh branch/worktree per task** — never reuse one, even from earlier in
    the same session.
+   A task with a `Depends on` line: merge `origin/main` before the first edit,
+   so a dependency that landed meanwhile is already in the branch.
 3. **A board task with a real scope before the first edit.** A title is
    not a scope: if the body is empty, find out what's wanted first. Record
    the plan in the task (its body, or a `## Plan` comment: agents can't edit a

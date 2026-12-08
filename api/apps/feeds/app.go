@@ -38,6 +38,7 @@ type Feeds struct {
 	jobQueue    *jobqueue.JobQueue
 	feedPollJob *jobs.FeedPollJob
 	expiryJob   *jobs.FeedExpiryJob
+	dailyJob    *jobs.DailyEmailJob
 }
 
 func New(
@@ -96,6 +97,7 @@ func NewInner(
 			Feeds:       repos.Feeds,
 			Items:       repos.Items,
 			FilterRules: repos.FilterRules,
+			Email:       repos.Email,
 		},
 		webFetchClient,
 		cfg.EmailInboundDomain,
@@ -107,6 +109,7 @@ func NewInner(
 	)
 	a.feedPollJob = jobs.NewFeedPollJob(a.Services.Feeds)
 	a.expiryJob = jobs.NewFeedExpiryJob(a.Services.Feeds)
+	a.dailyJob = jobs.NewDailyEmailJob(a.Services.Email)
 
 	return a
 }
@@ -119,8 +122,14 @@ func (a *Feeds) Start() error {
 	); err != nil {
 		return err
 	}
-	return a.jobQueue.AddJob(
+	if err := a.jobQueue.AddJob(
 		observability.NewTrackedJob(a.expiryJob, a.db),
+		noop,
+	); err != nil {
+		return err
+	}
+	return a.jobQueue.AddJob(
+		observability.NewTrackedJob(a.dailyJob, a.db),
 		noop,
 	)
 }
@@ -143,6 +152,11 @@ func (a *Feeds) RunPollNow(ctx context.Context) error {
 // RunExpiryNow runs the expiry synchronously as a TrackedJob.
 func (a *Feeds) RunExpiryNow(ctx context.Context) error {
 	return observability.NewTrackedJob(a.expiryJob, a.db).Run(ctx, a.Logger)
+}
+
+// RunDailyEmailNow runs the daily email job synchronously as a TrackedJob.
+func (a *Feeds) RunDailyEmailNow(ctx context.Context) error {
+	return observability.NewTrackedJob(a.dailyJob, a.db).Run(ctx, a.Logger)
 }
 
 func (a *Feeds) GetName() string {

@@ -22,22 +22,6 @@ const (
 	maxResponseBytes = 1 << 20
 )
 
-// Error is a Connect error answered by the server.
-type Error struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
-}
-
-func (e *Error) Error() string {
-	return fmt.Sprintf("server: %s: %s", e.Code, e.Message)
-}
-
-// Unauthenticated reports a rejected device token: the runner was revoked.
-func Unauthenticated(err error) bool {
-	var e *Error
-	return errors.As(err, &e) && e.Code == "unauthenticated"
-}
-
 // Client calls the server's RunnerService over the Connect protocol's JSON
 // encoding, so the module needs no generated code.
 type Client struct {
@@ -47,6 +31,9 @@ type Client struct {
 	// Repos reads the local allowlist the heartbeat reports, so the board can show
 	// which runners allow a repo. The server can't change it; nil reports nothing.
 	Repos func() []string
+	// JobsOff reads why the job loop is off, so the board can show it; nil or ""
+	// reports it running.
+	JobsOff func() string
 
 	queued    atomic.Int32
 	lingering atomic.Int32
@@ -59,6 +46,7 @@ func NewClient(server, version string) *Client {
 		HTTP:      http.DefaultClient,
 		Version:   version,
 		Repos:     nil,
+		JobsOff:   nil,
 		queued:    atomic.Int32{},
 		lingering: atomic.Int32{},
 	}
@@ -84,6 +72,7 @@ type heartbeatRequest struct {
 	Version       string   `json:"version"`
 	Repos         []string `json:"repos,omitempty"`
 	ReposReported bool     `json:"reposReported,omitempty"`
+	JobsOff       string   `json:"jobsOff,omitempty"`
 }
 
 // Pair trades a pairing code for the device token and the runner's name.
@@ -110,7 +99,12 @@ func (c *Client) Pair(ctx context.Context, code string) (string, string, error) 
 // 20 seconds before answering.
 func (c *Client) Heartbeat(ctx context.Context, token string) error {
 	var resp heartbeatResponse
-	req := heartbeatRequest{Version: c.Version, Repos: nil, ReposReported: false}
+	req := heartbeatRequest{
+		Version: c.Version, Repos: nil, ReposReported: false, JobsOff: "",
+	}
+	if c.JobsOff != nil {
+		req.JobsOff = c.JobsOff()
+	}
 	if c.Repos != nil {
 		req.Repos, req.ReposReported = c.Repos(), true
 	}

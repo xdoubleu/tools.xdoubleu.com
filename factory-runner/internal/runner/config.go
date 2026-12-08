@@ -17,10 +17,6 @@ const (
 	// DefaultServer is the API root the runner talks to.
 	DefaultServer = "https://tools.xdoubleu.com/api"
 
-	// DefaultBotEmail is the address commits carry until `config bot-email` sets the
-	// factory App's. It is on a reserved domain, so it matches no GitHub account.
-	DefaultBotEmail = "factory-bot@users.invalid"
-
 	// DefaultImage is the base image `make image` builds.
 	DefaultImage = vm.ImageRepo + ":dev"
 
@@ -295,13 +291,6 @@ func (c Config) EffectiveMode() string {
 	}
 	return ModeOff
 }
-
-// On-limit choices.
-const (
-	OnLimitWait     = "wait"
-	OnLimitFallback = "fallback"
-	OnLimitRoutines = "routines"
-)
 
 // EffectiveOnLimit is OnLimitFallback, OnLimitRoutines or, for anything else,
 // OnLimitWait.

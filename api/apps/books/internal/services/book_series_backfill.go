@@ -38,7 +38,7 @@ func (s *BookService) BackfillSeries(ctx context.Context, limit int) (int, error
 		if ctx.Err() != nil {
 			break
 		}
-		series, lookupErr := s.hardcoverSeriesByISBN(ctx, *book.ISBN13)
+		series, lookupErr := s.hardcoverSeriesByISBN(ctx, *book.ISBN13, book.Title)
 		if lookupErr != nil {
 			errs = append(errs, fmt.Errorf("book %s: %w", book.ID, lookupErr))
 			continue
@@ -62,6 +62,7 @@ func (s *BookService) BackfillSeries(ctx context.Context, limit int) (int, error
 func (s *BookService) hardcoverSeriesByISBN(
 	ctx context.Context,
 	isbn string,
+	title string,
 ) (*models.BookSeries, error) {
 	detail, err := s.hardcover.GetByISBN(ctx, isbn)
 	if errors.Is(err, hardcover.ErrNotFound) {
@@ -70,5 +71,9 @@ func (s *BookService) hardcoverSeriesByISBN(
 	if err != nil {
 		return nil, err
 	}
-	return hcSeries(detail.Series), nil
+	var p SourceProposal
+	p.setSeries(hcSeries(detail.Series))
+	p.setSeriesAlts(detail.SeriesAlts)
+	_, hint := splitSeriesTitle(title)
+	return chooseSeries(p, hint), nil
 }

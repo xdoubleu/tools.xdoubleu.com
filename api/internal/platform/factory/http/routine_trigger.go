@@ -11,7 +11,7 @@ import (
 	"net/http"
 	"strings"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/services"
+	"tools.xdoubleu.com/wardkeep/services"
 )
 
 // signatureHeader carries the hex HMAC-SHA256 of the body, which Grafana's
@@ -97,6 +97,9 @@ func (b triggerBody) alerts() []services.Alert {
 	}
 	return out
 }
+
+// webhookMaxBody caps a delivery.
+const webhookMaxBody = 1 << 20
 
 // Handle queues the routine of each firing alert. The signature is the only
 // authentication.

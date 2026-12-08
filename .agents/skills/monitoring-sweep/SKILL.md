@@ -29,6 +29,11 @@ worktrees; the outcome file's first line is the summary (step 8).
 1. **Pull every source.** Vendor data and GitHub come through the routes
    wardcase gives the session, not tools-apps; tools-apps keeps only its own
    data and Prometheus metrics.
+   - **`node .agents/skills/monitoring-sweep/gather.mjs`** pulls the sources
+     below in one script and prints a compact JSON digest; what it lists
+     under `unavailable` was not read, never clean. `context-use.mjs` prints
+     the session's context-token use. A routine's outcome ends with a `Routes:`
+     line naming the proxy routes the job had.
    - **`get_grafana_alerts` first** — the only source of rule state
      (Grafana-managed alerts never reach `ALERTS{}`). A rule in
      `Alerting` is the ground truth for "something changed". Rules:
@@ -36,12 +41,13 @@ worktrees; the outcome file's first line is the summary (step 8).
    - **Sentry** — unresolved errors via Sentry's hosted MCP (`search_issues`,
      query `is:unresolved`), each issue's project mapped to a registered repo
      (cross-check Grafana's `IssueSentryUnresolved`).
-   - **GitHub** — red PRs (`gh pr list --json
-     number,title,headRefName,mergeStateStatus,statusCheckRollup` per
-     registered repo), the latest `main` push run (`gh run list --branch
-     main`), and security alerts (`gh api
-     "/repos/{owner}/{repo}/dependabot/alerts?state=open"`, code- and
-     secret-scanning) per registered repo.
+   - **GitHub** — in a factory routine the VM has no `gh`: read REST paths
+     with `curl -fsS --noproxy '*' "$WARDCASE_PROXY/cred-gh/<path>"` (GET
+     only). Red PRs (`repos/{owner}/{repo}/pulls`, then each head's check
+     runs), the latest `main` push run (`actions/runs?branch=main`), and
+     security alerts (`dependabot/alerts?state=open`, `code-scanning/alerts`,
+     `secret-scanning/alerts`) per registered repo. Interactively, `gh` does
+     the same.
    - **`get_storage_stats`** — `.latest.orphanCount`/`orphanKeys`.
    - **`get_slow_transactions`** — informational p95 list.
    - **`prom_query`** for raw gauges (`issue_signal_collector.go`), which the

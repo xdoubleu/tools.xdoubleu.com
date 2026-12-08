@@ -15,6 +15,10 @@ type feedsStore interface {
 	List(ctx context.Context, userID string) ([]models.Feed, error)
 	ListAll(ctx context.Context) ([]models.Feed, error)
 	ListUnhealthy(ctx context.Context) ([]models.Feed, error)
+	ListDropSuggestions(
+		ctx context.Context, userID string, c models.DropCriteria,
+	) ([]models.DropSuggestion, error)
+	DismissDropSuggestion(ctx context.Context, userID string, feedID uuid.UUID) error
 	GetByID(ctx context.Context, userID string, id uuid.UUID) (*models.Feed, error)
 	GetByInboundTokenHash(ctx context.Context, hash string) (*models.Feed, error)
 	Insert(ctx context.Context, feed models.Feed) (*models.Feed, error)
@@ -46,6 +50,7 @@ type itemsStore interface {
 		ctx context.Context, feedID uuid.UUID, titles []string,
 	) (map[string]bool, error)
 	ExpireDue(ctx context.Context) (int64, error)
+	ExpireIDs(ctx context.Context, ids []uuid.UUID) (int64, error)
 	FillMissingCategories(
 		ctx context.Context, feedID uuid.UUID, categories map[string][]string,
 	) error
@@ -88,6 +93,19 @@ type itemsStore interface {
 		window time.Duration,
 		feedID *uuid.UUID,
 	) ([]models.Item, bool, error)
+	ListCuratedCandidates(
+		ctx context.Context, userID string, limit int,
+	) ([]models.CuratedCandidate, error)
+	ListExpirableOlderThan(
+		ctx context.Context, userID string, cutoff time.Time, limit int,
+	) ([]models.Item, error)
+	ListSignalUsers(ctx context.Context, since time.Time) ([]string, error)
+	RecordSignal(
+		ctx context.Context, userID string, itemID uuid.UUID, kind string,
+	) error
+	SignalStats(
+		ctx context.Context, userID string, since time.Time,
+	) (map[uuid.UUID]models.SignalStat, map[string]models.SignalStat, error)
 	ListRankingCandidates(
 		ctx context.Context, userID string, readSince time.Time, limit int,
 	) ([]models.Item, error)
@@ -143,4 +161,18 @@ type userLookup interface {
 type ReceivedMail interface {
 	// HTML returns the email's HTML body, or its text part wrapped for display.
 	HTML(ctx context.Context, emailID string) (string, error)
+}
+
+// emailPreferencesStore is the email opt-out storage DailyEmailService needs.
+type emailPreferencesStore interface {
+	DailyEmailEnabled(ctx context.Context, userID string) (bool, error)
+	SetDailyEmail(ctx context.Context, userID string, enabled bool) error
+	UnsubscribeByToken(ctx context.Context, token string) (bool, error)
+	ListDailyDue(ctx context.Context, day time.Time) ([]models.DailyRecipient, error)
+	MarkDailySent(ctx context.Context, userID string, day time.Time) error
+}
+
+// topItemsLister returns a user's strong unread items for the daily email.
+type topItemsLister interface {
+	ListStrongItems(ctx context.Context, userID string) ([]models.Item, error)
 }

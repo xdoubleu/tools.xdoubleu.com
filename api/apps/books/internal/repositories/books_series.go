@@ -102,3 +102,15 @@ func (repo *BooksRepository) MarkSeriesChecked(
 		`UPDATE books.books SET series_checked_at = now() WHERE id = $1`, bookID)
 	return postgres.PgxErrorToHTTPError(err)
 }
+
+// SetBookTitle overwrites a book's title.
+func (repo *BooksRepository) SetBookTitle(
+	ctx context.Context,
+	bookID uuid.UUID,
+	title string,
+) error {
+	_, err := repo.db.Exec(ctx,
+		`UPDATE books.books SET title = $2, updated_at = now() WHERE id = $1`,
+		bookID, title)
+	return postgres.PgxErrorToHTTPError(err)
+}

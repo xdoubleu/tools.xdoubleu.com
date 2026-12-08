@@ -4,6 +4,8 @@
 /.well-known/oauth-protected-resource/apps/mcp: 200, 200
 /apps/mcp: 401, 401
 /books/kobo/{token}/: 403, 403
+/factory/relay/board/: 401, 403
+DELETE /factory/relay/pairing: 401, 403
 GET /.well-known/oauth-authorization-server: 200, 200
 GET /.well-known/oauth-authorization-server/api: 200, 200
 GET /.well-known/openid-configuration: 200, 200
@@ -25,6 +27,8 @@ GET /books/kobo/{token}/{revisionId}/{width}/{height}/{greyscale}/image.jpg: 403
 GET /books/kobo/{token}/{revisionId}/{width}/{height}/{quality}/{greyscale}/image.jpg: 403, 403
 GET /factory/chats/{id}/runner: 401, 401
 GET /factory/chats/{id}/ws: 401, 403
+GET /factory/relay/status: 401, 403
+GET /feeds/email/unsubscribe: 400, 400
 GET /games/api/progress: 401, 426
 GET /health: 200, 200
 GET /learningpaths/oauth/todoist/callback: 401, 302
@@ -186,6 +190,10 @@ POST /factory.v1.TaskService/StopJob: 401, 403
 POST /factory.v1.TaskService/StopRoutine: 401, 403
 POST /factory.v1.TaskService/UpdateTask: 401, 403
 POST /factory/github-webhook: 503, 503
+POST /factory/relay/code: 401, 403
+POST /factory/relay/pair: 400, 400
+POST /factory/relay/poll: 401, 401
+POST /factory/relay/respond/{id}: 401, 401
 POST /factory/routine-trigger: 503, 503
 POST /family.v1.FamilyService/: 401, 404
 POST /family.v1.FamilyService/AcceptFamilyInvite: 401, 415
@@ -198,20 +206,27 @@ POST /feeds.v1.FeedService/CreateFeed: 401, 403
 POST /feeds.v1.FeedService/CreateFilterRule: 401, 403
 POST /feeds.v1.FeedService/DeleteFeed: 401, 403
 POST /feeds.v1.FeedService/DeleteFilterRule: 401, 403
+POST /feeds.v1.FeedService/DismissDropSuggestion: 401, 403
 POST /feeds.v1.FeedService/DismissFilterRuleSuggestion: 401, 403
+POST /feeds.v1.FeedService/GetDropSuggestions: 401, 403
+POST /feeds.v1.FeedService/GetEmailPreferences: 401, 403
 POST /feeds.v1.FeedService/GetFeedItem: 401, 403
 POST /feeds.v1.FeedService/GetFeedStats: 401, 403
 POST /feeds.v1.FeedService/GetFilterRuleSuggestions: 401, 403
 POST /feeds.v1.FeedService/GetUnhealthyFeeds: 401, 403
+POST /feeds.v1.FeedService/ListCuratedFeed: 401, 403
 POST /feeds.v1.FeedService/ListFeedItems: 401, 403
 POST /feeds.v1.FeedService/ListFeeds: 401, 403
 POST /feeds.v1.FeedService/ListFilterRules: 401, 403
 POST /feeds.v1.FeedService/ListTopFeedItems: 401, 403
+POST /feeds.v1.FeedService/RecordItemSignal: 401, 403
 POST /feeds.v1.FeedService/RefreshFeed: 401, 403
 POST /feeds.v1.FeedService/RestoreFeedItem: 401, 403
+POST /feeds.v1.FeedService/SetEmailPreferences: 401, 403
 POST /feeds.v1.FeedService/UpdateFeed: 401, 403
 POST /feeds.v1.FeedService/UpdateItem: 401, 403
 POST /feeds/email/inbound: 503, 503
+POST /feeds/email/unsubscribe: 404, 404
 POST /games.v1.GamesService/: 401, 403
 POST /games.v1.GamesService/GetIntegrations: 401, 403
 POST /games.v1.GamesService/GetRecentlyActiveGames: 401, 403

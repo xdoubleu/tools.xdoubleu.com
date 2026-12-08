@@ -11,15 +11,11 @@ internal/runner/
   client.go, jobs_client.go   the server calls
   daemon.go, control.go       heartbeat loop; pause flag, status
   claimstate.go, watchdog.go  why claims hold (`status`); stall watchdog
-  envfault.go, filepressure*.go  environment breaker, preflight before each claim
-  jobrunner.go                claim loop, `max_jobs`; prompt; Checks:/Blocked:/Waiting-on:/Already-fixed:
-  sessions.go, jobsweep.go    hourly dir sweep
-  attemptsession.go           Claude attempts via wardcase
-  jobloop.go, basesync.go, pullstatus.go, gates.go, localci.go, routines.go  attempts then a park; base sync; CI verdict; routines
-  gitclone.go, hostcheck.go   clone; host checks (`container` ≥ `vm.ContainerVersion` or jobs are off; `brew pin container`)
-  events.go, publish.go       board log lines; push, open the PR
-  vm.go, mcp_token.go         the job VM, proxy and harnesses (../wardcase/vm); board token
-  validate.go, config.go      job validator; config; cli_link.go PATH link
+  filepressure*.go            preflight before each claim (the environment breaker is `envfault.go` in wardkeep)
+  moved.go                    aliases for `../wardkeep/runner`: `JobRunner` and its job loop, publish, gates, chat bridge, validator, `Git` clone + host checks, sessions, `JobAPI`; this package sets its host fields (`Activity`, `Preflight`, `Remount`, `DiskFree`, `MCP`, `Credentials`, `Proxy`)
+  chat_http.go                the chat socket over HTTP (`ChatAPI`)
+  vm.go                       the job VM, proxy and harnesses (../wardcase/vm)
+  config.go                   config; cli_link.go PATH link (`container` ≥ `vm.ContainerVersion` or jobs are off; `brew pin container`)
   token.go, launchagent.go, update.go  keychain; plist; update
 ```
 
@@ -35,13 +31,13 @@ The server is untrusted; each job needs UUID ids, an allowlisted repo, an `agent
 
 A Claude job's attempts run through `wardcase/session` on the job's clone: `on-limit fallback` (or `routines`, for routine jobs only) is `OverflowAuto` on `fallback-model`; `wait` or a Reply is `OverflowOff` and the limited job requeues. The OpenRouter key stays on the host; tests fake `SessionAPI`. `mode` is `off`, `claude` or `opencode`: OpenCode runs every job on OpenRouter with `fallback-model` in the same sandbox, is not blocked by the board's Claude usage limit, and is the only mode with chats; the harness is read per claim.
 
-`jobLoop` resumes the agent's session in one VM with each failure (gate, push, an immediate CI failure or conflict), parks once the pull request is open, and releases the VM and the slot; the board follows the pull request from there and requeues a job for one that lingers → [`adr-0044`](../docs/adr-0044-factory-jobs-queue.md), [`adr-0069`](../docs/adr-0069-lingering-pull-requests.md). A run that lost its provider is repeated in place.
+`jobLoop` resumes the agent's session in one VM with each failure (gate, push, an immediate CI failure or conflict), parks once the pull request is open, and releases the VM and the slot; the board follows the pull request from there and requeues a job for one that lingers → [`adr-0044`](../docs/adr-0044-factory-jobs-queue.md), [`adr-0069`](../docs/adr-0069-lingering-pull-requests.md). A run that lost its provider is repeated in place. An empty diff on a branch whose pull request already merged ends the job with that pull request instead of retrying.
 
 After each push the runner runs `nix develop --command make ci` in the VM and posts the `local-ci` commit status on the head, `pending` first then success or failure (the description lists `make ci`'s `==> <name>` lines, its tail goes to the board log). It posts only for an agent branch it pushed. A factory pull request carrying that status from the App skips the hosted jobs it covers and `ci-pass` judges the runner's verdict instead; every other pull request runs the full hosted CI → [`adr-0072`](../docs/adr-0072-local-ci-runner-status.md). The agent never runs or posts it.
 
 - An attempt that dies on the runner's own environment before the agent does any work (a dead Nix mount, `cannot lock /nix`, a job VM gone mid-job, also met by a gate) ends `limited` with a stable `Blocked:` line and an outcome led by `Runner environment fault:`, which the server words as such, never as a usage limit. - The task is requeued untouched and the server files one `Sandbox:` task per cause.
 - The breaker then holds claims (the `runner fault` reason in `status` and the menu) until `Preflight` passes, probed every 30s and before every claim. - The store preflight remembers a seeded store, so an empty listing fails.
-- `Preflight` also holds claims while open files pass 70% of `kern.maxfiles` (`filepressure*.go`), since a VM holds a host descriptor per guest file lookup. A `SweepVMs` sweep at boot and before each claim removes `wardcase-*` VMs and networks no running job owns, so a leaked one cannot block the next claim. - A dropped Nix volume first stops this runner's job VMs (`StopVMs`), then, once no job runs, `Remount` force-ejects the volume and attaches `nix-store.sparsebundle` again with `diskutil` (backoff 1m doubling to 30m, each attempt logged; a failure is the `status` reason) and the preflight re-probes. Likely causes of drops: descriptor exhaustion (`kern.maxfiles`, see above) or sleep; unconfirmed.
+- `Preflight` also holds claims while open files pass 70% of `kern.maxfiles` (`filepressure*.go`), since a VM holds a host descriptor per guest file lookup. At start the runner raises its soft open-file limit to 65536 (inherited by VMs and tools) and logs it with `kern.num_files`/`kern.maxfiles`. A device MCP server not signed in is one runner notification (`JobRunner.Alert`, once per distinct message), not a note on every job. A `SweepVMs` sweep at boot and before each claim removes `wardcase-*` VMs and networks no running job owns, so a leaked one cannot block the next claim. - A dropped Nix volume first stops this runner's job VMs (`StopVMs`), then, once no job runs, `Remount` force-ejects the volume and attaches `nix-store.sparsebundle` again with `diskutil` (backoff 1m doubling to 30m, each attempt logged; a failure is the `status` reason) and the preflight re-probes. Likely causes of drops: descriptor exhaustion (`kern.maxfiles`, see above) or sleep; unconfirmed.
 
 ## Distribution → [`adr-0042`](../docs/adr-0042-factory-runner-distribution.md)
 

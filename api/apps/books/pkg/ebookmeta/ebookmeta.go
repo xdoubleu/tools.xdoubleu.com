@@ -159,7 +159,7 @@ func opfToMetadata(meta opfMetadata) Metadata {
 	for _, c := range meta.Creators {
 		// dc:creator is conventionally "Last, First"; flip it to match the providers.
 		if s := strings.TrimSpace(c); s != "" {
-			m.Authors = append(m.Authors, authorname.Normalize(s))
+			m.Authors = append(m.Authors, authorname.Split(s)...)
 		}
 	}
 	if len(meta.Languages) > 0 {
@@ -243,7 +243,7 @@ func readPDFInfo(r io.ReaderAt, size int64) (Metadata, error) {
 		m.Title = title
 	}
 	if author := info.Key("Author").Text(); author != "" {
-		m.Authors = []string{authorname.Normalize(author)}
+		m.Authors = authorname.Split(author)
 	}
 	return m, nil
 }

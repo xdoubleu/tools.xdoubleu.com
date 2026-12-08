@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/platform/githubapp"
+	"tools.xdoubleu.com/wardkeep/githubapp"
 )
 
 type lingerRow struct {
@@ -184,4 +184,18 @@ func TestAListingFailureLeavesTheRecordsAlone(t *testing.T) {
 	require.Error(t, env.poll(t))
 
 	assert.Contains(t, lingerRows(t), kept)
+}
+
+func TestAnArmedGreenMergeablePullRequestIsSquashMergedAndTheRestAreNot(t *testing.T) {
+	env, gh := githubEnv(t)
+	gh.armedPull(921, "h1", "", githubapp.CIPassing)
+	gh.armedPull(922, "h2", "", githubapp.CIPending)
+	gh.armedPull(923, "h3", githubapp.MergeBehind, githubapp.CIPassing)
+	gh.armedPull(924, "h4", "", githubapp.CIFailing)
+	gh.armedPull(925, "h5", "", githubapp.CIPassing)
+	gh.refuseMerge(925, "Pull request is not mergeable")
+
+	require.NoError(t, env.poll(t))
+
+	assert.ElementsMatch(t, []int{921, 925}, gh.merges)
 }

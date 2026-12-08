@@ -1,11 +1,11 @@
 // Package database provides database agnostic helpers.
 package database
 
-import "errors"
+import "tools.xdoubleu.com/wardkeep/storage"
 
 var (
 	// ErrResourceNotFound is returned when a resource doesn't exist.
-	ErrResourceNotFound = errors.New("resource not found")
+	ErrResourceNotFound = storage.ErrNotFound
 	// ErrResourceConflict is returned on a unique-value conflict.
-	ErrResourceConflict = errors.New("resource conflicts with existing resource")
+	ErrResourceConflict = storage.ErrConflict
 )

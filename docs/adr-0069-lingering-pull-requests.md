@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Issues: T-989 (feature), T-1012 (slice 1)
-- Affects: `api/internal/platform/factory`, `api/internal/platform/githubapp`
+- Affects: `api/internal/platform/factory`, `wardkeep/githubapp`
 
 ## Context
 
@@ -34,6 +34,11 @@ notices a PR that stops moving.
   the task to Needs you. Any other PR still lingering at the head a repair was
   queued at (`tried_head_sha`), once that job has ended, is marked failed at that head
   and gets one `routine-found` task.
+- **A green PR that did not merge is merged by the factory.** An armed PR whose
+  `ci-pass` passed and that neither conflicts nor is behind gets a squash merge
+  at its head on each poll, since auto-merge can miss one armed after its checks
+  went green. A task parked on such a PR that reaches Needs you carries GitHub's
+  refusal message instead of "last check did not fail".
 - **Auto pickup waits on a lingering PR.** `pickUp` queues no new Ready task for a
   repo with a lingering PR that has no failed fix at its head; unblock jobs and
   chats are not gated. A PR given up on is ignored until its head changes.

@@ -86,8 +86,14 @@ gate_go() { # gate_go <module>
 	[ "$1" = api ] && scripts/sandbox_postgres.sh >&2
 	run lint "$1" golint make lint
 	run test "$1" make test/cov/diff
+	# CI's api-test also runs the messy-reads suite.
+	[ "$1" = api ] && run test api make test/reads
 }
-gate_api() { gate_go api; }
+# wardkeep follows api: its coverage reads the profile the api tests leave.
+gate_api() {
+	gate_go api
+	if touched wardkeep; then gate_go wardkeep; fi
+}
 gate_runner_own() { gate_go factory-runner; }
 gate_wardcase() { gate_go wardcase; }
 gate_selfupdate() { gate_go selfupdate; }
@@ -111,7 +117,8 @@ gate_proto() {
 # The sandbox mounts an empty web/node_modules, so install when it has no binaries.
 web_deps() { [ -x web/node_modules/.bin/vitest ] || (cd web && npm ci --prefer-offline) >&2; }
 { touched web || grep -q '\.proto$' <<<"$files"; } && web_deps
-touched api && group gate_api
+# api imports wardkeep, so a wardkeep change re-runs the api gates.
+(touched api || touched wardkeep) && group gate_api
 touched factory-runner && group gate_runner_own
 touched wardcase && group gate_wardcase
 touched selfupdate && group gate_selfupdate
@@ -121,6 +128,10 @@ fi
 touched web && group gate_web
 grep -q '\.proto$' <<<"$files" && group gate_proto
 run docs . make lint/docs
+# The unconditional repo-checks of `make ci` (scripts/ci.sh), which CI also runs.
+for t in lint/docs/test lint/conflict-markers lint/workflows lint/script-modes lint/deploy-version lint/skills; do
+	run repo . make "$t"
+done
 for i in "${!pids[@]}"; do
 	wait "${pids[$i]}"
 	cat "$rd/out.$i" >&2
@@ -145,7 +156,7 @@ echo "$timing" >&2
 line="Checks:"
 sep=" "
 fail=0
-for g in lint test build proto docs build-mac lint-infra grafana-verify; do
+for g in lint test build proto docs repo build-mac lint-infra grafana-verify; do
 	[ -n "${res[$g]:-}" ] || continue
 	line+="$sep$g=${res[$g]}"
 	sep=", "

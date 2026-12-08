@@ -17,7 +17,10 @@ vi.mock('@/hooks/useBooks', async () => ({
 }))
 
 const mockSeriesList = vi.fn()
-vi.mock('@/hooks/useSeriesList', () => ({ useSeriesList: () => mockSeriesList() }))
+vi.mock('@/hooks/useSeriesList', () => ({
+  useSeriesList: () => mockSeriesList(),
+  useSeriesActions: () => ({ add: vi.fn(), drop: vi.fn(), undoDrop: vi.fn() })
+}))
 
 vi.mock('@/components/books/SeriesBacklog', () => ({
   default: () => <div data-testid="series-backlog" />
@@ -160,26 +163,37 @@ describe('BooksLibrary', () => {
     expect(screen.getAllByText('Neuromancer').length).toBeGreaterThan(0)
   })
 
-  it("links the library's series in the sidebar", () => {
-    const inSeries = create(UserBookSchema, {
-      id: '9',
-      status: 'read',
-      book: create(BookSchema, { title: 'Mort', authors: ['Author'], seriesName: 'Discworld' })
-    })
-    renderLibrary(makeLibrary({ finished: [inSeries] }))
-    const links = screen.getAllByRole('link', { name: /^Discworld/ })
-    expect(links.length).toBeGreaterThan(0)
-    expect(links[0]).toHaveAttribute('href', '/books/series/Discworld')
-  })
-
-  it('groups the sidebar series by their listed state', () => {
+  it('has one Series entry with the in-progress count and no per-series links', () => {
     mockSeriesList.mockReturnValue({
-      data: [create(SeriesSummarySchema, { name: 'Wishlist', state: SeriesState.WANTED, total: 3 })]
+      data: [
+        create(SeriesSummarySchema, {
+          name: 'Discworld',
+          state: SeriesState.IN_PROGRESS,
+          total: 41
+        }),
+        create(SeriesSummarySchema, { name: 'Wishlist', state: SeriesState.WANTED, total: 3 })
+      ]
     })
     renderLibrary(makeLibrary())
-    const series = within(screen.getByLabelText('Series'))
-    expect(series.getByText('Wanted')).toBeInTheDocument()
-    expect(series.getByText('Wishlist')).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Library navigation' })
+    expect(within(nav).getByText('Series').closest('button')).toHaveTextContent('1')
+    expect(screen.queryByRole('link', { name: /Discworld/ })).not.toBeInTheDocument()
+  })
+
+  it('opens the series view grouped by state', () => {
+    mockSeriesList.mockReturnValue({
+      data: [
+        create(SeriesSummarySchema, { name: 'Wishlist', state: SeriesState.WANTED, total: 3 }),
+        create(SeriesSummarySchema, { name: 'Old', state: SeriesState.DROPPED, total: 2 })
+      ]
+    })
+    renderLibrary(makeLibrary())
+    expect(screen.queryByTestId('series-view')).not.toBeInTheDocument()
+    fireEvent.click(screen.getAllByText('Series')[0])
+    const view = within(screen.getByTestId('series-view'))
+    expect(view.getByText('Wanted')).toBeInTheDocument()
+    expect(view.getByText('Wishlist')).toBeInTheDocument()
+    expect(view.getByRole('button', { name: /Dropped \(1\)/ })).toBeInTheDocument()
   })
 
   it('switches to All books when clicked', () => {

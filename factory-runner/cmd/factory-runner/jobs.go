@@ -41,9 +41,7 @@ func newJobRunner(
 		// The store wardcase's own sessions share, so a flake's tools are fetched once.
 		NixStore:    filepath.Join(a.home, ".local", "state", "wardcase", "nix"),
 		NixStoreMax: 0,
-		CPUs:        "",
-		Memory:      "",
-		TempDir:     "",
+		CPUs:        "", Memory: "", TempDir: "",
 	}
 	if err := box.Check(ctx); err != nil {
 		return nil, fmt.Errorf("jobs cannot run on this Mac: %w", err)
@@ -56,8 +54,8 @@ func newJobRunner(
 		return nil, fmt.Errorf("data directory: %w", err)
 	}
 	jobs := &runner.JobRunner{
-		NoCIGrace: 0,
-		OpenChat:  nil, DiscardChat: nil, CommitChat: nil,
+		NoCIGrace: 0, BoardURL: "",
+		OpenChat: nil, DiscardChat: nil, CommitChat: nil,
 		ChatOrder: cfg.ChatOrder,
 		API:       runner.NewClient(cfg.Server, Release),
 		Token:     token,
@@ -90,6 +88,7 @@ func newJobRunner(
 		PentestSecret: a.secrets.GetSecret,
 		AuthorEmail:   cfg.BotEmail,
 		MCP:           deviceMCP,
+		Alert:         a.control.Notify,
 		Credentials:   deviceCredentials,
 		Sessions:      runner.NewSessionAPI,
 		OnLimit:       a.onLimit,

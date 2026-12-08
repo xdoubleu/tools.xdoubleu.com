@@ -9,6 +9,7 @@ The repository contract for any coding agent. Repo agent config (skills, gates, 
 - `kobo-gateway/` — separate macOS-only Go module, a downloadable menu-bar helper.
 - `factory-runner/` — separate Go module, the Mac helper that pairs with the factory board and heartbeats.
 - `wardcase/` — separate Go module: the job VM factory-runner imports, and a CLI running any harness in it.
+- `wardkeep/` — separate Go module: the factory core (board models, services, `Store` ports) the api imports; never imports the api → [adr-0078](docs/adr-0078-wardkeep-factory-core.md); `cmd/wardkeep` is the local board app (loopback only, SQLite, the shared SPA).
 
 Apps: games, books, feeds, recipes, mealplans, shoppinglist, trains (iRail journeys, live delays), learningpaths (agent-authored curricula, per-user), movies (TMDB backlog, per-user plus family-shared), taste (per-user stats, LLM profile and picks over apps' `ListConsumption`/`Find*`/`Want*`; owns favourite iTunes shows), todos (per-user tasks, projects, labels, subtasks; Inbox/Today/Upcoming views), polls (date polls voted on by unguessable share link without an account → [adr-0071](docs/adr-0071-polls-public-vote-links.md)). All are registered in `api/cmd/api/apps.go`; **migrations run in registration order**, so schema dependencies dictate the order.
 
@@ -53,7 +54,7 @@ npx vitest run path/to/file.test.ts -t "test name"
 # kobo-gateway/ (macOS only)
 make build | dist | test | lint/fix
 
-# factory-runner/, wardcase/
+# factory-runner/, wardcase/, wardkeep/
 make build | test | test/mutation/diff | lint/fix
 
 # repo root
@@ -76,7 +77,7 @@ Fresh branch off up-to-date `main`, board task before the first edit, lint/cover
 
 ## MCP
 
-`/apps/mcp` (`api/cmd/api/mcp_apps.go`) exposes each app's read RPCs as `<app>_<rpc>` tools (own data only) plus observability tools over tools-apps' own data and Prometheus metrics (`prom_query`, `get_grafana_alerts`, `get_logs`, …); vendor wrappers (Sentry, GitHub) are retired in favour of wardcase → [adr-0063](docs/adr-0063-integrations-through-wardcase-sessions.md). Mutating tools are opt-in per app behind a write grant ([adr-0076](docs/adr-0076-mcp-write-tools.md)): learningpaths, movies, todos and the draft-only `recipes_create_recipe`. Auth is first-party OAuth 2.1 with dynamic client registration → [adr-0006](docs/adr-0006-embedded-oauth21-authorization-server.md). Headless routines use client_credentials as the `service` role (observability, no user data) → [adr-0025](docs/adr-0025-machine-client-credentials-service-role.md). Agents use `agent` accounts with per-app grants (the board is `factory`) → [adr-0047](docs/adr-0047-first-class-agent-users.md), [adr-0048](docs/adr-0048-consent-delegates-to-agent-accounts.md), [adr-0039](docs/adr-0039-agent-accounts.md), [adr-0040](docs/adr-0040-factory-mcp-tools.md).
+`/apps/mcp` (`api/cmd/api/mcp_apps.go`) exposes each app's read RPCs as `<app>_<rpc>` tools (own data only) plus the board's `factory_*` tools (handlers in `wardkeep/boardmcp`, shared with the local app) and observability tools over tools-apps' own data and Prometheus metrics (`prom_query`, `get_grafana_alerts`, `get_logs`, …); vendor wrappers (Sentry, GitHub) are retired in favour of wardcase → [adr-0063](docs/adr-0063-integrations-through-wardcase-sessions.md). Mutating tools are opt-in per app behind a write grant ([adr-0076](docs/adr-0076-mcp-write-tools.md)): learningpaths, movies, todos and the draft-only `recipes_create_recipe`. Auth is first-party OAuth 2.1 with dynamic client registration → [adr-0006](docs/adr-0006-embedded-oauth21-authorization-server.md). Headless routines use client_credentials as the `service` role (observability, no user data) → [adr-0025](docs/adr-0025-machine-client-credentials-service-role.md). Agents use `agent` accounts with per-app grants (the board is `factory`) → [adr-0047](docs/adr-0047-first-class-agent-users.md), [adr-0048](docs/adr-0048-consent-delegates-to-agent-accounts.md), [adr-0039](docs/adr-0039-agent-accounts.md), [adr-0040](docs/adr-0040-factory-mcp-tools.md).
 
 **Gap first:** if no MCP tool surfaces a production issue, or one returns wrong data, fix the tool before the issue → [convention-mcp-gap-first](docs/convention-mcp-gap-first.md).
 
@@ -143,8 +144,11 @@ Update this file when structure, packages, targets or conventions change. `docs/
   - [0063](docs/adr-0063-integrations-through-wardcase-sessions.md) integrations
   - [0064](docs/adr-0064-wardcase-code-mode.md) code mode
   - [0065](docs/adr-0065-alerts-through-the-factory.md) alerts
-  - [0066](docs/adr-0066-github-app-coverage-deep-link.md) app coverage · [0068](docs/adr-0068-wardcase-providers-and-harnesses.md) providers
+  - [0066](docs/adr-0066-github-app-coverage-deep-link.md) app coverage · [0067](docs/adr-0067-feeds-curated-ranked-feed.md) curated feed · [0068](docs/adr-0068-wardcase-providers-and-harnesses.md) providers
   - [0069](docs/adr-0069-lingering-pull-requests.md) lingering PRs · [0071](docs/adr-0071-polls-public-vote-links.md) vote links · [0072](docs/adr-0072-local-ci-runner-status.md) local CI · [0073](docs/adr-0073-agent-config-layout.md) agent config · [0074](docs/adr-0074-books-games-own-stats.md) stats in apps
-  - [0075](docs/adr-0075-docs-live-with-their-code.md) docs · [0076](docs/adr-0076-mcp-write-tools.md) MCP writes · [0077](docs/adr-0077-wardcase-pentest-audit-routes.md) pentest routes
+  - [0075](docs/adr-0075-docs-live-with-their-code.md) docs · [0076](docs/adr-0076-mcp-write-tools.md) MCP writes · [0077](docs/adr-0077-wardcase-pentest-audit-routes.md) pentest routes · [0078](docs/adr-0078-wardkeep-factory-core.md) wardkeep
+  - [0078](docs/adr-0078-wardkeep-factory-core.md) wardkeep-factory-core
+  - [0079](docs/adr-0079-one-board-spa-for-hosted-and-local.md) one board SPA
+  - [0080](docs/adr-0080-wardkeep-remote-control-relay.md) remote-control relay
 - **Conventions:** [concise-docs-and-comments](docs/convention-concise-docs-and-comments.md) · [hexagonal-apps](docs/convention-hexagonal-apps.md) · [database-queries](docs/convention-database-queries.md) · [task-lifecycle](docs/convention-task-lifecycle.md) · [deploy-secrets](docs/convention-deploy-secrets.md) · [feature-review-policy](docs/convention-feature-review-policy.md) · [mcp-gap-first](docs/convention-mcp-gap-first.md) · [ui-standards](docs/convention-ui-standards.md) · [unattended-agent-trust](docs/convention-unattended-agent-trust.md)
 - Host-layer decisions: [`infra/README.md`](infra/README.md).

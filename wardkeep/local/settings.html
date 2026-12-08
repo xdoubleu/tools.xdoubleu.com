@@ -1,0 +1,164 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Wardkeep settings</title>
+<style>
+  body { font: 15px system-ui; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+  h2 { margin-top: 2rem; }
+  li { margin: .5rem 0; }
+  input { font: inherit; }
+  #err { color: #b00020; }
+</style>
+<p><a href="/">&larr; Board</a> · <a href="/monitoring">Monitoring</a></p>
+<h1>Settings</h1>
+<p id="err"></p>
+
+<h2>Provider keys</h2>
+<p>Kept in your Keychain; never shown again.</p>
+<ul id="secrets"></ul>
+
+<h2>Sentry</h2>
+<p>Unresolved issues show on Monitoring. The auth token needs <code>event:read</code> and is kept in your Keychain; leave it empty to keep the saved one. Self-hosted instances must be publicly reachable.</p>
+<form id="sentry">
+  <input name="baseUrl" placeholder="https://sentry.io" size="24">
+  <input name="org" placeholder="organization" required>
+  <input name="projects" placeholder="projects, comma separated" required size="24">
+  <input name="token" type="password" placeholder="auth token" autocomplete="off">
+  <button>Save</button> <span id="sentryState"></span>
+</form>
+
+<h2>MCP servers</h2>
+<ul id="mcp"></ul>
+<form id="add">
+  <input name="name" placeholder="name" required>
+  <input name="url" placeholder="https://…" required size="30">
+  <label><input type="checkbox" name="jobs"> for jobs</label>
+  <button>Add</button>
+</form>
+
+<h2>Grafana</h2>
+<p>Lists your Grafana's firing and pending alerts on Monitoring. The token is a service account's, with alert read access; it stays in your Keychain and is never shown again.</p>
+<p id="grafana"></p>
+<form id="addGrafana">
+  <input name="url" placeholder="https://grafana.example.com" required size="30">
+  <input name="token" type="password" placeholder="service-account token" autocomplete="off" required>
+  <button>Save</button>
+  <button type="button" id="rmGrafana">Remove</button>
+</form>
+
+<h2>Routines</h2>
+<p>Enabling a routine lets it run unattended on its schedule. Runs missed while the Mac slept become one.</p>
+<ul id="routines"></ul>
+<form id="addRoutine">
+  <input name="name" placeholder="name" required>
+  <select name="repo" id="repos" required></select>
+  <input name="interval" type="number" min="0" value="1440" size="6"> minutes
+  <label><input type="checkbox" name="enabled"> enabled</label>
+  <button>Save</button>
+</form>
+
+<script>
+const err = document.getElementById("err");
+async function call(method, path, body) {
+  err.textContent = "";
+  const res = await fetch("/settings/api" + path, {
+    method, body: body && JSON.stringify(body),
+  });
+  const data = res.headers.get("content-type")?.includes("json") ? await res.json() : {};
+  if (!res.ok) { err.textContent = data.error || res.statusText; throw new Error(data.error); }
+  return data;
+}
+const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+function button(label, fn) {
+  const b = el("button", label);
+  b.onclick = () => fn().then(load, () => {});
+  return b;
+}
+async function loadRoutines() {
+  const res = await fetch("/local/routines");
+  const data = await res.json();
+  if (!res.ok) { err.textContent = data.error; return; }
+  const save = (r, over) => call2("PUT", "/local/routines/" + r.name,
+    { repoId: r.repoId, enabled: r.enabled, intervalMinutes: r.intervalMinutes, ...over });
+  document.getElementById("repos").replaceChildren(...data.repos.map((r) =>
+    Object.assign(document.createElement("option"), { value: r.id, textContent: r.name })));
+  document.getElementById("routines").replaceChildren(...data.routines.map((r) => {
+    const last = r.lastJob ? `${r.lastJob.status} ${r.lastJob.createdAt}` : "never run";
+    const li = el("li", `${r.name} on ${r.repo}, every ${r.intervalMinutes} min — ${r.enabled ? "enabled" : "disabled"}, ${last} `);
+    li.append(button(r.enabled ? "Disable" : "Enable", () => save(r, { enabled: !r.enabled })));
+    li.append(button("Run now", () => call2("POST", `/local/routines/${r.name}/run`)));
+    li.append(button("Stop", () => call2("POST", `/local/routines/${r.name}/stop`)));
+    li.append(button("Delete", () => call2("DELETE", "/local/routines/" + r.name)));
+    return li;
+  }));
+}
+async function call2(method, path, body) {
+  err.textContent = "";
+  const res = await fetch(path, { method, body: body && JSON.stringify(body) });
+  const data = await res.json();
+  if (!res.ok) { err.textContent = data.error; throw new Error(data.error); }
+  return data;
+}
+document.getElementById("addRoutine").onsubmit = (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  call2("PUT", "/local/routines/" + f.get("name"), {
+    repoId: f.get("repo"), enabled: f.has("enabled"), intervalMinutes: Number(f.get("interval")),
+  }).then(() => { e.target.reset(); return load(); }, () => {});
+};
+async function loadGrafana() {
+  const res = await fetch("/local/grafana");
+  const st = await res.json();
+  document.getElementById("grafana").textContent = st.configured ? "Connected to " + st.url : "Not connected.";
+}
+document.getElementById("addGrafana").onsubmit = (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  call2("PUT", "/local/grafana", { url: f.get("url"), token: f.get("token") })
+    .then(() => { e.target.reset(); return loadGrafana(); }, () => {});
+};
+document.getElementById("rmGrafana").onclick = () =>
+  call2("DELETE", "/local/grafana").then(loadGrafana, () => {});
+async function load() {
+  loadRoutines();
+  loadGrafana();
+  const st = await call("GET", "");
+  const secrets = document.getElementById("secrets");
+  secrets.replaceChildren(...st.secrets.map((s) => {
+    const li = el("li", s.name + (s.set ? " (set) " : " (not set) "));
+    const input = Object.assign(document.createElement("input"), {
+      type: "password", placeholder: "paste key", autocomplete: "off",
+    });
+    li.append(input, button("Save", () => call("PUT", "/secrets/" + s.name, { value: input.value })));
+    if (s.set) li.append(button("Remove", () => call("DELETE", "/secrets/" + s.name)));
+    return li;
+  }));
+  const sf = document.getElementById("sentry");
+  sf.baseUrl.value = st.sentry.baseUrl || "";
+  sf.org.value = st.sentry.org || "";
+  sf.projects.value = (st.sentry.projects || []).join(", ");
+  sf.token.value = "";
+  document.getElementById("sentryState").textContent = st.sentry.tokenSet ? "token set" : "token not set";
+  document.getElementById("mcp").replaceChildren(...st.mcp.map((m) => {
+    const li = el("li", `${m.name} ${m.url} — ${m.signedIn ? "signed in" : "not signed in"} `);
+    li.append(button(m.signedIn ? "Sign in again" : "Sign in", () => call("POST", `/mcp/${m.name}/login`)));
+    if (m.signedIn) li.append(button("Sign out", () => call("POST", `/mcp/${m.name}/logout`)));
+    li.append(button("Remove", () => call("DELETE", "/mcp/" + m.name)));
+    return li;
+  }));
+}
+document.getElementById("sentry").onsubmit = (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  call("PUT", "/sentry", {
+    baseUrl: f.get("baseUrl"), org: f.get("org"), token: f.get("token"),
+    projects: f.get("projects").split(",").map((p) => p.trim()).filter(Boolean),
+  }).then(load, () => {});
+};
+document.getElementById("add").onsubmit = (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  call("POST", "/mcp", { name: f.get("name"), url: f.get("url"), jobs: f.has("jobs") })
+    .then(() => { e.target.reset(); return load(); }, () => {});
+};
+load();
+</script>

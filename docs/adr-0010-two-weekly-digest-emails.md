@@ -28,6 +28,10 @@ domain.
   `global.notification_settings` (#1214); the email is **suppressed entirely**
   when all its sources are disabled (#1253).
 
+- The feeds app's per-user daily email (top 5 unread items, opt-out and
+  unsubscribe link; `feeds.email_preferences`) is separate: this digest is
+  the admin's all-users view and stays as is.
+
 ## Alternatives considered
 
 - **One combined digest** — two audiences couldn't filter or mute separately.

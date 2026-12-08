@@ -93,6 +93,15 @@ vi.mock('@/components/factory/TaskDialog', () => ({
   )
 }))
 
+vi.mock('@/components/factory/LocalGitHubApp', () => ({
+  __esModule: true,
+  default: ({ onClose }: { onClose: () => void }) => (
+    <div data-testid="local-settings">
+      <button onClick={onClose}>close settings</button>
+    </div>
+  )
+}))
+
 import FactoryClient from '@/components/factory/FactoryClient'
 import { useFactoryRepos, useFactoryRunners, useFactoryTasks } from '@/hooks/useFactory'
 import { ListRunnersResponseSchema, RunnerSchema } from '@/lib/gen/factory/v1/runners_pb'
@@ -147,6 +156,19 @@ beforeEach(() => {
 })
 
 describe('FactoryClient', () => {
+  it('offers Settings only in the local app, which has no sibling sections', () => {
+    mockTasks({ data: board })
+    const { unmount } = render(<FactoryClient />)
+    expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument()
+    unmount()
+
+    render(<FactoryClient showSections={false} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    expect(screen.getByTestId('local-settings')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'close settings' }))
+    expect(screen.queryByTestId('local-settings')).not.toBeInTheDocument()
+  })
+
   it('shows every column with its tasks and counts', () => {
     mockTasks({ data: board })
     render(<FactoryClient />)
@@ -344,6 +366,25 @@ describe('FactoryClient', () => {
     render(<FactoryClient />)
     expect(screen.getByText('Online')).toBeInTheDocument()
     expect(screen.getByText('Online').className).toContain('text-success')
+  })
+
+  it('shows why jobs are off for an online runner', () => {
+    mockTasks({ data: board })
+    mockRunners(
+      create(ListRunnersResponseSchema, {
+        runners: [
+          create(RunnerSchema, {
+            id: 'r1',
+            pairedAt: 'x',
+            online: true,
+            lastSeen: 'x',
+            jobsOff: 'no sandbox'
+          })
+        ]
+      })
+    )
+    render(<FactoryClient />)
+    expect(screen.getByTestId('runner-jobs-off')).toHaveTextContent('no sandbox')
   })
 
   it('no longer links to the agent accounts', () => {

@@ -17,7 +17,14 @@ const DOMAIN_HOOKS = {
     'useReadingState'
   ],
   family: ['useFamily'],
-  feeds: ['useFeeds', 'useFeedExpiry', 'useFeedFilteredItems', 'useFeedRuleSuggestions'],
+  feeds: [
+    'useFeeds',
+    'useFeedExpiry',
+    'useFeedFilteredItems',
+    'useFeedRuleSuggestions',
+    'useFeedDropSuggestions',
+    'useCuratedFeed'
+  ],
   games: ['useGames'],
   learningpaths: ['useLearningPaths', 'useTodoistConnection'],
   mealplans: ['useMealPlans'],

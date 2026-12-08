@@ -16,8 +16,8 @@ import (
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/factory"
-	fmodels "tools.xdoubleu.com/internal/platform/factory/internal/models"
-	fmcp "tools.xdoubleu.com/internal/platform/factory/mcp"
+	"tools.xdoubleu.com/wardkeep/boardmcp"
+	fmodels "tools.xdoubleu.com/wardkeep/models"
 )
 
 // askEnv is a chat whose job runs as the agent account, with the person's client
@@ -118,9 +118,9 @@ func TestTappingAnOptionOfAChatQuestionContinuesTheAgentWithIt(t *testing.T) {
 
 func TestAnUnansweredChatQuestionIsKeptWaitingForWithItsAskID(t *testing.T) {
 	e := newAskEnv(t)
-	previous := fmcp.ChatAskWait
-	fmcp.ChatAskWait = 30 * time.Millisecond
-	t.Cleanup(func() { fmcp.ChatAskWait = previous })
+	previous := boardmcp.ChatAskWait
+	boardmcp.ChatAskWait = 30 * time.Millisecond
+	t.Cleanup(func() { boardmcp.ChatAskWait = previous })
 
 	first := <-e.ask(t, map[string]any{
 		"question": "Sure?", "options": []any{"Yes", "No"}, "multi_select": false,

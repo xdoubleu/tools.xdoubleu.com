@@ -23,6 +23,7 @@ import {
   repoLabel,
   reposOf,
   runnersOf,
+  runnerJobsOff,
   runnerState,
   TASK_DATA_TYPE,
   toggleLabel,
@@ -37,6 +38,7 @@ import {
   useFactoryTasks
 } from '@/hooks/useFactory'
 import { TaskStatus, WaitKind, type Task } from '@/lib/gen/factory/v1/factory_pb'
+import LocalGitHubApp from '@/components/factory/LocalGitHubApp'
 import TaskCard from '@/components/factory/TaskCard'
 import TaskDetail from '@/components/factory/TaskDetail'
 import TaskDialog from '@/components/factory/TaskDialog'
@@ -62,11 +64,13 @@ const QUERY_PARAM = 'q'
 const SEARCH_DEBOUNCE_MS = 300
 const WAIT_PARAM = 'wait'
 
-/** The task board: collapsible sections per state on a phone, columns side by side on a wide screen. */
-export default function FactoryClient() {
+/** The task board, shared by the hosted app and the embedded Wardkeep one (`showSections` is off there: its sibling pages are hosted only). Collapsible sections per state on a phone, columns side by side on a wide screen. */
+export default function FactoryClient({ showSections = true }: { showSections?: boolean }) {
   const { data, error, isLoading } = useFactoryTasks()
   const repos = reposOf(useFactoryRepos().data)
-  const runner = runnerState(activeRunner(runnersOf(useFactoryRunners().data)), Date.now())
+  const activeRunnerNow = activeRunner(runnersOf(useFactoryRunners().data))
+  const runner = runnerState(activeRunnerNow, Date.now())
+  const jobsOff = runnerJobsOff(activeRunnerNow)
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -84,6 +88,7 @@ export default function FactoryClient() {
   // A link such as /factory?task=<id> (from a Slack message) opens that task.
   const [openId, setOpenId] = useState<string | null>(searchParams.get('task'))
   const [creating, setCreating] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const { setPickupPaused, move } = useFactoryActions()
   const [pickupError, setPickupError] = useState('')
   const [moveError, setMoveError] = useState('')
@@ -245,13 +250,27 @@ export default function FactoryClient() {
     <PageContainer size="wide" className="flex h-dvh flex-col lg:h-[calc(100dvh-9rem)]">
       <PageHeader
         title="Factory"
-        actions={<Button onClick={() => setCreating(true)}>New task</Button>}
+        actions={
+          <>
+            {!showSections && (
+              <Button variant="ghost" onClick={() => setSettingsOpen(true)}>
+                Settings
+              </Button>
+            )}
+            <Button onClick={() => setCreating(true)}>New task</Button>
+          </>
+        }
       />
-      <AppSections app="factory" />
+      {showSections && <AppSections app="factory" />}
       <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted sm:mb-4">
         <span className="flex items-center gap-2">
           Runner <Badge variant={runner.online ? 'success' : 'secondary'}>{runner.label}</Badge>
         </span>
+        {jobsOff && (
+          <span className="flex items-center gap-2" data-testid="runner-jobs-off">
+            Jobs <Badge variant="warn">Off</Badge> {jobsOff}
+          </span>
+        )}
         {limit && (
           <span className="flex items-center gap-2">
             Claude <Badge variant="warn">{limit}</Badge>
@@ -528,6 +547,7 @@ export default function FactoryClient() {
           onClose={() => setWaitingTask(null)}
         />
       )}
+      {settingsOpen && <LocalGitHubApp onClose={() => setSettingsOpen(false)} />}
       {openId && <TaskDetail id={openId} onClose={() => setOpenId(null)} />}
       {creating && (
         <TaskDialog

@@ -258,11 +258,74 @@ message DismissFilterRuleSuggestionRequest {
 }
 message DismissFilterRuleSuggestionResponse {}
 
+// DropSuggestion proposes unsubscribing from a feed. Nothing is removed
+// until the caller deletes the feed.
+message DropSuggestion {
+  string feed_id = 1;
+  string feed_title = 2;
+  string feed_url = 3;
+  // "failing": the feed keeps failing to poll; "dismissed": the caller
+  // almost always dismisses its items.
+  string reason = 4;
+  int32 consecutive_failures = 5;
+  // Empty unless the last poll failed.
+  string last_error = 6;
+  // Items published in the last 90 days.
+  int32 item_count = 7;
+  int32 dismissed_count = 8;
+}
+
+message GetDropSuggestionsRequest {}
+message GetDropSuggestionsResponse { repeated DropSuggestion suggestions = 1; }
+
+// DismissDropSuggestion hides the feed's drop suggestion for good.
+message DismissDropSuggestionRequest { string feed_id = 1; }
+message DismissDropSuggestionResponse {}
+
 // ListTopFeedItems returns today's ten best items ranked from the caller's
 // own reading history: unread items plus those read since midnight UTC, so
 // the list ends instead of refilling. Best first; read items carry read_at.
 message ListTopFeedItemsRequest {}
 message ListTopFeedItemsResponse { repeated Item items = 1; }
+
+// GetEmailPreferences returns the caller's email settings.
+message GetEmailPreferencesRequest {}
+message GetEmailPreferencesResponse {
+  // Whether the caller gets the morning email of their top unread items.
+  bool daily_email = 1;
+}
+
+// SetEmailPreferences opts the caller in or out of the daily email.
+message SetEmailPreferencesRequest { bool daily_email = 1; }
+message SetEmailPreferencesResponse {}
+
+// CuratedItem is an unread item ranked from the caller's history.
+message CuratedItem {
+  Item item = 1;
+  // Title of the feed the item came from.
+  string source = 2;
+  // Plain-text start of the article body; empty when there is none.
+  string summary = 3;
+  // Short reason the item ranked where it did.
+  string why = 4;
+}
+message ListCuratedFeedRequest {
+  // Defaults to 10 when 0 or above 50.
+  int32 limit = 1;
+}
+message ListCuratedFeedResponse { repeated CuratedItem items = 1; }
+
+enum ItemSignalKind {
+  ITEM_SIGNAL_KIND_UNSPECIFIED = 0;
+  ITEM_SIGNAL_KIND_OPENED = 1;
+  ITEM_SIGNAL_KIND_READ = 2;
+  ITEM_SIGNAL_KIND_DISMISSED = 3;
+}
+message RecordItemSignalRequest {
+  string item_id = 1;
+  ItemSignalKind kind = 2;
+}
+message RecordItemSignalResponse {}
 
 service FeedService {
   rpc ListFeeds(ListFeedsRequest) returns (ListFeedsResponse);
@@ -286,8 +349,20 @@ service FeedService {
       returns (RestoreFeedItemResponse);
   rpc ListTopFeedItems(ListTopFeedItemsRequest)
       returns (ListTopFeedItemsResponse);
+  rpc ListCuratedFeed(ListCuratedFeedRequest)
+      returns (ListCuratedFeedResponse);
+  rpc RecordItemSignal(RecordItemSignalRequest)
+      returns (RecordItemSignalResponse);
   rpc GetFilterRuleSuggestions(GetFilterRuleSuggestionsRequest)
       returns (GetFilterRuleSuggestionsResponse);
   rpc DismissFilterRuleSuggestion(DismissFilterRuleSuggestionRequest)
       returns (DismissFilterRuleSuggestionResponse);
+  rpc GetDropSuggestions(GetDropSuggestionsRequest)
+      returns (GetDropSuggestionsResponse);
+  rpc DismissDropSuggestion(DismissDropSuggestionRequest)
+      returns (DismissDropSuggestionResponse);
+  rpc GetEmailPreferences(GetEmailPreferencesRequest)
+      returns (GetEmailPreferencesResponse);
+  rpc SetEmailPreferences(SetEmailPreferencesRequest)
+      returns (SetEmailPreferencesResponse);
 }

@@ -22,7 +22,8 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
-      api: ${{ steps.filter.outputs.api }}
+      # wardkeep/ is the factory core the api imports, so its changes run the api jobs.
+      api: ${{ steps.filter.outputs.api == 'true' || steps.proto-workflows.outputs.wardkeep == 'true' }}
       web: ${{ steps.filter.outputs.web }}
       proto: ${{ steps.proto-workflows.outputs.proto }}
       # A flake.lock bump (nixpkgs moves Go and every tool) runs every job, like a workflow edit.
@@ -36,7 +37,7 @@ jobs:
       grafana_dockerfile: ${{ steps.proto-workflows.outputs.grafana_dockerfile }}
       flake: ${{ steps.proto-workflows.outputs.flake }}
       # Anything baked into the api image: build-api and the macOS builds it bundles.
-      deployable: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.api == 'true' || steps.filter.outputs.web == 'true' || steps.proto-workflows.outputs.proto == 'true' || steps.filter.outputs.kobo_gateway == 'true' || steps.proto-workflows.outputs.selfupdate == 'true' || steps.filter.outputs.factory_runner == 'true' || steps.proto-workflows.outputs.wardcase == 'true' || steps.filter.outputs.config_api == 'true' || steps.proto-workflows.outputs.workflows == 'true' }}
+      deployable: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.api == 'true' || steps.proto-workflows.outputs.wardkeep == 'true' || steps.filter.outputs.web == 'true' || steps.proto-workflows.outputs.proto == 'true' || steps.filter.outputs.kobo_gateway == 'true' || steps.proto-workflows.outputs.selfupdate == 'true' || steps.filter.outputs.factory_runner == 'true' || steps.proto-workflows.outputs.wardcase == 'true' || steps.filter.outputs.config_api == 'true' || steps.proto-workflows.outputs.workflows == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # 'every' makes '!api/**/*.md' mean "and isn't an api/ doc"; under the
@@ -91,6 +92,8 @@ jobs:
               - 'flake.lock'
             wardcase:
               - 'wardcase/**'
+            wardkeep:
+              - 'wardkeep/**'
             # Rebuilds the Grafana wrapper image when its Dockerfile or baked-in
             # provisioning changes.
             grafana_dockerfile:

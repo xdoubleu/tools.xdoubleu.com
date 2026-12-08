@@ -15,7 +15,8 @@ import type {
   ListFeedItemsResponse,
   GetFeedItemResponse,
   GetFeedStatsResponse,
-  GetUnhealthyFeedsResponse
+  GetUnhealthyFeedsResponse,
+  GetEmailPreferencesResponse
 } from '@/lib/gen/feeds/v1/feeds_pb'
 
 const FEEDS_SUMMARY_ITEM_LIMIT = 5
@@ -56,6 +57,27 @@ export function useUnhealthyFeeds(enabled: boolean) {
   const client = createServiceClient(FeedService)
   return useSWR<GetUnhealthyFeedsResponse, Error>(enabled ? swrKeys.unhealthyFeeds : null, () =>
     client.getUnhealthyFeeds({})
+  )
+}
+
+export function useEmailPreferences() {
+  const client = createServiceClient(FeedService)
+  return useSWR<GetEmailPreferencesResponse, Error>(
+    swrKeys.feedEmailPreferences,
+    () => client.getEmailPreferences({}),
+    noFocusRevalidate
+  )
+}
+
+// useSetDailyEmail opts the caller in or out of the daily email.
+export function useSetDailyEmail() {
+  const client = useMemo(() => createServiceClient(FeedService), [])
+  return useCallback(
+    async (dailyEmail: boolean) => {
+      await client.setEmailPreferences({ dailyEmail })
+      await mutate(swrKeys.feedEmailPreferences)
+    },
+    [client]
   )
 }
 
