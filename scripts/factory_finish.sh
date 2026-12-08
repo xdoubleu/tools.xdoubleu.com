@@ -33,7 +33,7 @@ started=$SECONDS
 # The sandbox host's file table is shared and occasionally exhausted, failing a
 # gate with a transient error — a spawn, or a binary that cannot open a shared
 # library — that passes on rerun: retry on those signatures only.
-transient='too many open files|could not spawn|posix_spawn|error while loading shared libraries|go-build/[0-9a-f]{2}/[^ ]*: no such file'
+transient='too many open files|could not spawn|posix_spawn|error while loading shared libraries|cannot open shared object file|libonig|go-build/[0-9a-f]{2}/[^ ]*: no such file'
 # Names the biggest fd holders (the file table is system-wide, so a ulimit does not help).
 fd_holders() {
 	awk '{printf "file-nr: open=%s max=%s\n", $1, $3}' /proc/sys/fs/file-nr 2>/dev/null
@@ -117,6 +117,13 @@ gate_proto() {
 # The sandbox mounts an empty web/node_modules, so install when it has no binaries.
 web_deps() { [ -x web/node_modules/.bin/vitest ] || (cd web && npm ci --prefer-offline) >&2; }
 { touched web || grep -q '\.proto$' <<<"$files"; } && web_deps
+# The quick repo-wide gates run before the heavy groups start: alone they never
+# meet the file-table exhaustion the parallel groups cause.
+run docs . make lint/docs
+# The unconditional repo-checks of `make ci` (scripts/ci.sh), which CI also runs.
+for t in lint/docs/test lint/conflict-markers lint/workflows lint/script-modes lint/deploy-version lint/skills; do
+	run repo . make "$t"
+done
 # api imports wardkeep, so a wardkeep change re-runs the api gates.
 (touched api || touched wardkeep) && group gate_api
 touched factory-runner && group gate_runner_own
@@ -127,11 +134,6 @@ if (touched wardcase || touched selfupdate) && ! touched factory-runner; then
 fi
 touched web && group gate_web
 grep -q '\.proto$' <<<"$files" && group gate_proto
-run docs . make lint/docs
-# The unconditional repo-checks of `make ci` (scripts/ci.sh), which CI also runs.
-for t in lint/docs/test lint/conflict-markers lint/workflows lint/script-modes lint/deploy-version lint/skills; do
-	run repo . make "$t"
-done
 for i in "${!pids[@]}"; do
 	wait "${pids[$i]}"
 	cat "$rd/out.$i" >&2
