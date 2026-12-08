@@ -141,8 +141,6 @@ export default function BookDetailClient({ id }: { id: string }) {
               </p>
             )}
 
-            {book.seriesName && <SeriesVolumes name={book.seriesName} bookId={book.id} />}
-
             {userBook.status !== 'read' && <SeriesNudge library={data?.library} book={book} />}
 
             {userBook.status === 'read' && (
@@ -268,6 +266,8 @@ export default function BookDetailClient({ id }: { id: string }) {
               )}
             </Card>
           </section>
+
+          {book.seriesName && <SeriesVolumes name={book.seriesName} bookId={book.id} />}
         </>
       )}
 
