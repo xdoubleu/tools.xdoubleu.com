@@ -90,7 +90,9 @@ type lingeringTasks struct {
 	findErr error
 }
 
-func (s *lingeringTasks) Find(context.Context, models.TaskFilter) ([]models.Task, error) {
+func (s *lingeringTasks) Find(
+	context.Context, models.TaskFilter,
+) ([]models.Task, error) {
 	out := make([]models.Task, 0, len(s.tasks))
 	for _, t := range s.tasks {
 		bodyless := *t
@@ -117,7 +119,7 @@ func (s *lingeringTasks) Move(
 	return s.tasks[id], nil
 }
 
-func TestCloseSettledLingeringClosesOnlyGiveUpTasksWhosePullRequestSettled(t *testing.T) {
+func TestCloseSettledLingeringClosesOnlyTasksWhosePullRequestSettled(t *testing.T) {
 	const live, closed = "https://github.com/o/r/pull/1", "https://github.com/o/r/pull/2"
 	task := func(status models.Status, url string) *models.Task {
 		task := testTask(uuid.New(), "t", "Fix it.\n\n(lingering:"+url+"@abc)")
@@ -142,7 +144,8 @@ func TestCloseSettledLingeringClosesOnlyGiveUpTasksWhosePullRequestSettled(t *te
 
 	require.NoError(t, svc.closeSettledLingering(
 		t.Context(), uuid.Nil, map[string]bool{live: true}, ps))
-	assert.Equal(t, map[uuid.UUID]models.Status{settled.ID: models.StatusDone}, store.moved)
+	assert.Equal(t,
+		map[uuid.UUID]models.Status{settled.ID: models.StatusDone}, store.moved)
 
 	store.getErr = errors.New("gone")
 	require.Error(t, svc.closeSettledLingering(t.Context(), uuid.Nil, nil, nil))

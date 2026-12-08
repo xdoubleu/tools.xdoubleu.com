@@ -177,7 +177,11 @@ func lingeringTaskURL(body string) (string, bool) {
 
 // lingeringSettled is whether a pull request no longer needs its give-up task:
 // it isn't open, or it is armed and neither conflicts nor fails ci-pass.
-func lingeringSettled(url string, open map[string]bool, ps []models.LingeringPullRequest) bool {
+func lingeringSettled(
+	url string,
+	open map[string]bool,
+	ps []models.LingeringPullRequest,
+) bool {
 	if !open[url] {
 		return true
 	}
