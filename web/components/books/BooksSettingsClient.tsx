@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react'
-import Link from 'next/link'
 import { useCurrentUser } from '@/hooks/useAuth'
 import { useImportBooks } from '@/hooks/useBooks'
 import BulkBookUploader from '@/components/books/BulkBookUploader'
@@ -8,7 +7,7 @@ import KoboDevices from '@/components/books/KoboDevices'
 import OfflineBooksSettings from '@/components/books/OfflineBooksSettings'
 import { mutate } from 'swr'
 import { Button } from '@/components/ui/button'
-import { PageHeader } from '@/components/ui/page-header'
+import { PageHeader, PageHeaderLink } from '@/components/ui/page-header'
 import { swrKeys } from '@/lib/swrKeys'
 import { PageContainer } from '@/components/ui/page-container'
 import { SectionHeading } from '@/components/ui/section-heading'
@@ -101,9 +100,9 @@ export default function BooksSettingsClient() {
             title="Admin tools"
             description="Library-wide maintenance for administrators."
           >
-            <Button asChild variant="secondary">
-              <Link href="/books/admin">Open admin tools</Link>
-            </Button>
+            <div>
+              <PageHeaderLink href="/books/admin">Open admin tools</PageHeaderLink>
+            </div>
           </SettingsSection>
         )}
       </SettingsSections>
