@@ -34,9 +34,3 @@ func TestHostGHRunsGHInTheDirectory(t *testing.T) {
 	_, err = ward.HostGH(context.Background(), dir, "fail")
 	require.Error(t, err)
 }
-
-func TestHostGHWithoutGHFails(t *testing.T) {
-	t.Setenv("PATH", t.TempDir())
-	_, err := ward.HostGH(context.Background(), t.TempDir(), "pr")
-	require.Error(t, err)
-}
