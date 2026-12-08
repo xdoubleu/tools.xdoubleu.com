@@ -3042,8 +3042,10 @@ func (x *CuratedItem) GetWhy() string {
 
 type ListCuratedFeedRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Defaults to 10 when 0 or above 50.
-	Limit         int32 `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	// Defaults to 10 when 0 or above 100.
+	Limit int32 `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	// Ranked items to skip.
+	Offset        int32 `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3085,9 +3087,17 @@ func (x *ListCuratedFeedRequest) GetLimit() int32 {
 	return 0
 }
 
+func (x *ListCuratedFeedRequest) GetOffset() int32 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
 type ListCuratedFeedResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Items         []*CuratedItem         `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	HasMore       bool                   `protobuf:"varint,2,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3127,6 +3137,13 @@ func (x *ListCuratedFeedResponse) GetItems() []*CuratedItem {
 		return x.Items
 	}
 	return nil
+}
+
+func (x *ListCuratedFeedResponse) GetHasMore() bool {
+	if x != nil {
+		return x.HasMore
+	}
+	return false
 }
 
 type RecordItemSignalRequest struct {
@@ -3438,11 +3455,13 @@ const file_feeds_v1_feeds_proto_rawDesc = "" +
 	"\x04item\x18\x01 \x01(\v2\x0e.feeds.v1.ItemR\x04item\x12\x16\n" +
 	"\x06source\x18\x02 \x01(\tR\x06source\x12\x18\n" +
 	"\asummary\x18\x03 \x01(\tR\asummary\x12\x10\n" +
-	"\x03why\x18\x04 \x01(\tR\x03why\".\n" +
+	"\x03why\x18\x04 \x01(\tR\x03why\"F\n" +
 	"\x16ListCuratedFeedRequest\x12\x14\n" +
-	"\x05limit\x18\x01 \x01(\x05R\x05limit\"F\n" +
+	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12\x16\n" +
+	"\x06offset\x18\x02 \x01(\x05R\x06offset\"a\n" +
 	"\x17ListCuratedFeedResponse\x12+\n" +
-	"\x05items\x18\x01 \x03(\v2\x15.feeds.v1.CuratedItemR\x05items\"`\n" +
+	"\x05items\x18\x01 \x03(\v2\x15.feeds.v1.CuratedItemR\x05items\x12\x19\n" +
+	"\bhas_more\x18\x02 \x01(\bR\ahasMore\"`\n" +
 	"\x17RecordItemSignalRequest\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12,\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x18.feeds.v1.ItemSignalKindR\x04kind\"\x1a\n" +

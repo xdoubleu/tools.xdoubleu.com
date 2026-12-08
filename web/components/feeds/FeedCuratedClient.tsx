@@ -1,12 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import SwipeCard from '@/components/feeds/SwipeCard'
 import ArticleReaderDialog from '@/components/feeds/ArticleReaderDialog'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
+import { LoadMoreButton } from '@/components/ui/LoadMoreButton'
 import { UndoToast } from '@/components/ui/undo-toast'
+import FeedBookmarkButton from '@/components/feeds/FeedBookmarkButton'
 import { track } from '@/lib/analytics'
-import { useCuratedFeed, useRecordItemSignal } from '@/hooks/useCuratedFeed'
+import { useCuratedFeed, useFetchCuratedPage, useRecordItemSignal } from '@/hooks/useCuratedFeed'
+import { usePrefetchFeedBodies } from '@/hooks/useFeeds'
+import usePaginatedList from '@/hooks/usePaginatedList'
+import { formatDate } from '@/lib/dates'
+import { expiresLabel } from '@/lib/feeds/expiry'
 import type { CuratedItem } from '@/lib/gen/feeds/v1/feeds_pb'
 
 interface CuratedCardProps {
@@ -20,6 +26,7 @@ function CuratedCard({ entry, onOpen, onDismiss, onRead }: CuratedCardProps) {
   const { item } = entry
   const [readerOpen, setReaderOpen] = useState(false)
   if (!item) return null
+  const expiry = expiresLabel(item.expiresAt)
   const open = () => {
     setReaderOpen(true)
     onOpen(entry)
@@ -35,9 +42,15 @@ function CuratedCard({ entry, onOpen, onDismiss, onRead }: CuratedCardProps) {
         >
           {item.title}
         </Button>
-        {entry.source && <p className="text-xs text-muted">{entry.source}</p>}
+        <div className="flex items-center justify-between gap-2">
+          <p className="min-w-0 text-xs text-muted">
+            {[entry.source, formatDate(item.publishedAt)].filter(Boolean).join(' · ')}
+          </p>
+          <FeedBookmarkButton itemId={item.id} bookmarked={item.bookmarked} />
+        </div>
         {entry.summary && <p className="line-clamp-2 text-sm text-fg">{entry.summary}</p>}
         {entry.why && <p className="text-xs text-subtle">{entry.why}</p>}
+        {expiry && <p className="text-xs text-warning">{expiry}</p>}
         <div className="hidden justify-end gap-2 lg:flex">
           <Button type="button" variant="ghost" size="sm" onClick={() => onDismiss(entry)}>
             Dismiss
@@ -61,8 +74,28 @@ function CuratedCard({ entry, onOpen, onDismiss, onRead }: CuratedCardProps) {
 // The ranked stream: swipe or press Dismiss to hide a card, Undo within the toast window to bring
 // it back. The dismiss signal is only sent once the undo window closes.
 export default function FeedCuratedClient() {
+  usePrefetchFeedBodies()
   const { data, error, isLoading } = useCuratedFeed()
+  const fetchCurated = useFetchCuratedPage()
   const record = useRecordItemSignal()
+  const initialPage = useMemo(
+    () => ({ items: data?.items ?? [], hasMore: data?.hasMore ?? false }),
+    [data]
+  )
+  // Dismissals already sent no longer count towards the server's offset.
+  const sent = useRef(new Set<string>())
+  const loaded = useRef<CuratedItem[]>([])
+  const fetchPage = useCallback(
+    () => fetchCurated(loaded.current.filter((e) => !sent.current.has(e.item?.id ?? '')).length),
+    [fetchCurated]
+  )
+  const {
+    items: all,
+    hasMore,
+    loading: loadingMore,
+    loadMore
+  } = usePaginatedList(initialPage, fetchPage, (a, b) => a.item?.id === b.item?.id)
+  loaded.current = all
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [undo, setUndo] = useState<{ id: string; key: string } | null>(null)
   const pending = useRef<string | null>(null)
@@ -70,7 +103,9 @@ export default function FeedCuratedClient() {
   const flush = useCallback(() => {
     const id = pending.current
     pending.current = null
-    if (id) void record(id, 'dismissed')
+    if (!id) return
+    sent.current.add(id)
+    void record(id, 'dismissed')
   }, [record])
   useEffect(() => flush, [flush])
 
@@ -100,7 +135,7 @@ export default function FeedCuratedClient() {
   if (isLoading) return <LoadingState placement="page" />
   if (error) return <ErrorState placement="page" what="the curated feed" />
 
-  const entries = (data?.items ?? []).filter((e) => e.item && !hidden.has(e.item.id))
+  const entries = all.filter((e) => e.item && !hidden.has(e.item.id))
   return (
     <>
       {entries.length === 0 ? (
@@ -116,6 +151,7 @@ export default function FeedCuratedClient() {
               onRead={() => track('feeds_item_signal', { kind: 'read' })}
             />
           ))}
+          {hasMore && <LoadMoreButton onClick={() => void loadMore()} loading={loadingMore} />}
         </div>
       )}
       {undo && <UndoToast key={undo.key} message="Dismissed" onUndo={restore} onDismiss={settle} />}

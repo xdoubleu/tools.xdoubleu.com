@@ -8,15 +8,22 @@ const PREFETCH_LIMIT = 100
 let started = false
 
 /**
- * Saves the bodies of up to 100 unread articles for offline reading, once per
- * page load and skipping ones already saved. Text only: images aren't cached.
+ * Saves the bodies of up to 100 unread articles from the curated stream and the
+ * inbox for offline reading, once per page load and skipping ones already saved. Text only: images aren't cached.
  */
 export async function prefetchFeedBodies(client: Client<typeof FeedService>): Promise<void> {
   if (started || !navigator.onLine) return
   started = true
   try {
-    const { items } = await client.listFeedItems({ limit: PREFETCH_LIMIT, unreadOnly: true })
+    const [inbox, curated] = await Promise.all([
+      client.listFeedItems({ limit: PREFETCH_LIMIT, unreadOnly: true }),
+      client.listCuratedFeed({ limit: PREFETCH_LIMIT })
+    ])
+    const seen = new Set<string>()
+    const items = [...curated.items.flatMap((c) => (c.item ? [c.item] : [])), ...inbox.items]
     for (const item of items) {
+      if (seen.has(item.id)) continue
+      seen.add(item.id)
       const key = swrKeys.feedItem(item.id)
       if (!item.hasContent || (await loadEntry(key))) continue
       await saveEntry(key, await client.getFeedItem({ itemId: item.id }))

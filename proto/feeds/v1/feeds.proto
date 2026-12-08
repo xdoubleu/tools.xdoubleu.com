@@ -310,10 +310,15 @@ message CuratedItem {
   string why = 4;
 }
 message ListCuratedFeedRequest {
-  // Defaults to 10 when 0 or above 50.
+  // Defaults to 10 when 0 or above 100.
   int32 limit = 1;
+  // Ranked items to skip.
+  int32 offset = 2;
 }
-message ListCuratedFeedResponse { repeated CuratedItem items = 1; }
+message ListCuratedFeedResponse {
+  repeated CuratedItem items = 1;
+  bool has_more = 2;
+}
 
 enum ItemSignalKind {
   ITEM_SIGNAL_KIND_UNSPECIFIED = 0;

@@ -16,9 +16,9 @@ import (
 
 const (
 	// CuratedMaxCount caps a curated feed page.
-	CuratedMaxCount = 50
+	CuratedMaxCount = 100
 
-	curatedCandidates = 300
+	curatedCandidates = 1000
 	// A feed or topic needs minSignals signals before the reason names it.
 	minSignals   = 3
 	likedRate    = 0.6
@@ -89,13 +89,12 @@ func whyRanked(
 	return fmt.Sprintf("New from %s", c.FeedTitle)
 }
 
-// rankCurated scores and orders candidates, best first, capped at n.
+// rankCurated scores and orders every candidate, best first.
 func rankCurated(
 	cands []models.CuratedCandidate,
 	feeds map[uuid.UUID]models.SignalStat,
 	topics map[string]models.SignalStat,
 	now time.Time,
-	n int,
 ) []models.CuratedItem {
 	out := make([]models.CuratedItem, len(cands))
 	for i, c := range cands {
@@ -112,9 +111,6 @@ func rankCurated(
 		}
 	}
 	sort.SliceStable(out, func(a, b int) bool { return out[a].Score > out[b].Score })
-	if len(out) > n {
-		out = out[:n]
-	}
 	return out
 }
 
@@ -125,19 +121,36 @@ func (s *FeedService) ListCuratedFeed(
 	userID string,
 	limit int,
 ) ([]models.CuratedItem, error) {
+	items, _, err := s.ListCuratedPage(ctx, userID, limit, 0)
+	return items, err
+}
+
+// ListCuratedPage returns the ranked items from offset on, at most limit, and
+// whether more follow.
+func (s *FeedService) ListCuratedPage(
+	ctx context.Context,
+	userID string,
+	limit, offset int,
+) ([]models.CuratedItem, bool, error) {
 	if limit <= 0 || limit > CuratedMaxCount {
 		limit = TopItemsCount
 	}
 	now := time.Now().UTC()
 	cands, err := s.items.ListCuratedCandidates(ctx, userID, curatedCandidates)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	feeds, topics, err := s.items.SignalStats(ctx, userID, now.Add(-rankingHistory))
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	return rankCurated(cands, feeds, topics, now, limit), nil
+	ranked := rankCurated(cands, feeds, topics, now)
+	offset = max(offset, 0)
+	if offset >= len(ranked) {
+		return nil, false, nil
+	}
+	end := min(offset+limit, len(ranked))
+	return ranked[offset:end], end < len(ranked), nil
 }
 
 // RecordItemSignal stores that the user opened, read or dismissed an item.

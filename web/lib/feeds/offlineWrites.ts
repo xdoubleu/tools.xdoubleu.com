@@ -6,6 +6,8 @@ import {
   GetDropSuggestionsResponseSchema,
   GetFeedItemResponseSchema,
   GetFilterRuleSuggestionsResponseSchema,
+  ItemSignalKind,
+  ListCuratedFeedResponseSchema,
   ListFeedItemsResponseSchema,
   ListFeedsResponseSchema,
   ListFilterRulesResponseSchema,
@@ -34,11 +36,23 @@ function patchItem(item: Item, req: UpdateItemRequest, readAt: string): Item {
   }
 }
 
-/** Runs `fn` on the items of any cached item list (inbox, filtered, expired, top, summary). */
+/** Runs `fn` on the items of any cached item list (inbox, filtered, expired, top, curated). */
 function onItemLists(key: unknown, data: unknown, fn: (items: Item[]) => Item[]): unknown {
   if (typeof key !== 'string' || !key.startsWith(REVALIDATE)) return data
   if (isMessage(data, ListFeedItemsResponseSchema)) return { ...data, items: fn(data.items) }
   if (isMessage(data, ListTopFeedItemsResponseSchema)) return { ...data, items: fn(data.items) }
+  if (isMessage(data, ListCuratedFeedResponseSchema)) {
+    const patched = new Map(
+      fn(data.items.flatMap((c) => (c.item ? [c.item] : []))).map((i) => [i.id, i])
+    )
+    return {
+      ...data,
+      items: data.items.flatMap((c) => {
+        const item = c.item && patched.get(c.item.id)
+        return item ? [{ ...c, item }] : []
+      })
+    }
+  }
   return data
 }
 
@@ -55,6 +69,18 @@ export const updateItemWrite = defineOfflineWrite({
   },
   describe: () => 'Update an article',
   revalidate: REVALIDATE,
+  revalidateOnSuccess: false
+})
+
+/** A dismissed signal drops the card; opened only feeds the ranker. */
+export const recordItemSignalWrite = defineOfflineWrite({
+  method: method.recordItemSignal,
+  apply: (key, data, req) =>
+    key === swrKeys.feedCurated && req.kind === ItemSignalKind.DISMISSED
+      ? onItemLists(key, data, (items) => items.filter((i) => i.id !== req.itemId))
+      : data,
+  describe: (req) => (req.kind === ItemSignalKind.DISMISSED ? 'Dismiss an article' : 'Open an article'),
+  revalidate: swrKeys.feedCurated,
   revalidateOnSuccess: false
 })
 
@@ -132,6 +158,7 @@ export const dismissDropSuggestionWrite = defineOfflineWrite({
 
 export const feedWrites = [
   updateItemWrite,
+  recordItemSignalWrite,
   restoreFeedItemWrite,
   deleteFeedWrite,
   deleteFilterRuleWrite,

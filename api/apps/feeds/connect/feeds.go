@@ -415,7 +415,9 @@ func (h *Handler) ListCuratedFeed(
 	if cerr != nil {
 		return nil, cerr
 	}
-	items, err := h.feeds.ListCuratedFeed(ctx, user.ID, int(req.GetLimit()))
+	items, hasMore, err := h.feeds.ListCuratedPage(
+		ctx, user.ID, int(req.GetLimit()), int(req.GetOffset()),
+	)
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -428,7 +430,7 @@ func (h *Handler) ListCuratedFeed(
 			Why:     it.Why,
 		}
 	}
-	return &feedsv1.ListCuratedFeedResponse{Items: out}, nil
+	return &feedsv1.ListCuratedFeedResponse{Items: out, HasMore: hasMore}, nil
 }
 
 //nolint:gochecknoglobals // static lookup table, read-only after init
