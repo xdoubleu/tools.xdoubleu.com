@@ -2,7 +2,7 @@ import { useState } from 'react'
 import AppGrid from '@/components/AppGrid'
 import { Input } from '@/components/ui/input'
 import { PageContainer } from '@/components/ui/page-container'
-import { PageHeader, PageHeaderLink } from '@/components/ui/page-header'
+import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState, LoadingState } from '@/components/ui/states'
 import { useCurrentUser } from '@/hooks/useAuth'
 import { visibleSections } from '@/lib/apps'
@@ -26,11 +26,7 @@ export default function AppsPage() {
 
   return (
     <PageContainer>
-      <PageHeader
-        title="Apps"
-        description="Everything you can open."
-        actions={<PageHeaderLink href="/settings">Edit tab bar</PageHeaderLink>}
-      />
+      <PageHeader title="Apps" description="Everything you can open." />
       <Input
         type="search"
         aria-label="Search apps"
