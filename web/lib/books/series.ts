@@ -78,36 +78,6 @@ export function buildSeriesSummaries(library: LibraryResponse | null | undefined
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
-export interface SeriesProgress extends SeriesSummary {
-  /** Unset when every known volume is read. */
-  next?: NextSeriesVolume
-}
-
-/**
- * In-progress series with their read counts and next volume; dropped,
- * finished and merely wanted series are left out.
- */
-export function inProgressSeries(
-  library: LibraryResponse | null | undefined,
-  listed: SeriesSummaryMessage[] | undefined
-): SeriesProgress[] {
-  const local = new Map(buildSeriesSummaries(library).map((s) => [s.name, s]))
-  const out: SeriesProgress[] = []
-  for (const s of listed ?? []) {
-    if (s.state !== SeriesState.IN_PROGRESS) continue
-    const mine = local.get(s.name)
-    const owned = mine?.owned ?? 0
-    out.push({
-      name: s.name,
-      owned,
-      read: mine?.read ?? 0,
-      total: Math.max(s.total, owned),
-      next: s.next
-    })
-  }
-  return out.sort((a, b) => a.name.localeCompare(b.name))
-}
-
 function lastActivity(library: LibraryResponse | null | undefined, name: string): number {
   let latest = 0
   for (const ub of flattenLibrary(library)) {
