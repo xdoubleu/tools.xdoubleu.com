@@ -54,7 +54,7 @@ func newJobRunner(
 		return nil, fmt.Errorf("data directory: %w", err)
 	}
 	jobs := &runner.JobRunner{
-		NoCIGrace: 0,
+		NoCIGrace: 0, BoardURL: "",
 		OpenChat:  nil, DiscardChat: nil, CommitChat: nil,
 		ChatOrder: cfg.ChatOrder,
 		API:       runner.NewClient(cfg.Server, Release),
