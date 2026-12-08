@@ -30,6 +30,7 @@ function series(overrides = {}) {
         position: 2,
         external: {
           provider: 'hardcover',
+          providerId: '9780552131063',
           title: 'The Light Fantastic',
           authors: ['Terry Pratchett', 'Co Author'],
           seriesName: 'Discworld',
@@ -82,6 +83,28 @@ describe('SeriesBooksClient', () => {
     expect(screen.queryByText('Failed to add. Try again.')).toBeNull()
     const unordered = screen.getByRole('link', { name: 'Unordered' })
     expect(unordered.querySelectorAll('p')).toHaveLength(0)
+  })
+
+  it('opens the external page from a missing volume without the add button navigating', async () => {
+    mockAddBook.mockResolvedValue({})
+    mockState({ data: series() })
+    render(<SeriesBooksClient name="Discworld" />)
+
+    const link = screen.getByRole('link', { name: /The Light Fantastic/ })
+    expect(link).toHaveAttribute('href', '/books/external/hardcover/9780552131063')
+    const add = screen.getByRole('button', { name: 'Add to Want to read' })
+    expect(link).not.toContainElement(add)
+    fireEvent.click(add)
+    await waitFor(() => expect(mockAddBook).toHaveBeenCalled())
+  })
+
+  it('does not link a missing volume without a provider id', () => {
+    mockState({
+      data: series({ entries: [{ external: { provider: 'hardcover', title: 'Bare' } }] })
+    })
+    render(<SeriesBooksClient name="Discworld" />)
+    expect(screen.queryByRole('link', { name: /Bare/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Add to Want to read' })).toBeInTheDocument()
   })
 
   it('adds a missing volume to the to-read shelf with its series', async () => {
