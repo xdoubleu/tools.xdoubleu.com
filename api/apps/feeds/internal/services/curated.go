@@ -101,9 +101,13 @@ func rankCurated(
 	for i, c := range cands {
 		h := historyScore(c.Item, feeds, topics)
 		age := math.Max(now.Sub(c.Item.PublishedAt).Hours(), 0)
+		score := h.base * math.Pow(half, age/halfLife.Hours())
+		if c.Item.ExpiresAt != nil && c.Item.ExpiresAt.Sub(now) <= LastChanceWindow {
+			score += lastChanceBoost
+		}
 		out[i] = models.CuratedItem{
 			CuratedCandidate: c,
-			Score:            h.base * math.Pow(half, age/halfLife.Hours()),
+			Score:            score,
 			Why:              whyRanked(c, h),
 		}
 	}
