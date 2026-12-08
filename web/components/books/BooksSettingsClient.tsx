@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import Link from 'next/link'
+import { useCurrentUser } from '@/hooks/useAuth'
 import { useImportBooks } from '@/hooks/useBooks'
 import BulkBookUploader from '@/components/books/BulkBookUploader'
 import KoboSetup from '@/components/books/KoboSetup'
@@ -14,6 +16,7 @@ import { SettingsSection, SettingsSections } from '@/components/ui/settings-sect
 
 export default function BooksSettingsClient() {
   const importBooks = useImportBooks()
+  const { data: currentUser } = useCurrentUser()
 
   const [importStatus, setImportStatus] = useState('')
   const csvInputRef = useRef<HTMLInputElement>(null)
@@ -92,6 +95,17 @@ export default function BooksSettingsClient() {
         </SettingsSection>
 
         <OfflineBooksSettings />
+
+        {currentUser?.role === 'admin' && (
+          <SettingsSection
+            title="Admin tools"
+            description="Library-wide maintenance for administrators."
+          >
+            <Button asChild variant="secondary">
+              <Link href="/books/admin">Open admin tools</Link>
+            </Button>
+          </SettingsSection>
+        )}
       </SettingsSections>
     </PageContainer>
   )
