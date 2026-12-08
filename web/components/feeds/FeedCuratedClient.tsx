@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { UndoToast } from '@/components/ui/undo-toast'
+import { track } from '@/lib/analytics'
 import { useCuratedFeed, useRecordItemSignal } from '@/hooks/useCuratedFeed'
 import type { CuratedItem } from '@/lib/gen/feeds/v1/feeds_pb'
 
@@ -12,9 +13,10 @@ interface CuratedCardProps {
   entry: CuratedItem
   onOpen: (entry: CuratedItem) => void
   onDismiss: (entry: CuratedItem) => void
+  onRead: (entry: CuratedItem) => void
 }
 
-function CuratedCard({ entry, onOpen, onDismiss }: CuratedCardProps) {
+function CuratedCard({ entry, onOpen, onDismiss, onRead }: CuratedCardProps) {
   const { item } = entry
   const [readerOpen, setReaderOpen] = useState(false)
   if (!item) return null
@@ -48,7 +50,7 @@ function CuratedCard({ entry, onOpen, onDismiss }: CuratedCardProps) {
           item={item}
           open={readerOpen}
           onOpenChange={setReaderOpen}
-          onMarkRead={() => undefined}
+          onMarkRead={() => onRead(entry)}
           onSettled={() => undefined}
         />
       </Card>
@@ -111,6 +113,7 @@ export default function FeedCuratedClient() {
               entry={entry}
               onOpen={(e) => e.item && void record(e.item.id, 'opened')}
               onDismiss={dismiss}
+              onRead={() => track('feeds_item_signal', { kind: 'read' })}
             />
           ))}
         </div>

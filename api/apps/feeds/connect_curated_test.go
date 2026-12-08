@@ -109,3 +109,32 @@ func TestExpireDue_QuietlyHidesOldItemsFromSkippedFeed(t *testing.T) {
 	assert.NotContains(t, inbox, "stale-skipped")
 	assert.Contains(t, inbox, "fresh-skipped")
 }
+
+func TestRecordItemSignal_DismissedHidesEverywhere(t *testing.T) {
+	client := newFeedsClient(t)
+	feedID := seedExpiryFeed(t, 7)
+	itemID := seedAgedItem(t, feedID, "swiped", day, "")
+	seedAgedItem(t, feedID, "kept", day, "")
+
+	signal(t, itemID, feedsv1.ItemSignalKind_ITEM_SIGNAL_KIND_DISMISSED, 1)
+
+	inbox := titlesIn(t, client, feedID, &feedsv1.ListFeedItemsRequest{})
+	assert.NotContains(t, inbox, "swiped")
+	assert.Contains(t, inbox, "kept")
+}
+
+func TestUpdateItem_ReadRecordsReadSignal(t *testing.T) {
+	client := newFeedsClient(t)
+	feedID := seedExpiryFeed(t, 7)
+	itemID := seedAgedItem(t, feedID, "to-read", day, "")
+	read := true
+	_, err := client.UpdateItem(context.Background(),
+		&feedsv1.UpdateItemRequest{ItemId: itemID, Read: &read})
+	require.NoError(t, err)
+
+	var n int
+	require.NoError(t, testDB.QueryRow(context.Background(),
+		`SELECT count(*) FROM feeds.item_signals WHERE item_id = $1 AND kind = 'read'`,
+		itemID).Scan(&n))
+	assert.Equal(t, 1, n)
+}
