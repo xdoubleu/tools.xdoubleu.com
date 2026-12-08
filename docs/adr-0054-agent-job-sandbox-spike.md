@@ -1,6 +1,6 @@
 # ADR-0054: Keep the Apple `container` job VM; prototype OpenShell, drop Substrate
 
-- Status: Proposed
+- Status: Superseded by ADR-0081
 - Issues: T-652, T-721, T-736; related T-478, T-539, T-541, T-491, T-575, T-648, T-735
 - Affects: `wardcase/vm/` (`Sandbox`), `factory-runner/Containerfile`, `flake.nix` <!-- historical -->
 - Revisits: [adr-0043](adr-0043-factory-runner-sandbox.md)
