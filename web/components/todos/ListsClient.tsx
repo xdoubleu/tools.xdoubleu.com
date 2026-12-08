@@ -11,7 +11,7 @@ export default function ListsClient() {
   const actions = useTodoActions()
 
   return (
-    <PageContainer size="narrow">
+    <PageContainer>
       <PageHeader title="Projects and labels" />
       <AppSections app="todos" />
       <SettingsSections>
