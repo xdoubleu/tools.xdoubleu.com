@@ -15,6 +15,8 @@ import {
   groupSeries,
   formatSeriesPosition,
   parseSeriesPosition,
+  parseSeriesPositionEnd,
+  volumeCount,
   seriesDescription,
   seriesHref,
   inProgressSeries,
@@ -64,6 +66,54 @@ describe('series helpers', () => {
     expect(parseSeriesPosition('Saga', 'abc')).toBeUndefined()
     expect(parseSeriesPosition('Saga', '0')).toBe(0)
     expect(parseSeriesPosition('Saga', '2.5')).toBe(2.5)
+  })
+
+  it('parses the edit form covered range', () => {
+    expect(parseSeriesPositionEnd('Saga', '1', '5')).toBe(5)
+    expect(parseSeriesPositionEnd('Saga', '1', '')).toBeUndefined()
+    expect(parseSeriesPositionEnd('Saga', '1', '1')).toBeUndefined()
+    expect(parseSeriesPositionEnd('Saga', '3', '2')).toBeUndefined()
+    expect(parseSeriesPositionEnd('Saga', '', '5')).toBeUndefined()
+    expect(parseSeriesPositionEnd('', '1', '5')).toBeUndefined()
+    expect(parseSeriesPositionEnd('Saga', '1', 'x')).toBeUndefined()
+  })
+
+  it('counts every volume an omnibus covers', () => {
+    expect(volumeCount({ seriesPosition: 1, seriesPositionEnd: 5 })).toBe(5)
+    expect(volumeCount({ seriesPosition: 1, seriesPositionEnd: undefined })).toBe(1)
+    expect(volumeCount({ seriesPosition: undefined, seriesPositionEnd: 5 })).toBe(1)
+    expect(volumeCount({ seriesPosition: 2, seriesPositionEnd: 2 })).toBe(1)
+
+    const omnibus = {
+      id: 'o',
+      bookId: 'o',
+      status: 'read',
+      book: { id: 'o', title: 'o', seriesName: 'Saga', seriesPosition: 1, seriesPositionEnd: 5 }
+    }
+    const library = create(LibraryResponseSchema, { finished: [omnibus] })
+    expect(buildSeriesSummaries(library)).toEqual([
+      { name: 'Saga', owned: 5, read: 5, total: 5 }
+    ])
+  })
+
+  it('counts omnibus volumes as read on a series page', () => {
+    const series = create(GetSeriesResponseSchema, {
+      name: 'Saga',
+      total: 6,
+      entries: [
+        {
+          position: 1,
+          userBook: {
+            id: 'o',
+            status: 'read',
+            book: { title: 'o', seriesPosition: 1, seriesPositionEnd: 5 }
+          }
+        },
+        { position: 2, external: { title: 'two' }, coveredBy: { id: 'o', status: 'read' } },
+        { position: 6, external: { title: 'six' } }
+      ]
+    })
+    expect(seriesDescription(series)).toBe('5 of 6 read · 5 in your library · 1 missing')
   })
 
   it('describes a series page', () => {

@@ -13,7 +13,7 @@ import (
 // must match scanBook.
 const bookColumns = `id, title, authors, isbn13, cover_url, description,
 	page_count, source_url, created_at, updated_at,
-	series_name, series_position, series_total,
+	series_name, series_position, series_position_end, series_total,
 	unicat_found, hardcover_found,
 	last_resync_at, metadata_source,
 	content_html IS NOT NULL AND content_html <> ''`
@@ -26,7 +26,7 @@ const userBookColumns = `ub.id, ub.user_id, ub.book_id, ub.status, ub.tags,
 	ub.added_at, ub.updated_at,
 	b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description,
 	b.page_count, b.source_url, b.created_at, b.updated_at,
-	b.series_name, b.series_position, b.series_total,
+	b.series_name, b.series_position, b.series_position_end, b.series_total,
 	b.content_html IS NOT NULL AND b.content_html <> ''`
 
 func nullTime(t time.Time) *time.Time {
@@ -37,25 +37,31 @@ func nullTime(t time.Time) *time.Time {
 }
 
 // toBookSeries maps the nullable series columns; no name means no series.
-func toBookSeries(name *string, position *float64, total *int) *models.BookSeries {
+func toBookSeries(
+	name *string,
+	position, positionEnd *float64,
+	total *int,
+) *models.BookSeries {
 	if name == nil || *name == "" {
 		return nil
 	}
-	return &models.BookSeries{Name: *name, Position: position, Total: total}
+	return &models.BookSeries{
+		Name: *name, Position: position, PositionEnd: positionEnd, Total: total,
+	}
 }
 
-// seriesColumns flattens a book's series into its three column values.
-func seriesColumns(series *models.BookSeries) (*string, *float64, *int) {
+// seriesColumns flattens a book's series into its column values.
+func seriesColumns(series *models.BookSeries) (*string, *float64, *float64, *int) {
 	if series == nil || series.Name == "" {
-		return nil, nil, nil
+		return nil, nil, nil, nil
 	}
-	return &series.Name, series.Position, series.Total
+	return &series.Name, series.Position, series.PositionEnd, series.Total
 }
 
 func scanBook(row pgx.Row) (*models.Book, error) {
 	var book models.Book
 	var seriesName *string
-	var seriesPosition *float64
+	var seriesPosition, seriesPositionEnd *float64
 	var seriesTotal *int
 
 	err := row.Scan(
@@ -71,6 +77,7 @@ func scanBook(row pgx.Row) (*models.Book, error) {
 		&book.UpdatedAt,
 		&seriesName,
 		&seriesPosition,
+		&seriesPositionEnd,
 		&seriesTotal,
 		&book.UniCatFound,
 		&book.HardcoverFound,
@@ -82,7 +89,7 @@ func scanBook(row pgx.Row) (*models.Book, error) {
 		return nil, err
 	}
 
-	book.Series = toBookSeries(seriesName, seriesPosition, seriesTotal)
+	book.Series = toBookSeries(seriesName, seriesPosition, seriesPositionEnd, seriesTotal)
 	return &book, nil
 }
 
@@ -91,7 +98,7 @@ func scanUserBookWithBook(rows pgx.Rows) (models.UserBook, error) {
 	var book models.Book
 	var posJSON []byte
 	var seriesName *string
-	var seriesPosition *float64
+	var seriesPosition, seriesPositionEnd *float64
 	var seriesTotal *int
 
 	err := rows.Scan(
@@ -121,13 +128,14 @@ func scanUserBookWithBook(rows pgx.Rows) (models.UserBook, error) {
 		&book.UpdatedAt,
 		&seriesName,
 		&seriesPosition,
+		&seriesPositionEnd,
 		&seriesTotal,
 		&book.HasContent,
 	)
 	if err != nil {
 		return models.UserBook{}, err
 	}
-	book.Series = toBookSeries(seriesName, seriesPosition, seriesTotal)
+	book.Series = toBookSeries(seriesName, seriesPosition, seriesPositionEnd, seriesTotal)
 
 	ub.ShelfPositions = map[string]int{}
 	if len(posJSON) > 0 {

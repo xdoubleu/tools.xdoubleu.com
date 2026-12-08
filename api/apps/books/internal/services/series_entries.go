@@ -114,8 +114,11 @@ func summarizeSeries(view *SeriesView, dropped bool) SeriesSummary {
 	started := false
 	for _, e := range view.Entries {
 		status := ""
-		if e.UserBook != nil {
+		switch {
+		case e.UserBook != nil:
 			status = e.UserBook.Status
+		case e.CoveredBy != nil:
+			status = e.CoveredBy.Status
 		}
 		if status == models.StatusRead {
 			started = true
@@ -141,7 +144,7 @@ func summarizeSeries(view *SeriesView, dropped bool) SeriesSummary {
 }
 
 func nextVolume(e SeriesEntry) *NextVolume {
-	next := &NextVolume{Position: e.Position, Title: "", Owned: e.UserBook != nil}
+	next := &NextVolume{Position: e.Position, Title: "", Owned: e.UserBook != nil || e.CoveredBy != nil}
 	switch {
 	case e.UserBook != nil && e.UserBook.Book != nil:
 		next.Title = e.UserBook.Book.Title

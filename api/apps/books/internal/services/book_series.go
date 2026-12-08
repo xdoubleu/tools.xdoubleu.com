@@ -19,11 +19,13 @@ import (
 const seriesLookupTimeout = httptools.UpstreamTimeout
 
 // SeriesEntry is one volume: the user's own book, or a Hardcover volume they
-// don't have yet (External).
+// don't have yet (External). An External volume an owned omnibus covers also
+// has CoveredBy set and counts as owned.
 type SeriesEntry struct {
-	Position *float64
-	UserBook *models.UserBook
-	External *SourceProposal
+	Position  *float64
+	UserBook  *models.UserBook
+	External  *SourceProposal
+	CoveredBy *models.UserBook
 }
 
 // SeriesView is a series as the user sees it, in position order.
@@ -117,27 +119,30 @@ func mergeSeriesEntries(
 		if i := match[v]; i >= 0 {
 			used[i] = true
 			entries = append(entries, SeriesEntry{
-				Position: positionOr(owned[i].Book.Series.Position, &pos),
-				UserBook: &owned[i],
-				External: nil,
+				Position:  positionOr(owned[i].Book.Series.Position, &pos),
+				UserBook:  &owned[i],
+				External:  nil,
+				CoveredBy: nil,
 			})
 			continue
 		}
+		covering := coveringBook(owned, vol.Position)
 		ext := newSourceProposalFromCandidate("hardcover", hcCandidate(vol.Book))
 		ext.SeriesName = name
 		ext.SeriesPosition = &pos
 		ext.SeriesTotal = hc.Total
 		entries = append(entries, SeriesEntry{
-			Position: &pos, UserBook: nil, External: &ext,
+			Position: &pos, UserBook: nil, External: &ext, CoveredBy: covering,
 		})
 	}
 
 	for i := range owned {
 		if !used[i] {
 			entries = append(entries, SeriesEntry{
-				Position: owned[i].Book.Series.Position,
-				UserBook: &owned[i],
-				External: nil,
+				Position:  owned[i].Book.Series.Position,
+				UserBook:  &owned[i],
+				External:  nil,
+				CoveredBy: nil,
 			})
 		}
 	}
@@ -184,6 +189,18 @@ func matchOwnedVolumes(owned []models.UserBook, volumes []hardcover.SeriesBook) 
 		}
 	}
 	return match
+}
+
+// coveringBook is the owned omnibus whose range includes position pos, nil
+// when none does. A book's own position doesn't count: that is a plain match.
+func coveringBook(owned []models.UserBook, pos float64) *models.UserBook {
+	for i := range owned {
+		ser := owned[i].Book.Series
+		if ser != nil && ser.PositionEnd != nil && ser.Covers(pos) {
+			return &owned[i]
+		}
+	}
+	return nil
 }
 
 func positionOr(p, fallback *float64) *float64 {

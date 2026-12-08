@@ -21,7 +21,7 @@ type ResyncProposalRow struct {
 const resyncProposalColumns = `b.id, b.title, b.authors, b.isbn13, b.cover_url,
 	b.description, b.page_count, b.source_url,
 	b.created_at, b.updated_at,
-	b.series_name, b.series_position, b.series_total,
+	b.series_name, b.series_position, b.series_position_end, b.series_total,
 	b.unicat_found, b.hardcover_found,
 	b.last_resync_at, b.metadata_source,
 	rp.proposals`
@@ -30,7 +30,7 @@ func scanResyncProposalRow(row pgx.Row) (*ResyncProposalRow, error) {
 	var out ResyncProposalRow
 	book := &out.Book
 	var seriesName *string
-	var seriesPosition *float64
+	var seriesPosition, seriesPositionEnd *float64
 	var seriesTotal *int
 
 	err := row.Scan(
@@ -46,6 +46,7 @@ func scanResyncProposalRow(row pgx.Row) (*ResyncProposalRow, error) {
 		&book.UpdatedAt,
 		&seriesName,
 		&seriesPosition,
+		&seriesPositionEnd,
 		&seriesTotal,
 		&book.UniCatFound,
 		&book.HardcoverFound,
@@ -56,7 +57,7 @@ func scanResyncProposalRow(row pgx.Row) (*ResyncProposalRow, error) {
 	if err != nil {
 		return nil, err
 	}
-	book.Series = toBookSeries(seriesName, seriesPosition, seriesTotal)
+	book.Series = toBookSeries(seriesName, seriesPosition, seriesPositionEnd, seriesTotal)
 	return &out, nil
 }
 

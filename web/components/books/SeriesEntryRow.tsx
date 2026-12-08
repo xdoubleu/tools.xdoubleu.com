@@ -43,7 +43,36 @@ export default function SeriesEntryRow({ entry, onAdded }: SeriesEntryRowProps) 
     )
   }
   if (!entry.external) return null
+  if (entry.coveredBy?.book) return <CoveredEntry entry={entry} position={position} />
   return <MissingEntry entry={entry} position={position} onAdded={onAdded} />
+}
+
+/** A Hardcover volume an owned omnibus already covers. */
+function CoveredEntry({ entry, position }: { entry: SeriesEntry; position: string }) {
+  const ext = entry.external!
+  const omnibus = entry.coveredBy!
+  return (
+    <div className="h-full" data-testid="series-covered">
+      <ItemCard
+        href={`/books/${omnibus.id}`}
+        title={ext.title}
+        artwork={
+          <Artwork src={ext.coverUrl} title={ext.title} alt={ext.title} initials={2} size="md" />
+        }
+        meta={
+          <>
+            {position && <span className="block truncate">{position}</span>}
+            <span className="block truncate text-xs">In {omnibus.book!.title}</span>
+          </>
+        }
+        status={
+          <Badge variant={omnibus.status === 'read' ? 'success' : 'secondary'}>
+            {omnibus.status === 'read' ? 'Read in omnibus' : 'In omnibus'}
+          </Badge>
+        }
+      />
+    </div>
+  )
 }
 
 function MissingEntry({

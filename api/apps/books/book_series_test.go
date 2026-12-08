@@ -206,6 +206,41 @@ func TestUpdateBook_SetsAndClearsSeries(t *testing.T) {
 	assert.Nil(t, getBook(t, ub.BookID).Series)
 }
 
+func TestUpdateBook_SetsAndClearsCoveredRange(t *testing.T) {
+	uid := uuid.NewString()[:8]
+	ub := addBookInSeries(t, "Omnibus "+uid, "Omni Saga "+uid, f64(1))
+	client := newAdminBooksTestClient(t)
+
+	update := func(end *float64) *booksv1.Book {
+		resp, err := client.UpdateBook(
+			testhelper.WithCookie(context.Background(), accessToken.String()),
+			&booksv1.UpdateBookRequest{
+				BookId: ub.BookID.String(),
+				Metadata: &booksv1.Book{
+					Title:             "Omnibus " + uid,
+					Authors:           []string{"Series Author"},
+					SeriesName:        "Omni Saga " + uid,
+					SeriesPosition:    f64(1),
+					SeriesPositionEnd: end,
+				},
+			},
+		)
+		require.NoError(t, err)
+		return resp.Book
+	}
+
+	got := update(f64(5))
+	assert.InDelta(t, 5.0, got.GetSeriesPositionEnd(), 0)
+	stored := getBook(t, ub.BookID).Series
+	require.NotNil(t, stored)
+	require.NotNil(t, stored.PositionEnd)
+	assert.InDelta(t, 5.0, *stored.PositionEnd, 0)
+
+	got = update(nil)
+	assert.Nil(t, got.SeriesPositionEnd)
+	assert.Nil(t, getBook(t, ub.BookID).Series.PositionEnd)
+}
+
 func TestMergeBooks_KeepsLoserSeries(t *testing.T) {
 	uid := uuid.NewString()[:8]
 	winner := addTestBookNoISBN(t, "Merge Winner "+uid)

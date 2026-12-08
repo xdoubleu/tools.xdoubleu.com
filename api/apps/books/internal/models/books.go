@@ -70,11 +70,35 @@ type Book struct {
 
 // BookSeries places a book in a series. Position is fractional for novellas
 // (1.5) and may be 0 for prequels; nil when the series is unordered. Total is
-// the series' main-volume count when Hardcover reported one.
+// the series' main-volume count when Hardcover reported one. PositionEnd is
+// the last volume an omnibus covers, counted from Position; nil for a single
+// volume.
 type BookSeries struct {
-	Name     string   `json:"name"`
-	Position *float64 `json:"position,omitempty"`
-	Total    *int     `json:"total,omitempty"`
+	Name        string   `json:"name"`
+	Position    *float64 `json:"position,omitempty"`
+	PositionEnd *float64 `json:"positionEnd,omitempty"`
+	Total       *int     `json:"total,omitempty"`
+}
+
+// Covers reports whether the book is volume pos of its series: the position
+// itself, or any whole volume up to PositionEnd.
+func (s *BookSeries) Covers(pos float64) bool {
+	if s == nil || s.Position == nil {
+		return false
+	}
+	if pos == *s.Position {
+		return true
+	}
+	return s.PositionEnd != nil && pos > *s.Position && pos <= *s.PositionEnd
+}
+
+// VolumeCount is how many volumes the book covers (1 for a single volume).
+func (s *BookSeries) VolumeCount() int {
+	if s == nil || s.Position == nil || s.PositionEnd == nil ||
+		*s.PositionEnd <= *s.Position {
+		return 1
+	}
+	return int(math.Floor(*s.PositionEnd)-math.Ceil(*s.Position)) + 1
 }
 
 // HasTag reports whether the user_book has the given tag.

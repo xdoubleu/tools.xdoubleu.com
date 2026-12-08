@@ -20,11 +20,12 @@ func (repo *BooksRepository) SetBookSeries(
 		SET series_name     = $2,
 		    series_position = $3,
 		    series_total    = $4,
+		    series_position_end = $5,
 		    updated_at      = now()
 		WHERE id = $1
 	`
-	name, position, total := seriesColumns(series)
-	_, err := repo.db.Exec(ctx, query, bookID, name, position, total)
+	name, position, positionEnd, total := seriesColumns(series)
+	_, err := repo.db.Exec(ctx, query, bookID, name, position, total, positionEnd)
 	return postgres.PgxErrorToHTTPError(err)
 }
 

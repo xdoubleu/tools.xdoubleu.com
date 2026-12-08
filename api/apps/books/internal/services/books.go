@@ -730,6 +730,11 @@ func externalToBook(ext SourceProposal) models.Book {
 		metadataSource = &source
 	}
 
+	series := chooseSeries(ext, hint)
+	if series != nil && series.PositionEnd == nil {
+		series.PositionEnd = detectCoveredEnd(series, ext.Title, ext.Description)
+	}
+
 	return models.Book{ //nolint:exhaustruct //optional fields
 		Title:          title,
 		Authors:        authorname.NormalizeAll(ext.Authors),
@@ -738,7 +743,7 @@ func externalToBook(ext SourceProposal) models.Book {
 		Description:    description,
 		PageCount:      pageCount,
 		MetadataSource: metadataSource,
-		Series:         chooseSeries(ext, hint),
+		Series:         series,
 	}
 }
 

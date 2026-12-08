@@ -22,6 +22,9 @@ message Book {
   optional double series_position = 14;
   // The series' main-volume count per Hardcover; 0 when unknown.
   int32 series_total = 15;
+  // Last volume an omnibus covers, from series_position; unset for a single
+  // volume.
+  optional double series_position_end = 16;
 }
 
 message UserBook {
@@ -287,6 +290,8 @@ message SeriesEntry {
   // Exactly one of user_book (owned) and external (missing) is set.
   UserBook user_book = 2;
   ExternalBookResult external = 3;
+  // Set with external: the owned omnibus that already covers this volume.
+  UserBook covered_by = 4;
 }
 message GetSeriesResponse {
   string name = 1;

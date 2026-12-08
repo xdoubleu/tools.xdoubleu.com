@@ -34,6 +34,9 @@ const catalogFillOnly = `
 const seriesFillOnly = `
 		    series_position = CASE WHEN books.books.series_name IS NULL
 		        THEN EXCLUDED.series_position ELSE books.books.series_position END,
+		    series_position_end = CASE WHEN books.books.series_name IS NULL
+		        THEN EXCLUDED.series_position_end
+		        ELSE books.books.series_position_end END,
 		    series_total = CASE WHEN books.books.series_name IS NULL
 		        THEN EXCLUDED.series_total ELSE books.books.series_total END,
 		    series_name = COALESCE(books.books.series_name, EXCLUDED.series_name)`
@@ -51,8 +54,8 @@ func (repo *BooksRepository) UpsertBook(
 		INSERT INTO books.books
 		    (title, authors, isbn13, cover_url, description, page_count,
 		     metadata_source, source_url,
-		     series_name, series_position, series_total)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+		     series_name, series_position, series_total, series_position_end)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 		ON CONFLICT (isbn13) WHERE isbn13 IS NOT NULL
 		DO UPDATE SET` + catalogFillOnly + `,
 		    metadata_source = COALESCE(
@@ -60,7 +63,9 @@ func (repo *BooksRepository) UpsertBook(
 		    ),` + seriesFillOnly + `
 		RETURNING ` + bookColumns
 
-	seriesName, seriesPosition, seriesTotal := seriesColumns(book.Series)
+	seriesName, seriesPosition, seriesPositionEnd, seriesTotal := seriesColumns(
+		book.Series,
+	)
 	row := repo.db.QueryRow(ctx, query,
 		book.Title,
 		book.Authors,
@@ -73,6 +78,7 @@ func (repo *BooksRepository) UpsertBook(
 		seriesName,
 		seriesPosition,
 		seriesTotal,
+		seriesPositionEnd,
 	)
 
 	return scanBook(row)
@@ -159,11 +165,14 @@ func (repo *BooksRepository) UpdateBookByID(
 		    series_name     = $9,
 		    series_position = $10,
 		    series_total    = $11,
+		    series_position_end = $12,
 		    updated_at    = now()
 		WHERE id = $1
 	`
 
-	seriesName, seriesPosition, seriesTotal := seriesColumns(book.Series)
+	seriesName, seriesPosition, seriesPositionEnd, seriesTotal := seriesColumns(
+		book.Series,
+	)
 	_, err := repo.db.Exec(ctx, query,
 		book.ID,
 		book.Title,
@@ -176,6 +185,7 @@ func (repo *BooksRepository) UpdateBookByID(
 		seriesName,
 		seriesPosition,
 		seriesTotal,
+		seriesPositionEnd,
 	)
 
 	return postgres.PgxErrorToHTTPError(err)
@@ -1005,7 +1015,7 @@ func (repo *BooksRepository) GetCatalogWithUserOverlay(
 		    COALESCE(ub.updated_at, b.updated_at),
 		    b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description,
 		    b.page_count, b.source_url, b.created_at, b.updated_at,
-		    b.series_name, b.series_position, b.series_total,
+		    b.series_name, b.series_position, b.series_position_end, b.series_total,
 		    b.content_html IS NOT NULL AND b.content_html <> ''
 		FROM books.books b
 		LEFT JOIN books.user_books ub
