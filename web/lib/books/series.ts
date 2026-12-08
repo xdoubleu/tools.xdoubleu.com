@@ -44,6 +44,13 @@ export function groupSeries(
   })
 }
 
+/** One book with no position and nothing else known: an umbrella name, not a series (mirrors the api). */
+export function isLoneUnpositioned(
+  series: Pick<GetSeriesResponse, 'entries'> | undefined
+): boolean {
+  return series?.entries.length === 1 && series.entries[0].position === undefined
+}
+
 export function seriesHref(name: string): string {
   return `/books/series/${encodeURIComponent(name)}`
 }
