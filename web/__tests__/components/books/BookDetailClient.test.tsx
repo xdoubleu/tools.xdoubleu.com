@@ -11,7 +11,7 @@ import {
 
 vi.mock('@/hooks/useBooks', () => ({
   useLibrary: vi.fn(),
-  useUpdateBookStatus: () => vi.fn().mockResolvedValue({}),
+  useUpdateBookStatus: vi.fn(() => vi.fn().mockResolvedValue({})),
   useToggleTag: () => vi.fn().mockResolvedValue({}),
   useUpdateFinishedAt: () => vi.fn().mockResolvedValue({}),
   useGetBookContent: vi.fn(() => ({ data: undefined, error: undefined })),
@@ -140,7 +140,7 @@ vi.mock('swr', () => ({
 }))
 
 import BookDetailClient from '@/app/books/[id]/BookDetailClient'
-import { useLibrary, useGetBookContent } from '@/hooks/useBooks'
+import { useLibrary, useGetBookContent, useUpdateBookStatus } from '@/hooks/useBooks'
 import { useCurrentUser } from '@/hooks/useAuth'
 
 const mockUseGetBookContent = vi.mocked(useGetBookContent)
@@ -214,8 +214,9 @@ describe('BookDetailClient', () => {
     )
     expect(screen.getByTestId('series-volumes')).toHaveTextContent('Dune Chronicles')
     const volumes = screen.getByTestId('series-volumes')
-    const sections = Array.from(volumes.closest('div')?.parentElement?.children ?? [])
+    const sections = Array.from(volumes.parentElement?.children ?? [])
     expect(sections[sections.length - 1]).toBe(volumes)
+    expect(volumes.previousElementSibling).toBe(screen.getByTestId('series-nudge'))
   })
 
   it('shows loading state', () => {
@@ -391,9 +392,85 @@ describe('BookDetailClient', () => {
     expect(screen.getByTestId('shelf-tag-fields')).toBeInTheDocument()
   })
 
-  it('renders shelf/tag fields', () => {
+  it('renders shelf/tag fields in the rail', () => {
     render(<BookDetailClient id="ub-1" />)
-    expect(screen.getByTestId('shelf-tag-fields')).toBeInTheDocument()
+    expect(screen.getByRole('complementary')).toContainElement(
+      screen.getByTestId('shelf-tag-fields')
+    )
+    expect(screen.getByRole('complementary')).toContainElement(
+      screen.getByTestId('ownership-toggles')
+    )
+  })
+
+  it('offers the four built-in statuses as tabs in the header', () => {
+    render(<BookDetailClient id="ub-1" />)
+    expect(screen.getAllByRole('tab')).toHaveLength(4)
+    expect(screen.getByRole('tab', { name: 'Currently reading' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    )
+    fireEvent.click(screen.getByRole('tab', { name: 'Dropped' }))
+    expect(screen.getByRole('tab', { name: 'Dropped' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('reverts the status when saving fails', async () => {
+    vi.mocked(useUpdateBookStatus).mockReturnValueOnce(vi.fn().mockRejectedValue(new Error('x')))
+    render(<BookDetailClient id="ub-1" />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Dropped' }))
+    expect(await screen.findByText('Failed to update status.')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Currently reading' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    )
+  })
+
+  it('switches the status control to a select when the library has custom shelves', () => {
+    const shelf = create(BookShelfSchema, { name: 'Book club', books: [] })
+    // @ts-expect-error -- mock returns partial SWRResponse for test purposes
+    vi.mocked(useLibrary).mockReturnValue({
+      data: makeLibraryData([mockUserBook], [], [], [shelf]),
+      isLoading: false,
+      error: undefined
+    })
+    render(<BookDetailClient id="ub-1" />)
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+    const select = screen.getByRole('combobox', { name: 'Status' })
+    expect(select).toHaveValue('currently-reading')
+    fireEvent.change(select, { target: { value: 'Book club' } })
+    expect(select).toHaveValue('Book club')
+  })
+
+  it('keeps a deleted custom shelf selectable for a book still on it', () => {
+    const onShelf = create(UserBookSchema, { ...mockUserBook, status: 'Gone' })
+    // @ts-expect-error -- mock returns partial SWRResponse for test purposes
+    vi.mocked(useLibrary).mockReturnValue({
+      data: makeLibraryData([onShelf]),
+      isLoading: false,
+      error: undefined
+    })
+    render(<BookDetailClient id="ub-1" />)
+    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveValue('Gone')
+  })
+
+  it('shows the ISBN and formats under Details', () => {
+    render(<BookDetailClient id="ub-1" />)
+    expect(screen.getByText('Formats: EPUB')).toBeInTheDocument()
+  })
+
+  it('omits Details for a book without ISBN or files', () => {
+    const bare = create(UserBookSchema, {
+      ...mockUserBook,
+      formats: [],
+      book: create(BookSchema, { ...mockBook, isbn13: '' })
+    })
+    // @ts-expect-error -- mock returns partial SWRResponse for test purposes
+    vi.mocked(useLibrary).mockReturnValue({
+      data: makeLibraryData([bare]),
+      isLoading: false,
+      error: undefined
+    })
+    render(<BookDetailClient id="ub-1" />)
+    expect(screen.queryByText('Details')).not.toBeInTheDocument()
   })
 
   it('renders favourite button for a read book', () => {
@@ -570,6 +647,8 @@ describe('BookDetailClient', () => {
     // @ts-expect-error -- partial mock
     vi.mocked(useCurrentUser).mockReturnValue({ data: { role: 'admin' }, isLoading: false })
     render(<BookDetailClient id="ub-1" />)
+    expect(screen.queryByTestId('book-source-sync')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Metadata source/ }))
     expect(screen.getByTestId('book-source-sync')).toBeInTheDocument()
   })
 

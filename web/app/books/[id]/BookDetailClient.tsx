@@ -15,6 +15,7 @@ import BookRatingStars from '@/components/books/BookRatingStars'
 import BookReadDatesEditor from '@/components/books/BookReadDatesEditor'
 import BookFavouriteButton from '@/components/books/BookFavouriteButton'
 import BookOwnershipToggles from '@/components/books/BookOwnershipToggles'
+import BookStatusControl from '@/components/books/BookStatusControl'
 import BookShelfTagFields from '@/components/books/BookShelfTagFields'
 import KoboSyncToggle from '@/components/books/KoboSyncToggle'
 import OfflineBookBadge from '@/components/books/OfflineBookBadge'
@@ -23,7 +24,8 @@ import RemoveBookDialog from '@/components/books/RemoveBookDialog'
 import BookEditDialog from '@/components/books/BookEditDialog'
 import { Breadcrumb, type BreadcrumbItem } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { Collapsible } from '@/components/ui/collapsible'
+import { SectionCard } from '@/components/ui/section-card'
 import { PageContainer } from '@/components/ui/page-container'
 import { DetailHeader } from '@/components/ui/detail-header'
 import { SectionHeading } from '@/components/ui/section-heading'
@@ -109,6 +111,29 @@ export default function BookDetailClient({ id }: { id: string }) {
               />
             }
             meta={book.pageCount > 0 ? `${book.pageCount} pages` : undefined}
+            status={
+              <div className="space-y-3">
+                {book.seriesName && (
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <Button asChild variant="link" className="max-w-full">
+                      <Link href={seriesHref(book.seriesName)}>
+                        <span className="truncate">{seriesLabel(book)}</span>
+                      </Link>
+                    </Button>
+                    <AddSeriesButton name={book.seriesName} />
+                  </div>
+                )}
+                {userBook.status === 'read' && (
+                  <BookRatingStars userBook={userBook} size="md" onSaved={handleSaved} />
+                )}
+                <BookStatusControl
+                  key={userBook.status}
+                  userBook={userBook}
+                  knownShelves={knownShelves}
+                  onSaved={handleSaved}
+                />
+              </div>
+            }
             favourite={
               userBook.status === 'read' && (
                 <BookFavouriteButton userBook={userBook} onSaved={handleSaved} />
@@ -129,145 +154,138 @@ export default function BookDetailClient({ id }: { id: string }) {
               }
             ]}
           />
-          <div className="space-y-3">
-            {book.seriesName && (
-              <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-                <Button asChild variant="link" className="max-w-full">
-                  <Link href={seriesHref(book.seriesName)}>
-                    <span className="truncate">{seriesLabel(book)}</span>
-                  </Link>
+          {(readerFormatList.length > 0 || book.sourceUrl) && (
+            <div className="mb-6 flex flex-wrap items-center gap-2">
+              {readerFormatList.length === 1 ? (
+                <Button asChild>
+                  <Link href={`/books/${userBook.id}/read`}>Open reader</Link>
                 </Button>
-                <AddSeriesButton name={book.seriesName} />
-              </p>
-            )}
-
-            {userBook.status !== 'read' && <SeriesNudge library={data?.library} book={book} />}
-
-            {userBook.status === 'read' && (
-              <BookRatingStars userBook={userBook} size="md" onSaved={handleSaved} />
-            )}
-
-            {book.isbn13 && <p className="mt-2 text-xs text-muted">ISBN: {book.isbn13}</p>}
-            {book.sourceUrl && (
-              <p className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted">
-                <Button type="button" variant="link" onClick={() => setReaderOpen(true)}>
-                  Read in app
+              ) : (
+                readerFormatList.map((format) => (
+                  <Button key={format} asChild>
+                    <Link href={`/books/${userBook.id}/read?format=${format}`}>
+                      Open {format.toUpperCase()}
+                    </Link>
+                  </Button>
+                ))
+              )}
+              {/* A PDF-only book also links straight to its reflowable KEPUB. */}
+              {readerFormatList.length > 0 && !userBook.formats.includes('epub') && (
+                <Button asChild variant="secondary">
+                  <Link href={`/books/${userBook.id}/read?format=kepub`}>Open KEPUB</Link>
                 </Button>
-                <Button asChild variant="link">
-                  <a href={book.sourceUrl} target="_blank" rel="noopener noreferrer">
-                    Open original ↗
-                  </a>
-                </Button>
-              </p>
-            )}
-
-            <div className="mt-4 space-y-4">
-              <BookShelfTagFields
-                userBook={userBook}
-                knownShelves={knownShelves}
-                knownTags={knownTags}
-                onSaved={handleSaved}
-              />
-              <BookOwnershipToggles userBook={userBook} onSaved={handleSaved} />
+              )}
+              {book.sourceUrl && (
+                <>
+                  <Button type="button" variant="secondary" onClick={() => setReaderOpen(true)}>
+                    Read in app
+                  </Button>
+                  <Button asChild variant="secondary">
+                    <a href={book.sourceUrl} target="_blank" rel="noopener noreferrer">
+                      Open original ↗
+                    </a>
+                  </Button>
+                </>
+              )}
+              <OfflineBookBadge bookId={userBook.bookId} />
             </div>
-          </div>
-
-          <section className="mt-8">
-            <SectionHeading className="mb-3">Description</SectionHeading>
-            {book.description ? (
-              <BookDescription description={book.description} />
-            ) : (
-              <EmptyState placement="inline">No description available.</EmptyState>
-            )}
-          </section>
-
-          {/* Admin: manual edit + live metadata source sync */}
-          {isAdmin && (
-            <section className="mt-8">
-              <SectionHeading className="mb-3">Metadata source</SectionHeading>
-              <BookSourceSync bookId={userBook.bookId} />
-            </section>
           )}
 
-          <section className="mt-8">
-            <SectionHeading className="mb-3">Your reading</SectionHeading>
-            <Card className="flex flex-col gap-4">
-              {userBook.status === 'currently-reading' && (
-                <div>
-                  <SectionHeading level="eyebrow" className="mb-1">
-                    Progress
-                  </SectionHeading>
-                  <BookProgressEditor userBook={userBook} onSaved={handleSaved} />
-                </div>
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="min-w-0 space-y-8">
+              <section>
+                <SectionHeading className="mb-3">Description</SectionHeading>
+                {book.description ? (
+                  <BookDescription description={book.description} />
+                ) : (
+                  <EmptyState placement="inline">No description available.</EmptyState>
+                )}
+              </section>
+
+              {/* Admin: manual edit + live metadata source sync */}
+              {isAdmin && (
+                <Collapsible title="Metadata source" triggerClassName="text-base">
+                  <BookSourceSync bookId={userBook.bookId} />
+                </Collapsible>
               )}
 
-              {(userBook.status === 'read' || userBook.finishedAt.length > 0) && (
-                <BookReadDatesEditor userBook={userBook} onSaved={handleSaved} />
-              )}
+              {userBook.status !== 'read' && <SeriesNudge library={data?.library} book={book} />}
 
-              {suggestion && (
-                <div>
-                  <SectionHeading level="eyebrow" className="mb-1">
-                    Device
-                  </SectionHeading>
-                  <p className="text-sm">
-                    {suggestion.label}
-                    <span className="text-muted"> · {suggestion.detail}</span>
-                  </p>
-                </div>
-              )}
+              {book.seriesName && <SeriesVolumes name={book.seriesName} bookId={book.id} />}
+            </div>
 
-              {/* Keyed off actual files, not the own-digital tag, which can drift. */}
-              {readerFormatList.length > 0 && (
-                <div>
-                  <SectionHeading level="eyebrow" className="mb-1">
-                    Kobo sync
-                  </SectionHeading>
-                  <KoboSyncToggle
-                    bookId={userBook.bookId}
-                    enabled={userBook.tags.includes('kobo-sync')}
-                    onChanged={handleSaved}
-                  />
-                </div>
-              )}
+            <aside aria-label="Reading and shelves" className="min-w-0 space-y-4">
+              <SectionCard title="Shelves & tags">
+                <BookShelfTagFields
+                  userBook={userBook}
+                  knownShelves={knownShelves}
+                  knownTags={knownTags}
+                  onSaved={handleSaved}
+                  hideStatus
+                />
+              </SectionCard>
 
-              {readerFormatList.length > 0 && (
-                <div>
-                  <SectionHeading level="eyebrow" className="mb-1">
-                    Read
-                  </SectionHeading>
-                  <div className="flex gap-2 flex-wrap items-center">
-                    <OfflineBookBadge bookId={userBook.bookId} />
-                    {readerFormatList.length === 1 ? (
-                      <Button asChild variant="secondary" size="sm">
-                        <Link href={`/books/${userBook.id}/read`}>Open reader</Link>
-                      </Button>
-                    ) : (
-                      readerFormatList.map((format) => (
-                        <Button key={format} asChild variant="secondary" size="sm">
-                          <Link href={`/books/${userBook.id}/read?format=${format}`}>
-                            Open {format.toUpperCase()}
-                          </Link>
-                        </Button>
-                      ))
-                    )}
-                    {/* A PDF-only book also links straight to its reflowable KEPUB. */}
-                    {!userBook.formats.includes('epub') && (
-                      <Button asChild variant="secondary" size="sm">
-                        <Link href={`/books/${userBook.id}/read?format=kepub`}>Open KEPUB</Link>
-                      </Button>
-                    )}
+              <SectionCard title="Ownership">
+                <BookOwnershipToggles userBook={userBook} onSaved={handleSaved} />
+              </SectionCard>
+
+              <SectionCard title="Your reading" contentClassName="flex flex-col gap-4">
+                {userBook.status === 'currently-reading' && (
+                  <div>
+                    <SectionHeading level="eyebrow" className="mb-1">
+                      Progress
+                    </SectionHeading>
+                    <BookProgressEditor userBook={userBook} onSaved={handleSaved} />
                   </div>
-                </div>
-              )}
+                )}
 
-              {userBook.addedAt && (
-                <p className="text-xs text-muted">Added {formatDate(userBook.addedAt)}</p>
-              )}
-            </Card>
-          </section>
+                {(userBook.status === 'read' || userBook.finishedAt.length > 0) && (
+                  <BookReadDatesEditor userBook={userBook} onSaved={handleSaved} />
+                )}
 
-          {book.seriesName && <SeriesVolumes name={book.seriesName} bookId={book.id} />}
+                {suggestion && (
+                  <div>
+                    <SectionHeading level="eyebrow" className="mb-1">
+                      Device
+                    </SectionHeading>
+                    <p className="text-sm">
+                      {suggestion.label}
+                      <span className="text-muted"> · {suggestion.detail}</span>
+                    </p>
+                  </div>
+                )}
+
+                {/* Keyed off actual files, not the own-digital tag, which can drift. */}
+                {readerFormatList.length > 0 && (
+                  <div>
+                    <SectionHeading level="eyebrow" className="mb-1">
+                      Kobo sync
+                    </SectionHeading>
+                    <KoboSyncToggle
+                      bookId={userBook.bookId}
+                      enabled={userBook.tags.includes('kobo-sync')}
+                      onChanged={handleSaved}
+                    />
+                  </div>
+                )}
+
+                {userBook.addedAt && (
+                  <p className="text-xs text-muted">Added {formatDate(userBook.addedAt)}</p>
+                )}
+              </SectionCard>
+
+              {(book.isbn13 || userBook.formats.length > 0) && (
+                <SectionCard title="Details" contentClassName="space-y-1 text-sm">
+                  {book.isbn13 && <p className="text-muted">ISBN: {book.isbn13}</p>}
+                  {userBook.formats.length > 0 && (
+                    <p className="text-muted">
+                      Formats: {userBook.formats.map((f) => f.toUpperCase()).join(', ')}
+                    </p>
+                  )}
+                </SectionCard>
+              )}
+            </aside>
+          </div>
         </>
       )}
 
