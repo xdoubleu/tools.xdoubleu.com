@@ -28,10 +28,10 @@ func (t *tools) register(srv *mcp.Server) {
 			"settled CI run was red. The retro ranks these.", t.jobStats)
 	add(srv, "factory_create_task",
 		"Create a task for a repo in the status given (backlog or ready). Without "+
-			"one it starts in Backlog, except a task labelled bug, factory-retro or "+
-			"routine-found, which starts in Ready. A task job's task is filed in Backlog "+
-			"with the labels given; a title starting \"Sandbox:\" files a sandbox "+
-			"report instead.", t.createTask)
+			"one, an agent's task labelled bug, factory-retro or routine-found "+
+			"starts in Ready; anyone else's starts in Backlog. A task job's task is "+
+			"filed in Backlog with the labels given; a title starting "+
+			"\"Sandbox:\" files a sandbox report instead.", t.createTask)
 	add(srv, "factory_comment_task",
 		"Add a comment to a task, as this agent.", t.commentTask)
 	add(srv, "factory_move_task",
