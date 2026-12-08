@@ -35,7 +35,13 @@ About a fifth of commits in the last two months went to wardcase or factory-runn
   4. MCP through the host works.
   5. Parallel jobs work.
 
-## Alternatives considered
+## Gate 1 status (T-1227)
+
+Not yet diagnosed: it needs the Colima host with the OpenShell gateway, which the offline job sandbox lacks (no docker, no `openshell`, no module cache). Plain Docker passing and the sandbox failing points at the policy, not the engine. Next, on that host:
+- run the test under `strace -f -e trace=file,openat` and find the first `EACCES` (Landlock denies with `EACCES` on a path; seccomp usually returns `EPERM` or kills);
+- if it is a path (wazero's WASI mounts, `TMPDIR`, the Go build cache), add it to the policy's Landlock `read_write` list, keeping network rules unchanged;
+- if it is a syscall that only a looser seccomp profile allows, record that here and switch to microsandbox per "Revisit when".
+
 
 - **Keep wardcase's own VM and proxy:** this is the maintenance load the decision removes.
 - **microsandbox** (Apache-2.0, one libkrun microVM per sandbox):
