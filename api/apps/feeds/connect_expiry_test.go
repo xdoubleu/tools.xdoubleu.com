@@ -307,14 +307,20 @@ func TestBuildTodayUnread_PrefersStrongItems(t *testing.T) {
 		VALUES ($1, $2, 'Strong feed', 'rss') RETURNING id
 	`, owner, uniqueBlogBase()+"/feed.xml").Scan(&feedID))
 
-	// A loved feed: twenty read, bookmarked items from the past week.
+	// A loved feed: twenty opened items from the past week.
 	_, err := testDB.Exec(ctx, `
 		INSERT INTO feeds.items (feed_id, guid, title, source_url, published_at,
-		                         read_at, bookmarked)
+		                         read_at)
 		SELECT $1, 'hist-' || g, 'hist', 'https://example.com/h',
-		       now() - interval '5 days', now() - interval '4 days', true
+		       now() - interval '5 days', now() - interval '4 days'
 		FROM generate_series(1, 20) g
 	`, feedID)
+	require.NoError(t, err)
+	_, err = testDB.Exec(ctx, `
+		INSERT INTO feeds.item_signals (user_id, item_id, feed_id, topic, kind)
+		SELECT $2, i.id, i.feed_id, '', 'opened'
+		FROM feeds.items i WHERE i.feed_id = $1
+	`, feedID, owner)
 	require.NoError(t, err)
 
 	// Nothing is strong yet beyond the fresh item, which is.
@@ -328,6 +334,11 @@ func TestBuildTodayUnread_PrefersStrongItems(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, strong, 1)
 	assert.Equal(t, "Fresh pick", strong[0].Title)
+
+	curated, err := testApp.Services.Feeds.ListCuratedFeed(ctx, owner, 10)
+	require.NoError(t, err)
+	require.Len(t, curated, 1)
+	assert.Equal(t, strong[0].ID, curated[0].Item.ID)
 
 	count, items, err := testApp.BuildTodayUnread(ctx, owner, 3)
 	require.NoError(t, err)
@@ -355,4 +366,52 @@ func TestBuildTodayUnread_FallsBackToInboxWithoutStrongItems(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, items, 1)
 	assert.Equal(t, "Plain item", items[0].Title)
+}
+
+func TestTodayAndCuratedShareOrder(t *testing.T) {
+	ctx := context.Background()
+	owner := "order-user-" + uuid.NewString()
+	var loved, other string
+	require.NoError(t, testDB.QueryRow(ctx, `
+		INSERT INTO feeds.feeds (user_id, url, title, source_type)
+		VALUES ($1, $2, 'Loved', 'rss') RETURNING id
+	`, owner, uniqueBlogBase()+"/a.xml").Scan(&loved))
+	require.NoError(t, testDB.QueryRow(ctx, `
+		INSERT INTO feeds.feeds (user_id, url, title, source_type)
+		VALUES ($1, $2, 'Other', 'rss') RETURNING id
+	`, owner, uniqueBlogBase()+"/b.xml").Scan(&other))
+	_, err := testDB.Exec(ctx, `
+		INSERT INTO feeds.items (feed_id, guid, title, source_url, published_at,
+		                         read_at)
+		SELECT $1, 'hist-' || g, 'hist', 'https://example.com/h',
+		       now() - interval '5 days', now() - interval '4 days'
+		FROM generate_series(1, 20) g
+	`, loved)
+	require.NoError(t, err)
+	_, err = testDB.Exec(ctx, `
+		INSERT INTO feeds.item_signals (user_id, item_id, feed_id, topic, kind)
+		SELECT $2, i.id, i.feed_id, '', 'opened'
+		FROM feeds.items i WHERE i.feed_id = $1
+	`, loved, owner)
+	require.NoError(t, err)
+	_, err = testDB.Exec(ctx, `
+		INSERT INTO feeds.items (feed_id, guid, title, source_url, published_at)
+		VALUES ($1, 'o', 'Other fresh', 'https://example.com/o', now() - interval '1 hour'),
+		       ($2, 'l', 'Loved older', 'https://example.com/l', now() - interval '10 hours')
+	`, other, loved)
+	require.NoError(t, err)
+
+	curated, err := testApp.Services.Feeds.ListCuratedFeed(ctx, owner, 10)
+	require.NoError(t, err)
+	strong, err := testApp.Services.Feeds.ListStrongItems(ctx, owner)
+	require.NoError(t, err)
+	_, today, err := testApp.BuildTodayUnread(ctx, owner, 5)
+	require.NoError(t, err)
+
+	require.Len(t, curated, 2)
+	assert.Equal(t, "Loved older", curated[0].Item.Title)
+	require.Len(t, strong, 1)
+	assert.Equal(t, curated[0].Item.ID, strong[0].ID)
+	require.NotEmpty(t, today)
+	assert.Equal(t, curated[0].Item.Title, today[0].Title)
 }

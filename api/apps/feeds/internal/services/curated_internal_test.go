@@ -77,3 +77,17 @@ func TestHistoryScoreLowForDismissedFeedAndTopic(t *testing.T) {
 	h = historyScore(rankItem(uuid.New(), 0, now), feeds, topics)
 	assert.InDelta(t, priorRate, h.base, 0.001)
 }
+
+func TestRankCuratedBoostsLastChance(t *testing.T) {
+	now := time.Now()
+	feed := uuid.New()
+	plain := candidate(feed, time.Hour, now)
+	fading := candidate(feed, time.Hour, now)
+	soon := now.Add(time.Hour)
+	fading.Item.ExpiresAt = &soon
+
+	got := rankCurated([]models.CuratedCandidate{plain, fading}, nil, nil, now, 2)
+
+	assert.Equal(t, fading.Item.ID, got[0].Item.ID)
+	assert.InDelta(t, lastChanceBoost, got[0].Score-got[1].Score, 1e-9)
+}
