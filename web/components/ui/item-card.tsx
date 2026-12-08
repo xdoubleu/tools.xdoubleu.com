@@ -8,7 +8,7 @@ interface ItemCardProps {
   title: string
   /** An `Artwork` or icon, left of the text. */
   artwork?: ReactNode
-  /** One muted line under the title. */
+  /** Muted lines under the title; each should truncate so the card height stays fixed. */
   meta?: ReactNode
   /** A `Badge` or similar, under the meta line. */
   status?: ReactNode
@@ -20,7 +20,10 @@ interface ItemCardProps {
   'aria-label'?: string
 }
 
-/** One entry of a collection: artwork, title, one meta line and an optional status. */
+/**
+ * One entry of a collection: artwork, a two-line-clamped title, meta and an optional status.
+ * Fills its grid cell, with the footer pinned to the bottom so cards in a row line up.
+ */
 function ItemCard({
   href,
   title,
@@ -35,7 +38,9 @@ function ItemCard({
     <div className="flex items-start gap-3">
       {artwork}
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="break-words font-medium">{title}</p>
+        <p className="line-clamp-2 break-words font-medium" title={title}>
+          {title}
+        </p>
         {meta !== undefined && <p className="text-sm text-muted">{meta}</p>}
         {status !== undefined && <div>{status}</div>}
       </div>
@@ -52,9 +57,9 @@ function ItemCard({
     )
   if (href === undefined) {
     return (
-      <Card className="space-y-3">
+      <Card className="flex h-full flex-col gap-3">
         {body}
-        {footer && <div className="flex flex-wrap items-center gap-2">{footer}</div>}
+        {footer && <div className="mt-auto flex flex-wrap items-center gap-2">{footer}</div>}
       </Card>
     )
   }

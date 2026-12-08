@@ -49,7 +49,7 @@ export default function SeriesBooksClient({ name }: { name: string }) {
         <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2" data-testid="series-entries">
           {data.entries.map((entry, i) => (
             // The server returns a stable order, so the index is a stable key.
-            <li key={i}>
+            <li key={i} className="h-full">
               <SeriesEntryRow entry={entry} onAdded={handleAdded} />
             </li>
           ))}

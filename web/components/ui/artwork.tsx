@@ -60,7 +60,7 @@ export function Artwork({
       {!shown ? (
         <div
           className={cn(
-            'flex h-full w-full select-none items-center justify-center rounded-lg bg-surface font-semibold text-muted',
+            'flex h-full w-full select-none items-center justify-center rounded-lg border border-border bg-surface font-semibold text-muted',
             text[initials - 1]
           )}
           aria-hidden="true"
