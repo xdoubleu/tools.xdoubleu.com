@@ -1,14 +1,12 @@
 import { Fragment, type ReactNode } from 'react'
-import type { LibraryResponse, SeriesSummary, UserBook } from '@/lib/gen/books/v1/library_pb'
+import type { LibraryResponse, UserBook } from '@/lib/gen/books/v1/library_pb'
 import { StatTile } from '@/components/ui/stat'
 import BooksProgressChart from '@/components/books/BooksProgressChart'
-import BooksSeriesProgress from '@/components/books/BooksSeriesProgress'
 import { DateRangeFields } from '@/components/ui/date-range-fields'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { SegmentedTabs } from '@/components/ui/segmented-tabs'
 import { ytdProgress } from '@/lib/books/ytdProgress'
 import { statusLabel } from '@/lib/books/bookShelves'
-import { inProgressSeries } from '@/lib/books/series'
 import type { DashboardChartState } from '@/hooks/useDashboardChartState'
 import { EmptyState } from '@/components/ui/states'
 
@@ -21,21 +19,17 @@ export default function BooksDashboardView({
   chart,
   allTimeChartData,
   renderReadingCard,
-  actions,
-  seriesStates
+  actions
 }: {
   library: LibraryResponse
   chart: DashboardChartState<'ytd' | 'all'>
   allTimeChartData: { label: string; value: number }[]
   renderReadingCard: (ub: UserBook) => ReactNode
   actions: ReactNode
-  /** The owner's listed series; only the in-progress ones show. */
-  seriesStates?: SeriesSummary[]
 }) {
   const { view, setView, start, setStart, end, setEnd } = chart
   const reading = library.reading
   const ytd = ytdProgress(library.finished)
-  const series = inProgressSeries(library, seriesStates)
 
   return (
     <section className="flex flex-col gap-3 lg:h-full lg:min-h-0">
@@ -67,15 +61,6 @@ export default function BooksDashboardView({
               </div>
             )}
           </div>
-
-          {series.length > 0 && (
-            <div className="flex min-h-0 flex-col lg:max-h-[40%]">
-              <SectionHeading className="mb-2">Series</SectionHeading>
-              <div className="min-h-0 overflow-y-auto pr-1">
-                <BooksSeriesProgress series={series} />
-              </div>
-            </div>
-          )}
         </div>
 
         <div className="flex min-h-0 flex-col">
