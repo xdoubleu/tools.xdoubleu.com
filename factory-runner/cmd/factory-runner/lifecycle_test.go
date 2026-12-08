@@ -404,8 +404,8 @@ func (e *lifeEnv) start() *generation {
 		dir := e.t.TempDir()
 		jobs := &runner.JobRunner{
 			Alert: nil, OpenChat: nil, DiscardChat: nil, CommitChat: nil, ChatOrder: nil,
-			NoCIGrace: 0,
-			API:       e.board, Token: "frt_x", Paused: a.holdClaims, MaxJobs: a.maxJobs,
+			NoCIGrace: 0, BoardURL: "",
+			API: e.board, Token: "frt_x", Paused: a.holdClaims, MaxJobs: a.maxJobs,
 			Mode: a.mode, Harness: runner.ClaudeCode{Provider: ""}, HarnessFor: a.harness,
 			Allowed: func() ([]string, error) {
 				return []string{"xdoubleu/tools.xdoubleu.com"}, nil
