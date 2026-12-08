@@ -3,6 +3,7 @@ import {
   BookSchema,
   UserBookSchema,
   GetSeriesResponseSchema,
+  SeriesEntrySchema,
   LibraryResponseSchema,
   SeriesState,
   SeriesSummarySchema,
@@ -11,6 +12,7 @@ import {
 } from '@/lib/gen/books/v1/library_pb'
 import {
   buildSeriesSummaries,
+  isLoneUnpositioned,
   seriesNudge,
   groupSeries,
   formatSeriesPosition,
@@ -175,5 +177,21 @@ describe('seriesNudge', () => {
     ]
     expect(seriesNudge(lib, listed, unrelated)).toBeUndefined()
     expect(seriesNudge(lib, undefined, unrelated)).toBeUndefined()
+  })
+})
+
+describe('isLoneUnpositioned', () => {
+  const entry = (position?: number) => create(SeriesEntrySchema, { position })
+  const series = (...entries: ReturnType<typeof entry>[]) =>
+    create(GetSeriesResponseSchema, { entries })
+
+  it('is true for a single book without a position', () => {
+    expect(isLoneUnpositioned(series(entry()))).toBe(true)
+  })
+
+  it('is false with a position, several volumes or no data', () => {
+    expect(isLoneUnpositioned(series(entry(1)))).toBe(false)
+    expect(isLoneUnpositioned(series(entry(1), entry()))).toBe(false)
+    expect(isLoneUnpositioned(undefined)).toBe(false)
   })
 })
