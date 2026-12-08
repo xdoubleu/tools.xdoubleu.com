@@ -16,7 +16,8 @@ const summaryExpr = `left(btrim(regexp_replace(regexp_replace(
 	left(i.content_html, 4000), '<[^>]*>', ' ', 'g'), '\s+', ' ', 'g')), 240)`
 
 // RecordSignal stores one signal for an item the user owns. Returns
-// database.ErrResourceNotFound when no owned item matches.
+// database.ErrResourceNotFound when no owned item matches. A dismissed signal
+// also sets items.dismissed so every surface hides the item.
 func (repo *ItemsRepository) RecordSignal(
 	ctx context.Context,
 	userID string,
@@ -24,6 +25,12 @@ func (repo *ItemsRepository) RecordSignal(
 	kind string,
 ) error {
 	tag, err := repo.db.Exec(ctx, `
+		WITH hidden AS (
+		    UPDATE feeds.items i SET dismissed = true
+		    FROM feeds.feeds f
+		    WHERE $3 = 'dismissed' AND f.id = i.feed_id
+		      AND f.user_id = $1 AND i.id = $2
+		)
 		INSERT INTO feeds.item_signals (user_id, item_id, feed_id, topic, kind)
 		SELECT f.user_id, i.id, i.feed_id, lower(coalesce(i.categories[1], '')), $3
 		FROM feeds.items i

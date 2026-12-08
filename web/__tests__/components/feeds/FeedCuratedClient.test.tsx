@@ -3,6 +3,8 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import FeedCuratedClient from '@/components/feeds/FeedCuratedClient'
 
 const record = vi.fn()
+const track = vi.hoisted(() => vi.fn())
+
 const entry = (id: string) => ({
   item: { id, title: `T${id}`, categories: [] },
   source: 'Src',
@@ -15,7 +17,14 @@ vi.mock('@/hooks/useCuratedFeed', () => ({
   useCuratedFeed: () => ({ data: { items }, error: undefined, isLoading: false }),
   useRecordItemSignal: () => record
 }))
-vi.mock('@/components/feeds/ArticleReaderDialog', () => ({ default: () => null }))
+vi.mock('@/lib/analytics', () => ({ track }))
+vi.mock('@/components/feeds/ArticleReaderDialog', () => ({
+  default: ({ onMarkRead }: { onMarkRead: () => void }) => (
+    <button type="button" onClick={onMarkRead}>
+      mark-read
+    </button>
+  )
+}))
 
 beforeEach(() => {
   record.mockReset()
@@ -33,6 +42,12 @@ describe('FeedCuratedClient', () => {
     render(<FeedCuratedClient />)
     fireEvent.click(screen.getAllByRole('button', { name: 'Read' })[0])
     expect(record).toHaveBeenCalledWith('1', 'opened')
+  })
+
+  it('tracks a read from the reader', () => {
+    render(<FeedCuratedClient />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'mark-read' })[0])
+    expect(track).toHaveBeenCalledWith('feeds_item_signal', { kind: 'read' })
   })
 
   it('undo restores the card without sending a signal', () => {
