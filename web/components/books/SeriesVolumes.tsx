@@ -20,7 +20,7 @@ export default function SeriesVolumes({ name, bookId }: { name: string; bookId: 
       <SectionHeading level="eyebrow">Other volumes</SectionHeading>
       <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2" data-testid="series-volumes">
         {entries.map((entry, i) => (
-          <li key={i}>
+          <li key={i} className="h-full">
             <SeriesEntryRow entry={entry} onAdded={handleAdded} />
           </li>
         ))}

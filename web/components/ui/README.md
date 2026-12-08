@@ -358,14 +358,14 @@ One row of a `GroupedList`, at least a tap target tall.
 
 #### `ItemCard`
 
-One entry of a collection: artwork, title, one meta line and an optional status.
+One entry of a collection: artwork, a two-line-clamped title, meta and an optional status. Fills its grid cell, with the footer pinned to the bottom so cards in a row line up.
 
 | Prop | Type | Required | Notes |
 |---|---|---|---|
 | `href` | `string` |  | Where the card navigates; without it the card is static. |
 | `title` | `string` | yes |  |
 | `artwork` | `ReactNode` |  | An `Artwork` or icon, left of the text. |
-| `meta` | `ReactNode` |  | One muted line under the title. |
+| `meta` | `ReactNode` |  | Muted lines under the title; each should truncate so the card height stays fixed. |
 | `status` | `ReactNode` |  | A `Badge` or similar, under the meta line. |
 | `actions` | `ReactNode` |  | Controls in a footer that never navigates. |
 | `details` | `ReactNode` |  | A full-width, stacked region in the footer for richer controls (e.g. ratings, progress). |

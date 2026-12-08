@@ -54,20 +54,18 @@ export default function BookCard({
       aria-label={book.title}
       title={book.title}
       artwork={
-        <div className="shrink-0">
-          <Artwork
-            src={book.coverUrl}
-            title={book.title}
-            alt={book.title}
-            initials={2}
-            size="md"
-            eager={eager}
-          />
-        </div>
+        <Artwork
+          src={book.coverUrl}
+          title={book.title}
+          alt={book.title}
+          initials={2}
+          size="md"
+          eager={eager}
+        />
       }
       meta={
         <>
-          {book.authors.join(', ')}
+          <span className="block truncate">{book.authors.join(', ')}</span>
           {book.seriesName && (
             <span className="block truncate text-xs" data-testid="book-series">
               {seriesLabel(book)}
