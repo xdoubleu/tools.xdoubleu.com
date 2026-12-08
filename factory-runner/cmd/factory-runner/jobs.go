@@ -55,7 +55,7 @@ func newJobRunner(
 	}
 	jobs := &runner.JobRunner{
 		NoCIGrace: 0, BoardURL: "",
-		OpenChat:  nil, DiscardChat: nil, CommitChat: nil,
+		OpenChat: nil, DiscardChat: nil, CommitChat: nil,
 		ChatOrder: cfg.ChatOrder,
 		API:       runner.NewClient(cfg.Server, Release),
 		Token:     token,
