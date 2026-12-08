@@ -131,7 +131,8 @@ describe('BooksDashboardView', () => {
       seriesStates: [
         listed('Discworld', SeriesState.DROPPED),
         listed('Done', SeriesState.FINISHED),
-        listed('Later', SeriesState.WANTED)
+        listed('Later', SeriesState.WANTED),
+        listed('Line', SeriesState.NOT_A_SERIES)
       ]
     })
     expect(screen.queryByText('Series')).not.toBeInTheDocument()

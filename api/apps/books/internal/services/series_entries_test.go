@@ -35,6 +35,8 @@ func (f *fakeSeriesBooks) SetSeriesTotal(context.Context, string, int) error {
 type fakeSeriesStore struct {
 	entries map[string]bool
 	started []string
+	// notSeries holds names marked "not a reading series".
+	notSeries map[string]bool
 }
 
 func (f *fakeSeriesStore) AddSeriesEntry(_ context.Context, _, name string) error {
@@ -57,13 +59,38 @@ func (f *fakeSeriesStore) UndoDropSeries(_ context.Context, _, name string) erro
 	return nil
 }
 
+func (f *fakeSeriesStore) SetSeriesNotASeries(
+	_ context.Context, _, name string, notASeries bool,
+) error {
+	if notASeries {
+		if f.notSeries == nil {
+			f.notSeries = map[string]bool{}
+		}
+		f.notSeries[name] = true
+		if _, ok := f.entries[name]; !ok {
+			f.entries[name] = false
+		}
+		return nil
+	}
+	if _, ok := f.entries[name]; !ok {
+		return database.ErrResourceNotFound
+	}
+	delete(f.notSeries, name)
+	if !f.entries[name] {
+		delete(f.entries, name)
+	}
+	return nil
+}
+
 func (f *fakeSeriesStore) ListSeriesEntries(
 	context.Context,
 	string,
 ) ([]models.SeriesEntry, error) {
 	var out []models.SeriesEntry
 	for name, dropped := range f.entries {
-		out = append(out, models.SeriesEntry{Name: name, Dropped: dropped})
+		out = append(out, models.SeriesEntry{
+			Name: name, Dropped: dropped, NotASeries: f.notSeries[name],
+		})
 	}
 	return out, nil
 }
@@ -273,4 +300,51 @@ func TestListSeries_PublisherCollectionsNeverStarted(t *testing.T) {
 	got, err = svc.ListSeries(context.Background(), "u")
 	require.NoError(t, err)
 	assert.Len(t, got, 2)
+}
+
+func TestSeriesNotASeries(t *testing.T) {
+	ctx := context.Background()
+	store := &fakeSeriesStore{ //nolint:exhaustruct // partial
+		entries: map[string]bool{}, started: []string{"Discworld"},
+	}
+	owned := []models.UserBook{
+		withStatus(ownedInSeries("One", fptr(1)), models.StatusRead),
+	}
+	svc := seriesService(owned, discworldHC(), store)
+
+	require.ErrorIs(
+		t, svc.SetSeriesNotASeries(ctx, "u", "Discworld", false),
+		database.ErrResourceNotFound,
+	)
+	assert.Equal(t, SeriesInProgress, onlySeries(t, svc).State)
+
+	require.NoError(t, svc.SetSeriesNotASeries(ctx, "u", "Discworld", true))
+	got := onlySeries(t, svc)
+	assert.Equal(t, SeriesNotASeries, got.State)
+	assert.Nil(t, got.Next, "no next volume nudges")
+	assert.Nil(t, got.Total)
+
+	view, err := svc.GetSeries(ctx, "u", "Discworld")
+	require.NoError(t, err)
+	assert.True(t, view.NotASeries)
+	assert.NotEmpty(t, view.Entries, "volumes are still listed")
+
+	require.NoError(t, svc.SetSeriesNotASeries(ctx, "u", "Discworld", false))
+	assert.Equal(t, SeriesInProgress, onlySeries(t, svc).State)
+	view, err = svc.GetSeries(ctx, "u", "Discworld")
+	require.NoError(t, err)
+	assert.False(t, view.NotASeries)
+}
+
+func TestSeriesNotASeries_WinsOverDropped(t *testing.T) {
+	ctx := context.Background()
+	store := &fakeSeriesStore{entries: map[string]bool{}} //nolint:exhaustruct // partial
+	svc := seriesService(nil, discworldHC(), store)
+
+	require.NoError(t, svc.DropSeries(ctx, "u", "Discworld"))
+	require.NoError(t, svc.SetSeriesNotASeries(ctx, "u", "Discworld", true))
+	assert.Equal(t, SeriesNotASeries, onlySeries(t, svc).State)
+
+	require.NoError(t, svc.SetSeriesNotASeries(ctx, "u", "Discworld", false))
+	assert.Equal(t, SeriesDropped, onlySeries(t, svc).State, "dropped kept")
 }

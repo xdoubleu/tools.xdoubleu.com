@@ -92,7 +92,8 @@ describe('inProgressSeries', () => {
     const out = inProgressSeries(library, [
       create(SeriesSummarySchema, { name: 'Zeta', state: SeriesState.IN_PROGRESS, total: 0 }),
       create(SeriesSummarySchema, { name: 'Alpha', state: SeriesState.IN_PROGRESS, total: 5 }),
-      create(SeriesSummarySchema, { name: 'Gone', state: SeriesState.DROPPED, total: 2 })
+      create(SeriesSummarySchema, { name: 'Gone', state: SeriesState.DROPPED, total: 2 }),
+      create(SeriesSummarySchema, { name: 'Line', state: SeriesState.NOT_A_SERIES })
     ])
     expect(out.map((s) => s.name)).toEqual(['Alpha', 'Zeta'])
     expect(out[0]).toMatchObject({ read: 0, total: 5 })
@@ -116,7 +117,8 @@ describe('groupSeries', () => {
     const listed = [
       create(SeriesSummarySchema, { name: 'A', state: SeriesState.IN_PROGRESS, total: 5 }),
       create(SeriesSummarySchema, { name: 'B', state: SeriesState.WANTED, total: 3 }),
-      create(SeriesSummarySchema, { name: 'C', state: SeriesState.UNSPECIFIED })
+      create(SeriesSummarySchema, { name: 'C', state: SeriesState.UNSPECIFIED }),
+      create(SeriesSummarySchema, { name: 'D', state: SeriesState.NOT_A_SERIES, total: 84 })
     ]
     const library = [{ name: 'A', owned: 6, read: 2, total: 6 }]
     expect(groupSeries(listed, library)).toEqual([

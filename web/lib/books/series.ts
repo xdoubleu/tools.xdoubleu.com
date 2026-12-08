@@ -181,7 +181,8 @@ const SERIES_STATE_LABELS: Record<SeriesState, string> = {
   [SeriesState.WANTED]: 'Wanted',
   [SeriesState.IN_PROGRESS]: 'In progress',
   [SeriesState.FINISHED]: 'Finished',
-  [SeriesState.DROPPED]: 'Dropped'
+  [SeriesState.DROPPED]: 'Dropped',
+  [SeriesState.NOT_A_SERIES]: 'Not a series'
 }
 
 export function seriesStateLabel(state: SeriesState): string {

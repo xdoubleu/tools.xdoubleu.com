@@ -34,6 +34,9 @@ type SeriesView struct {
 	// ExternalUnavailable means Hardcover couldn't be asked, so missing
 	// volumes are unknown rather than absent.
 	ExternalUnavailable bool
+	// NotASeries means the user marked it a publisher line, not a reading
+	// series; the volumes are still listed.
+	NotASeries bool
 }
 
 // GetSeries merges the user's books in the named series with Hardcover's
@@ -67,6 +70,16 @@ func (s *BookService) GetSeries(
 	}
 
 	view.Entries = mergeSeriesEntries(name, owned, hc)
+
+	entries, err := s.seriesStore.ListSeriesEntries(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range entries {
+		if e.Name == name {
+			view.NotASeries = e.NotASeries
+		}
+	}
 	return view, nil
 }
 
