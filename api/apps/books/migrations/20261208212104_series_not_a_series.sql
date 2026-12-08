@@ -1,7 +1,8 @@
 -- +goose Up
 -- +goose StatementBegin
--- New column defaulting to FALSE: existing entries keep their meaning.
-ALTER TABLE books.series_entries ADD COLUMN not_a_series BOOLEAN NOT NULL DEFAULT FALSE;
+-- Defaults to FALSE: existing entries keep their meaning.
+ALTER TABLE books.series_entries
+ADD COLUMN not_a_series BOOLEAN NOT NULL DEFAULT FALSE;
 -- +goose StatementEnd
 
 -- +goose Down
