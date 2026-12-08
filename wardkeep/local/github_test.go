@@ -260,3 +260,13 @@ func TestTheWebhookSitsOutsideTheHostCheckAndNeedsItsSignature(t *testing.T) {
 	h.ServeHTTP(rec, req)
 	assert.Equal(t, http.StatusForbidden, rec.Code)
 }
+
+func TestTheMonitoringReaderExistsOnlyWithAnApp(t *testing.T) {
+	gh, err := local.NewGitHubSettings(newSvc(t), memSecrets{})
+	require.NoError(t, err)
+	assert.Nil(t, gh.Reader())
+
+	require.NoError(t, gh.Save("42", testKey(t), ""))
+
+	assert.NotNil(t, gh.Reader())
+}

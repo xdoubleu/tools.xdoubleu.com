@@ -49,6 +49,7 @@ type fakeGitHub struct {
 	mintStatus    int
 	mintBody      string
 	noActions     bool
+	denySecurity  bool
 	lastMint      map[string]any
 	server        *httptest.Server
 	mux           *http.ServeMux
@@ -60,8 +61,8 @@ func newFake(t *testing.T, key *rsa.PrivateKey) *fakeGitHub {
 		t: t, pub: &key.PublicKey, appID: "12345",
 		installStatus: http.StatusOK, mintStatus: http.StatusCreated,
 		installations: atomic.Int32{}, mints: atomic.Int32{}, mintBody: "",
-		noActions: false,
-		lastMint:  nil, server: nil, mux: nil,
+		noActions: false, denySecurity: false,
+		lastMint: nil, server: nil, mux: nil,
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc(
@@ -89,6 +90,10 @@ func newFake(t *testing.T, key *rsa.PrivateKey) *fakeGitHub {
 			require.NoError(t, json.Unmarshal(body, &f.lastMint))
 			perms, _ := f.lastMint["permissions"].(map[string]any)
 			if _, asked := perms["actions"]; asked && f.noActions {
+				w.WriteHeader(http.StatusUnprocessableEntity)
+				return
+			}
+			if _, asked := perms["security_events"]; asked && f.denySecurity {
 				w.WriteHeader(http.StatusUnprocessableEntity)
 				return
 			}
