@@ -13,6 +13,14 @@ exec 2> >(tee "$log" >&2)
 echo "full output: $log" >&2
 base=${1:-origin/main}
 git rev-parse --verify -q "$base" >/dev/null || base=main
+# A long job can fall behind the base: merge it first so conflicts surface now.
+if git rev-parse --verify -q "$base" >/dev/null && ! git merge-base --is-ancestor "$base" HEAD; then
+	git merge --no-edit "$base" >&2 || {
+		git merge --abort
+		echo "Checks: merge=fail ($base conflicts: merge it, resolve, commit)"
+		exit 1
+	}
+fi
 files=$( { git diff --name-only "$base"...HEAD; git diff --name-only HEAD; } 2>/dev/null | sort -u)
 
 touched() { grep -q "^$1/" <<<"$files"; }
