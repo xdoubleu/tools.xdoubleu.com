@@ -93,6 +93,8 @@ export default function FactoryClient({ showSections = true }: { showSections?: 
   const [pickupError, setPickupError] = useState('')
   const [moveError, setMoveError] = useState('')
   const [showDone, setShowDone] = useState(false)
+  // Phones keep the selects behind one Filters button; from sm they sit inline.
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [dragOverStatus, setDragOverStatus] = useState<number | null>(null)
   // Phone sections: a state the user hasn't toggled is open only when it has tasks.
@@ -200,6 +202,10 @@ export default function FactoryClient({ showSections = true }: { showSections?: 
     (l) => isOther(l) && !labelFilter.some((f) => lower(f) === lower(l))
   )
 
+  const activeFilters =
+    labelFilter.filter((l) => !isOther(l)).length +
+    (repoFilter === '' ? 0 : 1) +
+    (waitFilter === WaitKind.UNSPECIFIED ? 0 : 1)
   const epicLabel = picked(isEpicLabel)
   const parent = epicLabel === '' ? undefined : epicParent(epicLabel, allTasks)
   const progress = epicLabel === '' ? undefined : epicProgress(epicLabel, allTasks)
@@ -256,7 +262,7 @@ export default function FactoryClient({ showSections = true }: { showSections?: 
         }
       />
       {showSections && <AppSections app="factory" />}
-      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
+      <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted sm:mb-4">
         <span className="flex items-center gap-2">
           Runner <Badge variant={runner.online ? 'success' : 'secondary'}>{runner.label}</Badge>
         </span>
@@ -307,99 +313,116 @@ export default function FactoryClient({ showSections = true }: { showSections?: 
           />
         }
       >
-        <Select
-          aria-label="Product"
-          value={picked(isProductLabel)}
-          onChange={(e) =>
-            applyFilter(repoFilter, withGroupLabel(labelFilter, isProductLabel, e.target.value))
-          }
-          className="w-full sm:w-auto"
+        <Button
+          variant="secondary"
+          aria-expanded={filtersOpen}
+          aria-controls="factory-filters"
+          className="sm:hidden"
+          onClick={() => setFiltersOpen(!filtersOpen)}
         >
-          <option value="">All products</option>
-          {PRODUCT_LABELS.map((p) => (
-            <option key={p} value={p}>
-              {p} ({countWith(isProductLabel, p)})
-            </option>
-          ))}
-        </Select>
-        <Select
-          aria-label="Type"
-          value={picked(isTypeLabel)}
-          onChange={(e) =>
-            applyFilter(repoFilter, withGroupLabel(labelFilter, isTypeLabel, e.target.value))
-          }
-          className="w-full sm:w-auto"
+          {activeFilters > 0 ? `Filters (${activeFilters})` : 'Filters'}
+        </Button>
+        <div
+          id="factory-filters"
+          className={cn(
+            'grid-cols-1 gap-2 min-[480px]:grid-cols-2 sm:contents',
+            filtersOpen ? 'order-last grid basis-full' : 'hidden'
+          )}
         >
-          <option value="">All types</option>
-          {TYPE_LABELS.map((t) => (
-            <option key={t} value={t}>
-              {t} ({countWith(isTypeLabel, t)})
-            </option>
-          ))}
-        </Select>
-        <Select
-          aria-label="Waiting on"
-          value={waitFilter}
-          onChange={(e) => applyWaitFilter(Number(e.target.value))}
-          className="w-full sm:w-auto"
-        >
-          <option value={WaitKind.UNSPECIFIED}>Any wait</option>
-          {WAIT_KINDS.map((k) => (
-            <option key={k.kind} value={k.kind}>
-              Waiting on {k.label.toLowerCase()}
-            </option>
-          ))}
-        </Select>
-        {repos.length > 1 && (
           <Select
-            aria-label="Repo"
-            value={repoFilter}
-            onChange={(e) => applyFilter(e.target.value, labelFilter)}
-            className="w-full sm:w-auto"
-          >
-            <option value="">All repos</option>
-            {repos.map((r) => (
-              <option key={r.id} value={r.id}>
-                {repoLabel(r)}
-              </option>
-            ))}
-          </Select>
-        )}
-        {epics.length > 0 && (
-          <Select
-            aria-label="Epic"
-            value={picked(isEpicLabel)}
+            aria-label="Product"
+            value={picked(isProductLabel)}
             onChange={(e) =>
-              applyFilter(repoFilter, withGroupLabel(labelFilter, isEpicLabel, e.target.value))
+              applyFilter(repoFilter, withGroupLabel(labelFilter, isProductLabel, e.target.value))
             }
             className="w-full sm:w-auto"
           >
-            <option value="">All epics</option>
-            {epics.map((l) => (
-              <option key={l} value={l}>
-                {epicName(l)} ({countWith(isEpicLabel, l)})
+            <option value="">All products</option>
+            {PRODUCT_LABELS.map((p) => (
+              <option key={p} value={p}>
+                {p} ({countWith(isProductLabel, p)})
               </option>
             ))}
           </Select>
-        )}
-        {addable.length > 0 && (
           <Select
-            aria-label="Add label filter"
-            value=""
+            aria-label="Type"
+            value={picked(isTypeLabel)}
             onChange={(e) =>
-              e.target.value !== '' &&
-              applyFilter(repoFilter, toggleLabel(labelFilter, e.target.value, true))
+              applyFilter(repoFilter, withGroupLabel(labelFilter, isTypeLabel, e.target.value))
             }
             className="w-full sm:w-auto"
           >
-            <option value="">Add label…</option>
-            {addable.map((l) => (
-              <option key={l} value={l}>
-                {l}
+            <option value="">All types</option>
+            {TYPE_LABELS.map((t) => (
+              <option key={t} value={t}>
+                {t} ({countWith(isTypeLabel, t)})
               </option>
             ))}
           </Select>
-        )}
+          <Select
+            aria-label="Waiting on"
+            value={waitFilter}
+            onChange={(e) => applyWaitFilter(Number(e.target.value))}
+            className="w-full sm:w-auto"
+          >
+            <option value={WaitKind.UNSPECIFIED}>Any wait</option>
+            {WAIT_KINDS.map((k) => (
+              <option key={k.kind} value={k.kind}>
+                Waiting on {k.label.toLowerCase()}
+              </option>
+            ))}
+          </Select>
+          {repos.length > 1 && (
+            <Select
+              aria-label="Repo"
+              value={repoFilter}
+              onChange={(e) => applyFilter(e.target.value, labelFilter)}
+              className="w-full sm:w-auto"
+            >
+              <option value="">All repos</option>
+              {repos.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {repoLabel(r)}
+                </option>
+              ))}
+            </Select>
+          )}
+          {epics.length > 0 && (
+            <Select
+              aria-label="Epic"
+              value={picked(isEpicLabel)}
+              onChange={(e) =>
+                applyFilter(repoFilter, withGroupLabel(labelFilter, isEpicLabel, e.target.value))
+              }
+              className="w-full sm:w-auto"
+            >
+              <option value="">All epics</option>
+              {epics.map((l) => (
+                <option key={l} value={l}>
+                  {epicName(l)} ({countWith(isEpicLabel, l)})
+                </option>
+              ))}
+            </Select>
+          )}
+          {addable.length > 0 && (
+            <Select
+              aria-label="Add label filter"
+              value=""
+              onChange={(e) =>
+                e.target.value !== '' &&
+                applyFilter(repoFilter, toggleLabel(labelFilter, e.target.value, true))
+              }
+              className="w-full sm:w-auto"
+            >
+              <option value="">Add label…</option>
+              {addable.map((l) => (
+                <option key={l} value={l}>
+                  {l}
+                </option>
+              ))}
+            </Select>
+          )}
+        </div>
         <TogglePill
           active={showDone}
           label={`Done ${allTasks.filter((t) => t.status === TaskStatus.DONE).length}`}
