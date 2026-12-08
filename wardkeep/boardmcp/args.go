@@ -31,7 +31,7 @@ type createTaskArgs struct {
 	Body     string   `json:"body,omitempty"     jsonschema:"what to do, in markdown"`
 	Priority string   `json:"priority,omitempty" jsonschema:"p0, p1 or p2; default p2"`
 	Labels   []string `json:"labels,omitempty"   jsonschema:"labels, at most 10"`
-	Status   string   `json:"status,omitempty"   jsonschema:"start column: backlog or ready; default from the labels"`
+	Status   string   `json:"status,omitempty"   jsonschema:"start column: backlog or ready; default: an agent's bug, factory-retro or routine-found task starts in ready, anyone else's in backlog"`
 	// Slice and DependsOn are for a job splitting its own task.
 	Slice     bool     `json:"slice,omitempty"      jsonschema:"a job only: file this as a slice of the job's own task; it inherits the task's labels (epic, product, feature) and bug or factory-sandbox are never added"`
 	DependsOn []string `json:"depends_on,omitempty" jsonschema:"slice only: task ids it waits on; written as a Depends on line, and a Ready slice needs them unless it is the first"`
