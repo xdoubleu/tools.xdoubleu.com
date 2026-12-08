@@ -73,15 +73,16 @@ describe('SeriesBooksClient', () => {
       'href',
       '/books/ub-1'
     )
-    expect(screen.getByText('#1').tagName).toBe('P')
-    expect(screen.getByText('#2').tagName).toBe('P')
+    expect(screen.getByText('#1').tagName).toBe('SPAN')
+    expect(screen.getByText('#2').tagName).toBe('SPAN')
     expect(screen.getByText('Read')).toHaveClass('text-success')
     expect(screen.getByText('Want to read')).toHaveClass('text-subtle')
     expect(screen.getByTestId('series-missing')).toHaveTextContent('The Light Fantastic')
     expect(screen.getByText('Terry Pratchett, Co Author')).toBeInTheDocument()
     expect(screen.queryByText('Failed to add. Try again.')).toBeNull()
     const unordered = screen.getByRole('link', { name: 'Unordered' })
-    expect(unordered.querySelectorAll('p')).toHaveLength(0)
+    // Only the title paragraph: no position line.
+    expect(unordered.querySelectorAll('p')).toHaveLength(1)
   })
 
   it('adds a missing volume to the to-read shelf with its series', async () => {
@@ -128,7 +129,8 @@ describe('SeriesBooksClient', () => {
       data: series({ entries: [{ external: { provider: 'hardcover', title: 'Bare' } }] })
     })
     render(<SeriesBooksClient name="Discworld" />)
-    expect(screen.getByTestId('series-missing').querySelectorAll('p')).toHaveLength(0)
+    // Only the title paragraph remains.
+    expect(screen.getByTestId('series-missing').querySelectorAll('p')).toHaveLength(1)
   })
 
   it('says when Hardcover was unavailable', () => {
