@@ -88,6 +88,8 @@ function MissingEntry({
   return (
     <div className="h-full" data-testid="series-missing">
       <ItemCard
+        // Without a provider id there is no external page to open.
+        href={ext.providerId ? `/books/external/${ext.provider}/${ext.providerId}` : undefined}
         title={ext.title}
         artwork={
           <Artwork src={ext.coverUrl} title={ext.title} alt={ext.title} initials={2} size="md" />
@@ -102,16 +104,14 @@ function MissingEntry({
             </>
           ) : undefined
         }
-        status={
-          <>
-            <Badge variant="warn">Not in library</Badge>
-            {error && <FieldError className="mt-1">Failed to add. Try again.</FieldError>}
-          </>
-        }
+        status={<Badge variant="warn">Not in library</Badge>}
         actions={
-          <Button size="sm" variant="secondary" disabled={adding} onClick={handleAdd}>
-            {adding ? 'Adding…' : `Add to ${statusLabel('to-read')}`}
-          </Button>
+          <>
+            <Button size="sm" variant="secondary" disabled={adding} onClick={handleAdd}>
+              {adding ? 'Adding…' : `Add to ${statusLabel('to-read')}`}
+            </Button>
+            {error && <FieldError>Failed to add. Try again.</FieldError>}
+          </>
         }
       />
     </div>
