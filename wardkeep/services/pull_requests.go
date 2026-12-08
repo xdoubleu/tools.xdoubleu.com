@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -17,6 +18,10 @@ import (
 // pollBatch is how many open pull requests one poll reads, the longest unread
 // first: a batch that is too big for GitHub's rate limit would starve the rest.
 const pollBatch = 50
+
+// pollConcurrency bounds the pull requests read from GitHub at once: the poll
+// is a wait on round trips, so reading serially grows with the open count.
+const pollConcurrency = 5
 
 // PollPullRequests reads where each open pull request of a job stands, keeps it
 // on the job for the board, and moves the task when the pull request ends: a
@@ -31,15 +36,7 @@ func (s *JobService) PollPullRequests(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	var failures []error
-	for i := range jobs {
-		if err = s.pollPullRequest(ctx, &jobs[i]); err != nil {
-			failures = append(failures, fmt.Errorf("job %s: %w", jobs[i].ID, err))
-			// Take its turn at the back: a few that always fail must not starve the
-			// healthy ones of every batch.
-			_ = s.jobs.MarkPullRequestPolled(ctx, jobs[i].ID)
-		}
-	}
+	failures := s.pollJobs(ctx, jobs)
 	moved, err := s.mergedLinked(ctx)
 	if err != nil {
 		failures = append(failures, err)
@@ -51,6 +48,36 @@ func (s *JobService) PollPullRequests(ctx context.Context) (int, error) {
 		failures = append(failures, err)
 	}
 	return len(jobs) + moved, errors.Join(failures...)
+}
+
+// pollJobs polls each job with bounded concurrency and returns the failures in
+// job order.
+func (s *JobService) pollJobs(ctx context.Context, jobs []models.Job) []error {
+	errs := make([]error, len(jobs))
+	sem := make(chan struct{}, pollConcurrency)
+	var wg sync.WaitGroup
+	for i := range jobs {
+		sem <- struct{}{}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			defer func() { <-sem }()
+			if err := s.pollPullRequest(ctx, &jobs[i]); err != nil {
+				errs[i] = fmt.Errorf("job %s: %w", jobs[i].ID, err)
+				// Take its turn at the back: a few that always fail must not starve the
+				// healthy ones of every batch.
+				_ = s.jobs.MarkPullRequestPolled(ctx, jobs[i].ID)
+			}
+		}()
+	}
+	wg.Wait()
+	var failures []error
+	for _, err := range errs {
+		if err != nil {
+			failures = append(failures, err)
+		}
+	}
+	return failures
 }
 
 // taskLine is the `Task: <title> (<id>)` line a pull request body links its task
