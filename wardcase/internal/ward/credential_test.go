@@ -3,6 +3,7 @@ package ward_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -194,4 +195,21 @@ func TestTheHostProviderSaysWhenGHIsNotFoundNotThatItHasNoSession(t *testing.T) 
 
 	require.ErrorIs(t, err, ward.ErrCLINotFound)
 	assert.NotErrorIs(t, err, ward.ErrNotSignedIn)
+}
+
+func TestAMissingGHIsNamedWithThePathSearchedNotAsNoSession(t *testing.T) {
+	p := &stubProvider{
+		token: "", rejected: 0,
+		err: fmt.Errorf("gh %w (searched /usr/bin:/bin)", ward.ErrCLINotFound),
+	}
+	fx := credFixture(t, p, false)
+
+	cfg, _ := proxyConfig(t, fx, false)
+
+	assert.Empty(t, cfg.Credentials)
+	assert.Contains(t, fx.notes.String(), "searched /usr/bin:/bin")
+	assert.NotContains(t, fx.notes.String(), "not signed in")
+	_, missing := ward.CredentialRoutes(context.Background(), fx.r.Config.Credential,
+		p, false)
+	assert.Equal(t, []string{"gh"}, missing)
 }

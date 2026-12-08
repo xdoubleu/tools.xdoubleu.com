@@ -36,3 +36,16 @@ func TestLookInNamesThePathSearchedWhenTheCLIIsMissing(t *testing.T) {
 	require.ErrorIs(t, err, ErrCLINotFound)
 	assert.Contains(t, err.Error(), "/nonexistent:/also/not")
 }
+
+func TestExecRunReportsAMissingCLIAsNotFound(t *testing.T) {
+	_, err := execRun(t.Context(), "wardcase-no-such-cli-xyz")
+
+	require.ErrorIs(t, err, ErrCLINotFound)
+}
+
+func TestExecRunRunsACLIFoundOnTheHostPath(t *testing.T) {
+	out, err := execRun(t.Context(), "sh", "-c", "printf hi")
+
+	require.NoError(t, err)
+	assert.Equal(t, "hi", out)
+}

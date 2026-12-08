@@ -18,21 +18,16 @@ var ErrCLINotFound = errors.New("not found on the host PATH")
 
 const loginShellTimeout = 5 * time.Second
 
+// loginShellPath reads PATH the way the user's login shell has it, once per
+// process; a var for tests.
+//
 //nolint:gochecknoglobals // computed once per process
-var (
-	hostPathOnce sync.Once
-	hostPath     string
-	// loginShellPath reads PATH the way the user's login shell has it; a var for tests.
-	loginShellPath = readLoginShellPath
-)
+var loginShellPath = sync.OnceValue(readLoginShellPath)
 
 // HostPath is the PATH for finding host CLIs: the process's own, the user's login
-// shell's, then the usual install directories that exist. Computed once.
+// shell's (read once), then the usual install directories that exist.
 func HostPath() string {
-	hostPathOnce.Do(func() {
-		hostPath = buildHostPath(os.Getenv("PATH"), os.Getenv("USER"))
-	})
-	return hostPath
+	return buildHostPath(os.Getenv("PATH"), os.Getenv("USER"))
 }
 
 func buildHostPath(current, user string) string {
