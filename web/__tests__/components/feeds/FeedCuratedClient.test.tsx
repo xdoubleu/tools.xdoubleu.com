@@ -6,15 +6,22 @@ const record = vi.fn()
 const track = vi.hoisted(() => vi.fn())
 
 const entry = (id: string) => ({
-  item: { id, title: `T${id}`, categories: [] },
+  item: { id, title: `T${id}`, categories: [], publishedAt: '', bookmarked: false, expiresAt: '' },
   source: 'Src',
   summary: 'Sum',
   why: 'Because'
 })
 let items = [entry('1'), entry('2')]
+let hasMore = false
 
+const fetchPage = vi.fn()
+vi.mock('@/hooks/useFeeds', () => ({
+  usePrefetchFeedBodies: vi.fn(),
+  useUpdateItem: () => vi.fn()
+}))
 vi.mock('@/hooks/useCuratedFeed', () => ({
-  useCuratedFeed: () => ({ data: { items }, error: undefined, isLoading: false }),
+  useCuratedFeed: () => ({ data: { items, hasMore }, error: undefined, isLoading: false }),
+  useFetchCuratedPage: () => fetchPage,
   useRecordItemSignal: () => record
 }))
 vi.mock('@/lib/analytics', () => ({ track }))
@@ -29,6 +36,8 @@ vi.mock('@/components/feeds/ArticleReaderDialog', () => ({
 beforeEach(() => {
   record.mockReset()
   items = [entry('1'), entry('2')]
+  hasMore = false
+  fetchPage.mockReset()
 })
 
 describe('FeedCuratedClient', () => {
@@ -122,5 +131,21 @@ describe('FeedCuratedClient', () => {
     items = []
     render(<FeedCuratedClient />)
     expect(screen.getByText('Nothing to read right now.')).toBeTruthy()
+  })
+
+  it('loads the next page with the number already shown', async () => {
+    hasMore = true
+    fetchPage.mockResolvedValue({ items: [entry('3')], hasMore: false })
+    render(<FeedCuratedClient />)
+    fireEvent.click(screen.getByRole('button', { name: /load more/i }))
+    expect(await screen.findByText('T3')).toBeTruthy()
+    expect(fetchPage).toHaveBeenCalledWith(2)
+  })
+
+  it('shows the date and an expiry hint', () => {
+    const soon = new Date(Date.now() + 1800_000).toISOString()
+    items = [{ ...entry('1'), item: { ...entry('1').item, expiresAt: soon } }]
+    render(<FeedCuratedClient />)
+    expect(screen.getByText('Expires within the hour')).toBeTruthy()
   })
 })

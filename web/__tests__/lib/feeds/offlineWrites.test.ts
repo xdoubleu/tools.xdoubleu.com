@@ -5,6 +5,8 @@ import {
   GetDropSuggestionsResponseSchema,
   GetFeedItemResponseSchema,
   GetFilterRuleSuggestionsResponseSchema,
+  ItemSignalKind,
+  ListCuratedFeedResponseSchema,
   ListFeedItemsResponseSchema,
   ListFeedsResponseSchema,
   ListFilterRulesResponseSchema
@@ -15,6 +17,7 @@ import {
   dismissDropSuggestionWrite,
   dismissSuggestionWrite,
   feedWrites,
+  recordItemSignalWrite,
   restoreFeedItemWrite,
   updateItemWrite
 } from '@/lib/feeds/offlineWrites'
@@ -242,5 +245,36 @@ describe('feed offline writes', () => {
       expect(write.revalidate).toBe('/feeds')
       expect(write.revalidateOnSuccess).toBe(write !== updateItemWrite)
     }
+  })
+
+  describe('curated stream', () => {
+    const curated = () =>
+      create(ListCuratedFeedResponseSchema, {
+        items: [{ item: { id: 'c1' } }, { item: { id: 'c2' } }]
+      })
+    const ids = (data: unknown) =>
+      isMessage(data, ListCuratedFeedResponseSchema) ? data.items.map((e) => e.item?.id) : []
+
+    it('patches a bookmark onto the curated card', () => {
+      const out = run(updateItemWrite, { itemId: 'c1', bookmarked: true }, swrKeys.feedCurated, curated(), NOW)
+      expect(isMessage(out, ListCuratedFeedResponseSchema) && out.items[0].item?.bookmarked).toBe(true)
+    })
+
+    it('drops a dismissed card, but keeps one that was only opened', () => {
+      const dismissed = run(
+        recordItemSignalWrite,
+        { itemId: 'c1', kind: ItemSignalKind.DISMISSED },
+        swrKeys.feedCurated,
+        curated()
+      )
+      expect(ids(dismissed)).toEqual(['c2'])
+      const opened = run(
+        recordItemSignalWrite,
+        { itemId: 'c1', kind: ItemSignalKind.OPENED },
+        swrKeys.feedCurated,
+        curated()
+      )
+      expect(ids(opened)).toEqual(['c1', 'c2'])
+    })
   })
 })

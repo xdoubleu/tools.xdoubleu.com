@@ -9,8 +9,9 @@ import { loadEntry, saveEntry } from '@/lib/offline/store'
 
 const listFeedItems = vi.fn()
 const getFeedItem = vi.fn()
+const listCuratedFeed = vi.fn()
 // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- only the two RPCs the prefetch calls
-const client = { listFeedItems, getFeedItem } as unknown as Client<typeof FeedService>
+const client = { listFeedItems, getFeedItem, listCuratedFeed } as unknown as Client<typeof FeedService>
 
 // A fresh module per test: the prefetch runs once per page load.
 async function load(): Promise<typeof import('@/lib/feeds/prefetch')> {
@@ -35,6 +36,9 @@ beforeEach(() => {
   vi.mocked(loadEntry).mockImplementation(async (key) =>
     key === '/feeds/item/saved' ? { key, data: {}, savedAt: 1 } : undefined
   )
+  listCuratedFeed.mockResolvedValue({
+    items: [{ item: { id: 'curated', hasContent: true } }, { item: { id: 'new', hasContent: true } }]
+  })
   getFeedItem.mockImplementation(async ({ itemId }: { itemId: string }) => ({
     item: { id: itemId }
   }))
@@ -48,8 +52,10 @@ describe('prefetchFeedBodies', () => {
 
     expect(listFeedItems).toHaveBeenCalledTimes(1)
     expect(listFeedItems).toHaveBeenCalledWith({ limit: 100, unreadOnly: true })
-    expect(getFeedItem).toHaveBeenCalledTimes(1)
+    expect(listCuratedFeed).toHaveBeenCalledWith({ limit: 100 })
+    expect(getFeedItem).toHaveBeenCalledTimes(2)
     expect(getFeedItem).toHaveBeenCalledWith({ itemId: 'new' })
+    expect(getFeedItem).toHaveBeenCalledWith({ itemId: 'curated' })
     expect(saveEntry).toHaveBeenCalledWith('/feeds/item/new', { item: { id: 'new' } })
   })
 

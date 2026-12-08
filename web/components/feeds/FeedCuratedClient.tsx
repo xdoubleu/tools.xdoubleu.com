@@ -10,7 +10,7 @@ import FeedBookmarkButton from '@/components/feeds/FeedBookmarkButton'
 import { track } from '@/lib/analytics'
 import { useCuratedFeed, useFetchCuratedPage, useRecordItemSignal } from '@/hooks/useCuratedFeed'
 import { usePrefetchFeedBodies } from '@/hooks/useFeeds'
-import usePaginatedList from '@/hooks/usePaginatedList'
+import { usePaginatedList } from '@/hooks/usePaginatedList'
 import { formatDate } from '@/lib/dates'
 import { expiresLabel } from '@/lib/feeds/expiry'
 import type { CuratedItem } from '@/lib/gen/feeds/v1/feeds_pb'
@@ -50,7 +50,7 @@ function CuratedCard({ entry, onOpen, onDismiss, onRead }: CuratedCardProps) {
         </div>
         {entry.summary && <p className="line-clamp-2 text-sm text-fg">{entry.summary}</p>}
         {entry.why && <p className="text-xs text-subtle">{entry.why}</p>}
-        {expiry && <p className="text-xs text-warning">{expiry}</p>}
+        {expiry && <p className="text-xs font-medium text-danger">{expiry}</p>}
         <div className="hidden justify-end gap-2 lg:flex">
           <Button type="button" variant="ghost" size="sm" onClick={() => onDismiss(entry)}>
             Dismiss
