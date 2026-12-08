@@ -30,15 +30,22 @@ func HostPath() string {
 	return buildHostPath(os.Getenv("PATH"), os.Getenv("USER"))
 }
 
-func buildHostPath(current, user string) string {
-	home, _ := os.UserHomeDir()
-	known := []string{
+// knownBinDirs are where host CLIs are usually installed; a var for tests.
+//
+//nolint:gochecknoglobals // swapped by tests
+var knownBinDirs = func(user, home string) []string {
+	return []string{
 		"/etc/profiles/per-user/" + user + "/bin",
 		filepath.Join(home, ".nix-profile", "bin"),
 		"/run/current-system/sw/bin",
 		"/opt/homebrew/bin",
 		"/usr/local/bin",
 	}
+}
+
+func buildHostPath(current, user string) string {
+	home, _ := os.UserHomeDir()
+	known := knownBinDirs(user, home)
 	var dirs []string
 	seen := map[string]bool{}
 	add := func(d string) {
@@ -62,7 +69,7 @@ func buildHostPath(current, user string) string {
 }
 
 func isDir(d string) bool {
-	st, err := os.Stat(d) //nolint:gosec // fixed dirs
+	st, err := os.Stat(d)
 	return err == nil && st.IsDir()
 }
 

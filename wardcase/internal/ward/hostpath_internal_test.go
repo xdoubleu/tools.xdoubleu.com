@@ -49,3 +49,15 @@ func TestExecRunRunsACLIFoundOnTheHostPath(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "hi", out)
 }
+
+func TestHostGHWithoutGHFails(t *testing.T) {
+	origShell, origDirs := loginShellPath, knownBinDirs
+	t.Cleanup(func() { loginShellPath, knownBinDirs = origShell, origDirs })
+	loginShellPath = func() string { return "" }
+	knownBinDirs = func(string, string) []string { return nil }
+	t.Setenv("PATH", t.TempDir())
+
+	_, err := HostGH(t.Context(), t.TempDir(), "pr")
+
+	require.ErrorIs(t, err, ErrCLINotFound)
+}
