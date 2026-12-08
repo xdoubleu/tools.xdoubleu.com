@@ -188,12 +188,11 @@ export function volumeCount(book: Pick<Book, 'seriesPosition' | 'seriesPositionE
 
 /** "3 of 7 read · 4 in your library · 3 missing". */
 export function seriesDescription(series: GetSeriesResponse): string {
-  const owned = series.entries.reduce(
-    (n, e) => n + (e.userBook?.book ? volumeCount(e.userBook.book) : 0),
-    0
-  )
+  const volumes = (e: GetSeriesResponse['entries'][number]) =>
+    e.userBook?.book ? volumeCount(e.userBook.book) : 1
+  const owned = series.entries.reduce((n, e) => n + (e.userBook ? volumes(e) : 0), 0)
   const read = series.entries.reduce(
-    (n, e) => n + (e.userBook?.status === 'read' && e.userBook.book ? volumeCount(e.userBook.book) : 0),
+    (n, e) => n + (e.userBook?.status === 'read' ? volumes(e) : 0),
     0
   )
   const missing = series.entries.filter((e) => !e.userBook && !e.coveredBy).length

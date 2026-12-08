@@ -144,7 +144,8 @@ func summarizeSeries(view *SeriesView, dropped bool) SeriesSummary {
 }
 
 func nextVolume(e SeriesEntry) *NextVolume {
-	next := &NextVolume{Position: e.Position, Title: "", Owned: e.UserBook != nil || e.CoveredBy != nil}
+	owned := e.UserBook != nil || e.CoveredBy != nil
+	next := &NextVolume{Position: e.Position, Title: "", Owned: owned}
 	switch {
 	case e.UserBook != nil && e.UserBook.Book != nil:
 		next.Title = e.UserBook.Book.Title

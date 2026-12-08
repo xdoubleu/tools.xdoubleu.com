@@ -174,7 +174,7 @@ describe('BookEditDialog', () => {
     )
   })
 
-  it('sets and clears the covered range', async () => {
+  it('saves the covered range', async () => {
     mockUpdateBook.mockResolvedValue({})
     mockMutate.mockResolvedValue(undefined)
     renderDialog({
@@ -184,16 +184,24 @@ describe('BookEditDialog', () => {
 
     fireEvent.click(screen.getByTestId('edit-book-save-btn'))
     await waitFor(() =>
-      expect(mockUpdateBook).toHaveBeenLastCalledWith(
+      expect(mockUpdateBook).toHaveBeenCalledWith(
         'book-1',
         expect.objectContaining({ seriesPosition: 1, seriesPositionEnd: 5 })
       )
     )
+  })
+
+  it('clears the covered range', async () => {
+    mockUpdateBook.mockResolvedValue({})
+    mockMutate.mockResolvedValue(undefined)
+    renderDialog({
+      book: makeBook({ seriesName: 'Guide', seriesPosition: 1, seriesPositionEnd: 5 })
+    })
 
     fireEvent.change(screen.getByLabelText('Through'), { target: { value: '' } })
     fireEvent.click(screen.getByTestId('edit-book-save-btn'))
     await waitFor(() =>
-      expect(mockUpdateBook).toHaveBeenLastCalledWith(
+      expect(mockUpdateBook).toHaveBeenCalledWith(
         'book-1',
         expect.objectContaining({ seriesPositionEnd: undefined })
       )

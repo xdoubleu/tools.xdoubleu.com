@@ -50,7 +50,7 @@ func TestProtoBookToModel_PositionEnd(t *testing.T) {
 		{"infinite end", f(1), f(math.Inf(1)), nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := protomap.ProtoBookToModel(&booksv1.Book{ //nolint:exhaustruct // partial
+			got := protomap.ProtoBookToModel(&booksv1.Book{
 				Title: "T", SeriesName: "S",
 				SeriesPosition: tc.pos, SeriesPositionEnd: tc.end,
 			})

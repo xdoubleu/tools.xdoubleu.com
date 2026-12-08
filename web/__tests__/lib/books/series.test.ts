@@ -91,9 +91,7 @@ describe('series helpers', () => {
       book: { id: 'o', title: 'o', seriesName: 'Saga', seriesPosition: 1, seriesPositionEnd: 5 }
     }
     const library = create(LibraryResponseSchema, { finished: [omnibus] })
-    expect(buildSeriesSummaries(library)).toEqual([
-      { name: 'Saga', owned: 5, read: 5, total: 5 }
-    ])
+    expect(buildSeriesSummaries(library)).toEqual([{ name: 'Saga', owned: 5, read: 5, total: 5 }])
   })
 
   it('counts omnibus volumes as read on a series page', () => {
