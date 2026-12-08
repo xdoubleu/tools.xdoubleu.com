@@ -86,23 +86,46 @@ function MissingEntry({
     }
   }
 
-  return (
-    <Card className="flex flex-col gap-3 sm:flex-row sm:items-start" data-testid="series-missing">
-      <div className="flex min-w-0 flex-1 items-start gap-3">
-        <Artwork src={ext.coverUrl} title={ext.title} alt={ext.title} initials={2} size="md" />
-        <div className="min-w-0 flex-1">
-          {position && <p className="text-xs text-muted">{position}</p>}
-          <h3 className="text-sm font-semibold leading-snug">{ext.title}</h3>
-          {ext.authors.length > 0 && <p className="text-xs text-muted">{ext.authors.join(', ')}</p>}
-          <Badge variant="warn" className="mt-1">
-            Not in library
-          </Badge>
-          {error && <FieldError className="mt-1">Failed to add. Try again.</FieldError>}
-        </div>
+  const content = (
+    <>
+      <Artwork src={ext.coverUrl} title={ext.title} alt={ext.title} initials={2} size="md" />
+      <div className="min-w-0 flex-1">
+        {position && <p className="text-xs text-muted">{position}</p>}
+        <h3 className="text-sm font-semibold leading-snug">{ext.title}</h3>
+        {ext.authors.length > 0 && <p className="text-xs text-muted">{ext.authors.join(', ')}</p>}
+        <Badge variant="warn" className="mt-1">
+          Not in library
+        </Badge>
       </div>
+    </>
+  )
+  const actions = (
+    <>
       <Button size="sm" variant="secondary" disabled={adding} onClick={handleAdd}>
         {adding ? 'Adding…' : `Add to ${statusLabel('to-read')}`}
       </Button>
-    </Card>
+      {error && <FieldError>Failed to add. Try again.</FieldError>}
+    </>
+  )
+
+  // Without a provider id there is no external page to open.
+  if (!ext.providerId) {
+    return (
+      <Card className="flex flex-col gap-3" data-testid="series-missing">
+        <div className="flex items-start gap-3">{content}</div>
+        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+      </Card>
+    )
+  }
+  return (
+    <LinkCard
+      href={`/books/external/${ext.provider}/${ext.providerId}`}
+      linkClassName="flex items-start gap-3"
+      actions={actions}
+    >
+      <div data-testid="series-missing" className="contents">
+        {content}
+      </div>
+    </LinkCard>
   )
 }
