@@ -48,7 +48,7 @@ func itemSignal(item models.EngagedItem) (consumption.Signal, string) {
 	switch {
 	case item.Bookmarked:
 		return consumption.StrongPositive, "bookmarked"
-	case item.ReadAt == nil:
+	case item.Dismissed || item.ReadAt == nil:
 		return consumption.Negative, "dismissed"
 	case item.ReadProgressPct >= readInFullPct:
 		return consumption.Positive, "read in full"

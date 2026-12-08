@@ -369,7 +369,7 @@ func (s *FeedService) UpdateItem(
 		clamped := clampPct(*readProgressPct)
 		readProgressPct = &clamped
 	}
-	return s.items.Update(
+	item, err := s.items.Update(
 		ctx,
 		userID,
 		itemID,
@@ -378,6 +378,15 @@ func (s *FeedService) UpdateItem(
 		bookmarked,
 		readProgressPct,
 	)
+	if err != nil {
+		return nil, err
+	}
+	if read != nil && *read {
+		if err = s.items.RecordSignal(ctx, userID, itemID, models.SignalRead); err != nil {
+			return nil, err
+		}
+	}
+	return item, nil
 }
 
 // maxPct is the upper clamp bound for a 0-100 percentage value.
