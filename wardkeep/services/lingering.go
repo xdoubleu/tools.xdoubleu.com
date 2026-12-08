@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -48,6 +49,9 @@ func (s *JobService) syncLingering(
 		err := s.lingering.Replace(ctx, id, ps)
 		if err == nil {
 			err = s.fixLingering(ctx, listed[id], ps)
+		}
+		if err == nil {
+			err = s.closeSettledLingering(ctx, id, openURLs(open, id), ps)
 		}
 		if err != nil {
 			failures = append(failures, err)
@@ -109,4 +113,93 @@ func (s *JobService) tryMerge(
 		return false, refused.Message, nil
 	}
 	return false, "", err
+}
+
+// closeSettledLingering moves each open give-up task of a repo to Done once its
+// pull request is merged, closed or no longer lingering. A task a job is working
+// on is left to it.
+func (s *JobService) closeSettledLingering(
+	ctx context.Context,
+	repoID uuid.UUID,
+	open map[string]bool,
+	ps []models.LingeringPullRequest,
+) error {
+	tasks, err := s.tasks.Find(ctx, models.TaskFilter{
+		Query: "(lingering:", Status: "", RepoID: &repoID,
+		Label: routineFoundLabel, Signal: "",
+	})
+	if err != nil {
+		return err
+	}
+	var failures []error
+	for i := range tasks {
+		if tasks[i].Status == models.StatusDone ||
+			tasks[i].Status == models.StatusInProgress {
+			continue
+		}
+		// Find leaves bodies out; the key is at the end of one.
+		t, getErr := s.tasks.Get(ctx, tasks[i].ID)
+		if getErr != nil {
+			failures = append(failures, getErr)
+			continue
+		}
+		url, ok := lingeringTaskURL(t.Body)
+		if !ok || !lingeringSettled(url, open, ps) {
+			continue
+		}
+		if err = s.finishTask(ctx, t.ID, systemAuthor,
+			"The pull request "+url+" no longer lingers: it was merged, closed "+
+				"or fixed.", models.StatusDone); err != nil {
+			failures = append(failures, err)
+		}
+	}
+	return errors.Join(failures...)
+}
+
+// lingeringTaskURL is the pull request a give-up task's key names: the body ends
+// with "(lingering:<url>@<head>)".
+func lingeringTaskURL(body string) (string, bool) {
+	const prefix = "(lingering:"
+	i := strings.LastIndex(body, prefix)
+	if i < 0 {
+		return "", false
+	}
+	key, _, ok := strings.Cut(body[i+len(prefix):], ")")
+	if !ok {
+		return "", false
+	}
+	at := strings.LastIndex(key, "@")
+	if at <= 0 {
+		return "", false
+	}
+	return key[:at], true
+}
+
+// lingeringSettled is whether a pull request no longer needs its give-up task:
+// it isn't open, or it is armed and neither conflicts nor fails ci-pass.
+func lingeringSettled(
+	url string,
+	open map[string]bool,
+	ps []models.LingeringPullRequest,
+) bool {
+	if !open[url] {
+		return true
+	}
+	for _, p := range ps {
+		if p.URL == url {
+			return !p.Lingering
+		}
+	}
+	return false
+}
+
+// openURLs is the set of a repo's open pull requests.
+func openURLs(open []openPull, repoID uuid.UUID) map[string]bool {
+	urls := map[string]bool{}
+	for _, o := range open {
+		if o.repo.ID == repoID {
+			urls[o.pull.URL] = true
+		}
+	}
+	return urls
 }

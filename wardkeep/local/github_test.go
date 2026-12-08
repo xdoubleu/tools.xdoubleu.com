@@ -270,3 +270,39 @@ func TestTheMonitoringReaderExistsOnlyWithAnApp(t *testing.T) {
 
 	assert.NotNil(t, gh.Reader())
 }
+
+func TestPollingClosesTheGiveUpTaskOfAPullRequestNoLongerOpen(t *testing.T) {
+	srv := fakeGitHub(t, `[]`)
+	svc := newSvc(t)
+	actor := models.Actor{Kind: models.ActorHuman, ID: "local", Browser: true, Admin: true}
+	repo, err := svc.Repos.Create(t.Context(), actor, services.RepoInput{
+		Owner: "acme", Name: "widgets", DefaultBranch: "main", TimeLimitMinutes: 30,
+	})
+	require.NoError(t, err)
+	newTask := func(title, body string) string {
+		task, createErr := svc.Board.CreateTask(t.Context(), actor, repo.ID,
+			services.TaskInput{
+				Title: title, Body: body, Labels: []string{"routine-found"},
+				Status: models.StatusBacklog,
+			})
+		require.NoError(t, createErr)
+		return task.ID.String()
+	}
+	gone := newTask("Pull request 9 still fails ci-pass",
+		"Fix it by hand.\n\n(lingering:https://github.com/acme/widgets/pull/9@abc)")
+	other := newTask("Unrelated", "Not a give-up task.")
+
+	gh, err := local.NewGitHubSettings(svc, memSecrets{}, githubapp.WithBaseURL(srv.URL))
+	require.NoError(t, err)
+	require.NoError(t, gh.Save("42", testKey(t), ""))
+	_, err = svc.Jobs.PollPullRequests(t.Context())
+	require.NoError(t, err)
+
+	status := func(id string) models.Status {
+		got, getErr := svc.Board.GetTask(t.Context(), actor, id)
+		require.NoError(t, getErr)
+		return got.Task.Status
+	}
+	assert.Equal(t, models.StatusDone, status(gone))
+	assert.Equal(t, models.StatusBacklog, status(other))
+}
