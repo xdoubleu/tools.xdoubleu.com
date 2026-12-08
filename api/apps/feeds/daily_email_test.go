@@ -87,14 +87,20 @@ func seedDailyUser(t *testing.T, n int) (string, string) {
 		INSERT INTO feeds.feeds (user_id, url, title, source_type)
 		VALUES ($1, $2, 'Daily feed', 'rss') RETURNING id
 	`, uid, uniqueBlogBase()+"/feed.xml").Scan(&feedID))
-	// A loved feed (read, bookmarked history) makes fresh items strong.
+	// A loved feed (opened history) makes fresh items strong.
 	_, err = testDB.Exec(ctx, `
 		INSERT INTO feeds.items (feed_id, guid, title, source_url, published_at,
-		                         read_at, bookmarked)
+		                         read_at)
 		SELECT $1, 'hist-' || g, 'hist', 'https://example.com/h',
-		       now() - interval '5 days', now() - interval '4 days', true
+		       now() - interval '5 days', now() - interval '4 days'
 		FROM generate_series(1, 20) g
 	`, feedID)
+	require.NoError(t, err)
+	_, err = testDB.Exec(ctx, `
+		INSERT INTO feeds.item_signals (user_id, item_id, feed_id, topic, kind)
+		SELECT $2, i.id, i.feed_id, '', 'opened'
+		FROM feeds.items i WHERE i.feed_id = $1
+	`, feedID, uid)
 	require.NoError(t, err)
 	for i := range n {
 		title := fmt.Sprintf("Item%d", i)

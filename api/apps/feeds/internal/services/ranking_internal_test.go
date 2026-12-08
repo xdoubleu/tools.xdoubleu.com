@@ -95,21 +95,21 @@ func TestRankItemsReturnsTopNBestFirst(t *testing.T) {
 	assert.Equal(t, mid, top[1].ID)
 }
 
-func TestStrongItemsKeepsUnreadAboveThreshold(t *testing.T) {
-	now := time.Now()
-	loved := uuid.New()
-	feeds := map[string]models.ReadStat{
-		loved.String(): {Items: 20, Read: 20, Bookmarked: 10},
+func TestStrongCuratedKeepsOrderAboveThreshold(t *testing.T) {
+	mk := func(score float64) models.CuratedItem {
+		//nolint:exhaustruct // only the ranked fields matter
+		return models.CuratedItem{
+			CuratedCandidate: models.CuratedCandidate{
+				Item: models.Item{ID: uuid.New()},
+			},
+			Score: score,
+		}
 	}
-	fresh := rankItem(loved, time.Hour, now)
-	stale := rankItem(loved, 400*time.Hour, now)
-	read := rankItem(loved, time.Hour, now)
-	readAt := now
-	read.ReadAt = &readAt
-	unknown := rankItem(uuid.New(), time.Hour, now)
+	a, b, weak, c := mk(0.9), mk(0.6), mk(0.3), mk(0.5)
 
-	got := strongItems([]models.Item{stale, read, unknown, fresh}, feeds, nil, now, 5)
+	got := strongCurated([]models.CuratedItem{a, b, weak, c}, 2)
 
-	assert.Len(t, got, 1)
-	assert.Equal(t, fresh.ID, got[0].ID)
+	assert.Equal(t, []uuid.UUID{a.Item.ID, b.Item.ID}, []uuid.UUID{got[0].ID, got[1].ID})
+	assert.Len(t, got, 2)
+	assert.Len(t, strongCurated([]models.CuratedItem{weak, c}, 5), 1)
 }

@@ -376,3 +376,28 @@ func TestPhysicalService_UpdateCopyValidates(t *testing.T) {
 			ErrInvalidPhysicalCopy)
 	}
 }
+
+// A PDF with labels wins over an EPUB that has no page-list.
+func TestPhysicalService_PDFLabelsBeatEPUBWithoutPageList(t *testing.T) {
+	f := newPDFFixture(t, labelledPDF(80,
+		"<< /Nums [0 << /S /r >> 1 << /S /a >> 2 << /S /R >> 28 << /S /D >>] >>"))
+	//nolint:exhaustruct // optional fields
+	f.files.byFormat[models.FileFormatEPUB] = &models.BookFile{
+		ID: uuid.New(), Format: models.FileFormatEPUB, StorageKey: "epub",
+		Status: models.FileStatusReady,
+	}
+	require.NoError(t, f.blobs.Put(context.Background(), "epub",
+		bytes.NewReader(mocks.PhysicalEPUB("x", false)), 0, "application/epub+zip"))
+	ctx := context.Background()
+	id := uuid.New()
+
+	require.NoError(t, f.svc.SyncPage(ctx, "u", id, 43, time.Now()))
+	states := f.store.written()
+	require.Len(t, states, 1)
+	assert.Equal(t, &models.ReadingPosition{Href: "", Offset: 0, Page: 71},
+		states[0].Position)
+
+	view, err := f.svc.Copy(ctx, "u", id)
+	require.NoError(t, err)
+	assert.True(t, view.HasPrintPages)
+}
