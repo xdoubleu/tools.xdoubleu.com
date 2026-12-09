@@ -99,7 +99,8 @@ describe('groupSeries', () => {
     const listed = [
       create(SeriesSummarySchema, { name: 'A', state: SeriesState.IN_PROGRESS, total: 5 }),
       create(SeriesSummarySchema, { name: 'B', state: SeriesState.WANTED, total: 3 }),
-      create(SeriesSummarySchema, { name: 'C', state: SeriesState.UNSPECIFIED })
+      create(SeriesSummarySchema, { name: 'C', state: SeriesState.UNSPECIFIED }),
+      create(SeriesSummarySchema, { name: 'D', state: SeriesState.NOT_A_SERIES, total: 84 })
     ]
     const library = [{ name: 'A', owned: 6, read: 2, total: 6 }]
     expect(groupSeries(listed, library)).toEqual([

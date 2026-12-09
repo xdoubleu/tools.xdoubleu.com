@@ -533,14 +533,15 @@ func (s *JobService) settleCompletedTask(
 			return err
 		}
 	}
-	review := false
+	review, park := false, false
 	if prURL != "" {
 		body += ", pull request: " + prURL
 		if succeeded {
 			// A repo that requires review leaves the pull request for the owner;
 			// otherwise the task parks on it until the auto-merge lands.
 			var err error
-			if review, next, err = s.pullRequestOutcome(ctx, job.RepoID); err != nil {
+			next, park = models.StatusInReview, true
+			if review, err = s.pullRequestOutcome(ctx, job.RepoID); err != nil {
 				return err
 			}
 		}
@@ -550,7 +551,7 @@ func (s *JobService) settleCompletedTask(
 	body += ":\n\n" + outcome + note
 	author := "runner:" + runnerID.String()
 	var err error
-	if next == models.StatusWaiting {
+	if park && !review {
 		err = s.parkOnPullRequest(ctx, job, author, body)
 	} else {
 		err = s.finishTask(ctx, job.TaskID, author, body, next)
@@ -562,21 +563,17 @@ func (s *JobService) settleCompletedTask(
 	return nil
 }
 
-// pullRequestOutcome is where a succeeded job's task goes for its open pull
-// request: In review when the repo requires a human review, else Waiting parked
-// on the pull request. It reports whether a review is required.
+// pullRequestOutcome reports whether a succeeded job's open pull request needs a
+// human review; otherwise its task stays In review parked on the pull request.
 func (s *JobService) pullRequestOutcome(
 	ctx context.Context,
 	repoID uuid.UUID,
-) (bool, models.Status, error) {
+) (bool, error) {
 	repo, err := s.repos.Get(ctx, repoID)
 	if err != nil {
-		return false, "", err
+		return false, err
 	}
-	if repo.RequireReview {
-		return true, models.StatusInReview, nil
-	}
-	return false, models.StatusWaiting, nil
+	return repo.RequireReview, nil
 }
 
 // stopped words a job a usage limit or an environment fault stopped, and

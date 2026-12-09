@@ -182,6 +182,9 @@ type SeriesStore interface {
 	AddSeriesEntry(ctx context.Context, userID string, name string) error
 	DropSeries(ctx context.Context, userID string, name string) error
 	UndoDropSeries(ctx context.Context, userID string, name string) error
+	SetSeriesNotASeries(
+		ctx context.Context, userID string, name string, notASeries bool,
+	) error
 	ListSeriesEntries(ctx context.Context, userID string) ([]models.SeriesEntry, error)
 	ListStartedSeriesNames(ctx context.Context, userID string) ([]string, error)
 }

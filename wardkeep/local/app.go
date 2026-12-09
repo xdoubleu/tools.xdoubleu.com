@@ -83,13 +83,18 @@ func Run(
 	go func() { defer close(polled); PollPullRequests(pollCtx, svc, logger) }()
 	defer func() { stopPolling(); <-polled }()
 	defer startScheduler(ctx, svc, logger)()
-	jobs, err := startJobs(ctx, svc, cfg, settings, filepath.Dir(dbPath), keys,
-		vm.OSExecer{BinDirs: nil}, logger, gh)
+	jobs, err := startJobs(ctx, svc, cfg, JobOptions{
+		Settings: settings, Token: "", DataDir: filepath.Dir(dbPath),
+		Secrets: keys, Exec: vm.OSExecer{BinDirs: nil}, Log: logger, GitHub: gh,
+	})
 	if err != nil {
 		return err
 	}
 	defer jobs()
-	handler := HandlerWithGitHub(svc, accounts, ui, logger, settings, gh)
+	handler := NewHandler(HandlerDeps{
+		Svc: svc, Accounts: accounts, UI: ui, Logger: logger,
+		Settings: settings, GitHub: gh,
+	})
 	grafana := NewGrafana(keys, nil)
 	monitor := &Monitor{
 		Sources: []MonitoringSource{
@@ -117,28 +122,21 @@ func openBrowser(url string) error {
 // startJobs pairs the app's own runner and starts its claim loop when the config's
 // mode runs jobs; the returned func stops it and waits.
 func startJobs(
-	ctx context.Context,
-	svc *services.Services,
-	cfg Config,
-	settings *Settings,
-	dataDir string,
-	secrets Secrets,
-	exec runner.Execer,
-	logger *slog.Logger,
-	gh *GitHubSettings,
+	ctx context.Context, svc *services.Services, cfg Config, o JobOptions,
 ) (func(), error) {
 	if mode(cfg) == runner.ModeOff {
 		return func() {}, nil
 	}
-	token, err := ensureRunner(ctx, svc, secrets)
+	token, err := ensureRunner(ctx, svc, o.Secrets)
 	if err != nil {
 		return nil, fmt.Errorf("pair the runner: %w", err)
 	}
-	jobs, err := NewJobRunner(
-		svc, cfg, settings, token, dataDir, secrets, exec, logger, gh)
+	o.Token = token
+	jobs, err := NewJobRunner(svc, cfg, o)
 	if err != nil || jobs == nil {
 		return func() {}, err
 	}
+	logger := o.Log
 	loopCtx, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})
 	go func() {
