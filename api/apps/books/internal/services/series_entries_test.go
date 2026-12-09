@@ -347,7 +347,6 @@ func TestSeriesNotASeries_WinsOverDropped(t *testing.T) {
 
 	require.NoError(t, svc.SetSeriesNotASeries(ctx, "u", "Discworld", false))
 	assert.Equal(t, SeriesDropped, onlySeries(t, svc).State, "dropped kept")
-
 }
 
 func TestListSeries_LoneUnpositionedBookIsNotASeries(t *testing.T) {
