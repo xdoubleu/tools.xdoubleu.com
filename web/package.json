@@ -96,7 +96,7 @@
     "baseline-browser-mapping": "2.11.42",
     "postcss-selector-parser": "7.2.1",
     "minimatch": "^11.0.8",
-    "glob": "^14.0.6",
+    "glob": "^15.0.0",
     "qs": "6.17.1",
     "cross-spawn": "^7.1.0"
   },
