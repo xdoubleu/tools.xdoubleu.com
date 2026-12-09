@@ -372,14 +372,15 @@ func TestRelease_ReportsTheDeployedRelease(t *testing.T) {
 	assert.Equal(t, "application/json", rec.Header().Get("Content-Type"))
 }
 
+// post sends body to the /logs endpoint.
 func post(
 	t *testing.T,
 	h http.Handler,
-	target, body string,
+	body string,
 	header ...string,
 ) *httptest.ResponseRecorder {
 	t.Helper()
-	req := httptest.NewRequest(http.MethodPost, target, strings.NewReader(body))
+	req := httptest.NewRequest(http.MethodPost, "/logs", strings.NewReader(body))
 	req.RemoteAddr = "203.0.113.9:1234"
 	for i := 0; i+1 < len(header); i += 2 {
 		req.Header.Set(header[i], header[i+1])
@@ -392,7 +393,7 @@ func post(
 func TestLogs_ForwardsSameOriginBatches(t *testing.T) {
 	h, logs := newHandler(t, nil)
 
-	rec := post(t, h, "/logs", `{"entries":[]}`, "Sec-Fetch-Site", "same-origin")
+	rec := post(t, h, `{"entries":[]}`, "Sec-Fetch-Site", "same-origin")
 
 	assert.Equal(t, http.StatusNoContent, rec.Code)
 	assert.Equal(t, 1, logs.calls)
@@ -402,7 +403,7 @@ func TestLogs_ForwardsSameOriginBatches(t *testing.T) {
 func TestLogs_AllowsClientsWithoutFetchMetadata(t *testing.T) {
 	h, logs := newHandler(t, nil)
 
-	post(t, h, "/logs", `{}`)
+	post(t, h, `{}`)
 
 	assert.Equal(t, 1, logs.calls)
 }
@@ -410,7 +411,7 @@ func TestLogs_AllowsClientsWithoutFetchMetadata(t *testing.T) {
 func TestLogs_RejectsCrossSite(t *testing.T) {
 	h, logs := newHandler(t, nil)
 
-	rec := post(t, h, "/logs", `{}`, "Sec-Fetch-Site", "cross-site")
+	rec := post(t, h, `{}`, "Sec-Fetch-Site", "cross-site")
 
 	assert.Equal(t, http.StatusForbidden, rec.Code)
 	assert.Zero(t, logs.calls)
@@ -419,7 +420,7 @@ func TestLogs_RejectsCrossSite(t *testing.T) {
 func TestLogs_RejectsOversizeBodies(t *testing.T) {
 	h, logs := newHandler(t, nil)
 
-	rec := post(t, h, "/logs", strings.Repeat("x", 64*1024+1))
+	rec := post(t, h, strings.Repeat("x", 64*1024+1))
 
 	assert.Equal(t, http.StatusRequestEntityTooLarge, rec.Code)
 	assert.Zero(t, logs.calls)
@@ -430,7 +431,7 @@ func TestLogs_RateLimitsPerIP(t *testing.T) {
 
 	var limited int
 	for range 100 {
-		if post(t, h, "/logs", `{}`).Code == http.StatusTooManyRequests {
+		if post(t, h, `{}`).Code == http.StatusTooManyRequests {
 			limited++
 		}
 	}
@@ -451,7 +452,7 @@ func TestLogs_OnlyPost(t *testing.T) {
 func TestLogs_DroppedWithoutAHandler(t *testing.T) {
 	h, _ := newHandler(t, func(c *spa.Config) { c.Logs = nil })
 
-	rec := post(t, h, "/logs", `{}`)
+	rec := post(t, h, `{}`)
 
 	assert.Equal(t, http.StatusNoContent, rec.Code)
 }

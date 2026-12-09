@@ -69,8 +69,8 @@ type Handler struct {
 	variants   map[string][]byte
 	artwork    map[string]string
 
-	gzip   gzipCache
-	logs   *limiter
+	gzip gzipCache
+	logs *limiter
 }
 
 // New loads the build output; it fails when the build is missing, so a bad
