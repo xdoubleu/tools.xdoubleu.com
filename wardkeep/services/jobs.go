@@ -51,6 +51,8 @@ type JobService struct {
 	imageDigest DigestSource
 	// threads is nil when alerts post nothing to Slack.
 	threads Threads
+	// setup is nil when setup failures are reported nowhere.
+	setup SetupReporter
 	// alertedOffline is the queued job the offline-runner notice was last sent for,
 	// so one waiting job is announced once.
 	offlineMu      sync.Mutex

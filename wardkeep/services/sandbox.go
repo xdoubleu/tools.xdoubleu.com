@@ -121,6 +121,7 @@ func (s *JobService) ReportBlocked(
 	if !isSandboxGap(blocked) {
 		return nil
 	}
+	s.reportSetup(ctx, job, blocked)
 	first, _, _ := strings.Cut(blocked, "\n")
 	title := "Sandbox: " + strings.TrimSpace(first)
 	who := "T-" + strconv.FormatInt(job.TaskNumber, 10)
