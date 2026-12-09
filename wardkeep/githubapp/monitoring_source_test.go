@@ -16,7 +16,9 @@ import (
 type fakeRepos struct{}
 
 func (fakeRepos) List(context.Context) ([]models.Repo, error) {
-	return []models.Repo{{Owner: "acme", Name: "widgets", DefaultBranch: "main"}}, nil
+	var repo models.Repo
+	repo.Owner, repo.Name, repo.DefaultBranch = "acme", "widgets", "main"
+	return []models.Repo{repo}, nil
 }
 
 type fakeFindings struct {
@@ -37,7 +39,7 @@ func TestTheSourceListsEachReposFindingsAndCachesForAMinute(t *testing.T) {
 	reader := &fakeFindings{found: []githubapp.Finding{{
 		Kind: githubapp.KindPullCI, Title: "PR #1 X: checks failing", URL: "pr1",
 		Severity: githubapp.SeverityWarning, Since: now.Add(-time.Hour),
-	}}}
+	}}, err: nil, calls: 0}
 	src := githubapp.NewSource(fakeRepos{}, reader)
 	src.Now = func() time.Time { return now }
 
@@ -57,7 +59,7 @@ func TestTheSourceListsEachReposFindingsAndCachesForAMinute(t *testing.T) {
 }
 
 func TestTheSourceNamesTheRepoOfAReadError(t *testing.T) {
-	reader := &fakeFindings{err: errors.New("alerts denied")}
+	reader := &fakeFindings{found: nil, err: errors.New("alerts denied"), calls: 0}
 
 	issues, err := githubapp.NewSource(fakeRepos{}, reader).Issues(t.Context())
 

@@ -106,12 +106,13 @@ func TestAFailedRoutineRunIsAnOpenIssueUntilItSucceeds(t *testing.T) {
 func TestFailedTaskJobsAreOpenIssuesForAWeek(t *testing.T) {
 	e := newMonitorEnv(t)
 	task, err := e.svc.Tasks.Create(t.Context(), e.actor, e.repoID, services.TaskInput{
-		Title: "t", Body: "b",
+		Title: "t", Body: "b", Priority: "", Labels: nil, Status: "",
 	})
 	require.NoError(t, err)
-	_, err = e.store.Jobs.Create(t.Context(), models.Job{
-		TaskID: task.ID, RepoID: e.repoID, Kind: models.JobKindTask, Prompt: "p",
-	})
+	var queued models.Job
+	queued.TaskID, queued.RepoID, queued.Kind = task.ID, e.repoID, models.JobKindTask
+	queued.Prompt = "p"
+	_, err = e.store.Jobs.Create(t.Context(), queued)
 	require.NoError(t, err)
 	runner := e.runner(t)
 	job, err := e.store.Jobs.Claim(t.Context(), runner, 1, "", "", false)
