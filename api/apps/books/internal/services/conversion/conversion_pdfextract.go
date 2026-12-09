@@ -13,6 +13,7 @@ import (
 	"github.com/klippa-app/go-pdfium/references"
 	"github.com/klippa-app/go-pdfium/requests"
 	"github.com/klippa-app/go-pdfium/webassembly"
+	"github.com/tetratelabs/wazero"
 
 	"tools.xdoubleu.com/apps/books/pkg/ebooks"
 )
@@ -48,6 +49,9 @@ func getPDFiumPool() (pdfium.Pool, error) {
 				MinIdle:  0,
 				MaxIdle:  1,
 				MaxTotal: 1,
+				// Documents load from bytes, so pdfium needs no host files. The
+				// default mounts "/", which a Landlock sandbox refuses.
+				FSConfig: wazero.NewFSConfig(),
 			},
 		)
 	})
