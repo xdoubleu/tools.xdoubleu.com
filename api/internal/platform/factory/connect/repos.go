@@ -130,3 +130,21 @@ func (h *repoConnectHandler) UpdateRepo(
 	}
 	return &factoryv1.UpdateRepoResponse{Repo: h.protoRepo(ctx, repo)}, nil
 }
+
+func (h *repoConnectHandler) ArchiveRepo(
+	ctx context.Context,
+	req *factoryv1.ArchiveRepoRequest,
+) (*factoryv1.ArchiveRepoResponse, error) {
+	actor, err := actorFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	id, err := present.ParseID(req.GetId())
+	if err != nil {
+		return nil, err
+	}
+	if _, err = h.app.Services.Repos.Archive(ctx, actor, id); err != nil {
+		return nil, present.MapError(err)
+	}
+	return &factoryv1.ArchiveRepoResponse{}, nil
+}

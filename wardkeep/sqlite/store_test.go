@@ -3,6 +3,7 @@ package sqlite_test
 
 import (
 	"context"
+	"database/sql"
 	"path/filepath"
 	"testing"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	_ "modernc.org/sqlite"
 
 	"tools.xdoubleu.com/wardkeep/models"
 	"tools.xdoubleu.com/wardkeep/sqlite"
@@ -315,4 +317,84 @@ func TestRecentJobsAreNewestFirstWithinTheCutoff(t *testing.T) {
 	jobs, err = s.RecentJobs(ctx, time.Now().Add(time.Hour), 10)
 	require.NoError(t, err)
 	assert.Empty(t, jobs)
+}
+
+func TestNextReadySkipsATaskWithAnOpenWait(t *testing.T) {
+	ctx := context.Background()
+	s := open(t, ":memory:")
+	repo, err := s.Repos.Create(ctx, models.Repo{
+		Owner: "o", Name: "n", TimeLimitMinutes: 60, AutoPickup: true,
+	})
+	require.NoError(t, err)
+	actor := models.Actor{Kind: models.ActorHuman, ID: "u"}
+	task, err := s.Tasks.Create(ctx, models.Task{
+		RepoID: repo.ID, Title: "t", Body: "b", Priority: models.PriorityP2,
+		Status: models.StatusReady,
+	}, actor)
+	require.NoError(t, err)
+	onlineRunner(t, s)
+
+	require.NoError(t, s.Tasks.SetWait(ctx, task.ID,
+		models.WaitParams{Kind: models.WaitTasks, Text: "on T-1"}, actor))
+	_, err = s.Tasks.NextReady(ctx)
+	require.ErrorIs(t, err, storage.ErrNotFound)
+
+	require.NoError(t, s.Tasks.ClearWait(ctx, task.ID))
+	got, err := s.Tasks.NextReady(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, task.ID, got.TaskID)
+}
+
+func TestWaitOverlayMigrationMapsLegacyWaitingRows(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "board.db")
+	s := open(t, path)
+	repo, err := s.Repos.Create(ctx, models.Repo{
+		Owner: "o", Name: "n", TimeLimitMinutes: 60,
+	})
+	require.NoError(t, err)
+	human := models.Actor{Kind: models.ActorHuman, ID: "u"}
+	system := models.Actor{Kind: "system", ID: "waiting"}
+	legacy := func(title string, w models.WaitParams, by models.Actor) uuid.UUID {
+		task, createErr := s.Tasks.Create(ctx, models.Task{
+			RepoID: repo.ID, Title: title, Priority: models.PriorityP2,
+			Status: models.StatusWaiting,
+		}, human)
+		require.NoError(t, createErr)
+		require.NoError(t, s.Tasks.SetWait(ctx, task.ID, w, by))
+		return task.ID
+	}
+	pr := legacy("pr", models.WaitParams{Kind: models.WaitPullRequest, Text: "x"}, human)
+	owner := legacy("owner", models.WaitParams{Kind: models.WaitOwner, Text: "x"}, human)
+	session := legacy("session",
+		models.WaitParams{Kind: models.WaitTasks, Text: "x"}, system)
+	other := legacy("other", models.WaitParams{Kind: models.WaitDeploy, Text: "x"}, human)
+	bare, err := s.Tasks.Create(ctx, models.Task{
+		RepoID: repo.ID, Title: "bare", Priority: models.PriorityP2,
+		Status: models.StatusWaiting,
+	}, human)
+	require.NoError(t, err)
+	require.NoError(t, s.Close())
+
+	// Forget the migration so reopening applies it to the legacy rows.
+	raw, err := sql.Open("sqlite", "file:"+path)
+	require.NoError(t, err)
+	_, err = raw.ExecContext(ctx,
+		`DELETE FROM schema_migrations WHERE name LIKE '%00006%'`)
+	require.NoError(t, err)
+	require.NoError(t, raw.Close())
+
+	s = open(t, path)
+	for id, want := range map[uuid.UUID]models.Status{
+		pr: models.StatusInReview, owner: models.StatusNeedsYou,
+		session: models.StatusInProgress, other: models.StatusReady,
+		bare.ID: models.StatusWaiting,
+	} {
+		got, getErr := s.Tasks.Get(ctx, id)
+		require.NoError(t, getErr)
+		assert.Equal(t, want, got.Status, got.Title)
+		if id != bare.ID {
+			assert.NotNil(t, got.Wait, "%s keeps its wait", got.Title)
+		}
+	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 	"tools.xdoubleu.com/wardkeep/models"
@@ -15,14 +16,16 @@ type ReposRepository struct {
 
 const repoColumns = `id, owner, name, default_branch,
 	time_limit_minutes, auto_pickup, require_review,
-	sentry_project, red_pr_label, red_pr_branch_prefix, created_at, updated_at`
+	sentry_project, red_pr_label, red_pr_branch_prefix, archived_at,
+	created_at, updated_at`
 
 func scanRepo(row rowScanner) (*models.Repo, error) {
 	var r models.Repo
 	err := row.Scan(
 		&r.ID, &r.Owner, &r.Name, &r.DefaultBranch,
 		&r.TimeLimitMinutes, &r.AutoPickup, &r.RequireReview,
-		&r.SentryProject, &r.RedPRLabel, &r.RedPRBranchPrefix, &r.CreatedAt, &r.UpdatedAt,
+		&r.SentryProject, &r.RedPRLabel, &r.RedPRBranchPrefix, &r.ArchivedAt,
+		&r.CreatedAt, &r.UpdatedAt,
 	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
@@ -33,7 +36,8 @@ func scanRepo(row rowScanner) (*models.Repo, error) {
 // List returns every repo, ordered by owner and name.
 func (r *ReposRepository) List(ctx context.Context) ([]models.Repo, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT `+repoColumns+` FROM factory.repos ORDER BY owner, name`)
+		SELECT `+repoColumns+` FROM factory.repos
+		WHERE archived_at IS NULL ORDER BY owner, name`)
 	if err != nil {
 		return nil, err
 	}
@@ -79,7 +83,7 @@ func (r *ReposRepository) Update(
 			time_limit_minutes = $5, auto_pickup = $6, require_review = $10,
 			sentry_project = $7, red_pr_label = $8, red_pr_branch_prefix = $9,
 			updated_at = now()
-		WHERE id = $1
+		WHERE id = $1 AND archived_at IS NULL
 		RETURNING `+repoColumns,
 		repo.ID, repo.Owner, repo.Name, repo.DefaultBranch,
 		repo.TimeLimitMinutes, repo.AutoPickup,
@@ -94,4 +98,43 @@ func (r *ReposRepository) Get(
 ) (*models.Repo, error) {
 	return scanRepo(r.db.QueryRow(ctx, `
 		SELECT `+repoColumns+` FROM factory.repos WHERE id = $1`, id))
+}
+
+// Archive hides a repo, disables its routines and cancels its queued jobs.
+// Archiving twice keeps the first time.
+func (r *ReposRepository) Archive(
+	ctx context.Context,
+	id uuid.UUID,
+) (*models.Repo, error) {
+	//nolint:exhaustruct // default tx options
+	tx, err := r.db.BeginTx(ctx, pgx.TxOptions{})
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	repo, err := scanRepo(tx.QueryRow(ctx, `
+		UPDATE factory.repos SET
+			archived_at = COALESCE(archived_at, now()), updated_at = now()
+		WHERE id = $1
+		RETURNING `+repoColumns, id))
+	if err != nil {
+		return nil, err
+	}
+	if _, err = tx.Exec(ctx,
+		`UPDATE factory.routines SET enabled = false WHERE repo_id = $1`, id,
+	); err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	if _, err = tx.Exec(ctx, `
+		UPDATE factory.jobs SET status = 'cancelled', finished_at = now(),
+			outcome = 'The repo was removed from the board.'
+		WHERE repo_id = $1 AND status = 'queued'`, id,
+	); err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return repo, nil
 }

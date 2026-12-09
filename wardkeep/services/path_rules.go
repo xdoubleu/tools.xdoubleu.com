@@ -183,7 +183,7 @@ func (s *JobService) BackfillPathRules(ctx context.Context) (int, error) {
 		if rule == "" {
 			continue
 		}
-		if _, err = s.tasks.Move(ctx, t.ID, models.StatusDone); err != nil {
+		if _, err = moveStage(ctx, s.tasks, t.ID, models.StatusDone); err != nil {
 			failures = append(failures, err)
 			continue
 		}

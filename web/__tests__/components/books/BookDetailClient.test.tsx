@@ -5,6 +5,8 @@ import {
   BookSchema,
   LibraryResponseSchema,
   GetLibraryResponseSchema,
+  GetSeriesResponseSchema,
+  SeriesEntrySchema,
   BookShelfSchema,
   ReadSuggestionSchema
 } from '@/lib/gen/books/v1/library_pb'
@@ -29,6 +31,9 @@ vi.mock('@/components/books/SeriesVolumes', () => ({
 }))
 vi.mock('@/components/books/SeriesNudge', () => ({
   default: () => <div data-testid="series-nudge" />
+}))
+vi.mock('@/hooks/useBookSeries', () => ({
+  useBookSeries: vi.fn()
 }))
 vi.mock('@/hooks/useAuth', () => ({
   useCurrentUser: vi.fn()
@@ -142,6 +147,7 @@ vi.mock('swr', () => ({
 import BookDetailClient from '@/app/books/[id]/BookDetailClient'
 import { useLibrary, useGetBookContent } from '@/hooks/useBooks'
 import { useCurrentUser } from '@/hooks/useAuth'
+import { useBookSeries } from '@/hooks/useBookSeries'
 
 const mockUseGetBookContent = vi.mocked(useGetBookContent)
 
@@ -191,10 +197,35 @@ beforeEach(() => {
     error: undefined
   })
   // @ts-expect-error -- partial mock
+  vi.mocked(useBookSeries).mockReturnValue({ data: undefined })
+  // @ts-expect-error -- partial mock
   vi.mocked(useCurrentUser).mockReturnValue({ data: { role: 'user' }, isLoading: false })
 })
 
 describe('BookDetailClient', () => {
+  it('hides the series link for a lone book without a position', () => {
+    const lone = create(UserBookSchema, {
+      ...mockUserBook,
+      book: create(BookSchema, { ...mockBook, seriesName: 'Fahrenheit 451' })
+    })
+    // @ts-expect-error -- mock returns partial SWRResponse for test purposes
+    vi.mocked(useLibrary).mockReturnValue({
+      data: makeLibraryData([lone]),
+      isLoading: false,
+      error: undefined
+    })
+    // @ts-expect-error -- partial mock
+    vi.mocked(useBookSeries).mockReturnValue({
+      data: create(GetSeriesResponseSchema, {
+        entries: [create(SeriesEntrySchema, {})]
+      })
+    })
+    render(<BookDetailClient id="ub-1" />)
+
+    expect(screen.queryByRole('button', { name: /Add series/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Fahrenheit 451/ })).not.toBeInTheDocument()
+  })
+
   it('links the series with its position', () => {
     const inSeries = create(UserBookSchema, {
       ...mockUserBook,

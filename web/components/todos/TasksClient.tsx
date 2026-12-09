@@ -98,7 +98,7 @@ export default function TasksClient({
   }
 
   return (
-    <PageContainer size="narrow">
+    <PageContainer>
       <PageHeader title={title} description={description} breadcrumb={breadcrumb} />
       <AppSections app="todos" />
 
