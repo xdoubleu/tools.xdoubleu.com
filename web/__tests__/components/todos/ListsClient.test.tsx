@@ -62,4 +62,10 @@ describe('ListsClient', () => {
     fireEvent.keyDown(document.body, { key: '?' })
     expect(screen.getByText('Keyboard shortcuts')).toBeInTheDocument()
   })
+
+  it('ignores task keys', () => {
+    render(<ListsClient />)
+    fireEvent.keyDown(document.body, { key: 'q' })
+    expect(screen.queryByText('Keyboard shortcuts')).toBeNull()
+  })
 })
