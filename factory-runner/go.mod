@@ -5,7 +5,7 @@ go 1.27.3
 require (
 	github.com/coder/websocket v1.8.15
 	github.com/stretchr/testify v1.12.1
-	golang.org/x/sys v0.50.0
+	golang.org/x/sys v0.51.0
 	tools.xdoubleu.com/selfupdate v0.0.0
 	tools.xdoubleu.com/wardcase v0.0.0
 	tools.xdoubleu.com/wardkeep v0.0.0
