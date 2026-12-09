@@ -9,7 +9,7 @@ rules_dir="$repo_root/infra/prometheus-rules"
 # Keep in step with infra/prometheus-compose.yml's image tag.
 prom_image="prom/prometheus:v3.16.0"
 
-promtool() {
+run_promtool() {
 	if command -v promtool >/dev/null 2>&1; then
 		(cd "$rules_dir" && command promtool "$@")
 	else
@@ -18,10 +18,10 @@ promtool() {
 }
 
 echo "==> promtool check rules"
-promtool check rules alerts.yml
+run_promtool check rules alerts.yml
 
 echo "==> promtool test rules"
-promtool test rules alerts_test.yml
+run_promtool test rules alerts_test.yml
 
 echo "==> every alert has a test"
 python3 - "$rules_dir" <<'PY'
