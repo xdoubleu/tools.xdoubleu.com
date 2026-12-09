@@ -308,7 +308,8 @@
       ],
       automerge: false,
     },
-    // An override forces a version onto packages that didn't ask for it.
+    // An override forces a version onto packages that didn't ask for it; a green
+    // major PR (glob, cross-spawn) stays unarmed on purpose until a human merges it.
     {
       matchManagers: [
         'npm',
