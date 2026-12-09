@@ -1,6 +1,6 @@
 # ADR-0022: Prometheus + Grafana replace the hand-rolled metrics pipeline
 
-- Status: Accepted; [ADR-0034](adr-0034-vite-spa-served-by-the-api.md) moved `web_vitals_seconds` onto the api's `/metrics` (beacon: `POST /web-vitals`) and removed the `web` scrape job and its `TargetMissing`.
+- Status: Accepted; [ADR-0034](adr-0034-vite-spa-served-by-the-api.md) moved `web_vitals_seconds` onto the api's `/metrics` (beacon: `POST /web-vitals`) and removed the `web` scrape job and its `TargetMissing`. 2026-12: the web-vitals beacon, `web_vitals_seconds`, `FrontendP95High` and the Web dashboard were removed; page speed lives in PostHog ([ADR-0024](adr-0024-posthog-product-analytics.md)).
 - Issues: #1468, #1528, #1529, #1541, #1554, #1555, #1556, #1564, #1570, #1574, #1580, #1592, #1608, #1702, #1709, #1717, #1723
 - Affects: `api/internal/platform/observability/`, `api/internal/platform/middleware/metrics.go`, `api/internal/platform/observability/metrics.go`, `api/internal/platform/obs/mcp_prom.go`, `api/internal/platform/obs/mcp_grafana.go`, `config/deploy.grafana.yml`, `infra/prometheus-compose.yml`, `infra/prometheus.yml`, `infra/grafana/`, `api/internal/platform/spa/`
 
