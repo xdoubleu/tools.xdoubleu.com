@@ -120,7 +120,9 @@ func TestSavingAnAppTurnsTrackingOnAndKeepsTheKeyInTheKeychain(t *testing.T) {
 	secrets := memSecrets{}
 	gh, err := local.NewGitHubSettings(svc, secrets)
 	require.NoError(t, err)
-	h := local.HandlerWithGitHub(svc, nil, nil, slog.New(slog.DiscardHandler), nil, gh)
+	h := local.NewHandler(local.HandlerDeps{
+		Svc: svc, Logger: slog.New(slog.DiscardHandler), GitHub: gh,
+	})
 	key := testKey(t)
 
 	body, err := json.Marshal(map[string]string{
@@ -232,7 +234,9 @@ func TestTheWebhookSitsOutsideTheHostCheckAndNeedsItsSignature(t *testing.T) {
 	secrets := memSecrets{}
 	gh, err := local.NewGitHubSettings(svc, secrets)
 	require.NoError(t, err)
-	h := local.HandlerWithGitHub(svc, nil, nil, slog.New(slog.DiscardHandler), nil, gh)
+	h := local.NewHandler(local.HandlerDeps{
+		Svc: svc, Logger: slog.New(slog.DiscardHandler), GitHub: gh,
+	})
 
 	deliver := func(sig string) int {
 		req := httptest.NewRequest(

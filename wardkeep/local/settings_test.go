@@ -35,9 +35,10 @@ func newSettingsEnv(t *testing.T) *settingsEnv {
 	}
 	settings := local.NewSettings(emptyConfig(), env.path, env.secrets,
 		func(string) error { return nil })
-	env.srv = httptest.NewServer(local.HandlerWith(local.NewServices(store, nil), nil,
-		fstest.MapFS{"index.html": {Data: []byte("x")}},
-		slog.New(slog.DiscardHandler), settings))
+	env.srv = httptest.NewServer(local.NewHandler(local.HandlerDeps{
+		Svc: local.NewServices(store, nil), UI: fstest.MapFS{"index.html": {Data: []byte("x")}},
+		Logger: slog.New(slog.DiscardHandler), Settings: settings,
+	}))
 	t.Cleanup(env.srv.Close)
 	return env
 }
@@ -187,8 +188,10 @@ func TestJobRunnerMCPComesFromTheConfig(t *testing.T) {
 	cfg := emptyConfig()
 	cfg.Mode = runner.ModeClaude
 	cfg.MCP = []local.MCPServer{{Name: "ph", URL: "https://mcp.example/ph", Jobs: true}}
-	jobs, err := local.NewJobRunner(local.NewServices(store, nil), cfg, nil, "t",
-		t.TempDir(), memSecrets{}, noExec{}, slog.New(slog.DiscardHandler), nil)
+	jobs, err := local.NewJobRunner(local.NewServices(store, nil), cfg, local.JobOptions{
+		Token: "t", DataDir: t.TempDir(), Secrets: memSecrets{}, Exec: noExec{},
+		Log: slog.New(slog.DiscardHandler),
+	})
 	require.NoError(t, err)
 	servers, missing, err := jobs.MCP()
 	require.NoError(t, err)
@@ -212,16 +215,19 @@ func TestJobRunnerMCPFollowsTheSettingsLive(t *testing.T) {
 	cfg.Mode = runner.ModeClaude
 	settings := local.NewSettings(cfg, filepath.Join(t.TempDir(), "c.json"),
 		memSecrets{}, nil)
-	jobs, err := local.NewJobRunner(local.NewServices(store, nil), cfg, settings, "t",
-		t.TempDir(), memSecrets{}, noExec{}, slog.New(slog.DiscardHandler), nil)
+	jobs, err := local.NewJobRunner(local.NewServices(store, nil), cfg, local.JobOptions{
+		Settings: settings, Token: "t", DataDir: t.TempDir(), Secrets: memSecrets{},
+		Exec: noExec{}, Log: slog.New(slog.DiscardHandler),
+	})
 	require.NoError(t, err)
 	_, missing, err := jobs.MCP()
 	require.NoError(t, err)
 	assert.Empty(t, missing)
 
-	srv := httptest.NewServer(local.HandlerWith(local.NewServices(store, nil), nil,
-		fstest.MapFS{"index.html": {Data: []byte("x")}},
-		slog.New(slog.DiscardHandler), settings))
+	srv := httptest.NewServer(local.NewHandler(local.HandlerDeps{
+		Svc: local.NewServices(store, nil), UI: fstest.MapFS{"index.html": {Data: []byte("x")}},
+		Logger: slog.New(slog.DiscardHandler), Settings: settings,
+	}))
 	t.Cleanup(srv.Close)
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost,
 		srv.URL+"/settings/api/mcp",
