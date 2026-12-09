@@ -244,12 +244,13 @@ func TestAnExtraReachesTheVM(t *testing.T) {
 		ResumeID: "",
 		Extra: &session.Extra{
 			Env: map[string]string{"FACTORY_JOB": "j"}, OutcomeDir: out,
-			SessionDir: "", Board: nil, MCP: nil,
+			SessionDir: "", Board: nil, MCP: nil, Install: true,
 		},
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "j", spec.Env["FACTORY_JOB"])
 	assert.Equal(t, out, spec.OutcomeDir)
+	assert.False(t, spec.SkipInstall, "a job's own checkout gets its npm dependencies")
 }
 
 func TestDeviceMarketplacesReadTheDeviceConfig(t *testing.T) {

@@ -97,7 +97,7 @@ func (l *jobLoop) sessionRequest(prompt string) session.Request {
 		Fallback: "", OpenCodeModel: "", ResumeID: l.resume,
 		Extra: &session.Extra{
 			Env: env, OutcomeDir: l.dirs.outcome, SessionDir: l.dirs.session,
-			Board: l.board(), MCP: l.launch.mcp,
+			Board: l.board(), MCP: l.launch.mcp, Install: true,
 		},
 	}
 	if l.r.OnLimit != nil && l.job.ResumeSessionID == "" {

@@ -35,9 +35,9 @@ create a PR, or edit a repo file.
      chain: `NOT match(elements_chain, '^(select|option)[.:]')`, the clicked
      element comes first): on phones the OS picker opens outside the DOM, so
      a slow choice records a false `$dead_click`.
-   - **Layout shift:** p75 of `web_vital_cls` per `route` (`layout-shift.sql`),
+   - **Layout shift:** p75 of `$web_vitals_CLS_value` per `$pathname` (`layout-shift.sql`),
      plus `$rageclick`s within 5s of a mutation on the same route. No
-     `web_vital_cls` events → report a gap.
+     `$web_vitals` events → report a gap.
    - **Mis-navigation:** a detail page (`$pageview`, SPA navigations
      included) reached from a list page, left within **8s** — the
      user tapped the wrong thing (`mis-navigation.sql`).
