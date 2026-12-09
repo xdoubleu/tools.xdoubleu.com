@@ -129,20 +129,27 @@ func checkProxyPort(uiAddr string, proxyPort int) error {
 	return nil
 }
 
+// JobOptions is what the job runner needs beyond the board and config; a new
+// feature adds a field.
+type JobOptions struct {
+	Settings *Settings // its MCP servers reach the next job when set
+	Token    string    // the paired runner's token
+	DataDir  string
+	Secrets  Secrets
+	Exec     runner.Execer
+	Log      *slog.Logger
+	GitHub   *GitHubSettings // the push credentials use its App when set
+}
+
 // NewJobRunner is the claim loop over the in-process job API, running jobs in
 // wardcase's VM with the device's harness settings. settings, when set, is where
 // the MCP servers are read from; dataDir holds the clones. It
 // returns nil when the config's mode runs no jobs.
 func NewJobRunner(
-	svc *services.Services,
-	cfg Config,
-	settings *Settings,
-	token, dataDir string,
-	secrets Secrets,
-	exec runner.Execer,
-	log *slog.Logger,
-	gh *GitHubSettings,
+	svc *services.Services, cfg Config, o JobOptions,
 ) (*runner.JobRunner, error) {
+	settings, token, dataDir, secrets := o.Settings, o.Token, o.DataDir, o.Secrets
+	exec, log, gh := o.Exec, o.Log, o.GitHub
 	if mode(cfg) == runner.ModeOff {
 		return nil, nil //nolint:nilnil // no runner is a valid answer
 	}
