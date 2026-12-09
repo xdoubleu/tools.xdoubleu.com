@@ -24,11 +24,34 @@ services:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       # Bearer token for the `api` scrape job (written by infra/main.tf).
       - ./ingest_secret:/etc/prometheus/ingest_secret:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus_data:/prometheus
       # For docker_sd_configs. Socket access is effectively host root; acceptable
       # only while Prometheus has no host port, sits on the internal network, and
       # the VPS is single-tenant. Otherwise add a socket proxy.
       - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - kamal
+
+  alertmanager:
+    # Delivers firing rules (alerts.yml) to the factory's routine trigger
+    # (alertmanager.yml). No host port; Prometheus reaches alertmanager:9093.
+    image: prom/alertmanager:v0.28.1@sha256:27c475db5fb156cab31d5c18a4251ac7ed567746a2483ff264516437a39b15ba
+    restart: unless-stopped
+    mem_limit: 64m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--storage.path=/alertmanager"
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      # Bearer token for the factory webhook (written by infra/main.tf).
+      - ./alertmanager_secret:/etc/alertmanager/webhook_secret:ro
+      - alertmanager_data:/alertmanager
     networks:
       - kamal
 
@@ -72,3 +95,4 @@ networks:
 
 volumes:
   prometheus_data:
+  alertmanager_data:

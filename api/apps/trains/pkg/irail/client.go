@@ -19,6 +19,8 @@ import (
 	"time"
 
 	"golang.org/x/time/rate"
+
+	"tools.xdoubleu.com/internal/kit/httpclient"
 )
 
 // DefaultBaseURL is iRail's versioned API root.
@@ -100,7 +102,7 @@ func New(logger *slog.Logger, baseURL, userAgent string) *HTTPClient {
 	return &HTTPClient{
 		logger: logger,
 		// The URL is fixed, not user-supplied, so no safedial.
-		http:      &http.Client{Timeout: requestTimeout},
+		http:      httpclient.Instrument("irail", &http.Client{Timeout: requestTimeout}),
 		baseURL:   strings.TrimRight(baseURL, "/"),
 		userAgent: userAgent,
 		limiter:   rate.NewLimiter(rate.Every(requestInterval), requestBurst),

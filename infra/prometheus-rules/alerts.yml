@@ -1,0 +1,266 @@
+# Prometheus alert rules, delivered by Alertmanager to the factory (alertmanager.yml).
+# Every rule carries a `routine` label (the factory routine its firing queues) and a
+# `severity`; only critical ones also reach Slack, through the factory (adr-0065).
+# Ported one to one from infra/grafana/provisioning/alerting/rules.yml; a rule
+# whose metric can vanish has an explicit absent() branch, since Prometheus has
+# no no-data state. infra/prometheus-rules/alerts_test.yml has a test per rule.
+groups:
+- name: host
+  interval: 1m
+  rules:
+  - alert: HostCPUHigh
+    expr: 100 - (avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+    for: 15m
+    labels:
+      severity: warning
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: Host CPU usage above 80% for 15 minutes
+      description: '{{ $value | printf "%.1f" }}% CPU usage on the VPS.'
+  - alert: HostMemoryHigh
+    expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+    for: 15m
+    labels:
+      severity: warning
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: Host memory usage above 85% for 15 minutes
+      description: '{{ $value | printf "%.1f" }}% memory usage on the VPS.'
+  - alert: HostDiskHigh
+    expr: (1 - (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"}))
+      * 100 > 85
+    labels:
+      severity: critical
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: Host disk usage above 85%
+      description: '{{ $value | printf "%.1f" }}% disk usage on the VPS.'
+- name: availability
+  interval: 1m
+  rules:
+  - alert: TargetDown
+    expr: up == 0
+    for: 2m
+    labels:
+      severity: critical
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: Prometheus cannot scrape {{ $labels.job }}
+      description: Target {{ $labels.instance }} (job {{ $labels.job }}) has failed to scrape for 2 minutes.
+  - alert: TargetMissing
+    expr: absent(up{job="api"}) or absent(up{job="grafana"})
+    for: 5m
+    labels:
+      severity: critical
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: No scrape target exists for {{ $labels.job }}
+      description: "Prometheus has discovered no target at all for job {{ $labels.job }}. Service discovery\
+        \ is broken (infra/prometheus.yml docker_sd_configs), not merely the target \u2014 check that\
+        \ the Kamal container carries its `service` label, is on the `kamal` network, and that Prometheus\
+        \ can read the Docker socket."
+  - alert: OriginCertExpiring
+    expr: probe_ssl_earliest_cert_expiry{job="blackbox-origin"} - time() < 86400 * 30
+    for: 5m
+    labels:
+      severity: warning
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: Origin TLS certificate expires in under 30 days
+      description: The origin certificate behind {{ $labels.instance }} expires in under 30 days. Renew
+        or replace it.
+  - alert: OriginCertExpiringSoon
+    expr: probe_ssl_earliest_cert_expiry{job="blackbox-origin"} - time() < 86400 * 7
+    for: 5m
+    labels:
+      severity: critical
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: Origin TLS certificate expires in under 7 days
+      description: The origin certificate behind {{ $labels.instance }} expires in under 7 days; Cloudflare
+        will return 526 once it lapses.
+  - alert: OriginProbeDown
+    expr: probe_success{job=~"blackbox-origin|blackbox-edge"} == 0
+    for: 5m
+    labels:
+      severity: critical
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: 'Origin probe failing: {{ $labels.instance }}'
+      description: Blackbox probe {{ $labels.instance }} (job {{ $labels.job }}) has failed for 5 minutes
+        (TLS handshake, connection or non-2xx status).
+  - alert: ApiRestartLoop
+    expr: sum(changes(process_start_time_seconds{job="api"}[30m])) > 2
+    labels:
+      severity: critical
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: api restarted {{ $value }} times in 30 minutes
+      description: The api process restarted in place repeatedly, which kills every in-flight request
+        and long-running job. Check process_resident_memory_bytes (OOM kill) and the "heap watchdog" WARN
+        in get_logs.
+- name: latency
+  interval: 1m
+  rules:
+  - alert: RequestP95High
+    expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[10m]))) > 5
+    for: 10m
+    labels:
+      severity: warning
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: API request p95 latency above 5s
+      description: p95 request latency is {{ $value | printf "%.1f" }}s over the last 10m.
+  - alert: JobP95High
+    expr: histogram_quantile(0.95, sum by (le) (rate(job_duration_seconds_bucket[30m]))) > 60
+    for: 10m
+    labels:
+      severity: warning
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: Background job p95 duration above 60s
+      description: p95 job duration is {{ $value | printf "%.1f" }}s over the last 30m.
+  - alert: TransactionLatencyRegression
+    expr: transaction_p95_seconds{window="recent", transaction!="POST /apps/mcp"} / ignoring(window) transaction_p95_seconds{window="prior",
+      transaction!="POST /apps/mcp"} >= 2 and ignoring(window) transaction_p95_seconds{window="recent",
+      transaction!="POST /apps/mcp"} >= 2
+    labels:
+      severity: warning
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: '{{ $labels.transaction }}: p95 at least doubled week over week'
+      description: '{{ $labels.transaction }} ({{ $labels.project }}) averaged a p95 {{ $value | printf "%.1f" }}x the
+        prior week''s. Both come from transaction_p95_seconds, the same averages
+        get_slow_transactions'' trending list shows (recent 7 days vs the 7 before), so a ratio that disagrees
+        with it is stale.'
+- name: service-health
+  interval: 1m
+  rules:
+  - alert: IssueFailingPRs
+    expr: github_failing_pull_requests > 0
+    labels:
+      severity: warning
+      routine: red-pr-repair
+    annotations:
+      summary: One or more open pull requests have failing CI
+      description: '{{ $value }} open pull request(s) with failing checks.'
+  - alert: FactoryPRRed
+    expr: max(factory_pull_requests_red) > 0
+    for: 30m
+    labels:
+      severity: warning
+      routine: red-pr-repair
+    annotations:
+      summary: A factory pull request has had failing CI for over 30 minutes
+      description: '{{ $value }} open task pull request(s) with failing CI.'
+  - alert: FactoryPRUnmergeable
+    expr: max(factory_pull_requests_unmergeable) > 0
+    labels:
+      severity: warning
+      routine: red-pr-repair
+    annotations:
+      summary: An armed pull request has not been able to merge for over an hour
+      description: '{{ $value }} open task pull request(s) with auto-merge armed conflict with or are
+        behind main. red-pr-repair rebases them or moves the task to Needs you.'
+  - alert: FactoryMergedUndeployed
+    expr: max(factory_merged_tasks_undeployed) > 0
+    labels:
+      severity: warning
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: A merged task is still not deployed an hour later
+      description: '{{ $value }} task(s) merged over an hour ago are not live.'
+  - alert: FactoryJobNoPR
+    expr: factory_jobs_finished_without_pr_info > 0
+    labels:
+      severity: warning
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: A factory job finished without opening a pull request
+      description: 'Task {{ $labels.task }} has a non-routine job that succeeded in the last 6 hours with
+        no PR and no Already-fixed:/Sandbox-fix: outcome (jobs superseded by a later job that opened the
+        PR are ignored). Find it on that task''s job list.'
+  - alert: FactoryJobUnverified
+    expr: max(factory_jobs_unverified_outcome) > 0
+    labels:
+      severity: warning
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: A factory job says its work was not verified or could not run
+      description: '{{ $value }} non-routine job outcome(s) in the last 6 hours admit that (superseded
+        jobs are ignored). Find them on the factory board job list (outcome says not verified / could
+        not run).'
+  - alert: IssueSentryUnresolved
+    expr: sentry_unresolved_issues > 0
+    labels:
+      severity: warning
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: Unresolved error-level Sentry issues present
+      description: '{{ $value }} unresolved error- or fatal-level Sentry issue(s). Info and warning issues
+        are not counted. See Sentry for titles.'
+  - alert: SentryUnresolvedUnreadable
+    expr: (1 - max(sentry_unresolved_issues_fetch_ok) > 0) or absent(sentry_unresolved_issues_fetch_ok)
+    for: 15m
+    labels:
+      severity: warning
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: Sentry unresolved issues can't be read
+      description: The issue-signal collector couldn't fetch unresolved Sentry issues (Sentry not connected
+        or configured, or the API failing), so IssueSentryUnresolved is blind. See the api logs for "failed
+        to list unresolved Sentry issues"; check /monitoring/connections.
+  - alert: IssueSecurityAlerts
+    expr: sum(github_open_security_alerts) > 0
+    labels:
+      severity: critical
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: Open security alerts present
+      description: '{{ $value }} open security alert(s) across all severities.'
+  - alert: SecurityAlertsUnreadable
+    expr: (1 - max(github_security_alerts_fetch_ok) > 0) or absent(github_security_alerts_fetch_ok)
+    for: 15m
+    labels:
+      severity: critical
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: GitHub security alerts can't be read
+      description: The issue-signal collector couldn't fetch security alerts (GitHub not connected, or
+        a 401/403 from a missing scope or permission), so IssueSecurityAlerts is blind. See the api logs
+        for "failed to list security alerts"; reconnect GitHub on /monitoring/connections.
+  - alert: IssueMainCIRed
+    expr: max(github_workflow_run_failed{branch="main"}) > 0
+    for: 5m
+    labels:
+      severity: critical
+      routine: red-pr-repair
+    annotations:
+      summary: CI on the main branch is failing
+      description: The most recent workflow run on main failed.
+  - alert: IssueOrphanedStorage
+    expr: r2_orphaned_objects > 0
+    labels:
+      severity: warning
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: Orphaned R2 objects present
+      description: '{{ $value }} orphaned object(s) in R2 storage.'
+  - alert: R2UsageHigh
+    expr: r2_storage_bytes > 9663676416
+    for: 5m
+    labels:
+      severity: warning
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: R2 storage usage above 9 GiB
+      description: R2 storage is {{ $value | printf "%.0f" }} bytes, above the 9 GiB (9663676416) budget; R2 free tier
+        is 10 GB.
+  - alert: AppMigrationFailed
+    expr: max by (app) (app_migration_failed) > 0 or absent(app_migration_failed)
+    labels:
+      severity: critical
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: An app is disabled because its migration failed
+      description: An app failed to migrate at boot and serves 503; see app_migration_failed.

@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 
+	"tools.xdoubleu.com/internal/kit/httpclient"
 	"tools.xdoubleu.com/internal/platform/communication/httptools"
 )
 
@@ -16,7 +17,9 @@ import (
 const upstreamTimeout = httptools.UpstreamTimeout
 
 //nolint:gochecknoglobals // shared client, Timeout mutated only in tests
-var upstreamClient = &http.Client{Timeout: upstreamTimeout}
+var upstreamClient = httpclient.Instrument(
+	"kobo", &http.Client{Timeout: upstreamTimeout},
+)
 
 // ErrBuildRequest marks a Proxy failure before the request left (a bug on
 // our side, not an unavailable store).

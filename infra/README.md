@@ -156,10 +156,18 @@ via Grafana (`/grafana`) or the `prom_query` MCP tool.
 ## Stand up Prometheus + postgres_exporter + Grafana
 
 `null_resource.prometheus` uploads `prometheus-compose.yml`, `prometheus.yml`,
-and a generated `.env` (postgres_exporter's `DATA_SOURCE_NAME`) to
-`/home/deploy/prometheus/` and runs `docker compose up -d`. Prometheus only
-collects; **alerting is Grafana's** (`infra/grafana/provisioning/alerting/`).
-Neither Prometheus nor postgres_exporter publishes a host port.
+`alertmanager.yml`, `prometheus-rules/alerts.yml` and a generated `.env`
+(postgres_exporter's `DATA_SOURCE_NAME`) to `/home/deploy/prometheus/` and runs
+`docker compose up -d`. Alerts are evaluated twice while Grafana's alerting is
+being retired: Prometheus rules (`prometheus-rules/alerts.yml`, tested by
+`make lint/prometheus-rules`) go through Alertmanager, whose one receiver is the
+factory's `/factory/routine-trigger` with `FACTORY_ALERT_WEBHOOK_SECRET` as bearer
+token (`TF_VAR_factory_alert_webhook_secret`), and Grafana's own rules
+(`infra/grafana/provisioning/alerting/`) still fire; a routine runs one job at a
+time, so duplicates are absorbed. Test a delivery from the VPS with
+`docker exec alertmanager amtool alert add alertname=TestAlert routine=<routine>
+severity=warning --annotation=summary=test --alertmanager.url=http://localhost:9093`.
+No component publishes a host port.
 
 It also uploads an `ingest_secret` file (`OBSERVABILITY_INGEST_SECRET`, via
 `TF_VAR_observability_ingest_secret`) that `prometheus.yml`'s `api` job sends
@@ -391,7 +399,8 @@ FACTORY_SLACK_BOT_TOKEN      (Slack app bot token, chat:write; with the channel 
                               posts job outcomes and critical alerts, adr-0065)
 FACTORY_SLACK_CHANNEL        (id of the channel the bot posts to; the bot must be in it)
 FACTORY_ALERT_WEBHOOK_SECRET (HMAC secret of POST /factory/routine-trigger, shared
-                              with Grafana and PostHog; unset, the endpoint answers 503)
+                              with Grafana and PostHog, and Alertmanager's bearer token
+                              via TF_VAR_factory_alert_webhook_secret; unset, the endpoint answers 503)
 SENTRY_OAUTH_CLIENT_ID
 SENTRY_OAUTH_CLIENT_SECRET
 TODOIST_OAUTH_CLIENT_ID      (learningpaths' Todoist connect flow; the app's own

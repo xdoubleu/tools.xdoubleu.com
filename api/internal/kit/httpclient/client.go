@@ -2,7 +2,10 @@
 // integrations (GitHub, Sentry, Hardcover, UniCat, Steam). It bounds each
 // attempt with a timeout, retries transient failures with exponential backoff
 // or a capped Retry-After, stops when the caller's context ends, and caps
-// response bodies. Fetching user-supplied URLs goes through internal/kit/webfetch.
+// response bodies. Every attempt is a Sentry http.client span and an upstream
+// that still fails after retries is one Sentry issue per client name
+// ([Instrument] does the same for plain http.Clients). Fetching user-supplied
+// URLs goes through internal/kit/webfetch.
 package httpclient
 
 import (
@@ -13,6 +16,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"sync/atomic"
 	"time"
 )
@@ -50,7 +54,7 @@ type Limiter interface {
 // Config tunes a Client. Zero fields take the Default* values, except Logger,
 // Limiter and HTTPClient, which are optional.
 type Config struct {
-	// Name labels the client in retry logs.
+	// Name labels the client in retry logs, Sentry spans and issues.
 	Name   string
 	Logger *slog.Logger
 	// UserAgent is sent unless the request sets its own.
@@ -99,10 +103,13 @@ func New(cfg Config) *Client {
 		cfg.Retry = ShouldRetry
 	}
 
-	hc := cfg.HTTPClient
-	if hc == nil {
-		hc = &http.Client{}
+	hc := &http.Client{}
+	if cfg.HTTPClient != nil {
+		copied := *cfg.HTTPClient
+		hc = &copied
 	}
+	// Spans per attempt; failures are reported once per Do, after retries.
+	hc.Transport = spanTransport{name: cfg.Name, base: hc.Transport, report: false}
 	return &Client{cfg: cfg, http: hc}
 }
 
@@ -165,6 +172,18 @@ func (r *Response) Snippet() string {
 // error is for requests that never got an answer: transport failures, an
 // oversized body, a limiter or context error.
 func (c *Client) Do(ctx context.Context, req *Request) (*Response, error) {
+	resp, err := c.do(ctx, req)
+	status := 0
+	if resp != nil {
+		status = resp.StatusCode
+	}
+	if u, perr := url.Parse(req.rawURL); perr == nil {
+		reportFailure(ctx, c.cfg.Name, req.method, u.Host, status, err)
+	}
+	return resp, err
+}
+
+func (c *Client) do(ctx context.Context, req *Request) (*Response, error) {
 	attempts, bounded := c.attempts(ctx)
 
 	for try := 1; ; try++ {
