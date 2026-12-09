@@ -1,4 +1,4 @@
-import { type HTMLAttributes, type LiHTMLAttributes } from 'react'
+import { type HTMLAttributes, type LiHTMLAttributes, type Ref } from 'react'
 import { cn } from '@/lib/cn'
 import { controlMinHeightClass } from '@/components/ui/control'
 
@@ -19,7 +19,10 @@ function GroupedList({ className, ...props }: HTMLAttributes<HTMLUListElement>) 
 }
 
 /** One row of a `GroupedList`, at least a tap target tall. */
-function GroupedListItem({ className, ...props }: LiHTMLAttributes<HTMLLIElement>) {
+function GroupedListItem({
+  className,
+  ...props
+}: LiHTMLAttributes<HTMLLIElement> & { ref?: Ref<HTMLLIElement> }) {
   return (
     <li
       className={cn(
