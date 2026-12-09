@@ -151,5 +151,6 @@ Update this file when structure, packages, targets or conventions change. `docs/
   - [0079](docs/adr-0079-one-board-spa-for-hosted-and-local.md) one board SPA
   - [0080](docs/adr-0080-wardkeep-remote-control-relay.md) remote-control relay
   - [0081](docs/adr-0081-openshell-job-sandbox.md) OpenShell sandbox
+  - [0082](docs/adr-0082-co-locate-app-backend-and-frontend.md) co-located apps
 - **Conventions:** [concise-docs-and-comments](docs/convention-concise-docs-and-comments.md) · [hexagonal-apps](docs/convention-hexagonal-apps.md) · [database-queries](docs/convention-database-queries.md) · [task-lifecycle](docs/convention-task-lifecycle.md) · [deploy-secrets](docs/convention-deploy-secrets.md) · [feature-review-policy](docs/convention-feature-review-policy.md) · [mcp-gap-first](docs/convention-mcp-gap-first.md) · [ui-standards](docs/convention-ui-standards.md) · [unattended-agent-trust](docs/convention-unattended-agent-trust.md)
 - Host-layer decisions: [`infra/README.md`](infra/README.md).
