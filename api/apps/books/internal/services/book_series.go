@@ -39,6 +39,12 @@ type SeriesView struct {
 	NotASeries bool
 }
 
+// loneUnpositioned reports a series whose only known volume has no position:
+// one book under an umbrella name (an adaptation group), not a reading series.
+func (v *SeriesView) loneUnpositioned() bool {
+	return len(v.Entries) == 1 && v.Entries[0].Position == nil
+}
+
 // GetSeries merges the user's books in the named series with Hardcover's
 // volumes. A Hardcover volume matches a library book by title, else by
 // position. A Hardcover failure degrades to the library alone.

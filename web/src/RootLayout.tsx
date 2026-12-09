@@ -4,7 +4,6 @@ import AppShell from '@/components/AppShell'
 import { PageLoading } from '@/components/ui/PageLoading'
 import { usePathname } from '@/hooks/navigation'
 import { artworkApp } from '@/lib/apps'
-import { WebVitals } from './WebVitals'
 
 function useAppIcon(pathname: string) {
   useEffect(() => {
@@ -25,7 +24,6 @@ export default function RootLayout() {
   return (
     <>
       <ScrollRestoration />
-      <WebVitals />
       <AppShell>
         <Suspense fallback={<PageLoading />}>
           <Outlet />

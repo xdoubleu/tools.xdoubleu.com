@@ -6,7 +6,7 @@
 
 ## Context
 
-The Web Vitals beacon (ADR-0022) is aggregate-only; it can't show where users get
+The original Web Vitals beacon (ADR-0022) was aggregate-only; it can't show where users get
 stuck. Epic #1637 wants a scheduled routine to mine per-user events and replays
 for friction. Every family member is an individual account (ADR-0008).
 
@@ -23,9 +23,12 @@ for friction. Every family member is an individual account (ADR-0008).
 - **Identify by `user_id`**: `GetCurrentUserResponse` gained `user_id`;
   `SWRProvider.tsx` calls `posthog.identify(currentUser.userId)` when it differs
   from the current `distinct_id`.
-- **Custom events** go through `web/lib/analytics.ts` `track()`. `web_vital_cls`
-  (`value`, `route`) carries each page's final CLS, so the UX routine can rank
-  routes by layout shift per `$device_type`.
+- **Web vitals** are posthog-js's native capture (`capture_performance.web_vitals`):
+  `$web_vitals` events carry LCP/INP/CLS/FCP per `$pathname` and `$device_type`, so
+  the UX routine ranks routes by `$web_vitals_CLS_value`. The custom beacon,
+  `web_vital_cls` and the `web_vitals_seconds` alert were dropped (2026-12); a
+  page-speed alert, if wanted, is a PostHog insight alert to the factory (ADR-0065).
+- **Custom events** go through `web/lib/analytics.ts` `track()`.
 - **Runtime env via `window.__ENV__`** (like `getSentryDsn()`), not build-time
   `NEXT_PUBLIC_*`. `POSTHOG_KEY` is listed under `env.secret:` (like
   `SENTRY_DSN_WEB`); `POSTHOG_HOST` is `env.clear:`

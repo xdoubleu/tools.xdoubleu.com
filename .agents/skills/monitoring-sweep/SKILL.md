@@ -1,6 +1,6 @@
 ---
 name: monitoring-sweep
-description: Sweep every currently-open monitoring problem (Sentry errors, red CI/failing PRs, breaching perf alerts, security alerts, Grafana-managed alert state, orphaned storage) and dispatch one isolated subagent per problem to root-cause it, then close the loop on the signal itself. Also flags Sentry issues a shipped fix should have closed. Use whenever the user asks to "check the monitoring page", "look into open issues", "fix what's flagged on /monitoring", or "do a monitoring sweep".
+description: Sweep every currently-open monitoring problem (Sentry errors, lingering red PRs, breaching perf alerts, security alerts, Grafana-managed alert state, orphaned storage) and dispatch one isolated subagent per problem to root-cause it, then close the loop on the signal itself. Also flags Sentry issues a shipped fix should have closed. Use whenever the user asks to "check the monitoring page", "look into open issues", "fix what's flagged on /monitoring", or "do a monitoring sweep".
 ---
 
 # Monitoring Sweep
@@ -69,9 +69,13 @@ worktrees; the outcome file's first line is the summary (step 8).
 3. **Cluster into independent workstreams** by root cause and files touched,
    so parallel subagents never collide:
    - One Sentry issue = one workstream unless issues share a root cause.
-   - Red main + same-shaped failing PRs = one workstream. Unattended: skip
-     red `main` and failing PRs in `red-pr-repair`'s scope; just mention them
-     in the summary. Other red PRs still get a task.
+   - Red main is `red-pr-repair`'s (it runs the moment CI fails); just mention
+     it. **Lingering red PRs are the sweep's:** an open PR in `red-pr-repair`'s
+     scope that is red or stuck (conflict, behind, pending, green with
+     auto-merge unarmed) for over 6 hours, with no open task and no
+     `xdoubleu-routines` comment on its head SHA, is one workstream, filed as
+     a task; one that has either is only mentioned. Same-shaped failing PRs
+     are one workstream.
    - Each breaching perf alert / slow transaction = one workstream.
    - Security alerts: hand the whole batch to `dependabot-triage`.
 

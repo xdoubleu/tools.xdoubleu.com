@@ -347,4 +347,42 @@ func TestSeriesNotASeries_WinsOverDropped(t *testing.T) {
 
 	require.NoError(t, svc.SetSeriesNotASeries(ctx, "u", "Discworld", false))
 	assert.Equal(t, SeriesDropped, onlySeries(t, svc).State, "dropped kept")
+
+}
+
+func TestListSeries_LoneUnpositionedBookIsNotASeries(t *testing.T) {
+	store := newSeriesStore()
+	store.entries = map[string]bool{}
+	store.started = []string{"Discworld"}
+	hc := &fakeHCClient{ //nolint:exhaustruct // partial
+		series: &hardcover.Series{Name: "Discworld", Total: iptr(9), Books: nil},
+	}
+	lone := []models.UserBook{
+		withStatus(ownedInSeries("Fahrenheit 451", nil), models.StatusRead),
+	}
+
+	got, err := seriesService(lone, hc, store).ListSeries(context.Background(), "u")
+	require.NoError(t, err)
+	assert.Empty(t, got)
+
+	// A positioned lone volume is still a series.
+	one := []models.UserBook{
+		withStatus(ownedInSeries("One", fptr(1)), models.StatusRead),
+	}
+	got, err = seriesService(one, hc, store).ListSeries(context.Background(), "u")
+	require.NoError(t, err)
+	assert.Len(t, got, 1)
+}
+
+func TestListSeries_UnpositionedVolumeAmongOthersStays(t *testing.T) {
+	store := newSeriesStore()
+	owned := []models.UserBook{
+		withStatus(ownedInSeries("One", fptr(1)), models.StatusRead),
+		withStatus(ownedInSeries("Side Story", nil), models.StatusToRead),
+	}
+	hc := &fakeHCClient{ //nolint:exhaustruct // partial
+		series: &hardcover.Series{Name: "Discworld", Total: iptr(1), Books: nil},
+	}
+	got := onlySeries(t, seriesService(owned, hc, store))
+	assert.Equal(t, "Discworld", got.Name)
 }

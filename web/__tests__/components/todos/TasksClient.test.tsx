@@ -56,6 +56,14 @@ describe('TasksClient', () => {
     expect(screen.getByText('Nothing here.')).toBeInTheDocument()
   })
 
+  it('lets the list span the content area instead of a narrow column', () => {
+    render(<TasksClient view="inbox" title="Inbox" />)
+    const list = screen.getByRole('list', { name: 'Inbox' })
+    const frame = list.closest('div.w-full')
+    expect(frame?.className).not.toMatch(/max-w-xl/)
+    expect(list.className).not.toMatch(/(^|\s)(h-|max-h-|overflow-y)/)
+  })
+
   it('renders a task row and toggles it', () => {
     render(<TasksClient view="inbox" title="Inbox" />)
     expect(screen.getByText('Pay rent')).toBeInTheDocument()

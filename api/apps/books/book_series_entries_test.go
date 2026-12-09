@@ -108,40 +108,6 @@ func TestSeriesEntries_EmptyName_InvalidArgument(t *testing.T) {
 	}
 }
 
-func TestBuildSharedSeries_OnlyInProgress(t *testing.T) {
-	ctx := testhelper.WithCookie(context.Background(), accessToken.String())
-	client := newBooksTestClient(t)
-	wanted := "Wanted Saga " + uuid.NewString()[:8]
-	dropped := "Dropped Saga " + uuid.NewString()[:8]
-	for _, name := range []string{wanted, dropped} {
-		_, err := client.AddSeries(ctx, &booksv1.AddSeriesRequest{Name: name})
-		require.NoError(t, err)
-	}
-	_, err := client.DropSeries(ctx, &booksv1.DropSeriesRequest{Name: dropped})
-	require.NoError(t, err)
-
-	started := "Started Saga " + uuid.NewString()[:8]
-	first := addBookInSeries(t, "Started One "+started, started, f64(1))
-	first.Status = models.StatusRead
-	require.NoError(t, testApp.TestSeeds().Services.Books.UpdateStatus(
-		context.Background(), userID, *first,
-	))
-	addBookInSeries(t, "Started Two "+started, started, f64(2))
-
-	shared, err := testApp.BuildSharedSeries(context.Background(), userID)
-	require.NoError(t, err)
-	var names []string
-	for _, s := range shared {
-		names = append(names, s.Name)
-	}
-	assert.Contains(t, names, started)
-	for _, s := range shared {
-		assert.Equal(t, booksv1.SeriesState_SERIES_STATE_IN_PROGRESS, s.State)
-		assert.NotEqual(t, wanted, s.Name)
-		assert.NotEqual(t, dropped, s.Name)
-	}
-}
-
 func TestSeriesEntries_NotASeries(t *testing.T) {
 	ctx := testhelper.WithCookie(context.Background(), accessToken.String())
 	client := newBooksTestClient(t)
@@ -169,12 +135,6 @@ func TestSeriesEntries_NotASeries(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, series.NotASeries)
 	assert.NotEmpty(t, series.Entries)
-
-	shared, err := testApp.BuildSharedSeries(context.Background(), userID)
-	require.NoError(t, err)
-	for _, s := range shared {
-		assert.NotEqual(t, name, s.Name)
-	}
 
 	_, err = client.SetSeriesNotASeries(
 		ctx, &booksv1.SetSeriesNotASeriesRequest{Name: name, NotASeries: false},

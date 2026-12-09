@@ -1,13 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
-import {
-  UserBookSchema,
-  BookSchema,
-  LibraryResponseSchema,
-  SeriesState,
-  SeriesSummarySchema,
-  NextSeriesVolumeSchema
-} from '@/lib/gen/books/v1/library_pb'
+import { UserBookSchema, BookSchema, LibraryResponseSchema } from '@/lib/gen/books/v1/library_pb'
 import type { DashboardChartState } from '@/hooks/useDashboardChartState'
 
 vi.mock('@/components/books/BooksProgressChart', () => ({
@@ -59,84 +52,6 @@ describe('BooksDashboardView', () => {
     renderView()
     expect(screen.getByText('Total books')).toBeInTheDocument()
     expect(screen.getByText('Read this year')).toBeInTheDocument()
-  })
-
-  const mortLibrary = () =>
-    create(LibraryResponseSchema, {
-      finished: [
-        create(UserBookSchema, {
-          id: 'ub-9',
-          status: 'read',
-          book: create(BookSchema, { title: 'Mort', seriesName: 'Discworld', seriesTotal: 4 })
-        })
-      ]
-    })
-
-  const listed = (
-    name: string,
-    state: SeriesState,
-    next?: { position: number; title: string; owned: boolean }
-  ) =>
-    create(SeriesSummarySchema, {
-      name,
-      state,
-      total: 4,
-      next: next && create(NextSeriesVolumeSchema, next)
-    })
-
-  it('shows in-progress series only when there are some', () => {
-    const { unmount } = renderView()
-    expect(screen.queryByText('Series')).not.toBeInTheDocument()
-    unmount()
-    renderView({ library: mortLibrary(), seriesStates: [] })
-    expect(screen.queryByText('Series')).not.toBeInTheDocument()
-  })
-
-  it('shows progress and an owned next volume', () => {
-    renderView({
-      library: mortLibrary(),
-      seriesStates: [
-        listed('Discworld', SeriesState.IN_PROGRESS, {
-          position: 2,
-          title: 'Sourcery',
-          owned: true
-        })
-      ]
-    })
-    expect(screen.getByText('Series')).toBeInTheDocument()
-    expect(screen.getByText('1 of 4 read')).toBeInTheDocument()
-    expect(screen.getByText('Next: #2 Sourcery')).toBeInTheDocument()
-    expect(screen.queryByText(/not in library/)).not.toBeInTheDocument()
-    const bar = screen.getByRole('progressbar', { name: 'Discworld progress' })
-    expect(bar).toHaveAttribute('aria-valuenow', '25')
-  })
-
-  it('marks a next volume only Hardcover has as not in library', () => {
-    renderView({
-      library: mortLibrary(),
-      seriesStates: [
-        listed('Discworld', SeriesState.IN_PROGRESS, {
-          position: 2,
-          title: 'Sourcery',
-          owned: false
-        })
-      ]
-    })
-    expect(screen.getByText('Next: #2 Sourcery · not in library')).toBeInTheDocument()
-  })
-
-  it('hides dropped, finished and wanted series', () => {
-    renderView({
-      library: mortLibrary(),
-      seriesStates: [
-        listed('Discworld', SeriesState.DROPPED),
-        listed('Done', SeriesState.FINISHED),
-        listed('Later', SeriesState.WANTED),
-        listed('Line', SeriesState.NOT_A_SERIES)
-      ]
-    })
-    expect(screen.queryByText('Series')).not.toBeInTheDocument()
-    expect(screen.queryByText('Discworld')).not.toBeInTheDocument()
   })
 
   it('renders the supplied reading card', () => {

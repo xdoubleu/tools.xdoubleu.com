@@ -54,7 +54,7 @@ the changed item moved.
 
 Exits 1 on anything `broken`. Flags: `--json`, `--theme dark`, `--base-url`,
 `--width`, `--storage-state <file>` (most routes need login; `:local` supplies it).
-`CHROMIUM_EXECUTABLE_PATH` reuses an installed Chromium.
+`CHROMIUM_EXECUTABLE_PATH` reuses an installed Chromium; without it, a failed launch falls back to the one in `PLAYWRIGHT_BROWSERS_PATH`.
 
 **Page needs live backend data** (renders only `Loading…`/error here): add a
 temporary route under `app/` rendering the client component with mock props,

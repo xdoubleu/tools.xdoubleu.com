@@ -183,3 +183,17 @@ func (h *taskHandler) StopJob(
 	}
 	return &factoryv1.StopJobResponse{Job: protoJob(job)}, nil
 }
+
+func (h *repoHandler) ArchiveRepo(
+	ctx context.Context,
+	req *factoryv1.ArchiveRepoRequest,
+) (*factoryv1.ArchiveRepoResponse, error) {
+	id, err := parseID(req.GetId())
+	if err != nil {
+		return nil, err
+	}
+	if _, err = h.svc.Repos.Archive(ctx, actorFrom(ctx), id); err != nil {
+		return nil, mapError(err)
+	}
+	return &factoryv1.ArchiveRepoResponse{}, nil
+}
