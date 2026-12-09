@@ -142,6 +142,9 @@ func (s *JobService) Run(
 	if err != nil {
 		return nil, err
 	}
+	if err = activeRepo(repo); err != nil {
+		return nil, err
+	}
 	existing, err := s.jobs.ByTask(ctx, taskID)
 	if err != nil {
 		return nil, err
@@ -825,7 +828,7 @@ func (s *JobService) pickUp(ctx context.Context) error {
 		return err
 	}
 	repo, err := s.repos.Get(ctx, next.RepoID)
-	if err != nil {
+	if err != nil || repo.Archived() {
 		return err
 	}
 	// A Claude usage limit does not hold pickup: a Claude runner claims nothing

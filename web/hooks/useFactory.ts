@@ -286,6 +286,11 @@ export function useFactoryActions() {
       await repoClient.updateRepo({ repo: { id, ...repo } })
       await refresh()
     },
+    /** Removes the repo from the board; its tasks stay read-only and no job runs for it. */
+    archiveRepo: async (id: string) => {
+      await repoClient.archiveRepo({ id })
+      await refresh()
+    },
     /** Returns the new runner and its pairing code, which is shown once. */
     createRunner: async (name: string, totpCode: string) => {
       const created = await runnerClient.createRunner({ name, totpCode })

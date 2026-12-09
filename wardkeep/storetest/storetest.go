@@ -162,6 +162,54 @@ func reposContract(t *testing.T, s Stores) {
 		assert.Contains(t, ids, repo.ID)
 		assert.Less(t, indexOf(ids, other.ID), indexOf(ids, repo.ID))
 	})
+
+	t.Run("archive hides the repo and winds down its work", func(t *testing.T) {
+		gone := newRepo(t, s)
+		task := newTask(t, s, gone, "kept")
+		job := newJob(t, s, gone, task)
+		_, saveErr := s.Routines.Save(ctx, models.Routine{
+			Name: "wind-down-" + uuid.NewString()[:8], RepoID: gone.ID,
+			Enabled: true, IntervalMinutes: 30, UpdatedBy: creator,
+		})
+		require.NoError(t, saveErr)
+
+		archived, archErr := s.Repos.Archive(ctx, gone.ID)
+		require.NoError(t, archErr)
+		require.NotNil(t, archived.ArchivedAt)
+		assert.True(t, archived.Archived())
+
+		again, archErr := s.Repos.Archive(ctx, gone.ID)
+		require.NoError(t, archErr)
+		assert.True(t, archived.ArchivedAt.Equal(*again.ArchivedAt))
+
+		list, listErr := s.Repos.List(ctx)
+		require.NoError(t, listErr)
+		for _, r := range list {
+			assert.NotEqual(t, gone.ID, r.ID)
+		}
+		hidden, getErr := s.Repos.Get(ctx, gone.ID)
+		require.NoError(t, getErr)
+		assert.True(t, hidden.Archived())
+		_, updErr := s.Repos.Update(ctx, *gone)
+		require.ErrorIs(t, updErr, storage.ErrNotFound)
+
+		kept, taskErr := s.Tasks.Get(ctx, task.ID)
+		require.NoError(t, taskErr)
+		assert.Equal(t, gone.ID, kept.RepoID)
+		cancelled, jobErr := s.Jobs.Get(ctx, job.ID)
+		require.NoError(t, jobErr)
+		assert.Equal(t, models.JobCancelled, cancelled.Status)
+		routines, routErr := s.Routines.List(ctx)
+		require.NoError(t, routErr)
+		for _, r := range routines {
+			if r.RepoID == gone.ID {
+				assert.False(t, r.Enabled)
+			}
+		}
+
+		_, err = s.Repos.Archive(ctx, uuid.New())
+		require.ErrorIs(t, err, storage.ErrNotFound)
+	})
 }
 
 func indexOf(ids []uuid.UUID, id uuid.UUID) int {

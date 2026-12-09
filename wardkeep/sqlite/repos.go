@@ -15,7 +15,7 @@ type repos struct {
 
 const repoColumns = `id, owner, name, default_branch, time_limit_minutes,
 	auto_pickup, require_review, sentry_project, red_pr_label,
-	red_pr_branch_prefix, created_at, updated_at`
+	red_pr_branch_prefix, archived_at, created_at, updated_at`
 
 type rowScanner interface {
 	Scan(dest ...any) error
@@ -24,13 +24,18 @@ type rowScanner interface {
 func scanRepo(row rowScanner) (*models.Repo, error) {
 	var r models.Repo
 	var created, updated int64
+	var archived sql.NullInt64
 	err := row.Scan(
 		&r.ID, &r.Owner, &r.Name, &r.DefaultBranch, &r.TimeLimitMinutes,
 		&r.AutoPickup, &r.RequireReview, &r.SentryProject, &r.RedPRLabel,
-		&r.RedPRBranchPrefix, &created, &updated,
+		&r.RedPRBranchPrefix, &archived, &created, &updated,
 	)
 	if err != nil {
 		return nil, storageErr(err)
+	}
+	if archived.Valid {
+		at := fromMicros(archived.Int64)
+		r.ArchivedAt = &at
 	}
 	r.CreatedAt, r.UpdatedAt = fromMicros(created), fromMicros(updated)
 	return &r, nil
@@ -39,7 +44,7 @@ func scanRepo(row rowScanner) (*models.Repo, error) {
 // List returns every repo, ordered by owner and name.
 func (r *repos) List(ctx context.Context) ([]models.Repo, error) {
 	rows, err := r.db.QueryContext(ctx,
-		`SELECT `+repoColumns+` FROM repos ORDER BY owner, name`)
+		`SELECT `+repoColumns+` FROM repos WHERE archived_at IS NULL ORDER BY owner, name`)
 	if err != nil {
 		return nil, err
 	}
@@ -85,7 +90,7 @@ func (r *repos) Update(
 			owner = ?, name = ?, default_branch = ?, time_limit_minutes = ?,
 			auto_pickup = ?, require_review = ?, sentry_project = ?,
 			red_pr_label = ?, red_pr_branch_prefix = ?, updated_at = ?
-		WHERE id = ?
+		WHERE id = ? AND archived_at IS NULL
 		RETURNING `+repoColumns,
 		repo.Owner, repo.Name, repo.DefaultBranch, repo.TimeLimitMinutes,
 		repo.AutoPickup, repo.RequireReview, repo.SentryProject, repo.RedPRLabel,
@@ -97,4 +102,31 @@ func (r *repos) Update(
 func (r *repos) Get(ctx context.Context, id uuid.UUID) (*models.Repo, error) {
 	return scanRepo(r.db.QueryRowContext(ctx,
 		`SELECT `+repoColumns+` FROM repos WHERE id = ?`, id))
+}
+
+// Archive hides a repo, disables its routines and cancels its queued jobs.
+// Archiving twice keeps the first time.
+func (r *repos) Archive(ctx context.Context, id uuid.UUID) (*models.Repo, error) {
+	var out *models.Repo
+	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
+		at := micros(now())
+		var err error
+		out, err = scanRepo(tx.QueryRowContext(ctx, `
+			UPDATE repos SET archived_at = COALESCE(archived_at, ?), updated_at = ?
+			WHERE id = ?
+			RETURNING `+repoColumns, at, at, id))
+		if err != nil {
+			return err
+		}
+		if _, err = tx.ExecContext(ctx,
+			`UPDATE routines SET enabled = 0 WHERE repo_id = ?`, id); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `
+			UPDATE jobs SET status = 'cancelled', finished_at = ?,
+				outcome = 'The repo was removed from the board.'
+			WHERE repo_id = ? AND status = 'queued'`, at, id)
+		return err
+	})
+	return out, err
 }
