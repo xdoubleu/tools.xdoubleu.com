@@ -97,6 +97,9 @@ func (s *BookService) ListSeries(
 		if i >= listed && isPublisherCollection(view.Name, view.Total) {
 			continue
 		}
+		if view.loneUnpositioned() {
+			continue
+		}
 		out = append(out, summarizeSeries(view, dropped[name]))
 	}
 	return out, nil

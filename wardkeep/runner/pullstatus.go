@@ -210,9 +210,13 @@ func (c *GitHubClient) excerpt(
 		text = strings.ToValidUTF8(text[:maxExcerpt], "") + "..."
 	}
 	if tail := c.logTail(ctx, repo, token, r); tail != "" {
-		text = strings.TrimSpace(text + "\n" + tail)
+		return strings.TrimSpace(text + "\n" + tail)
 	}
-	return text
+	// The sandbox has no network, so say outright that the log is missing rather
+	// than leave the agent to guess; the output above is all there is.
+	return strings.TrimSpace(text + "\n(the failed job's log could not be read; " +
+		"the sandbox cannot fetch " + r.DetailsURL + ", so work from the output above " +
+		"and reproduce the gate locally)")
 }
 
 // logTail is the end of a failed Actions job's log up to its first error, where a

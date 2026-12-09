@@ -42,7 +42,8 @@ func TestRepairTaskNamesThePullRequestBranchAndRequiresABuild(t *testing.T) {
 	body := newLingeringTask(models.Repo{
 		ID: uuid.Nil, Owner: "", Name: "", DefaultBranch: "", TimeLimitMinutes: 0,
 		AutoPickup: false, RequireReview: false, SentryProject: "", RedPRLabel: "",
-		RedPRBranchPrefix: "", CreatedAt: time.Time{}, UpdatedAt: time.Time{},
+		RedPRBranchPrefix: "", ArchivedAt: nil,
+		CreatedAt: time.Time{}, UpdatedAt: time.Time{},
 	}, p, "k").Body
 	for _, text := range []string{
 		body, conflictPrompt(p.URL, "main", "abc"), ciPrompt(p.URL, "abc"),

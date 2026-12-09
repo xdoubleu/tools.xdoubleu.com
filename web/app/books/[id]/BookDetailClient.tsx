@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from '@/hooks/navigation'
 import { mutate } from 'swr'
 import { useLibrary } from '@/hooks/useBooks'
 import { useCurrentUser } from '@/hooks/useAuth'
+import { useBookSeries } from '@/hooks/useBookSeries'
 import { Artwork } from '@/components/ui/artwork'
 import BookDescription from '@/components/books/BookDescription'
 import BookSourceSync from '@/components/books/BookSourceSync'
@@ -33,7 +34,7 @@ import { originLabel, parseFrom } from '@/lib/origin'
 import SeriesNudge from '@/components/books/SeriesNudge'
 import SeriesVolumes from '@/components/books/SeriesVolumes'
 import { AddSeriesButton } from '@/components/books/SeriesActions'
-import { seriesHref, seriesLabel } from '@/lib/books/series'
+import { isLoneUnpositioned, seriesHref, seriesLabel } from '@/lib/books/series'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { swrKeys } from '@/lib/swrKeys'
 import { formatDate } from '@/lib/dates'
@@ -55,6 +56,7 @@ export default function BookDetailClient({ id }: { id: string }) {
   }, [data, id])
 
   const book = userBook?.book
+  const { data: series } = useBookSeries(book?.seriesName ?? '')
   const readerFormatList = readerFormats(userBook?.formats ?? [])
   const suggestion = readSuggestionText(userBook?.readSuggestion, userBook?.formats ?? [])
 
@@ -113,7 +115,7 @@ export default function BookDetailClient({ id }: { id: string }) {
             meta={book.pageCount > 0 ? `${book.pageCount} pages` : undefined}
             status={
               <div className="space-y-3">
-                {book.seriesName && (
+                {book.seriesName && !isLoneUnpositioned(series) && (
                   <div className="flex flex-wrap items-center gap-2 text-sm">
                     <Button asChild variant="link" className="max-w-full">
                       <Link href={seriesHref(book.seriesName)}>

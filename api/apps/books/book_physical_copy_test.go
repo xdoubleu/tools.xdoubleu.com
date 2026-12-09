@@ -95,6 +95,81 @@ func TestPhysical_UnchangedPageKeepsTheNewerDigitalPosition(t *testing.T) {
 	assert.Equal(t, epubPos(mocks.PhysicalCh2Href, 5), state.Position)
 }
 
+func TestPhysical_UnchangedPageSyncsWhenNoPhysicalStateYet(t *testing.T) {
+	client := newBooksTestClient(t)
+	bookID := setupPhysicalBook(t, userID, true, true)
+	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: bookID, Source: models.ReadingSourceWeb, Percent: 5,
+		ReadAt: at(10), Position: epubPos(mocks.PhysicalCh1Href, 0),
+	})
+	books := testApp.TestSeeds().Services.Books
+	require.Eventually(t, func() bool {
+		ub, err := books.GetUserBook(context.Background(), userID, bookID)
+		return err == nil && ub.CurrentPage > 0
+	}, 5*time.Second, 20*time.Millisecond)
+	require.NoError(t, testApp.TestSeeds().Repositories.Books.UpdateProgress(
+		context.Background(), userID, bookID, models.ProgressModePages, 3, 0,
+	))
+
+	savePage(t, client, bookID, 3, time.Now())
+
+	state := readState(t, bookID)
+	assert.Equal(t, models.ReadingSourcePhysical, state.Source)
+	assert.Equal(t, epubPos(mocks.PhysicalCh2Href, 0), state.Position)
+
+	// Saving again changes nothing once a newer digital read lands.
+	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: bookID, Source: models.ReadingSourceWeb, Percent: 40,
+		ReadAt: at(0), Position: epubPos(mocks.PhysicalCh2Href, 5),
+	})
+	savePage(t, client, bookID, 3, time.Now())
+	assert.Equal(t, models.ReadingSourceWeb, readState(t, bookID).Source)
+}
+
+func TestPhysical_UnchangedPageSyncsWithoutAnyReadingState(t *testing.T) {
+	client := newBooksTestClient(t)
+	bookID := setupPhysicalBook(t, userID, true, true)
+	require.NoError(t, testApp.TestSeeds().Repositories.Books.UpdateProgress(
+		context.Background(), userID, bookID, models.ProgressModePages, 3, 0,
+	))
+
+	savePage(t, client, bookID, 3, time.Now())
+
+	state := readState(t, bookID)
+	assert.Equal(t, models.ReadingSourcePhysical, state.Source)
+	assert.Equal(t, epubPos(mocks.PhysicalCh2Href, 0), state.Position)
+}
+
+func TestPhysical_UnchangedPageAlreadySyncedIsNotWrittenAgain(t *testing.T) {
+	client := newBooksTestClient(t)
+	bookID := setupPhysicalBook(t, userID, true, true)
+	first := time.Now().Add(-time.Hour).UTC()
+	savePage(t, client, bookID, 3, first)
+
+	savePage(t, client, bookID, 3, time.Now())
+
+	state := readState(t, bookID)
+	assert.Equal(t, models.ReadingSourcePhysical, state.Source)
+	require.NotNil(t, state.ReadAt)
+	assert.WithinDuration(t, first, *state.ReadAt, time.Second)
+}
+
+func TestPhysical_UnchangedPageSyncsWhenDigitalReadIsBeforeIt(t *testing.T) {
+	client := newBooksTestClient(t)
+	bookID := setupPhysicalBook(t, userID, true, true)
+	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: bookID, Source: models.ReadingSourceWeb, Percent: 1,
+		ReadAt: at(1), Position: epubPos(mocks.PhysicalCh1Href, 0),
+	})
+	require.NoError(t, testApp.TestSeeds().Repositories.Books.UpdateProgress(
+		context.Background(), userID, bookID, models.ProgressModePages, 3, 0,
+	))
+
+	savePage(t, client, bookID, 3, time.Now())
+
+	assert.Equal(t, models.ReadingSourcePhysical, readState(t, bookID).Source)
+}
+
 func TestPhysical_PageSaveWithoutPhysicalCopyWritesNoState(t *testing.T) {
 	client := newBooksTestClient(t)
 	bookID := setupPhysicalBook(t, userID, true, false)

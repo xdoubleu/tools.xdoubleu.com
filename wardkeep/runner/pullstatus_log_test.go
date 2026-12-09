@@ -105,7 +105,8 @@ func TestNoLogIsNotAFailure(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			got := failedStatus(t, tc.path, "never read", tc.status).Failed[0].Excerpt
-			assert.Equal(t, "Test failed", got)
+			assert.Contains(t, got, "Test failed")
+			assert.Contains(t, got, "log could not be read")
 		})
 	}
 }

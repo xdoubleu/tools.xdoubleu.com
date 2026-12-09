@@ -60,8 +60,14 @@ func (s *JobService) SaveRoutine(
 	if in.IntervalMinutes < 0 || in.IntervalMinutes > maxRoutineInterval {
 		return nil, badRequest("the interval must be between 0 and a month")
 	}
-	if _, err := s.repos.Get(ctx, in.RepoID); err != nil {
+	repo, err := s.repos.Get(ctx, in.RepoID)
+	if err != nil {
 		return nil, err
+	}
+	if in.Enabled {
+		if err = activeRepo(repo); err != nil {
+			return nil, err
+		}
 	}
 	routine, err := s.routines.Save(ctx, models.Routine{
 		Name: in.Name, RepoID: in.RepoID, Enabled: in.Enabled,
@@ -156,6 +162,9 @@ func (s *JobService) createRoutineJob(
 ) (*models.Job, error) {
 	repo, err := s.repos.Get(ctx, routine.RepoID)
 	if err != nil {
+		return nil, err
+	}
+	if err = activeRepo(repo); err != nil {
 		return nil, err
 	}
 	job, err := s.jobs.Create(ctx, models.Job{

@@ -126,9 +126,32 @@ func repoFrom(id uuid.UUID, in RepoInput) models.Repo {
 		SentryProject:     in.SentryProject,
 		RedPRLabel:        in.RedPRLabel,
 		RedPRBranchPrefix: in.RedPRBranchPrefix,
+		ArchivedAt:        nil,
 		CreatedAt:         time.Time{},
 		UpdatedAt:         time.Time{},
 	}
+}
+
+// activeRepo is nil for an active repo and a conflict for an archived one.
+func activeRepo(repo *models.Repo) error {
+	if repo.Archived() {
+		return conflict("this repo was removed from the board")
+	}
+	return nil
+}
+
+// Archive removes a repo from the board: it leaves the list, its tasks stay
+// readable but read-only, its routines are disabled, its queued jobs are
+// cancelled and nothing is picked up for it. Archiving twice is a no-op.
+func (s *RepoService) Archive(
+	ctx context.Context,
+	actor models.Actor,
+	id uuid.UUID,
+) (*models.Repo, error) {
+	if err := requireSettingsWriter(actor); err != nil {
+		return nil, err
+	}
+	return s.repo.Archive(ctx, id)
 }
 
 // Access is whether the App's installation covers repo.

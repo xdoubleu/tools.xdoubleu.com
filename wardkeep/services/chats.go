@@ -523,7 +523,7 @@ func (s *ChatService) handOffTask(
 	if updated.Status == models.StatusBacklog {
 		return updated, nil
 	}
-	return s.tasks.Move(ctx, task.ID, models.StatusBacklog)
+	return moveStage(ctx, s.tasks, task.ID, models.StatusBacklog)
 }
 
 // taskEdit is the task an Update takes: the fields it replaces.
