@@ -35,6 +35,7 @@ import (
 	"tools.xdoubleu.com/internal/platform/identity/agentaccounts"
 	"tools.xdoubleu.com/internal/platform/mcptools"
 	"tools.xdoubleu.com/internal/platform/notifications"
+	"tools.xdoubleu.com/internal/platform/sentryapi"
 	"tools.xdoubleu.com/wardkeep/githubapp"
 )
 
@@ -77,6 +78,7 @@ func NewApps(
 	appUsersRepo *account.AppUsersRepository,
 	familyRepo *family.Repository,
 	authSealer *crypto.Sealer,
+	sentryClient sentryapi.Client,
 ) (*Platform, *Apps, *books.Books, *feeds.Feeds, home.Sources) {
 	var platform Platform = []App{}
 	var apps Apps = []App{}
@@ -127,6 +129,7 @@ func NewApps(
 	}
 	factoryOpts = append(factoryOpts, factoryGitHubOptions(cfg, logger)...)
 	factoryOpts = append(factoryOpts,
+		factory.WithSentry(sentryClient),
 		factory.WithGitHubWebhookSecret(cfg.FactoryGitHubWebhookSecret),
 		factory.WithAlertTrigger(cfg.FactoryAlertWebhookSecret),
 		factory.WithSlackBot(cfg.FactorySlackBotToken, cfg.FactorySlackChannel),
