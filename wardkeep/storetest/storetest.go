@@ -485,9 +485,9 @@ func waitContract(t *testing.T, s Stores) {
 	}, human))
 	got, err := s.Tasks.Get(ctx, task.ID)
 	require.NoError(t, err)
-	assert.Nil(t, got.Wait, "only a Waiting task shows its wait")
+	require.NotNil(t, got.Wait, "a task in any status shows its wait")
 
-	moved, err := s.Tasks.Move(ctx, task.ID, models.StatusWaiting)
+	moved, err := s.Tasks.Move(ctx, task.ID, models.StatusReady)
 	require.NoError(t, err)
 	require.NotNil(t, moved.Wait)
 	assert.Equal(t, models.WaitTasks, moved.Wait.Kind)
@@ -520,12 +520,17 @@ func waitContract(t *testing.T, s Stores) {
 	require.Len(t, listed, 1)
 	require.NotNil(t, listed[0].Wait)
 
-	moved, err = s.Tasks.Move(ctx, task.ID, models.StatusBacklog)
+	moved, err = s.Tasks.Move(ctx, task.ID, models.StatusInReview)
 	require.NoError(t, err)
-	assert.Nil(t, moved.Wait)
-	moved, err = s.Tasks.Move(ctx, task.ID, models.StatusWaiting)
+	require.NotNil(t, moved.Wait, "a move keeps the wait")
+	assert.Equal(t, models.WaitPullRequest, moved.Wait.Kind)
+
+	require.NoError(t, s.Tasks.ClearWait(ctx, task.ID))
+	got, err = s.Tasks.Get(ctx, task.ID)
 	require.NoError(t, err)
-	assert.Nil(t, moved.Wait, "a move out of Waiting ended the wait")
+	assert.Nil(t, got.Wait)
+	assert.Equal(t, models.StatusInReview, got.Status)
+	require.NoError(t, s.Tasks.ClearWait(ctx, task.ID), "no wait is a no-op")
 
 	require.Error(t, s.Tasks.SetWait(ctx, uuid.New(), models.WaitParams{
 		Kind: models.WaitOwner, Text: "x",

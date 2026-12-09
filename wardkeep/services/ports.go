@@ -80,6 +80,8 @@ type TaskStore interface {
 		id uuid.UUID,
 		sha string,
 	) error
+	// ClearWait ends a task's wait; a task without one is left alone.
+	ClearWait(ctx context.Context, id uuid.UUID) error
 	SetWait(
 		ctx context.Context,
 		id uuid.UUID,

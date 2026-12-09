@@ -294,7 +294,7 @@ func (s *JobService) reviewOpenTask(
 	if err != nil || len(jobs) > 0 {
 		return err
 	}
-	if _, err = s.tasks.Move(ctx, id, models.StatusInReview); err != nil {
+	if _, err = moveStage(ctx, s.tasks, id, models.StatusInReview); err != nil {
 		return err
 	}
 	_, err = s.tasks.AddComment(ctx, id, systemAuthor, "A pull request was opened: "+url)
@@ -490,7 +490,7 @@ func (s *JobService) testingAfterMerge(
 		return false, nil
 	}
 	to, note := s.afterMergeStatus(ctx, task, pr.URL)
-	if _, err = s.tasks.Move(ctx, id, to); err != nil {
+	if _, err = moveStage(ctx, s.tasks, id, to); err != nil {
 		return false, err
 	}
 	body := "The pull request was merged: " + pr.URL + withNote(note)
@@ -572,7 +572,7 @@ func (s *JobService) pullRequestEnded(
 	// Move first: a failure after it loses a comment, where a failure before it
 	// would repeat the comment on every poll until the move worked.
 	if err == nil {
-		_, err = s.tasks.Move(ctx, job.TaskID, to)
+		_, err = moveStage(ctx, s.tasks, job.TaskID, to)
 	}
 	if err != nil {
 		return err
