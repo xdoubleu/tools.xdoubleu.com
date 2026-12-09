@@ -51,8 +51,7 @@
     "recharts": "3.11.3",
     "remark-gfm": "4.0.1",
     "swr": "2.5.1",
-    "tailwind-merge": "3.7.3",
-    "web-vitals": "6.2.3"
+    "tailwind-merge": "3.7.3"
   },
   "devDependencies": {
     "@bufbuild/protoc-gen-es": "2.17.0",
@@ -76,10 +75,10 @@
     "eslint": "10.16.0",
     "fake-indexeddb": "6.2.9",
     "jsdom": "31.0.1",
-    "knip": "6.52.0",
+    "knip": "6.53.0",
     "prettier": "3.10.2",
     "sharp": "0.35.6",
-    "syncpack": "15.4.0",
+    "syncpack": "15.5.0",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",

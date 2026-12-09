@@ -8,8 +8,7 @@
 # an empty result otherwise, so noDataState=OK means "not breaching".
 #
 # p95 rules read http_request_duration_seconds (api/internal/platform/middleware/metrics.go),
-# job_duration_seconds (api/internal/platform/observability/trackedjob.go) and
-# web_vitals_seconds (api/internal/platform/spa/vitals.go). The service-health group
+# job_duration_seconds (api/internal/platform/observability/trackedjob.go). The service-health group
 # reads gauges exported by api/internal/platform/observability/jobs/issue_signal_collector.go.
 #
 # Not covered: ci_duration_high (no Prometheus exporter for workflow
@@ -409,39 +408,6 @@ groups:
               refId: A
               instant: true
               expr: histogram_quantile(0.95, sum by (le) (rate(job_duration_seconds_bucket[30m]))) > 60
-          - refId: C
-            datasourceUid: __expr__
-            model:
-              refId: C
-              type: threshold
-              expression: A
-              conditions:
-                - evaluator:
-                    type: gt
-                    params: [0]
-
-      - uid: frontend-p95-high
-        title: FrontendP95High
-        condition: C
-        for: 10m
-        labels:
-          severity: warning
-          routine: nightly-maintenance-sweep
-        annotations:
-          summary: Frontend TTFB p95 above 5s
-          description: "p95 browser TTFB is {{ $values.A }}s over the last 30m."
-        noDataState: OK
-        execErrState: Alerting
-        data:
-          - refId: A
-            relativeTimeRange:
-              from: 1800
-              to: 0
-            datasourceUid: prometheus
-            model:
-              refId: A
-              instant: true
-              expr: histogram_quantile(0.95, sum by (le) (rate(web_vitals_seconds_bucket{metric="TTFB"}[30m]))) > 5
           - refId: C
             datasourceUid: __expr__
             model:
