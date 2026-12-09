@@ -162,7 +162,7 @@ func (r *jobs) Claim(
 				SELECT j.id FROM jobs j WHERE j.status = 'queued'
 					AND EXISTS (
 						SELECT 1 FROM repos rp, runners rn
-						WHERE rp.id = j.repo_id AND rn.id = ?
+						WHERE rp.id = j.repo_id AND rp.archived_at IS NULL AND rn.id = ?
 							AND (rn.repos IS NULL OR EXISTS (
 								SELECT 1 FROM json_each(rn.repos)
 								WHERE lower(value) = lower(rp.owner || '/' || rp.name)))

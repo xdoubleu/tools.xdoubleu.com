@@ -458,10 +458,19 @@ message UpdateRepoResponse {
   Repo repo = 1;
 }
 
+// Removes the repo from the board: it leaves ListRepos, its tasks stay readable
+// but read-only, its routines are disabled, its queued jobs are cancelled and no
+// job is picked up for it. Archiving twice is a no-op.
+message ArchiveRepoRequest {
+  string id = 1;
+}
+message ArchiveRepoResponse {}
+
 service RepoService {
   rpc ListRepos(ListReposRequest) returns (ListReposResponse);
   rpc CreateRepo(CreateRepoRequest) returns (CreateRepoResponse);
   rpc UpdateRepo(UpdateRepoRequest) returns (UpdateRepoResponse);
+  rpc ArchiveRepo(ArchiveRepoRequest) returns (ArchiveRepoResponse);
 }
 
 // A chat session: a person talking to a harness on one runner. Its transcript

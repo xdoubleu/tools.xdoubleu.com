@@ -36,6 +36,7 @@ const mockClient = {
   listRepos: vi.fn().mockResolvedValue({ repos: [] }),
   createRepo: vi.fn().mockResolvedValue({}),
   updateRepo: vi.fn().mockResolvedValue({}),
+  archiveRepo: vi.fn().mockResolvedValue({}),
   listAgentAccounts: vi.fn().mockResolvedValue({ accounts: [] }),
   listRunners: vi.fn().mockResolvedValue({ runners: [] }),
   createRunner: vi.fn().mockResolvedValue({ pairingCode: 'ABCDE-FGHJK' }),
@@ -309,7 +310,7 @@ describe('useFactoryActions', () => {
     expect(mockMutate).toHaveBeenCalledTimes(1)
   })
 
-  it('adds and edits repos, each revalidating', async () => {
+  it('adds, edits and archives repos, each revalidating', async () => {
     const { result } = renderHook(() => useFactoryActions())
 
     await result.current.createRepo(repoFields)
@@ -318,7 +319,10 @@ describe('useFactoryActions', () => {
     await result.current.updateRepo('r-1', repoFields)
     expect(mockClient.updateRepo).toHaveBeenCalledWith({ repo: { id: 'r-1', ...repoFields } })
 
-    expect(mockMutate).toHaveBeenCalledTimes(2)
+    await result.current.archiveRepo('r-1')
+    expect(mockClient.archiveRepo).toHaveBeenCalledWith({ id: 'r-1' })
+
+    expect(mockMutate).toHaveBeenCalledTimes(3)
   })
 
   it('creates a runner, returning its one-time pairing code, and revokes one', async () => {

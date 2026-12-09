@@ -162,7 +162,7 @@ func (r *JobsRepository) Claim(
 			SELECT j.id FROM factory.jobs j WHERE j.status = 'queued'
 				AND EXISTS (
 					SELECT 1 FROM factory.repos rp, factory.runners rn
-					WHERE rp.id = j.repo_id AND rn.id = $1
+					WHERE rp.id = j.repo_id AND rp.archived_at IS NULL AND rn.id = $1
 						AND (rn.repos IS NULL OR lower(rp.owner || '/' || rp.name) = ANY(
 							SELECT lower(x) FROM unnest(rn.repos) x))
 				)
