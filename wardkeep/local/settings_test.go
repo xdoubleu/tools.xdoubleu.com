@@ -36,7 +36,8 @@ func newSettingsEnv(t *testing.T) *settingsEnv {
 	settings := local.NewSettings(emptyConfig(), env.path, env.secrets,
 		func(string) error { return nil })
 	env.srv = httptest.NewServer(local.NewHandler(local.HandlerDeps{
-		Svc: local.NewServices(store, nil), UI: fstest.MapFS{"index.html": {Data: []byte("x")}},
+		Svc:    local.NewServices(store, nil),
+		UI:     fstest.MapFS{"index.html": {Data: []byte("x")}},
 		Logger: slog.New(slog.DiscardHandler), Settings: settings,
 	}))
 	t.Cleanup(env.srv.Close)
@@ -225,7 +226,8 @@ func TestJobRunnerMCPFollowsTheSettingsLive(t *testing.T) {
 	assert.Empty(t, missing)
 
 	srv := httptest.NewServer(local.NewHandler(local.HandlerDeps{
-		Svc: local.NewServices(store, nil), UI: fstest.MapFS{"index.html": {Data: []byte("x")}},
+		Svc:    local.NewServices(store, nil),
+		UI:     fstest.MapFS{"index.html": {Data: []byte("x")}},
 		Logger: slog.New(slog.DiscardHandler), Settings: settings,
 	}))
 	t.Cleanup(srv.Close)
