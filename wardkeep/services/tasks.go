@@ -24,6 +24,20 @@ const (
 
 type TaskService struct {
 	repo TaskStore
+	// repos is how a write finds an archived repo; nil skips the check.
+	repos RepoStore
+}
+
+// requireActive refuses a write to a task of an archived repo: those are read-only.
+func (s *TaskService) requireActive(ctx context.Context, repoID uuid.UUID) error {
+	if s.repos == nil {
+		return nil
+	}
+	repo, err := s.repos.Get(ctx, repoID)
+	if err != nil {
+		return err
+	}
+	return activeRepo(repo)
 }
 
 // TaskInput is the editable part of a task.
@@ -144,6 +158,9 @@ func (s *TaskService) Create(
 	if err != nil {
 		return nil, err
 	}
+	if err = s.requireActive(ctx, repoID); err != nil {
+		return nil, err
+	}
 	status, err := startColumn(actor, in)
 	if err != nil {
 		return nil, err
@@ -241,6 +258,13 @@ func (s *TaskService) Update(
 	if err != nil {
 		return nil, err
 	}
+	current, err := s.repo.Get(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if err = s.requireActive(ctx, current.RepoID); err != nil {
+		return nil, err
+	}
 	return s.repo.Update(ctx, models.Task{
 		ID:             id,
 		Number:         0,
@@ -309,6 +333,9 @@ func (s *TaskService) MoveWaiting(
 	}
 	current, err := s.repo.Get(ctx, id)
 	if err != nil {
+		return nil, err
+	}
+	if err = s.requireActive(ctx, current.RepoID); err != nil {
 		return nil, err
 	}
 	if current.Wait != nil && current.Wait.Kind == models.WaitOwner && !actor.IsHuman() {

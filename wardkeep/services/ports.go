@@ -108,11 +108,14 @@ type RepoStore interface {
 		ctx context.Context,
 		id uuid.UUID,
 	) (*models.Repo, error)
+	// List returns the active repos; an archived one is only reachable by Get.
 	List(ctx context.Context) ([]models.Repo, error)
 	Update(
 		ctx context.Context,
 		repo models.Repo,
 	) (*models.Repo, error)
+	// Archive hides the repo, disables its routines and cancels its queued jobs.
+	Archive(ctx context.Context, id uuid.UUID) (*models.Repo, error)
 }
 
 // RunnerStore is the storage of runners.

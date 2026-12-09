@@ -19,6 +19,7 @@ sqlite/    pure-Go SQLite stores (everything in `services/ports.go`) with embedd
 storetest/ the store contract suite; sqlite and the api's Postgres repositories both run it
 ```
 
+- **Removing a repo** archives it (`RepoService.Archive`, board page only): `RepoStore.List` drops it, `Get` still finds it, its tasks go read-only (`TaskService` writes, `JobService.Run` and enabling a routine answer a conflict), routines are disabled, queued jobs cancelled, and `NextReady` and `Claim` skip it.
 - The api's Postgres repositories implement `services/ports.go`; `api/internal/platform/factory` adds auth, GitHub, Slack, transport and wiring.
 - `make test | test/cov/diff | lint | build`; the api's gates re-run when this module changes.
 

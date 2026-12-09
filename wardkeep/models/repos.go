@@ -40,6 +40,12 @@ type Repo struct {
 	// may be empty.
 	RedPRLabel        string
 	RedPRBranchPrefix string
-	CreatedAt         time.Time
-	UpdatedAt         time.Time
+	// ArchivedAt is when the repo was removed from the board; nil while active. An
+	// archived repo keeps its tasks read-only and takes no jobs.
+	ArchivedAt *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
 }
+
+// Archived reports whether the repo was removed from the board.
+func (r *Repo) Archived() bool { return r.ArchivedAt != nil }
