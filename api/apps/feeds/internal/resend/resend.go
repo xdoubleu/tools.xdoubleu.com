@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 
+	"tools.xdoubleu.com/internal/kit/httpclient"
 	"tools.xdoubleu.com/internal/platform/communication/httptools"
 )
 
@@ -31,7 +32,9 @@ type Client struct {
 func New(apiKey string) *Client {
 	return &Client{
 		apiKey: apiKey,
-		http:   &http.Client{Timeout: httptools.UpstreamTimeout},
+		http: httpclient.Instrument(
+			"resend", &http.Client{Timeout: httptools.UpstreamTimeout},
+		),
 	}
 }
 
