@@ -216,3 +216,5 @@ func TestReportedBugsAreFiledForTheJobsRepo(t *testing.T) {
 	))
 	assert.Equal(t, 1, tasks.created)
 }
+
+func (s *archiveTasks) ClearWait(context.Context, uuid.UUID) error { return nil }

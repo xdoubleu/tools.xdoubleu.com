@@ -15,7 +15,8 @@ type Status string
 
 const (
 	StatusBacklog Status = "backlog"
-	// StatusWaiting is a task that waits on something named by its TaskWait.
+	// StatusWaiting is a task that waits on something named by its TaskWait. Legacy:
+	// a wait is an overlay on any status, and this goes when the board stops using it.
 	StatusWaiting    Status = "waiting"
 	StatusReady      Status = "ready"
 	StatusInProgress Status = "in_progress"
@@ -165,13 +166,13 @@ type Task struct {
 	Deploy DeployState
 	// DeployReason says why Deploy is DeployUnknown; empty otherwise.
 	DeployReason string
-	// Wait is why a Waiting task waits; nil in every other column.
+	// Wait is why the task waits; nil when it does not. Any status may carry one.
 	Wait *TaskWait
 	// Signals are the source events the task fixes, derived from its text.
 	Signals []TaskSignal
 }
 
-// WaitKind is what a Waiting task waits on.
+// WaitKind is what a waiting task waits on.
 type WaitKind string
 
 const (

@@ -355,7 +355,7 @@ func (s *TaskService) MoveWaiting(
 	if wait != nil {
 		return s.moveToWaiting(ctx, actor, id, wait)
 	}
-	task, err := s.repo.Move(ctx, id, status)
+	task, err := moveStage(ctx, s.repo, id, status)
 	if err != nil || status != models.StatusReady || actor.Kind != models.ActorAgent {
 		return task, err
 	}
@@ -442,4 +442,23 @@ func (s *TaskService) hasNoSlices(ctx context.Context, number int64) (bool, erro
 		}
 	}
 	return true, nil
+}
+
+// moveStage moves a task to a column and, while Waiting is still a column, ends
+// the wait of one that leaves it: the store keeps a wait across a move.
+func moveStage(
+	ctx context.Context,
+	store TaskStore,
+	id uuid.UUID,
+	status models.Status,
+) (*models.Task, error) {
+	task, err := store.Move(ctx, id, status)
+	if err != nil || status == models.StatusWaiting || task.Wait == nil {
+		return task, err
+	}
+	if err = store.ClearWait(ctx, id); err != nil {
+		return nil, err
+	}
+	task.Wait = nil
+	return task, nil
 }

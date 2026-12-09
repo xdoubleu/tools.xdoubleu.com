@@ -39,7 +39,7 @@ func taskSelect(withBody bool) string {
 		w.kind, w.task_numbers, w.text, w.review_at, w.set_by, w.set_at, w.pr_url,
 		w.branch, w.head_sha, w.resume_count, w.parked_at
 		FROM tasks t
-		LEFT JOIN task_wait w ON w.task_id = t.id AND t.status = 'waiting' `
+		LEFT JOIN task_wait w ON w.task_id = t.id `
 }
 
 func scanTask(row rowScanner) (*models.Task, error) {
@@ -543,17 +543,15 @@ func (r *tasks) Move(
 		if err = needRow(res); err != nil {
 			return err
 		}
-		// A move out of Waiting ends its wait.
-		if status != models.StatusWaiting {
-			if _, err = tx.ExecContext(ctx,
-				`DELETE FROM task_wait WHERE task_id = ?`, id); err != nil {
-				return err
-			}
-		}
 		moved, err = get(ctx, tx, id)
 		return err
 	})
 	return moved, err
+}
+
+// ClearWait ends a task's wait; none is a no-op.
+func (r *tasks) ClearWait(ctx context.Context, id uuid.UUID) error {
+	return r.exec(ctx, `DELETE FROM task_wait WHERE task_id = ?`, id)
 }
 
 // SetWait records why a task waits, replacing an earlier wait.
@@ -820,6 +818,7 @@ func (r *tasks) NextReady(ctx context.Context) (*models.PickupCandidate, error) 
 			FROM tasks t JOIN repos r ON r.id = t.repo_id
 			WHERE t.status = 'ready' AND r.auto_pickup AND r.archived_at IS NULL
 				AND t.ready_body IS NOT NULL
+				AND NOT EXISTS (SELECT 1 FROM task_wait w WHERE w.task_id = t.id)
 				AND (t.pickup_blocked = '' OR t.pickup_blocked LIKE ? || '%')
 				AND NOT (SELECT pickup_paused FROM board_settings)
 				AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.status = 'queued')

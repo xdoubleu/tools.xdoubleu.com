@@ -176,7 +176,7 @@ func (s *JobService) Run(
 	if err != nil {
 		return nil, err
 	}
-	if _, err = s.tasks.Move(ctx, taskID, models.StatusInProgress); err != nil {
+	if _, err = moveStage(ctx, s.tasks, taskID, models.StatusInProgress); err != nil {
 		return nil, err
 	}
 	return job, nil
@@ -876,7 +876,7 @@ func (s *JobService) pickUp(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	_, err = s.tasks.Move(ctx, next.TaskID, models.StatusInProgress)
+	_, err = moveStage(ctx, s.tasks, next.TaskID, models.StatusInProgress)
 	return err
 }
 
@@ -1070,7 +1070,7 @@ func (s *JobService) finishTask(
 	if _, err := s.tasks.AddComment(ctx, taskID, author, body); err != nil {
 		return err
 	}
-	_, err := s.tasks.Move(ctx, taskID, to)
+	_, err := moveStage(ctx, s.tasks, taskID, to)
 	return err
 }
 
@@ -1095,6 +1095,6 @@ func (s *JobService) startQueuedTask(ctx context.Context, job *models.Job) error
 	if err != nil || task.Status != models.StatusReady {
 		return err
 	}
-	_, err = s.tasks.Move(ctx, task.ID, models.StatusInProgress)
+	_, err = moveStage(ctx, s.tasks, task.ID, models.StatusInProgress)
 	return err
 }
