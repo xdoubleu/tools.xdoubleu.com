@@ -29,17 +29,20 @@ func TestSetupCause(t *testing.T) {
 func TestReportBlockedReportsSetupFailuresOnly(t *testing.T) {
 	runner := uuid.New()
 	var got []SetupFailure
-	svc := &JobService{ //nolint:exhaustruct // only what ReportBlocked reads
-		jobs:  &archiveJobs{job: models.Job{RunnerID: &runner, TaskNumber: 7}}, //nolint:exhaustruct // test
-		tasks: &archiveTasks{repoID: uuid.New()},                               //nolint:exhaustruct // test
-		repos: &archiveRepos{repo: models.Repo{Owner: "o", Name: "r"}},         //nolint:exhaustruct // test
+	job := models.Job{RunnerID: &runner, TaskNumber: 7} //nolint:exhaustruct // test
+	repo := models.Repo{Owner: "o", Name: "r"}          //nolint:exhaustruct // test
+	svc := &JobService{                                 //nolint:exhaustruct // test
+		jobs:  &archiveJobs{job: job},            //nolint:exhaustruct // test
+		tasks: &archiveTasks{repoID: uuid.New()}, //nolint:exhaustruct // test
+		repos: &archiveRepos{repo: repo},         //nolint:exhaustruct // test
 		setup: func(_ context.Context, f SetupFailure) { got = append(got, f) },
 	}
+	const prefix = "no image change fixes it: "
 	require.NoError(t, svc.ReportBlocked(
-		t.Context(), runner, uuid.New(), "no image change fixes it: web/node_modules is empty", nil,
+		t.Context(), runner, uuid.New(), prefix+"web/node_modules is empty", nil,
 	))
 	require.NoError(t, svc.ReportBlocked(
-		t.Context(), runner, uuid.New(), "no image change fixes this: the build fails with a type error", nil,
+		t.Context(), runner, uuid.New(), prefix+"the build fails with a type error", nil,
 	))
 	require.Len(t, got, 1)
 	assert.Equal(t, "empty-node-modules", got[0].Cause)
