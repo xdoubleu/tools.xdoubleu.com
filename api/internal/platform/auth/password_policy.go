@@ -13,6 +13,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"tools.xdoubleu.com/internal/kit/httpclient"
 )
 
 const (
@@ -101,7 +103,7 @@ func (service *LocalService) pwnedHasSuffix(
 	}
 	req.Header.Set("Add-Padding", "true")
 
-	resp, err := (&http.Client{Timeout: pwnedTimeout}).Do(req)
+	resp, err := httpclient.Instrument("hibp", &http.Client{Timeout: pwnedTimeout}).Do(req)
 	if err != nil {
 		return false, err
 	}
