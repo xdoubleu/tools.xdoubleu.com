@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
 
-vi.mock('@/hooks/useFactory', () => ({ useFactoryRepos: vi.fn() }))
+vi.mock('@/hooks/useFactory', () => ({ useFactoryRepos: vi.fn(), useFactoryActions: vi.fn() }))
 vi.mock('@/components/factory/RepoDialog', () => ({
   __esModule: true,
   default: ({ repo, onClose }: { repo?: { name: string }; onClose: () => void }) => (
@@ -10,7 +10,7 @@ vi.mock('@/components/factory/RepoDialog', () => ({
 }))
 
 import ReposClient from '@/components/factory/ReposClient'
-import { useFactoryRepos } from '@/hooks/useFactory'
+import { useFactoryActions, useFactoryRepos } from '@/hooks/useFactory'
 import { GitHubAccess, ListReposResponseSchema, RepoSchema } from '@/lib/gen/factory/v1/factory_pb'
 
 function mockRepos(value: { data?: unknown; error?: Error; isLoading?: boolean }) {
@@ -37,7 +37,14 @@ const list = create(ListReposResponseSchema, {
   ]
 })
 
-beforeEach(() => vi.clearAllMocks())
+const archiveRepo = vi.fn()
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  archiveRepo.mockResolvedValue(undefined)
+  // @ts-expect-error -- partial actions
+  vi.mocked(useFactoryActions).mockReturnValue({ archiveRepo })
+})
 
 describe('ReposClient', () => {
   it('lists each repo with its branch and time limit', () => {
@@ -128,5 +135,29 @@ describe('ReposClient', () => {
     render(<ReposClient />)
     fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[1])
     expect(screen.getByTestId('dialog')).toHaveAttribute('data-repo', 'dog')
+  })
+
+  it('removes a repo only after the confirm names what happens', async () => {
+    mockRepos({ data: list })
+    render(<ReposClient />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[1])
+    expect(screen.getByText('Remove octo/dog?')).toBeInTheDocument()
+    expect(screen.getByText(/routines are disabled/)).toBeInTheDocument()
+    expect(archiveRepo).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove repo' }))
+    await waitFor(() => expect(archiveRepo).toHaveBeenCalledWith('r2'))
+    await waitFor(() => expect(screen.queryByText('Remove octo/dog?')).not.toBeInTheDocument())
+  })
+
+  it('keeps the confirm closed on cancel and shows a failure', async () => {
+    mockRepos({ data: list })
+    archiveRepo.mockRejectedValue(new Error('boom'))
+    render(<ReposClient />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(archiveRepo).not.toHaveBeenCalled()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Remove repo' }))
+    expect(await screen.findByText("Couldn't remove the repo. Try again.")).toBeInTheDocument()
   })
 })

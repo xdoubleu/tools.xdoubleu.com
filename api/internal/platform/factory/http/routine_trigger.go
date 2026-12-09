@@ -3,6 +3,7 @@ package http
 import (
 	"crypto/hmac"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -19,12 +20,13 @@ import (
 const signatureHeader = "X-Grafana-Alerting-Signature"
 
 // RoutineTrigger serves POST /factory/routine-trigger: Grafana's webhook contact
-// point and PostHog alert destinations post firing rules here, each naming the
-// routine to run in its `routine` label.
+// point, PostHog alert destinations and Alertmanager post firing rules here, each
+// naming the routine to run in its `routine` label.
 type RoutineTrigger struct {
 	Jobs   *services.JobService
 	Logger *slog.Logger
-	// Secret signs the deliveries; empty answers 503.
+	// Secret signs the deliveries (HMAC) or is the bearer token; empty answers
+	// 503.
 	Secret string
 }
 
@@ -38,6 +40,16 @@ func validHMAC(secret string, body []byte, header string) bool {
 	mac := hmac.New(sha256.New, []byte(secret))
 	mac.Write(body)
 	return hmac.Equal(got, mac.Sum(nil))
+}
+
+// validBearer checks an `Authorization: Bearer <secret>` header in constant time,
+// for senders that cannot sign a body (Alertmanager).
+func validBearer(secret, header string) bool {
+	token, ok := strings.CutPrefix(header, "Bearer ")
+	if !ok || token == "" {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(token), []byte(secret)) == 1
 }
 
 type grafanaAlert struct {
@@ -101,8 +113,8 @@ func (b triggerBody) alerts() []services.Alert {
 // webhookMaxBody caps a delivery.
 const webhookMaxBody = 1 << 20
 
-// Handle queues the routine of each firing alert. The signature is the only
-// authentication.
+// Handle queues the routine of each firing alert. A valid signature or bearer
+// token is the only authentication.
 func (t *RoutineTrigger) Handle(w http.ResponseWriter, r *http.Request) {
 	if t.Secret == "" {
 		http.Error(w, "not configured", http.StatusServiceUnavailable)
@@ -113,8 +125,9 @@ func (t *RoutineTrigger) Handle(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
-	if !validHMAC(t.Secret, body, r.Header.Get(signatureHeader)) {
-		t.Logger.WarnContext(r.Context(), "routine trigger: bad signature")
+	if !validHMAC(t.Secret, body, r.Header.Get(signatureHeader)) &&
+		!validBearer(t.Secret, r.Header.Get("Authorization")) {
+		t.Logger.WarnContext(r.Context(), "routine trigger: bad credentials")
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}

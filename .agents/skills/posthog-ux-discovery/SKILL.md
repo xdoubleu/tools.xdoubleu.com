@@ -30,8 +30,12 @@ create a PR, or edit a repo file.
      whatever the setting says. If the count is 0, skip `$dead_click` and
      report it as a gap. Mention in the summary when the setting and the
      events disagree. Then `$rageclick` and `$dead_click` grouped by
-     element/page by `elements_chain`.
    - **Layout shift:** p75 of `$web_vitals_CLS_value` per `$pathname` (`layout-shift.sql`),
+     element/page by `elements_chain`. **Exclude dead clicks on native
+     `<select>`/`<option>`** before clustering (`$el_text` is null, so match the
+     chain: `NOT match(elements_chain, '^(select|option)[.:]')`, the clicked
+     element comes first): on phones the OS picker opens outside the DOM, so
+     a slow choice records a false `$dead_click`.
      plus `$rageclick`s within 5s of a mutation on the same route. No
      `$web_vitals` events → report a gap.
    - **Mis-navigation:** a detail page (`$pageview`, SPA navigations
