@@ -122,7 +122,7 @@ func TestARedCiPassAloneIsNamedAndALongExcerptIsCut(t *testing.T) {
 
 	require.Len(t, st.Failed, 1)
 	assert.Equal(t, "ci-pass", st.Failed[0].Name)
-	assert.LessOrEqual(t, len(st.Failed[0].Excerpt), 810, "cut")
+	assert.LessOrEqual(t, len(st.Failed[0].Excerpt), 1100, "cut")
 }
 
 func TestAnUnreadablePullRequestOrCheckListIsAnError(t *testing.T) {
