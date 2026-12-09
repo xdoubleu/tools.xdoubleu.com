@@ -3,6 +3,7 @@ package conversion
 import (
 	"context"
 	"fmt"
+	"github.com/tetratelabs/wazero"
 	"os"
 	"path/filepath"
 	"strings"
@@ -48,6 +49,9 @@ func getPDFiumPool() (pdfium.Pool, error) {
 				MinIdle:  0,
 				MaxIdle:  1,
 				MaxTotal: 1,
+				// Documents load from bytes, so pdfium needs no host files. The
+				// default mounts "/", which a Landlock sandbox refuses.
+				FSConfig: wazero.NewFSConfig(),
 			},
 		)
 	})
