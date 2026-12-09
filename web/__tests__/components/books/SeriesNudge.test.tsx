@@ -60,4 +60,10 @@ describe('SeriesNudge', () => {
     render(<SeriesNudge library={library} book={other} />)
     expect(screen.queryByText(/midway/)).not.toBeInTheDocument()
   })
+
+  it('does not show for a not-a-series line', () => {
+    mockList(SeriesState.NOT_A_SERIES)
+    render(<SeriesNudge library={library} book={other} />)
+    expect(screen.queryByText(/midway/)).not.toBeInTheDocument()
+  })
 })

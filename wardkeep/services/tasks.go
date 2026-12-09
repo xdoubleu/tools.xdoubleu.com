@@ -305,8 +305,8 @@ func checkMove(actor models.Actor, status models.Status) error {
 	return nil
 }
 
-// Move changes a task's column, recording the actor. A move into Waiting goes
-// through MoveWaiting.
+// Move changes a task's column, recording the actor, and ends its wait. A move
+// into Waiting goes through MoveWaiting.
 func (s *TaskService) Move(
 	ctx context.Context,
 	actor models.Actor,
@@ -316,8 +316,9 @@ func (s *TaskService) Move(
 	return s.MoveWaiting(ctx, actor, id, status, nil)
 }
 
-// MoveWaiting is Move with the wait a move into Waiting records. That move is
-// refused without one; a human alone sets or lifts an owner wait.
+// MoveWaiting is Move with the wait a move into Waiting sets: the task keeps its
+// column and takes the wait. That move is refused without one; a human alone
+// sets or lifts an owner wait.
 func (s *TaskService) MoveWaiting(
 	ctx context.Context,
 	actor models.Actor,
@@ -353,7 +354,7 @@ func (s *TaskService) MoveWaiting(
 		}
 	}
 	if wait != nil {
-		return s.moveToWaiting(ctx, actor, id, wait)
+		return s.setWait(ctx, actor, id, wait)
 	}
 	task, err := moveStage(ctx, s.repo, id, status)
 	if err != nil || status != models.StatusReady || actor.Kind != models.ActorAgent {
@@ -368,15 +369,14 @@ func (s *TaskService) MoveWaiting(
 	return task, nil
 }
 
-func (s *TaskService) moveToWaiting(
+// setWait puts a wait on the task where it stands: a wait is an overlay on its
+// column, never a column of its own.
+func (s *TaskService) setWait(
 	ctx context.Context,
 	actor models.Actor,
 	id uuid.UUID,
 	wait *models.WaitParams,
 ) (*models.Task, error) {
-	if _, err := s.repo.Move(ctx, id, models.StatusWaiting); err != nil {
-		return nil, err
-	}
 	if err := s.repo.SetWait(ctx, id, *wait, actor); err != nil {
 		return nil, err
 	}
@@ -444,8 +444,8 @@ func (s *TaskService) hasNoSlices(ctx context.Context, number int64) (bool, erro
 	return true, nil
 }
 
-// moveStage moves a task to a column and, while Waiting is still a column, ends
-// the wait of one that leaves it: the store keeps a wait across a move.
+// moveStage moves a task to a column and ends its wait: the store keeps a wait
+// across a move.
 func moveStage(
 	ctx context.Context,
 	store TaskStore,
@@ -453,7 +453,7 @@ func moveStage(
 	status models.Status,
 ) (*models.Task, error) {
 	task, err := store.Move(ctx, id, status)
-	if err != nil || status == models.StatusWaiting || task.Wait == nil {
+	if err != nil || task.Wait == nil {
 		return task, err
 	}
 	if err = store.ClearWait(ctx, id); err != nil {

@@ -151,8 +151,10 @@ func TestStandaloneTaskRunsToAnOpenedPullRequest(t *testing.T) {
 	remote := bareRemote(t)
 	jobs, err := local.NewJobRunner(svc,
 		local.Config{Mode: runner.ModeClaude, Server: serverURL},
-		nil, token, t.TempDir(), secrets, &fakeExec{out: "gho_host\n"},
-		slog.New(slog.DiscardHandler), nil)
+		local.JobOptions{
+			Token: token, DataDir: t.TempDir(), Secrets: secrets,
+			Exec: &fakeExec{out: "gho_host\n"}, Log: slog.New(slog.DiscardHandler),
+		})
 	require.NoError(t, err)
 	jobs.Sandbox = agentSandbox{}
 	jobs.Git.RemoteURL = func(string, string) string { return remote }

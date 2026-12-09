@@ -57,36 +57,32 @@ func Listen(ctx context.Context, addr string) (net.Listener, error) {
 	return (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
 }
 
+// HandlerDeps is what the board handler serves; a new feature adds a field.
+type HandlerDeps struct {
+	Svc      *services.Services
+	Accounts *JobAccounts // the job tools' MCP endpoint is served when set
+	UI       fs.FS        // the built SPA
+	Logger   *slog.Logger
+	Settings *Settings       // the settings page and its API when set
+	GitHub   *GitHubSettings // the GitHub App's Settings and webhook when set
+}
+
 // Handler serves the board's RPCs, the job tools' MCP endpoint (when accounts is
 // set) and the built SPA from ui, checking every
 // request's Host so a page on another origin cannot reach it by DNS rebinding.
 func Handler(
 	svc *services.Services, accounts *JobAccounts, ui fs.FS, logger *slog.Logger,
 ) http.Handler {
-	return HandlerWith(svc, accounts, ui, logger, nil)
+	return NewHandler(HandlerDeps{
+		Svc: svc, Accounts: accounts, UI: ui, Logger: logger,
+		Settings: nil, GitHub: nil,
+	})
 }
 
-// HandlerWith is Handler plus the settings page and its API when settings is set.
-func HandlerWith(
-	svc *services.Services,
-	accounts *JobAccounts,
-	ui fs.FS,
-	logger *slog.Logger,
-	settings *Settings,
-) http.Handler {
-	return HandlerWithGitHub(svc, accounts, ui, logger, settings, nil)
-}
-
-// HandlerWithGitHub is HandlerWith with the GitHub App's Settings and webhook
-// mounted when gh is set.
-func HandlerWithGitHub(
-	svc *services.Services,
-	accounts *JobAccounts,
-	ui fs.FS,
-	logger *slog.Logger,
-	settings *Settings,
-	gh *GitHubSettings,
-) http.Handler {
+// NewHandler is Handler with the optional parts of d mounted.
+func NewHandler(d HandlerDeps) http.Handler {
+	svc, accounts, ui, logger := d.Svc, d.Accounts, d.UI, d.Logger
+	settings, gh := d.Settings, d.GitHub
 	server := connect.NewServer()
 	factoryv1connect.RegisterTaskServiceHandler(server, newTaskHandler(svc))
 	factoryv1connect.RegisterRepoServiceHandler(server, &repoHandler{svc: svc})
