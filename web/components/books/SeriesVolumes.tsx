@@ -16,8 +16,8 @@ export default function SeriesVolumes({ name, bookId }: { name: string; bookId: 
   }
 
   return (
-    <section aria-label="Other volumes in this series" className="mt-8 space-y-2">
-      <SectionHeading level="eyebrow">Other volumes</SectionHeading>
+    <section aria-label="Other volumes in this series" className="space-y-3">
+      <SectionHeading>Other volumes</SectionHeading>
       <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2" data-testid="series-volumes">
         {entries.map((entry, i) => (
           <li key={i} className="h-full">
