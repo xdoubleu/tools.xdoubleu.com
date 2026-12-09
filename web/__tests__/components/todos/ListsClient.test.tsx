@@ -56,4 +56,16 @@ describe('ListsClient', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Add' })[1])
     expect(await screen.findByText('Could not save the label.')).toBeInTheDocument()
   })
+
+  it('opens the shortcuts sheet with ?', () => {
+    render(<ListsClient />)
+    fireEvent.keyDown(document.body, { key: '?' })
+    expect(screen.getByText('Keyboard shortcuts')).toBeInTheDocument()
+  })
+
+  it('ignores task keys', () => {
+    render(<ListsClient />)
+    fireEvent.keyDown(document.body, { key: 'q' })
+    expect(screen.queryByText('Keyboard shortcuts')).toBeNull()
+  })
 })

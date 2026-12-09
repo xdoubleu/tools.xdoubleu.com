@@ -12,6 +12,8 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
+
+	"tools.xdoubleu.com/internal/kit/httpclient"
 )
 
 // ErrNotConfigured is returned when no API key is set.
@@ -91,7 +93,7 @@ func New(apiKey, referer string, logger *slog.Logger) Client {
 	return &client{
 		apiKey:  apiKey,
 		referer: referer,
-		http:    &http.Client{Timeout: requestTimeout},
+		http:    httpclient.Instrument("openrouter", &http.Client{Timeout: requestTimeout}),
 		logger:  logger,
 	}
 }

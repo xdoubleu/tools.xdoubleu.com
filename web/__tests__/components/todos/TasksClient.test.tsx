@@ -202,4 +202,46 @@ describe('TaskDetailSheet closing', () => {
     fireEvent.keyDown(screen.getByLabelText('Title'), { key: 'Escape' })
     expect(screen.queryByLabelText('Title')).toBeNull()
   })
+
+  describe('keyboard shortcuts', () => {
+    const press = (k: string, target: Element = document.body) =>
+      fireEvent.keyDown(target, { key: k })
+
+    it('selects with j/k, completes with e and clears with Escape', () => {
+      render(<TasksClient view="inbox" title="Inbox" />)
+      press('j')
+      expect(screen.getByText('Pay rent').closest('li')).toHaveAttribute('aria-current', 'true')
+      press('e')
+      expect(actions.setDone).toHaveBeenCalledWith('t1', true)
+      press('Escape')
+      expect(screen.getByText('Pay rent').closest('li')).not.toHaveAttribute('aria-current')
+      press('k')
+      expect(screen.getByText('Pay rent').closest('li')).toHaveAttribute('aria-current', 'true')
+    })
+
+    it('opens the selected task with Enter', () => {
+      render(<TasksClient view="inbox" title="Inbox" />)
+      press('Enter')
+      expect(screen.queryByLabelText('Title')).toBeNull()
+      press('ArrowDown')
+      press('Enter')
+      expect(screen.getByLabelText('Title')).toBeInTheDocument()
+    })
+
+    it('opens quick add with q and ignores keys typed into it', () => {
+      render(<TasksClient view="inbox" title="Inbox" />)
+      press('q')
+      const input = screen.getByRole('textbox')
+      press('j', input)
+      press('q', input)
+      expect(screen.getAllByRole('textbox')).toHaveLength(1)
+      expect(screen.getByText('Pay rent').closest('li')).not.toHaveAttribute('aria-current')
+    })
+
+    it('lists the shortcuts with ?', () => {
+      render(<TasksClient view="inbox" title="Inbox" />)
+      press('?')
+      expect(screen.getByText('Keyboard shortcuts')).toBeInTheDocument()
+    })
+  })
 })

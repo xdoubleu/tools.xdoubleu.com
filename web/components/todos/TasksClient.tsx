@@ -8,10 +8,12 @@ import {
   type TaskViewName
 } from '@/hooks/useTodos'
 import type { Task } from '@/lib/gen/todos/v1/todos_pb'
+import { useTodoShortcuts } from '@/hooks/useTodoShortcuts'
 import { localToday } from '@/lib/dates'
 import { addDays, type SwipeAction } from '@/lib/todos/format'
 import AppSections from '@/components/AppSections'
 import QuickAddSheet from '@/components/todos/QuickAddSheet'
+import ShortcutsSheet from '@/components/todos/ShortcutsSheet'
 import TaskDetailSheet from '@/components/todos/TaskDetailSheet'
 import TaskRow from '@/components/todos/TaskRow'
 import { Button } from '@/components/ui/button'
@@ -47,6 +49,8 @@ export default function TasksClient({
   const actions = useTodoActions()
   const [quickAddOpen, setQuickAddOpen] = useState(false)
   const [openId, setOpenId] = useState('')
+  const [helpOpen, setHelpOpen] = useState(false)
+  const [selectedId, setSelectedId] = useState('')
   // The key remounts the toast, so a repeat message restarts its dismiss timer.
   const [undo, setUndo] = useState<{ key: string; message: string; run: () => void } | null>(null)
   const dismissUndo = useCallback(() => setUndo(null), [])
@@ -97,6 +101,24 @@ export default function TasksClient({
     )
   }
 
+  const move = (step: 1 | -1) => {
+    if (tasks.length === 0) return
+    const at = tasks.findIndex((t) => t.id === selectedId)
+    const next = at < 0 ? (step === 1 ? 0 : tasks.length - 1) : at + step
+    setSelectedId(tasks[Math.min(Math.max(next, 0), tasks.length - 1)].id)
+  }
+
+  useTodoShortcuts(!quickAddOpen && !openId && !helpOpen, (action) => {
+    const selected = tasks.find((t) => t.id === selectedId)
+    if (action === 'quickAdd') setQuickAddOpen(true)
+    else if (action === 'help') setHelpOpen(true)
+    else if (action === 'next') move(1)
+    else if (action === 'prev') move(-1)
+    else if (action === 'clear') setSelectedId('')
+    else if (action === 'open' && selected) setOpenId(selected.id)
+    else if (action === 'complete' && selected) swipe(selected, 'complete')
+  })
+
   return (
     <PageContainer>
       <PageHeader title={title} description={description} breadcrumb={breadcrumb} />
@@ -125,6 +147,7 @@ export default function TasksClient({
               key={task.id}
               task={task}
               today={today}
+              selected={task.id === selectedId}
               projectName={projectName.get(task.projectId) ?? ''}
               labelNames={task.labelIds.flatMap((id) => labelName.get(id) ?? [])}
               onToggle={toggle}
@@ -155,6 +178,7 @@ export default function TasksClient({
           onDismiss={dismissUndo}
         />
       )}
+      <ShortcutsSheet open={helpOpen} onOpenChange={setHelpOpen} />
       <QuickAddSheet open={quickAddOpen} onOpenChange={setQuickAddOpen} today={today} />
       {open && (
         <TaskDetailSheet
