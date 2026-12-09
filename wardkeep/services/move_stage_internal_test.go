@@ -30,7 +30,7 @@ func (s *waitingTasks) ClearWait(context.Context, uuid.UUID) error {
 	return s.clearErr
 }
 
-func TestMoveStageEndsTheWaitOfATaskLeavingWaiting(t *testing.T) {
+func TestMoveStageEndsTheWaitOfATaskWaitingOnMove(t *testing.T) {
 	ctx := context.Background()
 	store := &waitingTasks{}
 
@@ -39,10 +39,10 @@ func TestMoveStageEndsTheWaitOfATaskLeavingWaiting(t *testing.T) {
 	assert.Nil(t, task.Wait)
 	assert.Equal(t, 1, store.cleared)
 
-	task, err = moveStage(ctx, store, uuid.New(), models.StatusWaiting)
+	task, err = moveStage(ctx, store, uuid.New(), models.StatusInReview)
 	require.NoError(t, err)
-	assert.NotNil(t, task.Wait)
-	assert.Equal(t, 1, store.cleared, "a move into Waiting keeps the wait")
+	assert.Nil(t, task.Wait, "a move to any column ends the wait")
+	assert.Equal(t, 2, store.cleared)
 
 	store.clearErr = errors.New("boom")
 	_, err = moveStage(ctx, store, uuid.New(), models.StatusDone)
