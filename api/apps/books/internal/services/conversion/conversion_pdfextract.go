@@ -3,7 +3,6 @@ package conversion
 import (
 	"context"
 	"fmt"
-	"github.com/tetratelabs/wazero"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,6 +13,7 @@ import (
 	"github.com/klippa-app/go-pdfium/references"
 	"github.com/klippa-app/go-pdfium/requests"
 	"github.com/klippa-app/go-pdfium/webassembly"
+	"github.com/tetratelabs/wazero"
 
 	"tools.xdoubleu.com/apps/books/pkg/ebooks"
 )
