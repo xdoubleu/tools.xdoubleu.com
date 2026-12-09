@@ -177,3 +177,20 @@ func TestActorFromDefaultsToOther(t *testing.T) {
 	assert.False(t, otherActor().CanMoveToReady())
 	assert.True(t, uiActor().CanMoveToReady())
 }
+
+func TestProtoTaskShowsWaitOnAnyStatus(t *testing.T) {
+	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	task := models.Task{
+		ID: uuid.New(), Number: 8, RepoID: uuid.New(), Title: "t",
+		Status: models.StatusInReview, Priority: models.PriorityP1,
+		CreatedBy: "agent:1", CreatedAt: at, UpdatedAt: at,
+		Wait: &models.TaskWait{
+			Kind: models.WaitOwner, Text: "decide", SetBy: "human:x", SetAt: at,
+		},
+	}
+	got := presenter{labels: noLabels{}}.task(t.Context(), &task)
+
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_REVIEW, got.Status)
+	require.NotNil(t, got.Wait)
+	assert.Equal(t, factoryv1.WaitKind_WAIT_KIND_OWNER, got.Wait.Kind)
+}

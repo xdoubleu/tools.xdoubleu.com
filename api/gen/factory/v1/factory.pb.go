@@ -88,7 +88,7 @@ func (TaskStatus) EnumDescriptor() ([]byte, []int) {
 	return file_factory_v1_factory_proto_rawDescGZIP(), []int{0}
 }
 
-// What a Waiting task waits on.
+// What a task waits on.
 type WaitKind int32
 
 const (
@@ -365,7 +365,7 @@ func (JobStatus) EnumDescriptor() ([]byte, []int) {
 	return file_factory_v1_factory_proto_rawDescGZIP(), []int{5}
 }
 
-// Why and on what a task is Waiting.
+// Why and on what a task waits.
 type WaitParams struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Kind  WaitKind               `protobuf:"varint,1,opt,name=kind,proto3,enum=factory.v1.WaitKind" json:"kind,omitempty"`
@@ -651,7 +651,7 @@ type Task struct {
 	DeployState string `protobuf:"bytes,18,opt,name=deploy_state,json=deployState,proto3" json:"deploy_state,omitempty"`
 	// Why deploy_state is "unknown" (it is then the only state with a reason).
 	DeployReason string `protobuf:"bytes,20,opt,name=deploy_reason,json=deployReason,proto3" json:"deploy_reason,omitempty"`
-	// Set while the task is Waiting.
+	// Set while the task waits, whatever its status.
 	Wait *TaskWait `protobuf:"bytes,21,opt,name=wait,proto3" json:"wait,omitempty"`
 	// The source events the task fixes, derived from its text.
 	Signals       []*TaskSignal `protobuf:"bytes,22,rep,name=signals,proto3" json:"signals,omitempty"`

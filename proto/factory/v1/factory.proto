@@ -14,7 +14,7 @@ enum TaskStatus {
   TASK_STATUS_WAITING = 8;
 }
 
-// What a Waiting task waits on.
+// What a task waits on.
 enum WaitKind {
   WAIT_KIND_UNSPECIFIED = 0;
   // Other tasks, named in WaitParams.task_ids.
@@ -28,7 +28,7 @@ enum WaitKind {
   WAIT_KIND_PULL_REQUEST = 4;
 }
 
-// Why and on what a task is Waiting.
+// Why and on what a task waits.
 message WaitParams {
   WaitKind kind = 1;
   // Task ids, such as T-142; for WAIT_KIND_TASKS.
@@ -125,7 +125,7 @@ message Task {
   string deploy_state = 18;
   // Why deploy_state is "unknown" (it is then the only state with a reason).
   string deploy_reason = 20;
-  // Set while the task is Waiting.
+  // Set while the task waits, whatever its status.
   TaskWait wait = 21;
   // The source events the task fixes, derived from its text.
   repeated TaskSignal signals = 22;

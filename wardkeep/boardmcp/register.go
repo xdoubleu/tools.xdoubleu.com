@@ -13,7 +13,7 @@ func (t *tools) register(srv *mcp.Server) {
 		"Tasks on the board, most recently updated first, without their bodies. "+
 			"Filter by status (one of "+statusNames+"), repo_id, label, query "+
 			"(which searches titles and bodies), or signal (a source event, such "+
-			"as sentry).", t.listTasks)
+			"as sentry). A task that waits carries its wait whatever its status.", t.listTasks)
 	add(srv, "factory_get_task",
 		"A task with its body, comments and jobs (id, status, harness, outcome: "+
 			"how the job ended, or why it failed or was stopped).", t.getTask)
@@ -37,7 +37,9 @@ func (t *tools) register(srv *mcp.Server) {
 	add(srv, "factory_move_task",
 		"Move a task to another column ("+statusNames+"). Moving into ready "+
 			"re-queues a task you unblocked yourself; the move is recorded "+
-			"with your name.", t.moveTask)
+			"with your name. A move into waiting needs wait_kind and wait_text; a "+
+			"task's wait is returned with it, and a move to any other status "+
+			"ends the wait.", t.moveTask)
 	add(srv, "factory_update_task",
 		"Change a task's title, body, priority or labels (add_labels and "+
 			"remove_labels). Fields left out stay as they are. It never changes "+
