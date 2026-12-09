@@ -26,14 +26,23 @@ func (s staticSource) Issues(context.Context) ([]services.Issue, error) {
 	}}, s.err
 }
 
+func userWithRole(role sharedmodels.Role) sharedmodels.User {
+	var u sharedmodels.User
+	u.Role = role
+	return u
+}
+
 func monitoringDeps(src services.MonitorSource) *Deps {
-	return &Deps{Monitor: &services.Monitor{Sources: []services.MonitorSource{src}}}
+	return &Deps{
+		Services: nil, Logger: nil, HeartbeatHold: 0, StepUp: nil, Chats: nil,
+		Monitor: &services.Monitor{Sources: []services.MonitorSource{src}},
+	}
 }
 
 func TestGetMonitoringReturnsTheReportToAnAdmin(t *testing.T) {
-	h := &monitoringHandler{app: monitoringDeps(staticSource{})}
+	h := &monitoringHandler{app: monitoringDeps(staticSource{err: nil})}
 	ctx := context.WithValue(t.Context(), constants.UserContextKey,
-		sharedmodels.User{Role: sharedmodels.RoleAdmin})
+		userWithRole(sharedmodels.RoleAdmin))
 
 	res, err := h.GetMonitoring(ctx, &factoryv1.GetMonitoringRequest{})
 
@@ -45,13 +54,13 @@ func TestGetMonitoringReturnsTheReportToAnAdmin(t *testing.T) {
 }
 
 func TestGetMonitoringRefusesEveryoneButAdmins(t *testing.T) {
-	h := &monitoringHandler{app: monitoringDeps(staticSource{})}
+	h := &monitoringHandler{app: monitoringDeps(staticSource{err: nil})}
 
 	_, err := h.GetMonitoring(t.Context(), &factoryv1.GetMonitoringRequest{})
 	require.Error(t, err)
 
 	ctx := context.WithValue(t.Context(), constants.UserContextKey,
-		sharedmodels.User{Role: sharedmodels.RoleUser})
+		userWithRole(sharedmodels.RoleUser))
 	_, err = h.GetMonitoring(ctx, &factoryv1.GetMonitoringRequest{})
 	assert.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
 }

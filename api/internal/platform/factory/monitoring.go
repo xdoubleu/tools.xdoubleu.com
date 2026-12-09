@@ -17,7 +17,7 @@ func WithSentry(client sentryapi.Client) Option {
 	return func(a *Factory) { a.sentry = client }
 }
 
-var errNoSentry = errors.New("Sentry is not connected")
+var errNoSentry = errors.New("the Sentry connection is not set up")
 
 // sentrySource lists the unresolved issues of each registered repo's Sentry project.
 type sentrySource struct {

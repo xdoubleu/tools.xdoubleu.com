@@ -45,5 +45,8 @@ func protoMonitoring(rep services.MonitorReport) *factoryv1.GetMonitoringRespons
 			Name: sec.Name, Error: sec.Error, Issues: issues,
 		}
 	}
-	return &factoryv1.GetMonitoringResponse{Count: int32(rep.Count), Sections: sections}
+	return &factoryv1.GetMonitoringResponse{
+		Count:    int32(rep.Count), //nolint:gosec // a handful of issues
+		Sections: sections,
+	}
 }

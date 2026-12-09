@@ -21,6 +21,13 @@ type fakeSentry struct {
 	err    error
 }
 
+func sentryIssue(title, project, level, link string, seen time.Time) sentryapi.Issue {
+	return sentryapi.Issue{
+		ID: "", Title: title, Culprit: "", Permalink: link, Count: 0, LastSeen: seen,
+		Level: level, Project: project,
+	}
+}
+
 func (f fakeSentry) ListUnresolvedIssues(context.Context) ([]sentryapi.Issue, error) {
 	return f.issues, f.err
 }
@@ -28,16 +35,21 @@ func (f fakeSentry) ListUnresolvedIssues(context.Context) ([]sentryapi.Issue, er
 type fakeRepoSignals struct{}
 
 func (fakeRepoSignals) MonitoredRepos(context.Context) ([]reposignals.Repo, error) {
-	return []reposignals.Repo{{Slug: "acme/widgets", SentryProject: "widgets"}}, nil
+	return []reposignals.Repo{{
+		Slug: "acme/widgets", SentryProject: "widgets", RedPRLabel: "", RedPRBranchPrefix: "",
+	}}, nil
 }
 
 func TestSentrySourceListsTheReposProjectsIssues(t *testing.T) {
 	seen := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
-	src := sentrySource{client: fakeSentry{issues: []sentryapi.Issue{
-		{Title: "Boom", Project: "widgets", Level: "error", Permalink: "u1", LastSeen: seen},
-		{Title: "Hmm", Project: "widgets", Level: "warning", Permalink: "u2"},
-		{Title: "Other", Project: "unclaimed", Level: "error"},
-	}}, repos: fakeRepoSignals{}}
+	issues := []sentryapi.Issue{
+		sentryIssue("Boom", "widgets", "error", "u1", seen),
+		sentryIssue("Hmm", "widgets", "warning", "u2", time.Time{}),
+		sentryIssue("Other", "unclaimed", "error", "", time.Time{}),
+	}
+	src := sentrySource{
+		client: fakeSentry{Client: nil, issues: issues, err: nil}, repos: fakeRepoSignals{},
+	}
 
 	got, err := src.Issues(t.Context())
 
@@ -55,11 +67,11 @@ func TestSentrySourceErrors(t *testing.T) {
 	_, err := sentrySource{client: nil, repos: fakeRepoSignals{}}.Issues(t.Context())
 	require.ErrorIs(t, err, errNoSentry)
 
-	notSet := fakeSentry{err: sentryapi.ErrNotConfigured}
+	notSet := fakeSentry{Client: nil, issues: nil, err: sentryapi.ErrNotConfigured}
 	_, err = sentrySource{client: notSet, repos: fakeRepoSignals{}}.Issues(t.Context())
 	require.ErrorIs(t, err, errNoSentry)
 
-	down := fakeSentry{err: errors.New("503")}
+	down := fakeSentry{Client: nil, issues: nil, err: errors.New("503")}
 	_, err = sentrySource{client: down, repos: fakeRepoSignals{}}.Issues(t.Context())
 	require.ErrorContains(t, err, "503")
 }
