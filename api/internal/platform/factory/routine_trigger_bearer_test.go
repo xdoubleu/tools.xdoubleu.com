@@ -20,12 +20,18 @@ const alertmanagerBody = `{
   "status": "firing",
   "receiver": "factory",
   "groupLabels": {"alertname": "HostCPUHigh"},
-  "commonLabels": {"alertname": "HostCPUHigh", "routine": "nightly-maintenance-sweep", "severity": "warning"},
+  "commonLabels": {
+    "alertname": "HostCPUHigh", "severity": "warning",
+    "routine": "nightly-maintenance-sweep"
+  },
   "commonAnnotations": {"summary": "CPU above 80%"},
   "externalURL": "http://alertmanager:9093",
   "alerts": [{
     "status": "firing",
-    "labels": {"alertname": "HostCPUHigh", "routine": "nightly-maintenance-sweep", "severity": "warning", "instance": "api:9090"},
+    "labels": {
+      "alertname": "HostCPUHigh", "severity": "warning", "instance": "api:9090",
+      "routine": "nightly-maintenance-sweep"
+    },
     "annotations": {"summary": "CPU above 80%"},
     "startsAt": "2026-12-09T10:00:00.000Z",
     "endsAt": "0001-01-01T00:00:00Z",
@@ -34,12 +40,12 @@ const alertmanagerBody = `{
   }]
 }`
 
-func postBearer(t *testing.T, env jobEnv, body, authorization string) int {
+func postBearer(t *testing.T, env jobEnv, authorization string) int {
 	t.Helper()
 	ts := httptest.NewServer(testhelper.BuildMux(env.app))
 	t.Cleanup(ts.Close)
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost,
-		ts.URL+"/factory/routine-trigger", strings.NewReader(body))
+		ts.URL+"/factory/routine-trigger", strings.NewReader(alertmanagerBody))
 	require.NoError(t, err)
 	if authorization != "" {
 		req.Header.Set("Authorization", authorization)
@@ -53,18 +59,18 @@ func postBearer(t *testing.T, env jobEnv, body, authorization string) int {
 func TestTheTriggerAcceptsABearerTokenFromAlertmanager(t *testing.T) {
 	env, _, _ := alertEnv(t)
 
-	assert.Equal(t, http.StatusUnauthorized, postBearer(t, env, alertmanagerBody, ""))
+	assert.Equal(t, http.StatusUnauthorized, postBearer(t, env, ""))
 	assert.Equal(t, http.StatusUnauthorized,
-		postBearer(t, env, alertmanagerBody, "Bearer wrong"))
+		postBearer(t, env, "Bearer wrong"))
 	assert.Equal(t, http.StatusUnauthorized,
-		postBearer(t, env, alertmanagerBody, "Bearer "))
+		postBearer(t, env, "Bearer "))
 	assert.Equal(t, http.StatusUnauthorized,
-		postBearer(t, env, alertmanagerBody, alertSecret))
+		postBearer(t, env, alertSecret))
 	n, _ := alertJobs(t)
 	assert.Equal(t, 0, n)
 
 	assert.Equal(t, http.StatusAccepted,
-		postBearer(t, env, alertmanagerBody, "Bearer "+alertSecret))
+		postBearer(t, env, "Bearer "+alertSecret))
 	n, job := alertJobs(t)
 	assert.Equal(t, 1, n)
 	assert.Equal(t, "HostCPUHigh:a1b2c3d4e5f60708", job.key)
