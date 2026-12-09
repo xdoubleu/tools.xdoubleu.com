@@ -230,7 +230,7 @@ func TestWithoutAGitHubAppNothingIsPolled(t *testing.T) {
 
 	require.NoError(t, env.poll(t))
 	got := env.task(t, task.Id)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, got.Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_REVIEW, got.Task.Status)
 	assert.Empty(t, got.Jobs[0].PrState)
 }
 
