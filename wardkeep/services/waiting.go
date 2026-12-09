@@ -115,8 +115,8 @@ func (s *JobService) resumeWaitingColumn(ctx context.Context) (int, error) {
 	var errs []error
 	for i := range all {
 		t := &all[i]
-		if t.Status != models.StatusWaiting || t.Wait == nil ||
-			len(t.Wait.TaskNumbers) == 0 || t.Wait.Kind == models.WaitOwner {
+		if t.Wait == nil || len(t.Wait.TaskNumbers) == 0 ||
+			t.Wait.Kind == models.WaitOwner {
 			continue
 		}
 		moved, moveErr := s.settleWait(ctx, t)
