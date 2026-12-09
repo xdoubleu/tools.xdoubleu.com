@@ -138,7 +138,7 @@ func (s *JobService) ReportBlocked(
 		Kind: models.ActorAgent, ID: "runner:" + runnerID.String(),
 		Browser: false, Admin: false, Via: "",
 	}
-	tasks := &TaskService{repo: s.tasks}
+	tasks := &TaskService{repo: s.tasks, repos: nil}
 	if noImageFix(blocked) {
 		// No new image can unblock it: a bug to fix, not a task to park on.
 		_, _, err = tasks.reportBug(ctx, actor, job.RepoID,

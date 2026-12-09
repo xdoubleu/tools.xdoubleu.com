@@ -818,7 +818,8 @@ func (r *tasks) NextReady(ctx context.Context) (*models.PickupCandidate, error) 
 			SELECT t.id, t.number, t.repo_id, t.ready_title, t.ready_body,
 				t.pickup_blocked
 			FROM tasks t JOIN repos r ON r.id = t.repo_id
-			WHERE t.status = 'ready' AND r.auto_pickup AND t.ready_body IS NOT NULL
+			WHERE t.status = 'ready' AND r.auto_pickup AND r.archived_at IS NULL
+				AND t.ready_body IS NOT NULL
 				AND (t.pickup_blocked = '' OR t.pickup_blocked LIKE ? || '%')
 				AND NOT (SELECT pickup_paused FROM board_settings)
 				AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.status = 'queued')

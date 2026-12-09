@@ -588,7 +588,8 @@ func (r *TasksRepository) NextReady(
 			t.pickup_blocked, r.owner || '/' || r.name
 		FROM factory.tasks t
 		JOIN factory.repos r ON r.id = t.repo_id
-		WHERE t.status = 'ready' AND r.auto_pickup AND t.ready_body IS NOT NULL
+		WHERE t.status = 'ready' AND r.auto_pickup AND r.archived_at IS NULL
+			AND t.ready_body IS NOT NULL
 			AND (t.pickup_blocked = '' OR t.pickup_blocked LIKE $1 || '%')
 			AND NOT COALESCE(
 				(SELECT pickup_paused FROM factory.board_settings -- single-row
