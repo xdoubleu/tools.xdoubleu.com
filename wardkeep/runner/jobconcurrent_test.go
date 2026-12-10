@@ -189,3 +189,17 @@ func TestReconcileFreesALeakedSlotSoTheLoopClaimsAgain(t *testing.T) {
 	assert.Equal(t, 1, env.runner.Reconcile())
 	waitCompleted(t, env, 1)
 }
+
+func TestJobsRequeuedByALimitAreStaggeredAfterItLifts(t *testing.T) {
+	env := newEnv(t, writes("ok", 0))
+	env.runner.MaxJobs = func() int { return 3 }
+	now := time.Now()
+	assert.Equal(t, 3, env.runner.SlotsAtForTest(now))
+
+	reset := now.Add(30 * time.Minute)
+	env.runner.HoldClaimsForTest(reset)
+	assert.Equal(t, 1, env.runner.SlotsAtForTest(reset.Add(time.Minute)),
+		"one job at a time as the limit lifts")
+	assert.Equal(t, 3, env.runner.SlotsAtForTest(reset.Add(time.Hour)),
+		"back to full concurrency")
+}

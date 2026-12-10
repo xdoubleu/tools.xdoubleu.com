@@ -531,7 +531,7 @@ func (l *jobLoop) agent(
 	case l.ended() != "":
 		reason = l.ended()
 	case timedOut:
-		reason = fmt.Sprintf("Timed out after %d minutes.", l.limit/l.r.minute())
+		reason = l.timeoutReason(&res)
 	case env != "":
 		return "", false, l.environmentEnd(env, res)
 	case runErr != nil:
@@ -805,11 +805,44 @@ func (l *jobLoop) pushMerged(review bool) string {
 		return ""
 	}
 	defer reviewed.Close()
-	if _, why, _ := l.r.publish(l.parent, l.job, reviewed, "", review); why != "" {
+	if _, why, _ := l.r.publish(l.parent, l.job, reviewed, "", review, false); why != "" {
 		l.r.Log.Warn("could not push the merge", "job", l.job.ID)
 		return ""
 	}
 	return reviewed.Head(l.parent)
+}
+
+// timeoutReason is the outcome's account of a timeout, with where its committed
+// work went.
+func (l *jobLoop) timeoutReason(res *result) string {
+	return fmt.Sprintf("Timed out after %d minutes.", l.limit/l.r.minute()) +
+		l.publishPartial(res)
+}
+
+// publishPartial pushes what a timed-out agent committed and opens it as a draft
+// pull request, so CI is the gate and the work is not stranded in the Mac's clone.
+// It sets res.prURL and returns the sentence to append to the outcome ("" when
+// there is nothing to publish or nowhere to push).
+func (l *jobLoop) publishPartial(res *result) string {
+	if l.r.GitHub == nil {
+		return ""
+	}
+	reviewed, err := l.r.Git.Inspect(l.parent, l.job.RepoOwner, l.job.RepoName,
+		l.job.DefaultBranch, l.job.Branch, l.job.ID, l.dirs.clone, l.since, l.secrets)
+	if err != nil {
+		return ""
+	}
+	defer reviewed.Close()
+	text := "Partial work on " + l.job.TaskID + " (timed out)\n\nThe job ran out of " +
+		"time with this committed. It is a draft: CI is the gate, and the task " +
+		"continues from this branch."
+	prURL, why, _ := l.r.publish(l.parent, l.job, reviewed, text, true, true)
+	if why != "" {
+		return "\n\nThe committed work was not published: " + why
+	}
+	res.prURL = prURL
+	res.head = reviewed.Head(l.parent)
+	return "\n\nThe committed work was pushed as a draft pull request: " + prURL
 }
 
 // finish ends the job on a pull request that will not merge, keeping its link.

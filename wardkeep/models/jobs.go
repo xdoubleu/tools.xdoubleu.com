@@ -38,6 +38,8 @@ const (
 	ConflictAuthor = "system:conflict"
 	// LimitRequeueAuthor creates the jobs that continue a task after a usage limit.
 	LimitRequeueAuthor = "system:limit-requeue"
+	// TimeoutRetryAuthor creates the one job that retries a task whose job timed out.
+	TimeoutRetryAuthor = "system:timeout-retry"
 	// RedPRRoutine is the routine that repairs a red or lingering pull request.
 	RedPRRoutine = "red-pr-repair"
 )

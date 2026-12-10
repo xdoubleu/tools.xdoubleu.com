@@ -40,6 +40,8 @@ type PullRequest struct {
 	Title, Body string
 	// NoAutoMerge leaves the pull request for a human to merge after review.
 	NoAutoMerge bool
+	// Draft opens it as a draft, so CI runs but nothing merges it unreviewed.
+	Draft bool
 }
 
 // GitHubAPI opens pull requests. It is a seam so tests never reach GitHub.
@@ -149,7 +151,7 @@ func (c *GitHubClient) OpenPullRequest(
 	}
 	err := c.do(ctx, http.MethodPost, base, token, map[string]any{
 		"title": pr.Title, "head": pr.Head, "base": pr.Base, "body": pr.Body,
-		"maintainer_can_modify": false,
+		"maintainer_can_modify": false, "draft": pr.Draft,
 	}, &created)
 	var status *githubStatusError
 	if errors.As(err, &status) && status.status == http.StatusUnprocessableEntity &&

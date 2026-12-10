@@ -533,6 +533,12 @@ func (s *JobService) settleCompletedTask(
 			return err
 		}
 	}
+	if !limited && !envFault && !succeeded {
+		var err error
+		if body, next, err = s.requeueTimedOut(ctx, job, outcome, body, next); err != nil {
+			return err
+		}
+	}
 	review, park := false, false
 	if prURL != "" {
 		body += ", pull request: " + prURL
@@ -642,11 +648,21 @@ func (s *JobService) requeueLimited(
 	if streak >= maxLimitRequeues {
 		return false, nil
 	}
+	return s.queueContinuation(ctx, job, models.LimitRequeueAuthor, limitContinuation)
+}
+
+// queueContinuation queues a job that carries on the given one's task on its
+// branch, resuming its session when it has one.
+func (s *JobService) queueContinuation(
+	ctx context.Context,
+	job *models.Job,
+	author, continuation string,
+) (bool, error) {
 	prompt, parent := job.Prompt, (*uuid.UUID)(nil)
 	if job.SessionID != "" {
-		prompt, parent = limitContinuation, &job.ID
+		prompt, parent = continuation, &job.ID
 	}
-	_, err = s.jobs.Create(ctx, models.Job{
+	_, err := s.jobs.Create(ctx, models.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID:              uuid.Nil,
 		Kind:            "",
@@ -667,7 +683,7 @@ func (s *JobService) requeueLimited(
 		PRState:         "",
 		PRCI:            "",
 		PRReview:        "",
-		CreatedBy:       models.LimitRequeueAuthor,
+		CreatedBy:       author,
 		CreatedAt:       time.Time{},
 		StartedAt:       nil,
 		Limited:         false,
@@ -678,6 +694,48 @@ func (s *JobService) requeueLimited(
 		FinishedAt:      nil,
 	})
 	return err == nil, err
+}
+
+// timeoutPrefix leads the outcome a runner reports for a job that ran out of time.
+const timeoutPrefix = "Timed out after "
+
+// timeoutRetried is the comment line of a task whose timed-out job was requeued.
+const timeoutRetried = "\n\nThe job timed out. The task is queued again and " +
+	"continues from the branch."
+
+// timeoutContinuation is a retry job's prompt: its session has the rest.
+const timeoutContinuation = "The previous run timed out. Its commits are on the " +
+	"branch, and a draft pull request may be open. Carry on where you stopped, " +
+	"keep each gate run short, and write the outcome when you are done."
+
+// requeueTimedOut returns the comment and column of a task whose job timed out:
+// queued again when a retry was queued, else as given.
+func (s *JobService) requeueTimedOut(
+	ctx context.Context,
+	job *models.Job,
+	outcome, body string,
+	next models.Status,
+) (string, models.Status, error) {
+	retried, err := s.retryTimeout(ctx, job, outcome)
+	if err != nil || !retried {
+		return body, next, err
+	}
+	return body + timeoutRetried, models.StatusInProgress, nil
+}
+
+// retryTimeout queues one more job for a task whose job timed out, so a slow run
+// does not land on the owner. A job that is itself a timeout retry is not
+// retried again.
+func (s *JobService) retryTimeout(
+	ctx context.Context,
+	job *models.Job,
+	outcome string,
+) (bool, error) {
+	if !strings.HasPrefix(outcome, timeoutPrefix) ||
+		job.CreatedBy == models.TimeoutRetryAuthor {
+		return false, nil
+	}
+	return s.queueContinuation(ctx, job, models.TimeoutRetryAuthor, timeoutContinuation)
 }
 
 // maxLimitAhead bounds a reset time worth keeping: weekly caps are the longest.
