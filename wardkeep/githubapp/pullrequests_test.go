@@ -165,8 +165,10 @@ func TestOpenPullRequestsAreListedWithTheirNumbersAndBodies(t *testing.T) {
 		{URL: "u1", Number: 7, Title: "A", Branch: "b1", Body: "Task: a (x)",
 			SameRepo: true, Author: "",
 			Labels: []string{"dependencies"}},
-		{URL: "u2", Number: 8, Title: "", Branch: "", Body: "", SameRepo: false, Author: "", Labels: []string{}},
-		{URL: "u3", Number: 9, Title: "", Branch: "", Body: "", SameRepo: false, Author: "", Labels: []string{}},
+		{URL: "u2", Number: 8, Title: "", Branch: "", Body: "", SameRepo: false,
+			Author: "", Labels: []string{}},
+		{URL: "u3", Number: 9, Title: "", Branch: "", Body: "", SameRepo: false,
+			Author: "", Labels: []string{}},
 	}, got)
 }
 
