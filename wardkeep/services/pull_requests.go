@@ -717,6 +717,9 @@ func (s *JobService) syncOpen(ctx context.Context) error {
 		return err
 	}
 	open, listed, failures := s.listOpenPulls(ctx, repos)
+	if err = s.syncDependencies(ctx, open); err != nil {
+		failures = append(failures, err)
+	}
 	if err = s.syncLingering(ctx, listed, open); err != nil {
 		failures = append(failures, err)
 	}
