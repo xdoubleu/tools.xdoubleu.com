@@ -163,8 +163,6 @@ func (r *JobsRepository) Claim(
 				AND EXISTS (
 					SELECT 1 FROM factory.repos rp, factory.runners rn
 					WHERE rp.id = j.repo_id AND rp.archived_at IS NULL AND rn.id = $1
-						AND (rn.repos IS NULL OR lower(rp.owner || '/' || rp.name) = ANY(
-							SELECT lower(x) FROM unnest(rn.repos) x))
 				)
 				AND NOT EXISTS (
 					SELECT 1 FROM factory.tasks t WHERE t.id = j.task_id

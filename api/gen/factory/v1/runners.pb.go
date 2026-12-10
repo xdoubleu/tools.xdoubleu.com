@@ -521,11 +521,6 @@ func (x *PairResponse) GetRunnerName() string {
 type HeartbeatRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Version string                 `protobuf:"bytes,1,opt,name=version,proto3" json:"version,omitempty"`
-	// The runner's local repo allowlist ("owner/name"), which the server can't
-	// change. Meaningful only with repos_reported, so an older runner's silence
-	// isn't read as an empty list.
-	Repos         []string `protobuf:"bytes,2,rep,name=repos,proto3" json:"repos,omitempty"`
-	ReposReported bool     `protobuf:"varint,3,opt,name=repos_reported,json=reposReported,proto3" json:"repos_reported,omitempty"`
 	// Why the job loop could not start; empty while it runs.
 	JobsOff       string `protobuf:"bytes,4,opt,name=jobs_off,json=jobsOff,proto3" json:"jobs_off,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -567,20 +562,6 @@ func (x *HeartbeatRequest) GetVersion() string {
 		return x.Version
 	}
 	return ""
-}
-
-func (x *HeartbeatRequest) GetRepos() []string {
-	if x != nil {
-		return x.Repos
-	}
-	return nil
-}
-
-func (x *HeartbeatRequest) GetReposReported() bool {
-	if x != nil {
-		return x.ReposReported
-	}
-	return false
 }
 
 func (x *HeartbeatRequest) GetJobsOff() string {
@@ -2029,12 +2010,10 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\fPairResponse\x12!\n" +
 	"\fdevice_token\x18\x01 \x01(\tR\vdeviceToken\x12\x1f\n" +
 	"\vrunner_name\x18\x02 \x01(\tR\n" +
-	"runnerName\"\x84\x01\n" +
+	"runnerName\"j\n" +
 	"\x10HeartbeatRequest\x12\x18\n" +
-	"\aversion\x18\x01 \x01(\tR\aversion\x12\x14\n" +
-	"\x05repos\x18\x02 \x03(\tR\x05repos\x12%\n" +
-	"\x0erepos_reported\x18\x03 \x01(\bR\rreposReported\x12\x19\n" +
-	"\bjobs_off\x18\x04 \x01(\tR\ajobsOff\"l\n" +
+	"\aversion\x18\x01 \x01(\tR\aversion\x12\x19\n" +
+	"\bjobs_off\x18\x04 \x01(\tR\ajobsOffJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\x05reposR\x0erepos_reported\"l\n" +
 	"\x11HeartbeatResponse\x12\x1f\n" +
 	"\vqueued_jobs\x18\x01 \x01(\x05R\n" +
 	"queuedJobs\x126\n" +

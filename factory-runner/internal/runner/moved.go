@@ -99,12 +99,6 @@ var (
 	ErrRevoked   = wk.ErrRevoked
 )
 
-// Validate refuses a job outside the runner's allowlist.
-func Validate(job Job, allowed []string) error { return wk.Validate(job, allowed) }
-
-// ValidRepo reports whether s is a plain owner/name.
-func ValidRepo(s string) bool { return wk.ValidRepo(s) }
-
 // GitHubURL is the usual remote.
 func GitHubURL(owner, name string) string { return wk.GitHubURL(owner, name) }
 

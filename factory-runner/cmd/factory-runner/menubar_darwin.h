@@ -16,10 +16,7 @@ enum {
 	FRActionModeOff = 5,
 	FRActionModeClaude = 6,
 	FRActionModeOpenCode = 9,
-	FRActionAddRepo = 7,
 	FRActionPair = 8,
-	// FRActionRemoveRepo + i removes the i-th repo.
-	FRActionRemoveRepo = 200,
 	// FRActionMaxJobs + n picks n jobs at once.
 	FRActionMaxJobs = 100,
 	// FRActionSignInMCP + i signs in to the i-th server needing it.
@@ -38,8 +35,6 @@ void frBuildStatusItem(const void *icon, size_t iconLen, double iconSize);
 void frSetMenu(const char *header, const char *status, const char *beat,
                const char *update, bool stopped, bool loginOn, int maxJobs,
                bool modeClaude, bool modeOpenCode, bool unpaired);
-// Rebuilds the Repos submenu: Add…, then a Remove item per repo.
-void frSetRepos(const char *const *repos, int n);
 // Shows a "Sign in to <name>" item per server name, up to FR_MAX_MCP_SIGNINS.
 void frSetMCPSignIns(const char *const *names, int n);
 // Asks for a line of text in a dialog; the result is malloc'd (free it), or

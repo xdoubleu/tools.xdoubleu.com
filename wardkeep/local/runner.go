@@ -174,9 +174,8 @@ func NewJobRunner(
 		CPUs: "", Memory: "", TempDir: "",
 	}
 	return &runner.JobRunner{
-		API:     NewJobAPI(svc, 0).WithPush(pushFor(gh, exec)),
-		Token:   token,
-		Allowed: func() ([]string, error) { return approvedRepos(svc) },
+		API:   NewJobAPI(svc, 0).WithPush(pushFor(gh, exec)),
+		Token: token,
 		Git: &runner.Git{
 			Dir: dataDir, RemoteURL: runner.GitHubURL, Run: nil, RunWithEnv: nil,
 		},
@@ -234,19 +233,6 @@ func NewJobRunner(
 		Secrets: []string{token},
 		Log:     log,
 	}, nil
-}
-
-// approvedRepos is every repo on the board: adding one there is the approval.
-func approvedRepos(svc *services.Services) ([]string, error) {
-	repos, err := svc.Repos.List(context.Background())
-	if err != nil {
-		return nil, err
-	}
-	names := make([]string, len(repos))
-	for i := range repos {
-		names[i] = repos[i].Owner + "/" + repos[i].Name
-	}
-	return names, nil
 }
 
 // pushFor pushes with the GitHub App when one is configured, else the host's login.

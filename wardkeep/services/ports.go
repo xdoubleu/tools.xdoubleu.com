@@ -150,8 +150,6 @@ type RunnerStore interface {
 		ctx context.Context,
 		id uuid.UUID,
 		version string,
-		repos []string,
-		reported bool,
 	) error
 }
 

@@ -57,7 +57,7 @@ func TestTheJobRunnerIsBuiltFromTheConfigOnAMacThatCanRunJobs(t *testing.T) {
 	e := newEnv(t)
 	e.app.control = runner.NewControl(filepath.Join(e.app.home, "paused"), "v", nil)
 	cfg := runner.Config{
-		Server: "https://example.com/api", Repos: []string{"a/b"}, Image: "job:v2",
+		Server: "https://example.com/api", Image: "job:v2",
 		DataDir: filepath.Join(e.app.home, "data"), GoModCache: "/c/go", NPMCache: "/c/npm",
 		BotEmail: "",
 		Mode:     "",
@@ -85,21 +85,12 @@ func TestTheJobRunnerIsBuiltFromTheConfigOnAMacThatCanRunJobs(t *testing.T) {
 	assert.Equal(t, "job:v2", box.Image)
 	assert.Equal(t, "/c/go", box.GoModCache)
 	assert.Equal(t, "/c/npm", box.NPMCache)
-	repos, err := jr.Allowed()
-	require.NoError(t, err)
-	assert.Equal(t, []string{"a/b"}, repos)
-
-	// `config repos add` takes effect on the next claim, without a restart.
-	require.Equal(t, 0, e.do("config", "repos", "add", "c/d"))
-	repos, err = jr.Allowed()
-	require.NoError(t, err)
-	assert.Equal(t, []string{"a/b", "c/d"}, repos)
 }
 
 func TestAMacWithoutTheRightContainerCLICannotBuildTheJobRunner(t *testing.T) {
 	e := newEnv(t)
 	cfg := runner.Config{
-		Server: runner.DefaultServer, Repos: nil, Image: "", DataDir: "",
+		Server: runner.DefaultServer, Image: "", DataDir: "",
 		GoModCache: "", NPMCache: "",
 		BotEmail: "",
 		Mode:     "",
@@ -121,7 +112,7 @@ func TestADataDirectoryThatCannotBeCreatedFailsTheBuild(t *testing.T) {
 	blocker := filepath.Join(t.TempDir(), "file")
 	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
 	cfg := runner.Config{
-		Server: runner.DefaultServer, Repos: nil, Image: "", GoModCache: "", NPMCache: "",
+		Server: runner.DefaultServer, Image: "", GoModCache: "", NPMCache: "",
 		DataDir:  filepath.Join(blocker, "d"),
 		BotEmail: "",
 		Mode:     "",
@@ -140,7 +131,7 @@ func TestALowDiskCleansUpBeforeThePullAndReportsTheFreeSpace(t *testing.T) {
 	diskFree = func(string) (uint64, error) { return 1 << 30, nil }
 	t.Cleanup(func() { diskFree = old })
 	cfg := runner.Config{
-		Server: "https://example.com/api", Repos: nil, Image: "job:v2", GoModCache: "",
+		Server: "https://example.com/api", Image: "job:v2", GoModCache: "",
 		NPMCache: "", DataDir: filepath.Join(e.app.home, "data"), BotEmail: "",
 		Mode: "", MaxJobs: 0, OnLimit: "", FallbackModel: "", ChatOrder: nil,
 	}

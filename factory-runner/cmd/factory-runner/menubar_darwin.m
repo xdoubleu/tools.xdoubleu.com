@@ -22,7 +22,6 @@ static NSMenuItem *frModeOff;
 static NSMenuItem *frModeClaude;
 static NSMenuItem *frModeOpenCode;
 static NSMenuItem *frPair;
-static NSMenu *frReposMenu;
 static NSMenuItem *frMCPSignIns[FR_MAX_MCP_SIGNINS];
 
 // stringWithUTF8String: returns nil for NULL or invalid UTF-8, which AppKit
@@ -160,14 +159,6 @@ void frBuildStatusItem(const void *icon, size_t iconLen, double iconSize) {
 		mode.submenu = modeMenu;
 		[menu addItem:mode];
 
-		NSMenuItem *repos = frMenuItem(@"Repos", 0);
-		repos.enabled = YES;
-		frReposMenu = [[NSMenu alloc] init];
-		frReposMenu.autoenablesItems = NO;
-		[frReposMenu addItem:frMenuItem(@"Add…", FRActionAddRepo)];
-		repos.submenu = frReposMenu;
-		[menu addItem:repos];
-
 		frPair = frMenuItem(@"Pair…", FRActionPair);
 		[menu addItem:frPair];
 
@@ -212,20 +203,6 @@ void frSetMenu(const char *header, const char *status, const char *beat,
 		    modeOpenCode ? NSControlStateValueOn : NSControlStateValueOff;
 		frPair.hidden = !unpaired;
 		frLogin.state = loginOn ? NSControlStateValueOn : NSControlStateValueOff;
-	}
-}
-
-void frSetRepos(const char *const *repos, int n) {
-	@autoreleasepool {
-		// Keep the leading Add… item; the rest are per-repo Remove items.
-		while (frReposMenu.numberOfItems > 1) {
-			[frReposMenu removeItemAtIndex:1];
-		}
-		for (int i = 0; i < n; i++) {
-			NSString *title =
-			    [NSString stringWithFormat:@"Remove %@", frString(repos[i])];
-			[frReposMenu addItem:frMenuItem(title, FRActionRemoveRepo + i)];
-		}
 	}
 }
 

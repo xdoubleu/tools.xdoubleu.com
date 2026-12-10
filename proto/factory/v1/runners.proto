@@ -68,11 +68,9 @@ message PairResponse {
 
 message HeartbeatRequest {
   string version = 1;
-  // The runner's local repo allowlist ("owner/name"), which the server can't
-  // change. Meaningful only with repos_reported, so an older runner's silence
-  // isn't read as an empty list.
-  repeated string repos = 2;
-  bool repos_reported = 3;
+  // 2 and 3 were the runner's repo allowlist; repos live on the board only.
+  reserved 2, 3;
+  reserved "repos", "repos_reported";
   // Why the job loop could not start; empty while it runs.
   string jobs_off = 4;
 }

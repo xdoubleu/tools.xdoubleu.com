@@ -15,21 +15,18 @@ func TestMissingConfigIsTheDefault(t *testing.T) {
 	cfg, err := runner.LoadConfig(filepath.Join(t.TempDir(), "none.json"))
 	require.NoError(t, err)
 	assert.Equal(t, runner.DefaultServer, cfg.Server)
-	assert.Empty(t, cfg.Repos)
 }
 
 func TestConfigRoundTripsOwnerOnly(t *testing.T) {
 	path := runner.ConfigPath(t.TempDir())
 	cfg, err := runner.LoadConfig(path)
 	require.NoError(t, err)
-	require.NoError(t, cfg.AddRepo("b/two"))
-	require.NoError(t, cfg.AddRepo("a/one"))
-	require.NoError(t, cfg.AddRepo("A/ONE"), "case-insensitive duplicate")
+	require.NoError(t, cfg.SetServer("https://example.com/api"))
 	require.NoError(t, cfg.Save(path))
 
 	got, err := runner.LoadConfig(path)
 	require.NoError(t, err)
-	assert.Equal(t, []string{"a/one", "b/two"}, got.Repos)
+	assert.Equal(t, "https://example.com/api", got.Server)
 
 	info, err := os.Stat(path)
 	require.NoError(t, err)
@@ -56,7 +53,6 @@ func TestBrokenOrUnreadableConfigIsAnError(t *testing.T) {
 
 	cfg := runner.Config{
 		Server:     "x",
-		Repos:      nil,
 		Image:      "",
 		DataDir:    "",
 		GoModCache: "",
@@ -71,31 +67,9 @@ func TestBrokenOrUnreadableConfigIsAnError(t *testing.T) {
 	require.Error(t, cfg.Save(filepath.Join(blocker, "sub", "c.json")))
 }
 
-func TestAddAndRemoveRepos(t *testing.T) {
-	cfg := runner.Config{
-		Server:     "x",
-		Repos:      []string{},
-		Image:      "",
-		DataDir:    "",
-		GoModCache: "",
-		NPMCache:   "",
-		BotEmail:   "",
-		Mode:       "",
-		MaxJobs:    0,
-		OnLimit:    "", FallbackModel: "", ChatOrder: nil,
-	}
-	require.Error(t, cfg.AddRepo("not-a-repo"))
-	require.Error(t, cfg.AddRepo("-a/b"))
-	require.NoError(t, cfg.AddRepo("a/b"))
-	assert.False(t, cfg.RemoveRepo("a/zzz"))
-	assert.True(t, cfg.RemoveRepo("A/B"))
-	assert.Empty(t, cfg.Repos)
-}
-
 func TestServerMustBeHTTPSOrLoopback(t *testing.T) {
 	cfg := runner.Config{
 		Server:     "x",
-		Repos:      nil,
 		Image:      "",
 		DataDir:    "",
 		GoModCache: "",
@@ -156,7 +130,6 @@ func TestMigrateModeTurnsOnAConfigThatNeverChoseOne(t *testing.T) {
 	got, err := runner.LoadConfig(path)
 	require.NoError(t, err)
 	assert.Equal(t, runner.ModeClaude, got.EffectiveMode())
-	assert.Equal(t, []string{"a/b"}, got.Repos)
 
 	changed, err = runner.MigrateMode(path)
 	require.NoError(t, err)

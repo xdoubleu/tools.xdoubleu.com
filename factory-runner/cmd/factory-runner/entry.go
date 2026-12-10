@@ -38,13 +38,6 @@ func main() {
 		interactive: isTerminal(os.Stdin),
 		newBeat: func(server string) pairHeartbeater {
 			c := runner.NewClient(server, Release)
-			c.Repos = func() []string {
-				cfg, loadErr := runner.LoadConfig(runner.ConfigPath(home))
-				if loadErr != nil {
-					return nil
-				}
-				return cfg.Repos
-			}
 			return c
 		},
 		daemon: func(

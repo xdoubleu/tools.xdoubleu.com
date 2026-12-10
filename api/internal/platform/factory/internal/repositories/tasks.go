@@ -682,31 +682,7 @@ func (r *TasksRepository) vet(
 		}
 		return true, r.setPickupBlock(ctx, x.c.TaskID, skipPrefix+reason)
 	}
-	noRunner, err := r.noRunnerReason(ctx, x.c.TaskID, x.repo, x.blocked)
-	return noRunner != "", err
-}
-
-// noRunnerReason blocks a task whose repo no online runner allows, with a comment
-// the first time, and returns the block; "" when some runner allows the repo.
-func (r *TasksRepository) noRunnerReason(
-	ctx context.Context,
-	id uuid.UUID,
-	repo, blocked string,
-) (string, error) {
-	ok, err := repoAllowed(ctx, r.db, repo)
-	if err != nil || ok {
-		return "", err
-	}
-	reason := skipPrefix + "no runner allows " + repo
-	if blocked == reason {
-		return reason, nil
-	}
-	body := "Not picked up: No runner allows " + repo + ". Allow it on the Mac with " +
-		"`factory-runner config repos add " + repo + "`."
-	if _, err = r.AddComment(ctx, id, pickupAuthor, body); err != nil {
-		return "", err
-	}
-	return reason, r.setPickupBlock(ctx, id, reason)
+	return false, nil
 }
 
 // noteStuckDependencies comments on a Ready task naming each task it depends on

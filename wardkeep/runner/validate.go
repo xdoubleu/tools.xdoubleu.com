@@ -21,7 +21,7 @@ var (
 )
 
 // Job is what the server asks the runner to run. Every field is untrusted: a
-// compromised server must not reach outside the runner's own allowlist.
+// compromised server must not smuggle options or paths past the checks.
 type Job struct {
 	Repo       string
 	Branch     string
@@ -51,14 +51,12 @@ func ValidRef(ref string) bool {
 	return true
 }
 
-// Validate refuses a job whose repo is outside allowed, whose branch is outside
-// agent/*, or whose values could be read as options.
-func Validate(job Job, allowed []string) error {
+// Validate refuses a job whose repo is malformed, whose branch is outside
+// agent/*, or whose values could be read as options. Which repos exist is the
+// board's call.
+func Validate(job Job) error {
 	if !ValidRepo(job.Repo) {
 		return fmt.Errorf("%w: invalid repo %q", ErrRefused, job.Repo)
-	}
-	if !AllowedRepo(job.Repo, allowed) {
-		return fmt.Errorf("%w: repo %q is not in the allowlist", ErrRefused, job.Repo)
 	}
 	if !strings.HasPrefix(job.Branch, BranchPrefix) || !ValidRef(job.Branch) {
 		return fmt.Errorf(
@@ -75,13 +73,4 @@ func Validate(job Job, allowed []string) error {
 		return fmt.Errorf("%w: invalid base branch %q", ErrRefused, job.BaseBranch)
 	}
 	return nil
-}
-
-func AllowedRepo(repo string, allowed []string) bool {
-	for _, a := range allowed {
-		if strings.EqualFold(a, repo) {
-			return true
-		}
-	}
-	return false
 }

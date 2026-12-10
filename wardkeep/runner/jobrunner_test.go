@@ -318,9 +318,6 @@ func newEnv(
 		runner: &runner.JobRunner{
 			Alert: nil, OpenChat: nil, DiscardChat: nil, CommitChat: nil, ChatOrder: nil,
 			API: api, Token: "frt_x", Paused: nil, MaxJobs: nil, Mode: nil,
-			Allowed: func() ([]string, error) {
-				return []string{"xdoubleu/tools.xdoubleu.com"}, nil
-			},
 			Git: &runner.Git{
 				Dir: dir, RemoteURL: func(string, string) string { return remote }, Run: nil,
 				RunWithEnv: nil,
@@ -402,8 +399,8 @@ func TestACleanExitWithoutAnOutcomeFileIsAFailure(t *testing.T) {
 
 func TestTheRunnerRefusesWhatItsOwnRulesForbid(t *testing.T) {
 	mutate := map[string]func(*runner.ClaimedJob){
-		"a repo off the allowlist": func(j *runner.ClaimedJob) { j.RepoOwner = "evil" },
-		"a branch outside agent/":  func(j *runner.ClaimedJob) { j.Branch = "main" },
+		"a malformed repo":        func(j *runner.ClaimedJob) { j.RepoOwner = "-evil" },
+		"a branch outside agent/": func(j *runner.ClaimedJob) { j.Branch = "main" },
 		"an option as the branch": func(j *runner.ClaimedJob) {
 			j.Branch = "--upload-pack=x"
 		},
@@ -428,19 +425,6 @@ func TestTheRunnerRefusesWhatItsOwnRulesForbid(t *testing.T) {
 		assert.Empty(t, env.sandbox.specs, name+": nothing started")
 		assert.NoDirExists(t, filepath.Join(env.dir, "jobs"), name+": nothing was cloned")
 	}
-}
-
-func TestAnAllowlistThatCannotBeReadRefusesTheJob(t *testing.T) {
-	env := newEnv(t, writes("x", 0), newJob())
-	env.runner.Allowed = func() ([]string, error) {
-		return nil, errors.New("config broken")
-	}
-	_, err := env.runner.Next(context.Background())
-	require.NoError(t, err)
-	got := env.api.done()[0]
-	assert.False(t, got.succeeded)
-	assert.Contains(t, got.outcome, "config broken")
-	assert.Empty(t, env.sandbox.specs)
 }
 
 func TestFailuresAreReportedWithTheReasonAndWhatTheAgentWrote(t *testing.T) {

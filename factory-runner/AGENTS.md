@@ -21,7 +21,7 @@ internal/runner/
 
 ## Trust
 
-The server is untrusted; each job needs UUID ids, an allowlisted repo, an `agent/*` branch, no value starting with `-`, a harness this Mac runs.
+The server is untrusted; each job needs UUID ids, a well-formed repo, an `agent/*` branch, no value starting with `-`, a harness this Mac runs.
 
 - A job whose pushed branch exists restores it; only new commits are host-checked.
 - The agent owns the clone; host git there runs with `-c core.hooksPath=/dev/null` and a clean config.

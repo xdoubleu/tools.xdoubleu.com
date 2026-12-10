@@ -38,8 +38,6 @@ const usage = `usage:
   factory-runner status               why the runner does or doesn't claim jobs
   factory-runner config show
   factory-runner config server <url>
-  factory-runner config repos add|remove <owner/name>
-  factory-runner config repos list
   factory-runner config image <ref>
   factory-runner config data|gocache|npmcache <dir>
   factory-runner config bot-email <address>
@@ -307,7 +305,6 @@ func (a *app) withMenu(
 		ExecPath: a.execPath,
 		MaxJobs:  a.maxJobs, SetMaxJobs: a.setMaxJobsTo,
 		Mode: a.configMode, SetMode: a.chooseMode,
-		Repos: a.repos, AddRepo: a.addRepo, RemoveRepo: a.removeRepo,
 		Server:           a.serverURL,
 		MCPNeedingSignIn: a.mcpNeedingSignIn, SignInMCP: a.signInMCP,
 		Pair: func(ctx context.Context, code, server string) error {

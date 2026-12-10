@@ -16,7 +16,7 @@ import (
 
 const creator = "human:u1"
 
-// pairedRunner pairs a runner that is online and reported no repo allowlist.
+// pairedRunner pairs a runner that is online.
 func pairedRunner(t *testing.T, s Stores) *models.Runner {
 	t.Helper()
 	ctx := context.Background()
@@ -79,20 +79,20 @@ func runnersContract(t *testing.T, s Stores) {
 	})
 
 	t.Run("touch keeps the version unless one is given", func(t *testing.T) {
-		require.NoError(t, s.Runners.Touch(ctx, created.ID, "", nil, false))
+		require.NoError(t, s.Runners.Touch(ctx, created.ID, ""))
 		require.NoError(t, s.Runners.SetMaxJobs(ctx, created.ID, 3))
 		list, listErr := s.Runners.List(ctx)
 		require.NoError(t, listErr)
 		require.NotEmpty(t, list)
 		assert.Equal(t, "v1", list[0].Version)
 
-		require.NoError(t, s.Runners.Touch(ctx, created.ID, "v2", []string{"a/b"}, true))
+		require.NoError(t, s.Runners.Touch(ctx, created.ID, "v2"))
 		list, listErr = s.Runners.List(ctx)
 		require.NoError(t, listErr)
 		assert.Equal(t, "v2", list[0].Version)
 		assert.True(t, list[0].Online(time.Now()))
 
-		err = s.Runners.Touch(ctx, uuid.New(), "v", nil, false)
+		err = s.Runners.Touch(ctx, uuid.New(), "v")
 		require.ErrorIs(t, err, storage.ErrNotFound)
 	})
 
@@ -106,7 +106,7 @@ func runnersContract(t *testing.T, s Stores) {
 
 		_, err = s.Runners.ByToken(ctx, "tok-"+code)
 		require.ErrorIs(t, err, storage.ErrNotFound)
-		err = s.Runners.Touch(ctx, created.ID, "v", nil, false)
+		err = s.Runners.Touch(ctx, created.ID, "v")
 		require.ErrorIs(t, err, storage.ErrNotFound)
 		_, err = s.Runners.Revoke(ctx, uuid.New())
 		require.ErrorIs(t, err, storage.ErrNotFound)
@@ -169,12 +169,6 @@ func jobsContract(t *testing.T, s Stores) {
 		_, err := s.Jobs.Claim(ctx, runner.ID, 1, models.HarnessClaudeCode, "", true)
 		require.ErrorIs(t, err, storage.ErrNotFound, "a Claude Code runner skips")
 
-		require.NoError(t, s.Runners.Touch(ctx, runner.ID, "", []string{"x/y"}, true))
-		_, err = s.Jobs.Claim(ctx, runner.ID, 1, models.HarnessOpenCode, "m", false)
-		require.ErrorIs(t, err, storage.ErrNotFound, "the repo is not allowed")
-
-		allowed := []string{"x/y", repo.Owner + "/REPO"}
-		require.NoError(t, s.Runners.Touch(ctx, runner.ID, "", allowed, true))
 		claimed, err := s.Jobs.Claim(ctx, runner.ID, 1, models.HarnessOpenCode, "m", false)
 		require.NoError(t, err)
 		assert.Equal(t, job.ID, claimed.ID)
@@ -350,7 +344,7 @@ func jobsContract(t *testing.T, s Stores) {
 		assert.Contains(t, ids, lostJob.ID)
 
 		pinned := newTask(t, s, repo, "pinned to a gone runner")
-		require.NoError(t, s.Runners.Touch(ctx, runner.ID, "", nil, false))
+		require.NoError(t, s.Runners.Touch(ctx, runner.ID, ""))
 		_, err = s.Runners.Revoke(ctx, runner.ID)
 		require.NoError(t, err)
 		require.NoError(t, s.Tasks.SetRunner(ctx, pinned.ID, runner.ID, "agent/p"))

@@ -42,7 +42,7 @@ func TestArchivedRepoTakesNoWorkAndKeepsItsTasksReadOnly(t *testing.T) {
 	require.NoError(t, err)
 	runner, err := store.Runners.Pair(ctx, code, "token-"+code, "v1")
 	require.NoError(t, err)
-	require.NoError(t, store.Runners.Touch(ctx, runner.ID, "v1", nil, false))
+	require.NoError(t, store.Runners.Touch(ctx, runner.ID, "v1"))
 
 	picked, err := store.Tasks.NextReady(ctx)
 	require.NoError(t, err, "an active repo's Ready task is picked up")

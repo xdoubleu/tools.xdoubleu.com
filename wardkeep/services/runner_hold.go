@@ -23,12 +23,10 @@ func (s *JobService) HoldHeartbeat(
 	ctx context.Context,
 	runnerID uuid.UUID,
 	version string,
-	repos []string,
-	reported bool,
 	jobsOff string,
 	hold time.Duration,
 ) (int, error) {
-	if err := s.runners.Touch(ctx, runnerID, version, repos, reported); err != nil {
+	if err := s.runners.Touch(ctx, runnerID, version); err != nil {
 		return 0, err
 	}
 	// A failed note must not fail the heartbeat that keeps the runner online.
@@ -40,7 +38,7 @@ func (s *JobService) HoldHeartbeat(
 	case <-ctx.Done():
 		return 0, nil
 	}
-	if err := s.runners.Touch(ctx, runnerID, version, repos, reported); err != nil {
+	if err := s.runners.Touch(ctx, runnerID, version); err != nil {
 		return 0, err
 	}
 	// A failed count must not fail the heartbeat that keeps the runner online; the
@@ -61,7 +59,7 @@ func (s *JobService) ClaimJob(
 	hold time.Duration,
 ) (*ClaimedJob, error) {
 	// A claiming runner is a live one, whether or not its heartbeat is running.
-	if err := s.runners.Touch(ctx, runnerID, "", nil, false); err != nil {
+	if err := s.runners.Touch(ctx, runnerID, ""); err != nil {
 		return nil, err
 	}
 	deadline := s.now().Add(hold)

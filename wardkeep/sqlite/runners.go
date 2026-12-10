@@ -3,7 +3,6 @@ package sqlite
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -89,28 +88,13 @@ func (r *runners) ByToken(
 }
 
 // Touch records that the runner was heard from; a runner revoked meanwhile is not
-// found. An empty version keeps the last one; the repo allowlist is replaced only
-// when the runner reported one.
-func (r *runners) Touch(
-	ctx context.Context,
-	id uuid.UUID,
-	version string,
-	repos []string,
-	reported bool,
-) error {
-	if repos == nil {
-		repos = []string{}
-	}
-	list, err := json.Marshal(repos)
-	if err != nil {
-		return err
-	}
+// found. An empty version keeps the last one.
+func (r *runners) Touch(ctx context.Context, id uuid.UUID, version string) error {
 	res, err := r.db.ExecContext(ctx, `
 		UPDATE runners
-		SET last_seen = ?, version = COALESCE(NULLIF(?, ''), version),
-			repos = CASE WHEN ? THEN ? ELSE repos END
+		SET last_seen = ?, version = COALESCE(NULLIF(?, ''), version)
 		WHERE id = ? AND revoked_at IS NULL`,
-		micros(now()), version, reported, string(list), id)
+		micros(now()), version, id)
 	if err != nil {
 		return err
 	}

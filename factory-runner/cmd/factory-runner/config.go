@@ -15,7 +15,7 @@ import (
 
 var errConfigUsage = errors.New(
 	"usage: factory-runner config show | mode off|claude|opencode | server <url> | " +
-		"repos add|remove <owner/name> | repos list | image <ref> | max-jobs <n> | " +
+		"image <ref> | max-jobs <n> | " +
 		"on-limit wait|fallback|routines | fallback-model <openrouter-model-id>|none | " +
 		"data|gocache|npmcache <dir> | bot-email <address> | " +
 		"secret claude|openrouter|pentest-email|pentest-password|pentest-totp",
@@ -32,8 +32,8 @@ func (a *app) config(args []string) error {
 	verb, rest := args[0], args[1:]
 	switch {
 	case verb == "show" && len(rest) == 0:
-		fmt.Fprintf(a.stdout, "server: %s\nrepos: %v\nimage: %s\ndata: %s\n",
-			cfg.Server, cfg.Repos, cfg.JobImage(), cfg.DataPath(a.home))
+		fmt.Fprintf(a.stdout, "server: %s\nimage: %s\ndata: %s\n",
+			cfg.Server, cfg.JobImage(), cfg.DataPath(a.home))
 		fmt.Fprintf(a.stdout, "gocache: %s\nnpmcache: %s\nbot-email: %s\nmode: %s\n",
 			orNone(cfg.GoModCache), orNone(cfg.NPMCache), cfg.AuthorEmail(), cfg.EffectiveMode())
 		fmt.Fprintf(a.stdout, "max-jobs: %d\non-limit: %s\nfallback-model: %s\n",
@@ -59,11 +59,6 @@ func (a *app) config(args []string) error {
 	case slices.Contains([]string{"data", "gocache", "npmcache"}, verb) &&
 		len(rest) == 1:
 		err = a.setDir(&cfg, verb, rest[0])
-	case verb == "repos" && len(rest) > 0:
-		if rest[0] == "list" && len(rest) == 1 {
-			return a.listRepos()
-		}
-		err = a.configRepos(&cfg, rest)
 	default:
 		return errConfigUsage
 	}
@@ -118,34 +113,6 @@ func (a *app) setDir(cfg *runner.Config, which, dir string) error {
 	info, err := os.Stat(dir) //nolint:gosec // the operator's own directory
 	if err != nil || !info.IsDir() {
 		return fmt.Errorf("%s is not a directory that exists", dir)
-	}
-	return nil
-}
-
-func (a *app) configRepos(cfg *runner.Config, args []string) error {
-	if len(args) != 2 { //nolint:mnd // a verb and a repo
-		return errConfigUsage
-	}
-	switch args[0] {
-	case "add":
-		return cfg.AddRepo(args[1])
-	case "remove":
-		if !cfg.RemoveRepo(args[1]) {
-			return fmt.Errorf("%s is not in the allowlist", args[1])
-		}
-		return nil
-	default:
-		return errConfigUsage
-	}
-}
-
-func (a *app) listRepos() error {
-	cfg, _, err := a.loadConfig()
-	if err != nil {
-		return err
-	}
-	for _, r := range cfg.Repos {
-		fmt.Fprintln(a.stdout, r)
 	}
 	return nil
 }

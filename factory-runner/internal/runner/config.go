@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 
 	"tools.xdoubleu.com/wardcase/vm"
@@ -36,8 +35,7 @@ var imagePattern = regexp.MustCompile(
 
 // Config is the runner's own, local trust: the server can't change it.
 type Config struct {
-	Server string   `json:"server"`
-	Repos  []string `json:"repos"`
+	Server string `json:"server"`
 	// Image is the job image; empty means DefaultImage.
 	Image string `json:"image,omitempty"`
 	// DataDir holds the mirrors, clones and sessions; empty means DefaultDataDir.
@@ -173,7 +171,6 @@ func ConfigPath(homeDir string) string {
 func LoadConfig(path string) (Config, error) {
 	cfg := Config{
 		Server:     DefaultServer,
-		Repos:      []string{},
 		Image:      "",
 		DataDir:    "",
 		GoModCache: "",
@@ -215,30 +212,6 @@ func (c Config) Save(path string) error {
 		return fmt.Errorf("write config: %w", err)
 	}
 	return nil
-}
-
-// AddRepo allows a repo; adding one twice is a no-op.
-func (c *Config) AddRepo(repo string) error {
-	if !ValidRepo(repo) {
-		return fmt.Errorf("%q is not owner/name", repo)
-	}
-	for _, r := range c.Repos {
-		if strings.EqualFold(r, repo) {
-			return nil
-		}
-	}
-	c.Repos = append(c.Repos, repo)
-	slices.Sort(c.Repos)
-	return nil
-}
-
-// RemoveRepo drops a repo from the allowlist and reports whether it was there.
-func (c *Config) RemoveRepo(repo string) bool {
-	before := len(c.Repos)
-	c.Repos = slices.DeleteFunc(c.Repos, func(r string) bool {
-		return strings.EqualFold(r, repo)
-	})
-	return len(c.Repos) < before
 }
 
 // SetServer points the runner at another API root. Only https is accepted,

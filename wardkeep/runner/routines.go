@@ -131,7 +131,7 @@ func RoutinePrompt(name string) (string, bool) {
 }
 
 // CheckRoutine refuses a routine job the runner's own rules don't allow: a name
-// outside its allowlist, a task id (a routine has none), or the branch the server
+// outside the known routines, a task id (a routine has none), or the branch the server
 // names for it.
 func CheckRoutine(job *ClaimedJob) error {
 	if _, ok := RoutinePrompt(job.Routine); !ok {

@@ -213,8 +213,7 @@ func (h *runnerHandler) Heartbeat(
 		return nil, err
 	}
 	queued, err := h.app.Services.Jobs.HoldHeartbeat(
-		ctx, runner.ID, req.GetVersion(), req.GetRepos(), req.GetReposReported(),
-		req.GetJobsOff(),
+		ctx, runner.ID, req.GetVersion(), req.GetJobsOff(),
 		h.app.HeartbeatHold,
 	)
 	if err != nil {

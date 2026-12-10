@@ -18,8 +18,8 @@ const DefaultClaimHold = 20 * time.Second
 
 // JobAPI is runner.JobAPI served in-process over the board's job services. The
 // token is the paired runner's device token, checked as the hosted server does.
-// A runner here reports no repo allowlist, so every repo added on the local board
-// is one it may work on: adding it is the approval (ADR-0041/0043 local trust).
+// Every repo added on the local board is one the runner may work on: adding it is
+// the approval (ADR-0041/0043 local trust).
 type JobAPI struct {
 	svc  *services.Services
 	hold time.Duration

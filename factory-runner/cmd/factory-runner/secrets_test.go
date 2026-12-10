@@ -132,7 +132,7 @@ func TestTheCommitAuthorAddressIsConfigurable(t *testing.T) {
 func TestTheJobRunnerReadsItsCredentialsFromTheKeychainWhenAJobNeedsThem(t *testing.T) {
 	e, secrets := withSecretInput(newEnv(t), "")
 	cfg := runner.Config{
-		Server: "https://example.com/api", Repos: nil, Image: "", DataDir: e.app.home + "/d",
+		Server: "https://example.com/api", Image: "", DataDir: e.app.home + "/d",
 		GoModCache: "", NPMCache: "", BotEmail: "bot@example.com",
 		Mode:    "",
 		MaxJobs: 0,
@@ -167,7 +167,7 @@ func proxyDo(h http.Handler, method, target string) int {
 
 func TestAJobProxyOffersTheBoardOnlyToAJobWithItsOwnAccount(t *testing.T) {
 	cfg := runner.Config{
-		Server: "http://127.0.0.1:1", Repos: nil, Image: "", DataDir: "",
+		Server: "http://127.0.0.1:1", Image: "", DataDir: "",
 		GoModCache: "", NPMCache: "", BotEmail: "",
 		Mode:    "",
 		MaxJobs: 0,
@@ -190,7 +190,7 @@ func TestAJobProxyOffersTheBoardOnlyToAJobWithItsOwnAccount(t *testing.T) {
 
 func TestAJobProxyReadsTheOpenRouterKeyOnlyWhenTheRouteIsUsed(t *testing.T) {
 	cfg := runner.Config{
-		Server: "http://127.0.0.1:1", Repos: nil, Image: "", DataDir: "",
+		Server: "http://127.0.0.1:1", Image: "", DataDir: "",
 		GoModCache: "", NPMCache: "", BotEmail: "",
 		Mode:    "",
 		MaxJobs: 0,
@@ -208,7 +208,7 @@ func TestAJobProxyReadsTheOpenRouterKeyOnlyWhenTheRouteIsUsed(t *testing.T) {
 
 func TestOnlyTheProdPentestRoutineGetsTheAuditRoutes(t *testing.T) {
 	cfg := runner.Config{
-		Server: "http://127.0.0.1:1", Repos: nil, Image: "", DataDir: "",
+		Server: "http://127.0.0.1:1", Image: "", DataDir: "",
 		GoModCache: "", NPMCache: "", BotEmail: "",
 		Mode:    "",
 		MaxJobs: 0,
