@@ -74,6 +74,7 @@ func normaliseCode(code string) string {
 // hashSecret is the stored form of a pairing code or device token: both are
 // random, so an unsalted SHA-256 is enough and lets the database look one up.
 func hashSecret(secret string) string {
+	// codeql[go/weak-sensitive-data-hashing] random token, hashed as a lookup key
 	sum := sha256.Sum256([]byte(secret))
 	return hex.EncodeToString(sum[:])
 }
