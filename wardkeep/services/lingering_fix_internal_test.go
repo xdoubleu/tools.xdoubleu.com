@@ -49,6 +49,7 @@ func TestRepairTaskNamesThePullRequestBranchAndRequiresABuild(t *testing.T) {
 		body, conflictPrompt(p.URL, "main", "abc"), ciPrompt(p.URL, "abc"),
 	} {
 		assert.Contains(t, text, "own head branch")
+		assert.Contains(t, text, "Commit on the current job branch")
 		assert.Contains(t, text, "go build ./...")
 	}
 	assert.Contains(t, body, "`fix/t1004-runner-jobs-off`")
