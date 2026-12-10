@@ -1,4 +1,4 @@
-# ADR-0084: A wait is an overlay on a task's column, not a column
+# ADR-0085: A wait is an overlay on a task's column, not a column
 
 - Status: Accepted
 - Issues: T-1234 (supersedes the "Waiting is a column" half of T-949 and T-958)
