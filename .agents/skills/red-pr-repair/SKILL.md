@@ -105,9 +105,10 @@ and move the PR's task (`Task: ... (T-n)`) to Needs you with
 `factory_move_task` plus a `factory_comment_task` linking the comment.
 Never close or merge.
 
-A repair job (including one filed from a routine-found task) pushes to the
-PR's own head branch, never a new one; when it may not, it comments the exact
-steps. After a merge that moved files, `go build ./...` in every touched module
+A repair job (including one filed from a routine-found task) commits on its
+job branch (merging origin/<pr-head> into it, never checking out the PR head);
+the runner pushes that to the PR's own head branch. When it may not, it comments
+the exact steps. After a merge that moved files, `go build ./...` in every touched module
 is required before publishing, even when lint or test cannot run; publish when
 it passes and name the gates that could not run, so CI decides.
 
