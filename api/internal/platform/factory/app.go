@@ -202,6 +202,7 @@ func New(
 		adaptGitHub(a.github), a.notifier, a.webURL, cfg.Release,
 	)
 	a.services.Jobs.SetImageDigestSource(a.digests)
+	a.services.Jobs.SetSetupReporter(reportSetupFailure)
 	switch {
 	case a.threads != nil:
 		a.services.Jobs.SetThreads(a.threads)

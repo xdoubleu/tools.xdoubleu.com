@@ -122,8 +122,7 @@ func (s *JobService) resumeAll(ctx context.Context) (int, error) {
 	var errs []error
 	for i := range all {
 		t := &all[i]
-		if t.Status != models.StatusWaiting || t.Wait == nil ||
-			t.Wait.SetBy != imageResumeAuthor {
+		if t.Wait == nil || t.Wait.SetBy != imageResumeAuthor {
 			continue
 		}
 		if err = s.resume(ctx, t); err != nil {

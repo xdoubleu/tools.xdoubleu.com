@@ -1,6 +1,6 @@
 # Build context is the repo root because the web build needs web/; paths are
 # repo-root-relative until WORKDIR /app/api.
-FROM node:26-alpine@sha256:469b7af34ee71964fd8bcf403bde015ef30415eda968e1f64ae6038c39a66c28 AS web-builder
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS web-builder
 
 ARG RELEASE=dev
 ARG SENTRY_ORG

@@ -55,7 +55,7 @@ func TestATasksWaitMovesToReadyOnceEveryBlockerMerged(t *testing.T) {
 
 	env.mergeTask(t, a.Id, "sha-a")
 	env.resume(t)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, env.status(t, id))
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_BACKLOG, env.status(t, id))
 
 	env.mergeTask(t, b.Id, "sha-b")
 	env.resume(t)
@@ -74,7 +74,7 @@ func TestADeployWaitMovesToReadyOnceEveryBlockerIsLive(t *testing.T) {
 
 	env.mergeTask(t, dep.Id, "dep-sha")
 	env.resume(t)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, env.status(t, id),
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_BACKLOG, env.status(t, id),
 		"merged but not deployed")
 
 	gh.mu.Lock()
@@ -107,7 +107,7 @@ func TestAnOwnerWaitNeverMovesByItself(t *testing.T) {
 	env, _ := parkEnv(t)
 	id := env.waitsOn(t, factoryv1.WaitKind_WAIT_KIND_OWNER)
 	env.resume(t)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, env.status(t, id))
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_BACKLOG, env.status(t, id))
 }
 
 // closeWith runs a task's job to an outcome; Already-fixed closes the task Done.

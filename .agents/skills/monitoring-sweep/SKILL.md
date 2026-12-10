@@ -41,6 +41,10 @@ worktrees; the outcome file's first line is the summary (step 8).
    - **Sentry** — unresolved errors via Sentry's hosted MCP (`search_issues`,
      query `is:unresolved`), each issue's project mapped to a registered repo
      (cross-check Grafana's `IssueSentryUnresolved`).
+     An issue titled `Factory job setup failed: <cause> (<repo>)` is a sandbox
+     setup failure the api reported when a job's Blocked line named it (empty
+     `node_modules`, unreachable registry, missing tool); its count is the
+     number of jobs hit. Its workstream is the sandbox fix, not the repo's code.
    - **GitHub** — in a factory routine the VM has no `gh`: read REST paths
      with `curl -fsS --noproxy '*' "$WARDCASE_PROXY/cred-gh/<path>"` (GET
      only). Red PRs (`repos/{owner}/{repo}/pulls`, then each head's check

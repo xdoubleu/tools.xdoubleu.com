@@ -73,8 +73,8 @@ func (s *JobService) resumeParked(
 	if err != nil {
 		return err
 	}
-	if task.Status != models.StatusWaiting || task.Wait == nil ||
-		task.Wait.Kind != models.WaitPullRequest || task.Wait.PRURL != job.PRURL {
+	if task.Wait == nil || task.Wait.Kind != models.WaitPullRequest ||
+		task.Wait.PRURL != job.PRURL {
 		return nil
 	}
 	jobs, err := s.jobs.ByTask(ctx, task.ID)

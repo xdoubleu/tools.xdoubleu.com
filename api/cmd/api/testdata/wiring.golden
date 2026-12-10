@@ -126,6 +126,7 @@ POST /books.v1.LibraryService/RenameTag: 401, 403
 POST /books.v1.LibraryService/SearchExternal: 401, 403
 POST /books.v1.LibraryService/SearchLibrary: 401, 403
 POST /books.v1.LibraryService/SetBookTag: 401, 403
+POST /books.v1.LibraryService/SetSeriesNotASeries: 401, 403
 POST /books.v1.LibraryService/ToggleTag: 401, 403
 POST /books.v1.LibraryService/TranslateReadingPosition: 401, 403
 POST /books.v1.LibraryService/UndoDropSeries: 401, 403

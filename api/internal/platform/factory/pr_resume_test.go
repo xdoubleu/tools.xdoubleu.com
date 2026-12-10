@@ -46,7 +46,7 @@ func parked(
 	env.run(t, task.Id)
 	job := env.claim(t)
 	completeWithSession(t, env, job.Id, pullURL(42))
-	require.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING,
+	require.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_REVIEW,
 		env.task(t, task.Id).Task.Status)
 	return task, job
 }
@@ -69,7 +69,7 @@ func TestAParkedTaskStaysParkedWhileCIIsPendingOrGreen(t *testing.T) {
 	gh.answer(42, green("h1"), nil)
 	require.NoError(t, env.poll(t))
 
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING,
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_REVIEW,
 		env.task(t, task.Id).Task.Status)
 	assert.Nil(t, env.claim(t))
 }
@@ -114,7 +114,7 @@ func TestAParkedTaskResumedThreeTimesGoesToNeedsYou(t *testing.T) {
 		next := env.claim(t)
 		require.NotNil(t, next, i)
 		completeWithSession(t, env, next.Id, pullURL(42))
-		require.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING,
+		require.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_REVIEW,
 			env.task(t, task.Id).Task.Status)
 	}
 	gh.answer(42, red("h4"), nil)
@@ -153,7 +153,7 @@ func TestAGreenMergeablePullRequestThatDidNotMergeIsMergedByTheFactory(t *testin
 	require.NoError(t, env.poll(t))
 
 	assert.Equal(t, []int{42}, gh.merges)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING,
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_REVIEW,
 		env.task(t, task.Id).Task.Status, "a merged pull request is not escalated")
 }
 
