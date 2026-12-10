@@ -1,0 +1,420 @@
+# promtool test rules: one firing case per rule in alerts.yml (checked by scripts/lint_prometheus_rules.sh).
+rule_files:
+- alerts.yml
+evaluation_interval: 1m
+tests:
+- interval: 1m
+  input_series:
+  - series: node_cpu_seconds_total{mode="idle", cpu="0"}
+    values: 0+6x60
+  alert_rule_test:
+  - eval_time: 30m
+    alertname: HostCPUHigh
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: Host CPU usage above 80% for 15 minutes
+        description: 90.0% CPU usage on the VPS.
+- interval: 1m
+  input_series:
+  - series: node_memory_MemAvailable_bytes
+    values: 10x60
+  - series: node_memory_MemTotal_bytes
+    values: 100x60
+  alert_rule_test:
+  - eval_time: 30m
+    alertname: HostMemoryHigh
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: Host memory usage above 85% for 15 minutes
+        description: 90.0% memory usage on the VPS.
+- interval: 1m
+  input_series:
+  - series: node_filesystem_avail_bytes{fstype="ext4", mountpoint="/"}
+    values: 5x60
+  - series: node_filesystem_size_bytes{fstype="ext4", mountpoint="/"}
+    values: 100x60
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: HostDiskHigh
+    exp_alerts:
+    - exp_labels:
+        fstype: ext4
+        mountpoint: /
+        severity: critical
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: Host disk usage above 85%
+        description: 95.0% disk usage on the VPS.
+- interval: 1m
+  input_series:
+  - series: up{job="node", instance="node-exporter:9100"}
+    values: '0x60'
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: TargetDown
+    exp_alerts:
+    - exp_labels:
+        job: node
+        instance: node-exporter:9100
+        severity: critical
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: Prometheus cannot scrape node
+        description: Target node-exporter:9100 (job node) has failed to scrape for 2 minutes.
+- interval: 1m
+  input_series:
+  - series: up{job="node", instance="node-exporter:9100"}
+    values: 1x60
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: TargetMissing
+    exp_alerts:
+    - exp_labels:
+        job: api
+        severity: critical
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: No scrape target exists for api
+        description: "Prometheus has discovered no target at all for job api. Service discovery is broken (infra/prometheus.yml\
+          \ docker_sd_configs), not merely the target \u2014 check that the Kamal container carries its `service` label, is\
+          \ on the `kamal` network, and that Prometheus can read the Docker socket."
+    - exp_labels:
+        job: grafana
+        severity: critical
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: No scrape target exists for grafana
+        description: "Prometheus has discovered no target at all for job grafana. Service discovery is broken (infra/prometheus.yml\
+          \ docker_sd_configs), not merely the target \u2014 check that the Kamal container carries its `service` label, is\
+          \ on the `kamal` network, and that Prometheus can read the Docker socket."
+- interval: 1m
+  input_series:
+  - series: probe_ssl_earliest_cert_expiry{job="blackbox-origin", instance="https://1.2.3.4/api/health"}
+    values: 864000x60
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: OriginCertExpiring
+    exp_alerts:
+    - exp_labels:
+        job: blackbox-origin
+        instance: https://1.2.3.4/api/health
+        severity: warning
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: Origin TLS certificate expires in under 30 days
+        description: The origin certificate behind https://1.2.3.4/api/health expires in under 30 days. Renew or replace it.
+- interval: 1m
+  input_series:
+  - series: probe_ssl_earliest_cert_expiry{job="blackbox-origin", instance="https://1.2.3.4/api/health"}
+    values: 86400x60
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: OriginCertExpiringSoon
+    exp_alerts:
+    - exp_labels:
+        job: blackbox-origin
+        instance: https://1.2.3.4/api/health
+        severity: critical
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: Origin TLS certificate expires in under 7 days
+        description: The origin certificate behind https://1.2.3.4/api/health expires in under 7 days; Cloudflare will return
+          526 once it lapses.
+- interval: 1m
+  input_series:
+  - series: probe_success{job="blackbox-edge", instance="https://tools.xdoubleu.com/api/health"}
+    values: '0x60'
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: OriginProbeDown
+    exp_alerts:
+    - exp_labels:
+        job: blackbox-edge
+        instance: https://tools.xdoubleu.com/api/health
+        severity: critical
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: 'Origin probe failing: https://tools.xdoubleu.com/api/health'
+        description: Blackbox probe https://tools.xdoubleu.com/api/health (job blackbox-edge) has failed for 5 minutes (TLS
+          handshake, connection or non-2xx status).
+- interval: 1m
+  input_series:
+  - series: process_start_time_seconds{job="api", instance="a"}
+    values: 1 2 3 4 4x60
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: ApiRestartLoop
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: api restarted 3 times in 30 minutes
+        description: The api process restarted in place repeatedly, which kills every in-flight request and long-running job.
+          Check process_resident_memory_bytes (OOM kill) and the "heap watchdog" WARN in get_logs.
+- interval: 1m
+  input_series:
+  - series: http_request_duration_seconds_bucket{le="10"}
+    values: 0+10x60
+  - series: http_request_duration_seconds_bucket{le="+Inf"}
+    values: 0+10x60
+  alert_rule_test:
+  - eval_time: 30m
+    alertname: RequestP95High
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: API request p95 latency above 5s
+        description: p95 request latency is 9.5s over the last 10m.
+- interval: 1m
+  input_series:
+  - series: job_duration_seconds_bucket{le="100"}
+    values: 0+10x120
+  - series: job_duration_seconds_bucket{le="+Inf"}
+    values: 0+10x120
+  alert_rule_test:
+  - eval_time: 60m
+    alertname: JobP95High
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: Background job p95 duration above 60s
+        description: p95 job duration is 95.0s over the last 30m.
+- interval: 1m
+  input_series:
+  - series: transaction_p95_seconds{window="recent", transaction="GET /x", project="web"}
+    values: 6x60
+  - series: transaction_p95_seconds{window="prior", transaction="GET /x", project="web"}
+    values: 2x60
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: TransactionLatencyRegression
+    exp_alerts:
+    - exp_labels:
+        transaction: GET /x
+        project: web
+        severity: warning
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: 'GET /x: p95 at least doubled week over week'
+        description: GET /x (web) averaged a p95 3.0x the prior week's. Both come from transaction_p95_seconds, the same averages
+          get_slow_transactions' trending list shows (recent 7 days vs the 7 before), so a ratio that disagrees with it is
+          stale.
+- interval: 1m
+  input_series:
+  - series: github_failing_pull_requests
+    values: 2x60
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: IssueFailingPRs
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        routine: red-pr-repair
+      exp_annotations:
+        summary: One or more open pull requests have failing CI
+        description: 2 open pull request(s) with failing checks.
+- interval: 1m
+  input_series:
+  - series: factory_pull_requests_red
+    values: 1x60
+  alert_rule_test:
+  - eval_time: 40m
+    alertname: FactoryPRRed
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        routine: red-pr-repair
+      exp_annotations:
+        summary: A factory pull request has had failing CI for over 30 minutes
+        description: 1 open task pull request(s) with failing CI.
+- interval: 1m
+  input_series:
+  - series: factory_pull_requests_unmergeable
+    values: 1x60
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: FactoryPRUnmergeable
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        routine: red-pr-repair
+      exp_annotations:
+        summary: An armed pull request has not been able to merge for over an hour
+        description: 1 open task pull request(s) with auto-merge armed conflict with or are behind main. red-pr-repair rebases
+          them or moves the task to Needs you.
+- interval: 1m
+  input_series:
+  - series: factory_merged_tasks_undeployed
+    values: 1x60
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: FactoryMergedUndeployed
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: A merged task is still not deployed an hour later
+        description: 1 task(s) merged over an hour ago are not live.
+- interval: 1m
+  input_series:
+  - series: factory_jobs_finished_without_pr_info{task="T-1"}
+    values: 1x60
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: FactoryJobNoPR
+    exp_alerts:
+    - exp_labels:
+        task: T-1
+        severity: warning
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: A factory job finished without opening a pull request
+        description: 'Task T-1 has a non-routine job that succeeded in the last 6 hours with no PR and no Already-fixed:/Sandbox-fix:
+          outcome (jobs superseded by a later job that opened the PR are ignored). Find it on that task''s job list.'
+- interval: 1m
+  input_series:
+  - series: factory_jobs_unverified_outcome
+    values: 1x60
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: FactoryJobUnverified
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: A factory job says its work was not verified or could not run
+        description: 1 non-routine job outcome(s) in the last 6 hours admit that (superseded jobs are ignored). Find them
+          on the factory board job list (outcome says not verified / could not run).
+- interval: 1m
+  input_series:
+  - series: sentry_unresolved_issues
+    values: 4x60
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: IssueSentryUnresolved
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: Unresolved error-level Sentry issues present
+        description: 4 unresolved error- or fatal-level Sentry issue(s). Info and warning issues are not counted. See Sentry
+          for titles.
+- interval: 1m
+  input_series:
+  - series: sentry_unresolved_issues_fetch_ok
+    values: '0x60'
+  alert_rule_test:
+  - eval_time: 20m
+    alertname: SentryUnresolvedUnreadable
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: Sentry unresolved issues can't be read
+        description: The issue-signal collector couldn't fetch unresolved Sentry issues (Sentry not connected or configured,
+          or the API failing), so IssueSentryUnresolved is blind. See the api logs for "failed to list unresolved Sentry issues";
+          check /monitoring/connections.
+- interval: 1m
+  input_series:
+  - series: github_open_security_alerts{severity="high"}
+    values: 1x60
+  - series: github_open_security_alerts{severity="low"}
+    values: 2x60
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: IssueSecurityAlerts
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: Open security alerts present
+        description: 3 open security alert(s) across all severities.
+- interval: 1m
+  input_series:
+  - series: up{job="api", instance="a"}
+    values: 1x60
+  alert_rule_test:
+  - eval_time: 30m
+    alertname: SecurityAlertsUnreadable
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: GitHub security alerts can't be read
+        description: The issue-signal collector couldn't fetch security alerts (GitHub not connected, or a 401/403 from a
+          missing scope or permission), so IssueSecurityAlerts is blind. See the api logs for "failed to list security alerts";
+          reconnect GitHub on /monitoring/connections.
+- interval: 1m
+  input_series:
+  - series: github_workflow_run_failed{branch="main"}
+    values: 1x60
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: IssueMainCIRed
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        routine: red-pr-repair
+      exp_annotations:
+        summary: CI on the main branch is failing
+        description: The most recent workflow run on main failed.
+- interval: 1m
+  input_series:
+  - series: r2_orphaned_objects
+    values: 7x60
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: IssueOrphanedStorage
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: Orphaned R2 objects present
+        description: 7 orphaned object(s) in R2 storage.
+- interval: 1m
+  input_series:
+  - series: r2_storage_bytes
+    values: 10000000000x60
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: R2UsageHigh
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: R2 storage usage above 9 GiB
+        description: R2 storage is 10000000000 bytes, above the 9 GiB (9663676416) budget; R2 free tier is 10 GB.
+- interval: 1m
+  input_series:
+  - series: app_migration_failed{app="books"}
+    values: 1x60
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: AppMigrationFailed
+    exp_alerts:
+    - exp_labels:
+        app: books
+        severity: critical
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: An app is disabled because its migration failed
+        description: An app failed to migrate at boot and serves 503; see app_migration_failed.

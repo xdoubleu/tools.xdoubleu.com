@@ -129,6 +129,12 @@
   },
   packageRules: [
     {
+      // execa 9 (via Stryker) calls cross-spawn's _parse, which v8 drops.
+      matchDepNames: ['cross-spawn'],
+      matchUpdateTypes: ['major'],
+      enabled: false,
+    },
+    {
       groupName: 'golangci-lint',
       matchDepNames: [
         'github.com/golangci/golangci-lint/v2/cmd/golangci-lint',

@@ -282,7 +282,7 @@ func TestAJobThatOpenedAnAutoMergePullRequestParksItsTaskInWaiting(t *testing.T)
 	complete(t, env, job.Id, true, ownPull)
 
 	got := env.task(t, task.Id)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, got.Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_REVIEW, got.Task.Status)
 	require.NotNil(t, got.Task.Wait)
 	assert.Equal(t, factoryv1.WaitKind_WAIT_KIND_PULL_REQUEST, got.Task.Wait.Kind)
 	assert.Contains(t, got.Task.Wait.Text, ownPull)

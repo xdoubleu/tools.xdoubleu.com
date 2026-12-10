@@ -136,6 +136,8 @@ github.com/mmcdole/gofeed v1.5.0 h1:g5uott2G5jDZmB38VHJzlIuvDIBQMurteRgGLpBd3SY=
 github.com/mmcdole/gofeed v1.5.0/go.mod h1:4TUghKpTQu+4onv8FU6e0tf6JW3jRy/5VkLGwF75yfg=
 github.com/mmcdole/gofeed v1.6.0 h1:XbbbP82DHXF8W1NaYMe3w38db0MQHj7TyWM04D7myjE=
 github.com/mmcdole/gofeed v1.6.0/go.mod h1:xw/F0ufZxHkrBV6sHpGxmF00D3TORGFlezYDj8mLUj0=
+github.com/mmcdole/gofeed v1.7.0 h1:6cSF38623TkZTt6bqXhPZE5FsdIzoEq27rWzUPu1+80=
+github.com/mmcdole/gofeed v1.7.0/go.mod h1:xw/F0ufZxHkrBV6sHpGxmF00D3TORGFlezYDj8mLUj0=
 github.com/mmcdole/goxpp/v2 v2.0.0 h1:HrSCflxerUEqZQNq3u7ldtmE/XkwnTx4Zpq2DW4i5rQ=
 github.com/mmcdole/goxpp/v2 v2.0.0/go.mod h1:CUduYMnO9JB6Z/uqDn9Ormk/r8E9BsLQxHPWDZ961Os=
 github.com/modelcontextprotocol/go-sdk v1.9.0 h1:XVjBrIMg82x7ff2bqwSPgRThLp4TC1lGTX74Ofaie1g=
@@ -152,6 +154,8 @@ github.com/pgaskin/htmlstream v0.0.4 h1:SuVOQJef/2YeRIFObXv4aLe9NIsCI2PVWxKuxU31
 github.com/pgaskin/htmlstream v0.0.4/go.mod h1:jmLge4/tS3KmlKDp90/QHuGdRbfC5O1K8mGYz0FNauU=
 github.com/pgaskin/kepubify/v5 v5.0.0 h1:Wr41dLyb9/f9Bhsap/PQgeMLTLZ4dD8SohNr7jVWgnE=
 github.com/pgaskin/kepubify/v5 v5.0.0/go.mod h1:q7+SBozwDcZlAbjDW/nbz1Ptsk63oPzyWkXMWbahWyA=
+github.com/pgaskin/kepubify/v5 v5.1.0 h1:BabqmkAVrnJNVnAGhdA03WhkPLfOR+IDI7pyA1mBJ3g=
+github.com/pgaskin/kepubify/v5 v5.1.0/go.mod h1:q7+SBozwDcZlAbjDW/nbz1Ptsk63oPzyWkXMWbahWyA=
 github.com/philhofer/fwd v1.2.0 h1:e6DnBTl7vGY+Gz322/ASL4Gyp1FspeMvx1RNDoToZuM=
 github.com/philhofer/fwd v1.2.0/go.mod h1:RqIHx9QI14HlwKwm98g9Re5prTQ6LdeRQn+gXJFxsJM=
 github.com/pingcap/errors v0.11.4 h1:lFuQV/oaUMGcD2tqt+01ROSmJs75VG1ToEOkZIZ4nE4=
