@@ -325,3 +325,24 @@ func TestReadyRefusesDependenciesNoTaskTracks(t *testing.T) {
 	_, err = b.tasks.MoveTask(ctx, ready)
 	require.NoError(t, err)
 }
+
+func TestArchiveRepoNeedsTheBoardAndHidesTheRepo(t *testing.T) {
+	b := newBoard(t)
+	task := b.newTask(t)
+	got, err := b.tasks.GetTask(t.Context(), &factoryv1.GetTaskRequest{Id: task.Id})
+	require.NoError(t, err)
+	script := factoryv1connect.NewRepoServiceClient(connect.NewClient(
+		connecthttp.NewTransport(http.DefaultClient, b.url, connecthttp.WithReadMaxBytes(0))))
+	req := &factoryv1.ArchiveRepoRequest{Id: got.Task.RepoId}
+
+	_, err = script.ArchiveRepo(t.Context(), req)
+	assert.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
+	_, err = b.repos.ArchiveRepo(t.Context(), &factoryv1.ArchiveRepoRequest{Id: "bad"})
+	require.Error(t, err)
+
+	_, err = b.repos.ArchiveRepo(t.Context(), req)
+	require.NoError(t, err)
+	list, err := b.repos.ListRepos(t.Context(), &factoryv1.ListReposRequest{})
+	require.NoError(t, err)
+	assert.Empty(t, list.Repos)
+}

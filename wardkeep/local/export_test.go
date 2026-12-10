@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/wardkeep/boardmcp"
-	"tools.xdoubleu.com/wardkeep/runner"
 	"tools.xdoubleu.com/wardkeep/services"
 )
 
@@ -28,16 +27,9 @@ func EnsureRunner(
 
 // StartJobs exposes startJobs.
 func StartJobs(
-	ctx context.Context,
-	svc *services.Services,
-	cfg Config,
-	settings *Settings,
-	dataDir string,
-	secrets Secrets,
-	exec runner.Execer,
-	logger *slog.Logger,
+	ctx context.Context, svc *services.Services, cfg Config, o JobOptions,
 ) (func(), error) {
-	return startJobs(ctx, svc, cfg, settings, dataDir, secrets, exec, logger, nil)
+	return startJobs(ctx, svc, cfg, o)
 }
 
 // OpenBrowser exposes openBrowser.

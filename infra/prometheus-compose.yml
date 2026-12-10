@@ -24,11 +24,34 @@ services:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       # Bearer token for the `api` scrape job (written by infra/main.tf).
       - ./ingest_secret:/etc/prometheus/ingest_secret:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus_data:/prometheus
       # For docker_sd_configs. Socket access is effectively host root; acceptable
       # only while Prometheus has no host port, sits on the internal network, and
       # the VPS is single-tenant. Otherwise add a socket proxy.
       - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - kamal
+
+  alertmanager:
+    # Delivers firing rules (alerts.yml) to the factory's routine trigger
+    # (alertmanager.yml). No host port; Prometheus reaches alertmanager:9093.
+    image: prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
+    restart: unless-stopped
+    mem_limit: 64m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--storage.path=/alertmanager"
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      # Bearer token for the factory webhook (written by infra/main.tf).
+      - ./alertmanager_secret:/etc/alertmanager/webhook_secret:ro
+      - alertmanager_data:/alertmanager
     networks:
       - kamal
 
@@ -50,7 +73,7 @@ services:
   blackbox-exporter:
     # Probes the origin directly and through Cloudflare; see prometheus.yml's
     # blackbox-* jobs. No host port; Prometheus reaches blackbox-exporter:9115.
-    image: prom/blackbox-exporter:v0.29.1@sha256:ea1c7aa3ef3f307cd03e85f34abb604478ccb90b567fc690da0cd9776da76b13
+    image: prom/blackbox-exporter:v0.30.0@sha256:a4b19cef2800d1ab47dd77f7feb9cd9295d45419b0354339f45c912358b5286e
     restart: unless-stopped
     mem_limit: 64m
     logging:
@@ -72,3 +95,4 @@ networks:
 
 volumes:
   prometheus_data:
+  alertmanager_data:

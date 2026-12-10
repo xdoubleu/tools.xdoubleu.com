@@ -366,7 +366,7 @@ func (r *Runner) runOnce(
 	spec := vm.SandboxSpec{
 		CloneDir: checkout, OutcomeDir: outcomeDir, SessionDir: sessionDir,
 		Env: env, Command: nil, Proxy: proxy, Stdin: "", Log: nil,
-		Mounts: mounts, SkipInstall: true,
+		Mounts: mounts, SkipInstall: !r.extra.install(),
 	}
 	session, err := r.Box.Open(ctx, spec)
 	if err != nil {

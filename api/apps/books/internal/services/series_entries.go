@@ -6,7 +6,8 @@ import (
 	"tools.xdoubleu.com/apps/books/internal/models"
 )
 
-// SeriesState is where a series stands for a user. Dropped wins over the rest.
+// SeriesState is where a series stands for a user. NotASeries wins over
+// dropped, which wins over the rest.
 type SeriesState string
 
 const (
@@ -14,6 +15,8 @@ const (
 	SeriesInProgress SeriesState = "in-progress"
 	SeriesFinished   SeriesState = "finished"
 	SeriesDropped    SeriesState = "dropped"
+	// SeriesNotASeries is a publisher line the user doesn't read as a series.
+	SeriesNotASeries SeriesState = "not-a-series"
 )
 
 // NextVolume is the lowest-positioned volume not read yet.
@@ -59,6 +62,17 @@ func (s *BookService) UndoDropSeries(
 	return s.seriesStore.UndoDropSeries(ctx, userID, name)
 }
 
+// SetSeriesNotASeries marks a series as not a reading series, or restores it
+// (ErrResourceNotFound when clearing a series with no entry).
+func (s *BookService) SetSeriesNotASeries(
+	ctx context.Context,
+	userID string,
+	name string,
+	notASeries bool,
+) error {
+	return s.seriesStore.SetSeriesNotASeries(ctx, userID, name, notASeries)
+}
+
 // ListSeries lists the user's series by name: those with an entry plus those
 // they have started (publisher collections excepted), each with its derived state.
 func (s *BookService) ListSeries(
@@ -75,9 +89,11 @@ func (s *BookService) ListSeries(
 	}
 
 	dropped := make(map[string]bool, len(entries))
+	notASeries := make(map[string]bool, len(entries))
 	names := make([]string, 0, len(entries)+len(started))
 	for _, e := range entries {
 		dropped[e.Name] = e.Dropped
+		notASeries[e.Name] = e.NotASeries
 		names = append(names, e.Name)
 	}
 	listed := len(names)
@@ -89,12 +105,23 @@ func (s *BookService) ListSeries(
 
 	out := make([]SeriesSummary, 0, len(names))
 	for i, name := range names {
+		if notASeries[name] {
+			// Stateless: no volumes or Hardcover lookup, just the marker.
+			out = append(out, SeriesSummary{
+				Name: name, State: SeriesNotASeries, Total: nil, Next: nil,
+				ExternalUnavailable: false,
+			})
+			continue
+		}
 		view, viewErr := s.GetSeries(ctx, userID, name)
 		if viewErr != nil {
 			return nil, viewErr
 		}
 		// An explicit want lists a collection; merely owning a volume does not.
 		if i >= listed && isPublisherCollection(view.Name, view.Total) {
+			continue
+		}
+		if view.loneUnpositioned() {
 			continue
 		}
 		out = append(out, summarizeSeries(view, dropped[name]))

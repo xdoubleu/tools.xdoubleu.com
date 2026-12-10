@@ -44,6 +44,13 @@ export function groupSeries(
   })
 }
 
+/** One book with no position and nothing else known: an umbrella name, not a series (mirrors the api). */
+export function isLoneUnpositioned(
+  series: Pick<GetSeriesResponse, 'entries'> | undefined
+): boolean {
+  return series?.entries.length === 1 && series.entries[0].position === undefined
+}
+
 export function seriesHref(name: string): string {
   return `/books/series/${encodeURIComponent(name)}`
 }
@@ -77,36 +84,6 @@ export function buildSeriesSummaries(library: LibraryResponse | null | undefined
   return Array.from(byName.values())
     .map((s) => ({ ...s, total: Math.max(s.total, s.owned) }))
     .sort((a, b) => a.name.localeCompare(b.name))
-}
-
-export interface SeriesProgress extends SeriesSummary {
-  /** Unset when every known volume is read. */
-  next?: NextSeriesVolume
-}
-
-/**
- * In-progress series with their read counts and next volume; dropped,
- * finished and merely wanted series are left out.
- */
-export function inProgressSeries(
-  library: LibraryResponse | null | undefined,
-  listed: SeriesSummaryMessage[] | undefined
-): SeriesProgress[] {
-  const local = new Map(buildSeriesSummaries(library).map((s) => [s.name, s]))
-  const out: SeriesProgress[] = []
-  for (const s of listed ?? []) {
-    if (s.state !== SeriesState.IN_PROGRESS) continue
-    const mine = local.get(s.name)
-    const owned = mine?.owned ?? 0
-    out.push({
-      name: s.name,
-      owned,
-      read: mine?.read ?? 0,
-      total: Math.max(s.total, owned),
-      next: s.next
-    })
-  }
-  return out.sort((a, b) => a.name.localeCompare(b.name))
 }
 
 function lastActivity(library: LibraryResponse | null | undefined, name: string): number {
@@ -206,7 +183,8 @@ const SERIES_STATE_LABELS: Record<SeriesState, string> = {
   [SeriesState.WANTED]: 'Wanted',
   [SeriesState.IN_PROGRESS]: 'In progress',
   [SeriesState.FINISHED]: 'Finished',
-  [SeriesState.DROPPED]: 'Dropped'
+  [SeriesState.DROPPED]: 'Dropped',
+  [SeriesState.NOT_A_SERIES]: 'Not a series'
 }
 
 export function seriesStateLabel(state: SeriesState): string {

@@ -46,7 +46,7 @@ func TestAWaitingTaskResumesItsSessionOnceItsDependencyIsDone(t *testing.T) {
 	assert.Contains(t, lastComment(env.task(t, id)), "resumes by itself")
 
 	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, env.task(t, id).Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, env.task(t, id).Task.Status)
 	assert.Nil(t, env.claim(t))
 
 	markMerged(t, dep.Id)
@@ -111,7 +111,7 @@ func TestASplitTaskIsDoneOnceItsSlicesMerge(t *testing.T) {
 	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
 	assert.Equal(
 		t,
-		factoryv1.TaskStatus_TASK_STATUS_WAITING,
+		factoryv1.TaskStatus_TASK_STATUS_READY,
 		env.task(t, task.Id).Task.Status,
 	)
 
@@ -183,7 +183,7 @@ func TestAResumeWaitsWhilePickupIsPaused(t *testing.T) {
 		&factoryv1.SetPickupPausedRequest{Paused: true})
 	require.NoError(t, err)
 	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, env.status(t, id))
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, env.status(t, id))
 	assert.Nil(t, env.claim(t))
 
 	_, err = env.tasks.SetPickupPaused(context.Background(),

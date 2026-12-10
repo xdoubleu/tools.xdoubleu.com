@@ -34,6 +34,7 @@ func protoSeries(
 		Total:               Int32FromIntPtr(view.Total),
 		Entries:             entries,
 		ExternalUnavailable: view.ExternalUnavailable,
+		NotASeries:          view.NotASeries,
 	}
 }
 
@@ -61,6 +62,8 @@ func protoSeriesState(state services.SeriesState) booksv1.SeriesState {
 		return booksv1.SeriesState_SERIES_STATE_FINISHED
 	case services.SeriesDropped:
 		return booksv1.SeriesState_SERIES_STATE_DROPPED
+	case services.SeriesNotASeries:
+		return booksv1.SeriesState_SERIES_STATE_NOT_A_SERIES
 	}
 	return booksv1.SeriesState_SERIES_STATE_UNSPECIFIED
 }

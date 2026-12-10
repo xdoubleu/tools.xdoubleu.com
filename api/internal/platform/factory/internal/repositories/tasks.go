@@ -56,7 +56,7 @@ const listColumns = `id, number, repo_id, title, '', status, priority, labels,
 	` + prColumn + `,
 	ready_body IS NOT NULL, pickup_blocked, merge_sha,
 	(SELECT to_jsonb(w) - 'task_id' FROM factory.task_wait w
-		WHERE w.task_id = t.id AND t.status = 'waiting'),
+		WHERE w.task_id = t.id),
 	` + signalsColumn
 
 const getColumns = `id, number, repo_id, title, body, status, priority, labels,
@@ -65,7 +65,7 @@ const getColumns = `id, number, repo_id, title, body, status, priority, labels,
 	` + prColumn + `,
 	ready_body IS NOT NULL, pickup_blocked, merge_sha,
 	(SELECT to_jsonb(w) - 'task_id' FROM factory.task_wait w
-		WHERE w.task_id = t.id AND t.status = 'waiting'),
+		WHERE w.task_id = t.id),
 	` + signalsColumn
 
 func scanTask(row rowScanner) (*models.Task, error) {
@@ -364,10 +364,7 @@ func (r *TasksRepository) Move(
 	status models.Status,
 ) (*models.Task, error) {
 	return scanTask(r.db.QueryRow(ctx, `
-		WITH w AS (
-			-- A move out of Waiting ends its wait.
-			DELETE FROM factory.task_wait WHERE task_id = $1 AND $2::text <> 'waiting'
-		), t AS (
+		WITH t AS (
 			UPDATE factory.tasks SET status = $2, updated_at = now(),
 				ready_title = CASE WHEN $2 = 'ready' THEN title END,
 				ready_body = CASE WHEN $2 = 'ready' THEN body END,
@@ -379,6 +376,13 @@ func (r *TasksRepository) Move(
 			RETURNING *
 		)
 		SELECT `+getColumns+` FROM t`, id, status))
+}
+
+// ClearWait ends a task's wait; none is a no-op.
+func (r *TasksRepository) ClearWait(ctx context.Context, id uuid.UUID) error {
+	_, err := r.db.Exec(ctx,
+		`DELETE FROM factory.task_wait WHERE task_id = $1`, id)
+	return postgres.PgxErrorToHTTPError(err)
 }
 
 // SetWait records why a task waits, replacing an earlier wait.
@@ -588,7 +592,9 @@ func (r *TasksRepository) NextReady(
 			t.pickup_blocked, r.owner || '/' || r.name
 		FROM factory.tasks t
 		JOIN factory.repos r ON r.id = t.repo_id
-		WHERE t.status = 'ready' AND r.auto_pickup AND t.ready_body IS NOT NULL
+		WHERE t.status = 'ready' AND r.auto_pickup AND r.archived_at IS NULL
+			AND t.ready_body IS NOT NULL
+			AND NOT EXISTS (SELECT 1 FROM factory.task_wait w WHERE w.task_id = t.id)
 			AND (t.pickup_blocked = '' OR t.pickup_blocked LIKE $1 || '%')
 			AND NOT COALESCE(
 				(SELECT pickup_paused FROM factory.board_settings -- single-row

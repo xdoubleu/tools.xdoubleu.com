@@ -145,6 +145,9 @@ type Extra struct {
 	// both reached through the egress proxy.
 	Board *Board
 	MCP   []vm.MCPServer
+	// Install installs the checkout's npm dependencies in the VM, for a caller
+	// whose checkout is the job's own.
+	Install bool
 }
 
 // Result is how a session ended.
@@ -250,6 +253,6 @@ func extra(x *Extra) *ward.SessionExtra {
 	}
 	return &ward.SessionExtra{
 		Env: x.Env, OutcomeDir: x.OutcomeDir, SessionDir: x.SessionDir,
-		Board: x.Board, MCP: x.MCP,
+		Board: x.Board, MCP: x.MCP, Install: x.Install,
 	}
 }

@@ -273,6 +273,8 @@ linters:
         - mapliteral
     exhaustruct:
       exclude:
+        - ^tools.xdoubleu.com/wardkeep/local.HandlerDeps$
+        - ^tools.xdoubleu.com/wardkeep/local.JobOptions$
         - ^net.ListenConfig$
         - ^net/http.Client$
         - ^net/http.Cookie$

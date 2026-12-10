@@ -1,6 +1,6 @@
 ---
 name: red-pr-repair
-description: Drive every red or stuck PR in scope (the owner's, factory `agent/` branches, Renovate/Dependabot) back to green and merging — diagnose the CI failure, rebase a conflict, re-run stale checks, arm auto-merge, or comment why it can't be fixed; never abandon. Also handles a red `main`, which goes first. Use for "fix the red PRs", "unstall the dependency PRs", "run the red-PR repair sweep" — also the skill the factory routine runs unattended in diagnose-only mode.
+description: Drive every red or stuck PR in scope (the owner's, factory `agent/` branches, Renovate/Dependabot) back to green and merging — diagnose the CI failure, rebase a conflict, re-run stale checks, arm auto-merge, or comment why it can't be fixed; never abandon. Also handles a red `main`, which goes first. Runs the moment CI fails (factory App `workflow_run` webhook), not on a poll; the nightly `monitoring-sweep` files tasks for PRs that linger red. Use for "fix the red PRs", "unstall the dependency PRs", "run the red-PR repair sweep" — also the skill the factory routine runs unattended in diagnose-only mode.
 ---
 
 # Red PR Repair

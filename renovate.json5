@@ -129,6 +129,12 @@
   },
   packageRules: [
     {
+      // execa 9 (via Stryker) calls cross-spawn's _parse, which v8 drops.
+      matchDepNames: ['cross-spawn'],
+      matchUpdateTypes: ['major'],
+      enabled: false,
+    },
+    {
       groupName: 'golangci-lint',
       matchDepNames: [
         'github.com/golangci/golangci-lint/v2/cmd/golangci-lint',
@@ -308,7 +314,8 @@
       ],
       automerge: false,
     },
-    // An override forces a version onto packages that didn't ask for it.
+    // An override forces a version onto packages that didn't ask for it; a green
+    // major PR (glob, cross-spawn) stays unarmed on purpose until a human merges it.
     {
       matchManagers: [
         'npm',

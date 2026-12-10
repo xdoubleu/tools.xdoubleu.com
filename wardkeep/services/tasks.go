@@ -24,6 +24,20 @@ const (
 
 type TaskService struct {
 	repo TaskStore
+	// repos is how a write finds an archived repo; nil skips the check.
+	repos RepoStore
+}
+
+// requireActive refuses a write to a task of an archived repo: those are read-only.
+func (s *TaskService) requireActive(ctx context.Context, repoID uuid.UUID) error {
+	if s.repos == nil {
+		return nil
+	}
+	repo, err := s.repos.Get(ctx, repoID)
+	if err != nil {
+		return err
+	}
+	return activeRepo(repo)
 }
 
 // TaskInput is the editable part of a task.
@@ -144,6 +158,9 @@ func (s *TaskService) Create(
 	if err != nil {
 		return nil, err
 	}
+	if err = s.requireActive(ctx, repoID); err != nil {
+		return nil, err
+	}
 	status, err := startColumn(actor, in)
 	if err != nil {
 		return nil, err
@@ -241,6 +258,13 @@ func (s *TaskService) Update(
 	if err != nil {
 		return nil, err
 	}
+	current, err := s.repo.Get(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if err = s.requireActive(ctx, current.RepoID); err != nil {
+		return nil, err
+	}
 	return s.repo.Update(ctx, models.Task{
 		ID:             id,
 		Number:         0,
@@ -281,8 +305,8 @@ func checkMove(actor models.Actor, status models.Status) error {
 	return nil
 }
 
-// Move changes a task's column, recording the actor. A move into Waiting goes
-// through MoveWaiting.
+// Move changes a task's column, recording the actor, and ends its wait. A move
+// into Waiting goes through MoveWaiting.
 func (s *TaskService) Move(
 	ctx context.Context,
 	actor models.Actor,
@@ -292,8 +316,9 @@ func (s *TaskService) Move(
 	return s.MoveWaiting(ctx, actor, id, status, nil)
 }
 
-// MoveWaiting is Move with the wait a move into Waiting records. That move is
-// refused without one; a human alone sets or lifts an owner wait.
+// MoveWaiting is Move with the wait a move into Waiting sets: the task keeps its
+// column and takes the wait. That move is refused without one; a human alone
+// sets or lifts an owner wait.
 func (s *TaskService) MoveWaiting(
 	ctx context.Context,
 	actor models.Actor,
@@ -311,6 +336,9 @@ func (s *TaskService) MoveWaiting(
 	if err != nil {
 		return nil, err
 	}
+	if err = s.requireActive(ctx, current.RepoID); err != nil {
+		return nil, err
+	}
 	if current.Wait != nil && current.Wait.Kind == models.WaitOwner && !actor.IsHuman() {
 		return nil, forbidden("only a person can lift a wait on the owner")
 	}
@@ -326,9 +354,9 @@ func (s *TaskService) MoveWaiting(
 		}
 	}
 	if wait != nil {
-		return s.moveToWaiting(ctx, actor, id, wait)
+		return s.setWait(ctx, actor, id, wait)
 	}
-	task, err := s.repo.Move(ctx, id, status)
+	task, err := moveStage(ctx, s.repo, id, status)
 	if err != nil || status != models.StatusReady || actor.Kind != models.ActorAgent {
 		return task, err
 	}
@@ -341,15 +369,14 @@ func (s *TaskService) MoveWaiting(
 	return task, nil
 }
 
-func (s *TaskService) moveToWaiting(
+// setWait puts a wait on the task where it stands: a wait is an overlay on its
+// column, never a column of its own.
+func (s *TaskService) setWait(
 	ctx context.Context,
 	actor models.Actor,
 	id uuid.UUID,
 	wait *models.WaitParams,
 ) (*models.Task, error) {
-	if _, err := s.repo.Move(ctx, id, models.StatusWaiting); err != nil {
-		return nil, err
-	}
 	if err := s.repo.SetWait(ctx, id, *wait, actor); err != nil {
 		return nil, err
 	}
@@ -415,4 +442,23 @@ func (s *TaskService) hasNoSlices(ctx context.Context, number int64) (bool, erro
 		}
 	}
 	return true, nil
+}
+
+// moveStage moves a task to a column and ends its wait: the store keeps a wait
+// across a move.
+func moveStage(
+	ctx context.Context,
+	store TaskStore,
+	id uuid.UUID,
+	status models.Status,
+) (*models.Task, error) {
+	task, err := store.Move(ctx, id, status)
+	if err != nil || task.Wait == nil {
+		return task, err
+	}
+	if err = store.ClearWait(ctx, id); err != nil {
+		return nil, err
+	}
+	task.Wait = nil
+	return task, nil
 }

@@ -57,6 +57,7 @@ describe('instrument', () => {
       capture_pageleave: true,
       autocapture: true,
       capture_dead_clicks: true,
+      capture_performance: { web_vitals: true },
       before_send: expect.any(Function)
     })
   })

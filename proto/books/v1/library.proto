@@ -300,6 +300,8 @@ message GetSeriesResponse {
   repeated SeriesEntry entries = 3;
   // Hardcover couldn't be asked, so missing volumes are unknown.
   bool external_unavailable = 4;
+  // The caller marked it a publisher line they don't read as a series.
+  bool not_a_series = 5;
 }
 
 // A series the caller wants, with its state derived from their books and
@@ -310,6 +312,8 @@ enum SeriesState {
   SERIES_STATE_IN_PROGRESS = 2;
   SERIES_STATE_FINISHED = 3;
   SERIES_STATE_DROPPED = 4;
+  // Marked "not a reading series": listed only so the series page can show it.
+  SERIES_STATE_NOT_A_SERIES = 5;
 }
 // The lowest-positioned volume not read yet.
 message NextSeriesVolume {
@@ -335,6 +339,8 @@ message DropSeriesRequest { string name = 1; }
 message DropSeriesResponse {}
 message UndoDropSeriesRequest { string name = 1; }
 message UndoDropSeriesResponse {}
+message SetSeriesNotASeriesRequest { string name = 1; bool not_a_series = 2; }
+message SetSeriesNotASeriesResponse {}
 
 message CreateShelfRequest { string name = 1; }
 message CreateShelfResponse {}
@@ -372,6 +378,7 @@ service LibraryService {
   rpc AddSeries(AddSeriesRequest) returns (AddSeriesResponse);
   rpc DropSeries(DropSeriesRequest) returns (DropSeriesResponse);
   rpc UndoDropSeries(UndoDropSeriesRequest) returns (UndoDropSeriesResponse);
+  rpc SetSeriesNotASeries(SetSeriesNotASeriesRequest) returns (SetSeriesNotASeriesResponse);
   rpc CreateShelf(CreateShelfRequest) returns (CreateShelfResponse);
   rpc RenameShelf(RenameShelfRequest) returns (RenameShelfResponse);
   rpc DeleteShelf(DeleteShelfRequest) returns (DeleteShelfResponse);

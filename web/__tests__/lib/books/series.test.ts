@@ -3,6 +3,7 @@ import {
   BookSchema,
   UserBookSchema,
   GetSeriesResponseSchema,
+  SeriesEntrySchema,
   LibraryResponseSchema,
   SeriesState,
   SeriesSummarySchema,
@@ -11,6 +12,7 @@ import {
 } from '@/lib/gen/books/v1/library_pb'
 import {
   buildSeriesSummaries,
+  isLoneUnpositioned,
   seriesNudge,
   groupSeries,
   formatSeriesPosition,
@@ -19,7 +21,6 @@ import {
   volumeCount,
   seriesDescription,
   seriesHref,
-  inProgressSeries,
   nextVolumeLabel,
   seriesBacklogLine,
   seriesLabel,
@@ -132,25 +133,7 @@ describe('series helpers', () => {
   })
 })
 
-describe('inProgressSeries', () => {
-  const library = create(LibraryResponseSchema, {
-    finished: [ub('a', 'read', 'Zeta', 3)]
-  })
-  it('keeps only in-progress series, sorted, with read counts', () => {
-    const out = inProgressSeries(library, [
-      create(SeriesSummarySchema, { name: 'Zeta', state: SeriesState.IN_PROGRESS, total: 0 }),
-      create(SeriesSummarySchema, { name: 'Alpha', state: SeriesState.IN_PROGRESS, total: 5 }),
-      create(SeriesSummarySchema, { name: 'Gone', state: SeriesState.DROPPED, total: 2 })
-    ])
-    expect(out.map((s) => s.name)).toEqual(['Alpha', 'Zeta'])
-    expect(out[0]).toMatchObject({ read: 0, total: 5 })
-    expect(out[1]).toMatchObject({ read: 1, total: 1 })
-  })
-
-  it('is empty before the series load', () => {
-    expect(inProgressSeries(library, undefined)).toEqual([])
-  })
-
+describe('nextVolumeLabel', () => {
   it('labels the next volume', () => {
     expect(nextVolumeLabel(create(NextSeriesVolumeSchema, { position: 4, title: 'Mort' }))).toBe(
       '#4 Mort'
@@ -164,7 +147,8 @@ describe('groupSeries', () => {
     const listed = [
       create(SeriesSummarySchema, { name: 'A', state: SeriesState.IN_PROGRESS, total: 5 }),
       create(SeriesSummarySchema, { name: 'B', state: SeriesState.WANTED, total: 3 }),
-      create(SeriesSummarySchema, { name: 'C', state: SeriesState.UNSPECIFIED })
+      create(SeriesSummarySchema, { name: 'C', state: SeriesState.UNSPECIFIED }),
+      create(SeriesSummarySchema, { name: 'D', state: SeriesState.NOT_A_SERIES, total: 84 })
     ]
     const library = [{ name: 'A', owned: 6, read: 2, total: 6 }]
     expect(groupSeries(listed, library)).toEqual([
@@ -242,5 +226,21 @@ describe('seriesNudge', () => {
     ]
     expect(seriesNudge(lib, listed, unrelated)).toBeUndefined()
     expect(seriesNudge(lib, undefined, unrelated)).toBeUndefined()
+  })
+})
+
+describe('isLoneUnpositioned', () => {
+  const entry = (position?: number) => create(SeriesEntrySchema, { position })
+  const series = (...entries: ReturnType<typeof entry>[]) =>
+    create(GetSeriesResponseSchema, { entries })
+
+  it('is true for a single book without a position', () => {
+    expect(isLoneUnpositioned(series(entry()))).toBe(true)
+  })
+
+  it('is false with a position, several volumes or no data', () => {
+    expect(isLoneUnpositioned(series(entry(1)))).toBe(false)
+    expect(isLoneUnpositioned(series(entry(1), entry()))).toBe(false)
+    expect(isLoneUnpositioned(undefined)).toBe(false)
   })
 })

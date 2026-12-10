@@ -49,6 +49,9 @@ type SessionExtra struct {
 	// Board and MCP are reached through the egress proxy, as in a chat.
 	Board *Board
 	MCP   []vm.MCPServer
+	// Install gives the VM the checkout's npm projects' node_modules (VM-local) and
+	// runs `npm ci` for them: the caller's checkout is its own job's, not a user's.
+	Install bool
 }
 
 // SessionResult is how a session ended.
@@ -189,3 +192,6 @@ func sessionConfig(req SessionRequest) (Config, error) {
 	}
 	return cfg, nil
 }
+
+// install is whether the VM installs the checkout's npm dependencies.
+func (x *SessionExtra) install() bool { return x != nil && x.Install }

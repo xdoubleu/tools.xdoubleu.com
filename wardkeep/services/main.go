@@ -30,7 +30,7 @@ func New(
 ) *Services {
 	say := notices{out: notifier, webURL: webURL}
 	ref := NewGitHubRef(github)
-	tasks := &TaskService{repo: stores.Tasks}
+	tasks := &TaskService{repo: stores.Tasks, repos: stores.Repos}
 	jobs := &JobService{
 		jobs: stores.Jobs, tasks: stores.Tasks, repos: stores.Repos,
 		events: stores.Events, accounts: accounts, github: ref, release: release,
@@ -43,6 +43,7 @@ func New(
 		ciAgreements: stores.CI,
 		imageDigest:  nil,
 		threads:      nil,
+		setup:        nil,
 		offlineMu:    sync.Mutex{}, alertedOffline: uuid.Nil, alertedStalled: uuid.Nil,
 	}
 	return &Services{

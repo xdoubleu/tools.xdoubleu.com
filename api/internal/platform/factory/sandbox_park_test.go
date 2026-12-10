@@ -58,7 +58,7 @@ func TestASandboxBlockedTaskParksAndResumesOnANewImage(t *testing.T) {
 	id := env.blockedJob(t, "needs jq")
 
 	got := env.task(t, id)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, got.Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, got.Task.Status)
 	require.NotNil(t, got.Task.Wait)
 	assert.Equal(t, "system:job-image", got.Task.Wait.SetBy)
 
@@ -115,7 +115,7 @@ func TestAnUnreachableManifestKeepsParkedTasksParked(t *testing.T) {
 	id := env.blockedJob(t, "waits")
 	feed.fail.Store(true)
 	require.Error(t, env.app.ResumeParkedNow(context.Background()))
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, env.task(t, id).Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, env.task(t, id).Task.Status)
 	assert.Nil(t, env.claim(t))
 }
 
@@ -160,7 +160,7 @@ func TestAFlakeGapWaitsOnItsSandboxTaskNotOnANewImage(t *testing.T) {
 	require.NoError(t, err)
 
 	got := env.task(t, task.Id)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, got.Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, got.Task.Status)
 	require.NotNil(t, got.Task.Wait)
 	assert.Equal(t, "system:waiting", got.Task.Wait.SetBy)
 	assert.Contains(t, lastComment(got), "Waiting on T-")
@@ -180,7 +180,7 @@ func TestAParkedTaskStaysParkedWhenItsSandboxTaskMerges(t *testing.T) {
 	markMerged(t, wait.TaskIds[0])
 	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
 
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, env.task(t, id).Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, env.task(t, id).Task.Status)
 	assert.Nil(t, env.claim(t), "only a new image resumes it")
 }
 

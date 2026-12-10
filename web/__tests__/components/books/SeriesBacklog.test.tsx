@@ -22,13 +22,15 @@ describe('SeriesBacklog', () => {
         next: { position: 1, title: 'One' }
       }),
       create(SeriesSummarySchema, { name: 'Dropped', state: SeriesState.DROPPED }),
-      create(SeriesSummarySchema, { name: 'Going', state: SeriesState.IN_PROGRESS })
+      create(SeriesSummarySchema, { name: 'Going', state: SeriesState.IN_PROGRESS }),
+      create(SeriesSummarySchema, { name: 'Line', state: SeriesState.NOT_A_SERIES })
     ])
     render(<SeriesBacklog />)
     expect(screen.getByRole('link', { name: /X/ })).toHaveAttribute('href', '/books/series/X')
     expect(screen.getByText('5 volumes, next #1')).toBeInTheDocument()
     expect(screen.queryByText('Dropped')).toBeNull()
     expect(screen.queryByText('Going')).toBeNull()
+    expect(screen.queryByText('Line')).toBeNull()
   })
 
   it('renders nothing without wanted series', () => {

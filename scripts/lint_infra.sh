@@ -15,7 +15,10 @@ docker run --rm \
 	--entrypoint promtool \
 	-v "$infra_dir/prometheus.yml:/prometheus.yml:ro" \
 	-v /dev/null:/etc/prometheus/ingest_secret:ro \
+	-v "$infra_dir/prometheus-rules/alerts.yml:/etc/prometheus/alerts.yml:ro" \
 	"$prom_image" check config /prometheus.yml
+
+"$repo_root/scripts/lint_prometheus_rules.sh"
 
 echo "==> tofu fmt -check (infra/)"
 tofu -chdir="$infra_dir" fmt -check -diff

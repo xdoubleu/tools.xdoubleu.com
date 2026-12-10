@@ -208,7 +208,8 @@ func TestAUsageLimitWritesTheHandoffIntoACallersSessionDir(t *testing.T) {
 	req.Overflow, req.Fallback, req.OpenCodeModel = ward.OverflowAuto, ward.OpenCode, "v/m"
 	session := t.TempDir()
 	req.Extra = &ward.SessionExtra{
-		Env: nil, OutcomeDir: t.TempDir(), SessionDir: session, Board: nil, MCP: nil,
+		Env: nil, OutcomeDir: t.TempDir(), SessionDir: session,
+		Board: nil, MCP: nil, Install: false,
 	}
 	sf.f.box.act = func(i int, r run, out io.Writer) int {
 		assert.Equal(t, session, r.spec.SessionDir, "the caller's directory is mounted")
@@ -310,7 +311,7 @@ func TestASessionTakesTheCallersEnvironmentAndDirectories(t *testing.T) {
 	req := sf.request("agent/extra")
 	req.Extra = &ward.SessionExtra{
 		Env: map[string]string{"FACTORY_JOB": "j1"}, OutcomeDir: outcome,
-		SessionDir: sessions, Board: nil, MCP: nil,
+		SessionDir: sessions, Board: nil, MCP: nil, Install: false,
 	}
 	sf.f.box.act = func(_ int, r run, _ io.Writer) int {
 		assert.Equal(t, "j1", r.spec.Env["FACTORY_JOB"])
@@ -330,7 +331,8 @@ func TestASessionGetsItsOwnRunIDOverTheCallers(t *testing.T) {
 	req := sf.request("agent/run-id")
 	req.Extra = &ward.SessionExtra{
 		Env:        map[string]string{"WARDCASE_RUN": "job-vm"},
-		OutcomeDir: t.TempDir(), SessionDir: t.TempDir(), Board: nil, MCP: nil,
+		OutcomeDir: t.TempDir(), SessionDir: t.TempDir(),
+		Board: nil, MCP: nil, Install: false,
 	}
 	sf.f.box.act = func(_ int, r run, _ io.Writer) int {
 		assert.NotEmpty(t, r.spec.Env["WARDCASE_RUN"])
@@ -351,6 +353,7 @@ func TestASessionWithABoardKeepsTheBoardServerOn(t *testing.T) {
 	req := sf.request("agent/board")
 	req.Extra = &ward.SessionExtra{
 		Env: nil, OutcomeDir: t.TempDir(), SessionDir: t.TempDir(), MCP: nil,
+		Install: false,
 		Board: &ward.Board{
 			Server:   "https://board.example",
 			Token:    func(context.Context) (string, error) { return "tok", nil },

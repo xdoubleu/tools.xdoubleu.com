@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { GitHubAccess, type Repo } from '@/lib/gen/factory/v1/factory_pb'
 import { repoLabel } from '@/lib/factory/board'
-import { useFactoryRepos } from '@/hooks/useFactory'
+import { useFactoryActions, useFactoryRepos } from '@/hooks/useFactory'
 import RepoDialog from '@/components/factory/RepoDialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Alert } from '@/components/ui/alert'
+import { ConfirmDialog } from '@/components/ui/dialog'
 import { GroupedList, GroupedListItem } from '@/components/ui/grouped-list'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { PageContainer } from '@/components/ui/page-container'
@@ -44,6 +46,23 @@ export default function ReposClient() {
   const { data, error, isLoading } = useFactoryRepos()
   // `null` is closed, `undefined` adds a repo, a repo edits it.
   const [editing, setEditing] = useState<Repo | undefined | null>(null)
+  const { archiveRepo } = useFactoryActions()
+  const [removing, setRemoving] = useState<Repo | null>(null)
+  const [pending, setPending] = useState(false)
+  const [failure, setFailure] = useState('')
+
+  const confirmRemove = async (repo: Repo) => {
+    setPending(true)
+    setFailure('')
+    try {
+      await archiveRepo(repo.id)
+      setRemoving(null)
+    } catch {
+      setFailure("Couldn't remove the repo. Try again.")
+    } finally {
+      setPending(false)
+    }
+  }
 
   return (
     <PageContainer size="narrow">
@@ -52,6 +71,7 @@ export default function ReposClient() {
         actions={<Button onClick={() => setEditing(undefined)}>Add repo</Button>}
       />
       <AppSections app="factory" />
+      {failure && <Alert tone="danger">{failure}</Alert>}
       {error && !data && <ErrorState what="repos" />}
       {isLoading && !data && <LoadingState label="repos" />}
       {data && data.repos.length === 0 && <EmptyState>No repos yet.</EmptyState>}
@@ -66,12 +86,30 @@ export default function ReposClient() {
                 </p>
                 <AccessStatus repo={repo} />
               </div>
-              <Button variant="secondary" onClick={() => setEditing(repo)}>
-                Edit
-              </Button>
+              <div className="flex shrink-0 flex-wrap justify-end gap-2">
+                <Button variant="secondary" onClick={() => setEditing(repo)}>
+                  Edit
+                </Button>
+                <Button variant="secondary" onClick={() => setRemoving(repo)}>
+                  Remove
+                </Button>
+              </div>
             </GroupedListItem>
           ))}
         </GroupedList>
+      )}
+      {removing && (
+        <ConfirmDialog
+          open
+          onOpenChange={() => setRemoving(null)}
+          title={`Remove ${repoLabel(removing)}?`}
+          description="The repo leaves this list. Its tasks stay on the board but become read-only, its routines are disabled, its queued jobs are cancelled, and no job is picked up for it. Linked pull requests stay on GitHub and are no longer tracked. Adding the same repo again is refused."
+          confirmLabel="Remove repo"
+          pendingLabel="Removing…"
+          destructive
+          pending={pending}
+          onConfirm={() => void confirmRemove(removing)}
+        />
       )}
       {editing !== null && <RepoDialog repo={editing} onClose={() => setEditing(null)} />}
     </PageContainer>

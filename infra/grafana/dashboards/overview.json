@@ -134,25 +134,6 @@
       "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "graphMode": "area" }
     },
     {
-      "id": 7,
-      "type": "stat",
-      "title": "Frontend TTFB p95",
-      "description": "Mirrors the FrontendP95High alert rule exactly — threshold 5s, for 10m over a 30m window. See the Web dashboard for trends.",
-      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 14 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [
-        { "refId": "A", "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "histogram_quantile(0.95, sum by (le) (rate(web_vitals_seconds_bucket{metric=\"TTFB\"}[30m])))" }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 5 } ] }
-        },
-        "overrides": []
-      },
-      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "graphMode": "area" }
-    },
-    {
       "id": 8,
       "type": "stat",
       "title": "Failing PRs",
