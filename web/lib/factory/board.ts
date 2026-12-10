@@ -21,7 +21,6 @@ import { formatAge } from '@/lib/offline/formatAge'
 
 export const COLUMNS: { status: TaskStatus; label: string }[] = [
   { status: TaskStatus.BACKLOG, label: 'Backlog' },
-  { status: TaskStatus.WAITING, label: 'Waiting' },
   { status: TaskStatus.READY, label: 'Ready' },
   { status: TaskStatus.IN_PROGRESS, label: 'In progress' },
   { status: TaskStatus.IN_REVIEW, label: 'In review' },
@@ -521,10 +520,10 @@ export const WAIT_KINDS: { kind: WaitKind; slug: string; label: string }[] = [
   { kind: WaitKind.OWNER, slug: 'owner', label: 'You' }
 ]
 
-/** Tasks Waiting on one kind; none keeps them all. Tasks in other columns stay. */
+/** Tasks waiting on one kind, in any column; none keeps them all. */
 export function filterByWaitKind(tasks: Task[], kind: WaitKind): Task[] {
   if (kind === WaitKind.UNSPECIFIED) return tasks
-  return tasks.filter((t) => t.status !== TaskStatus.WAITING || t.wait?.kind === kind)
+  return tasks.filter((t) => t.wait?.kind === kind)
 }
 
 /** "12 Dec" for a review time; "" for an empty or bad one. */
@@ -535,13 +534,13 @@ function reviewDate(iso: string): string {
 }
 
 /**
- * What a Waiting task waits on, as a card chip: "T-935 · in progress" for tasks
+ * What a task waits on, as a card chip: "T-935 · in progress" for tasks
  * (each with its status), "you: <reason> · review 12 Dec" for the owner, "deploy: <reason>",
  * and the wait's own text for a pull request.
  */
 export function waitChip(task: Task, all: Task[]): string {
   const wait = task.wait
-  if (task.status !== TaskStatus.WAITING || !wait) return ''
+  if (!wait) return ''
   let head: string
   if (wait.kind === WaitKind.TASKS) {
     head = wait.taskIds

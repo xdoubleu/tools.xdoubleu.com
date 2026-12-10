@@ -21,7 +21,7 @@ describe('WaitDialog', () => {
 
     expect(screen.getByText('Wait: Fix login')).toBeInTheDocument()
     expect(screen.getByLabelText('Tasks')).toBeInTheDocument()
-    const submit = screen.getByRole('button', { name: 'Move to Waiting' })
+    const submit = screen.getByRole('button', { name: 'Set wait' })
     expect(submit).toBeDisabled()
 
     fill('Tasks', 'T-9')
@@ -53,7 +53,7 @@ describe('WaitDialog', () => {
 
     fill('Reason', 'after the runner is stable')
     fill('Look again on', '2026-12-12')
-    fireEvent.click(screen.getByRole('button', { name: 'Move to Waiting' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Set wait' }))
 
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith({
@@ -73,11 +73,11 @@ describe('WaitDialog', () => {
 
     fill('Tasks', 'T-9')
     fill('Reason', 'why')
-    fireEvent.click(screen.getByRole('button', { name: 'Move to Waiting' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Set wait' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Couldn.t move the task/)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Couldn.t set the wait/)
     expect(onClose).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Move to Waiting' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Set wait' })).toBeEnabled()
   })
 
   it('shows progress while the move is pending', async () => {
@@ -87,9 +87,9 @@ describe('WaitDialog', () => {
 
     fill('Tasks', 'T-9')
     fill('Reason', 'why')
-    fireEvent.click(screen.getByRole('button', { name: 'Move to Waiting' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Set wait' }))
 
-    expect(await screen.findByRole('button', { name: 'Moving…' })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: 'Saving…' })).toBeDisabled()
     finish()
   })
 
