@@ -152,6 +152,8 @@ github.com/pgaskin/htmlstream v0.0.4 h1:SuVOQJef/2YeRIFObXv4aLe9NIsCI2PVWxKuxU31
 github.com/pgaskin/htmlstream v0.0.4/go.mod h1:jmLge4/tS3KmlKDp90/QHuGdRbfC5O1K8mGYz0FNauU=
 github.com/pgaskin/kepubify/v5 v5.0.0 h1:Wr41dLyb9/f9Bhsap/PQgeMLTLZ4dD8SohNr7jVWgnE=
 github.com/pgaskin/kepubify/v5 v5.0.0/go.mod h1:q7+SBozwDcZlAbjDW/nbz1Ptsk63oPzyWkXMWbahWyA=
+github.com/pgaskin/kepubify/v5 v5.1.0 h1:BabqmkAVrnJNVnAGhdA03WhkPLfOR+IDI7pyA1mBJ3g=
+github.com/pgaskin/kepubify/v5 v5.1.0/go.mod h1:q7+SBozwDcZlAbjDW/nbz1Ptsk63oPzyWkXMWbahWyA=
 github.com/philhofer/fwd v1.2.0 h1:e6DnBTl7vGY+Gz322/ASL4Gyp1FspeMvx1RNDoToZuM=
 github.com/philhofer/fwd v1.2.0/go.mod h1:RqIHx9QI14HlwKwm98g9Re5prTQ6LdeRQn+gXJFxsJM=
 github.com/pingcap/errors v0.11.4 h1:lFuQV/oaUMGcD2tqt+01ROSmJs75VG1ToEOkZIZ4nE4=
