@@ -30,15 +30,26 @@ func ciSignature(head string) string {
 }
 
 // repairRules are the steps every job that repairs a pull request follows: the
-// fix lands on the pull request's own head branch, and a build proves it even
-// when lint or test cannot run, so CI decides the rest.
+// work is committed on the job's own branch (the runner publishes only that
+// branch, with no network for the agent) and the runner pushes it to the pull
+// request's head branch; a build proves it even when lint or test cannot run,
+// so CI decides the rest.
 func repairRules(head string) string {
-	return "Push to the pull request's own head branch" + head + ", never a new " +
-		"branch (when you may not push there, comment the exact steps on the pull " +
-		"request instead). When the merge moved files (renames), run `go build ./...` " +
-		"in every touched Go module before publishing, even if lint or test cannot " +
-		"run. When a gate cannot run, say which in the outcome and publish anyway " +
-		"once the build passes."
+	return "Commit on the current job branch, never check out the pull request's " +
+		"head branch" + head + " or make a new one" + mergeHead(head) + ": the " +
+		"runner pushes the job branch to the pull request's own head branch (when " +
+		"it may not, comment the exact steps on the pull request instead). When the " +
+		"merge moved files (renames), run `go build ./...` in every touched Go " +
+		"module before publishing, even if lint or test cannot run. When a gate " +
+		"cannot run, say which in the outcome and publish anyway once the build passes."
+}
+
+// mergeHead tells a job to bring the pull request's head into the job branch.
+func mergeHead(head string) string {
+	if head == "" {
+		return ""
+	}
+	return " (merge origin/" + strings.Trim(head, " `") + " into the job branch instead)"
 }
 
 // ciPrompt is what a job that repairs a pull request whose required check
