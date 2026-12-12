@@ -75,7 +75,6 @@ describe('board', () => {
   it('lists the columns in board order', () => {
     expect(COLUMNS.map((c) => c.label)).toEqual([
       'Backlog',
-      'Waiting',
       'Ready',
       'In progress',
       'In review',
@@ -101,10 +100,10 @@ describe('board', () => {
       create(TaskSchema, { id: 'c', status: TaskStatus.DONE })
     ]
     const groups = groupByStatus(tasks, true)
-    expect(groups).toHaveLength(8)
+    expect(groups).toHaveLength(7)
     expect(groups[0].tasks.map((t) => t.id)).toEqual(['b'])
     expect(groups[1].tasks).toEqual([])
-    expect(groups[7].tasks.map((t) => t.id)).toEqual(['a', 'c'])
+    expect(groups[6].tasks.map((t) => t.id)).toEqual(['a', 'c'])
   })
 
   it('leaves the Done column off by default', () => {
@@ -557,15 +556,15 @@ describe('runnerJobsOff', () => {
 
 describe('waiting', () => {
   const waiting = (id: string, wait: object) =>
-    create(TaskSchema, { id, status: TaskStatus.WAITING, wait })
+    create(TaskSchema, { id, status: TaskStatus.IN_PROGRESS, wait })
 
-  it('filters Waiting tasks by kind and keeps other columns', () => {
+  it('filters tasks by the kind of wait they carry, in any column', () => {
     const tasks = [
       waiting('a', { kind: WaitKind.OWNER }),
       waiting('b', { kind: WaitKind.DEPLOY }),
       create(TaskSchema, { id: 'c', status: TaskStatus.READY })
     ]
-    expect(filterByWaitKind(tasks, WaitKind.OWNER).map((t) => t.id)).toEqual(['a', 'c'])
+    expect(filterByWaitKind(tasks, WaitKind.OWNER).map((t) => t.id)).toEqual(['a'])
     expect(filterByWaitKind(tasks, WaitKind.UNSPECIFIED)).toHaveLength(3)
   })
 

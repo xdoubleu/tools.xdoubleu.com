@@ -26,11 +26,11 @@ func (s *JobService) pickupPaused(ctx context.Context) bool {
 	return err != nil || paused
 }
 
-// ResumeWaiting settles the Waiting tasks whose wait the board can see end. A
+// ResumeWaiting settles the tasks whose wait the board can see end. A
 // wait the system recorded when a job found it depends on other tasks resumes
 // that job's session on its branch, so the run that was approved goes on; a task
 // with no session goes to Needs you, and one split into slices has nothing left to
-// do once they merge: it goes to Done. Any other wait moves its task to Ready.
+// do once they merge: it goes to Done. Any other wait ends in place.
 func (s *JobService) ResumeWaiting(ctx context.Context) (int, error) {
 	return s.resumeWaitingColumn(ctx)
 }
@@ -102,10 +102,10 @@ func isSlice(t *models.Task) bool {
 	})
 }
 
-// resumeWaitingColumn settles the Waiting tasks whose wait the board can see end:
-// a tasks wait moves to Ready once every listed task merged, a deploy wait once
-// each is live, and either goes to Backlog when a listed task was closed without
-// shipping. An owner wait never moves. It returns how many moved.
+// resumeWaitingColumn settles the tasks whose wait the board can see end: a tasks
+// wait ends in place once every listed task merged, a deploy wait once each is
+// live, and either sends its task to Backlog when a listed task was closed
+// without shipping. An owner wait never ends. It returns how many settled.
 func (s *JobService) resumeWaitingColumn(ctx context.Context) (int, error) {
 	all, err := s.tasks.List(ctx, "")
 	if err != nil {
@@ -115,8 +115,8 @@ func (s *JobService) resumeWaitingColumn(ctx context.Context) (int, error) {
 	var errs []error
 	for i := range all {
 		t := &all[i]
-		if t.Status != models.StatusWaiting || t.Wait == nil ||
-			len(t.Wait.TaskNumbers) == 0 || t.Wait.Kind == models.WaitOwner {
+		if t.Wait == nil || len(t.Wait.TaskNumbers) == 0 ||
+			t.Wait.Kind == models.WaitOwner {
 			continue
 		}
 		moved, moveErr := s.settleWait(ctx, t)
@@ -195,9 +195,16 @@ func (s *JobService) settleWait(ctx context.Context, t *models.Task) (bool, erro
 	if t.Wait.Kind == models.WaitDeploy {
 		what = "deployed"
 	}
-	return true, s.finishTask(ctx, t.ID, systemAuthor,
-		"Everything this task waited on is "+what+": moved to Ready.",
-		models.StatusReady)
+	return true, s.endWait(ctx, t.ID, "Everything this task waited on is "+what+
+		": its wait is over.")
+}
+
+// endWait ends a task's wait where it stands: the task keeps its column.
+func (s *JobService) endWait(ctx context.Context, taskID uuid.UUID, body string) error {
+	if _, err := s.tasks.AddComment(ctx, taskID, systemAuthor, body); err != nil {
+		return err
+	}
+	return s.tasks.ClearWait(ctx, taskID)
 }
 
 // allResolved reports whether every awaited task is Done, Testing or merged; a

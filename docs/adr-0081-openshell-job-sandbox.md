@@ -29,7 +29,7 @@ About a fifth of commits in the last two months went to wardcase or factory-runn
   - `supervisor_network_mode = "bridge"`;
   - `grpc_endpoint = "https://host.docker.internal:17670"`.
 - **Migration gates.** Nothing switches until all of these hold:
-  1. pdfium's WebAssembly runtime (wazero) runs under the sandbox policy. Today it fails with `permission denied`, but passes in plain Docker on the same engine.
+  1. pdfium's WebAssembly runtime (wazero) runs under the sandbox policy. **Met:** go-pdfium mounts the host `/` into WASI by default, which the sandbox refuses (`fd_prestat_get: permission denied`); the interpreter made no difference. pdfium loads from bytes, so both pools set an empty `FSConfig` and the test passes under the default policy.
   2. The full `make ci` and the web build pass inside a sandbox.
   3. Claude Code and OpenCode run headless with their keys as placeholders.
   4. MCP through the host works.

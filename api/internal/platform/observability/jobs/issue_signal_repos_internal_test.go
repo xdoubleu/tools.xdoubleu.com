@@ -29,9 +29,10 @@ func (s stubRepoSource) MonitoredRepos(
 type scopedGithubClient struct {
 	stubGithubClient
 
-	byRepo map[string][]github.PullRequest
-	failOn string
-	scopes map[string]github.PRScope
+	byRepo  map[string][]github.PullRequest
+	failOn  string
+	missing string
+	scopes  map[string]github.PRScope
 }
 
 func (g scopedGithubClient) ListFailingPullRequestsIn(
@@ -40,6 +41,9 @@ func (g scopedGithubClient) ListFailingPullRequestsIn(
 	g.scopes[repo] = scope
 	if repo == g.failOn {
 		return nil, errors.New("boom")
+	}
+	if repo == g.missing {
+		return nil, github.ErrNotFound
 	}
 	return g.byRepo[repo], nil
 }
@@ -69,8 +73,9 @@ func TestCollectFailingPullRequestsPerRepo(t *testing.T) {
 			"o/tools":    failingPRs(1),
 			"o/check-in": failingPRs(2),
 		},
-		failOn: "",
-		scopes: map[string]github.PRScope{},
+		failOn:  "",
+		missing: "",
+		scopes:  map[string]github.PRScope{},
 	}
 	//nolint:exhaustruct //only the github client and repos are read
 	job := (&IssueSignalCollectorJob{gh: gh}).WithRepos(twoRepos())
@@ -95,6 +100,7 @@ func TestCollectFailingPullRequestsOneRepoFailingKeepsGauges(t *testing.T) {
 		stubGithubClient: stubGithubClient{},
 		byRepo:           map[string][]github.PullRequest{"o/tools": failingPRs(1)},
 		failOn:           "o/check-in",
+		missing:          "",
 		scopes:           map[string]github.PRScope{},
 	}
 	//nolint:exhaustruct //only the github client and repos are read
@@ -104,6 +110,27 @@ func TestCollectFailingPullRequestsOneRepoFailingKeepsGauges(t *testing.T) {
 	job.collectFailingPullRequests(t.Context(), logger)
 
 	assert.InDelta(t, 9.0, testutil.ToFloat64(githubFailingPullRequests), 0)
+}
+
+func TestCollectFailingPullRequestsSkipsUnreadableRepo(t *testing.T) {
+	resetGauges()
+	gh := scopedGithubClient{
+		//nolint:exhaustruct //only the per-repo listing is read
+		stubGithubClient: stubGithubClient{},
+		byRepo:           map[string][]github.PullRequest{"o/tools": failingPRs(1)},
+		failOn:           "",
+		missing:          "o/check-in",
+		scopes:           map[string]github.PRScope{},
+	}
+	//nolint:exhaustruct //only the github client and repos are read
+	job := (&IssueSignalCollectorJob{gh: gh}).WithRepos(twoRepos())
+	logger, buf := loggerWithBuf()
+
+	job.collectFailingPullRequests(t.Context(), logger)
+
+	assert.InDelta(t, 1.0, testutil.ToFloat64(githubFailingPullRequests), 0)
+	assert.Contains(t, buf.String(), "o/check-in")
+	assert.NotContains(t, buf.String(), "ERROR")
 }
 
 func TestCollectFailingPullRequestsFallsBackWithoutRepos(t *testing.T) {

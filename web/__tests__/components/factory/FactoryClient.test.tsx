@@ -26,6 +26,7 @@ vi.mock('@/components/factory/TaskCard', () => ({
     awaitingApproval,
     dragging,
     onOpen,
+    onWait,
     onDragStart,
     onDragEnd
   }: {
@@ -34,6 +35,7 @@ vi.mock('@/components/factory/TaskCard', () => ({
     awaitingApproval?: boolean
     dragging?: boolean
     onOpen: (id: string) => void
+    onWait: (task: { id: string }) => void
     onDragStart: (event: unknown, task: { id: string }) => void
     onDragEnd: () => void
   }) => (
@@ -47,6 +49,14 @@ vi.mock('@/components/factory/TaskCard', () => ({
       {task.title}
       {repo && <span data-testid="repo">{repo.name}</span>}
       {awaitingApproval && <span data-testid="awaiting">awaiting</span>}
+      <span
+        role="button"
+        aria-label="wait"
+        onClick={(e) => {
+          e.stopPropagation()
+          onWait(task)
+        }}
+      />
     </button>
   )
 }))
@@ -172,11 +182,17 @@ describe('FactoryClient', () => {
   it('shows every column with its tasks and counts', () => {
     mockTasks({ data: board })
     render(<FactoryClient />)
-    for (const name of ['Backlog', 'Waiting', 'Ready', 'In progress', 'In review', 'Needs you']) {
+    for (const name of ['Backlog', 'Ready', 'In progress', 'In review', 'Needs you']) {
       expect(screen.getByRole('region', { name })).toBeInTheDocument()
     }
     expect(screen.getByRole('region', { name: 'Backlog' })).toHaveTextContent('Alpha')
-    expect(screen.getAllByText('Nothing here.')).toHaveLength(6)
+    expect(screen.getAllByText('Nothing here.')).toHaveLength(5)
+  })
+
+  it('has no Waiting column', () => {
+    mockTasks({ data: board })
+    render(<FactoryClient />)
+    expect(screen.queryByRole('region', { name: 'Waiting' })).not.toBeInTheDocument()
   })
 
   it('collapses empty sections by default and toggles a section on tap', () => {
@@ -332,7 +348,7 @@ describe('FactoryClient', () => {
     render(<FactoryClient />)
     expect(screen.queryByText(/Failed to load/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Loading board/)).not.toBeInTheDocument()
-    expect(screen.getAllByRole('region')).toHaveLength(7)
+    expect(screen.getAllByRole('region')).toHaveLength(6)
   })
 
   it('starts without the create sheet or an open task', () => {
@@ -697,34 +713,33 @@ describe('FactoryClient', () => {
     await waitFor(() => expect(mockMove).toHaveBeenCalledWith('a', TaskStatus.DONE))
   })
 
-  it('asks for a reason when a card is dropped on Waiting', async () => {
+  it('asks for a reason when a card is given a wait, and keeps its column', async () => {
     mockTasks({ data: board })
     render(<FactoryClient />)
-    const dt = { getData: vi.fn(() => 'a'), setData: vi.fn() }
-    fireEvent.drop(screen.getByRole('region', { name: 'Waiting' }), { dataTransfer: dt })
+    fireEvent.click(screen.getAllByRole('button', { name: 'wait' })[0])
     expect(mockMove).not.toHaveBeenCalled()
     expect(screen.getByTestId('wait-dialog')).toHaveTextContent('a')
     fireEvent.click(screen.getByRole('button', { name: 'submit wait' }))
     await waitFor(() =>
-      expect(mockMove).toHaveBeenCalledWith('a', TaskStatus.WAITING, { text: 'why' })
+      expect(mockMove).toHaveBeenCalledWith('a', TaskStatus.BACKLOG, { text: 'why' })
     )
     expect(screen.queryByTestId('wait-dialog')).not.toBeInTheDocument()
   })
 
-  it('filters Waiting tasks by what they wait on', () => {
+  it('filters tasks by what they wait on', () => {
     mockTasks({
       data: create(ListTasksResponseSchema, {
         tasks: [
           create(TaskSchema, {
             id: 'w1',
             title: 'Owner wait',
-            status: TaskStatus.WAITING,
+            status: TaskStatus.IN_PROGRESS,
             wait: { kind: WaitKind.OWNER, text: 'x' }
           }),
           create(TaskSchema, {
             id: 'w2',
             title: 'Deploy wait',
-            status: TaskStatus.WAITING,
+            status: TaskStatus.READY,
             wait: { kind: WaitKind.DEPLOY, text: 'y' }
           })
         ]

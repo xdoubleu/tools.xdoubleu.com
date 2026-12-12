@@ -775,6 +775,8 @@ jobs:
           TF_VAR_release_check_email_to: ${{ secrets.NOTIFY_EMAIL_TO }}
           # Lets infra/prometheus.yml's `web` job authenticate GET /metrics.
           TF_VAR_observability_ingest_secret: ${{ secrets.OBSERVABILITY_INGEST_SECRET }}
+          # Alertmanager's bearer token for POST /factory/routine-trigger.
+          TF_VAR_factory_alert_webhook_secret: ${{ secrets.FACTORY_ALERT_WEBHOOK_SECRET }}
         run: tofu apply -auto-approve -input=false
 
       # The job stays failed; this only restores the box.

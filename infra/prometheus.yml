@@ -1,8 +1,17 @@
-# Uploaded by null_resource.prometheus (infra/main.tf). Prometheus only
-# collects; alerting lives in infra/grafana/provisioning/alerting/.
+# Uploaded by null_resource.prometheus (infra/main.tf). Rules live in
+# infra/prometheus-rules/alerts.yml and are delivered by Alertmanager
+# (alertmanager.yml) to the factory; Grafana's own alerting still runs beside it.
 global:
   scrape_interval: 30s
   evaluation_interval: 30s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
 
 scrape_configs:
   # Kamal app containers are found via Docker SD on the `service` label, which
@@ -100,6 +109,10 @@ scrape_configs:
     static_configs:
       - targets: ["https://tools.xdoubleu.com/api/health"]
     relabel_configs: *blackbox_relabel
+
+  - job_name: alertmanager
+    static_configs:
+      - targets: ["alertmanager:9093"]
 
   # Prometheus's own self-monitoring.
   - job_name: prometheus

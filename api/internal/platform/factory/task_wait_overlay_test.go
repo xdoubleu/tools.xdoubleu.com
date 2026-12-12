@@ -6,8 +6,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 )
 
 func seedWait(t *testing.T, taskID, kind, setBy string) {
@@ -66,4 +69,21 @@ func TestWaitOverlayMigrationMapsLegacyWaitingRows(t *testing.T) {
 		assert.Equal(t, c.want, status, "%s by %s", c.kind, c.setBy)
 		assert.Equal(t, 1, waits, "the wait row is kept")
 	}
+}
+
+func TestAMergedDependencyEndsAWaitWithoutMovingTheTask(t *testing.T) {
+	env, _ := parkEnv(t)
+	dep := env.newTask(t, "dependency "+uuid.NewString())
+	task := seedTask(t, "waits", "Do it.", "in_progress", nil)
+	_, err := testDB.Exec(context.Background(), `
+		INSERT INTO factory.task_wait (task_id, kind, text, set_by, task_numbers)
+		VALUES ($1, 'tasks', 'x', 'human:u1', $2)`, task.id, []int64{taskNumber(t, dep.Id)})
+	require.NoError(t, err)
+	markMerged(t, dep.Id)
+
+	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
+
+	got := env.task(t, task.id)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS, got.Task.Status)
+	assert.Nil(t, got.Task.Wait)
 }

@@ -1,6 +1,6 @@
 ---
 name: red-pr-repair
-description: Drive every red or stuck PR in scope (the owner's, factory `agent/` branches, Renovate/Dependabot) back to green and merging — diagnose the CI failure, rebase a conflict, re-run stale checks, arm auto-merge, or comment why it can't be fixed; never abandon. Also handles a red `main`, which goes first. Use for "fix the red PRs", "unstall the dependency PRs", "run the red-PR repair sweep" — also the skill the factory routine runs unattended in diagnose-only mode.
+description: Drive every red or stuck PR in scope (the owner's, factory `agent/` branches, Renovate/Dependabot) back to green and merging — diagnose the CI failure, rebase a conflict, re-run stale checks, arm auto-merge, or comment why it can't be fixed; never abandon. Also handles a red `main`, which goes first. Runs the moment CI fails (factory App `workflow_run` webhook), not on a poll; the nightly `monitoring-sweep` files tasks for PRs that linger red. Use for "fix the red PRs", "unstall the dependency PRs", "run the red-PR repair sweep" — also the skill the factory routine runs unattended in diagnose-only mode.
 ---
 
 # Red PR Repair
@@ -105,9 +105,10 @@ and move the PR's task (`Task: ... (T-n)`) to Needs you with
 `factory_move_task` plus a `factory_comment_task` linking the comment.
 Never close or merge.
 
-A repair job (including one filed from a routine-found task) pushes to the
-PR's own head branch, never a new one; when it may not, it comments the exact
-steps. After a merge that moved files, `go build ./...` in every touched module
+A repair job (including one filed from a routine-found task) commits on its
+job branch (merging origin/<pr-head> into it, never checking out the PR head);
+the runner pushes that to the PR's own head branch. When it may not, it comments
+the exact steps. After a merge that moved files, `go build ./...` in every touched module
 is required before publishing, even when lint or test cannot run; publish when
 it passes and name the gates that could not run, so CI decides.
 

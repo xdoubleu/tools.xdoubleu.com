@@ -121,6 +121,7 @@ func (s *JobService) ReportBlocked(
 	if !isSandboxGap(blocked) {
 		return nil
 	}
+	s.reportSetup(ctx, job, blocked)
 	first, _, _ := strings.Cut(blocked, "\n")
 	title := "Sandbox: " + strings.TrimSpace(first)
 	who := "T-" + strconv.FormatInt(job.TaskNumber, 10)
@@ -232,8 +233,8 @@ func (s *JobService) backlogWaiting(
 			"; it resumes by itself once they are merged.")
 }
 
-// waitOnTasks moves a task to Waiting with a tasks wait on the numbered tasks,
-// recorded as set by the system author.
+// waitOnTasks parks a task in Ready with a tasks wait on the numbered tasks,
+// recorded as set by the system author; pickup skips a task with a wait.
 func (s *JobService) waitOnTasks(
 	ctx context.Context,
 	taskID uuid.UUID,
@@ -242,7 +243,7 @@ func (s *JobService) waitOnTasks(
 	text string,
 ) error {
 	if err := s.finishTask(ctx, taskID, systemAuthor, text,
-		models.StatusWaiting); err != nil {
+		models.StatusReady); err != nil {
 		return err
 	}
 	kind, id, _ := strings.Cut(author, ":")

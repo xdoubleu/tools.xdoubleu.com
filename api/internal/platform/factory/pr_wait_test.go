@@ -19,6 +19,7 @@ func reviewHeldPull(number int, author string) githubapp.OpenPullRequest {
 	return githubapp.OpenPullRequest{
 		URL: pullURL(number), Number: number, Title: "Update a dependency",
 		Branch: "renovate/x", Body: "Bump it.", SameRepo: true, Author: author,
+		Labels: nil,
 	}
 }
 
@@ -40,7 +41,7 @@ func TestAParkedTasksPullRequestMergingMovesItToTesting(t *testing.T) {
 	task := env.newTask(t, "parks")
 	env.run(t, task.Id)
 	complete(t, env, env.claim(t).Id, true, pullURL(42))
-	require.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING,
+	require.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_REVIEW,
 		env.task(t, task.Id).Task.Status)
 
 	// Open with CI pending keeps it parked.
@@ -49,7 +50,7 @@ func TestAParkedTasksPullRequestMergingMovesItToTesting(t *testing.T) {
 		Mergeable: "", MergeSHA: "", HeadSHA: "", Armed: false, RequiredCI: "",
 	}, nil)
 	require.NoError(t, env.poll(t))
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING,
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_REVIEW,
 		env.task(t, task.Id).Task.Status)
 
 	gh.answer(42, ended(githubapp.StateMerged), nil)

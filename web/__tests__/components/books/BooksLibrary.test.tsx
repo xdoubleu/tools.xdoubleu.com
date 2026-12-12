@@ -184,7 +184,8 @@ describe('BooksLibrary', () => {
     mockSeriesList.mockReturnValue({
       data: [
         create(SeriesSummarySchema, { name: 'Wishlist', state: SeriesState.WANTED, total: 3 }),
-        create(SeriesSummarySchema, { name: 'Old', state: SeriesState.DROPPED, total: 2 })
+        create(SeriesSummarySchema, { name: 'Old', state: SeriesState.DROPPED, total: 2 }),
+        create(SeriesSummarySchema, { name: 'Elementary', state: SeriesState.NOT_A_SERIES })
       ]
     })
     renderLibrary(makeLibrary())
@@ -194,6 +195,7 @@ describe('BooksLibrary', () => {
     expect(view.getByText('Wanted')).toBeInTheDocument()
     expect(view.getByText('Wishlist')).toBeInTheDocument()
     expect(view.getByRole('button', { name: /Dropped \(1\)/ })).toBeInTheDocument()
+    expect(view.queryByText('Elementary')).not.toBeInTheDocument()
   })
 
   it('switches to All books when clicked', () => {

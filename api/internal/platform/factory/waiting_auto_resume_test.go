@@ -48,24 +48,24 @@ func (e jobEnv) status(t *testing.T, id string) factoryv1.TaskStatus {
 	return e.task(t, id).Task.Status
 }
 
-func TestATasksWaitMovesToReadyOnceEveryBlockerMerged(t *testing.T) {
+func TestATasksWaitEndsInPlaceOnceEveryBlockerMerged(t *testing.T) {
 	env, _ := parkEnv(t)
 	a, b := env.newTask(t, "a"), env.newTask(t, "b")
 	id := env.waitsOn(t, factoryv1.WaitKind_WAIT_KIND_TASKS, a.Id, b.Id)
 
 	env.mergeTask(t, a.Id, "sha-a")
 	env.resume(t)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, env.status(t, id))
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_BACKLOG, env.status(t, id))
 
 	env.mergeTask(t, b.Id, "sha-b")
 	env.resume(t)
 	got := env.task(t, id)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, got.Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_BACKLOG, got.Task.Status)
 	assert.Contains(t, lastComment(got), "merged")
 	assert.Nil(t, got.Task.Wait)
 }
 
-func TestADeployWaitMovesToReadyOnceEveryBlockerIsLive(t *testing.T) {
+func TestADeployWaitEndsInPlaceOnceEveryBlockerIsLive(t *testing.T) {
 	feed := &digestFeed{value: atomic.Value{}, fail: atomic.Bool{}}
 	feed.set(uuid.NewString())
 	env, gh := githubEnv(t, factory.WithImageDigestSource(feed.read))
@@ -74,7 +74,7 @@ func TestADeployWaitMovesToReadyOnceEveryBlockerIsLive(t *testing.T) {
 
 	env.mergeTask(t, dep.Id, "dep-sha")
 	env.resume(t)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, env.status(t, id),
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_BACKLOG, env.status(t, id),
 		"merged but not deployed")
 
 	gh.mu.Lock()
@@ -84,8 +84,9 @@ func TestADeployWaitMovesToReadyOnceEveryBlockerIsLive(t *testing.T) {
 	env.mergeTask(t, dep.Id, "dep-sha-2")
 	env.resume(t)
 	got := env.task(t, id)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, got.Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_BACKLOG, got.Task.Status)
 	assert.Contains(t, lastComment(got), "deployed")
+	assert.Nil(t, got.Task.Wait)
 }
 
 func TestABlockerClosedWithoutShippingSendsTheWaitingTaskToBacklog(t *testing.T) {
@@ -107,7 +108,7 @@ func TestAnOwnerWaitNeverMovesByItself(t *testing.T) {
 	env, _ := parkEnv(t)
 	id := env.waitsOn(t, factoryv1.WaitKind_WAIT_KIND_OWNER)
 	env.resume(t)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, env.status(t, id))
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_BACKLOG, env.status(t, id))
 }
 
 // closeWith runs a task's job to an outcome; Already-fixed closes the task Done.

@@ -2,6 +2,7 @@ package factory_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"connectrpc.com/connect/v2"
@@ -44,7 +45,7 @@ func TestAHumanMovesATaskIntoWaitingForEachKind(t *testing.T) {
 		task := create(t, c)
 		moved, err := moveWaiting(t, c, task.Id, wait)
 		require.NoError(t, err, name)
-		assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, moved.Status, name)
+		assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_BACKLOG, moved.Status, name)
 		require.NotNil(t, moved.Wait, name)
 		assert.Equal(t, wait.Kind, moved.Wait.Kind, name)
 		assert.Equal(t, wait.Text, moved.Wait.Text, name)
@@ -135,7 +136,7 @@ func TestAnAgentWaitsOnTasksAndDeploysButNotOnTheOwner(t *testing.T) {
 		"wait_text": "needs it", "wait_task_ids": []string{dep.Id},
 	})
 	require.NoError(t, err)
-	assert.Equal(t, "TASK_STATUS_WAITING", str(t, moved, "task", "status"))
+	assert.Equal(t, "TASK_STATUS_BACKLOG", str(t, moved, "task", "status"))
 	assert.Equal(t, "needs it", str(t, moved, "task", "wait", "text"))
 
 	moved, err = callTool(t, session, "factory_move_task", map[string]any{
@@ -145,12 +146,12 @@ func TestAnAgentWaitsOnTasksAndDeploysButNotOnTheOwner(t *testing.T) {
 	assert.Equal(t, "after deploy", str(t, moved, "task", "wait", "text"))
 
 	listed, err := callTool(t, session, "factory_list_tasks", map[string]any{
-		"status": "waiting",
+		"status": "backlog",
 	})
 	require.NoError(t, err)
 	tasks, ok := at(t, listed, "tasks").([]any)
 	require.True(t, ok)
-	assert.Len(t, tasks, 1)
+	assert.Contains(t, fmt.Sprint(tasks), id)
 }
 
 func TestOnlyAHumanLiftsAnOwnerWait(t *testing.T) {
@@ -177,14 +178,14 @@ func TestOnlyAHumanLiftsAnOwnerWait(t *testing.T) {
 	got, err := c.GetTask(context.Background(),
 		&factoryv1.GetTaskRequest{Id: task.Id})
 	require.NoError(t, err)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, got.Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_BACKLOG, got.Task.Status)
 
 	lifted, err := move(c, task.Id, factoryv1.TaskStatus_TASK_STATUS_BACKLOG)
 	require.NoError(t, err)
 	assert.Nil(t, lifted.Wait)
 }
 
-func TestListTasksFiltersByWaiting(t *testing.T) {
+func TestAWaitKeepsTheTaskInItsColumn(t *testing.T) {
 	c := browserClient(t)
 	task := create(t, c)
 	_, err := moveWaiting(t, c, task.Id, &factoryv1.WaitParams{
@@ -192,11 +193,12 @@ func TestListTasksFiltersByWaiting(t *testing.T) {
 	})
 	require.NoError(t, err)
 	resp, err := c.ListTasks(context.Background(), &factoryv1.ListTasksRequest{
-		Status: factoryv1.TaskStatus_TASK_STATUS_WAITING,
+		Status: factoryv1.TaskStatus_TASK_STATUS_BACKLOG,
 	})
 	require.NoError(t, err)
-	require.NotEmpty(t, resp.Tasks)
+	ids := make([]string, 0, len(resp.Tasks))
 	for _, got := range resp.Tasks {
-		assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, got.Status)
+		ids = append(ids, got.Id)
 	}
+	assert.Contains(t, ids, task.Id)
 }
