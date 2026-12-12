@@ -256,8 +256,16 @@ describe('feed offline writes', () => {
       isMessage(data, ListCuratedFeedResponseSchema) ? data.items.map((e) => e.item?.id) : []
 
     it('patches a bookmark onto the curated card', () => {
-      const out = run(updateItemWrite, { itemId: 'c1', bookmarked: true }, swrKeys.feedCurated, curated(), NOW)
-      expect(isMessage(out, ListCuratedFeedResponseSchema) && out.items[0].item?.bookmarked).toBe(true)
+      const out = run(
+        updateItemWrite,
+        { itemId: 'c1', bookmarked: true },
+        swrKeys.feedCurated,
+        curated(),
+        NOW
+      )
+      expect(isMessage(out, ListCuratedFeedResponseSchema) && out.items[0].item?.bookmarked).toBe(
+        true
+      )
     })
 
     it('drops a dismissed card, but keeps one that was only opened', () => {

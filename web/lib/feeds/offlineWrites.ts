@@ -79,7 +79,8 @@ export const recordItemSignalWrite = defineOfflineWrite({
     key === swrKeys.feedCurated && req.kind === ItemSignalKind.DISMISSED
       ? onItemLists(key, data, (items) => items.filter((i) => i.id !== req.itemId))
       : data,
-  describe: (req) => (req.kind === ItemSignalKind.DISMISSED ? 'Dismiss an article' : 'Open an article'),
+  describe: (req) =>
+    req.kind === ItemSignalKind.DISMISSED ? 'Dismiss an article' : 'Open an article',
   revalidate: swrKeys.feedCurated,
   revalidateOnSuccess: false
 })

@@ -50,7 +50,10 @@ function CuratedCard({ entry, onOpen, onDismiss, onRead }: CuratedCardProps) {
         </div>
         {entry.summary && <p className="line-clamp-2 text-sm text-fg">{entry.summary}</p>}
         {entry.why && <p className="text-xs text-subtle">{entry.why}</p>}
-        {expiry && <p className="text-xs font-medium text-danger">{expiry}</p>}
+        {expiry && (
+          // eslint-disable-next-line ui/use-primitives -- expiry countdown, not an error
+          <p className="text-xs font-medium text-danger">{expiry}</p>
+        )}
         <div className="hidden justify-end gap-2 lg:flex">
           <Button type="button" variant="ghost" size="sm" onClick={() => onDismiss(entry)}>
             Dismiss

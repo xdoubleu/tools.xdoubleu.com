@@ -11,7 +11,9 @@ const listFeedItems = vi.fn()
 const getFeedItem = vi.fn()
 const listCuratedFeed = vi.fn()
 // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- only the two RPCs the prefetch calls
-const client = { listFeedItems, getFeedItem, listCuratedFeed } as unknown as Client<typeof FeedService>
+const client = { listFeedItems, getFeedItem, listCuratedFeed } as unknown as Client<
+  typeof FeedService
+>
 
 // A fresh module per test: the prefetch runs once per page load.
 async function load(): Promise<typeof import('@/lib/feeds/prefetch')> {
@@ -37,7 +39,10 @@ beforeEach(() => {
     key === '/feeds/item/saved' ? { key, data: {}, savedAt: 1 } : undefined
   )
   listCuratedFeed.mockResolvedValue({
-    items: [{ item: { id: 'curated', hasContent: true } }, { item: { id: 'new', hasContent: true } }]
+    items: [
+      { item: { id: 'curated', hasContent: true } },
+      { item: { id: 'new', hasContent: true } }
+    ]
   })
   getFeedItem.mockImplementation(async ({ itemId }: { itemId: string }) => ({
     item: { id: itemId }
