@@ -349,6 +349,20 @@ func jobsContract(t *testing.T, s Stores) {
 		}
 		assert.Contains(t, ids, lostJob.ID)
 
+		failed, err := s.Jobs.FailedSince(ctx, time.Now().Add(-time.Hour), 50)
+		require.NoError(t, err)
+		failedIDs := make([]uuid.UUID, len(failed))
+		for i, j := range failed {
+			failedIDs[i] = j.ID
+			assert.Contains(t, []models.JobStatus{models.JobFailed, models.JobLost},
+				j.Status)
+		}
+		assert.Contains(t, failedIDs, lostJob.ID)
+		assert.NotContains(t, failedIDs, cancelled.ID)
+		none, err := s.Jobs.FailedSince(ctx, time.Now().Add(time.Hour), 50)
+		require.NoError(t, err)
+		assert.Empty(t, none)
+
 		pinned := newTask(t, s, repo, "pinned to a gone runner")
 		require.NoError(t, s.Runners.Touch(ctx, runner.ID, "", nil, false))
 		_, err = s.Runners.Revoke(ctx, runner.ID)

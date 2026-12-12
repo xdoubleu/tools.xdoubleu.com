@@ -152,6 +152,8 @@ POST /factory.v1.ChatService/SendChatMessage: 401, 403
 POST /factory.v1.ChatService/StartChat: 401, 403
 POST /factory.v1.ChatService/StopChat: 401, 403
 POST /factory.v1.ChatService/SwitchChat: 401, 403
+POST /factory.v1.MonitoringService/: 401, 403
+POST /factory.v1.MonitoringService/GetMonitoring: 401, 403
 POST /factory.v1.RepoService/: 401, 403
 POST /factory.v1.RepoService/ArchiveRepo: 401, 403
 POST /factory.v1.RepoService/CreateRepo: 401, 403
