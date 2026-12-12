@@ -215,7 +215,8 @@ export const APPS: AppEntry[] = [
       { label: 'Runner', href: '/factory/runners' },
       { label: 'Chat', href: '/factory/chat' },
       { label: 'Routines', href: '/factory/routines' },
-      { label: 'Repos', href: '/factory/repos' }
+      { label: 'Repos', href: '/factory/repos' },
+      { label: 'Monitoring', href: '/factory/monitoring' }
     ],
     group: 'Admin',
     icon: Factory,

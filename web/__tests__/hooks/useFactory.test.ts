@@ -38,6 +38,7 @@ const mockClient = {
   updateRepo: vi.fn().mockResolvedValue({}),
   archiveRepo: vi.fn().mockResolvedValue({}),
   listAgentAccounts: vi.fn().mockResolvedValue({ accounts: [] }),
+  getMonitoring: vi.fn().mockResolvedValue({ count: 0, sections: [] }),
   listRunners: vi.fn().mockResolvedValue({ runners: [] }),
   createRunner: vi.fn().mockResolvedValue({ pairingCode: 'ABCDE-FGHJK' }),
   revokeRunner: vi.fn().mockResolvedValue({}),
@@ -60,6 +61,7 @@ vi.mock('@/lib/gen/factory/v1/factory_pb', async (importOriginal) => ({
   ChatService: {}
 }))
 vi.mock('@/lib/gen/factory/v1/agent_accounts_pb', () => ({ AgentAccountService: {} }))
+vi.mock('@/lib/gen/factory/v1/monitoring_pb', () => ({ MonitoringService: {} }))
 vi.mock('@/lib/gen/factory/v1/runners_pb', () => ({ RunnerAdminService: {} }))
 
 import useSWR from 'swr'
@@ -70,6 +72,7 @@ import {
   useFactoryAgents,
   useFactoryRepos,
   useFactoryRoutines,
+  useFactoryMonitoring,
   useFactoryRunners,
   useRunnerRelease,
   RUNNER_POLL_MS,
@@ -166,6 +169,14 @@ describe('useFactoryRunners', () => {
     expect(mockClient.listRunners).toHaveBeenCalledWith({})
     // Under the 45 s window the server counts a runner online for.
     expect(RUNNER_POLL_MS).toBe(15_000)
+  })
+})
+
+describe('useFactoryMonitoring', () => {
+  it('fetches the monitoring report', () => {
+    renderHook(() => useFactoryMonitoring())
+    expect(mockUseSWR).toHaveBeenCalledWith('/factory/monitoring', expect.any(Function))
+    expect(mockClient.getMonitoring).toHaveBeenCalledWith({})
   })
 })
 

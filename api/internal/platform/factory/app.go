@@ -22,6 +22,7 @@ import (
 	"tools.xdoubleu.com/internal/platform/factory/internal/repositories"
 	"tools.xdoubleu.com/internal/platform/jobqueue"
 	"tools.xdoubleu.com/internal/platform/observability"
+	"tools.xdoubleu.com/internal/platform/sentryapi"
 	"tools.xdoubleu.com/internal/platform/slack"
 	"tools.xdoubleu.com/wardkeep/services"
 )
@@ -39,6 +40,7 @@ type Factory struct {
 	heartbeatHold time.Duration
 	jobAccounts   JobAccounts
 	github        GitHub
+	sentry        sentryapi.Client
 	notifier      services.Notifier
 	slackURL      string
 	webURL        string
@@ -173,6 +175,7 @@ func New(
 		heartbeatHold: DefaultHeartbeatHold,
 		jobAccounts:   nil,
 		github:        nil,
+		sentry:        nil,
 		notifier:      nil,
 		slackURL:      "",
 		webURL:        "",

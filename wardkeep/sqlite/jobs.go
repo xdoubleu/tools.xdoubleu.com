@@ -462,6 +462,20 @@ func (r *jobs) SucceededSince(
 		ORDER BY started_at LIMIT 20`, repoID, micros(since))
 }
 
+// FailedSince lists the failed or lost task jobs (no routines, no chats) created
+// since the cutoff, newest first, at most limit of them.
+func (r *jobs) FailedSince(
+	ctx context.Context,
+	since time.Time,
+	limit int,
+) ([]models.Job, error) {
+	return r.list(ctx, `
+		SELECT `+jobColumns+` FROM jobs
+		WHERE kind = 'task' AND routine = '' AND status IN ('failed', 'lost')
+			AND created_at >= ?
+		ORDER BY created_at DESC, id LIMIT ?`, micros(since), limit)
+}
+
 // RecentJobs returns the jobs created since the cutoff, newest first, at most
 // limit of them.
 func (s *Store) RecentJobs(

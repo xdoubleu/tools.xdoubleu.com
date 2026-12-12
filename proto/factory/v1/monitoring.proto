@@ -1,0 +1,33 @@
+syntax = "proto3";
+package factory.v1;
+option go_package = "tools.xdoubleu.com/gen/factory/v1;factoryv1";
+
+// One open problem a monitoring source reports.
+message MonitoringIssue {
+  string title = 1;
+  // "critical" or "warning".
+  string severity = 2;
+  string link = 3;
+  // RFC 3339.
+  string since = 4;
+}
+
+// One source's open issues. A source that failed carries its error and counts
+// nothing.
+message MonitoringSection {
+  string name = 1;
+  string error = 2;
+  repeated MonitoringIssue issues = 3;
+}
+
+message GetMonitoringRequest {}
+message GetMonitoringResponse {
+  // Open issues across the sections that read.
+  int32 count = 1;
+  repeated MonitoringSection sections = 2;
+}
+
+// Open problems of the factory itself, Sentry and GitHub; admin only.
+service MonitoringService {
+  rpc GetMonitoring(GetMonitoringRequest) returns (GetMonitoringResponse);
+}
