@@ -102,14 +102,16 @@ gate_api() {
 	gate_go api
 	if touched wardkeep; then gate_go wardkeep; fi
 }
-gate_runner_own() { gate_go factory-runner; }
-gate_wardcase() { gate_go wardcase; }
+# CI also runs macOS: vet and compile the packages and tests for darwin here.
+gate_runner_own() { gate_go factory-runner; run build factory-runner make check/darwin; }
+gate_wardcase() { gate_go wardcase; run build wardcase make check/darwin; }
 gate_selfupdate() { gate_go selfupdate; }
 # factory-runner imports wardcase and selfupdate (replace directives): lint, build
 # and test it when only a dependency changed.
 gate_runner_dep() {
 	run lint factory-runner golint make lint
 	run build factory-runner go build ./...
+	run build factory-runner make check/darwin
 	run test factory-runner make test
 }
 gate_web() {
