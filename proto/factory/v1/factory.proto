@@ -11,10 +11,12 @@ enum TaskStatus {
   TASK_STATUS_NEEDS_YOU = 5;
   TASK_STATUS_DONE = 6;
   TASK_STATUS_TESTING = 7;
+  // Not a column: a task carries a wait in its own column. A move to this status
+  // puts a wait on the task where it stands (MoveTaskRequest.wait).
   TASK_STATUS_WAITING = 8;
 }
 
-// What a Waiting task waits on.
+// What a task with a wait waits on.
 enum WaitKind {
   WAIT_KIND_UNSPECIFIED = 0;
   // Other tasks, named in WaitParams.task_ids.
@@ -23,12 +25,12 @@ enum WaitKind {
   WAIT_KIND_DEPLOY = 2;
   // A person; only a human sets or lifts it.
   WAIT_KIND_OWNER = 3;
-  // An open pull request a job opened; the factory parks the task on it until
+  // An open pull request a job opened; the factory puts a wait on the task until
   // it merges. Not set by a move.
   WAIT_KIND_PULL_REQUEST = 4;
 }
 
-// Why and on what a task is Waiting.
+// Why and on what a task waits.
 message WaitParams {
   WaitKind kind = 1;
   // Task ids, such as T-142; for WAIT_KIND_TASKS.
@@ -125,7 +127,7 @@ message Task {
   string deploy_state = 18;
   // Why deploy_state is "unknown" (it is then the only state with a reason).
   string deploy_reason = 20;
-  // Set while the task is Waiting.
+  // Set while the task carries a wait; it keeps its column.
   TaskWait wait = 21;
   // The source events the task fixes, derived from its text.
   repeated TaskSignal signals = 22;
@@ -223,11 +225,11 @@ message UpdateTaskResponse {
   Task task = 1;
 }
 
-// Moving into Waiting needs wait; kind owner is for a human only. Moving into Ready is allowed for a human admin or an agent account; the actor is recorded.
+// Moving to Waiting puts the wait on the task, which stays in its column, and needs wait; kind owner is for a human only. Moving into Ready is allowed for a human admin or an agent account; the actor is recorded.
 message MoveTaskRequest {
   string id = 1;
   TaskStatus status = 2;
-  // Required when moving into Waiting.
+  // Required when moving to Waiting.
   WaitParams wait = 3;
 }
 message MoveTaskResponse {

@@ -15,6 +15,9 @@ var ErrChecks = errors.New("checks")
 // `build=not run (CI checks it)`.
 const ciCovered = "ci checks it"
 
+// statusFail is a failed gate in a Checks: line and in scripts/ci.sh's report.
+const statusFail = "fail"
+
 // ChecksFailure is nil when the outcome has a `Checks:` line and every gate on
 // it passed or was not run because CI checks it. The line looks like
 // `Checks: lint=pass, test=pass, docs=pass`; a gate is pass, fail or "not run",
@@ -36,8 +39,8 @@ func ChecksFailure(outcome string) error {
 		n++
 		switch {
 		case status == "pass":
-		case status != "fail" && strings.Contains(part.note, ciCovered):
-		case status == "fail":
+		case status != statusFail && strings.Contains(part.note, ciCovered):
+		case status == statusFail:
 			bad = append(bad, name+" fail")
 		default:
 			bad = append(bad, name+" not run")

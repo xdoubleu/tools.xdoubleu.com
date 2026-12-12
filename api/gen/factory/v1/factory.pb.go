@@ -32,7 +32,9 @@ const (
 	TaskStatus_TASK_STATUS_NEEDS_YOU   TaskStatus = 5
 	TaskStatus_TASK_STATUS_DONE        TaskStatus = 6
 	TaskStatus_TASK_STATUS_TESTING     TaskStatus = 7
-	TaskStatus_TASK_STATUS_WAITING     TaskStatus = 8
+	// Not a column: a task carries a wait in its own column. A move to this status
+	// puts a wait on the task where it stands (MoveTaskRequest.wait).
+	TaskStatus_TASK_STATUS_WAITING TaskStatus = 8
 )
 
 // Enum value maps for TaskStatus.
@@ -88,7 +90,7 @@ func (TaskStatus) EnumDescriptor() ([]byte, []int) {
 	return file_factory_v1_factory_proto_rawDescGZIP(), []int{0}
 }
 
-// What a Waiting task waits on.
+// What a task with a wait waits on.
 type WaitKind int32
 
 const (
@@ -99,7 +101,7 @@ const (
 	WaitKind_WAIT_KIND_DEPLOY WaitKind = 2
 	// A person; only a human sets or lifts it.
 	WaitKind_WAIT_KIND_OWNER WaitKind = 3
-	// An open pull request a job opened; the factory parks the task on it until
+	// An open pull request a job opened; the factory puts a wait on the task until
 	// it merges. Not set by a move.
 	WaitKind_WAIT_KIND_PULL_REQUEST WaitKind = 4
 )
@@ -365,7 +367,7 @@ func (JobStatus) EnumDescriptor() ([]byte, []int) {
 	return file_factory_v1_factory_proto_rawDescGZIP(), []int{5}
 }
 
-// Why and on what a task is Waiting.
+// Why and on what a task waits.
 type WaitParams struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Kind  WaitKind               `protobuf:"varint,1,opt,name=kind,proto3,enum=factory.v1.WaitKind" json:"kind,omitempty"`
@@ -651,7 +653,7 @@ type Task struct {
 	DeployState string `protobuf:"bytes,18,opt,name=deploy_state,json=deployState,proto3" json:"deploy_state,omitempty"`
 	// Why deploy_state is "unknown" (it is then the only state with a reason).
 	DeployReason string `protobuf:"bytes,20,opt,name=deploy_reason,json=deployReason,proto3" json:"deploy_reason,omitempty"`
-	// Set while the task is Waiting.
+	// Set while the task carries a wait; it keeps its column.
 	Wait *TaskWait `protobuf:"bytes,21,opt,name=wait,proto3" json:"wait,omitempty"`
 	// The source events the task fixes, derived from its text.
 	Signals       []*TaskSignal `protobuf:"bytes,22,rep,name=signals,proto3" json:"signals,omitempty"`
@@ -1588,12 +1590,12 @@ func (x *UpdateTaskResponse) GetTask() *Task {
 	return nil
 }
 
-// Moving into Waiting needs wait; kind owner is for a human only. Moving into Ready is allowed for a human admin or an agent account; the actor is recorded.
+// Moving to Waiting puts the wait on the task, which stays in its column, and needs wait; kind owner is for a human only. Moving into Ready is allowed for a human admin or an agent account; the actor is recorded.
 type MoveTaskRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Id     string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Status TaskStatus             `protobuf:"varint,2,opt,name=status,proto3,enum=factory.v1.TaskStatus" json:"status,omitempty"`
-	// Required when moving into Waiting.
+	// Required when moving to Waiting.
 	Wait          *WaitParams `protobuf:"bytes,3,opt,name=wait,proto3" json:"wait,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
