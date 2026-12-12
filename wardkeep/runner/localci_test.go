@@ -32,6 +32,19 @@ func withMakeCI(
 	}
 }
 
+// withReport answers the read of scripts/ci.sh's JSON report.
+func withReport(
+	agent func(context.Context, runner.SandboxSpec) (int, error), report string,
+) func(context.Context, runner.SandboxSpec) (int, error) {
+	return func(ctx context.Context, spec runner.SandboxSpec) (int, error) {
+		if len(spec.Command) == 3 && strings.Contains(spec.Command[2], "ci-report.json") {
+			_, _ = io.WriteString(spec.Log, report)
+			return 0, nil
+		}
+		return agent(ctx, spec)
+	}
+}
+
 func localCIJob(t *testing.T, output string, code int, err error) *publishing {
 	t.Helper()
 	p := newPublishing(t, withMakeCI(writes("Did it"+allPass, 0), output, code, err))
@@ -69,6 +82,31 @@ func TestLocalCIFailureIsAFailureStatusNotAFailedJob(t *testing.T) {
 	assert.True(t, strings.HasPrefix(s.Description, "make ci failed: "))
 	assert.LessOrEqual(t, len(s.Description), 140)
 	assert.True(t, p.api.done()[0].succeeded, "the job itself is unaffected")
+}
+
+func TestLocalCIFailureNamesTheFailingCheckNotTheSkippedTail(t *testing.T) {
+	var out strings.Builder
+	out.WriteString("fail api-test (log: /tmp/x)\n")
+	for range 200 {
+		out.WriteString("skipped build-thing (needs docker)\n")
+	}
+	report := `{"ok":false,"checks":[` +
+		`{"name":"api-test","status":"fail","tail":"--- FAIL: TestX\nboom"},` +
+		`{"name":"web-lint","status":"pass","tail":""}]}`
+	p := newPublishing(t, withReport(
+		withMakeCI(writes("Did it"+allPass, 0), out.String(), 2, nil), report))
+	p.runner.LocalCI = true
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	var lines []string
+	for _, e := range p.api.numbered() {
+		lines = append(lines, e.Line)
+	}
+	all := strings.Join(lines, "\n")
+	assert.Contains(t, all, "failing: api-test")
+	assert.Contains(t, all, "--- FAIL: TestX")
+	assert.NotContains(t, all, "skipped build-thing")
 }
 
 func TestLocalCIThatCannotRunResolvesThePendingStatusAndKeepsTheJob(t *testing.T) {

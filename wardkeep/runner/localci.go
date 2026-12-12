@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -28,6 +29,8 @@ const (
 	// maxStatusDesc is GitHub's limit on a status description.
 	maxStatusDesc = 140
 	localCICmd    = "nix develop --command make ci"
+	// localCIReportCmd prints the JSON report scripts/ci.sh wrote.
+	localCIReportCmd = `cat "${CI_REPORT:-$(git rev-parse --git-dir)/ci-report.json}"`
 )
 
 // SetCommitStatus implements GitHubAPI.
@@ -84,6 +87,39 @@ func (l *jobLoop) runMakeCI(out *bytes.Buffer) (int, error) {
 	ctx, cancel := context.WithTimeout(l.ctx, localCILimit)
 	defer cancel()
 	return l.session.Exec(ctx, []string{bashCmd, "-c", localCICmd}, "", out)
+}
+
+// ciReport is the part of scripts/ci.sh's JSON report the runner reads.
+type ciReport struct {
+	Checks []struct {
+		Name   string `json:"name"`
+		Status string `json:"status"`
+		Tail   string `json:"tail"`
+	} `json:"checks"`
+}
+
+// failedChecks names every failing check of a report, then shows the tail of each
+// one's output, within limit. It is empty when the report has no failure.
+func failedChecks(report string, limit int) string {
+	var r ciReport
+	if json.Unmarshal([]byte(report), &r) != nil {
+		return ""
+	}
+	var names, bodies []string
+	for _, c := range r.Checks {
+		if c.Status == statusFail {
+			names = append(names, c.Name)
+			bodies = append(bodies, "--- "+c.Name+" ---\n"+strings.TrimSpace(c.Tail))
+		}
+	}
+	if len(names) == 0 {
+		return ""
+	}
+	text := "failing: " + strings.Join(names, ", ") + "\n" + strings.Join(bodies, "\n")
+	if len(text) > limit {
+		text = "..." + strings.ToValidUTF8(text[len(text)-limit+3:], "")
+	}
+	return text
 }
 
 // githubToken is a push token for GitHub calls, reused for a while.
@@ -158,8 +194,21 @@ func (l *jobLoop) localCI(res result) {
 	}
 	output := redact(out.String(), l.events.redactions)
 	passed := code == 0
+	excerpt := ""
+	if !passed {
+		var rep bytes.Buffer
+		rctx, rcancel := context.WithTimeout(l.ctx, publishTimeout)
+		_, rerr := l.session.Exec(rctx, []string{bashCmd, "-c", localCIReportCmd}, "", &rep)
+		rcancel()
+		if rerr == nil {
+			excerpt = failedChecks(redact(rep.String(), l.events.redactions), localCITail)
+		}
+	}
+	if excerpt == "" {
+		excerpt = gateExcerpt(output, localCITail)
+	}
 	l.events.note("make ci " + map[bool]string{true: "passed", false: "failed"}[passed] +
-		":\n" + gateExcerpt(output, localCITail))
+		":\n" + excerpt)
 	post(map[bool]string{true: StatusSuccess, false: StatusFailure}[passed],
 		localCIDescription(passed, output))
 }
