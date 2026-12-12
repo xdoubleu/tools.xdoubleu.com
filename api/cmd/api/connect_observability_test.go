@@ -193,6 +193,7 @@ func TestStartStorageScan_RunsInBackground(t *testing.T) {
 		testApp.config,
 		testApp.db,
 		books.Clients{
+			Wikidata:         nil,
 			UniCat:           nil,
 			Hardcover:        nil,
 			ObjectStore:      objectstore.NewFake(),

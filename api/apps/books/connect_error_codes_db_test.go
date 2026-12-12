@@ -30,6 +30,7 @@ func newBrokenDBClient(t *testing.T, authService auth.Service) booksTestClient {
 		testCfg,
 		failingDB{DB: testDB, failSQL: "books."},
 		books.Clients{
+			Wikidata:         nil,
 			UniCat:           nil,
 			Hardcover:        mocks.NewMockHardcoverClient(),
 			ObjectStore:      objectstore.NewFake(),

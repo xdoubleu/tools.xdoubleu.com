@@ -38,6 +38,8 @@ type Services struct {
 	Ingest     *IngestService
 	WebSocket  *progressws.Service
 	WebPub     *webpub.Service
+	// WikidataSeries is set once the app has its clients.
+	WikidataSeries *WikidataSeriesService
 }
 
 func New(
@@ -123,10 +125,11 @@ func New(
 			kobo:      koboSvc,
 			koboLog:   koboLog,
 		},
-		Kobo:    koboSvc,
-		KoboLog: koboLog,
-		Ingest:  ingestSvc,
-		WebPub:  webpub.NewService(repositories.BookFiles, booksSvc.openStoredZip),
+		Kobo:           koboSvc,
+		KoboLog:        koboLog,
+		Ingest:         ingestSvc,
+		WebPub:         webpub.NewService(repositories.BookFiles, booksSvc.openStoredZip),
+		WikidataSeries: nil, // set once the app has its clients
 		WebSocket: progressws.NewService(
 			ctx,
 			logger,

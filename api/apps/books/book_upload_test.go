@@ -627,6 +627,7 @@ func TestUploadFile_EPUB_ExternalSearchFallback(t *testing.T) {
 		testCfg,
 		testDB,
 		books.Clients{
+			Wikidata:         nil,
 			UniCat:           nil,
 			WebFetch:         nil,
 			Hardcover:        mocks.NewMockHardcoverClient(),
@@ -976,6 +977,7 @@ func noExternalMatchApp(t *testing.T, isolatedUser string) *books.Books {
 		testCfg,
 		testDB,
 		books.Clients{
+			Wikidata:         nil,
 			UniCat:           nil,
 			WebFetch:         nil,
 			Hardcover:        mocks.NewMockEmptyHardcoverClient(),

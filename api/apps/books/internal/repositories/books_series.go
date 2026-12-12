@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -113,4 +114,87 @@ func (repo *BooksRepository) SetBookTitle(
 		`UPDATE books.books SET title = $2, updated_at = now() WHERE id = $1`,
 		bookID, title)
 	return postgres.PgxErrorToHTTPError(err)
+}
+
+// ListBooksForWikidataSeries returns up to limit books never looked up on
+// Wikidata, or last looked up before staleBefore, oldest check first. Books
+// keep their ISBN-13 and title and author for the title fallback.
+func (repo *BooksRepository) ListBooksForWikidataSeries(
+	ctx context.Context,
+	staleBefore time.Time,
+	limit int,
+) ([]models.Book, error) {
+	rows, err := repo.db.Query(ctx, `
+		SELECT id, title, authors, isbn13
+		FROM books.books
+		WHERE wikidata_checked_at IS NULL OR wikidata_checked_at < $1
+		ORDER BY wikidata_checked_at NULLS FIRST, created_at
+		LIMIT $2
+	`, staleBefore, limit)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	defer rows.Close()
+
+	var books []models.Book
+	for rows.Next() {
+		var book models.Book
+		if err = rows.Scan(&book.ID, &book.Title, &book.Authors, &book.ISBN13); err != nil {
+			return nil, postgres.PgxErrorToHTTPError(err)
+		}
+		books = append(books, book)
+	}
+	return books, postgres.PgxErrorToHTTPError(rows.Err())
+}
+
+// SetWikidataSeries stores the series Wikidata gave the book (nil for none)
+// and marks it checked.
+func (repo *BooksRepository) SetWikidataSeries(
+	ctx context.Context,
+	bookID uuid.UUID,
+	series *models.BookSeries,
+) error {
+	name, position, _ := seriesColumns(series)
+	_, err := repo.db.Exec(ctx, `
+		UPDATE books.books
+		SET wikidata_series_name = $2,
+		    wikidata_series_position = $3,
+		    wikidata_checked_at = now()
+		WHERE id = $1
+	`, bookID, name, position)
+	return postgres.PgxErrorToHTTPError(err)
+}
+
+// ListSeriesSources returns the user's books that have a series in either
+// source, with both sources' series, by title.
+func (repo *BooksRepository) ListSeriesSources(
+	ctx context.Context,
+	userID string,
+) ([]models.SeriesSources, error) {
+	rows, err := repo.db.Query(ctx, `
+		SELECT b.id, b.title, b.authors, b.isbn13, b.series_name, b.series_position,
+		       b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at
+		FROM books.user_books ub
+		JOIN books.books b ON b.id = ub.book_id
+		WHERE ub.user_id = $1
+		ORDER BY b.title
+	`, userID)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	defer rows.Close()
+
+	var out []models.SeriesSources
+	for rows.Next() {
+		var s models.SeriesSources
+		if err = rows.Scan(
+			&s.BookID, &s.Title, &s.Authors, &s.ISBN13,
+			&s.HardcoverName, &s.HardcoverPosition,
+			&s.WikidataName, &s.WikidataPosition, &s.WikidataCheckedAt,
+		); err != nil {
+			return nil, postgres.PgxErrorToHTTPError(err)
+		}
+		out = append(out, s)
+	}
+	return out, postgres.PgxErrorToHTTPError(rows.Err())
 }

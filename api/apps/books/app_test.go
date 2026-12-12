@@ -59,6 +59,7 @@ func TestMain(m *testing.M) {
 	fakeStore = objectstore.NewFake()
 	mockWebFetch = sharedmocks.NewMockWebFetchClient()
 	clients := books.Clients{
+		Wikidata:         nil,
 		UniCat:           nil,
 		Hardcover:        mocks.NewMockHardcoverClient(),
 		ObjectStore:      fakeStore,
@@ -134,6 +135,7 @@ func getRoutesWithKoboUpstream(t *testing.T, upstreamURL string) http.Handler {
 func newAppWithKoboUpstream(t *testing.T, upstreamURL string) *books.Books {
 	t.Helper()
 	clients := books.Clients{
+		Wikidata:         nil,
 		UniCat:           nil,
 		Hardcover:        mocks.NewMockHardcoverClient(),
 		ObjectStore:      objectstore.NewFake(),
