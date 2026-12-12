@@ -6,7 +6,7 @@ require (
 	authelia.com/provider/jose v0.2.1
 	authelia.com/provider/oauth2 v0.4.6
 	codeberg.org/readeck/go-readability/v2 v2.1.3
-	connectrpc.com/connect/v2 v2.0.2
+	connectrpc.com/connect/v2 v2.1.0
 	github.com/aws/aws-sdk-go-v2 v1.49.1
 	github.com/aws/aws-sdk-go-v2/credentials v1.21.9
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.117.2
