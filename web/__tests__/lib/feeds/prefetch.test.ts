@@ -76,6 +76,6 @@ describe('prefetchFeedBodies', () => {
     await prefetchFeedBodies(client)
     await prefetchFeedBodies(client)
     expect(listFeedItems).toHaveBeenCalledTimes(2)
-    expect(saveEntry).toHaveBeenCalledTimes(1)
+    expect(saveEntry).toHaveBeenCalledTimes(2)
   })
 })

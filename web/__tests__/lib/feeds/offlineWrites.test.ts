@@ -235,6 +235,7 @@ describe('feed offline writes', () => {
   it('refetches feeds, skipping the refetch after a sent item update', () => {
     expect(feedWrites).toEqual([
       updateItemWrite,
+      recordItemSignalWrite,
       restoreFeedItemWrite,
       deleteFeedWrite,
       deleteFilterRuleWrite,
@@ -242,8 +243,10 @@ describe('feed offline writes', () => {
       dismissDropSuggestionWrite
     ])
     for (const write of feedWrites) {
-      expect(write.revalidate).toBe('/feeds')
-      expect(write.revalidateOnSuccess).toBe(write !== updateItemWrite)
+      expect(write.revalidate).toBe(write === recordItemSignalWrite ? '/feeds/curated' : '/feeds')
+      expect(write.revalidateOnSuccess).toBe(
+        write !== updateItemWrite && write !== recordItemSignalWrite
+      )
     }
   })
 
