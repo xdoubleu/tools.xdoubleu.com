@@ -201,3 +201,15 @@ func TestTheGitHubClientReportsAStatusRefusal(t *testing.T) {
 	})
 	require.ErrorContains(t, err, "status 403")
 }
+
+func TestLocalCINixEvalErrorIsNotJudgedAsACodeFailure(t *testing.T) {
+	p := localCIJob(t,
+		"error: path '/nix/store/x-source/pkgs/wayland/package.nix' does not exist\n", 1, nil)
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	require.Len(t, p.gh.commitStatuses, 2)
+	assert.Equal(t, "make ci did not run: nix eval failed",
+		p.gh.commitStatuses[1].Description)
+	assert.True(t, p.api.done()[0].succeeded)
+}

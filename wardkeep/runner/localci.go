@@ -77,6 +77,18 @@ func localCIDescription(ok bool, output string) string {
 	return desc
 }
 
+// nixEvalFailure matches `nix develop` failing to evaluate the flake, which says
+// nothing about the change under test.
+var nixEvalFailure = regexp.MustCompile(
+	`(?m)^error: (path '/nix/store/[^']*' does not exist|.*while evaluating)`)
+
+// runMakeCI runs `make ci` in the job VM, writing its output to out.
+func (l *jobLoop) runMakeCI(out *bytes.Buffer) (int, error) {
+	ctx, cancel := context.WithTimeout(l.ctx, localCILimit)
+	defer cancel()
+	return l.session.Exec(ctx, []string{bashCmd, "-c", localCICmd}, "", out)
+}
+
 // ciReport is the part of scripts/ci.sh's JSON report the runner reads.
 type ciReport struct {
 	Checks []struct {
@@ -159,10 +171,21 @@ func (l *jobLoop) localCI(res result) {
 	}
 	post(StatusPending, localCIPending)
 
-	ctx, cancel := context.WithTimeout(l.ctx, localCILimit)
 	var out bytes.Buffer
-	code, err := l.session.Exec(ctx, []string{bashCmd, "-c", localCICmd}, "", &out)
-	cancel()
+	code, err := l.runMakeCI(&out)
+	if err == nil && code != 0 && nixEvalFailure.MatchString(out.String()) {
+		// A nix evaluation error is infrastructure (a partial store path), not the
+		// change: retry once on a clean buffer before judging.
+		l.r.Log.Warn("local CI hit a nix eval error, retrying", "job", l.job.ID)
+		out.Reset()
+		code, err = l.runMakeCI(&out)
+		if err == nil && code != 0 && nixEvalFailure.MatchString(out.String()) {
+			l.events.note("make ci could not evaluate the nix dev shell:\n" +
+				gateExcerpt(redact(out.String(), l.events.redactions), localCITail))
+			post(StatusFailure, "make ci did not run: nix eval failed")
+			return
+		}
+	}
 	if err != nil || l.ended() != "" {
 		l.r.Log.Warn("local CI did not run", "job", l.job.ID, "error", err)
 		// Resolve the pending status: a hosted run cannot, ci-pass waits on this.
