@@ -7,7 +7,7 @@ FROM grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f119
 # They hold the GitHub PAT and Sentry token, so they're pinned and installed at
 # build time; Grafana never fetches them at startup.
 # renovate: datasource=custom.grafana-plugin depName=grafana-github-datasource
-ARG GRAFANA_GITHUB_DATASOURCE_VERSION=2.11.1
+ARG GRAFANA_GITHUB_DATASOURCE_VERSION=2.12.0
 # renovate: datasource=custom.grafana-plugin depName=grafana-sentry-datasource
 ARG GRAFANA_SENTRY_DATASOURCE_VERSION=2.2.12
 RUN grafana cli --pluginsDir "$GF_PATHS_PLUGINS" plugins install grafana-github-datasource "$GRAFANA_GITHUB_DATASOURCE_VERSION" \
