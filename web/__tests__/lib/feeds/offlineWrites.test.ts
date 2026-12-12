@@ -287,5 +287,20 @@ describe('feed offline writes', () => {
       )
       expect(ids(opened)).toEqual(['c1', 'c2'])
     })
+
+    it('drops entries without an item and leaves other keys alone', () => {
+      const data = create(ListCuratedFeedResponseSchema, {
+        items: [{ item: { id: 'c1' } }, {}]
+      })
+      const out = run(updateItemWrite, { itemId: 'c1', read: true }, swrKeys.feedCurated, data, NOW)
+      expect(ids(out)).toEqual(['c1'])
+      const other = run(
+        recordItemSignalWrite,
+        { itemId: 'c1', kind: ItemSignalKind.DISMISSED },
+        '/other',
+        curated()
+      )
+      expect(ids(other)).toEqual(['c1', 'c2'])
+    })
   })
 })

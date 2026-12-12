@@ -78,4 +78,12 @@ describe('prefetchFeedBodies', () => {
     expect(listFeedItems).toHaveBeenCalledTimes(2)
     expect(saveEntry).toHaveBeenCalledTimes(2)
   })
+
+  it('skips curated entries without an item', async () => {
+    listCuratedFeed.mockResolvedValue({
+      items: [{}, { item: { id: 'curated', hasContent: true } }]
+    })
+    await (await load()).prefetchFeedBodies(client)
+    expect(getFeedItem).toHaveBeenCalledWith({ itemId: 'curated' })
+  })
 })
