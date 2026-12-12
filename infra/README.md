@@ -566,5 +566,7 @@ pentest-email|pentest-password|pentest-totp` (value on stdin). The runner puts t
 environment of the `prod-pentest` job only (`PENTEST_EMAIL`, `PENTEST_PASSWORD`,
 `PENTEST_TOTP_SECRET`), and the job's VM reaches production, `vuln.go.dev` and npm's
 advisories through three fixed proxy routes (adr-0077), so a routine run does all seven
-checks; one missing a secret or route reports which. Rotate the account if it is ever
+checks; one missing a secret or route reports which. If it reports both missing, the
+runner is older than the audit routes or the routine isn't named exactly `prod-pentest`;
+update the runner and check the name on the board. Rotate the account if it is ever
 used outside the routine.
