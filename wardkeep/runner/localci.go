@@ -95,7 +95,7 @@ func failedChecks(report string, limit int) string {
 	}
 	var names, bodies []string
 	for _, c := range r.Checks {
-		if c.Status == "fail" {
+		if c.Status == statusFail {
 			names = append(names, c.Name)
 			bodies = append(bodies, "--- "+c.Name+" ---\n"+strings.TrimSpace(c.Tail))
 		}
@@ -171,8 +171,21 @@ func (l *jobLoop) localCI(res result) {
 	}
 	output := redact(out.String(), l.events.redactions)
 	passed := code == 0
+	excerpt := ""
+	if !passed {
+		var rep bytes.Buffer
+		rctx, rcancel := context.WithTimeout(l.ctx, publishTimeout)
+		_, rerr := l.session.Exec(rctx, []string{bashCmd, "-c", localCIReportCmd}, "", &rep)
+		rcancel()
+		if rerr == nil {
+			excerpt = failedChecks(redact(rep.String(), l.events.redactions), localCITail)
+		}
+	}
+	if excerpt == "" {
+		excerpt = gateExcerpt(output, localCITail)
+	}
 	l.events.note("make ci " + map[bool]string{true: "passed", false: "failed"}[passed] +
-		":\n" + gateExcerpt(output, localCITail))
+		":\n" + excerpt)
 	post(map[bool]string{true: StatusSuccess, false: StatusFailure}[passed],
 		localCIDescription(passed, output))
 }
