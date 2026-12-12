@@ -594,7 +594,7 @@ func NewApplication(
 	var homeSources home.Sources
 	app.platform, app.apps, app.booksApp, feedsApp, homeSources = NewApps(
 		ctx, app.auth, logger, config, spanDB, notificationsSvc, appUsersRepo,
-		familyRepo, authSealer,
+		familyRepo, authSealer, sentryClient,
 	)
 	app.feedsApp = feedsApp
 	app.homeSources = homeSources

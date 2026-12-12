@@ -4,6 +4,7 @@ import { swrKeys } from '@/lib/swrKeys'
 import { createServiceClient } from '@/lib/client'
 import { AgentAccountService } from '@/lib/gen/factory/v1/agent_accounts_pb'
 import { ChatService, RepoService, TaskService } from '@/lib/gen/factory/v1/factory_pb'
+import { MonitoringService } from '@/lib/gen/factory/v1/monitoring_pb'
 import { RunnerAdminService } from '@/lib/gen/factory/v1/runners_pb'
 import type {
   GetTaskResponse,
@@ -18,6 +19,7 @@ import type {
   WaitParams
 } from '@/lib/gen/factory/v1/factory_pb'
 import type { ListAgentAccountsResponse } from '@/lib/gen/factory/v1/agent_accounts_pb'
+import type { GetMonitoringResponse } from '@/lib/gen/factory/v1/monitoring_pb'
 import type { ListRunnersResponse } from '@/lib/gen/factory/v1/runners_pb'
 import { JOB_POLL_MS, jobActive } from '@/lib/factory/board'
 import { LOG_POLL_MS } from '@/lib/factory/joblog'
@@ -302,4 +304,12 @@ export function useFactoryActions() {
       await refresh()
     }
   }
+}
+
+/** The open issues of the factory, Sentry and GitHub, read on each visit. */
+export function useFactoryMonitoring() {
+  const client = createServiceClient(MonitoringService)
+  return useSWR<GetMonitoringResponse, Error>(swrKeys.factoryMonitoring, () =>
+    client.getMonitoring({})
+  )
 }
