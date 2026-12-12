@@ -27,3 +27,11 @@ VERSION ?= dev
 
 build:
 	go build -ldflags "-X main.Version=$(VERSION)" -o bin/wardcase ./cmd/wardcase
+
+# CI also runs macOS: type-check and compile every package and its tests for
+# darwin (no cgo), so build-tag and API breaks surface without a Mac.
+check/darwin:
+	GOOS=darwin CGO_ENABLED=0 go vet ./...
+	@for p in $$(GOOS=darwin CGO_ENABLED=0 go list ./...); do \
+		GOOS=darwin CGO_ENABLED=0 go test -c -o /dev/null $$p || exit 1; \
+	done
