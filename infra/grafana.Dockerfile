@@ -1,7 +1,7 @@
 # Wrapper around grafana/grafana: adds the `service` label Kamal's
 # `validate_image` requires and bakes in provisioning and dashboards
 # (infra/grafana/dashboards/ is the source of truth).
-FROM grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
+FROM grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
 
 # GitHub and Sentry datasources, wired up in provisioning/datasources/issue-signals.yml.
 # They hold the GitHub PAT and Sentry token, so they're pinned and installed at
