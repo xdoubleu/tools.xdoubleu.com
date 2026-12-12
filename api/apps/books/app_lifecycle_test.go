@@ -33,6 +33,7 @@ func TestStart_RegistersJobs(t *testing.T) {
 		testCfg,
 		testDB,
 		books.Clients{
+			Wikidata:         nil,
 			UniCat:           nil,
 			WebFetch:         nil,
 			Hardcover:        nil,
@@ -56,6 +57,7 @@ func TestStartWorkers_RegistersHeavyJobs(t *testing.T) {
 		testCfg,
 		testDB,
 		books.Clients{
+			Wikidata:         nil,
 			UniCat:           nil,
 			WebFetch:         nil,
 			Hardcover:        nil,

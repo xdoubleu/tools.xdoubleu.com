@@ -397,6 +397,7 @@ POST /trains.v1.TrainService/SearchStations: 401, 403
 POST /trains.v1.TrainService/UpdateSavedCommute: 401, 403
 PUT /books/kobo/{token}/v1/library/{revisionId}/state: 403, 403
 # /apps/mcp tools
+books_compare_series_sources
 books_find_duplicates
 books_get_book_file
 books_get_book_sources

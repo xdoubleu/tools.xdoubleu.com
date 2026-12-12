@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	bookmodels "tools.xdoubleu.com/apps/books/internal/models"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/models"
 )
@@ -128,13 +129,17 @@ func TestMCPLibraryTools_ReadOwnData(t *testing.T) {
 	session := newBooksMCPSession(t, models.RoleUser)
 
 	calls := map[string]map[string]any{
-		"books_get_library":           {},
-		"books_get_books_progress":    {"date_start": "2024-01-01", "date_end": "2024-02-01"},
-		"books_search_library":        {"query": "anything"},
-		"books_search_external":       {"query": ""},
-		"books_get_reading_state":     {"book_id": uuid.NewString()},
-		"books_list_kobo_devices":     {},
-		"books_list_kobo_store_books": {},
+		"books_get_library": {},
+		"books_get_books_progress": {
+			"date_start": "2024-01-01",
+			"date_end":   "2024-02-01",
+		},
+		"books_search_library":         {"query": "anything"},
+		"books_search_external":        {"query": ""},
+		"books_get_reading_state":      {"book_id": uuid.NewString()},
+		"books_list_kobo_devices":      {},
+		"books_list_kobo_store_books":  {},
+		"books_compare_series_sources": {},
 	}
 	for name, args := range calls {
 		res := callBooksTool(t, session, name, args)
@@ -192,18 +197,19 @@ func TestMCPLibraryTools_RequireUser(t *testing.T) {
 	id := uuid.NewString()
 
 	calls := map[string]map[string]any{
-		"books_get_library":           {},
-		"books_get_books_progress":    {},
-		"books_search_library":        {"query": "x"},
-		"books_search_external":       {"query": "x"},
-		"books_get_external_book":     {"provider": "unicat", "provider_id": "1"},
-		"books_get_series":            {"name": "x"},
-		"books_get_reading_state":     {"book_id": id},
-		"books_get_book_file":         {"book_id": id},
-		"books_get_kepub_status":      {"book_id": id},
-		"books_list_kobo_devices":     {},
-		"books_list_kobo_store_books": {},
-		"books_get_kobo_device_logs":  {"id": id},
+		"books_get_library":            {},
+		"books_get_books_progress":     {},
+		"books_search_library":         {"query": "x"},
+		"books_search_external":        {"query": "x"},
+		"books_get_external_book":      {"provider": "unicat", "provider_id": "1"},
+		"books_get_series":             {"name": "x"},
+		"books_get_reading_state":      {"book_id": id},
+		"books_get_book_file":          {"book_id": id},
+		"books_get_kepub_status":       {"book_id": id},
+		"books_list_kobo_devices":      {},
+		"books_list_kobo_store_books":  {},
+		"books_compare_series_sources": {},
+		"books_get_kobo_device_logs":   {"id": id},
 	}
 	for name, args := range calls {
 		res := callBooksTool(t, session, name, args)
@@ -261,4 +267,21 @@ func TestMCPTools_ServiceErrorsSurface(t *testing.T) {
 		res := callBooksTool(t, session, name, args)
 		assert.True(t, res.IsError, name)
 	}
+}
+
+func TestMCPCompareSeriesSources_Buckets(t *testing.T) {
+	session := newBooksMCPSession(t, models.RoleUser)
+	title := "Compare Sources Book " + uuid.NewString()[:8]
+	ub := addBookInSeries(t, title, "Compare Series", f64(1))
+	require.NoError(t, testApp.TestSeeds().Repositories.Books.SetWikidataSeries(
+		context.Background(), ub.BookID,
+		&bookmodels.BookSeries{
+			Name: "The Compare Series series", Position: f64(1), Total: nil,
+		}))
+
+	res := callBooksTool(t, session, "books_compare_series_sources", map[string]any{})
+
+	require.False(t, res.IsError, toolText(res))
+	assert.Contains(t, toolText(res), title)
+	assert.Contains(t, toolText(res), "Compare Series #1")
 }
