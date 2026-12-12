@@ -3,7 +3,7 @@
 **Separate Go module** (`tools.xdoubleu.com/wardkeep`) the api imports through a `replace`; it never imports the api or its `kit` ([adr-0078](../docs/adr-0078-wardkeep-factory-core.md)). depguard `factory-core` allows only `wardkeep/` and wardcase.
 
 ```text
-models/    tasks, columns (Waiting included), jobs, runners, repos, signals
+models/    tasks, columns, waits (an overlay on any column), jobs, runners, repos, signals
 services/  board rules (TaskService.Move and its Ready guard), jobs, chats, routines; ports.go declares the Store interfaces
 boardmcp/  the factory_ MCP tools behind `Auth` and `Presenter` ports: the api serves them to agent accounts, the local app to a job's own account
 ui/        embeds the board SPA built from web/ (`make ui`) → [adr-0079](../docs/adr-0079-one-board-spa-for-hosted-and-local.md)

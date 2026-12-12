@@ -43,6 +43,7 @@ func New(
 		ciAgreements: stores.CI,
 		imageDigest:  nil,
 		threads:      nil,
+		setup:        nil,
 		offlineMu:    sync.Mutex{}, alertedOffline: uuid.Nil, alertedStalled: uuid.Nil,
 	}
 	return &Services{

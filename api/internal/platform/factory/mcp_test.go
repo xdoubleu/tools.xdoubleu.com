@@ -643,7 +643,7 @@ func TestMoveTaskDescriptionAllowsReady(t *testing.T) {
 		assert.Contains(t, tool.Description, "ready")
 		schema, mErr := json.Marshal(tool.InputSchema)
 		require.NoError(t, mErr)
-		assert.Contains(t, string(schema), "backlog, waiting, ready, in_progress")
+		assert.Contains(t, string(schema), "backlog, ready, in_progress")
 		return
 	}
 	t.Fatal("factory_move_task not listed")

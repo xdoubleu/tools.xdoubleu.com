@@ -2,7 +2,7 @@ package boardmcp
 
 //nolint:lll // struct tags can't wrap
 type listTasksArgs struct {
-	Status string `json:"status,omitempty"  jsonschema:"only tasks in this column: backlog, waiting, ready, in_progress, in_review, needs_you, testing or done"`
+	Status string `json:"status,omitempty"  jsonschema:"only tasks in this column: backlog, ready, in_progress, in_review, needs_you, testing or done"`
 	RepoID string `json:"repo_id,omitempty" jsonschema:"only tasks of this repo id or owner/name"`
 	Label  string `json:"label,omitempty"   jsonschema:"only tasks with this label, ignoring case"`
 	Query  string `json:"query,omitempty"   jsonschema:"only tasks whose title or body contains this text, ignoring case"`
@@ -45,10 +45,10 @@ type commentArgs struct {
 //nolint:lll // struct tags can't wrap
 type moveArgs struct {
 	ID     string `json:"id"     jsonschema:"task id, such as T-142"`
-	Status string `json:"status" jsonschema:"target column: backlog, waiting, ready, in_progress, in_review, needs_you, testing or done"`
-	// The wait of a move into waiting.
-	WaitKind     string   `json:"wait_kind,omitempty"      jsonschema:"required for waiting: tasks, deploy or owner (owner is for a person only)"`
-	WaitText     string   `json:"wait_text,omitempty"      jsonschema:"required for waiting: the reason"`
+	Status string `json:"status" jsonschema:"target column: backlog, ready, in_progress, in_review, needs_you, testing or done; waiting puts a wait on the task in its column"`
+	// The wait of a move to waiting.
+	WaitKind     string   `json:"wait_kind,omitempty"      jsonschema:"required for status waiting: tasks, deploy or owner (owner is for a person only)"`
+	WaitText     string   `json:"wait_text,omitempty"      jsonschema:"required for status waiting: the reason"`
 	WaitTasks    []string `json:"wait_task_ids,omitempty"  jsonschema:"for wait_kind tasks: the task ids waited on; for deploy: the tasks whose deploy is waited on"`
 	WaitReviewAt string   `json:"wait_review_at,omitempty" jsonschema:"RFC3339 time to look at the wait again"`
 }
@@ -66,7 +66,7 @@ type updateArgs struct {
 //nolint:lll // struct tags can't wrap
 type moveManyArgs struct {
 	IDs    []string `json:"ids"    jsonschema:"task ids such as T-142, at most 200"`
-	Status string   `json:"status" jsonschema:"target column: backlog, waiting, ready, in_progress, in_review, needs_you, testing or done"`
+	Status string   `json:"status" jsonschema:"target column: backlog, ready, in_progress, in_review, needs_you, testing or done; waiting puts a wait on the task in its column"`
 }
 
 //nolint:lll // struct tags can't wrap
