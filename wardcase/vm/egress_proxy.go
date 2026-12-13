@@ -530,6 +530,20 @@ func (p *EgressProxy) modifyResponse(resp *http.Response) error {
 	return p.followRedirect(resp, got.route)
 }
 
+// followsHost reports whether host is in hosts; "*.x" matches any subdomain of x.
+func followsHost(hosts []string, host string) bool {
+	for _, h := range hosts {
+		if suffix, ok := strings.CutPrefix(h, "*"); ok {
+			if strings.HasSuffix(host, suffix) && len(host) > len(suffix) {
+				return true
+			}
+		} else if h == host {
+			return true
+		}
+	}
+	return false
+}
+
 // followRedirect replaces a redirect to one of the route's followHosts with the
 // target's own response. Any other redirect passes through to the VM.
 func (p *EgressProxy) followRedirect(resp *http.Response, rt *route) error {
@@ -541,7 +555,7 @@ func (p *EgressProxy) followRedirect(resp *http.Response, rt *route) error {
 	}
 	loc, err := resp.Location()
 	if err != nil || loc.Scheme != "https" ||
-		!slices.Contains(rt.followHosts, loc.Hostname()) {
+		!followsHost(rt.followHosts, loc.Hostname()) {
 		return nil //nolint:nilerr // an unfollowable redirect passes through
 	}
 	ctx := resp.Request.Context()

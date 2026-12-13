@@ -125,6 +125,10 @@ func (p *EgressProxy) addCredentials(creds []CredentialRoute) error {
 		}
 		rt := &p.routes[len(p.routes)-1]
 		rt.rules, rt.allow, rt.deny = true, c.Allow, c.Deny
+		// Actions logs answer with a redirect to a signed blob-store URL.
+		if c.Host == "api.github.com" {
+			rt.followHosts = []string{"*.blob.core.windows.net"}
+		}
 	}
 	return nil
 }
