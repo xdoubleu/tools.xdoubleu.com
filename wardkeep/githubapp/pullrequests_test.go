@@ -509,7 +509,7 @@ func TestOnlyAnArmedPullRequestThatCannotMergeReportsWhy(t *testing.T) {
 		"conflict":    {`"mergeable_state":"dirty",` + armed, "conflicting"},
 		"behind":      {`"mergeable_state":"behind",` + armed, "behind"},
 		"clean":       {`"mergeable_state":"clean",` + armed, ""},
-		"blocked":     {`"mergeable_state":"blocked",` + armed, ""},
+		"blocked":     {`"mergeable_state":"blocked",` + armed, ""}, // no checks
 		"not armed":   {`"mergeable_state":"dirty","auto_merge":null`, ""},
 		"unknown yet": {`"mergeable_state":"unknown",` + armed, ""},
 	}
@@ -570,6 +570,23 @@ func TestPullRequestFilesRefusesABadNumberAndAnEndlessList(t *testing.T) {
 func named(name, state, conclusion string) string {
 	return `{"name":"` + name + `","status":"` + state +
 		`","conclusion":"` + conclusion + `"}`
+}
+
+func TestAGreenCiPassHeldBackByAnotherFailingCheckIsBlocked(t *testing.T) {
+	armed := `"auto_merge":{"merge_method":"squash"}`
+	blocked := `{"state":"open","merged":false,"head":{"sha":"abc123"},` +
+		`"mergeable_state":"blocked",` + armed + `}`
+	pass := named("ci-pass", "completed", "success")
+	scan := named("CodeQL", "completed", "failure")
+
+	got := status(t, newPulls(blocked, runs(pass, scan), `[]`))
+	assert.Equal(t, githubapp.MergeBlocked, got.Mergeable)
+
+	waiting := status(t, newPulls(blocked, runs(named("ci-pass", "queued", "")), `[]`))
+	assert.Empty(t, waiting.Mergeable, "ci-pass still running is not blocked")
+
+	allGreen := status(t, newPulls(blocked, runs(pass), `[]`))
+	assert.Empty(t, allGreen.Mergeable, "no failing check, e.g. a review is missing")
 }
 
 func TestTheRequiredCheckIsReadApartFromTheRest(t *testing.T) {

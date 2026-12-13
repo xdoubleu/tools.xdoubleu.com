@@ -41,7 +41,7 @@ type PullRequestStatus struct {
 	State  string
 	CI     string
 	Review string
-	// Mergeable is "conflicting" or "behind" when auto-merge is armed and the
+	// Mergeable is "conflicting", "behind" or "blocked" when auto-merge is armed and the
 	// pull request still can't merge for that reason; empty otherwise.
 	Mergeable string
 	// MergeSHA is the commit a merged pull request produced; empty otherwise.
