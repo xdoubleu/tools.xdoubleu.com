@@ -32,6 +32,10 @@ func TestToolsRequireUser(t *testing.T) {
 			_, err := tl.mcpGetIntegrations(ctx, mcptools.NoArgs{})
 			return err
 		},
+		"series": func() error {
+			_, err := tl.mcpGetSeries(ctx, mcptools.NoArgs{})
+			return err
+		},
 		"wishlist": func() error {
 			_, err := tl.mcpGetWishlist(ctx, mcptools.NoArgs{})
 			return err

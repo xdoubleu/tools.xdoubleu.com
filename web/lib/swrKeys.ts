@@ -66,6 +66,7 @@ export const swrKeys = {
     ['/games/progress', dateStart, dateEnd] as const,
   gamesRecent: '/games/recent',
   gamesWishlist: '/games/wishlist',
+  gamesSeries: '/games/series',
   gamesIntegrations: '/games/integrations',
 
   feeds: '/feeds',

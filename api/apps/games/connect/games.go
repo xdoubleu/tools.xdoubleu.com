@@ -22,6 +22,7 @@ type Handler struct {
 	steam        *services.SteamService
 	progress     *services.ProgressService
 	library      *services.LibraryService
+	series       *services.SeriesService
 	integrations *services.IntegrationsService
 }
 
@@ -31,6 +32,7 @@ func NewHandler(s *services.Services) *Handler {
 		steam:        s.Steam,
 		progress:     s.Progress,
 		library:      s.Library,
+		series:       s.Series,
 		integrations: s.Integrations,
 	}
 }
@@ -238,4 +240,24 @@ func (h *Handler) GetWishlist(
 
 	games := protomap.Wishlist(items)
 	return &gamesv1.GetWishlistResponse{Games: games}, nil
+}
+
+// GetSeries lists the user's owned games grouped by Wikidata series.
+func (h *Handler) GetSeries(
+	ctx context.Context,
+	_ *gamesv1.GetSeriesRequest,
+) (*gamesv1.GetSeriesResponse, error) {
+	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	if user == nil {
+		return nil, connect.NewError(
+			connect.CodeUnauthenticated,
+			"unauthorized",
+		)
+	}
+
+	series, err := h.series.GetSeries(ctx, user.ID)
+	if err != nil {
+		return nil, connecttools.MapError(err)
+	}
+	return &gamesv1.GetSeriesResponse{Series: protomap.Series(series)}, nil
 }
