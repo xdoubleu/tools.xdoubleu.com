@@ -88,7 +88,20 @@
           goTools = goToolsFor pkgs;
         in
         [
-          pkgs.go
+          # Go 1.27.5 fixes GO-2026-7052/7051/7049/7038/7037/6859; applies only
+          # while nixpkgs' go is older.
+          (
+            if pkgs.lib.versionAtLeast pkgs.go.version "1.27.5" then
+              pkgs.go
+            else
+              pkgs.go.overrideAttrs {
+                version = "1.27.5";
+                src = pkgs.fetchurl {
+                  url = "https://go.dev/dl/go1.27.5.src.tar.gz";
+                  hash = "sha256-cri6xmlmaxpycG8HA7q/iTbzFhg6/UzcR5rbKlmzR3k=";
+                };
+              }
+          )
           pkgs.nodejs_26
           pkgs.python3
           pkgs.sqlfluff
