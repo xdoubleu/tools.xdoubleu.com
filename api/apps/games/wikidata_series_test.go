@@ -14,6 +14,11 @@ func TestWikidataRepository(t *testing.T) {
 	ctx := t.Context()
 	repo := repositories.New(testDB).Wikidata
 
+	_, err := testDB.Exec(
+		ctx, `DELETE FROM games.wikidata_series WHERE steam_app_id = 987001`,
+	)
+	require.NoError(t, err)
+
 	require.NoError(t, repo.Upsert(ctx, nil, time.Now()))
 
 	_, ok, err := repo.Get(ctx, 987001)
