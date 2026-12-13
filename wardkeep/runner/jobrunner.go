@@ -1232,7 +1232,10 @@ func (r *JobRunner) publishable(
 		return res
 	}
 	res.head = reviewed.Head(ctx)
-	if err = ChecksFailure(text); err != nil {
+	if err = ChecksFailure(text); err == nil {
+		err = RecordedChecksFailure(cloneDir)
+	}
+	if err != nil {
 		why := strings.TrimPrefix(err.Error(), ErrChecks.Error()+": ")
 		res.outcome = "Not published: " + why + "\n\n" + text
 		res.failure, res.retry, res.cause = why, true, causeGate

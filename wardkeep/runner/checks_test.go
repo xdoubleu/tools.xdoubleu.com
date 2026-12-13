@@ -1,6 +1,8 @@
 package runner_test
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -31,6 +33,35 @@ func TestChecksFailure(t *testing.T) {
 			t.Errorf("%q: unexpected %v", in, err)
 		case want != "" && (err == nil || !strings.Contains(err.Error(), want)):
 			t.Errorf("%q: got %v, want %q", in, err, want)
+		}
+	}
+}
+
+func TestRecordedChecksFailure(t *testing.T) {
+	cases := map[string]string{
+		"":                                 "",
+		"Checks: lint=pass, test=pass\n":   "",
+		"Checks: lint=fail, test=pass\n":   "lint fail",
+		"Checks: merge=fail (conflicts)\n": "merge fail",
+		"garbage":                          "",
+	}
+	for rec, want := range cases {
+		dir := t.TempDir()
+		if err := os.MkdirAll(filepath.Join(dir, ".git"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if rec != "" {
+			p := filepath.Join(dir, ".git", "factory-finish-result")
+			if err := os.WriteFile(p, []byte(rec), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		err := runner.RecordedChecksFailure(dir)
+		switch {
+		case want == "" && err != nil:
+			t.Errorf("%q: unexpected %v", rec, err)
+		case want != "" && (err == nil || !strings.Contains(err.Error(), want)):
+			t.Errorf("%q: got %v, want %q", rec, err, want)
 		}
 	}
 }
