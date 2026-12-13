@@ -299,6 +299,7 @@ linters:
         - ^gopkg.in/yaml.v3.Node$
         - ^tools\.xdoubleu\.com/gen/.+$
         - ^tools\.xdoubleu\.com/wardkeep/gen/.+$
+        - ^tools\.xdoubleu\.com/wardcase/internal/openshell/gen/.+$
         - ^tools\.xdoubleu\.com/internal/kit/httpclient\.Config$
         - ^crypto/tls.Config$
         - ^crypto/x509.Certificate$

@@ -1,5 +1,7 @@
 package vm
 
+import pb "tools.xdoubleu.com/wardcase/internal/openshell/gen/openshellv1"
+
 // FreeSubnets lists the job subnets free of the given `netstat` routes.
 func FreeSubnets(routes string, n int) []string {
 	var out []string
@@ -16,4 +18,12 @@ func NPMInstallScriptForTest() string { return npmInstallScript }
 // Nix root and seed moved to directories the test owns.
 func NixScriptForTest(s *ContainerSandbox, root, seed, proxyURL string) string {
 	return s.nixScriptAt(root, seed, proxyURL)
+}
+
+// OpenShellSpecForTest is the gateway request the sandbox builds for spec.
+func OpenShellSpecForTest(
+	s *OpenShellSandbox,
+	spec SandboxSpec,
+) (*pb.SandboxSpec, error) {
+	return s.sandboxSpec(spec)
 }
