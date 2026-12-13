@@ -35,8 +35,7 @@ Agents reach Sentry and GitHub through tools-apps MCP wrappers over server-held 
   `get_workflow_run_logs`, `get_security_alerts` and `dismiss_security_alert`
   left `/apps/mcp`. Kept: `get_project_issues_by_status` (a personal board's
   custom fields, which the GitHub MCP cannot resolve), `get_slow_transactions`
-  (live Sentry plus our stored trends), `get_grafana_alerts` (Grafana has no
-  sign-in route) and `prom_query`.
+  (live Sentry plus our stored trends), `get_alerts` (Prometheus rule state) and `prom_query`.
 - A `gh` session carries the owner's full scopes; the route rules are the only narrowing.
 - An expired or revoked session fails that route until the owner signs in again; the job's outcome names it.
 - Grafana has no vendor sign-in. Its API wants a service-account token, so it stays an exception until a sign-in route is found.
