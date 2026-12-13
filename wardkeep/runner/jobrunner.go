@@ -1339,6 +1339,7 @@ func (r *JobRunner) publish(
 		Owner: job.RepoOwner, Repo: job.RepoName, Head: job.Branch,
 		Base: job.DefaultBranch, Title: title, Body: body,
 		NoAutoMerge: job.RequireReview || review || draft, Draft: draft,
+		Reviewer: reviewerFor(job, draft),
 	})
 	if err != nil {
 		r.Log.Warn("pull request failed", "job", job.ID, "error", scrub(err.Error(), token))
@@ -1565,4 +1566,13 @@ func (t *sessionTap) Session() string {
 // boardURL is the root a job's board token and MCP endpoint are served from.
 func (r *JobRunner) boardURL() string {
 	return cmp.Or(r.BoardURL, r.ServerURL)
+}
+
+// reviewerFor is the repo owner when its policy requires a review, else nobody:
+// a draft is not ready to review yet.
+func reviewerFor(job *ClaimedJob, draft bool) string {
+	if !job.RequireReview || draft {
+		return ""
+	}
+	return job.RepoOwner
 }

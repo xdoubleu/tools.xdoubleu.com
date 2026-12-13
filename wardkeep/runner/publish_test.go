@@ -456,7 +456,7 @@ func TestTheGitHubClientOpensAPullRequest(t *testing.T) {
 
 	url, err := c.OpenPullRequest(t.Context(), pushToken, runner.PullRequest{
 		Owner: "xdoubleu", Repo: "tools.xdoubleu.com", Head: "agent/x", Base: "main",
-		Title: "T", Body: "B", NoAutoMerge: false, Draft: false,
+		Title: "T", Body: "B", NoAutoMerge: false, Draft: false, Reviewer: "",
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "https://github.com/o/r/pull/9", url)
@@ -488,7 +488,7 @@ func TestTheGitHubClientReusesTheOpenPullRequestOfABranch(t *testing.T) {
 
 	url, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
 		Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
-		NoAutoMerge: false, Draft: false,
+		NoAutoMerge: false, Draft: false, Reviewer: "",
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "https://github.com/o/r/pull/3", url)
@@ -534,7 +534,7 @@ func TestTheGitHubClientArmsSquashAutoMergeOnTheNewPullRequest(t *testing.T) {
 
 	url, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
 		Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
-		NoAutoMerge: false, Draft: false,
+		NoAutoMerge: false, Draft: false, Reviewer: "",
 	})
 
 	require.NoError(t, err)
@@ -550,7 +550,7 @@ func TestTheGitHubClientLeavesAutoMergeOffWhenAReviewIsRequired(t *testing.T) {
 
 		url, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
 			Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
-			NoAutoMerge: true, Draft: false,
+			NoAutoMerge: true, Draft: false, Reviewer: "",
 		})
 
 		require.NoError(t, err)
@@ -570,12 +570,83 @@ func TestARepoRequiringReviewGetsItsPullRequestWithoutAutoMerge(t *testing.T) {
 	assert.True(t, p.gh.opened[0].NoAutoMerge)
 }
 
+// reviewServer answers pull request creation (or "already exists" plus a listing)
+// and records the body sent to the requested_reviewers endpoint.
+func reviewServer(t *testing.T, exists bool) (*runner.GitHubClient, *string) {
+	t.Helper()
+	var requested string
+	srv := httptest.NewServer(
+		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch {
+			case strings.HasSuffix(r.URL.Path, "/requested_reviewers"):
+				raw, _ := io.ReadAll(r.Body)
+				requested = r.URL.Path + " " + string(raw)
+				w.WriteHeader(http.StatusCreated)
+				_, _ = io.WriteString(w, `{}`)
+			case r.URL.Path == "/graphql":
+				_, _ = io.WriteString(w, `{"data":{}}`)
+			case r.Method == http.MethodPost && exists:
+				w.WriteHeader(http.StatusUnprocessableEntity)
+				_, _ = io.WriteString(w, `{"errors":[{"message":"A pull request already exists"}]}`)
+			case r.Method == http.MethodPost:
+				w.WriteHeader(http.StatusCreated)
+				_, _ = io.WriteString(w,
+					`{"html_url":"https://github.com/o/r/pull/9","node_id":"PR_9","number":9}`)
+			default:
+				_, _ = io.WriteString(w,
+					`[{"html_url":"https://github.com/o/r/pull/3","node_id":"PR_3","number":3}]`)
+			}
+		}),
+	)
+	t.Cleanup(srv.Close)
+	return &runner.GitHubClient{BaseURL: srv.URL, HTTP: srv.Client()}, &requested
+}
+
+func TestTheGitHubClientRequestsTheOwnersReview(t *testing.T) {
+	for exists, number := range map[bool]string{false: "9", true: "3"} {
+		c, requested := reviewServer(t, exists)
+
+		_, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
+			Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
+			NoAutoMerge: true, Draft: false, Reviewer: "o",
+		})
+
+		require.NoError(t, err)
+		assert.Equal(t,
+			"/repos/o/r/pulls/"+number+`/requested_reviewers {"reviewers":["o"]}`,
+			*requested)
+	}
+}
+
+func TestTheGitHubClientRequestsNoReviewWithoutAReviewer(t *testing.T) {
+	c, requested := reviewServer(t, false)
+
+	_, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
+		Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
+		NoAutoMerge: false, Draft: false, Reviewer: "",
+	})
+
+	require.NoError(t, err)
+	assert.Empty(t, *requested)
+}
+
+func TestARepoWithAutoMergeAsksNobodyToReview(t *testing.T) {
+	p := newPublishing(t, writes("Fix the login redirect"+allPass, 0))
+
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	require.Len(t, p.gh.opened, 1)
+	assert.False(t, p.gh.opened[0].NoAutoMerge)
+	assert.Empty(t, p.gh.opened[0].Reviewer)
+}
+
 func TestTheGitHubClientArmsAutoMergeOnTheExistingPullRequestToo(t *testing.T) {
 	c, mutation := graphQLServer(t, true, `{"data":{}}`)
 
 	url, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
 		Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
-		NoAutoMerge: false, Draft: false,
+		NoAutoMerge: false, Draft: false, Reviewer: "",
 	})
 
 	require.NoError(t, err)
@@ -592,7 +663,7 @@ func TestARefusedAutoMergeStillReturnsThePullRequest(t *testing.T) {
 
 		url, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
 			Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
-			NoAutoMerge: false, Draft: false,
+			NoAutoMerge: false, Draft: false, Reviewer: "",
 		})
 
 		require.NoError(t, err, name)
@@ -614,7 +685,7 @@ func TestTheGitHubClientFailsWithoutLeakingGitHubsText(t *testing.T) {
 	}
 	pr := runner.PullRequest{
 		Owner: "o", Repo: "r", Head: "h", Base: "b", Title: "", Body: "",
-		NoAutoMerge: false, Draft: false,
+		NoAutoMerge: false, Draft: false, Reviewer: "",
 	}
 
 	_, err := answer(http.StatusForbidden, `{"message":"secret detail"}`).
