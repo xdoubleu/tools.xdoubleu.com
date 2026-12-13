@@ -146,9 +146,10 @@ func (s *WikidataSeriesService) resolve(
 				return nil, false, nil
 			}
 			return &models.BookSeries{
-				Name:     found.Name,
-				Position: found.Position,
-				Total:    nil,
+				Name:        found.Name,
+				Position:    found.Position,
+				Total:       nil,
+				PositionEnd: nil,
 			}, true, nil
 		}
 	}
@@ -160,9 +161,10 @@ func (s *WikidataSeriesService) resolve(
 		return nil, err == nil, err
 	}
 	return &models.BookSeries{
-		Name:     found.Name,
-		Position: found.Position,
-		Total:    nil,
+		Name:        found.Name,
+		Position:    found.Position,
+		Total:       nil,
+		PositionEnd: nil,
 	}, true, nil
 }
 

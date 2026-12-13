@@ -155,7 +155,7 @@ func (repo *BooksRepository) SetWikidataSeries(
 	bookID uuid.UUID,
 	series *models.BookSeries,
 ) error {
-	name, position, _ := seriesColumns(series)
+	name, position, _, _ := seriesColumns(series)
 	_, err := repo.db.Exec(ctx, `
 		UPDATE books.books
 		SET wikidata_series_name = $2,
