@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { cn } from '@/lib/cn'
+import { reportImage } from '@/lib/uxTiming'
 
 // The fallback's text size per box, for one initial and for two.
 const SIZES = {
@@ -43,6 +44,7 @@ export function Artwork({
   className
 }: ArtworkProps) {
   const [failed, setFailed] = useState(0)
+  const startedAt = useRef(performance.now())
   const shown = failed === 0 ? src : failed === 1 ? fallbackSrc : ''
   const { width, height, text } = SIZES[size]
   const letters = title
@@ -78,7 +80,12 @@ export function Artwork({
           className="h-full w-full rounded-lg object-cover"
           loading={eager ? 'eager' : 'lazy'}
           fetchPriority={eager ? 'high' : undefined}
-          onError={() => setFailed((n) => n + 1)}
+          onLoad={() => reportImage('load', shown, startedAt.current)}
+          onError={() => {
+            reportImage('error', shown, startedAt.current)
+            startedAt.current = performance.now()
+            setFailed((n) => n + 1)
+          }}
         />
       )}
     </div>
