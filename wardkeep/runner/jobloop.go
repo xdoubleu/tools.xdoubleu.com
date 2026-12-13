@@ -356,8 +356,11 @@ func (l *jobLoop) attempt(command []string, prompt string) step {
 	res.WaitingOn = WaitingOn(text)
 	// A reported problem that no longer reproduces leaves nothing to commit,
 	// check or publish; the server moves the task to Done from the outcome line.
-	if _, ok := FindLine(text, "Already-fixed:"); ok && res.blocked == "" &&
-		len(res.WaitingOn) == 0 {
+	// A "Needs-owner:" outcome is the same: host config only the owner can fix,
+	// so the task goes to Needs you with the steps and no commit.
+	_, fixed := FindLine(text, "Already-fixed:")
+	_, owner := FindLine(text, "Needs-owner:")
+	if (fixed || owner) && res.blocked == "" && len(res.WaitingOn) == 0 {
 		res.succeeded = true
 		res.outcome = text
 		return over(res)

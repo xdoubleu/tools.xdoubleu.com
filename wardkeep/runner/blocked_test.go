@@ -113,6 +113,26 @@ func TestAnAlreadyFixedJobEndsAtOnceWithoutGatesOrAPullRequest(t *testing.T) {
 	assert.Empty(t, got.blocked)
 }
 
+func TestANeedsOwnerJobEndsAtOnceWithoutGatesOrAPullRequest(t *testing.T) {
+	p := newPublishing(t, attempts(agentRuns(
+		"Code is right\n\nNeeds-owner: set FOO on the host", true)))
+
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	assert.Len(t, p.sandbox.specs, 1)
+	got := p.api.done()[0]
+	assert.True(t, got.succeeded)
+	assert.Empty(t, got.blocked)
+}
+
+func TestThePreambleOffersNeedsOwnerForHostConfig(t *testing.T) {
+	env := newEnv(t, writes("Did it.", 0), newJob())
+	_, err := env.runner.Next(context.Background())
+	require.NoError(t, err)
+	assert.Contains(t, env.sandbox.specs[0].Stdin, "Needs-owner: <steps>")
+}
+
 func TestThePreambleOffersAlreadyFixedForAProblemThatNoLongerReproduces(t *testing.T) {
 	env := newEnv(t, writes("Did it.", 0), newJob())
 	_, err := env.runner.Next(context.Background())
