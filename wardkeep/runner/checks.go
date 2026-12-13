@@ -3,6 +3,8 @@ package runner
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -52,6 +54,31 @@ func ChecksFailure(outcome string) error {
 	case len(bad) > 0:
 		return fmt.Errorf("%w: not every check passed (%s)",
 			ErrChecks, strings.Join(bad, ", "))
+	}
+	return nil
+}
+
+// finishResult is where scripts/factory_finish.sh records its last Checks: line, in
+// the clone's git dir.
+const finishResult = "factory-finish-result"
+
+// RecordedChecksFailure is nil when the clone's last recorded `make factory/finish`
+// run passed or none was recorded; otherwise it names the gates that failed, so an
+// outcome that claims pass after a failed run is not published.
+func RecordedChecksFailure(cloneDir string) error {
+	path := filepath.Join(cloneDir, ".git", finishResult)
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil //nolint:nilerr // no recorded run: trust the outcome
+	}
+	line, ok := FindLine(string(b), "Checks:")
+	if !ok {
+		return nil
+	}
+	if err = ChecksFailure("Checks: " + line); err != nil {
+		return fmt.Errorf("%w: the last `make factory/finish` run did not pass, "+
+			"fix it and rerun it (%s)", ErrChecks,
+			strings.TrimPrefix(err.Error(), ErrChecks.Error()+": "))
 	}
 	return nil
 }
