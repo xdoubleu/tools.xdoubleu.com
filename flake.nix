@@ -43,19 +43,14 @@
           meta.description = description;
         };
 
-      tools =
+      goToolsFor =
         pkgs:
         let
           build = buildGoTool pkgs;
         in
-        [
-          pkgs.go
-          pkgs.nodejs_26
-          pkgs.python3
-          pkgs.sqlfluff
-          pkgs.buf
-          pkgs.protoc-gen-go
-          (build {
+        {
+          "protoc-gen-connect-go" = build {
+            # renovate: datasource=github-releases depName=connectrpc/connect-go
             pname = "protoc-gen-connect-go";
             version = "2.0.2";
             owner = "connectrpc";
@@ -64,13 +59,9 @@
             vendorHash = "sha256-0XmH9V7Bbuzj//87Ev6KRy6ijsgh7K6JRhhM5WY7K38=";
             subPackages = [ "cmd/protoc-gen-connect-go" ];
             description = "Protobuf generator for Connect RPC";
-          })
-          pkgs.golangci-lint
-          pkgs.gci
-          pkgs.gosec
-          pkgs.golines
-          pkgs.govulncheck
-          (build {
+          };
+          "gremlins" = build {
+            # renovate: datasource=github-releases depName=go-gremlins/gremlins
             pname = "gremlins";
             version = "0.6.0";
             owner = "go-gremlins";
@@ -79,8 +70,8 @@
             vendorHash = "sha256-TYbbDN2V6GLj+YRNQIKggCnNspk3M96cP1DSe8P9qlY=";
             subPackages = [ "cmd/gremlins" ];
             description = "Mutation testing for Go";
-          })
-          (build {
+          };
+          "godepgraph" = build {
             pname = "godepgraph";
             version = "1.0.0";
             owner = "kisielk";
@@ -88,7 +79,29 @@
             srcHash = "sha256-fOI/WGGSKKkhevbbEyaDV9pix/DNMO2Oe+5fEroDK5M=";
             vendorHash = null;
             description = "Go package dependency graph";
-          })
+          };
+        };
+
+      tools =
+        pkgs:
+        let
+          goTools = goToolsFor pkgs;
+        in
+        [
+          pkgs.go
+          pkgs.nodejs_26
+          pkgs.python3
+          pkgs.sqlfluff
+          pkgs.buf
+          pkgs.protoc-gen-go
+          goTools.protoc-gen-connect-go
+          pkgs.golangci-lint
+          pkgs.gci
+          pkgs.gosec
+          pkgs.golines
+          pkgs.govulncheck
+          goTools.gremlins
+          goTools.godepgraph
           pkgs.git
           pkgs.gnumake
           pkgs.jq
@@ -117,6 +130,8 @@
       });
       # The same tools as a plain bin/, for the job image's read-only store.
       packages = eachSystem (system: {
+        # Built singly by scripts/flake_tool_hashes.sh to learn a vendorHash.
+        inherit (goToolsFor nixpkgs.legacyPackages.${system}) protoc-gen-connect-go gremlins godepgraph;
         default = nixpkgs.legacyPackages.${system}.buildEnv {
           name = "ci-tools";
           paths = tools nixpkgs.legacyPackages.${system};
