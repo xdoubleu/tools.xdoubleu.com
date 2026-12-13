@@ -429,7 +429,7 @@ func (r *Runner) harness(
 		Audit:  nil,
 		Server: "", MCPToken: nil, Providers: nil, MCPServers: nil, Credentials: nil,
 		MCPRejected: nil, Transport: nil,
-		GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "", Log: nil,
+		GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "", GoVuln: "", Log: nil,
 		FetchHosts: nil, Dial: nil,
 	}
 	prov, err := r.Config.HarnessProvider(name)

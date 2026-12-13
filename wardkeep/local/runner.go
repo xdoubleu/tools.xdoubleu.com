@@ -223,7 +223,7 @@ func NewJobRunner(
 					},
 				},
 				Server: "", MCPToken: nil, MCPRejected: nil, Transport: nil,
-				GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
+				GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "", GoVuln: "",
 				FetchHosts: nil, Dial: nil, Audit: nil,
 				MCPServers:  servers,
 				Credentials: creds,
