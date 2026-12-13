@@ -691,6 +691,8 @@ groups:
       # Uses the sentry_unresolved_issues gauge, not the sentry-datasource
       # plugin: its "issues" queryType returns long-format rows that Grafana's
       # SSE layer can't alert on ("input data must be a wide series",
+      # Counts every unresolved issue until a deploy resolves it, including
+      # ones whose cause (e.g. an upstream 5xx) has already cleared.
       # grafana/sentry-datasource#266).
       - uid: issue-sentry-unresolved
         title: IssueSentryUnresolved
