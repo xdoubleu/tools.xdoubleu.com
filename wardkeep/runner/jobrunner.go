@@ -1256,6 +1256,10 @@ func (r *JobRunner) publishable(
 	if err = ChecksFailure(text); err == nil {
 		err = RecordedChecksFailure(cloneDir)
 	}
+	if err != nil && SandboxChecksOnly(text, cloneDir) {
+		// The sandbox, not the change, kept the gates from running: CI is the gate.
+		return r.publishDraft(ctx, job, reviewed, text, res, err)
+	}
 	if err != nil {
 		why := strings.TrimPrefix(err.Error(), ErrChecks.Error()+": ")
 		res.outcome = "Not published: " + why + "\n\n" + text
@@ -1271,6 +1275,30 @@ func (r *JobRunner) publishable(
 		return res
 	}
 	res.prURL = prURL
+	return res
+}
+
+// publishDraft pushes a job whose unrun or sandbox-failing gates left CI to decide,
+// as a draft pull request that nothing merges unreviewed.
+func (r *JobRunner) publishDraft(
+	ctx context.Context,
+	job *ClaimedJob,
+	reviewed *Reviewed,
+	text string,
+	res result,
+	checks error,
+) result {
+	note := "Some gates could not run in the sandbox (" +
+		strings.TrimPrefix(checks.Error(), ErrChecks.Error()+": ") +
+		"); CI is the gate on this draft."
+	prURL, why, final := r.publish(ctx, job, reviewed, text+"\n\n"+note, res.review, true)
+	if why != "" {
+		res.outcome = "Not published: " + why + "\n\n" + text
+		res.failure, res.retry, res.cause = why, !final, causePush
+		return res
+	}
+	res.prURL = prURL
+	res.outcome = text + "\n\n" + note
 	return res
 }
 
