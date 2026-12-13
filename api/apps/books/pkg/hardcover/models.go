@@ -104,7 +104,9 @@ type book struct {
 	CachedImage *cachedImage `json:"cached_image"`
 	// Editions is selected by booksByIDsQuery and seriesBooksQuery (one, for
 	// its ISBN13).
-	Editions          []edition           `json:"editions"`
+	Editions []edition `json:"editions"`
+	// English is the English-language edition, preferred over Editions.
+	English           []edition           `json:"english"`
 	CachedContributor []cachedContributor `json:"cached_contributors"`
 	// BookSeries and UsersCount are only selected by booksByIDsQuery.
 	BookSeries []bookSeries `json:"book_series"`
