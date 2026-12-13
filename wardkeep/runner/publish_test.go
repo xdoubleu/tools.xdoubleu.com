@@ -222,9 +222,12 @@ const allPass = "\n\nChecks: lint=pass, test=pass, docs=pass"
 
 func TestNoPullRequestUnlessEveryCheckPassed(t *testing.T) {
 	for name, tc := range map[string]struct{ outcome, why string }{
-		"missing":   {"Did it.", "no `Checks:` line"},
-		"failed":    {"Did it.\n\nChecks: lint=pass, test=fail", "test fail"},
-		"not run":   {"Did it.\n\nChecks: lint=not run", "lint not run"},
+		"missing": {"Did it.", "no `Checks:` line"},
+		"failed":  {"Did it.\n\nChecks: lint=pass, test=fail", "test fail"},
+		"real fail": {"Did it.\n\nChecks: lint=pass, test=fail (my change broke it)",
+			"test fail"},
+		"partly sandbox": {"Did it.\n\nChecks: web=not run (no node_modules), test=fail",
+			"test fail"},
 		"malformed": {"Did it.\n\nChecks: all good", "malformed"},
 	} {
 		p := newPublishing(t, writes(tc.outcome, 0))
@@ -236,6 +239,38 @@ func TestNoPullRequestUnlessEveryCheckPassed(t *testing.T) {
 		assert.Contains(t, got.outcome, "Not published: ", name)
 		assert.Contains(t, got.outcome, tc.why, name)
 	}
+}
+
+func TestSandboxOnlyGapsOpenADraftPullRequest(t *testing.T) {
+	for name, outcome := range map[string]string{
+		"not run": "Did it.\n\nChecks: lint=pass, web=not run (no node_modules)",
+		"sandbox fail": "Did it.\n\nChecks: lint=pass, " +
+			"test=fail (also fails without my change: no database)",
+	} {
+		p := newPublishing(t, writes(outcome, 0))
+		_, err := p.runner.Next(context.Background())
+		require.NoError(t, err, name)
+		got := p.api.done()[0]
+		assert.Equal(t, p.gh.url, got.prURL, name)
+		assert.True(t, got.succeeded, name)
+		require.Len(t, p.gh.opened, 1, name)
+		assert.Contains(t, p.gh.opened[0].Body, "CI is the gate", name)
+		assert.True(t, p.gh.opened[0].Draft, name)
+		assert.True(t, p.gh.opened[0].NoAutoMerge, name)
+	}
+}
+
+func TestADraftThatCannotBePushedLeavesTheWorkOnTheMac(t *testing.T) {
+	p := newPublishing(t, writes("Did it.\n\nChecks: web=not run", 0))
+	p.api.pushToken, p.api.pushErr = "", errors.New("boom")
+
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	got := p.api.done()[0]
+	assert.Empty(t, got.prURL)
+	assert.Contains(t, got.outcome, "Not published: could not get a push token")
+	assert.Empty(t, p.gh.opened)
 }
 
 func TestWithoutAGitHubClientNothingIsAskedOrPushed(t *testing.T) {

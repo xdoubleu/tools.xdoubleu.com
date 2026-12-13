@@ -69,3 +69,20 @@ func TestAnUnreadableConfigWaitsOutAUsageLimit(t *testing.T) {
 	assert.Equal(t, runner.OnLimitWait, policy)
 	assert.Empty(t, model)
 }
+
+func TestConfigRoutineModelAndURLAreSaved(t *testing.T) {
+	e := newEnv(t)
+	assert.Equal(t, 1, e.do("config", "routine-model", "gpt-oss:20b"))
+	assert.Equal(t, 1, e.do("config", "routine-url", "http://example.com"))
+	require.Equal(t, 0, e.do("config", "routine-model", "library/gpt-oss:20b"))
+	require.Equal(t, 0, e.do("config", "routine-url", "http://127.0.0.1:11434"))
+	e.out.Reset()
+	require.Equal(t, 0, e.do("config", "show"))
+	assert.Contains(t, e.out.String(), "routine-model: library/gpt-oss:20b")
+	assert.Contains(t, e.out.String(), "routine-url: http://127.0.0.1:11434")
+
+	require.Equal(t, 0, e.do("config", "routine-url", "none"))
+	e.out.Reset()
+	require.Equal(t, 0, e.do("config", "show"))
+	assert.Contains(t, e.out.String(), "routine-url: none")
+}

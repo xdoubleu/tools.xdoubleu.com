@@ -203,8 +203,9 @@ type JobRunner struct {
 	// nil means ModeClaude. The job's own harness and model are ignored.
 	Mode func() string
 	// HarnessFor, when set, chooses the harness at each claim from the config, so
-	// switching modes needs no restart; nil uses Harness.
-	HarnessFor func() Harness
+	// switching modes needs no restart; nil uses Harness. The job is nil for the
+	// Mac's own choice (claims, limits, credentials).
+	HarnessFor func(*ClaimedJob) Harness
 	// Paused, when it reports true, stops the loop claiming new jobs.
 	Paused func() bool
 	// MaxJobs is how many jobs run at once, read at each claim; nil or below 1
@@ -784,11 +785,11 @@ func (r *JobRunner) sweepVMs(ctx context.Context) {
 	}
 }
 
-// harnessFor is the harness a job runs on: this Mac's, not the job's. HarnessFor
-// is read per call, so a mode change applies to the next claim.
-func (r *JobRunner) harnessFor(*ClaimedJob) Harness {
+// harnessFor is the harness a job runs on, chosen by this Mac, never by the job.
+// HarnessFor is read per call, so a mode change applies to the next claim.
+func (r *JobRunner) harnessFor(job *ClaimedJob) Harness {
 	if r.HarnessFor != nil {
-		return r.HarnessFor()
+		return r.HarnessFor(job)
 	}
 	return r.Harness
 }
@@ -1256,6 +1257,10 @@ func (r *JobRunner) publishable(
 	if err = ChecksFailure(text); err == nil {
 		err = RecordedChecksFailure(cloneDir)
 	}
+	if err != nil && SandboxChecksOnly(text, cloneDir) {
+		// The sandbox, not the change, kept the gates from running: CI is the gate.
+		return r.publishDraft(ctx, job, reviewed, text, res, err)
+	}
 	if err != nil {
 		why := strings.TrimPrefix(err.Error(), ErrChecks.Error()+": ")
 		res.outcome = "Not published: " + why + "\n\n" + text
@@ -1271,6 +1276,30 @@ func (r *JobRunner) publishable(
 		return res
 	}
 	res.prURL = prURL
+	return res
+}
+
+// publishDraft pushes a job whose unrun or sandbox-failing gates left CI to decide,
+// as a draft pull request that nothing merges unreviewed.
+func (r *JobRunner) publishDraft(
+	ctx context.Context,
+	job *ClaimedJob,
+	reviewed *Reviewed,
+	text string,
+	res result,
+	checks error,
+) result {
+	note := "Some gates could not run in the sandbox (" +
+		strings.TrimPrefix(checks.Error(), ErrChecks.Error()+": ") +
+		"); CI is the gate on this draft."
+	prURL, why, final := r.publish(ctx, job, reviewed, text+"\n\n"+note, res.review, true)
+	if why != "" {
+		res.outcome = "Not published: " + why + "\n\n" + text
+		res.failure, res.retry, res.cause = why, !final, causePush
+		return res
+	}
+	res.prURL = prURL
+	res.outcome = text + "\n\n" + note
 	return res
 }
 
