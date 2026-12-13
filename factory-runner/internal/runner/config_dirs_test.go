@@ -17,6 +17,7 @@ func emptyConfig() runner.Config {
 		Mode:     "",
 		MaxJobs:  0,
 		OnLimit:  "", FallbackModel: "", ChatOrder: nil,
+		RoutineModel: "", RoutineURL: "",
 	}
 }
 

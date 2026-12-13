@@ -88,14 +88,14 @@ func TestNewJobRunnerFollowsTheConfiguredMode(t *testing.T) {
 	assert.Equal(t, runner.ModeOpenCode, jobs.Mode())
 	assert.Equal(t, "http://"+cfg.ListenAddr(), jobs.BoardURL,
 		"jobs reach the board over loopback, apart from the PR links")
-	assert.Equal(t, runner.OpenCode{Model: "vendor/model"}, jobs.HarnessFor())
+	assert.Equal(t, runner.OpenCode{Model: "vendor/model"}, jobs.HarnessFor(nil))
 
 	jobs, err = local.NewJobRunner(
 		svc, local.Config{Mode: runner.ModeClaude}, local.JobOptions{
 			Token: "t", DataDir: t.TempDir(), Secrets: memSecrets{}, Exec: noExec{}, Log: log,
 		})
 	require.NoError(t, err)
-	assert.Equal(t, runner.ClaudeCode{}, jobs.HarnessFor())
+	assert.Equal(t, runner.ClaudeCode{}, jobs.HarnessFor(nil))
 }
 
 // The VM reaches only its egress proxy, on its host-only network's gateway; the

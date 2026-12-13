@@ -183,7 +183,7 @@ func NewJobRunner(
 		Sandbox:       box,
 		Mode:          func() string { return mode(cfg) },
 		Harness:       harnessFor(cfg),
-		HarnessFor:    func() runner.Harness { return harnessFor(cfg) },
+		HarnessFor:    func(*runner.ClaimedJob) runner.Harness { return harnessFor(cfg) },
 		ClaudeToken:   secretFunc(secrets, secretClaude),
 		OpenRouterKey: secretFunc(secrets, secretOpenRouter),
 		AuthorEmail:   runner.DefaultBotEmail,
