@@ -80,11 +80,11 @@ describe('FeedFilterRulesCard', () => {
     render(<FeedFilterRulesCard />)
     expect(screen.getByRole('link', { name: '7 filtered' })).toHaveAttribute(
       'href',
-      '/feeds/filtered?feed=feed-1'
+      '/feeds?sheet=hidden&feed=feed-1'
     )
     expect(screen.getByRole('link', { name: '0 filtered' })).toHaveAttribute(
       'href',
-      '/feeds/filtered'
+      '/feeds?sheet=hidden'
     )
   })
 

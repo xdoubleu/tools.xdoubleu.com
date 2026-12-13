@@ -1,9 +1,9 @@
 import { useId, useState } from 'react'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card } from '@/components/ui/card'
 import { useDeleteFeed } from '@/hooks/useFeeds'
-import { useDismissDropSuggestion, useDropSuggestions } from '@/hooks/useFeedDropSuggestions'
+import { useDismissDropSuggestion } from '@/hooks/useFeedDropSuggestions'
 import { feedLabel } from '@/lib/feeds/feedLabel'
 import type { DropSuggestion } from '@/lib/gen/feeds/v1/feeds_pb'
 
@@ -73,34 +73,17 @@ function SuggestionRow({
   )
 }
 
-// Suggests dropping feeds that keep failing or that the user almost always
-// dismisses; hidden while there are none. Nothing is removed without a click.
-export default function FeedDropSuggestionsCard({ className }: { className?: string }) {
-  const { data } = useDropSuggestions()
+// Offers to drop a feed that keeps failing or that the user almost always dismisses. Nothing is
+// removed without a click.
+export default function FeedDropSuggestion({ suggestion }: { suggestion: DropSuggestion }) {
   const [error, setError] = useState<string | null>(null)
-  const suggestions = data?.suggestions ?? []
-
-  if (suggestions.length === 0 && !error) return null
 
   return (
-    <Card padding="none" className={className}>
-      <CardHeader>
-        <CardTitle>Drop this feed?</CardTitle>
-        <CardDescription>
-          Feeds that keep failing, or whose recent items you almost always dismiss. Nothing is
-          removed unless you confirm.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {error && <Alert tone="danger">{error}</Alert>}
-        {suggestions.length > 0 && (
-          <ul className="space-y-2">
-            {suggestions.map((s) => (
-              <SuggestionRow key={s.feedId} suggestion={s} onError={setError} />
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
+    <div className="mt-2 space-y-2">
+      {error && <Alert tone="danger">{error}</Alert>}
+      <ul>
+        <SuggestionRow suggestion={suggestion} onError={setError} />
+      </ul>
+    </div>
   )
 }
