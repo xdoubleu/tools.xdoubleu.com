@@ -27,7 +27,7 @@ func binding(isbn, label, ordinal, class string) map[string]any {
 		"class":       map[string]any{"value": class},
 	}
 	if isbn != "" {
-		row["isbn"] = map[string]any{"value": isbn}
+		row["raw"] = map[string]any{"value": isbn}
 	}
 	if ordinal != "" {
 		row["ordinal"] = map[string]any{"value": ordinal}
@@ -62,10 +62,10 @@ func serve(t *testing.T, status int, body string, gotQuery *string) wikidata.Cli
 func TestSeriesByISBN13_KeepsLiterarySeriesOnly(t *testing.T) {
 	var q string
 	c := serve(t, http.StatusOK, bindings(
-		binding("9780141439518", "Penguin Classics", "", collection),
-		binding("9780747532743", "Harry Potter", "1", novelSeries),
-		binding("9780747532743", "Other", "", novelSeries),
-		binding("9780000000002", "Unordered", "x", creativeSeries),
+		binding("978-0-14-143951-8", "Penguin Classics", "", collection),
+		binding("978-0-7475-3274-3", "Harry Potter", "1", novelSeries),
+		binding("978-0-7475-3274-3", "Other", "", novelSeries),
+		binding("978-0-00-000000-2", "Unordered", "x", creativeSeries),
 	), &q)
 
 	got, err := c.SeriesByISBN13(
@@ -74,7 +74,9 @@ func TestSeriesByISBN13_KeepsLiterarySeriesOnly(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	assert.Contains(t, q, `"9780141439518" "9780747532743"`)
+	assert.Contains(t, q, `"978-0-14-143951-8"`)
+	assert.Contains(t, q, `"978-0-7475-3274-3"`)
+	assert.NotContains(t, q, "REPLACE")
 	assert.NotContains(t, got, "9780141439518")
 	require.Contains(t, got, "9780747532743")
 	assert.Equal(t, "Harry Potter", got["9780747532743"].Name)
@@ -124,4 +126,14 @@ func TestSeriesByTitleAuthor_NoMatch(t *testing.T) {
 	got, err = c.SeriesByTitleAuthor(context.Background(), "", "x")
 	require.NoError(t, err)
 	assert.Nil(t, got)
+}
+
+func TestSeriesByISBN13_IgnoresMalformedISBN(t *testing.T) {
+	var q string
+	c := serve(t, http.StatusOK, bindings(), &q)
+
+	got, err := c.SeriesByISBN13(context.Background(), []string{"123"})
+
+	require.NoError(t, err)
+	assert.Empty(t, got)
 }
