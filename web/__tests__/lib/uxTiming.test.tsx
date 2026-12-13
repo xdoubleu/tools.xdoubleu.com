@@ -20,11 +20,16 @@ function Probe() {
   return null
 }
 
-function stubEntry(url: string, duration: number, transferSize: number) {
-  vi.spyOn(performance, 'getEntriesByName').mockReturnValue([
-    { duration, transferSize } as PerformanceResourceTiming
-  ])
-  void url
+function stubEntry(_url: string, duration: number, transferSize: number) {
+  const entry = {
+    name: '',
+    entryType: 'resource',
+    startTime: 0,
+    duration,
+    transferSize,
+    toJSON: () => ({})
+  }
+  vi.spyOn(performance, 'getEntriesByName').mockReturnValue([entry])
 }
 
 describe('uxTiming', () => {
