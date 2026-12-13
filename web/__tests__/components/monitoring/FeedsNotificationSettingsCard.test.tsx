@@ -1,7 +1,7 @@
 import { create } from '@bufbuild/protobuf'
 import { render, screen } from '@testing-library/react'
 import { GetNotificationSettingsResponseSchema } from '@/lib/gen/observability/v1/observability_pb'
-import FeedsNotificationSettingsCard from '@/components/feeds/FeedsNotificationSettingsCard'
+import FeedsNotificationSettingsCard from '@/components/monitoring/FeedsNotificationSettingsCard'
 
 const mockUseNotificationSettings = vi.fn()
 vi.mock('@/hooks/useNotificationSettings', () => ({
