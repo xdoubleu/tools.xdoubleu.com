@@ -65,7 +65,7 @@ func lingeringRow(o openPull, status PullRequestStatus) models.LingeringPullRequ
 	switch {
 	case status.Mergeable == mergeConflicting:
 		reason = models.LingerConflicting
-	case status.RequiredCI == "failing":
+	case status.RequiredCI == "failing", status.Mergeable == mergeBlocked:
 		reason = models.LingerCIFailed
 	}
 	return models.LingeringPullRequest{
