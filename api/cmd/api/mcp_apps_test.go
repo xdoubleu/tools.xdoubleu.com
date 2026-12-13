@@ -38,6 +38,7 @@ var appsToolNames = []string{
 	"books_get_library", "books_get_books_progress", "books_search_library",
 	"books_search_external", "books_get_external_book",
 	"books_get_reading_state", "books_get_series",
+	"books_compare_series_sources",
 	"books_list_resync_proposals", "books_get_book_sources",
 	"books_get_source_stats", "books_list_books_in_exact_sources",
 	"books_find_duplicates", "books_get_book_file", "books_get_kepub_status",

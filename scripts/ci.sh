@@ -22,10 +22,10 @@ else
 	while IFS='=' read -r k v; do f[$k]=$v; done < <(scripts/ci_changes.sh "$base")
 fi
 
-names=() statuses=() details=()
+names=() statuses=() details=() tails=()
 failed=0
 record() { # record <name> <status> [detail]
-	names+=("$1") statuses+=("$2") details+=("${3:-}")
+	names+=("$1") statuses+=("$2") details+=("${3:-}") tails+=("${4:-}")
 	printf '%-8s %s%s\n' "$2" "$1" "${3:+ ($3)}"
 }
 # check <name> <flag|always> <need> <dir> <cmd...>: need is a tool name, "darwin" or "-".
@@ -59,7 +59,7 @@ check() {
 	if (cd "$root/$dir" && "$@") >"$log" 2>&1; then
 		record "$name" pass
 	else
-		record "$name" fail "log: $log"
+		record "$name" fail "log: $log" "$(tail -n 40 "$log" | tr -d '\000-\010\013-\037\177')"
 		tail -n 20 "$log" | sed 's/^/    /'
 		failed=1
 	fi
@@ -104,12 +104,12 @@ check build-kobo-gateway deployable darwin kobo-gateway make build
 check build-factory-runner deployable darwin factory-runner make build
 
 # JSON summary
-esc() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; printf '%s' "$s"; }
+esc() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; s=${s//$'\n'/\\n}; s=${s//$'\t'/\\t}; printf '%s' "$s"; }
 {
 	printf '{"base":"%s","ok":%s,"checks":[' "$(esc "$base")" "$([ $failed = 0 ] && echo true || echo false)"
 	for i in "${!names[@]}"; do
 		[ "$i" = 0 ] || printf ','
-		printf '{"name":"%s","status":"%s","detail":"%s"}' "$(esc "${names[$i]}")" "${statuses[$i]}" "$(esc "${details[$i]}")"
+		printf '{"name":"%s","status":"%s","detail":"%s","tail":"%s"}' "$(esc "${names[$i]}")" "${statuses[$i]}" "$(esc "${details[$i]}")" "$(esc "${tails[$i]}")"
 	done
 	printf ']}\n'
 } >"$report"

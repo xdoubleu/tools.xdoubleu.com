@@ -315,7 +315,8 @@
       automerge: false,
     },
     // An override forces a version onto packages that didn't ask for it; a green
-    // major PR (glob, cross-spawn) stays unarmed on purpose until a human merges it.
+    // major PR is not armed by Renovate; the factory merges it once green or closes it
+    // when a review flags it breaking → adr-0084.
     {
       matchManagers: [
         'npm',

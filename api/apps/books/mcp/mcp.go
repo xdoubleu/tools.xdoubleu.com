@@ -3,12 +3,15 @@ package mcp
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/structpb"
 
+	"tools.xdoubleu.com/apps/books/internal/models"
 	"tools.xdoubleu.com/apps/books/internal/protomap"
 	"tools.xdoubleu.com/apps/books/internal/services"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
@@ -66,6 +69,7 @@ type tools struct {
 	books        *services.BookService
 	library      *services.LibraryService
 	progress     *services.ProgressService
+	wikidata     *services.WikidataSeriesService
 	catalog      *services.CatalogService
 	coverBaseURL string
 }
@@ -82,6 +86,7 @@ func Register(
 		books:        svc.Books,
 		library:      svc.Library,
 		progress:     svc.Progress,
+		wikidata:     svc.WikidataSeries,
 		catalog:      svc.Catalog,
 		coverBaseURL: coverBaseURL,
 	}
@@ -116,6 +121,11 @@ func registerReadingLibraryTools(srv *mcp.Server, h *tools) {
 	mcptools.AddReadTool(srv, mcpAppName, "books_get_series",
 		"A series' volumes in order: the user's books plus Hardcover volumes "+
 			"they don't have.", h.mcpGetSeries)
+	mcptools.AddReadTool(srv, mcpAppName, "books_compare_series_sources",
+		"How Wikidata's series for the user's books compare with Hardcover's "+
+			"(the one shown): counts and books per bucket agree, disagree, "+
+			"hardcover_only (feeds Wikidata contributions) and wikidata_only.",
+		h.mcpCompareSeriesSources)
 }
 
 func registerReadingCatalogTools(srv *mcp.Server, h *tools) {
@@ -426,4 +436,63 @@ func (h *tools) mcpGetKoboDeviceLogs(
 		return nil, protomap.MapError(err)
 	}
 	return protomap.KoboLogsResponse(entries), nil
+}
+
+type mcpEmpty struct{}
+
+func (h *tools) mcpCompareSeriesSources(
+	ctx context.Context, _ mcpEmpty,
+) (proto.Message, error) {
+	userID, err := authed(ctx)
+	if err != nil {
+		return nil, err
+	}
+	cmp, err := h.wikidata.CompareSeriesSources(ctx, userID)
+	if err != nil {
+		return nil, protomap.MapError(err)
+	}
+	out, err := structpb.NewStruct(comparisonJSON(cmp))
+	if err != nil {
+		return nil, protomap.MapError(err)
+	}
+	return out, nil
+}
+
+func comparisonJSON(c *services.SeriesComparison) map[string]any {
+	buckets := map[string][]models.SeriesSources{
+		services.ComparisonAgree:         c.Agree,
+		services.ComparisonDisagree:      c.Disagree,
+		services.ComparisonHardcoverOnly: c.HardcoverOnly,
+		services.ComparisonWikidataOnly:  c.WikidataOnly,
+	}
+	counts := map[string]any{}
+	books := map[string]any{}
+	for name, list := range buckets {
+		counts[name] = float64(len(list))
+		items := make([]any, 0, len(list))
+		for _, b := range list {
+			items = append(items, map[string]any{
+				"title":     b.Title,
+				"authors":   strings.Join(b.Authors, ", "),
+				"hardcover": seriesLabel(b.HardcoverName, b.HardcoverPosition),
+				"wikidata":  seriesLabel(b.WikidataName, b.WikidataPosition),
+			})
+		}
+		books[name] = items
+	}
+	return map[string]any{
+		"counts":    counts,
+		"books":     books,
+		"unchecked": float64(c.Unchecked),
+	}
+}
+
+func seriesLabel(name *string, position *float64) string {
+	if name == nil {
+		return ""
+	}
+	if position == nil {
+		return *name
+	}
+	return fmt.Sprintf("%s #%g", *name, *position)
 }

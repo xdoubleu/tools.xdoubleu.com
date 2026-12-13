@@ -1,0 +1,38 @@
+//nolint:exhaustruct // test fakes
+package jobs_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"tools.xdoubleu.com/apps/books/internal/jobs"
+	"tools.xdoubleu.com/internal/kit/logging"
+)
+
+type fakeRefresher struct {
+	n     int
+	err   error
+	limit int
+}
+
+func (f *fakeRefresher) Refresh(_ context.Context, limit int) (int, error) {
+	f.limit = limit
+	return f.n, f.err
+}
+
+func TestWikidataSeriesJob(t *testing.T) {
+	r := &fakeRefresher{n: 3, err: errors.New("boom")}
+	j := jobs.NewWikidataSeriesJob(r)
+
+	err := j.Run(context.Background(), logging.NewNopLogger())
+
+	require.ErrorContains(t, err, "boom")
+	assert.Positive(t, r.limit)
+	assert.Equal(t, "books-wikidata-series", j.ID())
+	assert.Positive(t, j.RunEvery())
+	assert.Greater(t, j.RunDeadline(), j.RunEvery()/100)
+}

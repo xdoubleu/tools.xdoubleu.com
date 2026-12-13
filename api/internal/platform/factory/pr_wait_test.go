@@ -19,6 +19,7 @@ func reviewHeldPull(number int, author string) githubapp.OpenPullRequest {
 	return githubapp.OpenPullRequest{
 		URL: pullURL(number), Number: number, Title: "Update a dependency",
 		Branch: "renovate/x", Body: "Bump it.", SameRepo: true, Author: author,
+		Labels: nil,
 	}
 }
 

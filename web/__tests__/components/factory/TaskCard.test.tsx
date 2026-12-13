@@ -2,7 +2,14 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
 import { TASK_DATA_TYPE } from '@/lib/factory/board'
 import TaskCard from '@/components/factory/TaskCard'
-import { RepoSchema, TaskPriority, TaskSchema, TaskStatus } from '@/lib/gen/factory/v1/factory_pb'
+import {
+  RepoSchema,
+  TaskPriority,
+  TaskSchema,
+  TaskStatus,
+  TaskWaitSchema,
+  WaitKind
+} from '@/lib/gen/factory/v1/factory_pb'
 
 const mockMove = vi.fn()
 vi.mock('@/hooks/useFactory', () => ({
@@ -205,8 +212,37 @@ describe('TaskCard', () => {
     expect(screen.getByTestId('task-id').parentElement).toHaveTextContent('t-1 · octo/cat')
   })
 
-  it('shows what a Waiting task waits on', () => {
+  it('shows what a task waits on', () => {
     render(<TaskCard {...props} waitLabel="T-935 · in progress" />)
     expect(screen.getByTestId('wait-chip')).toHaveTextContent('T-935 · in progress')
+  })
+
+  it('asks to put a wait on a task that has none', () => {
+    const onWait = vi.fn()
+    render(<TaskCard {...props} onWait={onWait} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Wait' }))
+    expect(onWait).toHaveBeenCalledWith(task)
+  })
+
+  it('ends a wait in place by moving the task to its own column', async () => {
+    const waiting = create(TaskSchema, {
+      ...task,
+      status: TaskStatus.IN_PROGRESS,
+      wait: create(TaskWaitSchema, { kind: WaitKind.DEPLOY, text: 'x' })
+    })
+    render(<TaskCard {...props} task={waiting} onWait={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Stop waiting' }))
+    await waitFor(() => expect(mockMove).toHaveBeenCalledWith('t-1', TaskStatus.IN_PROGRESS))
+  })
+
+  it('says when ending a wait fails', async () => {
+    mockMove.mockRejectedValue(new Error('no'))
+    const waiting = create(TaskSchema, {
+      ...task,
+      wait: create(TaskWaitSchema, { kind: WaitKind.OWNER, text: 'x' })
+    })
+    render(<TaskCard {...props} task={waiting} onWait={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Stop waiting' }))
+    expect(await screen.findByText(/end the wait/)).toBeInTheDocument()
   })
 })

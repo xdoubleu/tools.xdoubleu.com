@@ -37,8 +37,10 @@ interface TaskCardProps {
   repo?: Repo
   /** A Ready task of a repo with auto pickup whose text no human has approved yet. */
   awaitingApproval?: boolean
-  /** What a Waiting task waits on, as a chip. */
+  /** What the task waits on, as a chip. */
   waitLabel?: string
+  /** Opens the dialog that puts a wait on the task. */
+  onWait?: (task: Task) => void
   /** Set by the board while this task is being dragged, to dim the source card. */
   dragging?: boolean
   onOpen: (id: string) => void
@@ -51,6 +53,7 @@ export default function TaskCard({
   repo,
   awaitingApproval,
   waitLabel,
+  onWait,
   dragging,
   onOpen,
   onDragStart,
@@ -61,6 +64,7 @@ export default function TaskCard({
   const { move } = useFactoryActions()
   const [retrying, setRetrying] = useState(false)
   const [retryError, setRetryError] = useState('')
+  const [waitError, setWaitError] = useState('')
 
   // Retry pickup is a fresh Ready move: it clears the block reason server-side.
   const retryPickup = async () => {
@@ -72,6 +76,16 @@ export default function TaskCard({
       setRetryError('Couldn\u2019t retry pickup. Try again.')
     } finally {
       setRetrying(false)
+    }
+  }
+
+  // Moving a task to its own column ends its wait.
+  const stopWaiting = async () => {
+    setWaitError('')
+    try {
+      await move(task.id, task.status)
+    } catch {
+      setWaitError('Couldn\u2019t end the wait. Try again.')
     }
   }
 
@@ -146,6 +160,16 @@ export default function TaskCard({
           <span className="text-xs text-muted">{pluralize(task.commentCount, 'comment')}</span>
         )}
       </div>
+      {onWait && task.status !== TaskStatus.DONE && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => (task.wait ? void stopWaiting() : onWait(task))}
+        >
+          {task.wait ? 'Stop waiting' : 'Wait'}
+        </Button>
+      )}
+      <FieldError>{waitError}</FieldError>
       {awaitingApproval && (
         <p className="text-xs text-warn" data-testid="approval-hint">
           Not approved for auto pickup. Edit and save its text in the app to approve it.
