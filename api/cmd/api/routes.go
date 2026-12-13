@@ -114,7 +114,7 @@ func (app *Application) mux() *http.ServeMux {
 	mux.HandleFunc(
 		"GET "+oauth2as.MetadataPath+"/api", metadata,
 	)
-	// OIDC discovery and the JWKS Grafana uses to verify ID tokens.
+	// OIDC discovery and the JWKS relying parties use to verify ID tokens.
 	mux.HandleFunc("GET "+oauth2as.OpenIDConfigurationPath, metadata)
 	mux.HandleFunc("GET "+oauth2as.OpenIDConfigurationPath+"/api", metadata)
 	mux.HandleFunc(
@@ -182,7 +182,7 @@ func (app *Application) middleware() alice.Chain {
 	handlers = append(handlers, app.domainMiddleware, app.usageMiddleware)
 	// Budget copies the request (WithContext), so RequestDuration must come
 	// after it and hand the mux that same copy: the mux sets Pattern on it, and
-	// RequestDuration labels with r.Pattern for Grafana's RequestP95High alert.
+	// RequestDuration labels with r.Pattern for the RequestP95High alert rule.
 	// Nothing may copy the request between RequestDuration and the mux.
 	handlers = append(handlers, httptools.Budget(app.logger, isLongRequest))
 	handlers = append(handlers, middleware.RequestDuration())

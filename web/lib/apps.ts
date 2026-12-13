@@ -1,7 +1,6 @@
 import {
   Activity,
   CalendarDays,
-  ChartLine,
   ChefHat,
   Clapperboard,
   Factory,
@@ -226,25 +225,12 @@ export const APPS: AppEntry[] = [
     id: 'monitoring',
     label: 'Monitoring',
     href: '/monitoring/connections',
-    description: 'Provider connections and Grafana',
+    description: 'Provider connections',
     base: '/monitoring',
-    sections: [
-      { label: 'Connections', href: '/monitoring/connections' },
-      { label: 'Grafana', href: '/grafana', external: true }
-    ],
+    sections: [{ label: 'Connections', href: '/monitoring/connections' }],
     group: 'Admin',
     icon: Activity,
     adminOnly: true
-  },
-  {
-    id: 'grafana',
-    label: 'Grafana',
-    href: '/grafana',
-    description: 'Metrics dashboards and alerting',
-    group: 'Admin',
-    icon: ChartLine,
-    adminOnly: true,
-    external: true
   }
 ]
 

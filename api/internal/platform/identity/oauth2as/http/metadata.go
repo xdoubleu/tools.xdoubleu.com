@@ -47,8 +47,8 @@ func MetadataHandler(issuer string) nethttp.HandlerFunc {
 				"refresh_token",
 				"client_credentials",
 			},
-			// Dynamic (MCP) clients only get offline_access; the OIDC scopes are for the
-			// static Grafana SSO client.
+			// Dynamic (MCP) clients only get offline_access; the OIDC scopes are for
+			// clients that register them.
 			"scopes_supported":                      oauth2as.SupportedScopes,
 			"subject_types_supported":               []string{"public"},
 			"id_token_signing_alg_values_supported": []string{"RS256"},

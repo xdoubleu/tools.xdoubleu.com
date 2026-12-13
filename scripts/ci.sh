@@ -17,7 +17,7 @@ logdir=$(mktemp -d)
 
 declare -A f
 if [ -n "${CI_ALL:-}" ]; then
-	for k in proto api web kobo_gateway factory_runner infra flake grafana deployable; do f[$k]=true; done
+	for k in proto api web kobo_gateway factory_runner infra flake deployable; do f[$k]=true; done
 else
 	while IFS='=' read -r k v; do f[$k]=$v; done < <(scripts/ci_changes.sh "$base")
 fi
@@ -93,10 +93,9 @@ else
 	record "repo-checks: feature-gate" skipped "PR_LABELS/PR_BODY unset"
 fi
 
-# infra-lint, flake, grafana image
+# infra-lint, flake
 check infra-lint infra tofu . make lint/infra
 check flake flake nix . make flake/build
-check build-grafana grafana docker . make grafana/verify
 
 # builds
 check build-api deployable docker . sh_ 'docker build -f api/Dockerfile -t ci-local-api .'

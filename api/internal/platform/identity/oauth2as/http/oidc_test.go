@@ -3,8 +3,6 @@ package http_test
 import (
 	"context"
 	"encoding/json"
-	"io"
-	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
@@ -14,28 +12,41 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/crypto/bcrypt"
 
 	"tools.xdoubleu.com/internal/platform/identity/oauth2as"
 )
 
-const grafanaTestSecret = "grafana-test-client-secret-0123456789"
+const oidcTestSecret = "oidc-test-client-secret-0123456789"
 
-// grafanaConfidentialClient sets the seeded Grafana client's secret to a known
-// value.
-func grafanaConfidentialClient(
+// oidcConfidentialClient inserts a confidential authorization_code client with
+// a known secret.
+func oidcConfidentialClient(
 	t *testing.T,
 	srv *oauth2asTestServer,
 ) *fosite.DefaultClient {
 	t.Helper()
-	require.NoError(t, oauth2as.EnsureGrafanaClientSecret(
-		context.Background(), srv.db, grafanaTestSecret, nil,
-	))
+	ctx := context.Background()
+	hash, err := bcrypt.GenerateFromPassword([]byte(oidcTestSecret), bcrypt.MinCost)
+	require.NoError(t, err)
+	_, err = srv.db.Exec(ctx,
+		`INSERT INTO auth.oauth2_clients
+			(id, secret_hash, redirect_uris, grant_types, response_types, scopes,
+			 public, client_name)
+		 VALUES ('oidc-test', $1, ARRAY['https://rp.example/callback'],
+			ARRAY['authorization_code','refresh_token'], ARRAY['code'],
+			ARRAY['openid','profile','email','offline_access'], FALSE, 'OIDC test')
+		 ON CONFLICT (id) DO UPDATE SET secret_hash = EXCLUDED.secret_hash`,
+		string(hash))
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, _ = srv.db.Exec(context.Background(),
+			`DELETE FROM auth.oauth2_clients WHERE id = 'oidc-test'`)
+	})
 	//nolint:exhaustruct //only the fields the flow helpers read
 	return &fosite.DefaultClient{
-		ID: oauth2as.GrafanaClientID,
-		RedirectURIs: []string{
-			"https://tools.xdoubleu.com/grafana/login/generic_oauth",
-		},
+		ID:            "oidc-test",
+		RedirectURIs:  []string{"https://rp.example/callback"},
 		GrantTypes:    []string{"authorization_code", "refresh_token"},
 		ResponseTypes: []string{"code"},
 		Scopes:        oauth2as.SupportedScopes,
@@ -74,7 +85,7 @@ func (s *oauth2asTestServer) exchangeOIDCToken(
 
 func TestOIDC_AuthorizationCodeFlow_IssuesVerifiableIDToken(t *testing.T) {
 	srv := newOAuth2asTestServer(t)
-	client := grafanaConfidentialClient(t, srv)
+	client := oidcConfidentialClient(t, srv)
 
 	verifier, challenge := pkcePair(t)
 	code := srv.authorizeAndGetCodeWithScope(
@@ -90,7 +101,7 @@ func TestOIDC_AuthorizationCodeFlow_IssuesVerifiableIDToken(t *testing.T) {
 		"code":          {code},
 		"redirect_uri":  {client.RedirectURIs[0]},
 		"client_id":     {client.ID},
-		"client_secret": {grafanaTestSecret},
+		"client_secret": {oidcTestSecret},
 		"code_verifier": {verifier},
 	}, [2]string{})
 	require.Equal(t, http.StatusOK, resp.StatusCode)
@@ -193,7 +204,7 @@ func TestOIDC_DynamicallyRegisteredClient_CanRequestOpenID(t *testing.T) {
 
 func TestOIDC_ConfidentialClient_SecretIsEnforced(t *testing.T) {
 	srv := newOAuth2asTestServer(t)
-	client := grafanaConfidentialClient(t, srv)
+	client := oidcConfidentialClient(t, srv)
 
 	exchange := func(t *testing.T, secretForm string, basic [2]string) int {
 		t.Helper()
@@ -216,11 +227,11 @@ func TestOIDC_ConfidentialClient_SecretIsEnforced(t *testing.T) {
 	}
 
 	t.Run("client_secret_post succeeds", func(t *testing.T) {
-		assert.Equal(t, http.StatusOK, exchange(t, grafanaTestSecret, [2]string{}))
+		assert.Equal(t, http.StatusOK, exchange(t, oidcTestSecret, [2]string{}))
 	})
 	t.Run("client_secret_basic succeeds", func(t *testing.T) {
 		assert.Equal(t, http.StatusOK,
-			exchange(t, "", [2]string{client.ID, grafanaTestSecret}))
+			exchange(t, "", [2]string{client.ID, oidcTestSecret}))
 	})
 	t.Run("wrong secret is rejected", func(t *testing.T) {
 		assert.Equal(
@@ -234,87 +245,51 @@ func TestOIDC_ConfidentialClient_SecretIsEnforced(t *testing.T) {
 	})
 }
 
-func TestEnsureGrafanaClientSecret_LoggedBranches(t *testing.T) {
-	_, db := newTestStore(t)
-	ctx := context.Background()
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-
-	// Empty secret: logs, does not write.
-	require.NoError(t, oauth2as.EnsureGrafanaClientSecret(ctx, db, "", logger))
-
-	_, err := db.Exec(ctx,
-		`DELETE FROM auth.oauth2_clients WHERE id = $1`, oauth2as.GrafanaClientID,
-	)
-	require.NoError(t, err)
-	t.Cleanup(func() {
-		_, _ = db.Exec(context.Background(),
-			`INSERT INTO auth.oauth2_clients
-				(id, redirect_uris, grant_types, response_types, scopes, public, client_name)
-			 VALUES ('grafana', ARRAY['https://tools.xdoubleu.com/grafana/login/generic_oauth'],
-				ARRAY['authorization_code','refresh_token'], ARRAY['code'],
-				ARRAY['openid','profile','email','offline_access'], FALSE, 'Grafana')
-			 ON CONFLICT (id) DO NOTHING`)
-	})
-	require.NoError(t,
-		oauth2as.EnsureGrafanaClientSecret(ctx, db, "some-secret", logger))
-
-	_, err = db.Exec(ctx,
-		`INSERT INTO auth.oauth2_clients
-			(id, redirect_uris, grant_types, response_types, scopes, public, client_name)
-		 VALUES ('grafana', ARRAY['https://tools.xdoubleu.com/grafana/login/generic_oauth'],
-			ARRAY['authorization_code','refresh_token'], ARRAY['code'],
-			ARRAY['openid','profile','email','offline_access'], FALSE, 'Grafana')
-		 ON CONFLICT (id) DO NOTHING`)
-	require.NoError(t, err)
-	require.NoError(t,
-		oauth2as.EnsureGrafanaClientSecret(ctx, db, "reconciled-secret", logger))
-}
-
-func TestEnsureGrafanaClientSecret_Idempotent(t *testing.T) {
+func TestEnsureRoutinesClientSecret_Idempotent(t *testing.T) {
 	_, db := newTestStore(t)
 	ctx := context.Background()
 
 	_, err := db.Exec(ctx,
 		`UPDATE auth.oauth2_clients SET secret_hash = NULL WHERE id = $1`,
-		oauth2as.GrafanaClientID,
+		oauth2as.RoutinesClientID,
 	)
 	require.NoError(t, err)
 
-	require.NoError(t, oauth2as.EnsureGrafanaClientSecret(ctx, db, "s3cret-value", nil))
+	require.NoError(t, oauth2as.EnsureRoutinesClientSecret(ctx, db, "s3cret-value", nil))
 	var first string
 	require.NoError(t, db.QueryRow(ctx,
 		`SELECT secret_hash FROM auth.oauth2_clients WHERE id = $1`,
-		oauth2as.GrafanaClientID,
+		oauth2as.RoutinesClientID,
 	).Scan(&first))
 	assert.True(t, strings.HasPrefix(first, "$2"), "stored value is a bcrypt hash")
 
 	// Second run with the same secret leaves the hash untouched.
-	require.NoError(t, oauth2as.EnsureGrafanaClientSecret(ctx, db, "s3cret-value", nil))
+	require.NoError(t, oauth2as.EnsureRoutinesClientSecret(ctx, db, "s3cret-value", nil))
 	var second string
 	require.NoError(t, db.QueryRow(ctx,
 		`SELECT secret_hash FROM auth.oauth2_clients WHERE id = $1`,
-		oauth2as.GrafanaClientID,
+		oauth2as.RoutinesClientID,
 	).Scan(&second))
 	assert.Equal(t, first, second)
 
 	// A rotated secret is written through.
 	require.NoError(
 		t,
-		oauth2as.EnsureGrafanaClientSecret(ctx, db, "rotated-secret", nil),
+		oauth2as.EnsureRoutinesClientSecret(ctx, db, "rotated-secret", nil),
 	)
 	var third string
 	require.NoError(t, db.QueryRow(ctx,
 		`SELECT secret_hash FROM auth.oauth2_clients WHERE id = $1`,
-		oauth2as.GrafanaClientID,
+		oauth2as.RoutinesClientID,
 	).Scan(&third))
 	assert.NotEqual(t, first, third)
 
 	// An empty secret is a no-op, not a wipe.
-	require.NoError(t, oauth2as.EnsureGrafanaClientSecret(ctx, db, "", nil))
+	require.NoError(t, oauth2as.EnsureRoutinesClientSecret(ctx, db, "", nil))
 	var fourth string
 	require.NoError(t, db.QueryRow(ctx,
 		`SELECT secret_hash FROM auth.oauth2_clients WHERE id = $1`,
-		oauth2as.GrafanaClientID,
+		oauth2as.RoutinesClientID,
 	).Scan(&fourth))
 	assert.Equal(t, third, fourth)
 }

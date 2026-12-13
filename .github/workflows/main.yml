@@ -7,7 +7,7 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      # Redeploys the live api and grafana versions, e.g. to reapply config or secrets.
+      # Redeploys the live api version, e.g. to reapply config or secrets.
       force_deploy:
         description: Redeploy the live versions
         type: boolean
@@ -33,8 +33,6 @@ jobs:
       factory_runner: ${{ steps.filter.outputs.factory_runner == 'true' || steps.proto-workflows.outputs.selfupdate == 'true' || steps.proto-workflows.outputs.wardcase == 'true' }}
       infra: ${{ steps.filter.outputs.infra }}
       config_api: ${{ steps.filter.outputs.config_api }}
-      config_grafana: ${{ steps.filter.outputs.config_grafana }}
-      grafana_dockerfile: ${{ steps.proto-workflows.outputs.grafana_dockerfile }}
       flake: ${{ steps.proto-workflows.outputs.flake }}
       # Anything baked into the api image: build-api and the macOS builds it bundles.
       deployable: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.api == 'true' || steps.proto-workflows.outputs.wardkeep == 'true' || steps.filter.outputs.web == 'true' || steps.proto-workflows.outputs.proto == 'true' || steps.filter.outputs.kobo_gateway == 'true' || steps.proto-workflows.outputs.selfupdate == 'true' || steps.filter.outputs.factory_runner == 'true' || steps.proto-workflows.outputs.wardcase == 'true' || steps.filter.outputs.config_api == 'true' || steps.proto-workflows.outputs.workflows == 'true' }}
@@ -66,9 +64,6 @@ jobs:
             # Config-only changes still need a fresh :<sha> image for Kamal to deploy.
             config_api:
               - 'config/deploy.api.yml'
-            # Also gates build-grafana and the api workflow's `make lint/kamal-secrets`.
-            config_grafana:
-              - 'config/deploy.grafana.yml'
       # Positive-only multi-pattern filters need 'some': under 'every' they
       # can never match.
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
@@ -94,13 +89,6 @@ jobs:
               - 'wardcase/**'
             wardkeep:
               - 'wardkeep/**'
-            # Rebuilds the Grafana wrapper image when its Dockerfile or baked-in
-            # provisioning changes.
-            grafana_dockerfile:
-              - 'infra/grafana.Dockerfile'
-              - 'infra/grafana/**'
-              - 'scripts/validate_grafana_dashboards.py'
-              - 'scripts/verify_grafana_image.sh'
 
   # A factory job's runner runs `make ci` on the head it pushed and posts the
   # `local-ci` commit status (pending, then success or failure) with its GitHub App
@@ -189,22 +177,6 @@ jobs:
     uses: ./.github/workflows/build-api.yml
     secrets: inherit
 
-  # Grafana wrapper image (see infra/grafana.Dockerfile).
-  build-grafana:
-    needs: changes
-    if: |
-      always() &&
-      (github.event_name == 'workflow_dispatch' ||
-      needs.changes.outputs.grafana_dockerfile == 'true' ||
-      needs.changes.outputs.config_grafana == 'true' ||
-      needs.changes.outputs.workflows == 'true')
-    name: Build Grafana Workflow
-    permissions:
-      contents: read
-      packages: write
-    uses: ./.github/workflows/build-grafana.yml
-    secrets: inherit
-
   # macOS runner (cgo + AppKit). Gated as a superset of build-api so it never
   # skips when build-api needs its artifact; unchanged sources cache-hit.
   build-kobo-gateway:
@@ -239,7 +211,6 @@ jobs:
       needs.changes.outputs.api == 'true' ||
       needs.changes.outputs.proto == 'true' ||
       needs.changes.outputs.config_api == 'true' ||
-      needs.changes.outputs.config_grafana == 'true' ||
       needs.changes.outputs.workflows == 'true')
     name: API Workflow
     uses: ./.github/workflows/api.yml
@@ -395,7 +366,6 @@ jobs:
         local-ci,
         proto-check,
         build-api,
-        build-grafana,
         build-kobo-gateway,
         build-factory-runner,
         api,
@@ -464,14 +434,13 @@ jobs:
   # host fail on the lock or racing pulls, and cancelling mid-deploy would leave
   # a half-applied release.
   deploy-kamal:
-    needs: [build-api, build-grafana, infra-apply, migration-versions]
+    needs: [build-api, infra-apply, migration-versions]
     if: |
       always() &&
       github.ref == 'refs/heads/main' &&
       ((github.event_name == 'push' && needs.migration-versions.result == 'success') ||
       (github.event_name == 'workflow_dispatch' && inputs.force_deploy)) &&
       (needs.build-api.result == 'success' || needs.build-api.result == 'skipped') &&
-      (needs.build-grafana.result == 'success' || needs.build-grafana.result == 'skipped') &&
       (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped')
     concurrency:
       group: hetzner-vps-deploy
@@ -529,17 +498,16 @@ jobs:
           KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
           KAMAL_REGISTRY_USERNAME: ${{ secrets.KAMAL_REGISTRY_USERNAME }}
           FORCE_DEPLOY: ${{ inputs.force_deploy }}
-        run: ./scripts/resolve_deploy_version.sh api grafana
+        run: ./scripts/resolve_deploy_version.sh api
 
       # Kamal's own pull error on a missing tag names no cause; this tells a
       # never-published image from a registry login problem on the VPS.
       - name: Check the images are published
         env:
           API: ${{ steps.version.outputs.api }}
-          GRAFANA: ${{ steps.version.outputs.grafana }}
         run: |
           repo=${GITHUB_REPOSITORY,,}
-          for pair in "api:$API" "grafana:$GRAFANA"; do
+          for pair in "api:$API"; do
             svc=${pair%%:*} version=${pair#*:}
             [ "$version" = skip ] && continue
             if ! docker manifest inspect "ghcr.io/$repo/$svc:$version" >/dev/null 2>&1; then
@@ -548,7 +516,7 @@ jobs:
             fi
           done
 
-      # Before either deploy, so a bad key never ships half a release; api
+      # Before the deploy, so a bad key never ships a release; api
       # itself only logs one and falls back to an ephemeral key.
       - name: Validate OAUTH_OIDC_PRIVATE_KEY
         if: steps.version.outputs.api != 'skip'
@@ -564,7 +532,7 @@ jobs:
             exit 1
           fi
 
-      # Kamal evaluates config/deploy.*.yml as ERB with the env below; --version
+      # Kamal evaluates config/deploy.api.yml as ERB with the env below; --version
       # is the resolved commit's full SHA, which the build jobs tag with.
       - name: Deploy api via Kamal
         if: steps.version.outputs.api != 'skip'
@@ -581,7 +549,6 @@ jobs:
           OAUTH_HMAC_SECRET: ${{ secrets.OAUTH_HMAC_SECRET }}
           # See config/deploy.api.yml.
           OAUTH_OIDC_PRIVATE_KEY: ${{ secrets.OAUTH_OIDC_PRIVATE_KEY }}
-          OAUTH_GRAFANA_CLIENT_SECRET: ${{ secrets.OAUTH_GRAFANA_CLIENT_SECRET }}
           OAUTH_ROUTINES_CLIENT_SECRET: ${{ secrets.OAUTH_ROUTINES_CLIENT_SECRET }}
           STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
           HARDCOVER_API_KEY: ${{ secrets.HARDCOVER_API_KEY }}
@@ -617,36 +584,10 @@ jobs:
           POSTHOG_KEY: ${{ secrets.POSTHOG_KEY }}
           # See config/deploy.api.yml.
           OBSERVABILITY_INGEST_SECRET: ${{ secrets.OBSERVABILITY_INGEST_SECRET }}
-          # Grafana's break-glass admin password (grafana service only).
-          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
           # Cloudflare Origin CA certificate for kamal-proxy; see config/deploy.api.yml.
           ORIGIN_CERT_PEM: ${{ secrets.ORIGIN_CERT_PEM }}
           ORIGIN_KEY_PEM: ${{ secrets.ORIGIN_KEY_PEM }}
         run: bundle exec kamal deploy -c config/deploy.api.yml --skip-push --version="$KAMAL_VERSION"
-
-      # Last so its OAuth login hits the newest api. Skipped when no commit to
-      # ship built grafana.
-      - name: Deploy grafana via Kamal
-        if: steps.version.outputs.grafana != 'skip'
-        env:
-          KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
-          KAMAL_REGISTRY_USERNAME: ${{ secrets.KAMAL_REGISTRY_USERNAME }}
-          KAMAL_VERSION: ${{ steps.version.outputs.grafana }}
-          RELEASE: ${{ steps.version.outputs.grafana }}
-          DEPLOY_CONFIG_HASH: ${{ steps.version.outputs.grafana_config_hash }}
-          KAMAL_REGISTRY_PASSWORD: ${{ secrets.KAMAL_REGISTRY_PASSWORD }}
-          # Same secret as OAUTH_GRAFANA_CLIENT_SECRET (see .kamal/secrets).
-          GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: ${{ secrets.OAUTH_GRAFANA_CLIENT_SECRET }}
-          GF_SECURITY_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
-          # Reuses the api mailer's Resend account.
-          GF_SMTP_PASSWORD: ${{ secrets.RESEND_API_KEY }}
-          GF_SMTP_FROM_ADDRESS: ${{ secrets.EMAIL_FROM }}
-          # Consumed by infra/grafana/provisioning/alerting/contactpoints.yml.
-          GRAFANA_FACTORY_ALERT_SECRET: ${{ secrets.FACTORY_ALERT_WEBHOOK_SECRET }}
-          # Consumed by infra/grafana/provisioning/datasources/issue-signals.yml.
-          GRAFANA_GITHUB_DATASOURCE_TOKEN: ${{ secrets.GRAFANA_GITHUB_DATASOURCE_TOKEN }}
-          GRAFANA_SENTRY_DATASOURCE_TOKEN: ${{ secrets.GRAFANA_SENTRY_DATASOURCE_TOKEN }}
-        run: bundle exec kamal deploy -c config/deploy.grafana.yml --skip-push --version="$KAMAL_VERSION"
 
       # Tells Sentry the release is live, which resolves issues whose linked
       # commit says `Fixes <SHORT-ID>` (adr-0004). Best effort: the deploy is

@@ -55,10 +55,10 @@ func TestClientCredentials_OtherClientsRefused(t *testing.T) {
 	srv := newOAuth2asTestServer(t)
 	ctx := context.Background()
 
-	t.Run("grafana lacks the grant", func(t *testing.T) {
-		client := grafanaConfidentialClient(t, srv)
+	t.Run("clients without the grant", func(t *testing.T) {
+		client := oidcConfidentialClient(t, srv)
 		resp, _ := srv.exchangeOIDCToken(t, clientCredentialsForm(),
-			[2]string{client.ID, grafanaTestSecret})
+			[2]string{client.ID, oidcTestSecret})
 		assert.NotEqual(t, http.StatusOK, resp.StatusCode)
 	})
 

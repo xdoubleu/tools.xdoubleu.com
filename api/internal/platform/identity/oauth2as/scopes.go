@@ -10,7 +10,7 @@ import (
 // Scopes this server understands. fosite issues a refresh token / ID token
 // only when OfflineAccessScope / OpenIDScope is granted; every dynamically
 // registered (MCP) client carries both. Profile/Email add claims to the ID
-// token and are only for clients that register them (Grafana).
+// token and are only for clients that register them.
 const (
 	OpenIDScope        = "openid"
 	ProfileScope       = "profile"

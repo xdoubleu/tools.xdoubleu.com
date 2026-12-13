@@ -9,7 +9,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promauto"
 )
 
-// appMigrationFailed backs Grafana's AppMigrationFailed alert.
+// appMigrationFailed backs the AppMigrationFailed alert rule.
 //
 //nolint:gochecknoglobals //Prometheus collectors are process-wide by design
 var appMigrationFailed = promauto.NewGaugeVec(

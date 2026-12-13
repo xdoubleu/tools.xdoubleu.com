@@ -84,15 +84,6 @@ tests:
         description: "Prometheus has discovered no target at all for job api. Service discovery is broken (infra/prometheus.yml\
           \ docker_sd_configs), not merely the target \u2014 check that the Kamal container carries its `service` label, is\
           \ on the `kamal` network, and that Prometheus can read the Docker socket."
-    - exp_labels:
-        job: grafana
-        severity: critical
-        routine: nightly-maintenance-sweep
-      exp_annotations:
-        summary: No scrape target exists for grafana
-        description: "Prometheus has discovered no target at all for job grafana. Service discovery is broken (infra/prometheus.yml\
-          \ docker_sd_configs), not merely the target \u2014 check that the Kamal container carries its `service` label, is\
-          \ on the `kamal` network, and that Prometheus can read the Docker socket."
 - interval: 1m
   input_series:
   - series: probe_ssl_earliest_cert_expiry{job="blackbox-origin", instance="https://1.2.3.4/api/health"}

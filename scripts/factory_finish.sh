@@ -168,9 +168,6 @@ fi
 if grep -q '^infra/' <<<"$files"; then
 	res[lint-infra]="not run (CI checks it)"
 fi
-if grep -q '^infra/grafana/' <<<"$files"; then
-	res[grafana-verify]="not run (CI checks it)"
-fi
 timing="Timing: total=$((SECONDS - started))s"
 while read -r g r secs; do
 	if [ "$r" = fail ]; then res[$g]=fail; else [ -n "${res[$g]:-}" ] || res[$g]=pass; fi
@@ -181,7 +178,7 @@ echo "$timing" >&2
 line="Checks:"
 sep=" "
 fail=0
-for g in lint test build proto docs repo build-mac lint-infra grafana-verify; do
+for g in lint test build proto docs repo build-mac lint-infra; do
 	[ -n "${res[$g]:-}" ] || continue
 	line+="$sep$g=${res[$g]}"
 	sep=", "

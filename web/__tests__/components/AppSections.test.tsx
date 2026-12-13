@@ -17,20 +17,6 @@ describe('AppSections', () => {
     expect(push).toHaveBeenCalledWith('/books/stats')
   })
 
-  it('links out to another service with a full navigation, not the router', () => {
-    vi.mocked(usePathname).mockReturnValue('/monitoring/connections')
-    const push = vi.fn()
-    vi.mocked(useRouter).mockReturnValue({ push, replace: vi.fn(), back: vi.fn() })
-    const open = vi.spyOn(window, 'open').mockReturnValue(null)
-    render(<AppSections app="monitoring" />)
-
-    fireEvent.click(screen.getByRole('tab', { name: 'Grafana' }))
-    expect(open).toHaveBeenCalledWith('/grafana', '_self')
-    expect(push).not.toHaveBeenCalled()
-    expect(open).toHaveBeenCalledTimes(1)
-    open.mockRestore()
-  })
-
   it('sits in its own block, apart from whatever follows, so two tab tracks never share a line', () => {
     vi.mocked(usePathname).mockReturnValue('/books/library')
     render(<AppSections app="books" />)

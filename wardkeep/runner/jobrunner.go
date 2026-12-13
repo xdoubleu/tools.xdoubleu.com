@@ -105,8 +105,8 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 	`darwin or cgo code, is not a blocker: CI's macOS jobs check it, so mark ` +
 	`that gate "not run (CI checks it)", for example "build-mac=not run (CI ` +
 	`checks it)". The same goes for the docker-only gates ` +
-	"`grafana/verify` and `lint/infra`" + `: the sandbox has no docker, so mark ` +
-	`them "not run (CI checks it)", never a bare "not run". ` +
+	"`lint/infra`" + `: the sandbox has no docker, so mark ` +
+	`it "not run (CI checks it)", never a bare "not run". ` +
 	"`make factory/finish`" + ` runs every gate for the changed modules offline and ` +
 	`prints the Checks: line: run it in the foreground with the longest timeout ` +
 	`your shell allows (it blocks until every gate is done and runs the modules in ` +
