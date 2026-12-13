@@ -68,7 +68,12 @@ func Dial(endpoint, mtlsDir string) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Client{conn: conn, rpc: pb.NewOpenShellClient(conn)}, nil
+	return New(conn), nil
+}
+
+// New wraps an open connection to a gateway.
+func New(conn *grpc.ClientConn) *Client {
+	return &Client{conn: conn, rpc: pb.NewOpenShellClient(conn)}
 }
 
 // Close drops the connection.
