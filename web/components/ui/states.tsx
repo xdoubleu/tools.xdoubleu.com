@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react'
 import { type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/cn'
+import { useSlowScreen } from '@/lib/uxTiming'
 
 type StatePlacement = 'page' | 'inline'
 
@@ -17,6 +18,7 @@ interface StateProps {
 
 /** Loading placeholder; `label` names what is loading ("recipe" → "Loading recipe…"). */
 function LoadingState({ label, placement = 'inline', className }: StateProps & { label?: string }) {
+  useSlowScreen()
   return (
     <p className={cn('text-sm text-muted', placementClasses[placement], className)} role="status">
       {label ? `Loading ${label}…` : 'Loading…'}
