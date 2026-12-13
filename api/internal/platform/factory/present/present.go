@@ -364,5 +364,6 @@ func AgentRepo(r *models.Repo) *factoryv1.Repo {
 		Owner:         r.Owner,
 		Name:          r.Name,
 		DefaultBranch: r.DefaultBranch,
+		RequireReview: r.RequireReview,
 	}
 }
