@@ -260,6 +260,19 @@ func TestSandboxOnlyGapsOpenADraftPullRequest(t *testing.T) {
 	}
 }
 
+func TestADraftThatCannotBePushedLeavesTheWorkOnTheMac(t *testing.T) {
+	p := newPublishing(t, writes("Did it.\n\nChecks: web=not run", 0))
+	p.api.pushToken, p.api.pushErr = "", errors.New("boom")
+
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	got := p.api.done()[0]
+	assert.Empty(t, got.prURL)
+	assert.Contains(t, got.outcome, "Not published: could not get a push token")
+	assert.Empty(t, p.gh.opened)
+}
+
 func TestWithoutAGitHubClientNothingIsAskedOrPushed(t *testing.T) {
 	env := newEnv(t, writes("done"+allPass, 0), newJob())
 	env.api.pushToken = pushToken
