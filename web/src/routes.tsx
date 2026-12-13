@@ -23,10 +23,21 @@ export function pageRoutes(modules: Record<string, () => Promise<PageModule>>): 
   }))
 }
 
+// The hidden list keeps its per-feed filter.
+function redirectToHidden(request: Request) {
+  const feed = new URL(request.url).searchParams.get('feed')
+  return redirect(
+    feed ? `/feeds?sheet=hidden&feed=${encodeURIComponent(feed)}` : '/feeds?sheet=hidden'
+  )
+}
+
 // Paths with no page of their own.
 export const redirectRoutes: RouteObject[] = [
   { path: 'books/feed', loader: () => redirect('/feeds') },
   { path: 'feeds/curated', loader: () => redirect('/feeds') },
+  { path: 'feeds/settings', loader: () => redirect('/feeds?sheet=settings') },
+  { path: 'feeds/expired', loader: ({ request }) => redirectToHidden(request) },
+  { path: 'feeds/filtered', loader: ({ request }) => redirectToHidden(request) },
   { path: 'learningpaths', loader: () => redirect('/learningpaths/list') },
   { path: 'recipes', loader: () => redirect('/recipes/list') }
 ]

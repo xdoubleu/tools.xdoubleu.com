@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState, type Dispatch } from 'react'
 import { useFeeds } from '@/hooks/useFeeds'
+import { useExpiredFeedItems, useFetchExpiredFeedItemsPage } from '@/hooks/useFeedExpiry'
 import {
   useFetchFilteredFeedItemsPage,
   useFilteredFeedItems,
@@ -19,6 +20,16 @@ import { feedLabel } from '@/lib/feeds/feedLabel'
 import { FilterRuleKind } from '@/lib/gen/feeds/v1/feeds_pb'
 import type { FilterRule, Item } from '@/lib/gen/feeds/v1/feeds_pb'
 
+type Reason = 'expired' | 'filtered'
+
+interface HiddenItem {
+  item: Item
+  reason: Reason
+  at: string
+}
+
+const sameItem = (a: Item, b: Item) => a.id === b.id
+
 function FilterReason({ rule, scope }: { rule?: FilterRule; scope: string }) {
   if (!rule) return <>Rule deleted</>
   const kind = rule.kind === FilterRuleKind.CATEGORY ? 'Category is' : 'Title contains'
@@ -29,22 +40,21 @@ function FilterReason({ rule, scope }: { rule?: FilterRule; scope: string }) {
   )
 }
 
-// Named types, not inline function types: StrykerJS's instrumenter crashes
+// Named type, not an inline function type: StrykerJS's instrumenter crashes
 // printing a TS function type.
-interface FilteredItemRowProps {
-  item: Item
-  // Feed id to label.
+interface HiddenItemRowProps {
+  entry: HiddenItem
   feedTitles: ReadonlyMap<string, string>
   onRestored: Dispatch<Item>
 }
 
-function FilteredItemRow({ item, feedTitles, onRestored }: FilteredItemRowProps) {
-  const feedTitle = (id: string) => feedTitles.get(id) ?? 'Unknown feed'
+function HiddenItemRow({ entry, feedTitles, onRestored }: HiddenItemRowProps) {
+  const { item, reason } = entry
   const restore = useRestoreFeedItem()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  const feedTitle = (id: string) => feedTitles.get(id) ?? 'Unknown feed'
   const rule = item.filterRule
-  const scope = rule?.feedId ? feedTitle(rule.feedId) : 'All feeds'
 
   const submit = async () => {
     setBusy(true)
@@ -73,10 +83,19 @@ function FilteredItemRow({ item, feedTitles, onRestored }: FilteredItemRowProps)
           </Button>
           <p className="text-xs text-muted wrap-anywhere">{feedTitle(item.feedId)}</p>
           <FeedItemCategories categories={item.categories} />
-          <p className="text-xs text-muted wrap-anywhere">
-            <FilterReason rule={rule} scope={scope} />
+          {reason === 'filtered' && (
+            <p className="text-xs text-muted wrap-anywhere">
+              <FilterReason
+                rule={rule}
+                scope={rule?.feedId ? feedTitle(rule.feedId) : 'All feeds'}
+              />
+            </p>
+          )}
+          <p className="text-xs text-subtle">
+            {reason === 'expired'
+              ? `Arrived ${formatDate(item.createdAt)} · expired ${formatDate(entry.at)}`
+              : `Filtered ${formatDate(entry.at)}`}
           </p>
-          <p className="text-xs text-subtle">Filtered {formatDate(item.filteredAt)}</p>
           <FieldError>{failed && 'Restoring failed. Please try again.'}</FieldError>
         </div>
         <Button
@@ -93,21 +112,27 @@ function FilteredItemRow({ item, feedTitles, onRestored }: FilteredItemRowProps)
   )
 }
 
-// Items filter rules hid, each with the matching rule and a Restore action.
-export default function FeedFilteredItemsClient({ initialFeedId }: { initialFeedId?: string }) {
+// Items hidden from the stream, expired or filtered, newest first, each with a Restore action.
+export default function FeedHiddenItemsClient({ initialFeedId }: { initialFeedId?: string }) {
   const [feedId, setFeedId] = useState<string | undefined>(initialFeedId || undefined)
   const { data: feedsData } = useFeeds()
-  const { data, error, isLoading } = useFilteredFeedItems(feedId)
-  const fetchPage = useFetchFilteredFeedItemsPage(feedId)
-  const initialPage = useMemo(
-    () => ({ items: data?.items ?? [], hasMore: data?.hasMore ?? false }),
-    [data]
+
+  const expired = useExpiredFeedItems(feedId)
+  const fetchExpired = useFetchExpiredFeedItemsPage(feedId)
+  const expiredFirst = useMemo(
+    () => ({ items: expired.data?.items ?? [], hasMore: expired.data?.hasMore ?? false }),
+    [expired.data]
   )
-  const { items, hasMore, loading, loadMore } = usePaginatedList(
-    initialPage,
-    fetchPage,
-    (a, b) => a.id === b.id
+  const expiredList = usePaginatedList(expiredFirst, fetchExpired, sameItem)
+
+  const filtered = useFilteredFeedItems(feedId)
+  const fetchFiltered = useFetchFilteredFeedItemsPage(feedId)
+  const filteredFirst = useMemo(
+    () => ({ items: filtered.data?.items ?? [], hasMore: filtered.data?.hasMore ?? false }),
+    [filtered.data]
   )
+  const filteredList = usePaginatedList(filteredFirst, fetchFiltered, sameItem)
+
   // Hidden at once; the refetch that drops them may still be in flight.
   const [restoredIds, setRestoredIds] = useState<Set<string>>(new Set())
   const [restoredTitle, setRestoredTitle] = useState<string | null>(null)
@@ -119,7 +144,32 @@ export default function FeedFilteredItemsClient({ initialFeedId }: { initialFeed
     setRestoredTitle(item.title)
   }, [])
 
-  const visible = items.filter((item) => !restoredIds.has(item.id))
+  const visible = useMemo(() => {
+    const all: HiddenItem[] = [
+      ...expiredList.items.map((item) => ({
+        item,
+        reason: 'expired' as const,
+        at: String(item.expiredAt)
+      })),
+      ...filteredList.items.map((item) => ({
+        item,
+        reason: 'filtered' as const,
+        at: String(item.filteredAt)
+      }))
+    ]
+    return all
+      .filter((e) => !restoredIds.has(e.item.id))
+      .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
+  }, [expiredList.items, filteredList.items, restoredIds])
+
+  const isLoading = expired.isLoading || filtered.isLoading
+  const error = expired.error ?? filtered.error
+  const hasMore = expiredList.hasMore || filteredList.hasMore
+  const loading = expiredList.loading || filteredList.loading
+  const loadMore = () => {
+    if (expiredList.hasMore) void expiredList.loadMore()
+    if (filteredList.hasMore) void filteredList.loadMore()
+  }
 
   return (
     <div className="space-y-4">
@@ -139,19 +189,19 @@ export default function FeedFilteredItemsClient({ initialFeedId }: { initialFeed
         </Select>
       </div>
 
-      {restoredTitle && <Alert tone="success">Restored “{restoredTitle}” to the inbox.</Alert>}
+      {restoredTitle && <Alert tone="success">Restored “{restoredTitle}” to the stream.</Alert>}
 
-      {isLoading && <LoadingState placement="page" label="filtered items" />}
-      {error && <ErrorState placement="page" what="filtered items" />}
+      {isLoading && <LoadingState placement="inline" label="hidden items" />}
+      {error && <ErrorState placement="inline" what="hidden items" />}
       {!isLoading && !error && visible.length === 0 && (
-        <EmptyState placement="page">No filtered items.</EmptyState>
+        <EmptyState placement="inline">No hidden items.</EmptyState>
       )}
       {visible.length > 0 && (
         <ul className="space-y-2">
-          {visible.map((item) => (
-            <FilteredItemRow
-              key={item.id}
-              item={item}
+          {visible.map((entry) => (
+            <HiddenItemRow
+              key={entry.item.id}
+              entry={entry}
               feedTitles={feedTitles}
               onRestored={handleRestored}
             />
