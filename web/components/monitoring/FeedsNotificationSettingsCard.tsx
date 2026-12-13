@@ -3,7 +3,7 @@ import { useCurrentUser } from '@/hooks/useAuth'
 import { useNotificationSettings } from '@/hooks/useNotificationSettings'
 import NotificationToggleList from '@/components/notifications/NotificationToggleList'
 
-// The other sources live on the monitoring page.
+// Feeds' share of the digest toggles; other sources live in their own apps.
 const FEEDS_SOURCE_KEYS = ['unhealthy_feeds', 'open_feed_items']
 
 // Admin-only: the toggles are global and only admins may change them.
