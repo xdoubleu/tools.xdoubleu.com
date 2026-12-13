@@ -65,7 +65,8 @@ func alertEnv(
 	threads := &fakeThreads{mu: sync.Mutex{}, posts: nil, replies: nil, failing: false}
 	accounts := newFakeAccounts()
 	all := []factory.Option{
-		factory.WithAlertTrigger(alertSecret), factory.WithThreads(threads),
+		factory.WithAlertTrigger(alertSecret), factory.WithSentryHook(sentrySecret),
+		factory.WithThreads(threads),
 		factory.WithJobAccounts(accounts),
 	}
 	env := newJobEnvWith(t, true, "browser", all...)

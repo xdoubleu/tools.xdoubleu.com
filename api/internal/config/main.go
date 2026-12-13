@@ -95,6 +95,9 @@ type Config struct {
 	// FactoryAlertWebhookSecret signs the alert deliveries to
 	// POST /factory/routine-trigger. Empty turns the endpoint off.
 	FactoryAlertWebhookSecret string
+	// SentryHookSecret is the Sentry integration's client secret, which signs its
+	// webhook deliveries to the same endpoint. Empty answers them 401.
+	SentryHookSecret string
 	// FactorySlackBotToken and FactorySlackChannel are the Slack app (chat:write)
 	// and channel id that critical alerts and their progress post to. Either empty
 	// keeps the incoming webhook.
@@ -158,6 +161,7 @@ func (c parser) factory(cfg *Config) {
 	cfg.FactoryGitHubWebhookSecret = c.envSecret("FACTORY_GITHUB_WEBHOOK_SECRET", "")
 	cfg.FactorySlackWebhookURL = c.envSecret("FACTORY_SLACK_WEBHOOK_URL", "")
 	cfg.FactoryAlertWebhookSecret = c.envSecret("FACTORY_ALERT_WEBHOOK_SECRET", "")
+	cfg.SentryHookSecret = c.envSecret("SENTRY_HOOK_SECRET", "")
 	cfg.FactorySlackBotToken = c.envSecret("FACTORY_SLACK_BOT_TOKEN", "")
 	cfg.FactorySlackChannel = c.envSecret("FACTORY_SLACK_CHANNEL", "")
 }

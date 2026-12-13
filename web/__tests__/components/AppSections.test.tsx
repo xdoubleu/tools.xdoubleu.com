@@ -46,8 +46,8 @@ describe('AppSections', () => {
     render(<AppSections app="feeds" hrefFor={(href) => `${href}?x=1`} />)
 
     expect(screen.getByRole('tab', { name: 'Stats' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('tab', { name: 'Inbox' })).toHaveAttribute('aria-selected', 'false')
-    fireEvent.click(screen.getByRole('tab', { name: 'Inbox' }))
+    expect(screen.getByRole('tab', { name: 'Feeds' })).toHaveAttribute('aria-selected', 'false')
+    fireEvent.click(screen.getByRole('tab', { name: 'Feeds' }))
     expect(push).toHaveBeenCalledWith('/feeds?x=1')
   })
 
