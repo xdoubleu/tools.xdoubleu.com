@@ -94,8 +94,17 @@ group() { # group <fn>: run it in the background
 # golangci-lint refuses concurrent runs, so Go lints take a shared lock.
 golint() { flock "$rd/golangci.lock" "$@"; }
 gate_go() { # gate_go <module>
-	[ "$1" = api ] && scripts/sandbox_postgres.sh >&2
 	run lint "$1" golint make lint
+	if [ "$1" = api ]; then
+		# Without Postgres the DB-backed tests cannot run and changed-line coverage
+		# would be overstated: report the test gate as not run, never pass.
+		scripts/sandbox_postgres.sh >&2 || true
+		if ! pg_isready -q -h 127.0.0.1; then
+			echo "== test: api: no Postgres, coverage not measured" >&2
+			: >"$rd/nopg"
+			return
+		fi
+	fi
 	run test "$1" make test/cov/diff
 	# CI's api-test also runs the messy-reads suite.
 	[ "$1" = api ] && run test api make test/reads
@@ -103,7 +112,7 @@ gate_go() { # gate_go <module>
 # wardkeep follows api: its coverage reads the profile the api tests leave.
 gate_api() {
 	gate_go api
-	if touched wardkeep; then gate_go wardkeep; fi
+	if touched wardkeep && [ ! -e "$rd/nopg" ]; then gate_go wardkeep; fi
 }
 # CI also runs macOS: vet and compile the packages and tests for darwin here.
 gate_runner_own() { gate_go factory-runner; run build factory-runner make check/darwin; }
@@ -152,6 +161,7 @@ for i in "${!pids[@]}"; do
 	cat "$rd/out.$i" >&2
 done
 
+[ -e "$rd/nopg" ] && res[test]="not run (no Postgres)"
 if touched kobo-gateway; then
 	res[build-mac]="not run (CI checks it)"
 fi
