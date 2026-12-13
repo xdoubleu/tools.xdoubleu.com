@@ -70,7 +70,9 @@ func ProtoBookToModel(pb *booksv1.Book) *models.Book {
 		pc := int(pb.PageCount)
 		m.PageCount = &pc
 	}
-	m.Series = SeriesFromProto(pb.SeriesName, pb.SeriesPosition)
+	m.Series = withPositionEnd(
+		SeriesFromProto(pb.SeriesName, pb.SeriesPosition), pb.SeriesPositionEnd,
+	)
 
 	return m
 }

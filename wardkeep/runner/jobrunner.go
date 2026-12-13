@@ -37,6 +37,9 @@ const (
 	outcomeFile    = "outcome.md"
 	// maxTimeLimitMinutes caps a job at a day, whatever the server says.
 	maxTimeLimitMinutes = 24 * 60
+	// limitStagger is how long after a usage limit lifts the runner runs one job
+	// at a time.
+	limitStagger = 15 * time.Minute
 )
 
 var jobIDPattern = regexp.MustCompile(
@@ -200,8 +203,9 @@ type JobRunner struct {
 	// nil means ModeClaude. The job's own harness and model are ignored.
 	Mode func() string
 	// HarnessFor, when set, chooses the harness at each claim from the config, so
-	// switching modes needs no restart; nil uses Harness.
-	HarnessFor func() Harness
+	// switching modes needs no restart; nil uses Harness. The job is nil for the
+	// Mac's own choice (claims, limits, credentials).
+	HarnessFor func(*ClaimedJob) Harness
 	// Paused, when it reports true, stops the loop claiming new jobs.
 	Paused func() bool
 	// MaxJobs is how many jobs run at once, read at each claim; nil or below 1
@@ -310,6 +314,10 @@ type JobRunner struct {
 	// limitUntil is the unix time in nanoseconds a usage limit holds back new
 	// claims until, shared by every running job.
 	limitUntil atomic.Int64
+	// staggerUntil is the unix time in nanoseconds until which only one job runs
+	// at a time: the jobs a lifted usage limit requeued would otherwise all start
+	// at once and starve each other.
+	staggerUntil atomic.Int64
 	// fault is why the VM would not start, and faultUntil (unix nanoseconds) when
 	// claims resume; a fault is the runner's, not the job's.
 	fault      atomic.Pointer[string]
@@ -444,13 +452,27 @@ func (r *JobRunner) maxJobs() int {
 // holdClaims stops new claims until t: a usage limit is the account's, so every
 // job would meet it. A later time wins.
 func (r *JobRunner) holdClaims(t time.Time) {
-	n := t.UnixNano()
+	raiseTo(&r.limitUntil, t.UnixNano())
+	raiseTo(&r.staggerUntil, t.Add(limitStagger).UnixNano())
+}
+
+// raiseTo lifts v to n, never lowering it.
+func raiseTo(v *atomic.Int64, n int64) {
 	for {
-		cur := r.limitUntil.Load()
-		if n <= cur || r.limitUntil.CompareAndSwap(cur, n) {
+		cur := v.Load()
+		if n <= cur || v.CompareAndSwap(cur, n) {
 			return
 		}
 	}
+}
+
+// slotsAt is how many jobs may run at now: one while the jobs a lifted usage
+// limit requeued are being staggered, else MaxJobs.
+func (r *JobRunner) slotsAt(now time.Time) int {
+	if now.UnixNano() < r.staggerUntil.Load() {
+		return 1
+	}
+	return r.maxJobs()
 }
 
 // usageLimit is when a Claude usage limit holds this runner's claims; zero in
@@ -537,7 +559,7 @@ func (r *JobRunner) loop(ctx context.Context, clk Clock) error {
 			r.CleanJobs(ctx)
 			r.CleanChats(ctx)
 		}
-		limit := r.maxJobs()
+		limit := r.slotsAt(clk.Now())
 		if (r.Paused != nil && r.Paused()) || r.claimsHeld(clk.Now()) {
 			clk.Sleep(ctx, MinLoop)
 			continue
@@ -763,11 +785,11 @@ func (r *JobRunner) sweepVMs(ctx context.Context) {
 	}
 }
 
-// harnessFor is the harness a job runs on: this Mac's, not the job's. HarnessFor
-// is read per call, so a mode change applies to the next claim.
-func (r *JobRunner) harnessFor(*ClaimedJob) Harness {
+// harnessFor is the harness a job runs on, chosen by this Mac, never by the job.
+// HarnessFor is read per call, so a mode change applies to the next claim.
+func (r *JobRunner) harnessFor(job *ClaimedJob) Harness {
 	if r.HarnessFor != nil {
-		return r.HarnessFor()
+		return r.HarnessFor(job)
 	}
 	return r.Harness
 }
@@ -1232,13 +1254,20 @@ func (r *JobRunner) publishable(
 		return res
 	}
 	res.head = reviewed.Head(ctx)
-	if err = ChecksFailure(text); err != nil {
+	if err = ChecksFailure(text); err == nil {
+		err = RecordedChecksFailure(cloneDir)
+	}
+	if err != nil && SandboxChecksOnly(text, cloneDir) {
+		// The sandbox, not the change, kept the gates from running: CI is the gate.
+		return r.publishDraft(ctx, job, reviewed, text, res, err)
+	}
+	if err != nil {
 		why := strings.TrimPrefix(err.Error(), ErrChecks.Error()+": ")
 		res.outcome = "Not published: " + why + "\n\n" + text
 		res.failure, res.retry, res.cause = why, true, causeGate
 		return res
 	}
-	prURL, why, final := r.publish(ctx, job, reviewed, text, res.review)
+	prURL, why, final := r.publish(ctx, job, reviewed, text, res.review, false)
 	if why != "" {
 		// The agent's work is fine, so the job still succeeded; the task just goes
 		// to Needs you with the branch on the Mac, and the reason ahead of the text.
@@ -1250,16 +1279,40 @@ func (r *JobRunner) publishable(
 	return res
 }
 
+// publishDraft pushes a job whose unrun or sandbox-failing gates left CI to decide,
+// as a draft pull request that nothing merges unreviewed.
+func (r *JobRunner) publishDraft(
+	ctx context.Context,
+	job *ClaimedJob,
+	reviewed *Reviewed,
+	text string,
+	res result,
+	checks error,
+) result {
+	note := "Some gates could not run in the sandbox (" +
+		strings.TrimPrefix(checks.Error(), ErrChecks.Error()+": ") +
+		"); CI is the gate on this draft."
+	prURL, why, final := r.publish(ctx, job, reviewed, text+"\n\n"+note, res.review, true)
+	if why != "" {
+		res.outcome = "Not published: " + why + "\n\n" + text
+		res.failure, res.retry, res.cause = why, !final, causePush
+		return res
+	}
+	res.prURL = prURL
+	res.outcome = text + "\n\n" + note
+	return res
+}
+
 // publish pushes the reviewed branch and opens its pull request. It returns the
 // pull request's address, or why that didn't happen: no secret is ever in it.
 // final says another attempt cannot change that. review opens the pull request
-// without auto-merge, whatever the repo wants.
+// without auto-merge, whatever the repo wants. draft opens it as a draft.
 func (r *JobRunner) publish(
 	ctx context.Context,
 	job *ClaimedJob,
 	reviewed *Reviewed,
 	text string,
-	review bool,
+	review, draft bool,
 ) (string, string, bool) {
 	ctx, cancel := context.WithTimeout(ctx, publishTimeout)
 	defer cancel()
@@ -1285,7 +1338,8 @@ func (r *JobRunner) publish(
 	prURL, err := r.openPullRequest(ctx, token, PullRequest{
 		Owner: job.RepoOwner, Repo: job.RepoName, Head: job.Branch,
 		Base: job.DefaultBranch, Title: title, Body: body,
-		NoAutoMerge: job.RequireReview || review,
+		NoAutoMerge: job.RequireReview || review || draft, Draft: draft,
+		Reviewer: reviewerFor(job, draft),
 	})
 	if err != nil {
 		r.Log.Warn("pull request failed", "job", job.ID, "error", scrub(err.Error(), token))
@@ -1512,4 +1566,13 @@ func (t *sessionTap) Session() string {
 // boardURL is the root a job's board token and MCP endpoint are served from.
 func (r *JobRunner) boardURL() string {
 	return cmp.Or(r.BoardURL, r.ServerURL)
+}
+
+// reviewerFor is the repo owner when its policy requires a review, else nobody:
+// a draft is not ready to review yet.
+func reviewerFor(job *ClaimedJob, draft bool) string {
+	if !job.RequireReview || draft {
+		return ""
+	}
+	return job.RepoOwner
 }

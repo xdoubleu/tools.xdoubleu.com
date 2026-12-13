@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { swrKeys } from '@/lib/swrKeys'
-import { parseSeriesPosition } from '@/lib/books/series'
+import { parseSeriesPosition, parseSeriesPositionEnd } from '@/lib/books/series'
 
 interface BookEditDialogProps {
   book: Book
@@ -35,6 +35,9 @@ export default function BookEditDialog({ book, open, onOpenChange, onSaved }: Bo
   const [seriesName, setSeriesName] = useState(book.seriesName)
   const [seriesPosition, setSeriesPosition] = useState(
     book.seriesPosition === undefined ? '' : String(book.seriesPosition)
+  )
+  const [seriesPositionEnd, setSeriesPositionEnd] = useState(
+    book.seriesPositionEnd === undefined ? '' : String(book.seriesPositionEnd)
   )
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -59,7 +62,8 @@ export default function BookEditDialog({ book, open, onOpenChange, onSaved }: Bo
         pageCount: Number(pageCount) || 0,
         coverUrl,
         seriesName: seriesName.trim(),
-        seriesPosition: parseSeriesPosition(seriesName, seriesPosition)
+        seriesPosition: parseSeriesPosition(seriesName, seriesPosition),
+        seriesPositionEnd: parseSeriesPositionEnd(seriesName, seriesPosition, seriesPositionEnd)
       })
       await mutate(swrKeys.books)
       onOpenChange(false)
@@ -138,6 +142,19 @@ export default function BookEditDialog({ book, open, onOpenChange, onSaved }: Bo
                 disabled={!seriesName.trim()}
                 value={seriesPosition}
                 onChange={(e) => setSeriesPosition(e.target.value)}
+              />
+            </Field>
+            <Field label="Through" htmlFor="edit-book-series-position-end" className="w-24">
+              <Input
+                id="edit-book-series-position-end"
+                type="number"
+                inputMode="decimal"
+                step="any"
+                min={0}
+                placeholder="Omnibus"
+                disabled={!seriesName.trim() || seriesPosition.trim() === ''}
+                value={seriesPositionEnd}
+                onChange={(e) => setSeriesPositionEnd(e.target.value)}
               />
             </Field>
           </div>

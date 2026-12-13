@@ -38,6 +38,7 @@ var appsToolNames = []string{
 	"books_get_library", "books_get_books_progress", "books_search_library",
 	"books_search_external", "books_get_external_book",
 	"books_get_reading_state", "books_get_series",
+	"books_compare_series_sources",
 	"books_list_resync_proposals", "books_get_book_sources",
 	"books_get_source_stats", "books_list_books_in_exact_sources",
 	"books_find_duplicates", "books_get_book_file", "books_get_kepub_status",
@@ -83,7 +84,7 @@ var appsToolNames = []string{
 	// reached through wardcase, not /apps/mcp (adr-0063).
 	"get_job_stats", "get_usage_stats", "get_storage_stats", "get_database_stats",
 	"get_logs",
-	"get_slow_transactions", "prom_query", "get_grafana_alerts",
+	"get_slow_transactions", "prom_query", "get_alerts",
 	"get_oauth_connections", "get_notification_settings",
 	"get_project_issues_by_status",
 }
@@ -100,7 +101,7 @@ var appsNetworkTools = map[string]bool{
 	"get_slow_transactions":        true,
 	"get_project_issues_by_status": true,
 	"prom_query":                   true,
-	"get_grafana_alerts":           true,
+	"get_alerts":                   true,
 }
 
 // bearerRoundTripper attaches a Bearer token to every request.

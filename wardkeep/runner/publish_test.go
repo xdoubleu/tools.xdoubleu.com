@@ -222,9 +222,12 @@ const allPass = "\n\nChecks: lint=pass, test=pass, docs=pass"
 
 func TestNoPullRequestUnlessEveryCheckPassed(t *testing.T) {
 	for name, tc := range map[string]struct{ outcome, why string }{
-		"missing":   {"Did it.", "no `Checks:` line"},
-		"failed":    {"Did it.\n\nChecks: lint=pass, test=fail", "test fail"},
-		"not run":   {"Did it.\n\nChecks: lint=not run", "lint not run"},
+		"missing": {"Did it.", "no `Checks:` line"},
+		"failed":  {"Did it.\n\nChecks: lint=pass, test=fail", "test fail"},
+		"real fail": {"Did it.\n\nChecks: lint=pass, test=fail (my change broke it)",
+			"test fail"},
+		"partly sandbox": {"Did it.\n\nChecks: web=not run (no node_modules), test=fail",
+			"test fail"},
 		"malformed": {"Did it.\n\nChecks: all good", "malformed"},
 	} {
 		p := newPublishing(t, writes(tc.outcome, 0))
@@ -236,6 +239,38 @@ func TestNoPullRequestUnlessEveryCheckPassed(t *testing.T) {
 		assert.Contains(t, got.outcome, "Not published: ", name)
 		assert.Contains(t, got.outcome, tc.why, name)
 	}
+}
+
+func TestSandboxOnlyGapsOpenADraftPullRequest(t *testing.T) {
+	for name, outcome := range map[string]string{
+		"not run": "Did it.\n\nChecks: lint=pass, web=not run (no node_modules)",
+		"sandbox fail": "Did it.\n\nChecks: lint=pass, " +
+			"test=fail (also fails without my change: no database)",
+	} {
+		p := newPublishing(t, writes(outcome, 0))
+		_, err := p.runner.Next(context.Background())
+		require.NoError(t, err, name)
+		got := p.api.done()[0]
+		assert.Equal(t, p.gh.url, got.prURL, name)
+		assert.True(t, got.succeeded, name)
+		require.Len(t, p.gh.opened, 1, name)
+		assert.Contains(t, p.gh.opened[0].Body, "CI is the gate", name)
+		assert.True(t, p.gh.opened[0].Draft, name)
+		assert.True(t, p.gh.opened[0].NoAutoMerge, name)
+	}
+}
+
+func TestADraftThatCannotBePushedLeavesTheWorkOnTheMac(t *testing.T) {
+	p := newPublishing(t, writes("Did it.\n\nChecks: web=not run", 0))
+	p.api.pushToken, p.api.pushErr = "", errors.New("boom")
+
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	got := p.api.done()[0]
+	assert.Empty(t, got.prURL)
+	assert.Contains(t, got.outcome, "Not published: could not get a push token")
+	assert.Empty(t, p.gh.opened)
 }
 
 func TestWithoutAGitHubClientNothingIsAskedOrPushed(t *testing.T) {
@@ -421,13 +456,13 @@ func TestTheGitHubClientOpensAPullRequest(t *testing.T) {
 
 	url, err := c.OpenPullRequest(t.Context(), pushToken, runner.PullRequest{
 		Owner: "xdoubleu", Repo: "tools.xdoubleu.com", Head: "agent/x", Base: "main",
-		Title: "T", Body: "B", NoAutoMerge: false,
+		Title: "T", Body: "B", NoAutoMerge: false, Draft: false, Reviewer: "",
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "https://github.com/o/r/pull/9", url)
 	assert.Equal(t, map[string]any{
 		"title": "T", "head": "agent/x", "base": "main", "body": "B",
-		"maintainer_can_modify": false,
+		"maintainer_can_modify": false, "draft": false,
 	}, got)
 }
 
@@ -453,7 +488,7 @@ func TestTheGitHubClientReusesTheOpenPullRequestOfABranch(t *testing.T) {
 
 	url, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
 		Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
-		NoAutoMerge: false,
+		NoAutoMerge: false, Draft: false, Reviewer: "",
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "https://github.com/o/r/pull/3", url)
@@ -499,7 +534,7 @@ func TestTheGitHubClientArmsSquashAutoMergeOnTheNewPullRequest(t *testing.T) {
 
 	url, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
 		Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
-		NoAutoMerge: false,
+		NoAutoMerge: false, Draft: false, Reviewer: "",
 	})
 
 	require.NoError(t, err)
@@ -515,7 +550,7 @@ func TestTheGitHubClientLeavesAutoMergeOffWhenAReviewIsRequired(t *testing.T) {
 
 		url, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
 			Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
-			NoAutoMerge: true,
+			NoAutoMerge: true, Draft: false, Reviewer: "",
 		})
 
 		require.NoError(t, err)
@@ -535,12 +570,83 @@ func TestARepoRequiringReviewGetsItsPullRequestWithoutAutoMerge(t *testing.T) {
 	assert.True(t, p.gh.opened[0].NoAutoMerge)
 }
 
+// reviewServer answers pull request creation (or "already exists" plus a listing)
+// and records the body sent to the requested_reviewers endpoint.
+func reviewServer(t *testing.T, exists bool) (*runner.GitHubClient, *string) {
+	t.Helper()
+	var requested string
+	srv := httptest.NewServer(
+		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch {
+			case strings.HasSuffix(r.URL.Path, "/requested_reviewers"):
+				raw, _ := io.ReadAll(r.Body)
+				requested = r.URL.Path + " " + string(raw)
+				w.WriteHeader(http.StatusCreated)
+				_, _ = io.WriteString(w, `{}`)
+			case r.URL.Path == "/graphql":
+				_, _ = io.WriteString(w, `{"data":{}}`)
+			case r.Method == http.MethodPost && exists:
+				w.WriteHeader(http.StatusUnprocessableEntity)
+				_, _ = io.WriteString(w, `{"errors":[{"message":"A pull request already exists"}]}`)
+			case r.Method == http.MethodPost:
+				w.WriteHeader(http.StatusCreated)
+				_, _ = io.WriteString(w,
+					`{"html_url":"https://github.com/o/r/pull/9","node_id":"PR_9","number":9}`)
+			default:
+				_, _ = io.WriteString(w,
+					`[{"html_url":"https://github.com/o/r/pull/3","node_id":"PR_3","number":3}]`)
+			}
+		}),
+	)
+	t.Cleanup(srv.Close)
+	return &runner.GitHubClient{BaseURL: srv.URL, HTTP: srv.Client()}, &requested
+}
+
+func TestTheGitHubClientRequestsTheOwnersReview(t *testing.T) {
+	for exists, number := range map[bool]string{false: "9", true: "3"} {
+		c, requested := reviewServer(t, exists)
+
+		_, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
+			Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
+			NoAutoMerge: true, Draft: false, Reviewer: "o",
+		})
+
+		require.NoError(t, err)
+		assert.Equal(t,
+			"/repos/o/r/pulls/"+number+`/requested_reviewers {"reviewers":["o"]}`,
+			*requested)
+	}
+}
+
+func TestTheGitHubClientRequestsNoReviewWithoutAReviewer(t *testing.T) {
+	c, requested := reviewServer(t, false)
+
+	_, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
+		Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
+		NoAutoMerge: false, Draft: false, Reviewer: "",
+	})
+
+	require.NoError(t, err)
+	assert.Empty(t, *requested)
+}
+
+func TestARepoWithAutoMergeAsksNobodyToReview(t *testing.T) {
+	p := newPublishing(t, writes("Fix the login redirect"+allPass, 0))
+
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	require.Len(t, p.gh.opened, 1)
+	assert.False(t, p.gh.opened[0].NoAutoMerge)
+	assert.Empty(t, p.gh.opened[0].Reviewer)
+}
+
 func TestTheGitHubClientArmsAutoMergeOnTheExistingPullRequestToo(t *testing.T) {
 	c, mutation := graphQLServer(t, true, `{"data":{}}`)
 
 	url, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
 		Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
-		NoAutoMerge: false,
+		NoAutoMerge: false, Draft: false, Reviewer: "",
 	})
 
 	require.NoError(t, err)
@@ -557,7 +663,7 @@ func TestARefusedAutoMergeStillReturnsThePullRequest(t *testing.T) {
 
 		url, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
 			Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
-			NoAutoMerge: false,
+			NoAutoMerge: false, Draft: false, Reviewer: "",
 		})
 
 		require.NoError(t, err, name)
@@ -579,7 +685,7 @@ func TestTheGitHubClientFailsWithoutLeakingGitHubsText(t *testing.T) {
 	}
 	pr := runner.PullRequest{
 		Owner: "o", Repo: "r", Head: "h", Base: "b", Title: "", Body: "",
-		NoAutoMerge: false,
+		NoAutoMerge: false, Draft: false, Reviewer: "",
 	}
 
 	_, err := answer(http.StatusForbidden, `{"message":"secret detail"}`).
@@ -836,4 +942,43 @@ func TestThePushTokenNeverReachesTheVM(t *testing.T) {
 		assert.NotContains(t, spec.Stdin, pushToken)
 		assert.NotContains(t, spec.CloneDir+spec.OutcomeDir+spec.SessionDir, pushToken)
 	}
+}
+
+func TestATimedOutJobPushesItsCommitsAsADraftPullRequest(t *testing.T) {
+	p := newPublishing(t, func(ctx context.Context, spec runner.SandboxSpec) (int, error) {
+		commitFile(spec.CloneDir, "partial.txt", "half")
+		<-ctx.Done()
+		return 0, ctx.Err()
+	})
+	p.api.jobs[0].TimeLimitMinutes = 1
+	p.runner.Minute = 100 * time.Millisecond
+
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	got := p.api.done()[0]
+	assert.False(t, got.succeeded)
+	assert.Equal(t, p.gh.url, got.prURL)
+	assert.Contains(t, got.outcome, "Timed out after 1 minutes")
+	assert.Contains(t, got.outcome, "draft pull request")
+	assert.NotEmpty(t, p.remoteBranch(t))
+	require.Len(t, p.gh.opened, 1)
+	assert.True(t, p.gh.opened[0].Draft)
+	assert.True(t, p.gh.opened[0].NoAutoMerge)
+}
+
+func TestATimedOutJobWithNoCommitsOpensNoPullRequest(t *testing.T) {
+	p := newPublishing(t, func(ctx context.Context, _ runner.SandboxSpec) (int, error) {
+		<-ctx.Done()
+		return 0, ctx.Err()
+	})
+	p.api.jobs[0].TimeLimitMinutes = 1
+	p.runner.Minute = 100 * time.Millisecond
+
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	got := p.api.done()[0]
+	assert.Empty(t, got.prURL)
+	assert.Empty(t, p.gh.opened)
 }

@@ -28,6 +28,8 @@ type Deps struct {
 	StepUp StepUp
 	// Chats pushes new chat events to the sockets watching them; nil pushes none.
 	Chats ChatPublisher
+	// Monitor reads the monitoring page's sources.
+	Monitor *services.Monitor
 }
 
 // Present converts task data for the proto DTOs.

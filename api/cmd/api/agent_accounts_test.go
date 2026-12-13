@@ -367,7 +367,7 @@ func TestAgentAccount_OnlyARoutineJobSeesTheObservabilityTools(t *testing.T) {
 	_, taskTools := toolsOf(agentaccounts.Scope{JobID: uuid.New(), TaskID: uuid.New()})
 
 	for _, name := range []string{
-		"get_grafana_alerts", "get_logs", "get_storage_stats",
+		"get_alerts", "get_logs", "get_storage_stats",
 		"get_slow_transactions", "prom_query",
 	} {
 		assert.Contains(t, routineTools, name)

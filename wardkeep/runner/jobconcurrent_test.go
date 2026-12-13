@@ -144,7 +144,7 @@ func TestAnOpenCodeModeIsNotHeldByTheClaudeLimit(t *testing.T) {
 	require.Equal(t, reset, env.runner.LimitUntil().Unix())
 
 	// Switching the mode holds nothing back: the limit is Claude's, not this Mac's.
-	env.runner.HarnessFor = func() runner.Harness {
+	env.runner.HarnessFor = func(*runner.ClaimedJob) runner.Harness {
 		return runner.OpenCode{Model: "vendor/model", Provider: ""}
 	}
 	env.api.mu.Lock()
@@ -188,4 +188,18 @@ func TestReconcileFreesALeakedSlotSoTheLoopClaimsAgain(t *testing.T) {
 
 	assert.Equal(t, 1, env.runner.Reconcile())
 	waitCompleted(t, env, 1)
+}
+
+func TestJobsRequeuedByALimitAreStaggeredAfterItLifts(t *testing.T) {
+	env := newEnv(t, writes("ok", 0))
+	env.runner.MaxJobs = func() int { return 3 }
+	now := time.Now()
+	assert.Equal(t, 3, env.runner.SlotsAtForTest(now))
+
+	reset := now.Add(30 * time.Minute)
+	env.runner.HoldClaimsForTest(reset)
+	assert.Equal(t, 1, env.runner.SlotsAtForTest(reset.Add(time.Minute)),
+		"one job at a time as the limit lifts")
+	assert.Equal(t, 3, env.runner.SlotsAtForTest(reset.Add(time.Hour)),
+		"back to full concurrency")
 }

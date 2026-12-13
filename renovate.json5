@@ -95,6 +95,18 @@
         '# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\n\\s+- remote: [^:]+:(?<currentValue>v[^\\s]+)',
       ],
     },
+    // buildGoTool versions in flake.nix; .github/workflows/flake-tool-hashes.yml
+    // recomputes the hashes on the PR.
+    {
+      customType: 'regex',
+      managerFilePatterns: [
+        '/^flake\\.nix$/',
+      ],
+      matchStrings: [
+        '# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\n\\s+pname = "[^"]+";\\n\\s+version = "(?<currentValue>[^"]+)"',
+      ],
+      extractVersionTemplate: '^v?(?<version>.+)$',
+    },
     // The xdoubleu/skills commit that supplies the doc-budgets plugin.
     {
       customType: 'regex',

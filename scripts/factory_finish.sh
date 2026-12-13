@@ -8,6 +8,9 @@ set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
 # Full gate output survives in the git dir (not /tmp) so a lost shell or pty
 # cannot take the failure details with it: read it with `tail` afterwards.
+# The last run's Checks: line is recorded here for the runner, which refuses to
+# publish a job whose last run failed, whatever its outcome file says.
+result=$(git rev-parse --absolute-git-dir)/factory-finish-result
 log=${FACTORY_FINISH_LOG:-$(git rev-parse --absolute-git-dir)/factory-finish.log}
 exec 2> >(tee "$log" >&2)
 echo "full output: $log" >&2
@@ -17,7 +20,7 @@ git rev-parse --verify -q "$base" >/dev/null || base=main
 if git rev-parse --verify -q "$base" >/dev/null && ! git merge-base --is-ancestor "$base" HEAD; then
 	git merge --no-edit "$base" >&2 || {
 		git merge --abort
-		echo "Checks: merge=fail ($base conflicts: merge it, resolve, commit)"
+		echo "Checks: merge=fail ($base conflicts: merge it, resolve, commit)" | tee "$result"
 		exit 1
 	}
 fi
@@ -91,8 +94,17 @@ group() { # group <fn>: run it in the background
 # golangci-lint refuses concurrent runs, so Go lints take a shared lock.
 golint() { flock "$rd/golangci.lock" "$@"; }
 gate_go() { # gate_go <module>
-	[ "$1" = api ] && scripts/sandbox_postgres.sh >&2
 	run lint "$1" golint make lint
+	if [ "$1" = api ]; then
+		# Without Postgres the DB-backed tests cannot run and changed-line coverage
+		# would be overstated: report the test gate as not run, never pass.
+		scripts/sandbox_postgres.sh >&2 || true
+		if ! pg_isready -q -h 127.0.0.1; then
+			echo "== test: api: no Postgres, coverage not measured" >&2
+			: >"$rd/nopg"
+			return
+		fi
+	fi
 	run test "$1" make test/cov/diff
 	# CI's api-test also runs the messy-reads suite.
 	[ "$1" = api ] && run test api make test/reads
@@ -100,16 +112,18 @@ gate_go() { # gate_go <module>
 # wardkeep follows api: its coverage reads the profile the api tests leave.
 gate_api() {
 	gate_go api
-	if touched wardkeep; then gate_go wardkeep; fi
+	if touched wardkeep && [ ! -e "$rd/nopg" ]; then gate_go wardkeep; fi
 }
-gate_runner_own() { gate_go factory-runner; }
-gate_wardcase() { gate_go wardcase; }
+# CI also runs macOS: vet and compile the packages and tests for darwin here.
+gate_runner_own() { gate_go factory-runner; run build factory-runner make check/darwin; }
+gate_wardcase() { gate_go wardcase; run build wardcase make check/darwin; }
 gate_selfupdate() { gate_go selfupdate; }
 # factory-runner imports wardcase and selfupdate (replace directives): lint, build
 # and test it when only a dependency changed.
 gate_runner_dep() {
 	run lint factory-runner golint make lint
 	run build factory-runner go build ./...
+	run build factory-runner make check/darwin
 	run test factory-runner make test
 }
 gate_web() {
@@ -147,6 +161,7 @@ for i in "${!pids[@]}"; do
 	cat "$rd/out.$i" >&2
 done
 
+[ -e "$rd/nopg" ] && res[test]="not run (no Postgres)"
 if touched kobo-gateway; then
 	res[build-mac]="not run (CI checks it)"
 fi
@@ -172,5 +187,5 @@ for g in lint test build proto docs repo build-mac lint-infra grafana-verify; do
 	sep=", "
 	[ "${res[$g]}" = fail ] && fail=1
 done
-echo "$line"
+echo "$line" | tee "$result"
 exit $fail

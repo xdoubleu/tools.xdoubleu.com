@@ -4,6 +4,7 @@ import (
 	"tools.xdoubleu.com/apps/books/pkg/hardcover"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 	"tools.xdoubleu.com/apps/books/pkg/unicat"
+	"tools.xdoubleu.com/apps/books/pkg/wikidata"
 	"tools.xdoubleu.com/internal/kit/webfetch"
 )
 
@@ -11,6 +12,8 @@ type Clients struct {
 	UniCat      unicat.Client
 	Hardcover   hardcover.Client
 	ObjectStore objectstore.Client
+	// Wikidata is the second series source; nil disables its refresh.
+	Wikidata wikidata.Client
 	// WebFetch fetches external web content (articles, RSS bodies, PDFs,
 	// images) with size caps and conditional-GET support.
 	WebFetch webfetch.Client

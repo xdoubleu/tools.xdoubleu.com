@@ -29,9 +29,6 @@ vi.mock('@/components/books/SeriesActions', () => ({
 vi.mock('@/components/books/SeriesVolumes', () => ({
   default: ({ name }: { name: string }) => <div data-testid="series-volumes">{name}</div>
 }))
-vi.mock('@/components/books/SeriesNudge', () => ({
-  default: () => <div data-testid="series-nudge" />
-}))
 vi.mock('@/hooks/useBookSeries', () => ({
   useBookSeries: vi.fn()
 }))
@@ -247,7 +244,6 @@ describe('BookDetailClient', () => {
     const volumes = screen.getByTestId('series-volumes')
     const sections = Array.from(volumes.parentElement?.children ?? [])
     expect(sections[sections.length - 1]).toBe(volumes)
-    expect(volumes.previousElementSibling).toBe(screen.getByTestId('series-nudge'))
   })
 
   it('shows loading state', () => {
@@ -376,7 +372,7 @@ describe('BookDetailClient', () => {
 
   it('renders ISBN', () => {
     render(<BookDetailClient id="ub-1" />)
-    expect(screen.getByText('ISBN: 9780441013593')).toBeInTheDocument()
+    expect(screen.getByText('9780441013593')).toBeInTheDocument()
   })
 
   it('renders progress editor for currently-reading', () => {
@@ -417,10 +413,10 @@ describe('BookDetailClient', () => {
     expect(screen.getByText('Reading').closest('a')).toHaveAttribute('href', '/books/stats')
   })
 
-  it('shows the series nudge next to, never instead of, the status controls', () => {
+  it('groups status and shelves in one Your reading cluster', () => {
     render(<BookDetailClient id="ub-1" />)
-    expect(screen.getByTestId('series-nudge')).toBeInTheDocument()
-    expect(screen.getByTestId('shelf-tag-fields')).toBeInTheDocument()
+    const cluster = screen.getByRole('complementary', { name: 'Your reading' })
+    expect(cluster).toContainElement(screen.getByTestId('shelf-tag-fields'))
   })
 
   it('renders shelf/tag fields in the rail', () => {
@@ -485,14 +481,15 @@ describe('BookDetailClient', () => {
 
   it('shows the ISBN and formats under Details', () => {
     render(<BookDetailClient id="ub-1" />)
-    expect(screen.getByText('Formats: EPUB')).toBeInTheDocument()
+    expect(screen.getByText('Formats')).toBeInTheDocument()
+    expect(screen.getByText('EPUB')).toBeInTheDocument()
   })
 
   it('omits Details for a book without ISBN or files', () => {
     const bare = create(UserBookSchema, {
       ...mockUserBook,
       formats: [],
-      book: create(BookSchema, { ...mockBook, isbn13: '' })
+      book: create(BookSchema, { ...mockBook, isbn13: '', pageCount: 0 })
     })
     // @ts-expect-error -- mock returns partial SWRResponse for test purposes
     vi.mocked(useLibrary).mockReturnValue({
@@ -678,8 +675,7 @@ describe('BookDetailClient', () => {
     // @ts-expect-error -- partial mock
     vi.mocked(useCurrentUser).mockReturnValue({ data: { role: 'admin' }, isLoading: false })
     render(<BookDetailClient id="ub-1" />)
-    expect(screen.queryByTestId('book-source-sync')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Metadata source/ }))
+    expect(screen.getByRole('heading', { name: 'Metadata source' })).toBeInTheDocument()
     expect(screen.getByTestId('book-source-sync')).toBeInTheDocument()
   })
 

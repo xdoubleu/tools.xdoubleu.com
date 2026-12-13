@@ -32,6 +32,7 @@ const (
 	rubyGemsURL = "https://rubygems.org"
 	nixCacheURL = "https://cache.nixos.org"
 	nixSrcURL   = "https://codeload.github.com"
+	goVulnURL   = "https://vuln.go.dev"
 
 	maxProxyBody      = 64 << 20
 	proxyHeaderWait   = 15 * time.Second
@@ -66,6 +67,8 @@ type EgressConfig struct {
 	// flake's inputs come from.
 	NixCache string
 	NixSrc   string
+	// GoVuln is the Go vulnerability database, for govulncheck.
+	GoVuln string
 	// FetchHosts are the "host:port" a CONNECT tunnel may reach, for Nix's
 	// fixed-output source fetches; nil means the defaults, empty none.
 	FetchHosts []string
@@ -219,6 +222,7 @@ func NewEgressProxy(cfg EgressConfig) (*EgressProxy, error) {
 		{"rubygems", "/rubygems/", orDefault(cfg.RubyGems, rubyGemsURL), nil},
 		{"nixcache", "/nixcache/", orDefault(cfg.NixCache, nixCacheURL), nil},
 		{"nixsrc", "/nixsrc/", orDefault(cfg.NixSrc, nixSrcURL), nil},
+		{"govuln", "/govuln/", orDefault(cfg.GoVuln, goVulnURL), nil},
 	} {
 		if err := p.addRoute(reg.name, reg.prefix, false, reg.base, nil, nil); err != nil {
 			return nil, err

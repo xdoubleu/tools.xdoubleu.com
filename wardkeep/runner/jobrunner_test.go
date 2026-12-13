@@ -953,7 +953,7 @@ func TestAnOpenCodeJobRunsTheOpenCodeCommandAndReportsItsSession(t *testing.T) {
 func TestAnOpenCodeModePicksTheHarnessAtEachClaim(t *testing.T) {
 	env := newEnv(t, writesOpenCode("Did it."), openCodeJob())
 	env.runner.Mode = func() string { return runner.ModeOpenCode }
-	env.runner.HarnessFor = func() runner.Harness {
+	env.runner.HarnessFor = func(*runner.ClaimedJob) runner.Harness {
 		return runner.OpenCode{Model: "vendor/model", Provider: ""}
 	}
 	_, err := env.runner.Next(context.Background())
@@ -968,7 +968,7 @@ func TestAnOpenCodeModePicksTheHarnessAtEachClaim(t *testing.T) {
 func TestAnOpenCodeModeWithoutAModelClaimsNothing(t *testing.T) {
 	env := newEnv(t, writesOpenCode("Did it."), openCodeJob())
 	env.runner.Mode = func() string { return runner.ModeOpenCode }
-	env.runner.HarnessFor = func() runner.Harness {
+	env.runner.HarnessFor = func(*runner.ClaimedJob) runner.Harness {
 		return runner.OpenCode{Model: "", Provider: ""}
 	}
 	_, err := env.runner.Next(context.Background())

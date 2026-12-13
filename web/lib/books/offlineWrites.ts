@@ -218,6 +218,7 @@ export const updateBookWrite = defineOfflineWrite({
           coverUrl: meta.coverUrl ? ub.book.coverUrl : '',
           seriesName,
           seriesPosition: seriesName ? meta.seriesPosition : undefined,
+          seriesPositionEnd: seriesName ? meta.seriesPositionEnd : undefined,
           // The total belongs to the series, so it survives only a same-series edit.
           seriesTotal: seriesName === ub.book.seriesName ? ub.book.seriesTotal : 0
         }
