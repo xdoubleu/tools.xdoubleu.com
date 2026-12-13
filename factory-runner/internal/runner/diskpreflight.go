@@ -13,10 +13,13 @@ const (
 )
 
 // DiskPreflight fails while the volume has less than minFreeBytes free. free
-// reports the free bytes; a failed read passes, to let a job tell.
-func DiskPreflight(free func() (uint64, error)) func(context.Context) error {
+// of dir's volume reports the free bytes; a failed read passes, to let a job
+// tell.
+func DiskPreflight(
+	dir string, free func(string) (uint64, error),
+) func(context.Context) error {
 	return func(context.Context) error {
-		n, err := free()
+		n, err := free(dir)
 		if err != nil || n >= minFreeBytes {
 			return nil //nolint:nilerr // an unknown size holds nothing
 		}

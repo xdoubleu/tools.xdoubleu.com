@@ -25,7 +25,9 @@ func TestDiskPreflight(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			check := runner.DiskPreflight(func() (uint64, error) { return c.free, c.err })
+			check := runner.DiskPreflight("/data", func(string) (uint64, error) {
+				return c.free, c.err
+			})
 			err := check(context.Background())
 			assert.Equal(t, c.wantErr, err != nil)
 		})
