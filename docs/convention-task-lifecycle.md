@@ -27,7 +27,7 @@ the command blocks until every gate is done: run it in the foreground with a lon
 never in the background with `sleep`/`grep` polling. A `Timing:` line before `Checks:` gives total
 and per-gate seconds for the retro.
 The `test` gate includes CI's changed-line coverage (80%), so hand-picked commands that skip it are what lets a PR go red on its first CI run; the `Checks:` line comes from this command, never from a hand-run subset.
-Each run records its `Checks:` line in the git dir (`factory-finish-result`); the runner refuses to publish a job whose last recorded run failed, whatever the outcome says.
+Each run records its `Checks:` line in the git dir (`factory-finish-result`); the runner refuses to publish a job whose last recorded run failed, whatever the outcome says. When every gate that blocks is sandbox-caused (`not run`, or a `fail` noted as also failing without the change), the runner instead opens a draft PR so CI is the gate and the task goes to In review; a real failure still blocks.
 A passed gate is cached per working-tree hash in the git dir (`factory-finish-cache/`), so rerunning after a shell kill (600s cap) skips it.
 A gate failing on file-table exhaustion (or a missing go-build entry) logs the top fd holders and retries. Before a merge or rebase, check `/proc/sys/fs/file-nr` has headroom; after a failed one, `git merge --abort` (or `git status` for a half-done state) before retrying.
 

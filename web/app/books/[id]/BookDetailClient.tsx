@@ -25,13 +25,11 @@ import RemoveBookDialog from '@/components/books/RemoveBookDialog'
 import BookEditDialog from '@/components/books/BookEditDialog'
 import { Breadcrumb, type BreadcrumbItem } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
-import { Collapsible } from '@/components/ui/collapsible'
 import { SectionCard } from '@/components/ui/section-card'
 import { PageContainer } from '@/components/ui/page-container'
 import { DetailHeader } from '@/components/ui/detail-header'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { originLabel, parseFrom } from '@/lib/origin'
-import SeriesNudge from '@/components/books/SeriesNudge'
 import SeriesVolumes from '@/components/books/SeriesVolumes'
 import { AddSeriesButton } from '@/components/books/SeriesActions'
 import { isLoneUnpositioned, seriesHref, seriesLabel } from '@/lib/books/series'
@@ -128,12 +126,6 @@ export default function BookDetailClient({ id }: { id: string }) {
                 {userBook.status === 'read' && (
                   <BookRatingStars userBook={userBook} size="md" onSaved={handleSaved} />
                 )}
-                <BookStatusControl
-                  key={userBook.status}
-                  userBook={userBook}
-                  knownShelves={knownShelves}
-                  onSaved={handleSaved}
-                />
               </div>
             }
             favourite={
@@ -193,8 +185,34 @@ export default function BookDetailClient({ id }: { id: string }) {
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className="min-w-0 space-y-8">
+              {(book.isbn13 || book.pageCount > 0 || userBook.formats.length > 0) && (
+                <section>
+                  <SectionHeading className="mb-3">Details</SectionHeading>
+                  <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+                    {book.isbn13 && (
+                      <>
+                        <dt className="text-muted">ISBN</dt>
+                        <dd>{book.isbn13}</dd>
+                      </>
+                    )}
+                    {book.pageCount > 0 && (
+                      <>
+                        <dt className="text-muted">Pages</dt>
+                        <dd>{book.pageCount}</dd>
+                      </>
+                    )}
+                    {userBook.formats.length > 0 && (
+                      <>
+                        <dt className="text-muted">Formats</dt>
+                        <dd>{userBook.formats.map((f) => f.toUpperCase()).join(', ')}</dd>
+                      </>
+                    )}
+                  </dl>
+                </section>
+              )}
+
               <section>
                 <SectionHeading className="mb-3">Description</SectionHeading>
                 {book.description ? (
@@ -204,34 +222,25 @@ export default function BookDetailClient({ id }: { id: string }) {
                 )}
               </section>
 
-              {/* Admin: manual edit + live metadata source sync */}
               {isAdmin && (
-                <Collapsible title="Metadata source" triggerClassName="text-base">
+                <section>
+                  <SectionHeading className="mb-3">Metadata source</SectionHeading>
                   <BookSourceSync bookId={userBook.bookId} />
-                </Collapsible>
+                </section>
               )}
-
-              {userBook.status !== 'read' && <SeriesNudge library={data?.library} book={book} />}
 
               {book.seriesName && <SeriesVolumes name={book.seriesName} bookId={book.id} />}
             </div>
 
-            <aside aria-label="Reading and shelves" className="min-w-0 space-y-4">
-              <SectionCard title="Shelves & tags">
-                <BookShelfTagFields
+            <aside aria-label="Your reading" className="min-w-0">
+              <SectionCard title="Your reading" contentClassName="flex flex-col gap-4">
+                <BookStatusControl
+                  key={userBook.status}
                   userBook={userBook}
                   knownShelves={knownShelves}
-                  knownTags={knownTags}
                   onSaved={handleSaved}
-                  hideStatus
                 />
-              </SectionCard>
 
-              <SectionCard title="Ownership">
-                <BookOwnershipToggles userBook={userBook} onSaved={handleSaved} />
-              </SectionCard>
-
-              <SectionCard title="Your reading" contentClassName="flex flex-col gap-4">
                 {userBook.status === 'currently-reading' && (
                   <div>
                     <SectionHeading level="eyebrow" className="mb-1">
@@ -244,6 +253,16 @@ export default function BookDetailClient({ id }: { id: string }) {
                 {(userBook.status === 'read' || userBook.finishedAt.length > 0) && (
                   <BookReadDatesEditor userBook={userBook} onSaved={handleSaved} />
                 )}
+
+                <BookShelfTagFields
+                  userBook={userBook}
+                  knownShelves={knownShelves}
+                  knownTags={knownTags}
+                  onSaved={handleSaved}
+                  hideStatus
+                />
+
+                <BookOwnershipToggles userBook={userBook} onSaved={handleSaved} />
 
                 {suggestion && (
                   <div>
@@ -275,17 +294,6 @@ export default function BookDetailClient({ id }: { id: string }) {
                   <p className="text-xs text-muted">Added {formatDate(userBook.addedAt)}</p>
                 )}
               </SectionCard>
-
-              {(book.isbn13 || userBook.formats.length > 0) && (
-                <SectionCard title="Details" contentClassName="space-y-1 text-sm">
-                  {book.isbn13 && <p className="text-muted">ISBN: {book.isbn13}</p>}
-                  {userBook.formats.length > 0 && (
-                    <p className="text-muted">
-                      Formats: {userBook.formats.map((f) => f.toUpperCase()).join(', ')}
-                    </p>
-                  )}
-                </SectionCard>
-              )}
             </aside>
           </div>
         </>

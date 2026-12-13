@@ -26,6 +26,7 @@ func (mcpPresenter) Repos(repos []models.Repo) proto.Message {
 		r := &repos[i]
 		out[i] = &factoryv1.Repo{
 			Id: r.ID.String(), Owner: r.Owner, Name: r.Name, DefaultBranch: r.DefaultBranch,
+			RequireReview: r.RequireReview,
 		}
 	}
 	return &factoryv1.ListReposResponse{Repos: out}

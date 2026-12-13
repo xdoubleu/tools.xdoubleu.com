@@ -26,7 +26,7 @@ An app is spread over `api/apps/<name>`, `proto/<name>`, `web/app/<name>`, `web/
   | `apps/<name>` | one slice per app | one slice per app |
 
   `shell` (AppShell, Sidebar, PhoneTabBar, AccountMenu; [adr-0050](adr-0050-global-navigation-model.md)) is chrome inside `platform/web`. Only cross-app code is platform:
-  - the factory is not platform: its core is Wardkeep ([adr-0078](adr-0078-wardkeep-factory-core.md)); until its UI moves it is `apps/factory`, and the board entry keeps importing it;
+  - the factory is not platform: it stays in this repo (Wardkeep is dropped) and is `apps/factory`, and the board entry keeps importing it;
   - `home` (Today) is not platform: it reads other apps' RPCs, as taste does, so it is `apps/home`;
   - monitoring and user-management are admin pages of `platform/web`.
 - **Apps do not import each other's web code.** Code two apps share moves up to `platform`, or to `apps/internal` on the Go side as today.
@@ -42,7 +42,7 @@ An app is spread over `api/apps/<name>`, `proto/<name>`, `web/app/<name>`, `web/
 
 ## Migration
 
-- Step 0 (one PR, no app moves): the module roots, tier directory renames, aliases and the path updates below.
+- Step 0 (no app moves; sliced as 0a Go root, 0b Node root and web tiers, 0c buf workspace): the module roots, tier directory renames, aliases and the path updates below.
 - Then one app per PR, only when it has no open task (check the board first; feeds, books and games have work in flight and go last), smallest first: polls, trains, then the rest.
 - Every PR updates, for the paths it moves: `scripts/ci_changes.sh` filters, `.golangci.yml` depguard, `web/eslint-rules` and `eslint.config.mjs` tier boundaries, `knip.config.ts` entries, `stryker.conf.mjs` globs, diff coverage and `make test` package lists, `buf.gen` and `proto/check`, and `AGENTS.md`.
 - Steps are mechanical (`git mv`, import rewrite); an app move changes no behaviour and no import path outside it.
