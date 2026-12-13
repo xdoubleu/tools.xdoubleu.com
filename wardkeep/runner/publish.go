@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -40,6 +41,10 @@ type PullRequest struct {
 	Title, Body string
 	// NoAutoMerge leaves the pull request for a human to merge after review.
 	NoAutoMerge bool
+	// Draft opens it as a draft, so CI runs but nothing merges it unreviewed.
+	Draft bool
+	// Reviewer is the GitHub login asked to review it; empty asks nobody.
+	Reviewer string
 }
 
 // GitHubAPI opens pull requests. It is a seam so tests never reach GitHub.
@@ -146,10 +151,11 @@ func (c *GitHubClient) OpenPullRequest(
 	var created struct {
 		HTMLURL string `json:"html_url"`
 		NodeID  string `json:"node_id"`
+		Number  int    `json:"number"`
 	}
 	err := c.do(ctx, http.MethodPost, base, token, map[string]any{
 		"title": pr.Title, "head": pr.Head, "base": pr.Base, "body": pr.Body,
-		"maintainer_can_modify": false,
+		"maintainer_can_modify": false, "draft": pr.Draft,
 	}, &created)
 	var status *githubStatusError
 	if errors.As(err, &status) && status.status == http.StatusUnprocessableEntity &&
@@ -165,7 +171,28 @@ func (c *GitHubClient) OpenPullRequest(
 	if !pr.NoAutoMerge {
 		c.armAutoMerge(ctx, token, created.NodeID)
 	}
+	c.requestReview(ctx, token, base, created.Number, pr.Reviewer)
 	return created.HTMLURL, nil
+}
+
+// requestReview asks reviewer to review the pull request. The pull request is
+// open already, so a refusal (an organization is no reviewer, a missing
+// permission) is logged, not a reason to fail the job.
+func (c *GitHubClient) requestReview(
+	ctx context.Context,
+	token, base string,
+	number int,
+	reviewer string,
+) {
+	if reviewer == "" || number == 0 {
+		return
+	}
+	path := base + "/" + strconv.Itoa(number) + "/requested_reviewers"
+	err := c.do(ctx, http.MethodPost, path, token,
+		map[string]any{"reviewers": []string{reviewer}}, nil)
+	if err != nil {
+		slog.WarnContext(ctx, "could not request a review", "error", err)
+	}
 }
 
 // armAutoMerge turns on squash auto-merge, so a green ci-pass merges the pull
@@ -202,6 +229,7 @@ func (c *GitHubClient) existing(
 	var found []struct {
 		HTMLURL string `json:"html_url"`
 		NodeID  string `json:"node_id"`
+		Number  int    `json:"number"`
 	}
 	path := base + "?" + query.Encode()
 	if err := c.do(ctx, http.MethodGet, path, token, nil, &found); err != nil {
@@ -213,6 +241,7 @@ func (c *GitHubClient) existing(
 	if !pr.NoAutoMerge {
 		c.armAutoMerge(ctx, token, found[0].NodeID)
 	}
+	c.requestReview(ctx, token, base, found[0].Number, pr.Reviewer)
 	return found[0].HTMLURL, nil
 }
 

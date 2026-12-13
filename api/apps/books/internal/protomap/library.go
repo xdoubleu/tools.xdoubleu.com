@@ -56,6 +56,7 @@ func ProtoBook(book *models.Book, coverBaseURL string) *booksv1.Book {
 	if book.Series != nil {
 		out.SeriesName = book.Series.Name
 		out.SeriesPosition = book.Series.Position
+		out.SeriesPositionEnd = book.Series.PositionEnd
 		out.SeriesTotal = Int32FromIntPtr(book.Series.Total)
 	}
 	return out

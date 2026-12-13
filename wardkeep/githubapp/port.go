@@ -26,6 +26,13 @@ type API interface {
 	) ([]OpenPullRequest, error)
 	PullRequestFiles(ctx context.Context, owner, repo string, number int) ([]string, error)
 	MergePullRequest(ctx context.Context, owner, repo string, number int, sha string) error
+	ClosePullRequest(ctx context.Context, owner, repo string, number int) error
+	ArmAutoMerge(ctx context.Context, owner, repo string, number int) error
+	PullRequestComments(
+		ctx context.Context,
+		owner, repo string,
+		number int,
+	) ([]Comment, error)
 	Deployed(ctx context.Context, owner, repo, sha, release string) (bool, error)
 }
 
@@ -109,6 +116,40 @@ func (p Port) PullRequestFiles(
 ) ([]string, error) {
 	files, err := p.gh.PullRequestFiles(ctx, owner, repo, number)
 	return files, mapGitHubErr(err)
+}
+
+func (p Port) ClosePullRequest(
+	ctx context.Context,
+	owner, repo string,
+	number int,
+) error {
+	return mapGitHubErr(p.gh.ClosePullRequest(ctx, owner, repo, number))
+}
+
+func (p Port) ArmAutoMerge(
+	ctx context.Context,
+	owner, repo string,
+	number int,
+) error {
+	err := p.gh.ArmAutoMerge(ctx, owner, repo, number)
+	var refused *MergeRefusedError
+	if errors.As(err, &refused) {
+		return &services.MergeRefusedError{Message: refused.Message}
+	}
+	return mapGitHubErr(err)
+}
+
+func (p Port) PullRequestComments(
+	ctx context.Context,
+	owner, repo string,
+	number int,
+) ([]services.PullRequestComment, error) {
+	comments, err := p.gh.PullRequestComments(ctx, owner, repo, number)
+	out := make([]services.PullRequestComment, len(comments))
+	for i, c := range comments {
+		out[i] = services.PullRequestComment(c)
+	}
+	return out, mapGitHubErr(err)
 }
 
 func (p Port) MergePullRequest(

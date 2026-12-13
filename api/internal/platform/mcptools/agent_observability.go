@@ -21,7 +21,7 @@ const ObservabilityGrant = "observability"
 //
 //nolint:gochecknoglobals // read-only allowlist
 var agentObservabilityTools = []string{
-	"get_database_stats", "get_grafana_alerts", "get_job_stats", "get_logs",
+	"get_alerts", "get_database_stats", "get_job_stats", "get_logs",
 	"get_notification_settings", "get_oauth_connections",
 	"get_project_issues_by_status", "get_slow_transactions",
 	"get_storage_stats", "get_usage_stats", "prom_query",

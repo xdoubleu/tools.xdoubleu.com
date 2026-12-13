@@ -178,5 +178,5 @@ func lingerWords(reason string) string {
 	if reason == models.LingerConflicting {
 		return "conflicts with the base"
 	}
-	return "fails ci-pass"
+	return "fails ci-pass or is held back by another failing check"
 }

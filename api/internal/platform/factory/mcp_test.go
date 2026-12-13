@@ -489,6 +489,22 @@ func TestListReposGivesAgentsTheRepoBasics(t *testing.T) {
 	assert.True(t, found)
 }
 
+func TestListReposShowsTheReviewPolicy(t *testing.T) {
+	setRequireReview(t)
+	session := mcpSessionAs(t, asUser(models.RoleAgent))
+
+	out, err := callTool(t, session, "factory_list_repos", map[string]any{})
+	require.NoError(t, err)
+
+	repos, ok := at(t, out, "repos").([]any)
+	require.True(t, ok)
+	for i := range repos {
+		if str(t, out, "repos", i, "name") == "tools.xdoubleu.com" {
+			assert.Equal(t, true, at(t, out, "repos", i, "requireReview"))
+		}
+	}
+}
+
 func TestToolInputErrors(t *testing.T) {
 	browserClient(t)
 	session := mcpSessionAs(t, asUser(models.RoleAgent))
@@ -643,7 +659,7 @@ func TestMoveTaskDescriptionAllowsReady(t *testing.T) {
 		assert.Contains(t, tool.Description, "ready")
 		schema, mErr := json.Marshal(tool.InputSchema)
 		require.NoError(t, mErr)
-		assert.Contains(t, string(schema), "backlog, waiting, ready, in_progress")
+		assert.Contains(t, string(schema), "backlog, ready, in_progress")
 		return
 	}
 	t.Fatal("factory_move_task not listed")

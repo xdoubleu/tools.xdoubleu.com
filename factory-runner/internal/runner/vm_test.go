@@ -18,7 +18,7 @@ func TestTheJobProxyRefusesABadUpstream(t *testing.T) {
 		}},
 		Server: "", MCPToken: nil, MCPServers: nil,
 		MCPRejected: nil, Transport: nil, GoProxy: "", NPM: "", RubyGems: "",
-		NixCache: "", NixSrc: "", Log: nil, FetchHosts: nil, Dial: nil,
+		NixCache: "", NixSrc: "", GoVuln: "", Log: nil, FetchHosts: nil, Dial: nil,
 	}
 	_, err := runner.NewEgressProxy(cfg)
 	require.ErrorContains(t, err, "egress route provider-anthropic")

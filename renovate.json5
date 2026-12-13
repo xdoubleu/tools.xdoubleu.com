@@ -95,6 +95,18 @@
         '# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\n\\s+- remote: [^:]+:(?<currentValue>v[^\\s]+)',
       ],
     },
+    // buildGoTool versions in flake.nix; .github/workflows/flake-tool-hashes.yml
+    // recomputes the hashes on the PR.
+    {
+      customType: 'regex',
+      managerFilePatterns: [
+        '/^flake\\.nix$/',
+      ],
+      matchStrings: [
+        '# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\n\\s+pname = "[^"]+";\\n\\s+version = "(?<currentValue>[^"]+)"',
+      ],
+      extractVersionTemplate: '^v?(?<version>.+)$',
+    },
     // The xdoubleu/skills commit that supplies the doc-budgets plugin.
     {
       customType: 'regex',
@@ -315,7 +327,8 @@
       automerge: false,
     },
     // An override forces a version onto packages that didn't ask for it; a green
-    // major PR (glob, cross-spawn) stays unarmed on purpose until a human merges it.
+    // major PR is not armed by Renovate; the factory merges it once green or closes it
+    // when a review flags it breaking → adr-0084.
     {
       matchManagers: [
         'npm',

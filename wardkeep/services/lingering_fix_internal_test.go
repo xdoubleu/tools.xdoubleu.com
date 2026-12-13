@@ -49,6 +49,7 @@ func TestRepairTaskNamesThePullRequestBranchAndRequiresABuild(t *testing.T) {
 		body, conflictPrompt(p.URL, "main", "abc"), ciPrompt(p.URL, "abc"),
 	} {
 		assert.Contains(t, text, "own head branch")
+		assert.Contains(t, text, "Commit on the current job branch")
 		assert.Contains(t, text, "go build ./...")
 	}
 	assert.Contains(t, body, "`fix/t1004-runner-jobs-off`")
@@ -152,4 +153,34 @@ func TestCloseSettledLingeringClosesOnlyTasksWhosePullRequestSettled(t *testing.
 	require.Error(t, svc.closeSettledLingering(t.Context(), uuid.Nil, nil, nil))
 	store.findErr = errors.New("down")
 	require.Error(t, svc.closeSettledLingering(t.Context(), uuid.Nil, nil, nil))
+}
+
+func TestAGreenCiPassHeldBackByAnotherFailingCheckLingersAndIsFixed(t *testing.T) {
+	status := PullRequestStatus{
+		State: StateOpen, CI: "failing", Review: "", Mergeable: mergeBlocked,
+		MergeSHA: "", HeadSHA: "abc", Armed: true, RequiredCI: "passing",
+	}
+	var repo models.Repo
+	row := lingeringRow(openPull{
+		repo: repo,
+		pull: OpenPullRequest{
+			URL: "u", Title: "", Body: "", Number: 9, Branch: "b", Author: "a",
+			SameRepo: true, Labels: nil,
+		},
+		refs: nil,
+	}, status)
+	assert.True(t, row.Lingering)
+	assert.Equal(t, models.LingerCIFailed, row.Reason)
+
+	fix := lingeringFix(linkedReview{
+		task: nil, url: "u", repo: repo, branch: "b", status: status,
+	})
+	assert.Equal(t, ciSignature("abc"), fix.sig)
+	assert.Contains(t, fix.prompt, "cannot merge")
+	assert.Contains(t, fix.what, "failing check")
+
+	status.Armed = false
+	assert.Empty(t, lingeringFix(linkedReview{
+		task: nil, url: "u", repo: repo, branch: "b", status: status,
+	}).sig, "an unarmed pull request waits on its author")
 }

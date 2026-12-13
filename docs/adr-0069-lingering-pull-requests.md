@@ -18,8 +18,10 @@ notices a PR that stops moving.
   not, through the GitHub App; forks are never read. The same listing feeds the
   task-linked sync, so a repo is listed once per poll.
 - **A PR lingers** when `mergeable` is conflicting, or the required check
-  `ci-pass` failed at its current head. Pending CI, a head behind the base and
-  a red check other than `ci-pass` do not count.
+  `ci-pass` failed at its current head, or `ci-pass` passed but another failing
+  check (a CodeQL alert under the code-scanning ruleset) keeps it from merging
+  (`mergeable_state` blocked). Pending CI, a head behind the base and a red check
+  that does not block the merge do not count.
 - **`factory.lingering_pull_requests` holds one row per armed PR**: head sha,
   lingering and why, and the head at which a fix job already failed. A read
   replaces the repo's rows, so a merged, closed or disarmed PR is forgotten; a

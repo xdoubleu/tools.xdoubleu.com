@@ -28,6 +28,10 @@ func cachedKey(secrets runner.SecretStore, name string) func() (string, error) {
 	}
 }
 
+// localKey is the local provider's key: local servers ignore it, the proxy needs
+// one.
+func localKey() (string, error) { return "local", nil }
+
 // newJobProxy builds the egress proxy for one job: the board with the job's own
 // account (a job without one reaches no board), the device's MCP servers it was
 // given, OpenRouter with the stored key, and Anthropic with whatever the VM sends.
@@ -57,8 +61,14 @@ func newJobProxy(
 		MCPToken:    nil,
 		MCPRejected: nil,
 		GoProxy:     "", NPM: "", RubyGems: "",
-		NixCache: "", NixSrc: "", FetchHosts: nil, Dial: nil,
+		NixCache: "", NixSrc: "", GoVuln: "", FetchHosts: nil, Dial: nil,
 		Log: log,
+	}
+	if job.Routine != "" && cfg.LocalRoutines() {
+		pc.Providers = append(pc.Providers, runner.ProviderRoute{
+			Name: runner.LocalProvider, Kind: runner.ProviderOpenAICompatible,
+			URL: cfg.RoutineURL, Key: localKey, KeyHeader: "",
+		})
 	}
 	if job.Routine == runner.PentestRoutine {
 		pc.Audit = &runner.AuditRoutes{Prod: "", GoVuln: "", NPM: "", Interval: 0}

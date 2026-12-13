@@ -32,6 +32,7 @@ const (
 	rubyGemsURL = "https://rubygems.org"
 	nixCacheURL = "https://cache.nixos.org"
 	nixSrcURL   = "https://codeload.github.com"
+	goVulnURL   = "https://vuln.go.dev"
 
 	maxProxyBody      = 64 << 20
 	proxyHeaderWait   = 15 * time.Second
@@ -66,6 +67,8 @@ type EgressConfig struct {
 	// flake's inputs come from.
 	NixCache string
 	NixSrc   string
+	// GoVuln is the Go vulnerability database, for govulncheck.
+	GoVuln string
 	// FetchHosts are the "host:port" a CONNECT tunnel may reach, for Nix's
 	// fixed-output source fetches; nil means the defaults, empty none.
 	FetchHosts []string
@@ -219,6 +222,7 @@ func NewEgressProxy(cfg EgressConfig) (*EgressProxy, error) {
 		{"rubygems", "/rubygems/", orDefault(cfg.RubyGems, rubyGemsURL), nil},
 		{"nixcache", "/nixcache/", orDefault(cfg.NixCache, nixCacheURL), nil},
 		{"nixsrc", "/nixsrc/", orDefault(cfg.NixSrc, nixSrcURL), nil},
+		{"govuln", "/govuln/", orDefault(cfg.GoVuln, goVulnURL), nil},
 	} {
 		if err := p.addRoute(reg.name, reg.prefix, false, reg.base, nil, nil); err != nil {
 			return nil, err
@@ -526,6 +530,20 @@ func (p *EgressProxy) modifyResponse(resp *http.Response) error {
 	return p.followRedirect(resp, got.route)
 }
 
+// followsHost reports whether host is in hosts; "*.x" matches any subdomain of x.
+func followsHost(hosts []string, host string) bool {
+	for _, h := range hosts {
+		if suffix, ok := strings.CutPrefix(h, "*"); ok {
+			if strings.HasSuffix(host, suffix) && len(host) > len(suffix) {
+				return true
+			}
+		} else if h == host {
+			return true
+		}
+	}
+	return false
+}
+
 // followRedirect replaces a redirect to one of the route's followHosts with the
 // target's own response. Any other redirect passes through to the VM.
 func (p *EgressProxy) followRedirect(resp *http.Response, rt *route) error {
@@ -537,7 +555,7 @@ func (p *EgressProxy) followRedirect(resp *http.Response, rt *route) error {
 	}
 	loc, err := resp.Location()
 	if err != nil || loc.Scheme != "https" ||
-		!slices.Contains(rt.followHosts, loc.Hostname()) {
+		!followsHost(rt.followHosts, loc.Hostname()) {
 		return nil //nolint:nilerr // an unfollowable redirect passes through
 	}
 	ctx := resp.Request.Context()

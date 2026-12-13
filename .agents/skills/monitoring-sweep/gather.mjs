@@ -70,11 +70,14 @@ const out = { repo };
 
 const board = await attempt("board mcp", () => mcpClient("/mcp"));
 if (board) {
-  out.grafanaAlerts = await attempt("get_grafana_alerts", async () => {
-    const r = await board("get_grafana_alerts", {});
-    const rules = Array.isArray(r) ? r : (r.alerts ?? r.rules ?? []);
-    return rules.filter((a) => /alerting|firing/i.test(JSON.stringify(a.state ?? a.status ?? "")))
-      .map((a) => ({ name: a.name ?? a.labels?.alertname, state: a.state ?? a.status, summary: clip(a.summary ?? a.annotations?.summary) }));
+  out.alerts = await attempt("get_alerts", async () => {
+    const r = await board("get_alerts", {});
+    const rules = (r.data?.groups ?? []).flatMap((g) => g.rules ?? []);
+    return rules.filter((a) => /firing|pending/i.test(a.state ?? ""))
+      .map((a) => ({
+        name: a.name, state: a.state, severity: a.labels?.severity, routine: a.labels?.routine,
+        since: a.alerts?.[0]?.activeAt, summary: clip(a.annotations?.summary),
+      }));
   });
   out.storage = await attempt("get_storage_stats", async () => {
     const s = (await board("get_storage_stats", {})).latest ?? {};

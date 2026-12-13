@@ -27,6 +27,7 @@ func TestPruneImagesRunsOnlyForTheImplicitReleaseImage(t *testing.T) {
 	cfg := runner.Config{
 		Server: "", Image: "", DataDir: "", GoModCache: "", NPMCache: "",
 		BotEmail: "", Mode: "", MaxJobs: 0, OnLimit: "", FallbackModel: "", ChatOrder: nil,
+		RoutineModel: "", RoutineURL: "",
 	}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 

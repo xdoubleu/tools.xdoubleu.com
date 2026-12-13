@@ -17,12 +17,12 @@ import { Select } from '@/components/ui/select'
 
 interface WaitDialogProps {
   task: Task
-  /** Moves the task into Waiting; a rejection shows as an error and keeps the dialog open. */
+  /** Puts the wait on the task, in its column; a rejection shows as an error and keeps the dialog open. */
   onSubmit: (wait: WaitFields) => Promise<void>
   onClose: () => void
 }
 
-/** Asks what a task is waiting on before it moves into Waiting. */
+/** Asks what a task is waiting on before it carries a wait. */
 export default function WaitDialog({ task, onSubmit, onClose }: WaitDialogProps) {
   const [kind, setKind] = useState<WaitKind>(WaitKind.TASKS)
   const [taskIds, setTaskIds] = useState('')
@@ -84,13 +84,13 @@ export default function WaitDialog({ task, onSubmit, onClose }: WaitDialogProps)
               onChange={(e) => setReviewAt(e.target.value)}
             />
           </Field>
-          {failed && <Alert tone="danger">Couldn&apos;t move the task. Try again.</Alert>}
+          {failed && <Alert tone="danger">Couldn&apos;t set the wait. Try again.</Alert>}
           <DialogFooter>
             <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" disabled={pending || !ready}>
-              {pending ? 'Moving…' : 'Move to Waiting'}
+              {pending ? 'Saving…' : 'Set wait'}
             </Button>
           </DialogFooter>
         </form>

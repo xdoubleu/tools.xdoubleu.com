@@ -61,6 +61,7 @@ func TestBrokenOrUnreadableConfigIsAnError(t *testing.T) {
 		Mode:       "",
 		MaxJobs:    0,
 		OnLimit:    "", FallbackModel: "", ChatOrder: nil,
+		RoutineModel: "", RoutineURL: "",
 	}
 	blocker := filepath.Join(dir, "file")
 	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
@@ -78,6 +79,7 @@ func TestServerMustBeHTTPSOrLoopback(t *testing.T) {
 		Mode:       "",
 		MaxJobs:    0,
 		OnLimit:    "", FallbackModel: "", ChatOrder: nil,
+		RoutineModel: "", RoutineURL: "",
 	}
 	for _, ok := range []string{
 		"https://example.com/api/", "http://localhost:8080", "http://127.0.0.1",
@@ -200,4 +202,29 @@ func TestOnLimitDefaultsToWaitAndAcceptsOnlyKnownChoices(t *testing.T) {
 	assert.Equal(t, runner.OnLimitWait, cfg.EffectiveOnLimit())
 	require.NoError(t, cfg.SetFallbackModel(runner.ClearFallbackModel))
 	assert.Empty(t, cfg.FallbackModel)
+}
+
+func TestRoutineURLIsHTTPSOrLoopback(t *testing.T) {
+	for v, ok := range map[string]bool{
+		"http://127.0.0.1:11434/": true,
+		"http://localhost:1234":   true,
+		"https://llm.example.com": true,
+		"http://llm.example.com":  false,
+		"http://10.0.0.2:11434":   false,
+		"ftp://127.0.0.1":         false,
+		"not a url":               false,
+	} {
+		var cfg runner.Config
+		err := cfg.SetRoutineURL(v)
+		assert.Equal(t, ok, err == nil, v)
+	}
+	var cfg runner.Config
+	require.NoError(t, cfg.SetRoutineURL("http://127.0.0.1:11434/"))
+	assert.Equal(t, "http://127.0.0.1:11434", cfg.RoutineURL)
+	assert.False(t, cfg.LocalRoutines(), "needs a model too")
+	require.Error(t, cfg.SetRoutineModel("gpt-oss:20b"), "needs vendor/model")
+	require.NoError(t, cfg.SetRoutineModel("library/gpt-oss:20b"))
+	assert.True(t, cfg.LocalRoutines())
+	require.NoError(t, cfg.SetRoutineURL("none"))
+	assert.False(t, cfg.LocalRoutines())
 }

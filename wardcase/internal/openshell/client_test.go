@@ -1,0 +1,136 @@
+package openshell_test
+
+import (
+	"bytes"
+	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
+	"math/big"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"tools.xdoubleu.com/wardcase/internal/openshell"
+	pb "tools.xdoubleu.com/wardcase/internal/openshell/gen/openshellv1"
+	"tools.xdoubleu.com/wardcase/internal/openshell/openshelltest"
+)
+
+func TestHealthCreateExecDelete(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	ctx := context.Background()
+
+	_, err := c.Health(ctx)
+	require.NoError(t, err)
+
+	require.NoError(t, c.Create(ctx, "ok", &pb.SandboxSpec{}))
+	assert.Equal(t, "ok", fake.Created[0].GetName())
+	assert.Equal(t, "default",
+		fake.Created[0].GetWorkspaceScope().GetWorkspace())
+
+	var out, errb bytes.Buffer
+	code, err := c.Exec(ctx, "ok", openshell.ExecRequest{
+		Command: []string{"x"}, Workdir: "/w", Env: map[string]string{"A": "b"},
+		Stdin: "in", Timeout: time.Minute,
+	}, &out, &errb)
+	require.NoError(t, err)
+	assert.Equal(t, 3, code)
+	assert.Equal(t, "out", out.String())
+	assert.Equal(t, "err", errb.String())
+	req := fake.Exec[0]
+	assert.Equal(t, "/w", req.GetWorkdir())
+	assert.Equal(t, "in", string(req.GetStdin()))
+	assert.Equal(t, time.Minute, req.GetExecutionTimeout().AsDuration())
+
+	require.NoError(t, c.Delete(ctx, "ok"))
+	assert.Equal(t, []string{"ok"}, fake.Deleted)
+}
+
+func TestCreateFailures(t *testing.T) {
+	c, _ := openshelltest.Start(t)
+
+	require.ErrorContains(t, c.Create(context.Background(), "refused", &pb.SandboxSpec{}),
+		"create sandbox refused")
+	require.ErrorContains(t, c.Create(context.Background(), "bad", &pb.SandboxSpec{}),
+		"SANDBOX_PHASE_ERROR")
+	require.ErrorContains(t, c.Create(context.Background(), "gone", &pb.SandboxSpec{}),
+		"get sandbox gone")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 600*time.Millisecond)
+	defer cancel()
+	require.ErrorIs(t, c.Create(ctx, "never", &pb.SandboxSpec{}),
+		context.DeadlineExceeded)
+}
+
+func TestExecFailures(t *testing.T) {
+	c, _ := openshelltest.Start(t)
+	var out bytes.Buffer
+
+	_, err := c.Exec(context.Background(), "broken",
+		openshell.ExecRequest{
+			Command: []string{"x"}, Workdir: "", Env: nil, Stdin: "", Timeout: 0,
+		}, &out, &out)
+	require.ErrorContains(t, err, "exec in sandbox broken")
+
+	_, err = c.Exec(context.Background(), "noexit",
+		openshell.ExecRequest{
+			Command: []string{"x"}, Workdir: "", Env: nil, Stdin: "", Timeout: 0,
+		}, &out, &out)
+	require.ErrorContains(t, err, "without an exit")
+}
+
+func TestMTLSDir(t *testing.T) {
+	t.Setenv("HOME", "/h")
+	dir, err := openshell.MTLSDir("gw")
+	require.NoError(t, err)
+	assert.Equal(t, "/h/.config/openshell/gateways/gw/mtls", dir)
+}
+
+func TestDial(t *testing.T) {
+	dir := t.TempDir()
+	_, err := openshell.Dial(openshell.DefaultEndpoint, dir)
+	require.ErrorContains(t, err, "client certificate")
+
+	writeCerts(t, dir)
+	c, err := openshell.Dial(openshell.DefaultEndpoint, dir)
+	require.NoError(t, err)
+	require.NoError(t, c.Close())
+
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "ca.crt"), []byte("x"), 0o600))
+	_, err = openshell.Dial(openshell.DefaultEndpoint, dir)
+	require.ErrorContains(t, err, "no certificate")
+
+	require.NoError(t, os.Remove(filepath.Join(dir, "ca.crt")))
+	_, err = openshell.Dial(openshell.DefaultEndpoint, dir)
+	require.ErrorContains(t, err, "openshell CA")
+}
+
+// writeCerts writes a self-signed certificate, its key and CA into dir.
+func writeCerts(t *testing.T, dir string) {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	require.NoError(t, err)
+	tmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "t"},
+		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour),
+		IsCA: true, BasicConstraintsValid: true,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	require.NoError(t, err)
+	certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+	keyDER, err := x509.MarshalECPrivateKey(key)
+	require.NoError(t, err)
+	keyPEM := pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: keyDER})
+	for name, data := range map[string][]byte{
+		"tls.crt": certPEM, "ca.crt": certPEM, "tls.key": keyPEM,
+	} {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name), data, 0o600))
+	}
+}

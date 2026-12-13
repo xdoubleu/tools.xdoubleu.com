@@ -36,6 +36,7 @@ func newAdminBooksTestClientWithMockSources(
 		testCfg,
 		testDB,
 		books.Clients{
+			Wikidata:         nil,
 			UniCat:           mocks.NewMockEmptyUniCatClient(),
 			WebFetch:         nil,
 			Hardcover:        mocks.NewMockHardcoverClient(),
@@ -62,6 +63,7 @@ func newAdminBooksTestClientWithTwoSources(
 		testCfg,
 		testDB,
 		books.Clients{
+			Wikidata:         nil,
 			UniCat:           mocks.NewMockUniCatClient(),
 			WebFetch:         nil,
 			Hardcover:        mocks.NewMockHardcoverClient(),
