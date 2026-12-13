@@ -17,6 +17,9 @@ echo "full output: $log" >&2
 base=${1:-origin/main}
 git rev-parse --verify -q "$base" >/dev/null || base=main
 # A long job can fall behind the base: merge it first so conflicts surface now.
+# The fetch can fail offline; then the base may be stale, so ADR numbers are
+# only checked against what it has.
+git fetch --quiet origin main 2>/dev/null || true
 if git rev-parse --verify -q "$base" >/dev/null && ! git merge-base --is-ancestor "$base" HEAD; then
 	git merge --no-edit "$base" >&2 || {
 		git merge --abort
@@ -24,6 +27,14 @@ if git rev-parse --verify -q "$base" >/dev/null && ! git merge-base --is-ancesto
 		exit 1
 	}
 fi
+# Two ADRs with one number (a parallel branch took it) fail here, not in the PR.
+dup=$(ls docs 2>/dev/null | sed -n 's/^adr-\([0-9]\{4\}\)-.*/\1/p' | sort | uniq -d | head -1)
+if [ -n "$dup" ]; then
+	echo "Checks: adr=fail (number $dup used twice in docs/: renumber your ADR and its AGENTS.md index line)" | tee "$result"
+	exit 1
+fi
+# A killed run leaves vitest's coverage lock behind (pid reused); drop it when no vitest runs.
+pgrep -f vitest >/dev/null 2>&1 || rm -f /tmp/vitest-coverage-*.lock
 files=$( { git diff --name-only "$base"...HEAD; git diff --name-only HEAD; } 2>/dev/null | sort -u)
 
 touched() { grep -q "^$1/" <<<"$files"; }
