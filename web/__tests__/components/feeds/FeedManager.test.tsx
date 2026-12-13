@@ -10,6 +10,13 @@ vi.mock('@/hooks/useFeeds', () => ({
   useRefreshFeed: () => refreshFeed,
   useCreateFeed: () => vi.fn()
 }))
+const mockUseDropSuggestions = vi.fn()
+vi.mock('@/hooks/useFeedDropSuggestions', () => ({
+  useDropSuggestions: () => mockUseDropSuggestions()
+}))
+vi.mock('@/components/feeds/FeedDropSuggestion', () => ({
+  default: ({ suggestion }: { suggestion: { feedId: string } }) => <p>drop {suggestion.feedId}</p>
+}))
 vi.mock('@/components/feeds/FeedExpirySelect', () => ({ default: () => <i /> }))
 vi.mock('@/lib/gen/feeds/v1/feeds_pb', () => ({
   FeedKind: { RSS: 1, EMAIL: 2 }
@@ -38,6 +45,7 @@ const emailFeed = {
 describe('FeedManager', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockUseDropSuggestions.mockReturnValue({ data: undefined })
   })
 
   it('shows a loading state', () => {
@@ -50,6 +58,18 @@ describe('FeedManager', () => {
     mockUseFeeds.mockReturnValue({ data: undefined, error: new Error('nope'), isLoading: false })
     render(<FeedManager />)
     expect(screen.getByText('Failed to load feeds.')).toBeInTheDocument()
+  })
+
+  it('shows a drop suggestion on the affected feed only', () => {
+    mockUseFeeds.mockReturnValue({
+      data: { feeds: [rssFeed, emailFeed] },
+      error: undefined,
+      isLoading: false
+    })
+    mockUseDropSuggestions.mockReturnValue({ data: { suggestions: [{ feedId: 'feed-1' }] } })
+    render(<FeedManager />)
+    expect(screen.getByText('drop feed-1')).toBeInTheDocument()
+    expect(screen.queryByText('drop feed-2')).not.toBeInTheDocument()
   })
 
   it('shows an empty state', () => {

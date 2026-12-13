@@ -1,102 +1,107 @@
 import { render, screen, fireEvent } from '@testing-library/react'
-
-const feedsData: { data?: { feeds: unknown[] }; error?: Error; isLoading: boolean } = {
-  data: undefined,
-  error: undefined,
-  isLoading: false
-}
-
-vi.mock('@/hooks/useFeeds', () => ({
-  useFeeds: () => feedsData
-}))
+import { useRouter, useSearchParams } from '@/hooks/navigation'
 
 const mockUseCurrentUser = vi.fn()
 vi.mock('@/hooks/useAuth', () => ({
   useCurrentUser: () => mockUseCurrentUser()
 }))
 
-vi.mock('@/components/feeds/FeedManager', () => ({
-  default: () => <div data-testid="feed-manager" />
+const stub = vi.hoisted(() => (id: string) => ({ default: () => <div data-testid={id} /> }))
+vi.mock('@/components/feeds/FeedManager', () => stub('feed-manager'))
+vi.mock('@/components/feeds/FeedFilterRulesCard', () => stub('filter-rules'))
+vi.mock('@/components/feeds/FeedRuleSuggestionsCard', () => stub('rule-suggestions'))
+vi.mock('@/components/feeds/FeedDailyEmailCard', () => stub('daily-email'))
+vi.mock('@/components/feeds/FeedsNotificationSettingsCard', () => stub('admin-toggles'))
+vi.mock('@/components/feeds/FeedBookmarkedItemsClient', () => stub('bookmarked'))
+vi.mock('@/components/feeds/FeedHiddenItemsClient', () => ({
+  default: ({ initialFeedId }: { initialFeedId?: string }) => (
+    <div data-testid="hidden">{initialFeedId ?? 'all'}</div>
+  )
 }))
 
 import FeedsHeader from '@/components/feeds/FeedsHeader'
+
+const replace = vi.fn()
+const at = (query: string) => vi.mocked(useSearchParams).mockReturnValue(new URLSearchParams(query))
 
 describe('FeedsHeader', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockUseCurrentUser.mockReturnValue({ data: { role: 'user' } })
-    feedsData.data = { feeds: [{ id: 'feed-1' }] }
-    feedsData.error = undefined
-    feedsData.isLoading = false
+    vi.mocked(useRouter).mockReturnValue({ push: vi.fn(), replace, back: vi.fn() })
+    at('')
   })
 
-  it('renders the page title', () => {
+  it('renders the page title and no More menu', () => {
     render(<FeedsHeader />)
     expect(screen.getByRole('heading', { name: 'Feeds' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('does not link back to /books', () => {
+  it.each([
+    ['Manage feeds', 'manage'],
+    ['Settings', 'settings'],
+    ['Saved & hidden', 'saved']
+  ])('opens the %s sheet through the URL', (name, sheet) => {
     render(<FeedsHeader />)
-    expect(screen.queryByRole('link', { name: /books/i })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name }))
+    expect(replace).toHaveBeenCalledWith(`/feeds?sheet=${sheet}`)
   })
 
-  const openMore = () => fireEvent.click(screen.getByRole('button', { name: 'More' }))
-
-  it('links to the filtered and expired views from the More menu', () => {
+  it('shows the manager for ?sheet=manage and closes back to /feeds', () => {
+    at('sheet=manage')
     render(<FeedsHeader />)
-    openMore()
-    expect(screen.getByRole('menuitem', { name: 'Filtered' })).toHaveAttribute(
-      'href',
-      '/feeds/filtered'
-    )
-    expect(screen.getByRole('menuitem', { name: 'Expired' })).toHaveAttribute(
-      'href',
-      '/feeds/expired'
-    )
+    expect(screen.getByRole('dialog', { name: 'Manage feeds' })).toBeInTheDocument()
+    expect(screen.getByTestId('feed-manager')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(replace).toHaveBeenCalledWith('/feeds')
   })
 
-  it('links to the feed settings page', () => {
+  it('ignores an unknown sheet', () => {
+    at('sheet=nope')
     render(<FeedsHeader />)
-    openMore()
-    expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveAttribute(
-      'href',
-      '/feeds/settings'
-    )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('shows filter rules, suggestions and the daily email in settings', () => {
+    at('sheet=settings')
+    render(<FeedsHeader />)
+    expect(screen.getByRole('dialog', { name: 'Feed settings' })).toBeInTheDocument()
+    for (const id of ['filter-rules', 'rule-suggestions', 'daily-email', 'admin-toggles']) {
+      expect(screen.getByTestId(id)).toBeInTheDocument()
+    }
   })
 
   it('hides the health link from a non-admin viewer', () => {
+    at('sheet=settings')
     render(<FeedsHeader />)
-    openMore()
-    expect(screen.queryByRole('menuitem', { name: 'Health' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Feed health' })).not.toBeInTheDocument()
   })
 
   it('links to the feed health page for an admin viewer', () => {
+    at('sheet=settings')
     mockUseCurrentUser.mockReturnValue({ data: { role: 'admin' } })
     render(<FeedsHeader />)
-    openMore()
-    expect(screen.getByRole('menuitem', { name: 'Health' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Feed health' })).toHaveAttribute(
       'href',
       '/feeds/health'
     )
   })
 
-  it('starts closed when the user already has feeds', () => {
+  it('shows bookmarks on the saved tab and switches to hidden', () => {
+    at('sheet=saved')
     render(<FeedsHeader />)
-    expect(screen.queryByTestId('feed-manager')).not.toBeInTheDocument()
+    expect(screen.getByTestId('bookmarked')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'Hidden' }))
+    expect(replace).toHaveBeenCalledWith('/feeds?sheet=hidden')
   })
 
-  it('opens FeedManager in a dialog and closes it again', () => {
+  it('shows the hidden tab filtered to the requested feed', () => {
+    at('sheet=hidden&feed=f-1')
     render(<FeedsHeader />)
-    fireEvent.click(screen.getByRole('button', { name: 'Manage feeds' }))
-    expect(screen.getByRole('dialog', { name: 'Manage feeds' })).toBeInTheDocument()
-    expect(screen.getByTestId('feed-manager')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-    expect(screen.queryByTestId('feed-manager')).not.toBeInTheDocument()
-  })
-
-  it('does not open the manager on load when there are no feeds', () => {
-    feedsData.data = { feeds: [] }
-    render(<FeedsHeader />)
-    expect(screen.queryByTestId('feed-manager')).not.toBeInTheDocument()
+    expect(screen.getByTestId('hidden')).toHaveTextContent('f-1')
+    fireEvent.click(screen.getByRole('tab', { name: 'Bookmarked' }))
+    expect(replace).toHaveBeenCalledWith('/feeds?sheet=saved')
   })
 })
