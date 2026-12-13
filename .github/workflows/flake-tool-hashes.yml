@@ -18,6 +18,11 @@ jobs:
     if: startsWith(github.head_ref, 'renovate/') && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
+      - name: Require App secrets
+        env:
+          APP_ID: ${{ secrets.FACTORY_GITHUB_APP_ID }}
+        run: |
+          [ -n "$APP_ID" ] || { echo "::error::FACTORY_GITHUB_APP_ID is empty: add it (and FACTORY_GITHUB_APP_PRIVATE_KEY) as repository Actions secrets"; exit 1; }
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
         id: app
         with:
