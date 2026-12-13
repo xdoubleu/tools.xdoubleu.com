@@ -67,7 +67,7 @@ const finishResult = "factory-finish-result"
 // outcome that claims pass after a failed run is not published.
 func RecordedChecksFailure(cloneDir string) error {
 	path := filepath.Join(cloneDir, ".git", finishResult)
-	b, err := os.ReadFile(path) //nolint:gosec // job clone
+	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil //nolint:nilerr // no recorded run: trust the outcome
 	}
