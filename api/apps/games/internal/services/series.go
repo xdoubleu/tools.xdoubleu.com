@@ -37,6 +37,7 @@ func groupSeries(games []models.SeriesGame) []models.Series {
 	for _, g := range games {
 		series, ok := bySeries[g.SeriesQID]
 		if !ok {
+			//nolint:exhaustruct // totals are filled by finishSeries
 			series = &models.Series{QID: g.SeriesQID, Name: g.SeriesLabel}
 			bySeries[g.SeriesQID] = series
 			order = append(order, g.SeriesQID)
@@ -95,5 +96,7 @@ func finishSeries(series *models.Series) {
 		}
 		sum += rate
 	}
-	series.CompletionRate = models.CalculateAvgCompletionRate(sum/fullCompletion, len(series.Games))
+	series.CompletionRate = models.CalculateAvgCompletionRate(
+		sum/fullCompletion, len(series.Games),
+	)
 }

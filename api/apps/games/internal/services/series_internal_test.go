@@ -28,7 +28,9 @@ func seriesGame(
 ) models.SeriesGame {
 	//nolint:exhaustruct // only what the grouping reads
 	return models.SeriesGame{
-		Game:        models.Game{ID: id, Name: name, Playtime: playtime, CompletionRate: rate},
+		Game: models.Game{
+			ID: id, Name: name, Playtime: playtime, CompletionRate: rate,
+		},
 		SeriesQID:   qid,
 		SeriesLabel: label,
 		Position:    pos,
@@ -36,7 +38,7 @@ func seriesGame(
 }
 
 func TestGetSeries(t *testing.T) {
-	svc := NewSeriesService(fakeSeriesStore{games: []models.SeriesGame{
+	svc := NewSeriesService(fakeSeriesStore{err: nil, games: []models.SeriesGame{
 		seriesGame(1, "Solo", "Q9", "Solo Saga", "", 0, "0.00"),
 		seriesGame(2, "B2", "Q1", "Alpha", "10", 120, "100.00"),
 		seriesGame(3, "B1", "Q1", "Alpha", "2", 60, "50.00"),
@@ -71,6 +73,7 @@ func TestGetSeriesTieBreaksByName(t *testing.T) {
 
 func TestGetSeriesStoreError(t *testing.T) {
 	boom := errors.New("boom")
-	_, err := NewSeriesService(fakeSeriesStore{err: boom}).GetSeries(t.Context(), "u")
+	svc := NewSeriesService(fakeSeriesStore{games: nil, err: boom})
+	_, err := svc.GetSeries(t.Context(), "u")
 	require.ErrorIs(t, err, boom)
 }
