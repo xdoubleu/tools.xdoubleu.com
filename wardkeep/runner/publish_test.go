@@ -421,13 +421,13 @@ func TestTheGitHubClientOpensAPullRequest(t *testing.T) {
 
 	url, err := c.OpenPullRequest(t.Context(), pushToken, runner.PullRequest{
 		Owner: "xdoubleu", Repo: "tools.xdoubleu.com", Head: "agent/x", Base: "main",
-		Title: "T", Body: "B", NoAutoMerge: false,
+		Title: "T", Body: "B", NoAutoMerge: false, Draft: false,
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "https://github.com/o/r/pull/9", url)
 	assert.Equal(t, map[string]any{
 		"title": "T", "head": "agent/x", "base": "main", "body": "B",
-		"maintainer_can_modify": false,
+		"maintainer_can_modify": false, "draft": false,
 	}, got)
 }
 
@@ -453,7 +453,7 @@ func TestTheGitHubClientReusesTheOpenPullRequestOfABranch(t *testing.T) {
 
 	url, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
 		Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
-		NoAutoMerge: false,
+		NoAutoMerge: false, Draft: false,
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "https://github.com/o/r/pull/3", url)
@@ -499,7 +499,7 @@ func TestTheGitHubClientArmsSquashAutoMergeOnTheNewPullRequest(t *testing.T) {
 
 	url, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
 		Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
-		NoAutoMerge: false,
+		NoAutoMerge: false, Draft: false,
 	})
 
 	require.NoError(t, err)
@@ -515,7 +515,7 @@ func TestTheGitHubClientLeavesAutoMergeOffWhenAReviewIsRequired(t *testing.T) {
 
 		url, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
 			Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
-			NoAutoMerge: true,
+			NoAutoMerge: true, Draft: false,
 		})
 
 		require.NoError(t, err)
@@ -540,7 +540,7 @@ func TestTheGitHubClientArmsAutoMergeOnTheExistingPullRequestToo(t *testing.T) {
 
 	url, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
 		Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
-		NoAutoMerge: false,
+		NoAutoMerge: false, Draft: false,
 	})
 
 	require.NoError(t, err)
@@ -557,7 +557,7 @@ func TestARefusedAutoMergeStillReturnsThePullRequest(t *testing.T) {
 
 		url, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
 			Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
-			NoAutoMerge: false,
+			NoAutoMerge: false, Draft: false,
 		})
 
 		require.NoError(t, err, name)
@@ -579,7 +579,7 @@ func TestTheGitHubClientFailsWithoutLeakingGitHubsText(t *testing.T) {
 	}
 	pr := runner.PullRequest{
 		Owner: "o", Repo: "r", Head: "h", Base: "b", Title: "", Body: "",
-		NoAutoMerge: false,
+		NoAutoMerge: false, Draft: false,
 	}
 
 	_, err := answer(http.StatusForbidden, `{"message":"secret detail"}`).
@@ -836,4 +836,43 @@ func TestThePushTokenNeverReachesTheVM(t *testing.T) {
 		assert.NotContains(t, spec.Stdin, pushToken)
 		assert.NotContains(t, spec.CloneDir+spec.OutcomeDir+spec.SessionDir, pushToken)
 	}
+}
+
+func TestATimedOutJobPushesItsCommitsAsADraftPullRequest(t *testing.T) {
+	p := newPublishing(t, func(ctx context.Context, spec runner.SandboxSpec) (int, error) {
+		commitFile(spec.CloneDir, "partial.txt", "half")
+		<-ctx.Done()
+		return 0, ctx.Err()
+	})
+	p.api.jobs[0].TimeLimitMinutes = 1
+	p.runner.Minute = 100 * time.Millisecond
+
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	got := p.api.done()[0]
+	assert.False(t, got.succeeded)
+	assert.Equal(t, p.gh.url, got.prURL)
+	assert.Contains(t, got.outcome, "Timed out after 1 minutes")
+	assert.Contains(t, got.outcome, "draft pull request")
+	assert.NotEmpty(t, p.remoteBranch(t))
+	require.Len(t, p.gh.opened, 1)
+	assert.True(t, p.gh.opened[0].Draft)
+	assert.True(t, p.gh.opened[0].NoAutoMerge)
+}
+
+func TestATimedOutJobWithNoCommitsOpensNoPullRequest(t *testing.T) {
+	p := newPublishing(t, func(ctx context.Context, _ runner.SandboxSpec) (int, error) {
+		<-ctx.Done()
+		return 0, ctx.Err()
+	})
+	p.api.jobs[0].TimeLimitMinutes = 1
+	p.runner.Minute = 100 * time.Millisecond
+
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	got := p.api.done()[0]
+	assert.Empty(t, got.prURL)
+	assert.Empty(t, p.gh.opened)
 }
