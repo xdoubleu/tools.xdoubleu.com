@@ -53,6 +53,9 @@ describe('uxTiming', () => {
     expect(imageSource('https://cdn.cloudflare.steamstatic.com/a.jpg')).toBe('steam')
     expect(imageSource('https://assets.hardcover.app/a.jpg')).toBe('hardcover')
     expect(imageSource('https://img.example/a.jpg')).toBe('other')
+    expect(imageSource('https://steamstatic.com/a.jpg')).toBe('steam')
+    expect(imageSource('https://evilsteamstatic.com/a.jpg')).toBe('other')
+    expect(imageSource('https://steamcdn-a.akamaihd.net.evil.test/a.jpg')).toBe('other')
     expect(imageSource('http://[bad')).toBe('other')
   })
 

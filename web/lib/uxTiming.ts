@@ -40,6 +40,11 @@ export function appOf(path: string): string {
   return path.split('/')[1] || 'home'
 }
 
+/** The host is the domain or a subdomain of it, never merely ending in its text. */
+function onDomain(host: string, domain: string): boolean {
+  return host === domain || host.endsWith(`.${domain}`)
+}
+
 export function imageSource(src: string): ImageSource {
   let host: string
   try {
@@ -48,8 +53,10 @@ export function imageSource(src: string): ImageSource {
     return 'other'
   }
   if (host === window.location.hostname) return 'cover_api'
-  if (host.endsWith('steamstatic.com') || host.endsWith('steamcdn-a.akamaihd.net')) return 'steam'
-  if (host.endsWith('hardcover.app')) return 'hardcover'
+  if (onDomain(host, 'steamstatic.com') || onDomain(host, 'steamcdn-a.akamaihd.net')) {
+    return 'steam'
+  }
+  if (onDomain(host, 'hardcover.app')) return 'hardcover'
   return 'other'
 }
 
