@@ -1,0 +1,39 @@
+name: Flake tool hashes
+
+# A Renovate bump of a buildGoTool version in flake.nix leaves srcHash and
+# vendorHash stale. Recompute them here (job sandboxes have no network) and push
+# with the factory App token so CI re-runs on the new commit.
+
+on:
+  pull_request:
+    paths:
+      - flake.nix
+
+permissions:
+  contents: read
+
+jobs:
+  hashes:
+    name: Recompute flake tool hashes
+    if: startsWith(github.head_ref, 'renovate/') && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        id: app
+        with:
+          app-id: ${{ secrets.FACTORY_GITHUB_APP_ID }}
+          private-key: ${{ secrets.FACTORY_GITHUB_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.head_ref }}
+          token: ${{ steps.app.outputs.token }}
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: Recompute hashes
+        run: nix develop --command ./scripts/flake_tool_hashes.sh
+      - name: Commit
+        run: |
+          git diff --quiet flake.nix && exit 0
+          git config user.name "xdoubleu-factory[bot]"
+          git config user.email "xdoubleu-factory[bot]@users.noreply.github.com"
+          git commit -m "chore(deps): recompute flake tool hashes" flake.nix
+          git push
