@@ -1,6 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
--- Seed: check-in's PRs wait for the owner's review; other repos keep auto-merge.
+-- Seed: check-in's PRs wait for the owner's review.
 UPDATE factory.repos SET require_review = true
 WHERE lower(name) = 'check-in';
 -- +goose StatementEnd
