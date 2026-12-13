@@ -19,7 +19,7 @@ import (
 const QueryURL = "https://query.wikidata.org/sparql"
 
 const (
-	userAgent     = "tools.xdoubleu.com/games (https://tools.xdoubleu.com; wikidata series sync)"
+	userAgent     = "tools.xdoubleu.com/games (https://tools.xdoubleu.com; series sync)"
 	queryTimeout  = 60 * time.Second
 	maxAttempts   = 3
 	entityPrefix  = "http://www.wikidata.org/entity/"

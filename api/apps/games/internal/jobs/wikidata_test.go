@@ -35,6 +35,16 @@ func (f *fakeWikidataStore) Upsert(
 	return f.upsertErr
 }
 
+func newStore(ids []int, idsErr, upsertErr error) *fakeWikidataStore {
+	return &fakeWikidataStore{
+		ids: ids, idsErr: idsErr, upsertErr: upsertErr, upserts: nil,
+	}
+}
+
+func newClient(err error) *fakeWikidataClient {
+	return &fakeWikidataClient{err: err, batches: nil}
+}
+
 type fakeWikidataClient struct {
 	err     error
 	batches [][]int
@@ -54,7 +64,7 @@ func (f *fakeWikidataClient) SeriesBySteamID(
 }
 
 func TestWikidataSeriesJobMeta(t *testing.T) {
-	j := jobs.NewWikidataSeriesJob(&fakeWikidataStore{}, &fakeWikidataClient{})
+	j := jobs.NewWikidataSeriesJob(newStore(nil, nil, nil), newClient(nil))
 	assert.Equal(t, jobs.WikidataSeriesJobID, j.ID())
 	assert.Equal(t, 7*24*time.Hour, j.RunEvery())
 }
@@ -64,8 +74,8 @@ func TestWikidataSeriesJobBatchesAndRecordsMisses(t *testing.T) {
 	for i := range ids {
 		ids[i] = i + 1
 	}
-	store := &fakeWikidataStore{ids: ids}
-	client := &fakeWikidataClient{}
+	store := newStore(ids, nil, nil)
+	client := newClient(nil)
 
 	err := jobs.NewWikidataSeriesJob(store, client).
 		Run(t.Context(), logging.NewNopLogger())
@@ -78,7 +88,9 @@ func TestWikidataSeriesJobBatchesAndRecordsMisses(t *testing.T) {
 	assert.Equal(t, repositories.WikidataSeries{
 		SteamAppID: 1, QID: "Q1", SeriesQID: "Q9", SeriesLabel: "S", Position: "3",
 	}, store.upserts[0][0])
-	assert.Equal(t, repositories.WikidataSeries{SteamAppID: 2}, store.upserts[0][1])
+	assert.Equal(t, repositories.WikidataSeries{
+		SteamAppID: 2, QID: "", SeriesQID: "", SeriesLabel: "", Position: "",
+	}, store.upserts[0][1])
 }
 
 func TestWikidataSeriesJobErrors(t *testing.T) {
@@ -86,17 +98,17 @@ func TestWikidataSeriesJobErrors(t *testing.T) {
 	log := logging.NewNopLogger()
 
 	err := jobs.NewWikidataSeriesJob(
-		&fakeWikidataStore{idsErr: boom}, &fakeWikidataClient{},
+		newStore(nil, boom, nil), newClient(nil),
 	).Run(t.Context(), log)
 	require.ErrorIs(t, err, boom)
 
 	err = jobs.NewWikidataSeriesJob(
-		&fakeWikidataStore{ids: []int{1}}, &fakeWikidataClient{err: boom},
+		newStore([]int{1}, nil, nil), newClient(boom),
 	).Run(t.Context(), log)
 	require.ErrorIs(t, err, boom)
 
 	err = jobs.NewWikidataSeriesJob(
-		&fakeWikidataStore{ids: []int{1}, upsertErr: boom}, &fakeWikidataClient{},
+		newStore([]int{1}, nil, boom), newClient(nil),
 	).Run(t.Context(), log)
 	require.ErrorIs(t, err, boom)
 }

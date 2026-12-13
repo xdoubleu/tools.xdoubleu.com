@@ -27,11 +27,13 @@ const sparqlBody = `{"results":{"bindings":[
 
 func TestSeriesBySteamID(t *testing.T) {
 	var query, agent string
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		query = r.URL.Query().Get("query")
-		agent = r.UserAgent()
-		_, _ = w.Write([]byte(sparqlBody))
-	}))
+	srv := httptest.NewServer(
+		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			query = r.URL.Query().Get("query")
+			agent = r.UserAgent()
+			_, _ = w.Write([]byte(sparqlBody))
+		}),
+	)
 	defer srv.Close()
 
 	got, err := wikidata.New(srv.URL).SeriesBySteamID(t.Context(), []int{10, 20, 30})
@@ -42,7 +44,9 @@ func TestSeriesBySteamID(t *testing.T) {
 	assert.Equal(t, wikidata.Entry{
 		SteamAppID: 10, QID: "Q1", SeriesQID: "Q9", SeriesLabel: "Half-Life", Position: "2",
 	}, got[10])
-	assert.Equal(t, wikidata.Entry{SteamAppID: 20, QID: "Q2"}, got[20])
+	assert.Equal(t, wikidata.Entry{
+		SteamAppID: 20, QID: "Q2", SeriesQID: "", SeriesLabel: "", Position: "",
+	}, got[20])
 	assert.NotContains(t, got, 30)
 }
 
@@ -54,14 +58,16 @@ func TestSeriesBySteamIDEmpty(t *testing.T) {
 
 func TestSeriesBySteamIDRetriesAfterRetryAfter(t *testing.T) {
 	var calls atomic.Int32
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		if calls.Add(1) == 1 {
-			w.Header().Set("Retry-After", "0")
-			w.WriteHeader(http.StatusTooManyRequests)
-			return
-		}
-		_, _ = w.Write([]byte(`{"results":{"bindings":[]}}`))
-	}))
+	srv := httptest.NewServer(
+		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			if calls.Add(1) == 1 {
+				w.Header().Set("Retry-After", "0")
+				w.WriteHeader(http.StatusTooManyRequests)
+				return
+			}
+			_, _ = w.Write([]byte(`{"results":{"bindings":[]}}`))
+		}),
+	)
 	defer srv.Close()
 
 	_, err := wikidata.New(srv.URL).SeriesBySteamID(t.Context(), []int{1})
@@ -71,8 +77,12 @@ func TestSeriesBySteamIDRetriesAfterRetryAfter(t *testing.T) {
 
 func TestSeriesBySteamIDErrors(t *testing.T) {
 	for name, h := range map[string]http.HandlerFunc{
-		"status": func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusBadRequest) },
-		"json":   func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("nope")) },
+		"status": func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusBadRequest)
+		},
+		"json": func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = w.Write([]byte("nope"))
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			srv := httptest.NewServer(h)
