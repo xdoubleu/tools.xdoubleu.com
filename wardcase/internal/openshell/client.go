@@ -107,21 +107,34 @@ func (c *Client) waitReady(ctx context.Context, name string) error {
 		if err != nil {
 			return fmt.Errorf("get sandbox %s: %w", name, err)
 		}
-		switch sb.GetSandbox().GetStatus().GetPhase() {
-		case pb.SandboxPhase_SANDBOX_PHASE_READY:
+		phase := sb.GetSandbox().GetStatus().GetPhase()
+		if phase == pb.SandboxPhase_SANDBOX_PHASE_READY {
 			return nil
-		case pb.SandboxPhase_SANDBOX_PHASE_ERROR,
-			pb.SandboxPhase_SANDBOX_PHASE_DELETING,
-			pb.SandboxPhase_SANDBOX_PHASE_STOPPED,
-			pb.SandboxPhase_SANDBOX_PHASE_COMPLETED:
-			return fmt.Errorf("sandbox %s is %s", name,
-				sb.GetSandbox().GetStatus().GetPhase())
+		}
+		if failed(phase) {
+			return fmt.Errorf("sandbox %s is %s", name, phase)
 		}
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-time.After(250 * time.Millisecond):
+		case <-time.After(readyPoll):
 		}
+	}
+}
+
+// readyPoll is how often Create asks whether the sandbox is up.
+const readyPoll = 250 * time.Millisecond
+
+// failed reports a phase the sandbox will not leave for ready.
+func failed(phase pb.SandboxPhase) bool {
+	switch phase { //nolint:exhaustive // the rest are on the way to ready
+	case pb.SandboxPhase_SANDBOX_PHASE_ERROR,
+		pb.SandboxPhase_SANDBOX_PHASE_DELETING,
+		pb.SandboxPhase_SANDBOX_PHASE_STOPPED,
+		pb.SandboxPhase_SANDBOX_PHASE_COMPLETED:
+		return true
+	default:
+		return false
 	}
 }
 
@@ -158,12 +171,12 @@ func (c *Client) Exec(
 		return 0, fmt.Errorf("exec in sandbox %s: %w", name, err)
 	}
 	for {
-		ev, err := stream.Recv()
-		if errors.Is(err, io.EOF) {
+		ev, recvErr := stream.Recv()
+		if errors.Is(recvErr, io.EOF) {
 			return 0, fmt.Errorf("exec in sandbox %s: stream ended without an exit", name)
 		}
-		if err != nil {
-			return 0, fmt.Errorf("exec in sandbox %s: %w", name, err)
+		if recvErr != nil {
+			return 0, fmt.Errorf("exec in sandbox %s: %w", name, recvErr)
 		}
 		switch p := ev.GetPayload().(type) {
 		case *pb.ExecSandboxEvent_Stdout:
