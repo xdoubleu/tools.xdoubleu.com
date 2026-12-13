@@ -1,6 +1,6 @@
 # ADR-0080: Remote control is a relay mounted in the api, holding no board
 
-- Status: Accepted
+- Status: Reverted: standalone Wardkeep is paused (T-345) and its local-only code removed (T-1228)
 - Issues: T-345, T-1065
 - Affects: `wardkeep/relay/`, `wardkeep/local/tunnel.go`, `api/internal/platform/factory/routes.go`
 
