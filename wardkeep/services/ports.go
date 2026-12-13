@@ -325,10 +325,12 @@ type LinkedPullRequestStore interface {
 
 // LingeringPullRequestStore is the storage of armed same-repo pull requests.
 type LingeringPullRequestStore interface {
-	Replace(
+	// ReplaceMany does Replace for each repo of the map in one statement: it
+	// records the armed pull requests as read, and forgets the repo's rows for
+	// any other.
+	ReplaceMany(
 		ctx context.Context,
-		repoID uuid.UUID,
-		ps []models.LingeringPullRequest,
+		byRepo map[uuid.UUID][]models.LingeringPullRequest,
 	) error
 	// Tried is the head each pull request of a repo had when a fix job was last
 	// queued for it, by url.
