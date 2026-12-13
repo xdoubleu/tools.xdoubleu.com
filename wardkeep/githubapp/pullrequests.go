@@ -423,6 +423,14 @@ type OpenPullRequest struct {
 	SameRepo bool
 	// Author is the login of whoever opened it.
 	Author string
+	// Labels are the names of its labels.
+	Labels []string
+}
+
+// Comment is a comment on a pull request.
+type Comment struct {
+	Author string
+	Body   string
 }
 
 // OpenPullRequests lists the open pull requests of owner/repo with a read-only
@@ -443,6 +451,9 @@ func (c *Client) OpenPullRequests(
 		User   struct {
 			Login string `json:"login"`
 		} `json:"user"`
+		Labels []struct {
+			Name string `json:"name"`
+		} `json:"labels"`
 		Head struct {
 			Ref  string `json:"ref"`
 			Repo *struct {
@@ -462,9 +473,13 @@ func (c *Client) OpenPullRequests(
 		if p.Body != nil {
 			body = *p.Body
 		}
+		labels := make([]string, len(p.Labels))
+		for i, l := range p.Labels {
+			labels[i] = l.Name
+		}
 		out = append(out, OpenPullRequest{
 			URL: p.URL, Number: p.Number, Title: p.Title, Branch: p.Head.Ref, Body: body,
-			Author: p.User.Login,
+			Author: p.User.Login, Labels: labels,
 			SameRepo: p.Head.Repo != nil &&
 				strings.EqualFold(p.Head.Repo.FullName, owner+"/"+repo),
 		})
@@ -535,4 +550,110 @@ func (c *Client) Deployed(
 		return false, err
 	}
 	return cmp.Status == "ahead" || cmp.Status == "identical", nil
+}
+
+// ClosePullRequest closes a pull request without merging it.
+func (c *Client) ClosePullRequest(
+	ctx context.Context,
+	owner, repo string,
+	number int,
+) error {
+	if number < 1 {
+		return errors.New("github: invalid pull request number")
+	}
+	token, err := c.InstallationToken(ctx, owner, repo)
+	if err != nil {
+		return err
+	}
+	_, err = c.do(ctx, http.MethodPatch,
+		"/repos/"+owner+"/"+repo+"/pulls/"+strconv.Itoa(number),
+		token.Value, map[string]string{"state": "closed"}, nil)
+	return err
+}
+
+// PullRequestComments lists the first page of a pull request's conversation
+// comments with a read-only token.
+func (c *Client) PullRequestComments(
+	ctx context.Context,
+	owner, repo string,
+	number int,
+) ([]Comment, error) {
+	if number < 1 {
+		return nil, errors.New("github: invalid pull request number")
+	}
+	token, err := c.readToken(ctx, owner, repo)
+	if err != nil {
+		return nil, err
+	}
+	var raw []struct {
+		Body string `json:"body"`
+		User struct {
+			Login string `json:"login"`
+		} `json:"user"`
+	}
+	_, err = c.do(ctx, http.MethodGet,
+		"/repos/"+owner+"/"+repo+"/issues/"+strconv.Itoa(number)+
+			"/comments?per_page="+strconv.Itoa(pageSize),
+		token, nil, &raw)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Comment, len(raw))
+	for i, r := range raw {
+		out[i] = Comment{Author: r.User.Login, Body: r.Body}
+	}
+	return out, nil
+}
+
+// ArmAutoMerge turns squash auto-merge on for a pull request. GitHub declining
+// (the pull request is already clean, or the repo disallows auto-merge) is a
+// *MergeRefusedError with its message.
+func (c *Client) ArmAutoMerge(
+	ctx context.Context,
+	owner, repo string,
+	number int,
+) error {
+	if number < 1 {
+		return errors.New("github: invalid pull request number")
+	}
+	token, err := c.InstallationToken(ctx, owner, repo)
+	if err != nil {
+		return err
+	}
+	var pull struct {
+		NodeID string `json:"node_id"`
+	}
+	if _, err = c.do(ctx, http.MethodGet,
+		"/repos/"+owner+"/"+repo+"/pulls/"+strconv.Itoa(number),
+		token.Value, nil, &pull); err != nil {
+		return err
+	}
+	raw, err := json.Marshal(map[string]any{
+		"query": "mutation($id: ID!) { enablePullRequestAutoMerge(input: " +
+			"{pullRequestId: $id, mergeMethod: SQUASH}) { clientMutationId } }",
+		"variables": map[string]string{"id": pull.NodeID},
+	})
+	if err != nil {
+		return err
+	}
+	status, data, err := c.send(ctx, http.MethodPost, "/graphql", token.Value,
+		bytes.NewReader(raw))
+	if err != nil {
+		return err
+	}
+	if status >= http.StatusMultipleChoices {
+		return fmt.Errorf("github: POST /graphql: status %d", status)
+	}
+	var resp struct {
+		Errors []struct {
+			Message string `json:"message"`
+		} `json:"errors"`
+	}
+	if json.Unmarshal(data, &resp) != nil {
+		return errors.New("github: POST /graphql: bad response")
+	}
+	if len(resp.Errors) > 0 {
+		return &MergeRefusedError{Message: resp.Errors[0].Message}
+	}
+	return nil
 }

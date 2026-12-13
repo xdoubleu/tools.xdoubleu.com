@@ -151,7 +151,8 @@ func TestOpenPullRequestsAreListedWithTheirNumbersAndBodies(t *testing.T) {
 			assert.Equal(t, "open", r.URL.Query().Get("state"))
 			_, _ = io.WriteString(w, `[
 				{"html_url":"u1","number":7,"title":"A","head":{"ref":"b1",
-					"repo":{"full_name":"XDoubleU/tools.xdoubleu.com"}},"body":"Task: a (x)"},
+					"repo":{"full_name":"XDoubleU/tools.xdoubleu.com"}},"body":"Task: a (x)",
+					"labels":[{"name":"dependencies"}]},
 				{"html_url":"u2","number":8,"body":null},
 				{"html_url":"u3","number":9,"head":{"repo":{"full_name":"fork/tools"}}}]`)
 		})
@@ -162,9 +163,12 @@ func TestOpenPullRequestsAreListedWithTheirNumbersAndBodies(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []githubapp.OpenPullRequest{
 		{URL: "u1", Number: 7, Title: "A", Branch: "b1", Body: "Task: a (x)",
-			SameRepo: true, Author: ""},
-		{URL: "u2", Number: 8, Title: "", Branch: "", Body: "", SameRepo: false, Author: ""},
-		{URL: "u3", Number: 9, Title: "", Branch: "", Body: "", SameRepo: false, Author: ""},
+			SameRepo: true, Author: "",
+			Labels: []string{"dependencies"}},
+		{URL: "u2", Number: 8, Title: "", Branch: "", Body: "", SameRepo: false,
+			Author: "", Labels: []string{}},
+		{URL: "u3", Number: 9, Title: "", Branch: "", Body: "", SameRepo: false,
+			Author: "", Labels: []string{}},
 	}, got)
 }
 
@@ -626,4 +630,62 @@ func TestAMergeRefusalCarriesGitHubsMessageAndAnyOtherFailureDoesNot(t *testing.
 	f.mintStatus = http.StatusInternalServerError
 	c = newClient(t, f, pkcs1)
 	require.Error(t, c.MergePullRequest(t.Context(), "xdoubleu", "r", 7, "abc123"))
+}
+
+func TestAPullRequestIsClosedAndItsCommentsAreRead(t *testing.T) {
+	key, pkcs1, _ := newKey(t)
+	f := newFake(t, key)
+	var closed string
+	f.mux.HandleFunc("PATCH /repos/{o}/{r}/pulls/{n}",
+		func(w http.ResponseWriter, r *http.Request) {
+			raw, _ := io.ReadAll(r.Body)
+			closed = string(raw)
+			_, _ = io.WriteString(w, `{}`)
+		})
+	f.mux.HandleFunc("GET /repos/{o}/{r}/issues/{n}/comments",
+		func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = io.WriteString(w,
+				`[{"body":"breaking","user":{"login":"xdoubleu"}}]`)
+		})
+	c := newClient(t, f, pkcs1)
+
+	require.NoError(t, c.ClosePullRequest(t.Context(), "xdoubleu", "r", 7))
+	assert.JSONEq(t, `{"state":"closed"}`, closed)
+	require.Error(t, c.ClosePullRequest(t.Context(), "xdoubleu", "r", 0))
+
+	got, err := c.PullRequestComments(t.Context(), "xdoubleu", "r", 7)
+	require.NoError(t, err)
+	assert.Equal(t, []githubapp.Comment{{Author: "xdoubleu", Body: "breaking"}}, got)
+	_, err = c.PullRequestComments(t.Context(), "xdoubleu", "r", 0)
+	require.Error(t, err)
+}
+
+func TestAutoMergeIsArmedThroughGraphQLAndARefusalCarriesItsMessage(t *testing.T) {
+	key, pkcs1, _ := newKey(t)
+	f := newFake(t, key)
+	f.mux.HandleFunc("GET /repos/{o}/{r}/pulls/{n}",
+		func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = io.WriteString(w, `{"node_id":"PR_node"}`)
+		})
+	var query string
+	reply := `{"data":{}}`
+	f.mux.HandleFunc("POST /graphql", func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		query = string(raw)
+		_, _ = io.WriteString(w, reply)
+	})
+	c := newClient(t, f, pkcs1)
+
+	require.NoError(t, c.ArmAutoMerge(t.Context(), "xdoubleu", "r", 7))
+	assert.Contains(t, query, "enablePullRequestAutoMerge")
+	assert.Contains(t, query, "PR_node")
+
+	reply = `{"errors":[{"message":"Pull request is in clean status"}]}`
+	var refusal *githubapp.MergeRefusedError
+	require.ErrorAs(t, c.ArmAutoMerge(t.Context(), "xdoubleu", "r", 7), &refusal)
+	assert.Equal(t, "Pull request is in clean status", refusal.Message)
+
+	reply = `nope`
+	require.Error(t, c.ArmAutoMerge(t.Context(), "xdoubleu", "r", 7))
+	require.Error(t, c.ArmAutoMerge(t.Context(), "xdoubleu", "r", 0))
 }

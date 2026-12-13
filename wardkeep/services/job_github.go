@@ -78,6 +78,14 @@ type OpenPullRequest struct {
 	SameRepo bool
 	// Author is the login of whoever opened it.
 	Author string
+	// Labels are the names of its labels.
+	Labels []string
+}
+
+// PullRequestComment is a conversation comment on a pull request.
+type PullRequestComment struct {
+	Author string
+	Body   string
 }
 
 // ErrPushNotConfigured is returned when no GitHub App is set up, so a job's work
@@ -112,6 +120,17 @@ type PullRequestSource interface {
 	// MergePullRequest squash-merges a pull request whose head is still sha; a
 	// refusal by GitHub is a *MergeRefusedError.
 	MergePullRequest(ctx context.Context, owner, repo string, number int, sha string) error
+	// ClosePullRequest closes a pull request without merging it.
+	ClosePullRequest(ctx context.Context, owner, repo string, number int) error
+	// ArmAutoMerge turns squash auto-merge on; a refusal by GitHub is a
+	// *MergeRefusedError.
+	ArmAutoMerge(ctx context.Context, owner, repo string, number int) error
+	// PullRequestComments lists a pull request's conversation comments.
+	PullRequestComments(
+		ctx context.Context,
+		owner, repo string,
+		number int,
+	) ([]PullRequestComment, error)
 	// Deployed reports whether release contains the commit sha.
 	Deployed(ctx context.Context, owner, repo, sha, release string) (bool, error)
 }

@@ -64,6 +64,17 @@ const searchIDsQuery = `query SearchBookIDs($query: String!, $perPage: Int!) {
   }
 }`
 
+// editionFilter and its order_by pick a book's ISBN deliberately: Hardcover
+// returns an arbitrary (often translated) edition otherwise. Queries select an
+// English edition first and fall back to the most-read edition of any language.
+const (
+	editionOrder = `order_by: {users_count: desc_nulls_last}`
+	editionsAny  = `editions(limit: 1, where: {isbn_13: {_is_null: false}}, ` +
+		editionOrder + `)`
+	editionsEnglish = `english: editions(limit: 1, where: {isbn_13: {_is_null: false}, ` +
+		`language: {code2: {_eq: "en"}}}, ` + editionOrder + `)`
+)
+
 // booksByIDsQuery fetches full records for searchIDsQuery's IDs.
 // books→book_series→series is three levels, the depth limit.
 const booksByIDsQuery = `query BooksByIDs($ids: [Int!]!) {
@@ -75,7 +86,10 @@ const booksByIDsQuery = `query BooksByIDs($ids: [Int!]!) {
     cached_image
     cached_contributors
     users_count
-    editions(limit: 1) {
+    ` + editionsEnglish + ` {
+      isbn_13
+    }
+    ` + editionsAny + ` {
       isbn_13
     }
     book_series {
@@ -220,9 +234,12 @@ func bookToExternalBook(b book) ExternalBook {
 	}
 	out.Authors = authors
 
-	if len(b.Editions) > 0 && b.Editions[0].ISBN13 != "" {
-		isbn := b.Editions[0].ISBN13
-		out.ISBN13 = &isbn
+	for _, eds := range [][]edition{b.English, b.Editions} {
+		if len(eds) > 0 && eds[0].ISBN13 != "" {
+			isbn := eds[0].ISBN13
+			out.ISBN13 = &isbn
+			break
+		}
 	}
 
 	if b.Description != "" {

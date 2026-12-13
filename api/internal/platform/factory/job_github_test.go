@@ -41,6 +41,12 @@ type fakeGitHub struct {
 	// merges records the pull requests a merge was asked for; mergeErr answers by number.
 	merges   []int
 	mergeErr map[int]error
+	// closed and armed record the pull requests closed and armed; comments answers
+	// PullRequestComments by number; armErr answers ArmAutoMerge by number.
+	closed   []int
+	armed    []int
+	comments map[int][]githubapp.Comment
+	armErr   map[int]error
 	// uncovered is the set of repo names the installation doesn't cover.
 	uncovered map[string]bool
 }
@@ -94,6 +100,30 @@ func (f *fakeGitHub) MergePullRequest(
 	defer f.mu.Unlock()
 	f.merges = append(f.merges, number)
 	return f.mergeErr[number]
+}
+
+func (f *fakeGitHub) ClosePullRequest(
+	_ context.Context, _, _ string, number int,
+) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.closed = append(f.closed, number)
+	return nil
+}
+
+func (f *fakeGitHub) ArmAutoMerge(_ context.Context, _, _ string, number int) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.armed = append(f.armed, number)
+	return f.armErr[number]
+}
+
+func (f *fakeGitHub) PullRequestComments(
+	_ context.Context, _, _ string, number int,
+) ([]githubapp.Comment, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.comments[number], nil
 }
 
 // refuseMerge makes GitHub refuse to merge a pull request with message.
@@ -165,7 +195,9 @@ func newFakeGitHub() *fakeGitHub {
 		mu: sync.Mutex{}, asked: nil, err: nil, pulls: map[int]pullAnswer{},
 		polled: nil, merged: nil, open: nil, listErr: nil, live: map[string]bool{},
 		deployErr: nil, deployHangs: false, files: map[int][]string{}, filesErr: nil,
-		merges: nil, mergeErr: nil, uncovered: map[string]bool{},
+		merges: nil, mergeErr: nil, closed: nil, armed: nil,
+		comments: map[int][]githubapp.Comment{}, armErr: nil,
+		uncovered: map[string]bool{},
 	}
 }
 

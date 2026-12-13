@@ -1,0 +1,27 @@
+version: v2
+clean: true
+managed:
+  enabled: true
+  override:
+    - file_option: go_package
+      path: openshell.proto
+      value: tools.xdoubleu.com/wardcase/internal/openshell/gen/openshellv1
+    - file_option: go_package
+      path: sandbox.proto
+      value: tools.xdoubleu.com/wardcase/internal/openshell/gen/sandboxv1
+    - file_option: go_package
+      path: datamodel.proto
+      value: tools.xdoubleu.com/wardcase/internal/openshell/gen/datamodelv1
+    - file_option: go_package
+      path: options.proto
+      value: tools.xdoubleu.com/wardcase/internal/openshell/gen/optionsv1
+    - file_option: go_package
+      path: pagination.proto
+      value: tools.xdoubleu.com/wardcase/internal/openshell/gen/paginationv1
+plugins:
+  - local: protoc-gen-go
+    out: gen
+    opt: module=tools.xdoubleu.com/wardcase/internal/openshell/gen
+  - local: protoc-gen-go-grpc
+    out: gen
+    opt: module=tools.xdoubleu.com/wardcase/internal/openshell/gen

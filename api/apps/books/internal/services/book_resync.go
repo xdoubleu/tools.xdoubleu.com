@@ -98,9 +98,10 @@ func (p SourceProposal) series() *models.BookSeries {
 		return nil
 	}
 	return &models.BookSeries{
-		Name:     p.SeriesName,
-		Position: p.SeriesPosition,
-		Total:    p.SeriesTotal,
+		Name:        p.SeriesName,
+		Position:    p.SeriesPosition,
+		PositionEnd: nil,
+		Total:       p.SeriesTotal,
 	}
 }
 
@@ -900,9 +901,10 @@ func hcSeries(ref *hardcover.SeriesRef) *models.BookSeries {
 		return nil
 	}
 	return &models.BookSeries{
-		Name:     ref.Name,
-		Position: ref.Position,
-		Total:    ref.Total,
+		Name:        ref.Name,
+		Position:    ref.Position,
+		PositionEnd: nil,
+		Total:       ref.Total,
 	}
 }
 

@@ -33,7 +33,7 @@ func splitSeriesTitle(title string) (string, *models.BookSeries) {
 		return title, nil
 	}
 	return strings.TrimSpace(m[1]), &models.BookSeries{
-		Name: strings.TrimSpace(m[2]), Position: &pos, Total: nil,
+		Name: strings.TrimSpace(m[2]), Position: &pos, PositionEnd: nil, Total: nil,
 	}
 }
 
@@ -44,7 +44,7 @@ func chooseSeries(p SourceProposal, hint *models.BookSeries) *models.BookSeries 
 		for _, alt := range p.SeriesAlts {
 			if sameSeriesName(alt.Name, hint.Name) {
 				return &models.BookSeries{
-					Name: alt.Name, Position: alt.Position, Total: alt.Total,
+					Name: alt.Name, Position: alt.Position, PositionEnd: nil, Total: alt.Total,
 				}
 			}
 		}
@@ -69,4 +69,34 @@ func isPublisherCollection(name string, total *int) bool {
 		return true
 	}
 	return total != nil && *total > maxStorySeriesTotal
+}
+
+// coveredRange matches an explicit span of volumes, "books 1-5" or "volumes
+// 1 to 3", in a title or description.
+var coveredRange = regexp.MustCompile(
+	`(?i)\b(?:books?|volumes?|vols?\.?|parts?)\s+(\d+)\s*(?:-|–|—|to|through)\s*(\d+)\b`)
+
+// maxCoveredVolumes bounds a detected span so a stray "pages 1-300" style
+// match can't mark a whole series as covered.
+const maxCoveredVolumes = 20
+
+// detectCoveredEnd returns the last volume an omnibus covers when its title or
+// description names a span starting at the book's own position; nil otherwise,
+// leaving anything unclear to the manual edit.
+func detectCoveredEnd(series *models.BookSeries, texts ...string) *float64 {
+	if series == nil || series.Position == nil {
+		return nil
+	}
+	for _, text := range texts {
+		for _, m := range coveredRange.FindAllStringSubmatch(text, -1) {
+			from, errFrom := strconv.ParseFloat(m[1], 64)
+			to, errTo := strconv.ParseFloat(m[2], 64)
+			if errFrom != nil || errTo != nil || from != *series.Position ||
+				to <= from || to-from >= maxCoveredVolumes {
+				continue
+			}
+			return &to
+		}
+	}
+	return nil
 }

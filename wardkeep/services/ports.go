@@ -206,6 +206,11 @@ type JobStore interface {
 		ctx context.Context,
 		cutoff time.Time,
 	) ([]models.Job, error)
+	FailedSince(
+		ctx context.Context,
+		since time.Time,
+		limit int,
+	) ([]models.Job, error)
 	FailureCounts(
 		ctx context.Context,
 		since, stuckBefore time.Time,

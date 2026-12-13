@@ -18,6 +18,7 @@ import (
 	"tools.xdoubleu.com/apps/books/pkg/hardcover"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 	"tools.xdoubleu.com/apps/books/pkg/unicat"
+	"tools.xdoubleu.com/apps/books/pkg/wikidata"
 	"tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/config"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
@@ -44,6 +45,7 @@ type Books struct {
 	jobQueue       *jobqueue.JobQueue
 	resyncBooksJob *jobs.ResyncMetadataJob
 	seriesJob      *jobs.SeriesBackfillJob
+	wikidataJob    *jobs.WikidataSeriesJob
 	storageScanJob *jobs.StorageScanJob
 	figuresJob     *jobs.FigureAnalysisJob
 	kepubJob       *jobs.KEPUBConversionJob
@@ -79,6 +81,7 @@ func New(
 
 	clients := Clients{
 		UniCat:    unicat.New(logger),
+		Wikidata:  wikidata.New(logger),
 		Hardcover: hardcoverClient,
 		ObjectStore: objectstore.NewR2(
 			endpoint,
@@ -148,6 +151,10 @@ func NewInner(
 		a.services.WebSocket,
 	)
 	a.seriesJob = jobs.NewSeriesBackfillJob(a.services.Books)
+	a.services.WikidataSeries = services.NewWikidataSeriesService(
+		logger, a.repositories.Books, clients.Wikidata,
+	)
+	a.wikidataJob = jobs.NewWikidataSeriesJob(a.services.WikidataSeries)
 	a.storageScanJob = jobs.NewStorageScanJob(
 		clients.ObjectStore,
 		a.repositories.BookFiles,
@@ -197,6 +204,12 @@ func (a *Books) Start() error {
 	noop := func(_ string, _ bool, _ *time.Time) {}
 	if err := a.jobQueue.AddJob(
 		observability.NewTrackedJob(a.seriesJob, a.db),
+		noop,
+	); err != nil {
+		return err
+	}
+	if err := a.jobQueue.AddJob(
+		observability.NewTrackedJob(a.wikidataJob, a.db),
 		noop,
 	); err != nil {
 		return err

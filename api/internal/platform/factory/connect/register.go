@@ -13,6 +13,7 @@ func RegisterAdmin(s *connectv2.Server, d *Deps) {
 	factoryv1connect.RegisterRepoServiceHandler(s, &repoConnectHandler{app: d})
 	factoryv1connect.RegisterRunnerAdminServiceHandler(s, &runnerAdminHandler{app: d})
 	factoryv1connect.RegisterChatServiceHandler(s, &chatConnectHandler{app: d})
+	factoryv1connect.RegisterMonitoringServiceHandler(s, &monitoringHandler{app: d})
 }
 
 // RegisterUser registers the services any signed-in person reaches, whatever

@@ -51,7 +51,10 @@ const seriesBooksQuery = `query SeriesBooks($id: Int!) {
       description
       cached_image
       cached_contributors
-      editions(limit: 1, where: {isbn_13: {_is_null: false}}) {
+      ` + editionsEnglish + ` {
+        isbn_13
+      }
+      ` + editionsAny + ` {
         isbn_13
       }
     }

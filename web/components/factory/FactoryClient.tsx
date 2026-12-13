@@ -83,7 +83,7 @@ export default function FactoryClient({ showSections = true }: { showSections?: 
   const [waitFilter, setWaitFilter] = useState<WaitKind>(
     WAIT_KINDS.find((k) => k.slug === searchParams.get(WAIT_PARAM))?.kind ?? WaitKind.UNSPECIFIED
   )
-  // A task dropped on Waiting, until its reason is given.
+  // A task given a wait from its card, until the reason is given.
   const [waitingTask, setWaitingTask] = useState<Task | null>(null)
   // A link such as /factory?task=<id> (from a Slack message) opens that task.
   const [openId, setOpenId] = useState<string | null>(searchParams.get('task'))
@@ -222,10 +222,6 @@ export default function FactoryClient({ showSections = true }: { showSections?: 
   const dropTask = async (task: Task, status: number) => {
     setMoveError('')
     if (task.status === status) return
-    if (status === TaskStatus.WAITING) {
-      setWaitingTask(task)
-      return
-    }
     try {
       await move(task.id, status)
     } catch (err) {
@@ -521,6 +517,7 @@ export default function FactoryClient({ showSections = true }: { showSections?: 
                       repo={repos.length > 1 ? repos.find((r) => r.id === task.repoId) : undefined}
                       awaitingApproval={awaitingPickupApproval(task, repos)}
                       waitLabel={waitChip(task, allTasks)}
+                      onWait={setWaitingTask}
                       dragging={draggingId === task.id}
                       onOpen={setOpenId}
                       onDragStart={(e, t) => {
@@ -543,7 +540,7 @@ export default function FactoryClient({ showSections = true }: { showSections?: 
       {waitingTask && (
         <WaitDialog
           task={waitingTask}
-          onSubmit={(wait) => move(waitingTask.id, TaskStatus.WAITING, wait)}
+          onSubmit={(wait) => move(waitingTask.id, waitingTask.status, wait)}
           onClose={() => setWaitingTask(null)}
         />
       )}

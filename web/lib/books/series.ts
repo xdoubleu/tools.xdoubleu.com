@@ -75,59 +75,15 @@ export function buildSeriesSummaries(library: LibraryResponse | null | undefined
     if (!book?.seriesName) continue
     const name = book.seriesName
     const s = byName.get(name) ?? { name, owned: 0, read: 0, total: 0 }
-    s.owned++
-    if (ub.status === 'read') s.read++
+    const volumes = volumeCount(book)
+    s.owned += volumes
+    if (ub.status === 'read') s.read += volumes
     s.total = Math.max(s.total, book.seriesTotal)
     byName.set(name, s)
   }
   return Array.from(byName.values())
     .map((s) => ({ ...s, total: Math.max(s.total, s.owned) }))
     .sort((a, b) => a.name.localeCompare(b.name))
-}
-
-function lastActivity(library: LibraryResponse | null | undefined, name: string): number {
-  let latest = 0
-  for (const ub of flattenLibrary(library)) {
-    if (ub.book?.seriesName !== name) continue
-    const t = Date.parse(ub.updatedAt)
-    if (t > latest) latest = t
-  }
-  return latest
-}
-
-function isNextVolume(
-  book: Pick<Book, 'title' | 'seriesName' | 'seriesPosition'>,
-  series: SeriesSummaryMessage
-): boolean {
-  if (!series.next || book.seriesName !== series.name) return false
-  if (series.next.position !== undefined && book.seriesPosition !== undefined) {
-    return series.next.position === book.seriesPosition
-  }
-  return series.next.title === book.title
-}
-
-/**
- * The in-progress series to point at instead of `book`: the one with the
- * latest activity, unless `book` is some in-progress series' next volume.
- * Dropped, finished and wanted series never qualify.
- */
-export function seriesNudge(
-  library: LibraryResponse | null | undefined,
-  listed: SeriesSummaryMessage[] | undefined,
-  book: Pick<Book, 'title' | 'seriesName' | 'seriesPosition'>
-): SeriesSummaryMessage | undefined {
-  const open = (listed ?? []).filter((s) => s.state === SeriesState.IN_PROGRESS && s.next)
-  if (open.some((s) => isNextVolume(book, s))) return undefined
-  let best: SeriesSummaryMessage | undefined
-  let bestAt = -1
-  for (const s of open) {
-    const at = lastActivity(library, s.name)
-    if (at > bestAt) {
-      best = s
-      bestAt = at
-    }
-  }
-  return best
 }
 
 /** "#4 Mort", or "Mort" when unordered. */
@@ -143,11 +99,35 @@ export function parseSeriesPosition(name: string, raw: string): number | undefin
   return Number.isFinite(n) && n >= 0 ? n : undefined
 }
 
+/** The edit form's last covered volume: unset without a position or when not past it. */
+export function parseSeriesPositionEnd(
+  name: string,
+  rawPosition: string,
+  rawEnd: string
+): number | undefined {
+  const position = parseSeriesPosition(name, rawPosition)
+  if (position === undefined || rawEnd.trim() === '') return undefined
+  const end = Number(rawEnd)
+  return Number.isFinite(end) && end > position ? end : undefined
+}
+
+/** How many volumes a book covers: 1, or the whole volumes of its omnibus range. */
+export function volumeCount(book: Pick<Book, 'seriesPosition' | 'seriesPositionEnd'>): number {
+  const { seriesPosition: from, seriesPositionEnd: to } = book
+  if (from === undefined || to === undefined || to <= from) return 1
+  return Math.floor(to) - Math.ceil(from) + 1
+}
+
 /** "3 of 7 read · 4 in your library · 3 missing". */
 export function seriesDescription(series: GetSeriesResponse): string {
-  const owned = series.entries.filter((e) => e.userBook).length
-  const read = series.entries.filter((e) => e.userBook?.status === 'read').length
-  const missing = series.entries.length - owned
+  const volumes = (e: GetSeriesResponse['entries'][number]) =>
+    e.userBook?.book ? volumeCount(e.userBook.book) : 1
+  const owned = series.entries.reduce((n, e) => n + (e.userBook ? volumes(e) : 0), 0)
+  const read = series.entries.reduce(
+    (n, e) => n + (e.userBook?.status === 'read' ? volumes(e) : 0),
+    0
+  )
+  const missing = series.entries.filter((e) => !e.userBook && !e.coveredBy).length
   const parts = [`${read} of ${Math.max(series.total, owned)} read`, `${owned} in your library`]
   if (missing > 0) parts.push(`${missing} missing`)
   return parts.join(' · ')

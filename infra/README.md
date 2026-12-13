@@ -389,7 +389,9 @@ SENTRY_DSN_WEB
 KAMAL_GITHUB_OAUTH_CLIENT_ID       (→ GITHUB_OAUTH_CLIENT_ID on the container)
 KAMAL_GITHUB_OAUTH_CLIENT_SECRET   (→ GITHUB_OAUTH_CLIENT_SECRET)
 FACTORY_GITHUB_APP_ID        (the "factory" GitHub App, adr-0045: pushes a job's
-                              branch and opens its PR; unset, jobs end in Needs you)
+                              branch and opens its PR; unset, jobs end in Needs you;
+                              flake-tool-hashes.yml also reads it, so it must be a
+                              repository Actions secret)
 FACTORY_GITHUB_APP_PRIVATE_KEY   (its PEM key; contents and pull requests write only)
 FACTORY_GITHUB_WEBHOOK_SECRET   (the App's webhook secret, adr-0045; unset, the webhook
                               answers 503 and only the poll moves merged tasks)
@@ -566,5 +568,7 @@ pentest-email|pentest-password|pentest-totp` (value on stdin). The runner puts t
 environment of the `prod-pentest` job only (`PENTEST_EMAIL`, `PENTEST_PASSWORD`,
 `PENTEST_TOTP_SECRET`), and the job's VM reaches production, `vuln.go.dev` and npm's
 advisories through three fixed proxy routes (adr-0077), so a routine run does all seven
-checks; one missing a secret or route reports which. Rotate the account if it is ever
+checks; one missing a secret or route reports which. If it reports both missing, the
+runner is older than the audit routes or the routine isn't named exactly `prod-pentest`;
+update the runner and check the name on the board. Rotate the account if it is ever
 used outside the routine.

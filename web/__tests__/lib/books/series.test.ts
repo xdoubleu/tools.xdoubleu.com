@@ -1,7 +1,5 @@
 import { create } from '@bufbuild/protobuf'
 import {
-  BookSchema,
-  UserBookSchema,
   GetSeriesResponseSchema,
   SeriesEntrySchema,
   LibraryResponseSchema,
@@ -13,10 +11,11 @@ import {
 import {
   buildSeriesSummaries,
   isLoneUnpositioned,
-  seriesNudge,
   groupSeries,
   formatSeriesPosition,
   parseSeriesPosition,
+  parseSeriesPositionEnd,
+  volumeCount,
   seriesDescription,
   seriesHref,
   nextVolumeLabel,
@@ -65,6 +64,52 @@ describe('series helpers', () => {
     expect(parseSeriesPosition('Saga', 'abc')).toBeUndefined()
     expect(parseSeriesPosition('Saga', '0')).toBe(0)
     expect(parseSeriesPosition('Saga', '2.5')).toBe(2.5)
+  })
+
+  it('parses the edit form covered range', () => {
+    expect(parseSeriesPositionEnd('Saga', '1', '5')).toBe(5)
+    expect(parseSeriesPositionEnd('Saga', '1', '')).toBeUndefined()
+    expect(parseSeriesPositionEnd('Saga', '1', '1')).toBeUndefined()
+    expect(parseSeriesPositionEnd('Saga', '3', '2')).toBeUndefined()
+    expect(parseSeriesPositionEnd('Saga', '', '5')).toBeUndefined()
+    expect(parseSeriesPositionEnd('', '1', '5')).toBeUndefined()
+    expect(parseSeriesPositionEnd('Saga', '1', 'x')).toBeUndefined()
+  })
+
+  it('counts every volume an omnibus covers', () => {
+    expect(volumeCount({ seriesPosition: 1, seriesPositionEnd: 5 })).toBe(5)
+    expect(volumeCount({ seriesPosition: 1, seriesPositionEnd: undefined })).toBe(1)
+    expect(volumeCount({ seriesPosition: undefined, seriesPositionEnd: 5 })).toBe(1)
+    expect(volumeCount({ seriesPosition: 2, seriesPositionEnd: 2 })).toBe(1)
+
+    const omnibus = {
+      id: 'o',
+      bookId: 'o',
+      status: 'read',
+      book: { id: 'o', title: 'o', seriesName: 'Saga', seriesPosition: 1, seriesPositionEnd: 5 }
+    }
+    const library = create(LibraryResponseSchema, { finished: [omnibus] })
+    expect(buildSeriesSummaries(library)).toEqual([{ name: 'Saga', owned: 5, read: 5, total: 5 }])
+  })
+
+  it('counts omnibus volumes as read on a series page', () => {
+    const series = create(GetSeriesResponseSchema, {
+      name: 'Saga',
+      total: 6,
+      entries: [
+        {
+          position: 1,
+          userBook: {
+            id: 'o',
+            status: 'read',
+            book: { title: 'o', seriesPosition: 1, seriesPositionEnd: 5 }
+          }
+        },
+        { position: 2, external: { title: 'two' }, coveredBy: { id: 'o', status: 'read' } },
+        { position: 6, external: { title: 'six' } }
+      ]
+    })
+    expect(seriesDescription(series)).toBe('5 of 6 read · 5 in your library · 1 missing')
   })
 
   it('describes a series page', () => {
@@ -126,58 +171,6 @@ describe('seriesBacklogLine / seriesStateLabel', () => {
   it('labels each state', () => {
     expect(seriesStateLabel(SeriesState.WANTED)).toBe('Wanted')
     expect(seriesStateLabel(SeriesState.UNSPECIFIED)).toBe('')
-  })
-})
-
-describe('seriesNudge', () => {
-  const ub = (name: string, updatedAt: string) =>
-    create(UserBookSchema, {
-      status: 'read',
-      updatedAt,
-      book: create(BookSchema, { title: 't', seriesName: name })
-    })
-  const lib = create(LibraryResponseSchema, {
-    finished: [ub('Old', '2026-01-01T00:00:00Z'), ub('Recent', '2026-05-01T00:00:00Z')]
-  })
-  const s = (name: string, state: SeriesState, position = 2) =>
-    create(SeriesSummarySchema, {
-      name,
-      state,
-      next: create(NextSeriesVolumeSchema, { position, title: `${name} 2` })
-    })
-  const unrelated = { title: 'Other', seriesName: '', seriesPosition: undefined }
-
-  it('points an unrelated book at the most recently read in-progress series', () => {
-    const listed = [s('Old', SeriesState.IN_PROGRESS), s('Recent', SeriesState.IN_PROGRESS)]
-    expect(seriesNudge(lib, listed, unrelated)?.name).toBe('Recent')
-  })
-
-  it('stays quiet for the next volume itself', () => {
-    const listed = [s('Old', SeriesState.IN_PROGRESS), s('Recent', SeriesState.IN_PROGRESS)]
-    const next = { title: 'x', seriesName: 'Old', seriesPosition: 2 }
-    expect(seriesNudge(lib, listed, next)).toBeUndefined()
-  })
-
-  it('matches an unordered next volume by title', () => {
-    const listed = [
-      create(SeriesSummarySchema, {
-        name: 'Old',
-        state: SeriesState.IN_PROGRESS,
-        next: create(NextSeriesVolumeSchema, { title: 'Mort' })
-      })
-    ]
-    expect(seriesNudge(lib, listed, { title: 'Mort', seriesName: 'Old' })).toBeUndefined()
-    expect(seriesNudge(lib, listed, { title: 'Other', seriesName: 'Old' })?.name).toBe('Old')
-  })
-
-  it('ignores dropped, finished and wanted series', () => {
-    const listed = [
-      s('Recent', SeriesState.DROPPED),
-      s('Old', SeriesState.WANTED),
-      s('Done', SeriesState.FINISHED)
-    ]
-    expect(seriesNudge(lib, listed, unrelated)).toBeUndefined()
-    expect(seriesNudge(lib, undefined, unrelated)).toBeUndefined()
   })
 })
 

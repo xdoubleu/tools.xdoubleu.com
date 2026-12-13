@@ -447,6 +447,34 @@ func (r *JobsRepository) SetPullRequestStatus(
 	return postgres.PgxErrorToHTTPError(err)
 }
 
+// FailedSince lists the failed or lost task jobs (no routines, no chats) created
+// since the cutoff, newest first, at most limit of them.
+func (r *JobsRepository) FailedSince(
+	ctx context.Context,
+	since time.Time,
+	limit int,
+) ([]models.Job, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT `+jobColumns+` FROM factory.jobs
+		WHERE kind = 'task' AND routine = '' AND status IN ('failed', 'lost')
+		AND created_at >= $1
+		ORDER BY created_at DESC, id LIMIT $2`, since, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := []models.Job{}
+	for rows.Next() {
+		j, scanErr := scanJob(rows)
+		if scanErr != nil {
+			return nil, scanErr
+		}
+		out = append(out, *j)
+	}
+	return out, rows.Err()
+}
+
 // LastForRoutine returns the routine's newest job; none is not found.
 func (r *JobsRepository) LastForRoutine(
 	ctx context.Context,
