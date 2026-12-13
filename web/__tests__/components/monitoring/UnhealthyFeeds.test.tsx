@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import UnhealthyFeeds from '@/components/feeds/UnhealthyFeeds'
+import UnhealthyFeeds from '@/components/monitoring/UnhealthyFeeds'
 
 const mockUseCurrentUser = vi.fn()
 const mockUseUnhealthyFeeds = vi.fn()
