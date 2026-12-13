@@ -227,6 +227,7 @@ POST /feeds/email/unsubscribe: 404, 404
 POST /games.v1.GamesService/: 401, 403
 POST /games.v1.GamesService/GetIntegrations: 401, 403
 POST /games.v1.GamesService/GetRecentlyActiveGames: 401, 403
+POST /games.v1.GamesService/GetSeries: 401, 403
 POST /games.v1.GamesService/GetSteam: 401, 403
 POST /games.v1.GamesService/GetSteamDistribution: 401, 403
 POST /games.v1.GamesService/GetSteamGame: 401, 403
@@ -417,6 +418,7 @@ feeds_list_filter_rules
 feeds_list_items
 games_get_integrations
 games_get_recently_active_games
+games_get_series
 games_get_steam
 games_get_steam_distribution
 games_get_steam_game
