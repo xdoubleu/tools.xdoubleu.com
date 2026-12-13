@@ -28,6 +28,7 @@ func (a *Factory) Routes(prefix string, mux *http.ServeMux) {
 	}
 	trigger := &fhttp.RoutineTrigger{
 		Jobs: a.services.Jobs, Logger: a.Logger, Secret: a.alertSecret,
+		SentrySecret: a.sentrySecret,
 	}
 	// Grafana and PostHog sign their deliveries (RoutineTrigger checks it).
 	mux.HandleFunc("POST /"+prefix+"/routine-trigger", trigger.Handle)

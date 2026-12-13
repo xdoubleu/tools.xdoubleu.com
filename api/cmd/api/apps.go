@@ -132,6 +132,7 @@ func NewApps(
 		factory.WithSentry(sentryClient),
 		factory.WithGitHubWebhookSecret(cfg.FactoryGitHubWebhookSecret),
 		factory.WithAlertTrigger(cfg.FactoryAlertWebhookSecret),
+		factory.WithSentryHook(cfg.SentryHookSecret),
 		factory.WithSlackBot(cfg.FactorySlackBotToken, cfg.FactorySlackChannel),
 		factory.WithSlack(cfg.FactorySlackWebhookURL, cfg.WebURL),
 		reporterMailOption(appUsersRepo, notifications))
