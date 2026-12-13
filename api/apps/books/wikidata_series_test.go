@@ -24,7 +24,9 @@ func TestWikidataSeries_StoredBesideHardcover(t *testing.T) {
 	assert.Contains(t, bookIDs(stale), ub.BookID.String(), "never checked")
 
 	require.NoError(t, repo.SetWikidataSeries(ctx, ub.BookID,
-		&models.BookSeries{Name: "Wikidata Name", Position: f64(3), Total: nil}))
+		&models.BookSeries{
+			Name: "Wikidata Name", Position: f64(3), PositionEnd: nil, Total: nil,
+		}))
 
 	stale, err = repo.ListBooksForWikidataSeries(ctx, time.Now().Add(-time.Hour), 100000)
 	require.NoError(t, err)
