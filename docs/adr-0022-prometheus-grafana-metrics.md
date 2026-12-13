@@ -53,10 +53,9 @@ those and the related MCP tools.
   `TargetMissing`. Every rule goes to the factory, which queues its `routine`
   and posts to Slack only for `severity=critical` ([adr-0065](adr-0065-alerts-through-the-factory.md)).
 - **MCP**: `prom_query` proxies Prometheus's `/api/v1/query` as raw JSON
-  (replacing four narrow tools). `get_grafana_alerts` reads rule state from
-  Grafana's ruler API (`/api/prometheus/grafana/api/v1/rules`) over the
-  **public** `GRAFANA_URL` with Basic auth `admin`/`GRAFANA_ADMIN_PASSWORD`,
-  because Grafana-managed alerts never appear in Prometheus `ALERTS{}`.
+  (replacing four narrow tools). `get_alerts` reads rule state from
+  Prometheus's `/api/v1/rules?type=alert`, the alerts Alertmanager delivers
+  to the factory.
 - **GitHub/Sentry Grafana datasource plugins** are provisioned for dashboards
   and exploration; every alert still runs on Prometheus gauges.
 

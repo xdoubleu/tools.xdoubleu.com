@@ -192,7 +192,7 @@ Cloudflare is bypassed) and through Cloudflare; `main.tf` substitutes
 `__SERVER_IP__` in `prometheus.yml`. `OriginCertExpiring` (under 30 days) and
 `OriginCertExpiringSoon` (under 7 days) read the origin's
 `probe_ssl_earliest_cert_expiry`; `OriginProbeDown` fires when either probe
-fails for 5 minutes. All go to the factory (adr-0065) and show in `get_grafana_alerts`. There
+fails for 5 minutes. All go to the factory (adr-0065) and show in `get_alerts`. There
 is no log pipeline (Loki), so kamal-proxy `TLS handshake error` rates are not
 alerted; the failing probe covers a broken origin handshake.
 
@@ -369,8 +369,7 @@ OAUTH_GRAFANA_CLIENT_SECRET  (static "grafana" OAuth client secret; api
 OAUTH_ROUTINES_CLIENT_SECRET (static "routines" machine client secret for the
                               scheduled agent routines' client_credentials
                               grant; unset ⇒ that client can't authenticate)
-GRAFANA_ADMIN_PASSWORD       (Grafana break-glass admin, GF_SECURITY_ADMIN_PASSWORD;
-                              also given to api for get_grafana_alerts)
+GRAFANA_ADMIN_PASSWORD       (Grafana break-glass admin, GF_SECURITY_ADMIN_PASSWORD)
 STEAM_API_KEY
 HARDCOVER_API_KEY
 TMDB_API_KEY

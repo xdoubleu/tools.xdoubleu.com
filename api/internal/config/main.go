@@ -120,14 +120,9 @@ type Config struct {
 	EmailInboundDomain string
 	EmailInboundSecret string
 
-	// PrometheusURL is Prometheus's internal HTTP API base, used by prom_query.
+	// PrometheusURL is Prometheus's internal HTTP API base, used by prom_query
+	// and get_alerts.
 	PrometheusURL string
-	// GrafanaURL is Grafana's public base URL; Kamal gives containers no stable
-	// alias, so the api goes through kamal-proxy.
-	GrafanaURL string
-	// GrafanaAdminPassword authenticates get_grafana_alerts as `admin`; empty
-	// disables the tool.
-	GrafanaAdminPassword string
 	// ObservabilityIngestSecret is the bearer token GET /metrics requires, which
 	// Prometheus sends; empty leaves /metrics open (the api is the root service,
 	// so it is reachable through kamal-proxy). Never reuse it for user-facing auth.
@@ -265,15 +260,11 @@ func (c parser) envBool(key string, defaultValue bool) bool {
 	return value
 }
 
-// loadMonitoring reads the Prometheus and Grafana settings.
+// loadMonitoring reads the Prometheus settings.
 func (c parser) loadMonitoring(cfg *Config) {
 	cfg.PrometheusURL = c.envStr(
 		"PROMETHEUS_URL", "http://prometheus:9090",
 	)
-	cfg.GrafanaURL = c.envStr(
-		"GRAFANA_URL", "https://tools.xdoubleu.com/grafana",
-	)
-	cfg.GrafanaAdminPassword = c.envSecret("GRAFANA_ADMIN_PASSWORD", "")
 	cfg.ObservabilityIngestSecret = c.envSecret("OBSERVABILITY_INGEST_SECRET", "")
 }
 

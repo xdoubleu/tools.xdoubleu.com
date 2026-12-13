@@ -19,7 +19,7 @@ one incident. Read-mostly plus issue filing — no code fixes; those go through
 2. **Gather evidence:** tools-apps' own tools — `get_logs` (source,
    min_level, since/until, contains), `get_job_stats`, `get_database_stats`,
    `get_slow_transactions`, `prom_query` (host, Postgres, `/metrics` latency
-   histograms), `get_grafana_alerts` — plus Sentry's hosted MCP
+   histograms), `get_alerts` — plus Sentry's hosted MCP
    (`search_issues`) and `gh` (`gh run view --log-failed`) for vendor data.
    Delegate the noisy pulls (`get_logs`, `search_issues`) to a subagent
    that returns distilled findings.
