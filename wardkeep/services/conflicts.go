@@ -16,6 +16,9 @@ const (
 	conflictAuthor = models.ConflictAuthor
 	// mergeConflicting is PullRequestStatus.Mergeable for a conflict with the base.
 	mergeConflicting = "conflicting"
+	// mergeBlocked is PullRequestStatus.Mergeable for a green ci-pass held back by
+	// another failing check.
+	mergeBlocked = "blocked"
 )
 
 // conflictSignature identifies a conflict by the pull request's head: the same
@@ -62,6 +65,19 @@ func ciPrompt(url, head string) string {
 		" Your work continues until the pull request merges.\n\n(" + ciSignature(head) + ")"
 }
 
+// blockedPrompt is what a job that repairs a pull request is told when ci-pass
+// passed but another check (a code-scanning alert) keeps it from merging.
+func blockedPrompt(url, head string) string {
+	return "The pull request " + url + " is green on ci-pass but cannot merge: " +
+		"another check failed (`gh pr checks " + url + "`, and for CodeQL the " +
+		"alerts at `gh api repos/{owner}/{repo}/code-scanning/alerts?" +
+		"ref=refs/pull/{number}/merge`). Fix the cause on the current branch, run " +
+		"the gates, commit, and write the outcome again. The runner pushes a " +
+		"fast-forward. " + repairRules("") +
+		" Your work continues until the pull request merges.\n\n(" +
+		ciSignature(head) + ")"
+}
+
 // conflictPrompt is what a job that merges the base into a conflicting pull
 // request is told; it ends with the conflict's signature.
 func conflictPrompt(url, base, head string) string {
@@ -88,6 +104,11 @@ func lingeringFix(r linkedReview) lingerFix {
 			sig:    conflictSignature(head),
 			prompt: conflictPrompt(r.url, r.repo.DefaultBranch, head),
 			what:   "conflicts with " + r.repo.DefaultBranch,
+		}
+	case r.status.Armed && r.status.Mergeable == mergeBlocked:
+		return lingerFix{
+			sig: ciSignature(head), prompt: blockedPrompt(r.url, head),
+			what: "is held back by a failing check",
 		}
 	case r.status.Armed && r.status.RequiredCI == "failing":
 		return lingerFix{

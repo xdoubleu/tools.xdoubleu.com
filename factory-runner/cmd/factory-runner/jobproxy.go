@@ -61,7 +61,7 @@ func newJobProxy(
 		MCPToken:    nil,
 		MCPRejected: nil,
 		GoProxy:     "", NPM: "", RubyGems: "",
-		NixCache: "", NixSrc: "", FetchHosts: nil, Dial: nil,
+		NixCache: "", NixSrc: "", GoVuln: "", FetchHosts: nil, Dial: nil,
 		Log: log,
 	}
 	if job.Routine != "" && cfg.LocalRoutines() {

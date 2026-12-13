@@ -84,7 +84,7 @@ var appsToolNames = []string{
 	// reached through wardcase, not /apps/mcp (adr-0063).
 	"get_job_stats", "get_usage_stats", "get_storage_stats", "get_database_stats",
 	"get_logs",
-	"get_slow_transactions", "prom_query", "get_grafana_alerts",
+	"get_slow_transactions", "prom_query", "get_alerts",
 	"get_oauth_connections", "get_notification_settings",
 	"get_project_issues_by_status",
 }
@@ -101,7 +101,7 @@ var appsNetworkTools = map[string]bool{
 	"get_slow_transactions":        true,
 	"get_project_issues_by_status": true,
 	"prom_query":                   true,
-	"get_grafana_alerts":           true,
+	"get_alerts":                   true,
 }
 
 // bearerRoundTripper attaches a Bearer token to every request.

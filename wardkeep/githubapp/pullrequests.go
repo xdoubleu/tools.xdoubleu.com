@@ -40,6 +40,8 @@ const (
 
 	MergeConflicting = "conflicting"
 	MergeBehind      = "behind"
+	// MergeBlocked is a green ci-pass that another failing check holds back.
+	MergeBlocked = "blocked"
 )
 
 // PullRequestStatus is where a pull request stands. CI and Review are empty when
@@ -48,8 +50,8 @@ type PullRequestStatus struct {
 	State  string
 	CI     string
 	Review string
-	// Mergeable is MergeConflicting or MergeBehind when auto-merge is armed and the
-	// pull request still can't merge for that reason; empty otherwise.
+	// Mergeable is MergeConflicting, MergeBehind or MergeBlocked when auto-merge is
+	// armed and the pull request still can't merge for that reason; empty otherwise.
 	Mergeable string
 	// MergeSHA is the commit a merged pull request produced; empty otherwise.
 	MergeSHA string
@@ -156,9 +158,14 @@ func (c *Client) PullRequest(
 	if err != nil {
 		return PullRequestStatus{}, err
 	}
+	mergeable := stuck(pull.MergeableState, pull.AutoMerge != nil)
+	if mergeable == "" && pull.AutoMerge != nil && pull.MergeableState == "blocked" &&
+		required == CIPassing && ci == CIFailing {
+		mergeable = MergeBlocked
+	}
 	return PullRequestStatus{
 		State: StateOpen, CI: ci, Review: review,
-		Mergeable: stuck(pull.MergeableState, pull.AutoMerge != nil),
+		Mergeable: mergeable,
 		MergeSHA:  "", HeadSHA: pull.Head.SHA,
 		Armed: pull.AutoMerge != nil, RequiredCI: required,
 	}, nil

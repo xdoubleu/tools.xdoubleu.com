@@ -1,13 +1,13 @@
 ---
 name: monitoring-sweep
-description: Sweep every currently-open monitoring problem (Sentry errors, lingering red PRs, breaching perf alerts, security alerts, Grafana-managed alert state, orphaned storage) and dispatch one isolated subagent per problem to root-cause it, then close the loop on the signal itself. Also flags Sentry issues a shipped fix should have closed. Use whenever the user asks to "check the monitoring page", "look into open issues", "fix what's flagged on /monitoring", or "do a monitoring sweep".
+description: Sweep every currently-open monitoring problem (Sentry errors, lingering red PRs, breaching perf alerts, security alerts, alert-rule state, orphaned storage) and dispatch one isolated subagent per problem to root-cause it, then close the loop on the signal itself. Also flags Sentry issues a shipped fix should have closed. Use whenever the user asks to "check the monitoring page", "look into open issues", "fix what's flagged on /monitoring", or "do a monitoring sweep".
 ---
 
 # Monitoring Sweep
 
-Work through everything Grafana's alert rules and the observability tools report
+Work through everything Prometheus's alert rules and the observability tools report
 as non-zero, via isolated subagents; this session only triages and dispatches.
-Grafana aggregates and detects ([adr-0063](../../../docs/adr-0063-integrations-through-wardcase-sessions.md)).
+Prometheus aggregates and detects ([adr-0063](../../../docs/adr-0063-integrations-through-wardcase-sessions.md)).
 
 ## Modes
 
@@ -34,13 +34,12 @@ worktrees; the outcome file's first line is the summary (step 8).
      under `unavailable` was not read, never clean. `context-use.mjs` prints
      the session's context-token use. A routine's outcome ends with a `Routes:`
      line naming the proxy routes the job had.
-   - **`get_grafana_alerts` first** — the only source of rule state
-     (Grafana-managed alerts never reach `ALERTS{}`). A rule in
-     `Alerting` is the ground truth for "something changed". Rules:
-     `infra/grafana/provisioning/alerting/rules.yml`.
+   - **`get_alerts` first** — rule state from Prometheus, the alerts
+     Alertmanager delivers to the factory. A rule in `firing` is the ground
+     truth for "something changed". Rules: `infra/prometheus-rules/alerts.yml`.
    - **Sentry** — unresolved errors via Sentry's hosted MCP (`search_issues`,
      query `is:unresolved`), each issue's project mapped to a registered repo
-     (cross-check Grafana's `IssueSentryUnresolved`).
+     (cross-check `IssueSentryUnresolved`).
      An issue titled `Factory job setup failed: <cause> (<repo>)` is a sandbox
      setup failure the api reported when a job's Blocked line named it (empty
      `node_modules`, unreachable registry, missing tool); its count is the

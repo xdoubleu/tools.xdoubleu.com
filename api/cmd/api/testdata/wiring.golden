@@ -421,8 +421,8 @@ games_get_steam
 games_get_steam_distribution
 games_get_steam_game
 games_get_wishlist
+get_alerts
 get_database_stats
-get_grafana_alerts
 get_job_stats
 get_logs
 get_notification_settings
