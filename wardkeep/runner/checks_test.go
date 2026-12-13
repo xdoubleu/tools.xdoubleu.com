@@ -65,3 +65,42 @@ func TestRecordedChecksFailure(t *testing.T) {
 		}
 	}
 }
+
+func TestSandboxChecksOnly(t *testing.T) {
+	cases := map[string]bool{
+		"Checks: lint=pass, web=not run":                          true,
+		"Checks: test=fail (also fails without my change)":        true,
+		"Checks: test=fail (my change broke it)":                  false,
+		"Checks: web=not run, test=fail":                          false,
+		"Checks: lint=pass, test=pass":                            false,
+		"no checks":                                               false,
+		"Checks: web=not run (CI checks it), test=fail (sandbox)": true,
+	}
+	for in, want := range cases {
+		if got := runner.SandboxChecksOnly(in, t.TempDir()); got != want {
+			t.Errorf("%q: got %v, want %v", in, got, want)
+		}
+	}
+}
+
+func TestSandboxChecksOnlyWeighsTheRecordedRun(t *testing.T) {
+	cases := map[string]bool{
+		"Checks: web=not run\n":            true,
+		"Checks: test=fail\n":              false,
+		"Checks: web=not run, test=fail\n": false,
+		"Checks: web=pass\n":               true,
+	}
+	for rec, want := range cases {
+		dir := t.TempDir()
+		if err := os.MkdirAll(filepath.Join(dir, ".git"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		p := filepath.Join(dir, ".git", "factory-finish-result")
+		if err := os.WriteFile(p, []byte(rec), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if got := runner.SandboxChecksOnly("Checks: web=not run", dir); got != want {
+			t.Errorf("%q: got %v, want %v", rec, got, want)
+		}
+	}
+}

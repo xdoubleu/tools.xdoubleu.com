@@ -47,6 +47,8 @@ const usage = `usage:
   factory-runner config max-jobs <n>
   factory-runner config on-limit wait|fallback|routines
   factory-runner config fallback-model <openrouter-model-id>|none
+  factory-runner config routine-model <vendor/model>|none
+  factory-runner config routine-url <url>|none
   factory-runner config secret claude|openrouter|pentest-email|pentest-password|
       pentest-totp  (value read from stdin)
   factory-runner version

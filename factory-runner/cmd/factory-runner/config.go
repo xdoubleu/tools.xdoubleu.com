@@ -17,6 +17,7 @@ var errConfigUsage = errors.New(
 	"usage: factory-runner config show | mode off|claude|opencode | server <url> | " +
 		"repos add|remove <owner/name> | repos list | image <ref> | max-jobs <n> | " +
 		"on-limit wait|fallback|routines | fallback-model <openrouter-model-id>|none | " +
+		"routine-model <vendor/model>|none | routine-url <url>|none | " +
 		"data|gocache|npmcache <dir> | bot-email <address> | " +
 		"secret claude|openrouter|pentest-email|pentest-password|pentest-totp",
 )
@@ -39,13 +40,16 @@ func (a *app) config(args []string) error {
 		fmt.Fprintf(a.stdout, "max-jobs: %d\non-limit: %s\nfallback-model: %s\n",
 			cfg.EffectiveMaxJobs(), cfg.EffectiveOnLimit(),
 			cmp.Or(cfg.FallbackModel, "none"))
+		fmt.Fprintf(a.stdout, "routine-model: %s\nroutine-url: %s\n",
+			cmp.Or(cfg.RoutineModel, "none"), cmp.Or(cfg.RoutineURL, "none"))
 		return nil
 	case verb == "mode" && len(rest) == 1:
 		err = a.setMode(&cfg, rest[0])
 	case verb == "on-limit" && len(rest) == 1:
 		err = cfg.SetOnLimit(rest[0])
-	case verb == "fallback-model" && len(rest) == 1:
-		err = cfg.SetFallbackModel(rest[0])
+	case len(rest) == 1 &&
+		slices.Contains([]string{"fallback-model", "routine-model", "routine-url"}, verb):
+		err = setModel(&cfg, verb, rest[0])
 	case verb == "max-jobs" && len(rest) == 1:
 		err = a.setMaxJobs(&cfg, rest[0])
 	case verb == "server" && len(rest) == 1:
@@ -71,6 +75,19 @@ func (a *app) config(args []string) error {
 		return err
 	}
 	return cfg.Save(path)
+}
+
+// setModel sets fallback-model, routine-model or routine-url.
+func setModel(cfg *runner.Config, verb, v string) error {
+	switch verb {
+	case "fallback-model":
+		return cfg.SetFallbackModel(v)
+	case "routine-model":
+		return cfg.SetRoutineModel(v)
+	case "routine-url":
+		return cfg.SetRoutineURL(v)
+	}
+	return errConfigUsage
 }
 
 // maxSecretBytes bounds what is read from stdin as a secret.

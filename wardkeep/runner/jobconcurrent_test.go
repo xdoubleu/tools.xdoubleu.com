@@ -144,7 +144,7 @@ func TestAnOpenCodeModeIsNotHeldByTheClaudeLimit(t *testing.T) {
 	require.Equal(t, reset, env.runner.LimitUntil().Unix())
 
 	// Switching the mode holds nothing back: the limit is Claude's, not this Mac's.
-	env.runner.HarnessFor = func() runner.Harness {
+	env.runner.HarnessFor = func(*runner.ClaimedJob) runner.Harness {
 		return runner.OpenCode{Model: "vendor/model", Provider: ""}
 	}
 	env.api.mu.Lock()
