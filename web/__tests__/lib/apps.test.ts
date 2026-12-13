@@ -69,8 +69,7 @@ describe('sections', () => {
     )
     expect(sections).toEqual({
       feeds: [
-        { label: 'Inbox', href: '/feeds' },
-        { label: 'Curated', href: '/feeds/curated' },
+        { label: 'Feeds', href: '/feeds' },
         { label: 'Stats', href: '/feeds/stats' }
       ],
       books: [

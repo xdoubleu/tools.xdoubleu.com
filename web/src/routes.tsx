@@ -26,6 +26,7 @@ export function pageRoutes(modules: Record<string, () => Promise<PageModule>>): 
 // Paths with no page of their own.
 export const redirectRoutes: RouteObject[] = [
   { path: 'books/feed', loader: () => redirect('/feeds') },
+  { path: 'feeds/curated', loader: () => redirect('/feeds') },
   { path: 'learningpaths', loader: () => redirect('/learningpaths/list') },
   { path: 'recipes', loader: () => redirect('/recipes/list') }
 ]
