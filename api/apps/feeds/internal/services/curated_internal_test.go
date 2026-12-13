@@ -35,7 +35,7 @@ func TestRankCuratedPrefersOpenedAndExplainsIt(t *testing.T) {
 		candidate(skipped, time.Hour, now),
 		candidate(loved, time.Hour, now),
 	}
-	got := rankCurated(cands, feeds, nil, now, 10)
+	got := rankCurated(cands, feeds, nil, now)
 	require.Len(t, got, 2)
 	assert.Equal(t, loved, got[0].Item.FeedID)
 	assert.Equal(t, "You often open items from Blog", got[0].Why)
@@ -43,7 +43,7 @@ func TestRankCuratedPrefersOpenedAndExplainsIt(t *testing.T) {
 	assert.Greater(t, got[0].Score, got[1].Score)
 }
 
-func TestRankCuratedTopicReasonAndCap(t *testing.T) {
+func TestRankCuratedTopicReason(t *testing.T) {
 	now := time.Now()
 	feed := uuid.New()
 	topics := map[string]models.SignalStat{"go": {Opened: 5, Read: 0, Dismissed: 0}}
@@ -51,8 +51,8 @@ func TestRankCuratedTopicReasonAndCap(t *testing.T) {
 		candidate(feed, time.Hour, now, "Go"),
 		candidate(feed, 2*time.Hour, now),
 	}
-	got := rankCurated(cands, nil, topics, now, 1)
-	require.Len(t, got, 1)
+	got := rankCurated(cands, nil, topics, now)
+	require.Len(t, got, 2)
 	assert.Equal(t, "You often open Go items", got[0].Why)
 }
 
@@ -62,7 +62,7 @@ func TestRankCuratedNoHistoryIsNeutralAndDecays(t *testing.T) {
 	got := rankCurated([]models.CuratedCandidate{
 		candidate(feed, 5*day, now),
 		candidate(feed, time.Hour, now),
-	}, nil, nil, now, 10)
+	}, nil, nil, now)
 	assert.Equal(t, "New from Blog", got[0].Why)
 	assert.Less(t, got[1].Score, got[0].Score)
 }
@@ -86,7 +86,7 @@ func TestRankCuratedBoostsLastChance(t *testing.T) {
 	soon := now.Add(time.Hour)
 	fading.Item.ExpiresAt = &soon
 
-	got := rankCurated([]models.CuratedCandidate{plain, fading}, nil, nil, now, 2)
+	got := rankCurated([]models.CuratedCandidate{plain, fading}, nil, nil, now)
 
 	assert.Equal(t, fading.Item.ID, got[0].Item.ID)
 	assert.InDelta(t, lastChanceBoost, got[0].Score-got[1].Score, 1e-9)
