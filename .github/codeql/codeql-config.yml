@@ -1,6 +1,10 @@
 name: codeql-config
 # go/reflected-xss flags http.ResponseWriter decorators that forward bytes a
 # handler already wrote, and the compile-time SPA shell; neither reflects input.
+# go/weak-sensitive-data-hashing flags SHA-256 of crypto/rand pairing codes and
+# device tokens used as lookup keys; passwords use bcrypt/argon2.
 query-filters:
   - exclude:
       id: go/reflected-xss
+  - exclude:
+      id: go/weak-sensitive-data-hashing

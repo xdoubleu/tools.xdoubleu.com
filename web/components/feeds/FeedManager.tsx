@@ -5,12 +5,14 @@ import { ConfirmDialog } from '@/components/ui/dialog'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { focusById } from '@/lib/focusById'
 import AddFeedForm from '@/components/feeds/AddFeedForm'
+import FeedDropSuggestion from '@/components/feeds/FeedDropSuggestion'
 import FeedExpirySelect from '@/components/feeds/FeedExpirySelect'
+import { useDropSuggestions } from '@/hooks/useFeedDropSuggestions'
 import { useFeeds, useDeleteFeed, useRefreshFeed } from '@/hooks/useFeeds'
-import type { Feed } from '@/lib/gen/feeds/v1/feeds_pb'
+import type { DropSuggestion, Feed } from '@/lib/gen/feeds/v1/feeds_pb'
 import { formatDateTime } from '@/lib/dates'
 
-function FeedRow({ feed }: { feed: Feed }) {
+function FeedRow({ feed, suggestion }: { feed: Feed; suggestion?: DropSuggestion }) {
   const deleteFeed = useDeleteFeed()
   const refreshFeed = useRefreshFeed()
   const [busy, setBusy] = useState(false)
@@ -89,6 +91,7 @@ function FeedRow({ feed }: { feed: Feed }) {
           )}
           {status && <p className="text-xs text-muted">{status}</p>}
         </div>
+        {suggestion && <FeedDropSuggestion suggestion={suggestion} />}
       </Card>
       <ConfirmDialog
         open={confirming}
@@ -108,7 +111,10 @@ function FeedRow({ feed }: { feed: Feed }) {
 export default function FeedManager() {
   const { data, error, isLoading } = useFeeds()
 
+  const { data: dropData } = useDropSuggestions()
+
   const feeds = data?.feeds ?? []
+  const suggestionByFeed = new Map((dropData?.suggestions ?? []).map((s) => [s.feedId, s]))
 
   return (
     <div>
@@ -132,7 +138,7 @@ export default function FeedManager() {
       {feeds.length > 0 && (
         <ul className="mt-3 space-y-2">
           {feeds.map((feed) => (
-            <FeedRow key={feed.id} feed={feed} />
+            <FeedRow key={feed.id} feed={feed} suggestion={suggestionByFeed.get(feed.id)} />
           ))}
         </ul>
       )}
