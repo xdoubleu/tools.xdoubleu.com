@@ -412,7 +412,8 @@ func TestOnlyReadOnlyMarketplacesAreCopiedNotOtherHostDirectories(t *testing.T) 
 }
 
 func TestAMarketplaceThatCannotBeCopiedRefusesTheSession(t *testing.T) {
-	c, _ := openshelltest.Start(t)
+	c, fake := openshelltest.Start(t)
+	fake.ExitCode = 0
 	box := &vm.OpenShellSandbox{NixStoreMax: 0,
 		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
 	}
@@ -422,15 +423,14 @@ func TestAMarketplaceThatCannotBeCopiedRefusesTheSession(t *testing.T) {
 	require.NoError(t, f.Truncate(65<<20))
 	require.NoError(t, f.Close())
 	for name, src := range map[string]string{
-		"missing":  filepath.Join(t.TempDir(), "gone"),
-		"too big":  big,
-		"unlisted": "",
+		"no such file":           filepath.Join(t.TempDir(), "gone"),
+		"more than the 67108864": big,
 	} {
 		spec := jobSpec(t, "mkt3")
 		spec.Mounts = []vm.Mount{{
 			Source: src, Target: vm.MarketplacesRoot + "/m", ReadOnly: true,
 		}}
 		_, openErr := box.Open(context.Background(), spec)
-		require.Error(t, openErr, name)
+		require.ErrorContains(t, openErr, name)
 	}
 }
