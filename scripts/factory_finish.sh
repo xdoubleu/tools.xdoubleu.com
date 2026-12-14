@@ -122,6 +122,14 @@ gate_go() { # gate_go <module>
 	# CI's api-test also runs the messy-reads suite.
 	[ "$1" = api ] && run test api make test/reads
 }
+# CI's macOS build fails on an untidy go.mod that Linux builds tolerate; a change in
+# a replaced module (wardkeep, wardcase, selfupdate) can leave its importers untidy.
+gate_tidy() {
+	local m
+	for m in api factory-runner wardkeep wardcase selfupdate; do
+		[ -f "$m/go.mod" ] && run tidy "$m" go mod tidy -diff
+	done
+}
 # wardkeep follows api: its coverage reads the profile the api tests leave.
 gate_api() {
 	gate_go api
@@ -167,6 +175,7 @@ touched selfupdate && group gate_selfupdate
 if (touched wardcase || touched selfupdate) && ! touched factory-runner; then
 	group gate_runner_dep
 fi
+(touched api || touched factory-runner || touched wardkeep || touched wardcase || touched selfupdate) && group gate_tidy
 touched web && group gate_web
 grep -q '\.proto$' <<<"$files" && group gate_proto
 for i in "${!pids[@]}"; do
