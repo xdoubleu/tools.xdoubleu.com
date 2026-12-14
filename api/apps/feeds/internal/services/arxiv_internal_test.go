@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/mmcdole/gofeed"
-	ext "github.com/mmcdole/gofeed/extensions"
+	"github.com/mmcdole/gofeed/v2"
+	ext "github.com/mmcdole/gofeed/v2/ext"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -42,8 +42,8 @@ func TestArxivID(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			//nolint:exhaustruct // only GUID and Link are read
-			item := &gofeed.Item{GUID: c.guid, Link: c.link}
+			//nolint:exhaustruct // only ID and Link are read
+			item := &gofeed.Item{ID: c.guid, Link: c.link}
 			assert.Equal(t, c.want, arxivID(item))
 		})
 	}
@@ -59,16 +59,16 @@ func TestIsArxivFeed(t *testing.T) {
 }
 
 func TestFeedItemGUID(t *testing.T) {
-	//nolint:exhaustruct // only GUID and Link are read
-	paper := &gofeed.Item{GUID: "oai:arXiv.org:2410.01234v3"}
+	//nolint:exhaustruct // only ID and Link are read
+	paper := &gofeed.Item{ID: "oai:arXiv.org:2410.01234v3"}
 	//nolint:exhaustruct // only Link is read
 	post := &gofeed.Item{Link: "https://example.com/post"}
-	//nolint:exhaustruct // only GUID and Extensions are read
+	//nolint:exhaustruct // only ID and Extensions are read
 	replaced := &gofeed.Item{
-		GUID: "oai:arXiv.org:2410.09999v2",
-		Extensions: ext.Extensions{"arxiv": {
-			"announce_type": {{Value: " replace "}},
-		}},
+		ID: "oai:arXiv.org:2410.09999v2",
+		Extensions: ext.Extensions{
+			{Prefix: "arxiv", Name: "announce_type", Value: " replace "},
+		},
 	}
 
 	assert.Equal(t, "https://arxiv.org/abs/2410.01234", feedItemGUID(true, paper))
@@ -80,9 +80,9 @@ func TestFeedItemGUID(t *testing.T) {
 
 func TestArxivAPIError(t *testing.T) {
 	items := []*gofeed.Item{
-		{GUID: "http://arxiv.org/abs/2410.01234v1"},
+		{ID: "http://arxiv.org/abs/2410.01234v1"},
 		{
-			GUID:        "http://arxiv.org/api/errors#incorrect_id_format",
+			ID:          "http://arxiv.org/api/errors#incorrect_id_format",
 			Description: " incorrect id\n format ",
 		},
 	}
@@ -101,7 +101,7 @@ func TestSleepCtx(t *testing.T) {
 
 func TestArxivItemHTML_OmitsMissingAuthorsAndAbstract(t *testing.T) {
 	//nolint:exhaustruct // no authors or description
-	item := &gofeed.Item{Authors: []*gofeed.Person{nil, {Name: "  "}}}
+	item := &gofeed.Item{Authors: []gofeed.Person{{}, {Name: "  "}}}
 	assert.Equal(t,
 		`<p><a href="https://arxiv.org/html/2410.01234">Read the paper (HTML)</a>`+
 			` · <a href="https://arxiv.org/pdf/2410.01234">PDF</a></p>`,

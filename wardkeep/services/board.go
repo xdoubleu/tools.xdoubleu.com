@@ -275,10 +275,10 @@ func jobCanSee(t *models.Task) bool {
 }
 
 // jobStartStatus is the column a task filed by a job starts in. A job files what
-// it asks for but can't approve work, so Backlog; a factory-retro finding is the
-// exception, left to start in Ready like a bug found by any other agent.
+// it asks for but can't approve work, so Backlog; a finding (bug, retro finding,
+// routine find) is the exception, left to start in Ready like any other agent's.
 func jobStartStatus(in TaskInput) models.Status {
-	if models.HasLabel(in.Labels, retroLabel) {
+	if isFinding(in.Labels) {
 		return ""
 	}
 	return models.StatusBacklog

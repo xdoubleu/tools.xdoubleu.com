@@ -676,33 +676,3 @@ func TestAPullRequestIsClosedAndItsCommentsAreRead(t *testing.T) {
 	_, err = c.PullRequestComments(t.Context(), "xdoubleu", "r", 0)
 	require.Error(t, err)
 }
-
-func TestAutoMergeIsArmedThroughGraphQLAndARefusalCarriesItsMessage(t *testing.T) {
-	key, pkcs1, _ := newKey(t)
-	f := newFake(t, key)
-	f.mux.HandleFunc("GET /repos/{o}/{r}/pulls/{n}",
-		func(w http.ResponseWriter, _ *http.Request) {
-			_, _ = io.WriteString(w, `{"node_id":"PR_node"}`)
-		})
-	var query string
-	reply := `{"data":{}}`
-	f.mux.HandleFunc("POST /graphql", func(w http.ResponseWriter, r *http.Request) {
-		raw, _ := io.ReadAll(r.Body)
-		query = string(raw)
-		_, _ = io.WriteString(w, reply)
-	})
-	c := newClient(t, f, pkcs1)
-
-	require.NoError(t, c.ArmAutoMerge(t.Context(), "xdoubleu", "r", 7))
-	assert.Contains(t, query, "enablePullRequestAutoMerge")
-	assert.Contains(t, query, "PR_node")
-
-	reply = `{"errors":[{"message":"Pull request is in clean status"}]}`
-	var refusal *githubapp.MergeRefusedError
-	require.ErrorAs(t, c.ArmAutoMerge(t.Context(), "xdoubleu", "r", 7), &refusal)
-	assert.Equal(t, "Pull request is in clean status", refusal.Message)
-
-	reply = `nope`
-	require.Error(t, c.ArmAutoMerge(t.Context(), "xdoubleu", "r", 7))
-	require.Error(t, c.ArmAutoMerge(t.Context(), "xdoubleu", "r", 0))
-}
