@@ -25,6 +25,8 @@ const usage = `wardcase runs an agent harness in a sealed VM on this checkout.
 
   wardcase [--in-place] [claude|opencode|codex|gemini] [args...]
                           interactive; args go to the harness
+  wardcase exec [claude|opencode] [args...]
+                          the host's own harness, no VM, same device setup
   wardcase --print [claude|opencode|codex|gemini] [prompt]
                           headless; the prompt, else stdin
   wardcase secret set <anthropic|openrouter|openai|gemini>
@@ -35,6 +37,10 @@ const usage = `wardcase runs an agent harness in a sealed VM on this checkout.
   wardcase mcp login <name>                          signs a configured MCP server in
   wardcase mcp list                                  the configured MCP servers
   wardcase mcp logout <name>                         forgets a server's sign-in
+
+wardcase exec starts the host's claude or opencode in the current directory with the
+device's skills, plugins and MCP servers behind a proxy on the loopback, which adds the
+sign-ins and credentials; nothing is sandboxed. Use it for your own sessions only.
 
 Each run gets its own git worktree on a new branch cut from HEAD; on exit wardcase
 says what is left in it and removes it when nothing is. --in-place runs in the
@@ -103,6 +109,8 @@ func run(
 			return mcp(ctx, h, home, args[1:], out, errOut)
 		case "acp":
 			return acpCommand(ctx, h, home, args[1:], in, out, errOut)
+		case "exec":
+			return execCommand(ctx, h, home, args[1:], in, out, errOut)
 		}
 	}
 	code, err := start(ctx, h, home, args, in, out, errOut)
@@ -184,6 +192,42 @@ func start(
 		return 1, err
 	}
 	return r.Run(ctx, req)
+}
+
+// execCommand runs the host's claude or opencode behind the loopback proxy.
+func execCommand(
+	ctx context.Context, h host, home string, args []string, in *os.File, out, errOut io.Writer,
+) int {
+	cfg, err := ward.LoadConfig(ward.ConfigPath(home))
+	if err != nil {
+		fmt.Fprintln(errOut, "wardcase:", err)
+		return 1
+	}
+	req := ward.Request{Dir: "", Harness: "", Args: args, Print: false, InPlace: true}
+	if len(args) > 0 && ward.ValidHarness(args[0]) {
+		req.Harness, req.Args = args[0], args[1:]
+	}
+	if req.Dir, err = os.Getwd(); err != nil {
+		fmt.Fprintln(errOut, "wardcase:", "working directory:", err)
+		return 1
+	}
+	terminal := isTerminal(in)
+	r := &ward.Runner{
+		Box: nil, Secrets: h.secrets, Config: cfg,
+		StateDir: filepath.Join(home, ".local", "state", "wardcase"), TempDir: "",
+		Git: ward.HostGit, GitEnv: nil, GH: ward.HostGH, NewProxy: newProxy, In: in,
+		Out: out, Notes: errOut, Terminal: terminal, Ask: ask(in, errOut), Now: nil,
+		Credentials: nil, MCPLogin: mcpLogin(terminal, errOut),
+		HostRun: func(c context.Context, cmd ward.HostCommand) (int, error) {
+			return ward.RunHost(c, cmd, in, out, errOut)
+		},
+	}
+	code, err := r.Exec(ctx, req)
+	if err != nil {
+		fmt.Fprintln(errOut, "wardcase:", err)
+		return 1
+	}
+	return code
 }
 
 // newRunner checks the container CLI and image and returns a Runner on them.
