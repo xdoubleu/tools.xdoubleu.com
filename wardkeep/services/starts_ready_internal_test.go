@@ -89,3 +89,15 @@ func TestAJobsRetroFindingStartsReadyAndEverythingElseItFilesInBacklog(t *testin
 		assert.Equal(t, c.want, jobStartStatus(c.in), c.name)
 	}
 }
+
+func TestAJobSeesSandboxAndRetroTasksButNoOtherTaskOfAnother(t *testing.T) {
+	task := func(labels ...string) *models.Task {
+		var t models.Task
+		t.Labels = labels
+		return &t
+	}
+	assert.True(t, jobCanSee(task("factory-sandbox")))
+	assert.True(t, jobCanSee(task("bug", "Factory-Retro")))
+	assert.False(t, jobCanSee(task("bug")))
+	assert.False(t, jobCanSee(task()))
+}
