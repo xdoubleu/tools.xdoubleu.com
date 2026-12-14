@@ -22,7 +22,7 @@ require (
 	github.com/justinas/alice v1.2.0
 	github.com/klippa-app/go-pdfium v1.21.6
 	github.com/ledongthuc/pdf v0.0.0-20261209143936-5d80f2d4399e
-	github.com/mmcdole/gofeed v1.7.0
+	github.com/mmcdole/gofeed/v2 v2.0.0
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/pgaskin/kepubify/v5 v5.1.0
 	github.com/pquerna/otp v1.5.0
@@ -75,7 +75,6 @@ require (
 	github.com/jolestar/go-commons-pool/v2 v2.1.2 // indirect
 	github.com/kylelemons/godebug v1.1.0 // indirect
 	github.com/mfridman/interpolate v0.2.0 // indirect
-	github.com/mmcdole/goxpp/v2 v2.0.0 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
 	github.com/pgaskin/htmlstream v0.0.4 // indirect
 	github.com/philhofer/fwd v1.2.0 // indirect
