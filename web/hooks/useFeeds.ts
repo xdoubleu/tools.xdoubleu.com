@@ -216,7 +216,7 @@ export function useDeleteFilterRule() {
   }, [])
 }
 
-// useFeedStats fetches per-feed cadence/read stats and the 90-day histogram.
+// useFeedStats fetches per-feed cadence and read stats.
 export function useFeedStats() {
   const client = createServiceClient(FeedService)
   return useSWR<GetFeedStatsResponse, Error>(
