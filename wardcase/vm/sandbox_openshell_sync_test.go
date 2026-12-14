@@ -191,7 +191,7 @@ func TestAFailingStageRefusesTheSession(t *testing.T) {
 		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
 	}
 	_, err := box.Open(context.Background(), jobSpec(t, "stage1"))
-	require.ErrorContains(t, err, "stage the clone")
+	require.ErrorContains(t, err, "upload to the sandbox")
 	assert.Len(t, fake.Deleted, 1)
 }
 
@@ -332,4 +332,32 @@ func TestASandboxNameFitsTheGatewaysLimit(t *testing.T) {
 	require.NoError(t, err)
 	defer s.Close()
 	assert.LessOrEqual(t, len(fake.Created[0].GetName()), 19)
+}
+
+func TestALargeStageGoesUpInChunksTheGatewayAccepts(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	fake.ExitCode = 0
+	box := &vm.OpenShellSandbox{NixStoreMax: 0,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+	}
+	spec := jobSpec(t, "big1")
+	noise := make([]byte, 2<<20)
+	for i := range noise {
+		noise[i] = byte(i*7 + i>>8)
+	}
+	require.NoError(t, os.WriteFile(filepath.Join(spec.SessionDir, "s.bin"), noise, 0o600))
+
+	s, err := box.Open(context.Background(), spec)
+
+	require.NoError(t, err)
+	defer s.Close()
+	uploads := 0
+	for _, e := range fake.Exec {
+		assert.LessOrEqual(t, len(e.GetStdin()), 1<<20)
+		if strings.Contains(strings.Join(e.GetCommand(), " "), "stage.tar") &&
+			len(e.GetStdin()) > 0 {
+			uploads++
+		}
+	}
+	assert.Greater(t, uploads, 3)
 }

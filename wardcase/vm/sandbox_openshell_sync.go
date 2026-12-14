@@ -19,6 +19,9 @@ import (
 // has that GitHub does not.
 const maxStage = 3 << 20
 
+// stageChunk is what one exec carries: the gateway refuses messages over 1 MiB.
+const stageChunk = 512 << 10
+
 // tarFilePerm is the mode of what is written into an archive and out of it.
 const tarFilePerm = 0o600
 
@@ -86,10 +89,12 @@ func stageIn(ctx context.Context, spec SandboxSpec) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// stageScript runs in the sandbox with the stage archive on stdin: it clones the
-// remote with the gateway's placeholder token, then applies the archive.
+// stageScript runs in the sandbox with the stage archive in /tmp/stage.tar: it
+// clones the remote with the gateway's placeholder token, then applies the
+// archive.
 const stageScript = `set -eu
-mkdir -p "$HOME" /tmp/stage && tar -x -C /tmp/stage
+mkdir -p "$HOME" /tmp/stage && tar -x -C /tmp/stage -f /tmp/stage.tar
+rm -f /tmp/stage.tar
 git config --global --add safe.directory /work
 cd /work
 git init -q .
