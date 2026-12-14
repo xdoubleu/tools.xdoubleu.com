@@ -125,8 +125,8 @@ func (b *BoardService) refuseJob(
 }
 
 // onlyOwnTask hides a task other than the account's own, if it has a scope: a
-// job's account hears the same as for one that doesn't exist. Sandbox tasks stay
-// visible, as that is where it reports a gap.
+// job's account hears the same as for one that doesn't exist. Sandbox and retro
+// tasks stay visible (see jobCanSee).
 func (b *BoardService) onlyOwnTask(
 	ctx context.Context,
 	actor models.Actor,
@@ -138,7 +138,7 @@ func (b *BoardService) onlyOwnTask(
 	}
 	if sc.confined() && id != sc.task {
 		task, _, getErr := b.tasks.Get(ctx, id)
-		if getErr != nil || !IsSandboxTask(task) {
+		if getErr != nil || !jobCanSee(task) {
 			return storage.ErrNotFound
 		}
 	}
@@ -167,7 +167,7 @@ func (b *BoardService) ListTasks(
 	}
 	if sc.confined() {
 		tasks = slices.DeleteFunc(tasks, func(t models.Task) bool {
-			return t.ID != sc.task && !IsSandboxTask(&t)
+			return t.ID != sc.task && !jobCanSee(&t)
 		})
 	}
 	b.jobs.FillDeploy(ctx, tasks)
@@ -266,6 +266,13 @@ func (b *BoardService) CreateTask(
 
 // retroLabel marks what a job's closing retro found slowing it down.
 const retroLabel = "factory-retro"
+
+// jobCanSee reports whether a task other than a job's own stays visible to it:
+// sandbox tasks, where it reports a gap, and retro findings, which it must find
+// to comment on instead of filing the same cause again.
+func jobCanSee(t *models.Task) bool {
+	return IsSandboxTask(t) || models.HasLabel(t.Labels, retroLabel)
+}
 
 // jobStartStatus is the column a task filed by a job starts in. A job files what
 // it asks for but can't approve work, so Backlog; a factory-retro finding is the
