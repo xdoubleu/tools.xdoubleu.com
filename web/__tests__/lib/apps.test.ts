@@ -68,10 +68,6 @@ describe('sections', () => {
       APPS.filter((a) => a.sections).map((a) => [a.id, a.sections])
     )
     expect(sections).toEqual({
-      feeds: [
-        { label: 'Feeds', href: '/feeds' },
-        { label: 'Stats', href: '/feeds/stats' }
-      ],
       books: [
         { label: 'Stats', href: '/books/stats' },
         { label: 'Library', href: '/books/library' }
