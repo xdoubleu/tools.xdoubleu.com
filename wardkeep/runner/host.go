@@ -117,3 +117,10 @@ func openSession(
 ) (SandboxSession, error) {
 	return vm.OpenSession(ctx, box, spec)
 }
+
+// The repo a sandbox without host mounts clones, named in the job's environment.
+const (
+	EnvRepoURL = vm.EnvRepoURL
+	EnvBranch  = vm.EnvBranch
+	EnvBase    = vm.EnvBase
+)

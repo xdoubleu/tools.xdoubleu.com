@@ -113,7 +113,8 @@ func TestACheckoutWithAFlakeRunsInsideItsCachedDevShell(t *testing.T) {
 	profile := filepath.Join(root, "var", "nix", "profiles",
 		"devshell-"+filepath.Base(checkout))
 	assert.Equal(t, "profile wipe-history --older-than 1d --profile "+profile+"\n"+
-		"print-dev-env --profile "+profile+" --no-write-lock-file --override-input "+
+		"print-dev-env --profile "+profile+" --option substitute true "+
+		"--option connect-timeout 30 --no-write-lock-file --override-input "+
 		"nixpkgs tarball+http://gw:8118/nixsrc/NixOS/nixpkgs/tar.gz/abc123 path:.\n", calls)
 	envs, err := filepath.Glob(filepath.Join(root, "var", "wardcase", "devenv", "*.sh"))
 	require.NoError(t, err)

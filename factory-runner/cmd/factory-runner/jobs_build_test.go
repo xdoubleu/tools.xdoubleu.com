@@ -57,7 +57,8 @@ func TestTheJobRunnerIsBuiltFromTheConfigOnAMacThatCanRunJobs(t *testing.T) {
 	e := newEnv(t)
 	e.app.control = runner.NewControl(filepath.Join(e.app.home, "paused"), "v", nil)
 	cfg := runner.Config{
-		Server: "https://example.com/api", Image: "job:v2",
+		Sandbox: "container",
+		Server:  "https://example.com/api", Image: "job:v2",
 		DataDir: filepath.Join(e.app.home, "data"), GoModCache: "/c/go", NPMCache: "/c/npm",
 		BotEmail: "",
 		Mode:     "",
@@ -91,7 +92,8 @@ func TestTheJobRunnerIsBuiltFromTheConfigOnAMacThatCanRunJobs(t *testing.T) {
 func TestAMacWithoutTheRightContainerCLICannotBuildTheJobRunner(t *testing.T) {
 	e := newEnv(t)
 	cfg := runner.Config{
-		Server: runner.DefaultServer, Image: "", DataDir: "",
+		Sandbox: "container",
+		Server:  runner.DefaultServer, Image: "", DataDir: "",
 		GoModCache: "", NPMCache: "",
 		BotEmail: "",
 		Mode:     "",
@@ -114,7 +116,8 @@ func TestADataDirectoryThatCannotBeCreatedFailsTheBuild(t *testing.T) {
 	blocker := filepath.Join(t.TempDir(), "file")
 	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
 	cfg := runner.Config{
-		Server: runner.DefaultServer, Image: "", GoModCache: "", NPMCache: "",
+		Sandbox: "container",
+		Server:  runner.DefaultServer, Image: "", GoModCache: "", NPMCache: "",
 		DataDir:  filepath.Join(blocker, "d"),
 		BotEmail: "",
 		Mode:     "",
@@ -134,7 +137,8 @@ func TestALowDiskCleansUpBeforeThePullAndReportsTheFreeSpace(t *testing.T) {
 	diskFree = func(string) (uint64, error) { return 1 << 30, nil }
 	t.Cleanup(func() { diskFree = old })
 	cfg := runner.Config{
-		Server: "https://example.com/api", Image: "job:v2", GoModCache: "",
+		Sandbox: "container",
+		Server:  "https://example.com/api", Image: "job:v2", GoModCache: "",
 		NPMCache: "", DataDir: filepath.Join(e.app.home, "data"), BotEmail: "",
 		Mode: "", MaxJobs: 0, OnLimit: "", FallbackModel: "", ChatOrder: nil,
 		RoutineModel: "", RoutineURL: "",

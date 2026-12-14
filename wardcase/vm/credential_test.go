@@ -235,3 +235,15 @@ func TestTheGitHubRouteDoesNotFollowARedirectOffTheBlobStore(t *testing.T) {
 	assert.Equal(t, "https://evil.example/log?sig=x", rec.Header().Get("Location"))
 	assert.Len(t, seen, 1)
 }
+
+func TestABasicCredentialIsSentAsItIs(t *testing.T) {
+	route := ghRoute()
+	route.Token = func(context.Context) (string, error) { return "Basic abc", nil }
+	p, tr, _ := credProxy(t, route)
+
+	rec := do(t, p, http.MethodGet, "/cred-gh/repos/o/r/pulls", "",
+		map[string]string{"Authorization": "Bearer " + vm.CredentialPlaceholder})
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "Basic abc", tr.got.Header.Get("Authorization"))
+}

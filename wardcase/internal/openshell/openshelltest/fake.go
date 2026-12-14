@@ -30,6 +30,8 @@ type Gateway struct {
 	Mu sync.Mutex
 	// ExitCode is what every exec exits with.
 	ExitCode int32
+	// Stdout is what every exec prints, "out" when nil.
+	Stdout []byte
 	// Failing makes every sandbox fail to come up.
 	Failing bool
 	polls   map[string]int
@@ -90,9 +92,13 @@ func (f *Gateway) ExecSandbox(
 	if req.GetSandbox() == "broken" {
 		return status.Error(codes.Internal, "boom")
 	}
+	stdout := []byte("out")
+	if f.Stdout != nil {
+		stdout = f.Stdout
+	}
 	events := []*pb.ExecSandboxEvent{
 		{Payload: &pb.ExecSandboxEvent_Stdout{
-			Stdout: &pb.ExecSandboxStdout{Data: []byte("out")},
+			Stdout: &pb.ExecSandboxStdout{Data: stdout},
 		}},
 		{Payload: &pb.ExecSandboxEvent_Stderr{
 			Stderr: &pb.ExecSandboxStderr{Data: []byte("err")},
@@ -129,7 +135,7 @@ func Start(t *testing.T) (*openshell.Client, *Gateway) {
 	fake := &Gateway{
 		UnimplementedOpenShellServer: pb.UnimplementedOpenShellServer{}, Mu: sync.Mutex{},
 		polls: map[string]int{}, ExitCode: DefaultExitCode, Failing: false,
-		Created: nil, Exec: nil, Deleted: nil,
+		Created: nil, Exec: nil, Deleted: nil, Stdout: nil,
 	}
 	pb.RegisterOpenShellServer(srv, fake)
 	go func() { _ = srv.Serve(lis) }()
