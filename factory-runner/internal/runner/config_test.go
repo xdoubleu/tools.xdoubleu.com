@@ -52,6 +52,7 @@ func TestBrokenOrUnreadableConfigIsAnError(t *testing.T) {
 	require.Error(t, err)
 
 	cfg := runner.Config{
+		Sandbox:    "",
 		Server:     "x",
 		Image:      "",
 		DataDir:    "",
@@ -70,6 +71,7 @@ func TestBrokenOrUnreadableConfigIsAnError(t *testing.T) {
 
 func TestServerMustBeHTTPSOrLoopback(t *testing.T) {
 	cfg := runner.Config{
+		Sandbox:    "",
 		Server:     "x",
 		Image:      "",
 		DataDir:    "",

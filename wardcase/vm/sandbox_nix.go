@@ -138,7 +138,8 @@ func nixSetup(root, seed, proxyURL string, limit int64) string {
 			"        done <<EOF\n$list\nEOF\n      fi\n")
 	}
 	b.WriteString("      " + prefix + "nix print-dev-env --profile \"$profile\" " +
-		"--option substitute true --option connect-timeout 30 --no-write-lock-file \"$@\" path:.\n" +
+		"--option substitute true --option connect-timeout 30 " +
+		"--no-write-lock-file \"$@\" path:.\n" +
 		"    ) >\"$devenv.tmp\"; then\n" +
 		"      kill $keep 2>/dev/null\n      rm -f \"$devenvs/$dev\"-*.sh\n" +
 		"      mv \"$devenv.tmp\" \"$devenv\"\n" +

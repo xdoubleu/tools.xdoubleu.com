@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -190,11 +191,32 @@ func (l *jobLoop) vmEnded() {
 	}
 }
 
+// repoURL is the job's repo as the host fetches it; a sandbox without host mounts
+// clones it itself.
+func (l *jobLoop) repoURL() string {
+	if l.r.Git == nil || l.r.Git.RemoteURL == nil {
+		return ""
+	}
+	return l.r.Git.RemoteURL(l.job.RepoOwner, l.job.RepoName)
+}
+
+// repoEnv is the job's environment with the repo a sandbox without host mounts
+// clones for itself.
+func (l *jobLoop) repoEnv() map[string]string {
+	env := maps.Clone(l.launch.env)
+	if env == nil {
+		env = map[string]string{}
+	}
+	env[EnvRepoURL], env[EnvBranch] = l.repoURL(), l.job.Branch
+	env[EnvBase] = l.job.DefaultBranch
+	return env
+}
+
 // open starts the job's VM; a failure is the job's result.
 func (l *jobLoop) open() *result {
 	spec := SandboxSpec{
 		CloneDir: l.dirs.clone, OutcomeDir: l.dirs.outcome, SessionDir: l.dirs.session,
-		Env: l.launch.env, Command: nil,
+		Env: l.repoEnv(), Command: nil,
 		Proxy: l.launch.proxy, Stdin: "", Log: nil, Mounts: nil, SkipInstall: false,
 	}
 	session, err := openSession(l.ctx, l.r.Sandbox, spec)

@@ -19,6 +19,13 @@ import (
 // has that GitHub does not.
 const maxStage = 3 << 20
 
+// tarFilePerm is the mode of what is written into an archive and out of it.
+const tarFilePerm = 0o600
+
+const dirPerm = 0o700
+
+const permMask = 0o777
+
 // Entries of the stage and sync archives.
 const (
 	entryBundle    = "unpushed.bundle"
@@ -33,20 +40,20 @@ const (
 func stageIn(ctx context.Context, spec SandboxSpec) ([]byte, error) {
 	var buf bytes.Buffer
 	tw := tar.NewWriter(&buf)
-	head, err := hostGit(ctx, spec.CloneDir, nil, "rev-parse", "HEAD")
+	head, err := hostGit(ctx, spec.CloneDir, "rev-parse", "HEAD")
 	if err != nil {
 		return nil, err
 	}
-	bundle, err := hostGit(ctx, spec.CloneDir, nil,
+	bundle, err := hostGit(ctx, spec.CloneDir,
 		"bundle", "create", "-", "HEAD", "--not", "--remotes")
 	if err != nil {
 		bundle = nil // nothing ahead of the remotes
 	}
-	patch, err := hostGit(ctx, spec.CloneDir, nil, "diff", "--binary", "HEAD")
+	patch, err := hostGit(ctx, spec.CloneDir, "diff", "--binary", "HEAD")
 	if err != nil {
 		return nil, err
 	}
-	names, err := hostGit(ctx, spec.CloneDir, nil,
+	names, err := hostGit(ctx, spec.CloneDir,
 		"ls-files", "-o", "--exclude-standard", "-z")
 	if err != nil {
 		return nil, err
@@ -82,8 +89,7 @@ func stageIn(ctx context.Context, spec SandboxSpec) ([]byte, error) {
 // stageScript runs in the sandbox with the stage archive on stdin: it clones the
 // remote with the gateway's placeholder token, then applies the archive.
 const stageScript = `set -eu
-mkdir -p /tmp/stage && tar -x -C /tmp/stage
-git config --global credential.helper '!f() { echo username=x-access-token; echo "password=$GITHUB_TOKEN"; }; f'
+mkdir -p "$HOME" /tmp/stage && tar -x -C /tmp/stage
 git config --global --add safe.directory /work
 cd /work
 git init -q .
@@ -91,10 +97,11 @@ git remote add origin "$WARDCASE_REMOTE"
 git fetch -q origin "$WARDCASE_BASE"
 git fetch -q origin "$WARDCASE_BRANCH" || true
 head=$(cat /tmp/stage/head)
-if [ -s /tmp/stage/unpushed.bundle ]; then git fetch -q /tmp/stage/unpushed.bundle HEAD; fi
+st=/tmp/stage
+if [ -s $st/unpushed.bundle ]; then git fetch -q $st/unpushed.bundle HEAD; fi
 git checkout -q -f -B "$WARDCASE_BRANCH" "$head"
-if [ -s /tmp/stage/work.patch ]; then git apply --whitespace=nowarn /tmp/stage/work.patch; fi
-if [ -s /tmp/stage/untracked.tar ]; then tar -x -C /work -f /tmp/stage/untracked.tar; fi
+if [ -s $st/work.patch ]; then git apply --whitespace=nowarn $st/work.patch; fi
+if [ -s $st/untracked.tar ]; then tar -x -C /work -f $st/untracked.tar; fi
 if [ -d /tmp/stage/session ]; then cp -R /tmp/stage/session/. /session/; fi
 rm -rf /tmp/stage
 `
@@ -110,19 +117,25 @@ if [ "$(git rev-parse HEAD)" != "$WARDCASE_STAGED" ]; then
   git bundle create $out/new.bundle "$WARDCASE_STAGED"..HEAD >/dev/null 2>&1
 fi
 git diff --binary HEAD > $out/work.patch
-git ls-files -o --exclude-standard -z | tar -c --null -T - -f $out/untracked.tar 2>/dev/null || true
+git ls-files -o --exclude-standard -z |
+  tar -c --null -T - -f $out/untracked.tar 2>/dev/null || true
 cp -R /outcome $out/outcome
 cp -R /session $out/session
 tar -c -C $out .
 `
 
+// The repo a sandbox without host mounts clones, named in the job's environment.
+const (
+	EnvRepoURL = "WARDCASE_REMOTE"
+	EnvBranch  = "WARDCASE_BRANCH"
+	EnvBase    = "WARDCASE_BASE"
+)
+
 var errNoRepo = errors.New("the OpenShell sandbox needs RepoURL and Branch")
 
-func hostGit(
-	ctx context.Context, dir string, stdin io.Reader, args ...string,
-) ([]byte, error) {
+func hostGit(ctx context.Context, dir string, args ...string) ([]byte, error) {
+	//nolint:gosec // git with the job's own arguments
 	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir}, args...)...)
-	cmd.Stdin = stdin
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	if err := cmd.Run(); err != nil {
@@ -143,38 +156,15 @@ func syncOut(ctx context.Context, spec SandboxSpec, archive []byte) error {
 	if err = untar(bytes.NewReader(archive), tmp); err != nil {
 		return err
 	}
-	head, err := os.ReadFile(filepath.Join(tmp, "head"))
-	if err != nil {
-		return fmt.Errorf("the sandbox sync has no head: %w", err)
-	}
-	if bundle := filepath.Join(tmp, "new.bundle"); fileExists(bundle) {
-		if _, err = hostGit(ctx, spec.CloneDir, nil, "fetch", "-q", bundle, "HEAD"); err != nil {
-			return err
-		}
-		if _, err = hostGit(ctx, spec.CloneDir, nil, "reset", "-q", "--hard",
-			strings.TrimSpace(string(head))); err != nil {
-			return err
-		}
-	} else if _, err = hostGit(ctx, spec.CloneDir, nil, "reset", "-q", "--hard"); err != nil {
+	if err = applyCommits(ctx, spec.CloneDir, tmp); err != nil {
 		return err
 	}
-	if st, statErr := os.Stat(filepath.Join(tmp, "work.patch")); statErr == nil && st.Size() > 0 {
-		if _, err = hostGit(ctx, spec.CloneDir, nil, "apply", "--whitespace=nowarn",
-			filepath.Join(tmp, "work.patch")); err != nil {
-			return err
-		}
+	if err = applyEdits(ctx, spec.CloneDir, tmp); err != nil {
+		return err
 	}
-	if fileExists(filepath.Join(tmp, "untracked.tar")) {
-		f, openErr := os.Open(filepath.Join(tmp, "untracked.tar"))
-		if openErr != nil {
-			return openErr
-		}
-		defer f.Close()
-		if err = untar(f, spec.CloneDir); err != nil {
-			return err
-		}
-	}
-	for _, d := range [][2]string{{"outcome", spec.OutcomeDir}, {"session", spec.SessionDir}} {
+	for _, d := range [][2]string{
+		{"outcome", spec.OutcomeDir}, {"session", spec.SessionDir},
+	} {
 		if err = copyTree(filepath.Join(tmp, d[0]), d[1]); err != nil {
 			return err
 		}
@@ -182,10 +172,53 @@ func syncOut(ctx context.Context, spec SandboxSpec, archive []byte) error {
 	return nil
 }
 
+// applyCommits moves the host clone to the sandbox's head: the bundle brings the
+// new commits, and the hard reset drops edits the sandbox has since replaced.
+func applyCommits(ctx context.Context, clone, tmp string) error {
+	head, err := os.ReadFile(filepath.Join(tmp, "head"))
+	if err != nil {
+		return fmt.Errorf("the sandbox sync has no head: %w", err)
+	}
+	if bundle := filepath.Join(tmp, "new.bundle"); fileExists(bundle) {
+		if _, err = hostGit(ctx, clone, "fetch", "-q", bundle, "HEAD"); err != nil {
+			return err
+		}
+		_, err = hostGit(ctx, clone, "reset", "-q", "--hard",
+			strings.TrimSpace(string(head)))
+		return err
+	}
+	_, err = hostGit(ctx, clone, "reset", "-q", "--hard")
+	return err
+}
+
+// applyEdits puts the sandbox's uncommitted tracked edits and untracked files
+// into the host clone.
+func applyEdits(ctx context.Context, clone, tmp string) error {
+	patch := filepath.Join(tmp, "work.patch")
+	if st, err := os.Stat(patch); err == nil && st.Size() > 0 {
+		if _, err = hostGit(ctx, clone, "apply", "--whitespace=nowarn", patch); err != nil {
+			return err
+		}
+	}
+	untracked := filepath.Join(tmp, "untracked.tar")
+	if !fileExists(untracked) {
+		return nil
+	}
+	f, err := os.Open(untracked)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	return untar(f, clone)
+}
+
 func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }
 
 func addEntry(tw *tar.Writer, name string, data []byte) error {
-	if err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0o600, Size: int64(len(data))}); err != nil {
+	hdr := &tar.Header{ //nolint:exhaustruct // a plain file
+		Typeflag: tar.TypeReg, Name: name, Mode: tarFilePerm, Size: int64(len(data)),
+	}
+	if err := tw.WriteHeader(hdr); err != nil {
 		return err
 	}
 	_, err := tw.Write(data)
@@ -193,6 +226,7 @@ func addEntry(tw *tar.Writer, name string, data []byte) error {
 }
 
 func addDir(tw *tar.Writer, dir, prefix string) error {
+	//nolint:gosec // the job's own directories
 	return filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !d.Type().IsRegular() {
 			return err
@@ -237,10 +271,10 @@ func untar(r io.Reader, dest string) error {
 		target := filepath.Join(dest, filepath.Clean("/"+h.Name))
 		switch h.Typeflag {
 		case tar.TypeDir:
-			err = os.MkdirAll(target, 0o700)
+			err = os.MkdirAll(target, dirPerm)
 		case tar.TypeReg:
-			if err = os.MkdirAll(filepath.Dir(target), 0o700); err == nil {
-				err = writeFrom(target, tr, os.FileMode(h.Mode)&0o777|0o600)
+			if err = os.MkdirAll(filepath.Dir(target), dirPerm); err == nil {
+				err = writeFrom(target, tr, os.FileMode(h.Mode&permMask)|tarFilePerm)
 			}
 		}
 		if err != nil {
@@ -262,13 +296,14 @@ func copyTree(src, dst string) error {
 	if !fileExists(src) {
 		return nil
 	}
+	//nolint:gosec // our own temp dir
 	return filepath.WalkDir(src, func(p string, d os.DirEntry, err error) error {
 		if err != nil || !d.Type().IsRegular() {
 			return err
 		}
 		rel, _ := filepath.Rel(src, p)
 		target := filepath.Join(dst, rel)
-		if err = os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
+		if err = os.MkdirAll(filepath.Dir(target), dirPerm); err != nil {
 			return err
 		}
 		f, openErr := os.Open(p)
@@ -276,6 +311,6 @@ func copyTree(src, dst string) error {
 			return openErr
 		}
 		defer f.Close()
-		return writeFrom(target, f, 0o600)
+		return writeFrom(target, f, tarFilePerm)
 	})
 }

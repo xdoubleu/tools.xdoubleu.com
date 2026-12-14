@@ -1,0 +1,46 @@
+package vm
+
+import (
+	"fmt"
+
+	"tools.xdoubleu.com/wardcase/internal/openshell"
+)
+
+// OpenShellGateway is the gateway's name in `openshell`'s own config, which holds
+// the client certificate this runner dials with.
+const OpenShellGateway = "openshell"
+
+// httpsPort is where the sandbox reaches the hosts below.
+const httpsPort = 443
+
+// jobEgressHosts are what a job's own tools reach directly: Nix fetches its flake
+// inputs and binaries; everything else goes through the egress proxy.
+//
+//nolint:gochecknoglobals // a constant table
+var jobEgressHosts = []string{
+	"cache.nixos.org", "api.github.com", "github.com", "codeload.github.com",
+	"channels.nixos.org", "releases.nixos.org",
+}
+
+// NewOpenShellSandbox dials the runner's gateway and returns the sandbox for jobs
+// on image, and the function that closes the connection.
+func NewOpenShellSandbox(image string) (*OpenShellSandbox, func() error, error) {
+	dir, err := openshell.MTLSDir(OpenShellGateway)
+	if err != nil {
+		return nil, nil, fmt.Errorf("openshell gateway: %w", err)
+	}
+	client, err := openshell.Dial(openshell.DefaultEndpoint, dir)
+	if err != nil {
+		return nil, nil, fmt.Errorf("openshell gateway: %w", err)
+	}
+	box := &OpenShellSandbox{ //nolint:exhaustruct // the rest is zero
+		Client: client, Image: image,
+	}
+	for _, h := range jobEgressHosts {
+		box.Egress = append(box.Egress, EgressRule{
+			Host: h, Port: httpsPort, ReadOnly: false, Inspect: false,
+			Binaries: []string{"/**"},
+		})
+	}
+	return box, client.Close, nil
+}

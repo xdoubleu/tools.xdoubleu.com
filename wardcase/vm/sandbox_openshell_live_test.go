@@ -64,7 +64,9 @@ func liveClone(t *testing.T, spec *vm.SandboxSpec, branch string) {
 	run("remote", "add", "origin", remote)
 	run("fetch", "-q", "--depth=1", "origin", "main")
 	run("checkout", "-q", "-B", branch, "FETCH_HEAD")
-	spec.RepoURL, spec.Branch, spec.Base = remote, branch, "main"
+	spec.Env = map[string]string{
+		vm.EnvRepoURL: remote, vm.EnvBranch: branch, vm.EnvBase: "main",
+	}
 }
 
 // TestLiveOpenShellParallel runs two jobs at once, each writing to its own mounts.
@@ -134,7 +136,9 @@ func TestLiveOpenShellSyncsAJobBack(t *testing.T) {
 	run(spec.CloneDir, "remote", "add", "origin", remote)
 	run(spec.CloneDir, "fetch", "-q", "--depth=1", "origin", "main")
 	run(spec.CloneDir, "checkout", "-q", "-B", "livesync", "FETCH_HEAD")
-	spec.RepoURL, spec.Branch, spec.Base = remote, "livesync", "main"
+	spec.Env = map[string]string{
+		vm.EnvRepoURL: remote, vm.EnvBranch: "livesync", vm.EnvBase: "main",
+	}
 	spec.Env = map[string]string{"WARDCASE_RUN": "sy"}
 
 	s, err := box.Open(ctx, spec)

@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"net"
 	"path"
+	"strconv"
 	"strings"
 	"sync/atomic"
 
@@ -58,10 +60,11 @@ type OpenShellSandbox struct {
 }
 
 type openShellSession struct {
-	s    *OpenShellSandbox
-	name string
-	spec SandboxSpec
-	ran  bool
+	s         *OpenShellSandbox
+	name      string
+	spec      SandboxSpec
+	ran       bool
+	stopProxy func()
 	// staged is the head the sandbox's clone and the host clone last agreed on.
 	staged string
 }
@@ -85,12 +88,7 @@ func (s *OpenShellSandbox) Open(
 	if err := checkSpec(spec); err != nil {
 		return nil, err
 	}
-	if spec.Proxy != nil {
-		// The job's credentials live in that proxy; running without it would
-		// silently drop them.
-		return nil, errors.New("the OpenShell sandbox takes providers, not an egress proxy")
-	}
-	if spec.RepoURL == "" || spec.Branch == "" {
+	if spec.Env[EnvRepoURL] == "" || spec.Env[EnvBranch] == "" {
 		return nil, errNoRepo
 	}
 	if len(spec.Mounts) > 0 {
@@ -98,15 +96,27 @@ func (s *OpenShellSandbox) Open(
 	}
 	name := fmt.Sprintf("%s%s-%d", osNamePrefix, shortID(spec.Env["WARDCASE_RUN"]),
 		s.seq.Add(1))
-	sbSpec, err := s.sandboxSpec(spec)
+	// The job's credentials live in the host's egress proxy, which only the
+	// sandbox's own loopback-bound route reaches: the gateway allows that one
+	// address and nothing of the credentials enters the sandbox.
+	stopProxy, proxyURL, extra, err := s.listenProxy(spec)
 	if err != nil {
+		return nil, err
+	}
+	spec = withProxy(spec, proxyURL)
+	sbSpec, err := s.sandboxSpec(spec, extra, proxyURL)
+	if err != nil {
+		stopProxy()
 		return nil, err
 	}
 	if err = s.Client.Create(ctx, name, sbSpec); err != nil {
 		_ = s.Client.Delete(context.WithoutCancel(ctx), name)
+		stopProxy()
 		return nil, err
 	}
-	session := &openShellSession{s: s, name: name, spec: spec, ran: false, staged: ""}
+	session := &openShellSession{
+		s: s, name: name, spec: spec, ran: false, staged: "", stopProxy: stopProxy,
+	}
 	if err = session.stage(ctx); err != nil {
 		session.Close()
 		return nil, err
@@ -114,13 +124,15 @@ func (s *OpenShellSandbox) Open(
 	return session, nil
 }
 
-func (s *OpenShellSandbox) sandboxSpec(spec SandboxSpec) (*pb.SandboxSpec, error) {
+func (s *OpenShellSandbox) sandboxSpec(
+	spec SandboxSpec, extra []EgressRule, proxyURL string,
+) (*pb.SandboxSpec, error) {
 	readWrite := []string{SandboxCloneDir, path.Dir(SandboxOutcomePath), SandboxSessionDir}
 	readOnly := append([]string{
 		"/bin", "/usr", "/lib", "/etc", "/proc", "/dev/urandom", nixSeed,
 	}, s.ReadOnly...)
 	return &pb.SandboxSpec{
-		Environment: maps.Clone(spec.Env),
+		Environment: s.environment(spec, proxyURL),
 		Providers:   s.Providers,
 		Template: &pb.SandboxTemplate{
 			Image: s.Image,
@@ -130,17 +142,20 @@ func (s *OpenShellSandbox) sandboxSpec(spec SandboxSpec) (*pb.SandboxSpec, error
 			Filesystem: &sandboxv1.FilesystemPolicy{
 				IncludeWorkdir: true,
 				ReadOnly:       readOnly,
-				ReadWrite:      append(readWrite, "/tmp", "/dev/null", "/dev/ptmx", "/dev/pts", "/dev/tty", nixMount),
+				ReadWrite:      append(readWrite, jobWritable...),
 			},
 			Landlock:        &sandboxv1.LandlockPolicy{Compatibility: "best_effort"},
-			NetworkPolicies: s.networkPolicies(),
+			NetworkPolicies: s.networkPolicies(extra),
 		},
 	}, nil
 }
 
-func (s *OpenShellSandbox) networkPolicies() map[string]*sandboxv1.NetworkPolicyRule {
-	rules := make(map[string]*sandboxv1.NetworkPolicyRule, len(s.Egress))
-	for _, e := range s.Egress {
+func (s *OpenShellSandbox) networkPolicies(
+	extra []EgressRule,
+) map[string]*sandboxv1.NetworkPolicyRule {
+	all := append(append([]EgressRule{}, s.Egress...), extra...)
+	rules := make(map[string]*sandboxv1.NetworkPolicyRule, len(all))
+	for _, e := range all {
 		ep := &sandboxv1.NetworkEndpoint{Host: e.Host, Port: e.Port}
 		if e.ReadOnly || e.Inspect {
 			ep.Protocol = "rest"
@@ -211,17 +226,17 @@ func (v *openShellSession) stage(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	head, err := hostGit(ctx, v.spec.CloneDir, nil, "rev-parse", "HEAD")
+	head, err := hostGit(ctx, v.spec.CloneDir, "rev-parse", "HEAD")
 	if err != nil {
 		return err
 	}
 	var log bytes.Buffer
 	env := map[string]string{
-		"WARDCASE_REMOTE": v.spec.RepoURL, "WARDCASE_BASE": v.spec.Base,
-		"WARDCASE_BRANCH": v.spec.Branch,
+		EnvRepoURL: v.spec.Env[EnvRepoURL], EnvBase: v.spec.Env[EnvBase],
+		EnvBranch: v.spec.Env[EnvBranch],
 	}
 	code, err := v.s.Client.Exec(ctx, v.name, openshell.ExecRequest{
-		Command: []string{"sh", "-c", stageScript}, Workdir: "/tmp", Env: env,
+		Command: []string{"sh", "-c", stageScript}, Workdir: scratchDir, Env: env,
 		Stdin: string(archive), Timeout: 0,
 	}, &log, &log)
 	if err != nil {
@@ -250,7 +265,7 @@ func (v *openShellSession) syncBack(ctx context.Context) error {
 	if err = syncOut(ctx, v.spec, out.Bytes()); err != nil {
 		return err
 	}
-	head, err := hostGit(ctx, v.spec.CloneDir, nil, "rev-parse", "HEAD")
+	head, err := hostGit(ctx, v.spec.CloneDir, "rev-parse", "HEAD")
 	if err == nil {
 		v.staged = strings.TrimSpace(string(head))
 	}
@@ -259,6 +274,9 @@ func (v *openShellSession) syncBack(ctx context.Context) error {
 
 // Close implements SandboxSession.
 func (v *openShellSession) Close() {
+	if v.stopProxy != nil {
+		v.stopProxy()
+	}
 	_ = v.s.Client.Delete(context.Background(), v.name)
 }
 
@@ -266,3 +284,74 @@ var (
 	_ SessionSandbox = (*OpenShellSandbox)(nil)
 	_ SandboxSession = (*openShellSession)(nil)
 )
+
+// scratchDir is the sandbox's scratch space.
+const scratchDir = "/tmp"
+
+// jobWritable are the paths a job writes besides its own directories: scratch,
+// the terminal devices Nix opens for a build, and its store.
+//
+//nolint:gochecknoglobals // a constant table
+var jobWritable = []string{
+	scratchDir, "/dev/null", "/dev/ptmx", "/dev/pts", "/dev/tty", nixMount,
+}
+
+// proxyHost is how a sandbox reaches the Mac: Colima's alias for it. The proxy
+// itself listens on the Mac's loopback only.
+const proxyHost = "host.docker.internal"
+
+// listenProxy serves the job's egress proxy on the Mac's loopback and returns
+// the URL the sandbox reaches it at and the egress rule that allows just that.
+func (s *OpenShellSandbox) listenProxy(
+	spec SandboxSpec,
+) (func(), string, []EgressRule, error) {
+	if spec.Proxy == nil {
+		return func() {}, "", nil, nil
+	}
+	stop, addr, err := spec.Proxy.Listen("127.0.0.1", 0)
+	if err != nil {
+		return nil, "", nil, fmt.Errorf("starting the egress proxy: %w", err)
+	}
+	_, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		stop()
+		return nil, "", nil, fmt.Errorf("egress proxy address %q: %w", addr, err)
+	}
+	n, err := strconv.ParseUint(port, 10, 16) // a TCP port
+	if err != nil {
+		stop()
+		return nil, "", nil, fmt.Errorf("egress proxy port %q: %w", port, err)
+	}
+	rule := EgressRule{
+		Host: proxyHost, Port: uint32(n), Inspect: false, ReadOnly: false,
+		Binaries: []string{"/**"},
+	}
+	return stop, "http://" + proxyHost + ":" + port, []EgressRule{rule}, nil
+}
+
+// withProxy points the clone's remote at the proxy's git route when there is one,
+// so the sandbox never holds a GitHub credential.
+func withProxy(spec SandboxSpec, proxyURL string) SandboxSpec {
+	const github = "https://github.com/"
+	repo := spec.Env[EnvRepoURL]
+	if proxyURL != "" && strings.HasPrefix(repo, github) {
+		spec.Env = maps.Clone(spec.Env)
+		spec.Env[EnvRepoURL] = proxyURL + "/cred-git/" + strings.TrimPrefix(repo, github)
+	}
+	return spec
+}
+
+// environment is the sandbox's variables: the registry routes and the proxy
+// the harness scripts read, then the job's own.
+func (s *OpenShellSandbox) environment(
+	spec SandboxSpec,
+	proxyURL string,
+) map[string]string {
+	env := (&ContainerSandbox{}).registryEnv(proxyURL) //nolint:exhaustruct // only the env
+	env["HOME"] = sandboxHome
+	if proxyURL != "" {
+		env["WARDCASE_PROXY"] = proxyURL
+	}
+	maps.Copy(env, spec.Env)
+	return env
+}
