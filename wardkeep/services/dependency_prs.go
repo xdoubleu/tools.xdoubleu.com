@@ -12,14 +12,13 @@ const (
 	// dependenciesLabel is what Renovate and Dependabot put on their pull requests.
 	dependenciesLabel = "dependencies"
 	// breakingMarker in a trusted comment flags a dependency pull request as
-	// breaking: the factory closes it instead of merging it.
+	// breaking: the factory closes it.
 	breakingMarker = "factory:breaking"
 )
 
-// syncDependencies handles the open same-repo pull requests labelled
-// `dependencies` that auto-merge isn't armed on: one flagged as breaking is
-// closed; one whose required check passed is merged, or armed when GitHub won't
-// merge it yet. Pending or failing CI is left for a later poll.
+// syncDependencies closes the open same-repo pull requests labelled
+// `dependencies`, with auto-merge not armed, that a trusted comment flagged as
+// breaking. Renovate merges the rest itself.
 func (s *JobService) syncDependencies(ctx context.Context, open []openPull) error {
 	if s.github.Get() == nil {
 		return nil
@@ -52,19 +51,7 @@ func (s *JobService) settleDependency(ctx context.Context, o openPull) error {
 	if flaggedBreaking(comments, o.repo.Owner) {
 		return gh.ClosePullRequest(ctx, o.repo.Owner, o.repo.Name, o.pull.Number)
 	}
-	if status.RequiredCI != "passing" {
-		return nil
-	}
-	merged, _, err := s.tryMerge(ctx, o.repo, o.pull.Number, status)
-	if merged || err != nil {
-		return err
-	}
-	err = gh.ArmAutoMerge(ctx, o.repo.Owner, o.repo.Name, o.pull.Number)
-	var refused *MergeRefusedError
-	if errors.As(err, &refused) {
-		return nil
-	}
-	return err
+	return nil
 }
 
 // flaggedBreaking is whether a comment by the repo's owner or an App (not the

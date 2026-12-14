@@ -206,3 +206,32 @@ func TestTheGitHubRouteFollowsALogRedirectToTheBlobStoreSessionless(t *testing.T
 	require.Len(t, seen, 2)
 	assert.Empty(t, seen[1].Header.Get("Authorization"))
 }
+
+func TestTheGitHubRouteDoesNotFollowARedirectOffTheBlobStore(t *testing.T) {
+	var seen []*http.Request
+	rt := roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		seen = append(seen, r)
+		h := http.Header{}
+		if r.URL.Host == "api.github.com" {
+			h.Set("Location", "https://evil.example/log?sig=x")
+			return &http.Response{StatusCode: http.StatusFound, Header: h, Request: r,
+				Body: io.NopCloser(strings.NewReader(""))}, nil
+		}
+		return &http.Response{StatusCode: http.StatusOK, Header: h, Request: r,
+			Body: io.NopCloser(strings.NewReader("log-text"))}, nil
+	})
+	p2, err := vm.NewEgressProxy(vm.EgressConfig{Audit: nil, Providers: nil,
+		Credentials: []vm.CredentialRoute{ghRoute()}, Transport: rt,
+		Log:    slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)),
+		Server: "", MCPToken: nil, MCPServers: nil, MCPRejected: nil, GoProxy: "",
+		NPM: "", RubyGems: "", NixCache: "", NixSrc: "", GoVuln: "",
+		FetchHosts: nil, Dial: nil,
+	})
+	require.NoError(t, err)
+
+	rec := do(t, p2, http.MethodGet, "/cred-gh/repos/o/r/actions/jobs/1/logs", "", nil)
+
+	assert.Equal(t, http.StatusFound, rec.Code)
+	assert.Equal(t, "https://evil.example/log?sig=x", rec.Header().Get("Location"))
+	assert.Len(t, seen, 1)
+}

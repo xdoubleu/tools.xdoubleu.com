@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strconv"
@@ -218,6 +219,12 @@ func (service *SteamService) fetchAchievements(
 				steamUserID,
 				id,
 			)
+			if errors.Is(err, steam.ErrNoData) {
+				service.logger.DebugContext(egCtx, fmt.Sprintf(
+					"no achievements for %d; keeping existing data", id,
+				))
+				return nil
+			}
 			if err != nil {
 				service.logger.WarnContext(egCtx, fmt.Sprintf(
 					"failed to refresh achievements for %d; keeping existing data; error: %s",
@@ -283,6 +290,9 @@ func (service *SteamService) dropArchived(
 	rows []models.Achievement,
 ) []models.Achievement {
 	archived, err := client.GetArchivedAchievements(ctx, gameID)
+	if errors.Is(err, steam.ErrNoData) {
+		return rows
+	}
 	if err != nil {
 		service.logger.WarnContext(ctx, fmt.Sprintf(
 			"failed to fetch archived achievements for %d; error: %s", gameID, err,
@@ -307,6 +317,9 @@ func (service *SteamService) fetchGlobalPercents(
 	gameID int,
 ) map[string]float64 {
 	resp, err := client.GetGlobalAchievementPercentagesForApp(ctx, gameID)
+	if errors.Is(err, steam.ErrNoData) {
+		return map[string]float64{}
+	}
 	if err != nil {
 		service.logger.WarnContext(ctx, fmt.Sprintf(
 			"failed to fetch global percents for %d; error: %s", gameID, err,

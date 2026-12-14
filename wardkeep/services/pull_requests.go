@@ -319,23 +319,30 @@ func (s *JobService) holdUnlinked(
 }
 
 // holdPullRequest files one routine-found task for an open same-repo pull
-// request on a repo that requires review, when it links no board task, links it
-// and moves it to In review. A pull request already linked to a task is left
-// alone, so a repeat poll files nothing.
+// request that links no board task and is held for the owner: its repo requires
+// review (task In review), or Renovate labelled it `owner-review` (task in Needs
+// you, titled with the reason). It links the task. A pull request already linked
+// to a task is left alone, so a repeat poll files nothing.
 func (s *JobService) holdPullRequest(ctx context.Context, o openPull) error {
-	if !o.repo.RequireReview || !o.pull.SameRepo {
+	reason, owned := ownerReviewReason(o.pull)
+	if !o.pull.SameRepo || (!o.repo.RequireReview && !owned) {
 		return nil
 	}
 	linked, err := s.linked.TasksForURLs(ctx, []string{o.pull.URL})
 	if err != nil || len(linked[o.pull.URL]) > 0 {
 		return err
 	}
+	title, why := "Review "+o.pull.URL, "its repo requires review"
+	status := models.StatusInReview
+	if owned {
+		title, why, status = title+": "+reason, reason, models.StatusNeedsYou
+	}
 	task, err := s.tasks.Create(ctx, models.Task{
 		ID: uuid.Nil, Number: 0, RepoID: o.repo.ID,
-		Title: "Review " + o.pull.URL,
-		Body: "The pull request " + o.pull.URL + " links no task and its repo " +
-			"requires review. Review it on GitHub.\n\n(" + prHoldKey(o.pull.URL) + ")",
-		Status: models.StatusInReview, Priority: models.PriorityP2,
+		Title: title,
+		Body: "The pull request " + o.pull.URL + " links no task and " + why +
+			". Review it on GitHub.\n\n(" + prHoldKey(o.pull.URL) + ")",
+		Status: status, Priority: models.PriorityP2,
 		Labels: []string{routineFoundLabel}, CreatedBy: "",
 		CreatedAt: time.Time{}, UpdatedAt: time.Time{}, CommentCount: 0,
 		PRURL: "", PRState: "", PRCI: "", PRReview: "", PRMergeable: "",
@@ -357,6 +364,27 @@ func (s *JobService) holdPullRequest(ctx context.Context, o openPull) error {
 	}
 	s.announceReview(ctx, task.ID, o.pull.URL)
 	return nil
+}
+
+// ownerReviewLabel is what a Renovate rule puts on a pull request it does not
+// auto-merge; its prBodyNotes carry the reason after ownerReviewPrefix.
+const (
+	ownerReviewLabel  = "owner-review"
+	ownerReviewPrefix = "Held for owner review:"
+)
+
+// ownerReviewReason is whether Renovate held the pull request for the owner,
+// and the reason its rule gave.
+func ownerReviewReason(p OpenPullRequest) (string, bool) {
+	if !slices.Contains(p.Labels, ownerReviewLabel) {
+		return "", false
+	}
+	for _, line := range strings.Split(p.Body, "\n") {
+		if _, reason, ok := strings.Cut(line, ownerReviewPrefix); ok {
+			return strings.TrimSpace(reason), true
+		}
+	}
+	return "it needs the owner's review", true
 }
 
 // prHoldKey marks the body of a review-held pull request's task, so it is found
@@ -691,6 +719,9 @@ func (s *JobService) syncLinked(
 	if err = s.linked.UpsertMany(ctx, append(rows, staleRows...)); err != nil {
 		return errors.Join(append(failures, err)...)
 	}
+	if err = s.closeHeld(ctx, staleRows); err != nil {
+		failures = append(failures, err)
+	}
 	for _, r := range toReview {
 		if err = s.reviewOpenTask(ctx, r.task, r.url); err == nil {
 			err = s.resolveLingering(ctx, r)
@@ -862,6 +893,33 @@ func (s *JobService) refreshStale(
 		rows = append(rows, linkedRow(p.URL, p.TaskID, status))
 	}
 	return rows, errors.Join(failures...)
+}
+
+// closeHeld moves the Needs you task of each pull request held for the owner
+// that rows show closed without merging to Done.
+func (s *JobService) closeHeld(
+	ctx context.Context,
+	rows []models.LinkedPullRequest,
+) error {
+	var failures []error
+	for _, r := range rows {
+		if r.State != StateClosed {
+			continue
+		}
+		task, err := s.tasks.Get(ctx, r.TaskID)
+		if err != nil || task.Status != models.StatusNeedsYou ||
+			!strings.Contains(task.Body, prHoldKey(r.URL)) {
+			continue
+		}
+		if _, err = moveStage(ctx, s.tasks, task.ID, models.StatusDone); err == nil {
+			_, err = s.tasks.AddComment(ctx, task.ID, systemAuthor,
+				"The pull request was closed without merging: "+r.URL)
+		}
+		if err != nil {
+			failures = append(failures, fmt.Errorf("pull request %s: %w", r.URL, err))
+		}
+	}
+	return errors.Join(failures...)
 }
 
 // PullRequestsOf lists every pull request of a task: those its jobs opened, then
