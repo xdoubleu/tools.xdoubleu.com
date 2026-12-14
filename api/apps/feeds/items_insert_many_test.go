@@ -25,7 +25,7 @@ func TestInsertManyStoresRowsAndReopensDuplicates(t *testing.T) {
 		ctx, "SELECT feed_id, guid FROM feeds.items WHERE id = $1", seeded,
 	).Scan(&feedID, &guid))
 	_, err := testDB.Exec(ctx,
-		"UPDATE feeds.items SET read_at = now(), dismissed = true WHERE id = $1",
+		"UPDATE feeds.items SET read_at = now() WHERE id = $1",
 		seeded)
 	require.NoError(t, err)
 
@@ -70,12 +70,10 @@ func TestInsertManyStoresRowsAndReopensDuplicates(t *testing.T) {
 	assert.Empty(t, bCats)
 
 	var readAt *time.Time
-	var dismissed bool
 	require.NoError(t, testDB.QueryRow(ctx,
-		"SELECT read_at, dismissed FROM feeds.items WHERE id = $1", seeded,
-	).Scan(&readAt, &dismissed))
+		"SELECT read_at FROM feeds.items WHERE id = $1", seeded,
+	).Scan(&readAt))
 	assert.Nil(t, readAt, "duplicate re-opens the item")
-	assert.False(t, dismissed)
 }
 
 func TestInsertManyChunksLargeBatches(t *testing.T) {

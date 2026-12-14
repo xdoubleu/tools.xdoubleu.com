@@ -17,15 +17,16 @@ that learns from what they open, read and dismiss, and explains itself.
   the user can opt out of. No notifications or other channels.
 - **Signals.** `feeds.item_signals` stores one row per `opened`, `read` or
   `dismissed` item (feed, first category as topic, time), written by
-  `RecordItemSignal`. It is separate from `UpdateItem` state, so a dismiss
-  signal keeps training the ranking after the item is gone.
+  `RecordItemSignal`. A dismissed signal is the only dismiss state: it hides
+  the item everywhere and keeps training the ranking.
 - **Heuristic score.** Per item: the smoothed share of positive (opened, read)
   against negative (dismissed) signals of its feed and of its topic, averaged,
   times a 48h half-life recency decay. No model or LLM. `ListCuratedFeed`
   returns the items with source, summary and a short "why" string.
 - **Quiet expiry.** The hourly expiry job also hides unread items older than
   three days whose undecayed score is under 0.15 (feed and topic both mostly
-  dismissed). They land in the restorable Expired view like any expiry.
+  dismissed), whether or not the feed has a lifetime. They land in the
+  restorable Expired view like any expiry.
 - **Analytics.** PostHog stays client-side (ADR-0024): the web caller emits
   `feeds_item_signal` (`kind`) through `track()` next to each
   `RecordItemSignal`; the api sends no events.

@@ -23,7 +23,7 @@ func (repo *FeedsRepository) ListDropSuggestions(
 	query := `
 		WITH counts AS (
 		    SELECT i.feed_id, count(*) AS item_count,
-		        count(*) FILTER (WHERE i.dismissed) AS dismissed_count
+		        count(*) FILTER (WHERE NOT ` + notDismissedCond + `) AS dismissed_count
 		    FROM feeds.items i
 		    JOIN feeds.feeds f ON f.id = i.feed_id
 		    WHERE f.user_id = $1 AND i.published_at >= $2

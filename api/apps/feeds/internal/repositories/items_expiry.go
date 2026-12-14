@@ -100,33 +100,6 @@ func (repo *ItemsRepository) RestoreExpired(
 	return item, nil
 }
 
-// ListLastChance returns the user's items expiring within window, soonest
-// first; feedID narrows it to one feed.
-func (repo *ItemsRepository) ListLastChance(
-	ctx context.Context,
-	userID string,
-	limit, offset int32,
-	window time.Duration,
-	feedID *uuid.UUID,
-) ([]models.Item, bool, error) {
-	safeLimit, sqlLimit := pagination.Clamp(limit)
-	query := `
-		SELECT ` + itemListColumns + `
-		FROM feeds.items i
-		JOIN feeds.feeds f ON f.id = i.feed_id
-		WHERE f.user_id = $1 AND ` + expirableCond + `
-		  AND i.created_at + make_interval(days => f.expiry_days)
-		      <= now() + make_interval(secs => $5)
-		  AND ($4::uuid IS NULL OR i.feed_id = $4)
-		ORDER BY i.created_at + make_interval(days => f.expiry_days), i.id
-		LIMIT $2 OFFSET $3
-	`
-	return repo.queryItemPage(
-		ctx, safeLimit, query,
-		userID, sqlLimit, offset, feedID, window.Seconds(),
-	)
-}
-
 func scanDigestItems(rows pgx.Rows) ([]models.DigestItem, error) {
 	defer rows.Close()
 	var out []models.DigestItem
@@ -152,7 +125,7 @@ func (repo *ItemsRepository) DigestNewest(
 		SELECT i.title, f.title, i.source_url, `+expiresAtExpr+`
 		FROM feeds.items i
 		JOIN feeds.feeds f ON f.id = i.feed_id
-		WHERE i.ingest_error IS NULL AND i.dismissed = false
+		WHERE i.ingest_error IS NULL AND `+notDismissedCond+`
 		  AND i.read_at IS NULL AND i.filtered_at IS NULL
 		  AND i.expired_at IS NULL
 		ORDER BY i.published_at DESC, i.created_at DESC

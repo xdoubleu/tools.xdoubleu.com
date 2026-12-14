@@ -28,7 +28,6 @@ function patchItem(item: Item, req: UpdateItemRequest, readAt: string): Item {
   return {
     ...item,
     readAt: next,
-    dismissed: req.dismissed ?? item.dismissed,
     bookmarked: req.bookmarked ?? item.bookmarked,
     readProgressPct:
       pct === undefined ? item.readProgressPct : Math.max(item.readProgressPct, Math.min(pct, 100))

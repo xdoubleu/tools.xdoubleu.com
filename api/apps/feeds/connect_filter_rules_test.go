@@ -176,9 +176,7 @@ func TestCreateFilterRule_Category_FiltersOnlyUnreadUntouchedItems(t *testing.T)
 	updateItem(t, client, &feedsv1.UpdateItemRequest{
 		ItemId: items[bookmarked].Id, Bookmarked: &yes,
 	})
-	updateItem(t, client, &feedsv1.UpdateItemRequest{
-		ItemId: items[dismissed].Id, Dismissed: &yes,
-	})
+	dismissItemInDB(t, items[dismissed].Id)
 	require.Equal(t, int32(5), feedItemCount(t, client, feedID))
 
 	rule := createRule(t, client, feedID,

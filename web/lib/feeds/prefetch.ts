@@ -16,11 +16,13 @@ export async function prefetchFeedBodies(client: Client<typeof FeedService>): Pr
   started = true
   try {
     const [inbox, curated] = await Promise.all([
-      client.listFeedItems({ limit: PREFETCH_LIMIT, unreadOnly: true }),
+      client.listFeedItems({ limit: PREFETCH_LIMIT }),
       client.listCuratedFeed({ limit: PREFETCH_LIMIT })
     ])
     const seen = new Set<string>()
-    const items = [...curated.items.flatMap((c) => (c.item ? [c.item] : [])), ...inbox.items]
+    const items = [...curated.items.flatMap((c) => (c.item ? [c.item] : [])),
+      ...inbox.items.filter((i) => !i.readAt)
+    ]
     for (const item of items) {
       if (seen.has(item.id)) continue
       seen.add(item.id)

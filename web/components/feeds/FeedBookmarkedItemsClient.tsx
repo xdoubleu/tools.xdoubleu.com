@@ -12,8 +12,8 @@ import { feedLabel } from '@/lib/feeds/feedLabel'
 // The bookmarked items, newest first; the star removes one.
 export default function FeedBookmarkedItemsClient() {
   const { data: feedsData } = useFeeds()
-  const { data, error, isLoading } = useFeedItems(false, undefined, true)
-  const fetchPage = useFetchFeedItemsPage(false, undefined, true)
+  const { data, error, isLoading } = useFeedItems(undefined, true)
+  const fetchPage = useFetchFeedItemsPage(undefined, true)
   const initialPage = useMemo(
     () => ({ items: data?.items ?? [], hasMore: data?.hasMore ?? false }),
     [data]

@@ -153,7 +153,7 @@ function FeedItemLinkSearch({
   onCancel: () => void
 }) {
   // No server-side feed item search; filter the cached list client-side.
-  const { data } = useFeedItems(false)
+  const { data } = useFeedItems()
   const [query, setQuery] = useState('')
 
   const hits = (data?.items ?? [])

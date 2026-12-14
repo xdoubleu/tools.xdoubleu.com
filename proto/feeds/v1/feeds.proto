@@ -18,13 +18,10 @@ message Feed {
   // Subscription address for an email feed, returned only once by
   // CreateFeed (never stored in plaintext).
   string inbound_address = 8;
-  // Conditional-GET validators; empty until fetched.
-  string etag = 9;
-  string last_modified = 10;
+  reserved 9, 10, 12;
+  reserved "etag", "last_modified", "notified_at";
   // Unbroken poll failures since the last success.
   int32 consecutive_failures = 11;
-  // RFC3339; set while a problem email is outstanding.
-  string notified_at = 12;
   // Days an unread item lives after arrival before it expires into the
   // Expired view; 0 means never.
   int32 expiry_days = 13;
@@ -80,7 +77,8 @@ message Item {
   string published_at = 6;
   // RFC3339; empty when unread.
   string read_at = 7;
-  bool dismissed = 8;
+  reserved 8;
+  reserved "dismissed";
   bool bookmarked = 9;
   // The most recent ingest failure for this item, if any.
   string ingest_error = 10;
@@ -109,22 +107,18 @@ message Item {
 message ListFeedItemsRequest {
   int32 limit = 1;
   int32 offset = 2;
-  // When true, excludes read items.
-  optional bool unread_only = 3;
+  reserved 3, 8;
+  reserved "unread_only", "last_chance_only";
   // Restricts results to one feed.
   optional string feed_id = 4;
   // When true, excludes unbookmarked items.
   optional bool bookmarked_only = 5;
   // When true, returns only filtered items, newest filtered_at first;
-  // unread_only and bookmarked_only are ignored.
+  // bookmarked_only is ignored.
   optional bool filtered_only = 6;
   // When true, returns only expired items, most recently expired first;
-  // unread_only and bookmarked_only are ignored. Wins over filtered_only.
+  // bookmarked_only is ignored. Wins over filtered_only.
   optional bool expired_only = 7;
-  // When true, returns only unread items expiring within 48h, soonest
-  // first; unread_only and bookmarked_only are ignored. Wins over
-  // expired_only and filtered_only.
-  optional bool last_chance_only = 8;
 }
 message ListFeedItemsResponse {
   repeated Item items = 1;
@@ -141,7 +135,8 @@ message GetFeedItemResponse { Item item = 1; }
 message UpdateItemRequest {
   string item_id = 1;
   optional bool read = 2;
-  optional bool dismissed = 3;
+  reserved 3;
+  reserved "dismissed";
   optional bool bookmarked = 4;
   optional int32 read_progress_pct = 5;
 }

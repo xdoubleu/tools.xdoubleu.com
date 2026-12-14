@@ -17,7 +17,7 @@ const summaryExpr = `left(btrim(regexp_replace(regexp_replace(
 
 // RecordSignal stores one signal for an item the user owns. Returns
 // database.ErrResourceNotFound when no owned item matches. A dismissed signal
-// also sets items.dismissed so every surface hides the item.
+// hides the item everywhere.
 func (repo *ItemsRepository) RecordSignal(
 	ctx context.Context,
 	userID string,
@@ -25,12 +25,6 @@ func (repo *ItemsRepository) RecordSignal(
 	kind string,
 ) error {
 	tag, err := repo.db.Exec(ctx, `
-		WITH hidden AS (
-		    UPDATE feeds.items i SET dismissed = true
-		    FROM feeds.feeds f
-		    WHERE $3 = 'dismissed' AND f.id = i.feed_id
-		      AND f.user_id = $1 AND i.id = $2
-		)
 		INSERT INTO feeds.item_signals (user_id, item_id, feed_id, topic, kind)
 		SELECT f.user_id, i.id, i.feed_id, lower(coalesce(i.categories[1], '')), $3
 		FROM feeds.items i
@@ -140,12 +134,10 @@ func (repo *ItemsRepository) ListCuratedCandidates(
 		SELECT `+itemListColumns+`, f.title, `+summaryExpr+`
 		FROM feeds.items i
 		JOIN feeds.feeds f ON f.id = i.feed_id
-		WHERE f.user_id = $1 AND i.ingest_error IS NULL AND i.dismissed = false
+		WHERE f.user_id = $1 AND i.ingest_error IS NULL
+		  AND `+notDismissedCond+`
 		  AND i.filtered_at IS NULL AND i.expired_at IS NULL
 		  AND i.read_at IS NULL
-		  AND NOT EXISTS (
-		    SELECT 1 FROM feeds.item_signals s
-		    WHERE s.item_id = i.id AND s.kind = 'dismissed')
 		ORDER BY i.published_at DESC, i.created_at DESC
 		LIMIT $2
 	`, userID, limit)
@@ -176,7 +168,7 @@ func (repo *ItemsRepository) ListSignalUsers(
 	return out, nil
 }
 
-// ListExpirableOlderThan returns the user's expirable items that arrived
+// ListExpirableOlderThan returns the user's quiet-expirable items that arrived
 // before the cutoff, oldest first.
 func (repo *ItemsRepository) ListExpirableOlderThan(
 	ctx context.Context,
@@ -188,7 +180,7 @@ func (repo *ItemsRepository) ListExpirableOlderThan(
 		SELECT `+itemListColumns+`
 		FROM feeds.items i
 		JOIN feeds.feeds f ON f.id = i.feed_id
-		WHERE f.user_id = $1 AND `+expirableCond+` AND i.created_at < $2
+		WHERE f.user_id = $1 AND `+quietExpirableCond+` AND i.created_at < $2
 		ORDER BY i.created_at
 		LIMIT $3
 	`, userID, cutoff, limit+1)
@@ -208,7 +200,7 @@ func (repo *ItemsRepository) ExpireIDs(
 		UPDATE feeds.items i
 		SET expired_at = now()
 		FROM feeds.feeds f
-		WHERE i.feed_id = f.id AND `+expirableCond+` AND i.id = ANY($1)
+		WHERE i.feed_id = f.id AND `+quietExpirableCond+` AND i.id = ANY($1)
 	`, ids)
 	if err != nil {
 		return 0, postgres.PgxErrorToHTTPError(err)
