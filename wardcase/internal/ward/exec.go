@@ -34,6 +34,10 @@ type LoopbackProxy interface {
 const (
 	hostConfigPerm = 0o600
 	hostStopWait   = 10 * time.Second
+	mcpHTTP        = "http"
+	keySource      = "source"
+	keyType        = "type"
+	keyURL         = "url"
 )
 
 // Exec runs the host's own Claude Code or OpenCode on the checkout, with the device
@@ -198,7 +202,7 @@ func skillPaths(env map[string]string, hostPath map[string]string) []string {
 func claudeMCP(proxy string, servers []string) map[string]any {
 	list := map[string]any{}
 	for _, n := range servers {
-		list[n] = map[string]any{"type": "http", "url": proxy + "/mcp-" + n}
+		list[n] = map[string]any{keyType: mcpHTTP, keyURL: proxy + "/mcp-" + n}
 	}
 	return map[string]any{"mcpServers": list}
 }
@@ -206,9 +210,9 @@ func claudeMCP(proxy string, servers []string) map[string]any {
 func claudeSettings(env map[string]string, hostPath map[string]string) map[string]any {
 	markets := map[string]any{}
 	for _, n := range strings.Fields(env[vm.MarketplacesEnv]) {
-		markets[n] = map[string]any{"source": map[string]any{
-			"source": "directory",
-			"path":   onHost(path.Join(vm.MarketplacesRoot, n), hostPath),
+		markets[n] = map[string]any{keySource: map[string]any{
+			keySource: "directory",
+			"path":    onHost(path.Join(vm.MarketplacesRoot, n), hostPath),
 		}}
 	}
 	plugins := map[string]any{}
@@ -234,7 +238,9 @@ func openCodeConfig(
 	if len(servers) > 0 {
 		mcp := map[string]any{}
 		for _, n := range servers {
-			mcp[n] = map[string]any{"type": "remote", "url": proxy + "/mcp-" + n, "oauth": false}
+			mcp[n] = map[string]any{
+				keyType: "remote", keyURL: proxy + "/mcp-" + n, "oauth": false,
+			}
 		}
 		doc["mcp"] = mcp
 	}

@@ -36,7 +36,7 @@ func renderConfig(
 		fmt.Fprintln(errOut, "wardcase:", err)
 		return 1
 	}
-	r := &ward.Runner{
+	r := &ward.Runner{HostRun: nil,
 		Box: nil, Secrets: nil, Config: cfg,
 		StateDir: filepath.Join(home, ".local", "state", "wardcase"), TempDir: "",
 		Git: ward.HostGit, GitEnv: nil, GH: nil, NewProxy: nil, In: nil, Out: out,
