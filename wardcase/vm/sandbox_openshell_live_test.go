@@ -155,3 +155,45 @@ func TestLiveOpenShellSyncsAJobBack(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "done\n", string(out))
 }
+||||||| parent of 6495df0b6 (wardcase: OpenShell sessions run the Nix dev-shell script against the sandbox's own /nix)
+
+// TestLiveOpenShellNixDevShell builds a flake's dev shell in a sandbox whose /nix
+// is its own: nothing of a store is mounted from the host.
+func TestLiveOpenShellNixDevShell(t *testing.T) {
+	box := liveOpenShell(t)
+	box.Image = "wardcase:dev"
+	box.Providers = []string{"gh"}
+	for _, h := range []string{"github.com", "api.github.com"} {
+		box.Egress = append(box.Egress, vm.EgressRule{Host: h, Port: 443, Inspect: true,
+			Binaries: []string{"/usr/lib/git-core/git-remote-http", "/usr/bin/git"}})
+	}
+	for _, h := range []string{
+		"cache.nixos.org", "codeload.github.com", "channels.nixos.org", "releases.nixos.org",
+	} {
+		box.Egress = append(box.Egress, vm.EgressRule{Host: h, Port: 443})
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
+	defer cancel()
+
+	spec := hostDirs(t)
+	liveClone(t, &spec, "livenix")
+	spec.Env = map[string]string{"WARDCASE_RUN": "nx"}
+	flake := `{
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.05";
+  outputs = { self, nixpkgs }: {
+    devShells.aarch64-linux.default =
+      nixpkgs.legacyPackages.aarch64-linux.mkShell { packages = [ nixpkgs.legacyPackages.aarch64-linux.jq ]; };
+  };
+}
+`
+	require.NoError(t, os.WriteFile(filepath.Join(spec.CloneDir, "flake.nix"), []byte(flake), 0o666))
+	s, err := box.Open(ctx, spec)
+	require.NoError(t, err)
+	defer s.Close()
+	var log bytes.Buffer
+	code, err := s.Exec(ctx, []string{"sh", "-c", "git init -q . && git add -A && jq --version"},
+		"", &log)
+	require.NoError(t, err)
+	require.Zero(t, code, log.String())
+	t.Log(log.String())
+}

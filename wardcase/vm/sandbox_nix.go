@@ -52,7 +52,13 @@ func (s *ContainerSandbox) nixScript(proxyURL string) string {
 }
 
 func (s *ContainerSandbox) nixScriptAt(root, seed, proxyURL string) string {
-	limit := s.NixStoreMax
+	return nixSetup(root, seed, proxyURL, s.NixStoreMax)
+}
+
+// nixSetup is the dev-shell script for a store at root: seeded from seed, with
+// substituters from proxyURL (empty: Nix's own), collected above limit bytes
+// (<= 0: the default).
+func nixSetup(root, seed, proxyURL string, limit int64) string {
 	if limit <= 0 {
 		limit = defaultNixStoreMax
 	}

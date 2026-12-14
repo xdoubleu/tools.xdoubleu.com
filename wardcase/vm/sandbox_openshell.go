@@ -48,6 +48,9 @@ type OpenShellSandbox struct {
 	// credentials the gateway swaps in for placeholders; the sandbox never holds
 	// the secret.
 	Providers []string
+	// NixStoreMax is the size of /nix, in bytes, above which a session collects
+	// garbage; zero is the default.
+	NixStoreMax int64
 	// ReadOnly paths join the policy's read-only set (tool and cache dirs).
 	ReadOnly []string
 
@@ -127,7 +130,7 @@ func (s *OpenShellSandbox) sandboxSpec(spec SandboxSpec) (*pb.SandboxSpec, error
 			Filesystem: &sandboxv1.FilesystemPolicy{
 				IncludeWorkdir: true,
 				ReadOnly:       readOnly,
-				ReadWrite:      append(readWrite, "/tmp", "/dev/null"),
+				ReadWrite:      append(readWrite, "/tmp", "/dev/null", nixMount),
 			},
 			Landlock:        &sandboxv1.LandlockPolicy{Compatibility: "best_effort"},
 			NetworkPolicies: s.networkPolicies(),
@@ -185,6 +188,9 @@ func (v *openShellSession) Exec(
 	if !v.ran {
 		script = v.setupScript()
 	}
+	// /nix is the sandbox's own: nothing of the store is mounted from the host,
+	// so the host keeps no descriptor per path a build looks up.
+	script += nixSetup(nixMount, nixSeed, "", v.s.NixStoreMax)
 	argv := append([]string{"sh", "-c", script + `exec "$@"`, "sh"}, command...)
 	code, err := v.s.Client.Exec(ctx, v.name, openshell.ExecRequest{
 		Command: argv, Workdir: SandboxCloneDir, Env: nil, Stdin: stdin, Timeout: 0,
