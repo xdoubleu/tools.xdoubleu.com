@@ -106,7 +106,10 @@ const (
 
 // SourceStatsResponse maps the catalog's per-source coverage onto the wire
 // type.
-func SourceStatsResponse(stats *services.SourceStats) *booksv1.GetSourceStatsResponse {
+func SourceStatsResponse(
+	stats *services.SourceStats,
+	series *services.SeriesComparison,
+) *booksv1.GetSourceStatsResponse {
 	return &booksv1.GetSourceStatsResponse{
 		Sources: []*booksv1.SourceStat{
 			{
@@ -127,6 +130,13 @@ func SourceStatsResponse(stats *services.SourceStats) *booksv1.GetSourceStatsRes
 		NeverScanned:     Int32FromInt(stats.NeverScanned),
 		Overlaps:         sourceOverlaps(stats),
 		MissedOverlaps:   sourceMissedOverlaps(stats),
+		SeriesComparison: &booksv1.SeriesComparison{
+			Agree:         Int32FromInt(len(series.Agree)),
+			Disagree:      Int32FromInt(len(series.Disagree)),
+			HardcoverOnly: Int32FromInt(len(series.HardcoverOnly)),
+			WikidataOnly:  Int32FromInt(len(series.WikidataOnly)),
+			Unchecked:     Int32FromInt(series.Unchecked),
+		},
 	}
 }
 

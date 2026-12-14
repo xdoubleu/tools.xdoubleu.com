@@ -141,4 +141,28 @@ describe('SourceCompare', () => {
 
     await waitFor(() => expect(onApply).toHaveBeenCalledWith('hardcover', 1))
   })
+
+  it('shows Wikidata series next to Hardcover but offers no apply choice', () => {
+    const proposal = makeProposal()
+    proposal.sources.push(
+      create(SourceBookSchema, {
+        source: 'hardcover',
+        title: 'Dune',
+        seriesName: 'Dune',
+        seriesPosition: 1
+      }),
+      create(SourceBookSchema, {
+        source: 'wikidata',
+        title: 'Dune',
+        seriesName: 'Dune Chronicles',
+        seriesPosition: 1
+      })
+    )
+    render(<SourceCompare proposal={proposal} onApply={vi.fn()} applyLabel={() => 'Apply'} />)
+    expect(screen.getByText('Wikidata')).toBeInTheDocument()
+    expect(screen.getByText('Dune #1')).toBeInTheDocument()
+    expect(screen.getByText('Dune Chronicles #1')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Hardcover' })).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Wikidata' })).not.toBeInTheDocument()
+  })
 })

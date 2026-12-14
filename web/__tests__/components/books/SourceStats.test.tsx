@@ -15,6 +15,13 @@ const mockStatsData: {
         neverScanned: number
         overlaps: { sources: string[]; count: number }[]
         missedOverlaps: { sources: string[]; count: number }[]
+        seriesComparison?: {
+          agree: number
+          disagree: number
+          hardcoverOnly: number
+          wikidataOnly: number
+          unchecked: number
+        }
       }
     | undefined
   isLoading: boolean
@@ -195,5 +202,23 @@ describe('SourceStats', () => {
     expect(
       screen.queryByText('Missed overlaps — missed by exactly these sources')
     ).not.toBeInTheDocument()
+  })
+
+  it('shows the Wikidata series comparison counts', () => {
+    mockStatsData.data = {
+      sources: [],
+      totalBooks: 0,
+      notFoundAnywhere: 0,
+      neverScanned: 0,
+      overlaps: [],
+      missedOverlaps: [],
+      seriesComparison: { agree: 4, disagree: 3, hardcoverOnly: 2, wikidataOnly: 1, unchecked: 7 }
+    }
+    render(<SourceStats />)
+    expect(screen.getByText('Agree').nextSibling).toHaveTextContent('4')
+    expect(screen.getByText('Disagree').nextSibling).toHaveTextContent('3')
+    expect(screen.getByText('Hardcover only').nextSibling).toHaveTextContent('2')
+    expect(screen.getByText('Wikidata only').nextSibling).toHaveTextContent('1')
+    expect(screen.getByText(/not yet checked/i).nextSibling).toHaveTextContent('7')
   })
 })
