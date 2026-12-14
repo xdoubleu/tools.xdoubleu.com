@@ -245,3 +245,21 @@ func TestSendRequestAPI_ErrorNamesTheEndpoint(t *testing.T) {
 	require.ErrorAs(t, err, &statusErr)
 	assert.Equal(t, http.StatusForbidden, statusErr.Status)
 }
+
+func TestEndpoints_403And400AreNoData(t *testing.T) {
+	for _, status := range []int{http.StatusForbidden, http.StatusBadRequest} {
+		c := newTestClient(t, func(w http.ResponseWriter, _ *http.Request) {
+			http.Error(w, "no", status)
+		}, time.Second, time.Millisecond)
+		ctx := t.Context()
+
+		_, err := c.GetPlayerAchievements(ctx, "1", 2)
+		require.ErrorIs(t, err, ErrNoData)
+		_, err = c.GetSchemaForGame(ctx, 2)
+		require.ErrorIs(t, err, ErrNoData)
+		_, err = c.GetGlobalAchievementPercentagesForApp(ctx, 2)
+		require.ErrorIs(t, err, ErrNoData)
+		_, err = c.GetArchivedAchievements(ctx, 2)
+		require.ErrorIs(t, err, ErrNoData)
+	}
+}
