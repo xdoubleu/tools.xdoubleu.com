@@ -253,3 +253,23 @@ func TestAnAgentStartingOnALockedStoreRequeuesTheJob(t *testing.T) {
 	assert.True(t, got.limited)
 	assert.Equal(t, "Runner environment: the Nix store is unreadable", got.blocked)
 }
+
+func TestAnOpenFileLimitOrAStoreWriteRefusalRequeuesTheJob(t *testing.T) {
+	const store = "/nix/store/a-source"
+	cases := []struct{ line, want string }{
+		{"creating file '/nix/store/x': Too many open files in system",
+			"the Mac ran out of open files"},
+		{"filesystem error: cannot copy: Permission denied [" + store + "/c.go]",
+			"the Nix store refused a write"},
+	}
+	for _, c := range cases {
+		env := newEnv(t, setupDied(c.line+"\nwardcase: building the flake dev shell failed"),
+			newJob())
+
+		_, err := env.runner.Next(context.Background())
+		require.NoError(t, err)
+		got := env.api.done()[0]
+		assert.True(t, got.limited, c.line)
+		assert.Equal(t, "Runner environment: "+c.want, got.blocked, c.line)
+	}
+}
