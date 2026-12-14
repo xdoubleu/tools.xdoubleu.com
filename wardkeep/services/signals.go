@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -40,9 +41,9 @@ var (
 	})
 	factoryJobsNoPRTask = promauto.NewGaugeVec(prometheus.GaugeOpts{
 		Name: "factory_jobs_finished_without_pr_info",
-		Help: "1 per task (up to 10) with a job counted in " +
-			"factory_jobs_finished_without_pr.",
-	}, []string{"task"})
+		Help: "1 per job (up to 10) counted in factory_jobs_finished_without_pr; " +
+			"jobs whose outcome has a Blocked: line are not counted.",
+	}, []string{"task", "job"})
 	factoryJobsUnverified = promauto.NewGauge(prometheus.GaugeOpts{
 		Name: "factory_jobs_unverified_outcome",
 		Help: "Jobs finished in the last 6 hours whose outcome says not verified " +
@@ -64,8 +65,9 @@ func (s *JobService) CollectSignals(ctx context.Context) error {
 	factoryUnmergeable.Set(float64(counts.StuckPullRequests))
 	factoryJobsNoPR.Set(float64(counts.JobsWithoutPR))
 	factoryJobsNoPRTask.Reset()
-	for _, task := range counts.NoPRTasks {
-		factoryJobsNoPRTask.WithLabelValues(task).Set(1)
+	for _, named := range counts.NoPRJobs {
+		task, job, _ := strings.Cut(named, " ")
+		factoryJobsNoPRTask.WithLabelValues(task, job).Set(1)
 	}
 	factoryJobsUnverified.Set(float64(counts.UnverifiedOutcome))
 
