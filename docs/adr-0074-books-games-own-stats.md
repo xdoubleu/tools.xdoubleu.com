@@ -45,3 +45,7 @@ seven apps, and two owner stats pages reading only `books`/`feeds` and `games`.
 Adding a block to the home page is one port plus one adapter. The summary moves
 whenever platform moves, and it is no longer reachable under an app's access
 grant: per-block filtering inside the service is what gates it.
+
+## Amendment: feeds
+
+Feeds has no stats page or section tabs: per-feed item count, read rate and cadence show on each Manage feeds row, and `/feeds/stats` redirects to `/feeds?sheet=manage`. The 90-day chart is dropped.

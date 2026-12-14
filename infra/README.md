@@ -402,6 +402,8 @@ FACTORY_SLACK_CHANNEL        (id of the channel the bot posts to; the bot must b
 FACTORY_ALERT_WEBHOOK_SECRET (HMAC secret of POST /factory/routine-trigger, shared
                               with Grafana and PostHog, and Alertmanager's bearer token
                               via TF_VAR_factory_alert_webhook_secret; unset, the endpoint answers 503)
+SENTRY_HOOK_SECRET           (client secret of the Sentry internal integration whose metric_alert
+                              webhook posts to POST /factory/routine-trigger; unset, 401)
 SENTRY_OAUTH_CLIENT_ID
 SENTRY_OAUTH_CLIENT_SECRET
 TODOIST_OAUTH_CLIENT_ID      (learningpaths' Todoist connect flow; the app's own

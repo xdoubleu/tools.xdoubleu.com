@@ -19,19 +19,6 @@ import type {
   GetEmailPreferencesResponse
 } from '@/lib/gen/feeds/v1/feeds_pb'
 
-const FEEDS_SUMMARY_ITEM_LIMIT = 5
-
-interface FeedsSummaryItem {
-  title: string
-  sourceUrl: string
-  publishedAt: string
-}
-
-export interface FeedsSummary {
-  unreadCount: number
-  items: FeedsSummaryItem[]
-}
-
 // Invalidates every cached item list, filtered ones included. Only for
 // create and refresh; other changes go through the offline outbox.
 function mutateFeedItems() {
@@ -200,7 +187,6 @@ export function useCreateFilterRule() {
       if ((resp.rule?.filteredCount ?? 0) > 0) {
         await mutateFeedItems()
         await mutate(swrKeys.feedStats)
-        await mutate(swrKeys.feedsSummary)
       }
       return resp
     },
@@ -216,7 +202,7 @@ export function useDeleteFilterRule() {
   }, [])
 }
 
-// useFeedStats fetches per-feed cadence/read stats and the 90-day histogram.
+// useFeedStats fetches per-feed cadence and read stats.
 export function useFeedStats() {
   const client = createServiceClient(FeedService)
   return useSWR<GetFeedStatsResponse, Error>(
@@ -224,39 +210,4 @@ export function useFeedStats() {
     () => client.getFeedStats({}),
     noFocusRevalidate
   )
-}
-
-// useFeedsSummary backs the reading dashboard's feeds widget. The unread count
-// is an estimate: sum of item_count * (1 - read_rate).
-export function useFeedsSummary() {
-  const itemsClient = createServiceClient(FeedService)
-  const {
-    data: itemsData,
-    error,
-    isLoading
-  } = useSWR<ListFeedItemsResponse, Error>(
-    swrKeys.feedsSummary,
-    () => itemsClient.listFeedItems({ limit: FEEDS_SUMMARY_ITEM_LIMIT, unreadOnly: true }),
-    noFocusRevalidate
-  )
-  const { data: statsData } = useFeedStats()
-
-  const unreadCount =
-    statsData?.stats.reduce(
-      (sum, stats) => sum + Math.round(stats.itemCount * (1 - stats.readRate)),
-      0
-    ) ?? 0
-
-  const data: FeedsSummary | undefined = itemsData
-    ? {
-        unreadCount,
-        items: itemsData.items.map((item) => ({
-          title: item.title,
-          sourceUrl: item.sourceUrl,
-          publishedAt: item.publishedAt
-        }))
-      }
-    : undefined
-
-  return { data, error, isLoading }
 }

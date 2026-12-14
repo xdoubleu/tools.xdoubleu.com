@@ -60,6 +60,30 @@ func (s *BookService) GetSeries(
 		return nil, err
 	}
 
+	entries, err := s.seriesStore.ListSeriesEntries(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	view, total := s.buildSeriesView(ctx, name, owned, entries)
+	if total != nil {
+		if totalErr := s.books.SetSeriesTotals(
+			ctx, map[string]int{name: *total},
+		); totalErr != nil {
+			s.logger.WarnContext(ctx, "failed to cache series total",
+				"series", name, "error", totalErr)
+		}
+	}
+	return view, nil
+}
+
+// buildSeriesView merges preloaded library books and entries with Hardcover. A
+// non-nil total is Hardcover's count, for the caller to cache on the books.
+func (s *BookService) buildSeriesView(
+	ctx context.Context,
+	name string,
+	owned []models.UserBook,
+	entries []models.SeriesEntry,
+) (*SeriesView, *int) {
 	view := &SeriesView{Name: name} //nolint:exhaustruct // filled below
 	for i := range owned {
 		if t := owned[i].Book.Series.Total; t != nil {
@@ -69,26 +93,19 @@ func (s *BookService) GetSeries(
 
 	hc, ok := s.fetchHardcoverSeries(ctx, name)
 	view.ExternalUnavailable = !ok
+	var cache *int
 	if hc != nil && hc.Total != nil {
 		view.Total = hc.Total
-		if totalErr := s.books.SetSeriesTotal(ctx, name, *hc.Total); totalErr != nil {
-			s.logger.WarnContext(ctx, "failed to cache series total",
-				"series", name, "error", totalErr)
-		}
+		cache = hc.Total
 	}
 
 	view.Entries = mergeSeriesEntries(name, owned, hc)
-
-	entries, err := s.seriesStore.ListSeriesEntries(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
 	for _, e := range entries {
 		if e.Name == name {
 			view.NotASeries = e.NotASeries
 		}
 	}
-	return view, nil
+	return view, cache
 }
 
 // fetchHardcoverSeries reports ok=false when Hardcover is unconfigured or

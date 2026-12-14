@@ -12,6 +12,7 @@ import (
 	"tools.xdoubleu.com/apps/games/internal/repositories"
 	"tools.xdoubleu.com/apps/games/internal/services"
 	"tools.xdoubleu.com/apps/games/pkg/steam"
+	"tools.xdoubleu.com/apps/games/pkg/wikidata"
 	"tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/config"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
@@ -33,6 +34,8 @@ type Games struct {
 	// storeItems resolves a store-search hit's hashed assets; nil without a key.
 	storeItems steam.WishlistClient
 	jobQueue   *jobqueue.JobQueue
+	// wikidata looks up game series; tests swap in a fake.
+	wikidata wikidata.Client
 }
 
 func New(
@@ -72,9 +75,10 @@ func NewInner(
 ) *Games {
 	//nolint:exhaustruct //jobQueue, repositories, services initialised below
 	a := &Games{
-		Base:  app.NewBase(ctx, authService, logger, cfg),
-		db:    db,
-		store: steam.NewStore(steam.StoreURL),
+		Base:     app.NewBase(ctx, authService, logger, cfg),
+		db:       db,
+		store:    steam.NewStore(steam.StoreURL),
+		wikidata: wikidata.New(wikidata.QueryURL),
 	}
 
 	const amountOfWorkers = 1
@@ -97,6 +101,7 @@ func NewInner(
 			Steam:        a.repositories.Steam,
 			Progress:     a.repositories.Progress,
 			Integrations: a.repositories.Integrations,
+			Wikidata:     a.repositories.Wikidata,
 		},
 		steamFactory,
 		authService,
@@ -109,6 +114,16 @@ func (a *Games) Start() error {
 	if err := a.jobQueue.AddJob(
 		observability.NewTrackedJob(
 			jobs.NewSteamJob(a.services.Auth, a.services.Steam),
+			a.db,
+		),
+		a.services.WebSocket.UpdateState,
+	); err != nil {
+		return err
+	}
+
+	if err := a.jobQueue.AddJob(
+		observability.NewTrackedJob(
+			jobs.NewWikidataSeriesJob(a.repositories.Wikidata, a.wikidata),
 			a.db,
 		),
 		a.services.WebSocket.UpdateState,

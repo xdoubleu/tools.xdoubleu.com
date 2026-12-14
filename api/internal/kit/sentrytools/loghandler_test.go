@@ -149,3 +149,22 @@ func TestLogHandler_IgnoresContextCanceled(t *testing.T) {
 	assert.Empty(t, transport.Events())
 	assert.Contains(t, buf.String(), "poll failed")
 }
+
+func TestLogHandler_IgnoresTransientUpstream(t *testing.T) {
+	t.Parallel()
+
+	hub, transport := mockedHub(t)
+	ctx := sentry.SetHubOnContext(context.Background(), hub)
+
+	var buf bytes.Buffer
+	handler := sentrytools.NewLogHandler("production", slog.NewTextHandler(&buf, nil))
+
+	slog.New(handler).ErrorContext(
+		ctx,
+		"poll failed",
+		slog.Any("error", errors.New("github GET /pulls: status 503")),
+	)
+
+	assert.Empty(t, transport.Events())
+	assert.Contains(t, buf.String(), "poll failed")
+}

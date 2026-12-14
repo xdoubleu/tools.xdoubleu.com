@@ -94,10 +94,10 @@ describe('feed offline writes', () => {
     expect(pct(150)).toBe(100)
   })
 
-  it('patches the summary list and the cached article body', () => {
+  it('patches the item list and the cached article body', () => {
     expect(
       listed(
-        run(updateItemWrite, { itemId: 'i1', bookmarked: true }, swrKeys.feedsSummary, items())
+        run(updateItemWrite, { itemId: 'i1', bookmarked: true }, swrKeys.feedItems(true), items())
       )[0].bookmarked
     ).toBe(true)
 

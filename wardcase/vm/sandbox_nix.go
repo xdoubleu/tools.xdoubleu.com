@@ -27,6 +27,10 @@ const (
 	nixLockWait         = "1500"
 	// nixLockTouchSeconds is how often a running build refreshes the lock.
 	nixLockTouchSeconds = "60"
+	// nixKeepGenerations is how long a superseded dev-shell generation stays rooted:
+	// another VM sharing the store may still run from it, and a collection by a
+	// later session would delete its binaries mid-job.
+	nixKeepGenerations = "1d"
 	// nixDevEnvs is where, under the store's root, each repo's dev-shell
 	// environment is cached by the hash of its flake.nix and flake.lock.
 	nixDevEnvs = "var/wardcase/devenv"
@@ -102,7 +106,8 @@ func (s *ContainerSandbox) nixScriptAt(root, seed, proxyURL string) string {
 		"  devenv=$devenvs/$dev-$sum.sh\n" +
 		"  if [ ! -s \"$devenv\" ] || [ ! -e \"$profile\" ]; then\n" +
 		"    mkdir -p \"$devenvs\"\n" +
-		"    nix profile wipe-history --profile \"$profile\" >>" + root + "/" +
+		"    nix profile wipe-history --older-than " + nixKeepGenerations +
+		" --profile \"$profile\" >>" + root + "/" +
 		nixGCLog + " 2>&1 || true\n")
 	prefix := ""
 	if proxyURL != "" {

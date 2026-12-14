@@ -99,6 +99,22 @@ func Wishlist(items []models.WishlistItem) []*gamesv1.WishlistGame {
 	return games
 }
 
+// WikidataGaps maps Wikidata gaps.
+func WikidataGaps(gaps []models.WikidataGap) []*gamesv1.WikidataGap {
+	out := make([]*gamesv1.WikidataGap, len(gaps))
+	for i, g := range gaps {
+		out[i] = &gamesv1.WikidataGap{
+			GameId:      int32(g.GameID), //nolint:gosec // safe for domain values
+			Name:        g.Name,
+			WikidataQid: g.QID,
+			SeriesQid:   g.SeriesQID,
+			SeriesLabel: g.SeriesLabel,
+			Gap:         g.Gap,
+		}
+	}
+	return out
+}
+
 // Steam maps a user's library overview.
 func Steam(o *models.SteamOverview) *gamesv1.SteamResponse {
 	return &gamesv1.SteamResponse{

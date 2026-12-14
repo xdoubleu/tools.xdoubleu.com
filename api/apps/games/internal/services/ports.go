@@ -76,4 +76,5 @@ type Stores struct {
 	Steam        SteamStore
 	Progress     ProgressStore
 	Integrations IntegrationsStore
+	Wikidata     WikidataStore
 }

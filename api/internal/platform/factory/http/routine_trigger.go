@@ -19,6 +19,13 @@ import (
 // webhook contact point sets from its hmacSecret.
 const signatureHeader = "X-Grafana-Alerting-Signature"
 
+// sentryHeader carries the hex HMAC-SHA256 of the body, which a Sentry
+// integration webhook signs with the integration's client secret.
+const sentryHeader = "Sentry-Hook-Signature"
+
+// sentryRoutine is the routine Sentry alerts queue; Sentry has no label field.
+const sentryRoutine = "nightly-maintenance-sweep"
+
 // RoutineTrigger serves POST /factory/routine-trigger: Grafana's webhook contact
 // point, PostHog alert destinations and Alertmanager post firing rules here, each
 // naming the routine to run in its `routine` label.
@@ -28,6 +35,9 @@ type RoutineTrigger struct {
 	// Secret signs the deliveries (HMAC) or is the bearer token; empty answers
 	// 503.
 	Secret string
+	// SentrySecret is the Sentry integration's client secret; empty answers 401
+	// to Sentry deliveries.
+	SentrySecret string
 }
 
 // validHMAC checks the hex HMAC-SHA256 of the body, with or without a `sha256=`
@@ -110,13 +120,44 @@ func (b triggerBody) alerts() []services.Alert {
 	return out
 }
 
+// sentryBody is a Sentry integration webhook; only metric alerts map to an
+// alert.
+type sentryBody struct {
+	Action string `json:"action"`
+	Data   struct {
+		WebURL      string `json:"web_url"`
+		MetricAlert struct {
+			ID        json.Number `json:"id"`
+			Title     string      `json:"title"`
+			AlertRule struct {
+				Name string `json:"name"`
+			} `json:"alert_rule"`
+		} `json:"metric_alert"`
+	} `json:"data"`
+}
+
+// alerts is the triggered metric alert of the body; resolved ones and other
+// resources queue nothing.
+func (b sentryBody) alerts() []services.Alert {
+	m := b.Data.MetricAlert
+	if b.Action != "triggered" || m.AlertRule.Name == "" {
+		return nil
+	}
+	return []services.Alert{{
+		Routine: sentryRoutine, Rule: m.AlertRule.Name,
+		Fingerprint: m.ID.String(), Severity: "", Summary: m.Title,
+		Source: b.Data.WebURL, Labels: nil,
+	}}
+}
+
 // webhookMaxBody caps a delivery.
 const webhookMaxBody = 1 << 20
 
 // Handle queues the routine of each firing alert. A valid signature or bearer
 // token is the only authentication.
 func (t *RoutineTrigger) Handle(w http.ResponseWriter, r *http.Request) {
-	if t.Secret == "" {
+	sentry := r.Header.Get(sentryHeader) != ""
+	if t.Secret == "" && !sentry {
 		http.Error(w, "not configured", http.StatusServiceUnavailable)
 		return
 	}
@@ -125,19 +166,37 @@ func (t *RoutineTrigger) Handle(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
-	if !validHMAC(t.Secret, body, r.Header.Get(signatureHeader)) &&
-		!validBearer(t.Secret, r.Header.Get("Authorization")) {
+	var authed bool
+	if sentry {
+		authed = t.SentrySecret != "" &&
+			validHMAC(t.SentrySecret, body, r.Header.Get(sentryHeader))
+	} else {
+		authed = validHMAC(t.Secret, body, r.Header.Get(signatureHeader)) ||
+			validBearer(t.Secret, r.Header.Get("Authorization"))
+	}
+	if !authed {
 		t.Logger.WarnContext(r.Context(), "routine trigger: bad credentials")
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	var parsed triggerBody
-	if err = json.Unmarshal(body, &parsed); err != nil {
-		http.Error(w, "bad request", http.StatusBadRequest)
-		return
+	var alerts []services.Alert
+	if sentry {
+		var parsed sentryBody
+		if err = json.Unmarshal(body, &parsed); err != nil {
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
+		alerts = parsed.alerts()
+	} else {
+		var parsed triggerBody
+		if err = json.Unmarshal(body, &parsed); err != nil {
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
+		alerts = parsed.alerts()
 	}
 	counts := map[string]int{}
-	for _, alert := range parsed.alerts() {
+	for _, alert := range alerts {
 		result, triggerErr := t.Jobs.TriggerAlert(r.Context(), alert)
 		if errors.Is(triggerErr, services.ErrInvalid) {
 			http.Error(w, triggerErr.Error(), http.StatusBadRequest)

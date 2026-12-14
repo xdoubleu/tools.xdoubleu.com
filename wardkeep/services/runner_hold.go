@@ -10,8 +10,6 @@ import (
 )
 
 const (
-	// claimPoll is how often a held ClaimJob looks for a queued job.
-	claimPoll = time.Second
 	// maxRunnerJobs bounds what a runner may ask for.
 	maxRunnerJobs = 8
 )
@@ -23,12 +21,10 @@ func (s *JobService) HoldHeartbeat(
 	ctx context.Context,
 	runnerID uuid.UUID,
 	version string,
-	repos []string,
-	reported bool,
 	jobsOff string,
 	hold time.Duration,
 ) (int, error) {
-	if err := s.runners.Touch(ctx, runnerID, version, repos, reported); err != nil {
+	if err := s.runners.Touch(ctx, runnerID, version); err != nil {
 		return 0, err
 	}
 	// A failed note must not fail the heartbeat that keeps the runner online.
@@ -40,7 +36,7 @@ func (s *JobService) HoldHeartbeat(
 	case <-ctx.Done():
 		return 0, nil
 	}
-	if err := s.runners.Touch(ctx, runnerID, version, repos, reported); err != nil {
+	if err := s.runners.Touch(ctx, runnerID, version); err != nil {
 		return 0, err
 	}
 	// A failed count must not fail the heartbeat that keeps the runner online; the
@@ -49,9 +45,10 @@ func (s *JobService) HoldHeartbeat(
 	return queued, nil
 }
 
-// ClaimJob starts the oldest queued job for the runner, polling for up to hold so
-// the runner learns of a job within a second of it being queued. It returns nil
-// when the hold ends, or ctx is done, with nothing to claim.
+// ClaimJob starts the oldest queued job for the runner, waiting up to hold, and
+// looking again only when a write may have made work claimable and once at the
+// deadline. It returns
+// nil when the hold ends, or ctx is done, with nothing to claim.
 func (s *JobService) ClaimJob(
 	ctx context.Context,
 	runnerID uuid.UUID,
@@ -61,27 +58,30 @@ func (s *JobService) ClaimJob(
 	hold time.Duration,
 ) (*ClaimedJob, error) {
 	// A claiming runner is a live one, whether or not its heartbeat is running.
-	if err := s.runners.Touch(ctx, runnerID, "", nil, false); err != nil {
+	if err := s.runners.Touch(ctx, runnerID, ""); err != nil {
 		return nil, err
 	}
-	deadline := s.now().Add(hold)
+	timedOut := false
 	maxJobs = min(maxJobs, maxRunnerJobs)
 	// The sweep and pick-up bookkeeping runs once per hold, not on every poll.
 	if err := s.PrepareClaim(ctx, runnerID, maxJobs, harness, model); err != nil {
 		return nil, err
 	}
+	timer := time.NewTimer(hold)
+	defer timer.Stop()
 	for {
+		// Take the channel before looking, so a write in between still wakes us.
+		woken := s.wake.channel()
 		claimed, err := s.ClaimQueued(ctx, runnerID, maxJobs, harness, model)
-		if err != nil || claimed != nil {
+		if err != nil || claimed != nil || timedOut {
 			return claimed, err
 		}
-		// A negative wait fires at once, so the last look happens after the hold.
 		select {
-		case <-time.After(min(claimPoll, deadline.Sub(s.now()))):
+		case <-woken:
+		case <-timer.C:
+			// One last look at the deadline, in case a write went unannounced.
+			timedOut = true
 		case <-ctx.Done():
-			return nil, nil //nolint:nilnil // an empty hold is an answer, not an error
-		}
-		if s.now().After(deadline) {
 			return nil, nil //nolint:nilnil // an empty hold is an answer, not an error
 		}
 	}

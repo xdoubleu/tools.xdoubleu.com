@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/getsentry/sentry-go"
@@ -448,7 +449,11 @@ func (s *FeedService) Refresh(
 	return s.pollFeed(ctx, *feed)
 }
 
-// PollAll polls every feed; per-feed failures are recorded, never abort.
+// pollConcurrency bounds how many feeds PollAll fetches at once.
+const pollConcurrency = 5
+
+// PollAll polls up to pollConcurrency feeds at once; per-feed failures are
+// recorded, never abort.
 func (s *FeedService) PollAll(
 	ctx context.Context,
 	logger *slog.Logger,
@@ -459,23 +464,41 @@ func (s *FeedService) PollAll(
 		return err
 	}
 
-	var pacer arxivPacer
-	for i, feed := range feeds {
-		if ctx.Err() != nil {
+	var progressMu sync.Mutex
+	var (
+		pacer arxivPacer
+		wg    sync.WaitGroup
+		done  int
+		sem   = make(chan struct{}, pollConcurrency)
+	)
+	for _, feed := range feeds {
+		select {
+		case sem <- struct{}{}:
+		case <-ctx.Done():
+			wg.Wait()
 			return ctx.Err()
 		}
-		if err = pacer.wait(ctx, feed.URL); err != nil {
-			return err
-		}
-		if pollErr := s.pollFeedSpan(ctx, feed); pollErr != nil {
-			logger.WarnContext(ctx, "feed poll failed",
-				"feedID", feed.ID, "url", feed.URL, "error", pollErr)
-		}
-		if onProgress != nil {
-			onProgress(i+1, len(feeds))
-		}
+		wg.Add(1)
+		go func(feed models.Feed) {
+			defer wg.Done()
+			defer func() { <-sem }()
+			if pacer.wait(ctx, feed.URL) != nil {
+				return
+			}
+			if pollErr := s.pollFeedSpan(ctx, feed); pollErr != nil {
+				logger.WarnContext(ctx, "feed poll failed",
+					"feedID", feed.ID, "url", feed.URL, "error", pollErr)
+			}
+			progressMu.Lock()
+			defer progressMu.Unlock()
+			done++
+			if onProgress != nil {
+				onProgress(done, len(feeds))
+			}
+		}(feed)
 	}
-	return nil
+	wg.Wait()
+	return ctx.Err()
 }
 
 // pollFeedSpan polls one feed under its own span, so each feed's identical

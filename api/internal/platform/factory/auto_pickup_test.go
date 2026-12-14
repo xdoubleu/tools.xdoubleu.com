@@ -455,3 +455,17 @@ func TestTheBoardCountsTheLingeringPullRequestsHoldingPickup(t *testing.T) {
 	lingerIn(t, "h1", "h1")
 	assert.Zero(t, count(), "a pull request given up on holds nothing")
 }
+
+func TestALingeringPullRequestDoesNotHoldBackTheTasksThatRepairIt(t *testing.T) {
+	for _, label := range []string{"factory-sandbox", "routine-found"} {
+		env := browserJobEnv(t)
+		autoPickup(t, true)
+		task := env.newLabelledTask(t, "repairs "+label, label)
+		env.ready(t, task.Id)
+
+		lingerIn(t, "h1", "")
+		claimed := env.claim(t)
+		require.NotNil(t, claimed, label)
+		assert.Equal(t, task.Id, claimed.TaskId, label)
+	}
+}

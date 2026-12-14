@@ -45,13 +45,21 @@ func (s *JobService) syncLingering(
 			rows[o.repo.ID] = append(rows[o.repo.ID], lingeringRow(o, status))
 		}
 	}
+	if len(rows) == 0 {
+		return errors.Join(failures...)
+	}
+	// One write and one task read for every repo, however many there are.
+	if err := s.lingering.ReplaceMany(ctx, rows); err != nil {
+		return errors.Join(append(failures, err)...)
+	}
+	giveUps, err := s.openGiveUps(ctx)
+	if err != nil {
+		failures = append(failures, err)
+	}
 	for id, ps := range rows {
-		err := s.lingering.Replace(ctx, id, ps)
-		if err == nil {
-			err = s.fixLingering(ctx, listed[id], ps)
-		}
-		if err == nil {
-			err = s.closeSettledLingering(ctx, id, openURLs(open, id), ps)
+		err = s.fixLingering(ctx, listed[id], ps)
+		if err == nil && giveUps != nil {
+			err = s.closeSettledLingering(ctx, giveUps[id], openURLs(open, id), ps)
 		}
 		if err != nil {
 			failures = append(failures, err)
@@ -115,39 +123,55 @@ func (s *JobService) tryMerge(
 	return false, "", err
 }
 
-// closeSettledLingering moves each open give-up task of a repo to Done once its
-// pull request is merged, closed or no longer lingering. A task a job is working
-// on is left to it.
-func (s *JobService) closeSettledLingering(
+// openGiveUps is the give-up tasks no job is working on and that are not done,
+// with their bodies, by repo. Two queries cover every repo; Find leaves bodies
+// out, so the candidates are read again by key.
+func (s *JobService) openGiveUps(
 	ctx context.Context,
-	repoID uuid.UUID,
-	open map[string]bool,
-	ps []models.LingeringPullRequest,
-) error {
-	tasks, err := s.tasks.Find(ctx, models.TaskFilter{
-		Query: "(lingering:", Status: "", RepoID: &repoID,
+) (map[uuid.UUID][]*models.Task, error) {
+	found, err := s.tasks.Find(ctx, models.TaskFilter{
+		Query: "(lingering:", Status: "", RepoID: nil,
 		Label: routineFoundLabel, Signal: "",
 	})
 	if err != nil {
-		return err
+		return nil, err
 	}
-	var failures []error
+	var ids []uuid.UUID
+	for i := range found {
+		if found[i].Status != models.StatusDone &&
+			found[i].Status != models.StatusInProgress {
+			ids = append(ids, found[i].ID)
+		}
+	}
+	out := map[uuid.UUID][]*models.Task{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	tasks, err := s.tasks.ByKeys(ctx, ids, nil)
+	if err != nil {
+		return nil, err
+	}
 	for i := range tasks {
-		if tasks[i].Status == models.StatusDone ||
-			tasks[i].Status == models.StatusInProgress {
-			continue
-		}
-		// Find leaves bodies out; the key is at the end of one.
-		t, getErr := s.tasks.Get(ctx, tasks[i].ID)
-		if getErr != nil {
-			failures = append(failures, getErr)
-			continue
-		}
+		out[tasks[i].RepoID] = append(out[tasks[i].RepoID], &tasks[i])
+	}
+	return out, nil
+}
+
+// closeSettledLingering moves each of a repo's open give-up tasks to Done once
+// its pull request is merged, closed or no longer lingering.
+func (s *JobService) closeSettledLingering(
+	ctx context.Context,
+	tasks []*models.Task,
+	open map[string]bool,
+	ps []models.LingeringPullRequest,
+) error {
+	var failures []error
+	for _, t := range tasks {
 		url, ok := lingeringTaskURL(t.Body)
 		if !ok || !lingeringSettled(url, open, ps) {
 			continue
 		}
-		if err = s.finishTask(ctx, t.ID, systemAuthor,
+		if err := s.finishTask(ctx, t.ID, systemAuthor,
 			"The pull request "+url+" no longer lingers: it was merged, closed "+
 				"or fixed.", models.StatusDone); err != nil {
 			failures = append(failures, err)

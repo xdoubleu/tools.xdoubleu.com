@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"sync"
 
 	"github.com/getsentry/sentry-go"
 )
@@ -60,11 +61,50 @@ func (t spanTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	return res, err
 }
 
+// gatewayFailureThreshold is how many consecutive 502/503/504 responses from
+// one upstream are tolerated before they are reported: a single blip is an
+// outage the next poll tick absorbs.
+const gatewayFailureThreshold = 3
+
+//nolint:gochecknoglobals // per-upstream streaks are process-wide by design
+var gatewayStreaks sync.Map // upstream name -> *gatewayStreak
+
+type gatewayStreak struct {
+	mu sync.Mutex
+	n  int
+}
+
+// IsGatewayStatus reports whether status is a 502, 503 or 504.
+func IsGatewayStatus(status int) bool {
+	return status == http.StatusBadGateway ||
+		status == http.StatusServiceUnavailable ||
+		status == http.StatusGatewayTimeout
+}
+
+// quietGateway tracks consecutive gateway errors of upstream name and reports
+// whether this one is still below the reporting threshold. Any other outcome
+// resets the streak.
+func quietGateway(name string, status int, err error) bool {
+	v, _ := gatewayStreaks.LoadOrStore(name, &gatewayStreak{mu: sync.Mutex{}, n: 0})
+	st, _ := v.(*gatewayStreak)
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	if err != nil || !IsGatewayStatus(status) {
+		st.n = 0
+		return false
+	}
+	st.n++
+	return st.n < gatewayFailureThreshold
+}
+
 // reportFailure sends one Sentry event for a failed upstream call, grouped by
 // client name so each upstream is its own issue.
 func reportFailure(
 	ctx context.Context, name, method, host string, status int, err error,
 ) {
+	if quietGateway(name, status, err) {
+		return
+	}
 	var cause string
 	switch {
 	case err != nil && IsTransient(err):
