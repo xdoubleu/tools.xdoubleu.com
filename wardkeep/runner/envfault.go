@@ -52,7 +52,7 @@ var envSignatures = []struct { //nolint:gochecknoglobals // a constant table
 	{"the Mac ran out of open files", true, regexp.MustCompile(
 		`(?i)too many open files in system`)},
 	{"the Nix store refused a write", true, regexp.MustCompile(
-		`(?i)cannot copy: Permission denied \[/nix/store/`)},
+		`(?i)ermission denied \[/nix/store/`)},
 	{"the job VM is gone", true, regexp.MustCompile(
 		`(?i)container \S+ not found`)},
 	{nixUnreadable, false, regexp.MustCompile(
