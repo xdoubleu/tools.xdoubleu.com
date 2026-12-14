@@ -72,7 +72,7 @@
     "@vitejs/plugin-react": "6.3.1",
     "@vitest/coverage-v8": "5.1.2",
     "dependency-cruiser": "18.9.1",
-    "eslint": "10.16.0",
+    "eslint": "10.17.0",
     "fake-indexeddb": "6.2.9",
     "jsdom": "31.2.0",
     "knip": "6.55.0",
