@@ -10,13 +10,22 @@ infra_dir="$repo_root/infra"
 prom_image="prom/prometheus:v3.17.0"
 
 echo "==> promtool check config (infra/prometheus.yml)"
-# promtool fails if the `api` job's credentials_file is missing; mount a stub.
-docker run --rm \
-	--entrypoint promtool \
-	-v "$infra_dir/prometheus.yml:/prometheus.yml:ro" \
-	-v /dev/null:/etc/prometheus/ingest_secret:ro \
-	-v "$infra_dir/prometheus-rules/alerts.yml:/etc/prometheus/alerts.yml:ro" \
-	"$prom_image" check config /prometheus.yml
+# promtool fails if the `api` job's credentials_file is missing; stub it.
+if command -v promtool >/dev/null 2>&1; then
+	stub="$(mktemp -d)"
+	trap 'rm -rf "$stub"' EXIT
+	sed "s#/etc/prometheus/#$stub/#g" "$infra_dir/prometheus.yml" >"$stub/prometheus.yml"
+	: >"$stub/ingest_secret"
+	cp "$infra_dir/prometheus-rules/alerts.yml" "$stub/alerts.yml"
+	promtool check config "$stub/prometheus.yml"
+else
+	docker run --rm \
+		--entrypoint promtool \
+		-v "$infra_dir/prometheus.yml:/prometheus.yml:ro" \
+		-v /dev/null:/etc/prometheus/ingest_secret:ro \
+		-v "$infra_dir/prometheus-rules/alerts.yml:/etc/prometheus/alerts.yml:ro" \
+		"$prom_image" check config /prometheus.yml
+fi
 
 "$repo_root/scripts/lint_prometheus_rules.sh"
 

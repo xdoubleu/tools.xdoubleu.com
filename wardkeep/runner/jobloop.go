@@ -306,7 +306,7 @@ func (l *jobLoop) runRoutine(prompt string) result {
 	}
 	res := l.baseResult()
 	res.outcome = text
-	if b, ok := FindLine(text, "Blocked:"); ok && !strings.EqualFold(b, "none") &&
+	if b, ok := BlockedLine(text); ok &&
 		!leaks(b, l.secrets) {
 		res.blocked = b
 		return res
@@ -354,7 +354,7 @@ func (l *jobLoop) attempt(command []string, prompt string) step {
 		return *end
 	}
 	res := l.baseResult()
-	if b, ok := FindLine(text, "Blocked:"); ok && !strings.EqualFold(b, "none") &&
+	if b, ok := BlockedLine(text); ok &&
 		!leaks(b, l.secrets) {
 		res.blocked = b
 	}
@@ -528,7 +528,7 @@ func (l *jobLoop) agent(
 	text := readOutcome(outPath)
 	limited, resetsAt := l.tap.Limit()
 	res := l.baseResult()
-	if b, ok := FindLine(text, "Blocked:"); ok && !strings.EqualFold(b, "none") &&
+	if b, ok := BlockedLine(text); ok &&
 		!leaks(b, l.secrets) {
 		res.blocked = b
 	}

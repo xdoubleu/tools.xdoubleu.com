@@ -188,6 +188,16 @@ func FindLine(text, prefix string) (string, bool) {
 	return found, ok
 }
 
+// BlockedLine returns the outcome's Blocked: text, false when there is none or it
+// says "none" (any case, trailing punctuation allowed).
+func BlockedLine(text string) (string, bool) {
+	b, ok := FindLine(text, "Blocked:")
+	if !ok || strings.EqualFold(strings.TrimRight(b, " .!"), "none") {
+		return "", false
+	}
+	return b, true
+}
+
 var taskRefPattern = regexp.MustCompile(`\bT-\d{1,18}\b`)
 
 // WaitingOn returns the tasks named on the outcome's last Waiting-on: or
