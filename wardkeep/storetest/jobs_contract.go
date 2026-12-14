@@ -399,7 +399,7 @@ func jobsContract(t *testing.T, s Stores) {
 		require.NoError(t, err)
 		assert.GreaterOrEqual(t, counts.JobsWithoutPR, 1)
 		assert.GreaterOrEqual(t, counts.UnverifiedOutcome, 1)
-		assert.Contains(t, counts.NoPRTasks, "T-"+itoa(bare.Number))
+		assert.Contains(t, counts.NoPRJobs, "T-"+itoa(bare.Number)+" "+bareJob.ID.String())
 	})
 }
 

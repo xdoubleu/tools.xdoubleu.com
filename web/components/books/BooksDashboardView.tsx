@@ -33,7 +33,7 @@ export default function BooksDashboardView({
 
   return (
     <section className="flex flex-col gap-3 lg:h-full lg:min-h-0">
-      <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div>
+      {actions && <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div>}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <StatTile
@@ -47,7 +47,7 @@ export default function BooksDashboardView({
       </div>
 
       <div className="grid grid-cols-1 gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-2">
-        <div className="flex min-h-0 flex-col gap-3">
+        <div className="flex min-h-0 flex-col">
           <div className="flex min-h-0 flex-col lg:flex-1">
             <SectionHeading className="mb-2">Currently reading</SectionHeading>
             {reading.length === 0 && (
