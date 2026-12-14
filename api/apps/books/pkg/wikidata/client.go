@@ -52,6 +52,8 @@ func New(logger *slog.Logger) Client {
 		Timeout:     apiTimeout,
 		MaxAttempts: maxAttempts,
 		Limiter:     rate.NewLimiter(rate.Every(requestInterval), 1),
+		// The job returns one joined error per run, which is reported once.
+		NoReport: true,
 	})}
 }
 
@@ -71,15 +73,19 @@ func (c client) SeriesByISBN13(
 	if len(isbns) == 0 {
 		return nil, nil //nolint:nilnil // nothing to look up
 	}
-	values := make([]string, 0, len(isbns))
+	byHyphenated := map[string]string{}
+	var values []string
 	for _, isbn := range isbns {
-		values = append(values, strconv.Quote(isbn))
+		for _, h := range hyphenations(isbn) {
+			byHyphenated[h] = isbn
+			values = append(values, strconv.Quote(h))
+		}
 	}
-	// P212 is stored hyphenated, so compare with the hyphens stripped.
-	query := `SELECT ?isbn ?seriesLabel ?ordinal ?class WHERE {
+	// P212 is stored hyphenated; matching its literal lets the query service
+	// use the index instead of scanning every ISBN-13 statement.
+	query := `SELECT ?raw ?seriesLabel ?ordinal ?class WHERE {
+  VALUES ?raw { ` + strings.Join(values, " ") + ` }
   ?ed wdt:P212 ?raw .
-  BIND(REPLACE(STR(?raw), "-", "") AS ?isbn)
-  VALUES ?isbn { ` + strings.Join(values, " ") + ` }
   ?ed wdt:P629 ?work .
   { ?work p:P179 ?st } UNION { ?ed p:P179 ?st }` + seriesFragment + `
 }`
@@ -88,8 +94,10 @@ func (c client) SeriesByISBN13(
 		return nil, err
 	}
 	out := map[string]Series{}
-	for _, row := range pickSeries(rows, "isbn") {
-		out[row.key] = row.series
+	for _, row := range pickSeries(rows, "raw") {
+		if isbn, ok := byHyphenated[row.key]; ok {
+			out[isbn] = row.series
+		}
 	}
 	return out, nil
 }
@@ -188,4 +196,26 @@ func pickSeries(rows []map[string]bindingValue, keyVar string) []keyedSeries {
 func isLiteraryClass(uri string) bool {
 	id := uri[strings.LastIndex(uri, "/")+1:]
 	return id == classNovelSeries || id == classSeriesOfCreativeWorks
+}
+
+// hyphenations returns the plausible hyphenated forms of a 13-digit ISBN:
+// every split of the 9 digits after the prefix into registration group,
+// registrant and publication of 1-5, 1-7 and at least 1 digits. Without the
+// registration-group range tables the right one is unknown, and a few extra
+// literals cost the index lookup nothing.
+func hyphenations(isbn string) []string {
+	const prefixLen, bodyLen, maxGroup, maxRegistrant = 3, 9, 5, 7
+	if len(isbn) != prefixLen+bodyLen+1 {
+		return nil
+	}
+	var out []string
+	for g := 1; g <= maxGroup; g++ {
+		for r := 1; r <= maxRegistrant && g+r < bodyLen; r++ {
+			a := prefixLen + g
+			b := a + r
+			out = append(out, isbn[:prefixLen]+"-"+isbn[prefixLen:a]+"-"+
+				isbn[a:b]+"-"+isbn[b:prefixLen+bodyLen]+"-"+isbn[prefixLen+bodyLen:])
+		}
+	}
+	return out
 }

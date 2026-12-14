@@ -104,6 +104,16 @@ func (s *lingeringTasks) Find(
 	return out, s.findErr
 }
 
+func (s *lingeringTasks) ByKeys(
+	_ context.Context, ids []uuid.UUID, _ []int64,
+) ([]models.Task, error) {
+	var out []models.Task
+	for _, id := range ids {
+		out = append(out, *s.tasks[id])
+	}
+	return out, s.getErr
+}
+
 func (s *lingeringTasks) Get(_ context.Context, id uuid.UUID) (*models.Task, error) {
 	return s.tasks[id], s.getErr
 }
@@ -144,15 +154,49 @@ func TestCloseSettledLingeringClosesOnlyTasksWhosePullRequestSettled(t *testing.
 		Lingering: true, Reason: models.LingerCIFailed, Author: "",
 	}}
 
+	giveUps, err := svc.openGiveUps(t.Context())
+	require.NoError(t, err)
 	require.NoError(t, svc.closeSettledLingering(
-		t.Context(), uuid.Nil, map[string]bool{live: true}, ps))
+		t.Context(), giveUps[uuid.Nil], map[string]bool{live: true}, ps))
 	assert.Equal(t,
 		map[uuid.UUID]models.Status{settled.ID: models.StatusDone}, store.moved)
 
 	store.getErr = errors.New("gone")
-	require.Error(t, svc.closeSettledLingering(t.Context(), uuid.Nil, nil, nil))
+	_, err = svc.openGiveUps(t.Context())
+	require.Error(t, err)
 	store.findErr = errors.New("down")
-	require.Error(t, svc.closeSettledLingering(t.Context(), uuid.Nil, nil, nil))
+	_, err = svc.openGiveUps(t.Context())
+	require.Error(t, err)
+}
+
+func TestAGreenCiPassHeldBackByAnotherFailingCheckLingersAndIsFixed(t *testing.T) {
+	status := PullRequestStatus{
+		State: StateOpen, CI: "failing", Review: "", Mergeable: mergeBlocked,
+		MergeSHA: "", HeadSHA: "abc", Armed: true, RequiredCI: "passing",
+	}
+	var repo models.Repo
+	row := lingeringRow(openPull{
+		repo: repo,
+		pull: OpenPullRequest{
+			URL: "u", Title: "", Body: "", Number: 9, Branch: "b", Author: "a",
+			SameRepo: true, Labels: nil,
+		},
+		refs: nil,
+	}, status)
+	assert.True(t, row.Lingering)
+	assert.Equal(t, models.LingerCIFailed, row.Reason)
+
+	fix := lingeringFix(linkedReview{
+		task: nil, url: "u", repo: repo, branch: "b", status: status,
+	})
+	assert.Equal(t, ciSignature("abc"), fix.sig)
+	assert.Contains(t, fix.prompt, "cannot merge")
+	assert.Contains(t, fix.what, "failing check")
+
+	status.Armed = false
+	assert.Empty(t, lingeringFix(linkedReview{
+		task: nil, url: "u", repo: repo, branch: "b", status: status,
+	}).sig, "an unarmed pull request waits on its author")
 }
 
 func TestAGreenCiPassHeldBackByAnotherFailingCheckLingersAndIsFixed(t *testing.T) {

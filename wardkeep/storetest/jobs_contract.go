@@ -399,7 +399,7 @@ func jobsContract(t *testing.T, s Stores) {
 		require.NoError(t, err)
 		assert.GreaterOrEqual(t, counts.JobsWithoutPR, 1)
 		assert.GreaterOrEqual(t, counts.UnverifiedOutcome, 1)
-		assert.Contains(t, counts.NoPRTasks, "T-"+itoa(bare.Number))
+		assert.Contains(t, counts.NoPRJobs, "T-"+itoa(bare.Number)+" "+bareJob.ID.String())
 	})
 }
 
@@ -615,6 +615,10 @@ func pullRequestsContract(t *testing.T, s Stores) {
 			require.NoError(t, err)
 			return n
 		}
+		replace := func(ps []models.LingeringPullRequest) error {
+			return s.Lingering.ReplaceMany(ctx,
+				map[uuid.UUID][]models.LingeringPullRequest{repo.ID: ps})
+		}
 		before := count()
 		stuck := models.LingeringPullRequest{
 			URL: prefix + "10", RepoID: repo.ID, Number: 10, Branch: "agent/10",
@@ -625,7 +629,7 @@ func pullRequestsContract(t *testing.T, s Stores) {
 			HeadSHA: "h2",
 		}
 		both := []models.LingeringPullRequest{stuck, fine}
-		require.NoError(t, s.Lingering.Replace(ctx, repo.ID, both))
+		require.NoError(t, replace(both))
 		assert.Equal(t, before+1, count())
 
 		tried, err := s.Lingering.Tried(ctx, repo.ID)
@@ -641,13 +645,13 @@ func pullRequestsContract(t *testing.T, s Stores) {
 
 		stuck.HeadSHA = "h3"
 		onlyStuck := []models.LingeringPullRequest{stuck}
-		require.NoError(t, s.Lingering.Replace(ctx, repo.ID, onlyStuck))
+		require.NoError(t, replace(onlyStuck))
 		assert.Equal(t, before+1, count(), "a new head gates again")
 		tried, err = s.Lingering.Tried(ctx, repo.ID)
 		require.NoError(t, err)
 		assert.Equal(t, "h1", tried[stuck.URL], "the tried head is kept")
 
-		require.NoError(t, s.Lingering.Replace(ctx, repo.ID, nil))
+		require.NoError(t, replace(nil))
 		assert.Equal(t, before, count())
 	})
 }

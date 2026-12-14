@@ -41,7 +41,7 @@ working tool would have saved, often requiring direct database access.
   `TargetMissing` fires on `absent(up{job=...})`. **Answering the query you
   thought to ask is not coverage**; check that a new metric arrived.
 - **#1564** — Grafana-managed alerts never appear in `ALERTS{}`.
-  `get_grafana_alerts` reads the ruler API over the public URL.
+  `get_alerts` reads Prometheus's rules API, the state the factory's alerts come from.
 - **#1616** — the lint checks secret names, not values; a malformed
   `OAUTH_OIDC_PRIVATE_KEY` crashed api at boot. `deploy-kamal` now runs
   `openssl rsa -check` on it before deploying (#2412).

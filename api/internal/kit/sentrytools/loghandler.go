@@ -98,6 +98,12 @@ func (l *LogHandler) sendErrorToSentry(ctx context.Context, record slog.Record) 
 			return
 		}
 
+		// Transient upstream 5xx are retried by the next poll; sustained
+		// outages are reported by httpclient after consecutive failures.
+		if IsTransientUpstream(captureErr) {
+			return
+		}
+
 		scope.SetLevel(sentry.LevelError)
 		hub.CaptureException(captureErr)
 	})

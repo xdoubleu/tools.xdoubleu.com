@@ -119,6 +119,7 @@ func TestADeliberateNoPROutcomeIsNotCounted(t *testing.T) {
 	for _, outcome := range []string{
 		"Checked main.\nAlready-fixed: passes",
 		"Sandbox-fix: agent/sandbox-x",
+		"Nothing committed.\nBlocked: no network",
 	} {
 		task := env.newTask(t, "deliberate "+outcome)
 		env.run(t, task.Id)

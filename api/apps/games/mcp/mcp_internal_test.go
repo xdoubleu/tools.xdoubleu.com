@@ -2,12 +2,18 @@ package mcp
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"connectrpc.com/connect/v2"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/services"
+	gamesv1 "tools.xdoubleu.com/gen/games/v1"
+	"tools.xdoubleu.com/internal/config"
 	"tools.xdoubleu.com/internal/kit/constants"
 	sharedmodels "tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/mcptools"
@@ -30,6 +36,10 @@ func TestToolsRequireUser(t *testing.T) {
 		},
 		"integrations": func() error {
 			_, err := tl.mcpGetIntegrations(ctx, mcptools.NoArgs{})
+			return err
+		},
+		"wikidata": func() error {
+			_, err := tl.mcpGetWikidataGaps(ctx, mcptools.NoArgs{})
 			return err
 		},
 		"wishlist": func() error {
@@ -56,4 +66,47 @@ func TestGetSteamDistributionRejectsInvalidMode(t *testing.T) {
 	_, err := tools{}.mcpGetSteamDistribution(ctx, bucketArgs{Bucket: 1, Mode: "bogus"})
 	require.Error(t, err)
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+}
+
+type fakeWikidataStore struct {
+	gaps []models.WikidataGap
+	err  error
+}
+
+func (f fakeWikidataStore) Gaps(context.Context, string) ([]models.WikidataGap, error) {
+	return f.gaps, f.err
+}
+
+//nolint:exhaustruct // only the Wikidata store matters
+func TestGetWikidataGaps(t *testing.T) {
+	ctx := context.WithValue(
+		t.Context(), constants.UserContextKey, sharedmodels.User{ID: "u"},
+	)
+	store := fakeWikidataStore{
+		gaps: []models.WikidataGap{{GameID: 7, Name: "G", Gap: "no_item"}},
+	}
+	svc := services.New(
+		ctx, nil, config.Config{}, nil, services.Stores{Wikidata: store}, nil, nil,
+	)
+
+	msg, err := tools{s: svc}.mcpGetWikidataGaps(ctx, mcptools.NoArgs{})
+	require.NoError(t, err)
+	resp, ok := msg.(*gamesv1.GetWikidataGapsResponse)
+	require.True(t, ok)
+	require.Len(t, resp.Gaps, 1)
+	assert.EqualValues(t, 7, resp.Gaps[0].GameId)
+	assert.Equal(t, "no_item", resp.Gaps[0].Gap)
+
+	store.err = errors.New("boom")
+	svc = services.New(
+		ctx, nil, config.Config{}, nil, services.Stores{Wikidata: store}, nil, nil,
+	)
+	_, err = tools{s: svc}.mcpGetWikidataGaps(ctx, mcptools.NoArgs{})
+	require.Error(t, err)
+}
+
+//nolint:exhaustruct // only name and version matter
+func TestRegister(t *testing.T) {
+	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
+	assert.NotPanics(t, func() { Register(srv, nil) })
 }

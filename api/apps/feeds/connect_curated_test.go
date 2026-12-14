@@ -138,3 +138,40 @@ func TestUpdateItem_ReadRecordsReadSignal(t *testing.T) {
 		itemID).Scan(&n))
 	assert.Equal(t, 1, n)
 }
+
+func TestListCuratedFeed_PagesThroughEveryUnreadItem(t *testing.T) {
+	client := newFeedsClient(t)
+	feedID := seedExpiryFeed(t, 7)
+	want := map[string]bool{}
+	for i := range 5 {
+		want[seedAgedItem(t, feedID, "page-"+string(rune('a'+i)), day, "")] = true
+	}
+
+	first, err := client.ListCuratedFeed(context.Background(),
+		&feedsv1.ListCuratedFeedRequest{Limit: 2})
+	require.NoError(t, err)
+	assert.Len(t, first.Items, 2)
+	assert.True(t, first.HasMore)
+
+	got := map[string]bool{}
+	for offset := int32(0); ; offset += 2 {
+		resp, pageErr := client.ListCuratedFeed(context.Background(),
+			&feedsv1.ListCuratedFeedRequest{Limit: 2, Offset: offset})
+		require.NoError(t, pageErr)
+		for _, it := range resp.Items {
+			got[it.Item.Id] = true
+		}
+		if !resp.HasMore {
+			break
+		}
+	}
+	for id := range want {
+		assert.True(t, got[id], id)
+	}
+
+	past, err := client.ListCuratedFeed(context.Background(),
+		&feedsv1.ListCuratedFeedRequest{Limit: 2, Offset: 100000})
+	require.NoError(t, err)
+	assert.Empty(t, past.Items)
+	assert.False(t, past.HasMore)
+}

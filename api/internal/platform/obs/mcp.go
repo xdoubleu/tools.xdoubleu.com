@@ -38,8 +38,8 @@ type logsArgs struct {
 }
 
 // RegisterMCPTools registers the admin observability tools on srv. Most wrap
-// shared ObservabilityService methods; prom_query and get_grafana_alerts proxy
-// Prometheus/Grafana directly.
+// shared ObservabilityService methods; prom_query and get_alerts proxy
+// Prometheus directly.
 func RegisterMCPTools(srv *mcp.Server, deps *Deps) {
 	h := &obsConnectHandler{deps: deps}
 
@@ -111,7 +111,7 @@ func registerAlertMCPTools(srv *mcp.Server, h *obsConnectHandler) {
 			return h.notificationSettings(ctx)
 		})
 	registerPromQueryMCPTool(srv, h.deps)
-	registerGrafanaAlertsMCPTool(srv, h.deps)
+	registerAlertsMCPTool(srv, h.deps)
 	addObsToolWithDefaults(srv, "get_project_issues_by_status",
 		"Open issues on the configured repository owner's GitHub Projects "+
 			"(v2) board whose Status column matches the given name (e.g. "+

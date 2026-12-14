@@ -1,6 +1,6 @@
 # ADR-0079: One board SPA serves the hosted app and the local Wardkeep
 
-- Status: Accepted
+- Status: Reverted: standalone Wardkeep is paused (T-345) and its local-only code removed (T-1228)
 - Issues: T-345, T-1079
 - Affects: `web/board/`, `web/vite.board.config.ts`, `wardkeep/ui/`, `web/components/factory/FactoryClient.tsx`
 

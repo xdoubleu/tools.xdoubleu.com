@@ -13,39 +13,52 @@ type LingeringPullRequestsRepository struct {
 	db postgres.DB
 }
 
-// Replace records the armed pull requests of a repo as read, and forgets the
-// repo's rows for any other: those merged, closed or disarmed since. The head a
-// fix job failed at is kept for a row that stays.
-func (r *LingeringPullRequestsRepository) Replace(
+// ReplaceMany records the armed pull requests of each repo as read, and forgets
+// a repo's rows for any other: those merged, closed or disarmed since. The head a
+// fix job failed at is kept for a row that stays. It is one statement however
+// many repos there are.
+func (r *LingeringPullRequestsRepository) ReplaceMany(
 	ctx context.Context,
-	repoID uuid.UUID,
-	ps []models.LingeringPullRequest,
+	byRepo map[uuid.UUID][]models.LingeringPullRequest,
 ) error {
-	urls := make([]string, len(ps))
-	numbers := make([]int, len(ps))
-	branches := make([]string, len(ps))
-	heads := make([]string, len(ps))
-	lingering := make([]bool, len(ps))
-	reasons := make([]string, len(ps))
-	for i, p := range ps {
-		urls[i], numbers[i], branches[i], heads[i] = p.URL, p.Number, p.Branch, p.HeadSHA
-		lingering[i], reasons[i] = p.Lingering, p.Reason
+	if len(byRepo) == 0 {
+		return nil
+	}
+	repoIDs := make([]uuid.UUID, 0, len(byRepo))
+	var urls, branches, heads, reasons []string
+	var rowRepos []uuid.UUID
+	var numbers []int
+	var lingering []bool
+	for repoID, ps := range byRepo {
+		repoIDs = append(repoIDs, repoID)
+		for _, p := range ps {
+			rowRepos = append(rowRepos, repoID)
+			urls = append(urls, p.URL)
+			numbers = append(numbers, p.Number)
+			branches = append(branches, p.Branch)
+			heads = append(heads, p.HeadSHA)
+			lingering = append(lingering, p.Lingering)
+			reasons = append(reasons, p.Reason)
+		}
 	}
 	_, err := r.db.Exec(ctx, `
 		WITH gone AS (
-			DELETE FROM factory.lingering_pull_requests
-			WHERE repo_id = $1 AND url <> ALL($2::text[])
+			DELETE FROM factory.lingering_pull_requests l
+			WHERE l.repo_id = ANY($1::uuid[]) AND NOT EXISTS (
+				SELECT 1 FROM unnest($2::uuid[], $3::text[]) AS k(repo_id, url)
+				WHERE k.repo_id = l.repo_id AND k.url = l.url)
 		)
 		INSERT INTO factory.lingering_pull_requests
 			(url, repo_id, number, branch, head_sha, lingering, reason)
-		SELECT u.url, $1, u.number, u.branch, u.head_sha, u.lingering, u.reason
-		FROM unnest($2::text[], $3::int[], $4::text[], $5::text[], $6::bool[],
-			$7::text[]) AS u(url, number, branch, head_sha, lingering, reason)
+		SELECT u.url, u.repo_id, u.number, u.branch, u.head_sha, u.lingering, u.reason
+		FROM unnest($2::uuid[], $3::text[], $4::int[], $5::text[], $6::text[],
+			$7::bool[], $8::text[])
+			AS u(repo_id, url, number, branch, head_sha, lingering, reason)
 		ON CONFLICT (url) DO UPDATE
 		SET number = EXCLUDED.number, branch = EXCLUDED.branch,
 			head_sha = EXCLUDED.head_sha, lingering = EXCLUDED.lingering,
 			reason = EXCLUDED.reason, checked_at = now()`,
-		repoID, urls, numbers, branches, heads, lingering, reasons)
+		repoIDs, rowRepos, urls, numbers, branches, heads, lingering, reasons)
 	return postgres.PgxErrorToHTTPError(err)
 }
 
