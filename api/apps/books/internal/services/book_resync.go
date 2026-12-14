@@ -139,9 +139,20 @@ func (s *BookService) BuildResyncProposals(
 	onProgress func(processed, total int),
 	force bool,
 ) (int, error) {
+	report, err := s.ScanResync(ctx, logger, onProgress, force)
+	return report.Proposals, err
+}
+
+// ScanResync is BuildResyncProposals plus a report of what the scan did.
+func (s *BookService) ScanResync(
+	ctx context.Context,
+	logger *slog.Logger,
+	onProgress func(processed, total int),
+	force bool,
+) (ResyncReport, error) {
 	books, err := s.resyncSource.ListCatalogBooks(ctx)
 	if err != nil {
-		return 0, err
+		return newResyncReport(), err
 	}
 
 	total := len(books)
@@ -153,7 +164,11 @@ func (s *BookService) BuildResyncProposals(
 	const concurrency = 5
 
 	//nolint:exhaustruct // errs/mu zero values fine
-	acc := &resyncAccumulator{entries: make(map[uuid.UUID][]byte)}
+	acc := &resyncAccumulator{
+		entries: make(map[uuid.UUID][]byte),
+		report:  newResyncReport(),
+	}
+	acc.report.Books = total
 	var processed atomic.Int64
 
 	eg, egCtx := errgroup.WithContext(ctx)
@@ -179,15 +194,17 @@ func (s *BookService) BuildResyncProposals(
 
 	// Cancelled mid-run: keep the old proposals table, since a partial scan would
 	// erase proposals for books this run never reached.
+	acc.report.Proposals = len(acc.entries)
 	if ctx.Err() != nil {
-		return len(acc.entries), nil //nolint:nilerr // cancellation is not a failure
+		return acc.report, nil //nolint:nilerr // cancellation is not a failure
 	}
 
 	if err = s.resyncSource.ReplaceResyncProposals(ctx, acc.entries); err != nil {
-		return 0, err
+		acc.report.Proposals = 0
+		return acc.report, err
 	}
 
-	return len(acc.entries), errors.Join(acc.errs...)
+	return acc.report, errors.Join(acc.errs...)
 }
 
 // resyncAccumulator collects per-book results from concurrent scans.
@@ -195,6 +212,7 @@ type resyncAccumulator struct {
 	mu      sync.Mutex
 	entries map[uuid.UUID][]byte
 	errs    []error
+	report  ResyncReport
 }
 
 func (a *resyncAccumulator) addEntry(bookID uuid.UUID, raw []byte) {
@@ -217,9 +235,11 @@ func (s *BookService) scanBookForResync(
 	acc *resyncAccumulator,
 ) {
 	proposals, unresolved := s.fetchSourceProposals(ctx, logger, book, opts)
+	acc.countSources(s.sourceOutcomes(book, proposals, unresolved, opts))
 	if raw, ok := encodeIfFlagged(book, proposals); ok {
 		if raw != nil {
 			acc.addEntry(book.ID, raw)
+			acc.addFlagged(book, proposals)
 		} else {
 			acc.addError(fmt.Errorf("book %s: encode proposals", book.ID))
 		}
@@ -228,15 +248,19 @@ func (s *BookService) scanBookForResync(
 	if statusErr != nil {
 		acc.addError(fmt.Errorf("book %s: record scan status: %w", book.ID, statusErr))
 	}
-	if seriesErr := s.syncSeries(ctx, book, proposals); seriesErr != nil {
+	filled, seriesErr := s.syncSeries(ctx, book, proposals)
+	if seriesErr != nil {
 		acc.addError(fmt.Errorf("book %s: fill series: %w", book.ID, seriesErr))
+	}
+	if filled {
+		acc.addSeriesFilled()
 	}
 	s.ensureCoverCached(ctx, book)
 }
 
-// syncSeries cleans a Goodreads-style "(Series, #N)" title suffix into the
-// book's series and settles the series from the proposals, directly rather
-// than as a proposal. An empty series is filled; one that is among Hardcover's
+// syncSeries reports whether it set the series. It cleans a Goodreads-style
+// "(Series, #N)" title suffix into the book's series and settles the series
+// from the proposals, directly rather than as a proposal. An empty series is filled; one that is among Hardcover's
 // own candidates for the book is replaced by the better pick (a hand-typed
 // series Hardcover doesn't list stays). Only an exact ISBN match counts; a
 // fuzzy search match waits for admin review. The forced resync is the backfill
@@ -245,11 +269,11 @@ func (s *BookService) syncSeries(
 	ctx context.Context,
 	book models.Book,
 	proposals []SourceProposal,
-) error {
+) (bool, error) {
 	title, hint := splitSeriesTitle(book.Title)
 	if hint != nil {
 		if err := s.resyncSource.SetBookTitle(ctx, book.ID, title); err != nil {
-			return err
+			return false, err
 		}
 	}
 
@@ -265,9 +289,12 @@ func (s *BookService) syncSeries(
 	}
 	target := chooseSeries(match, hint)
 	if target == nil || !replaceableSeries(book.Series, match, target) {
-		return nil
+		return false, nil
 	}
-	return s.resyncSource.SetBookSeries(ctx, book.ID, target)
+	if err := s.resyncSource.SetBookSeries(ctx, book.ID, target); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 // replaceableSeries reports whether target should overwrite the book's series.

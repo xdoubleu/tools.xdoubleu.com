@@ -172,6 +172,12 @@ func NewInner(
 	return a
 }
 
+// SetReportMailer mails the weekly and manual resync report to the admin;
+// webURL links the mail to the review wizard.
+func (a *Books) SetReportMailer(mail jobs.ReportMailer, webURL string) {
+	a.resyncBooksJob.SetReporter(mail, webURL)
+}
+
 // resyncControl adapts the resync job and the queue to services.ResyncJob.
 type resyncControl struct {
 	job   *jobs.ResyncMetadataJob
