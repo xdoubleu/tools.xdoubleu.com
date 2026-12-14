@@ -100,3 +100,14 @@ func TestEveryRoutineThisMacRunsHasAPrompt(t *testing.T) {
 		assert.Contains(t, p, "# Routine: "+name)
 	}
 }
+
+func TestBlockedLineIgnoresNone(t *testing.T) {
+	nones := []string{"Blocked: none", "Blocked: None.", "x\nBlocked: none. "}
+	for _, none := range nones {
+		_, ok := runner.BlockedLine(none)
+		assert.False(t, ok, none)
+	}
+	got, ok := runner.BlockedLine("Blocked: no go mod cache")
+	assert.True(t, ok)
+	assert.Equal(t, "no go mod cache", got)
+}
