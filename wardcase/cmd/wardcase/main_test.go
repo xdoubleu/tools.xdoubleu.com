@@ -350,3 +350,21 @@ func TestSecretSetTakesAProviderFromTheDeviceConfig(t *testing.T) {
 	got, _ := h.secrets.Get("together")
 	assert.Equal(t, "k", got)
 }
+
+func TestConfigRenderNeedsATargetAndWritesTheProjectConfig(t *testing.T) {
+	home := t.TempDir()
+	var out, errOut bytes.Buffer
+	h := host{exec: nil, secrets: nil}
+	bare := []string{"config", "render"}
+	assert.Equal(t, 2, run(context.Background(), h, bare, nil, &out, &errOut))
+	assert.Contains(t, errOut.String(), "usage: wardcase config render")
+
+	t.Setenv("HOME", home)
+	dir := t.TempDir()
+	t.Chdir(dir)
+	out.Reset()
+	code := run(context.Background(), h,
+		[]string{"config", "render", "--target", "opencode"}, nil, &out, &errOut)
+	assert.Equal(t, 0, code)
+	assert.Contains(t, out.String(), "Nothing to change")
+}
