@@ -14,6 +14,11 @@ import (
 // before it restarts the runner anyway.
 const DrainTimeout = 30 * time.Minute
 
+// DrainClaimHold is how long a pending update holds new claims. Past it the
+// runner claims again, so one long job cannot idle the other slots; the update
+// installs whenever the runner next goes idle.
+const DrainClaimHold = 10 * time.Minute
+
 // Awake keeps the Mac from sleeping until the returned stop is called.
 type Awake interface {
 	Start() (stop func(), err error)

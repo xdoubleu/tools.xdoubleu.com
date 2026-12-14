@@ -92,6 +92,7 @@ run() { # run <gate> <dir> <cmd...>; records "gate result seconds" in $rd/result
 	[ "$result" = pass ] && [ -n "$key" ] && mkdir -p "$cache" && : >"$key"
 	echo "$gate $result $((SECONDS - t0))" >>"$rd/results"
 	echo "== $gate: $dir: $result in $((SECONDS - t0))s" >&3
+	[ "$result" = pass ]
 }
 
 # Groups touch different modules, so they run in parallel; each group's output is
@@ -105,7 +106,8 @@ group() { # group <fn>: run it in the background
 # golangci-lint refuses concurrent runs, so Go lints take a shared lock.
 golint() { flock "$rd/golangci.lock" "$@"; }
 gate_go() { # gate_go <module>
-	run lint "$1" golint make lint
+	# A failed lint skips the slow tests: fix it and rerun, not wait ~10 min for it.
+	run lint "$1" golint make lint || return 0
 	if [ "$1" = api ]; then
 		# Without Postgres the DB-backed tests cannot run and changed-line coverage
 		# would be overstated: report the test gate as not run, never pass.
@@ -132,13 +134,13 @@ gate_selfupdate() { gate_go selfupdate; }
 # factory-runner imports wardcase and selfupdate (replace directives): lint, build
 # and test it when only a dependency changed.
 gate_runner_dep() {
-	run lint factory-runner golint make lint
+	run lint factory-runner golint make lint || return 0
 	run build factory-runner go build ./...
 	run build factory-runner make check/darwin
 	run test factory-runner make test
 }
 gate_web() {
-	run lint web npm run lint
+	run lint web npm run lint || return 0
 	run test web npm run test:cov:diff
 	run build web npm run build
 }
