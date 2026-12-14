@@ -319,3 +319,54 @@ func copyTree(src, dst string) error {
 		return writeFrom(target, f, tarFilePerm)
 	})
 }
+
+// maxMount bounds a read-only directory (a skills marketplace) copied into the
+// sandbox, which has no host mounts.
+const maxMount = 64 << 20
+
+// tarMount archives a read-only host directory with its file modes, without .git.
+func tarMount(dir string) ([]byte, error) {
+	var buf bytes.Buffer
+	tw := tar.NewWriter(&buf)
+	//nolint:gosec // a directory the runner fetched itself
+	err := filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() && d.Name() == ".git" {
+			return filepath.SkipDir
+		}
+		if !d.Type().IsRegular() {
+			return nil
+		}
+		info, infoErr := d.Info()
+		if infoErr != nil {
+			return infoErr
+		}
+		data, readErr := os.ReadFile(p)
+		if readErr != nil {
+			return readErr
+		}
+		rel, _ := filepath.Rel(dir, p)
+		hdr := &tar.Header{ //nolint:exhaustruct // a plain file
+			Typeflag: tar.TypeReg, Name: filepath.ToSlash(rel),
+			Mode: int64(info.Mode().Perm()), Size: int64(len(data)),
+		}
+		if writeErr := tw.WriteHeader(hdr); writeErr != nil {
+			return writeErr
+		}
+		_, writeErr := tw.Write(data)
+		return writeErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	if err = tw.Close(); err != nil {
+		return nil, err
+	}
+	if buf.Len() > maxMount {
+		return nil, fmt.Errorf("%s is %d bytes: more than the %d the sandbox takes",
+			dir, buf.Len(), maxMount)
+	}
+	return buf.Bytes(), nil
+}
