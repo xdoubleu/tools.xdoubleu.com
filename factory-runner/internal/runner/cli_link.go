@@ -23,16 +23,21 @@ var CLIDirs = func(homeDir string) []string {
 // binary the menu bar runs, so both write one config. An existing link is
 // repointed; a regular file of that name is left alone.
 func LinkCLI(homeDir, binary string) (string, error) {
+	return LinkCommand(homeDir, "factory-runner", binary)
+}
+
+// LinkCommand links name onto PATH the way LinkCLI does, for any bundled binary.
+func LinkCommand(homeDir, name, binary string) (string, error) {
 	var errs []error
 	for _, dir := range CLIDirs(homeDir) {
-		link := filepath.Join(dir, "factory-runner")
+		link := filepath.Join(dir, name)
 		if err := linkInto(dir, link, binary); err != nil {
 			errs = append(errs, err)
 			continue
 		}
 		return link, nil
 	}
-	return "", fmt.Errorf("link the factory-runner command: %w", errors.Join(errs...))
+	return "", fmt.Errorf("link the %s command: %w", name, errors.Join(errs...))
 }
 
 func linkInto(dir, link, binary string) error {
