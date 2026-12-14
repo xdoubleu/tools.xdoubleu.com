@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"connectrpc.com/connect/v2"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -102,4 +103,10 @@ func TestGetWikidataGaps(t *testing.T) {
 	)
 	_, err = tools{s: svc}.mcpGetWikidataGaps(ctx, mcptools.NoArgs{})
 	require.Error(t, err)
+}
+
+//nolint:exhaustruct // only name and version matter
+func TestRegister(t *testing.T) {
+	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
+	assert.NotPanics(t, func() { Register(srv, nil) })
 }
