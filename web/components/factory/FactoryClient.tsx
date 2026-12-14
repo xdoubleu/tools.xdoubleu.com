@@ -42,7 +42,6 @@ import LocalGitHubApp from '@/components/factory/LocalGitHubApp'
 import TaskCard from '@/components/factory/TaskCard'
 import TaskDetail from '@/components/factory/TaskDetail'
 import TaskDialog from '@/components/factory/TaskDialog'
-import WaitDialog from '@/components/factory/WaitDialog'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -83,8 +82,6 @@ export default function FactoryClient({ showSections = true }: { showSections?: 
   const [waitFilter, setWaitFilter] = useState<WaitKind>(
     WAIT_KINDS.find((k) => k.slug === searchParams.get(WAIT_PARAM))?.kind ?? WaitKind.UNSPECIFIED
   )
-  // A task given a wait from its card, until the reason is given.
-  const [waitingTask, setWaitingTask] = useState<Task | null>(null)
   // A link such as /factory?task=<id> (from a Slack message) opens that task.
   const [openId, setOpenId] = useState<string | null>(searchParams.get('task'))
   const [creating, setCreating] = useState(false)
@@ -517,7 +514,6 @@ export default function FactoryClient({ showSections = true }: { showSections?: 
                       repo={repos.length > 1 ? repos.find((r) => r.id === task.repoId) : undefined}
                       awaitingApproval={awaitingPickupApproval(task, repos)}
                       waitLabel={waitChip(task, allTasks)}
-                      onWait={setWaitingTask}
                       dragging={draggingId === task.id}
                       onOpen={setOpenId}
                       onDragStart={(e, t) => {
@@ -536,13 +532,6 @@ export default function FactoryClient({ showSections = true }: { showSections?: 
             </section>
           ))}
         </div>
-      )}
-      {waitingTask && (
-        <WaitDialog
-          task={waitingTask}
-          onSubmit={(wait) => move(waitingTask.id, waitingTask.status, wait)}
-          onClose={() => setWaitingTask(null)}
-        />
       )}
       {settingsOpen && <LocalGitHubApp onClose={() => setSettingsOpen(false)} />}
       {openId && <TaskDetail id={openId} onClose={() => setOpenId(null)} />}
