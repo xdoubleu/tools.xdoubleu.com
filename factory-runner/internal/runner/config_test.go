@@ -230,3 +230,13 @@ func TestRoutineURLIsHTTPSOrLoopback(t *testing.T) {
 	require.NoError(t, cfg.SetRoutineURL("none"))
 	assert.False(t, cfg.LocalRoutines())
 }
+
+func TestTheSandboxBackendIsPickedAndValidated(t *testing.T) {
+	var cfg runner.Config
+	assert.False(t, cfg.UsesContainer(), "OpenShell is the default")
+	require.NoError(t, cfg.SetSandbox("container"))
+	assert.True(t, cfg.UsesContainer())
+	require.NoError(t, cfg.SetSandbox("openshell"))
+	assert.False(t, cfg.UsesContainer())
+	require.ErrorContains(t, cfg.SetSandbox("vm"), "openshell or container")
+}
