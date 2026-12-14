@@ -568,3 +568,37 @@ func TestBuildProgress(t *testing.T) {
 	require.Len(t, values, 1)
 	assert.Equal(t, "33.33", values[0], "1 of 3 total achievements for the game")
 }
+
+// TestNoDataIsExpected: ErrNoData is not a failure; each step degrades quietly.
+func TestNoDataIsExpected(t *testing.T) {
+	//nolint:exhaustruct //only the field this method reads
+	service := &SteamService{logger: discardLogger()}
+
+	//nolint:exhaustruct //only the fields this test exercises
+	client := stubSteamClient{
+		archived: func(context.Context, int) (map[string]bool, error) {
+			return nil, steam.ErrNoData
+		},
+		globalPercents: func(
+			context.Context,
+			int,
+		) (*steam.GlobalAchievementPercentagesResponse, error) {
+			return nil, steam.ErrNoData
+		},
+		playerAchievements: func(
+			context.Context,
+			string,
+			int,
+		) (*steam.AchievementsResponse, error) {
+			return nil, steam.ErrNoData
+		},
+	}
+
+	assert.Len(t, service.dropArchived(context.Background(), client, 1, rows("A")), 1)
+	assert.Empty(t, service.fetchGlobalPercents(context.Background(), client, 1))
+
+	got := service.fetchAchievements(
+		context.Background(), client, "id", map[int]*models.Game{1: gameWith(1, false)},
+	)
+	assert.Empty(t, got)
+}

@@ -215,3 +215,51 @@ func TestSendRequestAPI_BadEndpoint(t *testing.T) {
 
 	require.Error(t, err)
 }
+
+func TestNoDataOr(t *testing.T) {
+	for _, status := range []int{http.StatusBadRequest, http.StatusForbidden} {
+		err := noDataOr(&StatusError{Endpoint: "e", Status: status, Body: ""})
+		require.ErrorIs(t, err, ErrNoData)
+		var statusErr *StatusError
+		require.ErrorAs(t, err, &statusErr)
+	}
+
+	for _, status := range []int{http.StatusInternalServerError, http.StatusNotFound} {
+		err := noDataOr(&StatusError{Endpoint: "e", Status: status, Body: ""})
+		require.NotErrorIs(t, err, ErrNoData)
+	}
+
+	require.NoError(t, noDataOr(nil))
+}
+
+func TestSendRequestAPI_ErrorNamesTheEndpoint(t *testing.T) {
+	c := newTestClient(t, func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "private", http.StatusForbidden)
+	}, time.Second, time.Millisecond)
+
+	var dst struct{}
+	err := c.sendRequestAPI(t.Context(), "IPlayerService/Thing", "", &dst)
+
+	require.ErrorContains(t, err, "IPlayerService/Thing")
+	var statusErr *StatusError
+	require.ErrorAs(t, err, &statusErr)
+	assert.Equal(t, http.StatusForbidden, statusErr.Status)
+}
+
+func TestEndpoints_403And400AreNoData(t *testing.T) {
+	for _, status := range []int{http.StatusForbidden, http.StatusBadRequest} {
+		c := newTestClient(t, func(w http.ResponseWriter, _ *http.Request) {
+			http.Error(w, "no", status)
+		}, time.Second, time.Millisecond)
+		ctx := t.Context()
+
+		_, err := c.GetPlayerAchievements(ctx, "1", 2)
+		require.ErrorIs(t, err, ErrNoData)
+		_, err = c.GetSchemaForGame(ctx, 2)
+		require.ErrorIs(t, err, ErrNoData)
+		_, err = c.GetGlobalAchievementPercentagesForApp(ctx, 2)
+		require.ErrorIs(t, err, ErrNoData)
+		_, err = c.GetArchivedAchievements(ctx, 2)
+		require.ErrorIs(t, err, ErrNoData)
+	}
+}
