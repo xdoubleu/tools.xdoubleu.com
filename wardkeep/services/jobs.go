@@ -55,6 +55,8 @@ type JobService struct {
 	setup SetupReporter
 	// alertedOffline is the queued job the offline-runner notice was last sent for,
 	// so one waiting job is announced once.
+	// wake ends a held ClaimJob when claimable work appears.
+	wake           *wakeup
 	offlineMu      sync.Mutex
 	alertedOffline uuid.UUID
 	alertedStalled uuid.UUID

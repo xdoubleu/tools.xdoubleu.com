@@ -29,6 +29,11 @@ func New(
 	webURL, release string,
 ) *Services {
 	say := notices{out: notifier, webURL: webURL}
+	wake := &wakeup{mu: sync.Mutex{}, ch: nil}
+	stores.Jobs = wakingJobs{JobStore: stores.Jobs, w: wake}
+	if stores.Chats != nil {
+		stores.Chats = wakingChats{ChatStore: stores.Chats, w: wake}
+	}
 	ref := NewGitHubRef(github)
 	tasks := &TaskService{repo: stores.Tasks, repos: stores.Repos}
 	jobs := &JobService{
@@ -44,6 +49,7 @@ func New(
 		imageDigest:  nil,
 		threads:      nil,
 		setup:        nil,
+		wake:         wake,
 		offlineMu:    sync.Mutex{}, alertedOffline: uuid.Nil, alertedStalled: uuid.Nil,
 	}
 	return &Services{
