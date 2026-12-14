@@ -259,12 +259,14 @@ func (s *BookService) scanBookForResync(
 }
 
 // syncSeries reports whether it set the series. It cleans a Goodreads-style
-// "(Series, #N)" title suffix into the book's series and settles the series
-// from the proposals, directly rather than as a proposal. An empty series is filled; one that is among
-// Hardcover's own candidates for the book is replaced by the better pick (a hand-typed
-// series Hardcover doesn't list stays). Only an exact ISBN match counts; a
-// fuzzy search match waits for admin review. The forced resync is the backfill
-// for existing books, so no migration rewrites titles or series.
+// "(Series, #N)" title suffix into the book's series and settles the series from
+// the proposals, directly rather than as a proposal. An empty series is filled;
+// one that is among Hardcover's own candidates for the book is replaced by the
+// better pick (a hand-typed series Hardcover doesn't list stays). Only an exact
+// ISBN match counts; a fuzzy search match waits for admin review. The forced
+// resync is the backfill for existing books, so no migration rewrites titles or
+// series.
+
 func (s *BookService) syncSeries(
 	ctx context.Context,
 	book models.Book,
