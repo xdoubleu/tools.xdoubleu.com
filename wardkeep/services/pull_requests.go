@@ -325,14 +325,15 @@ func (s *JobService) holdUnlinked(
 // to a task is left alone, so a repeat poll files nothing.
 func (s *JobService) holdPullRequest(ctx context.Context, o openPull) error {
 	reason, owned := ownerReviewReason(o.pull)
-	if !o.pull.SameRepo || !(o.repo.RequireReview || owned) {
+	if !o.pull.SameRepo || (!o.repo.RequireReview && !owned) {
 		return nil
 	}
 	linked, err := s.linked.TasksForURLs(ctx, []string{o.pull.URL})
 	if err != nil || len(linked[o.pull.URL]) > 0 {
 		return err
 	}
-	title, why, status := "Review "+o.pull.URL, "its repo requires review", models.StatusInReview
+	title, why := "Review "+o.pull.URL, "its repo requires review"
+	status := models.StatusInReview
 	if owned {
 		title, why, status = title+": "+reason, reason, models.StatusNeedsYou
 	}
@@ -718,6 +719,9 @@ func (s *JobService) syncLinked(
 	if err = s.linked.UpsertMany(ctx, append(rows, staleRows...)); err != nil {
 		return errors.Join(append(failures, err)...)
 	}
+	if err = s.closeHeld(ctx, staleRows); err != nil {
+		failures = append(failures, err)
+	}
 	for _, r := range toReview {
 		if err = s.reviewOpenTask(ctx, r.task, r.url); err == nil {
 			err = s.resolveLingering(ctx, r)
@@ -887,27 +891,35 @@ func (s *JobService) refreshStale(
 			continue
 		}
 		rows = append(rows, linkedRow(p.URL, p.TaskID, status))
-		if status.State == StateClosed {
-			if err = s.closeHeld(ctx, task, p.URL); err != nil {
-				failures = append(failures, fmt.Errorf("pull request %s: %w", p.URL, err))
-			}
-		}
 	}
 	return rows, errors.Join(failures...)
 }
 
-// closeHeld moves the Needs you task of a pull request held for the owner to
-// Done once the pull request closed without merging.
-func (s *JobService) closeHeld(ctx context.Context, task *models.Task, url string) error {
-	if task.Status != models.StatusNeedsYou || !strings.Contains(task.Body, prHoldKey(url)) {
-		return nil
+// closeHeld moves the Needs you task of each pull request held for the owner
+// that rows show closed without merging to Done.
+func (s *JobService) closeHeld(
+	ctx context.Context,
+	rows []models.LinkedPullRequest,
+) error {
+	var failures []error
+	for _, r := range rows {
+		if r.State != StateClosed {
+			continue
+		}
+		task, err := s.tasks.Get(ctx, r.TaskID)
+		if err != nil || task.Status != models.StatusNeedsYou ||
+			!strings.Contains(task.Body, prHoldKey(r.URL)) {
+			continue
+		}
+		if _, err = moveStage(ctx, s.tasks, task.ID, models.StatusDone); err == nil {
+			_, err = s.tasks.AddComment(ctx, task.ID, systemAuthor,
+				"The pull request was closed without merging: "+r.URL)
+		}
+		if err != nil {
+			failures = append(failures, fmt.Errorf("pull request %s: %w", r.URL, err))
+		}
 	}
-	if _, err := moveStage(ctx, s.tasks, task.ID, models.StatusDone); err != nil {
-		return err
-	}
-	_, err := s.tasks.AddComment(ctx, task.ID, systemAuthor,
-		"The pull request was closed without merging: "+url)
-	return err
+	return errors.Join(failures...)
 }
 
 // PullRequestsOf lists every pull request of a task: those its jobs opened, then
