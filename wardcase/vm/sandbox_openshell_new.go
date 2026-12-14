@@ -36,11 +36,17 @@ func NewOpenShellSandbox(image string) (*OpenShellSandbox, func() error, error) 
 	box := &OpenShellSandbox{ //nolint:exhaustruct // the rest is zero
 		Client: client, Image: image,
 	}
+	box.Egress = jobEgress()
+	return box, client.Close, nil
+}
+
+func jobEgress() []EgressRule {
+	rules := make([]EgressRule, 0, len(jobEgressHosts))
 	for _, h := range jobEgressHosts {
-		box.Egress = append(box.Egress, EgressRule{
+		rules = append(rules, EgressRule{
 			Host: h, Port: httpsPort, ReadOnly: false, Inspect: false,
 			Binaries: []string{"/**"},
 		})
 	}
-	return box, client.Close, nil
+	return rules
 }

@@ -199,6 +199,9 @@ func (v *openShellSession) Exec(
 	if len(command) == 0 {
 		return -1, errors.New("no command to run")
 	}
+	if log == nil {
+		log = io.Discard
+	}
 	script := ""
 	if !v.ran {
 		script = v.setupScript()

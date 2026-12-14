@@ -4,14 +4,17 @@ import (
 	"archive/tar"
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/wardcase/internal/openshell/openshelltest"
 	"tools.xdoubleu.com/wardcase/vm"
 )
 
@@ -151,4 +154,137 @@ func TestTheProxyServesTheCloneAndTheEnvironmentNamesIt(t *testing.T) {
 	assert.Equal(t, "/tmp/home", env["HOME"])
 	assert.Equal(t, "b", env["A"])
 	assert.Contains(t, env["GOPROXY"], "/goproxy/")
+}
+
+func sandboxWithCommit(t *testing.T, spec vm.SandboxSpec) string {
+	t.Helper()
+	sandbox := t.TempDir()
+	out, err := exec.Command(
+		"git", "clone", "-q", spec.CloneDir, sandbox,
+	).CombinedOutput()
+	require.NoError(t, err, string(out))
+	require.NoError(t, os.WriteFile(filepath.Join(sandbox, "b.txt"), []byte("b\n"), 0o600))
+	git(t, sandbox, "add", "-A")
+	git(t, sandbox, "commit", "-qm", "second")
+	return sandbox
+}
+
+func TestAnExecTakesTheSandboxsWorkBackToTheHost(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	fake.ExitCode = 0
+	spec := jobSpec(t, "sync1")
+	fake.Stdout = syncArchive(t, sandboxWithCommit(t, spec), "done\n")
+	box := &vm.OpenShellSandbox{NixStoreMax: 0,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+	}
+
+	code, err := box.Run(context.Background(), spec)
+
+	require.NoError(t, err)
+	assert.Equal(t, 0, code)
+	assert.Equal(t, "second", git(t, spec.CloneDir, "log", "-1", "--format=%s"))
+}
+
+func TestAFailingStageRefusesTheSession(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	box := &vm.OpenShellSandbox{NixStoreMax: 0,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+	}
+	_, err := box.Open(context.Background(), jobSpec(t, "stage1"))
+	require.ErrorContains(t, err, "stage the clone")
+	assert.Len(t, fake.Deleted, 1)
+}
+
+type listener struct {
+	addr string
+	err  error
+}
+
+func (l listener) Listen(string, int) (func(), string, error) {
+	return func() {}, l.addr, l.err
+}
+
+func TestTheJobsProxyIsReachedThroughTheHostAddress(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	fake.ExitCode = 0
+	box := &vm.OpenShellSandbox{NixStoreMax: 0,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+	}
+	spec := jobSpec(t, "prox1")
+	spec.Proxy = listener{addr: "127.0.0.1:4242", err: nil}
+
+	s, err := box.Open(context.Background(), spec)
+
+	require.NoError(t, err)
+	defer s.Close()
+	created := fake.Created[0].GetSpec()
+	assert.Equal(t, "http://host.docker.internal:4242",
+		created.GetEnvironment()["WARDCASE_PROXY"])
+	assert.Equal(t, "http://host.docker.internal:4242/cred-git/o/r.git",
+		created.GetEnvironment()[vm.EnvRepoURL])
+}
+
+func TestAProxyThatCannotBeReachedRefusesTheSession(t *testing.T) {
+	c, _ := openshelltest.Start(t)
+	box := &vm.OpenShellSandbox{NixStoreMax: 0,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+	}
+	for name, l := range map[string]listener{
+		"listen": {addr: "", err: errors.New("busy")},
+		"addr":   {addr: "nocolon", err: nil},
+		"port":   {addr: "127.0.0.1:99999", err: nil},
+	} {
+		spec := jobSpec(t, "prox2")
+		spec.Proxy = l
+		_, err := box.Open(context.Background(), spec)
+		require.Error(t, err, name)
+	}
+}
+
+func TestTheGatewayIsNotDialledWithoutItsCertificate(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	_, _, err := vm.NewOpenShellSandbox("img")
+	require.ErrorContains(t, err, "openshell gateway")
+
+	rules := vm.JobEgressForTest()
+	require.NotEmpty(t, rules)
+	assert.Equal(t, []string{"/**"}, rules[0].Binaries)
+	assert.True(t, strings.Contains(rules[0].Host, "."))
+}
+
+func tarOf(t *testing.T, files map[string]string) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	tw := tar.NewWriter(&buf)
+	for name, data := range files {
+		require.NoError(t, tw.WriteHeader(&tar.Header{ //nolint:exhaustruct // plain
+			Typeflag: tar.TypeReg, Name: name, Mode: 0o600, Size: int64(len(data)),
+		}))
+		_, err := tw.Write([]byte(data))
+		require.NoError(t, err)
+	}
+	require.NoError(t, tw.Close())
+	return buf.Bytes()
+}
+
+func TestSyncOutAppliesUncommittedEditsAndUntrackedFiles(t *testing.T) {
+	spec := hostJob(t)
+	head := git(t, spec.CloneDir, "rev-parse", "HEAD")
+	patch := "diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n" +
+		"@@ -1 +1 @@\n-one\n+two\n"
+	archive := tarOf(t, map[string]string{
+		"head":          head + "\n",
+		"work.patch":    patch,
+		"untracked.tar": string(tarOf(t, map[string]string{"u.txt": "u\n"})),
+	})
+
+	require.NoError(t, vm.SyncOutForTest(context.Background(), spec, archive))
+
+	got, err := os.ReadFile(filepath.Join(spec.CloneDir, "a.txt"))
+	require.NoError(t, err)
+	assert.Equal(t, "two\n", string(got))
+	assert.FileExists(t, filepath.Join(spec.CloneDir, "u.txt"))
+
+	require.Error(t, vm.SyncOutForTest(context.Background(), spec,
+		tarOf(t, map[string]string{"x": "y"})), "an archive without a head")
 }

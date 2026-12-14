@@ -55,3 +55,6 @@ func EnvironmentForTest(
 ) map[string]string {
 	return s.environment(spec, proxyURL)
 }
+
+// JobEgressForTest is the egress a job's own tools get.
+func JobEgressForTest() []EgressRule { return jobEgress() }
