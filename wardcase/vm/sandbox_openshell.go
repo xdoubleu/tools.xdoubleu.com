@@ -1,6 +1,7 @@
 package vm
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -9,8 +10,6 @@ import (
 	"path"
 	"strings"
 	"sync/atomic"
-
-	"google.golang.org/protobuf/types/known/structpb"
 
 	"tools.xdoubleu.com/wardcase/internal/openshell"
 	pb "tools.xdoubleu.com/wardcase/internal/openshell/gen/openshellv1"
@@ -28,6 +27,9 @@ type EgressRule struct {
 	Port uint32
 	// ReadOnly allows only GET, HEAD and OPTIONS (REST enforcement).
 	ReadOnly bool
+	// Inspect enforces REST rules with full access: a host that receives a
+	// provider credential must be inspected, not just connected to.
+	Inspect bool
 	// Binaries are the executables that may open the connection, by real path
 	// (`git-remote-http`, not the `git-remote-https` symlink).
 	Binaries []string
@@ -57,6 +59,8 @@ type openShellSession struct {
 	name string
 	spec SandboxSpec
 	ran  bool
+	// staged is the head the sandbox's clone and the host clone last agreed on.
+	staged string
 }
 
 // Run implements Sandbox.
@@ -83,6 +87,12 @@ func (s *OpenShellSandbox) Open(
 		// silently drop them.
 		return nil, errors.New("the OpenShell sandbox takes providers, not an egress proxy")
 	}
+	if spec.RepoURL == "" || spec.Branch == "" {
+		return nil, errNoRepo
+	}
+	if len(spec.Mounts) > 0 {
+		return nil, errors.New("the OpenShell sandbox has no host mounts")
+	}
 	name := fmt.Sprintf("%s%s-%d", osNamePrefix, shortID(spec.Env["WARDCASE_RUN"]),
 		s.seq.Add(1))
 	sbSpec, err := s.sandboxSpec(spec)
@@ -93,40 +103,24 @@ func (s *OpenShellSandbox) Open(
 		_ = s.Client.Delete(context.WithoutCancel(ctx), name)
 		return nil, err
 	}
-	return &openShellSession{s: s, name: name, spec: spec, ran: false}, nil
+	session := &openShellSession{s: s, name: name, spec: spec, ran: false, staged: ""}
+	if err = session.stage(ctx); err != nil {
+		session.Close()
+		return nil, err
+	}
+	return session, nil
 }
 
 func (s *OpenShellSandbox) sandboxSpec(spec SandboxSpec) (*pb.SandboxSpec, error) {
-	mounts := []any{
-		bindMount(spec.CloneDir, SandboxCloneDir, false),
-		bindMount(spec.OutcomeDir, path.Dir(SandboxOutcomePath), false),
-		bindMount(spec.SessionDir, SandboxSessionDir, false),
-	}
 	readWrite := []string{SandboxCloneDir, path.Dir(SandboxOutcomePath), SandboxSessionDir}
 	readOnly := append([]string{
-		"/bin", "/usr", "/lib", "/etc", "/proc", "/dev/urandom",
+		"/bin", "/usr", "/lib", "/etc", "/proc", "/dev/urandom", nixSeed,
 	}, s.ReadOnly...)
-	for _, m := range spec.Mounts {
-		mounts = append(mounts, bindMount(m.Source, m.Target, m.ReadOnly))
-		if m.ReadOnly {
-			readOnly = append(readOnly, m.Target)
-		} else {
-			readWrite = append(readWrite, m.Target)
-		}
-	}
-	// The gateway forwards only the block keyed by its active driver.
-	cfg, err := structpb.NewStruct(map[string]any{
-		"docker": map[string]any{"mounts": mounts},
-	})
-	if err != nil {
-		return nil, err
-	}
 	return &pb.SandboxSpec{
 		Environment: maps.Clone(spec.Env),
 		Providers:   s.Providers,
 		Template: &pb.SandboxTemplate{
-			Image:        s.Image,
-			DriverConfig: cfg,
+			Image: s.Image,
 		},
 		Policy: &sandboxv1.SandboxPolicy{
 			Version: 1,
@@ -141,20 +135,17 @@ func (s *OpenShellSandbox) sandboxSpec(spec SandboxSpec) (*pb.SandboxSpec, error
 	}, nil
 }
 
-func bindMount(source, target string, readOnly bool) map[string]any {
-	return map[string]any{
-		"type": "bind", "source": source, "target": target, "read_only": readOnly,
-	}
-}
-
 func (s *OpenShellSandbox) networkPolicies() map[string]*sandboxv1.NetworkPolicyRule {
 	rules := make(map[string]*sandboxv1.NetworkPolicyRule, len(s.Egress))
 	for _, e := range s.Egress {
 		ep := &sandboxv1.NetworkEndpoint{Host: e.Host, Port: e.Port}
-		if e.ReadOnly {
+		if e.ReadOnly || e.Inspect {
 			ep.Protocol = "rest"
 			ep.Enforcement = sandboxv1.NetworkEnforcementMode_NETWORK_ENFORCEMENT_MODE_ENFORCE
-			ep.Access = sandboxv1.NetworkAccessPreset_NETWORK_ACCESS_PRESET_READ_ONLY
+			ep.Access = sandboxv1.NetworkAccessPreset_NETWORK_ACCESS_PRESET_FULL
+			if e.ReadOnly {
+				ep.Access = sandboxv1.NetworkAccessPreset_NETWORK_ACCESS_PRESET_READ_ONLY
+			}
 		}
 		rule := &sandboxv1.NetworkPolicyRule{
 			Name:      e.Host,
@@ -199,7 +190,65 @@ func (v *openShellSession) Exec(
 		Command: argv, Workdir: SandboxCloneDir, Env: nil, Stdin: stdin, Timeout: 0,
 	}, log, log)
 	v.ran = v.ran || (err == nil && code == 0)
-	return code, err
+	if err != nil {
+		return code, err
+	}
+	if syncErr := v.syncBack(ctx); syncErr != nil {
+		return code, fmt.Errorf("take over the sandbox's work: %w", syncErr)
+	}
+	return code, nil
+}
+
+// stage brings the sandbox's own clone to the host clone's state.
+func (v *openShellSession) stage(ctx context.Context) error {
+	archive, err := stageIn(ctx, v.spec)
+	if err != nil {
+		return err
+	}
+	head, err := hostGit(ctx, v.spec.CloneDir, nil, "rev-parse", "HEAD")
+	if err != nil {
+		return err
+	}
+	var log bytes.Buffer
+	env := map[string]string{
+		"WARDCASE_REMOTE": v.spec.RepoURL, "WARDCASE_BASE": v.spec.Base,
+		"WARDCASE_BRANCH": v.spec.Branch,
+	}
+	code, err := v.s.Client.Exec(ctx, v.name, openshell.ExecRequest{
+		Command: []string{"sh", "-c", stageScript}, Workdir: "/tmp", Env: env,
+		Stdin: string(archive), Timeout: 0,
+	}, &log, &log)
+	if err != nil {
+		return err
+	}
+	if code != 0 {
+		return fmt.Errorf("stage the clone in the sandbox: exit %d: %s", code, log.String())
+	}
+	v.staged = strings.TrimSpace(string(head))
+	return nil
+}
+
+// syncBack takes the commits, edits, outcome and session back to the host.
+func (v *openShellSession) syncBack(ctx context.Context) error {
+	var out, errb bytes.Buffer
+	code, err := v.s.Client.Exec(ctx, v.name, openshell.ExecRequest{
+		Command: []string{"sh", "-c", syncScript}, Workdir: SandboxCloneDir,
+		Env: map[string]string{"WARDCASE_STAGED": v.staged}, Stdin: "", Timeout: 0,
+	}, &out, &errb)
+	if err != nil {
+		return err
+	}
+	if code != 0 {
+		return fmt.Errorf("sync exit %d: %s", code, errb.String())
+	}
+	if err = syncOut(ctx, v.spec, out.Bytes()); err != nil {
+		return err
+	}
+	head, err := hostGit(ctx, v.spec.CloneDir, nil, "rev-parse", "HEAD")
+	if err == nil {
+		v.staged = strings.TrimSpace(string(head))
+	}
+	return err
 }
 
 // Close implements SandboxSession.

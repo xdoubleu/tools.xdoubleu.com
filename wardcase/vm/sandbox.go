@@ -26,7 +26,10 @@ type SandboxSpec struct {
 	// so a Reply can resume the session.
 	SessionDir string
 	Env        map[string]string
-	Command    []string
+	// RepoURL, Branch and Base name the remote clone a sandbox without host mounts
+	// builds its own checkout from; the host clone only adds what is not pushed.
+	RepoURL, Branch, Base string
+	Command               []string
 	// Proxy, when set, is this job's egress proxy (it holds the job's credentials);
 	// it replaces the sandbox's own.
 	Proxy ProxyListener
