@@ -312,7 +312,8 @@ func (s *ChatService) reply(
 		return err
 	}
 	// Not found stays distinct from a session in the wrong state.
-	if _, err = s.chats.Get(ctx, id); err != nil {
+	session, err := s.chats.Get(ctx, id)
+	if err != nil {
 		return err
 	}
 	_, err = s.chats.Transition(
@@ -323,8 +324,24 @@ func (s *ChatService) reply(
 	if err != nil {
 		return err
 	}
+	if kind == models.ChatEventAnswer {
+		if err = s.clearOwnerWait(ctx, session); err != nil {
+			return err
+		}
+	}
 	return s.chats.Append(ctx, id,
 		[]models.ChatEventInput{{Kind: kind, Payload: text}})
+}
+
+// clearOwnerWait ends the owner wait on the session's task: the owner answered.
+func (s *ChatService) clearOwnerWait(
+	ctx context.Context,
+	session *models.ChatSession,
+) error {
+	if session.TaskID == uuid.Nil {
+		return nil
+	}
+	return ClearOwnerWait(ctx, s.tasks, session.TaskID)
 }
 
 // resume starts a paused chat again and hands it the message that woke it.

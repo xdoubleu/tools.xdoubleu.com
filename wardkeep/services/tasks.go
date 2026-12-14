@@ -317,8 +317,7 @@ func (s *TaskService) Move(
 }
 
 // MoveWaiting is Move with the wait a move into Waiting sets: the task keeps its
-// column and takes the wait. That move is refused without one; a human alone
-// sets or lifts an owner wait.
+// column and takes the wait. That move is refused without one.
 func (s *TaskService) MoveWaiting(
 	ctx context.Context,
 	actor models.Actor,
@@ -329,7 +328,7 @@ func (s *TaskService) MoveWaiting(
 	if err := checkMove(actor, status); err != nil {
 		return nil, err
 	}
-	if err := checkWait(actor, status, wait); err != nil {
+	if err := checkWait(status, wait); err != nil {
 		return nil, err
 	}
 	current, err := s.repo.Get(ctx, id)
@@ -338,9 +337,6 @@ func (s *TaskService) MoveWaiting(
 	}
 	if err = s.requireActive(ctx, current.RepoID); err != nil {
 		return nil, err
-	}
-	if current.Wait != nil && current.Wait.Kind == models.WaitOwner && !actor.IsHuman() {
-		return nil, forbidden("only a person can lift a wait on the owner")
 	}
 	if status == models.StatusReady {
 		if models.HasLabel(current.Labels, models.LabelSpike) {
@@ -384,8 +380,8 @@ func (s *TaskService) setWait(
 }
 
 // checkWait rejects a wait on any move but one into Waiting, a move into Waiting
-// without a usable one, and an owner wait from an agent.
-func checkWait(actor models.Actor, status models.Status, w *models.WaitParams) error {
+// without a usable one.
+func checkWait(status models.Status, w *models.WaitParams) error {
 	if status != models.StatusWaiting {
 		if w != nil {
 			return badRequest("a wait goes only with a move into Waiting")
@@ -403,8 +399,6 @@ func checkWait(actor models.Actor, status models.Status, w *models.WaitParams) e
 		return badRequest("a wait on tasks names the tasks")
 	case w.Kind == models.WaitOwner && len(w.TaskNumbers) > 0:
 		return badRequest("a wait on the owner names no tasks")
-	case w.Kind == models.WaitOwner && !actor.IsHuman():
-		return forbidden("only a person can make a task wait on the owner")
 	}
 	return nil
 }
@@ -420,7 +414,27 @@ func (s *TaskService) Comment(
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.AddComment(ctx, id, actor.String(), body)
+	c, err := s.repo.AddComment(ctx, id, actor.String(), body)
+	if err != nil {
+		return nil, err
+	}
+	if actor.IsHuman() {
+		if err = ClearOwnerWait(ctx, s.repo, id); err != nil {
+			return nil, err
+		}
+	}
+	return c, nil
+}
+
+// ClearOwnerWait ends a wait on the owner, as the owner's answer or comment
+// does; the task keeps its column and pickup takes it up again. Any other wait
+// is left alone.
+func ClearOwnerWait(ctx context.Context, store TaskStore, id uuid.UUID) error {
+	task, err := store.Get(ctx, id)
+	if err != nil || task.Wait == nil || task.Wait.Kind != models.WaitOwner {
+		return err
+	}
+	return store.ClearWait(ctx, id)
 }
 
 // hasNoSlices reports whether no task is yet "Part of" the numbered one. The list
