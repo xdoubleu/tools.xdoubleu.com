@@ -122,9 +122,6 @@ type PullRequestSource interface {
 	MergePullRequest(ctx context.Context, owner, repo string, number int, sha string) error
 	// ClosePullRequest closes a pull request without merging it.
 	ClosePullRequest(ctx context.Context, owner, repo string, number int) error
-	// ArmAutoMerge turns squash auto-merge on; a refusal by GitHub is a
-	// *MergeRefusedError.
-	ArmAutoMerge(ctx context.Context, owner, repo string, number int) error
 	// PullRequestComments lists a pull request's conversation comments.
 	PullRequestComments(
 		ctx context.Context,

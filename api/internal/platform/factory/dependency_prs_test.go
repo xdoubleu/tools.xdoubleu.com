@@ -1,11 +1,13 @@
 package factory_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/wardkeep/githubapp"
 )
 
@@ -23,28 +25,6 @@ func (gh *fakeGitHub) dependencyPull(number int, labels []string, requiredCI str
 	}, nil)
 }
 
-func TestAGreenDependencyPullRequestIsMerged(t *testing.T) {
-	env, gh := githubEnv(t)
-	gh.dependencyPull(3705, []string{"dependencies"}, githubapp.CIPassing)
-
-	require.NoError(t, env.poll(t))
-
-	assert.Equal(t, []int{3705}, gh.merges)
-	assert.Empty(t, gh.armed)
-	assert.Empty(t, gh.closed)
-}
-
-func TestAGreenDependencyPullRequestGitHubWillNotMergeYetIsArmed(t *testing.T) {
-	env, gh := githubEnv(t)
-	gh.dependencyPull(3705, []string{"dependencies"}, githubapp.CIPassing)
-	gh.refuseMerge(3705, "Head branch is behind")
-
-	require.NoError(t, env.poll(t))
-
-	assert.Equal(t, []int{3705}, gh.armed)
-	assert.Empty(t, gh.closed)
-}
-
 func TestADependencyPullRequestFlaggedBreakingByTheOwnerIsClosed(t *testing.T) {
 	env, gh := githubEnv(t)
 	gh.dependencyPull(3699, []string{"dependencies"}, githubapp.CIPassing)
@@ -56,26 +36,49 @@ func TestADependencyPullRequestFlaggedBreakingByTheOwnerIsClosed(t *testing.T) {
 
 	assert.Equal(t, []int{3699}, gh.closed)
 	assert.Empty(t, gh.merges)
-	assert.Empty(t, gh.armed)
 }
 
-func TestADependencyPullRequestIsSkippedWhenItIsNotReadyOrNotOne(t *testing.T) {
+func TestAGreenDependencyPullRequestIsLeftToRenovate(t *testing.T) {
 	env, gh := githubEnv(t)
-	gh.dependencyPull(1, []string{"dependencies"}, githubapp.CIPending)
-	gh.dependencyPull(2, []string{"dependencies"}, githubapp.CIFailing)
-	gh.dependencyPull(3, []string{"feature"}, githubapp.CIPassing)
+	gh.dependencyPull(1, []string{"dependencies"}, githubapp.CIPassing)
 	gh.dependencyPull(4, []string{"dependencies"}, githubapp.CIPassing)
 	gh.comments[4] = []githubapp.Comment{
 		{Author: "renovate[bot]", Body: "factory:breaking"},
 		{Author: "stranger", Body: "factory:breaking"},
 	}
+
+	require.NoError(t, env.poll(t))
+
+	assert.Empty(t, gh.merges)
+	assert.Empty(t, gh.closed)
+	assert.Empty(t, holdTasks(t, env, pullURL(1)), "no Needs you item")
+}
+
+func TestAHeldDependencyPullRequestIsInNeedsYouWithItsReasonUntilClosed(t *testing.T) {
+	env, gh := githubEnv(t)
+	t.Cleanup(func() {
+		_, err := testDB.Exec(context.Background(),
+			"DELETE FROM factory.linked_pull_requests WHERE url = $1", pullURL(3801))
+		require.NoError(t, err)
+	})
+	gh.dependencyPull(3801, []string{"dependencies", "owner-review"},
+		githubapp.CIPassing)
 	gh.mu.Lock()
-	gh.open[3].SameRepo = true
+	gh.open[len(gh.open)-1].Body = "Bump.\n\n> Held for owner review: the auth engine is pre-1.0.\n"
 	gh.mu.Unlock()
 
 	require.NoError(t, env.poll(t))
 
-	assert.Equal(t, []int{4}, gh.merges, "only the untrusted-flag one is green")
-	assert.Empty(t, gh.armed)
-	assert.Empty(t, gh.closed)
+	hold := holdTask(t, env, pullURL(3801))
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_NEEDS_YOU, hold.Status)
+	assert.Contains(t, hold.Title, "the auth engine is pre-1.0")
+
+	gh.mu.Lock()
+	gh.open = nil
+	gh.mu.Unlock()
+	gh.answer(3801, ended(githubapp.StateClosed), nil)
+	require.NoError(t, env.poll(t))
+
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_DONE,
+		env.task(t, hold.Id).Task.Status)
 }
