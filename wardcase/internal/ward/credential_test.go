@@ -213,3 +213,18 @@ func TestAMissingGHIsNamedWithThePathSearchedNotAsNoSession(t *testing.T) {
 		p, false)
 	assert.Equal(t, []string{"gh"}, missing)
 }
+
+func TestOnlyASandboxThatClonesForItselfGetsTheGitRoute(t *testing.T) {
+	var egress vm.EgressConfig
+	var r ward.Runner
+	r.Box = &vm.OpenShellSandbox{ //nolint:exhaustruct // a box
+	}
+	r.AddHostGitForTest(&egress)
+	require.Len(t, egress.Credentials, 1)
+	assert.Equal(t, "git", egress.Credentials[0].Name)
+
+	var other vm.EgressConfig
+	r.Box = nil
+	r.AddHostGitForTest(&other)
+	assert.Empty(t, other.Credentials)
+}

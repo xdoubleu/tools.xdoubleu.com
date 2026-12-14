@@ -5,6 +5,7 @@ package vm_test
 import (
 	"bytes"
 	"context"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -212,4 +213,42 @@ func TestLiveOpenShellNixDevShell(t *testing.T) {
 	require.NoError(t, err)
 	require.Zero(t, code, log.String())
 	t.Log(log.String())
+}
+
+// TestLiveOpenShellClonesThroughTheProxyGitRoute clones a repo in a sandbox whose
+// only way to GitHub is the host proxy's git route.
+func TestLiveOpenShellClonesThroughTheProxyGitRoute(t *testing.T) {
+	box := liveOpenShell(t)
+	box.Image = "wardcase:dev"
+	proxy, err := vm.NewEgressProxy(vm.EgressConfig{ //nolint:exhaustruct // the route only
+		Credentials: []vm.CredentialRoute{vm.HostGitRoute()},
+		Log:         slog.New(slog.NewTextHandler(os.Stderr, nil)),
+	})
+	require.NoError(t, err)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+
+	spec := hostDirs(t)
+	run := func(args ...string) {
+		out, runErr := exec.Command("git", append([]string{"-C", spec.CloneDir}, args...)...).CombinedOutput()
+		require.NoError(t, runErr, string(out))
+	}
+	remote := "https://github.com/octocat/Hello-World.git"
+	run("init", "-q", "-b", "main")
+	run("remote", "add", "origin", remote)
+	run("fetch", "-q", "--depth=1", "origin", "master")
+	run("checkout", "-q", "-B", "viaproxy", "FETCH_HEAD")
+	spec.Proxy = proxy
+	spec.Env = map[string]string{
+		vm.EnvRepoURL: remote, vm.EnvBranch: "viaproxy", vm.EnvBase: "master",
+		"WARDCASE_RUN": "px",
+	}
+
+	s, err := box.Open(ctx, spec)
+	require.NoError(t, err)
+	defer s.Close()
+	var log bytes.Buffer
+	code, err := s.Exec(ctx, []string{"git", "log", "-1", "--format=%h"}, "", &log)
+	require.NoError(t, err)
+	require.Zero(t, code, log.String())
 }
