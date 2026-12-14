@@ -125,6 +125,29 @@ message WishlistGame {
 message GetWishlistRequest {}
 message GetWishlistResponse { repeated WishlistGame games = 1; }
 
+// SeriesGame is an owned game in a Wikidata series (P179).
+message SeriesGame {
+  Game game = 1;
+  // The game's position in the series as Wikidata states it; empty when unknown.
+  string position = 2;
+  // True once the game has any playtime.
+  bool played = 3;
+}
+
+// Series groups the user's owned games by the series they belong to.
+message Series {
+  string qid = 1;
+  string name = 2;
+  // Ordered by position, then name.
+  repeated SeriesGame games = 3;
+  int32 played_count = 4;
+  int32 completed_count = 5;
+  // Mean completion rate of the owned games, 0.00-100.00.
+  string completion_rate = 6;
+}
+
+message GetSeriesRequest {}
+message GetSeriesResponse { repeated Series series = 1; }
 // WikidataGap is a library game missing Wikidata data.
 message WikidataGap {
   int32 game_id = 1;
@@ -165,6 +188,7 @@ service GamesService {
   rpc GetRecentlyActiveGames(GetRecentlyActiveGamesRequest) returns (GetRecentlyActiveGamesResponse);
   rpc RefreshSteamGame(RefreshSteamGameRequest) returns (RefreshSteamGameResponse);
   rpc GetWishlist(GetWishlistRequest) returns (GetWishlistResponse);
+  rpc GetSeries(GetSeriesRequest) returns (GetSeriesResponse);
   rpc GetWikidataGaps(GetWikidataGapsRequest) returns (GetWikidataGapsResponse);
   rpc GetIntegrations(GetIntegrationsRequest) returns (GetIntegrationsResponse);
   rpc SaveIntegrations(SaveIntegrationsRequest) returns (SaveIntegrationsResponse);

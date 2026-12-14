@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { mutate } from 'swr'
 import { useCurrentHref, useRouter, useSearchParams } from '@/hooks/navigation'
-import { useSteam, useWishlist } from '@/hooks/useGames'
+import { useSeries, useSteam, useWishlist } from '@/hooks/useGames'
 import { useSteamRefresh } from '@/lib/games/steamRefresh'
 import type { Game } from '@/lib/gen/games/v1/games_pb'
 import { Button } from '@/components/ui/button'
@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { SegmentedTabs } from '@/components/ui/segmented-tabs'
 import { Toolbar } from '@/components/ui/toolbar'
+import GamesSeries from '@/components/games/GamesSeries'
 import GamesWishlist from '@/components/games/GamesWishlist'
 import { ShelfSidebar } from '@/components/ui/shelf-sidebar'
 import { GameGroup } from '@/components/games/GameCards'
@@ -17,7 +18,15 @@ import { withFrom } from '@/lib/origin'
 import { isGamesLibraryKey } from '@/lib/swrKeys'
 import { formatDateTime } from '@/lib/dates'
 
-const SHELVES = ['all', 'wishlist', 'not-started', 'in-progress', 'done', 'favourites'] as const
+const SHELVES = [
+  'all',
+  'wishlist',
+  'series',
+  'not-started',
+  'in-progress',
+  'done',
+  'favourites'
+] as const
 type Shelf = (typeof SHELVES)[number]
 
 const MODES = ['all', 'solo', 'co-op'] as const
@@ -48,6 +57,7 @@ export default function GamesLibrary() {
   const setMode = (value: Mode) => setParam('mode', value)
   const matchesMode = (g: { coOp: boolean }) => mode === 'all' || g.coOp === (mode === 'co-op')
   const { data: wishlistData, error: wishlistError } = useWishlist()
+  const { data: seriesData, error: seriesError } = useSeries()
 
   const { data: steamData, error: steamError, isLoading: steamLoading } = useSteam()
 
@@ -74,6 +84,7 @@ export default function GamesLibrary() {
   const labels: Record<Shelf, string> = {
     all: 'All',
     wishlist: 'Wishlist',
+    series: 'Series',
     'not-started': 'Not started',
     'in-progress': 'In progress',
     done: 'Done',
@@ -86,6 +97,7 @@ export default function GamesLibrary() {
   const counts: Record<Shelf, number> = {
     all: owned.length,
     wishlist: wishlistData?.games.length ?? 0,
+    series: seriesData?.series.length ?? 0,
     'not-started': steam?.notStarted.filter(matchesMode).length ?? 0,
     'in-progress': steam?.inProgress.filter(matchesMode).length ?? 0,
     done: steam?.completed.filter(matchesMode).length ?? 0,
@@ -98,6 +110,7 @@ export default function GamesLibrary() {
     { shelf: 'done', title: 'Completed', games: completed }
   ]
   const onWishlist = shelf === 'wishlist'
+  const onSeries = shelf === 'series'
   const visible = groups.filter((g) => shelf === 'all' || g.shelf === shelf)
 
   return (
@@ -153,9 +166,13 @@ export default function GamesLibrary() {
           {(shelf === 'all' || onWishlist) && wishlistError && (
             <ErrorState what="Steam wishlist" placement="page" />
           )}
-          {!onWishlist && steamLoading && <LoadingState label="Steam library" placement="page" />}
-          {!onWishlist && steamError && <ErrorState what="Steam data" placement="page" />}
-          {!onWishlist && steam && (
+          {!onWishlist && !onSeries && steamLoading && (
+            <LoadingState label="Steam library" placement="page" />
+          )}
+          {!onWishlist && !onSeries && steamError && (
+            <ErrorState what="Steam data" placement="page" />
+          )}
+          {!onWishlist && !onSeries && steam && (
             <>
               <p className="mb-4 text-muted text-sm">
                 Total backlog: {steam.totalBacklog} games &mdash; Current rate: {steam.currentRate}
@@ -178,6 +195,12 @@ export default function GamesLibrary() {
                 )}
             </>
           )}
+          {onSeries &&
+            (seriesError ? (
+              <ErrorState what="game series" placement="page" />
+            ) : (
+              <GamesSeries series={filterGames(seriesData?.series ?? [])} hrefFor={ownerGameHref} />
+            ))}
           {(shelf === 'all' || onWishlist) && !wishlistError && (
             <GamesWishlist games={wishlist} showEmpty={onWishlist} />
           )}
