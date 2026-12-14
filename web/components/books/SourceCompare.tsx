@@ -12,11 +12,15 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 export const SOURCE_LABELS: Record<string, string> = {
   '': 'Keep library',
   unicat: 'UniCat',
-  hardcover: 'Hardcover'
+  hardcover: 'Hardcover',
+  wikidata: 'Wikidata'
 }
 
+// Wikidata only supplies a series, so it is shown but can't be applied.
+const READ_ONLY_SOURCES = ['wikidata']
+
 // cover_url renders as the card's Artwork.
-const FIELDS = ['title', 'authors', 'description', 'page_count', 'isbn13']
+const FIELDS = ['title', 'authors', 'description', 'page_count', 'isbn13', 'series']
 
 function fieldValue(s: SourceBook, field: string): string {
   switch (field) {
@@ -30,6 +34,12 @@ function fieldValue(s: SourceBook, field: string): string {
       return s.pageCount ? String(s.pageCount) : ''
     case 'isbn13':
       return s.isbn13
+    case 'series':
+      return s.seriesName
+        ? s.seriesPosition !== undefined
+          ? `${s.seriesName} #${s.seriesPosition}`
+          : s.seriesName
+        : ''
     default:
       return ''
   }
@@ -211,7 +221,7 @@ export default function SourceCompare({
         <RadioGroup name="source-compare" value={choice} onChange={setChoice}>
           <RadioGroupItem value="" label="Keep library" />
           {Array.from(groups.entries()).flatMap(([source, candidates]) =>
-            candidates.map((s) => (
+            (READ_ONLY_SOURCES.includes(source) ? [] : candidates).map((s) => (
               <RadioGroupItem
                 key={choiceValue(source, s.index)}
                 value={choiceValue(source, s.index)}

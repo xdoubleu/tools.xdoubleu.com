@@ -119,7 +119,7 @@ message GetBookSourcesResponse {
 // ApplyBookSource live-fetches the book's sources and applies the chosen one.
 message ApplyBookSourceRequest {
   string book_id = 1;
-  // "unicat" | "hardcover".
+  // "unicat" | "hardcover" ("wikidata" is read-only).
   string source = 2;
   // Must repeat GetBookSources' override so the re-fetch matches.
   optional string override_title = 3;
@@ -158,6 +158,18 @@ message GetSourceStatsResponse {
   repeated SourceComboStat overlaps = 5;
   // Books missed by exactly this set of sources and found by all others.
   repeated SourceComboStat missed_overlaps = 6;
+  // The caller's books by how Wikidata's series compares with Hardcover's.
+  SeriesComparison series_comparison = 7;
+}
+// SeriesComparison counts books per bucket; books with no series in either
+// source are left out.
+message SeriesComparison {
+  int32 agree = 1;
+  int32 disagree = 2;
+  int32 hardcover_only = 3;
+  int32 wikidata_only = 4;
+  // Books Wikidata wasn't asked about yet.
+  int32 unchecked = 5;
 }
 
 // ListBooksInExactSources lists catalog books found by exactly the given
