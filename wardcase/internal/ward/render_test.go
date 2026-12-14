@@ -17,7 +17,7 @@ import (
 func renderRunner(t *testing.T, cfg ward.Config) (*ward.Runner, *bytes.Buffer) {
 	t.Helper()
 	notes := &bytes.Buffer{}
-	return &ward.Runner{
+	return &ward.Runner{HostRun: nil,
 		Box: nil, Secrets: nil, Config: cfg, StateDir: t.TempDir(), TempDir: "",
 		Git: ward.HostGit, GitEnv: nil, GH: nil, NewProxy: nil, In: nil, Out: notes,
 		Notes: notes, Terminal: false, Ask: nil, Now: nil, Credentials: nil,
