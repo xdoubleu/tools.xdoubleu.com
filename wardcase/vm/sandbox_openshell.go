@@ -245,9 +245,12 @@ func (v *openShellSession) stage(ctx context.Context) error {
 		EnvRepoURL: v.spec.Env[EnvRepoURL], EnvBase: v.spec.Env[EnvBase],
 		EnvBranch: v.spec.Env[EnvBranch],
 	}
+	if err = v.upload(ctx, archive); err != nil {
+		return err
+	}
 	code, err := v.s.Client.Exec(ctx, v.name, openshell.ExecRequest{
 		Command: []string{"sh", "-c", stageScript}, Workdir: scratchDir, Env: env,
-		Stdin: string(archive), Timeout: 0,
+		Stdin: "", Timeout: 0,
 	}, &log, &log)
 	if err != nil {
 		return err
@@ -256,6 +259,30 @@ func (v *openShellSession) stage(ctx context.Context) error {
 		return fmt.Errorf("stage the clone in the sandbox: exit %d: %s", code, log.String())
 	}
 	v.staged = strings.TrimSpace(string(head))
+	return nil
+}
+
+// upload writes the stage archive to /tmp/stage.tar in chunks the gateway accepts.
+func (v *openShellSession) upload(ctx context.Context, archive []byte) error {
+	for first := true; len(archive) > 0 || first; first = false {
+		n := min(len(archive), stageChunk)
+		redirect := ">>"
+		if first {
+			redirect = ">"
+		}
+		var log bytes.Buffer
+		code, err := v.s.Client.Exec(ctx, v.name, openshell.ExecRequest{
+			Command: []string{"sh", "-c", "cat " + redirect + " /tmp/stage.tar"},
+			Workdir: scratchDir, Env: nil, Stdin: string(archive[:n]), Timeout: 0,
+		}, &log, &log)
+		if err != nil {
+			return err
+		}
+		if code != 0 {
+			return fmt.Errorf("upload to the sandbox: exit %d: %s", code, log.String())
+		}
+		archive = archive[n:]
+	}
 	return nil
 }
 
