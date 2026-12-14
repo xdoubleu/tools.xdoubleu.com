@@ -240,11 +240,16 @@ func startsReady(actor models.Actor, in TaskInput) bool {
 	if runner && !models.HasLabel(in.Labels, SandboxLabel) {
 		return false
 	}
-	has := slices.ContainsFunc(in.Labels, func(l string) bool {
-		return strings.EqualFold(l, "bug") || strings.EqualFold(l, "factory-retro") ||
+	return isFinding(in.Labels) && checkRenderable(in.Title, in.Body) == nil
+}
+
+// isFinding reports whether labels mark a task as a finding (a bug, a retro
+// finding or a routine's find) rather than a plan.
+func isFinding(labels []string) bool {
+	return slices.ContainsFunc(labels, func(l string) bool {
+		return strings.EqualFold(l, "bug") || strings.EqualFold(l, retroLabel) ||
 			strings.EqualFold(l, routineFoundLabel)
 	})
-	return has && checkRenderable(in.Title, in.Body) == nil
 }
 
 // Update replaces a task's title, body, priority and labels.
