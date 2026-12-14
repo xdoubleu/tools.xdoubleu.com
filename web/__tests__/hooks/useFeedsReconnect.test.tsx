@@ -3,13 +3,7 @@ import { SWRConfig } from 'swr'
 import { persistMiddleware } from '@/lib/offline/persist'
 import { getSnapshot, markLive } from '@/lib/offline/status'
 import { loadEntry } from '@/lib/offline/store'
-import {
-  useFeedItem,
-  useFeedItems,
-  useFeedStats,
-  useFeeds,
-  useFilterRules
-} from '@/hooks/useFeeds'
+import { useFeedItem, useFeedItems, useFeedStats, useFeeds, useFilterRules } from '@/hooks/useFeeds'
 import { useFilteredFeedItems } from '@/hooks/useFeedFilteredItems'
 import { useFilterRuleSuggestions } from '@/hooks/useFeedRuleSuggestions'
 
