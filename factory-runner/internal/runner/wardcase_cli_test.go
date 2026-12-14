@@ -52,3 +52,17 @@ func TestLinkCommandLinksUnderItsOwnName(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, filepath.Join(root, "bin", "wardcase"), link)
 }
+
+func TestInstallWardcaseFailsWhenItsPathsAreTaken(t *testing.T) {
+	home := t.TempDir()
+	dst := runner.WardcasePath(home)
+	require.NoError(t, os.MkdirAll(filepath.Join(dst, "keep"), 0o750))
+	_, err := runner.InstallWardcase(home, []byte("x"))
+	require.ErrorContains(t, err, "install wardcase")
+	assert.NoFileExists(t, dst+".new")
+
+	require.NoError(t, os.RemoveAll(dst))
+	require.NoError(t, os.MkdirAll(dst+".new", 0o750))
+	_, err = runner.InstallWardcase(home, []byte("x"))
+	require.ErrorContains(t, err, "write wardcase")
+}

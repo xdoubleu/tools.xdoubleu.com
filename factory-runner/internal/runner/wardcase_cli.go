@@ -37,10 +37,6 @@ func InstallWardcase(homeDir string, data []byte) (string, error) {
 	if err := os.WriteFile(tmp, data, wardcaseFilePerm); err != nil {
 		return "", fmt.Errorf("write wardcase: %w", err)
 	}
-	if err := os.Chmod(tmp, wardcaseFilePerm); err != nil {
-		_ = os.Remove(tmp)
-		return "", fmt.Errorf("chmod wardcase: %w", err)
-	}
 	if err := os.Rename(tmp, dst); err != nil {
 		_ = os.Remove(tmp)
 		return "", fmt.Errorf("install wardcase: %w", err)
