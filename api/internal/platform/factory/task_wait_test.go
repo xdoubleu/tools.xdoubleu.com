@@ -110,7 +110,7 @@ func TestAWaitOnlyGoesWithAMoveIntoWaiting(t *testing.T) {
 	assert.Equal(t, connect.CodeInvalidArgument, code(err))
 }
 
-func TestAnAgentWaitsOnTasksAndDeploysButNotOnTheOwner(t *testing.T) {
+func TestAnAgentWaitsOnTasksAndDeploysAndOnTheOwner(t *testing.T) {
 	c := browserClient(t)
 	browserClient(t)
 	session := mcpSessionAs(t, asUser(models.RoleAgent))
@@ -129,7 +129,7 @@ func TestAnAgentWaitsOnTasksAndDeploysButNotOnTheOwner(t *testing.T) {
 	_, err = callTool(t, session, "factory_move_task", map[string]any{
 		"id": id, "status": "waiting", "wait_kind": "owner", "wait_text": "me",
 	})
-	require.Error(t, err, "an agent can't wait on the owner")
+	require.NoError(t, err, "an agent can wait on the owner")
 
 	moved, err := callTool(t, session, "factory_move_task", map[string]any{
 		"id": id, "status": "waiting", "wait_kind": "tasks",
@@ -154,35 +154,38 @@ func TestAnAgentWaitsOnTasksAndDeploysButNotOnTheOwner(t *testing.T) {
 	assert.Contains(t, fmt.Sprint(tasks), id)
 }
 
-func TestOnlyAHumanLiftsAnOwnerWait(t *testing.T) {
+func TestAnAgentSetsAnOwnerWaitAndTheOwnersCommentLiftsIt(t *testing.T) {
+	c := browserClient(t)
+	task := create(t, c)
+	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	_, err := callTool(t, session, "factory_move_task", map[string]any{
+		"id": task.Id, "status": "waiting", "wait_kind": "owner", "wait_text": "need a call",
+	})
+	require.NoError(t, err)
+
+	ctx := context.Background()
+	_, err = c.AddComment(ctx,
+		&factoryv1.AddCommentRequest{TaskId: task.Id, Body: "go ahead"})
+	require.NoError(t, err)
+	got, err := c.GetTask(ctx, &factoryv1.GetTaskRequest{Id: task.Id})
+	require.NoError(t, err)
+	assert.Nil(t, got.Task.Wait)
+	assert.Equal(t, task.Status, got.Task.Status)
+}
+
+func TestTheOwnersCommentLeavesOtherWaitsAlone(t *testing.T) {
 	c := browserClient(t)
 	task := create(t, c)
 	_, err := moveWaiting(t, c, task.Id, &factoryv1.WaitParams{
-		Kind: factoryv1.WaitKind_WAIT_KIND_OWNER, Text: "owner decides",
+		Kind: factoryv1.WaitKind_WAIT_KIND_DEPLOY, Text: "x",
 	})
 	require.NoError(t, err)
-
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
-	for _, status := range []string{"ready", "backlog", "waiting"} {
-		args := map[string]any{"id": task.Id, "status": status}
-		if status == "waiting" {
-			args["wait_kind"], args["wait_text"] = "deploy", "x"
-		}
-		_, err = callTool(t, session, "factory_move_task", args)
-		assert.Error(t, err, status)
-	}
-	_, err = callTool(t, session, "factory_move_tasks", map[string]any{
-		"ids": []string{task.Id}, "status": "backlog",
-	})
-	require.NoError(t, err, "a bulk move reports failures instead of failing")
-	got, err := c.GetTask(context.Background(),
-		&factoryv1.GetTaskRequest{Id: task.Id})
+	ctx := context.Background()
+	_, err = c.AddComment(ctx, &factoryv1.AddCommentRequest{TaskId: task.Id, Body: "hi"})
 	require.NoError(t, err)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_BACKLOG, got.Task.Status)
-
-	lifted, err := move(c, task.Id, factoryv1.TaskStatus_TASK_STATUS_BACKLOG)
+	got, err := c.GetTask(ctx, &factoryv1.GetTaskRequest{Id: task.Id})
 	require.NoError(t, err)
-	assert.Nil(t, lifted.Wait)
+	assert.NotNil(t, got.Task.Wait)
 }
 
 func TestAWaitKeepsTheTaskInItsColumn(t *testing.T) {

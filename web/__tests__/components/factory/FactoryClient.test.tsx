@@ -26,7 +26,6 @@ vi.mock('@/components/factory/TaskCard', () => ({
     awaitingApproval,
     dragging,
     onOpen,
-    onWait,
     onDragStart,
     onDragEnd
   }: {
@@ -35,7 +34,6 @@ vi.mock('@/components/factory/TaskCard', () => ({
     awaitingApproval?: boolean
     dragging?: boolean
     onOpen: (id: string) => void
-    onWait: (task: { id: string }) => void
     onDragStart: (event: unknown, task: { id: string }) => void
     onDragEnd: () => void
   }) => (
@@ -49,32 +47,7 @@ vi.mock('@/components/factory/TaskCard', () => ({
       {task.title}
       {repo && <span data-testid="repo">{repo.name}</span>}
       {awaitingApproval && <span data-testid="awaiting">awaiting</span>}
-      <span
-        role="button"
-        aria-label="wait"
-        onClick={(e) => {
-          e.stopPropagation()
-          onWait(task)
-        }}
-      />
     </button>
-  )
-}))
-vi.mock('@/components/factory/WaitDialog', () => ({
-  __esModule: true,
-  default: ({
-    task,
-    onSubmit,
-    onClose
-  }: {
-    task: { id: string }
-    onSubmit: (wait: { text: string }) => Promise<void>
-    onClose: () => void
-  }) => (
-    <div data-testid="wait-dialog">
-      {task.id}
-      <button onClick={() => void onSubmit({ text: 'why' }).then(onClose)}>submit wait</button>
-    </div>
   )
 }))
 vi.mock('@/components/factory/TaskDetail', () => ({
@@ -711,19 +684,6 @@ describe('FactoryClient', () => {
       dataTransfer: dt
     })
     await waitFor(() => expect(mockMove).toHaveBeenCalledWith('a', TaskStatus.DONE))
-  })
-
-  it('asks for a reason when a card is given a wait, and keeps its column', async () => {
-    mockTasks({ data: board })
-    render(<FactoryClient />)
-    fireEvent.click(screen.getAllByRole('button', { name: 'wait' })[0])
-    expect(mockMove).not.toHaveBeenCalled()
-    expect(screen.getByTestId('wait-dialog')).toHaveTextContent('a')
-    fireEvent.click(screen.getByRole('button', { name: 'submit wait' }))
-    await waitFor(() =>
-      expect(mockMove).toHaveBeenCalledWith('a', TaskStatus.BACKLOG, { text: 'why' })
-    )
-    expect(screen.queryByTestId('wait-dialog')).not.toBeInTheDocument()
   })
 
   it('filters tasks by what they wait on', () => {
