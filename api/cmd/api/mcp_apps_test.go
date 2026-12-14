@@ -30,10 +30,10 @@ var appsToolNames = []string{
 	"factory_move_tasks", "factory_update_task", "factory_list_routines",
 	"factory_set_routine", "factory_run_routine", "factory_delete_routine",
 	"factory_chat_ask", "factory_job_alert", "factory_job_progress", "factory_job_stats",
-	// games (5)
+	// games (7)
 	"games_get_steam", "games_get_steam_game", "games_get_steam_distribution",
-	"games_get_recently_active_games", "games_get_integrations",
-	"games_get_wishlist",
+	"games_get_recently_active_games", "games_get_integrations", "games_get_series",
+	"games_get_wikidata_gaps", "games_get_wishlist",
 	// books (16)
 	"books_get_library", "books_get_books_progress", "books_search_library",
 	"books_search_external", "books_get_external_book",

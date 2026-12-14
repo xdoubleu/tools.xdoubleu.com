@@ -263,3 +263,76 @@ func TestConnectIntegrationsRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "76561198000000001", resp.Integrations.SteamUserId)
 }
+
+func TestConnectGetSeries(t *testing.T) {
+	seedSteamData(t)
+
+	client := newGamesTestClient(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	ctx, info := connect.NewClientContext(ctx)
+	info.RequestHeader().Set("Cookie", accessToken.String())
+
+	_, err := testDB.Exec(context.Background(), `
+		INSERT INTO games.wikidata_series
+			(steam_app_id, wikidata_qid, series_qid, series_label, position)
+		VALUES (1, 'Q100', 'Q200', 'Test Saga', '1')
+		ON CONFLICT (steam_app_id) DO UPDATE SET
+			series_qid = 'Q200', series_label = 'Test Saga', position = '1'`)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, _ = testDB.Exec(context.Background(),
+			`DELETE FROM games.wikidata_series WHERE steam_app_id = 1`)
+	})
+
+	resp, err := client.GetSeries(ctx, &gamesv1.GetSeriesRequest{})
+	require.NoError(t, err)
+	require.Len(t, resp.Series, 1)
+	assert.Equal(t, "Test Saga", resp.Series[0].Name)
+	require.Len(t, resp.Series[0].Games, 1)
+	assert.EqualValues(t, 1, resp.Series[0].Games[0].Game.Id)
+	assert.Equal(t, "1", resp.Series[0].Games[0].Position)
+}
+
+func TestConnectGetWikidataGaps(t *testing.T) {
+	ctx := context.Background()
+	_, err := testDB.Exec(ctx, `
+		INSERT INTO games.steam_games (id, user_id, name) VALUES
+			(987101, $1, 'A no item'), (987102, $1, 'B no series'),
+			(987103, $1, 'C no position'), (987104, $1, 'D complete'),
+			(987105, $1, 'E unsynced')
+		ON CONFLICT DO NOTHING`, userID)
+	require.NoError(t, err)
+	_, err = testDB.Exec(ctx, `
+		INSERT INTO games.wikidata_series
+			(steam_app_id, wikidata_qid, series_qid, series_label, position)
+		VALUES (987101, '', '', '', ''), (987102, 'Q2', '', '', ''),
+			(987103, 'Q3', 'Q9', 'S', ''), (987104, 'Q4', 'Q9', 'S', '1')
+		ON CONFLICT (steam_app_id) DO UPDATE SET
+			wikidata_qid = EXCLUDED.wikidata_qid, series_qid = EXCLUDED.series_qid,
+			series_label = EXCLUDED.series_label, position = EXCLUDED.position`)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, _ = testDB.Exec(ctx,
+			`DELETE FROM games.steam_games WHERE id BETWEEN 987101 AND 987105`)
+		_, _ = testDB.Exec(ctx,
+			`DELETE FROM games.wikidata_series WHERE steam_app_id BETWEEN 987101 AND 987105`)
+	})
+
+	client := newGamesTestClient(t)
+	cctx, info := connect.NewClientContext(ctx)
+	info.RequestHeader().Set("Cookie", accessToken.String())
+
+	resp, err := client.GetWikidataGaps(cctx, &gamesv1.GetWikidataGapsRequest{})
+	require.NoError(t, err)
+	got := map[int32]string{}
+	for _, g := range resp.Gaps {
+		got[g.GameId] = g.Gap
+	}
+	assert.Equal(t, "no_item", got[987101])
+	assert.Equal(t, "no_series", got[987102])
+	assert.Equal(t, "no_position", got[987103])
+	assert.NotContains(t, got, int32(987104))
+	assert.NotContains(t, got, int32(987105))
+}

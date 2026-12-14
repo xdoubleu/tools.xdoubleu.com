@@ -22,7 +22,9 @@ type Handler struct {
 	steam        *services.SteamService
 	progress     *services.ProgressService
 	library      *services.LibraryService
+	series       *services.SeriesService
 	integrations *services.IntegrationsService
+	wikidata     *services.WikidataService
 }
 
 // NewHandler returns a Handler backed by the games services.
@@ -31,7 +33,9 @@ func NewHandler(s *services.Services) *Handler {
 		steam:        s.Steam,
 		progress:     s.Progress,
 		library:      s.Library,
+		series:       s.Series,
 		integrations: s.Integrations,
+		wikidata:     s.Wikidata,
 	}
 }
 
@@ -238,4 +242,43 @@ func (h *Handler) GetWishlist(
 
 	games := protomap.Wishlist(items)
 	return &gamesv1.GetWishlistResponse{Games: games}, nil
+}
+
+// GetSeries lists the user's owned games grouped by Wikidata series.
+func (h *Handler) GetSeries(
+	ctx context.Context,
+	_ *gamesv1.GetSeriesRequest,
+) (*gamesv1.GetSeriesResponse, error) {
+	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	if user == nil {
+		return nil, connect.NewError(
+			connect.CodeUnauthenticated,
+			"unauthorized",
+		)
+	}
+
+	series, err := h.series.GetSeries(ctx, user.ID)
+	if err != nil {
+		return nil, connecttools.MapError(err)
+	}
+	return &gamesv1.GetSeriesResponse{Series: protomap.Series(series)}, nil
+}
+
+func (h *Handler) GetWikidataGaps(
+	ctx context.Context,
+	_ *gamesv1.GetWikidataGapsRequest,
+) (*gamesv1.GetWikidataGapsResponse, error) {
+	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	if user == nil {
+		return nil, connect.NewError(
+			connect.CodeUnauthenticated,
+			"unauthorized",
+		)
+	}
+
+	gaps, err := h.wikidata.Gaps(ctx, user.ID)
+	if err != nil {
+		return nil, connecttools.MapError(err)
+	}
+	return &gamesv1.GetWikidataGapsResponse{Gaps: protomap.WikidataGaps(gaps)}, nil
 }

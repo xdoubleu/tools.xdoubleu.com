@@ -74,3 +74,13 @@ describe('BooksDashboardView', () => {
     expect(screen.getByLabelText('To')).toBeInTheDocument()
   })
 })
+
+describe('BooksDashboardView layout', () => {
+  it('renders no empty placeholder cell or actions row', () => {
+    const { container } = renderView()
+    const empties = Array.from(container.querySelectorAll('div')).filter(
+      (el) => el.childElementCount === 0 && !el.textContent && !el.className.includes('absolute')
+    )
+    expect(empties).toHaveLength(0)
+  })
+})

@@ -52,7 +52,8 @@ the opposite of what the board needs.
   a case-insensitive search of titles and bodies run in SQL, so a routine finds
   the task it filed earlier by a stable key (a Sentry permalink) without
   reading every body.
-- A new task always starts in Backlog. `factory_list_repos` returns id, owner,
+- A new task starts in Backlog; a job's own account always files into Backlog,
+  except a finding (`bug`, `factory-retro`, `routine-found`), which starts in Ready. `factory_list_repos` returns id, owner,
   name and default branch only. List results leave out task bodies.
 
 ## Alternatives considered

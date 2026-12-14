@@ -49,6 +49,10 @@ var envSignatures = []struct { //nolint:gochecknoglobals // a constant table
 			`wardcase: cannot lock /nix`)},
 	{"npm ci left no node_modules in the VM", true, regexp.MustCompile(
 		`wardcase: npm ci failed twice`)},
+	{"the Mac ran out of open files", true, regexp.MustCompile(
+		`(?i)too many open files in system`)},
+	{"the Nix store refused a write", true, regexp.MustCompile(
+		`(?i)ermission denied \[/nix/store/`)},
 	{"the job VM is gone", true, regexp.MustCompile(
 		`(?i)container \S+ not found`)},
 	{nixUnreadable, false, regexp.MustCompile(

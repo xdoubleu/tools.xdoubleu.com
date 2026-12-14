@@ -37,6 +37,7 @@ describe('redirectRoutes', () => {
     ['/books/feed', '/feeds'],
     ['/feeds/curated', '/feeds'],
     ['/feeds/settings', '/feeds'],
+    ['/feeds/stats', '/feeds'],
     ['/feeds/health', '/monitoring/connections'],
     ['/feeds/expired', '/feeds'],
     ['/feeds/filtered', '/feeds'],
@@ -52,6 +53,7 @@ describe('redirectRoutes', () => {
 
   it.each([
     ['/feeds/settings', '?sheet=settings'],
+    ['/feeds/stats', '?sheet=manage'],
     ['/feeds/expired', '?sheet=hidden'],
     ['/feeds/filtered?feed=f-1', '?sheet=hidden&feed=f-1']
   ])('opens the sheet for %s', async (from, search) => {

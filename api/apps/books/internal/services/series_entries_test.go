@@ -18,6 +18,9 @@ import (
 type fakeSeriesBooks struct {
 	BookStore
 	owned map[string][]models.UserBook
+	// batchReads and totalWrites count the calls ListSeries makes.
+	batchReads, totalWrites int
+	totalsErr               error
 }
 
 func (f *fakeSeriesBooks) ListUserBooksInSeries(
@@ -28,8 +31,24 @@ func (f *fakeSeriesBooks) ListUserBooksInSeries(
 	return f.owned[name], nil
 }
 
-func (f *fakeSeriesBooks) SetSeriesTotal(context.Context, string, int) error {
-	return nil
+func (f *fakeSeriesBooks) ListUserBooksInSeriesNames(
+	_ context.Context,
+	_ string,
+	names []string,
+) (map[string][]models.UserBook, error) {
+	f.batchReads++
+	out := map[string][]models.UserBook{}
+	for _, n := range names {
+		if b, ok := f.owned[n]; ok {
+			out[n] = b
+		}
+	}
+	return out, nil
+}
+
+func (f *fakeSeriesBooks) SetSeriesTotals(context.Context, map[string]int) error {
+	f.totalWrites++
+	return f.totalsErr
 }
 
 type fakeSeriesStore struct {
@@ -384,4 +403,38 @@ func TestListSeries_UnpositionedVolumeAmongOthersStays(t *testing.T) {
 	}
 	got := onlySeries(t, seriesService(owned, hc, store))
 	assert.Equal(t, "Discworld", got.Name)
+}
+
+func TestListSeries_BatchesPerSeriesStoreCalls(t *testing.T) {
+	store := newSeriesStore()
+	owned := map[string][]models.UserBook{}
+	for _, name := range []string{"A", "B", "C", "D", "E"} {
+		store.entries[name] = false
+		owned[name] = []models.UserBook{ownedInSeries("One", fptr(1))}
+	}
+	books := &fakeSeriesBooks{owned: owned} //nolint:exhaustruct // partial
+	svc := &BookService{                    //nolint:exhaustruct // partial
+		logger:      logging.NewNopLogger(),
+		books:       books,
+		seriesStore: store,
+		hardcover:   discworldHC(),
+		seriesCache: newSeriesCache(),
+	}
+
+	got, err := svc.ListSeries(context.Background(), "u")
+	require.NoError(t, err)
+	assert.Len(t, got, 6)
+	assert.Equal(t, 1, books.batchReads, "one read for all series")
+	assert.Equal(t, 1, books.totalWrites, "one total write for all series")
+}
+
+func TestGetSeries_TotalCacheFailureIsNotFatal(t *testing.T) {
+	svc := seriesService(nil, discworldHC(), newSeriesStore())
+	books, ok := svc.books.(*fakeSeriesBooks)
+	require.True(t, ok)
+	books.totalsErr = errors.New("db")
+
+	view, err := svc.GetSeries(context.Background(), "u", "Discworld")
+	require.NoError(t, err)
+	assert.Equal(t, 3, *view.Total)
 }

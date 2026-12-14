@@ -52,10 +52,6 @@ export const APPS: AppEntry[] = [
     label: 'Feeds',
     href: '/feeds',
     description: 'Unread RSS and newsletter articles.',
-    sections: [
-      { label: 'Feeds', href: '/feeds' },
-      { label: 'Stats', href: '/feeds/stats' }
-    ],
     group: 'Learning',
     icon: Rss
   },

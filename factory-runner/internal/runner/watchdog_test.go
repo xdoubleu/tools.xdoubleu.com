@@ -279,3 +279,22 @@ func TestAVMFaultHoldsClaimsAndShowsOnTheStatus(t *testing.T) {
 	assert.False(t, st.Claiming)
 	assert.Equal(t, "Holding: runner fault: no image (0 of 1 slots used)", st.Line())
 }
+
+func TestADrainHoldsClaimsOnlyForTheClaimHold(t *testing.T) {
+	now := time.Now()
+	c := runner.NewControl(
+		filepath.Join(t.TempDir(), "paused"), "v1", runner.NewActivity(awakeStub()))
+	c.SetClock(func() time.Time { return now })
+	c.SetClaimSources(runner.ClaimSources{
+		Max:        func() int { return 4 },
+		Jobs:       func() []string { return []string{"a"} },
+		LimitUntil: nil, Fault: nil,
+	})
+	c.SetDraining(true)
+	assert.Contains(t, c.ClaimState().Line(), "draining for a newer release")
+
+	now = now.Add(runner.DrainClaimHold)
+	st := c.ClaimState()
+	assert.Contains(t, st.Line(), "Claiming")
+	assert.True(t, st.Draining, "the update is still pending")
+}

@@ -241,7 +241,7 @@ func TestNoPullRequestUnlessEveryCheckPassed(t *testing.T) {
 	}
 }
 
-func TestSandboxOnlyGapsOpenADraftPullRequest(t *testing.T) {
+func TestSandboxOnlyGapsOpenAnArmedPullRequest(t *testing.T) {
 	for name, outcome := range map[string]string{
 		"not run": "Did it.\n\nChecks: lint=pass, web=not run (no node_modules)",
 		"sandbox fail": "Did it.\n\nChecks: lint=pass, " +
@@ -255,12 +255,12 @@ func TestSandboxOnlyGapsOpenADraftPullRequest(t *testing.T) {
 		assert.True(t, got.succeeded, name)
 		require.Len(t, p.gh.opened, 1, name)
 		assert.Contains(t, p.gh.opened[0].Body, "CI is the gate", name)
-		assert.True(t, p.gh.opened[0].Draft, name)
-		assert.True(t, p.gh.opened[0].NoAutoMerge, name)
+		assert.False(t, p.gh.opened[0].Draft, name)
+		assert.False(t, p.gh.opened[0].NoAutoMerge, name)
 	}
 }
 
-func TestADraftThatCannotBePushedLeavesTheWorkOnTheMac(t *testing.T) {
+func TestAPullRequestThatCannotBePushedLeavesTheWorkOnTheMac(t *testing.T) {
 	p := newPublishing(t, writes("Did it.\n\nChecks: web=not run", 0))
 	p.api.pushToken, p.api.pushErr = "", errors.New("boom")
 
@@ -542,6 +542,45 @@ func TestTheGitHubClientArmsSquashAutoMergeOnTheNewPullRequest(t *testing.T) {
 	assert.Contains(t, *mutation, "enablePullRequestAutoMerge")
 	assert.Contains(t, *mutation, "SQUASH")
 	assert.Contains(t, *mutation, `"id":"PR_9"`)
+}
+
+func TestAJobThatPassedTakesTheDraftOfAnEarlierTimedOutJobOutOfDraft(t *testing.T) {
+	var mutations []string
+	srv := httptest.NewServer(
+		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch {
+			case r.URL.Path == "/graphql":
+				raw, _ := io.ReadAll(r.Body)
+				mutations = append(mutations, string(raw))
+				_, _ = io.WriteString(w, `{"data":{}}`)
+			case r.Method == http.MethodPost:
+				w.WriteHeader(http.StatusUnprocessableEntity)
+				_, _ = io.WriteString(w, `{"errors":[{"message":"A pull request already exists"}]}`)
+			default:
+				_, _ = io.WriteString(w,
+					`[{"html_url":"https://github.com/o/r/pull/3","node_id":"PR_3","draft":true}]`)
+			}
+		}),
+	)
+	t.Cleanup(srv.Close)
+	c := &runner.GitHubClient{BaseURL: srv.URL, HTTP: srv.Client()}
+	open := func(draft bool) {
+		_, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
+			Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
+			NoAutoMerge: false, Draft: draft, Reviewer: "",
+		})
+		require.NoError(t, err)
+	}
+
+	open(true)
+	require.Len(t, mutations, 1, "a job that is itself a draft leaves the draft")
+	assert.Contains(t, mutations[0], "enablePullRequestAutoMerge")
+
+	mutations = nil
+	open(false)
+	require.Len(t, mutations, 2)
+	assert.Contains(t, mutations[0], "markPullRequestReadyForReview")
+	assert.Contains(t, mutations[1], "enablePullRequestAutoMerge")
 }
 
 func TestTheGitHubClientLeavesAutoMergeOffWhenAReviewIsRequired(t *testing.T) {
@@ -944,7 +983,7 @@ func TestThePushTokenNeverReachesTheVM(t *testing.T) {
 	}
 }
 
-func TestATimedOutJobPushesItsCommitsAsADraftPullRequest(t *testing.T) {
+func TestATimedOutJobPushesItsBranchAndOpensNoPullRequest(t *testing.T) {
 	p := newPublishing(t, func(ctx context.Context, spec runner.SandboxSpec) (int, error) {
 		commitFile(spec.CloneDir, "partial.txt", "half")
 		<-ctx.Done()
@@ -958,13 +997,11 @@ func TestATimedOutJobPushesItsCommitsAsADraftPullRequest(t *testing.T) {
 
 	got := p.api.done()[0]
 	assert.False(t, got.succeeded)
-	assert.Equal(t, p.gh.url, got.prURL)
+	assert.Empty(t, got.prURL, "partial work gets no pull request")
 	assert.Contains(t, got.outcome, "Timed out after 1 minutes")
-	assert.Contains(t, got.outcome, "draft pull request")
+	assert.Contains(t, got.outcome, "without a pull request")
 	assert.NotEmpty(t, p.remoteBranch(t))
-	require.Len(t, p.gh.opened, 1)
-	assert.True(t, p.gh.opened[0].Draft)
-	assert.True(t, p.gh.opened[0].NoAutoMerge)
+	assert.Empty(t, p.gh.opened)
 }
 
 func TestATimedOutJobWithNoCommitsOpensNoPullRequest(t *testing.T) {
