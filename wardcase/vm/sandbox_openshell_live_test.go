@@ -115,7 +115,8 @@ func TestLiveOpenShellSyncsAJobBack(t *testing.T) {
 	box.Image = "wardcase:dev"
 	box.Providers = []string{"gh"}
 	for _, h := range []string{"github.com", "api.github.com"} {
-		box.Egress = append(box.Egress, vm.EgressRule{Host: h, Port: 443, Inspect: true, Binaries: []string{"/usr/lib/git-core/git-remote-http", "/usr/bin/git"}})
+		box.Egress = append(box.Egress, vm.EgressRule{Host: h, Port: 443, Inspect: true,
+			Binaries: []string{"/**"}})
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
@@ -155,7 +156,6 @@ func TestLiveOpenShellSyncsAJobBack(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "done\n", string(out))
 }
-||||||| parent of 6495df0b6 (wardcase: OpenShell sessions run the Nix dev-shell script against the sandbox's own /nix)
 
 // TestLiveOpenShellNixDevShell builds a flake's dev shell in a sandbox whose /nix
 // is its own: nothing of a store is mounted from the host.
@@ -165,12 +165,13 @@ func TestLiveOpenShellNixDevShell(t *testing.T) {
 	box.Providers = []string{"gh"}
 	for _, h := range []string{"github.com", "api.github.com"} {
 		box.Egress = append(box.Egress, vm.EgressRule{Host: h, Port: 443, Inspect: true,
-			Binaries: []string{"/usr/lib/git-core/git-remote-http", "/usr/bin/git"}})
+			Binaries: []string{"/**"}})
 	}
 	for _, h := range []string{
 		"cache.nixos.org", "codeload.github.com", "channels.nixos.org", "releases.nixos.org",
 	} {
-		box.Egress = append(box.Egress, vm.EgressRule{Host: h, Port: 443})
+		box.Egress = append(box.Egress, vm.EgressRule{Host: h, Port: 443, Inspect: true,
+			Binaries: []string{"/**"}})
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
 	defer cancel()
@@ -187,11 +188,18 @@ func TestLiveOpenShellNixDevShell(t *testing.T) {
 }
 `
 	require.NoError(t, os.WriteFile(filepath.Join(spec.CloneDir, "flake.nix"), []byte(flake), 0o666))
+	for _, args := range [][]string{
+		{"add", "flake.nix"},
+		{"-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "flake"},
+	} {
+		out, gitErr := exec.Command("git", append([]string{"-C", spec.CloneDir}, args...)...).CombinedOutput()
+		require.NoError(t, gitErr, string(out))
+	}
 	s, err := box.Open(ctx, spec)
 	require.NoError(t, err)
 	defer s.Close()
 	var log bytes.Buffer
-	code, err := s.Exec(ctx, []string{"sh", "-c", "git init -q . && git add -A && jq --version"},
+	code, err := s.Exec(ctx, []string{"sh", "-c", "jq --version"},
 		"", &log)
 	require.NoError(t, err)
 	require.Zero(t, code, log.String())

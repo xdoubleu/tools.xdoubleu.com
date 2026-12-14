@@ -130,7 +130,7 @@ func (s *OpenShellSandbox) sandboxSpec(spec SandboxSpec) (*pb.SandboxSpec, error
 			Filesystem: &sandboxv1.FilesystemPolicy{
 				IncludeWorkdir: true,
 				ReadOnly:       readOnly,
-				ReadWrite:      append(readWrite, "/tmp", "/dev/null", nixMount),
+				ReadWrite:      append(readWrite, "/tmp", "/dev/null", "/dev/ptmx", "/dev/pts", "/dev/tty", nixMount),
 			},
 			Landlock:        &sandboxv1.LandlockPolicy{Compatibility: "best_effort"},
 			NetworkPolicies: s.networkPolicies(),

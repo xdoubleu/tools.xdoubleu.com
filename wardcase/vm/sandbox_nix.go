@@ -62,9 +62,10 @@ func nixSetup(root, seed, proxyURL string, limit int64) string {
 	if limit <= 0 {
 		limit = defaultNixStoreMax
 	}
+	// Without a proxy Nix keeps its own substituters (cache.nixos.org).
 	substituters := ""
 	if proxyURL != "" {
-		substituters = proxyURL + "/nixcache/"
+		substituters = "substituters = " + proxyURL + "/nixcache/"
 	}
 	lock := root + "/" + nixLock
 	var b strings.Builder
@@ -88,7 +89,7 @@ func nixSetup(root, seed, proxyURL string, limit int64) string {
 	b.WriteString("export PATH=" + root + "/var/nix/profiles/default/bin:$PATH\n")
 	// No sandbox or build users: the VM is the sandbox, and it holds no capabilities.
 	b.WriteString("export NIX_CONFIG='experimental-features = nix-command flakes\n" +
-		"sandbox = false\nbuild-users-group =\nsubstituters = " + substituters + "'\n")
+		"sandbox = false\nbuild-users-group =\n" + substituters + "'\n")
 	// The collection's output goes to a log in the store: on the job's stderr it
 	// would lead every failure message ahead of the command that failed. The
 	// volume holds only the store, so its used space is the store's size: a `du`
@@ -137,7 +138,7 @@ func nixSetup(root, seed, proxyURL string, limit int64) string {
 			"        done <<EOF\n$list\nEOF\n      fi\n")
 	}
 	b.WriteString("      " + prefix + "nix print-dev-env --profile \"$profile\" " +
-		"--no-write-lock-file \"$@\" path:.\n" +
+		"--option substitute true --option connect-timeout 30 --no-write-lock-file \"$@\" path:.\n" +
 		"    ) >\"$devenv.tmp\"; then\n" +
 		"      kill $keep 2>/dev/null\n      rm -f \"$devenvs/$dev\"-*.sh\n" +
 		"      mv \"$devenv.tmp\" \"$devenv\"\n" +
