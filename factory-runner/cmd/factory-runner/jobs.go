@@ -69,6 +69,7 @@ func newJobRunner(
 		Preflight: runner.Preflights(
 			runner.FilePressurePreflight(runner.SystemFiles),
 			runner.DiskPreflight(dataDir, diskFree),
+			runner.StaleStoreTmpPreflight(box.NixStore, time.Now),
 			runner.NixStorePreflight(box.NixStore),
 		),
 		StopVMs:       box.StopRuns,
