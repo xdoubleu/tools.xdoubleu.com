@@ -20,7 +20,7 @@ const (
 	// weekly.
 	wikidataRefreshAfter = 7 * 24 * time.Hour
 	// wikidataISBNBatch is how many ISBNs go into one SPARQL query.
-	wikidataISBNBatch = 25
+	wikidataISBNBatch = 10
 )
 
 // WikidataSeriesStore is the storage the Wikidata series refresh and the

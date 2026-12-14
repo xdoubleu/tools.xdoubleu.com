@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"tools.xdoubleu.com/apps/games/internal/models"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
 
@@ -105,4 +106,42 @@ func (repo *WikidataRepository) Get(
 	}
 	err = rows.Scan(&r.SteamAppID, &r.QID, &r.SeriesQID, &r.SeriesLabel, &r.Position)
 	return r, true, postgres.PgxErrorToHTTPError(err)
+}
+
+// Gaps returns the user's library games whose Wikidata lookup found no item,
+// no series, or a series without a position. Games not yet looked up are
+// skipped.
+func (repo *WikidataRepository) Gaps(
+	ctx context.Context,
+	userID string,
+) ([]models.WikidataGap, error) {
+	rows, err := repo.db.Query(ctx, `
+		SELECT g.id, g.name, w.wikidata_qid, w.series_qid, w.series_label,
+			CASE
+				WHEN w.wikidata_qid = '' THEN 'no_item'
+				WHEN w.series_qid = '' THEN 'no_series'
+				ELSE 'no_position'
+			END
+		FROM games.steam_games g
+		JOIN games.wikidata_series w ON w.steam_app_id = g.id
+		WHERE g.user_id = $1
+			AND (w.wikidata_qid = '' OR w.series_qid = '' OR w.position = '')
+		ORDER BY g.name, g.id
+	`, userID)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	defer rows.Close()
+
+	gaps := []models.WikidataGap{}
+	for rows.Next() {
+		var g models.WikidataGap
+		if err = rows.Scan(
+			&g.GameID, &g.Name, &g.QID, &g.SeriesQID, &g.SeriesLabel, &g.Gap,
+		); err != nil {
+			return nil, postgres.PgxErrorToHTTPError(err)
+		}
+		gaps = append(gaps, g)
+	}
+	return gaps, postgres.PgxErrorToHTTPError(rows.Err())
 }

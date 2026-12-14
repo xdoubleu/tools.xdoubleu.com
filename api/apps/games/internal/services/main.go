@@ -17,6 +17,7 @@ type Services struct {
 	Progress     *ProgressService
 	Integrations *IntegrationsService
 	Library      *LibraryService
+	Wikidata     *WikidataService
 	WebSocket    *progressws.Service
 }
 
@@ -49,6 +50,7 @@ func New(
 		Progress:     progress,
 		Integrations: integrations,
 		Library:      NewLibraryService(steamSvc, progress),
+		Wikidata:     &WikidataService{store: stores.Wikidata},
 		WebSocket: progressws.NewService(
 			ctx,
 			logger,

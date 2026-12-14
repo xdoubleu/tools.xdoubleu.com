@@ -79,6 +79,9 @@ type Config struct {
 	// Retry decides whether an attempt is retried: status is 0 when err is set.
 	// nil uses [ShouldRetry].
 	Retry func(status int, err error) bool
+	// NoReport stops failed calls being sent to Sentry, for callers that
+	// return the error to a reporter of their own.
+	NoReport bool
 	// HTTPClient sends the requests; nil uses a plain http.Client.
 	HTTPClient *http.Client
 }
@@ -177,7 +180,7 @@ func (c *Client) Do(ctx context.Context, req *Request) (*Response, error) {
 	if resp != nil {
 		status = resp.StatusCode
 	}
-	if u, perr := url.Parse(req.rawURL); perr == nil {
+	if u, perr := url.Parse(req.rawURL); perr == nil && !c.cfg.NoReport {
 		reportFailure(ctx, c.cfg.Name, req.method, u.Host, status, err)
 	}
 	return resp, err
