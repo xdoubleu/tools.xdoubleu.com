@@ -303,6 +303,14 @@ var jobWritable = []string{
 // itself listens on the Mac's loopback only.
 const proxyHost = "host.docker.internal"
 
+// loopbackListener is a proxy that serves a free port of the host's loopback,
+// which the gateway-address Listen of the container backend refuses.
+type loopbackListener interface {
+	ListenLoopback() (func(), string, error)
+}
+
+var _ loopbackListener = (*EgressProxy)(nil)
+
 // listenProxy serves the job's egress proxy on the Mac's loopback and returns
 // the URL the sandbox reaches it at and the egress rule that allows just that.
 func (s *OpenShellSandbox) listenProxy(
@@ -311,7 +319,11 @@ func (s *OpenShellSandbox) listenProxy(
 	if spec.Proxy == nil {
 		return func() {}, "", nil, nil
 	}
-	stop, addr, err := spec.Proxy.Listen("127.0.0.1", 0)
+	listen := func() (func(), string, error) { return spec.Proxy.Listen("127.0.0.1", 0) }
+	if lb, ok := spec.Proxy.(loopbackListener); ok {
+		listen = lb.ListenLoopback
+	}
+	stop, addr, err := listen()
 	if err != nil {
 		return nil, "", nil, fmt.Errorf("starting the egress proxy: %w", err)
 	}
