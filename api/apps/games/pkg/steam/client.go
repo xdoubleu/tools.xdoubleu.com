@@ -3,6 +3,7 @@ package steam
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -23,6 +24,36 @@ const (
 	retryWait    = 10 * time.Second
 	maxRetryWait = 30 * time.Second
 )
+
+// ErrNoData means Steam has nothing to give for the request: a private
+// profile, or an app without stats, achievements or a listing.
+var ErrNoData = errors.New("steam: no data")
+
+// StatusError is a non-2xx answer from the Steam API.
+type StatusError struct {
+	Endpoint string
+	Status   int
+	Body     string
+}
+
+func (e *StatusError) Error() string {
+	return fmt.Sprintf(
+		"%s: request failed with status code %d and response body: %s",
+		e.Endpoint, e.Status, e.Body,
+	)
+}
+
+// noDataOr maps the 400 and 403 Steam answers for a private profile or an app
+// without the requested data to ErrNoData; any other error passes through.
+func noDataOr(err error) error {
+	var statusErr *StatusError
+	if errors.As(err, &statusErr) &&
+		(statusErr.Status == http.StatusBadRequest ||
+			statusErr.Status == http.StatusForbidden) {
+		return fmt.Errorf("%w: %w", ErrNoData, err)
+	}
+	return err
+}
 
 type client struct {
 	apiToken string
@@ -77,11 +108,11 @@ func (client client) sendRequestAPI(
 	}
 
 	if res.StatusCode < http.StatusOK || res.StatusCode >= http.StatusMultipleChoices {
-		return fmt.Errorf(
-			"request failed with status code %d and response body: %s",
-			res.StatusCode,
-			res.Snippet(),
-		)
+		return &StatusError{
+			Endpoint: endpoint,
+			Status:   res.StatusCode,
+			Body:     res.Snippet(),
+		}
 	}
 
 	return httptools.ReadJSON(bytes.NewReader(res.Body), dst)
