@@ -256,13 +256,25 @@ func (b *BoardService) CreateTask(
 		return task, repErr
 	}
 	if sc.confined() {
-		// A job files what it asks for, but can't approve work: it starts in Backlog.
-		in.Status = models.StatusBacklog
+		in.Status = jobStartStatus(in)
 	}
 	if in.Labels, err = b.tagRoutineFound(ctx, actor, in); err != nil {
 		return nil, err
 	}
 	return b.tasks.Create(ctx, actor, repoID, in)
+}
+
+// retroLabel marks what a job's closing retro found slowing it down.
+const retroLabel = "factory-retro"
+
+// jobStartStatus is the column a task filed by a job starts in. A job files what
+// it asks for but can't approve work, so Backlog; a factory-retro finding is the
+// exception, left to start in Ready like a bug found by any other agent.
+func jobStartStatus(in TaskInput) models.Status {
+	if models.HasLabel(in.Labels, retroLabel) {
+		return ""
+	}
+	return models.StatusBacklog
 }
 
 // isSandboxReport tells a job's sandbox-gap report (titled "Sandbox: ...", or
