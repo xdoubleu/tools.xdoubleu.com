@@ -25,6 +25,7 @@ import {
   useSteamProgress,
   useRecentlyActiveGames,
   useWishlist,
+  useSeries,
   useRefreshSteam,
   useRefreshSteamGame,
   useIntegrations,
@@ -98,6 +99,19 @@ describe('useWishlist', () => {
     const fetcher = mockUseSWR.mock.calls[0]![1]!
     await fetcher()
     expect(mockClient.getWishlist).toHaveBeenCalledWith({})
+  })
+})
+
+describe('useSeries', () => {
+  it('uses /games/series as key and calls client.getSeries', async () => {
+    const mockClient = { getSeries: vi.fn().mockResolvedValue({}) }
+    // @ts-expect-error -- mock client returns partial shape
+    mockCreateServiceClient.mockReturnValueOnce(mockClient)
+    renderHook(() => useSeries())
+    expect(mockUseSWR).toHaveBeenCalledWith('/games/series', expect.any(Function))
+    const fetcher = mockUseSWR.mock.calls[0]![1]!
+    await fetcher()
+    expect(mockClient.getSeries).toHaveBeenCalledWith({})
   })
 })
 

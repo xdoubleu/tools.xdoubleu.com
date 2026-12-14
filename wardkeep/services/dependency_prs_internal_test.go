@@ -44,8 +44,6 @@ type depsGitHub struct {
 	status   PullRequestStatus
 	comments []PullRequestComment
 	closed   bool
-	armed    bool
-	armErr   error
 }
 
 func (g *depsGitHub) OpenPullRequests(
@@ -71,11 +69,6 @@ func (g *depsGitHub) ClosePullRequest(context.Context, string, string, int) erro
 	return nil
 }
 
-func (g *depsGitHub) ArmAutoMerge(context.Context, string, string, int) error {
-	g.armed = true
-	return g.armErr
-}
-
 func (g *depsGitHub) MergePullRequest(
 	context.Context, string, string, int, string,
 ) error {
@@ -95,9 +88,7 @@ func TestSyncOpenRunsTheDependencyStepAndReportsAFailedListing(t *testing.T) {
 	require.ErrorContains(t, err, "listing down")
 }
 
-func TestADependencyPullRequestIsArmedWhenGitHubRefusesTheMergeAndSkippedOtherwise(
-	t *testing.T,
-) {
+func TestADependencyPullRequestIsClosedOnlyWhenTheOwnerFlagsItBreaking(t *testing.T) {
 	pull := OpenPullRequest{} //nolint:exhaustruct // test
 	pull.Number, pull.SameRepo = 1, true
 	pull.Labels = []string{dependenciesLabel}
@@ -107,20 +98,31 @@ func TestADependencyPullRequestIsArmedWhenGitHubRefusesTheMergeAndSkippedOtherwi
 	s := &JobService{github: NewGitHubRef(gh)} //nolint:exhaustruct // test
 
 	require.NoError(t, s.syncDependencies(t.Context(), []openPull{pr}))
-	assert.True(t, gh.armed)
 	assert.False(t, gh.closed)
 
-	gh.armed = false
-	gh.armErr = &MergeRefusedError{Message: "clean"}
-	require.NoError(t, s.syncDependencies(t.Context(), []openPull{pr}))
-
 	gh.status.Armed = true
-	gh.armed = false
-	require.NoError(t, s.syncDependencies(t.Context(), []openPull{pr}))
-	assert.False(t, gh.armed, "an armed pull request is left to the lingering sync")
-
-	gh.status.Armed = false
 	gh.comments = []PullRequestComment{{Author: "o", Body: breakingMarker}}
 	require.NoError(t, s.syncDependencies(t.Context(), []openPull{pr}))
+	assert.False(t, gh.closed, "an armed pull request is left alone")
+
+	gh.status.Armed = false
+	require.NoError(t, s.syncDependencies(t.Context(), []openPull{pr}))
 	assert.True(t, gh.closed)
+}
+
+func TestOwnerReviewReasonReadsTheRulesNote(t *testing.T) {
+	p := OpenPullRequest{Labels: []string{ownerReviewLabel}, //nolint:exhaustruct // test
+		Body: "x\n> Held for owner review: restarts Postgres.\n"}
+	reason, ok := ownerReviewReason(p)
+	assert.True(t, ok)
+	assert.Equal(t, "restarts Postgres.", reason)
+
+	p.Body = ""
+	reason, ok = ownerReviewReason(p)
+	assert.True(t, ok)
+	assert.NotEmpty(t, reason)
+
+	p.Labels = nil
+	_, ok = ownerReviewReason(p)
+	assert.False(t, ok)
 }

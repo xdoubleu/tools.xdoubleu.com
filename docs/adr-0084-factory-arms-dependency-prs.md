@@ -1,45 +1,32 @@
-# ADR-0084: The factory merges or closes dependency pull requests from the host
+# ADR-0084: Renovate merges dependency pull requests; the factory lists the held ones
 
 - Status: Accepted
-- Issues: T-1272, T-1245
-- Affects: `wardkeep/services` (`syncDependencies`), `wardkeep/githubapp`, `renovate.json5`
+- Issues: T-1272, T-1245, T-1312
+- Affects: `wardkeep/services` (`syncDependencies`, `holdPullRequest`), `renovate.json5`
 
 ## Context
 
-Job VMs hold no `gh` or GitHub write access ([adr-0045](adr-0045-factory-github-app.md)), so
-no agent can arm auto-merge on or close a pull request. Renovate pull requests that its own
-automerge skipped sat green until the owner merged them by hand.
+The factory once merged or armed green `dependencies` PRs itself. Renovate already
+auto-merges (`automerge`, `platformAutomerge`), so that was redundant, and it overrode
+the rules that deliberately hold a PR for the owner.
 
 ## Decision
 
-- **The poll settles `dependencies` PRs**, host-side through the GitHub App, on the same
-  listing as [adr-0069](adr-0069-lingering-pull-requests.md). For each open same-repo PR
-  labelled `dependencies` with auto-merge not armed:
-  - a comment containing `factory:breaking` by the repo owner or an App (never the
-    dependency bot itself) **closes** it, so a review can record "breaking" and the next
-    poll acts on it;
-  - else, `ci-pass` passing: it is **squash-merged**, or **armed** when GitHub refuses the
-    merge yet (head behind, a review pending). A refused arm is retried next poll;
-  - else it is left alone: pending or failing CI is no business of this step.
-- **The App needs** `pull_requests: write` and `contents: write` (already requested by
-  `InstallationToken`); reading comments uses the read token.
-- **Renovate majors keep the config's rules.** `renovate.json5` stays the place that decides
-  what is auto-merged; the factory only finishes what is green. Majors are not blanket
-  auto-merged: an npm `overrides` major stays manual-by-config, but once green the factory
-  merges it, as AGENTS.md promises for every PR. Breaking ones are closed through the marker.
-- `cross-spawn` majors stay disabled in Renovate while the override forces v8 onto execa.
+- **Renovate decides what merges.** The factory never merges or arms a dependency PR.
+- **Closing stays.** A comment containing `factory:breaking` by the repo owner or an App
+  (never the dependency bot) closes an open, unarmed `dependencies` PR.
+- **Held PRs go to Needs you.** A rule that holds a PR adds the `owner-review` label and a
+  `prBodyNotes` line `> Held for owner review: <reason>`. For an open same-repo PR with
+  that label and no linked task, the poll files a routine-found task in Needs you titled
+  with the PR link and the reason. Merging moves it to Done; closing moves it to Done too.
+- **Reasons live in `renovate.json5`**, beside each rule; there is no copy in Go.
 
 ## Alternatives considered
 
-- Arming from the VM with `gh`: the VM must not hold a write credential.
-- Renovate `platformAutomerge` only: it is what missed these PRs.
-- Closing on any "breaking" text: a stranger's comment could close a PR; only the owner or an App counts.
+- A hard-coded reason table in Go: drifts from the rules.
+- Arming from the VM with `gh`: the VM holds no write credential.
 
 ## Consequences
 
-- One comment and status read per open `dependencies` PR per poll.
-- A green major that nobody flagged merges without a human; flag it before CI finishes.
-
-## Revisit when
-
-Majors need a human gate: add a `major` label rule here and in Renovate.
+- A new holding rule needs the label and note, nothing else.
+- A held PR with no note is listed with a generic reason.

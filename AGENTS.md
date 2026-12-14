@@ -152,7 +152,7 @@ Update this file when structure, packages, targets or conventions change. `docs/
   - [0081](docs/adr-0081-openshell-job-sandbox.md) OpenShell sandbox
   - [0082](docs/adr-0082-co-locate-app-backend-and-frontend.md) co-located apps
   - [0083](docs/adr-0083-todos-todoist-gap-audit.md) todos gaps
-  - [0084](docs/adr-0084-factory-arms-dependency-prs.md) factory-arms-dependency-prs
+  - [0084](docs/adr-0084-factory-arms-dependency-prs.md) Renovate merges, factory lists held PRs
   - [0085](docs/adr-0085-wait-is-an-overlay-not-a-column.md) wait overlay
   - [0086](docs/adr-0086-books-wikidata-second-series-source.md) Wikidata series
   - [0087](docs/adr-0087-drop-grafana.md) drop-grafana

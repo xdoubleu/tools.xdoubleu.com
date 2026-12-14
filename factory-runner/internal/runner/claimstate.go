@@ -195,6 +195,7 @@ func (c *Control) RecordLingering(n int) {
 func (c *Control) ClaimState() ClaimState {
 	c.mu.Lock()
 	src, jobsOff, draining, restarting := c.sources, c.jobsOff, c.draining, c.restarting
+	holding := draining && c.now().Sub(c.drainSince) < DrainClaimHold
 	paused, unpaired, queued, mode := c.paused, c.unpaired, c.queued, c.mode
 	c.mu.Unlock()
 
@@ -231,7 +232,7 @@ func (c *Control) ClaimState() ClaimState {
 		s.Reason = "jobs off: " + jobsOff
 	case restarting:
 		s.Reason = "restarting after an update"
-	case draining:
+	case holding:
 		s.Reason = "draining for a newer release"
 	case fault != "":
 		s.Reason = "runner fault: " + fault

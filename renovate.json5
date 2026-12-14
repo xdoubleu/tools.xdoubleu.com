@@ -179,6 +179,8 @@
         'major',
       ],
       dependencyDashboardApproval: true,
+      addLabels: ['owner-review'],
+      prBodyNotes: ['> Held for owner review: a connect/protobuf major regenerates api/gen differently; migrate the code first.'],
     },
     {
       groupName: 'typescript',
@@ -244,6 +246,9 @@
       ],
       enabled: false,
     },
+    // Rules that hold a PR for the owner add the `owner-review` label and a
+    // `Held for owner review:` note; the factory lists such a PR in Needs you with
+    // that reason, so a new hold needs only its note here.
     // A major needs a pg_upgrade of the production volume (and PG18 moves the
     // mount to /var/lib/postgresql); CI and dev move with production.
     {
@@ -257,6 +262,8 @@
         'major',
       ],
       dependencyDashboardApproval: true,
+      addLabels: ['owner-review'],
+      prBodyNotes: ['> Held for owner review: a Postgres major needs a pg_upgrade of the production volume.'],
     },
     // Merging restarts production Postgres through infra-apply.
     {
@@ -264,6 +271,8 @@
         'infra/postgres-compose.yml',
       ],
       automerge: false,
+      addLabels: ['owner-review'],
+      prBodyNotes: ['> Held for owner review: merging restarts production Postgres.'],
     },
     // Only deploy-kamal, on main, runs setup-ruby, so no PR check catches a
     // ruby-version it doesn't know yet. By the time a Ruby is a week old, a
@@ -290,14 +299,10 @@
       matchDepNames: [
         'authelia.com/provider/oauth2',
       ],
+      matchUpdateTypes: ['minor', 'major'],
       automerge: false,
-    },
-    {
-      matchDepNames: [
-        'authelia.com/provider/oauth2',
-      ],
-      matchUpdateTypes: ['patch'],
-      automerge: true,
+      addLabels: ['owner-review'],
+      prBodyNotes: ['> Held for owner review: the auth engine is pre-1.0, so a minor can break; see ADR-0037.'],
     },
     // No PR check runs OpenCode.
     {
@@ -305,10 +310,10 @@
         '@opencode/cli',
       ],
       automerge: false,
+      addLabels: ['owner-review'],
+      prBodyNotes: ['> Held for owner review: no PR check runs OpenCode.'],
     },
-    // An override forces a version onto packages that didn't ask for it; a green
-    // major PR is not armed by Renovate; the factory merges it once green or closes it
-    // when a review flags it breaking → adr-0084.
+    // An override forces a version onto packages that didn't ask for it.
     {
       matchManagers: [
         'npm',
@@ -320,6 +325,8 @@
         'major',
       ],
       automerge: false,
+      addLabels: ['owner-review'],
+      prBodyNotes: ['> Held for owner review: an override forces a version onto packages that didn't ask for it.'],
     },
   ],
   timezone: 'Europe/Brussels',
