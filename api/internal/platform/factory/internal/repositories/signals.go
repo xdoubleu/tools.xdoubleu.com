@@ -23,8 +23,9 @@ const notSuperseded = `NOT EXISTS (SELECT 1 FROM factory.jobs later
 // finished since the given time without a pull request or with an outcome that
 // admits the work was not checked. Routine jobs are skipped: they open no pull
 // request by design, and so are jobs whose outcome deliberately ends without
-// one (Already-fixed:, Sandbox-fix:, Blocked:), and jobs a later job of the task superseded
-// by opening the pull request. Up to ten counted jobs are named as "T-n job-id".
+// one (Already-fixed:, Sandbox-fix:, Blocked:), and jobs a later job of the task
+// superseded by opening the pull request. Up to ten counted jobs are named as
+// "T-n job-id".
 func (r *JobsRepository) FailureCounts(
 	ctx context.Context,
 	since, stuckBefore time.Time,
