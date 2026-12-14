@@ -20,6 +20,9 @@ const stubNix = `#!/bin/sh
 echo "$*" >> "$CALLS"
 [ "$1" != store ] || echo "gc: cannot access gc-socket" >&2
 [ "$1" = print-dev-env ] || exit 0
+if [ -n "$GIT_FLAKE_BROKEN" ] && [ "$(eval echo \${$#})" != path:. ]; then
+	echo "error: getting working directory status" >&2; exit 1
+fi
 [ -z "$FAIL_DEVENV" ] || { echo "error: flake broke" >&2; exit 1; }
 echo "export DEVENV=stub https_proxy=leaked"
 `
@@ -91,6 +94,15 @@ func TestACheckoutWithoutAFlakeRunsItsCommandDirectly(t *testing.T) {
 	assert.Contains(t, out, "ran in")
 }
 
+func TestAWorktreeWithAnUncachedFlakeBuildsItsDevShellFromThePath(t *testing.T) {
+	checkout := flakeCheckout(t, lockFile)
+	write(t, filepath.Join(checkout, ".git"), "gitdir: /host/repo/.git/worktrees/x\n")
+
+	_, out := nixSession(t, t.TempDir(), checkout, "", nixBox(t, 0), "GIT_FLAKE_BROKEN=1")
+
+	assert.Contains(t, out, "devenv=stub")
+}
+
 func TestACheckoutWithAFlakeRunsInsideItsCachedDevShell(t *testing.T) {
 	checkout := flakeCheckout(t, lockFile)
 	root := t.TempDir()
@@ -102,7 +114,7 @@ func TestACheckoutWithAFlakeRunsInsideItsCachedDevShell(t *testing.T) {
 		"devshell-"+filepath.Base(checkout))
 	assert.Equal(t, "profile wipe-history --older-than 1d --profile "+profile+"\n"+
 		"print-dev-env --profile "+profile+" --no-write-lock-file --override-input "+
-		"nixpkgs tarball+http://gw:8118/nixsrc/NixOS/nixpkgs/tar.gz/abc123\n", calls)
+		"nixpkgs tarball+http://gw:8118/nixsrc/NixOS/nixpkgs/tar.gz/abc123 path:.\n", calls)
 	envs, err := filepath.Glob(filepath.Join(root, "var", "wardcase", "devenv", "*.sh"))
 	require.NoError(t, err)
 	assert.Len(t, envs, 1)
