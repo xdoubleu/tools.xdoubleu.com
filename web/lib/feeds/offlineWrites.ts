@@ -11,7 +11,6 @@ import {
   ListFeedItemsResponseSchema,
   ListFeedsResponseSchema,
   ListFilterRulesResponseSchema,
-  ListTopFeedItemsResponseSchema,
   type Item,
   type UpdateItemRequest
 } from '@/lib/gen/feeds/v1/feeds_pb'
@@ -36,11 +35,10 @@ function patchItem(item: Item, req: UpdateItemRequest, readAt: string): Item {
   }
 }
 
-/** Runs `fn` on the items of any cached item list (inbox, filtered, expired, top, curated). */
+/** Runs `fn` on the items of any cached item list (inbox, filtered, expired, curated). */
 function onItemLists(key: unknown, data: unknown, fn: (items: Item[]) => Item[]): unknown {
   if (typeof key !== 'string' || !key.startsWith(REVALIDATE)) return data
   if (isMessage(data, ListFeedItemsResponseSchema)) return { ...data, items: fn(data.items) }
-  if (isMessage(data, ListTopFeedItemsResponseSchema)) return { ...data, items: fn(data.items) }
   if (isMessage(data, ListCuratedFeedResponseSchema)) {
     const patched = new Map(
       fn(data.items.flatMap((c) => (c.item ? [c.item] : []))).map((i) => [i.id, i])

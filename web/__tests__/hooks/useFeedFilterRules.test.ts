@@ -70,7 +70,6 @@ describe('filter rule hooks', () => {
     expect(resp.rule?.filteredCount).toBe(3)
     expect(mutateMock).toHaveBeenCalledWith(swrKeys.feedFilterRules)
     expect(mutateMock).toHaveBeenCalledWith(swrKeys.feedStats)
-    expect(mutateMock).toHaveBeenCalledWith(swrKeys.feedsSummary)
     const itemsMatcher = mutateMock.mock.calls.find(([k]) => typeof k === 'function')![0]
     expect(itemsMatcher(swrKeys.feedItems(true))).toBe(true)
     expect(itemsMatcher(swrKeys.feedFilterRules)).toBe(false)
