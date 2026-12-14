@@ -295,3 +295,26 @@ func TestTheJobSandboxCarriesTheImageAndTheJobEgress(t *testing.T) {
 	assert.Equal(t, "img:2", box.Image)
 	assert.Equal(t, vm.JobEgressForTest(), box.Egress)
 }
+
+type hostLoopbackProxy struct{ listener }
+
+func (hostLoopbackProxy) ListenLoopback() (func(), string, error) {
+	return func() {}, "127.0.0.1:5151", nil
+}
+
+func TestAProxyThatServesTheLoopbackIsReachedThere(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	fake.ExitCode = 0
+	box := &vm.OpenShellSandbox{NixStoreMax: 0,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+	}
+	spec := jobSpec(t, "loop1")
+	spec.Proxy = hostLoopbackProxy{listener{addr: "", err: errors.New("refused")}}
+
+	s, err := box.Open(context.Background(), spec)
+
+	require.NoError(t, err)
+	defer s.Close()
+	assert.Equal(t, "http://host.docker.internal:5151",
+		fake.Created[0].GetSpec().GetEnvironment()["WARDCASE_PROXY"])
+}
