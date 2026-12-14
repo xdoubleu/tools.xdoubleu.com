@@ -326,6 +326,20 @@ func (s *CatalogService) GetSourceStats(
 	return s.books.GetSourceStats(ctx)
 }
 
+// GetSourceStatsWithSeries is GetSourceStats plus the caller's Wikidata versus
+// Hardcover series comparison.
+func (s *CatalogService) GetSourceStatsWithSeries(
+	ctx context.Context,
+	caller *sharedmodels.User,
+) (*SourceStats, *SeriesComparison, error) {
+	stats, err := s.GetSourceStats(ctx, caller)
+	if err != nil {
+		return nil, nil, err
+	}
+	series, err := s.CompareSeriesSources(ctx, caller)
+	return stats, series, err
+}
+
 // ListBooksInExactSources lists catalog books found by exactly the given
 // sources.
 func (s *CatalogService) ListBooksInExactSources(

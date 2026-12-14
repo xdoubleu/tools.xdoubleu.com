@@ -338,11 +338,7 @@ func (h *tools) mcpGetBookSources(
 func (h *tools) mcpGetSourceStats(
 	ctx context.Context, _ mcptools.NoArgs,
 ) (proto.Message, error) {
-	stats, err := h.catalog.GetSourceStats(ctx, caller(ctx))
-	if err != nil {
-		return nil, protomap.MapError(err)
-	}
-	series, err := h.catalog.CompareSeriesSources(ctx, caller(ctx))
+	stats, series, err := h.catalog.GetSourceStatsWithSeries(ctx, caller(ctx))
 	if err != nil {
 		return nil, protomap.MapError(err)
 	}

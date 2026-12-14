@@ -14,6 +14,7 @@ import (
 	"tools.xdoubleu.com/apps/books/internal/models"
 	"tools.xdoubleu.com/apps/books/pkg/wikidata"
 	"tools.xdoubleu.com/internal/kit/logging"
+	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 type fakeWikidataStore struct {
@@ -257,4 +258,29 @@ func TestCompareSeriesSources_StoreError(t *testing.T) {
 func TestNormalizeSeriesName(t *testing.T) {
 	assert.Equal(t, "wheel of time", normalizeSeriesName("The Wheel-of-Time series"))
 	assert.Equal(t, "series", normalizeSeriesName("Series"))
+}
+
+func TestCatalogCompareSeriesSources(t *testing.T) {
+	a, b := "A", "B"
+	store := &fakeWikidataStore{sources: []models.SeriesSources{
+		{HardcoverName: &a, WikidataName: &a},
+		{HardcoverName: &a, WikidataName: &b},
+	}}
+	svc := NewCatalogService(nil, nil, nil, nil, newWD(store, &fakeWikidata{}))
+
+	_, err := svc.CompareSeriesSources(t.Context(), user(string(sharedmodels.RoleUser)))
+	require.ErrorIs(t, err, ErrAdminRequired)
+
+	cmp, err := svc.CompareSeriesSources(t.Context(), user(string(sharedmodels.RoleAdmin)))
+	require.NoError(t, err)
+	assert.Len(t, cmp.Agree, 1)
+	assert.Len(t, cmp.Disagree, 1)
+}
+
+func TestCatalogGetBookSources_NonAdmin(t *testing.T) {
+	svc := NewCatalogService(nil, nil, nil, nil, nil)
+	_, err := svc.GetBookSources(
+		t.Context(), user(string(sharedmodels.RoleUser)), uuid.New(), "", "",
+	)
+	require.ErrorIs(t, err, ErrAdminRequired)
 }
