@@ -603,9 +603,18 @@ func (s *JobService) stopped(
 	if prURL != "" {
 		return body, models.StatusNeedsYou, nil
 	}
-	requeued, err := s.requeueLimited(ctx, job)
-	if err != nil || !requeued {
+	requeued, err := s.requeueLimited(ctx, job, envFault)
+	if err != nil {
 		return body, models.StatusNeedsYou, err
+	}
+	if !requeued && envFault {
+		return body + "\n\nThe runner's environment failed " +
+				strconv.Itoa(maxEnvRequeues) + " jobs in a row, so the task stops " +
+				"waiting for it: fix the runner, then move the task to Ready.",
+			models.StatusNeedsYou, nil
+	}
+	if !requeued {
+		return body, models.StatusNeedsYou, nil
 	}
 	return body + "\n\nThe task is queued again and" + wait, models.StatusInProgress, nil
 }
@@ -623,6 +632,11 @@ func isEnvFault(outcome string) bool {
 // stops waiting and goes to Needs you.
 const maxLimitRequeues = 10
 
+// maxEnvRequeues is how many jobs in a row a runner's environment fault may
+// hand back before the task goes to Needs you: a fault the runner cannot clear
+// by itself would otherwise requeue it for good.
+const maxEnvRequeues = 5
+
 // limitContinuation is a continuing job's prompt: its session has the rest.
 const limitContinuation = "The usage limit has lifted, or this task is continuing on " +
 	"another harness. Carry on where you stopped, and write the outcome when you " +
@@ -635,19 +649,24 @@ const limitContinuation = "The usage limit has lifted, or this task is continuin
 func (s *JobService) requeueLimited(
 	ctx context.Context,
 	job *models.Job,
+	envFault bool,
 ) (bool, error) {
 	jobs, err := s.jobs.ByTask(ctx, job.TaskID)
 	if err != nil {
 		return false, err
 	}
-	streak := 0
+	streak, limit := 0, maxLimitRequeues
+	if envFault {
+		limit = maxEnvRequeues
+	}
 	for i := range jobs {
-		if !jobs[i].Limited {
+		if envFault && !isEnvFault(jobs[i].Outcome) ||
+			!envFault && !jobs[i].Limited {
 			break
 		}
 		streak++
 	}
-	if streak >= maxLimitRequeues {
+	if streak >= limit {
 		return false, nil
 	}
 	return s.queueContinuation(ctx, job, models.LimitRequeueAuthor, limitContinuation)
