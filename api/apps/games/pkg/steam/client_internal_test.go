@@ -218,14 +218,14 @@ func TestSendRequestAPI_BadEndpoint(t *testing.T) {
 
 func TestNoDataOr(t *testing.T) {
 	for _, status := range []int{http.StatusBadRequest, http.StatusForbidden} {
-		err := noDataOr(&StatusError{Endpoint: "e", Status: status})
+		err := noDataOr(&StatusError{Endpoint: "e", Status: status, Body: ""})
 		require.ErrorIs(t, err, ErrNoData)
 		var statusErr *StatusError
 		require.ErrorAs(t, err, &statusErr)
 	}
 
 	for _, status := range []int{http.StatusInternalServerError, http.StatusNotFound} {
-		err := noDataOr(&StatusError{Endpoint: "e", Status: status})
+		err := noDataOr(&StatusError{Endpoint: "e", Status: status, Body: ""})
 		require.NotErrorIs(t, err, ErrNoData)
 	}
 
