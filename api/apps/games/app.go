@@ -101,6 +101,7 @@ func NewInner(
 			Steam:        a.repositories.Steam,
 			Progress:     a.repositories.Progress,
 			Integrations: a.repositories.Integrations,
+			Wikidata:     a.repositories.Wikidata,
 		},
 		steamFactory,
 		authService,
