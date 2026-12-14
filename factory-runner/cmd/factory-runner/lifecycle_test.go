@@ -407,9 +407,6 @@ func (e *lifeEnv) start() *generation {
 			NoCIGrace: 0, BoardURL: "",
 			API: e.board, Token: "frt_x", Paused: a.holdClaims, MaxJobs: a.maxJobs,
 			Mode: a.mode, Harness: runner.ClaudeCode{Provider: ""}, HarnessFor: a.harness,
-			Allowed: func() ([]string, error) {
-				return []string{"xdoubleu/tools.xdoubleu.com"}, nil
-			},
 			Git: &runner.Git{
 				Dir: dir, RemoteURL: func(string, string) string { return e.remote },
 				Run: nil, RunWithEnv: nil,

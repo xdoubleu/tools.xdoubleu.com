@@ -25,7 +25,7 @@ func TestPruneImagesRunsOnlyForTheImplicitReleaseImage(t *testing.T) {
 	old := WardcaseVersion
 	t.Cleanup(func() { WardcaseVersion = old })
 	cfg := runner.Config{
-		Server: "", Repos: nil, Image: "", DataDir: "", GoModCache: "", NPMCache: "",
+		Server: "", Image: "", DataDir: "", GoModCache: "", NPMCache: "",
 		BotEmail: "", Mode: "", MaxJobs: 0, OnLimit: "", FallbackModel: "",
 		RoutineModel: "", RoutineURL: "",
 	}

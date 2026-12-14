@@ -67,6 +67,8 @@ type Runner struct {
 	// MCPLogin signs in the configured MCP servers that need it before an
 	// interactive session's VM starts; nil asks for no sign-in.
 	MCPLogin *MCPLogin
+	// HostRun starts a harness on the host for Exec and returns its exit code.
+	HostRun func(ctx context.Context, c HostCommand) (int, error)
 	// declined are the servers whose sign-in failed or was cancelled this session.
 	declined map[string]bool
 	// extra is what RunSession's caller adds to each run's VM.

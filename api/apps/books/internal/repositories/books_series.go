@@ -268,3 +268,25 @@ func (repo *BooksRepository) ListSeriesSources(
 	}
 	return out, postgres.PgxErrorToHTTPError(rows.Err())
 }
+
+// GetSeriesSources returns one book's series from each source.
+func (repo *BooksRepository) GetSeriesSources(
+	ctx context.Context,
+	bookID uuid.UUID,
+) (*models.SeriesSources, error) {
+	var s models.SeriesSources
+	err := repo.db.QueryRow(ctx, `
+		SELECT id, title, authors, isbn13, series_name, series_position,
+		       wikidata_series_name, wikidata_series_position, wikidata_checked_at
+		FROM books.books
+		WHERE id = $1
+	`, bookID).Scan(
+		&s.BookID, &s.Title, &s.Authors, &s.ISBN13,
+		&s.HardcoverName, &s.HardcoverPosition,
+		&s.WikidataName, &s.WikidataPosition, &s.WikidataCheckedAt,
+	)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return &s, nil
+}

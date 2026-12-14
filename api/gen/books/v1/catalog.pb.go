@@ -1194,7 +1194,7 @@ func (x *GetBookSourcesResponse) GetProposal() *ResyncProposal {
 type ApplyBookSourceRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	BookId string                 `protobuf:"bytes,1,opt,name=book_id,json=bookId,proto3" json:"book_id,omitempty"`
-	// "unicat" | "hardcover".
+	// "unicat" | "hardcover" ("wikidata" is read-only).
 	Source string `protobuf:"bytes,2,opt,name=source,proto3" json:"source,omitempty"`
 	// Must repeat GetBookSources' override so the re-fetch matches.
 	OverrideTitle  *string `protobuf:"bytes,3,opt,name=override_title,json=overrideTitle,proto3,oneof" json:"override_title,omitempty"`
@@ -1481,8 +1481,10 @@ type GetSourceStatsResponse struct {
 	Overlaps []*SourceComboStat `protobuf:"bytes,5,rep,name=overlaps,proto3" json:"overlaps,omitempty"`
 	// Books missed by exactly this set of sources and found by all others.
 	MissedOverlaps []*SourceComboStat `protobuf:"bytes,6,rep,name=missed_overlaps,json=missedOverlaps,proto3" json:"missed_overlaps,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The caller's books by how Wikidata's series compares with Hardcover's.
+	SeriesComparison *SeriesComparison `protobuf:"bytes,7,opt,name=series_comparison,json=seriesComparison,proto3" json:"series_comparison,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *GetSourceStatsResponse) Reset() {
@@ -1557,6 +1559,92 @@ func (x *GetSourceStatsResponse) GetMissedOverlaps() []*SourceComboStat {
 	return nil
 }
 
+func (x *GetSourceStatsResponse) GetSeriesComparison() *SeriesComparison {
+	if x != nil {
+		return x.SeriesComparison
+	}
+	return nil
+}
+
+// SeriesComparison counts books per bucket; books with no series in either
+// source are left out.
+type SeriesComparison struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Agree         int32                  `protobuf:"varint,1,opt,name=agree,proto3" json:"agree,omitempty"`
+	Disagree      int32                  `protobuf:"varint,2,opt,name=disagree,proto3" json:"disagree,omitempty"`
+	HardcoverOnly int32                  `protobuf:"varint,3,opt,name=hardcover_only,json=hardcoverOnly,proto3" json:"hardcover_only,omitempty"`
+	WikidataOnly  int32                  `protobuf:"varint,4,opt,name=wikidata_only,json=wikidataOnly,proto3" json:"wikidata_only,omitempty"`
+	// Books Wikidata wasn't asked about yet.
+	Unchecked     int32 `protobuf:"varint,5,opt,name=unchecked,proto3" json:"unchecked,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SeriesComparison) Reset() {
+	*x = SeriesComparison{}
+	mi := &file_books_v1_catalog_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SeriesComparison) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SeriesComparison) ProtoMessage() {}
+
+func (x *SeriesComparison) ProtoReflect() protoreflect.Message {
+	mi := &file_books_v1_catalog_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SeriesComparison.ProtoReflect.Descriptor instead.
+func (*SeriesComparison) Descriptor() ([]byte, []int) {
+	return file_books_v1_catalog_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *SeriesComparison) GetAgree() int32 {
+	if x != nil {
+		return x.Agree
+	}
+	return 0
+}
+
+func (x *SeriesComparison) GetDisagree() int32 {
+	if x != nil {
+		return x.Disagree
+	}
+	return 0
+}
+
+func (x *SeriesComparison) GetHardcoverOnly() int32 {
+	if x != nil {
+		return x.HardcoverOnly
+	}
+	return 0
+}
+
+func (x *SeriesComparison) GetWikidataOnly() int32 {
+	if x != nil {
+		return x.WikidataOnly
+	}
+	return 0
+}
+
+func (x *SeriesComparison) GetUnchecked() int32 {
+	if x != nil {
+		return x.Unchecked
+	}
+	return 0
+}
+
 // ListBooksInExactSources lists catalog books found by exactly the given
 // sources, drilling into GetSourceStats.
 type ListBooksInExactSourcesRequest struct {
@@ -1569,7 +1657,7 @@ type ListBooksInExactSourcesRequest struct {
 
 func (x *ListBooksInExactSourcesRequest) Reset() {
 	*x = ListBooksInExactSourcesRequest{}
-	mi := &file_books_v1_catalog_proto_msgTypes[29]
+	mi := &file_books_v1_catalog_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1581,7 +1669,7 @@ func (x *ListBooksInExactSourcesRequest) String() string {
 func (*ListBooksInExactSourcesRequest) ProtoMessage() {}
 
 func (x *ListBooksInExactSourcesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_books_v1_catalog_proto_msgTypes[29]
+	mi := &file_books_v1_catalog_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1594,7 +1682,7 @@ func (x *ListBooksInExactSourcesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBooksInExactSourcesRequest.ProtoReflect.Descriptor instead.
 func (*ListBooksInExactSourcesRequest) Descriptor() ([]byte, []int) {
-	return file_books_v1_catalog_proto_rawDescGZIP(), []int{29}
+	return file_books_v1_catalog_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ListBooksInExactSourcesRequest) GetSources() []string {
@@ -1613,7 +1701,7 @@ type ListBooksInExactSourcesResponse struct {
 
 func (x *ListBooksInExactSourcesResponse) Reset() {
 	*x = ListBooksInExactSourcesResponse{}
-	mi := &file_books_v1_catalog_proto_msgTypes[30]
+	mi := &file_books_v1_catalog_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1625,7 +1713,7 @@ func (x *ListBooksInExactSourcesResponse) String() string {
 func (*ListBooksInExactSourcesResponse) ProtoMessage() {}
 
 func (x *ListBooksInExactSourcesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_books_v1_catalog_proto_msgTypes[30]
+	mi := &file_books_v1_catalog_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1638,7 +1726,7 @@ func (x *ListBooksInExactSourcesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBooksInExactSourcesResponse.ProtoReflect.Descriptor instead.
 func (*ListBooksInExactSourcesResponse) Descriptor() ([]byte, []int) {
-	return file_books_v1_catalog_proto_rawDescGZIP(), []int{30}
+	return file_books_v1_catalog_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ListBooksInExactSourcesResponse) GetBooks() []*Book {
@@ -1744,7 +1832,7 @@ const file_books_v1_catalog_proto_rawDesc = "" +
 	"\fmissed_count\x18\x04 \x01(\x05R\vmissedCount\"A\n" +
 	"\x0fSourceComboStat\x12\x18\n" +
 	"\asources\x18\x01 \x03(\tR\asources\x12\x14\n" +
-	"\x05count\x18\x02 \x01(\x05R\x05count\"\xb7\x02\n" +
+	"\x05count\x18\x02 \x01(\x05R\x05count\"\x80\x03\n" +
 	"\x16GetSourceStatsResponse\x12.\n" +
 	"\asources\x18\x01 \x03(\v2\x14.books.v1.SourceStatR\asources\x12\x1f\n" +
 	"\vtotal_books\x18\x02 \x01(\x05R\n" +
@@ -1752,7 +1840,14 @@ const file_books_v1_catalog_proto_rawDesc = "" +
 	"\x12not_found_anywhere\x18\x03 \x01(\x05R\x10notFoundAnywhere\x12#\n" +
 	"\rnever_scanned\x18\x04 \x01(\x05R\fneverScanned\x125\n" +
 	"\boverlaps\x18\x05 \x03(\v2\x19.books.v1.SourceComboStatR\boverlaps\x12B\n" +
-	"\x0fmissed_overlaps\x18\x06 \x03(\v2\x19.books.v1.SourceComboStatR\x0emissedOverlaps\":\n" +
+	"\x0fmissed_overlaps\x18\x06 \x03(\v2\x19.books.v1.SourceComboStatR\x0emissedOverlaps\x12G\n" +
+	"\x11series_comparison\x18\a \x01(\v2\x1a.books.v1.SeriesComparisonR\x10seriesComparison\"\xae\x01\n" +
+	"\x10SeriesComparison\x12\x14\n" +
+	"\x05agree\x18\x01 \x01(\x05R\x05agree\x12\x1a\n" +
+	"\bdisagree\x18\x02 \x01(\x05R\bdisagree\x12%\n" +
+	"\x0ehardcover_only\x18\x03 \x01(\x05R\rhardcoverOnly\x12#\n" +
+	"\rwikidata_only\x18\x04 \x01(\x05R\fwikidataOnly\x12\x1c\n" +
+	"\tunchecked\x18\x05 \x01(\x05R\tunchecked\":\n" +
 	"\x1eListBooksInExactSourcesRequest\x12\x18\n" +
 	"\asources\x18\x01 \x03(\tR\asources\"G\n" +
 	"\x1fListBooksInExactSourcesResponse\x12$\n" +
@@ -1786,7 +1881,7 @@ func file_books_v1_catalog_proto_rawDescGZIP() []byte {
 	return file_books_v1_catalog_proto_rawDescData
 }
 
-var file_books_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
+var file_books_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_books_v1_catalog_proto_goTypes = []any{
 	(*ImportBooksRequest)(nil),              // 0: books.v1.ImportBooksRequest
 	(*ImportBooksResponse)(nil),             // 1: books.v1.ImportBooksResponse
@@ -1817,56 +1912,58 @@ var file_books_v1_catalog_proto_goTypes = []any{
 	(*SourceStat)(nil),                      // 26: books.v1.SourceStat
 	(*SourceComboStat)(nil),                 // 27: books.v1.SourceComboStat
 	(*GetSourceStatsResponse)(nil),          // 28: books.v1.GetSourceStatsResponse
-	(*ListBooksInExactSourcesRequest)(nil),  // 29: books.v1.ListBooksInExactSourcesRequest
-	(*ListBooksInExactSourcesResponse)(nil), // 30: books.v1.ListBooksInExactSourcesResponse
-	(*UserBook)(nil),                        // 31: books.v1.UserBook
-	(*Book)(nil),                            // 32: books.v1.Book
+	(*SeriesComparison)(nil),                // 29: books.v1.SeriesComparison
+	(*ListBooksInExactSourcesRequest)(nil),  // 30: books.v1.ListBooksInExactSourcesRequest
+	(*ListBooksInExactSourcesResponse)(nil), // 31: books.v1.ListBooksInExactSourcesResponse
+	(*UserBook)(nil),                        // 32: books.v1.UserBook
+	(*Book)(nil),                            // 33: books.v1.Book
 }
 var file_books_v1_catalog_proto_depIdxs = []int32{
-	31, // 0: books.v1.DuplicateGroup.entries:type_name -> books.v1.UserBook
+	32, // 0: books.v1.DuplicateGroup.entries:type_name -> books.v1.UserBook
 	2,  // 1: books.v1.FindDuplicatesResponse.groups:type_name -> books.v1.DuplicateGroup
-	32, // 2: books.v1.MergeBooksRequest.resolved_metadata:type_name -> books.v1.Book
+	33, // 2: books.v1.MergeBooksRequest.resolved_metadata:type_name -> books.v1.Book
 	11, // 3: books.v1.ResyncProposal.library:type_name -> books.v1.SourceBook
 	11, // 4: books.v1.ResyncProposal.sources:type_name -> books.v1.SourceBook
 	12, // 5: books.v1.ListResyncProposalsResponse.proposals:type_name -> books.v1.ResyncProposal
-	32, // 6: books.v1.UpdateBookRequest.metadata:type_name -> books.v1.Book
-	32, // 7: books.v1.UpdateBookResponse.book:type_name -> books.v1.Book
+	33, // 6: books.v1.UpdateBookRequest.metadata:type_name -> books.v1.Book
+	33, // 7: books.v1.UpdateBookResponse.book:type_name -> books.v1.Book
 	12, // 8: books.v1.GetBookSourcesResponse.proposal:type_name -> books.v1.ResyncProposal
 	26, // 9: books.v1.GetSourceStatsResponse.sources:type_name -> books.v1.SourceStat
 	27, // 10: books.v1.GetSourceStatsResponse.overlaps:type_name -> books.v1.SourceComboStat
 	27, // 11: books.v1.GetSourceStatsResponse.missed_overlaps:type_name -> books.v1.SourceComboStat
-	32, // 12: books.v1.ListBooksInExactSourcesResponse.books:type_name -> books.v1.Book
-	0,  // 13: books.v1.CatalogService.ImportBooks:input_type -> books.v1.ImportBooksRequest
-	3,  // 14: books.v1.CatalogService.FindDuplicates:input_type -> books.v1.FindDuplicatesRequest
-	5,  // 15: books.v1.CatalogService.MergeBooks:input_type -> books.v1.MergeBooksRequest
-	7,  // 16: books.v1.CatalogService.StartResync:input_type -> books.v1.StartResyncRequest
-	9,  // 17: books.v1.CatalogService.CancelResync:input_type -> books.v1.CancelResyncRequest
-	13, // 18: books.v1.CatalogService.ListResyncProposals:input_type -> books.v1.ListResyncProposalsRequest
-	15, // 19: books.v1.CatalogService.ApplyResyncChoice:input_type -> books.v1.ApplyResyncChoiceRequest
-	17, // 20: books.v1.CatalogService.SetBookISBN:input_type -> books.v1.SetBookISBNRequest
-	19, // 21: books.v1.CatalogService.UpdateBook:input_type -> books.v1.UpdateBookRequest
-	21, // 22: books.v1.CatalogService.GetBookSources:input_type -> books.v1.GetBookSourcesRequest
-	23, // 23: books.v1.CatalogService.ApplyBookSource:input_type -> books.v1.ApplyBookSourceRequest
-	25, // 24: books.v1.CatalogService.GetSourceStats:input_type -> books.v1.GetSourceStatsRequest
-	29, // 25: books.v1.CatalogService.ListBooksInExactSources:input_type -> books.v1.ListBooksInExactSourcesRequest
-	1,  // 26: books.v1.CatalogService.ImportBooks:output_type -> books.v1.ImportBooksResponse
-	4,  // 27: books.v1.CatalogService.FindDuplicates:output_type -> books.v1.FindDuplicatesResponse
-	6,  // 28: books.v1.CatalogService.MergeBooks:output_type -> books.v1.MergeBooksResponse
-	8,  // 29: books.v1.CatalogService.StartResync:output_type -> books.v1.StartResyncResponse
-	10, // 30: books.v1.CatalogService.CancelResync:output_type -> books.v1.CancelResyncResponse
-	14, // 31: books.v1.CatalogService.ListResyncProposals:output_type -> books.v1.ListResyncProposalsResponse
-	16, // 32: books.v1.CatalogService.ApplyResyncChoice:output_type -> books.v1.ApplyResyncChoiceResponse
-	18, // 33: books.v1.CatalogService.SetBookISBN:output_type -> books.v1.SetBookISBNResponse
-	20, // 34: books.v1.CatalogService.UpdateBook:output_type -> books.v1.UpdateBookResponse
-	22, // 35: books.v1.CatalogService.GetBookSources:output_type -> books.v1.GetBookSourcesResponse
-	24, // 36: books.v1.CatalogService.ApplyBookSource:output_type -> books.v1.ApplyBookSourceResponse
-	28, // 37: books.v1.CatalogService.GetSourceStats:output_type -> books.v1.GetSourceStatsResponse
-	30, // 38: books.v1.CatalogService.ListBooksInExactSources:output_type -> books.v1.ListBooksInExactSourcesResponse
-	26, // [26:39] is the sub-list for method output_type
-	13, // [13:26] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	29, // 12: books.v1.GetSourceStatsResponse.series_comparison:type_name -> books.v1.SeriesComparison
+	33, // 13: books.v1.ListBooksInExactSourcesResponse.books:type_name -> books.v1.Book
+	0,  // 14: books.v1.CatalogService.ImportBooks:input_type -> books.v1.ImportBooksRequest
+	3,  // 15: books.v1.CatalogService.FindDuplicates:input_type -> books.v1.FindDuplicatesRequest
+	5,  // 16: books.v1.CatalogService.MergeBooks:input_type -> books.v1.MergeBooksRequest
+	7,  // 17: books.v1.CatalogService.StartResync:input_type -> books.v1.StartResyncRequest
+	9,  // 18: books.v1.CatalogService.CancelResync:input_type -> books.v1.CancelResyncRequest
+	13, // 19: books.v1.CatalogService.ListResyncProposals:input_type -> books.v1.ListResyncProposalsRequest
+	15, // 20: books.v1.CatalogService.ApplyResyncChoice:input_type -> books.v1.ApplyResyncChoiceRequest
+	17, // 21: books.v1.CatalogService.SetBookISBN:input_type -> books.v1.SetBookISBNRequest
+	19, // 22: books.v1.CatalogService.UpdateBook:input_type -> books.v1.UpdateBookRequest
+	21, // 23: books.v1.CatalogService.GetBookSources:input_type -> books.v1.GetBookSourcesRequest
+	23, // 24: books.v1.CatalogService.ApplyBookSource:input_type -> books.v1.ApplyBookSourceRequest
+	25, // 25: books.v1.CatalogService.GetSourceStats:input_type -> books.v1.GetSourceStatsRequest
+	30, // 26: books.v1.CatalogService.ListBooksInExactSources:input_type -> books.v1.ListBooksInExactSourcesRequest
+	1,  // 27: books.v1.CatalogService.ImportBooks:output_type -> books.v1.ImportBooksResponse
+	4,  // 28: books.v1.CatalogService.FindDuplicates:output_type -> books.v1.FindDuplicatesResponse
+	6,  // 29: books.v1.CatalogService.MergeBooks:output_type -> books.v1.MergeBooksResponse
+	8,  // 30: books.v1.CatalogService.StartResync:output_type -> books.v1.StartResyncResponse
+	10, // 31: books.v1.CatalogService.CancelResync:output_type -> books.v1.CancelResyncResponse
+	14, // 32: books.v1.CatalogService.ListResyncProposals:output_type -> books.v1.ListResyncProposalsResponse
+	16, // 33: books.v1.CatalogService.ApplyResyncChoice:output_type -> books.v1.ApplyResyncChoiceResponse
+	18, // 34: books.v1.CatalogService.SetBookISBN:output_type -> books.v1.SetBookISBNResponse
+	20, // 35: books.v1.CatalogService.UpdateBook:output_type -> books.v1.UpdateBookResponse
+	22, // 36: books.v1.CatalogService.GetBookSources:output_type -> books.v1.GetBookSourcesResponse
+	24, // 37: books.v1.CatalogService.ApplyBookSource:output_type -> books.v1.ApplyBookSourceResponse
+	28, // 38: books.v1.CatalogService.GetSourceStats:output_type -> books.v1.GetSourceStatsResponse
+	31, // 39: books.v1.CatalogService.ListBooksInExactSources:output_type -> books.v1.ListBooksInExactSourcesResponse
+	27, // [27:40] is the sub-list for method output_type
+	14, // [14:27] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_books_v1_catalog_proto_init() }
@@ -1885,7 +1982,7 @@ func file_books_v1_catalog_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_books_v1_catalog_proto_rawDesc), len(file_books_v1_catalog_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   31,
+			NumMessages:   32,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

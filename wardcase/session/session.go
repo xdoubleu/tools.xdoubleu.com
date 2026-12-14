@@ -203,7 +203,7 @@ func New(opts Options) *Runner {
 				return vm.NewEgressProxy(cfg)
 			},
 			In: nil, Out: out, Notes: notes, Terminal: false, Ask: nil, Now: nil,
-			Credentials: opts.CredentialProvider, MCPLogin: nil,
+			Credentials: opts.CredentialProvider, MCPLogin: nil, HostRun: nil,
 		}}
 }
 

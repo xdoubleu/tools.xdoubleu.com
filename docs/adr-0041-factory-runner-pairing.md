@@ -48,13 +48,18 @@ from anyone else, and the runner must not trust what the server sends
 - The pairing code is guessable only within ten minutes, at the API's
   per-client throttle (on by default); 50 bits makes that impractical, and a used or expired code is gone.
 - Losing a pairing code or a device token means revoking and pairing again.
-- The runner side (`factory-runner pair`, the Keychain, its own repo allowlist and
-  job validator) lands in the next slice.
-- The heartbeat reports the runner's repo allowlist, stored per runner as
-  information only: the server never writes it. `NextReady` passes over a task no
-  online runner allows, with a comment, and `Claim` never hands a runner a job
-  outside its list. A runner that reports none (an older one) is assumed to allow
-  every repo.
+- The runner side (`factory-runner pair`, the Keychain, job validator) lands in
+  the next slice.
+- Which repos the factory works on is configured once, on the board. The runner
+  keeps no repo allowlist (no config field, menu or CLI) and the heartbeat reports
+  none; the `runners.repos` column is dropped. `Claim` hands a runner a job for any
+  active repo the board holds, and the validator only checks the repo is a plain
+  `owner/name`. GitHub access stays scoped by the App installation. Adding a repo
+  on the board is the only step before its Ready tasks run.
+- Tradeoff: a compromised board could send the Mac a job for any repo the board
+  holds. Accepted: the board is the owner's own and the job VM stays sandboxed.
+- Per-device settings that are not about repos (harness order, MCP sign-ins,
+  credentials) stay in wardcase's config.
 
 ## Revisit when
 

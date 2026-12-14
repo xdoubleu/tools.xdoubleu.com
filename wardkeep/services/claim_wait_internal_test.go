@@ -50,7 +50,7 @@ func (c *claimStore) Claim(
 
 type claimRunners struct{ RunnerStore }
 
-func (claimRunners) Touch(context.Context, uuid.UUID, string, []string, bool) error {
+func (claimRunners) Touch(context.Context, uuid.UUID, string) error {
 	return nil
 }
 
