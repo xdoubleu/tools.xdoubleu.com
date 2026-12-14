@@ -20,7 +20,8 @@ import (
 func hostHarness(t *testing.T, name string) {
 	t.Helper()
 	dir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"), 0o700))
+	script := []byte("#!/bin/sh\n")
+	require.NoError(t, os.WriteFile(filepath.Join(dir, name), script, 0o700))
 	t.Setenv("PATH", dir)
 }
 
@@ -47,7 +48,7 @@ func execOnce(
 				files["opencode.json"] = string(data)
 			}
 			if v, ok := strings.CutPrefix(kv, "WARDCASE_PROXY="); ok {
-				resp, err := http.Get(v + "/nothing") //nolint:noctx // loopback test
+				resp, err := http.Get(v + "/nothing")
 				require.NoError(t, err)
 				status = resp.StatusCode
 				_ = resp.Body.Close()
@@ -128,13 +129,17 @@ func TestExecOpenCodeNeedsAModelAndItsSecret(t *testing.T) {
 	require.ErrorContains(t, err, "harness.opencode.model")
 
 	fx.r.Config.OpenCode = ward.OpenCodeConfig{Model: "vendor/model"}
-	delete(fx.r.Secrets.(memSecrets), ward.SecretOpenRouter) //nolint:forcetypeassert // test
+	fx.r.Secrets = memSecrets{}
 	_, err = fx.r.Exec(context.Background(), req)
 	require.ErrorContains(t, err, "wardcase secret set")
 }
 
 func TestLoopbackIsOnlyForTheHostsOwnProxy(t *testing.T) {
-	p, err := vm.NewEgressProxy(vm.EgressConfig{})
+	p, err := vm.NewEgressProxy(vm.EgressConfig{Audit: nil,
+		Server: "", MCPToken: nil, Providers: nil, MCPServers: nil, Credentials: nil,
+		MCPRejected: nil, Transport: nil, GoProxy: "", NPM: "", RubyGems: "", NixCache: "",
+		NixSrc: "", GoVuln: "", Log: nil, FetchHosts: nil, Dial: nil,
+	})
 	require.NoError(t, err)
 	_, _, err = p.Listen("127.0.0.1", 0)
 	require.Error(t, err, "a VM's gateway is never the loopback")
@@ -142,4 +147,15 @@ func TestLoopbackIsOnlyForTheHostsOwnProxy(t *testing.T) {
 	require.NoError(t, err)
 	defer stop()
 	assert.True(t, strings.HasPrefix(addr, "127.0.0.1:"))
+}
+
+func TestAProxyThatCannotBindIsAnError(t *testing.T) {
+	p, err := vm.NewEgressProxy(vm.EgressConfig{Audit: nil,
+		Server: "", MCPToken: nil, Providers: nil, MCPServers: nil, Credentials: nil,
+		MCPRejected: nil, Transport: nil, GoProxy: "", NPM: "", RubyGems: "", NixCache: "",
+		NixSrc: "", GoVuln: "", Log: nil, FetchHosts: nil, Dial: nil,
+	})
+	require.NoError(t, err)
+	_, _, err = p.Listen("192.0.2.1", 8118)
+	require.ErrorContains(t, err, "egress proxy")
 }

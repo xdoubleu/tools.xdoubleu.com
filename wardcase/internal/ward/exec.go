@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"tools.xdoubleu.com/wardcase/vm"
 )
@@ -32,7 +33,7 @@ type LoopbackProxy interface {
 
 const (
 	hostConfigPerm = 0o600
-	hostDirPerm    = 0o700
+	hostStopWait   = 10 * time.Second
 )
 
 // Exec runs the host's own Claude Code or OpenCode on the checkout, with the device
@@ -276,8 +277,12 @@ func hostEnv(base []string, extra map[string]string) []string {
 
 // RunHost starts c with the terminal's stdio and returns its exit code. The child
 // gets the terminal's interrupts itself, so wardcase only waits.
-func RunHost(_ context.Context, c HostCommand, in io.Reader, out, errOut io.Writer) (int, error) {
-	cmd := exec.Command(c.Path, c.Args...) //nolint:gosec // the user's own harness
+func RunHost(
+	ctx context.Context, c HostCommand, in io.Reader, out, errOut io.Writer,
+) (int, error) {
+	cmd := exec.CommandContext(ctx, c.Path, c.Args...) //nolint:gosec // the user's own
+	cmd.Cancel = func() error { return cmd.Process.Signal(os.Interrupt) }
+	cmd.WaitDelay = hostStopWait
 	cmd.Dir, cmd.Env = c.Dir, c.Env
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = in, out, errOut
 	err := cmd.Run()

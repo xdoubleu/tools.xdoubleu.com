@@ -350,3 +350,40 @@ func TestSecretSetTakesAProviderFromTheDeviceConfig(t *testing.T) {
 	got, _ := h.secrets.Get("together")
 	assert.Equal(t, "k", got)
 }
+
+// hostClaude puts a `claude` that exits with code first on PATH.
+func hostClaude(t *testing.T, code string) {
+	t.Helper()
+	dir := t.TempDir()
+	script := []byte("#!/bin/sh\nexit " + code + "\n")
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "claude"), script, 0o700))
+	t.Setenv("PATH", dir)
+}
+
+func TestExecRunsTheHostHarnessAndReturnsItsExitCode(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	hostClaude(t, "3")
+	code := run(context.Background(), testHost(), []string{"exec", "claude", "-p"},
+		emptyFile(t), io.Discard, io.Discard)
+	assert.Equal(t, 3, code)
+}
+
+func TestExecRefusesAHarnessWithoutAHostCLI(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	var errOut bytes.Buffer
+	code := run(context.Background(), testHost(), []string{"exec", "codex"},
+		emptyFile(t), io.Discard, &errOut)
+	assert.Equal(t, 1, code)
+	assert.Contains(t, errOut.String(), "claude or opencode")
+}
+
+func TestExecWithABadConfigFails(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	dir := filepath.Join(home, ".config", "wardcase")
+	require.NoError(t, os.MkdirAll(dir, 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "config.toml"),
+		[]byte(`overflow = "x"`), 0o600))
+	assert.Equal(t, 1, run(context.Background(), testHost(), []string{"exec"},
+		emptyFile(t), io.Discard, io.Discard))
+}
