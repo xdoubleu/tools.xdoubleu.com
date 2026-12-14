@@ -12,22 +12,22 @@ import (
 )
 
 // dependencyPull lists an open, unarmed pull request of the repo itself.
-func (gh *fakeGitHub) dependencyPull(number int, labels []string, requiredCI string) {
+func (gh *fakeGitHub) dependencyPull(number int, labels []string, body string) {
 	gh.mu.Lock()
 	gh.open = append(gh.open, githubapp.OpenPullRequest{
-		URL: pullURL(number), Number: number, Title: "", Branch: "renovate/x", Body: "",
+		URL: pullURL(number), Number: number, Title: "", Branch: "renovate/x", Body: body,
 		SameRepo: true, Author: "renovate[bot]", Labels: labels,
 	})
 	gh.mu.Unlock()
 	gh.answer(number, githubapp.PullRequestStatus{
 		State: githubapp.StateOpen, CI: "", Review: "", Mergeable: "",
-		MergeSHA: "", HeadSHA: "head", Armed: false, RequiredCI: requiredCI,
+		MergeSHA: "", HeadSHA: "head", Armed: false, RequiredCI: githubapp.CIPassing,
 	}, nil)
 }
 
 func TestADependencyPullRequestFlaggedBreakingByTheOwnerIsClosed(t *testing.T) {
 	env, gh := githubEnv(t)
-	gh.dependencyPull(3699, []string{"dependencies"}, githubapp.CIPassing)
+	gh.dependencyPull(3699, []string{"dependencies"}, "")
 	gh.comments[3699] = []githubapp.Comment{
 		{Author: "xdoubleu", Body: "cross-spawn v8 breaks execa. factory:breaking"},
 	}
@@ -40,8 +40,8 @@ func TestADependencyPullRequestFlaggedBreakingByTheOwnerIsClosed(t *testing.T) {
 
 func TestAGreenDependencyPullRequestIsLeftToRenovate(t *testing.T) {
 	env, gh := githubEnv(t)
-	gh.dependencyPull(1, []string{"dependencies"}, githubapp.CIPassing)
-	gh.dependencyPull(4, []string{"dependencies"}, githubapp.CIPassing)
+	gh.dependencyPull(1, []string{"dependencies"}, "")
+	gh.dependencyPull(4, []string{"dependencies"}, "")
 	gh.comments[4] = []githubapp.Comment{
 		{Author: "renovate[bot]", Body: "factory:breaking"},
 		{Author: "stranger", Body: "factory:breaking"},
@@ -62,10 +62,7 @@ func TestAHeldDependencyPullRequestIsInNeedsYouWithItsReasonUntilClosed(t *testi
 		require.NoError(t, err)
 	})
 	gh.dependencyPull(3801, []string{"dependencies", "owner-review"},
-		githubapp.CIPassing)
-	gh.mu.Lock()
-	gh.open[len(gh.open)-1].Body = "Bump.\n\n> Held for owner review: the auth engine is pre-1.0.\n"
-	gh.mu.Unlock()
+		"> Held for owner review: the auth engine is pre-1.0.")
 
 	require.NoError(t, env.poll(t))
 
