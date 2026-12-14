@@ -361,3 +361,76 @@ func TestALargeStageGoesUpInChunksTheGatewayAccepts(t *testing.T) {
 	}
 	assert.Greater(t, uploads, 3)
 }
+
+func TestAReadOnlyMarketplaceIsCopiedIntoTheSandbox(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	fake.ExitCode = 0
+	box := &vm.OpenShellSandbox{NixStoreMax: 0,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+	}
+	src := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(src, ".git"), 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(src, ".git", "x"), []byte("x"), 0o600))
+	script := filepath.Join(src, "run.sh")
+	require.NoError(t, os.WriteFile(script, []byte("#!/bin/sh\n"), 0o600))
+	require.NoError(t, os.Chmod(script, 0o700))
+	spec := jobSpec(t, "mkt1")
+	spec.Mounts = []vm.Mount{{
+		Source: src, Target: vm.MarketplacesRoot + "/m", ReadOnly: true,
+	}}
+
+	s, err := box.Open(context.Background(), spec)
+
+	require.NoError(t, err)
+	defer s.Close()
+	var sent []byte
+	var unpacked bool
+	for _, e := range fake.Exec {
+		cmd := strings.Join(e.GetCommand(), " ")
+		if strings.Contains(cmd, "/tmp/mount.tar") && strings.HasPrefix(cmd, "sh -c cat") {
+			sent = append(sent, e.GetStdin()...)
+		}
+		unpacked = unpacked || strings.Contains(cmd, "tar -x -C '/opt/marketplaces/m'")
+	}
+	assert.True(t, unpacked)
+	got := entries(t, sent)
+	assert.Contains(t, got, "run.sh")
+	assert.NotContains(t, got, ".git/x")
+}
+
+func TestOnlyReadOnlyMarketplacesAreCopiedNotOtherHostDirectories(t *testing.T) {
+	c, _ := openshelltest.Start(t)
+	box := &vm.OpenShellSandbox{NixStoreMax: 0,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+	}
+	spec := jobSpec(t, "mkt2")
+	spec.Mounts = []vm.Mount{{
+		Source: t.TempDir(), Target: vm.MarketplacesRoot + "/m", ReadOnly: false,
+	}}
+	_, err := box.Open(context.Background(), spec)
+	require.ErrorContains(t, err, "no host mounts")
+}
+
+func TestAMarketplaceThatCannotBeCopiedRefusesTheSession(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	fake.ExitCode = 0
+	box := &vm.OpenShellSandbox{NixStoreMax: 0,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+	}
+	big := t.TempDir()
+	f, err := os.Create(filepath.Join(big, "huge"))
+	require.NoError(t, err)
+	require.NoError(t, f.Truncate(65<<20))
+	require.NoError(t, f.Close())
+	for name, src := range map[string]string{
+		"no such file":           filepath.Join(t.TempDir(), "gone"),
+		"more than the 67108864": big,
+	} {
+		spec := jobSpec(t, "mkt3")
+		spec.Mounts = []vm.Mount{{
+			Source: src, Target: vm.MarketplacesRoot + "/m", ReadOnly: true,
+		}}
+		_, openErr := box.Open(context.Background(), spec)
+		require.ErrorContains(t, openErr, name)
+	}
+}

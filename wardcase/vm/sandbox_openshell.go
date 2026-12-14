@@ -22,6 +22,12 @@ import (
 // them from anyone else's on the gateway.
 const osNamePrefix = "wco-"
 
+// Where the stage and a mounted directory are uploaded before they are unpacked.
+const (
+	stageArchive = "/tmp/stage.tar"
+	mountArchive = "/tmp/mount.tar"
+)
+
 // osIDLen keeps a name within the gateway's 19 characters: the prefix, this many
 // of the run id, a dash and the sequence number.
 const osIDLen = 8
@@ -96,8 +102,10 @@ func (s *OpenShellSandbox) Open(
 	if spec.Env[EnvRepoURL] == "" || spec.Env[EnvBranch] == "" {
 		return nil, errNoRepo
 	}
-	if len(spec.Mounts) > 0 {
-		return nil, errors.New("the OpenShell sandbox has no host mounts")
+	for _, m := range spec.Mounts {
+		if !m.ReadOnly || !strings.HasPrefix(m.Target, MarketplacesRoot+"/") {
+			return nil, errors.New("the OpenShell sandbox has no host mounts")
+		}
 	}
 	id := shortID(spec.Env["WARDCASE_RUN"])
 	name := fmt.Sprintf("%s%s-%d", osNamePrefix, id[:min(len(id), osIDLen)],
@@ -245,7 +253,10 @@ func (v *openShellSession) stage(ctx context.Context) error {
 		EnvRepoURL: v.spec.Env[EnvRepoURL], EnvBase: v.spec.Env[EnvBase],
 		EnvBranch: v.spec.Env[EnvBranch],
 	}
-	if err = v.upload(ctx, archive); err != nil {
+	if err = v.upload(ctx, archive, stageArchive); err != nil {
+		return err
+	}
+	if err = v.copyMounts(ctx); err != nil {
 		return err
 	}
 	code, err := v.s.Client.Exec(ctx, v.name, openshell.ExecRequest{
@@ -262,8 +273,12 @@ func (v *openShellSession) stage(ctx context.Context) error {
 	return nil
 }
 
-// upload writes the stage archive to /tmp/stage.tar in chunks the gateway accepts.
-func (v *openShellSession) upload(ctx context.Context, archive []byte) error {
+// upload writes an archive to dest in chunks the gateway accepts.
+func (v *openShellSession) upload(
+	ctx context.Context,
+	archive []byte,
+	dest string,
+) error {
 	for first := true; len(archive) > 0 || first; first = false {
 		n := min(len(archive), stageChunk)
 		redirect := ">>"
@@ -272,7 +287,7 @@ func (v *openShellSession) upload(ctx context.Context, archive []byte) error {
 		}
 		var log bytes.Buffer
 		code, err := v.s.Client.Exec(ctx, v.name, openshell.ExecRequest{
-			Command: []string{"sh", "-c", "cat " + redirect + " /tmp/stage.tar"},
+			Command: []string{"sh", "-c", "cat " + redirect + " " + dest},
 			Workdir: scratchDir, Env: nil, Stdin: string(archive[:n]), Timeout: 0,
 		}, &log, &log)
 		if err != nil {
@@ -282,6 +297,34 @@ func (v *openShellSession) upload(ctx context.Context, archive []byte) error {
 			return fmt.Errorf("upload to the sandbox: exit %d: %s", code, log.String())
 		}
 		archive = archive[n:]
+	}
+	return nil
+}
+
+// copyMounts puts each read-only host directory into the sandbox at its target.
+func (v *openShellSession) copyMounts(ctx context.Context) error {
+	for _, m := range v.spec.Mounts {
+		data, err := tarMount(m.Source)
+		if err != nil {
+			return err
+		}
+		if err = v.upload(ctx, data, mountArchive); err != nil {
+			return err
+		}
+		var log bytes.Buffer
+		script := "mkdir -p '" + m.Target + "' && tar -x -C '" + m.Target +
+			"' -f " + mountArchive + " && rm -f " + mountArchive
+		code, err := v.s.Client.Exec(ctx, v.name, openshell.ExecRequest{
+			Command: []string{"sh", "-c", script}, Workdir: scratchDir, Env: nil,
+			Stdin: "", Timeout: 0,
+		}, &log, &log)
+		if err != nil {
+			return err
+		}
+		if code != 0 {
+			return fmt.Errorf("copy %s into the sandbox: exit %d: %s",
+				m.Target, code, log.String())
+		}
 	}
 	return nil
 }
@@ -326,11 +369,13 @@ var (
 const scratchDir = "/tmp"
 
 // jobWritable are the paths a job writes besides its own directories: scratch,
-// the terminal devices Nix opens for a build, and its store.
+// the terminal devices Nix opens for a build, its store and the marketplaces
+// copied in at the start.
 //
 //nolint:gochecknoglobals // a constant table
 var jobWritable = []string{
 	scratchDir, "/dev/null", "/dev/ptmx", "/dev/pts", "/dev/tty", nixMount,
+	MarketplacesRoot,
 }
 
 // proxyHost is how a sandbox reaches the Mac: Colima's alias for it. The proxy

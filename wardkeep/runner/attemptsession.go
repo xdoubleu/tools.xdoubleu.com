@@ -87,10 +87,7 @@ func (l *jobLoop) deviceCredentialConfigs() []session.Credential {
 // the owner's choice (every job, or routines only), and never for a Reply, which
 // waits for the limit to lift.
 func (l *jobLoop) sessionRequest(prompt string) session.Request {
-	env := make(map[string]string, len(l.launch.env))
-	for k, v := range l.launch.env {
-		env[k] = v
-	}
+	env := l.repoEnv()
 	req := session.Request{
 		Dir: l.dirs.clone, URL: "", Base: "", Branch: l.job.Branch, Token: "",
 		Prompt: prompt, Harness: session.Claude, Overflow: session.OverflowOff,
