@@ -45,7 +45,7 @@ After each push the runner runs `nix develop --command make ci` in the VM and po
 
 `factory-runner status` and the menu show the claim state, or the one reason it holds. After 10 minutes of queued work beside a free slot the watchdog logs why and repairs it. `lifecycle_test.go` runs the real daemon against fakes; add a scenario for each new stall.
 
-`on-limit fallback|routines` needs `fallback-model <id>` (`none` clears); so does `mode opencode`. Menu bar and `config …`/`pair` write one config file; `install` and first launch link `factory-runner` onto PATH. Log `~/Library/Logs/factory-runner.log` → [`adr-0049`](../docs/adr-0049-factory-runner-menu-bar.md).
+`on-limit fallback|routines` needs `fallback-model <id>` (`none` clears); so does `mode opencode`. Menu bar and `config …`/`pair` write one config file; `install` and first launch link `factory-runner` onto PATH. `make build` also builds the `wardcase` CLI at `WARDCASE_VERSION` into `cmd/factory-runner/embedded/` (`go:embed`); every start writes it to `~/.local/share/factory-runner/wardcase` and links `wardcase` onto PATH, so a self-update ships both and `wardcase --version` equals `WardcaseVersion`. Log `~/Library/Logs/factory-runner.log` → [`adr-0049`](../docs/adr-0049-factory-runner-menu-bar.md).
 
 ## Building
 
