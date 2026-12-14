@@ -106,12 +106,6 @@ type itemsStore interface {
 	SignalStats(
 		ctx context.Context, userID string, since time.Time,
 	) (map[uuid.UUID]models.SignalStat, map[string]models.SignalStat, error)
-	ListRankingCandidates(
-		ctx context.Context, userID string, readSince time.Time, limit int,
-	) ([]models.Item, error)
-	ReadStats(
-		ctx context.Context, userID string, since time.Time,
-	) (map[uuid.UUID]models.ReadStat, map[string]models.ReadStat, error)
 	RecentPublishedAt(
 		ctx context.Context, feedID uuid.UUID, limit int,
 	) ([]time.Time, error)
