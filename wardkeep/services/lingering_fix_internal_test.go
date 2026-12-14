@@ -198,33 +198,3 @@ func TestAGreenCiPassHeldBackByAnotherFailingCheckLingersAndIsFixed(t *testing.T
 		task: nil, url: "u", repo: repo, branch: "b", status: status,
 	}).sig, "an unarmed pull request waits on its author")
 }
-
-func TestAGreenCiPassHeldBackByAnotherFailingCheckLingersAndIsFixed(t *testing.T) {
-	status := PullRequestStatus{
-		State: StateOpen, CI: "failing", Review: "", Mergeable: mergeBlocked,
-		MergeSHA: "", HeadSHA: "abc", Armed: true, RequiredCI: "passing",
-	}
-	var repo models.Repo
-	row := lingeringRow(openPull{
-		repo: repo,
-		pull: OpenPullRequest{
-			URL: "u", Title: "", Body: "", Number: 9, Branch: "b", Author: "a",
-			SameRepo: true, Labels: nil,
-		},
-		refs: nil,
-	}, status)
-	assert.True(t, row.Lingering)
-	assert.Equal(t, models.LingerCIFailed, row.Reason)
-
-	fix := lingeringFix(linkedReview{
-		task: nil, url: "u", repo: repo, branch: "b", status: status,
-	})
-	assert.Equal(t, ciSignature("abc"), fix.sig)
-	assert.Contains(t, fix.prompt, "cannot merge")
-	assert.Contains(t, fix.what, "failing check")
-
-	status.Armed = false
-	assert.Empty(t, lingeringFix(linkedReview{
-		task: nil, url: "u", repo: repo, branch: "b", status: status,
-	}).sig, "an unarmed pull request waits on its author")
-}
