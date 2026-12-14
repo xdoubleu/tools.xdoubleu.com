@@ -30,20 +30,55 @@ func (repo *BooksRepository) SetBookSeries(
 	return postgres.PgxErrorToHTTPError(err)
 }
 
-// SetSeriesTotal records a series' main-volume count on every book in it.
-func (repo *BooksRepository) SetSeriesTotal(
+// SetSeriesTotals records each named series' main-volume count on every book in
+// it, in one statement.
+func (repo *BooksRepository) SetSeriesTotals(
 	ctx context.Context,
-	name string,
-	total int,
+	totals map[string]int,
 ) error {
-	query := `
-		UPDATE books.books
-		SET series_total = $2
-		WHERE series_name = $1
-		  AND series_total IS DISTINCT FROM $2
-	`
-	_, err := repo.db.Exec(ctx, query, name, total)
+	if len(totals) == 0 {
+		return nil
+	}
+	names := make([]string, 0, len(totals))
+	counts := make([]int, 0, len(totals))
+	for name, total := range totals {
+		names = append(names, name)
+		counts = append(counts, total)
+	}
+	_, err := repo.db.Exec(ctx, `
+		UPDATE books.books b
+		SET series_total = t.total
+		FROM unnest($1::text[], $2::int[]) AS t(name, total)
+		WHERE b.series_name = t.name
+		  AND b.series_total IS DISTINCT FROM t.total
+	`, names, counts)
 	return postgres.PgxErrorToHTTPError(err)
+}
+
+// ListUserBooksInSeriesNames returns the user's books in the named series,
+// grouped by series name and ordered as ListUserBooksInSeries.
+func (repo *BooksRepository) ListUserBooksInSeriesNames(
+	ctx context.Context,
+	userID string,
+	names []string,
+) (map[string][]models.UserBook, error) {
+	query := `
+		SELECT ` + userBookColumns + `
+		FROM books.user_books ub
+		JOIN books.books b ON b.id = ub.book_id
+		WHERE ub.user_id = $1 AND b.series_name = ANY($2)
+		ORDER BY b.series_position NULLS LAST, b.title
+	`
+	books, err := repo.queryUserBooks(ctx, query, userID, names)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string][]models.UserBook, len(names))
+	for _, ub := range books {
+		name := ub.Book.Series.Name
+		out[name] = append(out[name], ub)
+	}
+	return out, nil
 }
 
 // ListUserBooksInSeries returns the user's books in the named series, ordered
@@ -61,6 +96,50 @@ func (repo *BooksRepository) ListUserBooksInSeries(
 		ORDER BY b.series_position NULLS LAST, b.title
 	`
 	return repo.queryUserBooks(ctx, query, userID, name)
+}
+
+// ApplySeriesBackfill stores the series found for books and marks every book in
+// checked as looked up, in two statements however many books there are.
+func (repo *BooksRepository) ApplySeriesBackfill(
+	ctx context.Context,
+	series map[uuid.UUID]*models.BookSeries,
+	checked []uuid.UUID,
+) error {
+	if len(series) > 0 {
+		ids := make([]uuid.UUID, 0, len(series))
+		names := make([]*string, 0, len(series))
+		positions := make([]*float64, 0, len(series))
+		ends := make([]*float64, 0, len(series))
+		totals := make([]*int, 0, len(series))
+		for id, ser := range series {
+			name, position, positionEnd, total := seriesColumns(ser)
+			ids = append(ids, id)
+			names = append(names, name)
+			positions = append(positions, position)
+			ends = append(ends, positionEnd)
+			totals = append(totals, total)
+		}
+		_, err := repo.db.Exec(ctx, `
+			UPDATE books.books b
+			SET series_name         = t.name,
+			    series_position     = t.position,
+			    series_total        = t.total,
+			    series_position_end = t.position_end,
+			    updated_at          = now()
+			FROM unnest($1::uuid[], $2::text[], $3::float8[], $4::float8[], $5::int[])
+			     AS t(id, name, position, position_end, total)
+			WHERE b.id = t.id
+		`, ids, names, positions, ends, totals)
+		if err != nil {
+			return postgres.PgxErrorToHTTPError(err)
+		}
+	}
+	if len(checked) == 0 {
+		return nil
+	}
+	_, err := repo.db.Exec(ctx,
+		`UPDATE books.books SET series_checked_at = now() WHERE id = ANY($1)`, checked)
+	return postgres.PgxErrorToHTTPError(err)
 }
 
 // ListBooksForSeriesBackfill returns up to limit books with an ISBN, no series
@@ -93,16 +172,6 @@ func (repo *BooksRepository) ListBooksForSeriesBackfill(
 		books = append(books, book)
 	}
 	return books, postgres.PgxErrorToHTTPError(rows.Err())
-}
-
-// MarkSeriesChecked records that Hardcover was asked about the book's series.
-func (repo *BooksRepository) MarkSeriesChecked(
-	ctx context.Context,
-	bookID uuid.UUID,
-) error {
-	_, err := repo.db.Exec(ctx,
-		`UPDATE books.books SET series_checked_at = now() WHERE id = $1`, bookID)
-	return postgres.PgxErrorToHTTPError(err)
 }
 
 // SetBookTitle overwrites a book's title.

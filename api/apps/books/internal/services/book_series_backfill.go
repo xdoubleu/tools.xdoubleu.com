@@ -14,8 +14,11 @@ import (
 // SeriesBackfillStore is the storage BackfillSeries reads and writes.
 type SeriesBackfillStore interface {
 	ListBooksForSeriesBackfill(ctx context.Context, limit int) ([]models.Book, error)
-	MarkSeriesChecked(ctx context.Context, bookID uuid.UUID) error
-	SetBookSeries(ctx context.Context, bookID uuid.UUID, series *models.BookSeries) error
+	ApplySeriesBackfill(
+		ctx context.Context,
+		series map[uuid.UUID]*models.BookSeries,
+		checked []uuid.UUID,
+	) error
 }
 
 // BackfillSeries looks up to limit unchecked books on Hardcover by ISBN and
@@ -32,7 +35,8 @@ func (s *BookService) BackfillSeries(ctx context.Context, limit int) (int, error
 		return 0, err
 	}
 
-	filled := 0
+	found := map[uuid.UUID]*models.BookSeries{}
+	checked := make([]uuid.UUID, 0, len(books))
 	var errs []error
 	for _, book := range books {
 		if ctx.Err() != nil {
@@ -44,17 +48,17 @@ func (s *BookService) BackfillSeries(ctx context.Context, limit int) (int, error
 			continue
 		}
 		if series != nil {
-			if err = s.seriesBackfill.SetBookSeries(ctx, book.ID, series); err != nil {
-				errs = append(errs, fmt.Errorf("book %s: set series: %w", book.ID, err))
-				continue
-			}
-			filled++
+			found[book.ID] = series
 		}
-		if err = s.seriesBackfill.MarkSeriesChecked(ctx, book.ID); err != nil {
-			errs = append(errs, fmt.Errorf("book %s: mark checked: %w", book.ID, err))
-		}
+		checked = append(checked, book.ID)
 	}
-	return filled, errors.Join(errs...)
+	// Written even when ctx expired mid-run, so the lookups already paid for stick.
+	writeCtx := context.WithoutCancel(ctx)
+	if err = s.seriesBackfill.ApplySeriesBackfill(writeCtx, found, checked); err != nil {
+		errs = append(errs, fmt.Errorf("apply backfill: %w", err))
+		return 0, errors.Join(errs...)
+	}
+	return len(found), errors.Join(errs...)
 }
 
 // hardcoverSeriesByISBN returns nil, nil when Hardcover has no such book or the
