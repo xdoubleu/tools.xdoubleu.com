@@ -87,6 +87,9 @@ func NewApps(
 	// schema before games' migration drops it; feeds copies data out of books'
 	// reading-era tables before they're dropped, so it follows books.
 	booksApp := books.New(ctx, authService, logger, cfg, db)
+	if notifications != nil {
+		booksApp.SetReportMailer(notifications, cfg.WebURL)
+	}
 	apps.addApp(booksApp)
 	feedsApp := feeds.New(ctx, authService, logger, cfg, db, notifications, appUsersRepo)
 	apps.addApp(feedsApp)

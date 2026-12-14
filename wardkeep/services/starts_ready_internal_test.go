@@ -67,7 +67,7 @@ func TestStartColumn(t *testing.T) {
 	assert.Error(t, err, "a non-admin human can't approve")
 }
 
-func TestAJobsRetroFindingStartsReadyAndEverythingElseItFilesInBacklog(t *testing.T) {
+func TestAJobsFindingStartsReadyAndEverythingElseItFilesInBacklog(t *testing.T) {
 	filed := func(status models.Status, labels ...string) TaskInput {
 		return TaskInput{
 			Title: "", Body: "", Priority: "", Labels: labels, Status: status,
@@ -81,8 +81,11 @@ func TestAJobsRetroFindingStartsReadyAndEverythingElseItFilesInBacklog(t *testin
 		{"retro", filed("", "factory-retro"), ""},
 		{"retro, any case", filed("", "Factory-Retro"), ""},
 		{"retro asking for ready", filed(models.StatusReady, "factory-retro"), ""},
-		{"bug", filed("", "bug"), models.StatusBacklog},
-		{"bug asking for ready", filed(models.StatusReady, "bug"), models.StatusBacklog},
+		{"bug", filed("", "bug"), ""},
+		{"routine find", filed("", "routine-found"), ""},
+		{"epic step", filed("", "chore", "epic:x"), models.StatusBacklog},
+		{"feature asking for ready", filed(models.StatusReady, "feature"),
+			models.StatusBacklog},
 		{"no label", filed(""), models.StatusBacklog},
 	}
 	for _, c := range cases {
