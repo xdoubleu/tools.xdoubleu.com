@@ -36,3 +36,28 @@ func TestWikidataSeriesJob(t *testing.T) {
 	assert.Positive(t, j.RunEvery())
 	assert.Greater(t, j.RunDeadline(), j.RunEvery()/100)
 }
+
+func TestWikidataSeriesJob_PausesAfterRepeatedFailures(t *testing.T) {
+	r := &fakeRefresher{err: errors.New("boom")}
+	j := jobs.NewWikidataSeriesJob(r)
+	ctx := context.Background()
+
+	require.Error(t, j.Run(ctx, logging.NewNopLogger()))
+	require.Error(t, j.Run(ctx, logging.NewNopLogger()))
+	r.limit = 0
+	require.NoError(t, j.Run(ctx, logging.NewNopLogger()))
+	assert.Zero(t, r.limit, "paused run must not refresh")
+}
+
+func TestWikidataSeriesJob_SuccessResetsFailures(t *testing.T) {
+	r := &fakeRefresher{err: errors.New("boom")}
+	j := jobs.NewWikidataSeriesJob(r)
+	ctx := context.Background()
+
+	require.Error(t, j.Run(ctx, logging.NewNopLogger()))
+	r.err = nil
+	require.NoError(t, j.Run(ctx, logging.NewNopLogger()))
+	r.err = errors.New("boom")
+	require.Error(t, j.Run(ctx, logging.NewNopLogger()))
+	require.Error(t, j.Run(ctx, logging.NewNopLogger()))
+}

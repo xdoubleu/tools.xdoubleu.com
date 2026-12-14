@@ -176,8 +176,8 @@ groups:
       routine: nightly-maintenance-sweep
     annotations:
       summary: A factory job finished without opening a pull request
-      description: 'Task {{ $labels.task }} has a non-routine job that succeeded in the last 6 hours with
-        no PR and no Already-fixed:/Sandbox-fix: outcome (jobs superseded by a later job that opened the
+      description: 'Task {{ $labels.task }} (job {{ $labels.job }}) has a non-routine job that succeeded in the last 6 hours with
+        no PR and no Already-fixed:/Sandbox-fix:/Blocked: outcome (jobs superseded by a later job that opened the
         PR are ignored). Find it on that task''s job list.'
   - alert: FactoryJobUnverified
     expr: max(factory_jobs_unverified_outcome) > 0

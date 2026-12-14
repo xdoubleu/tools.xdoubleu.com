@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/mmcdole/gofeed"
@@ -154,7 +155,9 @@ func buildArxivItem(
 }
 
 // arxivPacer spaces consecutive arXiv polls arxivMinRequestGap apart.
+// Safe for concurrent use; arXiv waiters queue on the mutex.
 type arxivPacer struct {
+	mu   sync.Mutex
 	last time.Time
 }
 
@@ -163,6 +166,8 @@ func (p *arxivPacer) wait(ctx context.Context, feedURL string) error {
 	if !isArxivFeed(feedURL) {
 		return nil
 	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	if err := sleepCtx(ctx, arxivMinRequestGap-time.Since(p.last)); err != nil {
 		return err
 	}

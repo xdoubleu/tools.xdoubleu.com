@@ -104,6 +104,16 @@ func (s *lingeringTasks) Find(
 	return out, s.findErr
 }
 
+func (s *lingeringTasks) ByKeys(
+	_ context.Context, ids []uuid.UUID, _ []int64,
+) ([]models.Task, error) {
+	var out []models.Task
+	for _, id := range ids {
+		out = append(out, *s.tasks[id])
+	}
+	return out, s.getErr
+}
+
 func (s *lingeringTasks) Get(_ context.Context, id uuid.UUID) (*models.Task, error) {
 	return s.tasks[id], s.getErr
 }
@@ -144,15 +154,19 @@ func TestCloseSettledLingeringClosesOnlyTasksWhosePullRequestSettled(t *testing.
 		Lingering: true, Reason: models.LingerCIFailed, Author: "",
 	}}
 
+	giveUps, err := svc.openGiveUps(t.Context())
+	require.NoError(t, err)
 	require.NoError(t, svc.closeSettledLingering(
-		t.Context(), uuid.Nil, map[string]bool{live: true}, ps))
+		t.Context(), giveUps[uuid.Nil], map[string]bool{live: true}, ps))
 	assert.Equal(t,
 		map[uuid.UUID]models.Status{settled.ID: models.StatusDone}, store.moved)
 
 	store.getErr = errors.New("gone")
-	require.Error(t, svc.closeSettledLingering(t.Context(), uuid.Nil, nil, nil))
+	_, err = svc.openGiveUps(t.Context())
+	require.Error(t, err)
 	store.findErr = errors.New("down")
-	require.Error(t, svc.closeSettledLingering(t.Context(), uuid.Nil, nil, nil))
+	_, err = svc.openGiveUps(t.Context())
+	require.Error(t, err)
 }
 
 func TestAGreenCiPassHeldBackByAnotherFailingCheckLingersAndIsFixed(t *testing.T) {

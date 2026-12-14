@@ -260,7 +260,7 @@ tests:
         description: 1 task(s) merged over an hour ago are not live.
 - interval: 1m
   input_series:
-  - series: factory_jobs_finished_without_pr_info{task="T-1"}
+  - series: factory_jobs_finished_without_pr_info{task="T-1",job="j-1"}
     values: 1x60
   alert_rule_test:
   - eval_time: 5m
@@ -268,11 +268,12 @@ tests:
     exp_alerts:
     - exp_labels:
         task: T-1
+        job: j-1
         severity: warning
         routine: nightly-maintenance-sweep
       exp_annotations:
         summary: A factory job finished without opening a pull request
-        description: 'Task T-1 has a non-routine job that succeeded in the last 6 hours with no PR and no Already-fixed:/Sandbox-fix:
+        description: 'Task T-1 (job j-1) has a non-routine job that succeeded in the last 6 hours with no PR and no Already-fixed:/Sandbox-fix:/Blocked:
           outcome (jobs superseded by a later job that opened the PR are ignored). Find it on that task''s job list.'
 - interval: 1m
   input_series:

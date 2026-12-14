@@ -189,24 +189,30 @@ func (s *ChatService) AnswerAsk(
 	if utf8.RuneCountInString(text) > maxChatMessageLen {
 		return badRequest("the answer is too long")
 	}
-	if _, err := s.chats.Get(ctx, id); err != nil {
+	session, err := s.chats.Get(ctx, id)
+	if err != nil {
 		return err
 	}
-	if err := s.requireAsk(ctx, id, ask); err != nil {
+	if err = s.requireAsk(ctx, id, ask); err != nil {
 		return err
 	}
-	if _, answered, _, err := s.scanAnswer(ctx, id, ask, ask); err != nil || answered {
-		if err != nil {
-			return err
+	if _, answered, _, scanErr := s.scanAnswer(
+		ctx, id, ask, ask,
+	); scanErr != nil || answered {
+		if scanErr != nil {
+			return scanErr
 		}
 		return conflict("the question is already answered")
 	}
-	_, err := s.chats.Transition(
+	_, err = s.chats.Transition(
 		ctx, id, []models.ChatState{models.ChatAsking}, models.ChatWorking)
 	if errors.Is(err, storage.ErrConflict) {
 		return conflict("the session is not waiting for an answer")
 	}
 	if err != nil {
+		return err
+	}
+	if err = s.clearOwnerWait(ctx, session); err != nil {
 		return err
 	}
 	raw, err := json.Marshal(askAnswerPayload{Ask: ask, Answer: text})

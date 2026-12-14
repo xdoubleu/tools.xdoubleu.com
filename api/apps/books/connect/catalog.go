@@ -270,12 +270,11 @@ func (h *Handler) GetSourceStats(
 	ctx context.Context,
 	_ *booksv1.GetSourceStatsRequest,
 ) (*booksv1.GetSourceStatsResponse, error) {
-	stats, err := h.services.Catalog.GetSourceStats(ctx, caller(ctx))
+	stats, series, err := h.services.Catalog.GetSourceStatsWithSeries(ctx, caller(ctx))
 	if err != nil {
 		return nil, mapError(err)
 	}
-
-	return protomap.SourceStatsResponse(stats), nil
+	return protomap.SourceStatsResponse(stats, series), nil
 }
 
 func (h *Handler) ListBooksInExactSources(
