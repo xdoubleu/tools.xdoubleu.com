@@ -20,7 +20,8 @@ export async function prefetchFeedBodies(client: Client<typeof FeedService>): Pr
       client.listCuratedFeed({ limit: PREFETCH_LIMIT })
     ])
     const seen = new Set<string>()
-    const items = [...curated.items.flatMap((c) => (c.item ? [c.item] : [])),
+    const items = [
+      ...curated.items.flatMap((c) => (c.item ? [c.item] : [])),
       ...inbox.items.filter((i) => !i.readAt)
     ]
     for (const item of items) {
