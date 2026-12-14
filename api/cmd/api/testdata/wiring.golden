@@ -215,7 +215,6 @@ POST /feeds.v1.FeedService/ListCuratedFeed: 401, 403
 POST /feeds.v1.FeedService/ListFeedItems: 401, 403
 POST /feeds.v1.FeedService/ListFeeds: 401, 403
 POST /feeds.v1.FeedService/ListFilterRules: 401, 403
-POST /feeds.v1.FeedService/ListTopFeedItems: 401, 403
 POST /feeds.v1.FeedService/RecordItemSignal: 401, 403
 POST /feeds.v1.FeedService/RefreshFeed: 401, 403
 POST /feeds.v1.FeedService/RestoreFeedItem: 401, 403
@@ -231,6 +230,7 @@ POST /games.v1.GamesService/GetSeries: 401, 403
 POST /games.v1.GamesService/GetSteam: 401, 403
 POST /games.v1.GamesService/GetSteamDistribution: 401, 403
 POST /games.v1.GamesService/GetSteamGame: 401, 403
+POST /games.v1.GamesService/GetWikidataGaps: 401, 403
 POST /games.v1.GamesService/GetWishlist: 401, 403
 POST /games.v1.GamesService/RefreshSteamGame: 401, 403
 POST /games.v1.GamesService/SaveIntegrations: 401, 403
@@ -422,6 +422,7 @@ games_get_series
 games_get_steam
 games_get_steam_distribution
 games_get_steam_game
+games_get_wikidata_gaps
 games_get_wishlist
 get_alerts
 get_database_stats

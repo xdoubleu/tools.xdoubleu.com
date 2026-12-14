@@ -65,6 +65,11 @@ func Register(srv *mcp.Server, svc *services.Services) {
 		"The user's owned games grouped by Wikidata series (P179), each "+
 			"ordered by position, with played and completed counts.",
 		t.mcpGetSeries)
+	mcptools.AddReadTool(srv, mcpAppName, "games_get_wikidata_gaps",
+		"Library games the weekly Wikidata sync found lacking: gap is no_item "+
+			"(no Wikidata item), no_series (item without a series) or "+
+			"no_position (series without a position). Games not yet synced "+
+			"are not listed.", t.mcpGetWikidataGaps)
 	mcptools.AddReadTool(srv, mcpAppName, "games_get_integrations",
 		"The user's games-app integration settings (Steam user id).",
 		t.mcpGetIntegrations)
@@ -195,4 +200,18 @@ func (t tools) mcpGetSeries(
 		return nil, connecttools.MapError(err)
 	}
 	return &gamesv1.GetSeriesResponse{Series: protomap.Series(series)}, nil
+}
+
+func (t tools) mcpGetWikidataGaps(
+	ctx context.Context, _ mcptools.NoArgs,
+) (proto.Message, error) {
+	uid, err := userID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	gaps, err := t.s.Wikidata.Gaps(ctx, uid)
+	if err != nil {
+		return nil, connecttools.MapError(err)
+	}
+	return &gamesv1.GetWikidataGapsResponse{Gaps: protomap.WikidataGaps(gaps)}, nil
 }

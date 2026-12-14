@@ -148,6 +148,20 @@ message Series {
 
 message GetSeriesRequest {}
 message GetSeriesResponse { repeated Series series = 1; }
+// WikidataGap is a library game missing Wikidata data.
+message WikidataGap {
+  int32 game_id = 1;
+  string name = 2;
+  // Wikidata item id; empty when the game has no item.
+  string wikidata_qid = 3;
+  string series_qid = 4;
+  string series_label = 5;
+  // One of "no_item", "no_series", "no_position".
+  string gap = 6;
+}
+
+message GetWikidataGapsRequest {}
+message GetWikidataGapsResponse { repeated WikidataGap gaps = 1; }
 
 message GetIntegrationsRequest {}
 message GetIntegrationsResponse { Integrations integrations = 1; }
@@ -175,6 +189,7 @@ service GamesService {
   rpc RefreshSteamGame(RefreshSteamGameRequest) returns (RefreshSteamGameResponse);
   rpc GetWishlist(GetWishlistRequest) returns (GetWishlistResponse);
   rpc GetSeries(GetSeriesRequest) returns (GetSeriesResponse);
+  rpc GetWikidataGaps(GetWikidataGapsRequest) returns (GetWikidataGapsResponse);
   rpc GetIntegrations(GetIntegrationsRequest) returns (GetIntegrationsResponse);
   rpc SaveIntegrations(SaveIntegrationsRequest) returns (SaveIntegrationsResponse);
   rpc SetGameFavourite(SetGameFavouriteRequest) returns (SetGameFavouriteResponse);

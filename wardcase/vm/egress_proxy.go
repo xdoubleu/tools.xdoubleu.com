@@ -621,9 +621,20 @@ func (p *EgressProxy) Listen(gateway string, port int) (func(), string, error) {
 	if err != nil || addr.IsUnspecified() || addr.IsLoopback() || addr.IsMulticast() {
 		return nil, "", fmt.Errorf("refusing to listen on %q", gateway)
 	}
+	return p.listen(gateway, port)
+}
+
+// ListenLoopback serves the proxy on a free port of 127.0.0.1, for a harness that
+// runs on the host (wardcase exec) and so reaches it without a VM network. Every
+// local user can reach it: it is for the owner's own machine.
+func (p *EgressProxy) ListenLoopback() (func(), string, error) {
+	return p.listen("127.0.0.1", 0)
+}
+
+func (p *EgressProxy) listen(host string, port int) (func(), string, error) {
 	var lc net.ListenConfig
 	ln, err := lc.Listen(context.Background(), "tcp",
-		net.JoinHostPort(gateway, strconv.Itoa(port)))
+		net.JoinHostPort(host, strconv.Itoa(port)))
 	if err != nil {
 		return nil, "", fmt.Errorf("egress proxy: %w", err)
 	}

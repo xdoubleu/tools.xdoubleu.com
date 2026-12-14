@@ -11,7 +11,7 @@ export default function ReadingDashboardPage() {
     >
       <PageHeader
         title="Books"
-        className="mb-4 lg:mb-3"
+        className="mb-4 shrink-0 lg:mb-3"
         actions={<PageHeaderSettingsLink href="/books/settings" />}
       />
       <AppSections app="books" />

@@ -1,4 +1,3 @@
-import { useCurrentUser } from '@/hooks/useAuth'
 import { useRouter, useSearchParams } from '@/hooks/navigation'
 import FeedBookmarkedItemsClient from '@/components/feeds/FeedBookmarkedItemsClient'
 import FeedDailyEmailCard from '@/components/feeds/FeedDailyEmailCard'
@@ -6,7 +5,6 @@ import FeedFilterRulesCard from '@/components/feeds/FeedFilterRulesCard'
 import FeedHiddenItemsClient from '@/components/feeds/FeedHiddenItemsClient'
 import FeedManager from '@/components/feeds/FeedManager'
 import FeedRuleSuggestionsCard from '@/components/feeds/FeedRuleSuggestionsCard'
-import FeedsNotificationSettingsCard from '@/components/feeds/FeedsNotificationSettingsCard'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -16,7 +14,6 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import { Link } from '@/components/ui/link'
 import { PageHeader } from '@/components/ui/page-header'
 import { SegmentedTabs } from '@/components/ui/segmented-tabs'
 import { SettingsSections } from '@/components/ui/settings-section'
@@ -43,7 +40,6 @@ const SAVED_TABS: { value: 'saved' | 'hidden'; label: string }[] = [
 // Every feed setting opens as a sheet from the header; the sheet lives in the URL so the other
 // pages can link to it.
 export default function FeedsHeader() {
-  const { data: currentUser } = useCurrentUser()
   const router = useRouter()
   const params = useSearchParams()
   const sheet = useFeedSheet()
@@ -92,7 +88,7 @@ export default function FeedsHeader() {
             <DialogClose />
           </DialogHeader>
           <DialogDescription className="sr-only">
-            Filter rules, the daily email and admin options.
+            Filter rules and the daily email.
           </DialogDescription>
           <SettingsSections>
             <div className="space-y-4">
@@ -100,12 +96,6 @@ export default function FeedsHeader() {
               <FeedRuleSuggestionsCard />
             </div>
             <FeedDailyEmailCard />
-            <FeedsNotificationSettingsCard />
-            {currentUser?.role === 'admin' && (
-              <Button asChild variant="secondary">
-                <Link href="/feeds/health">Feed health</Link>
-              </Button>
-            )}
           </SettingsSections>
         </DialogContent>
       </Dialog>

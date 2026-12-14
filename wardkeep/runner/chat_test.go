@@ -364,9 +364,6 @@ func chatRunner(
 	t.Helper()
 	return &runner.JobRunner{
 		API: s, Token: token, Harness: harness,
-		Allowed: func() ([]string, error) {
-			return []string{"xdoubleu/tools.xdoubleu.com"}, nil
-		},
 		MCP: func() ([]runner.MCPServer, []string, error) {
 			return []runner.MCPServer{{
 				Name: "docs", URL: "https://docs.example/mcp", Rejected: nil,
@@ -505,9 +502,9 @@ func TestTheRunnerRefusesAChatItsRulesDoNotAllow(t *testing.T) {
 		"a Mac running Claude Code": {
 			runner.ClaudeCode{Provider: ""}, func(*runner.ClaimedJob) {}, "no chat mode",
 		},
-		"a repo outside the allowlist": {
+		"a malformed repo": {
 			runner.OpenCode{Model: "vendor/model", Provider: ""},
-			func(j *runner.ClaimedJob) { j.RepoName = "other" }, "allowlist",
+			func(j *runner.ClaimedJob) { j.RepoName = "-other" }, "invalid repo",
 		},
 		"a branch outside agent/": {
 			runner.OpenCode{Model: "vendor/model", Provider: ""},
@@ -905,10 +902,10 @@ func TestARepolessChatStartsBoardOnlyAndTakesTheRepoWhenItIsAttached(t *testing.
 		f.attached, "cloned once, on the chat's branch, with the new repo's token")
 }
 
-func TestARepoThatIsNotAllowedOrBrokenIsNotCloned(t *testing.T) {
+func TestAMalformedRepoIsNotCloned(t *testing.T) {
 	tests := map[string]struct{ payload, want string }{
-		"outside the allowlist": {`{"owner":"x","name":"other"}`, "allowlist"},
-		"no JSON":               {`nope`, "invalid repo"},
+		"a malformed name": {`{"owner":"x","name":"-other"}`, "invalid repo"},
+		"no JSON":          {`nope`, "invalid repo"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

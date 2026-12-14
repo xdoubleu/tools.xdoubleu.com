@@ -82,4 +82,5 @@ type Stores struct {
 	Progress     ProgressStore
 	Integrations IntegrationsStore
 	Series       SeriesStore
+	Wikidata     WikidataStore
 }

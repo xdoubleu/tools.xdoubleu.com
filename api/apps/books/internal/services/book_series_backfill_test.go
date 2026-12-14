@@ -21,6 +21,7 @@ type fakeBackfillStore struct {
 	setErr  error
 	set     map[uuid.UUID]*models.BookSeries
 	checked []uuid.UUID
+	applies int
 }
 
 func (f *fakeBackfillStore) ListBooksForSeriesBackfill(
@@ -29,21 +30,15 @@ func (f *fakeBackfillStore) ListBooksForSeriesBackfill(
 	return f.books, f.listErr
 }
 
-func (f *fakeBackfillStore) MarkSeriesChecked(_ context.Context, id uuid.UUID) error {
-	f.checked = append(f.checked, id)
-	return nil
-}
-
-func (f *fakeBackfillStore) SetBookSeries(
-	_ context.Context, id uuid.UUID, s *models.BookSeries,
+func (f *fakeBackfillStore) ApplySeriesBackfill(
+	_ context.Context, series map[uuid.UUID]*models.BookSeries, checked []uuid.UUID,
 ) error {
+	f.applies++
 	if f.setErr != nil {
 		return f.setErr
 	}
-	if f.set == nil {
-		f.set = map[uuid.UUID]*models.BookSeries{}
-	}
-	f.set[id] = s
+	f.set = series
+	f.checked = checked
 	return nil
 }
 
@@ -81,6 +76,7 @@ func TestBackfillSeries(t *testing.T) {
 	assert.Equal(t, 1, n)
 	assert.Equal(t, "Discworld", store.set[inSeries.ID].Name)
 	assert.Len(t, store.set, 1)
+	assert.Equal(t, 1, store.applies, "one write however many books")
 	assert.ElementsMatch(t,
 		[]uuid.UUID{inSeries.ID, standalone.ID, unknown.ID}, store.checked)
 }

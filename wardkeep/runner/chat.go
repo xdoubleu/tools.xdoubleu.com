@@ -236,7 +236,7 @@ type ChatSpec struct {
 type ChatOpener func(ctx context.Context, spec ChatSpec) (ChatSession, error)
 
 // checkChat refuses a chat the runner's own rules don't allow, whatever the server
-// says: its ids must be UUIDs, the repo and branch inside the allowlist, and this
+// says: its ids must be UUIDs, the repo and branch well-formed, and this
 // Mac must run a harness with a chat mode.
 func (r *JobRunner) checkChat(job *ClaimedJob) error {
 	if !jobIDPattern.MatchString(job.ID) || !jobIDPattern.MatchString(job.ChatID) {
@@ -252,15 +252,11 @@ func (r *JobRunner) checkChat(job *ClaimedJob) error {
 		// A chat with no repo yet; the repo is checked when one is attached.
 		return checkChatBranch(job.Branch)
 	}
-	allowed, err := r.Allowed()
-	if err != nil {
-		return fmt.Errorf("read the repo allowlist: %w", err)
-	}
 	return Validate(Job{
 		Repo:       job.RepoOwner + "/" + job.RepoName,
 		Branch:     job.Branch,
 		BaseBranch: job.DefaultBranch,
-	}, allowed)
+	})
 }
 
 func checkChatBranch(branch string) error {
@@ -622,7 +618,7 @@ func parseAttach(payload string) *attachRequest {
 }
 
 // attachRepo clones the repo the board attached into the chat. The server is
-// untrusted: the repo must be one this Mac allows, and a repeat of an attach the
+// untrusted: the repo must be well-formed, and a repeat of an attach the
 // chat already took (a replay) does nothing.
 func (b *chatBridge) attachRepo(ctx context.Context, req *attachRequest) error {
 	if b.attached {
@@ -631,13 +627,6 @@ func (b *chatBridge) attachRepo(ctx context.Context, req *attachRequest) error {
 	repo := req.Owner + "/" + req.Name
 	if !ValidRepo(repo) {
 		return fmt.Errorf("%w: invalid repo %q", ErrRefused, repo)
-	}
-	allowed, err := b.r.Allowed()
-	if err != nil {
-		return fmt.Errorf("read the repo allowlist: %w", err)
-	}
-	if !AllowedRepo(repo, allowed) {
-		return fmt.Errorf("%w: repo %q is not in the allowlist", ErrRefused, repo)
 	}
 	// The board gave the job its repo with the attach, so its token is the repo's.
 	token, err := b.r.API.GetPushToken(ctx, b.r.Token, b.job.ID)

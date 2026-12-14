@@ -24,6 +24,7 @@ type Handler struct {
 	library      *services.LibraryService
 	series       *services.SeriesService
 	integrations *services.IntegrationsService
+	wikidata     *services.WikidataService
 }
 
 // NewHandler returns a Handler backed by the games services.
@@ -34,6 +35,7 @@ func NewHandler(s *services.Services) *Handler {
 		library:      s.Library,
 		series:       s.Series,
 		integrations: s.Integrations,
+		wikidata:     s.Wikidata,
 	}
 }
 
@@ -260,4 +262,23 @@ func (h *Handler) GetSeries(
 		return nil, connecttools.MapError(err)
 	}
 	return &gamesv1.GetSeriesResponse{Series: protomap.Series(series)}, nil
+}
+
+func (h *Handler) GetWikidataGaps(
+	ctx context.Context,
+	_ *gamesv1.GetWikidataGapsRequest,
+) (*gamesv1.GetWikidataGapsResponse, error) {
+	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	if user == nil {
+		return nil, connect.NewError(
+			connect.CodeUnauthenticated,
+			"unauthorized",
+		)
+	}
+
+	gaps, err := h.wikidata.Gaps(ctx, user.ID)
+	if err != nil {
+		return nil, connecttools.MapError(err)
+	}
+	return &gamesv1.GetWikidataGapsResponse{Gaps: protomap.WikidataGaps(gaps)}, nil
 }

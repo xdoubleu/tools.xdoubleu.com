@@ -1,7 +1,7 @@
 import { create } from '@bufbuild/protobuf'
 import { render, screen } from '@testing-library/react'
 import { GetUnhealthyFeedsResponseSchema } from '@/lib/gen/feeds/v1/feeds_pb'
-import FeedsCard from '@/components/feeds/FeedsCard'
+import FeedsCard from '@/components/monitoring/FeedsCard'
 
 describe('FeedsCard', () => {
   it('shows a loading state without data', () => {

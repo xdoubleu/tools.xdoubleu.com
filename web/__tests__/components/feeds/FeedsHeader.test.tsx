@@ -1,17 +1,11 @@
 import { render, screen, fireEvent } from '@testing-library/react'
 import { useRouter, useSearchParams } from '@/hooks/navigation'
 
-const mockUseCurrentUser = vi.fn()
-vi.mock('@/hooks/useAuth', () => ({
-  useCurrentUser: () => mockUseCurrentUser()
-}))
-
 const stub = vi.hoisted(() => (id: string) => ({ default: () => <div data-testid={id} /> }))
 vi.mock('@/components/feeds/FeedManager', () => stub('feed-manager'))
 vi.mock('@/components/feeds/FeedFilterRulesCard', () => stub('filter-rules'))
 vi.mock('@/components/feeds/FeedRuleSuggestionsCard', () => stub('rule-suggestions'))
 vi.mock('@/components/feeds/FeedDailyEmailCard', () => stub('daily-email'))
-vi.mock('@/components/feeds/FeedsNotificationSettingsCard', () => stub('admin-toggles'))
 vi.mock('@/components/feeds/FeedBookmarkedItemsClient', () => stub('bookmarked'))
 vi.mock('@/components/feeds/FeedHiddenItemsClient', () => ({
   default: ({ initialFeedId }: { initialFeedId?: string }) => (
@@ -27,7 +21,6 @@ const at = (query: string) => vi.mocked(useSearchParams).mockReturnValue(new URL
 describe('FeedsHeader', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockUseCurrentUser.mockReturnValue({ data: { role: 'user' } })
     vi.mocked(useRouter).mockReturnValue({ push: vi.fn(), replace, back: vi.fn() })
     at('')
   })
@@ -68,25 +61,9 @@ describe('FeedsHeader', () => {
     at('sheet=settings')
     render(<FeedsHeader />)
     expect(screen.getByRole('dialog', { name: 'Feed settings' })).toBeInTheDocument()
-    for (const id of ['filter-rules', 'rule-suggestions', 'daily-email', 'admin-toggles']) {
+    for (const id of ['filter-rules', 'rule-suggestions', 'daily-email']) {
       expect(screen.getByTestId(id)).toBeInTheDocument()
     }
-  })
-
-  it('hides the health link from a non-admin viewer', () => {
-    at('sheet=settings')
-    render(<FeedsHeader />)
-    expect(screen.queryByRole('link', { name: 'Feed health' })).not.toBeInTheDocument()
-  })
-
-  it('links to the feed health page for an admin viewer', () => {
-    at('sheet=settings')
-    mockUseCurrentUser.mockReturnValue({ data: { role: 'admin' } })
-    render(<FeedsHeader />)
-    expect(screen.getByRole('link', { name: 'Feed health' })).toHaveAttribute(
-      'href',
-      '/feeds/health'
-    )
   })
 
   it('shows bookmarks on the saved tab and switches to hidden', () => {

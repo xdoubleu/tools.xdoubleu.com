@@ -173,6 +173,10 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 	`done with factory_move_task, and end the outcome with one line ` +
 	`"Already-fixed: <evidence>" instead of a Checks: line; no gate runs ` +
 	`and no pull request opens. ` +
+	`If the cause is host config only the owner can change (an unset secret, ` +
+	`an old runner) and the repo code is correct, there is nothing to commit: ` +
+	`end the outcome with one line "Needs-owner: <steps>"; the task moves to ` +
+	`Needs you and no pull request opens. ` +
 	`A task labelled spike (or one whose deliverable is a board comment) ` +
 	`still needs a commit, or the runner refuses the branch: record the ` +
 	`result in a docs ADR (see AGENTS.md) and commit it, and post the ` +
@@ -195,7 +199,6 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 type JobRunner struct {
 	API     JobAPI
 	Token   string
-	Allowed func() ([]string, error)
 	Git     *Git
 	Sandbox Sandbox
 	Harness Harness
@@ -659,8 +662,7 @@ func (r *JobRunner) run(ctx context.Context, job *ClaimedJob) {
 
 // check refuses a job the runner's own rules don't allow, whatever the server
 // says: its id must be a UUID and its task id T-<number> or a UUID (both name
-// directories), the harness one it can run, and the repo, branch and base inside
-// the local allowlist.
+// directories), the harness one it can run, and the repo, branch and base well-formed.
 func (r *JobRunner) check(job *ClaimedJob) error {
 	if !jobIDPattern.MatchString(job.ID) {
 		return fmt.Errorf("%w: invalid job id", ErrRefused)
@@ -678,15 +680,11 @@ func (r *JobRunner) check(job *ClaimedJob) error {
 	if err := r.checkHarness(job); err != nil {
 		return err
 	}
-	allowed, err := r.Allowed()
-	if err != nil {
-		return fmt.Errorf("read the repo allowlist: %w", err)
-	}
 	return Validate(Job{
 		Repo:       job.RepoOwner + "/" + job.RepoName,
 		Branch:     job.Branch,
 		BaseBranch: job.DefaultBranch,
-	}, allowed)
+	})
 }
 
 // ModeClaude is the config mode that runs every job on Claude Code.

@@ -28,3 +28,13 @@ func TestGetSeries_Unauthenticated(t *testing.T) {
 	require.Error(t, err)
 	assert.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
 }
+
+func TestGetWikidataGaps_Unauthenticated(t *testing.T) {
+	h := &gamesconnect.Handler{}
+	_, err := h.GetWikidataGaps(
+		context.Background(),
+		&gamesv1.GetWikidataGapsRequest{},
+	)
+	require.Error(t, err)
+	assert.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
+}
