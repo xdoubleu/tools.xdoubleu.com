@@ -86,6 +86,57 @@ describe('SeriesBooksClient', () => {
     expect(unordered.querySelectorAll('p')).toHaveLength(1)
   })
 
+  it('shows a volume an owned omnibus covers as included, not missing', () => {
+    mockState({
+      data: create(GetSeriesResponseSchema, {
+        name: 'Discworld',
+        total: 2,
+        entries: [
+          {
+            position: 1,
+            userBook: {
+              id: 'ub-1',
+              status: 'read',
+              book: { title: 'Omnibus', seriesPosition: 1, seriesPositionEnd: 2 }
+            }
+          },
+          {
+            position: 2,
+            external: { title: 'Book Two' },
+            coveredBy: { id: 'ub-1', status: 'read', book: { title: 'Omnibus' } }
+          }
+        ]
+      })
+    })
+    render(<SeriesBooksClient name="Discworld" />)
+
+    expect(screen.queryByTestId('series-missing')).toBeNull()
+    const covered = screen.getByTestId('series-covered')
+    expect(covered).toHaveTextContent('Book Two')
+    expect(covered).toHaveTextContent('In Omnibus')
+    expect(screen.getByRole('link', { name: /Book Two/ })).toHaveAttribute('href', '/books/ub-1')
+    expect(screen.getByText('2 of 2 read · 2 in your library')).toBeInTheDocument()
+  })
+
+  it('labels a covered volume of an unread omnibus', () => {
+    mockState({
+      data: create(GetSeriesResponseSchema, {
+        name: 'Discworld',
+        total: 2,
+        entries: [
+          {
+            external: { title: 'Book Two' },
+            coveredBy: { id: 'ub-1', status: 'to-read', book: { title: 'Omnibus' } }
+          }
+        ]
+      })
+    })
+    render(<SeriesBooksClient name="Discworld" />)
+
+    expect(screen.getByTestId('series-covered')).toHaveTextContent('In omnibus')
+    expect(screen.queryByText('Read in omnibus')).toBeNull()
+  })
+
   it('opens the external page from a missing volume without the add button navigating', async () => {
     mockAddBook.mockResolvedValue({})
     mockState({ data: series() })

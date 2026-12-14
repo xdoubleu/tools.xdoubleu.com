@@ -21,7 +21,7 @@ internal/runner/
 
 ## Trust
 
-The server is untrusted; each job needs UUID ids, an allowlisted repo, an `agent/*` branch, no value starting with `-`, a harness this Mac runs.
+The server is untrusted; each job needs UUID ids, a well-formed repo, an `agent/*` branch, no value starting with `-`, a harness this Mac runs.
 
 - A job whose pushed branch exists restores it; only new commits are host-checked.
 - The agent owns the clone; host git there runs with `-c core.hooksPath=/dev/null` and a clean config.
@@ -29,7 +29,7 @@ The server is untrusted; each job needs UUID ids, an allowlisted repo, an `agent
 - Each attempt is host-checked: real commits, no secret. A pass is pushed and opened as a PR → [`adr-0045`](../docs/adr-0045-factory-github-app.md).
 - The device token lives only in the keychain.
 
-A Claude job's attempts run through `wardcase/session` on the job's clone: `on-limit fallback` (or `routines`, for routine jobs only) is `OverflowAuto` on `fallback-model`; `wait` or a Reply is `OverflowOff` and the limited job requeues. The OpenRouter key stays on the host; tests fake `SessionAPI`. `mode` is `off`, `claude` or `opencode`: OpenCode runs every job on OpenRouter with `fallback-model` in the same sandbox, is not blocked by the board's Claude usage limit, and is the only mode with chats; the harness is read per claim.
+A Claude job's attempts run through `wardcase/session` on the job's clone: `on-limit fallback` (or `routines`, for routine jobs only) is `OverflowAuto` on `fallback-model`; `wait` or a Reply is `OverflowOff` and the limited job requeues. The OpenRouter key stays on the host; tests fake `SessionAPI`. `mode` is `off`, `claude` or `opencode`: OpenCode runs every job on OpenRouter with `fallback-model` in the same sandbox, is not blocked by the board's Claude usage limit, and is the only mode with chats; the harness is read per claim. `routine-model` with `routine-url` (https, or http on loopback, e.g. Ollama) runs routine jobs on OpenCode against that server at `/provider-local/`, whatever the mode.
 
 `jobLoop` resumes the agent's session in one VM with each failure (gate, push, an immediate CI failure or conflict), parks once the pull request is open, and releases the VM and the slot; the board follows the pull request from there and requeues a job for one that lingers → [`adr-0044`](../docs/adr-0044-factory-jobs-queue.md), [`adr-0069`](../docs/adr-0069-lingering-pull-requests.md). A run that lost its provider is repeated in place. An empty diff on a branch whose pull request already merged ends the job with that pull request instead of retrying.
 

@@ -132,11 +132,12 @@ func TestTheCommitAuthorAddressIsConfigurable(t *testing.T) {
 func TestTheJobRunnerReadsItsCredentialsFromTheKeychainWhenAJobNeedsThem(t *testing.T) {
 	e, secrets := withSecretInput(newEnv(t), "")
 	cfg := runner.Config{
-		Server: "https://example.com/api", Repos: nil, Image: "", DataDir: e.app.home + "/d",
+		Server: "https://example.com/api", Image: "", DataDir: e.app.home + "/d",
 		GoModCache: "", NPMCache: "", BotEmail: "bot@example.com",
 		Mode:    "",
 		MaxJobs: 0,
 		OnLimit: "", FallbackModel: "", ChatOrder: nil,
+		RoutineModel: "", RoutineURL: "",
 	}
 	jr, err := newJobRunner(context.Background(), e.app, cfg, "frt_tok", quietLog(),
 		versionExec{out: "container CLI version 1.6.1", err: nil})
@@ -167,11 +168,12 @@ func proxyDo(h http.Handler, method, target string) int {
 
 func TestAJobProxyOffersTheBoardOnlyToAJobWithItsOwnAccount(t *testing.T) {
 	cfg := runner.Config{
-		Server: "http://127.0.0.1:1", Repos: nil, Image: "", DataDir: "",
+		Server: "http://127.0.0.1:1", Image: "", DataDir: "",
 		GoModCache: "", NPMCache: "", BotEmail: "",
 		Mode:    "",
 		MaxJobs: 0,
 		OnLimit: "", FallbackModel: "", ChatOrder: nil,
+		RoutineModel: "", RoutineURL: "",
 	}
 	secrets := newMemSecrets()
 	log := quietLog()
@@ -190,11 +192,12 @@ func TestAJobProxyOffersTheBoardOnlyToAJobWithItsOwnAccount(t *testing.T) {
 
 func TestAJobProxyReadsTheOpenRouterKeyOnlyWhenTheRouteIsUsed(t *testing.T) {
 	cfg := runner.Config{
-		Server: "http://127.0.0.1:1", Repos: nil, Image: "", DataDir: "",
+		Server: "http://127.0.0.1:1", Image: "", DataDir: "",
 		GoModCache: "", NPMCache: "", BotEmail: "",
 		Mode:    "",
 		MaxJobs: 0,
 		OnLimit: "", FallbackModel: "", ChatOrder: nil,
+		RoutineModel: "", RoutineURL: "",
 	}
 	p, err := newJobProxy(cfg, claimedJob("", ""), newMemSecrets(), nil, nil, quietLog())
 	require.NoError(t, err)
@@ -208,11 +211,12 @@ func TestAJobProxyReadsTheOpenRouterKeyOnlyWhenTheRouteIsUsed(t *testing.T) {
 
 func TestOnlyTheProdPentestRoutineGetsTheAuditRoutes(t *testing.T) {
 	cfg := runner.Config{
-		Server: "http://127.0.0.1:1", Repos: nil, Image: "", DataDir: "",
+		Server: "http://127.0.0.1:1", Image: "", DataDir: "",
 		GoModCache: "", NPMCache: "", BotEmail: "",
 		Mode:    "",
 		MaxJobs: 0,
 		OnLimit: "", FallbackModel: "", ChatOrder: nil,
+		RoutineModel: "", RoutineURL: "",
 	}
 	// A POST is refused by the route's method rule before any network call.
 	for routine, want := range map[string]int{
@@ -225,5 +229,30 @@ func TestOnlyTheProdPentestRoutineGetsTheAuditRoutes(t *testing.T) {
 		p, err := newJobProxy(cfg, job, newMemSecrets(), nil, nil, quietLog())
 		require.NoError(t, err)
 		assert.Equal(t, want, proxyDo(p, http.MethodPost, "/audit-govuln/x"), routine)
+	}
+}
+
+func TestOnlyRoutineJobsGetTheLocalModelRoute(t *testing.T) {
+	teapot := func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusTeapot)
+	}
+	local := httptest.NewServer(http.HandlerFunc(teapot))
+	t.Cleanup(local.Close)
+	cfg := runner.Config{
+		Server: "http://127.0.0.1:1", Image: "", DataDir: "",
+		GoModCache: "", NPMCache: "", BotEmail: "", Mode: "", MaxJobs: 0,
+		OnLimit: "", FallbackModel: "", ChatOrder: nil,
+		RoutineModel: "library/gpt-oss:20b", RoutineURL: local.URL,
+	}
+	for routine, want := range map[string]int{
+		"board-hygiene": http.StatusTeapot,
+		"":              http.StatusForbidden,
+	} {
+		job := claimedJob("", "")
+		job.Routine = routine
+		p, err := newJobProxy(cfg, job, newMemSecrets(), nil, nil, quietLog())
+		require.NoError(t, err)
+		assert.Equal(t, want,
+			proxyDo(p, http.MethodPost, "/provider-local/v1/chat/completions"), routine)
 	}
 }

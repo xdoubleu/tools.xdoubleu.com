@@ -5,12 +5,30 @@ import { ConfirmDialog } from '@/components/ui/dialog'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { focusById } from '@/lib/focusById'
 import AddFeedForm from '@/components/feeds/AddFeedForm'
+import FeedDropSuggestion from '@/components/feeds/FeedDropSuggestion'
 import FeedExpirySelect from '@/components/feeds/FeedExpirySelect'
-import { useFeeds, useDeleteFeed, useRefreshFeed } from '@/hooks/useFeeds'
-import type { Feed } from '@/lib/gen/feeds/v1/feeds_pb'
+import { useDropSuggestions } from '@/hooks/useFeedDropSuggestions'
+import { useFeeds, useDeleteFeed, useRefreshFeed, useFeedStats } from '@/hooks/useFeeds'
+import type { DropSuggestion, Feed, FeedStats } from '@/lib/gen/feeds/v1/feeds_pb'
 import { formatDateTime } from '@/lib/dates'
+import { formatNumber } from '@/lib/format'
 
-function FeedRow({ feed }: { feed: Feed }) {
+// 0 means fewer than 2 items, so no cadence yet.
+function formatInterval(hours: number): string {
+  if (hours <= 0) return 'cadence unknown'
+  if (hours < 24) return `every ~${Math.round(hours)}h`
+  return `every ~${formatNumber(hours / 24)}d`
+}
+
+function FeedRow({
+  feed,
+  suggestion,
+  stats
+}: {
+  feed: Feed
+  suggestion?: DropSuggestion
+  stats?: FeedStats
+}) {
   const deleteFeed = useDeleteFeed()
   const refreshFeed = useRefreshFeed()
   const [busy, setBusy] = useState(false)
@@ -68,6 +86,12 @@ function FeedRow({ feed }: { feed: Feed }) {
         <div className="mt-2">
           <FeedExpirySelect feed={feed} />
         </div>
+        {stats && (
+          <p className="mt-1 text-xs text-muted">
+            {stats.itemCount} items · {Math.round(stats.readRate * 100)}% read ·{' '}
+            {formatInterval(stats.avgIntervalHours)}
+          </p>
+        )}
         <div className="mt-1 space-y-0.5">
           {feed.lastError && (
             // eslint-disable-next-line ui/use-primitives -- the last poll's stored error, not a live failure
@@ -89,6 +113,7 @@ function FeedRow({ feed }: { feed: Feed }) {
           )}
           {status && <p className="text-xs text-muted">{status}</p>}
         </div>
+        {suggestion && <FeedDropSuggestion suggestion={suggestion} />}
       </Card>
       <ConfirmDialog
         open={confirming}
@@ -108,7 +133,12 @@ function FeedRow({ feed }: { feed: Feed }) {
 export default function FeedManager() {
   const { data, error, isLoading } = useFeeds()
 
+  const { data: dropData } = useDropSuggestions()
+  const { data: statsData } = useFeedStats()
+
   const feeds = data?.feeds ?? []
+  const statsByFeed = new Map((statsData?.stats ?? []).map((s) => [s.feedId, s]))
+  const suggestionByFeed = new Map((dropData?.suggestions ?? []).map((s) => [s.feedId, s]))
 
   return (
     <div>
@@ -132,7 +162,12 @@ export default function FeedManager() {
       {feeds.length > 0 && (
         <ul className="mt-3 space-y-2">
           {feeds.map((feed) => (
-            <FeedRow key={feed.id} feed={feed} />
+            <FeedRow
+              key={feed.id}
+              feed={feed}
+              suggestion={suggestionByFeed.get(feed.id)}
+              stats={statsByFeed.get(feed.id)}
+            />
           ))}
         </ul>
       )}

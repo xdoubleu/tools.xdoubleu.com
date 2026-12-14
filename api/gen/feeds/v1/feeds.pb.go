@@ -2722,89 +2722,6 @@ func (*DismissDropSuggestionResponse) Descriptor() ([]byte, []int) {
 	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{43}
 }
 
-// ListTopFeedItems returns today's ten best items ranked from the caller's
-// own reading history: unread items plus those read since midnight UTC, so
-// the list ends instead of refilling. Best first; read items carry read_at.
-type ListTopFeedItemsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListTopFeedItemsRequest) Reset() {
-	*x = ListTopFeedItemsRequest{}
-	mi := &file_feeds_v1_feeds_proto_msgTypes[44]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListTopFeedItemsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListTopFeedItemsRequest) ProtoMessage() {}
-
-func (x *ListTopFeedItemsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_feeds_v1_feeds_proto_msgTypes[44]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListTopFeedItemsRequest.ProtoReflect.Descriptor instead.
-func (*ListTopFeedItemsRequest) Descriptor() ([]byte, []int) {
-	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{44}
-}
-
-type ListTopFeedItemsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Items         []*Item                `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListTopFeedItemsResponse) Reset() {
-	*x = ListTopFeedItemsResponse{}
-	mi := &file_feeds_v1_feeds_proto_msgTypes[45]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListTopFeedItemsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListTopFeedItemsResponse) ProtoMessage() {}
-
-func (x *ListTopFeedItemsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_feeds_v1_feeds_proto_msgTypes[45]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListTopFeedItemsResponse.ProtoReflect.Descriptor instead.
-func (*ListTopFeedItemsResponse) Descriptor() ([]byte, []int) {
-	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{45}
-}
-
-func (x *ListTopFeedItemsResponse) GetItems() []*Item {
-	if x != nil {
-		return x.Items
-	}
-	return nil
-}
-
 // GetEmailPreferences returns the caller's email settings.
 type GetEmailPreferencesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -2814,7 +2731,7 @@ type GetEmailPreferencesRequest struct {
 
 func (x *GetEmailPreferencesRequest) Reset() {
 	*x = GetEmailPreferencesRequest{}
-	mi := &file_feeds_v1_feeds_proto_msgTypes[46]
+	mi := &file_feeds_v1_feeds_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2826,7 +2743,7 @@ func (x *GetEmailPreferencesRequest) String() string {
 func (*GetEmailPreferencesRequest) ProtoMessage() {}
 
 func (x *GetEmailPreferencesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_feeds_v1_feeds_proto_msgTypes[46]
+	mi := &file_feeds_v1_feeds_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2839,7 +2756,7 @@ func (x *GetEmailPreferencesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetEmailPreferencesRequest.ProtoReflect.Descriptor instead.
 func (*GetEmailPreferencesRequest) Descriptor() ([]byte, []int) {
-	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{46}
+	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{44}
 }
 
 type GetEmailPreferencesResponse struct {
@@ -2852,7 +2769,7 @@ type GetEmailPreferencesResponse struct {
 
 func (x *GetEmailPreferencesResponse) Reset() {
 	*x = GetEmailPreferencesResponse{}
-	mi := &file_feeds_v1_feeds_proto_msgTypes[47]
+	mi := &file_feeds_v1_feeds_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2864,7 +2781,7 @@ func (x *GetEmailPreferencesResponse) String() string {
 func (*GetEmailPreferencesResponse) ProtoMessage() {}
 
 func (x *GetEmailPreferencesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_feeds_v1_feeds_proto_msgTypes[47]
+	mi := &file_feeds_v1_feeds_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2877,7 +2794,7 @@ func (x *GetEmailPreferencesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetEmailPreferencesResponse.ProtoReflect.Descriptor instead.
 func (*GetEmailPreferencesResponse) Descriptor() ([]byte, []int) {
-	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{47}
+	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *GetEmailPreferencesResponse) GetDailyEmail() bool {
@@ -2897,7 +2814,7 @@ type SetEmailPreferencesRequest struct {
 
 func (x *SetEmailPreferencesRequest) Reset() {
 	*x = SetEmailPreferencesRequest{}
-	mi := &file_feeds_v1_feeds_proto_msgTypes[48]
+	mi := &file_feeds_v1_feeds_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2909,7 +2826,7 @@ func (x *SetEmailPreferencesRequest) String() string {
 func (*SetEmailPreferencesRequest) ProtoMessage() {}
 
 func (x *SetEmailPreferencesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_feeds_v1_feeds_proto_msgTypes[48]
+	mi := &file_feeds_v1_feeds_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2922,7 +2839,7 @@ func (x *SetEmailPreferencesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetEmailPreferencesRequest.ProtoReflect.Descriptor instead.
 func (*SetEmailPreferencesRequest) Descriptor() ([]byte, []int) {
-	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{48}
+	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *SetEmailPreferencesRequest) GetDailyEmail() bool {
@@ -2940,7 +2857,7 @@ type SetEmailPreferencesResponse struct {
 
 func (x *SetEmailPreferencesResponse) Reset() {
 	*x = SetEmailPreferencesResponse{}
-	mi := &file_feeds_v1_feeds_proto_msgTypes[49]
+	mi := &file_feeds_v1_feeds_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2952,7 +2869,7 @@ func (x *SetEmailPreferencesResponse) String() string {
 func (*SetEmailPreferencesResponse) ProtoMessage() {}
 
 func (x *SetEmailPreferencesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_feeds_v1_feeds_proto_msgTypes[49]
+	mi := &file_feeds_v1_feeds_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2965,7 +2882,7 @@ func (x *SetEmailPreferencesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetEmailPreferencesResponse.ProtoReflect.Descriptor instead.
 func (*SetEmailPreferencesResponse) Descriptor() ([]byte, []int) {
-	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{49}
+	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{47}
 }
 
 // CuratedItem is an unread item ranked from the caller's history.
@@ -2984,7 +2901,7 @@ type CuratedItem struct {
 
 func (x *CuratedItem) Reset() {
 	*x = CuratedItem{}
-	mi := &file_feeds_v1_feeds_proto_msgTypes[50]
+	mi := &file_feeds_v1_feeds_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2996,7 +2913,7 @@ func (x *CuratedItem) String() string {
 func (*CuratedItem) ProtoMessage() {}
 
 func (x *CuratedItem) ProtoReflect() protoreflect.Message {
-	mi := &file_feeds_v1_feeds_proto_msgTypes[50]
+	mi := &file_feeds_v1_feeds_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3009,7 +2926,7 @@ func (x *CuratedItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CuratedItem.ProtoReflect.Descriptor instead.
 func (*CuratedItem) Descriptor() ([]byte, []int) {
-	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{50}
+	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *CuratedItem) GetItem() *Item {
@@ -3042,15 +2959,17 @@ func (x *CuratedItem) GetWhy() string {
 
 type ListCuratedFeedRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Defaults to 10 when 0 or above 50.
-	Limit         int32 `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	// Defaults to 10 when 0 or above 100.
+	Limit int32 `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	// Ranked items to skip.
+	Offset        int32 `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListCuratedFeedRequest) Reset() {
 	*x = ListCuratedFeedRequest{}
-	mi := &file_feeds_v1_feeds_proto_msgTypes[51]
+	mi := &file_feeds_v1_feeds_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3062,7 +2981,7 @@ func (x *ListCuratedFeedRequest) String() string {
 func (*ListCuratedFeedRequest) ProtoMessage() {}
 
 func (x *ListCuratedFeedRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_feeds_v1_feeds_proto_msgTypes[51]
+	mi := &file_feeds_v1_feeds_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3075,7 +2994,7 @@ func (x *ListCuratedFeedRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCuratedFeedRequest.ProtoReflect.Descriptor instead.
 func (*ListCuratedFeedRequest) Descriptor() ([]byte, []int) {
-	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{51}
+	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *ListCuratedFeedRequest) GetLimit() int32 {
@@ -3085,16 +3004,24 @@ func (x *ListCuratedFeedRequest) GetLimit() int32 {
 	return 0
 }
 
+func (x *ListCuratedFeedRequest) GetOffset() int32 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
 type ListCuratedFeedResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Items         []*CuratedItem         `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	HasMore       bool                   `protobuf:"varint,2,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListCuratedFeedResponse) Reset() {
 	*x = ListCuratedFeedResponse{}
-	mi := &file_feeds_v1_feeds_proto_msgTypes[52]
+	mi := &file_feeds_v1_feeds_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3106,7 +3033,7 @@ func (x *ListCuratedFeedResponse) String() string {
 func (*ListCuratedFeedResponse) ProtoMessage() {}
 
 func (x *ListCuratedFeedResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_feeds_v1_feeds_proto_msgTypes[52]
+	mi := &file_feeds_v1_feeds_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3119,7 +3046,7 @@ func (x *ListCuratedFeedResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCuratedFeedResponse.ProtoReflect.Descriptor instead.
 func (*ListCuratedFeedResponse) Descriptor() ([]byte, []int) {
-	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{52}
+	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *ListCuratedFeedResponse) GetItems() []*CuratedItem {
@@ -3127,6 +3054,13 @@ func (x *ListCuratedFeedResponse) GetItems() []*CuratedItem {
 		return x.Items
 	}
 	return nil
+}
+
+func (x *ListCuratedFeedResponse) GetHasMore() bool {
+	if x != nil {
+		return x.HasMore
+	}
+	return false
 }
 
 type RecordItemSignalRequest struct {
@@ -3139,7 +3073,7 @@ type RecordItemSignalRequest struct {
 
 func (x *RecordItemSignalRequest) Reset() {
 	*x = RecordItemSignalRequest{}
-	mi := &file_feeds_v1_feeds_proto_msgTypes[53]
+	mi := &file_feeds_v1_feeds_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3151,7 +3085,7 @@ func (x *RecordItemSignalRequest) String() string {
 func (*RecordItemSignalRequest) ProtoMessage() {}
 
 func (x *RecordItemSignalRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_feeds_v1_feeds_proto_msgTypes[53]
+	mi := &file_feeds_v1_feeds_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3164,7 +3098,7 @@ func (x *RecordItemSignalRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordItemSignalRequest.ProtoReflect.Descriptor instead.
 func (*RecordItemSignalRequest) Descriptor() ([]byte, []int) {
-	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{53}
+	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *RecordItemSignalRequest) GetItemId() string {
@@ -3189,7 +3123,7 @@ type RecordItemSignalResponse struct {
 
 func (x *RecordItemSignalResponse) Reset() {
 	*x = RecordItemSignalResponse{}
-	mi := &file_feeds_v1_feeds_proto_msgTypes[54]
+	mi := &file_feeds_v1_feeds_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3201,7 +3135,7 @@ func (x *RecordItemSignalResponse) String() string {
 func (*RecordItemSignalResponse) ProtoMessage() {}
 
 func (x *RecordItemSignalResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_feeds_v1_feeds_proto_msgTypes[54]
+	mi := &file_feeds_v1_feeds_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3214,7 +3148,7 @@ func (x *RecordItemSignalResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordItemSignalResponse.ProtoReflect.Descriptor instead.
 func (*RecordItemSignalResponse) Descriptor() ([]byte, []int) {
-	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{54}
+	return file_feeds_v1_feeds_proto_rawDescGZIP(), []int{52}
 }
 
 var File_feeds_v1_feeds_proto protoreflect.FileDescriptor
@@ -3422,10 +3356,7 @@ const file_feeds_v1_feeds_proto_rawDesc = "" +
 	"\vsuggestions\x18\x01 \x03(\v2\x18.feeds.v1.DropSuggestionR\vsuggestions\"7\n" +
 	"\x1cDismissDropSuggestionRequest\x12\x17\n" +
 	"\afeed_id\x18\x01 \x01(\tR\x06feedId\"\x1f\n" +
-	"\x1dDismissDropSuggestionResponse\"\x19\n" +
-	"\x17ListTopFeedItemsRequest\"@\n" +
-	"\x18ListTopFeedItemsResponse\x12$\n" +
-	"\x05items\x18\x01 \x03(\v2\x0e.feeds.v1.ItemR\x05items\"\x1c\n" +
+	"\x1dDismissDropSuggestionResponse\"\x1c\n" +
 	"\x1aGetEmailPreferencesRequest\">\n" +
 	"\x1bGetEmailPreferencesResponse\x12\x1f\n" +
 	"\vdaily_email\x18\x01 \x01(\bR\n" +
@@ -3438,11 +3369,13 @@ const file_feeds_v1_feeds_proto_rawDesc = "" +
 	"\x04item\x18\x01 \x01(\v2\x0e.feeds.v1.ItemR\x04item\x12\x16\n" +
 	"\x06source\x18\x02 \x01(\tR\x06source\x12\x18\n" +
 	"\asummary\x18\x03 \x01(\tR\asummary\x12\x10\n" +
-	"\x03why\x18\x04 \x01(\tR\x03why\".\n" +
+	"\x03why\x18\x04 \x01(\tR\x03why\"F\n" +
 	"\x16ListCuratedFeedRequest\x12\x14\n" +
-	"\x05limit\x18\x01 \x01(\x05R\x05limit\"F\n" +
+	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12\x16\n" +
+	"\x06offset\x18\x02 \x01(\x05R\x06offset\"a\n" +
 	"\x17ListCuratedFeedResponse\x12+\n" +
-	"\x05items\x18\x01 \x03(\v2\x15.feeds.v1.CuratedItemR\x05items\"`\n" +
+	"\x05items\x18\x01 \x03(\v2\x15.feeds.v1.CuratedItemR\x05items\x12\x19\n" +
+	"\bhas_more\x18\x02 \x01(\bR\ahasMore\"`\n" +
 	"\x17RecordItemSignalRequest\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12,\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x18.feeds.v1.ItemSignalKindR\x04kind\"\x1a\n" +
@@ -3460,7 +3393,7 @@ const file_feeds_v1_feeds_proto_rawDesc = "" +
 	"\x1cITEM_SIGNAL_KIND_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17ITEM_SIGNAL_KIND_OPENED\x10\x01\x12\x19\n" +
 	"\x15ITEM_SIGNAL_KIND_READ\x10\x02\x12\x1e\n" +
-	"\x1aITEM_SIGNAL_KIND_DISMISSED\x10\x032\x84\x10\n" +
+	"\x1aITEM_SIGNAL_KIND_DISMISSED\x10\x032\xa9\x0f\n" +
 	"\vFeedService\x12D\n" +
 	"\tListFeeds\x12\x1a.feeds.v1.ListFeedsRequest\x1a\x1b.feeds.v1.ListFeedsResponse\x12G\n" +
 	"\n" +
@@ -3479,8 +3412,7 @@ const file_feeds_v1_feeds_proto_rawDesc = "" +
 	"\x0fListFilterRules\x12 .feeds.v1.ListFilterRulesRequest\x1a!.feeds.v1.ListFilterRulesResponse\x12Y\n" +
 	"\x10CreateFilterRule\x12!.feeds.v1.CreateFilterRuleRequest\x1a\".feeds.v1.CreateFilterRuleResponse\x12Y\n" +
 	"\x10DeleteFilterRule\x12!.feeds.v1.DeleteFilterRuleRequest\x1a\".feeds.v1.DeleteFilterRuleResponse\x12V\n" +
-	"\x0fRestoreFeedItem\x12 .feeds.v1.RestoreFeedItemRequest\x1a!.feeds.v1.RestoreFeedItemResponse\x12Y\n" +
-	"\x10ListTopFeedItems\x12!.feeds.v1.ListTopFeedItemsRequest\x1a\".feeds.v1.ListTopFeedItemsResponse\x12V\n" +
+	"\x0fRestoreFeedItem\x12 .feeds.v1.RestoreFeedItemRequest\x1a!.feeds.v1.RestoreFeedItemResponse\x12V\n" +
 	"\x0fListCuratedFeed\x12 .feeds.v1.ListCuratedFeedRequest\x1a!.feeds.v1.ListCuratedFeedResponse\x12Y\n" +
 	"\x10RecordItemSignal\x12!.feeds.v1.RecordItemSignalRequest\x1a\".feeds.v1.RecordItemSignalResponse\x12q\n" +
 	"\x18GetFilterRuleSuggestions\x12).feeds.v1.GetFilterRuleSuggestionsRequest\x1a*.feeds.v1.GetFilterRuleSuggestionsResponse\x12z\n" +
@@ -3503,7 +3435,7 @@ func file_feeds_v1_feeds_proto_rawDescGZIP() []byte {
 }
 
 var file_feeds_v1_feeds_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_feeds_v1_feeds_proto_msgTypes = make([]protoimpl.MessageInfo, 55)
+var file_feeds_v1_feeds_proto_msgTypes = make([]protoimpl.MessageInfo, 53)
 var file_feeds_v1_feeds_proto_goTypes = []any{
 	(FeedKind)(0),                               // 0: feeds.v1.FeedKind
 	(FilterRuleKind)(0),                         // 1: feeds.v1.FilterRuleKind
@@ -3552,17 +3484,15 @@ var file_feeds_v1_feeds_proto_goTypes = []any{
 	(*GetDropSuggestionsResponse)(nil),          // 44: feeds.v1.GetDropSuggestionsResponse
 	(*DismissDropSuggestionRequest)(nil),        // 45: feeds.v1.DismissDropSuggestionRequest
 	(*DismissDropSuggestionResponse)(nil),       // 46: feeds.v1.DismissDropSuggestionResponse
-	(*ListTopFeedItemsRequest)(nil),             // 47: feeds.v1.ListTopFeedItemsRequest
-	(*ListTopFeedItemsResponse)(nil),            // 48: feeds.v1.ListTopFeedItemsResponse
-	(*GetEmailPreferencesRequest)(nil),          // 49: feeds.v1.GetEmailPreferencesRequest
-	(*GetEmailPreferencesResponse)(nil),         // 50: feeds.v1.GetEmailPreferencesResponse
-	(*SetEmailPreferencesRequest)(nil),          // 51: feeds.v1.SetEmailPreferencesRequest
-	(*SetEmailPreferencesResponse)(nil),         // 52: feeds.v1.SetEmailPreferencesResponse
-	(*CuratedItem)(nil),                         // 53: feeds.v1.CuratedItem
-	(*ListCuratedFeedRequest)(nil),              // 54: feeds.v1.ListCuratedFeedRequest
-	(*ListCuratedFeedResponse)(nil),             // 55: feeds.v1.ListCuratedFeedResponse
-	(*RecordItemSignalRequest)(nil),             // 56: feeds.v1.RecordItemSignalRequest
-	(*RecordItemSignalResponse)(nil),            // 57: feeds.v1.RecordItemSignalResponse
+	(*GetEmailPreferencesRequest)(nil),          // 47: feeds.v1.GetEmailPreferencesRequest
+	(*GetEmailPreferencesResponse)(nil),         // 48: feeds.v1.GetEmailPreferencesResponse
+	(*SetEmailPreferencesRequest)(nil),          // 49: feeds.v1.SetEmailPreferencesRequest
+	(*SetEmailPreferencesResponse)(nil),         // 50: feeds.v1.SetEmailPreferencesResponse
+	(*CuratedItem)(nil),                         // 51: feeds.v1.CuratedItem
+	(*ListCuratedFeedRequest)(nil),              // 52: feeds.v1.ListCuratedFeedRequest
+	(*ListCuratedFeedResponse)(nil),             // 53: feeds.v1.ListCuratedFeedResponse
+	(*RecordItemSignalRequest)(nil),             // 54: feeds.v1.RecordItemSignalRequest
+	(*RecordItemSignalResponse)(nil),            // 55: feeds.v1.RecordItemSignalResponse
 }
 var file_feeds_v1_feeds_proto_depIdxs = []int32{
 	3,  // 0: feeds.v1.ListFeedsResponse.feeds:type_name -> feeds.v1.Feed
@@ -3582,61 +3512,58 @@ var file_feeds_v1_feeds_proto_depIdxs = []int32{
 	14, // 14: feeds.v1.RestoreFeedItemResponse.item:type_name -> feeds.v1.Item
 	37, // 15: feeds.v1.GetFilterRuleSuggestionsResponse.suggestions:type_name -> feeds.v1.FilterRuleSuggestion
 	42, // 16: feeds.v1.GetDropSuggestionsResponse.suggestions:type_name -> feeds.v1.DropSuggestion
-	14, // 17: feeds.v1.ListTopFeedItemsResponse.items:type_name -> feeds.v1.Item
-	14, // 18: feeds.v1.CuratedItem.item:type_name -> feeds.v1.Item
-	53, // 19: feeds.v1.ListCuratedFeedResponse.items:type_name -> feeds.v1.CuratedItem
-	2,  // 20: feeds.v1.RecordItemSignalRequest.kind:type_name -> feeds.v1.ItemSignalKind
-	4,  // 21: feeds.v1.FeedService.ListFeeds:input_type -> feeds.v1.ListFeedsRequest
-	6,  // 22: feeds.v1.FeedService.CreateFeed:input_type -> feeds.v1.CreateFeedRequest
-	8,  // 23: feeds.v1.FeedService.UpdateFeed:input_type -> feeds.v1.UpdateFeedRequest
-	10, // 24: feeds.v1.FeedService.DeleteFeed:input_type -> feeds.v1.DeleteFeedRequest
-	12, // 25: feeds.v1.FeedService.RefreshFeed:input_type -> feeds.v1.RefreshFeedRequest
-	15, // 26: feeds.v1.FeedService.ListFeedItems:input_type -> feeds.v1.ListFeedItemsRequest
-	17, // 27: feeds.v1.FeedService.GetFeedItem:input_type -> feeds.v1.GetFeedItemRequest
-	19, // 28: feeds.v1.FeedService.UpdateItem:input_type -> feeds.v1.UpdateItemRequest
-	23, // 29: feeds.v1.FeedService.GetFeedStats:input_type -> feeds.v1.GetFeedStatsRequest
-	26, // 30: feeds.v1.FeedService.GetUnhealthyFeeds:input_type -> feeds.v1.GetUnhealthyFeedsRequest
-	29, // 31: feeds.v1.FeedService.ListFilterRules:input_type -> feeds.v1.ListFilterRulesRequest
-	31, // 32: feeds.v1.FeedService.CreateFilterRule:input_type -> feeds.v1.CreateFilterRuleRequest
-	33, // 33: feeds.v1.FeedService.DeleteFilterRule:input_type -> feeds.v1.DeleteFilterRuleRequest
-	35, // 34: feeds.v1.FeedService.RestoreFeedItem:input_type -> feeds.v1.RestoreFeedItemRequest
-	47, // 35: feeds.v1.FeedService.ListTopFeedItems:input_type -> feeds.v1.ListTopFeedItemsRequest
-	54, // 36: feeds.v1.FeedService.ListCuratedFeed:input_type -> feeds.v1.ListCuratedFeedRequest
-	56, // 37: feeds.v1.FeedService.RecordItemSignal:input_type -> feeds.v1.RecordItemSignalRequest
-	38, // 38: feeds.v1.FeedService.GetFilterRuleSuggestions:input_type -> feeds.v1.GetFilterRuleSuggestionsRequest
-	40, // 39: feeds.v1.FeedService.DismissFilterRuleSuggestion:input_type -> feeds.v1.DismissFilterRuleSuggestionRequest
-	43, // 40: feeds.v1.FeedService.GetDropSuggestions:input_type -> feeds.v1.GetDropSuggestionsRequest
-	45, // 41: feeds.v1.FeedService.DismissDropSuggestion:input_type -> feeds.v1.DismissDropSuggestionRequest
-	49, // 42: feeds.v1.FeedService.GetEmailPreferences:input_type -> feeds.v1.GetEmailPreferencesRequest
-	51, // 43: feeds.v1.FeedService.SetEmailPreferences:input_type -> feeds.v1.SetEmailPreferencesRequest
-	5,  // 44: feeds.v1.FeedService.ListFeeds:output_type -> feeds.v1.ListFeedsResponse
-	7,  // 45: feeds.v1.FeedService.CreateFeed:output_type -> feeds.v1.CreateFeedResponse
-	9,  // 46: feeds.v1.FeedService.UpdateFeed:output_type -> feeds.v1.UpdateFeedResponse
-	11, // 47: feeds.v1.FeedService.DeleteFeed:output_type -> feeds.v1.DeleteFeedResponse
-	13, // 48: feeds.v1.FeedService.RefreshFeed:output_type -> feeds.v1.RefreshFeedResponse
-	16, // 49: feeds.v1.FeedService.ListFeedItems:output_type -> feeds.v1.ListFeedItemsResponse
-	18, // 50: feeds.v1.FeedService.GetFeedItem:output_type -> feeds.v1.GetFeedItemResponse
-	20, // 51: feeds.v1.FeedService.UpdateItem:output_type -> feeds.v1.UpdateItemResponse
-	24, // 52: feeds.v1.FeedService.GetFeedStats:output_type -> feeds.v1.GetFeedStatsResponse
-	27, // 53: feeds.v1.FeedService.GetUnhealthyFeeds:output_type -> feeds.v1.GetUnhealthyFeedsResponse
-	30, // 54: feeds.v1.FeedService.ListFilterRules:output_type -> feeds.v1.ListFilterRulesResponse
-	32, // 55: feeds.v1.FeedService.CreateFilterRule:output_type -> feeds.v1.CreateFilterRuleResponse
-	34, // 56: feeds.v1.FeedService.DeleteFilterRule:output_type -> feeds.v1.DeleteFilterRuleResponse
-	36, // 57: feeds.v1.FeedService.RestoreFeedItem:output_type -> feeds.v1.RestoreFeedItemResponse
-	48, // 58: feeds.v1.FeedService.ListTopFeedItems:output_type -> feeds.v1.ListTopFeedItemsResponse
-	55, // 59: feeds.v1.FeedService.ListCuratedFeed:output_type -> feeds.v1.ListCuratedFeedResponse
-	57, // 60: feeds.v1.FeedService.RecordItemSignal:output_type -> feeds.v1.RecordItemSignalResponse
-	39, // 61: feeds.v1.FeedService.GetFilterRuleSuggestions:output_type -> feeds.v1.GetFilterRuleSuggestionsResponse
-	41, // 62: feeds.v1.FeedService.DismissFilterRuleSuggestion:output_type -> feeds.v1.DismissFilterRuleSuggestionResponse
-	44, // 63: feeds.v1.FeedService.GetDropSuggestions:output_type -> feeds.v1.GetDropSuggestionsResponse
-	46, // 64: feeds.v1.FeedService.DismissDropSuggestion:output_type -> feeds.v1.DismissDropSuggestionResponse
-	50, // 65: feeds.v1.FeedService.GetEmailPreferences:output_type -> feeds.v1.GetEmailPreferencesResponse
-	52, // 66: feeds.v1.FeedService.SetEmailPreferences:output_type -> feeds.v1.SetEmailPreferencesResponse
-	44, // [44:67] is the sub-list for method output_type
-	21, // [21:44] is the sub-list for method input_type
-	21, // [21:21] is the sub-list for extension type_name
-	21, // [21:21] is the sub-list for extension extendee
-	0,  // [0:21] is the sub-list for field type_name
+	14, // 17: feeds.v1.CuratedItem.item:type_name -> feeds.v1.Item
+	51, // 18: feeds.v1.ListCuratedFeedResponse.items:type_name -> feeds.v1.CuratedItem
+	2,  // 19: feeds.v1.RecordItemSignalRequest.kind:type_name -> feeds.v1.ItemSignalKind
+	4,  // 20: feeds.v1.FeedService.ListFeeds:input_type -> feeds.v1.ListFeedsRequest
+	6,  // 21: feeds.v1.FeedService.CreateFeed:input_type -> feeds.v1.CreateFeedRequest
+	8,  // 22: feeds.v1.FeedService.UpdateFeed:input_type -> feeds.v1.UpdateFeedRequest
+	10, // 23: feeds.v1.FeedService.DeleteFeed:input_type -> feeds.v1.DeleteFeedRequest
+	12, // 24: feeds.v1.FeedService.RefreshFeed:input_type -> feeds.v1.RefreshFeedRequest
+	15, // 25: feeds.v1.FeedService.ListFeedItems:input_type -> feeds.v1.ListFeedItemsRequest
+	17, // 26: feeds.v1.FeedService.GetFeedItem:input_type -> feeds.v1.GetFeedItemRequest
+	19, // 27: feeds.v1.FeedService.UpdateItem:input_type -> feeds.v1.UpdateItemRequest
+	23, // 28: feeds.v1.FeedService.GetFeedStats:input_type -> feeds.v1.GetFeedStatsRequest
+	26, // 29: feeds.v1.FeedService.GetUnhealthyFeeds:input_type -> feeds.v1.GetUnhealthyFeedsRequest
+	29, // 30: feeds.v1.FeedService.ListFilterRules:input_type -> feeds.v1.ListFilterRulesRequest
+	31, // 31: feeds.v1.FeedService.CreateFilterRule:input_type -> feeds.v1.CreateFilterRuleRequest
+	33, // 32: feeds.v1.FeedService.DeleteFilterRule:input_type -> feeds.v1.DeleteFilterRuleRequest
+	35, // 33: feeds.v1.FeedService.RestoreFeedItem:input_type -> feeds.v1.RestoreFeedItemRequest
+	52, // 34: feeds.v1.FeedService.ListCuratedFeed:input_type -> feeds.v1.ListCuratedFeedRequest
+	54, // 35: feeds.v1.FeedService.RecordItemSignal:input_type -> feeds.v1.RecordItemSignalRequest
+	38, // 36: feeds.v1.FeedService.GetFilterRuleSuggestions:input_type -> feeds.v1.GetFilterRuleSuggestionsRequest
+	40, // 37: feeds.v1.FeedService.DismissFilterRuleSuggestion:input_type -> feeds.v1.DismissFilterRuleSuggestionRequest
+	43, // 38: feeds.v1.FeedService.GetDropSuggestions:input_type -> feeds.v1.GetDropSuggestionsRequest
+	45, // 39: feeds.v1.FeedService.DismissDropSuggestion:input_type -> feeds.v1.DismissDropSuggestionRequest
+	47, // 40: feeds.v1.FeedService.GetEmailPreferences:input_type -> feeds.v1.GetEmailPreferencesRequest
+	49, // 41: feeds.v1.FeedService.SetEmailPreferences:input_type -> feeds.v1.SetEmailPreferencesRequest
+	5,  // 42: feeds.v1.FeedService.ListFeeds:output_type -> feeds.v1.ListFeedsResponse
+	7,  // 43: feeds.v1.FeedService.CreateFeed:output_type -> feeds.v1.CreateFeedResponse
+	9,  // 44: feeds.v1.FeedService.UpdateFeed:output_type -> feeds.v1.UpdateFeedResponse
+	11, // 45: feeds.v1.FeedService.DeleteFeed:output_type -> feeds.v1.DeleteFeedResponse
+	13, // 46: feeds.v1.FeedService.RefreshFeed:output_type -> feeds.v1.RefreshFeedResponse
+	16, // 47: feeds.v1.FeedService.ListFeedItems:output_type -> feeds.v1.ListFeedItemsResponse
+	18, // 48: feeds.v1.FeedService.GetFeedItem:output_type -> feeds.v1.GetFeedItemResponse
+	20, // 49: feeds.v1.FeedService.UpdateItem:output_type -> feeds.v1.UpdateItemResponse
+	24, // 50: feeds.v1.FeedService.GetFeedStats:output_type -> feeds.v1.GetFeedStatsResponse
+	27, // 51: feeds.v1.FeedService.GetUnhealthyFeeds:output_type -> feeds.v1.GetUnhealthyFeedsResponse
+	30, // 52: feeds.v1.FeedService.ListFilterRules:output_type -> feeds.v1.ListFilterRulesResponse
+	32, // 53: feeds.v1.FeedService.CreateFilterRule:output_type -> feeds.v1.CreateFilterRuleResponse
+	34, // 54: feeds.v1.FeedService.DeleteFilterRule:output_type -> feeds.v1.DeleteFilterRuleResponse
+	36, // 55: feeds.v1.FeedService.RestoreFeedItem:output_type -> feeds.v1.RestoreFeedItemResponse
+	53, // 56: feeds.v1.FeedService.ListCuratedFeed:output_type -> feeds.v1.ListCuratedFeedResponse
+	55, // 57: feeds.v1.FeedService.RecordItemSignal:output_type -> feeds.v1.RecordItemSignalResponse
+	39, // 58: feeds.v1.FeedService.GetFilterRuleSuggestions:output_type -> feeds.v1.GetFilterRuleSuggestionsResponse
+	41, // 59: feeds.v1.FeedService.DismissFilterRuleSuggestion:output_type -> feeds.v1.DismissFilterRuleSuggestionResponse
+	44, // 60: feeds.v1.FeedService.GetDropSuggestions:output_type -> feeds.v1.GetDropSuggestionsResponse
+	46, // 61: feeds.v1.FeedService.DismissDropSuggestion:output_type -> feeds.v1.DismissDropSuggestionResponse
+	48, // 62: feeds.v1.FeedService.GetEmailPreferences:output_type -> feeds.v1.GetEmailPreferencesResponse
+	50, // 63: feeds.v1.FeedService.SetEmailPreferences:output_type -> feeds.v1.SetEmailPreferencesResponse
+	42, // [42:64] is the sub-list for method output_type
+	20, // [20:42] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_feeds_v1_feeds_proto_init() }
@@ -3653,7 +3580,7 @@ func file_feeds_v1_feeds_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_feeds_v1_feeds_proto_rawDesc), len(file_feeds_v1_feeds_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   55,
+			NumMessages:   53,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -87,6 +87,9 @@ func NewApps(
 	// schema before games' migration drops it; feeds copies data out of books'
 	// reading-era tables before they're dropped, so it follows books.
 	booksApp := books.New(ctx, authService, logger, cfg, db)
+	if notifications != nil {
+		booksApp.SetReportMailer(notifications, cfg.WebURL)
+	}
 	apps.addApp(booksApp)
 	feedsApp := feeds.New(ctx, authService, logger, cfg, db, notifications, appUsersRepo)
 	apps.addApp(feedsApp)
@@ -132,6 +135,7 @@ func NewApps(
 		factory.WithSentry(sentryClient),
 		factory.WithGitHubWebhookSecret(cfg.FactoryGitHubWebhookSecret),
 		factory.WithAlertTrigger(cfg.FactoryAlertWebhookSecret),
+		factory.WithSentryHook(cfg.SentryHookSecret),
 		factory.WithSlackBot(cfg.FactorySlackBotToken, cfg.FactorySlackChannel),
 		factory.WithSlack(cfg.FactorySlackWebhookURL, cfg.WebURL),
 		reporterMailOption(appUsersRepo, notifications))

@@ -66,6 +66,7 @@ export const swrKeys = {
     ['/games/progress', dateStart, dateEnd] as const,
   gamesRecent: '/games/recent',
   gamesWishlist: '/games/wishlist',
+  gamesSeries: '/games/series',
   gamesIntegrations: '/games/integrations',
 
   feeds: '/feeds',
@@ -74,8 +75,6 @@ export const swrKeys = {
   // Under '/feeds/items' so mutateFeedItems' prefix sweep refreshes it too.
   feedFilteredItems: (feedId?: string) => `/feeds/items/filtered?feed=${feedId ?? ''}`,
   feedExpiredItems: (feedId?: string) => `/feeds/items/expired?feed=${feedId ?? ''}`,
-  feedLastChanceItems: '/feeds/items/last-chance',
-  feedTopItems: '/feeds/items/top',
   feedCurated: '/feeds/curated',
   // Singular so mutateFeedItems' '/feeds/items' prefix sweep keeps bodies.
   feedItem: (id: string) => `/feeds/item/${id}`,
@@ -83,8 +82,6 @@ export const swrKeys = {
   feedFilterRules: '/feeds/filter-rules',
   feedFilterRuleSuggestions: '/feeds/filter-rule-suggestions',
   feedDropSuggestions: '/feeds/drop-suggestions',
-  // Owner's reading-dashboard feeds widget.
-  feedsSummary: '/feeds/summary',
   unhealthyFeeds: '/feeds/unhealthy',
   feedEmailPreferences: '/feeds/email-preferences',
 

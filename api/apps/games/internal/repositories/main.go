@@ -22,6 +22,7 @@ type Repositories struct {
 	Steam        *SteamRepository
 	Progress     *ProgressRepository
 	Integrations *IntegrationsRepository
+	Wikidata     *WikidataRepository
 }
 
 func New(db postgres.DB) *Repositories {
@@ -29,5 +30,6 @@ func New(db postgres.DB) *Repositories {
 		Steam:        &SteamRepository{db: db},
 		Progress:     &ProgressRepository{db: db},
 		Integrations: &IntegrationsRepository{db: db},
+		Wikidata:     &WikidataRepository{db: db},
 	}
 }

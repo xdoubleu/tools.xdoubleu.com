@@ -95,6 +95,9 @@ type Config struct {
 	// FactoryAlertWebhookSecret signs the alert deliveries to
 	// POST /factory/routine-trigger. Empty turns the endpoint off.
 	FactoryAlertWebhookSecret string
+	// SentryHookSecret is the Sentry integration's client secret, which signs its
+	// webhook deliveries to the same endpoint. Empty answers them 401.
+	SentryHookSecret string
 	// FactorySlackBotToken and FactorySlackChannel are the Slack app (chat:write)
 	// and channel id that critical alerts and their progress post to. Either empty
 	// keeps the incoming webhook.
@@ -120,14 +123,9 @@ type Config struct {
 	EmailInboundDomain string
 	EmailInboundSecret string
 
-	// PrometheusURL is Prometheus's internal HTTP API base, used by prom_query.
+	// PrometheusURL is Prometheus's internal HTTP API base, used by prom_query
+	// and get_alerts.
 	PrometheusURL string
-	// GrafanaURL is Grafana's public base URL; Kamal gives containers no stable
-	// alias, so the api goes through kamal-proxy.
-	GrafanaURL string
-	// GrafanaAdminPassword authenticates get_grafana_alerts as `admin`; empty
-	// disables the tool.
-	GrafanaAdminPassword string
 	// ObservabilityIngestSecret is the bearer token GET /metrics requires, which
 	// Prometheus sends; empty leaves /metrics open (the api is the root service,
 	// so it is reachable through kamal-proxy). Never reuse it for user-facing auth.
@@ -163,6 +161,7 @@ func (c parser) factory(cfg *Config) {
 	cfg.FactoryGitHubWebhookSecret = c.envSecret("FACTORY_GITHUB_WEBHOOK_SECRET", "")
 	cfg.FactorySlackWebhookURL = c.envSecret("FACTORY_SLACK_WEBHOOK_URL", "")
 	cfg.FactoryAlertWebhookSecret = c.envSecret("FACTORY_ALERT_WEBHOOK_SECRET", "")
+	cfg.SentryHookSecret = c.envSecret("SENTRY_HOOK_SECRET", "")
 	cfg.FactorySlackBotToken = c.envSecret("FACTORY_SLACK_BOT_TOKEN", "")
 	cfg.FactorySlackChannel = c.envSecret("FACTORY_SLACK_CHANNEL", "")
 }
@@ -265,15 +264,11 @@ func (c parser) envBool(key string, defaultValue bool) bool {
 	return value
 }
 
-// loadMonitoring reads the Prometheus and Grafana settings.
+// loadMonitoring reads the Prometheus settings.
 func (c parser) loadMonitoring(cfg *Config) {
 	cfg.PrometheusURL = c.envStr(
 		"PROMETHEUS_URL", "http://prometheus:9090",
 	)
-	cfg.GrafanaURL = c.envStr(
-		"GRAFANA_URL", "https://tools.xdoubleu.com/grafana",
-	)
-	cfg.GrafanaAdminPassword = c.envSecret("GRAFANA_ADMIN_PASSWORD", "")
 	cfg.ObservabilityIngestSecret = c.envSecret("OBSERVABILITY_INGEST_SECRET", "")
 }
 

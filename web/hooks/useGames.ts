@@ -10,6 +10,7 @@ import type {
   GetSteamDistributionResponse,
   GetRecentlyActiveGamesResponse,
   GetWishlistResponse,
+  GetSeriesResponse,
   GetIntegrationsResponse,
   Integrations
 } from '@/lib/gen/games/v1/games_pb'
@@ -62,6 +63,11 @@ export function useRecentlyActiveGames() {
 export function useWishlist() {
   const client = createServiceClient(GamesService)
   return useSWR<GetWishlistResponse, Error>(swrKeys.gamesWishlist, () => client.getWishlist({}))
+}
+
+export function useSeries() {
+  const client = createServiceClient(GamesService)
+  return useSWR<GetSeriesResponse, Error>(swrKeys.gamesSeries, () => client.getSeries({}))
 }
 
 export function useSetGameFavourite() {

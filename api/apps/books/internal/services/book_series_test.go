@@ -24,7 +24,7 @@ func fptr(f float64) *float64 { return &f }
 func iptr(i int) *int { return &i }
 
 func seriesAt(name string, pos *float64) *models.BookSeries {
-	return &models.BookSeries{Name: name, Position: pos, Total: nil}
+	return &models.BookSeries{Name: name, Position: pos, PositionEnd: nil, Total: nil}
 }
 
 func hcDiscworldRef() *hardcover.SeriesRef {
@@ -159,8 +159,10 @@ func TestComputeDifferences_Series(t *testing.T) {
 
 func TestLibraryProposal_CarriesSeries(t *testing.T) {
 	p := libraryProposal(models.Book{ //nolint:exhaustruct // partial
-		Title:  "Mort",
-		Series: &models.BookSeries{Name: "Discworld", Position: fptr(4), Total: iptr(41)},
+		Title: "Mort",
+		Series: &models.BookSeries{
+			Name: "Discworld", Position: fptr(4), PositionEnd: nil, Total: iptr(41),
+		},
 	})
 	assert.Equal(t, "Discworld", p.SeriesName)
 	assert.InDelta(t, 4.0, *p.SeriesPosition, 0)
@@ -320,11 +322,13 @@ func TestFillEmptySeries_OnlyFromExactISBN(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			repo := &fakeBooksResync{}              //nolint:exhaustruct // zero values fine
 			svc := &BookService{resyncSource: repo} //nolint:exhaustruct // partial
-			require.NoError(t, svc.syncSeries(
+			filled, err := svc.syncSeries(
 				context.Background(), tc.book, []SourceProposal{tc.p},
-			))
+			)
+			require.NoError(t, err)
 			_, set := repo.seriesSet[tc.book.ID]
 			assert.Equal(t, tc.wantSet, set)
+			assert.Equal(t, tc.wantSet, filled)
 		})
 	}
 }

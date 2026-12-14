@@ -70,7 +70,7 @@ func proxyFor(
 		}},
 		MCPRejected: nil,
 		Transport:   nil,
-		GoProxy:     "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
+		GoProxy:     "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "", GoVuln: "",
 		Log: nil,
 	}
 	if mutate != nil {
@@ -255,7 +255,8 @@ func TestResponsesStreamAsTheyArrive(t *testing.T) {
 		Server: "", MCPToken: nil, MCPServers: nil,
 		MCPRejected: nil,
 		Transport:   nil, GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
-		Log: nil,
+		GoVuln: "",
+		Log:    nil,
 	})
 	require.NoError(t, err)
 	front := httptest.NewServer(p)
@@ -286,7 +287,7 @@ func TestABadUpstreamBaseIsRejectedWhenBuildingTheProxy(t *testing.T) {
 		Server: "", MCPToken: nil, MCPServers: nil,
 		MCPRejected: nil,
 		Transport:   nil, GoProxy: "",
-		NPM: "", RubyGems: "", NixCache: "", NixSrc: "", Log: nil,
+		NPM: "", RubyGems: "", NixCache: "", NixSrc: "", GoVuln: "", Log: nil,
 	})
 	require.ErrorContains(t, err, "bad upstream")
 }
@@ -365,6 +366,7 @@ func TestRegistriesAreReadOnlyRoutesToTheirFixedUpstreams(t *testing.T) {
 		c.RubyGems = c.Providers[0].URL + "/gems"
 		c.NixCache = c.Providers[0].URL + "/binarycache"
 		c.NixSrc = c.Providers[0].URL + "/codeload"
+		c.GoVuln = c.Providers[0].URL + "/vulndb"
 	})
 
 	for _, tc := range []struct{ target, upstream string }{
@@ -373,6 +375,7 @@ func TestRegistriesAreReadOnlyRoutesToTheirFixedUpstreams(t *testing.T) {
 		{"/rubygems/versions", "/gems/versions"},
 		{"/nixcache/nix-cache-info", "/binarycache/nix-cache-info"},
 		{"/nixsrc/NixOS/nixpkgs/tar.gz/abc", "/codeload/NixOS/nixpkgs/tar.gz/abc"},
+		{"/govuln/index/db.json", "/vulndb/index/db.json"},
 	} {
 		for _, m := range []string{http.MethodGet, http.MethodHead} {
 			up.got = nil
@@ -463,7 +466,8 @@ func TestABadMCPServerIsRefusedWhenBuildingTheProxy(t *testing.T) {
 			FetchHosts:  nil, Dial: nil,
 			MCPServers: []vm.MCPServer{srv}, Server: "", MCPToken: nil, MCPRejected: nil,
 			Transport: nil, GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
-			Log: nil,
+			GoVuln: "",
+			Log:    nil,
 		})
 		assert.Error(t, err, srv.Name)
 	}
@@ -623,7 +627,7 @@ func TestABadProviderRouteIsRefused(t *testing.T) {
 			Server: "", MCPToken: nil, Providers: []vm.ProviderRoute{prov}, MCPServers: nil,
 			Credentials: nil, MCPRejected: nil, Transport: nil, GoProxy: "", NPM: "",
 			RubyGems: "",
-			NixCache: "", NixSrc: "", FetchHosts: nil, Dial: nil, Log: nil,
+			NixCache: "", NixSrc: "", GoVuln: "", FetchHosts: nil, Dial: nil, Log: nil,
 		})
 		assert.Error(t, err, name)
 	}

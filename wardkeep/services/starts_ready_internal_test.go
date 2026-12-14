@@ -66,3 +66,41 @@ func TestStartColumn(t *testing.T) {
 	_, err := startColumn(human, with(models.StatusReady))
 	assert.Error(t, err, "a non-admin human can't approve")
 }
+
+func TestAJobsFindingStartsReadyAndEverythingElseItFilesInBacklog(t *testing.T) {
+	filed := func(status models.Status, labels ...string) TaskInput {
+		return TaskInput{
+			Title: "", Body: "", Priority: "", Labels: labels, Status: status,
+		}
+	}
+	cases := []struct {
+		name string
+		in   TaskInput
+		want models.Status
+	}{
+		{"retro", filed("", "factory-retro"), ""},
+		{"retro, any case", filed("", "Factory-Retro"), ""},
+		{"retro asking for ready", filed(models.StatusReady, "factory-retro"), ""},
+		{"bug", filed("", "bug"), ""},
+		{"routine find", filed("", "routine-found"), ""},
+		{"epic step", filed("", "chore", "epic:x"), models.StatusBacklog},
+		{"feature asking for ready", filed(models.StatusReady, "feature"),
+			models.StatusBacklog},
+		{"no label", filed(""), models.StatusBacklog},
+	}
+	for _, c := range cases {
+		assert.Equal(t, c.want, jobStartStatus(c.in), c.name)
+	}
+}
+
+func TestAJobSeesSandboxAndRetroTasksButNoOtherTaskOfAnother(t *testing.T) {
+	task := func(labels ...string) *models.Task {
+		var t models.Task
+		t.Labels = labels
+		return &t
+	}
+	assert.True(t, jobCanSee(task("factory-sandbox")))
+	assert.True(t, jobCanSee(task("bug", "Factory-Retro")))
+	assert.False(t, jobCanSee(task("bug")))
+	assert.False(t, jobCanSee(task()))
+}

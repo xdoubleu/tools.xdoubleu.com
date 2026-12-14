@@ -273,8 +273,6 @@ linters:
         - mapliteral
     exhaustruct:
       exclude:
-        - ^tools.xdoubleu.com/wardkeep/local.HandlerDeps$
-        - ^tools.xdoubleu.com/wardkeep/local.JobOptions$
         - ^net.ListenConfig$
         - ^net/http.Client$
         - ^net/http.Cookie$
@@ -299,6 +297,7 @@ linters:
         - ^gopkg.in/yaml.v3.Node$
         - ^tools\.xdoubleu\.com/gen/.+$
         - ^tools\.xdoubleu\.com/wardkeep/gen/.+$
+        - ^tools\.xdoubleu\.com/wardcase/internal/openshell/gen/.+$
         - ^tools\.xdoubleu\.com/internal/kit/httpclient\.Config$
         - ^crypto/tls.Config$
         - ^crypto/x509.Certificate$

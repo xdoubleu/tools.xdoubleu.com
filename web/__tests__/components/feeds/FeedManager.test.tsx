@@ -1,14 +1,23 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 
 const mockUseFeeds = vi.fn()
+const mockUseFeedStats = vi.fn()
 const deleteFeed = vi.fn()
 const refreshFeed = vi.fn()
 
 vi.mock('@/hooks/useFeeds', () => ({
   useFeeds: () => mockUseFeeds(),
+  useFeedStats: () => mockUseFeedStats(),
   useDeleteFeed: () => deleteFeed,
   useRefreshFeed: () => refreshFeed,
   useCreateFeed: () => vi.fn()
+}))
+const mockUseDropSuggestions = vi.fn()
+vi.mock('@/hooks/useFeedDropSuggestions', () => ({
+  useDropSuggestions: () => mockUseDropSuggestions()
+}))
+vi.mock('@/components/feeds/FeedDropSuggestion', () => ({
+  default: ({ suggestion }: { suggestion: { feedId: string } }) => <p>drop {suggestion.feedId}</p>
 }))
 vi.mock('@/components/feeds/FeedExpirySelect', () => ({ default: () => <i /> }))
 vi.mock('@/lib/gen/feeds/v1/feeds_pb', () => ({
@@ -38,6 +47,35 @@ const emailFeed = {
 describe('FeedManager', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockUseDropSuggestions.mockReturnValue({ data: undefined })
+    mockUseFeedStats.mockReturnValue({ data: undefined })
+  })
+
+  it('shows per-feed read rate and cadence', () => {
+    mockUseFeeds.mockReturnValue({ data: { feeds: [rssFeed] }, error: undefined, isLoading: false })
+    mockUseFeedStats.mockReturnValue({
+      data: { stats: [{ feedId: 'feed-1', itemCount: 12, readRate: 0.5, avgIntervalHours: 36 }] }
+    })
+    render(<FeedManager />)
+    expect(screen.getByText(/12 items · 50% read · every ~1\.5d/)).toBeInTheDocument()
+  })
+
+  it('says cadence is unknown with fewer than two items', () => {
+    mockUseFeeds.mockReturnValue({ data: { feeds: [rssFeed] }, error: undefined, isLoading: false })
+    mockUseFeedStats.mockReturnValue({
+      data: { stats: [{ feedId: 'feed-1', itemCount: 1, readRate: 0, avgIntervalHours: 0 }] }
+    })
+    render(<FeedManager />)
+    expect(screen.getByText(/cadence unknown/)).toBeInTheDocument()
+  })
+
+  it('shows hours for a sub-day cadence', () => {
+    mockUseFeeds.mockReturnValue({ data: { feeds: [rssFeed] }, error: undefined, isLoading: false })
+    mockUseFeedStats.mockReturnValue({
+      data: { stats: [{ feedId: 'feed-1', itemCount: 4, readRate: 1, avgIntervalHours: 5.2 }] }
+    })
+    render(<FeedManager />)
+    expect(screen.getByText(/every ~5h/)).toBeInTheDocument()
   })
 
   it('shows a loading state', () => {
@@ -50,6 +88,18 @@ describe('FeedManager', () => {
     mockUseFeeds.mockReturnValue({ data: undefined, error: new Error('nope'), isLoading: false })
     render(<FeedManager />)
     expect(screen.getByText('Failed to load feeds.')).toBeInTheDocument()
+  })
+
+  it('shows a drop suggestion on the affected feed only', () => {
+    mockUseFeeds.mockReturnValue({
+      data: { feeds: [rssFeed, emailFeed] },
+      error: undefined,
+      isLoading: false
+    })
+    mockUseDropSuggestions.mockReturnValue({ data: { suggestions: [{ feedId: 'feed-1' }] } })
+    render(<FeedManager />)
+    expect(screen.getByText('drop feed-1')).toBeInTheDocument()
+    expect(screen.queryByText('drop feed-2')).not.toBeInTheDocument()
   })
 
   it('shows an empty state', () => {

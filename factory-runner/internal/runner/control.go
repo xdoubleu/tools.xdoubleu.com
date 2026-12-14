@@ -51,6 +51,8 @@ type Control struct {
 	check  bool
 	// draining stops new claims until the pending update has run.
 	draining bool
+	// drainSince is when the current drain began.
+	drainSince time.Time
 	// restarting is set once an update is installed and only the restart waits.
 	restarting bool
 	notify     func(title, body string)
@@ -87,6 +89,7 @@ func NewControl(pausePath, version string, activity *Activity) *Control {
 		update:     "",
 		check:      false,
 		draining:   false,
+		drainSince: time.Time{},
 		restarting: false,
 		notify:     nil,
 		mode:       nil,
@@ -287,6 +290,9 @@ func (c *Control) refuseCheck(reason string) {
 func (c *Control) SetDraining(draining bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if draining && !c.draining {
+		c.drainSince = c.now()
+	}
 	c.draining = draining
 }
 
@@ -364,4 +370,11 @@ func (c *Control) SetModeSource(mode func() string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.mode = mode
+}
+
+// SetClock replaces the clock the drain hold is measured on.
+func (c *Control) SetClock(now func() time.Time) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.now = now
 }

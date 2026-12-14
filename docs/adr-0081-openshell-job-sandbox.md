@@ -1,6 +1,6 @@
 # ADR-0081: Job sandboxes move to OpenShell on a free Docker engine
 
-- Status: Accepted (direction; migration not started)
+- Status: Accepted (direction; `vm.OpenShellSandbox` exists behind an opt-in, default unchanged)
 - Issues: T-1226; revisits T-1076
 - Affects: `wardcase/vm/` (`Sandbox`, egress proxy, keychain secrets), `factory-runner/`
 - Supersedes: [adr-0054](adr-0054-agent-job-sandbox-spike.md) (keep Apple `container`)

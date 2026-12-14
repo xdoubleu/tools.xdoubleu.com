@@ -35,6 +35,12 @@ describe('pageRoutes', () => {
 describe('redirectRoutes', () => {
   it.each([
     ['/books/feed', '/feeds'],
+    ['/feeds/curated', '/feeds'],
+    ['/feeds/settings', '/feeds'],
+    ['/feeds/stats', '/feeds'],
+    ['/feeds/health', '/monitoring/connections'],
+    ['/feeds/expired', '/feeds'],
+    ['/feeds/filtered', '/feeds'],
     ['/learningpaths', '/learningpaths/list'],
     ['/recipes', '/recipes/list']
   ])('sends %s on to %s', async (from, to) => {
@@ -43,5 +49,18 @@ describe('redirectRoutes', () => {
     })
     render(<RouterProvider router={router} />)
     await waitFor(() => expect(router.state.location.pathname).toBe(to))
+  })
+
+  it.each([
+    ['/feeds/settings', '?sheet=settings'],
+    ['/feeds/stats', '?sheet=manage'],
+    ['/feeds/expired', '?sheet=hidden'],
+    ['/feeds/filtered?feed=f-1', '?sheet=hidden&feed=f-1']
+  ])('opens the sheet for %s', async (from, search) => {
+    const router = createMemoryRouter([...redirectRoutes, { path: '*', Component: () => null }], {
+      initialEntries: [from]
+    })
+    render(<RouterProvider router={router} />)
+    await waitFor(() => expect(router.state.location.search).toBe(search))
   })
 })

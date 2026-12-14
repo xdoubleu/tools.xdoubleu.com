@@ -4,10 +4,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 
 	"tools.xdoubleu.com/wardcase/vm"
@@ -36,8 +37,7 @@ var imagePattern = regexp.MustCompile(
 
 // Config is the runner's own, local trust: the server can't change it.
 type Config struct {
-	Server string   `json:"server"`
-	Repos  []string `json:"repos"`
+	Server string `json:"server"`
 	// Image is the job image; empty means DefaultImage.
 	Image string `json:"image,omitempty"`
 	// DataDir holds the mirrors, clones and sessions; empty means DefaultDataDir.
@@ -58,6 +58,10 @@ type Config struct {
 	// FallbackModel is the OpenRouter model id OpenCode runs, as this Mac's mode or
 	// as Claude's on-limit fallback; empty is unset.
 	FallbackModel string `json:"fallbackModel,omitempty"`
+	// RoutineModel and RoutineURL, both set, run routine jobs on OpenCode against
+	// that openai-compatible server (provider "local"), whatever the mode.
+	RoutineModel string `json:"routineModel,omitempty"`
+	RoutineURL   string `json:"routineURL,omitempty"`
 	// MaxJobs is how many jobs run at once, one VM each; 0 means DefaultMaxJobs.
 	MaxJobs int `json:"maxJobs,omitempty"`
 	// ChatOrder is the harnesses a chat may move to at a usage limit, in turn after
@@ -173,7 +177,6 @@ func ConfigPath(homeDir string) string {
 func LoadConfig(path string) (Config, error) {
 	cfg := Config{
 		Server:     DefaultServer,
-		Repos:      []string{},
 		Image:      "",
 		DataDir:    "",
 		GoModCache: "",
@@ -184,6 +187,8 @@ func LoadConfig(path string) (Config, error) {
 		OnLimit:    "",
 
 		FallbackModel: "",
+		RoutineModel:  "",
+		RoutineURL:    "",
 		ChatOrder:     nil,
 	}
 	data, err := os.ReadFile(path)
@@ -215,30 +220,6 @@ func (c Config) Save(path string) error {
 		return fmt.Errorf("write config: %w", err)
 	}
 	return nil
-}
-
-// AddRepo allows a repo; adding one twice is a no-op.
-func (c *Config) AddRepo(repo string) error {
-	if !ValidRepo(repo) {
-		return fmt.Errorf("%q is not owner/name", repo)
-	}
-	for _, r := range c.Repos {
-		if strings.EqualFold(r, repo) {
-			return nil
-		}
-	}
-	c.Repos = append(c.Repos, repo)
-	slices.Sort(c.Repos)
-	return nil
-}
-
-// RemoveRepo drops a repo from the allowlist and reports whether it was there.
-func (c *Config) RemoveRepo(repo string) bool {
-	before := len(c.Repos)
-	c.Repos = slices.DeleteFunc(c.Repos, func(r string) bool {
-		return strings.EqualFold(r, repo)
-	})
-	return len(c.Repos) < before
 }
 
 // SetServer points the runner at another API root. Only https is accepted,
@@ -333,6 +314,48 @@ func (c *Config) SetFallbackModel(v string) error {
 		return fmt.Errorf("fallback-model %q is not a valid model id", v)
 	}
 	c.FallbackModel = v
+	return nil
+}
+
+// LocalProvider is the proxy route routine jobs reach the local model through.
+const LocalProvider = "local"
+
+// LocalRoutines reports whether routine jobs run on the local provider.
+func (c Config) LocalRoutines() bool {
+	return c.RoutineModel != "" && c.RoutineURL != ""
+}
+
+// SetRoutineModel sets the local model routine jobs run on; ClearFallbackModel
+// unsets it.
+func (c *Config) SetRoutineModel(v string) error {
+	if v == ClearFallbackModel {
+		c.RoutineModel = ""
+		return nil
+	}
+	if !validModel(v) {
+		return fmt.Errorf("routine-model %q is not a valid model id", v)
+	}
+	c.RoutineModel = v
+	return nil
+}
+
+// SetRoutineURL sets the openai-compatible server routine jobs run on: https, or
+// http on loopback. ClearFallbackModel unsets it.
+func (c *Config) SetRoutineURL(v string) error {
+	if v == ClearFallbackModel {
+		c.RoutineURL = ""
+		return nil
+	}
+	u, err := url.Parse(v)
+	if err != nil || u.Host == "" || u.User != nil {
+		return fmt.Errorf("routine-url %q is not a URL", v)
+	}
+	ip := net.ParseIP(u.Hostname())
+	loopback := u.Hostname() == "localhost" || (ip != nil && ip.IsLoopback())
+	if u.Scheme != "https" && (u.Scheme != "http" || !loopback) {
+		return fmt.Errorf("routine-url %q must be https, or http on loopback", v)
+	}
+	c.RoutineURL = strings.TrimSuffix(v, "/")
 	return nil
 }
 

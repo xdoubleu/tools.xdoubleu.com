@@ -32,6 +32,7 @@ const (
 	rubyGemsURL = "https://rubygems.org"
 	nixCacheURL = "https://cache.nixos.org"
 	nixSrcURL   = "https://codeload.github.com"
+	goVulnURL   = "https://vuln.go.dev"
 
 	maxProxyBody      = 64 << 20
 	proxyHeaderWait   = 15 * time.Second
@@ -66,6 +67,8 @@ type EgressConfig struct {
 	// flake's inputs come from.
 	NixCache string
 	NixSrc   string
+	// GoVuln is the Go vulnerability database, for govulncheck.
+	GoVuln string
 	// FetchHosts are the "host:port" a CONNECT tunnel may reach, for Nix's
 	// fixed-output source fetches; nil means the defaults, empty none.
 	FetchHosts []string
@@ -219,6 +222,7 @@ func NewEgressProxy(cfg EgressConfig) (*EgressProxy, error) {
 		{"rubygems", "/rubygems/", orDefault(cfg.RubyGems, rubyGemsURL), nil},
 		{"nixcache", "/nixcache/", orDefault(cfg.NixCache, nixCacheURL), nil},
 		{"nixsrc", "/nixsrc/", orDefault(cfg.NixSrc, nixSrcURL), nil},
+		{"govuln", "/govuln/", orDefault(cfg.GoVuln, goVulnURL), nil},
 	} {
 		if err := p.addRoute(reg.name, reg.prefix, false, reg.base, nil, nil); err != nil {
 			return nil, err
@@ -526,6 +530,20 @@ func (p *EgressProxy) modifyResponse(resp *http.Response) error {
 	return p.followRedirect(resp, got.route)
 }
 
+// followsHost reports whether host is in hosts; "*.x" matches any subdomain of x.
+func followsHost(hosts []string, host string) bool {
+	for _, h := range hosts {
+		if suffix, ok := strings.CutPrefix(h, "*"); ok {
+			if strings.HasSuffix(host, suffix) && len(host) > len(suffix) {
+				return true
+			}
+		} else if h == host {
+			return true
+		}
+	}
+	return false
+}
+
 // followRedirect replaces a redirect to one of the route's followHosts with the
 // target's own response. Any other redirect passes through to the VM.
 func (p *EgressProxy) followRedirect(resp *http.Response, rt *route) error {
@@ -537,7 +555,7 @@ func (p *EgressProxy) followRedirect(resp *http.Response, rt *route) error {
 	}
 	loc, err := resp.Location()
 	if err != nil || loc.Scheme != "https" ||
-		!slices.Contains(rt.followHosts, loc.Hostname()) {
+		!followsHost(rt.followHosts, loc.Hostname()) {
 		return nil //nolint:nilerr // an unfollowable redirect passes through
 	}
 	ctx := resp.Request.Context()
@@ -603,9 +621,20 @@ func (p *EgressProxy) Listen(gateway string, port int) (func(), string, error) {
 	if err != nil || addr.IsUnspecified() || addr.IsLoopback() || addr.IsMulticast() {
 		return nil, "", fmt.Errorf("refusing to listen on %q", gateway)
 	}
+	return p.listen(gateway, port)
+}
+
+// ListenLoopback serves the proxy on a free port of 127.0.0.1, for a harness that
+// runs on the host (wardcase exec) and so reaches it without a VM network. Every
+// local user can reach it: it is for the owner's own machine.
+func (p *EgressProxy) ListenLoopback() (func(), string, error) {
+	return p.listen("127.0.0.1", 0)
+}
+
+func (p *EgressProxy) listen(host string, port int) (func(), string, error) {
 	var lc net.ListenConfig
 	ln, err := lc.Listen(context.Background(), "tcp",
-		net.JoinHostPort(gateway, strconv.Itoa(port)))
+		net.JoinHostPort(host, strconv.Itoa(port)))
 	if err != nil {
 		return nil, "", fmt.Errorf("egress proxy: %w", err)
 	}

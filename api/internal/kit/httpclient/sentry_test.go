@@ -53,8 +53,14 @@ func TestDoReportsOneIssuePerClientAfterRetries(t *testing.T) {
 	cfg := fastConfig()
 	cfg.Name = "dead"
 	c := httpclient.New(cfg)
-	_, err := c.Do(ctx, httpclient.NewRequest(http.MethodGet, srv.URL+"/x?token=s3cret"))
-	require.NoError(t, err)
+	do := func() {
+		_, err := c.Do(ctx, httpclient.NewRequest(http.MethodGet, srv.URL+"/x?token=s3cret"))
+		require.NoError(t, err)
+	}
+	do()
+	do()
+	assert.Empty(t, tr.events, "a short gateway outage stays quiet")
+	do()
 
 	require.Len(t, tr.events, 1)
 	assert.Equal(t, []string{"upstream", "dead"}, tr.events[0].Fingerprint)
@@ -108,4 +114,38 @@ func TestInstrumentNilClientAndOK(t *testing.T) {
 	require.NoError(t, err)
 	res.Body.Close()
 	assert.Empty(t, tr.events)
+}
+
+func TestGatewayStreakResetsOnSuccess(t *testing.T) {
+	status := http.StatusServiceUnavailable
+	srv := httptest.NewServer(http.HandlerFunc(func(
+		w http.ResponseWriter, _ *http.Request,
+	) {
+		w.WriteHeader(status)
+	}))
+	defer srv.Close()
+
+	ctx, tr := captureHub(t)
+	hc := httpclient.Instrument("flaky", &http.Client{})
+	call := func() {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL, nil)
+		require.NoError(t, err)
+		res, err := hc.Do(req)
+		require.NoError(t, err)
+		res.Body.Close()
+	}
+	call()
+	call()
+	status = http.StatusOK
+	call()
+	status = http.StatusServiceUnavailable
+	call()
+	call()
+	assert.Empty(t, tr.events)
+}
+
+func TestIsGatewayStatus(t *testing.T) {
+	assert.True(t, httpclient.IsGatewayStatus(502))
+	assert.True(t, httpclient.IsGatewayStatus(504))
+	assert.False(t, httpclient.IsGatewayStatus(500))
 }

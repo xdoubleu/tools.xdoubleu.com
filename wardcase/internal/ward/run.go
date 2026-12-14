@@ -67,6 +67,8 @@ type Runner struct {
 	// MCPLogin signs in the configured MCP servers that need it before an
 	// interactive session's VM starts; nil asks for no sign-in.
 	MCPLogin *MCPLogin
+	// HostRun starts a harness on the host for Exec and returns its exit code.
+	HostRun func(ctx context.Context, c HostCommand) (int, error)
 	// declined are the servers whose sign-in failed or was cancelled this session.
 	declined map[string]bool
 	// extra is what RunSession's caller adds to each run's VM.
@@ -429,7 +431,7 @@ func (r *Runner) harness(
 		Audit:  nil,
 		Server: "", MCPToken: nil, Providers: nil, MCPServers: nil, Credentials: nil,
 		MCPRejected: nil, Transport: nil,
-		GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "", Log: nil,
+		GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "", GoVuln: "", Log: nil,
 		FetchHosts: nil, Dial: nil,
 	}
 	prov, err := r.Config.HarnessProvider(name)

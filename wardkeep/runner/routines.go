@@ -32,7 +32,7 @@ func routineBody(name string) (string, bool) {
 			"detection-only mode; if the skill tool can't load it, read that file " +
 			"and follow it by hand. The VM has no `gh`: read GitHub with `curl -fsS " +
 			"--noproxy '*' \"$WARDCASE_PROXY/cred-gh/<REST path>\"` (GET only). " +
-			"Follow every step: get_grafana_alerts first; " +
+			"Follow every step: get_alerts first; " +
 			"the Sentry resolution backstop, flagging only an error whose fix " +
 			"didn't hold (never resolve one by hand: Sentry does on deploy); per " +
 			"workstream, file one refined board " +
@@ -131,7 +131,7 @@ func RoutinePrompt(name string) (string, bool) {
 }
 
 // CheckRoutine refuses a routine job the runner's own rules don't allow: a name
-// outside its allowlist, a task id (a routine has none), or the branch the server
+// outside the known routines, a task id (a routine has none), or the branch the server
 // names for it.
 func CheckRoutine(job *ClaimedJob) error {
 	if _, ok := RoutinePrompt(job.Routine); !ok {

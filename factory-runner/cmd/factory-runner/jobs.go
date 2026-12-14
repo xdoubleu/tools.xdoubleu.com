@@ -59,11 +59,6 @@ func newJobRunner(
 		ChatOrder: cfg.ChatOrder,
 		API:       runner.NewClient(cfg.Server, Release),
 		Token:     token,
-		// Read each time, so `config repos add` takes effect without a restart.
-		Allowed: func() ([]string, error) {
-			current, _, err := a.loadConfig()
-			return current.Repos, err
-		},
 		Git: &runner.Git{
 			Dir:        dataDir,
 			RemoteURL:  runner.GitHubURL,
@@ -73,6 +68,7 @@ func newJobRunner(
 		Sandbox: box,
 		Preflight: runner.Preflights(
 			runner.FilePressurePreflight(runner.SystemFiles),
+			runner.DiskPreflight(dataDir, diskFree),
 			runner.NixStorePreflight(box.NixStore),
 		),
 		StopVMs:       box.StopRuns,
@@ -154,12 +150,16 @@ func (a *app) mode() string {
 	return cfg.EffectiveMode()
 }
 
-// harness is the harness jobs run on, read each time so `config mode` takes effect
-// without a restart: OpenCode on the configured OpenRouter model, else Claude Code.
-func (a *app) harness() runner.Harness {
+// harness is the harness a job runs on, read each time so `config mode` takes
+// effect without a restart: a routine job on the local model when one is set, else
+// OpenCode on the configured OpenRouter model, else Claude Code.
+func (a *app) harness(job *runner.ClaimedJob) runner.Harness {
 	cfg, _, err := a.loadConfig()
 	if err != nil {
 		return runner.ClaudeCode{Provider: ""}
+	}
+	if job != nil && job.Routine != "" && cfg.LocalRoutines() {
+		return runner.OpenCode{Model: cfg.RoutineModel, Provider: runner.LocalProvider}
 	}
 	if cfg.EffectiveMode() == runner.ModeOpenCode {
 		return runner.OpenCode{Model: cfg.FallbackModel, Provider: ""}

@@ -385,26 +385,6 @@ func listView(req *feedsv1.ListFeedItemsRequest) services.ListView {
 	}
 }
 
-// ListTopFeedItems ranks today's best items from the caller's history.
-func (h *Handler) ListTopFeedItems(
-	ctx context.Context,
-	_ *feedsv1.ListTopFeedItemsRequest,
-) (*feedsv1.ListTopFeedItemsResponse, error) {
-	user, cerr := feedUser(ctx)
-	if cerr != nil {
-		return nil, cerr
-	}
-	items, err := h.feeds.ListTopItems(ctx, user.ID)
-	if err != nil {
-		return nil, mapError(err)
-	}
-	out := make([]*feedsv1.Item, len(items))
-	for i, item := range items {
-		out[i] = protomap.Item(item)
-	}
-	return &feedsv1.ListTopFeedItemsResponse{Items: out}, nil
-}
-
 // ListCuratedFeed ranks the caller's unread items from their open, read and
 // dismiss history.
 func (h *Handler) ListCuratedFeed(
@@ -415,7 +395,9 @@ func (h *Handler) ListCuratedFeed(
 	if cerr != nil {
 		return nil, cerr
 	}
-	items, err := h.feeds.ListCuratedFeed(ctx, user.ID, int(req.GetLimit()))
+	items, hasMore, err := h.feeds.ListCuratedPage(
+		ctx, user.ID, int(req.GetLimit()), int(req.GetOffset()),
+	)
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -428,7 +410,7 @@ func (h *Handler) ListCuratedFeed(
 			Why:     it.Why,
 		}
 	}
-	return &feedsv1.ListCuratedFeedResponse{Items: out}, nil
+	return &feedsv1.ListCuratedFeedResponse{Items: out, HasMore: hasMore}, nil
 }
 
 //nolint:gochecknoglobals // static lookup table, read-only after init

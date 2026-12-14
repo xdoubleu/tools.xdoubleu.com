@@ -653,6 +653,7 @@ func (s *ContainerSandbox) registryEnv(proxyURL string) map[string]string {
 	} else {
 		env["GOPROXY"] = proxyURL + "/goproxy/"
 	}
+	env["GOVULNDB"] = proxyURL + "/govuln"
 	env["npm_config_registry"] = proxyURL + "/npm/"
 	env["npm_config_prefer_offline"] = "true"
 	return env

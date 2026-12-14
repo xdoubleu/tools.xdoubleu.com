@@ -52,11 +52,11 @@
           "protoc-gen-connect-go" = build {
             # renovate: datasource=github-releases depName=connectrpc/connect-go
             pname = "protoc-gen-connect-go";
-            version = "2.0.2";
+            version = "2.2.0";
             owner = "connectrpc";
             repo = "connect-go";
-            srcHash = "sha256-iZfWjbMOE2bWo6IbhwzfSYJCtm5yit/wMLKCY05gs4Q=";
-            vendorHash = "sha256-0XmH9V7Bbuzj//87Ev6KRy6ijsgh7K6JRhhM5WY7K38=";
+            srcHash = "sha256-uJx23kho/GQFMyIVzN0wzKp855FEHM+/EbTxMPlZKCI=";
+            vendorHash = "sha256-Sz+/2K5JQKnipD8E5bD5J9VqM22kn0hl/L4EeuNh8PI=";
             subPackages = [ "cmd/protoc-gen-connect-go" ];
             description = "Protobuf generator for Connect RPC";
           };

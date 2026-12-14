@@ -50,6 +50,9 @@ type Factory struct {
 	// alertSecret signs the alert deliveries to POST /factory/routine-trigger;
 	// empty turns the endpoint off.
 	alertSecret string
+	// sentrySecret is the Sentry integration's client secret, which signs its
+	// deliveries to the same endpoint; empty answers them 401.
+	sentrySecret string
 	// botToken and botChannel are the Slack app that posts critical alerts and
 	// their progress; either empty leaves alerts to queue their job only.
 	botToken, botChannel string
@@ -121,6 +124,12 @@ func WithGitHubWebhookSecret(secret string) Option {
 	return func(a *Factory) { a.webhookSecret = secret }
 }
 
+// WithSentryHook lets Sentry's integration webhook post triggered metric alerts
+// to POST /factory/routine-trigger, signed with its client secret.
+func WithSentryHook(secret string) Option {
+	return func(a *Factory) { a.sentrySecret = secret }
+}
+
 // WithAlertTrigger turns on POST /factory/routine-trigger, which Grafana and
 // PostHog call with a firing rule, signed with secret. Without a secret the
 // endpoint answers 503.
@@ -181,6 +190,7 @@ func New(
 		webURL:        "",
 		webhookSecret: "",
 		alertSecret:   "",
+		sentrySecret:  "",
 		botToken:      "",
 		botChannel:    "",
 		threads:       nil,

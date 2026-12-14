@@ -92,7 +92,8 @@ func TestSyncSeries_StripsTitleAndUsesHint(t *testing.T) {
 		logger: logging.NewNopLogger(), resyncSource: repo,
 	}
 
-	require.NoError(t, svc.syncSeries(context.Background(), book, nil))
+	_, err := svc.syncSeries(context.Background(), book, nil)
+	require.NoError(t, err)
 	assert.Equal(t, "Stranger Planet", repo.titleSet[id])
 	assert.Equal(t, "Strange Planet", repo.seriesSet[id].Name)
 }
@@ -125,8 +126,9 @@ func TestSyncSeries_ReplacesHardcoverPickKeepsHandTyped(t *testing.T) {
 		svc := &BookService{       //nolint:exhaustruct // partial
 			logger: logging.NewNopLogger(), resyncSource: repo,
 		}
-		require.NoError(t, svc.syncSeries(
-			context.Background(), book, []SourceProposal{proposal}))
+		_, err := svc.syncSeries(
+			context.Background(), book, []SourceProposal{proposal})
+		require.NoError(t, err)
 		if tc.want == "" {
 			assert.Empty(t, repo.seriesSet, tc.name)
 			continue

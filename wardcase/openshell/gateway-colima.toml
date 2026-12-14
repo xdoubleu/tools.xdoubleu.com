@@ -1,0 +1,21 @@
+# OpenShell gateway config for a runner Mac on Colima (docs/adr-0081). Install as
+# ~/.config/openshell/gateway-colima.toml and point OPENSHELL_GATEWAY_CONFIG at it;
+# gateway.env also sets OPENSHELL_COMPUTE_DRIVER=docker and DOCKER_HOST to
+# Colima's socket (unix://$HOME/.colima/default/docker.sock).
+[openshell]
+version = 2
+
+[openshell.gateway]
+
+[openshell.drivers.docker]
+# Colima's VM is not the Mac: the supervisor reaches the gateway by name.
+supervisor_network_mode = "bridge"
+grpc_endpoint = "https://host.docker.internal:17670"
+# wardcase mounts the job's clone, outcome and session dirs as binds.
+allow_driver_config = true
+enable_bind_mounts = true
+
+# Label approval has no resolver for host bind mounts, so it is off. The runner
+# is single-user and trusted; nothing else can create sandboxes on the gateway.
+[openshell.drivers.docker.resource_admission]
+enabled = false

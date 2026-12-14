@@ -276,7 +276,7 @@ func TestMCPCompareSeriesSources_Buckets(t *testing.T) {
 	require.NoError(t, testApp.TestSeeds().Repositories.Books.SetWikidataSeries(
 		context.Background(), ub.BookID,
 		&bookmodels.BookSeries{
-			Name: "The Compare Series series", Position: f64(1), Total: nil,
+			Name: "The Compare Series series", Position: f64(1), PositionEnd: nil, Total: nil,
 		}))
 
 	res := callBooksTool(t, session, "books_compare_series_sources", map[string]any{})

@@ -2,7 +2,7 @@ services:
   prometheus:
     # Internal `kamal` network only, no host port; Grafana and the api's
     # prom_query tool reach it at prometheus:9090.
-    image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
     restart: unless-stopped
     # Long-range queries push the Go heap near 500 MiB; this leaves 2× that.
     mem_limit: 1g

@@ -8,19 +8,33 @@ set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
 # Full gate output survives in the git dir (not /tmp) so a lost shell or pty
 # cannot take the failure details with it: read it with `tail` afterwards.
+# The last run's Checks: line is recorded here for the runner, which refuses to
+# publish a job whose last run failed, whatever its outcome file says.
+result=$(git rev-parse --absolute-git-dir)/factory-finish-result
 log=${FACTORY_FINISH_LOG:-$(git rev-parse --absolute-git-dir)/factory-finish.log}
 exec 2> >(tee "$log" >&2)
 echo "full output: $log" >&2
 base=${1:-origin/main}
 git rev-parse --verify -q "$base" >/dev/null || base=main
 # A long job can fall behind the base: merge it first so conflicts surface now.
+# The fetch can fail offline; then the base may be stale, so ADR numbers are
+# only checked against what it has.
+git fetch --quiet origin main 2>/dev/null || true
 if git rev-parse --verify -q "$base" >/dev/null && ! git merge-base --is-ancestor "$base" HEAD; then
 	git merge --no-edit "$base" >&2 || {
 		git merge --abort
-		echo "Checks: merge=fail ($base conflicts: merge it, resolve, commit)"
+		echo "Checks: merge=fail ($base conflicts: merge it, resolve, commit)" | tee "$result"
 		exit 1
 	}
 fi
+# Two ADRs with one number (a parallel branch took it) fail here, not in the PR.
+dup=$(ls docs 2>/dev/null | sed -n 's/^adr-\([0-9]\{4\}\)-.*/\1/p' | sort | uniq -d | head -1)
+if [ -n "$dup" ]; then
+	echo "Checks: adr=fail (number $dup used twice in docs/: renumber your ADR and its AGENTS.md index line)" | tee "$result"
+	exit 1
+fi
+# A killed run leaves vitest's coverage lock behind (pid reused); drop it when no vitest runs.
+pgrep -f vitest >/dev/null 2>&1 || rm -f /tmp/vitest-coverage-*.lock
 files=$( { git diff --name-only "$base"...HEAD; git diff --name-only HEAD; } 2>/dev/null | sort -u)
 
 touched() { grep -q "^$1/" <<<"$files"; }
@@ -78,6 +92,7 @@ run() { # run <gate> <dir> <cmd...>; records "gate result seconds" in $rd/result
 	[ "$result" = pass ] && [ -n "$key" ] && mkdir -p "$cache" && : >"$key"
 	echo "$gate $result $((SECONDS - t0))" >>"$rd/results"
 	echo "== $gate: $dir: $result in $((SECONDS - t0))s" >&3
+	[ "$result" = pass ]
 }
 
 # Groups touch different modules, so they run in parallel; each group's output is
@@ -91,7 +106,8 @@ group() { # group <fn>: run it in the background
 # golangci-lint refuses concurrent runs, so Go lints take a shared lock.
 golint() { flock "$rd/golangci.lock" "$@"; }
 gate_go() { # gate_go <module>
-	run lint "$1" golint make lint
+	# A failed lint skips the slow tests: fix it and rerun, not wait ~10 min for it.
+	run lint "$1" golint make lint || return 0
 	if [ "$1" = api ]; then
 		# Without Postgres the DB-backed tests cannot run and changed-line coverage
 		# would be overstated: report the test gate as not run, never pass.
@@ -118,13 +134,13 @@ gate_selfupdate() { gate_go selfupdate; }
 # factory-runner imports wardcase and selfupdate (replace directives): lint, build
 # and test it when only a dependency changed.
 gate_runner_dep() {
-	run lint factory-runner golint make lint
+	run lint factory-runner golint make lint || return 0
 	run build factory-runner go build ./...
 	run build factory-runner make check/darwin
 	run test factory-runner make test
 }
 gate_web() {
-	run lint web npm run lint
+	run lint web npm run lint || return 0
 	run test web npm run test:cov:diff
 	run build web npm run build
 }
@@ -184,5 +200,5 @@ for g in lint test build proto docs repo build-mac lint-infra grafana-verify; do
 	sep=", "
 	[ "${res[$g]}" = fail ] && fail=1
 done
-echo "$line"
+echo "$line" | tee "$result"
 exit $fail

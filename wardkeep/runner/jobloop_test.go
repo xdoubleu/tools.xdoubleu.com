@@ -393,7 +393,7 @@ func countOf(steps []string, name string) int {
 	return n
 }
 
-func TestANonZeroExitWithACompleteOutcomeIsPublishedForReview(t *testing.T) {
+func TestANonZeroExitWithACompleteOutcomeIsPublishedAndArmed(t *testing.T) {
 	p := newPublishing(t, writes("Fix the redirect"+passAll, 1))
 
 	_, err := p.runner.Next(context.Background())
@@ -406,7 +406,7 @@ func TestANonZeroExitWithACompleteOutcomeIsPublishedForReview(t *testing.T) {
 	assert.Equal(t, "Fix the redirect"+passAll, got.outcome,
 		"the agent's own outcome is what the pull request carries")
 	require.Len(t, p.gh.opened, 1)
-	assert.True(t, p.gh.opened[0].NoAutoMerge, "a failed attempt must not auto-merge")
+	assert.False(t, p.gh.opened[0].NoAutoMerge, "CI is the gate, as for any attempt")
 }
 
 func TestTheRunParksWhileChecksArePending(t *testing.T) {

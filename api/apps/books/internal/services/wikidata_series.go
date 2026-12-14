@@ -20,7 +20,7 @@ const (
 	// weekly.
 	wikidataRefreshAfter = 7 * 24 * time.Hour
 	// wikidataISBNBatch is how many ISBNs go into one SPARQL query.
-	wikidataISBNBatch = 25
+	wikidataISBNBatch = 10
 )
 
 // WikidataSeriesStore is the storage the Wikidata series refresh and the
@@ -35,6 +35,7 @@ type WikidataSeriesStore interface {
 		series *models.BookSeries,
 	) error
 	ListSeriesSources(ctx context.Context, userID string) ([]models.SeriesSources, error)
+	GetSeriesSources(ctx context.Context, bookID uuid.UUID) (*models.SeriesSources, error)
 }
 
 // WikidataSeriesService records the series Wikidata gives books next to
@@ -146,9 +147,10 @@ func (s *WikidataSeriesService) resolve(
 				return nil, false, nil
 			}
 			return &models.BookSeries{
-				Name:     found.Name,
-				Position: found.Position,
-				Total:    nil,
+				Name:        found.Name,
+				Position:    found.Position,
+				Total:       nil,
+				PositionEnd: nil,
 			}, true, nil
 		}
 	}
@@ -160,10 +162,41 @@ func (s *WikidataSeriesService) resolve(
 		return nil, err == nil, err
 	}
 	return &models.BookSeries{
-		Name:     found.Name,
-		Position: found.Position,
-		Total:    nil,
+		Name:        found.Name,
+		Position:    found.Position,
+		Total:       nil,
+		PositionEnd: nil,
 	}, true, nil
+}
+
+// SourceWikidata names Wikidata among a book's sources. It only supplies a
+// series, so it can be shown but never applied.
+const SourceWikidata = "wikidata"
+
+// BookProposal returns the series Wikidata gave the book as a source
+// candidate, or nil when it has none.
+func (s *WikidataSeriesService) BookProposal(
+	ctx context.Context,
+	bookID uuid.UUID,
+) (*SourceProposal, error) {
+	b, err := s.store.GetSeriesSources(ctx, bookID)
+	if err != nil {
+		return nil, err
+	}
+	if b.WikidataName == nil {
+		return nil, nil //nolint:nilnil // no series is not an error
+	}
+	p := SourceProposal{ //nolint:exhaustruct // series-only candidate
+		Source:         SourceWikidata,
+		Title:          b.Title,
+		Authors:        b.Authors,
+		SeriesName:     *b.WikidataName,
+		SeriesPosition: b.WikidataPosition,
+	}
+	if b.ISBN13 != nil {
+		p.ISBN13 = *b.ISBN13
+	}
+	return &p, nil
 }
 
 // Comparison buckets for SeriesComparison.

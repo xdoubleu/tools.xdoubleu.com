@@ -19,7 +19,7 @@ type noArgs struct{}
 func toolsOnServer() []string {
 	return []string{
 		"factory_list_tasks", "books_get_library", "books_get_shelf",
-		"movies_list_backlog", "get_logs", "get_grafana_alerts",
+		"movies_list_backlog", "get_logs", "get_alerts",
 		"get_slow_transactions",
 	}
 }
@@ -199,7 +199,7 @@ func TestCallersWithoutTheGrantDoNotSeeTheBoardTools(t *testing.T) {
 		assert.ElementsMatch(t,
 			[]string{
 				"books_get_library", "books_get_shelf", "movies_list_backlog",
-				"get_logs", "get_grafana_alerts", "get_slow_transactions",
+				"get_logs", "get_alerts", "get_slow_transactions",
 			},
 			toolNames(t, session), name)
 		_, err := session.CallTool(context.Background(), callParams("books_get_library"))
@@ -275,7 +275,7 @@ func TestObservabilityGrantOpensOnlyItsTools(t *testing.T) {
 
 	assert.ElementsMatch(t,
 		[]string{
-			"factory_list_tasks", "get_logs", "get_grafana_alerts",
+			"factory_list_tasks", "get_logs", "get_alerts",
 			"get_slow_transactions",
 		},
 		toolNames(t, session))

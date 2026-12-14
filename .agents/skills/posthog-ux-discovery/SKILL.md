@@ -38,6 +38,9 @@ create a PR, or edit a repo file.
    - **Layout shift:** p75 of `$web_vitals_CLS_value` per `$pathname` (`layout-shift.sql`),
      plus `$rageclick`s within 5s of a mutation on the same route. No
      `$web_vitals` events → report a gap.
+   - **Slow loading:** `image_slow`, `image_failed` and `screen_slow` per
+     route and image `source` (`slow-loading.sql`). No events at all → report
+     a gap.
    - **Mis-navigation:** a detail page (`$pageview`, SPA navigations
      included) reached from a list page, left within **8s** — the
      user tapped the wrong thing (`mis-navigation.sql`).
@@ -62,6 +65,10 @@ create a PR, or edit a repo file.
    - **Layout shift:** p75 CLS **above 0.1** on a route, **≥10 samples**
      and ≥2 distinct users (post-mutation rage clicks: ≥5 occurrences).
      The rule is the `mobile-audit` `layout-shift` check.
+   - **Slow loading:** a route or image `source` with **≥5 events from ≥2
+     distinct users**, p75 `duration_ms` above **3000** (`image_slow`) or
+     **5000** (`screen_slow`); any `source` with **≥5 `image_failed`**. Cached
+     images are never reported.
    - **Completion gap:** mobile rate **≥20 points** below desktop, **≥5
      mobile opens**.
    - **Session reconstruction:** the same friction in **≥2 sessions**; otherwise cite it

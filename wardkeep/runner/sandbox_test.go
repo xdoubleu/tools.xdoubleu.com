@@ -44,6 +44,7 @@ func TestAJobProxyReplacesTheSandboxsOwnAndTheEnvFileIsInAStableOrder(t *testing
 		"GOPROXY=file:///opt/gomodcache/cache/download,http://10.231.7.1:8118/goproxy/",
 		"GOSUMDB=off",
 		"GOTOOLCHAIN=local",
+		"GOVULNDB=http://10.231.7.1:8118/govuln",
 		"HOME=/tmp/home", "RES_OPTIONS=timeout:1 attempts:1",
 		"npm_config_cache=/tmp/npmcache",
 		"npm_config_prefer_offline=true",

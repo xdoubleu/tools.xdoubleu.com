@@ -74,7 +74,6 @@ func normaliseCode(code string) string {
 // hashSecret is the stored form of a pairing code or device token: both are
 // random, so an unsalted SHA-256 is enough and lets the database look one up.
 func hashSecret(secret string) string {
-	// codeql[go/weak-sensitive-data-hashing] random token, hashed as a lookup key
 	sum := sha256.Sum256([]byte(secret))
 	return hex.EncodeToString(sum[:])
 }
@@ -172,18 +171,6 @@ func (s *RunnerService) Authenticate(
 		return nil, storage.ErrNotFound
 	}
 	return s.repo.ByToken(ctx, hashSecret(token))
-}
-
-// Heartbeat records that the runner is alive and, when reported, its repo
-// allowlist.
-func (s *RunnerService) Heartbeat(
-	ctx context.Context,
-	id uuid.UUID,
-	version string,
-	repos []string,
-	reported bool,
-) error {
-	return s.repo.Touch(ctx, id, version, repos, reported)
 }
 
 // List returns every runner.

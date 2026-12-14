@@ -3,6 +3,8 @@ package runner
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -23,18 +25,40 @@ const statusFail = "fail"
 // `Checks: lint=pass, test=pass, docs=pass`; a gate is pass, fail or "not run",
 // and a "not run" followed by "(CI checks it)" is left to CI.
 func ChecksFailure(outcome string) error {
+	_, err := classifyChecks(outcome)
+	return err
+}
+
+// sandboxFail reports whether a failed gate's note says the sandbox caused it, as in
+// `test=fail (also fails without my change)`.
+func sandboxFail(note string) bool {
+	for _, s := range []string{"also fail", "without my change", "without the change",
+		"pre-existing", "preexisting", "sandbox", "unrelated", "on main"} {
+		if strings.Contains(note, s) {
+			return true
+		}
+	}
+	return false
+}
+
+// classifyChecks returns the gates that keep a pull request from opening as it is.
+// Those left in sandbox are not run, or failed with a note that the sandbox, not
+// the change, caused it. err is nil when none is left.
+func classifyChecks(outcome string) ([]string, error) {
+	var sandbox []string
 	line, ok := FindLine(outcome, "Checks:")
 	if !ok {
-		return fmt.Errorf("%w: the outcome has no `Checks:` line", ErrChecks)
+		return nil, fmt.Errorf("%w: the outcome has no `Checks:` line", ErrChecks)
 	}
 	var bad []string
 	n := 0
+	hard := false
 	for _, part := range splitGates(line) {
 		name, status, found := strings.Cut(part.text, "=")
 		name = strings.TrimSpace(name)
 		status = strings.ToLower(strings.Join(strings.Fields(status), " "))
 		if !found || name == "" {
-			return fmt.Errorf("%w: malformed `Checks:` line %q", ErrChecks, line)
+			return nil, fmt.Errorf("%w: malformed `Checks:` line %q", ErrChecks, line)
 		}
 		n++
 		switch {
@@ -42,16 +66,68 @@ func ChecksFailure(outcome string) error {
 		case status != statusFail && strings.Contains(part.note, ciCovered):
 		case status == statusFail:
 			bad = append(bad, name+" fail")
+			if !sandboxFail(part.note) {
+				hard = true
+				continue
+			}
+			sandbox = append(sandbox, name)
 		default:
 			bad = append(bad, name+" not run")
+			sandbox = append(sandbox, name)
 		}
 	}
 	switch {
 	case n == 0:
-		return fmt.Errorf("%w: the `Checks:` line lists no gate", ErrChecks)
+		return nil, fmt.Errorf("%w: the `Checks:` line lists no gate", ErrChecks)
 	case len(bad) > 0:
-		return fmt.Errorf("%w: not every check passed (%s)",
+		err := fmt.Errorf("%w: not every check passed (%s)",
 			ErrChecks, strings.Join(bad, ", "))
+		if hard {
+			return nil, err
+		}
+		return sandbox, err
+	}
+	return nil, nil
+}
+
+// SandboxChecksOnly reports whether every gate that kept the job from publishing
+// is sandbox-caused: not run, or failed with a note that it fails without the
+// change. A recorded `make factory/finish` failure counts only when the outcome
+// owns up to that same gate. A real failure, or a missing or malformed line,
+// is false, so such a job still goes back to the agent.
+func SandboxChecksOnly(outcome, cloneDir string) bool {
+	sandbox, err := classifyChecks(outcome)
+	if err != nil && len(sandbox) == 0 {
+		return false
+	}
+	recorded, ok := recordedUnexplained(cloneDir, sandbox)
+	if !ok {
+		return false
+	}
+	return err != nil || recorded
+}
+
+// finishResult is where scripts/factory_finish.sh records its last Checks: line, in
+// the clone's git dir.
+const finishResult = "factory-finish-result"
+
+// RecordedChecksFailure is nil when the clone's last recorded `make factory/finish`
+// run passed or none was recorded; otherwise it names the gates that failed, so an
+// outcome that claims pass after a failed run is not published.
+func RecordedChecksFailure(cloneDir string) error {
+	path := filepath.Join(cloneDir, ".git", finishResult)
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil //nolint:nilerr // no recorded run: trust the outcome
+	}
+	line, ok := FindLine(string(b), "Checks:")
+	if !ok {
+		return nil
+	}
+	if err = ChecksFailure("Checks: " + line); err != nil {
+		return fmt.Errorf("%w: the last `make factory/finish` run did not pass, "+
+			"fix it and rerun it (%s)", ErrChecks,
+			strings.TrimPrefix(err.Error(), ErrChecks.Error()+": "))
 	}
 	return nil
 }
@@ -131,4 +207,31 @@ func WaitingOn(text string) []string {
 		}
 	}
 	return out
+}
+
+// recordedUnexplained reports whether the recorded run had a gate beyond the pass or
+// CI-covered ones, and whether the outcome's sandbox gates all explain them.
+func recordedUnexplained(cloneDir string, sandbox []string) (bool, bool) {
+	bad := false
+	b, err := os.ReadFile(filepath.Join(cloneDir, ".git", finishResult))
+	if err != nil {
+		return false, true
+	}
+	line, ok := FindLine(string(b), "Checks:")
+	if !ok {
+		return false, true
+	}
+	for _, part := range splitGates(line) {
+		name, status, _ := strings.Cut(part.text, "=")
+		name = strings.TrimSpace(name)
+		status = strings.ToLower(strings.TrimSpace(status))
+		if status == "pass" || strings.Contains(part.note, ciCovered) {
+			continue
+		}
+		if !slices.Contains(sandbox, name) {
+			return false, false
+		}
+		bad = true
+	}
+	return bad, true
 }

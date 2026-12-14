@@ -2,7 +2,6 @@ import { useId, useState } from 'react'
 import { mutate } from 'swr'
 import { useSetBookTag } from '@/hooks/useBooks'
 import type { UserBook } from '@/lib/gen/books/v1/library_pb'
-import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import { swrKeys } from '@/lib/swrKeys'
 import { TogglePill } from '@/components/ui/toggle-pill'
@@ -12,6 +11,16 @@ interface BookOwnershipTogglesProps {
   onSaved?: () => void
   /** Hide the "Ownership" label — used in the library table where the column header already says it. */
   hideLabel?: boolean
+}
+
+/** Same look as an active `TogglePill`, but not pressable: set by an owned file or a store sync. */
+function DetectedPill({ label }: { label: string }) {
+  return (
+    <span className="inline-flex h-11 min-w-11 cursor-default items-center justify-center gap-1.5 rounded-xl border border-dashed border-accent bg-accent/10 px-3 text-sm font-medium text-accent sm:h-9 sm:min-w-9">
+      <span aria-hidden>✓</span>
+      {label}
+    </span>
+  )
 }
 
 export default function BookOwnershipToggles({
@@ -55,10 +64,15 @@ export default function BookOwnershipToggles({
       )}
       <div className="flex items-center gap-1.5 flex-wrap">
         <TogglePill label="Physical" active={ownPhysical} onClick={togglePhysical} />
-        {ownKoboStore && <Badge variant="secondary">Kobo store</Badge>}
-        {hasPdf && <Badge variant="default">PDF</Badge>}
-        {hasEpub && <Badge variant="default">EPUB</Badge>}
+        {ownKoboStore && <DetectedPill label="Kobo store" />}
+        {hasPdf && <DetectedPill label="PDF" />}
+        {hasEpub && <DetectedPill label="EPUB" />}
       </div>
+      {!hideLabel && (
+        <p className="text-xs text-muted">
+          Physical is yours to toggle; the rest are detected automatically.
+        </p>
+      )}
     </div>
   )
 }
