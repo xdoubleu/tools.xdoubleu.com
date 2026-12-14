@@ -318,3 +318,18 @@ func TestAProxyThatServesTheLoopbackIsReachedThere(t *testing.T) {
 	assert.Equal(t, "http://host.docker.internal:5151",
 		fake.Created[0].GetSpec().GetEnvironment()["WARDCASE_PROXY"])
 }
+
+func TestASandboxNameFitsTheGatewaysLimit(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	fake.ExitCode = 0
+	box := &vm.OpenShellSandbox{NixStoreMax: 0,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+	}
+	spec := jobSpec(t, "f41a91ca-519f-4364-9938-af0f25b7ff45")
+
+	s, err := box.Open(context.Background(), spec)
+
+	require.NoError(t, err)
+	defer s.Close()
+	assert.LessOrEqual(t, len(fake.Created[0].GetName()), 19)
+}

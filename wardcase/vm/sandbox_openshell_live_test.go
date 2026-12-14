@@ -120,6 +120,10 @@ func TestLiveOpenShellSyncsAJobBack(t *testing.T) {
 		box.Egress = append(box.Egress, vm.EgressRule{Host: h, Port: 443, Inspect: true,
 			Binaries: []string{"/**"}})
 	}
+	for _, h := range []string{"cache.nixos.org", "codeload.github.com"} {
+		box.Egress = append(box.Egress, vm.EgressRule{Host: h, Port: 443,
+			Binaries: []string{"/**"}})
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 
@@ -131,15 +135,15 @@ func TestLiveOpenShellSyncsAJobBack(t *testing.T) {
 		require.NoError(t, err, string(out))
 		return strings.TrimSpace(string(out))
 	}
-	remote := "https://github.com/xdoubleu/tools.xdoubleu.com.git"
+	remote := "https://github.com/octocat/Hello-World.git"
 	run(spec.CloneDir, "init", "-q", "-b", "main")
 	run(spec.CloneDir, "remote", "add", "origin", remote)
-	run(spec.CloneDir, "fetch", "-q", "--depth=1", "origin", "main")
+	run(spec.CloneDir, "fetch", "-q", "--depth=1", "origin", "master")
 	run(spec.CloneDir, "checkout", "-q", "-B", "livesync", "FETCH_HEAD")
 	spec.Env = map[string]string{
-		vm.EnvRepoURL: remote, vm.EnvBranch: "livesync", vm.EnvBase: "main",
+		vm.EnvRepoURL: remote, vm.EnvBranch: "livesync", vm.EnvBase: "master",
 	}
-	spec.Env = map[string]string{"WARDCASE_RUN": "sy"}
+	spec.Env["WARDCASE_RUN"] = "sy"
 
 	s, err := box.Open(ctx, spec)
 	require.NoError(t, err)

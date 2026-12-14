@@ -20,7 +20,11 @@ import (
 
 // osNamePrefix names the sandboxes this backend creates, so a sweep can tell
 // them from anyone else's on the gateway.
-const osNamePrefix = "wardcase-os-"
+const osNamePrefix = "wco-"
+
+// osIDLen keeps a name within the gateway's 19 characters: the prefix, this many
+// of the run id, a dash and the sequence number.
+const osIDLen = 8
 
 // EgressRule lets the sandbox reach one host: the gateway's policy engine, not a
 // wardcase proxy route, enforces it (docs/adr-0081).
@@ -64,6 +68,7 @@ type openShellSession struct {
 	name      string
 	spec      SandboxSpec
 	ran       bool
+	proxyURL  string
 	stopProxy func()
 	// staged is the head the sandbox's clone and the host clone last agreed on.
 	staged string
@@ -94,7 +99,8 @@ func (s *OpenShellSandbox) Open(
 	if len(spec.Mounts) > 0 {
 		return nil, errors.New("the OpenShell sandbox has no host mounts")
 	}
-	name := fmt.Sprintf("%s%s-%d", osNamePrefix, shortID(spec.Env["WARDCASE_RUN"]),
+	id := shortID(spec.Env["WARDCASE_RUN"])
+	name := fmt.Sprintf("%s%s-%d", osNamePrefix, id[:min(len(id), osIDLen)],
 		s.seq.Add(1))
 	// The job's credentials live in the host's egress proxy, which only the
 	// sandbox's own loopback-bound route reaches: the gateway allows that one
@@ -116,6 +122,7 @@ func (s *OpenShellSandbox) Open(
 	}
 	session := &openShellSession{
 		s: s, name: name, spec: spec, ran: false, staged: "", stopProxy: stopProxy,
+		proxyURL: proxyURL,
 	}
 	if err = session.stage(ctx); err != nil {
 		session.Close()
@@ -208,7 +215,7 @@ func (v *openShellSession) Exec(
 	}
 	// /nix is the sandbox's own: nothing of the store is mounted from the host,
 	// so the host keeps no descriptor per path a build looks up.
-	script += nixSetup(nixMount, nixSeed, "", v.s.NixStoreMax)
+	script += nixSetup(nixMount, nixSeed, v.proxyURL, v.s.NixStoreMax)
 	argv := append([]string{"sh", "-c", script + `exec "$@"`, "sh"}, command...)
 	code, err := v.s.Client.Exec(ctx, v.name, openshell.ExecRequest{
 		Command: argv, Workdir: SandboxCloneDir, Env: nil, Stdin: stdin, Timeout: 0,

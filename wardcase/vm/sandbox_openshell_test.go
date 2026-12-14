@@ -101,7 +101,7 @@ func TestOpenShellSessionsStageAndSyncBack(t *testing.T) {
 	s, err := box.Open(ctx, jobSpec(t, "run2"))
 	require.NoError(t, err)
 	require.Len(t, fake.Created, 1)
-	assert.Contains(t, fake.Created[0].GetName(), "wardcase-os-run2-")
+	assert.Contains(t, fake.Created[0].GetName(), "wco-run2-")
 	assert.Equal(t, "b", fake.Created[0].GetSpec().GetEnvironment()["WARDCASE_BRANCH"])
 
 	// The fake sandbox answers with no archive, so taking its work over fails.
