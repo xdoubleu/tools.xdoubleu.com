@@ -390,7 +390,7 @@ func failed(outcome string) result {
 		succeeded: false, outcome: outcome, session: "", prURL: "",
 		limited: false, resetsAt: time.Time{}, blocked: "", WaitingOn: nil,
 		finishedHarness: "", finishedModel: "",
-		failure: "", retry: false, head: "", review: false, cause: "",
+		failure: "", retry: false, head: "", cause: "",
 		times: nil, total: 0,
 	}
 }
@@ -432,9 +432,6 @@ type result struct {
 	failure string
 	retry   bool
 	head    string
-	// review keeps the pull request from being armed for auto-merge: the attempt
-	// that produced it exited non-zero.
-	review bool
 	// cause says which stage failed a retryable attempt: gate, push or ci.
 	cause string
 	// times and total are the job's phase times, set when its loop ends.
@@ -1263,7 +1260,7 @@ func (r *JobRunner) publishable(
 		res.failure, res.retry, res.cause = why, true, causeGate
 		return res
 	}
-	prURL, why, final := r.publish(ctx, job, reviewed, text, res.review, false)
+	prURL, why, final := r.publish(ctx, job, reviewed, text)
 	if why != "" {
 		// The agent's work is fine, so the job still succeeded; the task just goes
 		// to Needs you with the branch on the Mac, and the reason ahead of the text.
@@ -1276,7 +1273,7 @@ func (r *JobRunner) publishable(
 }
 
 // publishDraft pushes a job whose unrun or sandbox-failing gates left CI to decide,
-// as a draft pull request that nothing merges unreviewed.
+// as a pull request, so CI is the gate; it merges like any other once green.
 func (r *JobRunner) publishDraft(
 	ctx context.Context,
 	job *ClaimedJob,
@@ -1288,7 +1285,7 @@ func (r *JobRunner) publishDraft(
 	note := "Some gates could not run in the sandbox (" +
 		strings.TrimPrefix(checks.Error(), ErrChecks.Error()+": ") +
 		"); CI is the gate on this draft."
-	prURL, why, final := r.publish(ctx, job, reviewed, text+"\n\n"+note, res.review, true)
+	prURL, why, final := r.publish(ctx, job, reviewed, text+"\n\n"+note)
 	if why != "" {
 		res.outcome = "Not published: " + why + "\n\n" + text
 		res.failure, res.retry, res.cause = why, !final, causePush
@@ -1301,14 +1298,13 @@ func (r *JobRunner) publishDraft(
 
 // publish pushes the reviewed branch and opens its pull request. It returns the
 // pull request's address, or why that didn't happen: no secret is ever in it.
-// final says another attempt cannot change that. review opens the pull request
-// without auto-merge, whatever the repo wants. draft opens it as a draft.
+// final says another attempt cannot change that. The pull request is armed for
+// auto-merge unless the repo requires a review.
 func (r *JobRunner) publish(
 	ctx context.Context,
 	job *ClaimedJob,
 	reviewed *Reviewed,
 	text string,
-	review, draft bool,
 ) (string, string, bool) {
 	ctx, cancel := context.WithTimeout(ctx, publishTimeout)
 	defer cancel()
@@ -1334,8 +1330,8 @@ func (r *JobRunner) publish(
 	prURL, err := r.openPullRequest(ctx, token, PullRequest{
 		Owner: job.RepoOwner, Repo: job.RepoName, Head: job.Branch,
 		Base: job.DefaultBranch, Title: title, Body: body,
-		NoAutoMerge: job.RequireReview || review || draft, Draft: draft,
-		Reviewer: reviewerFor(job, draft),
+		NoAutoMerge: job.RequireReview, Draft: false,
+		Reviewer: reviewerFor(job),
 	})
 	if err != nil {
 		r.Log.Warn("pull request failed", "job", job.ID, "error", scrub(err.Error(), token))
@@ -1564,10 +1560,9 @@ func (r *JobRunner) boardURL() string {
 	return cmp.Or(r.BoardURL, r.ServerURL)
 }
 
-// reviewerFor is the repo owner when its policy requires a review, else nobody:
-// a draft is not ready to review yet.
-func reviewerFor(job *ClaimedJob, draft bool) string {
-	if !job.RequireReview || draft {
+// reviewerFor is the repo owner when its policy requires a review, else nobody.
+func reviewerFor(job *ClaimedJob) string {
+	if !job.RequireReview {
 		return ""
 	}
 	return job.RepoOwner

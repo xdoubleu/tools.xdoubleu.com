@@ -726,7 +726,7 @@ const timeoutRetried = "\n\nThe job timed out. The task is queued again and " +
 
 // timeoutContinuation is a retry job's prompt: its session has the rest.
 const timeoutContinuation = "The previous run timed out. Its commits are on the " +
-	"branch, and a draft pull request may be open. Carry on where you stopped, " +
+	"branch, and no pull request is open yet. Carry on where you stopped, " +
 	"keep each gate run short, and write the outcome when you are done."
 
 // requeueTimedOut returns the comment and column of a task whose job timed out:

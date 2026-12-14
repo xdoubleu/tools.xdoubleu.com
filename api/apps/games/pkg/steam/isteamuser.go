@@ -81,7 +81,7 @@ func (client client) GetPlayerAchievements(
 		&achievementsResponse,
 	)
 	if err != nil {
-		return nil, err
+		return nil, noDataOr(err)
 	}
 
 	return &achievementsResponse, nil
@@ -124,7 +124,7 @@ func (client client) GetSchemaForGame(
 		&getSchemaForGameResponse,
 	)
 	if err != nil {
-		return nil, err
+		return nil, noDataOr(err)
 	}
 
 	achievements := getSchemaForGameResponse.Game.AvailableGameStats.Achievements
@@ -176,7 +176,7 @@ func (client client) GetGlobalAchievementPercentagesForApp(
 		&resp,
 	)
 	if err != nil {
-		return nil, err
+		return nil, noDataOr(err)
 	}
 
 	return &resp, nil
@@ -204,7 +204,7 @@ func (client client) GetArchivedAchievements(
 		&resp,
 	)
 	if err != nil {
-		return nil, err
+		return nil, noDataOr(err)
 	}
 
 	archived := map[string]bool{}

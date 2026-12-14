@@ -27,6 +27,11 @@ notices a PR that stops moving.
   replaces the repo's rows, so a merged, closed or disarmed PR is forgotten; a
   repo that could not be listed, or had a PR that could not be read, is left as
   it was.
+- **Every job PR is armed, and none is partial.** A job's pull request gets
+  auto-merge whenever the repo does not require review, whatever the attempt's exit
+  code or skipped gates, so the poll sees it. A timed-out job pushes its branch
+  without a pull request and the task's next job continues from it; a draft never
+  exists to sit unpolled.
 - **A fix job per lingering PR**, once per head. On a task's own branch
   (`agent/t…`) a job merges the base or repairs the red check, and the host pushes a
   fast-forward. Any other PR whose author is Dependabot, Renovate, the repo's owner

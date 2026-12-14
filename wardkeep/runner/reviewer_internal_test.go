@@ -11,7 +11,6 @@ func TestReviewerForIsTheOwnerOnlyWhenReviewIsRequired(t *testing.T) {
 	review.RepoOwner, review.RequireReview = "owner", true
 	auto.RepoOwner = "owner"
 
-	assert.Equal(t, "owner", reviewerFor(&review, false))
-	assert.Empty(t, reviewerFor(&review, true), "a draft is not ready to review")
-	assert.Empty(t, reviewerFor(&auto, false))
+	assert.Equal(t, "owner", reviewerFor(&review))
+	assert.Empty(t, reviewerFor(&auto))
 }

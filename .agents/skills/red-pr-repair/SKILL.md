@@ -118,7 +118,8 @@ The routine's VM has no `gh`: it reads GitHub through the `gh` credential route
 with `curl -fsS --noproxy '*' "$WARDCASE_PROXY/cred-gh/<REST path>"` (GET only)
 and pushes nothing ([adr-0052](../../../docs/adr-0052-factory-scheduled-routines.md));
 it files board tasks instead. Use the REST `pulls`, `actions/runs` and
-`actions/jobs/<id>/logs` endpoints of the origin repo (scope and trust rules of entry point 1; a red `main` is in scope
+`actions/jobs/<id>/logs` endpoints of the origin repo (the proxy follows the
+logs redirect to the blob store itself, so `curl` returns the log text; scope and trust rules of entry point 1; a red `main` is in scope
 and goes first), work the candidates one at a time in this session, and for
 each file one refined board task through `refine-task` (or comment on the
 existing one), created with `status: ready` and the `routine-found` label

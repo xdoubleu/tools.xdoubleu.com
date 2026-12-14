@@ -115,7 +115,7 @@ func TestCreateFeed_ArxivQuery_BuildsPaperItems(t *testing.T) {
 		arxivAtomEntry(
 			"2610.01234v2",
 			"Agents  that\n  plan",
-			"  We study <agents> that\n  plan & act.  ",
+			"  We study &lt;agents&gt; that\n  plan &amp; act.  ",
 		),
 	)))
 

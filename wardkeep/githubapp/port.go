@@ -27,7 +27,6 @@ type API interface {
 	PullRequestFiles(ctx context.Context, owner, repo string, number int) ([]string, error)
 	MergePullRequest(ctx context.Context, owner, repo string, number int, sha string) error
 	ClosePullRequest(ctx context.Context, owner, repo string, number int) error
-	ArmAutoMerge(ctx context.Context, owner, repo string, number int) error
 	PullRequestComments(
 		ctx context.Context,
 		owner, repo string,
@@ -124,19 +123,6 @@ func (p Port) ClosePullRequest(
 	number int,
 ) error {
 	return mapGitHubErr(p.gh.ClosePullRequest(ctx, owner, repo, number))
-}
-
-func (p Port) ArmAutoMerge(
-	ctx context.Context,
-	owner, repo string,
-	number int,
-) error {
-	err := p.gh.ArmAutoMerge(ctx, owner, repo, number)
-	var refused *MergeRefusedError
-	if errors.As(err, &refused) {
-		return &services.MergeRefusedError{Message: refused.Message}
-	}
-	return mapGitHubErr(err)
 }
 
 func (p Port) PullRequestComments(

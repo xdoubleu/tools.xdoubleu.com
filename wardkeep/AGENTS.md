@@ -17,6 +17,6 @@ storetest/ the store contract suite; the api's Postgres repositories run it
 
 - **Removing a repo** archives it (`RepoService.Archive`, board page only): `RepoStore.List` drops it, `Get` still finds it, its tasks go read-only (`TaskService` writes, `JobService.Run` and enabling a routine answer a conflict), routines are disabled, queued jobs cancelled, and `NextReady` and `Claim` skip it.
 - The api's Postgres repositories implement `services/ports.go`; `api/internal/platform/factory` adds auth, GitHub, Slack, transport and wiring.
-- `make test | test/cov/diff | lint | build`; the api's gates re-run when this module changes.
+- `make test | test/cov/diff | lint | build`; the api's gates re-run when this module changes.  `factory/finish` also runs `go mod tidy -diff` in every module that replace-imports it: tidy them after a `go.mod` change.
 
 - **Monitoring (hosted):** `/factory/monitoring` (`MonitoringService.GetMonitoring`, admin only) reads `services.Monitor`'s sources: `FactoryHealth` (failed task jobs of the last week via `JobStore.FailedSince`, routines whose last run failed), the api's `sentrySource` (unresolved issues of each repo's `SentryProject`, through `sentryapi.Client`) and `githubapp.Source` (`Findings` per repo, cached a minute). A source that errors shows its error and counts nothing. The GitHub App needs read on actions, checks, pull requests, code scanning (`security_events`), Dependabot alerts and secret scanning alerts; the first three keep working without the last three.
