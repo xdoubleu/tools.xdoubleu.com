@@ -579,7 +579,8 @@ func (r *TasksRepository) NoteAutoPickupOff(ctx context.Context) error {
 // on, with its approved text. It finds none while the board is paused, a job is
 // queued, or the running jobs fill the max_jobs slots of the online runners, so it
 // is the only query a quiet claim needs. A repo with a lingering pull request that
-// has no failed fix at its head is passed over; one given up on is ignored until
+// has no failed fix at its head is passed over, except for factory-sandbox and
+// routine-found tasks, which repair what lingers; one given up on is ignored until
 // its head changes. A task from before
 // the Ready snapshots existed has no approved text and is skipped, as is one that
 // pickupSkipReason rules out; that reason is stored in pickup_blocked and cleared
@@ -601,10 +602,13 @@ func (r *TasksRepository) NextReady(
 				), false
 			)
 			AND NOT EXISTS (SELECT 1 FROM factory.jobs j WHERE j.status = 'queued')
-			AND NOT EXISTS (
-				SELECT 1 FROM factory.lingering_pull_requests l
-				WHERE l.repo_id = t.repo_id AND l.lingering
-					AND l.failed_head_sha <> l.head_sha
+			AND (
+				t.labels && ARRAY['factory-sandbox', 'routine-found']
+				OR NOT EXISTS (
+					SELECT 1 FROM factory.lingering_pull_requests l
+					WHERE l.repo_id = t.repo_id AND l.lingering
+						AND l.failed_head_sha <> l.head_sha
+				)
 			)
 			AND (SELECT count(*) FROM factory.jobs j WHERE j.status = 'running') < (
 				SELECT COALESCE(sum(max_jobs), 0) FROM factory.runners
