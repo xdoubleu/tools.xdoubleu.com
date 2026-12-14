@@ -173,6 +173,10 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 	`done with factory_move_task, and end the outcome with one line ` +
 	`"Already-fixed: <evidence>" instead of a Checks: line; no gate runs ` +
 	`and no pull request opens. ` +
+	`If the cause is host config only the owner can change (an unset secret, ` +
+	`an old runner) and the repo code is correct, there is nothing to commit: ` +
+	`end the outcome with one line "Needs-owner: <steps>"; the task moves to ` +
+	`Needs you and no pull request opens. ` +
 	`A task labelled spike (or one whose deliverable is a board comment) ` +
 	`still needs a commit, or the runner refuses the branch: record the ` +
 	`result in a docs ADR (see AGENTS.md) and commit it, and post the ` +

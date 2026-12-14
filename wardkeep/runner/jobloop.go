@@ -336,6 +336,14 @@ func (l *jobLoop) ended() string {
 	return ""
 }
 
+// endsWithoutCommit reports whether the outcome ends the job with nothing to
+// publish: Already-fixed:, or Needs-owner: for host config.
+func endsWithoutCommit(text string) bool {
+	_, fixed := FindLine(text, "Already-fixed:")
+	_, owner := FindLine(text, "Needs-owner:")
+	return fixed || owner
+}
+
 // attempt runs the agent once, then checks and publishes what it left, and, once
 // the pull request is open, parks.
 func (l *jobLoop) attempt(command []string, prompt string) step {
@@ -356,8 +364,9 @@ func (l *jobLoop) attempt(command []string, prompt string) step {
 	res.WaitingOn = WaitingOn(text)
 	// A reported problem that no longer reproduces leaves nothing to commit,
 	// check or publish; the server moves the task to Done from the outcome line.
-	if _, ok := FindLine(text, "Already-fixed:"); ok && res.blocked == "" &&
-		len(res.WaitingOn) == 0 {
+	// A "Needs-owner:" outcome is the same: host config only the owner can fix,
+	// so the task goes to Needs you with the steps and no commit.
+	if endsWithoutCommit(text) && res.blocked == "" && len(res.WaitingOn) == 0 {
 		res.succeeded = true
 		res.outcome = text
 		return over(res)
