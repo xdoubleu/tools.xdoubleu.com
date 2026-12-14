@@ -28,9 +28,7 @@ function sourceLabel(source: string): string {
 
 // Providers the scan checks; excludes the '' "Keep library" entry and Wikidata,
 // which only supplies series.
-const TOTAL_SOURCES = Object.keys(SOURCE_LABELS).filter(
-  (s) => s !== '' && s !== 'wikidata'
-).length
+const TOTAL_SOURCES = Object.keys(SOURCE_LABELS).filter((s) => s !== '' && s !== 'wikidata').length
 
 function comboLabel(sources: string[]): string {
   if (sources.length >= TOTAL_SOURCES) return 'All sources'
