@@ -178,7 +178,8 @@ type WaitKind string
 const (
 	WaitTasks  WaitKind = "tasks"
 	WaitDeploy WaitKind = "deploy"
-	// WaitOwner is a person's call; only a human sets or lifts it.
+	// WaitOwner is the owner's call; an agent sets it, the owner's answer or
+	// comment lifts it.
 	WaitOwner WaitKind = "owner"
 	// WaitPullRequest is an open pull request a job opened: the task is parked
 	// until the pull request merges, then the poll moves it on.

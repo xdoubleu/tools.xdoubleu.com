@@ -544,6 +544,45 @@ func TestTheGitHubClientArmsSquashAutoMergeOnTheNewPullRequest(t *testing.T) {
 	assert.Contains(t, *mutation, `"id":"PR_9"`)
 }
 
+func TestAJobThatPassedTakesTheDraftOfAnEarlierTimedOutJobOutOfDraft(t *testing.T) {
+	var mutations []string
+	srv := httptest.NewServer(
+		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch {
+			case r.URL.Path == "/graphql":
+				raw, _ := io.ReadAll(r.Body)
+				mutations = append(mutations, string(raw))
+				_, _ = io.WriteString(w, `{"data":{}}`)
+			case r.Method == http.MethodPost:
+				w.WriteHeader(http.StatusUnprocessableEntity)
+				_, _ = io.WriteString(w, `{"errors":[{"message":"A pull request already exists"}]}`)
+			default:
+				_, _ = io.WriteString(w,
+					`[{"html_url":"https://github.com/o/r/pull/3","node_id":"PR_3","draft":true}]`)
+			}
+		}),
+	)
+	t.Cleanup(srv.Close)
+	c := &runner.GitHubClient{BaseURL: srv.URL, HTTP: srv.Client()}
+	open := func(draft bool) {
+		_, err := c.OpenPullRequest(t.Context(), "t", runner.PullRequest{
+			Owner: "o", Repo: "r", Head: "agent/x", Base: "main", Title: "", Body: "",
+			NoAutoMerge: false, Draft: draft, Reviewer: "",
+		})
+		require.NoError(t, err)
+	}
+
+	open(true)
+	require.Len(t, mutations, 1, "a job that is itself a draft leaves the draft")
+	assert.Contains(t, mutations[0], "enablePullRequestAutoMerge")
+
+	mutations = nil
+	open(false)
+	require.Len(t, mutations, 2)
+	assert.Contains(t, mutations[0], "markPullRequestReadyForReview")
+	assert.Contains(t, mutations[1], "enablePullRequestAutoMerge")
+}
+
 func TestTheGitHubClientLeavesAutoMergeOffWhenAReviewIsRequired(t *testing.T) {
 	for _, exists := range []bool{false, true} {
 		c, mutation := graphQLServer(t, exists, `{"data":{}}`)

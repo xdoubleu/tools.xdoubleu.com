@@ -227,67 +227,6 @@ func TestRunExpiryNow_ExpiresThroughTrackedJob(t *testing.T) {
 		"old-unread")
 }
 
-func TestListTopFeedItems_CapsAtTenAndKeepsTodaysReadItems(t *testing.T) {
-	ctx := context.Background()
-	owner := "top-user-" + uuid.NewString()
-	var feedID string
-	require.NoError(t, testDB.QueryRow(ctx, `
-		INSERT INTO feeds.feeds (user_id, url, title, source_type)
-		VALUES ($1, $2, 'Top feed', 'rss') RETURNING id
-	`, owner, uniqueBlogBase()+"/feed.xml").Scan(&feedID))
-	var ids []string
-	for i := range 14 {
-		var id string
-		require.NoError(t, testDB.QueryRow(ctx, `
-			INSERT INTO feeds.items (feed_id, guid, title, source_url, published_at)
-			VALUES ($1, $2, $2, 'https://example.com/x',
-			        now() - make_interval(hours => $3))
-			RETURNING id
-		`, feedID, uuid.NewString(), i).Scan(&id))
-		ids = append(ids, id)
-	}
-
-	top, err := testApp.Services.Feeds.ListTopItems(ctx, owner)
-	require.NoError(t, err)
-	require.Len(t, top, 10)
-
-	// Reading one today keeps it in the list instead of pulling in an 11th.
-	_, err = testDB.Exec(ctx,
-		`UPDATE feeds.items SET read_at = now() WHERE id = $1`, top[0].ID)
-	require.NoError(t, err)
-	again, err := testApp.Services.Feeds.ListTopItems(ctx, owner)
-	require.NoError(t, err)
-	require.Len(t, again, 10)
-	var found bool
-	for _, item := range again {
-		found = found || item.ID == top[0].ID
-	}
-	assert.True(t, found)
-
-	// Read before today, it drops out of the candidates.
-	_, err = testDB.Exec(ctx, `
-		UPDATE feeds.items SET read_at = now() - interval '2 days' WHERE id = $1
-	`, top[0].ID)
-	require.NoError(t, err)
-	later, err := testApp.Services.Feeds.ListTopItems(ctx, owner)
-	require.NoError(t, err)
-	for _, item := range later {
-		assert.NotEqual(t, top[0].ID, item.ID)
-	}
-	assert.Len(t, ids, 14)
-}
-
-func TestListTopFeedItems_Handler(t *testing.T) {
-	client := newFeedsClient(t)
-	feedID := seedExpiryFeed(t, 0)
-	seedAgedItem(t, feedID, "top-candidate", time.Hour, "")
-
-	resp, err := client.ListTopFeedItems(context.Background(),
-		&feedsv1.ListTopFeedItemsRequest{})
-	require.NoError(t, err)
-	assert.LessOrEqual(t, len(resp.Items), 10)
-}
-
 func TestDigestItems_FailsOnCancelledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()

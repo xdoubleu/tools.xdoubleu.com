@@ -199,6 +199,11 @@ func TestEnvironmentFailureSignatures(t *testing.T) {
 	} {
 		assert.Equal(t, want, runner.EnvironmentFailure(text, false), text)
 	}
+	assert.Equal(t, "the Mac ran out of open files", runner.EnvironmentFailure(
+		"error: creating file '/nix/store/tmp-1/x': Too many open files in system",
+		true))
+	assert.Empty(t, runner.EnvironmentFailure("EMFILE: too many open files", false),
+		"a task's own descriptor limit is not the Mac's")
 	assert.Empty(t, runner.EnvironmentFailure("Error: disk I/O error", true),
 		"a test's I/O error is not the setup's")
 	assert.Equal(t, "the Nix store is unreadable",

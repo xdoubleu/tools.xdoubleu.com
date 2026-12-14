@@ -230,6 +230,7 @@ func (c *GitHubClient) existing(
 		HTMLURL string `json:"html_url"`
 		NodeID  string `json:"node_id"`
 		Number  int    `json:"number"`
+		Draft   bool   `json:"draft"`
 	}
 	path := base + "?" + query.Encode()
 	if err := c.do(ctx, http.MethodGet, path, token, nil, &found); err != nil {
@@ -238,11 +239,37 @@ func (c *GitHubClient) existing(
 	if len(found) == 0 || found[0].HTMLURL == "" {
 		return "", errors.New("find the open pull request: none found")
 	}
+	if found[0].Draft && !pr.Draft {
+		c.markReady(ctx, token, found[0].NodeID)
+	}
 	if !pr.NoAutoMerge {
 		c.armAutoMerge(ctx, token, found[0].NodeID)
 	}
 	c.requestReview(ctx, token, base, found[0].Number, pr.Reviewer)
 	return found[0].HTMLURL, nil
+}
+
+// markReady takes a draft pull request out of draft: an earlier job of the task
+// that timed out left its work as one, and nothing merges a draft. The pull
+// request is open already, so a refusal is logged, not a reason to fail the job.
+func (c *GitHubClient) markReady(ctx context.Context, token, nodeID string) {
+	if nodeID == "" {
+		return
+	}
+	var answer struct {
+		Errors []json.RawMessage `json:"errors"`
+	}
+	err := c.do(ctx, http.MethodPost, "/graphql", token, map[string]any{
+		"query": "mutation($id: ID!) { markPullRequestReadyForReview(input: " +
+			"{pullRequestId: $id}) { clientMutationId } }",
+		"variables": map[string]any{"id": nodeID},
+	}, &answer)
+	if err == nil && len(answer.Errors) > 0 {
+		err = errors.New("refused")
+	}
+	if err != nil {
+		slog.WarnContext(ctx, "could not mark the pull request ready", "error", err)
+	}
 }
 
 var (

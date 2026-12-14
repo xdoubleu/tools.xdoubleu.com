@@ -187,3 +187,40 @@ func TestAWaitingAskStopsWithItsContext(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, ok)
 }
+
+type ownerWaitTasks struct {
+	chatTasks
+	cleared *int
+}
+
+func (o ownerWaitTasks) Get(context.Context, uuid.UUID) (*models.Task, error) {
+	task := o.task
+	task.Wait = &models.TaskWait{
+		Kind: models.WaitOwner, Text: "need a call", TaskNumbers: nil, ReviewAt: nil,
+		SetBy: "", SetAt: time.Time{}, PRURL: "", Branch: "", HeadSHA: "",
+		ResumeCount: 0, ParkedAt: nil,
+	}
+	return &task, nil
+}
+
+func (o ownerWaitTasks) ClearWait(context.Context, uuid.UUID) error {
+	*o.cleared++
+	return nil
+}
+
+func TestAnsweringAQuestionEndsTheOwnerWaitOnItsTask(t *testing.T) {
+	e := newChatEnv(t)
+	ctx := context.Background()
+	var cleared int
+	task := taskOf(e.repo.ID, 7, "Fix it")
+	e.svc.tasks = ownerWaitTasks{chatTasks: withTask(task), cleared: &cleared}
+	in := startIn(e.repo.ID, e.runner.ID, models.HarnessClaudeCode)
+	in.TaskID = task.ID
+	s, err := e.svc.Start(ctx, e.admin, in)
+	require.NoError(t, err)
+
+	ask, err := e.svc.Ask(ctx, s.ID, abChoice())
+	require.NoError(t, err)
+	require.NoError(t, e.svc.AnswerAsk(ctx, e.admin, s.ID, ask, "A"))
+	assert.Equal(t, 1, cleared)
+}

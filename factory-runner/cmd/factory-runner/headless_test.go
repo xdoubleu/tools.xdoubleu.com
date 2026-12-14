@@ -11,7 +11,7 @@ import (
 	"tools.xdoubleu.com/factory-runner/internal/runner"
 )
 
-// A process with no menu bar and no control sets mode, repos and pairing through
+// A process with no menu bar and no control sets mode and pairing through
 // the CLI, and the menu bar's actions see the same config.
 func TestTheCLIDrivesTheRunnerHeadlessAndTheMenuSeesIt(t *testing.T) {
 	e := newEnv(t)
@@ -19,17 +19,13 @@ func TestTheCLIDrivesTheRunnerHeadlessAndTheMenuSeesIt(t *testing.T) {
 
 	require.Equal(t, 0, e.do("pair", "code123"))
 	require.Equal(t, 0, e.do("config", "mode", "claude"))
-	require.Equal(t, 0, e.do("config", "repos", "add", "xdoubleu/tools"))
 
 	assert.Equal(t, runner.ModeClaude, e.app.configMode())
-	assert.Equal(t, []string{"xdoubleu/tools"}, e.app.repos())
 
-	require.NoError(t, e.app.removeRepo("xdoubleu/tools"))
 	require.NoError(t, e.app.chooseMode(runner.ModeOff))
 	e.out.Reset()
 	require.Equal(t, 0, e.do("config", "show"))
 	assert.Contains(t, e.out.String(), "mode: off")
-	assert.Empty(t, e.app.repos())
 }
 
 func TestInstallPutsTheCommandOnPath(t *testing.T) {

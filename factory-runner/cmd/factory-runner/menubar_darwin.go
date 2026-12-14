@@ -115,20 +115,11 @@ func goMenuAction(action C.int) {
 		chooseMode(runner.ModeClaude)
 	case C.FRActionModeOpenCode:
 		chooseMode(runner.ModeOpenCode)
-	case C.FRActionAddRepo:
-		addRepo()
 	case C.FRActionPair:
 		pair()
 	default:
 		if i := int(action) - C.FRActionSignInMCP; i >= 0 && i < C.FR_MAX_MCP_SIGNINS {
 			signInMCP(i)
-			return
-		}
-		if i := int(action) - C.FRActionRemoveRepo; i >= 0 && i < len(ui.Repos()) {
-			if err := ui.RemoveRepo(ui.Repos()[i]); err != nil {
-				report("remove repo", err)
-			}
-			refreshMenu()
 			return
 		}
 		if n := int(action) - C.FRActionMaxJobs; n >= 1 && n <= C.FR_MAX_JOBS_CHOICES {
@@ -165,17 +156,6 @@ func prompt(title, message, initial string) (string, bool) {
 	}
 	defer C.free(unsafe.Pointer(out))
 	return C.GoString(out), true
-}
-
-func addRepo() {
-	repo, ok := prompt("Add repo", "Allow jobs on this repo (owner/name).", "")
-	if !ok {
-		return
-	}
-	if err := ui.AddRepo(strings.TrimSpace(repo)); err != nil {
-		report("add repo", err)
-	}
-	refreshMenu()
 }
 
 // pair asks for the code and server, then pairs off the main thread so the menu
@@ -278,22 +258,6 @@ func refreshMenu() {
 		C.bool(mode == runner.ModeClaude), C.bool(mode == runner.ModeOpenCode),
 		C.bool(s.Unpaired),
 	)
-
-	repos := ui.Repos()
-	cRepos := make([]*C.char, len(repos))
-	for i, r := range repos {
-		cRepos[i] = C.CString(r)
-	}
-	defer func() {
-		for _, p := range cRepos {
-			C.free(unsafe.Pointer(p))
-		}
-	}()
-	var first **C.char
-	if len(cRepos) > 0 {
-		first = &cRepos[0]
-	}
-	C.frSetRepos(first, C.int(len(cRepos)))
 
 	mcp := ui.MCPNeedingSignIn()
 	if len(mcp) > C.FR_MAX_MCP_SIGNINS {
