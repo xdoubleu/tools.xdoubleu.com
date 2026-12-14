@@ -213,6 +213,7 @@ func (r *Runner) addCredentials(
 	}
 	routes, missing := credentialRoutes(ctx, allowed, p, headless)
 	egress.Credentials = append(egress.Credentials, routes...)
+	r.addHostGit(egress)
 	names := make([]string, 0, len(routes))
 	for _, c := range routes {
 		names = append(names, c.Name)
@@ -271,4 +272,12 @@ func (l *credLog) names() []string {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return slices.Clone(l.missing)
+}
+
+// addHostGit gives a sandbox that clones for itself (OpenShell, no host mounts)
+// the git route, which fetches with the host's own credential.
+func (r *Runner) addHostGit(egress *vm.EgressConfig) {
+	if _, ok := r.Box.(*vm.OpenShellSandbox); ok {
+		egress.Credentials = append(egress.Credentials, vm.HostGitRoute())
+	}
 }
