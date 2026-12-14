@@ -31,6 +31,9 @@ const usage = `wardcase runs an agent harness in a sealed VM on this checkout.
   wardcase acp [opencode]
                           an ACP agent on stdio, for an ADE
   wardcase config                                    prints the config path and settings
+  wardcase config render --target claude|opencode
+                          writes the device's skills, plugins and MCP names
+                          into a bare harness's project config
   wardcase mcp login <name>                          signs a configured MCP server in
   wardcase mcp list                                  the configured MCP servers
   wardcase mcp logout <name>                         forgets a server's sign-in
@@ -97,6 +100,9 @@ func run(
 			cfg, _ := ward.LoadConfig(ward.ConfigPath(home))
 			return secret(h.secrets, cfg, args[1:], in, out, errOut)
 		case "config":
+			if len(args) > 1 && args[1] == "render" {
+				return renderConfig(ctx, home, args[2:], out, errOut)
+			}
 			return showConfig(home, out, errOut)
 		case "mcp":
 			return mcp(ctx, h, home, args[1:], out, errOut)

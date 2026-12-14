@@ -147,9 +147,10 @@ type JobTimings struct {
 
 // FailureCounts are the counts behind the factory failure gauges.
 type FailureCounts struct {
-	RedPullRequests   int
-	JobsWithoutPR     int
-	NoPRTasks         []string
+	RedPullRequests int
+	JobsWithoutPR   int
+	// NoPRJobs names jobs counted in JobsWithoutPR as "T-n <job id>".
+	NoPRJobs          []string
 	UnverifiedOutcome int
 	StuckPullRequests int
 }

@@ -350,3 +350,45 @@ func TestSecretSetTakesAProviderFromTheDeviceConfig(t *testing.T) {
 	got, _ := h.secrets.Get("together")
 	assert.Equal(t, "k", got)
 }
+
+func TestConfigRenderNeedsATargetAndWritesTheProjectConfig(t *testing.T) {
+	home := t.TempDir()
+	var out, errOut bytes.Buffer
+	h := host{exec: nil, secrets: nil}
+	bare := []string{"config", "render"}
+	assert.Equal(t, 2, run(context.Background(), h, bare, nil, &out, &errOut))
+	assert.Contains(t, errOut.String(), "usage: wardcase config render")
+
+	t.Setenv("HOME", home)
+	dir := t.TempDir()
+	t.Chdir(dir)
+	out.Reset()
+	code := run(context.Background(), h,
+		[]string{"config", "render", "--target", "opencode"}, nil, &out, &errOut)
+	assert.Equal(t, 0, code)
+	assert.Contains(t, out.String(), "Nothing to change")
+}
+
+func TestConfigRenderListsTheFilesItWroteAndFailsOnABadConfig(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	h := host{exec: nil, secrets: nil}
+	var out, errOut bytes.Buffer
+	args := []string{"config", "render", "--target", "claude"}
+
+	cfgDir := filepath.Join(home, ".config", "wardcase")
+	require.NoError(t, os.MkdirAll(cfgDir, 0o750))
+	cfgFile := filepath.Join(cfgDir, "config.toml")
+	require.NoError(t, os.WriteFile(cfgFile, []byte("bogus = 1\n"), 0o600))
+	t.Chdir(t.TempDir())
+	assert.Equal(t, 1, run(context.Background(), h, args, nil, &out, &errOut))
+
+	body := "[[mcp]]\nname = \"docs\"\nurl = \"https://docs.example/mcp\"\n"
+	require.NoError(t, os.WriteFile(cfgFile, []byte(body), 0o600))
+	assert.Equal(t, 0, run(context.Background(), h, args, nil, &out, &errOut))
+	assert.Contains(t, out.String(), "wrote")
+	assert.FileExists(t, ".mcp.json")
+
+	bad := []string{"config", "render", "--target", "claude", "extra"}
+	assert.Equal(t, 2, run(context.Background(), h, bad, nil, &out, &errOut))
+}
