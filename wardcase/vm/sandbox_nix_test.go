@@ -100,7 +100,7 @@ func TestACheckoutWithAFlakeRunsInsideItsCachedDevShell(t *testing.T) {
 	assert.Contains(t, out, "ran in "+filepath.Base(checkout)+" devenv=stub proxy=\n")
 	profile := filepath.Join(root, "var", "nix", "profiles",
 		"devshell-"+filepath.Base(checkout))
-	assert.Equal(t, "profile wipe-history --profile "+profile+"\n"+
+	assert.Equal(t, "profile wipe-history --older-than 1d --profile "+profile+"\n"+
 		"print-dev-env --profile "+profile+" --no-write-lock-file --override-input "+
 		"nixpkgs tarball+http://gw:8118/nixsrc/NixOS/nixpkgs/tar.gz/abc123\n", calls)
 	envs, err := filepath.Glob(filepath.Join(root, "var", "wardcase", "devenv", "*.sh"))
