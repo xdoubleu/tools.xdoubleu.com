@@ -261,6 +261,8 @@ func TestAnOpenFileLimitOrAStoreWriteRefusalRequeuesTheJob(t *testing.T) {
 			"the Mac ran out of open files"},
 		{"filesystem error: cannot copy: Permission denied [" + store + "/c.go]",
 			"the Nix store refused a write"},
+		{"…ermission denied [" + store + "/c.go] [" + store + ".tmp/c.go]",
+			"the Nix store refused a write"},
 	}
 	for _, c := range cases {
 		env := newEnv(t, setupDied(c.line+"\nwardcase: building the flake dev shell failed"),
