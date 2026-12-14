@@ -215,3 +215,33 @@ func TestSendRequestAPI_BadEndpoint(t *testing.T) {
 
 	require.Error(t, err)
 }
+
+func TestNoDataOr(t *testing.T) {
+	for _, status := range []int{http.StatusBadRequest, http.StatusForbidden} {
+		err := noDataOr(&StatusError{Endpoint: "e", Status: status})
+		require.ErrorIs(t, err, ErrNoData)
+		var statusErr *StatusError
+		require.ErrorAs(t, err, &statusErr)
+	}
+
+	for _, status := range []int{http.StatusInternalServerError, http.StatusNotFound} {
+		err := noDataOr(&StatusError{Endpoint: "e", Status: status})
+		require.NotErrorIs(t, err, ErrNoData)
+	}
+
+	require.NoError(t, noDataOr(nil))
+}
+
+func TestSendRequestAPI_ErrorNamesTheEndpoint(t *testing.T) {
+	c := newTestClient(t, func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "private", http.StatusForbidden)
+	}, time.Second, time.Millisecond)
+
+	var dst struct{}
+	err := c.sendRequestAPI(t.Context(), "IPlayerService/Thing", "", &dst)
+
+	require.ErrorContains(t, err, "IPlayerService/Thing")
+	var statusErr *StatusError
+	require.ErrorAs(t, err, &statusErr)
+	assert.Equal(t, http.StatusForbidden, statusErr.Status)
+}
