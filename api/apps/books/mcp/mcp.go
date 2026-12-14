@@ -136,7 +136,8 @@ func registerReadingCatalogTools(srv *mcp.Server, h *tools) {
 		"Live-fetch one book's candidates from every configured source.",
 		h.mcpGetBookSources)
 	mcptools.AddReadTool(srv, mcpAppName, "books_get_source_stats",
-		"Per-source metadata coverage over the whole catalog.",
+		"Per-source metadata coverage over the whole catalog, plus how Wikidata's "+
+			"series compare with Hardcover's (counts, as books_compare_series_sources).",
 		h.mcpGetSourceStats)
 	mcptools.AddReadTool(srv, mcpAppName, "books_list_books_in_exact_sources",
 		"Catalog books found by exactly the given set of sources.",
@@ -341,7 +342,11 @@ func (h *tools) mcpGetSourceStats(
 	if err != nil {
 		return nil, protomap.MapError(err)
 	}
-	return protomap.SourceStatsResponse(stats), nil
+	series, err := h.catalog.CompareSeriesSources(ctx, caller(ctx))
+	if err != nil {
+		return nil, protomap.MapError(err)
+	}
+	return protomap.SourceStatsResponse(stats, series), nil
 }
 
 func (h *tools) mcpListBooksInExactSources(

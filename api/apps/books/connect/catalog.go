@@ -275,7 +275,11 @@ func (h *Handler) GetSourceStats(
 		return nil, mapError(err)
 	}
 
-	return protomap.SourceStatsResponse(stats), nil
+	series, err := h.services.Catalog.CompareSeriesSources(ctx, caller(ctx))
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return protomap.SourceStatsResponse(stats, series), nil
 }
 
 func (h *Handler) ListBooksInExactSources(

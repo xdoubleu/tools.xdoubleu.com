@@ -48,7 +48,7 @@ func TestNormalizeISBN13(t *testing.T) {
 func TestCatalog_RejectsNonAdminBeforeTouchingStorage(t *testing.T) {
 	resync := new(fakeResync)
 	// nil book and progress services: any admin-gated call reaching them panics.
-	svc := NewCatalogService(nil, nil, nil, resync)
+	svc := NewCatalogService(nil, nil, nil, resync, nil)
 	ctx := context.Background()
 	member := user(string(sharedmodels.RoleUser))
 	id := uuid.New()
@@ -84,7 +84,7 @@ func TestCatalog_RejectsNonAdminBeforeTouchingStorage(t *testing.T) {
 
 func TestCatalog_ResyncControl(t *testing.T) {
 	resync := new(fakeResync)
-	svc := NewCatalogService(nil, nil, nil, resync)
+	svc := NewCatalogService(nil, nil, nil, resync, nil)
 	admin := user(string(sharedmodels.RoleAdmin))
 
 	require.NoError(t, svc.StartResync(admin, true))
@@ -96,7 +96,7 @@ func TestCatalog_ResyncControl(t *testing.T) {
 }
 
 func TestCatalog_AdminEditValidation(t *testing.T) {
-	svc := NewCatalogService(nil, nil, nil, new(fakeResync))
+	svc := NewCatalogService(nil, nil, nil, new(fakeResync), nil)
 	ctx := context.Background()
 	admin := user(string(sharedmodels.RoleAdmin))
 	id := uuid.New()

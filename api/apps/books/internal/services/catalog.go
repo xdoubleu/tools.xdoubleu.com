@@ -72,6 +72,7 @@ type CatalogService struct {
 	books    *BookService
 	progress *ProgressService
 	resync   ResyncJob
+	wikidata *WikidataSeriesService
 }
 
 // NewCatalogService returns a CatalogService over the book and progress
@@ -81,12 +82,14 @@ func NewCatalogService(
 	books *BookService,
 	progress *ProgressService,
 	resync ResyncJob,
+	wikidata *WikidataSeriesService,
 ) *CatalogService {
 	return &CatalogService{
 		logger:   logger,
 		books:    books,
 		progress: progress,
 		resync:   resync,
+		wikidata: wikidata,
 	}
 }
 
@@ -225,9 +228,32 @@ func (s *CatalogService) GetBookSources(
 	if err := RequireAdmin(caller); err != nil {
 		return ResyncProposal{}, err
 	}
-	return s.books.GetBookSources(
+	proposal, err := s.books.GetBookSources(
 		ctx, s.logger, bookID, overrideTitle, overrideAuthor,
 	)
+	if err != nil || s.wikidata == nil {
+		return proposal, err
+	}
+	wd, err := s.wikidata.BookProposal(ctx, bookID)
+	if err != nil {
+		return ResyncProposal{}, err
+	}
+	if wd != nil {
+		proposal.Sources = append(proposal.Sources, *wd)
+	}
+	return proposal, nil
+}
+
+// CompareSeriesSources buckets the caller's books by how Wikidata's series
+// compares with Hardcover's.
+func (s *CatalogService) CompareSeriesSources(
+	ctx context.Context,
+	caller *sharedmodels.User,
+) (*SeriesComparison, error) {
+	if err := RequireAdmin(caller); err != nil {
+		return nil, err
+	}
+	return s.wikidata.CompareSeriesSources(ctx, caller.ID)
 }
 
 // ApplyBookSource syncs the book from one candidate of a source.

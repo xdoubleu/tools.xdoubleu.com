@@ -26,8 +26,11 @@ function sourceLabel(source: string): string {
   return SOURCE_LABELS[source] ?? source
 }
 
-// External providers only; excludes the '' "Keep library" entry.
-const TOTAL_SOURCES = Object.keys(SOURCE_LABELS).filter((s) => s !== '').length
+// Providers the scan checks; excludes the '' "Keep library" entry and Wikidata,
+// which only supplies series.
+const TOTAL_SOURCES = Object.keys(SOURCE_LABELS).filter(
+  (s) => s !== '' && s !== 'wikidata'
+).length
 
 function comboLabel(sources: string[]): string {
   if (sources.length >= TOTAL_SOURCES) return 'All sources'
@@ -134,6 +137,27 @@ export default function SourceStats() {
           <p>{data.notFoundAnywhere} missing from all sources.</p>
           <p>{data.neverScanned} never scanned.</p>
         </div>
+        {data.seriesComparison && (
+          <div className="mt-4 border-t border-border pt-3">
+            <SectionHeading level="eyebrow" className="mb-2">
+              Series — Wikidata vs Hardcover (your books)
+            </SectionHeading>
+            <ul className="space-y-1 text-sm">
+              {[
+                ['Agree', data.seriesComparison.agree],
+                ['Disagree', data.seriesComparison.disagree],
+                ['Hardcover only', data.seriesComparison.hardcoverOnly],
+                ['Wikidata only', data.seriesComparison.wikidataOnly],
+                ['Not yet checked on Wikidata', data.seriesComparison.unchecked]
+              ].map(([label, count]) => (
+                <li key={label} className="flex items-center justify-between gap-2">
+                  <span>{label}</span>
+                  <span className="tabular-nums">{count}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {overlaps.length > 0 && (
           <div className="mt-4 border-t border-border pt-3">
             <SectionHeading level="eyebrow" className="mb-2">

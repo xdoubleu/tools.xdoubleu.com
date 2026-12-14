@@ -49,6 +49,39 @@ func (f *fakeWikidataStore) ListSeriesSources(
 	return f.sources, f.listErr
 }
 
+func (f *fakeWikidataStore) GetSeriesSources(
+	_ context.Context, _ uuid.UUID,
+) (*models.SeriesSources, error) {
+	if len(f.sources) == 0 {
+		return nil, f.listErr
+	}
+	return &f.sources[0], f.listErr
+}
+
+func TestWikidataBookProposal(t *testing.T) {
+	name, pos, isbn := "Dune", 1.0, "9780441013593"
+	store := &fakeWikidataStore{sources: []models.SeriesSources{{
+		Title: "Dune", Authors: []string{"Frank Herbert"}, ISBN13: &isbn,
+		WikidataName: &name, WikidataPosition: &pos,
+	}}}
+	p, err := newWD(store, &fakeWikidata{}).BookProposal(t.Context(), uuid.New())
+	require.NoError(t, err)
+	require.NotNil(t, p)
+	assert.Equal(t, SourceWikidata, p.Source)
+	assert.Equal(t, "Dune", p.SeriesName)
+	assert.Equal(t, &pos, p.SeriesPosition)
+	assert.Equal(t, isbn, p.ISBN13)
+
+	store.sources[0].WikidataName = nil
+	p, err = newWD(store, &fakeWikidata{}).BookProposal(t.Context(), uuid.New())
+	require.NoError(t, err)
+	assert.Nil(t, p)
+
+	store.listErr = errors.New("boom")
+	_, err = newWD(store, &fakeWikidata{}).BookProposal(t.Context(), uuid.New())
+	require.Error(t, err)
+}
+
 type fakeWikidata struct {
 	byISBN    map[string]wikidata.Series
 	isbnErr   error
