@@ -167,14 +167,6 @@ type EngagedItem struct {
 	ReadProgressPct int
 }
 
-// ReadStat counts a feed's or category's recent items and how many of them
-// the user read or bookmarked.
-type ReadStat struct {
-	Items      int
-	Read       int
-	Bookmarked int
-}
-
 // Signal kinds recorded per item for the curated feed.
 const (
 	SignalOpened    = "opened"

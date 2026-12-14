@@ -282,12 +282,6 @@ message GetDropSuggestionsResponse { repeated DropSuggestion suggestions = 1; }
 message DismissDropSuggestionRequest { string feed_id = 1; }
 message DismissDropSuggestionResponse {}
 
-// ListTopFeedItems returns today's ten best items ranked from the caller's
-// own reading history: unread items plus those read since midnight UTC, so
-// the list ends instead of refilling. Best first; read items carry read_at.
-message ListTopFeedItemsRequest {}
-message ListTopFeedItemsResponse { repeated Item items = 1; }
-
 // GetEmailPreferences returns the caller's email settings.
 message GetEmailPreferencesRequest {}
 message GetEmailPreferencesResponse {
@@ -352,8 +346,6 @@ service FeedService {
       returns (DeleteFilterRuleResponse);
   rpc RestoreFeedItem(RestoreFeedItemRequest)
       returns (RestoreFeedItemResponse);
-  rpc ListTopFeedItems(ListTopFeedItemsRequest)
-      returns (ListTopFeedItemsResponse);
   rpc ListCuratedFeed(ListCuratedFeedRequest)
       returns (ListCuratedFeedResponse);
   rpc RecordItemSignal(RecordItemSignalRequest)

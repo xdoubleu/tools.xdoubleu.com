@@ -8,7 +8,6 @@ import {
   useFeedItems,
   useFeedStats,
   useFeeds,
-  useFeedsSummary,
   useFilterRules
 } from '@/hooks/useFeeds'
 import { useFilteredFeedItems } from '@/hooks/useFeedFilteredItems'
@@ -60,12 +59,9 @@ describe('feeds hooks on reconnect', () => {
     ['useFeedItem', () => useFeedItem('item-1'), client.getFeedItem],
     ['useFilterRules', () => useFilterRules(), client.listFilterRules],
     ['useFeedStats', () => useFeedStats(), client.getFeedStats],
-    ['useFeedsSummary', () => useFeedsSummary(), client.listFeedItems],
     ['useFilteredFeedItems', () => useFilteredFeedItems(), client.listFeedItems],
     ['useFilterRuleSuggestions', () => useFilterRuleSuggestions(), client.getFilterRuleSuggestions]
   ])('%s replaces its saved copy with live data', async (_, hook, fetch) => {
-    // useFeedsSummary also reads stats; keep them live so only the list is saved.
-    client.getFeedStats.mockResolvedValue({ stats: [] })
     fetch.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue({ items: [] })
     renderHook(hook, { wrapper })
     await waitFor(() => expect(getSnapshot().servedFromCacheAt).toBe(42))
