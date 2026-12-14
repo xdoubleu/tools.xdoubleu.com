@@ -131,7 +131,7 @@ func (s *ContainerSandbox) nixScriptAt(root, seed, proxyURL string) string {
 			"        done <<EOF\n$list\nEOF\n      fi\n")
 	}
 	b.WriteString("      " + prefix + "nix print-dev-env --profile \"$profile\" " +
-		"--no-write-lock-file \"$@\"\n" +
+		"--no-write-lock-file \"$@\" path:.\n" +
 		"    ) >\"$devenv.tmp\"; then\n" +
 		"      kill $keep 2>/dev/null\n      rm -f \"$devenvs/$dev\"-*.sh\n" +
 		"      mv \"$devenv.tmp\" \"$devenv\"\n" +
