@@ -103,6 +103,14 @@ func (s *BookService) ListSeries(
 		}
 	}
 
+	owned, err := s.books.ListUserBooksInSeriesNames(
+		ctx, userID, withoutNames(names, notASeries),
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	totals := map[string]int{}
 	out := make([]SeriesSummary, 0, len(names))
 	for i, name := range names {
 		if notASeries[name] {
@@ -113,9 +121,9 @@ func (s *BookService) ListSeries(
 			})
 			continue
 		}
-		view, viewErr := s.GetSeries(ctx, userID, name)
-		if viewErr != nil {
-			return nil, viewErr
+		view, total := s.buildSeriesView(ctx, name, owned[name], entries)
+		if total != nil {
+			totals[name] = *total
 		}
 		// An explicit want lists a collection; merely owning a volume does not.
 		if i >= listed && isPublisherCollection(view.Name, view.Total) {
@@ -126,7 +134,21 @@ func (s *BookService) ListSeries(
 		}
 		out = append(out, summarizeSeries(view, dropped[name]))
 	}
+	if err = s.books.SetSeriesTotals(ctx, totals); err != nil {
+		s.logger.WarnContext(ctx, "failed to cache series totals", "error", err)
+	}
 	return out, nil
+}
+
+// withoutNames returns names minus those set in skip.
+func withoutNames(names []string, skip map[string]bool) []string {
+	out := make([]string, 0, len(names))
+	for _, name := range names {
+		if !skip[name] {
+			out = append(out, name)
+		}
+	}
+	return out
 }
 
 func summarizeSeries(view *SeriesView, dropped bool) SeriesSummary {
