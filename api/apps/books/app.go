@@ -165,11 +165,18 @@ func NewInner(
 		a.services.Books,
 		a.services.Progress,
 		resyncControl{job: a.resyncBooksJob, queue: a.jobQueue},
+		a.services.WikidataSeries,
 	)
 	a.figuresJob = jobs.NewFigureAnalysisJob(a.services.Figures)
 	a.kepubJob = jobs.NewKEPUBConversionJob(a.services.KEPUBQueue)
 
 	return a
+}
+
+// SetReportMailer mails the weekly and manual resync report to the admin;
+// webURL links the mail to the review wizard.
+func (a *Books) SetReportMailer(mail jobs.ReportMailer, webURL string) {
+	a.resyncBooksJob.SetReporter(mail, webURL)
 }
 
 // resyncControl adapts the resync job and the queue to services.ResyncJob.

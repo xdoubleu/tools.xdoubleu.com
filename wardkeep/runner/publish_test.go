@@ -241,7 +241,7 @@ func TestNoPullRequestUnlessEveryCheckPassed(t *testing.T) {
 	}
 }
 
-func TestSandboxOnlyGapsOpenADraftPullRequest(t *testing.T) {
+func TestSandboxOnlyGapsOpenAnArmedPullRequest(t *testing.T) {
 	for name, outcome := range map[string]string{
 		"not run": "Did it.\n\nChecks: lint=pass, web=not run (no node_modules)",
 		"sandbox fail": "Did it.\n\nChecks: lint=pass, " +
@@ -255,12 +255,12 @@ func TestSandboxOnlyGapsOpenADraftPullRequest(t *testing.T) {
 		assert.True(t, got.succeeded, name)
 		require.Len(t, p.gh.opened, 1, name)
 		assert.Contains(t, p.gh.opened[0].Body, "CI is the gate", name)
-		assert.True(t, p.gh.opened[0].Draft, name)
-		assert.True(t, p.gh.opened[0].NoAutoMerge, name)
+		assert.False(t, p.gh.opened[0].Draft, name)
+		assert.False(t, p.gh.opened[0].NoAutoMerge, name)
 	}
 }
 
-func TestADraftThatCannotBePushedLeavesTheWorkOnTheMac(t *testing.T) {
+func TestAPullRequestThatCannotBePushedLeavesTheWorkOnTheMac(t *testing.T) {
 	p := newPublishing(t, writes("Did it.\n\nChecks: web=not run", 0))
 	p.api.pushToken, p.api.pushErr = "", errors.New("boom")
 
@@ -983,7 +983,7 @@ func TestThePushTokenNeverReachesTheVM(t *testing.T) {
 	}
 }
 
-func TestATimedOutJobPushesItsCommitsAsADraftPullRequest(t *testing.T) {
+func TestATimedOutJobPushesItsBranchAndOpensNoPullRequest(t *testing.T) {
 	p := newPublishing(t, func(ctx context.Context, spec runner.SandboxSpec) (int, error) {
 		commitFile(spec.CloneDir, "partial.txt", "half")
 		<-ctx.Done()
@@ -997,13 +997,11 @@ func TestATimedOutJobPushesItsCommitsAsADraftPullRequest(t *testing.T) {
 
 	got := p.api.done()[0]
 	assert.False(t, got.succeeded)
-	assert.Equal(t, p.gh.url, got.prURL)
+	assert.Empty(t, got.prURL, "partial work gets no pull request")
 	assert.Contains(t, got.outcome, "Timed out after 1 minutes")
-	assert.Contains(t, got.outcome, "draft pull request")
+	assert.Contains(t, got.outcome, "without a pull request")
 	assert.NotEmpty(t, p.remoteBranch(t))
-	require.Len(t, p.gh.opened, 1)
-	assert.True(t, p.gh.opened[0].Draft)
-	assert.True(t, p.gh.opened[0].NoAutoMerge)
+	assert.Empty(t, p.gh.opened)
 }
 
 func TestATimedOutJobWithNoCommitsOpensNoPullRequest(t *testing.T) {

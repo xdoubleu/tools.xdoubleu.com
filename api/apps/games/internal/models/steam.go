@@ -104,3 +104,22 @@ type WishlistItem struct {
 	Priority        int        `json:"priority"`
 	AddedAt         *time.Time `json:"addedAt"`
 }
+
+// SeriesGame is an owned game placed in a Wikidata series.
+type SeriesGame struct {
+	Game
+	SeriesQID   string
+	SeriesLabel string
+	// Position is Wikidata's series ordinal as text; empty when unknown.
+	Position string
+}
+
+// Series groups a user's owned games by Wikidata series.
+type Series struct {
+	QID            string
+	Name           string
+	Games          []SeriesGame
+	PlayedCount    int
+	CompletedCount int
+	CompletionRate string
+}
