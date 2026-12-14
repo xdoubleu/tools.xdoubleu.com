@@ -59,11 +59,6 @@ func newJobRunner(
 		ChatOrder: cfg.ChatOrder,
 		API:       runner.NewClient(cfg.Server, Release),
 		Token:     token,
-		// Read each time, so `config repos add` takes effect without a restart.
-		Allowed: func() ([]string, error) {
-			current, _, err := a.loadConfig()
-			return current.Repos, err
-		},
 		Git: &runner.Git{
 			Dir:        dataDir,
 			RemoteURL:  runner.GitHubURL,

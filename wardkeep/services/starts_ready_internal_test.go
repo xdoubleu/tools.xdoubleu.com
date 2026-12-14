@@ -66,3 +66,26 @@ func TestStartColumn(t *testing.T) {
 	_, err := startColumn(human, with(models.StatusReady))
 	assert.Error(t, err, "a non-admin human can't approve")
 }
+
+func TestAJobsRetroFindingStartsReadyAndEverythingElseItFilesInBacklog(t *testing.T) {
+	filed := func(status models.Status, labels ...string) TaskInput {
+		return TaskInput{
+			Title: "", Body: "", Priority: "", Labels: labels, Status: status,
+		}
+	}
+	cases := []struct {
+		name string
+		in   TaskInput
+		want models.Status
+	}{
+		{"retro", filed("", "factory-retro"), ""},
+		{"retro, any case", filed("", "Factory-Retro"), ""},
+		{"retro asking for ready", filed(models.StatusReady, "factory-retro"), ""},
+		{"bug", filed("", "bug"), models.StatusBacklog},
+		{"bug asking for ready", filed(models.StatusReady, "bug"), models.StatusBacklog},
+		{"no label", filed(""), models.StatusBacklog},
+	}
+	for _, c := range cases {
+		assert.Equal(t, c.want, jobStartStatus(c.in), c.name)
+	}
+}
