@@ -92,7 +92,7 @@ func (r *Runner) renderClaude(
 	enabled := map[string]any{}
 	for _, m := range marketplaces {
 		known[m.name] = map[string]any{
-			"source": map[string]any{"source": "directory", "path": m.dir},
+			keySource: map[string]any{keySource: "directory", "path": m.dir},
 		}
 		for _, p := range m.plugins {
 			enabled[p+"@"+m.name] = true
@@ -113,7 +113,7 @@ func (r *Runner) renderClaude(
 	mcp := filepath.Join(checkout, ".mcp.json")
 	remote := map[string]any{}
 	for _, s := range servers {
-		remote[s.Name] = map[string]any{"type": "http", "url": s.URL}
+		remote[s.Name] = map[string]any{keyType: mcpHTTP, keyURL: s.URL}
 	}
 	didMCP, err := mergeJSON(mcp, func(doc map[string]any) {
 		setMembers(doc, "mcpServers", remote)
@@ -174,7 +174,7 @@ func renderOpenCode(
 	}
 	remote := map[string]any{}
 	for _, s := range servers {
-		remote[s.Name] = map[string]any{"type": "remote", "url": s.URL}
+		remote[s.Name] = map[string]any{keyType: "remote", keyURL: s.URL}
 	}
 	file := filepath.Join(checkout, "opencode.json")
 	if _, statErr := os.Stat(file); statErr != nil && len(remote) == 0 &&
