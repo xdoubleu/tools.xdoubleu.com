@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mmcdole/gofeed"
+	"github.com/mmcdole/gofeed/v2"
 
 	"tools.xdoubleu.com/apps/feeds/internal/models"
 )
@@ -42,7 +42,7 @@ func isArxivFeed(feedURL string) bool {
 // arxivID returns the version-less arXiv id from the item's GUID or link,
 // or "" when neither carries one.
 func arxivID(item *gofeed.Item) string {
-	for _, s := range []string{item.GUID, item.Link} {
+	for _, s := range []string{item.ID, item.Link} {
 		if m := arxivIDPattern.FindStringSubmatch(s); m != nil {
 			return m[1]
 		}
@@ -58,11 +58,7 @@ func arxivAbsURL(id string) string {
 
 // isArxivReplacement reports an RSS announcement of a revised paper.
 func isArxivReplacement(item *gofeed.Item) bool {
-	types := item.Extensions["arxiv"]["announce_type"]
-	if len(types) == 0 {
-		return false
-	}
-	t := strings.TrimSpace(types[0].Value)
+	t := strings.TrimSpace(item.Extensions.Value("arxiv", "announce_type"))
 	return t == "replace" || t == "replace-cross"
 }
 
@@ -81,7 +77,7 @@ func arxivAbstract(description string) string {
 // with HTTP 200, for a malformed query; "" when there is none.
 func arxivAPIError(items []*gofeed.Item) string {
 	for _, item := range items {
-		if strings.Contains(item.GUID, "arxiv.org/api/errors") {
+		if strings.Contains(item.ID, "arxiv.org/api/errors") {
 			return strings.Join(strings.Fields(item.Description), " ")
 		}
 	}
@@ -94,7 +90,7 @@ func arxivItemHTML(id string, item *gofeed.Item) string {
 	var b strings.Builder
 	names := make([]string, 0, len(item.Authors))
 	for _, a := range item.Authors {
-		if a != nil && strings.TrimSpace(a.Name) != "" {
+		if strings.TrimSpace(a.Name) != "" {
 			names = append(names, strings.TrimSpace(a.Name))
 		}
 	}
@@ -133,12 +129,7 @@ func buildArxivItem(
 ) *models.Item {
 	absURL := arxivAbsURL(id)
 	title := titleOrDefault(strings.Join(strings.Fields(item.Title), " "), absURL)
-	categories := normalizeCategories(item.Categories)
-
-	var publishedAt time.Time
-	if item.PublishedParsed != nil {
-		publishedAt = *item.PublishedParsed
-	}
+	categories := normalizeCategories(categoryTerms(item.Categories))
 
 	//nolint:exhaustruct // read/dismissed/bookmarked/ingest_error start empty
 	built := &models.Item{
@@ -147,7 +138,7 @@ func buildArxivItem(
 		Title:       title,
 		SourceURL:   absURL,
 		ContentHTML: arxivItemHTML(id, item),
-		PublishedAt: publishedAt,
+		PublishedAt: item.Published,
 		Categories:  categories,
 	}
 	markFiltered(built, matchFilterRule(rules, feed.ID, title, categories))
