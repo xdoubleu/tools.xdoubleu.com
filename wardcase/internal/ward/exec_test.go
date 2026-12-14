@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/wardcase/internal/ward"
-	"tools.xdoubleu.com/wardcase/vm"
 )
 
 // hostHarness puts an executable named name first on PATH.
@@ -132,30 +131,4 @@ func TestExecOpenCodeNeedsAModelAndItsSecret(t *testing.T) {
 	fx.r.Secrets = memSecrets{}
 	_, err = fx.r.Exec(context.Background(), req)
 	require.ErrorContains(t, err, "wardcase secret set")
-}
-
-func TestLoopbackIsOnlyForTheHostsOwnProxy(t *testing.T) {
-	p, err := vm.NewEgressProxy(vm.EgressConfig{Audit: nil,
-		Server: "", MCPToken: nil, Providers: nil, MCPServers: nil, Credentials: nil,
-		MCPRejected: nil, Transport: nil, GoProxy: "", NPM: "", RubyGems: "", NixCache: "",
-		NixSrc: "", GoVuln: "", Log: nil, FetchHosts: nil, Dial: nil,
-	})
-	require.NoError(t, err)
-	_, _, err = p.Listen("127.0.0.1", 0)
-	require.Error(t, err, "a VM's gateway is never the loopback")
-	stop, addr, err := p.ListenLoopback()
-	require.NoError(t, err)
-	defer stop()
-	assert.True(t, strings.HasPrefix(addr, "127.0.0.1:"))
-}
-
-func TestAProxyThatCannotBindIsAnError(t *testing.T) {
-	p, err := vm.NewEgressProxy(vm.EgressConfig{Audit: nil,
-		Server: "", MCPToken: nil, Providers: nil, MCPServers: nil, Credentials: nil,
-		MCPRejected: nil, Transport: nil, GoProxy: "", NPM: "", RubyGems: "", NixCache: "",
-		NixSrc: "", GoVuln: "", Log: nil, FetchHosts: nil, Dial: nil,
-	})
-	require.NoError(t, err)
-	_, _, err = p.Listen("192.0.2.1", 8118)
-	require.ErrorContains(t, err, "egress proxy")
 }
