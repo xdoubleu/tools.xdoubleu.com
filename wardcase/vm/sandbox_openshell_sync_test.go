@@ -288,3 +288,10 @@ func TestSyncOutAppliesUncommittedEditsAndUntrackedFiles(t *testing.T) {
 	require.Error(t, vm.SyncOutForTest(context.Background(), spec,
 		tarOf(t, map[string]string{"x": "y"})), "an archive without a head")
 }
+
+func TestTheJobSandboxCarriesTheImageAndTheJobEgress(t *testing.T) {
+	c, _ := openshelltest.Start(t)
+	box := vm.JobSandboxForTest(c, "img:2")
+	assert.Equal(t, "img:2", box.Image)
+	assert.Equal(t, vm.JobEgressForTest(), box.Egress)
+}

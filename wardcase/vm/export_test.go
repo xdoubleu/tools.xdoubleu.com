@@ -3,6 +3,7 @@ package vm
 import (
 	"context"
 
+	"tools.xdoubleu.com/wardcase/internal/openshell"
 	pb "tools.xdoubleu.com/wardcase/internal/openshell/gen/openshellv1"
 )
 
@@ -58,3 +59,8 @@ func EnvironmentForTest(
 
 // JobEgressForTest is the egress a job's own tools get.
 func JobEgressForTest() []EgressRule { return jobEgress() }
+
+// JobSandboxForTest is the sandbox for jobs on image over client.
+func JobSandboxForTest(c *openshell.Client, image string) *OpenShellSandbox {
+	return jobSandbox(c, image)
+}

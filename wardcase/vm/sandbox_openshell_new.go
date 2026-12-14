@@ -33,11 +33,13 @@ func NewOpenShellSandbox(image string) (*OpenShellSandbox, func() error, error) 
 	if err != nil {
 		return nil, nil, fmt.Errorf("openshell gateway: %w", err)
 	}
-	box := &OpenShellSandbox{ //nolint:exhaustruct // the rest is zero
-		Client: client, Image: image,
+	return jobSandbox(client, image), client.Close, nil
+}
+
+func jobSandbox(client *openshell.Client, image string) *OpenShellSandbox {
+	return &OpenShellSandbox{ //nolint:exhaustruct // the rest is zero
+		Client: client, Image: image, Egress: jobEgress(),
 	}
-	box.Egress = jobEgress()
-	return box, client.Close, nil
 }
 
 func jobEgress() []EgressRule {
