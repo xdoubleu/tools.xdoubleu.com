@@ -108,7 +108,7 @@ func (s *ChatService) Start(
 	session, err := s.chats.Start(ctx, models.ChatSession{
 		ID: uuid.Nil, RepoID: repoID, TaskID: in.TaskID, Harness: in.Harness,
 		RunnerID: in.RunnerID, JobID: uuid.Nil, State: "", Branch: branch,
-		Report: "", LastMessage: "", NextHarness: "", LimitResets: nil,
+		Report: "", LastMessage: "", LimitResets: nil,
 		LastSeq: 0, HandOffTaskID: uuid.Nil, CreatedBy: "", CreatedAt: time.Time{},
 		UpdatedAt: time.Time{}, StoppedAt: nil,
 	}, actor.String())
@@ -243,44 +243,6 @@ func (s *ChatService) SendMessage(
 	}
 	return s.reply(ctx, actor, id, text,
 		[]models.ChatState{models.ChatIdle, models.ChatLimited}, models.ChatEventMessage)
-}
-
-// SwitchChat is a person's request to continue a limited chat on another harness
-// (and model). The runner reads it like a message and answers with a switch
-// event, which puts the chat back to work.
-func (s *ChatService) SwitchChat(
-	ctx context.Context,
-	actor models.Actor,
-	id uuid.UUID,
-	harness models.Harness,
-	model string,
-) error {
-	if err := requireChatActor(actor); err != nil {
-		return err
-	}
-	if !harness.Valid() {
-		return badRequest("invalid harness")
-	}
-	model = strings.TrimSpace(model)
-	if utf8.RuneCountInString(model) > maxKindLen {
-		return badRequest("the model is too long")
-	}
-	session, err := s.chats.Get(ctx, id)
-	if err != nil {
-		return err
-	}
-	if session.State != models.ChatLimited {
-		return conflict("the session has not hit a usage limit")
-	}
-	payload, err := json.Marshal(map[string]string{
-		"harness": string(harness), "model": model,
-	})
-	if err != nil {
-		return err
-	}
-	return stoppedIsConflict(s.chats.Append(ctx, id, []models.ChatEventInput{
-		{Kind: models.ChatEventSwitchRequest, Payload: string(payload)},
-	}))
 }
 
 // Answer replies to a question the harness asked.
@@ -606,10 +568,10 @@ func (s *ChatService) RecordEvents(
 			return stoppedIsConflict(err)
 		}
 	}
-	if derived, offer := limitState(cleaned); derived != "" {
+	if derived, resets := limitState(cleaned); derived != "" {
 		state = derived
 		if state == models.ChatLimited {
-			_, err = s.chats.Limit(ctx, id, offer.next, offer.resets)
+			_, err = s.chats.Limit(ctx, id, resets)
 			return stoppedIsConflict(err)
 		}
 	}
@@ -626,35 +588,26 @@ func (s *ChatService) RecordEvents(
 	return stoppedIsConflict(err)
 }
 
-// limitOffer is what a limited event carries.
-type limitOffer struct {
-	next   string
-	resets *time.Time
-}
-
-// limitState is the state the newest limited or switch event among events puts
-// the chat in, with the offer of a limited one; "" when there is none.
-func limitState(events []models.ChatEventInput) (models.ChatState, limitOffer) {
+// limitState is the state a limited event among events puts the chat in, with
+// when the limit lifts; "" when there is none.
+func limitState(events []models.ChatEventInput) (models.ChatState, *time.Time) {
 	var state models.ChatState
-	var offer limitOffer
+	var resets *time.Time
 	for _, e := range events {
-		switch e.Kind {
-		case models.ChatEventSwitch:
-			state, offer = models.ChatWorking, limitOffer{next: "", resets: nil}
-		case models.ChatEventLimited:
-			var p struct {
-				Next   string    `json:"next"`
-				Resets time.Time `json:"resets"`
-			}
-			// A payload that does not parse still limits the chat, without an offer.
-			_ = json.Unmarshal([]byte(e.Payload), &p)
-			state, offer = models.ChatLimited, limitOffer{next: p.Next, resets: nil}
-			if !p.Resets.IsZero() {
-				offer.resets = &p.Resets
-			}
+		if e.Kind != models.ChatEventLimited {
+			continue
+		}
+		var p struct {
+			Resets time.Time `json:"resets"`
+		}
+		// A payload that does not parse still limits the chat, without a reset time.
+		_ = json.Unmarshal([]byte(e.Payload), &p)
+		state, resets = models.ChatLimited, nil
+		if !p.Resets.IsZero() {
+			resets = &p.Resets
 		}
 	}
-	return state, offer
+	return state, resets
 }
 
 func stoppedIsConflict(err error) error {
@@ -675,7 +628,6 @@ func cleanChatEvents(
 			return nil, badRequest("an event needs a kind of up to 40 characters")
 		case e.Kind == models.ChatEventMessage || e.Kind == models.ChatEventAnswer ||
 			e.Kind == models.ChatEventStopped || e.Kind == models.ChatEventAsk ||
-			e.Kind == models.ChatEventSwitchRequest ||
 			e.Kind == models.ChatEventRepoAttached ||
 			e.Kind == models.ChatEventHandOff ||
 			e.Kind == models.ChatEventAskAnswer:

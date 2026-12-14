@@ -33,7 +33,6 @@ const (
 	eventPermission = "permission"
 	eventError      = "error"
 	eventLimited    = "limited"
-	eventSwitch     = "switch"
 	stateIdle       = "idle"
 	statePaused     = "paused"
 )
@@ -67,9 +66,6 @@ type ChatSession interface {
 	Prompt(ctx context.Context, text string) (string, error)
 	// Cancel asks the turn in progress to stop.
 	Cancel() error
-	// Switch continues the chat on another harness in the same worktree, seeded
-	// with a summary of the conversation; model is the OpenCode model, or empty.
-	Switch(ctx context.Context, harness, model string) error
 	// AttachRepo clones the repo into the session's empty /work on branch, with the
 	// host's token, and goes on in the same session. The chat has no repo before.
 	AttachRepo(ctx context.Context, owner, name, branch, token string) error
@@ -218,9 +214,6 @@ type ChatSpec struct {
 	Model string
 	// MCP are the device's MCP servers the session gets beside the board.
 	MCP []MCPServer
-	// Order is the harnesses to offer at a usage limit, in turn after the one the
-	// chat runs on.
-	Order []string
 	// Reopen continues a paused chat in its kept worktree; nil starts a new one.
 	Reopen *PausedChat
 	// Instructions go to the harness ahead of the first message.
@@ -347,7 +340,7 @@ func (r *JobRunner) openChat(
 ) (ChatSession, error) {
 	harness := r.harnessFor(job)
 	spec := ChatSpec{
-		Job: job, Token: "", Model: "", MCP: nil, Order: chatOrder(harness, r.ChatOrder),
+		Job: job, Token: "", Model: "", MCP: nil,
 		Instructions: chatInstructions, NoRepo: job.RepoOwner == "", OnEvent: onEvent,
 		Reopen: r.loadPaused(job.ChatID),
 	}
@@ -479,13 +472,10 @@ loop:
 			case FrameStopped:
 				break loop
 			case FrameMessage, FrameAnswer:
-				queue = append(queue, chatWork{text: f.Payload, switchTo: nil, attach: nil})
-			case FrameSwitch:
-				queue = append(queue,
-					chatWork{text: "", switchTo: parseSwitch(f.Payload), attach: nil})
+				queue = append(queue, chatWork{text: f.Payload, attach: nil})
 			case FrameRepoAttached:
 				queue = append(queue,
-					chatWork{text: "", switchTo: nil, attach: parseAttach(f.Payload)})
+					chatWork{text: "", attach: parseAttach(f.Payload)})
 			}
 		case <-turn:
 			turn = nil
@@ -599,12 +589,10 @@ func (b *chatBridge) pause(
 	return true
 }
 
-// chatWork is one thing the chat does in turn: prompt the harness, or move to
-// another one.
+// chatWork is one thing the chat does in turn: prompt the harness, or attach a repo.
 type chatWork struct {
-	text     string
-	switchTo *switchRequest
-	attach   *attachRequest
+	text   string
+	attach *attachRequest
 }
 
 // attachRequest is a repo_attached frame's payload.
@@ -651,20 +639,6 @@ func (b *chatBridge) attachRepo(ctx context.Context, req *attachRequest) error {
 	return nil
 }
 
-// switchRequest is a switch_request frame's payload.
-type switchRequest struct {
-	Harness string `json:"harness"`
-	Model   string `json:"model"`
-}
-
-// parseSwitch reads a switch_request payload; one that is not JSON asks for
-// nothing, which the switch then reports.
-func parseSwitch(payload string) *switchRequest {
-	var req switchRequest
-	_ = json.Unmarshal([]byte(payload), &req)
-	return &req
-}
-
 // startWork runs the work in the background, so the person's stop is still heard
 // while it runs, and returns a channel closed when it ended.
 func (b *chatBridge) startWork(
@@ -677,8 +651,6 @@ func (b *chatBridge) startWork(
 		defer close(done)
 		var err error
 		switch {
-		case work.switchTo != nil:
-			err = b.sess.Switch(ctx, work.switchTo.Harness, work.switchTo.Model)
 		case work.attach != nil:
 			err = b.attachRepo(ctx, work.attach)
 		default:

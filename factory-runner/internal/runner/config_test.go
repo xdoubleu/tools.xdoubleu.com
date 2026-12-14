@@ -64,7 +64,7 @@ func TestBrokenOrUnreadableConfigIsAnError(t *testing.T) {
 		BotEmail:   "",
 		Mode:       "",
 		MaxJobs:    0,
-		OnLimit:    "", FallbackModel: "", ChatOrder: nil,
+		OnLimit:    "", FallbackModel: "",
 		RoutineModel: "", RoutineURL: "",
 	}
 	blocker := filepath.Join(dir, "file")
@@ -83,7 +83,7 @@ func TestAddAndRemoveRepos(t *testing.T) {
 		BotEmail:   "",
 		Mode:       "",
 		MaxJobs:    0,
-		OnLimit:    "", FallbackModel: "", ChatOrder: nil,
+		OnLimit:    "", FallbackModel: "",
 		RoutineModel: "", RoutineURL: "",
 	}
 	require.Error(t, cfg.AddRepo("not-a-repo"))
@@ -105,7 +105,7 @@ func TestServerMustBeHTTPSOrLoopback(t *testing.T) {
 		BotEmail:   "",
 		Mode:       "",
 		MaxJobs:    0,
-		OnLimit:    "", FallbackModel: "", ChatOrder: nil,
+		OnLimit:    "", FallbackModel: "",
 		RoutineModel: "", RoutineURL: "",
 	}
 	for _, ok := range []string{

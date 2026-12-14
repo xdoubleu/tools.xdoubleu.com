@@ -64,7 +64,7 @@ func TestAChatFromAURLStreamsATurnAndReportsWhatItLeft(t *testing.T) {
 		Scratch: false,
 		URL:     origin, Base: "main", Branch: "agent/chat", Token: "",
 		Harness: session.OpenCode, OpenCodeModel: "vendor/model", Board: nil,
-		MCP: nil, Order: nil,
+		MCP: nil,
 		OnEvent: func(e acp.Event) {
 			mu.Lock()
 			kinds = append(kinds, e.Kind)
@@ -98,7 +98,7 @@ func TestAChatOnClaudeIsRefused(t *testing.T) {
 		Scratch: false,
 		URL:     "/nowhere", Base: "main", Branch: "b", Token: "",
 		Harness: session.Claude, OpenCodeModel: "", Board: nil, MCP: nil,
-		Order: nil, OnEvent: nil,
+		OnEvent: nil,
 	})
 	require.ErrorContains(t, err, "no ACP server")
 }
@@ -117,20 +117,20 @@ func (b *seqBox) Open(context.Context, vm.SandboxSpec) (vm.SandboxSession, error
 	return agentSession{agent: a}, nil
 }
 
-func TestAChatAtItsLimitSwitchesToTheNextHarnessInTheOrder(t *testing.T) {
+func TestAChatAtItsLimitReturnsLimitedAndStaysOnItsHarness(t *testing.T) {
 	origin := t.TempDir()
 	git(t, origin, "init", "-q", "-b", "main")
 	require.NoError(t, os.WriteFile(filepath.Join(origin, "a.txt"), nil, 0o600))
 	git(t, origin, "add", ".")
 	git(t, origin, "commit", "-q", "-m", "init")
 
-	limited, next := acptest.New(), acptest.New()
+	limited := acptest.New()
 	limited.LimitError = "You've hit your usage limit"
 	r := session.New(session.Options{
 		Marketplaces: nil,
 		Credentials:  nil, CredentialProvider: nil,
-		Box:      &seqBox{agents: []*acptest.Agent{limited, next}, opened: 0},
-		Secrets:  secrets{"openrouter": "or", "gemini": "g"},
+		Box:      &seqBox{agents: []*acptest.Agent{limited}, opened: 0},
+		Secrets:  secrets{"openrouter": "or"},
 		StateDir: t.TempDir(), TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
 	})
 	ctx := context.Background()
@@ -138,47 +138,16 @@ func TestAChatAtItsLimitSwitchesToTheNextHarnessInTheOrder(t *testing.T) {
 		Scratch: false,
 		URL:     origin, Base: "main", Branch: "agent/chat", Token: "",
 		Harness: session.OpenCode, OpenCodeModel: "vendor/model", Board: nil,
-		MCP: nil, Order: []string{session.OpenCode, session.Gemini}, OnEvent: nil,
+		MCP: nil, OnEvent: nil,
 	})
 	require.NoError(t, err)
 
 	reason, err := chat.Prompt(ctx, "hello")
 	require.NoError(t, err)
 	assert.Equal(t, session.StopLimited, reason)
-	limit, ok := chat.Limit()
+	_, ok := chat.Limit()
 	require.True(t, ok)
-	assert.Equal(t, session.Gemini, limit.Next)
-
-	require.NoError(t, chat.Switch(ctx, limit.Next, ""))
-	_, err = chat.Prompt(ctx, "go on")
-	require.NoError(t, err)
-	require.Len(t, next.Prompts(), 1)
-	assert.Contains(t, next.Prompts()[0], "**User:** hello")
-	assert.Equal(t, session.Gemini, chat.Close(ctx).Harness)
-}
-
-func TestASwitchToAHarnessWithoutACPFails(t *testing.T) {
-	r := session.New(session.Options{
-		Marketplaces: nil,
-		Credentials:  nil, CredentialProvider: nil,
-		Box:      &seqBox{agents: []*acptest.Agent{acptest.New()}, opened: 0},
-		Secrets:  secrets{"openrouter": "or"},
-		StateDir: t.TempDir(), TempDir: t.TempDir(), Out: nil, Notes: nil, GH: nil,
-	})
-	origin := t.TempDir()
-	git(t, origin, "init", "-q", "-b", "main")
-	require.NoError(t, os.WriteFile(filepath.Join(origin, "a.txt"), nil, 0o600))
-	git(t, origin, "add", ".")
-	git(t, origin, "commit", "-q", "-m", "init")
-	ctx := context.Background()
-	chat, err := r.Start(ctx, session.ChatRequest{
-		Scratch: false,
-		URL:     origin, Base: "main", Branch: "b", Token: "", Harness: session.OpenCode,
-		OpenCodeModel: "vendor/model", Board: nil, MCP: nil, Order: nil, OnEvent: nil,
-	})
-	require.NoError(t, err)
-	defer chat.Close(ctx)
-	require.ErrorContains(t, chat.Switch(ctx, session.Claude, ""), "no ACP server")
+	assert.Equal(t, session.OpenCode, chat.Close(ctx).Harness)
 }
 
 func TestAPausedChatReopensOnItsWorktree(t *testing.T) {
@@ -202,7 +171,7 @@ func TestAPausedChatReopensOnItsWorktree(t *testing.T) {
 		Scratch: false,
 		URL:     origin, Base: "main", Branch: "agent/chat", Token: "",
 		Harness: session.OpenCode, OpenCodeModel: "vendor/model", Board: nil,
-		MCP: nil, Order: nil, OnEvent: nil,
+		MCP: nil, OnEvent: nil,
 	})
 	require.NoError(t, err)
 	paused := chat.Pause(ctx)
@@ -210,7 +179,7 @@ func TestAPausedChatReopensOnItsWorktree(t *testing.T) {
 
 	again, err := r.Reopen(ctx, session.ReopenRequest{
 		Paused: paused, OpenCodeModel: "vendor/model", Board: nil, MCP: nil,
-		Order: nil, OnEvent: nil,
+		OnEvent: nil,
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "session/load", second.Reopened)
@@ -220,7 +189,7 @@ func TestAPausedChatReopensOnItsWorktree(t *testing.T) {
 		Paused: session.Paused{
 			Path: "", Branch: "", Harness: session.Claude, SessionID: "", Summary: "",
 		}, OpenCodeModel: "", Board: nil,
-		MCP: nil, Order: nil, OnEvent: nil,
+		MCP: nil, OnEvent: nil,
 	})
 	require.Error(t, err)
 }
@@ -244,7 +213,7 @@ func TestADiscardedChatLosesItsWorktreeAndBranch(t *testing.T) {
 		Scratch: false,
 		URL:     origin, Base: "main", Branch: "agent/chat", Token: "",
 		Harness: session.OpenCode, OpenCodeModel: "vendor/model", Board: nil,
-		MCP: nil, Order: nil, OnEvent: nil,
+		MCP: nil, OnEvent: nil,
 	})
 	require.NoError(t, err)
 	paused := chat.Pause(ctx)
@@ -272,7 +241,7 @@ func TestAScratchChatTakesARepoLater(t *testing.T) {
 	chat, err := r.Start(ctx, session.ChatRequest{
 		Scratch: true, URL: "", Base: "", Branch: "", Token: "",
 		Harness: session.OpenCode, OpenCodeModel: "vendor/model", Board: nil,
-		MCP: nil, Order: nil, OnEvent: nil,
+		MCP: nil, OnEvent: nil,
 	})
 	require.NoError(t, err)
 
@@ -301,7 +270,7 @@ func TestACommittedChatKeepsItsChangesOnItsBranch(t *testing.T) {
 		Scratch: false,
 		URL:     origin, Base: "main", Branch: "agent/chat", Token: "",
 		Harness: session.OpenCode, OpenCodeModel: "vendor/model", Board: nil,
-		MCP: nil, Order: nil, OnEvent: nil,
+		MCP: nil, OnEvent: nil,
 	})
 	require.NoError(t, err)
 	paused := chat.Pause(ctx)

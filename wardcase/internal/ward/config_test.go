@@ -67,12 +67,13 @@ func TestTheConfigLivesUnderDotConfig(t *testing.T) {
 	assert.Equal(t, "/h/.config/wardcase/config.toml", ward.ConfigPath("/h"))
 }
 
-func TestCodexCanBeInTheOrder(t *testing.T) {
-	cfg, err := ward.LoadConfig(writeConfig(t, `order = ["claude", "opencode", "codex"]
-[harness.opencode]
-model = "vendor/model"`))
-	require.NoError(t, err)
-	assert.Equal(t, []string{"claude", "opencode", "codex"}, cfg.Order)
+func TestARemovedHarnessIsRefusedWithAClearMessage(t *testing.T) {
+	for _, name := range []string{"codex", "gemini", "hermes"} {
+		_, err := ward.LoadConfig(writeConfig(t, `order = ["claude", "`+name+`"]`))
+		require.ErrorContains(t, err, "claude or opencode", name)
+		_, err = ward.LoadConfig(writeConfig(t, "[harness."+name+"]\nmodel = \"a/b\""))
+		require.ErrorContains(t, err, "unknown harness (claude or opencode)", name)
+	}
 }
 
 func TestMCPServersAreReadWithJobsOffByDefault(t *testing.T) {
@@ -117,16 +118,14 @@ func TestTheBuiltInProvidersAndHarnessesNeedNoConfig(t *testing.T) {
 	cfg, err := ward.LoadConfig(filepath.Join(t.TempDir(), "none.toml"))
 	require.NoError(t, err)
 	for harness, want := range map[string]string{
-		"claude": "anthropic", "opencode": "openrouter", "codex": "openai",
-		"gemini": "gemini",
+		"claude": "anthropic", "opencode": "openrouter",
 	} {
 		p, perr := cfg.HarnessProvider(harness)
 		require.NoError(t, perr)
 		assert.Equal(t, want, p.Name)
 	}
-	g, _ := cfg.HarnessProvider("gemini")
-	assert.Equal(t, "X-Goog-Api-Key", g.KeyHeader)
-	assert.True(t, cfg.ValidSecret("openai"))
+	assert.False(t, cfg.ValidSecret("openai"))
+	assert.False(t, cfg.ValidSecret("gemini"))
 	assert.False(t, cfg.ValidSecret("github"))
 }
 
@@ -152,15 +151,15 @@ model = "vendor/model"
 
 func TestAConfiguredProviderReplacesTheBuiltInOfItsName(t *testing.T) {
 	cfg, err := ward.LoadConfig(writeConfig(t, `[[provider]]
-name = "openai"
+name = "openrouter"
 kind = "openai-compatible"
-url = "https://proxy.example/openai"
+url = "https://proxy.example/openrouter"
 `))
 	require.NoError(t, err)
-	p, err := cfg.HarnessProvider("codex")
+	p, err := cfg.HarnessProvider("opencode")
 	require.NoError(t, err)
-	assert.Equal(t, "https://proxy.example/openai", p.URL)
-	assert.Len(t, cfg.Providers(), 4)
+	assert.Equal(t, "https://proxy.example/openrouter", p.URL)
+	assert.Len(t, cfg.Providers(), 2)
 }
 
 func TestTheLegacyOpenCodeModelStandsForTheHarnessOne(t *testing.T) {
@@ -179,16 +178,16 @@ func TestABadProviderOrHarnessEntryIsRefused(t *testing.T) {
 			"\"\nurl = \"" + url + "\""
 	}
 	cases := map[string]string{
-		"unknown provider": "[harness.codex]\nprovider = \"nope\"",
+		"unknown provider": "[harness.opencode]\nprovider = \"nope\"",
 		"wrong kind":       ok + "[harness.claude]\nprovider = \"p\"",
-		"anthropic kind":   "[harness.codex]\nprovider = \"anthropic\"",
+		"anthropic kind":   "[harness.opencode]\nprovider = \"anthropic\"",
 		"unknown harness":  "[harness.frobnicate]\nmodel = \"a/b\"",
 		"malformed model":  "[harness.opencode]\nmodel = \"no slash\"",
 		"bad kind":         prov("p", "x", "https://p.example"),
 		"bad name":         prov("A b", "anthropic", "https://p.example"),
 		"duplicate":        ok + ok,
 		"plain http":       prov("p", "anthropic", "http://p.example"),
-		"unknown key":      ok + "[harness.codex]\nkey = \"x\"",
+		"unknown key":      ok + "[harness.opencode]\nkey = \"x\"",
 	}
 	for name, body := range cases {
 		_, err := ward.LoadConfig(writeConfig(t, body))

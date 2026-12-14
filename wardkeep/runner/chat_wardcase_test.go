@@ -119,7 +119,7 @@ func TestAChatOnASandboxWithoutSessionsEndsWithTheReason(t *testing.T) {
 	assert.Contains(t, ended[0], "cannot hold a chat's VM")
 }
 
-func TestALimitIsOfferedAndASwitchRequestContinuesTheChatSeeded(t *testing.T) {
+func TestALimitIsReportedAndTheNextMessageContinuesTheSameSession(t *testing.T) {
 	remote := newRemote(t)
 	out, err := exec.Command(
 		"git", "-C", remote, "symbolic-ref", "--short", "HEAD").Output()
@@ -133,7 +133,6 @@ func TestALimitIsOfferedAndASwitchRequestContinuesTheChatSeeded(t *testing.T) {
 		runner.OpenCode{Model: "vendor/model", Provider: ""})
 	r.OpenChat = nil
 	r.Sandbox = agentBox{agent: agent, specs: nil}
-	r.ChatOrder = []string{"opencode", "codex", "gemini"}
 	r.OpenRouterKey = func() (string, error) { return "or-key", nil }
 	r.Git = &runner.Git{
 		Dir: r.DataDir, RemoteURL: func(string, string) string { return remote },
@@ -164,12 +163,9 @@ func TestALimitIsOfferedAndASwitchRequestContinuesTheChatSeeded(t *testing.T) {
 			}
 		}
 	}
-	assert.JSONEq(t, `{"next":"gemini","resets":null}`, limited)
+	assert.JSONEq(t, `{"resets":null}`, limited)
 
 	agent.LimitError = ""
-	s.say("switch_request", `{"harness":"opencode","model":"vendor/other"}`)
-	require.Eventually(t, func() bool { return slices.Contains(kinds(), "switch") },
-		10*time.Second, 5*time.Millisecond)
 	s.say("user_message", "carry on")
 	require.Eventually(t, func() bool { return len(agent.Prompts()) >= 2 },
 		10*time.Second, 5*time.Millisecond)
@@ -178,10 +174,8 @@ func TestALimitIsOfferedAndASwitchRequestContinuesTheChatSeeded(t *testing.T) {
 	require.NoError(t, <-done)
 
 	prompts := agent.Prompts()
-	last := prompts[len(prompts)-1]
-	assert.Contains(t, last, "hello", "the new harness is seeded with the summary")
-	assert.True(t, strings.HasSuffix(last, "carry on"), last)
-	assert.Contains(t, last, "factory_chat_ask", "and gets the instructions again")
+	assert.Contains(t, prompts[0], "factory_chat_ask")
+	assert.Equal(t, "carry on", prompts[len(prompts)-1], "the session is not reseeded")
 }
 
 func TestAnIdleChatInWardcaseIsPausedThenReopenedOnItsSession(t *testing.T) {

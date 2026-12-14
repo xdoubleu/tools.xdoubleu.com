@@ -243,33 +243,7 @@ func TestOpenCodeServesACPOnTheSameConfigAsAHeadlessRun(t *testing.T) {
 
 func TestOnlyClaudeHasNoACPServerForAChat(t *testing.T) {
 	assert.Nil(t, zeroClaude().ACP(), "Anthropic's Agent SDK terms")
-	assert.NotNil(t, zeroCodex().ACP())
-	assert.NotNil(t, zeroGemini().ACP())
 	assert.NotNil(t, vm.OpenCode{Model: "a/b", Provider: ""}.ACP())
-}
-
-func TestCodexServesACPThroughTheAdapterOnTheProxy(t *testing.T) {
-	got := runHarness(t, "codex-acp", vm.Codex{Model: "m1", Provider: "oa"}.ACP(),
-		[]string{"WARDCASE_PROXY=" + proxyURL}, nil, "none")
-
-	assert.Equal(t, []string{
-		"-c", `model="m1"`, "-c", `model_provider="wardcase"`,
-		"-c", `model_providers.wardcase={name="wardcase",base_url="` + proxyURL +
-			`/provider-oa/v1",env_key="OPENAI_API_KEY",wire_api="responses"}`,
-		"-c", "approval_policy=never", "-c", "sandbox_mode=danger-full-access",
-	}, got.args)
-}
-
-func TestGeminiServesACPOnTheProxyRoute(t *testing.T) {
-	got := runHarness(t, "gemini", zeroGemini().ACP(),
-		[]string{"WARDCASE_PROXY=" + proxyURL}, []string{"GOOGLE_GEMINI_BASE_URL"}, "none")
-
-	assert.Equal(t, []string{"--acp"}, got.args)
-	assert.Equal(t, proxyURL+"/provider-gemini", got.env["GOOGLE_GEMINI_BASE_URL"])
-
-	got = runHarness(t, "gemini", vm.Gemini{Provider: "g2"}.ACP(),
-		[]string{"WARDCASE_PROXY=" + proxyURL}, []string{"GOOGLE_GEMINI_BASE_URL"}, "none")
-	assert.Equal(t, proxyURL+"/provider-g2", got.env["GOOGLE_GEMINI_BASE_URL"])
 }
 
 func TestOpenCodeRendersItsProviderBlockFromTheRoute(t *testing.T) {
@@ -294,24 +268,6 @@ func TestOpenCodeRendersItsProviderBlockFromTheRoute(t *testing.T) {
 	assert.Equal(t, "replaced-by-the-host-proxy", block.Options.APIKey)
 	assert.Contains(t, block.Models, "vendor/model")
 	assert.Contains(t, strings.Join(got.args, " "), "-m together/vendor/model")
-}
-
-func TestGeminiWithoutAProxyKeepsItsDefaultEndpoint(t *testing.T) {
-	got := runHarness(t, "gemini", zeroGemini().Command(), nil,
-		[]string{"GOOGLE_GEMINI_BASE_URL"}, "none")
-
-	assert.Equal(t, []string{"--yolo", "--output-format", "stream-json"}, got.args)
-	assert.Empty(t, got.env["GOOGLE_GEMINI_BASE_URL"])
-}
-
-func TestGeminiResumeAndTerminalPassTheirArguments(t *testing.T) {
-	again := runHarness(t, "gemini", zeroGemini().Resume("sess-1"), nil, nil, "none")
-	assert.Equal(t, []string{"--yolo", "--output-format", "stream-json", "--resume",
-		"sess-1"}, again.args)
-
-	term := runHarness(t, "gemini", zeroGemini().Interactive([]string{"--version"}), nil,
-		nil, "none")
-	assert.Equal(t, []string{"--yolo", "--version"}, term.args)
 }
 
 func TestOpenCodeGetsTheSkillDirectoriesAsSkillPaths(t *testing.T) {

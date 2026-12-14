@@ -161,7 +161,6 @@ func (r *Runner) loop(
 		code: 0, harness: name, continued: false, limited: false, sessionID: "",
 		model: "",
 	}
-	var spent []string
 	for {
 		res, runErr := r.runOnce(ctx, name, checkout, mounts, args, prompt, req.Print,
 			resume)
@@ -175,9 +174,8 @@ func (r *Runner) loop(
 		if !res.limited {
 			return out, nil
 		}
-		var next string
-		if spent, next = r.overflowTo(name, spent); next == "" ||
-			!r.mayOverflow(name, next, res.resets, req.Print) {
+		next := r.Config.next(name)
+		if next == "" || !r.mayOverflow(name, next, res.resets, req.Print) {
 			return out, nil
 		}
 		if err := r.writeHandoff(ctx, checkout, since, name, next); err != nil {
@@ -192,19 +190,6 @@ func (r *Runner) loop(
 		}
 		name, out.harness, out.continued = next, next, true
 	}
-}
-
-// overflowTo records name's provider as spent and picks the harness to go on to,
-// "" when none is left on another provider.
-func (r *Runner) overflowTo(name string, spent []string) ([]string, string) {
-	provider := r.Config.providerOf(name)
-	spent = append(spent, provider)
-	next := r.Config.nextOff(name, spent, nil)
-	if next == "" && r.Config.next(name) != "" {
-		fmt.Fprintf(r.Notes, "wardcase: %s; no harness is left on another provider\n",
-			LimitMessage(provider))
-	}
-	return spent, next
 }
 
 // prompt is the headless run's prompt: the arguments, else standard input.
@@ -456,19 +441,6 @@ func (r *Runner) harness(
 		}
 		oc := vm.OpenCode{Model: model, Provider: prov.Name}
 		return oc, map[string]string{}, egress, nil
-	case Codex:
-		return vm.Codex{Model: model, Provider: prov.Name}, map[string]string{}, egress, nil
-	case Hermes:
-		if model == "" {
-			return nil, nil, egress, errors.New("set harness.hermes.model in the config")
-		}
-		return vm.Hermes{Model: model, Provider: prov.Name}, map[string]string{}, egress, nil
-	case Gemini:
-		env := map[string]string{}
-		if model != "" {
-			env["GEMINI_MODEL"] = model
-		}
-		return vm.Gemini{Provider: prov.Name}, env, egress, nil
 	}
 	return nil, nil, egress, fmt.Errorf("unknown harness %q", name)
 }
