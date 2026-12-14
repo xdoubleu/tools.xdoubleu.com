@@ -40,15 +40,15 @@ describe('AppSections', () => {
   })
 
   it('prefers the longest matching section and rewrites hrefs', () => {
-    vi.mocked(usePathname).mockReturnValue('/feeds/stats')
+    vi.mocked(usePathname).mockReturnValue('/games/stats')
     const push = vi.fn()
     vi.mocked(useRouter).mockReturnValue({ push, replace: vi.fn(), back: vi.fn() })
-    render(<AppSections app="feeds" hrefFor={(href) => `${href}?x=1`} />)
+    render(<AppSections app="games" hrefFor={(href) => `${href}?x=1`} />)
 
     expect(screen.getByRole('tab', { name: 'Stats' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('tab', { name: 'Feeds' })).toHaveAttribute('aria-selected', 'false')
-    fireEvent.click(screen.getByRole('tab', { name: 'Feeds' }))
-    expect(push).toHaveBeenCalledWith('/feeds?x=1')
+    expect(screen.getByRole('tab', { name: 'Library' })).toHaveAttribute('aria-selected', 'false')
+    fireEvent.click(screen.getByRole('tab', { name: 'Library' }))
+    expect(push).toHaveBeenCalledWith('/games/library?x=1')
   })
 
   it('keeps a section selected on its sub-pages', () => {

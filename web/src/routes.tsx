@@ -36,6 +36,7 @@ export const redirectRoutes: RouteObject[] = [
   { path: 'books/feed', loader: () => redirect('/feeds') },
   { path: 'feeds/curated', loader: () => redirect('/feeds') },
   { path: 'feeds/settings', loader: () => redirect('/feeds?sheet=settings') },
+  { path: 'feeds/stats', loader: () => redirect('/feeds?sheet=manage') },
   { path: 'feeds/health', loader: () => redirect('/monitoring/connections') },
   { path: 'feeds/expired', loader: ({ request }) => redirectToHidden(request) },
   { path: 'feeds/filtered', loader: ({ request }) => redirectToHidden(request) },
