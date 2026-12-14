@@ -125,7 +125,8 @@ func nixSetup(root, seed, proxyURL string, limit int64) string {
 	// A cold build outlives the stale timeout, so the lock's mtime is refreshed
 	// while it runs; the loop ends with the session or once the lock is gone.
 	b.WriteString("    ( while kill -0 $$ 2>/dev/null && [ -d " + lock + " ]; do " +
-		"sleep " + nixLockTouchSeconds + "; touch " + lock + " 2>/dev/null; done ) &\n" +
+		"sleep " + nixLockTouchSeconds + "; touch " + lock + " 2>/dev/null; done ) " +
+		"</dev/null >/dev/null 2>&1 &\n" +
 		"    keep=$!\n")
 	b.WriteString("    if ( set --\n")
 	if proxyURL != "" {

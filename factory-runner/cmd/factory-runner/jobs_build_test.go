@@ -137,7 +137,7 @@ func TestALowDiskCleansUpBeforeThePullAndReportsTheFreeSpace(t *testing.T) {
 	diskFree = func(string) (uint64, error) { return 1 << 30, nil }
 	t.Cleanup(func() { diskFree = old })
 	cfg := runner.Config{
-		Sandbox: "",
+		Sandbox: "container",
 		Server:  "https://example.com/api", Image: "job:v2", GoModCache: "",
 		NPMCache: "", DataDir: filepath.Join(e.app.home, "data"), BotEmail: "",
 		Mode: "", MaxJobs: 0, OnLimit: "", FallbackModel: "", ChatOrder: nil,
