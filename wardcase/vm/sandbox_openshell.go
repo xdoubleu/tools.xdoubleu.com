@@ -168,11 +168,11 @@ func (v *openShellSession) setup(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, setupTimeout)
 	defer cancel()
 	script := v.setupScript() +
-		nixSetup(nixMount, nixSeed, v.proxyURL, v.s.NixStoreMax, false) +
+		nixSetup(nixMount, nixSeed, v.proxyURL, noCollect, false) +
 		`exec "$@"`
 	var log bytes.Buffer
 	code, err := v.s.Client.Exec(ctx, v.name, openshell.ExecRequest{
-		Command: []string{"sh", "-c", script, "sh", "test"}, Workdir: SandboxCloneDir,
+		Command: []string{"sh", "-c", script, "sh", noopCommand}, Workdir: SandboxCloneDir,
 		Env: nil, Stdin: "", Timeout: 0,
 	}, &log, &log)
 	if err != nil {
@@ -184,6 +184,9 @@ func (v *openShellSession) setup(ctx context.Context) error {
 	v.ran = true
 	return nil
 }
+
+// noopCommand is what the setup step runs once the shell is ready: it exits 0.
+const noopCommand = "true"
 
 // setupLogMax is how much of a failed setup's output the error keeps.
 const setupLogMax = 4 << 10
@@ -280,7 +283,7 @@ func (v *openShellSession) Exec(
 	}
 	// /nix is the sandbox's own: nothing of the store is mounted from the host,
 	// so the host keeps no descriptor per path a build looks up.
-	script += nixSetup(nixMount, nixSeed, v.proxyURL, v.s.NixStoreMax, false)
+	script += nixSetup(nixMount, nixSeed, v.proxyURL, noCollect, false)
 	argv := append([]string{"sh", "-c", script + `exec "$@"`, "sh"}, command...)
 	code, err := v.s.Client.Exec(ctx, v.name, openshell.ExecRequest{
 		Command: argv, Workdir: SandboxCloneDir, Env: nil, Stdin: stdin, Timeout: 0,

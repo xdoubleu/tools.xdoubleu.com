@@ -1,0 +1,21 @@
+# The wardcase base image with a repo's flake dev shell built into /nix, so a
+# sandbox starts with the tools its checkout needs instead of downloading them.
+# Nothing here is secret. Build from the repo root, with the setup script the
+# wardcase CLI prints (the same one a sandbox runs, so the cache keys agree):
+#   wardcase nix-setup-script > wardcase/devshell-setup.sh
+#   docker build -f wardcase/Containerfile.devshell \
+#     --build-arg BASE=ghcr.io/xdoubleu/wardcase:<version> -t <tag> .
+ARG BASE
+FROM ${BASE}
+# The dev shell's name is the last path element of the remote the sandbox clones.
+ARG REPO_URL=https://github.com/xdoubleu/tools.xdoubleu.com.git
+USER root
+# The store lives in /nix itself here; a volume mounted over it (the container
+# backend) hides it and is seeded from /opt/nix-seed as before.
+RUN rm -rf /nix && cp -a /opt/nix-seed /nix && chown -R node:node /nix
+USER node
+COPY --chown=node:node flake.nix flake.lock /work/
+COPY --chown=node:node wardcase/devshell-setup.sh /tmp/devshell-setup.sh
+RUN cd /work && git init -q . && git remote add origin "${REPO_URL}" \
+    && sh -c "$(cat /tmp/devshell-setup.sh)" sh true \
+    && rm -rf /work/* /work/.git /tmp/devshell-setup.sh /nix/var/log/*
