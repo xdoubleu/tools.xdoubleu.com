@@ -154,7 +154,8 @@ func (h *taskConnectHandler) ListTasks(
 	return &factoryv1.ListTasksResponse{
 		Tasks: h.app.Present().Tasks(ctx, board.Tasks), PickupPaused: board.PickupPaused,
 		ClaudeLimitedUntil: limited, QueueStalled: board.QueueStalled,
-		LingeringPullRequests: int32(len(board.LingeringGate)), //nolint:gosec // a small count
+		//nolint:gosec // a small count
+		LingeringPullRequests: int32(len(board.LingeringGate)),
 		LingeringPulls:        present.LingeringPulls(board.LingeringGate),
 	}, nil
 }

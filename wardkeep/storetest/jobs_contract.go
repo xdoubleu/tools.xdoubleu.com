@@ -616,7 +616,7 @@ func pullRequestsContract(t *testing.T, s Stores) {
 		before := count()
 		stuck := models.LingeringPullRequest{
 			URL: prefix + "10", RepoID: repo.ID, Number: 10, Branch: "agent/10",
-			HeadSHA: "h1", Lingering: true, Reason: "conflicting",
+			HeadSHA: "h1", Lingering: true, Reason: models.LingerConflicting,
 		}
 		fine := models.LingeringPullRequest{
 			URL: prefix + "11", RepoID: repo.ID, Number: 11, Branch: "agent/11",
@@ -629,7 +629,7 @@ func pullRequestsContract(t *testing.T, s Stores) {
 		require.NoError(t, err)
 		assert.Contains(t, gating, models.LingeringPullRequest{
 			URL: stuck.URL, RepoID: repo.ID, Number: 10, Branch: "agent/10",
-			HeadSHA: "h1", Lingering: true, Reason: "conflicting",
+			HeadSHA: "h1", Lingering: true, Reason: models.LingerConflicting,
 		})
 
 		tried, err := s.Lingering.Tried(ctx, repo.ID)

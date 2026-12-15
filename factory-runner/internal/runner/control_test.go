@@ -232,6 +232,10 @@ func TestMenuShowsWhyJobsAreOff(t *testing.T) {
 	assert.Empty(t, c.JobsOff())
 }
 
+func pull(number int, handler string) runner.LingeringPull {
+	return runner.LingeringPull{URL: "", Number: number, Reason: "", Handler: handler}
+}
+
 func TestMenuShowsTheLingeringPullRequestsHoldingPickup(t *testing.T) {
 	now := time.Now()
 	line := func(set func(*runner.Status)) string {
@@ -246,14 +250,14 @@ func TestMenuShowsTheLingeringPullRequestsHoldingPickup(t *testing.T) {
 		line(func(s *runner.Status) {
 			s.Lingering = 5
 			s.LingeringPulls = []runner.LingeringPull{
-				{Number: 1, Handler: "fix_job"}, {Number: 2, Handler: "task_job"},
-				{Number: 3, Handler: "routine_off"}, {Number: 4, Handler: "none"},
+				pull(1, "fix_job"), pull(2, "task_job"),
+				pull(3, "routine_off"), pull(4, "none"),
 			}
 		}))
 	assert.Equal(t, "Paused: 1 lingering PR (#9 unhandled)",
 		line(func(s *runner.Status) {
 			s.Lingering = 1
-			s.LingeringPulls = []runner.LingeringPull{{Number: 9, Handler: "none"}}
+			s.LingeringPulls = []runner.LingeringPull{pull(9, "none")}
 		}))
 	assert.Equal(t, "Running a job",
 		line(func(s *runner.Status) { s.Lingering, s.Busy = 2, true }))

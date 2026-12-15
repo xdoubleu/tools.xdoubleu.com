@@ -124,7 +124,10 @@ func (r *LingeringPullRequestsRepository) Gating(
 	defer rows.Close()
 	var out []models.LingeringPullRequest
 	for rows.Next() {
-		p := models.LingeringPullRequest{Lingering: true}
+		p := models.LingeringPullRequest{
+			URL: "", RepoID: uuid.Nil, Number: 0, Branch: "", HeadSHA: "",
+			Lingering: true, Reason: "", Author: "",
+		}
 		if err = rows.Scan(&p.URL, &p.RepoID, &p.Number, &p.Branch, &p.HeadSHA,
 			&p.Reason); err != nil {
 			return nil, postgres.PgxErrorToHTTPError(err)

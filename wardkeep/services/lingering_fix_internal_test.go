@@ -229,6 +229,7 @@ func (g gateJobs) ByTask(context.Context, uuid.UUID) ([]models.Job, error) {
 	return g.byTask, nil
 }
 
+//nolint:exhaustruct // the test fills what the gate reads
 func TestTheLingeringGateNamesTheJobHandlingATasksPullRequest(t *testing.T) {
 	task := uuid.New()
 	p := models.LingeringPullRequest{

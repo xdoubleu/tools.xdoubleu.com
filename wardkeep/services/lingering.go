@@ -231,7 +231,9 @@ func openURLs(open []openPull, repoID uuid.UUID) map[string]bool {
 
 // LingeringGate lists the lingering pull requests that hold auto pickup, each with
 // what is handling it.
-func (s *JobService) LingeringGate(ctx context.Context) ([]models.LingeringGate, error) {
+func (s *JobService) LingeringGate(
+	ctx context.Context,
+) ([]models.LingeringGate, error) {
 	ps, err := s.lingering.Gating(ctx)
 	if err != nil || len(ps) == 0 {
 		return nil, err
@@ -268,22 +270,7 @@ func (s *JobService) lingeringHandler(
 	taskIDs []uuid.UUID,
 ) (string, error) {
 	if strings.HasPrefix(p.Branch, factoryTaskBranch) {
-		for _, id := range taskIDs {
-			jobs, err := s.jobs.ByTask(ctx, id)
-			if err != nil {
-				return "", err
-			}
-			for i := range jobs {
-				switch {
-				case jobs[i].Status.Finished():
-				case jobs[i].CreatedBy == conflictAuthor:
-					return models.HandlerFixJob, nil
-				default:
-					return models.HandlerTaskJob, nil
-				}
-			}
-		}
-		return models.HandlerNone, nil
+		return s.taskHandler(ctx, taskIDs)
 	}
 	last, err := s.jobs.LastForRoutine(ctx, RedPRRoutine)
 	if err != nil && !errors.Is(err, storage.ErrNotFound) {
@@ -293,11 +280,38 @@ func (s *JobService) lingeringHandler(
 		return models.HandlerFixJob, nil
 	}
 	routine, err := s.routines.Get(ctx, RedPRRoutine)
-	if err != nil && !errors.Is(err, storage.ErrNotFound) {
+	if errors.Is(err, storage.ErrNotFound) {
+		return models.HandlerRoutineOff, nil
+	}
+	if err != nil {
 		return "", err
 	}
-	if err != nil || !routine.Enabled || routine.RepoID != p.RepoID {
+	if !routine.Enabled || routine.RepoID != p.RepoID {
 		return models.HandlerRoutineOff, nil
+	}
+	return models.HandlerNone, nil
+}
+
+// taskHandler is the handler of a task's pull request: its active job, a fix job
+// when the board queued it for the pull request.
+func (s *JobService) taskHandler(
+	ctx context.Context,
+	taskIDs []uuid.UUID,
+) (string, error) {
+	for _, id := range taskIDs {
+		jobs, err := s.jobs.ByTask(ctx, id)
+		if err != nil {
+			return "", err
+		}
+		for i := range jobs {
+			switch {
+			case jobs[i].Status.Finished():
+			case jobs[i].CreatedBy == conflictAuthor:
+				return models.HandlerFixJob, nil
+			default:
+				return models.HandlerTaskJob, nil
+			}
+		}
 	}
 	return models.HandlerNone, nil
 }

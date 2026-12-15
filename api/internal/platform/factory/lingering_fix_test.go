@@ -181,9 +181,9 @@ func TestTheBoardNamesWhatHandlesEachPullRequestHoldingPickup(t *testing.T) {
 			"DELETE FROM factory.lingering_pull_requests WHERE url = $1", url)
 		require.NoError(t, err)
 	})
-	_, err := testDB.Exec(context.Background(),
+	_, delErr := testDB.Exec(context.Background(),
 		"DELETE FROM factory.routines WHERE name = 'red-pr-repair'")
-	require.NoError(t, err)
+	require.NoError(t, delErr)
 	handler := func() string {
 		list, err := env.tasks.ListTasks(context.Background(), &factoryv1.ListTasksRequest{})
 		require.NoError(t, err)
@@ -201,9 +201,9 @@ func TestTheBoardNamesWhatHandlesEachPullRequestHoldingPickup(t *testing.T) {
 
 	env.saveRoutine(t, "red-pr-repair", true, 0)
 	t.Cleanup(func() {
-		_, err := testDB.Exec(context.Background(),
+		_, jobErr := testDB.Exec(context.Background(),
 			"DELETE FROM factory.jobs WHERE routine = 'red-pr-repair'")
-		require.NoError(t, err)
+		require.NoError(t, jobErr)
 	})
 	assert.Equal(t, "none", handler(), "enabled but no job queued yet")
 
