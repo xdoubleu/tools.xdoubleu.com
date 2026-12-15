@@ -171,3 +171,42 @@ func TestARedArmedPullRequestOfATaskGetsAFixJobThenNeedsYou(t *testing.T) {
 	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_NEEDS_YOU, got.Task.Status)
 	assert.Contains(t, got.Comments[len(got.Comments)-1].Body, "fails ci-pass")
 }
+
+func TestTheBoardNamesWhatHandlesEachPullRequestHoldingPickup(t *testing.T) {
+	env, gh := githubEnv(t)
+	cleanLingering(t)
+	url := gh.armedPullBy(960, "dependabot[bot]", "h1")
+	t.Cleanup(func() {
+		_, err := testDB.Exec(context.Background(),
+			"DELETE FROM factory.lingering_pull_requests WHERE url = $1", url)
+		require.NoError(t, err)
+	})
+	_, delErr := testDB.Exec(context.Background(),
+		"DELETE FROM factory.routines WHERE name = 'red-pr-repair'")
+	require.NoError(t, delErr)
+	handler := func() string {
+		list, err := env.tasks.ListTasks(context.Background(), &factoryv1.ListTasksRequest{})
+		require.NoError(t, err)
+		for _, p := range list.LingeringPulls {
+			if p.Url == url {
+				assert.Equal(t, "ci_failed", p.Reason)
+				return p.Handler
+			}
+		}
+		return "absent"
+	}
+
+	require.NoError(t, env.poll(t))
+	assert.Equal(t, "routine_off", handler())
+
+	env.saveRoutine(t, "red-pr-repair", true, 0)
+	t.Cleanup(func() {
+		_, jobErr := testDB.Exec(context.Background(),
+			"DELETE FROM factory.jobs WHERE routine = 'red-pr-repair'")
+		require.NoError(t, jobErr)
+	})
+	assert.Equal(t, "none", handler(), "enabled but no job queued yet")
+
+	require.NoError(t, env.poll(t))
+	assert.Equal(t, "fix_job", handler())
+}

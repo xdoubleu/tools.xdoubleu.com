@@ -249,6 +249,22 @@ describe('FactoryClient', () => {
     expect(screen.queryByText(/lingering/)).not.toBeInTheDocument()
   })
 
+  it('says what handles each lingering pull request', () => {
+    mockTasks({
+      data: create(ListTasksResponseSchema, {
+        tasks: [],
+        lingeringPullRequests: 2,
+        lingeringPulls: [
+          { url: 'https://x/pull/7', number: 7, reason: 'conflicting', handler: 'task_job' },
+          { url: 'https://x/pull/8', number: 8, reason: 'ci_failed', handler: 'routine_off' }
+        ]
+      })
+    })
+    render(<FactoryClient />)
+    expect(screen.getByText(/conflicts: the task's job is running/)).toBeInTheDocument()
+    expect(screen.getByText(/fails checks: the repair routine is off/)).toBeInTheDocument()
+  })
+
   it('takes the notice down by itself once the limit has lifted', () => {
     vi.useFakeTimers()
     try {

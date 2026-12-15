@@ -367,3 +367,15 @@ func AgentRepo(r *models.Repo) *factoryv1.Repo {
 		RequireReview: r.RequireReview,
 	}
 }
+
+// LingeringPulls presents the lingering pull requests holding auto pickup.
+func LingeringPulls(gate []models.LingeringGate) []*factoryv1.LingeringPull {
+	out := make([]*factoryv1.LingeringPull, len(gate))
+	for i, g := range gate {
+		out[i] = &factoryv1.LingeringPull{
+			Url: g.URL, Number: int32(g.Number), //nolint:gosec // a pull request number
+			Reason: g.Reason, Handler: g.Handler,
+		}
+	}
+	return out
+}

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 )
@@ -34,6 +35,8 @@ type Status struct {
 	Claim ClaimState
 	// Lingering is how many lingering pull requests hold auto pickup on the board.
 	Lingering int
+	// LingeringPulls are those pull requests, each with what handles it.
+	LingeringPulls []LingeringPull
 }
 
 // Control is the runner's local state shared by the daemon, the claim loop and
@@ -73,6 +76,7 @@ type Control struct {
 	queued int
 	// lingering is the server's latest count of pull requests holding auto pickup.
 	lingering int
+	pulls     []LingeringPull
 }
 
 // NewControl reads the pause flag from pausePath.
@@ -102,6 +106,7 @@ func NewControl(pausePath, version string, activity *Activity) *Control {
 		jobsOff:    "",
 		queued:     QueuedUnknown,
 		lingering:  0,
+		pulls:      nil,
 	}
 }
 
@@ -206,16 +211,17 @@ func (c *Control) Snapshot() Status {
 	// A runner whose jobs are off has no sources, but its reason belongs in the menu.
 	sourced := c.sources.Max != nil || c.jobsOff != ""
 	s := Status{
-		Version:       c.version,
-		Paused:        c.paused,
-		Busy:          c.activity != nil && !c.activity.Idle(),
-		LastHeartbeat: c.beat,
-		Update:        c.update,
-		Mode:          "",
-		Draining:      c.draining,
-		Unpaired:      c.unpaired,
-		Claim:         noClaim,
-		Lingering:     c.lingering,
+		Version:        c.version,
+		Paused:         c.paused,
+		Busy:           c.activity != nil && !c.activity.Idle(),
+		LastHeartbeat:  c.beat,
+		Update:         c.update,
+		Mode:           "",
+		Draining:       c.draining,
+		Unpaired:       c.unpaired,
+		Claim:          noClaim,
+		Lingering:      c.lingering,
+		LingeringPulls: c.pulls,
 	}
 	c.mu.Unlock()
 	// Read outside the lock: the source may itself ask whether the runner is paused.
@@ -250,12 +256,40 @@ func (s Status) Line() string {
 	}
 }
 
-// lingeringLine says the board holds auto pickup for lingering pull requests.
+// lingeringLine says the board holds auto pickup for lingering pull requests and,
+// for the first few, what handles each.
 func (s Status) lingeringLine() string {
+	line := fmt.Sprintf("Paused: %d lingering PRs", s.Lingering)
 	if s.Lingering == 1 {
-		return "Paused: 1 lingering PR"
+		line = "Paused: 1 lingering PR"
 	}
-	return fmt.Sprintf("Paused: %d lingering PRs", s.Lingering)
+	var each []string
+	for _, p := range s.LingeringPulls[:min(len(s.LingeringPulls), maxLingeringShown)] {
+		each = append(each, fmt.Sprintf("#%d %s", p.Number, p.handlerWords()))
+	}
+	if len(each) == 0 {
+		return line
+	}
+	if len(s.LingeringPulls) > len(each) {
+		each = append(each, "…")
+	}
+	return line + " (" + strings.Join(each, ", ") + ")"
+}
+
+// maxLingeringShown bounds how many pull requests the menu line names.
+const maxLingeringShown = 3
+
+// handlerWords says what handles the pull request.
+func (p LingeringPull) handlerWords() string {
+	switch p.Handler {
+	case "fix_job":
+		return "fix job"
+	case "task_job":
+		return "task job running"
+	case "routine_off":
+		return "repair routine off"
+	}
+	return "unhandled"
 }
 
 // RequestCheck asks for a self-update check now, instead of at the next hour,
