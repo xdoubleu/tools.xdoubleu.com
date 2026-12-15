@@ -546,7 +546,8 @@ func (s *JobService) settleCompletedTask(
 		body += ", pull request: " + prURL
 		if succeeded {
 			// A repo that requires review leaves the pull request for the owner;
-			// otherwise the task parks on it until the auto-merge lands.
+			// otherwise the task stays In progress, parked on it until the
+			// auto-merge lands.
 			var err error
 			next, park = models.StatusInReview, true
 			if review, err = s.pullRequestOutcome(ctx, job.RepoID); err != nil {
@@ -572,7 +573,8 @@ func (s *JobService) settleCompletedTask(
 }
 
 // pullRequestOutcome reports whether a succeeded job's open pull request needs a
-// human review; otherwise its task stays In review parked on the pull request.
+// human review (In review); otherwise its task stays In progress, parked on the
+// pull request until it merges.
 func (s *JobService) pullRequestOutcome(
 	ctx context.Context,
 	repoID uuid.UUID,

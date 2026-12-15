@@ -46,7 +46,7 @@ func parked(
 	env.run(t, task.Id)
 	job := env.claim(t)
 	completeWithSession(t, env, job.Id, pullURL(42))
-	require.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_REVIEW,
+	require.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS,
 		env.task(t, task.Id).Task.Status)
 	return task, job
 }

@@ -41,7 +41,7 @@ func TestAParkedTasksPullRequestMergingMovesItToTesting(t *testing.T) {
 	task := env.newTask(t, "parks")
 	env.run(t, task.Id)
 	complete(t, env, env.claim(t).Id, true, pullURL(42))
-	require.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_REVIEW,
+	require.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS,
 		env.task(t, task.Id).Task.Status)
 
 	// Open with CI pending keeps it parked.
