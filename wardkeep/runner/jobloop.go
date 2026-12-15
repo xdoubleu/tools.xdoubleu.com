@@ -809,8 +809,7 @@ func (l *jobLoop) conflict(res *result, st PullStatus, text string) step {
 	res.cause = "conflict"
 	return again(*res, "the pull request conflicts with "+base,
 		"conflict:"+st.HeadSHA, st.HeadSHA, "The pull request "+res.prURL+
-			" conflicts with "+base+". The host fetched origin/"+base+
-			" into the clone. "+advice+
+			" conflicts with "+base+". Run `git fetch origin` first. "+advice+
 			" Your work continues until the pull request merges.")
 }
 
