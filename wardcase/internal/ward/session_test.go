@@ -368,3 +368,38 @@ func TestASessionWithABoardKeepsTheBoardServerOn(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "https://board.example", proxied.Server)
 }
+
+func TestASessionWhoseSavedSessionIsMissingStartsFresh(t *testing.T) {
+	sf := newSessionFixture(t)
+	req := sf.request("agent/lost")
+	req.ResumeID = "gone"
+	req.Extra = &ward.SessionExtra{
+		Env: nil, OutcomeDir: t.TempDir(), SessionDir: t.TempDir(),
+		Board: nil, MCP: nil, Install: false,
+	}
+	_, err := sf.f.r.RunSession(context.Background(), req)
+	require.NoError(t, err)
+	require.Len(t, sf.f.box.runs, 1)
+	assert.NotContains(t, sf.f.box.runs[0].command, "--resume")
+	assert.Contains(t, sf.f.notes.String(), "starting a fresh one")
+}
+
+func TestASessionWithASavedSessionResumesIt(t *testing.T) {
+	sf := newSessionFixture(t)
+	sessions := t.TempDir()
+	dir := filepath.Join(sessions, "projects", "-work")
+	require.NoError(t, os.MkdirAll(dir, 0o700))
+	saved := filepath.Join(dir, "kept.jsonl")
+	require.NoError(t, os.WriteFile(saved, []byte("{}\n"), 0o600))
+	req := sf.request("agent/kept")
+	req.ResumeID = "kept"
+	req.Extra = &ward.SessionExtra{
+		Env: nil, OutcomeDir: t.TempDir(), SessionDir: sessions,
+		Board: nil, MCP: nil, Install: false,
+	}
+	_, err := sf.f.r.RunSession(context.Background(), req)
+	require.NoError(t, err)
+	require.Len(t, sf.f.box.runs, 1)
+	assert.Contains(t, sf.f.box.runs[0].command, "--resume")
+	assert.NotContains(t, sf.f.notes.String(), "fresh")
+}
