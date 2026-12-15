@@ -18,18 +18,26 @@ type ProviderSpec struct {
 	Name string
 	// Type is the profile the provider is created from.
 	Type string
+	// CustomProfile says Type is a profile imported into the workspace; without
+	// it Type is looked up among the gateway's platform profiles.
+	CustomProfile bool
 	// Credentials maps an environment variable name to its secret.
 	Credentials map[string]string
 }
 
 // CreateProvider stores a provider.
 func (c *Client) CreateProvider(ctx context.Context, p ProviderSpec) error {
+	profileWorkspace := ""
+	if p.CustomProfile {
+		profileWorkspace = Workspace
+	}
 	_, err := c.rpc.CreateProvider(ctx, &pb.CreateProviderRequest{
 		WorkspaceScope: workspace(),
 		Provider: &datamodelv1.Provider{
-			Metadata:    &datamodelv1.ObjectMeta{Name: p.Name},
-			Type:        p.Type,
-			Credentials: p.Credentials,
+			Metadata:         &datamodelv1.ObjectMeta{Name: p.Name},
+			Type:             p.Type,
+			Credentials:      p.Credentials,
+			ProfileWorkspace: profileWorkspace,
 		},
 	})
 	if err != nil {
