@@ -106,7 +106,7 @@ func TestTheShellStepHandsCodexItsFlagsAndTheProxyBase(t *testing.T) {
 	run := func(argv []string, proxy string) string {
 		_ = os.Remove(out)
 		cmd := exec.Command(argv[0], argv[1:]...)
-		cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"),
+		cmd.Env = append(hostEnv(), "PATH="+dir+":"+os.Getenv("PATH"),
 			"WARDCASE_PROXY="+proxy)
 		cmd.Stdin = strings.NewReader("do it $(id)")
 		b, err := cmd.CombinedOutput()
