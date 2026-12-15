@@ -32,7 +32,7 @@ func newDog() *dogEnv {
 		logs: &bytes.Buffer{},
 		state: runner.ClaimState{
 			Claiming: true, Reason: "", Owner: false, Draining: false, JobsOff: "",
-			Running: 0, Max: 2, Jobs: nil, Queued: 1,
+			Running: 0, Max: 2, Jobs: nil, Queued: 1, Disks: nil,
 		},
 	}
 	e.dog = &runner.Watchdog{
@@ -153,7 +153,7 @@ func TestClaimStateNamesWhyAndTheStatusFileRoundTrips(t *testing.T) {
 	c.SetClaimSources(runner.ClaimSources{
 		Max:        func() int { return 2 },
 		Jobs:       func() []string { return []string{"b", "a"} },
-		LimitUntil: nil, Fault: nil,
+		LimitUntil: nil, Fault: nil, Disks: nil,
 	})
 	c.RecordQueued(3)
 
@@ -164,7 +164,7 @@ func TestClaimStateNamesWhyAndTheStatusFileRoundTrips(t *testing.T) {
 
 	c.SetClaimSources(runner.ClaimSources{
 		Max: func() int { return 2 }, Jobs: func() []string { return []string{"a"} },
-		LimitUntil: nil, Fault: nil,
+		LimitUntil: nil, Fault: nil, Disks: nil,
 	})
 	assert.Equal(t, "Claiming (1 of 2 slots used)", c.ClaimState().Line())
 
@@ -208,7 +208,7 @@ func TestClaimStateReasonsInOrder(t *testing.T) {
 	c.SetClaimSources(runner.ClaimSources{
 		Max: func() int { return 0 }, Jobs: nil,
 		LimitUntil: func() time.Time { return time.Now().Add(time.Hour) },
-		Fault:      nil,
+		Fault:      nil, Disks: nil,
 	})
 	assert.Contains(t, c.ClaimState().Reason, "usage limit until")
 	_ = now
@@ -277,7 +277,7 @@ func TestAVMFaultHoldsClaimsAndShowsOnTheStatus(t *testing.T) {
 		runner.NewActivity(awakeStub()))
 	c.SetClaimSources(runner.ClaimSources{
 		Max: func() int { return 1 }, Jobs: nil, LimitUntil: nil,
-		Fault: func() string { return "no image" },
+		Fault: func() string { return "no image" }, Disks: nil,
 	})
 	st := c.ClaimState()
 	assert.False(t, st.Claiming)
@@ -292,7 +292,7 @@ func TestADrainHoldsClaimsOnlyForTheClaimHold(t *testing.T) {
 	c.SetClaimSources(runner.ClaimSources{
 		Max:        func() int { return 4 },
 		Jobs:       func() []string { return []string{"a"} },
-		LimitUntil: nil, Fault: nil,
+		LimitUntil: nil, Fault: nil, Disks: nil,
 	})
 	c.SetDraining(true)
 	assert.Contains(t, c.ClaimState().Line(), "draining for a newer release")
