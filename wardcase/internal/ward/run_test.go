@@ -159,7 +159,9 @@ func newFixture(t *testing.T, overflow string, answer bool) *fixture {
 			f.asked = append(f.asked, q)
 			return answer
 		},
-		Now: nil, Credentials: nil, MCPLogin: nil, HostRun: nil,
+		// Before the files it writes, whatever the filesystem's timestamp grain.
+		Now:         func() time.Time { return time.Now().Add(-time.Minute) },
+		Credentials: nil, MCPLogin: nil, HostRun: nil,
 	}
 	return f
 }
