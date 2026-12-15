@@ -90,3 +90,17 @@ func TestGatewayCanRefuseAProfileWithItsReasons(t *testing.T) {
 	require.ErrorContains(t, err, "header_name is required")
 	assert.Empty(t, gw.Profiles)
 }
+
+func TestGatewayListsSandboxesInPages(t *testing.T) {
+	c, gw := openshelltest.Start(t)
+	ctx := context.Background()
+
+	names, err := c.List(ctx)
+	require.NoError(t, err)
+	assert.Empty(t, names)
+
+	gw.Listed = []string{"a", "b", "c"}
+	names, err = c.List(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"a", "b", "c"}, names)
+}

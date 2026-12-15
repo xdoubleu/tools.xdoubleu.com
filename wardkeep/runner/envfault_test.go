@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"io"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -54,8 +52,7 @@ func TestABrokenNixMountFailsOneJobAndHoldsTheQueueUntilPreflightPasses(t *testi
 	assert.True(t, strings.HasPrefix(done[0].outcome, "Runner environment fault: "+
 		"the Nix store is unreadable; task requeued."), done[0].outcome)
 	assert.NotContains(t, done[0].outcome, "usage limit")
-	assert.Equal(t, "the Nix store is unreadable; re-attach the store volume",
-		env.runner.Fault())
+	assert.Equal(t, "the Nix store is unreadable", env.runner.Fault())
 
 	// Held: the second job stays queued, however often the loop asks.
 	for range 3 {
@@ -144,50 +141,6 @@ func TestASetupSignatureAfterTheAgentCommittedIsNotTheEnvironments(t *testing.T)
 	assert.Empty(t, env.runner.Fault())
 }
 
-func writeDB(t *testing.T, dir, body string) {
-	t.Helper()
-	db := filepath.Join(dir, "var", "nix", "db")
-	require.NoError(t, os.MkdirAll(db, 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(db, "db.sqlite"), []byte(body), 0o644))
-}
-
-func TestTheNixStorePreflight(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "nix")
-	require.NoError(t, os.Mkdir(dir, 0o755))
-	check := runner.NixStorePreflight(dir)
-	require.NoError(t, check(context.Background()), "an unseeded store is fine")
-
-	writeDB(t, dir, "tiny")
-	require.Error(t, check(context.Background()), "a database too short to read")
-
-	writeDB(t, dir, "SQLite format 3\x00 more")
-	require.NoError(t, check(context.Background()), "a store/ not there yet")
-	assert.NoFileExists(t, dir+".seeded")
-
-	require.NoError(t, os.MkdirAll(filepath.Join(dir, "store", "abc-hello"), 0o755))
-	require.NoError(t, check(context.Background()))
-	assert.FileExists(t, dir+".seeded")
-
-	require.Error(t, runner.NixStorePreflight(filepath.Join(dir, "gone"))(
-		context.Background()))
-}
-
-func TestASeededStoreThatListsEmptyIsADeadMount(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "nix")
-	require.NoError(t, os.MkdirAll(filepath.Join(dir, "store", "abc-hello"), 0o755))
-	writeDB(t, dir, "SQLite format 3\x00 more")
-	check := runner.NixStorePreflight(dir)
-	require.NoError(t, check(context.Background()))
-
-	// The mount drops: the directory lists empty and nothing in it opens.
-	require.NoError(t, os.RemoveAll(filepath.Join(dir, "var")))
-	require.Error(t, check(context.Background()), "the database is gone")
-
-	writeDB(t, dir, "SQLite format 3\x00 more")
-	require.NoError(t, os.RemoveAll(filepath.Join(dir, "store", "abc-hello")))
-	require.ErrorContains(t, check(context.Background()), "store/ is empty")
-}
-
 func TestEnvironmentFailureSignatures(t *testing.T) {
 	for text, want := range map[string]string{
 		"Error: disk I/O error":  "the Nix store is unreadable",
@@ -210,27 +163,8 @@ func TestEnvironmentFailureSignatures(t *testing.T) {
 		runner.EnvironmentFailure("Device not configured", true))
 }
 
-func TestADroppedStoreStopsTheRunnersVMsOnce(t *testing.T) {
-	env := newEnv(t, deadNix, newJob())
-	var stopped [][]string
-	env.runner.StopVMs = func(_ context.Context, jobs []string) []string {
-		stopped = append(stopped, jobs)
-		return nil
-	}
-
-	_, err := env.runner.Next(context.Background())
-	require.NoError(t, err)
-
-	assert.Equal(t, [][]string{{newJob().ID}}, stopped,
-		"the job's own VM is stopped before the volume is attached again")
-}
-
-func TestAnotherEnvironmentFaultStopsNoVMs(t *testing.T) {
+func TestAnEnvironmentFaultNamesItselfAsTheStallReason(t *testing.T) {
 	env := newEnv(t, setupDied("env: 'nix': No such file or directory"), newJob())
-	env.runner.StopVMs = func(context.Context, []string) []string {
-		t.Fatal("no VM is stopped for a missing nix")
-		return nil
-	}
 
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)

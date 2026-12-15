@@ -37,7 +37,6 @@ type (
 	JobRunner      = wk.JobRunner
 	PullRequest    = wk.PullRequest
 	BranchRef      = wk.BranchRef
-	NixRemounter   = wk.NixRemounter
 	PausedChat     = wk.PausedChat
 	ChatLeft       = wk.ChatLeft
 	ChatSpec       = wk.ChatSpec
@@ -120,9 +119,8 @@ func PentestEnv() map[string]string { return wk.PentestEnv() }
 //
 //nolint:gochecknoglobals // aliases of wardkeep's functions
 var (
-	PushUnavailable   = wk.PushUnavailable
-	NewGitHubClient   = wk.NewGitHubClient
-	NixStorePreflight = wk.NixStorePreflight
-	FreeBytes         = wk.FreeBytes
-	NewSessionAPI     = wk.NewSessionAPI
+	PushUnavailable = wk.PushUnavailable
+	NewGitHubClient = wk.NewGitHubClient
+	FreeBytes       = wk.FreeBytes
+	NewSessionAPI   = wk.NewSessionAPI
 )

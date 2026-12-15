@@ -279,8 +279,7 @@ func TestTheJobRunnerUsesOpenShellByDefault(t *testing.T) {
 	require.NoError(t, err)
 	assert.Same(t, box, jr.Sandbox)
 	assert.NotEmpty(t, image)
-	assert.Nil(t, jr.StopVMs)
-	assert.Nil(t, jr.Remount)
+	assert.NotNil(t, jr.SweepVMs)
 }
 
 func TestConfigSandboxIsSavedAndValidated(t *testing.T) {
