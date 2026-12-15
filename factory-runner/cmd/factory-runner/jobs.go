@@ -20,6 +20,9 @@ var newOpenShell = vm.NewOpenShellSandbox //nolint:gochecknoglobals // tests rep
 // diskFree reads a volume's free bytes; tests replace it.
 var diskFree = runner.FreeBytes //nolint:gochecknoglobals // tests replace it
 
+// dockerDiskFree reads Docker's disk inside Colima; tests replace it.
+var dockerDiskFree = runner.DockerFree //nolint:gochecknoglobals // tests replace it
+
 // dataDirPerm keeps job data to this user.
 const dataDirPerm = 0o700
 
@@ -42,6 +45,7 @@ func newJobRunner(
 	if err = os.MkdirAll(dataDir, dataDirPerm); err != nil {
 		return nil, fmt.Errorf("data directory: %w", err)
 	}
+	disks := watchedDisks(cfg, dataDir, exec)
 	jobs := &runner.JobRunner{
 		NoCIGrace: 0, BoardURL: "",
 		OpenChat: nil, DiscardChat: nil, CommitChat: nil,
@@ -57,7 +61,7 @@ func newJobRunner(
 		Sandbox: parts.box,
 		Preflight: runner.Preflights(append([]func(context.Context) error{
 			runner.FilePressurePreflight(runner.SystemFiles),
-			runner.DiskPreflight(dataDir, diskFree),
+			disks.Preflight,
 		}, parts.preflights...)...),
 		StopVMs:       parts.stop,
 		SweepVMs:      parts.sweep,
@@ -102,8 +106,11 @@ func newJobRunner(
 	if a.control != nil {
 		a.control.SetClaimSources(runner.ClaimSources{
 			Max: jobs.MaxJobsNow, Jobs: jobs.RunningJobs, LimitUntil: jobs.LimitUntil,
-			Fault: jobs.Fault,
+			Fault: jobs.Fault, Disks: disks.Readings,
 		})
+	}
+	if !cfg.UsesContainer() && exec != nil {
+		go newDiskSweeper(a, cfg, jobs, disks, exec, log).Run(ctx)
 	}
 	if parts.container {
 		jobs.MakeRoom(ctx, func(ctx context.Context) { pruneImages(ctx, cfg, exec, log) })
@@ -113,6 +120,38 @@ func newJobRunner(
 		pruneImages(ctx, cfg, exec, log)
 	}
 	return jobs, nil
+}
+
+// watchedDisks are the volumes whose free space holds claims: the data volume
+// and, on OpenShell, Docker's disk inside Colima.
+func watchedDisks(
+	cfg runner.Config, dataDir string, exec runner.Execer,
+) *runner.DiskMonitor {
+	disks := &runner.DiskMonitor{Min: 0, Disks: []runner.Disk{{
+		Name: "volume", Path: dataDir,
+		Free: func(context.Context) (uint64, error) { return diskFree(dataDir) },
+	}}}
+	if !cfg.UsesContainer() && exec != nil {
+		disks.Disks = append(disks.Disks, runner.Disk{
+			Name: "docker", Path: "colima:/var/lib/docker",
+			Free: func(ctx context.Context) (uint64, error) {
+				return dockerDiskFree(ctx, exec)
+			},
+		})
+	}
+	return disks
+}
+
+// newDiskSweeper bounds the runner's footprint on OpenShell.
+func newDiskSweeper(
+	a *app, cfg runner.Config, jobs *runner.JobRunner,
+	disks *runner.DiskMonitor, exec runner.Execer, log *slog.Logger,
+) *runner.DiskSweeper {
+	return &runner.DiskSweeper{
+		Exec: exec, Image: cfg.ReleaseImage(WardcaseVersion),
+		CleanJobs: jobs.CleanJobs, Monitor: disks, Alert: a.control.Notify,
+		Log: log, Now: nil,
+	}
 }
 
 // onLimit is what a usage limit does and the model it falls back to, read each

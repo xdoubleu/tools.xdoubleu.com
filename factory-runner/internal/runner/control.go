@@ -102,11 +102,13 @@ func NewControl(pausePath, version string, activity *Activity) *Control {
 		wake:       make(chan struct{}, 1),
 		restart:    make(chan struct{}, 1),
 		kick:       make(chan struct{}, 1),
-		sources:    ClaimSources{Max: nil, Jobs: nil, LimitUntil: nil, Fault: nil},
-		jobsOff:    "",
-		queued:     QueuedUnknown,
-		lingering:  0,
-		pulls:      nil,
+		sources: ClaimSources{
+			Max: nil, Jobs: nil, LimitUntil: nil, Fault: nil, Disks: nil,
+		},
+		jobsOff:   "",
+		queued:    QueuedUnknown,
+		lingering: 0,
+		pulls:     nil,
 	}
 }
 
@@ -389,6 +391,9 @@ func (s Status) MenuLines(release string, now time.Time) MenuLines {
 		status = s.Claim.Line()
 		if s.Lingering > 0 && !s.Busy {
 			status = s.lingeringLine()
+		}
+		if disks := s.Claim.DisksText(); disks != "" {
+			status += " · free: " + disks
 		}
 	}
 	return MenuLines{

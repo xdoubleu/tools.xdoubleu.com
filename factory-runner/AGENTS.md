@@ -11,6 +11,7 @@ internal/runner/
   client.go, jobs_client.go   the server calls
   daemon.go, control.go       heartbeat loop; pause flag, status
   claimstate.go, watchdog.go  why claims hold (`status`); stall watchdog
+  diskpreflight.go, diskcare.go  free-space preflight and hourly disk sweep
   filepressure*.go            preflight before each claim (the environment breaker is `envfault.go` in wardkeep)
   moved.go                    aliases for `../wardkeep/runner`: `JobRunner` and its job loop, publish, gates, chat bridge, validator, `Git` clone + host checks, sessions, `JobAPI`; this package sets its host fields (`Activity`, `Preflight`, `Remount`, `DiskFree`, `MCP`, `Credentials`, `Proxy`)
   chat_http.go                the chat socket over HTTP (`ChatAPI`)
@@ -37,6 +38,7 @@ After each push the runner runs `nix develop --command make ci` in the VM and po
 
 - An attempt that dies on the runner's own environment before the agent does any work (a dead Nix mount, `cannot lock /nix`, a job VM gone mid-job, also met by a gate) ends `limited` with a stable `Blocked:` line and an outcome led by `Runner environment fault:`, which the server words as such, never as a usage limit. - The task is requeued untouched and the server files one `Sandbox:` task per cause.
 - The breaker then holds claims (the `runner fault` reason in `status` and the menu) until `Preflight` passes, probed every 30s and before every claim. - The store preflight remembers a seeded store, so an empty listing fails.
+- `Preflight` also holds claims while the data volume or Colima's Docker disk (`colima ssh df`) has under 15 GB free (`disk nearly full: <path> <free>`), resuming by itself; `status` and the menu show both disks' free space. On OpenShell a `DiskSweeper` runs at start and hourly: `CleanJobs`, `docker container prune` (stopped for 24h), removal of images older than a week except the sandbox image, and a runner notification when a disk is still under the threshold. The old Nix sparsebundle is the owner's to delete.
 - `Preflight` also holds claims while open files pass 70% of `kern.maxfiles` (`filepressure*.go`), since a VM holds a host descriptor per guest file lookup. At start the runner raises its soft open-file limit to 65536 (inherited by VMs and tools) and logs it with `kern.num_files`/`kern.maxfiles`. A device MCP server not signed in is one runner notification (`JobRunner.Alert`, once per distinct message), not a note on every job. A `SweepVMs` sweep at boot and before each claim removes `wardcase-*` VMs and networks no running job owns, so a leaked one cannot block the next claim. - A dropped Nix volume first stops this runner's job VMs (`StopVMs`), then, once no job runs, `Remount` force-ejects the volume and attaches `nix-store.sparsebundle` again with `diskutil` (backoff 1m doubling to 30m, each attempt logged; a failure is the `status` reason) and the preflight re-probes. Likely causes of drops: descriptor exhaustion (`kern.maxfiles`, see above) or sleep; unconfirmed.
 
 ## Distribution → [`adr-0042`](../docs/adr-0042-factory-runner-distribution.md)

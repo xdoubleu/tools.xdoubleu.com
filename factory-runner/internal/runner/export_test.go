@@ -83,3 +83,11 @@ func NewPhaseTimings(
 		Retries: retries,
 	}
 }
+
+// StaleImagesForTest exposes staleImages.
+func StaleImagesForTest(lines []string, keep string, now time.Time) []string {
+	return staleImages(lines, keep, now)
+}
+
+// ParseDFForTest exposes parseDF.
+func ParseDFForTest(out string) (uint64, error) { return parseDF(out) }
