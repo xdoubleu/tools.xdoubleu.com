@@ -193,13 +193,8 @@ type Feed struct {
 	// Subscription address for an email feed, returned only once by
 	// CreateFeed (never stored in plaintext).
 	InboundAddress string `protobuf:"bytes,8,opt,name=inbound_address,json=inboundAddress,proto3" json:"inbound_address,omitempty"`
-	// Conditional-GET validators; empty until fetched.
-	Etag         string `protobuf:"bytes,9,opt,name=etag,proto3" json:"etag,omitempty"`
-	LastModified string `protobuf:"bytes,10,opt,name=last_modified,json=lastModified,proto3" json:"last_modified,omitempty"`
 	// Unbroken poll failures since the last success.
 	ConsecutiveFailures int32 `protobuf:"varint,11,opt,name=consecutive_failures,json=consecutiveFailures,proto3" json:"consecutive_failures,omitempty"`
-	// RFC3339; set while a problem email is outstanding.
-	NotifiedAt string `protobuf:"bytes,12,opt,name=notified_at,json=notifiedAt,proto3" json:"notified_at,omitempty"`
 	// Days an unread item lives after arrival before it expires into the
 	// Expired view; 0 means never.
 	ExpiryDays    int32 `protobuf:"varint,13,opt,name=expiry_days,json=expiryDays,proto3" json:"expiry_days,omitempty"`
@@ -293,32 +288,11 @@ func (x *Feed) GetInboundAddress() string {
 	return ""
 }
 
-func (x *Feed) GetEtag() string {
-	if x != nil {
-		return x.Etag
-	}
-	return ""
-}
-
-func (x *Feed) GetLastModified() string {
-	if x != nil {
-		return x.LastModified
-	}
-	return ""
-}
-
 func (x *Feed) GetConsecutiveFailures() int32 {
 	if x != nil {
 		return x.ConsecutiveFailures
 	}
 	return 0
-}
-
-func (x *Feed) GetNotifiedAt() string {
-	if x != nil {
-		return x.NotifiedAt
-	}
-	return ""
 }
 
 func (x *Feed) GetExpiryDays() int32 {
@@ -797,7 +771,6 @@ type Item struct {
 	PublishedAt string `protobuf:"bytes,6,opt,name=published_at,json=publishedAt,proto3" json:"published_at,omitempty"`
 	// RFC3339; empty when unread.
 	ReadAt     string `protobuf:"bytes,7,opt,name=read_at,json=readAt,proto3" json:"read_at,omitempty"`
-	Dismissed  bool   `protobuf:"varint,8,opt,name=dismissed,proto3" json:"dismissed,omitempty"`
 	Bookmarked bool   `protobuf:"varint,9,opt,name=bookmarked,proto3" json:"bookmarked,omitempty"`
 	// The most recent ingest failure for this item, if any.
 	IngestError string `protobuf:"bytes,10,opt,name=ingest_error,json=ingestError,proto3" json:"ingest_error,omitempty"`
@@ -904,13 +877,6 @@ func (x *Item) GetReadAt() string {
 	return ""
 }
 
-func (x *Item) GetDismissed() bool {
-	if x != nil {
-		return x.Dismissed
-	}
-	return false
-}
-
 func (x *Item) GetBookmarked() bool {
 	if x != nil {
 		return x.Bookmarked
@@ -992,24 +958,18 @@ type ListFeedItemsRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Limit  int32                  `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
 	Offset int32                  `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
-	// When true, excludes read items.
-	UnreadOnly *bool `protobuf:"varint,3,opt,name=unread_only,json=unreadOnly,proto3,oneof" json:"unread_only,omitempty"`
 	// Restricts results to one feed.
 	FeedId *string `protobuf:"bytes,4,opt,name=feed_id,json=feedId,proto3,oneof" json:"feed_id,omitempty"`
 	// When true, excludes unbookmarked items.
 	BookmarkedOnly *bool `protobuf:"varint,5,opt,name=bookmarked_only,json=bookmarkedOnly,proto3,oneof" json:"bookmarked_only,omitempty"`
 	// When true, returns only filtered items, newest filtered_at first;
-	// unread_only and bookmarked_only are ignored.
+	// bookmarked_only is ignored.
 	FilteredOnly *bool `protobuf:"varint,6,opt,name=filtered_only,json=filteredOnly,proto3,oneof" json:"filtered_only,omitempty"`
 	// When true, returns only expired items, most recently expired first;
-	// unread_only and bookmarked_only are ignored. Wins over filtered_only.
-	ExpiredOnly *bool `protobuf:"varint,7,opt,name=expired_only,json=expiredOnly,proto3,oneof" json:"expired_only,omitempty"`
-	// When true, returns only unread items expiring within 48h, soonest
-	// first; unread_only and bookmarked_only are ignored. Wins over
-	// expired_only and filtered_only.
-	LastChanceOnly *bool `protobuf:"varint,8,opt,name=last_chance_only,json=lastChanceOnly,proto3,oneof" json:"last_chance_only,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// bookmarked_only is ignored. Wins over filtered_only.
+	ExpiredOnly   *bool `protobuf:"varint,7,opt,name=expired_only,json=expiredOnly,proto3,oneof" json:"expired_only,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListFeedItemsRequest) Reset() {
@@ -1056,13 +1016,6 @@ func (x *ListFeedItemsRequest) GetOffset() int32 {
 	return 0
 }
 
-func (x *ListFeedItemsRequest) GetUnreadOnly() bool {
-	if x != nil && x.UnreadOnly != nil {
-		return *x.UnreadOnly
-	}
-	return false
-}
-
 func (x *ListFeedItemsRequest) GetFeedId() string {
 	if x != nil && x.FeedId != nil {
 		return *x.FeedId
@@ -1087,13 +1040,6 @@ func (x *ListFeedItemsRequest) GetFilteredOnly() bool {
 func (x *ListFeedItemsRequest) GetExpiredOnly() bool {
 	if x != nil && x.ExpiredOnly != nil {
 		return *x.ExpiredOnly
-	}
-	return false
-}
-
-func (x *ListFeedItemsRequest) GetLastChanceOnly() bool {
-	if x != nil && x.LastChanceOnly != nil {
-		return *x.LastChanceOnly
 	}
 	return false
 }
@@ -1246,7 +1192,6 @@ type UpdateItemRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	ItemId          string                 `protobuf:"bytes,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
 	Read            *bool                  `protobuf:"varint,2,opt,name=read,proto3,oneof" json:"read,omitempty"`
-	Dismissed       *bool                  `protobuf:"varint,3,opt,name=dismissed,proto3,oneof" json:"dismissed,omitempty"`
 	Bookmarked      *bool                  `protobuf:"varint,4,opt,name=bookmarked,proto3,oneof" json:"bookmarked,omitempty"`
 	ReadProgressPct *int32                 `protobuf:"varint,5,opt,name=read_progress_pct,json=readProgressPct,proto3,oneof" json:"read_progress_pct,omitempty"`
 	unknownFields   protoimpl.UnknownFields
@@ -1293,13 +1238,6 @@ func (x *UpdateItemRequest) GetItemId() string {
 func (x *UpdateItemRequest) GetRead() bool {
 	if x != nil && x.Read != nil {
 		return *x.Read
-	}
-	return false
-}
-
-func (x *UpdateItemRequest) GetDismissed() bool {
-	if x != nil && x.Dismissed != nil {
-		return *x.Dismissed
 	}
 	return false
 }
@@ -3155,7 +3093,7 @@ var File_feeds_v1_feeds_proto protoreflect.FileDescriptor
 
 const file_feeds_v1_feeds_proto_rawDesc = "" +
 	"\n" +
-	"\x14feeds/v1/feeds.proto\x12\bfeeds.v1\"\x9c\x03\n" +
+	"\x14feeds/v1/feeds.proto\x12\bfeeds.v1\"\xf6\x02\n" +
 	"\x04Feed\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x14\n" +
@@ -3167,15 +3105,12 @@ const file_feeds_v1_feeds_proto_rawDesc = "" +
 	"created_at\x18\x06 \x01(\tR\tcreatedAt\x12\x1f\n" +
 	"\vsource_type\x18\a \x01(\tR\n" +
 	"sourceType\x12'\n" +
-	"\x0finbound_address\x18\b \x01(\tR\x0einboundAddress\x12\x12\n" +
-	"\x04etag\x18\t \x01(\tR\x04etag\x12#\n" +
-	"\rlast_modified\x18\n" +
-	" \x01(\tR\flastModified\x121\n" +
+	"\x0finbound_address\x18\b \x01(\tR\x0einboundAddress\x121\n" +
 	"\x14consecutive_failures\x18\v \x01(\x05R\x13consecutiveFailures\x12\x1f\n" +
-	"\vnotified_at\x18\f \x01(\tR\n" +
-	"notifiedAt\x12\x1f\n" +
 	"\vexpiry_days\x18\r \x01(\x05R\n" +
-	"expiryDays\"\x12\n" +
+	"expiryDaysJ\x04\b\t\x10\n" +
+	"J\x04\b\n" +
+	"\x10\vJ\x04\b\f\x10\rR\x04etagR\rlast_modifiedR\vnotified_at\"\x12\n" +
 	"\x10ListFeedsRequest\"9\n" +
 	"\x11ListFeedsResponse\x12$\n" +
 	"\x05feeds\x18\x01 \x03(\v2\x0e.feeds.v1.FeedR\x05feeds\"c\n" +
@@ -3198,7 +3133,7 @@ const file_feeds_v1_feeds_proto_rawDesc = "" +
 	"\x12RefreshFeedRequest\x12\x17\n" +
 	"\afeed_id\x18\x01 \x01(\tR\x06feedId\"1\n" +
 	"\x13RefreshFeedResponse\x12\x1a\n" +
-	"\bingested\x18\x01 \x01(\x05R\bingested\"\xe7\x04\n" +
+	"\bingested\x18\x01 \x01(\x05R\bingested\"\xda\x04\n" +
 	"\x04Item\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\afeed_id\x18\x02 \x01(\tR\x06feedId\x12\x14\n" +
@@ -3207,8 +3142,7 @@ const file_feeds_v1_feeds_proto_rawDesc = "" +
 	"source_url\x18\x04 \x01(\tR\tsourceUrl\x12!\n" +
 	"\fcontent_html\x18\x05 \x01(\tR\vcontentHtml\x12!\n" +
 	"\fpublished_at\x18\x06 \x01(\tR\vpublishedAt\x12\x17\n" +
-	"\aread_at\x18\a \x01(\tR\x06readAt\x12\x1c\n" +
-	"\tdismissed\x18\b \x01(\bR\tdismissed\x12\x1e\n" +
+	"\aread_at\x18\a \x01(\tR\x06readAt\x12\x1e\n" +
 	"\n" +
 	"bookmarked\x18\t \x01(\bR\n" +
 	"bookmarked\x12!\n" +
@@ -3231,44 +3165,36 @@ const file_feeds_v1_feeds_proto_rawDesc = "" +
 	"\n" +
 	"expired_at\x18\x12 \x01(\tR\texpiredAt\x12\x1d\n" +
 	"\n" +
-	"expires_at\x18\x13 \x01(\tR\texpiresAt\"\x9f\x03\n" +
+	"expires_at\x18\x13 \x01(\tR\texpiresAtJ\x04\b\b\x10\tR\tdismissed\"\xd0\x02\n" +
 	"\x14ListFeedItemsRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12\x16\n" +
-	"\x06offset\x18\x02 \x01(\x05R\x06offset\x12$\n" +
-	"\vunread_only\x18\x03 \x01(\bH\x00R\n" +
-	"unreadOnly\x88\x01\x01\x12\x1c\n" +
-	"\afeed_id\x18\x04 \x01(\tH\x01R\x06feedId\x88\x01\x01\x12,\n" +
-	"\x0fbookmarked_only\x18\x05 \x01(\bH\x02R\x0ebookmarkedOnly\x88\x01\x01\x12(\n" +
-	"\rfiltered_only\x18\x06 \x01(\bH\x03R\ffilteredOnly\x88\x01\x01\x12&\n" +
-	"\fexpired_only\x18\a \x01(\bH\x04R\vexpiredOnly\x88\x01\x01\x12-\n" +
-	"\x10last_chance_only\x18\b \x01(\bH\x05R\x0elastChanceOnly\x88\x01\x01B\x0e\n" +
-	"\f_unread_onlyB\n" +
+	"\x06offset\x18\x02 \x01(\x05R\x06offset\x12\x1c\n" +
+	"\afeed_id\x18\x04 \x01(\tH\x00R\x06feedId\x88\x01\x01\x12,\n" +
+	"\x0fbookmarked_only\x18\x05 \x01(\bH\x01R\x0ebookmarkedOnly\x88\x01\x01\x12(\n" +
+	"\rfiltered_only\x18\x06 \x01(\bH\x02R\ffilteredOnly\x88\x01\x01\x12&\n" +
+	"\fexpired_only\x18\a \x01(\bH\x03R\vexpiredOnly\x88\x01\x01B\n" +
 	"\n" +
 	"\b_feed_idB\x12\n" +
 	"\x10_bookmarked_onlyB\x10\n" +
 	"\x0e_filtered_onlyB\x0f\n" +
-	"\r_expired_onlyB\x13\n" +
-	"\x11_last_chance_only\"X\n" +
+	"\r_expired_onlyJ\x04\b\x03\x10\x04J\x04\b\b\x10\tR\vunread_onlyR\x10last_chance_only\"X\n" +
 	"\x15ListFeedItemsResponse\x12$\n" +
 	"\x05items\x18\x01 \x03(\v2\x0e.feeds.v1.ItemR\x05items\x12\x19\n" +
 	"\bhas_more\x18\x02 \x01(\bR\ahasMore\"-\n" +
 	"\x12GetFeedItemRequest\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\tR\x06itemId\"9\n" +
 	"\x13GetFeedItemResponse\x12\"\n" +
-	"\x04item\x18\x01 \x01(\v2\x0e.feeds.v1.ItemR\x04item\"\xfa\x01\n" +
+	"\x04item\x18\x01 \x01(\v2\x0e.feeds.v1.ItemR\x04item\"\xda\x01\n" +
 	"\x11UpdateItemRequest\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12\x17\n" +
-	"\x04read\x18\x02 \x01(\bH\x00R\x04read\x88\x01\x01\x12!\n" +
-	"\tdismissed\x18\x03 \x01(\bH\x01R\tdismissed\x88\x01\x01\x12#\n" +
+	"\x04read\x18\x02 \x01(\bH\x00R\x04read\x88\x01\x01\x12#\n" +
 	"\n" +
-	"bookmarked\x18\x04 \x01(\bH\x02R\n" +
+	"bookmarked\x18\x04 \x01(\bH\x01R\n" +
 	"bookmarked\x88\x01\x01\x12/\n" +
-	"\x11read_progress_pct\x18\x05 \x01(\x05H\x03R\x0freadProgressPct\x88\x01\x01B\a\n" +
-	"\x05_readB\f\n" +
-	"\n" +
-	"_dismissedB\r\n" +
+	"\x11read_progress_pct\x18\x05 \x01(\x05H\x02R\x0freadProgressPct\x88\x01\x01B\a\n" +
+	"\x05_readB\r\n" +
 	"\v_bookmarkedB\x14\n" +
-	"\x12_read_progress_pct\"8\n" +
+	"\x12_read_progress_pctJ\x04\b\x03\x10\x04R\tdismissed\"8\n" +
 	"\x12UpdateItemResponse\x12\"\n" +
 	"\x04item\x18\x01 \x01(\v2\x0e.feeds.v1.ItemR\x04item\"\xe0\x01\n" +
 	"\tFeedStats\x12\x17\n" +

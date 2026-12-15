@@ -70,8 +70,8 @@ export const swrKeys = {
   gamesIntegrations: '/games/integrations',
 
   feeds: '/feeds',
-  feedItems: (unreadOnly: boolean, feedId?: string, bookmarkedOnly?: boolean) =>
-    `/feeds/items?unread=${unreadOnly}&feed=${feedId ?? ''}&bookmarked=${bookmarkedOnly ?? false}`,
+  feedItems: (feedId?: string, bookmarkedOnly?: boolean) =>
+    `/feeds/items?feed=${feedId ?? ''}&bookmarked=${bookmarkedOnly ?? false}`,
   // Under '/feeds/items' so mutateFeedItems' prefix sweep refreshes it too.
   feedFilteredItems: (feedId?: string) => `/feeds/items/filtered?feed=${feedId ?? ''}`,
   feedExpiredItems: (feedId?: string) => `/feeds/items/expired?feed=${feedId ?? ''}`,

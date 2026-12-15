@@ -56,7 +56,7 @@ describe('prefetchFeedBodies', () => {
     await prefetchFeedBodies(client)
 
     expect(listFeedItems).toHaveBeenCalledTimes(1)
-    expect(listFeedItems).toHaveBeenCalledWith({ limit: 100, unreadOnly: true })
+    expect(listFeedItems).toHaveBeenCalledWith({ limit: 100 })
     expect(listCuratedFeed).toHaveBeenCalledWith({ limit: 100 })
     expect(getFeedItem).toHaveBeenCalledTimes(2)
     expect(getFeedItem).toHaveBeenCalledWith({ itemId: 'new' })
