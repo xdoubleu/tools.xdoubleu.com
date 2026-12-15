@@ -175,7 +175,7 @@ func TestAnExecTakesTheSandboxsWorkBackToTheHost(t *testing.T) {
 	spec := jobSpec(t, "sync1")
 	fake.Stdout = syncArchive(t, sandboxWithCommit(t, spec), "done\n")
 	box := &vm.OpenShellSandbox{NixStoreMax: 0,
-		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil, BoardTools: nil,
 	}
 
 	code, err := box.Run(context.Background(), spec)
@@ -188,7 +188,7 @@ func TestAnExecTakesTheSandboxsWorkBackToTheHost(t *testing.T) {
 func TestAFailingStageRefusesTheSession(t *testing.T) {
 	c, fake := openshelltest.Start(t)
 	box := &vm.OpenShellSandbox{NixStoreMax: 0,
-		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil, BoardTools: nil,
 	}
 	_, err := box.Open(context.Background(), jobSpec(t, "stage1"))
 	require.ErrorContains(t, err, "upload to the sandbox")
@@ -208,7 +208,7 @@ func TestTheJobsProxyIsReachedThroughTheHostAddress(t *testing.T) {
 	c, fake := openshelltest.Start(t)
 	fake.ExitCode = 0
 	box := &vm.OpenShellSandbox{NixStoreMax: 0,
-		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil, BoardTools: nil,
 	}
 	spec := jobSpec(t, "prox1")
 	spec.Proxy = listener{addr: "127.0.0.1:4242", err: nil}
@@ -227,7 +227,7 @@ func TestTheJobsProxyIsReachedThroughTheHostAddress(t *testing.T) {
 func TestAProxyThatCannotBeReachedRefusesTheSession(t *testing.T) {
 	c, _ := openshelltest.Start(t)
 	box := &vm.OpenShellSandbox{NixStoreMax: 0,
-		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil, BoardTools: nil,
 	}
 	for name, l := range map[string]listener{
 		"listen": {addr: "", err: errors.New("busy")},
@@ -306,7 +306,7 @@ func TestAProxyThatServesTheLoopbackIsReachedThere(t *testing.T) {
 	c, fake := openshelltest.Start(t)
 	fake.ExitCode = 0
 	box := &vm.OpenShellSandbox{NixStoreMax: 0,
-		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil, BoardTools: nil,
 	}
 	spec := jobSpec(t, "loop1")
 	spec.Proxy = hostLoopbackProxy{listener{addr: "", err: errors.New("refused")}}
@@ -323,7 +323,7 @@ func TestASandboxNameFitsTheGatewaysLimit(t *testing.T) {
 	c, fake := openshelltest.Start(t)
 	fake.ExitCode = 0
 	box := &vm.OpenShellSandbox{NixStoreMax: 0,
-		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil, BoardTools: nil,
 	}
 	spec := jobSpec(t, "f41a91ca-519f-4364-9938-af0f25b7ff45")
 
@@ -338,7 +338,7 @@ func TestALargeStageGoesUpInChunksTheGatewayAccepts(t *testing.T) {
 	c, fake := openshelltest.Start(t)
 	fake.ExitCode = 0
 	box := &vm.OpenShellSandbox{NixStoreMax: 0,
-		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil, BoardTools: nil,
 	}
 	spec := jobSpec(t, "big1")
 	noise := make([]byte, 2<<20)
@@ -366,7 +366,7 @@ func TestAReadOnlyMarketplaceIsCopiedIntoTheSandbox(t *testing.T) {
 	c, fake := openshelltest.Start(t)
 	fake.ExitCode = 0
 	box := &vm.OpenShellSandbox{NixStoreMax: 0,
-		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil, BoardTools: nil,
 	}
 	src := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(src, ".git"), 0o700))
@@ -401,7 +401,7 @@ func TestAReadOnlyMarketplaceIsCopiedIntoTheSandbox(t *testing.T) {
 func TestOnlyReadOnlyMarketplacesAreCopiedNotOtherHostDirectories(t *testing.T) {
 	c, _ := openshelltest.Start(t)
 	box := &vm.OpenShellSandbox{NixStoreMax: 0,
-		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil, BoardTools: nil,
 	}
 	spec := jobSpec(t, "mkt2")
 	spec.Mounts = []vm.Mount{{
@@ -415,7 +415,7 @@ func TestAMarketplaceThatCannotBeCopiedRefusesTheSession(t *testing.T) {
 	c, fake := openshelltest.Start(t)
 	fake.ExitCode = 0
 	box := &vm.OpenShellSandbox{NixStoreMax: 0,
-		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil, BoardTools: nil,
 	}
 	big := t.TempDir()
 	f, err := os.Create(filepath.Join(big, "huge"))
@@ -439,7 +439,7 @@ func TestNixFetchesGoDirectInASandboxWhoseProxyIsThePolicyOne(t *testing.T) {
 	c, fake := openshelltest.Start(t)
 	fake.ExitCode = 0
 	box := &vm.OpenShellSandbox{NixStoreMax: 0,
-		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil, BoardTools: nil,
 	}
 	spec := jobSpec(t, "nixd")
 	spec.Proxy = listener{addr: "127.0.0.1:4343", err: nil}

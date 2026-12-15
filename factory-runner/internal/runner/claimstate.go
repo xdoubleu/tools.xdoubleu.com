@@ -181,6 +181,17 @@ func (c *Control) RecordQueued(n int) {
 	c.queued = n
 }
 
+// RecordLingeringPulls notes which lingering pull requests hold auto pickup and
+// what handles each.
+func (c *Control) RecordLingeringPulls(ps []LingeringPull) {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.pulls = ps
+}
+
 // RecordLingering notes how many lingering pull requests hold auto pickup.
 func (c *Control) RecordLingering(n int) {
 	if c == nil {

@@ -233,7 +233,7 @@ func (h *Handler) ListFeedItems(
 	}
 
 	items, hasMore, err := h.feeds.ListItems(
-		ctx, user.ID, req.Limit, req.Offset, req.GetUnreadOnly(),
+		ctx, user.ID, req.Limit, req.Offset, false,
 		feedID, req.GetBookmarkedOnly(), listView(req),
 	)
 	if err != nil {
@@ -293,7 +293,7 @@ func (h *Handler) UpdateItem(
 	}
 
 	item, err := h.feeds.UpdateItem(
-		ctx, user.ID, itemID, req.Read, req.Dismissed, req.Bookmarked,
+		ctx, user.ID, itemID, req.Read, req.Bookmarked,
 		req.ReadProgressPct,
 	)
 	if err != nil {
@@ -370,12 +370,10 @@ func (h *Handler) GetUnhealthyFeeds(
 	return &feedsv1.GetUnhealthyFeedsResponse{Feeds: protoFeeds}, nil
 }
 
-// listView maps the request's view flags to a service view; last chance wins
-// over expired, which wins over filtered.
+// listView maps the request's view flags to a service view; expired wins over
+// filtered.
 func listView(req *feedsv1.ListFeedItemsRequest) services.ListView {
 	switch {
-	case req.GetLastChanceOnly():
-		return services.ViewLastChance
 	case req.GetExpiredOnly():
 		return services.ViewExpired
 	case req.GetFilteredOnly():
@@ -403,12 +401,7 @@ func (h *Handler) ListCuratedFeed(
 	}
 	out := make([]*feedsv1.CuratedItem, len(items))
 	for i, it := range items {
-		out[i] = &feedsv1.CuratedItem{
-			Item:    protomap.Item(it.Item),
-			Source:  it.FeedTitle,
-			Summary: it.Summary,
-			Why:     it.Why,
-		}
+		out[i] = protomap.CuratedItem(it)
 	}
 	return &feedsv1.ListCuratedFeedResponse{Items: out, HasMore: hasMore}, nil
 }

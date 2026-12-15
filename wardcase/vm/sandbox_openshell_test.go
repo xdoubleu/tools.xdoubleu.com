@@ -18,8 +18,8 @@ func TestOpenShellSpecHasNoMountsAndTheEgressPolicy(t *testing.T) {
 	box := &vm.OpenShellSandbox{NixStoreMax: 0,
 		Client:    nil,
 		Image:     "img:1",
-		Providers: []string{"anthropic"},
-		ReadOnly:  []string{"/nix"},
+		Providers: []string{"anthropic"}, BoardTools: nil,
+		ReadOnly: []string{"/nix"},
 		Egress: []vm.EgressRule{
 			{Host: "api.github.com", Port: 443, ReadOnly: true, Inspect: false,
 				Binaries: []string{"/usr/bin/git-remote-http"}},
@@ -61,7 +61,7 @@ func TestOpenShellSpecHasNoMountsAndTheEgressPolicy(t *testing.T) {
 
 func TestOpenShellOpenRefusals(t *testing.T) {
 	box := &vm.OpenShellSandbox{NixStoreMax: 0,
-		Client: nil, Image: "", Egress: nil, Providers: nil, ReadOnly: nil,
+		Client: nil, Image: "", Egress: nil, Providers: nil, ReadOnly: nil, BoardTools: nil,
 	}
 	spec := hostJob(t)
 	spec.Env = map[string]string{"WARDCASE_RUN": "r1"}
@@ -97,7 +97,7 @@ func TestOpenShellSessionsStageAndSyncBack(t *testing.T) {
 	c, fake := openshelltest.Start(t)
 	fake.ExitCode = 0
 	box := &vm.OpenShellSandbox{NixStoreMax: 0,
-		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil, BoardTools: nil,
 	}
 	ctx := context.Background()
 	var log bytes.Buffer
@@ -132,7 +132,7 @@ func TestOpenShellOpenFailureDeletes(t *testing.T) {
 	c, fake := openshelltest.Start(t)
 	fake.Failing = true
 	box := &vm.OpenShellSandbox{NixStoreMax: 0,
-		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil, BoardTools: nil,
 	}
 	_, err := box.Open(context.Background(), jobSpec(t, "run3"))
 	require.ErrorContains(t, err, "SANDBOX_PHASE_ERROR")
@@ -149,7 +149,7 @@ func TestOpenShellSetupFailureIsASetupError(t *testing.T) {
 	fake.ExitOnly = "nix_lock"
 	fake.Stdout = []byte("wardcase: building the flake dev shell failed")
 	box := &vm.OpenShellSandbox{NixStoreMax: 0,
-		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil, BoardTools: nil,
 	}
 	_, err := box.Open(context.Background(), jobSpec(t, "run5"))
 	var setup *vm.SetupError

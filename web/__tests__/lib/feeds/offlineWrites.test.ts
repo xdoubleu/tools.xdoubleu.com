@@ -33,7 +33,7 @@ function run<I extends DescMessage>(
 }
 
 const NOW = '2024-05-01T10:00:00.000Z'
-const inbox = swrKeys.feedItems(true)
+const inbox = swrKeys.feedItems()
 
 const items = () =>
   create(ListFeedItemsResponseSchema, {
@@ -72,17 +72,7 @@ describe('feed offline writes', () => {
     const unread = listed(
       run(updateItemWrite, { itemId: 'i2', read: false, bookmarked: false }, inbox, items(), NOW)
     )
-    expect(unread[1]).toMatchObject({ readAt: '', bookmarked: false, dismissed: false })
-
-    const dismissed = listed(
-      run(updateItemWrite, { itemId: 'i2', dismissed: true }, inbox, items(), NOW)
-    )
-    expect(dismissed[0].dismissed).toBe(false)
-    expect(dismissed[1]).toMatchObject({
-      readAt: '2024-04-01T00:00:00Z',
-      bookmarked: true,
-      dismissed: true
-    })
+    expect(unread[1]).toMatchObject({ readAt: '', bookmarked: false })
   })
 
   it('only raises read progress, capped at 100', () => {
@@ -97,7 +87,7 @@ describe('feed offline writes', () => {
   it('patches the item list and the cached article body', () => {
     expect(
       listed(
-        run(updateItemWrite, { itemId: 'i1', bookmarked: true }, swrKeys.feedItems(true), items())
+        run(updateItemWrite, { itemId: 'i1', bookmarked: true }, swrKeys.feedItems(), items())
       )[0].bookmarked
     ).toBe(true)
 

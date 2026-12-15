@@ -223,6 +223,7 @@ func (h *runnerHandler) Heartbeat(
 	gate, _ := h.app.Services.Jobs.LingeringGate(ctx)
 	//nolint:gosec // a count fits an int32
 	return &factoryv1.HeartbeatResponse{
-		QueuedJobs: int32(queued), LingeringPullRequests: int32(gate),
+		QueuedJobs: int32(queued), LingeringPullRequests: int32(len(gate)),
+		LingeringPulls: present.LingeringPulls(gate),
 	}, nil
 }

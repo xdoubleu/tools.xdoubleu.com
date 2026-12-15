@@ -57,3 +57,26 @@ func TestGatewayFailures(t *testing.T) {
 		require.Error(t, err, name)
 	}
 }
+
+func TestGatewayKeepsProvidersAndProfiles(t *testing.T) {
+	c, gw := openshelltest.Start(t)
+	ctx := context.Background()
+
+	require.NoError(t, c.CreateProvider(ctx, openshell.ProviderSpec{
+		Name: "p", Type: "t", Credentials: map[string]string{"K": "1"},
+	}))
+	require.Error(t, c.CreateProvider(ctx, openshell.ProviderSpec{
+		Name: "wco-refused-1", Type: "t", Credentials: nil,
+	}))
+	require.NoError(t, c.UpdateProviderCredentials(ctx, "p", map[string]string{"K": "2"}))
+	assert.Equal(t, "2", gw.Providers["p"].GetCredentials()["K"])
+	require.Error(t, c.UpdateProviderCredentials(ctx, "nope", nil))
+	require.NoError(t, c.DeleteProvider(ctx, "p"))
+	assert.Empty(t, gw.Providers)
+
+	require.NoError(t, c.ImportProfile(ctx, &pb.ProviderProfile{Id: "x"}))
+	assert.Len(t, gw.Profiles, 1)
+	gw.ProfileExists = true
+	require.NoError(t, c.ImportProfile(ctx, &pb.ProviderProfile{Id: "x"}))
+	assert.Len(t, gw.Profiles, 1, "a stored profile is left as it is")
+}

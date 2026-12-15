@@ -18,7 +18,6 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/protobuf/proto"
 
 	"tools.xdoubleu.com/apps/feeds"
 	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
@@ -304,9 +303,9 @@ func TestEmailInbound_ResendFetchFails_NoOp(t *testing.T) {
 	assert.Contains(t, found.LastError, "500")
 }
 
-// TestEmailInbound_Resend_RestoresDismissedItem: resending the same email
-// un-dismisses the item via ON CONFLICT.
-func TestEmailInbound_Resend_RestoresDismissedItem(t *testing.T) {
+// TestEmailInbound_Resend_KeepsDismissedItemHidden: resending the same email
+// leaves a dismissed item dismissed, since the signal is history.
+func TestEmailInbound_Resend_KeepsDismissedItemHidden(t *testing.T) {
 	mux := getRoutes()
 	feedID, token, client := createEmailFeedFor(t, mux)
 	stub := newResendReceivingStub(t)
@@ -322,22 +321,12 @@ func TestEmailInbound_Resend_RestoresDismissedItem(t *testing.T) {
 	item := itemBySourceURL(t, client, sourceURL)
 	require.NotNil(t, item)
 
-	_, err := client.UpdateItem(
-		context.Background(),
-		&feedsv1.UpdateItemRequest{
-			ItemId:    item.Id,
-			Dismissed: proto.Bool(true),
-		},
-	)
-	require.NoError(t, err)
+	dismissItemInDB(t, item.Id)
 
 	rec = postWebhook(mux, body, headers)
 	require.Equal(t, http.StatusOK, rec.Code)
 
-	restored := itemBySourceURL(t, client, sourceURL)
-	require.NotNil(t, restored)
-	assert.False(t, restored.Dismissed)
-	assert.Empty(t, restored.ReadAt)
+	assert.Nil(t, itemBySourceURL(t, client, sourceURL))
 }
 
 func TestEmailInbound_IgnoredEventType_NoOp(t *testing.T) {

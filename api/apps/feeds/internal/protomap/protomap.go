@@ -18,18 +18,6 @@ func Feed(f models.Feed) *feedsv1.Feed {
 	if f.LastError != nil {
 		lastError = *f.LastError
 	}
-	etag := ""
-	if f.ETag != nil {
-		etag = *f.ETag
-	}
-	lastModified := ""
-	if f.LastModified != nil {
-		lastModified = *f.LastModified
-	}
-	notifiedAt := ""
-	if f.NotifiedAt != nil {
-		notifiedAt = f.NotifiedAt.Format(time.RFC3339)
-	}
 	//nolint:gosec // failure count never approaches int32 range
 	consecutiveFailures := int32(f.ConsecutiveFailures)
 	return &feedsv1.Feed{
@@ -40,11 +28,8 @@ func Feed(f models.Feed) *feedsv1.Feed {
 		LastError:           lastError,
 		CreatedAt:           f.CreatedAt.Format(time.RFC3339),
 		SourceType:          f.SourceType,
-		Etag:                etag,
-		LastModified:        lastModified,
 		ConsecutiveFailures: consecutiveFailures,
 		ExpiryDays:          int32(f.ExpiryDays), //nolint:gosec // capped at 3650
-		NotifiedAt:          notifiedAt,
 	}
 }
 
@@ -74,7 +59,6 @@ func Item(item models.Item) *feedsv1.Item {
 		ContentHtml:     item.ContentHTML,
 		PublishedAt:     publishedAt,
 		ReadAt:          readAt,
-		Dismissed:       item.Dismissed,
 		Bookmarked:      item.Bookmarked,
 		IngestError:     ingestError,
 		CreatedAt:       item.CreatedAt.Format(time.RFC3339),
@@ -143,5 +127,15 @@ func DropSuggestion(s models.DropSuggestion) *feedsv1.DropSuggestion {
 		LastError:           s.LastError,
 		ItemCount:           int32(s.ItemCount),      //nolint:gosec // item counts fit int32
 		DismissedCount:      int32(s.DismissedCount), //nolint:gosec // item counts fit int32
+	}
+}
+
+// CuratedItem maps a ranked item with its source, summary and reason.
+func CuratedItem(it models.CuratedItem) *feedsv1.CuratedItem {
+	return &feedsv1.CuratedItem{
+		Item:    Item(it.Item),
+		Source:  it.FeedTitle,
+		Summary: it.Summary,
+		Why:     it.Why,
 	}
 }

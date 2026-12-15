@@ -16,12 +16,15 @@ func (repo *ItemsRepository) ListEngaged(
 ) ([]models.EngagedItem, error) {
 	query := `
 		SELECT i.id, i.title, f.title, i.categories, i.read_at,
-		       i.dismissed, i.bookmarked, i.read_progress_pct
+		       EXISTS (
+		           SELECT 1 FROM feeds.item_signals s
+		           WHERE s.item_id = i.id AND s.kind = 'dismissed'),
+		       i.bookmarked, i.read_progress_pct
 		FROM feeds.items i
 		JOIN feeds.feeds f ON f.id = i.feed_id
 		WHERE f.user_id = $1 AND i.ingest_error IS NULL
 		  AND i.filtered_at IS NULL
-		  AND (i.read_at IS NOT NULL OR i.bookmarked OR i.dismissed)
+		  AND (i.read_at IS NOT NULL OR i.bookmarked OR NOT ` + notDismissedCond + `)
 		ORDER BY i.published_at
 	`
 	rows, err := repo.db.Query(ctx, query, userID)

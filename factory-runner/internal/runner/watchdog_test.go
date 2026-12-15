@@ -243,6 +243,9 @@ func (q *queuedBeat) Heartbeat(context.Context, string) error {
 }
 func (q *queuedBeat) Queued() int    { return 4 }
 func (q *queuedBeat) Lingering() int { return 2 }
+func (q *queuedBeat) LingeringPulls() []runner.LingeringPull {
+	return []runner.LingeringPull{{URL: "", Number: 7, Reason: "", Handler: "none"}}
+}
 
 func TestTheDaemonRecordsTheServersQueuedCount(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
@@ -257,6 +260,7 @@ func TestTheDaemonRecordsTheServersQueuedCount(t *testing.T) {
 	require.NoError(t, <-done)
 	assert.Equal(t, 4, c.ClaimState().Queued)
 	assert.Equal(t, 2, c.Snapshot().Lingering)
+	assert.Equal(t, 7, c.Snapshot().LingeringPulls[0].Number)
 }
 
 func TestActivityReconcileDropsACountNoJobBacks(t *testing.T) {

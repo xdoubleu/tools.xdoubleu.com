@@ -18,6 +18,10 @@ import (
 	"tools.xdoubleu.com/wardcase/vm"
 )
 
+// mtimeSlack is how far a file's modification time may trail the clock: some
+// filesystems stamp from a coarse clock, a few milliseconds behind.
+const mtimeSlack = 50 * time.Millisecond
+
 const (
 	stateDirPerm = 0o700
 	handoffPerm  = 0o600
@@ -196,6 +200,22 @@ func (r *Runner) loop(
 	}
 }
 
+// savedOrFresh is the session to resume, "" when the session dir lacks it: a job
+// killed mid-run never synced it back, and resuming it would fail. Only Claude
+// Code's layout is known; any other harness is assumed to have its session.
+func (r *Runner) savedOrFresh(name, sessionDir, id string) string {
+	if id == "" || name != Claude {
+		return id
+	}
+	pattern := filepath.Join(sessionDir, "projects", "*", filepath.Base(id)+".jsonl")
+	if files, _ := filepath.Glob(pattern); len(files) > 0 {
+		return id
+	}
+	fmt.Fprintf(r.Notes, "wardcase: no saved %s session %s; starting a fresh one\n",
+		name, id)
+	return ""
+}
+
 // overflowTo records name's provider as spent and picks the harness to go on to,
 // "" when none is left on another provider.
 func (r *Runner) overflowTo(name string, spent []string) ([]string, string) {
@@ -348,6 +368,7 @@ func (r *Runner) runOnce(
 		return outcome{}, err
 	}
 	defer cleanup()
+	resume = r.savedOrFresh(name, sessionDir, resume)
 	maps(env, h.SessionEnv(vm.SandboxSessionDir))
 	if err = r.addMCP(ctx, &egress, env, headless, checkout); err != nil {
 		return outcome{}, err
@@ -411,7 +432,8 @@ func (r *Runner) runOnce(
 	}
 	limited, resets := false, time.Time{}
 	if t := latestTranscript(sessionDir); t != "" {
-		if info, statErr := os.Stat(t); statErr == nil && !info.ModTime().Before(started) {
+		info, statErr := os.Stat(t)
+		if statErr == nil && !info.ModTime().Before(started.Add(-mtimeSlack)) {
 			limited, resets = ClaudeLimited(sessionDir)
 		}
 	}

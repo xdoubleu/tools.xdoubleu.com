@@ -121,8 +121,6 @@ const (
 	ViewFiltered
 	// ViewExpired lists items that expired.
 	ViewExpired
-	// ViewLastChance lists unread items expiring within LastChanceWindow.
-	ViewLastChance
 )
 
 // ListItems returns a page of the user's items, optionally restricted to one
@@ -142,10 +140,6 @@ func (s *FeedService) ListItems(
 		return s.items.ListFilteredByUser(ctx, userID, limit, offset, feedID)
 	case ViewExpired:
 		return s.items.ListExpiredByUser(ctx, userID, limit, offset, feedID)
-	case ViewLastChance:
-		return s.items.ListLastChance(
-			ctx, userID, limit, offset, LastChanceWindow, feedID,
-		)
 	case ViewInbox:
 	}
 	return s.items.ListByUser(
@@ -363,7 +357,7 @@ func (s *FeedService) UpdateItem(
 	ctx context.Context,
 	userID string,
 	itemID uuid.UUID,
-	read, dismissed, bookmarked *bool,
+	read, bookmarked *bool,
 	readProgressPct *int32,
 ) (*models.Item, error) {
 	if readProgressPct != nil {
@@ -375,7 +369,6 @@ func (s *FeedService) UpdateItem(
 		userID,
 		itemID,
 		read,
-		dismissed,
 		bookmarked,
 		readProgressPct,
 	)

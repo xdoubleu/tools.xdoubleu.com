@@ -144,6 +144,9 @@ func recordLingering(hb Heartbeater, c *Control) {
 	if l, ok := hb.(interface{ Lingering() int }); ok {
 		c.RecordLingering(l.Lingering())
 	}
+	if l, ok := hb.(interface{ LingeringPulls() []LingeringPull }); ok {
+		c.RecordLingeringPulls(l.LingeringPulls())
+	}
 }
 
 // beatOnce makes one heartbeat call, cut short when the owner asks for an update

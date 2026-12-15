@@ -577,7 +577,8 @@ type HeartbeatResponse struct {
 	// would take, for its stall watchdog.
 	QueuedJobs int32 `protobuf:"varint,1,opt,name=queued_jobs,json=queuedJobs,proto3" json:"queued_jobs,omitempty"`
 	// Lingering pull requests holding auto pickup, for the menu bar.
-	LingeringPullRequests int32 `protobuf:"varint,2,opt,name=lingering_pull_requests,json=lingeringPullRequests,proto3" json:"lingering_pull_requests,omitempty"`
+	LingeringPullRequests int32            `protobuf:"varint,2,opt,name=lingering_pull_requests,json=lingeringPullRequests,proto3" json:"lingering_pull_requests,omitempty"`
+	LingeringPulls        []*LingeringPull `protobuf:"bytes,3,rep,name=lingering_pulls,json=lingeringPulls,proto3" json:"lingering_pulls,omitempty"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -624,6 +625,13 @@ func (x *HeartbeatResponse) GetLingeringPullRequests() int32 {
 		return x.LingeringPullRequests
 	}
 	return 0
+}
+
+func (x *HeartbeatResponse) GetLingeringPulls() []*LingeringPull {
+	if x != nil {
+		return x.LingeringPulls
+	}
+	return nil
 }
 
 // What the runner needs to run one job. The prompt is the frozen task part; the
@@ -2013,11 +2021,12 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"runnerName\"j\n" +
 	"\x10HeartbeatRequest\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\tR\aversion\x12\x19\n" +
-	"\bjobs_off\x18\x04 \x01(\tR\ajobsOffJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\x05reposR\x0erepos_reported\"l\n" +
+	"\bjobs_off\x18\x04 \x01(\tR\ajobsOffJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\x05reposR\x0erepos_reported\"\xb0\x01\n" +
 	"\x11HeartbeatResponse\x12\x1f\n" +
 	"\vqueued_jobs\x18\x01 \x01(\x05R\n" +
 	"queuedJobs\x126\n" +
-	"\x17lingering_pull_requests\x18\x02 \x01(\x05R\x15lingeringPullRequests\"\xba\x04\n" +
+	"\x17lingering_pull_requests\x18\x02 \x01(\x05R\x15lingeringPullRequests\x12B\n" +
+	"\x0flingering_pulls\x18\x03 \x03(\v2\x19.factory.v1.LingeringPullR\x0elingeringPulls\"\xba\x04\n" +
 	"\n" +
 	"ClaimedJob\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
@@ -2178,51 +2187,53 @@ var file_factory_v1_runners_proto_goTypes = []any{
 	(*ListFinishedTasksResponse)(nil), // 30: factory.v1.ListFinishedTasksResponse
 	(*GetPushTokenRequest)(nil),       // 31: factory.v1.GetPushTokenRequest
 	(*GetPushTokenResponse)(nil),      // 32: factory.v1.GetPushTokenResponse
-	(Harness)(0),                      // 33: factory.v1.Harness
+	(*LingeringPull)(nil),             // 33: factory.v1.LingeringPull
+	(Harness)(0),                      // 34: factory.v1.Harness
 }
 var file_factory_v1_runners_proto_depIdxs = []int32{
 	0,  // 0: factory.v1.ListRunnersResponse.runners:type_name -> factory.v1.Runner
 	0,  // 1: factory.v1.CreateRunnerResponse.runner:type_name -> factory.v1.Runner
 	0,  // 2: factory.v1.RevokeRunnerResponse.runner:type_name -> factory.v1.Runner
-	33, // 3: factory.v1.ClaimJobRequest.harness:type_name -> factory.v1.Harness
-	11, // 4: factory.v1.ClaimJobResponse.job:type_name -> factory.v1.ClaimedJob
-	16, // 5: factory.v1.AppendJobEventsRequest.lines:type_name -> factory.v1.JobLine
-	22, // 6: factory.v1.CompleteJobRequest.timings:type_name -> factory.v1.JobTimings
-	33, // 7: factory.v1.CompleteJobRequest.finished_harness:type_name -> factory.v1.Harness
-	27, // 8: factory.v1.ListStoppedChatsResponse.chats:type_name -> factory.v1.StoppedChat
-	1,  // 9: factory.v1.RunnerAdminService.ListRunners:input_type -> factory.v1.ListRunnersRequest
-	3,  // 10: factory.v1.RunnerAdminService.CreateRunner:input_type -> factory.v1.CreateRunnerRequest
-	5,  // 11: factory.v1.RunnerAdminService.RevokeRunner:input_type -> factory.v1.RevokeRunnerRequest
-	7,  // 12: factory.v1.RunnerService.Pair:input_type -> factory.v1.PairRequest
-	9,  // 13: factory.v1.RunnerService.Heartbeat:input_type -> factory.v1.HeartbeatRequest
-	12, // 14: factory.v1.RunnerService.ClaimJob:input_type -> factory.v1.ClaimJobRequest
-	14, // 15: factory.v1.RunnerService.CheckIn:input_type -> factory.v1.CheckInRequest
-	17, // 16: factory.v1.RunnerService.AppendJobEvents:input_type -> factory.v1.AppendJobEventsRequest
-	31, // 17: factory.v1.RunnerService.GetPushToken:input_type -> factory.v1.GetPushTokenRequest
-	19, // 18: factory.v1.RunnerService.AddJobComment:input_type -> factory.v1.AddJobCommentRequest
-	21, // 19: factory.v1.RunnerService.CompleteJob:input_type -> factory.v1.CompleteJobRequest
-	24, // 20: factory.v1.RunnerService.EndChat:input_type -> factory.v1.EndChatRequest
-	29, // 21: factory.v1.RunnerService.ListFinishedTasks:input_type -> factory.v1.ListFinishedTasksRequest
-	26, // 22: factory.v1.RunnerService.ListStoppedChats:input_type -> factory.v1.ListStoppedChatsRequest
-	2,  // 23: factory.v1.RunnerAdminService.ListRunners:output_type -> factory.v1.ListRunnersResponse
-	4,  // 24: factory.v1.RunnerAdminService.CreateRunner:output_type -> factory.v1.CreateRunnerResponse
-	6,  // 25: factory.v1.RunnerAdminService.RevokeRunner:output_type -> factory.v1.RevokeRunnerResponse
-	8,  // 26: factory.v1.RunnerService.Pair:output_type -> factory.v1.PairResponse
-	10, // 27: factory.v1.RunnerService.Heartbeat:output_type -> factory.v1.HeartbeatResponse
-	13, // 28: factory.v1.RunnerService.ClaimJob:output_type -> factory.v1.ClaimJobResponse
-	15, // 29: factory.v1.RunnerService.CheckIn:output_type -> factory.v1.CheckInResponse
-	18, // 30: factory.v1.RunnerService.AppendJobEvents:output_type -> factory.v1.AppendJobEventsResponse
-	32, // 31: factory.v1.RunnerService.GetPushToken:output_type -> factory.v1.GetPushTokenResponse
-	20, // 32: factory.v1.RunnerService.AddJobComment:output_type -> factory.v1.AddJobCommentResponse
-	23, // 33: factory.v1.RunnerService.CompleteJob:output_type -> factory.v1.CompleteJobResponse
-	25, // 34: factory.v1.RunnerService.EndChat:output_type -> factory.v1.EndChatResponse
-	30, // 35: factory.v1.RunnerService.ListFinishedTasks:output_type -> factory.v1.ListFinishedTasksResponse
-	28, // 36: factory.v1.RunnerService.ListStoppedChats:output_type -> factory.v1.ListStoppedChatsResponse
-	23, // [23:37] is the sub-list for method output_type
-	9,  // [9:23] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	33, // 3: factory.v1.HeartbeatResponse.lingering_pulls:type_name -> factory.v1.LingeringPull
+	34, // 4: factory.v1.ClaimJobRequest.harness:type_name -> factory.v1.Harness
+	11, // 5: factory.v1.ClaimJobResponse.job:type_name -> factory.v1.ClaimedJob
+	16, // 6: factory.v1.AppendJobEventsRequest.lines:type_name -> factory.v1.JobLine
+	22, // 7: factory.v1.CompleteJobRequest.timings:type_name -> factory.v1.JobTimings
+	34, // 8: factory.v1.CompleteJobRequest.finished_harness:type_name -> factory.v1.Harness
+	27, // 9: factory.v1.ListStoppedChatsResponse.chats:type_name -> factory.v1.StoppedChat
+	1,  // 10: factory.v1.RunnerAdminService.ListRunners:input_type -> factory.v1.ListRunnersRequest
+	3,  // 11: factory.v1.RunnerAdminService.CreateRunner:input_type -> factory.v1.CreateRunnerRequest
+	5,  // 12: factory.v1.RunnerAdminService.RevokeRunner:input_type -> factory.v1.RevokeRunnerRequest
+	7,  // 13: factory.v1.RunnerService.Pair:input_type -> factory.v1.PairRequest
+	9,  // 14: factory.v1.RunnerService.Heartbeat:input_type -> factory.v1.HeartbeatRequest
+	12, // 15: factory.v1.RunnerService.ClaimJob:input_type -> factory.v1.ClaimJobRequest
+	14, // 16: factory.v1.RunnerService.CheckIn:input_type -> factory.v1.CheckInRequest
+	17, // 17: factory.v1.RunnerService.AppendJobEvents:input_type -> factory.v1.AppendJobEventsRequest
+	31, // 18: factory.v1.RunnerService.GetPushToken:input_type -> factory.v1.GetPushTokenRequest
+	19, // 19: factory.v1.RunnerService.AddJobComment:input_type -> factory.v1.AddJobCommentRequest
+	21, // 20: factory.v1.RunnerService.CompleteJob:input_type -> factory.v1.CompleteJobRequest
+	24, // 21: factory.v1.RunnerService.EndChat:input_type -> factory.v1.EndChatRequest
+	29, // 22: factory.v1.RunnerService.ListFinishedTasks:input_type -> factory.v1.ListFinishedTasksRequest
+	26, // 23: factory.v1.RunnerService.ListStoppedChats:input_type -> factory.v1.ListStoppedChatsRequest
+	2,  // 24: factory.v1.RunnerAdminService.ListRunners:output_type -> factory.v1.ListRunnersResponse
+	4,  // 25: factory.v1.RunnerAdminService.CreateRunner:output_type -> factory.v1.CreateRunnerResponse
+	6,  // 26: factory.v1.RunnerAdminService.RevokeRunner:output_type -> factory.v1.RevokeRunnerResponse
+	8,  // 27: factory.v1.RunnerService.Pair:output_type -> factory.v1.PairResponse
+	10, // 28: factory.v1.RunnerService.Heartbeat:output_type -> factory.v1.HeartbeatResponse
+	13, // 29: factory.v1.RunnerService.ClaimJob:output_type -> factory.v1.ClaimJobResponse
+	15, // 30: factory.v1.RunnerService.CheckIn:output_type -> factory.v1.CheckInResponse
+	18, // 31: factory.v1.RunnerService.AppendJobEvents:output_type -> factory.v1.AppendJobEventsResponse
+	32, // 32: factory.v1.RunnerService.GetPushToken:output_type -> factory.v1.GetPushTokenResponse
+	20, // 33: factory.v1.RunnerService.AddJobComment:output_type -> factory.v1.AddJobCommentResponse
+	23, // 34: factory.v1.RunnerService.CompleteJob:output_type -> factory.v1.CompleteJobResponse
+	25, // 35: factory.v1.RunnerService.EndChat:output_type -> factory.v1.EndChatResponse
+	30, // 36: factory.v1.RunnerService.ListFinishedTasks:output_type -> factory.v1.ListFinishedTasksResponse
+	28, // 37: factory.v1.RunnerService.ListStoppedChats:output_type -> factory.v1.ListStoppedChatsResponse
+	24, // [24:38] is the sub-list for method output_type
+	10, // [10:24] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_factory_v1_runners_proto_init() }

@@ -27,15 +27,21 @@ func TestListConsumption(t *testing.T) {
 	published := time.Date(2026, 5, 1, 10, 0, 0, 0, time.UTC)
 	_, err = testDB.Exec(ctx, `
 		INSERT INTO feeds.items (feed_id, guid, title, published_at, read_at,
-		    dismissed, bookmarked, read_progress_pct, categories, filtered_at)
+		    bookmarked, read_progress_pct, categories, filtered_at)
 		VALUES
-		    ($1, 'bm', 'Bookmarked', $2, NULL, false, true, 0, '{Go}', NULL),
-		    ($1, 'full', 'Read in full', $2, $3, false, false, 90, '{}', NULL),
-		    ($1, 'skim', 'Skimmed', $2, $3, false, false, 10, '{}', NULL),
-		    ($1, 'dis', 'Dismissed', $2, NULL, true, false, 0, '{}', NULL),
-		    ($1, 'unread', 'Unread', $2, NULL, false, false, 0, '{}', NULL),
-		    ($1, 'filt', 'Filtered', $2, NULL, true, false, 0, '{}', now())`,
+		    ($1, 'bm', 'Bookmarked', $2, NULL, true, 0, '{Go}', NULL),
+		    ($1, 'full', 'Read in full', $2, $3, false, 90, '{}', NULL),
+		    ($1, 'skim', 'Skimmed', $2, $3, false, 10, '{}', NULL),
+		    ($1, 'dis', 'Dismissed', $2, NULL, false, 0, '{}', NULL),
+		    ($1, 'unread', 'Unread', $2, NULL, false, 0, '{}', NULL),
+		    ($1, 'filt', 'Filtered', $2, NULL, false, 0, '{}', now())`,
 		feedID, published, read)
+	require.NoError(t, err)
+	_, err = testDB.Exec(ctx, `
+		INSERT INTO feeds.item_signals (user_id, item_id, feed_id, kind)
+		SELECT $1, i.id, i.feed_id, 'dismissed'
+		FROM feeds.items i WHERE i.feed_id = $2 AND i.guid IN ('dis', 'filt')`,
+		uid, feedID)
 	require.NoError(t, err)
 
 	events, err := testApp.ListConsumption(ctx, uid)
