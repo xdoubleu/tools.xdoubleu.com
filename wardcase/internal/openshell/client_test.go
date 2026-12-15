@@ -147,7 +147,8 @@ func TestProviderLifecycle(t *testing.T) {
 
 	require.NoError(t, c.UpdateProviderCredentials(ctx, "p", map[string]string{"K": "v2"}))
 	assert.Equal(t, "v2", fake.Providers["p"].GetCredentials()["K"])
-	require.ErrorContains(t, c.UpdateProviderCredentials(ctx, "q", nil), "update provider q")
+	require.ErrorContains(t, c.UpdateProviderCredentials(ctx, "q", nil),
+		"update provider q")
 
 	require.NoError(t, c.DeleteProvider(ctx, "p"))
 	assert.Empty(t, fake.Providers)

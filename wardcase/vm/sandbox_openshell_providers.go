@@ -21,7 +21,7 @@ import (
 const (
 	// ClaudeTokenEnv is Claude Code's token, which the `claude-code` provider
 	// profile holds and whose placeholder the sandbox gets.
-	ClaudeTokenEnv = "CLAUDE_CODE_OAUTH_TOKEN"
+	ClaudeTokenEnv = "CLAUDE_CODE_OAUTH_TOKEN" //nolint:gosec // a variable name
 	// APIDirectEnv tells the Claude Code prelude to call Anthropic itself, not
 	// through the proxy's /provider-<name> route.
 	APIDirectEnv = "WARDCASE_API_DIRECT"
@@ -197,6 +197,6 @@ func boardProfile(u *url.URL, tools []string) *pb.ProviderProfile {
 			AuthStyle: "bearer",
 		}},
 		Endpoints: []*sandboxv1.NetworkEndpoint{ep},
-		Binaries:  []*sandboxv1.NetworkBinary{{Path: "/**"}},
+		Binaries:  []*sandboxv1.NetworkBinary{{Path: anyBinary}},
 	}
 }

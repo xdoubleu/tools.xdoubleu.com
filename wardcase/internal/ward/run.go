@@ -18,6 +18,10 @@ import (
 	"tools.xdoubleu.com/wardcase/vm"
 )
 
+// mtimeSlack is how far a file's modification time may trail the clock: some
+// filesystems stamp from a coarse clock, a few milliseconds behind.
+const mtimeSlack = 50 * time.Millisecond
+
 const (
 	stateDirPerm = 0o700
 	handoffPerm  = 0o600
@@ -411,7 +415,8 @@ func (r *Runner) runOnce(
 	}
 	limited, resets := false, time.Time{}
 	if t := latestTranscript(sessionDir); t != "" {
-		if info, statErr := os.Stat(t); statErr == nil && !info.ModTime().Before(started) {
+		info, statErr := os.Stat(t)
+		if statErr == nil && !info.ModTime().Before(started.Add(-mtimeSlack)) {
 			limited, resets = ClaudeLimited(sessionDir)
 		}
 	}

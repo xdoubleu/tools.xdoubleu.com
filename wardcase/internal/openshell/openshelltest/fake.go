@@ -60,7 +60,7 @@ func (f *Gateway) CreateProvider(
 	f.Mu.Lock()
 	defer f.Mu.Unlock()
 	name := req.GetProvider().GetMetadata().GetName()
-	if name == "refused" {
+	if strings.Contains(name, "refused") {
 		return nil, status.Error(codes.InvalidArgument, "no")
 	}
 	f.Providers[name] = req.GetProvider()

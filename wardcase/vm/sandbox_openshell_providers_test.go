@@ -20,7 +20,10 @@ const (
 	realBoard  = "real-board-token-1"
 )
 
-func boardProxy(t *testing.T, token func(context.Context) (string, error)) *vm.EgressProxy {
+func boardProxy(
+	t *testing.T,
+	token func(context.Context) (string, error),
+) *vm.EgressProxy {
 	t.Helper()
 	p, err := vm.NewEgressProxy(vm.EgressConfig{ //nolint:exhaustruct // the rest is zero
 		Server: "https://tools.example.com/api", MCPToken: token,
@@ -150,4 +153,27 @@ func TestAFailedOpenRemovesTheJobsProviders(t *testing.T) {
 	_, err := box.Open(context.Background(), spec)
 	require.Error(t, err)
 	assert.Empty(t, fake.Providers, "the job's secrets do not outlive a failed open")
+}
+
+func TestAProviderTheGatewayRefusesFailsOpen(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	box := &vm.OpenShellSandbox{Client: c, Image: "img"} //nolint:exhaustruct // zero
+	spec := jobSpec(t, "refused")
+	spec.Env[vm.ClaudeTokenEnv] = realClaude
+	_, err := box.Open(context.Background(), spec)
+	require.ErrorContains(t, err, "create provider")
+	assert.Empty(t, fake.Created, "no sandbox without its secrets")
+	assert.Empty(t, fake.Providers)
+}
+
+func TestABoardProviderTheGatewayRefusesFailsOpen(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	box := &vm.OpenShellSandbox{Client: c, Image: "img"} //nolint:exhaustruct // zero
+	proxy := boardProxy(t, func(context.Context) (string, error) { return realBoard, nil })
+	spec := providerJob(t, "prov5", proxy)
+	delete(spec.Env, vm.ClaudeTokenEnv)
+	spec.Env["WARDCASE_RUN"] = "refused"
+	_, err := box.Open(context.Background(), spec)
+	require.ErrorContains(t, err, "create provider")
+	assert.Empty(t, fake.Providers)
 }

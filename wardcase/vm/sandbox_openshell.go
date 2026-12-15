@@ -30,6 +30,9 @@ const (
 	mountArchive = "/tmp/mount.tar"
 )
 
+// anyBinary lets every executable open the connection.
+const anyBinary = "/**"
+
 // osIDLen keeps a name within the gateway's 19 characters: the prefix, this many
 // of the run id, a dash and the sequence number.
 const osIDLen = 8
@@ -495,7 +498,7 @@ func (s *OpenShellSandbox) listenProxy(
 	}
 	rule := EgressRule{
 		Host: proxyHost, Port: uint32(n), Inspect: false, ReadOnly: false,
-		Binaries: []string{"/**"},
+		Binaries: []string{anyBinary},
 	}
 	return stop, "http://" + proxyHost + ":" + port, []EgressRule{rule}, nil
 }
