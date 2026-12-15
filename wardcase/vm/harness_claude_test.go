@@ -138,8 +138,9 @@ func TestClaudeBehindTheProxySkipsOnboardingAndDirectTraffic(t *testing.T) {
 	t.Setenv("WARDCASE_PROXY", "http://proxy.invalid")
 	bin := t.TempDir()
 	out := filepath.Join(bin, "env.txt")
-	writeFile(t, filepath.Join(bin, "claude"),
-		"#!/bin/sh\necho \"$CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC $DISABLE_AUTOUPDATER\" > '"+out+"'\n", 0o755)
+	script := "#!/bin/sh\necho \"$CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC " +
+		"$DISABLE_AUTOUPDATER\" > '" + out + "'\n"
+	writeFile(t, filepath.Join(bin, "claude"), script, 0o755)
 	argv := zeroClaude().Interactive(nil)
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"),

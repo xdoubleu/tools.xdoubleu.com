@@ -196,8 +196,8 @@ if [ -n "${WARDCASE_MARKETPLACES:-}" ]; then
 fi
 if [ -n "${WARDCASE_PROXY:-}" ]; then
   export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1
-  [ -e "$CLAUDE_CONFIG_DIR/.claude.json" ] ||
-    printf '{"hasCompletedOnboarding":true}\n' > "$CLAUDE_CONFIG_DIR/.claude.json" || exit 1
+  cj="$CLAUDE_CONFIG_DIR/.claude.json"
+  [ -e "$cj" ] || printf '{"hasCompletedOnboarding":true}\n' > "$cj" || exit 1
   [ -n "${WARDCASE_API_DIRECT:-}" ] ||
     export ANTHROPIC_BASE_URL="$WARDCASE_PROXY/provider-@PROVIDER@"
   mfmt='"%s":{"type":"http","url":"%s"}'
