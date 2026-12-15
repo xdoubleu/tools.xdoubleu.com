@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/wardkeep/models"
+	"tools.xdoubleu.com/wardkeep/storage"
 )
 
 // syncLingering records every open same-repo pull request with auto-merge armed,
@@ -226,4 +227,77 @@ func openURLs(open []openPull, repoID uuid.UUID) map[string]bool {
 		}
 	}
 	return urls
+}
+
+// LingeringGate lists the lingering pull requests that hold auto pickup, each with
+// what is handling it.
+func (s *JobService) LingeringGate(ctx context.Context) ([]models.LingeringGate, error) {
+	ps, err := s.lingering.Gating(ctx)
+	if err != nil || len(ps) == 0 {
+		return nil, err
+	}
+	urls := make([]string, len(ps))
+	for i, p := range ps {
+		urls[i] = p.URL
+	}
+	tasks, err := s.linked.TasksForURLs(ctx, urls)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]models.LingeringGate, len(ps))
+	var failures []error
+	for i, p := range ps {
+		handler, handlerErr := s.lingeringHandler(ctx, p, tasks[p.URL])
+		if handlerErr != nil {
+			failures = append(failures, handlerErr)
+			handler = models.HandlerNone
+		}
+		out[i] = models.LingeringGate{
+			URL: p.URL, Number: p.Number, Reason: p.Reason, Handler: handler,
+		}
+	}
+	return out, errors.Join(failures...)
+}
+
+// lingeringHandler is what handles one lingering pull request: for a task's own
+// branch the task's active job, otherwise the repair job queued at this head, or
+// the repair routine's state.
+func (s *JobService) lingeringHandler(
+	ctx context.Context,
+	p models.LingeringPullRequest,
+	taskIDs []uuid.UUID,
+) (string, error) {
+	if strings.HasPrefix(p.Branch, factoryTaskBranch) {
+		for _, id := range taskIDs {
+			jobs, err := s.jobs.ByTask(ctx, id)
+			if err != nil {
+				return "", err
+			}
+			for i := range jobs {
+				switch {
+				case jobs[i].Status.Finished():
+				case jobs[i].CreatedBy == conflictAuthor:
+					return models.HandlerFixJob, nil
+				default:
+					return models.HandlerTaskJob, nil
+				}
+			}
+		}
+		return models.HandlerNone, nil
+	}
+	last, err := s.jobs.LastForRoutine(ctx, RedPRRoutine)
+	if err != nil && !errors.Is(err, storage.ErrNotFound) {
+		return "", err
+	}
+	if last != nil && !last.Status.Finished() && last.AlertKey == lingeringAlertKey(p) {
+		return models.HandlerFixJob, nil
+	}
+	routine, err := s.routines.Get(ctx, RedPRRoutine)
+	if err != nil && !errors.Is(err, storage.ErrNotFound) {
+		return "", err
+	}
+	if err != nil || !routine.Enabled || routine.RepoID != p.RepoID {
+		return models.HandlerRoutineOff, nil
+	}
+	return models.HandlerNone, nil
 }

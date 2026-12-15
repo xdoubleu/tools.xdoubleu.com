@@ -39,8 +39,8 @@ type Board struct {
 	// LimitedUntil is nil when the model is not rate limited.
 	LimitedUntil *time.Time
 	QueueStalled bool
-	// LingeringGate counts the lingering pull requests holding auto pickup.
-	LingeringGate int
+	// LingeringGate lists the lingering pull requests holding auto pickup.
+	LingeringGate []models.LingeringGate
 }
 
 // TaskDetail is a task with everything shown beside it.

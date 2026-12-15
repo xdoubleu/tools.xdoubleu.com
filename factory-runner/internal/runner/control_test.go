@@ -241,6 +241,20 @@ func TestMenuShowsTheLingeringPullRequestsHoldingPickup(t *testing.T) {
 		line(func(s *runner.Status) { s.Lingering = 2 }))
 	assert.Equal(t, "Paused: 1 lingering PR",
 		line(func(s *runner.Status) { s.Lingering = 1 }))
+	assert.Equal(t, "Paused: 5 lingering PRs (#1 fix job, #2 task job running, "+
+		"#3 repair routine off, …)",
+		line(func(s *runner.Status) {
+			s.Lingering = 5
+			s.LingeringPulls = []runner.LingeringPull{
+				{Number: 1, Handler: "fix_job"}, {Number: 2, Handler: "task_job"},
+				{Number: 3, Handler: "routine_off"}, {Number: 4, Handler: "none"},
+			}
+		}))
+	assert.Equal(t, "Paused: 1 lingering PR (#9 unhandled)",
+		line(func(s *runner.Status) {
+			s.Lingering = 1
+			s.LingeringPulls = []runner.LingeringPull{{Number: 9, Handler: "none"}}
+		}))
 	assert.Equal(t, "Running a job",
 		line(func(s *runner.Status) { s.Lingering, s.Busy = 2, true }))
 	assert.Equal(t, "Stopped",

@@ -605,9 +605,9 @@ func pullRequestsContract(t *testing.T, s Stores) {
 
 	t.Run("lingering", func(t *testing.T) {
 		count := func() int {
-			n, err := s.Lingering.Gating(ctx)
+			ps, err := s.Lingering.Gating(ctx)
 			require.NoError(t, err)
-			return n
+			return len(ps)
 		}
 		replace := func(ps []models.LingeringPullRequest) error {
 			return s.Lingering.ReplaceMany(ctx,
@@ -625,6 +625,12 @@ func pullRequestsContract(t *testing.T, s Stores) {
 		both := []models.LingeringPullRequest{stuck, fine}
 		require.NoError(t, replace(both))
 		assert.Equal(t, before+1, count())
+		gating, err := s.Lingering.Gating(ctx)
+		require.NoError(t, err)
+		assert.Contains(t, gating, models.LingeringPullRequest{
+			URL: stuck.URL, RepoID: repo.ID, Number: 10, Branch: "agent/10",
+			HeadSHA: "h1", Lingering: true, Reason: "conflicting",
+		})
 
 		tried, err := s.Lingering.Tried(ctx, repo.ID)
 		require.NoError(t, err)

@@ -51,7 +51,10 @@ notices a PR that stops moving.
   and `factory-sandbox` or `routine-found` tasks, which repair what lingers, are
   not gated. A PR given up on is ignored until its head changes.
 - **The gate is shown.** `ListTasks` and the runner `Heartbeat` carry the count of PRs
-  holding pickup; the board banners it and the menu bar reads "Paused: 2 lingering PRs".
+  holding pickup and each PR with its handler: a fix job (queued or running), the
+  task's own job running, the repair routine off, or none yet. The board banner lists
+  them and the menu bar names the first three: "Paused: 2 lingering PRs (#7 task job
+  running, #8 repair routine off)". A PR given up on holds nothing, so it is not listed.
 
 ## Alternatives considered
 

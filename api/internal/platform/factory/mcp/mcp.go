@@ -91,7 +91,8 @@ func (p presenter) Tasks(ctx context.Context, board *services.Board) proto.Messa
 	return &factoryv1.ListTasksResponse{
 		Tasks: p.Presenter.Tasks(ctx, board.Tasks), PickupPaused: board.PickupPaused,
 		ClaudeLimitedUntil: limited, QueueStalled: board.QueueStalled,
-		LingeringPullRequests: int32(board.LingeringGate), //nolint:gosec // a small count
+		LingeringPullRequests: int32(len(board.LingeringGate)), //nolint:gosec // a small count
+		LingeringPulls:        present.LingeringPulls(board.LingeringGate),
 	}
 }
 

@@ -160,6 +160,8 @@ message ListTasksResponse {
   // Armed pull requests that linger with no failed fix at their head: while any
   // exists, auto pickup waits in that repo.
   int32 lingering_pull_requests = 5;
+  // Those pull requests one by one, with what is handling each.
+  repeated LingeringPull lingering_pulls = 6;
 }
 
 // Pauses or resumes auto pickup for the whole board. A human admin in a browser
@@ -592,4 +594,15 @@ service ChatService {
   rpc HandOffChat(HandOffChatRequest) returns (HandOffChatResponse);
   rpc AttachChatRepo(AttachChatRepoRequest) returns (AttachChatRepoResponse);
   rpc ListChats(ListChatsRequest) returns (ListChatsResponse);
+}
+
+// An armed pull request holding auto pickup, and what is handling it.
+message LingeringPull {
+  string url = 1;
+  int32 number = 2;
+  // "conflicting" or "ci_failed".
+  string reason = 3;
+  // "fix_job" (queued or running), "task_job" (the task's own job is running),
+  // "routine_off" (the repair routine is off) or "none".
+  string handler = 4;
 }
