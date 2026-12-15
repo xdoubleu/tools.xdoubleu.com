@@ -50,7 +50,7 @@ func TestAParkedTasksPullRequestMergingMovesItToTesting(t *testing.T) {
 		Mergeable: "", MergeSHA: "", HeadSHA: "", Armed: false, RequiredCI: "",
 	}, nil)
 	require.NoError(t, env.poll(t))
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_REVIEW,
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS,
 		env.task(t, task.Id).Task.Status)
 
 	gh.answer(42, ended(githubapp.StateMerged), nil)
