@@ -100,7 +100,7 @@ const repoFields = {
   autoPickup: false,
   requireReview: false,
   timeLimitMinutes: 30,
-  sentryProject: 'check-in',
+  sentryProjects: ['check-in'],
   redPrLabel: 'deps',
   redPrBranchPrefix: 'agent/'
 }

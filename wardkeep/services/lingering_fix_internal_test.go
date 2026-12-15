@@ -41,7 +41,7 @@ func TestRepairTaskNamesThePullRequestBranchAndRequiresABuild(t *testing.T) {
 	}
 	body := newLingeringTask(models.Repo{
 		ID: uuid.Nil, Owner: "", Name: "", DefaultBranch: "", TimeLimitMinutes: 0,
-		AutoPickup: false, RequireReview: false, SentryProject: "", RedPRLabel: "",
+		AutoPickup: false, RequireReview: false, SentryProjects: nil, RedPRLabel: "",
 		RedPRBranchPrefix: "", ArchivedAt: nil,
 		CreatedAt: time.Time{}, UpdatedAt: time.Time{},
 	}, p, "k").Body

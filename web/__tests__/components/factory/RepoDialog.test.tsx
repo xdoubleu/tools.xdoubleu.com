@@ -32,7 +32,7 @@ describe('RepoDialog', () => {
     expect(screen.queryByLabelText('Default harness')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Default model')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Time limit (minutes)')).toHaveValue(60)
-    expect(screen.getByLabelText('Sentry project')).toHaveValue('')
+    expect(screen.getByLabelText('Sentry projects')).toHaveValue('')
     expect(screen.getByLabelText('Red PR label')).toHaveValue('dependencies')
     expect(screen.getByLabelText('Red PR branch prefix')).toHaveValue('claude/')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -46,7 +46,7 @@ describe('RepoDialog', () => {
     expect(screen.getByLabelText('Require a code review before merging')).not.toBeChecked()
     fireEvent.click(screen.getByLabelText('Require a code review before merging'))
     fill('Time limit (minutes)', '15')
-    fill('Sentry project', 'check-in')
+    fill('Sentry projects', 'check-in, check-in-web')
     fill('Red PR label', 'deps')
     fill('Red PR branch prefix', 'agent/')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -59,7 +59,7 @@ describe('RepoDialog', () => {
         autoPickup: true,
         requireReview: true,
         timeLimitMinutes: 15,
-        sentryProject: 'check-in',
+        sentryProjects: ['check-in', 'check-in-web'],
         redPrLabel: 'deps',
         redPrBranchPrefix: 'agent/'
       })
@@ -77,7 +77,7 @@ describe('RepoDialog', () => {
       autoPickup: true,
       requireReview: true,
       timeLimitMinutes: 90,
-      sentryProject: 'cat-web',
+      sentryProjects: ['cat-web', 'cat-api'],
       redPrLabel: '',
       redPrBranchPrefix: 'bot/'
     })
@@ -91,7 +91,7 @@ describe('RepoDialog', () => {
     expect(screen.getByLabelText('Pick up Ready tasks automatically')).toBeChecked()
     expect(screen.getByLabelText('Require a code review before merging')).toBeChecked()
     expect(screen.getByLabelText('Time limit (minutes)')).toHaveValue(90)
-    expect(screen.getByLabelText('Sentry project')).toHaveValue('cat-web')
+    expect(screen.getByLabelText('Sentry projects')).toHaveValue('cat-web, cat-api')
     expect(screen.getByLabelText('Red PR label')).toHaveValue('')
     expect(screen.getByLabelText('Red PR branch prefix')).toHaveValue('bot/')
 
