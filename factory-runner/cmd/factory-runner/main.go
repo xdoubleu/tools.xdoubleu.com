@@ -202,6 +202,7 @@ func (a *app) start(ctx context.Context, token string) error {
 	if _, err := runner.MigrateMode(runner.ConfigPath(a.home)); err != nil {
 		return err
 	}
+	a.installWardcase() // a self-update restarts here, so this refreshes the CLI
 	cfg, _, err := a.loadConfig()
 	if err != nil {
 		return err
@@ -454,6 +455,7 @@ func (a *app) install(ctx context.Context) error {
 // linkCLI puts `factory-runner` on PATH so scripts, cron and agents can drive the
 // runner with no menu bar. Best-effort: the menu bar works without it.
 func (a *app) linkCLI(installed string) {
+	a.installWardcase()
 	link, err := runner.LinkCLI(a.home, installed)
 	if err != nil {
 		fmt.Fprintln(a.stderr, "factory-runner:", err)

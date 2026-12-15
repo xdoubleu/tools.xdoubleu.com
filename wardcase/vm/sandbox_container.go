@@ -437,7 +437,7 @@ func (s *ContainerSandbox) start(
 ) error {
 	args := []string{
 		ContainerCLI, "run", "--detach", "--rm", "--name", name, "--network", name,
-		"--read-only", "--tmpfs", "/tmp", "--cap-drop", "ALL",
+		"--read-only", "--tmpfs", scratchDir, "--cap-drop", "ALL",
 		"--user", sandboxUser, "--cpus", orDefault(s.CPUs, "4"),
 		"--memory", orDefault(s.Memory, "8G"),
 		mountFlag, mount(spec.CloneDir, SandboxCloneDir, false),

@@ -52,13 +52,21 @@ func (s *ContainerSandbox) nixScript(proxyURL string) string {
 }
 
 func (s *ContainerSandbox) nixScriptAt(root, seed, proxyURL string) string {
-	limit := s.NixStoreMax
+	return nixSetup(root, seed, proxyURL, s.NixStoreMax, true)
+}
+
+// nixSetup is the dev-shell script for a store at root: seeded from seed, with
+// substituters from proxyURL (empty: Nix's own), collected above limit bytes
+// (<= 0: the default). With tunnel, fixed-output fetches go through the proxy's
+// CONNECT tunnel; without it they go direct, to hosts the sandbox's policy allows.
+func nixSetup(root, seed, proxyURL string, limit int64, tunnel bool) string {
 	if limit <= 0 {
 		limit = defaultNixStoreMax
 	}
+	// Without a proxy Nix keeps its own substituters (cache.nixos.org).
 	substituters := ""
 	if proxyURL != "" {
-		substituters = proxyURL + "/nixcache/"
+		substituters = "substituters = " + proxyURL + "/nixcache/"
 	}
 	lock := root + "/" + nixLock
 	var b strings.Builder
@@ -82,7 +90,7 @@ func (s *ContainerSandbox) nixScriptAt(root, seed, proxyURL string) string {
 	b.WriteString("export PATH=" + root + "/var/nix/profiles/default/bin:$PATH\n")
 	// No sandbox or build users: the VM is the sandbox, and it holds no capabilities.
 	b.WriteString("export NIX_CONFIG='experimental-features = nix-command flakes\n" +
-		"sandbox = false\nbuild-users-group =\nsubstituters = " + substituters + "'\n")
+		"sandbox = false\nbuild-users-group =\n" + substituters + "'\n")
 	// The collection's output goes to a log in the store: on the job's stderr it
 	// would lead every failure message ahead of the command that failed. The
 	// volume holds only the store, so its used space is the store's size: a `du`
@@ -110,7 +118,7 @@ func (s *ContainerSandbox) nixScriptAt(root, seed, proxyURL string) string {
 		" --profile \"$profile\" >>" + root + "/" +
 		nixGCLog + " 2>&1 || true\n")
 	prefix := ""
-	if proxyURL != "" {
+	if proxyURL != "" && tunnel {
 		// The proxy tunnels fixed-output fetches (a tool built from source) to
 		// its fetch hosts when nix is given it.
 		prefix = "env https_proxy=" + proxyURL + " "
@@ -118,7 +126,8 @@ func (s *ContainerSandbox) nixScriptAt(root, seed, proxyURL string) string {
 	// A cold build outlives the stale timeout, so the lock's mtime is refreshed
 	// while it runs; the loop ends with the session or once the lock is gone.
 	b.WriteString("    ( while kill -0 $$ 2>/dev/null && [ -d " + lock + " ]; do " +
-		"sleep " + nixLockTouchSeconds + "; touch " + lock + " 2>/dev/null; done ) &\n" +
+		"sleep " + nixLockTouchSeconds + "; touch " + lock + " 2>/dev/null; done ) " +
+		"</dev/null >/dev/null 2>&1 &\n" +
 		"    keep=$!\n")
 	b.WriteString("    if ( set --\n")
 	if proxyURL != "" {
@@ -131,7 +140,8 @@ func (s *ContainerSandbox) nixScriptAt(root, seed, proxyURL string) string {
 			"        done <<EOF\n$list\nEOF\n      fi\n")
 	}
 	b.WriteString("      " + prefix + "nix print-dev-env --profile \"$profile\" " +
-		"--no-write-lock-file \"$@\"\n" +
+		"--option substitute true --option connect-timeout 30 " +
+		"--no-write-lock-file \"$@\" path:.\n" +
 		"    ) >\"$devenv.tmp\"; then\n" +
 		"      kill $keep 2>/dev/null\n      rm -f \"$devenvs/$dev\"-*.sh\n" +
 		"      mv \"$devenv.tmp\" \"$devenv\"\n" +

@@ -128,6 +128,25 @@ func TestTheImageIsPulledOnlyWhenMissing(t *testing.T) {
 		ensureImage(context.Background(), failing, "img:1", io.Discard), "pull img:1")
 }
 
+func TestADevBuildNeverPullsItsUnpublishedImage(t *testing.T) {
+	dev := ImageRef("dev")
+	missing := &recordExec{have: false, pull: 0, calls: nil}
+	err := ensureImage(context.Background(), missing, dev, io.Discard)
+	require.ErrorIs(t, err, errDevBuild)
+	assert.Equal(t, []string{"image inspect " + dev}, missing.calls)
+
+	built := &recordExec{have: true, pull: 0, calls: nil}
+	require.NoError(t, ensureImage(context.Background(), built, dev, io.Discard))
+}
+
+func TestVersionPrintsTheStampedRelease(t *testing.T) {
+	var out bytes.Buffer
+	code := run(context.Background(), testHost(), []string{"--version"}, emptyFile(t),
+		&out, io.Discard)
+	assert.Equal(t, 0, code)
+	assert.Equal(t, Version+"\n", out.String())
+}
+
 func TestAnAnswerDefaultsToYes(t *testing.T) {
 	answers := map[string]bool{"\n": true, "y\n": true, "YES\n": true, "n\n": false}
 	for in, want := range answers {
