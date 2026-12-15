@@ -223,7 +223,7 @@ func (v *openShellSession) Exec(
 	}
 	// /nix is the sandbox's own: nothing of the store is mounted from the host,
 	// so the host keeps no descriptor per path a build looks up.
-	script += nixSetup(nixMount, nixSeed, v.proxyURL, v.s.NixStoreMax)
+	script += nixSetup(nixMount, nixSeed, v.proxyURL, v.s.NixStoreMax, false)
 	argv := append([]string{"sh", "-c", script + `exec "$@"`, "sh"}, command...)
 	code, err := v.s.Client.Exec(ctx, v.name, openshell.ExecRequest{
 		Command: argv, Workdir: SandboxCloneDir, Env: nil, Stdin: stdin, Timeout: 0,

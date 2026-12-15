@@ -19,7 +19,8 @@ const httpsPort = 443
 //nolint:gochecknoglobals // a constant table
 var jobEgressHosts = []string{
 	"cache.nixos.org", "api.github.com", "github.com", "codeload.github.com",
-	"channels.nixos.org", "releases.nixos.org",
+	"channels.nixos.org", "releases.nixos.org", "tarballs.nixos.org",
+	"objects.githubusercontent.com", "raw.githubusercontent.com",
 }
 
 // NewOpenShellSandbox dials the runner's gateway and returns the sandbox for jobs

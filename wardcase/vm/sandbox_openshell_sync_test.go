@@ -434,3 +434,28 @@ func TestAMarketplaceThatCannotBeCopiedRefusesTheSession(t *testing.T) {
 		require.ErrorContains(t, openErr, name)
 	}
 }
+
+func TestNixFetchesGoDirectInASandboxWhoseProxyIsThePolicyOne(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	fake.ExitCode = 0
+	box := &vm.OpenShellSandbox{NixStoreMax: 0,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+	}
+	spec := jobSpec(t, "nixd")
+	spec.Proxy = listener{addr: "127.0.0.1:4343", err: nil}
+	s, err := box.Open(context.Background(), spec)
+	require.NoError(t, err)
+	defer s.Close()
+
+	_, _ = s.Exec(context.Background(), []string{"true"}, "", nil)
+
+	var script string
+	for _, e := range fake.Exec {
+		if cmd := strings.Join(e.GetCommand(), " "); strings.Contains(cmd, "print-dev-env") {
+			script = cmd
+		}
+	}
+	require.NotEmpty(t, script)
+	assert.NotContains(t, script, "https_proxy=")
+	assert.Contains(t, script, "substituters = http://host.docker.internal:4343/nixcache/")
+}

@@ -52,13 +52,14 @@ func (s *ContainerSandbox) nixScript(proxyURL string) string {
 }
 
 func (s *ContainerSandbox) nixScriptAt(root, seed, proxyURL string) string {
-	return nixSetup(root, seed, proxyURL, s.NixStoreMax)
+	return nixSetup(root, seed, proxyURL, s.NixStoreMax, true)
 }
 
 // nixSetup is the dev-shell script for a store at root: seeded from seed, with
 // substituters from proxyURL (empty: Nix's own), collected above limit bytes
-// (<= 0: the default).
-func nixSetup(root, seed, proxyURL string, limit int64) string {
+// (<= 0: the default). With tunnel, fixed-output fetches go through the proxy's
+// CONNECT tunnel; without it they go direct, to hosts the sandbox's policy allows.
+func nixSetup(root, seed, proxyURL string, limit int64, tunnel bool) string {
 	if limit <= 0 {
 		limit = defaultNixStoreMax
 	}
@@ -117,7 +118,7 @@ func nixSetup(root, seed, proxyURL string, limit int64) string {
 		" --profile \"$profile\" >>" + root + "/" +
 		nixGCLog + " 2>&1 || true\n")
 	prefix := ""
-	if proxyURL != "" {
+	if proxyURL != "" && tunnel {
 		// The proxy tunnels fixed-output fetches (a tool built from source) to
 		// its fetch hosts when nix is given it.
 		prefix = "env https_proxy=" + proxyURL + " "
