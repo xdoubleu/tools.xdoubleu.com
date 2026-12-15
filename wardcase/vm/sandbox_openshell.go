@@ -152,8 +152,7 @@ func (s *OpenShellSandbox) Open(
 		return nil, err
 	}
 	sbSpec.Providers = append(slices.Clone(sbSpec.Providers), secrets.names...)
-	if err = s.Client.Create(ctx, name, sbSpec); err != nil {
-		_ = s.Client.Delete(context.WithoutCancel(ctx), name)
+	if err = s.create(ctx, name, sbSpec); err != nil {
 		secrets.close()
 		stopProxy()
 		return nil, err
@@ -171,6 +170,31 @@ func (s *OpenShellSandbox) Open(
 		return nil, err
 	}
 	return session, nil
+}
+
+// startRetries is how often a sandbox that errors on start is deleted and
+// created again before the failure is reported.
+const startRetries = 2
+
+// create starts the sandbox, deleting it after a failure and, for one that
+// errored on start, creating it again.
+func (s *OpenShellSandbox) create(
+	ctx context.Context,
+	name string,
+	spec *pb.SandboxSpec,
+) error {
+	var err error
+	for attempt := 0; ; attempt++ {
+		if err = s.Client.Create(ctx, name, spec); err == nil {
+			return nil
+		}
+		_ = s.Client.Delete(context.WithoutCancel(ctx), name)
+		var phase *openshell.PhaseError
+		if attempt >= startRetries || ctx.Err() != nil ||
+			!errors.As(err, &phase) || !phase.IsStartError() {
+			return err
+		}
+	}
 }
 
 // setupTimeout bounds the setup step, which a cold Nix store makes long.

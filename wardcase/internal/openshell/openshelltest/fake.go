@@ -38,6 +38,11 @@ type Gateway struct {
 	// ExitOnly, when set, limits ExitCode to execs whose command contains it;
 	// the others exit 0.
 	ExitOnly string
+	// FailStarts makes the next sandbox polls report the error phase, then lets
+	// sandboxes come up.
+	FailStarts int
+	// FailReason is the condition message an errored sandbox carries.
+	FailReason string
 	// Failing makes every sandbox fail to come up.
 	Failing bool
 	polls   map[string]int
@@ -178,13 +183,20 @@ func (f *Gateway) GetSandbox(
 		return nil, status.Error(codes.NotFound, "gone")
 	case f.Failing || req.GetName() == "bad":
 		phase = pb.SandboxPhase_SANDBOX_PHASE_ERROR
+	case f.FailStarts > 0:
+		f.FailStarts--
+		phase = pb.SandboxPhase_SANDBOX_PHASE_ERROR
 	case req.GetName() == "never":
 	case f.polls[req.GetName()] > 1:
 		phase = pb.SandboxPhase_SANDBOX_PHASE_READY
 	}
-	return &pb.SandboxResponse{
-		Sandbox: &pb.Sandbox{Status: &pb.SandboxStatus{Phase: phase}},
-	}, nil
+	st := &pb.SandboxStatus{Phase: phase}
+	if phase == pb.SandboxPhase_SANDBOX_PHASE_ERROR && f.FailReason != "" {
+		st.Conditions = []*pb.SandboxCondition{
+			{Type: "Ready", Status: "False", Reason: "StartFailed", Message: f.FailReason},
+		}
+	}
+	return &pb.SandboxResponse{Sandbox: &pb.Sandbox{Status: st}}, nil
 }
 
 func (f *Gateway) ExecSandbox(
@@ -245,6 +257,7 @@ func Start(t *testing.T) (*openshell.Client, *Gateway) {
 	fake := &Gateway{
 		UnimplementedOpenShellServer: pb.UnimplementedOpenShellServer{}, Mu: sync.Mutex{},
 		polls: map[string]int{}, ExitCode: DefaultExitCode, Failing: false,
+		FailStarts: 0, FailReason: "",
 		Created: nil, Exec: nil, Deleted: nil, Stdout: nil, ExitOnly: "",
 		Providers: map[string]*datamodelv1.Provider{}, Updated: nil, Profiles: nil,
 		ProfileExists: false, ProfileRefused: "", ProviderDeleted: nil, Listed: nil,
