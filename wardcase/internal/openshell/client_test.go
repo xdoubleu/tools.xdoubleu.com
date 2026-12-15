@@ -203,3 +203,11 @@ func TestImportProfileKeepsAStoredOne(t *testing.T) {
 	fake.ProfileExists = true
 	require.NoError(t, c.ImportProfile(ctx, &pb.ProviderProfile{Id: "x"}))
 }
+
+func TestListPagesThroughTheSandboxes(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	fake.Listed = []string{"a", "b"}
+	names, err := c.List(context.Background())
+	require.NoError(t, err)
+	assert.Equal(t, []string{"a", "b"}, names)
+}

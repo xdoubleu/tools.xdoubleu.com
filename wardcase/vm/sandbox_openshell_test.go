@@ -159,3 +159,30 @@ func TestOpenShellSetupFailureIsASetupError(t *testing.T) {
 	assert.Contains(t, err.Error(), "sandbox setup exit 1")
 	assert.Len(t, fake.Deleted, 1)
 }
+
+func TestOpenShellSweepDeletesOnlyItsOwnSandboxesNoSessionHolds(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	fake.ExitCode = 0
+	box := &vm.OpenShellSandbox{NixStoreMax: 0,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil, BoardTools: nil,
+	}
+	ctx := context.Background()
+	s, err := box.Open(ctx, jobSpec(t, "run3"))
+	require.NoError(t, err)
+	open := fake.Created[0].GetName()
+	fake.Listed = []string{open, "wco-old-1", "someone-else", "wco-old-2"}
+
+	assert.Equal(t, []string{"wco-old-1", "wco-old-2"}, box.Sweep(ctx))
+	assert.Equal(t, []string{"wco-old-1", "wco-old-2"}, fake.Deleted)
+
+	s.Close()
+	assert.Equal(t, []string{open}, box.Sweep(ctx)[:1], "a closed session is not held")
+}
+
+func TestOpenShellCheckAnswersFromTheGateway(t *testing.T) {
+	c, _ := openshelltest.Start(t)
+	box := &vm.OpenShellSandbox{NixStoreMax: 0,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil, BoardTools: nil,
+	}
+	require.NoError(t, box.Check(context.Background()))
+}

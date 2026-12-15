@@ -10,7 +10,7 @@ ui/        embeds the board SPA built from web/ (`make ui`); no longer embedded 
 storage/   ErrNotFound and ErrConflict, which a Store returns
 githubapp/ the GitHub App client (installation tokens, pull request reads, merge) and `Port`, its adapter to `services.GitHub`; the api uses it
 webhook/   `Receiver`, the signed GitHub webhook (pull request, workflow run, status) the api mounts
-runner/    what a runner runs a job with: `JobRunner` (claim loop, attempts through wardcase's session API, gates, publish, CI verdict, chat bridge; the host sets `Activity`, `Preflight`, `Remount`, `DiskFree`, `MCP`, `Credentials`, `Proxy`), validate, `Git` clone and host checks, session cleanup, the `JobAPI` transport interface, the pull-request status and `Checks:`-line rules, routine prompts, the types the host injects (sandbox, harness, `Activity`) and the chat wire types; factory-runner's HTTP client implements it; `jobapitest` is the contract every transport runs
+runner/    what a runner runs a job with: `JobRunner` (claim loop, attempts through wardcase's session API, gates, publish, CI verdict, chat bridge; the host sets `Activity`, `Preflight`, `SweepVMs`, `DiskFree`, `MCP`, `Credentials`, `Proxy`), validate, `Git` clone and host checks, session cleanup, the `JobAPI` transport interface, the pull-request status and `Checks:`-line rules, routine prompts, the types the host injects (sandbox, harness, `Activity`) and the chat wire types; factory-runner's HTTP client implements it; `jobapitest` is the contract every transport runs
 gen/       factory.proto's Go stubs (`make proto/generate`); the api never imports them, or the proto registry would hold the file twice
 storetest/ the store contract suite; the api's Postgres repositories run it
 ```
