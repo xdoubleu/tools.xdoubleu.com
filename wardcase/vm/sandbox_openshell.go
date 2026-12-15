@@ -444,6 +444,10 @@ func (s *OpenShellSandbox) environment(
 ) map[string]string {
 	env := (&ContainerSandbox{}).registryEnv(proxyURL) //nolint:exhaustruct // only the env
 	env["HOME"] = sandboxHome
+	// The caches stay on the sandbox's own disk: /session is synced back to the
+	// host and staged in again, and the caches are gigabytes.
+	env["GOCACHE"] = scratchDir + "/go-build"
+	env["GOMODCACHE"] = scratchDir + "/gomodcache"
 	if proxyURL != "" {
 		env["WARDCASE_PROXY"] = proxyURL
 	}

@@ -38,6 +38,8 @@ func TestOpenShellSpecHasNoMountsAndTheEgressPolicy(t *testing.T) {
 	assert.Equal(t, []string{"anthropic"}, spec.GetProviders())
 	assert.Equal(t, "b", spec.GetEnvironment()["A"])
 	assert.Equal(t, "/tmp/home", spec.GetEnvironment()["HOME"])
+	assert.Equal(t, "/tmp/go-build", spec.GetEnvironment()["GOCACHE"])
+	assert.Equal(t, "/tmp/gomodcache", spec.GetEnvironment()["GOMODCACHE"])
 	assert.Nil(t, spec.GetTemplate().GetDriverConfig(), "no host mounts")
 
 	fs := spec.GetPolicy().GetFilesystem()
