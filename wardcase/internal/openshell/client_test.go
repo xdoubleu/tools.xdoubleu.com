@@ -174,6 +174,17 @@ func TestAProviderOfACustomProfileNamesTheWorkspaceItLivesIn(t *testing.T) {
 	assert.Equal(t, openshell.Workspace, fake.Providers["custom"].GetProfileWorkspace())
 }
 
+func TestImportProfileSaysWhyTheGatewayRefusedIt(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	fake.ProfileRefused = "header_name is required"
+
+	err := c.ImportProfile(context.Background(), &pb.ProviderProfile{Id: "p"})
+
+	require.ErrorContains(t, err,
+		"refused: credentials.header_name: header_name is required")
+	assert.Empty(t, fake.Profiles)
+}
+
 func TestImportProfileKeepsAStoredOne(t *testing.T) {
 	c, fake := openshelltest.Start(t)
 	ctx := context.Background()

@@ -49,6 +49,9 @@ type Gateway struct {
 	Profiles  []*pb.ProviderProfile
 	// ProfileExists makes a profile import fail as already stored.
 	ProfileExists bool
+	// ProfileRefused makes a profile import answer success without importing it,
+	// with this reason.
+	ProfileRefused string
 	// ProviderDeleted records every provider delete, in order.
 	ProviderDeleted []string
 }
@@ -102,6 +105,14 @@ func (f *Gateway) ImportProviderProfiles(
 	defer f.Mu.Unlock()
 	if f.ProfileExists {
 		return nil, status.Error(codes.AlreadyExists, "profile")
+	}
+	if f.ProfileRefused != "" {
+		diag := &pb.ProviderProfileDiagnostic{
+			Field: "credentials.header_name", Message: f.ProfileRefused,
+		}
+		return &pb.ImportProviderProfilesResponse{
+			Diagnostics: []*pb.ProviderProfileDiagnostic{diag},
+		}, nil
 	}
 	for _, it := range req.GetProfiles() {
 		f.Profiles = append(f.Profiles, it.GetProfile())
@@ -211,7 +222,7 @@ func Start(t *testing.T) (*openshell.Client, *Gateway) {
 		polls: map[string]int{}, ExitCode: DefaultExitCode, Failing: false,
 		Created: nil, Exec: nil, Deleted: nil, Stdout: nil, ExitOnly: "",
 		Providers: map[string]*datamodelv1.Provider{}, Updated: nil, Profiles: nil,
-		ProfileExists: false, ProviderDeleted: nil,
+		ProfileExists: false, ProfileRefused: "", ProviderDeleted: nil,
 	}
 	pb.RegisterOpenShellServer(srv, fake)
 	go func() { _ = srv.Serve(lis) }()

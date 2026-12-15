@@ -80,3 +80,13 @@ func TestGatewayKeepsProvidersAndProfiles(t *testing.T) {
 	require.NoError(t, c.ImportProfile(ctx, &pb.ProviderProfile{Id: "x"}))
 	assert.Len(t, gw.Profiles, 1, "a stored profile is left as it is")
 }
+
+func TestGatewayCanRefuseAProfileWithItsReasons(t *testing.T) {
+	c, gw := openshelltest.Start(t)
+	gw.ProfileRefused = "header_name is required"
+
+	err := c.ImportProfile(context.Background(), &pb.ProviderProfile{Id: "x"})
+
+	require.ErrorContains(t, err, "header_name is required")
+	assert.Empty(t, gw.Profiles)
+}
