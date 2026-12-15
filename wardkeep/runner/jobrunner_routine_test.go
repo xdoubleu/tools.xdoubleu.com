@@ -364,3 +364,51 @@ func TestATaskJobOutcomeHasNoRoutesLine(t *testing.T) {
 
 	assert.NotContains(t, env.api.done()[0].outcome, "Routes: ")
 }
+
+// setupFailed is a session sandbox whose setup script failed with log.
+type setupFailed struct {
+	*fakeSandbox
+	log string
+}
+
+func (s setupFailed) Open(
+	context.Context, runner.SandboxSpec,
+) (runner.SandboxSession, error) {
+	return nil, setupError{s.log}
+}
+
+type setupError struct{ log string }
+
+func (e setupError) Error() string    { return "sandbox setup exit 1: " + e.log }
+func (e setupError) SetupLog() string { return e.log }
+
+func TestARepoSetupFailureFailsTheJobWithoutPausingTheRunner(t *testing.T) {
+	env := newEnv(t, outcomeOnly("x"), newJob())
+	sb, ok := env.runner.Sandbox.(*fakeSandbox)
+	require.True(t, ok)
+	env.runner.Sandbox = setupFailed{sb, "error: flake attribute missing"}
+
+	_, err := env.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	got := env.api.done()[0]
+	assert.False(t, got.succeeded)
+	assert.False(t, got.limited)
+	assert.Contains(t, got.outcome, "setup failed before the agent started")
+	assert.Contains(t, got.outcome, "flake attribute missing")
+	assert.Empty(t, env.runner.Fault())
+}
+
+func TestAnEnvironmentSetupFailurePausesTheRunner(t *testing.T) {
+	env := newEnv(t, outcomeOnly("x"), newJob())
+	sb, ok := env.runner.Sandbox.(*fakeSandbox)
+	require.True(t, ok)
+	env.runner.Sandbox = setupFailed{sb, "tar: write error: No space left on device"}
+
+	_, err := env.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	got := env.api.done()[0]
+	assert.True(t, got.limited)
+	assert.NotEmpty(t, env.runner.Fault())
+}
