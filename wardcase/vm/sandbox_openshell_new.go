@@ -48,7 +48,7 @@ func jobEgress() []EgressRule {
 	for _, h := range jobEgressHosts {
 		rules = append(rules, EgressRule{
 			Host: h, Port: httpsPort, ReadOnly: false, Inspect: false,
-			Binaries: []string{"/**"},
+			Binaries: []string{anyBinary},
 		})
 	}
 	return rules
