@@ -63,11 +63,11 @@
           "gremlins" = build {
             # renovate: datasource=github-releases depName=go-gremlins/gremlins
             pname = "gremlins";
-            version = "0.6.0";
+            version = "0.8.0";
             owner = "go-gremlins";
             repo = "gremlins";
-            srcHash = "sha256-QwMj7aA4eafMT25gBLAomZMliCbueoEsDHD/nxtnmk4=";
-            vendorHash = "sha256-TYbbDN2V6GLj+YRNQIKggCnNspk3M96cP1DSe8P9qlY=";
+            srcHash = "sha256-coXT3OH57hYDlSca+PO+s1qjpdYJ1vsPNg4lK2cewlc=";
+            vendorHash = "sha256-epLSE7ZNO7n7LAkC2tzq3lCbhyaDfqfykvPivk1YkxY=";
             subPackages = [ "cmd/gremlins" ];
             description = "Mutation testing for Go";
           };
