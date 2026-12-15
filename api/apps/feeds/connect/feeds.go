@@ -401,12 +401,7 @@ func (h *Handler) ListCuratedFeed(
 	}
 	out := make([]*feedsv1.CuratedItem, len(items))
 	for i, it := range items {
-		out[i] = &feedsv1.CuratedItem{
-			Item:    protomap.Item(it.Item),
-			Source:  it.FeedTitle,
-			Summary: it.Summary,
-			Why:     it.Why,
-		}
+		out[i] = protomap.CuratedItem(it)
 	}
 	return &feedsv1.ListCuratedFeedResponse{Items: out, HasMore: hasMore}, nil
 }
