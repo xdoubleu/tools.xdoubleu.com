@@ -66,6 +66,10 @@ func New(
 	}
 }
 
+// ErrBusy means Install downloaded a release but idle turned false before the
+// swap; the caller retries once idle.
+var ErrBusy = errors.New("not idle: update skipped")
+
 // Release returns the release origin currently serves.
 func (u *Updater) Release(ctx context.Context, origin string) (string, error) {
 	raw, err := u.download(ctx, origin+downloadsPath+u.ReleaseFile, maxSmallDownload)
@@ -77,7 +81,7 @@ func (u *Updater) Release(ctx context.Context, origin string) (string, error) {
 
 // Install replaces the running executable with origin's binary. idle is asked
 // right before the swap (nil means always); false leaves the binary alone and
-// reports replaced=false.
+// returns ErrBusy.
 func (u *Updater) Install(
 	ctx context.Context,
 	origin string,
@@ -106,7 +110,7 @@ func (u *Updater) Install(
 		return false, fmt.Errorf("downloaded file is not a valid %s binary", u.Kind)
 	}
 	if idle != nil && !idle() {
-		return false, nil
+		return false, ErrBusy
 	}
 
 	tmp := executable + ".update"

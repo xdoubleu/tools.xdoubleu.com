@@ -60,8 +60,11 @@ func parseDF(out string) (uint64, error) {
 }
 
 // staleImages picks the images to remove from `docker image ls` lines of
-// "<id>|<ref>|<created>": older than imageAge and not the sandbox image keep.
-// Docker refuses to remove one a container still uses.
+// "<id>|<ref>|<created>": older than imageAge, not the sandbox image keep, and the
+// runner's own kind: a wardcase image of another version, or a dangling one.
+// An image another tool keeps for its sandboxes (OpenShell's supervisor, which
+// no container uses between jobs) is never listed. Docker refuses to remove one
+// a container still uses.
 func staleImages(lines []string, keep string, now time.Time) []string {
 	var ids []string
 	for _, line := range lines {
@@ -72,6 +75,9 @@ func staleImages(lines []string, keep string, now time.Time) []string {
 		if keep != "" && (f[1] == keep || strings.HasSuffix(f[1], "/"+keep)) {
 			continue
 		}
+		if !ownImage(f[1]) {
+			continue
+		}
 		created, err := time.Parse(imageCreated, f[2])
 		if err != nil || now.Sub(created) < imageAge {
 			continue
@@ -79,6 +85,16 @@ func staleImages(lines []string, keep string, now time.Time) []string {
 		ids = append(ids, f[0])
 	}
 	return ids
+}
+
+// ownImage says whether ref is an image the runner may remove: a wardcase image
+// or a dangling one.
+func ownImage(ref string) bool {
+	if ref == "<none>:<none>" {
+		return true
+	}
+	name, _, _ := strings.Cut(ref, ":")
+	return strings.HasPrefix(name[strings.LastIndex(name, "/")+1:], "wardcase")
 }
 
 // DiskSweeper keeps the runner's own footprint bounded.

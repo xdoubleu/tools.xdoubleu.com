@@ -83,7 +83,7 @@ func TestInstallLeavesTheExecutableWhileBusy(t *testing.T) {
 
 	busy := func() bool { return false }
 	replaced, err := u.Install(context.Background(), srv.URL, busy)
-	require.NoError(t, err)
+	require.ErrorIs(t, err, selfupdate.ErrBusy)
 	assert.False(t, replaced)
 	data, err := os.ReadFile(exe)
 	require.NoError(t, err)
