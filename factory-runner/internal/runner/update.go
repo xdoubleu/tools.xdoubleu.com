@@ -89,6 +89,9 @@ func (u *Updater) Update(ctx context.Context, idle func() bool) (bool, error) {
 		return false, ErrUpdatePending
 	}
 	replaced, err := u.inner.Install(ctx, u.origin, idle)
+	if errors.Is(err, selfupdate.ErrBusy) {
+		return false, ErrUpdatePending
+	}
 	if err != nil || !replaced {
 		return replaced, err
 	}
