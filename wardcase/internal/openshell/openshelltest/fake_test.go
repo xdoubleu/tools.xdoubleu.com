@@ -63,10 +63,10 @@ func TestGatewayKeepsProvidersAndProfiles(t *testing.T) {
 	ctx := context.Background()
 
 	require.NoError(t, c.CreateProvider(ctx, openshell.ProviderSpec{
-		Name: "p", Type: "t", Credentials: map[string]string{"K": "1"},
+		Name: "p", Type: "t", CustomProfile: false, Credentials: map[string]string{"K": "1"},
 	}))
 	require.Error(t, c.CreateProvider(ctx, openshell.ProviderSpec{
-		Name: "wco-refused-1", Type: "t", Credentials: nil,
+		Name: "wco-refused-1", Type: "t", CustomProfile: false, Credentials: nil,
 	}))
 	require.NoError(t, c.UpdateProviderCredentials(ctx, "p", map[string]string{"K": "2"}))
 	assert.Equal(t, "2", gw.Providers["p"].GetCredentials()["K"])

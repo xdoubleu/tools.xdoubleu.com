@@ -140,7 +140,7 @@ func TestProviderLifecycle(t *testing.T) {
 	ctx := context.Background()
 
 	require.NoError(t, c.CreateProvider(ctx, openshell.ProviderSpec{
-		Name: "p", Type: "t", Credentials: map[string]string{"K": "v1"},
+		Name: "p", Type: "t", CustomProfile: false, Credentials: map[string]string{"K": "v1"},
 	}))
 	assert.Equal(t, "v1", fake.Providers["p"].GetCredentials()["K"])
 	assert.Equal(t, "t", fake.Providers["p"].GetType())
@@ -155,8 +155,23 @@ func TestProviderLifecycle(t *testing.T) {
 	assert.Equal(t, "p", fake.ProviderDeleted[0])
 
 	require.ErrorContains(t, c.CreateProvider(ctx, openshell.ProviderSpec{
-		Name: "refused", Type: "", Credentials: nil,
+		Name: "refused", Type: "", CustomProfile: false, Credentials: nil,
 	}), "create provider refused")
+}
+
+func TestAProviderOfACustomProfileNamesTheWorkspaceItLivesIn(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	ctx := context.Background()
+
+	require.NoError(t, c.CreateProvider(ctx, openshell.ProviderSpec{
+		Name: "built-in", Type: "t", CustomProfile: false, Credentials: nil,
+	}))
+	require.NoError(t, c.CreateProvider(ctx, openshell.ProviderSpec{
+		Name: "custom", Type: "t", CustomProfile: true, Credentials: nil,
+	}))
+
+	assert.Empty(t, fake.Providers["built-in"].GetProfileWorkspace())
+	assert.Equal(t, openshell.Workspace, fake.Providers["custom"].GetProfileWorkspace())
 }
 
 func TestImportProfileKeepsAStoredOne(t *testing.T) {

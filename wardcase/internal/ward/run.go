@@ -350,6 +350,36 @@ func (r *Runner) runDirs(checkout, name string) (string, string, func(), error) 
 	return sessionDir, outcomeDir, func() { _ = os.RemoveAll(outcomeDir) }, nil
 }
 
+// execHeadless runs the harness's headless command in session, resuming resume
+// when it is set, and reports how it ended.
+func (r *Runner) execHeadless(
+	ctx context.Context,
+	session vm.SandboxSession,
+	h interactive,
+	prompt, resume string,
+) (outcome, error) {
+	execCtx, stop := context.WithCancel(ctx)
+	defer stop()
+	w := &limitWriter{
+		h: h, out: r.Out, buf: nil, limited: false, resets: time.Time{},
+		sessionID: "", model: "", toolless: "", stop: stop,
+	}
+	command := h.Command()
+	if resume != "" {
+		command = h.Resume(resume)
+	}
+	code, execErr := session.Exec(execCtx, command, prompt, w)
+	w.flush()
+	if w.toolless != "" {
+		return outcome{}, fmt.Errorf("MCP server %s connected with no tools",
+			w.toolless)
+	}
+	return outcome{
+		code: code, limited: w.limited, resets: w.resets,
+		sessionID: w.sessionID, model: w.model,
+	}, execErr
+}
+
 func (r *Runner) runOnce(
 	ctx context.Context,
 	name, checkout string,
@@ -399,26 +429,7 @@ func (r *Runner) runOnce(
 
 	started := r.now()
 	if headless {
-		execCtx, stop := context.WithCancel(ctx)
-		defer stop()
-		w := &limitWriter{
-			h: h, out: r.Out, buf: nil, limited: false, resets: time.Time{},
-			sessionID: "", model: "", toolless: "", stop: stop,
-		}
-		command := h.Command()
-		if resume != "" {
-			command = h.Resume(resume)
-		}
-		code, execErr := session.Exec(execCtx, command, prompt, w)
-		w.flush()
-		if w.toolless != "" {
-			return outcome{}, fmt.Errorf("MCP server %s connected with no tools",
-				w.toolless)
-		}
-		return outcome{
-			code: code, limited: w.limited, resets: w.resets,
-			sessionID: w.sessionID, model: w.model,
-		}, execErr
+		return r.execHeadless(ctx, session, h, prompt, resume)
 	}
 	attacher, ok := session.(vm.Attacher)
 	if !ok {
