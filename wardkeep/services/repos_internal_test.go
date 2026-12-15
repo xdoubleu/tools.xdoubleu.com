@@ -23,7 +23,7 @@ func repoInput(mod func(*RepoInput)) RepoInput {
 		TimeLimitMinutes:  60,
 		AutoPickup:        false,
 		RequireReview:     false,
-		SentryProject:     "",
+		SentryProjects:    nil,
 		RedPRLabel:        "",
 		RedPRBranchPrefix: "",
 	}
@@ -125,19 +125,21 @@ func TestUpdateRequiresEverySetting(t *testing.T) {
 
 func TestNormaliseRepoSignalSettings(t *testing.T) {
 	got, err := normaliseRepo(repoInput(func(r *RepoInput) {
-		r.SentryProject = " check-in "
+		r.SentryProjects = []string{" check-in ", "", "check-in", "web"}
 		r.RedPRLabel = " deps "
 		r.RedPRBranchPrefix = " agent/ "
 	}))
 	require.NoError(t, err)
-	assert.Equal(t, "check-in", got.SentryProject)
+	assert.Equal(t, []string{"check-in", "web"}, got.SentryProjects)
 	assert.Equal(t, "deps", got.RedPRLabel)
 	assert.Equal(t, "agent/", got.RedPRBranchPrefix)
 
 	for name, mod := range map[string]func(*RepoInput){
-		"sentry slug upper": func(r *RepoInput) { r.SentryProject = "Check-In" },
-		"sentry slug space": func(r *RepoInput) { r.SentryProject = "a b" },
-		"sentry slug dash":  func(r *RepoInput) { r.SentryProject = "-a" },
+		"sentry slug upper": func(r *RepoInput) {
+			r.SentryProjects = []string{"ok", "Check-In"}
+		},
+		"sentry slug space": func(r *RepoInput) { r.SentryProjects = []string{"a b"} },
+		"sentry slug dash":  func(r *RepoInput) { r.SentryProjects = []string{"-a"} },
 		"label too long": func(r *RepoInput) {
 			r.RedPRLabel = strings.Repeat("a", maxRepoLabelLen+1)
 		},

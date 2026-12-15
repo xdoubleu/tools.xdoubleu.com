@@ -99,7 +99,7 @@ func reposContract(t *testing.T, s Stores) {
 	repo, err := s.Repos.Create(ctx, models.Repo{
 		Owner: "Acme-" + uuid.NewString(), Name: "Tools", DefaultBranch: "trunk",
 		TimeLimitMinutes: 30, AutoPickup: true, RequireReview: true,
-		SentryProject: "sp", RedPRLabel: "red", RedPRBranchPrefix: "agent/",
+		SentryProjects: []string{"sp", "sp2"}, RedPRLabel: "red", RedPRBranchPrefix: "agent/",
 	})
 	require.NoError(t, err)
 	assert.NotEqual(t, uuid.Nil, repo.ID)
@@ -107,7 +107,7 @@ func reposContract(t *testing.T, s Stores) {
 	assert.Equal(t, 30, repo.TimeLimitMinutes)
 	assert.True(t, repo.AutoPickup)
 	assert.True(t, repo.RequireReview)
-	assert.Equal(t, "sp", repo.SentryProject)
+	assert.Equal(t, []string{"sp", "sp2"}, repo.SentryProjects)
 	assert.Equal(t, "red", repo.RedPRLabel)
 	assert.Equal(t, "agent/", repo.RedPRBranchPrefix)
 	assert.WithinDuration(t, time.Now(), repo.CreatedAt, time.Minute)
@@ -127,14 +127,14 @@ func reposContract(t *testing.T, s Stores) {
 	t.Run("update replaces every field", func(t *testing.T) {
 		edit := *repo
 		edit.DefaultBranch, edit.AutoPickup, edit.RequireReview = "dev", false, false
-		edit.TimeLimitMinutes, edit.SentryProject = 45, "other"
+		edit.TimeLimitMinutes, edit.SentryProjects = 45, []string{"other"}
 		updated, updErr := s.Repos.Update(ctx, edit)
 		require.NoError(t, updErr)
 		assert.Equal(t, "dev", updated.DefaultBranch)
 		assert.False(t, updated.AutoPickup)
 		assert.False(t, updated.RequireReview)
 		assert.Equal(t, 45, updated.TimeLimitMinutes)
-		assert.Equal(t, "other", updated.SentryProject)
+		assert.Equal(t, []string{"other"}, updated.SentryProjects)
 		assert.Equal(t, repo.ID, updated.ID)
 		assert.False(t, updated.UpdatedAt.Before(repo.UpdatedAt))
 	})

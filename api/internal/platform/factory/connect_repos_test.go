@@ -29,7 +29,7 @@ func validRepo(name string) *factoryv1.Repo {
 		AutoPickup:        true,
 		RequireReview:     true,
 		TimeLimitMinutes:  15,
-		SentryProject:     "check-in",
+		SentryProjects:    []string{"check-in", "check-in-web"},
 		RedPrLabel:        "deps",
 		RedPrBranchPrefix: "agent/",
 	}
@@ -89,7 +89,7 @@ func TestCreateRepoStoresEverySetting(t *testing.T) {
 	assert.True(t, got.AutoPickup)
 	assert.True(t, got.RequireReview)
 	assert.EqualValues(t, 15, got.TimeLimitMinutes)
-	assert.Equal(t, "check-in", got.SentryProject)
+	assert.Equal(t, []string{"check-in", "check-in-web"}, got.SentryProjects)
 	assert.Equal(t, "deps", got.RedPrLabel)
 	assert.Equal(t, "agent/", got.RedPrBranchPrefix)
 }

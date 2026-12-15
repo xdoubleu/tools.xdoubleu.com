@@ -201,7 +201,7 @@ export interface RepoFields {
   autoPickup: boolean
   requireReview: boolean
   timeLimitMinutes: number
-  sentryProject: string
+  sentryProjects: string[]
   redPrLabel: string
   redPrBranchPrefix: string
 }

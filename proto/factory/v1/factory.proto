@@ -425,9 +425,10 @@ message Repo {
   // Lets the runner take this repo's Ready tasks without a press of Run, as the
   // human approved them at the Ready move. Off by default.
   bool auto_pickup = 10;
-  // The Sentry project slug whose issues belong to this repo, shown on
+  // The Sentry project slugs whose issues belong to this repo, shown on
   // /monitoring; empty for none.
-  string sentry_project = 11;
+  reserved 11;
+  repeated string sentry_projects = 17;
   // Which open PRs count as red for this repo: those with this label or whose
   // head branch starts with the prefix. Empty turns a rule off. Create and
   // update store what is sent, so a client that omits them clears both.
@@ -441,7 +442,7 @@ message Repo {
   bool require_review = 16;
   // Read-only: whether an alert webhook secret was generated for this repo. The
   // webhook is POST /factory/alerts/<id>.
-  bool alert_secret_set = 17;
+  bool alert_secret_set = 18;
 }
 
 message ListReposRequest {}

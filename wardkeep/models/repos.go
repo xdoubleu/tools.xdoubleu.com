@@ -32,9 +32,9 @@ type Repo struct {
 	AutoPickup bool
 	// RequireReview keeps auto-merge off on this repo's agent PRs until a human reviews.
 	RequireReview bool
-	// SentryProject is the Sentry project slug whose issues belong to this repo;
-	// empty for none.
-	SentryProject string
+	// SentryProjects are the Sentry project slugs whose issues belong to this
+	// repo; empty for none.
+	SentryProjects []string
 	// RedPRLabel and RedPRBranchPrefix scope which open PRs count as red: those
 	// carrying the label or whose head branch starts with the prefix. Either
 	// may be empty.
