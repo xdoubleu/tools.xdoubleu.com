@@ -201,3 +201,24 @@ func (c *Client) Delete(ctx context.Context, name string) error {
 	})
 	return err
 }
+
+// List returns the names of the workspace's sandboxes.
+func (c *Client) List(ctx context.Context) ([]string, error) {
+	var names []string
+	token := ""
+	for {
+		res, err := c.rpc.ListSandboxes(ctx, &pb.ListSandboxesRequest{
+			WorkspaceScope: workspace(), PageToken: token,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("list sandboxes: %w", err)
+		}
+		for _, sb := range res.GetSandboxes() {
+			names = append(names, sb.GetMetadata().GetName())
+		}
+		token = res.GetNextPageToken()
+		if token == "" {
+			return names, nil
+		}
+	}
+}

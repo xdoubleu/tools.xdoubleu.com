@@ -63,9 +63,7 @@ func newJobRunner(
 			runner.FilePressurePreflight(runner.SystemFiles),
 			disks.Preflight,
 		}, parts.preflights...)...),
-		StopVMs:       parts.stop,
 		SweepVMs:      parts.sweep,
-		Remount:       parts.remount,
 		Paused:        a.holdClaims,
 		MaxJobs:       a.maxJobs,
 		Mode:          a.mode,
@@ -284,15 +282,14 @@ func deviceCredentials() ([]runner.CredentialRoute, []string, error) {
 type sandboxParts struct {
 	box        runner.Sandbox
 	preflights []func(context.Context) error
-	stop       func(context.Context, []string) []string
 	sweep      func(context.Context) []string
-	remount    func(context.Context) error
 	container  bool
 }
 
 // newSandboxParts builds the sandbox: OpenShell's, unless the config asks for the
 // Apple container VMs. OpenShell mounts nothing from the host, so it has no Nix
-// volume to check, remount or sweep.
+// volume; its preflight is Colima and the gateway, and its sweep deletes the
+// gateway's leftover sandboxes.
 func newSandboxParts(
 	ctx context.Context,
 	a *app,
@@ -305,8 +302,10 @@ func newSandboxParts(
 			return nil, fmt.Errorf("jobs cannot run on this Mac: %w", err)
 		}
 		return &sandboxParts{
-			box: box, preflights: nil, stop: nil, sweep: nil, remount: nil,
-			container: false,
+			box: box, container: false, sweep: box.Sweep,
+			preflights: []func(context.Context) error{
+				runner.EnginePreflight(exec, box.Check),
+			},
 		}, nil
 	}
 	box := &runner.ContainerSandbox{
@@ -328,11 +327,6 @@ func newSandboxParts(
 		return nil, fmt.Errorf("nix store directory: %w", err)
 	}
 	return &sandboxParts{
-		box:        box,
-		preflights: []func(context.Context) error{runner.NixStorePreflight(box.NixStore)},
-		stop:       box.StopRuns,
-		sweep:      box.Sweep,
-		remount:    runner.NixRemounter{Dir: box.NixStore, Exec: exec}.Remount,
-		container:  true,
+		box: box, preflights: nil, sweep: box.Sweep, container: true,
 	}, nil
 }
