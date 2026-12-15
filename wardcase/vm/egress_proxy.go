@@ -354,16 +354,21 @@ func (p *EgressProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	canonicalBang(r.URL)
 	// A route's base is a prefix, so a path that climbs out of it, or that is encoded
 	// in a way other than the canonical one, is refused rather than cleaned.
 	if (r.URL.RawPath != "" && !onlyEncodedSlashes(r.URL.RawPath)) ||
 		hasDotSegment(r.URL.Path) {
+		p.log.Warn("egress bad path", "path", safePath(r.URL.EscapedPath()),
+			"raw", safePath(r.RequestURI), "rawpath", safePath(r.URL.RawPath))
 		http.Error(w, "bad path", http.StatusBadRequest)
 		return
 	}
 	rt, rest := p.match(r.URL.Path)
 	rawRest, ok := p.rawRest(rt, r.URL.RawPath)
 	if !ok {
+		p.log.Warn("egress bad path", "path", safePath(r.URL.EscapedPath()),
+			"raw", safePath(r.RequestURI), "rawpath", safePath(r.URL.RawPath))
 		http.Error(w, "bad path", http.StatusBadRequest)
 		return
 	}
@@ -580,6 +585,20 @@ func (p *EgressProxy) upstreamError(w http.ResponseWriter, r *http.Request, err 
 	}
 	p.log.Warn("egress upstream failed", "path", safePath(r.URL.Path))
 	http.Error(w, "upstream unavailable", http.StatusBadGateway)
+}
+
+// canonicalBang drops a RawPath that differs from the canonical encoding only in
+// "!", which Go's module paths use for an upper-case letter: a client sends it
+// plain or as %21, and Go's URL parser keeps either as a non-canonical RawPath.
+func canonicalBang(u *url.URL) {
+	if u.RawPath == "" {
+		return
+	}
+	plain := &url.URL{Path: u.Path}
+	if plain.EscapedPath() == strings.ReplaceAll(u.RawPath, "%21", "!") ||
+		!strings.Contains(u.RawPath, "%") {
+		u.RawPath = ""
+	}
 }
 
 // onlyEncodedSlashes reports an escaped path whose sole percent-escapes are %2f.

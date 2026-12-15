@@ -102,6 +102,9 @@ func run(
 		case "-h", "--help", "help":
 			fmt.Fprint(out, usage)
 			return 0
+		case "-v", "--version", "version":
+			fmt.Fprintln(out, Version)
+			return 0
 		case "secret":
 			cfg, _ := ward.LoadConfig(ward.ConfigPath(home))
 			return secret(h.secrets, cfg, args[1:], in, out, errOut)
@@ -276,10 +279,28 @@ func newProxy(cfg vm.EgressConfig) (vm.ProxyListener, error) {
 	return vm.NewEgressProxy(cfg)
 }
 
-// ensureImage pulls image unless the container CLI already has it.
+// errDevBuild is a build with no release stamp asked to pull an image that was
+// never published. A `dev` image built locally (`make image`) still runs.
+var errDevBuild = errors.New(
+	"this is an unstamped dev build and " + vm.ImageRepo + ":dev is not published;" +
+		" use the wardcase shipped with Factory Runner (install the app, then run" +
+		" `wardcase` from a new shell) or build the image with `make image`",
+)
+
+// ensureImage pulls image unless the container CLI already has it. A dev build
+// never pulls: its image does not exist on the registry, so it fails with how to
+// get the shipped CLI instead of a 404.
 func ensureImage(
 	ctx context.Context, execer vm.Execer, image string, notes io.Writer,
 ) error {
+	if image == ImageRef("dev") {
+		code, err := execer.Exec(ctx, []string{vm.ContainerCLI, "image", "inspect", image},
+			nil, io.Discard)
+		if err != nil || code != 0 {
+			return errDevBuild
+		}
+		return nil
+	}
 	return vm.EnsureImage(ctx, execer, image, notes)
 }
 

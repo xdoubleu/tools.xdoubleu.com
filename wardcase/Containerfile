@@ -37,7 +37,9 @@ RUN case "${TARGETARCH}" in amd64) a=x86_64 ;; arm64) a=aarch64 ;; *) exit 1 ;; 
     && rm -rf /tmp/nix-* \
     && ln -s "$(readlink -f /home/node/.nix-profile)" /nix/var/nix/profiles/default
 USER root
-RUN mv /nix /opt/nix-seed && mkdir -m 0755 /nix && chown node:node /nix
+RUN mv /nix /opt/nix-seed && mkdir -m 0755 /nix && chown node:node /nix \
+    && mkdir -m 0755 /work /outcome /session && chown node:node /work /outcome /session \
+ && mkdir -m 0777 /opt/marketplaces
 USER node
 ENV PATH=/nix/var/nix/profiles/default/bin:$PATH
 WORKDIR /work

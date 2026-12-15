@@ -35,6 +35,7 @@ without the server being able to push arbitrary code.
   ([adr-0055](adr-0055-wardcase-harness-sandbox.md)) when it is absent. No job
   image is built from this repo and no manifest is staged into `downloads/`; the
   toolchain comes from the checkout's flake.
+- **The wardcase CLI ships inside the runner.** It is built at the same `WardcaseVersion` and embedded in the runner binary, so the signed self-update replaces both; each start installs it and links `wardcase` onto PATH. A `dev` wardcase fails before pulling, naming the shipped CLI, rather than resolving to the latest tag: that needs a registry lookup and could run a CLI against a different image than it was built for.
 - **Release order: wardcase image, then the runner.** Push a `wardcase-v*` tag
   (`build-wardcase-image.yml` publishes the image) and make the ghcr package public,
   then build the runner. The runner build on `main` fails when no tag exists or the

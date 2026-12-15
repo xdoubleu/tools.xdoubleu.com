@@ -14,6 +14,9 @@ import (
 	"tools.xdoubleu.com/wardcase/vm"
 )
 
+// newOpenShell dials the gateway; tests replace it.
+var newOpenShell = vm.NewOpenShellSandbox //nolint:gochecknoglobals // tests replace it
+
 // diskFree reads a volume's free bytes; tests replace it.
 var diskFree = runner.FreeBytes //nolint:gochecknoglobals // tests replace it
 
@@ -31,26 +34,12 @@ func newJobRunner(
 	log *slog.Logger,
 	exec runner.Execer,
 ) (*runner.JobRunner, error) {
-	box := &runner.ContainerSandbox{
-		Image:      cfg.ReleaseImage(WardcaseVersion),
-		Exec:       exec,
-		Proxy:      nil,
-		ProxyPort:  runner.EgressProxyPort,
-		GoModCache: cfg.GoModCache,
-		NPMCache:   cfg.NPMCache,
-		// The store wardcase's own sessions share, so a flake's tools are fetched once.
-		NixStore:    filepath.Join(a.home, ".local", "state", "wardcase", "nix"),
-		NixStoreMax: 0,
-		CPUs:        "", Memory: "", TempDir: "",
-	}
-	if err := box.Check(ctx); err != nil {
-		return nil, fmt.Errorf("jobs cannot run on this Mac: %w", err)
-	}
-	if err := os.MkdirAll(box.NixStore, dataDirPerm); err != nil {
-		return nil, fmt.Errorf("nix store directory: %w", err)
+	parts, err := newSandboxParts(ctx, a, cfg, exec)
+	if err != nil {
+		return nil, err
 	}
 	dataDir := cfg.DataPath(a.home)
-	if err := os.MkdirAll(dataDir, dataDirPerm); err != nil {
+	if err = os.MkdirAll(dataDir, dataDirPerm); err != nil {
 		return nil, fmt.Errorf("data directory: %w", err)
 	}
 	jobs := &runner.JobRunner{
@@ -64,15 +53,14 @@ func newJobRunner(
 			Run:        nil,
 			RunWithEnv: nil,
 		},
-		Sandbox: box,
-		Preflight: runner.Preflights(
+		Sandbox: parts.box,
+		Preflight: runner.Preflights(append([]func(context.Context) error{
 			runner.FilePressurePreflight(runner.SystemFiles),
 			runner.DiskPreflight(dataDir, diskFree),
-			runner.NixStorePreflight(box.NixStore),
-		),
-		StopVMs:       box.StopRuns,
-		SweepVMs:      box.Sweep,
-		Remount:       runner.NixRemounter{Dir: box.NixStore, Exec: exec}.Remount,
+		}, parts.preflights...)...),
+		StopVMs:       parts.stop,
+		SweepVMs:      parts.sweep,
+		Remount:       parts.remount,
 		Paused:        a.holdClaims,
 		MaxJobs:       a.maxJobs,
 		Mode:          a.mode,
@@ -116,11 +104,13 @@ func newJobRunner(
 			Fault: jobs.Fault,
 		})
 	}
-	jobs.MakeRoom(ctx, func(ctx context.Context) { pruneImages(ctx, cfg, exec, log) })
-	if err := ensureImage(ctx, cfg, exec); err != nil {
-		return nil, err
+	if parts.container {
+		jobs.MakeRoom(ctx, func(ctx context.Context) { pruneImages(ctx, cfg, exec, log) })
+		if err = ensureImage(ctx, cfg, exec); err != nil {
+			return nil, err
+		}
+		pruneImages(ctx, cfg, exec, log)
 	}
-	pruneImages(ctx, cfg, exec, log)
 	return jobs, nil
 }
 
@@ -248,4 +238,61 @@ func deviceCredentials() ([]runner.CredentialRoute, []string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), mcpCheckTimeout)
 	defer cancel()
 	return session.JobCredentials(ctx)
+}
+
+// sandboxParts is what the chosen sandbox backend gives the job runner.
+type sandboxParts struct {
+	box        runner.Sandbox
+	preflights []func(context.Context) error
+	stop       func(context.Context, []string) []string
+	sweep      func(context.Context) []string
+	remount    func(context.Context) error
+	container  bool
+}
+
+// newSandboxParts builds the sandbox: OpenShell's, unless the config asks for the
+// Apple container VMs. OpenShell mounts nothing from the host, so it has no Nix
+// volume to check, remount or sweep.
+func newSandboxParts(
+	ctx context.Context,
+	a *app,
+	cfg runner.Config,
+	exec runner.Execer,
+) (*sandboxParts, error) {
+	if !cfg.UsesContainer() {
+		box, _, err := newOpenShell(cfg.ReleaseImage(WardcaseVersion))
+		if err != nil {
+			return nil, fmt.Errorf("jobs cannot run on this Mac: %w", err)
+		}
+		return &sandboxParts{
+			box: box, preflights: nil, stop: nil, sweep: nil, remount: nil,
+			container: false,
+		}, nil
+	}
+	box := &runner.ContainerSandbox{
+		Image:      cfg.ReleaseImage(WardcaseVersion),
+		Exec:       exec,
+		Proxy:      nil,
+		ProxyPort:  runner.EgressProxyPort,
+		GoModCache: cfg.GoModCache,
+		NPMCache:   cfg.NPMCache,
+		// The store wardcase's own sessions share, so a flake's tools are fetched once.
+		NixStore:    filepath.Join(a.home, ".local", "state", "wardcase", "nix"),
+		NixStoreMax: 0,
+		CPUs:        "", Memory: "", TempDir: "",
+	}
+	if err := box.Check(ctx); err != nil {
+		return nil, fmt.Errorf("jobs cannot run on this Mac: %w", err)
+	}
+	if err := os.MkdirAll(box.NixStore, dataDirPerm); err != nil {
+		return nil, fmt.Errorf("nix store directory: %w", err)
+	}
+	return &sandboxParts{
+		box:        box,
+		preflights: []func(context.Context) error{runner.NixStorePreflight(box.NixStore)},
+		stop:       box.StopRuns,
+		sweep:      box.Sweep,
+		remount:    runner.NixRemounter{Dir: box.NixStore, Exec: exec}.Remount,
+		container:  true,
+	}, nil
 }

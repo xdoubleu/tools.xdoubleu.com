@@ -2,9 +2,11 @@ package main
 
 import (
 	"log/slog"
+	"slices"
 	"sync"
 
 	"tools.xdoubleu.com/factory-runner/internal/runner"
+	"tools.xdoubleu.com/wardcase/vm"
 )
 
 // cachedKey reads a stored secret on first use and keeps it for the job: a model
@@ -47,7 +49,7 @@ func newJobProxy(
 ) (*runner.EgressProxy, error) {
 	pc := runner.EgressConfig{
 		Audit:       nil,
-		Credentials: creds,
+		Credentials: append(slices.Clone(creds), vm.HostGitRoute()),
 		Providers: []runner.ProviderRoute{
 			{Name: "anthropic", Kind: runner.ProviderAnthropic, URL: runner.AnthropicURL,
 				Key: nil, KeyHeader: ""},

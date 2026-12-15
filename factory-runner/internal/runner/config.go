@@ -62,6 +62,9 @@ type Config struct {
 	// that openai-compatible server (provider "local"), whatever the mode.
 	RoutineModel string `json:"routineModel,omitempty"`
 	RoutineURL   string `json:"routineURL,omitempty"`
+	// Sandbox is the job backend: "container" runs Apple VMs with host mounts;
+	// anything else, the default, runs OpenShell sandboxes with their own disk.
+	Sandbox string `json:"sandbox,omitempty"`
 	// MaxJobs is how many jobs run at once, one VM each; 0 means DefaultMaxJobs.
 	MaxJobs int `json:"maxJobs,omitempty"`
 }
@@ -172,6 +175,7 @@ func ConfigPath(homeDir string) string {
 // LoadConfig reads the config; a missing file is the default one.
 func LoadConfig(path string) (Config, error) {
 	cfg := Config{
+		Sandbox:    "",
 		Server:     DefaultServer,
 		Image:      "",
 		DataDir:    "",
@@ -384,5 +388,17 @@ func (c *Config) SetMode(mode string) error {
 		return fmt.Errorf("mode %q must be off, claude or opencode", mode)
 	}
 	c.Mode = mode
+	return nil
+}
+
+// UsesContainer reports whether jobs run on the Apple container VMs.
+func (c Config) UsesContainer() bool { return c.Sandbox == "container" }
+
+// SetSandbox picks the job backend: "openshell" or "container".
+func (c *Config) SetSandbox(v string) error {
+	if v != "openshell" && v != "container" {
+		return fmt.Errorf("sandbox must be openshell or container, not %q", v)
+	}
+	c.Sandbox = v
 	return nil
 }

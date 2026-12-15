@@ -632,3 +632,36 @@ func TestABadProviderRouteIsRefused(t *testing.T) {
 		assert.Error(t, err, name)
 	}
 }
+
+func TestAGoModulePathWithAnEscapedBangIsServed(t *testing.T) {
+	p, up := proxyFor(t, func(c *vm.EgressConfig) {
+		c.GoProxy = c.Providers[0].URL + "/gomod"
+	})
+
+	rec := do(t, p, http.MethodGet,
+		"/goproxy/github.com/%21make%21now%21just/heredoc/@v/v1.0.0.zip", "", nil)
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "/gomod/github.com/!make!now!just/heredoc/@v/v1.0.0.zip",
+		up.got.URL.Path)
+
+	rec = do(t, p, http.MethodGet, "/goproxy/github.com/%41/x/@v/list", "", nil)
+	assert.Equal(t, http.StatusBadRequest, rec.Code, "other escapes stay refused")
+}
+
+func TestAGoModulePathWithAPlainBangIsServed(t *testing.T) {
+	p, up := proxyFor(t, func(c *vm.EgressConfig) {
+		c.GoProxy = c.Providers[0].URL + "/gomod"
+	})
+	req := httptest.NewRequest(http.MethodGet,
+		"/goproxy/github.com/!make!now!just/heredoc/@v/v1.0.0.info", nil)
+	// What the proxy sees from a sandbox: a RawPath with nothing escaped.
+	req.URL.RawPath = req.URL.Path
+	rec := httptest.NewRecorder()
+
+	p.ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "/gomod/github.com/!make!now!just/heredoc/@v/v1.0.0.info",
+		up.got.URL.Path)
+}

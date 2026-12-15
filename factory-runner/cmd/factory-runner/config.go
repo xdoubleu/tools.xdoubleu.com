@@ -52,6 +52,8 @@ func (a *app) config(args []string) error {
 		err = setModel(&cfg, verb, rest[0])
 	case verb == "max-jobs" && len(rest) == 1:
 		err = a.setMaxJobs(&cfg, rest[0])
+	case verb == "sandbox" && len(rest) == 1:
+		err = cfg.SetSandbox(rest[0])
 	case verb == "server" && len(rest) == 1:
 		err = cfg.SetServer(rest[0])
 	case verb == "image" && len(rest) == 1:
