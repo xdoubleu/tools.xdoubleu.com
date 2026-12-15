@@ -10,10 +10,10 @@ export CGO_ENABLED ?= 0
 endif
 
 # Apply every migration (cmd/api's TestMain does it; idempotent). Test targets
-# depend on it: other packages fail with 42P01 on an unmigrated database.
-# With no Postgres reachable (a job sandbox) it starts one first.
+# depend on it: other packages fail with 42P01 on an unmigrated database. With
+# no Postgres up, it tries a throwaway local one (scripts/sandbox_postgres.sh).
 db/migrate:
-	@pg_isready -q -h 127.0.0.1 || ../scripts/sandbox_postgres.sh
+	@pg_isready -q -h 127.0.0.1 || ../scripts/sandbox_postgres.sh >&2 || true
 	TZ=UTC go test -count=1 ./cmd/api -run TestApplyMigrations_LockTimeout
 
 # Recreate the local Postgres volume; use when a failure looks like test-order

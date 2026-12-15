@@ -110,6 +110,24 @@ func TestExpireDue_QuietlyHidesOldItemsFromSkippedFeed(t *testing.T) {
 	assert.Contains(t, inbox, "fresh-skipped")
 }
 
+func TestExpireDue_QuietExpiryIgnoresFeedWithoutLifetime(t *testing.T) {
+	client := newFeedsClient(t)
+	feedID := seedExpiryFeed(t, 0)
+	for i := range 6 {
+		d := seedAgedItem(t, feedID, "nd-"+string(rune('a'+i)), day, "read_at = now()")
+		signal(t, d, feedsv1.ItemSignalKind_ITEM_SIGNAL_KIND_DISMISSED, 1)
+	}
+	seedAgedItem(t, feedID, "stale-skipped", 5*day, "")
+	seedAgedItem(t, feedID, "fresh-skipped", day, "")
+
+	_, err := testApp.Services.Feeds.ExpireDue(context.Background())
+	require.NoError(t, err)
+
+	inbox := titlesIn(t, client, feedID, &feedsv1.ListFeedItemsRequest{})
+	assert.NotContains(t, inbox, "stale-skipped")
+	assert.Contains(t, inbox, "fresh-skipped")
+}
+
 func TestRecordItemSignal_DismissedHidesEverywhere(t *testing.T) {
 	client := newFeedsClient(t)
 	feedID := seedExpiryFeed(t, 7)
@@ -174,4 +192,17 @@ func TestListCuratedFeed_PagesThroughEveryUnreadItem(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, past.Items)
 	assert.False(t, past.HasMore)
+}
+
+func TestBuildTodayUnread_CountDropsDismissed(t *testing.T) {
+	feedID := seedExpiryFeed(t, 7)
+	itemID := seedAgedItem(t, feedID, "count-me", day, "")
+	before, _, err := testApp.BuildTodayUnread(context.Background(), userID, 1)
+	require.NoError(t, err)
+
+	signal(t, itemID, feedsv1.ItemSignalKind_ITEM_SIGNAL_KIND_DISMISSED, 1)
+
+	after, _, err := testApp.BuildTodayUnread(context.Background(), userID, 1)
+	require.NoError(t, err)
+	assert.Equal(t, before-1, after)
 }

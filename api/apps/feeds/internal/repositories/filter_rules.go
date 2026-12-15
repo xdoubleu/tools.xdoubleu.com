@@ -136,7 +136,7 @@ func (repo *FilterRulesRepository) Create(
 		    WHERE f.id = i.feed_id AND f.user_id = r.user_id
 		      AND (r.feed_id IS NULL OR i.feed_id = r.feed_id)
 		      AND i.ingest_error IS NULL AND i.read_at IS NULL
-		      AND NOT i.bookmarked AND NOT i.dismissed
+		      AND NOT i.bookmarked AND ` + notDismissedCond + `
 		      AND i.filtered_at IS NULL AND i.restored_at IS NULL
 		      AND i.expired_at IS NULL
 		      AND ` + filterRuleMatchesItemSQL + `

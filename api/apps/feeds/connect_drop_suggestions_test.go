@@ -35,10 +35,14 @@ func dropSuggestionFor(
 
 func dismissItems(t *testing.T, client feedsv1connect.FeedServiceClient, ids []string) {
 	t.Helper()
-	yes := true
-	setItems(t, client, ids, func(id string) *feedsv1.UpdateItemRequest {
-		return &feedsv1.UpdateItemRequest{ItemId: id, Dismissed: &yes}
-	})
+	for _, id := range ids {
+		_, err := client.RecordItemSignal(context.Background(),
+			&feedsv1.RecordItemSignalRequest{
+				ItemId: id,
+				Kind:   feedsv1.ItemSignalKind_ITEM_SIGNAL_KIND_DISMISSED,
+			})
+		require.NoError(t, err)
+	}
 }
 
 func TestDropSuggestions_MostlyDismissed(t *testing.T) {

@@ -59,7 +59,7 @@ func unreadInbox(
 	resp, err := client.ListFeedItems(
 		context.Background(),
 		&feedsv1.ListFeedItemsRequest{
-			FeedId: &feedID, UnreadOnly: proto.Bool(true),
+			FeedId: &feedID,
 		},
 	)
 	require.NoError(t, err)
