@@ -14,10 +14,10 @@ import (
 	"strings"
 )
 
-// maxStage bounds what is sent into a sandbox as exec stdin, which is a single
-// gRPC message; a clone is never sent, only the commits and edits a job's clone
-// has that GitHub does not.
-const maxStage = 3 << 20
+// maxStage bounds what is sent into a sandbox, in chunks: a clone is never sent,
+// only the commits, edits and session files a job's clone has that GitHub does
+// not.
+const maxStage = 64 << 20
 
 // stageChunk is what one exec carries: the gateway refuses messages over 1 MiB.
 const stageChunk = 512 << 10
