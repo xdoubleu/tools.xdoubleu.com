@@ -3,6 +3,7 @@ package openshell
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -77,7 +78,7 @@ func (c *Client) DeleteProvider(ctx context.Context, name string) error {
 // ImportProfile stores a custom provider profile in the workspace; one that is
 // already there is kept as it is.
 func (c *Client) ImportProfile(ctx context.Context, p *pb.ProviderProfile) error {
-	_, err := c.rpc.ImportProviderProfiles(ctx, &pb.ImportProviderProfilesRequest{
+	resp, err := c.rpc.ImportProviderProfiles(ctx, &pb.ImportProviderProfilesRequest{
 		WorkspaceScope: workspace(),
 		Profiles:       []*pb.ProviderProfileImportItem{{Profile: p, Source: "wardcase"}},
 	})
@@ -87,5 +88,21 @@ func (c *Client) ImportProfile(ctx context.Context, p *pb.ProviderProfile) error
 	if err != nil {
 		return fmt.Errorf("import provider profile %s: %w", p.GetId(), err)
 	}
+	// The gateway answers a profile it refuses with success and the reasons.
+	if !resp.GetImported() {
+		return fmt.Errorf("import provider profile %s: refused: %s",
+			p.GetId(), diagnostics(resp.GetDiagnostics()))
+	}
 	return nil
+}
+
+func diagnostics(ds []*pb.ProviderProfileDiagnostic) string {
+	if len(ds) == 0 {
+		return "no reason given"
+	}
+	parts := make([]string, 0, len(ds))
+	for _, d := range ds {
+		parts = append(parts, d.GetField()+": "+d.GetMessage())
+	}
+	return strings.Join(parts, "; ")
 }

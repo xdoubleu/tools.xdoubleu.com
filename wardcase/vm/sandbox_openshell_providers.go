@@ -194,7 +194,7 @@ func boardProfile(u *url.URL, tools []string) *pb.ProviderProfile {
 		DisplayName: "wardcase board (" + host + ")",
 		Credentials: []*pb.ProviderProfileCredential{{
 			Name: "token", EnvVars: []string{BoardTokenEnv}, Required: true,
-			AuthStyle: "bearer",
+			AuthStyle: "bearer", HeaderName: "Authorization",
 		}},
 		Endpoints: []*sandboxv1.NetworkEndpoint{ep},
 		Binaries:  []*sandboxv1.NetworkBinary{{Path: anyBinary}},
