@@ -22,11 +22,11 @@ func TestEnginePreflightNamesWhatIsDown(t *testing.T) {
 	err := runner.EnginePreflight(&fakeExec{code: 1,
 		out: map[string]string{"status": "level=fatal msg=\"colima is not running\"\n"}},
 		up)(ctx)
-	require.ErrorContains(t, err, "Colima is not running")
+	require.ErrorContains(t, err, "the Colima engine is not running")
 	assert.ErrorContains(t, err, "colima is not running")
 
 	err = runner.EnginePreflight(&fakeExec{err: errors.New("no colima")}, up)(ctx)
-	require.ErrorContains(t, err, "Colima is not running")
+	require.ErrorContains(t, err, "the Colima engine is not running")
 	assert.ErrorContains(t, err, "no colima")
 
 	err = runner.EnginePreflight(&fakeExec{code: 1}, up)(ctx)

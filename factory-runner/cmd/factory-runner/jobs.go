@@ -17,6 +17,11 @@ import (
 // newOpenShell dials the gateway; tests replace it.
 var newOpenShell = vm.NewOpenShellSandbox //nolint:gochecknoglobals // tests replace it
 
+// gatewayCheck asks the gateway for its health; tests replace it.
+//
+//nolint:gochecknoglobals // tests replace it
+var gatewayCheck = (*vm.OpenShellSandbox).Check
+
 // diskFree reads a volume's free bytes; tests replace it.
 var diskFree = runner.FreeBytes //nolint:gochecknoglobals // tests replace it
 
@@ -304,7 +309,9 @@ func newSandboxParts(
 		return &sandboxParts{
 			box: box, container: false, sweep: box.Sweep,
 			preflights: []func(context.Context) error{
-				runner.EnginePreflight(exec, box.Check),
+				runner.EnginePreflight(exec, func(ctx context.Context) error {
+					return gatewayCheck(box, ctx)
+				}),
 			},
 		}, nil
 	}

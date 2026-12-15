@@ -293,8 +293,8 @@ type JobRunner struct {
 	// repo counts as having no CI; zero means 5 minutes.
 	NoCIGrace time.Duration
 	// Preflight runs before each claim and reports whether the environment can run
-	// a job (Colima and the gateway up, disk free); nil skips it. A failure opens the breaker
-	// that holds claims until it passes again.
+	// a job (Colima and the gateway up, disk free); nil skips it. A failure opens
+	// the breaker that holds claims until it passes again.
 	Preflight func(context.Context) error
 	// SweepVMs removes sandboxes (or wardcase-* VMs and networks) no running job owns,
 	// before the first claim and before each later one, naming what it removed;

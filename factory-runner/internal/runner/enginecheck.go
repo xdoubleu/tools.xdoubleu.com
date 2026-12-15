@@ -25,7 +25,8 @@ func EnginePreflight(
 			var out bytes.Buffer
 			code, err := exec.Exec(ctx, []string{"colima", "status"}, nil, &out)
 			if err != nil || code != 0 {
-				return fmt.Errorf("Colima is not running (start it with `colima start`)%s",
+				return fmt.Errorf(
+					"the Colima engine is not running (start it with `colima start`)%s",
 					detail(err, out.String()))
 			}
 		}
