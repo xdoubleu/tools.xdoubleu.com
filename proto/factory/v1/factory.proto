@@ -440,6 +440,9 @@ message Repo {
   string github_install_url = 15;
   // Agent PRs on this repo are not auto-merged: they wait for a human review.
   bool require_review = 16;
+  // Read-only: whether an alert webhook secret was generated for this repo. The
+  // webhook is POST /factory/alerts/<id>.
+  bool alert_secret_set = 18;
 }
 
 message ListReposRequest {}
@@ -476,6 +479,7 @@ service RepoService {
   rpc CreateRepo(CreateRepoRequest) returns (CreateRepoResponse);
   rpc UpdateRepo(UpdateRepoRequest) returns (UpdateRepoResponse);
   rpc ArchiveRepo(ArchiveRepoRequest) returns (ArchiveRepoResponse);
+  rpc RegenerateAlertSecret(RegenerateAlertSecretRequest) returns (RegenerateAlertSecretResponse);
 }
 
 // A chat session: a person talking to a harness on one runner. Its transcript
@@ -606,4 +610,13 @@ message LingeringPull {
   // "fix_job" (queued or running), "task_job" (the task's own job is running),
   // "routine_off" (the repair routine is off) or "none".
   string handler = 4;
+}
+
+message RegenerateAlertSecretRequest {
+  string id = 1;
+}
+// The secret is shown once; only its hash is kept. Sent as a bearer token to
+// the repo's alert webhook, it replaces the previous secret.
+message RegenerateAlertSecretResponse {
+  string secret = 1;
 }

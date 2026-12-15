@@ -37,7 +37,7 @@ interface RepoDialogProps {
 
 /** Add or edit sheet for a repo and the settings its jobs run with. */
 export default function RepoDialog({ repo, onClose }: RepoDialogProps) {
-  const { createRepo, updateRepo } = useFactoryActions()
+  const { createRepo, updateRepo, regenerateAlertSecret } = useFactoryActions()
   const [owner, setOwner] = useState(repo?.owner ?? '')
   const [name, setName] = useState(repo?.name ?? '')
   const [branch, setBranch] = useState(repo?.defaultBranch ?? 'main')
@@ -48,11 +48,27 @@ export default function RepoDialog({ repo, onClose }: RepoDialogProps) {
   const [redPrLabel, setRedPrLabel] = useState(repo?.redPrLabel ?? DEFAULT_RED_PR_LABEL)
   const [redPrPrefix, setRedPrPrefix] = useState(repo?.redPrBranchPrefix ?? DEFAULT_RED_PR_PREFIX)
   const [pending, setPending] = useState(false)
+  const [alertSecretSet, setAlertSecretSet] = useState(repo?.alertSecretSet ?? false)
+  // Shown once, right after it is generated; the server keeps only its hash.
+  const [alertSecret, setAlertSecret] = useState('')
   const [failure, setFailure] = useState('')
   const minutes = Number(limit)
   // A blank field is 0, which fails the minimum.
   const limitValid =
     Number.isInteger(minutes) && minutes >= MIN_LIMIT_MINUTES && minutes <= MAX_LIMIT_MINUTES
+
+  const alertUrl = repo ? `${window.location.origin}/api/factory/alerts/${repo.id}` : ''
+
+  const regenerate = async () => {
+    if (!repo) return
+    setFailure('')
+    try {
+      setAlertSecret(await regenerateAlertSecret(repo.id))
+      setAlertSecretSet(true)
+    } catch {
+      setFailure("Couldn't generate the alert secret. Try again.")
+    }
+  }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -197,6 +213,32 @@ export default function RepoDialog({ repo, onClose }: RepoDialogProps) {
               onChange={(e) => setRedPrPrefix(e.target.value)}
             />
           </Field>
+          {repo && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Alert webhook</p>
+              <p className="text-xs text-muted">
+                POST Alertmanager, Grafana or flat JSON alerts here with the secret as a bearer
+                token. Only routines of this repo are queued.
+              </p>
+              <Input aria-label="Alert webhook URL" value={alertUrl} readOnly />
+              {alertSecret && (
+                <div className="space-y-2">
+                  <Input aria-label="Alert webhook secret" value={alertSecret} readOnly />
+                  <p className="text-xs text-muted">Copy it now: it is not shown again.</p>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => void navigator.clipboard.writeText(alertSecret)}
+                  >
+                    Copy secret
+                  </Button>
+                </div>
+              )}
+              <Button type="button" variant="secondary" onClick={() => void regenerate()}>
+                {alertSecretSet ? 'Regenerate secret' : 'Generate secret'}
+              </Button>
+            </div>
+          )}
           {failure && <Alert tone="danger">{failure}</Alert>}
           <DialogFooter>
             <Button type="button" variant="secondary" onClick={onClose}>

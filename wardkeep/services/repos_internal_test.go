@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -189,4 +190,65 @@ func TestRepoSettingsNeedABrowserSession(t *testing.T) {
 	assert.Equal(t, http.StatusForbidden, status(t, err))
 	_, err = svc.Update(context.Background(), bearer, uuid.New(), in)
 	assert.Equal(t, http.StatusForbidden, status(t, err))
+}
+
+// hashRepos keeps one repo's alert secret hash.
+type hashRepos struct {
+	RepoStore
+	repo models.Repo
+}
+
+func newHashRepos(repo models.Repo) *hashRepos {
+	return &hashRepos{RepoStore: nil, repo: repo}
+}
+
+func (r *hashRepos) Get(context.Context, uuid.UUID) (*models.Repo, error) {
+	repo := r.repo
+	return &repo, nil
+}
+
+func (r *hashRepos) SetAlertSecretHash(
+	_ context.Context, _ uuid.UUID, hash string,
+) (*models.Repo, error) {
+	r.repo.AlertSecretHash = hash
+	return &r.repo, nil
+}
+
+func TestTheAlertSecretIsShownOnceAndOnlyItsHashIsKept(t *testing.T) {
+	store := newHashRepos(models.Repo{}) //nolint:exhaustruct // test
+	svc := NewRepoService(store)
+	ctx := context.Background()
+	id := uuid.New()
+
+	//nolint:exhaustruct // test
+	_, err := svc.RegenerateAlertSecret(ctx, models.Actor{}, id)
+	require.ErrorIs(t, err, ErrForbidden)
+
+	browser := models.Actor{Browser: true} //nolint:exhaustruct // test
+	secret, err := svc.RegenerateAlertSecret(ctx, browser, id)
+	require.NoError(t, err)
+	assert.NotEqual(t, secret, store.repo.AlertSecretHash)
+	assert.Equal(t, hashSecret(secret), store.repo.AlertSecretHash)
+
+	assert.True(t, svc.AlertSecretValid(ctx, id, secret))
+	assert.False(t, svc.AlertSecretValid(ctx, id, secret+"x"))
+	assert.False(t, svc.AlertSecretValid(ctx, id, ""))
+
+	again, err := svc.RegenerateAlertSecret(ctx, browser, id)
+	require.NoError(t, err)
+	assert.NotEqual(t, secret, again)
+	assert.False(t, svc.AlertSecretValid(ctx, id, secret))
+}
+
+func TestARepoWithoutAnActiveSecretNeverMatches(t *testing.T) {
+	ctx := context.Background()
+	none := NewRepoService(newHashRepos(models.Repo{})) //nolint:exhaustruct // test
+	assert.False(t, none.AlertSecretValid(ctx, uuid.New(), ""))
+	assert.False(t, none.AlertSecretValid(ctx, uuid.New(), "x"))
+
+	at := time.Now()
+	//nolint:exhaustruct // test
+	gone := models.Repo{AlertSecretHash: hashSecret("x"), ArchivedAt: &at}
+	archived := NewRepoService(newHashRepos(gone))
+	assert.False(t, archived.AlertSecretValid(ctx, uuid.New(), "x"))
 }

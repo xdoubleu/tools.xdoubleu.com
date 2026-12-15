@@ -288,6 +288,12 @@ export function useFactoryActions() {
       await repoClient.updateRepo({ repo: { id, ...repo } })
       await refresh()
     },
+    /** Replaces the repo's alert webhook secret and returns it, which is shown once. */
+    regenerateAlertSecret: async (id: string) => {
+      const { secret } = await repoClient.regenerateAlertSecret({ id })
+      await refresh()
+      return secret
+    },
     /** Removes the repo from the board; its tasks stay read-only and no job runs for it. */
     archiveRepo: async (id: string) => {
       await repoClient.archiveRepo({ id })

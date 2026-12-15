@@ -2950,8 +2950,11 @@ type Repo struct {
 	GithubInstallUrl string       `protobuf:"bytes,15,opt,name=github_install_url,json=githubInstallUrl,proto3" json:"github_install_url,omitempty"`
 	// Agent PRs on this repo are not auto-merged: they wait for a human review.
 	RequireReview bool `protobuf:"varint,16,opt,name=require_review,json=requireReview,proto3" json:"require_review,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Read-only: whether an alert webhook secret was generated for this repo. The
+	// webhook is POST /factory/alerts/<id>.
+	AlertSecretSet bool `protobuf:"varint,18,opt,name=alert_secret_set,json=alertSecretSet,proto3" json:"alert_secret_set,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Repo) Reset() {
@@ -3064,6 +3067,13 @@ func (x *Repo) GetGithubInstallUrl() string {
 func (x *Repo) GetRequireReview() bool {
 	if x != nil {
 		return x.RequireReview
+	}
+	return false
+}
+
+func (x *Repo) GetAlertSecretSet() bool {
+	if x != nil {
+		return x.AlertSecretSet
 	}
 	return false
 }
@@ -4469,6 +4479,96 @@ func (x *LingeringPull) GetHandler() string {
 	return ""
 }
 
+type RegenerateAlertSecretRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RegenerateAlertSecretRequest) Reset() {
+	*x = RegenerateAlertSecretRequest{}
+	mi := &file_factory_v1_factory_proto_msgTypes[67]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegenerateAlertSecretRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegenerateAlertSecretRequest) ProtoMessage() {}
+
+func (x *RegenerateAlertSecretRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_factory_proto_msgTypes[67]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegenerateAlertSecretRequest.ProtoReflect.Descriptor instead.
+func (*RegenerateAlertSecretRequest) Descriptor() ([]byte, []int) {
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{67}
+}
+
+func (x *RegenerateAlertSecretRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+// The secret is shown once; only its hash is kept. Sent as a bearer token to
+// the repo's alert webhook, it replaces the previous secret.
+type RegenerateAlertSecretResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Secret        string                 `protobuf:"bytes,1,opt,name=secret,proto3" json:"secret,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RegenerateAlertSecretResponse) Reset() {
+	*x = RegenerateAlertSecretResponse{}
+	mi := &file_factory_v1_factory_proto_msgTypes[68]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegenerateAlertSecretResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegenerateAlertSecretResponse) ProtoMessage() {}
+
+func (x *RegenerateAlertSecretResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_factory_v1_factory_proto_msgTypes[68]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegenerateAlertSecretResponse.ProtoReflect.Descriptor instead.
+func (*RegenerateAlertSecretResponse) Descriptor() ([]byte, []int) {
+	return file_factory_v1_factory_proto_rawDescGZIP(), []int{68}
+}
+
+func (x *RegenerateAlertSecretResponse) GetSecret() string {
+	if x != nil {
+		return x.Secret
+	}
+	return ""
+}
+
 var File_factory_v1_factory_proto protoreflect.FileDescriptor
 
 const file_factory_v1_factory_proto_rawDesc = "" +
@@ -4653,7 +4753,7 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"\x03job\x18\x01 \x01(\v2\x0f.factory.v1.JobR\x03job\"*\n" +
 	"\x14DeleteRoutineRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"\x17\n" +
-	"\x15DeleteRoutineResponse\"\xa8\x04\n" +
+	"\x15DeleteRoutineResponse\"\xd2\x04\n" +
 	"\x04Repo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05owner\x18\x02 \x01(\tR\x05owner\x12\x12\n" +
@@ -4669,7 +4769,8 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"\x14red_pr_branch_prefix\x18\r \x01(\tR\x11redPrBranchPrefix\x12=\n" +
 	"\rgithub_access\x18\x0e \x01(\x0e2\x18.factory.v1.GitHubAccessR\fgithubAccess\x12,\n" +
 	"\x12github_install_url\x18\x0f \x01(\tR\x10githubInstallUrl\x12%\n" +
-	"\x0erequire_review\x18\x10 \x01(\bR\rrequireReviewJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\t\x10\n" +
+	"\x0erequire_review\x18\x10 \x01(\bR\rrequireReview\x12(\n" +
+	"\x10alert_secret_set\x18\x12 \x01(\bR\x0ealertSecretSetJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\t\x10\n" +
 	"J\x04\b\v\x10\fR\x0fdefault_harnessR\rdefault_modelR\x0esetup_commandsR\x12agent_instructions\"\x12\n" +
 	"\x10ListReposRequest\";\n" +
 	"\x11ListReposResponse\x12&\n" +
@@ -4756,7 +4857,11 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\x05R\x06number\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x12\x18\n" +
-	"\ahandler\x18\x04 \x01(\tR\ahandler*\xf4\x01\n" +
+	"\ahandler\x18\x04 \x01(\tR\ahandler\".\n" +
+	"\x1cRegenerateAlertSecretRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"7\n" +
+	"\x1dRegenerateAlertSecretResponse\x12\x16\n" +
+	"\x06secret\x18\x01 \x01(\tR\x06secret*\xf4\x01\n" +
 	"\n" +
 	"TaskStatus\x12\x1b\n" +
 	"\x17TASK_STATUS_UNSPECIFIED\x10\x00\x12\x17\n" +
@@ -4814,14 +4919,15 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"\n" +
 	"RunRoutine\x12\x1d.factory.v1.RunRoutineRequest\x1a\x1e.factory.v1.RunRoutineResponse\x12N\n" +
 	"\vStopRoutine\x12\x1e.factory.v1.StopRoutineRequest\x1a\x1f.factory.v1.StopRoutineResponse\x12T\n" +
-	"\rDeleteRoutine\x12 .factory.v1.DeleteRoutineRequest\x1a!.factory.v1.DeleteRoutineResponse2\xc1\x02\n" +
+	"\rDeleteRoutine\x12 .factory.v1.DeleteRoutineRequest\x1a!.factory.v1.DeleteRoutineResponse2\xaf\x03\n" +
 	"\vRepoService\x12H\n" +
 	"\tListRepos\x12\x1c.factory.v1.ListReposRequest\x1a\x1d.factory.v1.ListReposResponse\x12K\n" +
 	"\n" +
 	"CreateRepo\x12\x1d.factory.v1.CreateRepoRequest\x1a\x1e.factory.v1.CreateRepoResponse\x12K\n" +
 	"\n" +
 	"UpdateRepo\x12\x1d.factory.v1.UpdateRepoRequest\x1a\x1e.factory.v1.UpdateRepoResponse\x12N\n" +
-	"\vArchiveRepo\x12\x1e.factory.v1.ArchiveRepoRequest\x1a\x1f.factory.v1.ArchiveRepoResponse2\x87\x05\n" +
+	"\vArchiveRepo\x12\x1e.factory.v1.ArchiveRepoRequest\x1a\x1f.factory.v1.ArchiveRepoResponse\x12l\n" +
+	"\x15RegenerateAlertSecret\x12(.factory.v1.RegenerateAlertSecretRequest\x1a).factory.v1.RegenerateAlertSecretResponse2\x87\x05\n" +
 	"\vChatService\x12H\n" +
 	"\tStartChat\x12\x1c.factory.v1.StartChatRequest\x1a\x1d.factory.v1.StartChatResponse\x12Z\n" +
 	"\x0fSendChatMessage\x12\".factory.v1.SendChatMessageRequest\x1a#.factory.v1.SendChatMessageResponse\x12K\n" +
@@ -4847,81 +4953,83 @@ func file_factory_v1_factory_proto_rawDescGZIP() []byte {
 }
 
 var file_factory_v1_factory_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_factory_v1_factory_proto_msgTypes = make([]protoimpl.MessageInfo, 67)
+var file_factory_v1_factory_proto_msgTypes = make([]protoimpl.MessageInfo, 69)
 var file_factory_v1_factory_proto_goTypes = []any{
-	(TaskStatus)(0),                 // 0: factory.v1.TaskStatus
-	(WaitKind)(0),                   // 1: factory.v1.WaitKind
-	(TaskPriority)(0),               // 2: factory.v1.TaskPriority
-	(Harness)(0),                    // 3: factory.v1.Harness
-	(GitHubAccess)(0),               // 4: factory.v1.GitHubAccess
-	(JobStatus)(0),                  // 5: factory.v1.JobStatus
-	(*WaitParams)(nil),              // 6: factory.v1.WaitParams
-	(*TaskWait)(nil),                // 7: factory.v1.TaskWait
-	(*TaskSignal)(nil),              // 8: factory.v1.TaskSignal
-	(*Task)(nil),                    // 9: factory.v1.Task
-	(*Comment)(nil),                 // 10: factory.v1.Comment
-	(*ListTasksRequest)(nil),        // 11: factory.v1.ListTasksRequest
-	(*ListTasksResponse)(nil),       // 12: factory.v1.ListTasksResponse
-	(*SetPickupPausedRequest)(nil),  // 13: factory.v1.SetPickupPausedRequest
-	(*SetPickupPausedResponse)(nil), // 14: factory.v1.SetPickupPausedResponse
-	(*GetTaskRequest)(nil),          // 15: factory.v1.GetTaskRequest
-	(*GetTaskResponse)(nil),         // 16: factory.v1.GetTaskResponse
-	(*PullRequest)(nil),             // 17: factory.v1.PullRequest
-	(*CreateTaskRequest)(nil),       // 18: factory.v1.CreateTaskRequest
-	(*CreateTaskResponse)(nil),      // 19: factory.v1.CreateTaskResponse
-	(*UpdateTaskRequest)(nil),       // 20: factory.v1.UpdateTaskRequest
-	(*UpdateTaskResponse)(nil),      // 21: factory.v1.UpdateTaskResponse
-	(*MoveTaskRequest)(nil),         // 22: factory.v1.MoveTaskRequest
-	(*MoveTaskResponse)(nil),        // 23: factory.v1.MoveTaskResponse
-	(*AddCommentRequest)(nil),       // 24: factory.v1.AddCommentRequest
-	(*AddCommentResponse)(nil),      // 25: factory.v1.AddCommentResponse
-	(*Job)(nil),                     // 26: factory.v1.Job
-	(*JobEvent)(nil),                // 27: factory.v1.JobEvent
-	(*ListJobEventsRequest)(nil),    // 28: factory.v1.ListJobEventsRequest
-	(*ListJobEventsResponse)(nil),   // 29: factory.v1.ListJobEventsResponse
-	(*GetJobResponse)(nil),          // 30: factory.v1.GetJobResponse
-	(*RunTaskRequest)(nil),          // 31: factory.v1.RunTaskRequest
-	(*RunTaskResponse)(nil),         // 32: factory.v1.RunTaskResponse
-	(*StopJobRequest)(nil),          // 33: factory.v1.StopJobRequest
-	(*StopJobResponse)(nil),         // 34: factory.v1.StopJobResponse
-	(*Routine)(nil),                 // 35: factory.v1.Routine
-	(*ListRoutinesRequest)(nil),     // 36: factory.v1.ListRoutinesRequest
-	(*ListRoutinesResponse)(nil),    // 37: factory.v1.ListRoutinesResponse
-	(*SaveRoutineRequest)(nil),      // 38: factory.v1.SaveRoutineRequest
-	(*SaveRoutineResponse)(nil),     // 39: factory.v1.SaveRoutineResponse
-	(*RunRoutineRequest)(nil),       // 40: factory.v1.RunRoutineRequest
-	(*RunRoutineResponse)(nil),      // 41: factory.v1.RunRoutineResponse
-	(*StopRoutineRequest)(nil),      // 42: factory.v1.StopRoutineRequest
-	(*StopRoutineResponse)(nil),     // 43: factory.v1.StopRoutineResponse
-	(*DeleteRoutineRequest)(nil),    // 44: factory.v1.DeleteRoutineRequest
-	(*DeleteRoutineResponse)(nil),   // 45: factory.v1.DeleteRoutineResponse
-	(*Repo)(nil),                    // 46: factory.v1.Repo
-	(*ListReposRequest)(nil),        // 47: factory.v1.ListReposRequest
-	(*ListReposResponse)(nil),       // 48: factory.v1.ListReposResponse
-	(*CreateRepoRequest)(nil),       // 49: factory.v1.CreateRepoRequest
-	(*CreateRepoResponse)(nil),      // 50: factory.v1.CreateRepoResponse
-	(*UpdateRepoRequest)(nil),       // 51: factory.v1.UpdateRepoRequest
-	(*UpdateRepoResponse)(nil),      // 52: factory.v1.UpdateRepoResponse
-	(*ArchiveRepoRequest)(nil),      // 53: factory.v1.ArchiveRepoRequest
-	(*ArchiveRepoResponse)(nil),     // 54: factory.v1.ArchiveRepoResponse
-	(*Chat)(nil),                    // 55: factory.v1.Chat
-	(*StartChatRequest)(nil),        // 56: factory.v1.StartChatRequest
-	(*StartChatResponse)(nil),       // 57: factory.v1.StartChatResponse
-	(*SendChatMessageRequest)(nil),  // 58: factory.v1.SendChatMessageRequest
-	(*SendChatMessageResponse)(nil), // 59: factory.v1.SendChatMessageResponse
-	(*AnswerChatRequest)(nil),       // 60: factory.v1.AnswerChatRequest
-	(*AnswerChatResponse)(nil),      // 61: factory.v1.AnswerChatResponse
-	(*SwitchChatRequest)(nil),       // 62: factory.v1.SwitchChatRequest
-	(*SwitchChatResponse)(nil),      // 63: factory.v1.SwitchChatResponse
-	(*StopChatRequest)(nil),         // 64: factory.v1.StopChatRequest
-	(*StopChatResponse)(nil),        // 65: factory.v1.StopChatResponse
-	(*HandOffChatRequest)(nil),      // 66: factory.v1.HandOffChatRequest
-	(*HandOffChatResponse)(nil),     // 67: factory.v1.HandOffChatResponse
-	(*AttachChatRepoRequest)(nil),   // 68: factory.v1.AttachChatRepoRequest
-	(*AttachChatRepoResponse)(nil),  // 69: factory.v1.AttachChatRepoResponse
-	(*ListChatsRequest)(nil),        // 70: factory.v1.ListChatsRequest
-	(*ListChatsResponse)(nil),       // 71: factory.v1.ListChatsResponse
-	(*LingeringPull)(nil),           // 72: factory.v1.LingeringPull
+	(TaskStatus)(0),                       // 0: factory.v1.TaskStatus
+	(WaitKind)(0),                         // 1: factory.v1.WaitKind
+	(TaskPriority)(0),                     // 2: factory.v1.TaskPriority
+	(Harness)(0),                          // 3: factory.v1.Harness
+	(GitHubAccess)(0),                     // 4: factory.v1.GitHubAccess
+	(JobStatus)(0),                        // 5: factory.v1.JobStatus
+	(*WaitParams)(nil),                    // 6: factory.v1.WaitParams
+	(*TaskWait)(nil),                      // 7: factory.v1.TaskWait
+	(*TaskSignal)(nil),                    // 8: factory.v1.TaskSignal
+	(*Task)(nil),                          // 9: factory.v1.Task
+	(*Comment)(nil),                       // 10: factory.v1.Comment
+	(*ListTasksRequest)(nil),              // 11: factory.v1.ListTasksRequest
+	(*ListTasksResponse)(nil),             // 12: factory.v1.ListTasksResponse
+	(*SetPickupPausedRequest)(nil),        // 13: factory.v1.SetPickupPausedRequest
+	(*SetPickupPausedResponse)(nil),       // 14: factory.v1.SetPickupPausedResponse
+	(*GetTaskRequest)(nil),                // 15: factory.v1.GetTaskRequest
+	(*GetTaskResponse)(nil),               // 16: factory.v1.GetTaskResponse
+	(*PullRequest)(nil),                   // 17: factory.v1.PullRequest
+	(*CreateTaskRequest)(nil),             // 18: factory.v1.CreateTaskRequest
+	(*CreateTaskResponse)(nil),            // 19: factory.v1.CreateTaskResponse
+	(*UpdateTaskRequest)(nil),             // 20: factory.v1.UpdateTaskRequest
+	(*UpdateTaskResponse)(nil),            // 21: factory.v1.UpdateTaskResponse
+	(*MoveTaskRequest)(nil),               // 22: factory.v1.MoveTaskRequest
+	(*MoveTaskResponse)(nil),              // 23: factory.v1.MoveTaskResponse
+	(*AddCommentRequest)(nil),             // 24: factory.v1.AddCommentRequest
+	(*AddCommentResponse)(nil),            // 25: factory.v1.AddCommentResponse
+	(*Job)(nil),                           // 26: factory.v1.Job
+	(*JobEvent)(nil),                      // 27: factory.v1.JobEvent
+	(*ListJobEventsRequest)(nil),          // 28: factory.v1.ListJobEventsRequest
+	(*ListJobEventsResponse)(nil),         // 29: factory.v1.ListJobEventsResponse
+	(*GetJobResponse)(nil),                // 30: factory.v1.GetJobResponse
+	(*RunTaskRequest)(nil),                // 31: factory.v1.RunTaskRequest
+	(*RunTaskResponse)(nil),               // 32: factory.v1.RunTaskResponse
+	(*StopJobRequest)(nil),                // 33: factory.v1.StopJobRequest
+	(*StopJobResponse)(nil),               // 34: factory.v1.StopJobResponse
+	(*Routine)(nil),                       // 35: factory.v1.Routine
+	(*ListRoutinesRequest)(nil),           // 36: factory.v1.ListRoutinesRequest
+	(*ListRoutinesResponse)(nil),          // 37: factory.v1.ListRoutinesResponse
+	(*SaveRoutineRequest)(nil),            // 38: factory.v1.SaveRoutineRequest
+	(*SaveRoutineResponse)(nil),           // 39: factory.v1.SaveRoutineResponse
+	(*RunRoutineRequest)(nil),             // 40: factory.v1.RunRoutineRequest
+	(*RunRoutineResponse)(nil),            // 41: factory.v1.RunRoutineResponse
+	(*StopRoutineRequest)(nil),            // 42: factory.v1.StopRoutineRequest
+	(*StopRoutineResponse)(nil),           // 43: factory.v1.StopRoutineResponse
+	(*DeleteRoutineRequest)(nil),          // 44: factory.v1.DeleteRoutineRequest
+	(*DeleteRoutineResponse)(nil),         // 45: factory.v1.DeleteRoutineResponse
+	(*Repo)(nil),                          // 46: factory.v1.Repo
+	(*ListReposRequest)(nil),              // 47: factory.v1.ListReposRequest
+	(*ListReposResponse)(nil),             // 48: factory.v1.ListReposResponse
+	(*CreateRepoRequest)(nil),             // 49: factory.v1.CreateRepoRequest
+	(*CreateRepoResponse)(nil),            // 50: factory.v1.CreateRepoResponse
+	(*UpdateRepoRequest)(nil),             // 51: factory.v1.UpdateRepoRequest
+	(*UpdateRepoResponse)(nil),            // 52: factory.v1.UpdateRepoResponse
+	(*ArchiveRepoRequest)(nil),            // 53: factory.v1.ArchiveRepoRequest
+	(*ArchiveRepoResponse)(nil),           // 54: factory.v1.ArchiveRepoResponse
+	(*Chat)(nil),                          // 55: factory.v1.Chat
+	(*StartChatRequest)(nil),              // 56: factory.v1.StartChatRequest
+	(*StartChatResponse)(nil),             // 57: factory.v1.StartChatResponse
+	(*SendChatMessageRequest)(nil),        // 58: factory.v1.SendChatMessageRequest
+	(*SendChatMessageResponse)(nil),       // 59: factory.v1.SendChatMessageResponse
+	(*AnswerChatRequest)(nil),             // 60: factory.v1.AnswerChatRequest
+	(*AnswerChatResponse)(nil),            // 61: factory.v1.AnswerChatResponse
+	(*SwitchChatRequest)(nil),             // 62: factory.v1.SwitchChatRequest
+	(*SwitchChatResponse)(nil),            // 63: factory.v1.SwitchChatResponse
+	(*StopChatRequest)(nil),               // 64: factory.v1.StopChatRequest
+	(*StopChatResponse)(nil),              // 65: factory.v1.StopChatResponse
+	(*HandOffChatRequest)(nil),            // 66: factory.v1.HandOffChatRequest
+	(*HandOffChatResponse)(nil),           // 67: factory.v1.HandOffChatResponse
+	(*AttachChatRepoRequest)(nil),         // 68: factory.v1.AttachChatRepoRequest
+	(*AttachChatRepoResponse)(nil),        // 69: factory.v1.AttachChatRepoResponse
+	(*ListChatsRequest)(nil),              // 70: factory.v1.ListChatsRequest
+	(*ListChatsResponse)(nil),             // 71: factory.v1.ListChatsResponse
+	(*LingeringPull)(nil),                 // 72: factory.v1.LingeringPull
+	(*RegenerateAlertSecretRequest)(nil),  // 73: factory.v1.RegenerateAlertSecretRequest
+	(*RegenerateAlertSecretResponse)(nil), // 74: factory.v1.RegenerateAlertSecretResponse
 }
 var file_factory_v1_factory_proto_depIdxs = []int32{
 	1,  // 0: factory.v1.WaitParams.kind:type_name -> factory.v1.WaitKind
@@ -4993,43 +5101,45 @@ var file_factory_v1_factory_proto_depIdxs = []int32{
 	49, // 66: factory.v1.RepoService.CreateRepo:input_type -> factory.v1.CreateRepoRequest
 	51, // 67: factory.v1.RepoService.UpdateRepo:input_type -> factory.v1.UpdateRepoRequest
 	53, // 68: factory.v1.RepoService.ArchiveRepo:input_type -> factory.v1.ArchiveRepoRequest
-	56, // 69: factory.v1.ChatService.StartChat:input_type -> factory.v1.StartChatRequest
-	58, // 70: factory.v1.ChatService.SendChatMessage:input_type -> factory.v1.SendChatMessageRequest
-	60, // 71: factory.v1.ChatService.AnswerChat:input_type -> factory.v1.AnswerChatRequest
-	62, // 72: factory.v1.ChatService.SwitchChat:input_type -> factory.v1.SwitchChatRequest
-	64, // 73: factory.v1.ChatService.StopChat:input_type -> factory.v1.StopChatRequest
-	66, // 74: factory.v1.ChatService.HandOffChat:input_type -> factory.v1.HandOffChatRequest
-	68, // 75: factory.v1.ChatService.AttachChatRepo:input_type -> factory.v1.AttachChatRepoRequest
-	70, // 76: factory.v1.ChatService.ListChats:input_type -> factory.v1.ListChatsRequest
-	12, // 77: factory.v1.TaskService.ListTasks:output_type -> factory.v1.ListTasksResponse
-	14, // 78: factory.v1.TaskService.SetPickupPaused:output_type -> factory.v1.SetPickupPausedResponse
-	16, // 79: factory.v1.TaskService.GetTask:output_type -> factory.v1.GetTaskResponse
-	19, // 80: factory.v1.TaskService.CreateTask:output_type -> factory.v1.CreateTaskResponse
-	21, // 81: factory.v1.TaskService.UpdateTask:output_type -> factory.v1.UpdateTaskResponse
-	23, // 82: factory.v1.TaskService.MoveTask:output_type -> factory.v1.MoveTaskResponse
-	25, // 83: factory.v1.TaskService.AddComment:output_type -> factory.v1.AddCommentResponse
-	32, // 84: factory.v1.TaskService.RunTask:output_type -> factory.v1.RunTaskResponse
-	34, // 85: factory.v1.TaskService.StopJob:output_type -> factory.v1.StopJobResponse
-	29, // 86: factory.v1.TaskService.ListJobEvents:output_type -> factory.v1.ListJobEventsResponse
-	37, // 87: factory.v1.TaskService.ListRoutines:output_type -> factory.v1.ListRoutinesResponse
-	39, // 88: factory.v1.TaskService.SaveRoutine:output_type -> factory.v1.SaveRoutineResponse
-	41, // 89: factory.v1.TaskService.RunRoutine:output_type -> factory.v1.RunRoutineResponse
-	43, // 90: factory.v1.TaskService.StopRoutine:output_type -> factory.v1.StopRoutineResponse
-	45, // 91: factory.v1.TaskService.DeleteRoutine:output_type -> factory.v1.DeleteRoutineResponse
-	48, // 92: factory.v1.RepoService.ListRepos:output_type -> factory.v1.ListReposResponse
-	50, // 93: factory.v1.RepoService.CreateRepo:output_type -> factory.v1.CreateRepoResponse
-	52, // 94: factory.v1.RepoService.UpdateRepo:output_type -> factory.v1.UpdateRepoResponse
-	54, // 95: factory.v1.RepoService.ArchiveRepo:output_type -> factory.v1.ArchiveRepoResponse
-	57, // 96: factory.v1.ChatService.StartChat:output_type -> factory.v1.StartChatResponse
-	59, // 97: factory.v1.ChatService.SendChatMessage:output_type -> factory.v1.SendChatMessageResponse
-	61, // 98: factory.v1.ChatService.AnswerChat:output_type -> factory.v1.AnswerChatResponse
-	63, // 99: factory.v1.ChatService.SwitchChat:output_type -> factory.v1.SwitchChatResponse
-	65, // 100: factory.v1.ChatService.StopChat:output_type -> factory.v1.StopChatResponse
-	67, // 101: factory.v1.ChatService.HandOffChat:output_type -> factory.v1.HandOffChatResponse
-	69, // 102: factory.v1.ChatService.AttachChatRepo:output_type -> factory.v1.AttachChatRepoResponse
-	71, // 103: factory.v1.ChatService.ListChats:output_type -> factory.v1.ListChatsResponse
-	77, // [77:104] is the sub-list for method output_type
-	50, // [50:77] is the sub-list for method input_type
+	73, // 69: factory.v1.RepoService.RegenerateAlertSecret:input_type -> factory.v1.RegenerateAlertSecretRequest
+	56, // 70: factory.v1.ChatService.StartChat:input_type -> factory.v1.StartChatRequest
+	58, // 71: factory.v1.ChatService.SendChatMessage:input_type -> factory.v1.SendChatMessageRequest
+	60, // 72: factory.v1.ChatService.AnswerChat:input_type -> factory.v1.AnswerChatRequest
+	62, // 73: factory.v1.ChatService.SwitchChat:input_type -> factory.v1.SwitchChatRequest
+	64, // 74: factory.v1.ChatService.StopChat:input_type -> factory.v1.StopChatRequest
+	66, // 75: factory.v1.ChatService.HandOffChat:input_type -> factory.v1.HandOffChatRequest
+	68, // 76: factory.v1.ChatService.AttachChatRepo:input_type -> factory.v1.AttachChatRepoRequest
+	70, // 77: factory.v1.ChatService.ListChats:input_type -> factory.v1.ListChatsRequest
+	12, // 78: factory.v1.TaskService.ListTasks:output_type -> factory.v1.ListTasksResponse
+	14, // 79: factory.v1.TaskService.SetPickupPaused:output_type -> factory.v1.SetPickupPausedResponse
+	16, // 80: factory.v1.TaskService.GetTask:output_type -> factory.v1.GetTaskResponse
+	19, // 81: factory.v1.TaskService.CreateTask:output_type -> factory.v1.CreateTaskResponse
+	21, // 82: factory.v1.TaskService.UpdateTask:output_type -> factory.v1.UpdateTaskResponse
+	23, // 83: factory.v1.TaskService.MoveTask:output_type -> factory.v1.MoveTaskResponse
+	25, // 84: factory.v1.TaskService.AddComment:output_type -> factory.v1.AddCommentResponse
+	32, // 85: factory.v1.TaskService.RunTask:output_type -> factory.v1.RunTaskResponse
+	34, // 86: factory.v1.TaskService.StopJob:output_type -> factory.v1.StopJobResponse
+	29, // 87: factory.v1.TaskService.ListJobEvents:output_type -> factory.v1.ListJobEventsResponse
+	37, // 88: factory.v1.TaskService.ListRoutines:output_type -> factory.v1.ListRoutinesResponse
+	39, // 89: factory.v1.TaskService.SaveRoutine:output_type -> factory.v1.SaveRoutineResponse
+	41, // 90: factory.v1.TaskService.RunRoutine:output_type -> factory.v1.RunRoutineResponse
+	43, // 91: factory.v1.TaskService.StopRoutine:output_type -> factory.v1.StopRoutineResponse
+	45, // 92: factory.v1.TaskService.DeleteRoutine:output_type -> factory.v1.DeleteRoutineResponse
+	48, // 93: factory.v1.RepoService.ListRepos:output_type -> factory.v1.ListReposResponse
+	50, // 94: factory.v1.RepoService.CreateRepo:output_type -> factory.v1.CreateRepoResponse
+	52, // 95: factory.v1.RepoService.UpdateRepo:output_type -> factory.v1.UpdateRepoResponse
+	54, // 96: factory.v1.RepoService.ArchiveRepo:output_type -> factory.v1.ArchiveRepoResponse
+	74, // 97: factory.v1.RepoService.RegenerateAlertSecret:output_type -> factory.v1.RegenerateAlertSecretResponse
+	57, // 98: factory.v1.ChatService.StartChat:output_type -> factory.v1.StartChatResponse
+	59, // 99: factory.v1.ChatService.SendChatMessage:output_type -> factory.v1.SendChatMessageResponse
+	61, // 100: factory.v1.ChatService.AnswerChat:output_type -> factory.v1.AnswerChatResponse
+	63, // 101: factory.v1.ChatService.SwitchChat:output_type -> factory.v1.SwitchChatResponse
+	65, // 102: factory.v1.ChatService.StopChat:output_type -> factory.v1.StopChatResponse
+	67, // 103: factory.v1.ChatService.HandOffChat:output_type -> factory.v1.HandOffChatResponse
+	69, // 104: factory.v1.ChatService.AttachChatRepo:output_type -> factory.v1.AttachChatRepoResponse
+	71, // 105: factory.v1.ChatService.ListChats:output_type -> factory.v1.ListChatsResponse
+	78, // [78:106] is the sub-list for method output_type
+	50, // [50:78] is the sub-list for method input_type
 	50, // [50:50] is the sub-list for extension type_name
 	50, // [50:50] is the sub-list for extension extendee
 	0,  // [0:50] is the sub-list for field type_name
@@ -5046,7 +5156,7 @@ func file_factory_v1_factory_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_factory_v1_factory_proto_rawDesc), len(file_factory_v1_factory_proto_rawDesc)),
 			NumEnums:      6,
-			NumMessages:   67,
+			NumMessages:   69,
 			NumExtensions: 0,
 			NumServices:   3,
 		},

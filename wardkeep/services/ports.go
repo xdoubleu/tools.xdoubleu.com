@@ -116,6 +116,12 @@ type RepoStore interface {
 		ctx context.Context,
 		repo models.Repo,
 	) (*models.Repo, error)
+	// SetAlertSecretHash replaces the hash of the repo's alert webhook secret.
+	SetAlertSecretHash(
+		ctx context.Context,
+		id uuid.UUID,
+		hash string,
+	) (*models.Repo, error)
 	// Archive hides the repo, disables its routines and cancels its queued jobs.
 	Archive(ctx context.Context, id uuid.UUID) (*models.Repo, error)
 }

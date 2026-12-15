@@ -148,6 +148,19 @@ func reposContract(t *testing.T, s Stores) {
 		require.ErrorIs(t, err, storage.ErrNotFound)
 	})
 
+	t.Run("alert secret hash is stored and survives an update", func(t *testing.T) {
+		hashed, hashErr := s.Repos.SetAlertSecretHash(ctx, repo.ID, "abc123")
+		require.NoError(t, hashErr)
+		assert.Equal(t, "abc123", hashed.AlertSecretHash)
+		edit := *hashed
+		edit.AlertSecretHash = ""
+		kept, updErr := s.Repos.Update(ctx, edit)
+		require.NoError(t, updErr)
+		assert.Equal(t, "abc123", kept.AlertSecretHash)
+		_, hashErr = s.Repos.SetAlertSecretHash(ctx, uuid.New(), "x")
+		require.ErrorIs(t, hashErr, storage.ErrNotFound)
+	})
+
 	t.Run("list is ordered by owner and name", func(t *testing.T) {
 		other, createErr := s.Repos.Create(ctx, models.Repo{
 			Owner: repo.Owner, Name: "Aaa", TimeLimitMinutes: 60,

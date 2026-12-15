@@ -40,6 +40,9 @@ type Repo struct {
 	// may be empty.
 	RedPRLabel        string
 	RedPRBranchPrefix string
+	// AlertSecretHash is the SHA-256 of the secret that authenticates alerts posted
+	// to this repo's webhook; empty until one is generated. Never leaves the store.
+	AlertSecretHash string
 	// ArchivedAt is when the repo was removed from the board; nil while active. An
 	// archived repo keeps its tasks read-only and takes no jobs.
 	ArchivedAt *time.Time
