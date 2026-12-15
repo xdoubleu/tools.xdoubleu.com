@@ -1,6 +1,11 @@
 package vm
 
-import pb "tools.xdoubleu.com/wardcase/internal/openshell/gen/openshellv1"
+import (
+	"context"
+
+	"tools.xdoubleu.com/wardcase/internal/openshell"
+	pb "tools.xdoubleu.com/wardcase/internal/openshell/gen/openshellv1"
+)
 
 // FreeSubnets lists the job subnets free of the given `netstat` routes.
 func FreeSubnets(routes string, n int) []string {
@@ -25,5 +30,37 @@ func OpenShellSpecForTest(
 	s *OpenShellSandbox,
 	spec SandboxSpec,
 ) (*pb.SandboxSpec, error) {
-	return s.sandboxSpec(spec)
+	return s.sandboxSpec(spec, nil, "")
+}
+
+// StageInForTest builds the archive that stages a host clone into a sandbox.
+func StageInForTest(ctx context.Context, spec SandboxSpec) ([]byte, error) {
+	return stageIn(ctx, spec)
+}
+
+// SyncOutForTest takes a sync archive over into the host clone and directories.
+func SyncOutForTest(ctx context.Context, spec SandboxSpec, archive []byte) error {
+	return syncOut(ctx, spec, archive)
+}
+
+// WithProxyForTest points the spec's repo at the proxy's git route.
+func WithProxyForTest(spec SandboxSpec, proxyURL string) SandboxSpec {
+	return withProxy(spec, proxyURL)
+}
+
+// EnvironmentForTest is the environment the OpenShell sandbox gives a job.
+func EnvironmentForTest(
+	s *OpenShellSandbox,
+	spec SandboxSpec,
+	proxyURL string,
+) map[string]string {
+	return s.environment(spec, proxyURL)
+}
+
+// JobEgressForTest is the egress a job's own tools get.
+func JobEgressForTest() []EgressRule { return jobEgress() }
+
+// JobSandboxForTest is the sandbox for jobs on image over client.
+func JobSandboxForTest(c *openshell.Client, image string) *OpenShellSandbox {
+	return jobSandbox(c, image)
 }

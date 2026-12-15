@@ -12,7 +12,8 @@ import (
 
 func emptyConfig() runner.Config {
 	return runner.Config{
-		Server: "", Image: "", DataDir: "", GoModCache: "", NPMCache: "",
+		Sandbox: "",
+		Server:  "", Image: "", DataDir: "", GoModCache: "", NPMCache: "",
 		BotEmail: "",
 		Mode:     "",
 		MaxJobs:  0,

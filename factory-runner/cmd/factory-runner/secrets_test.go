@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/factory-runner/internal/runner"
+	"tools.xdoubleu.com/wardcase/vm"
 )
 
 // memSecrets is an in-memory SecretStore.
@@ -137,7 +138,7 @@ func TestTheJobRunnerReadsItsCredentialsFromTheKeychainWhenAJobNeedsThem(t *test
 		Mode:    "",
 		MaxJobs: 0,
 		OnLimit: "", FallbackModel: "", ChatOrder: nil,
-		RoutineModel: "", RoutineURL: "",
+		RoutineModel: "", RoutineURL: "", Sandbox: "container",
 	}
 	jr, err := newJobRunner(context.Background(), e.app, cfg, "frt_tok", quietLog(),
 		versionExec{out: "container CLI version 1.6.1", err: nil})
@@ -168,7 +169,8 @@ func proxyDo(h http.Handler, method, target string) int {
 
 func TestAJobProxyOffersTheBoardOnlyToAJobWithItsOwnAccount(t *testing.T) {
 	cfg := runner.Config{
-		Server: "http://127.0.0.1:1", Image: "", DataDir: "",
+		Sandbox: "",
+		Server:  "http://127.0.0.1:1", Image: "", DataDir: "",
 		GoModCache: "", NPMCache: "", BotEmail: "",
 		Mode:    "",
 		MaxJobs: 0,
@@ -192,7 +194,8 @@ func TestAJobProxyOffersTheBoardOnlyToAJobWithItsOwnAccount(t *testing.T) {
 
 func TestAJobProxyReadsTheOpenRouterKeyOnlyWhenTheRouteIsUsed(t *testing.T) {
 	cfg := runner.Config{
-		Server: "http://127.0.0.1:1", Image: "", DataDir: "",
+		Sandbox: "",
+		Server:  "http://127.0.0.1:1", Image: "", DataDir: "",
 		GoModCache: "", NPMCache: "", BotEmail: "",
 		Mode:    "",
 		MaxJobs: 0,
@@ -211,7 +214,8 @@ func TestAJobProxyReadsTheOpenRouterKeyOnlyWhenTheRouteIsUsed(t *testing.T) {
 
 func TestOnlyTheProdPentestRoutineGetsTheAuditRoutes(t *testing.T) {
 	cfg := runner.Config{
-		Server: "http://127.0.0.1:1", Image: "", DataDir: "",
+		Sandbox: "",
+		Server:  "http://127.0.0.1:1", Image: "", DataDir: "",
 		GoModCache: "", NPMCache: "", BotEmail: "",
 		Mode:    "",
 		MaxJobs: 0,
@@ -239,7 +243,8 @@ func TestOnlyRoutineJobsGetTheLocalModelRoute(t *testing.T) {
 	local := httptest.NewServer(http.HandlerFunc(teapot))
 	t.Cleanup(local.Close)
 	cfg := runner.Config{
-		Server: "http://127.0.0.1:1", Image: "", DataDir: "",
+		Sandbox: "",
+		Server:  "http://127.0.0.1:1", Image: "", DataDir: "",
 		GoModCache: "", NPMCache: "", BotEmail: "", Mode: "", MaxJobs: 0,
 		OnLimit: "", FallbackModel: "", ChatOrder: nil,
 		RoutineModel: "library/gpt-oss:20b", RoutineURL: local.URL,
@@ -255,4 +260,35 @@ func TestOnlyRoutineJobsGetTheLocalModelRoute(t *testing.T) {
 		assert.Equal(t, want,
 			proxyDo(p, http.MethodPost, "/provider-local/v1/chat/completions"), routine)
 	}
+}
+
+func TestTheJobRunnerUsesOpenShellByDefault(t *testing.T) {
+	e := newEnv(t)
+	var image string
+	box := &vm.OpenShellSandbox{} //nolint:exhaustruct // only its identity matters
+	prev := newOpenShell
+	newOpenShell = func(img string) (*vm.OpenShellSandbox, func() error, error) {
+		image = img
+		return box, func() error { return nil }, nil
+	}
+	t.Cleanup(func() { newOpenShell = prev })
+	cfg := runner.Config{ //nolint:exhaustruct // defaults
+		Server: "https://example.com/api", DataDir: e.app.home + "/d",
+	}
+	jr, err := newJobRunner(context.Background(), e.app, cfg, "frt_tok", quietLog(), nil)
+	require.NoError(t, err)
+	assert.Same(t, box, jr.Sandbox)
+	assert.NotEmpty(t, image)
+	assert.Nil(t, jr.StopVMs)
+	assert.Nil(t, jr.Remount)
+}
+
+func TestConfigSandboxIsSavedAndValidated(t *testing.T) {
+	e := newEnv(t)
+	require.Equal(t, 0, e.do("config", "sandbox", "container"))
+	assert.Equal(t, 1, e.do("config", "sandbox", "docker"))
+	cfg := runner.Config{} //nolint:exhaustruct // zero
+	assert.False(t, cfg.UsesContainer())
+	require.NoError(t, cfg.SetSandbox("container"))
+	assert.True(t, cfg.UsesContainer())
 }

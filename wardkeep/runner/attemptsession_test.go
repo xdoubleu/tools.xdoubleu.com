@@ -340,3 +340,16 @@ func TestARoutineRunsWithoutCredentialsWhenTheDeviceConfigIsUnreadable(t *testin
 	require.Len(t, fake.opts, 1)
 	assert.Empty(t, fake.opts[0].Credentials)
 }
+
+func TestASessionNamesTheRepoItsSandboxClones(t *testing.T) {
+	env, fake := sessionEnv(t, runner.OnLimitWait, "", newJob())
+
+	_, err := env.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	require.Len(t, fake.reqs, 1)
+	got := fake.reqs[0].Extra.Env
+	assert.NotEmpty(t, got[runner.EnvRepoURL])
+	assert.NotEmpty(t, got[runner.EnvBranch])
+	assert.NotEmpty(t, got[runner.EnvBase])
+}

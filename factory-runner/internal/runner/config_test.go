@@ -52,6 +52,7 @@ func TestBrokenOrUnreadableConfigIsAnError(t *testing.T) {
 	require.Error(t, err)
 
 	cfg := runner.Config{
+		Sandbox:    "",
 		Server:     "x",
 		Image:      "",
 		DataDir:    "",
@@ -70,6 +71,7 @@ func TestBrokenOrUnreadableConfigIsAnError(t *testing.T) {
 
 func TestServerMustBeHTTPSOrLoopback(t *testing.T) {
 	cfg := runner.Config{
+		Sandbox:    "",
 		Server:     "x",
 		Image:      "",
 		DataDir:    "",
@@ -227,4 +229,14 @@ func TestRoutineURLIsHTTPSOrLoopback(t *testing.T) {
 	assert.True(t, cfg.LocalRoutines())
 	require.NoError(t, cfg.SetRoutineURL("none"))
 	assert.False(t, cfg.LocalRoutines())
+}
+
+func TestTheSandboxBackendIsPickedAndValidated(t *testing.T) {
+	var cfg runner.Config
+	assert.False(t, cfg.UsesContainer(), "OpenShell is the default")
+	require.NoError(t, cfg.SetSandbox("container"))
+	assert.True(t, cfg.UsesContainer())
+	require.NoError(t, cfg.SetSandbox("openshell"))
+	assert.False(t, cfg.UsesContainer())
+	require.ErrorContains(t, cfg.SetSandbox("vm"), "openshell or container")
 }

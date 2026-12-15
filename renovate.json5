@@ -313,7 +313,7 @@
       addLabels: ['owner-review'],
       prBodyNotes: ['> Held for owner review: no PR check runs OpenCode.'],
     },
-    // An override forces a version onto packages that didn't ask for it.
+    // An override forces a version onto packages that did not ask for it.
     {
       matchManagers: [
         'npm',
@@ -326,7 +326,7 @@
       ],
       automerge: false,
       addLabels: ['owner-review'],
-      prBodyNotes: ['> Held for owner review: an override forces a version onto packages that didn't ask for it.'],
+      prBodyNotes: ['> Held for owner review: an override forces a version onto packages that did not ask for it.'],
     },
   ],
   timezone: 'Europe/Brussels',

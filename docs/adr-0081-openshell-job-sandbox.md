@@ -1,6 +1,6 @@
 # ADR-0081: Job sandboxes move to OpenShell on a free Docker engine
 
-- Status: Accepted (direction; `vm.OpenShellSandbox` exists behind an opt-in, default unchanged)
+- Status: Accepted (`vm.OpenShellSandbox` is the runner default; `config sandbox container` keeps the old VMs). Sandboxes use their own disk with no host mounts, since each virtiofs path costs a host descriptor.
 - Issues: T-1226; revisits T-1076
 - Affects: `wardcase/vm/` (`Sandbox`, egress proxy, keychain secrets), `factory-runner/`
 - Supersedes: [adr-0054](adr-0054-agent-job-sandbox-spike.md) (keep Apple `container`)
