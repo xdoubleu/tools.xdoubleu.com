@@ -396,7 +396,8 @@ func (r *Runner) runOnce(
 	}
 	limited, resets := false, time.Time{}
 	if t := latestTranscript(sessionDir); t != "" {
-		if info, statErr := os.Stat(t); statErr == nil && !info.ModTime().Before(started.Add(-mtimeSlack)) {
+		if info, statErr := os.Stat(t); statErr == nil &&
+			!info.ModTime().Before(started.Add(-mtimeSlack)) {
 			limited, resets = ClaudeLimited(sessionDir)
 		}
 	}
