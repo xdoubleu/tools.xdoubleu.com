@@ -129,3 +129,13 @@ func DropSuggestion(s models.DropSuggestion) *feedsv1.DropSuggestion {
 		DismissedCount:      int32(s.DismissedCount), //nolint:gosec // item counts fit int32
 	}
 }
+
+// CuratedItem maps a ranked item with its source, summary and reason.
+func CuratedItem(it models.CuratedItem) *feedsv1.CuratedItem {
+	return &feedsv1.CuratedItem{
+		Item:    Item(it.Item),
+		Source:  it.FeedTitle,
+		Summary: it.Summary,
+		Why:     it.Why,
+	}
+}

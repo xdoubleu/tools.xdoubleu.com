@@ -411,8 +411,10 @@ books_list_kobo_store_books
 books_list_resync_proposals
 books_search_external
 books_search_library
+feeds_get_drop_suggestions
 feeds_get_filter_rule_suggestions
 feeds_get_item
+feeds_list_curated
 feeds_list_feeds
 feeds_list_filter_rules
 feeds_list_items

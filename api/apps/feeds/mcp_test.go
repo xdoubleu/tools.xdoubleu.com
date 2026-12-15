@@ -80,6 +80,8 @@ func TestMCPTools_ReadTools(t *testing.T) {
 		{"feeds_list_items", map[string]any{"filtered_only": true}},
 		{"feeds_list_filter_rules", nil},
 		{"feeds_get_filter_rule_suggestions", nil},
+		{"feeds_list_curated", nil},
+		{"feeds_get_drop_suggestions", nil},
 	} {
 		res := callFeedsTool(t, session, tc.name, tc.args)
 		assert.False(t, res.IsError, tc.name)
