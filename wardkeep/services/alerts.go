@@ -36,7 +36,7 @@ type Threads interface {
 // it an alert only queues its job.
 func (s *JobService) SetThreads(t Threads) { s.threads = t }
 
-// Alert is a firing rule, from Grafana or PostHog, that names the routine to run.
+// Alert is a firing rule, from PostHog, that names the routine to run.
 type Alert struct {
 	// Repo is the repo whose webhook received the alert; uuid.Nil from the global
 	// one. A set Repo only queues a routine of that repo.
@@ -46,7 +46,7 @@ type Alert struct {
 	Fingerprint string
 	Severity    string
 	Summary     string
-	// Source is the object the rule maps to: a dashboard, panel or insight link.
+	// Source is the object the rule maps to: an insight link.
 	Source string
 	Labels map[string]string
 }
