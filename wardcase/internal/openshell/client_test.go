@@ -185,6 +185,13 @@ func TestImportProfileSaysWhyTheGatewayRefusedIt(t *testing.T) {
 	assert.Empty(t, fake.Profiles)
 }
 
+func TestImportProfileAcceptsOneTheGatewayReportsAsStored(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	fake.ProfileRefused = "custom provider profile 'p' already exists"
+
+	require.NoError(t, c.ImportProfile(context.Background(), &pb.ProviderProfile{Id: "p"}))
+}
+
 func TestImportProfileKeepsAStoredOne(t *testing.T) {
 	c, fake := openshelltest.Start(t)
 	ctx := context.Background()

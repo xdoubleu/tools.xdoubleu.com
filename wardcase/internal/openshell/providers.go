@@ -88,12 +88,22 @@ func (c *Client) ImportProfile(ctx context.Context, p *pb.ProviderProfile) error
 	if err != nil {
 		return fmt.Errorf("import provider profile %s: %w", p.GetId(), err)
 	}
-	// The gateway answers a profile it refuses with success and the reasons.
-	if !resp.GetImported() {
+	// The gateway answers a profile it refuses with success and the reasons; one
+	// already stored (by a job running beside this one) is what is wanted.
+	if !resp.GetImported() && !alreadyStored(resp.GetDiagnostics()) {
 		return fmt.Errorf("import provider profile %s: refused: %s",
 			p.GetId(), diagnostics(resp.GetDiagnostics()))
 	}
 	return nil
+}
+
+func alreadyStored(ds []*pb.ProviderProfileDiagnostic) bool {
+	for _, d := range ds {
+		if strings.Contains(d.GetMessage(), "already exists") {
+			return true
+		}
+	}
+	return false
 }
 
 func diagnostics(ds []*pb.ProviderProfileDiagnostic) string {
