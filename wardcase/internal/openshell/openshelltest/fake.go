@@ -4,6 +4,7 @@ package openshelltest
 import (
 	"context"
 	"net"
+	"strings"
 	"sync"
 	"testing"
 
@@ -32,6 +33,9 @@ type Gateway struct {
 	ExitCode int32
 	// Stdout is what every exec prints, "out" when nil.
 	Stdout []byte
+	// ExitOnly, when set, limits ExitCode to execs whose command contains it;
+	// the others exit 0.
+	ExitOnly string
 	// Failing makes every sandbox fail to come up.
 	Failing bool
 	polls   map[string]int
@@ -104,9 +108,14 @@ func (f *Gateway) ExecSandbox(
 			Stderr: &pb.ExecSandboxStderr{Data: []byte("err")},
 		}},
 	}
+	exit := f.ExitCode
+	if f.ExitOnly != "" &&
+		!strings.Contains(strings.Join(req.GetCommand(), " "), f.ExitOnly) {
+		exit = 0
+	}
 	if req.GetSandbox() != "noexit" {
 		events = append(events, &pb.ExecSandboxEvent{
-			Payload: &pb.ExecSandboxEvent_Exit{Exit: &pb.ExecSandboxExit{ExitCode: f.ExitCode}},
+			Payload: &pb.ExecSandboxEvent_Exit{Exit: &pb.ExecSandboxExit{ExitCode: exit}},
 		})
 	}
 	for _, ev := range events {
@@ -135,7 +144,7 @@ func Start(t *testing.T) (*openshell.Client, *Gateway) {
 	fake := &Gateway{
 		UnimplementedOpenShellServer: pb.UnimplementedOpenShellServer{}, Mu: sync.Mutex{},
 		polls: map[string]int{}, ExitCode: DefaultExitCode, Failing: false,
-		Created: nil, Exec: nil, Deleted: nil, Stdout: nil,
+		Created: nil, Exec: nil, Deleted: nil, Stdout: nil, ExitOnly: "",
 	}
 	pb.RegisterOpenShellServer(srv, fake)
 	go func() { _ = srv.Serve(lis) }()
