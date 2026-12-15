@@ -63,7 +63,7 @@
           "gremlins" = build {
             # renovate: datasource=github-releases depName=go-gremlins/gremlins
             pname = "gremlins";
-            version = "0.6.0";
+            version = "0.8.0";
             owner = "go-gremlins";
             repo = "gremlins";
             srcHash = "sha256-QwMj7aA4eafMT25gBLAomZMliCbueoEsDHD/nxtnmk4=";
