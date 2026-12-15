@@ -134,3 +134,38 @@ func writeCerts(t *testing.T, dir string) {
 		require.NoError(t, os.WriteFile(filepath.Join(dir, name), data, 0o600))
 	}
 }
+
+func TestProviderLifecycle(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	ctx := context.Background()
+
+	require.NoError(t, c.CreateProvider(ctx, openshell.ProviderSpec{
+		Name: "p", Type: "t", Credentials: map[string]string{"K": "v1"},
+	}))
+	assert.Equal(t, "v1", fake.Providers["p"].GetCredentials()["K"])
+	assert.Equal(t, "t", fake.Providers["p"].GetType())
+
+	require.NoError(t, c.UpdateProviderCredentials(ctx, "p", map[string]string{"K": "v2"}))
+	assert.Equal(t, "v2", fake.Providers["p"].GetCredentials()["K"])
+	require.ErrorContains(t, c.UpdateProviderCredentials(ctx, "q", nil), "update provider q")
+
+	require.NoError(t, c.DeleteProvider(ctx, "p"))
+	assert.Empty(t, fake.Providers)
+	assert.Equal(t, "p", fake.ProviderDeleted[0])
+
+	require.ErrorContains(t, c.CreateProvider(ctx, openshell.ProviderSpec{
+		Name: "refused", Type: "", Credentials: nil,
+	}), "create provider refused")
+}
+
+func TestImportProfileKeepsAStoredOne(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	ctx := context.Background()
+
+	require.NoError(t, c.ImportProfile(ctx, &pb.ProviderProfile{Id: "x"}))
+	require.Len(t, fake.Profiles, 1)
+	assert.Equal(t, "x", fake.Profiles[0].GetId())
+
+	fake.ProfileExists = true
+	require.NoError(t, c.ImportProfile(ctx, &pb.ProviderProfile{Id: "x"}))
+}

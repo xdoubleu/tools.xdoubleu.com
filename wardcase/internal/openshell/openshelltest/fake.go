@@ -15,6 +15,7 @@ import (
 	"google.golang.org/grpc/test/bufconn"
 
 	"tools.xdoubleu.com/wardcase/internal/openshell"
+	"tools.xdoubleu.com/wardcase/internal/openshell/gen/datamodelv1"
 	pb "tools.xdoubleu.com/wardcase/internal/openshell/gen/openshellv1"
 )
 
@@ -42,6 +43,70 @@ type Gateway struct {
 	Created []*pb.CreateSandboxRequest
 	Exec    []*pb.ExecSandboxRequest
 	Deleted []string
+	// Providers are the live providers by name; the others record the calls.
+	Providers map[string]*datamodelv1.Provider
+	Updated   []*pb.UpdateProviderRequest
+	Profiles  []*pb.ProviderProfile
+	// ProfileExists makes a profile import fail as already stored.
+	ProfileExists bool
+	// ProviderDeleted records every provider delete, in order.
+	ProviderDeleted []string
+}
+
+func (f *Gateway) CreateProvider(
+	_ context.Context,
+	req *pb.CreateProviderRequest,
+) (*pb.ProviderResponse, error) {
+	f.Mu.Lock()
+	defer f.Mu.Unlock()
+	name := req.GetProvider().GetMetadata().GetName()
+	if name == "refused" {
+		return nil, status.Error(codes.InvalidArgument, "no")
+	}
+	f.Providers[name] = req.GetProvider()
+	return &pb.ProviderResponse{Provider: req.GetProvider()}, nil
+}
+
+func (f *Gateway) UpdateProvider(
+	_ context.Context,
+	req *pb.UpdateProviderRequest,
+) (*pb.ProviderResponse, error) {
+	f.Mu.Lock()
+	defer f.Mu.Unlock()
+	f.Updated = append(f.Updated, req)
+	name := req.GetProvider().GetMetadata().GetName()
+	cur, ok := f.Providers[name]
+	if !ok {
+		return nil, status.Error(codes.NotFound, name)
+	}
+	cur.Credentials = req.GetProvider().GetCredentials()
+	return &pb.ProviderResponse{Provider: cur}, nil
+}
+
+func (f *Gateway) DeleteProvider(
+	_ context.Context,
+	req *pb.DeleteProviderRequest,
+) (*pb.DeleteProviderResponse, error) {
+	f.Mu.Lock()
+	defer f.Mu.Unlock()
+	f.ProviderDeleted = append(f.ProviderDeleted, req.GetName())
+	delete(f.Providers, req.GetName())
+	return &pb.DeleteProviderResponse{}, nil
+}
+
+func (f *Gateway) ImportProviderProfiles(
+	_ context.Context,
+	req *pb.ImportProviderProfilesRequest,
+) (*pb.ImportProviderProfilesResponse, error) {
+	f.Mu.Lock()
+	defer f.Mu.Unlock()
+	if f.ProfileExists {
+		return nil, status.Error(codes.AlreadyExists, "profile")
+	}
+	for _, it := range req.GetProfiles() {
+		f.Profiles = append(f.Profiles, it.GetProfile())
+	}
+	return &pb.ImportProviderProfilesResponse{Imported: true}, nil
 }
 
 func (f *Gateway) Health(
@@ -145,6 +210,8 @@ func Start(t *testing.T) (*openshell.Client, *Gateway) {
 		UnimplementedOpenShellServer: pb.UnimplementedOpenShellServer{}, Mu: sync.Mutex{},
 		polls: map[string]int{}, ExitCode: DefaultExitCode, Failing: false,
 		Created: nil, Exec: nil, Deleted: nil, Stdout: nil, ExitOnly: "",
+		Providers: map[string]*datamodelv1.Provider{}, Updated: nil, Profiles: nil,
+		ProfileExists: false, ProviderDeleted: nil,
 	}
 	pb.RegisterOpenShellServer(srv, fake)
 	go func() { _ = srv.Serve(lis) }()

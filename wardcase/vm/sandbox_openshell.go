@@ -9,6 +9,7 @@ import (
 	"maps"
 	"net"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -66,6 +67,9 @@ type OpenShellSandbox struct {
 	NixStoreMax int64
 	// ReadOnly paths join the policy's read-only set (tool and cache dirs).
 	ReadOnly []string
+	// BoardTools are the board tool names (globs) a job may call; empty allows
+	// every tool.
+	BoardTools []string
 
 	seq atomic.Uint64
 }
@@ -77,6 +81,7 @@ type openShellSession struct {
 	ran       bool
 	proxyURL  string
 	stopProxy func()
+	secrets   *jobSecrets
 	// staged is the head the sandbox's clone and the host clone last agreed on.
 	staged string
 }
@@ -119,19 +124,30 @@ func (s *OpenShellSandbox) Open(
 		return nil, err
 	}
 	spec = withProxy(spec, proxyURL)
-	sbSpec, err := s.sandboxSpec(spec, extra, proxyURL)
+	// The Claude token and the board's token go to providers: the sandbox gets
+	// their placeholders, and the proxy keeps only what the git route and caches
+	// need.
+	spec, secrets, err := s.attachSecrets(ctx, name, spec)
 	if err != nil {
 		stopProxy()
 		return nil, err
 	}
+	sbSpec, err := s.sandboxSpec(spec, extra, proxyURL)
+	if err != nil {
+		secrets.close()
+		stopProxy()
+		return nil, err
+	}
+	sbSpec.Providers = append(slices.Clone(sbSpec.Providers), secrets.names...)
 	if err = s.Client.Create(ctx, name, sbSpec); err != nil {
 		_ = s.Client.Delete(context.WithoutCancel(ctx), name)
+		secrets.close()
 		stopProxy()
 		return nil, err
 	}
 	session := &openShellSession{
 		s: s, name: name, spec: spec, ran: false, staged: "", stopProxy: stopProxy,
-		proxyURL: proxyURL,
+		proxyURL: proxyURL, secrets: secrets,
 	}
 	if err = session.stage(ctx); err != nil {
 		session.Close()
@@ -418,6 +434,7 @@ func (v *openShellSession) Close() {
 		v.stopProxy()
 	}
 	_ = v.s.Client.Delete(context.Background(), v.name)
+	v.secrets.close()
 }
 
 var (
