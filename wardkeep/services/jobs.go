@@ -658,10 +658,17 @@ func (s *JobService) requeueLimited(
 		return false, err
 	}
 	streak, limit := 0, maxLimitRequeues
+	var since time.Time
 	if envFault {
 		limit = maxEnvRequeues
+		if since, err = s.envFaultsSince(ctx, job.TaskID); err != nil {
+			return false, err
+		}
 	}
 	for i := range jobs {
+		if envFault && !since.IsZero() && !jobs[i].CreatedAt.After(since) {
+			break
+		}
 		if envFault && !isEnvFault(jobs[i].Outcome) ||
 			!envFault && !jobs[i].Limited {
 			break
@@ -672,6 +679,26 @@ func (s *JobService) requeueLimited(
 		return false, nil
 	}
 	return s.queueContinuation(ctx, job, models.LimitRequeueAuthor, limitContinuation)
+}
+
+// envFaultsSince is when a human last moved the task to Ready after the runner
+// fixed it: faults before it no longer count. Zero when none did.
+func (s *JobService) envFaultsSince(
+	ctx context.Context,
+	taskID uuid.UUID,
+) (time.Time, error) {
+	comments, err := s.tasks.Comments(ctx, taskID)
+	if err != nil {
+		return time.Time{}, err
+	}
+	var since time.Time
+	for i := range comments {
+		if comments[i].Author == models.EnvFaultResetAuthor &&
+			comments[i].CreatedAt.After(since) {
+			since = comments[i].CreatedAt
+		}
+	}
+	return since, nil
 }
 
 // queueContinuation queues a job that carries on the given one's task on its

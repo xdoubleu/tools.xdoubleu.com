@@ -12,6 +12,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"google.golang.org/grpc"
@@ -117,7 +118,9 @@ func (c *Client) waitReady(ctx context.Context, name string) error {
 			return nil
 		}
 		if failed(phase) {
-			return fmt.Errorf("sandbox %s is %s", name, phase)
+			return &PhaseError{
+				Name: name, Phase: phase, Reason: reason(sb.GetSandbox().GetStatus()),
+			}
 		}
 		select {
 		case <-ctx.Done():
@@ -125,6 +128,37 @@ func (c *Client) waitReady(ctx context.Context, name string) error {
 		case <-time.After(readyPoll):
 		}
 	}
+}
+
+// PhaseError is a sandbox that left for a phase it will not come back from.
+type PhaseError struct {
+	Name   string
+	Phase  pb.SandboxPhase
+	Reason string
+}
+
+func (e *PhaseError) Error() string {
+	msg := fmt.Sprintf("sandbox %s is %s", e.Name, e.Phase)
+	if e.Reason != "" {
+		msg += ": " + e.Reason
+	}
+	return msg
+}
+
+// IsStartError reports whether the sandbox failed to start, the one phase a
+// fresh sandbox may get past.
+func (e *PhaseError) IsStartError() bool {
+	return e.Phase == pb.SandboxPhase_SANDBOX_PHASE_ERROR
+}
+
+// reason is the gateway's own account of a sandbox's failure, "" when it gave none.
+func reason(st *pb.SandboxStatus) string {
+	for _, c := range st.GetConditions() {
+		if c.GetStatus() != "True" && (c.GetReason() != "" || c.GetMessage() != "") {
+			return strings.TrimSpace(c.GetReason() + " " + c.GetMessage())
+		}
+	}
+	return ""
 }
 
 // readyPoll is how often Create asks whether the sandbox is up.

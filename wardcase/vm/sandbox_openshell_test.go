@@ -128,6 +128,20 @@ func TestOpenShellSessionsStageAndSyncBack(t *testing.T) {
 	require.Len(t, fake.Deleted, 1)
 }
 
+func TestOpenShellRetriesASandboxThatErrorsOnStart(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	fake.FailStarts = 2
+	fake.ExitCode = 0
+	box := &vm.OpenShellSandbox{NixStoreMax: 0,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil, BoardTools: nil,
+	}
+	session, err := box.Open(context.Background(), jobSpec(t, "run5"))
+	require.NoError(t, err)
+	defer session.Close()
+	assert.Len(t, fake.Created, 3)
+	assert.Len(t, fake.Deleted, 2)
+}
+
 func TestOpenShellOpenFailureDeletes(t *testing.T) {
 	c, fake := openshelltest.Start(t)
 	fake.Failing = true
@@ -136,7 +150,8 @@ func TestOpenShellOpenFailureDeletes(t *testing.T) {
 	}
 	_, err := box.Open(context.Background(), jobSpec(t, "run3"))
 	require.ErrorContains(t, err, "SANDBOX_PHASE_ERROR")
-	assert.Len(t, fake.Deleted, 1)
+	assert.Len(t, fake.Created, 3)
+	assert.Len(t, fake.Deleted, 3)
 
 	code, err := box.Run(context.Background(), jobSpec(t, "run4"))
 	require.Error(t, err)

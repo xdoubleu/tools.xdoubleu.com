@@ -211,3 +211,23 @@ func TestListPagesThroughTheSandboxes(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"a", "b"}, names)
 }
+
+func TestCreateNamesTheGatewaysReasonForAnErroredSandbox(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	fake.Failing = true
+	fake.FailReason = "image pull failed"
+
+	err := c.Create(context.Background(), "x", &pb.SandboxSpec{})
+	var phase *openshell.PhaseError
+	require.ErrorAs(t, err, &phase)
+	assert.True(t, phase.IsStartError())
+	assert.EqualError(t, err,
+		"sandbox x is SANDBOX_PHASE_ERROR: StartFailed image pull failed")
+
+	fake.Failing = false
+	fake.FailReason = ""
+	fake.FailStarts = 1
+	err = c.Create(context.Background(), "y", &pb.SandboxSpec{})
+	require.ErrorAs(t, err, &phase)
+	assert.EqualError(t, err, "sandbox y is SANDBOX_PHASE_ERROR")
+}
