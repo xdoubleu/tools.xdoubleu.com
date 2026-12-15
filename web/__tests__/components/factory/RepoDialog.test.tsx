@@ -4,8 +4,13 @@ import { Code, ConnectError } from '@connectrpc/connect'
 
 const mockCreate = vi.fn()
 const mockUpdate = vi.fn()
+const mockRegenerate = vi.fn()
 vi.mock('@/hooks/useFactory', () => ({
-  useFactoryActions: vi.fn(() => ({ createRepo: mockCreate, updateRepo: mockUpdate }))
+  useFactoryActions: vi.fn(() => ({
+    createRepo: mockCreate,
+    updateRepo: mockUpdate,
+    regenerateAlertSecret: mockRegenerate
+  }))
 }))
 
 import RepoDialog from '@/components/factory/RepoDialog'
@@ -32,7 +37,7 @@ describe('RepoDialog', () => {
     expect(screen.queryByLabelText('Default harness')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Default model')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Time limit (minutes)')).toHaveValue(60)
-    expect(screen.getByLabelText('Sentry project')).toHaveValue('')
+    expect(screen.getByLabelText('Sentry projects')).toHaveValue('')
     expect(screen.getByLabelText('Red PR label')).toHaveValue('dependencies')
     expect(screen.getByLabelText('Red PR branch prefix')).toHaveValue('claude/')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -46,7 +51,7 @@ describe('RepoDialog', () => {
     expect(screen.getByLabelText('Require a code review before merging')).not.toBeChecked()
     fireEvent.click(screen.getByLabelText('Require a code review before merging'))
     fill('Time limit (minutes)', '15')
-    fill('Sentry project', 'check-in')
+    fill('Sentry projects', 'check-in, check-in-web')
     fill('Red PR label', 'deps')
     fill('Red PR branch prefix', 'agent/')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -59,7 +64,7 @@ describe('RepoDialog', () => {
         autoPickup: true,
         requireReview: true,
         timeLimitMinutes: 15,
-        sentryProject: 'check-in',
+        sentryProjects: ['check-in', 'check-in-web'],
         redPrLabel: 'deps',
         redPrBranchPrefix: 'agent/'
       })
@@ -77,7 +82,7 @@ describe('RepoDialog', () => {
       autoPickup: true,
       requireReview: true,
       timeLimitMinutes: 90,
-      sentryProject: 'cat-web',
+      sentryProjects: ['cat-web', 'cat-api'],
       redPrLabel: '',
       redPrBranchPrefix: 'bot/'
     })
@@ -91,7 +96,7 @@ describe('RepoDialog', () => {
     expect(screen.getByLabelText('Pick up Ready tasks automatically')).toBeChecked()
     expect(screen.getByLabelText('Require a code review before merging')).toBeChecked()
     expect(screen.getByLabelText('Time limit (minutes)')).toHaveValue(90)
-    expect(screen.getByLabelText('Sentry project')).toHaveValue('cat-web')
+    expect(screen.getByLabelText('Sentry projects')).toHaveValue('cat-web, cat-api')
     expect(screen.getByLabelText('Red PR label')).toHaveValue('')
     expect(screen.getByLabelText('Red PR branch prefix')).toHaveValue('bot/')
 
@@ -201,5 +206,33 @@ describe('RepoDialog', () => {
       fill('Time limit (minutes)', ok)
       expect(save, ok).toBeEnabled()
     }
+  })
+
+  it('shows the alert webhook of an existing repo and its new secret once', async () => {
+    mockRegenerate.mockResolvedValue('wk_new')
+    const repo = create(RepoSchema, { id: 'r-1', owner: 'octo', name: 'cat', timeLimitMinutes: 60 })
+    render(<RepoDialog repo={repo} onClose={vi.fn()} />)
+    expect(screen.getByLabelText('Alert webhook URL')).toHaveValue(
+      `${window.location.origin}/api/factory/alerts/r-1`
+    )
+    expect(screen.queryByLabelText('Alert webhook secret')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Generate secret' }))
+    expect(await screen.findByLabelText('Alert webhook secret')).toHaveValue('wk_new')
+    expect(mockRegenerate).toHaveBeenCalledWith('r-1')
+    expect(screen.getByRole('button', { name: 'Regenerate secret' })).toBeInTheDocument()
+  })
+
+  it('says so when the alert secret could not be generated', async () => {
+    mockRegenerate.mockRejectedValue(new Error('boom'))
+    const repo = create(RepoSchema, { id: 'r-1', owner: 'octo', name: 'cat', timeLimitMinutes: 60 })
+    render(<RepoDialog repo={repo} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Generate secret' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't generate")
+  })
+
+  it('offers no alert webhook before the repo exists', () => {
+    render(<RepoDialog onClose={vi.fn()} />)
+    expect(screen.queryByLabelText('Alert webhook URL')).not.toBeInTheDocument()
   })
 })

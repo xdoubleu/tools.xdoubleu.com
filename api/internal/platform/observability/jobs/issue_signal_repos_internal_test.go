@@ -52,11 +52,11 @@ func twoRepos() stubRepoSource {
 	return stubRepoSource{
 		repos: []reposignals.Repo{
 			{
-				Slug: "o/tools", SentryProject: "tools",
+				Slug: "o/tools", SentryProjects: []string{"tools"},
 				RedPRLabel: "dependencies", RedPRBranchPrefix: "claude/",
 			},
 			{
-				Slug: "o/check-in", SentryProject: "check-in",
+				Slug: "o/check-in", SentryProjects: []string{"check-in", "check-in-web"},
 				RedPRLabel: "", RedPRBranchPrefix: "agent/",
 			},
 		},

@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"crypto/subtle"
 	"regexp"
 	"strings"
 	"time"
@@ -46,7 +47,7 @@ type RepoInput struct {
 	TimeLimitMinutes  int
 	AutoPickup        bool
 	RequireReview     bool
-	SentryProject     string
+	SentryProjects    []string
 	RedPRLabel        string
 	RedPRBranchPrefix string
 }
@@ -91,12 +92,14 @@ func normaliseRepo(in RepoInput) (RepoInput, error) {
 	if !validBranch(in.DefaultBranch) {
 		return in, badRequest("invalid default branch")
 	}
-	in.SentryProject = strings.TrimSpace(in.SentryProject)
+	projects, ok := cleanSentryProjects(in.SentryProjects)
+	if !ok {
+		return in, badRequest("invalid Sentry project slug")
+	}
+	in.SentryProjects = projects
 	in.RedPRLabel = strings.TrimSpace(in.RedPRLabel)
 	in.RedPRBranchPrefix = strings.TrimSpace(in.RedPRBranchPrefix)
 	switch {
-	case in.SentryProject != "" && !sentryProjectPattern.MatchString(in.SentryProject):
-		return in, badRequest("invalid Sentry project slug")
 	case utf8.RuneCountInString(in.RedPRLabel) > maxRepoLabelLen:
 		return in, badRequest("red PR label is too long")
 	case in.RedPRBranchPrefix != "" && (len(in.RedPRBranchPrefix) > maxBranchLen ||
@@ -114,6 +117,25 @@ func normaliseRepo(in RepoInput) (RepoInput, error) {
 
 const defaultTimeLimit = 60
 
+// cleanSentryProjects trims the slugs, drops blanks and duplicates, and
+// reports false when one is not a valid slug. The result is never nil.
+func cleanSentryProjects(in []string) ([]string, bool) {
+	out := make([]string, 0, len(in))
+	seen := make(map[string]bool, len(in))
+	for _, p := range in {
+		p = strings.TrimSpace(p)
+		if p == "" || seen[p] {
+			continue
+		}
+		if !sentryProjectPattern.MatchString(p) {
+			return nil, false
+		}
+		seen[p] = true
+		out = append(out, p)
+	}
+	return out, true
+}
+
 func repoFrom(id uuid.UUID, in RepoInput) models.Repo {
 	return models.Repo{
 		ID:                id,
@@ -123,9 +145,10 @@ func repoFrom(id uuid.UUID, in RepoInput) models.Repo {
 		TimeLimitMinutes:  in.TimeLimitMinutes,
 		AutoPickup:        in.AutoPickup,
 		RequireReview:     in.RequireReview,
-		SentryProject:     in.SentryProject,
+		SentryProjects:    in.SentryProjects,
 		RedPRLabel:        in.RedPRLabel,
 		RedPRBranchPrefix: in.RedPRBranchPrefix,
+		AlertSecretHash:   "",
 		ArchivedAt:        nil,
 		CreatedAt:         time.Time{},
 		UpdatedAt:         time.Time{},
@@ -152,6 +175,41 @@ func (s *RepoService) Archive(
 		return nil, err
 	}
 	return s.repo.Archive(ctx, id)
+}
+
+// RegenerateAlertSecret replaces the repo's alert webhook secret and returns it;
+// only its hash is kept, so this is the one time it can be read.
+func (s *RepoService) RegenerateAlertSecret(
+	ctx context.Context,
+	actor models.Actor,
+	id uuid.UUID,
+) (string, error) {
+	if err := requireSettingsWriter(actor); err != nil {
+		return "", err
+	}
+	secret, err := newToken()
+	if err != nil {
+		return "", err
+	}
+	if _, err = s.repo.SetAlertSecretHash(ctx, id, hashSecret(secret)); err != nil {
+		return "", err
+	}
+	return secret, nil
+}
+
+// AlertSecretValid reports whether secret is the alert webhook secret of the
+// active repo. A repo without one, an archived or an unknown repo never matches.
+func (s *RepoService) AlertSecretValid(
+	ctx context.Context,
+	id uuid.UUID,
+	secret string,
+) bool {
+	repo, err := s.repo.Get(ctx, id)
+	if err != nil || repo.Archived() || repo.AlertSecretHash == "" || secret == "" {
+		return false
+	}
+	return subtle.ConstantTimeCompare(
+		[]byte(hashSecret(secret)), []byte(repo.AlertSecretHash)) == 1
 }
 
 // Access is whether the App's installation covers repo.

@@ -37,6 +37,7 @@ const mockClient = {
   createRepo: vi.fn().mockResolvedValue({}),
   updateRepo: vi.fn().mockResolvedValue({}),
   archiveRepo: vi.fn().mockResolvedValue({}),
+  regenerateAlertSecret: vi.fn().mockResolvedValue({ secret: 'wk_secret' }),
   listAgentAccounts: vi.fn().mockResolvedValue({ accounts: [] }),
   getMonitoring: vi.fn().mockResolvedValue({ count: 0, sections: [] }),
   listRunners: vi.fn().mockResolvedValue({ runners: [] }),
@@ -100,7 +101,7 @@ const repoFields = {
   autoPickup: false,
   requireReview: false,
   timeLimitMinutes: 30,
-  sentryProject: 'check-in',
+  sentryProjects: ['check-in'],
   redPrLabel: 'deps',
   redPrBranchPrefix: 'agent/'
 }
@@ -268,6 +269,14 @@ describe('useFactoryActions', () => {
     expect(mockClient.addComment).toHaveBeenCalledWith({ taskId: 't-1', body: 'hi' })
 
     expect(mockMutate).toHaveBeenCalledTimes(3)
+  })
+
+  it('regenerates a repo alert secret, returning it once', async () => {
+    const { result } = renderHook(() => useFactoryActions())
+
+    const secret = await result.current.regenerateAlertSecret('r-1')
+    expect(mockClient.regenerateAlertSecret).toHaveBeenCalledWith({ id: 'r-1' })
+    expect(secret).toBe('wk_secret')
   })
 
   it('runs a task and revalidates', async () => {

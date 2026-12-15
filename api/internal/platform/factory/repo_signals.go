@@ -31,7 +31,7 @@ func (s *RepoSignals) MonitoredRepos(ctx context.Context) ([]reposignals.Repo, e
 	for i, r := range repos {
 		out[i] = reposignals.Repo{
 			Slug:              r.Owner + "/" + r.Name,
-			SentryProject:     r.SentryProject,
+			SentryProjects:    r.SentryProjects,
 			RedPRLabel:        r.RedPRLabel,
 			RedPRBranchPrefix: r.RedPRBranchPrefix,
 		}
