@@ -83,7 +83,7 @@ func TestStageInCarriesTheHeadEditsAndSession(t *testing.T) {
 
 func TestStageInRefusesWhatIsTooBigForTheSandbox(t *testing.T) {
 	spec := hostJob(t)
-	big := bytes.Repeat([]byte("x"), 4<<20)
+	big := bytes.Repeat([]byte("x"), 65<<20)
 	require.NoError(t, os.WriteFile(filepath.Join(spec.SessionDir, "big"), big, 0o600))
 	_, err := vm.StageInForTest(context.Background(), spec)
 	require.ErrorContains(t, err, "push the branch first")
