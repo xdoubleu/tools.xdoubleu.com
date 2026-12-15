@@ -193,3 +193,16 @@ func TestListCuratedFeed_PagesThroughEveryUnreadItem(t *testing.T) {
 	assert.Empty(t, past.Items)
 	assert.False(t, past.HasMore)
 }
+
+func TestBuildTodayUnread_CountDropsDismissed(t *testing.T) {
+	feedID := seedExpiryFeed(t, 7)
+	itemID := seedAgedItem(t, feedID, "count-me", day, "")
+	before, _, err := testApp.BuildTodayUnread(context.Background(), userID, 1)
+	require.NoError(t, err)
+
+	signal(t, itemID, feedsv1.ItemSignalKind_ITEM_SIGNAL_KIND_DISMISSED, 1)
+
+	after, _, err := testApp.BuildTodayUnread(context.Background(), userID, 1)
+	require.NoError(t, err)
+	assert.Equal(t, before-1, after)
+}
