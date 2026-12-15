@@ -396,7 +396,7 @@ func (r *Runner) runOnce(
 	}
 	limited, resets := false, time.Time{}
 	if t := latestTranscript(sessionDir); t != "" {
-		if info, statErr := os.Stat(t); statErr == nil && !info.ModTime().Before(started) {
+		if info, statErr := os.Stat(t); statErr == nil && !info.ModTime().Before(started.Add(-mtimeSlack)) {
 			limited, resets = ClaudeLimited(sessionDir)
 		}
 	}
@@ -538,3 +538,7 @@ func (w *limitWriter) flush() {
 		w.buf = nil
 	}
 }
+
+// mtimeSlack absorbs the coarse file clock, which can stamp a write just before the
+// wall clock read taken at start.
+const mtimeSlack = 50 * time.Millisecond
