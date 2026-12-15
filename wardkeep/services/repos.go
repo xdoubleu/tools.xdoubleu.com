@@ -46,7 +46,7 @@ type RepoInput struct {
 	TimeLimitMinutes  int
 	AutoPickup        bool
 	RequireReview     bool
-	SentryProject     string
+	SentryProjects    []string
 	RedPRLabel        string
 	RedPRBranchPrefix string
 }
@@ -91,12 +91,14 @@ func normaliseRepo(in RepoInput) (RepoInput, error) {
 	if !validBranch(in.DefaultBranch) {
 		return in, badRequest("invalid default branch")
 	}
-	in.SentryProject = strings.TrimSpace(in.SentryProject)
+	projects, ok := cleanSentryProjects(in.SentryProjects)
+	if !ok {
+		return in, badRequest("invalid Sentry project slug")
+	}
+	in.SentryProjects = projects
 	in.RedPRLabel = strings.TrimSpace(in.RedPRLabel)
 	in.RedPRBranchPrefix = strings.TrimSpace(in.RedPRBranchPrefix)
 	switch {
-	case in.SentryProject != "" && !sentryProjectPattern.MatchString(in.SentryProject):
-		return in, badRequest("invalid Sentry project slug")
 	case utf8.RuneCountInString(in.RedPRLabel) > maxRepoLabelLen:
 		return in, badRequest("red PR label is too long")
 	case in.RedPRBranchPrefix != "" && (len(in.RedPRBranchPrefix) > maxBranchLen ||
@@ -114,6 +116,25 @@ func normaliseRepo(in RepoInput) (RepoInput, error) {
 
 const defaultTimeLimit = 60
 
+// cleanSentryProjects trims the slugs, drops blanks and duplicates, and
+// reports false when one is not a valid slug. The result is never nil.
+func cleanSentryProjects(in []string) ([]string, bool) {
+	out := make([]string, 0, len(in))
+	seen := make(map[string]bool, len(in))
+	for _, p := range in {
+		p = strings.TrimSpace(p)
+		if p == "" || seen[p] {
+			continue
+		}
+		if !sentryProjectPattern.MatchString(p) {
+			return nil, false
+		}
+		seen[p] = true
+		out = append(out, p)
+	}
+	return out, true
+}
+
 func repoFrom(id uuid.UUID, in RepoInput) models.Repo {
 	return models.Repo{
 		ID:                id,
@@ -123,7 +144,7 @@ func repoFrom(id uuid.UUID, in RepoInput) models.Repo {
 		TimeLimitMinutes:  in.TimeLimitMinutes,
 		AutoPickup:        in.AutoPickup,
 		RequireReview:     in.RequireReview,
-		SentryProject:     in.SentryProject,
+		SentryProjects:    in.SentryProjects,
 		RedPRLabel:        in.RedPRLabel,
 		RedPRBranchPrefix: in.RedPRBranchPrefix,
 		ArchivedAt:        nil,

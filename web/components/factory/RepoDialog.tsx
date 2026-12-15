@@ -44,7 +44,7 @@ export default function RepoDialog({ repo, onClose }: RepoDialogProps) {
   const [autoPickup, setAutoPickup] = useState(repo?.autoPickup ?? false)
   const [requireReview, setRequireReview] = useState(repo?.requireReview ?? false)
   const [limit, setLimit] = useState(String(repo?.timeLimitMinutes ?? DEFAULT_LIMIT_MINUTES))
-  const [sentryProject, setSentryProject] = useState(repo?.sentryProject ?? '')
+  const [sentryProjects, setSentryProjects] = useState((repo?.sentryProjects ?? []).join(', '))
   const [redPrLabel, setRedPrLabel] = useState(repo?.redPrLabel ?? DEFAULT_RED_PR_LABEL)
   const [redPrPrefix, setRedPrPrefix] = useState(repo?.redPrBranchPrefix ?? DEFAULT_RED_PR_PREFIX)
   const [pending, setPending] = useState(false)
@@ -65,7 +65,10 @@ export default function RepoDialog({ repo, onClose }: RepoDialogProps) {
       autoPickup,
       requireReview,
       timeLimitMinutes: minutes,
-      sentryProject,
+      sentryProjects: sentryProjects
+        .split(',')
+        .map((p) => p.trim())
+        .filter(Boolean),
       redPrLabel,
       redPrBranchPrefix: redPrPrefix
     }
@@ -156,16 +159,16 @@ export default function RepoDialog({ repo, onClose }: RepoDialogProps) {
             />
           </Field>
           <Field
-            label="Sentry project"
+            label="Sentry projects"
             htmlFor="repo-sentry-project"
-            hint="The project slug whose issues show for this repo on /monitoring. It must be one of the projects picked in the Sentry connection."
+            hint="Comma-separated project slugs (for example backend, frontend) whose issues show for this repo on /monitoring. Each must be one of the projects picked in the Sentry connection."
           >
             <Input
               id="repo-sentry-project"
-              value={sentryProject}
+              value={sentryProjects}
               autoCapitalize="none"
               autoCorrect="off"
-              onChange={(e) => setSentryProject(e.target.value)}
+              onChange={(e) => setSentryProjects(e.target.value)}
             />
           </Field>
           <Field

@@ -57,7 +57,7 @@ func protoRepo(r *models.Repo) *factoryv1.Repo {
 		DefaultBranch:     r.DefaultBranch,
 		AutoPickup:        r.AutoPickup,
 		RequireReview:     r.RequireReview,
-		SentryProject:     r.SentryProject,
+		SentryProjects:    r.SentryProjects,
 		RedPrLabel:        r.RedPRLabel,
 		RedPrBranchPrefix: r.RedPRBranchPrefix,
 		//nolint:gosec // bounded to 1..1440 by the service and the column
@@ -72,7 +72,7 @@ func repoInput(r *factoryv1.Repo) services.RepoInput {
 		DefaultBranch:     r.GetDefaultBranch(),
 		AutoPickup:        r.GetAutoPickup(),
 		RequireReview:     r.GetRequireReview(),
-		SentryProject:     r.GetSentryProject(),
+		SentryProjects:    r.GetSentryProjects(),
 		RedPRLabel:        r.GetRedPrLabel(),
 		RedPRBranchPrefix: r.GetRedPrBranchPrefix(),
 		TimeLimitMinutes:  int(r.GetTimeLimitMinutes()),

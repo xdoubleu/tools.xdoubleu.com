@@ -2937,10 +2937,8 @@ type Repo struct {
 	TimeLimitMinutes int32                  `protobuf:"varint,8,opt,name=time_limit_minutes,json=timeLimitMinutes,proto3" json:"time_limit_minutes,omitempty"`
 	// Lets the runner take this repo's Ready tasks without a press of Run, as the
 	// human approved them at the Ready move. Off by default.
-	AutoPickup bool `protobuf:"varint,10,opt,name=auto_pickup,json=autoPickup,proto3" json:"auto_pickup,omitempty"`
-	// The Sentry project slug whose issues belong to this repo, shown on
-	// /monitoring; empty for none.
-	SentryProject string `protobuf:"bytes,11,opt,name=sentry_project,json=sentryProject,proto3" json:"sentry_project,omitempty"`
+	AutoPickup     bool     `protobuf:"varint,10,opt,name=auto_pickup,json=autoPickup,proto3" json:"auto_pickup,omitempty"`
+	SentryProjects []string `protobuf:"bytes,17,rep,name=sentry_projects,json=sentryProjects,proto3" json:"sentry_projects,omitempty"`
 	// Which open PRs count as red for this repo: those with this label or whose
 	// head branch starts with the prefix. Empty turns a rule off. Create and
 	// update store what is sent, so a client that omits them clears both.
@@ -3028,11 +3026,11 @@ func (x *Repo) GetAutoPickup() bool {
 	return false
 }
 
-func (x *Repo) GetSentryProject() string {
+func (x *Repo) GetSentryProjects() []string {
 	if x != nil {
-		return x.SentryProject
+		return x.SentryProjects
 	}
-	return ""
+	return nil
 }
 
 func (x *Repo) GetRedPrLabel() string {
@@ -4655,7 +4653,7 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"\x03job\x18\x01 \x01(\v2\x0f.factory.v1.JobR\x03job\"*\n" +
 	"\x14DeleteRoutineRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"\x17\n" +
-	"\x15DeleteRoutineResponse\"\xa0\x04\n" +
+	"\x15DeleteRoutineResponse\"\xa8\x04\n" +
 	"\x04Repo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05owner\x18\x02 \x01(\tR\x05owner\x12\x12\n" +
@@ -4664,15 +4662,15 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"\x12time_limit_minutes\x18\b \x01(\x05R\x10timeLimitMinutes\x12\x1f\n" +
 	"\vauto_pickup\x18\n" +
 	" \x01(\bR\n" +
-	"autoPickup\x12%\n" +
-	"\x0esentry_project\x18\v \x01(\tR\rsentryProject\x12 \n" +
+	"autoPickup\x12'\n" +
+	"\x0fsentry_projects\x18\x11 \x03(\tR\x0esentryProjects\x12 \n" +
 	"\fred_pr_label\x18\f \x01(\tR\n" +
 	"redPrLabel\x12/\n" +
 	"\x14red_pr_branch_prefix\x18\r \x01(\tR\x11redPrBranchPrefix\x12=\n" +
 	"\rgithub_access\x18\x0e \x01(\x0e2\x18.factory.v1.GitHubAccessR\fgithubAccess\x12,\n" +
 	"\x12github_install_url\x18\x0f \x01(\tR\x10githubInstallUrl\x12%\n" +
 	"\x0erequire_review\x18\x10 \x01(\bR\rrequireReviewJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\t\x10\n" +
-	"R\x0fdefault_harnessR\rdefault_modelR\x0esetup_commandsR\x12agent_instructions\"\x12\n" +
+	"J\x04\b\v\x10\fR\x0fdefault_harnessR\rdefault_modelR\x0esetup_commandsR\x12agent_instructions\"\x12\n" +
 	"\x10ListReposRequest\";\n" +
 	"\x11ListReposResponse\x12&\n" +
 	"\x05repos\x18\x01 \x03(\v2\x10.factory.v1.RepoR\x05repos\"9\n" +
