@@ -362,3 +362,8 @@ func TestAFailedPushOfTheResolvedMergeGoesToTheAgent(t *testing.T) {
 	assert.Contains(t, conflictFeedback(p), "pushing it failed")
 	assert.True(t, p.api.done()[0].succeeded)
 }
+
+func TestSyncScriptFetchesTheBaseInsideTheSandbox(t *testing.T) {
+	assert.True(t, strings.HasPrefix(runner.SyncScriptForTest(),
+		`git fetch --quiet origin "$1"`))
+}

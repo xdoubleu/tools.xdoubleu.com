@@ -64,3 +64,6 @@ func (r *JobRunner) HoldClaimsForTest(t time.Time) { r.holdClaims(t) }
 
 // SlotsAtForTest is how many jobs may run at now.
 func (r *JobRunner) SlotsAtForTest(now time.Time) int { return r.slotsAt(now) }
+
+// SyncScriptForTest is the base-sync script the job VM runs.
+func SyncScriptForTest() string { return syncScript }

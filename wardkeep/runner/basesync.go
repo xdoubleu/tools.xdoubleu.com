@@ -19,12 +19,15 @@ const (
 	syncExitGenerated = 5
 )
 
-// syncScript merges origin/$1 into the branch when the branch lacks its tip. It
-// runs in the job VM, so the host never runs a merge in the agent's clone. A
+// syncScript merges origin/$1 into the branch when the branch lacks its tip,
+// first fetching it (best effort) because a sandbox with its own clone does not
+// see the host's fetch. It runs in the job VM, so the host never runs a merge in
+// the agent's clone. A
 // conflict in the committed generated stubs is left in progress (their content
 // is derived from the protos); any other conflict is aborted, so the agent gets a
 // clean tree. A dirty or up-to-date branch is left alone.
-const syncScript = `git merge-base --is-ancestor "origin/$1" HEAD 2>/dev/null && exit 4
+const syncScript = `git fetch --quiet origin "$1" >/dev/null 2>&1
+git merge-base --is-ancestor "origin/$1" HEAD 2>/dev/null && exit 4
 git rev-parse --verify -q "origin/$1" >/dev/null || exit 4
 git diff --quiet && git diff --cached --quiet || exit 4
 git -c user.name=factory-runner -c user.email=factory-runner@localhost \
@@ -104,7 +107,7 @@ func (l *jobLoop) syncBase() (bool, string) {
 // conflictAdvice is the agent's instructions for a conflict it must resolve.
 func (l *jobLoop) conflictAdvice(base string) string {
 	return "The branch is behind " + base + " and merging origin/" + base +
-		" conflicts. The host fetched origin/" + base + " into the clone. " +
+		" conflicts. Fetch origin/" + base + " first. " +
 		mergeByHand(base)
 }
 
