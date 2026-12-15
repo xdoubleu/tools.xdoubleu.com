@@ -66,6 +66,8 @@ func TestJobSecretsGoToProvidersAndTheSandboxHoldsNone(t *testing.T) {
 	profile := fake.Profiles[0]
 	assert.Equal(t, profile.GetId(), board.GetType())
 	assert.Equal(t, "wardcase-board-tools-example-com", profile.GetId())
+	// The gateway refuses a bearer credential that names no header.
+	assert.Equal(t, "Authorization", profile.GetCredentials()[0].GetHeaderName())
 	ep := profile.GetEndpoints()[0]
 	assert.Equal(t, "tools.example.com", ep.GetHost())
 	assert.Equal(t, "mcp", ep.GetProtocol())

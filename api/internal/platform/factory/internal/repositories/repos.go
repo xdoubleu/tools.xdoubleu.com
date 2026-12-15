@@ -16,15 +16,16 @@ type ReposRepository struct {
 
 const repoColumns = `id, owner, name, default_branch,
 	time_limit_minutes, auto_pickup, require_review,
-	sentry_project, red_pr_label, red_pr_branch_prefix, archived_at,
-	created_at, updated_at`
+	sentry_projects, red_pr_label, red_pr_branch_prefix, alert_secret_hash,
+	archived_at, created_at, updated_at`
 
 func scanRepo(row rowScanner) (*models.Repo, error) {
 	var r models.Repo
 	err := row.Scan(
 		&r.ID, &r.Owner, &r.Name, &r.DefaultBranch,
 		&r.TimeLimitMinutes, &r.AutoPickup, &r.RequireReview,
-		&r.SentryProject, &r.RedPRLabel, &r.RedPRBranchPrefix, &r.ArchivedAt,
+		&r.SentryProjects, &r.RedPRLabel, &r.RedPRBranchPrefix,
+		&r.AlertSecretHash, &r.ArchivedAt,
 		&r.CreatedAt, &r.UpdatedAt,
 	)
 	if err != nil {
@@ -59,16 +60,19 @@ func (r *ReposRepository) Create(
 	ctx context.Context,
 	repo models.Repo,
 ) (*models.Repo, error) {
+	if repo.SentryProjects == nil {
+		repo.SentryProjects = []string{}
+	}
 	return scanRepo(r.db.QueryRow(ctx, `
 		INSERT INTO factory.repos
 			(owner, name, default_branch,
 			 time_limit_minutes, auto_pickup, require_review,
-			 sentry_project, red_pr_label, red_pr_branch_prefix)
+			 sentry_projects, red_pr_label, red_pr_branch_prefix)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 		RETURNING `+repoColumns,
 		repo.Owner, repo.Name, repo.DefaultBranch,
 		repo.TimeLimitMinutes, repo.AutoPickup, repo.RequireReview,
-		repo.SentryProject, repo.RedPRLabel, repo.RedPRBranchPrefix,
+		repo.SentryProjects, repo.RedPRLabel, repo.RedPRBranchPrefix,
 	))
 }
 
@@ -77,17 +81,20 @@ func (r *ReposRepository) Update(
 	ctx context.Context,
 	repo models.Repo,
 ) (*models.Repo, error) {
+	if repo.SentryProjects == nil {
+		repo.SentryProjects = []string{}
+	}
 	return scanRepo(r.db.QueryRow(ctx, `
 		UPDATE factory.repos SET
 			owner = $2, name = $3, default_branch = $4,
 			time_limit_minutes = $5, auto_pickup = $6, require_review = $10,
-			sentry_project = $7, red_pr_label = $8, red_pr_branch_prefix = $9,
+			sentry_projects = $7, red_pr_label = $8, red_pr_branch_prefix = $9,
 			updated_at = now()
 		WHERE id = $1 AND archived_at IS NULL
 		RETURNING `+repoColumns,
 		repo.ID, repo.Owner, repo.Name, repo.DefaultBranch,
 		repo.TimeLimitMinutes, repo.AutoPickup,
-		repo.SentryProject, repo.RedPRLabel, repo.RedPRBranchPrefix, repo.RequireReview,
+		repo.SentryProjects, repo.RedPRLabel, repo.RedPRBranchPrefix, repo.RequireReview,
 	))
 }
 
@@ -98,6 +105,18 @@ func (r *ReposRepository) Get(
 ) (*models.Repo, error) {
 	return scanRepo(r.db.QueryRow(ctx, `
 		SELECT `+repoColumns+` FROM factory.repos WHERE id = $1`, id))
+}
+
+// SetAlertSecretHash stores the hash of a freshly generated alert secret.
+func (r *ReposRepository) SetAlertSecretHash(
+	ctx context.Context,
+	id uuid.UUID,
+	hash string,
+) (*models.Repo, error) {
+	return scanRepo(r.db.QueryRow(ctx, `
+		UPDATE factory.repos SET alert_secret_hash = $2, updated_at = now()
+		WHERE id = $1 AND archived_at IS NULL
+		RETURNING `+repoColumns, id, hash))
 }
 
 // Archive hides a repo, disables its routines and cancels its queued jobs.

@@ -1,6 +1,6 @@
 # ADR-0081: Job sandboxes move to OpenShell on a free Docker engine
 
-- Status: Accepted (`vm.OpenShellSandbox` is the runner default; `config sandbox container` keeps the old VMs). Sandboxes use their own disk with no host mounts, since each virtiofs path costs a host descriptor.
+- Status: Accepted (`vm.OpenShellSandbox` is the runner default; `config sandbox container` keeps the old VMs until the host has switched, then they go). The Nix volume's remount, store preflight and `nix.seeded` marker are gone; the runner's preflight is Colima plus the gateway, and its sweep deletes leftover `wco-*` sandboxes. Sandboxes use their own disk with no host mounts, since each virtiofs path costs a host descriptor.
 - Issues: T-1226; revisits T-1076
 - Affects: `wardcase/vm/` (`Sandbox`, egress proxy, keychain secrets), `factory-runner/`
 - Supersedes: [adr-0054](adr-0054-agent-job-sandbox-spike.md) (keep Apple `container`)
@@ -64,7 +64,8 @@ The sandbox holds a placeholder for each secret; the gateway swaps in the real o
 ## Consequences
 
 - Containers share one Colima VM. That is weaker separation than one VM per job, and it rests on OpenShell's seccomp, Landlock and no-network policy.
-- The runner Mac needs Colima and the OpenShell gateway running as services. Both are stopped until the migration is done.
+- The runner Mac needs Colima and the OpenShell gateway running as services. The runner only checks them: a down one holds claims with that reason in `status`.
+- Owner steps after a green run of 4 parallel jobs (`kern.num_files` well under 70% of `kern.maxfiles`): switch the runner, detach the Nix volume, delete `nix-store.sparsebundle` (60 GB).
 - Keychain secrets move to OpenShell providers, and the proxy routes become policy files. Each repo's policy has to name the real binary paths, for example `git-remote-http` rather than the `git-remote-https` symlink.
 
 ## Revisit when

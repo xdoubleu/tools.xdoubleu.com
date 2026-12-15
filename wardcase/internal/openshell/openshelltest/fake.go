@@ -4,6 +4,7 @@ package openshelltest
 import (
 	"context"
 	"net"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -49,6 +50,11 @@ type Gateway struct {
 	Profiles  []*pb.ProviderProfile
 	// ProfileExists makes a profile import fail as already stored.
 	ProfileExists bool
+	// ProfileRefused makes a profile import answer success without importing it,
+	// with this reason.
+	ProfileRefused string
+	// Listed are the sandbox names the gateway lists, in pages of one.
+	Listed []string
 	// ProviderDeleted records every provider delete, in order.
 	ProviderDeleted []string
 }
@@ -103,6 +109,14 @@ func (f *Gateway) ImportProviderProfiles(
 	if f.ProfileExists {
 		return nil, status.Error(codes.AlreadyExists, "profile")
 	}
+	if f.ProfileRefused != "" {
+		diag := &pb.ProviderProfileDiagnostic{
+			Field: "credentials.header_name", Message: f.ProfileRefused,
+		}
+		return &pb.ImportProviderProfilesResponse{
+			Diagnostics: []*pb.ProviderProfileDiagnostic{diag},
+		}, nil
+	}
 	for _, it := range req.GetProfiles() {
 		f.Profiles = append(f.Profiles, it.GetProfile())
 	}
@@ -114,6 +128,28 @@ func (f *Gateway) Health(
 	*pb.HealthRequest,
 ) (*pb.HealthResponse, error) {
 	return &pb.HealthResponse{}, nil
+}
+
+func (f *Gateway) ListSandboxes(
+	_ context.Context,
+	req *pb.ListSandboxesRequest,
+) (*pb.ListSandboxesResponse, error) {
+	f.Mu.Lock()
+	defer f.Mu.Unlock()
+	i, _ := strconv.Atoi(req.GetPageToken())
+	if i >= len(f.Listed) {
+		return &pb.ListSandboxesResponse{}, nil
+	}
+	next := ""
+	if i+1 < len(f.Listed) {
+		next = strconv.Itoa(i + 1)
+	}
+	return &pb.ListSandboxesResponse{
+		Sandboxes: []*pb.Sandbox{
+			{Metadata: &datamodelv1.ObjectMeta{Name: f.Listed[i]}},
+		},
+		NextPageToken: next,
+	}, nil
 }
 
 func (f *Gateway) CreateSandbox(
@@ -211,7 +247,7 @@ func Start(t *testing.T) (*openshell.Client, *Gateway) {
 		polls: map[string]int{}, ExitCode: DefaultExitCode, Failing: false,
 		Created: nil, Exec: nil, Deleted: nil, Stdout: nil, ExitOnly: "",
 		Providers: map[string]*datamodelv1.Provider{}, Updated: nil, Profiles: nil,
-		ProfileExists: false, ProviderDeleted: nil,
+		ProfileExists: false, ProfileRefused: "", ProviderDeleted: nil, Listed: nil,
 	}
 	pb.RegisterOpenShellServer(srv, fake)
 	go func() { _ = srv.Serve(lis) }()

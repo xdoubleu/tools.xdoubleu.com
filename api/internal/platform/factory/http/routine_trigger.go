@@ -12,6 +12,8 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/google/uuid"
+
 	"tools.xdoubleu.com/wardkeep/services"
 )
 
@@ -55,11 +57,14 @@ func validHMAC(secret string, body []byte, header string) bool {
 // validBearer checks an `Authorization: Bearer <secret>` header in constant time,
 // for senders that cannot sign a body (Alertmanager).
 func validBearer(secret, header string) bool {
+	token, ok := bearerToken(header)
+	return ok && subtle.ConstantTimeCompare([]byte(token), []byte(secret)) == 1
+}
+
+// bearerToken is the token of an `Authorization: Bearer <token>` header.
+func bearerToken(header string) (string, bool) {
 	token, ok := strings.CutPrefix(header, "Bearer ")
-	if !ok || token == "" {
-		return false
-	}
-	return subtle.ConstantTimeCompare([]byte(token), []byte(secret)) == 1
+	return token, ok && token != ""
 }
 
 type grafanaAlert struct {
@@ -105,14 +110,14 @@ func (b triggerBody) alerts() []services.Alert {
 			source = a.GeneratorURL
 		}
 		out = append(out, services.Alert{
-			Routine: a.Labels["routine"], Rule: rule, Fingerprint: a.Fingerprint,
+			Repo: uuid.Nil, Routine: a.Labels["routine"], Rule: rule, Fingerprint: a.Fingerprint,
 			Severity: a.Labels["severity"], Summary: a.Annotations["summary"],
 			Source: source, Labels: a.Labels,
 		})
 	}
 	if len(b.Alerts) == 0 && (b.Status == "" || b.Status == "firing") {
 		out = append(out, services.Alert{
-			Routine: b.Routine, Rule: b.Rule, Fingerprint: b.Fingerprint,
+			Repo: uuid.Nil, Routine: b.Routine, Rule: b.Rule, Fingerprint: b.Fingerprint,
 			Severity: b.Severity, Summary: b.Summary, Source: b.Source,
 			Labels: b.Labels,
 		})
@@ -144,7 +149,7 @@ func (b sentryBody) alerts() []services.Alert {
 		return nil
 	}
 	return []services.Alert{{
-		Routine: sentryRoutine, Rule: m.AlertRule.Name,
+		Repo: uuid.Nil, Routine: sentryRoutine, Rule: m.AlertRule.Name,
 		Fingerprint: m.ID.String(), Severity: "", Summary: m.Title,
 		Source: b.Data.WebURL, Labels: nil,
 	}}
@@ -195,16 +200,28 @@ func (t *RoutineTrigger) Handle(w http.ResponseWriter, r *http.Request) {
 		}
 		alerts = parsed.alerts()
 	}
+	queueAlerts(w, r, t.Jobs, t.Logger, alerts)
+}
+
+// queueAlerts queues the routine of each alert and answers with the count per
+// result.
+func queueAlerts(
+	w http.ResponseWriter,
+	r *http.Request,
+	jobs *services.JobService,
+	logger *slog.Logger,
+	alerts []services.Alert,
+) {
 	counts := map[string]int{}
 	for _, alert := range alerts {
-		result, triggerErr := t.Jobs.TriggerAlert(r.Context(), alert)
-		if errors.Is(triggerErr, services.ErrInvalid) {
-			http.Error(w, triggerErr.Error(), http.StatusBadRequest)
+		result, err := jobs.TriggerAlert(r.Context(), alert)
+		if errors.Is(err, services.ErrInvalid) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		if triggerErr != nil {
-			t.Logger.ErrorContext(r.Context(), "routine trigger: queueing failed",
-				"error", triggerErr, "rule", alert.Rule, "routine", alert.Routine)
+		if err != nil {
+			logger.ErrorContext(r.Context(), "routine trigger: queueing failed",
+				"error", err, "rule", alert.Rule, "routine", alert.Routine)
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
 		}

@@ -235,6 +235,21 @@ func TestUpdateWaitsWhileAJobRuns(t *testing.T) {
 	assert.NoFileExists(t, exe+".update")
 }
 
+func TestUpdateIsPendingWhenJobsStartDuringTheDownload(t *testing.T) {
+	key := newSigner(t)
+	srv := serveRelease(t, newRelease("new", machO("new"), key, false))
+	exe := fakeExecutable(t)
+
+	calls := 0
+	idle := func() bool { calls++; return calls == 1 }
+	updated, err := newUpdater(srv, "old", key.pubB64, exe).
+		Update(context.Background(), idle)
+	require.ErrorIs(t, err, runner.ErrUpdatePending)
+	assert.False(t, updated)
+	got, _ := os.ReadFile(exe)
+	assert.Equal(t, machO("old"), got)
+}
+
 func TestADevBuildNeverUpdatesEvenWithoutAKey(t *testing.T) {
 	srv := serveRelease(t, newRelease("new", machO("new"), newSigner(t), false))
 	updated, err := newUpdater(srv, runner.DevRelease, "", fakeExecutable(t)).

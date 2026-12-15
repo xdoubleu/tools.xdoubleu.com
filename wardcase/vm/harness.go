@@ -177,7 +177,9 @@ const claudeMCPList = `list=""; sep=""
 // claudeStart seeds the config once, then, when the sandbox has a proxy, points Claude
 // at it: the API through /provider-<name> and the board's and the configured MCP
 // servers
-// through /mcp and /mcp-<name> with no credential (the host adds it).
+// through /mcp and /mcp-<name> with no credential (the host adds it). The VM has no
+// DNS, so it also skips onboarding and switches off the startup connectivity check,
+// telemetry and update traffic, which would otherwise dial Anthropic directly.
 const claudeStart = `[ -e "$CLAUDE_CONFIG_DIR/.seeded" ] || ` +
 	`{ cp -R "$CLAUDE_CONFIG_SEED/." "$CLAUDE_CONFIG_DIR/" && ` +
 	`touch "$CLAUDE_CONFIG_DIR/.seeded"; } || exit 1
@@ -193,6 +195,9 @@ if [ -n "${WARDCASE_MARKETPLACES:-}" ]; then
     > "$CLAUDE_CONFIG_DIR/settings.json" || exit 1
 fi
 if [ -n "${WARDCASE_PROXY:-}" ]; then
+  export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1
+  cj="$CLAUDE_CONFIG_DIR/.claude.json"
+  [ -e "$cj" ] || printf '{"hasCompletedOnboarding":true}\n' > "$cj" || exit 1
   [ -n "${WARDCASE_API_DIRECT:-}" ] ||
     export ANTHROPIC_BASE_URL="$WARDCASE_PROXY/provider-@PROVIDER@"
   mfmt='"%s":{"type":"http","url":"%s"}'

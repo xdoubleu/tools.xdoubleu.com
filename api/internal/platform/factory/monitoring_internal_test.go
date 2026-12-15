@@ -36,7 +36,9 @@ type fakeRepoSignals struct{}
 
 func (fakeRepoSignals) MonitoredRepos(context.Context) ([]reposignals.Repo, error) {
 	return []reposignals.Repo{{
-		Slug: "acme/widgets", SentryProject: "widgets", RedPRLabel: "", RedPRBranchPrefix: "",
+		Slug:           "acme/widgets",
+		SentryProjects: []string{"widgets", "widgets-web"},
+		RedPRLabel:     "", RedPRBranchPrefix: "",
 	}}, nil
 }
 

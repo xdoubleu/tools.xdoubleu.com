@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/factory-runner/internal/runner"
+	"tools.xdoubleu.com/wardcase/vm"
 )
 
 type memStore struct {
@@ -52,6 +53,9 @@ type env struct {
 
 func newEnv(t *testing.T) env {
 	t.Helper()
+	prevCheck := gatewayCheck
+	gatewayCheck = func(*vm.OpenShellSandbox, context.Context) error { return nil }
+	t.Cleanup(func() { gatewayCheck = prevCheck })
 	out, errs := &bytes.Buffer{}, &bytes.Buffer{}
 	store, server := &memStore{
 		token:  "frt_stored",

@@ -12,8 +12,8 @@ import (
 type Repo struct {
 	// Slug is "owner/name".
 	Slug string
-	// SentryProject is the repo's Sentry project slug; empty for none.
-	SentryProject string
+	// SentryProjects are the repo's Sentry project slugs; empty for none.
+	SentryProjects []string
 	// RedPRLabel and RedPRBranchPrefix select the PRs that count as red; a PR
 	// matching either is in scope. Empty turns that rule off.
 	RedPRLabel        string
@@ -28,8 +28,10 @@ type Source interface {
 // RepoForSentryProject returns the slug of the repo that owns project, or "".
 func RepoForSentryProject(repos []Repo, project string) string {
 	for _, r := range repos {
-		if r.SentryProject != "" && strings.EqualFold(r.SentryProject, project) {
-			return r.Slug
+		for _, p := range r.SentryProjects {
+			if strings.EqualFold(p, project) {
+				return r.Slug
+			}
 		}
 	}
 	return ""
@@ -42,5 +44,7 @@ func Find(repos []Repo, slug string) (Repo, bool) {
 			return r, true
 		}
 	}
-	return Repo{Slug: "", SentryProject: "", RedPRLabel: "", RedPRBranchPrefix: ""}, false
+	return Repo{
+		Slug: "", SentryProjects: nil, RedPRLabel: "", RedPRBranchPrefix: "",
+	}, false
 }

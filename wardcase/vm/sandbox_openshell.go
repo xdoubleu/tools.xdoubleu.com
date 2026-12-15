@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -75,6 +76,9 @@ type OpenShellSandbox struct {
 	BoardTools []string
 
 	seq atomic.Uint64
+	// live holds the names of the sandboxes this process has open, which a sweep
+	// leaves alone.
+	live sync.Map
 }
 
 type openShellSession struct {
@@ -127,6 +131,12 @@ func (s *OpenShellSandbox) Open(
 		return nil, err
 	}
 	spec = withProxy(spec, proxyURL)
+	s.live.Store(name, true)
+	defer func() {
+		if err != nil {
+			s.live.Delete(name)
+		}
+	}()
 	// The Claude token and the board's token go to providers: the sandbox gets
 	// their placeholders, and the proxy keeps only what the git route and caches
 	// need.
@@ -437,7 +447,39 @@ func (v *openShellSession) Close() {
 		v.stopProxy()
 	}
 	_ = v.s.Client.Delete(context.Background(), v.name)
+	v.s.live.Delete(v.name)
 	v.secrets.close()
+}
+
+// Check reports whether the gateway answers.
+func (s *OpenShellSandbox) Check(ctx context.Context) error {
+	if _, err := s.Client.Health(ctx); err != nil {
+		return fmt.Errorf("openshell gateway: %w", err)
+	}
+	return nil
+}
+
+// Sweep deletes the gateway's sandboxes of this backend that this process does
+// not have open (a crashed runner or a job that never closed), naming them. A
+// failure is ignored: the next sweep retries.
+func (s *OpenShellSandbox) Sweep(ctx context.Context) []string {
+	names, err := s.Client.List(ctx)
+	if err != nil {
+		return nil
+	}
+	var removed []string
+	for _, name := range names {
+		if !strings.HasPrefix(name, osNamePrefix) {
+			continue
+		}
+		if _, open := s.live.Load(name); open {
+			continue
+		}
+		if s.Client.Delete(ctx, name) == nil {
+			removed = append(removed, name)
+		}
+	}
+	return removed
 }
 
 var (

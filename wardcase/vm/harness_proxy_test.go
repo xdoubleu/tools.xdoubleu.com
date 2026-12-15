@@ -46,7 +46,7 @@ func runHarness(
 	require.NoError(t, os.WriteFile(filepath.Join(bin, name), []byte(script), 0o755))
 
 	cmd := exec.Command(argv[0], argv[1:]...)
-	cmd.Env = append(os.Environ(), append([]string{
+	cmd.Env = append(hostEnv(), append([]string{
 		"PATH=" + bin + ":" + os.Getenv("PATH"), "HOME=" + home,
 	}, extraEnv...)...)
 	cmd.Stdin = strings.NewReader("the prompt\n")

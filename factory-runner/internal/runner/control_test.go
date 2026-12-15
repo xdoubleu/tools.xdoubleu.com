@@ -267,7 +267,7 @@ func TestMenuShowsTheLingeringPullRequestsHoldingPickup(t *testing.T) {
 	claiming := func(s *runner.Status) {
 		s.Lingering, s.Claim = 2, runner.ClaimState{
 			Claiming: true, Reason: "", Owner: false, Draining: false, JobsOff: "",
-			Running: 0, Max: 1, Jobs: nil, Queued: runner.QueuedUnknown,
+			Running: 0, Max: 1, Jobs: nil, Queued: runner.QueuedUnknown, Disks: nil,
 		}
 	}
 	assert.Equal(t, "Paused: 2 lingering PRs", line(claiming))

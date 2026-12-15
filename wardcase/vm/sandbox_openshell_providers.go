@@ -69,7 +69,7 @@ func (s *OpenShellSandbox) attachSecrets(
 		delete(spec.Env, ClaudeTokenEnv)
 		spec.Env[APIDirectEnv] = "1"
 		err := js.create(ctx, openshell.ProviderSpec{
-			Name: sandbox + "-claude", Type: claudeProfile,
+			Name: sandbox + "-claude", Type: claudeProfile, CustomProfile: false,
 			Credentials: map[string]string{ClaudeTokenEnv: token},
 		})
 		if err != nil {
@@ -112,7 +112,7 @@ func (s *OpenShellSandbox) attachBoard(
 	}
 	name := sandbox + "-board"
 	if err = js.create(ctx, openshell.ProviderSpec{
-		Name: name, Type: profile.GetId(),
+		Name: name, Type: profile.GetId(), CustomProfile: true,
 		Credentials: map[string]string{BoardTokenEnv: token},
 	}); err != nil {
 		return err
@@ -194,7 +194,7 @@ func boardProfile(u *url.URL, tools []string) *pb.ProviderProfile {
 		DisplayName: "wardcase board (" + host + ")",
 		Credentials: []*pb.ProviderProfileCredential{{
 			Name: "token", EnvVars: []string{BoardTokenEnv}, Required: true,
-			AuthStyle: "bearer",
+			AuthStyle: "bearer", HeaderName: "Authorization",
 		}},
 		Endpoints: []*sandboxv1.NetworkEndpoint{ep},
 		Binaries:  []*sandboxv1.NetworkBinary{{Path: anyBinary}},
