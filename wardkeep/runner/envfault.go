@@ -55,6 +55,10 @@ var envSignatures = []struct { //nolint:gochecknoglobals // a constant table
 		`(?i)ermission denied \[/nix/store/`)},
 	{"the job VM is gone", true, regexp.MustCompile(
 		`(?i)container \S+ not found`)},
+	{"the sandbox gateway dropped the job's sandbox", true, regexp.MustCompile(
+		`(?i)exec in sandbox[^\n]*(code = Unavailable|error reading from server|` +
+			`\bEOF\b|goaway|connection (reset|refused)|transport is closing)|` +
+			`sandbox \S+ (not found|is gone)`)},
 	{nixUnreadable, false, regexp.MustCompile(
 		`(?i)disk I/O error|input/output error`)},
 	{"nix is missing in the VM", true, regexp.MustCompile(
