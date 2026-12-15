@@ -145,6 +145,7 @@ func (s *OpenShellSandbox) sandboxSpec(
 	readWrite := []string{SandboxCloneDir, path.Dir(SandboxOutcomePath), SandboxSessionDir}
 	readOnly := append([]string{
 		"/bin", "/usr", "/lib", "/etc", "/proc", "/dev/urandom", nixSeed,
+		ClaudeConfigSeed,
 	}, s.ReadOnly...)
 	return &pb.SandboxSpec{
 		Environment: s.environment(spec, proxyURL),
