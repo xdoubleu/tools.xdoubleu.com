@@ -275,3 +275,22 @@ func TestAnOpenFileLimitOrAStoreWriteRefusalRequeuesTheJob(t *testing.T) {
 		assert.Equal(t, "Runner environment: "+c.want, got.blocked, c.line)
 	}
 }
+
+func TestAGatewayTransportErrorIsTheEnvironmentsNotTheAgents(t *testing.T) {
+	const gone = "the sandbox gateway dropped the job's sandbox"
+	for _, text := range []string{
+		"exec in sandbox job-1: rpc error: code = Unavailable desc = error reading from server: EOF",
+		"exec in sandbox job-1: rpc error: code = Unavailable desc = transport is closing",
+		"exec in sandbox job-1: read: connection reset by peer",
+		"exec in sandbox job-1: http2: received GOAWAY",
+	} {
+		assert.Equal(t, gone, runner.EnvironmentFailure(text, true), text)
+	}
+	for _, text := range []string{
+		"exec in sandbox job-1: exit status 1",
+		"--- FAIL: TestX\nunexpected EOF while parsing fixture",
+		"tests failed",
+	} {
+		assert.Empty(t, runner.EnvironmentFailure(text, true), text)
+	}
+}
