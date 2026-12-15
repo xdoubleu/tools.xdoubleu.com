@@ -118,8 +118,8 @@ const syncScript = `set -eu
 out=/tmp/sync; rm -rf $out; mkdir -p $out
 cd /work
 git rev-parse HEAD > $out/head
-if [ "$(git rev-parse HEAD)" != "$WARDCASE_STAGED" ]; then
-  git bundle create $out/new.bundle "$WARDCASE_STAGED"..HEAD >/dev/null 2>&1
+if [ -n "$(git rev-list "$WARDCASE_STAGED"..HEAD)" ]; then
+  git bundle create $out/new.bundle "$WARDCASE_STAGED"..HEAD >/dev/null
 fi
 git diff --binary HEAD > $out/work.patch
 git ls-files -o --exclude-standard -z |

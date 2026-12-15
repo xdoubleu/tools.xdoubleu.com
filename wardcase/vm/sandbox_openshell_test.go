@@ -44,6 +44,7 @@ func TestOpenShellSpecHasNoMountsAndTheEgressPolicy(t *testing.T) {
 	assert.Contains(t, fs.GetReadWrite(), "/work")
 	assert.Contains(t, fs.GetReadWrite(), "/nix")
 	assert.Contains(t, fs.GetReadOnly(), "/nix")
+	assert.Contains(t, fs.GetReadOnly(), vm.ClaudeConfigSeed)
 
 	rules := spec.GetPolicy().GetNetworkPolicies()
 	require.Len(t, rules, 2)
