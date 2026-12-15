@@ -4,8 +4,13 @@ import { Code, ConnectError } from '@connectrpc/connect'
 
 const mockCreate = vi.fn()
 const mockUpdate = vi.fn()
+const mockRegenerate = vi.fn()
 vi.mock('@/hooks/useFactory', () => ({
-  useFactoryActions: vi.fn(() => ({ createRepo: mockCreate, updateRepo: mockUpdate }))
+  useFactoryActions: vi.fn(() => ({
+    createRepo: mockCreate,
+    updateRepo: mockUpdate,
+    regenerateAlertSecret: mockRegenerate
+  }))
 }))
 
 import RepoDialog from '@/components/factory/RepoDialog'
@@ -201,5 +206,33 @@ describe('RepoDialog', () => {
       fill('Time limit (minutes)', ok)
       expect(save, ok).toBeEnabled()
     }
+  })
+
+  it('shows the alert webhook of an existing repo and its new secret once', async () => {
+    mockRegenerate.mockResolvedValue('wk_new')
+    const repo = create(RepoSchema, { id: 'r-1', owner: 'octo', name: 'cat', timeLimitMinutes: 60 })
+    render(<RepoDialog repo={repo} onClose={vi.fn()} />)
+    expect(screen.getByLabelText('Alert webhook URL')).toHaveValue(
+      `${window.location.origin}/api/factory/alerts/r-1`
+    )
+    expect(screen.queryByLabelText('Alert webhook secret')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Generate secret' }))
+    expect(await screen.findByLabelText('Alert webhook secret')).toHaveValue('wk_new')
+    expect(mockRegenerate).toHaveBeenCalledWith('r-1')
+    expect(screen.getByRole('button', { name: 'Regenerate secret' })).toBeInTheDocument()
+  })
+
+  it('says so when the alert secret could not be generated', async () => {
+    mockRegenerate.mockRejectedValue(new Error('boom'))
+    const repo = create(RepoSchema, { id: 'r-1', owner: 'octo', name: 'cat', timeLimitMinutes: 60 })
+    render(<RepoDialog repo={repo} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Generate secret' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't generate")
+  })
+
+  it('offers no alert webhook before the repo exists', () => {
+    render(<RepoDialog onClose={vi.fn()} />)
+    expect(screen.queryByLabelText('Alert webhook URL')).not.toBeInTheDocument()
   })
 })

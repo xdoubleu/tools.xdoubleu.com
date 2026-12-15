@@ -67,6 +67,9 @@ const (
 	RepoServiceUpdateRepoProcedure = "/factory.v1.RepoService/UpdateRepo"
 	// RepoServiceArchiveRepoProcedure is the procedure name of the RepoService's ArchiveRepo RPC.
 	RepoServiceArchiveRepoProcedure = "/factory.v1.RepoService/ArchiveRepo"
+	// RepoServiceRegenerateAlertSecretProcedure is the procedure name of the RepoService's
+	// RegenerateAlertSecret RPC.
+	RepoServiceRegenerateAlertSecretProcedure = "/factory.v1.RepoService/RegenerateAlertSecret"
 	// ChatServiceStartChatProcedure is the procedure name of the ChatService's StartChat RPC.
 	ChatServiceStartChatProcedure = "/factory.v1.ChatService/StartChat"
 	// ChatServiceSendChatMessageProcedure is the procedure name of the ChatService's SendChatMessage
@@ -658,6 +661,13 @@ var (
 			Procedure:  RepoServiceArchiveRepoProcedure,
 		}
 	})
+	repoServiceRegenerateAlertSecretSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_factory_v1_factory_proto.Services().ByName("RepoService").Methods().ByName("RegenerateAlertSecret"),
+			Procedure:  RepoServiceRegenerateAlertSecretProcedure,
+		}
+	})
 )
 
 // RepoServiceClient is a client for the factory.v1.RepoService service.
@@ -666,6 +676,7 @@ type RepoServiceClient interface {
 	CreateRepo(context.Context, *v1.CreateRepoRequest) (*v1.CreateRepoResponse, error)
 	UpdateRepo(context.Context, *v1.UpdateRepoRequest) (*v1.UpdateRepoResponse, error)
 	ArchiveRepo(context.Context, *v1.ArchiveRepoRequest) (*v1.ArchiveRepoResponse, error)
+	RegenerateAlertSecret(context.Context, *v1.RegenerateAlertSecretRequest) (*v1.RegenerateAlertSecretResponse, error)
 }
 
 // NewRepoServiceClient constructs a client for the factory.v1.RepoService service. Multiple service
@@ -680,6 +691,7 @@ type RepoServiceHandler interface {
 	CreateRepo(context.Context, *v1.CreateRepoRequest) (*v1.CreateRepoResponse, error)
 	UpdateRepo(context.Context, *v1.UpdateRepoRequest) (*v1.UpdateRepoResponse, error)
 	ArchiveRepo(context.Context, *v1.ArchiveRepoRequest) (*v1.ArchiveRepoResponse, error)
+	RegenerateAlertSecret(context.Context, *v1.RegenerateAlertSecretRequest) (*v1.RegenerateAlertSecretResponse, error)
 }
 
 // RegisterRepoServiceHandler registers svc as the factory.v1.RepoService implementation on server.
@@ -690,6 +702,7 @@ func RegisterRepoServiceHandler(server *connect.Server, svc RepoServiceHandler) 
 		connect.Method{Spec: repoServiceCreateRepoSpec(), Handler: adapter.createRepo},
 		connect.Method{Spec: repoServiceUpdateRepoSpec(), Handler: adapter.updateRepo},
 		connect.Method{Spec: repoServiceArchiveRepoSpec(), Handler: adapter.archiveRepo},
+		connect.Method{Spec: repoServiceRegenerateAlertSecretSpec(), Handler: adapter.regenerateAlertSecret},
 	)
 }
 
@@ -710,6 +723,10 @@ func (UnimplementedRepoServiceHandler) UpdateRepo(context.Context, *v1.UpdateRep
 
 func (UnimplementedRepoServiceHandler) ArchiveRepo(context.Context, *v1.ArchiveRepoRequest) (*v1.ArchiveRepoResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "factory.v1.RepoService.ArchiveRepo is not implemented")
+}
+
+func (UnimplementedRepoServiceHandler) RegenerateAlertSecret(context.Context, *v1.RegenerateAlertSecretRequest) (*v1.RegenerateAlertSecretResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "factory.v1.RepoService.RegenerateAlertSecret is not implemented")
 }
 
 type repoServiceClient struct {
@@ -743,6 +760,14 @@ func (c *repoServiceClient) UpdateRepo(ctx context.Context, req *v1.UpdateRepoRe
 func (c *repoServiceClient) ArchiveRepo(ctx context.Context, req *v1.ArchiveRepoRequest) (*v1.ArchiveRepoResponse, error) {
 	var res v1.ArchiveRepoResponse
 	if err := c.client.CallUnary(ctx, repoServiceArchiveRepoSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *repoServiceClient) RegenerateAlertSecret(ctx context.Context, req *v1.RegenerateAlertSecretRequest) (*v1.RegenerateAlertSecretResponse, error) {
+	var res v1.RegenerateAlertSecretResponse
+	if err := c.client.CallUnary(ctx, repoServiceRegenerateAlertSecretSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -792,6 +817,18 @@ func (h repoServiceHandler) archiveRepo(ctx context.Context, _ connect.Spec, str
 		return err
 	}
 	res, err := h.svc.ArchiveRepo(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h repoServiceHandler) regenerateAlertSecret(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.RegenerateAlertSecretRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RegenerateAlertSecret(ctx, &req)
 	if err != nil {
 		return err
 	}

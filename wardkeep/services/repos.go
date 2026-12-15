@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"crypto/subtle"
 	"regexp"
 	"strings"
 	"time"
@@ -126,6 +127,7 @@ func repoFrom(id uuid.UUID, in RepoInput) models.Repo {
 		SentryProject:     in.SentryProject,
 		RedPRLabel:        in.RedPRLabel,
 		RedPRBranchPrefix: in.RedPRBranchPrefix,
+		AlertSecretHash:   "",
 		ArchivedAt:        nil,
 		CreatedAt:         time.Time{},
 		UpdatedAt:         time.Time{},
@@ -152,6 +154,41 @@ func (s *RepoService) Archive(
 		return nil, err
 	}
 	return s.repo.Archive(ctx, id)
+}
+
+// RegenerateAlertSecret replaces the repo's alert webhook secret and returns it;
+// only its hash is kept, so this is the one time it can be read.
+func (s *RepoService) RegenerateAlertSecret(
+	ctx context.Context,
+	actor models.Actor,
+	id uuid.UUID,
+) (string, error) {
+	if err := requireSettingsWriter(actor); err != nil {
+		return "", err
+	}
+	secret, err := newToken()
+	if err != nil {
+		return "", err
+	}
+	if _, err = s.repo.SetAlertSecretHash(ctx, id, hashSecret(secret)); err != nil {
+		return "", err
+	}
+	return secret, nil
+}
+
+// AlertSecretValid reports whether secret is the alert webhook secret of the
+// active repo. A repo without one, an archived or an unknown repo never matches.
+func (s *RepoService) AlertSecretValid(
+	ctx context.Context,
+	id uuid.UUID,
+	secret string,
+) bool {
+	repo, err := s.repo.Get(ctx, id)
+	if err != nil || repo.Archived() || repo.AlertSecretHash == "" || secret == "" {
+		return false
+	}
+	return subtle.ConstantTimeCompare(
+		[]byte(hashSecret(secret)), []byte(repo.AlertSecretHash)) == 1
 }
 
 // Access is whether the App's installation covers repo.

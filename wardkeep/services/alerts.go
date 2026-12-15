@@ -38,6 +38,9 @@ func (s *JobService) SetThreads(t Threads) { s.threads = t }
 
 // Alert is a firing rule, from Grafana or PostHog, that names the routine to run.
 type Alert struct {
+	// Repo is the repo whose webhook received the alert; uuid.Nil from the global
+	// one. A set Repo only queues a routine of that repo.
+	Repo        uuid.UUID
 	Routine     string
 	Rule        string
 	Fingerprint string
@@ -117,6 +120,9 @@ func (s *JobService) TriggerAlert(
 	}
 	if err != nil || !routine.Enabled {
 		return AlertIgnored, err
+	}
+	if alert.Repo != uuid.Nil && routine.RepoID != alert.Repo {
+		return AlertIgnored, nil
 	}
 	raw, err := alert.context()
 	if err != nil {

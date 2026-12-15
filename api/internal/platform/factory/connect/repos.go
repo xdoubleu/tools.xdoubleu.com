@@ -57,6 +57,7 @@ func protoRepo(r *models.Repo) *factoryv1.Repo {
 		DefaultBranch:     r.DefaultBranch,
 		AutoPickup:        r.AutoPickup,
 		RequireReview:     r.RequireReview,
+		AlertSecretSet:    r.AlertSecretHash != "",
 		SentryProject:     r.SentryProject,
 		RedPrLabel:        r.RedPRLabel,
 		RedPrBranchPrefix: r.RedPRBranchPrefix,
@@ -147,4 +148,23 @@ func (h *repoConnectHandler) ArchiveRepo(
 		return nil, present.MapError(err)
 	}
 	return &factoryv1.ArchiveRepoResponse{}, nil
+}
+
+func (h *repoConnectHandler) RegenerateAlertSecret(
+	ctx context.Context,
+	req *factoryv1.RegenerateAlertSecretRequest,
+) (*factoryv1.RegenerateAlertSecretResponse, error) {
+	actor, err := actorFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	id, err := present.ParseID(req.GetId())
+	if err != nil {
+		return nil, err
+	}
+	secret, err := h.app.Services.Repos.RegenerateAlertSecret(ctx, actor, id)
+	if err != nil {
+		return nil, present.MapError(err)
+	}
+	return &factoryv1.RegenerateAlertSecretResponse{Secret: secret}, nil
 }
