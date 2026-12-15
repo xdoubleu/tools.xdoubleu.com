@@ -36,7 +36,7 @@ function NavLink({
       </>
     )
   }
-  // Targets served by another container (e.g. /grafana) need a full page load.
+  // Targets served by another container need a full page load.
   return app.external ? <a {...props} /> : <Link {...props} />
 }
 

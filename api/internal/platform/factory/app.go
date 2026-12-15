@@ -130,7 +130,7 @@ func WithSentryHook(secret string) Option {
 	return func(a *Factory) { a.sentrySecret = secret }
 }
 
-// WithAlertTrigger turns on POST /factory/routine-trigger, which Grafana and
+// WithAlertTrigger turns on POST /factory/routine-trigger, which Alertmanager and
 // PostHog call with a firing rule, signed with secret. Without a secret the
 // endpoint answers 503.
 func WithAlertTrigger(secret string) Option {

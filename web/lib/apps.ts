@@ -38,7 +38,7 @@ export interface AppEntry {
   extraBases?: string[]
   /** Pages the app's sections switch between (`AppSections`). */
   sections?: { label: string; href: string; external?: boolean }[]
-  /** Plain anchor instead of `<Link>`, for targets served by another container (e.g. `/grafana`). */
+  /** Plain anchor instead of `<Link>`, for targets served by another container. */
   external?: boolean
 }
 

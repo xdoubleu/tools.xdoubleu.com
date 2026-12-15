@@ -30,7 +30,7 @@ func (a *Factory) Routes(prefix string, mux *http.ServeMux) {
 		Jobs: a.services.Jobs, Logger: a.Logger, Secret: a.alertSecret,
 		SentrySecret: a.sentrySecret,
 	}
-	// Grafana and PostHog sign their deliveries (RoutineTrigger checks it).
+	// Alertmanager and PostHog sign their deliveries (RoutineTrigger checks it).
 	mux.HandleFunc("POST /"+prefix+"/routine-trigger", trigger.Handle)
 	// GitHub signs its deliveries (Receiver checks it), so no cookie gate.
 	mux.HandleFunc("POST /"+prefix+"/github-webhook", receiver.Handle)
