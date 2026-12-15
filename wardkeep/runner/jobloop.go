@@ -220,6 +220,15 @@ func (l *jobLoop) open() *result {
 		Proxy: l.launch.proxy, Stdin: "", Log: nil, Mounts: nil, SkipInstall: false,
 	}
 	session, err := openSession(l.ctx, l.r.Sandbox, spec)
+	if setupLog := failedSetupLog(err); setupLog != "" &&
+		environmentFailure(setupLog, false) == "" {
+		// The repo's own setup failed (a flake that does not build): the task's
+		// failure, not the runner's.
+		res := failed("The sandbox setup failed before the agent started:\n\n" +
+			setupLog)
+		res.session = l.tap.Session()
+		return &res
+	}
 	if err != nil {
 		// The VM or its image is the runner's fault, so every job would meet it:
 		// hold claims and hand the job back, as for a usage limit, instead of
@@ -236,6 +245,16 @@ func (l *jobLoop) open() *result {
 	l.r.clearFault()
 	l.session = session
 	return nil
+}
+
+// failedSetupLog is the output of a failed sandbox setup script behind err, ""
+// when err is not one.
+func failedSetupLog(err error) string {
+	var setup interface{ SetupLog() string }
+	if errors.As(err, &setup) {
+		return setup.SetupLog()
+	}
+	return ""
 }
 
 // run is the job from its first prompt to its end; its phase times go to the
