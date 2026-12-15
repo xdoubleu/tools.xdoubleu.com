@@ -21,6 +21,9 @@ import (
 func TestLiveOpenShellRepoDevShell(t *testing.T) {
 	box := liveOpenShell(t)
 	box.Image = "wardcase:dev"
+	if image := os.Getenv("WARDCASE_LIVE_IMAGE"); image != "" {
+		box.Image = image
+	}
 	for _, h := range []string{"cache.nixos.org", "github.com", "codeload.github.com",
 		"tarballs.nixos.org", "objects.githubusercontent.com", "raw.githubusercontent.com"} {
 		box.Egress = append(box.Egress, vm.EgressRule{Host: h, Port: 443,

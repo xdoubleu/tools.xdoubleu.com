@@ -60,7 +60,10 @@ func (s *ContainerSandbox) nixScriptAt(root, seed, proxyURL string) string {
 // (<= 0: the default). With tunnel, fixed-output fetches go through the proxy's
 // CONNECT tunnel; without it they go direct, to hosts the sandbox's policy allows.
 func nixSetup(root, seed, proxyURL string, limit int64, tunnel bool) string {
-	if limit <= 0 {
+	// A negative limit never collects: the sandbox's store is its own and goes
+	// with it.
+	collect := limit >= 0
+	if limit == 0 {
 		limit = defaultNixStoreMax
 	}
 	// Without a proxy Nix keeps its own substituters (cache.nixos.org).
@@ -95,10 +98,12 @@ func nixSetup(root, seed, proxyURL string, limit int64, tunnel bool) string {
 	// would lead every failure message ahead of the command that failed. The
 	// volume holds only the store, so its used space is the store's size: a `du`
 	// would open every inode, and the host keeps a descriptor for each.
-	b.WriteString("used=$(df -Pk " + root +
-		" 2>/dev/null | awk 'NR == 2 { print $3 }')\n" +
-		"{ [ \"${used:-0}\" -le " + strconv.FormatInt((limit+kib-1)/kib, 10) +
-		" ] || nix store gc || true; } >>" + root + "/" + nixGCLog + " 2>&1\n")
+	if collect {
+		b.WriteString("used=$(df -Pk " + root +
+			" 2>/dev/null | awk 'NR == 2 { print $3 }')\n" +
+			"{ [ \"${used:-0}\" -le " + strconv.FormatInt((limit+kib-1)/kib, 10) +
+			" ] || nix store gc || true; } >>" + root + "/" + nixGCLog + " 2>&1\n")
+	}
 	b.WriteString("if [ -f flake.nix ]; then\n")
 	// The profile roots the dev shell against the store's GC, one per repo with
 	// its older generations wiped.
@@ -155,3 +160,12 @@ func nixSetup(root, seed, proxyURL string, limit int64, tunnel bool) string {
 		"\"$devenv\" \"$@\"\nfi\n")
 	return b.String()
 }
+
+// NixSetupScript is the script a sandbox runs before its command, for the image
+// that bakes the repo's dev shell: it ends in `exec "$@"`.
+func NixSetupScript() string {
+	return nixSetup(nixMount, nixSeed, "", noCollect, false)
+}
+
+// noCollect is the limit that keeps a store from ever being collected.
+const noCollect = -1
