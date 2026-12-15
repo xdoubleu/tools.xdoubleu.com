@@ -279,7 +279,8 @@ func TestAnOpenFileLimitOrAStoreWriteRefusalRequeuesTheJob(t *testing.T) {
 func TestAGatewayTransportErrorIsTheEnvironmentsNotTheAgents(t *testing.T) {
 	const gone = "the sandbox gateway dropped the job's sandbox"
 	for _, text := range []string{
-		"exec in sandbox job-1: rpc error: code = Unavailable desc = error reading from server: EOF",
+		"exec in sandbox job-1: rpc error: code = Unavailable desc = "+
+			"error reading from server: EOF",
 		"exec in sandbox job-1: rpc error: code = Unavailable desc = transport is closing",
 		"exec in sandbox job-1: read: connection reset by peer",
 		"exec in sandbox job-1: http2: received GOAWAY",
