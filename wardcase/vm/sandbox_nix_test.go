@@ -296,3 +296,10 @@ func TestAStaleStoreLockIsBroken(t *testing.T) {
 	assert.Contains(t, out, "ran in")
 	assert.NoDirExists(t, lock)
 }
+
+func TestTheImageSetupScriptNeverCollectsAndSeedsFromTheImage(t *testing.T) {
+	script := vm.NixSetupScript()
+	assert.NotContains(t, script, "nix store gc")
+	assert.Contains(t, script, "/opt/nix-seed")
+	assert.Contains(t, script, "devshell-$dev")
+}

@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"tools.xdoubleu.com/wardcase/internal/openshell"
 	pb "tools.xdoubleu.com/wardcase/internal/openshell/gen/openshellv1"
@@ -136,7 +137,65 @@ func (s *OpenShellSandbox) Open(
 		session.Close()
 		return nil, err
 	}
+	if err = session.setup(ctx); err != nil {
+		session.Close()
+		return nil, err
+	}
 	return session, nil
+}
+
+// setupTimeout bounds the setup step, which a cold Nix store makes long.
+const setupTimeout = 40 * time.Minute
+
+// SetupError is a sandbox setup that failed before the agent started; its log
+// is the setup script's own output.
+type SetupError struct {
+	Code int
+	Log  string
+}
+
+func (e *SetupError) Error() string {
+	return fmt.Sprintf("sandbox setup exit %d: %s", e.Code, strings.TrimSpace(e.Log))
+}
+
+// SetupLog is the output of the failed setup script.
+func (e *SetupError) SetupLog() string { return e.Log }
+
+// setup prepares the sandbox before the agent starts: git's trust of the clone,
+// the Nix store and the repo's dev shell, so the agent's own command starts warm
+// and a failure here is the environment's, not the agent's.
+func (v *openShellSession) setup(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, setupTimeout)
+	defer cancel()
+	script := v.setupScript() +
+		nixSetup(nixMount, nixSeed, v.proxyURL, noCollect, false) +
+		`exec "$@"`
+	var log bytes.Buffer
+	code, err := v.s.Client.Exec(ctx, v.name, openshell.ExecRequest{
+		Command: []string{"sh", "-c", script, "sh", noopCommand}, Workdir: SandboxCloneDir,
+		Env: nil, Stdin: "", Timeout: 0,
+	}, &log, &log)
+	if err != nil {
+		return err
+	}
+	if code != 0 {
+		return &SetupError{Code: code, Log: tail(log.String(), setupLogMax)}
+	}
+	v.ran = true
+	return nil
+}
+
+// noopCommand is what the setup step runs once the shell is ready: it exits 0.
+const noopCommand = "true"
+
+// setupLogMax is how much of a failed setup's output the error keeps.
+const setupLogMax = 4 << 10
+
+func tail(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return s[len(s)-n:]
 }
 
 func (s *OpenShellSandbox) sandboxSpec(
@@ -224,7 +283,7 @@ func (v *openShellSession) Exec(
 	}
 	// /nix is the sandbox's own: nothing of the store is mounted from the host,
 	// so the host keeps no descriptor per path a build looks up.
-	script += nixSetup(nixMount, nixSeed, v.proxyURL, v.s.NixStoreMax, false)
+	script += nixSetup(nixMount, nixSeed, v.proxyURL, noCollect, false)
 	argv := append([]string{"sh", "-c", script + `exec "$@"`, "sh"}, command...)
 	code, err := v.s.Client.Exec(ctx, v.name, openshell.ExecRequest{
 		Command: argv, Workdir: SandboxCloneDir, Env: nil, Stdin: stdin, Timeout: 0,
@@ -444,6 +503,10 @@ func (s *OpenShellSandbox) environment(
 ) map[string]string {
 	env := (&ContainerSandbox{}).registryEnv(proxyURL) //nolint:exhaustruct // only the env
 	env["HOME"] = sandboxHome
+	// The caches stay on the sandbox's own disk: /session is synced back to the
+	// host and staged in again, and the caches are gigabytes.
+	env["GOCACHE"] = scratchDir + "/go-build"
+	env["GOMODCACHE"] = scratchDir + "/gomodcache"
 	if proxyURL != "" {
 		env["WARDCASE_PROXY"] = proxyURL
 	}

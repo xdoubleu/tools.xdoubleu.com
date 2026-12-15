@@ -38,6 +38,8 @@ func TestOpenShellSpecHasNoMountsAndTheEgressPolicy(t *testing.T) {
 	assert.Equal(t, []string{"anthropic"}, spec.GetProviders())
 	assert.Equal(t, "b", spec.GetEnvironment()["A"])
 	assert.Equal(t, "/tmp/home", spec.GetEnvironment()["HOME"])
+	assert.Equal(t, "/tmp/go-build", spec.GetEnvironment()["GOCACHE"])
+	assert.Equal(t, "/tmp/gomodcache", spec.GetEnvironment()["GOMODCACHE"])
 	assert.Nil(t, spec.GetTemplate().GetDriverConfig(), "no host mounts")
 
 	fs := spec.GetPolicy().GetFilesystem()
@@ -108,9 +110,17 @@ func TestOpenShellSessionsStageAndSyncBack(t *testing.T) {
 	// The fake sandbox answers with no archive, so taking its work over fails.
 	_, err = s.Exec(ctx, []string{"a"}, "", &log)
 	require.ErrorContains(t, err, "take over")
-	cmd := strings.Join(fake.Exec[len(fake.Exec)-2].GetCommand(), " ")
-	assert.Contains(t, cmd, "safe.directory /work")
-	assert.Equal(t, "/work", fake.Exec[len(fake.Exec)-2].GetWorkdir())
+	// The setup step ran before the agent's command and trusted the clone once.
+	var setups int
+	for _, e := range fake.Exec {
+		cmd := strings.Join(e.GetCommand(), " ")
+		if strings.Contains(cmd, "safe.directory /work") &&
+			strings.Contains(cmd, "nix_lock") {
+			setups++
+			assert.Equal(t, "/work", e.GetWorkdir())
+		}
+	}
+	assert.Equal(t, 1, setups)
 
 	_, err = s.Exec(ctx, nil, "", &log)
 	require.ErrorContains(t, err, "no command")
@@ -131,4 +141,21 @@ func TestOpenShellOpenFailureDeletes(t *testing.T) {
 	code, err := box.Run(context.Background(), jobSpec(t, "run4"))
 	require.Error(t, err)
 	assert.Equal(t, -1, code)
+}
+
+func TestOpenShellSetupFailureIsASetupError(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	fake.ExitCode = 1
+	fake.ExitOnly = "nix_lock"
+	fake.Stdout = []byte("wardcase: building the flake dev shell failed")
+	box := &vm.OpenShellSandbox{NixStoreMax: 0,
+		Client: c, Image: "img", Egress: nil, Providers: nil, ReadOnly: nil,
+	}
+	_, err := box.Open(context.Background(), jobSpec(t, "run5"))
+	var setup *vm.SetupError
+	require.ErrorAs(t, err, &setup)
+	assert.Equal(t, 1, setup.Code)
+	assert.Contains(t, setup.SetupLog(), "building the flake dev shell failed")
+	assert.Contains(t, err.Error(), "sandbox setup exit 1")
+	assert.Len(t, fake.Deleted, 1)
 }
