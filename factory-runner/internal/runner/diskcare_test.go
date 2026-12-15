@@ -22,15 +22,18 @@ func TestStaleImages(t *testing.T) {
 	old := sweepNow().Add(-10 * 24 * time.Hour).Format("2006-01-02 15:04:05 -0700 MST")
 	fresh := sweepNow().Add(-2 * 24 * time.Hour).Format("2006-01-02 15:04:05 -0700 MST")
 	lines := []string{
-		"sha:a|ghcr.io/x/sandbox:v1|" + old,   // the configured image
-		"sha:b|ghcr.io/x/other:v0|" + old,     // old and unused
-		"sha:c|ghcr.io/x/other:v2|" + fresh,   // too young
-		"sha:d|<none>:<none>|" + old,          // dangling and old
-		"garbage",                             // not a line
-		"sha:e|ghcr.io/x/other:v9|not a time", // unreadable age
+		"sha:a|ghcr.io/x/wardcase:v1|" + old,                  // the configured image
+		"sha:b|ghcr.io/x/wardcase:v0|" + old,                  // old wardcase version
+		"sha:c|ghcr.io/x/wardcase:v2|" + fresh,                // too young
+		"sha:d|<none>:<none>|" + old,                          // dangling and old
+		"garbage",                                             // not a line
+		"sha:e|ghcr.io/x/wardcase:v9|not a time",              // unreadable age
+		"sha:f|quay.io/ai-openshell/supervisor:0.1.11|" + old, // another tool's
+		"sha:g|postgres:<none>|" + old,                        // not the runner's
+		"sha:h|wardcase-tools:dev|" + old,                     // a local wardcase image
 	}
-	got := runner.StaleImagesForTest(lines, "ghcr.io/x/sandbox:v1", sweepNow())
-	assert.Equal(t, []string{"sha:b", "sha:d"}, got)
+	got := runner.StaleImagesForTest(lines, "ghcr.io/x/wardcase:v1", sweepNow())
+	assert.Equal(t, []string{"sha:b", "sha:d", "sha:h"}, got)
 }
 
 func TestParseDF(t *testing.T) {
@@ -81,7 +84,7 @@ func TestDockerFree(t *testing.T) {
 func TestSweepPrunesAndAlertsOnce(t *testing.T) {
 	old := sweepNow().Add(-10 * 24 * time.Hour).Format("2006-01-02 15:04:05 -0700 MST")
 	ex := &fakeExec{out: map[string]string{
-		"image ls": "sha:a|keep:1|" + old + "\nsha:b|old:1|" + old + "\n",
+		"image ls": "sha:a|keep:1|" + old + "\nsha:b|wardcase:old|" + old + "\n",
 	}}
 	var alerts []string
 	cleaned := 0
