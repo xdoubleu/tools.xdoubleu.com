@@ -14,6 +14,7 @@ import { formatDateTime } from '@/lib/dates'
 import { useFactoryActions, useFactoryRepos, useFactoryRoutines } from '@/hooks/useFactory'
 import { useSearchParams } from '@/hooks/navigation'
 import AppSections from '@/components/AppSections'
+import FactoryConfigNav from '@/components/factory/FactoryConfigNav'
 import { ConfirmDialog } from '@/components/ui/dialog'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -73,6 +74,7 @@ export default function RoutinesClient() {
     <PageContainer size="narrow">
       <PageHeader title="Routines" />
       <AppSections app="factory" />
+      <FactoryConfigNav />
       {failure && (
         <Alert tone="danger" className="mb-4">
           {failure}

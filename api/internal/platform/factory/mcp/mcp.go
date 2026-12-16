@@ -94,6 +94,7 @@ func (p presenter) Tasks(ctx context.Context, board *services.Board) proto.Messa
 		//nolint:gosec // a small count
 		LingeringPullRequests: int32(len(board.LingeringGate)),
 		LingeringPulls:        present.LingeringPulls(board.LingeringGate),
+		TaskJobs:              present.TaskJobs(board.TaskJobs),
 	}
 }
 

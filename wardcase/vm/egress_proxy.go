@@ -141,6 +141,8 @@ type EgressProxy struct {
 	// board is the board's endpoint and token source, for a sandbox that reaches the
 	// board through a gateway provider instead of /mcp.
 	board *BoardAccess
+	// mcp are the further MCP servers' routes, for the same.
+	mcp []MCPServer
 }
 
 // BoardAccess is how the job reaches the board's MCP server.
@@ -153,6 +155,9 @@ type BoardAccess struct {
 
 // Board returns the board's access, nil when the job has none.
 func (p *EgressProxy) Board() *BoardAccess { return p.board }
+
+// MCPServers returns the further MCP servers the job's proxy routes.
+func (p *EgressProxy) MCPServers() []MCPServer { return p.mcp }
 
 // defaultFetchHosts is where Nix's fixed-output fetches (fetchFromGitHub and
 // the tarballs.nixos.org bootstrap sources) come from.
@@ -193,7 +198,7 @@ func bearer(key func() (string, error)) func(context.Context) (string, error) {
 func NewEgressProxy(cfg EgressConfig) (*EgressProxy, error) {
 	p := &EgressProxy{
 		routes: nil, rp: nil, rt: nil, log: cfg.Log,
-		fetchHosts: orHosts(cfg.FetchHosts), dial: orDial(cfg.Dial), board: nil,
+		fetchHosts: orHosts(cfg.FetchHosts), dial: orDial(cfg.Dial), board: nil, mcp: nil,
 	}
 	if p.log == nil {
 		p.log = slog.New(slog.DiscardHandler)
@@ -314,6 +319,7 @@ func (p *EgressProxy) addProviders(providers []ProviderRoute) error {
 
 // addMCPServers adds each server's route, /mcp-<name>.
 func (p *EgressProxy) addMCPServers(servers []MCPServer) error {
+	p.mcp = servers
 	for _, srv := range servers {
 		if !MCPServerName(srv.Name) || srv.Token == nil {
 			return fmt.Errorf("egress route: bad MCP server %q", srv.Name)

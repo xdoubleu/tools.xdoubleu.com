@@ -78,11 +78,13 @@ describe('sections', () => {
       ],
       factory: [
         { label: 'Board', href: '/factory' },
-        { label: 'Runner', href: '/factory/runners' },
         { label: 'Chat', href: '/factory/chat' },
-        { label: 'Routines', href: '/factory/routines' },
-        { label: 'Repos', href: '/factory/repos' },
-        { label: 'Monitoring', href: '/factory/monitoring' }
+        { label: 'Monitoring', href: '/factory/monitoring' },
+        {
+          label: 'Config',
+          href: '/factory/runners',
+          also: ['/factory/routines', '/factory/repos']
+        }
       ],
       monitoring: [{ label: 'Connections', href: '/monitoring/connections' }],
       movies: [
