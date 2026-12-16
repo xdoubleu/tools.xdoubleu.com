@@ -42,7 +42,7 @@ func TestCheckRoutineRefusesWhatTheRunnerDoesNotAllow(t *testing.T) {
 		return j
 	}
 	assert.NoError(t, runner.CheckRoutine(ok()))
-	p, found := runner.RoutinePrompt("noop")
+	p, found := runner.RoutinePrompt("noop", noRepo)
 	assert.True(t, found)
 	assert.Contains(t, p, "# Routine: noop")
 
@@ -95,9 +95,24 @@ func TestEveryRoutineThisMacRunsHasAPrompt(t *testing.T) {
 		"noop", "nightly-maintenance-sweep", "posthog-ux-discovery", "prod-pentest",
 		"red-pr-repair", "factory-retro", "board-hygiene",
 	} {
-		p, ok := runner.RoutinePrompt(name)
+		p, ok := runner.RoutinePrompt(name, runner.RoutineRepo{
+			Owner: "acme", Name: "shop", DefaultBranch: "trunk",
+		})
 		assert.True(t, ok, name)
 		assert.Contains(t, p, "# Routine: "+name)
+		assert.Contains(t, p, "acme/shop (default branch trunk)")
+	}
+}
+
+func TestSharedRoutinePromptsNameNothingOfThisRepo(t *testing.T) {
+	for _, name := range []string{
+		"nightly-maintenance-sweep", "factory-retro", "board-hygiene", "red-pr-repair",
+	} {
+		body, ok := runner.RoutinePrompt(name, noRepo)
+		assert.True(t, ok, name)
+		for _, own := range []string{"tools.xdoubleu.com", "tools-apps", "web/", "epic:"} {
+			assert.NotContains(t, body, own, name)
+		}
 	}
 }
 
@@ -111,3 +126,6 @@ func TestBlockedLineIgnoresNone(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, "no go mod cache", got)
 }
+
+//nolint:gochecknoglobals //test fixture
+var noRepo = runner.RoutineRepo{Owner: "", Name: "", DefaultBranch: ""}

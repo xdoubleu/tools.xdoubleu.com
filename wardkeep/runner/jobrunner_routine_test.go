@@ -159,10 +159,10 @@ func TestAJobWhoseVMCannotOpenPausesTheRunnerAndRequeuesIt(t *testing.T) {
 
 func TestTheFilingRoutinesRunOnTheirSkillsNotTheServersText(t *testing.T) {
 	skills := map[string]string{
-		"nightly-maintenance-sweep": ".agents/skills/monitoring-sweep/SKILL.md",
-		"posthog-ux-discovery":      ".agents/skills/posthog-ux-discovery/SKILL.md",
-		"prod-pentest":              ".agents/skills/prod-pentest/SKILL.md",
-		"red-pr-repair":             ".agents/skills/red-pr-repair/SKILL.md",
+		"nightly-maintenance-sweep": "Run the monitoring-sweep skill",
+		"posthog-ux-discovery":      "Run the posthog-ux-discovery skill",
+		"prod-pentest":              "Run the prod-pentest skill",
+		"red-pr-repair":             "Run the red-pr-repair skill",
 	}
 	for name, skill := range skills {
 		job := newRoutineJob()
@@ -197,7 +197,7 @@ func TestTheFactoryRetroRoutineRunsTheSkillAndFilesNothing(t *testing.T) {
 	require.Len(t, env.sandbox.specs, 1)
 	prompt := env.sandbox.specs[0].Stdin
 	assert.Contains(t, prompt, "# Routine: factory-retro")
-	assert.Contains(t, prompt, ".agents/skills/factory-retro/SKILL.md")
+	assert.Contains(t, prompt, "Run the factory-retro skill")
 	assert.Contains(t, prompt, "file nothing else")
 	assert.NotContains(t, prompt, "Delete everything", "the server's text is not used")
 }
@@ -218,7 +218,7 @@ func TestTheBoardHygieneRoutineRunsTheSkillAndStaysOffReady(t *testing.T) {
 	require.Len(t, env.sandbox.specs, 1)
 	prompt := env.sandbox.specs[0].Stdin
 	assert.Contains(t, prompt, "# Routine: board-hygiene")
-	assert.Contains(t, prompt, ".agents/skills/board-hygiene/SKILL.md")
+	assert.Contains(t, prompt, "Run the board-hygiene skill")
 	assert.Contains(t, prompt, "Never move a card to Ready")
 	assert.Contains(t, prompt, "never a \"Blocked:\" line")
 	assert.NotContains(t, prompt, "Delete everything", "the server's text is not used")
