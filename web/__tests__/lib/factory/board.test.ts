@@ -1,4 +1,4 @@
-import { create } from '@bufbuild/protobuf'
+import { create, type MessageInitShape } from '@bufbuild/protobuf'
 import {
   Harness,
   JobSchema,
@@ -6,6 +6,7 @@ import {
   ListReposResponseSchema,
   RepoSchema,
   TaskPriority,
+  TaskJobSchema,
   TaskSchema,
   TaskSignalSchema,
   TaskStatus,
@@ -17,6 +18,9 @@ import {
   ListAgentAccountsResponseSchema
 } from '@/lib/gen/factory/v1/agent_accounts_pb'
 import {
+  jobState,
+  ordinal,
+  runningFor,
   jobStatusVariant,
   routineIntervalLabel,
   COLUMNS,
@@ -601,5 +605,76 @@ describe('waiting', () => {
     const owner = waitParams(WaitKind.OWNER, 'T-1', 'why', '2026-12-12')
     expect(owner.taskIds).toEqual([])
     expect(Date.parse(owner.reviewAt)).not.toBeNaN()
+  })
+})
+
+describe('job state', () => {
+  const now = Date.parse('2026-12-16T12:00:00Z')
+  const task = (fields: MessageInitShape<typeof TaskSchema> = {}) =>
+    create(TaskSchema, { id: 't-1', status: TaskStatus.IN_PROGRESS, ...fields })
+
+  it('writes ordinals', () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 112].map(ordinal)).toEqual([
+      '1st',
+      '2nd',
+      '3rd',
+      '4th',
+      '11th',
+      '12th',
+      '13th',
+      '21st',
+      '22nd',
+      '112th'
+    ])
+  })
+
+  it('writes how long a job ran', () => {
+    expect(runningFor('2026-12-16T11:59:40Z', now)).toBe('<1m')
+    expect(runningFor('2026-12-16T11:48:00Z', now)).toBe('12m')
+    expect(runningFor('2026-12-16T10:55:00Z', now)).toBe('1h 5m')
+    expect(runningFor('', now)).toBe('<1m')
+  })
+
+  it('shows a running job with its runner', () => {
+    const job = create(TaskJobSchema, {
+      taskId: 't-1',
+      state: 'running',
+      startedAt: '2026-12-16T11:48:00Z',
+      runner: 'mac-1'
+    })
+    expect(jobState(task(), [job], now, false)).toEqual({
+      kind: 'running',
+      label: 'Running 12m on mac-1'
+    })
+  })
+
+  it('shows the queue position of a queued job', () => {
+    const job = create(TaskJobSchema, { taskId: 't-1', state: 'queued', queuePosition: 2 })
+    const other = create(TaskJobSchema, { taskId: 't-2', state: 'queued', queuePosition: 1 })
+    expect(jobState(task(), [other, job], now, false)).toEqual({
+      kind: 'queued',
+      label: '2nd in queue'
+    })
+  })
+
+  it('says nobody is on an in-progress task with no job', () => {
+    expect(jobState(task(), [], now, false)?.kind).toBe('nobody')
+  })
+
+  it('says nobody is on a red pull request, whatever the column', () => {
+    const red = task({ status: TaskStatus.IN_REVIEW, prState: 'open', prCi: 'failing' })
+    expect(jobState(red, [], now, false)?.kind).toBe('nobody')
+    const conflicting = task({
+      status: TaskStatus.IN_REVIEW,
+      prState: 'open',
+      prMergeable: 'conflicting'
+    })
+    expect(jobState(conflicting, [], now, false)?.kind).toBe('nobody')
+  })
+
+  it('stays quiet while waiting on CI, a merge or a wait overlay', () => {
+    expect(jobState(task({ prState: 'open', prCi: 'pending' }), [], now, false)).toBeUndefined()
+    expect(jobState(task(), [], now, true)).toBeUndefined()
+    expect(jobState(task({ status: TaskStatus.BACKLOG }), [], now, false)).toBeUndefined()
   })
 })

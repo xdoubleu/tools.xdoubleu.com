@@ -235,34 +235,36 @@ describe('FactoryClient', () => {
     expect(screen.queryByText(/nothing is running/)).not.toBeInTheDocument()
   })
 
-  it('shows how many lingering pull requests hold auto pickup', () => {
-    mockTasks({ data: create(ListTasksResponseSchema, { tasks: [], lingeringPullRequests: 2 }) })
-    const { rerender } = render(<FactoryClient />)
-    expect(screen.getByText('Paused: 2 lingering PRs')).toBeInTheDocument()
-
-    mockTasks({ data: create(ListTasksResponseSchema, { tasks: [], lingeringPullRequests: 1 }) })
-    rerender(<FactoryClient />)
-    expect(screen.getByText('Paused: 1 lingering PR')).toBeInTheDocument()
-
-    mockTasks({ data: create(ListTasksResponseSchema, { tasks: [], lingeringPullRequests: 0 }) })
-    rerender(<FactoryClient />)
-    expect(screen.queryByText(/lingering/)).not.toBeInTheDocument()
-  })
-
-  it('says what handles each lingering pull request', () => {
+  it('alerts only for pull requests nobody is handling', () => {
     mockTasks({
       data: create(ListTasksResponseSchema, {
         tasks: [],
-        lingeringPullRequests: 2,
+        lingeringPullRequests: 3,
         lingeringPulls: [
           { url: 'https://x/pull/7', number: 7, reason: 'conflicting', handler: 'task_job' },
-          { url: 'https://x/pull/8', number: 8, reason: 'ci_failed', handler: 'routine_off' }
+          { url: 'https://x/pull/8', number: 8, reason: 'ci_failed', handler: 'routine_off' },
+          { url: 'https://x/pull/9', number: 9, reason: 'conflicting', handler: 'none' }
         ]
       })
     })
     render(<FactoryClient />)
-    expect(screen.getByText(/conflicts: the task's job is running/)).toBeInTheDocument()
+    expect(screen.getByText(/Nobody is on 2 red PRs/)).toBeInTheDocument()
     expect(screen.getByText(/fails checks: the repair routine is off/)).toBeInTheDocument()
+    expect(screen.queryByText('#7')).not.toBeInTheDocument()
+  })
+
+  it('has no alert when every lingering pull request is handled', () => {
+    mockTasks({
+      data: create(ListTasksResponseSchema, {
+        tasks: [],
+        lingeringPullRequests: 1,
+        lingeringPulls: [
+          { url: 'https://x/pull/7', number: 7, reason: 'conflicting', handler: 'fix_job' }
+        ]
+      })
+    })
+    render(<FactoryClient />)
+    expect(screen.queryByText(/Nobody is on/)).not.toBeInTheDocument()
   })
 
   it('takes the notice down by itself once the limit has lifted', () => {

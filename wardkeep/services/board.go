@@ -41,6 +41,8 @@ type Board struct {
 	QueueStalled bool
 	// LingeringGate lists the lingering pull requests holding auto pickup.
 	LingeringGate []models.LingeringGate
+	// TaskJobs is the running or queued job of each task that has one.
+	TaskJobs map[uuid.UUID]models.TaskJob
 }
 
 // TaskDetail is a task with everything shown beside it.
@@ -179,9 +181,10 @@ func (b *BoardService) ListTasks(
 	until, _ := b.jobs.ActiveLimit(ctx)
 	stalled, _ := b.jobs.Stalled(ctx)
 	gate, _ := b.jobs.LingeringGate(ctx)
+	taskJobs, _ := b.jobs.TaskJobs(ctx)
 	return &Board{
 		Tasks: tasks, PickupPaused: paused, LimitedUntil: until, QueueStalled: stalled,
-		LingeringGate: gate,
+		LingeringGate: gate, TaskJobs: taskJobs,
 	}, nil
 }
 

@@ -157,6 +157,7 @@ func (h *taskConnectHandler) ListTasks(
 		//nolint:gosec // a small count
 		LingeringPullRequests: int32(len(board.LingeringGate)),
 		LingeringPulls:        present.LingeringPulls(board.LingeringGate),
+		TaskJobs:              present.TaskJobs(board.TaskJobs),
 	}, nil
 }
 

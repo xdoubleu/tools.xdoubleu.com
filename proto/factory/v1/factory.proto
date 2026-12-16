@@ -160,8 +160,24 @@ message ListTasksResponse {
   // Armed pull requests that linger with no failed fix at their head: while any
   // exists, auto pickup waits in that repo.
   int32 lingering_pull_requests = 5;
-  // Those pull requests one by one, with what is handling each.
+  // Those pull requests one by one, with what is handling each; the board alerts
+  // only on those nobody handles.
   repeated LingeringPull lingering_pulls = 6;
+  // The running or queued job of each task that has one.
+  repeated TaskJob task_jobs = 7;
+}
+
+// The job working on a task, or waiting for a runner.
+message TaskJob {
+  string task_id = 1;
+  // "running" or "queued".
+  string state = 2;
+  // 1-based place in the runners' claim order while queued; 0 while running.
+  int32 queue_position = 3;
+  // RFC3339; while running.
+  string started_at = 4;
+  // Name of the runner running it; empty while queued.
+  string runner = 5;
 }
 
 // Pauses or resumes auto pickup for the whole board. A human admin in a browser

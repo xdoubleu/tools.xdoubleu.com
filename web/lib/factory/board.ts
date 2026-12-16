@@ -9,6 +9,7 @@ import {
   type PullRequest,
   type Repo,
   type Task,
+  type TaskJob,
   type TaskSignal
 } from '@/lib/gen/factory/v1/factory_pb'
 import type {
@@ -403,6 +404,51 @@ export function signalBadge(signal: TaskSignal): {
 } {
   if (signal.state === 'closed') return { label: 'Source closed', variant: 'secondary' }
   return { label: 'Source open', variant: 'warn' }
+}
+
+/** 1 → "1st", 2 → "2nd", 11 → "11th". */
+export function ordinal(n: number): string {
+  const rest = n % 100
+  if (rest >= 11 && rest <= 13) return `${n}th`
+  return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
+}
+
+/** How long a job has run, as "<1m", "12m" or "1h 5m". */
+export function runningFor(startedAt: string, now: number): string {
+  const started = Date.parse(startedAt)
+  const minutes = Number.isNaN(started) ? 0 : Math.max(0, Math.floor((now - started) / 60_000))
+  if (minutes < 1) return '<1m'
+  if (minutes < 60) return `${minutes}m`
+  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`
+}
+
+/**
+ * Who is on a task, from the board's job data: its running job, its place in the
+ * queue, or nobody when a task in progress or with a red pull request has no job and
+ * isn't waiting on something. A task waiting on CI, a merge or a wait overlay gets
+ * no state: the card's chips already say so.
+ */
+export function jobState(
+  task: Task,
+  jobs: TaskJob[],
+  now: number,
+  waiting: boolean
+): { kind: 'running' | 'queued' | 'nobody'; label: string } | undefined {
+  const job = jobs.find((j) => j.taskId === task.id)
+  if (job?.state === 'running') {
+    const runner = job.runner ? ` on ${job.runner}` : ''
+    return { kind: 'running', label: `Running ${runningFor(job.startedAt, now)}${runner}` }
+  }
+  if (job?.state === 'queued') {
+    return { kind: 'queued', label: `${ordinal(job.queuePosition)} in queue` }
+  }
+  if (waiting) return undefined
+  const open = task.prState === 'open'
+  const red = open && (task.prCi === 'failing' || task.prMergeable === 'conflicting')
+  if (red || (task.status === TaskStatus.IN_PROGRESS && !open)) {
+    return { kind: 'nobody', label: 'Nobody is on this task' }
+  }
+  return undefined
 }
 
 /** What a board card says about the task's pull request, most pressing first. */

@@ -37,6 +37,8 @@ interface TaskCardProps {
   repo?: Repo
   /** A Ready task of a repo with auto pickup whose text no human has approved yet. */
   awaitingApproval?: boolean
+  /** Who is on the task: its running job, its queue place, or nobody. */
+  job?: { kind: 'running' | 'queued' | 'nobody'; label: string }
   /** What the task waits on, as a chip. */
   waitLabel?: string
   /** Set by the board while this task is being dragged, to dim the source card. */
@@ -50,6 +52,7 @@ export default function TaskCard({
   task,
   repo,
   awaitingApproval,
+  job,
   waitLabel,
   dragging,
   onOpen,
@@ -103,6 +106,14 @@ export default function TaskCard({
         <Badge variant={PRIORITY_VARIANT[task.priority] ?? 'secondary'}>
           {priorityLabel(task.priority)}
         </Badge>
+        {job && (
+          <Badge
+            variant={job.kind === 'nobody' ? 'danger' : job.kind === 'running' ? 'success' : 'warn'}
+            data-testid="job-state"
+          >
+            {job.label}
+          </Badge>
+        )}
         {waitLabel && (
           <Badge variant="warn" className="max-w-full whitespace-normal" data-testid="wait-chip">
             {waitLabel}

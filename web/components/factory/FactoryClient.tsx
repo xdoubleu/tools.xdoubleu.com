@@ -17,6 +17,7 @@ import {
   isEpicLabel,
   isProductLabel,
   isTypeLabel,
+  jobState,
   limitNotice,
   PRODUCT_LABELS,
   TYPE_LABELS,
@@ -64,16 +65,6 @@ const SEARCH_DEBOUNCE_MS = 300
 const WAIT_PARAM = 'wait'
 
 /** The task board, shared by the hosted app and the embedded Wardkeep one (`showSections` is off there: its sibling pages are hosted only). Collapsible sections per state on a phone, columns side by side on a wide screen. */
-const HANDLERS: Record<string, string> = {
-  fix_job: 'a fix job is queued or running',
-  task_job: "the task's job is running",
-  routine_off: 'the repair routine is off'
-}
-
-function handlerText(handler: string): string {
-  return HANDLERS[handler] ?? 'nothing is handling it yet'
-}
-
 export default function FactoryClient({ showSections = true }: { showSections?: boolean }) {
   const { data, error, isLoading } = useFactoryTasks()
   const repos = reposOf(useFactoryRepos().data)
@@ -109,8 +100,11 @@ export default function FactoryClient({ showSections = true }: { showSections?: 
   const isOpen = (column: { status: number; tasks: unknown[] }) =>
     sectionOpen[column.status] ?? column.tasks.length > 0
   const paused = data?.pickupPaused === true
-  const lingering = data?.lingeringPullRequests ?? 0
-  const lingeringPulls = data?.lingeringPulls ?? []
+  // Only a pull request no job is handling is a fault; the rest show on their card.
+  const abandoned = (data?.lingeringPulls ?? []).filter(
+    (p) => p.handler === 'none' || p.handler === 'routine_off'
+  )
+  const taskJobs = data?.taskJobs ?? []
   // Ticks, so the notice goes away by itself when the limit lifts.
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -295,24 +289,23 @@ export default function FactoryClient({ showSections = true }: { showSections?: 
           Work is waiting but nothing is running. Check the runner.
         </Alert>
       )}
-      {lingering > 0 && (
-        <Alert tone="warn" className="mb-4">
+      {abandoned.length > 0 && (
+        <Alert tone="danger" className="mb-4">
           <p>
-            Paused: {lingering} lingering {lingering === 1 ? 'PR' : 'PRs'}
+            Nobody is on {abandoned.length} red {abandoned.length === 1 ? 'PR' : 'PRs'}. Auto pickup
+            is paused.
           </p>
-          {lingeringPulls.length > 0 && (
-            <ul className="mt-1 list-disc pl-5">
-              {lingeringPulls.map((p) => (
-                <li key={p.url}>
-                  <a href={p.url} target="_blank" rel="noreferrer" className="underline">
-                    #{p.number}
-                  </a>{' '}
-                  {p.reason === 'conflicting' ? 'conflicts' : 'fails checks'}:{' '}
-                  {handlerText(p.handler)}
-                </li>
-              ))}
-            </ul>
-          )}
+          <ul className="mt-1 list-disc pl-5">
+            {abandoned.map((p) => (
+              <li key={p.url}>
+                <a href={p.url} target="_blank" rel="noreferrer" className="underline">
+                  #{p.number}
+                </a>{' '}
+                {p.reason === 'conflicting' ? 'conflicts' : 'fails checks'}
+                {p.handler === 'routine_off' && ': the repair routine is off'}
+              </li>
+            ))}
+          </ul>
         </Alert>
       )}
       {pickupError && (
@@ -539,6 +532,7 @@ export default function FactoryClient({ showSections = true }: { showSections?: 
                       task={task}
                       repo={repos.length > 1 ? repos.find((r) => r.id === task.repoId) : undefined}
                       awaitingApproval={awaitingPickupApproval(task, repos)}
+                      job={jobState(task, taskJobs, now, waitChip(task, allTasks) !== '')}
                       waitLabel={waitChip(task, allTasks)}
                       dragging={draggingId === task.id}
                       onOpen={setOpenId}
