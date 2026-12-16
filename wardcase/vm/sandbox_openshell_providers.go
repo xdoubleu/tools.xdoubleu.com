@@ -29,9 +29,15 @@ const (
 	// directly, with BoardTokenEnv's placeholder as its bearer.
 	BoardURLEnv   = "WARDCASE_BOARD_URL"
 	BoardTokenEnv = "WARDCASE_BOARD_TOKEN"
+	// MCPURLEnvPrefix and MCPTokenEnvPrefix start the variables of a public MCP
+	// server reached directly, each followed by its name upper-cased with dashes as
+	// underscores.
+	MCPURLEnvPrefix   = "WARDCASE_MCP_URL_"
+	MCPTokenEnvPrefix = "WARDCASE_MCP_TOKEN_" //nolint:gosec // a variable name
 
 	claudeProfile = "claude-code"
 	boardPrefix   = "wardcase-board-"
+	mcpPrefix     = "wardcase-mcp-"
 )
 
 // boardRefresh is how often a job's board token is looked at; the source returns
@@ -43,7 +49,13 @@ var boardRefresh = time.Minute
 // boardSource is a job proxy that knows where the board is and how to sign in to it.
 type boardSource interface{ Board() *BoardAccess }
 
-var _ boardSource = (*EgressProxy)(nil)
+// mcpSource is a job proxy that routes further MCP servers.
+type mcpSource interface{ MCPServers() []MCPServer }
+
+var (
+	_ boardSource = (*EgressProxy)(nil)
+	_ mcpSource   = (*EgressProxy)(nil)
+)
 
 // jobSecrets are one sandbox's providers, which die with it.
 type jobSecrets struct {
@@ -81,6 +93,10 @@ func (s *OpenShellSandbox) attachSecrets(
 		js.close()
 		return spec, nil, err
 	}
+	if err := s.attachMCP(ctx, sandbox, spec, js); err != nil {
+		js.close()
+		return spec, nil, err
+	}
 	return spec, js, nil
 }
 
@@ -106,19 +122,70 @@ func (s *OpenShellSandbox) attachBoard(
 	if err != nil {
 		return nil //nolint:nilerr // see above
 	}
-	profile := boardProfile(u, s.BoardTools)
-	if err = s.Client.ImportProfile(ctx, profile); err != nil {
-		return err
-	}
-	name := sandbox + "-board"
-	if err = js.create(ctx, openshell.ProviderSpec{
-		Name: name, Type: profile.GetId(), CustomProfile: true,
-		Credentials: map[string]string{BoardTokenEnv: token},
-	}); err != nil {
+	err = s.attachServer(ctx, js, boardProfile(u, s.BoardTools), sandbox+"-board",
+		BoardTokenEnv, token, board.Token)
+	if err != nil {
 		return err
 	}
 	spec.Env[BoardURLEnv] = board.URL
-	js.refresh(name, board, token)
+	return nil
+}
+
+// attachMCP gives the sandbox each public MCP server of the job's proxy through a
+// provider like the board's. A server that is not https, or whose token cannot be
+// had, stays on the proxy's /mcp-<name> route.
+func (s *OpenShellSandbox) attachMCP(
+	ctx context.Context,
+	sandbox string,
+	spec SandboxSpec,
+	js *jobSecrets,
+) error {
+	src, ok := spec.Proxy.(mcpSource)
+	if !ok {
+		return nil
+	}
+	for _, srv := range src.MCPServers() {
+		u, err := url.Parse(srv.URL)
+		if err != nil || u.Scheme != "https" || u.Hostname() == "" {
+			continue
+		}
+		token, err := srv.Token(ctx)
+		if err != nil {
+			continue
+		}
+		key := strings.ToUpper(strings.ReplaceAll(srv.Name, "-", "_"))
+		tokenEnv := MCPTokenEnvPrefix + key
+		err = s.attachServer(ctx, js,
+			mcpProfile(mcpPrefix+srv.Name, srv.Name, tokenEnv, u, nil),
+			sandbox+"-mcp-"+srv.Name, tokenEnv, token, srv.Token)
+		if err != nil {
+			return err
+		}
+		spec.Env[MCPURLEnvPrefix+key] = srv.URL
+	}
+	return nil
+}
+
+// attachServer imports profile, stores token in a provider of it named name and keeps
+// the token current from next.
+func (s *OpenShellSandbox) attachServer(
+	ctx context.Context,
+	js *jobSecrets,
+	profile *pb.ProviderProfile,
+	name, tokenEnv, token string,
+	next func(context.Context) (string, error),
+) error {
+	if err := s.Client.ImportProfile(ctx, profile); err != nil {
+		return err
+	}
+	err := js.create(ctx, openshell.ProviderSpec{
+		Name: name, Type: profile.GetId(), CustomProfile: true,
+		Credentials: map[string]string{tokenEnv: token},
+	})
+	if err != nil {
+		return err
+	}
+	js.refresh(name, tokenEnv, token, next)
 	return nil
 }
 
@@ -130,8 +197,11 @@ func (j *jobSecrets) create(ctx context.Context, p openshell.ProviderSpec) error
 	return nil
 }
 
-// refresh keeps a provider's board token current for as long as the sandbox lives.
-func (j *jobSecrets) refresh(name string, board *BoardAccess, token string) {
+// refresh keeps a provider's token current for as long as the sandbox lives.
+func (j *jobSecrets) refresh(
+	name, tokenEnv, token string,
+	source func(context.Context) (string, error),
+) {
 	ctx, cancel := context.WithCancel(context.Background())
 	prev := j.stop
 	j.stop = func() { prev(); cancel() }
@@ -146,12 +216,12 @@ func (j *jobSecrets) refresh(name string, board *BoardAccess, token string) {
 				return
 			case <-tick.C:
 			}
-			next, err := board.Token(ctx)
+			next, err := source(ctx)
 			if err != nil || next == token {
 				continue
 			}
 			err = j.client.UpdateProviderCredentials(ctx, name,
-				map[string]string{BoardTokenEnv: next})
+				map[string]string{tokenEnv: next})
 			if err == nil {
 				token = next
 			}
@@ -175,6 +245,16 @@ var nonID = regexp.MustCompile(`[^a-z0-9]+`)
 // a job may call are narrowed to tools when it lists any.
 func boardProfile(u *url.URL, tools []string) *pb.ProviderProfile {
 	host := u.Hostname()
+	id := boardPrefix + strings.Trim(nonID.ReplaceAllString(host, "-"), "-")
+	return mcpProfile(id, "wardcase board ("+host+")", BoardTokenEnv, u, tools)
+}
+
+// mcpProfile is the provider profile of an MCP endpoint at u whose bearer token is
+// the variable tokenEnv.
+func mcpProfile(
+	id, display, tokenEnv string, u *url.URL, tools []string,
+) *pb.ProviderProfile {
+	host := u.Hostname()
 	port := uint32(httpsPort)
 	allowAll := true
 	ep := &sandboxv1.NetworkEndpoint{
@@ -190,10 +270,10 @@ func boardProfile(u *url.URL, tools []string) *pb.ProviderProfile {
 		}}}
 	}
 	return &pb.ProviderProfile{
-		Id:          boardPrefix + strings.Trim(nonID.ReplaceAllString(host, "-"), "-"),
-		DisplayName: "wardcase board (" + host + ")",
+		Id:          id,
+		DisplayName: display,
 		Credentials: []*pb.ProviderProfileCredential{{
-			Name: "token", EnvVars: []string{BoardTokenEnv}, Required: true,
+			Name: "token", EnvVars: []string{tokenEnv}, Required: true,
 			AuthStyle: "bearer", HeaderName: "Authorization",
 		}},
 		Endpoints: []*sandboxv1.NetworkEndpoint{ep},

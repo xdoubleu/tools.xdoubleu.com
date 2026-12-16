@@ -159,7 +159,8 @@ const mcpList = `list=""; sep=""
 // claudeMCPList is mcpList for Claude Code in a sandbox whose gateway holds the
 // board's token: the board is called at its own URL, and the bearer is the
 // placeholder in $WARDCASE_BOARD_TOKEN, which Claude Code expands and the gateway
-// replaces on the wire.
+// replaces on the wire. A further server with a WARDCASE_MCP_URL_<NAME> is called the
+// same way.
 const claudeMCPList = `list=""; sep=""
   if [ "${WARDCASE_MCP:-}" != off ]; then
     if [ -n "${WARDCASE_BOARD_URL:-}" ]; then
@@ -171,7 +172,15 @@ const claudeMCPList = `list=""; sep=""
     sep=,
   fi
   for n in ${WARDCASE_MCP_SERVERS:-}; do
-    list="$list$sep$(printf "$mfmt" "$n" "$WARDCASE_PROXY/mcp-$n")"; sep=,
+    v=$(printf %s "$n" | tr a-z- A-Z_)
+    eval "u=\${WARDCASE_MCP_URL_$v:-}"
+    if [ -n "$u" ]; then
+      m=$(printf '"%s":{"type":"http","url":"%s",' "$n" "$u")
+      m="$m"'"headers":{"Authorization":"Bearer ${WARDCASE_MCP_TOKEN_'"$v"'}"}}'
+    else
+      m=$(printf "$mfmt" "$n" "$WARDCASE_PROXY/mcp-$n")
+    fi
+    list="$list$sep$m"; sep=,
   done`
 
 // claudeStart seeds the config once, links .agents/repo.json where the

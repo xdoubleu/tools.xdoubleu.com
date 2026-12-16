@@ -179,3 +179,45 @@ func TestABoardProviderTheGatewayRefusesFailsOpen(t *testing.T) {
 	require.ErrorContains(t, err, "create provider")
 	assert.Empty(t, fake.Providers)
 }
+
+func mcpServer(name, url, token string, err error) vm.MCPServer {
+	return vm.MCPServer{
+		Name: name, URL: url, Rejected: nil,
+		Token: func(context.Context) (string, error) { return token, err },
+	}
+}
+
+func TestPublicMCPServersGoThroughProvidersToo(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	fake.ExitCode = 0
+	box := &vm.OpenShellSandbox{Client: c, Image: "img"} //nolint:exhaustruct // zero
+	p, err := vm.NewEgressProxy(vm.EgressConfig{         //nolint:exhaustruct // zero
+		Server: "https://tools.example.com/api",
+		MCPServers: []vm.MCPServer{
+			mcpServer("my-docs", "https://docs.example.org/mcp", "docs-tok", nil),
+			mcpServer("down", "https://down.example.org/mcp", "", errors.New("no")),
+			mcpServer("plain", "http://127.0.0.1:9/mcp", "t", nil),
+		},
+	})
+	require.NoError(t, err)
+	spec := providerJob(t, "prov6", p)
+	delete(spec.Env, vm.ClaudeTokenEnv)
+	s, err := box.Open(context.Background(), spec)
+	require.NoError(t, err)
+	defer s.Close()
+
+	name := fake.Created[0].GetName()
+	assert.ElementsMatch(t, []string{name + "-mcp-my-docs"},
+		fake.Created[0].GetSpec().GetProviders())
+	prov := fake.Providers[name+"-mcp-my-docs"]
+	assert.Equal(t, "wardcase-mcp-my-docs", prov.GetType())
+	assert.Equal(t, "docs-tok", prov.GetCredentials()["WARDCASE_MCP_TOKEN_MY_DOCS"])
+	require.Len(t, fake.Profiles, 1)
+	ep := fake.Profiles[0].GetEndpoints()[0]
+	assert.Equal(t, "docs.example.org", ep.GetHost())
+	assert.Equal(t, "/mcp/**", ep.GetPath())
+	env := fake.Created[0].GetSpec().GetEnvironment()
+	assert.Equal(t, "https://docs.example.org/mcp", env["WARDCASE_MCP_URL_MY_DOCS"])
+	assert.NotContains(t, env, "WARDCASE_MCP_URL_DOWN")
+	assert.NotContains(t, env, "WARDCASE_MCP_URL_PLAIN")
+}
