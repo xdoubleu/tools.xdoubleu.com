@@ -255,3 +255,48 @@ func TestTheLingeringGateNamesTheJobHandlingATasksPullRequest(t *testing.T) {
 	assert.Equal(t, models.HandlerFixJob, handler(
 		models.Job{Status: models.JobQueued, CreatedBy: conflictAuthor}))
 }
+
+type nudgeJobs struct {
+	JobStore
+	byTask []models.Job
+	nudged map[uuid.UUID]string
+}
+
+func (n *nudgeJobs) ByTask(context.Context, uuid.UUID) ([]models.Job, error) {
+	return n.byTask, nil
+}
+
+func (n *nudgeJobs) SetNudge(
+	_ context.Context, id uuid.UUID, nudge, _ string,
+) (bool, error) {
+	n.nudged[id] = nudge
+	return true, nil
+}
+
+//nolint:exhaustruct // the test fills what the resolver reads
+func TestALingeringFixIsNudgedOntoTheRunningJobOnItsBranch(t *testing.T) {
+	task := &models.Task{ID: uuid.New(), Status: models.StatusInReview}
+	review := linkedReview{
+		task: task, url: "u", branch: "agent/t1-x",
+		repo:   models.Repo{DefaultBranch: "main"},
+		status: PullRequestStatus{HeadSHA: "abc", Mergeable: mergeConflicting},
+	}
+	running := models.Job{ID: uuid.New(), Status: models.JobRunning, Branch: "agent/t1-x"}
+	run := func(jobs ...models.Job) map[uuid.UUID]string {
+		jobStore := &nudgeJobs{byTask: jobs, nudged: map[uuid.UUID]string{}}
+		s := &JobService{
+			jobs:  jobStore,
+			tasks: &lingeringTasks{tasks: map[uuid.UUID]*models.Task{task.ID: task}},
+		}
+		require.NoError(t, s.resolveLingering(context.Background(), review))
+		return jobStore.nudged
+	}
+	nudged := run(running)
+	assert.Contains(t, nudged[running.ID], conflictSignature("abc"))
+	assert.Empty(t, run(models.Job{
+		ID: uuid.New(), Status: models.JobQueued, Branch: "agent/t1-x",
+	}), "a queued job has nothing to nudge")
+	assert.Empty(t, run(models.Job{
+		ID: uuid.New(), Status: models.JobRunning, Branch: "other",
+	}), "another branch's job is left alone")
+}

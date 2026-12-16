@@ -978,7 +978,9 @@ func (x *CheckInRequest) GetSessionId() string {
 type CheckInResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// True when the job is no longer running (lost or cancelled): stop it.
-	Stop          bool `protobuf:"varint,1,opt,name=stop,proto3" json:"stop,omitempty"`
+	Stop bool `protobuf:"varint,1,opt,name=stop,proto3" json:"stop,omitempty"`
+	// A follow-up instruction for the running job, delivered once; empty when none.
+	Nudge         string `protobuf:"bytes,2,opt,name=nudge,proto3" json:"nudge,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1018,6 +1020,13 @@ func (x *CheckInResponse) GetStop() bool {
 		return x.Stop
 	}
 	return false
+}
+
+func (x *CheckInResponse) GetNudge() string {
+	if x != nil {
+		return x.Nudge
+	}
+	return ""
 }
 
 // One line of the harness's stream-json output, numbered by the runner from 1.
@@ -2057,9 +2066,10 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\x0eCheckInRequest\x12\x15\n" +
 	"\x06job_id\x18\x01 \x01(\tR\x05jobId\x12\x1d\n" +
 	"\n" +
-	"session_id\x18\x02 \x01(\tR\tsessionId\"%\n" +
+	"session_id\x18\x02 \x01(\tR\tsessionId\";\n" +
 	"\x0fCheckInResponse\x12\x12\n" +
-	"\x04stop\x18\x01 \x01(\bR\x04stop\"/\n" +
+	"\x04stop\x18\x01 \x01(\bR\x04stop\x12\x14\n" +
+	"\x05nudge\x18\x02 \x01(\tR\x05nudge\"/\n" +
 	"\aJobLine\x12\x10\n" +
 	"\x03seq\x18\x01 \x01(\x05R\x03seq\x12\x12\n" +
 	"\x04line\x18\x02 \x01(\tR\x04line\"Z\n" +

@@ -67,19 +67,21 @@ func TestCheckInSendsTheSessionAndReadsStop(t *testing.T) {
 		assert.Equal(t, "/factory.v1.RunnerService/CheckIn", r.URL.Path)
 		body, _ := io.ReadAll(r.Body)
 		assert.JSONEq(t, `{"jobId":"j1","sessionId":"s1"}`, string(body))
-		_, _ = w.Write([]byte(`{"stop":true}`))
+		_, _ = w.Write([]byte(`{"stop":true,"nudge":"fix it"}`))
 	})
-	stop, err := c.CheckIn(context.Background(), "frt_x", "j1", "s1")
+	stop, nudge, err := c.CheckIn(context.Background(), "frt_x", "j1", "s1")
 	require.NoError(t, err)
 	assert.True(t, stop)
+	assert.Equal(t, "fix it", nudge)
 
 	quiet := serve(
 		t,
 		func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(`{}`)) },
 	)
-	stop, err = quiet.CheckIn(context.Background(), "frt_x", "j1", "")
+	stop, nudge, err = quiet.CheckIn(context.Background(), "frt_x", "j1", "")
 	require.NoError(t, err)
 	assert.False(t, stop)
+	assert.Empty(t, nudge)
 }
 
 func TestCompleteJobSendsTheResult(t *testing.T) {

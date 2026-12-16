@@ -203,10 +203,35 @@ func jobsContract(t *testing.T, s Stores) {
 	})
 
 	t.Run("check in and complete", func(t *testing.T) {
-		require.NoError(t, s.Jobs.CheckIn(ctx, job.ID, "session-1"))
-		require.ErrorIs(t, s.Jobs.CheckIn(ctx, uuid.New(), ""), storage.ErrNotFound)
+		nudge, err := s.Jobs.CheckIn(ctx, job.ID, "session-1")
+		require.NoError(t, err)
+		assert.Empty(t, nudge)
 
-		_, err := s.Jobs.Complete(ctx, job.ID, models.JobSucceeded, "done", "",
+		queued, err := s.Jobs.SetNudge(ctx, job.ID, "fix it", "sig-1")
+		require.NoError(t, err)
+		assert.True(t, queued)
+		queued, err = s.Jobs.SetNudge(ctx, job.ID, "fix it", "sig-1")
+		require.NoError(t, err)
+		assert.False(t, queued, "the same signature is not queued twice")
+		nudge, err = s.Jobs.CheckIn(ctx, job.ID, "")
+		require.NoError(t, err)
+		assert.Equal(t, "fix it", nudge)
+		nudge, err = s.Jobs.CheckIn(ctx, job.ID, "")
+		require.NoError(t, err)
+		assert.Empty(t, nudge, "a nudge is delivered once")
+		queued, err = s.Jobs.SetNudge(ctx, job.ID, "again", "sig-1")
+		require.NoError(t, err)
+		assert.False(t, queued, "a delivered signature is not queued again")
+		queued, err = s.Jobs.SetNudge(ctx, job.ID, "next", "sig-2")
+		require.NoError(t, err)
+		assert.True(t, queued)
+		queued, err = s.Jobs.SetNudge(ctx, uuid.New(), "x", "sig-3")
+		require.NoError(t, err)
+		assert.False(t, queued, "no such running job")
+		_, err = s.Jobs.CheckIn(ctx, uuid.New(), "")
+		require.ErrorIs(t, err, storage.ErrNotFound)
+
+		_, err = s.Jobs.Complete(ctx, job.ID, models.JobSucceeded, "done", "",
 			"https://github.com/o/r/pull/1", uuid.New(), false, nil)
 		require.ErrorIs(t, err, storage.ErrNotFound, "another runner's job")
 
@@ -223,7 +248,8 @@ func jobsContract(t *testing.T, s Stores) {
 		assert.True(t, resets.Equal(*done.LimitResetsAt))
 		assert.NotNil(t, done.FinishedAt)
 
-		require.ErrorIs(t, s.Jobs.CheckIn(ctx, job.ID, ""), storage.ErrNotFound)
+		_, err = s.Jobs.CheckIn(ctx, job.ID, "")
+		require.ErrorIs(t, err, storage.ErrNotFound)
 		_, err = s.Jobs.Complete(ctx, job.ID, models.JobFailed, "", "", "",
 			runner.ID, false, nil)
 		require.ErrorIs(t, err, storage.ErrNotFound, "already over")

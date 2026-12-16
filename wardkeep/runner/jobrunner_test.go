@@ -113,11 +113,13 @@ func (f *fakeAPI) ClaimJob(
 	return job, nil
 }
 
-func (f *fakeAPI) CheckIn(_ context.Context, _, _, session string) (bool, error) {
+func (f *fakeAPI) CheckIn(
+	_ context.Context, _, _, session string,
+) (bool, string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.checkIns = append(f.checkIns, session)
-	return f.stop, nil
+	return f.stop, "", nil
 }
 
 // AppendJobEvents stores lines like the server: a seq it has is ignored.

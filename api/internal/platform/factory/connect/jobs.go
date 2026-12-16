@@ -152,11 +152,11 @@ func (h *runnerHandler) CheckIn(
 	if err != nil {
 		return nil, err
 	}
-	stop, err := h.app.Services.Jobs.CheckIn(ctx, id, req.GetSessionId())
+	stop, nudge, err := h.app.Services.Jobs.CheckIn(ctx, id, req.GetSessionId())
 	if err != nil {
 		return nil, present.MapError(err)
 	}
-	return &factoryv1.CheckInResponse{Stop: stop}, nil
+	return &factoryv1.CheckInResponse{Stop: stop, Nudge: nudge}, nil
 }
 
 func (h *runnerHandler) AppendJobEvents(
