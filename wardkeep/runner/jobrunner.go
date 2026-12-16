@@ -1378,7 +1378,7 @@ func (r *JobRunner) checkIns(
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			stop, err := r.API.CheckIn(ctx, r.Token, jobID, tap.Session())
+			stop, _, err := r.API.CheckIn(ctx, r.Token, jobID, tap.Session())
 			if err != nil {
 				if ctx.Err() == nil {
 					r.Log.Warn("check-in failed", "job", jobID, "error", err)

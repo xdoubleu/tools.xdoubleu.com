@@ -681,7 +681,7 @@ func (b *chatBridge) checkIns(ctx context.Context, stopped chan<- struct{}) {
 	for {
 		select {
 		case <-t.C:
-			stop, err := b.r.API.CheckIn(ctx, b.r.Token, b.job.ID, "")
+			stop, _, err := b.r.API.CheckIn(ctx, b.r.Token, b.job.ID, "")
 			if err != nil {
 				b.r.Log.Debug("chat check-in failed", "chat", b.job.ChatID, "error", err)
 				continue

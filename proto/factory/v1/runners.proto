@@ -142,6 +142,8 @@ message CheckInRequest {
 message CheckInResponse {
   // True when the job is no longer running (lost or cancelled): stop it.
   bool stop = 1;
+  // A follow-up instruction for the running job, delivered once; empty when none.
+  string nudge = 2;
 }
 
 // One line of the harness's stream-json output, numbered by the runner from 1.

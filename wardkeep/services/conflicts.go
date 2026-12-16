@@ -122,7 +122,8 @@ func lingeringFix(r linkedReview) lingerFix {
 type lingerFix struct{ sig, prompt, what string }
 
 // resolveLingering queues a job on the branch of a task's pull request that
-// conflicts with the base or fails ci-pass once no job is left to watch it. A
+// conflicts with the base or fails ci-pass once no job is left to watch it; while
+// a job runs on that branch it is nudged with the fix instead. A
 // second such state at the same head, which the last such job left unresolved,
 // moves the task to Needs you instead.
 func (s *JobService) resolveLingering(ctx context.Context, r linkedReview) error {
@@ -136,8 +137,11 @@ func (s *JobService) resolveLingering(ctx context.Context, r linkedReview) error
 		return nil //nolint:nilerr // a task that is gone is not a failure
 	}
 	jobs, err := s.jobs.ByTask(ctx, task.ID)
-	if err != nil || len(jobs) == 0 || hasActive(jobs) || jobs[0].Branch != r.branch {
+	if err != nil || len(jobs) == 0 || jobs[0].Branch != r.branch {
 		return err
+	}
+	if hasActive(jobs) {
+		return s.nudgeRunning(ctx, jobs, fix)
 	}
 	if jobs[0].CreatedBy == conflictAuthor && strings.Contains(jobs[0].Prompt, sig) {
 		return s.finishTask(ctx, task.ID, systemAuthor,
@@ -167,6 +171,22 @@ func (s *JobService) resolveLingering(ctx context.Context, r linkedReview) error
 		"The pull request "+r.url+" "+what+
 			" and no job is working on it; a job fixes it on its branch.",
 		models.StatusInProgress)
+}
+
+// nudgeRunning queues the fix as a nudge on the task's running job on the
+// pull request's branch, unless that fix was already queued for it.
+func (s *JobService) nudgeRunning(
+	ctx context.Context,
+	jobs []models.Job,
+	fix lingerFix,
+) error {
+	for i := range jobs {
+		if jobs[i].Status == models.JobRunning {
+			_, err := s.jobs.SetNudge(ctx, jobs[i].ID, fix.prompt, fix.sig)
+			return err
+		}
+	}
+	return nil
 }
 
 // indexWithSession is the index of the newest job that has a harness session to

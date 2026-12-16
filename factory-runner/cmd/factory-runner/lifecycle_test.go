@@ -113,8 +113,10 @@ func (b *lifeBoard) completed(id string) (runner.JobEnd, bool) {
 	return end, ok
 }
 
-func (*lifeBoard) CheckIn(context.Context, string, string, string) (bool, error) {
-	return false, nil
+func (*lifeBoard) CheckIn(
+	context.Context, string, string, string,
+) (bool, string, error) {
+	return false, "", nil
 }
 
 func (*lifeBoard) AppendJobEvents(

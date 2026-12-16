@@ -432,17 +432,17 @@ func (s *JobService) claimChat(
 }
 
 // CheckIn records that the job is alive. It reports stop when the job is no
-// longer running, so the runner abandons it.
+// longer running, so the runner abandons it, and the nudge queued for it, if any.
 func (s *JobService) CheckIn(
 	ctx context.Context,
 	id uuid.UUID,
 	sessionID string,
-) (bool, error) {
-	err := s.jobs.CheckIn(ctx, id, sessionID)
+) (bool, string, error) {
+	nudge, err := s.jobs.CheckIn(ctx, id, sessionID)
 	if errors.Is(err, storage.ErrNotFound) {
-		return true, nil
+		return true, "", nil
 	}
-	return false, err
+	return false, nudge, err
 }
 
 // alreadyFixed reports whether the outcome has an "Already-fixed:" line: the agent

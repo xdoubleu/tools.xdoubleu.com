@@ -18,7 +18,8 @@ type checkInRequest struct {
 }
 
 type checkInResponse struct {
-	Stop bool `json:"stop"`
+	Stop  bool   `json:"stop"`
+	Nudge string `json:"nudge"`
 }
 
 type appendJobEventsRequest struct {
@@ -134,11 +135,11 @@ func (c *Client) ClaimJob(
 func (c *Client) CheckIn(
 	ctx context.Context,
 	token, jobID, sessionID string,
-) (bool, error) {
+) (bool, string, error) {
 	var resp checkInResponse
 	err := c.call(ctx, "CheckIn", token, pairTimeout,
 		checkInRequest{JobID: jobID, SessionID: sessionID}, &resp)
-	return resp.Stop, err
+	return resp.Stop, resp.Nudge, err
 }
 
 // AppendJobEvents implements JobAPI.

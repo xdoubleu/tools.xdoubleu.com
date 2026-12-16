@@ -176,11 +176,19 @@ type JobStore interface {
 		ctx context.Context,
 		routine string,
 	) (*models.Job, error)
+	// CheckIn returns the job's pending nudge and clears it.
 	CheckIn(
 		ctx context.Context,
 		id uuid.UUID,
 		sessionID string,
-	) error
+	) (string, error)
+	// SetNudge queues a nudge for a running job unless sig is that of the last
+	// one queued; it reports whether it queued.
+	SetNudge(
+		ctx context.Context,
+		id uuid.UUID,
+		nudge, sig string,
+	) (bool, error)
 	Claim(
 		ctx context.Context,
 		runnerID uuid.UUID,
