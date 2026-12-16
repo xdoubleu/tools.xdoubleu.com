@@ -109,7 +109,12 @@ jobs:
             sleep $((attempt * 15))
           done
           exit 1
-      - run: make test/cov/report
+      # The dev shell's TMPDIR can vanish mid-run, taking the compiled test binary
+      # with it (fork/exec ... no such file); keep go's build dir out of it.
+      - run: |
+          export GOTMPDIR="$RUNNER_TEMP/gotmp"
+          mkdir -p "$GOTMPDIR"
+          make test/cov/report
       - name: Wardkeep tests
         run: make -C ../wardkeep test/cov/report
       - name: Reads on messy data
