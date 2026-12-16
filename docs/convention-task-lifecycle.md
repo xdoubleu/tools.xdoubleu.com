@@ -25,7 +25,7 @@ modules changed since `origin/main` (the proto checks use the local plugins, `ma
 checks it)", and prints the `Checks:` line to end the outcome with. Modules run in parallel and
 the command blocks until every gate is done: run it in the foreground with a long timeout,
 never in the background with `sleep`/`grep` polling. A `Timing:` line before `Checks:` gives total
-and per-gate seconds for the retro.
+and per-gate seconds for the retro. Lints of every Go module run before any test, and a `== failing output:` block before it lists the failing lines.
 The `test` gate includes CI's changed-line coverage (80%), so hand-picked commands that skip it are what lets a PR go red on its first CI run; the `Checks:` line comes from this command, never from a hand-run subset.
 Each run records its `Checks:` line in the git dir (`factory-finish-result`); the runner refuses to publish a job whose last recorded run failed, whatever the outcome says. When every gate that blocks is sandbox-caused (`not run`, or a `fail` noted as also failing without the change), the runner instead opens a draft PR so CI is the gate and the task goes to In review; a real failure still blocks.
 A passed gate is cached per working-tree hash in the git dir (`factory-finish-cache/`), so rerunning after a shell kill (600s cap) skips it.
