@@ -381,7 +381,8 @@ func LingeringPulls(gate []models.LingeringGate) []*factoryv1.LingeringPull {
 	return out
 }
 
-// TaskJobs presents each task's running or queued job, in a stable order.
+// TaskJobs presents each task's running or queued job, in a stable order, under
+// the task's board id (T-<number>), which the board matches on.
 func TaskJobs(jobs map[uuid.UUID]models.TaskJob) []*factoryv1.TaskJob {
 	out := make([]*factoryv1.TaskJob, 0, len(jobs))
 	for _, j := range jobs {
@@ -390,7 +391,7 @@ func TaskJobs(jobs map[uuid.UUID]models.TaskJob) []*factoryv1.TaskJob {
 			started = j.StartedAt.UTC().Format(time.RFC3339)
 		}
 		out = append(out, &factoryv1.TaskJob{
-			TaskId: j.TaskID.String(), State: string(j.Status),
+			TaskId: models.TaskRef(j.TaskNumber), State: string(j.Status),
 			QueuePosition: int32(j.Position), //nolint:gosec // a small count
 			StartedAt:     started, Runner: j.Runner,
 		})
