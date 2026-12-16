@@ -1,8 +1,7 @@
 # Prometheus alert rules, delivered by Alertmanager to the factory (alertmanager.yml).
 # Every rule carries a `routine` label (the factory routine its firing queues) and a
 # `severity`; only critical ones also reach Slack, through the factory (adr-0065).
-# Ported one to one from infra/grafana/provisioning/alerting/rules.yml; a rule
-# whose metric can vanish has an explicit absent() branch, since Prometheus has
+# A rule whose metric can vanish has an explicit absent() branch, since Prometheus has
 # no no-data state. infra/prometheus-rules/alerts_test.yml has a test per rule.
 groups:
 - name: host
@@ -48,7 +47,7 @@ groups:
       summary: Prometheus cannot scrape {{ $labels.job }}
       description: Target {{ $labels.instance }} (job {{ $labels.job }}) has failed to scrape for 2 minutes.
   - alert: TargetMissing
-    expr: absent(up{job="api"}) or absent(up{job="grafana"})
+    expr: absent(up{job="api"})
     for: 5m
     labels:
       severity: critical

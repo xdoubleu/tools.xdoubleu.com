@@ -83,14 +83,14 @@ chmod +x "$WORK/bin/gh" "$WORK/bin/bundle" "$WORK/bin/ssh"
 # --- fixture builders ---------------------------------------------------
 fx_reset() { rm -rf "$FX"; mkdir -p "$FX"; : > "$FX/commits.txt"; : > "$FX/runs.txt"; }
 
-# fx IDX MIG INFRA BUILD_API BUILD_GRAFANA: a main commit (call newest first)
+# fx IDX MIG INFRA BUILD_API: a main commit (call newest first)
 # with a push run whose jobs ended as given: success|skipped|failure|cancelled,
 # pending (not finished) or missing (not created yet).
 fx() {
   local idx=$1 run=$((100 + $1))
   echo "${S[$idx]}" >> "$FX/commits.txt"
   echo "${S[$idx]} $run" >> "$FX/runs.txt"
-  jq -n --arg mig "$2" --arg infra "$3" --arg bapi "$4" --arg bgraf "$5" '
+  jq -n --arg mig "$2" --arg infra "$3" --arg bapi "$4" '
     def job($name; $c):
       if $c == "missing" then empty
       else {name: $name,
@@ -101,7 +101,6 @@ fx() {
       job("Migration Versions on Main"; $mig),
       job("Apply Infra via OpenTofu"; $infra),
       job(if $bapi == "skipped" then "Build API Workflow" else "Build API Workflow / Build API" end; $bapi),
-      job(if $bgraf == "skipped" then "Build Grafana Workflow" else "Build Grafana Workflow / Build Grafana" end; $bgraf),
       {name: "Deploy to Hetzner via Kamal", status: "queued", conclusion: null}
     ]}' > "$FX/jobs-$run.json"
 }
@@ -155,104 +154,97 @@ expect() {
 
 # --- the scenarios ---------------------------------------------------------
 
-# 1. A lone push ships its own commit; grafana wasn't built anywhere.
+# 1. A lone push ships its own commit.
 fx_reset
-fx 6 success skipped success skipped
-live api none; live grafana none
-resolve 6 1 api grafana
+fx 6 success skipped success
+live api none
+resolve 6 1 api
 expect "lone push: api ships its own commit" api 6
-expect "lone push: unbuilt grafana is skipped" grafana skip
 
 # 2. The race: an older commit's job runs last, tip is built, live is older.
 fx_reset
-fx 6 success skipped success success
-fx 5 success skipped success success
-fx 4 success skipped success success
-fx 3 success skipped success success
-live api 3; live grafana 3
-resolve 4 1 api grafana
+fx 6 success skipped success
+fx 5 success skipped success
+fx 4 success skipped success
+fx 3 success skipped success
+live api 3
+resolve 4 1 api
 expect "burst: the older job ships the tip (api)" api 6
-expect "burst: the older job ships the tip (grafana)" grafana 6
 if grep -q "shipping ${S[6]}" "$WORK/err"; then pass "burst: the cross-deploy is logged"; else failn "burst: the cross-deploy is logged"; fi
 
 # 3. Tip still building: ship the newest built commit; the tip's own job follows.
 fx_reset
-fx 6 success missing pending pending
-fx 5 pending missing pending pending
-fx 4 success skipped success success
-fx 3 success skipped success success
-live api 3; live grafana 3
-resolve 4 1 api grafana
+fx 6 success missing pending
+fx 5 pending missing pending
+fx 4 success skipped success
+fx 3 success skipped success
+live api 3
+resolve 4 1 api
 expect "tip still building: ships the newest built (api)" api 4
-expect "tip still building: ships the newest built (grafana)" grafana 4
 
-# 4. Tip's grafana build failed: its deploy would never run, so don't ship it.
+# 4. Tip's api build failed: its deploy would never run, so don't ship it.
 fx_reset
-fx 6 success skipped success failure
-fx 5 success skipped success success
-live api 4; live grafana 4
-resolve 5 1 api grafana
+fx 6 success skipped failure
+fx 5 success skipped success
+live api 4
+resolve 5 1 api
 expect "failed build on the tip: api falls back to the previous commit" api 5
-expect "failed build on the tip: grafana falls back too" grafana 5
 
 # 5. infra-apply gates: pending, cancelled and failed keep the tip back.
 for state in pending cancelled failure; do
   fx_reset
-  fx 6 success "$state" success skipped
-  fx 5 success skipped success skipped
-  live api 4; live grafana none
+  fx 6 success "$state" success
+  fx 5 success skipped success
+  live api 4
   resolve 5 1 api
   expect "infra-apply $state on the tip: previous commit ships" api 5
 done
 
 # 6. migration-versions must have passed; no run at all is not deployable.
 fx_reset
-fx 6 failure skipped success skipped
-fx 5 success skipped success skipped
+fx 6 failure skipped success
+fx 5 success skipped success
 live api 4
 resolve 5 1 api
 expect "migration-versions failed on the tip: previous commit ships" api 5
 fx_reset
 fx_norun 6
-fx 5 success skipped success skipped
+fx 5 success skipped success
 live api 4
 resolve 5 1 api
 expect "no run for the tip: previous commit ships" api 5
 
 # 7. Never replace a newer live version, nor redeploy a live one.
 fx_reset
-fx 6 success skipped success success
-fx 5 success skipped success success
-fx 4 success skipped success success
-live api 6; live grafana 6
-resolve 4 1 api grafana
+fx 6 success skipped success
+fx 5 success skipped success
+fx 4 success skipped success
+live api 6
+resolve 4 1 api
 expect "tip already live: the older job skips (api)" api skip
-expect "tip already live: the older job skips (grafana)" grafana skip
 resolve 6 1 api
 expect "live == own after a cross-deploy: the tip's own job skips" api skip
 resolve 4 2 api
 expect "re-run of an older job never downgrades" api skip
-resolve 6 2 api grafana
+resolve 6 2 api
 expect "re-run of the live commit's own job redeploys it (api)" api 6
-expect "re-run of the live commit's own job redeploys it (grafana)" grafana 6
 live api 5
 resolve 6 1 api
 expect "live is older than the tip: the tip's own job ships it" api 6
 
 # 8. Each service ships the newest commit that built it.
 fx_reset
-fx 6 success skipped skipped success
-fx 5 success skipped success skipped
-fx 4 success skipped success success
-live api 4; live grafana 3
-resolve 4 1 api grafana
+fx 6 success skipped skipped
+fx 5 success skipped success
+fx 4 success skipped success
+live api 4
+resolve 4 1 api
 expect "api skipped on the tip: ships the newest api build" api 5
-expect "grafana built on the tip: ships the tip" grafana 6
 
 # 9. Live version unknown or ambiguous: deploy rather than guess.
 fx_reset
-fx 6 success skipped success skipped
-fx 5 success skipped success skipped
+fx 6 success skipped success
+fx 5 success skipped success
 live api unreadable
 resolve 5 1 api
 expect "live version unreadable: ships the tip" api 6
@@ -266,17 +258,17 @@ expect "log noise around the live version is ignored" api skip
 
 # 10. Nothing deployable in the window.
 fx_reset
-fx 6 failure skipped success skipped
+fx 6 failure skipped success
 live api none
 resolve 6 1 api
 expect "nothing eligible: skip" api skip
 
 # 11. Deploy-config guard: an older job must not ship a newer config change.
 fx_reset
-fx 6 success skipped success skipped
-fx 5 success skipped success skipped
-fx 3 success skipped success skipped
-fx 1 success skipped success skipped
+fx 6 success skipped success
+fx 5 success skipped success
+fx 3 success skipped success
+fx 1 success skipped success
 live api none
 resolve 1 1 api
 if [ "$RC" = 1 ] && [ -z "$(got api)" ] \
@@ -303,10 +295,10 @@ if [ "$RC" = 2 ]; then pass "unknown service: usage error"; else failn "unknown 
 # 13. Replays the incident in both finish orders: every job runs, one at a
 # time, and the live version is whatever the previous job shipped.
 fx_reset
-fx 6 success skipped success skipped
-fx 5 success skipped success skipped
-fx 4 success skipped success skipped
-fx 3 success skipped success skipped
+fx 6 success skipped success
+fx 5 success skipped success
+fx 4 success skipped success
+fx 3 success skipped success
 for order in "4 5 6" "6 5 4" "6 4" "5 4"; do
   live api 3
   for own in $order; do
@@ -324,13 +316,12 @@ done
 # 15. The live commit is redeployed when its config hash differs (a config-only
 # change builds nothing, so no newer commit is deployable), not when it matches.
 fx_reset
-fx 6 success skipped skipped skipped
-fx 5 success skipped success success
-live api 5; live grafana 5
+fx 6 success skipped skipped
+fx 5 success skipped success
+live api 5
 echo stale > "$FX/label-api"
-resolve 6 1 api grafana
+resolve 6 1 api
 expect "config changed since the live deploy: the live commit is redeployed" api 5
-expect "unchanged grafana config: stays skipped" grafana skip
 if [ -n "$(got api_config_hash)" ]; then pass "config hash is written for the deploy step"; else failn "config hash is written for the deploy step"; fi
 rm "$FX/label-api"
 resolve 6 1 api
@@ -347,9 +338,8 @@ resolve 1 1 api
 expect "job on older config than the tip never applies it over the live one" api skip
 
 # 16. force_deploy redeploys whatever is live, even with a matching hash.
-FORCE=true resolve 6 1 api grafana
+FORCE=true resolve 6 1 api
 expect "force_deploy redeploys the live api" api 5
-expect "force_deploy redeploys the live grafana" grafana 5
 live api none
 FORCE=true resolve 6 1 api
 expect "force_deploy with nothing live: normal resolution" api 5
@@ -360,16 +350,14 @@ for pair in \
   "main.yml|name: Migration Versions on Main" \
   "main.yml|name: Apply Infra via OpenTofu" \
   "main.yml|name: Build API Workflow" \
-  "main.yml|name: Build Grafana Workflow" \
   "main.yml|name: Deploy to Hetzner via Kamal" \
-  "build-api.yml|name: Build API" \
-  "build-grafana.yml|name: Build Grafana"; do
+  "build-api.yml|name: Build API"; do
   if ! grep -qxF "    ${pair#*|}" "$ROOT_DIR/.github/workflows/${pair%%|*}"; then
     names_ok=0
     failn "job name drifted from the script: ${pair#*|} in ${pair%%|*}"
   fi
 done
-for n in 'Migration Versions on Main' 'Apply Infra via OpenTofu' 'Build API Workflow' 'Build Grafana Workflow'; do
+for n in 'Migration Versions on Main' 'Apply Infra via OpenTofu' 'Build API Workflow'; do
   grep -qF "'$n'" "$SCRIPT" || { names_ok=0; failn "script doesn't read job name: $n"; }
 done
 [ "$names_ok" = 1 ] && pass "job names match the workflows"

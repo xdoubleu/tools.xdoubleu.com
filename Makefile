@@ -2,14 +2,6 @@
 lint/skills/test:
 	./scripts/test_lint_skills.sh
 
-# Validate the provisioned Grafana dashboards.
-lint/grafana:
-	python3 scripts/validate_grafana_dashboards.py
-
-# Boot the wrapper image and assert provisioning loads cleanly. Needs Docker.
-grafana/verify:
-	./scripts/verify_grafana_image.sh
-
 # promtool check and unit tests of infra/prometheus-rules. Needs promtool or Docker.
 lint/prometheus-rules:
 	./scripts/lint_prometheus_rules.sh

@@ -35,7 +35,7 @@ func (a *Factory) Routes(prefix string, mux *http.ServeMux) {
 	}
 	// A repo's webhook authenticates with its own bearer secret (RepoAlerts).
 	mux.HandleFunc("POST /"+prefix+"/alerts/{repo}", repoAlerts.Handle)
-	// Grafana and PostHog sign their deliveries (RoutineTrigger checks it).
+	// Alertmanager and PostHog sign their deliveries (RoutineTrigger checks it).
 	mux.HandleFunc("POST /"+prefix+"/routine-trigger", trigger.Handle)
 	// GitHub signs its deliveries (Receiver checks it), so no cookie gate.
 	mux.HandleFunc("POST /"+prefix+"/github-webhook", receiver.Handle)

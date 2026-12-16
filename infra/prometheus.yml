@@ -1,6 +1,6 @@
 # Uploaded by null_resource.prometheus (infra/main.tf). Rules live in
 # infra/prometheus-rules/alerts.yml and are delivered by Alertmanager
-# (alertmanager.yml) to the factory; Grafana's own alerting still runs beside it.
+# (alertmanager.yml) to the factory.
 global:
   scrape_interval: 30s
   evaluation_interval: 30s
@@ -48,32 +48,12 @@ scrape_configs:
         target_label: instance
         replacement: "$1"
     # job_duration_seconds' own `job` label collides with the scrape label and
-    # would become `exported_job`; rename it for the dashboards.
+    # would become `exported_job`; rename it for queries.
     metric_relabel_configs:
       - source_labels: [exported_job]
         target_label: job_name
       - regex: exported_job
         action: labeldrop
-
-  # /grafana/metrics: GF_SERVER_SERVE_FROM_SUB_PATH also applies to /metrics,
-  # even when scraped by container IP.
-  - job_name: grafana
-    metrics_path: /grafana/metrics
-    docker_sd_configs: *app_sd
-    relabel_configs:
-      - source_labels: [__meta_docker_container_label_service]
-        regex: tools-xdoubleu-com-grafana
-        action: keep
-      - source_labels: [__meta_docker_network_name]
-        regex: kamal
-        action: keep
-      - source_labels: [__meta_docker_network_ip]
-        target_label: __address__
-        replacement: "$1:3000"
-      - source_labels: [__meta_docker_container_name]
-        regex: "/?(.*)"
-        target_label: instance
-        replacement: "$1"
 
   # Compose accessories have stable names, so static_configs suffice.
   - job_name: node

@@ -127,7 +127,7 @@ consumer when the alert fires: `docker system df`, `du -xhd1 /`.
 Every compose apply path pulls first (`local.compose_up` in `main.tf`,
 `prometheus-setup.sh`), so a moved tag lands on the next apply; a failed pull
 only warns and keeps the local images. Each compose service has a `mem_limit`,
-and Grafana a `memory` option, like the api roles.
+like the api roles.
 
 Postgres is bound to `127.0.0.1:5432` only, never public. Password:
 
@@ -151,20 +151,19 @@ ssh deploy@<ip> "cd postgres && docker compose down -v && docker compose up -d"
 `/home/deploy/node-exporter/` and runs `docker compose up -d`. No published
 port and no secrets — reachable only from containers on the `kamal` network.
 Re-applying after editing the compose file redeploys it. Host metrics are read
-via Grafana (`/grafana`) or the `prom_query` MCP tool.
+via the `prom_query` MCP tool.
 
-## Stand up Prometheus + postgres_exporter + Grafana
+## Stand up Prometheus + postgres_exporter
 
 `null_resource.prometheus` uploads `prometheus-compose.yml`, `prometheus.yml`,
 `alertmanager.yml`, `prometheus-rules/alerts.yml` and a generated `.env`
 (postgres_exporter's `DATA_SOURCE_NAME`) to `/home/deploy/prometheus/` and runs
-`docker compose up -d`. Alerts are evaluated twice while Grafana's alerting is
-being retired: Prometheus rules (`prometheus-rules/alerts.yml`, tested by
-`make lint/prometheus-rules`) go through Alertmanager, whose one receiver is the
-factory's `/factory/routine-trigger` with `FACTORY_ALERT_WEBHOOK_SECRET` as bearer
-token (`TF_VAR_factory_alert_webhook_secret`), and Grafana's own rules
-(`infra/grafana/provisioning/alerting/`) still fire; a routine runs one job at a
-time, so duplicates are absorbed. Test a delivery from the VPS with
+`docker compose up -d`. Alerts are Prometheus rules
+(`prometheus-rules/alerts.yml`, tested by `make lint/prometheus-rules`) delivered
+by Alertmanager, whose one receiver is the factory's `/factory/routine-trigger`
+with `FACTORY_ALERT_WEBHOOK_SECRET` as bearer token
+(`TF_VAR_factory_alert_webhook_secret`)
+→ [ADR-0087](../docs/adr-0087-drop-grafana.md). Test a delivery from the VPS with
 `docker exec alertmanager amtool alert add alertname=TestAlert routine=<routine>
 severity=warning --annotation=summary=test --alertmanager.url=http://localhost:9093`.
 No component publishes a host port.
@@ -174,17 +173,6 @@ It also uploads an `ingest_secret` file (`OBSERVABILITY_INGEST_SECRET`, via
 as a bearer token, since the api's `GET /metrics` requires it (the api is the
 root service, so `/metrics` is public). `deploy-kamal` `needs` `infra-apply`,
 so Prometheus sends the token before the api requires it.
-
-Grafana is **not** Tofu-managed: it's a third Kamal service
-(`config/deploy.grafana.yml`, deployed by `deploy-kamal`) because it needs the
-public `/grafana` path through kamal-proxy. Its wrapper image
-(`infra/grafana.Dockerfile`, built by `build-grafana.yml`) installs the
-GitHub/Sentry datasource plugins at Renovate-managed pinned versions and bakes
-in the datasources, dashboards, and alerting from `infra/grafana/`.
-Dashboard JSON under `infra/grafana/dashboards/` is the source of truth
-(`allowUiUpdates: false`) — edit it and redeploy. `make lint/grafana` and
-`make grafana/verify` check it (also run by `build-grafana.yml`). Rationale:
-[ADR-0022](../docs/adr-0022-prometheus-grafana-metrics.md).
 
 A `blackbox-exporter` accessory (`blackbox.yml`) probes `/api/health` on the
 origin directly (`https://<server_ip>`, SNI `tools.xdoubleu.com`, so
@@ -196,9 +184,7 @@ fails for 5 minutes. All go to the factory (adr-0065) and show in `get_alerts`. 
 is no log pipeline (Loki), so kamal-proxy `TLS handshake error` rates are not
 alerted; the failing probe covers a broken origin handshake.
 
-Re-applying redeploys the Prometheus accessory; `kamal deploy -c
-config/deploy.grafana.yml` (or a push to `main` touching `infra/grafana/**` or
-`infra/grafana.Dockerfile`) redeploys Grafana.
+Re-applying redeploys the Prometheus accessory.
 
 `prometheus-compose.timer` (installed by `prometheus-setup.sh`) runs
 `docker compose up -d` on boot and every 2 minutes, so a stopped or removed
@@ -236,8 +222,7 @@ This section is the one-time bootstrap and the manual escape hatch.
 `config/deploy.api.yml` sets `proxy.host: tools.xdoubleu.com` +
 `proxy.ssl: true`, so kamal-proxy obtains and renews a Let's Encrypt cert over
 HTTP-01 (port 80). `api` is the root service: it serves the built web app and
-the API on every path, and strips `/api` itself. Grafana is a second Kamal
-service sharing the proxy at `/grafana`
+the API on every path, and strips `/api` itself
 ([ADR-0034](../docs/adr-0034-vite-spa-served-by-the-api.md)).
 Postgres stays Tofu-managed (not a Kamal accessory); app containers reach it
 over the `kamal` Docker network `null_resource.kamal_network` creates first
@@ -307,7 +292,7 @@ Verify with `curl https://tools.xdoubleu.com/api/version`,
 
 `main.yml`'s `deploy-kamal` job is **the** deploy: every push to `main`, no
 `continue-on-error`. It runs `kamal deploy` (not `setup`) against
-`config/deploy.api.yml` (and Grafana), over SSH via
+`config/deploy.api.yml`, over SSH via
 an `ssh-agent` loaded with `KAMAL_SSH_KEY`. It ships the newest `main` commit
 whose images are built, not necessarily its own, and never replaces a newer live
 version (`scripts/resolve_deploy_version.sh`).
@@ -337,7 +322,7 @@ Environment secrets (not repo-level Secrets). `deploy-kamal` runs with
 `environment: production`, branch-restricted to `main`, so only a push to
 `main` can read them. All of these are Secrets, not Variables — the repo is
 public and only Secrets are masked in logs (`KAMAL_SERVER_IP` is echoed into
-`ssh-keyscan`). Names prefixed `KAMAL_GITHUB_*`/`GRAFANA_GITHUB_*` exist
+`ssh-keyscan`). Names prefixed `KAMAL_GITHUB_*` exist
 because GitHub rejects secret names starting with `GITHUB_`; the container env
 var keeps its unprefixed name. App secrets exist **only** here:
 
@@ -350,7 +335,7 @@ KAMAL_SSH_KEY                (CI deploy key's private half; public half is in
 KAMAL_DB_DSN                 (postgres://postgres:<tofu output -raw
                               postgres_password>@postgres:5432/postgres —
                               copy it in once; rotating means updating both)
-KAMAL_REGISTRY_PASSWORD      (also pulls the Grafana wrapper image from GHCR)
+KAMAL_REGISTRY_PASSWORD
 ORIGIN_CERT_PEM              (Cloudflare Origin CA certificate for
                               tools.xdoubleu.com, served by kamal-proxy;
                               Cloudflare SSL/TLS → Origin Server, 15 years)
@@ -362,14 +347,9 @@ OAUTH_OIDC_PRIVATE_KEY       (PEM RSA key signing OIDC ID tokens, public half at
                               /oauth2/jwks; unset ⇒ ephemeral per boot.
                               openssl genpkey -algorithm RSA
                               -pkeyopt rsa_keygen_bits:2048)
-OAUTH_GRAFANA_CLIENT_SECRET  (static "grafana" OAuth client secret; api
-                              reconciles its bcrypt hash on boot; unset ⇒
-                              Grafana SSO unusable. Also passed to Grafana as
-                              GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET)
 OAUTH_ROUTINES_CLIENT_SECRET (static "routines" machine client secret for the
                               scheduled agent routines' client_credentials
                               grant; unset ⇒ that client can't authenticate)
-GRAFANA_ADMIN_PASSWORD       (Grafana break-glass admin, GF_SECURITY_ADMIN_PASSWORD)
 STEAM_API_KEY
 HARDCOVER_API_KEY
 TMDB_API_KEY
@@ -400,7 +380,7 @@ FACTORY_SLACK_BOT_TOKEN      (Slack app bot token, chat:write; with the channel 
                               posts job outcomes and critical alerts, adr-0065)
 FACTORY_SLACK_CHANNEL        (id of the channel the bot posts to; the bot must be in it)
 FACTORY_ALERT_WEBHOOK_SECRET (HMAC secret of POST /factory/routine-trigger, shared
-                              with Grafana and PostHog, and Alertmanager's bearer token
+                              with PostHog, and Alertmanager's bearer token
                               via TF_VAR_factory_alert_webhook_secret; unset, the endpoint answers 503)
 SENTRY_HOOK_SECRET           (client secret of the Sentry internal integration whose metric_alert
                               webhook posts to POST /factory/routine-trigger; unset, 401)
@@ -410,22 +390,14 @@ TODOIST_OAUTH_CLIENT_ID      (learningpaths' Todoist connect flow; the app's own
                               client id — per-user tokens live in the DB)
 TODOIST_OAUTH_CLIENT_SECRET
 ENCRYPTION_KEY
-RESEND_API_KEY               (also Grafana's SMTP password, GF_SMTP_PASSWORD)
-EMAIL_FROM                   (also Grafana's GF_SMTP_FROM_ADDRESS)
+RESEND_API_KEY
+EMAIL_FROM
 NOTIFY_EMAIL_TO              (admin recipient for api notification emails)
 EMAIL_INBOUND_DOMAIN
 EMAIL_INBOUND_SECRET
 OBSERVABILITY_INGEST_SECRET  (bearer token for the api's GET /metrics; also
                               TF_VAR_observability_ingest_secret for
                               Prometheus's api scrape job)
-GRAFANA_GITHUB_DATASOURCE_TOKEN  (fine-grained PAT scoped to this repo, for
-                              grafana-github-datasource; read via $__env{} in
-                              infra/grafana/provisioning/datasources/issue-signals.yml)
-GRAFANA_SENTRY_DATASOURCE_TOKEN  (Sentry token, org:read + project:read +
-                              event:read, for grafana-sentry-datasource)
-GRAFANA_FACTORY_ALERT_SECRET (HMAC secret of the alert contact point, the same
-                              value as FACTORY_ALERT_WEBHOOK_SECRET; read via $__env{} in
-                              infra/grafana/provisioning/alerting/contactpoints.yml)
 POSTHOG_KEY                  (the browser's PostHog Cloud EU project key, served
                               as /env.js; POSTHOG_HOST is plain env.clear in
                               config/deploy.api.yml)

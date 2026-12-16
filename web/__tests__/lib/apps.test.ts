@@ -43,7 +43,7 @@ describe('artworkApp', () => {
 })
 
 describe('registry', () => {
-  it('flags the apps with artwork and the external ones', () => {
+  it('flags the apps with artwork and none as external', () => {
     expect(ids(APPS.filter((a) => artworkApp(a.id)))).toEqual([
       'feeds',
       'books',
@@ -53,7 +53,7 @@ describe('registry', () => {
       'mealplans',
       'shoppinglist'
     ])
-    expect(ids(APPS.filter((a) => a.external))).toEqual(['grafana'])
+    expect(ids(APPS.filter((a) => a.external))).toEqual([])
   })
 
   it('has unique ids and an icon on every app', () => {
@@ -86,10 +86,7 @@ describe('sections', () => {
           also: ['/factory/routines', '/factory/repos']
         }
       ],
-      monitoring: [
-        { label: 'Connections', href: '/monitoring/connections' },
-        { label: 'Grafana', href: '/grafana', external: true }
-      ],
+      monitoring: [{ label: 'Connections', href: '/monitoring/connections' }],
       movies: [
         { label: 'Backlog', href: '/movies' },
         { label: 'Stats', href: '/movies/stats' }

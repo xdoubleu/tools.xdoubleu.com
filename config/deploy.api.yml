@@ -2,7 +2,7 @@
 # and registry user come from the environment (Secrets, since the repo is
 # public); CI supplies them, export them for a manual deploy.
 # api is the root service on the shared kamal-proxy: it serves the built web app
-# and the API, and Grafana sits beside it at /grafana (ADR 0034).
+# and the API (ADR 0034).
 # Postgres is Tofu-managed (infra/postgres-compose.yml), bound to 127.0.0.1
 # and reached over the external `kamal` Docker network as host `postgres`.
 
@@ -56,7 +56,6 @@ builder:
     - amd64
 
 proxy:
-  # The root path service declares `ssl`; Grafana's /grafana service must not.
   host: tools.xdoubleu.com
   # A Cloudflare Origin CA certificate, not Let's Encrypt: Cloudflare (Full
   # strict) is the only client, and autocert renewal silently stopped behind it.
@@ -105,9 +104,8 @@ env:
     # Signs OIDC ID tokens (public half at /oauth2/jwks). Unset: an ephemeral
     # key per boot.
     - OAUTH_OIDC_PRIVATE_KEY
-    # Its bcrypt hash is reconciled into auth.oauth2_clients on startup.
-    - OAUTH_GRAFANA_CLIENT_SECRET
-    # The "routines" machine client's secret, reconciled the same way.
+    # The "routines" machine client's secret; its bcrypt hash is reconciled
+    # into auth.oauth2_clients on startup.
     - OAUTH_ROUTINES_CLIENT_SECRET
     # Repo Secrets read by main.yml's deploy-kamal job, not tfvars: Tofu
     # provisions the host, it doesn't deploy the app.

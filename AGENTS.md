@@ -19,7 +19,7 @@ Shared Go code: `api/internal/`. Each app: `api/apps/<name>/internal/{models,rep
 
 Read a module's own `AGENTS.md` before working in it.
 
-**Deploy:** `api` is the root Kamal service and strips `/api` in-process (`api/cmd/api/kamal_proxy_shim.go`). `grafana` is a second service at `/grafana` → [adr-0034](docs/adr-0034-vite-spa-served-by-the-api.md), [adr-0022](docs/adr-0022-prometheus-grafana-metrics.md).
+**Deploy:** `api` is the root Kamal service and strips `/api` in-process (`api/cmd/api/kamal_proxy_shim.go`). Alerting is Prometheus rules + Alertmanager → [adr-0034](docs/adr-0034-vite-spa-served-by-the-api.md), [adr-0022](docs/adr-0022-prometheus-grafana-metrics.md), [adr-0087](docs/adr-0087-drop-grafana.md).
 
 **Handler deadlines:** a response written after the server's `WriteTimeout` is cut. Requests get `httptools.RequestBudget`; longer routes go in `isLongRequest` → [adr-0017](docs/adr-0017-long-request-handler-deadlines.md).
 
@@ -58,7 +58,7 @@ make build | dist | test | lint/fix
 make build | test | test/mutation/diff | lint/fix
 
 # repo root
-make ci | flake/build | lint/docs | lint/skills | lint/workflows | lint/infra | lint/grafana | grafana/verify | lint/skills/test | lint/deploy-version
+make ci | flake/build | lint/docs | lint/skills | lint/workflows | lint/infra | lint/skills/test | lint/deploy-version
 
 # proto changes: run BOTH generators (sandbox: …/local; gen/ conflicts: regenerate)
 cd api && make proto/generate    # check: make proto/check
@@ -104,7 +104,7 @@ Update this file when structure, packages, targets or conventions change. `docs/
   - [0016](docs/adr-0016-kobo-gateway-loopback-tls-and-login-item.md) kobo TLS
   - [0017](docs/adr-0017-long-request-handler-deadlines.md) deadlines
   - [0021](docs/adr-0021-oauth-as-general-purpose-oidc-idp.md) OIDC IdP
-  - [0022](docs/adr-0022-prometheus-grafana-metrics.md) Prometheus/Grafana
+  - [0022](docs/adr-0022-prometheus-grafana-metrics.md) Prometheus
   - [0024](docs/adr-0024-posthog-product-analytics.md) PostHog
   - [0025](docs/adr-0025-machine-client-credentials-service-role.md) routines identity
   - [0027](docs/adr-0027-offline-service-worker-and-persisted-swr.md) offline reads
@@ -155,5 +155,6 @@ Update this file when structure, packages, targets or conventions change. `docs/
   - [0084](docs/adr-0084-factory-arms-dependency-prs.md) Renovate merges, factory lists held PRs
   - [0085](docs/adr-0085-wait-is-an-overlay-not-a-column.md) wait overlay
   - [0086](docs/adr-0086-books-wikidata-second-series-source.md) Wikidata series
+  - [0087](docs/adr-0087-drop-grafana.md) drop-grafana
 - **Conventions:** [concise-docs-and-comments](docs/convention-concise-docs-and-comments.md) · [hexagonal-apps](docs/convention-hexagonal-apps.md) · [database-queries](docs/convention-database-queries.md) · [task-lifecycle](docs/convention-task-lifecycle.md) · [deploy-secrets](docs/convention-deploy-secrets.md) · [feature-review-policy](docs/convention-feature-review-policy.md) · [mcp-gap-first](docs/convention-mcp-gap-first.md) · [ui-standards](docs/convention-ui-standards.md) · [unattended-agent-trust](docs/convention-unattended-agent-trust.md)
 - Host-layer decisions: [`infra/README.md`](infra/README.md).

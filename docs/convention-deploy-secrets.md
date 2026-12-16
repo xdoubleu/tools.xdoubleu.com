@@ -7,16 +7,12 @@
 
 Every Kamal deploy secret appears in **all three** of:
 
-1. `config/deploy.{api,grafana}.yml` — `env.secret:`
+1. `config/deploy.api.yml` — `env.secret:`
 2. `.kamal/secrets`
-3. the matching `Deploy <svc> via Kamal` step's `env:` in `.github/workflows/main.yml`
+3. the `Deploy api via Kamal` step's `env:` in `.github/workflows/main.yml`
 
 A new secret also needs a `production` Environment secret; `infra/README.md`
 holds the full list.
-
-**Grafana names must be `GF_`-prefixed** (or ignored metadata: `RELEASE`,
-`KAMAL_*`). Kamal injects names verbatim and Grafana reads only `GF_*`, so the
-lint rejects anything else (#1520).
 
 ## Why
 
@@ -32,11 +28,9 @@ A mismatch fails only at `kamal deploy` on `main`, post-merge:
 
 - A new deploy secret broke the `main` deploy (#1390, fixed #1404); the lint
   followed (#1405).
-- `OAUTH_GRAFANA_CLIENT_SECRET` was consistent everywhere yet inert in Grafana
-  until renamed `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET` (#1517).
-- Grafana's first deploy failed three times on things the lint doesn't cover: a
-  missing `registry:` block (Kamal requires credentials even for public
-  images), an image tag plus `--version` (Kamal appends `:<version>` itself),
-  and no `service` label for `validate_image`. The fix was a repo-built wrapper
-  image on GHCR (#1509). A future service deploying a third-party image needs
-  all three checked by hand or with `kamal config`.
+- A secret named differently from the variable its service reads is consistent
+  in all three lists yet inert in the container (#1517).
+- A service deploying a third-party image needs a `registry:` block (Kamal
+  requires credentials even for public images), no tag in `image` alongside
+  `--version`, and a `service` label for `validate_image`; check with `kamal
+  config` (#1509).

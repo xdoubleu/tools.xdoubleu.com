@@ -8,7 +8,7 @@
 # secrets, the deploy step's env) differs from the hash labelled on the live
 # container, or when FORCE_DEPLOY=true.
 
-# usage: resolve_deploy_version.sh api|grafana...
+# usage: resolve_deploy_version.sh api...
 # env: GH_TOKEN GITHUB_REPOSITORY GITHUB_SHA KAMAL_SERVER_IP
 #      [GITHUB_RUN_ATTEMPT GITHUB_OUTPUT FORCE_DEPLOY]
 # Writes <service>=<sha|skip> and <service>_config_hash=<hash> to $GITHUB_OUTPUT
@@ -48,9 +48,9 @@ conclusion() {
 }
 
 # candidates: one line per main commit in the window, newest first:
-#   <sha> <run id|-> <ok|no: deploy-kamal's needs passed> <api built> <grafana built>
+#   <sha> <run id|-> <ok|no: deploy-kamal's needs passed> <api built>
 candidates() {
-  local runs sha run jobs gates mig infra bapi bgraf
+  local runs sha run jobs gates mig infra bapi
   runs=$(gh_api "repos/$GITHUB_REPOSITORY/actions/workflows/main.yml/runs?branch=main&event=push&per_page=$((WINDOW * 2))" \
     --jq '[.workflow_runs[] | {sha: .head_sha, id: .id}]')
   while read -r sha; do
@@ -63,13 +63,12 @@ candidates() {
     mig=$(conclusion 'Migration Versions on Main' "$jobs")
     infra=$(conclusion 'Apply Infra via OpenTofu' "$jobs")
     bapi=$(conclusion 'Build API Workflow' "$jobs")
-    bgraf=$(conclusion 'Build Grafana Workflow' "$jobs")
     gates=no
     if [[ $mig == success && $infra =~ ^(success|skipped)$ &&
-      $bapi =~ ^(success|skipped)$ && $bgraf =~ ^(success|skipped)$ ]]; then
+      $bapi =~ ^(success|skipped)$ ]]; then
       gates=ok
     fi
-    echo "$sha $run $gates $([[ $bapi == success ]] && echo yes || echo no) $([[ $bgraf == success ]] && echo yes || echo no)"
+    echo "$sha $run $gates $([[ $bapi == success ]] && echo yes || echo no)"
   done < <(gh_api "repos/$GITHUB_REPOSITORY/commits?sha=main&per_page=$WINDOW" --jq '.[].sha')
 }
 
@@ -78,10 +77,8 @@ candidates() {
 # means nothing newer is deployable. A re-run (attempt > 1) of the live
 # commit's own job still redeploys it, e.g. to pick up rotated secrets.
 decide() {
-  local svc=$1 deployed=$2 own=$3 attempt=$4 sha gates api grafana built
-  while read -r sha _ gates api grafana; do
-    built=$api
-    [[ $svc == grafana ]] && built=$grafana
+  local svc=$1 deployed=$2 own=$3 attempt=$4 sha gates built
+  while read -r sha _ gates built; do
     if [[ $sha == "$deployed" ]]; then
       if [[ $sha == "$own" && $attempt -gt 1 && $gates == ok && $built == yes ]]; then
         echo "$sha"
@@ -160,14 +157,14 @@ same_deploy_config() {
 }
 
 main() {
-  [[ $# -gt 0 ]] || { log "usage: $0 api|grafana..."; exit 2; }
+  [[ $# -gt 0 ]] || { log "usage: $0 api..."; exit 2; }
   : "${GITHUB_REPOSITORY:?}" "${GITHUB_SHA:?}"
   local attempt=${GITHUB_RUN_ATTEMPT:-1} out=${GITHUB_OUTPUT:-/dev/stdout}
   local cands svc deployed target run tip
   cands=$(candidates)
   tip=$(awk 'NR == 1 {print $1}' <<<"$cands")
   for svc in "$@"; do
-    [[ $svc == api || $svc == grafana ]] || { log "unknown service: $svc"; exit 2; }
+    [[ $svc == api ]] || { log "unknown service: $svc"; exit 2; }
     deployed=$(deployed_version "$svc")
     target=$(decide "$svc" "$deployed" "$GITHUB_SHA" "$attempt" <<<"$cands")
     if [[ $target != skip && $target != "$GITHUB_SHA" ]]; then

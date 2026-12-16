@@ -1,6 +1,6 @@
 # ADR-0021: The embedded authorization server also issues OIDC ID tokens and supports confidential clients
 
-- Status: Accepted
+- Status: Accepted; the static `grafana` client is gone ([ADR-0087](adr-0087-drop-grafana.md)), the OIDC IdP stays
 - Issues: #1469 (follows #1468)
 - Affects: `api/internal/platform/identity/oauth2as/`, `api/internal/platform/identity/oauth2as/wiring.go`, `api/cmd/api/routes.go`, `api/cmd/api/migrations/00044_*`, `api/cmd/api/migrations/00045_*`
 

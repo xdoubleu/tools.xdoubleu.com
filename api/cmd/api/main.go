@@ -623,11 +623,6 @@ func NewApplication(
 	}
 	app.auth.OAuth2TokenResolver = oauth2as.NewTokenResolver(oauth2Provider)
 
-	if err = oauth2as.EnsureGrafanaClientSecret(
-		ctx, spanDB, config.OAuthGrafanaClientSecret, logger,
-	); err != nil {
-		panic(err)
-	}
 	if err = oauth2as.EnsureRoutinesClientSecret(
 		ctx, spanDB, config.OAuthRoutinesClientSecret, logger,
 	); err != nil {

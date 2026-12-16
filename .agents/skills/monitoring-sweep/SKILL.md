@@ -53,8 +53,7 @@ worktrees; the outcome file's first line is the summary (step 8).
      the same.
    - **`get_storage_stats`** — `.latest.orphanCount`/`orphanKeys`.
    - **`get_slow_transactions`** — informational p95 list.
-   - **`prom_query`** for raw gauges (`issue_signal_collector.go`), which the
-     Grafana issue-signal dashboards read.
+   - **`prom_query`** for raw gauges (`issue_signal_collector.go`).
 
 2. **Sentry resolution backstop** (inline): for each unresolved Sentry id
    from step 1, `factory_list_tasks(signal: "sentry:<id>")`; a hit is a task

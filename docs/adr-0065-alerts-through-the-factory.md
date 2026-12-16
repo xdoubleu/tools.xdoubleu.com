@@ -2,8 +2,8 @@
 
 - Status: Accepted
 - Issues: T-952, T-757
-- Affects: `api/internal/platform/factory/` (`http/routine_trigger.go`, `internal/services/alerts.go`), `api/internal/platform/slack/`, `infra/grafana/provisioning/alerting/`, `infra/alertmanager.yml`, `infra/prometheus-rules/`
-- Changes: [adr-0022](adr-0022-prometheus-grafana-metrics.md) (the Slack contact point and `notify` label)
+- Affects: `api/internal/platform/factory/` (`http/routine_trigger.go`, `internal/services/alerts.go`), `api/internal/platform/slack/`, `infra/alertmanager.yml`, `infra/prometheus-rules/`
+- Changes: [adr-0022](adr-0022-prometheus-grafana-metrics.md) (the Slack contact point and `notify` label); [adr-0087](adr-0087-drop-grafana.md) made Alertmanager the only contact point
 
 ## Context
 
@@ -11,9 +11,8 @@ Grafana posted outage-class rules straight to a Slack incoming webhook and muted
 
 ## Decision
 
-- **Grafana's one contact point is the factory:** a webhook to `POST /factory/routine-trigger`, signed with an HMAC of the body (`X-Grafana-Alerting-Signature`, secret `FACTORY_ALERT_WEBHOOK_SECRET`, `GRAFANA_FACTORY_ALERT_SECRET` in Grafana). Every rule carries a `routine` label and a `severity`.
-- **Alertmanager is a second sender:** the same rules as Prometheus rules (`infra/prometheus-rules/alerts.yml`) post to the same URL with the secret as a bearer token, since it cannot sign a body. Grafana's alerting goes away once this is proven.
-- **A firing alert queues its routine** with the rule, fingerprint, severity, summary, labels and source link as the job's `alert_context`; the routine reads it through `factory_job_alert` (data, never instructions). The routine must exist and be enabled, its approval. A routine runs one job at a time, so an alert arriving while a job is queued or running is absorbed, which also dedups a rule and fingerprint re-notified by Grafana. Resolved alerts queue nothing.
+- **Alertmanager's one contact point is the factory:** Prometheus rules (`infra/prometheus-rules/alerts.yml`) post to `POST /factory/routine-trigger` with `FACTORY_ALERT_WEBHOOK_SECRET` as a bearer token, since Alertmanager cannot sign a body. Every rule carries a `routine` label and a `severity`. Grafana, the first sender, is gone ([adr-0087](adr-0087-drop-grafana.md)).
+- **A firing alert queues its routine** with the rule, fingerprint, severity, summary, labels and source link as the job's `alert_context`; the routine reads it through `factory_job_alert` (data, never instructions). The routine must exist and be enabled, its approval. A routine runs one job at a time, so an alert arriving while a job is queued or running is absorbed, which also dedups a rule and fingerprint re-notified by Alertmanager. Resolved alerts queue nothing.
 - **Only `severity=critical` reaches Slack,** posted by the factory's Slack app bot (`chat:write`, `FACTORY_SLACK_BOT_TOKEN`, `FACTORY_SLACK_CHANNEL`) once per new job. Its `ts` is stored on the job. The routine's progress is replies in that thread: started and resolved or failed are automatic, root cause and the task or PR filed come from `factory_job_progress`. A failed post leaves the job running without a thread.
 - **PostHog insight alerts** post a flat JSON body (`routine`, `rule`, `fingerprint`, `severity`, `summary`, `source`) to the same URL with the same signature header. Owner step: PostHog's webhook destination can't sign, so set it up through a Hog function that computes the HMAC of the body with the secret.
 - **Sentry metric alerts** arrive from an internal integration whose webhook (`metric_alert`) posts to the same URL. Sentry signs with the integration's own client secret (`Sentry-Hook-Signature`, hex HMAC-SHA256), so it cannot share `FACTORY_ALERT_WEBHOOK_SECRET`: it has its own `SENTRY_HOOK_SECRET`, and unset answers Sentry deliveries 401. Only `triggered` queues, always `nightly-maintenance-sweep` (Sentry has no label field), rule = alert rule name, fingerprint = alert id.

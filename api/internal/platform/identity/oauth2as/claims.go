@@ -45,8 +45,7 @@ func NewAuthorizeSession(
 }
 
 // addProfileClaims adds OIDC claims per granted scope. role="Admin" is emitted
-// only for admins: Grafana (role_attribute_strict) is the sole relying party
-// and is admin-only, so non-admins are refused there.
+// only for admins.
 func addProfileClaims(
 	claims *jwt.IDTokenClaims, user ResolvedUser, grantedScopes fosite.Arguments,
 ) {

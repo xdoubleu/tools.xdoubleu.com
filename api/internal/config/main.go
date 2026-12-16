@@ -55,11 +55,8 @@ type Config struct {
 	// OAuthOIDCPrivateKey is a PEM RSA key signing OIDC ID tokens (public half at
 	// /oauth2/jwks). Empty in dev: an ephemeral key is generated per restart.
 	OAuthOIDCPrivateKey string
-	// OAuthGrafanaClientSecret is the static "grafana" OAuth client's secret; its
-	// bcrypt hash is reconciled on startup. Empty disables Grafana SSO.
-	OAuthGrafanaClientSecret string
 	// OAuthRoutinesClientSecret is the static "routines" machine client's
-	// secret, reconciled like Grafana's. Empty disables the client.
+	// secret, reconciled on startup. Empty disables the client.
 	OAuthRoutinesClientSecret string
 	// AuthIssuer is this api's OAuth 2.1 issuer URL. Defaults to APIURL.
 	AuthIssuer      string
@@ -323,7 +320,6 @@ func New(logger *slog.Logger) Config {
 	cfg.JWTSecret = p.envSecret("JWT_SECRET", "")
 	cfg.OAuthHMACSecret = p.envSecret("OAUTH_HMAC_SECRET", "")
 	cfg.OAuthOIDCPrivateKey = p.envSecret("OAUTH_OIDC_PRIVATE_KEY", "")
-	cfg.OAuthGrafanaClientSecret = p.envSecret("OAUTH_GRAFANA_CLIENT_SECRET", "")
 	cfg.OAuthRoutinesClientSecret = p.envSecret("OAUTH_ROUTINES_CLIENT_SECRET", "")
 	cfg.AuthIssuer = p.envStr("AUTH_ISSUER", "")
 	if cfg.AuthIssuer == "" {

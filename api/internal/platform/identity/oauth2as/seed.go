@@ -11,9 +11,6 @@ import (
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
 
-// GrafanaClientID is the static Grafana SSO client seeded by migration 00045.
-const GrafanaClientID = "grafana"
-
 // RoutinesClientID is the static machine client seeded by migration 00053. Its
 // client_credentials tokens act as RoutinesServiceUserID.
 const RoutinesClientID = "routines"
@@ -41,19 +38,6 @@ func NewMachineSubjects(lookup MachineSubjects) MachineSubjects {
 
 // clientSecretBCryptCost matches fosite's DefaultBCryptWorkFactor.
 const clientSecretBCryptCost = 12
-
-// EnsureGrafanaClientSecret writes the Grafana client's secret_hash from
-// OAUTH_GRAFANA_CLIENT_SECRET.
-func EnsureGrafanaClientSecret(
-	ctx context.Context,
-	db postgres.DB,
-	secret string,
-	logger *slog.Logger,
-) error {
-	return ensureClientSecret(
-		ctx, db, GrafanaClientID, "OAUTH_GRAFANA_CLIENT_SECRET", secret, logger,
-	)
-}
 
 // EnsureRoutinesClientSecret writes the routines client's secret_hash from
 // OAUTH_ROUTINES_CLIENT_SECRET.

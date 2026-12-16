@@ -25,8 +25,7 @@ pages sit under dynamic routes whose IDs are known only at runtime.
   file or the HTML shell. It lives outside the api's rate limiter, so the
   precache of ~180 files can't trip it.
 - **The api is the single root service** in kamal-proxy (`ssl`, no
-  `path_prefix`); `kamal_proxy_shim.go` still strips `/api`. Grafana keeps
-  `/grafana`. The web build is a stage of `api/Dockerfile`, with the
+  `path_prefix`); `kamal_proxy_shim.go` still strips `/api`. The web build is a stage of `api/Dockerfile`, with the
   kobo-gateway downloads in `public/downloads/`. There is no deploy order.
 - **Server pieces moved to Go:** `/env.js` (replaces `window.__ENV__`
   injection), `/sw.js` with the `OFFLINE_DISABLED` kill switch, `/release`,

@@ -66,7 +66,7 @@ func LoadOIDCKeyOrDegrade(logger *slog.Logger, pemKey string) *rsa.PrivateKey {
 		logger.Error(
 			"OAUTH_OIDC_PRIVATE_KEY is invalid — falling back to an ephemeral "+
 				"OIDC signing key; ID tokens issued before a restart will not "+
-				"verify afterwards and Grafana SSO users will need to re-log-in",
+				"verify afterwards",
 			"error", err,
 		)
 		var genErr error

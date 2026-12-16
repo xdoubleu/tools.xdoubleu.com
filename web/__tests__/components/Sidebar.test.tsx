@@ -82,14 +82,6 @@ describe('Sidebar', () => {
     expect(screen.getByRole('link', { name: 'Factory' })).toBeInTheDocument()
   })
 
-  it('links an external app with a plain anchor', () => {
-    user('admin', [])
-    renderSidebar()
-    const link = screen.getByRole('link', { name: 'Grafana' })
-    expect(link).toHaveAttribute('href', '/grafana')
-    expect(link.tagName).toBe('A')
-  })
-
   it('toggles collapse from the footer button', () => {
     user('user', ['feeds'])
     const onToggle = vi.fn()

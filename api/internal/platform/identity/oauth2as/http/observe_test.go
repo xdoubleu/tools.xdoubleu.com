@@ -251,18 +251,18 @@ func TestObserve_NeverLogsCredentials(t *testing.T) {
 		"code_verifier": {verifier},
 	})
 
-	const wrongClientSecret = "leaked-client-secret-should-not-appear"
-	gClient := grafanaConfidentialClient(t, srv)
+	const wronoidcClientSecret = "leaked-client-secret-should-not-appear"
+	oidcClient := oidcConfidentialClient(t, srv)
 	gVerifier, gChallenge := pkcePair(t)
 	gCode := srv.authorizeAndGetCodeWithScope(
-		t, gClient, gChallenge, "observe-oidc-state1", "openid email",
+		t, oidcClient, gChallenge, "observe-oidc-state1", "openid email",
 	)
 	srv.exchangeToken(t, url.Values{
 		"grant_type":    {"authorization_code"},
 		"code":          {gCode},
-		"redirect_uri":  {gClient.RedirectURIs[0]},
-		"client_id":     {gClient.ID},
-		"client_secret": {wrongClientSecret},
+		"redirect_uri":  {oidcClient.RedirectURIs[0]},
+		"client_id":     {oidcClient.ID},
+		"client_secret": {wronoidcClientSecret},
 		"code_verifier": {gVerifier},
 	})
 
@@ -271,7 +271,7 @@ func TestObserve_NeverLogsCredentials(t *testing.T) {
 		"refresh token": out.RefreshToken,
 		"auth code":     code,
 		"PKCE verifier": verifier,
-		"client secret": wrongClientSecret,
+		"client secret": wronoidcClientSecret,
 	}
 
 	records := srv.logs.all()

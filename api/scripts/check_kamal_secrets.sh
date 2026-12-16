@@ -2,10 +2,10 @@
 # Fails if the Kamal deploy-secret list disagrees across the three places it
 # is declared:
 #
-#   1. config/deploy.{api,grafana}.yml -> env.secret:    (what Kamal injects)
+#   1. config/deploy.api.yml -> env.secret:             (what Kamal injects)
 #   2. .kamal/secrets                                    (shell script Kamal resolves each name from)
-#   3. .github/workflows/main.yml     -> deploy-kamal job -> the per-service
-#      "Deploy <svc> via Kamal" step's env: block        (maps a repo Secret into that script's env)
+#   3. .github/workflows/main.yml     -> deploy-kamal job -> the
+#      "Deploy api via Kamal" step's env: block          (maps a repo Secret into that script's env)
 #
 # Otherwise a name added to (1) only passes every PR check and fails at
 # `kamal deploy` post-merge on main.
@@ -75,42 +75,11 @@ check_service() {
 }
 
 check_service api "$root/config/deploy.api.yml"
-check_service grafana "$root/config/deploy.grafana.yml"
-
-# Grafana only reads GF_-prefixed env vars, so a non-GF_ name is consistent
-# across all three lists yet inert in the container. RELEASE and KAMAL_* are
-# deploy-time metadata Grafana doesn't consume.
-grafana_config="$root/config/deploy.grafana.yml"
-grafana_env_names="$(
-	awk '
-		/^  (secret|clear):[[:space:]]*$/ { inblock = 1; next }
-		inblock && /^    - [A-Z0-9_]+[[:space:]]*$/ { gsub(/[ \t-]/, ""); print; next }
-		inblock && /^    [A-Z0-9_]+:/ { k = $1; sub(/:$/, "", k); print k; next }
-		inblock && /^  [^ ]/ { inblock = 0 }
-		inblock && /^[^ ]/   { inblock = 0 }
-	' "$grafana_config" | sort -u
-)"
-while IFS= read -r name; do
-	[ -n "$name" ] || continue
-	case "$name" in
-		# Read via $__env{} in infra/grafana/provisioning/ (contactpoints.yml,
-		# datasources/issue-signals.yml), which accepts any env var name.
-		GF_* | RELEASE | KAMAL_*) ;;
-		GRAFANA_FACTORY_ALERT_SECRET | GRAFANA_GITHUB_DATASOURCE_TOKEN | GRAFANA_SENTRY_DATASOURCE_TOKEN) ;;
-		*)
-			echo "ERROR: $grafana_config lists env name '$name' but Grafana only reads GF_-prefixed env vars — it would be injected and ignored. Rename it to the GF_* name Grafana expects." >&2
-			status=1
-			;;
-	esac
-done <<<"$grafana_env_names"
 
 # Informational only: names sitting in .kamal/secrets that no deploy config
 # references. KAMAL_* are consumed by Kamal's own config schema (registry:
 # auth), not via env.secret, so they are expected orphans.
-all_cfg_secrets="$(
-	{ extract_config_secrets "$root/config/deploy.api.yml"
-	  extract_config_secrets "$root/config/deploy.grafana.yml"; } | sort -u
-)"
+all_cfg_secrets="$(extract_config_secrets "$root/config/deploy.api.yml")"
 while IFS= read -r name; do
 	[ -n "$name" ] || continue
 	case "$name" in KAMAL_*) continue ;; esac
