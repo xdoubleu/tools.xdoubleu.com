@@ -65,3 +65,15 @@ func TestOSExecerIgnoresANonExecutableFallbackAndNamesTheCommand(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "factory-fake-tool")
 }
+
+func TestOSExecerLetsTheCommandFindToolsInTheFallbackDirsToo(t *testing.T) {
+	t.Setenv("PATH", "/usr/bin:/bin")
+	fallback := t.TempDir()
+
+	var out bytes.Buffer
+	_, err := vm.OSExecer{BinDirs: []string{fallback}}.Exec(
+		context.Background(), []string{"/bin/sh", "-c", "echo $PATH"}, nil, &out)
+
+	require.NoError(t, err)
+	assert.Contains(t, out.String(), fallback)
+}

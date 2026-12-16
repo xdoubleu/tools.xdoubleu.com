@@ -1,6 +1,6 @@
 # Build context is the repo root because the web build needs web/; paths are
 # repo-root-relative until WORKDIR /app/api.
-FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS web-builder
+FROM node:26-alpine@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS web-builder
 
 ARG RELEASE=dev
 ARG SENTRY_ORG
@@ -25,7 +25,7 @@ ENV RELEASE=${RELEASE} \
 RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
     npm run build
 
-FROM golang:1.27-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS builder
+FROM golang:1.27-alpine@sha256:e721a25341dede69b3663852da9a94e5e0fba7441ec4408b562b50aff5a41523 AS builder
 
 WORKDIR /app
 

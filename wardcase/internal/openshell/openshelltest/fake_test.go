@@ -104,3 +104,12 @@ func TestGatewayListsSandboxesInPages(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"a", "b", "c"}, names)
 }
+
+func TestGatewayFailsStartsThenComesUp(t *testing.T) {
+	c, gw := openshelltest.Start(t)
+	gw.FailStarts = 1
+	gw.FailReason = "no room"
+	err := c.Create(context.Background(), "a", &pb.SandboxSpec{})
+	require.ErrorContains(t, err, "no room")
+	require.NoError(t, c.Create(context.Background(), "b", &pb.SandboxSpec{}))
+}

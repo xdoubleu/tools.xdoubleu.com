@@ -129,6 +129,17 @@ func (e OSExecer) resolve(name string) string {
 	return name
 }
 
+// path is PATH with BinDirs appended, so a tool the command runs itself (colima
+// calling limactl) is found under launchd's minimal PATH too.
+func (e OSExecer) path() string {
+	dirs := e.BinDirs
+	if len(dirs) == 0 {
+		dirs = defaultBinDirs
+	}
+	return strings.Join(append([]string{os.Getenv("PATH")}, dirs...),
+		string(os.PathListSeparator))
+}
+
 // Exec implements Execer.
 func (e OSExecer) Exec(
 	ctx context.Context,
@@ -138,6 +149,7 @@ func (e OSExecer) Exec(
 ) (int, error) {
 	//nolint:gosec // fixed argv
 	cmd := exec.CommandContext(ctx, e.resolve(argv[0]), argv[1:]...)
+	cmd.Env = append(os.Environ(), "PATH="+e.path())
 	cmd.Stdin = stdin
 	cmd.Stdout = out
 	cmd.Stderr = out

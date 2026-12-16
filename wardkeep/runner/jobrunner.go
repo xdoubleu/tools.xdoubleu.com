@@ -70,8 +70,9 @@ List repeatable friction (a missing tool, a gate you could not run, a CI ` +
 // continuePrompt is added when a job without a session starts on a branch that
 // already holds earlier work (a task re-run from Ready). %s is the default branch.
 const continuePrompt = `You are continuing earlier work on this branch: its ` +
-	`commits are already here. Merge origin/%s (the host fetched it into ` +
-	`this clone) if it moved, then add commits on top. Never rebase or rewrite ` +
+	`commits are already here. Merge origin/%s (run ` +
+	"`git fetch origin` first) " + `if it moved, then add commits on top. ` +
+	`Never rebase or rewrite ` +
 	`existing commits: the push is a fast-forward.`
 
 // preamble is the runner's own, repo-agnostic part of every prompt; the server
