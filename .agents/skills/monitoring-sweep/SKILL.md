@@ -27,7 +27,7 @@ worktrees; the outcome file's first line is the summary (step 8).
 ## Steps
 
 1. **Pull every source.** Vendor data and GitHub come through the routes
-   wardcase gives the session, not tools-apps; tools-apps keeps only its own
+   wardcase gives the session, not the observability server, which keeps only its own
    data and Prometheus metrics.
    - **`node .agents/skills/monitoring-sweep/gather.mjs`** pulls the sources
      below in one script and prints a compact JSON digest; what it lists

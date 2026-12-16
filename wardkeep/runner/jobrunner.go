@@ -829,7 +829,7 @@ func (r *JobRunner) execute(ctx context.Context, job *ClaimedJob) result {
 		tap: tap, events: events, stopped: &stopped, nudges: nudges,
 	})
 	var res result
-	if prompt, ok := RoutinePrompt(job.Routine); ok {
+	if prompt, ok := RoutinePrompt(job.Routine, RoutineRepoOf(job)); ok {
 		res = loop.runRoutine(prompt)
 	} else {
 		res = loop.run()

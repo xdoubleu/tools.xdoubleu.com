@@ -16,7 +16,7 @@ one incident. Read-mostly plus issue filing — no code fixes; those go through
    symptom and the app isn't obvious, ask which — don't read the wrong app's
    logs.
 
-2. **Gather evidence:** tools-apps' own tools — `get_logs` (source,
+2. **Gather evidence:** the observability MCP tools — `get_logs` (source,
    min_level, since/until, contains), `get_job_stats`, `get_database_stats`,
    `get_slow_transactions`, `prom_query` (host, Postgres, `/metrics` latency
    histograms), `get_alerts` — plus Sentry's hosted MCP
