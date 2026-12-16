@@ -26,7 +26,7 @@ func (a *app) config(args []string) error {
 	if len(args) == 0 {
 		return errConfigUsage
 	}
-	verb, rest := args[0], args[1:]
+	verb, rest := args[0], args[1:] //nolint:gosec // len(args) == 0 returned above
 	cfg, path, err := a.loadConfig()
 	if err != nil {
 		return err
