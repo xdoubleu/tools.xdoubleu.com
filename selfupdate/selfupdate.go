@@ -114,6 +114,7 @@ func (u *Updater) Install(
 	}
 
 	tmp := executable + ".update"
+	//nolint:gosec // the replacement binary must be executable
 	if err = os.WriteFile(tmp, data, binaryPerm); err != nil {
 		_ = os.Remove(tmp)
 		return false, fmt.Errorf("could not write updated binary: %w", err)

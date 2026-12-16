@@ -13,7 +13,6 @@ import (
 // hostGitToken is the HTTP Basic credential the host's own git has for
 // github.com, which the git route hands to a sandbox that clones for itself.
 func hostGitToken(ctx context.Context) (string, error) {
-	//nolint:gosec // fixed arguments
 	cmd := exec.CommandContext(ctx, "git", "credential", "fill")
 	cmd.Stdin = strings.NewReader("protocol=https\nhost=github.com\n\n")
 	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")

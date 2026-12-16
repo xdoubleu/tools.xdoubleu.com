@@ -63,7 +63,7 @@ func writeLoginItemPlist(homeDir, execPath string) error {
 		return fmt.Errorf("create LaunchAgents dir: %w", err)
 	}
 
-	if err := os.WriteFile(path, []byte(loginItemPlist(execPath)), loginItemFilePerm); err != nil { //nolint:lll
+	if err := os.WriteFile(path, []byte(loginItemPlist(execPath)), loginItemFilePerm); err != nil { //nolint:gosec,lll // launchd reads the plist; no secrets
 		return fmt.Errorf("write login item: %w", err)
 	}
 
@@ -137,6 +137,7 @@ func EnsureInitialLoginItem(markerDir, homeDir, execPath string) error {
 		return fmt.Errorf("create marker dir: %w", err)
 	}
 
+	//nolint:gosec // marker holds no secrets
 	return os.WriteFile(markerPath, []byte("initialized\n"), loginItemFilePerm)
 }
 
