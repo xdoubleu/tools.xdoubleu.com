@@ -557,15 +557,20 @@ func (l *jobLoop) deliverNudges(
 			return exit, timedOut, runErr
 		}
 		l.note("The server sent a follow-up, resuming the agent with it")
-		nudgeCtx, stop := context.WithTimeout(l.ctx, l.limit)
-		l.resume = sid
-		exit, runErr = l.exec(nudgeCtx, l.r.harnessFor(l.job).Resume(sid),
-			nudge, io.MultiWriter(l.tap, l.events))
-		timedOut = errors.Is(nudgeCtx.Err(), context.DeadlineExceeded) &&
-			l.ctx.Err() == nil
-		stop()
+		exit, timedOut, runErr = l.resumeTurn(sid, nudge)
 	}
 	return exit, timedOut, runErr
+}
+
+// resumeTurn runs one further turn of the harness session sid with prompt.
+func (l *jobLoop) resumeTurn(sid, prompt string) (int, bool, error) {
+	ctx, stop := context.WithTimeout(l.ctx, l.limit)
+	defer stop()
+	l.resume = sid
+	exit, err := l.exec(ctx, l.r.harnessFor(l.job).Resume(sid),
+		prompt, io.MultiWriter(l.tap, l.events))
+	timedOut := errors.Is(ctx.Err(), context.DeadlineExceeded) && l.ctx.Err() == nil
+	return exit, timedOut, err
 }
 
 // agent runs the agent once. It returns the outcome the agent wrote, or the step
@@ -589,13 +594,7 @@ func (l *jobLoop) agent(
 	if sid := l.tap.Session(); runErr == nil && exit == 0 && !timedOut &&
 		sid != "" && l.ended() == "" && readOutcome(outPath) == "" {
 		l.note("The agent wrote no outcome file, asking once more")
-		nudgeCtx, stop := context.WithTimeout(l.ctx, l.limit)
-		l.resume = sid
-		exit, runErr = l.exec(nudgeCtx, l.r.harnessFor(l.job).Resume(sid),
-			noOutcomeNudge, io.MultiWriter(l.tap, l.events))
-		timedOut = errors.Is(nudgeCtx.Err(), context.DeadlineExceeded) &&
-			l.ctx.Err() == nil
-		stop()
+		exit, timedOut, runErr = l.resumeTurn(sid, noOutcomeNudge)
 	}
 	// What the agent said last is what you most want to read.
 	l.r.flush(l.parent, l.job.ID, l.events)

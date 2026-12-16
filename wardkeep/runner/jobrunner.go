@@ -1367,8 +1367,9 @@ func (r *JobRunner) watch(
 const maxQueuedNudges = 8
 
 // checkIns reports the job alive until ctx ends, queues the nudges the server
-// answers with, and cancels the run when the server says it is no longer running. A failed check-in is only logged: the
-// server decides when silence means lost.
+// answers with, and cancels the run when the server says it is no longer
+// running. A failed check-in is only logged: the server decides when silence
+// means lost.
 func (r *JobRunner) checkIns(
 	ctx context.Context,
 	cancel context.CancelFunc,

@@ -88,7 +88,7 @@ type completion struct {
 
 func newFakeAPI(jobs ...*runner.ClaimedJob) *fakeAPI {
 	return &fakeAPI{
-		mu: sync.Mutex{}, jobs: jobs, claimErr: nil, stop: false, checkIns: nil,
+		mu: sync.Mutex{}, jobs: jobs, claimErr: nil, stop: false, nudge: "", checkIns: nil,
 		completed: nil, completes: make(chan struct{}, 10),
 		events: nil, appendErr: nil, batches: 0,
 		pushToken: "", pushErr: nil, tokenAsks: 0, pushHook: nil,
