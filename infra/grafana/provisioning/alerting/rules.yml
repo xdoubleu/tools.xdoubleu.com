@@ -423,8 +423,8 @@ groups:
       # majority; this fires per Sentry transaction instead. The floor is the
       # recent p95 in seconds, not a ratio of the prior window: a high-traffic
       # page whose aggregate p95 sits just over 1s is dominated by device mix
-      # and cold-Node loads, so a <2s recent p95 reads as artifact even at a 2x
-      # trend. The gauge already omits transactions with too few requests in
+      # and cold-Node loads, so a <5s recent p95 reads as artifact even at a 2x
+      # trend (workload-driven jobs sit just above 2s). The gauge already omits transactions with too few requests in
       # either week (Trends). POST /apps/mcp is excluded: its p95 is tool-call
       # execution time, up to LongRequestBudget by design (see
       # mcp_tool_duration_seconds). A warning: the factory queues the sweep, no Slack.
@@ -436,7 +436,7 @@ groups:
           routine: nightly-maintenance-sweep
         annotations:
           summary: >-
-            {{ $labels.transaction }}: p95 at least doubled week over week
+            {{ $labels.transaction }}: p95 at least doubled week over week, now 5s or more
           description: >-
             {{ $labels.transaction }} ({{ $labels.project }}) averaged a p95
             {{ $values.A }}x the prior week's (recent {{ $values.B }}s). Both
@@ -461,7 +461,7 @@ groups:
                 >= 2
                 and ignoring(window)
                 transaction_p95_seconds{window="recent", transaction!="POST /apps/mcp"}
-                >= 2
+                >= 5
           - refId: B
             relativeTimeRange:
               from: 600
