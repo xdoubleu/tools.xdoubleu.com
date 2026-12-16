@@ -264,7 +264,7 @@ func mergeJSON(file string, edit func(map[string]any)) (bool, error) {
 	if err = os.MkdirAll(filepath.Dir(file), stateDirPerm); err != nil {
 		return false, fmt.Errorf("create %s: %w", filepath.Dir(file), err)
 	}
-	err = os.WriteFile(file, data, renderedPerm) //nolint:gosec // sandbox reads it
+	err = os.WriteFile(file, data, renderedPerm)
 	if err != nil {
 		return false, fmt.Errorf("write %s: %w", file, err)
 	}

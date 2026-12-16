@@ -27,6 +27,12 @@ func (e *imgExec) Exec(
 	return 0, nil
 }
 
+func TestToolsImageRefIsTheReleasesDevShellImage(t *testing.T) {
+	assert.Equal(t, "ghcr.io/xdoubleu/wardcase:1.2.3-tools", vm.ToolsImageRef("1.2.3"))
+	assert.Equal(t, vm.ImageRef("dev"), vm.ToolsImageRef("dev"))
+	assert.Equal(t, vm.ImageRef("dev"), vm.ToolsImageRef(""))
+}
+
 func TestEnsureImagePullsOnlyAMissingImage(t *testing.T) {
 	assert.Equal(t, "ghcr.io/xdoubleu/wardcase:1.2.3", vm.ImageRef("1.2.3"))
 

@@ -59,11 +59,15 @@ const flakeInputs = `.nodes as $n | $n.root.inputs | to_entries[]
   | select(.type == "github") | "\($k) \(.owner) \(.repo) \(.rev)"`
 
 // nixScript is the part of a session's setup that enters the checkout's flake dev
-// shell, or "" when NixStore is unset. Inputs and binaries come through the egress
-// proxy's read-only nixsrc and nixcache routes (docs/adr-0055).
+// shell, or "" when neither NixStore nor ImageNix is set. Inputs and binaries
+// come through the egress proxy's read-only nixsrc and nixcache routes
+// (docs/adr-0055).
 func (s *ContainerSandbox) nixScript(proxyURL string) string {
 	if s.NixStore == "" {
-		return ""
+		if !s.ImageNix {
+			return ""
+		}
+		return nixSetup(nixMount, nixSeed, proxyURL, noCollect, true)
 	}
 	return s.nixScriptAt(nixMount, nixSeed, proxyURL)
 }

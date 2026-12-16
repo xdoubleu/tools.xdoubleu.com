@@ -34,7 +34,7 @@ func InstallWardcase(homeDir string, data []byte) (string, error) {
 		return "", fmt.Errorf("create wardcase dir: %w", err)
 	}
 	tmp := dst + ".new"
-	//nolint:gosec // the wardcase binary must be executable
+
 	if err := os.WriteFile(tmp, data, wardcaseFilePerm); err != nil {
 		return "", fmt.Errorf("write wardcase: %w", err)
 	}
