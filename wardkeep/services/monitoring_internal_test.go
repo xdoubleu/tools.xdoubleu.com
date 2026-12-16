@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -19,7 +20,9 @@ type healthJobs struct {
 	failed []models.Job
 }
 
-func (h healthJobs) LastForRoutine(context.Context, string) (*models.Job, error) {
+func (h healthJobs) LastForRoutine(
+	context.Context, uuid.UUID, string,
+) (*models.Job, error) {
 	return h.last, nil
 }
 

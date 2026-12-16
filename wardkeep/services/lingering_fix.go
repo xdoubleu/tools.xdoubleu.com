@@ -110,11 +110,11 @@ func (s *JobService) queueLingeringFix(
 	repo models.Repo,
 	p models.LingeringPullRequest,
 ) (bool, error) {
-	routine, err := s.routines.Get(ctx, RedPRRoutine)
+	routine, err := s.routines.Get(ctx, repo.ID, RedPRRoutine)
 	if errors.Is(err, storage.ErrNotFound) {
 		return false, nil
 	}
-	if err != nil || !routine.Enabled || routine.RepoID != repo.ID {
+	if err != nil || !routine.Enabled {
 		return false, err
 	}
 	alert, err := json.Marshal(map[string]any{
@@ -139,7 +139,7 @@ func (s *JobService) giveUpLingering(
 	repo models.Repo,
 	p models.LingeringPullRequest,
 ) error {
-	last, err := s.jobs.LastForRoutine(ctx, RedPRRoutine)
+	last, err := s.jobs.LastForRoutine(ctx, repo.ID, RedPRRoutine)
 	if err != nil && !errors.Is(err, storage.ErrNotFound) {
 		return err
 	}

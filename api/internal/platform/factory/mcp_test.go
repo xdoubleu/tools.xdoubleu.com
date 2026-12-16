@@ -348,7 +348,7 @@ func TestAgentCreatesEnablesAndRunsARoutineAndIsRecorded(t *testing.T) {
 	assert.Equal(t, "sweep", str(t, listed, "routines", 0, "name"))
 
 	ran, err := callTool(t, session, "factory_run_routine",
-		map[string]any{"name": "sweep"})
+		map[string]any{"name": "sweep", "repo_id": seededRepoID(t)})
 	require.NoError(t, err)
 	assert.Equal(t, "sweep", str(t, ran, "job", "routine"))
 	var createdBy string
