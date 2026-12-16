@@ -67,10 +67,6 @@ type Config struct {
 	Sandbox string `json:"sandbox,omitempty"`
 	// MaxJobs is how many jobs run at once, one VM each; 0 means DefaultMaxJobs.
 	MaxJobs int `json:"maxJobs,omitempty"`
-	// ChatOrder is the harnesses a chat may move to at a usage limit, in turn after
-	// the one it runs on; codex is never offered, and harnesses without an ACP
-	// server are skipped. Empty offers nothing.
-	ChatOrder []string `json:"chatOrder,omitempty"`
 }
 
 // emailPattern is a plain address, nothing a commit header could be bent by. Brackets
@@ -193,7 +189,6 @@ func LoadConfig(path string) (Config, error) {
 		FallbackModel: "",
 		RoutineModel:  "",
 		RoutineURL:    "",
-		ChatOrder:     nil,
 	}
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {

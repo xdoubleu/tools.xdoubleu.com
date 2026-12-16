@@ -197,9 +197,7 @@ type ChatSession struct {
 	Report string
 	// LastMessage is the person's newest message, cut short for the list.
 	LastMessage string
-	// NextHarness and LimitResets are the offer of a limited chat: the harness to
-	// switch to ("" for none) and when the limit lifts (nil if unknown).
-	NextHarness string
+	// LimitResets is when a limited chat's limit lifts (nil if unknown).
 	LimitResets *time.Time
 	// HandOffTaskID is the task the chat was handed off to, uuid.Nil for none; the
 	// runner commits the chat's changes to its branch when it closes.
@@ -237,13 +235,9 @@ const (
 	ChatEventMessage = "user_message"
 	ChatEventAnswer  = "user_answer"
 	ChatEventStopped = "stopped"
-	// ChatEventSwitchRequest asks the runner to move a limited chat to another
-	// harness; its payload is JSON {"harness","model"}.
-	ChatEventSwitchRequest = "switch_request"
-	// The runner's events: ChatEventLimited reports a usage limit, with a JSON
-	// payload {"next","resets"}; ChatEventSwitch reports the move is done.
+	// ChatEventLimited is the runner's report of a usage limit, with a JSON payload
+	// {"resets"}.
 	ChatEventLimited = "limited"
-	ChatEventSwitch  = "switch"
 	// ChatEventRepoAttached is the board attaching a repo to a repo-less chat; its
 	// payload is JSON {"repo_id","owner","name"}.
 	ChatEventRepoAttached = "repo_attached"

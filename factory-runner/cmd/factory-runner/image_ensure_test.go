@@ -48,7 +48,7 @@ func bareConfig() runner.Config {
 	return runner.Config{
 		Sandbox: "",
 		Server:  "", Image: "", DataDir: "", GoModCache: "", NPMCache: "",
-		BotEmail: "", Mode: "", MaxJobs: 0, OnLimit: "", FallbackModel: "", ChatOrder: nil,
+		BotEmail: "", Mode: "", MaxJobs: 0, OnLimit: "", FallbackModel: "",
 		RoutineModel: "", RoutineURL: "",
 	}
 }

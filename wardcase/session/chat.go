@@ -13,14 +13,14 @@ import (
 type Event = acp.Event
 
 // ChatRequest is one interactive session: the harness's ACP server runs in the
-// VM, on a new branch in its own worktree. OpenCode, Codex and Gemini have one.
+// VM, on a new branch in its own worktree. OpenCode has one.
 type ChatRequest struct {
 	// URL, Base, Branch and Token are as in Request.
 	URL, Base, Branch, Token string
 	// Scratch starts the chat with an empty directory and no repo, ignoring URL,
 	// Base and Branch, until AttachRepo.
 	Scratch bool
-	// Harness is OpenCode, Codex or Gemini.
+	// Harness is OpenCode.
 	Harness string
 	// OpenCodeModel is the OpenRouter model id.
 	OpenCodeModel string
@@ -28,9 +28,6 @@ type ChatRequest struct {
 	// MCP servers by name, both reached through the egress proxy.
 	Board *Board
 	MCP   []vm.MCPServer
-	// Order is the harnesses to offer at a usage limit, in turn after Harness; those
-	// without an ACP server are skipped. Without it nothing is offered.
-	Order []string
 	// OnEvent receives every event, one at a time, in order.
 	OnEvent func(Event)
 }
@@ -57,7 +54,7 @@ func (s *Runner) Start(ctx context.Context, req ChatRequest) (*Chat, error) {
 		Source: source,
 		Dir:    "", Scratch: req.Scratch, Harness: req.Harness,
 		OpenCodeModel: req.OpenCodeModel,
-		Board:         req.Board, MCP: req.MCP, Order: req.Order, OnEvent: req.OnEvent,
+		Board:         req.Board, MCP: req.MCP, OnEvent: req.OnEvent,
 	})
 	if err != nil {
 		return nil, err //nolint:wrapcheck // ward's errors name their step
@@ -81,24 +78,13 @@ func (c *Chat) Cancel() error {
 // usage limit.
 const StopLimited = ward.StopLimited
 
-// Limit is a usage limit a chat stopped at: who stopped, when it lifts (zero if
-// unknown) and the harness to offer next ("" when none is left).
+// Limit is a usage limit a chat stopped at: who stopped and when it lifts (zero
+// if unknown).
 type Limit = ward.Limit
 
 // Limit is the usage limit the last Prompt stopped at, if it did. A "limited"
 // event carries it as the turn ends.
 func (c *Chat) Limit() (Limit, bool) { return c.c.Limit() }
-
-// Switch continues the chat on another harness in the same worktree, seeded with
-// a summary of the conversation; model is the OpenRouter model id for OpenCode.
-// A "switch" event marks the move.
-func (c *Chat) Switch(ctx context.Context, harness, model string) error {
-	if err := c.c.Switch(ctx, harness, model); err != nil {
-		return err //nolint:wrapcheck // ward's errors name their step
-	}
-	c.harness = harness
-	return nil
-}
 
 // AttachRepo clones url into a Scratch chat's directory on a new branch cut from
 // base, or from the default branch when base is empty, and keeps the session.
@@ -157,7 +143,6 @@ type ReopenRequest struct {
 	OpenCodeModel string
 	Board         *Board
 	MCP           []vm.MCPServer
-	Order         []string
 	OnEvent       func(Event)
 }
 
@@ -170,7 +155,7 @@ func (s *Runner) Reopen(ctx context.Context, req ReopenRequest) (*Chat, error) {
 		ChatRequest: ward.ChatRequest{
 			Source: nil, Dir: "", Scratch: false, Harness: req.Harness,
 			OpenCodeModel: req.OpenCodeModel, Board: req.Board, MCP: req.MCP,
-			Order: req.Order, OnEvent: req.OnEvent,
+			OnEvent: req.OnEvent,
 		},
 		Path: req.Path, SessionID: req.SessionID, Summary: req.Summary,
 	})

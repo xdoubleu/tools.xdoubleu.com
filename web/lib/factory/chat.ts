@@ -1,5 +1,3 @@
-import { Harness } from '@/lib/gen/factory/v1/factory_pb'
-
 /** One frame of a chat socket: an event with its seq, or a state frame (seq 0). */
 export interface ChatFrame {
   seq: number
@@ -43,14 +41,11 @@ export type ChatItem =
       seq: number
       /** The harness hit the limit, when the frame names it. */
       harness: string
-      /** The harness to continue on; '' when there is none. */
-      next: string
       /** When the limit lifts (ISO); '' when unknown. */
       resets: string
-      /** Set once a switch followed. */
+      /** Set once the person wrote again. */
       resolved: boolean
     }
-  | { type: 'switch'; seq: number; harness: string }
 
 export interface ChatTranscript {
   items: ChatItem[]
@@ -175,7 +170,7 @@ export function applyFrame(t: ChatTranscript, frame: ChatFrame): ChatTranscript 
       return {
         cursor,
         items: [
-          ...t.items,
+          ...t.items.map((item) => (item.type === 'limited' ? { ...item, resolved: true } : item)),
           {
             type: 'user',
             seq: frame.seq,
@@ -215,18 +210,10 @@ export function applyFrame(t: ChatTranscript, frame: ChatFrame): ChatTranscript 
         type: 'limited',
         seq: frame.seq,
         harness: str(l.harness),
-        next: str(l.next),
         resets: str(l.resets),
         resolved: false
       }
       return { cursor, items: [...t.items, limited] }
-    }
-    case 'switch': {
-      const harness = str(parse(frame.payload).harness)
-      const items = t.items.map((item) =>
-        item.type === 'limited' ? { ...item, resolved: true } : item
-      )
-      return { cursor, items: [...items, { type: 'switch', seq: frame.seq, harness }] }
     }
     case 'error':
       return { cursor, items: [...t.items, { type: 'error', seq: frame.seq, text: frame.payload }] }
@@ -244,18 +231,6 @@ export function harnessName(harness: string): string {
       return 'OpenCode'
     default:
       return harness
-  }
-}
-
-/** The limited chat's harness as the SwitchChat enum. */
-export function harnessEnum(harness: string): Harness {
-  switch (harness.toLowerCase().replace(/[^a-z]/g, '')) {
-    case 'claudecode':
-      return Harness.CLAUDE_CODE
-    case 'opencode':
-      return Harness.OPENCODE
-    default:
-      return Harness.UNSPECIFIED
   }
 }
 

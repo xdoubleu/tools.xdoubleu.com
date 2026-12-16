@@ -17,7 +17,7 @@ func emptyConfig() runner.Config {
 		BotEmail: "",
 		Mode:     "",
 		MaxJobs:  0,
-		OnLimit:  "", FallbackModel: "", ChatOrder: nil,
+		OnLimit:  "", FallbackModel: "",
 		RoutineModel: "", RoutineURL: "",
 	}
 }

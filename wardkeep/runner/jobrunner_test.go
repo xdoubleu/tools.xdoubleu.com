@@ -316,7 +316,7 @@ func newEnv(
 	return &jobEnv{
 		api: api, sandbox: sb, dir: dir, remote: remote,
 		runner: &runner.JobRunner{
-			Alert: nil, OpenChat: nil, DiscardChat: nil, CommitChat: nil, ChatOrder: nil,
+			Alert: nil, OpenChat: nil, DiscardChat: nil, CommitChat: nil,
 			API: api, Token: "frt_x", Paused: nil, MaxJobs: nil, Mode: nil,
 			Git: &runner.Git{
 				Dir: dir, RemoteURL: func(string, string) string { return remote }, Run: nil,

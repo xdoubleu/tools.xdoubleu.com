@@ -195,31 +195,29 @@ func chatsContract(t *testing.T, s Stores) {
 		require.ErrorIs(t, err, storage.ErrConflict)
 	})
 
-	t.Run("a limit keeps its offer until the chat leaves it", func(t *testing.T) {
+	t.Run("a limit keeps its reset time until the chat leaves it", func(t *testing.T) {
 		c := startChat(t, s, runner, repo.ID, uuid.Nil)
 		resets := time.Now().Add(time.Hour)
-		limited, err := s.Chats.Limit(ctx, c.ID, "opencode", &resets)
+		limited, err := s.Chats.Limit(ctx, c.ID, &resets)
 		require.NoError(t, err)
 		assert.Equal(t, models.ChatLimited, limited.State)
-		assert.Equal(t, "opencode", limited.NextHarness)
 		require.NotNil(t, limited.LimitResets)
 		assert.WithinDuration(t, resets, *limited.LimitResets, time.Second)
 
 		same, err := s.Chats.Transition(ctx, c.ID,
 			[]models.ChatState{models.ChatLimited}, models.ChatLimited)
 		require.NoError(t, err)
-		assert.Equal(t, "opencode", same.NextHarness)
+		require.NotNil(t, same.LimitResets)
 
 		back, err := s.Chats.Transition(ctx, c.ID,
 			[]models.ChatState{models.ChatLimited}, models.ChatWorking)
 		require.NoError(t, err)
-		assert.Empty(t, back.NextHarness)
 		assert.Nil(t, back.LimitResets)
 
 		idle := startChat(t, s, runner, repo.ID, uuid.Nil)
 		_, err = s.Chats.Pause(ctx, idle.ID)
 		require.NoError(t, err)
-		_, err = s.Chats.Limit(ctx, idle.ID, "", nil)
+		_, err = s.Chats.Limit(ctx, idle.ID, nil)
 		require.ErrorIs(t, err, storage.ErrConflict, "a paused chat cannot limit")
 	})
 

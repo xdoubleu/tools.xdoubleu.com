@@ -504,9 +504,8 @@ message Chat {
   string stopped_at = 13;
   // The person's newest message, cut short.
   string last_message = 14;
-  // Set while the chat is limited: the harness to offer, if any, and when the
-  // usage limit lifts (RFC 3339), if known.
-  string next_harness = 15;
+  // Set while the chat is limited: when the usage limit lifts (RFC 3339), if known.
+  reserved 15;
   string limit_resets_at = 16;
   // The task the chat was handed off to; empty for none.
   string handoff_task_id = 17;
@@ -538,14 +537,6 @@ message AnswerChatRequest {
   int32 ask_id = 3;
 }
 message AnswerChatResponse {}
-
-// Continues a limited chat on another harness (and model, for OpenCode).
-message SwitchChatRequest {
-  string id = 1;
-  Harness harness = 2;
-  string model = 3;
-}
-message SwitchChatResponse {}
 
 message StopChatRequest {
   string id = 1;
@@ -594,7 +585,6 @@ service ChatService {
   rpc StartChat(StartChatRequest) returns (StartChatResponse);
   rpc SendChatMessage(SendChatMessageRequest) returns (SendChatMessageResponse);
   rpc AnswerChat(AnswerChatRequest) returns (AnswerChatResponse);
-  rpc SwitchChat(SwitchChatRequest) returns (SwitchChatResponse);
   rpc StopChat(StopChatRequest) returns (StopChatResponse);
   rpc HandOffChat(HandOffChatRequest) returns (HandOffChatResponse);
   rpc AttachChatRepo(AttachChatRepoRequest) returns (AttachChatRepoResponse);

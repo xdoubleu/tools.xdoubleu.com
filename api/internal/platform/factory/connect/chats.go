@@ -40,7 +40,6 @@ func protoChat(c *models.ChatSession) *factoryv1.Chat {
 		UpdatedAt:     c.UpdatedAt.Format(time.RFC3339),
 		StoppedAt:     formatTime(c.StoppedAt),
 		LastMessage:   c.LastMessage,
-		NextHarness:   c.NextHarness,
 		LimitResetsAt: formatTime(c.LimitResets),
 	}
 	if c.RepoID != uuid.Nil {
@@ -149,27 +148,6 @@ func (h *chatConnectHandler) reply(
 		return uuid.Nil, present.MapError(err)
 	}
 	return id, nil
-}
-
-func (h *chatConnectHandler) SwitchChat(
-	ctx context.Context,
-	req *factoryv1.SwitchChatRequest,
-) (*factoryv1.SwitchChatResponse, error) {
-	actor, err := actorFrom(ctx)
-	if err != nil {
-		return nil, err
-	}
-	id, err := present.ParseID(req.GetId())
-	if err != nil {
-		return nil, err
-	}
-	err = h.app.Services.Chats.SwitchChat(
-		ctx, actor, id, harnessFromProto(req.GetHarness()), req.GetModel())
-	if err != nil {
-		return nil, present.MapError(err)
-	}
-	h.publish(id)
-	return &factoryv1.SwitchChatResponse{}, nil
 }
 
 func (h *chatConnectHandler) StopChat(

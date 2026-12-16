@@ -253,8 +253,6 @@ type JobRunner struct {
 	// CommitChat commits a handed-off chat's leftovers to its branch and returns the
 	// head; nil means wardcase's. Tests replace it.
 	CommitChat func(ctx context.Context, path, message string) (string, error)
-	// ChatOrder is the harnesses a chat may move to at a usage limit, in turn.
-	ChatOrder []string
 	// Activity, when set, holds the Mac awake and blocks self-update while a job runs.
 	Activity Activity
 	// Sessions runs a Claude job's attempts through wardcase's session API; nil

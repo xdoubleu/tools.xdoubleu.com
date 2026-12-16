@@ -162,9 +162,6 @@ func defaultFetchHosts() []string {
 
 type authKey struct{}
 
-// GeminiKeyHeader carries Gemini's API key, which it does not take as a bearer.
-const GeminiKeyHeader = "X-Goog-Api-Key"
-
 // Provider kinds.
 const (
 	ProviderOpenAICompatible = "openai-compatible"
@@ -526,7 +523,6 @@ func (p *EgressProxy) rewrite(pr *httputil.ProxyRequest) {
 	}
 	if header, ok := pr.In.Context().Value(authKey{}).(string); ok {
 		out.Header.Del("X-Api-Key")
-		out.Header.Del(GeminiKeyHeader)
 		if rt.header != "" {
 			out.Header.Del("Authorization")
 			out.Header.Set(rt.header, header)

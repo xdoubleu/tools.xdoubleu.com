@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Chat } from '@/lib/gen/factory/v1/factory_pb'
-import { harnessEnum, pendingAsk, stateLabel } from '@/lib/factory/chat'
+import { pendingAsk, stateLabel } from '@/lib/factory/chat'
 import { useChatSocket } from '@/hooks/useChatSocket'
 import { reposOf, repoLabel } from '@/lib/factory/board'
 import { useChatActions, useFactoryRepos } from '@/hooks/useFactory'
@@ -28,7 +28,7 @@ interface ChatViewProps {
 /** One chat: the streamed transcript, a composer pinned above the keyboard, and Close. */
 export default function ChatView({ id, chat, onLeave }: ChatViewProps) {
   const { transcript, state, connected } = useChatSocket(id)
-  const { send, answer, switchTo, close, attachRepo } = useChatActions()
+  const { send, answer, close, attachRepo } = useChatActions()
   const { data: repos } = useFactoryRepos()
   const [attachId, setAttachId] = useState('')
   const [text, setText] = useState('')
@@ -68,10 +68,6 @@ export default function ChatView({ id, chat, onLeave }: ChatViewProps) {
 
   const answerAsk = async (askId: number, text: string) => {
     await answer(id, text, askId)
-  }
-
-  const switchHarness = async (harness: string) => {
-    await switchTo(id, harnessEnum(harness))
   }
 
   const retry = async () => {
@@ -179,7 +175,6 @@ export default function ChatView({ id, chat, onLeave }: ChatViewProps) {
         items={transcript.items}
         open={!stopped}
         onAnswer={answerAsk}
-        onSwitch={switchHarness}
         onRetry={retry}
       />
       {stopped && (

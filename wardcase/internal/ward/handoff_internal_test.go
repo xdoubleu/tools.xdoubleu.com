@@ -121,7 +121,7 @@ func TestOpenCodeConversationReadsItsStorage(t *testing.T) {
 func TestOpenCodeWithoutSessionsIsEmpty(t *testing.T) {
 	c := conversationOf(OpenCode, t.TempDir())
 	assert.Empty(t, c.turns)
-	assert.Empty(t, conversationOf("codex", t.TempDir()).turns)
+	assert.Empty(t, conversationOf("vim", t.TempDir()).turns)
 }
 
 func TestOpenCodeToClaudeHandoffCarriesTheConversation(t *testing.T) {

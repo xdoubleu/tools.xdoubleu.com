@@ -38,9 +38,6 @@ type ChatRequest struct {
 	// MCP are further MCP servers the session reaches through the proxy, beside
 	// the config's.
 	MCP []vm.MCPServer
-	// Order, when set, replaces the config's harness order for the offer at a usage
-	// limit (Chat.Limit).
-	Order []string
 	// OnEvent receives each session/update, and each permission request wardcase
 	// allowed. It is called one event at a time.
 	OnEvent func(acp.Event)
@@ -78,8 +75,6 @@ type Chat struct {
 
 	mu    sync.Mutex
 	limit *Limit
-	// spent is the providers that ran out during this chat.
-	spent []string
 	seed  string
 	// prior is the summary of the conversation before a reopen.
 	prior string
@@ -92,9 +87,6 @@ func (r *Runner) OpenChat(ctx context.Context, req ChatRequest) (*Chat, error) {
 		return nil, fmt.Errorf("%s has no ACP server for a chat", req.Harness)
 	}
 	rr := *r
-	if len(req.Order) > 0 {
-		rr.Config.Order = req.Order
-	}
 	if req.OpenCodeModel != "" {
 		rr.Config.OpenCode.Model = req.OpenCodeModel
 	}
@@ -182,7 +174,7 @@ func (r *Runner) startChat(
 		stdin: stdinW, stop: stop, attached: make(chan error, 1),
 		closeOnce: sync.Once{}, left: noLeftover(), removed: false,
 		req: req, harness: req.Harness, dir: dir, tape: tp,
-		mu: sync.Mutex{}, limit: nil, spent: nil, seed: "", prior: "",
+		mu: sync.Mutex{}, limit: nil, seed: "", prior: "",
 	}
 	go func() {
 		_, attachErr := attacher.Attach(runCtx, h.ACP(), stdinR, stdoutW, false)
@@ -324,12 +316,6 @@ func HasACP(harness string) bool {
 		return vm.OpenCode{Model: "", Provider: ""}.ACP() != nil
 	case Claude:
 		return vm.ClaudeCode{Provider: ""}.ACP() != nil
-	case Codex:
-		return vm.Codex{Model: "", Provider: ""}.ACP() != nil
-	case Gemini:
-		return vm.Gemini{Provider: ""}.ACP() != nil
-	case Hermes:
-		return vm.Hermes{Model: "", Provider: ""}.ACP() != nil
 	}
 	return false
 }
