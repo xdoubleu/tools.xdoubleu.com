@@ -23,6 +23,10 @@ tools/lint:
 lint: tools/lint
 	golangci-lint run
 
+# CI lints on macOS; this sees the darwin files that need no cgo (the AppKit file is skipped).
+lint/darwin: tools/lint
+	GOOS=darwin CGO_ENABLED=0 golangci-lint run
+
 lint/fix: tools/lint
 	golangci-lint run --fix
 

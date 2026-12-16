@@ -149,7 +149,8 @@ gate_api() {
 	if touched wardkeep && [ ! -e "$rd/nopg" ]; then gate_go wardkeep skip-lint; fi
 }
 # CI also runs macOS: vet and compile the packages and tests for darwin here.
-gate_runner_own() { gate_go factory-runner; run build factory-runner make check/darwin; }
+gate_runner_own() { gate_go factory-runner; run lint factory-runner golint make lint/darwin; run build factory-runner make check/darwin; }
+gate_kobo() { run lint kobo-gateway golint make lint; run lint kobo-gateway golint make lint/darwin; run test kobo-gateway make test; }
 gate_wardcase() { gate_go wardcase; run build wardcase make check/darwin; }
 gate_selfupdate() { gate_go selfupdate; }
 # factory-runner imports wardcase and selfupdate (replace directives): lint, build
@@ -173,6 +174,11 @@ gate_proto() {
 # The sandbox mounts an empty web/node_modules, so install when it has no binaries.
 web_deps() { [ -x web/node_modules/.bin/vitest ] || (cd web && npm ci --prefer-offline) >&2; }
 { touched web || grep -q '\.proto$' <<<"$files"; } && web_deps
+# CI pins golangci-lint and gosec through flake.lock: show what this shell runs,
+# so a lint pass here is read against the PR's pin.
+echo "golangci-lint: $(golangci-lint --version 2>&1 | head -1)" >&2
+{ git diff --name-only "$base"...HEAD -- flake.lock | grep -q .; } &&
+	echo "flake.lock changed: Go Lint is only proven by CI (tool versions may differ)" >&2
 # The quick repo-wide gates run before the heavy groups start: alone they never
 # meet the file-table exhaustion the parallel groups cause.
 run docs . make lint/docs
@@ -183,6 +189,7 @@ done
 # api imports wardkeep, so a wardkeep change re-runs the api gates.
 (touched api || touched wardkeep) && group gate_api
 touched factory-runner && group gate_runner_own
+touched kobo-gateway && group gate_kobo
 touched wardcase && group gate_wardcase
 touched selfupdate && group gate_selfupdate
 if (touched wardcase || touched selfupdate) && ! touched factory-runner; then
