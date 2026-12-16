@@ -72,17 +72,19 @@ type moveManyArgs struct {
 //nolint:lll // struct tags can't wrap
 type setRoutineArgs struct {
 	Name            string `json:"name"             jsonschema:"routine name: lower-case letters, digits and dashes; the runner only runs names it knows"`
-	RepoID          string `json:"repo_id"          jsonschema:"repo id, or owner/name"`
+	RepoID          string `json:"repo_id"          jsonschema:"repo id, or owner/name; a routine exists once per repo"`
 	Enabled         bool   `json:"enabled"          jsonschema:"whether the schedule queues it; enabling is the approval to run unattended"`
 	IntervalMinutes int    `json:"interval_minutes" jsonschema:"minutes between runs, 0 for manual only, at most a month"`
 }
 
 type deleteRoutineArgs struct {
-	Name string `json:"name" jsonschema:"routine name, from factory_list_routines"`
+	Name   string `json:"name"    jsonschema:"routine name, from factory_list_routines"`
+	RepoID string `json:"repo_id" jsonschema:"the routine's repo id, or owner/name"`
 }
 
 type runRoutineArgs struct {
-	Name string `json:"name" jsonschema:"routine name, from factory_list_routines"`
+	Name   string `json:"name"    jsonschema:"routine name, from factory_list_routines"`
+	RepoID string `json:"repo_id" jsonschema:"the routine's repo id, or owner/name"`
 }
 
 //nolint:lll // struct tags can't wrap

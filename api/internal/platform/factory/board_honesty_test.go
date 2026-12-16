@@ -177,7 +177,7 @@ func TestARoutineBlockedEveryRunFilesOneSandboxTask(t *testing.T) {
 	env.saveRoutine(t, "noop", false, 0)
 	for i := range 3 {
 		_, err := env.tasks.RunRoutine(context.Background(),
-			&factoryv1.RunRoutineRequest{Name: "noop"})
+			&factoryv1.RunRoutineRequest{Name: "noop", RepoId: seededRepoID(t)})
 		require.NoError(t, err)
 		claimed := env.claim(t)
 		_, err = env.runner.CompleteJob(bearer(env.token), &factoryv1.CompleteJobRequest{

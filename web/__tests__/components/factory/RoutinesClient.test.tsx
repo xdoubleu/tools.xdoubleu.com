@@ -88,10 +88,37 @@ describe('RoutinesClient', () => {
     })
     render(<RoutinesClient />)
     expect(screen.getByText('one')).toBeInTheDocument()
-    expect(screen.getByText(/a\/y · Never run/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'a/y' })).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Repo'), { target: { value: 'r2' } })
     expect(screen.queryByText('one')).not.toBeInTheDocument()
     expect(screen.getByText('two')).toBeInTheDocument()
+  })
+
+  it('groups routines under their repo, each with its own interval', async () => {
+    mockRoutines({
+      data: create(ListRoutinesResponseSchema, {
+        routines: [
+          create(RoutineSchema, { name: 'board-hygiene', repoId: 'r1', intervalMinutes: 60 }),
+          create(RoutineSchema, { name: 'board-hygiene', repoId: 'r2', intervalMinutes: 1440 })
+        ]
+      })
+    })
+    // @ts-expect-error -- partial SWRResponse
+    vi.mocked(useFactoryRepos).mockReturnValue({
+      data: create(ListReposResponseSchema, {
+        repos: [
+          create(RepoSchema, { id: 'r1', owner: 'a', name: 'x' }),
+          create(RepoSchema, { id: 'r2', owner: 'a', name: 'y' })
+        ]
+      })
+    })
+    render(<RoutinesClient />)
+    expect(screen.getByRole('heading', { name: 'a/x' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'a/y' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Schedule of board-hygiene in a/y')).toHaveValue('1440')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Run board-hygiene in a/y' }))
+    await waitFor(() => expect(mockRun).toHaveBeenCalledWith('r2', 'board-hygiene'))
   })
 
   it('lists each routine with its last run, status and Run or Stop', () => {
@@ -112,11 +139,11 @@ describe('RoutinesClient', () => {
     render(<RoutinesClient />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Run noop' }))
-    await waitFor(() => expect(mockRun).toHaveBeenCalledWith('noop'))
+    await waitFor(() => expect(mockRun).toHaveBeenCalledWith('r1', 'noop'))
     fireEvent.click(screen.getByRole('button', { name: 'Stop sweep' }))
-    await waitFor(() => expect(mockStop).toHaveBeenCalledWith('sweep'))
+    await waitFor(() => expect(mockStop).toHaveBeenCalledWith('r1', 'sweep'))
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Enable' })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Enable noop' }))
     await waitFor(() =>
       expect(mockSave).toHaveBeenCalledWith({
         name: 'noop',
@@ -142,7 +169,7 @@ describe('RoutinesClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete noop' }))
     expect(mockDelete).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Delete routine' }))
-    await waitFor(() => expect(mockDelete).toHaveBeenCalledWith('noop'))
+    await waitFor(() => expect(mockDelete).toHaveBeenCalledWith('r1', 'noop'))
   })
 
   it('keeps the routine when the delete is cancelled', () => {

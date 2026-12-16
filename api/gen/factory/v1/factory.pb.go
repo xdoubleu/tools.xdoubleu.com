@@ -2636,7 +2636,8 @@ func (x *ListRoutinesResponse) GetRoutines() []*Routine {
 	return nil
 }
 
-// Creates the routine or changes its repo, flag and interval.
+// Creates the repo's routine or changes its flag and interval. A name exists once
+// per repo, each with its own flag and interval.
 type SaveRoutineRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Name            string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -2749,10 +2750,11 @@ func (x *SaveRoutineResponse) GetRoutine() *Routine {
 	return nil
 }
 
-// Queues a job for the routine now, even when it is disabled.
+// Queues a job for the repo's routine now, even when it is disabled.
 type RunRoutineRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	RepoId        string                 `protobuf:"bytes,2,opt,name=repo_id,json=repoId,proto3" json:"repo_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2790,6 +2792,13 @@ func (*RunRoutineRequest) Descriptor() ([]byte, []int) {
 func (x *RunRoutineRequest) GetName() string {
 	if x != nil {
 		return x.Name
+	}
+	return ""
+}
+
+func (x *RunRoutineRequest) GetRepoId() string {
+	if x != nil {
+		return x.RepoId
 	}
 	return ""
 }
@@ -2842,6 +2851,7 @@ func (x *RunRoutineResponse) GetJob() *Job {
 type StopRoutineRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	RepoId        string                 `protobuf:"bytes,2,opt,name=repo_id,json=repoId,proto3" json:"repo_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2879,6 +2889,13 @@ func (*StopRoutineRequest) Descriptor() ([]byte, []int) {
 func (x *StopRoutineRequest) GetName() string {
 	if x != nil {
 		return x.Name
+	}
+	return ""
+}
+
+func (x *StopRoutineRequest) GetRepoId() string {
+	if x != nil {
+		return x.RepoId
 	}
 	return ""
 }
@@ -2931,6 +2948,7 @@ func (x *StopRoutineResponse) GetJob() *Job {
 type DeleteRoutineRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	RepoId        string                 `protobuf:"bytes,2,opt,name=repo_id,json=repoId,proto3" json:"repo_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2968,6 +2986,13 @@ func (*DeleteRoutineRequest) Descriptor() ([]byte, []int) {
 func (x *DeleteRoutineRequest) GetName() string {
 	if x != nil {
 		return x.Name
+	}
+	return ""
+}
+
+func (x *DeleteRoutineRequest) GetRepoId() string {
+	if x != nil {
+		return x.RepoId
 	}
 	return ""
 }
@@ -4722,17 +4747,20 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"\aenabled\x18\x03 \x01(\bR\aenabled\x12)\n" +
 	"\x10interval_minutes\x18\x04 \x01(\x05R\x0fintervalMinutes\"D\n" +
 	"\x13SaveRoutineResponse\x12-\n" +
-	"\aroutine\x18\x01 \x01(\v2\x13.factory.v1.RoutineR\aroutine\"'\n" +
+	"\aroutine\x18\x01 \x01(\v2\x13.factory.v1.RoutineR\aroutine\"@\n" +
 	"\x11RunRoutineRequest\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\"7\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x17\n" +
+	"\arepo_id\x18\x02 \x01(\tR\x06repoId\"7\n" +
 	"\x12RunRoutineResponse\x12!\n" +
-	"\x03job\x18\x01 \x01(\v2\x0f.factory.v1.JobR\x03job\"(\n" +
+	"\x03job\x18\x01 \x01(\v2\x0f.factory.v1.JobR\x03job\"A\n" +
 	"\x12StopRoutineRequest\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\"8\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x17\n" +
+	"\arepo_id\x18\x02 \x01(\tR\x06repoId\"8\n" +
 	"\x13StopRoutineResponse\x12!\n" +
-	"\x03job\x18\x01 \x01(\v2\x0f.factory.v1.JobR\x03job\"*\n" +
+	"\x03job\x18\x01 \x01(\v2\x0f.factory.v1.JobR\x03job\"C\n" +
 	"\x14DeleteRoutineRequest\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\"\x17\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x17\n" +
+	"\arepo_id\x18\x02 \x01(\tR\x06repoId\"\x17\n" +
 	"\x15DeleteRoutineResponse\"\xd2\x04\n" +
 	"\x04Repo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +

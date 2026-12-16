@@ -50,14 +50,14 @@ func (t *tools) register(srv *mcp.Server) {
 		"Every routine with its repo, enabled flag, interval and newest job.",
 		t.listRoutines)
 	add(srv, "factory_set_routine",
-		"Create or change a routine: repo, enabled flag and interval. The change "+
+		"Create or change a repo's routine: enabled flag and interval, per repo. The change "+
 			"is announced as made by this agent. What a routine does is decided "+
 			"by the runner's own list, not here.", t.setRoutine)
 	add(srv, "factory_delete_routine",
-		"Delete a routine and cancel its queued or running job. Its past jobs "+
+		"Delete a repo's routine and cancel its queued or running job. Its past jobs "+
 			"stay. A job can't delete the routine it runs for.", t.deleteRoutine)
 	add(srv, "factory_run_routine",
-		"Queue a job for a routine now, even when it is disabled. One already "+
+		"Queue a job for a repo's routine now, even when it is disabled. One already "+
 			"queued or running is a conflict.", t.runRoutine)
 	add(srv, "factory_chat_ask",
 		"Ask the person you are chatting with a question and wait for the "+

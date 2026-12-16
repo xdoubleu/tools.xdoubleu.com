@@ -55,13 +55,13 @@ func TestAManuallyRunRoutineRunsToTheEndWithoutATask(t *testing.T) {
 	env.saveRoutine(t, "noop", false, 0)
 
 	resp, err := env.tasks.RunRoutine(context.Background(),
-		&factoryv1.RunRoutineRequest{Name: "noop"})
+		&factoryv1.RunRoutineRequest{Name: "noop", RepoId: seededRepoID(t)})
 	require.NoError(t, err)
 	assert.Equal(t, "noop", resp.Job.Routine)
 	assert.Empty(t, resp.Job.TaskId)
 
 	_, err = env.tasks.RunRoutine(context.Background(),
-		&factoryv1.RunRoutineRequest{Name: "noop"})
+		&factoryv1.RunRoutineRequest{Name: "noop", RepoId: seededRepoID(t)})
 	assert.Equal(t, connect.CodeAlreadyExists, code(err), "one unfinished job at a time")
 
 	claimed := env.claim(t)
@@ -97,17 +97,17 @@ func TestStopRoutineCancelsItsJob(t *testing.T) {
 	env := routineEnv(t)
 	env.saveRoutine(t, "noop", false, 0)
 	_, err := env.tasks.StopRoutine(context.Background(),
-		&factoryv1.StopRoutineRequest{Name: "noop"})
+		&factoryv1.StopRoutineRequest{Name: "noop", RepoId: seededRepoID(t)})
 	assert.Equal(t, connect.CodeAlreadyExists, code(err), "nothing to stop")
 
 	_, err = env.tasks.RunRoutine(context.Background(),
-		&factoryv1.RunRoutineRequest{Name: "noop"})
+		&factoryv1.RunRoutineRequest{Name: "noop", RepoId: seededRepoID(t)})
 	require.NoError(t, err)
 	claimed := env.claim(t)
 	require.NotNil(t, claimed)
 
 	stopped, err := env.tasks.StopRoutine(context.Background(),
-		&factoryv1.StopRoutineRequest{Name: "noop"})
+		&factoryv1.StopRoutineRequest{Name: "noop", RepoId: seededRepoID(t)})
 	require.NoError(t, err)
 	assert.Equal(t, factoryv1.JobStatus_JOB_STATUS_CANCELLED, stopped.Job.Status)
 
@@ -135,13 +135,13 @@ func TestOnlyAnAdminChangesOrRunsARoutine(t *testing.T) {
 		})
 		assert.Equal(t, connect.CodePermissionDenied, code(err), name)
 		_, err = other.RunRoutine(context.Background(),
-			&factoryv1.RunRoutineRequest{Name: "noop"})
+			&factoryv1.RunRoutineRequest{Name: "noop", RepoId: seededRepoID(t)})
 		assert.Equal(t, connect.CodePermissionDenied, code(err), name)
 		_, err = other.StopRoutine(context.Background(),
-			&factoryv1.StopRoutineRequest{Name: "noop"})
+			&factoryv1.StopRoutineRequest{Name: "noop", RepoId: seededRepoID(t)})
 		assert.Equal(t, connect.CodePermissionDenied, code(err), name)
 		_, err = other.DeleteRoutine(context.Background(),
-			&factoryv1.DeleteRoutineRequest{Name: "noop"})
+			&factoryv1.DeleteRoutineRequest{Name: "noop", RepoId: seededRepoID(t)})
 		assert.Equal(t, connect.CodePermissionDenied, code(err), name)
 	}
 }
@@ -150,11 +150,11 @@ func TestDeleteRoutineRemovesItAndCancelsItsJobButKeepsPastJobs(t *testing.T) {
 	env := routineEnv(t)
 	env.saveRoutine(t, "noop", false, 0)
 	_, err := env.tasks.RunRoutine(context.Background(),
-		&factoryv1.RunRoutineRequest{Name: "noop"})
+		&factoryv1.RunRoutineRequest{Name: "noop", RepoId: seededRepoID(t)})
 	require.NoError(t, err)
 
 	_, err = env.tasks.DeleteRoutine(context.Background(),
-		&factoryv1.DeleteRoutineRequest{Name: "noop"})
+		&factoryv1.DeleteRoutineRequest{Name: "noop", RepoId: seededRepoID(t)})
 	require.NoError(t, err)
 	assert.Empty(t, env.routines(t))
 
@@ -164,7 +164,7 @@ func TestDeleteRoutineRemovesItAndCancelsItsJobButKeepsPastJobs(t *testing.T) {
 	assert.Equal(t, "cancelled", status)
 
 	_, err = env.tasks.DeleteRoutine(context.Background(),
-		&factoryv1.DeleteRoutineRequest{Name: "noop"})
+		&factoryv1.DeleteRoutineRequest{Name: "noop", RepoId: seededRepoID(t)})
 	assert.Equal(t, connect.CodeNotFound, code(err))
 }
 
@@ -256,7 +256,7 @@ func TestSlackWordsARoutinesEnvironmentFaultAsTheRunners(t *testing.T) {
 	env, slack := slackEnv(t)
 	env.saveRoutine(t, "noop", false, 0)
 	_, err := env.tasks.RunRoutine(context.Background(),
-		&factoryv1.RunRoutineRequest{Name: "noop"})
+		&factoryv1.RunRoutineRequest{Name: "noop", RepoId: seededRepoID(t)})
 	require.NoError(t, err)
 	claimed := env.claim(t)
 
@@ -274,7 +274,7 @@ func TestARoutineTheUsageLimitStoppedIsQueuedAgain(t *testing.T) {
 	env := routineEnv(t)
 	env.saveRoutine(t, "noop", false, 0)
 	_, err := env.tasks.RunRoutine(context.Background(),
-		&factoryv1.RunRoutineRequest{Name: "noop"})
+		&factoryv1.RunRoutineRequest{Name: "noop", RepoId: seededRepoID(t)})
 	require.NoError(t, err)
 	claimed := env.claim(t)
 
@@ -296,7 +296,7 @@ func TestSlackSaysWhenALimitedRoutineCantBeQueuedAgain(t *testing.T) {
 	env, slack := slackEnv(t)
 	env.saveRoutine(t, "noop", false, 0)
 	_, err := env.tasks.RunRoutine(context.Background(),
-		&factoryv1.RunRoutineRequest{Name: "noop"})
+		&factoryv1.RunRoutineRequest{Name: "noop", RepoId: seededRepoID(t)})
 	require.NoError(t, err)
 	claimed := env.claim(t)
 	_, err = testDB.Exec(context.Background(),
