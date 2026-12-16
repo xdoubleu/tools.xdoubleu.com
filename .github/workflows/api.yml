@@ -32,8 +32,10 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/.cache/go-build
-          key: go-${{ runner.os }}-${{ hashFiles('api/go.sum', 'wardkeep/go.sum') }}
-          restore-keys: go-${{ runner.os }}-
+          # flake.lock: Go keys a release toolchain's cache by version, so a nixpkgs
+          # bump would reuse links against the old pin's glibc.
+          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('api/go.sum', 'wardkeep/go.sum') }}
+          restore-keys: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       - name: golangci-lint
         run: for dir in . ../wardkeep; do (cd "$dir" && golangci-lint run); done
       - name: golines drift
@@ -98,8 +100,8 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/.cache/go-build
-          key: go-${{ runner.os }}-${{ hashFiles('api/go.sum', 'wardkeep/go.sum') }}
-          restore-keys: go-${{ runner.os }}-
+          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('api/go.sum', 'wardkeep/go.sum') }}
+          restore-keys: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       # A transient proxy.golang.org error mid-test fails whole binaries at
       # setup, so fetch modules up front and retry that.
       - name: Download modules

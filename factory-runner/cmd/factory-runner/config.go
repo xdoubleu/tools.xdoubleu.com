@@ -26,11 +26,11 @@ func (a *app) config(args []string) error {
 	if len(args) == 0 {
 		return errConfigUsage
 	}
+	verb, rest := args[0], args[1:] //nolint:gosec // len(args) == 0 returned above
 	cfg, path, err := a.loadConfig()
 	if err != nil {
 		return err
 	}
-	verb, rest := args[0], args[1:]
 	switch {
 	case verb == "show" && len(rest) == 0:
 		fmt.Fprintf(a.stdout, "server: %s\nimage: %s\ndata: %s\n",

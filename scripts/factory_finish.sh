@@ -88,6 +88,14 @@ run() { # run <gate> <dir> <cmd...>; records "gate result seconds" in $rd/result
 		echo "== $gate: file-table exhaustion, retrying in 30s ($attempt/3)" >&2
 		sleep "${FACTORY_FINISH_RETRY_SLEEP:-30}"
 	done
+	if [ "$result" = fail ]; then
+		# Keep the failing lines for the summary, which the group replay buries.
+		{
+			echo "== $gate: $dir: $*"
+			lines=$(grep -E '^[^ ]+:[0-9]+(:[0-9]+)?: |^(--- FAIL|FAIL|panic:|Error:)' "$out" | head -20)
+			echo "${lines:-$(tail -5 "$out")}"
+		} >>"$rd/failures"
+	fi
 	rm -f "$out"
 	[ "$result" = pass ] && [ -n "$key" ] && mkdir -p "$cache" && : >"$key"
 	echo "$gate $result $((SECONDS - t0))" >>"$rd/results"
@@ -105,9 +113,9 @@ group() { # group <fn>: run it in the background
 }
 # golangci-lint refuses concurrent runs, so Go lints take a shared lock.
 golint() { flock "$rd/golangci.lock" "$@"; }
-gate_go() { # gate_go <module>
+gate_go() { # gate_go <module> [skip-lint]
 	# A failed lint skips the slow tests: fix it and rerun, not wait ~10 min for it.
-	run lint "$1" golint make lint || return 0
+	[ "${2:-}" = skip-lint ] || run lint "$1" golint make lint || return 0
 	if [ "$1" = api ]; then
 		# Without Postgres the DB-backed tests cannot run and changed-line coverage
 		# would be overstated: report the test gate as not run, never pass.
@@ -131,9 +139,14 @@ gate_tidy() {
 	done
 }
 # wardkeep follows api: its coverage reads the profile the api tests leave.
+# Both lints run before any test, so a lint failure in either surfaces in minutes.
 gate_api() {
-	gate_go api
-	if touched wardkeep && [ ! -e "$rd/nopg" ]; then gate_go wardkeep; fi
+	local lint_ok=1
+	run lint api golint make lint || lint_ok=0
+	if touched wardkeep; then run lint wardkeep golint make lint || lint_ok=0; fi
+	[ "$lint_ok" = 1 ] || return 0
+	gate_go api skip-lint
+	if touched wardkeep && [ ! -e "$rd/nopg" ]; then gate_go wardkeep skip-lint; fi
 }
 # CI also runs macOS: vet and compile the packages and tests for darwin here.
 gate_runner_own() { gate_go factory-runner; run build factory-runner make check/darwin; }
@@ -189,6 +202,9 @@ if touched kobo-gateway; then
 fi
 if grep -q '^infra/' <<<"$files"; then
 	res[lint-infra]="not run (CI checks it)"
+fi
+if [ -s "$rd/failures" ]; then
+	{ echo "== failing output:"; cat "$rd/failures"; } >&2
 fi
 timing="Timing: total=$((SECONDS - started))s"
 while read -r g r secs; do

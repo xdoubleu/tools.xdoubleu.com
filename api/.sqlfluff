@@ -1,3 +1,4 @@
 [sqlfluff]
 dialect = postgres
-exclude_rules = RF04, PG01
+# LT02: sqlfluff 4.6 flags continuation indents in already-applied migrations.
+exclude_rules = RF04, PG01, LT02
