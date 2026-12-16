@@ -188,8 +188,12 @@ type ContainerSandbox struct {
 	// (default 3 GiB). Empty leaves /nix to the image and ignores flakes.
 	NixStore    string
 	NixStoreMax int64
-	CPUs        string
-	Memory      string
+	// ImageNix, with NixStore empty, enters the dev shell from the image's own
+	// /nix: prebuilt in a -tools image, built in the session for a changed flake,
+	// and gone with the container.
+	ImageNix bool
+	CPUs     string
+	Memory   string
 	// TempDir holds the per-job env file; empty means os.TempDir().
 	TempDir string
 
