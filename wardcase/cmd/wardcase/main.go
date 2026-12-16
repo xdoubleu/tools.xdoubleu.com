@@ -69,9 +69,6 @@ var Version = "dev"
 // ImageRef is the base image of one release.
 func ImageRef(version string) string { return vm.ImageRef(version) }
 
-// stateDirPerm is the mode of wardcase's own state directories.
-const stateDirPerm = 0o750
-
 // exitUsage is the exit code for a malformed command line.
 const exitUsage = 2
 
@@ -253,19 +250,15 @@ func newRunner(
 ) (*ward.Runner, error) {
 	execer := h.exec
 	box := &vm.ContainerSandbox{
-		Image: ImageRef(Version), Exec: execer, Proxy: nil, ProxyPort: vm.EgressProxyPort,
-		GoModCache: "", NPMCache: "",
-		NixStore:    filepath.Join(home, ".local", "state", "wardcase", "nix"),
-		NixStoreMax: 0, CPUs: "", Memory: "", TempDir: "",
+		Image: vm.ToolsImageRef(Version), Exec: execer, Proxy: nil,
+		ProxyPort: vm.EgressProxyPort, GoModCache: "", NPMCache: "",
+		NixStore: "", NixStoreMax: 0, ImageNix: true, CPUs: "", Memory: "", TempDir: "",
 	}
 	if err := box.Check(ctx); err != nil {
 		return nil, err
 	}
 	if err := ensureImage(ctx, execer, box.Image, errOut); err != nil {
 		return nil, err
-	}
-	if err := os.MkdirAll(box.NixStore, stateDirPerm); err != nil {
-		return nil, fmt.Errorf("nix store directory: %w", err)
 	}
 	terminal := isTerminal(in)
 	return &ward.Runner{

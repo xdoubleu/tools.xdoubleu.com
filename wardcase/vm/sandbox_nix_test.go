@@ -245,6 +245,20 @@ func TestTheNixStoreIsMountedReadWriteAndFlakesAreEntered(t *testing.T) {
 	assert.Contains(t, execLine, "max=$((cap - 6291456))")
 }
 
+func TestImageNixEntersTheDevShellFromTheImagesOwnStore(t *testing.T) {
+	exec := newExecScript(routesAnswer)
+	box := sandboxWith(t, exec)
+	box.ImageNix = true
+
+	_, err := box.Run(context.Background(), spec(t, io.Discard))
+	require.NoError(t, err)
+
+	assert.NotContains(t, strings.Join(exec.find("run")[0], " "), "target=/nix")
+	execLine := strings.Join(exec.find("exec")[0], " ")
+	assert.Contains(t, execLine, "nix print-dev-env")
+	assert.NotContains(t, execLine, "nix store gc")
+}
+
 func TestASeedThatCannotBeCopiedFailsTheSessionLoudly(t *testing.T) {
 	script := vm.NixScriptForTest(nixBox(t, 0), t.TempDir(),
 		filepath.Join(t.TempDir(), "missing"), "") + `exec "$@"`

@@ -99,7 +99,7 @@ func (c Config) JobImage() string {
 }
 
 // ReleaseImage is the image a job runs for a release: an explicit config
-// override wins; otherwise wardcase's base image of that version, or the dev image
+// override wins; otherwise wardcase's -tools image of that version, or the dev image
 // for a dev build (no version).
 func (c Config) ReleaseImage(release string) string {
 	if c.Image != "" {
@@ -108,7 +108,7 @@ func (c Config) ReleaseImage(release string) string {
 	if release == "" || release == DevRelease {
 		return DefaultImage
 	}
-	return vm.ImageRef(release)
+	return vm.ToolsImageRef(release)
 }
 
 // JobImageAutoDownload reports whether the implicit image a release needs should

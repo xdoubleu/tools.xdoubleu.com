@@ -15,6 +15,15 @@ const ImageRepo = "ghcr.io/xdoubleu/wardcase"
 // ImageRef is the base image of one release.
 func ImageRef(version string) string { return ImageRepo + ":" + version }
 
+// ToolsImageRef is a release's image with the repo's flake dev shell built into
+// /nix (Containerfile.devshell); a dev build has only its base image.
+func ToolsImageRef(version string) string {
+	if version == "" || version == "dev" {
+		return ImageRef("dev")
+	}
+	return ImageRef(version) + "-tools"
+}
+
 // EnsureImage pulls image unless the container CLI already has it.
 func EnsureImage(
 	ctx context.Context, execer Execer, image string, notes io.Writer,
