@@ -6,7 +6,6 @@ import (
 	"io"
 	"log/slog"
 	"os"
-	"path/filepath"
 	"time"
 
 	"tools.xdoubleu.com/factory-runner/internal/runner"
@@ -296,7 +295,7 @@ type sandboxParts struct {
 // gateway's leftover sandboxes.
 func newSandboxParts(
 	ctx context.Context,
-	a *app,
+	_ *app,
 	cfg runner.Config,
 	exec runner.Execer,
 ) (*sandboxParts, error) {
@@ -321,16 +320,12 @@ func newSandboxParts(
 		ProxyPort:  runner.EgressProxyPort,
 		GoModCache: cfg.GoModCache,
 		NPMCache:   cfg.NPMCache,
-		// The store wardcase's own sessions share, so a flake's tools are fetched once.
-		NixStore:    filepath.Join(a.home, ".local", "state", "wardcase", "nix"),
-		NixStoreMax: 0,
-		CPUs:        "", Memory: "", TempDir: "",
+		// The image's /nix holds the dev shell; a host store would be case-insensitive.
+		NixStore: "", NixStoreMax: 0, ImageNix: true,
+		CPUs: "", Memory: "", TempDir: "",
 	}
 	if err := box.Check(ctx); err != nil {
 		return nil, fmt.Errorf("jobs cannot run on this Mac: %w", err)
-	}
-	if err := os.MkdirAll(box.NixStore, dataDirPerm); err != nil {
-		return nil, fmt.Errorf("nix store directory: %w", err)
 	}
 	return &sandboxParts{
 		box: box, preflights: nil, sweep: box.Sweep, container: true,
