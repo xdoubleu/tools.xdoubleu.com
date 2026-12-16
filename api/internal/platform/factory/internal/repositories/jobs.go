@@ -232,21 +232,41 @@ func (r *JobsRepository) AnyRunning(ctx context.Context) (bool, error) {
 	return running, err
 }
 
-// CheckIn records that a running job is alive and keeps its session id. A job
-// that isn't running (lost, cancelled) is not found, which tells the runner to
-// stop.
+// CheckIn records that a running job is alive, keeps its session id and hands
+// back its pending nudge, clearing it. A job that isn't running (lost,
+// cancelled) is not found, which tells the runner to stop.
 func (r *JobsRepository) CheckIn(
 	ctx context.Context,
 	id uuid.UUID,
 	sessionID string,
-) error {
-	_, err := scanJob(r.db.QueryRow(ctx, `
-		UPDATE factory.jobs SET
+) (string, error) {
+	var nudge string
+	err := r.db.QueryRow(ctx, `
+		WITH old AS (
+			SELECT id, pending_nudge FROM factory.jobs
+			WHERE id = $1 AND status = 'running' FOR UPDATE
+		)
+		UPDATE factory.jobs j SET
 			last_check_in = now(),
-			session_id = COALESCE(NULLIF($2, ''), session_id)
+			session_id = COALESCE(NULLIF($2, ''), j.session_id),
+			pending_nudge = ''
+		FROM old WHERE j.id = old.id
+		RETURNING old.pending_nudge`, id, sessionID).Scan(&nudge)
+	return nudge, postgres.PgxErrorToHTTPError(err)
+}
+
+// SetNudge queues a nudge for a running job unless sig is the signature of the
+// last one queued; it reports whether it queued.
+func (r *JobsRepository) SetNudge(
+	ctx context.Context,
+	id uuid.UUID,
+	nudge, sig string,
+) (bool, error) {
+	tag, err := r.db.Exec(ctx, `
+		UPDATE factory.jobs SET pending_nudge = $2, nudge_sig = $3
 		WHERE id = $1 AND status = 'running'
-		RETURNING `+jobColumns, id, sessionID))
-	return err
+			AND nudge_sig IS DISTINCT FROM $3`, id, nudge, sig)
+	return tag.RowsAffected() > 0, err
 }
 
 // Complete finishes a running job, for the runner that claimed it (or any runner,

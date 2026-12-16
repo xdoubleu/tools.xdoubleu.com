@@ -51,8 +51,11 @@ type JobAPI interface {
 	ClaimJob(
 		ctx context.Context, token string, maxJobs int, harness, model string,
 	) (*ClaimedJob, error)
-	// CheckIn reports a running job alive and says whether to stop it.
-	CheckIn(ctx context.Context, token, jobID, sessionID string) (bool, error)
+	// CheckIn reports a running job alive and says whether to stop it, with the
+	// nudge the server queued for it ("" when none).
+	CheckIn(
+		ctx context.Context, token, jobID, sessionID string,
+	) (stop bool, nudge string, err error)
 	// AppendJobEvents sends a batch of the harness's output lines, already redacted.
 	AppendJobEvents(ctx context.Context, token, jobID string, lines []EventLine) error
 	// GetPushToken returns a short-lived GitHub token for the job's repo.

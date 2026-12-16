@@ -74,10 +74,12 @@ func (s *chatServer) ClaimJob(
 	return s.job, nil
 }
 
-func (s *chatServer) CheckIn(context.Context, string, string, string) (bool, error) {
+func (s *chatServer) CheckIn(
+	context.Context, string, string, string,
+) (bool, string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.stop, nil
+	return s.stop, "", nil
 }
 
 func (*chatServer) AppendJobEvents(

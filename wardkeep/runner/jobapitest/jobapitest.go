@@ -33,7 +33,7 @@ func Run(t *testing.T, newFixture func(t *testing.T) Fixture) {
 		f := newFixture(t)
 		_, err := f.API.ClaimJob(ctx, "frt_nope", 1, harness, "")
 		require.Error(t, err)
-		_, err = f.API.CheckIn(ctx, "frt_nope", "x", "")
+		_, _, err = f.API.CheckIn(ctx, "frt_nope", "x", "")
 		require.Error(t, err)
 	})
 
@@ -56,7 +56,7 @@ func Run(t *testing.T, newFixture func(t *testing.T) Fixture) {
 		assert.NotEmpty(t, job.Branch)
 		assert.Positive(t, job.TimeLimitMinutes)
 
-		stop, err := f.API.CheckIn(ctx, f.Token, job.ID, "session-1")
+		stop, _, err := f.API.CheckIn(ctx, f.Token, job.ID, "session-1")
 		require.NoError(t, err)
 		assert.False(t, stop)
 
@@ -75,7 +75,7 @@ func Run(t *testing.T, newFixture func(t *testing.T) Fixture) {
 			runner.JobEnd{Succeeded: true, Outcome: "again"}),
 			"a finished job cannot complete twice")
 
-		stop, err = f.API.CheckIn(ctx, f.Token, job.ID, "session-1")
+		stop, _, err = f.API.CheckIn(ctx, f.Token, job.ID, "session-1")
 		require.NoError(t, err)
 		assert.True(t, stop, "a finished job is no longer running")
 		require.Error(t, f.API.AppendJobEvents(ctx, f.Token, job.ID,
@@ -91,7 +91,7 @@ func Run(t *testing.T, newFixture func(t *testing.T) Fixture) {
 
 		f.Stop(t, ref)
 
-		stop, err := f.API.CheckIn(ctx, f.Token, job.ID, "")
+		stop, _, err := f.API.CheckIn(ctx, f.Token, job.ID, "")
 		require.NoError(t, err)
 		assert.True(t, stop)
 		require.Error(t, f.API.AppendJobEvents(ctx, f.Token, job.ID,
