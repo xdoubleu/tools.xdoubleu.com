@@ -13,9 +13,6 @@ const (
 	FrameMessage = "user_message"
 	FrameAnswer  = "user_answer"
 	FrameState   = "state"
-	// FrameSwitch asks the runner to continue on another harness; its payload is
-	// {"harness": "...", "model": "..."}.
-	FrameSwitch = "switch_request"
 	// FrameRepoAttached says the board attached a repo to a chat that had none; its
 	// payload is {"repo_id": "...", "owner": "...", "name": "..."}.
 	FrameRepoAttached = "repo_attached"

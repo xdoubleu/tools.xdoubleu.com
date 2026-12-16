@@ -62,9 +62,6 @@ func (r *Runner) Reopen(ctx context.Context, req ReopenRequest) (*Chat, error) {
 		return nil, fmt.Errorf("%s has no ACP server for a chat", req.Harness)
 	}
 	rr := *r
-	if len(req.Order) > 0 {
-		rr.Config.Order = req.Order
-	}
 	if req.OpenCodeModel != "" {
 		rr.Config.OpenCode.Model = req.OpenCodeModel
 	}

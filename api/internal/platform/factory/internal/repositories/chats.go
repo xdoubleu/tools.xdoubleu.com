@@ -26,7 +26,7 @@ const chatColumns = `id,
 	COALESCE(task_id, '00000000-0000-0000-0000-000000000000'), harness, runner_id,
 	COALESCE(job_id, '00000000-0000-0000-0000-000000000000'), state, branch, report,
 	last_seq, created_by, created_at, updated_at, stopped_at, last_message,
-	limit_next_harness, limit_resets_at,
+	limit_resets_at,
 	COALESCE(handoff_task_id, '00000000-0000-0000-0000-000000000000')`
 
 func scanChat(row rowScanner) (*models.ChatSession, error) {
@@ -34,7 +34,7 @@ func scanChat(row rowScanner) (*models.ChatSession, error) {
 	err := row.Scan(
 		&c.ID, &c.RepoID, &c.TaskID, &c.Harness, &c.RunnerID, &c.JobID, &c.State,
 		&c.Branch, &c.Report, &c.LastSeq, &c.CreatedBy, &c.CreatedAt, &c.UpdatedAt,
-		&c.StoppedAt, &c.LastMessage, &c.NextHarness, &c.LimitResets,
+		&c.StoppedAt, &c.LastMessage, &c.LimitResets,
 		&c.HandOffTaskID,
 	)
 	if err != nil {
@@ -270,7 +270,6 @@ func (r *ChatsRepository) Transition(
 	}
 	c, err := scanChat(r.db.QueryRow(ctx, `
 		UPDATE factory.chat_sessions SET state = $3, updated_at = now(),
-			limit_next_harness = CASE WHEN $3 = 'limited' THEN limit_next_harness ELSE '' END,
 			limit_resets_at = CASE WHEN $3 = 'limited' THEN limit_resets_at END
 		WHERE id = $1 AND state = ANY($2::text[])
 		RETURNING `+chatColumns, id, states, to))
@@ -280,20 +279,19 @@ func (r *ChatsRepository) Transition(
 	return c, nil
 }
 
-// Limit moves a session that is going to limited, keeping the harness to offer
-// and when the limit lifts; a stopped or paused session is a conflict.
+// Limit moves a session that is going to limited, keeping when the limit lifts; a
+// stopped or paused session is a conflict.
 func (r *ChatsRepository) Limit(
 	ctx context.Context,
 	id uuid.UUID,
-	next string,
 	resets *time.Time,
 ) (*models.ChatSession, error) {
 	c, err := scanChat(r.db.QueryRow(ctx, `
 		UPDATE factory.chat_sessions
-		SET state = 'limited', limit_next_harness = $2, limit_resets_at = $3,
+		SET state = 'limited', limit_resets_at = $2,
 			updated_at = now()
 		WHERE id = $1 AND state IN ('idle', 'working', 'asking', 'limited')
-		RETURNING `+chatColumns, id, next, resets))
+		RETURNING `+chatColumns, id, resets))
 	return c, notFoundIsConflict(err)
 }
 

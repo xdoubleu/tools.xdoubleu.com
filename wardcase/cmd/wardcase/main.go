@@ -1,6 +1,5 @@
-// Command wardcase runs an agent harness (Claude Code, OpenCode, Codex, Gemini,
-// Hermes) in the job VM on the current checkout, so any ADE or terminal gets the
-// same sandbox.
+// Command wardcase runs an agent harness (Claude Code or OpenCode) in the job VM
+// on the current checkout, so any ADE or terminal gets the same sandbox.
 // Experimental.
 package main
 
@@ -23,15 +22,15 @@ import (
 const usage = `wardcase runs an agent harness in a sealed VM on this checkout.
 (experimental)
 
-  wardcase [--in-place] [claude|opencode|codex|gemini] [args...]
+  wardcase [--in-place] [claude|opencode] [args...]
                           interactive; args go to the harness
   wardcase exec [claude|opencode] [args...]
                           the host's own harness, no VM, same device setup
-  wardcase --print [claude|opencode|codex|gemini] [prompt]
+  wardcase --print [claude|opencode] [prompt]
                           headless; the prompt, else stdin
-  wardcase secret set <anthropic|openrouter|openai|gemini>
+  wardcase secret set <anthropic|openrouter>
                           reads the value from stdin
-  wardcase acp [opencode|codex|gemini]
+  wardcase acp [opencode]
                           an ACP agent on stdio, for an ADE
   wardcase config                                    prints the config path and settings
   wardcase config render --target claude|opencode
@@ -140,7 +139,7 @@ func secret(
 	if len(args) != 2 || args[0] != "set" || !cfg.ValidSecret(args[1]) {
 		fmt.Fprintln(errOut,
 			"usage: wardcase secret set <provider>"+
-				" (anthropic, openrouter, openai, gemini or a [[provider]] name)")
+				" (anthropic, openrouter or a [[provider]] name)")
 		return exitUsage
 	}
 	line, err := bufio.NewReader(in).ReadString('\n')

@@ -85,8 +85,6 @@ export function useChatActions() {
     send: (id: string, text: string) => client.sendChatMessage({ id, text }),
     /** Answers the chat's question card `askId`, or with 0 a question asked in prose. */
     answer: (id: string, text: string, askId = 0) => client.answerChat({ id, text, askId }),
-    /** Continues a limited chat on another harness. */
-    switchTo: (id: string, harness: Harness) => client.switchChat({ id, harness, model: '' }),
     /** Closes the chat; the runner reports what it left behind. A summary is posted on the chat's task. */
     close: async (id: string, summary = '') => {
       const { chat } = await client.stopChat({ id, report: '', summary })

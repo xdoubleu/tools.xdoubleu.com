@@ -32,7 +32,6 @@ function PlanIcon({ status }: { status: string }) {
 interface AskProps {
   open: boolean
   onAnswer: (askId: number, text: string) => Promise<void>
-  onSwitch: (harness: string) => Promise<void>
   onRetry: () => Promise<void>
 }
 
@@ -64,16 +63,7 @@ function LimitNotice({
           : 'Usage limit reached.'}
         {when && ` Resets ${when}.`}
       </p>
-      {!item.resolved && item.next && (
-        <Button
-          variant="secondary"
-          disabled={pending || !ask.open}
-          onClick={() => void run(() => ask.onSwitch(item.next))}
-        >
-          {pending ? 'Switching…' : `Continue on ${harnessName(item.next)}`}
-        </Button>
-      )}
-      {!item.resolved && !item.next && (
+      {!item.resolved && (
         <Button
           variant="secondary"
           disabled={pending || !ask.open}
@@ -124,18 +114,6 @@ function Item({ item, ask }: { item: ChatItem; ask: AskProps }) {
       )
     case 'limited':
       return <LimitNotice item={item} ask={ask} />
-    case 'switch':
-      return (
-        <div
-          role="separator"
-          className="flex items-center gap-2 text-xs text-muted"
-          data-testid="chat-switch"
-        >
-          <span className="h-px flex-1 bg-border" />
-          <span className="min-w-0 break-words">Continued on {harnessName(item.harness)}</span>
-          <span className="h-px flex-1 bg-border" />
-        </div>
-      )
     case 'error':
       return <Alert tone="danger">{item.text}</Alert>
   }

@@ -23,7 +23,7 @@ async function rpc(url, body, session) {
     },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`${url}: HTTP ${res.status} ${clip(await res.text().catch(() => ""), 120)}`);
   const text = await res.text();
   const data = text.startsWith("event:") || text.startsWith("data:")
     ? text.split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim()).pop()
@@ -60,7 +60,7 @@ async function attempt(label, fn) {
 
 async function gh(path) {
   const res = await fetch(`${proxy}/cred-gh/${path}`);
-  if (!res.ok) throw new Error(`gh ${path}: HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`gh ${path}: HTTP ${res.status} ${clip(await res.text().catch(() => ""), 120)}`);
   return res.json();
 }
 

@@ -122,12 +122,12 @@ groups:
   - alert: TransactionLatencyRegression
     expr: transaction_p95_seconds{window="recent", transaction!="POST /apps/mcp"} / ignoring(window) transaction_p95_seconds{window="prior",
       transaction!="POST /apps/mcp"} >= 2 and ignoring(window) transaction_p95_seconds{window="recent",
-      transaction!="POST /apps/mcp"} >= 2
+      transaction!="POST /apps/mcp"} >= 5
     labels:
       severity: warning
       routine: nightly-maintenance-sweep
     annotations:
-      summary: '{{ $labels.transaction }}: p95 at least doubled week over week'
+      summary: '{{ $labels.transaction }}: p95 at least doubled week over week, now 5s or more'
       description: '{{ $labels.transaction }} ({{ $labels.project }}) averaged a p95 {{ $value | printf "%.1f" }}x the
         prior week''s. Both come from transaction_p95_seconds, the same averages
         get_slow_transactions'' trending list shows (recent 7 days vs the 7 before), so a ratio that disagrees

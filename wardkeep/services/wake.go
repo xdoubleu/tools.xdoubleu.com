@@ -153,10 +153,9 @@ func (s wakingChats) Reopen(
 func (s wakingChats) Limit(
 	ctx context.Context,
 	id uuid.UUID,
-	next string,
 	resets *time.Time,
 ) (*models.ChatSession, error) {
-	session, err := s.ChatStore.Limit(ctx, id, next, resets)
+	session, err := s.ChatStore.Limit(ctx, id, resets)
 	if err == nil {
 		s.w.notify()
 	}

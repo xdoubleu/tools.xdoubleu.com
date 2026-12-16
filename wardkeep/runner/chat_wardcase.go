@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"sync/atomic"
 	"time"
@@ -40,7 +39,7 @@ func (r *JobRunner) openWardcaseChat(
 		Base: job.DefaultBranch, Branch: job.Branch, Token: spec.Token,
 		Scratch: spec.NoRepo && spec.Reopen == nil,
 		Harness: session.OpenCode, OpenCodeModel: spec.Model,
-		Board: nil, MCP: spec.MCP, Order: spec.Order,
+		Board: nil, MCP: spec.MCP,
 		OnEvent: func(e acp.Event) { forwardEvent(spec.OnEvent, e) },
 	}
 	if job.MCPClientID != "" && job.MCPClientSecret != "" {
@@ -61,7 +60,7 @@ func (r *JobRunner) openWardcaseChat(
 				SessionID: p.SessionID, Summary: p.Summary,
 			},
 			OpenCodeModel: req.OpenCodeModel, Board: req.Board, MCP: req.MCP,
-			Order: req.Order, OnEvent: req.OnEvent,
+			OnEvent: req.OnEvent,
 		})
 	} else {
 		chat, err = runner.Start(ctx, req)
@@ -112,10 +111,7 @@ func forwardEvent(next func(kind, payload string), e acp.Event) {
 	case "update":
 		next(eventUpdate, string(e.Update))
 	case "limited":
-		next(eventLimited,
-			fmt.Sprintf(`{"next":%q,"resets":%s}`, e.Harness, resets(e.Resets)))
-	case "switch":
-		next(eventSwitch, fmt.Sprintf(`{"harness":%q}`, e.Harness))
+		next(eventLimited, fmt.Sprintf(`{"resets":%s}`, resets(e.Resets)))
 	case "permission":
 		next(eventPermission,
 			fmt.Sprintf(`{"tool":%s,"option":%q}`, orNull(e.Tool), e.Option))
@@ -149,7 +145,7 @@ type wardcaseChat struct {
 }
 
 // AttachRepo clones the repo into the chat's /work and tells the harness with its
-// next message; a Reopen or Switch of this chat sends the plain instructions.
+// next message; a Reopen of this chat sends the plain instructions.
 func (w *wardcaseChat) AttachRepo(
 	ctx context.Context, owner, name, branch, token string,
 ) error {
@@ -171,16 +167,6 @@ func (w *wardcaseChat) Prompt(ctx context.Context, text string) (string, error) 
 		text = w.instructions + "\n\n" + text
 	}
 	return w.c.Prompt(ctx, text) //nolint:wrapcheck // names the method
-}
-
-// Switch moves the chat; the new harness gets the instructions again with its
-// next prompt, since it never saw them.
-func (w *wardcaseChat) Switch(ctx context.Context, harness, model string) error {
-	if err := w.c.Switch(ctx, harness, model); err != nil {
-		return err //nolint:wrapcheck // names the step
-	}
-	w.started.Store(false)
-	return nil
 }
 
 func (w *wardcaseChat) Cancel() error {
@@ -212,23 +198,4 @@ func (s openRouterSecret) Get(name string) (string, error) {
 		return "", fmt.Errorf("no secret %q on this runner", name)
 	}
 	return s.key()
-}
-
-// chatOrder is the harnesses wardcase offers a chat at a usage limit: the one it
-// runs on, then the device's order without codex, which is never a fallback.
-func chatOrder(running Harness, order []string) []string {
-	if len(order) == 0 {
-		return nil
-	}
-	first := "claude"
-	if _, ok := running.(OpenCode); ok {
-		first = "opencode"
-	}
-	out := []string{first}
-	for _, h := range order {
-		if h != "codex" && !slices.Contains(out, h) {
-			out = append(out, h)
-		}
-	}
-	return out
 }

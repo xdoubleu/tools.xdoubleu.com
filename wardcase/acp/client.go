@@ -21,8 +21,7 @@ const (
 // Event is something the agent reported while a prompt ran.
 type Event struct {
 	// Kind is "update" for a session/update, "permission" for a permission request
-	// the client answered, "limited" for a usage limit and "switch" for a move to
-	// another harness.
+	// the client answered, "limited" for a usage limit.
 	Kind string
 	// Update is the session/update's `update` object, as the agent sent it.
 	Update json.RawMessage
@@ -30,11 +29,9 @@ type Event struct {
 	// and Option the option that was chosen ("" when none allowed it).
 	Tool   json.RawMessage
 	Option string
-	// Resets is when a "limited" event's usage limit lifts, zero if unknown, and
-	// Harness the harness a "switch" event continues on. wardcase adds both kinds
-	// itself; the agent never sends them.
-	Resets  time.Time
-	Harness string
+	// Resets is when a "limited" event's usage limit lifts, zero if unknown.
+	// wardcase adds that kind itself; the agent never sends it.
+	Resets time.Time
 }
 
 // UpdateKind is the update's `sessionUpdate` tag, such as "agent_message_chunk".
@@ -104,7 +101,7 @@ func (c *Client) handle(
 		}
 		c.emit(Event{
 			Kind: "update", Update: p.Update, Tool: nil, Option: "",
-			Resets: time.Time{}, Harness: "",
+			Resets: time.Time{},
 		})
 		return nil, nil //nolint:nilnil // a notification has no result
 	case MethodRequestPermission:
@@ -138,7 +135,7 @@ func (c *Client) permission(params json.RawMessage) map[string]permissionOutcome
 		}
 	}
 	c.emit(Event{Kind: "permission", Update: nil, Tool: p.ToolCall, Option: chosen,
-		Resets: time.Time{}, Harness: ""})
+		Resets: time.Time{}})
 	if chosen == "" {
 		cancelled := permissionOutcome{Outcome: StopCancelled, OptionID: ""}
 		return map[string]permissionOutcome{outcomeKey: cancelled}

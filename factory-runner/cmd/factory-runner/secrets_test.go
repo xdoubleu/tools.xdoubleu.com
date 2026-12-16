@@ -137,7 +137,7 @@ func TestTheJobRunnerReadsItsCredentialsFromTheKeychainWhenAJobNeedsThem(t *test
 		GoModCache: "", NPMCache: "", BotEmail: "bot@example.com",
 		Mode:    "",
 		MaxJobs: 0,
-		OnLimit: "", FallbackModel: "", ChatOrder: nil,
+		OnLimit: "", FallbackModel: "",
 		RoutineModel: "", RoutineURL: "", Sandbox: "container",
 	}
 	jr, err := newJobRunner(context.Background(), e.app, cfg, "frt_tok", quietLog(),
@@ -174,7 +174,7 @@ func TestAJobProxyOffersTheBoardOnlyToAJobWithItsOwnAccount(t *testing.T) {
 		GoModCache: "", NPMCache: "", BotEmail: "",
 		Mode:    "",
 		MaxJobs: 0,
-		OnLimit: "", FallbackModel: "", ChatOrder: nil,
+		OnLimit: "", FallbackModel: "",
 		RoutineModel: "", RoutineURL: "",
 	}
 	secrets := newMemSecrets()
@@ -199,7 +199,7 @@ func TestAJobProxyReadsTheOpenRouterKeyOnlyWhenTheRouteIsUsed(t *testing.T) {
 		GoModCache: "", NPMCache: "", BotEmail: "",
 		Mode:    "",
 		MaxJobs: 0,
-		OnLimit: "", FallbackModel: "", ChatOrder: nil,
+		OnLimit: "", FallbackModel: "",
 		RoutineModel: "", RoutineURL: "",
 	}
 	p, err := newJobProxy(cfg, claimedJob("", ""), newMemSecrets(), nil, nil, quietLog())
@@ -219,7 +219,7 @@ func TestOnlyTheProdPentestRoutineGetsTheAuditRoutes(t *testing.T) {
 		GoModCache: "", NPMCache: "", BotEmail: "",
 		Mode:    "",
 		MaxJobs: 0,
-		OnLimit: "", FallbackModel: "", ChatOrder: nil,
+		OnLimit: "", FallbackModel: "",
 		RoutineModel: "", RoutineURL: "",
 	}
 	// A POST is refused by the route's method rule before any network call.
@@ -246,7 +246,7 @@ func TestOnlyRoutineJobsGetTheLocalModelRoute(t *testing.T) {
 		Sandbox: "",
 		Server:  "http://127.0.0.1:1", Image: "", DataDir: "",
 		GoModCache: "", NPMCache: "", BotEmail: "", Mode: "", MaxJobs: 0,
-		OnLimit: "", FallbackModel: "", ChatOrder: nil,
+		OnLimit: "", FallbackModel: "",
 		RoutineModel: "library/gpt-oss:20b", RoutineURL: local.URL,
 	}
 	for routine, want := range map[string]int{

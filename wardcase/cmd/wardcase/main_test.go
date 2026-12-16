@@ -399,11 +399,12 @@ func TestExecRunsTheHostHarnessAndReturnsItsExitCode(t *testing.T) {
 
 func TestExecRefusesAHarnessWithoutAHostCLI(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("PATH", t.TempDir())
 	var errOut bytes.Buffer
-	code := run(context.Background(), testHost(), []string{"exec", "codex"},
+	code := run(context.Background(), testHost(), []string{"exec", "opencode"},
 		emptyFile(t), io.Discard, &errOut)
 	assert.Equal(t, 1, code)
-	assert.Contains(t, errOut.String(), "claude or opencode")
+	assert.Contains(t, errOut.String(), "opencode")
 }
 
 func TestExecWithABadConfigFails(t *testing.T) {

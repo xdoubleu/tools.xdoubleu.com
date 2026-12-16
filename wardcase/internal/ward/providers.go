@@ -46,8 +46,7 @@ func harnessKind(name string) string {
 // defaultHarnessProvider is the provider a harness uses unless configured.
 func defaultHarnessProvider(name string) string {
 	return map[string]string{
-		Claude: SecretAnthropic, OpenCode: SecretOpenRouter, Codex: SecretOpenAI,
-		Gemini: SecretGemini, Hermes: SecretOpenRouter,
+		Claude: SecretAnthropic, OpenCode: SecretOpenRouter,
 	}[name]
 }
 
@@ -57,10 +56,6 @@ func builtinProviders() []ProviderConfig {
 			KeyHeader: ""},
 		{Name: SecretOpenRouter, Kind: KindOpenAICompatible,
 			URL: "https://openrouter.ai/api", KeyHeader: ""},
-		{Name: SecretOpenAI, Kind: KindOpenAICompatible, URL: "https://api.openai.com",
-			KeyHeader: ""},
-		{Name: SecretGemini, Kind: KindOpenAICompatible,
-			URL: "https://generativelanguage.googleapis.com", KeyHeader: vm.GeminiKeyHeader},
 	}
 }
 
@@ -145,7 +140,7 @@ func httpsOrLoopback(raw string) bool {
 // do not stop the config loading: only a job that uses one fails.
 func (c Config) HarnessProblems() []string {
 	var out []string
-	for _, name := range []string{OpenCode, Hermes} {
+	for _, name := range []string{OpenCode} {
 		if slices.Contains(c.Order, name) && c.HarnessModel(name) == "" {
 			out = append(out, fmt.Sprintf("harness.%s.model is empty: set a model id "+
 				"like vendor/model", name))
@@ -155,15 +150,14 @@ func (c Config) HarnessProblems() []string {
 }
 
 // validateHarnesses checks each harness's provider, its kind and its model. An empty
-// OpenCode or Hermes model is not an error here: it disables that harness only.
+// OpenCode model is not an error here: it disables OpenCode only.
 func (c Config) validateHarnesses() error {
 	for name := range c.Harness {
 		if !ValidHarness(name) {
-			return fmt.Errorf("harness.%s: unknown harness (claude, opencode, codex, gemini "+
-				"or hermes)", name)
+			return fmt.Errorf("harness.%s: unknown harness (claude or opencode)", name)
 		}
 	}
-	for _, name := range []string{Claude, OpenCode, Codex, Gemini, Hermes} {
+	for _, name := range []string{Claude, OpenCode} {
 		p, err := c.HarnessProvider(name)
 		if err != nil {
 			return err
@@ -173,7 +167,7 @@ func (c Config) validateHarnesses() error {
 				p.Name, p.Kind, name, harnessKind(name))
 		}
 	}
-	for _, name := range []string{OpenCode, Hermes} {
+	for _, name := range []string{OpenCode} {
 		model := c.HarnessModel(name)
 		if model != "" && !vm.ValidModel(model) {
 			return fmt.Errorf("harness.%s.model %q is not a model id (vendor/model)",

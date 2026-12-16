@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path"
 	"path/filepath"
 )
 
@@ -20,7 +19,10 @@ const (
 const (
 	agentsSkillsDir = ".agents/skills"
 	claudeSkillsDir = ".claude/skills"
-	renderedPerm    = 0o644
+
+	agentsRepoJSON   = ".agents/repo.json"
+	claudeRepoConfig = ".claude/repo.config.json"
+	renderedPerm     = 0o644
 )
 
 // RenderConfig writes the device's marketplaces, plugins, repo skills and MCP
@@ -131,6 +133,13 @@ func (r *Runner) renderClaude(
 	if link != "" {
 		changed = append(changed, link)
 	}
+	cfgLink, err := linkRepoJSON(checkout)
+	if err != nil {
+		return nil, err
+	}
+	if cfgLink != "" {
+		changed = append(changed, cfgLink)
+	}
 	return changed, nil
 }
 
@@ -138,12 +147,27 @@ func (r *Runner) renderClaude(
 // .claude/skills, by a symlink to .agents/skills. An existing .claude/skills of
 // someone else's is left alone.
 func linkRepoSkills(checkout string) (string, error) {
-	info, err := os.Stat(filepath.Join(checkout, agentsSkillsDir))
-	if err != nil || !info.IsDir() {
-		return "", nil //nolint:nilerr // no repo skills to link
+	return linkAgentsPath(checkout, agentsSkillsDir, claudeSkillsDir, true)
+}
+
+// linkRepoJSON exposes .agents/repo.json at .claude/repo.config.json, where the
+// marketplace task-lifecycle skills read it.
+func linkRepoJSON(checkout string) (string, error) {
+	return linkAgentsPath(checkout, agentsRepoJSON, claudeRepoConfig, false)
+}
+
+// linkAgentsPath symlinks the checkout's dst to its src, skipping a missing src
+// and leaving an existing dst alone.
+func linkAgentsPath(checkout, src, dst string, dir bool) (string, error) {
+	info, err := os.Stat(filepath.Join(checkout, src))
+	if err != nil || info.IsDir() != dir {
+		return "", nil //nolint:nilerr // nothing to link
 	}
-	link := filepath.Join(checkout, claudeSkillsDir)
-	want := path.Join("..", agentsSkillsDir)
+	link := filepath.Join(checkout, dst)
+	want, err := filepath.Rel(filepath.Dir(link), filepath.Join(checkout, src))
+	if err != nil {
+		return "", fmt.Errorf("link %s: %w", link, err)
+	}
 	if got, readErr := os.Readlink(link); readErr == nil && got == want {
 		return "", nil
 	}
