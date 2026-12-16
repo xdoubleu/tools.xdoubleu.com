@@ -427,6 +427,9 @@ func jobsContract(t *testing.T, s Stores) {
 	})
 }
 
+// routineAuthor is who the contract attributes its routine jobs to.
+const routineAuthor = "system:routine"
+
 func routinesContract(t *testing.T, s Stores) {
 	ctx := context.Background()
 	repo := newRepo(t, s)
@@ -459,10 +462,10 @@ func routinesContract(t *testing.T, s Stores) {
 	})
 
 	t.Run("get and list", func(t *testing.T) {
-		got, getErr := s.Routines.Get(ctx, name)
+		got, getErr := s.Routines.Get(ctx, repo.ID, name)
 		require.NoError(t, getErr)
 		assert.Equal(t, 60, got.IntervalMinutes)
-		_, err = s.Routines.Get(ctx, "missing-"+uuid.NewString())
+		_, err = s.Routines.Get(ctx, repo.ID, "missing-"+uuid.NewString())
 		require.ErrorIs(t, err, storage.ErrNotFound)
 		list, listErr := s.Routines.List(ctx)
 		require.NoError(t, listErr)
@@ -478,7 +481,7 @@ func routinesContract(t *testing.T, s Stores) {
 			due, dueErr := s.Routines.Due(ctx)
 			require.NoError(t, dueErr)
 			for _, r := range due {
-				if r.Name == name {
+				if r.Name == name && r.RepoID == repo.ID {
 					return true
 				}
 			}
@@ -498,7 +501,7 @@ func routinesContract(t *testing.T, s Stores) {
 
 		job, jobErr := s.Jobs.Create(ctx, models.Job{
 			RepoID: repo.ID, Routine: name, Prompt: "p", Branch: "b",
-			CreatedBy: "system:routine",
+			CreatedBy: routineAuthor,
 		})
 		require.NoError(t, jobErr)
 		assert.Equal(t, uuid.Nil, job.TaskID)
@@ -507,28 +510,60 @@ func routinesContract(t *testing.T, s Stores) {
 
 		_, jobErr = s.Jobs.Create(ctx, models.Job{
 			RepoID: repo.ID, Routine: name, Prompt: "p", Branch: "b",
-			CreatedBy: "system:routine",
+			CreatedBy: routineAuthor,
 		})
 		require.ErrorIs(t, jobErr, storage.ErrConflict, "one unfinished job")
 
-		last, jobErr := s.Jobs.LastForRoutine(ctx, name)
+		last, jobErr := s.Jobs.LastForRoutine(ctx, repo.ID, name)
 		require.NoError(t, jobErr)
 		assert.Equal(t, job.ID, last.ID)
-		cancelled, jobErr := s.Jobs.CancelRoutine(ctx, name)
+		cancelled, jobErr := s.Jobs.CancelRoutine(ctx, repo.ID, name)
 		require.NoError(t, jobErr)
 		assert.Equal(t, models.JobCancelled, cancelled.Status)
-		_, jobErr = s.Jobs.CancelRoutine(ctx, name)
+		_, jobErr = s.Jobs.CancelRoutine(ctx, repo.ID, name)
 		require.ErrorIs(t, jobErr, storage.ErrNotFound)
 		assert.False(t, isDue(), "run within its interval")
-		_, jobErr = s.Jobs.LastForRoutine(ctx, "none-"+uuid.NewString())
+		_, jobErr = s.Jobs.LastForRoutine(ctx, repo.ID, "none-"+uuid.NewString())
 		require.ErrorIs(t, jobErr, storage.ErrNotFound)
 	})
 
+	t.Run("a name exists once per repo", func(t *testing.T) {
+		other := newRepo(t, s)
+		_, saveErr := s.Routines.Save(ctx, models.Routine{
+			Name: name, RepoID: other.ID, Enabled: true, IntervalMinutes: 5,
+			UpdatedBy: creator,
+		})
+		require.NoError(t, saveErr)
+		mine, getErr := s.Routines.Get(ctx, repo.ID, name)
+		require.NoError(t, getErr)
+		theirs, getErr := s.Routines.Get(ctx, other.ID, name)
+		require.NoError(t, getErr)
+		assert.Equal(t, 15, mine.IntervalMinutes)
+		assert.Equal(t, 5, theirs.IntervalMinutes)
+
+		job, jobErr := s.Jobs.Create(ctx, models.Job{
+			RepoID: other.ID, Routine: name, Prompt: "p", Branch: "b",
+			CreatedBy: routineAuthor,
+		})
+		require.NoError(t, jobErr, "the other repo's routine has its own active job")
+		last, jobErr := s.Jobs.LastForRoutine(ctx, repo.ID, name)
+		require.NoError(t, jobErr)
+		assert.NotEqual(t, job.ID, last.ID)
+		cancelled, jobErr := s.Jobs.CancelRoutine(ctx, other.ID, name)
+		require.NoError(t, jobErr)
+		assert.Equal(t, job.ID, cancelled.ID)
+
+		_, delErr := s.Routines.Delete(ctx, other.ID, name)
+		require.NoError(t, delErr)
+		_, getErr = s.Routines.Get(ctx, repo.ID, name)
+		require.NoError(t, getErr, "deleting one repo's routine leaves the other's")
+	})
+
 	t.Run("delete returns the routine", func(t *testing.T) {
-		deleted, delErr := s.Routines.Delete(ctx, name)
+		deleted, delErr := s.Routines.Delete(ctx, repo.ID, name)
 		require.NoError(t, delErr)
 		assert.Equal(t, name, deleted.Name)
-		_, err = s.Routines.Delete(ctx, name)
+		_, err = s.Routines.Delete(ctx, repo.ID, name)
 		require.ErrorIs(t, err, storage.ErrNotFound)
 	})
 }

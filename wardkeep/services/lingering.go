@@ -272,21 +272,21 @@ func (s *JobService) lingeringHandler(
 	if strings.HasPrefix(p.Branch, factoryTaskBranch) {
 		return s.taskHandler(ctx, taskIDs)
 	}
-	last, err := s.jobs.LastForRoutine(ctx, RedPRRoutine)
+	last, err := s.jobs.LastForRoutine(ctx, p.RepoID, RedPRRoutine)
 	if err != nil && !errors.Is(err, storage.ErrNotFound) {
 		return "", err
 	}
 	if last != nil && !last.Status.Finished() && last.AlertKey == lingeringAlertKey(p) {
 		return models.HandlerFixJob, nil
 	}
-	routine, err := s.routines.Get(ctx, RedPRRoutine)
+	routine, err := s.routines.Get(ctx, p.RepoID, RedPRRoutine)
 	if errors.Is(err, storage.ErrNotFound) {
 		return models.HandlerRoutineOff, nil
 	}
 	if err != nil {
 		return "", err
 	}
-	if !routine.Enabled || routine.RepoID != p.RepoID {
+	if !routine.Enabled {
 		return models.HandlerRoutineOff, nil
 	}
 	return models.HandlerNone, nil

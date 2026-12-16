@@ -53,7 +53,11 @@ func (t *tools) deleteRoutine(
 	if err != nil {
 		return nil, err
 	}
-	if err = t.svc.Board.DeleteRoutine(ctx, actor, args.Name); err != nil {
+	repoID, err := t.resolveRepo(ctx, args.RepoID)
+	if err != nil {
+		return nil, err
+	}
+	if err = t.svc.Board.DeleteRoutine(ctx, actor, repoID, args.Name); err != nil {
 		return nil, t.present.Error(err)
 	}
 	return t.present.RoutineDeleted(), nil
@@ -66,7 +70,11 @@ func (t *tools) runRoutine(
 	if err != nil {
 		return nil, err
 	}
-	job, err := t.svc.Board.RunRoutine(ctx, actor, args.Name)
+	repoID, err := t.resolveRepo(ctx, args.RepoID)
+	if err != nil {
+		return nil, err
+	}
+	job, err := t.svc.Board.RunRoutine(ctx, actor, repoID, args.Name)
 	if err != nil {
 		return nil, t.present.Error(err)
 	}

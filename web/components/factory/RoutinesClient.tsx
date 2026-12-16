@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { GroupedList, GroupedListItem } from '@/components/ui/grouped-list'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
+import { SectionHeading } from '@/components/ui/section-heading'
 import { Select } from '@/components/ui/select'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 
@@ -33,7 +34,7 @@ export default function RoutinesClient() {
   const [repoFilter, setRepoFilter] = useState(useSearchParams().get('repo') ?? '')
   const { saveRoutine, runRoutine, stopRoutine, deleteRoutine } = useFactoryActions()
   const [failure, setFailure] = useState('')
-  const [deleting, setDeleting] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<Routine | null>(null)
 
   const act = async (work: () => Promise<void>) => {
     setFailure('')
@@ -64,11 +65,18 @@ export default function RoutinesClient() {
 
   const repoName = (id: string) => {
     const repo = repos.find((r) => r.id === id)
-    return repo ? repoLabel(repo) : ''
+    return repo ? repoLabel(repo) : id
   }
   const routines = (data?.routines ?? []).filter(
     (r) => repoFilter === '' || r.repoId === repoFilter
   )
+  // A routine exists once per repo, so the list is grouped under its repos.
+  const grouped = repos.length > 1
+  const groups = [...new Set(routines.map((r) => r.repoId))].map((repoId) => ({
+    repoId,
+    label: repoName(repoId),
+    routines: routines.filter((r) => r.repoId === repoId)
+  }))
 
   return (
     <PageContainer size="narrow">
@@ -98,84 +106,96 @@ export default function RoutinesClient() {
         </Select>
       )}
       {data && routines.length === 0 && <EmptyState>No routines yet.</EmptyState>}
-      {data && routines.length > 0 && (
-        <GroupedList aria-label="Routines">
-          {routines.map((routine) => (
-            <GroupedListItem key={routine.name}>
-              <div className="min-w-0 flex-1">
-                <p className="break-words font-medium">{routine.name}</p>
-                <p className="text-xs text-muted">
-                  {repos.length > 1 && repoName(routine.repoId) && `${repoName(routine.repoId)} · `}
-                  {routine.lastJob
-                    ? `Last run ${formatDateTime(routine.lastJob.createdAt)}`
-                    : 'Never run'}
-                </p>
-              </div>
-              {routine.lastJob && (
-                <Badge variant={jobStatusVariant(routine.lastJob.status)}>
-                  {jobStatusLabel(routine.lastJob.status)}
-                </Badge>
-              )}
-              <Select
-                aria-label={`Schedule of ${routine.name}`}
-                value={routine.intervalMinutes}
-                onChange={(e) => void save(routine, { intervalMinutes: Number(e.target.value) })}
-              >
-                {!ROUTINE_INTERVALS.some((i) => i.minutes === routine.intervalMinutes) && (
-                  <option value={routine.intervalMinutes}>
-                    {routineIntervalLabel(routine.intervalMinutes)}
-                  </option>
-                )}
-                {ROUTINE_INTERVALS.map((i) => (
-                  <option key={i.minutes} value={i.minutes}>
-                    {i.label}
-                  </option>
-                ))}
-              </Select>
-              <Button
-                variant="secondary"
-                onClick={() => void save(routine, { enabled: !routine.enabled })}
-              >
-                {routine.enabled ? 'Disable' : 'Enable'}
-              </Button>
-              {jobActive(routine.lastJob) ? (
-                <Button
-                  variant="destructive"
-                  aria-label={`Stop ${routine.name}`}
-                  onClick={() => void act(() => stopRoutine(routine.name))}
-                >
-                  Stop
-                </Button>
-              ) : (
-                <Button
-                  aria-label={`Run ${routine.name}`}
-                  onClick={() => void act(() => runRoutine(routine.name))}
-                >
-                  Run
-                </Button>
-              )}
-              <Button
-                variant="secondary"
-                aria-label={`Delete ${routine.name}`}
-                onClick={() => setDeleting(routine.name)}
-              >
-                Delete
-              </Button>
-            </GroupedListItem>
-          ))}
-        </GroupedList>
-      )}
+      {groups.map((group) => (
+        <section key={group.repoId} className="mb-6">
+          {grouped && (
+            <SectionHeading level="eyebrow" as="h2" className="mb-2">
+              {group.label}
+            </SectionHeading>
+          )}
+          <GroupedList aria-label={grouped ? `Routines of ${group.label}` : 'Routines'}>
+            {group.routines.map((routine) => {
+              const name = grouped ? `${routine.name} in ${group.label}` : routine.name
+              return (
+                <GroupedListItem key={routine.name}>
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words font-medium">{routine.name}</p>
+                    <p className="text-xs text-muted">
+                      {routine.lastJob
+                        ? `Last run ${formatDateTime(routine.lastJob.createdAt)}`
+                        : 'Never run'}
+                    </p>
+                  </div>
+                  {routine.lastJob && (
+                    <Badge variant={jobStatusVariant(routine.lastJob.status)}>
+                      {jobStatusLabel(routine.lastJob.status)}
+                    </Badge>
+                  )}
+                  <Select
+                    aria-label={`Schedule of ${name}`}
+                    value={routine.intervalMinutes}
+                    onChange={(e) =>
+                      void save(routine, { intervalMinutes: Number(e.target.value) })
+                    }
+                  >
+                    {!ROUTINE_INTERVALS.some((i) => i.minutes === routine.intervalMinutes) && (
+                      <option value={routine.intervalMinutes}>
+                        {routineIntervalLabel(routine.intervalMinutes)}
+                      </option>
+                    )}
+                    {ROUTINE_INTERVALS.map((i) => (
+                      <option key={i.minutes} value={i.minutes}>
+                        {i.label}
+                      </option>
+                    ))}
+                  </Select>
+                  <Button
+                    variant="secondary"
+                    aria-label={`${routine.enabled ? 'Disable' : 'Enable'} ${name}`}
+                    onClick={() => void save(routine, { enabled: !routine.enabled })}
+                  >
+                    {routine.enabled ? 'Disable' : 'Enable'}
+                  </Button>
+                  {jobActive(routine.lastJob) ? (
+                    <Button
+                      variant="destructive"
+                      aria-label={`Stop ${name}`}
+                      onClick={() => void act(() => stopRoutine(routine.repoId, routine.name))}
+                    >
+                      Stop
+                    </Button>
+                  ) : (
+                    <Button
+                      aria-label={`Run ${name}`}
+                      onClick={() => void act(() => runRoutine(routine.repoId, routine.name))}
+                    >
+                      Run
+                    </Button>
+                  )}
+                  <Button
+                    variant="secondary"
+                    aria-label={`Delete ${name}`}
+                    onClick={() => setDeleting(routine)}
+                  >
+                    Delete
+                  </Button>
+                </GroupedListItem>
+              )
+            })}
+          </GroupedList>
+        </section>
+      ))}
       {deleting && (
         <ConfirmDialog
           open
           onOpenChange={() => setDeleting(null)}
-          title={`Delete ${deleting}?`}
+          title={`Delete ${deleting.name}?`}
           description="Its schedule and any queued or running job are removed. Past jobs stay on the board."
           confirmLabel="Delete routine"
           destructive
           onConfirm={() => {
             setDeleting(null)
-            void act(() => deleteRoutine(deleting))
+            void act(() => deleteRoutine(deleting.repoId, deleting.name))
           }}
         />
       )}

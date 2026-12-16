@@ -255,27 +255,27 @@ export function useFactoryActions() {
       await client.stopJob({ taskId })
       await refresh()
     },
-    /** Creates the routine or changes its flag and interval; a human in a browser only. */
+    /** Creates the repo's routine or changes its flag and interval; a human in a browser only. */
     saveRoutine: async (fields: RoutineFields) => {
       await client.saveRoutine(fields)
       await refresh()
     },
-    /** Queues the routine's job now, even when it is disabled. */
-    runRoutine: async (name: string) => {
+    /** Queues the repo's routine's job now, even when it is disabled. */
+    runRoutine: async (repoId: string, name: string) => {
       try {
-        await client.runRoutine({ name })
+        await client.runRoutine({ repoId, name })
       } finally {
         await refresh()
       }
     },
     /** Cancels the routine's queued or running job. */
-    stopRoutine: async (name: string) => {
-      await client.stopRoutine({ name })
+    stopRoutine: async (repoId: string, name: string) => {
+      await client.stopRoutine({ repoId, name })
       await refresh()
     },
     /** Deletes the routine; its past jobs stay. */
-    deleteRoutine: async (name: string) => {
-      await client.deleteRoutine({ name })
+    deleteRoutine: async (repoId: string, name: string) => {
+      await client.deleteRoutine({ repoId, name })
       await refresh()
     },
     createRepo: async (repo: RepoFields) => {

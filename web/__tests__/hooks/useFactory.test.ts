@@ -313,19 +313,19 @@ describe('useFactoryActions', () => {
     const fields = { name: 'noop', repoId: 'r1', enabled: true, intervalMinutes: 60 }
     await result.current.saveRoutine(fields)
     expect(mockClient.saveRoutine).toHaveBeenCalledWith(fields)
-    await result.current.runRoutine('noop')
-    expect(mockClient.runRoutine).toHaveBeenCalledWith({ name: 'noop' })
-    await result.current.stopRoutine('noop')
-    expect(mockClient.stopRoutine).toHaveBeenCalledWith({ name: 'noop' })
-    await result.current.deleteRoutine('noop')
-    expect(mockClient.deleteRoutine).toHaveBeenCalledWith({ name: 'noop' })
+    await result.current.runRoutine('repo-1', 'noop')
+    expect(mockClient.runRoutine).toHaveBeenCalledWith({ repoId: 'repo-1', name: 'noop' })
+    await result.current.stopRoutine('repo-1', 'noop')
+    expect(mockClient.stopRoutine).toHaveBeenCalledWith({ repoId: 'repo-1', name: 'noop' })
+    await result.current.deleteRoutine('repo-1', 'noop')
+    expect(mockClient.deleteRoutine).toHaveBeenCalledWith({ repoId: 'repo-1', name: 'noop' })
     expect(mockMutate).toHaveBeenCalledTimes(4)
   })
 
   it('revalidates a refused routine run too', async () => {
     mockClient.runRoutine.mockRejectedValueOnce(new Error('refused'))
     const { result } = renderHook(() => useFactoryActions())
-    await expect(result.current.runRoutine('noop')).rejects.toThrow('refused')
+    await expect(result.current.runRoutine('repo-1', 'noop')).rejects.toThrow('refused')
     expect(mockMutate).toHaveBeenCalledTimes(1)
   })
 

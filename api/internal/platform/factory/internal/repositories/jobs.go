@@ -513,26 +513,28 @@ func (r *JobsRepository) FailedSince(
 	return out, rows.Err()
 }
 
-// LastForRoutine returns the routine's newest job; none is not found.
+// LastForRoutine returns the repo's routine's newest job; none is not found.
 func (r *JobsRepository) LastForRoutine(
 	ctx context.Context,
+	repoID uuid.UUID,
 	routine string,
 ) (*models.Job, error) {
 	return scanJob(r.db.QueryRow(ctx, `
-		SELECT `+jobColumns+` FROM factory.jobs WHERE routine = $1
-		ORDER BY created_at DESC, id LIMIT 1`, routine))
+		SELECT `+jobColumns+` FROM factory.jobs WHERE repo_id = $1 AND routine = $2
+		ORDER BY created_at DESC, id LIMIT 1`, repoID, routine))
 }
 
-// CancelRoutine ends the routine's queued or running job (it has at most one).
-// A routine with none is not found.
+// CancelRoutine ends the repo's routine's queued or running job (it has at most
+// one). A routine with none is not found.
 func (r *JobsRepository) CancelRoutine(
 	ctx context.Context,
+	repoID uuid.UUID,
 	routine string,
 ) (*models.Job, error) {
 	return scanJob(r.db.QueryRow(ctx, `
 		UPDATE factory.jobs SET status = 'cancelled', finished_at = now()
-		WHERE routine = $1 AND status IN ('queued', 'running')
-		RETURNING `+jobColumns, routine))
+		WHERE repo_id = $1 AND routine = $2 AND status IN ('queued', 'running')
+		RETURNING `+jobColumns, repoID, routine))
 }
 
 // RecordFinishedBy stores what finished a job that continued on the fallback, for

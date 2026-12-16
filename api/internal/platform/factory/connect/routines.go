@@ -56,7 +56,11 @@ func (h *taskConnectHandler) RunRoutine(
 	if err != nil {
 		return nil, err
 	}
-	job, err := h.app.Services.Board.RunRoutine(ctx, actor, req.GetName())
+	repoID, err := present.ParseID(req.GetRepoId())
+	if err != nil {
+		return nil, err
+	}
+	job, err := h.app.Services.Board.RunRoutine(ctx, actor, repoID, req.GetName())
 	if err != nil {
 		return nil, present.MapError(err)
 	}
@@ -71,7 +75,12 @@ func (h *taskConnectHandler) DeleteRoutine(
 	if err != nil {
 		return nil, err
 	}
-	if err = h.app.Services.Board.DeleteRoutine(ctx, actor, req.GetName()); err != nil {
+	repoID, err := present.ParseID(req.GetRepoId())
+	if err != nil {
+		return nil, err
+	}
+	err = h.app.Services.Board.DeleteRoutine(ctx, actor, repoID, req.GetName())
+	if err != nil {
 		return nil, present.MapError(err)
 	}
 	return &factoryv1.DeleteRoutineResponse{}, nil
@@ -85,7 +94,11 @@ func (h *taskConnectHandler) StopRoutine(
 	if err != nil {
 		return nil, err
 	}
-	job, err := h.app.Services.Jobs.StopRoutine(ctx, actor, req.GetName())
+	repoID, err := present.ParseID(req.GetRepoId())
+	if err != nil {
+		return nil, err
+	}
+	job, err := h.app.Services.Jobs.StopRoutine(ctx, actor, repoID, req.GetName())
 	if err != nil {
 		return nil, present.MapError(err)
 	}

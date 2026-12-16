@@ -97,7 +97,9 @@ func TestARoutineJobIsNotCountedAsLostWork(t *testing.T) {
 	noPR := gaugeValue(t, "factory_jobs_finished_without_pr")
 	unverified := gaugeValue(t, "factory_jobs_unverified_outcome")
 
-	_, err := env.tasks.RunRoutine(ctx, &factoryv1.RunRoutineRequest{Name: "signal-sweep"})
+	_, err := env.tasks.RunRoutine(ctx, &factoryv1.RunRoutineRequest{
+		Name: "signal-sweep", RepoId: seededRepoID(t),
+	})
 	require.NoError(t, err)
 	job := env.claim(t)
 	_, err = env.runner.CompleteJob(bearer(env.token), &factoryv1.CompleteJobRequest{
