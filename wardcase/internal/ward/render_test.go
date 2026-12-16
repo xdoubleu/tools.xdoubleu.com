@@ -52,10 +52,13 @@ func TestRenderClaudeWritesMarketplacesPluginsMCPAndSkills(t *testing.T) {
 	r, _ := renderRunner(t, renderConfig(t, skillsMarketplace(repo.bare, "", "dev")))
 	checkout := t.TempDir()
 	writeFile(t, filepath.Join(checkout, ".agents", "skills", "s", "SKILL.md"), "x")
+	writeFile(t, filepath.Join(checkout, ".agents", "repo.json"), `{"a":1}`)
 
 	changed, err := r.RenderConfig(context.Background(), ward.RenderClaude, checkout)
 	require.NoError(t, err)
-	assert.Len(t, changed, 3)
+	assert.Len(t, changed, 4)
+	assert.Equal(t, map[string]any{"a": float64(1)},
+		readJSON(t, filepath.Join(checkout, ".claude", "repo.config.json")))
 
 	settings := readJSON(t, filepath.Join(checkout, ".claude", "settings.json"))
 	assert.Equal(t, map[string]any{"dev@skills": true}, settings["enabledPlugins"])
