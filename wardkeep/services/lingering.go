@@ -261,15 +261,15 @@ func (s *JobService) LingeringGate(
 	return out, errors.Join(failures...)
 }
 
-// lingeringHandler is what handles one lingering pull request: for a task's own
-// branch the task's active job, otherwise the repair job queued at this head, or
-// the repair routine's state.
+// lingeringHandler is what handles one lingering pull request: for a pull
+// request linked to a task, or on a task's own branch, the task's active job;
+// otherwise the repair job queued at this head, or the repair routine's state.
 func (s *JobService) lingeringHandler(
 	ctx context.Context,
 	p models.LingeringPullRequest,
 	taskIDs []uuid.UUID,
 ) (string, error) {
-	if strings.HasPrefix(p.Branch, factoryTaskBranch) {
+	if len(taskIDs) > 0 || strings.HasPrefix(p.Branch, factoryTaskBranch) {
 		return s.taskHandler(ctx, taskIDs)
 	}
 	last, err := s.jobs.LastForRoutine(ctx, RedPRRoutine)

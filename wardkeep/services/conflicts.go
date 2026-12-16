@@ -122,10 +122,11 @@ func lingeringFix(r linkedReview) lingerFix {
 type lingerFix struct{ sig, prompt, what string }
 
 // resolveLingering queues a job on the branch of a task's pull request that
-// conflicts with the base or fails ci-pass once no job is left to watch it; while
-// a job runs on that branch it is nudged with the fix instead. A
-// second such state at the same head, which the last such job left unresolved,
-// moves the task to Needs you instead.
+// conflicts with the base or fails ci-pass once no job is left to watch it,
+// including a task started outside the factory that has no job yet; while a job
+// runs on that branch it is nudged with the fix instead. A second such state at
+// the same head, which the last such job left unresolved, moves the task to
+// Needs you instead.
 func (s *JobService) resolveLingering(ctx context.Context, r linkedReview) error {
 	fix := lingeringFix(r)
 	sig, prompt, what := fix.sig, fix.prompt, fix.what
@@ -137,13 +138,14 @@ func (s *JobService) resolveLingering(ctx context.Context, r linkedReview) error
 		return nil //nolint:nilerr // a task that is gone is not a failure
 	}
 	jobs, err := s.jobs.ByTask(ctx, task.ID)
-	if err != nil || len(jobs) == 0 || jobs[0].Branch != r.branch {
+	if err != nil || (len(jobs) > 0 && jobs[0].Branch != r.branch) {
 		return err
 	}
 	if hasActive(jobs) {
 		return s.nudgeRunning(ctx, jobs, fix)
 	}
-	if jobs[0].CreatedBy == conflictAuthor && strings.Contains(jobs[0].Prompt, sig) {
+	if len(jobs) > 0 && jobs[0].CreatedBy == conflictAuthor &&
+		strings.Contains(jobs[0].Prompt, sig) {
 		return s.finishTask(ctx, task.ID, systemAuthor,
 			"The pull request "+r.url+" still "+what+
 				" and the job that tried to fix it left no new commit ("+sig+").",
@@ -155,9 +157,13 @@ func (s *JobService) resolveLingering(ctx context.Context, r linkedReview) error
 	} else {
 		prompt = promptFor(task) + "\n\n" + prompt
 	}
+	repoID := r.repo.ID
+	if len(jobs) > 0 {
+		repoID = jobs[0].RepoID
+	}
 	if _, err = s.jobs.Create(ctx, models.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
-		ID: uuid.Nil, Kind: "", TaskID: task.ID, TaskNumber: 0, RepoID: jobs[0].RepoID,
+		ID: uuid.Nil, Kind: "", TaskID: task.ID, TaskNumber: 0, RepoID: repoID,
 		Harness: "", Model: "", Prompt: prompt, Status: "", Branch: r.branch,
 		SessionID: "", Outcome: "", ParentJobID: parent, PRURL: "", RunnerID: nil,
 		PRState: "", PRCI: "", PRReview: "", CreatedBy: conflictAuthor,

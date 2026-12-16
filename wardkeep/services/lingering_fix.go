@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -14,8 +15,8 @@ import (
 )
 
 const (
-	// factoryTaskBranch starts the branch of a task's pull request; a job on the
-	// task fixes those, the others go to the red-pr-repair routine.
+	// factoryTaskBranch starts a factory task's branch; a PR linked to a task is
+	// the task's to fix too, while unlinked PRs go to red-pr-repair.
 	factoryTaskBranch = "agent/t"
 	// factoryBotSuffix ends the login of the factory's GitHub App.
 	factoryBotSuffix = "-factory[bot]"
@@ -47,8 +48,8 @@ func lingeringAlertKey(p models.LingeringPullRequest) string {
 }
 
 // fixLingering queues red-pr-repair for each lingering pull request of a repo
-// that has no task job of its own and whose author the host may push for, once
-// per head. A head it already tried, whose job has ended, gives up.
+// that no task links and whose author the host may push for, once per head. A
+// head it already tried, whose job has ended, gives up.
 func (s *JobService) fixLingering(
 	ctx context.Context,
 	repo models.Repo,
@@ -61,6 +62,20 @@ func (s *JobService) fixLingering(
 			todo = append(todo, p)
 		}
 	}
+	if len(todo) == 0 {
+		return nil
+	}
+	urls := make([]string, len(todo))
+	for i := range todo {
+		urls[i] = todo[i].URL
+	}
+	linked, err := s.linked.TasksForURLs(ctx, urls)
+	if err != nil {
+		return err
+	}
+	todo = slices.DeleteFunc(todo, func(p models.LingeringPullRequest) bool {
+		return len(linked[p.URL]) > 0
+	})
 	if len(todo) == 0 {
 		return nil
 	}
