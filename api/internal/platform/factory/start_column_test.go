@@ -24,24 +24,20 @@ func TestAgentTasksAreCreatedInTheirStartColumn(t *testing.T) {
 		}
 		return str(t, made, "task", "id"), nil
 	}
-	column := func(id string) (string, *string) {
+	column := func(id string) string {
 		var status string
-		var readyBody *string
 		require.NoError(t, testDB.QueryRow(context.Background(),
-			`SELECT status, ready_body FROM factory.tasks WHERE id = $1`,
-			taskKey(t, id)).Scan(&status, &readyBody))
-		return status, readyBody
+			`SELECT status FROM factory.tasks WHERE id = $1`,
+			taskKey(t, id)).Scan(&status))
+		return status
 	}
 
-	// A routine's finding is created in Ready, with its approved text.
+	// A routine's finding is created in Ready.
 	found, err := create(map[string]any{
 		"title": "routine finding", "labels": []string{"routine-found"},
 	})
 	require.NoError(t, err)
-	status, readyBody := column(found)
-	assert.Equal(t, "ready", status)
-	require.NotNil(t, readyBody)
-	assert.Equal(t, "Do the thing.", *readyBody)
+	assert.Equal(t, "ready", column(found))
 	var comment string
 	require.NoError(t, testDB.QueryRow(context.Background(),
 		`SELECT body FROM factory.task_comments WHERE task_id = $1`,
@@ -50,16 +46,13 @@ func TestAgentTasksAreCreatedInTheirStartColumn(t *testing.T) {
 
 	asked, err := create(map[string]any{"title": "plain, asked ready", "status": "ready"})
 	require.NoError(t, err)
-	status, _ = column(asked)
-	assert.Equal(t, "ready", status)
+	assert.Equal(t, "ready", column(asked))
 
 	kept, err := create(map[string]any{
 		"title": "bug kept back", "labels": []string{"bug"}, "status": "backlog",
 	})
 	require.NoError(t, err)
-	status, readyBody = column(kept)
-	assert.Equal(t, "backlog", status)
-	assert.Nil(t, readyBody)
+	assert.Equal(t, "backlog", column(kept))
 
 	for _, s := range []string{"done", "testing", "in_progress", "nope"} {
 		_, err = create(map[string]any{"title": "into " + s, "status": s})

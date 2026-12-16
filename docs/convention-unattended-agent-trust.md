@@ -22,7 +22,7 @@
   own.
 - **The factory runner picks up a Ready task only if its repo opted in** (auto
   pickup, off by default) and the board isn't paused. It runs the title and body as
-  they stood at the Ready move, not later edits, and skips a task whose title or
+  they stand when it picks the task up, and skips a task whose title or
   body holds text a reader can't see (an HTML comment, an invisible character), as
   Run and the Ready move refuse it. A human admin in a browser also
   resumes a paused board. Its PRs are not armed by `finish-task`, so they wait for

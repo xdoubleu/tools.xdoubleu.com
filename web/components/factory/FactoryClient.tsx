@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { usePathname, useRouter, useSearchParams } from '@/hooks/navigation'
 import {
   activeRunner,
-  awaitingPickupApproval,
   canCloseEpic,
   distinctLabels,
   epicName,
@@ -531,7 +530,6 @@ export default function FactoryClient({ showSections = true }: { showSections?: 
                       key={task.id}
                       task={task}
                       repo={repos.length > 1 ? repos.find((r) => r.id === task.repoId) : undefined}
-                      awaitingApproval={awaitingPickupApproval(task, repos)}
                       job={jobState(task, taskJobs, now, waitChip(task, allTasks) !== '')}
                       waitLabel={waitChip(task, allTasks)}
                       dragging={draggingId === task.id}

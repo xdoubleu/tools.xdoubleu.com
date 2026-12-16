@@ -56,7 +56,6 @@ import {
   formatLimitTime,
   limitNotice,
   jobLimitNote,
-  awaitingPickupApproval,
   deployBadge,
   jobStatusLabel,
   prBadge,
@@ -428,21 +427,6 @@ describe('board', () => {
       finishedModel: 'vendor/model'
     })
     expect(jobRunner(job)).toBe('Claude Code → OpenCode · vendor/model')
-  })
-
-  it('flags only an unapproved Ready task of a repo with auto pickup on', () => {
-    const repos = [
-      create(RepoSchema, { id: 'on', autoPickup: true }),
-      create(RepoSchema, { id: 'off', autoPickup: false })
-    ]
-    const task = (repoId: string, status: TaskStatus, pickupApproved: boolean) =>
-      create(TaskSchema, { repoId, status, pickupApproved })
-
-    expect(awaitingPickupApproval(task('on', TaskStatus.READY, false), repos)).toBe(true)
-    expect(awaitingPickupApproval(task('on', TaskStatus.READY, true), repos)).toBe(false)
-    expect(awaitingPickupApproval(task('on', TaskStatus.BACKLOG, false), repos)).toBe(false)
-    expect(awaitingPickupApproval(task('off', TaskStatus.READY, false), repos)).toBe(false)
-    expect(awaitingPickupApproval(task('gone', TaskStatus.READY, false), repos)).toBe(false)
   })
 
   it('recognises the fixed product labels and filters tasks by them', () => {

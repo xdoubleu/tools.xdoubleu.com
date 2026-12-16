@@ -1011,7 +1011,7 @@ func approvedTask(c *models.PickupCandidate) *models.Task {
 		Priority: "", Labels: nil, CreatedBy: "", CreatedAt: time.Time{},
 		UpdatedAt: time.Time{}, CommentCount: 0, PRURL: "", PRState: "", PRCI: "",
 		PRReview: "", PRMergeable: "",
-		PickupApproved: true, PickupBlocked: "", MergeSHA: "", Deploy: "",
+		PickupBlocked: "", MergeSHA: "", Deploy: "",
 		DeployReason: "",
 		Wait:         nil,
 		Signals:      nil,
