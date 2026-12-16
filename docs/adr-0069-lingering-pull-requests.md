@@ -32,11 +32,13 @@ notices a PR that stops moving.
   code or skipped gates, so the poll sees it. A timed-out job pushes its branch
   without a pull request and the task's next job continues from it; a draft never
   exists to sit unpolled.
-- **A fix job per lingering PR**, once per head. On a task's own branch
-  (`agent/t…`) a job merges the base or repairs the red check, and the host pushes a
-  fast-forward. Any other PR whose author is Dependabot, Renovate, the repo's owner
-  or the factory App gets `red-pr-repair`, scoped to it: alert key is PR plus head.
-  Other authors are left alone, so the push rule never widens beyond those four.
+- **A fix job per lingering PR**, once per head. On a PR linked to a task (or on a
+  task's own `agent/t…` branch) a task job merges the base or repairs the red
+  check—even when the task came from an interactive session and has no job yet—and
+  the host pushes a fast-forward. Any other PR whose author is Dependabot, Renovate,
+  the repo's owner or the factory App gets `red-pr-repair`, scoped to it: alert key
+  is PR plus head. Other authors are left alone, so the push rule never widens
+  beyond those four.
 - **Give-up.** A task's PR still lingering at the head a fix job already ran at moves
   the task to Needs you. Any other PR still lingering at the head a repair was
   queued at (`tried_head_sha`), once that job has ended, is marked failed at that head
@@ -49,7 +51,9 @@ notices a PR that stops moving.
 - **The board card says who is on a task.** `ListTasks` returns each task's running
   job (age, runner) or its queue position, computed by `models.TaskJobs` from the
   runners' claim order (`models.ClaimsBefore`, mirroring the jobs store's `Claim`).
-  The page alert is left to a lingering PR nobody handles.
+  An In progress task without a job gets no state, since a person's own session has
+  none; a red PR with no job says nobody is on it. The page alert is left to a
+  lingering PR nobody handles.
 - **Auto pickup waits on a lingering PR.** `pickUp` queues no new Ready task for a
   repo with a lingering PR that has no failed fix at its head; unblock jobs, chats
   and `factory-sandbox` or `routine-found` tasks, which repair what lingers, are

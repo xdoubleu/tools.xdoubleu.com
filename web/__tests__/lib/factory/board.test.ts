@@ -641,8 +641,8 @@ describe('job state', () => {
     })
   })
 
-  it('says nobody is on an in-progress task with no job', () => {
-    expect(jobState(task(), [], now, false)?.kind).toBe('nobody')
+  it('stays quiet on an in-progress task with no job: a person may be in a session on it', () => {
+    expect(jobState(task(), [], now, false)).toBeUndefined()
   })
 
   it('says nobody is on a red pull request, whatever the column', () => {

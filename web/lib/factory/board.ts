@@ -424,9 +424,10 @@ export function runningFor(startedAt: string, now: number): string {
 
 /**
  * Who is on a task, from the board's job data: its running job, its place in the
- * queue, or nobody when a task in progress or with a red pull request has no job and
- * isn't waiting on something. A task waiting on CI, a merge or a wait overlay gets
- * no state: the card's chips already say so.
+ * queue, or nobody when it has a red pull request and no job and isn't waiting on
+ * something. An In progress task without a job is a person's own interactive
+ * session, so it gets no state; a task waiting on CI, a merge or a wait overlay
+ * gets none either: the card's chips already say so.
  */
 export function jobState(
   task: Task,
@@ -445,7 +446,7 @@ export function jobState(
   if (waiting) return undefined
   const open = task.prState === 'open'
   const red = open && (task.prCi === 'failing' || task.prMergeable === 'conflicting')
-  if (red || (task.status === TaskStatus.IN_PROGRESS && !open)) {
+  if (red) {
     return { kind: 'nobody', label: 'Nobody is on this task' }
   }
   return undefined
