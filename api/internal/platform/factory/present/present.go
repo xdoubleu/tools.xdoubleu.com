@@ -4,6 +4,7 @@ package present
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -377,5 +378,25 @@ func LingeringPulls(gate []models.LingeringGate) []*factoryv1.LingeringPull {
 			Reason: g.Reason, Handler: g.Handler,
 		}
 	}
+	return out
+}
+
+// TaskJobs presents each task's running or queued job, in a stable order.
+func TaskJobs(jobs map[uuid.UUID]models.TaskJob) []*factoryv1.TaskJob {
+	out := make([]*factoryv1.TaskJob, 0, len(jobs))
+	for _, j := range jobs {
+		started := ""
+		if j.StartedAt != nil {
+			started = j.StartedAt.UTC().Format(time.RFC3339)
+		}
+		out = append(out, &factoryv1.TaskJob{
+			TaskId: j.TaskID.String(), State: string(j.Status),
+			QueuePosition: int32(j.Position), //nolint:gosec // a small count
+			StartedAt:     started, Runner: j.Runner,
+		})
+	}
+	slices.SortFunc(out, func(a, b *factoryv1.TaskJob) int {
+		return strings.Compare(a.TaskId, b.TaskId)
+	})
 	return out
 }

@@ -1200,3 +1200,22 @@ func (s *JobService) startQueuedTask(ctx context.Context, job *models.Job) error
 	_, err = moveStage(ctx, s.tasks, task.ID, models.StatusInProgress)
 	return err
 }
+
+// TaskJobs maps each task to its running job, or to its place in the queue.
+func (s *JobService) TaskJobs(
+	ctx context.Context,
+) (map[uuid.UUID]models.TaskJob, error) {
+	active, err := s.jobs.Active(ctx)
+	if err != nil || len(active) == 0 {
+		return nil, err
+	}
+	runners, err := s.runners.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	names := make(map[uuid.UUID]string, len(runners))
+	for _, r := range runners {
+		names[r.ID] = r.Name
+	}
+	return models.TaskJobs(active, names), nil
+}

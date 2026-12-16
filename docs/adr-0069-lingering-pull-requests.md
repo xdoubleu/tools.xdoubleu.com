@@ -46,6 +46,10 @@ notices a PR that stops moving.
   at its head on each poll, since auto-merge can miss one armed after its checks
   went green. A task parked on such a PR that reaches Needs you carries GitHub's
   refusal message instead of "last check did not fail".
+- **The board card says who is on a task.** `ListTasks` returns each task's running
+  job (age, runner) or its queue position, computed by `models.TaskJobs` from the
+  runners' claim order (`models.ClaimsBefore`, mirroring the jobs store's `Claim`).
+  The page alert is left to a lingering PR nobody handles.
 - **Auto pickup waits on a lingering PR.** `pickUp` queues no new Ready task for a
   repo with a lingering PR that has no failed fix at its head; unblock jobs, chats
   and `factory-sandbox` or `routine-found` tasks, which repair what lingers, are

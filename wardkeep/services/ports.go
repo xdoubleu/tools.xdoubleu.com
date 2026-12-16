@@ -167,6 +167,7 @@ type JobStore interface {
 		ctx context.Context,
 		taskID uuid.UUID,
 	) ([]models.Job, error)
+	Active(ctx context.Context) ([]models.Job, error)
 	CancelForTask(
 		ctx context.Context,
 		taskID uuid.UUID,

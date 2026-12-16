@@ -192,6 +192,26 @@ func (r *JobsRepository) OldestQueued(ctx context.Context) (*models.Job, error) 
 		ORDER BY created_at, id LIMIT 1`))
 }
 
+// Active lists the queued and running jobs.
+func (r *JobsRepository) Active(ctx context.Context) ([]models.Job, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT `+jobColumns+` FROM factory.jobs
+		WHERE status IN ('queued', 'running') ORDER BY created_at, id`)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	defer rows.Close()
+	out := []models.Job{}
+	for rows.Next() {
+		j, scanErr := scanJob(rows)
+		if scanErr != nil {
+			return nil, scanErr
+		}
+		out = append(out, *j)
+	}
+	return out, rows.Err()
+}
+
 // CountQueued is how many jobs wait for a runner.
 func (r *JobsRepository) CountQueued(ctx context.Context) (int, error) {
 	var n int
