@@ -821,11 +821,12 @@ func (r *JobRunner) execute(ctx context.Context, job *ClaimedJob) result {
 	secrets := append(r.secrets(), launch.secrets...)
 	events := newEventTap(secrets)
 	var stopped atomic.Bool
-	wait := r.watch(jobCtx, cancel, job.ID, tap, events, &stopped)
+	nudges := make(chan string, maxQueuedNudges)
+	wait := r.watch(jobCtx, cancel, job.ID, tap, events, &stopped, nudges)
 
 	loop := newJobLoop(r, job, jobCtx, ctx, loopSetup{
 		dirs: dirs, since: since, launch: launch, secrets: secrets,
-		tap: tap, events: events, stopped: &stopped,
+		tap: tap, events: events, stopped: &stopped, nudges: nudges,
 	})
 	var res result
 	if prompt, ok := RoutinePrompt(job.Routine); ok {
@@ -1354,15 +1355,19 @@ func (r *JobRunner) watch(
 	tap *sessionTap,
 	events *eventTap,
 	stopped *atomic.Bool,
+	nudges chan<- string,
 ) func() {
 	var wg sync.WaitGroup
-	wg.Go(func() { r.checkIns(ctx, cancel, jobID, tap, stopped) })
+	wg.Go(func() { r.checkIns(ctx, cancel, jobID, tap, stopped, nudges) })
 	wg.Go(func() { r.forwardEvents(ctx, jobID, events) })
 	return wg.Wait
 }
 
-// checkIns reports the job alive until ctx ends, and cancels the run when the
-// server says it is no longer running. A failed check-in is only logged: the
+// maxQueuedNudges bounds the follow-ups waiting for the harness's turn to end.
+const maxQueuedNudges = 8
+
+// checkIns reports the job alive until ctx ends, queues the nudges the server
+// answers with, and cancels the run when the server says it is no longer running. A failed check-in is only logged: the
 // server decides when silence means lost.
 func (r *JobRunner) checkIns(
 	ctx context.Context,
@@ -1370,6 +1375,7 @@ func (r *JobRunner) checkIns(
 	jobID string,
 	tap *sessionTap,
 	stopped *atomic.Bool,
+	nudges chan<- string,
 ) {
 	ticker := time.NewTicker(cmp.Or(r.CheckInEvery, CheckInEvery))
 	defer ticker.Stop()
@@ -1378,12 +1384,19 @@ func (r *JobRunner) checkIns(
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			stop, _, err := r.API.CheckIn(ctx, r.Token, jobID, tap.Session())
+			stop, nudge, err := r.API.CheckIn(ctx, r.Token, jobID, tap.Session())
 			if err != nil {
 				if ctx.Err() == nil {
 					r.Log.Warn("check-in failed", "job", jobID, "error", err)
 				}
 				continue
+			}
+			if nudge != "" {
+				select {
+				case nudges <- nudge:
+				default:
+					r.Log.Warn("nudge dropped, too many waiting", "job", jobID)
+				}
 			}
 			if stop {
 				stopped.Store(true)

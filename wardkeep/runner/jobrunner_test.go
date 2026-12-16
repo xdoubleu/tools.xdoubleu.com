@@ -44,10 +44,12 @@ func newRemote(t *testing.T) string {
 }
 
 type fakeAPI struct {
-	mu        sync.Mutex
-	jobs      []*runner.ClaimedJob
-	claimErr  error
-	stop      bool
+	mu       sync.Mutex
+	jobs     []*runner.ClaimedJob
+	claimErr error
+	stop     bool
+	// nudge is answered by the next check-in, once.
+	nudge     string
 	checkIns  []string
 	completed []completion
 	completes chan struct{}
@@ -119,7 +121,9 @@ func (f *fakeAPI) CheckIn(
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.checkIns = append(f.checkIns, session)
-	return f.stop, "", nil
+	nudge := f.nudge
+	f.nudge = ""
+	return f.stop, nudge, nil
 }
 
 // AppendJobEvents stores lines like the server: a seq it has is ignored.

@@ -68,6 +68,8 @@ type jobLoop struct {
 	tap     *sessionTap
 	events  *eventTap
 	stopped *atomic.Bool
+	// nudges carries the follow-ups the server queued for the running job.
+	nudges  <-chan string
 	session SandboxSession
 	// resume is the harness session the next run continues, "" for a new one; only
 	// runs through the session API read it.
@@ -96,6 +98,7 @@ type loopSetup struct {
 	tap     *sessionTap
 	events  *eventTap
 	stopped *atomic.Bool
+	nudges  <-chan string
 }
 
 // newJobLoop builds a job's loop. Every jobLoop field is set here, one per line,
@@ -118,6 +121,7 @@ func newJobLoop(
 		tap:     su.tap,
 		events:  su.events,
 		stopped: su.stopped,
+		nudges:  su.nudges,
 		session: nil,
 		resume:  job.ResumeSessionID,
 		limit:   r.limitFor(job),
@@ -535,6 +539,35 @@ const noOutcomeNudge = "You finished without writing the outcome file. Write it 
 	"to the path in $FACTORY_OUTCOME_PATH (first line the pull request title, " +
 	"last line the Checks: line), then stop. Do not redo the work."
 
+// deliverNudges hands each follow-up the server queued during the run to the
+// harness session as a further turn, once the current turn is over. It stops at
+// the first turn that fails or times out, and returns the last turn's result.
+func (l *jobLoop) deliverNudges(
+	exit int, timedOut bool, runErr error,
+) (int, bool, error) {
+	for runErr == nil && exit == 0 && !timedOut && l.ended() == "" {
+		sid := l.tap.Session()
+		if sid == "" {
+			break
+		}
+		var nudge string
+		select {
+		case nudge = <-l.nudges:
+		default:
+			return exit, timedOut, runErr
+		}
+		l.note("The server sent a follow-up, resuming the agent with it")
+		nudgeCtx, stop := context.WithTimeout(l.ctx, l.limit)
+		l.resume = sid
+		exit, runErr = l.exec(nudgeCtx, l.r.harnessFor(l.job).Resume(sid),
+			nudge, io.MultiWriter(l.tap, l.events))
+		timedOut = errors.Is(nudgeCtx.Err(), context.DeadlineExceeded) &&
+			l.ctx.Err() == nil
+		stop()
+	}
+	return exit, timedOut, runErr
+}
+
 // agent runs the agent once. It returns the outcome the agent wrote, or the step
 // that ends or pauses the job when there is none worth publishing. acceptNonZero
 // lets a job keep the outcome of a non-zero exit; a routine, which publishes
@@ -550,6 +583,7 @@ func (l *jobLoop) agent(
 	_ = os.Remove(outPath)
 	exit, timedOut, runErr := l.runAgent(attemptCtx, command, prompt)
 	cancel()
+	exit, timedOut, runErr = l.deliverNudges(exit, timedOut, runErr)
 	// A clean exit with no outcome is usually an agent that forgot the last step:
 	// ask once, in the same session, before failing the attempt.
 	if sid := l.tap.Session(); runErr == nil && exit == 0 && !timedOut &&
