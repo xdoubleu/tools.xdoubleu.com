@@ -60,6 +60,7 @@ func TestTaskJobsRunningAndTasklessJobs(t *testing.T) {
 	runnerID := uuid.New()
 	running := job(models.JobRunning, "", "", t0)
 	running.RunnerID, running.StartedAt = &runnerID, &t0
+	running.TaskNumber = 7
 	routine := job(models.JobQueued, "", "x", t0)
 	routine.TaskID = uuid.Nil
 	queued := job(models.JobQueued, "", "", t0.Add(time.Minute))
@@ -70,8 +71,8 @@ func TestTaskJobsRunningAndTasklessJobs(t *testing.T) {
 
 	assert.Len(t, got, 2, "a task-less job gets no entry")
 	assert.Equal(t, models.TaskJob{
-		TaskID: running.TaskID, Status: models.JobRunning, Position: 0,
-		StartedAt: &t0, Runner: "mac",
+		TaskID: running.TaskID, TaskNumber: 7, Status: models.JobRunning,
+		Position: 0, StartedAt: &t0, Runner: "mac",
 	}, got[running.TaskID])
 	assert.Equal(t, 2, got[queued.TaskID].Position, "a routine's queued job takes a place")
 }

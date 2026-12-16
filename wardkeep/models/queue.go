@@ -11,6 +11,8 @@ import (
 // TaskJob is the job working on a task, or waiting for a runner, as the board shows it.
 type TaskJob struct {
 	TaskID uuid.UUID
+	// TaskNumber is the task's human-readable number, what the board shows as its id.
+	TaskNumber int64
 	// Status is JobRunning or JobQueued.
 	Status JobStatus
 	// Position is 1-based among queued jobs; 0 while running.
@@ -66,8 +68,8 @@ func TaskJobs(active []Job, runners map[uuid.UUID]string) map[uuid.UUID]TaskJob 
 			queued = append(queued, j)
 		case j.Status == JobRunning && j.TaskID != uuid.Nil:
 			tj := TaskJob{
-				TaskID: j.TaskID, Status: JobRunning, Position: 0,
-				StartedAt: j.StartedAt, Runner: "",
+				TaskID: j.TaskID, TaskNumber: j.TaskNumber, Status: JobRunning,
+				Position: 0, StartedAt: j.StartedAt, Runner: "",
 			}
 			if j.RunnerID != nil {
 				tj.Runner = runners[*j.RunnerID]
@@ -83,7 +85,8 @@ func TaskJobs(active []Job, runners map[uuid.UUID]string) map[uuid.UUID]TaskJob 
 		// A task running a job keeps its running entry.
 		if _, seen := out[j.TaskID]; !seen {
 			out[j.TaskID] = TaskJob{
-				TaskID: j.TaskID, Status: JobQueued, Position: i + 1, StartedAt: nil, Runner: "",
+				TaskID: j.TaskID, TaskNumber: j.TaskNumber, Status: JobQueued,
+				Position: i + 1, StartedAt: nil, Runner: "",
 			}
 		}
 	}
