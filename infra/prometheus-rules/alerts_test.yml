@@ -206,7 +206,7 @@ tests:
         severity: warning
         routine: nightly-maintenance-sweep
       exp_annotations:
-        summary: 'GET /x: p95 at least doubled week over week'
+        summary: 'GET /x: p95 at least doubled week over week, now 5s or more'
         description: GET /x (web) averaged a p95 3.0x the prior week's. Both come from transaction_p95_seconds, the same averages
           get_slow_transactions' trending list shows (recent 7 days vs the 7 before), so a ratio that disagrees with it is
           stale.
