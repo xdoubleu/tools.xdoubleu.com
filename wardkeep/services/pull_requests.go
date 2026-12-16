@@ -346,7 +346,7 @@ func (s *JobService) holdPullRequest(ctx context.Context, o openPull) error {
 		Labels: []string{routineFoundLabel}, CreatedBy: "",
 		CreatedAt: time.Time{}, UpdatedAt: time.Time{}, CommentCount: 0,
 		PRURL: "", PRState: "", PRCI: "", PRReview: "", PRMergeable: "",
-		PickupApproved: false, PickupBlocked: "", MergeSHA: "", Deploy: "",
+		PickupBlocked: "", MergeSHA: "", Deploy: "",
 		DeployReason: "", Wait: nil, Signals: nil,
 	}, models.Actor{
 		Kind: models.ActorAgent, ID: prHoldActor,

@@ -20,7 +20,7 @@ type seeded struct {
 
 func (s seeded) ref() string { return fmt.Sprintf("T-%d", s.number) }
 
-// seedTask inserts a task directly with its body as the approved text.
+// seedTask inserts a task directly.
 func seedTask(
 	t *testing.T,
 	title, body, status string,
@@ -33,8 +33,8 @@ func seedTask(
 	}
 	require.NoError(t, testDB.QueryRow(context.Background(), `
 		INSERT INTO factory.tasks (title, body, status, labels, repo_id, created_by,
-			body_edited_by, body_edited_channel, ready_title, ready_body)
-		VALUES ($1, $2, $3, $4, $5, 'human:x', 'human:x', 'browser', $1, $2)
+			body_edited_by, body_edited_channel)
+		VALUES ($1, $2, $3, $4, $5, 'human:x', 'human:x', 'browser')
 		RETURNING id, number`,
 		title, body, status, labels, seededRepoID(t)).Scan(&s.id, &s.number))
 	t.Cleanup(func() {

@@ -640,10 +640,6 @@ type Task struct {
 	PrReview string `protobuf:"bytes,15,opt,name=pr_review,json=prReview,proto3" json:"pr_review,omitempty"`
 	// The pull request's mergeable state; same values as PullRequest.mergeable.
 	PrMergeable string `protobuf:"bytes,19,opt,name=pr_mergeable,json=prMergeable,proto3" json:"pr_mergeable,omitempty"`
-	// Whether a human approved this Ready task's text for auto pickup: set when it
-	// is moved to Ready (or saved while Ready) from a browser, so false for a Ready
-	// task whose body an agent last edited. Always false outside Ready.
-	PickupApproved bool `protobuf:"varint,16,opt,name=pickup_approved,json=pickupApproved,proto3" json:"pickup_approved,omitempty"`
 	// Why auto pickup skipped this Ready task (bad repo settings); empty when it
 	// can be picked up. It stays in Ready, not "needs you", while this is set.
 	PickupBlockReason string `protobuf:"bytes,17,opt,name=pickup_block_reason,json=pickupBlockReason,proto3" json:"pickup_block_reason,omitempty"`
@@ -801,13 +797,6 @@ func (x *Task) GetPrMergeable() string {
 		return x.PrMergeable
 	}
 	return ""
-}
-
-func (x *Task) GetPickupApproved() bool {
-	if x != nil {
-		return x.PickupApproved
-	}
-	return false
 }
 
 func (x *Task) GetPickupBlockReason() string {
@@ -4580,7 +4569,7 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"\x03url\x18\x03 \x01(\tR\x03url\x12\x14\n" +
 	"\x05state\x18\x04 \x01(\tR\x05state\x12\x1b\n" +
 	"\tclosed_at\x18\x05 \x01(\tR\bclosedAt\x12#\n" +
-	"\rclosed_reason\x18\x06 \x01(\tR\fclosedReason\"\xdd\x05\n" +
+	"\rclosed_reason\x18\x06 \x01(\tR\fclosedReason\"\xba\x05\n" +
 	"\x04Task\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
@@ -4601,13 +4590,12 @@ const file_factory_v1_factory_proto_rawDesc = "" +
 	"\bpr_state\x18\r \x01(\tR\aprState\x12\x13\n" +
 	"\x05pr_ci\x18\x0e \x01(\tR\x04prCi\x12\x1b\n" +
 	"\tpr_review\x18\x0f \x01(\tR\bprReview\x12!\n" +
-	"\fpr_mergeable\x18\x13 \x01(\tR\vprMergeable\x12'\n" +
-	"\x0fpickup_approved\x18\x10 \x01(\bR\x0epickupApproved\x12.\n" +
+	"\fpr_mergeable\x18\x13 \x01(\tR\vprMergeable\x12.\n" +
 	"\x13pickup_block_reason\x18\x11 \x01(\tR\x11pickupBlockReason\x12!\n" +
 	"\fdeploy_state\x18\x12 \x01(\tR\vdeployState\x12#\n" +
 	"\rdeploy_reason\x18\x14 \x01(\tR\fdeployReason\x12(\n" +
 	"\x04wait\x18\x15 \x01(\v2\x14.factory.v1.TaskWaitR\x04wait\x120\n" +
-	"\asignals\x18\x16 \x03(\v2\x16.factory.v1.TaskSignalR\asignals\"d\n" +
+	"\asignals\x18\x16 \x03(\v2\x16.factory.v1.TaskSignalR\asignalsJ\x04\b\x10\x10\x11\"d\n" +
 	"\aComment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06author\x18\x02 \x01(\tR\x06author\x12\x12\n" +

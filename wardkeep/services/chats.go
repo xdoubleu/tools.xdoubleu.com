@@ -476,7 +476,7 @@ func (s *ChatService) handOffTask(
 			Body: in.Body, Status: models.StatusBacklog, Priority: in.Priority,
 			Labels: in.Labels, CreatedBy: "", CreatedAt: time.Time{},
 			UpdatedAt: time.Time{}, CommentCount: 0, PRURL: "", PRState: "", PRCI: "",
-			PRReview: "", PRMergeable: "", PickupApproved: false, PickupBlocked: "",
+			PRReview: "", PRMergeable: "", PickupBlocked: "",
 			MergeSHA: "", Deploy: "", DeployReason: "", Wait: nil,
 			Signals: nil,
 		}, actor)
@@ -511,9 +511,8 @@ func taskEdit(id uuid.UUID, in TaskInput) models.Task {
 		ID: id, Number: 0, RepoID: uuid.Nil, Title: in.Title, Body: in.Body,
 		Status: "", Priority: in.Priority, Labels: in.Labels, CreatedBy: "",
 		CreatedAt: time.Time{}, UpdatedAt: time.Time{}, CommentCount: 0, PRURL: "",
-		PRState: "", PRCI: "", PRReview: "", PRMergeable: "", PickupApproved: false,
-		PickupBlocked: "", MergeSHA: "", Deploy: "", DeployReason: "", Wait: nil,
-		Signals: nil,
+		PRState: "", PRCI: "", PRReview: "", PRMergeable: "", PickupBlocked: "",
+		MergeSHA: "", Deploy: "", DeployReason: "", Wait: nil, Signals: nil,
 	}
 }
 

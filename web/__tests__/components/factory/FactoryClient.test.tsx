@@ -23,7 +23,6 @@ vi.mock('@/components/factory/TaskCard', () => ({
   default: ({
     task,
     repo,
-    awaitingApproval,
     dragging,
     onOpen,
     onDragStart,
@@ -31,7 +30,6 @@ vi.mock('@/components/factory/TaskCard', () => ({
   }: {
     task: { id: string; title: string }
     repo?: { name: string }
-    awaitingApproval?: boolean
     dragging?: boolean
     onOpen: (id: string) => void
     onDragStart: (event: unknown, task: { id: string }) => void
@@ -46,7 +44,6 @@ vi.mock('@/components/factory/TaskCard', () => ({
     >
       {task.title}
       {repo && <span data-testid="repo">{repo.name}</span>}
-      {awaitingApproval && <span data-testid="awaiting">awaiting</span>}
     </button>
   )
 }))
@@ -593,24 +590,6 @@ describe('FactoryClient', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
       await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
-    })
-
-    it('flags a Ready task of such a repo whose text is not approved', () => {
-      const ready = (id: string, pickupApproved: boolean) =>
-        create(TaskSchema, {
-          id,
-          title: id,
-          status: TaskStatus.READY,
-          repoId: 'r1',
-          pickupApproved
-        })
-      mockTasks({
-        data: create(ListTasksResponseSchema, { tasks: [ready('A', false), ready('B', true)] })
-      })
-      mockRepos(pickupRepos)
-      render(<FactoryClient />)
-      expect(screen.getAllByTestId('awaiting')).toHaveLength(1)
-      expect(screen.getByRole('button', { name: /A/ })).toHaveTextContent('awaiting')
     })
   })
 

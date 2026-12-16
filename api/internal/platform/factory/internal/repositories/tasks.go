@@ -54,7 +54,7 @@ const listColumns = `id, number, repo_id, title, '', status, priority, labels,
 	created_by, created_at, updated_at,
 	(SELECT count(*) FROM factory.task_comments c WHERE c.task_id = t.id),
 	` + prColumn + `,
-	ready_body IS NOT NULL, pickup_blocked, merge_sha,
+	pickup_blocked, merge_sha,
 	(SELECT to_jsonb(w) - 'task_id' FROM factory.task_wait w
 		WHERE w.task_id = t.id),
 	` + signalsColumn
@@ -63,7 +63,7 @@ const getColumns = `id, number, repo_id, title, body, status, priority, labels,
 	created_by, created_at, updated_at,
 	(SELECT count(*) FROM factory.task_comments c WHERE c.task_id = t.id),
 	` + prColumn + `,
-	ready_body IS NOT NULL, pickup_blocked, merge_sha,
+	pickup_blocked, merge_sha,
 	(SELECT to_jsonb(w) - 'task_id' FROM factory.task_wait w
 		WHERE w.task_id = t.id),
 	` + signalsColumn
@@ -76,7 +76,7 @@ func scanTask(row rowScanner) (*models.Task, error) {
 	err := row.Scan(
 		&t.ID, &t.Number, &t.RepoID, &t.Title, &t.Body, &t.Status, &t.Priority, &t.Labels,
 		&t.CreatedBy, &t.CreatedAt, &t.UpdatedAt, &t.CommentCount, &pr,
-		&t.PickupApproved, &t.PickupBlocked, &t.MergeSHA, &wait, &signals,
+		&t.PickupBlocked, &t.MergeSHA, &wait, &signals,
 	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
@@ -238,9 +238,8 @@ func (r *TasksRepository) Create(
 		WITH t AS (
 			INSERT INTO factory.tasks
 				(repo_id, title, body, priority, labels, created_by,
-				 body_edited_by, body_edited_channel, status, ready_title, ready_body)
-			VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8,
-				CASE WHEN $8 = 'ready' THEN $2 END, CASE WHEN $8 = 'ready' THEN $3 END)
+				 body_edited_by, body_edited_channel, status)
+			VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8)
 			RETURNING *
 		)
 		SELECT `+getColumns+` FROM t`,
@@ -273,14 +272,6 @@ func (r *TasksRepository) Update(
 					THEN $6 ELSE body_edited_by END,
 				body_edited_channel = CASE WHEN body IS DISTINCT FROM $3
 					THEN $7 ELSE body_edited_channel END,
-				ready_title = CASE WHEN status = 'ready' AND (
-					CASE WHEN body IS DISTINCT FROM $3 THEN $7
-						ELSE body_edited_channel END
-				) = 'browser' THEN $2 ELSE ready_title END,
-				ready_body = CASE WHEN status = 'ready' AND (
-					CASE WHEN body IS DISTINCT FROM $3 THEN $7
-						ELSE body_edited_channel END
-				) = 'browser' THEN $3 ELSE ready_body END,
 				body = $3,
 				updated_at = now()
 			WHERE id = $1
@@ -366,8 +357,6 @@ func (r *TasksRepository) Move(
 	return scanTask(r.db.QueryRow(ctx, `
 		WITH t AS (
 			UPDATE factory.tasks SET status = $2, updated_at = now(),
-				ready_title = CASE WHEN $2 = 'ready' THEN title END,
-				ready_body = CASE WHEN $2 = 'ready' THEN body END,
 				-- Retry pickup is a fresh Ready move: clear the block reason when the
 				-- task is opened for work again or returned to Backlog.
 				pickup_blocked = CASE WHEN $2 IN ('ready', 'backlog')
@@ -536,7 +525,7 @@ type repoBlock struct {
 	repo string
 }
 
-// NoteAutoPickupOff comments once on each approved Ready task whose repo has auto
+// NoteAutoPickupOff comments once on each Ready task whose repo has auto
 // pickup off, so it never waits silently. The skip prefix lets NextReady clear
 // the block, and pick the task up, once auto pickup is on.
 func (r *TasksRepository) NoteAutoPickupOff(ctx context.Context) error {
@@ -545,7 +534,7 @@ func (r *TasksRepository) NoteAutoPickupOff(ctx context.Context) error {
 		FROM factory.tasks t
 		JOIN factory.repos r ON r.id = t.repo_id
 		WHERE t.status = 'ready' AND NOT r.auto_pickup
-			AND t.ready_body IS NOT NULL AND t.pickup_blocked = ''`)
+			AND t.pickup_blocked = ''`)
 	if err != nil {
 		return postgres.PgxErrorToHTTPError(err)
 	}
@@ -576,25 +565,23 @@ func (r *TasksRepository) NoteAutoPickupOff(ctx context.Context) error {
 }
 
 // NextReady is the oldest highest-priority Ready task of a repo that has auto pickup
-// on, with its approved text. It finds none while the board is paused, a job is
+// on, with its current text. It finds none while the board is paused, a job is
 // queued, or the running jobs fill the max_jobs slots of the online runners, so it
 // is the only query a quiet claim needs. A repo with a lingering pull request that
 // has no failed fix at its head is passed over, except for factory-sandbox and
 // routine-found tasks, which repair what lingers; one given up on is ignored until
-// its head changes. A task from before
-// the Ready snapshots existed has no approved text and is skipped, as is one that
-// pickupSkipReason rules out; that reason is stored in pickup_blocked and cleared
-// once the task is clear again. None is not found.
+// its head changes. A task that
+// pickupSkipReason rules out is skipped; that reason is stored in pickup_blocked and
+// cleared once the task is clear again. None is not found.
 func (r *TasksRepository) NextReady(
 	ctx context.Context,
 ) (*models.PickupCandidate, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT t.id, t.number, t.repo_id, t.ready_title, t.ready_body, t.labels,
+		SELECT t.id, t.number, t.repo_id, t.title, t.body, t.labels,
 			t.pickup_blocked, r.owner || '/' || r.name
 		FROM factory.tasks t
 		JOIN factory.repos r ON r.id = t.repo_id
 		WHERE t.status = 'ready' AND r.auto_pickup AND r.archived_at IS NULL
-			AND t.ready_body IS NOT NULL
 			AND NOT EXISTS (SELECT 1 FROM factory.task_wait w WHERE w.task_id = t.id)
 			AND (t.pickup_blocked = '' OR t.pickup_blocked LIKE $1 || '%')
 			AND NOT COALESCE(

@@ -36,7 +36,7 @@ func testTask(id uuid.UUID, title, body string) *models.Task {
 		Priority: "", Labels: nil, CreatedBy: "", CreatedAt: time.Time{},
 		UpdatedAt: time.Time{}, CommentCount: 0, PRURL: "", PRState: "", PRCI: "",
 		PRReview: "", PRMergeable: "",
-		PickupApproved: false, PickupBlocked: "", MergeSHA: "", Deploy: "",
+		PickupBlocked: "", MergeSHA: "", Deploy: "",
 		DeployReason: "",
 		Wait:         nil,
 		Signals:      nil,

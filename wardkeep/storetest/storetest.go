@@ -280,7 +280,6 @@ func tasksContract(t *testing.T, s Stores) {
 		assert.Equal(t, models.PriorityP2, first.Priority)
 		assert.Equal(t, []string{"a"}, first.Labels)
 		assert.Equal(t, "human:u1", first.CreatedBy)
-		assert.False(t, first.PickupApproved)
 		assert.Empty(t, first.PickupBlocked)
 		assert.Nil(t, first.Wait)
 		assert.WithinDuration(t, time.Now(), first.CreatedAt, time.Minute)
@@ -293,14 +292,13 @@ func tasksContract(t *testing.T, s Stores) {
 		assert.True(t, first.CreatedAt.Equal(got.CreatedAt))
 	})
 
-	t.Run("create in ready approves the text", func(t *testing.T) {
+	t.Run("create in ready", func(t *testing.T) {
 		ready, err := s.Tasks.Create(ctx, models.Task{
 			RepoID: repo.ID, Title: "r", Priority: models.PriorityP1,
 			Status: models.StatusReady, Labels: []string{},
 		}, human)
 		require.NoError(t, err)
 		assert.Equal(t, models.StatusReady, ready.Status)
-		assert.True(t, ready.PickupApproved)
 		assert.Empty(t, ready.Labels)
 	})
 
@@ -347,12 +345,10 @@ func tasksContract(t *testing.T, s Stores) {
 		moved, err := s.Tasks.Move(ctx, task.ID, models.StatusReady)
 		require.NoError(t, err)
 		assert.Equal(t, models.StatusReady, moved.Status)
-		assert.True(t, moved.PickupApproved)
 
 		moved, err = s.Tasks.Move(ctx, task.ID, models.StatusInReview)
 		require.NoError(t, err)
 		assert.Equal(t, models.StatusInReview, moved.Status)
-		assert.False(t, moved.PickupApproved, "leaving Ready drops the approved text")
 	})
 
 	t.Run("move to backlog or ready clears the pickup block", func(t *testing.T) {

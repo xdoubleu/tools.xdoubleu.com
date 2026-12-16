@@ -111,14 +111,6 @@ describe('TaskCard', () => {
     expect(screen.getByTestId('deploy-badge')).toHaveTextContent('Deployed')
   })
 
-  it('says when a Ready task is waiting for its text to be approved', () => {
-    const { rerender } = render(<TaskCard {...props} />)
-    expect(screen.queryByTestId('approval-hint')).not.toBeInTheDocument()
-
-    rerender(<TaskCard {...props} awaitingApproval />)
-    expect(screen.getByTestId('approval-hint')).toHaveTextContent('Not approved for auto pickup')
-  })
-
   it('omits the comment count when there are no comments', () => {
     render(<TaskCard {...props} task={create(TaskSchema, { ...task, commentCount: 0 })} />)
     expect(screen.queryByText(/comments/)).not.toBeInTheDocument()

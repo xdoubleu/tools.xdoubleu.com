@@ -550,15 +550,6 @@ export function jobRunner(
   return `${first} → ${named(job.finishedHarness, job.finishedModel)}`
 }
 
-/**
- * Whether a Ready task of a repo with auto pickup is waiting for a human to approve
- * its text: it was last edited by an agent, or is from before approvals existed.
- */
-export function awaitingPickupApproval(task: Task, repos: Repo[]): boolean {
-  if (task.status !== TaskStatus.READY || task.pickupApproved) return false
-  return repos.find((r) => r.id === task.repoId)?.autoPickup === true
-}
-
 /** `slug` names the kind in the board's URL. */
 export const WAIT_KINDS: { kind: WaitKind; slug: string; label: string }[] = [
   { kind: WaitKind.TASKS, slug: 'tasks', label: 'Other tasks' },

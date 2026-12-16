@@ -163,7 +163,6 @@ func protoTask(t *models.Task, labels map[string]string) *factoryv1.Task {
 		PrCi:              t.PRCI,
 		PrReview:          t.PRReview,
 		PrMergeable:       t.PRMergeable,
-		PickupApproved:    t.PickupApproved,
 		PickupBlockReason: t.PickupBlocked,
 		DeployState:       string(t.Deploy),
 		DeployReason:      t.DeployReason,
