@@ -111,6 +111,13 @@ jobs:
             sleep $((attempt * 15))
           done
           exit 1
+      # nix develop's TMPDIR (nix-shell.*) held the go-build test binaries and
+      # vanished mid-run once (fork/exec api.test: no such file); keep them in
+      # the runner's own temp dir.
+      - name: Stable Go build temp dir
+        run: |
+          mkdir -p "$RUNNER_TEMP/gotmp"
+          echo "GOTMPDIR=$RUNNER_TEMP/gotmp" >> "$GITHUB_ENV"
       - run: make test/cov/report
       - name: Wardkeep tests
         run: make -C ../wardkeep test/cov/report
