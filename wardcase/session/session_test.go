@@ -124,6 +124,10 @@ func TestASessionRunsInAnExistingCheckoutOnItsBranchAndResumes(t *testing.T) {
 	git(t, dir, "add", ".")
 	git(t, dir, "commit", "-q", "-m", "init")
 
+	saved := filepath.Join(t.TempDir(), "projects", "-work")
+	require.NoError(t, os.MkdirAll(saved, 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(saved, "s-0.jsonl"), nil, 0o600))
+
 	box := &fakeBox{runs: 0, cmds: nil, act: func(spec vm.SandboxSpec, out io.Writer) int {
 		assert.Equal(t, dir, spec.CloneDir)
 		_, _ = io.WriteString(out,
@@ -139,7 +143,11 @@ func TestASessionRunsInAnExistingCheckoutOnItsBranchAndResumes(t *testing.T) {
 	res, err := r.Run(context.Background(), session.Request{
 		Dir: dir, URL: "", Base: "", Branch: "agent/x", Token: "", Prompt: "fix",
 		Harness: session.Claude, Overflow: session.OverflowOff, Fallback: "",
-		OpenCodeModel: "", ResumeID: "s-0", Extra: nil,
+		OpenCodeModel: "", ResumeID: "s-0",
+		Extra: &session.Extra{
+			Env: nil, OutcomeDir: "", SessionDir: filepath.Dir(filepath.Dir(saved)),
+			Board: nil, MCP: nil, Install: false,
+		},
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "s-1", res.SessionID)

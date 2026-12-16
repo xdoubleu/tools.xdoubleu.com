@@ -28,15 +28,16 @@ func (s *JobService) announceReview(
 		" ("+s.taskLink(ctx, taskID)+")")
 }
 
-// parkOnPullRequest keeps a job's task In review with a wait on its open pull
-// request, so the poll that sees the merge moves it on. The task keeps no runner
-// slot: the job has ended.
+// parkOnPullRequest keeps a job's task In progress with a wait on its open pull
+// request, so the poll that sees the merge moves it on. An auto-merging pull
+// request is not waiting on a person, so the task does not go to In review. The
+// task keeps no runner slot: the job has ended.
 func (s *JobService) parkOnPullRequest(
 	ctx context.Context,
 	job *models.Job,
 	author, body string,
 ) error {
-	err := s.finishTask(ctx, job.TaskID, author, body, models.StatusInReview)
+	err := s.finishTask(ctx, job.TaskID, author, body, models.StatusInProgress)
 	if err != nil {
 		return err
 	}
@@ -58,7 +59,7 @@ func (s *JobService) parkOnPullRequest(
 }
 
 // taskWaitsOnPullRequest reports whether a task is parked on prURL: In review, or
-// carrying that pull request's wait.
+// carrying that pull request's wait (In progress, for an auto-merging one).
 func taskWaitsOnPullRequest(task *models.Task, prURL string) bool {
 	if task.Status == models.StatusInReview {
 		return true

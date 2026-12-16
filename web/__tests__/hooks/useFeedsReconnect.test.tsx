@@ -49,7 +49,7 @@ describe('feeds hooks on reconnect', () => {
 
   it.each<[string, () => unknown, typeof client.listFeeds]>([
     ['useFeeds', () => useFeeds(), client.listFeeds],
-    ['useFeedItems', () => useFeedItems(true), client.listFeedItems],
+    ['useFeedItems', () => useFeedItems(), client.listFeedItems],
     ['useFeedItem', () => useFeedItem('item-1'), client.getFeedItem],
     ['useFilterRules', () => useFilterRules(), client.listFilterRules],
     ['useFeedStats', () => useFeedStats(), client.getFeedStats],

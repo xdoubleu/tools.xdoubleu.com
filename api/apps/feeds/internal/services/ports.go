@@ -86,13 +86,6 @@ type itemsStore interface {
 		limit, offset int32,
 		feedID *uuid.UUID,
 	) ([]models.Item, bool, error)
-	ListLastChance(
-		ctx context.Context,
-		userID string,
-		limit, offset int32,
-		window time.Duration,
-		feedID *uuid.UUID,
-	) ([]models.Item, bool, error)
 	ListCuratedCandidates(
 		ctx context.Context, userID string, limit int,
 	) ([]models.CuratedCandidate, error)
@@ -120,7 +113,7 @@ type itemsStore interface {
 		ctx context.Context,
 		userID string,
 		itemID uuid.UUID,
-		read, dismissed, bookmarked *bool,
+		read, bookmarked *bool,
 		readProgressPct *int32,
 	) (*models.Item, error)
 }

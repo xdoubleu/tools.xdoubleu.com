@@ -76,12 +76,12 @@ describe('useFeeds', () => {
     expect(clientMocks.listFeeds).toHaveBeenCalledWith({})
   })
 
-  it('useFeedItems queries the feed items key for the requested unread filter', async () => {
-    renderHook(() => useFeedItems(true))
+  it('useFeedItems queries the feed items key', async () => {
+    renderHook(() => useFeedItems())
     const [key, fetcher] = mockUseSWR.mock.calls[0]!
-    expect(key).toBe(swrKeys.feedItems(true))
+    expect(key).toBe(swrKeys.feedItems())
     await fetcher!()
-    expect(clientMocks.listFeedItems).toHaveBeenCalledWith({ limit: 50, unreadOnly: true })
+    expect(clientMocks.listFeedItems).toHaveBeenCalledWith({ limit: 50 })
   })
 
   it('useFeedItem fetches one item body under its own key', async () => {
@@ -102,44 +102,41 @@ describe('useFeeds', () => {
   })
 
   it('feed list hooks skip focus revalidation but keep reconnect revalidation', () => {
-    renderHook(() => useFeedItems(true))
+    renderHook(() => useFeedItems())
     const [, , options] = mockUseSWR.mock.calls[0]!
     expect(options).toMatchObject({ revalidateOnFocus: false })
     expect(options).not.toHaveProperty('revalidateOnReconnect', false)
   })
 
   it('useFeedItems threads an optional feedId into the key and request', async () => {
-    renderHook(() => useFeedItems(true, 'feed-1'))
+    renderHook(() => useFeedItems('feed-1'))
     const [key, fetcher] = mockUseSWR.mock.calls[0]!
-    expect(key).toBe(swrKeys.feedItems(true, 'feed-1'))
+    expect(key).toBe(swrKeys.feedItems('feed-1'))
     await fetcher!()
     expect(clientMocks.listFeedItems).toHaveBeenCalledWith({
       limit: 50,
-      unreadOnly: true,
       feedId: 'feed-1'
     })
   })
 
   it('useFetchFeedItemsPage fetches a page at the given offset', async () => {
     clientMocks.listFeedItems.mockResolvedValueOnce({ items: [{ id: 'i1' }], hasMore: true })
-    const { result } = renderHook(() => useFetchFeedItemsPage(false))
+    const { result } = renderHook(() => useFetchFeedItemsPage())
     const page = await result.current(50)
     expect(clientMocks.listFeedItems).toHaveBeenCalledWith({
       limit: 50,
-      offset: 50,
-      unreadOnly: false
+      offset: 50
     })
     expect(page).toEqual({ items: [{ id: 'i1' }], hasMore: true })
   })
 
   it('useFetchFeedItemsPage threads an optional feedId through', async () => {
     clientMocks.listFeedItems.mockResolvedValueOnce({ items: [], hasMore: false })
-    const { result } = renderHook(() => useFetchFeedItemsPage(false, 'feed-1'))
+    const { result } = renderHook(() => useFetchFeedItemsPage('feed-1'))
     await result.current(0)
     expect(clientMocks.listFeedItems).toHaveBeenCalledWith({
       limit: 50,
       offset: 0,
-      unreadOnly: false,
       feedId: 'feed-1'
     })
   })

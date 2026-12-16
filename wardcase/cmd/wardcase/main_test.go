@@ -147,6 +147,16 @@ func TestVersionPrintsTheStampedRelease(t *testing.T) {
 	assert.Equal(t, Version+"\n", out.String())
 }
 
+func TestNixSetupScriptPrintsWhatASandboxRuns(t *testing.T) {
+	var out bytes.Buffer
+	code := run(context.Background(), testHost(), []string{"nix-setup-script"},
+		emptyFile(t), &out, io.Discard)
+	assert.Equal(t, 0, code)
+	assert.Contains(t, out.String(), "nix print-dev-env")
+	assert.NotContains(t, out.String(), "nix store gc")
+	assert.True(t, strings.HasSuffix(out.String(), "fi\n"))
+}
+
 func TestAnAnswerDefaultsToYes(t *testing.T) {
 	answers := map[string]bool{"\n": true, "y\n": true, "YES\n": true, "n\n": false}
 	for in, want := range answers {

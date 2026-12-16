@@ -59,11 +59,11 @@ func EnvironmentFailure(text string, setupOnly bool) string {
 	return environmentFailure(text, setupOnly)
 }
 
-// NixStoreFault wraps err as the store preflight does.
-func NixStoreFault(err error) error { return nixStoreError{err} }
-
 // HoldClaimsForTest holds claims as a usage limit does.
 func (r *JobRunner) HoldClaimsForTest(t time.Time) { r.holdClaims(t) }
 
 // SlotsAtForTest is how many jobs may run at now.
 func (r *JobRunner) SlotsAtForTest(now time.Time) int { return r.slotsAt(now) }
+
+// SyncScriptForTest is the base-sync script the job VM runs.
+func SyncScriptForTest() string { return syncScript }

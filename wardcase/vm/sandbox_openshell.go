@@ -9,9 +9,12 @@ import (
 	"maps"
 	"net"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
+	"time"
 
 	"tools.xdoubleu.com/wardcase/internal/openshell"
 	pb "tools.xdoubleu.com/wardcase/internal/openshell/gen/openshellv1"
@@ -27,6 +30,9 @@ const (
 	stageArchive = "/tmp/stage.tar"
 	mountArchive = "/tmp/mount.tar"
 )
+
+// anyBinary lets every executable open the connection.
+const anyBinary = "/**"
 
 // osIDLen keeps a name within the gateway's 19 characters: the prefix, this many
 // of the run id, a dash and the sequence number.
@@ -65,8 +71,14 @@ type OpenShellSandbox struct {
 	NixStoreMax int64
 	// ReadOnly paths join the policy's read-only set (tool and cache dirs).
 	ReadOnly []string
+	// BoardTools are the board tool names (globs) a job may call; empty allows
+	// every tool.
+	BoardTools []string
 
 	seq atomic.Uint64
+	// live holds the names of the sandboxes this process has open, which a sweep
+	// leaves alone.
+	live sync.Map
 }
 
 type openShellSession struct {
@@ -76,6 +88,7 @@ type openShellSession struct {
 	ran       bool
 	proxyURL  string
 	stopProxy func()
+	secrets   *jobSecrets
 	// staged is the head the sandbox's clone and the host clone last agreed on.
 	staged string
 }
@@ -118,25 +131,124 @@ func (s *OpenShellSandbox) Open(
 		return nil, err
 	}
 	spec = withProxy(spec, proxyURL)
-	sbSpec, err := s.sandboxSpec(spec, extra, proxyURL)
+	s.live.Store(name, true)
+	defer func() {
+		if err != nil {
+			s.live.Delete(name)
+		}
+	}()
+	// The Claude token and the board's token go to providers: the sandbox gets
+	// their placeholders, and the proxy keeps only what the git route and caches
+	// need.
+	spec, secrets, err := s.attachSecrets(ctx, name, spec)
 	if err != nil {
 		stopProxy()
 		return nil, err
 	}
-	if err = s.Client.Create(ctx, name, sbSpec); err != nil {
-		_ = s.Client.Delete(context.WithoutCancel(ctx), name)
+	sbSpec, err := s.sandboxSpec(spec, extra, proxyURL)
+	if err != nil {
+		secrets.close()
+		stopProxy()
+		return nil, err
+	}
+	sbSpec.Providers = append(slices.Clone(sbSpec.Providers), secrets.names...)
+	if err = s.create(ctx, name, sbSpec); err != nil {
+		secrets.close()
 		stopProxy()
 		return nil, err
 	}
 	session := &openShellSession{
 		s: s, name: name, spec: spec, ran: false, staged: "", stopProxy: stopProxy,
-		proxyURL: proxyURL,
+		proxyURL: proxyURL, secrets: secrets,
 	}
 	if err = session.stage(ctx); err != nil {
 		session.Close()
 		return nil, err
 	}
+	if err = session.setup(ctx); err != nil {
+		session.Close()
+		return nil, err
+	}
 	return session, nil
+}
+
+// startRetries is how often a sandbox that errors on start is deleted and
+// created again before the failure is reported.
+const startRetries = 2
+
+// create starts the sandbox, deleting it after a failure and, for one that
+// errored on start, creating it again.
+func (s *OpenShellSandbox) create(
+	ctx context.Context,
+	name string,
+	spec *pb.SandboxSpec,
+) error {
+	var err error
+	for attempt := 0; ; attempt++ {
+		if err = s.Client.Create(ctx, name, spec); err == nil {
+			return nil
+		}
+		_ = s.Client.Delete(context.WithoutCancel(ctx), name)
+		var phase *openshell.PhaseError
+		if attempt >= startRetries || ctx.Err() != nil ||
+			!errors.As(err, &phase) || !phase.IsStartError() {
+			return err
+		}
+	}
+}
+
+// setupTimeout bounds the setup step, which a cold Nix store makes long.
+const setupTimeout = 40 * time.Minute
+
+// SetupError is a sandbox setup that failed before the agent started; its log
+// is the setup script's own output.
+type SetupError struct {
+	Code int
+	Log  string
+}
+
+func (e *SetupError) Error() string {
+	return fmt.Sprintf("sandbox setup exit %d: %s", e.Code, strings.TrimSpace(e.Log))
+}
+
+// SetupLog is the output of the failed setup script.
+func (e *SetupError) SetupLog() string { return e.Log }
+
+// setup prepares the sandbox before the agent starts: git's trust of the clone,
+// the Nix store and the repo's dev shell, so the agent's own command starts warm
+// and a failure here is the environment's, not the agent's.
+func (v *openShellSession) setup(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, setupTimeout)
+	defer cancel()
+	script := v.setupScript() +
+		nixSetup(nixMount, nixSeed, v.proxyURL, noCollect, false) +
+		`exec "$@"`
+	var log bytes.Buffer
+	code, err := v.s.Client.Exec(ctx, v.name, openshell.ExecRequest{
+		Command: []string{"sh", "-c", script, "sh", noopCommand}, Workdir: SandboxCloneDir,
+		Env: nil, Stdin: "", Timeout: 0,
+	}, &log, &log)
+	if err != nil {
+		return err
+	}
+	if code != 0 {
+		return &SetupError{Code: code, Log: tail(log.String(), setupLogMax)}
+	}
+	v.ran = true
+	return nil
+}
+
+// noopCommand is what the setup step runs once the shell is ready: it exits 0.
+const noopCommand = "true"
+
+// setupLogMax is how much of a failed setup's output the error keeps.
+const setupLogMax = 4 << 10
+
+func tail(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return s[len(s)-n:]
 }
 
 func (s *OpenShellSandbox) sandboxSpec(
@@ -145,6 +257,7 @@ func (s *OpenShellSandbox) sandboxSpec(
 	readWrite := []string{SandboxCloneDir, path.Dir(SandboxOutcomePath), SandboxSessionDir}
 	readOnly := append([]string{
 		"/bin", "/usr", "/lib", "/etc", "/proc", "/dev/urandom", nixSeed,
+		ClaudeConfigSeed,
 	}, s.ReadOnly...)
 	return &pb.SandboxSpec{
 		Environment: s.environment(spec, proxyURL),
@@ -223,7 +336,7 @@ func (v *openShellSession) Exec(
 	}
 	// /nix is the sandbox's own: nothing of the store is mounted from the host,
 	// so the host keeps no descriptor per path a build looks up.
-	script += nixSetup(nixMount, nixSeed, v.proxyURL, v.s.NixStoreMax, false)
+	script += nixSetup(nixMount, nixSeed, v.proxyURL, noCollect, false)
 	argv := append([]string{"sh", "-c", script + `exec "$@"`, "sh"}, command...)
 	code, err := v.s.Client.Exec(ctx, v.name, openshell.ExecRequest{
 		Command: argv, Workdir: SandboxCloneDir, Env: nil, Stdin: stdin, Timeout: 0,
@@ -358,6 +471,39 @@ func (v *openShellSession) Close() {
 		v.stopProxy()
 	}
 	_ = v.s.Client.Delete(context.Background(), v.name)
+	v.s.live.Delete(v.name)
+	v.secrets.close()
+}
+
+// Check reports whether the gateway answers.
+func (s *OpenShellSandbox) Check(ctx context.Context) error {
+	if _, err := s.Client.Health(ctx); err != nil {
+		return fmt.Errorf("openshell gateway: %w", err)
+	}
+	return nil
+}
+
+// Sweep deletes the gateway's sandboxes of this backend that this process does
+// not have open (a crashed runner or a job that never closed), naming them. A
+// failure is ignored: the next sweep retries.
+func (s *OpenShellSandbox) Sweep(ctx context.Context) []string {
+	names, err := s.Client.List(ctx)
+	if err != nil {
+		return nil
+	}
+	var removed []string
+	for _, name := range names {
+		if !strings.HasPrefix(name, osNamePrefix) {
+			continue
+		}
+		if _, open := s.live.Load(name); open {
+			continue
+		}
+		if s.Client.Delete(ctx, name) == nil {
+			removed = append(removed, name)
+		}
+	}
+	return removed
 }
 
 var (
@@ -418,7 +564,7 @@ func (s *OpenShellSandbox) listenProxy(
 	}
 	rule := EgressRule{
 		Host: proxyHost, Port: uint32(n), Inspect: false, ReadOnly: false,
-		Binaries: []string{"/**"},
+		Binaries: []string{anyBinary},
 	}
 	return stop, "http://" + proxyHost + ":" + port, []EgressRule{rule}, nil
 }
@@ -443,6 +589,10 @@ func (s *OpenShellSandbox) environment(
 ) map[string]string {
 	env := (&ContainerSandbox{}).registryEnv(proxyURL) //nolint:exhaustruct // only the env
 	env["HOME"] = sandboxHome
+	// The caches stay on the sandbox's own disk: /session is synced back to the
+	// host and staged in again, and the caches are gigabytes.
+	env["GOCACHE"] = scratchDir + "/go-build"
+	env["GOMODCACHE"] = scratchDir + "/gomodcache"
 	if proxyURL != "" {
 		env["WARDCASE_PROXY"] = proxyURL
 	}

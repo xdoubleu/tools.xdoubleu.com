@@ -46,7 +46,7 @@ func runHarness(
 	require.NoError(t, os.WriteFile(filepath.Join(bin, name), []byte(script), 0o755))
 
 	cmd := exec.Command(argv[0], argv[1:]...)
-	cmd.Env = append(os.Environ(), append([]string{
+	cmd.Env = append(hostEnv(), append([]string{
 		"PATH=" + bin + ":" + os.Getenv("PATH"), "HOME=" + home,
 	}, extraEnv...)...)
 	cmd.Stdin = strings.NewReader("the prompt\n")
@@ -292,4 +292,27 @@ func TestOpenCodeWithNoSkillPathsGetsNoSkillsKey(t *testing.T) {
 	got := runHarness(t, "opencode", h.Command(), openCodeEnv(true), nil,
 		"opencode-job.json")
 	assert.NotContains(t, string(got.config), `"skills"`)
+}
+
+func TestClaudeWithGatewayProvidersCallsAnthropicAndTheBoardItself(t *testing.T) {
+	env := append(claudeEnv(t, true), vm.APIDirectEnv+"=1",
+		vm.BoardURLEnv+"=https://tools.example.com/api/apps/mcp",
+		vm.MCPServersEnv+"=posthog")
+	got := runHarness(t, "claude", zeroClaude().Command(), env,
+		[]string{"ANTHROPIC_BASE_URL"}, "factory-mcp.json")
+
+	assert.Empty(t, got.env["ANTHROPIC_BASE_URL"], "the gateway swaps the key on the wire")
+	var mcp struct {
+		Servers map[string]struct {
+			URL     string            `json:"url"`
+			Headers map[string]string `json:"headers"`
+		} `json:"mcpServers"`
+	}
+	require.NoError(t, json.Unmarshal(got.config, &mcp), string(got.config))
+	board := mcp.Servers["tools-apps"]
+	assert.Equal(t, "https://tools.example.com/api/apps/mcp", board.URL)
+	assert.Equal(t, "Bearer ${WARDCASE_BOARD_TOKEN}", board.Headers["Authorization"],
+		"a placeholder for Claude Code to expand, never a token")
+	assert.Equal(t, proxyURL+"/mcp-posthog", mcp.Servers["posthog"].URL,
+		"other servers stay on the proxy")
 }

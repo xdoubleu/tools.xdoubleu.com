@@ -546,7 +546,8 @@ func (s *JobService) settleCompletedTask(
 		body += ", pull request: " + prURL
 		if succeeded {
 			// A repo that requires review leaves the pull request for the owner;
-			// otherwise the task parks on it until the auto-merge lands.
+			// otherwise the task stays In progress, parked on it until the
+			// auto-merge lands.
 			var err error
 			next, park = models.StatusInReview, true
 			if review, err = s.pullRequestOutcome(ctx, job.RepoID); err != nil {
@@ -572,7 +573,8 @@ func (s *JobService) settleCompletedTask(
 }
 
 // pullRequestOutcome reports whether a succeeded job's open pull request needs a
-// human review; otherwise its task stays In review parked on the pull request.
+// human review (In review); otherwise its task stays In progress, parked on the
+// pull request until it merges.
 func (s *JobService) pullRequestOutcome(
 	ctx context.Context,
 	repoID uuid.UUID,
@@ -656,10 +658,17 @@ func (s *JobService) requeueLimited(
 		return false, err
 	}
 	streak, limit := 0, maxLimitRequeues
+	var since time.Time
 	if envFault {
 		limit = maxEnvRequeues
+		if since, err = s.envFaultsSince(ctx, job.TaskID); err != nil {
+			return false, err
+		}
 	}
 	for i := range jobs {
+		if envFault && !since.IsZero() && !jobs[i].CreatedAt.After(since) {
+			break
+		}
 		if envFault && !isEnvFault(jobs[i].Outcome) ||
 			!envFault && !jobs[i].Limited {
 			break
@@ -670,6 +679,26 @@ func (s *JobService) requeueLimited(
 		return false, nil
 	}
 	return s.queueContinuation(ctx, job, models.LimitRequeueAuthor, limitContinuation)
+}
+
+// envFaultsSince is when a human last moved the task to Ready after the runner
+// fixed it: faults before it no longer count. Zero when none did.
+func (s *JobService) envFaultsSince(
+	ctx context.Context,
+	taskID uuid.UUID,
+) (time.Time, error) {
+	comments, err := s.tasks.Comments(ctx, taskID)
+	if err != nil {
+		return time.Time{}, err
+	}
+	var since time.Time
+	for i := range comments {
+		if comments[i].Author == models.EnvFaultResetAuthor &&
+			comments[i].CreatedAt.After(since) {
+			since = comments[i].CreatedAt
+		}
+	}
+	return since, nil
 }
 
 // queueContinuation queues a job that carries on the given one's task on its
@@ -1060,11 +1089,6 @@ func (s *JobService) CheckRunnerOffline(ctx context.Context) error {
 // StallAfter is how long a job may be queued with nothing running before the board
 // shows a banner and Slack hears of it.
 const StallAfter = 15 * time.Minute
-
-// LingeringGate is how many lingering pull requests hold auto pickup.
-func (s *JobService) LingeringGate(ctx context.Context) (int, error) {
-	return s.lingering.Gating(ctx)
-}
 
 // Stalled reports whether the oldest queued job has waited StallAfter while no job
 // runs. A Claude usage limit has its own notice, so it is not a stall.

@@ -358,7 +358,14 @@ func (s *TaskService) MoveWaiting(
 		return s.setWait(ctx, actor, id, wait)
 	}
 	task, err := moveStage(ctx, s.repo, id, status)
-	if err != nil || status != models.StatusReady || actor.Kind != models.ActorAgent {
+	if err != nil || status != models.StatusReady {
+		return task, err
+	}
+	if actor.Kind != models.ActorAgent {
+		if actor.IsHuman() && current.Status == models.StatusNeedsYou {
+			_, err = s.repo.AddComment(ctx, id, models.EnvFaultResetAuthor,
+				"Moved to Ready by "+actor.String()+": the runner fault count starts again")
+		}
 		return task, err
 	}
 	// Ready is the approval to start work, so the board shows which agent gave it.

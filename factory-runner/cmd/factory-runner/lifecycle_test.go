@@ -415,8 +415,8 @@ func (e *lifeEnv) start() *generation {
 			MCP: nil, Credentials: nil, Proxy: nil, Sessions: nil, OnLimit: nil,
 			DiskFree: nil, Secrets: nil,
 			EventsEvery: 0, Sleep: nil, Now: nil, Preflight: nil,
-			StopVMs: nil, SweepVMs: e.sandbox.Sweep, Remount: nil,
-			Sandbox: e.sandbox, Activity: a.activity, DataDir: dir,
+			SweepVMs: e.sandbox.Sweep,
+			Sandbox:  e.sandbox, Activity: a.activity, DataDir: dir,
 			GitHub: lifeGitHub{}, ServerURL: "https://tools.example.com/", LocalCI: false,
 			PublishRetry: time.Millisecond, CheckInEvery: 10 * time.Millisecond,
 			Minute: time.Second,
@@ -424,7 +424,7 @@ func (e *lifeEnv) start() *generation {
 		}
 		a.control.SetClaimSources(runner.ClaimSources{
 			Max: jobs.MaxJobsNow, Jobs: jobs.RunningJobs, LimitUntil: jobs.LimitUntil,
-			Fault: jobs.Fault,
+			Fault: jobs.Fault, Disks: nil,
 		})
 		g.runnerOf.Store(jobs)
 		return jobs, nil

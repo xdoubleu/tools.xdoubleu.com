@@ -339,7 +339,7 @@ func newEnv(
 				case <-time.After(time.Millisecond):
 				}
 			},
-			Now: nil, Preflight: nil, StopVMs: nil, SweepVMs: nil, Remount: nil,
+			Now: nil, Preflight: nil, SweepVMs: nil,
 			Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
 		},
 	}

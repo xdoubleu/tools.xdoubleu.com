@@ -2,6 +2,7 @@ package vm
 
 import (
 	"context"
+	"time"
 
 	"tools.xdoubleu.com/wardcase/internal/openshell"
 	pb "tools.xdoubleu.com/wardcase/internal/openshell/gen/openshellv1"
@@ -63,4 +64,12 @@ func JobEgressForTest() []EgressRule { return jobEgress() }
 // JobSandboxForTest is the sandbox for jobs on image over client.
 func JobSandboxForTest(c *openshell.Client, image string) *OpenShellSandbox {
 	return jobSandbox(c, image)
+}
+
+// BoardRefreshForTest sets how often a sandbox looks at its board token, and
+// returns the function that restores it.
+func BoardRefreshForTest(d time.Duration) func() {
+	old := boardRefresh
+	boardRefresh = d
+	return func() { boardRefresh = old }
 }

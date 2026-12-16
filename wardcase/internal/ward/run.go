@@ -18,6 +18,10 @@ import (
 	"tools.xdoubleu.com/wardcase/vm"
 )
 
+// mtimeSlack is how far a file's modification time may trail the clock: some
+// filesystems stamp from a coarse clock, a few milliseconds behind.
+const mtimeSlack = 50 * time.Millisecond
+
 const (
 	stateDirPerm = 0o700
 	handoffPerm  = 0o600
@@ -194,6 +198,22 @@ func (r *Runner) loop(
 	}
 }
 
+// savedOrFresh is the session to resume, "" when the session dir lacks it: a job
+// killed mid-run never synced it back, and resuming it would fail. Only Claude
+// Code's layout is known; any other harness is assumed to have its session.
+func (r *Runner) savedOrFresh(name, sessionDir, id string) string {
+	if id == "" || name != Claude {
+		return id
+	}
+	pattern := filepath.Join(sessionDir, "projects", "*", filepath.Base(id)+".jsonl")
+	if files, _ := filepath.Glob(pattern); len(files) > 0 {
+		return id
+	}
+	fmt.Fprintf(r.Notes, "wardcase: no saved %s session %s; starting a fresh one\n",
+		name, id)
+	return ""
+}
+
 // prompt is the headless run's prompt: the arguments, else standard input.
 func (r *Runner) prompt(args []string) (string, error) {
 	if p := strings.TrimSpace(strings.Join(args, " ")); p != "" {
@@ -315,6 +335,36 @@ func (r *Runner) runDirs(checkout, name string) (string, string, func(), error) 
 	return sessionDir, outcomeDir, func() { _ = os.RemoveAll(outcomeDir) }, nil
 }
 
+// execHeadless runs the harness's headless command in session, resuming resume
+// when it is set, and reports how it ended.
+func (r *Runner) execHeadless(
+	ctx context.Context,
+	session vm.SandboxSession,
+	h interactive,
+	prompt, resume string,
+) (outcome, error) {
+	execCtx, stop := context.WithCancel(ctx)
+	defer stop()
+	w := &limitWriter{
+		h: h, out: r.Out, buf: nil, limited: false, resets: time.Time{},
+		sessionID: "", model: "", toolless: "", stop: stop,
+	}
+	command := h.Command()
+	if resume != "" {
+		command = h.Resume(resume)
+	}
+	code, execErr := session.Exec(execCtx, command, prompt, w)
+	w.flush()
+	if w.toolless != "" {
+		return outcome{}, fmt.Errorf("MCP server %s connected with no tools",
+			w.toolless)
+	}
+	return outcome{
+		code: code, limited: w.limited, resets: w.resets,
+		sessionID: w.sessionID, model: w.model,
+	}, execErr
+}
+
 func (r *Runner) runOnce(
 	ctx context.Context,
 	name, checkout string,
@@ -333,6 +383,7 @@ func (r *Runner) runOnce(
 		return outcome{}, err
 	}
 	defer cleanup()
+	resume = r.savedOrFresh(name, sessionDir, resume)
 	maps(env, h.SessionEnv(vm.SandboxSessionDir))
 	if err = r.addMCP(ctx, &egress, env, headless, checkout); err != nil {
 		return outcome{}, err
@@ -363,26 +414,7 @@ func (r *Runner) runOnce(
 
 	started := r.now()
 	if headless {
-		execCtx, stop := context.WithCancel(ctx)
-		defer stop()
-		w := &limitWriter{
-			h: h, out: r.Out, buf: nil, limited: false, resets: time.Time{},
-			sessionID: "", model: "", toolless: "", stop: stop,
-		}
-		command := h.Command()
-		if resume != "" {
-			command = h.Resume(resume)
-		}
-		code, execErr := session.Exec(execCtx, command, prompt, w)
-		w.flush()
-		if w.toolless != "" {
-			return outcome{}, fmt.Errorf("MCP server %s connected with no tools",
-				w.toolless)
-		}
-		return outcome{
-			code: code, limited: w.limited, resets: w.resets,
-			sessionID: w.sessionID, model: w.model,
-		}, execErr
+		return r.execHeadless(ctx, session, h, prompt, resume)
 	}
 	attacher, ok := session.(vm.Attacher)
 	if !ok {

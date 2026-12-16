@@ -57,7 +57,8 @@ func protoRepo(r *models.Repo) *factoryv1.Repo {
 		DefaultBranch:     r.DefaultBranch,
 		AutoPickup:        r.AutoPickup,
 		RequireReview:     r.RequireReview,
-		SentryProject:     r.SentryProject,
+		AlertSecretSet:    r.AlertSecretHash != "",
+		SentryProjects:    r.SentryProjects,
 		RedPrLabel:        r.RedPRLabel,
 		RedPrBranchPrefix: r.RedPRBranchPrefix,
 		//nolint:gosec // bounded to 1..1440 by the service and the column
@@ -72,7 +73,7 @@ func repoInput(r *factoryv1.Repo) services.RepoInput {
 		DefaultBranch:     r.GetDefaultBranch(),
 		AutoPickup:        r.GetAutoPickup(),
 		RequireReview:     r.GetRequireReview(),
-		SentryProject:     r.GetSentryProject(),
+		SentryProjects:    r.GetSentryProjects(),
 		RedPRLabel:        r.GetRedPrLabel(),
 		RedPRBranchPrefix: r.GetRedPrBranchPrefix(),
 		TimeLimitMinutes:  int(r.GetTimeLimitMinutes()),
@@ -147,4 +148,23 @@ func (h *repoConnectHandler) ArchiveRepo(
 		return nil, present.MapError(err)
 	}
 	return &factoryv1.ArchiveRepoResponse{}, nil
+}
+
+func (h *repoConnectHandler) RegenerateAlertSecret(
+	ctx context.Context,
+	req *factoryv1.RegenerateAlertSecretRequest,
+) (*factoryv1.RegenerateAlertSecretResponse, error) {
+	actor, err := actorFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	id, err := present.ParseID(req.GetId())
+	if err != nil {
+		return nil, err
+	}
+	secret, err := h.app.Services.Repos.RegenerateAlertSecret(ctx, actor, id)
+	if err != nil {
+		return nil, present.MapError(err)
+	}
+	return &factoryv1.RegenerateAlertSecretResponse{Secret: secret}, nil
 }

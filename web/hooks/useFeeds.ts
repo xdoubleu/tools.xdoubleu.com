@@ -68,11 +68,11 @@ export function useSetDailyEmail() {
   )
 }
 
-export function useFeedItems(unreadOnly: boolean, feedId?: string, bookmarkedOnly?: boolean) {
+export function useFeedItems(feedId?: string, bookmarkedOnly?: boolean) {
   const client = createServiceClient(FeedService)
   return useSWR<ListFeedItemsResponse, Error>(
-    swrKeys.feedItems(unreadOnly, feedId, bookmarkedOnly),
-    () => client.listFeedItems({ limit: DEFAULT_PAGE_SIZE, unreadOnly, feedId, bookmarkedOnly }),
+    swrKeys.feedItems(feedId, bookmarkedOnly),
+    () => client.listFeedItems({ limit: DEFAULT_PAGE_SIZE, feedId, bookmarkedOnly }),
     noFocusRevalidate
   )
 }
@@ -94,18 +94,14 @@ export function usePrefetchFeedBodies() {
   }, [])
 }
 
-export function useFetchFeedItemsPage(
-  unreadOnly: boolean,
-  feedId?: string,
-  bookmarkedOnly?: boolean
-) {
+export function useFetchFeedItemsPage(feedId?: string, bookmarkedOnly?: boolean) {
   const client = useMemo(() => createServiceClient(FeedService), [])
   return useCallback(
     (offset: number) =>
       client
-        .listFeedItems({ limit: DEFAULT_PAGE_SIZE, offset, unreadOnly, feedId, bookmarkedOnly })
+        .listFeedItems({ limit: DEFAULT_PAGE_SIZE, offset, feedId, bookmarkedOnly })
         .then((r) => ({ items: r.items, hasMore: r.hasMore })),
-    [client, unreadOnly, feedId, bookmarkedOnly]
+    [client, feedId, bookmarkedOnly]
   )
 }
 

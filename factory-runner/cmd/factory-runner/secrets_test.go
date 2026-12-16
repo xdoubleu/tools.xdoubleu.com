@@ -279,8 +279,7 @@ func TestTheJobRunnerUsesOpenShellByDefault(t *testing.T) {
 	require.NoError(t, err)
 	assert.Same(t, box, jr.Sandbox)
 	assert.NotEmpty(t, image)
-	assert.Nil(t, jr.StopVMs)
-	assert.Nil(t, jr.Remount)
+	assert.NotNil(t, jr.SweepVMs)
 }
 
 func TestConfigSandboxIsSavedAndValidated(t *testing.T) {
@@ -291,4 +290,45 @@ func TestConfigSandboxIsSavedAndValidated(t *testing.T) {
 	assert.False(t, cfg.UsesContainer())
 	require.NoError(t, cfg.SetSandbox("container"))
 	assert.True(t, cfg.UsesContainer())
+}
+
+// dfExec answers `colima ssh df` with the given free kilobytes and every other
+// command with nothing.
+type dfExec struct{ kb string }
+
+func (d dfExec) Exec(
+	_ context.Context, argv []string, _ io.Reader, out io.Writer,
+) (int, error) {
+	if argv[0] == "colima" {
+		_, _ = io.WriteString(out, "h\n/dev/x 1 1 "+d.kb+" 1% /var/lib/docker\n")
+	}
+	return 0, nil
+}
+
+func TestTheJobRunnerHoldsClaimsOnALowDockerDisk(t *testing.T) {
+	e := newEnv(t)
+	prev := newOpenShell
+	newOpenShell = func(string) (*vm.OpenShellSandbox, func() error, error) {
+		box := &vm.OpenShellSandbox{} //nolint:exhaustruct // identity
+		return box, func() error { return nil }, nil
+	}
+	t.Cleanup(func() { newOpenShell = prev })
+	prevFree := diskFree
+	diskFree = func(string) (uint64, error) { return 100 << 30, nil }
+	t.Cleanup(func() { diskFree = prevFree })
+	cfg := runner.Config{ //nolint:exhaustruct // defaults
+		Server: "https://example.com/api", DataDir: e.app.home + "/d",
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	jr, err := newJobRunner(ctx, e.app, cfg, "frt_tok", quietLog(), dfExec{kb: "1024"})
+	require.NoError(t, err)
+	err = jr.Preflight(ctx)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "disk nearly full: colima:/var/lib/docker")
+
+	jr, err = newJobRunner(ctx, e.app, cfg, "frt_tok", quietLog(),
+		dfExec{kb: "99999999"})
+	require.NoError(t, err)
+	assert.NoError(t, jr.Preflight(ctx))
 }

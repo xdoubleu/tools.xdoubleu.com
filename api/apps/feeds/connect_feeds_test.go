@@ -124,7 +124,7 @@ func waitForFeedImport(
 	t.Fatalf("feed %s never imported any items", feedID)
 }
 
-// waitForFeedPollHealth waits until feedID's Etag is set. The import writes
+// waitForFeedPollHealth waits until feedID's etag is stored. The import writes
 // items before the fetch result, so waitForFeedImport alone is too early for
 // poll-health assertions.
 func waitForFeedPollHealth(
@@ -135,12 +135,17 @@ func waitForFeedPollHealth(
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
-		resp, err := client.ListFeeds(
-			context.Background(), &feedsv1.ListFeedsRequest{},
-		)
-		require.NoError(t, err)
-		if found := findFeed(resp.Feeds, feedID); found != nil && found.Etag != "" {
-			return found
+		var etag *string
+		require.NoError(t, testDB.QueryRow(
+			context.Background(),
+			"SELECT etag FROM feeds.feeds WHERE id = $1", feedID,
+		).Scan(&etag))
+		if etag != nil && *etag != "" {
+			resp, err := client.ListFeeds(
+				context.Background(), &feedsv1.ListFeedsRequest{},
+			)
+			require.NoError(t, err)
+			return findFeed(resp.Feeds, feedID)
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
@@ -862,10 +867,7 @@ func TestListFeeds_ExposesPollHealthFields(t *testing.T) {
 	waitForFeedImport(t, client, created.Feed.Id)
 
 	found := waitForFeedPollHealth(t, client, created.Feed.Id)
-	assert.Equal(t, `"v1"`, found.Etag)
-	assert.Equal(t, "Wed, 21 Oct 2015 07:28:00 GMT", found.LastModified)
 	assert.Equal(t, int32(0), found.ConsecutiveFailures)
-	assert.Empty(t, found.NotifiedAt)
 
 	mockWebFetch.Errs[feedURL] = assert.AnError
 	_, err = client.RefreshFeed(
@@ -882,21 +884,6 @@ func TestListFeeds_ExposesPollHealthFields(t *testing.T) {
 	require.NotNil(t, found)
 	assert.Contains(t, found.LastError, assert.AnError.Error())
 	assert.Equal(t, int32(1), found.ConsecutiveFailures)
-
-	_, err = testDB.Exec(
-		context.Background(),
-		"UPDATE feeds.feeds SET notified_at = now() WHERE id = $1",
-		found.Id,
-	)
-	require.NoError(t, err)
-
-	list, err = client.ListFeeds(
-		context.Background(), &feedsv1.ListFeedsRequest{},
-	)
-	require.NoError(t, err)
-	found = findFeed(list.Feeds, created.Feed.Id)
-	require.NotNil(t, found)
-	assert.NotEmpty(t, found.NotifiedAt)
 }
 
 func findFeed(feeds []*feedsv1.Feed, id string) *feedsv1.Feed {
@@ -1110,22 +1097,6 @@ func TestUpdateItem_MarkUnread(t *testing.T) {
 	assert.Empty(t, resp.Item.ReadAt)
 }
 
-func TestUpdateItem_Dismiss(t *testing.T) {
-	client := newFeedsClient(t)
-	itemID := createItem(t, client)
-
-	dismissed := true
-	resp, err := client.UpdateItem(
-		context.Background(),
-		&feedsv1.UpdateItemRequest{
-			ItemId: itemID, Dismissed: &dismissed,
-		},
-	)
-	require.NoError(t, err)
-	assert.True(t, resp.Item.Dismissed)
-	assert.False(t, resp.Item.Bookmarked, "unset fields stay unchanged")
-}
-
 func TestUpdateItem_Bookmarked(t *testing.T) {
 	client := newFeedsClient(t)
 	itemID := createItem(t, client)
@@ -1145,10 +1116,11 @@ func TestListFeedItems_ExcludesDismissed(t *testing.T) {
 	client := newFeedsClient(t)
 	itemID := createItem(t, client)
 
-	dismissed := true
-	_, err := client.UpdateItem(
+	_, err := client.RecordItemSignal(
 		context.Background(),
-		&feedsv1.UpdateItemRequest{ItemId: itemID, Dismissed: &dismissed},
+		&feedsv1.RecordItemSignalRequest{
+			ItemId: itemID, Kind: feedsv1.ItemSignalKind_ITEM_SIGNAL_KIND_DISMISSED,
+		},
 	)
 	require.NoError(t, err)
 
@@ -1159,44 +1131,6 @@ func TestListFeedItems_ExcludesDismissed(t *testing.T) {
 	for _, item := range resp.Items {
 		assert.NotEqual(t, itemID, item.Id, "dismissed item must not be listed")
 	}
-}
-
-func TestListFeedItems_UnreadOnly(t *testing.T) {
-	client := newFeedsClient(t)
-	itemID := createItem(t, client)
-
-	read := true
-	_, err := client.UpdateItem(
-		context.Background(),
-		&feedsv1.UpdateItemRequest{ItemId: itemID, Read: &read},
-	)
-	require.NoError(t, err)
-
-	unreadOnly := true
-	resp, err := client.ListFeedItems(
-		context.Background(),
-		&feedsv1.ListFeedItemsRequest{UnreadOnly: &unreadOnly},
-	)
-	require.NoError(t, err)
-	for _, item := range resp.Items {
-		assert.NotEqual(
-			t,
-			itemID,
-			item.Id,
-			"read item must not be listed when unread_only",
-		)
-	}
-
-	resp, err = client.ListFeedItems(
-		context.Background(), &feedsv1.ListFeedItemsRequest{},
-	)
-	require.NoError(t, err)
-	assert.Contains(
-		t,
-		itemIDs(resp.Items),
-		itemID,
-		"unset unread_only returns read items too",
-	)
 }
 
 func TestListFeedItems_BookmarkedOnly(t *testing.T) {

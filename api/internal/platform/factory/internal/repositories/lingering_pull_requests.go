@@ -108,12 +108,31 @@ func (r *LingeringPullRequestsRepository) MarkFailed(
 	return postgres.PgxErrorToHTTPError(err)
 }
 
-// Gating counts the lingering pull requests with no failed fix at their head, the
+// Gating lists the lingering pull requests with no failed fix at their head, the
 // ones NextReady waits on.
-func (r *LingeringPullRequestsRepository) Gating(ctx context.Context) (int, error) {
-	var n int
-	err := r.db.QueryRow(ctx, `
-		SELECT count(*) FROM factory.lingering_pull_requests
-		WHERE lingering AND failed_head_sha <> head_sha`).Scan(&n)
-	return n, postgres.PgxErrorToHTTPError(err)
+func (r *LingeringPullRequestsRepository) Gating(
+	ctx context.Context,
+) ([]models.LingeringPullRequest, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT url, repo_id, number, branch, head_sha, reason
+		FROM factory.lingering_pull_requests
+		WHERE lingering AND failed_head_sha <> head_sha
+		ORDER BY url`)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	defer rows.Close()
+	var out []models.LingeringPullRequest
+	for rows.Next() {
+		p := models.LingeringPullRequest{
+			URL: "", RepoID: uuid.Nil, Number: 0, Branch: "", HeadSHA: "",
+			Lingering: true, Reason: "", Author: "",
+		}
+		if err = rows.Scan(&p.URL, &p.RepoID, &p.Number, &p.Branch, &p.HeadSHA,
+			&p.Reason); err != nil {
+			return nil, postgres.PgxErrorToHTTPError(err)
+		}
+		out = append(out, p)
+	}
+	return out, postgres.PgxErrorToHTTPError(rows.Err())
 }

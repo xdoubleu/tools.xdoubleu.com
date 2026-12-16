@@ -41,8 +41,8 @@ func TestRepairTaskNamesThePullRequestBranchAndRequiresABuild(t *testing.T) {
 	}
 	body := newLingeringTask(models.Repo{
 		ID: uuid.Nil, Owner: "", Name: "", DefaultBranch: "", TimeLimitMinutes: 0,
-		AutoPickup: false, RequireReview: false, SentryProject: "", RedPRLabel: "",
-		RedPRBranchPrefix: "", ArchivedAt: nil,
+		AutoPickup: false, RequireReview: false, SentryProjects: nil, RedPRLabel: "",
+		RedPRBranchPrefix: "", AlertSecretHash: "", ArchivedAt: nil,
 		CreatedAt: time.Time{}, UpdatedAt: time.Time{},
 	}, p, "k").Body
 	for _, text := range []string{
@@ -197,4 +197,61 @@ func TestAGreenCiPassHeldBackByAnotherFailingCheckLingersAndIsFixed(t *testing.T
 	assert.Empty(t, lingeringFix(linkedReview{
 		task: nil, url: "u", repo: repo, branch: "b", status: status,
 	}).sig, "an unarmed pull request waits on its author")
+}
+
+type gateLingering struct {
+	LingeringPullRequestStore
+	ps []models.LingeringPullRequest
+}
+
+func (g gateLingering) Gating(context.Context) ([]models.LingeringPullRequest, error) {
+	return g.ps, nil
+}
+
+type gateLinked struct {
+	LinkedPullRequestStore
+	tasks map[string][]uuid.UUID
+}
+
+func (g gateLinked) TasksForURLs(
+	context.Context,
+	[]string,
+) (map[string][]uuid.UUID, error) {
+	return g.tasks, nil
+}
+
+type gateJobs struct {
+	JobStore
+	byTask []models.Job
+}
+
+func (g gateJobs) ByTask(context.Context, uuid.UUID) ([]models.Job, error) {
+	return g.byTask, nil
+}
+
+//nolint:exhaustruct // the test fills what the gate reads
+func TestTheLingeringGateNamesTheJobHandlingATasksPullRequest(t *testing.T) {
+	task := uuid.New()
+	p := models.LingeringPullRequest{
+		URL: "u", Number: 7, Branch: "agent/t1-x", Reason: models.LingerConflicting,
+	}
+	handler := func(jobs ...models.Job) string {
+		s := &JobService{
+			lingering: gateLingering{ps: []models.LingeringPullRequest{p}},
+			linked:    gateLinked{tasks: map[string][]uuid.UUID{"u": {task}}},
+			jobs:      gateJobs{byTask: jobs},
+		}
+		gate, err := s.LingeringGate(context.Background())
+		require.NoError(t, err)
+		require.Len(t, gate, 1)
+		assert.Equal(t, models.LingeringGate{
+			URL: "u", Number: 7, Reason: models.LingerConflicting, Handler: gate[0].Handler,
+		}, gate[0])
+		return gate[0].Handler
+	}
+	assert.Equal(t, models.HandlerNone, handler())
+	assert.Equal(t, models.HandlerNone, handler(models.Job{Status: models.JobSucceeded}))
+	assert.Equal(t, models.HandlerTaskJob, handler(models.Job{Status: models.JobRunning}))
+	assert.Equal(t, models.HandlerFixJob, handler(
+		models.Job{Status: models.JobQueued, CreatedBy: conflictAuthor}))
 }

@@ -28,7 +28,7 @@ func runClaude(t *testing.T, argv []string, seed, session string) string {
 	writeFile(t, filepath.Join(bin, "claude"), script, 0o755)
 
 	cmd := exec.Command(argv[0], argv[1:]...)
-	cmd.Env = append(os.Environ(),
+	cmd.Env = append(hostEnv(),
 		"PATH="+bin+":"+os.Getenv("PATH"),
 		"CLAUDE_CONFIG_DIR="+session,
 		"CLAUDE_CONFIG_SEED="+seed,
@@ -63,7 +63,7 @@ func TestAMissingConfigSeedStopsTheJobBeforeClaudeRuns(t *testing.T) {
 	writeFile(t, filepath.Join(bin, "claude"), "#!/bin/sh\n", 0o755)
 	argv := zeroClaude().Command()
 	cmd := exec.Command(argv[0], argv[1:]...)
-	cmd.Env = append(os.Environ(),
+	cmd.Env = append(hostEnv(),
 		"PATH="+bin+":"+os.Getenv("PATH"),
 		"CLAUDE_CONFIG_DIR="+t.TempDir(),
 		"CLAUDE_CONFIG_SEED="+filepath.Join(t.TempDir(), "missing"),
@@ -131,4 +131,27 @@ func TestClaudeCodeReportsConnectedMCPServersWithoutTools(t *testing.T) {
 	assert.Empty(t, h.ToollessMCP(init(failed, `"Bash"`)))
 	assert.Empty(t, h.ToollessMCP([]byte(`{"type":"assistant","mcp_servers":[]}`)))
 	assert.Empty(t, h.ToollessMCP([]byte(`not json "mcp_servers"`)))
+}
+
+func TestClaudeBehindTheProxySkipsOnboardingAndDirectTraffic(t *testing.T) {
+	seed, session := t.TempDir(), t.TempDir()
+	t.Setenv("WARDCASE_PROXY", "http://proxy.invalid")
+	bin := t.TempDir()
+	out := filepath.Join(bin, "env.txt")
+	script := "#!/bin/sh\necho \"$CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC " +
+		"$DISABLE_AUTOUPDATER\" > '" + out + "'\n"
+	writeFile(t, filepath.Join(bin, "claude"), script, 0o755)
+	argv := zeroClaude().Interactive(nil)
+	cmd := exec.Command(argv[0], argv[1:]...)
+	cmd.Env = append(hostEnv(), "PATH="+bin+":"+os.Getenv("PATH"),
+		"CLAUDE_CONFIG_DIR="+session, "CLAUDE_CONFIG_SEED="+seed)
+	output, err := cmd.CombinedOutput()
+	require.NoError(t, err, string(output))
+
+	got, err := os.ReadFile(out)
+	require.NoError(t, err)
+	assert.Equal(t, "1 1\n", string(got))
+	cfg, err := os.ReadFile(filepath.Join(session, ".claude.json"))
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"hasCompletedOnboarding":true}`, string(cfg))
 }

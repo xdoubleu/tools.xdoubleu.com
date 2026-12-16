@@ -34,6 +34,14 @@ func TestToolsRequireUser(t *testing.T) {
 			_, err := tl.mcpListFilterRules(ctx, mcptools.NoArgs{})
 			return err
 		},
+		"curated": func() error {
+			_, err := tl.mcpListCurated(ctx, mcpListCuratedArgs{})
+			return err
+		},
+		"drops": func() error {
+			_, err := tl.mcpGetDropSuggestions(ctx, mcptools.NoArgs{})
+			return err
+		},
 		"suggestions": func() error {
 			_, err := tl.mcpGetFilterRuleSuggestions(ctx, mcptools.NoArgs{})
 			return err

@@ -35,7 +35,7 @@ describe('FeedBookmarkedItemsClient', () => {
 
   it('lists bookmarks ignoring the unread filter', () => {
     render(<FeedBookmarkedItemsClient />)
-    expect(mockUseFeedItems).toHaveBeenCalledWith(false, undefined, true)
+    expect(mockUseFeedItems).toHaveBeenCalledWith(undefined, true)
     expect(screen.getByRole('link', { name: 'First' })).toHaveAttribute(
       'href',
       'https://example.com/a'

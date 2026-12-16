@@ -105,6 +105,9 @@ func run(
 		case "-v", "--version", "version":
 			fmt.Fprintln(out, Version)
 			return 0
+		case "nix-setup-script":
+			fmt.Fprint(out, vm.NixSetupScript())
+			return 0
 		case "secret":
 			cfg, _ := ward.LoadConfig(ward.ConfigPath(home))
 			return secret(h.secrets, cfg, args[1:], in, out, errOut)

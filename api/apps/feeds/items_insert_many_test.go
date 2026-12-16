@@ -25,7 +25,7 @@ func TestInsertManyStoresRowsAndReopensDuplicates(t *testing.T) {
 		ctx, "SELECT feed_id, guid FROM feeds.items WHERE id = $1", seeded,
 	).Scan(&feedID, &guid))
 	_, err := testDB.Exec(ctx,
-		"UPDATE feeds.items SET read_at = now(), dismissed = true WHERE id = $1",
+		"UPDATE feeds.items SET read_at = now() WHERE id = $1",
 		seeded)
 	require.NoError(t, err)
 
@@ -70,12 +70,10 @@ func TestInsertManyStoresRowsAndReopensDuplicates(t *testing.T) {
 	assert.Empty(t, bCats)
 
 	var readAt *time.Time
-	var dismissed bool
 	require.NoError(t, testDB.QueryRow(ctx,
-		"SELECT read_at, dismissed FROM feeds.items WHERE id = $1", seeded,
-	).Scan(&readAt, &dismissed))
+		"SELECT read_at FROM feeds.items WHERE id = $1", seeded,
+	).Scan(&readAt))
 	assert.Nil(t, readAt, "duplicate re-opens the item")
-	assert.False(t, dismissed)
 }
 
 func TestInsertManyChunksLargeBatches(t *testing.T) {
@@ -107,4 +105,32 @@ func TestInsertManyChunksLargeBatches(t *testing.T) {
 	cancelled, cancel := context.WithCancel(ctx)
 	cancel()
 	require.Error(t, repo.InsertMany(cancelled, items[:1]))
+}
+
+func TestInsertReopensDuplicateButKeepsDismissal(t *testing.T) {
+	ctx := context.Background()
+	repo := repositories.New(testDB).Items
+
+	seeded := seedFeedItem(t, userID, "Insert Dup Post")
+	var feedID uuid.UUID
+	var guid string
+	require.NoError(t, testDB.QueryRow(
+		ctx, "SELECT feed_id, guid FROM feeds.items WHERE id = $1", seeded,
+	).Scan(&feedID, &guid))
+	dismissItemInDB(t, seeded.String())
+	_, err := testDB.Exec(ctx,
+		"UPDATE feeds.items SET read_at = now() WHERE id = $1", seeded)
+	require.NoError(t, err)
+
+	//nolint:exhaustruct // only the stored columns matter
+	require.NoError(t, repo.Insert(ctx, models.Item{FeedID: feedID, GUID: guid}))
+
+	var readAt *time.Time
+	require.NoError(t, testDB.QueryRow(ctx,
+		"SELECT read_at FROM feeds.items WHERE id = $1", seeded).Scan(&readAt))
+	assert.Nil(t, readAt)
+	var n int
+	require.NoError(t, testDB.QueryRow(ctx,
+		"SELECT count(*) FROM feeds.item_signals WHERE item_id = $1", seeded).Scan(&n))
+	assert.Equal(t, 1, n)
 }

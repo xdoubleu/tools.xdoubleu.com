@@ -60,9 +60,7 @@ type Item struct {
 	// PublishedAt is the true publish date, used for ordering.
 	PublishedAt time.Time
 	// ReadAt is nil while unread.
-	ReadAt *time.Time
-	// Dismissed hides the item from the default view without deleting it.
-	Dismissed  bool
+	ReadAt     *time.Time
 	Bookmarked bool
 	// ReadProgressPct is the furthest scroll reached (0-100), monotonic.
 	ReadProgressPct int

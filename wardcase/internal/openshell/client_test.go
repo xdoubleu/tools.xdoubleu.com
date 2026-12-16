@@ -134,3 +134,100 @@ func writeCerts(t *testing.T, dir string) {
 		require.NoError(t, os.WriteFile(filepath.Join(dir, name), data, 0o600))
 	}
 }
+
+func TestProviderLifecycle(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	ctx := context.Background()
+
+	require.NoError(t, c.CreateProvider(ctx, openshell.ProviderSpec{
+		Name: "p", Type: "t", CustomProfile: false, Credentials: map[string]string{"K": "v1"},
+	}))
+	assert.Equal(t, "v1", fake.Providers["p"].GetCredentials()["K"])
+	assert.Equal(t, "t", fake.Providers["p"].GetType())
+
+	require.NoError(t, c.UpdateProviderCredentials(ctx, "p", map[string]string{"K": "v2"}))
+	assert.Equal(t, "v2", fake.Providers["p"].GetCredentials()["K"])
+	require.ErrorContains(t, c.UpdateProviderCredentials(ctx, "q", nil),
+		"update provider q")
+
+	require.NoError(t, c.DeleteProvider(ctx, "p"))
+	assert.Empty(t, fake.Providers)
+	assert.Equal(t, "p", fake.ProviderDeleted[0])
+
+	require.ErrorContains(t, c.CreateProvider(ctx, openshell.ProviderSpec{
+		Name: "refused", Type: "", CustomProfile: false, Credentials: nil,
+	}), "create provider refused")
+}
+
+func TestAProviderOfACustomProfileNamesTheWorkspaceItLivesIn(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	ctx := context.Background()
+
+	require.NoError(t, c.CreateProvider(ctx, openshell.ProviderSpec{
+		Name: "built-in", Type: "t", CustomProfile: false, Credentials: nil,
+	}))
+	require.NoError(t, c.CreateProvider(ctx, openshell.ProviderSpec{
+		Name: "custom", Type: "t", CustomProfile: true, Credentials: nil,
+	}))
+
+	assert.Empty(t, fake.Providers["built-in"].GetProfileWorkspace())
+	assert.Equal(t, openshell.Workspace, fake.Providers["custom"].GetProfileWorkspace())
+}
+
+func TestImportProfileSaysWhyTheGatewayRefusedIt(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	fake.ProfileRefused = "header_name is required"
+
+	err := c.ImportProfile(context.Background(), &pb.ProviderProfile{Id: "p"})
+
+	require.ErrorContains(t, err,
+		"refused: credentials.header_name: header_name is required")
+	assert.Empty(t, fake.Profiles)
+}
+
+func TestImportProfileAcceptsOneTheGatewayReportsAsStored(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	fake.ProfileRefused = "custom provider profile 'p' already exists"
+
+	require.NoError(t, c.ImportProfile(context.Background(), &pb.ProviderProfile{Id: "p"}))
+}
+
+func TestImportProfileKeepsAStoredOne(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	ctx := context.Background()
+
+	require.NoError(t, c.ImportProfile(ctx, &pb.ProviderProfile{Id: "x"}))
+	require.Len(t, fake.Profiles, 1)
+	assert.Equal(t, "x", fake.Profiles[0].GetId())
+
+	fake.ProfileExists = true
+	require.NoError(t, c.ImportProfile(ctx, &pb.ProviderProfile{Id: "x"}))
+}
+
+func TestListPagesThroughTheSandboxes(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	fake.Listed = []string{"a", "b"}
+	names, err := c.List(context.Background())
+	require.NoError(t, err)
+	assert.Equal(t, []string{"a", "b"}, names)
+}
+
+func TestCreateNamesTheGatewaysReasonForAnErroredSandbox(t *testing.T) {
+	c, fake := openshelltest.Start(t)
+	fake.Failing = true
+	fake.FailReason = "image pull failed"
+
+	err := c.Create(context.Background(), "x", &pb.SandboxSpec{})
+	var phase *openshell.PhaseError
+	require.ErrorAs(t, err, &phase)
+	assert.True(t, phase.IsStartError())
+	assert.EqualError(t, err,
+		"sandbox x is SANDBOX_PHASE_ERROR: StartFailed image pull failed")
+
+	fake.Failing = false
+	fake.FailReason = ""
+	fake.FailStarts = 1
+	err = c.Create(context.Background(), "y", &pb.SandboxSpec{})
+	require.ErrorAs(t, err, &phase)
+	assert.EqualError(t, err, "sandbox y is SANDBOX_PHASE_ERROR")
+}

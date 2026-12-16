@@ -70,8 +70,9 @@ List repeatable friction (a missing tool, a gate you could not run, a CI ` +
 // continuePrompt is added when a job without a session starts on a branch that
 // already holds earlier work (a task re-run from Ready). %s is the default branch.
 const continuePrompt = `You are continuing earlier work on this branch: its ` +
-	`commits are already here. Merge origin/%s (the host fetched it into ` +
-	`this clone) if it moved, then add commits on top. Never rebase or rewrite ` +
+	`commits are already here. Merge origin/%s (run ` +
+	"`git fetch origin` first) " + `if it moved, then add commits on top. ` +
+	`Never rebase or rewrite ` +
 	`existing commits: the push is a fast-forward.`
 
 // preamble is the runner's own, repo-agnostic part of every prompt; the server
@@ -291,21 +292,15 @@ type JobRunner struct {
 	// repo counts as having no CI; zero means 5 minutes.
 	NoCIGrace time.Duration
 	// Preflight runs before each claim and reports whether the environment can run
-	// a job (the Nix store readable); nil skips it. A failure opens the breaker
-	// that holds claims until it passes again.
+	// a job (Colima and the gateway up, disk free); nil skips it. A failure opens
+	// the breaker that holds claims until it passes again.
 	Preflight func(context.Context) error
-	// StopVMs stops the VMs of the given running jobs and names those it could
-	// not; nil stops none.
-	StopVMs func(ctx context.Context, jobs []string) []string
-	// SweepVMs removes wardcase-* containers and networks no running job owns,
+	// SweepVMs removes sandboxes (or wardcase-* VMs and networks) no running job owns,
 	// before the first claim and before each later one, naming what it removed;
 	// nil sweeps none. A crashed runner or a job whose loop ended without its
 	// network removed otherwise leaves them behind, each holding host
 	// descriptors and a vmnet subnet the next claim needs.
 	SweepVMs func(ctx context.Context) []string
-	// Remount re-attaches the Nix store volume when its preflight fails and no job
-	// runs; nil never does.
-	Remount func(ctx context.Context) error
 	// Sleep and Now are the clock a job's waits use; nil means SleepCtx and
 	// time.Now. Tests replace them.
 	Sleep func(context.Context, time.Duration)
@@ -327,11 +322,6 @@ type JobRunner struct {
 	// envProbed (unix nanoseconds) when the preflight last ran while it was.
 	env       atomic.Pointer[string]
 	envProbed atomic.Int64
-	// remountTries, remountNext (unix nanoseconds) and remountFail pace and report
-	// the re-attach of the Nix store.
-	remountTries atomic.Int32
-	remountNext  atomic.Int64
-	remountFail  atomic.Pointer[string]
 	// running holds the ids of the jobs in flight, whose directories the sweep
 	// leaves alone.
 	running sync.Map

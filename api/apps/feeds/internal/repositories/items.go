@@ -20,13 +20,24 @@ type ItemsRepository struct {
 	db postgres.DB
 }
 
-// expirableCond holds for an item the expiry job may hide: unread,
-// non-bookmarked, unfiltered, never restored, on a feed with a lifetime.
-// Needs the items alias i and feeds alias f.
-const expirableCond = `f.expiry_days > 0 AND i.read_at IS NULL
-	AND NOT i.bookmarked AND NOT i.dismissed AND i.filtered_at IS NULL
+// notDismissedCond holds for an item with no dismissed signal. Needs the
+// items alias i.
+const notDismissedCond = `NOT EXISTS (
+	SELECT 1 FROM feeds.item_signals s
+	WHERE s.item_id = i.id AND s.kind = 'dismissed')`
+
+// quietExpirableCond holds for an item the quiet expiry may hide whatever its
+// feed's lifetime: unread, non-bookmarked, undismissed, unfiltered, never
+// restored. Needs the items alias i.
+const quietExpirableCond = `i.read_at IS NULL
+	AND NOT i.bookmarked AND ` + notDismissedCond + ` AND i.filtered_at IS NULL
 	AND i.restored_at IS NULL AND i.expired_at IS NULL
 	AND i.ingest_error IS NULL`
+
+// expirableCond holds for an item the lifetime expiry may hide: a
+// quietExpirableCond item on a feed with a lifetime. Needs the items alias i
+// and feeds alias f.
+const expirableCond = `f.expiry_days > 0 AND ` + quietExpirableCond
 
 // expiresAtExpr is an item's expiry time, NULL when it never expires.
 const expiresAtExpr = `CASE WHEN ` + expirableCond + `
@@ -34,7 +45,7 @@ const expiresAtExpr = `CASE WHEN ` + expirableCond + `
 
 // itemColumns includes the article body; only GetByIDForUser may use it.
 const itemColumns = `i.id, i.feed_id, i.guid, i.title, i.source_url,
-	i.content_html, i.published_at, i.read_at, i.dismissed, i.bookmarked,
+	i.content_html, i.published_at, i.read_at, i.bookmarked,
 	i.read_progress_pct, i.ingest_error, i.created_at, i.categories,
 	i.filtered_at, i.filtered_rule_id, i.restored_at, i.expired_at,
 	` + expiresAtExpr
@@ -43,7 +54,7 @@ const itemColumns = `i.id, i.feed_id, i.guid, i.title, i.source_url,
 // multi-row read and RETURNING clause must use it: bodies are tens of MB per
 // page and exhaust database egress.
 const itemListColumns = `i.id, i.feed_id, i.guid, i.title, i.source_url,
-	i.content_html <> '', i.published_at, i.read_at, i.dismissed, i.bookmarked,
+	i.content_html <> '', i.published_at, i.read_at, i.bookmarked,
 	i.read_progress_pct, i.ingest_error, i.created_at, i.categories,
 	i.filtered_at, i.filtered_rule_id, i.restored_at, i.expired_at,
 	` + expiresAtExpr
@@ -80,7 +91,6 @@ func scanItemInto(
 		contentTarget(&item),
 		&item.PublishedAt,
 		&item.ReadAt,
-		&item.Dismissed,
 		&item.Bookmarked,
 		&item.ReadProgressPct,
 		&item.IngestError,
@@ -189,8 +199,7 @@ func (repo *ItemsRepository) Insert(
 			 ingest_error, categories, filtered_at, filtered_rule_id)
 		VALUES ($1, $2, $3, $4, $5, COALESCE($6, now()), $7, $8, $9, $10)
 		ON CONFLICT (feed_id, guid) DO UPDATE SET
-			read_at = NULL,
-			dismissed = false
+			read_at = NULL
 	`
 	_, err := repo.db.Exec(
 		ctx, query,
@@ -262,8 +271,7 @@ func (repo *ItemsRepository) insertChunk(
 	}
 	sb.WriteString(`
 		ON CONFLICT (feed_id, guid) DO UPDATE SET
-			read_at = NULL,
-			dismissed = false`)
+			read_at = NULL`)
 	_, err := repo.db.Exec(ctx, sb.String(), args...)
 	return postgres.PgxErrorToHTTPError(err)
 }
@@ -308,7 +316,7 @@ func (repo *ItemsRepository) Update(
 	ctx context.Context,
 	userID string,
 	itemID uuid.UUID,
-	read, dismissed, bookmarked *bool,
+	read, bookmarked *bool,
 	readProgressPct *int32,
 ) (*models.Item, error) {
 	query := `
@@ -318,16 +326,15 @@ func (repo *ItemsRepository) Update(
 		        WHEN $3::bool THEN now()
 		        ELSE NULL
 		      END,
-		    dismissed = COALESCE($4, i.dismissed),
-		    bookmarked = COALESCE($5, i.bookmarked),
+		    bookmarked = COALESCE($4, i.bookmarked),
 		    read_progress_pct = GREATEST(
-		        i.read_progress_pct, COALESCE($6, i.read_progress_pct)
+		        i.read_progress_pct, COALESCE($5, i.read_progress_pct)
 		    )
 		FROM feeds.feeds f
 		WHERE i.feed_id = f.id AND f.user_id = $1 AND i.id = $2
 		RETURNING ` + itemListColumns
 	item, err := scanListItem(repo.db.QueryRow(
-		ctx, query, userID, itemID, read, dismissed, bookmarked, readProgressPct,
+		ctx, query, userID, itemID, read, bookmarked, readProgressPct,
 	))
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
@@ -373,7 +380,8 @@ func (repo *ItemsRepository) ListByUser(
 		SELECT ` + itemListColumns + `
 		FROM feeds.items i
 		JOIN feeds.feeds f ON f.id = i.feed_id
-		WHERE f.user_id = $1 AND i.ingest_error IS NULL AND i.dismissed = false
+		WHERE f.user_id = $1 AND i.ingest_error IS NULL
+		  AND ` + notDismissedCond + `
 		  AND i.filtered_at IS NULL AND i.expired_at IS NULL
 		  AND ($4::bool = false OR i.read_at IS NULL)
 		  AND ($5::uuid IS NULL OR i.feed_id = $5)
@@ -416,7 +424,8 @@ func (repo *ItemsRepository) CountUnread(
 		SELECT count(*)
 		FROM feeds.items i
 		JOIN feeds.feeds f ON f.id = i.feed_id
-		WHERE f.user_id = $1 AND i.ingest_error IS NULL AND i.dismissed = false
+		WHERE f.user_id = $1 AND i.ingest_error IS NULL
+		  AND `+notDismissedCond+`
 		  AND i.read_at IS NULL AND i.filtered_at IS NULL
 		  AND i.expired_at IS NULL
 	`, userID).Scan(&count)

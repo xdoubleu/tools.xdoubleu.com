@@ -443,6 +443,16 @@ then `curl https://tools.xdoubleu.com/health`.
 **External uptime monitoring** (manual account setup): an UptimeRobot
 free-tier monitor, 5-minute interval, on `https://tools.xdoubleu.com/health`.
 
+## Add a repo to the factory
+
+Board only, no deploy; each step is checked on `/factory/monitoring`.
+
+1. Install the factory GitHub App ([adr-0045](../docs/adr-0045-factory-github-app.md)) on the repo. Its single webhook covers every installed repo.
+2. Board page, **Add repo**: owner, name, default branch, time limit, auto-pickup and review options. Set **Red-PR scope** (label and/or branch prefix; the defaults are Renovate's label and agent branches).
+3. Set **Sentry project** to one project slug. It must be among the projects picked in the Sentry connection (`/factory/monitoring`, provider config); add it there first. One slug per repo, so a backend and a frontend project cannot both attach to one repo.
+4. Check `/factory/monitoring` lists the repo's Sentry issues, red PRs and security alerts beside the other repos', and that the `factory-collect-signals` job and the admin observability MCP tools (Sentry issues, failing PRs, security alerts, each takes `repo: owner/name`) return them.
+5. Enable routines for the repo on the board; they queue jobs on it.
+
 ## Automate infra apply in CI
 
 `main.yml`'s `infra-apply` job runs on every push to `main` touching

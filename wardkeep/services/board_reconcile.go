@@ -208,7 +208,7 @@ func (s *JobService) reconcileInProgress(
 	ctx context.Context,
 	t *models.Task,
 ) (bool, error) {
-	if s.now().Sub(t.UpdatedAt) < reconcileGrace {
+	if s.now().Sub(t.UpdatedAt) < reconcileGrace || parkedOnOpenPullRequest(t) {
 		return false, nil
 	}
 	jobs, err := s.jobs.ByTask(ctx, t.ID)
@@ -232,6 +232,13 @@ func (s *JobService) reconcileInProgress(
 		last = &jobs[0]
 	}
 	return true, s.settle(ctx, t, last, body)
+}
+
+// parkedOnOpenPullRequest says an In progress task has no job on purpose: it waits
+// for the auto-merge of its pull request, which the poll follows.
+func parkedOnOpenPullRequest(t *models.Task) bool {
+	return t.Wait != nil && t.Wait.Kind == models.WaitPullRequest &&
+		t.PRState != StateMerged
 }
 
 func (s *JobService) reconcileNeedsYou(

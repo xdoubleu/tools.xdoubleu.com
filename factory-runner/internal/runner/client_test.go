@@ -127,6 +127,18 @@ func TestHeartbeatKeepsTheLingeringCountTheServerReports(t *testing.T) {
 	assert.Equal(t, 2, c.Lingering())
 }
 
+func TestHeartbeatKeepsWhatHandlesEachLingeringPullRequest(t *testing.T) {
+	c := serve(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"lingeringPulls": [` +
+			`{"url":"u","number":7,"reason":"conflicting","handler":"task_job"}]}`))
+	})
+	assert.Empty(t, c.LingeringPulls())
+	require.NoError(t, c.Heartbeat(context.Background(), "frt_x"))
+	assert.Equal(t, []runner.LingeringPull{
+		{URL: "u", Number: 7, Reason: "conflicting", Handler: "task_job"},
+	}, c.LingeringPulls())
+}
+
 func TestTheServerIsToldAboutALimitInTheRequestBody(t *testing.T) {
 	var body map[string]any
 	c := serve(t, func(w http.ResponseWriter, r *http.Request) {
