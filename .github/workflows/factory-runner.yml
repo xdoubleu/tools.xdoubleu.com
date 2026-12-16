@@ -28,8 +28,8 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/Library/Caches/go-build
-          key: go-${{ runner.os }}-${{ hashFiles('factory-runner/go.sum') }}
-          restore-keys: go-${{ runner.os }}-
+          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('factory-runner/go.sum') }}
+          restore-keys: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       - name: golangci-lint
         run: for dir in factory-runner selfupdate wardcase; do (cd "$dir" && golangci-lint run); done
 
@@ -49,8 +49,8 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/Library/Caches/go-build
-          key: go-${{ runner.os }}-${{ hashFiles('factory-runner/go.sum') }}
-          restore-keys: go-${{ runner.os }}-
+          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('factory-runner/go.sum') }}
+          restore-keys: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       - name: Test with coverage
         run: for dir in factory-runner selfupdate wardcase; do make -C "$dir" test/cov/report; done
       - name: Patch coverage (changed lines >= 80%)

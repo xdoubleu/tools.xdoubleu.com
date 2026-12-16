@@ -32,8 +32,10 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/.cache/go-build
-          key: go-${{ runner.os }}-${{ hashFiles('api/go.sum', 'wardkeep/go.sum') }}
-          restore-keys: go-${{ runner.os }}-
+          # flake.lock: Go keys a release toolchain's cache by version, so a nixpkgs
+          # bump would reuse links against the old pin's glibc.
+          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('api/go.sum', 'wardkeep/go.sum') }}
+          restore-keys: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       - name: golangci-lint
         run: for dir in . ../wardkeep; do (cd "$dir" && golangci-lint run); done
       - name: golines drift
@@ -98,8 +100,8 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/.cache/go-build
-          key: go-${{ runner.os }}-${{ hashFiles('api/go.sum', 'wardkeep/go.sum') }}
-          restore-keys: go-${{ runner.os }}-
+          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('api/go.sum', 'wardkeep/go.sum') }}
+          restore-keys: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       # A transient proxy.golang.org error mid-test fails whole binaries at
       # setup, so fetch modules up front and retry that.
       - name: Download modules
@@ -109,19 +111,6 @@ jobs:
             sleep $((attempt * 15))
           done
           exit 1
-      # TEMPORARY diagnostic for T-1346 (fork/exec api.test: no such file); remove.
-      - name: Diagnose the api test binary
-        continue-on-error: true
-        run: |
-          set -x
-          go version; go env GOTMPDIR GOCACHE CGO_ENABLED CC
-          go test -c -o "$RUNNER_TEMP/t" ./cmd/api
-          ls -l "$RUNNER_TEMP/t"; file "$RUNNER_TEMP/t"
-          interp=$(readelf -l "$RUNNER_TEMP/t" | sed -n 's/.*interpreter: \(.*\)]/\1/p')
-          echo "interpreter=$interp"; ls -l "$interp" || echo INTERPRETER_MISSING
-          "$RUNNER_TEMP/t" -test.run XXX -test.v; echo "exec exit=$?"
-          strace -f -e trace=execve -o "$RUNNER_TEMP/st" go test -count=1 ./cmd/api -run TestApplyMigrations_LockTimeout || true
-          grep -E 'execve|ENOENT' "$RUNNER_TEMP/st" | tail -20 || true
       - run: make test/cov/report
       - name: Wardkeep tests
         run: make -C ../wardkeep test/cov/report
