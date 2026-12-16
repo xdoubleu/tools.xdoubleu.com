@@ -256,6 +256,23 @@ func TestTheLingeringGateNamesTheJobHandlingATasksPullRequest(t *testing.T) {
 		models.Job{Status: models.JobQueued, CreatedBy: conflictAuthor}))
 }
 
+//nolint:exhaustruct // the test fills what the gate reads
+func TestTheLingeringGateUsesATasksJobForALinkedPullRequestOnAnyBranch(t *testing.T) {
+	task := uuid.New()
+	p := models.LingeringPullRequest{
+		URL: "u", Number: 7, Branch: "fix/manual-branch", Reason: models.LingerConflicting,
+	}
+	s := &JobService{
+		lingering: gateLingering{ps: []models.LingeringPullRequest{p}},
+		linked:    gateLinked{tasks: map[string][]uuid.UUID{"u": {task}}},
+		jobs:      gateJobs{byTask: []models.Job{{Status: models.JobRunning}}},
+	}
+	gate, err := s.LingeringGate(context.Background())
+	require.NoError(t, err)
+	require.Len(t, gate, 1)
+	assert.Equal(t, models.HandlerTaskJob, gate[0].Handler)
+}
+
 type nudgeJobs struct {
 	JobStore
 	byTask []models.Job

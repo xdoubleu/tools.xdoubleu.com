@@ -749,10 +749,12 @@ func (s *JobService) syncOpen(ctx context.Context) error {
 	}
 	open, listed, failures := s.listOpenPulls(ctx, repos)
 	failures = append(failures, s.syncDependencies(ctx, open))
-	if err = s.syncLingering(ctx, listed, open); err != nil {
+	// Link tasks first, so a lingering pull request linked to a task is fixed by
+	// that task's job rather than the red-PR repair routine.
+	if err = s.syncLinked(ctx, repos, open); err != nil {
 		failures = append(failures, err)
 	}
-	if err = s.syncLinked(ctx, repos, open); err != nil {
+	if err = s.syncLingering(ctx, listed, open); err != nil {
 		failures = append(failures, err)
 	}
 	return errors.Join(failures...)

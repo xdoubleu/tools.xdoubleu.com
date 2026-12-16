@@ -172,6 +172,45 @@ func TestARedArmedPullRequestOfATaskGetsAFixJobThenNeedsYou(t *testing.T) {
 	assert.Contains(t, got.Comments[len(got.Comments)-1].Body, "fails ci-pass")
 }
 
+func TestATaskLinkedPullRequestOnAnyBranchGetsTheTasksFixJobNotTheRepairRoutine(
+	t *testing.T,
+) {
+	env, gh := githubEnv(t)
+	cleanLingering(t)
+	env.saveRoutine(t, "red-pr-repair", true, 0)
+	t.Cleanup(func() {
+		_, err := testDB.Exec(context.Background(),
+			"DELETE FROM factory.jobs WHERE routine = 'red-pr-repair'")
+		require.NoError(t, err)
+	})
+	task := env.newTask(t, "started by hand")
+	setStatus(t, task.Id, "in_progress")
+	url := gh.armedPull(915, "h1", githubapp.MergeConflicting, githubapp.CIPassing)
+	gh.mu.Lock()
+	gh.open[len(gh.open)-1].Branch = "fix/manual-branch"
+	gh.open[len(gh.open)-1].Body = "Task: started by hand (" + task.Id + ")"
+	gh.open[len(gh.open)-1].Author = "xdoubleu"
+	gh.mu.Unlock()
+
+	require.NoError(t, env.poll(t))
+
+	assert.Empty(t, repairJobs(t), "the task's own job fixes its pull request")
+	list, err := env.tasks.ListTasks(context.Background(), &factoryv1.ListTasksRequest{})
+	require.NoError(t, err)
+	handler := ""
+	for _, p := range list.LingeringPulls {
+		if p.Url == url {
+			handler = p.Handler
+		}
+	}
+	assert.Equal(t, "fix_job", handler)
+	next := env.claim(t)
+	require.NotNil(t, next)
+	assert.Equal(t, task.Id, next.TaskId)
+	assert.Equal(t, "fix/manual-branch", next.Branch)
+	assert.Contains(t, next.Prompt, "conflict:h1")
+}
+
 func TestTheBoardNamesWhatHandlesEachPullRequestHoldingPickup(t *testing.T) {
 	env, gh := githubEnv(t)
 	cleanLingering(t)
