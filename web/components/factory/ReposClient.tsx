@@ -11,6 +11,7 @@ import { GroupedList, GroupedListItem } from '@/components/ui/grouped-list'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { PageContainer } from '@/components/ui/page-container'
 import AppSections from '@/components/AppSections'
+import FactoryConfigNav from '@/components/factory/FactoryConfigNav'
 import { PageHeader } from '@/components/ui/page-header'
 
 /** Whether the GitHub App can push to the repo, with the fix when it can't. */
@@ -71,6 +72,7 @@ export default function ReposClient() {
         actions={<Button onClick={() => setEditing(undefined)}>Add repo</Button>}
       />
       <AppSections app="factory" />
+      <FactoryConfigNav />
       {failure && <Alert tone="danger">{failure}</Alert>}
       {error && !data && <ErrorState what="repos" />}
       {isLoading && !data && <LoadingState label="repos" />}

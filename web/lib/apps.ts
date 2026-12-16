@@ -38,7 +38,12 @@ export interface AppEntry {
   /** Further route prefixes the app owns, e.g. its dashboard. */
   extraBases?: string[]
   /** Pages the app's sections switch between (`AppSections`). */
-  sections?: { label: string; href: string; external?: boolean }[]
+  sections?: {
+    label: string
+    href: string
+    external?: boolean
+    /** Other route prefixes that keep this section selected. */ also?: string[]
+  }[]
   /** Plain anchor instead of `<Link>`, for targets served by another container (e.g. `/grafana`). */
   external?: boolean
 }
@@ -207,11 +212,13 @@ export const APPS: AppEntry[] = [
     description: 'Task board for the software factory.',
     sections: [
       { label: 'Board', href: '/factory' },
-      { label: 'Runner', href: '/factory/runners' },
       { label: 'Chat', href: '/factory/chat' },
-      { label: 'Routines', href: '/factory/routines' },
-      { label: 'Repos', href: '/factory/repos' },
-      { label: 'Monitoring', href: '/factory/monitoring' }
+      { label: 'Monitoring', href: '/factory/monitoring' },
+      {
+        label: 'Config',
+        href: '/factory/runners',
+        also: ['/factory/routines', '/factory/repos']
+      }
     ],
     group: 'Admin',
     icon: Factory,
@@ -318,3 +325,10 @@ export function resolvePins(user: AppViewer): AppEntry[] {
   const open = pinnableApps(user)
   return [...new Set(user.tabPins ?? [])].flatMap((id) => open.filter((a) => a.id === id))
 }
+
+/** Pages under the factory's Config tab, switched by `FactoryConfigNav`. */
+export const FACTORY_CONFIG_PAGES = [
+  { label: 'Runner', href: '/factory/runners' },
+  { label: 'Routines', href: '/factory/routines' },
+  { label: 'Repos', href: '/factory/repos' }
+]

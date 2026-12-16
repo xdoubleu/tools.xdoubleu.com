@@ -359,7 +359,7 @@ describe('FactoryClient', () => {
     expect(screen.getByRole('tab', { name: 'Board' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByText('No runner')).toBeInTheDocument()
     expect(screen.getByText('No runner').className).toContain('text-subtle')
-    fireEvent.click(screen.getByRole('tab', { name: 'Runner' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Config' }))
     expect(mockPush).toHaveBeenCalledWith('/factory/runners')
     unmount()
 
@@ -396,13 +396,6 @@ describe('FactoryClient', () => {
     mockTasks({ data: board })
     render(<FactoryClient />)
     expect(screen.queryByRole('link', { name: 'Agents' })).not.toBeInTheDocument()
-  })
-
-  it('opens the repo settings from the section tabs', () => {
-    mockTasks({ data: board })
-    render(<FactoryClient />)
-    fireEvent.click(screen.getByRole('tab', { name: 'Repos' }))
-    expect(mockPush).toHaveBeenCalledWith('/factory/repos')
   })
 
   it('filters the board to one product', () => {
