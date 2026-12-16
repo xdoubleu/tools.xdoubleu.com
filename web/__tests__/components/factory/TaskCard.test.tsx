@@ -54,6 +54,17 @@ describe('TaskCard', () => {
     expect(screen.getByTestId('type-label')).toHaveClass('text-accent')
   })
 
+  it('shows the job state badge', () => {
+    const { rerender } = render(
+      <TaskCard {...props} job={{ kind: 'queued', label: '2nd in queue' }} />
+    )
+    expect(screen.getByTestId('job-state')).toHaveTextContent('2nd in queue')
+    rerender(<TaskCard {...props} job={{ kind: 'nobody', label: 'Nobody is on this task' }} />)
+    expect(screen.getByTestId('job-state')).toHaveClass('text-danger')
+    rerender(<TaskCard {...props} />)
+    expect(screen.queryByTestId('job-state')).not.toBeInTheDocument()
+  })
+
   it('shows the task id', () => {
     const long = create(TaskSchema, { ...task, id: 'T-142' })
     render(<TaskCard {...props} task={long} />)
