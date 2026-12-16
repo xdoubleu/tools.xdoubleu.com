@@ -115,6 +115,7 @@ func sandboxWith(t *testing.T, exec *scriptedExec) *vm.ContainerSandbox {
 		GoModCache: "",
 		NPMCache:   "",
 		NixStore:   "", NixStoreMax: 0,
+		ImageNix:  false,
 		CPUs:      "",
 		Memory:    "",
 		ProxyPort: 0,
