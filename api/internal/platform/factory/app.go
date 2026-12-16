@@ -20,10 +20,11 @@ import (
 	fhttp "tools.xdoubleu.com/internal/platform/factory/http"
 	"tools.xdoubleu.com/internal/platform/factory/internal/jobs"
 	"tools.xdoubleu.com/internal/platform/factory/internal/repositories"
-	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 	"tools.xdoubleu.com/internal/platform/jobqueue"
 	"tools.xdoubleu.com/internal/platform/observability"
+	"tools.xdoubleu.com/internal/platform/sentryapi"
 	"tools.xdoubleu.com/internal/platform/slack"
+	"tools.xdoubleu.com/wardkeep/services"
 )
 
 //go:embed migrations/*.sql
@@ -39,6 +40,7 @@ type Factory struct {
 	heartbeatHold time.Duration
 	jobAccounts   JobAccounts
 	github        GitHub
+	sentry        sentryapi.Client
 	notifier      services.Notifier
 	slackURL      string
 	webURL        string
@@ -48,6 +50,9 @@ type Factory struct {
 	// alertSecret signs the alert deliveries to POST /factory/routine-trigger;
 	// empty turns the endpoint off.
 	alertSecret string
+	// sentrySecret is the Sentry integration's client secret, which signs its
+	// deliveries to the same endpoint; empty answers them 401.
+	sentrySecret string
 	// botToken and botChannel are the Slack app that posts critical alerts and
 	// their progress; either empty leaves alerts to queue their job only.
 	botToken, botChannel string
@@ -119,6 +124,12 @@ func WithGitHubWebhookSecret(secret string) Option {
 	return func(a *Factory) { a.webhookSecret = secret }
 }
 
+// WithSentryHook lets Sentry's integration webhook post triggered metric alerts
+// to POST /factory/routine-trigger, signed with its client secret.
+func WithSentryHook(secret string) Option {
+	return func(a *Factory) { a.sentrySecret = secret }
+}
+
 // WithAlertTrigger turns on POST /factory/routine-trigger, which Grafana and
 // PostHog call with a firing rule, signed with secret. Without a secret the
 // endpoint answers 503.
@@ -173,11 +184,13 @@ func New(
 		heartbeatHold: DefaultHeartbeatHold,
 		jobAccounts:   nil,
 		github:        nil,
+		sentry:        nil,
 		notifier:      nil,
 		slackURL:      "",
 		webURL:        "",
 		webhookSecret: "",
 		alertSecret:   "",
+		sentrySecret:  "",
 		botToken:      "",
 		botChannel:    "",
 		threads:       nil,
@@ -202,6 +215,7 @@ func New(
 		adaptGitHub(a.github), a.notifier, a.webURL, cfg.Release,
 	)
 	a.services.Jobs.SetImageDigestSource(a.digests)
+	a.services.Jobs.SetSetupReporter(reportSetupFailure)
 	switch {
 	case a.threads != nil:
 		a.services.Jobs.SetThreads(a.threads)

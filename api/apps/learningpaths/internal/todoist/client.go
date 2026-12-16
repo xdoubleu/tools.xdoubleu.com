@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"time"
 
+	"tools.xdoubleu.com/internal/kit/httpclient"
 	"tools.xdoubleu.com/internal/platform/oauthconn"
 )
 
@@ -39,7 +40,7 @@ var _ Client = (*client)(nil)
 // one user's connection) on every call.
 func NewClient(tokenFn oauthconn.TokenFunc) Client {
 	return &client{
-		httpClient: &http.Client{Timeout: requestTimeout},
+		httpClient: httpclient.Instrument("todoist", &http.Client{Timeout: requestTimeout}),
 		tokenFn:    tokenFn,
 	}
 }

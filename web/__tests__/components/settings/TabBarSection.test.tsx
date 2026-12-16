@@ -11,12 +11,7 @@ vi.mock('@/hooks/useAuth', () => ({
 
 import { useCurrentUser } from '@/hooks/useAuth'
 
-function user(init: {
-  appAccess: string[]
-  tabPins?: string[]
-  tabPinsCustomised?: boolean
-  suggestedPins?: string[]
-}) {
+function user(init: { appAccess: string[]; tabPins?: string[]; tabPinsCustomised?: boolean }) {
   // @ts-expect-error -- mock returns partial hook response for test purposes
   vi.mocked(useCurrentUser).mockReturnValue({
     data: create(GetCurrentUserResponseSchema, { role: 'user', ...init })
@@ -108,22 +103,23 @@ describe('TabBarSection', () => {
     expect(screen.queryByRole('list', { name: 'Other apps' })).not.toBeInTheDocument()
   })
 
-  it('resets to the most used apps once the user has chosen', async () => {
+  it('resets to the default apps once the user has chosen', async () => {
     user({
-      appAccess: ['books', 'feeds', 'recipes', 'trains'],
-      tabPins: ['books'],
-      tabPinsCustomised: true,
-      suggestedPins: ['recipes', 'trains', 'feeds']
+      appAccess: ['books', 'feeds', 'mealplans', 'trains'],
+      tabPins: ['trains'],
+      tabPinsCustomised: true
     })
     render(<TabBarSection />)
-    fireEvent.click(screen.getByRole('button', { name: 'Reset to most used' }))
-    await waitFor(() => expect(mockSetTabPins).toHaveBeenCalledWith(['recipes', 'trains', 'feeds']))
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to default' }))
+    await waitFor(() =>
+      expect(mockSetTabPins).toHaveBeenCalledWith(['books', 'feeds', 'mealplans'])
+    )
   })
 
   it('offers no reset before the user has chosen', () => {
-    user({ appAccess: ['books'], suggestedPins: ['books'] })
+    user({ appAccess: ['books'] })
     render(<TabBarSection />)
-    expect(screen.queryByRole('button', { name: 'Reset to most used' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reset to default' })).not.toBeInTheDocument()
   })
 
   it('says so when nothing is pinned', () => {

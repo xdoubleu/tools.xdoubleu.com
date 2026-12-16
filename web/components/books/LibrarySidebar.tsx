@@ -1,11 +1,13 @@
-import type { ComponentProps } from 'react'
 import { ShelfSidebar } from '@/components/ui/shelf-sidebar'
+import type { ComponentProps } from 'react'
 import type { LibraryResponse } from '@/lib/gen/books/v1/library_pb'
 import { SPECIAL_TAGS, flattenLibrary, statusLabel } from '@/lib/books/bookShelves'
-import { seriesHref, type GroupedSeries, type SeriesSummary } from '@/lib/books/series'
 
 export type ShelfId =
   'all' | 'favourite' | 'currently-reading' | 'to-read' | 'read' | (string & Record<never, never>)
+
+/** The pseudo shelf that opens the series view instead of a book list. */
+export const SERIES_SHELF = 'view:series'
 
 export interface Shelf {
   id: ShelfId
@@ -18,7 +20,8 @@ export interface TagEntry {
   count: number
 }
 
-export function buildShelves(library: LibraryResponse): Shelf[] {
+/** `seriesInProgress`, when given, adds the Series entry that opens the series view. */
+export function buildShelves(library: LibraryResponse, seriesInProgress?: number): Shelf[] {
   const allBooks = flattenLibrary(library)
   // Dropped books arrive as a generic "dropped" shelf; render it as a fixed shelf.
   const droppedShelf = library.shelves.find((s) => s.name === 'dropped')
@@ -40,7 +43,12 @@ export function buildShelves(library: LibraryResponse): Shelf[] {
       label: 'Favourites',
       count: allBooks.filter((b) => b.tags.includes('favourite')).length
     },
-    ...(droppedShelf ? [{ id: 'dropped', label: 'Dropped', count: droppedShelf.books.length }] : [])
+    ...(droppedShelf
+      ? [{ id: 'dropped', label: 'Dropped', count: droppedShelf.books.length }]
+      : []),
+    ...(seriesInProgress === undefined
+      ? []
+      : [{ id: SERIES_SHELF, label: 'Series', count: seriesInProgress }])
   ]
   const dynamic: Shelf[] = library.shelves
     .filter((s) => s.name !== 'dropped')
@@ -67,21 +75,6 @@ export function buildTags(library: LibraryResponse): TagEntry[] {
     .map(([name, count]) => ({ name, count }))
 }
 
-type LibrarySidebarProps = Omit<ComponentProps<typeof ShelfSidebar>, 'series'> & {
-  series?: (SeriesSummary | GroupedSeries)[]
-}
-
-export default function LibrarySidebar({ series, ...props }: LibrarySidebarProps) {
-  return (
-    <ShelfSidebar
-      {...props}
-      series={series?.map((s) => ({
-        name: s.name,
-        read: s.read,
-        total: s.total,
-        group: 'group' in s ? s.group : undefined,
-        href: seriesHref(s.name)
-      }))}
-    />
-  )
+export default function LibrarySidebar(props: ComponentProps<typeof ShelfSidebar>) {
+  return <ShelfSidebar {...props} />
 }

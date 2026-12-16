@@ -18,7 +18,7 @@ Each MCP call's full result passes through the model's context. Bulk reads (boar
 
 ## Measurement
 
-Pending, no go/no-go yet. `.agents/skills/monitoring-sweep/gather.mjs` is the script side; the direct-vs-script run needs a session with the Sentry and GitHub routes, which job sessions lack (T-960).
+Pending, no go/no-go yet. `.agents/skills/monitoring-sweep/gather.mjs` is the script side; the direct-vs-script run needs a session whose routes reach Sentry, GitHub and the board tools. A job session gets `403 not allowed` on `/mcp-sentry` and `/cred-gh` and `unknown tool` on `/mcp` (T-960).
 
 ## Alternatives considered
 

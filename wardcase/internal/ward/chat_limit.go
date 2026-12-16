@@ -3,7 +3,6 @@ package ward
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 	"sync"
 	"time"
@@ -25,13 +24,10 @@ type Limit struct {
 	Message  string
 	// Resets is when the limit lifts, zero if unknown.
 	Resets time.Time
-	// Next is the harness to offer, the next in the config's order that has an ACP
-	// server, or "" when none is left.
-	Next string
 }
 
-// tape is the chat's conversation as the ACP stream showed it, so a switch can
-// summarise any harness, not only those whose sessions wardcase can read.
+// tape is the chat's conversation as the ACP stream showed it, so a pause can
+// summarise it whatever the harness.
 type tape struct {
 	mu    sync.Mutex
 	turns []turn
@@ -76,7 +72,7 @@ func (t *tape) conversation() conversation {
 
 // Prompt sends a prompt and returns the stop reason once the turn ends; the
 // updates reach ChatRequest.OnEvent meanwhile. At a usage limit it emits a
-// "limited" event and returns StopLimited; Limit then says what to offer.
+// "limited" event and returns StopLimited; Limit then says what ran out.
 func (c *Chat) Prompt(ctx context.Context, text string) (string, error) {
 	c.tape.user(text)
 	c.mu.Lock()
@@ -91,15 +87,13 @@ func (c *Chat) Prompt(ctx context.Context, text string) (string, error) {
 		c.mu.Lock()
 		c.seed = ""
 		provider := c.r.Config.providerOf(c.harness)
-		c.spent = append(c.spent, provider)
 		c.limit = &Limit{
 			Harness: c.harness, Provider: provider, Message: LimitMessage(provider),
-			Resets: resets, Next: c.nextHarness(),
+			Resets: resets,
 		}
 		c.mu.Unlock()
 		c.emit(acp.Event{
 			Kind: "limited", Update: nil, Tool: nil, Option: "", Resets: resets,
-			Harness: c.nextHarness(),
 		})
 		return StopLimited, nil
 	}
@@ -133,55 +127,14 @@ func (c *Chat) emit(e acp.Event) {
 	}
 }
 
-// nextHarness is the harness after the current one in the config's order that
-// has an ACP server and a provider that has not run out in this chat.
-func (c *Chat) nextHarness() string {
-	return c.r.Config.nextOff(c.harness, c.spent, HasACP)
-}
-
 // Limit is the usage limit the last prompt stopped at, if it did.
 func (c *Chat) Limit() (Limit, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.limit == nil {
 		return Limit{
-			Harness: "", Provider: "", Message: "", Resets: time.Time{}, Next: "",
+			Harness: "", Provider: "", Message: "", Resets: time.Time{},
 		}, false
 	}
 	return *c.limit, true
-}
-
-// Switch moves the chat to another harness (and OpenCode model, when model is
-// set) in the same worktree. The new session's first prompt carries a summary of
-// the conversation in the handoff format, and a "switch" event marks the move.
-func (c *Chat) Switch(ctx context.Context, harness, model string) error {
-	if !HasACP(harness) {
-		return fmt.Errorf("%s has no ACP server for a chat", harness)
-	}
-	text := handoff(
-		Header{Version: HandoffVersion, From: c.harness, To: harness, Base: ""},
-		gitState(ctx, c.r.Git, c.dir, ""), c.tape.conversation())
-
-	c.shutdown()
-	rr := *c.r
-	if model != "" {
-		rr.Config.OpenCode.Model = model
-	}
-	req := c.req
-	req.Harness, req.OpenCodeModel = harness, model
-	n, err := rr.startChat(ctx, c.sess, req, c.tape, nil)
-	if err != nil {
-		return fmt.Errorf("continue on %s: %w", harness, err)
-	}
-	c.r, c.box, c.client, c.id, c.outcome = n.r, n.box, n.client, n.id, n.outcome
-	c.stdin, c.stop, c.attached = n.stdin, n.stop, n.attached
-	c.harness, c.req = harness, req
-	c.mu.Lock()
-	c.limit, c.seed = nil, text
-	c.mu.Unlock()
-	c.emit(acp.Event{
-		Kind: "switch", Update: nil, Tool: nil, Option: "", Resets: time.Time{},
-		Harness: harness,
-	})
-	return nil
 }

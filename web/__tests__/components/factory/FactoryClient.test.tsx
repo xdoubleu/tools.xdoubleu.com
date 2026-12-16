@@ -23,7 +23,6 @@ vi.mock('@/components/factory/TaskCard', () => ({
   default: ({
     task,
     repo,
-    awaitingApproval,
     dragging,
     onOpen,
     onDragStart,
@@ -31,7 +30,6 @@ vi.mock('@/components/factory/TaskCard', () => ({
   }: {
     task: { id: string; title: string }
     repo?: { name: string }
-    awaitingApproval?: boolean
     dragging?: boolean
     onOpen: (id: string) => void
     onDragStart: (event: unknown, task: { id: string }) => void
@@ -46,25 +44,7 @@ vi.mock('@/components/factory/TaskCard', () => ({
     >
       {task.title}
       {repo && <span data-testid="repo">{repo.name}</span>}
-      {awaitingApproval && <span data-testid="awaiting">awaiting</span>}
     </button>
-  )
-}))
-vi.mock('@/components/factory/WaitDialog', () => ({
-  __esModule: true,
-  default: ({
-    task,
-    onSubmit,
-    onClose
-  }: {
-    task: { id: string }
-    onSubmit: (wait: { text: string }) => Promise<void>
-    onClose: () => void
-  }) => (
-    <div data-testid="wait-dialog">
-      {task.id}
-      <button onClick={() => void onSubmit({ text: 'why' }).then(onClose)}>submit wait</button>
-    </div>
   )
 }))
 vi.mock('@/components/factory/TaskDetail', () => ({
@@ -89,6 +69,15 @@ vi.mock('@/components/factory/TaskDialog', () => ({
     <div data-testid="create" data-default-repo={defaultRepoId}>
       <button onClick={() => onSaved('new-id')}>save</button>
       <button onClick={onClose}>close</button>
+    </div>
+  )
+}))
+
+vi.mock('@/components/factory/LocalGitHubApp', () => ({
+  __esModule: true,
+  default: ({ onClose }: { onClose: () => void }) => (
+    <div data-testid="local-settings">
+      <button onClick={onClose}>close settings</button>
     </div>
   )
 }))
@@ -147,14 +136,33 @@ beforeEach(() => {
 })
 
 describe('FactoryClient', () => {
+  it('offers Settings only in the local app, which has no sibling sections', () => {
+    mockTasks({ data: board })
+    const { unmount } = render(<FactoryClient />)
+    expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument()
+    unmount()
+
+    render(<FactoryClient showSections={false} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    expect(screen.getByTestId('local-settings')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'close settings' }))
+    expect(screen.queryByTestId('local-settings')).not.toBeInTheDocument()
+  })
+
   it('shows every column with its tasks and counts', () => {
     mockTasks({ data: board })
     render(<FactoryClient />)
-    for (const name of ['Backlog', 'Waiting', 'Ready', 'In progress', 'In review', 'Needs you']) {
+    for (const name of ['Backlog', 'Ready', 'In progress', 'In review', 'Needs you']) {
       expect(screen.getByRole('region', { name })).toBeInTheDocument()
     }
     expect(screen.getByRole('region', { name: 'Backlog' })).toHaveTextContent('Alpha')
-    expect(screen.getAllByText('Nothing here.')).toHaveLength(6)
+    expect(screen.getAllByText('Nothing here.')).toHaveLength(5)
+  })
+
+  it('has no Waiting column', () => {
+    mockTasks({ data: board })
+    render(<FactoryClient />)
+    expect(screen.queryByRole('region', { name: 'Waiting' })).not.toBeInTheDocument()
   })
 
   it('collapses empty sections by default and toggles a section on tap', () => {
@@ -224,18 +232,36 @@ describe('FactoryClient', () => {
     expect(screen.queryByText(/nothing is running/)).not.toBeInTheDocument()
   })
 
-  it('shows how many lingering pull requests hold auto pickup', () => {
-    mockTasks({ data: create(ListTasksResponseSchema, { tasks: [], lingeringPullRequests: 2 }) })
-    const { rerender } = render(<FactoryClient />)
-    expect(screen.getByText('Paused: 2 lingering PRs')).toBeInTheDocument()
+  it('alerts only for pull requests nobody is handling', () => {
+    mockTasks({
+      data: create(ListTasksResponseSchema, {
+        tasks: [],
+        lingeringPullRequests: 3,
+        lingeringPulls: [
+          { url: 'https://x/pull/7', number: 7, reason: 'conflicting', handler: 'task_job' },
+          { url: 'https://x/pull/8', number: 8, reason: 'ci_failed', handler: 'routine_off' },
+          { url: 'https://x/pull/9', number: 9, reason: 'conflicting', handler: 'none' }
+        ]
+      })
+    })
+    render(<FactoryClient />)
+    expect(screen.getByText(/Nobody is on 2 red PRs/)).toBeInTheDocument()
+    expect(screen.getByText(/fails checks: the repair routine is off/)).toBeInTheDocument()
+    expect(screen.queryByText('#7')).not.toBeInTheDocument()
+  })
 
-    mockTasks({ data: create(ListTasksResponseSchema, { tasks: [], lingeringPullRequests: 1 }) })
-    rerender(<FactoryClient />)
-    expect(screen.getByText('Paused: 1 lingering PR')).toBeInTheDocument()
-
-    mockTasks({ data: create(ListTasksResponseSchema, { tasks: [], lingeringPullRequests: 0 }) })
-    rerender(<FactoryClient />)
-    expect(screen.queryByText(/lingering/)).not.toBeInTheDocument()
+  it('has no alert when every lingering pull request is handled', () => {
+    mockTasks({
+      data: create(ListTasksResponseSchema, {
+        tasks: [],
+        lingeringPullRequests: 1,
+        lingeringPulls: [
+          { url: 'https://x/pull/7', number: 7, reason: 'conflicting', handler: 'fix_job' }
+        ]
+      })
+    })
+    render(<FactoryClient />)
+    expect(screen.queryByText(/Nobody is on/)).not.toBeInTheDocument()
   })
 
   it('takes the notice down by itself once the limit has lifted', () => {
@@ -310,7 +336,7 @@ describe('FactoryClient', () => {
     render(<FactoryClient />)
     expect(screen.queryByText(/Failed to load/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Loading board/)).not.toBeInTheDocument()
-    expect(screen.getAllByRole('region')).toHaveLength(7)
+    expect(screen.getAllByRole('region')).toHaveLength(6)
   })
 
   it('starts without the create sheet or an open task', () => {
@@ -332,7 +358,7 @@ describe('FactoryClient', () => {
     expect(screen.getByRole('tab', { name: 'Board' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByText('No runner')).toBeInTheDocument()
     expect(screen.getByText('No runner').className).toContain('text-subtle')
-    fireEvent.click(screen.getByRole('tab', { name: 'Runner' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Config' }))
     expect(mockPush).toHaveBeenCalledWith('/factory/runners')
     unmount()
 
@@ -346,17 +372,29 @@ describe('FactoryClient', () => {
     expect(screen.getByText('Online').className).toContain('text-success')
   })
 
+  it('shows why jobs are off for an online runner', () => {
+    mockTasks({ data: board })
+    mockRunners(
+      create(ListRunnersResponseSchema, {
+        runners: [
+          create(RunnerSchema, {
+            id: 'r1',
+            pairedAt: 'x',
+            online: true,
+            lastSeen: 'x',
+            jobsOff: 'no sandbox'
+          })
+        ]
+      })
+    )
+    render(<FactoryClient />)
+    expect(screen.getByTestId('runner-jobs-off')).toHaveTextContent('no sandbox')
+  })
+
   it('no longer links to the agent accounts', () => {
     mockTasks({ data: board })
     render(<FactoryClient />)
     expect(screen.queryByRole('link', { name: 'Agents' })).not.toBeInTheDocument()
-  })
-
-  it('opens the repo settings from the section tabs', () => {
-    mockTasks({ data: board })
-    render(<FactoryClient />)
-    fireEvent.click(screen.getByRole('tab', { name: 'Repos' }))
-    expect(mockPush).toHaveBeenCalledWith('/factory/repos')
   })
 
   it('filters the board to one product', () => {
@@ -553,24 +591,18 @@ describe('FactoryClient', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
       await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
     })
+  })
 
-    it('flags a Ready task of such a repo whose text is not approved', () => {
-      const ready = (id: string, pickupApproved: boolean) =>
-        create(TaskSchema, {
-          id,
-          title: id,
-          status: TaskStatus.READY,
-          repoId: 'r1',
-          pickupApproved
-        })
-      mockTasks({
-        data: create(ListTasksResponseSchema, { tasks: [ready('A', false), ready('B', true)] })
-      })
-      mockRepos(pickupRepos)
-      render(<FactoryClient />)
-      expect(screen.getAllByTestId('awaiting')).toHaveLength(1)
-      expect(screen.getByRole('button', { name: /A/ })).toHaveTextContent('awaiting')
-    })
+  it('keeps the selects behind a Filters button on phones and counts the active ones', () => {
+    mockTasks({ data: board })
+    mockRepos(twoRepos)
+    render(<FactoryClient />)
+    const toggle = screen.getByRole('button', { name: 'Filters' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.change(screen.getByLabelText('Repo'), { target: { value: 'r2' } })
+    expect(screen.getByRole('button', { name: 'Filters (1)' })).toBeInTheDocument()
   })
 
   it('offers no repo filter or repo names with a single repo', () => {
@@ -644,34 +676,20 @@ describe('FactoryClient', () => {
     await waitFor(() => expect(mockMove).toHaveBeenCalledWith('a', TaskStatus.DONE))
   })
 
-  it('asks for a reason when a card is dropped on Waiting', async () => {
-    mockTasks({ data: board })
-    render(<FactoryClient />)
-    const dt = { getData: vi.fn(() => 'a'), setData: vi.fn() }
-    fireEvent.drop(screen.getByRole('region', { name: 'Waiting' }), { dataTransfer: dt })
-    expect(mockMove).not.toHaveBeenCalled()
-    expect(screen.getByTestId('wait-dialog')).toHaveTextContent('a')
-    fireEvent.click(screen.getByRole('button', { name: 'submit wait' }))
-    await waitFor(() =>
-      expect(mockMove).toHaveBeenCalledWith('a', TaskStatus.WAITING, { text: 'why' })
-    )
-    expect(screen.queryByTestId('wait-dialog')).not.toBeInTheDocument()
-  })
-
-  it('filters Waiting tasks by what they wait on', () => {
+  it('filters tasks by what they wait on', () => {
     mockTasks({
       data: create(ListTasksResponseSchema, {
         tasks: [
           create(TaskSchema, {
             id: 'w1',
             title: 'Owner wait',
-            status: TaskStatus.WAITING,
+            status: TaskStatus.IN_PROGRESS,
             wait: { kind: WaitKind.OWNER, text: 'x' }
           }),
           create(TaskSchema, {
             id: 'w2',
             title: 'Deploy wait',
-            status: TaskStatus.WAITING,
+            status: TaskStatus.READY,
             wait: { kind: WaitKind.DEPLOY, text: 'y' }
           })
         ]
@@ -906,11 +924,13 @@ describe('closing an epic', () => {
       expect(mockReplace).toHaveBeenLastCalledWith('/factory')
     })
 
-    it('opens the task named by an exact id', () => {
+    it('filters to the task named by an exact id without opening it', () => {
       mockTasks({ data: searchBoard })
       render(<FactoryClient />)
-      type('t828')
-      expect(screen.getByTestId('detail')).toHaveTextContent('T-828')
+      type('t-828')
+      expect(screen.queryByTestId('detail')).not.toBeInTheDocument()
+      expect(screen.getByText('Alpha')).toBeInTheDocument()
+      expect(screen.queryByText('Beta')).not.toBeInTheDocument()
     })
   })
 })

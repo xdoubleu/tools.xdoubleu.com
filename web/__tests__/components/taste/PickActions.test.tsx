@@ -4,7 +4,8 @@ import { create } from '@bufbuild/protobuf'
 const mockActions = {
   setFeedback: vi.fn().mockResolvedValue(undefined),
   setSaved: vi.fn().mockResolvedValue(undefined),
-  accept: vi.fn().mockResolvedValue(undefined)
+  accept: vi.fn().mockResolvedValue(undefined),
+  markSeen: vi.fn().mockResolvedValue(undefined)
 }
 vi.mock('@/hooks/useTaste', () => ({ usePickActions: () => mockActions }))
 
@@ -88,5 +89,32 @@ describe('PickActions', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save Hyperion' }))
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+  })
+
+  it('logs a book pick as read with a rating', async () => {
+    render(<PickActions pick={create(RecommendationSchema, { ...book, canMarkSeen: true })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Already read' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Rate 4 stars' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(mockActions.markSeen).toHaveBeenCalledWith('r1', 4, false))
+  })
+
+  it('asks when a series was watched', async () => {
+    const series = create(RecommendationSchema, {
+      id: 'r3',
+      domain: 'series',
+      title: 'Severance',
+      canMarkSeen: true
+    })
+    render(<PickActions pick={series} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Already seen' }))
+    fireEvent.click(screen.getByLabelText('A while ago, not today'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(mockActions.markSeen).toHaveBeenCalledWith('r3', 0, true))
+  })
+
+  it('offers no already-seen action on a pick that cannot be logged', () => {
+    render(<PickActions pick={create(RecommendationSchema, { ...book, domain: 'games' })} />)
+    expect(screen.queryByRole('button', { name: /Already/ })).not.toBeInTheDocument()
   })
 })

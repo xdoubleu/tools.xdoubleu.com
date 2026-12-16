@@ -41,7 +41,7 @@ func TestAWaitingOnJobMovesItsTaskToWaitingNamingTheDependencies(t *testing.T) {
 	require.NoError(t, err)
 
 	got := env.task(t, task.Id)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, got.Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, got.Task.Status)
 	require.NotNil(t, got.Task.Wait)
 	assert.Equal(t, factoryv1.WaitKind_WAIT_KIND_TASKS, got.Task.Wait.Kind)
 	require.NotEmpty(t, got.Comments)

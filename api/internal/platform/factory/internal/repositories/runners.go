@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/wardkeep/models"
 )
 
 type RunnersRepository struct {
@@ -16,13 +16,13 @@ type RunnersRepository struct {
 }
 
 const runnerColumns = `id, name, created_by, created_at, pairing_expires_at,
-	paired_at, last_seen, version, revoked_at`
+	paired_at, last_seen, version, revoked_at, jobs_off`
 
 func scanRunner(row rowScanner) (*models.Runner, error) {
 	var r models.Runner
 	err := row.Scan(
 		&r.ID, &r.Name, &r.CreatedBy, &r.CreatedAt, &r.PairingExpiresAt,
-		&r.PairedAt, &r.LastSeen, &r.Version, &r.RevokedAt,
+		&r.PairedAt, &r.LastSeen, &r.Version, &r.RevokedAt, &r.JobsOff,
 	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
@@ -82,23 +82,16 @@ func (r *RunnersRepository) ByToken(
 }
 
 // Touch records that the runner was heard from; a runner revoked meanwhile is
-// not found. An empty version keeps the last one; the repo allowlist is replaced
-// only when the runner reported one.
+// not found. An empty version keeps the last one.
 func (r *RunnersRepository) Touch(
 	ctx context.Context,
 	id uuid.UUID,
 	version string,
-	repos []string,
-	reported bool,
 ) error {
-	if repos == nil {
-		repos = []string{}
-	}
 	tag, err := r.db.Exec(ctx, `
 		UPDATE factory.runners
-		SET last_seen = now(), version = COALESCE(NULLIF($2, ''), version),
-			repos = CASE WHEN $4 THEN $3::text[] ELSE repos END
-		WHERE id = $1 AND revoked_at IS NULL`, id, version, repos, reported)
+		SET last_seen = now(), version = COALESCE(NULLIF($2, ''), version)
+		WHERE id = $1 AND revoked_at IS NULL`, id, version)
 	if err != nil {
 		return err
 	}
@@ -108,26 +101,16 @@ func (r *RunnersRepository) Touch(
 	return nil
 }
 
-// RepoAllowed reports whether an online runner allows the repo ("owner/name"). A
-// runner that never reported an allowlist is assumed to allow every repo.
-func (r *RunnersRepository) RepoAllowed(
+// SetJobsOff records why the runner's job loop is off; "" clears it.
+func (r *RunnersRepository) SetJobsOff(
 	ctx context.Context,
-	repo string,
-) (bool, error) {
-	return repoAllowed(ctx, r.db, repo)
-}
-
-func repoAllowed(ctx context.Context, db postgres.DB, repo string) (bool, error) {
-	var ok bool
-	err := db.QueryRow(ctx, `
-		SELECT EXISTS (
-			SELECT 1 FROM factory.runners
-			WHERE paired_at IS NOT NULL AND revoked_at IS NULL
-				AND last_seen > now() - make_interval(secs => $2)
-				AND (repos IS NULL OR lower($1) = ANY(
-					SELECT lower(x) FROM unnest(repos) x))
-		)`, repo, models.OnlineWindow.Seconds()).Scan(&ok)
-	return ok, postgres.PgxErrorToHTTPError(err)
+	id uuid.UUID,
+	reason string,
+) error {
+	_, err := r.db.Exec(ctx,
+		`UPDATE factory.runners SET jobs_off = $2 WHERE id = $1 AND jobs_off <> $2`,
+		id, reason)
+	return err
 }
 
 // SetMaxJobs records how many jobs the runner runs at once.

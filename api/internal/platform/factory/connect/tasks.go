@@ -13,9 +13,9 @@ import (
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	sharedmodels "tools.xdoubleu.com/internal/models"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
-	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 	"tools.xdoubleu.com/internal/platform/factory/present"
+	"tools.xdoubleu.com/wardkeep/models"
+	"tools.xdoubleu.com/wardkeep/services"
 )
 
 // Deps is what the Connect handlers and the MCP tools share.
@@ -28,6 +28,8 @@ type Deps struct {
 	StepUp StepUp
 	// Chats pushes new chat events to the sockets watching them; nil pushes none.
 	Chats ChatPublisher
+	// Monitor reads the monitoring page's sources.
+	Monitor *services.Monitor
 }
 
 // Present converts task data for the proto DTOs.
@@ -152,7 +154,10 @@ func (h *taskConnectHandler) ListTasks(
 	return &factoryv1.ListTasksResponse{
 		Tasks: h.app.Present().Tasks(ctx, board.Tasks), PickupPaused: board.PickupPaused,
 		ClaudeLimitedUntil: limited, QueueStalled: board.QueueStalled,
-		LingeringPullRequests: int32(board.LingeringGate), //nolint:gosec // a small count
+		//nolint:gosec // a small count
+		LingeringPullRequests: int32(len(board.LingeringGate)),
+		LingeringPulls:        present.LingeringPulls(board.LingeringGate),
+		TaskJobs:              present.TaskJobs(board.TaskJobs),
 	}, nil
 }
 

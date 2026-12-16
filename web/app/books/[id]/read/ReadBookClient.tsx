@@ -50,15 +50,6 @@ export default function ReadBookClient({ id }: { id: string }) {
     if (openedOnline || !bookId) return
     void isWebPubWarm(bookId).then(setWebPubCached, () => setWebPubCached(false))
   }, [openedOnline, bookId])
-  const format = userBook ? pickReaderFormat(userBook.formats, requestedFormat) : null
-  const version = (format && userBook?.fileVersions[format]) || ''
-  // Readium reads an EPUB from the API (or its offline copy); only a PDF is a file.
-  const { file, error: fileError } = useOfflineBookFile(
-    format === 'pdf' ? bookId : null,
-    format,
-    version
-  )
-
   // Resume from a read made after mounting: the SWR cache may predate this
   // session's saves or another device's. A failed read falls back to the cache.
   const readingState = useReadingState(bookId)
@@ -80,6 +71,22 @@ export default function ReadBookClient({ id }: { id: string }) {
       cancelled = true
     }
   }, [bookId, refreshReadingState])
+  // A PDF page the EPUB can't show (a physical page sync) opens the PDF.
+  const pdfPageOnly = !!resume?.position && 'page' in resume.position && !resume.alsoAt
+  const format = userBook
+    ? pickReaderFormat(
+        userBook.formats,
+        requestedFormat ?? (pdfPageOnly && userBook.formats.includes('pdf') ? 'pdf' : null)
+      )
+    : null
+  const version = (format && userBook?.fileVersions[format]) || ''
+  // Readium reads an EPUB from the API (or its offline copy); only a PDF is a file.
+  const { file, error: fileError } = useOfflineBookFile(
+    format === 'pdf' ? bookId : null,
+    format,
+    version
+  )
+
   const saveProgress = useReadingProgressSaver(bookId)
 
   const onRelocate = (location: ReaderLocation) => saveProgress(location)

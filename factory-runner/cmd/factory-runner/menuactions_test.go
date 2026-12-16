@@ -43,18 +43,6 @@ func TestMenuModeWritesTheConfigAndTheStopFlag(t *testing.T) {
 	assert.False(t, e.app.control.Paused())
 }
 
-func TestMenuReposAddAndRemove(t *testing.T) {
-	e := menuEnv(t)
-	require.NoError(t, e.app.addRepo("xdoubleu/tools"))
-	require.NoError(t, e.app.addRepo("xdoubleu/api"))
-	assert.Equal(t, []string{"xdoubleu/api", "xdoubleu/tools"}, e.app.repos())
-
-	require.Error(t, e.app.addRepo("not a repo"))
-	require.NoError(t, e.app.removeRepo("xdoubleu/api"))
-	assert.Equal(t, []string{"xdoubleu/tools"}, e.app.repos())
-	require.Error(t, e.app.removeRepo("xdoubleu/api"))
-}
-
 func TestPairWithKeepsAFreshMacOffAndTakesTheServer(t *testing.T) {
 	e := menuEnv(t)
 	e.app.control.SetUnpaired()

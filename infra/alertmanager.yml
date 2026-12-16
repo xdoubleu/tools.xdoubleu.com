@@ -1,0 +1,20 @@
+# Every alert goes to the factory, which queues the routine named by its
+# `routine` label and posts to Slack only for severity=critical (adr-0065).
+# Resolved notifications are sent too; the factory queues nothing for them.
+route:
+  receiver: factory
+  group_by: [alertname]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 12h
+
+receivers:
+  - name: factory
+    webhook_configs:
+      - url: https://tools.xdoubleu.com/api/factory/routine-trigger
+        send_resolved: true
+        http_config:
+          authorization:
+            type: Bearer
+            # FACTORY_ALERT_WEBHOOK_SECRET, written by infra/main.tf.
+            credentials_file: /etc/alertmanager/webhook_secret

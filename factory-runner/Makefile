@@ -61,8 +61,15 @@ lint/darwin: tools/lint
 lint/fix: tools/lint
 	golangci-lint run --fix
 
+# The wardcase CLI of the same release, embedded in the runner (cmd/factory-runner/
+# wardcase_bundle.go) so a self-update ships both and a `wardcase --version` matches.
+bundle/wardcase:
+	cd ../wardcase && CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath \
+		-ldflags="-w -s -X main.Version=$(WARDCASE_VERSION)" \
+		-o ../factory-runner/cmd/factory-runner/embedded/wardcase ./cmd/wardcase
+
 # CGO_ENABLED=1 fails a cgo-less build rather than shipping the no-menu-bar stub.
-build:
+build: bundle/wardcase
 	CGO_ENABLED=1 go build -ldflags="-w -s -X main.Release=$(RELEASE) -X main.WardcaseVersion=$(WARDCASE_VERSION) -X main.UpdatePublicKey=$(UPDATE_PUBLIC_KEY)" \
 		-o=./bin/factory-runner-darwin-arm64 ./cmd/factory-runner
 
@@ -74,3 +81,11 @@ dist: build
 
 image:
 	container build -t ghcr.io/xdoubleu/wardcase:dev -f ../wardcase/Containerfile ..
+
+# CI also runs macOS: type-check and compile every package and its tests for
+# darwin (no cgo), so build-tag and API breaks surface without a Mac.
+check/darwin:
+	GOOS=darwin CGO_ENABLED=0 go vet ./...
+	@for p in $$(GOOS=darwin CGO_ENABLED=0 go list ./...); do \
+		GOOS=darwin CGO_ENABLED=0 go test -c -o /dev/null $$p || exit 1; \
+	done

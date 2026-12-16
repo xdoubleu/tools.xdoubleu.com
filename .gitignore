@@ -13,3 +13,7 @@ opencode.json.bak
 .mcp.json
 CLAUDE.md
 __pycache__/
+
+# The embedded board bundle (npm run build:board in web/).
+/wardkeep/ui/dist/*
+!/wardkeep/ui/dist/.gitkeep

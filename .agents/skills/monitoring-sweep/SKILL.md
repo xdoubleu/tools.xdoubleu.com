@@ -1,13 +1,13 @@
 ---
 name: monitoring-sweep
-description: Sweep every currently-open monitoring problem (Sentry errors, red CI/failing PRs, breaching perf alerts, security alerts, Grafana-managed alert state, orphaned storage) and dispatch one isolated subagent per problem to root-cause it, then close the loop on the signal itself. Also flags Sentry issues a shipped fix should have closed. Use whenever the user asks to "check the monitoring page", "look into open issues", "fix what's flagged on /monitoring", or "do a monitoring sweep".
+description: Sweep every currently-open monitoring problem (Sentry errors, lingering red PRs, breaching perf alerts, security alerts, alert-rule state, orphaned storage) and dispatch one isolated subagent per problem to root-cause it, then close the loop on the signal itself. Also flags Sentry issues a shipped fix should have closed. Use whenever the user asks to "check the monitoring page", "look into open issues", "fix what's flagged on /monitoring", or "do a monitoring sweep".
 ---
 
 # Monitoring Sweep
 
-Work through everything Grafana's alert rules and the observability tools report
+Work through everything Prometheus's alert rules and the observability tools report
 as non-zero, via isolated subagents; this session only triages and dispatches.
-Grafana aggregates and detects ([adr-0063](../../../docs/adr-0063-integrations-through-wardcase-sessions.md)).
+Prometheus aggregates and detects ([adr-0063](../../../docs/adr-0063-integrations-through-wardcase-sessions.md)).
 
 ## Modes
 
@@ -29,21 +29,28 @@ worktrees; the outcome file's first line is the summary (step 8).
 1. **Pull every source.** Vendor data and GitHub come through the routes
    wardcase gives the session, not tools-apps; tools-apps keeps only its own
    data and Prometheus metrics.
-   - **`get_grafana_alerts` first** — the only source of rule state
-     (Grafana-managed alerts never reach `ALERTS{}`). A rule in
-     `Alerting` is the ground truth for "something changed". Rules:
-     `infra/grafana/provisioning/alerting/rules.yml`.
+   - **`node .agents/skills/monitoring-sweep/gather.mjs`** pulls the sources
+     below in one script and prints a compact JSON digest; what it lists
+     under `unavailable` was not read, never clean. `context-use.mjs` prints
+     the session's context-token use. A routine's outcome ends with a `Routes:`
+     line naming the proxy routes the job had.
+   - **`get_alerts` first** — rule state from Prometheus, the alerts
+     Alertmanager delivers to the factory. A rule in `firing` is the ground
+     truth for "something changed". Rules: `infra/prometheus-rules/alerts.yml`.
    - **Sentry** — unresolved errors via Sentry's hosted MCP (`search_issues`,
      query `is:unresolved`), each issue's project mapped to a registered repo
-     (cross-check Grafana's `IssueSentryUnresolved`).
-   - **GitHub** — red PRs (`gh pr list --json
-     number,title,headRefName,mergeStateStatus,statusCheckRollup` per
-     registered repo), the latest `main` push run (`gh run list --branch
-     main`), and security alerts (`gh api
-     "/repos/{owner}/{repo}/dependabot/alerts?state=open"`, code- and
-     secret-scanning) per registered repo.
-   - `gather.mjs <owner/repo>...` is a scripted version of the above, an unproven
-     candidate ([adr-0064](../../../docs/adr-0064-wardcase-code-mode.md)).
+     (cross-check `IssueSentryUnresolved`).
+     An issue titled `Factory job setup failed: <cause> (<repo>)` is a sandbox
+     setup failure the api reported when a job's Blocked line named it (empty
+     `node_modules`, unreachable registry, missing tool); its count is the
+     number of jobs hit. Its workstream is the sandbox fix, not the repo's code.
+   - **GitHub** — in a factory routine the VM has no `gh`: read REST paths
+     with `curl -fsS --noproxy '*' "$WARDCASE_PROXY/cred-gh/<path>"` (GET
+     only). Red PRs (`repos/{owner}/{repo}/pulls`, then each head's check
+     runs), the latest `main` push run (`actions/runs?branch=main`), and
+     security alerts (`dependabot/alerts?state=open`, `code-scanning/alerts`,
+     `secret-scanning/alerts`) per registered repo. Interactively, `gh` does
+     the same.
    - **`get_storage_stats`** — `.latest.orphanCount`/`orphanKeys`.
    - **`get_slow_transactions`** — informational p95 list.
    - **`prom_query`** for raw gauges (`issue_signal_collector.go`), which the
@@ -65,9 +72,13 @@ worktrees; the outcome file's first line is the summary (step 8).
 3. **Cluster into independent workstreams** by root cause and files touched,
    so parallel subagents never collide:
    - One Sentry issue = one workstream unless issues share a root cause.
-   - Red main + same-shaped failing PRs = one workstream. Unattended: skip
-     red `main` and failing PRs in `red-pr-repair`'s scope; just mention them
-     in the summary. Other red PRs still get a task.
+   - Red main is `red-pr-repair`'s (it runs the moment CI fails); just mention
+     it. **Lingering red PRs are the sweep's:** an open PR in `red-pr-repair`'s
+     scope that is red or stuck (conflict, behind, pending, green with
+     auto-merge unarmed) for over 6 hours, with no open task and no
+     `xdoubleu-routines` comment on its head SHA, is one workstream, filed as
+     a task; one that has either is only mentioned. Same-shaped failing PRs
+     are one workstream.
    - Each breaching perf alert / slow transaction = one workstream.
    - Security alerts: hand the whole batch to `dependabot-triage`.
 

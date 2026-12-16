@@ -24,6 +24,11 @@ import (
 
 const mcpAppName = "feeds"
 
+type mcpListCuratedArgs struct {
+	Limit  int32 `json:"limit,omitempty"  jsonschema:"page size, 0 for default (10)"`
+	Offset int32 `json:"offset,omitempty" jsonschema:"ranked items to skip"`
+}
+
 //nolint:lll // struct tags can't wrap
 type mcpListItemsArgs struct {
 	FeedID       string `json:"feed_id,omitempty"       jsonschema:"restrict to one feed"`
@@ -56,6 +61,13 @@ func Register(srv *mcp.Server, feeds *services.FeedService, logger *slog.Logger)
 			"90 days, at most 10% read), not yet covered by a rule or "+
 			"dismissed, as candidate category filter rules.",
 		t.mcpGetFilterRuleSuggestions)
+	mcptools.AddReadTool(srv, mcpAppName, "feeds_list_curated",
+		"The user's curated feed: unread items ranked from their open, read "+
+			"and dismiss signals, each with source, summary and why it ranks.",
+		t.mcpListCurated)
+	mcptools.AddReadTool(srv, mcpAppName, "feeds_get_drop_suggestions",
+		"Feeds the user rarely engages with, not yet dismissed, as candidates "+
+			"to unsubscribe from.", t.mcpGetDropSuggestions)
 }
 
 type tools struct {
@@ -191,4 +203,42 @@ func (t tools) mcpGetFilterRuleSuggestions(
 		out[i] = protomap.FilterRuleSuggestion(sg)
 	}
 	return &feedsv1.GetFilterRuleSuggestionsResponse{Suggestions: out}, nil
+}
+
+func (t tools) mcpListCurated(
+	ctx context.Context, args mcpListCuratedArgs,
+) (proto.Message, error) {
+	uid, err := userID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	items, hasMore, err := t.feeds.ListCuratedPage(
+		ctx, uid, int(args.Limit), int(args.Offset),
+	)
+	if err != nil {
+		return nil, connecttools.MapError(err)
+	}
+	out := make([]*feedsv1.CuratedItem, len(items))
+	for i, it := range items {
+		out[i] = protomap.CuratedItem(it)
+	}
+	return &feedsv1.ListCuratedFeedResponse{Items: out, HasMore: hasMore}, nil
+}
+
+func (t tools) mcpGetDropSuggestions(
+	ctx context.Context, _ mcptools.NoArgs,
+) (proto.Message, error) {
+	uid, err := userID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	suggestions, err := t.feeds.GetDropSuggestions(ctx, uid)
+	if err != nil {
+		return nil, connecttools.MapError(err)
+	}
+	out := make([]*feedsv1.DropSuggestion, len(suggestions))
+	for i, sg := range suggestions {
+		out[i] = protomap.DropSuggestion(sg)
+	}
+	return &feedsv1.GetDropSuggestionsResponse{Suggestions: out}, nil
 }

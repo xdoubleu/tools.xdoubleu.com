@@ -21,6 +21,8 @@ interface BookShelfTagFieldsProps {
   knownShelves: string[]
   knownTags: string[]
   onSaved?: () => void
+  /** Leave the shelf pills out; the page header owns the status control. */
+  hideStatus?: boolean
 }
 
 /**
@@ -31,9 +33,11 @@ export default function BookShelfTagFields({
   userBook,
   knownShelves,
   knownTags,
-  onSaved
+  onSaved,
+  hideStatus
 }: BookShelfTagFieldsProps) {
-  const [status, setStatus] = useState(userBook.status)
+  const [localStatus, setStatus] = useState(userBook.status)
+  const status = hideStatus ? userBook.status : localStatus
   const [tags, setTags] = useState<string[]>(displayTags(userBook.tags))
   const [newTag, setNewTag] = useState('')
   const [newShelf, setNewShelf] = useState('')
@@ -108,22 +112,24 @@ export default function BookShelfTagFields({
           Shelf
         </Label>
         <div className="flex flex-wrap items-center gap-2 sm:gap-1.5">
-          {BOOK_STATUSES.map(({ value, label }) => (
-            <TogglePill
-              key={value}
-              label={label}
-              active={status === value}
-              onClick={() => void handleStatusChange(value)}
-            />
-          ))}
-          {customShelves.map((s) => (
-            <TogglePill
-              key={s}
-              label={s}
-              active={status === s}
-              onClick={() => void handleStatusChange(s)}
-            />
-          ))}
+          {!hideStatus &&
+            BOOK_STATUSES.map(({ value, label }) => (
+              <TogglePill
+                key={value}
+                label={label}
+                active={status === value}
+                onClick={() => void handleStatusChange(value)}
+              />
+            ))}
+          {!hideStatus &&
+            customShelves.map((s) => (
+              <TogglePill
+                key={s}
+                label={s}
+                active={status === s}
+                onClick={() => void handleStatusChange(s)}
+              />
+            ))}
           {!showShelfInput && (
             <Button type="button" variant="ghost" size="sm" onClick={() => setShowShelfInput(true)}>
               + Add shelf

@@ -158,7 +158,8 @@ message Recommendation {
   repeated Source sources = 10;
   // The model's 0-100 score, plus the services bonus.
   int32 score = 11;
-  // hit, miss, not_interested, known (already knew it), or empty.
+  // hit, miss, not_interested, known (already knew it), seen (logged as done
+  // in its app), or empty.
   string feedback = 12;
   bool saved = 13;
   // Added to the books or movies backlog.
@@ -170,6 +171,9 @@ message Recommendation {
   // AcceptRecommendation adds it to the books or movies backlog; otherwise
   // it saves it.
   bool can_accept = 17;
+  // MarkRecommendationSeen logs it as done in its app. Books, movies and
+  // series only; games sync from Steam.
+  bool can_mark_seen = 18;
 }
 
 message ListRecommendationsRequest {
@@ -296,6 +300,57 @@ message RemoveFavouriteShowResponse {}
 // The caller's consumption log across every app; per user. Requests with
 // shared set cover instead the family's shared movies & series list, treating
 // the family as one person.
+// The triage verdict on one backlog item. App and item_id name the item in its
+// owning app, which is the link target.
+message BacklogVerdict {
+  // books, games, movies or series.
+  string domain = 1;
+  string app = 2;
+  string item_id = 3;
+  // up_next, keep or consider_dropping.
+  string verdict = 4;
+  string reason = 5;
+  // The model's 0-100 certainty in the verdict.
+  int32 confidence = 6;
+  // True once the user kept the item; it never returns as consider_dropping.
+  bool dismissed = 7;
+  // RFC3339.
+  string scored_at = 8;
+}
+
+message ListBacklogVerdictsRequest {
+  // The family's shared movies & series backlog instead of the caller's own.
+  bool shared = 1;
+  // Empty for every app.
+  string app = 2;
+}
+message ListBacklogVerdictsResponse {
+  repeated BacklogVerdict verdicts = 1;
+}
+
+message KeepBacklogItemRequest {
+  bool shared = 1;
+  string app = 2;
+  string item_id = 3;
+}
+message KeepBacklogItemResponse {}
+
+// Logs a book as read or a movie or series as watched in its own app, rated,
+// and takes the pick off the open picks.
+message MarkRecommendationSeenRequest {
+  string id = 1;
+  // 1-5 stars; 0 leaves it unrated.
+  int32 rating = 2;
+  // Date a series' watches unknown instead of today.
+  bool unknown_date = 3;
+  // Read or change the family's shared taste instead of the caller's own. It
+  // covers only the shared movies & series list.
+  bool shared = 4;
+}
+message MarkRecommendationSeenResponse {
+  Recommendation recommendation = 1;
+}
+
 service TasteService {
   rpc GetStats(GetStatsRequest) returns (GetStatsResponse);
   rpc ListEvents(ListEventsRequest) returns (ListEventsResponse);
@@ -309,6 +364,8 @@ service TasteService {
   rpc SetSaved(SetSavedRequest) returns (SetSavedResponse);
   rpc AcceptRecommendation(AcceptRecommendationRequest)
     returns (AcceptRecommendationResponse);
+  rpc MarkRecommendationSeen(MarkRecommendationSeenRequest)
+    returns (MarkRecommendationSeenResponse);
   rpc SetEmailNewPicks(SetEmailNewPicksRequest) returns (SetEmailNewPicksResponse);
   // Favourite podcast shows (found through iTunes) are the podcasts domain's
   // only signal.
@@ -318,4 +375,9 @@ service TasteService {
   rpc AddFavouriteShow(AddFavouriteShowRequest) returns (AddFavouriteShowResponse);
   rpc RemoveFavouriteShow(RemoveFavouriteShowRequest)
     returns (RemoveFavouriteShowResponse);
+  // Backlog triage verdicts. Keeping an item only dismisses its verdict in
+  // taste; nothing is removed from the owning app.
+  rpc ListBacklogVerdicts(ListBacklogVerdictsRequest)
+    returns (ListBacklogVerdictsResponse);
+  rpc KeepBacklogItem(KeepBacklogItemRequest) returns (KeepBacklogItemResponse);
 }

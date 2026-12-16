@@ -29,7 +29,7 @@ internal/kobogateway/  # loopback HTTPS server; no AppKit
 
 ## Building (macOS only)
 
-`make build | dist | test | lint | lint/fix`. `make dist` needs `sips`/`iconutil`/`hdiutil`. `make test` is pure fs/httptest, no DB.
+`make build | dist | test | lint | lint/darwin | lint/fix` (`lint/darwin` is the Linux cross-lint of what CI sees on macOS, minus the cgo file). `make dist` needs `sips`/`iconutil`/`hdiutil`. `make test` is pure fs/httptest, no DB.
 
 Go's linker sets the minimum macOS (13 for Go 1.27); keep `Info.plist`'s `LSMinimumSystemVersion` in step.
 

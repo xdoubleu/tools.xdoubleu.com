@@ -6,6 +6,7 @@ import (
 	"os"
 	osexec "os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -20,14 +21,19 @@ const stubNix = `#!/bin/sh
 echo "$*" >> "$CALLS"
 [ "$1" != store ] || echo "gc: cannot access gc-socket" >&2
 [ "$1" = print-dev-env ] || exit 0
+[ -z "$ENOSPC" ] || { echo "error: No space left on device" >&2; exit 1; }
+if [ -n "$GIT_FLAKE_BROKEN" ] && [ "$(eval echo \${$#})" != path:. ]; then
+	echo "error: getting working directory status" >&2; exit 1
+fi
 [ -z "$FAIL_DEVENV" ] || { echo "error: flake broke" >&2; exit 1; }
 echo "export DEVENV=stub https_proxy=leaked"
 `
 
-// stubDF reports USED_KB as the volume's used space, in df -Pk's layout.
+// stubDF reports CAP_KB, USED_KB and AVAIL_KB as the volume's sizes,
+// in df -Pk's layout.
 const stubDF = `#!/bin/sh
 echo "Filesystem 1024-blocks Used Available Capacity Mounted on"
-echo "store 100000000 ${USED_KB:-0} 0 0% $2"
+echo "store ${CAP_KB:-100000000} ${USED_KB:-0} ${AVAIL_KB:-100000000} 0% $2"
 `
 
 const lockFile = `{"nodes":{
@@ -91,6 +97,15 @@ func TestACheckoutWithoutAFlakeRunsItsCommandDirectly(t *testing.T) {
 	assert.Contains(t, out, "ran in")
 }
 
+func TestAWorktreeWithAnUncachedFlakeBuildsItsDevShellFromThePath(t *testing.T) {
+	checkout := flakeCheckout(t, lockFile)
+	write(t, filepath.Join(checkout, ".git"), "gitdir: /host/repo/.git/worktrees/x\n")
+
+	_, out := nixSession(t, t.TempDir(), checkout, "", nixBox(t, 0), "GIT_FLAKE_BROKEN=1")
+
+	assert.Contains(t, out, "devenv=stub")
+}
+
 func TestACheckoutWithAFlakeRunsInsideItsCachedDevShell(t *testing.T) {
 	checkout := flakeCheckout(t, lockFile)
 	root := t.TempDir()
@@ -100,9 +115,10 @@ func TestACheckoutWithAFlakeRunsInsideItsCachedDevShell(t *testing.T) {
 	assert.Contains(t, out, "ran in "+filepath.Base(checkout)+" devenv=stub proxy=\n")
 	profile := filepath.Join(root, "var", "nix", "profiles",
 		"devshell-"+filepath.Base(checkout))
-	assert.Equal(t, "profile wipe-history --profile "+profile+"\n"+
-		"print-dev-env --profile "+profile+" --no-write-lock-file --override-input "+
-		"nixpkgs tarball+http://gw:8118/nixsrc/NixOS/nixpkgs/tar.gz/abc123\n", calls)
+	assert.Equal(t, "profile wipe-history --older-than 1d --profile "+profile+"\n"+
+		"print-dev-env --profile "+profile+" --option substitute true "+
+		"--option connect-timeout 30 --no-write-lock-file --override-input "+
+		"nixpkgs tarball+http://gw:8118/nixsrc/NixOS/nixpkgs/tar.gz/abc123 path:.\n", calls)
 	envs, err := filepath.Glob(filepath.Join(root, "var", "wardcase", "devenv", "*.sh"))
 	require.NoError(t, err)
 	assert.Len(t, envs, 1)
@@ -226,7 +242,7 @@ func TestTheNixStoreIsMountedReadWriteAndFlakesAreEntered(t *testing.T) {
 	assert.Contains(t, execLine, "nix print-dev-env")
 	assert.Contains(t, execLine, "df -Pk /nix")
 	assert.NotContains(t, execLine, "du -sk")
-	assert.Contains(t, execLine, "-le 16777216")
+	assert.Contains(t, execLine, "max=$((cap - 6291456))")
 }
 
 func TestASeedThatCannotBeCopiedFailsTheSessionLoudly(t *testing.T) {
@@ -282,4 +298,72 @@ func TestAStaleStoreLockIsBroken(t *testing.T) {
 
 	assert.Contains(t, out, "ran in")
 	assert.NoDirExists(t, lock)
+}
+
+func TestTheImageSetupScriptNeverCollectsAndSeedsFromTheImage(t *testing.T) {
+	script := vm.NixSetupScript()
+	assert.NotContains(t, script, "nix store gc")
+	assert.Contains(t, script, "/opt/nix-seed")
+	assert.Contains(t, script, "devshell-$dev")
+}
+
+const gib = 1 << 20 // KiB
+
+func TestTheDefaultCapFollowsTheVolumeLessHeadroomForASecondNixpkgs(t *testing.T) {
+	root := t.TempDir()
+	cap20 := "CAP_KB=" + strconv.Itoa(20*gib)
+
+	under, _ := nixSession(t, root, t.TempDir(), "", nixBox(t, 0), cap20,
+		"USED_KB="+strconv.Itoa(14*gib))
+	over, _ := nixSession(t, root, t.TempDir(), "", nixBox(t, 0), cap20,
+		"USED_KB="+strconv.Itoa(14*gib+1))
+
+	assert.Empty(t, under, "14 of 20 GiB leaves the 6 GiB headroom")
+	assert.Equal(t, "store gc\n", over, "19 of 20 GiB collects before the build")
+}
+
+func TestAColdBuildOnANearlyFullVolumeDropsStaleShellsAndCollects(t *testing.T) {
+	root := t.TempDir()
+	devenvs := filepath.Join(root, "var", "wardcase", "devenv")
+	require.NoError(t, os.MkdirAll(devenvs, 0o755))
+	stale := filepath.Join(devenvs, "old-"+strings.Repeat("a", 32)+".sh")
+	write(t, stale, "x")
+	old := time.Now().Add(-30 * 24 * time.Hour)
+	require.NoError(t, os.Chtimes(stale, old, old))
+	profiles := filepath.Join(root, "var", "nix", "profiles")
+	require.NoError(t, os.MkdirAll(profiles, 0o755))
+	write(t, filepath.Join(profiles, "devshell-old"), "x")
+
+	calls, _ := nixSession(t, root, flakeCheckout(t, ""), "", nixBox(t, 0),
+		"USED_KB=1", "AVAIL_KB="+strconv.Itoa(gib))
+
+	assert.True(t, strings.HasPrefix(calls, "store gc\n"), calls)
+	assert.NoFileExists(t, stale)
+	assert.NoFileExists(t, filepath.Join(profiles, "devshell-old"))
+}
+
+func TestAColdBuildWithRoomDoesNotCollect(t *testing.T) {
+	calls, _ := nixSession(t, t.TempDir(), flakeCheckout(t, ""), "", nixBox(t, 0),
+		"USED_KB=1")
+
+	assert.NotContains(t, calls, "store gc")
+}
+
+func TestARunOutOfSpaceNamesTheNextStep(t *testing.T) {
+	root := t.TempDir()
+	bin := filepath.Join(root, "var", "nix", "profiles", "default", "bin")
+	require.NoError(t, os.MkdirAll(bin, 0o755))
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "store"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(bin, "nix"), []byte(stubNix), 0o755))
+	script := vm.NixScriptForTest(nixBox(t, 0), root, t.TempDir(), "") + `exec "$@"`
+	cmd := osexec.Command("sh", "-c", script, "sh", "true")
+	cmd.Dir = flakeCheckout(t, "")
+	cmd.Env = append(os.Environ(), "CALLS=/dev/null", "ENOSPC=1")
+
+	out, err := cmd.CombinedOutput()
+
+	require.Error(t, err)
+	assert.Contains(t, string(out), "No space left on device")
+	assert.Contains(t, string(out), "hdiutil resize -size 40g")
+	assert.Contains(t, string(out), "nix-store.sparsebundle")
 }

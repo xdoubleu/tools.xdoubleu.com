@@ -13,7 +13,7 @@ import (
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/internal/platform/factory"
-	"tools.xdoubleu.com/internal/platform/githubapp"
+	"tools.xdoubleu.com/wardkeep/githubapp"
 )
 
 const ownPull = "https://github.com/xdoubleu/tools.xdoubleu.com/pull/42"
@@ -38,6 +38,13 @@ type fakeGitHub struct {
 	// files answers PullRequestFiles by number; filesErr fails it.
 	files    map[int][]string
 	filesErr error
+	// merges records the pull requests a merge was asked for; mergeErr answers by number.
+	merges   []int
+	mergeErr map[int]error
+	// closed records the pull requests closed; comments answers
+	// PullRequestComments by number.
+	closed   []int
+	comments map[int][]githubapp.Comment
 	// uncovered is the set of repo names the installation doesn't cover.
 	uncovered map[string]bool
 }
@@ -82,6 +89,42 @@ func (f *fakeGitHub) PullRequestFiles(
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.files[number], f.filesErr
+}
+
+func (f *fakeGitHub) MergePullRequest(
+	_ context.Context, _, _ string, number int, _ string,
+) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.merges = append(f.merges, number)
+	return f.mergeErr[number]
+}
+
+func (f *fakeGitHub) ClosePullRequest(
+	_ context.Context, _, _ string, number int,
+) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.closed = append(f.closed, number)
+	return nil
+}
+
+func (f *fakeGitHub) PullRequestComments(
+	_ context.Context, _, _ string, number int,
+) ([]githubapp.Comment, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.comments[number], nil
+}
+
+// refuseMerge makes GitHub refuse to merge a pull request with message.
+func (f *fakeGitHub) refuseMerge(number int, message string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.mergeErr == nil {
+		f.mergeErr = map[int]error{}
+	}
+	f.mergeErr[number] = &githubapp.MergeRefusedError{Message: message}
 }
 
 func (f *fakeGitHub) MergedPullRequests(
@@ -143,6 +186,8 @@ func newFakeGitHub() *fakeGitHub {
 		mu: sync.Mutex{}, asked: nil, err: nil, pulls: map[int]pullAnswer{},
 		polled: nil, merged: nil, open: nil, listErr: nil, live: map[string]bool{},
 		deployErr: nil, deployHangs: false, files: map[int][]string{}, filesErr: nil,
+		merges: nil, mergeErr: nil, closed: nil,
+		comments:  map[int][]githubapp.Comment{},
 		uncovered: map[string]bool{},
 	}
 }
@@ -260,7 +305,7 @@ func TestAJobThatOpenedAnAutoMergePullRequestParksItsTaskInWaiting(t *testing.T)
 	complete(t, env, job.Id, true, ownPull)
 
 	got := env.task(t, task.Id)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, got.Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS, got.Task.Status)
 	require.NotNil(t, got.Task.Wait)
 	assert.Equal(t, factoryv1.WaitKind_WAIT_KIND_PULL_REQUEST, got.Task.Wait.Kind)
 	assert.Contains(t, got.Task.Wait.Text, ownPull)

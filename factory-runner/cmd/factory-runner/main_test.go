@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/factory-runner/internal/runner"
+	"tools.xdoubleu.com/wardcase/vm"
 )
 
 type memStore struct {
@@ -52,6 +53,9 @@ type env struct {
 
 func newEnv(t *testing.T) env {
 	t.Helper()
+	prevCheck := gatewayCheck
+	gatewayCheck = func(*vm.OpenShellSandbox, context.Context) error { return nil }
+	t.Cleanup(func() { gatewayCheck = prevCheck })
 	out, errs := &bytes.Buffer{}, &bytes.Buffer{}
 	store, server := &memStore{
 		token:  "frt_stored",
@@ -332,7 +336,7 @@ func TestBrokenConfigStopsEveryCommand(t *testing.T) {
 	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
 	require.NoError(t, os.WriteFile(path, []byte("{"), 0o600))
 	for _, args := range [][]string{
-		{"pair", "x"}, {"run"}, {"config", "show"}, {"config", "repos", "list"},
+		{"pair", "x"}, {"run"}, {"config", "show"},
 	} {
 		assert.Equal(t, 1, e.do(args...), args)
 	}
@@ -385,19 +389,6 @@ func TestInstallWritesAndLoadsThePlist(t *testing.T) {
 	assert.Equal(t, 1, blocked.do("install"))
 }
 
-func TestConfigReposAddListRemove(t *testing.T) {
-	e := newEnv(t)
-	assert.Equal(t, 0, e.do("config", "repos", "add", "xdoubleu/tools.xdoubleu.com"))
-	assert.Equal(t, 0, e.do("config", "repos", "add", "a/b"))
-	assert.Equal(t, 0, e.do("config", "repos", "list"))
-	assert.Equal(t, "a/b\nxdoubleu/tools.xdoubleu.com\n", e.out.String())
-
-	assert.Equal(t, 0, e.do("config", "repos", "remove", "A/B"))
-	assert.Equal(t, 1, e.do("config", "repos", "remove", "a/b"), "already gone")
-	assert.Equal(t, 1, e.do("config", "repos", "add", "not-a-repo"))
-	assert.Equal(t, 1, e.do("config", "repos", "frobnicate", "x"))
-}
-
 func TestConfigServerAndShow(t *testing.T) {
 	e := newEnv(t)
 	assert.Equal(t, 0, e.do("config", "server", "https://example.com/api/"))
@@ -414,7 +405,7 @@ func TestConfigServerAndShow(t *testing.T) {
 func TestConfigUsageErrors(t *testing.T) {
 	e := newEnv(t)
 	for _, args := range [][]string{
-		{"config"}, {"config", "show", "x"}, {"config", "server"}, {"config", "repos"},
+		{"config"}, {"config", "show", "x"}, {"config", "server"},
 		{"config", "wat"},
 	} {
 		assert.Equal(t, 1, e.do(args...), args)
@@ -424,7 +415,7 @@ func TestConfigUsageErrors(t *testing.T) {
 func TestConfigSaveFailure(t *testing.T) {
 	e := newEnv(t)
 	require.NoError(t, os.WriteFile(filepath.Join(e.app.home, "Library"), nil, 0o600))
-	assert.Equal(t, 1, e.do("config", "repos", "add", "a/b"))
+	assert.Equal(t, 1, e.do("config", "image", "x"))
 }
 
 func TestRunRestartsAfterASelfUpdate(t *testing.T) {

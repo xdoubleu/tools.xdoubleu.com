@@ -36,8 +36,9 @@ interface TaskCardProps {
   /** Shown on the card when the board mixes several repos. */
   repo?: Repo
   /** A Ready task of a repo with auto pickup whose text no human has approved yet. */
-  awaitingApproval?: boolean
-  /** What a Waiting task waits on, as a chip. */
+  /** Who is on the task: its running job, its queue place, or nobody. */
+  job?: { kind: 'running' | 'queued' | 'nobody'; label: string }
+  /** What the task waits on, as a chip. */
   waitLabel?: string
   /** Set by the board while this task is being dragged, to dim the source card. */
   dragging?: boolean
@@ -49,7 +50,7 @@ interface TaskCardProps {
 export default function TaskCard({
   task,
   repo,
-  awaitingApproval,
+  job,
   waitLabel,
   dragging,
   onOpen,
@@ -103,6 +104,14 @@ export default function TaskCard({
         <Badge variant={PRIORITY_VARIANT[task.priority] ?? 'secondary'}>
           {priorityLabel(task.priority)}
         </Badge>
+        {job && (
+          <Badge
+            variant={job.kind === 'nobody' ? 'danger' : job.kind === 'running' ? 'success' : 'warn'}
+            data-testid="job-state"
+          >
+            {job.label}
+          </Badge>
+        )}
         {waitLabel && (
           <Badge variant="warn" className="max-w-full whitespace-normal" data-testid="wait-chip">
             {waitLabel}
@@ -146,11 +155,6 @@ export default function TaskCard({
           <span className="text-xs text-muted">{pluralize(task.commentCount, 'comment')}</span>
         )}
       </div>
-      {awaitingApproval && (
-        <p className="text-xs text-warn" data-testid="approval-hint">
-          Not approved for auto pickup. Edit and save its text in the app to approve it.
-        </p>
-      )}
       {task.pickupBlockReason && (
         <div className="space-y-2">
           <p className="text-xs text-warn" data-testid="pickup-block">

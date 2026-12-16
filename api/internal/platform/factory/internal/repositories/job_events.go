@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/wardkeep/models"
 )
 
 type JobEventsRepository struct {

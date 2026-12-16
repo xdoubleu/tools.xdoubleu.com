@@ -64,6 +64,7 @@ type fakeBooksResync struct {
 	uniqueBooksErr error
 
 	seriesSet map[uuid.UUID]*models.BookSeries
+	titleSet  map[uuid.UUID]string
 }
 
 func (f *fakeBooksResync) ListCatalogBooks(_ context.Context) ([]models.Book, error) {
@@ -1343,4 +1344,18 @@ func TestWriteResyncResult_RefreshError_Propagates(t *testing.T) {
 		"", "", 0, "", "New Title", nil, "hardcover",
 	)
 	require.ErrorIs(t, err, refreshErr)
+}
+
+func (f *fakeBooksResync) SetBookTitle(
+	_ context.Context,
+	bookID uuid.UUID,
+	title string,
+) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.titleSet == nil {
+		f.titleSet = map[uuid.UUID]string{}
+	}
+	f.titleSet[bookID] = title
+	return nil
 }

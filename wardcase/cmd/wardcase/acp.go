@@ -12,7 +12,7 @@ import (
 	"tools.xdoubleu.com/wardcase/internal/ward"
 )
 
-const acpUsage = "usage: wardcase acp [opencode|codex|gemini]"
+const acpUsage = "usage: wardcase acp [opencode]"
 
 // acpCommand runs `wardcase acp`: an ACP agent on stdio whose session runs in the
 // VM, for an ADE that adds wardcase as an agent.
@@ -91,7 +91,7 @@ func (b *chatBackend) Open(
 	}
 	chat, err := b.r.OpenChat(ctx, ward.ChatRequest{
 		Source: nil, Dir: cwd, Scratch: false, Harness: b.harness, OpenCodeModel: "",
-		Board: nil, MCP: nil, Order: nil,
+		Board: nil, MCP: nil,
 		OnEvent: func(e acp.Event) {
 			if e.Kind == "update" {
 				emit(e.Update)

@@ -38,8 +38,6 @@ const usage = `usage:
   factory-runner status               why the runner does or doesn't claim jobs
   factory-runner config show
   factory-runner config server <url>
-  factory-runner config repos add|remove <owner/name>
-  factory-runner config repos list
   factory-runner config image <ref>
   factory-runner config data|gocache|npmcache <dir>
   factory-runner config bot-email <address>
@@ -47,7 +45,10 @@ const usage = `usage:
   factory-runner config max-jobs <n>
   factory-runner config on-limit wait|fallback|routines
   factory-runner config fallback-model <openrouter-model-id>|none
-  factory-runner config secret claude|openrouter  (value read from stdin)
+  factory-runner config routine-model <vendor/model>|none
+  factory-runner config routine-url <url>|none
+  factory-runner config secret claude|openrouter|pentest-email|pentest-password|
+      pentest-totp  (value read from stdin)
   factory-runner version
 `
 
@@ -201,6 +202,7 @@ func (a *app) start(ctx context.Context, token string) error {
 	if _, err := runner.MigrateMode(runner.ConfigPath(a.home)); err != nil {
 		return err
 	}
+	a.installWardcase() // a self-update restarts here, so this refreshes the CLI
 	cfg, _, err := a.loadConfig()
 	if err != nil {
 		return err
@@ -209,6 +211,7 @@ func (a *app) start(ctx context.Context, token string) error {
 	if err != nil {
 		return err
 	}
+	a.logFileLimits()
 	opts := runner.Options{
 		Updater: upd, Activity: a.activity, Control: a.control,
 		UpdateEvery: 0, Sleep: nil,
@@ -217,6 +220,27 @@ func (a *app) start(ctx context.Context, token string) error {
 		return a.daemon(ctx, a.newBeat(cfg.Server), token, opts)
 	}
 	return a.serve(ctx, cfg, token, beat)
+}
+
+// wantOpenFiles is the soft open-file limit the runner asks for; job VMs and the
+// tools in them inherit it.
+const wantOpenFiles = 65536
+
+// logFileLimits raises the process's open-file limit and logs it with the
+// system's, so a "too many open files" in a job can be matched to a number.
+func (a *app) logFileLimits() {
+	log := a.log
+	if log == nil {
+		log = slog.Default()
+	}
+	soft, hard, err := runner.RaiseFileLimit(wantOpenFiles)
+	if err != nil {
+		log.Warn("could not raise the open-file limit",
+			"soft", soft, "hard", hard, "error", err)
+	}
+	open, limit, _ := runner.SystemFiles()
+	log.Info("open-file limits", "soft", soft, "hard", hard, "system_open", open,
+		"system_limit", limit)
 }
 
 // migrateLegacyInstall moves an older install (the bare binary, or the app under
@@ -284,7 +308,6 @@ func (a *app) withMenu(
 		ExecPath: a.execPath,
 		MaxJobs:  a.maxJobs, SetMaxJobs: a.setMaxJobsTo,
 		Mode: a.configMode, SetMode: a.chooseMode,
-		Repos: a.repos, AddRepo: a.addRepo, RemoveRepo: a.removeRepo,
 		Server:           a.serverURL,
 		MCPNeedingSignIn: a.mcpNeedingSignIn, SignInMCP: a.signInMCP,
 		Pair: func(ctx context.Context, code, server string) error {
@@ -432,6 +455,7 @@ func (a *app) install(ctx context.Context) error {
 // linkCLI puts `factory-runner` on PATH so scripts, cron and agents can drive the
 // runner with no menu bar. Best-effort: the menu bar works without it.
 func (a *app) linkCLI(installed string) {
+	a.installWardcase()
 	link, err := runner.LinkCLI(a.home, installed)
 	if err != nil {
 		fmt.Fprintln(a.stderr, "factory-runner:", err)

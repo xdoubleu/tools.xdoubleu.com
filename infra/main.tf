@@ -260,10 +260,15 @@ resource "null_resource" "prometheus" {
     compose_hash  = filesha256("${path.module}/prometheus-compose.yml")
     config_hash   = sha256(local.prometheus_config)
     blackbox_hash = filesha256("${path.module}/blackbox.yml")
+    alerts_hash   = filesha256("${path.module}/prometheus-rules/alerts.yml")
+    # Alertmanager config; its secret is hashed below.
+    alertmanager_hash = filesha256("${path.module}/alertmanager.yml")
     # Hash, not the password itself.
     password_hash = sha256(random_password.postgres.result)
     # Restarts Prometheus when the /metrics bearer token rotates.
     ingest_secret_hash = sha256(var.observability_ingest_secret)
+    # Restarts Alertmanager when the factory webhook token rotates.
+    alert_secret_hash = sha256(var.factory_alert_webhook_secret)
     # Setup commands live in a file so edits change a trigger; an inline
     # remote-exec edit changes no trigger and never runs.
     setup_hash = filesha256("${path.module}/prometheus-setup.sh")
@@ -293,6 +298,22 @@ resource "null_resource" "prometheus" {
   provisioner "file" {
     source      = "${path.module}/blackbox.yml"
     destination = "/home/deploy/prometheus/blackbox.yml"
+  }
+
+  provisioner "file" {
+    source      = "${path.module}/prometheus-rules/alerts.yml"
+    destination = "/home/deploy/prometheus/alerts.yml"
+  }
+
+  provisioner "file" {
+    source      = "${path.module}/alertmanager.yml"
+    destination = "/home/deploy/prometheus/alertmanager.yml"
+  }
+
+  # Bearer token Alertmanager sends to the factory; mounted read-only.
+  provisioner "file" {
+    content     = var.factory_alert_webhook_secret
+    destination = "/home/deploy/prometheus/alertmanager_secret"
   }
 
   provisioner "file" {

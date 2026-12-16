@@ -29,16 +29,6 @@ func TestRealVMChatRunsOpenCodeOverACP(t *testing.T) {
 	realChat(t, session.OpenCode, "openrouter", "WARDCASE_OPENROUTER_KEY", model)
 }
 
-// Needs the image's `codex-acp` and an OpenAI key in WARDCASE_OPENAI_KEY.
-func TestRealVMChatRunsCodexOverACP(t *testing.T) {
-	realChat(t, session.Codex, "openai", "WARDCASE_OPENAI_KEY", "")
-}
-
-// Needs the image's `gemini` and a Gemini API key in WARDCASE_GEMINI_KEY.
-func TestRealVMChatRunsGeminiOverACP(t *testing.T) {
-	realChat(t, session.Gemini, "gemini", "WARDCASE_GEMINI_KEY", "")
-}
-
 // realChat runs one chat on harness, whose secret comes from the keyEnv variable.
 func realChat(t *testing.T, harness, secretName, keyEnv, model string) {
 	t.Helper()

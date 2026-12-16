@@ -24,7 +24,8 @@ type CredentialRoute struct {
 	Name string
 	// Host is the API host, like api.github.com; the upstream is https://<Host>.
 	Host string
-	// Token returns the credential to add, without a scheme.
+	// Token returns the credential to add, without a scheme; one that starts with
+	// "Basic " is sent as it is (git over HTTPS takes HTTP Basic).
 	Token func(ctx context.Context) (string, error)
 	// Rejected, when set, is called when the host answers 401, so a stale token is
 	// read again.
@@ -118,6 +119,9 @@ func (p *EgressProxy) addCredentials(creds []CredentialRoute) error {
 		err := p.addRoute("cred-"+c.Name, "/cred-"+c.Name+"/", false, "https://"+c.Host,
 			func(ctx context.Context) (string, error) {
 				t, err := token(ctx)
+				if strings.HasPrefix(t, "Basic ") {
+					return t, err
+				}
 				return "Bearer " + t, err
 			}, c.Rejected)
 		if err != nil {
@@ -125,6 +129,10 @@ func (p *EgressProxy) addCredentials(creds []CredentialRoute) error {
 		}
 		rt := &p.routes[len(p.routes)-1]
 		rt.rules, rt.allow, rt.deny = true, c.Allow, c.Deny
+		// Actions logs answer with a redirect to a signed blob-store URL.
+		if c.Host == "api.github.com" {
+			rt.followHosts = []string{"*.blob.core.windows.net"}
+		}
 	}
 	return nil
 }

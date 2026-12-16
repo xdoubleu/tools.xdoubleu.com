@@ -11,11 +11,12 @@ import (
 	"log/slog"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
-	"github.com/mmcdole/gofeed"
+	"github.com/mmcdole/gofeed/v2"
 
 	"tools.xdoubleu.com/apps/feeds/internal/models"
 	"tools.xdoubleu.com/internal/kit/threading"
@@ -120,8 +121,6 @@ const (
 	ViewFiltered
 	// ViewExpired lists items that expired.
 	ViewExpired
-	// ViewLastChance lists unread items expiring within LastChanceWindow.
-	ViewLastChance
 )
 
 // ListItems returns a page of the user's items, optionally restricted to one
@@ -141,10 +140,6 @@ func (s *FeedService) ListItems(
 		return s.items.ListFilteredByUser(ctx, userID, limit, offset, feedID)
 	case ViewExpired:
 		return s.items.ListExpiredByUser(ctx, userID, limit, offset, feedID)
-	case ViewLastChance:
-		return s.items.ListLastChance(
-			ctx, userID, limit, offset, LastChanceWindow, feedID,
-		)
 	case ViewInbox:
 	}
 	return s.items.ListByUser(
@@ -196,7 +191,7 @@ func (s *FeedService) Create(
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInvalidFeed, err)
 	}
-	if msg := arxivAPIError(parsed.Items); isArxivFeed(canonical) && msg != "" {
+	if msg := arxivAPIError(itemPtrs(parsed.Items)); isArxivFeed(canonical) && msg != "" {
 		return nil, fmt.Errorf("%w: arXiv: %s", ErrInvalidFeed, msg)
 	}
 
@@ -213,7 +208,7 @@ func (s *FeedService) Create(
 	// Off the request, not queued: a restart can drop it; poll-feeds backfills.
 	importFeed := *feed
 	s.background.Go(ctx, "feed-import", func(ctx context.Context) {
-		s.processItems(ctx, importFeed, parsed.Items)
+		s.processItems(ctx, importFeed, itemPtrs(parsed.Items))
 		s.recordFetchResult(ctx, importFeed.ID, res, nil)
 	})
 	return feed, nil
@@ -362,22 +357,30 @@ func (s *FeedService) UpdateItem(
 	ctx context.Context,
 	userID string,
 	itemID uuid.UUID,
-	read, dismissed, bookmarked *bool,
+	read, bookmarked *bool,
 	readProgressPct *int32,
 ) (*models.Item, error) {
 	if readProgressPct != nil {
 		clamped := clampPct(*readProgressPct)
 		readProgressPct = &clamped
 	}
-	return s.items.Update(
+	item, err := s.items.Update(
 		ctx,
 		userID,
 		itemID,
 		read,
-		dismissed,
 		bookmarked,
 		readProgressPct,
 	)
+	if err != nil {
+		return nil, err
+	}
+	if read != nil && *read {
+		if err = s.items.RecordSignal(ctx, userID, itemID, models.SignalRead); err != nil {
+			return nil, err
+		}
+	}
+	return item, nil
 }
 
 // maxPct is the upper clamp bound for a 0-100 percentage value.
@@ -439,7 +442,11 @@ func (s *FeedService) Refresh(
 	return s.pollFeed(ctx, *feed)
 }
 
-// PollAll polls every feed; per-feed failures are recorded, never abort.
+// pollConcurrency bounds how many feeds PollAll fetches at once.
+const pollConcurrency = 5
+
+// PollAll polls up to pollConcurrency feeds at once; per-feed failures are
+// recorded, never abort.
 func (s *FeedService) PollAll(
 	ctx context.Context,
 	logger *slog.Logger,
@@ -450,23 +457,41 @@ func (s *FeedService) PollAll(
 		return err
 	}
 
-	var pacer arxivPacer
-	for i, feed := range feeds {
-		if ctx.Err() != nil {
+	var progressMu sync.Mutex
+	var (
+		pacer arxivPacer
+		wg    sync.WaitGroup
+		done  int
+		sem   = make(chan struct{}, pollConcurrency)
+	)
+	for _, feed := range feeds {
+		select {
+		case sem <- struct{}{}:
+		case <-ctx.Done():
+			wg.Wait()
 			return ctx.Err()
 		}
-		if err = pacer.wait(ctx, feed.URL); err != nil {
-			return err
-		}
-		if pollErr := s.pollFeedSpan(ctx, feed); pollErr != nil {
-			logger.WarnContext(ctx, "feed poll failed",
-				"feedID", feed.ID, "url", feed.URL, "error", pollErr)
-		}
-		if onProgress != nil {
-			onProgress(i+1, len(feeds))
-		}
+		wg.Add(1)
+		go func(feed models.Feed) {
+			defer wg.Done()
+			defer func() { <-sem }()
+			if pacer.wait(ctx, feed.URL) != nil {
+				return
+			}
+			if pollErr := s.pollFeedSpan(ctx, feed); pollErr != nil {
+				logger.WarnContext(ctx, "feed poll failed",
+					"feedID", feed.ID, "url", feed.URL, "error", pollErr)
+			}
+			progressMu.Lock()
+			defer progressMu.Unlock()
+			done++
+			if onProgress != nil {
+				onProgress(done, len(feeds))
+			}
+		}(feed)
 	}
-	return nil
+	wg.Wait()
+	return ctx.Err()
 }
 
 // pollFeedSpan polls one feed under its own span, so each feed's identical
@@ -533,7 +558,7 @@ func (s *FeedService) pollFeed(
 		return 0, wrapped
 	}
 
-	ingested := s.processItems(ctx, feed, parsed.Items)
+	ingested := s.processItems(ctx, feed, itemPtrs(parsed.Items))
 	s.recordFetchResult(ctx, feed.ID, res, nil)
 	return ingested, nil
 }
@@ -549,11 +574,11 @@ func (s *FeedService) processItems(
 	ordered := make([]*gofeed.Item, len(items))
 	copy(ordered, items)
 	sort.SliceStable(ordered, func(i, j int) bool {
-		a, b := ordered[i].PublishedParsed, ordered[j].PublishedParsed
-		if a == nil || b == nil {
+		a, b := ordered[i].Published, ordered[j].Published
+		if a.IsZero() || b.IsZero() {
 			return false
 		}
-		return a.After(*b)
+		return a.After(b)
 	})
 
 	guids := make([]string, 0, len(ordered))
@@ -575,7 +600,7 @@ func (s *FeedService) processItems(
 		return 0
 	}
 	s.backfillCategories(ctx, feed.ID, guids, newGUIDs, func(guid string) []string {
-		return normalizeCategories(byGUID[guid].Categories)
+		return normalizeCategories(categoryTerms(byGUID[guid].Categories))
 	})
 	rules := s.pollFilterRules(ctx, feed, newGUIDs)
 
@@ -679,7 +704,7 @@ func (s *FeedService) buildItem(
 	}
 
 	title := item.Title
-	categories := normalizeCategories(item.Categories)
+	categories := normalizeCategories(categoryTerms(item.Categories))
 	rule := matchFilterRule(
 		rules, feed.ID, titleOrDefault(title, canonical), categories,
 	)
@@ -692,11 +717,6 @@ func (s *FeedService) buildItem(
 	}
 	title = titleOrDefault(title, canonical)
 
-	var publishedAt time.Time
-	if item.PublishedParsed != nil {
-		publishedAt = *item.PublishedParsed
-	}
-
 	//nolint:exhaustruct // read/dismissed/bookmarked/ingest_error start empty
 	built := &models.Item{
 		FeedID:      feed.ID,
@@ -704,7 +724,7 @@ func (s *FeedService) buildItem(
 		Title:       title,
 		SourceURL:   canonical,
 		ContentHTML: html,
-		PublishedAt: publishedAt,
+		PublishedAt: item.Published,
 		Categories:  categories,
 	}
 	markFiltered(built, rule)
@@ -908,19 +928,19 @@ func (s *FeedService) notifyProblem(
 }
 
 func itemGUID(item *gofeed.Item) string {
-	if item.GUID != "" {
-		return item.GUID
+	if item.ID != "" {
+		return item.ID
 	}
 	return item.Link
 }
 
 // feedItemHTML returns the item's embedded full content. Feeds declaring the
-// content namespace non-standardly carry it in item.Custom["encoded"].
+// content namespace non-standardly carry it in the content:encoded extension.
 func feedItemHTML(item *gofeed.Item) string {
 	if item.Content != "" {
 		return item.Content
 	}
-	return item.Custom["encoded"]
+	return item.Extensions.Value("content", "encoded")
 }
 
 // probeMaxBytes caps the page fetched to confirm a suggested source exists.
@@ -938,4 +958,22 @@ func (s *FeedService) Probe(ctx context.Context, rawURL string) (string, error) 
 		return "", err
 	}
 	return res.FinalURL, nil
+}
+
+// itemPtrs addresses a parsed feed's items without copying them.
+func itemPtrs(items []gofeed.Item) []*gofeed.Item {
+	out := make([]*gofeed.Item, len(items))
+	for i := range items {
+		out[i] = &items[i]
+	}
+	return out
+}
+
+// categoryTerms is the terms of a parsed item's categories.
+func categoryTerms(cats []gofeed.Category) []string {
+	out := make([]string, len(cats))
+	for i, c := range cats {
+		out[i] = c.Term
+	}
+	return out
 }

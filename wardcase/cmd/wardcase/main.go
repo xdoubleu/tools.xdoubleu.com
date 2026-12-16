@@ -1,6 +1,5 @@
-// Command wardcase runs an agent harness (Claude Code, OpenCode, Codex, Gemini,
-// Hermes) in the job VM on the current checkout, so any ADE or terminal gets the
-// same sandbox.
+// Command wardcase runs an agent harness (Claude Code or OpenCode) in the job VM
+// on the current checkout, so any ADE or terminal gets the same sandbox.
 // Experimental.
 package main
 
@@ -23,18 +22,27 @@ import (
 const usage = `wardcase runs an agent harness in a sealed VM on this checkout.
 (experimental)
 
-  wardcase [--in-place] [claude|opencode|codex|gemini] [args...]
+  wardcase [--in-place] [claude|opencode] [args...]
                           interactive; args go to the harness
-  wardcase --print [claude|opencode|codex|gemini] [prompt]
+  wardcase exec [claude|opencode] [args...]
+                          the host's own harness, no VM, same device setup
+  wardcase --print [claude|opencode] [prompt]
                           headless; the prompt, else stdin
-  wardcase secret set <anthropic|openrouter|openai|gemini>
+  wardcase secret set <anthropic|openrouter>
                           reads the value from stdin
-  wardcase acp [opencode|codex|gemini]
+  wardcase acp [opencode]
                           an ACP agent on stdio, for an ADE
   wardcase config                                    prints the config path and settings
+  wardcase config render --target claude|opencode
+                          writes the device's skills, plugins and MCP names
+                          into a bare harness's project config
   wardcase mcp login <name>                          signs a configured MCP server in
   wardcase mcp list                                  the configured MCP servers
   wardcase mcp logout <name>                         forgets a server's sign-in
+
+wardcase exec starts the host's claude or opencode in the current directory with the
+device's skills, plugins and MCP servers behind a proxy on the loopback, which adds the
+sign-ins and credentials; nothing is sandboxed. Use it for your own sessions only.
 
 Each run gets its own git worktree on a new branch cut from HEAD; on exit wardcase
 says what is left in it and removes it when nothing is. --in-place runs in the
@@ -94,15 +102,26 @@ func run(
 		case "-h", "--help", "help":
 			fmt.Fprint(out, usage)
 			return 0
+		case "-v", "--version", "version":
+			fmt.Fprintln(out, Version)
+			return 0
+		case "nix-setup-script":
+			fmt.Fprint(out, vm.NixSetupScript())
+			return 0
 		case "secret":
 			cfg, _ := ward.LoadConfig(ward.ConfigPath(home))
 			return secret(h.secrets, cfg, args[1:], in, out, errOut)
 		case "config":
+			if len(args) > 1 && args[1] == "render" {
+				return renderConfig(ctx, home, args[2:], out, errOut)
+			}
 			return showConfig(home, out, errOut)
 		case "mcp":
 			return mcp(ctx, h, home, args[1:], out, errOut)
 		case "acp":
 			return acpCommand(ctx, h, home, args[1:], in, out, errOut)
+		case "exec":
+			return execCommand(ctx, h, home, args[1:], in, out, errOut)
 		}
 	}
 	code, err := start(ctx, h, home, args, in, out, errOut)
@@ -120,7 +139,7 @@ func secret(
 	if len(args) != 2 || args[0] != "set" || !cfg.ValidSecret(args[1]) {
 		fmt.Fprintln(errOut,
 			"usage: wardcase secret set <provider>"+
-				" (anthropic, openrouter, openai, gemini or a [[provider]] name)")
+				" (anthropic, openrouter or a [[provider]] name)")
 		return exitUsage
 	}
 	line, err := bufio.NewReader(in).ReadString('\n')
@@ -186,6 +205,43 @@ func start(
 	return r.Run(ctx, req)
 }
 
+// execCommand runs the host's claude or opencode behind the loopback proxy.
+func execCommand(
+	ctx context.Context, h host, home string, args []string, in *os.File,
+	out, errOut io.Writer,
+) int {
+	cfg, err := ward.LoadConfig(ward.ConfigPath(home))
+	if err != nil {
+		fmt.Fprintln(errOut, "wardcase:", err)
+		return 1
+	}
+	req := ward.Request{Dir: "", Harness: "", Args: args, Print: false, InPlace: true}
+	if len(args) > 0 && ward.ValidHarness(args[0]) {
+		req.Harness, req.Args = args[0], args[1:]
+	}
+	if req.Dir, err = os.Getwd(); err != nil {
+		fmt.Fprintln(errOut, "wardcase:", "working directory:", err)
+		return 1
+	}
+	terminal := isTerminal(in)
+	r := &ward.Runner{
+		Box: nil, Secrets: h.secrets, Config: cfg,
+		StateDir: filepath.Join(home, ".local", "state", "wardcase"), TempDir: "",
+		Git: ward.HostGit, GitEnv: nil, GH: ward.HostGH, NewProxy: newProxy, In: in,
+		Out: out, Notes: errOut, Terminal: terminal, Ask: ask(in, errOut), Now: nil,
+		Credentials: nil, MCPLogin: mcpLogin(terminal, errOut),
+		HostRun: func(c context.Context, cmd ward.HostCommand) (int, error) {
+			return ward.RunHost(c, cmd, in, out, errOut)
+		},
+	}
+	code, err := r.Exec(ctx, req)
+	if err != nil {
+		fmt.Fprintln(errOut, "wardcase:", err)
+		return 1
+	}
+	return code
+}
+
 // newRunner checks the container CLI and image and returns a Runner on them.
 func newRunner(
 	ctx context.Context,
@@ -218,7 +274,7 @@ func newRunner(
 		Git: ward.HostGit, GitEnv: nil, GH: ward.HostGH, NewProxy: newProxy, In: in,
 		Out: out, Notes: errOut,
 		Terminal: terminal, Ask: ask(in, errOut), Now: nil, Credentials: nil,
-		MCPLogin: mcpLogin(terminal, errOut),
+		MCPLogin: mcpLogin(terminal, errOut), HostRun: nil,
 	}, nil
 }
 
@@ -226,10 +282,28 @@ func newProxy(cfg vm.EgressConfig) (vm.ProxyListener, error) {
 	return vm.NewEgressProxy(cfg)
 }
 
-// ensureImage pulls image unless the container CLI already has it.
+// errDevBuild is a build with no release stamp asked to pull an image that was
+// never published. A `dev` image built locally (`make image`) still runs.
+var errDevBuild = errors.New(
+	"this is an unstamped dev build and " + vm.ImageRepo + ":dev is not published;" +
+		" use the wardcase shipped with Factory Runner (install the app, then run" +
+		" `wardcase` from a new shell) or build the image with `make image`",
+)
+
+// ensureImage pulls image unless the container CLI already has it. A dev build
+// never pulls: its image does not exist on the registry, so it fails with how to
+// get the shipped CLI instead of a 404.
 func ensureImage(
 	ctx context.Context, execer vm.Execer, image string, notes io.Writer,
 ) error {
+	if image == ImageRef("dev") {
+		code, err := execer.Exec(ctx, []string{vm.ContainerCLI, "image", "inspect", image},
+			nil, io.Discard)
+		if err != nil || code != 0 {
+			return errDevBuild
+		}
+		return nil
+	}
 	return vm.EnsureImage(ctx, execer, image, notes)
 }
 

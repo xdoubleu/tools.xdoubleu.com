@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 )
@@ -34,6 +35,8 @@ type Status struct {
 	Claim ClaimState
 	// Lingering is how many lingering pull requests hold auto pickup on the board.
 	Lingering int
+	// LingeringPulls are those pull requests, each with what handles it.
+	LingeringPulls []LingeringPull
 }
 
 // Control is the runner's local state shared by the daemon, the claim loop and
@@ -51,6 +54,8 @@ type Control struct {
 	check  bool
 	// draining stops new claims until the pending update has run.
 	draining bool
+	// drainSince is when the current drain began.
+	drainSince time.Time
 	// restarting is set once an update is installed and only the restart waits.
 	restarting bool
 	notify     func(title, body string)
@@ -71,6 +76,7 @@ type Control struct {
 	queued int
 	// lingering is the server's latest count of pull requests holding auto pickup.
 	lingering int
+	pulls     []LingeringPull
 }
 
 // NewControl reads the pause flag from pausePath.
@@ -87,6 +93,7 @@ func NewControl(pausePath, version string, activity *Activity) *Control {
 		update:     "",
 		check:      false,
 		draining:   false,
+		drainSince: time.Time{},
 		restarting: false,
 		notify:     nil,
 		mode:       nil,
@@ -95,10 +102,13 @@ func NewControl(pausePath, version string, activity *Activity) *Control {
 		wake:       make(chan struct{}, 1),
 		restart:    make(chan struct{}, 1),
 		kick:       make(chan struct{}, 1),
-		sources:    ClaimSources{Max: nil, Jobs: nil, LimitUntil: nil, Fault: nil},
-		jobsOff:    "",
-		queued:     QueuedUnknown,
-		lingering:  0,
+		sources: ClaimSources{
+			Max: nil, Jobs: nil, LimitUntil: nil, Fault: nil, Disks: nil,
+		},
+		jobsOff:   "",
+		queued:    QueuedUnknown,
+		lingering: 0,
+		pulls:     nil,
 	}
 }
 
@@ -200,18 +210,20 @@ func (c *Control) RecordUpdate(outcome string) {
 func (c *Control) Snapshot() Status {
 	c.mu.Lock()
 	mode := c.mode
-	sourced := c.sources.Max != nil
+	// A runner whose jobs are off has no sources, but its reason belongs in the menu.
+	sourced := c.sources.Max != nil || c.jobsOff != ""
 	s := Status{
-		Version:       c.version,
-		Paused:        c.paused,
-		Busy:          c.activity != nil && !c.activity.Idle(),
-		LastHeartbeat: c.beat,
-		Update:        c.update,
-		Mode:          "",
-		Draining:      c.draining,
-		Unpaired:      c.unpaired,
-		Claim:         noClaim,
-		Lingering:     c.lingering,
+		Version:        c.version,
+		Paused:         c.paused,
+		Busy:           c.activity != nil && !c.activity.Idle(),
+		LastHeartbeat:  c.beat,
+		Update:         c.update,
+		Mode:           "",
+		Draining:       c.draining,
+		Unpaired:       c.unpaired,
+		Claim:          noClaim,
+		Lingering:      c.lingering,
+		LingeringPulls: c.pulls,
 	}
 	c.mu.Unlock()
 	// Read outside the lock: the source may itself ask whether the runner is paused.
@@ -246,12 +258,40 @@ func (s Status) Line() string {
 	}
 }
 
-// lingeringLine says the board holds auto pickup for lingering pull requests.
+// lingeringLine says the board holds auto pickup for lingering pull requests and,
+// for the first few, what handles each.
 func (s Status) lingeringLine() string {
+	line := fmt.Sprintf("Paused: %d lingering PRs", s.Lingering)
 	if s.Lingering == 1 {
-		return "Paused: 1 lingering PR"
+		line = "Paused: 1 lingering PR"
 	}
-	return fmt.Sprintf("Paused: %d lingering PRs", s.Lingering)
+	var each []string
+	for _, p := range s.LingeringPulls[:min(len(s.LingeringPulls), maxLingeringShown)] {
+		each = append(each, fmt.Sprintf("#%d %s", p.Number, p.handlerWords()))
+	}
+	if len(each) == 0 {
+		return line
+	}
+	if len(s.LingeringPulls) > len(each) {
+		each = append(each, "…")
+	}
+	return line + " (" + strings.Join(each, ", ") + ")"
+}
+
+// maxLingeringShown bounds how many pull requests the menu line names.
+const maxLingeringShown = 3
+
+// handlerWords says what handles the pull request.
+func (p LingeringPull) handlerWords() string {
+	switch p.Handler {
+	case "fix_job":
+		return "fix job"
+	case "task_job":
+		return "task job running"
+	case "routine_off":
+		return "repair routine off"
+	}
+	return "unhandled"
 }
 
 // RequestCheck asks for a self-update check now, instead of at the next hour,
@@ -286,6 +326,9 @@ func (c *Control) refuseCheck(reason string) {
 func (c *Control) SetDraining(draining bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if draining && !c.draining {
+		c.drainSince = c.now()
+	}
 	c.draining = draining
 }
 
@@ -349,6 +392,9 @@ func (s Status) MenuLines(release string, now time.Time) MenuLines {
 		if s.Lingering > 0 && !s.Busy {
 			status = s.lingeringLine()
 		}
+		if disks := s.Claim.DisksText(); disks != "" {
+			status += " · free: " + disks
+		}
 	}
 	return MenuLines{
 		Header:    "Factory Runner " + version,
@@ -363,4 +409,11 @@ func (c *Control) SetModeSource(mode func() string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.mode = mode
+}
+
+// SetClock replaces the clock the drain hold is measured on.
+func (c *Control) SetClock(now func() time.Time) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.now = now
 }

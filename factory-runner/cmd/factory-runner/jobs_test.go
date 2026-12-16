@@ -207,3 +207,13 @@ func TestAJobWithNoDeviceMCPServersGetsNone(t *testing.T) {
 	assert.Empty(t, servers)
 	assert.Empty(t, missing)
 }
+
+func TestAJobWithNoDeviceCredentialsGetsNone(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+
+	routes, missing, err := deviceCredentials()
+
+	require.NoError(t, err)
+	assert.Empty(t, routes)
+	assert.Empty(t, missing)
+}

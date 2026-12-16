@@ -15,21 +15,18 @@ func TestMissingConfigIsTheDefault(t *testing.T) {
 	cfg, err := runner.LoadConfig(filepath.Join(t.TempDir(), "none.json"))
 	require.NoError(t, err)
 	assert.Equal(t, runner.DefaultServer, cfg.Server)
-	assert.Empty(t, cfg.Repos)
 }
 
 func TestConfigRoundTripsOwnerOnly(t *testing.T) {
 	path := runner.ConfigPath(t.TempDir())
 	cfg, err := runner.LoadConfig(path)
 	require.NoError(t, err)
-	require.NoError(t, cfg.AddRepo("b/two"))
-	require.NoError(t, cfg.AddRepo("a/one"))
-	require.NoError(t, cfg.AddRepo("A/ONE"), "case-insensitive duplicate")
+	require.NoError(t, cfg.SetServer("https://example.com/api"))
 	require.NoError(t, cfg.Save(path))
 
 	got, err := runner.LoadConfig(path)
 	require.NoError(t, err)
-	assert.Equal(t, []string{"a/one", "b/two"}, got.Repos)
+	assert.Equal(t, "https://example.com/api", got.Server)
 
 	info, err := os.Stat(path)
 	require.NoError(t, err)
@@ -55,8 +52,8 @@ func TestBrokenOrUnreadableConfigIsAnError(t *testing.T) {
 	require.Error(t, err)
 
 	cfg := runner.Config{
+		Sandbox:    "",
 		Server:     "x",
-		Repos:      nil,
 		Image:      "",
 		DataDir:    "",
 		GoModCache: "",
@@ -64,38 +61,18 @@ func TestBrokenOrUnreadableConfigIsAnError(t *testing.T) {
 		BotEmail:   "",
 		Mode:       "",
 		MaxJobs:    0,
-		OnLimit:    "", FallbackModel: "", ChatOrder: nil,
+		OnLimit:    "", FallbackModel: "",
+		RoutineModel: "", RoutineURL: "",
 	}
 	blocker := filepath.Join(dir, "file")
 	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
 	require.Error(t, cfg.Save(filepath.Join(blocker, "sub", "c.json")))
 }
 
-func TestAddAndRemoveRepos(t *testing.T) {
-	cfg := runner.Config{
-		Server:     "x",
-		Repos:      []string{},
-		Image:      "",
-		DataDir:    "",
-		GoModCache: "",
-		NPMCache:   "",
-		BotEmail:   "",
-		Mode:       "",
-		MaxJobs:    0,
-		OnLimit:    "", FallbackModel: "", ChatOrder: nil,
-	}
-	require.Error(t, cfg.AddRepo("not-a-repo"))
-	require.Error(t, cfg.AddRepo("-a/b"))
-	require.NoError(t, cfg.AddRepo("a/b"))
-	assert.False(t, cfg.RemoveRepo("a/zzz"))
-	assert.True(t, cfg.RemoveRepo("A/B"))
-	assert.Empty(t, cfg.Repos)
-}
-
 func TestServerMustBeHTTPSOrLoopback(t *testing.T) {
 	cfg := runner.Config{
+		Sandbox:    "",
 		Server:     "x",
-		Repos:      nil,
 		Image:      "",
 		DataDir:    "",
 		GoModCache: "",
@@ -103,7 +80,8 @@ func TestServerMustBeHTTPSOrLoopback(t *testing.T) {
 		BotEmail:   "",
 		Mode:       "",
 		MaxJobs:    0,
-		OnLimit:    "", FallbackModel: "", ChatOrder: nil,
+		OnLimit:    "", FallbackModel: "",
+		RoutineModel: "", RoutineURL: "",
 	}
 	for _, ok := range []string{
 		"https://example.com/api/", "http://localhost:8080", "http://127.0.0.1",
@@ -156,7 +134,6 @@ func TestMigrateModeTurnsOnAConfigThatNeverChoseOne(t *testing.T) {
 	got, err := runner.LoadConfig(path)
 	require.NoError(t, err)
 	assert.Equal(t, runner.ModeClaude, got.EffectiveMode())
-	assert.Equal(t, []string{"a/b"}, got.Repos)
 
 	changed, err = runner.MigrateMode(path)
 	require.NoError(t, err)
@@ -227,4 +204,39 @@ func TestOnLimitDefaultsToWaitAndAcceptsOnlyKnownChoices(t *testing.T) {
 	assert.Equal(t, runner.OnLimitWait, cfg.EffectiveOnLimit())
 	require.NoError(t, cfg.SetFallbackModel(runner.ClearFallbackModel))
 	assert.Empty(t, cfg.FallbackModel)
+}
+
+func TestRoutineURLIsHTTPSOrLoopback(t *testing.T) {
+	for v, ok := range map[string]bool{
+		"http://127.0.0.1:11434/": true,
+		"http://localhost:1234":   true,
+		"https://llm.example.com": true,
+		"http://llm.example.com":  false,
+		"http://10.0.0.2:11434":   false,
+		"ftp://127.0.0.1":         false,
+		"not a url":               false,
+	} {
+		var cfg runner.Config
+		err := cfg.SetRoutineURL(v)
+		assert.Equal(t, ok, err == nil, v)
+	}
+	var cfg runner.Config
+	require.NoError(t, cfg.SetRoutineURL("http://127.0.0.1:11434/"))
+	assert.Equal(t, "http://127.0.0.1:11434", cfg.RoutineURL)
+	assert.False(t, cfg.LocalRoutines(), "needs a model too")
+	require.Error(t, cfg.SetRoutineModel("gpt-oss:20b"), "needs vendor/model")
+	require.NoError(t, cfg.SetRoutineModel("library/gpt-oss:20b"))
+	assert.True(t, cfg.LocalRoutines())
+	require.NoError(t, cfg.SetRoutineURL("none"))
+	assert.False(t, cfg.LocalRoutines())
+}
+
+func TestTheSandboxBackendIsPickedAndValidated(t *testing.T) {
+	var cfg runner.Config
+	assert.False(t, cfg.UsesContainer(), "OpenShell is the default")
+	require.NoError(t, cfg.SetSandbox("container"))
+	assert.True(t, cfg.UsesContainer())
+	require.NoError(t, cfg.SetSandbox("openshell"))
+	assert.False(t, cfg.UsesContainer())
+	require.ErrorContains(t, cfg.SetSandbox("vm"), "openshell or container")
 }

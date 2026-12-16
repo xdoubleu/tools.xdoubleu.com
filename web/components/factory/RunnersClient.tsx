@@ -3,6 +3,7 @@ import type { Runner } from '@/lib/gen/factory/v1/runners_pb'
 import {
   activeRunner,
   RUNNER_DOWNLOAD_PATH,
+  runnerJobsOff,
   runnerState,
   runnerUpdate,
   runnersOf,
@@ -19,6 +20,7 @@ import { ConfirmDialog } from '@/components/ui/dialog'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { PageContainer } from '@/components/ui/page-container'
 import AppSections from '@/components/AppSections'
+import FactoryConfigNav from '@/components/factory/FactoryConfigNav'
 import { PageHeader } from '@/components/ui/page-header'
 
 /** The runners: pair the Mac, see whether it is online, and revoke it. */
@@ -50,6 +52,7 @@ export default function RunnersClient() {
         actions={<Button onClick={() => setCreating(true)}>Pair a runner</Button>}
       />
       <AppSections app="factory" />
+      <FactoryConfigNav />
       <Card variant="inset" padding="md" className="mb-4 space-y-2" data-testid="runner-install">
         <p className="text-sm font-medium">Install the runner</p>
         <p className="text-xs text-muted">
@@ -87,6 +90,11 @@ export default function RunnersClient() {
                   <p className="text-xs text-muted">
                     {runner.version ? `Version ${shortRelease(runner.version)}` : 'Not paired yet'}
                   </p>
+                  {runnerJobsOff(runner) && (
+                    <p className="break-words text-xs text-warn" data-testid="runner-jobs-off">
+                      Jobs are off: {runnerJobsOff(runner)}
+                    </p>
+                  )}
                 </div>
                 <Badge variant={state.online ? 'success' : 'secondary'}>{state.label}</Badge>
                 {runner.revokedAt === '' && (

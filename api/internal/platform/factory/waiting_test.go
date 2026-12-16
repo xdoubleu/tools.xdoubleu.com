@@ -2,6 +2,7 @@ package factory_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -45,7 +46,7 @@ func TestAWaitingTaskResumesItsSessionOnceItsDependencyIsDone(t *testing.T) {
 	assert.Contains(t, lastComment(env.task(t, id)), "resumes by itself")
 
 	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, env.task(t, id).Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, env.task(t, id).Task.Status)
 	assert.Nil(t, env.claim(t))
 
 	markMerged(t, dep.Id)
@@ -110,7 +111,7 @@ func TestASplitTaskIsDoneOnceItsSlicesMerge(t *testing.T) {
 	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
 	assert.Equal(
 		t,
-		factoryv1.TaskStatus_TASK_STATUS_WAITING,
+		factoryv1.TaskStatus_TASK_STATUS_READY,
 		env.task(t, task.Id).Task.Status,
 	)
 
@@ -182,7 +183,7 @@ func TestAResumeWaitsWhilePickupIsPaused(t *testing.T) {
 		&factoryv1.SetPickupPausedRequest{Paused: true})
 	require.NoError(t, err)
 	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, env.status(t, id))
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, env.status(t, id))
 	assert.Nil(t, env.claim(t))
 
 	_, err = env.tasks.SetPickupPaused(context.Background(),
@@ -192,4 +193,45 @@ func TestAResumeWaitsWhilePickupIsPaused(t *testing.T) {
 	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, env.status(t, id))
 	require.NotNil(t, env.claim(t))
 	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS, env.status(t, id))
+}
+
+func TestAWaitingTaskIsFlaggedOnceWhileItsBlockerSitsInBacklog(t *testing.T) {
+	env, _ := parkEnv(t)
+	dep := env.newTask(t, "dependency "+uuid.NewString())
+	id := env.waitingJob(t, dep.Id, true)
+
+	for range 2 {
+		require.NoError(t, env.app.ResumeParkedNow(context.Background()))
+	}
+	n := 0
+	for _, c := range env.task(t, id).Comments {
+		if strings.Contains(c.Body, "Stalled: ") &&
+			strings.Contains(c.Body, "is in backlog") {
+			n++
+		}
+	}
+	assert.Equal(t, 1, n)
+}
+
+func TestASplitTaskIsDoneWhenASliceWasClosedAsSuperseded(t *testing.T) {
+	env, _ := parkEnv(t)
+	task := env.newTask(t, "too big "+uuid.NewString())
+	env.run(t, task.Id)
+	claimed := env.claim(t)
+	merged := env.newLabelledTask(t, "slice "+uuid.NewString(), "epic:big")
+	superseded := env.newLabelledTask(t, "slice "+uuid.NewString(), "epic:big")
+	_, err := env.runner.CompleteJob(bearer(env.token), &factoryv1.CompleteJobRequest{
+		JobId: claimed.Id, SessionId: "sess", WaitingOn: []string{merged.Id, superseded.Id},
+	})
+	require.NoError(t, err)
+
+	markMerged(t, merged.Id)
+	_, err = testDB.Exec(context.Background(),
+		`UPDATE factory.tasks SET status = 'done' WHERE number = $1`,
+		taskNumber(t, superseded.Id))
+	require.NoError(t, err)
+	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
+
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_DONE,
+		env.task(t, task.Id).Task.Status)
 }

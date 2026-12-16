@@ -9,9 +9,9 @@ import (
 	"github.com/google/uuid"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
-	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 	"tools.xdoubleu.com/internal/platform/factory/present"
+	"tools.xdoubleu.com/wardkeep/models"
+	"tools.xdoubleu.com/wardkeep/services"
 )
 
 func (h *taskConnectHandler) RunTask(
@@ -152,11 +152,11 @@ func (h *runnerHandler) CheckIn(
 	if err != nil {
 		return nil, err
 	}
-	stop, err := h.app.Services.Jobs.CheckIn(ctx, id, req.GetSessionId())
+	stop, nudge, err := h.app.Services.Jobs.CheckIn(ctx, id, req.GetSessionId())
 	if err != nil {
 		return nil, present.MapError(err)
 	}
-	return &factoryv1.CheckInResponse{Stop: stop}, nil
+	return &factoryv1.CheckInResponse{Stop: stop, Nudge: nudge}, nil
 }
 
 func (h *runnerHandler) AppendJobEvents(

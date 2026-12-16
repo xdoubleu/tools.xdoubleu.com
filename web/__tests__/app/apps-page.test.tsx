@@ -40,6 +40,12 @@ describe('AppsPage', () => {
     expect(screen.getByRole('heading', { name: 'Transit' })).toBeInTheDocument()
   })
 
+  it('has no tab bar header link', () => {
+    user('user', ['feeds'])
+    renderPage()
+    expect(screen.queryByRole('link', { name: 'Edit tab bar' })).not.toBeInTheDocument()
+  })
+
   it('filters by name or description and drops empty groups', () => {
     user('user', ['feeds', 'trains'])
     renderPage()

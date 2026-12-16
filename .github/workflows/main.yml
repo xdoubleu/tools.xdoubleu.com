@@ -22,7 +22,8 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
-      api: ${{ steps.filter.outputs.api }}
+      # wardkeep/ is the factory core the api imports, so its changes run the api jobs.
+      api: ${{ steps.filter.outputs.api == 'true' || steps.proto-workflows.outputs.wardkeep == 'true' }}
       web: ${{ steps.filter.outputs.web }}
       proto: ${{ steps.proto-workflows.outputs.proto }}
       # A flake.lock bump (nixpkgs moves Go and every tool) runs every job, like a workflow edit.
@@ -36,7 +37,7 @@ jobs:
       grafana_dockerfile: ${{ steps.proto-workflows.outputs.grafana_dockerfile }}
       flake: ${{ steps.proto-workflows.outputs.flake }}
       # Anything baked into the api image: build-api and the macOS builds it bundles.
-      deployable: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.api == 'true' || steps.filter.outputs.web == 'true' || steps.proto-workflows.outputs.proto == 'true' || steps.filter.outputs.kobo_gateway == 'true' || steps.proto-workflows.outputs.selfupdate == 'true' || steps.filter.outputs.factory_runner == 'true' || steps.proto-workflows.outputs.wardcase == 'true' || steps.filter.outputs.config_api == 'true' || steps.proto-workflows.outputs.workflows == 'true' }}
+      deployable: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.api == 'true' || steps.proto-workflows.outputs.wardkeep == 'true' || steps.filter.outputs.web == 'true' || steps.proto-workflows.outputs.proto == 'true' || steps.filter.outputs.kobo_gateway == 'true' || steps.proto-workflows.outputs.selfupdate == 'true' || steps.filter.outputs.factory_runner == 'true' || steps.proto-workflows.outputs.wardcase == 'true' || steps.filter.outputs.config_api == 'true' || steps.proto-workflows.outputs.workflows == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # 'every' makes '!api/**/*.md' mean "and isn't an api/ doc"; under the
@@ -91,6 +92,8 @@ jobs:
               - 'flake.lock'
             wardcase:
               - 'wardcase/**'
+            wardkeep:
+              - 'wardkeep/**'
             # Rebuilds the Grafana wrapper image when its Dockerfile or baked-in
             # provisioning changes.
             grafana_dockerfile:
@@ -483,7 +486,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: "4.0.10"
           bundler-cache: true
@@ -599,6 +602,7 @@ jobs:
           FACTORY_SLACK_BOT_TOKEN: ${{ secrets.FACTORY_SLACK_BOT_TOKEN }}
           FACTORY_SLACK_CHANNEL: ${{ secrets.FACTORY_SLACK_CHANNEL }}
           FACTORY_ALERT_WEBHOOK_SECRET: ${{ secrets.FACTORY_ALERT_WEBHOOK_SECRET }}
+          SENTRY_HOOK_SECRET: ${{ secrets.SENTRY_HOOK_SECRET }}
           SENTRY_OAUTH_CLIENT_ID: ${{ secrets.SENTRY_OAUTH_CLIENT_ID }}
           SENTRY_OAUTH_CLIENT_SECRET: ${{ secrets.SENTRY_OAUTH_CLIENT_SECRET }}
           TODOIST_OAUTH_CLIENT_ID: ${{ secrets.TODOIST_OAUTH_CLIENT_ID }}
@@ -614,7 +618,7 @@ jobs:
           POSTHOG_KEY: ${{ secrets.POSTHOG_KEY }}
           # See config/deploy.api.yml.
           OBSERVABILITY_INGEST_SECRET: ${{ secrets.OBSERVABILITY_INGEST_SECRET }}
-          # Grafana's admin password; get_grafana_alerts authenticates with it.
+          # Grafana's break-glass admin password (grafana service only).
           GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
           # Cloudflare Origin CA certificate for kamal-proxy; see config/deploy.api.yml.
           ORIGIN_CERT_PEM: ${{ secrets.ORIGIN_CERT_PEM }}
@@ -772,6 +776,8 @@ jobs:
           TF_VAR_release_check_email_to: ${{ secrets.NOTIFY_EMAIL_TO }}
           # Lets infra/prometheus.yml's `web` job authenticate GET /metrics.
           TF_VAR_observability_ingest_secret: ${{ secrets.OBSERVABILITY_INGEST_SECRET }}
+          # Alertmanager's bearer token for POST /factory/routine-trigger.
+          TF_VAR_factory_alert_webhook_secret: ${{ secrets.FACTORY_ALERT_WEBHOOK_SECRET }}
         run: tofu apply -auto-approve -input=false
 
       # The job stays failed; this only restores the box.

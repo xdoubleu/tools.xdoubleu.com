@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Starts a throwaway Postgres on 127.0.0.1:5432 for the api tests in a job sandbox
 # (no Docker, no root, no running cluster). Trust auth matches DB_DSN's default.
+# A fresh cluster is also migrated, so tests needing `global.*` tables pass.
 set -euo pipefail
 
 BIN=$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1 || true)
@@ -13,3 +14,4 @@ pg_isready -q -h 127.0.0.1 && exit 0
 setsid "$BIN/pg_ctl" -D "$DATA" -w -l "$DATA/server.log" \
   -o "-k /tmp -c listen_addresses=127.0.0.1 -c fsync=off" start </dev/null >/dev/null 2>&1
 pg_isready -h 127.0.0.1
+make -C "$(dirname "$0")/../api" db/migrate >/dev/null

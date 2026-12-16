@@ -1,9 +1,7 @@
-import { Harness } from '@/lib/gen/factory/v1/factory_pb'
 import {
   applyFrame,
   chatSocketUrl,
   EMPTY_TRANSCRIPT,
-  harnessEnum,
   harnessName,
   isChatFrame,
   pendingAsk,
@@ -168,30 +166,25 @@ describe('helpers', () => {
   })
 })
 
-describe('limit and switch frames', () => {
-  it('folds a limited frame into a notice and a switch resolves it', () => {
-    let t = applyFrame(
-      EMPTY_TRANSCRIPT,
-      frame(1, 'limited', '{"next":"opencode","resets":"2026-11-28T15:00:00Z"}')
-    )
-    expect(t.items[0]).toMatchObject({ type: 'limited', next: 'opencode', resolved: false })
-    t = applyFrame(t, frame(2, 'switch', '{"harness":"opencode"}'))
+describe('limit frames', () => {
+  it('folds a limited frame into a notice that the next message resolves', () => {
+    let t = applyFrame(EMPTY_TRANSCRIPT, frame(1, 'limited', '{"resets":"2026-11-28T15:00:00Z"}'))
+    expect(t.items[0]).toMatchObject({ type: 'limited', resolved: false })
+    t = applyFrame(t, frame(2, 'user_message', 'again'))
     expect(t.items[0]).toMatchObject({ type: 'limited', resolved: true })
-    expect(t.items[1]).toEqual({ type: 'switch', seq: 2, harness: 'opencode' })
   })
 
-  it('tolerates a null reset and a bad payload', () => {
-    const t = applyFrame(EMPTY_TRANSCRIPT, frame(1, 'limited', '{"next":"","resets":null}'))
-    expect(t.items[0]).toMatchObject({ next: '', resets: '' })
-    expect(applyFrame(t, frame(2, 'switch', 'x')).items[1]).toMatchObject({ harness: '' })
+  it('tolerates a null reset, and skips a frame kind it no longer knows', () => {
+    const t = applyFrame(EMPTY_TRANSCRIPT, frame(1, 'limited', '{"resets":null}'))
+    expect(t.items[0]).toMatchObject({ resets: '' })
+    const after = applyFrame(t, frame(2, 'switch', '{"harness":"opencode"}'))
+    expect(after.items).toEqual(t.items)
+    expect(after.cursor).toBe(2)
   })
 
   it('names harnesses', () => {
     expect(harnessName('claude_code')).toBe('Claude Code')
     expect(harnessName('opencode')).toBe('OpenCode')
     expect(harnessName('other')).toBe('other')
-    expect(harnessEnum('claude_code')).toBe(Harness.CLAUDE_CODE)
-    expect(harnessEnum('opencode')).toBe(Harness.OPENCODE)
-    expect(harnessEnum('x')).toBe(Harness.UNSPECIFIED)
   })
 })

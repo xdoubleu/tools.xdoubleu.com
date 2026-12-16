@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { usePathname, useRouter, useSearchParams } from '@/hooks/navigation'
 import {
   activeRunner,
-  awaitingPickupApproval,
   canCloseEpic,
   distinctLabels,
   epicName,
@@ -17,15 +16,16 @@ import {
   isEpicLabel,
   isProductLabel,
   isTypeLabel,
+  jobState,
   limitNotice,
   PRODUCT_LABELS,
   TYPE_LABELS,
   repoLabel,
   reposOf,
   runnersOf,
+  runnerJobsOff,
   runnerState,
   TASK_DATA_TYPE,
-  taskForIdQuery,
   toggleLabel,
   WAIT_KINDS,
   waitChip,
@@ -38,10 +38,10 @@ import {
   useFactoryTasks
 } from '@/hooks/useFactory'
 import { TaskStatus, WaitKind, type Task } from '@/lib/gen/factory/v1/factory_pb'
+import LocalGitHubApp from '@/components/factory/LocalGitHubApp'
 import TaskCard from '@/components/factory/TaskCard'
 import TaskDetail from '@/components/factory/TaskDetail'
 import TaskDialog from '@/components/factory/TaskDialog'
-import WaitDialog from '@/components/factory/WaitDialog'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -63,11 +63,13 @@ const QUERY_PARAM = 'q'
 const SEARCH_DEBOUNCE_MS = 300
 const WAIT_PARAM = 'wait'
 
-/** The task board: collapsible sections per state on a phone, columns side by side on a wide screen. */
-export default function FactoryClient() {
+/** The task board, shared by the hosted app and the embedded Wardkeep one (`showSections` is off there: its sibling pages are hosted only). Collapsible sections per state on a phone, columns side by side on a wide screen. */
+export default function FactoryClient({ showSections = true }: { showSections?: boolean }) {
   const { data, error, isLoading } = useFactoryTasks()
   const repos = reposOf(useFactoryRepos().data)
-  const runner = runnerState(activeRunner(runnersOf(useFactoryRunners().data)), Date.now())
+  const activeRunnerNow = activeRunner(runnersOf(useFactoryRunners().data))
+  const runner = runnerState(activeRunnerNow, Date.now())
+  const jobsOff = runnerJobsOff(activeRunnerNow)
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -80,15 +82,16 @@ export default function FactoryClient() {
   const [waitFilter, setWaitFilter] = useState<WaitKind>(
     WAIT_KINDS.find((k) => k.slug === searchParams.get(WAIT_PARAM))?.kind ?? WaitKind.UNSPECIFIED
   )
-  // A task dropped on Waiting, until its reason is given.
-  const [waitingTask, setWaitingTask] = useState<Task | null>(null)
   // A link such as /factory?task=<id> (from a Slack message) opens that task.
   const [openId, setOpenId] = useState<string | null>(searchParams.get('task'))
   const [creating, setCreating] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const { setPickupPaused, move } = useFactoryActions()
   const [pickupError, setPickupError] = useState('')
   const [moveError, setMoveError] = useState('')
   const [showDone, setShowDone] = useState(false)
+  // Phones keep the selects behind one Filters button; from sm they sit inline.
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [dragOverStatus, setDragOverStatus] = useState<number | null>(null)
   // Phone sections: a state the user hasn't toggled is open only when it has tasks.
@@ -96,7 +99,11 @@ export default function FactoryClient() {
   const isOpen = (column: { status: number; tasks: unknown[] }) =>
     sectionOpen[column.status] ?? column.tasks.length > 0
   const paused = data?.pickupPaused === true
-  const lingering = data?.lingeringPullRequests ?? 0
+  // Only a pull request no job is handling is a fault; the rest show on their card.
+  const abandoned = (data?.lingeringPulls ?? []).filter(
+    (p) => p.handler === 'none' || p.handler === 'routine_off'
+  )
+  const taskJobs = data?.taskJobs ?? []
   // Ticks, so the notice goes away by itself when the limit lifts.
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -106,8 +113,8 @@ export default function FactoryClient() {
   const limit = limitNotice(data?.claudeLimitedUntil ?? '', now)
 
   // Latest values for the debounced callback below.
-  const latest = useRef({ searchParams, tasks: data?.tasks ?? [] })
-  latest.current = { searchParams, tasks: data?.tasks ?? [] }
+  const latest = useRef({ searchParams })
+  latest.current = { searchParams }
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -120,8 +127,6 @@ export default function FactoryClient() {
         const url = next.toString()
         router.replace(url === '' ? pathname : `${pathname}?${url}`)
       }
-      const hit = taskForIdQuery(latest.current.tasks, text)
-      if (hit) setOpenId(hit.id)
     }, SEARCH_DEBOUNCE_MS)
     return () => clearTimeout(id)
   }, [search])
@@ -198,6 +203,10 @@ export default function FactoryClient() {
     (l) => isOther(l) && !labelFilter.some((f) => lower(f) === lower(l))
   )
 
+  const activeFilters =
+    labelFilter.filter((l) => !isOther(l)).length +
+    (repoFilter === '' ? 0 : 1) +
+    (waitFilter === WaitKind.UNSPECIFIED ? 0 : 1)
   const epicLabel = picked(isEpicLabel)
   const parent = epicLabel === '' ? undefined : epicParent(epicLabel, allTasks)
   const progress = epicLabel === '' ? undefined : epicProgress(epicLabel, allTasks)
@@ -214,10 +223,6 @@ export default function FactoryClient() {
   const dropTask = async (task: Task, status: number) => {
     setMoveError('')
     if (task.status === status) return
-    if (status === TaskStatus.WAITING) {
-      setWaitingTask(task)
-      return
-    }
     try {
       await move(task.id, status)
     } catch (err) {
@@ -242,13 +247,27 @@ export default function FactoryClient() {
     <PageContainer size="wide" className="flex h-dvh flex-col lg:h-[calc(100dvh-9rem)]">
       <PageHeader
         title="Factory"
-        actions={<Button onClick={() => setCreating(true)}>New task</Button>}
+        actions={
+          <>
+            {!showSections && (
+              <Button variant="ghost" onClick={() => setSettingsOpen(true)}>
+                Settings
+              </Button>
+            )}
+            <Button onClick={() => setCreating(true)}>New task</Button>
+          </>
+        }
       />
-      <AppSections app="factory" />
-      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
+      {showSections && <AppSections app="factory" />}
+      <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted sm:mb-4">
         <span className="flex items-center gap-2">
           Runner <Badge variant={runner.online ? 'success' : 'secondary'}>{runner.label}</Badge>
         </span>
+        {jobsOff && (
+          <span className="flex items-center gap-2" data-testid="runner-jobs-off">
+            Jobs <Badge variant="warn">Off</Badge> {jobsOff}
+          </span>
+        )}
         {limit && (
           <span className="flex items-center gap-2">
             Claude <Badge variant="warn">{limit}</Badge>
@@ -269,9 +288,23 @@ export default function FactoryClient() {
           Work is waiting but nothing is running. Check the runner.
         </Alert>
       )}
-      {lingering > 0 && (
-        <Alert tone="warn" className="mb-4">
-          Paused: {lingering} lingering {lingering === 1 ? 'PR' : 'PRs'}
+      {abandoned.length > 0 && (
+        <Alert tone="danger" className="mb-4">
+          <p>
+            Nobody is on {abandoned.length} red {abandoned.length === 1 ? 'PR' : 'PRs'}. Auto pickup
+            is paused.
+          </p>
+          <ul className="mt-1 list-disc pl-5">
+            {abandoned.map((p) => (
+              <li key={p.url}>
+                <a href={p.url} target="_blank" rel="noreferrer" className="underline">
+                  #{p.number}
+                </a>{' '}
+                {p.reason === 'conflicting' ? 'conflicts' : 'fails checks'}
+                {p.handler === 'routine_off' && ': the repair routine is off'}
+              </li>
+            ))}
+          </ul>
         </Alert>
       )}
       {pickupError && (
@@ -291,99 +324,116 @@ export default function FactoryClient() {
           />
         }
       >
-        <Select
-          aria-label="Product"
-          value={picked(isProductLabel)}
-          onChange={(e) =>
-            applyFilter(repoFilter, withGroupLabel(labelFilter, isProductLabel, e.target.value))
-          }
-          className="w-full sm:w-auto"
+        <Button
+          variant="secondary"
+          aria-expanded={filtersOpen}
+          aria-controls="factory-filters"
+          className="sm:hidden"
+          onClick={() => setFiltersOpen(!filtersOpen)}
         >
-          <option value="">All products</option>
-          {PRODUCT_LABELS.map((p) => (
-            <option key={p} value={p}>
-              {p} ({countWith(isProductLabel, p)})
-            </option>
-          ))}
-        </Select>
-        <Select
-          aria-label="Type"
-          value={picked(isTypeLabel)}
-          onChange={(e) =>
-            applyFilter(repoFilter, withGroupLabel(labelFilter, isTypeLabel, e.target.value))
-          }
-          className="w-full sm:w-auto"
+          {activeFilters > 0 ? `Filters (${activeFilters})` : 'Filters'}
+        </Button>
+        <div
+          id="factory-filters"
+          className={cn(
+            'grid-cols-1 gap-2 min-[480px]:grid-cols-2 sm:contents',
+            filtersOpen ? 'order-last grid basis-full' : 'hidden'
+          )}
         >
-          <option value="">All types</option>
-          {TYPE_LABELS.map((t) => (
-            <option key={t} value={t}>
-              {t} ({countWith(isTypeLabel, t)})
-            </option>
-          ))}
-        </Select>
-        <Select
-          aria-label="Waiting on"
-          value={waitFilter}
-          onChange={(e) => applyWaitFilter(Number(e.target.value))}
-          className="w-full sm:w-auto"
-        >
-          <option value={WaitKind.UNSPECIFIED}>Any wait</option>
-          {WAIT_KINDS.map((k) => (
-            <option key={k.kind} value={k.kind}>
-              Waiting on {k.label.toLowerCase()}
-            </option>
-          ))}
-        </Select>
-        {repos.length > 1 && (
           <Select
-            aria-label="Repo"
-            value={repoFilter}
-            onChange={(e) => applyFilter(e.target.value, labelFilter)}
-            className="w-full sm:w-auto"
-          >
-            <option value="">All repos</option>
-            {repos.map((r) => (
-              <option key={r.id} value={r.id}>
-                {repoLabel(r)}
-              </option>
-            ))}
-          </Select>
-        )}
-        {epics.length > 0 && (
-          <Select
-            aria-label="Epic"
-            value={picked(isEpicLabel)}
+            aria-label="Product"
+            value={picked(isProductLabel)}
             onChange={(e) =>
-              applyFilter(repoFilter, withGroupLabel(labelFilter, isEpicLabel, e.target.value))
+              applyFilter(repoFilter, withGroupLabel(labelFilter, isProductLabel, e.target.value))
             }
             className="w-full sm:w-auto"
           >
-            <option value="">All epics</option>
-            {epics.map((l) => (
-              <option key={l} value={l}>
-                {epicName(l)} ({countWith(isEpicLabel, l)})
+            <option value="">All products</option>
+            {PRODUCT_LABELS.map((p) => (
+              <option key={p} value={p}>
+                {p} ({countWith(isProductLabel, p)})
               </option>
             ))}
           </Select>
-        )}
-        {addable.length > 0 && (
           <Select
-            aria-label="Add label filter"
-            value=""
+            aria-label="Type"
+            value={picked(isTypeLabel)}
             onChange={(e) =>
-              e.target.value !== '' &&
-              applyFilter(repoFilter, toggleLabel(labelFilter, e.target.value, true))
+              applyFilter(repoFilter, withGroupLabel(labelFilter, isTypeLabel, e.target.value))
             }
             className="w-full sm:w-auto"
           >
-            <option value="">Add label…</option>
-            {addable.map((l) => (
-              <option key={l} value={l}>
-                {l}
+            <option value="">All types</option>
+            {TYPE_LABELS.map((t) => (
+              <option key={t} value={t}>
+                {t} ({countWith(isTypeLabel, t)})
               </option>
             ))}
           </Select>
-        )}
+          <Select
+            aria-label="Waiting on"
+            value={waitFilter}
+            onChange={(e) => applyWaitFilter(Number(e.target.value))}
+            className="w-full sm:w-auto"
+          >
+            <option value={WaitKind.UNSPECIFIED}>Any wait</option>
+            {WAIT_KINDS.map((k) => (
+              <option key={k.kind} value={k.kind}>
+                Waiting on {k.label.toLowerCase()}
+              </option>
+            ))}
+          </Select>
+          {repos.length > 1 && (
+            <Select
+              aria-label="Repo"
+              value={repoFilter}
+              onChange={(e) => applyFilter(e.target.value, labelFilter)}
+              className="w-full sm:w-auto"
+            >
+              <option value="">All repos</option>
+              {repos.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {repoLabel(r)}
+                </option>
+              ))}
+            </Select>
+          )}
+          {epics.length > 0 && (
+            <Select
+              aria-label="Epic"
+              value={picked(isEpicLabel)}
+              onChange={(e) =>
+                applyFilter(repoFilter, withGroupLabel(labelFilter, isEpicLabel, e.target.value))
+              }
+              className="w-full sm:w-auto"
+            >
+              <option value="">All epics</option>
+              {epics.map((l) => (
+                <option key={l} value={l}>
+                  {epicName(l)} ({countWith(isEpicLabel, l)})
+                </option>
+              ))}
+            </Select>
+          )}
+          {addable.length > 0 && (
+            <Select
+              aria-label="Add label filter"
+              value=""
+              onChange={(e) =>
+                e.target.value !== '' &&
+                applyFilter(repoFilter, toggleLabel(labelFilter, e.target.value, true))
+              }
+              className="w-full sm:w-auto"
+            >
+              <option value="">Add label…</option>
+              {addable.map((l) => (
+                <option key={l} value={l}>
+                  {l}
+                </option>
+              ))}
+            </Select>
+          )}
+        </div>
         <TogglePill
           active={showDone}
           label={`Done ${allTasks.filter((t) => t.status === TaskStatus.DONE).length}`}
@@ -480,7 +530,7 @@ export default function FactoryClient() {
                       key={task.id}
                       task={task}
                       repo={repos.length > 1 ? repos.find((r) => r.id === task.repoId) : undefined}
-                      awaitingApproval={awaitingPickupApproval(task, repos)}
+                      job={jobState(task, taskJobs, now, waitChip(task, allTasks) !== '')}
                       waitLabel={waitChip(task, allTasks)}
                       dragging={draggingId === task.id}
                       onOpen={setOpenId}
@@ -501,13 +551,7 @@ export default function FactoryClient() {
           ))}
         </div>
       )}
-      {waitingTask && (
-        <WaitDialog
-          task={waitingTask}
-          onSubmit={(wait) => move(waitingTask.id, TaskStatus.WAITING, wait)}
-          onClose={() => setWaitingTask(null)}
-        />
-      )}
+      {settingsOpen && <LocalGitHubApp onClose={() => setSettingsOpen(false)} />}
       {openId && <TaskDetail id={openId} onClose={() => setOpenId(null)} />}
       {creating && (
         <TaskDialog

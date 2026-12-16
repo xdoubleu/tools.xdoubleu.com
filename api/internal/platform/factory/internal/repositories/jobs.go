@@ -9,7 +9,7 @@ import (
 
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/wardkeep/models"
 )
 
 type JobsRepository struct {
@@ -162,9 +162,7 @@ func (r *JobsRepository) Claim(
 			SELECT j.id FROM factory.jobs j WHERE j.status = 'queued'
 				AND EXISTS (
 					SELECT 1 FROM factory.repos rp, factory.runners rn
-					WHERE rp.id = j.repo_id AND rn.id = $1
-						AND (rn.repos IS NULL OR lower(rp.owner || '/' || rp.name) = ANY(
-							SELECT lower(x) FROM unnest(rn.repos) x))
+					WHERE rp.id = j.repo_id AND rp.archived_at IS NULL AND rn.id = $1
 				)
 				AND NOT EXISTS (
 					SELECT 1 FROM factory.tasks t WHERE t.id = j.task_id
@@ -194,6 +192,26 @@ func (r *JobsRepository) OldestQueued(ctx context.Context) (*models.Job, error) 
 		ORDER BY created_at, id LIMIT 1`))
 }
 
+// Active lists the queued and running jobs.
+func (r *JobsRepository) Active(ctx context.Context) ([]models.Job, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT `+jobColumns+` FROM factory.jobs
+		WHERE status IN ('queued', 'running') ORDER BY created_at, id`)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	defer rows.Close()
+	out := []models.Job{}
+	for rows.Next() {
+		j, scanErr := scanJob(rows)
+		if scanErr != nil {
+			return nil, scanErr
+		}
+		out = append(out, *j)
+	}
+	return out, rows.Err()
+}
+
 // CountQueued is how many jobs wait for a runner.
 func (r *JobsRepository) CountQueued(ctx context.Context) (int, error) {
 	var n int
@@ -214,21 +232,41 @@ func (r *JobsRepository) AnyRunning(ctx context.Context) (bool, error) {
 	return running, err
 }
 
-// CheckIn records that a running job is alive and keeps its session id. A job
-// that isn't running (lost, cancelled) is not found, which tells the runner to
-// stop.
+// CheckIn records that a running job is alive, keeps its session id and hands
+// back its pending nudge, clearing it. A job that isn't running (lost,
+// cancelled) is not found, which tells the runner to stop.
 func (r *JobsRepository) CheckIn(
 	ctx context.Context,
 	id uuid.UUID,
 	sessionID string,
-) error {
-	_, err := scanJob(r.db.QueryRow(ctx, `
-		UPDATE factory.jobs SET
+) (string, error) {
+	var nudge string
+	err := r.db.QueryRow(ctx, `
+		WITH old AS (
+			SELECT id, pending_nudge FROM factory.jobs
+			WHERE id = $1 AND status = 'running' FOR UPDATE
+		)
+		UPDATE factory.jobs j SET
 			last_check_in = now(),
-			session_id = COALESCE(NULLIF($2, ''), session_id)
+			session_id = COALESCE(NULLIF($2, ''), j.session_id),
+			pending_nudge = ''
+		FROM old WHERE j.id = old.id
+		RETURNING old.pending_nudge`, id, sessionID).Scan(&nudge)
+	return nudge, postgres.PgxErrorToHTTPError(err)
+}
+
+// SetNudge queues a nudge for a running job unless sig is the signature of the
+// last one queued; it reports whether it queued.
+func (r *JobsRepository) SetNudge(
+	ctx context.Context,
+	id uuid.UUID,
+	nudge, sig string,
+) (bool, error) {
+	tag, err := r.db.Exec(ctx, `
+		UPDATE factory.jobs SET pending_nudge = $2, nudge_sig = $3
 		WHERE id = $1 AND status = 'running'
-		RETURNING `+jobColumns, id, sessionID))
-	return err
+			AND nudge_sig IS DISTINCT FROM $3`, id, nudge, sig)
+	return tag.RowsAffected() > 0, err
 }
 
 // Complete finishes a running job, for the runner that claimed it (or any runner,
@@ -445,6 +483,34 @@ func (r *JobsRepository) SetPullRequestStatus(
 				CASE WHEN $3 IN ('passing', 'failing') THEN $3 END)
 		WHERE id = $1`, id, state, ci, review)
 	return postgres.PgxErrorToHTTPError(err)
+}
+
+// FailedSince lists the failed or lost task jobs (no routines, no chats) created
+// since the cutoff, newest first, at most limit of them.
+func (r *JobsRepository) FailedSince(
+	ctx context.Context,
+	since time.Time,
+	limit int,
+) ([]models.Job, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT `+jobColumns+` FROM factory.jobs
+		WHERE kind = 'task' AND routine = '' AND status IN ('failed', 'lost')
+		AND created_at >= $1
+		ORDER BY created_at DESC, id LIMIT $2`, since, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := []models.Job{}
+	for rows.Next() {
+		j, scanErr := scanJob(rows)
+		if scanErr != nil {
+			return nil, scanErr
+		}
+		out = append(out, *j)
+	}
+	return out, rows.Err()
 }
 
 // LastForRoutine returns the routine's newest job; none is not found.

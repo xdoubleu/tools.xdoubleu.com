@@ -57,7 +57,6 @@ export function serviceWorker(sw: SwScope, enabled: boolean, precache: string[])
     '/.well-known/',
     '/downloads/',
     '/logs',
-    '/web-vitals',
     '/release',
     '/health',
     '/sw.js'

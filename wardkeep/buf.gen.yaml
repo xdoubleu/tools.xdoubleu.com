@@ -1,0 +1,18 @@
+version: v2
+clean: true
+inputs:
+  - directory: ../proto
+    paths:
+      - ../proto/factory/v1/factory.proto
+plugins:
+  # Local plugins from the flake's dev shell; their versions match api/buf.gen.yaml.
+  - local: protoc-gen-go
+    out: gen
+    opt:
+      - paths=source_relative
+      - Mfactory/v1/factory.proto=tools.xdoubleu.com/wardkeep/gen/factory/v1;factoryv1
+  - local: protoc-gen-connect-go
+    out: gen
+    opt:
+      - paths=source_relative
+      - Mfactory/v1/factory.proto=tools.xdoubleu.com/wardkeep/gen/factory/v1;factoryv1

@@ -1,6 +1,6 @@
 # ADR-0022: Prometheus + Grafana replace the hand-rolled metrics pipeline
 
-- Status: Accepted; [ADR-0034](adr-0034-vite-spa-served-by-the-api.md) moved `web_vitals_seconds` onto the api's `/metrics` (beacon: `POST /web-vitals`) and removed the `web` scrape job and its `TargetMissing`.
+- Status: Accepted; [ADR-0034](adr-0034-vite-spa-served-by-the-api.md) moved `web_vitals_seconds` onto the api's `/metrics` (beacon: `POST /web-vitals`) and removed the `web` scrape job and its `TargetMissing`. 2026-12: the web-vitals beacon, `web_vitals_seconds`, `FrontendP95High` and the Web dashboard were removed; page speed lives in PostHog ([ADR-0024](adr-0024-posthog-product-analytics.md)).
 - Issues: #1468, #1528, #1529, #1541, #1554, #1555, #1556, #1564, #1570, #1574, #1580, #1592, #1608, #1702, #1709, #1717, #1723
 - Affects: `api/internal/platform/observability/`, `api/internal/platform/middleware/metrics.go`, `api/internal/platform/observability/metrics.go`, `api/internal/platform/obs/mcp_prom.go`, `api/internal/platform/obs/mcp_grafana.go`, `config/deploy.grafana.yml`, `infra/prometheus-compose.yml`, `infra/prometheus.yml`, `infra/grafana/`, `api/internal/platform/spa/`
 
@@ -53,10 +53,9 @@ those and the related MCP tools.
   `TargetMissing`. Every rule goes to the factory, which queues its `routine`
   and posts to Slack only for `severity=critical` ([adr-0065](adr-0065-alerts-through-the-factory.md)).
 - **MCP**: `prom_query` proxies Prometheus's `/api/v1/query` as raw JSON
-  (replacing four narrow tools). `get_grafana_alerts` reads rule state from
-  Grafana's ruler API (`/api/prometheus/grafana/api/v1/rules`) over the
-  **public** `GRAFANA_URL` with Basic auth `admin`/`GRAFANA_ADMIN_PASSWORD`,
-  because Grafana-managed alerts never appear in Prometheus `ALERTS{}`.
+  (replacing four narrow tools). `get_alerts` reads rule state from
+  Prometheus's `/api/v1/rules?type=alert`, the alerts Alertmanager delivers
+  to the factory.
 - **GitHub/Sentry Grafana datasource plugins** are provisioned for dashboards
   and exploration; every alert still runs on Prometheus gauges.
 

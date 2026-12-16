@@ -38,6 +38,8 @@ type Services struct {
 	Ingest     *IngestService
 	WebSocket  *progressws.Service
 	WebPub     *webpub.Service
+	// WikidataSeries is set once the app has its clients.
+	WikidataSeries *WikidataSeriesService
 }
 
 func New(
@@ -59,19 +61,20 @@ func New(
 	koboLog := kobo.NewLogStore()
 
 	booksSvc := &BookService{
-		logger:       logger,
-		books:        repositories.Books,
-		seriesStore:  repositories.Books,
-		bookFiles:    repositories.BookFiles,
-		objectStore:  objectStore,
-		readingState: repositories.ReadingState,
-		uniCat:       uniCat,
-		hardcover:    hardcoverClient,
-		resyncSource: repositories.Books,
-		coverFetcher: coverFetcher,
-		coverWarms:   singleflight.Group{},
-		seriesCache:  newSeriesCache(),
-		physical:     nil, // set once the position service exists
+		logger:         logger,
+		books:          repositories.Books,
+		seriesStore:    repositories.Books,
+		bookFiles:      repositories.BookFiles,
+		objectStore:    objectStore,
+		readingState:   repositories.ReadingState,
+		uniCat:         uniCat,
+		hardcover:      hardcoverClient,
+		resyncSource:   repositories.Books,
+		coverFetcher:   coverFetcher,
+		coverWarms:     singleflight.Group{},
+		seriesCache:    newSeriesCache(),
+		seriesBackfill: repositories.Books,
+		physical:       nil, // set once the position service exists
 	}
 
 	conversionSvc := conversion.NewService(
@@ -122,10 +125,11 @@ func New(
 			kobo:      koboSvc,
 			koboLog:   koboLog,
 		},
-		Kobo:    koboSvc,
-		KoboLog: koboLog,
-		Ingest:  ingestSvc,
-		WebPub:  webpub.NewService(repositories.BookFiles, booksSvc.openStoredZip),
+		Kobo:           koboSvc,
+		KoboLog:        koboLog,
+		Ingest:         ingestSvc,
+		WebPub:         webpub.NewService(repositories.BookFiles, booksSvc.openStoredZip),
+		WikidataSeries: nil, // set once the app has its clients
 		WebSocket: progressws.NewService(
 			ctx,
 			logger,

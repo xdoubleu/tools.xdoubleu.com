@@ -1,6 +1,6 @@
 # Build context is the repo root because the web build needs web/; paths are
 # repo-root-relative until WORKDIR /app/api.
-FROM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS web-builder
+FROM node:26-alpine@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS web-builder
 
 ARG RELEASE=dev
 ARG SENTRY_ORG
@@ -25,10 +25,13 @@ ENV RELEASE=${RELEASE} \
 RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
     npm run build
 
-FROM golang:1.27-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS builder
+FROM golang:1.27-alpine@sha256:5f45016684b61f62471a0fb44e9f5db16a4583df2cd2897c8e601123415c124d AS builder
 
 WORKDIR /app
 
+# wardkeep/ and wardcase/ are replace targets of api/go.mod.
+COPY wardkeep ./wardkeep
+COPY wardcase ./wardcase
 COPY api/go.mod api/go.sum ./api/
 WORKDIR /app/api
 RUN go mod download

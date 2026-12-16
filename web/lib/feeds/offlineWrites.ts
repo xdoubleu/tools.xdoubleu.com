@@ -3,12 +3,14 @@ import { defineOfflineWrite } from '@/lib/offline/registry'
 import { swrKeys } from '@/lib/swrKeys'
 import {
   FeedService,
+  GetDropSuggestionsResponseSchema,
   GetFeedItemResponseSchema,
   GetFilterRuleSuggestionsResponseSchema,
+  ItemSignalKind,
+  ListCuratedFeedResponseSchema,
   ListFeedItemsResponseSchema,
   ListFeedsResponseSchema,
   ListFilterRulesResponseSchema,
-  ListTopFeedItemsResponseSchema,
   type Item,
   type UpdateItemRequest
 } from '@/lib/gen/feeds/v1/feeds_pb'
@@ -26,18 +28,28 @@ function patchItem(item: Item, req: UpdateItemRequest, readAt: string): Item {
   return {
     ...item,
     readAt: next,
-    dismissed: req.dismissed ?? item.dismissed,
     bookmarked: req.bookmarked ?? item.bookmarked,
     readProgressPct:
       pct === undefined ? item.readProgressPct : Math.max(item.readProgressPct, Math.min(pct, 100))
   }
 }
 
-/** Runs `fn` on the items of any cached item list (inbox, filtered, expired, top, summary). */
+/** Runs `fn` on the items of any cached item list (inbox, filtered, expired, curated). */
 function onItemLists(key: unknown, data: unknown, fn: (items: Item[]) => Item[]): unknown {
   if (typeof key !== 'string' || !key.startsWith(REVALIDATE)) return data
   if (isMessage(data, ListFeedItemsResponseSchema)) return { ...data, items: fn(data.items) }
-  if (isMessage(data, ListTopFeedItemsResponseSchema)) return { ...data, items: fn(data.items) }
+  if (isMessage(data, ListCuratedFeedResponseSchema)) {
+    const patched = new Map(
+      fn(data.items.flatMap((c) => (c.item ? [c.item] : []))).map((i) => [i.id, i])
+    )
+    return {
+      ...data,
+      items: data.items.flatMap((c) => {
+        const item = c.item && patched.get(c.item.id)
+        return item ? [{ ...c, item }] : []
+      })
+    }
+  }
   return data
 }
 
@@ -54,6 +66,19 @@ export const updateItemWrite = defineOfflineWrite({
   },
   describe: () => 'Update an article',
   revalidate: REVALIDATE,
+  revalidateOnSuccess: false
+})
+
+/** A dismissed signal drops the card; opened only feeds the ranker. */
+export const recordItemSignalWrite = defineOfflineWrite({
+  method: method.recordItemSignal,
+  apply: (key, data, req) =>
+    key === swrKeys.feedCurated && req.kind === ItemSignalKind.DISMISSED
+      ? onItemLists(key, data, (items) => items.filter((i) => i.id !== req.itemId))
+      : data,
+  describe: (req) =>
+    req.kind === ItemSignalKind.DISMISSED ? 'Dismiss an article' : 'Open an article',
+  revalidate: swrKeys.feedCurated,
   revalidateOnSuccess: false
 })
 
@@ -82,6 +107,9 @@ export const deleteFeedWrite = defineOfflineWrite({
       key === swrKeys.feedFilterRuleSuggestions &&
       isMessage(data, GetFilterRuleSuggestionsResponseSchema)
     ) {
+      return { ...data, suggestions: other(data.suggestions) }
+    }
+    if (key === swrKeys.feedDropSuggestions && isMessage(data, GetDropSuggestionsResponseSchema)) {
       return { ...data, suggestions: other(data.suggestions) }
     }
     return onItemLists(key, data, other)
@@ -116,10 +144,22 @@ export const dismissSuggestionWrite = defineOfflineWrite({
   revalidate: REVALIDATE
 })
 
+export const dismissDropSuggestionWrite = defineOfflineWrite({
+  method: method.dismissDropSuggestion,
+  apply: (key, data, req) =>
+    key === swrKeys.feedDropSuggestions && isMessage(data, GetDropSuggestionsResponseSchema)
+      ? { ...data, suggestions: data.suggestions.filter((s) => s.feedId !== req.feedId) }
+      : data,
+  describe: () => 'Dismiss a drop suggestion',
+  revalidate: REVALIDATE
+})
+
 export const feedWrites = [
   updateItemWrite,
+  recordItemSignalWrite,
   restoreFeedItemWrite,
   deleteFeedWrite,
   deleteFilterRuleWrite,
-  dismissSuggestionWrite
+  dismissSuggestionWrite,
+  dismissDropSuggestionWrite
 ]

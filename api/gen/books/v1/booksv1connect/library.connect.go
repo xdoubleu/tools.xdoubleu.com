@@ -84,6 +84,9 @@ const (
 	// LibraryServiceUndoDropSeriesProcedure is the procedure name of the LibraryService's
 	// UndoDropSeries RPC.
 	LibraryServiceUndoDropSeriesProcedure = "/books.v1.LibraryService/UndoDropSeries"
+	// LibraryServiceSetSeriesNotASeriesProcedure is the procedure name of the LibraryService's
+	// SetSeriesNotASeries RPC.
+	LibraryServiceSetSeriesNotASeriesProcedure = "/books.v1.LibraryService/SetSeriesNotASeries"
 	// LibraryServiceCreateShelfProcedure is the procedure name of the LibraryService's CreateShelf RPC.
 	LibraryServiceCreateShelfProcedure = "/books.v1.LibraryService/CreateShelf"
 	// LibraryServiceRenameShelfProcedure is the procedure name of the LibraryService's RenameShelf RPC.
@@ -258,6 +261,13 @@ var (
 			Procedure:  LibraryServiceUndoDropSeriesProcedure,
 		}
 	})
+	libraryServiceSetSeriesNotASeriesSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_books_v1_library_proto.Services().ByName("LibraryService").Methods().ByName("SetSeriesNotASeries"),
+			Procedure:  LibraryServiceSetSeriesNotASeriesProcedure,
+		}
+	})
 	libraryServiceCreateShelfSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -320,6 +330,7 @@ type LibraryServiceClient interface {
 	AddSeries(context.Context, *v1.AddSeriesRequest) (*v1.AddSeriesResponse, error)
 	DropSeries(context.Context, *v1.DropSeriesRequest) (*v1.DropSeriesResponse, error)
 	UndoDropSeries(context.Context, *v1.UndoDropSeriesRequest) (*v1.UndoDropSeriesResponse, error)
+	SetSeriesNotASeries(context.Context, *v1.SetSeriesNotASeriesRequest) (*v1.SetSeriesNotASeriesResponse, error)
 	CreateShelf(context.Context, *v1.CreateShelfRequest) (*v1.CreateShelfResponse, error)
 	RenameShelf(context.Context, *v1.RenameShelfRequest) (*v1.RenameShelfResponse, error)
 	DeleteShelf(context.Context, *v1.DeleteShelfRequest) (*v1.DeleteShelfResponse, error)
@@ -358,6 +369,7 @@ type LibraryServiceHandler interface {
 	AddSeries(context.Context, *v1.AddSeriesRequest) (*v1.AddSeriesResponse, error)
 	DropSeries(context.Context, *v1.DropSeriesRequest) (*v1.DropSeriesResponse, error)
 	UndoDropSeries(context.Context, *v1.UndoDropSeriesRequest) (*v1.UndoDropSeriesResponse, error)
+	SetSeriesNotASeries(context.Context, *v1.SetSeriesNotASeriesRequest) (*v1.SetSeriesNotASeriesResponse, error)
 	CreateShelf(context.Context, *v1.CreateShelfRequest) (*v1.CreateShelfResponse, error)
 	RenameShelf(context.Context, *v1.RenameShelfRequest) (*v1.RenameShelfResponse, error)
 	DeleteShelf(context.Context, *v1.DeleteShelfRequest) (*v1.DeleteShelfResponse, error)
@@ -393,6 +405,7 @@ func RegisterLibraryServiceHandler(server *connect.Server, svc LibraryServiceHan
 		connect.Method{Spec: libraryServiceAddSeriesSpec(), Handler: adapter.addSeries},
 		connect.Method{Spec: libraryServiceDropSeriesSpec(), Handler: adapter.dropSeries},
 		connect.Method{Spec: libraryServiceUndoDropSeriesSpec(), Handler: adapter.undoDropSeries},
+		connect.Method{Spec: libraryServiceSetSeriesNotASeriesSpec(), Handler: adapter.setSeriesNotASeries},
 		connect.Method{Spec: libraryServiceCreateShelfSpec(), Handler: adapter.createShelf},
 		connect.Method{Spec: libraryServiceRenameShelfSpec(), Handler: adapter.renameShelf},
 		connect.Method{Spec: libraryServiceDeleteShelfSpec(), Handler: adapter.deleteShelf},
@@ -494,6 +507,10 @@ func (UnimplementedLibraryServiceHandler) DropSeries(context.Context, *v1.DropSe
 
 func (UnimplementedLibraryServiceHandler) UndoDropSeries(context.Context, *v1.UndoDropSeriesRequest) (*v1.UndoDropSeriesResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "books.v1.LibraryService.UndoDropSeries is not implemented")
+}
+
+func (UnimplementedLibraryServiceHandler) SetSeriesNotASeries(context.Context, *v1.SetSeriesNotASeriesRequest) (*v1.SetSeriesNotASeriesResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "books.v1.LibraryService.SetSeriesNotASeries is not implemented")
 }
 
 func (UnimplementedLibraryServiceHandler) CreateShelf(context.Context, *v1.CreateShelfRequest) (*v1.CreateShelfResponse, error) {
@@ -699,6 +716,14 @@ func (c *libraryServiceClient) DropSeries(ctx context.Context, req *v1.DropSerie
 func (c *libraryServiceClient) UndoDropSeries(ctx context.Context, req *v1.UndoDropSeriesRequest) (*v1.UndoDropSeriesResponse, error) {
 	var res v1.UndoDropSeriesResponse
 	if err := c.client.CallUnary(ctx, libraryServiceUndoDropSeriesSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *libraryServiceClient) SetSeriesNotASeries(ctx context.Context, req *v1.SetSeriesNotASeriesRequest) (*v1.SetSeriesNotASeriesResponse, error) {
+	var res v1.SetSeriesNotASeriesResponse
+	if err := c.client.CallUnary(ctx, libraryServiceSetSeriesNotASeriesSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -1016,6 +1041,18 @@ func (h libraryServiceHandler) undoDropSeries(ctx context.Context, _ connect.Spe
 		return err
 	}
 	res, err := h.svc.UndoDropSeries(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h libraryServiceHandler) setSeriesNotASeries(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SetSeriesNotASeriesRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SetSeriesNotASeries(ctx, &req)
 	if err != nil {
 		return err
 	}

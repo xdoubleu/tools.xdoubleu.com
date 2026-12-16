@@ -4,10 +4,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 
 	"tools.xdoubleu.com/wardcase/vm"
@@ -16,10 +17,6 @@ import (
 const (
 	// DefaultServer is the API root the runner talks to.
 	DefaultServer = "https://tools.xdoubleu.com/api"
-
-	// DefaultBotEmail is the address commits carry until `config bot-email` sets the
-	// factory App's. It is on a reserved domain, so it matches no GitHub account.
-	DefaultBotEmail = "factory-bot@users.invalid"
 
 	// DefaultImage is the base image `make image` builds.
 	DefaultImage = vm.ImageRepo + ":dev"
@@ -40,8 +37,7 @@ var imagePattern = regexp.MustCompile(
 
 // Config is the runner's own, local trust: the server can't change it.
 type Config struct {
-	Server string   `json:"server"`
-	Repos  []string `json:"repos"`
+	Server string `json:"server"`
 	// Image is the job image; empty means DefaultImage.
 	Image string `json:"image,omitempty"`
 	// DataDir holds the mirrors, clones and sessions; empty means DefaultDataDir.
@@ -62,12 +58,15 @@ type Config struct {
 	// FallbackModel is the OpenRouter model id OpenCode runs, as this Mac's mode or
 	// as Claude's on-limit fallback; empty is unset.
 	FallbackModel string `json:"fallbackModel,omitempty"`
+	// RoutineModel and RoutineURL, both set, run routine jobs on OpenCode against
+	// that openai-compatible server (provider "local"), whatever the mode.
+	RoutineModel string `json:"routineModel,omitempty"`
+	RoutineURL   string `json:"routineURL,omitempty"`
+	// Sandbox is the job backend: "container" runs Apple VMs with host mounts;
+	// anything else, the default, runs OpenShell sandboxes with their own disk.
+	Sandbox string `json:"sandbox,omitempty"`
 	// MaxJobs is how many jobs run at once, one VM each; 0 means DefaultMaxJobs.
 	MaxJobs int `json:"maxJobs,omitempty"`
-	// ChatOrder is the harnesses a chat may move to at a usage limit, in turn after
-	// the one it runs on; codex is never offered, and harnesses without an ACP
-	// server are skipped. Empty offers nothing.
-	ChatOrder []string `json:"chatOrder,omitempty"`
 }
 
 // emailPattern is a plain address, nothing a commit header could be bent by. Brackets
@@ -176,8 +175,8 @@ func ConfigPath(homeDir string) string {
 // LoadConfig reads the config; a missing file is the default one.
 func LoadConfig(path string) (Config, error) {
 	cfg := Config{
+		Sandbox:    "",
 		Server:     DefaultServer,
-		Repos:      []string{},
 		Image:      "",
 		DataDir:    "",
 		GoModCache: "",
@@ -188,7 +187,8 @@ func LoadConfig(path string) (Config, error) {
 		OnLimit:    "",
 
 		FallbackModel: "",
-		ChatOrder:     nil,
+		RoutineModel:  "",
+		RoutineURL:    "",
 	}
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -219,30 +219,6 @@ func (c Config) Save(path string) error {
 		return fmt.Errorf("write config: %w", err)
 	}
 	return nil
-}
-
-// AddRepo allows a repo; adding one twice is a no-op.
-func (c *Config) AddRepo(repo string) error {
-	if !ValidRepo(repo) {
-		return fmt.Errorf("%q is not owner/name", repo)
-	}
-	for _, r := range c.Repos {
-		if strings.EqualFold(r, repo) {
-			return nil
-		}
-	}
-	c.Repos = append(c.Repos, repo)
-	slices.Sort(c.Repos)
-	return nil
-}
-
-// RemoveRepo drops a repo from the allowlist and reports whether it was there.
-func (c *Config) RemoveRepo(repo string) bool {
-	before := len(c.Repos)
-	c.Repos = slices.DeleteFunc(c.Repos, func(r string) bool {
-		return strings.EqualFold(r, repo)
-	})
-	return len(c.Repos) < before
 }
 
 // SetServer points the runner at another API root. Only https is accepted,
@@ -296,13 +272,6 @@ func (c Config) EffectiveMode() string {
 	return ModeOff
 }
 
-// On-limit choices.
-const (
-	OnLimitWait     = "wait"
-	OnLimitFallback = "fallback"
-	OnLimitRoutines = "routines"
-)
-
 // EffectiveOnLimit is OnLimitFallback, OnLimitRoutines or, for anything else,
 // OnLimitWait.
 func (c Config) EffectiveOnLimit() string {
@@ -347,6 +316,48 @@ func (c *Config) SetFallbackModel(v string) error {
 	return nil
 }
 
+// LocalProvider is the proxy route routine jobs reach the local model through.
+const LocalProvider = "local"
+
+// LocalRoutines reports whether routine jobs run on the local provider.
+func (c Config) LocalRoutines() bool {
+	return c.RoutineModel != "" && c.RoutineURL != ""
+}
+
+// SetRoutineModel sets the local model routine jobs run on; ClearFallbackModel
+// unsets it.
+func (c *Config) SetRoutineModel(v string) error {
+	if v == ClearFallbackModel {
+		c.RoutineModel = ""
+		return nil
+	}
+	if !validModel(v) {
+		return fmt.Errorf("routine-model %q is not a valid model id", v)
+	}
+	c.RoutineModel = v
+	return nil
+}
+
+// SetRoutineURL sets the openai-compatible server routine jobs run on: https, or
+// http on loopback. ClearFallbackModel unsets it.
+func (c *Config) SetRoutineURL(v string) error {
+	if v == ClearFallbackModel {
+		c.RoutineURL = ""
+		return nil
+	}
+	u, err := url.Parse(v)
+	if err != nil || u.Host == "" || u.User != nil {
+		return fmt.Errorf("routine-url %q is not a URL", v)
+	}
+	ip := net.ParseIP(u.Hostname())
+	loopback := u.Hostname() == "localhost" || (ip != nil && ip.IsLoopback())
+	if u.Scheme != "https" && (u.Scheme != "http" || !loopback) {
+		return fmt.Errorf("routine-url %q must be https, or http on loopback", v)
+	}
+	c.RoutineURL = strings.TrimSuffix(v, "/")
+	return nil
+}
+
 // EffectiveMaxJobs is how many jobs run at once.
 func (c Config) EffectiveMaxJobs() int {
 	if c.MaxJobs < 1 {
@@ -377,5 +388,17 @@ func (c *Config) SetMode(mode string) error {
 		return fmt.Errorf("mode %q must be off, claude or opencode", mode)
 	}
 	c.Mode = mode
+	return nil
+}
+
+// UsesContainer reports whether jobs run on the Apple container VMs.
+func (c Config) UsesContainer() bool { return c.Sandbox == "container" }
+
+// SetSandbox picks the job backend: "openshell" or "container".
+func (c *Config) SetSandbox(v string) error {
+	if v != "openshell" && v != "container" {
+		return fmt.Errorf("sandbox must be openshell or container, not %q", v)
+	}
+	c.Sandbox = v
 	return nil
 }

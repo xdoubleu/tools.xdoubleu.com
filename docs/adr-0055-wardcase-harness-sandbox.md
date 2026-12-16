@@ -28,8 +28,8 @@ The factory already has the parts: the Apple `container` VM, the egress proxy an
 ## Consequences
 
 - The factory runs unchanged; T-273 should reuse this overflow for runner jobs.
-- Another harness needs an image layer, a proxy route and an adapter with `Interactive`, `Command` and `LimitFrom`. Codex has all three: the image pins `@openai/codex`, the proxy's `/provider-openai/` route adds the key from the `openai` keychain item (the VM holds a placeholder), and `codex` is opt-in in the config's `order`. Hermes is skipped: its CLI and whether it takes a proxied base URL couldn't be confirmed offline, so add it once someone checks.
-- OpenCode's limit is OpenRouter's out-of-credits and rate-limit error events (no reset time), and an OpenCode handoff carries git state only. The Codex and OpenCode limit lines are modelled on the CLIs' documented shapes, not captured from a real limit hit.
+- Another harness needs an image layer, a proxy route and an adapter with `Interactive`, `Command` and `LimitFrom`. Only Claude Code and OpenCode are supported (owner decision 2026-12-13); Codex, Gemini CLI and Hermes were removed.
+- OpenCode's limit is OpenRouter's out-of-credits and rate-limit error events (no reset time), and an OpenCode handoff carries git state only. The OpenCode limit lines are modelled on the CLIs' documented shapes, not captured from a real limit hit.
 - Revisit when an ADE's UI replaces the board for the owner, or when wardcase gets its own repo (T-345).
 
 ## Update (T-738): one base image per release, tools from the flake
@@ -38,3 +38,10 @@ The factory already has the parts: the Apple `container` VM, the egress proxy an
 - **No skills in the image.** Skills come from a host cache mounted read-only, configured per device (T-773).
 - **A repo's tools come from its `flake.nix`.** With one in the checkout, the session runs inside `nix develop`; without, the base tools only. `~/.local/state/wardcase/nix` is mounted read-write at `/nix` and shared by sessions. The image's Nix is kept at `/opt/nix-seed` and copied into an empty store by the first session. A session collects garbage (`nix store gc`) when the store passes 3 GiB.
 - **Egress for Nix** is two more fixed, read-only (GET/HEAD) routes, like the registries: `/nixcache/` to `cache.nixos.org` (binaries, verified by Nix against the cache's signing key) and `/nixsrc/` to `codeload.github.com`. Flake inputs: rather than a host-side prefetch (which needs Nix on the Mac), the session passes `--override-input` for each direct GitHub input of `flake.lock`, naming the tarball of its locked revision on `/nixsrc/`. Safe because the route is public, read-only, and fixed to one host; the revision comes from the lock, and a tarball is source that Nix builds in the VM, which has no capabilities and no other reach. Overriding drops the lock's `narHash` check, so integrity rests on TLS to GitHub and the pinned revision. Inputs that are not direct GitHub inputs (nested, `follows`, other hosts) are not fetched.
+
+## Update (T-1298): `wardcase exec` runs the host harness behind the loopback proxy
+
+- **Trade-off, accepted by the owner:** no sandbox. `wardcase exec claude|opencode` starts the host's own CLI in the current directory (no VM, no worktree), for the owner's interactive sessions only; unattended work stays in the VM. Claude Code stays on personal use ([adr-0060](adr-0060-wardcase-interactive-sessions-over-acp.md)).
+- **Same device setup, same proxy.** The egress proxy listens on `127.0.0.1` (`ListenLoopback`; `Listen` still refuses loopback for a VM's gateway). MCP sign-ins, `[[credential]]` routes and OpenCode's provider key are added there from the Keychain, so none reaches disk or the harness's environment. Host `gh` keeps its own login; its route serves tools pointed at `$WARDCASE_PROXY/cred-gh/`.
+- **Native config, rendered per launch** into a temp directory removed on exit: Claude Code gets `--mcp-config` and `--settings` (marketplaces as `directory` sources on the host cache, `enabledPlugins`); OpenCode gets `OPENCODE_CONFIG` (provider, MCP, `skills.paths`). Both merge over the user's own config.
+- **Weaker than the VM:** any local user can reach the loopback proxy while the session runs, and the harness has the user's full filesystem and network.

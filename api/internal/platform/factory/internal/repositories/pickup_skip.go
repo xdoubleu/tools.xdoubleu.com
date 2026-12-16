@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/wardkeep/models"
 )
 
 // skipPrefix marks a pickup_blocked reason NextReady set itself, so it can
@@ -194,8 +194,8 @@ type pickupDeps struct {
 	key           string
 }
 
-// firstChildren maps each task to the number of one task whose body says it is
-// "Part of ... (T-n)" of it.
+// firstChildren maps each task to the number of one unfinished task whose body
+// says it is "Part of ... (T-n)" of it; merged sub-tasks no longer hold it back.
 func (r *TasksRepository) firstChildren(
 	ctx context.Context,
 	ids []uuid.UUID,
@@ -205,6 +205,7 @@ func (r *TasksRepository) firstChildren(
 		SELECT p.id, min(c.number)
 		FROM unnest($1::uuid[], $2::bigint[]) AS p(id, number)
 		JOIN factory.tasks c ON c.id <> p.id
+			AND c.status NOT IN ('done', 'testing') AND c.merge_sha = ''
 			AND c.body ~ ('Part of [^\n]*\(T-' || p.number::text || '\)')
 		GROUP BY p.id`, ids, numbers)
 	if err != nil {

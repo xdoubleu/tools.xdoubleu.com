@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/internal/platform/githubapp"
+	"tools.xdoubleu.com/wardkeep/githubapp"
 )
 
 func gaugeValue(t *testing.T, name string) float64 {
@@ -119,6 +119,7 @@ func TestADeliberateNoPROutcomeIsNotCounted(t *testing.T) {
 	for _, outcome := range []string{
 		"Checked main.\nAlready-fixed: passes",
 		"Sandbox-fix: agent/sandbox-x",
+		"Nothing committed.\nBlocked: no network",
 	} {
 		task := env.newTask(t, "deliberate "+outcome)
 		env.run(t, task.Id)

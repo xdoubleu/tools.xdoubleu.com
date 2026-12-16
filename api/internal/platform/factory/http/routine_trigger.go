@@ -3,6 +3,7 @@ package http
 import (
 	"crypto/hmac"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -11,21 +12,34 @@ import (
 	"net/http"
 	"strings"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/services"
+	"github.com/google/uuid"
+
+	"tools.xdoubleu.com/wardkeep/services"
 )
 
 // signatureHeader carries the hex HMAC-SHA256 of the body, which Grafana's
 // webhook contact point sets from its hmacSecret.
 const signatureHeader = "X-Grafana-Alerting-Signature"
 
+// sentryHeader carries the hex HMAC-SHA256 of the body, which a Sentry
+// integration webhook signs with the integration's client secret.
+const sentryHeader = "Sentry-Hook-Signature"
+
+// sentryRoutine is the routine Sentry alerts queue; Sentry has no label field.
+const sentryRoutine = "nightly-maintenance-sweep"
+
 // RoutineTrigger serves POST /factory/routine-trigger: Grafana's webhook contact
-// point and PostHog alert destinations post firing rules here, each naming the
-// routine to run in its `routine` label.
+// point, PostHog alert destinations and Alertmanager post firing rules here, each
+// naming the routine to run in its `routine` label.
 type RoutineTrigger struct {
 	Jobs   *services.JobService
 	Logger *slog.Logger
-	// Secret signs the deliveries; empty answers 503.
+	// Secret signs the deliveries (HMAC) or is the bearer token; empty answers
+	// 503.
 	Secret string
+	// SentrySecret is the Sentry integration's client secret; empty answers 401
+	// to Sentry deliveries.
+	SentrySecret string
 }
 
 // validHMAC checks the hex HMAC-SHA256 of the body, with or without a `sha256=`
@@ -38,6 +52,19 @@ func validHMAC(secret string, body []byte, header string) bool {
 	mac := hmac.New(sha256.New, []byte(secret))
 	mac.Write(body)
 	return hmac.Equal(got, mac.Sum(nil))
+}
+
+// validBearer checks an `Authorization: Bearer <secret>` header in constant time,
+// for senders that cannot sign a body (Alertmanager).
+func validBearer(secret, header string) bool {
+	token, ok := bearerToken(header)
+	return ok && subtle.ConstantTimeCompare([]byte(token), []byte(secret)) == 1
+}
+
+// bearerToken is the token of an `Authorization: Bearer <token>` header.
+func bearerToken(header string) (string, bool) {
+	token, ok := strings.CutPrefix(header, "Bearer ")
+	return token, ok && token != ""
 }
 
 type grafanaAlert struct {
@@ -83,14 +110,14 @@ func (b triggerBody) alerts() []services.Alert {
 			source = a.GeneratorURL
 		}
 		out = append(out, services.Alert{
-			Routine: a.Labels["routine"], Rule: rule, Fingerprint: a.Fingerprint,
+			Repo: uuid.Nil, Routine: a.Labels["routine"], Rule: rule, Fingerprint: a.Fingerprint,
 			Severity: a.Labels["severity"], Summary: a.Annotations["summary"],
 			Source: source, Labels: a.Labels,
 		})
 	}
 	if len(b.Alerts) == 0 && (b.Status == "" || b.Status == "firing") {
 		out = append(out, services.Alert{
-			Routine: b.Routine, Rule: b.Rule, Fingerprint: b.Fingerprint,
+			Repo: uuid.Nil, Routine: b.Routine, Rule: b.Rule, Fingerprint: b.Fingerprint,
 			Severity: b.Severity, Summary: b.Summary, Source: b.Source,
 			Labels: b.Labels,
 		})
@@ -98,10 +125,44 @@ func (b triggerBody) alerts() []services.Alert {
 	return out
 }
 
-// Handle queues the routine of each firing alert. The signature is the only
-// authentication.
+// sentryBody is a Sentry integration webhook; only metric alerts map to an
+// alert.
+type sentryBody struct {
+	Action string `json:"action"`
+	Data   struct {
+		WebURL      string `json:"web_url"`
+		MetricAlert struct {
+			ID        json.Number `json:"id"`
+			Title     string      `json:"title"`
+			AlertRule struct {
+				Name string `json:"name"`
+			} `json:"alert_rule"`
+		} `json:"metric_alert"`
+	} `json:"data"`
+}
+
+// alerts is the triggered metric alert of the body; resolved ones and other
+// resources queue nothing.
+func (b sentryBody) alerts() []services.Alert {
+	m := b.Data.MetricAlert
+	if b.Action != "triggered" || m.AlertRule.Name == "" {
+		return nil
+	}
+	return []services.Alert{{
+		Repo: uuid.Nil, Routine: sentryRoutine, Rule: m.AlertRule.Name,
+		Fingerprint: m.ID.String(), Severity: "", Summary: m.Title,
+		Source: b.Data.WebURL, Labels: nil,
+	}}
+}
+
+// webhookMaxBody caps a delivery.
+const webhookMaxBody = 1 << 20
+
+// Handle queues the routine of each firing alert. A valid signature or bearer
+// token is the only authentication.
 func (t *RoutineTrigger) Handle(w http.ResponseWriter, r *http.Request) {
-	if t.Secret == "" {
+	sentry := r.Header.Get(sentryHeader) != ""
+	if t.Secret == "" && !sentry {
 		http.Error(w, "not configured", http.StatusServiceUnavailable)
 		return
 	}
@@ -110,26 +171,57 @@ func (t *RoutineTrigger) Handle(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
-	if !validHMAC(t.Secret, body, r.Header.Get(signatureHeader)) {
-		t.Logger.WarnContext(r.Context(), "routine trigger: bad signature")
+	var authed bool
+	if sentry {
+		authed = t.SentrySecret != "" &&
+			validHMAC(t.SentrySecret, body, r.Header.Get(sentryHeader))
+	} else {
+		authed = validHMAC(t.Secret, body, r.Header.Get(signatureHeader)) ||
+			validBearer(t.Secret, r.Header.Get("Authorization"))
+	}
+	if !authed {
+		t.Logger.WarnContext(r.Context(), "routine trigger: bad credentials")
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	var parsed triggerBody
-	if err = json.Unmarshal(body, &parsed); err != nil {
-		http.Error(w, "bad request", http.StatusBadRequest)
-		return
-	}
-	counts := map[string]int{}
-	for _, alert := range parsed.alerts() {
-		result, triggerErr := t.Jobs.TriggerAlert(r.Context(), alert)
-		if errors.Is(triggerErr, services.ErrInvalid) {
-			http.Error(w, triggerErr.Error(), http.StatusBadRequest)
+	var alerts []services.Alert
+	if sentry {
+		var parsed sentryBody
+		if err = json.Unmarshal(body, &parsed); err != nil {
+			http.Error(w, "bad request", http.StatusBadRequest)
 			return
 		}
-		if triggerErr != nil {
-			t.Logger.ErrorContext(r.Context(), "routine trigger: queueing failed",
-				"error", triggerErr, "rule", alert.Rule, "routine", alert.Routine)
+		alerts = parsed.alerts()
+	} else {
+		var parsed triggerBody
+		if err = json.Unmarshal(body, &parsed); err != nil {
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
+		alerts = parsed.alerts()
+	}
+	queueAlerts(w, r, t.Jobs, t.Logger, alerts)
+}
+
+// queueAlerts queues the routine of each alert and answers with the count per
+// result.
+func queueAlerts(
+	w http.ResponseWriter,
+	r *http.Request,
+	jobs *services.JobService,
+	logger *slog.Logger,
+	alerts []services.Alert,
+) {
+	counts := map[string]int{}
+	for _, alert := range alerts {
+		result, err := jobs.TriggerAlert(r.Context(), alert)
+		if errors.Is(err, services.ErrInvalid) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if err != nil {
+			logger.ErrorContext(r.Context(), "routine trigger: queueing failed",
+				"error", err, "rule", alert.Rule, "routine", alert.Routine)
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
 		}

@@ -22,34 +22,19 @@ const (
 	maxResponseBytes = 1 << 20
 )
 
-// Error is a Connect error answered by the server.
-type Error struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
-}
-
-func (e *Error) Error() string {
-	return fmt.Sprintf("server: %s: %s", e.Code, e.Message)
-}
-
-// Unauthenticated reports a rejected device token: the runner was revoked.
-func Unauthenticated(err error) bool {
-	var e *Error
-	return errors.As(err, &e) && e.Code == "unauthenticated"
-}
-
 // Client calls the server's RunnerService over the Connect protocol's JSON
 // encoding, so the module needs no generated code.
 type Client struct {
 	BaseURL string
 	HTTP    *http.Client
 	Version string
-	// Repos reads the local allowlist the heartbeat reports, so the board can show
-	// which runners allow a repo. The server can't change it; nil reports nothing.
-	Repos func() []string
+	// JobsOff reads why the job loop is off, so the board can show it; nil or ""
+	// reports it running.
+	JobsOff func() string
 
 	queued    atomic.Int32
 	lingering atomic.Int32
+	pulls     atomic.Pointer[[]LingeringPull]
 }
 
 // NewClient returns a client for the API root server.
@@ -58,9 +43,10 @@ func NewClient(server, version string) *Client {
 		BaseURL:   strings.TrimRight(server, "/"),
 		HTTP:      http.DefaultClient,
 		Version:   version,
-		Repos:     nil,
+		JobsOff:   nil,
 		queued:    atomic.Int32{},
 		lingering: atomic.Int32{},
+		pulls:     atomic.Pointer[[]LingeringPull]{},
 	}
 }
 
@@ -77,13 +63,22 @@ type pairResponse struct {
 type heartbeatResponse struct {
 	QueuedJobs int `json:"queuedJobs"`
 	// LingeringPullRequests is how many lingering pull requests hold auto pickup.
-	LingeringPullRequests int `json:"lingeringPullRequests"`
+	LingeringPullRequests int             `json:"lingeringPullRequests"`
+	LingeringPulls        []LingeringPull `json:"lingeringPulls"`
+}
+
+// LingeringPull is a lingering pull request holding auto pickup and what handles
+// it: "fix_job", "task_job", "routine_off" or "none".
+type LingeringPull struct {
+	URL     string `json:"url"`
+	Number  int    `json:"number"`
+	Reason  string `json:"reason"`
+	Handler string `json:"handler"`
 }
 
 type heartbeatRequest struct {
-	Version       string   `json:"version"`
-	Repos         []string `json:"repos,omitempty"`
-	ReposReported bool     `json:"reposReported,omitempty"`
+	Version string `json:"version"`
+	JobsOff string `json:"jobsOff,omitempty"`
 }
 
 // Pair trades a pairing code for the device token and the runner's name.
@@ -110,15 +105,18 @@ func (c *Client) Pair(ctx context.Context, code string) (string, string, error) 
 // 20 seconds before answering.
 func (c *Client) Heartbeat(ctx context.Context, token string) error {
 	var resp heartbeatResponse
-	req := heartbeatRequest{Version: c.Version, Repos: nil, ReposReported: false}
-	if c.Repos != nil {
-		req.Repos, req.ReposReported = c.Repos(), true
+	req := heartbeatRequest{
+		Version: c.Version, JobsOff: "",
+	}
+	if c.JobsOff != nil {
+		req.JobsOff = c.JobsOff()
 	}
 	err := c.call(ctx, "Heartbeat", token, heartbeatTimeout, req, &resp)
 	if err == nil {
 		n := min(max(resp.QueuedJobs, 0), math.MaxInt32)
 		c.queued.Store(int32(n))
 		c.lingering.Store(int32(min(max(resp.LingeringPullRequests, 0), math.MaxInt32)))
+		c.pulls.Store(&resp.LingeringPulls)
 	}
 	return err
 }
@@ -127,6 +125,15 @@ func (c *Client) Heartbeat(ctx context.Context, token string) error {
 // heartbeat reported.
 func (c *Client) Lingering() int {
 	return int(c.lingering.Load())
+}
+
+// LingeringPulls is the lingering pull requests holding auto pickup the latest
+// heartbeat reported, with what handles each.
+func (c *Client) LingeringPulls() []LingeringPull {
+	if p := c.pulls.Load(); p != nil {
+		return *p
+	}
+	return nil
 }
 
 // Queued is the count of waiting jobs the latest heartbeat reported.

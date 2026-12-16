@@ -43,7 +43,7 @@ func credProxy(
 		Credentials: []vm.CredentialRoute{route}, Transport: tr,
 		Log:    slog.New(slog.NewTextHandler(logs, nil)),
 		Server: "", MCPToken: nil, MCPServers: nil, MCPRejected: nil, GoProxy: "",
-		NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
+		NPM: "", RubyGems: "", NixCache: "", NixSrc: "", GoVuln: "",
 		FetchHosts: nil, Dial: nil,
 	})
 	require.NoError(t, err)
@@ -154,7 +154,7 @@ func TestBadCredentialRoutesAreRefused(t *testing.T) {
 		_, err := vm.NewEgressProxy(vm.EgressConfig{Audit: nil, Providers: nil,
 			Credentials: []vm.CredentialRoute{route}, Transport: nil, Log: nil,
 			Server: "", MCPToken: nil, MCPServers: nil, MCPRejected: nil, GoProxy: "",
-			NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
+			NPM: "", RubyGems: "", NixCache: "", NixSrc: "", GoVuln: "",
 			FetchHosts: nil, Dial: nil,
 		})
 		require.Error(t, err)
@@ -175,4 +175,75 @@ func TestRuleGlobs(t *testing.T) {
 	} {
 		assert.Equal(t, want, do(t, p, http.MethodGet, path, "", nil).Code, path)
 	}
+}
+
+func TestTheGitHubRouteFollowsALogRedirectToTheBlobStoreSessionless(t *testing.T) {
+	var seen []*http.Request
+	rt := roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		seen = append(seen, r)
+		h := http.Header{}
+		if r.URL.Host == "api.github.com" {
+			h.Set("Location", "https://productionresultssa13.blob.core.windows.net/log?sig=x")
+			return &http.Response{StatusCode: http.StatusFound, Header: h, Request: r,
+				Body: io.NopCloser(strings.NewReader(""))}, nil
+		}
+		return &http.Response{StatusCode: http.StatusOK, Header: h, Request: r,
+			Body: io.NopCloser(strings.NewReader("log-text"))}, nil
+	})
+	p2, err := vm.NewEgressProxy(vm.EgressConfig{Audit: nil, Providers: nil,
+		Credentials: []vm.CredentialRoute{ghRoute()}, Transport: rt,
+		Log:    slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)),
+		Server: "", MCPToken: nil, MCPServers: nil, MCPRejected: nil, GoProxy: "",
+		NPM: "", RubyGems: "", NixCache: "", NixSrc: "", GoVuln: "",
+		FetchHosts: nil, Dial: nil,
+	})
+	require.NoError(t, err)
+
+	rec := do(t, p2, http.MethodGet, "/cred-gh/repos/o/r/actions/jobs/1/logs", "", nil)
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "log-text", rec.Body.String())
+	require.Len(t, seen, 2)
+	assert.Empty(t, seen[1].Header.Get("Authorization"))
+}
+
+func TestTheGitHubRouteDoesNotFollowARedirectOffTheBlobStore(t *testing.T) {
+	var seen []*http.Request
+	rt := roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		seen = append(seen, r)
+		h := http.Header{}
+		if r.URL.Host == "api.github.com" {
+			h.Set("Location", "https://evil.example/log?sig=x")
+			return &http.Response{StatusCode: http.StatusFound, Header: h, Request: r,
+				Body: io.NopCloser(strings.NewReader(""))}, nil
+		}
+		return &http.Response{StatusCode: http.StatusOK, Header: h, Request: r,
+			Body: io.NopCloser(strings.NewReader("log-text"))}, nil
+	})
+	p2, err := vm.NewEgressProxy(vm.EgressConfig{Audit: nil, Providers: nil,
+		Credentials: []vm.CredentialRoute{ghRoute()}, Transport: rt,
+		Log:    slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)),
+		Server: "", MCPToken: nil, MCPServers: nil, MCPRejected: nil, GoProxy: "",
+		NPM: "", RubyGems: "", NixCache: "", NixSrc: "", GoVuln: "",
+		FetchHosts: nil, Dial: nil,
+	})
+	require.NoError(t, err)
+
+	rec := do(t, p2, http.MethodGet, "/cred-gh/repos/o/r/actions/jobs/1/logs", "", nil)
+
+	assert.Equal(t, http.StatusFound, rec.Code)
+	assert.Equal(t, "https://evil.example/log?sig=x", rec.Header().Get("Location"))
+	assert.Len(t, seen, 1)
+}
+
+func TestABasicCredentialIsSentAsItIs(t *testing.T) {
+	route := ghRoute()
+	route.Token = func(context.Context) (string, error) { return "Basic abc", nil }
+	p, tr, _ := credProxy(t, route)
+
+	rec := do(t, p, http.MethodGet, "/cred-gh/repos/o/r/pulls", "",
+		map[string]string{"Authorization": "Bearer " + vm.CredentialPlaceholder})
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "Basic abc", tr.got.Header.Get("Authorization"))
 }

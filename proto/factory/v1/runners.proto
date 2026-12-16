@@ -18,6 +18,9 @@ message Runner {
   string pairing_expires_at = 7;
   // Paired, not revoked, and heard from recently.
   bool online = 8;
+  // Why the runner's job loop is off (e.g. an unsupported container version);
+  // empty while jobs run.
+  string jobs_off = 9;
 }
 
 message ListRunnersRequest {}
@@ -65,11 +68,11 @@ message PairResponse {
 
 message HeartbeatRequest {
   string version = 1;
-  // The runner's local repo allowlist ("owner/name"), which the server can't
-  // change. Meaningful only with repos_reported, so an older runner's silence
-  // isn't read as an empty list.
-  repeated string repos = 2;
-  bool repos_reported = 3;
+  // 2 and 3 were the runner's repo allowlist; repos live on the board only.
+  reserved 2, 3;
+  reserved "repos", "repos_reported";
+  // Why the job loop could not start; empty while it runs.
+  string jobs_off = 4;
 }
 message HeartbeatResponse {
   // Jobs queued and unclaimed when the hold ended: work a runner with a free slot
@@ -77,6 +80,7 @@ message HeartbeatResponse {
   int32 queued_jobs = 1;
   // Lingering pull requests holding auto pickup, for the menu bar.
   int32 lingering_pull_requests = 2;
+  repeated LingeringPull lingering_pulls = 3;
 }
 
 // What the runner needs to run one job. The prompt is the frozen task part; the
@@ -138,6 +142,8 @@ message CheckInRequest {
 message CheckInResponse {
   // True when the job is no longer running (lost or cancelled): stop it.
   bool stop = 1;
+  // A follow-up instruction for the running job, delivered once; empty when none.
+  string nudge = 2;
 }
 
 // One line of the harness's stream-json output, numbered by the runner from 1.

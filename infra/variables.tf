@@ -48,5 +48,11 @@ variable "observability_ingest_secret" {
   sensitive   = true
 }
 
+variable "factory_alert_webhook_secret" {
+  description = "Bearer token Alertmanager sends to POST /factory/routine-trigger (api/internal/platform/factory/http/routine_trigger.go). null_resource.prometheus writes it to a file on the VPS that infra/alertmanager.yml reads via credentials_file. Reuses the api's FACTORY_ALERT_WEBHOOK_SECRET repo Secret (same value, one place to rotate); supplied in the infra-apply CI job as TF_VAR_factory_alert_webhook_secret."
+  type        = string
+  sensitive   = true
+}
+
 # No app secrets: Tofu provisions the host; main.yml's deploy-kamal job
 # deploys the app with repo Secrets.

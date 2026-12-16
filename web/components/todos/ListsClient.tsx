@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { useTodoShortcuts } from '@/hooks/useTodoShortcuts'
+import ShortcutsSheet from '@/components/todos/ShortcutsSheet'
 import { useLabels, useProjects, useTodoActions } from '@/hooks/useTodos'
 import AppSections from '@/components/AppSections'
 import TagManager from '@/components/todos/TagManager'
@@ -9,9 +12,13 @@ export default function ListsClient() {
   const projects = useProjects()
   const labels = useLabels()
   const actions = useTodoActions()
+  const [helpOpen, setHelpOpen] = useState(false)
+  useTodoShortcuts(!helpOpen, (action) => {
+    if (action === 'help') setHelpOpen(true)
+  })
 
   return (
-    <PageContainer size="narrow">
+    <PageContainer>
       <PageHeader title="Projects and labels" />
       <AppSections app="todos" />
       <SettingsSections>
@@ -43,6 +50,7 @@ export default function ListsClient() {
           />
         </SettingsSection>
       </SettingsSections>
+      <ShortcutsSheet open={helpOpen} onOpenChange={setHelpOpen} />
     </PageContainer>
   )
 }

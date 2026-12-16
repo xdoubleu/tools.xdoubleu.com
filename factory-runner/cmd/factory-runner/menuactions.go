@@ -31,41 +31,6 @@ func (a *app) configMode() string {
 	return cfg.EffectiveMode()
 }
 
-// repos is the allowlist.
-func (a *app) repos() []string {
-	cfg, _, err := a.loadConfig()
-	if err != nil {
-		return nil
-	}
-	return cfg.Repos
-}
-
-// addRepo allows a repo; the claim loop reads the allowlist per job.
-func (a *app) addRepo(repo string) error {
-	return a.editRepos(func(cfg *runner.Config) error { return cfg.AddRepo(repo) })
-}
-
-// removeRepo drops a repo from the allowlist.
-func (a *app) removeRepo(repo string) error {
-	return a.editRepos(func(cfg *runner.Config) error {
-		if !cfg.RemoveRepo(repo) {
-			return fmt.Errorf("%s is not in the allowlist", repo)
-		}
-		return nil
-	})
-}
-
-func (a *app) editRepos(edit func(*runner.Config) error) error {
-	cfg, path, err := a.loadConfig()
-	if err != nil {
-		return err
-	}
-	if err = edit(&cfg); err != nil {
-		return err
-	}
-	return cfg.Save(path)
-}
-
 // serverURL is the API root pairing talks to.
 func (a *app) serverURL() string {
 	cfg, _, err := a.loadConfig()

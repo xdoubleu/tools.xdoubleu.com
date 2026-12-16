@@ -11,10 +11,12 @@ enum TaskStatus {
   TASK_STATUS_NEEDS_YOU = 5;
   TASK_STATUS_DONE = 6;
   TASK_STATUS_TESTING = 7;
+  // Not a column: a task carries a wait in its own column. A move to this status
+  // puts a wait on the task where it stands (MoveTaskRequest.wait).
   TASK_STATUS_WAITING = 8;
 }
 
-// What a Waiting task waits on.
+// What a task with a wait waits on.
 enum WaitKind {
   WAIT_KIND_UNSPECIFIED = 0;
   // Other tasks, named in WaitParams.task_ids.
@@ -23,12 +25,12 @@ enum WaitKind {
   WAIT_KIND_DEPLOY = 2;
   // A person; only a human sets or lifts it.
   WAIT_KIND_OWNER = 3;
-  // An open pull request a job opened; the factory parks the task on it until
+  // An open pull request a job opened; the factory puts a wait on the task until
   // it merges. Not set by a move.
   WAIT_KIND_PULL_REQUEST = 4;
 }
 
-// Why and on what a task is Waiting.
+// Why and on what a task waits.
 message WaitParams {
   WaitKind kind = 1;
   // Task ids, such as T-142; for WAIT_KIND_TASKS.
@@ -112,10 +114,7 @@ message Task {
   string pr_review = 15;
   // The pull request's mergeable state; same values as PullRequest.mergeable.
   string pr_mergeable = 19;
-  // Whether a human approved this Ready task's text for auto pickup: set when it
-  // is moved to Ready (or saved while Ready) from a browser, so false for a Ready
-  // task whose body an agent last edited. Always false outside Ready.
-  bool pickup_approved = 16;
+  reserved 16; // pickup_approved
   // Why auto pickup skipped this Ready task (bad repo settings); empty when it
   // can be picked up. It stays in Ready, not "needs you", while this is set.
   string pickup_block_reason = 17;
@@ -125,7 +124,7 @@ message Task {
   string deploy_state = 18;
   // Why deploy_state is "unknown" (it is then the only state with a reason).
   string deploy_reason = 20;
-  // Set while the task is Waiting.
+  // Set while the task carries a wait; it keeps its column.
   TaskWait wait = 21;
   // The source events the task fixes, derived from its text.
   repeated TaskSignal signals = 22;
@@ -158,6 +157,24 @@ message ListTasksResponse {
   // Armed pull requests that linger with no failed fix at their head: while any
   // exists, auto pickup waits in that repo.
   int32 lingering_pull_requests = 5;
+  // Those pull requests one by one, with what is handling each; the board alerts
+  // only on those nobody handles.
+  repeated LingeringPull lingering_pulls = 6;
+  // The running or queued job of each task that has one.
+  repeated TaskJob task_jobs = 7;
+}
+
+// The job working on a task, or waiting for a runner.
+message TaskJob {
+  string task_id = 1;
+  // "running" or "queued".
+  string state = 2;
+  // 1-based place in the runners' claim order while queued; 0 while running.
+  int32 queue_position = 3;
+  // RFC3339; while running.
+  string started_at = 4;
+  // Name of the runner running it; empty while queued.
+  string runner = 5;
 }
 
 // Pauses or resumes auto pickup for the whole board. A human admin in a browser
@@ -223,11 +240,11 @@ message UpdateTaskResponse {
   Task task = 1;
 }
 
-// Moving into Waiting needs wait; kind owner is for a human only. Moving into Ready is allowed for a human admin or an agent account; the actor is recorded.
+// Moving to Waiting puts the wait on the task, which stays in its column, and needs wait; kind owner is for a human only. Moving into Ready is allowed for a human admin or an agent account; the actor is recorded.
 message MoveTaskRequest {
   string id = 1;
   TaskStatus status = 2;
-  // Required when moving into Waiting.
+  // Required when moving to Waiting.
   WaitParams wait = 3;
 }
 message MoveTaskResponse {
@@ -421,9 +438,10 @@ message Repo {
   // Lets the runner take this repo's Ready tasks without a press of Run, as the
   // human approved them at the Ready move. Off by default.
   bool auto_pickup = 10;
-  // The Sentry project slug whose issues belong to this repo, shown on
+  // The Sentry project slugs whose issues belong to this repo, shown on
   // /monitoring; empty for none.
-  string sentry_project = 11;
+  reserved 11;
+  repeated string sentry_projects = 17;
   // Which open PRs count as red for this repo: those with this label or whose
   // head branch starts with the prefix. Empty turns a rule off. Create and
   // update store what is sent, so a client that omits them clears both.
@@ -435,6 +453,9 @@ message Repo {
   string github_install_url = 15;
   // Agent PRs on this repo are not auto-merged: they wait for a human review.
   bool require_review = 16;
+  // Read-only: whether an alert webhook secret was generated for this repo. The
+  // webhook is POST /factory/alerts/<id>.
+  bool alert_secret_set = 18;
 }
 
 message ListReposRequest {}
@@ -458,10 +479,20 @@ message UpdateRepoResponse {
   Repo repo = 1;
 }
 
+// Removes the repo from the board: it leaves ListRepos, its tasks stay readable
+// but read-only, its routines are disabled, its queued jobs are cancelled and no
+// job is picked up for it. Archiving twice is a no-op.
+message ArchiveRepoRequest {
+  string id = 1;
+}
+message ArchiveRepoResponse {}
+
 service RepoService {
   rpc ListRepos(ListReposRequest) returns (ListReposResponse);
   rpc CreateRepo(CreateRepoRequest) returns (CreateRepoResponse);
   rpc UpdateRepo(UpdateRepoRequest) returns (UpdateRepoResponse);
+  rpc ArchiveRepo(ArchiveRepoRequest) returns (ArchiveRepoResponse);
+  rpc RegenerateAlertSecret(RegenerateAlertSecretRequest) returns (RegenerateAlertSecretResponse);
 }
 
 // A chat session: a person talking to a harness on one runner. Its transcript
@@ -486,9 +517,8 @@ message Chat {
   string stopped_at = 13;
   // The person's newest message, cut short.
   string last_message = 14;
-  // Set while the chat is limited: the harness to offer, if any, and when the
-  // usage limit lifts (RFC 3339), if known.
-  string next_harness = 15;
+  // Set while the chat is limited: when the usage limit lifts (RFC 3339), if known.
+  reserved 15;
   string limit_resets_at = 16;
   // The task the chat was handed off to; empty for none.
   string handoff_task_id = 17;
@@ -520,14 +550,6 @@ message AnswerChatRequest {
   int32 ask_id = 3;
 }
 message AnswerChatResponse {}
-
-// Continues a limited chat on another harness (and model, for OpenCode).
-message SwitchChatRequest {
-  string id = 1;
-  Harness harness = 2;
-  string model = 3;
-}
-message SwitchChatResponse {}
 
 message StopChatRequest {
   string id = 1;
@@ -576,9 +598,28 @@ service ChatService {
   rpc StartChat(StartChatRequest) returns (StartChatResponse);
   rpc SendChatMessage(SendChatMessageRequest) returns (SendChatMessageResponse);
   rpc AnswerChat(AnswerChatRequest) returns (AnswerChatResponse);
-  rpc SwitchChat(SwitchChatRequest) returns (SwitchChatResponse);
   rpc StopChat(StopChatRequest) returns (StopChatResponse);
   rpc HandOffChat(HandOffChatRequest) returns (HandOffChatResponse);
   rpc AttachChatRepo(AttachChatRepoRequest) returns (AttachChatRepoResponse);
   rpc ListChats(ListChatsRequest) returns (ListChatsResponse);
+}
+
+// An armed pull request holding auto pickup, and what is handling it.
+message LingeringPull {
+  string url = 1;
+  int32 number = 2;
+  // "conflicting" or "ci_failed".
+  string reason = 3;
+  // "fix_job" (queued or running), "task_job" (the task's own job is running),
+  // "routine_off" (the repair routine is off) or "none".
+  string handler = 4;
+}
+
+message RegenerateAlertSecretRequest {
+  string id = 1;
+}
+// The secret is shown once; only its hash is kept. Sent as a bearer token to
+// the repo's alert webhook, it replaces the previous secret.
+message RegenerateAlertSecretResponse {
+  string secret = 1;
 }

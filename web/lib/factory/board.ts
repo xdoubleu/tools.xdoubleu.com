@@ -9,6 +9,7 @@ import {
   type PullRequest,
   type Repo,
   type Task,
+  type TaskJob,
   type TaskSignal
 } from '@/lib/gen/factory/v1/factory_pb'
 import type {
@@ -21,7 +22,6 @@ import { formatAge } from '@/lib/offline/formatAge'
 
 export const COLUMNS: { status: TaskStatus; label: string }[] = [
   { status: TaskStatus.BACKLOG, label: 'Backlog' },
-  { status: TaskStatus.WAITING, label: 'Waiting' },
   { status: TaskStatus.READY, label: 'Ready' },
   { status: TaskStatus.IN_PROGRESS, label: 'In progress' },
   { status: TaskStatus.IN_REVIEW, label: 'In review' },
@@ -95,13 +95,6 @@ export function filterByQuery(tasks: Task[], query: string): Task[] {
   return tasks.filter((t) =>
     [t.id, t.title, t.body].some((field) => field.toLowerCase().includes(q))
   )
-}
-
-/** The task an exact ID query (`T-828`, `t828` or `828`) names, if the board has it. */
-export function taskForIdQuery(tasks: Task[], query: string): Task | undefined {
-  const m = /^t?-?(\d+)$/i.exec(query.trim())
-  if (!m) return undefined
-  return tasks.find((t) => t.id.toLowerCase() === `t-${Number(m[1])}`)
 }
 
 /**
@@ -279,6 +272,11 @@ export function runnerState(
   return { label: `Offline · seen ${formatAge(now - Date.parse(runner.lastSeen))}`, online: false }
 }
 
+/** Why an online runner takes no jobs (its heartbeat reports it); empty otherwise. */
+export function runnerJobsOff(runner: Runner | undefined): string {
+  return runner?.online ? runner.jobsOff : ''
+}
+
 export const RUNNER_DOWNLOAD_PATH = '/downloads/factory-runner.dmg'
 
 const DEV_RELEASE = 'dev'
@@ -408,6 +406,51 @@ export function signalBadge(signal: TaskSignal): {
   return { label: 'Source open', variant: 'warn' }
 }
 
+/** 1 → "1st", 2 → "2nd", 11 → "11th". */
+export function ordinal(n: number): string {
+  const rest = n % 100
+  if (rest >= 11 && rest <= 13) return `${n}th`
+  return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
+}
+
+/** How long a job has run, as "<1m", "12m" or "1h 5m". */
+export function runningFor(startedAt: string, now: number): string {
+  const started = Date.parse(startedAt)
+  const minutes = Number.isNaN(started) ? 0 : Math.max(0, Math.floor((now - started) / 60_000))
+  if (minutes < 1) return '<1m'
+  if (minutes < 60) return `${minutes}m`
+  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`
+}
+
+/**
+ * Who is on a task, from the board's job data: its running job, its place in the
+ * queue, or nobody when a task in progress or with a red pull request has no job and
+ * isn't waiting on something. A task waiting on CI, a merge or a wait overlay gets
+ * no state: the card's chips already say so.
+ */
+export function jobState(
+  task: Task,
+  jobs: TaskJob[],
+  now: number,
+  waiting: boolean
+): { kind: 'running' | 'queued' | 'nobody'; label: string } | undefined {
+  const job = jobs.find((j) => j.taskId === task.id)
+  if (job?.state === 'running') {
+    const runner = job.runner ? ` on ${job.runner}` : ''
+    return { kind: 'running', label: `Running ${runningFor(job.startedAt, now)}${runner}` }
+  }
+  if (job?.state === 'queued') {
+    return { kind: 'queued', label: `${ordinal(job.queuePosition)} in queue` }
+  }
+  if (waiting) return undefined
+  const open = task.prState === 'open'
+  const red = open && (task.prCi === 'failing' || task.prMergeable === 'conflicting')
+  if (red || (task.status === TaskStatus.IN_PROGRESS && !open)) {
+    return { kind: 'nobody', label: 'Nobody is on this task' }
+  }
+  return undefined
+}
+
 /** What a board card says about the task's pull request, most pressing first. */
 export function prBadge(
   task: PullRequestFields & Partial<Pick<Task, 'prMergeable'>>
@@ -507,15 +550,6 @@ export function jobRunner(
   return `${first} → ${named(job.finishedHarness, job.finishedModel)}`
 }
 
-/**
- * Whether a Ready task of a repo with auto pickup is waiting for a human to approve
- * its text: it was last edited by an agent, or is from before approvals existed.
- */
-export function awaitingPickupApproval(task: Task, repos: Repo[]): boolean {
-  if (task.status !== TaskStatus.READY || task.pickupApproved) return false
-  return repos.find((r) => r.id === task.repoId)?.autoPickup === true
-}
-
 /** `slug` names the kind in the board's URL. */
 export const WAIT_KINDS: { kind: WaitKind; slug: string; label: string }[] = [
   { kind: WaitKind.TASKS, slug: 'tasks', label: 'Other tasks' },
@@ -523,10 +557,10 @@ export const WAIT_KINDS: { kind: WaitKind; slug: string; label: string }[] = [
   { kind: WaitKind.OWNER, slug: 'owner', label: 'You' }
 ]
 
-/** Tasks Waiting on one kind; none keeps them all. Tasks in other columns stay. */
+/** Tasks waiting on one kind, in any column; none keeps them all. */
 export function filterByWaitKind(tasks: Task[], kind: WaitKind): Task[] {
   if (kind === WaitKind.UNSPECIFIED) return tasks
-  return tasks.filter((t) => t.status !== TaskStatus.WAITING || t.wait?.kind === kind)
+  return tasks.filter((t) => t.wait?.kind === kind)
 }
 
 /** "12 Dec" for a review time; "" for an empty or bad one. */
@@ -537,13 +571,13 @@ function reviewDate(iso: string): string {
 }
 
 /**
- * What a Waiting task waits on, as a card chip: "T-935 · in progress" for tasks
+ * What a task waits on, as a card chip: "T-935 · in progress" for tasks
  * (each with its status), "you: <reason> · review 12 Dec" for the owner, "deploy: <reason>",
  * and the wait's own text for a pull request.
  */
 export function waitChip(task: Task, all: Task[]): string {
   const wait = task.wait
-  if (task.status !== TaskStatus.WAITING || !wait) return ''
+  if (!wait) return ''
   let head: string
   if (wait.kind === WaitKind.TASKS) {
     head = wait.taskIds

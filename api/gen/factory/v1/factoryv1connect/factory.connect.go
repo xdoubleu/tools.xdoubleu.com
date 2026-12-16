@@ -65,6 +65,11 @@ const (
 	RepoServiceCreateRepoProcedure = "/factory.v1.RepoService/CreateRepo"
 	// RepoServiceUpdateRepoProcedure is the procedure name of the RepoService's UpdateRepo RPC.
 	RepoServiceUpdateRepoProcedure = "/factory.v1.RepoService/UpdateRepo"
+	// RepoServiceArchiveRepoProcedure is the procedure name of the RepoService's ArchiveRepo RPC.
+	RepoServiceArchiveRepoProcedure = "/factory.v1.RepoService/ArchiveRepo"
+	// RepoServiceRegenerateAlertSecretProcedure is the procedure name of the RepoService's
+	// RegenerateAlertSecret RPC.
+	RepoServiceRegenerateAlertSecretProcedure = "/factory.v1.RepoService/RegenerateAlertSecret"
 	// ChatServiceStartChatProcedure is the procedure name of the ChatService's StartChat RPC.
 	ChatServiceStartChatProcedure = "/factory.v1.ChatService/StartChat"
 	// ChatServiceSendChatMessageProcedure is the procedure name of the ChatService's SendChatMessage
@@ -72,8 +77,6 @@ const (
 	ChatServiceSendChatMessageProcedure = "/factory.v1.ChatService/SendChatMessage"
 	// ChatServiceAnswerChatProcedure is the procedure name of the ChatService's AnswerChat RPC.
 	ChatServiceAnswerChatProcedure = "/factory.v1.ChatService/AnswerChat"
-	// ChatServiceSwitchChatProcedure is the procedure name of the ChatService's SwitchChat RPC.
-	ChatServiceSwitchChatProcedure = "/factory.v1.ChatService/SwitchChat"
 	// ChatServiceStopChatProcedure is the procedure name of the ChatService's StopChat RPC.
 	ChatServiceStopChatProcedure = "/factory.v1.ChatService/StopChat"
 	// ChatServiceHandOffChatProcedure is the procedure name of the ChatService's HandOffChat RPC.
@@ -649,6 +652,20 @@ var (
 			Procedure:  RepoServiceUpdateRepoProcedure,
 		}
 	})
+	repoServiceArchiveRepoSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_factory_v1_factory_proto.Services().ByName("RepoService").Methods().ByName("ArchiveRepo"),
+			Procedure:  RepoServiceArchiveRepoProcedure,
+		}
+	})
+	repoServiceRegenerateAlertSecretSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_factory_v1_factory_proto.Services().ByName("RepoService").Methods().ByName("RegenerateAlertSecret"),
+			Procedure:  RepoServiceRegenerateAlertSecretProcedure,
+		}
+	})
 )
 
 // RepoServiceClient is a client for the factory.v1.RepoService service.
@@ -656,6 +673,8 @@ type RepoServiceClient interface {
 	ListRepos(context.Context, *v1.ListReposRequest) (*v1.ListReposResponse, error)
 	CreateRepo(context.Context, *v1.CreateRepoRequest) (*v1.CreateRepoResponse, error)
 	UpdateRepo(context.Context, *v1.UpdateRepoRequest) (*v1.UpdateRepoResponse, error)
+	ArchiveRepo(context.Context, *v1.ArchiveRepoRequest) (*v1.ArchiveRepoResponse, error)
+	RegenerateAlertSecret(context.Context, *v1.RegenerateAlertSecretRequest) (*v1.RegenerateAlertSecretResponse, error)
 }
 
 // NewRepoServiceClient constructs a client for the factory.v1.RepoService service. Multiple service
@@ -669,6 +688,8 @@ type RepoServiceHandler interface {
 	ListRepos(context.Context, *v1.ListReposRequest) (*v1.ListReposResponse, error)
 	CreateRepo(context.Context, *v1.CreateRepoRequest) (*v1.CreateRepoResponse, error)
 	UpdateRepo(context.Context, *v1.UpdateRepoRequest) (*v1.UpdateRepoResponse, error)
+	ArchiveRepo(context.Context, *v1.ArchiveRepoRequest) (*v1.ArchiveRepoResponse, error)
+	RegenerateAlertSecret(context.Context, *v1.RegenerateAlertSecretRequest) (*v1.RegenerateAlertSecretResponse, error)
 }
 
 // RegisterRepoServiceHandler registers svc as the factory.v1.RepoService implementation on server.
@@ -678,6 +699,8 @@ func RegisterRepoServiceHandler(server *connect.Server, svc RepoServiceHandler) 
 		connect.Method{Spec: repoServiceListReposSpec(), Handler: adapter.listRepos},
 		connect.Method{Spec: repoServiceCreateRepoSpec(), Handler: adapter.createRepo},
 		connect.Method{Spec: repoServiceUpdateRepoSpec(), Handler: adapter.updateRepo},
+		connect.Method{Spec: repoServiceArchiveRepoSpec(), Handler: adapter.archiveRepo},
+		connect.Method{Spec: repoServiceRegenerateAlertSecretSpec(), Handler: adapter.regenerateAlertSecret},
 	)
 }
 
@@ -694,6 +717,14 @@ func (UnimplementedRepoServiceHandler) CreateRepo(context.Context, *v1.CreateRep
 
 func (UnimplementedRepoServiceHandler) UpdateRepo(context.Context, *v1.UpdateRepoRequest) (*v1.UpdateRepoResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "factory.v1.RepoService.UpdateRepo is not implemented")
+}
+
+func (UnimplementedRepoServiceHandler) ArchiveRepo(context.Context, *v1.ArchiveRepoRequest) (*v1.ArchiveRepoResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "factory.v1.RepoService.ArchiveRepo is not implemented")
+}
+
+func (UnimplementedRepoServiceHandler) RegenerateAlertSecret(context.Context, *v1.RegenerateAlertSecretRequest) (*v1.RegenerateAlertSecretResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "factory.v1.RepoService.RegenerateAlertSecret is not implemented")
 }
 
 type repoServiceClient struct {
@@ -719,6 +750,22 @@ func (c *repoServiceClient) CreateRepo(ctx context.Context, req *v1.CreateRepoRe
 func (c *repoServiceClient) UpdateRepo(ctx context.Context, req *v1.UpdateRepoRequest) (*v1.UpdateRepoResponse, error) {
 	var res v1.UpdateRepoResponse
 	if err := c.client.CallUnary(ctx, repoServiceUpdateRepoSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *repoServiceClient) ArchiveRepo(ctx context.Context, req *v1.ArchiveRepoRequest) (*v1.ArchiveRepoResponse, error) {
+	var res v1.ArchiveRepoResponse
+	if err := c.client.CallUnary(ctx, repoServiceArchiveRepoSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *repoServiceClient) RegenerateAlertSecret(ctx context.Context, req *v1.RegenerateAlertSecretRequest) (*v1.RegenerateAlertSecretResponse, error) {
+	var res v1.RegenerateAlertSecretResponse
+	if err := c.client.CallUnary(ctx, repoServiceRegenerateAlertSecretSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -762,6 +809,30 @@ func (h repoServiceHandler) updateRepo(ctx context.Context, _ connect.Spec, stre
 	return stream.Send(res)
 }
 
+func (h repoServiceHandler) archiveRepo(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ArchiveRepoRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ArchiveRepo(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h repoServiceHandler) regenerateAlertSecret(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.RegenerateAlertSecretRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RegenerateAlertSecret(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
 var (
 	chatServiceStartChatSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
@@ -782,13 +853,6 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_factory_v1_factory_proto.Services().ByName("ChatService").Methods().ByName("AnswerChat"),
 			Procedure:  ChatServiceAnswerChatProcedure,
-		}
-	})
-	chatServiceSwitchChatSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_factory_v1_factory_proto.Services().ByName("ChatService").Methods().ByName("SwitchChat"),
-			Procedure:  ChatServiceSwitchChatProcedure,
 		}
 	})
 	chatServiceStopChatSpec = sync.OnceValue(func() connect.Spec {
@@ -826,7 +890,6 @@ type ChatServiceClient interface {
 	StartChat(context.Context, *v1.StartChatRequest) (*v1.StartChatResponse, error)
 	SendChatMessage(context.Context, *v1.SendChatMessageRequest) (*v1.SendChatMessageResponse, error)
 	AnswerChat(context.Context, *v1.AnswerChatRequest) (*v1.AnswerChatResponse, error)
-	SwitchChat(context.Context, *v1.SwitchChatRequest) (*v1.SwitchChatResponse, error)
 	StopChat(context.Context, *v1.StopChatRequest) (*v1.StopChatResponse, error)
 	HandOffChat(context.Context, *v1.HandOffChatRequest) (*v1.HandOffChatResponse, error)
 	AttachChatRepo(context.Context, *v1.AttachChatRepoRequest) (*v1.AttachChatRepoResponse, error)
@@ -844,7 +907,6 @@ type ChatServiceHandler interface {
 	StartChat(context.Context, *v1.StartChatRequest) (*v1.StartChatResponse, error)
 	SendChatMessage(context.Context, *v1.SendChatMessageRequest) (*v1.SendChatMessageResponse, error)
 	AnswerChat(context.Context, *v1.AnswerChatRequest) (*v1.AnswerChatResponse, error)
-	SwitchChat(context.Context, *v1.SwitchChatRequest) (*v1.SwitchChatResponse, error)
 	StopChat(context.Context, *v1.StopChatRequest) (*v1.StopChatResponse, error)
 	HandOffChat(context.Context, *v1.HandOffChatRequest) (*v1.HandOffChatResponse, error)
 	AttachChatRepo(context.Context, *v1.AttachChatRepoRequest) (*v1.AttachChatRepoResponse, error)
@@ -858,7 +920,6 @@ func RegisterChatServiceHandler(server *connect.Server, svc ChatServiceHandler) 
 		connect.Method{Spec: chatServiceStartChatSpec(), Handler: adapter.startChat},
 		connect.Method{Spec: chatServiceSendChatMessageSpec(), Handler: adapter.sendChatMessage},
 		connect.Method{Spec: chatServiceAnswerChatSpec(), Handler: adapter.answerChat},
-		connect.Method{Spec: chatServiceSwitchChatSpec(), Handler: adapter.switchChat},
 		connect.Method{Spec: chatServiceStopChatSpec(), Handler: adapter.stopChat},
 		connect.Method{Spec: chatServiceHandOffChatSpec(), Handler: adapter.handOffChat},
 		connect.Method{Spec: chatServiceAttachChatRepoSpec(), Handler: adapter.attachChatRepo},
@@ -879,10 +940,6 @@ func (UnimplementedChatServiceHandler) SendChatMessage(context.Context, *v1.Send
 
 func (UnimplementedChatServiceHandler) AnswerChat(context.Context, *v1.AnswerChatRequest) (*v1.AnswerChatResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "factory.v1.ChatService.AnswerChat is not implemented")
-}
-
-func (UnimplementedChatServiceHandler) SwitchChat(context.Context, *v1.SwitchChatRequest) (*v1.SwitchChatResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "factory.v1.ChatService.SwitchChat is not implemented")
 }
 
 func (UnimplementedChatServiceHandler) StopChat(context.Context, *v1.StopChatRequest) (*v1.StopChatResponse, error) {
@@ -924,14 +981,6 @@ func (c *chatServiceClient) SendChatMessage(ctx context.Context, req *v1.SendCha
 func (c *chatServiceClient) AnswerChat(ctx context.Context, req *v1.AnswerChatRequest) (*v1.AnswerChatResponse, error) {
 	var res v1.AnswerChatResponse
 	if err := c.client.CallUnary(ctx, chatServiceAnswerChatSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *chatServiceClient) SwitchChat(ctx context.Context, req *v1.SwitchChatRequest) (*v1.SwitchChatResponse, error) {
-	var res v1.SwitchChatResponse
-	if err := c.client.CallUnary(ctx, chatServiceSwitchChatSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -1001,18 +1050,6 @@ func (h chatServiceHandler) answerChat(ctx context.Context, _ connect.Spec, stre
 		return err
 	}
 	res, err := h.svc.AnswerChat(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h chatServiceHandler) switchChat(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.SwitchChatRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.SwitchChat(ctx, &req)
 	if err != nil {
 		return err
 	}

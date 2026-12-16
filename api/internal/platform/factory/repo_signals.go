@@ -5,8 +5,8 @@ import (
 
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 	"tools.xdoubleu.com/internal/platform/factory/internal/repositories"
-	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 	"tools.xdoubleu.com/internal/platform/reposignals"
+	"tools.xdoubleu.com/wardkeep/services"
 )
 
 // RepoSignals lists the registered repos' monitoring settings.
@@ -31,7 +31,7 @@ func (s *RepoSignals) MonitoredRepos(ctx context.Context) ([]reposignals.Repo, e
 	for i, r := range repos {
 		out[i] = reposignals.Repo{
 			Slug:              r.Owner + "/" + r.Name,
-			SentryProject:     r.SentryProject,
+			SentryProjects:    r.SentryProjects,
 			RedPRLabel:        r.RedPRLabel,
 			RedPRBranchPrefix: r.RedPRBranchPrefix,
 		}

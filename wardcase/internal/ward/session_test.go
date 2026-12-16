@@ -208,7 +208,8 @@ func TestAUsageLimitWritesTheHandoffIntoACallersSessionDir(t *testing.T) {
 	req.Overflow, req.Fallback, req.OpenCodeModel = ward.OverflowAuto, ward.OpenCode, "v/m"
 	session := t.TempDir()
 	req.Extra = &ward.SessionExtra{
-		Env: nil, OutcomeDir: t.TempDir(), SessionDir: session, Board: nil, MCP: nil,
+		Env: nil, OutcomeDir: t.TempDir(), SessionDir: session,
+		Board: nil, MCP: nil, Install: false,
 	}
 	sf.f.box.act = func(i int, r run, out io.Writer) int {
 		assert.Equal(t, session, r.spec.SessionDir, "the caller's directory is mounted")
@@ -310,7 +311,7 @@ func TestASessionTakesTheCallersEnvironmentAndDirectories(t *testing.T) {
 	req := sf.request("agent/extra")
 	req.Extra = &ward.SessionExtra{
 		Env: map[string]string{"FACTORY_JOB": "j1"}, OutcomeDir: outcome,
-		SessionDir: sessions, Board: nil, MCP: nil,
+		SessionDir: sessions, Board: nil, MCP: nil, Install: false,
 	}
 	sf.f.box.act = func(_ int, r run, _ io.Writer) int {
 		assert.Equal(t, "j1", r.spec.Env["FACTORY_JOB"])
@@ -330,7 +331,8 @@ func TestASessionGetsItsOwnRunIDOverTheCallers(t *testing.T) {
 	req := sf.request("agent/run-id")
 	req.Extra = &ward.SessionExtra{
 		Env:        map[string]string{"WARDCASE_RUN": "job-vm"},
-		OutcomeDir: t.TempDir(), SessionDir: t.TempDir(), Board: nil, MCP: nil,
+		OutcomeDir: t.TempDir(), SessionDir: t.TempDir(),
+		Board: nil, MCP: nil, Install: false,
 	}
 	sf.f.box.act = func(_ int, r run, _ io.Writer) int {
 		assert.NotEmpty(t, r.spec.Env["WARDCASE_RUN"])
@@ -351,6 +353,7 @@ func TestASessionWithABoardKeepsTheBoardServerOn(t *testing.T) {
 	req := sf.request("agent/board")
 	req.Extra = &ward.SessionExtra{
 		Env: nil, OutcomeDir: t.TempDir(), SessionDir: t.TempDir(), MCP: nil,
+		Install: false,
 		Board: &ward.Board{
 			Server:   "https://board.example",
 			Token:    func(context.Context) (string, error) { return "tok", nil },
@@ -364,4 +367,39 @@ func TestASessionWithABoardKeepsTheBoardServerOn(t *testing.T) {
 	_, err := sf.f.r.RunSession(context.Background(), req)
 	require.NoError(t, err)
 	assert.Equal(t, "https://board.example", proxied.Server)
+}
+
+func TestASessionWhoseSavedSessionIsMissingStartsFresh(t *testing.T) {
+	sf := newSessionFixture(t)
+	req := sf.request("agent/lost")
+	req.ResumeID = "gone"
+	req.Extra = &ward.SessionExtra{
+		Env: nil, OutcomeDir: t.TempDir(), SessionDir: t.TempDir(),
+		Board: nil, MCP: nil, Install: false,
+	}
+	_, err := sf.f.r.RunSession(context.Background(), req)
+	require.NoError(t, err)
+	require.Len(t, sf.f.box.runs, 1)
+	assert.NotContains(t, sf.f.box.runs[0].command, "--resume")
+	assert.Contains(t, sf.f.notes.String(), "starting a fresh one")
+}
+
+func TestASessionWithASavedSessionResumesIt(t *testing.T) {
+	sf := newSessionFixture(t)
+	sessions := t.TempDir()
+	dir := filepath.Join(sessions, "projects", "-work")
+	require.NoError(t, os.MkdirAll(dir, 0o700))
+	saved := filepath.Join(dir, "kept.jsonl")
+	require.NoError(t, os.WriteFile(saved, []byte("{}\n"), 0o600))
+	req := sf.request("agent/kept")
+	req.ResumeID = "kept"
+	req.Extra = &ward.SessionExtra{
+		Env: nil, OutcomeDir: t.TempDir(), SessionDir: sessions,
+		Board: nil, MCP: nil, Install: false,
+	}
+	_, err := sf.f.r.RunSession(context.Background(), req)
+	require.NoError(t, err)
+	require.Len(t, sf.f.box.runs, 1)
+	assert.Contains(t, sf.f.box.runs[0].command, "--resume")
+	assert.NotContains(t, sf.f.notes.String(), "fresh")
 }

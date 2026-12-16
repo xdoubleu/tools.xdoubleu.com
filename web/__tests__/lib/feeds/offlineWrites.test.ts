@@ -2,8 +2,11 @@ import { create, isMessage, type DescMessage, type MessageInitShape } from '@buf
 import type { OfflineWrite } from '@/lib/offline/registry'
 import { swrKeys } from '@/lib/swrKeys'
 import {
+  GetDropSuggestionsResponseSchema,
   GetFeedItemResponseSchema,
   GetFilterRuleSuggestionsResponseSchema,
+  ItemSignalKind,
+  ListCuratedFeedResponseSchema,
   ListFeedItemsResponseSchema,
   ListFeedsResponseSchema,
   ListFilterRulesResponseSchema
@@ -11,8 +14,10 @@ import {
 import {
   deleteFeedWrite,
   deleteFilterRuleWrite,
+  dismissDropSuggestionWrite,
   dismissSuggestionWrite,
   feedWrites,
+  recordItemSignalWrite,
   restoreFeedItemWrite,
   updateItemWrite
 } from '@/lib/feeds/offlineWrites'
@@ -28,7 +33,7 @@ function run<I extends DescMessage>(
 }
 
 const NOW = '2024-05-01T10:00:00.000Z'
-const inbox = swrKeys.feedItems(true)
+const inbox = swrKeys.feedItems()
 
 const items = () =>
   create(ListFeedItemsResponseSchema, {
@@ -67,17 +72,7 @@ describe('feed offline writes', () => {
     const unread = listed(
       run(updateItemWrite, { itemId: 'i2', read: false, bookmarked: false }, inbox, items(), NOW)
     )
-    expect(unread[1]).toMatchObject({ readAt: '', bookmarked: false, dismissed: false })
-
-    const dismissed = listed(
-      run(updateItemWrite, { itemId: 'i2', dismissed: true }, inbox, items(), NOW)
-    )
-    expect(dismissed[0].dismissed).toBe(false)
-    expect(dismissed[1]).toMatchObject({
-      readAt: '2024-04-01T00:00:00Z',
-      bookmarked: true,
-      dismissed: true
-    })
+    expect(unread[1]).toMatchObject({ readAt: '', bookmarked: false })
   })
 
   it('only raises read progress, capped at 100', () => {
@@ -89,10 +84,10 @@ describe('feed offline writes', () => {
     expect(pct(150)).toBe(100)
   })
 
-  it('patches the summary list and the cached article body', () => {
+  it('patches the item list and the cached article body', () => {
     expect(
       listed(
-        run(updateItemWrite, { itemId: 'i1', bookmarked: true }, swrKeys.feedsSummary, items())
+        run(updateItemWrite, { itemId: 'i1', bookmarked: true }, swrKeys.feedItems(), items())
       )[0].bookmarked
     ).toBe(true)
 
@@ -195,6 +190,24 @@ describe('feed offline writes', () => {
     )
   })
 
+  it('removes a dropped or dismissed feed from the drop suggestions', () => {
+    const suggestions = create(GetDropSuggestionsResponseSchema, {
+      suggestions: [{ feedId: 'f1' }, { feedId: 'f2' }]
+    })
+    expect(
+      run(deleteFeedWrite, { feedId: 'f1' }, swrKeys.feedDropSuggestions, suggestions)
+    ).toMatchObject({ suggestions: [{ feedId: 'f2' }] })
+    expect(
+      run(dismissDropSuggestionWrite, { feedId: 'f2' }, swrKeys.feedDropSuggestions, suggestions)
+    ).toMatchObject({ suggestions: [{ feedId: 'f1' }] })
+    expect(run(dismissDropSuggestionWrite, { feedId: 'f2' }, swrKeys.feeds, suggestions)).toBe(
+      suggestions
+    )
+    expect(dismissDropSuggestionWrite.describe(dismissDropSuggestionWrite.encode({}))).toBe(
+      'Dismiss a drop suggestion'
+    )
+  })
+
   it('describes each write', () => {
     expect(updateItemWrite.describe(updateItemWrite.encode({}))).toBe('Update an article')
     expect(restoreFeedItemWrite.describe(restoreFeedItemWrite.encode({}))).toBe(
@@ -212,14 +225,72 @@ describe('feed offline writes', () => {
   it('refetches feeds, skipping the refetch after a sent item update', () => {
     expect(feedWrites).toEqual([
       updateItemWrite,
+      recordItemSignalWrite,
       restoreFeedItemWrite,
       deleteFeedWrite,
       deleteFilterRuleWrite,
-      dismissSuggestionWrite
+      dismissSuggestionWrite,
+      dismissDropSuggestionWrite
     ])
     for (const write of feedWrites) {
-      expect(write.revalidate).toBe('/feeds')
-      expect(write.revalidateOnSuccess).toBe(write !== updateItemWrite)
+      expect(write.revalidate).toBe(write === recordItemSignalWrite ? '/feeds/curated' : '/feeds')
+      expect(write.revalidateOnSuccess).toBe(
+        write !== updateItemWrite && write !== recordItemSignalWrite
+      )
     }
+  })
+
+  describe('curated stream', () => {
+    const curated = () =>
+      create(ListCuratedFeedResponseSchema, {
+        items: [{ item: { id: 'c1' } }, { item: { id: 'c2' } }]
+      })
+    const ids = (data: unknown) =>
+      isMessage(data, ListCuratedFeedResponseSchema) ? data.items.map((e) => e.item?.id) : []
+
+    it('patches a bookmark onto the curated card', () => {
+      const out = run(
+        updateItemWrite,
+        { itemId: 'c1', bookmarked: true },
+        swrKeys.feedCurated,
+        curated(),
+        NOW
+      )
+      expect(isMessage(out, ListCuratedFeedResponseSchema) && out.items[0].item?.bookmarked).toBe(
+        true
+      )
+    })
+
+    it('drops a dismissed card, but keeps one that was only opened', () => {
+      const dismissed = run(
+        recordItemSignalWrite,
+        { itemId: 'c1', kind: ItemSignalKind.DISMISSED },
+        swrKeys.feedCurated,
+        curated()
+      )
+      expect(ids(dismissed)).toEqual(['c2'])
+      const opened = run(
+        recordItemSignalWrite,
+        { itemId: 'c1', kind: ItemSignalKind.OPENED },
+        swrKeys.feedCurated,
+        curated()
+      )
+      expect(ids(opened)).toEqual(['c1', 'c2'])
+    })
+
+    it('drops entries without an item and leaves other keys alone', () => {
+      const data = create(ListCuratedFeedResponseSchema, {
+        items: [{ item: { id: 'c1' } }, {}]
+      })
+      const out = run(updateItemWrite, { itemId: 'c1', read: true }, swrKeys.feedCurated, data, NOW)
+      expect(ids(out)).toEqual(['c1'])
+      const other = run(
+        recordItemSignalWrite,
+        { itemId: 'c1', kind: ItemSignalKind.DISMISSED },
+        '/other',
+        curated()
+      )
+      expect(ids(other)).toEqual(['c1', 'c2'])
+    })
   })
 })

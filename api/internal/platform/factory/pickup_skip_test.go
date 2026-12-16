@@ -3,6 +3,7 @@ package factory_test
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -19,7 +20,7 @@ type seeded struct {
 
 func (s seeded) ref() string { return fmt.Sprintf("T-%d", s.number) }
 
-// seedTask inserts a task directly with its body as the approved text.
+// seedTask inserts a task directly.
 func seedTask(
 	t *testing.T,
 	title, body, status string,
@@ -32,8 +33,8 @@ func seedTask(
 	}
 	require.NoError(t, testDB.QueryRow(context.Background(), `
 		INSERT INTO factory.tasks (title, body, status, labels, repo_id, created_by,
-			body_edited_by, body_edited_channel, ready_title, ready_body)
-		VALUES ($1, $2, $3, $4, $5, 'human:x', 'human:x', 'browser', $1, $2)
+			body_edited_by, body_edited_channel)
+		VALUES ($1, $2, $3, $4, $5, 'human:x', 'human:x', 'browser')
 		RETURNING id, number`,
 		title, body, status, labels, seededRepoID(t)).Scan(&s.id, &s.number))
 	t.Cleanup(func() {
@@ -77,6 +78,17 @@ func TestPickupSkipsTheParentOfAnotherTask(t *testing.T) {
 
 	assert.Nil(t, env.claim(t))
 	env.assertSkipped(t, parent, "parent of")
+}
+
+func TestPickupIgnoresADoneSubTaskOfAParent(t *testing.T) {
+	env := browserJobEnv(t)
+	autoPickup(t, true)
+	parent := seedTask(t, "parent", "Do it.", "ready", nil)
+	seedTask(t, "child", "Part of parent ("+parent.ref()+")\n\nDo it.", "done", nil)
+
+	claimed := env.claim(t)
+	require.NotNil(t, claimed)
+	assert.Equal(t, parent.ref(), claimed.TaskId)
 }
 
 func TestPickupSkipsATaskWhoseTaskDependencyIsNotMerged(t *testing.T) {
@@ -175,4 +187,34 @@ func TestPickupLeavesABlockedTaskUntouchedWhenItsReasonIsUnchanged(t *testing.T)
 	assert.Equal(t, taskAt, updated(task.id))
 	assert.Equal(t, epicAt, updated(epic.id))
 	env.assertSkipped(t, task, "depends on "+dep.ref())
+}
+
+func TestPickupUnblocksTheDependentsOfATaskDoneWithoutAPullRequest(t *testing.T) {
+	env := browserJobEnv(t)
+	autoPickup(t, true)
+	parent := seedTask(t, "split parent", "Do it.", "done", nil)
+	dependent := seedTask(t, "dependent", "Depends on: "+parent.ref()+"\n\nDo it.",
+		"ready", nil)
+
+	picked := env.claim(t)
+	require.NotNil(t, picked)
+	assert.Equal(t, dependent.ref(), picked.TaskId)
+}
+
+func TestPickupCommentsOnceWhenADependencySitsInBacklog(t *testing.T) {
+	env := browserJobEnv(t)
+	autoPickup(t, true)
+	dep := seedTask(t, "dep", "Do it.", "backlog", nil)
+	blocked := seedTask(t, "blocked", "Depends on: "+dep.ref()+"\n\nDo it.",
+		"ready", nil)
+
+	assert.Nil(t, env.claim(t))
+	assert.Nil(t, env.claim(t))
+	n := 0
+	for _, c := range env.task(t, blocked.id).Comments {
+		if strings.Contains(c.Body, dep.ref()+" (backlog)") {
+			n++
+		}
+	}
+	assert.Equal(t, 1, n)
 }

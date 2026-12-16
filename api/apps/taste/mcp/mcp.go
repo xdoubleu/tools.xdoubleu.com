@@ -42,6 +42,12 @@ type mcpListRecommendationsArgs struct {
 	Shared    bool   `json:"shared,omitempty"     jsonschema:"read the family's shared movies & series taste instead of the user's own"`
 }
 
+//nolint:lll // struct tags can't wrap
+type mcpListBacklogVerdictsArgs struct {
+	App    string `json:"app,omitempty"    jsonschema:"books, games or movies; empty for every app"`
+	Shared bool   `json:"shared,omitempty" jsonschema:"read the family's shared movies backlog instead of the user's own"`
+}
+
 type mcpAddFavouriteShowArgs struct {
 	ITunesID int64 `json:"itunes_id" jsonschema:"the show's iTunes collection ID"`
 }
@@ -81,6 +87,12 @@ func Register(srv *mcp.Server, svc *services.Services) {
 			"the web sources the generator cited, and the user's feedback, "+
 			"saved and accepted state. saved_only lists every saved pick.",
 		h.mcpListRecommendations)
+	mcptools.AddReadTool(srv, mcpAppName, "taste_list_backlog_verdicts",
+		"The user's backlog triage: per backlog item (app and item_id name it "+
+			"in its own app) a verdict of up_next, keep or consider_dropping, a "+
+			"one-line reason, the model's 0-100 confidence and whether the user "+
+			"dismissed it. Read-only; nothing is removed from any app.",
+		h.mcpListBacklogVerdicts)
 	// Show search stays out: it proxies a rate-limited external API.
 	mcptools.AddReadTool(srv, mcpAppName, "taste_list_favourite_shows",
 		"The user's favourite podcast shows, newest added first. They are the "+
@@ -110,6 +122,7 @@ func mapError(err error) error {
 		connecttools.Code(services.ErrNoProfile, connect.CodeFailedPrecondition),
 		connecttools.Code(services.ErrUpstream, connect.CodeUnavailable),
 		connecttools.Code(services.ErrPickNotFound, connect.CodeNotFound),
+		connecttools.Code(services.ErrBacklogItemNotFound, connect.CodeNotFound),
 	)
 }
 
@@ -256,4 +269,18 @@ func (h *tools) mcpListEvents(
 		return nil, mapError(err)
 	}
 	return protomap.Events(page, hasMore), nil
+}
+
+func (h *tools) mcpListBacklogVerdicts(
+	ctx context.Context, args mcpListBacklogVerdictsArgs,
+) (proto.Message, error) {
+	sc, err := h.scopeOf(ctx, args.Shared)
+	if err != nil {
+		return nil, err
+	}
+	vs, err := h.svc.Triage.Verdicts(ctx, sc, args.App)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return protomap.BacklogVerdicts(vs), nil
 }

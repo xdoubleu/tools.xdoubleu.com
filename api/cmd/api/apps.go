@@ -31,11 +31,12 @@ import (
 	"tools.xdoubleu.com/internal/platform/auth"
 	"tools.xdoubleu.com/internal/platform/factory"
 	"tools.xdoubleu.com/internal/platform/family"
-	"tools.xdoubleu.com/internal/platform/githubapp"
 	"tools.xdoubleu.com/internal/platform/home"
 	"tools.xdoubleu.com/internal/platform/identity/agentaccounts"
 	"tools.xdoubleu.com/internal/platform/mcptools"
 	"tools.xdoubleu.com/internal/platform/notifications"
+	"tools.xdoubleu.com/internal/platform/sentryapi"
+	"tools.xdoubleu.com/wardkeep/githubapp"
 )
 
 type Apps []App
@@ -77,6 +78,7 @@ func NewApps(
 	appUsersRepo *account.AppUsersRepository,
 	familyRepo *family.Repository,
 	authSealer *crypto.Sealer,
+	sentryClient sentryapi.Client,
 ) (*Platform, *Apps, *books.Books, *feeds.Feeds, home.Sources) {
 	var platform Platform = []App{}
 	var apps Apps = []App{}
@@ -85,6 +87,9 @@ func NewApps(
 	// schema before games' migration drops it; feeds copies data out of books'
 	// reading-era tables before they're dropped, so it follows books.
 	booksApp := books.New(ctx, authService, logger, cfg, db)
+	if notifications != nil {
+		booksApp.SetReportMailer(notifications, cfg.WebURL)
+	}
 	apps.addApp(booksApp)
 	feedsApp := feeds.New(ctx, authService, logger, cfg, db, notifications, appUsersRepo)
 	apps.addApp(feedsApp)
@@ -127,8 +132,10 @@ func NewApps(
 	}
 	factoryOpts = append(factoryOpts, factoryGitHubOptions(cfg, logger)...)
 	factoryOpts = append(factoryOpts,
+		factory.WithSentry(sentryClient),
 		factory.WithGitHubWebhookSecret(cfg.FactoryGitHubWebhookSecret),
 		factory.WithAlertTrigger(cfg.FactoryAlertWebhookSecret),
+		factory.WithSentryHook(cfg.SentryHookSecret),
 		factory.WithSlackBot(cfg.FactorySlackBotToken, cfg.FactorySlackChannel),
 		factory.WithSlack(cfg.FactorySlackWebhookURL, cfg.WebURL),
 		reporterMailOption(appUsersRepo, notifications))
@@ -151,6 +158,8 @@ func NewApps(
 
 			WantBook:  booksApp.WantBook,
 			WantTitle: moviesApp.WantTitle,
+			SeenBook:  booksApp.MarkBookSeen,
+			SeenTitle: moviesApp.MarkTitleSeen,
 		},
 		booksApp, feedsApp, gamesApp, moviesApp,
 	))

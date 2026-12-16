@@ -8,8 +8,7 @@
 # an empty result otherwise, so noDataState=OK means "not breaching".
 #
 # p95 rules read http_request_duration_seconds (api/internal/platform/middleware/metrics.go),
-# job_duration_seconds (api/internal/platform/observability/trackedjob.go) and
-# web_vitals_seconds (api/internal/platform/spa/vitals.go). The service-health group
+# job_duration_seconds (api/internal/platform/observability/trackedjob.go). The service-health group
 # reads gauges exported by api/internal/platform/observability/jobs/issue_signal_collector.go.
 #
 # Not covered: ci_duration_high (no Prometheus exporter for workflow
@@ -420,45 +419,12 @@ groups:
                     type: gt
                     params: [0]
 
-      - uid: frontend-p95-high
-        title: FrontendP95High
-        condition: C
-        for: 10m
-        labels:
-          severity: warning
-          routine: nightly-maintenance-sweep
-        annotations:
-          summary: Frontend TTFB p95 above 5s
-          description: "p95 browser TTFB is {{ $values.A }}s over the last 30m."
-        noDataState: OK
-        execErrState: Alerting
-        data:
-          - refId: A
-            relativeTimeRange:
-              from: 1800
-              to: 0
-            datasourceUid: prometheus
-            model:
-              refId: A
-              instant: true
-              expr: histogram_quantile(0.95, sum by (le) (rate(web_vitals_seconds_bucket{metric="TTFB"}[30m]))) > 5
-          - refId: C
-            datasourceUid: __expr__
-            model:
-              refId: C
-              type: threshold
-              expression: A
-              conditions:
-                - evaluator:
-                    type: gt
-                    params: [0]
-
       # The global p95 rules above dilute one slow route or job among the fast
       # majority; this fires per Sentry transaction instead. The floor is the
       # recent p95 in seconds, not a ratio of the prior window: a high-traffic
       # page whose aggregate p95 sits just over 1s is dominated by device mix
-      # and cold-Node loads, so a <2s recent p95 reads as artifact even at a 2x
-      # trend. The gauge already omits transactions with too few requests in
+      # and cold-Node loads, so a <5s recent p95 reads as artifact even at a 2x
+      # trend (workload-driven jobs sit just above 2s). The gauge already omits transactions with too few requests in
       # either week (Trends). POST /apps/mcp is excluded: its p95 is tool-call
       # execution time, up to LongRequestBudget by design (see
       # mcp_tool_duration_seconds). A warning: the factory queues the sweep, no Slack.
@@ -470,7 +436,7 @@ groups:
           routine: nightly-maintenance-sweep
         annotations:
           summary: >-
-            {{ $labels.transaction }}: p95 at least doubled week over week
+            {{ $labels.transaction }}: p95 at least doubled week over week, now 5s or more
           description: >-
             {{ $labels.transaction }} ({{ $labels.project }}) averaged a p95
             {{ $values.A }}x the prior week's (recent {{ $values.B }}s). Both
@@ -495,7 +461,7 @@ groups:
                 >= 2
                 and ignoring(window)
                 transaction_p95_seconds{window="recent", transaction!="POST /apps/mcp"}
-                >= 2
+                >= 5
           - refId: B
             relativeTimeRange:
               from: 600
@@ -666,7 +632,7 @@ groups:
           routine: nightly-maintenance-sweep
         annotations:
           summary: A factory job finished without opening a pull request
-          description: "Task {{ $labels.task }} has a non-routine job that succeeded in the last 6 hours with no PR and no Already-fixed:/Sandbox-fix: outcome (jobs superseded by a later job that opened the PR are ignored). Find it on that task's job list."
+          description: "Task {{ $labels.task }} (job {{ $labels.job }}) has a non-routine job that succeeded in the last 6 hours with no PR and no Already-fixed:/Sandbox-fix:/Blocked: outcome (jobs superseded by a later job that opened the PR are ignored). Find it on that task's job list."
         noDataState: OK
         execErrState: Alerting
         data:
@@ -725,6 +691,8 @@ groups:
       # Uses the sentry_unresolved_issues gauge, not the sentry-datasource
       # plugin: its "issues" queryType returns long-format rows that Grafana's
       # SSE layer can't alert on ("input data must be a wide series",
+      # Counts every unresolved issue until a deploy resolves it, including
+      # ones whose cause (e.g. an upstream 5xx) has already cleared.
       # grafana/sentry-datasource#266).
       - uid: issue-sentry-unresolved
         title: IssueSentryUnresolved

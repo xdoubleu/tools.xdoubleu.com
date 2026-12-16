@@ -113,7 +113,8 @@ func (s *PhysicalService) Copy(
 		}
 		return view, nil
 	}
-	view.HasPrintPages = t.hasPrintPages()
+	view.HasPrintPages = t.hasPrintPages() ||
+		s.positions.pdfLabels(ctx, userID, bookID, s.budget) != nil
 	for _, ch := range t.chapters {
 		view.Chapters = append(view.Chapters, PhysicalChapter{
 			Title: ch.title, Position: t.position(ch.at),
@@ -154,14 +155,22 @@ func (s *PhysicalService) SyncPage(
 	readAt time.Time,
 ) error {
 	if page <= 0 {
+		s.logger.InfoContext(ctx, "physical sync skipped: no page", "book_id", bookID)
 		return nil
 	}
 	c, err := s.copies.GetPhysicalCopy(ctx, userID, bookID)
 	if errors.Is(err, database.ErrResourceNotFound) {
+		s.logger.InfoContext(ctx, "physical sync skipped: no physical copy",
+			"book_id", bookID)
 		return nil
 	}
-	if err != nil || !c.Syncable {
+	if err != nil {
 		return err
+	}
+	if !c.Syncable {
+		s.logger.InfoContext(ctx, "physical sync skipped: copy not syncable",
+			"book_id", bookID)
+		return nil
 	}
 	state := func(pos *models.ReadingPosition, percent int) models.BookReadingState {
 		return models.BookReadingState{
@@ -171,19 +180,31 @@ func (s *PhysicalService) SyncPage(
 		}
 	}
 
+	// A labelled PDF maps the printed page exactly, so it wins over the EPUB.
+	done, err := s.syncPDFPage(ctx, userID, bookID, page, state)
+	if done {
+		return err
+	}
+
 	t, pending := s.positions.bookText(ctx, userID, bookID, s.budget)
 	if t != nil {
 		pos, g, ok := t.positionOfPage(*c, page)
 		if !ok {
+			s.logger.InfoContext(ctx, "physical sync skipped: page not in the EPUB",
+				"book_id", bookID, "page", page)
 			return nil
 		}
 		_, err = s.states.UpsertIfNewer(ctx, state(&pos, t.percentAt(g)))
 		return err
 	}
 	if !pending {
-		return s.syncPDFPage(ctx, userID, bookID, page, state)
+		s.logger.InfoContext(ctx, "physical sync skipped: no usable EPUB or PDF labels",
+			"book_id", bookID)
+		return nil
 	}
 	if c.PageCount <= 0 {
+		s.logger.InfoContext(ctx, "physical sync skipped: EPUB pending, no page count",
+			"book_id", bookID)
 		return nil
 	}
 	// Stored now, its position filled in once the EPUB is parsed, so a digital
@@ -298,22 +319,23 @@ func (s *PhysicalService) Locate(
 }
 
 // syncPDFPage writes a printed page as the PDF page that shows it, for a book
-// whose digital copy is a PDF with page labels. The KEPUB converted from it
-// follows, its positions being PDF pages.
+// with a PDF with page labels. The KEPUB converted from it follows, its
+// positions being PDF pages. done is false when the PDF can't map the page and
+// the EPUB should be tried.
 func (s *PhysicalService) syncPDFPage(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
 	page int,
 	state func(*models.ReadingPosition, int) models.BookReadingState,
-) error {
+) (bool, error) {
 	l := s.positions.pdfLabels(ctx, userID, bookID, s.budget)
 	if l == nil {
-		return nil
+		return false, nil
 	}
 	at, ok := l.pageOf(page)
 	if !ok {
-		return nil
+		return false, nil
 	}
 	percent := 0
 	if l.pages > 0 {
@@ -321,7 +343,7 @@ func (s *PhysicalService) syncPDFPage(
 	}
 	_, err := s.states.UpsertIfNewer(ctx,
 		state(&models.ReadingPosition{Href: "", Offset: 0, Page: at}, percent))
-	return err
+	return true, err
 }
 
 // pdfPrintedPage is the printed number of a PDF page, 0 when the book has no

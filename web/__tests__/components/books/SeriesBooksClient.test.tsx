@@ -30,6 +30,7 @@ function series(overrides = {}) {
         position: 2,
         external: {
           provider: 'hardcover',
+          providerId: '9780552131063',
           title: 'The Light Fantastic',
           authors: ['Terry Pratchett', 'Co Author'],
           seriesName: 'Discworld',
@@ -73,15 +74,89 @@ describe('SeriesBooksClient', () => {
       'href',
       '/books/ub-1'
     )
-    expect(screen.getByText('#1').tagName).toBe('P')
-    expect(screen.getByText('#2').tagName).toBe('P')
+    expect(screen.getByText('#1').tagName).toBe('SPAN')
+    expect(screen.getByText('#2').tagName).toBe('SPAN')
     expect(screen.getByText('Read')).toHaveClass('text-success')
     expect(screen.getByText('Want to read')).toHaveClass('text-subtle')
     expect(screen.getByTestId('series-missing')).toHaveTextContent('The Light Fantastic')
     expect(screen.getByText('Terry Pratchett, Co Author')).toBeInTheDocument()
     expect(screen.queryByText('Failed to add. Try again.')).toBeNull()
     const unordered = screen.getByRole('link', { name: 'Unordered' })
-    expect(unordered.querySelectorAll('p')).toHaveLength(0)
+    // Only the title paragraph: no position line.
+    expect(unordered.querySelectorAll('p')).toHaveLength(1)
+  })
+
+  it('shows a volume an owned omnibus covers as included, not missing', () => {
+    mockState({
+      data: create(GetSeriesResponseSchema, {
+        name: 'Discworld',
+        total: 2,
+        entries: [
+          {
+            position: 1,
+            userBook: {
+              id: 'ub-1',
+              status: 'read',
+              book: { title: 'Omnibus', seriesPosition: 1, seriesPositionEnd: 2 }
+            }
+          },
+          {
+            position: 2,
+            external: { title: 'Book Two' },
+            coveredBy: { id: 'ub-1', status: 'read', book: { title: 'Omnibus' } }
+          }
+        ]
+      })
+    })
+    render(<SeriesBooksClient name="Discworld" />)
+
+    expect(screen.queryByTestId('series-missing')).toBeNull()
+    const covered = screen.getByTestId('series-covered')
+    expect(covered).toHaveTextContent('Book Two')
+    expect(covered).toHaveTextContent('In Omnibus')
+    expect(screen.getByRole('link', { name: /Book Two/ })).toHaveAttribute('href', '/books/ub-1')
+    expect(screen.getByText('2 of 2 read · 2 in your library')).toBeInTheDocument()
+  })
+
+  it('labels a covered volume of an unread omnibus', () => {
+    mockState({
+      data: create(GetSeriesResponseSchema, {
+        name: 'Discworld',
+        total: 2,
+        entries: [
+          {
+            external: { title: 'Book Two' },
+            coveredBy: { id: 'ub-1', status: 'to-read', book: { title: 'Omnibus' } }
+          }
+        ]
+      })
+    })
+    render(<SeriesBooksClient name="Discworld" />)
+
+    expect(screen.getByTestId('series-covered')).toHaveTextContent('In omnibus')
+    expect(screen.queryByText('Read in omnibus')).toBeNull()
+  })
+
+  it('opens the external page from a missing volume without the add button navigating', async () => {
+    mockAddBook.mockResolvedValue({})
+    mockState({ data: series() })
+    render(<SeriesBooksClient name="Discworld" />)
+
+    const link = screen.getByRole('link', { name: /The Light Fantastic/ })
+    expect(link).toHaveAttribute('href', '/books/external/hardcover/9780552131063')
+    const add = screen.getByRole('button', { name: 'Add to Want to read' })
+    expect(link).not.toContainElement(add)
+    fireEvent.click(add)
+    await waitFor(() => expect(mockAddBook).toHaveBeenCalled())
+  })
+
+  it('does not link a missing volume without a provider id', () => {
+    mockState({
+      data: series({ entries: [{ external: { provider: 'hardcover', title: 'Bare' } }] })
+    })
+    render(<SeriesBooksClient name="Discworld" />)
+    expect(screen.queryByRole('link', { name: /Bare/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Add to Want to read' })).toBeInTheDocument()
   })
 
   it('adds a missing volume to the to-read shelf with its series', async () => {
@@ -128,7 +203,8 @@ describe('SeriesBooksClient', () => {
       data: series({ entries: [{ external: { provider: 'hardcover', title: 'Bare' } }] })
     })
     render(<SeriesBooksClient name="Discworld" />)
-    expect(screen.getByTestId('series-missing').querySelectorAll('p')).toHaveLength(0)
+    // Only the title paragraph remains.
+    expect(screen.getByTestId('series-missing').querySelectorAll('p')).toHaveLength(1)
   })
 
   it('says when Hardcover was unavailable', () => {

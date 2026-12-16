@@ -24,7 +24,7 @@ function useAction() {
   return { pending, error, run }
 }
 
-/** The series page's state with Add, Drop and Undo; books are never touched. */
+/** The series page's state with Add, Drop, Not a series and Undo; books are never touched. */
 export default function SeriesActions({ name }: { name: string }) {
   const { data } = useSeriesList()
   const actions = useSeriesActions()
@@ -33,6 +33,22 @@ export default function SeriesActions({ name }: { name: string }) {
 
   const summary = data.find((s) => s.name === name)
   const state = summary?.state
+  if (state === SeriesState.NOT_A_SERIES) {
+    return (
+      <div className="flex flex-wrap items-center gap-2" data-testid="series-actions">
+        <Badge variant="secondary">Not treated as a series</Badge>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={pending}
+          onClick={() => run(() => actions.setNotASeries(name, false))}
+        >
+          {pending ? 'Restoring…' : 'Undo'}
+        </Button>
+        {error && <FieldError>Something went wrong. Try again.</FieldError>}
+      </div>
+    )
+  }
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="series-actions">
       {state !== undefined && <Badge variant="secondary">{seriesStateLabel(state)}</Badge>}
@@ -61,6 +77,14 @@ export default function SeriesActions({ name }: { name: string }) {
           {pending ? 'Dropping…' : 'Drop series'}
         </Button>
       )}
+      <Button
+        size="sm"
+        variant="secondary"
+        disabled={pending}
+        onClick={() => run(() => actions.setNotASeries(name, true))}
+      >
+        Not a reading series
+      </Button>
       {error && <FieldError>Something went wrong. Try again.</FieldError>}
     </div>
   )

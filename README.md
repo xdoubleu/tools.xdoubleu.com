@@ -41,14 +41,14 @@ Full command list: [AGENTS.md](AGENTS.md#commands). Run `make lint/fix` (from `a
 `/apps/mcp` exposes every app's read RPCs as `<app>_<rpc>` tools (e.g.
 `games_get_steam`, `books_search_library`, `trains_search_journeys`) plus
 unprefixed observability tools over tools-apps' own data and Prometheus
-metrics (`prom_query`, `get_grafana_alerts`, `get_logs`, `get_job_stats`, …),
+metrics (`prom_query`, `get_alerts`, `get_logs`, `get_job_stats`, …),
 so a coding agent can pull production data and system health in as context.
 Vendor wrappers (Sentry, GitHub) are reached through wardcase instead. Which
 tools mutate is listed in [AGENTS.md](AGENTS.md#mcp).
 
 - App tools are gated by the caller's per-app access and return only their own data (trains' timetable is public, so every caller with access sees the same data). Observability tools require admin.
 - `get_job_stats` reads in-process `global.job_runs`.
-- `get_grafana_alerts` reads alert state from Grafana's ruler API, since Grafana-managed alerts never appear in Prometheus `ALERTS{}`.
+- `get_alerts` reads alert-rule state from Prometheus's `/api/v1/rules`, the same alerts Alertmanager delivers to the factory.
 
 Connect a local Claude Code (OAuth is automatic):
 
@@ -84,6 +84,10 @@ and manual deploy/rollback; secret names must agree across three places →
   3. Set `EMAIL_INBOUND_DOMAIN` to that domain.
 
   Either unset disables the feature: no addresses are minted and the webhook rejects everything.
+
+## Wardkeep
+
+Run the app, open `http://127.0.0.1:7878/settings`, paste your provider keys and sign in your MCP servers there; the Keychain and one config file under `wardkeep` hold everything. The `wardcase` CLI is not part of setup.
 
 ## Contributing
 

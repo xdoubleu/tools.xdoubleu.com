@@ -13,8 +13,8 @@ import (
 	"tools.xdoubleu.com/internal/connecttools"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/platform/auth"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
 	"tools.xdoubleu.com/internal/platform/factory/present"
+	"tools.xdoubleu.com/wardkeep/models"
 )
 
 // StepUp checks a TOTP or recovery code for the signed-in user's session.
@@ -38,6 +38,7 @@ func protoRunner(r *models.Runner, now time.Time) *factoryv1.Runner {
 		RevokedAt:        formatTime(r.RevokedAt),
 		PairingExpiresAt: formatTime(r.PairingExpiresAt),
 		Online:           r.Online(now),
+		JobsOff:          r.JobsOff,
 	}
 }
 
@@ -212,7 +213,7 @@ func (h *runnerHandler) Heartbeat(
 		return nil, err
 	}
 	queued, err := h.app.Services.Jobs.HoldHeartbeat(
-		ctx, runner.ID, req.GetVersion(), req.GetRepos(), req.GetReposReported(),
+		ctx, runner.ID, req.GetVersion(), req.GetJobsOff(),
 		h.app.HeartbeatHold,
 	)
 	if err != nil {
@@ -222,6 +223,7 @@ func (h *runnerHandler) Heartbeat(
 	gate, _ := h.app.Services.Jobs.LingeringGate(ctx)
 	//nolint:gosec // a count fits an int32
 	return &factoryv1.HeartbeatResponse{
-		QueuedJobs: int32(queued), LingeringPullRequests: int32(gate),
+		QueuedJobs: int32(queued), LingeringPullRequests: int32(len(gate)),
+		LingeringPulls: present.LingeringPulls(gate),
 	}, nil
 }

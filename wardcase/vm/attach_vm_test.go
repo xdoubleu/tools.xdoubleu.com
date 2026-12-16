@@ -88,7 +88,7 @@ func TestRealVMStartsEachHarnessInteractively(t *testing.T) {
 	proxy, err := vm.NewEgressProxy(vm.EgressConfig{
 		Audit:  nil,
 		Server: "", MCPToken: nil, MCPServers: nil,
-		MCPRejected: nil, Transport: nil, GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "", Log: nil,
+		MCPRejected: nil, Transport: nil, GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "", GoVuln: "", Log: nil,
 	})
 	require.NoError(t, err)
 	box := &vm.ContainerSandbox{
@@ -99,7 +99,7 @@ func TestRealVMStartsEachHarnessInteractively(t *testing.T) {
 	for _, h := range []interface {
 		vm.Harness
 		Interactive([]string) []string
-	}{zeroClaude(), vm.OpenCode{Model: "vendor/model", Provider: ""}, zeroCodex()} {
+	}{zeroClaude(), vm.OpenCode{Model: "vendor/model", Provider: ""}} {
 		dir := t.TempDir()
 		env := h.SessionEnv(vm.SandboxSessionDir)
 		env["WARDCASE_RUN"] = "wardcase-harness"

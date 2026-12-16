@@ -156,10 +156,18 @@ via Grafana (`/grafana`) or the `prom_query` MCP tool.
 ## Stand up Prometheus + postgres_exporter + Grafana
 
 `null_resource.prometheus` uploads `prometheus-compose.yml`, `prometheus.yml`,
-and a generated `.env` (postgres_exporter's `DATA_SOURCE_NAME`) to
-`/home/deploy/prometheus/` and runs `docker compose up -d`. Prometheus only
-collects; **alerting is Grafana's** (`infra/grafana/provisioning/alerting/`).
-Neither Prometheus nor postgres_exporter publishes a host port.
+`alertmanager.yml`, `prometheus-rules/alerts.yml` and a generated `.env`
+(postgres_exporter's `DATA_SOURCE_NAME`) to `/home/deploy/prometheus/` and runs
+`docker compose up -d`. Alerts are evaluated twice while Grafana's alerting is
+being retired: Prometheus rules (`prometheus-rules/alerts.yml`, tested by
+`make lint/prometheus-rules`) go through Alertmanager, whose one receiver is the
+factory's `/factory/routine-trigger` with `FACTORY_ALERT_WEBHOOK_SECRET` as bearer
+token (`TF_VAR_factory_alert_webhook_secret`), and Grafana's own rules
+(`infra/grafana/provisioning/alerting/`) still fire; a routine runs one job at a
+time, so duplicates are absorbed. Test a delivery from the VPS with
+`docker exec alertmanager amtool alert add alertname=TestAlert routine=<routine>
+severity=warning --annotation=summary=test --alertmanager.url=http://localhost:9093`.
+No component publishes a host port.
 
 It also uploads an `ingest_secret` file (`OBSERVABILITY_INGEST_SECRET`, via
 `TF_VAR_observability_ingest_secret`) that `prometheus.yml`'s `api` job sends
@@ -184,7 +192,7 @@ Cloudflare is bypassed) and through Cloudflare; `main.tf` substitutes
 `__SERVER_IP__` in `prometheus.yml`. `OriginCertExpiring` (under 30 days) and
 `OriginCertExpiringSoon` (under 7 days) read the origin's
 `probe_ssl_earliest_cert_expiry`; `OriginProbeDown` fires when either probe
-fails for 5 minutes. All go to the factory (adr-0065) and show in `get_grafana_alerts`. There
+fails for 5 minutes. All go to the factory (adr-0065) and show in `get_alerts`. There
 is no log pipeline (Loki), so kamal-proxy `TLS handshake error` rates are not
 alerted; the failing probe covers a broken origin handshake.
 
@@ -361,8 +369,7 @@ OAUTH_GRAFANA_CLIENT_SECRET  (static "grafana" OAuth client secret; api
 OAUTH_ROUTINES_CLIENT_SECRET (static "routines" machine client secret for the
                               scheduled agent routines' client_credentials
                               grant; unset ⇒ that client can't authenticate)
-GRAFANA_ADMIN_PASSWORD       (Grafana break-glass admin, GF_SECURITY_ADMIN_PASSWORD;
-                              also given to api for get_grafana_alerts)
+GRAFANA_ADMIN_PASSWORD       (Grafana break-glass admin, GF_SECURITY_ADMIN_PASSWORD)
 STEAM_API_KEY
 HARDCOVER_API_KEY
 TMDB_API_KEY
@@ -381,7 +388,9 @@ SENTRY_DSN_WEB
 KAMAL_GITHUB_OAUTH_CLIENT_ID       (→ GITHUB_OAUTH_CLIENT_ID on the container)
 KAMAL_GITHUB_OAUTH_CLIENT_SECRET   (→ GITHUB_OAUTH_CLIENT_SECRET)
 FACTORY_GITHUB_APP_ID        (the "factory" GitHub App, adr-0045: pushes a job's
-                              branch and opens its PR; unset, jobs end in Needs you)
+                              branch and opens its PR; unset, jobs end in Needs you;
+                              flake-tool-hashes.yml also reads it, so it must be a
+                              repository Actions secret)
 FACTORY_GITHUB_APP_PRIVATE_KEY   (its PEM key; contents and pull requests write only)
 FACTORY_GITHUB_WEBHOOK_SECRET   (the App's webhook secret, adr-0045; unset, the webhook
                               answers 503 and only the poll moves merged tasks)
@@ -391,7 +400,10 @@ FACTORY_SLACK_BOT_TOKEN      (Slack app bot token, chat:write; with the channel 
                               posts job outcomes and critical alerts, adr-0065)
 FACTORY_SLACK_CHANNEL        (id of the channel the bot posts to; the bot must be in it)
 FACTORY_ALERT_WEBHOOK_SECRET (HMAC secret of POST /factory/routine-trigger, shared
-                              with Grafana and PostHog; unset, the endpoint answers 503)
+                              with Grafana and PostHog, and Alertmanager's bearer token
+                              via TF_VAR_factory_alert_webhook_secret; unset, the endpoint answers 503)
+SENTRY_HOOK_SECRET           (client secret of the Sentry internal integration whose metric_alert
+                              webhook posts to POST /factory/routine-trigger; unset, 401)
 SENTRY_OAUTH_CLIENT_ID
 SENTRY_OAUTH_CLIENT_SECRET
 TODOIST_OAUTH_CLIENT_ID      (learningpaths' Todoist connect flow; the app's own
@@ -430,6 +442,16 @@ then `curl https://tools.xdoubleu.com/health`.
 
 **External uptime monitoring** (manual account setup): an UptimeRobot
 free-tier monitor, 5-minute interval, on `https://tools.xdoubleu.com/health`.
+
+## Add a repo to the factory
+
+Board only, no deploy; each step is checked on `/factory/monitoring`.
+
+1. Install the factory GitHub App ([adr-0045](../docs/adr-0045-factory-github-app.md)) on the repo. Its single webhook covers every installed repo.
+2. Board page, **Add repo**: owner, name, default branch, time limit, auto-pickup and review options. Set **Red-PR scope** (label and/or branch prefix; the defaults are Renovate's label and agent branches).
+3. Set **Sentry project** to one project slug. It must be among the projects picked in the Sentry connection (`/factory/monitoring`, provider config); add it there first. One slug per repo, so a backend and a frontend project cannot both attach to one repo.
+4. Check `/factory/monitoring` lists the repo's Sentry issues, red PRs and security alerts beside the other repos', and that the `factory-collect-signals` job and the admin observability MCP tools (Sentry issues, failing PRs, security alerts, each takes `repo: owner/name`) return them.
+5. Enable routines for the repo on the board; they queue jobs on it.
 
 ## Automate infra apply in CI
 
@@ -551,8 +573,13 @@ the box. Delete the server itself in the console.
 The `prod-pentest` skill (a weekly routine runs it; seeded disabled, enable it
 on the board once this exists) signs in to production as a dedicated, non-admin
 user with no real data and owns a few throwaway objects for the IDOR and SSRF
-checks. Its email, password and TOTP secret live in the runner's host, never in
-the repo. The job sandbox has no egress to production (adr-0043), so a routine
-run does only the checks that need no network; run checks 1–5 by hand from the
-host with the same skill. Rotate the account if it is ever used outside the
-routine.
+checks. Its email, password and TOTP secret live in the runner's
+keychain, never in the repo: store them with `factory-runner config secret
+pentest-email|pentest-password|pentest-totp` (value on stdin). The runner puts them in the
+environment of the `prod-pentest` job only (`PENTEST_EMAIL`, `PENTEST_PASSWORD`,
+`PENTEST_TOTP_SECRET`), and the job's VM reaches production, `vuln.go.dev` and npm's
+advisories through three fixed proxy routes (adr-0077), so a routine run does all seven
+checks; one missing a secret or route reports which. If it reports both missing, the
+runner is older than the audit routes or the routine isn't named exactly `prod-pentest`;
+update the runner and check the name on the board. Rotate the account if it is ever
+used outside the routine.

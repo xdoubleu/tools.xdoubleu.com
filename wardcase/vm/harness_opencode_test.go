@@ -79,7 +79,7 @@ func runScript(t *testing.T, argv []string, stdin string) string {
 	t.Helper()
 	dir, out := fakeOpenCode(t)
 	cmd := exec.Command(argv[0], argv[1:]...)
-	cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"))
+	cmd.Env = append(hostEnv(), "PATH="+dir+":"+os.Getenv("PATH"))
 	cmd.Stdin = strings.NewReader(stdin)
 	output, err := cmd.CombinedOutput()
 	require.NoError(t, err, string(output))

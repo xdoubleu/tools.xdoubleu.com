@@ -9,6 +9,8 @@ import { dueLabel, priorityShortcut, type SwipeAction } from '@/lib/todos/format
 interface TaskRowProps {
   task: Task
   today: string
+  /** Keyboard selection. */
+  selected?: boolean
   projectName: string
   labelNames: string[]
   onToggle: (task: Task) => void
@@ -19,6 +21,7 @@ interface TaskRowProps {
 export default function TaskRow({
   task,
   today,
+  selected = false,
   projectName,
   labelNames,
   onToggle,
@@ -37,6 +40,7 @@ export default function TaskRow({
 
   return (
     <SwipeRow
+      selected={selected}
       completeLabel={task.done ? 'Reopen' : 'Done'}
       rescheduleLabel="Tomorrow"
       onSwipe={(action) => onSwipe(task, action)}

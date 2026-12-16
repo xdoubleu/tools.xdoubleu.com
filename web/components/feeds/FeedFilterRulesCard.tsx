@@ -54,7 +54,11 @@ function RuleRow({ rule, scope }: { rule: FilterRule; scope: string }) {
               {kind} · {scope} ·{' '}
             </span>
             <Button asChild variant="link">
-              <Link href={rule.feedId ? `/feeds/filtered?feed=${rule.feedId}` : '/feeds/filtered'}>
+              <Link
+                href={
+                  rule.feedId ? `/feeds?sheet=hidden&feed=${rule.feedId}` : '/feeds?sheet=hidden'
+                }
+              >
                 {rule.filteredCount} filtered
               </Link>
             </Button>

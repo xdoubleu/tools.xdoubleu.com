@@ -70,7 +70,7 @@ func proxyFor(
 		}},
 		MCPRejected: nil,
 		Transport:   nil,
-		GoProxy:     "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
+		GoProxy:     "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "", GoVuln: "",
 		Log: nil,
 	}
 	if mutate != nil {
@@ -255,7 +255,8 @@ func TestResponsesStreamAsTheyArrive(t *testing.T) {
 		Server: "", MCPToken: nil, MCPServers: nil,
 		MCPRejected: nil,
 		Transport:   nil, GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
-		Log: nil,
+		GoVuln: "",
+		Log:    nil,
 	})
 	require.NoError(t, err)
 	front := httptest.NewServer(p)
@@ -286,7 +287,7 @@ func TestABadUpstreamBaseIsRejectedWhenBuildingTheProxy(t *testing.T) {
 		Server: "", MCPToken: nil, MCPServers: nil,
 		MCPRejected: nil,
 		Transport:   nil, GoProxy: "",
-		NPM: "", RubyGems: "", NixCache: "", NixSrc: "", Log: nil,
+		NPM: "", RubyGems: "", NixCache: "", NixSrc: "", GoVuln: "", Log: nil,
 	})
 	require.ErrorContains(t, err, "bad upstream")
 }
@@ -365,6 +366,7 @@ func TestRegistriesAreReadOnlyRoutesToTheirFixedUpstreams(t *testing.T) {
 		c.RubyGems = c.Providers[0].URL + "/gems"
 		c.NixCache = c.Providers[0].URL + "/binarycache"
 		c.NixSrc = c.Providers[0].URL + "/codeload"
+		c.GoVuln = c.Providers[0].URL + "/vulndb"
 	})
 
 	for _, tc := range []struct{ target, upstream string }{
@@ -373,6 +375,7 @@ func TestRegistriesAreReadOnlyRoutesToTheirFixedUpstreams(t *testing.T) {
 		{"/rubygems/versions", "/gems/versions"},
 		{"/nixcache/nix-cache-info", "/binarycache/nix-cache-info"},
 		{"/nixsrc/NixOS/nixpkgs/tar.gz/abc", "/codeload/NixOS/nixpkgs/tar.gz/abc"},
+		{"/govuln/index/db.json", "/vulndb/index/db.json"},
 	} {
 		for _, m := range []string{http.MethodGet, http.MethodHead} {
 			up.got = nil
@@ -463,7 +466,8 @@ func TestABadMCPServerIsRefusedWhenBuildingTheProxy(t *testing.T) {
 			FetchHosts:  nil, Dial: nil,
 			MCPServers: []vm.MCPServer{srv}, Server: "", MCPToken: nil, MCPRejected: nil,
 			Transport: nil, GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "",
-			Log: nil,
+			GoVuln: "",
+			Log:    nil,
 		})
 		assert.Error(t, err, srv.Name)
 	}
@@ -496,22 +500,22 @@ func TestAProviderOutsideTheRunHasNoRoute(t *testing.T) {
 func TestAKeyHeaderProviderGetsTheHostsKeyInThatHeader(t *testing.T) {
 	p, up := proxyFor(t, func(c *vm.EgressConfig) {
 		c.Providers = append(c.Providers, vm.ProviderRoute{
-			Name: "gemini", Kind: vm.ProviderOpenAICompatible, URL: up2(c),
+			Name: "keyed", Kind: vm.ProviderOpenAICompatible, URL: up2(c),
 			Key:       func() (string, error) { return "real-g-key", nil },
-			KeyHeader: vm.GeminiKeyHeader,
+			KeyHeader: "X-Provider-Key",
 		})
 	})
 
 	rec := do(t, p, http.MethodPost,
-		"/provider-gemini/v1beta/models/m:generateContent", `{}`,
+		"/provider-keyed/v1beta/models/m:generateContent", `{}`,
 		map[string]string{
-			"X-Goog-Api-Key": "replaced-by-the-host-proxy",
+			"X-Provider-Key": "replaced-by-the-host-proxy",
 			"Authorization":  "Bearer replaced-by-the-host-proxy",
 		})
 
 	require.Equal(t, http.StatusOK, rec.Code)
 	assert.Equal(t, "/v1beta/models/m:generateContent", up.got.URL.Path)
-	assert.Equal(t, "real-g-key", up.got.Header.Get("X-Goog-Api-Key"))
+	assert.Equal(t, "real-g-key", up.got.Header.Get("X-Provider-Key"))
 	assert.Empty(t, up.got.Header.Get("Authorization"))
 }
 
@@ -580,7 +584,7 @@ func TestAProviderRouteAddsItsKeyAsABearerOrItsOwnHeader(t *testing.T) {
 			{
 				Name: "g", Kind: vm.ProviderOpenAICompatible, URL: cfg.Server,
 				Key:       func() (string, error) { return "real-g", nil },
-				KeyHeader: vm.GeminiKeyHeader,
+				KeyHeader: "X-Provider-Key",
 			},
 			{Name: "claude", Kind: vm.ProviderAnthropic, URL: cfg.Server, Key: nil,
 				KeyHeader: ""},
@@ -594,7 +598,7 @@ func TestAProviderRouteAddsItsKeyAsABearerOrItsOwnHeader(t *testing.T) {
 	assert.Equal(t, "Bearer real-local", up.got.Header.Get("Authorization"))
 
 	do(t, p, http.MethodPost, "/provider-g/x", "{}", nil)
-	assert.Equal(t, "real-g", up.got.Header.Get(vm.GeminiKeyHeader))
+	assert.Equal(t, "real-g", up.got.Header.Get("X-Provider-Key"))
 
 	do(t, p, http.MethodPost, "/provider-claude/v1/messages", "{}",
 		map[string]string{"Authorization": "Bearer vm-token"})
@@ -623,8 +627,41 @@ func TestABadProviderRouteIsRefused(t *testing.T) {
 			Server: "", MCPToken: nil, Providers: []vm.ProviderRoute{prov}, MCPServers: nil,
 			Credentials: nil, MCPRejected: nil, Transport: nil, GoProxy: "", NPM: "",
 			RubyGems: "",
-			NixCache: "", NixSrc: "", FetchHosts: nil, Dial: nil, Log: nil,
+			NixCache: "", NixSrc: "", GoVuln: "", FetchHosts: nil, Dial: nil, Log: nil,
 		})
 		assert.Error(t, err, name)
 	}
+}
+
+func TestAGoModulePathWithAnEscapedBangIsServed(t *testing.T) {
+	p, up := proxyFor(t, func(c *vm.EgressConfig) {
+		c.GoProxy = c.Providers[0].URL + "/gomod"
+	})
+
+	rec := do(t, p, http.MethodGet,
+		"/goproxy/github.com/%21make%21now%21just/heredoc/@v/v1.0.0.zip", "", nil)
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "/gomod/github.com/!make!now!just/heredoc/@v/v1.0.0.zip",
+		up.got.URL.Path)
+
+	rec = do(t, p, http.MethodGet, "/goproxy/github.com/%41/x/@v/list", "", nil)
+	assert.Equal(t, http.StatusBadRequest, rec.Code, "other escapes stay refused")
+}
+
+func TestAGoModulePathWithAPlainBangIsServed(t *testing.T) {
+	p, up := proxyFor(t, func(c *vm.EgressConfig) {
+		c.GoProxy = c.Providers[0].URL + "/gomod"
+	})
+	req := httptest.NewRequest(http.MethodGet,
+		"/goproxy/github.com/!make!now!just/heredoc/@v/v1.0.0.info", nil)
+	// What the proxy sees from a sandbox: a RawPath with nothing escaped.
+	req.URL.RawPath = req.URL.Path
+	rec := httptest.NewRecorder()
+
+	p.ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "/gomod/github.com/!make!now!just/heredoc/@v/v1.0.0.info",
+		up.got.URL.Path)
 }

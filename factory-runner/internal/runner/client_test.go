@@ -2,9 +2,12 @@ package runner_test
 
 import (
 	"context"
+	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -103,7 +106,7 @@ func TestHeartbeatKeepsTheQueuedCountTheServerReports(t *testing.T) {
 	assert.Equal(t, 3, c.Queued())
 }
 
-func TestHeartbeatReportsTheLocalAllowlist(t *testing.T) {
+func TestHeartbeatReportsWhyJobsAreOff(t *testing.T) {
 	var got string
 	c := serve(t, func(w http.ResponseWriter, r *http.Request) {
 		body := make([]byte, 300)
@@ -111,13 +114,9 @@ func TestHeartbeatReportsTheLocalAllowlist(t *testing.T) {
 		got = string(body[:n])
 		_, _ = w.Write([]byte(`{}`))
 	})
-	c.Repos = func() []string { return []string{"a/b"} }
+	c.JobsOff = func() string { return "container 0.1 unsupported" }
 	require.NoError(t, c.Heartbeat(context.Background(), "frt_x"))
-	assert.JSONEq(t, `{"version":"1.2.3","repos":["a/b"],"reposReported":true}`, got)
-
-	c.Repos = func() []string { return nil }
-	require.NoError(t, c.Heartbeat(context.Background(), "frt_x"))
-	assert.JSONEq(t, `{"version":"1.2.3","reposReported":true}`, got)
+	assert.JSONEq(t, `{"version":"1.2.3","jobsOff":"container 0.1 unsupported"}`, got)
 }
 
 func TestHeartbeatKeepsTheLingeringCountTheServerReports(t *testing.T) {
@@ -126,4 +125,56 @@ func TestHeartbeatKeepsTheLingeringCountTheServerReports(t *testing.T) {
 	})
 	require.NoError(t, c.Heartbeat(context.Background(), "frt_x"))
 	assert.Equal(t, 2, c.Lingering())
+}
+
+func TestHeartbeatKeepsWhatHandlesEachLingeringPullRequest(t *testing.T) {
+	c := serve(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"lingeringPulls": [` +
+			`{"url":"u","number":7,"reason":"conflicting","handler":"task_job"}]}`))
+	})
+	assert.Empty(t, c.LingeringPulls())
+	require.NoError(t, c.Heartbeat(context.Background(), "frt_x"))
+	assert.Equal(t, []runner.LingeringPull{
+		{URL: "u", Number: 7, Reason: "conflicting", Handler: "task_job"},
+	}, c.LingeringPulls())
+}
+
+func TestTheServerIsToldAboutALimitInTheRequestBody(t *testing.T) {
+	var body map[string]any
+	c := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		body = nil
+		require.NoError(t, json.Unmarshal(raw, &body))
+		_, _ = w.Write([]byte(`{}`))
+	})
+	at := time.Date(2030, 1, 2, 3, 4, 5, 0, time.FixedZone("x", 3600))
+
+	require.NoError(t, c.CompleteJob(context.Background(), "frt_x", "j1", runner.JobEnd{
+		Succeeded: false, Outcome: "stopped", SessionID: "", PRURL: "",
+		Limited: true, ResetsAt: at, Blocked: "", WaitingOn: nil,
+		FinishedHarness: "", FinishedModel: "", Times: nil, Total: 0,
+	}))
+	assert.Equal(t, true, body["limited"])
+	assert.Equal(t, "2030-01-02T02:04:05Z", body["limitResetsAt"], "UTC, RFC3339")
+
+	require.NoError(t, c.CompleteJob(context.Background(), "frt_x", "j1", runner.JobEnd{
+		Succeeded: true, Outcome: "done", SessionID: "", PRURL: "",
+		Limited: false, ResetsAt: time.Time{}, Blocked: "", WaitingOn: nil,
+		FinishedHarness: "", FinishedModel: "", Times: nil, Total: 0,
+	}))
+	assert.NotContains(t, body, "limited", "absent when not limited")
+	assert.NotContains(t, body, "limitResetsAt")
+}
+
+func TestAddJobCommentPostsTheNote(t *testing.T) {
+	var body string
+	c := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/factory.v1.RunnerService/AddJobComment", r.URL.Path)
+		raw := make([]byte, 300)
+		n, _ := r.Body.Read(raw)
+		body = string(raw[:n])
+		_, _ = w.Write([]byte(`{}`))
+	})
+	require.NoError(t, c.AddJobComment(context.Background(), "frt_x", "j1", "Attempt 2"))
+	assert.JSONEq(t, `{"jobId":"j1","body":"Attempt 2"}`, body)
 }

@@ -128,6 +128,35 @@ func TestTheImageIsPulledOnlyWhenMissing(t *testing.T) {
 		ensureImage(context.Background(), failing, "img:1", io.Discard), "pull img:1")
 }
 
+func TestADevBuildNeverPullsItsUnpublishedImage(t *testing.T) {
+	dev := ImageRef("dev")
+	missing := &recordExec{have: false, pull: 0, calls: nil}
+	err := ensureImage(context.Background(), missing, dev, io.Discard)
+	require.ErrorIs(t, err, errDevBuild)
+	assert.Equal(t, []string{"image inspect " + dev}, missing.calls)
+
+	built := &recordExec{have: true, pull: 0, calls: nil}
+	require.NoError(t, ensureImage(context.Background(), built, dev, io.Discard))
+}
+
+func TestVersionPrintsTheStampedRelease(t *testing.T) {
+	var out bytes.Buffer
+	code := run(context.Background(), testHost(), []string{"--version"}, emptyFile(t),
+		&out, io.Discard)
+	assert.Equal(t, 0, code)
+	assert.Equal(t, Version+"\n", out.String())
+}
+
+func TestNixSetupScriptPrintsWhatASandboxRuns(t *testing.T) {
+	var out bytes.Buffer
+	code := run(context.Background(), testHost(), []string{"nix-setup-script"},
+		emptyFile(t), &out, io.Discard)
+	assert.Equal(t, 0, code)
+	assert.Contains(t, out.String(), "nix print-dev-env")
+	assert.NotContains(t, out.String(), "nix store gc")
+	assert.True(t, strings.HasSuffix(out.String(), "fi\n"))
+}
+
 func TestAnAnswerDefaultsToYes(t *testing.T) {
 	answers := map[string]bool{"\n": true, "y\n": true, "YES\n": true, "n\n": false}
 	for in, want := range answers {
@@ -349,4 +378,84 @@ func TestSecretSetTakesAProviderFromTheDeviceConfig(t *testing.T) {
 	assert.Equal(t, 0, code)
 	got, _ := h.secrets.Get("together")
 	assert.Equal(t, "k", got)
+}
+
+// hostClaude puts a `claude` that exits with code first on PATH.
+func hostClaude(t *testing.T, code string) {
+	t.Helper()
+	dir := t.TempDir()
+	script := []byte("#!/bin/sh\nexit " + code + "\n")
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "claude"), script, 0o700))
+	t.Setenv("PATH", dir)
+}
+
+func TestExecRunsTheHostHarnessAndReturnsItsExitCode(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	hostClaude(t, "3")
+	code := run(context.Background(), testHost(), []string{"exec", "claude", "-p"},
+		emptyFile(t), io.Discard, io.Discard)
+	assert.Equal(t, 3, code)
+}
+
+func TestExecRefusesAHarnessWithoutAHostCLI(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("PATH", t.TempDir())
+	var errOut bytes.Buffer
+	code := run(context.Background(), testHost(), []string{"exec", "opencode"},
+		emptyFile(t), io.Discard, &errOut)
+	assert.Equal(t, 1, code)
+	assert.Contains(t, errOut.String(), "opencode")
+}
+
+func TestExecWithABadConfigFails(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	dir := filepath.Join(home, ".config", "wardcase")
+	require.NoError(t, os.MkdirAll(dir, 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "config.toml"),
+		[]byte(`overflow = "x"`), 0o600))
+	assert.Equal(t, 1, run(context.Background(), testHost(), []string{"exec"},
+		emptyFile(t), io.Discard, io.Discard))
+}
+
+func TestConfigRenderNeedsATargetAndWritesTheProjectConfig(t *testing.T) {
+	home := t.TempDir()
+	var out, errOut bytes.Buffer
+	h := host{exec: nil, secrets: nil}
+	bare := []string{"config", "render"}
+	assert.Equal(t, 2, run(context.Background(), h, bare, nil, &out, &errOut))
+	assert.Contains(t, errOut.String(), "usage: wardcase config render")
+
+	t.Setenv("HOME", home)
+	dir := t.TempDir()
+	t.Chdir(dir)
+	out.Reset()
+	code := run(context.Background(), h,
+		[]string{"config", "render", "--target", "opencode"}, nil, &out, &errOut)
+	assert.Equal(t, 0, code)
+	assert.Contains(t, out.String(), "Nothing to change")
+}
+
+func TestConfigRenderListsTheFilesItWroteAndFailsOnABadConfig(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	h := host{exec: nil, secrets: nil}
+	var out, errOut bytes.Buffer
+	args := []string{"config", "render", "--target", "claude"}
+
+	cfgDir := filepath.Join(home, ".config", "wardcase")
+	require.NoError(t, os.MkdirAll(cfgDir, 0o750))
+	cfgFile := filepath.Join(cfgDir, "config.toml")
+	require.NoError(t, os.WriteFile(cfgFile, []byte("bogus = 1\n"), 0o600))
+	t.Chdir(t.TempDir())
+	assert.Equal(t, 1, run(context.Background(), h, args, nil, &out, &errOut))
+
+	body := "[[mcp]]\nname = \"docs\"\nurl = \"https://docs.example/mcp\"\n"
+	require.NoError(t, os.WriteFile(cfgFile, []byte(body), 0o600))
+	assert.Equal(t, 0, run(context.Background(), h, args, nil, &out, &errOut))
+	assert.Contains(t, out.String(), "wrote")
+	assert.FileExists(t, ".mcp.json")
+
+	bad := []string{"config", "render", "--target", "claude", "extra"}
+	assert.Equal(t, 2, run(context.Background(), h, bad, nil, &out, &errOut))
 }

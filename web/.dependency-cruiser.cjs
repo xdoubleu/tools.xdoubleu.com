@@ -17,7 +17,14 @@ const DOMAIN_HOOKS = {
     'useReadingState'
   ],
   family: ['useFamily'],
-  feeds: ['useFeeds', 'useFeedExpiry', 'useFeedFilteredItems', 'useFeedRuleSuggestions'],
+  feeds: [
+    'useFeeds',
+    'useFeedExpiry',
+    'useFeedFilteredItems',
+    'useFeedRuleSuggestions',
+    'useFeedDropSuggestions',
+    'useCuratedFeed'
+  ],
   games: ['useGames'],
   learningpaths: ['useLearningPaths', 'useTodoistConnection'],
   mealplans: ['useMealPlans'],
@@ -27,8 +34,8 @@ const DOMAIN_HOOKS = {
   polls: ['usePolls'],
   recipes: ['useRecipes'],
   shoppinglist: ['useShoppingList'],
-  taste: ['useTaste', 'useTasteShows'],
-  todos: ['useTodos'],
+  taste: ['useTaste', 'useTasteShows', 'useTasteBacklog'],
+  todos: ['useTodos', 'useTodoShortcuts'],
   trains: ['useTrains', 'useJourneySocket'],
   'user-management': ['useUserManagement']
 }
@@ -52,13 +59,14 @@ const SHARED_HOOKS = [
 
 // The only cross-domain edges, importer → imported. Each follows the api:
 // shoppinglist reads mealplans, which reads recipes; learningpaths resolves
-// books and feeds; books' stats page shows the feeds widget, mirroring the
+// books and feeds; monitoring shows the admin-only unhealthy feeds; books' stats page shows the feeds widget, mirroring the
 // api's books reading view; the oauth consent page delegates to agent accounts
 // (ADR-0048). Shared code (outside any domain) may import every domain.
 const ALLOWED_EDGES = {
   books: ['feeds'],
   learningpaths: ['books', 'feeds'],
   mealplans: ['recipes'],
+  monitoring: ['feeds'],
   oauth: ['user-management'],
   shoppinglist: ['mealplans', 'recipes']
 }

@@ -4,6 +4,7 @@ import { swrKeys } from '@/lib/swrKeys'
 import { createServiceClient } from '@/lib/client'
 import { AgentAccountService } from '@/lib/gen/factory/v1/agent_accounts_pb'
 import { ChatService, RepoService, TaskService } from '@/lib/gen/factory/v1/factory_pb'
+import { MonitoringService } from '@/lib/gen/factory/v1/monitoring_pb'
 import { RunnerAdminService } from '@/lib/gen/factory/v1/runners_pb'
 import type {
   GetTaskResponse,
@@ -18,6 +19,7 @@ import type {
   WaitParams
 } from '@/lib/gen/factory/v1/factory_pb'
 import type { ListAgentAccountsResponse } from '@/lib/gen/factory/v1/agent_accounts_pb'
+import type { GetMonitoringResponse } from '@/lib/gen/factory/v1/monitoring_pb'
 import type { ListRunnersResponse } from '@/lib/gen/factory/v1/runners_pb'
 import { JOB_POLL_MS, jobActive } from '@/lib/factory/board'
 import { LOG_POLL_MS } from '@/lib/factory/joblog'
@@ -83,8 +85,6 @@ export function useChatActions() {
     send: (id: string, text: string) => client.sendChatMessage({ id, text }),
     /** Answers the chat's question card `askId`, or with 0 a question asked in prose. */
     answer: (id: string, text: string, askId = 0) => client.answerChat({ id, text, askId }),
-    /** Continues a limited chat on another harness. */
-    switchTo: (id: string, harness: Harness) => client.switchChat({ id, harness, model: '' }),
     /** Closes the chat; the runner reports what it left behind. A summary is posted on the chat's task. */
     close: async (id: string, summary = '') => {
       const { chat } = await client.stopChat({ id, report: '', summary })
@@ -199,7 +199,7 @@ export interface RepoFields {
   autoPickup: boolean
   requireReview: boolean
   timeLimitMinutes: number
-  sentryProject: string
+  sentryProjects: string[]
   redPrLabel: string
   redPrBranchPrefix: string
 }
@@ -286,6 +286,17 @@ export function useFactoryActions() {
       await repoClient.updateRepo({ repo: { id, ...repo } })
       await refresh()
     },
+    /** Replaces the repo's alert webhook secret and returns it, which is shown once. */
+    regenerateAlertSecret: async (id: string) => {
+      const { secret } = await repoClient.regenerateAlertSecret({ id })
+      await refresh()
+      return secret
+    },
+    /** Removes the repo from the board; its tasks stay read-only and no job runs for it. */
+    archiveRepo: async (id: string) => {
+      await repoClient.archiveRepo({ id })
+      await refresh()
+    },
     /** Returns the new runner and its pairing code, which is shown once. */
     createRunner: async (name: string, totpCode: string) => {
       const created = await runnerClient.createRunner({ name, totpCode })
@@ -297,4 +308,12 @@ export function useFactoryActions() {
       await refresh()
     }
   }
+}
+
+/** The open issues of the factory, Sentry and GitHub, read on each visit. */
+export function useFactoryMonitoring() {
+  const client = createServiceClient(MonitoringService)
+  return useSWR<GetMonitoringResponse, Error>(swrKeys.factoryMonitoring, () =>
+    client.getMonitoring({})
+  )
 }

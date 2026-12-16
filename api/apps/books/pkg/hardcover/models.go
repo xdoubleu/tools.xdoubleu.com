@@ -12,9 +12,21 @@ type ExternalBook struct {
 	PageCount   *int
 	// Series is nil when Hardcover places the book in none.
 	Series *SeriesRef
+	// SeriesAlts is every series the book is in, Series first, so callers can
+	// prefer one a title hints at.
+	SeriesAlts []SeriesRef
 	// Readers is how many Hardcover users shelved the book; only Search sets
 	// it.
 	Readers *int
+}
+
+// setSeries records the ranked series: the best one and all of them.
+func (b *ExternalBook) setSeries(refs []SeriesRef) {
+	if len(refs) == 0 {
+		return
+	}
+	b.Series = &refs[0]
+	b.SeriesAlts = refs
 }
 
 // SeriesRef is a book's place in a series. Position is nil for an unordered
@@ -92,7 +104,9 @@ type book struct {
 	CachedImage *cachedImage `json:"cached_image"`
 	// Editions is selected by booksByIDsQuery and seriesBooksQuery (one, for
 	// its ISBN13).
-	Editions          []edition           `json:"editions"`
+	Editions []edition `json:"editions"`
+	// English is the English-language edition, preferred over Editions.
+	English           []edition           `json:"english"`
 	CachedContributor []cachedContributor `json:"cached_contributors"`
 	// BookSeries and UsersCount are only selected by booksByIDsQuery.
 	BookSeries []bookSeries `json:"book_series"`

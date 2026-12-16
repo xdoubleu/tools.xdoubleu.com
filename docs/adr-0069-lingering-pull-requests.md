@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Issues: T-989 (feature), T-1012 (slice 1)
-- Affects: `api/internal/platform/factory`, `api/internal/platform/githubapp`
+- Affects: `api/internal/platform/factory`, `wardkeep/githubapp`
 
 ## Context
 
@@ -18,13 +18,20 @@ notices a PR that stops moving.
   not, through the GitHub App; forks are never read. The same listing feeds the
   task-linked sync, so a repo is listed once per poll.
 - **A PR lingers** when `mergeable` is conflicting, or the required check
-  `ci-pass` failed at its current head. Pending CI, a head behind the base and
-  a red check other than `ci-pass` do not count.
+  `ci-pass` failed at its current head, or `ci-pass` passed but another failing
+  check (a CodeQL alert under the code-scanning ruleset) keeps it from merging
+  (`mergeable_state` blocked). Pending CI, a head behind the base and a red check
+  that does not block the merge do not count.
 - **`factory.lingering_pull_requests` holds one row per armed PR**: head sha,
   lingering and why, and the head at which a fix job already failed. A read
   replaces the repo's rows, so a merged, closed or disarmed PR is forgotten; a
   repo that could not be listed, or had a PR that could not be read, is left as
   it was.
+- **Every job PR is armed, and none is partial.** A job's pull request gets
+  auto-merge whenever the repo does not require review, whatever the attempt's exit
+  code or skipped gates, so the poll sees it. A timed-out job pushes its branch
+  without a pull request and the task's next job continues from it; a draft never
+  exists to sit unpolled.
 - **A fix job per lingering PR**, once per head. On a task's own branch
   (`agent/t…`) a job merges the base or repairs the red check, and the host pushes a
   fast-forward. Any other PR whose author is Dependabot, Renovate, the repo's owner
@@ -34,11 +41,24 @@ notices a PR that stops moving.
   the task to Needs you. Any other PR still lingering at the head a repair was
   queued at (`tried_head_sha`), once that job has ended, is marked failed at that head
   and gets one `routine-found` task.
+- **A green PR that did not merge is merged by the factory.** An armed PR whose
+  `ci-pass` passed and that neither conflicts nor is behind gets a squash merge
+  at its head on each poll, since auto-merge can miss one armed after its checks
+  went green. A task parked on such a PR that reaches Needs you carries GitHub's
+  refusal message instead of "last check did not fail".
+- **The board card says who is on a task.** `ListTasks` returns each task's running
+  job (age, runner) or its queue position, computed by `models.TaskJobs` from the
+  runners' claim order (`models.ClaimsBefore`, mirroring the jobs store's `Claim`).
+  The page alert is left to a lingering PR nobody handles.
 - **Auto pickup waits on a lingering PR.** `pickUp` queues no new Ready task for a
-  repo with a lingering PR that has no failed fix at its head; unblock jobs and
-  chats are not gated. A PR given up on is ignored until its head changes.
+  repo with a lingering PR that has no failed fix at its head; unblock jobs, chats
+  and `factory-sandbox` or `routine-found` tasks, which repair what lingers, are
+  not gated. A PR given up on is ignored until its head changes.
 - **The gate is shown.** `ListTasks` and the runner `Heartbeat` carry the count of PRs
-  holding pickup; the board banners it and the menu bar reads "Paused: 2 lingering PRs".
+  holding pickup and each PR with its handler: a fix job (queued or running), the
+  task's own job running, the repair routine off, or none yet. The board banner lists
+  them and the menu bar names the first three: "Paused: 2 lingering PRs (#7 task job
+  running, #8 repair routine off)". A PR given up on holds nothing, so it is not listed.
 
 ## Alternatives considered
 

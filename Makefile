@@ -10,6 +10,10 @@ lint/grafana:
 grafana/verify:
 	./scripts/verify_grafana_image.sh
 
+# promtool check and unit tests of infra/prometheus-rules. Needs promtool or Docker.
+lint/prometheus-rules:
+	./scripts/lint_prometheus_rules.sh
+
 # Pre-merge gate: infra-apply wouldn't fail on a malformed prometheus.yml.
 lint/infra:
 	./scripts/lint_infra.sh

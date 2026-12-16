@@ -18,6 +18,9 @@ import (
 type fakeSeriesBooks struct {
 	BookStore
 	owned map[string][]models.UserBook
+	// batchReads and totalWrites count the calls ListSeries makes.
+	batchReads, totalWrites int
+	totalsErr               error
 }
 
 func (f *fakeSeriesBooks) ListUserBooksInSeries(
@@ -28,13 +31,31 @@ func (f *fakeSeriesBooks) ListUserBooksInSeries(
 	return f.owned[name], nil
 }
 
-func (f *fakeSeriesBooks) SetSeriesTotal(context.Context, string, int) error {
-	return nil
+func (f *fakeSeriesBooks) ListUserBooksInSeriesNames(
+	_ context.Context,
+	_ string,
+	names []string,
+) (map[string][]models.UserBook, error) {
+	f.batchReads++
+	out := map[string][]models.UserBook{}
+	for _, n := range names {
+		if b, ok := f.owned[n]; ok {
+			out[n] = b
+		}
+	}
+	return out, nil
+}
+
+func (f *fakeSeriesBooks) SetSeriesTotals(context.Context, map[string]int) error {
+	f.totalWrites++
+	return f.totalsErr
 }
 
 type fakeSeriesStore struct {
 	entries map[string]bool
 	started []string
+	// notSeries holds names marked "not a reading series".
+	notSeries map[string]bool
 }
 
 func (f *fakeSeriesStore) AddSeriesEntry(_ context.Context, _, name string) error {
@@ -57,13 +78,38 @@ func (f *fakeSeriesStore) UndoDropSeries(_ context.Context, _, name string) erro
 	return nil
 }
 
+func (f *fakeSeriesStore) SetSeriesNotASeries(
+	_ context.Context, _, name string, notASeries bool,
+) error {
+	if notASeries {
+		if f.notSeries == nil {
+			f.notSeries = map[string]bool{}
+		}
+		f.notSeries[name] = true
+		if _, ok := f.entries[name]; !ok {
+			f.entries[name] = false
+		}
+		return nil
+	}
+	if _, ok := f.entries[name]; !ok {
+		return database.ErrResourceNotFound
+	}
+	delete(f.notSeries, name)
+	if !f.entries[name] {
+		delete(f.entries, name)
+	}
+	return nil
+}
+
 func (f *fakeSeriesStore) ListSeriesEntries(
 	context.Context,
 	string,
 ) ([]models.SeriesEntry, error) {
 	var out []models.SeriesEntry
 	for name, dropped := range f.entries {
-		out = append(out, models.SeriesEntry{Name: name, Dropped: dropped})
+		out = append(out, models.SeriesEntry{
+			Name: name, Dropped: dropped, NotASeries: f.notSeries[name],
+		})
 	}
 	return out, nil
 }
@@ -195,7 +241,7 @@ func TestListSeries_States(t *testing.T) {
 
 func TestListSeries_StartedWithoutEntry(t *testing.T) {
 	store := &fakeSeriesStore{
-		entries: map[string]bool{}, started: []string{"Discworld"},
+		entries: map[string]bool{}, started: []string{"Discworld"}, notSeries: nil,
 	}
 	owned := []models.UserBook{
 		withStatus(ownedInSeries("One", fptr(1)), models.StatusRead),
@@ -252,4 +298,143 @@ func TestNextVolume_UnpositionedFallsBackToTitle(t *testing.T) {
 	assert.Equal(t, "Short Story", next.Title)
 	assert.True(t, next.Owned)
 	assert.Nil(t, next.Position)
+}
+
+func TestListSeries_PublisherCollectionsNeverStarted(t *testing.T) {
+	store := newSeriesStore()
+	store.entries = map[string]bool{}
+	store.started = []string{"Dune Universe (Chronological)", "Discworld"}
+	svc := seriesService(
+		[]models.UserBook{withStatus(ownedInSeries("One", fptr(1)), models.StatusRead)},
+		discworldHC(), store,
+	)
+
+	got, err := svc.ListSeries(context.Background(), "u")
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	assert.Equal(t, "Discworld", got[0].Name)
+
+	// An explicit want still lists a collection.
+	store.entries = map[string]bool{"Dune Universe (Chronological)": false}
+	got, err = svc.ListSeries(context.Background(), "u")
+	require.NoError(t, err)
+	assert.Len(t, got, 2)
+}
+
+func TestSeriesNotASeries(t *testing.T) {
+	ctx := context.Background()
+	store := &fakeSeriesStore{
+		entries: map[string]bool{}, started: []string{"Discworld"}, notSeries: nil,
+	}
+	owned := []models.UserBook{
+		withStatus(ownedInSeries("One", fptr(1)), models.StatusRead),
+	}
+	svc := seriesService(owned, discworldHC(), store)
+
+	require.ErrorIs(
+		t, svc.SetSeriesNotASeries(ctx, "u", "Discworld", false),
+		database.ErrResourceNotFound,
+	)
+	assert.Equal(t, SeriesInProgress, onlySeries(t, svc).State)
+
+	require.NoError(t, svc.SetSeriesNotASeries(ctx, "u", "Discworld", true))
+	got := onlySeries(t, svc)
+	assert.Equal(t, SeriesNotASeries, got.State)
+	assert.Nil(t, got.Next, "no next volume nudges")
+	assert.Nil(t, got.Total)
+
+	view, err := svc.GetSeries(ctx, "u", "Discworld")
+	require.NoError(t, err)
+	assert.True(t, view.NotASeries)
+	assert.NotEmpty(t, view.Entries, "volumes are still listed")
+
+	require.NoError(t, svc.SetSeriesNotASeries(ctx, "u", "Discworld", false))
+	assert.Equal(t, SeriesInProgress, onlySeries(t, svc).State)
+	view, err = svc.GetSeries(ctx, "u", "Discworld")
+	require.NoError(t, err)
+	assert.False(t, view.NotASeries)
+}
+
+func TestSeriesNotASeries_WinsOverDropped(t *testing.T) {
+	ctx := context.Background()
+	store := &fakeSeriesStore{entries: map[string]bool{}} //nolint:exhaustruct // partial
+	svc := seriesService(nil, discworldHC(), store)
+
+	require.NoError(t, svc.DropSeries(ctx, "u", "Discworld"))
+	require.NoError(t, svc.SetSeriesNotASeries(ctx, "u", "Discworld", true))
+	assert.Equal(t, SeriesNotASeries, onlySeries(t, svc).State)
+
+	require.NoError(t, svc.SetSeriesNotASeries(ctx, "u", "Discworld", false))
+	assert.Equal(t, SeriesDropped, onlySeries(t, svc).State, "dropped kept")
+}
+
+func TestListSeries_LoneUnpositionedBookIsNotASeries(t *testing.T) {
+	store := newSeriesStore()
+	store.entries = map[string]bool{}
+	store.started = []string{"Discworld"}
+	hc := &fakeHCClient{ //nolint:exhaustruct // partial
+		series: &hardcover.Series{Name: "Discworld", Total: iptr(9), Books: nil},
+	}
+	lone := []models.UserBook{
+		withStatus(ownedInSeries("Fahrenheit 451", nil), models.StatusRead),
+	}
+
+	got, err := seriesService(lone, hc, store).ListSeries(context.Background(), "u")
+	require.NoError(t, err)
+	assert.Empty(t, got)
+
+	// A positioned lone volume is still a series.
+	one := []models.UserBook{
+		withStatus(ownedInSeries("One", fptr(1)), models.StatusRead),
+	}
+	got, err = seriesService(one, hc, store).ListSeries(context.Background(), "u")
+	require.NoError(t, err)
+	assert.Len(t, got, 1)
+}
+
+func TestListSeries_UnpositionedVolumeAmongOthersStays(t *testing.T) {
+	store := newSeriesStore()
+	owned := []models.UserBook{
+		withStatus(ownedInSeries("One", fptr(1)), models.StatusRead),
+		withStatus(ownedInSeries("Side Story", nil), models.StatusToRead),
+	}
+	hc := &fakeHCClient{ //nolint:exhaustruct // partial
+		series: &hardcover.Series{Name: "Discworld", Total: iptr(1), Books: nil},
+	}
+	got := onlySeries(t, seriesService(owned, hc, store))
+	assert.Equal(t, "Discworld", got.Name)
+}
+
+func TestListSeries_BatchesPerSeriesStoreCalls(t *testing.T) {
+	store := newSeriesStore()
+	owned := map[string][]models.UserBook{}
+	for _, name := range []string{"A", "B", "C", "D", "E"} {
+		store.entries[name] = false
+		owned[name] = []models.UserBook{ownedInSeries("One", fptr(1))}
+	}
+	books := &fakeSeriesBooks{owned: owned} //nolint:exhaustruct // partial
+	svc := &BookService{                    //nolint:exhaustruct // partial
+		logger:      logging.NewNopLogger(),
+		books:       books,
+		seriesStore: store,
+		hardcover:   discworldHC(),
+		seriesCache: newSeriesCache(),
+	}
+
+	got, err := svc.ListSeries(context.Background(), "u")
+	require.NoError(t, err)
+	assert.Len(t, got, 6)
+	assert.Equal(t, 1, books.batchReads, "one read for all series")
+	assert.Equal(t, 1, books.totalWrites, "one total write for all series")
+}
+
+func TestGetSeries_TotalCacheFailureIsNotFatal(t *testing.T) {
+	svc := seriesService(nil, discworldHC(), newSeriesStore())
+	books, ok := svc.books.(*fakeSeriesBooks)
+	require.True(t, ok)
+	books.totalsErr = errors.New("db")
+
+	view, err := svc.GetSeries(context.Background(), "u", "Discworld")
+	require.NoError(t, err)
+	assert.Equal(t, 3, *view.Total)
 }

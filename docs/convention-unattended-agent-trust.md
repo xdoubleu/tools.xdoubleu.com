@@ -9,7 +9,7 @@
 
 - **Moving a task to Ready is the approval an unattended run relies on.** On
   the factory board a human or an agent account may do it; the move is recorded
-  as a comment naming the actor. Agents file into Backlog, except bugs, retro and routine findings (labels `bug`, `factory-retro`, `routine-found`), which
+  as a comment naming the actor. Agents file into Backlog (and so does anyone else, unless `status` says ready), except an agent's bugs, retro and routine findings (labels `bug`, `factory-retro`, `routine-found`), which
   `factory_create_task` creates in Ready, or into the `status` (Backlog or Ready) they pass. The runner's sandbox reports start in Ready at P1, ahead of other work. Features and epics move to Ready only
   when the owner has said so. `routine-feedback` items stay in Backlog until
   then. On GitHub, only a human moves an issue to Ready.
@@ -22,7 +22,7 @@
   own.
 - **The factory runner picks up a Ready task only if its repo opted in** (auto
   pickup, off by default) and the board isn't paused. It runs the title and body as
-  they stood at the Ready move, not later edits, and skips a task whose title or
+  they stand when it picks the task up, and skips a task whose title or
   body holds text a reader can't see (an HTML comment, an invisible character), as
   Run and the Ready move refuse it. A human admin in a browser also
   resumes a paused board. Its PRs are not armed by `finish-task`, so they wait for
@@ -43,11 +43,14 @@ a manual merge until the host arms them.
   a human admin or an agent enabling a routine is the approval, as for the Ready
   move, and its grants are fixed there. An agent's change is recorded as made by it; a job's account may too, but not on its own routine,
   and notices name the job and its task.
-- **Unattended PRs auto-merge on green CI** like every other PR
-  ([`convention-feature-review-policy`](convention-feature-review-policy.md)); the Ready
-  move and the author checks above are the only human gates before they ship.
-  A repo's board setting "Require a code review before merging" is the exception: the runner
-  then opens its jobs' PRs without auto-merge, the task sits in In review, and a human merges. Sandbox-fix PRs still auto-merge.
+- **Auto-merge is per repo.** Unattended PRs auto-merge on green CI like every
+  other PR ([`convention-feature-review-policy`](convention-feature-review-policy.md)); the
+  Ready move and the author checks above are the only human gates before they ship.
+  A repo's board setting "Require a code review before merging" (admin only; `requireReview`
+  on `factory_list_repos`) is the other policy: the runner opens its jobs' PRs without
+  auto-merge, asks the repo owner for a review, the task sits in In review, and a human
+  merges (the task goes on to Testing when the PR merges). Red-PR repair and routines follow
+  the same setting; check-in is seeded with it. Sandbox-fix PRs still auto-merge.
 - **Standing exception: a sandbox-gap fix.** A job may also push a second
   branch `agent/sandbox-<slug>` that changes only the target repo's `flake.nix` and `flake.lock` (the lock is the pin; a repo without a flake gets a new one). The runner opens its own auto-merging PR
   without a human Ready move; any other change in that branch is refused.

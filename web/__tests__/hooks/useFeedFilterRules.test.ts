@@ -70,9 +70,8 @@ describe('filter rule hooks', () => {
     expect(resp.rule?.filteredCount).toBe(3)
     expect(mutateMock).toHaveBeenCalledWith(swrKeys.feedFilterRules)
     expect(mutateMock).toHaveBeenCalledWith(swrKeys.feedStats)
-    expect(mutateMock).toHaveBeenCalledWith(swrKeys.feedsSummary)
     const itemsMatcher = mutateMock.mock.calls.find(([k]) => typeof k === 'function')![0]
-    expect(itemsMatcher(swrKeys.feedItems(true))).toBe(true)
+    expect(itemsMatcher(swrKeys.feedItems())).toBe(true)
     expect(itemsMatcher(swrKeys.feedFilterRules)).toBe(false)
   })
 
@@ -88,5 +87,23 @@ describe('filter rule hooks', () => {
     await result.current('r1')
     expect(enqueueWrite).toHaveBeenCalledWith(deleteFilterRuleWrite, { ruleId: 'r1' })
     expect(sendWrite).toHaveBeenCalled()
+  })
+})
+
+describe('email preference hooks', () => {
+  it('useEmailPreferences reads the preferences', async () => {
+    const { useEmailPreferences } = await import('@/hooks/useFeeds')
+    renderHook(() => useEmailPreferences())
+    expect(vi.mocked(useSWR).mock.calls.at(-1)?.[0]).toBe(swrKeys.feedEmailPreferences)
+  })
+
+  it('useSetDailyEmail saves then refetches the preferences', async () => {
+    const setEmailPreferences = vi.fn().mockResolvedValue({})
+    Object.assign(clientMocks, { setEmailPreferences })
+    const { useSetDailyEmail } = await import('@/hooks/useFeeds')
+    const { result } = renderHook(() => useSetDailyEmail())
+    await result.current(false)
+    expect(setEmailPreferences).toHaveBeenCalledWith({ dailyEmail: false })
+    expect(mutateMock).toHaveBeenCalledWith(swrKeys.feedEmailPreferences)
   })
 })

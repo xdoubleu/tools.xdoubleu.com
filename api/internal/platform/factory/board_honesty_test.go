@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/internal/platform/githubapp"
+	"tools.xdoubleu.com/wardkeep/githubapp"
 )
 
 func taskNumber(t *testing.T, id string) int64 {
@@ -114,7 +114,7 @@ func TestAParkedTaskIsWaitingOnItsSandboxTaskNotInProgress(t *testing.T) {
 	id := env.blockedJob(t, "parked "+uuid.NewString())
 
 	got := env.task(t, id)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, got.Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, got.Task.Status)
 	require.NotNil(t, got.Task.Wait)
 	assert.Equal(t, factoryv1.WaitKind_WAIT_KIND_TASKS, got.Task.Wait.Kind)
 	assert.Len(t, got.Task.Wait.TaskIds, 1)

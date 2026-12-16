@@ -8,6 +8,8 @@ let mockShelf: string | null = null
 let mockMode: string | null = null
 let mockWishlistError: Error | undefined
 let mockNoWishlistData = false
+let mockSeriesError: Error | undefined
+let mockSeries: unknown[] = []
 let mockWishlist = [{ id: 5, name: 'Hollow Knight', imageUrl: '' }]
 vi.mock('@/hooks/navigation', () => ({
   useRouter: () => ({ replace: mockReplace }),
@@ -26,6 +28,7 @@ vi.mock('@/hooks/useGames', () => ({
     data: mockNoWishlistData ? undefined : { games: mockWishlist },
     error: mockWishlistError
   }),
+  useSeries: () => ({ data: { series: mockSeries }, error: mockSeriesError }),
   useSetGameFavourite: () => mockSetGameFavourite
 }))
 
@@ -108,6 +111,8 @@ describe('GamesLibrary', () => {
     mockMode = null
     mockWishlistError = undefined
     mockNoWishlistData = false
+    mockSeriesError = undefined
+    mockSeries = []
     mockWishlist = [{ id: 5, name: 'Hollow Knight', imageUrl: '' }]
     mockRefreshState()
   })
@@ -130,6 +135,22 @@ describe('GamesLibrary', () => {
     expect(screen.queryByText('No games on this shelf.')).not.toBeInTheDocument()
   })
 
+  it('shows the series shelf without Steam library status', () => {
+    mockSteam()
+    mockShelf = 'series'
+    render(<GamesLibrary />)
+    expect(screen.getByText('No series yet.')).toBeInTheDocument()
+    expect(screen.queryByText(/Total backlog/)).not.toBeInTheDocument()
+  })
+
+  it('shows a series error instead of the list', () => {
+    mockSteam()
+    mockShelf = 'series'
+    mockSeriesError = new Error('boom')
+    render(<GamesLibrary />)
+    expect(screen.getByText('Failed to load game series.')).toBeInTheDocument()
+  })
+
   it('shows an empty message for an empty shelf', () => {
     mockSteam()
     mockShelf = 'done'
@@ -147,6 +168,7 @@ describe('GamesLibrary', () => {
     expect(names).toEqual([
       'All2',
       'Wishlist1',
+      'Series0',
       'Not started1',
       'In progress1',
       'Done0',

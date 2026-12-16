@@ -4,6 +4,7 @@ package present
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -12,8 +13,8 @@ import (
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/internal/connecttools"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
-	"tools.xdoubleu.com/internal/platform/factory/internal/services"
+	"tools.xdoubleu.com/wardkeep/models"
+	"tools.xdoubleu.com/wardkeep/services"
 )
 
 // ActorLabeler names the owner of agent actors.
@@ -162,7 +163,6 @@ func protoTask(t *models.Task, labels map[string]string) *factoryv1.Task {
 		PrCi:              t.PRCI,
 		PrReview:          t.PRReview,
 		PrMergeable:       t.PRMergeable,
-		PickupApproved:    t.PickupApproved,
 		PickupBlockReason: t.PickupBlocked,
 		DeployState:       string(t.Deploy),
 		DeployReason:      t.DeployReason,
@@ -364,5 +364,39 @@ func AgentRepo(r *models.Repo) *factoryv1.Repo {
 		Owner:         r.Owner,
 		Name:          r.Name,
 		DefaultBranch: r.DefaultBranch,
+		RequireReview: r.RequireReview,
 	}
+}
+
+// LingeringPulls presents the lingering pull requests holding auto pickup.
+func LingeringPulls(gate []models.LingeringGate) []*factoryv1.LingeringPull {
+	out := make([]*factoryv1.LingeringPull, len(gate))
+	for i, g := range gate {
+		out[i] = &factoryv1.LingeringPull{
+			Url: g.URL, Number: int32(g.Number), //nolint:gosec // a pull request number
+			Reason: g.Reason, Handler: g.Handler,
+		}
+	}
+	return out
+}
+
+// TaskJobs presents each task's running or queued job, in a stable order, under
+// the task's board id (T-<number>), which the board matches on.
+func TaskJobs(jobs map[uuid.UUID]models.TaskJob) []*factoryv1.TaskJob {
+	out := make([]*factoryv1.TaskJob, 0, len(jobs))
+	for _, j := range jobs {
+		started := ""
+		if j.StartedAt != nil {
+			started = j.StartedAt.UTC().Format(time.RFC3339)
+		}
+		out = append(out, &factoryv1.TaskJob{
+			TaskId: models.TaskRef(j.TaskNumber), State: string(j.Status),
+			QueuePosition: int32(j.Position), //nolint:gosec // a small count
+			StartedAt:     started, Runner: j.Runner,
+		})
+	}
+	slices.SortFunc(out, func(a, b *factoryv1.TaskJob) int {
+		return strings.Compare(a.TaskId, b.TaskId)
+	})
+	return out
 }

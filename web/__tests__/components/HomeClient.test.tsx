@@ -97,7 +97,7 @@ describe('HomeClient', () => {
       expect(screen.getByLabelText('Email')).toBeInTheDocument()
       expect(screen.getByLabelText('Password')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: /Sign in/ })).toBeInTheDocument()
-      expect(screen.getByRole('link', { name: /Forgot password/i })).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /Forgot password/i })).not.toBeInTheDocument()
       expect(screen.getByRole('link', { name: /Can't sign in/i })).toHaveAttribute(
         'href',
         '/auth/recover'
@@ -553,6 +553,21 @@ describe('HomeClient', () => {
         error: new Error('401')
       })
     }
+
+    it('leads with the passkey and reveals the password field on request', async () => {
+      mockPasskeySupported.mockReturnValue(true)
+      render(<HomeClient />)
+
+      expect(await screen.findByRole('button', { name: 'Sign in with a passkey' })).toBeEnabled()
+      expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Use a password instead' }))
+      expect(screen.getByLabelText('Password')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Use a passkey instead' }))
+      expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
+    })
 
     it('hides the button when the browser cannot sign in with a passkey', async () => {
       signedOut()

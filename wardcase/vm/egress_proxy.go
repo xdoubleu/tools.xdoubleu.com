@@ -32,6 +32,7 @@ const (
 	rubyGemsURL = "https://rubygems.org"
 	nixCacheURL = "https://cache.nixos.org"
 	nixSrcURL   = "https://codeload.github.com"
+	goVulnURL   = "https://vuln.go.dev"
 
 	maxProxyBody      = 64 << 20
 	proxyHeaderWait   = 15 * time.Second
@@ -66,6 +67,8 @@ type EgressConfig struct {
 	// flake's inputs come from.
 	NixCache string
 	NixSrc   string
+	// GoVuln is the Go vulnerability database, for govulncheck.
+	GoVuln string
 	// FetchHosts are the "host:port" a CONNECT tunnel may reach, for Nix's
 	// fixed-output source fetches; nil means the defaults, empty none.
 	FetchHosts []string
@@ -135,7 +138,26 @@ type EgressProxy struct {
 	// fetchHosts and dial serve CONNECT.
 	fetchHosts []string
 	dial       func(ctx context.Context, network, addr string) (net.Conn, error)
+	// board is the board's endpoint and token source, for a sandbox that reaches the
+	// board through a gateway provider instead of /mcp.
+	board *BoardAccess
+	// mcp are the further MCP servers' routes, for the same.
+	mcp []MCPServer
 }
+
+// BoardAccess is how the job reaches the board's MCP server.
+type BoardAccess struct {
+	// URL is the MCP endpoint.
+	URL string
+	// Token returns the job's current access token.
+	Token func(ctx context.Context) (string, error)
+}
+
+// Board returns the board's access, nil when the job has none.
+func (p *EgressProxy) Board() *BoardAccess { return p.board }
+
+// MCPServers returns the further MCP servers the job's proxy routes.
+func (p *EgressProxy) MCPServers() []MCPServer { return p.mcp }
 
 // defaultFetchHosts is where Nix's fixed-output fetches (fetchFromGitHub and
 // the tarballs.nixos.org bootstrap sources) come from.
@@ -144,9 +166,6 @@ func defaultFetchHosts() []string {
 }
 
 type authKey struct{}
-
-// GeminiKeyHeader carries Gemini's API key, which it does not take as a bearer.
-const GeminiKeyHeader = "X-Goog-Api-Key"
 
 // Provider kinds.
 const (
@@ -179,7 +198,7 @@ func bearer(key func() (string, error)) func(context.Context) (string, error) {
 func NewEgressProxy(cfg EgressConfig) (*EgressProxy, error) {
 	p := &EgressProxy{
 		routes: nil, rp: nil, rt: nil, log: cfg.Log,
-		fetchHosts: orHosts(cfg.FetchHosts), dial: orDial(cfg.Dial),
+		fetchHosts: orHosts(cfg.FetchHosts), dial: orDial(cfg.Dial), board: nil, mcp: nil,
 	}
 	if p.log == nil {
 		p.log = slog.New(slog.DiscardHandler)
@@ -198,7 +217,9 @@ func NewEgressProxy(cfg EgressConfig) (*EgressProxy, error) {
 	}
 	if cfg.MCPToken != nil && cfg.Server != "" {
 		token := cfg.MCPToken
-		err := p.addRoute("mcp", "/mcp", true, strings.TrimRight(cfg.Server, "/")+"/apps/mcp",
+		endpoint := strings.TrimRight(cfg.Server, "/") + "/apps/mcp"
+		p.board = &BoardAccess{URL: endpoint, Token: token}
+		err := p.addRoute("mcp", "/mcp", true, endpoint,
 			func(ctx context.Context) (string, error) {
 				t, err := token(ctx)
 				return "Bearer " + t, err
@@ -219,6 +240,7 @@ func NewEgressProxy(cfg EgressConfig) (*EgressProxy, error) {
 		{"rubygems", "/rubygems/", orDefault(cfg.RubyGems, rubyGemsURL), nil},
 		{"nixcache", "/nixcache/", orDefault(cfg.NixCache, nixCacheURL), nil},
 		{"nixsrc", "/nixsrc/", orDefault(cfg.NixSrc, nixSrcURL), nil},
+		{"govuln", "/govuln/", orDefault(cfg.GoVuln, goVulnURL), nil},
 	} {
 		if err := p.addRoute(reg.name, reg.prefix, false, reg.base, nil, nil); err != nil {
 			return nil, err
@@ -297,6 +319,7 @@ func (p *EgressProxy) addProviders(providers []ProviderRoute) error {
 
 // addMCPServers adds each server's route, /mcp-<name>.
 func (p *EgressProxy) addMCPServers(servers []MCPServer) error {
+	p.mcp = servers
 	for _, srv := range servers {
 		if !MCPServerName(srv.Name) || srv.Token == nil {
 			return fmt.Errorf("egress route: bad MCP server %q", srv.Name)
@@ -353,16 +376,21 @@ func (p *EgressProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	canonicalBang(r.URL)
 	// A route's base is a prefix, so a path that climbs out of it, or that is encoded
 	// in a way other than the canonical one, is refused rather than cleaned.
 	if (r.URL.RawPath != "" && !onlyEncodedSlashes(r.URL.RawPath)) ||
 		hasDotSegment(r.URL.Path) {
+		p.log.Warn("egress bad path", "path", safePath(r.URL.EscapedPath()),
+			"raw", safePath(r.RequestURI), "rawpath", safePath(r.URL.RawPath))
 		http.Error(w, "bad path", http.StatusBadRequest)
 		return
 	}
 	rt, rest := p.match(r.URL.Path)
 	rawRest, ok := p.rawRest(rt, r.URL.RawPath)
 	if !ok {
+		p.log.Warn("egress bad path", "path", safePath(r.URL.EscapedPath()),
+			"raw", safePath(r.RequestURI), "rawpath", safePath(r.URL.RawPath))
 		http.Error(w, "bad path", http.StatusBadRequest)
 		return
 	}
@@ -501,7 +529,6 @@ func (p *EgressProxy) rewrite(pr *httputil.ProxyRequest) {
 	}
 	if header, ok := pr.In.Context().Value(authKey{}).(string); ok {
 		out.Header.Del("X-Api-Key")
-		out.Header.Del(GeminiKeyHeader)
 		if rt.header != "" {
 			out.Header.Del("Authorization")
 			out.Header.Set(rt.header, header)
@@ -526,6 +553,20 @@ func (p *EgressProxy) modifyResponse(resp *http.Response) error {
 	return p.followRedirect(resp, got.route)
 }
 
+// followsHost reports whether host is in hosts; "*.x" matches any subdomain of x.
+func followsHost(hosts []string, host string) bool {
+	for _, h := range hosts {
+		if suffix, ok := strings.CutPrefix(h, "*"); ok {
+			if strings.HasSuffix(host, suffix) && len(host) > len(suffix) {
+				return true
+			}
+		} else if h == host {
+			return true
+		}
+	}
+	return false
+}
+
 // followRedirect replaces a redirect to one of the route's followHosts with the
 // target's own response. Any other redirect passes through to the VM.
 func (p *EgressProxy) followRedirect(resp *http.Response, rt *route) error {
@@ -537,7 +578,7 @@ func (p *EgressProxy) followRedirect(resp *http.Response, rt *route) error {
 	}
 	loc, err := resp.Location()
 	if err != nil || loc.Scheme != "https" ||
-		!slices.Contains(rt.followHosts, loc.Hostname()) {
+		!followsHost(rt.followHosts, loc.Hostname()) {
 		return nil //nolint:nilerr // an unfollowable redirect passes through
 	}
 	ctx := resp.Request.Context()
@@ -566,6 +607,20 @@ func (p *EgressProxy) upstreamError(w http.ResponseWriter, r *http.Request, err 
 	}
 	p.log.Warn("egress upstream failed", "path", safePath(r.URL.Path))
 	http.Error(w, "upstream unavailable", http.StatusBadGateway)
+}
+
+// canonicalBang drops a RawPath that differs from the canonical encoding only in
+// "!", which Go's module paths use for an upper-case letter: a client sends it
+// plain or as %21, and Go's URL parser keeps either as a non-canonical RawPath.
+func canonicalBang(u *url.URL) {
+	if u.RawPath == "" {
+		return
+	}
+	plain := &url.URL{Path: u.Path}
+	if plain.EscapedPath() == strings.ReplaceAll(u.RawPath, "%21", "!") ||
+		!strings.Contains(u.RawPath, "%") {
+		u.RawPath = ""
+	}
 }
 
 // onlyEncodedSlashes reports an escaped path whose sole percent-escapes are %2f.
@@ -603,9 +658,20 @@ func (p *EgressProxy) Listen(gateway string, port int) (func(), string, error) {
 	if err != nil || addr.IsUnspecified() || addr.IsLoopback() || addr.IsMulticast() {
 		return nil, "", fmt.Errorf("refusing to listen on %q", gateway)
 	}
+	return p.listen(gateway, port)
+}
+
+// ListenLoopback serves the proxy on a free port of 127.0.0.1, for a harness that
+// runs on the host (wardcase exec) and so reaches it without a VM network. Every
+// local user can reach it: it is for the owner's own machine.
+func (p *EgressProxy) ListenLoopback() (func(), string, error) {
+	return p.listen("127.0.0.1", 0)
+}
+
+func (p *EgressProxy) listen(host string, port int) (func(), string, error) {
 	var lc net.ListenConfig
 	ln, err := lc.Listen(context.Background(), "tcp",
-		net.JoinHostPort(gateway, strconv.Itoa(port)))
+		net.JoinHostPort(host, strconv.Itoa(port)))
 	if err != nil {
 		return nil, "", fmt.Errorf("egress proxy: %w", err)
 	}

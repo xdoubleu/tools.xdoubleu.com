@@ -218,6 +218,24 @@ func TestRestartingHoldsUntilSet(t *testing.T) {
 	assert.True(t, c.Restarting())
 }
 
+func TestMenuShowsWhyJobsAreOff(t *testing.T) {
+	c := runner.NewControl(filepath.Join(t.TempDir(), "paused"), "v", nil)
+	assert.Empty(t, c.JobsOff())
+
+	c.SetJobsOff("container 0.1 unsupported")
+	assert.Equal(t, "container 0.1 unsupported", c.JobsOff())
+	assert.Contains(t, c.Snapshot().Claim.Reason, "jobs off: container 0.1 unsupported")
+	menu := c.Snapshot().MenuLines("v", time.Now())
+	assert.Contains(t, menu.Status, "jobs off: container 0.1 unsupported")
+
+	c.SetJobsOff("")
+	assert.Empty(t, c.JobsOff())
+}
+
+func pull(number int, handler string) runner.LingeringPull {
+	return runner.LingeringPull{URL: "", Number: number, Reason: "", Handler: handler}
+}
+
 func TestMenuShowsTheLingeringPullRequestsHoldingPickup(t *testing.T) {
 	now := time.Now()
 	line := func(set func(*runner.Status)) string {
@@ -227,6 +245,20 @@ func TestMenuShowsTheLingeringPullRequestsHoldingPickup(t *testing.T) {
 		line(func(s *runner.Status) { s.Lingering = 2 }))
 	assert.Equal(t, "Paused: 1 lingering PR",
 		line(func(s *runner.Status) { s.Lingering = 1 }))
+	assert.Equal(t, "Paused: 5 lingering PRs (#1 fix job, #2 task job running, "+
+		"#3 repair routine off, …)",
+		line(func(s *runner.Status) {
+			s.Lingering = 5
+			s.LingeringPulls = []runner.LingeringPull{
+				pull(1, "fix_job"), pull(2, "task_job"),
+				pull(3, "routine_off"), pull(4, "none"),
+			}
+		}))
+	assert.Equal(t, "Paused: 1 lingering PR (#9 unhandled)",
+		line(func(s *runner.Status) {
+			s.Lingering = 1
+			s.LingeringPulls = []runner.LingeringPull{pull(9, "none")}
+		}))
 	assert.Equal(t, "Running a job",
 		line(func(s *runner.Status) { s.Lingering, s.Busy = 2, true }))
 	assert.Equal(t, "Stopped",
@@ -235,7 +267,7 @@ func TestMenuShowsTheLingeringPullRequestsHoldingPickup(t *testing.T) {
 	claiming := func(s *runner.Status) {
 		s.Lingering, s.Claim = 2, runner.ClaimState{
 			Claiming: true, Reason: "", Owner: false, Draining: false, JobsOff: "",
-			Running: 0, Max: 1, Jobs: nil, Queued: runner.QueuedUnknown,
+			Running: 0, Max: 1, Jobs: nil, Queued: runner.QueuedUnknown, Disks: nil,
 		}
 	}
 	assert.Equal(t, "Paused: 2 lingering PRs", line(claiming))

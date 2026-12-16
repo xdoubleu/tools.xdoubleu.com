@@ -2,9 +2,11 @@ package main
 
 import (
 	"log/slog"
+	"slices"
 	"sync"
 
 	"tools.xdoubleu.com/factory-runner/internal/runner"
+	"tools.xdoubleu.com/wardcase/vm"
 )
 
 // cachedKey reads a stored secret on first use and keeps it for the job: a model
@@ -28,8 +30,9 @@ func cachedKey(secrets runner.SecretStore, name string) func() (string, error) {
 	}
 }
 
-// pentestRoutine is the one routine whose VM gets the audit routes (adr-0077).
-const pentestRoutine = "prod-pentest"
+// localKey is the local provider's key: local servers ignore it, the proxy needs
+// one.
+func localKey() (string, error) { return "local", nil }
 
 // newJobProxy builds the egress proxy for one job: the board with the job's own
 // account (a job without one reaches no board), the device's MCP servers it was
@@ -41,11 +44,12 @@ func newJobProxy(
 	job *runner.ClaimedJob,
 	secrets runner.SecretStore,
 	servers []runner.MCPServer,
+	creds []runner.CredentialRoute,
 	log *slog.Logger,
 ) (*runner.EgressProxy, error) {
 	pc := runner.EgressConfig{
 		Audit:       nil,
-		Credentials: nil,
+		Credentials: append(slices.Clone(creds), vm.HostGitRoute()),
 		Providers: []runner.ProviderRoute{
 			{Name: "anthropic", Kind: runner.ProviderAnthropic, URL: runner.AnthropicURL,
 				Key: nil, KeyHeader: ""},
@@ -59,10 +63,16 @@ func newJobProxy(
 		MCPToken:    nil,
 		MCPRejected: nil,
 		GoProxy:     "", NPM: "", RubyGems: "",
-		NixCache: "", NixSrc: "", FetchHosts: nil, Dial: nil,
+		NixCache: "", NixSrc: "", GoVuln: "", FetchHosts: nil, Dial: nil,
 		Log: log,
 	}
-	if job.Routine == pentestRoutine {
+	if job.Routine != "" && cfg.LocalRoutines() {
+		pc.Providers = append(pc.Providers, runner.ProviderRoute{
+			Name: runner.LocalProvider, Kind: runner.ProviderOpenAICompatible,
+			URL: cfg.RoutineURL, Key: localKey, KeyHeader: "",
+		})
+	}
+	if job.Routine == runner.PentestRoutine {
 		pc.Audit = &runner.AuditRoutes{Prod: "", GoVuln: "", NPM: "", Interval: 0}
 	}
 	if job.MCPClientID != "" && job.MCPClientSecret != "" {

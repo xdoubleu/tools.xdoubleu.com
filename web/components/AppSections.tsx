@@ -16,11 +16,12 @@ export default function AppSections({ app, hrefFor = (href) => href }: AppSectio
   const sections = APPS.find((a) => a.id === app)?.sections ?? []
   const external = new Set(sections.filter((s) => s.external).map((s) => s.href))
   const current = sections
-    .filter((s) => pathname === s.href || pathname.startsWith(`${s.href}/`))
-    .sort((a, b) => b.href.length - a.href.length)[0]
+    .flatMap((s) => [s.href, ...(s.also ?? [])].map((href) => ({ s, href })))
+    .filter(({ href }) => pathname === href || pathname.startsWith(`${href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.s
 
   return (
-    <div className="mb-4">
+    <div className="mb-4 shrink-0 overflow-x-auto">
       <SegmentedTabs
         aria-label={`${APPS.find((a) => a.id === app)?.label ?? app} sections`}
         value={current?.href ?? null}

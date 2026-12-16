@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"tools.xdoubleu.com/apps/books/internal/models"
@@ -78,6 +79,30 @@ func (app *Books) WantBook(ctx context.Context, userID, ref string) error {
 		}
 	}
 	return err
+}
+
+// MarkBookSeen logs the book a FindBook ref names as read, with seen's rating,
+// adding it to userID's library when absent; for the taste app.
+func (app *Books) MarkBookSeen(
+	ctx context.Context,
+	userID, ref string,
+	seen consumption.Seen,
+) error {
+	provider, isbn, _ := strings.Cut(ref, ":")
+	bookID, err := app.EnsureLibraryBook(ctx, userID, provider, isbn, models.StatusToRead)
+	if errors.Is(err, ErrExternalBookNotFound) {
+		return &iapp.HTTPError{
+			Status: http.StatusNotFound, Message: "the book is no longer in its catalog",
+		}
+	}
+	if err != nil {
+		return err
+	}
+	return app.services.Library.SetStatus(ctx, userID, bookID, services.StatusUpdate{
+		Status:    models.StatusRead,
+		Favourite: false,
+		Rating:    strconv.Itoa(seen.Rating),
+	})
 }
 
 // inLibrary reports whether userID's library holds isbn13 or a book named

@@ -99,6 +99,22 @@ func Wishlist(items []models.WishlistItem) []*gamesv1.WishlistGame {
 	return games
 }
 
+// WikidataGaps maps Wikidata gaps.
+func WikidataGaps(gaps []models.WikidataGap) []*gamesv1.WikidataGap {
+	out := make([]*gamesv1.WikidataGap, len(gaps))
+	for i, g := range gaps {
+		out[i] = &gamesv1.WikidataGap{
+			GameId:      int32(g.GameID), //nolint:gosec // safe for domain values
+			Name:        g.Name,
+			WikidataQid: g.QID,
+			SeriesQid:   g.SeriesQID,
+			SeriesLabel: g.SeriesLabel,
+			Gap:         g.Gap,
+		}
+	}
+	return out
+}
+
 // Steam maps a user's library overview.
 func Steam(o *models.SteamOverview) *gamesv1.SteamResponse {
 	return &gamesv1.SteamResponse{
@@ -158,4 +174,28 @@ func DateRange(dateStart, dateEnd string) (time.Time, time.Time) {
 		}
 	}
 	return start, end
+}
+
+// Series maps a user's series.
+func Series(series []models.Series) []*gamesv1.Series {
+	result := make([]*gamesv1.Series, len(series))
+	for i, s := range series {
+		games := make([]*gamesv1.SeriesGame, len(s.Games))
+		for j, g := range s.Games {
+			games[j] = &gamesv1.SeriesGame{
+				Game:     Game(g.Game),
+				Position: g.Position,
+				Played:   g.Playtime > 0,
+			}
+		}
+		result[i] = &gamesv1.Series{
+			Qid:            s.QID,
+			Name:           s.Name,
+			Games:          games,
+			PlayedCount:    int32(s.PlayedCount),    //nolint:gosec // safe for domain values
+			CompletedCount: int32(s.CompletedCount), //nolint:gosec // safe for domain values
+			CompletionRate: s.CompletionRate,
+		}
+	}
+	return result
 }

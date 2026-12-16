@@ -26,7 +26,7 @@ The apps should be self-hostable by anyone, choosing which apps to run, while th
 - **Kubernetes in production**: the cluster's own footprint eats the box, for one operator.
 - **A second Kamal service for the platform tier**: Kamal already swaps containers without downtime, and migration isolation covers the blast radius it was meant to limit.
 - **A repo or module per app**: versioning and release overhead with one consumer.
-- **Module federation**: the SPA ships as one build; hiding a disabled app costs nothing.
+- **Module federation**: the SPA ships as one build; hiding a disabled app costs nothing. The self-hosting rationale is gone ([adr-0056](adr-0056-components-not-a-self-hostable-platform.md)); the conclusion stands for build-time composition ([adr-0082](adr-0082-co-locate-app-backend-and-frontend.md)).
 
 ## Consequences
 

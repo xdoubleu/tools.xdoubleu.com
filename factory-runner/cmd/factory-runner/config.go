@@ -15,39 +15,45 @@ import (
 
 var errConfigUsage = errors.New(
 	"usage: factory-runner config show | mode off|claude|opencode | server <url> | " +
-		"repos add|remove <owner/name> | repos list | image <ref> | max-jobs <n> | " +
+		"image <ref> | max-jobs <n> | " +
 		"on-limit wait|fallback|routines | fallback-model <openrouter-model-id>|none | " +
+		"routine-model <vendor/model>|none | routine-url <url>|none | " +
 		"data|gocache|npmcache <dir> | bot-email <address> | " +
-		"secret claude|openrouter",
+		"secret claude|openrouter|pentest-email|pentest-password|pentest-totp",
 )
 
 func (a *app) config(args []string) error {
 	if len(args) == 0 {
 		return errConfigUsage
 	}
+	verb, rest := args[0], args[1:] //nolint:gosec // len(args) == 0 returned above
 	cfg, path, err := a.loadConfig()
 	if err != nil {
 		return err
 	}
-	verb, rest := args[0], args[1:]
 	switch {
 	case verb == "show" && len(rest) == 0:
-		fmt.Fprintf(a.stdout, "server: %s\nrepos: %v\nimage: %s\ndata: %s\n",
-			cfg.Server, cfg.Repos, cfg.JobImage(), cfg.DataPath(a.home))
+		fmt.Fprintf(a.stdout, "server: %s\nimage: %s\ndata: %s\n",
+			cfg.Server, cfg.JobImage(), cfg.DataPath(a.home))
 		fmt.Fprintf(a.stdout, "gocache: %s\nnpmcache: %s\nbot-email: %s\nmode: %s\n",
 			orNone(cfg.GoModCache), orNone(cfg.NPMCache), cfg.AuthorEmail(), cfg.EffectiveMode())
 		fmt.Fprintf(a.stdout, "max-jobs: %d\non-limit: %s\nfallback-model: %s\n",
 			cfg.EffectiveMaxJobs(), cfg.EffectiveOnLimit(),
 			cmp.Or(cfg.FallbackModel, "none"))
+		fmt.Fprintf(a.stdout, "routine-model: %s\nroutine-url: %s\n",
+			cmp.Or(cfg.RoutineModel, "none"), cmp.Or(cfg.RoutineURL, "none"))
 		return nil
 	case verb == "mode" && len(rest) == 1:
 		err = a.setMode(&cfg, rest[0])
 	case verb == "on-limit" && len(rest) == 1:
 		err = cfg.SetOnLimit(rest[0])
-	case verb == "fallback-model" && len(rest) == 1:
-		err = cfg.SetFallbackModel(rest[0])
+	case len(rest) == 1 &&
+		slices.Contains([]string{"fallback-model", "routine-model", "routine-url"}, verb):
+		err = setModel(&cfg, verb, rest[0])
 	case verb == "max-jobs" && len(rest) == 1:
 		err = a.setMaxJobs(&cfg, rest[0])
+	case verb == "sandbox" && len(rest) == 1:
+		err = cfg.SetSandbox(rest[0])
 	case verb == "server" && len(rest) == 1:
 		err = cfg.SetServer(rest[0])
 	case verb == "image" && len(rest) == 1:
@@ -59,11 +65,6 @@ func (a *app) config(args []string) error {
 	case slices.Contains([]string{"data", "gocache", "npmcache"}, verb) &&
 		len(rest) == 1:
 		err = a.setDir(&cfg, verb, rest[0])
-	case verb == "repos" && len(rest) > 0:
-		if rest[0] == "list" && len(rest) == 1 {
-			return a.listRepos()
-		}
-		err = a.configRepos(&cfg, rest)
 	default:
 		return errConfigUsage
 	}
@@ -71,6 +72,19 @@ func (a *app) config(args []string) error {
 		return err
 	}
 	return cfg.Save(path)
+}
+
+// setModel sets fallback-model, routine-model or routine-url.
+func setModel(cfg *runner.Config, verb, v string) error {
+	switch verb {
+	case "fallback-model":
+		return cfg.SetFallbackModel(v)
+	case "routine-model":
+		return cfg.SetRoutineModel(v)
+	case "routine-url":
+		return cfg.SetRoutineURL(v)
+	}
+	return errConfigUsage
 }
 
 // maxSecretBytes bounds what is read from stdin as a secret.
@@ -118,34 +132,6 @@ func (a *app) setDir(cfg *runner.Config, which, dir string) error {
 	info, err := os.Stat(dir) //nolint:gosec // the operator's own directory
 	if err != nil || !info.IsDir() {
 		return fmt.Errorf("%s is not a directory that exists", dir)
-	}
-	return nil
-}
-
-func (a *app) configRepos(cfg *runner.Config, args []string) error {
-	if len(args) != 2 { //nolint:mnd // a verb and a repo
-		return errConfigUsage
-	}
-	switch args[0] {
-	case "add":
-		return cfg.AddRepo(args[1])
-	case "remove":
-		if !cfg.RemoveRepo(args[1]) {
-			return fmt.Errorf("%s is not in the allowlist", args[1])
-		}
-		return nil
-	default:
-		return errConfigUsage
-	}
-}
-
-func (a *app) listRepos() error {
-	cfg, _, err := a.loadConfig()
-	if err != nil {
-		return err
-	}
-	for _, r := range cfg.Repos {
-		fmt.Fprintln(a.stdout, r)
 	}
 	return nil
 }

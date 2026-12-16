@@ -54,6 +54,17 @@ describe('TaskCard', () => {
     expect(screen.getByTestId('type-label')).toHaveClass('text-accent')
   })
 
+  it('shows the job state badge', () => {
+    const { rerender } = render(
+      <TaskCard {...props} job={{ kind: 'queued', label: '2nd in queue' }} />
+    )
+    expect(screen.getByTestId('job-state')).toHaveTextContent('2nd in queue')
+    rerender(<TaskCard {...props} job={{ kind: 'nobody', label: 'Nobody is on this task' }} />)
+    expect(screen.getByTestId('job-state')).toHaveClass('text-danger')
+    rerender(<TaskCard {...props} />)
+    expect(screen.queryByTestId('job-state')).not.toBeInTheDocument()
+  })
+
   it('shows the task id', () => {
     const long = create(TaskSchema, { ...task, id: 'T-142' })
     render(<TaskCard {...props} task={long} />)
@@ -98,14 +109,6 @@ describe('TaskCard', () => {
     const live = create(TaskSchema, { ...task, deployState: 'deployed' })
     rerender(<TaskCard {...props} task={live} />)
     expect(screen.getByTestId('deploy-badge')).toHaveTextContent('Deployed')
-  })
-
-  it('says when a Ready task is waiting for its text to be approved', () => {
-    const { rerender } = render(<TaskCard {...props} />)
-    expect(screen.queryByTestId('approval-hint')).not.toBeInTheDocument()
-
-    rerender(<TaskCard {...props} awaitingApproval />)
-    expect(screen.getByTestId('approval-hint')).toHaveTextContent('Not approved for auto pickup')
   })
 
   it('omits the comment count when there are no comments', () => {
@@ -205,8 +208,9 @@ describe('TaskCard', () => {
     expect(screen.getByTestId('task-id').parentElement).toHaveTextContent('t-1 · octo/cat')
   })
 
-  it('shows what a Waiting task waits on', () => {
+  it('shows what a task waits on, with no action to change it', () => {
     render(<TaskCard {...props} waitLabel="T-935 · in progress" />)
+    expect(screen.queryByRole('button', { name: /wait/i })).not.toBeInTheDocument()
     expect(screen.getByTestId('wait-chip')).toHaveTextContent('T-935 · in progress')
   })
 })

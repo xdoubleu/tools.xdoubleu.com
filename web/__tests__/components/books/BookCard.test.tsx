@@ -88,6 +88,23 @@ describe('BookCard', () => {
     expect(screen.getByText('Test Author')).toBeInTheDocument()
   })
 
+  it('shows the series line under the authors, only for a book in a series', () => {
+    const { rerender } = render(<BookCard userBook={makeBook()} onSaved={vi.fn()} />)
+    expect(screen.queryByTestId('book-series')).not.toBeInTheDocument()
+
+    const inSeries = makeBook({
+      book: create(BookSchema, {
+        title: 'Annihilation',
+        authors: ['Jeff VanderMeer'],
+        seriesName: 'Southern Reach',
+        seriesPosition: 1
+      })
+    })
+    rerender(<BookCard userBook={inSeries} onSaved={vi.fn()} />)
+    expect(screen.getByTestId('book-series')).toHaveTextContent('Southern Reach #1')
+    expect(screen.getByText('Annihilation')).toBeInTheDocument()
+  })
+
   it('shows whether the book is available offline', () => {
     render(<BookCard userBook={makeBook({ bookId: 'b-1' })} onSaved={vi.fn()} />)
     expect(screen.getByText('offline:b-1')).toBeInTheDocument()

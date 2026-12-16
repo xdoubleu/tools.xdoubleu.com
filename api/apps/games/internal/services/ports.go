@@ -59,6 +59,11 @@ type SteamStore interface {
 	) error
 }
 
+// SeriesStore reads a user's games grouped by Wikidata series.
+type SeriesStore interface {
+	GetSeriesGames(ctx context.Context, userID string) ([]models.SeriesGame, error)
+}
+
 // ProgressStore is the progress-history storage plus the latest value.
 type ProgressStore interface {
 	progresshistory.Repository
@@ -76,4 +81,6 @@ type Stores struct {
 	Steam        SteamStore
 	Progress     ProgressStore
 	Integrations IntegrationsStore
+	Series       SeriesStore
+	Wikidata     WikidataStore
 }

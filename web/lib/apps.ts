@@ -38,7 +38,12 @@ export interface AppEntry {
   /** Further route prefixes the app owns, e.g. its dashboard. */
   extraBases?: string[]
   /** Pages the app's sections switch between (`AppSections`). */
-  sections?: { label: string; href: string; external?: boolean }[]
+  sections?: {
+    label: string
+    href: string
+    external?: boolean
+    /** Other route prefixes that keep this section selected. */ also?: string[]
+  }[]
   /** Plain anchor instead of `<Link>`, for targets served by another container (e.g. `/grafana`). */
   external?: boolean
 }
@@ -51,11 +56,7 @@ export const APPS: AppEntry[] = [
     id: 'feeds',
     label: 'Feeds',
     href: '/feeds',
-    description: 'Unread RSS and newsletter articles.',
-    sections: [
-      { label: 'Inbox', href: '/feeds' },
-      { label: 'Stats', href: '/feeds/stats' }
-    ],
+    description: 'A ranked feed of RSS and newsletter articles worth reading.',
     group: 'Learning',
     icon: Rss
   },
@@ -112,6 +113,14 @@ export const APPS: AppEntry[] = [
     label: 'Taste',
     href: '/taste',
     description: 'What you read, play, watch and listen to, across every app.',
+    sections: [
+      { label: 'Picks', href: '/taste' },
+      { label: 'Profile', href: '/taste/profile' },
+      { label: 'Stats', href: '/taste/stats' },
+      { label: 'Shows', href: '/taste/shows' },
+      { label: 'History', href: '/taste/history' },
+      { label: 'Backlog', href: '/taste/backlog' }
+    ],
     group: 'Media',
     icon: Sparkles
   },
@@ -203,10 +212,13 @@ export const APPS: AppEntry[] = [
     description: 'Task board for the software factory.',
     sections: [
       { label: 'Board', href: '/factory' },
-      { label: 'Runner', href: '/factory/runners' },
       { label: 'Chat', href: '/factory/chat' },
-      { label: 'Routines', href: '/factory/routines' },
-      { label: 'Repos', href: '/factory/repos' }
+      { label: 'Monitoring', href: '/factory/monitoring' },
+      {
+        label: 'Config',
+        href: '/factory/runners',
+        also: ['/factory/routines', '/factory/repos']
+      }
     ],
     group: 'Admin',
     icon: Factory,
@@ -246,8 +258,6 @@ interface AppViewer {
   /** Saved tab bar pins; only read when `tabPinsCustomised`. */
   tabPins?: string[]
   tabPinsCustomised?: boolean
-  /** The apps opened most over the last 30 whole days, most first. */
-  suggestedPins?: string[]
 }
 
 /** The apps `user` may open, in registry order. */
@@ -298,17 +308,10 @@ export function appForPath(pathname: string): AppEntry | undefined {
 
 const DEFAULT_PINS = ['books', 'feeds', 'mealplans']
 
-/**
- * The (up to three) apps in the phone tab bar for someone who never chose: the
- * ones they open most, then the fixed favourites, then the rest.
- */
+/** The apps in the phone tab bar for someone who never chose: the fixed favourites they can open. */
 export function defaultPins(user: AppViewer): AppEntry[] {
-  const open = visibleApps(user).filter((a) => !a.alwaysVisible && !a.adminOnly)
-  const byId = (ids: string[]) => ids.flatMap((id) => open.filter((a) => a.id === id))
-  // Stryker disable next-line ArrayDeclaration: a filler id matches no app
-  const used = byId([...new Set(user.suggestedPins ?? [])])
-  const ranked = [...used, ...byId(DEFAULT_PINS), ...open]
-  return [...new Set(ranked)].slice(0, 3)
+  const open = pinnableApps(user)
+  return DEFAULT_PINS.flatMap((id) => open.filter((a) => a.id === id))
 }
 
 /** What the phone tab bar pins can be: apps the user can open, minus the account entries. */
@@ -316,16 +319,16 @@ export function pinnableApps(user: AppViewer): AppEntry[] {
   return visibleApps(user).filter((a) => !a.alwaysVisible)
 }
 
-/**
- * The apps in the tab bar. A saved choice keeps its order; a pin the user can no
- * longer open is replaced by the next default so no slot goes dead.
- */
+/** The apps in the tab bar: exactly the saved choice in its order, minus pins the user can no longer open. */
 export function resolvePins(user: AppViewer): AppEntry[] {
   if (!user.tabPinsCustomised) return defaultPins(user)
   const open = pinnableApps(user)
-  const wanted = [...new Set(user.tabPins ?? [])]
-  const saved = wanted.flatMap((id) => open.filter((a) => a.id === id))
-  const lost = wanted.length - saved.length
-  const fill = defaultPins(user).filter((a) => !saved.includes(a))
-  return [...saved, ...fill.slice(0, lost)]
+  return [...new Set(user.tabPins ?? [])].flatMap((id) => open.filter((a) => a.id === id))
 }
+
+/** Pages under the factory's Config tab, switched by `FactoryConfigNav`. */
+export const FACTORY_CONFIG_PAGES = [
+  { label: 'Runner', href: '/factory/runners' },
+  { label: 'Routines', href: '/factory/routines' },
+  { label: 'Repos', href: '/factory/repos' }
+]

@@ -29,7 +29,7 @@ func validRepo(name string) *factoryv1.Repo {
 		AutoPickup:        true,
 		RequireReview:     true,
 		TimeLimitMinutes:  15,
-		SentryProject:     "check-in",
+		SentryProjects:    []string{"check-in", "check-in-web"},
 		RedPrLabel:        "deps",
 		RedPrBranchPrefix: "agent/",
 	}
@@ -89,7 +89,7 @@ func TestCreateRepoStoresEverySetting(t *testing.T) {
 	assert.True(t, got.AutoPickup)
 	assert.True(t, got.RequireReview)
 	assert.EqualValues(t, 15, got.TimeLimitMinutes)
-	assert.Equal(t, "check-in", got.SentryProject)
+	assert.Equal(t, []string{"check-in", "check-in-web"}, got.SentryProjects)
 	assert.Equal(t, "deps", got.RedPrLabel)
 	assert.Equal(t, "agent/", got.RedPrBranchPrefix)
 }
@@ -331,4 +331,33 @@ func TestListReposMapsAStoreFailure(t *testing.T) {
 	_, err = c.ListRepos(ctx, &factoryv1.ListReposRequest{})
 	require.Error(t, err)
 	assert.Equal(t, connect.CodeInternal, code(err))
+}
+
+func TestArchiveRepoHidesItFromTheList(t *testing.T) {
+	cleanRepos(t)
+	t.Cleanup(func() { cleanRepos(t) })
+	c := repoClient(t)
+	repo := createRepo(t, c, validRepo("to-remove"))
+
+	_, err := c.ArchiveRepo(context.Background(), &factoryv1.ArchiveRepoRequest{Id: "bad"})
+	require.Error(t, err)
+	_, err = c.ArchiveRepo(context.Background(), &factoryv1.ArchiveRepoRequest{
+		Id: "00000000-0000-4000-8000-000000000000",
+	})
+	assert.Equal(t, connect.CodeNotFound, code(err))
+	_, err = newRepoClient(t, false, constants.ChannelBrowser).ArchiveRepo(
+		context.Background(), &factoryv1.ArchiveRepoRequest{Id: repo.Id},
+	)
+	assert.Equal(t, connect.CodePermissionDenied, code(err))
+
+	_, err = c.ArchiveRepo(
+		context.Background(), &factoryv1.ArchiveRepoRequest{Id: repo.Id},
+	)
+	require.NoError(t, err)
+
+	resp, err := c.ListRepos(context.Background(), &factoryv1.ListReposRequest{})
+	require.NoError(t, err)
+	for _, r := range resp.Repos {
+		assert.NotEqual(t, repo.Id, r.Id)
+	}
 }

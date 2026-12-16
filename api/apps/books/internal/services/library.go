@@ -191,9 +191,9 @@ func (s *LibraryService) RemoveBook(
 }
 
 // UpdateProgress records progress and, when pages mode moved the page, syncs
-// the physical copy's position (ADR-0031). An unchanged page isn't a new
-// physical read: syncing it would move a newer, finer digital position back to
-// the page's start.
+// the physical copy's position (ADR-0031). An unchanged page is synced only
+// when the latest state doesn't already cover it: syncing it would move a
+// newer, finer digital position back to the page's start.
 func (s *LibraryService) UpdateProgress(
 	ctx context.Context,
 	userID string,
@@ -203,7 +203,8 @@ func (s *LibraryService) UpdateProgress(
 	pageChanged := req.Mode == models.ProgressModePages
 	if pageChanged {
 		ub, err := s.books.GetUserBook(ctx, userID, bookID)
-		pageChanged = err != nil || ub.CurrentPage != req.Page
+		pageChanged = err != nil || ub.CurrentPage != req.Page ||
+			!s.pageCovered(ctx, userID, bookID, req.Page)
 	}
 	err := s.books.UpdateProgress(
 		ctx, userID, bookID, req.Mode, req.Page, req.Percent,
@@ -212,6 +213,29 @@ func (s *LibraryService) UpdateProgress(
 		err = s.physical.SyncPage(ctx, userID, bookID, req.Page, req.ReadAt)
 	}
 	return err
+}
+
+// pageCovered reports whether the latest reading state is the physical sync of
+// page or a digital position at or past it.
+func (s *LibraryService) pageCovered(
+	ctx context.Context,
+	userID string,
+	bookID uuid.UUID,
+	page int,
+) bool {
+	state, err := s.books.GetReadingState(ctx, userID, bookID)
+	if err != nil {
+		return false
+	}
+	if state.Position == nil {
+		// A physical state whose position is still being filled in.
+		return state.Source == models.ReadingSourcePhysical
+	}
+	located, _ := s.physical.Locate(ctx, userID, bookID, *state.Position)
+	if state.Source == models.ReadingSourcePhysical {
+		return located == page
+	}
+	return located >= page
 }
 
 // BookContent returns the stored article HTML, lazily backfilling it when the

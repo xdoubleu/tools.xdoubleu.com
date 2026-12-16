@@ -139,3 +139,29 @@ func TestBacklog_Errors(t *testing.T) {
 	_, _, err = svc.Backlog(t.Context(), sc, "", 0, -1)
 	require.Error(t, err)
 }
+
+func TestBacklog_OwnedReadsOneSubjectInAccessibleApps(t *testing.T) {
+	shared := consumption.SharedSubject(uuid.New())
+	svc := services.NewBacklogService([]services.BacklogSource{
+		fakeBacklog{name: "movies", byOwner: map[string][]consumption.BacklogItem{
+			"u":    {bi(consumption.DomainMovies, "Mine", time.Time{})},
+			shared: {bi(consumption.DomainMovies, "Ours", time.Time{})},
+		}, err: nil},
+		fakeBacklog{name: "books", byOwner: nil, err: errors.New("never called")},
+	}, fakeFamily{id: uuid.New()})
+	onlyMovies := func(app string) bool { return app == "movies" }
+
+	items, err := svc.Owned(t.Context(), "u", onlyMovies)
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	assert.Equal(t, "Mine", items[0].Title)
+	assert.Empty(t, items[0].Source)
+
+	items, err = svc.Owned(t.Context(), shared, onlyMovies)
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	assert.Equal(t, consumption.SourceShared, items[0].Source)
+
+	_, err = svc.Owned(t.Context(), "u", all)
+	require.ErrorContains(t, err, "books: never called")
+}

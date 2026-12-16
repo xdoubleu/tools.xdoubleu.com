@@ -113,8 +113,10 @@ func (b *lifeBoard) completed(id string) (runner.JobEnd, bool) {
 	return end, ok
 }
 
-func (*lifeBoard) CheckIn(context.Context, string, string, string) (bool, error) {
-	return false, nil
+func (*lifeBoard) CheckIn(
+	context.Context, string, string, string,
+) (bool, string, error) {
+	return false, "", nil
 }
 
 func (*lifeBoard) AppendJobEvents(
@@ -150,6 +152,12 @@ func (lifeGitHub) SetCommitStatus(
 	context.Context, string, runner.CommitStatus,
 ) error {
 	return nil
+}
+
+func (lifeGitHub) MergedPullRequest(
+	context.Context, string, runner.BranchRef,
+) (string, error) {
+	return "", nil
 }
 
 func (lifeGitHub) PullRequestStatus(
@@ -397,22 +405,20 @@ func (e *lifeEnv) start() *generation {
 		}
 		dir := e.t.TempDir()
 		jobs := &runner.JobRunner{
-			OpenChat: nil, DiscardChat: nil, CommitChat: nil, ChatOrder: nil,
-			NoCIGrace: 0,
-			API:       e.board, Token: "frt_x", Paused: a.holdClaims, MaxJobs: a.maxJobs,
+			Alert: nil, OpenChat: nil, DiscardChat: nil, CommitChat: nil,
+			NoCIGrace: 0, BoardURL: "",
+			API: e.board, Token: "frt_x", Paused: a.holdClaims, MaxJobs: a.maxJobs,
 			Mode: a.mode, Harness: runner.ClaudeCode{Provider: ""}, HarnessFor: a.harness,
-			Allowed: func() ([]string, error) {
-				return []string{"xdoubleu/tools.xdoubleu.com"}, nil
-			},
 			Git: &runner.Git{
 				Dir: dir, RemoteURL: func(string, string) string { return e.remote },
 				Run: nil, RunWithEnv: nil,
 			},
-			ClaudeToken: nil, OpenRouterKey: nil, AuthorEmail: "",
-			MCP: nil, Proxy: nil, Sessions: nil, OnLimit: nil, DiskFree: nil, Secrets: nil,
+			ClaudeToken: nil, OpenRouterKey: nil, PentestSecret: nil, AuthorEmail: "",
+			MCP: nil, Credentials: nil, Proxy: nil, Sessions: nil, OnLimit: nil,
+			DiskFree: nil, Secrets: nil,
 			EventsEvery: 0, Sleep: nil, Now: nil, Preflight: nil,
-			StopVMs: nil, SweepVMs: e.sandbox.Sweep, Remount: nil,
-			Sandbox: e.sandbox, Activity: a.activity, DataDir: dir,
+			SweepVMs: e.sandbox.Sweep,
+			Sandbox:  e.sandbox, Activity: a.activity, DataDir: dir,
 			GitHub: lifeGitHub{}, ServerURL: "https://tools.example.com/", LocalCI: false,
 			PublishRetry: time.Millisecond, CheckInEvery: 10 * time.Millisecond,
 			Minute: time.Second,
@@ -420,7 +426,7 @@ func (e *lifeEnv) start() *generation {
 		}
 		a.control.SetClaimSources(runner.ClaimSources{
 			Max: jobs.MaxJobsNow, Jobs: jobs.RunningJobs, LimitUntil: jobs.LimitUntil,
-			Fault: jobs.Fault,
+			Fault: jobs.Fault, Disks: nil,
 		})
 		g.runnerOf.Store(jobs)
 		return jobs, nil

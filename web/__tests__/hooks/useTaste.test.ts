@@ -17,6 +17,7 @@ const mockClient = {
   setFeedback: vi.fn().mockResolvedValue({}),
   setSaved: vi.fn().mockResolvedValue({}),
   acceptRecommendation: vi.fn().mockResolvedValue({}),
+  markRecommendationSeen: vi.fn().mockResolvedValue({}),
   setEmailNewPicks: vi.fn().mockResolvedValue({})
 }
 vi.mock('@/lib/client', () => ({ createServiceClient: vi.fn(() => mockClient) }))
@@ -197,9 +198,15 @@ describe('usePickActions', () => {
     expect(mockClient.setSaved).toHaveBeenCalledWith({ id: 'r1', saved: true })
     await result.current.accept('r1')
     expect(mockClient.acceptRecommendation).toHaveBeenCalledWith({ id: 'r1' })
+    await result.current.markSeen('r1', 4, true)
+    expect(mockClient.markRecommendationSeen).toHaveBeenCalledWith({
+      id: 'r1',
+      rating: 4,
+      unknownDate: true
+    })
     expect(mockMutate).toHaveBeenCalledWith(isRecommendationsKey)
     expect(mockMutate).toHaveBeenCalledWith('/taste/stats')
-    expect(mockMutate).toHaveBeenCalledTimes(6)
+    expect(mockMutate).toHaveBeenCalledTimes(8)
   })
 
   it('uses the current mutate', async () => {

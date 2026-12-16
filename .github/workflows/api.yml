@@ -32,10 +32,12 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/.cache/go-build
-          key: go-${{ runner.os }}-${{ hashFiles('api/go.sum') }}
-          restore-keys: go-${{ runner.os }}-
+          # flake.lock: Go keys a release toolchain's cache by version, so a nixpkgs
+          # bump would reuse links against the old pin's glibc.
+          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('api/go.sum', 'wardkeep/go.sum') }}
+          restore-keys: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       - name: golangci-lint
-        run: golangci-lint run
+        run: for dir in . ../wardkeep; do (cd "$dir" && golangci-lint run); done
       - name: golines drift
         run: make lint/golines
       - name: sqlfluff
@@ -78,7 +80,7 @@ jobs:
         working-directory: './api'
     services:
       postgres:
-        image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+        image: postgres:17@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49
         env:
           POSTGRES_HOST_AUTH_METHOD: trust
         ports:
@@ -98,8 +100,8 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/.cache/go-build
-          key: go-${{ runner.os }}-${{ hashFiles('api/go.sum') }}
-          restore-keys: go-${{ runner.os }}-
+          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('api/go.sum', 'wardkeep/go.sum') }}
+          restore-keys: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       # A transient proxy.golang.org error mid-test fails whole binaries at
       # setup, so fetch modules up front and retry that.
       - name: Download modules
@@ -109,9 +111,20 @@ jobs:
             sleep $((attempt * 15))
           done
           exit 1
+      # nix develop's TMPDIR (nix-shell.*) held the go-build test binaries and
+      # vanished mid-run once (fork/exec api.test: no such file); keep them in
+      # the runner's own temp dir.
+      - name: Stable Go build temp dir
+        run: |
+          mkdir -p "$RUNNER_TEMP/gotmp"
+          echo "GOTMPDIR=$RUNNER_TEMP/gotmp" >> "$GITHUB_ENV"
       - run: make test/cov/report
+      - name: Wardkeep tests
+        run: make -C ../wardkeep test/cov/report
       - name: Reads on messy data
         run: make test/reads
       - name: Patch coverage (changed lines >= 80%)
         if: github.event_name == 'pull_request'
-        run: ../scripts/diff_coverage.sh go coverage.out
+        run: |
+          ../scripts/diff_coverage.sh go coverage.out
+          (cd ../wardkeep && ../scripts/diff_coverage.sh go coverage.out)

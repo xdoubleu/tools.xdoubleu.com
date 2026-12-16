@@ -12,6 +12,8 @@ import (
 	"net/url"
 	"strconv"
 	"time"
+
+	"tools.xdoubleu.com/internal/kit/httpclient"
 )
 
 //nolint:gochecknoglobals // overridable in tests
@@ -52,7 +54,8 @@ type client struct {
 
 // New creates a client for the public iTunes API; it needs no key.
 func New() Client {
-	return client{httpClient: &http.Client{Timeout: apiTimeout}}
+	hc := httpclient.Instrument("itunes", &http.Client{Timeout: apiTimeout})
+	return client{httpClient: hc}
 }
 
 type response struct {

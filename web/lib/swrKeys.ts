@@ -66,24 +66,24 @@ export const swrKeys = {
     ['/games/progress', dateStart, dateEnd] as const,
   gamesRecent: '/games/recent',
   gamesWishlist: '/games/wishlist',
+  gamesSeries: '/games/series',
   gamesIntegrations: '/games/integrations',
 
   feeds: '/feeds',
-  feedItems: (unreadOnly: boolean, feedId?: string, bookmarkedOnly?: boolean) =>
-    `/feeds/items?unread=${unreadOnly}&feed=${feedId ?? ''}&bookmarked=${bookmarkedOnly ?? false}`,
+  feedItems: (feedId?: string, bookmarkedOnly?: boolean) =>
+    `/feeds/items?feed=${feedId ?? ''}&bookmarked=${bookmarkedOnly ?? false}`,
   // Under '/feeds/items' so mutateFeedItems' prefix sweep refreshes it too.
   feedFilteredItems: (feedId?: string) => `/feeds/items/filtered?feed=${feedId ?? ''}`,
   feedExpiredItems: (feedId?: string) => `/feeds/items/expired?feed=${feedId ?? ''}`,
-  feedLastChanceItems: '/feeds/items/last-chance',
-  feedTopItems: '/feeds/items/top',
+  feedCurated: '/feeds/curated',
   // Singular so mutateFeedItems' '/feeds/items' prefix sweep keeps bodies.
   feedItem: (id: string) => `/feeds/item/${id}`,
   feedStats: '/feeds/stats',
   feedFilterRules: '/feeds/filter-rules',
   feedFilterRuleSuggestions: '/feeds/filter-rule-suggestions',
-  // Owner's reading-dashboard feeds widget.
-  feedsSummary: '/feeds/summary',
+  feedDropSuggestions: '/feeds/drop-suggestions',
   unhealthyFeeds: '/feeds/unhealthy',
+  feedEmailPreferences: '/feeds/email-preferences',
 
   mealPlans: '/mealplans',
   mealPlan: (id: string, offset: number) => `/mealplans/${id}?offset=${offset}`,
@@ -133,10 +133,13 @@ export const swrKeys = {
   factoryRunners: '/factory/runners',
   factoryRoutines: '/factory/routines',
   factoryChats: '/factory/chats',
+  factoryMonitoring: '/factory/monitoring',
+  localGitHubApp: '/local/github-app',
   factoryRunnerRelease: '/downloads/factory-runner-release.txt',
   factoryTask: (id: string) => ['/factory/task', id] as const,
   factoryJobEvents: (jobId: string) => ['/factory/job-events', jobId] as const,
 
+  tasteBacklog: (shared = false) => `/taste/backlog${shared ? '/shared' : ''}`,
   tasteShows: '/taste/shows',
   tasteShowSearch: (query: string) => ['/taste/shows/search', query] as const,
   tasteStats: (shared = false) => `/taste/stats${shared ? '/shared' : ''}`,

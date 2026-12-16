@@ -12,8 +12,8 @@ import (
 // registered unprefixed like /health.
 const MetricsPath = "/metrics"
 
-// MetricsHandler exposes promhttp's default registry (go_*, process_*, and the
-// browser's web_vitals_seconds). Host-level metrics come from node_exporter.
+// MetricsHandler exposes promhttp's default registry (go_*, process_*).
+// Host-level metrics come from node_exporter.
 // The api is also the root service behind kamal-proxy, so /metrics is
 // reachable publicly: a non-empty token is required as a bearer credential,
 // which Prometheus sends (infra/prometheus.yml).

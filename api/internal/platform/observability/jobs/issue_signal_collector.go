@@ -240,11 +240,19 @@ func (j *IssueSignalCollectorJob) collectFailingPullRequests(
 		if errors.Is(err, github.ErrNotConfigured) {
 			return
 		}
+		if errors.Is(err, github.ErrNotFound) {
+			// Unreadable to the credential: leave the repo out of the total.
+			logger.WarnContext(ctx,
+				"issue-signal-collector: repo not readable, skipping",
+				slog.String("repo", r.Slug), essentialogger.ErrAttr(err))
+			continue
+		}
 		if err != nil {
 			// A partial total would read as the others having recovered, so
 			// leave every gauge as it was.
 			logAPIErr(ctx, logger,
-				"issue-signal-collector: failed to list failing pull requests",
+				"issue-signal-collector: failed to list failing pull requests for "+
+					r.Slug,
 				err, github.IsTransientAPIError(err))
 			return
 		}

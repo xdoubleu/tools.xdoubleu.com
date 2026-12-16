@@ -52,3 +52,19 @@ func TestHandler_SharedScopeFailureIsMapped(t *testing.T) {
 	_, err := newHandler().GetStats(ctx, &tastev1.GetStatsRequest{Shared: true})
 	assert.Equal(t, connect.CodeInternal, connect.CodeOf(err))
 }
+
+func TestHandler_BacklogSharedScopeFailureIsMapped(t *testing.T) {
+	ctx := context.WithValue(
+		context.Background(), constants.UserContextKey,
+		//nolint:exhaustruct // only the ID matters
+		sharedmodels.User{ID: "u"},
+	)
+	_, err := newHandler().ListBacklogVerdicts(
+		ctx, &tastev1.ListBacklogVerdictsRequest{Shared: true},
+	)
+	assert.Equal(t, connect.CodeInternal, connect.CodeOf(err))
+	_, err = newHandler().KeepBacklogItem(
+		ctx, &tastev1.KeepBacklogItemRequest{Shared: true},
+	)
+	assert.Equal(t, connect.CodeInternal, connect.CodeOf(err))
+}

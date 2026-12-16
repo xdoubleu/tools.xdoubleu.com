@@ -40,6 +40,7 @@ func getAnalysisPDFiumPool() (pdfium.Pool, error) {
 				MinIdle:  0,
 				MaxIdle:  1,
 				MaxTotal: 1,
+				FSConfig: wazero.NewFSConfig(),
 				RuntimeConfig: wazero.NewRuntimeConfig().
 					WithMemoryLimitPages(analysisPDFiumMemoryLimitPages).
 					WithCoreFeatures(

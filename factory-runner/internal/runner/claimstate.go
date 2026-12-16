@@ -43,12 +43,14 @@ type ClaimState struct {
 	Jobs    []string `json:"jobs"`
 	// Queued is the server's count of jobs waiting, QueuedUnknown before an answer.
 	Queued int `json:"queued"`
+	// Disks are the watched disks' last known free space.
+	Disks []DiskReading `json:"disks"`
 }
 
 // noClaim is the claim state before the job loop reports one.
 var noClaim = ClaimState{ //nolint:gochecknoglobals // a constant value
 	Claiming: false, Reason: "", Owner: false, Draining: false, JobsOff: "",
-	Running: 0, Max: 0, Jobs: nil, Queued: QueuedUnknown,
+	Running: 0, Max: 0, Jobs: nil, Queued: QueuedUnknown, Disks: nil,
 }
 
 // Line is the state on one line: what it does, why, and how many slots are used.
@@ -62,6 +64,15 @@ func (s ClaimState) Line() string {
 	default:
 		return "Holding: " + s.Reason + " (" + slots + ")"
 	}
+}
+
+// DisksText is the disks' free space on one line, "" when none is watched.
+func (s ClaimState) DisksText() string {
+	parts := make([]string, 0, len(s.Disks))
+	for _, d := range s.Disks {
+		parts = append(parts, d.Text())
+	}
+	return strings.Join(parts, ", ")
 }
 
 // StatusReport is what `factory-runner status` prints: the claim state and the
@@ -90,6 +101,9 @@ func (r StatusReport) Render(now time.Time) string {
 	}
 	if r.Claim.Queued != QueuedUnknown {
 		fmt.Fprintf(&b, "Queued:     %d waiting on the board\n", r.Claim.Queued)
+	}
+	if text := r.Claim.DisksText(); text != "" {
+		fmt.Fprintf(&b, "Disk free:  %s\n", text)
 	}
 	if !r.LastHeartbeat.IsZero() {
 		fmt.Fprintf(&b, "Heartbeat:  %s ago\n",
@@ -142,6 +156,8 @@ type ClaimSources struct {
 	LimitUntil func() time.Time
 	// Fault is why VMs would not start; empty when they do.
 	Fault func() string
+	// Disks are the watched disks' last readings.
+	Disks func() []DiskReading
 }
 
 // SetClaimSources tells the control where the job loop's numbers come from.
@@ -161,6 +177,16 @@ func (c *Control) SetJobsOff(reason string) {
 	c.jobsOff = reason
 }
 
+// JobsOff is why the job loop could not start, empty when it runs.
+func (c *Control) JobsOff() string {
+	if c == nil {
+		return ""
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.jobsOff
+}
+
 // RecordQueued notes the server's count of waiting jobs from a heartbeat.
 func (c *Control) RecordQueued(n int) {
 	if c == nil {
@@ -169,6 +195,17 @@ func (c *Control) RecordQueued(n int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.queued = n
+}
+
+// RecordLingeringPulls notes which lingering pull requests hold auto pickup and
+// what handles each.
+func (c *Control) RecordLingeringPulls(ps []LingeringPull) {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.pulls = ps
 }
 
 // RecordLingering notes how many lingering pull requests hold auto pickup.
@@ -185,12 +222,13 @@ func (c *Control) RecordLingering(n int) {
 func (c *Control) ClaimState() ClaimState {
 	c.mu.Lock()
 	src, jobsOff, draining, restarting := c.sources, c.jobsOff, c.draining, c.restarting
+	holding := draining && c.now().Sub(c.drainSince) < DrainClaimHold
 	paused, unpaired, queued, mode := c.paused, c.unpaired, c.queued, c.mode
 	c.mu.Unlock()
 
 	s := ClaimState{
 		Claiming: false, Reason: "", Owner: false, Draining: draining,
-		JobsOff: jobsOff, Running: 0, Max: 1, Jobs: nil, Queued: queued,
+		JobsOff: jobsOff, Running: 0, Max: 1, Jobs: nil, Queued: queued, Disks: nil,
 	}
 	if src.Max != nil {
 		s.Max = max(src.Max(), 1)
@@ -203,6 +241,9 @@ func (c *Control) ClaimState() ClaimState {
 	var fault string
 	if src.Fault != nil {
 		fault = src.Fault()
+	}
+	if src.Disks != nil {
+		s.Disks = src.Disks()
 	}
 	var limit time.Time
 	if src.LimitUntil != nil {
@@ -221,7 +262,7 @@ func (c *Control) ClaimState() ClaimState {
 		s.Reason = "jobs off: " + jobsOff
 	case restarting:
 		s.Reason = "restarting after an update"
-	case draining:
+	case holding:
 		s.Reason = "draining for a newer release"
 	case fault != "":
 		s.Reason = "runner fault: " + fault

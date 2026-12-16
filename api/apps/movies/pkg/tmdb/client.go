@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"golang.org/x/time/rate"
+
+	"tools.xdoubleu.com/internal/kit/httpclient"
 )
 
 //nolint:gochecknoglobals // overridable in tests
@@ -61,7 +63,7 @@ type client struct {
 // New creates a client authenticating with an API Read Access Token.
 func New(token string) Client {
 	return client{
-		httpClient: &http.Client{Timeout: apiTimeout},
+		httpClient: httpclient.Instrument("tmdb", &http.Client{Timeout: apiTimeout}),
 		limiter:    rate.NewLimiter(requestsPerSecond, burst),
 		token:      token,
 	}

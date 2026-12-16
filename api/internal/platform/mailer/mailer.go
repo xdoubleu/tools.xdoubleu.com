@@ -10,6 +10,8 @@ import (
 	"io"
 	"net/http"
 	"time"
+
+	"tools.xdoubleu.com/internal/kit/httpclient"
 )
 
 // ErrNotConfigured means the API key, sender or recipient is unset; callers
@@ -40,7 +42,7 @@ type resendClient struct {
 // ErrNotConfigured.
 func New(apiKey, from, to string) Client {
 	return &resendClient{
-		httpClient: &http.Client{Timeout: apiTimeout},
+		httpClient: httpclient.Instrument("mailer", &http.Client{Timeout: apiTimeout}),
 		apiKey:     apiKey,
 		from:       from,
 		to:         to,

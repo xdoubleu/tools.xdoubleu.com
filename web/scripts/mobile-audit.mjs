@@ -7,6 +7,8 @@
  * --expand opens <details> and aria-expanded=false toggles first, so collapsed
  * groups are measured too.
  */
+import { existsSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { chromium, devices } from '@playwright/test'
 
 const MIN_TAP_PX = 44 // Apple HIG / WCAG 2.2 AAA target size.
@@ -194,12 +196,31 @@ function collect({ minTap, minGap, minInputFont, tolerance }) {
 /* eslint-enable no-undef */
 
 const { paths, opts } = parseArgs(process.argv.slice(2))
-// Set CHROMIUM_EXECUTABLE_PATH to use a non-Playwright Chromium.
+// Set CHROMIUM_EXECUTABLE_PATH to use a non-Playwright Chromium. When the npm
+// Playwright's own build is missing, fall back to the Chromium in
+// PLAYWRIGHT_BROWSERS_PATH (the nix devShell's, which can be another revision).
+function pinnedChromium() {
+  const root = process.env.PLAYWRIGHT_BROWSERS_PATH
+  if (!root || !existsSync(root)) return undefined
+  for (const dir of readdirSync(root).filter((d) => /^chromium-\d+$/.test(d))) {
+    for (const sub of ['chrome-linux64/chrome', 'chrome-linux/chrome']) {
+      const exe = join(root, dir, sub)
+      if (existsSync(exe)) return exe
+    }
+  }
+  return undefined
+}
+const launchWith = (executablePath) => chromium.launch({ executablePath })
 let browser
 try {
-  browser = await chromium.launch({
-    executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || undefined
-  })
+  const explicit = process.env.CHROMIUM_EXECUTABLE_PATH || undefined
+  try {
+    browser = await launchWith(explicit)
+  } catch (err) {
+    const fallback = explicit ? undefined : pinnedChromium()
+    if (!fallback) throw err
+    browser = await launchWith(fallback)
+  }
 } catch (err) {
   console.error(
     `could not launch Chromium: ${err.message}\n` +

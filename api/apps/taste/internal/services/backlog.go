@@ -146,3 +146,36 @@ func readBacklog(
 	}
 	return slices.Concat(items, theirs), nil
 }
+
+// Owned returns every item on subject's own lists in the apps include
+// accepts. A shared subject's list is marked as shared.
+func (s *BacklogService) Owned(
+	ctx context.Context,
+	subject string,
+	include func(appName string) bool,
+) ([]consumption.BacklogItem, error) {
+	perSource := make([][]consumption.BacklogItem, len(s.sources))
+	g, gctx := errgroup.WithContext(ctx)
+	for n, src := range s.sources {
+		if !include(src.GetName()) {
+			continue
+		}
+		g.Go(func() error {
+			items, err := src.ListBacklog(gctx, subject)
+			if err != nil {
+				return fmt.Errorf("%s: %w", src.GetName(), err)
+			}
+			if consumption.IsSharedSubject(subject) {
+				for i := range items {
+					items[i].Source = consumption.SourceShared
+				}
+			}
+			perSource[n] = items
+			return nil
+		})
+	}
+	if err := g.Wait(); err != nil {
+		return nil, err
+	}
+	return slices.Concat(perSource...), nil
+}

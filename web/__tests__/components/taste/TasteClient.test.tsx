@@ -36,30 +36,37 @@ describe('TasteClient', () => {
     mockListParam = ''
   })
 
-  it('shows the profile and stats above the log', () => {
-    render(<TasteClient />)
-    expect(screen.getByTestId('profile')).toBeInTheDocument()
-    expect(screen.getByTestId('recommendations')).toBeInTheDocument()
-    expect(screen.getByTestId('stats')).toBeInTheDocument()
-    expect(screen.getByTestId('shows')).toBeInTheDocument()
-    expect(screen.getByText('Log')).toBeInTheDocument()
-    expect(screen.getByTestId('events')).toBeInTheDocument()
+  it.each([
+    ['picks', 'recommendations'],
+    ['profile', 'profile'],
+    ['stats', 'stats'],
+    ['shows', 'shows'],
+    ['history', 'events']
+  ] as const)('shows only the %s section', (section, testId) => {
+    render(<TasteClient section={section} />)
+    const all = ['recommendations', 'profile', 'stats', 'shows', 'events']
+    for (const id of all) {
+      if (id === testId) expect(screen.getByTestId(id)).toBeInTheDocument()
+      else expect(screen.queryByTestId(id)).not.toBeInTheDocument()
+    }
   })
 
-  it('puts the shows that steer the picks beside them, above the stats', () => {
-    render(<TasteClient />)
-    const row = screen.getByTestId('recommendations').parentElement?.parentElement
-    expect(row).toBe(screen.getByTestId('shows').parentElement?.parentElement)
-    expect(row).toHaveClass('lg:flex-row')
-    expect(row?.nextElementSibling).toBe(screen.getByTestId('stats'))
+  it('labels the history log', () => {
+    render(<TasteClient section="history" />)
+    expect(screen.getByText('Log')).toBeInTheDocument()
   })
 
   it('switches to the family taste and says what it covers', () => {
     mockListParam = 'list=shared'
-    render(<TasteClient />)
+    render(<TasteClient section="picks" />)
     expect(screen.getByRole('tab', { name: 'Family' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByText(/read as one person/)).toBeInTheDocument()
-    // Shows are personal: the shared list covers movies and series only.
+  })
+
+  it('has no shows in the family scope', () => {
+    mockListParam = 'list=shared'
+    render(<TasteClient section="shows" />)
     expect(screen.queryByTestId('shows')).not.toBeInTheDocument()
+    expect(screen.getByText(/switch to Mine/)).toBeInTheDocument()
   })
 })

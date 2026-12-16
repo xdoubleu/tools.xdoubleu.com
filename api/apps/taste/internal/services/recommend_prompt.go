@@ -42,6 +42,7 @@ var feedbackLabels = map[string]string{
 	models.FeedbackMiss:          "miss, didn't like it",
 	models.FeedbackNotInterested: "not interested",
 	models.FeedbackKnown:         "already knew it",
+	models.FeedbackSeen:          "already watched or read it",
 }
 
 func generatorPrompt(domains []consumption.Domain) string {

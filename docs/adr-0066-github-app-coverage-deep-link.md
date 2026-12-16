@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Issues: T-825
-- Affects: `api/internal/platform/githubapp/access.go`, `api/internal/platform/factory`, `web/components/factory/ReposClient.tsx`
+- Affects: `wardkeep/githubapp/access.go`, `api/internal/platform/factory`, `web/components/factory/ReposClient.tsx`
 
 ## Context
 

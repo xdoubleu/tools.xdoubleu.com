@@ -86,6 +86,36 @@ func (a *Movies) WantTitle(ctx context.Context, userID, ref string) error {
 	)
 }
 
+// MarkTitleSeen logs the title a FindTitle ref names as watched with seen's
+// rating, adding it to userID's backlog when absent; for the taste app.
+func (a *Movies) MarkTitleSeen(
+	ctx context.Context,
+	userID, ref string,
+	seen consumption.Seen,
+) error {
+	mediaType, id, _ := strings.Cut(ref, ":")
+	tmdbID, err := strconv.ParseInt(id, 10, 64)
+	if err != nil {
+		return &iapp.HTTPError{Status: http.StatusBadRequest, Message: "invalid title ref"}
+	}
+	entry, _, err := a.services.Movies.Ensure(ctx, userID, mediaType, tmdbID)
+	if err != nil {
+		return err
+	}
+	if entry.Status != models.StatusWatched {
+		if entry, err = a.services.Movies.SetStatus(
+			ctx, userID, entry.ID, models.StatusWatched, seen.UnknownDate,
+		); err != nil {
+			return err
+		}
+	}
+	if seen.Rating == 0 {
+		return nil
+	}
+	_, err = a.services.Movies.SetRating(ctx, userID, entry.ID, &seen.Rating)
+	return err
+}
+
 // titleRef is a title's catalog ref: its media type and TMDB id.
 func titleRef(mediaType string, tmdbID int64) string {
 	return mediaType + ":" + strconv.FormatInt(tmdbID, 10)

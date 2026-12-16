@@ -12,11 +12,13 @@ import (
 
 func emptyConfig() runner.Config {
 	return runner.Config{
-		Server: "", Repos: nil, Image: "", DataDir: "", GoModCache: "", NPMCache: "",
+		Sandbox: "",
+		Server:  "", Image: "", DataDir: "", GoModCache: "", NPMCache: "",
 		BotEmail: "",
 		Mode:     "",
 		MaxJobs:  0,
-		OnLimit:  "", FallbackModel: "", ChatOrder: nil,
+		OnLimit:  "", FallbackModel: "",
+		RoutineModel: "", RoutineURL: "",
 	}
 }
 

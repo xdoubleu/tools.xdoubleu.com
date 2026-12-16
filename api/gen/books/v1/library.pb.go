@@ -31,6 +31,8 @@ const (
 	SeriesState_SERIES_STATE_IN_PROGRESS SeriesState = 2
 	SeriesState_SERIES_STATE_FINISHED    SeriesState = 3
 	SeriesState_SERIES_STATE_DROPPED     SeriesState = 4
+	// Marked "not a reading series": listed only so the series page can show it.
+	SeriesState_SERIES_STATE_NOT_A_SERIES SeriesState = 5
 )
 
 // Enum value maps for SeriesState.
@@ -41,13 +43,15 @@ var (
 		2: "SERIES_STATE_IN_PROGRESS",
 		3: "SERIES_STATE_FINISHED",
 		4: "SERIES_STATE_DROPPED",
+		5: "SERIES_STATE_NOT_A_SERIES",
 	}
 	SeriesState_value = map[string]int32{
-		"SERIES_STATE_UNSPECIFIED": 0,
-		"SERIES_STATE_WANTED":      1,
-		"SERIES_STATE_IN_PROGRESS": 2,
-		"SERIES_STATE_FINISHED":    3,
-		"SERIES_STATE_DROPPED":     4,
+		"SERIES_STATE_UNSPECIFIED":  0,
+		"SERIES_STATE_WANTED":       1,
+		"SERIES_STATE_IN_PROGRESS":  2,
+		"SERIES_STATE_FINISHED":     3,
+		"SERIES_STATE_DROPPED":      4,
+		"SERIES_STATE_NOT_A_SERIES": 5,
 	}
 )
 
@@ -96,9 +100,12 @@ type Book struct {
 	// Unset for an unordered entry; fractional for novellas, 0 for prequels.
 	SeriesPosition *float64 `protobuf:"fixed64,14,opt,name=series_position,json=seriesPosition,proto3,oneof" json:"series_position,omitempty"`
 	// The series' main-volume count per Hardcover; 0 when unknown.
-	SeriesTotal   int32 `protobuf:"varint,15,opt,name=series_total,json=seriesTotal,proto3" json:"series_total,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	SeriesTotal int32 `protobuf:"varint,15,opt,name=series_total,json=seriesTotal,proto3" json:"series_total,omitempty"`
+	// Last volume an omnibus covers, from series_position; unset for a single
+	// volume.
+	SeriesPositionEnd *float64 `protobuf:"fixed64,16,opt,name=series_position_end,json=seriesPositionEnd,proto3,oneof" json:"series_position_end,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *Book) Reset() {
@@ -211,6 +218,13 @@ func (x *Book) GetSeriesPosition() float64 {
 func (x *Book) GetSeriesTotal() int32 {
 	if x != nil {
 		return x.SeriesTotal
+	}
+	return 0
+}
+
+func (x *Book) GetSeriesPositionEnd() float64 {
+	if x != nil && x.SeriesPositionEnd != nil {
+		return *x.SeriesPositionEnd
 	}
 	return 0
 }
@@ -2981,8 +2995,10 @@ type SeriesEntry struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Position *float64               `protobuf:"fixed64,1,opt,name=position,proto3,oneof" json:"position,omitempty"`
 	// Exactly one of user_book (owned) and external (missing) is set.
-	UserBook      *UserBook           `protobuf:"bytes,2,opt,name=user_book,json=userBook,proto3" json:"user_book,omitempty"`
-	External      *ExternalBookResult `protobuf:"bytes,3,opt,name=external,proto3" json:"external,omitempty"`
+	UserBook *UserBook           `protobuf:"bytes,2,opt,name=user_book,json=userBook,proto3" json:"user_book,omitempty"`
+	External *ExternalBookResult `protobuf:"bytes,3,opt,name=external,proto3" json:"external,omitempty"`
+	// Set with external: the owned omnibus that already covers this volume.
+	CoveredBy     *UserBook `protobuf:"bytes,4,opt,name=covered_by,json=coveredBy,proto3" json:"covered_by,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3038,6 +3054,13 @@ func (x *SeriesEntry) GetExternal() *ExternalBookResult {
 	return nil
 }
 
+func (x *SeriesEntry) GetCoveredBy() *UserBook {
+	if x != nil {
+		return x.CoveredBy
+	}
+	return nil
+}
+
 type GetSeriesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -3046,8 +3069,10 @@ type GetSeriesResponse struct {
 	Entries []*SeriesEntry `protobuf:"bytes,3,rep,name=entries,proto3" json:"entries,omitempty"`
 	// Hardcover couldn't be asked, so missing volumes are unknown.
 	ExternalUnavailable bool `protobuf:"varint,4,opt,name=external_unavailable,json=externalUnavailable,proto3" json:"external_unavailable,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// The caller marked it a publisher line they don't read as a series.
+	NotASeries    bool `protobuf:"varint,5,opt,name=not_a_series,json=notASeries,proto3" json:"not_a_series,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetSeriesResponse) Reset() {
@@ -3104,6 +3129,13 @@ func (x *GetSeriesResponse) GetEntries() []*SeriesEntry {
 func (x *GetSeriesResponse) GetExternalUnavailable() bool {
 	if x != nil {
 		return x.ExternalUnavailable
+	}
+	return false
+}
+
+func (x *GetSeriesResponse) GetNotASeries() bool {
+	if x != nil {
+		return x.NotASeries
 	}
 	return false
 }
@@ -3568,6 +3600,94 @@ func (*UndoDropSeriesResponse) Descriptor() ([]byte, []int) {
 	return file_books_v1_library_proto_rawDescGZIP(), []int{60}
 }
 
+type SetSeriesNotASeriesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	NotASeries    bool                   `protobuf:"varint,2,opt,name=not_a_series,json=notASeries,proto3" json:"not_a_series,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetSeriesNotASeriesRequest) Reset() {
+	*x = SetSeriesNotASeriesRequest{}
+	mi := &file_books_v1_library_proto_msgTypes[61]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetSeriesNotASeriesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetSeriesNotASeriesRequest) ProtoMessage() {}
+
+func (x *SetSeriesNotASeriesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_books_v1_library_proto_msgTypes[61]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetSeriesNotASeriesRequest.ProtoReflect.Descriptor instead.
+func (*SetSeriesNotASeriesRequest) Descriptor() ([]byte, []int) {
+	return file_books_v1_library_proto_rawDescGZIP(), []int{61}
+}
+
+func (x *SetSeriesNotASeriesRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SetSeriesNotASeriesRequest) GetNotASeries() bool {
+	if x != nil {
+		return x.NotASeries
+	}
+	return false
+}
+
+type SetSeriesNotASeriesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetSeriesNotASeriesResponse) Reset() {
+	*x = SetSeriesNotASeriesResponse{}
+	mi := &file_books_v1_library_proto_msgTypes[62]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetSeriesNotASeriesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetSeriesNotASeriesResponse) ProtoMessage() {}
+
+func (x *SetSeriesNotASeriesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_books_v1_library_proto_msgTypes[62]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetSeriesNotASeriesResponse.ProtoReflect.Descriptor instead.
+func (*SetSeriesNotASeriesResponse) Descriptor() ([]byte, []int) {
+	return file_books_v1_library_proto_rawDescGZIP(), []int{62}
+}
+
 type CreateShelfRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -3577,7 +3697,7 @@ type CreateShelfRequest struct {
 
 func (x *CreateShelfRequest) Reset() {
 	*x = CreateShelfRequest{}
-	mi := &file_books_v1_library_proto_msgTypes[61]
+	mi := &file_books_v1_library_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3589,7 +3709,7 @@ func (x *CreateShelfRequest) String() string {
 func (*CreateShelfRequest) ProtoMessage() {}
 
 func (x *CreateShelfRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_books_v1_library_proto_msgTypes[61]
+	mi := &file_books_v1_library_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3602,7 +3722,7 @@ func (x *CreateShelfRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateShelfRequest.ProtoReflect.Descriptor instead.
 func (*CreateShelfRequest) Descriptor() ([]byte, []int) {
-	return file_books_v1_library_proto_rawDescGZIP(), []int{61}
+	return file_books_v1_library_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *CreateShelfRequest) GetName() string {
@@ -3620,7 +3740,7 @@ type CreateShelfResponse struct {
 
 func (x *CreateShelfResponse) Reset() {
 	*x = CreateShelfResponse{}
-	mi := &file_books_v1_library_proto_msgTypes[62]
+	mi := &file_books_v1_library_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3632,7 +3752,7 @@ func (x *CreateShelfResponse) String() string {
 func (*CreateShelfResponse) ProtoMessage() {}
 
 func (x *CreateShelfResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_books_v1_library_proto_msgTypes[62]
+	mi := &file_books_v1_library_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3645,7 +3765,7 @@ func (x *CreateShelfResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateShelfResponse.ProtoReflect.Descriptor instead.
 func (*CreateShelfResponse) Descriptor() ([]byte, []int) {
-	return file_books_v1_library_proto_rawDescGZIP(), []int{62}
+	return file_books_v1_library_proto_rawDescGZIP(), []int{64}
 }
 
 type RenameShelfRequest struct {
@@ -3658,7 +3778,7 @@ type RenameShelfRequest struct {
 
 func (x *RenameShelfRequest) Reset() {
 	*x = RenameShelfRequest{}
-	mi := &file_books_v1_library_proto_msgTypes[63]
+	mi := &file_books_v1_library_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3670,7 +3790,7 @@ func (x *RenameShelfRequest) String() string {
 func (*RenameShelfRequest) ProtoMessage() {}
 
 func (x *RenameShelfRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_books_v1_library_proto_msgTypes[63]
+	mi := &file_books_v1_library_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3683,7 +3803,7 @@ func (x *RenameShelfRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenameShelfRequest.ProtoReflect.Descriptor instead.
 func (*RenameShelfRequest) Descriptor() ([]byte, []int) {
-	return file_books_v1_library_proto_rawDescGZIP(), []int{63}
+	return file_books_v1_library_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *RenameShelfRequest) GetOldName() string {
@@ -3709,7 +3829,7 @@ type RenameShelfResponse struct {
 
 func (x *RenameShelfResponse) Reset() {
 	*x = RenameShelfResponse{}
-	mi := &file_books_v1_library_proto_msgTypes[64]
+	mi := &file_books_v1_library_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3721,7 +3841,7 @@ func (x *RenameShelfResponse) String() string {
 func (*RenameShelfResponse) ProtoMessage() {}
 
 func (x *RenameShelfResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_books_v1_library_proto_msgTypes[64]
+	mi := &file_books_v1_library_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3734,7 +3854,7 @@ func (x *RenameShelfResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenameShelfResponse.ProtoReflect.Descriptor instead.
 func (*RenameShelfResponse) Descriptor() ([]byte, []int) {
-	return file_books_v1_library_proto_rawDescGZIP(), []int{64}
+	return file_books_v1_library_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *RenameShelfResponse) GetMoved() uint32 {
@@ -3755,7 +3875,7 @@ type DeleteShelfRequest struct {
 
 func (x *DeleteShelfRequest) Reset() {
 	*x = DeleteShelfRequest{}
-	mi := &file_books_v1_library_proto_msgTypes[65]
+	mi := &file_books_v1_library_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3767,7 +3887,7 @@ func (x *DeleteShelfRequest) String() string {
 func (*DeleteShelfRequest) ProtoMessage() {}
 
 func (x *DeleteShelfRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_books_v1_library_proto_msgTypes[65]
+	mi := &file_books_v1_library_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3780,7 +3900,7 @@ func (x *DeleteShelfRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteShelfRequest.ProtoReflect.Descriptor instead.
 func (*DeleteShelfRequest) Descriptor() ([]byte, []int) {
-	return file_books_v1_library_proto_rawDescGZIP(), []int{65}
+	return file_books_v1_library_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *DeleteShelfRequest) GetName() string {
@@ -3806,7 +3926,7 @@ type DeleteShelfResponse struct {
 
 func (x *DeleteShelfResponse) Reset() {
 	*x = DeleteShelfResponse{}
-	mi := &file_books_v1_library_proto_msgTypes[66]
+	mi := &file_books_v1_library_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3818,7 +3938,7 @@ func (x *DeleteShelfResponse) String() string {
 func (*DeleteShelfResponse) ProtoMessage() {}
 
 func (x *DeleteShelfResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_books_v1_library_proto_msgTypes[66]
+	mi := &file_books_v1_library_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3831,7 +3951,7 @@ func (x *DeleteShelfResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteShelfResponse.ProtoReflect.Descriptor instead.
 func (*DeleteShelfResponse) Descriptor() ([]byte, []int) {
-	return file_books_v1_library_proto_rawDescGZIP(), []int{66}
+	return file_books_v1_library_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *DeleteShelfResponse) GetMoved() uint32 {
@@ -3851,7 +3971,7 @@ type RenameTagRequest struct {
 
 func (x *RenameTagRequest) Reset() {
 	*x = RenameTagRequest{}
-	mi := &file_books_v1_library_proto_msgTypes[67]
+	mi := &file_books_v1_library_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3863,7 +3983,7 @@ func (x *RenameTagRequest) String() string {
 func (*RenameTagRequest) ProtoMessage() {}
 
 func (x *RenameTagRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_books_v1_library_proto_msgTypes[67]
+	mi := &file_books_v1_library_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3876,7 +3996,7 @@ func (x *RenameTagRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenameTagRequest.ProtoReflect.Descriptor instead.
 func (*RenameTagRequest) Descriptor() ([]byte, []int) {
-	return file_books_v1_library_proto_rawDescGZIP(), []int{67}
+	return file_books_v1_library_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *RenameTagRequest) GetOldName() string {
@@ -3902,7 +4022,7 @@ type RenameTagResponse struct {
 
 func (x *RenameTagResponse) Reset() {
 	*x = RenameTagResponse{}
-	mi := &file_books_v1_library_proto_msgTypes[68]
+	mi := &file_books_v1_library_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3914,7 +4034,7 @@ func (x *RenameTagResponse) String() string {
 func (*RenameTagResponse) ProtoMessage() {}
 
 func (x *RenameTagResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_books_v1_library_proto_msgTypes[68]
+	mi := &file_books_v1_library_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3927,7 +4047,7 @@ func (x *RenameTagResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenameTagResponse.ProtoReflect.Descriptor instead.
 func (*RenameTagResponse) Descriptor() ([]byte, []int) {
-	return file_books_v1_library_proto_rawDescGZIP(), []int{68}
+	return file_books_v1_library_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *RenameTagResponse) GetAffected() uint32 {
@@ -3946,7 +4066,7 @@ type DeleteTagRequest struct {
 
 func (x *DeleteTagRequest) Reset() {
 	*x = DeleteTagRequest{}
-	mi := &file_books_v1_library_proto_msgTypes[69]
+	mi := &file_books_v1_library_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3958,7 +4078,7 @@ func (x *DeleteTagRequest) String() string {
 func (*DeleteTagRequest) ProtoMessage() {}
 
 func (x *DeleteTagRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_books_v1_library_proto_msgTypes[69]
+	mi := &file_books_v1_library_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3971,7 +4091,7 @@ func (x *DeleteTagRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteTagRequest.ProtoReflect.Descriptor instead.
 func (*DeleteTagRequest) Descriptor() ([]byte, []int) {
-	return file_books_v1_library_proto_rawDescGZIP(), []int{69}
+	return file_books_v1_library_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *DeleteTagRequest) GetName() string {
@@ -3990,7 +4110,7 @@ type DeleteTagResponse struct {
 
 func (x *DeleteTagResponse) Reset() {
 	*x = DeleteTagResponse{}
-	mi := &file_books_v1_library_proto_msgTypes[70]
+	mi := &file_books_v1_library_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4002,7 +4122,7 @@ func (x *DeleteTagResponse) String() string {
 func (*DeleteTagResponse) ProtoMessage() {}
 
 func (x *DeleteTagResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_books_v1_library_proto_msgTypes[70]
+	mi := &file_books_v1_library_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4015,7 +4135,7 @@ func (x *DeleteTagResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteTagResponse.ProtoReflect.Descriptor instead.
 func (*DeleteTagResponse) Descriptor() ([]byte, []int) {
-	return file_books_v1_library_proto_rawDescGZIP(), []int{70}
+	return file_books_v1_library_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *DeleteTagResponse) GetAffected() uint32 {
@@ -4029,7 +4149,7 @@ var File_books_v1_library_proto protoreflect.FileDescriptor
 
 const file_books_v1_library_proto_rawDesc = "" +
 	"\n" +
-	"\x16books/v1/library.proto\x12\bbooks.v1\"\xb5\x03\n" +
+	"\x16books/v1/library.proto\x12\bbooks.v1\"\x82\x04\n" +
 	"\x04Book\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x18\n" +
@@ -4046,8 +4166,10 @@ const file_books_v1_library_proto_rawDesc = "" +
 	"\vseries_name\x18\r \x01(\tR\n" +
 	"seriesName\x12,\n" +
 	"\x0fseries_position\x18\x0e \x01(\x01H\x00R\x0eseriesPosition\x88\x01\x01\x12!\n" +
-	"\fseries_total\x18\x0f \x01(\x05R\vseriesTotalB\x12\n" +
-	"\x10_series_positionJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"\fseries_total\x18\x0f \x01(\x05R\vseriesTotal\x123\n" +
+	"\x13series_position_end\x18\x10 \x01(\x01H\x01R\x11seriesPositionEnd\x88\x01\x01B\x12\n" +
+	"\x10_series_positionB\x16\n" +
+	"\x14_series_position_endJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\n" +
 	"\x10\vR\x06isbn10R\rexternal_refsR\bcategory\"\xa1\x05\n" +
 	"\bUserBook\x12\x0e\n" +
@@ -4242,17 +4364,21 @@ const file_books_v1_library_proto_rawDesc = "" +
 	"\x16GetBookContentResponse\x12\x12\n" +
 	"\x04html\x18\x01 \x01(\tR\x04html\"&\n" +
 	"\x10GetSeriesRequest\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\"\xa6\x01\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"\xd9\x01\n" +
 	"\vSeriesEntry\x12\x1f\n" +
 	"\bposition\x18\x01 \x01(\x01H\x00R\bposition\x88\x01\x01\x12/\n" +
 	"\tuser_book\x18\x02 \x01(\v2\x12.books.v1.UserBookR\buserBook\x128\n" +
-	"\bexternal\x18\x03 \x01(\v2\x1c.books.v1.ExternalBookResultR\bexternalB\v\n" +
-	"\t_position\"\xa1\x01\n" +
+	"\bexternal\x18\x03 \x01(\v2\x1c.books.v1.ExternalBookResultR\bexternal\x121\n" +
+	"\n" +
+	"covered_by\x18\x04 \x01(\v2\x12.books.v1.UserBookR\tcoveredByB\v\n" +
+	"\t_position\"\xc3\x01\n" +
 	"\x11GetSeriesResponse\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x05R\x05total\x12/\n" +
 	"\aentries\x18\x03 \x03(\v2\x15.books.v1.SeriesEntryR\aentries\x121\n" +
-	"\x14external_unavailable\x18\x04 \x01(\bR\x13externalUnavailable\"l\n" +
+	"\x14external_unavailable\x18\x04 \x01(\bR\x13externalUnavailable\x12 \n" +
+	"\fnot_a_series\x18\x05 \x01(\bR\n" +
+	"notASeries\"l\n" +
 	"\x10NextSeriesVolume\x12\x1f\n" +
 	"\bposition\x18\x01 \x01(\x01H\x00R\bposition\x88\x01\x01\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x14\n" +
@@ -4275,7 +4401,12 @@ const file_books_v1_library_proto_rawDesc = "" +
 	"\x12DropSeriesResponse\"+\n" +
 	"\x15UndoDropSeriesRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"\x18\n" +
-	"\x16UndoDropSeriesResponse\"(\n" +
+	"\x16UndoDropSeriesResponse\"R\n" +
+	"\x1aSetSeriesNotASeriesRequest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
+	"\fnot_a_series\x18\x02 \x01(\bR\n" +
+	"notASeries\"\x1d\n" +
+	"\x1bSetSeriesNotASeriesResponse\"(\n" +
 	"\x12CreateShelfRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"\x15\n" +
 	"\x13CreateShelfResponse\"J\n" +
@@ -4298,13 +4429,14 @@ const file_books_v1_library_proto_rawDesc = "" +
 	"\x10DeleteTagRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"/\n" +
 	"\x11DeleteTagResponse\x12\x1a\n" +
-	"\baffected\x18\x01 \x01(\rR\baffected*\x97\x01\n" +
+	"\baffected\x18\x01 \x01(\rR\baffected*\xb6\x01\n" +
 	"\vSeriesState\x12\x1c\n" +
 	"\x18SERIES_STATE_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13SERIES_STATE_WANTED\x10\x01\x12\x1c\n" +
 	"\x18SERIES_STATE_IN_PROGRESS\x10\x02\x12\x19\n" +
 	"\x15SERIES_STATE_FINISHED\x10\x03\x12\x18\n" +
-	"\x14SERIES_STATE_DROPPED\x10\x042\x85\x12\n" +
+	"\x14SERIES_STATE_DROPPED\x10\x04\x12\x1d\n" +
+	"\x19SERIES_STATE_NOT_A_SERIES\x10\x052\xe9\x12\n" +
 	"\x0eLibraryService\x12G\n" +
 	"\n" +
 	"GetLibrary\x12\x1b.books.v1.GetLibraryRequest\x1a\x1c.books.v1.GetLibraryResponse\x12Y\n" +
@@ -4334,7 +4466,8 @@ const file_books_v1_library_proto_rawDesc = "" +
 	"\tAddSeries\x12\x1a.books.v1.AddSeriesRequest\x1a\x1b.books.v1.AddSeriesResponse\x12G\n" +
 	"\n" +
 	"DropSeries\x12\x1b.books.v1.DropSeriesRequest\x1a\x1c.books.v1.DropSeriesResponse\x12S\n" +
-	"\x0eUndoDropSeries\x12\x1f.books.v1.UndoDropSeriesRequest\x1a .books.v1.UndoDropSeriesResponse\x12J\n" +
+	"\x0eUndoDropSeries\x12\x1f.books.v1.UndoDropSeriesRequest\x1a .books.v1.UndoDropSeriesResponse\x12b\n" +
+	"\x13SetSeriesNotASeries\x12$.books.v1.SetSeriesNotASeriesRequest\x1a%.books.v1.SetSeriesNotASeriesResponse\x12J\n" +
 	"\vCreateShelf\x12\x1c.books.v1.CreateShelfRequest\x1a\x1d.books.v1.CreateShelfResponse\x12J\n" +
 	"\vRenameShelf\x12\x1c.books.v1.RenameShelfRequest\x1a\x1d.books.v1.RenameShelfResponse\x12J\n" +
 	"\vDeleteShelf\x12\x1c.books.v1.DeleteShelfRequest\x1a\x1d.books.v1.DeleteShelfResponse\x12D\n" +
@@ -4354,7 +4487,7 @@ func file_books_v1_library_proto_rawDescGZIP() []byte {
 }
 
 var file_books_v1_library_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_books_v1_library_proto_msgTypes = make([]protoimpl.MessageInfo, 72)
+var file_books_v1_library_proto_msgTypes = make([]protoimpl.MessageInfo, 74)
 var file_books_v1_library_proto_goTypes = []any{
 	(SeriesState)(0),                         // 0: books.v1.SeriesState
 	(*Book)(nil),                             // 1: books.v1.Book
@@ -4418,21 +4551,23 @@ var file_books_v1_library_proto_goTypes = []any{
 	(*DropSeriesResponse)(nil),               // 59: books.v1.DropSeriesResponse
 	(*UndoDropSeriesRequest)(nil),            // 60: books.v1.UndoDropSeriesRequest
 	(*UndoDropSeriesResponse)(nil),           // 61: books.v1.UndoDropSeriesResponse
-	(*CreateShelfRequest)(nil),               // 62: books.v1.CreateShelfRequest
-	(*CreateShelfResponse)(nil),              // 63: books.v1.CreateShelfResponse
-	(*RenameShelfRequest)(nil),               // 64: books.v1.RenameShelfRequest
-	(*RenameShelfResponse)(nil),              // 65: books.v1.RenameShelfResponse
-	(*DeleteShelfRequest)(nil),               // 66: books.v1.DeleteShelfRequest
-	(*DeleteShelfResponse)(nil),              // 67: books.v1.DeleteShelfResponse
-	(*RenameTagRequest)(nil),                 // 68: books.v1.RenameTagRequest
-	(*RenameTagResponse)(nil),                // 69: books.v1.RenameTagResponse
-	(*DeleteTagRequest)(nil),                 // 70: books.v1.DeleteTagRequest
-	(*DeleteTagResponse)(nil),                // 71: books.v1.DeleteTagResponse
-	nil,                                      // 72: books.v1.UserBook.FileVersionsEntry
+	(*SetSeriesNotASeriesRequest)(nil),       // 62: books.v1.SetSeriesNotASeriesRequest
+	(*SetSeriesNotASeriesResponse)(nil),      // 63: books.v1.SetSeriesNotASeriesResponse
+	(*CreateShelfRequest)(nil),               // 64: books.v1.CreateShelfRequest
+	(*CreateShelfResponse)(nil),              // 65: books.v1.CreateShelfResponse
+	(*RenameShelfRequest)(nil),               // 66: books.v1.RenameShelfRequest
+	(*RenameShelfResponse)(nil),              // 67: books.v1.RenameShelfResponse
+	(*DeleteShelfRequest)(nil),               // 68: books.v1.DeleteShelfRequest
+	(*DeleteShelfResponse)(nil),              // 69: books.v1.DeleteShelfResponse
+	(*RenameTagRequest)(nil),                 // 70: books.v1.RenameTagRequest
+	(*RenameTagResponse)(nil),                // 71: books.v1.RenameTagResponse
+	(*DeleteTagRequest)(nil),                 // 72: books.v1.DeleteTagRequest
+	(*DeleteTagResponse)(nil),                // 73: books.v1.DeleteTagResponse
+	nil,                                      // 74: books.v1.UserBook.FileVersionsEntry
 }
 var file_books_v1_library_proto_depIdxs = []int32{
 	1,  // 0: books.v1.UserBook.book:type_name -> books.v1.Book
-	72, // 1: books.v1.UserBook.file_versions:type_name -> books.v1.UserBook.FileVersionsEntry
+	74, // 1: books.v1.UserBook.file_versions:type_name -> books.v1.UserBook.FileVersionsEntry
 	3,  // 2: books.v1.UserBook.read_suggestion:type_name -> books.v1.ReadSuggestion
 	2,  // 3: books.v1.BookShelf.books:type_name -> books.v1.UserBook
 	2,  // 4: books.v1.LibraryResponse.reading:type_name -> books.v1.UserBook
@@ -4457,71 +4592,74 @@ var file_books_v1_library_proto_depIdxs = []int32{
 	42, // 23: books.v1.UpdatePhysicalCopyRequest.copy:type_name -> books.v1.PhysicalCopy
 	2,  // 24: books.v1.SeriesEntry.user_book:type_name -> books.v1.UserBook
 	7,  // 25: books.v1.SeriesEntry.external:type_name -> books.v1.ExternalBookResult
-	50, // 26: books.v1.GetSeriesResponse.entries:type_name -> books.v1.SeriesEntry
-	0,  // 27: books.v1.SeriesSummary.state:type_name -> books.v1.SeriesState
-	52, // 28: books.v1.SeriesSummary.next:type_name -> books.v1.NextSeriesVolume
-	53, // 29: books.v1.ListSeriesResponse.series:type_name -> books.v1.SeriesSummary
-	10, // 30: books.v1.LibraryService.GetLibrary:input_type -> books.v1.GetLibraryRequest
-	12, // 31: books.v1.LibraryService.GetBooksProgress:input_type -> books.v1.GetBooksProgressRequest
-	14, // 32: books.v1.LibraryService.SearchLibrary:input_type -> books.v1.SearchLibraryRequest
-	16, // 33: books.v1.LibraryService.SearchExternal:input_type -> books.v1.SearchExternalRequest
-	18, // 34: books.v1.LibraryService.GetExternalBook:input_type -> books.v1.GetExternalBookRequest
-	20, // 35: books.v1.LibraryService.CreateBook:input_type -> books.v1.CreateBookRequest
-	22, // 36: books.v1.LibraryService.UpdateBookStatus:input_type -> books.v1.UpdateBookStatusRequest
-	30, // 37: books.v1.LibraryService.UpdateFinishedAt:input_type -> books.v1.UpdateFinishedAtRequest
-	32, // 38: books.v1.LibraryService.UpdateProgress:input_type -> books.v1.UpdateProgressRequest
-	24, // 39: books.v1.LibraryService.ToggleTag:input_type -> books.v1.ToggleTagRequest
-	26, // 40: books.v1.LibraryService.SetBookTag:input_type -> books.v1.SetBookTagRequest
-	28, // 41: books.v1.LibraryService.RemoveBook:input_type -> books.v1.RemoveBookRequest
-	34, // 42: books.v1.LibraryService.UpdateReadingProgress:input_type -> books.v1.UpdateReadingProgressRequest
-	36, // 43: books.v1.LibraryService.GetReadingState:input_type -> books.v1.GetReadingStateRequest
-	38, // 44: books.v1.LibraryService.TranslateReadingPosition:input_type -> books.v1.TranslateReadingPositionRequest
-	43, // 45: books.v1.LibraryService.GetPhysicalCopy:input_type -> books.v1.GetPhysicalCopyRequest
-	45, // 46: books.v1.LibraryService.UpdatePhysicalCopy:input_type -> books.v1.UpdatePhysicalCopyRequest
-	47, // 47: books.v1.LibraryService.GetBookContent:input_type -> books.v1.GetBookContentRequest
-	49, // 48: books.v1.LibraryService.GetSeries:input_type -> books.v1.GetSeriesRequest
-	54, // 49: books.v1.LibraryService.ListSeries:input_type -> books.v1.ListSeriesRequest
-	56, // 50: books.v1.LibraryService.AddSeries:input_type -> books.v1.AddSeriesRequest
-	58, // 51: books.v1.LibraryService.DropSeries:input_type -> books.v1.DropSeriesRequest
-	60, // 52: books.v1.LibraryService.UndoDropSeries:input_type -> books.v1.UndoDropSeriesRequest
-	62, // 53: books.v1.LibraryService.CreateShelf:input_type -> books.v1.CreateShelfRequest
-	64, // 54: books.v1.LibraryService.RenameShelf:input_type -> books.v1.RenameShelfRequest
-	66, // 55: books.v1.LibraryService.DeleteShelf:input_type -> books.v1.DeleteShelfRequest
-	68, // 56: books.v1.LibraryService.RenameTag:input_type -> books.v1.RenameTagRequest
-	70, // 57: books.v1.LibraryService.DeleteTag:input_type -> books.v1.DeleteTagRequest
-	11, // 58: books.v1.LibraryService.GetLibrary:output_type -> books.v1.GetLibraryResponse
-	13, // 59: books.v1.LibraryService.GetBooksProgress:output_type -> books.v1.GetBooksProgressResponse
-	15, // 60: books.v1.LibraryService.SearchLibrary:output_type -> books.v1.SearchLibraryResponse
-	17, // 61: books.v1.LibraryService.SearchExternal:output_type -> books.v1.SearchExternalResponse
-	19, // 62: books.v1.LibraryService.GetExternalBook:output_type -> books.v1.GetExternalBookResponse
-	21, // 63: books.v1.LibraryService.CreateBook:output_type -> books.v1.CreateBookResponse
-	23, // 64: books.v1.LibraryService.UpdateBookStatus:output_type -> books.v1.UpdateBookStatusResponse
-	31, // 65: books.v1.LibraryService.UpdateFinishedAt:output_type -> books.v1.UpdateFinishedAtResponse
-	33, // 66: books.v1.LibraryService.UpdateProgress:output_type -> books.v1.UpdateProgressResponse
-	25, // 67: books.v1.LibraryService.ToggleTag:output_type -> books.v1.ToggleTagResponse
-	27, // 68: books.v1.LibraryService.SetBookTag:output_type -> books.v1.SetBookTagResponse
-	29, // 69: books.v1.LibraryService.RemoveBook:output_type -> books.v1.RemoveBookResponse
-	35, // 70: books.v1.LibraryService.UpdateReadingProgress:output_type -> books.v1.UpdateReadingProgressResponse
-	37, // 71: books.v1.LibraryService.GetReadingState:output_type -> books.v1.GetReadingStateResponse
-	39, // 72: books.v1.LibraryService.TranslateReadingPosition:output_type -> books.v1.TranslateReadingPositionResponse
-	44, // 73: books.v1.LibraryService.GetPhysicalCopy:output_type -> books.v1.GetPhysicalCopyResponse
-	46, // 74: books.v1.LibraryService.UpdatePhysicalCopy:output_type -> books.v1.UpdatePhysicalCopyResponse
-	48, // 75: books.v1.LibraryService.GetBookContent:output_type -> books.v1.GetBookContentResponse
-	51, // 76: books.v1.LibraryService.GetSeries:output_type -> books.v1.GetSeriesResponse
-	55, // 77: books.v1.LibraryService.ListSeries:output_type -> books.v1.ListSeriesResponse
-	57, // 78: books.v1.LibraryService.AddSeries:output_type -> books.v1.AddSeriesResponse
-	59, // 79: books.v1.LibraryService.DropSeries:output_type -> books.v1.DropSeriesResponse
-	61, // 80: books.v1.LibraryService.UndoDropSeries:output_type -> books.v1.UndoDropSeriesResponse
-	63, // 81: books.v1.LibraryService.CreateShelf:output_type -> books.v1.CreateShelfResponse
-	65, // 82: books.v1.LibraryService.RenameShelf:output_type -> books.v1.RenameShelfResponse
-	67, // 83: books.v1.LibraryService.DeleteShelf:output_type -> books.v1.DeleteShelfResponse
-	69, // 84: books.v1.LibraryService.RenameTag:output_type -> books.v1.RenameTagResponse
-	71, // 85: books.v1.LibraryService.DeleteTag:output_type -> books.v1.DeleteTagResponse
-	58, // [58:86] is the sub-list for method output_type
-	30, // [30:58] is the sub-list for method input_type
-	30, // [30:30] is the sub-list for extension type_name
-	30, // [30:30] is the sub-list for extension extendee
-	0,  // [0:30] is the sub-list for field type_name
+	2,  // 26: books.v1.SeriesEntry.covered_by:type_name -> books.v1.UserBook
+	50, // 27: books.v1.GetSeriesResponse.entries:type_name -> books.v1.SeriesEntry
+	0,  // 28: books.v1.SeriesSummary.state:type_name -> books.v1.SeriesState
+	52, // 29: books.v1.SeriesSummary.next:type_name -> books.v1.NextSeriesVolume
+	53, // 30: books.v1.ListSeriesResponse.series:type_name -> books.v1.SeriesSummary
+	10, // 31: books.v1.LibraryService.GetLibrary:input_type -> books.v1.GetLibraryRequest
+	12, // 32: books.v1.LibraryService.GetBooksProgress:input_type -> books.v1.GetBooksProgressRequest
+	14, // 33: books.v1.LibraryService.SearchLibrary:input_type -> books.v1.SearchLibraryRequest
+	16, // 34: books.v1.LibraryService.SearchExternal:input_type -> books.v1.SearchExternalRequest
+	18, // 35: books.v1.LibraryService.GetExternalBook:input_type -> books.v1.GetExternalBookRequest
+	20, // 36: books.v1.LibraryService.CreateBook:input_type -> books.v1.CreateBookRequest
+	22, // 37: books.v1.LibraryService.UpdateBookStatus:input_type -> books.v1.UpdateBookStatusRequest
+	30, // 38: books.v1.LibraryService.UpdateFinishedAt:input_type -> books.v1.UpdateFinishedAtRequest
+	32, // 39: books.v1.LibraryService.UpdateProgress:input_type -> books.v1.UpdateProgressRequest
+	24, // 40: books.v1.LibraryService.ToggleTag:input_type -> books.v1.ToggleTagRequest
+	26, // 41: books.v1.LibraryService.SetBookTag:input_type -> books.v1.SetBookTagRequest
+	28, // 42: books.v1.LibraryService.RemoveBook:input_type -> books.v1.RemoveBookRequest
+	34, // 43: books.v1.LibraryService.UpdateReadingProgress:input_type -> books.v1.UpdateReadingProgressRequest
+	36, // 44: books.v1.LibraryService.GetReadingState:input_type -> books.v1.GetReadingStateRequest
+	38, // 45: books.v1.LibraryService.TranslateReadingPosition:input_type -> books.v1.TranslateReadingPositionRequest
+	43, // 46: books.v1.LibraryService.GetPhysicalCopy:input_type -> books.v1.GetPhysicalCopyRequest
+	45, // 47: books.v1.LibraryService.UpdatePhysicalCopy:input_type -> books.v1.UpdatePhysicalCopyRequest
+	47, // 48: books.v1.LibraryService.GetBookContent:input_type -> books.v1.GetBookContentRequest
+	49, // 49: books.v1.LibraryService.GetSeries:input_type -> books.v1.GetSeriesRequest
+	54, // 50: books.v1.LibraryService.ListSeries:input_type -> books.v1.ListSeriesRequest
+	56, // 51: books.v1.LibraryService.AddSeries:input_type -> books.v1.AddSeriesRequest
+	58, // 52: books.v1.LibraryService.DropSeries:input_type -> books.v1.DropSeriesRequest
+	60, // 53: books.v1.LibraryService.UndoDropSeries:input_type -> books.v1.UndoDropSeriesRequest
+	62, // 54: books.v1.LibraryService.SetSeriesNotASeries:input_type -> books.v1.SetSeriesNotASeriesRequest
+	64, // 55: books.v1.LibraryService.CreateShelf:input_type -> books.v1.CreateShelfRequest
+	66, // 56: books.v1.LibraryService.RenameShelf:input_type -> books.v1.RenameShelfRequest
+	68, // 57: books.v1.LibraryService.DeleteShelf:input_type -> books.v1.DeleteShelfRequest
+	70, // 58: books.v1.LibraryService.RenameTag:input_type -> books.v1.RenameTagRequest
+	72, // 59: books.v1.LibraryService.DeleteTag:input_type -> books.v1.DeleteTagRequest
+	11, // 60: books.v1.LibraryService.GetLibrary:output_type -> books.v1.GetLibraryResponse
+	13, // 61: books.v1.LibraryService.GetBooksProgress:output_type -> books.v1.GetBooksProgressResponse
+	15, // 62: books.v1.LibraryService.SearchLibrary:output_type -> books.v1.SearchLibraryResponse
+	17, // 63: books.v1.LibraryService.SearchExternal:output_type -> books.v1.SearchExternalResponse
+	19, // 64: books.v1.LibraryService.GetExternalBook:output_type -> books.v1.GetExternalBookResponse
+	21, // 65: books.v1.LibraryService.CreateBook:output_type -> books.v1.CreateBookResponse
+	23, // 66: books.v1.LibraryService.UpdateBookStatus:output_type -> books.v1.UpdateBookStatusResponse
+	31, // 67: books.v1.LibraryService.UpdateFinishedAt:output_type -> books.v1.UpdateFinishedAtResponse
+	33, // 68: books.v1.LibraryService.UpdateProgress:output_type -> books.v1.UpdateProgressResponse
+	25, // 69: books.v1.LibraryService.ToggleTag:output_type -> books.v1.ToggleTagResponse
+	27, // 70: books.v1.LibraryService.SetBookTag:output_type -> books.v1.SetBookTagResponse
+	29, // 71: books.v1.LibraryService.RemoveBook:output_type -> books.v1.RemoveBookResponse
+	35, // 72: books.v1.LibraryService.UpdateReadingProgress:output_type -> books.v1.UpdateReadingProgressResponse
+	37, // 73: books.v1.LibraryService.GetReadingState:output_type -> books.v1.GetReadingStateResponse
+	39, // 74: books.v1.LibraryService.TranslateReadingPosition:output_type -> books.v1.TranslateReadingPositionResponse
+	44, // 75: books.v1.LibraryService.GetPhysicalCopy:output_type -> books.v1.GetPhysicalCopyResponse
+	46, // 76: books.v1.LibraryService.UpdatePhysicalCopy:output_type -> books.v1.UpdatePhysicalCopyResponse
+	48, // 77: books.v1.LibraryService.GetBookContent:output_type -> books.v1.GetBookContentResponse
+	51, // 78: books.v1.LibraryService.GetSeries:output_type -> books.v1.GetSeriesResponse
+	55, // 79: books.v1.LibraryService.ListSeries:output_type -> books.v1.ListSeriesResponse
+	57, // 80: books.v1.LibraryService.AddSeries:output_type -> books.v1.AddSeriesResponse
+	59, // 81: books.v1.LibraryService.DropSeries:output_type -> books.v1.DropSeriesResponse
+	61, // 82: books.v1.LibraryService.UndoDropSeries:output_type -> books.v1.UndoDropSeriesResponse
+	63, // 83: books.v1.LibraryService.SetSeriesNotASeries:output_type -> books.v1.SetSeriesNotASeriesResponse
+	65, // 84: books.v1.LibraryService.CreateShelf:output_type -> books.v1.CreateShelfResponse
+	67, // 85: books.v1.LibraryService.RenameShelf:output_type -> books.v1.RenameShelfResponse
+	69, // 86: books.v1.LibraryService.DeleteShelf:output_type -> books.v1.DeleteShelfResponse
+	71, // 87: books.v1.LibraryService.RenameTag:output_type -> books.v1.RenameTagResponse
+	73, // 88: books.v1.LibraryService.DeleteTag:output_type -> books.v1.DeleteTagResponse
+	60, // [60:89] is the sub-list for method output_type
+	31, // [31:60] is the sub-list for method input_type
+	31, // [31:31] is the sub-list for extension type_name
+	31, // [31:31] is the sub-list for extension extendee
+	0,  // [0:31] is the sub-list for field type_name
 }
 
 func init() { file_books_v1_library_proto_init() }
@@ -4540,7 +4678,7 @@ func file_books_v1_library_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_books_v1_library_proto_rawDesc), len(file_books_v1_library_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   72,
+			NumMessages:   74,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

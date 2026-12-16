@@ -46,8 +46,10 @@ func TestEnsureImageSkipsADevBuildAndAnOverride(t *testing.T) {
 
 func bareConfig() runner.Config {
 	return runner.Config{
-		Server: "", Repos: nil, Image: "", DataDir: "", GoModCache: "", NPMCache: "",
-		BotEmail: "", Mode: "", MaxJobs: 0, OnLimit: "", FallbackModel: "", ChatOrder: nil,
+		Sandbox: "",
+		Server:  "", Image: "", DataDir: "", GoModCache: "", NPMCache: "",
+		BotEmail: "", Mode: "", MaxJobs: 0, OnLimit: "", FallbackModel: "",
+		RoutineModel: "", RoutineURL: "",
 	}
 }
 

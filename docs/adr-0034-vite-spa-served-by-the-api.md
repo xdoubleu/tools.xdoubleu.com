@@ -30,8 +30,8 @@ pages sit under dynamic routes whose IDs are known only at runtime.
   kobo-gateway downloads in `public/downloads/`. There is no deploy order.
 - **Server pieces moved to Go:** `/env.js` (replaces `window.__ENV__`
   injection), `/sw.js` with the `OFFLINE_DISABLED` kill switch, `/release`,
-  `POST /logs` (log relay), `POST /web-vitals` (the `web_vitals_seconds`
-  histogram, now on the api's `/metrics`), share-page `<title>`/noindex
+  `POST /logs` (log relay), `POST /web-vitals` (removed 2026-12: PostHog owns web vitals, ADR-0024;
+  the `web_vitals_seconds` histogram went with it), share-page `<title>`/noindex
   injection, and a static CSP (no nonce; PostHog's assets host is the only
   script host). The OAuth consent screen calls `/oauth2/authorize` with
   `Accept: application/json` and navigates to the returned `location`.

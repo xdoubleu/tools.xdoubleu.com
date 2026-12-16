@@ -71,7 +71,7 @@ func firstNonFlag(args []string) string {
 
 // HostGH runs gh when it is installed; without it every call fails.
 func HostGH(ctx context.Context, dir string, args ...string) (string, error) {
-	path, err := exec.LookPath("gh")
+	path, err := LookHost("gh")
 	if err != nil {
 		return "", fmt.Errorf("gh: %w", err)
 	}

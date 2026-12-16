@@ -14,8 +14,19 @@ import (
 	"tools.xdoubleu.com/wardcase/vm"
 )
 
+// newOpenShell dials the gateway; tests replace it.
+var newOpenShell = vm.NewOpenShellSandbox //nolint:gochecknoglobals // tests replace it
+
+// gatewayCheck asks the gateway for its health; tests replace it.
+//
+//nolint:gochecknoglobals // tests replace it
+var gatewayCheck = (*vm.OpenShellSandbox).Check
+
 // diskFree reads a volume's free bytes; tests replace it.
 var diskFree = runner.FreeBytes //nolint:gochecknoglobals // tests replace it
+
+// dockerDiskFree reads Docker's disk inside Colima; tests replace it.
+var dockerDiskFree = runner.DockerFree //nolint:gochecknoglobals // tests replace it
 
 // dataDirPerm keeps job data to this user.
 const dataDirPerm = 0o700
@@ -31,55 +42,32 @@ func newJobRunner(
 	log *slog.Logger,
 	exec runner.Execer,
 ) (*runner.JobRunner, error) {
-	box := &runner.ContainerSandbox{
-		Image:      cfg.ReleaseImage(WardcaseVersion),
-		Exec:       exec,
-		Proxy:      nil,
-		ProxyPort:  runner.EgressProxyPort,
-		GoModCache: cfg.GoModCache,
-		NPMCache:   cfg.NPMCache,
-		// The store wardcase's own sessions share, so a flake's tools are fetched once.
-		NixStore:    filepath.Join(a.home, ".local", "state", "wardcase", "nix"),
-		NixStoreMax: 0,
-		CPUs:        "",
-		Memory:      "",
-		TempDir:     "",
-	}
-	if err := box.Check(ctx); err != nil {
-		return nil, fmt.Errorf("jobs cannot run on this Mac: %w", err)
-	}
-	if err := os.MkdirAll(box.NixStore, dataDirPerm); err != nil {
-		return nil, fmt.Errorf("nix store directory: %w", err)
+	parts, err := newSandboxParts(ctx, a, cfg, exec)
+	if err != nil {
+		return nil, err
 	}
 	dataDir := cfg.DataPath(a.home)
-	if err := os.MkdirAll(dataDir, dataDirPerm); err != nil {
+	if err = os.MkdirAll(dataDir, dataDirPerm); err != nil {
 		return nil, fmt.Errorf("data directory: %w", err)
 	}
+	disks := watchedDisks(cfg, dataDir, exec)
 	jobs := &runner.JobRunner{
-		NoCIGrace: 0,
-		OpenChat:  nil, DiscardChat: nil, CommitChat: nil,
-		ChatOrder: cfg.ChatOrder,
-		API:       runner.NewClient(cfg.Server, Release),
-		Token:     token,
-		// Read each time, so `config repos add` takes effect without a restart.
-		Allowed: func() ([]string, error) {
-			current, _, err := a.loadConfig()
-			return current.Repos, err
-		},
+		NoCIGrace: 0, BoardURL: "",
+		OpenChat: nil, DiscardChat: nil, CommitChat: nil,
+		API:   runner.NewClient(cfg.Server, Release),
+		Token: token,
 		Git: &runner.Git{
 			Dir:        dataDir,
 			RemoteURL:  runner.GitHubURL,
 			Run:        nil,
 			RunWithEnv: nil,
 		},
-		Sandbox: box,
-		Preflight: runner.Preflights(
+		Sandbox: parts.box,
+		Preflight: runner.Preflights(append([]func(context.Context) error{
 			runner.FilePressurePreflight(runner.SystemFiles),
-			runner.NixStorePreflight(box.NixStore),
-		),
-		StopVMs:       box.StopRuns,
-		SweepVMs:      box.Sweep,
-		Remount:       runner.NixRemounter{Dir: box.NixStore, Exec: exec}.Remount,
+			disks.Preflight,
+		}, parts.preflights...)...),
+		SweepVMs:      parts.sweep,
 		Paused:        a.holdClaims,
 		MaxJobs:       a.maxJobs,
 		Mode:          a.mode,
@@ -87,14 +75,18 @@ func newJobRunner(
 		HarnessFor:    a.harness,
 		ClaudeToken:   storedSecret(a.secrets, runner.SecretClaude),
 		OpenRouterKey: storedSecret(a.secrets, runner.SecretOpenRouter),
+		PentestSecret: a.secrets.GetSecret,
 		AuthorEmail:   cfg.BotEmail,
 		MCP:           deviceMCP,
+		Alert:         a.control.Notify,
+		Credentials:   deviceCredentials,
 		Sessions:      runner.NewSessionAPI,
 		OnLimit:       a.onLimit,
 		Proxy: func(
 			job *runner.ClaimedJob, servers []runner.MCPServer,
+			creds []runner.CredentialRoute,
 		) (runner.ProxyListener, error) {
-			return newJobProxy(cfg, job, a.secrets, servers, log)
+			return newJobProxy(cfg, job, a.secrets, servers, creds, log)
 		},
 		Activity:     a.activity,
 		DataDir:      dataDir,
@@ -116,15 +108,52 @@ func newJobRunner(
 	if a.control != nil {
 		a.control.SetClaimSources(runner.ClaimSources{
 			Max: jobs.MaxJobsNow, Jobs: jobs.RunningJobs, LimitUntil: jobs.LimitUntil,
-			Fault: jobs.Fault,
+			Fault: jobs.Fault, Disks: disks.Readings,
 		})
 	}
-	jobs.MakeRoom(ctx, func(ctx context.Context) { pruneImages(ctx, cfg, exec, log) })
-	if err := ensureImage(ctx, cfg, exec); err != nil {
-		return nil, err
+	if !cfg.UsesContainer() && exec != nil {
+		go newDiskSweeper(a, cfg, jobs, disks, exec, log).Run(ctx)
 	}
-	pruneImages(ctx, cfg, exec, log)
+	if parts.container {
+		jobs.MakeRoom(ctx, func(ctx context.Context) { pruneImages(ctx, cfg, exec, log) })
+		if err = ensureImage(ctx, cfg, exec); err != nil {
+			return nil, err
+		}
+		pruneImages(ctx, cfg, exec, log)
+	}
 	return jobs, nil
+}
+
+// watchedDisks are the volumes whose free space holds claims: the data volume
+// and, on OpenShell, Docker's disk inside Colima.
+func watchedDisks(
+	cfg runner.Config, dataDir string, exec runner.Execer,
+) *runner.DiskMonitor {
+	disks := &runner.DiskMonitor{Min: 0, Disks: []runner.Disk{{
+		Name: "volume", Path: dataDir,
+		Free: func(context.Context) (uint64, error) { return diskFree(dataDir) },
+	}}}
+	if !cfg.UsesContainer() && exec != nil {
+		disks.Disks = append(disks.Disks, runner.Disk{
+			Name: "docker", Path: "colima:/var/lib/docker",
+			Free: func(ctx context.Context) (uint64, error) {
+				return dockerDiskFree(ctx, exec)
+			},
+		})
+	}
+	return disks
+}
+
+// newDiskSweeper bounds the runner's footprint on OpenShell.
+func newDiskSweeper(
+	a *app, cfg runner.Config, jobs *runner.JobRunner,
+	disks *runner.DiskMonitor, exec runner.Execer, log *slog.Logger,
+) *runner.DiskSweeper {
+	return &runner.DiskSweeper{
+		Exec: exec, Image: cfg.ReleaseImage(WardcaseVersion),
+		CleanJobs: jobs.CleanJobs, Monitor: disks, Alert: a.control.Notify,
+		Log: log, Now: nil,
+	}
 }
 
 // onLimit is what a usage limit does and the model it falls back to, read each
@@ -152,12 +181,16 @@ func (a *app) mode() string {
 	return cfg.EffectiveMode()
 }
 
-// harness is the harness jobs run on, read each time so `config mode` takes effect
-// without a restart: OpenCode on the configured OpenRouter model, else Claude Code.
-func (a *app) harness() runner.Harness {
+// harness is the harness a job runs on, read each time so `config mode` takes
+// effect without a restart: a routine job on the local model when one is set, else
+// OpenCode on the configured OpenRouter model, else Claude Code.
+func (a *app) harness(job *runner.ClaimedJob) runner.Harness {
 	cfg, _, err := a.loadConfig()
 	if err != nil {
 		return runner.ClaudeCode{Provider: ""}
+	}
+	if job != nil && job.Routine != "" && cfg.LocalRoutines() {
+		return runner.OpenCode{Model: cfg.RoutineModel, Provider: runner.LocalProvider}
 	}
 	if cfg.EffectiveMode() == runner.ModeOpenCode {
 		return runner.OpenCode{Model: cfg.FallbackModel, Provider: ""}
@@ -239,4 +272,67 @@ func deviceMCP() ([]runner.MCPServer, []string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), mcpCheckTimeout)
 	defer cancel()
 	return session.JobMCPServers(ctx)
+}
+
+// deviceCredentials is the credential routes a routine gets: the signed-in ones
+// marked for jobs, and the names of those it must run without.
+func deviceCredentials() ([]runner.CredentialRoute, []string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), mcpCheckTimeout)
+	defer cancel()
+	return session.JobCredentials(ctx)
+}
+
+// sandboxParts is what the chosen sandbox backend gives the job runner.
+type sandboxParts struct {
+	box        runner.Sandbox
+	preflights []func(context.Context) error
+	sweep      func(context.Context) []string
+	container  bool
+}
+
+// newSandboxParts builds the sandbox: OpenShell's, unless the config asks for the
+// Apple container VMs. OpenShell mounts nothing from the host, so it has no Nix
+// volume; its preflight is Colima and the gateway, and its sweep deletes the
+// gateway's leftover sandboxes.
+func newSandboxParts(
+	ctx context.Context,
+	a *app,
+	cfg runner.Config,
+	exec runner.Execer,
+) (*sandboxParts, error) {
+	if !cfg.UsesContainer() {
+		box, _, err := newOpenShell(cfg.ReleaseImage(WardcaseVersion))
+		if err != nil {
+			return nil, fmt.Errorf("jobs cannot run on this Mac: %w", err)
+		}
+		return &sandboxParts{
+			box: box, container: false, sweep: box.Sweep,
+			preflights: []func(context.Context) error{
+				runner.EnginePreflight(exec, func(ctx context.Context) error {
+					return gatewayCheck(box, ctx)
+				}),
+			},
+		}, nil
+	}
+	box := &runner.ContainerSandbox{
+		Image:      cfg.ReleaseImage(WardcaseVersion),
+		Exec:       exec,
+		Proxy:      nil,
+		ProxyPort:  runner.EgressProxyPort,
+		GoModCache: cfg.GoModCache,
+		NPMCache:   cfg.NPMCache,
+		// The store wardcase's own sessions share, so a flake's tools are fetched once.
+		NixStore:    filepath.Join(a.home, ".local", "state", "wardcase", "nix"),
+		NixStoreMax: 0,
+		CPUs:        "", Memory: "", TempDir: "",
+	}
+	if err := box.Check(ctx); err != nil {
+		return nil, fmt.Errorf("jobs cannot run on this Mac: %w", err)
+	}
+	if err := os.MkdirAll(box.NixStore, dataDirPerm); err != nil {
+		return nil, fmt.Errorf("nix store directory: %w", err)
+	}
+	return &sandboxParts{
+		box: box, preflights: nil, sweep: box.Sweep, container: true,
+	}, nil
 }

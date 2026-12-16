@@ -1,4 +1,4 @@
-import { create } from '@bufbuild/protobuf'
+import { create, type MessageInitShape } from '@bufbuild/protobuf'
 import {
   Harness,
   JobSchema,
@@ -6,6 +6,7 @@ import {
   ListReposResponseSchema,
   RepoSchema,
   TaskPriority,
+  TaskJobSchema,
   TaskSchema,
   TaskSignalSchema,
   TaskStatus,
@@ -17,6 +18,9 @@ import {
   ListAgentAccountsResponseSchema
 } from '@/lib/gen/factory/v1/agent_accounts_pb'
 import {
+  jobState,
+  ordinal,
+  runningFor,
   jobStatusVariant,
   routineIntervalLabel,
   COLUMNS,
@@ -37,7 +41,6 @@ import {
   filterByLabels,
   filterByQuery,
   filterByRepo,
-  taskForIdQuery,
   groupByStatus,
   harnessLabel,
   isProductLabel,
@@ -46,13 +49,13 @@ import {
   PRODUCT_LABELS,
   repoLabel,
   reposOf,
+  runnerJobsOff,
   runnerState,
   jobActive,
   jobRunner,
   formatLimitTime,
   limitNotice,
   jobLimitNote,
-  awaitingPickupApproval,
   deployBadge,
   jobStatusLabel,
   prBadge,
@@ -75,7 +78,6 @@ describe('board', () => {
   it('lists the columns in board order', () => {
     expect(COLUMNS.map((c) => c.label)).toEqual([
       'Backlog',
-      'Waiting',
       'Ready',
       'In progress',
       'In review',
@@ -101,10 +103,10 @@ describe('board', () => {
       create(TaskSchema, { id: 'c', status: TaskStatus.DONE })
     ]
     const groups = groupByStatus(tasks, true)
-    expect(groups).toHaveLength(8)
+    expect(groups).toHaveLength(7)
     expect(groups[0].tasks.map((t) => t.id)).toEqual(['b'])
     expect(groups[1].tasks).toEqual([])
-    expect(groups[7].tasks.map((t) => t.id)).toEqual(['a', 'c'])
+    expect(groups[6].tasks.map((t) => t.id)).toEqual(['a', 'c'])
   })
 
   it('leaves the Done column off by default', () => {
@@ -192,16 +194,6 @@ describe('board', () => {
     expect(filterByQuery(tasks, 'beta').map((t) => t.id)).toEqual(['T-9'])
     expect(filterByQuery(tasks, 't-828').map((t) => t.id)).toEqual(['T-828'])
     expect(filterByQuery(tasks, 'nope')).toEqual([])
-  })
-
-  it('finds the task an exact id query names', () => {
-    const tasks = [create(TaskSchema, { id: 'T-828' }), create(TaskSchema, { id: 'T-8' })]
-    for (const q of ['T-828', 't828', '828', ' t-828 ']) {
-      expect(taskForIdQuery(tasks, q)?.id).toBe('T-828')
-    }
-    expect(taskForIdQuery(tasks, '8')?.id).toBe('T-8')
-    expect(taskForIdQuery(tasks, '829')).toBeUndefined()
-    expect(taskForIdQuery(tasks, 'signed out')).toBeUndefined()
   })
 
   it('filters tasks by label, and lists the distinct labels across them sorted', () => {
@@ -437,21 +429,6 @@ describe('board', () => {
     expect(jobRunner(job)).toBe('Claude Code → OpenCode · vendor/model')
   })
 
-  it('flags only an unapproved Ready task of a repo with auto pickup on', () => {
-    const repos = [
-      create(RepoSchema, { id: 'on', autoPickup: true }),
-      create(RepoSchema, { id: 'off', autoPickup: false })
-    ]
-    const task = (repoId: string, status: TaskStatus, pickupApproved: boolean) =>
-      create(TaskSchema, { repoId, status, pickupApproved })
-
-    expect(awaitingPickupApproval(task('on', TaskStatus.READY, false), repos)).toBe(true)
-    expect(awaitingPickupApproval(task('on', TaskStatus.READY, true), repos)).toBe(false)
-    expect(awaitingPickupApproval(task('on', TaskStatus.BACKLOG, false), repos)).toBe(false)
-    expect(awaitingPickupApproval(task('off', TaskStatus.READY, false), repos)).toBe(false)
-    expect(awaitingPickupApproval(task('gone', TaskStatus.READY, false), repos)).toBe(false)
-  })
-
   it('recognises the fixed product labels and filters tasks by them', () => {
     expect(PRODUCT_LABELS).toContain('books')
     expect(PRODUCT_LABELS).toContain('platform')
@@ -556,17 +533,26 @@ describe('routines', () => {
   })
 })
 
+describe('runnerJobsOff', () => {
+  it('reports the reason only for an online runner', () => {
+    const off = { jobsOff: 'container too old' }
+    expect(runnerJobsOff(create(RunnerSchema, { ...off, online: true }))).toBe('container too old')
+    expect(runnerJobsOff(create(RunnerSchema, off))).toBe('')
+    expect(runnerJobsOff(undefined)).toBe('')
+  })
+})
+
 describe('waiting', () => {
   const waiting = (id: string, wait: object) =>
-    create(TaskSchema, { id, status: TaskStatus.WAITING, wait })
+    create(TaskSchema, { id, status: TaskStatus.IN_PROGRESS, wait })
 
-  it('filters Waiting tasks by kind and keeps other columns', () => {
+  it('filters tasks by the kind of wait they carry, in any column', () => {
     const tasks = [
       waiting('a', { kind: WaitKind.OWNER }),
       waiting('b', { kind: WaitKind.DEPLOY }),
       create(TaskSchema, { id: 'c', status: TaskStatus.READY })
     ]
-    expect(filterByWaitKind(tasks, WaitKind.OWNER).map((t) => t.id)).toEqual(['a', 'c'])
+    expect(filterByWaitKind(tasks, WaitKind.OWNER).map((t) => t.id)).toEqual(['a'])
     expect(filterByWaitKind(tasks, WaitKind.UNSPECIFIED)).toHaveLength(3)
   })
 
@@ -603,5 +589,76 @@ describe('waiting', () => {
     const owner = waitParams(WaitKind.OWNER, 'T-1', 'why', '2026-12-12')
     expect(owner.taskIds).toEqual([])
     expect(Date.parse(owner.reviewAt)).not.toBeNaN()
+  })
+})
+
+describe('job state', () => {
+  const now = Date.parse('2026-12-16T12:00:00Z')
+  const task = (fields: MessageInitShape<typeof TaskSchema> = {}) =>
+    create(TaskSchema, { id: 't-1', status: TaskStatus.IN_PROGRESS, ...fields })
+
+  it('writes ordinals', () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 112].map(ordinal)).toEqual([
+      '1st',
+      '2nd',
+      '3rd',
+      '4th',
+      '11th',
+      '12th',
+      '13th',
+      '21st',
+      '22nd',
+      '112th'
+    ])
+  })
+
+  it('writes how long a job ran', () => {
+    expect(runningFor('2026-12-16T11:59:40Z', now)).toBe('<1m')
+    expect(runningFor('2026-12-16T11:48:00Z', now)).toBe('12m')
+    expect(runningFor('2026-12-16T10:55:00Z', now)).toBe('1h 5m')
+    expect(runningFor('', now)).toBe('<1m')
+  })
+
+  it('shows a running job with its runner', () => {
+    const job = create(TaskJobSchema, {
+      taskId: 't-1',
+      state: 'running',
+      startedAt: '2026-12-16T11:48:00Z',
+      runner: 'mac-1'
+    })
+    expect(jobState(task(), [job], now, false)).toEqual({
+      kind: 'running',
+      label: 'Running 12m on mac-1'
+    })
+  })
+
+  it('shows the queue position of a queued job', () => {
+    const job = create(TaskJobSchema, { taskId: 't-1', state: 'queued', queuePosition: 2 })
+    const other = create(TaskJobSchema, { taskId: 't-2', state: 'queued', queuePosition: 1 })
+    expect(jobState(task(), [other, job], now, false)).toEqual({
+      kind: 'queued',
+      label: '2nd in queue'
+    })
+  })
+
+  it('says nobody is on an in-progress task with no job', () => {
+    expect(jobState(task(), [], now, false)?.kind).toBe('nobody')
+  })
+
+  it('says nobody is on a red pull request, whatever the column', () => {
+    const red = task({ status: TaskStatus.IN_REVIEW, prState: 'open', prCi: 'failing' })
+    expect(jobState(red, [], now, false)?.kind).toBe('nobody')
+    const conflicting = task({
+      status: TaskStatus.IN_REVIEW,
+      prState: 'open',
+      prMergeable: 'conflicting'
+    })
+    expect(jobState(conflicting, [], now, false)?.kind).toBe('nobody')
+  })
+
+  it('stays quiet while waiting on CI, a merge or a wait overlay', () => {
+    expect(jobState(task({ prState: 'open', prCi: 'pending' }), [], now, false)).toBeUndefined()
+    expect(jobState(task(), [], now, true)).toBeUndefined()
+    expect(jobState(task({ status: TaskStatus.BACKLOG }), [], now, false)).toBeUndefined()
   })
 })

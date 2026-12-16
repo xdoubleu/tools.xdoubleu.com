@@ -25,7 +25,7 @@ ADR-0046 aimed for anyone to self-host the apps: a Compose file, a Helm chart, a
 | Candidate | Decision |
 |---|---|
 | wardcase | extract |
-| factory (board, runner, optional server) | extract as a standalone app (T-345) |
+| factory (board, runner, optional server) | extract as a standalone app (T-345); the core is the in-monorepo module `wardkeep/` ([adr-0078](adr-0078-wardkeep-factory-core.md)) |
 | diff-coverage, marketplace skills | already external |
 | agent identity (OAuth 2.1 AS, agent accounts, delegation, grants) | extract after decoupling from the users model and factory protos |
 | selfupdate | keep until a second consumer |

@@ -1,6 +1,6 @@
 ---
 name: red-pr-repair
-description: Drive every red or stuck PR in scope (the owner's, factory `agent/` branches, Renovate/Dependabot) back to green and merging — diagnose the CI failure, rebase a conflict, re-run stale checks, arm auto-merge, or comment why it can't be fixed; never abandon. Also handles a red `main`, which goes first. Use for "fix the red PRs", "unstall the dependency PRs", "run the red-PR repair sweep" — also the skill the factory routine runs unattended in diagnose-only mode.
+description: Drive every red or stuck PR in scope (the owner's, factory `agent/` branches, Renovate/Dependabot) back to green and merging — diagnose the CI failure, rebase a conflict, re-run stale checks, arm auto-merge, or comment why it can't be fixed; never abandon. Also handles a red `main`, which goes first. Runs the moment CI fails (factory App `workflow_run` webhook), not on a poll; the nightly `monitoring-sweep` files tasks for PRs that linger red. Use for "fix the red PRs", "unstall the dependency PRs", "run the red-PR repair sweep" — also the skill the factory routine runs unattended in diagnose-only mode.
 ---
 
 # Red PR Repair
@@ -105,12 +105,21 @@ and move the PR's task (`Task: ... (T-n)`) to Needs you with
 `factory_move_task` plus a `factory_comment_task` linking the comment.
 Never close or merge.
 
+A repair job (including one filed from a routine-found task) commits on its
+job branch (merging origin/<pr-head> into it, never checking out the PR head);
+the runner pushes that to the PR's own head branch. When it may not, it comments
+the exact steps. After a merge that moved files, `go build ./...` in every touched module
+is required before publishing, even when lint or test cannot run; publish when
+it passes and name the gates that could not run, so CI decides.
+
 ## Entry point 4: the factory routine (diagnose only)
 
-The routine's VM reads GitHub through the `gh` credential route and pushes
-nothing ([adr-0052](../../../docs/adr-0052-factory-scheduled-routines.md));
-it files board tasks instead. Use `gh pr list`, `gh run list` and `gh run view
---log-failed` (scope and trust rules of entry point 1; a red `main` is in scope
+The routine's VM has no `gh`: it reads GitHub through the `gh` credential route
+with `curl -fsS --noproxy '*' "$WARDCASE_PROXY/cred-gh/<REST path>"` (GET only)
+and pushes nothing ([adr-0052](../../../docs/adr-0052-factory-scheduled-routines.md));
+it files board tasks instead. Use the REST `pulls`, `actions/runs` and
+`actions/jobs/<id>/logs` endpoints of the origin repo (the proxy follows the
+logs redirect to the blob store itself, so `curl` returns the log text; scope and trust rules of entry point 1; a red `main` is in scope
 and goes first), work the candidates one at a time in this session, and for
 each file one refined board task through `refine-task` (or comment on the
 existing one), created with `status: ready` and the `routine-found` label

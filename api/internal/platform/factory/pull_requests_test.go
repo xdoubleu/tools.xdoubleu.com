@@ -18,8 +18,8 @@ import (
 	"tools.xdoubleu.com/internal/kit/logging"
 	sharedmocks "tools.xdoubleu.com/internal/mocks"
 	"tools.xdoubleu.com/internal/platform/factory"
-	"tools.xdoubleu.com/internal/platform/factory/internal/services"
-	"tools.xdoubleu.com/internal/platform/githubapp"
+	"tools.xdoubleu.com/wardkeep/githubapp"
+	"tools.xdoubleu.com/wardkeep/services"
 )
 
 func ended(state string) githubapp.PullRequestStatus {
@@ -230,7 +230,7 @@ func TestWithoutAGitHubAppNothingIsPolled(t *testing.T) {
 
 	require.NoError(t, env.poll(t))
 	got := env.task(t, task.Id)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_WAITING, got.Task.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS, got.Task.Status)
 	assert.Empty(t, got.Jobs[0].PrState)
 }
 
@@ -353,7 +353,7 @@ func (gh *fakeGitHub) openLinked(url string, number int, body string) {
 	gh.open = append(gh.open,
 		githubapp.OpenPullRequest{
 			URL: url, Number: number, Title: "", Branch: "", Body: body, SameRepo: false,
-			Author: "",
+			Author: "", Labels: nil,
 		})
 }
 

@@ -5,13 +5,13 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/wardkeep/models"
 )
 
 func TestTheRunnerGetsWhatItActsOn(t *testing.T) {
 	for _, kind := range []string{
 		models.ChatEventMessage, models.ChatEventAnswer, models.ChatEventStopped,
-		models.ChatEventSwitchRequest, models.ChatEventRepoAttached, models.ChatEventHandOff,
+		models.ChatEventRepoAttached, models.ChatEventHandOff,
 	} {
 		assert.True(t, isPrompt(kind), kind)
 	}

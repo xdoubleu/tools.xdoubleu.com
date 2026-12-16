@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
+
+	wk "tools.xdoubleu.com/wardkeep/runner"
 )
 
 const (
@@ -31,6 +33,10 @@ var ErrNoSecret = errors.New("secret not stored")
 const (
 	SecretClaude     = "claude"
 	SecretOpenRouter = "openrouter"
+	// The prod-pentest test account's credentials, given only to that routine's job.
+	SecretPentestEmail    = wk.SecretPentestEmail
+	SecretPentestPassword = wk.SecretPentestPassword
+	SecretPentestTOTP     = wk.SecretPentestTOTP
 )
 
 // SecretStore keeps the credentials jobs use: the Claude setup-token and the
@@ -116,7 +122,8 @@ func (k *Keychain) SetSecret(name, value string) error {
 }
 
 func validSecretName(name string) bool {
-	return name == SecretClaude || name == SecretOpenRouter
+	_, pentest := PentestEnv()[name]
+	return pentest || name == SecretClaude || name == SecretOpenRouter
 }
 
 // Set stores the token, replacing any earlier one.

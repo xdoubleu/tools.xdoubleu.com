@@ -4,8 +4,7 @@ import { Artwork } from '@/components/ui/artwork'
 import { FieldError } from '@/components/ui/field-error'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { LinkCard } from '@/components/ui/link-card'
+import { ItemCard } from '@/components/ui/item-card'
 import { useCreateBook } from '@/hooks/useBooks'
 import { statusLabel } from '@/lib/books/bookShelves'
 import { formatSeriesPosition } from '@/lib/books/series'
@@ -21,30 +20,59 @@ export default function SeriesEntryRow({ entry, onAdded }: SeriesEntryRowProps) 
   const owned = entry.userBook
   if (owned?.book) {
     return (
-      <LinkCard
+      <ItemCard
         href={`/books/${owned.id}`}
         aria-label={owned.book.title}
-        linkClassName="flex items-start gap-3"
-      >
-        <Artwork
-          src={owned.book.coverUrl}
-          title={owned.book.title}
-          alt={owned.book.title}
-          initials={2}
-          size="md"
-        />
-        <div className="min-w-0 flex-1">
-          {position && <p className="text-xs text-muted">{position}</p>}
-          <h3 className="text-sm font-semibold leading-snug">{owned.book.title}</h3>
-          <Badge variant={owned.status === 'read' ? 'success' : 'secondary'} className="mt-1">
+        title={owned.book.title}
+        artwork={
+          <Artwork
+            src={owned.book.coverUrl}
+            title={owned.book.title}
+            alt={owned.book.title}
+            initials={2}
+            size="md"
+          />
+        }
+        meta={position ? <span className="block truncate">{position}</span> : undefined}
+        status={
+          <Badge variant={owned.status === 'read' ? 'success' : 'secondary'}>
             {statusLabel(owned.status)}
           </Badge>
-        </div>
-      </LinkCard>
+        }
+      />
     )
   }
   if (!entry.external) return null
+  if (entry.coveredBy?.book) return <CoveredEntry entry={entry} position={position} />
   return <MissingEntry entry={entry} position={position} onAdded={onAdded} />
+}
+
+/** A Hardcover volume an owned omnibus already covers. */
+function CoveredEntry({ entry, position }: { entry: SeriesEntry; position: string }) {
+  const ext = entry.external!
+  const omnibus = entry.coveredBy!
+  return (
+    <div className="h-full" data-testid="series-covered">
+      <ItemCard
+        href={`/books/${omnibus.id}`}
+        title={ext.title}
+        artwork={
+          <Artwork src={ext.coverUrl} title={ext.title} alt={ext.title} initials={2} size="md" />
+        }
+        meta={
+          <>
+            {position && <span className="block truncate">{position}</span>}
+            <span className="block truncate text-xs">In {omnibus.book!.title}</span>
+          </>
+        }
+        status={
+          <Badge variant={omnibus.status === 'read' ? 'success' : 'secondary'}>
+            {omnibus.status === 'read' ? 'Read in omnibus' : 'In omnibus'}
+          </Badge>
+        }
+      />
+    </div>
+  )
 }
 
 function MissingEntry({
@@ -87,22 +115,34 @@ function MissingEntry({
   }
 
   return (
-    <Card className="flex flex-col gap-3 sm:flex-row sm:items-start" data-testid="series-missing">
-      <div className="flex min-w-0 flex-1 items-start gap-3">
-        <Artwork src={ext.coverUrl} title={ext.title} alt={ext.title} initials={2} size="md" />
-        <div className="min-w-0 flex-1">
-          {position && <p className="text-xs text-muted">{position}</p>}
-          <h3 className="text-sm font-semibold leading-snug">{ext.title}</h3>
-          {ext.authors.length > 0 && <p className="text-xs text-muted">{ext.authors.join(', ')}</p>}
-          <Badge variant="warn" className="mt-1">
-            Not in library
-          </Badge>
-          {error && <FieldError className="mt-1">Failed to add. Try again.</FieldError>}
-        </div>
-      </div>
-      <Button size="sm" variant="secondary" disabled={adding} onClick={handleAdd}>
-        {adding ? 'Adding…' : `Add to ${statusLabel('to-read')}`}
-      </Button>
-    </Card>
+    <div className="h-full" data-testid="series-missing">
+      <ItemCard
+        // Without a provider id there is no external page to open.
+        href={ext.providerId ? `/books/external/${ext.provider}/${ext.providerId}` : undefined}
+        title={ext.title}
+        artwork={
+          <Artwork src={ext.coverUrl} title={ext.title} alt={ext.title} initials={2} size="md" />
+        }
+        meta={
+          position || ext.authors.length > 0 ? (
+            <>
+              {position && <span className="block truncate">{position}</span>}
+              {ext.authors.length > 0 && (
+                <span className="block truncate text-xs">{ext.authors.join(', ')}</span>
+              )}
+            </>
+          ) : undefined
+        }
+        status={<Badge variant="warn">Not in library</Badge>}
+        actions={
+          <>
+            <Button size="sm" variant="secondary" disabled={adding} onClick={handleAdd}>
+              {adding ? 'Adding…' : `Add to ${statusLabel('to-read')}`}
+            </Button>
+            {error && <FieldError>Failed to add. Try again.</FieldError>}
+          </>
+        }
+      />
+    </div>
   )
 }

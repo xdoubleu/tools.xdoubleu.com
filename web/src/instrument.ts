@@ -39,6 +39,8 @@ if (postHogKey) {
     capture_pageleave: true,
     autocapture: true,
     capture_dead_clicks: true,
+    // Native Web Vitals ($web_vitals: LCP/INP/CLS/FCP per $pathname and device).
+    capture_performance: { web_vitals: true },
     // Replay and autocapture skip `.ph-no-capture` (MFA secrets, recovery codes).
     before_send: scrubPostHogEvent
   })

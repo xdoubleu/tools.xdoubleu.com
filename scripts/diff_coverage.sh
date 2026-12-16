@@ -14,9 +14,11 @@ cmd=${1:?usage: diff_coverage.sh go|lcov|merge ...}
 shift
 case "$cmd" in
 go)
-  # AppKit code has no window server under go test; entry.go is process wiring.
+  # AppKit code has no window server under go test; entry.go is process wiring;
+  # jobapitest is a contract the api and runner modules run against their own stores.
   set -- --exclude '**/*_mock.go' --exclude '**/gen/**' \
-    --exclude '**/menubar_darwin.go' --exclude 'cmd/factory-runner/entry.go' "$@"
+    --exclude '**/menubar_darwin.go' --exclude 'cmd/factory-runner/entry.go' \
+    --exclude '**/jobapitest/**' "$@"
   ;;
 lcov)
   # Mirrors web/vite.config.ts test.coverage include/exclude (ts/tsx only, so no JSON data or generated READMEs).

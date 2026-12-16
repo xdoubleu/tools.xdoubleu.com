@@ -111,3 +111,19 @@ func (h *Handler) UndoDropSeries(
 	}
 	return &booksv1.UndoDropSeriesResponse{}, nil
 }
+
+func (h *Handler) SetSeriesNotASeries(
+	ctx context.Context,
+	req *booksv1.SetSeriesNotASeriesRequest,
+) (*booksv1.SetSeriesNotASeriesResponse, error) {
+	userID, name, err := seriesName(ctx, req.Name)
+	if err != nil {
+		return nil, err
+	}
+	if err = h.services.Books.SetSeriesNotASeries(
+		ctx, userID, name, req.NotASeries,
+	); err != nil {
+		return nil, mapError(err)
+	}
+	return &booksv1.SetSeriesNotASeriesResponse{}, nil
+}

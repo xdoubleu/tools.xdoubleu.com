@@ -1,6 +1,7 @@
 package services
 
 import (
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -219,6 +220,72 @@ func normalizeAuthor(s string) string {
 		}
 	}
 	return normalizeString(s)
+}
+
+// nameTokens folds a name into its word set, whatever the order or comma use.
+// Single-letter initials are dropped unless nothing else remains.
+func nameTokens(s string) map[string]struct{} {
+	all := map[string]struct{}{}
+	long := map[string]struct{}{}
+	for _, w := range strings.FieldsFunc(s, func(r rune) bool {
+		return unicode.IsSpace(r) || r == ','
+	}) {
+		n := normalizeString(w)
+		if n == "" {
+			continue
+		}
+		all[n] = struct{}{}
+		if len([]rune(n)) > 1 {
+			long[n] = struct{}{}
+		}
+	}
+	if len(long) > 0 {
+		return long
+	}
+	return all
+}
+
+// nameKey is the sorted token set, equal for names differing only in order.
+func nameKey(s string) string {
+	toks := slices.Sorted(maps.Keys(nameTokens(s)))
+	return strings.Join(toks, " ")
+}
+
+func hasNames(authors []string) bool {
+	return slices.ContainsFunc(
+		authors,
+		func(a string) bool { return len(nameTokens(a)) > 0 },
+	)
+}
+
+// namesMatch reports whether one name's words all appear in the other's, so
+// "Brandon Sanderson", "Sanderson, Brandon" and "Sanderson" all match.
+func namesMatch(a, b string) bool {
+	ta, tb := nameTokens(a), nameTokens(b)
+	if len(ta) == 0 || len(tb) == 0 {
+		return false
+	}
+	if len(ta) > len(tb) {
+		ta, tb = tb, ta
+	}
+	for k := range ta {
+		if _, ok := tb[k]; !ok {
+			return false
+		}
+	}
+	return true
+}
+
+// authorsOverlap reports whether any author in a matches any in b.
+func authorsOverlap(a, b []string) bool {
+	for _, x := range a {
+		for _, y := range b {
+			if namesMatch(x, y) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // normalizeISBN strips non-digits so formatted and plain ISBNs compare equal.

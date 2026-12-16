@@ -27,8 +27,8 @@ const apiTimeout = 15 * time.Second
 
 const statusCompleted = "completed"
 
-// errNotFound marks a 404 so getAllowingNotFound can tolerate it.
-var errNotFound = errors.New("github: not found")
+// ErrNotFound marks a 404 so getAllowingNotFound can tolerate it.
+var ErrNotFound = errors.New("github: not found")
 
 // errTransientStatus marks a retryable upstream 5xx/429 that exhausted its
 // retries; IsTransientAPIError treats it as transient so collectors log it
@@ -553,7 +553,7 @@ func (c *client) getAllowingNotFound(
 	ctx context.Context, endpoint, token string, dst any,
 ) error {
 	err := c.get(ctx, endpoint, token, dst)
-	if errors.Is(err, errNotFound) {
+	if errors.Is(err, ErrNotFound) {
 		return nil
 	}
 	return err
@@ -569,7 +569,7 @@ func (c *client) get(ctx context.Context, endpoint, token string, dst any) error
 
 	switch resp.StatusCode {
 	case http.StatusNotFound:
-		return fmt.Errorf("%w: %s", errNotFound, resp.Snippet())
+		return fmt.Errorf("%w: %s", ErrNotFound, resp.Snippet())
 	case http.StatusUnauthorized, http.StatusForbidden:
 		return fmt.Errorf(
 			"%w (%d): %s", ErrAccessDenied, resp.StatusCode, resp.Snippet(),

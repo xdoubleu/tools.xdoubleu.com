@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/factory-runner/internal/runner"
+	"tools.xdoubleu.com/wardcase/vm"
 )
 
 // memSecrets is an in-memory SecretStore.
@@ -132,11 +133,12 @@ func TestTheCommitAuthorAddressIsConfigurable(t *testing.T) {
 func TestTheJobRunnerReadsItsCredentialsFromTheKeychainWhenAJobNeedsThem(t *testing.T) {
 	e, secrets := withSecretInput(newEnv(t), "")
 	cfg := runner.Config{
-		Server: "https://example.com/api", Repos: nil, Image: "", DataDir: e.app.home + "/d",
+		Server: "https://example.com/api", Image: "", DataDir: e.app.home + "/d",
 		GoModCache: "", NPMCache: "", BotEmail: "bot@example.com",
 		Mode:    "",
 		MaxJobs: 0,
-		OnLimit: "", FallbackModel: "", ChatOrder: nil,
+		OnLimit: "", FallbackModel: "",
+		RoutineModel: "", RoutineURL: "", Sandbox: "container",
 	}
 	jr, err := newJobRunner(context.Background(), e.app, cfg, "frt_tok", quietLog(),
 		versionExec{out: "container CLI version 1.6.1", err: nil})
@@ -151,7 +153,7 @@ func TestTheJobRunnerReadsItsCredentialsFromTheKeychainWhenAJobNeedsThem(t *test
 	assert.Equal(t, "tok-1", got, "read at job time, not at startup")
 
 	job := claimedJob("agent-1", "s")
-	proxy, err := jr.Proxy(job, nil)
+	proxy, err := jr.Proxy(job, nil, nil)
 	require.NoError(t, err)
 	assert.NotNil(t, proxy)
 	box, ok := jr.Sandbox.(*runner.ContainerSandbox)
@@ -167,22 +169,24 @@ func proxyDo(h http.Handler, method, target string) int {
 
 func TestAJobProxyOffersTheBoardOnlyToAJobWithItsOwnAccount(t *testing.T) {
 	cfg := runner.Config{
-		Server: "http://127.0.0.1:1", Repos: nil, Image: "", DataDir: "",
+		Sandbox: "",
+		Server:  "http://127.0.0.1:1", Image: "", DataDir: "",
 		GoModCache: "", NPMCache: "", BotEmail: "",
 		Mode:    "",
 		MaxJobs: 0,
-		OnLimit: "", FallbackModel: "", ChatOrder: nil,
+		OnLimit: "", FallbackModel: "",
+		RoutineModel: "", RoutineURL: "",
 	}
 	secrets := newMemSecrets()
 	log := quietLog()
 
 	with, err := newJobProxy(cfg,
-		claimedJob("agent-1", "s"), secrets, nil, log)
+		claimedJob("agent-1", "s"), secrets, nil, nil, log)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusBadGateway, proxyDo(with, http.MethodPost, "/mcp"),
 		"the route exists; the token server is unreachable here")
 
-	without, err := newJobProxy(cfg, claimedJob("", ""), secrets, nil, log)
+	without, err := newJobProxy(cfg, claimedJob("", ""), secrets, nil, nil, log)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusForbidden, proxyDo(without, http.MethodPost, "/mcp"),
 		"no account, no board")
@@ -190,13 +194,15 @@ func TestAJobProxyOffersTheBoardOnlyToAJobWithItsOwnAccount(t *testing.T) {
 
 func TestAJobProxyReadsTheOpenRouterKeyOnlyWhenTheRouteIsUsed(t *testing.T) {
 	cfg := runner.Config{
-		Server: "http://127.0.0.1:1", Repos: nil, Image: "", DataDir: "",
+		Sandbox: "",
+		Server:  "http://127.0.0.1:1", Image: "", DataDir: "",
 		GoModCache: "", NPMCache: "", BotEmail: "",
 		Mode:    "",
 		MaxJobs: 0,
-		OnLimit: "", FallbackModel: "", ChatOrder: nil,
+		OnLimit: "", FallbackModel: "",
+		RoutineModel: "", RoutineURL: "",
 	}
-	p, err := newJobProxy(cfg, claimedJob("", ""), newMemSecrets(), nil, quietLog())
+	p, err := newJobProxy(cfg, claimedJob("", ""), newMemSecrets(), nil, nil, quietLog())
 	require.NoError(t, err)
 
 	assert.Equal(t, http.StatusBadGateway,
@@ -208,11 +214,13 @@ func TestAJobProxyReadsTheOpenRouterKeyOnlyWhenTheRouteIsUsed(t *testing.T) {
 
 func TestOnlyTheProdPentestRoutineGetsTheAuditRoutes(t *testing.T) {
 	cfg := runner.Config{
-		Server: "http://127.0.0.1:1", Repos: nil, Image: "", DataDir: "",
+		Sandbox: "",
+		Server:  "http://127.0.0.1:1", Image: "", DataDir: "",
 		GoModCache: "", NPMCache: "", BotEmail: "",
 		Mode:    "",
 		MaxJobs: 0,
-		OnLimit: "", FallbackModel: "", ChatOrder: nil,
+		OnLimit: "", FallbackModel: "",
+		RoutineModel: "", RoutineURL: "",
 	}
 	// A POST is refused by the route's method rule before any network call.
 	for routine, want := range map[string]int{
@@ -222,8 +230,105 @@ func TestOnlyTheProdPentestRoutineGetsTheAuditRoutes(t *testing.T) {
 	} {
 		job := claimedJob("", "")
 		job.Routine = routine
-		p, err := newJobProxy(cfg, job, newMemSecrets(), nil, quietLog())
+		p, err := newJobProxy(cfg, job, newMemSecrets(), nil, nil, quietLog())
 		require.NoError(t, err)
 		assert.Equal(t, want, proxyDo(p, http.MethodPost, "/audit-govuln/x"), routine)
 	}
+}
+
+func TestOnlyRoutineJobsGetTheLocalModelRoute(t *testing.T) {
+	teapot := func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusTeapot)
+	}
+	local := httptest.NewServer(http.HandlerFunc(teapot))
+	t.Cleanup(local.Close)
+	cfg := runner.Config{
+		Sandbox: "",
+		Server:  "http://127.0.0.1:1", Image: "", DataDir: "",
+		GoModCache: "", NPMCache: "", BotEmail: "", Mode: "", MaxJobs: 0,
+		OnLimit: "", FallbackModel: "",
+		RoutineModel: "library/gpt-oss:20b", RoutineURL: local.URL,
+	}
+	for routine, want := range map[string]int{
+		"board-hygiene": http.StatusTeapot,
+		"":              http.StatusForbidden,
+	} {
+		job := claimedJob("", "")
+		job.Routine = routine
+		p, err := newJobProxy(cfg, job, newMemSecrets(), nil, nil, quietLog())
+		require.NoError(t, err)
+		assert.Equal(t, want,
+			proxyDo(p, http.MethodPost, "/provider-local/v1/chat/completions"), routine)
+	}
+}
+
+func TestTheJobRunnerUsesOpenShellByDefault(t *testing.T) {
+	e := newEnv(t)
+	var image string
+	box := &vm.OpenShellSandbox{} //nolint:exhaustruct // only its identity matters
+	prev := newOpenShell
+	newOpenShell = func(img string) (*vm.OpenShellSandbox, func() error, error) {
+		image = img
+		return box, func() error { return nil }, nil
+	}
+	t.Cleanup(func() { newOpenShell = prev })
+	cfg := runner.Config{ //nolint:exhaustruct // defaults
+		Server: "https://example.com/api", DataDir: e.app.home + "/d",
+	}
+	jr, err := newJobRunner(context.Background(), e.app, cfg, "frt_tok", quietLog(), nil)
+	require.NoError(t, err)
+	assert.Same(t, box, jr.Sandbox)
+	assert.NotEmpty(t, image)
+	assert.NotNil(t, jr.SweepVMs)
+}
+
+func TestConfigSandboxIsSavedAndValidated(t *testing.T) {
+	e := newEnv(t)
+	require.Equal(t, 0, e.do("config", "sandbox", "container"))
+	assert.Equal(t, 1, e.do("config", "sandbox", "docker"))
+	cfg := runner.Config{} //nolint:exhaustruct // zero
+	assert.False(t, cfg.UsesContainer())
+	require.NoError(t, cfg.SetSandbox("container"))
+	assert.True(t, cfg.UsesContainer())
+}
+
+// dfExec answers `colima ssh df` with the given free kilobytes and every other
+// command with nothing.
+type dfExec struct{ kb string }
+
+func (d dfExec) Exec(
+	_ context.Context, argv []string, _ io.Reader, out io.Writer,
+) (int, error) {
+	if argv[0] == "colima" {
+		_, _ = io.WriteString(out, "h\n/dev/x 1 1 "+d.kb+" 1% /var/lib/docker\n")
+	}
+	return 0, nil
+}
+
+func TestTheJobRunnerHoldsClaimsOnALowDockerDisk(t *testing.T) {
+	e := newEnv(t)
+	prev := newOpenShell
+	newOpenShell = func(string) (*vm.OpenShellSandbox, func() error, error) {
+		box := &vm.OpenShellSandbox{} //nolint:exhaustruct // identity
+		return box, func() error { return nil }, nil
+	}
+	t.Cleanup(func() { newOpenShell = prev })
+	prevFree := diskFree
+	diskFree = func(string) (uint64, error) { return 100 << 30, nil }
+	t.Cleanup(func() { diskFree = prevFree })
+	cfg := runner.Config{ //nolint:exhaustruct // defaults
+		Server: "https://example.com/api", DataDir: e.app.home + "/d",
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	jr, err := newJobRunner(ctx, e.app, cfg, "frt_tok", quietLog(), dfExec{kb: "1024"})
+	require.NoError(t, err)
+	err = jr.Preflight(ctx)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "disk nearly full: colima:/var/lib/docker")
+
+	jr, err = newJobRunner(ctx, e.app, cfg, "frt_tok", quietLog(),
+		dfExec{kb: "99999999"})
+	require.NoError(t, err)
+	assert.NoError(t, jr.Preflight(ctx))
 }

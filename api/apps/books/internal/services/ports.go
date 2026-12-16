@@ -94,6 +94,11 @@ type BookStore interface {
 		userID string,
 		name string,
 	) ([]models.UserBook, error)
+	ListUserBooksInSeriesNames(
+		ctx context.Context,
+		userID string,
+		names []string,
+	) (map[string][]models.UserBook, error)
 	RecordKoboStoreOutcome(
 		ctx context.Context,
 		userID string,
@@ -125,7 +130,7 @@ type BookStore interface {
 		bookID uuid.UUID,
 		series *models.BookSeries,
 	) error
-	SetSeriesTotal(ctx context.Context, name string, total int) error
+	SetSeriesTotals(ctx context.Context, totals map[string]int) error
 	UpdateBookByID(ctx context.Context, book models.Book) error
 	UpdateFinishedAt(
 		ctx context.Context,
@@ -182,6 +187,9 @@ type SeriesStore interface {
 	AddSeriesEntry(ctx context.Context, userID string, name string) error
 	DropSeries(ctx context.Context, userID string, name string) error
 	UndoDropSeries(ctx context.Context, userID string, name string) error
+	SetSeriesNotASeries(
+		ctx context.Context, userID string, name string, notASeries bool,
+	) error
 	ListSeriesEntries(ctx context.Context, userID string) ([]models.SeriesEntry, error)
 	ListStartedSeriesNames(ctx context.Context, userID string) ([]string, error)
 }

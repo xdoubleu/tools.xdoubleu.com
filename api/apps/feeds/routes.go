@@ -35,6 +35,8 @@ func (a *Feeds) Routes(prefix string, mux *http.ServeMux) {
 		a.Config.EmailInboundSecret,
 		a.Config.ResendAPIKey != "",
 	).Routes(prefix, mux)
+
+	feedshttp.NewUnsubscribeHandler(a.Services.Email, a.Logger).Routes(prefix, mux)
 }
 
 // RegisterMCPTools exposes the app's read-only RPCs as MCP tools, scoped to
@@ -44,5 +46,5 @@ func (a *Feeds) RegisterMCPTools(srv *mcp.Server) {
 }
 
 func (a *Feeds) connectHandler() *connect.Handler {
-	return connect.NewHandler(a.Services.Feeds, a.Logger)
+	return connect.NewHandler(a.Services.Feeds, a.Services.Email, a.Logger)
 }

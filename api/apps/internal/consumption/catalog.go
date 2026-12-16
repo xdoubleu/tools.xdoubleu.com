@@ -25,6 +25,14 @@ type CatalogMatch struct {
 	Audience *int
 }
 
+// Seen is how a user logs an item as done in its owning app.
+type Seen struct {
+	// Rating is 1-5 stars; 0 leaves it unrated.
+	Rating int
+	// UnknownDate dates a series' watches unknown instead of today.
+	UnknownDate bool
+}
+
 // SameTitle reports whether two titles name the same work, ignoring case,
 // punctuation and a leading article. "Dune" and "Dune: Part Two" differ.
 func SameTitle(a, b string) bool {

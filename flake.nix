@@ -1,8 +1,8 @@
 # Every tool CI, the job image and local dev use. nixpkgs (flake.lock) is the pin:
 # bump it and all three move together (Renovate's weekly lockFileMaintenance PR
 # does, auto-merged once every job passes). Go is nixpkgs' patch, so go.mod keeps
-# major.minor. PostgreSQL (production's major) is for the api tests of jobs without
-# docker; CI uses a service container. Playwright's browsers are nixpkgs'
+# major.minor. `prometheus` brings promtool for `make lint/prometheus-rules`.
+# PostgreSQL (production's major) is for the api tests of jobs without docker; CI uses a service container. Playwright's browsers are nixpkgs'
 # `playwright-driver`, whose version must match web/package.json's @playwright/test.
 # `nix develop`, or `make flake/build`.
 {
@@ -43,44 +43,35 @@
           meta.description = description;
         };
 
-      tools =
+      goToolsFor =
         pkgs:
         let
           build = buildGoTool pkgs;
         in
-        [
-          pkgs.go
-          pkgs.nodejs_26
-          pkgs.python3
-          pkgs.sqlfluff
-          pkgs.buf
-          pkgs.protoc-gen-go
-          (build {
+        {
+          "protoc-gen-connect-go" = build {
+            # renovate: datasource=github-releases depName=connectrpc/connect-go
             pname = "protoc-gen-connect-go";
-            version = "2.0.2";
+            version = "2.2.0";
             owner = "connectrpc";
             repo = "connect-go";
-            srcHash = "sha256-iZfWjbMOE2bWo6IbhwzfSYJCtm5yit/wMLKCY05gs4Q=";
-            vendorHash = "sha256-0XmH9V7Bbuzj//87Ev6KRy6ijsgh7K6JRhhM5WY7K38=";
+            srcHash = "sha256-uJx23kho/GQFMyIVzN0wzKp855FEHM+/EbTxMPlZKCI=";
+            vendorHash = "sha256-Sz+/2K5JQKnipD8E5bD5J9VqM22kn0hl/L4EeuNh8PI=";
             subPackages = [ "cmd/protoc-gen-connect-go" ];
             description = "Protobuf generator for Connect RPC";
-          })
-          pkgs.golangci-lint
-          pkgs.gci
-          pkgs.gosec
-          pkgs.golines
-          pkgs.govulncheck
-          (build {
+          };
+          "gremlins" = build {
+            # renovate: datasource=github-releases depName=go-gremlins/gremlins
             pname = "gremlins";
-            version = "0.6.0";
+            version = "0.8.0";
             owner = "go-gremlins";
             repo = "gremlins";
-            srcHash = "sha256-QwMj7aA4eafMT25gBLAomZMliCbueoEsDHD/nxtnmk4=";
-            vendorHash = "sha256-TYbbDN2V6GLj+YRNQIKggCnNspk3M96cP1DSe8P9qlY=";
+            srcHash = "sha256-coXT3OH57hYDlSca+PO+s1qjpdYJ1vsPNg4lK2cewlc=";
+            vendorHash = "sha256-epLSE7ZNO7n7LAkC2tzq3lCbhyaDfqfykvPivk1YkxY=";
             subPackages = [ "cmd/gremlins" ];
             description = "Mutation testing for Go";
-          })
-          (build {
+          };
+          "godepgraph" = build {
             pname = "godepgraph";
             version = "1.0.0";
             owner = "kisielk";
@@ -88,7 +79,42 @@
             srcHash = "sha256-fOI/WGGSKKkhevbbEyaDV9pix/DNMO2Oe+5fEroDK5M=";
             vendorHash = null;
             description = "Go package dependency graph";
-          })
+          };
+        };
+
+      tools =
+        pkgs:
+        let
+          goTools = goToolsFor pkgs;
+        in
+        [
+          # Go 1.27.5 fixes GO-2026-7052/7051/7049/7038/7037/6859; applies only
+          # while nixpkgs' go is older.
+          (
+            if pkgs.lib.versionAtLeast pkgs.go.version "1.27.5" then
+              pkgs.go
+            else
+              pkgs.go.overrideAttrs {
+                version = "1.27.5";
+                src = pkgs.fetchurl {
+                  url = "https://go.dev/dl/go1.27.5.src.tar.gz";
+                  hash = "sha256-cri6xmlmaxpycG8HA7q/iTbzFhg6/UzcR5rbKlmzR3k=";
+                };
+              }
+          )
+          pkgs.nodejs_26
+          pkgs.python3
+          pkgs.sqlfluff
+          pkgs.buf
+          pkgs.protoc-gen-go
+          goTools.protoc-gen-connect-go
+          pkgs.golangci-lint
+          pkgs.gci
+          pkgs.gosec
+          pkgs.golines
+          pkgs.govulncheck
+          goTools.gremlins
+          goTools.godepgraph
           pkgs.git
           pkgs.gnumake
           pkgs.jq
@@ -100,6 +126,7 @@
           pkgs.gnugrep
           pkgs.procps
           pkgs.postgresql_17
+          pkgs.prometheus
           pkgs.playwright-driver.browsers
           pkgs.ruby
           pkgs.bundler
@@ -117,6 +144,8 @@
       });
       # The same tools as a plain bin/, for the job image's read-only store.
       packages = eachSystem (system: {
+        # Built singly by scripts/flake_tool_hashes.sh to learn a vendorHash.
+        inherit (goToolsFor nixpkgs.legacyPackages.${system}) protoc-gen-connect-go gremlins godepgraph;
         default = nixpkgs.legacyPackages.${system}.buildEnv {
           name = "ci-tools";
           paths = tools nixpkgs.legacyPackages.${system};

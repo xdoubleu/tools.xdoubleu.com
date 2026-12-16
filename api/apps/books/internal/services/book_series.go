@@ -19,11 +19,13 @@ import (
 const seriesLookupTimeout = httptools.UpstreamTimeout
 
 // SeriesEntry is one volume: the user's own book, or a Hardcover volume they
-// don't have yet (External).
+// don't have yet (External). An External volume an owned omnibus covers also
+// has CoveredBy set and counts as owned.
 type SeriesEntry struct {
-	Position *float64
-	UserBook *models.UserBook
-	External *SourceProposal
+	Position  *float64
+	UserBook  *models.UserBook
+	External  *SourceProposal
+	CoveredBy *models.UserBook
 }
 
 // SeriesView is a series as the user sees it, in position order.
@@ -34,6 +36,15 @@ type SeriesView struct {
 	// ExternalUnavailable means Hardcover couldn't be asked, so missing
 	// volumes are unknown rather than absent.
 	ExternalUnavailable bool
+	// NotASeries means the user marked it a publisher line, not a reading
+	// series; the volumes are still listed.
+	NotASeries bool
+}
+
+// loneUnpositioned reports a series whose only known volume has no position:
+// one book under an umbrella name (an adaptation group), not a reading series.
+func (v *SeriesView) loneUnpositioned() bool {
+	return len(v.Entries) == 1 && v.Entries[0].Position == nil
 }
 
 // GetSeries merges the user's books in the named series with Hardcover's
@@ -49,6 +60,30 @@ func (s *BookService) GetSeries(
 		return nil, err
 	}
 
+	entries, err := s.seriesStore.ListSeriesEntries(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	view, total := s.buildSeriesView(ctx, name, owned, entries)
+	if total != nil {
+		if totalErr := s.books.SetSeriesTotals(
+			ctx, map[string]int{name: *total},
+		); totalErr != nil {
+			s.logger.WarnContext(ctx, "failed to cache series total",
+				"series", name, "error", totalErr)
+		}
+	}
+	return view, nil
+}
+
+// buildSeriesView merges preloaded library books and entries with Hardcover. A
+// non-nil total is Hardcover's count, for the caller to cache on the books.
+func (s *BookService) buildSeriesView(
+	ctx context.Context,
+	name string,
+	owned []models.UserBook,
+	entries []models.SeriesEntry,
+) (*SeriesView, *int) {
 	view := &SeriesView{Name: name} //nolint:exhaustruct // filled below
 	for i := range owned {
 		if t := owned[i].Book.Series.Total; t != nil {
@@ -58,16 +93,19 @@ func (s *BookService) GetSeries(
 
 	hc, ok := s.fetchHardcoverSeries(ctx, name)
 	view.ExternalUnavailable = !ok
+	var cache *int
 	if hc != nil && hc.Total != nil {
 		view.Total = hc.Total
-		if totalErr := s.books.SetSeriesTotal(ctx, name, *hc.Total); totalErr != nil {
-			s.logger.WarnContext(ctx, "failed to cache series total",
-				"series", name, "error", totalErr)
-		}
+		cache = hc.Total
 	}
 
 	view.Entries = mergeSeriesEntries(name, owned, hc)
-	return view, nil
+	for _, e := range entries {
+		if e.Name == name {
+			view.NotASeries = e.NotASeries
+		}
+	}
+	return view, cache
 }
 
 // fetchHardcoverSeries reports ok=false when Hardcover is unconfigured or
@@ -117,27 +155,30 @@ func mergeSeriesEntries(
 		if i := match[v]; i >= 0 {
 			used[i] = true
 			entries = append(entries, SeriesEntry{
-				Position: positionOr(owned[i].Book.Series.Position, &pos),
-				UserBook: &owned[i],
-				External: nil,
+				Position:  positionOr(owned[i].Book.Series.Position, &pos),
+				UserBook:  &owned[i],
+				External:  nil,
+				CoveredBy: nil,
 			})
 			continue
 		}
+		covering := coveringBook(owned, vol.Position)
 		ext := newSourceProposalFromCandidate("hardcover", hcCandidate(vol.Book))
 		ext.SeriesName = name
 		ext.SeriesPosition = &pos
 		ext.SeriesTotal = hc.Total
 		entries = append(entries, SeriesEntry{
-			Position: &pos, UserBook: nil, External: &ext,
+			Position: &pos, UserBook: nil, External: &ext, CoveredBy: covering,
 		})
 	}
 
 	for i := range owned {
 		if !used[i] {
 			entries = append(entries, SeriesEntry{
-				Position: owned[i].Book.Series.Position,
-				UserBook: &owned[i],
-				External: nil,
+				Position:  owned[i].Book.Series.Position,
+				UserBook:  &owned[i],
+				External:  nil,
+				CoveredBy: nil,
 			})
 		}
 	}
@@ -184,6 +225,18 @@ func matchOwnedVolumes(owned []models.UserBook, volumes []hardcover.SeriesBook) 
 		}
 	}
 	return match
+}
+
+// coveringBook is the owned omnibus whose range includes position pos, nil
+// when none does. A book's own position doesn't count: that is a plain match.
+func coveringBook(owned []models.UserBook, pos float64) *models.UserBook {
+	for i := range owned {
+		ser := owned[i].Book.Series
+		if ser != nil && ser.PositionEnd != nil && ser.Covers(pos) {
+			return &owned[i]
+		}
+	}
+	return nil
 }
 
 func positionOr(p, fallback *float64) *float64 {

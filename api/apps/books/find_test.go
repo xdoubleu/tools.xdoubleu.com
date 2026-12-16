@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/internal/consumption"
 	iapp "tools.xdoubleu.com/internal/app"
 )
 
@@ -66,4 +67,30 @@ func TestWantBook(t *testing.T) {
 	var httpErr *iapp.HTTPError
 	require.ErrorAs(t, testApp.WantBook(ctx, uid, "nowhere"), &httpErr)
 	assert.Equal(t, http.StatusNotFound, httpErr.Status)
+}
+
+func TestMarkBookSeen(t *testing.T) {
+	ctx := context.Background()
+	const uid = "books-seen-test-user"
+	_, err := testDB.Exec(ctx, "DELETE FROM books.user_books WHERE user_id = $1", uid)
+	require.NoError(t, err)
+
+	seen := consumption.Seen{Rating: 4, UnknownDate: false}
+	require.NoError(t, testApp.MarkBookSeen(ctx, uid, "hardcover:9780140447934", seen))
+	var status string
+	var rating *int
+	require.NoError(t, testDB.QueryRow(ctx,
+		"SELECT status, rating FROM books.user_books WHERE user_id = $1", uid,
+	).Scan(&status, &rating))
+	assert.Equal(t, "read", status)
+	require.NotNil(t, rating)
+	assert.Equal(t, 4, *rating)
+
+	var httpErr *iapp.HTTPError
+	require.ErrorAs(t, testApp.MarkBookSeen(ctx, uid, "nowhere", seen), &httpErr)
+	assert.Equal(t, http.StatusNotFound, httpErr.Status)
+
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+	assert.Error(t, testApp.MarkBookSeen(cancelled, uid, "hardcover:9780140447934", seen))
 }

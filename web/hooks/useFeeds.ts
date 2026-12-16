@@ -15,21 +15,9 @@ import type {
   ListFeedItemsResponse,
   GetFeedItemResponse,
   GetFeedStatsResponse,
-  GetUnhealthyFeedsResponse
+  GetUnhealthyFeedsResponse,
+  GetEmailPreferencesResponse
 } from '@/lib/gen/feeds/v1/feeds_pb'
-
-const FEEDS_SUMMARY_ITEM_LIMIT = 5
-
-interface FeedsSummaryItem {
-  title: string
-  sourceUrl: string
-  publishedAt: string
-}
-
-export interface FeedsSummary {
-  unreadCount: number
-  items: FeedsSummaryItem[]
-}
 
 // Invalidates every cached item list, filtered ones included. Only for
 // create and refresh; other changes go through the offline outbox.
@@ -59,11 +47,32 @@ export function useUnhealthyFeeds(enabled: boolean) {
   )
 }
 
-export function useFeedItems(unreadOnly: boolean, feedId?: string, bookmarkedOnly?: boolean) {
+export function useEmailPreferences() {
+  const client = createServiceClient(FeedService)
+  return useSWR<GetEmailPreferencesResponse, Error>(
+    swrKeys.feedEmailPreferences,
+    () => client.getEmailPreferences({}),
+    noFocusRevalidate
+  )
+}
+
+// useSetDailyEmail opts the caller in or out of the daily email.
+export function useSetDailyEmail() {
+  const client = useMemo(() => createServiceClient(FeedService), [])
+  return useCallback(
+    async (dailyEmail: boolean) => {
+      await client.setEmailPreferences({ dailyEmail })
+      await mutate(swrKeys.feedEmailPreferences)
+    },
+    [client]
+  )
+}
+
+export function useFeedItems(feedId?: string, bookmarkedOnly?: boolean) {
   const client = createServiceClient(FeedService)
   return useSWR<ListFeedItemsResponse, Error>(
-    swrKeys.feedItems(unreadOnly, feedId, bookmarkedOnly),
-    () => client.listFeedItems({ limit: DEFAULT_PAGE_SIZE, unreadOnly, feedId, bookmarkedOnly }),
+    swrKeys.feedItems(feedId, bookmarkedOnly),
+    () => client.listFeedItems({ limit: DEFAULT_PAGE_SIZE, feedId, bookmarkedOnly }),
     noFocusRevalidate
   )
 }
@@ -85,18 +94,14 @@ export function usePrefetchFeedBodies() {
   }, [])
 }
 
-export function useFetchFeedItemsPage(
-  unreadOnly: boolean,
-  feedId?: string,
-  bookmarkedOnly?: boolean
-) {
+export function useFetchFeedItemsPage(feedId?: string, bookmarkedOnly?: boolean) {
   const client = useMemo(() => createServiceClient(FeedService), [])
   return useCallback(
     (offset: number) =>
       client
-        .listFeedItems({ limit: DEFAULT_PAGE_SIZE, offset, unreadOnly, feedId, bookmarkedOnly })
+        .listFeedItems({ limit: DEFAULT_PAGE_SIZE, offset, feedId, bookmarkedOnly })
         .then((r) => ({ items: r.items, hasMore: r.hasMore })),
-    [client, unreadOnly, feedId, bookmarkedOnly]
+    [client, feedId, bookmarkedOnly]
   )
 }
 
@@ -178,7 +183,6 @@ export function useCreateFilterRule() {
       if ((resp.rule?.filteredCount ?? 0) > 0) {
         await mutateFeedItems()
         await mutate(swrKeys.feedStats)
-        await mutate(swrKeys.feedsSummary)
       }
       return resp
     },
@@ -194,7 +198,7 @@ export function useDeleteFilterRule() {
   }, [])
 }
 
-// useFeedStats fetches per-feed cadence/read stats and the 90-day histogram.
+// useFeedStats fetches per-feed cadence and read stats.
 export function useFeedStats() {
   const client = createServiceClient(FeedService)
   return useSWR<GetFeedStatsResponse, Error>(
@@ -202,39 +206,4 @@ export function useFeedStats() {
     () => client.getFeedStats({}),
     noFocusRevalidate
   )
-}
-
-// useFeedsSummary backs the reading dashboard's feeds widget. The unread count
-// is an estimate: sum of item_count * (1 - read_rate).
-export function useFeedsSummary() {
-  const itemsClient = createServiceClient(FeedService)
-  const {
-    data: itemsData,
-    error,
-    isLoading
-  } = useSWR<ListFeedItemsResponse, Error>(
-    swrKeys.feedsSummary,
-    () => itemsClient.listFeedItems({ limit: FEEDS_SUMMARY_ITEM_LIMIT, unreadOnly: true }),
-    noFocusRevalidate
-  )
-  const { data: statsData } = useFeedStats()
-
-  const unreadCount =
-    statsData?.stats.reduce(
-      (sum, stats) => sum + Math.round(stats.itemCount * (1 - stats.readRate)),
-      0
-    ) ?? 0
-
-  const data: FeedsSummary | undefined = itemsData
-    ? {
-        unreadCount,
-        items: itemsData.items.map((item) => ({
-          title: item.title,
-          sourceUrl: item.sourceUrl,
-          publishedAt: item.publishedAt
-        }))
-      }
-    : undefined
-
-  return { data, error, isLoading }
 }

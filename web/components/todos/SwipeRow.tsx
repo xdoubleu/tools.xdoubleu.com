@@ -1,4 +1,11 @@
-import { useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode
+} from 'react'
 import { Check, CalendarClock } from 'lucide-react'
 import { swipeAction, type SwipeAction } from '@/lib/todos/format'
 import { GroupedListItem } from '@/components/ui/grouped-list'
@@ -14,6 +21,8 @@ interface SwipeRowProps {
   /** Revealed when swiping left. */
   rescheduleLabel: string
   onSwipe: (action: NonNullable<SwipeAction>) => void
+  /** Keyboard selection: outlined and scrolled into view. */
+  selected?: boolean
 }
 
 /**
@@ -24,8 +33,13 @@ export default function SwipeRow({
   children,
   completeLabel,
   rescheduleLabel,
-  onSwipe
+  onSwipe,
+  selected = false
 }: SwipeRowProps) {
+  const item = useRef<HTMLLIElement>(null)
+  useEffect(() => {
+    if (selected) item.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [selected])
   const [dx, setDx] = useState(0)
   const start = useRef<{ x: number; y: number; swiping: boolean } | null>(null)
   // A swipe ends where it began, so the browser can still fire a click on the row: swallow that one.
@@ -72,7 +86,14 @@ export default function SwipeRow({
 
   const action = swipeAction(dx)
   return (
-    <GroupedListItem className="relative flex-nowrap overflow-hidden p-0">
+    <GroupedListItem
+      ref={item}
+      aria-current={selected || undefined}
+      className={cn(
+        'relative flex-nowrap overflow-hidden p-0',
+        selected && 'ring-2 ring-inset ring-accent'
+      )}
+    >
       <div
         aria-hidden
         className={cn(

@@ -36,7 +36,10 @@ const mockClient = {
   listRepos: vi.fn().mockResolvedValue({ repos: [] }),
   createRepo: vi.fn().mockResolvedValue({}),
   updateRepo: vi.fn().mockResolvedValue({}),
+  archiveRepo: vi.fn().mockResolvedValue({}),
+  regenerateAlertSecret: vi.fn().mockResolvedValue({ secret: 'wk_secret' }),
   listAgentAccounts: vi.fn().mockResolvedValue({ accounts: [] }),
+  getMonitoring: vi.fn().mockResolvedValue({ count: 0, sections: [] }),
   listRunners: vi.fn().mockResolvedValue({ runners: [] }),
   createRunner: vi.fn().mockResolvedValue({ pairingCode: 'ABCDE-FGHJK' }),
   revokeRunner: vi.fn().mockResolvedValue({}),
@@ -45,7 +48,6 @@ const mockClient = {
   attachChatRepo: vi.fn().mockResolvedValue({ chat: { id: 'c1', repoId: 'r1' } }),
   sendChatMessage: vi.fn().mockResolvedValue({}),
   answerChat: vi.fn().mockResolvedValue({}),
-  switchChat: vi.fn().mockResolvedValue({}),
   stopChat: vi.fn().mockResolvedValue({ chat: { id: 'c1', report: 'left' } }),
   handOffChat: vi.fn().mockResolvedValue({ chat: { id: 'c1' }, task: { id: 't1' } })
 }
@@ -59,6 +61,7 @@ vi.mock('@/lib/gen/factory/v1/factory_pb', async (importOriginal) => ({
   ChatService: {}
 }))
 vi.mock('@/lib/gen/factory/v1/agent_accounts_pb', () => ({ AgentAccountService: {} }))
+vi.mock('@/lib/gen/factory/v1/monitoring_pb', () => ({ MonitoringService: {} }))
 vi.mock('@/lib/gen/factory/v1/runners_pb', () => ({ RunnerAdminService: {} }))
 
 import useSWR from 'swr'
@@ -69,6 +72,7 @@ import {
   useFactoryAgents,
   useFactoryRepos,
   useFactoryRoutines,
+  useFactoryMonitoring,
   useFactoryRunners,
   useRunnerRelease,
   RUNNER_POLL_MS,
@@ -96,7 +100,7 @@ const repoFields = {
   autoPickup: false,
   requireReview: false,
   timeLimitMinutes: 30,
-  sentryProject: 'check-in',
+  sentryProjects: ['check-in'],
   redPrLabel: 'deps',
   redPrBranchPrefix: 'agent/'
 }
@@ -165,6 +169,14 @@ describe('useFactoryRunners', () => {
     expect(mockClient.listRunners).toHaveBeenCalledWith({})
     // Under the 45 s window the server counts a runner online for.
     expect(RUNNER_POLL_MS).toBe(15_000)
+  })
+})
+
+describe('useFactoryMonitoring', () => {
+  it('fetches the monitoring report', () => {
+    renderHook(() => useFactoryMonitoring())
+    expect(mockUseSWR).toHaveBeenCalledWith('/factory/monitoring', expect.any(Function))
+    expect(mockClient.getMonitoring).toHaveBeenCalledWith({})
   })
 })
 
@@ -258,6 +270,14 @@ describe('useFactoryActions', () => {
     expect(mockMutate).toHaveBeenCalledTimes(3)
   })
 
+  it('regenerates a repo alert secret, returning it once', async () => {
+    const { result } = renderHook(() => useFactoryActions())
+
+    const secret = await result.current.regenerateAlertSecret('r-1')
+    expect(mockClient.regenerateAlertSecret).toHaveBeenCalledWith({ id: 'r-1' })
+    expect(secret).toBe('wk_secret')
+  })
+
   it('runs a task and revalidates', async () => {
     const { result } = renderHook(() => useFactoryActions())
     await result.current.run('t-1')
@@ -309,7 +329,7 @@ describe('useFactoryActions', () => {
     expect(mockMutate).toHaveBeenCalledTimes(1)
   })
 
-  it('adds and edits repos, each revalidating', async () => {
+  it('adds, edits and archives repos, each revalidating', async () => {
     const { result } = renderHook(() => useFactoryActions())
 
     await result.current.createRepo(repoFields)
@@ -318,7 +338,10 @@ describe('useFactoryActions', () => {
     await result.current.updateRepo('r-1', repoFields)
     expect(mockClient.updateRepo).toHaveBeenCalledWith({ repo: { id: 'r-1', ...repoFields } })
 
-    expect(mockMutate).toHaveBeenCalledTimes(2)
+    await result.current.archiveRepo('r-1')
+    expect(mockClient.archiveRepo).toHaveBeenCalledWith({ id: 'r-1' })
+
+    expect(mockMutate).toHaveBeenCalledTimes(3)
   })
 
   it('creates a runner, returning its one-time pairing code, and revokes one', async () => {
@@ -480,8 +503,6 @@ describe('chats', () => {
     expect(mockClient.sendChatMessage).toHaveBeenCalledWith({ id: 'c1', text: 'hi' })
     await result.current.answer('c1', 'yes')
     expect(mockClient.answerChat).toHaveBeenCalledWith({ id: 'c1', text: 'yes', askId: 0 })
-    await result.current.switchTo('c1', 1)
-    expect(mockClient.switchChat).toHaveBeenCalledWith({ id: 'c1', harness: 1, model: '' })
     expect(await result.current.close('c1')).toEqual({ id: 'c1', report: 'left' })
     expect(mockClient.stopChat).toHaveBeenCalledWith({ id: 'c1', report: '', summary: '' })
     await result.current.close('c1', 'Done.')

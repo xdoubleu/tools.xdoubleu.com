@@ -85,15 +85,13 @@ func (s seeder) tasks() {
 		INSERT INTO factory.tasks (
 			title, body, status, priority, labels,
 			created_by, body_edited_by, body_edited_channel,
-			repo_id, merge_sha, pickup_blocked, ready_title, ready_body
+			repo_id, merge_sha, pickup_blocked
 		)
 		SELECT
 			s.title, s.body, s.status, s.priority, s.labels,
 			'user:a', 'user:a', 'browser', r.id,
 			CASE WHEN s.status = 'done' THEN 'abc123' ELSE '' END,
-			CASE WHEN s.status = 'ready' THEN 'T-1 first' ELSE '' END,
-			CASE WHEN s.status = 'ready' THEN s.title END,
-			CASE WHEN s.status = 'ready' THEN s.body END
+			CASE WHEN s.status = 'ready' THEN 'T-1 first' ELSE '' END
 		FROM (VALUES
 			('backlog 🚀', '', 'backlog', 'p2', '{}'::text[]),
 			('', 'empty title', 'ready', 'p0', '{bug,"ünïcode ✓"}'),

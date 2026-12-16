@@ -24,12 +24,17 @@ import (
 // Handler serves feeds.v1.FeedService.
 type Handler struct {
 	feeds  *services.FeedService
+	email  *services.DailyEmailService
 	logger *slog.Logger
 }
 
 // NewHandler returns a Handler backed by feeds.
-func NewHandler(feeds *services.FeedService, logger *slog.Logger) *Handler {
-	return &Handler{feeds: feeds, logger: logger}
+func NewHandler(
+	feeds *services.FeedService,
+	email *services.DailyEmailService,
+	logger *slog.Logger,
+) *Handler {
+	return &Handler{feeds: feeds, email: email, logger: logger}
 }
 
 var _ feedsv1connect.FeedServiceHandler = (*Handler)(nil)
@@ -88,6 +93,7 @@ func mapError(err error) error {
 		connecttools.Code(services.ErrNoPostsFound, connect.CodeInvalidArgument),
 		connecttools.Code(services.ErrInvalidFilterRule, connect.CodeInvalidArgument),
 		connecttools.Code(services.ErrInvalidExpiryDays, connect.CodeInvalidArgument),
+		connecttools.Code(services.ErrInvalidSignalKind, connect.CodeInvalidArgument),
 		connecttools.Code(
 			services.ErrEmailFeedsNotConfigured, connect.CodeFailedPrecondition,
 		),
@@ -227,7 +233,7 @@ func (h *Handler) ListFeedItems(
 	}
 
 	items, hasMore, err := h.feeds.ListItems(
-		ctx, user.ID, req.Limit, req.Offset, req.GetUnreadOnly(),
+		ctx, user.ID, req.Limit, req.Offset, false,
 		feedID, req.GetBookmarkedOnly(), listView(req),
 	)
 	if err != nil {
@@ -287,7 +293,7 @@ func (h *Handler) UpdateItem(
 	}
 
 	item, err := h.feeds.UpdateItem(
-		ctx, user.ID, itemID, req.Read, req.Dismissed, req.Bookmarked,
+		ctx, user.ID, itemID, req.Read, req.Bookmarked,
 		req.ReadProgressPct,
 	)
 	if err != nil {
@@ -364,12 +370,10 @@ func (h *Handler) GetUnhealthyFeeds(
 	return &feedsv1.GetUnhealthyFeedsResponse{Feeds: protoFeeds}, nil
 }
 
-// listView maps the request's view flags to a service view; last chance wins
-// over expired, which wins over filtered.
+// listView maps the request's view flags to a service view; expired wins over
+// filtered.
 func listView(req *feedsv1.ListFeedItemsRequest) services.ListView {
 	switch {
-	case req.GetLastChanceOnly():
-		return services.ViewLastChance
 	case req.GetExpiredOnly():
 		return services.ViewExpired
 	case req.GetFilteredOnly():
@@ -379,22 +383,85 @@ func listView(req *feedsv1.ListFeedItemsRequest) services.ListView {
 	}
 }
 
-// ListTopFeedItems ranks today's best items from the caller's history.
-func (h *Handler) ListTopFeedItems(
+// ListCuratedFeed ranks the caller's unread items from their open, read and
+// dismiss history.
+func (h *Handler) ListCuratedFeed(
 	ctx context.Context,
-	_ *feedsv1.ListTopFeedItemsRequest,
-) (*feedsv1.ListTopFeedItemsResponse, error) {
+	req *feedsv1.ListCuratedFeedRequest,
+) (*feedsv1.ListCuratedFeedResponse, error) {
 	user, cerr := feedUser(ctx)
 	if cerr != nil {
 		return nil, cerr
 	}
-	items, err := h.feeds.ListTopItems(ctx, user.ID)
+	items, hasMore, err := h.feeds.ListCuratedPage(
+		ctx, user.ID, int(req.GetLimit()), int(req.GetOffset()),
+	)
 	if err != nil {
 		return nil, mapError(err)
 	}
-	out := make([]*feedsv1.Item, len(items))
-	for i, item := range items {
-		out[i] = protomap.Item(item)
+	out := make([]*feedsv1.CuratedItem, len(items))
+	for i, it := range items {
+		out[i] = protomap.CuratedItem(it)
 	}
-	return &feedsv1.ListTopFeedItemsResponse{Items: out}, nil
+	return &feedsv1.ListCuratedFeedResponse{Items: out, HasMore: hasMore}, nil
+}
+
+//nolint:gochecknoglobals // static lookup table, read-only after init
+var signalKinds = map[feedsv1.ItemSignalKind]string{
+	feedsv1.ItemSignalKind_ITEM_SIGNAL_KIND_UNSPECIFIED: "",
+	feedsv1.ItemSignalKind_ITEM_SIGNAL_KIND_OPENED:      models.SignalOpened,
+	feedsv1.ItemSignalKind_ITEM_SIGNAL_KIND_READ:        models.SignalRead,
+	feedsv1.ItemSignalKind_ITEM_SIGNAL_KIND_DISMISSED:   models.SignalDismissed,
+}
+
+// RecordItemSignal stores that the caller opened, read or dismissed an item.
+func (h *Handler) RecordItemSignal(
+	ctx context.Context,
+	req *feedsv1.RecordItemSignalRequest,
+) (*feedsv1.RecordItemSignalResponse, error) {
+	user, cerr := feedUser(ctx)
+	if cerr != nil {
+		return nil, cerr
+	}
+	itemID, cerr := parseItemID(req.GetItemId())
+	if cerr != nil {
+		return nil, cerr
+	}
+	if err := h.feeds.RecordItemSignal(
+		ctx, user.ID, itemID, signalKinds[req.GetKind()],
+	); err != nil {
+		return nil, mapError(err)
+	}
+	return &feedsv1.RecordItemSignalResponse{}, nil
+}
+
+// GetEmailPreferences returns the caller's email settings.
+func (h *Handler) GetEmailPreferences(
+	ctx context.Context,
+	_ *feedsv1.GetEmailPreferencesRequest,
+) (*feedsv1.GetEmailPreferencesResponse, error) {
+	user, cerr := feedUser(ctx)
+	if cerr != nil {
+		return nil, cerr
+	}
+	enabled, err := h.email.DailyEmailEnabled(ctx, user.ID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &feedsv1.GetEmailPreferencesResponse{DailyEmail: enabled}, nil
+}
+
+// SetEmailPreferences opts the caller in or out of the daily email.
+func (h *Handler) SetEmailPreferences(
+	ctx context.Context,
+	req *feedsv1.SetEmailPreferencesRequest,
+) (*feedsv1.SetEmailPreferencesResponse, error) {
+	user, cerr := feedUser(ctx)
+	if cerr != nil {
+		return nil, cerr
+	}
+	if err := h.email.SetDailyEmail(ctx, user.ID, req.GetDailyEmail()); err != nil {
+		return nil, mapError(err)
+	}
+	return &feedsv1.SetEmailPreferencesResponse{}, nil
 }

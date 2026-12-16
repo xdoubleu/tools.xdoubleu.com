@@ -69,6 +69,26 @@ describe('RunnersClient', () => {
     expect(screen.getByRole('tablist', { name: 'Factory sections' })).toBeInTheDocument()
   })
 
+  it('shows why an online runner takes no jobs', () => {
+    mockRunners({
+      data: create(ListRunnersResponseSchema, {
+        runners: [
+          create(RunnerSchema, {
+            id: 'r1',
+            name: 'Home Mac',
+            pairedAt: '2026-11-01T10:00:00Z',
+            online: true,
+            jobsOff: 'container 0.1 unsupported'
+          })
+        ]
+      })
+    })
+    render(<RunnersClient />)
+    expect(screen.getByTestId('runner-jobs-off')).toHaveTextContent(
+      'Jobs are off: container 0.1 unsupported'
+    )
+  })
+
   it('offers the download and the install steps', () => {
     mockRunners({ data: create(ListRunnersResponseSchema, {}) })
     render(<RunnersClient />)

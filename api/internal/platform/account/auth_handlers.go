@@ -2,7 +2,6 @@ package account
 
 import (
 	"context"
-	"regexp"
 	"slices"
 
 	"connectrpc.com/connect/v2"
@@ -257,7 +256,6 @@ func (h *authConnectHandler) GetCurrentUser(
 		resp.TabPins, resp.TabPinsCustomised, _ = h.app.AppUsers.GetTabPins(
 			ctx, user.ID,
 		)
-		resp.SuggestedPins, _ = h.app.AppUsers.MostOpenedApps(ctx, user.ID)
 	}
 
 	resp.Role = string(role)
@@ -347,34 +345,6 @@ func requireApp(user *models.User, app string) error {
 		return connect.NewError(connect.CodePermissionDenied, "no access to "+app)
 	}
 	return nil
-}
-
-var appIDPattern = regexp.MustCompile(`^[a-z0-9-]{1,32}$`)
-
-// RecordAppOpen counts the user switching to an app. The counts only rank the
-// default tab bar pins of someone who never chose.
-func (h *authConnectHandler) RecordAppOpen(
-	ctx context.Context,
-	req *authv1.RecordAppOpenRequest,
-) (*authv1.RecordAppOpenResponse, error) {
-	user, err := h.signedInUser(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if !appIDPattern.MatchString(req.App) {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid app id")
-	}
-	enriched, err := h.accessOf(ctx, user.ID)
-	if err != nil {
-		return nil, err
-	}
-	if err = requireApp(enriched, req.App); err != nil {
-		return nil, err
-	}
-	if err = h.app.AppUsers.RecordAppOpen(ctx, user.ID, req.App); err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
-	}
-	return &authv1.RecordAppOpenResponse{}, nil
 }
 
 // tryRefreshToken rotates the session and sets new cookies; nil means the

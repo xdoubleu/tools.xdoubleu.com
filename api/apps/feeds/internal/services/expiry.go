@@ -11,10 +11,15 @@ import (
 // LastChanceWindow is how long before expiry an item counts as "last chance".
 const LastChanceWindow = 48 * time.Hour
 
-// ExpireDue hides every unread item past its feed's lifetime and returns how
-// many it hid.
+// ExpireDue hides every unread item past its feed's lifetime, plus old unread
+// items the user's history ranks very low, and returns how many it hid.
 func (s *FeedService) ExpireDue(ctx context.Context) (int64, error) {
-	return s.items.ExpireDue(ctx)
+	due, err := s.items.ExpireDue(ctx)
+	if err != nil {
+		return due, err
+	}
+	low, err := s.expireLowScoring(ctx)
+	return due + low, err
 }
 
 // DigestItems returns up to limit of the newest unread items and of the

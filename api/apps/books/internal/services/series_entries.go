@@ -6,7 +6,8 @@ import (
 	"tools.xdoubleu.com/apps/books/internal/models"
 )
 
-// SeriesState is where a series stands for a user. Dropped wins over the rest.
+// SeriesState is where a series stands for a user. NotASeries wins over
+// dropped, which wins over the rest.
 type SeriesState string
 
 const (
@@ -14,6 +15,8 @@ const (
 	SeriesInProgress SeriesState = "in-progress"
 	SeriesFinished   SeriesState = "finished"
 	SeriesDropped    SeriesState = "dropped"
+	// SeriesNotASeries is a publisher line the user doesn't read as a series.
+	SeriesNotASeries SeriesState = "not-a-series"
 )
 
 // NextVolume is the lowest-positioned volume not read yet.
@@ -59,8 +62,19 @@ func (s *BookService) UndoDropSeries(
 	return s.seriesStore.UndoDropSeries(ctx, userID, name)
 }
 
+// SetSeriesNotASeries marks a series as not a reading series, or restores it
+// (ErrResourceNotFound when clearing a series with no entry).
+func (s *BookService) SetSeriesNotASeries(
+	ctx context.Context,
+	userID string,
+	name string,
+	notASeries bool,
+) error {
+	return s.seriesStore.SetSeriesNotASeries(ctx, userID, name, notASeries)
+}
+
 // ListSeries lists the user's series by name: those with an entry plus those
-// they have started, each with its derived state.
+// they have started (publisher collections excepted), each with its derived state.
 func (s *BookService) ListSeries(
 	ctx context.Context,
 	userID string,
@@ -75,26 +89,66 @@ func (s *BookService) ListSeries(
 	}
 
 	dropped := make(map[string]bool, len(entries))
+	notASeries := make(map[string]bool, len(entries))
 	names := make([]string, 0, len(entries)+len(started))
 	for _, e := range entries {
 		dropped[e.Name] = e.Dropped
+		notASeries[e.Name] = e.NotASeries
 		names = append(names, e.Name)
 	}
+	listed := len(names)
 	for _, name := range started {
-		if _, ok := dropped[name]; !ok {
+		if _, ok := dropped[name]; !ok && !isPublisherCollection(name, nil) {
 			names = append(names, name)
 		}
 	}
 
+	owned, err := s.books.ListUserBooksInSeriesNames(
+		ctx, userID, withoutNames(names, notASeries),
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	totals := map[string]int{}
 	out := make([]SeriesSummary, 0, len(names))
-	for _, name := range names {
-		view, viewErr := s.GetSeries(ctx, userID, name)
-		if viewErr != nil {
-			return nil, viewErr
+	for i, name := range names {
+		if notASeries[name] {
+			// Stateless: no volumes or Hardcover lookup, just the marker.
+			out = append(out, SeriesSummary{
+				Name: name, State: SeriesNotASeries, Total: nil, Next: nil,
+				ExternalUnavailable: false,
+			})
+			continue
+		}
+		view, total := s.buildSeriesView(ctx, name, owned[name], entries)
+		if total != nil {
+			totals[name] = *total
+		}
+		// An explicit want lists a collection; merely owning a volume does not.
+		if i >= listed && isPublisherCollection(view.Name, view.Total) {
+			continue
+		}
+		if view.loneUnpositioned() {
+			continue
 		}
 		out = append(out, summarizeSeries(view, dropped[name]))
 	}
+	if err = s.books.SetSeriesTotals(ctx, totals); err != nil {
+		s.logger.WarnContext(ctx, "failed to cache series totals", "error", err)
+	}
 	return out, nil
+}
+
+// withoutNames returns names minus those set in skip.
+func withoutNames(names []string, skip map[string]bool) []string {
+	out := make([]string, 0, len(names))
+	for _, name := range names {
+		if !skip[name] {
+			out = append(out, name)
+		}
+	}
+	return out
 }
 
 func summarizeSeries(view *SeriesView, dropped bool) SeriesSummary {
@@ -109,8 +163,11 @@ func summarizeSeries(view *SeriesView, dropped bool) SeriesSummary {
 	started := false
 	for _, e := range view.Entries {
 		status := ""
-		if e.UserBook != nil {
+		switch {
+		case e.UserBook != nil:
 			status = e.UserBook.Status
+		case e.CoveredBy != nil:
+			status = e.CoveredBy.Status
 		}
 		if status == models.StatusRead {
 			started = true
@@ -136,7 +193,8 @@ func summarizeSeries(view *SeriesView, dropped bool) SeriesSummary {
 }
 
 func nextVolume(e SeriesEntry) *NextVolume {
-	next := &NextVolume{Position: e.Position, Title: "", Owned: e.UserBook != nil}
+	owned := e.UserBook != nil || e.CoveredBy != nil
+	next := &NextVolume{Position: e.Position, Title: "", Owned: owned}
 	switch {
 	case e.UserBook != nil && e.UserBook.Book != nil:
 		next.Title = e.UserBook.Book.Title

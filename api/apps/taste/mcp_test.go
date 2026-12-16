@@ -53,7 +53,7 @@ func newMCPUser(
 		testCfg, testDB, testFamily, nil, nil,
 		taste.Catalogs{
 			Books: nil, Movies: nil, Games: nil, Podcasts: nil, Feeds: nil,
-			WantBook: nil, WantTitle: nil,
+			WantBook: nil, WantTitle: nil, SeenBook: nil, SeenTitle: nil,
 		},
 		sources...,
 	)

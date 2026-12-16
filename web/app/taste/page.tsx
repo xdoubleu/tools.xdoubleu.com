@@ -6,7 +6,7 @@ export default function TastePage() {
   return (
     <PageContainer>
       <PageHeader title="Taste" />
-      <TasteClient />
+      <TasteClient section="picks" />
     </PageContainer>
   )
 }

@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
 	"tools.xdoubleu.com/internal/platform/factory/internal/repositories"
+	"tools.xdoubleu.com/wardkeep/models"
 )
 
 func TestARunnerClaimsItsChatAndEndsItWithAReport(t *testing.T) {

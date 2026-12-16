@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useCurrentUser } from '@/hooks/useAuth'
 import { useImportBooks } from '@/hooks/useBooks'
 import BulkBookUploader from '@/components/books/BulkBookUploader'
 import KoboSetup from '@/components/books/KoboSetup'
@@ -6,7 +7,7 @@ import KoboDevices from '@/components/books/KoboDevices'
 import OfflineBooksSettings from '@/components/books/OfflineBooksSettings'
 import { mutate } from 'swr'
 import { Button } from '@/components/ui/button'
-import { PageHeader } from '@/components/ui/page-header'
+import { PageHeader, PageHeaderLink } from '@/components/ui/page-header'
 import { swrKeys } from '@/lib/swrKeys'
 import { PageContainer } from '@/components/ui/page-container'
 import { SectionHeading } from '@/components/ui/section-heading'
@@ -14,6 +15,7 @@ import { SettingsSection, SettingsSections } from '@/components/ui/settings-sect
 
 export default function BooksSettingsClient() {
   const importBooks = useImportBooks()
+  const { data: currentUser } = useCurrentUser()
 
   const [importStatus, setImportStatus] = useState('')
   const csvInputRef = useRef<HTMLInputElement>(null)
@@ -92,6 +94,17 @@ export default function BooksSettingsClient() {
         </SettingsSection>
 
         <OfflineBooksSettings />
+
+        {currentUser?.role === 'admin' && (
+          <SettingsSection
+            title="Admin tools"
+            description="Library-wide maintenance for administrators."
+          >
+            <div>
+              <PageHeaderLink href="/books/admin">Open admin tools</PageHeaderLink>
+            </div>
+          </SettingsSection>
+        )}
       </SettingsSections>
     </PageContainer>
   )

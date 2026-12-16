@@ -18,6 +18,7 @@ import (
 	"tools.xdoubleu.com/apps/books/pkg/hardcover"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 	"tools.xdoubleu.com/apps/books/pkg/unicat"
+	"tools.xdoubleu.com/apps/books/pkg/wikidata"
 	"tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/config"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
@@ -43,6 +44,8 @@ type Books struct {
 	repositories   *repositories.Repositories
 	jobQueue       *jobqueue.JobQueue
 	resyncBooksJob *jobs.ResyncMetadataJob
+	seriesJob      *jobs.SeriesBackfillJob
+	wikidataJob    *jobs.WikidataSeriesJob
 	storageScanJob *jobs.StorageScanJob
 	figuresJob     *jobs.FigureAnalysisJob
 	kepubJob       *jobs.KEPUBConversionJob
@@ -78,6 +81,7 @@ func New(
 
 	clients := Clients{
 		UniCat:    unicat.New(logger),
+		Wikidata:  wikidata.New(logger),
 		Hardcover: hardcoverClient,
 		ObjectStore: objectstore.NewR2(
 			endpoint,
@@ -146,6 +150,11 @@ func NewInner(
 		a.services.Books,
 		a.services.WebSocket,
 	)
+	a.seriesJob = jobs.NewSeriesBackfillJob(a.services.Books)
+	a.services.WikidataSeries = services.NewWikidataSeriesService(
+		logger, a.repositories.Books, clients.Wikidata,
+	)
+	a.wikidataJob = jobs.NewWikidataSeriesJob(a.services.WikidataSeries)
 	a.storageScanJob = jobs.NewStorageScanJob(
 		clients.ObjectStore,
 		a.repositories.BookFiles,
@@ -156,11 +165,18 @@ func NewInner(
 		a.services.Books,
 		a.services.Progress,
 		resyncControl{job: a.resyncBooksJob, queue: a.jobQueue},
+		a.services.WikidataSeries,
 	)
 	a.figuresJob = jobs.NewFigureAnalysisJob(a.services.Figures)
 	a.kepubJob = jobs.NewKEPUBConversionJob(a.services.KEPUBQueue)
 
 	return a
+}
+
+// SetReportMailer mails the weekly and manual resync report to the admin;
+// webURL links the mail to the review wizard.
+func (a *Books) SetReportMailer(mail jobs.ReportMailer, webURL string) {
+	a.resyncBooksJob.SetReporter(mail, webURL)
 }
 
 // resyncControl adapts the resync job and the queue to services.ResyncJob.
@@ -193,6 +209,18 @@ func (a *Books) Start() error {
 	}
 
 	noop := func(_ string, _ bool, _ *time.Time) {}
+	if err := a.jobQueue.AddJob(
+		observability.NewTrackedJob(a.seriesJob, a.db),
+		noop,
+	); err != nil {
+		return err
+	}
+	if err := a.jobQueue.AddJob(
+		observability.NewTrackedJob(a.wikidataJob, a.db),
+		noop,
+	); err != nil {
+		return err
+	}
 	if err := a.jobQueue.AddJob(
 		observability.NewTrackedJob(a.storageScanJob, a.db),
 		noop,

@@ -36,7 +36,7 @@ fi
 
 # --- 4. Install web/node_modules if missing. A mismatched system Node
 # rewrites package-lock.json, so discard that drift.
-if [ -d web ] && [ ! -d web/node_modules ]; then
+if [ -d web ] && [ ! -x web/node_modules/.bin/vitest ]; then
   (
     cd web && npm install >/tmp/claude-bootstrap-npm.log 2>&1
     if ! git diff --quiet -- package-lock.json; then

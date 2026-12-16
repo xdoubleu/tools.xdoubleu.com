@@ -18,6 +18,10 @@ import (
 	"tools.xdoubleu.com/wardcase/vm"
 )
 
+// mtimeSlack is how far a file's modification time may trail the clock: some
+// filesystems stamp from a coarse clock, a few milliseconds behind.
+const mtimeSlack = 50 * time.Millisecond
+
 const (
 	stateDirPerm = 0o700
 	handoffPerm  = 0o600
@@ -67,6 +71,8 @@ type Runner struct {
 	// MCPLogin signs in the configured MCP servers that need it before an
 	// interactive session's VM starts; nil asks for no sign-in.
 	MCPLogin *MCPLogin
+	// HostRun starts a harness on the host for Exec and returns its exit code.
+	HostRun func(ctx context.Context, c HostCommand) (int, error)
 	// declined are the servers whose sign-in failed or was cancelled this session.
 	declined map[string]bool
 	// extra is what RunSession's caller adds to each run's VM.
@@ -161,7 +167,6 @@ func (r *Runner) loop(
 		code: 0, harness: name, continued: false, limited: false, sessionID: "",
 		model: "",
 	}
-	var spent []string
 	for {
 		res, runErr := r.runOnce(ctx, name, checkout, mounts, args, prompt, req.Print,
 			resume)
@@ -175,9 +180,8 @@ func (r *Runner) loop(
 		if !res.limited {
 			return out, nil
 		}
-		var next string
-		if spent, next = r.overflowTo(name, spent); next == "" ||
-			!r.mayOverflow(name, next, res.resets, req.Print) {
+		next := r.Config.next(name)
+		if next == "" || !r.mayOverflow(name, next, res.resets, req.Print) {
 			return out, nil
 		}
 		if err := r.writeHandoff(ctx, checkout, since, name, next); err != nil {
@@ -194,17 +198,20 @@ func (r *Runner) loop(
 	}
 }
 
-// overflowTo records name's provider as spent and picks the harness to go on to,
-// "" when none is left on another provider.
-func (r *Runner) overflowTo(name string, spent []string) ([]string, string) {
-	provider := r.Config.providerOf(name)
-	spent = append(spent, provider)
-	next := r.Config.nextOff(name, spent, nil)
-	if next == "" && r.Config.next(name) != "" {
-		fmt.Fprintf(r.Notes, "wardcase: %s; no harness is left on another provider\n",
-			LimitMessage(provider))
+// savedOrFresh is the session to resume, "" when the session dir lacks it: a job
+// killed mid-run never synced it back, and resuming it would fail. Only Claude
+// Code's layout is known; any other harness is assumed to have its session.
+func (r *Runner) savedOrFresh(name, sessionDir, id string) string {
+	if id == "" || name != Claude {
+		return id
 	}
-	return spent, next
+	pattern := filepath.Join(sessionDir, "projects", "*", filepath.Base(id)+".jsonl")
+	if files, _ := filepath.Glob(pattern); len(files) > 0 {
+		return id
+	}
+	fmt.Fprintf(r.Notes, "wardcase: no saved %s session %s; starting a fresh one\n",
+		name, id)
+	return ""
 }
 
 // prompt is the headless run's prompt: the arguments, else standard input.
@@ -328,6 +335,36 @@ func (r *Runner) runDirs(checkout, name string) (string, string, func(), error) 
 	return sessionDir, outcomeDir, func() { _ = os.RemoveAll(outcomeDir) }, nil
 }
 
+// execHeadless runs the harness's headless command in session, resuming resume
+// when it is set, and reports how it ended.
+func (r *Runner) execHeadless(
+	ctx context.Context,
+	session vm.SandboxSession,
+	h interactive,
+	prompt, resume string,
+) (outcome, error) {
+	execCtx, stop := context.WithCancel(ctx)
+	defer stop()
+	w := &limitWriter{
+		h: h, out: r.Out, buf: nil, limited: false, resets: time.Time{},
+		sessionID: "", model: "", toolless: "", stop: stop,
+	}
+	command := h.Command()
+	if resume != "" {
+		command = h.Resume(resume)
+	}
+	code, execErr := session.Exec(execCtx, command, prompt, w)
+	w.flush()
+	if w.toolless != "" {
+		return outcome{}, fmt.Errorf("MCP server %s connected with no tools",
+			w.toolless)
+	}
+	return outcome{
+		code: code, limited: w.limited, resets: w.resets,
+		sessionID: w.sessionID, model: w.model,
+	}, execErr
+}
+
 func (r *Runner) runOnce(
 	ctx context.Context,
 	name, checkout string,
@@ -346,6 +383,7 @@ func (r *Runner) runOnce(
 		return outcome{}, err
 	}
 	defer cleanup()
+	resume = r.savedOrFresh(name, sessionDir, resume)
 	maps(env, h.SessionEnv(vm.SandboxSessionDir))
 	if err = r.addMCP(ctx, &egress, env, headless, checkout); err != nil {
 		return outcome{}, err
@@ -366,7 +404,7 @@ func (r *Runner) runOnce(
 	spec := vm.SandboxSpec{
 		CloneDir: checkout, OutcomeDir: outcomeDir, SessionDir: sessionDir,
 		Env: env, Command: nil, Proxy: proxy, Stdin: "", Log: nil,
-		Mounts: mounts, SkipInstall: true,
+		Mounts: mounts, SkipInstall: !r.extra.install(),
 	}
 	session, err := r.Box.Open(ctx, spec)
 	if err != nil {
@@ -376,26 +414,7 @@ func (r *Runner) runOnce(
 
 	started := r.now()
 	if headless {
-		execCtx, stop := context.WithCancel(ctx)
-		defer stop()
-		w := &limitWriter{
-			h: h, out: r.Out, buf: nil, limited: false, resets: time.Time{},
-			sessionID: "", model: "", toolless: "", stop: stop,
-		}
-		command := h.Command()
-		if resume != "" {
-			command = h.Resume(resume)
-		}
-		code, execErr := session.Exec(execCtx, command, prompt, w)
-		w.flush()
-		if w.toolless != "" {
-			return outcome{}, fmt.Errorf("MCP server %s connected with no tools",
-				w.toolless)
-		}
-		return outcome{
-			code: code, limited: w.limited, resets: w.resets,
-			sessionID: w.sessionID, model: w.model,
-		}, execErr
+		return r.execHeadless(ctx, session, h, prompt, resume)
 	}
 	attacher, ok := session.(vm.Attacher)
 	if !ok {
@@ -409,7 +428,8 @@ func (r *Runner) runOnce(
 	}
 	limited, resets := false, time.Time{}
 	if t := latestTranscript(sessionDir); t != "" {
-		if info, statErr := os.Stat(t); statErr == nil && !info.ModTime().Before(started) {
+		if info, statErr := os.Stat(t); statErr == nil &&
+			!info.ModTime().Before(started.Add(-mtimeSlack)) {
 			limited, resets = ClaudeLimited(sessionDir)
 		}
 	}
@@ -429,7 +449,7 @@ func (r *Runner) harness(
 		Audit:  nil,
 		Server: "", MCPToken: nil, Providers: nil, MCPServers: nil, Credentials: nil,
 		MCPRejected: nil, Transport: nil,
-		GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "", Log: nil,
+		GoProxy: "", NPM: "", RubyGems: "", NixCache: "", NixSrc: "", GoVuln: "", Log: nil,
 		FetchHosts: nil, Dial: nil,
 	}
 	prov, err := r.Config.HarnessProvider(name)
@@ -456,19 +476,6 @@ func (r *Runner) harness(
 		}
 		oc := vm.OpenCode{Model: model, Provider: prov.Name}
 		return oc, map[string]string{}, egress, nil
-	case Codex:
-		return vm.Codex{Model: model, Provider: prov.Name}, map[string]string{}, egress, nil
-	case Hermes:
-		if model == "" {
-			return nil, nil, egress, errors.New("set harness.hermes.model in the config")
-		}
-		return vm.Hermes{Model: model, Provider: prov.Name}, map[string]string{}, egress, nil
-	case Gemini:
-		env := map[string]string{}
-		if model != "" {
-			env["GEMINI_MODEL"] = model
-		}
-		return vm.Gemini{Provider: prov.Name}, env, egress, nil
 	}
 	return nil, nil, egress, fmt.Errorf("unknown harness %q", name)
 }

@@ -46,6 +46,9 @@ const (
 	// TasteServiceAcceptRecommendationProcedure is the procedure name of the TasteService's
 	// AcceptRecommendation RPC.
 	TasteServiceAcceptRecommendationProcedure = "/taste.v1.TasteService/AcceptRecommendation"
+	// TasteServiceMarkRecommendationSeenProcedure is the procedure name of the TasteService's
+	// MarkRecommendationSeen RPC.
+	TasteServiceMarkRecommendationSeenProcedure = "/taste.v1.TasteService/MarkRecommendationSeen"
 	// TasteServiceSetEmailNewPicksProcedure is the procedure name of the TasteService's
 	// SetEmailNewPicks RPC.
 	TasteServiceSetEmailNewPicksProcedure = "/taste.v1.TasteService/SetEmailNewPicks"
@@ -60,6 +63,12 @@ const (
 	// TasteServiceRemoveFavouriteShowProcedure is the procedure name of the TasteService's
 	// RemoveFavouriteShow RPC.
 	TasteServiceRemoveFavouriteShowProcedure = "/taste.v1.TasteService/RemoveFavouriteShow"
+	// TasteServiceListBacklogVerdictsProcedure is the procedure name of the TasteService's
+	// ListBacklogVerdicts RPC.
+	TasteServiceListBacklogVerdictsProcedure = "/taste.v1.TasteService/ListBacklogVerdicts"
+	// TasteServiceKeepBacklogItemProcedure is the procedure name of the TasteService's KeepBacklogItem
+	// RPC.
+	TasteServiceKeepBacklogItemProcedure = "/taste.v1.TasteService/KeepBacklogItem"
 )
 
 var (
@@ -126,6 +135,13 @@ var (
 			Procedure:  TasteServiceAcceptRecommendationProcedure,
 		}
 	})
+	tasteServiceMarkRecommendationSeenSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_taste_v1_taste_proto.Services().ByName("TasteService").Methods().ByName("MarkRecommendationSeen"),
+			Procedure:  TasteServiceMarkRecommendationSeenProcedure,
+		}
+	})
 	tasteServiceSetEmailNewPicksSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -161,6 +177,20 @@ var (
 			Procedure:  TasteServiceRemoveFavouriteShowProcedure,
 		}
 	})
+	tasteServiceListBacklogVerdictsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_taste_v1_taste_proto.Services().ByName("TasteService").Methods().ByName("ListBacklogVerdicts"),
+			Procedure:  TasteServiceListBacklogVerdictsProcedure,
+		}
+	})
+	tasteServiceKeepBacklogItemSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_taste_v1_taste_proto.Services().ByName("TasteService").Methods().ByName("KeepBacklogItem"),
+			Procedure:  TasteServiceKeepBacklogItemProcedure,
+		}
+	})
 )
 
 // TasteServiceClient is a client for the taste.v1.TasteService service.
@@ -174,6 +204,7 @@ type TasteServiceClient interface {
 	SetFeedback(context.Context, *v1.SetFeedbackRequest) (*v1.SetFeedbackResponse, error)
 	SetSaved(context.Context, *v1.SetSavedRequest) (*v1.SetSavedResponse, error)
 	AcceptRecommendation(context.Context, *v1.AcceptRecommendationRequest) (*v1.AcceptRecommendationResponse, error)
+	MarkRecommendationSeen(context.Context, *v1.MarkRecommendationSeenRequest) (*v1.MarkRecommendationSeenResponse, error)
 	SetEmailNewPicks(context.Context, *v1.SetEmailNewPicksRequest) (*v1.SetEmailNewPicksResponse, error)
 	// Favourite podcast shows (found through iTunes) are the podcasts domain's
 	// only signal.
@@ -181,6 +212,10 @@ type TasteServiceClient interface {
 	ListFavouriteShows(context.Context, *v1.ListFavouriteShowsRequest) (*v1.ListFavouriteShowsResponse, error)
 	AddFavouriteShow(context.Context, *v1.AddFavouriteShowRequest) (*v1.AddFavouriteShowResponse, error)
 	RemoveFavouriteShow(context.Context, *v1.RemoveFavouriteShowRequest) (*v1.RemoveFavouriteShowResponse, error)
+	// Backlog triage verdicts. Keeping an item only dismisses its verdict in
+	// taste; nothing is removed from the owning app.
+	ListBacklogVerdicts(context.Context, *v1.ListBacklogVerdictsRequest) (*v1.ListBacklogVerdictsResponse, error)
+	KeepBacklogItem(context.Context, *v1.KeepBacklogItemRequest) (*v1.KeepBacklogItemResponse, error)
 }
 
 // NewTasteServiceClient constructs a client for the taste.v1.TasteService service. Multiple service
@@ -200,6 +235,7 @@ type TasteServiceHandler interface {
 	SetFeedback(context.Context, *v1.SetFeedbackRequest) (*v1.SetFeedbackResponse, error)
 	SetSaved(context.Context, *v1.SetSavedRequest) (*v1.SetSavedResponse, error)
 	AcceptRecommendation(context.Context, *v1.AcceptRecommendationRequest) (*v1.AcceptRecommendationResponse, error)
+	MarkRecommendationSeen(context.Context, *v1.MarkRecommendationSeenRequest) (*v1.MarkRecommendationSeenResponse, error)
 	SetEmailNewPicks(context.Context, *v1.SetEmailNewPicksRequest) (*v1.SetEmailNewPicksResponse, error)
 	// Favourite podcast shows (found through iTunes) are the podcasts domain's
 	// only signal.
@@ -207,6 +243,10 @@ type TasteServiceHandler interface {
 	ListFavouriteShows(context.Context, *v1.ListFavouriteShowsRequest) (*v1.ListFavouriteShowsResponse, error)
 	AddFavouriteShow(context.Context, *v1.AddFavouriteShowRequest) (*v1.AddFavouriteShowResponse, error)
 	RemoveFavouriteShow(context.Context, *v1.RemoveFavouriteShowRequest) (*v1.RemoveFavouriteShowResponse, error)
+	// Backlog triage verdicts. Keeping an item only dismisses its verdict in
+	// taste; nothing is removed from the owning app.
+	ListBacklogVerdicts(context.Context, *v1.ListBacklogVerdictsRequest) (*v1.ListBacklogVerdictsResponse, error)
+	KeepBacklogItem(context.Context, *v1.KeepBacklogItemRequest) (*v1.KeepBacklogItemResponse, error)
 }
 
 // RegisterTasteServiceHandler registers svc as the taste.v1.TasteService implementation on server.
@@ -222,11 +262,14 @@ func RegisterTasteServiceHandler(server *connect.Server, svc TasteServiceHandler
 		connect.Method{Spec: tasteServiceSetFeedbackSpec(), Handler: adapter.setFeedback},
 		connect.Method{Spec: tasteServiceSetSavedSpec(), Handler: adapter.setSaved},
 		connect.Method{Spec: tasteServiceAcceptRecommendationSpec(), Handler: adapter.acceptRecommendation},
+		connect.Method{Spec: tasteServiceMarkRecommendationSeenSpec(), Handler: adapter.markRecommendationSeen},
 		connect.Method{Spec: tasteServiceSetEmailNewPicksSpec(), Handler: adapter.setEmailNewPicks},
 		connect.Method{Spec: tasteServiceSearchShowsSpec(), Handler: adapter.searchShows},
 		connect.Method{Spec: tasteServiceListFavouriteShowsSpec(), Handler: adapter.listFavouriteShows},
 		connect.Method{Spec: tasteServiceAddFavouriteShowSpec(), Handler: adapter.addFavouriteShow},
 		connect.Method{Spec: tasteServiceRemoveFavouriteShowSpec(), Handler: adapter.removeFavouriteShow},
+		connect.Method{Spec: tasteServiceListBacklogVerdictsSpec(), Handler: adapter.listBacklogVerdicts},
+		connect.Method{Spec: tasteServiceKeepBacklogItemSpec(), Handler: adapter.keepBacklogItem},
 	)
 }
 
@@ -269,6 +312,10 @@ func (UnimplementedTasteServiceHandler) AcceptRecommendation(context.Context, *v
 	return nil, connect.NewError(connect.CodeUnimplemented, "taste.v1.TasteService.AcceptRecommendation is not implemented")
 }
 
+func (UnimplementedTasteServiceHandler) MarkRecommendationSeen(context.Context, *v1.MarkRecommendationSeenRequest) (*v1.MarkRecommendationSeenResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "taste.v1.TasteService.MarkRecommendationSeen is not implemented")
+}
+
 func (UnimplementedTasteServiceHandler) SetEmailNewPicks(context.Context, *v1.SetEmailNewPicksRequest) (*v1.SetEmailNewPicksResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "taste.v1.TasteService.SetEmailNewPicks is not implemented")
 }
@@ -287,6 +334,14 @@ func (UnimplementedTasteServiceHandler) AddFavouriteShow(context.Context, *v1.Ad
 
 func (UnimplementedTasteServiceHandler) RemoveFavouriteShow(context.Context, *v1.RemoveFavouriteShowRequest) (*v1.RemoveFavouriteShowResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "taste.v1.TasteService.RemoveFavouriteShow is not implemented")
+}
+
+func (UnimplementedTasteServiceHandler) ListBacklogVerdicts(context.Context, *v1.ListBacklogVerdictsRequest) (*v1.ListBacklogVerdictsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "taste.v1.TasteService.ListBacklogVerdicts is not implemented")
+}
+
+func (UnimplementedTasteServiceHandler) KeepBacklogItem(context.Context, *v1.KeepBacklogItemRequest) (*v1.KeepBacklogItemResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "taste.v1.TasteService.KeepBacklogItem is not implemented")
 }
 
 type tasteServiceClient struct {
@@ -365,6 +420,14 @@ func (c *tasteServiceClient) AcceptRecommendation(ctx context.Context, req *v1.A
 	return &res, nil
 }
 
+func (c *tasteServiceClient) MarkRecommendationSeen(ctx context.Context, req *v1.MarkRecommendationSeenRequest) (*v1.MarkRecommendationSeenResponse, error) {
+	var res v1.MarkRecommendationSeenResponse
+	if err := c.client.CallUnary(ctx, tasteServiceMarkRecommendationSeenSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
 func (c *tasteServiceClient) SetEmailNewPicks(ctx context.Context, req *v1.SetEmailNewPicksRequest) (*v1.SetEmailNewPicksResponse, error) {
 	var res v1.SetEmailNewPicksResponse
 	if err := c.client.CallUnary(ctx, tasteServiceSetEmailNewPicksSpec(), req, &res); err != nil {
@@ -400,6 +463,22 @@ func (c *tasteServiceClient) AddFavouriteShow(ctx context.Context, req *v1.AddFa
 func (c *tasteServiceClient) RemoveFavouriteShow(ctx context.Context, req *v1.RemoveFavouriteShowRequest) (*v1.RemoveFavouriteShowResponse, error) {
 	var res v1.RemoveFavouriteShowResponse
 	if err := c.client.CallUnary(ctx, tasteServiceRemoveFavouriteShowSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *tasteServiceClient) ListBacklogVerdicts(ctx context.Context, req *v1.ListBacklogVerdictsRequest) (*v1.ListBacklogVerdictsResponse, error) {
+	var res v1.ListBacklogVerdictsResponse
+	if err := c.client.CallUnary(ctx, tasteServiceListBacklogVerdictsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *tasteServiceClient) KeepBacklogItem(ctx context.Context, req *v1.KeepBacklogItemRequest) (*v1.KeepBacklogItemResponse, error) {
+	var res v1.KeepBacklogItemResponse
+	if err := c.client.CallUnary(ctx, tasteServiceKeepBacklogItemSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -515,6 +594,18 @@ func (h tasteServiceHandler) acceptRecommendation(ctx context.Context, _ connect
 	return stream.Send(res)
 }
 
+func (h tasteServiceHandler) markRecommendationSeen(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.MarkRecommendationSeenRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.MarkRecommendationSeen(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
 func (h tasteServiceHandler) setEmailNewPicks(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
 	var req v1.SetEmailNewPicksRequest
 	if err := stream.Receive(&req); err != nil {
@@ -569,6 +660,30 @@ func (h tasteServiceHandler) removeFavouriteShow(ctx context.Context, _ connect.
 		return err
 	}
 	res, err := h.svc.RemoveFavouriteShow(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h tasteServiceHandler) listBacklogVerdicts(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListBacklogVerdictsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListBacklogVerdicts(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h tasteServiceHandler) keepBacklogItem(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.KeepBacklogItemRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.KeepBacklogItem(ctx, &req)
 	if err != nil {
 		return err
 	}

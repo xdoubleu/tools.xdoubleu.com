@@ -54,9 +54,9 @@ describe('PhoneTabBar', () => {
   })
 
   it('has fewer slots for a user with fewer apps', () => {
-    user('user', ['trains'])
+    user('user', ['trains', 'feeds'])
     renderBar('/')
-    expect(labels()).toEqual(['Today', 'Trains', 'Apps'])
+    expect(labels()).toEqual(['Today', 'Feeds', 'Apps'])
   })
 
   it('highlights Today on the home page only', () => {

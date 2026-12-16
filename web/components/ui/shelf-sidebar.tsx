@@ -1,12 +1,8 @@
-import { Link } from '@/components/ui/link'
 import { cn } from '@/lib/cn'
 import { SectionHeading } from '@/components/ui/section-heading'
-import { Button } from '@/components/ui/button'
 import { MenuItem } from '@/components/ui/menu-item'
 import { SegmentedTabs } from '@/components/ui/segmented-tabs'
 import { TogglePill } from '@/components/ui/toggle-pill'
-import { Collapsible } from '@/components/ui/collapsible'
-import { sectionSeries, seriesProgress, type SeriesGroup } from '@/lib/books/seriesSections'
 
 export interface SidebarShelf {
   id: string
@@ -19,15 +15,6 @@ export interface SidebarTag {
   count: number
 }
 
-export interface SidebarSeries {
-  name: string
-  href: string
-  read: number
-  total: number
-  /** Groups the entry; without one the series list is flat. */
-  group?: SeriesGroup
-}
-
 interface ShelfSidebarProps {
   shelves: SidebarShelf[]
   allTags?: SidebarTag[]
@@ -37,8 +24,6 @@ interface ShelfSidebarProps {
   onSelectTag: (tag: string) => void
   /** Omit on read-only views (public profile) to hide shelf/tag editing. */
   onManage?: () => void
-  /** Links to each series page; omit where those pages aren't reachable. */
-  series?: SidebarSeries[]
 }
 
 function NavItem({
@@ -74,8 +59,7 @@ export function ShelfSidebar({
   selectedTag,
   onSelectShelf,
   onSelectTag,
-  onManage,
-  series = []
+  onManage
 }: ShelfSidebarProps) {
   return (
     <>
@@ -111,52 +95,6 @@ export function ShelfSidebar({
                 count={tag.count}
               />
             ))}
-          </>
-        )}
-
-        {series.length > 0 && (
-          <>
-            <div className="my-1 h-px bg-border" />
-            <SectionHeading level="eyebrow" className="px-3 py-1">
-              Series
-            </SectionHeading>
-            {sectionSeries(series).map((section) => {
-              const items = section.items.map((s) => (
-                <Button
-                  key={s.name}
-                  asChild
-                  variant="ghost"
-                  className="justify-between rounded-xl px-3 font-normal text-subtle hover:text-fg"
-                >
-                  <Link href={s.href}>
-                    <span className="truncate">{s.name}</span>
-                    <span className="ml-2 shrink-0 text-xs text-muted">{seriesProgress(s)}</span>
-                  </Link>
-                </Button>
-              ))
-              if (section.id === 'dropped') {
-                return (
-                  <Collapsible
-                    key={section.id}
-                    title={`${section.label} (${section.items.length})`}
-                    triggerClassName="px-3 py-1 text-xs font-medium uppercase tracking-wide text-muted"
-                    className="space-y-1"
-                  >
-                    {items}
-                  </Collapsible>
-                )
-              }
-              return (
-                <div key={section.id ?? 'all'} className="flex flex-col gap-1">
-                  {section.label && (
-                    <span className="px-3 pt-1 text-xs font-medium uppercase tracking-wide text-muted">
-                      {section.label}
-                    </span>
-                  )}
-                  {items}
-                </div>
-              )
-            })}
           </>
         )}
 
@@ -202,52 +140,6 @@ export function ShelfSidebar({
                 className="shrink-0 px-2 py-1 whitespace-nowrap"
               />
             ))}
-          </div>
-        )}
-        {series.length > 0 && (
-          <div className="flex flex-col gap-2 px-1 pb-1" aria-label="Series">
-            {sectionSeries(series).map((section) => {
-              const chips = (
-                <div className="flex flex-wrap gap-2">
-                  {section.items.map((s) => (
-                    <Button
-                      key={s.name}
-                      asChild
-                      variant="secondary"
-                      size="sm"
-                      className="max-w-full"
-                    >
-                      <Link href={s.href}>
-                        <span className="truncate">{s.name}</span>
-                        <span className="ml-1 shrink-0 opacity-60">{seriesProgress(s)}</span>
-                      </Link>
-                    </Button>
-                  ))}
-                </div>
-              )
-              if (section.id === 'dropped') {
-                return (
-                  <Collapsible
-                    key={section.id}
-                    title={`${section.label} (${section.items.length})`}
-                    triggerClassName="px-2 py-1 text-xs font-medium uppercase tracking-wide text-muted"
-                    className="space-y-1"
-                  >
-                    {chips}
-                  </Collapsible>
-                )
-              }
-              return (
-                <div key={section.id ?? 'all'} className="flex flex-col gap-1">
-                  {section.label && (
-                    <span className="text-xs font-medium uppercase tracking-wide text-muted">
-                      {section.label}
-                    </span>
-                  )}
-                  {chips}
-                </div>
-              )
-            })}
           </div>
         )}
       </div>

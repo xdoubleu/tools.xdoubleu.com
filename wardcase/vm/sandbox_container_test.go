@@ -195,6 +195,8 @@ func TestTheSandboxStartsAPlaceholderVMOnItsOwnNetworkThenRunsTheJobInIt(t *test
 	assert.Contains(t, envBody, "GOPROXY=file:///opt/gomodcache/cache/download,http://")
 	assert.Contains(t, envBody, "/goproxy/\n")
 	assert.Contains(t, envBody, "/npm/\n")
+	assert.Contains(t, envBody, "GOVULNDB=http://")
+	assert.Contains(t, envBody, "/govuln\n")
 	assert.Contains(t, envBody, "WARDCASE_GATEWAY=10.231.7.1\n")
 	assert.NoFileExists(t, envFile, "the env file is removed afterwards")
 
@@ -246,6 +248,7 @@ func TestAJobWithoutAProxyStillUsesTheBakedCachesAndALocalPostgres(t *testing.T)
 	assert.Contains(t, envBody, "GOPROXY=file:///opt/gomodcache/cache/download\n")
 	assert.Contains(t, envBody, "npm_config_cache=/tmp/npmcache\n")
 	assert.Contains(t, envBody, "npm_config_offline=true\n")
+	assert.NotContains(t, envBody, "GOVULNDB")
 	assert.Contains(t, envBody, "GOSUMDB=off\n")
 	assert.Contains(t, envBody, "GOTOOLCHAIN=local\n")
 	execLine := strings.Join(exec.find("exec")[0], " ")
@@ -276,7 +279,7 @@ func TestSetupInstallsNodeModulesForEachLockfileThatLacksThem(t *testing.T) {
 	cmd.Dir = clone
 	cmd.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"), "CALLS="+calls)
 	out, err := cmd.CombinedOutput()
-	require.NoError(t, err, "a failed install is not fatal")
+	require.Error(t, err, "a failed install stops setup")
 
 	got, err := os.ReadFile(calls)
 	require.NoError(t, err)
@@ -284,8 +287,25 @@ func TestSetupInstallsNodeModulesForEachLockfileThatLacksThem(t *testing.T) {
 	require.NoError(t, err)
 	web := filepath.Join(root, "web")
 	assert.Equal(t, root+"\n"+web+"\n"+web+"\n", string(got), "web is retried once")
-	assert.Contains(t, string(out), "npm ci failed twice in web")
+	assert.Contains(t, string(out), "wardcase: npm ci failed twice in web")
 	assert.Contains(t, string(out), "E400 registry blip")
+}
+
+func TestSetupFailsWhenNpmCiLeavesNodeModulesEmpty(t *testing.T) {
+	clone, bin := t.TempDir(), t.TempDir()
+	lock := `{"packages":{"node_modules/left-pad":{}}}`
+	require.NoError(t, os.WriteFile(
+		filepath.Join(clone, "package-lock.json"), []byte(lock), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(bin, "npm"),
+		[]byte("#!/bin/sh\nmkdir -p node_modules\n"), 0o700))
+
+	cmd := osexec.Command("sh", "-c", vm.NPMInstallScriptForTest())
+	cmd.Dir = clone
+	cmd.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"))
+	out, err := cmd.CombinedOutput()
+
+	require.Error(t, err)
+	assert.Contains(t, string(out), "wardcase: npm ci failed twice in .")
 }
 
 func TestTheJobsExitCodeIsReturnedAndTheVMStillCleanedUp(t *testing.T) {

@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file feeds/v1/feeds.proto.
  */
 export const file_feeds_v1_feeds: GenFile = /*@__PURE__*/
-  fileDesc("ChRmZWVkcy92MS9mZWVkcy5wcm90bxIIZmVlZHMudjEiigIKBEZlZWQSCgoCaWQYASABKAkSCwoDdXJsGAIgASgJEg0KBXRpdGxlGAMgASgJEhcKD2xhc3RfZmV0Y2hlZF9hdBgEIAEoCRISCgpsYXN0X2Vycm9yGAUgASgJEhIKCmNyZWF0ZWRfYXQYBiABKAkSEwoLc291cmNlX3R5cGUYByABKAkSFwoPaW5ib3VuZF9hZGRyZXNzGAggASgJEgwKBGV0YWcYCSABKAkSFQoNbGFzdF9tb2RpZmllZBgKIAEoCRIcChRjb25zZWN1dGl2ZV9mYWlsdXJlcxgLIAEoBRITCgtub3RpZmllZF9hdBgMIAEoCRITCgtleHBpcnlfZGF5cxgNIAEoBSISChBMaXN0RmVlZHNSZXF1ZXN0IjIKEUxpc3RGZWVkc1Jlc3BvbnNlEh0KBWZlZWRzGAEgAygLMg4uZmVlZHMudjEuRmVlZCJRChFDcmVhdGVGZWVkUmVxdWVzdBILCgN1cmwYASABKAkSIAoEa2luZBgCIAEoDjISLmZlZWRzLnYxLkZlZWRLaW5kEg0KBXRpdGxlGAMgASgJIjIKEkNyZWF0ZUZlZWRSZXNwb25zZRIcCgRmZWVkGAEgASgLMg4uZmVlZHMudjEuRmVlZCJdChFVcGRhdGVGZWVkUmVxdWVzdBIPCgdmZWVkX2lkGAEgASgJEg0KBXRpdGxlGAIgASgJEhgKC2V4cGlyeV9kYXlzGAMgASgFSACIAQFCDgoMX2V4cGlyeV9kYXlzIhQKElVwZGF0ZUZlZWRSZXNwb25zZSIkChFEZWxldGVGZWVkUmVxdWVzdBIPCgdmZWVkX2lkGAEgASgJIhQKEkRlbGV0ZUZlZWRSZXNwb25zZSIlChJSZWZyZXNoRmVlZFJlcXVlc3QSDwoHZmVlZF9pZBgBIAEoCSInChNSZWZyZXNoRmVlZFJlc3BvbnNlEhAKCGluZ2VzdGVkGAEgASgFIpUDCgRJdGVtEgoKAmlkGAEgASgJEg8KB2ZlZWRfaWQYAiABKAkSDQoFdGl0bGUYAyABKAkSEgoKc291cmNlX3VybBgEIAEoCRIUCgxjb250ZW50X2h0bWwYBSABKAkSFAoMcHVibGlzaGVkX2F0GAYgASgJEg8KB3JlYWRfYXQYByABKAkSEQoJZGlzbWlzc2VkGAggASgIEhIKCmJvb2ttYXJrZWQYCSABKAgSFAoMaW5nZXN0X2Vycm9yGAogASgJEhIKCmNyZWF0ZWRfYXQYCyABKAkSGQoRcmVhZF9wcm9ncmVzc19wY3QYDCABKAUSEwoLaGFzX2NvbnRlbnQYDSABKAgSEgoKY2F0ZWdvcmllcxgOIAMoCRITCgtmaWx0ZXJlZF9hdBgPIAEoCRIpCgtmaWx0ZXJfcnVsZRgQIAEoCzIULmZlZWRzLnYxLkZpbHRlclJ1bGUSEwoLcmVzdG9yZWRfYXQYESABKAkSEgoKZXhwaXJlZF9hdBgSIAEoCRISCgpleHBpcmVzX2F0GBMgASgJIsECChRMaXN0RmVlZEl0ZW1zUmVxdWVzdBINCgVsaW1pdBgBIAEoBRIOCgZvZmZzZXQYAiABKAUSGAoLdW5yZWFkX29ubHkYAyABKAhIAIgBARIUCgdmZWVkX2lkGAQgASgJSAGIAQESHAoPYm9va21hcmtlZF9vbmx5GAUgASgISAKIAQESGgoNZmlsdGVyZWRfb25seRgGIAEoCEgDiAEBEhkKDGV4cGlyZWRfb25seRgHIAEoCEgEiAEBEh0KEGxhc3RfY2hhbmNlX29ubHkYCCABKAhIBYgBAUIOCgxfdW5yZWFkX29ubHlCCgoIX2ZlZWRfaWRCEgoQX2Jvb2ttYXJrZWRfb25seUIQCg5fZmlsdGVyZWRfb25seUIPCg1fZXhwaXJlZF9vbmx5QhMKEV9sYXN0X2NoYW5jZV9vbmx5IkgKFUxpc3RGZWVkSXRlbXNSZXNwb25zZRIdCgVpdGVtcxgBIAMoCzIOLmZlZWRzLnYxLkl0ZW0SEAoIaGFzX21vcmUYAiABKAgiJQoSR2V0RmVlZEl0ZW1SZXF1ZXN0Eg8KB2l0ZW1faWQYASABKAkiMwoTR2V0RmVlZEl0ZW1SZXNwb25zZRIcCgRpdGVtGAEgASgLMg4uZmVlZHMudjEuSXRlbSLEAQoRVXBkYXRlSXRlbVJlcXVlc3QSDwoHaXRlbV9pZBgBIAEoCRIRCgRyZWFkGAIgASgISACIAQESFgoJZGlzbWlzc2VkGAMgASgISAGIAQESFwoKYm9va21hcmtlZBgEIAEoCEgCiAEBEh4KEXJlYWRfcHJvZ3Jlc3NfcGN0GAUgASgFSAOIAQFCBwoFX3JlYWRCDAoKX2Rpc21pc3NlZEINCgtfYm9va21hcmtlZEIUChJfcmVhZF9wcm9ncmVzc19wY3QiMgoSVXBkYXRlSXRlbVJlc3BvbnNlEhwKBGl0ZW0YASABKAsyDi5mZWVkcy52MS5JdGVtIpIBCglGZWVkU3RhdHMSDwoHZmVlZF9pZBgBIAEoCRISCgpmZWVkX3RpdGxlGAIgASgJEhIKCml0ZW1fY291bnQYAyABKAUSGgoSYXZnX2ludGVydmFsX2hvdXJzGAQgASgBEhEKCXJlYWRfcmF0ZRgFIAEoARIdChVhdmdfcmVhZF9wcm9ncmVzc19wY3QYBiABKAEiJgoIRGF5Q291bnQSCwoDZGF5GAEgASgJEg0KBWNvdW50GAIgASgFIhUKE0dldEZlZWRTdGF0c1JlcXVlc3QiZQoUR2V0RmVlZFN0YXRzUmVzcG9uc2USIgoFc3RhdHMYASADKAsyEy5mZWVkcy52MS5GZWVkU3RhdHMSKQoNaXRlbXNfcGVyX2RheRgCIAMoCzISLmZlZWRzLnYxLkRheUNvdW50Il0KDVVuaGVhbHRoeUZlZWQSDQoFdGl0bGUYASABKAkSCwoDdXJsGAIgASgJEhIKCmxhc3RfZXJyb3IYAyABKAkSHAoUY29uc2VjdXRpdmVfZmFpbHVyZXMYBCABKAUiGgoYR2V0VW5oZWFsdGh5RmVlZHNSZXF1ZXN0IkMKGUdldFVuaGVhbHRoeUZlZWRzUmVzcG9uc2USJgoFZmVlZHMYASADKAsyFy5mZWVkcy52MS5VbmhlYWx0aHlGZWVkIowBCgpGaWx0ZXJSdWxlEgoKAmlkGAEgASgJEg8KB2ZlZWRfaWQYAiABKAkSJgoEa2luZBgDIAEoDjIYLmZlZWRzLnYxLkZpbHRlclJ1bGVLaW5kEg0KBXZhbHVlGAQgASgJEhIKCmNyZWF0ZWRfYXQYBSABKAkSFgoOZmlsdGVyZWRfY291bnQYBiABKAUiGAoWTGlzdEZpbHRlclJ1bGVzUmVxdWVzdCI+ChdMaXN0RmlsdGVyUnVsZXNSZXNwb25zZRIjCgVydWxlcxgBIAMoCzIULmZlZWRzLnYxLkZpbHRlclJ1bGUiYQoXQ3JlYXRlRmlsdGVyUnVsZVJlcXVlc3QSDwoHZmVlZF9pZBgBIAEoCRImCgRraW5kGAIgASgOMhguZmVlZHMudjEuRmlsdGVyUnVsZUtpbmQSDQoFdmFsdWUYAyABKAkiPgoYQ3JlYXRlRmlsdGVyUnVsZVJlc3BvbnNlEiIKBHJ1bGUYASABKAsyFC5mZWVkcy52MS5GaWx0ZXJSdWxlIioKF0RlbGV0ZUZpbHRlclJ1bGVSZXF1ZXN0Eg8KB3J1bGVfaWQYASABKAkiGgoYRGVsZXRlRmlsdGVyUnVsZVJlc3BvbnNlIikKFlJlc3RvcmVGZWVkSXRlbVJlcXVlc3QSDwoHaXRlbV9pZBgBIAEoCSI3ChdSZXN0b3JlRmVlZEl0ZW1SZXNwb25zZRIcCgRpdGVtGAEgASgLMg4uZmVlZHMudjEuSXRlbSKaAQoURmlsdGVyUnVsZVN1Z2dlc3Rpb24SDwoHZmVlZF9pZBgBIAEoCRISCgpmZWVkX3RpdGxlGAIgASgJEhAKCGZlZWRfdXJsGAMgASgJEhAKCGNhdGVnb3J5GAQgASgJEhIKCml0ZW1fY291bnQYBSABKAUSEgoKcmVhZF9jb3VudBgGIAEoBRIRCglyZWFkX3JhdGUYByABKAEiIQofR2V0RmlsdGVyUnVsZVN1Z2dlc3Rpb25zUmVxdWVzdCJXCiBHZXRGaWx0ZXJSdWxlU3VnZ2VzdGlvbnNSZXNwb25zZRIzCgtzdWdnZXN0aW9ucxgBIAMoCzIeLmZlZWRzLnYxLkZpbHRlclJ1bGVTdWdnZXN0aW9uIkcKIkRpc21pc3NGaWx0ZXJSdWxlU3VnZ2VzdGlvblJlcXVlc3QSDwoHZmVlZF9pZBgBIAEoCRIQCghjYXRlZ29yeRgCIAEoCSIlCiNEaXNtaXNzRmlsdGVyUnVsZVN1Z2dlc3Rpb25SZXNwb25zZSIZChdMaXN0VG9wRmVlZEl0ZW1zUmVxdWVzdCI5ChhMaXN0VG9wRmVlZEl0ZW1zUmVzcG9uc2USHQoFaXRlbXMYASADKAsyDi5mZWVkcy52MS5JdGVtKmMKCEZlZWRLaW5kEhkKFUZFRURfS0lORF9VTlNQRUNJRklFRBAAEhEKDUZFRURfS0lORF9SU1MQARITCg9GRUVEX0tJTkRfRU1BSUwQAhIUChBGRUVEX0tJTkRfU0NSQVBFEAMqbQoORmlsdGVyUnVsZUtpbmQSIAocRklMVEVSX1JVTEVfS0lORF9VTlNQRUNJRklFRBAAEh0KGUZJTFRFUl9SVUxFX0tJTkRfQ0FURUdPUlkQARIaChZGSUxURVJfUlVMRV9LSU5EX1RJVExFEAIyvgsKC0ZlZWRTZXJ2aWNlEkQKCUxpc3RGZWVkcxIaLmZlZWRzLnYxLkxpc3RGZWVkc1JlcXVlc3QaGy5mZWVkcy52MS5MaXN0RmVlZHNSZXNwb25zZRJHCgpDcmVhdGVGZWVkEhsuZmVlZHMudjEuQ3JlYXRlRmVlZFJlcXVlc3QaHC5mZWVkcy52MS5DcmVhdGVGZWVkUmVzcG9uc2USRwoKVXBkYXRlRmVlZBIbLmZlZWRzLnYxLlVwZGF0ZUZlZWRSZXF1ZXN0GhwuZmVlZHMudjEuVXBkYXRlRmVlZFJlc3BvbnNlEkcKCkRlbGV0ZUZlZWQSGy5mZWVkcy52MS5EZWxldGVGZWVkUmVxdWVzdBocLmZlZWRzLnYxLkRlbGV0ZUZlZWRSZXNwb25zZRJKCgtSZWZyZXNoRmVlZBIcLmZlZWRzLnYxLlJlZnJlc2hGZWVkUmVxdWVzdBodLmZlZWRzLnYxLlJlZnJlc2hGZWVkUmVzcG9uc2USUAoNTGlzdEZlZWRJdGVtcxIeLmZlZWRzLnYxLkxpc3RGZWVkSXRlbXNSZXF1ZXN0Gh8uZmVlZHMudjEuTGlzdEZlZWRJdGVtc1Jlc3BvbnNlEkoKC0dldEZlZWRJdGVtEhwuZmVlZHMudjEuR2V0RmVlZEl0ZW1SZXF1ZXN0Gh0uZmVlZHMudjEuR2V0RmVlZEl0ZW1SZXNwb25zZRJHCgpVcGRhdGVJdGVtEhsuZmVlZHMudjEuVXBkYXRlSXRlbVJlcXVlc3QaHC5mZWVkcy52MS5VcGRhdGVJdGVtUmVzcG9uc2USTQoMR2V0RmVlZFN0YXRzEh0uZmVlZHMudjEuR2V0RmVlZFN0YXRzUmVxdWVzdBoeLmZlZWRzLnYxLkdldEZlZWRTdGF0c1Jlc3BvbnNlElwKEUdldFVuaGVhbHRoeUZlZWRzEiIuZmVlZHMudjEuR2V0VW5oZWFsdGh5RmVlZHNSZXF1ZXN0GiMuZmVlZHMudjEuR2V0VW5oZWFsdGh5RmVlZHNSZXNwb25zZRJWCg9MaXN0RmlsdGVyUnVsZXMSIC5mZWVkcy52MS5MaXN0RmlsdGVyUnVsZXNSZXF1ZXN0GiEuZmVlZHMudjEuTGlzdEZpbHRlclJ1bGVzUmVzcG9uc2USWQoQQ3JlYXRlRmlsdGVyUnVsZRIhLmZlZWRzLnYxLkNyZWF0ZUZpbHRlclJ1bGVSZXF1ZXN0GiIuZmVlZHMudjEuQ3JlYXRlRmlsdGVyUnVsZVJlc3BvbnNlElkKEERlbGV0ZUZpbHRlclJ1bGUSIS5mZWVkcy52MS5EZWxldGVGaWx0ZXJSdWxlUmVxdWVzdBoiLmZlZWRzLnYxLkRlbGV0ZUZpbHRlclJ1bGVSZXNwb25zZRJWCg9SZXN0b3JlRmVlZEl0ZW0SIC5mZWVkcy52MS5SZXN0b3JlRmVlZEl0ZW1SZXF1ZXN0GiEuZmVlZHMudjEuUmVzdG9yZUZlZWRJdGVtUmVzcG9uc2USWQoQTGlzdFRvcEZlZWRJdGVtcxIhLmZlZWRzLnYxLkxpc3RUb3BGZWVkSXRlbXNSZXF1ZXN0GiIuZmVlZHMudjEuTGlzdFRvcEZlZWRJdGVtc1Jlc3BvbnNlEnEKGEdldEZpbHRlclJ1bGVTdWdnZXN0aW9ucxIpLmZlZWRzLnYxLkdldEZpbHRlclJ1bGVTdWdnZXN0aW9uc1JlcXVlc3QaKi5mZWVkcy52MS5HZXRGaWx0ZXJSdWxlU3VnZ2VzdGlvbnNSZXNwb25zZRJ6ChtEaXNtaXNzRmlsdGVyUnVsZVN1Z2dlc3Rpb24SLC5mZWVkcy52MS5EaXNtaXNzRmlsdGVyUnVsZVN1Z2dlc3Rpb25SZXF1ZXN0Gi0uZmVlZHMudjEuRGlzbWlzc0ZpbHRlclJ1bGVTdWdnZXN0aW9uUmVzcG9uc2VCKVondG9vbHMueGRvdWJsZXUuY29tL2dlbi9mZWVkcy92MTtmZWVkc3YxYgZwcm90bzM");
+  fileDesc("ChRmZWVkcy92MS9mZWVkcy5wcm90bxIIZmVlZHMudjEihAIKBEZlZWQSCgoCaWQYASABKAkSCwoDdXJsGAIgASgJEg0KBXRpdGxlGAMgASgJEhcKD2xhc3RfZmV0Y2hlZF9hdBgEIAEoCRISCgpsYXN0X2Vycm9yGAUgASgJEhIKCmNyZWF0ZWRfYXQYBiABKAkSEwoLc291cmNlX3R5cGUYByABKAkSFwoPaW5ib3VuZF9hZGRyZXNzGAggASgJEhwKFGNvbnNlY3V0aXZlX2ZhaWx1cmVzGAsgASgFEhMKC2V4cGlyeV9kYXlzGA0gASgFSgQICRAKSgQIChALSgQIDBANUgRldGFnUg1sYXN0X21vZGlmaWVkUgtub3RpZmllZF9hdCISChBMaXN0RmVlZHNSZXF1ZXN0IjIKEUxpc3RGZWVkc1Jlc3BvbnNlEh0KBWZlZWRzGAEgAygLMg4uZmVlZHMudjEuRmVlZCJRChFDcmVhdGVGZWVkUmVxdWVzdBILCgN1cmwYASABKAkSIAoEa2luZBgCIAEoDjISLmZlZWRzLnYxLkZlZWRLaW5kEg0KBXRpdGxlGAMgASgJIjIKEkNyZWF0ZUZlZWRSZXNwb25zZRIcCgRmZWVkGAEgASgLMg4uZmVlZHMudjEuRmVlZCJdChFVcGRhdGVGZWVkUmVxdWVzdBIPCgdmZWVkX2lkGAEgASgJEg0KBXRpdGxlGAIgASgJEhgKC2V4cGlyeV9kYXlzGAMgASgFSACIAQFCDgoMX2V4cGlyeV9kYXlzIhQKElVwZGF0ZUZlZWRSZXNwb25zZSIkChFEZWxldGVGZWVkUmVxdWVzdBIPCgdmZWVkX2lkGAEgASgJIhQKEkRlbGV0ZUZlZWRSZXNwb25zZSIlChJSZWZyZXNoRmVlZFJlcXVlc3QSDwoHZmVlZF9pZBgBIAEoCSInChNSZWZyZXNoRmVlZFJlc3BvbnNlEhAKCGluZ2VzdGVkGAEgASgFIpMDCgRJdGVtEgoKAmlkGAEgASgJEg8KB2ZlZWRfaWQYAiABKAkSDQoFdGl0bGUYAyABKAkSEgoKc291cmNlX3VybBgEIAEoCRIUCgxjb250ZW50X2h0bWwYBSABKAkSFAoMcHVibGlzaGVkX2F0GAYgASgJEg8KB3JlYWRfYXQYByABKAkSEgoKYm9va21hcmtlZBgJIAEoCBIUCgxpbmdlc3RfZXJyb3IYCiABKAkSEgoKY3JlYXRlZF9hdBgLIAEoCRIZChFyZWFkX3Byb2dyZXNzX3BjdBgMIAEoBRITCgtoYXNfY29udGVudBgNIAEoCBISCgpjYXRlZ29yaWVzGA4gAygJEhMKC2ZpbHRlcmVkX2F0GA8gASgJEikKC2ZpbHRlcl9ydWxlGBAgASgLMhQuZmVlZHMudjEuRmlsdGVyUnVsZRITCgtyZXN0b3JlZF9hdBgRIAEoCRISCgpleHBpcmVkX2F0GBIgASgJEhIKCmV4cGlyZXNfYXQYEyABKAlKBAgIEAlSCWRpc21pc3NlZCKOAgoUTGlzdEZlZWRJdGVtc1JlcXVlc3QSDQoFbGltaXQYASABKAUSDgoGb2Zmc2V0GAIgASgFEhQKB2ZlZWRfaWQYBCABKAlIAIgBARIcCg9ib29rbWFya2VkX29ubHkYBSABKAhIAYgBARIaCg1maWx0ZXJlZF9vbmx5GAYgASgISAKIAQESGQoMZXhwaXJlZF9vbmx5GAcgASgISAOIAQFCCgoIX2ZlZWRfaWRCEgoQX2Jvb2ttYXJrZWRfb25seUIQCg5fZmlsdGVyZWRfb25seUIPCg1fZXhwaXJlZF9vbmx5SgQIAxAESgQICBAJUgt1bnJlYWRfb25seVIQbGFzdF9jaGFuY2Vfb25seSJIChVMaXN0RmVlZEl0ZW1zUmVzcG9uc2USHQoFaXRlbXMYASADKAsyDi5mZWVkcy52MS5JdGVtEhAKCGhhc19tb3JlGAIgASgIIiUKEkdldEZlZWRJdGVtUmVxdWVzdBIPCgdpdGVtX2lkGAEgASgJIjMKE0dldEZlZWRJdGVtUmVzcG9uc2USHAoEaXRlbRgBIAEoCzIOLmZlZWRzLnYxLkl0ZW0irwEKEVVwZGF0ZUl0ZW1SZXF1ZXN0Eg8KB2l0ZW1faWQYASABKAkSEQoEcmVhZBgCIAEoCEgAiAEBEhcKCmJvb2ttYXJrZWQYBCABKAhIAYgBARIeChFyZWFkX3Byb2dyZXNzX3BjdBgFIAEoBUgCiAEBQgcKBV9yZWFkQg0KC19ib29rbWFya2VkQhQKEl9yZWFkX3Byb2dyZXNzX3BjdEoECAMQBFIJZGlzbWlzc2VkIjIKElVwZGF0ZUl0ZW1SZXNwb25zZRIcCgRpdGVtGAEgASgLMg4uZmVlZHMudjEuSXRlbSKSAQoJRmVlZFN0YXRzEg8KB2ZlZWRfaWQYASABKAkSEgoKZmVlZF90aXRsZRgCIAEoCRISCgppdGVtX2NvdW50GAMgASgFEhoKEmF2Z19pbnRlcnZhbF9ob3VycxgEIAEoARIRCglyZWFkX3JhdGUYBSABKAESHQoVYXZnX3JlYWRfcHJvZ3Jlc3NfcGN0GAYgASgBIiYKCERheUNvdW50EgsKA2RheRgBIAEoCRINCgVjb3VudBgCIAEoBSIVChNHZXRGZWVkU3RhdHNSZXF1ZXN0ImUKFEdldEZlZWRTdGF0c1Jlc3BvbnNlEiIKBXN0YXRzGAEgAygLMhMuZmVlZHMudjEuRmVlZFN0YXRzEikKDWl0ZW1zX3Blcl9kYXkYAiADKAsyEi5mZWVkcy52MS5EYXlDb3VudCJdCg1VbmhlYWx0aHlGZWVkEg0KBXRpdGxlGAEgASgJEgsKA3VybBgCIAEoCRISCgpsYXN0X2Vycm9yGAMgASgJEhwKFGNvbnNlY3V0aXZlX2ZhaWx1cmVzGAQgASgFIhoKGEdldFVuaGVhbHRoeUZlZWRzUmVxdWVzdCJDChlHZXRVbmhlYWx0aHlGZWVkc1Jlc3BvbnNlEiYKBWZlZWRzGAEgAygLMhcuZmVlZHMudjEuVW5oZWFsdGh5RmVlZCKMAQoKRmlsdGVyUnVsZRIKCgJpZBgBIAEoCRIPCgdmZWVkX2lkGAIgASgJEiYKBGtpbmQYAyABKA4yGC5mZWVkcy52MS5GaWx0ZXJSdWxlS2luZBINCgV2YWx1ZRgEIAEoCRISCgpjcmVhdGVkX2F0GAUgASgJEhYKDmZpbHRlcmVkX2NvdW50GAYgASgFIhgKFkxpc3RGaWx0ZXJSdWxlc1JlcXVlc3QiPgoXTGlzdEZpbHRlclJ1bGVzUmVzcG9uc2USIwoFcnVsZXMYASADKAsyFC5mZWVkcy52MS5GaWx0ZXJSdWxlImEKF0NyZWF0ZUZpbHRlclJ1bGVSZXF1ZXN0Eg8KB2ZlZWRfaWQYASABKAkSJgoEa2luZBgCIAEoDjIYLmZlZWRzLnYxLkZpbHRlclJ1bGVLaW5kEg0KBXZhbHVlGAMgASgJIj4KGENyZWF0ZUZpbHRlclJ1bGVSZXNwb25zZRIiCgRydWxlGAEgASgLMhQuZmVlZHMudjEuRmlsdGVyUnVsZSIqChdEZWxldGVGaWx0ZXJSdWxlUmVxdWVzdBIPCgdydWxlX2lkGAEgASgJIhoKGERlbGV0ZUZpbHRlclJ1bGVSZXNwb25zZSIpChZSZXN0b3JlRmVlZEl0ZW1SZXF1ZXN0Eg8KB2l0ZW1faWQYASABKAkiNwoXUmVzdG9yZUZlZWRJdGVtUmVzcG9uc2USHAoEaXRlbRgBIAEoCzIOLmZlZWRzLnYxLkl0ZW0imgEKFEZpbHRlclJ1bGVTdWdnZXN0aW9uEg8KB2ZlZWRfaWQYASABKAkSEgoKZmVlZF90aXRsZRgCIAEoCRIQCghmZWVkX3VybBgDIAEoCRIQCghjYXRlZ29yeRgEIAEoCRISCgppdGVtX2NvdW50GAUgASgFEhIKCnJlYWRfY291bnQYBiABKAUSEQoJcmVhZF9yYXRlGAcgASgBIiEKH0dldEZpbHRlclJ1bGVTdWdnZXN0aW9uc1JlcXVlc3QiVwogR2V0RmlsdGVyUnVsZVN1Z2dlc3Rpb25zUmVzcG9uc2USMwoLc3VnZ2VzdGlvbnMYASADKAsyHi5mZWVkcy52MS5GaWx0ZXJSdWxlU3VnZ2VzdGlvbiJHCiJEaXNtaXNzRmlsdGVyUnVsZVN1Z2dlc3Rpb25SZXF1ZXN0Eg8KB2ZlZWRfaWQYASABKAkSEAoIY2F0ZWdvcnkYAiABKAkiJQojRGlzbWlzc0ZpbHRlclJ1bGVTdWdnZXN0aW9uUmVzcG9uc2UitgEKDkRyb3BTdWdnZXN0aW9uEg8KB2ZlZWRfaWQYASABKAkSEgoKZmVlZF90aXRsZRgCIAEoCRIQCghmZWVkX3VybBgDIAEoCRIOCgZyZWFzb24YBCABKAkSHAoUY29uc2VjdXRpdmVfZmFpbHVyZXMYBSABKAUSEgoKbGFzdF9lcnJvchgGIAEoCRISCgppdGVtX2NvdW50GAcgASgFEhcKD2Rpc21pc3NlZF9jb3VudBgIIAEoBSIbChlHZXREcm9wU3VnZ2VzdGlvbnNSZXF1ZXN0IksKGkdldERyb3BTdWdnZXN0aW9uc1Jlc3BvbnNlEi0KC3N1Z2dlc3Rpb25zGAEgAygLMhguZmVlZHMudjEuRHJvcFN1Z2dlc3Rpb24iLwocRGlzbWlzc0Ryb3BTdWdnZXN0aW9uUmVxdWVzdBIPCgdmZWVkX2lkGAEgASgJIh8KHURpc21pc3NEcm9wU3VnZ2VzdGlvblJlc3BvbnNlIhwKGkdldEVtYWlsUHJlZmVyZW5jZXNSZXF1ZXN0IjIKG0dldEVtYWlsUHJlZmVyZW5jZXNSZXNwb25zZRITCgtkYWlseV9lbWFpbBgBIAEoCCIxChpTZXRFbWFpbFByZWZlcmVuY2VzUmVxdWVzdBITCgtkYWlseV9lbWFpbBgBIAEoCCIdChtTZXRFbWFpbFByZWZlcmVuY2VzUmVzcG9uc2UiWQoLQ3VyYXRlZEl0ZW0SHAoEaXRlbRgBIAEoCzIOLmZlZWRzLnYxLkl0ZW0SDgoGc291cmNlGAIgASgJEg8KB3N1bW1hcnkYAyABKAkSCwoDd2h5GAQgASgJIjcKFkxpc3RDdXJhdGVkRmVlZFJlcXVlc3QSDQoFbGltaXQYASABKAUSDgoGb2Zmc2V0GAIgASgFIlEKF0xpc3RDdXJhdGVkRmVlZFJlc3BvbnNlEiQKBWl0ZW1zGAEgAygLMhUuZmVlZHMudjEuQ3VyYXRlZEl0ZW0SEAoIaGFzX21vcmUYAiABKAgiUgoXUmVjb3JkSXRlbVNpZ25hbFJlcXVlc3QSDwoHaXRlbV9pZBgBIAEoCRImCgRraW5kGAIgASgOMhguZmVlZHMudjEuSXRlbVNpZ25hbEtpbmQiGgoYUmVjb3JkSXRlbVNpZ25hbFJlc3BvbnNlKmMKCEZlZWRLaW5kEhkKFUZFRURfS0lORF9VTlNQRUNJRklFRBAAEhEKDUZFRURfS0lORF9SU1MQARITCg9GRUVEX0tJTkRfRU1BSUwQAhIUChBGRUVEX0tJTkRfU0NSQVBFEAMqbQoORmlsdGVyUnVsZUtpbmQSIAocRklMVEVSX1JVTEVfS0lORF9VTlNQRUNJRklFRBAAEh0KGUZJTFRFUl9SVUxFX0tJTkRfQ0FURUdPUlkQARIaChZGSUxURVJfUlVMRV9LSU5EX1RJVExFEAIqigEKDkl0ZW1TaWduYWxLaW5kEiAKHElURU1fU0lHTkFMX0tJTkRfVU5TUEVDSUZJRUQQABIbChdJVEVNX1NJR05BTF9LSU5EX09QRU5FRBABEhkKFUlURU1fU0lHTkFMX0tJTkRfUkVBRBACEh4KGklURU1fU0lHTkFMX0tJTkRfRElTTUlTU0VEEAMyqQ8KC0ZlZWRTZXJ2aWNlEkQKCUxpc3RGZWVkcxIaLmZlZWRzLnYxLkxpc3RGZWVkc1JlcXVlc3QaGy5mZWVkcy52MS5MaXN0RmVlZHNSZXNwb25zZRJHCgpDcmVhdGVGZWVkEhsuZmVlZHMudjEuQ3JlYXRlRmVlZFJlcXVlc3QaHC5mZWVkcy52MS5DcmVhdGVGZWVkUmVzcG9uc2USRwoKVXBkYXRlRmVlZBIbLmZlZWRzLnYxLlVwZGF0ZUZlZWRSZXF1ZXN0GhwuZmVlZHMudjEuVXBkYXRlRmVlZFJlc3BvbnNlEkcKCkRlbGV0ZUZlZWQSGy5mZWVkcy52MS5EZWxldGVGZWVkUmVxdWVzdBocLmZlZWRzLnYxLkRlbGV0ZUZlZWRSZXNwb25zZRJKCgtSZWZyZXNoRmVlZBIcLmZlZWRzLnYxLlJlZnJlc2hGZWVkUmVxdWVzdBodLmZlZWRzLnYxLlJlZnJlc2hGZWVkUmVzcG9uc2USUAoNTGlzdEZlZWRJdGVtcxIeLmZlZWRzLnYxLkxpc3RGZWVkSXRlbXNSZXF1ZXN0Gh8uZmVlZHMudjEuTGlzdEZlZWRJdGVtc1Jlc3BvbnNlEkoKC0dldEZlZWRJdGVtEhwuZmVlZHMudjEuR2V0RmVlZEl0ZW1SZXF1ZXN0Gh0uZmVlZHMudjEuR2V0RmVlZEl0ZW1SZXNwb25zZRJHCgpVcGRhdGVJdGVtEhsuZmVlZHMudjEuVXBkYXRlSXRlbVJlcXVlc3QaHC5mZWVkcy52MS5VcGRhdGVJdGVtUmVzcG9uc2USTQoMR2V0RmVlZFN0YXRzEh0uZmVlZHMudjEuR2V0RmVlZFN0YXRzUmVxdWVzdBoeLmZlZWRzLnYxLkdldEZlZWRTdGF0c1Jlc3BvbnNlElwKEUdldFVuaGVhbHRoeUZlZWRzEiIuZmVlZHMudjEuR2V0VW5oZWFsdGh5RmVlZHNSZXF1ZXN0GiMuZmVlZHMudjEuR2V0VW5oZWFsdGh5RmVlZHNSZXNwb25zZRJWCg9MaXN0RmlsdGVyUnVsZXMSIC5mZWVkcy52MS5MaXN0RmlsdGVyUnVsZXNSZXF1ZXN0GiEuZmVlZHMudjEuTGlzdEZpbHRlclJ1bGVzUmVzcG9uc2USWQoQQ3JlYXRlRmlsdGVyUnVsZRIhLmZlZWRzLnYxLkNyZWF0ZUZpbHRlclJ1bGVSZXF1ZXN0GiIuZmVlZHMudjEuQ3JlYXRlRmlsdGVyUnVsZVJlc3BvbnNlElkKEERlbGV0ZUZpbHRlclJ1bGUSIS5mZWVkcy52MS5EZWxldGVGaWx0ZXJSdWxlUmVxdWVzdBoiLmZlZWRzLnYxLkRlbGV0ZUZpbHRlclJ1bGVSZXNwb25zZRJWCg9SZXN0b3JlRmVlZEl0ZW0SIC5mZWVkcy52MS5SZXN0b3JlRmVlZEl0ZW1SZXF1ZXN0GiEuZmVlZHMudjEuUmVzdG9yZUZlZWRJdGVtUmVzcG9uc2USVgoPTGlzdEN1cmF0ZWRGZWVkEiAuZmVlZHMudjEuTGlzdEN1cmF0ZWRGZWVkUmVxdWVzdBohLmZlZWRzLnYxLkxpc3RDdXJhdGVkRmVlZFJlc3BvbnNlElkKEFJlY29yZEl0ZW1TaWduYWwSIS5mZWVkcy52MS5SZWNvcmRJdGVtU2lnbmFsUmVxdWVzdBoiLmZlZWRzLnYxLlJlY29yZEl0ZW1TaWduYWxSZXNwb25zZRJxChhHZXRGaWx0ZXJSdWxlU3VnZ2VzdGlvbnMSKS5mZWVkcy52MS5HZXRGaWx0ZXJSdWxlU3VnZ2VzdGlvbnNSZXF1ZXN0GiouZmVlZHMudjEuR2V0RmlsdGVyUnVsZVN1Z2dlc3Rpb25zUmVzcG9uc2USegobRGlzbWlzc0ZpbHRlclJ1bGVTdWdnZXN0aW9uEiwuZmVlZHMudjEuRGlzbWlzc0ZpbHRlclJ1bGVTdWdnZXN0aW9uUmVxdWVzdBotLmZlZWRzLnYxLkRpc21pc3NGaWx0ZXJSdWxlU3VnZ2VzdGlvblJlc3BvbnNlEl8KEkdldERyb3BTdWdnZXN0aW9ucxIjLmZlZWRzLnYxLkdldERyb3BTdWdnZXN0aW9uc1JlcXVlc3QaJC5mZWVkcy52MS5HZXREcm9wU3VnZ2VzdGlvbnNSZXNwb25zZRJoChVEaXNtaXNzRHJvcFN1Z2dlc3Rpb24SJi5mZWVkcy52MS5EaXNtaXNzRHJvcFN1Z2dlc3Rpb25SZXF1ZXN0GicuZmVlZHMudjEuRGlzbWlzc0Ryb3BTdWdnZXN0aW9uUmVzcG9uc2USYgoTR2V0RW1haWxQcmVmZXJlbmNlcxIkLmZlZWRzLnYxLkdldEVtYWlsUHJlZmVyZW5jZXNSZXF1ZXN0GiUuZmVlZHMudjEuR2V0RW1haWxQcmVmZXJlbmNlc1Jlc3BvbnNlEmIKE1NldEVtYWlsUHJlZmVyZW5jZXMSJC5mZWVkcy52MS5TZXRFbWFpbFByZWZlcmVuY2VzUmVxdWVzdBolLmZlZWRzLnYxLlNldEVtYWlsUHJlZmVyZW5jZXNSZXNwb25zZUIpWid0b29scy54ZG91YmxldS5jb20vZ2VuL2ZlZWRzL3YxO2ZlZWRzdjFiBnByb3RvMw");
 
 /**
  * Feed is an RSS/Atom, scrape or email-relay subscription.
@@ -69,30 +69,11 @@ export type Feed = Message<"feeds.v1.Feed"> & {
   inboundAddress: string;
 
   /**
-   * Conditional-GET validators; empty until fetched.
-   *
-   * @generated from field: string etag = 9;
-   */
-  etag: string;
-
-  /**
-   * @generated from field: string last_modified = 10;
-   */
-  lastModified: string;
-
-  /**
    * Unbroken poll failures since the last success.
    *
    * @generated from field: int32 consecutive_failures = 11;
    */
   consecutiveFailures: number;
-
-  /**
-   * RFC3339; set while a problem email is outstanding.
-   *
-   * @generated from field: string notified_at = 12;
-   */
-  notifiedAt: string;
 
   /**
    * Days an unread item lives after arrival before it expires into the
@@ -349,11 +330,6 @@ export type Item = Message<"feeds.v1.Item"> & {
   readAt: string;
 
   /**
-   * @generated from field: bool dismissed = 8;
-   */
-  dismissed: boolean;
-
-  /**
    * @generated from field: bool bookmarked = 9;
    */
   bookmarked: boolean;
@@ -452,13 +428,6 @@ export type ListFeedItemsRequest = Message<"feeds.v1.ListFeedItemsRequest"> & {
   offset: number;
 
   /**
-   * When true, excludes read items.
-   *
-   * @generated from field: optional bool unread_only = 3;
-   */
-  unreadOnly?: boolean | undefined;
-
-  /**
    * Restricts results to one feed.
    *
    * @generated from field: optional string feed_id = 4;
@@ -474,7 +443,7 @@ export type ListFeedItemsRequest = Message<"feeds.v1.ListFeedItemsRequest"> & {
 
   /**
    * When true, returns only filtered items, newest filtered_at first;
-   * unread_only and bookmarked_only are ignored.
+   * bookmarked_only is ignored.
    *
    * @generated from field: optional bool filtered_only = 6;
    */
@@ -482,20 +451,11 @@ export type ListFeedItemsRequest = Message<"feeds.v1.ListFeedItemsRequest"> & {
 
   /**
    * When true, returns only expired items, most recently expired first;
-   * unread_only and bookmarked_only are ignored. Wins over filtered_only.
+   * bookmarked_only is ignored. Wins over filtered_only.
    *
    * @generated from field: optional bool expired_only = 7;
    */
   expiredOnly?: boolean | undefined;
-
-  /**
-   * When true, returns only unread items expiring within 48h, soonest
-   * first; unread_only and bookmarked_only are ignored. Wins over
-   * expired_only and filtered_only.
-   *
-   * @generated from field: optional bool last_chance_only = 8;
-   */
-  lastChanceOnly?: boolean | undefined;
 };
 
 /**
@@ -580,11 +540,6 @@ export type UpdateItemRequest = Message<"feeds.v1.UpdateItemRequest"> & {
    * @generated from field: optional bool read = 2;
    */
   read?: boolean | undefined;
-
-  /**
-   * @generated from field: optional bool dismissed = 3;
-   */
-  dismissed?: boolean | undefined;
 
   /**
    * @generated from field: optional bool bookmarked = 4;
@@ -1120,38 +1075,317 @@ export const DismissFilterRuleSuggestionResponseSchema: GenMessage<DismissFilter
   messageDesc(file_feeds_v1_feeds, 38);
 
 /**
- * ListTopFeedItems returns today's ten best items ranked from the caller's
- * own reading history: unread items plus those read since midnight UTC, so
- * the list ends instead of refilling. Best first; read items carry read_at.
+ * DropSuggestion proposes unsubscribing from a feed. Nothing is removed
+ * until the caller deletes the feed.
  *
- * @generated from message feeds.v1.ListTopFeedItemsRequest
+ * @generated from message feeds.v1.DropSuggestion
  */
-export type ListTopFeedItemsRequest = Message<"feeds.v1.ListTopFeedItemsRequest"> & {
+export type DropSuggestion = Message<"feeds.v1.DropSuggestion"> & {
+  /**
+   * @generated from field: string feed_id = 1;
+   */
+  feedId: string;
+
+  /**
+   * @generated from field: string feed_title = 2;
+   */
+  feedTitle: string;
+
+  /**
+   * @generated from field: string feed_url = 3;
+   */
+  feedUrl: string;
+
+  /**
+   * "failing": the feed keeps failing to poll; "dismissed": the caller
+   * almost always dismisses its items.
+   *
+   * @generated from field: string reason = 4;
+   */
+  reason: string;
+
+  /**
+   * @generated from field: int32 consecutive_failures = 5;
+   */
+  consecutiveFailures: number;
+
+  /**
+   * Empty unless the last poll failed.
+   *
+   * @generated from field: string last_error = 6;
+   */
+  lastError: string;
+
+  /**
+   * Items published in the last 90 days.
+   *
+   * @generated from field: int32 item_count = 7;
+   */
+  itemCount: number;
+
+  /**
+   * @generated from field: int32 dismissed_count = 8;
+   */
+  dismissedCount: number;
 };
 
 /**
- * Describes the message feeds.v1.ListTopFeedItemsRequest.
- * Use `create(ListTopFeedItemsRequestSchema)` to create a new message.
+ * Describes the message feeds.v1.DropSuggestion.
+ * Use `create(DropSuggestionSchema)` to create a new message.
  */
-export const ListTopFeedItemsRequestSchema: GenMessage<ListTopFeedItemsRequest> = /*@__PURE__*/
+export const DropSuggestionSchema: GenMessage<DropSuggestion> = /*@__PURE__*/
   messageDesc(file_feeds_v1_feeds, 39);
 
 /**
- * @generated from message feeds.v1.ListTopFeedItemsResponse
+ * @generated from message feeds.v1.GetDropSuggestionsRequest
  */
-export type ListTopFeedItemsResponse = Message<"feeds.v1.ListTopFeedItemsResponse"> & {
-  /**
-   * @generated from field: repeated feeds.v1.Item items = 1;
-   */
-  items: Item[];
+export type GetDropSuggestionsRequest = Message<"feeds.v1.GetDropSuggestionsRequest"> & {
 };
 
 /**
- * Describes the message feeds.v1.ListTopFeedItemsResponse.
- * Use `create(ListTopFeedItemsResponseSchema)` to create a new message.
+ * Describes the message feeds.v1.GetDropSuggestionsRequest.
+ * Use `create(GetDropSuggestionsRequestSchema)` to create a new message.
  */
-export const ListTopFeedItemsResponseSchema: GenMessage<ListTopFeedItemsResponse> = /*@__PURE__*/
+export const GetDropSuggestionsRequestSchema: GenMessage<GetDropSuggestionsRequest> = /*@__PURE__*/
   messageDesc(file_feeds_v1_feeds, 40);
+
+/**
+ * @generated from message feeds.v1.GetDropSuggestionsResponse
+ */
+export type GetDropSuggestionsResponse = Message<"feeds.v1.GetDropSuggestionsResponse"> & {
+  /**
+   * @generated from field: repeated feeds.v1.DropSuggestion suggestions = 1;
+   */
+  suggestions: DropSuggestion[];
+};
+
+/**
+ * Describes the message feeds.v1.GetDropSuggestionsResponse.
+ * Use `create(GetDropSuggestionsResponseSchema)` to create a new message.
+ */
+export const GetDropSuggestionsResponseSchema: GenMessage<GetDropSuggestionsResponse> = /*@__PURE__*/
+  messageDesc(file_feeds_v1_feeds, 41);
+
+/**
+ * DismissDropSuggestion hides the feed's drop suggestion for good.
+ *
+ * @generated from message feeds.v1.DismissDropSuggestionRequest
+ */
+export type DismissDropSuggestionRequest = Message<"feeds.v1.DismissDropSuggestionRequest"> & {
+  /**
+   * @generated from field: string feed_id = 1;
+   */
+  feedId: string;
+};
+
+/**
+ * Describes the message feeds.v1.DismissDropSuggestionRequest.
+ * Use `create(DismissDropSuggestionRequestSchema)` to create a new message.
+ */
+export const DismissDropSuggestionRequestSchema: GenMessage<DismissDropSuggestionRequest> = /*@__PURE__*/
+  messageDesc(file_feeds_v1_feeds, 42);
+
+/**
+ * @generated from message feeds.v1.DismissDropSuggestionResponse
+ */
+export type DismissDropSuggestionResponse = Message<"feeds.v1.DismissDropSuggestionResponse"> & {
+};
+
+/**
+ * Describes the message feeds.v1.DismissDropSuggestionResponse.
+ * Use `create(DismissDropSuggestionResponseSchema)` to create a new message.
+ */
+export const DismissDropSuggestionResponseSchema: GenMessage<DismissDropSuggestionResponse> = /*@__PURE__*/
+  messageDesc(file_feeds_v1_feeds, 43);
+
+/**
+ * GetEmailPreferences returns the caller's email settings.
+ *
+ * @generated from message feeds.v1.GetEmailPreferencesRequest
+ */
+export type GetEmailPreferencesRequest = Message<"feeds.v1.GetEmailPreferencesRequest"> & {
+};
+
+/**
+ * Describes the message feeds.v1.GetEmailPreferencesRequest.
+ * Use `create(GetEmailPreferencesRequestSchema)` to create a new message.
+ */
+export const GetEmailPreferencesRequestSchema: GenMessage<GetEmailPreferencesRequest> = /*@__PURE__*/
+  messageDesc(file_feeds_v1_feeds, 44);
+
+/**
+ * @generated from message feeds.v1.GetEmailPreferencesResponse
+ */
+export type GetEmailPreferencesResponse = Message<"feeds.v1.GetEmailPreferencesResponse"> & {
+  /**
+   * Whether the caller gets the morning email of their top unread items.
+   *
+   * @generated from field: bool daily_email = 1;
+   */
+  dailyEmail: boolean;
+};
+
+/**
+ * Describes the message feeds.v1.GetEmailPreferencesResponse.
+ * Use `create(GetEmailPreferencesResponseSchema)` to create a new message.
+ */
+export const GetEmailPreferencesResponseSchema: GenMessage<GetEmailPreferencesResponse> = /*@__PURE__*/
+  messageDesc(file_feeds_v1_feeds, 45);
+
+/**
+ * SetEmailPreferences opts the caller in or out of the daily email.
+ *
+ * @generated from message feeds.v1.SetEmailPreferencesRequest
+ */
+export type SetEmailPreferencesRequest = Message<"feeds.v1.SetEmailPreferencesRequest"> & {
+  /**
+   * @generated from field: bool daily_email = 1;
+   */
+  dailyEmail: boolean;
+};
+
+/**
+ * Describes the message feeds.v1.SetEmailPreferencesRequest.
+ * Use `create(SetEmailPreferencesRequestSchema)` to create a new message.
+ */
+export const SetEmailPreferencesRequestSchema: GenMessage<SetEmailPreferencesRequest> = /*@__PURE__*/
+  messageDesc(file_feeds_v1_feeds, 46);
+
+/**
+ * @generated from message feeds.v1.SetEmailPreferencesResponse
+ */
+export type SetEmailPreferencesResponse = Message<"feeds.v1.SetEmailPreferencesResponse"> & {
+};
+
+/**
+ * Describes the message feeds.v1.SetEmailPreferencesResponse.
+ * Use `create(SetEmailPreferencesResponseSchema)` to create a new message.
+ */
+export const SetEmailPreferencesResponseSchema: GenMessage<SetEmailPreferencesResponse> = /*@__PURE__*/
+  messageDesc(file_feeds_v1_feeds, 47);
+
+/**
+ * CuratedItem is an unread item ranked from the caller's history.
+ *
+ * @generated from message feeds.v1.CuratedItem
+ */
+export type CuratedItem = Message<"feeds.v1.CuratedItem"> & {
+  /**
+   * @generated from field: feeds.v1.Item item = 1;
+   */
+  item?: Item | undefined;
+
+  /**
+   * Title of the feed the item came from.
+   *
+   * @generated from field: string source = 2;
+   */
+  source: string;
+
+  /**
+   * Plain-text start of the article body; empty when there is none.
+   *
+   * @generated from field: string summary = 3;
+   */
+  summary: string;
+
+  /**
+   * Short reason the item ranked where it did.
+   *
+   * @generated from field: string why = 4;
+   */
+  why: string;
+};
+
+/**
+ * Describes the message feeds.v1.CuratedItem.
+ * Use `create(CuratedItemSchema)` to create a new message.
+ */
+export const CuratedItemSchema: GenMessage<CuratedItem> = /*@__PURE__*/
+  messageDesc(file_feeds_v1_feeds, 48);
+
+/**
+ * @generated from message feeds.v1.ListCuratedFeedRequest
+ */
+export type ListCuratedFeedRequest = Message<"feeds.v1.ListCuratedFeedRequest"> & {
+  /**
+   * Defaults to 10 when 0 or above 100.
+   *
+   * @generated from field: int32 limit = 1;
+   */
+  limit: number;
+
+  /**
+   * Ranked items to skip.
+   *
+   * @generated from field: int32 offset = 2;
+   */
+  offset: number;
+};
+
+/**
+ * Describes the message feeds.v1.ListCuratedFeedRequest.
+ * Use `create(ListCuratedFeedRequestSchema)` to create a new message.
+ */
+export const ListCuratedFeedRequestSchema: GenMessage<ListCuratedFeedRequest> = /*@__PURE__*/
+  messageDesc(file_feeds_v1_feeds, 49);
+
+/**
+ * @generated from message feeds.v1.ListCuratedFeedResponse
+ */
+export type ListCuratedFeedResponse = Message<"feeds.v1.ListCuratedFeedResponse"> & {
+  /**
+   * @generated from field: repeated feeds.v1.CuratedItem items = 1;
+   */
+  items: CuratedItem[];
+
+  /**
+   * @generated from field: bool has_more = 2;
+   */
+  hasMore: boolean;
+};
+
+/**
+ * Describes the message feeds.v1.ListCuratedFeedResponse.
+ * Use `create(ListCuratedFeedResponseSchema)` to create a new message.
+ */
+export const ListCuratedFeedResponseSchema: GenMessage<ListCuratedFeedResponse> = /*@__PURE__*/
+  messageDesc(file_feeds_v1_feeds, 50);
+
+/**
+ * @generated from message feeds.v1.RecordItemSignalRequest
+ */
+export type RecordItemSignalRequest = Message<"feeds.v1.RecordItemSignalRequest"> & {
+  /**
+   * @generated from field: string item_id = 1;
+   */
+  itemId: string;
+
+  /**
+   * @generated from field: feeds.v1.ItemSignalKind kind = 2;
+   */
+  kind: ItemSignalKind;
+};
+
+/**
+ * Describes the message feeds.v1.RecordItemSignalRequest.
+ * Use `create(RecordItemSignalRequestSchema)` to create a new message.
+ */
+export const RecordItemSignalRequestSchema: GenMessage<RecordItemSignalRequest> = /*@__PURE__*/
+  messageDesc(file_feeds_v1_feeds, 51);
+
+/**
+ * @generated from message feeds.v1.RecordItemSignalResponse
+ */
+export type RecordItemSignalResponse = Message<"feeds.v1.RecordItemSignalResponse"> & {
+};
+
+/**
+ * Describes the message feeds.v1.RecordItemSignalResponse.
+ * Use `create(RecordItemSignalResponseSchema)` to create a new message.
+ */
+export const RecordItemSignalResponseSchema: GenMessage<RecordItemSignalResponse> = /*@__PURE__*/
+  messageDesc(file_feeds_v1_feeds, 52);
 
 /**
  * @generated from enum feeds.v1.FeedKind
@@ -1217,6 +1451,37 @@ export enum FilterRuleKind {
  */
 export const FilterRuleKindSchema: GenEnum<FilterRuleKind> = /*@__PURE__*/
   enumDesc(file_feeds_v1_feeds, 1);
+
+/**
+ * @generated from enum feeds.v1.ItemSignalKind
+ */
+export enum ItemSignalKind {
+  /**
+   * @generated from enum value: ITEM_SIGNAL_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: ITEM_SIGNAL_KIND_OPENED = 1;
+   */
+  OPENED = 1,
+
+  /**
+   * @generated from enum value: ITEM_SIGNAL_KIND_READ = 2;
+   */
+  READ = 2,
+
+  /**
+   * @generated from enum value: ITEM_SIGNAL_KIND_DISMISSED = 3;
+   */
+  DISMISSED = 3,
+}
+
+/**
+ * Describes the enum feeds.v1.ItemSignalKind.
+ */
+export const ItemSignalKindSchema: GenEnum<ItemSignalKind> = /*@__PURE__*/
+  enumDesc(file_feeds_v1_feeds, 2);
 
 /**
  * @generated from service feeds.v1.FeedService
@@ -1335,12 +1600,20 @@ export const FeedService: GenService<{
     output: typeof RestoreFeedItemResponseSchema;
   },
   /**
-   * @generated from rpc feeds.v1.FeedService.ListTopFeedItems
+   * @generated from rpc feeds.v1.FeedService.ListCuratedFeed
    */
-  listTopFeedItems: {
+  listCuratedFeed: {
     methodKind: "unary";
-    input: typeof ListTopFeedItemsRequestSchema;
-    output: typeof ListTopFeedItemsResponseSchema;
+    input: typeof ListCuratedFeedRequestSchema;
+    output: typeof ListCuratedFeedResponseSchema;
+  },
+  /**
+   * @generated from rpc feeds.v1.FeedService.RecordItemSignal
+   */
+  recordItemSignal: {
+    methodKind: "unary";
+    input: typeof RecordItemSignalRequestSchema;
+    output: typeof RecordItemSignalResponseSchema;
   },
   /**
    * @generated from rpc feeds.v1.FeedService.GetFilterRuleSuggestions
@@ -1357,6 +1630,38 @@ export const FeedService: GenService<{
     methodKind: "unary";
     input: typeof DismissFilterRuleSuggestionRequestSchema;
     output: typeof DismissFilterRuleSuggestionResponseSchema;
+  },
+  /**
+   * @generated from rpc feeds.v1.FeedService.GetDropSuggestions
+   */
+  getDropSuggestions: {
+    methodKind: "unary";
+    input: typeof GetDropSuggestionsRequestSchema;
+    output: typeof GetDropSuggestionsResponseSchema;
+  },
+  /**
+   * @generated from rpc feeds.v1.FeedService.DismissDropSuggestion
+   */
+  dismissDropSuggestion: {
+    methodKind: "unary";
+    input: typeof DismissDropSuggestionRequestSchema;
+    output: typeof DismissDropSuggestionResponseSchema;
+  },
+  /**
+   * @generated from rpc feeds.v1.FeedService.GetEmailPreferences
+   */
+  getEmailPreferences: {
+    methodKind: "unary";
+    input: typeof GetEmailPreferencesRequestSchema;
+    output: typeof GetEmailPreferencesResponseSchema;
+  },
+  /**
+   * @generated from rpc feeds.v1.FeedService.SetEmailPreferences
+   */
+  setEmailPreferences: {
+    methodKind: "unary";
+    input: typeof SetEmailPreferencesRequestSchema;
+    output: typeof SetEmailPreferencesResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_feeds_v1_feeds, 0);

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link } from '@/components/ui/link'
 import { useLibrary, useBooksProgress } from '@/hooks/useBooks'
-import { useSeriesList } from '@/hooks/useSeriesList'
 import type { UserBook } from '@/lib/gen/books/v1/library_pb'
 import { Artwork } from '@/components/ui/artwork'
 import BookSearchBar from '@/components/books/BookSearchBar'
@@ -9,7 +8,7 @@ import BookProgressEditor from '@/components/books/BookProgressEditor'
 import MarkAsCompletedDialog from '@/components/books/MarkAsCompletedDialog'
 import ReadingDashboardLayout from '@/components/books/ReadingDashboardLayout'
 import { Button } from '@/components/ui/button'
-import { LinkCard } from '@/components/ui/link-card'
+import { ItemCard } from '@/components/ui/item-card'
 import { ErrorState, LoadingState } from '@/components/ui/states'
 import { useDashboardChartState } from '@/hooks/useDashboardChartState'
 import { useCurrentHref } from '@/hooks/navigation'
@@ -22,15 +21,19 @@ function ReadingBookCard({ userBook }: { userBook: UserBook }) {
   const book = userBook.book
   if (!book) return null
   return (
-    <LinkCard
+    <ItemCard
       href={withFrom(`/books/${userBook.id}`, current)}
       aria-label={book.title}
-      linkClassName="flex gap-3"
-      actions={
+      title={book.title}
+      artwork={
+        <Artwork src={book.coverUrl} title={book.title} alt={book.title} initials={2} size="md" />
+      }
+      meta={<span className="block truncate">{book.authors.join(', ')}</span>}
+      details={
         <>
           {/* Physical and Kobo store books have no file the web reader opens. */}
           {readerFormats(userBook.formats).length > 0 && (
-            <Button asChild variant="default" className="w-full">
+            <Button asChild variant="default" className="w-full" size="sm">
               <Link href={`/books/${userBook.id}/read`}>Continue reading</Link>
             </Button>
           )}
@@ -50,13 +53,7 @@ function ReadingBookCard({ userBook }: { userBook: UserBook }) {
           />
         </>
       }
-    >
-      <Artwork src={book.coverUrl} title={book.title} alt={book.title} initials={2} size="md" />
-      <div className="min-w-0 flex-1">
-        <h3 className="font-semibold break-words">{book.title}</h3>
-        <p className="text-sm text-muted truncate">{book.authors.join(', ')}</p>
-      </div>
-    </LinkCard>
+    />
   )
 }
 
@@ -69,8 +66,6 @@ export default function ReadingDashboard() {
     chart.view === 'all' ? chart.start : undefined,
     chart.view === 'all' ? chart.end : undefined
   )
-
-  const { data: seriesData } = useSeriesList()
 
   const library = libraryData?.library
   const allTimeChartData =
@@ -89,7 +84,6 @@ export default function ReadingDashboard() {
       chart={chart}
       allTimeChartData={allTimeChartData}
       renderReadingCard={(ub) => <ReadingBookCard userBook={ub} />}
-      seriesStates={seriesData}
       // Feeds are hidden from the reading dashboard for now.
       actions={
         <>

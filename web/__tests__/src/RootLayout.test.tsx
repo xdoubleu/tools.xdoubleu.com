@@ -8,7 +8,6 @@ vi.mock('@/components/AppShell', () => ({
     <div data-testid="shell">{children}</div>
   )
 }))
-vi.mock('@/src/WebVitals', () => ({ WebVitals: () => <i data-testid="vitals" /> }))
 
 // ScrollRestoration needs a data router, as in src/routes.tsx.
 function mount() {
@@ -42,7 +41,6 @@ describe('RootLayout', () => {
     mount()
 
     expect(screen.getByTestId('shell')).toHaveTextContent('home page')
-    expect(screen.getByTestId('vitals')).toBeInTheDocument()
   })
 
   it('opens a new page at the top and restores the position on Back', async () => {
