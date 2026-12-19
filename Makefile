@@ -41,7 +41,7 @@ factory/finish:
 # it through the egress proxy. Set DOC_BUDGETS_DIR to a plugin checkout to run
 # offline.
 # renovate: datasource=git-refs depName=https://github.com/xdoubleu/skills
-DOC_BUDGETS_VERSION ?= 537d2caae13e00fced04cc290b5bf4b2f19264b7
+DOC_BUDGETS_VERSION ?= f5fdc75cdaa97587711c6dec0e323e9a5c71106a
 DOC_BUDGETS_DIR ?= $(or $(XDG_CACHE_HOME),$(HOME)/.cache)/doc-budgets/$(DOC_BUDGETS_VERSION)
 lint/docs:
 	@test -x "$(DOC_BUDGETS_DIR)/scripts/lint_docs.sh" || \
