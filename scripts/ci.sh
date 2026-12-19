@@ -3,7 +3,7 @@
 # by the same path filter (scripts/ci_changes.sh, changed files vs the base),
 # prints one `<status> <name>` line per check and writes a JSON summary to
 # $CI_REPORT (default: ci-report.json in the git dir). Checks needing a tool or
-# platform that is missing here (docker, nix, macOS, tofu) report "skipped (reason)".
+# platform that is missing here (docker buildx, nix, macOS, tofu) report "skipped (reason)".
 # Env: CI_ALL=1 runs every check regardless of the diff; CI_DRY=1 lists the plan
 # without running; PR_LABELS / PR_BODY feed the feature-gate evidence check.
 # Usage: scripts/ci.sh [base-ref]   Exit 0 only when no check failed.
@@ -28,7 +28,7 @@ record() { # record <name> <status> [detail]
 	names+=("$1") statuses+=("$2") details+=("${3:-}") tails+=("${4:-}")
 	printf '%-8s %s%s\n' "$2" "$1" "${3:+ ($3)}"
 }
-# check <name> <flag|always> <need> <dir> <cmd...>: need is a tool name, "darwin" or "-".
+# check <name> <flag|always> <need> <dir> <cmd...>: need is a tool name, "buildx", "darwin" or "-".
 check() {
 	local name=$1 when=$2 need=$3 dir=$4
 	shift 4
@@ -41,6 +41,12 @@ check() {
 	darwin)
 		if [ "$(uname -s)" != Darwin ]; then
 			record "$name" skipped "needs macOS"
+			return
+		fi
+		;;
+	buildx)
+		if ! docker buildx version >/dev/null 2>&1; then
+			record "$name" skipped "needs docker buildx"
 			return
 		fi
 		;;
@@ -98,7 +104,7 @@ check infra-lint infra tofu . make lint/infra
 check flake flake nix . make flake/build
 
 # builds
-check build-api deployable docker . sh_ 'docker build -f api/Dockerfile -t ci-local-api .'
+check build-api deployable buildx . sh_ 'docker build -f api/Dockerfile -t ci-local-api .'
 check build-kobo-gateway deployable darwin kobo-gateway make build
 check build-factory-runner deployable darwin factory-runner make build
 
