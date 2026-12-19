@@ -180,5 +180,16 @@
     "pentest": {
       "target": "https://tools.xdoubleu.com"
     }
+  },
+  "dod": {
+    "commands": [
+      "make ci"
+    ],
+    "ciOnly": [
+      "Nix Flake (nix)",
+      "Kobo Gateway / Factory Runner (macOS)",
+      "Proto Staleness Check (docker)",
+      "CodeQL"
+    ]
   }
 }
