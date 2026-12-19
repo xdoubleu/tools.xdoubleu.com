@@ -14,8 +14,8 @@ every session its own worktree and reports what it left, so they were redundant
 under it.
 
 - `AGENTS.md` at the root is the only instruction file. Everything a harness
-  reads as-is lives in `.agents/`: `repo.json` (gates, board, `ops`),
-  `wardcase.toml` (the plugins it needs) and `github-triage.config.json`.
+  reads as-is lives in `.agents/`: `repo.json` (gates, board, `ops`)
+  and `wardcase.toml` (the plugins it needs).
 - Skills live in the `xdoubleu/skills` marketplace, never here. The repo is
   their integration layer: `repo.json` names its tools, commands and queries,
   and the repo facts a skill needs live where people read them too, in the
@@ -222,9 +222,8 @@ the human Ready move stays the approval for unattended work
 
 ## Unattended agents act only on human-approved work
 
-- Enforced by: nothing but review (`statusRule` in
-  `.agents/github-triage.config.json`; `red-pr-repair`,
-  `finish-task`, and the issue-filing routines)
+- Enforced by: nothing but review (`red-pr-repair`, `finish-task`, and the
+  issue-filing routines)
 - Issues: #1899, #1851, #2055
 
 **Rule**

@@ -2,13 +2,10 @@
 # config (a plugin left out is off; one the device lacks is a note).
 plugins = [
   "xdoubleu-skills/task-lifecycle",
-  "xdoubleu-skills/git-task-flow",
-  "xdoubleu-skills/session-retro",
-  "xdoubleu-skills/git-cleanup",
-  "xdoubleu-skills/github-issue-triage",
-  "xdoubleu-skills/skill-lifecycle",
+  "xdoubleu-skills/agent-hygiene",
   "xdoubleu-skills/doc-budgets",
   "xdoubleu-skills/ops-routines",
+  "xdoubleu-skills/grilling",
   "mattpocock/mattpocock-skills",
   "claude-plugins-official/claude-md-management",
 ]

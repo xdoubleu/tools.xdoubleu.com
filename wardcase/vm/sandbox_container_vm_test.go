@@ -119,7 +119,7 @@ func TestRealVMSeedsClaudesConfigSoThePluginsAreVisible(t *testing.T) {
 	require.NoError(t, err, log.String())
 	assert.Zero(t, code, log.String())
 	for _, plugin := range []string{
-		"git-task-flow", "session-retro", "mattpocock-skills", "claude-md-management",
+		"task-lifecycle", "agent-hygiene", "mattpocock-skills", "claude-md-management",
 	} {
 		assert.Contains(t, log.String(), plugin)
 	}
