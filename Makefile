@@ -49,7 +49,7 @@ lint/skills:
 
 # Line budgets for agent instruction files, skills and decision docs, and backticked
 # repo paths that must exist: the xdoubleu/skills doc-budgets plugin at a
-# pinned commit, configured by .agents/doc-budgets.json. A factory job fetches
+# pinned commit, on its built-in defaults (no repo config). A factory job fetches
 # it through the egress proxy. Set DOC_BUDGETS_DIR to a plugin checkout to run
 # offline.
 # renovate: datasource=git-refs depName=https://github.com/xdoubleu/skills
@@ -58,8 +58,8 @@ DOC_BUDGETS_DIR ?= $(or $(XDG_CACHE_HOME),$(HOME)/.cache)/doc-budgets/$(DOC_BUDG
 lint/docs:
 	@test -x "$(DOC_BUDGETS_DIR)/scripts/lint_docs.sh" || \
 		./scripts/fetch_doc_budgets.sh $(DOC_BUDGETS_VERSION) "$(DOC_BUDGETS_DIR)"
-	"$(DOC_BUDGETS_DIR)/scripts/lint_docs.sh" --config .agents/doc-budgets.json
-	"$(DOC_BUDGETS_DIR)/scripts/lint_doc_paths.sh" --config .agents/doc-budgets.json
+	"$(DOC_BUDGETS_DIR)/scripts/lint_docs.sh"
+	"$(DOC_BUDGETS_DIR)/scripts/lint_doc_paths.sh"
 
 # Exercise scripts/check_feature_gate.sh against a synthetic repo, and
 # scripts/fetch_doc_budgets.sh against a fake proxy.

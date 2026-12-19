@@ -15,8 +15,7 @@ under it.
 
 - `AGENTS.md` at the root is the only instruction file. Everything a harness
   reads as-is lives in `.agents/`: `repo.json` (gates, board, `ops`),
-  `wardcase.toml` (the plugins it needs), `github-triage.config.json` and
-  `doc-budgets.json`.
+  `wardcase.toml` (the plugins it needs) and `github-triage.config.json`.
 - Skills live in the `xdoubleu/skills` marketplace, never here. The repo is
   their integration layer: `repo.json` names its tools, commands and queries,
   and the repo facts a skill needs live where people read them too, in the
@@ -301,7 +300,7 @@ agents leaving Ready alone.
 
 ## Concise docs and comments
 
-- Enforced by: the `doc-budgets` plugin from `xdoubleu/skills` (its README has the config format and the exemptions), configured by `.agents/doc-budgets.json`. `make lint/docs` runs it in CI `docs-lint` and `finish-task`; the plugin's `PostToolUse` hook (Claude Code) and `doc-budgets.js` port (OpenCode) run it on edit. It checks line budgets (instruction files, skills, decision docs) and backticked repo paths in the instruction files; review covers the rest
+- Enforced by: the `doc-budgets` plugin from `xdoubleu/skills` on its built-in defaults (its README has them and the config format). `make lint/docs` runs it in CI `docs-lint` and `finish-task`; the plugin's `PostToolUse` hook (Claude Code) and `doc-budgets.js` port (OpenCode) run it on edit. It checks line budgets (instruction files, docs) and backticked repo paths in the instruction files; review covers the rest
 - Issues: #1850
 
 **Rule**

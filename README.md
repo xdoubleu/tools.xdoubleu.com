@@ -95,6 +95,6 @@ Run the app, open `http://127.0.0.1:7878/settings`, paste your provider keys and
 
 ## Agent Infrastructure
 
-Agents run through [wardcase](wardcase/), which supplies the harness, plugins and MCP servers from the device config. The repo keeps only `.agents/`: repo skills, `repo.json` (gates, board), `github-triage.config.json`, `doc-budgets.json` and an optional `wardcase.toml` → [engineering/workflow](docs/engineering/workflow.md#agent-config-portable-parts-in-agents-harness-config-generated-by-wardcase).
+Agents run through [wardcase](wardcase/), which supplies the harness, plugins and MCP servers from the device config. The repo keeps only `.agents/`: repo skills, `repo.json` (gates, board), `github-triage.config.json` and an optional `wardcase.toml` → [engineering/workflow](docs/engineering/workflow.md#agent-config-portable-parts-in-agents-harness-config-generated-by-wardcase).
 
 Both follow [engineering/workflow](docs/engineering/workflow.md#task-lifecycle).
