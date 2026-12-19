@@ -132,6 +132,8 @@ to keep it running.
   - `npm run build`, for the production bundle.
   - The `mobile-review` skill, whose `npm run mobile:audit` fails on overflow, sub-44px or crowded tap targets, and sub-16px inputs at 375x667, and reports layout shift while loading.
   - Review, for everything else.
+- Audit: `npx playwright install chromium` once, then `npm run mobile:audit:local -- /trains /books/library` in `web/`. It builds `web/dist` if stale, runs the api on its own `mobile_audit` database (Postgres from `docker-compose up -d` in `api/`) and signs in as an admin; pages show empty states unless you seed rows. Against your own stack: `npm run mobile:audit -- … --base-url … --storage-state …`. Flags: `--expand`, `--json`, `--theme dark`, `--width`; it exits 1 on anything `broken`. `CHROMIUM_EXECUTABLE_PATH` reuses an installed Chromium. Pinch-zoom is disabled on purpose.
+- Primitives the review checks for: clickable cards use `interactiveCardClass` (`web/components/ui/card.tsx`), slow taps show `CardLinkStatus`, async text is `Loading…`/`Saving…`; in the dark theme watch `text-muted` on cards.
 - Issues: #1412, #1626
 
 **Rule**

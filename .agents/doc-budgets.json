@@ -21,10 +21,6 @@
       "maxLines": 62
     },
     {
-      "glob": ".agents/ops/*.md",
-      "maxLines": 40
-    },
-    {
       "glob": "docs/*/*.md",
       "maxLines": 450
     }

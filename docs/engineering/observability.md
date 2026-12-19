@@ -53,6 +53,9 @@ for friction. Every family member is an individual account ([product/sharing](..
   `web_vital_cls` and the `web_vitals_seconds` alert were dropped (2026-12); a
   page-speed alert, if wanted, is a PostHog insight alert to the factory ([product/factory](../product/factory.md#alerts-enter-through-the-factory-which-queues-the-routine-and-threads-progress-in-slack)).
 - **Custom events** go through `web/lib/analytics.ts` `track()`.
+- **Dead clicks** are captured client-side (`capture_dead_clicks` in `web/src/instrument.ts`), so the project setting is not the gate.
+- **Slow loading:** `web/lib/uxTiming.ts` sends `image_slow`, `image_failed` and `screen_slow` past `IMAGE_SLOW_MS`/`SCREEN_SLOW_MS`, never for cached images; `web/lib/uxTiming.sql` reads them (`ops.analyticsQueries`). The UX routine flags a p75 over 3000 ms (images) or 5000 ms (screens).
+- **What the UX routine mines:** key flows such as books → update progress and recipes → add to meal plan → export shopping list; completion pairs such as `book_progress_dialog_opened` → `book_progress_updated`, by `source`. Task scopes: `reading`, `games`, `recipes`, `mealplans`, `shoppinglist`, else `platform`. Prevention lands in `web/eslint-rules/` or `web/scripts/mobile-audit.mjs`.
 - **Runtime env via `window.__ENV__`** (like `getSentryDsn()`), not build-time env vars. `POSTHOG_KEY` is listed under `env.secret:` (like
   `SENTRY_DSN_WEB`); `POSTHOG_HOST` is `env.clear:`
   (`https://eu.i.posthog.com`).

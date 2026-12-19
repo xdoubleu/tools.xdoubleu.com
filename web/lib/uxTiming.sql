@@ -1,5 +1,5 @@
 -- Slowest routes and image sources from the web app's own events
--- (web/lib/uxTiming.ts). Image events are sampled 50% and capped per page
+-- (`uxTiming.ts`). Image events are sampled 50% and capped per page
 -- visit, so compare rates between runs, not absolute counts.
 SELECT event, properties.route AS route, properties.source AS source,
   properties.$device_type AS device_type, count() AS events, uniq(person_id) AS users,

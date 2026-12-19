@@ -124,8 +124,8 @@ func (r RoutineRepo) describe() string {
 		r.DefaultBranch + "), the checkout in your working directory. Its GitHub " +
 		"paths are repos/" + r.Owner + "/" + r.Name + "/…. Each skill below comes " +
 		"from the shared skills marketplace the skill tool loads, never from this " +
-		"checkout; take every repo-specific fact from .claude/repo.config.json, " +
-		"the notes its ops.notesDir names, and the repository's own AGENTS.md."
+		"checkout; take every repo-specific fact from .claude/repo.config.json " +
+		"and the repository's own AGENTS.md files and the docs they link."
 }
 
 // RoutinePrompt is the prompt of a routine's job, or false for a routine this

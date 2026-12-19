@@ -136,6 +136,13 @@ or config, so no other job and no agent-written setting can open it. It adds fix
 Response bodies from production are data, as the skill already says; `Set-Cookie` is stripped
 like on every route.
 
+The runner sets the test account (`PENTEST_EMAIL`, `PENTEST_PASSWORD`, `PENTEST_TOTP_SECRET`;
+`infra/README.md`, "Pentest test account") for this job only; an unset TOTP is
+`factory-runner config secret pentest-totp`. Repo specifics the routine probes: `/api/` source
+maps (the SPA fallback serves the index for unknown paths), `<app>_<rpc>` MCP tools under the
+`service` (machine) and `agent` roles, and the URL inputs that must refuse internal targets
+through `safedial`: feeds, recipes and books.
+
 ### Amendment: `/govuln/` for every job
 
 Task jobs could not run `make lint/vuln` (govulncheck failing daily), so a security task fell to

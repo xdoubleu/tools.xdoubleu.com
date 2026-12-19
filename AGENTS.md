@@ -1,6 +1,6 @@
 # AGENTS.md
 
-The repository contract for any coding agent. Repo agent config (gates, board and ops tool names, per-skill notes in `.agents/ops/`, doc budgets) lives in `.agents/`; the skills come from the `xdoubleu/skills` marketplace and wardcase supplies the harness.
+The repository contract for any coding agent. Repo agent config (gates, board and ops tool names, the plugins it needs, doc budgets) lives in `.agents/`; the skills come from the `xdoubleu/skills` marketplace and wardcase supplies the harness.
 
 ## Monorepo Overview
 
@@ -69,6 +69,8 @@ cd web && npm run generate       # check: npm run generate:check
 
 `sed -i` drops script modes: `make lint/script-modes`.
 
+**Dependencies:** manifests are `{api,wardkeep,wardcase,factory-runner,kobo-gateway,selfupdate}/go.mod` (`go get <module>@<fixed>` + `go mod tidy`, then the module's `make test lint`) and `web/package.json` (`npm install <pkg>@<fixed>`, then lint, test, build). Its `overrides` is one shared map: one override PR in flight.
+
 Generated stubs are committed, not linted. Add a target for any uncovered check.
 
 ## Task Lifecycle
@@ -84,6 +86,8 @@ Fresh branch off up-to-date `main`, board task before the first edit, lint/cover
 ## CI
 
 `.github/workflows/main.yml` calls one lint+test workflow per module (`api`, `web`, `kobo-gateway`, `factory-runner`) and the build workflows behind a `changes` path filter; kobo-gateway and factory-runner jobs run on macOS, all in `nix develop`. **`ci-pass` is the required check.** Renovate bumps of a `buildGoTool` version in `flake.nix` get their hashes recomputed and pushed by `flake-tool-hashes.yml` (`scripts/flake_tool_hashes.sh`). `main` pushes rebuild and deploy, skip lint except docs budgets. Test jobs gate coverage of changed lines at 80% on PRs (`scripts/diff_coverage.sh`) → [engineering/ci-and-deploy](docs/engineering/ci-and-deploy.md#gate-on-coverage-of-changed-lines-not-whole-file-percentages).
+
+An infrastructure flake (a `proxy.golang.org` error, a setup failure and the missing-schema cascade after it) is re-run with `rerun-failed-jobs.yml`, not fixed. Factory job branches use the `agent` prefix (wardkeep `RedPRBranchPrefix`, mirrored in `.agents/repo.json`).
 
 ## Docs
 

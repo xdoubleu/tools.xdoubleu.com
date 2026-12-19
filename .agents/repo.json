@@ -139,7 +139,7 @@
     "finishCommand": "make factory/finish"
   },
   "ops": {
-    "notesDir": ".agents/ops",
+    "analyticsQueries": [{ "name": "slow loading", "file": "web/lib/uxTiming.sql" }],
     "gather": {
       "mcp": [
         {
