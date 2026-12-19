@@ -12,7 +12,7 @@ make lint/golines                  # fails if golines would rewrite anything (CI
 make migration/new app=<app> name=<name>  # app=<name>|platform/<name>|global
 make lint/migrations               # duplicate version, or a new migration that isn't timestamp-versioned
 make lint/kamal-secrets            # deploy-secret lists agree
-make lint/cross-schema             # SQL schema direction, [engineering/architecture](../docs/engineering/architecture.md#cross-schema-sql-runs-downstream-only-as-reads-and-foreign-keys)
+make lint/cross-schema             # SQL schema direction, [platform/engineering/data](../docs/platform/engineering/data.md)
 make lint/proto-local-versions     # local plugin pins match buf.gen.yaml's `remote:` pins
 make db/migrate                    # apply migrations (make test* run it first)
 make db/reset                      # recreate the Postgres volume, every worktree's database with it
@@ -25,7 +25,7 @@ make db/reset                      # recreate the Postgres volume, every worktre
 - `ApplyMigrations` takes a Postgres advisory lock (replicas never race), runs global migrations (`cmd/api/migrations/`), then each app's.
 - `ApplyMigrationsFromFS` (`internal/app/base.go`) runs goose with `WithAllowMissing()`, so out-of-order merges heal.
 
-Per-app layout (`apps/<name>/`; see [hexagonal-apps](../docs/engineering/architecture.md#hexagonal-apps)):
+Per-app layout (`apps/<name>/`; see [platform/engineering/architecture](../docs/platform/engineering/architecture.md)):
 
 ```
 app.go         # embeds app.Base; books/games route test seeding through a test-only TestSeeds handle
@@ -37,26 +37,26 @@ migrations/    # Goose SQL, own schema only
 
 ### Auth (`internal/platform/auth`)
 
-First-party: HS256 JWT access tokens, opaque rotating refresh tokens, TOTP 2FA + recovery codes, passkeys → [engineering/auth](../docs/engineering/auth.md#replace-supabase-gotrue-with-first-party-auth-in-api).
+First-party: HS256 JWT access tokens, opaque rotating refresh tokens, TOTP 2FA + recovery codes, passkeys → [platform/engineering/auth](../docs/platform/engineering/auth.md).
 
 - A per-token TTL cache (`AUTH_CACHE_TTL`, default 60s, `0` disables) fronts every resolution — **role/app-access changes lag up to the TTL**.
 - SignOut/UpdatePassword/VerifyMFA/UnenrollTOTP evict the token. **Admin `SetRole`/`SetAppAccess` must call `InvalidateUserCache()`.**
 - `enrichUser` overlays DB `Role`/`AppAccess`; **a DB failure is returned, never swallowed** — the unenriched user would be cached as "no access".
 - `constants.AuthChannelContextKey` is `browser` (cookies) or `mcp` (bearer), same `models.User`; missing is not a browser.
 - Passkeys (`passkeys.go`) sit beside the password. RP ID and origin come from `WEB_URL`. Adding or removing one needs a sign-in under 5 minutes old (`auth_time`).
-- `ResolveToken` verifies session JWTs locally, then falls back to an injected `OAuth2TokenResolver` for `oauth2as` tokens → [engineering/auth](../docs/engineering/auth.md#embed-the-mcp-authorization-server-in-the-api-and-grant-offline_access-server-side).
+- `ResolveToken` verifies session JWTs locally, then falls back to an injected `OAuth2TokenResolver` for `oauth2as` tokens → [platform/engineering/auth](../docs/platform/engineering/auth.md).
 
 ### Shared packages (`internal/`)
 
 - **`app`** — `Base`, `HTTPError`, `ScrubInternalErrors` (every `New*ServiceHandler` call must pass it). Unawaited request work uses `Base.Background.Go`.
 - **`connecttools`** — `MapError`: DB/`HTTPError` errors → Connect codes.
 - **`sentrytools`** — Sentry hub middleware, `GoRoutineWrapper`, slog→Sentry `Init`/`LogHandler`.
-- **`platform/family`** — the one sharing model; a user with no row is an implicit family-of-one (`EnsureFamily`). `InviteByEmail` requires a registered invitee and emails off the request path. **Leaving cannot un-merge family-scoped data** → [product/sharing](../docs/product/sharing.md#one-family-concept-replaces-per-app-sharing-and-standalone-contacts).
+- **`platform/family`** — the one sharing model; a user with no row is an implicit family-of-one (`EnsureFamily`). `InviteByEmail` requires a registered invitee and emails off the request path. **Leaving cannot un-merge family-scoped data** → [platform/product/family](../docs/platform/product/family.md).
 - **`crypto`** — AES-256-GCM `Sealer` for OAuth tokens.
 - **`mailer`** — Resend HTTP client; `Send`/`SendTo` return `ErrNotConfigured` when unset.
 - **`github`, `sentryapi`** — read-only observability clients; config from `global.oauth_connections` per call; return `ErrNotConfigured`/`ErrNotConnected` instead of failing.
 - **`platform/oauthconn`** — token refresh + single-use CSRF `StateStore`. A `NULL` `config` means "connected, not configured".
-- **`observability`** — `TrackedJob` (→ `global.job_runs`, `job_duration_seconds`; cancels a run's ctx after `DefaultRunDeadline` unless the job implements `Deadlined`, so honour ctx), `ObserveJobPhase`, `UsageRecorder` (→ `global.usage_daily`; `countingResponseWriter` in `cmd/api/usage_middleware.go` **must forward `Flush`/`Hijack`** or WebSocket upgrades break), and the cross-app jobs: weekly digest (feed sections only, each gated by `global.notification_settings`), transaction-latency snapshot, issue-signal collector (Prometheus gauges; Sentry via `sentryapi`). Never imports `apps/*` — `main.go` adapters bridge. Alerting is Prometheus rules + Alertmanager → [engineering/observability](../docs/engineering/observability.md#prometheus-and-alertmanager-own-metrics-and-alerting), [product/shell](../docs/product/shell.md#send-the-weekly-digest-as-two-emails-not-one), [engineering/ci-and-deploy](../docs/engineering/ci-and-deploy.md#check-for-new-ubuntu-releases-with-a-local-systemd-timer-not-an-api-job).
+- **`observability`** — `TrackedJob` (→ `global.job_runs`, `job_duration_seconds`; cancels a run's ctx after `DefaultRunDeadline` unless the job implements `Deadlined`, so honour ctx), `ObserveJobPhase`, `UsageRecorder` (→ `global.usage_daily`; `countingResponseWriter` in `cmd/api/usage_middleware.go` **must forward `Flush`/`Hijack`** or WebSocket upgrades break), and the cross-app jobs: weekly digest (feed sections only, each gated by `global.notification_settings`), transaction-latency snapshot, issue-signal collector (Prometheus gauges; Sentry via `sentryapi`). Never imports `apps/*` — `main.go` adapters bridge. Alerting is Prometheus rules + Alertmanager → [platform/engineering/observability](../docs/platform/engineering/observability.md), [platform/product/notifications](../docs/platform/product/notifications.md), [platform/engineering/deploy](../docs/platform/engineering/deploy.md).
 - **`notifications`** — email-only: `EnqueueEmail` (fixed recipient), `EnqueueTo` (arbitrary).
 - **`repositories`** — shared repos over the `global` schema.
 - **`safedial`** — `Client(timeout, maxRedirects, allowPrivate)` blocks non-public IPs at dial time (survives redirects and DNS rebinding); `allowPrivate` is on outside prod. `webfetch` (user-supplied URLs) also dials through it.
@@ -72,12 +72,12 @@ First-party: HS256 JWT access tokens, opaque rotating refresh tokens, TOTP 2FA +
 - **books** — any byte change to the KEPUB pipeline files (list in `converter_version_check_test.go`), comments included, requires bumping `currentKEPUBConverterVersion`, which re-converts every book. A trigger pins `read` books at 100%.
 - **feeds** — queries exclude `expired_at` items.
 - **mealplans/shoppinglist/recipes** — family-scoped by `family_id`; shoppinglist stores stay per-user.
-- **home** — `internal/platform/home` serves the signed-in Today summary (`home.v1`, `/home`), one block per app the caller can use. It declares a port per block and imports no app package: the adapters live in `cmd/api/home_adapters.go`. Per-block filtering by app access is the only gate → [product/reading](../docs/product/reading.md#books-and-games-own-their-stats-the-today-summary-is-platform).
-- **trains** → [engineering/integrations](../docs/engineering/integrations.md#back-trains-with-the-irail-api-instead-of-our-own-gtfs-pipeline):
+- **home** — `internal/platform/home` serves the signed-in Today summary (`home.v1`, `/home`), one block per app the caller can use. It declares a port per block and imports no app package: the adapters live in `cmd/api/home_adapters.go`. Per-block filtering by app access is the only gate → [platform/product/navigation](../docs/platform/product/navigation.md).
+- **trains** → [trains/engineering/irail](../docs/trains/engineering/irail.md):
   - Everything goes through `pkg/irail` (rate-limited, 429 retried once, 20 s cache); handlers never call iRail directly.
   - **Keep a whole-train cancellation (`cancelled`) distinct from a skipped stop (`skipped`)** — conflating them fakes cancellations.
   - Station ids are 9-digit UIC codes; a `journey_id` carries the iRail vehicle id, never a stored row id.
-- **learningpaths** → [product/agents](../docs/product/agents.md#mcp-write-tools-are-opt-in-per-app-behind-a-write-grant):
+- **learningpaths** → [platform/product/agents](../docs/platform/product/agents.md):
   - Scoped by `user_id`; another user's path reads as not-found.
   - Proto nests `LearningPath{modules{items}}`; Create/Update replace the whole tree; `RecordItemProgress` is the single-item exception.
   - MCP write tools are gated by `RequireAppAccess` and scope via context, never an argument. Authoring guidance lives in tool descriptions and `mcp/guide.go`.
@@ -87,12 +87,12 @@ First-party: HS256 JWT access tokens, opaque rotating refresh tokens, TOTP 2FA +
 ### Database
 
 - Migrations: `apps/<name>/migrations/`; `global` schema in `cmd/api/migrations/`. **New files are UTC-timestamp versioned, via `make migration/new`** (never `000NN`); run `make lint/sql lint/migrations` before the gate.
-- **No wide TEXT column in list queries or `RETURNING`** — select `<col> IS NOT NULL AND <col> <> ''`; only single-row reads fetch it → [engineering/architecture](../docs/engineering/architecture.md#never-select-a-wide-text-column-in-a-list-query).
-- Cross-schema SQL: `recipes ← mealplans ← shoppinglist` only → [engineering/architecture](../docs/engineering/architecture.md#cross-schema-sql-runs-downstream-only-as-reads-and-foreign-keys).
+- **No wide TEXT column in list queries or `RETURNING`** — select `<col> IS NOT NULL AND <col> <> ''`; only single-row reads fetch it → [platform/engineering/data](../docs/platform/engineering/data.md).
+- Cross-schema SQL: `recipes ← mealplans ← shoppinglist` only → [platform/engineering/data](../docs/platform/engineering/data.md).
 
 ### MCP
 
-Apps opt in via `MCPToolProvider` (`cmd/api/apps.go`) in `apps/<name>/mcp.go`; shared gating in `internal/platform/mcptools`. Write tools need a justification under [MCP write tools](../docs/product/agents.md#mcp-write-tools-are-opt-in-per-app-behind-a-write-grant).
+Apps opt in via `MCPToolProvider` (`cmd/api/apps.go`) in `apps/<name>/mcp.go`; shared gating in `internal/platform/mcptools`. Write tools need a justification under [platform/product/agents](../docs/platform/product/agents.md).
 
 ## Linting
 
@@ -103,7 +103,7 @@ Apps opt in via `MCPToolProvider` (`cmd/api/apps.go`) in `apps/<name>/mcp.go`; s
 ## Testing
 
 - No DB mocking: integration tests hit real Postgres (17, as in production); other mocks: `internal/mocks/`.
-- `make test/cov/diff` (`scripts/diff_coverage.sh`) prints a gate; CI runs it on PRs → [engineering/ci-and-deploy](../docs/engineering/ci-and-deploy.md#gate-on-coverage-of-changed-lines-not-whole-file-percentages).
+- `make test/cov/diff` (`scripts/diff_coverage.sh`) prints a gate; CI runs it on PRs → [platform/engineering/ci](../docs/platform/engineering/ci.md).
 - **One Postgres container (`api-db-1`) serves every worktree, each in its own database** (`test_<hash of the checkout path>`, created on first use; an explicit `DB_DSN` wins). `docker-compose down` and `make db/reset` still hit all sessions; never stop it. A fresh worktree database gets its tables from `make test*` (which runs `db/migrate` first): a bare `go test ./pkg` before that half-creates `global.*` tables and the next migrate panics with `already exists`, so drop that database and rerun through make.
 - No Docker? In a sandbox, `scripts/sandbox_postgres.sh` (also migrates a fresh cluster). Modules resolve offline; build before reporting a gap.
 - Bug fixes: failing test first. Reproduce production state via the MCP read tools; commit external input's **real bytes** as gzipped `testdata/` from the app's own client (example: `apps/feeds/internal/services/scrape_live_internal_test.go`).
