@@ -96,7 +96,7 @@ A gate failing on file-table exhaustion (or a missing go-build entry) logs the t
 A job whose blocker is cleared (its sandbox fix shipped, or the dependency
 landed) re-queues the task by moving it to Ready with `factory_move_task` and a
 comment saying why; it doesn't park it in Needs you
-([engineering/workflow](workflow.md#unattended-agents-act-only-on-human-approved-work)).
+([engineering/workflow](workflow.md#a-ready-move-is-the-approval-for-unattended-work)).
 
 A `spike` task is never a factory job: the board refuses to move it to Ready for
 every actor and auto pickup skips one already there. The owner settles spikes in
@@ -217,10 +217,10 @@ edits the body. Label and body edits re-run the check.
 Merges deploy with no human in the chain: the owner chose speed over a
 pre-merge review and reviews retroactively. Green CI is the only merge gate, so
 the feature gate catches design, boundary and weak-test problems first, and
-the human Ready move stays the approval for unattended work
-([engineering/workflow](workflow.md#unattended-agents-act-only-on-human-approved-work)).
+the Ready move stays the approval for unattended work
+([engineering/workflow](workflow.md#a-ready-move-is-the-approval-for-unattended-work)).
 
-## Unattended agents act only on human-approved work
+## A Ready move is the approval for unattended work
 
 - Enforced by: nothing but review (`red-pr-repair`, `finish-task`, and the
   issue-filing routines)
@@ -232,8 +232,8 @@ the human Ready move stays the approval for unattended work
   the factory board a human or an agent account may do it; the move is recorded
   as a comment naming the actor. Agents file into Backlog (and so does anyone else, unless `status` says ready), except an agent's bugs, retro and routine findings (labels `bug`, `factory-retro`, `routine-found`), which
   `factory_create_task` creates in Ready, or into the `status` (Backlog or Ready) they pass. The runner's sandbox reports start in Ready at P1, ahead of other work. Features and epics move to Ready only
-  when the owner has said so. `routine-feedback` items stay in Backlog until
-  then. On GitHub, only a human moves an issue to Ready.
+  when the owner has said so, and an agent may move them when told to.
+  `routine-feedback` items stay in Backlog until then.
 - **A self-fixing agent re-queues its own work.** When the only thing that
   blocked a task is fixed (the job's own sandbox fix shipped, or the
   dependency it waited on landed), the agent moves the task to Ready itself

@@ -25,7 +25,7 @@ Read a module's own `AGENTS.md` before working in it.
 
 ## Production Safety Rules
 
-- Moving a task to Ready is the approval agents rely on; agents may do it. Every PR auto-merges on green CI → [engineering/workflow](docs/engineering/workflow.md#unattended-agents-act-only-on-human-approved-work).
+- Moving a task to Ready is the approval agents rely on; agents may do it. Every PR auto-merges on green CI → [engineering/workflow](docs/engineering/workflow.md#a-ready-move-is-the-approval-for-unattended-work).
 - **Never push to `main`** — it deploys without re-testing. Merge only on green CI.
 - Every outbound fetch of a **user-supplied URL** goes through `api/internal/kit/safedial` (refuses non-public IPs; SSRF guard), never a bare `http.Client`.
 - Never skip, disable, or quarantine a test, or bypass hooks/signing, unless a human asks for that specific exception.
