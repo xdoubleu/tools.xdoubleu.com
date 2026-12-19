@@ -60,8 +60,8 @@ const SHARED_HOOKS = [
 // The only cross-domain edges, importer → imported. Each follows the api:
 // shoppinglist reads mealplans, which reads recipes; learningpaths resolves
 // books and feeds; monitoring shows the admin-only unhealthy feeds; books' stats page shows the feeds widget, mirroring the
-// api's books reading view; the oauth consent page delegates to agent accounts
-// (ADR-0048). Shared code (outside any domain) may import every domain.
+// api's books reading view; the oauth consent page delegates to agent accounts.
+// Shared code (outside any domain) may import every domain.
 const ALLOWED_EDGES = {
   books: ['feeds'],
   learningpaths: ['books', 'feeds'],

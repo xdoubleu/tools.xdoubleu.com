@@ -1,6 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
--- A job's own agent account (adr-0039) is confined to the task the job runs
+-- A job's own agent account is confined to the task the job runs
 -- on and lives as long as the job. Existing accounts are unscoped, so no
 -- backfill. The ids are not foreign keys: jobs belong to the factory schema.
 ALTER TABLE global.agent_accounts

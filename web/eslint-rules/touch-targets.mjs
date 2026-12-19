@@ -24,7 +24,7 @@ const size = (base, prefix) => {
   return m ? Number(m[1]) : null
 }
 
-/** Controls stay ≥44px and fields stay ≥16px on phones (docs/convention-ui-standards.md). */
+/** Controls stay ≥44px and fields stay ≥16px on phones. */
 export default {
   meta: {
     type: 'problem',

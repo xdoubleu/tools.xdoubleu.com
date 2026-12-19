@@ -26,7 +26,7 @@ const mcpCreatePathDescription = "Creates a new learning path: a title, a goal "
 	"Modules, items, and resources are created in the order given and keep " +
 	"that order. Always confirm the " +
 	"full proposed tree with the user before calling this — it persists real " +
-	"data. Mutating — see this app's ADR for why."
+	"data. Mutating."
 
 // mcpUpdatePathDescription is the description for learningpaths_update_path.
 const mcpUpdatePathDescription = "Wholesale-replaces a learning path's " +
@@ -37,14 +37,13 @@ const mcpUpdatePathDescription = "Wholesale-replaces a learning path's " +
 	"Read the current path first with learningpaths_get_path and pass the " +
 	"complete desired tree. Suggest whole books only — never a partial-book " +
 	"checkpoint; link books via linked_book_id or external_book. Resyncs the " +
-	"user's Todoist reminders. Mutating — see this app's ADR for why."
+	"user's Todoist reminders. Mutating."
 
 // mcpRecordProgressDescription is the description for
 // learningpaths_record_progress.
 const mcpRecordProgressDescription = "Marks a single item complete or " +
 	"incomplete by its item_id (read from learningpaths_get_path after " +
-	"creating) without resending the whole tree. Mutating — see this app's " +
-	"ADR for why."
+	"creating) without resending the whole tree. Mutating."
 
 // learningPathsAuthoringGuide is the guidebook served at
 // learningpaths://authoring-guide.

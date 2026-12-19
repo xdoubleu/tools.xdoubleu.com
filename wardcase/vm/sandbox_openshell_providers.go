@@ -15,7 +15,7 @@ import (
 	"tools.xdoubleu.com/wardcase/internal/openshell/gen/sandboxv1"
 )
 
-// What a job's secrets become in the sandbox (docs/adr-0081): the gateway keeps
+// What a job's secrets become in the sandbox: the gateway keeps
 // the credential in a per-job provider and writes it into the request, so the
 // sandbox holds a placeholder.
 const (

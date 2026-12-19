@@ -127,7 +127,7 @@ type route struct {
 	pace *pace
 }
 
-// EgressProxy is the only way out of a job's VM (docs/adr-0043): a handful of fixed
+// EgressProxy is the only way out of a job's VM: a handful of fixed
 // routes to the model providers and the board, with the real credentials added here
 // where the VM can't read them. It is not a general proxy: no URL comes from the VM.
 type EgressProxy struct {

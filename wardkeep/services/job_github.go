@@ -92,13 +92,13 @@ type PullRequestComment struct {
 // stays on the runner's Mac and its task goes to Needs you as before.
 var ErrPushNotConfigured = errors.New("pushing is not configured")
 
-// JobGitHub mints the token a runner pushes a job's branch with (adr-0045). It is
+// JobGitHub mints the token a runner pushes a job's branch with. It is
 // optional: without it no job can push.
 type JobGitHub interface {
 	InstallationToken(ctx context.Context, owner, repo string) (Token, error)
 }
 
-// PullRequestSource reads where a pull request stands (adr-0045).
+// PullRequestSource reads where a pull request stands.
 type PullRequestSource interface {
 	PullRequest(
 		ctx context.Context,

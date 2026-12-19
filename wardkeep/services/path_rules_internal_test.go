@@ -20,14 +20,14 @@ func (g filesGitHub) PullRequestFiles(
 	return g.files, nil
 }
 
-func TestSelfCheckedRuleSendsADRsToAPerson(t *testing.T) {
-	assert.Equal(t, "", selfCheckedRule("docs/adr-0054-agent-job-sandbox-spike.md"))
-	assert.Equal(t, "docs", selfCheckedRule("docs/convention-task-lifecycle.md"))
+func TestSelfCheckedRuleSendsDecisionDocsToAPerson(t *testing.T) {
+	assert.Equal(t, "", selfCheckedRule("docs/engineering/factory.md"))
+	assert.Equal(t, "docs", selfCheckedRule("docs/README.md"))
 	assert.Equal(t, "docs", selfCheckedRule("README.md"))
-	assert.Equal(t, "", selfCheckedBy([]string{"README.md", "docs/adr-0001-x.md"}))
+	assert.Equal(t, "", selfCheckedBy([]string{"README.md", "docs/product/x.md"}))
 }
 
-func TestAfterMergeStatusADRGoesToTesting(t *testing.T) {
+func TestAfterMergeStatusDecisionDocGoesToTesting(t *testing.T) {
 	const pr = "https://github.com/xdoubleu/tools.xdoubleu.com/pull/7"
 	tests := []struct {
 		name   string
@@ -36,15 +36,15 @@ func TestAfterMergeStatusADRGoesToTesting(t *testing.T) {
 		want   models.Status
 		note   bool
 	}{
-		{"adr only", nil, []string{"docs/adr-0054-x.md"}, models.StatusTesting, true},
-		{"plain docs", nil, []string{"docs/convention-x.md"}, models.StatusDone, false},
+		{"adr only", nil, []string{"docs/engineering/x.md"}, models.StatusTesting, true},
+		{"plain docs", nil, []string{"docs/notes.md"}, models.StatusDone, false},
 		{"sandbox label with adr", []string{"factory-sandbox"},
-			[]string{"docs/adr-0054-x.md", "factory-runner/Containerfile"},
+			[]string{"docs/engineering/x.md", "factory-runner/Containerfile"},
 			models.StatusTesting, true},
 		{"routine-found", []string{"routine-found"},
 			[]string{"web/a.tsx"}, models.StatusDone, false},
 		{"routine-found with adr", []string{"routine-found"},
-			[]string{"docs/adr-0054-x.md"}, models.StatusTesting, true},
+			[]string{"docs/engineering/x.md"}, models.StatusTesting, true},
 		{"sandbox label without adr", []string{"factory-sandbox"},
 			[]string{"web/a.tsx"}, models.StatusDone, false},
 	}

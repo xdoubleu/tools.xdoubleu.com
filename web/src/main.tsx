@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router'
 import { router } from './routes'
 
-// Zoom stays disabled for an app-like feel (docs/convention-ui-standards.md).
+// Zoom stays disabled for an app-like feel.
 document.addEventListener('gesturestart', (e) => e.preventDefault())
 document.addEventListener('gesturechange', (e) => e.preventDefault())
 

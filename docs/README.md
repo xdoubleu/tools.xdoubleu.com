@@ -1,31 +1,10 @@
 # docs/
 
-The "why" behind the codebase. The code is the spec for current behavior; nothing here describes how a subsystem works today.
+The intent behind the codebase: what was decided, and why. The code is the spec for current behavior; nothing here walks through how a subsystem works.
 
-- **ADR** — a decision, the alternatives considered, and its consequences. It must record a choice that is hard to reverse, with real alternatives a future agent might otherwise undo ([adr-0075](adr-0075-docs-live-with-their-code.md)). A business rule, feature wiring or superseded history is not an ADR: it lives in the code, a test or git.
-- **Convention** — a rule contributors and agents follow.
-- **Spec** — a record of something outside the repo's code (e.g. a claude.ai routine's prompt text).
+- **`product/`**: functional decisions, meaning what the product does and for whom.
+- **`engineering/`**: solution decisions, meaning architecture, design, tooling and the rules contributors follow.
 
-Create an ADR with `make adr/new name=<slug> [label=<index label>]` (next free number vs `origin/main`, index line added; the index is one ADR per line so concurrent branches don't conflict). Start a convention from `TEMPLATE-convention.md`. Keep it short ([convention-concise-docs-and-comments](convention-concise-docs-and-comments.md)). The index is the "Docs" section of the root [`AGENTS.md`](../AGENTS.md); register new documents there. Each document lists its own issues.
+One file per area, one `##` section per decision. The heading states the decision. The section then gives **Why.** (the constraint that forced it), the decision itself, and **Rejected.** (the alternatives, one line each). When a decision changes, rewrite its section to say what holds now. Git has the history, so don't keep superseded sections. A decision that fits both folders goes where its main concern lies. Register a new area file in the root [`AGENTS.md`](../AGENTS.md).
 
-An ADR lives in the repo whose code it governs and moves with it, keeping its number. Shared conventions travel as marketplace plugins, not a docs repo ([adr-0075](adr-0075-docs-live-with-their-code.md)).
-
-## Removed and folded ADRs
-
-No stub files: this is the one redirect list.
-
-| ADR | Disposition | Where it went |
-| --- | --- | --- |
-| 0001 | removed | superseded by [0034](adr-0034-vite-spa-served-by-the-api.md) and [0046](adr-0046-platform-respike.md) |
-| 0009 | removed | superseded; `sentrytools` folded back into `api/internal/kit` |
-| 0011 | removed | superseded; the classification was deleted |
-| 0014 | removed | superseded by [0073](adr-0073-agent-config-layout.md) |
-| 0018 | shrunk | rule and tests at `api/apps/games/internal/services/steam.go` |
-| 0019 | removed | superseded by [0035](adr-0035-trains-on-irail.md) |
-| 0020 | removed | superseded by [0022](adr-0022-prometheus-grafana-metrics.md) |
-| 0023 | folded | [0076](adr-0076-mcp-write-tools.md) |
-| 0026 | folded | [0076](adr-0076-mcp-write-tools.md) |
-| 0051 | removed | superseded by [0053](adr-0053-keep-first-party-auth.md) |
-| 0058 | folded | [0076](adr-0076-mcp-write-tools.md) |
-| 0067 | removed | not a decision; tracked by task T-925 |
-| 0070 | folded | [0076](adr-0076-mcp-write-tools.md) |
+Only record a choice that is hard to reverse and has real alternatives a future agent might otherwise undo. A business rule belongs at its code site or in a test, and feature wiring belongs in the code. Keep it short ([engineering/workflow](engineering/workflow.md#concise-docs-and-comments)). A merged change to either folder sends its task to Testing so the owner reviews the decision.

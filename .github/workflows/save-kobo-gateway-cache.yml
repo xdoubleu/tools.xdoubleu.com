@@ -1,6 +1,6 @@
 name: Save Kobo Gateway Cache
 
-# The only writer of build-kobo-gateway.yml's cache (ADR 0002). `workflow_run`
+# The only writer of build-kobo-gateway.yml's cache. `workflow_run`
 # always runs the default branch's workflow file, so PR runs can't poison
 # the cache. Checkouts omit `ref:` so they get the default branch, never the
 # triggering run's head_sha (which may be a PR's).

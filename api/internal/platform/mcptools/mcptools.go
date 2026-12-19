@@ -38,7 +38,7 @@ func RequireAppAccess(ctx context.Context, appName string) error {
 }
 
 // RequireAppWrite is RequireAppAccess for mutating tools: an agent needs the
-// write level, since it can hold an app read-only (adr-0047). A person's access
+// write level, since it can hold an app read-only. A person's access
 // is always both.
 func RequireAppWrite(ctx context.Context, appName string) error {
 	user := contexttools.GetValue[models.User](ctx, constants.UserContextKey)
@@ -93,8 +93,8 @@ func AddAgentReadTool[In any](
 }
 
 // AddAgentWriteTool registers a mutating tool for agent accounts and people
-// with write access to the app. Like AddWriteTool, each app's mutating tools need their
-// own ADR.
+// with write access to the app. Like AddWriteTool, each app's mutating tools need a
+// justification.
 func AddAgentWriteTool[In any](
 	srv *mcp.Server,
 	appName, name, description string,
@@ -119,7 +119,7 @@ func agentGate(
 }
 
 // AddWriteTool registers a mutating tool behind RequireAppWrite. An app's
-// mutating tools are opt-in and need a real justification (adr-0076).
+// mutating tools are opt-in and need a real justification.
 func AddWriteTool[In any](
 	srv *mcp.Server,
 	appName, name, description string,

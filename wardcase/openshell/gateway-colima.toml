@@ -1,4 +1,4 @@
-# OpenShell gateway config for a runner Mac on Colima (docs/adr-0081). Install as
+# OpenShell gateway config for a runner Mac on Colima. Install as
 # ~/.config/openshell/gateway-colima.toml and point OPENSHELL_GATEWAY_CONFIG at it;
 # gateway.env also sets OPENSHELL_COMPUTE_DRIVER=docker and DOCKER_HOST to
 # Colima's socket (unix://$HOME/.colima/default/docker.sock).

@@ -175,7 +175,7 @@ func (r *AppUsersRepository) SetRole(
 	return err
 }
 
-// Agent access levels; AgentNoAccess revokes the grant (adr-0047).
+// Agent access levels; AgentNoAccess revokes the grant.
 const (
 	AgentNoAccess = "none"
 	AgentRead     = "read"

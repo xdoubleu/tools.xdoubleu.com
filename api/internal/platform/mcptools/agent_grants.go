@@ -18,7 +18,7 @@ const factoryApp = "factory"
 
 var errUnknownTool = errors.New("unknown tool")
 
-// AgentGrants limits an agent account to the apps it holds a grant on (adr-0047).
+// AgentGrants limits an agent account to the apps it holds a grant on.
 // A tool belongs to an app by its "<app>_" prefix, a resource by its "<app>://"
 // scheme; anything else (admin tools, prompts, an app without a grant) is left
 // out of the lists and refused as if it didn't exist. A person's tool
@@ -41,7 +41,7 @@ func AgentGrants() mcp.Middleware {
 // actAsPrincipal makes a call to a per-user app's tool or resource run as the
 // person the agent acts for, so the app's handlers scope to their data; the
 // role and grants stay the agent's. factory_ tools, admin and observability
-// tools keep the agent's own identity (adr-0057).
+// tools keep the agent's own identity.
 func actAsPrincipal(
 	ctx context.Context, user *models.User, method string, req mcp.Request,
 ) context.Context {

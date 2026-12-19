@@ -14,8 +14,8 @@ import (
 )
 
 // bookText is an EPUB's linear reading order, for mapping a physical copy's
-// pages to neutral positions (ADR-0031). Offsets are body-text UTF-16 units,
-// as in ADR-0029, and "global" offsets run across the spine.
+// pages to neutral positions. Offsets are body-text UTF-16 units,
+// and "global" offsets run across the spine.
 type bookText struct {
 	docs []textDoc
 	// cum[i] is the global offset docs[i] starts at; cum[len(docs)] the total.

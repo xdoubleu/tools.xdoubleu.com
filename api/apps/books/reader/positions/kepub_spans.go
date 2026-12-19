@@ -59,7 +59,7 @@ type docSpans struct {
 	spans []spanStart
 }
 
-// spanMap is a KEPUB's spans in original-EPUB offsets (ADR-0029). For a
+// spanMap is a KEPUB's spans in original-EPUB offsets. For a
 // KEPUB converted from a PDF (pdf), offsets are the KEPUB's own and pages
 // holds its page anchors in document order.
 type spanMap struct {

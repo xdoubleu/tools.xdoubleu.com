@@ -14,7 +14,7 @@ import (
 
 // ProviderSpec is a provider the gateway keeps credentials for: a sandbox it is
 // attached to sees a placeholder per credential, and the gateway swaps in the
-// secret on the wire (docs/adr-0081).
+// secret on the wire.
 type ProviderSpec struct {
 	Name string
 	// Type is the profile the provider is created from.

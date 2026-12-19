@@ -1,6 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
--- Agent accounts (adr-0039): one user plus one confidential client_credentials
+-- Agent accounts: one user plus one confidential client_credentials
 -- client per account. No existing role changes meaning, so no backfill.
 ALTER TABLE global.app_users DROP CONSTRAINT IF EXISTS app_users_role_check;
 ALTER TABLE global.app_users ADD CONSTRAINT app_users_role_check

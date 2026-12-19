@@ -1,6 +1,6 @@
 // Readium ts-toolkit glue: opens the API's WebPub manifest (api/apps/books
 // webpub routes) and maps between Readium locators and the neutral
-// `{href, offset}` positions of adr-0029. Browser-only.
+// `{href, offset}` reading positions. Browser-only.
 import { HttpFetcher, Locator, LocatorLocations, Manifest, Publication } from '@readium/shared'
 import type { Link } from '@readium/shared'
 import type { ReaderPosition, ReaderResume, ReaderTocItem } from './readerPosition'

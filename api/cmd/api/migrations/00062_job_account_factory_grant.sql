@@ -1,6 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
--- The factory_ tools are gated on the factory grant (adr-0047), so a job's
+-- The factory_ tools are gated on the factory grant, so a job's
 -- account holds it too; the task scope still confines it to its own task.
 INSERT INTO global.app_access (user_id, app_name, level)
 SELECT

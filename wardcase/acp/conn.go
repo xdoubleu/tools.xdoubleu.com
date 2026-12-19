@@ -1,5 +1,5 @@
 // Package acp is a small Agent Client Protocol (JSON-RPC 2.0 over newline-delimited
-// stdio) client and agent, covering the methods wardcase needs → adr-0060.
+// stdio) client and agent, covering the methods wardcase needs.
 package acp
 
 import (

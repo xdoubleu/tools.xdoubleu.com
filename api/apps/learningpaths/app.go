@@ -38,8 +38,7 @@ type LearningPaths struct {
 
 // New builds the app. sealer encrypts per-user Todoist tokens. books and
 // feeds must already be constructed (registration order in cmd/api/apps.go);
-// only their exported methods are called, behind the services' lookup ports
-// (docs/adr-0007-dashboard-app-owns-public-sharing.md).
+// only their exported methods are called, behind the services' lookup ports.
 func New(
 	ctx context.Context,
 	authService auth.Service,

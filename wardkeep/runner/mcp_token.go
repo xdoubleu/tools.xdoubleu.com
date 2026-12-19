@@ -25,7 +25,7 @@ const (
 )
 
 // MCPTokenSource mints the job's board token with the OAuth client_credentials grant
-// (docs/adr-0039) and keeps it until shortly before it expires, so the egress proxy
+// and keeps it until shortly before it expires, so the egress proxy
 // can add it to each request and the VM never holds it.
 type MCPTokenSource struct {
 	// ServerURL is the API root, like Config.Server.

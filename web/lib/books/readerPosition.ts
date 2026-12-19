@@ -1,4 +1,4 @@
-// Format-neutral reading positions (adr-0029). An EPUB offset counts UTF-16
+// Format-neutral reading positions. An EPUB offset counts UTF-16
 // code units of the section body's textContent.
 
 /** `{href, offset}` for an EPUB (href relative to the zip root), `{page}` (1-based) for a PDF. */

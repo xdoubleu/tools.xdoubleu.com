@@ -35,7 +35,7 @@ const ownText = (opening) =>
     .join('')
     .trim()
 
-/** Hand-rolled versions of existing primitives (docs/convention-ui-standards.md). */
+/** Hand-rolled versions of existing primitives. */
 export default {
   meta: {
     type: 'suggestion',

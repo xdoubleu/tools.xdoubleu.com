@@ -12,8 +12,8 @@ import (
 // The apps MCP server exposes each app's read RPCs plus admin observability
 // tools over streamable HTTP. Tools are gated by per-app access or
 // obs.requireObservability. The observability tools live in internal/platform/obs.
-// Deliberate mutations are opt-in per app behind a write grant (docs/adr-0076).
-// Vendor wrappers are retired in favour of wardcase (docs/adr-0063).
+// Deliberate mutations are opt-in per app behind a write grant.
+// Vendor wrappers are retired in favour of wardcase.
 
 const (
 	appsMCPServerName = "tools-apps"

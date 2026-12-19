@@ -1,6 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
--- Agent app access (adr-0047): a grant is read or write. Existing rows are
+-- Agent app access: a grant is read or write. Existing rows are
 -- people's, whose access has always allowed both, so they default to write and
 -- need no backfill. Standing agent accounts keep the factory tools they have.
 ALTER TABLE global.app_access

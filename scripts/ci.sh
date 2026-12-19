@@ -84,7 +84,7 @@ check factory-runner-lint factory_runner darwin . sh_ 'for d in factory-runner s
 check factory-runner-test factory_runner darwin . sh_ 'for d in factory-runner selfupdate wardcase; do make -C $d test/cov/report && (cd $d && ../scripts/diff_coverage.sh go coverage.out); done'
 
 # repo-checks: unconditional, the same make targets the workflow calls
-for t in lint/docs lint/docs/test lint/conflict-markers lint/workflows lint/script-modes lint/deploy-version lint/skills; do
+for t in lint/docs lint/docs/test lint/conflict-markers lint/workflows lint/script-modes lint/deploy-version; do
 	check "repo-checks: $t" always - . make "$t"
 done
 if [ -n "${PR_LABELS:-}${PR_BODY:-}" ]; then

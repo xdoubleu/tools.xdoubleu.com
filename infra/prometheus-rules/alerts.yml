@@ -1,6 +1,6 @@
 # Prometheus alert rules, delivered by Alertmanager to the factory (alertmanager.yml).
 # Every rule carries a `routine` label (the factory routine its firing queues) and a
-# `severity`; only critical ones also reach Slack, through the factory (adr-0065).
+# `severity`; only critical ones also reach Slack, through the factory.
 # A rule whose metric can vanish has an explicit absent() branch, since Prometheus has
 # no no-data state. infra/prometheus-rules/alerts_test.yml has a test per rule.
 groups:

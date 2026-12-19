@@ -6,8 +6,7 @@
 -- both; slack_webhook_url holds a crypto.Sealer ciphertext of the Slack
 -- Incoming Webhook URL (NULL = unset), set entirely through the monitoring
 -- settings UI rather than a deploy secret. Single row, guarded by the id
--- CHECK. Weekly digests stay email-only regardless of this setting
--- (docs/adr-0020).
+-- CHECK. Weekly digests stay email-only regardless of this setting.
 CREATE TABLE IF NOT EXISTS global.notification_channel_config (
     id BOOLEAN PRIMARY KEY DEFAULT TRUE,
     channel_mode TEXT NOT NULL DEFAULT 'email'

@@ -191,7 +191,7 @@ func (s *LibraryService) RemoveBook(
 }
 
 // UpdateProgress records progress and, when pages mode moved the page, syncs
-// the physical copy's position (ADR-0031). An unchanged page is synced only
+// the physical copy's position. An unchanged page is synced only
 // when the latest state doesn't already cover it: syncing it would move a
 // newer, finer digital position back to the page's start.
 func (s *LibraryService) UpdateProgress(
@@ -357,7 +357,7 @@ func (s *LibraryService) EnableKoboSync(
 }
 
 // queueKEPUB queues a conversion for the workers role: the request must never
-// wait on a PDF conversion (ADR-0017). It returns FileStatusConverting, or
+// wait on a PDF conversion. It returns FileStatusConverting, or
 // current when queueing failed.
 func (s *LibraryService) queueKEPUB(
 	ctx context.Context,

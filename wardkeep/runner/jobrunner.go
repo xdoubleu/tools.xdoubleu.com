@@ -156,7 +156,7 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 	`refused fix comes back to you with the reason. When the fix is the whole ` +
 	`task, the job branch needs no commit of its own. ` +
 	`For a task labelled feature, also run the feature-review gate ` +
-	`(docs/convention-feature-review-policy.md): diff-scoped mutation tests ` +
+	`(docs/engineering/workflow.md): diff-scoped mutation tests ` +
 	`and a code review with findings applied, then add the line ` +
 	`"Feature gate: mutation=pass, review=pass". If the sandbox cannot run ` +
 	`it, write "Feature gate: mutation=skipped, review=skipped (<why>)"; CI ` +
@@ -180,7 +180,7 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 	`Needs you and no pull request opens. ` +
 	`A task labelled spike (or one whose deliverable is a board comment) ` +
 	`still needs a commit, or the runner refuses the branch: record the ` +
-	`result in a docs ADR (see AGENTS.md) and commit it, and post the ` +
+	`result in docs/product or docs/engineering and commit it, and post the ` +
 	`comment as well. ` +
 	`When the only thing that blocked a task is fixed (your sandbox fix ` +
 	`shipped, or the task it waited on landed), move it to Ready yourself ` +
@@ -216,7 +216,7 @@ type JobRunner struct {
 	// means one.
 	MaxJobs func() int
 	// ClaudeToken returns the Claude setup-token a Claude Code job runs on; it is
-	// put in the VM's environment (adr-0043's conservative route) and kept out of
+	// put in the VM's environment and kept out of
 	// commits and the outcome like any secret. Nil sets none.
 	ClaudeToken func() (string, error)
 	// OpenRouterKey returns the key an OpenCode job's model calls run on; it is

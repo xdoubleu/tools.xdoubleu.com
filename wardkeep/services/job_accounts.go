@@ -16,7 +16,7 @@ const (
 	agentPrefix   = string(models.ActorAgent) + ":"
 )
 
-// JobAccounts makes and ends the agent account a job runs as (adr-0039). It is
+// JobAccounts makes and ends the agent account a job runs as. It is
 // optional: without it a job gets no MCP identity.
 type JobAccounts interface {
 	CreateForJob(

@@ -1,7 +1,3 @@
-# Exercise scripts/lint_skills.sh against a synthetic repo.
-lint/skills/test:
-	./scripts/test_lint_skills.sh
-
 # promtool check and unit tests of infra/prometheus-rules. Needs promtool or Docker.
 lint/prometheus-rules:
 	./scripts/lint_prometheus_rules.sh
@@ -39,31 +35,19 @@ lint/sandbox-probe:
 factory/finish:
 	./scripts/factory_finish.sh $(BASE)
 
-# Wait for a PR's CI, then its merge: make pr/wait PR=<n> [MODE=mergeable].
-pr/wait:
-	./scripts/pr_wait.sh $(PR) $(MODE)
-
-# New ADR with the next free number (vs origin/main) and its AGENTS.md index line.
-adr/new:
-	./scripts/adr_new.sh "$(name)" "$(label)"
-
-# Fail on invalid SKILL.md frontmatter (harnesses silently drop the skill).
-lint/skills:
-	./scripts/lint_skills.sh
-
-# Line budgets for agent instruction files, skills and ADRs, and backticked
+# Line budgets for agent instruction files, skills and decision docs, and backticked
 # repo paths that must exist: the xdoubleu/skills doc-budgets plugin at a
-# pinned commit, configured by .agents/doc-budgets.json. A factory job fetches
+# pinned commit, on its built-in defaults (no repo config). A factory job fetches
 # it through the egress proxy. Set DOC_BUDGETS_DIR to a plugin checkout to run
 # offline.
 # renovate: datasource=git-refs depName=https://github.com/xdoubleu/skills
-DOC_BUDGETS_VERSION ?= 537d2caae13e00fced04cc290b5bf4b2f19264b7
+DOC_BUDGETS_VERSION ?= f5fdc75cdaa97587711c6dec0e323e9a5c71106a
 DOC_BUDGETS_DIR ?= $(or $(XDG_CACHE_HOME),$(HOME)/.cache)/doc-budgets/$(DOC_BUDGETS_VERSION)
 lint/docs:
 	@test -x "$(DOC_BUDGETS_DIR)/scripts/lint_docs.sh" || \
 		./scripts/fetch_doc_budgets.sh $(DOC_BUDGETS_VERSION) "$(DOC_BUDGETS_DIR)"
-	"$(DOC_BUDGETS_DIR)/scripts/lint_docs.sh" --config .agents/doc-budgets.json
-	"$(DOC_BUDGETS_DIR)/scripts/lint_doc_paths.sh" --config .agents/doc-budgets.json
+	"$(DOC_BUDGETS_DIR)/scripts/lint_docs.sh"
+	"$(DOC_BUDGETS_DIR)/scripts/lint_doc_paths.sh"
 
 # Exercise scripts/check_feature_gate.sh against a synthetic repo, and
 # scripts/fetch_doc_budgets.sh against a fake proxy.
