@@ -209,7 +209,10 @@ func mainVolumes(books []hardcover.SeriesBook) []hardcover.SeriesBook {
 
 // withDetectedRanges fills the covered range of owned books without one from
 // their description's contents list. It copies what it changes.
-func withDetectedRanges(owned []models.UserBook, volumes []hardcover.SeriesBook) []models.UserBook {
+func withDetectedRanges(
+	owned []models.UserBook,
+	volumes []hardcover.SeriesBook,
+) []models.UserBook {
 	var out []models.UserBook
 	for i := range owned {
 		b := owned[i].Book

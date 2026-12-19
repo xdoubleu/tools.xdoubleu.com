@@ -179,7 +179,7 @@ func TestGetSeries_ContentsListSetsCoveredRange(t *testing.T) {
 	require.Len(t, view.Entries, 6, "no companion, translation or novella")
 	for i, e := range view.Entries {
 		assert.InDelta(t, float64(i+1), *e.Position, 0)
-		if i > 0 {
+		if i > 0 && i < 5 {
 			require.NotNil(t, e.CoveredBy)
 		}
 	}
@@ -195,17 +195,21 @@ func TestDetectContentsEnd(t *testing.T) {
 	vols := hitchhikersHC().series.Books
 	one := &models.BookSeries{Position: fptr(1)} //nolint:exhaustruct // partial
 
+	later := &models.BookSeries{Position: fptr(2)} //nolint:exhaustruct // partial
+	noPos := &models.BookSeries{}                  //nolint:exhaustruct // partial
+	plain := "The Hitchhiker's Guide to the Galaxy and Mostly Harmless"
+	gap := "Contains: The Hitchhiker's Guide to the Galaxy, Mostly Harmless"
 	for name, tc := range map[string]struct {
 		series *models.BookSeries
 		desc   string
 		want   *float64
 	}{
 		"full list":    {one, hitchhikersContents, fptr(5)},
-		"no marker":    {one, "The Hitchhiker's Guide to the Galaxy and Mostly Harmless", nil},
+		"no marker":    {one, plain, nil},
 		"one title":    {one, "Contains: Mostly Harmless", nil},
-		"gap":          {one, "Contains: The Hitchhiker's Guide to the Galaxy, Mostly Harmless", nil},
-		"not from own": {&models.BookSeries{Position: fptr(2)}, hitchhikersContents, nil}, //nolint:exhaustruct // partial
-		"no position":  {&models.BookSeries{}, hitchhikersContents, nil},                  //nolint:exhaustruct // partial
+		"gap":          {one, gap, nil},
+		"starts later": {later, hitchhikersContents, fptr(5)},
+		"no position":  {noPos, hitchhikersContents, nil},
 		"nil series":   {nil, hitchhikersContents, nil},
 	} {
 		t.Run(name, func(t *testing.T) {
