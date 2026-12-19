@@ -25,7 +25,7 @@ Read a module's own `AGENTS.md` before working in it.
 
 ## Production Safety Rules
 
-- Moving a task to Ready is the approval agents rely on; agents may do it. PRs wait for the owner's review before merging; auto-merge is the exception (Renovate, sandbox fixes) → [engineering/workflow](docs/engineering/workflow.md#a-ready-move-is-the-approval-for-unattended-work).
+- Moving a task to Ready is the approval agents rely on; agents may do it. Nothing auto-merges: the owner reviews and merges every PR → [engineering/workflow](docs/engineering/workflow.md#a-ready-move-is-the-approval-for-unattended-work).
 - **Never push to `main`** — it deploys without re-testing. Merge only on green CI.
 - Every outbound fetch of a **user-supplied URL** goes through `api/internal/kit/safedial` (refuses non-public IPs; SSRF guard), never a bare `http.Client`.
 - Never skip, disable, or quarantine a test, or bypass hooks/signing, unless a human asks for that specific exception.
