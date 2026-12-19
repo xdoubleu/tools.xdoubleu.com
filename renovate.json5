@@ -23,7 +23,7 @@
     schedule: [
       '* 0-3 * * 1',
     ],
-    automerge: true,
+    automerge: false,
   },
   'docker-compose': {
     managerFilePatterns: [
@@ -342,7 +342,7 @@
   // Only rebase on actual conflicts, not every time main moves — avoids
   // re-triggering CI (and a stale-failure email) on every unrelated merge (#1016)
   rebaseWhen: 'conflicted',
-  automerge: true,
+  automerge: false,
   automergeType: 'pr',
   platformAutomerge: true,
 }
