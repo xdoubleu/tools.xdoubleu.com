@@ -35,7 +35,7 @@ Read a module's own `AGENTS.md` before working in it.
 ## Code Conventions
 
 - **Prefer `ast-grep` over `grep`/`rg` for code** (e.g. `ast-grep run --pattern 'func Name($$$) $$$' --lang go`); use grep/rg for non-code files.
-- **Concise docs and comments:** say each thing once, don't overexplain, don't restate the code, describe current behavior only, no issue numbers or history inline. `make lint/docs` enforces budgets → [engineering/workflow](docs/engineering/workflow.md#concise-docs-and-comments).
+- **Concise docs and comments:** say each thing once, don't overexplain, don't restate the code, describe current behavior only, no issue numbers, history or doc pointers in comments. `make lint/docs` enforces budgets → [engineering/workflow](docs/engineering/workflow.md#concise-docs-and-comments).
 - **Don't read generated code** (`api/gen/`, `*/mocks/`, `web/lib/gen/`) — read the `.proto` or source interface.
 
 ## Commands

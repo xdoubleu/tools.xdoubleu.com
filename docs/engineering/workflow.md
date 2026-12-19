@@ -299,7 +299,7 @@ agents leaving Ready alone.
 
 ## Concise docs and comments
 
-- Enforced by: the `doc-budgets` plugin from `xdoubleu/skills` on its built-in defaults (its README has them and the config format). `make lint/docs` runs it in CI `docs-lint` and `finish-task`; the plugin's `PostToolUse` hook (Claude Code) and `doc-budgets.js` port (OpenCode) run it on edit. It checks line budgets (instruction files, docs) and backticked repo paths in the instruction files; review covers the rest
+- Enforced by: the `doc-budgets` plugin from `xdoubleu/skills` on its built-in defaults (its README has them and the config format). `make lint/docs` runs it in CI `docs-lint` and `finish-task`; the plugin's `PostToolUse` hook (Claude Code) and `doc-budgets.js` port (OpenCode) run it on edit. It checks line budgets (instruction files, docs), backticked repo paths in the instruction files and doc pointers in code comments; review covers the rest
 - Issues: #1850
 
 **Rule**
@@ -311,6 +311,7 @@ Every sentence in a doc or comment costs every future reader, human or agent, an
 - **No comment that restates the code.** Comment only what the code can't say: a hidden constraint, a surprising invariant, a workaround's cause.
 - **Current behavior only.** Never reference removed code or frame a landed change as pending. If history explains the code, phrase it to stay true ("replicating what X used to provide").
 - **No provenance in comments.** Issue numbers, "added because…", and incident narratives belong in the commit, the PR or a `docs/` decision, not inline.
+- **No doc pointers in comments.** A code comment never sends the reader to a doc or decision; it states the constraint itself, in a line. The doc links to the code, not the other way round.
 - Prefer a short list over paragraphs.
 
 ### Decision docs record decisions, not specs

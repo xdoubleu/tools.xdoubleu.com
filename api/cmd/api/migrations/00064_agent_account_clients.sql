@@ -1,7 +1,7 @@
 -- +goose Up
 -- +goose StatementBegin
--- An OAuth client an admin delegated to an agent account on the consent page
--- (adr-0048): its tokens act as the agent. A new table, so no backfill.
+-- An OAuth client an admin delegated to an agent account on the consent page:
+-- its tokens act as the agent. A new table, so no backfill.
 CREATE TABLE IF NOT EXISTS global.agent_account_clients (
     client_id TEXT PRIMARY KEY REFERENCES auth.oauth2_clients (
         id

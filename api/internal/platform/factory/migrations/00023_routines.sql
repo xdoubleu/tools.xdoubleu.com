@@ -1,7 +1,7 @@
 -- +goose Up
 -- +goose StatementBegin
 -- A routine is a named, scheduled job with no task. Only a human admin in a
--- browser changes a row (adr-0052); its prompt lives in the repo, not here.
+-- browser changes a row; its prompt lives in the repo, not here.
 -- interval_minutes is the time between scheduled runs; 0 means manual only.
 CREATE TABLE IF NOT EXISTS factory.routines (
     name TEXT PRIMARY KEY,
