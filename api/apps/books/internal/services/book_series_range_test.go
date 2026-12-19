@@ -192,28 +192,33 @@ func TestGetSeries_ContentsListSetsCoveredRange(t *testing.T) {
 }
 
 func TestDetectContentsEnd(t *testing.T) {
-	vols := hitchhikersHC().series.Books
-	one := &models.BookSeries{Position: fptr(1)} //nolint:exhaustruct // partial
+	vols := mainVolumes(hitchhikersHC().series.Books)
+	at := func(pos float64) *models.BookSeries {
+		return &models.BookSeries{ //nolint:exhaustruct // partial
+			Position: fptr(pos),
+		}
+	}
+	noPos := &models.BookSeries{} //nolint:exhaustruct // partial
+	const (
+		first = "The Hitchhiker's Guide to the Galaxy"
+		last  = "Mostly Harmless"
+	)
 
-	later := &models.BookSeries{Position: fptr(2)} //nolint:exhaustruct // partial
-	noPos := &models.BookSeries{}                  //nolint:exhaustruct // partial
-	plain := "The Hitchhiker's Guide to the Galaxy and Mostly Harmless"
-	gap := "Contains: The Hitchhiker's Guide to the Galaxy, Mostly Harmless"
 	for name, tc := range map[string]struct {
 		series *models.BookSeries
 		desc   string
 		want   *float64
 	}{
-		"full list":    {one, hitchhikersContents, fptr(5)},
-		"no marker":    {one, plain, nil},
-		"one title":    {one, "Contains: Mostly Harmless", nil},
-		"gap":          {one, gap, nil},
-		"starts later": {later, hitchhikersContents, fptr(5)},
+		"full list":    {at(1), hitchhikersContents, fptr(5)},
+		"no marker":    {at(1), first + " and " + last, nil},
+		"one title":    {at(1), "Contains: " + last, nil},
+		"gap":          {at(1), "Contains: " + first + ", " + last, nil},
+		"not from own": {at(1), "Contains: Life, the Universe and Everything; " + last, nil},
 		"no position":  {noPos, hitchhikersContents, nil},
 		"nil series":   {nil, hitchhikersContents, nil},
 	} {
 		t.Run(name, func(t *testing.T) {
-			got := detectContentsEnd(tc.series, tc.desc, mainVolumes(vols))
+			got := detectContentsEnd(tc.series, tc.desc, vols)
 			if tc.want == nil {
 				assert.Nil(t, got)
 				return
