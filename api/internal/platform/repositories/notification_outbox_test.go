@@ -22,7 +22,10 @@ func TestNotificationOutboxLifecycle(t *testing.T) {
 	second, err := repo.Enqueue(ctx, "", "s2", "b")
 	require.NoError(t, err)
 
-	now := time.Now()
+	// Rows default to the database's clock; claim by it too, so a container
+	// clock ahead of the host's can't leave them not yet due.
+	var now time.Time
+	require.NoError(t, testDB.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now))
 	claimed, err := repo.ClaimDue(ctx, now, time.Minute, 10)
 	require.NoError(t, err)
 	require.Len(t, claimed, 2)
@@ -53,7 +56,7 @@ func TestNotificationOutboxLifecycle(t *testing.T) {
 	).Scan(&lastErr))
 	assert.Equal(t, "gave up", lastErr)
 
-	require.NoError(t, repo.PruneFinished(ctx, time.Now().Add(time.Minute)))
+	require.NoError(t, repo.PruneFinished(ctx, now.Add(time.Minute)))
 	depth, err = repo.Depth(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, models.OutboxDepth{Pending: 0, Failed: 0}, depth)
