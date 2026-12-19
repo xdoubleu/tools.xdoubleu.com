@@ -15,7 +15,8 @@ under it.
 
 - `AGENTS.md` at the root is the only instruction file. Everything a harness
   reads as-is lives in `.agents/`: `repo.json` (gates, board, `ops`),
-  `ops/` (per-skill notes), `github-triage.config.json` and `doc-budgets.json`.
+  `ops/` (per-skill notes), `wardcase.toml` (the plugins it needs),
+  `github-triage.config.json` and `doc-budgets.json`.
 - Skills live in the `xdoubleu/skills` marketplace, never here. The repo is
   their integration layer: `repo.json` names its tools and commands, and
   `ops/<skill>.md` holds the repo facts that don't fit a key. A procedure
