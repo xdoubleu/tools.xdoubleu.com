@@ -73,7 +73,7 @@ linters:
     # references to other apps' exported top-level packages (e.g.
     # *games.Games, *books.Books) — that's fine and untouched by these rules,
     # which only ever match the "/internal" import path, never the app's
-    # top-level package. See docs/adr-0007-dashboard-app-owns-public-sharing.md
+    # top-level package. See docs/product/reading.md
     # and api/AGENTS.md's learningpaths section.
     depguard:
       rules:
@@ -111,7 +111,7 @@ linters:
           deny:
             - pkg: tools.xdoubleu.com/apps
               desc: platform may import only kit, never apps
-        # Hexagonal apps (docs/convention-hexagonal-apps.md): adapters reach
+        # Hexagonal apps (docs/engineering/architecture.md): adapters reach
         # persistence only through services; services stay transport-free.
         # Globs cover every app, so a new app is checked from its first commit.
         # depguard cannot glob an import path, so the ban on internal/repositories
@@ -169,7 +169,7 @@ linters:
               desc: services know no transport
         # Wardkeep, the factory core, imports only its own packages and wardcase;
         # the api's store, auth, GitHub, Slack and transport reach it through
-        # ports the platform adapts (adr-0078).
+        # ports the platform adapts (docs/engineering/factory.md).
         factory-core:
           files:
             - "**/wardkeep/**"

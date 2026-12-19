@@ -49,7 +49,7 @@ type Mount struct {
 }
 
 // Sandbox runs one job in a fresh, isolated VM and destroys it afterwards
-// (docs/adr-0043). A cancelled context stops the job.
+// (docs/engineering/factory.md). A cancelled context stops the job.
 type Sandbox interface {
 	// Run returns the command's exit code; an error means it could not run at all.
 	Run(ctx context.Context, spec SandboxSpec) (int, error)

@@ -1,6 +1,6 @@
 ---
 name: board-hygiene
-description: Daily pass over the factory board — move merged Backlog cards to Testing, retire superseded or duplicate cards to Done, comment on finished parent/spec cards, and report stale waits, failed routines and unmet dependencies. Use when asked to "tidy the board", "run board hygiene", or "clean up the board" — also the skill the daily factory routine runs unattended (adr-0052).
+description: Daily pass over the factory board — move merged Backlog cards to Testing, retire superseded or duplicate cards to Done, comment on finished parent/spec cards, and report stale waits, failed routines and unmet dependencies. Use when asked to "tidy the board", "run board hygiene", or "clean up the board" — also the skill the daily factory routine runs unattended ([product/factory](../../../docs/product/factory.md#routines-run-as-scheduled-factory-jobs-enabling-one-is-the-approval)).
 ---
 
 # Board Hygiene

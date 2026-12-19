@@ -3,7 +3,7 @@ import typescriptEslint from 'typescript-eslint'
 import js from '@eslint/js'
 import uiPlugin from './eslint-rules/index.mjs'
 
-// ui/* rules (eslint-rules/, docs/convention-ui-standards.md). The first
+// ui/* rules (eslint-rules/, docs/engineering/web.md). The first
 // three also apply inside components/ui; the rest police call sites.
 const uiEverywhere = {
   'ui/mobile-first-classes': 'error',
@@ -51,7 +51,7 @@ export default [
   },
   {
     // Interactive controls go through components/ui/ primitives
-    // (docs/convention-ui-standards.md).
+    // (docs/engineering/web.md).
     files: ['components/**/*.tsx', 'app/**/*.tsx', 'src/**/*.tsx'],
     rules: {
       'no-restricted-syntax': [

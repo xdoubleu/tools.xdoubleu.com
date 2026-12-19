@@ -5,7 +5,7 @@ description: Review freshly-written frontend code in web/ for mobile usability a
 
 # Mobile review
 
-[`docs/convention-ui-standards.md`](../../../docs/convention-ui-standards.md)'s
+[`docs/engineering/web.md`](../../../docs/engineering/web.md#web-ui-standards)'s
 mobile-first rule is review-only; this skill is that review. Runs before
 `finish-task`; it opens no issues or PRs (deferred findings go on the
 task or a `refine-task` follow-up).

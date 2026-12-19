@@ -317,7 +317,7 @@ func drain(ctx context.Context, conn *websocket.Conn) {
 }
 
 // Runner serves GET /factory/chats/{id}/runner to the runner the chat is pinned
-// to, authenticated by its device token (docs/adr-0041). The runner receives the
+// to, authenticated by its device token (docs/engineering/factory.md). The runner receives the
 // person's messages, answers and the stop after ?after=<seq>, and sends
 // ChatUpdate messages back.
 func (h *ChatWS) Runner(w http.ResponseWriter, r *http.Request) {

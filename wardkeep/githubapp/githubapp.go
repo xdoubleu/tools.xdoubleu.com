@@ -1,6 +1,6 @@
 // Package githubapp mints short-lived GitHub App installation tokens, so the
 // factory can push a job's branch and open its pull request without any
-// long-lived GitHub credential on the runner (adr-0045).
+// long-lived GitHub credential on the runner (docs/engineering/factory.md).
 package githubapp
 
 import (

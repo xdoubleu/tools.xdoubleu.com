@@ -1,6 +1,6 @@
 name: Build Wardcase Image Workflow
 
-# One base image per wardcase release (adr-0055), tagged with the release's
+# One base image per wardcase release (docs/engineering/wardcase.md), tagged with the release's
 # version: push a tag `wardcase-v<version>`. wardcase always runs the image of its
 # own version. A manual run builds without publishing. The same release also
 # gets a `-tools` image with the repo's flake dev shell built into /nix

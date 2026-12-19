@@ -18,7 +18,7 @@ import (
 
 // MCP servers are device configuration (config.toml's [[mcp]]) and signed in on the
 // host (mcp_oauth.go). The keychain keeps the registration and refresh token; the
-// egress proxy adds the access token, so no token enters the VM (adr-0055).
+// egress proxy adds the access token, so no token enters the VM (docs/engineering/wardcase.md).
 
 // mcpAccount is the keychain account of a server's sign-in.
 func mcpAccount(name string) string { return "mcp-" + name }

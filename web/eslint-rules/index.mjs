@@ -11,7 +11,7 @@ import themeTokens from './theme-tokens.mjs'
 import touchTargets from './touch-targets.mjs'
 import usePrimitives from './use-primitives.mjs'
 
-/** Local `ui/*` rules enforcing docs/convention-ui-standards.md. */
+/** Local `ui/*` rules enforcing docs/engineering/web.md. */
 export default {
   meta: { name: 'ui' },
   rules: {

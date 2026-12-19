@@ -66,7 +66,7 @@ type Config struct {
 	TMDBAPIKey string
 	// OpenRouterAPIKey powers the taste app's LLM stages; empty disables them.
 	// TasteGeneratorModel writes the profile and proposes and scores picks
-	// (docs/adr-0032-openrouter-llm-for-taste.md).
+	// (docs/engineering/integrations.md).
 	OpenRouterAPIKey    string
 	TasteGeneratorModel string
 
@@ -80,7 +80,7 @@ type Config struct {
 	GithubOAuthClientID     string
 	GithubOAuthClientSecret string
 	// FactoryGitHubAppID and FactoryGitHubAppKey are the "factory" GitHub App's id and
-	// PEM private key (adr-0045). Both empty turns pushing and PRs off.
+	// PEM private key (docs/engineering/factory.md). Both empty turns pushing and PRs off.
 	FactoryGitHubAppID  string
 	FactoryGitHubAppKey string
 	// FactoryGitHubWebhookSecret signs the App's webhook deliveries. Empty turns

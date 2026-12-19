@@ -43,7 +43,7 @@ const (
 // Exec runs the host's own Claude Code or OpenCode on the checkout, with the device
 // setup (skills, plugins, MCP servers, credentials) behind an egress proxy on the
 // loopback: the same one a VM session has, but no VM and no sandbox, for the owner's
-// own interactive sessions (adr-0055). MCP tokens and credentials stay in the proxy;
+// own interactive sessions (docs/engineering/wardcase.md). MCP tokens and credentials stay in the proxy;
 // the rendered config, in a directory removed afterwards, names only proxy URLs.
 func (r *Runner) Exec(ctx context.Context, req Request) (int, error) {
 	name := req.Harness

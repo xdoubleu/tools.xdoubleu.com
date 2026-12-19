@@ -61,7 +61,7 @@ const SHARED_HOOKS = [
 // shoppinglist reads mealplans, which reads recipes; learningpaths resolves
 // books and feeds; monitoring shows the admin-only unhealthy feeds; books' stats page shows the feeds widget, mirroring the
 // api's books reading view; the oauth consent page delegates to agent accounts
-// (ADR-0048). Shared code (outside any domain) may import every domain.
+// (docs/product/agents.md). Shared code (outside any domain) may import every domain.
 const ALLOWED_EDGES = {
   books: ['feeds'],
   learningpaths: ['books', 'feeds'],

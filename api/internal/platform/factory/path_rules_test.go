@@ -35,7 +35,7 @@ func mergedLinkedTask(t *testing.T, env jobEnv, gh *fakeGitHub, number int) stri
 
 func TestAMergedPullRequestGoesToDoneByItsChangedFiles(t *testing.T) {
 	cases := map[string][]string{
-		"docs":      {"README.md", "docs/convention-x.md"},
+		"docs":      {"README.md", "docs/notes.md"},
 		"tests":     {"api/apps/books/foo_test.go", "x.test.ts", "a/b.test.tsx"},
 		"ci":        {".github/workflows/main.yml", "tools/x.sh", "api/Makefile"},
 		"factory":   {"factory-runner/main.go", "api/internal/platform/factory/app.go"},
@@ -79,8 +79,8 @@ func TestAMergedPullRequestOfAnyOtherFileGoesToTesting(t *testing.T) {
 		"other gen":     {"api/gen/books/v1/books.pb.go"},
 		"other proto":   {"proto/books/v1/books.proto"},
 		"web non-gen":   {"web/lib/factory/x.ts"},
-		"adr":           {"docs/adr-0054-x.md"},
-		"adr and docs":  {"README.md", "docs/adr-0054-x.md"},
+		"adr":           {"docs/engineering/x.md"},
+		"adr and docs":  {"README.md", "docs/engineering/x.md"},
 	}
 	for name, files := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -112,7 +112,7 @@ func TestTheBackfillMovesOnlyTheCoveredTestingTasksAndOnlyOnce(t *testing.T) {
 	require.NoError(t, err)
 	gh.changes(7, "docs/a.md")
 	gh.changes(8, "api/apps/books/main.go")
-	gh.changes(9, "docs/adr-0054-x.md")
+	gh.changes(9, "docs/engineering/x.md")
 	// The file lists fail at first: both tasks land in Testing and the backfill
 	// has to try again.
 	gh.failFiles(errors.New("boom"))
@@ -143,9 +143,9 @@ func TestTheBackfillMovesOnlyTheCoveredTestingTasksAndOnlyOnce(t *testing.T) {
 		env.task(t, covered).Task.Status)
 }
 
-func TestAMergedPullRequestWithAnADRGoesToTestingWhateverTheLabels(t *testing.T) {
+func TestAMergedPullRequestWithADecisionDocGoesToTestingWhateverTheLabels(t *testing.T) {
 	env, gh := githubEnv(t)
-	gh.changes(7, "docs/adr-0054-x.md", "factory-runner/Containerfile")
+	gh.changes(7, "docs/engineering/x.md", "factory-runner/Containerfile")
 	task := env.newTask(t, "pathy")
 	_, err := env.tasks.UpdateTask(context.Background(), &factoryv1.UpdateTaskRequest{
 		Id: task.Id, Title: task.Title, Body: task.Body,
@@ -159,5 +159,5 @@ func TestAMergedPullRequestWithAnADRGoesToTestingWhateverTheLabels(t *testing.T)
 	got := env.task(t, task.Id)
 	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_TESTING, got.Task.Status)
 	require.Len(t, got.Comments, 1)
-	assert.Contains(t, got.Comments[0].Body, "adr-0054-x.md: review the decision")
+	assert.Contains(t, got.Comments[0].Body, "engineering/x.md: review the decision")
 }

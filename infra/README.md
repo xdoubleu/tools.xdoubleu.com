@@ -101,7 +101,7 @@ systemd units (installed by `harden.sh`, configured by
 `release_check_resend_api_key`/`release_check_email_from`. In CI those come
 from the `RESEND_API_KEY`/`EMAIL_FROM`/`NOTIFY_EMAIL_TO` secrets as `TF_VAR_*`;
 they're written to a file on the VPS, not passed to a container. See
-[ADR-0012](../docs/adr-0012-ubuntu-release-check-on-vps.md).
+[engineering/ci-and-deploy](../docs/engineering/ci-and-deploy.md#check-for-new-ubuntu-releases-with-a-local-systemd-timer-not-an-api-job).
 
 ```bash
 systemctl list-timers release-upgrade-check.timer   # confirm scheduled
@@ -163,7 +163,7 @@ via the `prom_query` MCP tool.
 by Alertmanager, whose one receiver is the factory's `/factory/routine-trigger`
 with `FACTORY_ALERT_WEBHOOK_SECRET` as bearer token
 (`TF_VAR_factory_alert_webhook_secret`)
-→ [ADR-0087](../docs/adr-0087-drop-grafana.md). Test a delivery from the VPS with
+→ [engineering/observability](../docs/engineering/observability.md#prometheus-and-alertmanager-own-metrics-and-alerting). Test a delivery from the VPS with
 `docker exec alertmanager amtool alert add alertname=TestAlert routine=<routine>
 severity=warning --annotation=summary=test --alertmanager.url=http://localhost:9093`.
 No component publishes a host port.
@@ -180,7 +180,7 @@ Cloudflare is bypassed) and through Cloudflare; `main.tf` substitutes
 `__SERVER_IP__` in `prometheus.yml`. `OriginCertExpiring` (under 30 days) and
 `OriginCertExpiringSoon` (under 7 days) read the origin's
 `probe_ssl_earliest_cert_expiry`; `OriginProbeDown` fires when either probe
-fails for 5 minutes. All go to the factory (adr-0065) and show in `get_alerts`. There
+fails for 5 minutes. All go to the factory ([product/factory](../docs/product/factory.md#alerts-enter-through-the-factory-which-queues-the-routine-and-threads-progress-in-slack)) and show in `get_alerts`. There
 is no log pipeline (Loki), so kamal-proxy `TLS handshake error` rates are not
 alerted; the failing probe covers a broken origin handshake.
 
@@ -212,7 +212,7 @@ own `auth` schema; there is no `gotrue` container. The one-time cutover was
 automatic (`api/cmd/api/migrations/00017_auth_schema.sql`), and the
 `auth_gotrue_legacy` fallback schema has since been dropped by
 `00019_drop_auth_gotrue_legacy.sql`. See
-[ADR-0005](../docs/adr-0005-first-party-auth-replacing-gotrue.md).
+[engineering/auth](../docs/engineering/auth.md#replace-supabase-gotrue-with-first-party-auth-in-api).
 
 ## Deploy the app via Kamal
 
@@ -223,7 +223,7 @@ This section is the one-time bootstrap and the manual escape hatch.
 `proxy.ssl: true`, so kamal-proxy obtains and renews a Let's Encrypt cert over
 HTTP-01 (port 80). `api` is the root service: it serves the built web app and
 the API on every path, and strips `/api` itself
-([ADR-0034](../docs/adr-0034-vite-spa-served-by-the-api.md)).
+([engineering/architecture](../docs/engineering/architecture.md#serve-a-vite--react-router-spa-from-the-api-with-no-node-service)).
 Postgres stays Tofu-managed (not a Kamal accessory); app containers reach it
 over the `kamal` Docker network `null_resource.kamal_network` creates first
 (see its comment in `infra/main.tf`).
@@ -367,17 +367,17 @@ SENTRY_DSN
 SENTRY_DSN_WEB
 KAMAL_GITHUB_OAUTH_CLIENT_ID       (→ GITHUB_OAUTH_CLIENT_ID on the container)
 KAMAL_GITHUB_OAUTH_CLIENT_SECRET   (→ GITHUB_OAUTH_CLIENT_SECRET)
-FACTORY_GITHUB_APP_ID        (the "factory" GitHub App, adr-0045: pushes a job's
+FACTORY_GITHUB_APP_ID        (the "factory" GitHub App, [engineering/factory](../docs/engineering/factory.md#a-github-app-mints-each-jobs-push-token-the-mac-holds-no-github-credential): pushes a job's
                               branch and opens its PR; unset, jobs end in Needs you;
                               flake-tool-hashes.yml also reads it, so it must be a
                               repository Actions secret)
 FACTORY_GITHUB_APP_PRIVATE_KEY   (its PEM key; contents and pull requests write only)
-FACTORY_GITHUB_WEBHOOK_SECRET   (the App's webhook secret, adr-0045; unset, the webhook
+FACTORY_GITHUB_WEBHOOK_SECRET   (the App's webhook secret, [engineering/factory](../docs/engineering/factory.md#a-github-app-mints-each-jobs-push-token-the-mac-holds-no-github-credential); unset, the webhook
                               answers 503 and only the poll moves merged tasks)
-FACTORY_SLACK_WEBHOOK_URL    (Slack incoming webhook for factory notices that need the owner, adr-0044; unset,
+FACTORY_SLACK_WEBHOOK_URL    (Slack incoming webhook for factory notices that need the owner, [engineering/factory](../docs/engineering/factory.md#jobs-queue-on-the-server-the-runner-claims-one-at-a-time-silence-means-lost); unset,
                               nothing is posted; unused once the bot below is set)
 FACTORY_SLACK_BOT_TOKEN      (Slack app bot token, chat:write; with the channel it
-                              posts job outcomes and critical alerts, adr-0065)
+                              posts job outcomes and critical alerts, [product/factory](../docs/product/factory.md#alerts-enter-through-the-factory-which-queues-the-routine-and-threads-progress-in-slack))
 FACTORY_SLACK_CHANNEL        (id of the channel the bot posts to; the bot must be in it)
 FACTORY_ALERT_WEBHOOK_SECRET (HMAC secret of POST /factory/routine-trigger, shared
                               with PostHog, and Alertmanager's bearer token
@@ -407,7 +407,7 @@ Every name in a deploy config's `env.secret:` must also be in `.kamal/secrets`
 **and** the matching `Deploy <svc> via Kamal` step's `env:` in `main.yml`, or
 `kamal deploy` aborts post-merge. `make lint/kamal-secrets` catches a
 mismatch; a new secret still needs adding to all three plus the Environment
-secret above → [convention-deploy-secrets](../docs/convention-deploy-secrets.md).
+secret above → [engineering/ci-and-deploy](../docs/engineering/ci-and-deploy.md#a-deploy-secret-is-declared-in-three-places-that-must-agree).
 
 **Verify**: push a trivial change to `main`, confirm `deploy-kamal` succeeds,
 then `curl https://tools.xdoubleu.com/health`.
@@ -419,7 +419,7 @@ free-tier monitor, 5-minute interval, on `https://tools.xdoubleu.com/health`.
 
 Board only, no deploy; each step is checked on `/factory/monitoring`.
 
-1. Install the factory GitHub App ([adr-0045](../docs/adr-0045-factory-github-app.md)) on the repo. Its single webhook covers every installed repo.
+1. Install the factory GitHub App ([engineering/factory](../docs/engineering/factory.md#a-github-app-mints-each-jobs-push-token-the-mac-holds-no-github-credential)) on the repo. Its single webhook covers every installed repo.
 2. Board page, **Add repo**: owner, name, default branch, time limit, auto-pickup and review options. Set **Red-PR scope** (label and/or branch prefix; the defaults are Renovate's label and agent branches).
 3. Set **Sentry project** to one project slug. It must be among the projects picked in the Sentry connection (`/factory/monitoring`, provider config); add it there first. One slug per repo, so a backend and a frontend project cannot both attach to one repo.
 4. Check `/factory/monitoring` lists the repo's Sentry issues, red PRs and security alerts beside the other repos', and that the `factory-collect-signals` job and the admin observability MCP tools (Sentry issues, failing PRs, security alerts, each takes `repo: owner/name`) return them.
@@ -550,7 +550,7 @@ keychain, never in the repo: store them with `factory-runner config secret
 pentest-email|pentest-password|pentest-totp` (value on stdin). The runner puts them in the
 environment of the `prod-pentest` job only (`PENTEST_EMAIL`, `PENTEST_PASSWORD`,
 `PENTEST_TOTP_SECRET`), and the job's VM reaches production, `vuln.go.dev` and npm's
-advisories through three fixed proxy routes (adr-0077), so a routine run does all seven
+advisories through three fixed proxy routes ([engineering/wardcase](../docs/engineering/wardcase.md#the-prod-pentest-routines-vm-gets-three-narrow-audit-routes)), so a routine run does all seven
 checks; one missing a secret or route reports which. If it reports both missing, the
 runner is older than the audit routes or the routine isn't named exactly `prod-pentest`;
 update the runner and check the name on the board. Rotate the account if it is ever

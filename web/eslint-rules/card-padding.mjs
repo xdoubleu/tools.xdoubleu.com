@@ -3,7 +3,7 @@ import { collectTokens, elementName, isClassAttribute, parseToken } from './clas
 const PADDING = /^p[xytblr]?-/
 const RADIUS = /^rounded(-|$)/
 
-/** Card spacing and corners come from its props (docs/convention-ui-standards.md). */
+/** Card spacing and corners come from its props (docs/engineering/web.md). */
 export default {
   meta: {
     type: 'suggestion',

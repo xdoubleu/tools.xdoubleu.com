@@ -1,5 +1,5 @@
 # Every alert goes to the factory, which queues the routine named by its
-# `routine` label and posts to Slack only for severity=critical (adr-0065).
+# `routine` label and posts to Slack only for severity=critical (docs/product/factory.md).
 # Resolved notifications are sent too; the factory queues nothing for them.
 route:
   receiver: factory

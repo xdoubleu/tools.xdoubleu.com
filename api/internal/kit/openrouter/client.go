@@ -1,5 +1,5 @@
 // Package openrouter is a minimal OpenRouter chat-completions client
-// (docs/adr-0032-openrouter-llm-for-taste.md).
+// (docs/engineering/integrations.md).
 package openrouter
 
 import (
@@ -23,7 +23,7 @@ var ErrNotConfigured = errors.New("openrouter: OPENROUTER_API_KEY is not set")
 var baseURL = "https://openrouter.ai/api/v1"
 
 // requestTimeout bounds one completion, web searches included; callers run
-// it from jobs, never a request handler (adr-0017).
+// it from jobs, never a request handler (docs/engineering/architecture.md).
 const requestTimeout = 4 * time.Minute
 
 const maxErrorBody = 2048

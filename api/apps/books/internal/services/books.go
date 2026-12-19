@@ -814,7 +814,7 @@ func (s *BookService) upsertReadingProgress(
 	state.Percent = max(0, min(state.Percent, models.MaxProgressPercent))
 
 	// A 0% write (any source) is an open-time settle or re-open, never a real
-	// read; it must not clobber a stored position (adr-0029). Any error here
+	// read; it must not clobber a stored position (docs/product/reading.md). Any error here
 	// (including "no existing state") just means there's nothing to regress
 	// against — fall through to the upsert below.
 	if state.Percent == 0 {

@@ -5,7 +5,7 @@ import (
 )
 
 // The job VM, its egress proxy and the harness adapters live in wardcase
-// (docs/adr-0055); these names keep the runner's own.
+// (docs/engineering/wardcase.md); these names keep the runner's own.
 
 type (
 	SessionSandbox   = vm.SessionSandbox

@@ -1,6 +1,6 @@
 # wardkeep/ — the factory core
 
-**Separate Go module** (`tools.xdoubleu.com/wardkeep`) the api imports through a `replace`; it never imports the api or its `kit` ([adr-0078](../docs/adr-0078-wardkeep-factory-core.md)). depguard `factory-core` allows only `wardkeep/` and wardcase.
+**Separate Go module** (`tools.xdoubleu.com/wardkeep`) the api imports through a `replace`; it never imports the api or its `kit` ([engineering/factory](../docs/engineering/factory.md#wardkeep-is-the-factory-core-a-module-the-api-imports)). depguard `factory-core` allows only `wardkeep/` and wardcase.
 
 ```text
 models/    tasks, columns, waits (an overlay on any column), jobs, runners, repos, signals

@@ -23,7 +23,7 @@ import (
 )
 
 // ContainerVersion is the oldest Apple `container` release with the flags below
-// (adr-0043); older releases are refused, newer ones accepted.
+// (docs/engineering/factory.md); older releases are refused, newer ones accepted.
 const ContainerVersion = "1.6"
 
 const (
@@ -165,7 +165,7 @@ func (e OSExecer) Exec(
 }
 
 // ContainerSandbox runs each job in its own Apple `container` VM on its own
-// host-only network (docs/adr-0043). The VM starts as a placeholder so the host side
+// host-only network (docs/engineering/factory.md). The VM starts as a placeholder so the host side
 // of its network exists, Proxy is served there, and then the job runs in it with
 // `container exec`. The job gets the gateway address as WARDCASE_GATEWAY and the
 // proxy's bound address as WARDCASE_PROXY.

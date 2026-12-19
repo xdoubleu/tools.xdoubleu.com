@@ -24,7 +24,7 @@ type labelRange struct {
 }
 
 // pdfLabels are a PDF's page labels, so a printed page number maps to the PDF
-// page that shows it and back (ADR-0031). Only decimal, unprefixed labels
+// page that shows it and back (docs/product/reading.md). Only decimal, unprefixed labels
 // count as printed pages.
 type pdfLabels struct {
 	ranges []labelRange

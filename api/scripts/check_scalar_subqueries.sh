@@ -3,7 +3,7 @@
 # fails with SQLSTATE 21000 once two rows match. It must aggregate, end in
 # LIMIT 1, or filter on a unique key of its table (primary key or unique index
 # from the migrations' Up sections). A table holding one row by design carries
-# `-- single-row` in the subquery. See docs/convention-database-queries.md.
+# `-- single-row` in the subquery. See docs/engineering/architecture.md.
 # Test files are exempt.
 set -euo pipefail
 
@@ -153,6 +153,6 @@ for root, _, files in os.walk("."):
 if failed:
     print()
     print("Make the subquery unique by constraint, aggregate it, or end it in LIMIT 1;")
-    print("see docs/convention-database-queries.md.")
+    print("see docs/engineering/architecture.md.")
     sys.exit(1)
 PY

@@ -1,6 +1,6 @@
 ---
 name: factory-retro
-description: Daily retro across factory runner jobs — aggregate the per-job `factory-retro` tasks and job phase timings, mark duplicate retro tasks, and comment trends on the open ones. Use when the user asks to "run the factory retro", "aggregate job retros", or "what is slowing the runner down" — also the skill the daily factory scheduled routine runs unattended (adr-0052).
+description: Daily retro across factory runner jobs — aggregate the per-job `factory-retro` tasks and job phase timings, mark duplicate retro tasks, and comment trends on the open ones. Use when the user asks to "run the factory retro", "aggregate job retros", or "what is slowing the runner down" — also the skill the daily factory scheduled routine runs unattended ([product/factory](../../../docs/product/factory.md#routines-run-as-scheduled-factory-jobs-enabling-one-is-the-approval)).
 ---
 
 # Factory Retro

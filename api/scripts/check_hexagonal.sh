@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hexagonal apps (docs/convention-hexagonal-apps.md): adapters
+# Hexagonal apps (docs/engineering/architecture.md): adapters
 # (apps/<app>/{connect,mcp,http}) call services and never import the app's
 # internal/repositories, and an app's root package imports it only in app.go,
 # where the wiring lives. depguard cannot glob an import path, so this covers

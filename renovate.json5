@@ -293,7 +293,7 @@
       ],
       minimumReleaseAge: '7 days',
     },
-    // ADR-0037: the auth engine is pre-1.0, so a minor bump is breaking and a human
+    // docs/engineering/auth.md: the auth engine is pre-1.0, so a minor bump is breaking and a human
     // reviews it; patch bumps are guarded by the oauth2as compatibility test.
     {
       matchDepNames: [
@@ -302,7 +302,7 @@
       matchUpdateTypes: ['minor', 'major'],
       automerge: false,
       addLabels: ['owner-review'],
-      prBodyNotes: ['> Held for owner review: the auth engine is pre-1.0, so a minor can break; see ADR-0037.'],
+      prBodyNotes: ['> Held for owner review: the auth engine is pre-1.0, so a minor can break; see docs/engineering/auth.md.'],
     },
     // No PR check runs OpenCode.
     {

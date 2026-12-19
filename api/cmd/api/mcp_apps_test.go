@@ -48,7 +48,7 @@ var appsToolNames = []string{
 	"feeds_list_feeds", "feeds_list_items", "feeds_get_item",
 	"feeds_list_filter_rules", "feeds_get_filter_rule_suggestions",
 	"feeds_list_curated", "feeds_get_drop_suggestions",
-	// recipes (5); create_recipe/update_recipe mutate, draft-preserving (adr-0076)
+	// recipes (5); create_recipe/update_recipe mutate, draft-preserving (docs/product/agents.md)
 	"recipes_list_recipes", "recipes_get_recipe", "recipes_create_recipe",
 	"recipes_update_recipe",
 	"recipes_fetch_video",
@@ -63,12 +63,12 @@ var appsToolNames = []string{
 	// trains (4)
 	"trains_search_stations", "trains_search_journeys",
 	"trains_get_journey_detail", "trains_get_irail_diagnostic",
-	// learningpaths (7); create_path/update_path/record_progress mutate (adr-0076)
+	// learningpaths (7); create_path/update_path/record_progress mutate (docs/product/agents.md)
 	"learningpaths_list_paths", "learningpaths_get_path",
 	"learningpaths_get_progress", "learningpaths_get_todoist_status",
 	"learningpaths_create_path", "learningpaths_update_path",
 	"learningpaths_record_progress",
-	// movies (8); add/update/remove_title mutate (adr-0076)
+	// movies (8); add/update/remove_title mutate (docs/product/agents.md)
 	"movies_search_titles", "movies_list_backlog", "movies_get_title",
 	"movies_get_stats", "movies_get_settings",
 	"movies_add_title", "movies_update_title", "movies_remove_title",
@@ -77,12 +77,12 @@ var appsToolNames = []string{
 	"taste_list_recommendations", "taste_list_backlog_verdicts",
 	"taste_list_favourite_shows", "taste_add_favourite_show",
 	"taste_remove_favourite_show",
-	// todos (7); add_task/complete_task/update_task mutate (adr-0076)
+	// todos (7); add_task/complete_task/update_task mutate (docs/product/agents.md)
 	"todos_list_tasks", "todos_get_task", "todos_list_projects",
 	"todos_list_labels", "todos_add_task", "todos_complete_task",
 	"todos_update_task",
 	// observability (11, admin-gated); vendor wrappers (Sentry, GitHub) are
-	// reached through wardcase, not /apps/mcp (adr-0063).
+	// reached through wardcase, not /apps/mcp (docs/engineering/observability.md).
 	"get_job_stats", "get_usage_stats", "get_storage_stats", "get_database_stats",
 	"get_logs",
 	"get_slow_transactions", "prom_query", "get_alerts",

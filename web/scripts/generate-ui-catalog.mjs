@@ -1,7 +1,7 @@
 // Generates components/ui/README.md — the inventory of components/ui/ that
 // contributors and agents check before building a new component. Generated
 // rather than hand-written because the previous hand-written list in
-// docs/convention-ui-standards.md silently went stale (issue #1412), and it
+// docs/engineering/web.md silently went stale (issue #1412), and it
 // lives beside its source rather than in docs/ so it is found by anyone
 // already reading the directory.
 //
@@ -175,7 +175,7 @@ Source: web/components/ui/*.tsx (JSDoc + exported prop types).
 
 Every shared UI primitive. **Check here before building a component**; if
 nothing fits, add a primitive here — ESLint blocks styling raw elements at call
-sites ([\`docs/convention-ui-standards.md\`](../../../docs/convention-ui-standards.md)).
+sites ([\`docs/engineering/web.md\`](../../docs/engineering/web.md#web-ui-standards)).
 
 "Also accepts" props are forwarded to the underlying element.
 

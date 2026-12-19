@@ -6,7 +6,7 @@ description: Take one production incident (a Sentry issue, a failing job, a user
 # Postmortem
 
 Root cause plus detection: executes
-[`convention-mcp-gap-first`](../../../docs/convention-mcp-gap-first.md) for
+[engineering/observability](../../../docs/engineering/observability.md#fix-the-missing-mcp-tool-before-investigating-the-incident) for
 one incident. Read-mostly plus issue filing — no code fixes; those go through
 `start-task`/`finish-task`.
 
@@ -41,7 +41,7 @@ one incident. Read-mostly plus issue filing — no code fixes; those go through
 6. **File the root-cause fix task** via `refine-task` (priority per
    `.agents/github-triage.config.json` — a live incident is almost always P0).
 
-7. **Record the gap** in `docs/convention-mcp-gap-first.md`'s gap list once
+7. **Record the gap** in `docs/engineering/observability.md`'s gap list once
    its fix is known, matching the existing entry format.
 
 8. **Report:** root cause (`file:line`), detection verdict, issue links.

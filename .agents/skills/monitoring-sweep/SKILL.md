@@ -7,7 +7,7 @@ description: Sweep every currently-open monitoring problem (Sentry errors, linge
 
 Work through everything Prometheus's alert rules and the observability tools report
 as non-zero, via isolated subagents; this session only triages and dispatches.
-Prometheus aggregates and detects ([adr-0063](../../../docs/adr-0063-integrations-through-wardcase-sessions.md)).
+Prometheus aggregates and detects ([engineering/observability](../../../docs/engineering/observability.md#agents-reach-vendors-through-wardcase-on-borrowed-sign-in-sessions-alerts-have-one-entry-point)).
 
 ## Modes
 
@@ -60,7 +60,7 @@ worktrees; the outcome file's first line is the summary (step 8).
    linked to that issue in any column, whether the id is in its body or a
    comment. One in Done or Testing means the fix shipped.
    - Sentry resolves its own issue on the deploy carrying the fix's
-     `Fixes <SHORT-ID>` ([adr-0063](../../../docs/adr-0063-integrations-through-wardcase-sessions.md)).
+     `Fixes <SHORT-ID>` ([engineering/observability](../../../docs/engineering/observability.md#agents-reach-vendors-through-wardcase-on-borrowed-sign-in-sessions-alerts-have-one-entry-point)).
      The sweep never resolves one by hand.
    - `lastSeen` over 3 days old: the error stopped; leave it for Sentry's
      own resolution. **Within 3 days** (or `lastSeen` newer than the fix's

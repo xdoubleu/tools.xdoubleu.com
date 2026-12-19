@@ -25,8 +25,8 @@
       "maxLines": 140
     },
     {
-      "glob": "docs/adr-*.md",
-      "maxLines": 125
+      "glob": "docs/*/*.md",
+      "maxLines": 450
     }
   ],
   "pathCheck": [

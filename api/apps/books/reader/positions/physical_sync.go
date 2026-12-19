@@ -44,7 +44,7 @@ type physicalStateStore interface {
 }
 
 // PhysicalService keeps a physical copy's page and the digital reading
-// position in step for a book owned both ways (ADR-0031).
+// position in step for a book owned both ways (docs/product/reading.md).
 type PhysicalService struct {
 	logger       *slog.Logger
 	background   *threading.Background

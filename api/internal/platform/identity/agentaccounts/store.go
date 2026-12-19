@@ -1,6 +1,6 @@
 // Package agentaccounts manages agent accounts: a user with the agent role
 // plus a confidential client_credentials OAuth client, so an agent acts on the
-// factory board under its own identity, never as a person (adr-0039).
+// factory board under its own identity, never as a person (docs/product/agents.md).
 package agentaccounts
 
 import (
@@ -33,7 +33,7 @@ const (
 	unusablePasswordHash = "!"
 	clientIDPrefix       = "agent-"
 	// StandingApp is the app every new account holds; a job's is confined to its
-	// task (adr-0047).
+	// task (docs/product/agents.md).
 	StandingApp = "factory"
 )
 
@@ -495,9 +495,9 @@ func endAccess(ctx context.Context, tx pgx.Tx, id uuid.UUID) (*Account, error) {
 }
 
 // Delegate makes clientID, an authorization_code client, act as the active
-// standing account id from its next authorization (adr-0048), replacing any
+// standing account id from its next authorization (docs/product/agents.md), replacing any
 // earlier delegation of that client. An account with no principal takes the
-// delegating person as its principal (adr-0057).
+// delegating person as its principal (docs/product/agents.md).
 func (s *Store) Delegate(
 	ctx context.Context,
 	id uuid.UUID,

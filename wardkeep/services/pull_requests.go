@@ -430,8 +430,8 @@ func (s *JobService) afterMergeStatus(
 	prURL string,
 ) (models.Status, string) {
 	files := s.mergedFiles(ctx, prURL)
-	if adrs := adrFiles(files); len(adrs) > 0 {
-		return models.StatusTesting, "It adds or changes " + strings.Join(adrs, ", ") +
+	if docs := decisionDocs(files); len(docs) > 0 {
+		return models.StatusTesting, "It adds or changes " + strings.Join(docs, ", ") +
 			": review the decision."
 	}
 	for _, label := range task.Labels {

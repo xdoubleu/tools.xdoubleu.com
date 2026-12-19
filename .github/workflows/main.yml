@@ -95,7 +95,7 @@ jobs:
   # token. When that status is on the pull request's head, the jobs it covers are
   # skipped and ci-pass judges the runner's verdict instead. Every other pull
   # request — human, Renovate, Dependabot — never carries one, so it always runs
-  # the full hosted CI → adr-0072.
+  # the full hosted CI → docs/engineering/ci-and-deploy.md.
   local-ci:
     needs: changes
     if: github.event_name == 'pull_request'
@@ -332,7 +332,7 @@ jobs:
       - name: make lint/skills
         if: ${{ !cancelled() && github.event_name != 'push' }}
         run: make lint/skills
-      # A feature PR must carry the gate's evidence in its body → docs/convention-feature-review-policy.md
+      # A feature PR must carry the gate's evidence in its body → docs/engineering/workflow.md
       - name: Feature gate evidence
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         run: ./scripts/check_feature_gate.sh
@@ -591,7 +591,7 @@ jobs:
         run: bundle exec kamal deploy -c config/deploy.api.yml --skip-push --version="$KAMAL_VERSION"
 
       # Tells Sentry the release is live, which resolves issues whose linked
-      # commit says `Fixes <SHORT-ID>` (adr-0004). Best effort: the deploy is
+      # commit says `Fixes <SHORT-ID>` (docs/engineering/ci-and-deploy.md). Best effort: the deploy is
       # already done.
       - name: Mark the api release deployed in Sentry
         if: steps.version.outputs.api != 'skip'

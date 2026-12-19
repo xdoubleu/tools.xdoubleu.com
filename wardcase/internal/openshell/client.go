@@ -1,5 +1,5 @@
 // Package openshell is a small client for the OpenShell gateway's gRPC API
-// (docs/adr-0081). The stubs in gen/ are generated from the gateway's protos in
+// (docs/engineering/factory.md). The stubs in gen/ are generated from the gateway's protos in
 // proto/ (pinned at the gateway release the runner installs): `buf generate`.
 package openshell
 

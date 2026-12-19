@@ -1,5 +1,5 @@
 // Package jobs runs the taste app's LLM generation off the request path
-// (docs/adr-0017-long-request-handler-deadlines.md).
+// (docs/engineering/architecture.md).
 package jobs
 
 import (

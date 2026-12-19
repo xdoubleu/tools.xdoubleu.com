@@ -28,7 +28,7 @@ type RecipesRepository struct {
 
 // ListForFamily returns a page of the family's recipes without Instructions or
 // Ingredients: a list query never selects a wide TEXT column
-// (docs/convention-database-queries.md), so GetByID is the only read for them.
+// (docs/engineering/architecture.md), so GetByID is the only read for them.
 func (r *RecipesRepository) ListForFamily(
 	ctx context.Context,
 	familyID uuid.UUID,

@@ -22,7 +22,7 @@ const (
 	localCILimit   = 60 * time.Minute
 	localCITail    = 6000
 	// localCIBranch is the branch prefix of a pull request the runner produced;
-	// it never posts local-ci for any other pull request (adr-0072).
+	// it never posts local-ci for any other pull request (docs/engineering/ci-and-deploy.md).
 	localCIBranch = "agent/"
 	// localCIPending is the description of the status posted while make ci runs.
 	localCIPending = "make ci is running"

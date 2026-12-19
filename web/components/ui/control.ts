@@ -1,4 +1,4 @@
-// The one control-height scale (docs/convention-ui-standards.md): 44px on
+// The one control-height scale (docs/engineering/web.md): 44px on
 // phones for touch, 36px from `sm:` up. Buttons, fields, pills and menu rows
 // all share it so controls in one row line up.
 

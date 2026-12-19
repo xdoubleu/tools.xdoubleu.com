@@ -14,7 +14,7 @@ function enclosingHeader(element) {
   return p?.type === 'JSXElement' && nameOf(p.openingElement) === 'DialogHeader'
 }
 
-/** `DialogHeader` is a title-and-close row; a description belongs below it (docs/convention-ui-standards.md). */
+/** `DialogHeader` is a title-and-close row; a description belongs below it (docs/engineering/web.md). */
 export default {
   meta: {
     type: 'problem',

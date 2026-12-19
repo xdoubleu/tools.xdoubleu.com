@@ -1,5 +1,5 @@
 // Shared class-string extraction for the ui/* rules
-// (docs/convention-ui-standards.md).
+// (docs/engineering/web.md).
 
 const CLASS_HELPERS = new Set(['cn', 'clsx', 'twMerge'])
 const CLASS_PROP = /^(className|[a-z]\w*ClassName)$/

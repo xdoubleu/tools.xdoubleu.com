@@ -71,7 +71,7 @@ export default defineConfig(({ mode }) => {
         release: {
           name: process.env.RELEASE || 'dev',
           // Links commits so `Fixes <SHORT-ID>` in a commit resolves the
-          // issue; needs the Sentry GitHub integration (adr-0004).
+          // issue; needs the Sentry GitHub integration (docs/engineering/ci-and-deploy.md).
           setCommits: { auto: true, ignoreMissing: true, ignoreEmpty: true }
         },
         // A commit-association failure must not fail the image build.

@@ -32,7 +32,7 @@ func selfCheckedRule(file string) string {
 	if strings.HasPrefix(file, "migrations/") || strings.Contains(file, "/migrations/") {
 		return ""
 	}
-	if isADR(file) {
+	if isDecisionDoc(file) {
 		return ""
 	}
 	switch {
@@ -55,22 +55,23 @@ func selfCheckedRule(file string) string {
 	return ""
 }
 
-// isADR reports whether file is a decision record, which the owner reviews.
-func isADR(file string) bool {
+// isDecisionDoc reports whether file records product or engineering
+// decisions, which the owner reviews.
+func isDecisionDoc(file string) bool {
 	dir, base := path.Split(strings.TrimPrefix(file, "/"))
-	return dir == "docs/" && strings.HasPrefix(base, "adr-") &&
+	return (dir == "docs/product/" || dir == "docs/engineering/") &&
 		strings.HasSuffix(base, ".md")
 }
 
-// adrFiles are the decision records among the changed files.
-func adrFiles(files []string) []string {
-	var adrs []string
+// decisionDocs are the decision docs among the changed files, relative to docs/.
+func decisionDocs(files []string) []string {
+	var docs []string
 	for _, f := range files {
-		if isADR(f) {
-			adrs = append(adrs, path.Base(f))
+		if isDecisionDoc(f) {
+			docs = append(docs, strings.TrimPrefix(strings.TrimPrefix(f, "/"), "docs/"))
 		}
 	}
-	return adrs
+	return docs
 }
 
 // isAgentTooling is agent instructions and the scripts only CI runs; other

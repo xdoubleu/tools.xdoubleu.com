@@ -23,7 +23,7 @@ jobs:
           go-version-file: './kobo-gateway/go.mod'
           cache-dependency-path: './kobo-gateway/go.sum'
       # Restore only: PR and dispatch runs control their build outputs, so writing
-      # the cache here is poisoning-prone (ADR 0002); save-kobo-gateway-cache.yml
+      # the cache here is poisoning-prone (docs/engineering/ci-and-deploy.md); save-kobo-gateway-cache.yml
       # writes it. A hit reuses the last build's RELEASE stamp; a miss rebuilds.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: cache

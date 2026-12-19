@@ -440,7 +440,7 @@ func (r *Runner) runOnce(
 
 // harness builds the named harness, its environment and the proxy's credentials.
 // Claude Code's token goes in the VM, which can send it only to Anthropic through
-// the proxy (adr-0043); the other providers' keys stay on the host and the proxy adds
+// the proxy (docs/engineering/factory.md); the other providers' keys stay on the host and the proxy adds
 // them.
 func (r *Runner) harness(
 	name string,

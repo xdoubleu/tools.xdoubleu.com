@@ -17,7 +17,7 @@ import (
 
 const (
 	// TranslateBudget is how long a request waits for span maps before
-	// falling back to percent (ADR-0017); builds carry on for the next one.
+	// falling back to percent (docs/engineering/architecture.md); builds carry on for the next one.
 	TranslateBudget     = 3 * time.Second
 	spanMapBuildTimeout = time.Minute
 	// spanMapPendingGrace bounds how long a span map counts as pending, so a
@@ -37,7 +37,7 @@ type kepubFileStore interface {
 }
 
 // PositionService translates between Kobo span bookmarks and neutral
-// positions in the original EPUB (ADR-0029).
+// positions in the original EPUB (docs/product/reading.md).
 type PositionService struct {
 	logger       *slog.Logger
 	files        kepubFileStore

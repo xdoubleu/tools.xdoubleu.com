@@ -43,15 +43,11 @@ factory/finish:
 pr/wait:
 	./scripts/pr_wait.sh $(PR) $(MODE)
 
-# New ADR with the next free number (vs origin/main) and its AGENTS.md index line.
-adr/new:
-	./scripts/adr_new.sh "$(name)" "$(label)"
-
 # Fail on invalid SKILL.md frontmatter (harnesses silently drop the skill).
 lint/skills:
 	./scripts/lint_skills.sh
 
-# Line budgets for agent instruction files, skills and ADRs, and backticked
+# Line budgets for agent instruction files, skills and decision docs, and backticked
 # repo paths that must exist: the xdoubleu/skills doc-budgets plugin at a
 # pinned commit, configured by .agents/doc-budgets.json. A factory job fetches
 # it through the egress proxy. Set DOC_BUDGETS_DIR to a plugin checkout to run
