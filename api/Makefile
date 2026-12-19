@@ -324,3 +324,8 @@ test/cov/per-pkg:
 		cov_shoppinglist_pkg.out cov_shoppinglist_svc.out \
 		cov_api_pkg.out \
 		cov_internal_app.out cov_internal_contacts.out
+
+# List targets with the comment above each.
+help:
+	@../scripts/make_help.sh
+.PHONY: help

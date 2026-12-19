@@ -42,3 +42,8 @@ build:
 proto/generate:
 	@../scripts/require_tools.sh buf protoc-gen-go protoc-gen-connect-go
 	buf generate --template buf.gen.yaml
+
+# List targets with the comment above each.
+help:
+	@../scripts/make_help.sh
+.PHONY: help

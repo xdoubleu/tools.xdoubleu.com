@@ -40,3 +40,8 @@ build:
 dist: build
 	../scripts/check_darwin_linkage.sh ./bin/kobo-gateway-darwin-arm64
 	RELEASE=$(RELEASE) ./cmd/kobo-gateway/assets/package.sh
+
+# List targets with the comment above each.
+help:
+	@../scripts/make_help.sh
+.PHONY: help
