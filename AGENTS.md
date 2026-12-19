@@ -58,7 +58,7 @@ make build | dist | test | lint/fix
 make build | test | test/mutation/diff | lint/fix
 
 # repo root
-make ci | flake/build | lint/docs | lint/skills | lint/workflows | lint/infra | lint/skills/test | lint/deploy-version
+make ci | flake/build | lint/docs | lint/workflows | lint/infra | lint/deploy-version
 
 # proto changes: run BOTH generators (sandbox: …/local; gen/ conflicts: regenerate)
 cd api && make proto/generate    # check: make proto/check

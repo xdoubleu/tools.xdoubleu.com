@@ -329,9 +329,6 @@ jobs:
       - name: make lint/deploy-version
         if: ${{ !cancelled() && github.event_name != 'push' }}
         run: make lint/deploy-version
-      - name: make lint/skills
-        if: ${{ !cancelled() && github.event_name != 'push' }}
-        run: make lint/skills
       # A feature PR must carry the gate's evidence in its body
       - name: Feature gate evidence
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}

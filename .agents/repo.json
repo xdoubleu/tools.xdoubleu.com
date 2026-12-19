@@ -134,7 +134,6 @@
       }
     }
   ],
-  "prWaitCommand": "scripts/pr_wait.sh",
   "factory": {
     "finishCommand": "make factory/finish"
   },

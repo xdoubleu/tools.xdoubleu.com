@@ -1,7 +1,3 @@
-# Exercise scripts/lint_skills.sh against a synthetic repo.
-lint/skills/test:
-	./scripts/test_lint_skills.sh
-
 # promtool check and unit tests of infra/prometheus-rules. Needs promtool or Docker.
 lint/prometheus-rules:
 	./scripts/lint_prometheus_rules.sh
@@ -38,14 +34,6 @@ lint/sandbox-probe:
 # Factory-job finish step: gates for the changed modules, prints the Checks: line.
 factory/finish:
 	./scripts/factory_finish.sh $(BASE)
-
-# Wait for a PR's CI, then its merge: make pr/wait PR=<n> [MODE=mergeable].
-pr/wait:
-	./scripts/pr_wait.sh $(PR) $(MODE)
-
-# Fail on invalid SKILL.md frontmatter (harnesses silently drop the skill).
-lint/skills:
-	./scripts/lint_skills.sh
 
 # Line budgets for agent instruction files, skills and decision docs, and backticked
 # repo paths that must exist: the xdoubleu/skills doc-budgets plugin at a

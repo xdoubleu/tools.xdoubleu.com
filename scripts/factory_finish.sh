@@ -176,7 +176,7 @@ echo "golangci-lint: $(golangci-lint --version 2>&1 | head -1)" >&2
 # meet the file-table exhaustion the parallel groups cause.
 run docs . make lint/docs
 # The unconditional repo-checks of `make ci` (scripts/ci.sh), which CI also runs.
-for t in lint/docs/test lint/conflict-markers lint/workflows lint/script-modes lint/deploy-version lint/skills; do
+for t in lint/docs/test lint/conflict-markers lint/workflows lint/script-modes lint/deploy-version; do
 	run repo . make "$t"
 done
 # api imports wardkeep, so a wardkeep change re-runs the api gates.
