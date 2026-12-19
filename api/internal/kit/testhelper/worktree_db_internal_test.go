@@ -17,13 +17,15 @@ func TestResolveWorktreeDSNKeepsExplicit(t *testing.T) {
 }
 
 func TestResolveWorktreeDSNGetwdError(t *testing.T) {
-	_, err := resolveWorktreeDSN("", func() (string, error) { return "", errors.New("boom") })
+	failing := func() (string, error) { return "", errors.New("boom") }
+	_, err := resolveWorktreeDSN("", failing)
 	require.Error(t, err)
 }
 
 func TestResolveWorktreeDSNCreatesDatabase(t *testing.T) {
 	root := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(root, ".git"), []byte("gitdir: x"), 0o600))
+	gitFile := filepath.Join(root, ".git")
+	require.NoError(t, os.WriteFile(gitFile, []byte("gitdir: x"), 0o600))
 	sub := filepath.Join(root, "api")
 	require.NoError(t, os.Mkdir(sub, 0o700))
 

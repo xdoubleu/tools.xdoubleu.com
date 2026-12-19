@@ -39,7 +39,7 @@ func resolveWorktreeDSN(explicit string, getwd func() (string, error)) (string, 
 		return "", err
 	}
 	dsn.Path = "/" + name
-	if err := ensureDatabase(admin, name); err != nil {
+	if err = ensureDatabase(admin, name); err != nil {
 		return "", err
 	}
 	return dsn.String(), nil
