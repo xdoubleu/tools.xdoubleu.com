@@ -140,6 +140,24 @@
   },
   "ops": {
     "notesDir": ".agents/ops",
+    "gather": {
+      "mcp": [
+        {
+          "route": "/mcp",
+          "calls": [
+            { "key": "alerts", "tool": "get_alerts" },
+            { "key": "storage", "tool": "get_storage_stats", "path": "latest" },
+            { "key": "slowTransactions", "tool": "get_slow_transactions" }
+          ]
+        },
+        {
+          "route": "/mcp-sentry",
+          "calls": [
+            { "key": "sentry", "tool": "search_issues", "args": { "naturalLanguageQuery": "is:unresolved", "limit": 25 } }
+          ]
+        }
+      ]
+    },
     "tools": {
       "errors": "sentry__search_issues",
       "alerts": "get_alerts",
