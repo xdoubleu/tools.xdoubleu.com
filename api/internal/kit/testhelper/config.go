@@ -11,6 +11,11 @@ func NewTestConfig() config.Config {
 	cfg := config.New(logging.NewNopLogger())
 	cfg.Env = config.TestEnv
 	cfg.Throttle = false
+	// Unreachable Postgres keeps the default DSN, so tests without a database
+	// still run and database tests fail at connect as before.
+	if dsn, err := worktreeDSN(); err == nil {
+		cfg.DBDsn = dsn
+	}
 	// Disable the auth cache so role/access changes are seen immediately.
 	cfg.AuthCacheTTL = 0
 	// A job sandbox exports a placeholder OPENROUTER_API_KEY, which would make
