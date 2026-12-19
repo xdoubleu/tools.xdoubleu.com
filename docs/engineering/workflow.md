@@ -14,12 +14,16 @@ every session its own worktree and reports what it left, so they were redundant
 under it.
 
 - `AGENTS.md` at the root is the only instruction file. Everything a harness
-  reads as-is lives in `.agents/`: `skills/`, `repo.json` (gates, board),
-  `github-triage.config.json` and `doc-budgets.json`.
+  reads as-is lives in `.agents/`: `repo.json` (gates, board, `ops`),
+  `ops/` (per-skill notes), `github-triage.config.json` and `doc-budgets.json`.
+- Skills live in the `xdoubleu/skills` marketplace, never here. The repo is
+  their integration layer: `repo.json` names its tools and commands, and
+  `ops/<skill>.md` holds the repo facts that don't fit a key. A procedure
+  change goes to the marketplace; a repo fact goes to the notes.
 - No harness config is committed. wardcase renders each harness's native config
   at session start: Claude Code's `settings.json` and `--mcp-config`,
   OpenCode's `mcp` and `skills.paths`. A harness run without wardcase gets
-  `AGENTS.md` and the skills only.
+  `AGENTS.md` only.
 - An optional `.agents/wardcase.toml` narrows the device-configured MCP
   servers, credentials and plugins to names the device has. It can't define a
   server, URL or credential, so repo content never adds an egress route

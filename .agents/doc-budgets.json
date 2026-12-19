@@ -21,8 +21,8 @@
       "maxLines": 62
     },
     {
-      "glob": ".agents/skills/*/SKILL.md",
-      "maxLines": 140
+      "glob": ".agents/ops/*.md",
+      "maxLines": 40
     },
     {
       "glob": "docs/*/*.md",

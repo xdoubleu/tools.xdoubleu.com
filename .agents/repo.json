@@ -6,7 +6,8 @@
     "createTask": "mcp__tools-apps__factory_create_task",
     "updateTask": "mcp__tools-apps__factory_update_task",
     "moveTask": "mcp__tools-apps__factory_move_task",
-    "commentTask": "mcp__tools-apps__factory_comment_task"
+    "commentTask": "mcp__tools-apps__factory_comment_task",
+    "listRoutines": "mcp__tools-apps__factory_list_routines"
   },
   "labels": {
     "types": [
@@ -136,5 +137,31 @@
   "prWaitCommand": "scripts/pr_wait.sh",
   "factory": {
     "finishCommand": "make factory/finish"
+  },
+  "ops": {
+    "notesDir": ".agents/ops",
+    "tools": {
+      "errors": "sentry__search_issues",
+      "alerts": "get_alerts",
+      "metrics": "prom_query",
+      "logs": "get_logs",
+      "jobStats": "factory_job_stats",
+      "analytics": "posthog__exec"
+    },
+    "redPr": {
+      "agentBranchPrefix": "agent/",
+      "commentAuthor": "xdoubleu-routines"
+    },
+    "web": {
+      "dir": "web",
+      "viewport": {
+        "width": 375,
+        "height": 667
+      },
+      "auditCommand": "npm --prefix web run mobile:audit:local --"
+    },
+    "pentest": {
+      "target": "https://tools.xdoubleu.com"
+    }
   }
 }
