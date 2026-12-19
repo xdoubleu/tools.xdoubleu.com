@@ -582,7 +582,7 @@ func (b *BoardService) SaveRoutine(
 	actor models.Actor,
 	in RoutineInput,
 ) (*models.Routine, error) {
-	actor, err := b.routineActor(ctx, actor, in.Name)
+	actor, err := b.routineActor(ctx, actor, in.RepoID, in.Name)
 	if err != nil {
 		return nil, err
 	}
@@ -593,26 +593,28 @@ func (b *BoardService) SaveRoutine(
 func (b *BoardService) DeleteRoutine(
 	ctx context.Context,
 	actor models.Actor,
+	repoID uuid.UUID,
 	name string,
 ) error {
-	actor, err := b.routineActor(ctx, actor, name)
+	actor, err := b.routineActor(ctx, actor, repoID, name)
 	if err != nil {
 		return err
 	}
-	return b.jobs.DeleteRoutine(ctx, actor, name)
+	return b.jobs.DeleteRoutine(ctx, actor, repoID, name)
 }
 
 // RunRoutine queues a job for a routine now.
 func (b *BoardService) RunRoutine(
 	ctx context.Context,
 	actor models.Actor,
+	repoID uuid.UUID,
 	name string,
 ) (*models.Job, error) {
-	actor, err := b.routineActor(ctx, actor, name)
+	actor, err := b.routineActor(ctx, actor, repoID, name)
 	if err != nil {
 		return nil, err
 	}
-	return b.jobs.RunRoutine(ctx, actor, name)
+	return b.jobs.RunRoutine(ctx, actor, repoID, name)
 }
 
 // routineActor is the actor as allowed to manage routines. A job's account may,
@@ -621,6 +623,7 @@ func (b *BoardService) RunRoutine(
 func (b *BoardService) routineActor(
 	ctx context.Context,
 	actor models.Actor,
+	repoID uuid.UUID,
 	routine string,
 ) (models.Actor, error) {
 	if actor.Kind != models.ActorAgent {
@@ -637,7 +640,7 @@ func (b *BoardService) routineActor(
 	if job == nil {
 		return actor, nil
 	}
-	if job.Routine != "" && job.Routine == routine {
+	if job.Routine != "" && job.Routine == routine && job.RepoID == repoID {
 		return actor, forbidden("a job can't run or change the routine it runs for")
 	}
 	actor.Via = "job " + job.ID.String()[:shortJobID]

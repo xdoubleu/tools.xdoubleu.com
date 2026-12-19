@@ -375,7 +375,8 @@ message ListRoutinesResponse {
   repeated Routine routines = 1;
 }
 
-// Creates the routine or changes its repo, flag and interval.
+// Creates the repo's routine or changes its flag and interval. A name exists once
+// per repo, each with its own flag and interval.
 message SaveRoutineRequest {
   string name = 1;
   string repo_id = 2;
@@ -386,9 +387,10 @@ message SaveRoutineResponse {
   Routine routine = 1;
 }
 
-// Queues a job for the routine now, even when it is disabled.
+// Queues a job for the repo's routine now, even when it is disabled.
 message RunRoutineRequest {
   string name = 1;
+  string repo_id = 2;
 }
 message RunRoutineResponse {
   Job job = 1;
@@ -397,6 +399,7 @@ message RunRoutineResponse {
 // Stops the routine's queued or running job.
 message StopRoutineRequest {
   string name = 1;
+  string repo_id = 2;
 }
 message StopRoutineResponse {
   Job job = 1;
@@ -405,6 +408,7 @@ message StopRoutineResponse {
 // Deletes the routine. Its past jobs stay, with their routine name.
 message DeleteRoutineRequest {
   string name = 1;
+  string repo_id = 2;
 }
 message DeleteRoutineResponse {}
 

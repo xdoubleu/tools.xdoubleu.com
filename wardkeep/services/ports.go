@@ -174,6 +174,7 @@ type JobStore interface {
 	) (*models.Job, error)
 	CancelRoutine(
 		ctx context.Context,
+		repoID uuid.UUID,
 		routine string,
 	) (*models.Job, error)
 	// CheckIn returns the job's pending nudge and clears it.
@@ -231,6 +232,7 @@ type JobStore interface {
 	Get(ctx context.Context, id uuid.UUID) (*models.Job, error)
 	LastForRoutine(
 		ctx context.Context,
+		repoID uuid.UUID,
 		routine string,
 	) (*models.Job, error)
 	MarkPullRequestPolled(
@@ -364,15 +366,17 @@ type LingeringPullRequestStore interface {
 	Gating(ctx context.Context) ([]models.LingeringPullRequest, error)
 }
 
-// RoutineStore is the storage of scheduled routines.
+// RoutineStore is the storage of scheduled routines, each keyed by repo and name.
 type RoutineStore interface {
 	Delete(
 		ctx context.Context,
+		repoID uuid.UUID,
 		name string,
 	) (*models.Routine, error)
 	Due(ctx context.Context) ([]models.Routine, error)
 	Get(
 		ctx context.Context,
+		repoID uuid.UUID,
 		name string,
 	) (*models.Routine, error)
 	List(ctx context.Context) ([]models.Routine, error)

@@ -88,9 +88,10 @@ func (s wakingJobs) CancelForTask(
 
 func (s wakingJobs) CancelRoutine(
 	ctx context.Context,
+	repoID uuid.UUID,
 	routine string,
 ) (*models.Job, error) {
-	job, err := s.JobStore.CancelRoutine(ctx, routine)
+	job, err := s.JobStore.CancelRoutine(ctx, repoID, routine)
 	if err == nil {
 		s.w.notify()
 	}

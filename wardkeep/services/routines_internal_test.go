@@ -22,9 +22,10 @@ func TestAPersonWithoutTheAdminRoleCantManageRoutines(t *testing.T) {
 		Name: "noop", RepoID: uuid.Nil, Enabled: true, IntervalMinutes: 5,
 	})
 	assert.Equal(t, http.StatusForbidden, status(t, err))
-	assert.Equal(t, http.StatusForbidden, status(t, s.DeleteRoutine(ctx, person, "noop")))
-	_, err = s.RunRoutine(ctx, person, "noop")
+	err = s.DeleteRoutine(ctx, person, uuid.Nil, "noop")
 	assert.Equal(t, http.StatusForbidden, status(t, err))
-	_, err = s.StopRoutine(ctx, person, "noop")
+	_, err = s.RunRoutine(ctx, person, uuid.Nil, "noop")
+	assert.Equal(t, http.StatusForbidden, status(t, err))
+	_, err = s.StopRoutine(ctx, person, uuid.Nil, "noop")
 	assert.Equal(t, http.StatusForbidden, status(t, err))
 }

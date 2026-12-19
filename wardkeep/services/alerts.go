@@ -40,7 +40,10 @@ func (s *JobService) SetThreads(t Threads) { s.threads = t }
 type Alert struct {
 	// Repo is the repo whose webhook received the alert; uuid.Nil from the global
 	// one. A set Repo only queues a routine of that repo.
-	Repo        uuid.UUID
+	Repo uuid.UUID
+	// RepoRef names the repo whose routine to run, as its id or owner/name, from
+	// the global webhook; empty means DefaultAlertRepo. Ignored when Repo is set.
+	RepoRef     string
 	Routine     string
 	Rule        string
 	Fingerprint string
@@ -101,8 +104,46 @@ func (a Alert) context() (string, error) {
 	return string(raw), err
 }
 
-// TriggerAlert queues the routine a firing alert names, with the alert as the
-// job's context. The routine must exist and be enabled, which is its approval to
+// DefaultAlertRepo is the repo an alert from the global webhook that names none
+// runs its routine in, so rules written before routines were per repo keep working.
+const DefaultAlertRepo = "xdoubleu/tools.xdoubleu.com"
+
+// alertRepo is the repo an alert's routine runs in; nil when it names an unknown
+// or archived one.
+func (s *JobService) alertRepo(
+	ctx context.Context,
+	alert Alert,
+) (*models.Repo, error) {
+	ref := strings.TrimSpace(alert.RepoRef)
+	if ref == "" {
+		ref = alert.Labels["repo"]
+	}
+	if ref = strings.TrimSpace(ref); ref == "" {
+		ref = DefaultAlertRepo
+	}
+	repos, err := s.repos.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	id, idErr := uuid.Parse(ref)
+	for i := range repos {
+		if alert.Repo != uuid.Nil {
+			if repos[i].ID == alert.Repo {
+				return &repos[i], nil
+			}
+			continue
+		}
+		if idErr == nil && repos[i].ID == id ||
+			strings.EqualFold(repos[i].Owner+"/"+repos[i].Name, ref) {
+			return &repos[i], nil
+		}
+	}
+	return nil, nil //nolint:nilnil // an unknown repo is ignored, not an error
+}
+
+// TriggerAlert queues the routine a firing alert names in the repo it names (a
+// `repo` label or field, else DefaultAlertRepo), with the alert as the job's
+// context. The routine must exist in that repo and be enabled, which is its approval to
 // run unattended; otherwise the alert is ignored. A job already queued or running
 // for the routine absorbs further alerts, so one rule and fingerprint never queue
 // twice. A critical alert also posts once to Slack, and its message becomes the
@@ -114,15 +155,16 @@ func (s *JobService) TriggerAlert(
 	if alert.Rule == "" {
 		return AlertIgnored, badRequest("the alert names no rule")
 	}
-	routine, err := s.routines.Get(ctx, alert.Routine)
+	repo, err := s.alertRepo(ctx, alert)
+	if err != nil || repo == nil {
+		return AlertIgnored, err
+	}
+	routine, err := s.routines.Get(ctx, repo.ID, alert.Routine)
 	if errors.Is(err, storage.ErrNotFound) {
 		return AlertIgnored, nil
 	}
 	if err != nil || !routine.Enabled {
 		return AlertIgnored, err
-	}
-	if alert.Repo != uuid.Nil && routine.RepoID != alert.Repo {
-		return AlertIgnored, nil
 	}
 	raw, err := alert.context()
 	if err != nil {
@@ -136,7 +178,7 @@ func (s *JobService) TriggerAlert(
 		return AlertIgnored, err
 	}
 	if alert.Severity == SeverityCritical && s.threads != nil {
-		s.openThread(ctx, job, alert)
+		s.openThread(ctx, job, alert, repo)
 	}
 	return AlertQueued, nil
 }
@@ -147,9 +189,11 @@ func (s *JobService) openThread(
 	ctx context.Context,
 	job *models.Job,
 	alert Alert,
+	repo *models.Repo,
 ) {
 	text := ":rotating_light: *Critical alert* " + escape(clip(alert.Rule)) +
 		": " + escape(clip(alert.Summary)) + "\nRoutine " + alert.Routine +
+		" of " + repo.Owner + "/" + repo.Name +
 		" was queued; its progress follows in this thread."
 	if alert.Source != "" {
 		text += "\nSource: " + escape(clip(alert.Source))

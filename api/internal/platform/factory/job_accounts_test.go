@@ -424,7 +424,7 @@ func TestARoutineJobGetsAnAccountWithoutATaskScope(t *testing.T) {
 	})
 	task := env.newTask(t, "on the board")
 	_, err := env.tasks.RunRoutine(context.Background(),
-		&factoryv1.RunRoutineRequest{Name: "sweep"})
+		&factoryv1.RunRoutineRequest{Name: "sweep", RepoId: seededRepoID(t)})
 	require.NoError(t, err)
 	claimed := env.claim(t)
 	require.Equal(t, "sweep", claimed.Routine)
@@ -479,8 +479,8 @@ func TestARoutineJobGetsAnAccountWithoutATaskScope(t *testing.T) {
 	for name, args := range map[string]map[string]any{
 		"factory_move_task":      {"id": task.Id, "status": "ready"},
 		"factory_update_task":    {"id": task.Id, "title": "Renamed"},
-		"factory_run_routine":    {"name": "sweep"},
-		"factory_delete_routine": {"name": "sweep"},
+		"factory_run_routine":    {"name": "sweep", "repo_id": seededRepoID(t)},
+		"factory_delete_routine": {"name": "sweep", "repo_id": seededRepoID(t)},
 		"factory_set_routine": {
 			"name": "sweep", "repo_id": seededRepoID(t), "enabled": true,
 		},
@@ -504,7 +504,7 @@ func TestARoutineJobManagesOtherRoutinesAndIsNamedInTheNotice(t *testing.T) {
 		require.NoError(t, err)
 	})
 	_, err := env.tasks.RunRoutine(context.Background(),
-		&factoryv1.RunRoutineRequest{Name: "sweep"})
+		&factoryv1.RunRoutineRequest{Name: "sweep", RepoId: seededRepoID(t)})
 	require.NoError(t, err)
 	claimed := env.claim(t)
 	acc := accounts.of(t, claimed.Id)
@@ -529,12 +529,12 @@ func TestARoutineJobManagesOtherRoutinesAndIsNamedInTheNotice(t *testing.T) {
 	assert.Equal(t, "agent:"+acc.userID, by)
 
 	ran, err := callTool(t, session, "factory_run_routine",
-		map[string]any{"name": "other"})
+		map[string]any{"name": "other", "repo_id": seededRepoID(t)})
 	require.NoError(t, err)
 	assert.Equal(t, "other", str(t, ran, "job", "routine"))
 
 	_, err = callTool(t, session, "factory_delete_routine",
-		map[string]any{"name": "other"})
+		map[string]any{"name": "other", "repo_id": seededRepoID(t)})
 	require.NoError(t, err)
 }
 

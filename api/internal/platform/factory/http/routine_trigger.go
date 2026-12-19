@@ -30,7 +30,8 @@ const sentryRoutine = "nightly-maintenance-sweep"
 
 // RoutineTrigger serves POST /factory/routine-trigger: Grafana's webhook contact
 // point, PostHog alert destinations and Alertmanager post firing rules here, each
-// naming the routine to run in its `routine` label.
+// naming the routine to run in its `routine` label and the repo it runs in (an id
+// or owner/name) in a `repo` label or field; without one, the default repo.
 type RoutineTrigger struct {
 	Jobs   *services.JobService
 	Logger *slog.Logger
@@ -82,6 +83,7 @@ type grafanaAlert struct {
 type triggerBody struct {
 	Alerts      []grafanaAlert    `json:"alerts"`
 	Routine     string            `json:"routine"`
+	Repo        string            `json:"repo"`
 	Rule        string            `json:"rule"`
 	Fingerprint string            `json:"fingerprint"`
 	Severity    string            `json:"severity"`
@@ -89,6 +91,14 @@ type triggerBody struct {
 	Source      string            `json:"source"`
 	Status      string            `json:"status"`
 	Labels      map[string]string `json:"labels"`
+}
+
+// repoRef is the repo the flat body names: its `repo` field, else its `repo` label.
+func (b triggerBody) repoRef() string {
+	if b.Repo != "" {
+		return b.Repo
+	}
+	return b.Labels["repo"]
 }
 
 // alerts is the firing alerts of the body; a resolved one queues nothing.
@@ -110,15 +120,17 @@ func (b triggerBody) alerts() []services.Alert {
 			source = a.GeneratorURL
 		}
 		out = append(out, services.Alert{
-			Repo: uuid.Nil, Routine: a.Labels["routine"], Rule: rule, Fingerprint: a.Fingerprint,
+			Repo: uuid.Nil, RepoRef: a.Labels["repo"], Routine: a.Labels["routine"],
+			Rule: rule, Fingerprint: a.Fingerprint,
 			Severity: a.Labels["severity"], Summary: a.Annotations["summary"],
 			Source: source, Labels: a.Labels,
 		})
 	}
 	if len(b.Alerts) == 0 && (b.Status == "" || b.Status == "firing") {
 		out = append(out, services.Alert{
-			Repo: uuid.Nil, Routine: b.Routine, Rule: b.Rule, Fingerprint: b.Fingerprint,
-			Severity: b.Severity, Summary: b.Summary, Source: b.Source,
+			Repo: uuid.Nil, RepoRef: b.repoRef(), Routine: b.Routine, Rule: b.Rule,
+			Fingerprint: b.Fingerprint,
+			Severity:    b.Severity, Summary: b.Summary, Source: b.Source,
 			Labels: b.Labels,
 		})
 	}
@@ -149,7 +161,7 @@ func (b sentryBody) alerts() []services.Alert {
 		return nil
 	}
 	return []services.Alert{{
-		Repo: uuid.Nil, Routine: sentryRoutine, Rule: m.AlertRule.Name,
+		Repo: uuid.Nil, RepoRef: "", Routine: sentryRoutine, Rule: m.AlertRule.Name,
 		Fingerprint: m.ID.String(), Severity: "", Summary: m.Title,
 		Source: b.Data.WebURL, Labels: nil,
 	}}

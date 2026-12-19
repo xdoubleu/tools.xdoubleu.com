@@ -140,7 +140,7 @@ func (s *JobService) observeRoutine(
 	t *models.Task,
 	name string,
 ) (verdict, error) {
-	last, err := s.jobs.LastForRoutine(ctx, name)
+	last, err := s.jobs.LastForRoutine(ctx, t.RepoID, name)
 	if errors.Is(err, storage.ErrNotFound) {
 		return noVerdict(), nil
 	}

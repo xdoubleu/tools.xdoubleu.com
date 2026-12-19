@@ -42,7 +42,7 @@ func routinePrompt(name string) string {
 	return "# Routine: " + name
 }
 
-// SaveRoutine creates a routine or changes its repo, flag and interval. Enabling a
+// SaveRoutine creates a repo's routine or changes its flag and interval. Enabling a
 // routine is the approval for it to run unattended, so only who may move a task
 // to Ready may, an admin or an agent. The change is announced
 // with its author.
@@ -80,27 +80,47 @@ func (s *JobService) SaveRoutine(
 	return routine, nil
 }
 
-// DeleteRoutine removes a routine and cancels its queued or running job. Past jobs
-// keep their routine name. Only who may manage routines may.
+// repoByName is the active repo with the owner and name, case-insensitively; nil
+// when there is none.
+func (s *JobService) repoByName(
+	ctx context.Context,
+	owner, name string,
+) (*models.Repo, error) {
+	repos, err := s.repos.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for i := range repos {
+		if strings.EqualFold(repos[i].Owner, owner) &&
+			strings.EqualFold(repos[i].Name, name) {
+			return &repos[i], nil
+		}
+	}
+	return nil, nil //nolint:nilnil // no such repo is not an error
+}
+
+// DeleteRoutine removes a repo's routine and cancels its queued or running job.
+// Past jobs keep their routine name. Only who may manage routines may.
 func (s *JobService) DeleteRoutine(
 	ctx context.Context,
 	actor models.Actor,
+	repoID uuid.UUID,
 	name string,
 ) error {
 	if !actor.CanManageRoutines() {
 		return forbidden("only an admin or an agent can delete a routine")
 	}
-	if _, err := s.routines.Get(ctx, name); err != nil {
+	if _, err := s.routines.Get(ctx, repoID, name); err != nil {
 		return err
 	}
-	job, err := s.jobs.CancelRoutine(ctx, name)
+	job, err := s.jobs.CancelRoutine(ctx, repoID, name)
 	if err != nil && !errors.Is(err, storage.ErrNotFound) {
 		return err
 	}
 	if job != nil {
 		s.revokeAccount(ctx, job.ID)
 	}
-	if _, err = s.routines.Delete(ctx, name); err != nil {
+	if _, err = s.routines.Delete(ctx, repoID, name); err != nil {
 		return err
 	}
 	return nil
@@ -113,7 +133,7 @@ func (s *JobService) ListRoutines(ctx context.Context) ([]models.Routine, error)
 		return nil, err
 	}
 	for i := range list {
-		last, lastErr := s.jobs.LastForRoutine(ctx, list[i].Name)
+		last, lastErr := s.jobs.LastForRoutine(ctx, list[i].RepoID, list[i].Name)
 		if errors.Is(lastErr, storage.ErrNotFound) {
 			continue
 		}
@@ -125,18 +145,19 @@ func (s *JobService) ListRoutines(ctx context.Context) ([]models.Routine, error)
 	return list, nil
 }
 
-// RunRoutine queues a job for the routine now, by hand, even when it is disabled
-// or unscheduled. The job is attributed to the actor. Only who may manage
+// RunRoutine queues a job for the repo's routine now, by hand, even when it is
+// disabled or unscheduled. The job is attributed to the actor. Only who may manage
 // routines may.
 func (s *JobService) RunRoutine(
 	ctx context.Context,
 	actor models.Actor,
+	repoID uuid.UUID,
 	name string,
 ) (*models.Job, error) {
 	if !actor.CanManageRoutines() {
 		return nil, forbidden("only an admin or an agent can run a routine")
 	}
-	routine, err := s.routines.Get(ctx, name)
+	routine, err := s.routines.Get(ctx, repoID, name)
 	if err != nil {
 		return nil, err
 	}
@@ -213,17 +234,18 @@ func isConflict(err error) bool {
 	return errors.Is(err, ErrConflict)
 }
 
-// StopRoutine cancels the routine's queued or running job. A running job's runner
-// learns of it on its next check-in. Only who may manage routines may.
+// StopRoutine cancels the repo's routine's queued or running job. A running job's
+// runner learns of it on its next check-in. Only who may manage routines may.
 func (s *JobService) StopRoutine(
 	ctx context.Context,
 	actor models.Actor,
+	repoID uuid.UUID,
 	name string,
 ) (*models.Job, error) {
 	if !actor.CanManageRoutines() {
 		return nil, forbidden("only an admin or an agent can stop a routine")
 	}
-	job, err := s.jobs.CancelRoutine(ctx, name)
+	job, err := s.jobs.CancelRoutine(ctx, repoID, name)
 	if errors.Is(err, storage.ErrNotFound) {
 		return nil, conflict("this routine has no queued or running job")
 	}
@@ -258,7 +280,7 @@ func (s *JobService) endRoutine(
 // requeueLimitedRoutine queues the routine again, with the alert that queued it,
 // so a run the usage limit stopped waits out the limit in the queue.
 func (s *JobService) requeueLimitedRoutine(ctx context.Context, job *models.Job) {
-	routine, err := s.routines.Get(ctx, job.Routine)
+	routine, err := s.routines.Get(ctx, job.RepoID, job.Routine)
 	if err == nil {
 		_, err = s.createRoutineJob(ctx, routine, job.CreatedBy,
 			job.AlertKey, job.AlertContext)
@@ -290,20 +312,16 @@ func (s *JobService) QueueRedPRRepair(
 	ctx context.Context,
 	run FailedRun,
 ) (bool, error) {
-	routine, err := s.routines.Get(ctx, RedPRRoutine)
+	repo, err := s.repoByName(ctx, run.Owner, run.Name)
+	if err != nil || repo == nil {
+		return false, err
+	}
+	routine, err := s.routines.Get(ctx, repo.ID, RedPRRoutine)
 	if errors.Is(err, storage.ErrNotFound) {
 		return false, nil
 	}
 	if err != nil || !routine.Enabled {
 		return false, err
-	}
-	repo, err := s.repos.Get(ctx, routine.RepoID)
-	if err != nil {
-		return false, err
-	}
-	if !strings.EqualFold(repo.Owner, run.Owner) ||
-		!strings.EqualFold(repo.Name, run.Name) {
-		return false, nil
 	}
 	prefixed := repo.RedPRBranchPrefix != "" &&
 		strings.HasPrefix(run.Branch, repo.RedPRBranchPrefix)
