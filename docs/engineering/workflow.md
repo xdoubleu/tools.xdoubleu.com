@@ -162,11 +162,11 @@ A job's outcome carries `Verify: owner: <steps>` (manual test), `Verify: review`
 
 **Rule**
 
-A PR merges after the owner reviews it and `ci-pass` is green; the repo's
-board setting "Require a code review before merging" is on. Auto-merge is an
-exception a change earns by its risk, not its author: Renovate's PRs
-(`renovate.json5`) and sandbox-fix PRs auto-merge, and low-risk changes may
-join once a risk tier marks them. Never merge on red CI.
+Nothing auto-merges: the owner reviews and merges every PR once `ci-pass` is
+green. GitHub's "Allow auto-merge" is off, the board's "Require a code review
+before merging" is on, `.agents/repo.json` sets `"autoMerge": "never"` and
+Renovate's `automerge` is false. Auto-merge returns per risk tier, never per
+author, as the owner allows it. Never merge on red CI.
 
 The `feature` label (`refine-feature` applies it to the epic and every
 sub-issue; `finish-task` reads it back) selects the gate, not the merge path:
@@ -270,7 +270,7 @@ a manual merge until the host arms them.
   on `factory_list_repos`) is on here ([engineering/workflow](workflow.md#prs-wait-for-review-by-default-feature-work-adds-an-automated-gate)): the runner opens its jobs' PRs without
   auto-merge, asks the repo owner for a review, the task sits in In review, and a human
   merges (the task goes on to Testing when the PR merges). Red-PR repair and routines follow
-  the same setting; check-in is seeded with it. Sandbox-fix PRs still auto-merge. With the setting off, unattended PRs auto-merge on green CI and the Ready move and the author checks above are the only human gates before they ship.
+  the same setting; check-in is seeded with it. With the setting off, unattended PRs auto-merge on green CI and the Ready move and the author checks above are the only human gates before they ship.
 - **Standing exception: a sandbox-gap fix.** A job may also push a second
   branch `agent/sandbox-<slug>` that changes only the target repo's `flake.nix` and `flake.lock` (the lock is the pin; a repo without a flake gets a new one). The runner opens its own auto-merging PR
   without a human Ready move; any other change in that branch is refused.

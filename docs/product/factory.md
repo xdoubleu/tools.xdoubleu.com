@@ -79,7 +79,7 @@ and needs a user token.
 
 ## The factory polls every armed pull request and fixes the ones that linger
 
-**Why.** Renovate, sandbox-fix and job PRs in repos that don't require review auto-merge on green CI ([engineering/factory](../engineering/factory.md#jobs-queue-on-the-server-the-runner-claims-one-at-a-time-silence-means-lost)), so
+**Why.** Job PRs in repos that don't require review auto-merge on green CI ([engineering/factory](../engineering/factory.md#jobs-queue-on-the-server-the-runner-claims-one-at-a-time-silence-means-lost)), so
 an armed PR that never merges sits unnoticed: it conflicts with the base, or
 `ci-pass` failed. The poll only follows PRs a job opened or that link a task; a
 job parks its own PR as soon as it opens and releases its slot, so nothing else
