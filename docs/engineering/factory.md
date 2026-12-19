@@ -207,7 +207,7 @@ its own work ([engineering/factory](factory.md#a-runner-pairs-with-a-single-use-
 - **Waiting-on and sandbox blocks** put a `tasks` wait on the task, in its column, on the named or sandbox task. A system wait resumes the job's session when the tasks merge; one on a sandbox task resumes on the next published job image instead.
 - **Reply** queues a child job that resumes the parent's session.
 - **Logs are polled, not pushed**, with secrets removed, capped per job and expiring.
-- **Slack** notices go out in the background and never fail the work they report. They fire only when the owner must act or production is down: a job or routine that failed, a runner fault, a task left in Needs you, a lost job, no runner online or a stalled queue, an agent account created, and Grafana's outage-class alerts. A PR opened (it auto-merges), a usage limit (it resumes itself), a routine run, save, run or stop, a runner pairing, and an already-fixed task stay on the board; everything else on /monitoring is muted in Grafana and read in the nightly sweep.
+- **Slack** notices go out in the background and never fail the work they report. They fire only when the owner must act or production is down: a job or routine that failed, a runner fault, a task left in Needs you, a lost job, no runner online or a stalled queue, an agent account created, and Grafana's outage-class alerts. A PR opened (it waits for review or auto-merges), a usage limit (it resumes itself), a routine run, save, run or stop, a runner pairing, and an already-fixed task stay on the board; everything else on /monitoring is muted in Grafana and read in the nightly sweep.
 
 **Rejected.**
 
@@ -265,7 +265,7 @@ deploy key can push but can't open a pull request.
   commit or a descendant, "Deploying…" before, and nothing on a dev build, an
   error, or a task untouched for a week. Answers are cached 30 s; a live one stays.
 - **The App arms auto-merge, never merges directly.** The runner arms squash
-  auto-merge on each PR it opens, like every other PR. `main`'s ruleset must not
+  auto-merge on each PR it opens unless the repo requires review. `main`'s ruleset must not
   list the App as a bypass actor, so `ci-pass` still gates the merge.
 
 **Rejected.**
