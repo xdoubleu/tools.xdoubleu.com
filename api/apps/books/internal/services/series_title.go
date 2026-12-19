@@ -2,10 +2,12 @@ package services
 
 import (
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
 	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/pkg/hardcover"
 )
 
 // titleSeriesSuffix matches the Goodreads-style "(Series, #N)" title suffix.
@@ -99,4 +101,45 @@ func detectCoveredEnd(series *models.BookSeries, texts ...string) *float64 {
 		}
 	}
 	return nil
+}
+
+// contentsMarker starts the contents list of an omnibus description.
+var contentsMarker = regexp.MustCompile(`(?i)\b(?:contains|includes|contents)\s*:`)
+
+// minContentsTitle is the shortest normalized title matched in a contents
+// list, so a short title can't match by accident.
+const minContentsTitle = 5
+
+// detectContentsEnd returns the last volume an omnibus covers when the
+// contents list of its description names the series' volumes from the book's
+// own position on, without a gap; nil otherwise.
+func detectContentsEnd(
+	series *models.BookSeries,
+	description string,
+	volumes []hardcover.SeriesBook,
+) *float64 {
+	loc := contentsMarker.FindStringIndex(description)
+	if series == nil || series.Position == nil || loc == nil {
+		return nil
+	}
+	contents := normalizeString(description[loc[1]:])
+
+	var named []float64
+	for _, v := range volumes {
+		title := normalizeTitle(v.Book.Title)
+		if v.Position >= *series.Position && len(title) >= minContentsTitle &&
+			strings.Contains(contents, title) {
+			named = append(named, v.Position)
+		}
+	}
+	slices.Sort(named)
+	if len(named) < 2 || named[0] != *series.Position {
+		return nil
+	}
+	for i := 1; i < len(named); i++ {
+		if named[i] != named[i-1]+1 {
+			return nil
+		}
+	}
+	return &named[len(named)-1]
 }

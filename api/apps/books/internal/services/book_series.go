@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 
 	"github.com/google/uuid"
@@ -144,8 +145,9 @@ func mergeSeriesEntries(
 ) []SeriesEntry {
 	var volumes []hardcover.SeriesBook
 	if hc != nil {
-		volumes = hc.Books
+		volumes = mainVolumes(hc.Books)
 	}
+	owned = withDetectedRanges(owned, volumes)
 	match := matchOwnedVolumes(owned, volumes)
 
 	var entries []SeriesEntry
@@ -191,6 +193,46 @@ func mergeSeriesEntries(
 		return cmp.Compare(*a.Position, *b.Position)
 	})
 	return entries
+}
+
+// mainVolumes keeps the whole-numbered volumes: Hardcover also files
+// companions (0), translations and novellas (0.5, 4.5) under a series.
+func mainVolumes(books []hardcover.SeriesBook) []hardcover.SeriesBook {
+	out := make([]hardcover.SeriesBook, 0, len(books))
+	for _, b := range books {
+		if b.Position >= 1 && b.Position == math.Floor(b.Position) {
+			out = append(out, b)
+		}
+	}
+	return out
+}
+
+// withDetectedRanges fills the covered range of owned books without one from
+// their description's contents list. It copies what it changes.
+func withDetectedRanges(owned []models.UserBook, volumes []hardcover.SeriesBook) []models.UserBook {
+	var out []models.UserBook
+	for i := range owned {
+		b := owned[i].Book
+		if b == nil || b.Series == nil || b.Series.PositionEnd != nil ||
+			b.Description == nil {
+			continue
+		}
+		end := detectContentsEnd(b.Series, *b.Description, volumes)
+		if end == nil {
+			continue
+		}
+		if out == nil {
+			out = slices.Clone(owned)
+		}
+		book, series := *b, *b.Series
+		series.PositionEnd = end
+		book.Series = &series
+		out[i].Book = &book
+	}
+	if out == nil {
+		return owned
+	}
+	return out
 }
 
 // matchOwnedVolumes maps each volume to the owned book it is (-1 for none):
