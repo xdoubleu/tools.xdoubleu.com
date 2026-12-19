@@ -142,7 +142,7 @@ func TestTheBackfillMovesOnlyTheCoveredTestingTasksAndOnlyOnce(t *testing.T) {
 		env.task(t, covered).Task.Status)
 }
 
-func TestAMergedPullRequestWithADecisionDocGoesToTestingWhateverTheLabels(t *testing.T) {
+func TestMergedPullRequestWithADecisionDocGoesToTestingWhateverTheLabels(t *testing.T) {
 	env, gh := githubEnv(t)
 	gh.changes(7, "docs/engineering/x.md", "factory-runner/Containerfile")
 	task := env.newTask(t, "pathy")
