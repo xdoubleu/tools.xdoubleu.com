@@ -15,7 +15,7 @@ make lint/kamal-secrets            # deploy-secret lists agree
 make lint/cross-schema             # SQL schema direction, [engineering/architecture](../docs/engineering/architecture.md#cross-schema-sql-runs-downstream-only-as-reads-and-foreign-keys)
 make lint/proto-local-versions     # local plugin pins match buf.gen.yaml's `remote:` pins
 make db/migrate                    # apply migrations (make test* run it first)
-make db/reset                      # recreate the Postgres volume — shared by every worktree, see Testing
+make db/reset                      # recreate the Postgres volume, every worktree's database with it
 ```
 
 ## Architecture
@@ -104,9 +104,7 @@ Apps opt in via `MCPToolProvider` (`cmd/api/apps.go`) in `apps/<name>/mcp.go`; s
 
 - No DB mocking: integration tests hit real Postgres (17, as in production); other mocks: `internal/mocks/`.
 - `make test/cov/diff` (`scripts/diff_coverage.sh`) prints a gate; CI runs it on PRs → [engineering/ci-and-deploy](../docs/engineering/ci-and-deploy.md#gate-on-coverage-of-changed-lines-not-whole-file-percentages).
-- **One Postgres container (`api-db-1`) is shared by every worktree.** `docker-compose down` and `make db/reset` hit all sessions; never stop it. `relation ... does not exist` is leftover state, teardown, or (CI only) a `global.*` table a test assumed: `cmd/api` creates those, so fake the interface or create it (`feeds` does).
-- **`relation "X" already exists` panic** = another worktree's DDL ran without its `goose_db_version` row (in `global`; check via `docker exec api-db-1 psql`). If the schema matches, insert the row.
-- **Concurrent `go test` from two worktrees races on fixtures**, e.g. `TestAppsMCPCallAllToolsAsAdmin`. Re-run alone first.
+- **One Postgres container (`api-db-1`) serves every worktree, each in its own database** (`test_<hash of the checkout path>`, created on first use; an explicit `DB_DSN` wins). `docker-compose down` and `make db/reset` still hit all sessions; never stop it. A fresh worktree database gets its tables from `make test*` (which runs `db/migrate` first): a bare `go test ./pkg` before that half-creates `global.*` tables and the next migrate panics with `already exists`, so drop that database and rerun through make.
 - No Docker? In a sandbox, `scripts/sandbox_postgres.sh` (also migrates a fresh cluster). Modules resolve offline; build before reporting a gap.
 - Bug fixes: failing test first. Reproduce production state via the MCP read tools; commit external input's **real bytes** as gzipped `testdata/` from the app's own client (example: `apps/feeds/internal/services/scrape_live_internal_test.go`).
 - A bug closes on production observation or user confirmation, not a green suite.
