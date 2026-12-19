@@ -172,7 +172,7 @@ Source: web/components/ui/*.tsx (JSDoc + exported prop types).
 
 Every shared UI primitive. **Check here before building a component**; if
 nothing fits, add a primitive here — ESLint blocks styling raw elements at call
-sites ([\`docs/engineering/web.md\`](../../docs/engineering/web.md#web-ui-standards)).
+sites ([\`docs/engineering/web.md\`](../../../docs/engineering/web.md#web-ui-standards)).
 
 "Also accepts" props are forwarded to the underlying element.
 
