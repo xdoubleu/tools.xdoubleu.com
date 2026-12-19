@@ -478,7 +478,7 @@ func TestListRecipes_WithItems(t *testing.T) {
 }
 
 // TestListRecipes_OmitsInstructions: the list query never selects the wide
-// instructions column (docs/engineering/architecture.md), while GetRecipe
+// instructions column, while GetRecipe
 // still returns it.
 func TestListRecipes_OmitsInstructions(t *testing.T) {
 	client := setupRecipesClient(getRoutes())

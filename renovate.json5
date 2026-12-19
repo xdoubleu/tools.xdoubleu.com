@@ -293,7 +293,7 @@
       ],
       minimumReleaseAge: '7 days',
     },
-    // docs/engineering/auth.md: the auth engine is pre-1.0, so a minor bump is breaking and a human
+    // The auth engine is pre-1.0, so a minor bump is breaking and a human
     // reviews it; patch bumps are guarded by the oauth2as compatibility test.
     {
       matchDepNames: [

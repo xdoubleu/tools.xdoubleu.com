@@ -1,9 +1,6 @@
 // Generates components/ui/README.md — the inventory of components/ui/ that
-// contributors and agents check before building a new component. Generated
-// rather than hand-written because the previous hand-written list in
-// docs/engineering/web.md silently went stale (issue #1412), and it
-// lives beside its source rather than in docs/ so it is found by anyone
-// already reading the directory.
+// contributors and agents check before building a new component. Generated, so it
+// can't go stale, and kept beside its source.
 //
 // Run: npm run generate:ui-catalog       (write)
 //      npm run generate:ui-catalog:check (verify it's committed up to date)

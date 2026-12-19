@@ -9,7 +9,7 @@ import (
 )
 
 // What the host injects into a job run: the sandbox, the egress proxy's routes
-// and the harness adapters are wardcase's (docs/engineering/wardcase.md).
+// and the harness adapters are wardcase's.
 type (
 	Sandbox         = vm.Sandbox
 	SandboxSession  = vm.SandboxSession

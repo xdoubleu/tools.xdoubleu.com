@@ -23,7 +23,7 @@ type StepUp interface {
 }
 
 // DefaultHeartbeatHold is how long a Heartbeat is held open before it is
-// answered: under the 25-second budget of a long route (docs/engineering/architecture.md).
+// answered: under the 25-second budget of a long route.
 const DefaultHeartbeatHold = 20 * time.Second
 
 const bearerPrefix = "Bearer "

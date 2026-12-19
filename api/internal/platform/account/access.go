@@ -43,7 +43,7 @@ func protoAppUser(u models.User) *accessv1.AppUser {
 }
 
 // SetAgentAppAccess is the only way to change what a standing agent reaches;
-// SetAppAccess and SetRole keep refusing agents (docs/product/agents.md).
+// SetAppAccess and SetRole keep refusing agents.
 func (h *accessConnectHandler) SetAgentAppAccess(
 	ctx context.Context,
 	req *accessv1.SetAgentAppAccessRequest,

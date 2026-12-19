@@ -34,7 +34,7 @@ type Harness interface {
 	// reach its provider at all: a failure the next run may not hit.
 	TransientError(line []byte) bool
 	// ACP is the argv that serves the Agent Client Protocol over stdio, or nil when
-	// the harness has no ACP server for a chat (docs/engineering/wardcase.md).
+	// the harness has no ACP server for a chat.
 	ACP() []string
 }
 
@@ -94,7 +94,7 @@ func withProvider(script, route string) string {
 }
 
 // ACP implements Harness: Anthropic's Agent SDK terms keep Claude Code out of a
-// chat served to others, so it has none (docs/engineering/wardcase.md).
+// chat served to others, so it has none.
 func (ClaudeCode) ACP() []string { return nil }
 
 // Command implements Harness.
@@ -446,7 +446,7 @@ func ValidModel(model string) bool {
 }
 
 // openRouterPlaceholder stands in for OpenRouter's key inside the sandbox: the host
-// proxy puts the real one on the request (docs/engineering/factory.md), so the VM never holds it.
+// proxy puts the real one on the request, so the VM never holds it.
 const openRouterPlaceholder = "replaced-by-the-host-proxy"
 
 // OpenCode runs the `opencode` CLI headless on an openai-compatible provider.

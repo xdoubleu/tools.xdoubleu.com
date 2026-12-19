@@ -24,7 +24,7 @@ const mcpAppName = "learningpaths"
 
 // Unlike other apps, learningpaths exposes mutating MCP tools. They go
 // through RequireAppWrite and derive userID from context, never from a tool
-// argument (docs/product/agents.md).
+// argument.
 
 type mcpListPathsArgs struct {
 	Limit  int32 `json:"limit,omitempty"  jsonschema:"max paths to return"`

@@ -48,8 +48,8 @@ type Mount struct {
 	ReadOnly       bool
 }
 
-// Sandbox runs one job in a fresh, isolated VM and destroys it afterwards
-// (docs/engineering/factory.md). A cancelled context stops the job.
+// Sandbox runs one job in a fresh, isolated VM and destroys it afterwards.
+// A cancelled context stops the job.
 type Sandbox interface {
 	// Run returns the command's exit code; an error means it could not run at all.
 	Run(ctx context.Context, spec SandboxSpec) (int, error)

@@ -29,7 +29,7 @@ type SystemClock struct{}
 // Now is the current time.
 func (SystemClock) Now() time.Time { return time.Now() }
 
-// AgentAccounts is the agent accounts as the consent flow sees them (docs/product/agents.md).
+// AgentAccounts is the agent accounts as the consent flow sees them.
 type AgentAccounts interface {
 	// Delegate binds clientID to the agent account and returns the agent's user ID.
 	Delegate(ctx context.Context, accountID, clientID, delegatedBy string) (string, error)

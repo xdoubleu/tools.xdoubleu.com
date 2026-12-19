@@ -175,7 +175,7 @@ func (r *AppUsersRepository) SetRole(
 	return err
 }
 
-// Agent access levels; AgentNoAccess revokes the grant (docs/product/agents.md).
+// Agent access levels; AgentNoAccess revokes the grant.
 const (
 	AgentNoAccess = "none"
 	AgentRead     = "read"

@@ -3,11 +3,11 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 
-// The embedded board bundle that wardkeep/ui serves (docs/engineering/factory.md). It builds the
+// The embedded board bundle that wardkeep/ui serves. It builds the
 // same components as the hosted app, so a board change needs no second copy.
 export default defineConfig({
   root: path.resolve(import.meta.dirname, 'board'),
-  // Relative assets let the relay serve the bundle under a prefix (docs/engineering/factory.md).
+  // Relative assets let the relay serve the bundle under a prefix.
   base: './',
   // The host serves /theme-init.js and the icons from web/public.
   publicDir: path.resolve(import.meta.dirname, 'public'),

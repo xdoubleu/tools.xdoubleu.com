@@ -1,4 +1,4 @@
-# The wardcase base image (docs/engineering/wardcase.md): one per release, tagged with the
+# The wardcase base image: one per release, tagged with the
 # release's version, for any repository. It holds the harnesses, git and Nix, and
 # nothing of a project's own: a checkout's tools come from its flake.nix dev shell,
 # and skills from a host cache mounted at run time, never from here. Runs as the

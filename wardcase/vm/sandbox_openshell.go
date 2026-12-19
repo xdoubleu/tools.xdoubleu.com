@@ -39,7 +39,7 @@ const anyBinary = "/**"
 const osIDLen = 8
 
 // EgressRule lets the sandbox reach one host: the gateway's policy engine, not a
-// wardcase proxy route, enforces it (docs/engineering/factory.md).
+// wardcase proxy route, enforces it.
 type EgressRule struct {
 	Host string
 	Port uint32

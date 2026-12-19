@@ -16,7 +16,7 @@ const (
 	// app access or user data.
 	RoleService Role = "service"
 	// RoleAgent is an agent account: it reaches only the apps an admin granted
-	// it, read or write, and never acts as a person (docs/product/agents.md).
+	// it, read or write, and never acts as a person.
 	RoleAgent Role = "agent"
 )
 
@@ -29,7 +29,7 @@ type User struct {
 	// binds agents only, since a person's access is always both.
 	WriteAccess []string `json:"write_access"`
 	// PrincipalID is the person a standing agent acts for; per-user app data
-	// resolves to them (docs/product/agents.md). Empty for everyone else.
+	// resolves to them. Empty for everyone else.
 	PrincipalID string `json:"principal_id"`
 	HasMFA      bool   `json:"has_mfa"`
 	DisplayName string `json:"display_name"`

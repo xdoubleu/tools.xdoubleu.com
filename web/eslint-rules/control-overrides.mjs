@@ -9,7 +9,7 @@ import {
 const CONTROLS = new Set(['Button', 'Input', 'Select'])
 const SIZE_TOKEN = /^(text-(xs|sm)|h-(\d|\[)|py-)/
 
-/** Controls take their height and type size from the shared scale (docs/engineering/web.md). */
+/** Controls take their height and type size from the shared scale. */
 export default {
   meta: {
     type: 'suggestion',

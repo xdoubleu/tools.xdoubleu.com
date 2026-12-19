@@ -1,6 +1,6 @@
 // Package boardmcp serves the board's factory_ tools over MCP. Who is calling and
 // how a result is shaped belong to the host (the hosted api, the local app), so
-// both serve one set of handlers (docs/engineering/factory.md).
+// both serve one set of handlers.
 package boardmcp
 
 import (

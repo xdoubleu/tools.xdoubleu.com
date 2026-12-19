@@ -60,8 +60,7 @@ const flakeInputs = `.nodes as $n | $n.root.inputs | to_entries[]
 
 // nixScript is the part of a session's setup that enters the checkout's flake dev
 // shell, or "" when neither NixStore nor ImageNix is set. Inputs and binaries
-// come through the egress proxy's read-only nixsrc and nixcache routes
-// (docs/engineering/wardcase.md).
+// come through the egress proxy's read-only nixsrc and nixcache routes.
 func (s *ContainerSandbox) nixScript(proxyURL string) string {
 	if s.NixStore == "" {
 		if !s.ImageNix {

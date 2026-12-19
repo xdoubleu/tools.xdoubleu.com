@@ -63,7 +63,7 @@ func (a *Factory) Routes(prefix string, mux *http.ServeMux) {
 	})
 }
 
-// RegisterMCPTools exposes the board to agent accounts (docs/product/agents.md).
+// RegisterMCPTools exposes the board to agent accounts.
 func (a *Factory) RegisterMCPTools(srv *mcp.Server) {
 	fmcp.Register(srv, a.services, a.chatSocket())
 }

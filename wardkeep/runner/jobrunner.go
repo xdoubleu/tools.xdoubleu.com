@@ -216,7 +216,7 @@ type JobRunner struct {
 	// means one.
 	MaxJobs func() int
 	// ClaudeToken returns the Claude setup-token a Claude Code job runs on; it is
-	// put in the VM's environment (docs/engineering/factory.md's conservative route) and kept out of
+	// put in the VM's environment and kept out of
 	// commits and the outcome like any secret. Nil sets none.
 	ClaudeToken func() (string, error)
 	// OpenRouterKey returns the key an OpenCode job's model calls run on; it is

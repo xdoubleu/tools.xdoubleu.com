@@ -269,7 +269,7 @@ func TestWriteNeedsTheWriteLevelForAnAgentAndAnyAccessForAPerson(t *testing.T) {
 
 // The observability grant opens only the tools-apps-native observability
 // tools, and nothing else: not the board's own tools it wasn't granted, not
-// another app's tools, and not the retired vendor wrappers (docs/engineering/observability.md).
+// another app's tools, and not the retired vendor wrappers.
 func TestObservabilityGrantOpensOnlyItsTools(t *testing.T) {
 	session := connectAs(t, agent("factory", mcptools.ObservabilityGrant))
 
@@ -312,7 +312,7 @@ func TestCanObserveByRoleAndGrant(t *testing.T) {
 }
 
 // A per-user app's tools and resources run as the person the agent acts for,
-// while factory_ and admin tools keep the agent's own identity (docs/product/agents.md).
+// while factory_ and admin tools keep the agent's own identity.
 func TestAgentActsAsItsPrincipalOnPerUserApps(t *testing.T) {
 	ctx := context.Background()
 	seen := map[string]string{}

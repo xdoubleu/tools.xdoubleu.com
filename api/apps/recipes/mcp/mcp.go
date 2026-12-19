@@ -35,8 +35,7 @@ type tools struct {
 }
 
 // Register exposes the app's read RPCs, a video-text fetch and
-// draft-preserving create/update write tools, scoped to the caller's family
-// (docs/product/agents.md).
+// draft-preserving create/update write tools, scoped to the caller's family.
 func Register(
 	srv *mcp.Server,
 	recipes *services.RecipeService,

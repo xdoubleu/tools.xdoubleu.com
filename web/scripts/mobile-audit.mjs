@@ -74,7 +74,7 @@ function collect({ minTap, minGap, minInputFont, tolerance }) {
   const findings = []
 
   // Without it the page lays out at ~980px, invalidating everything else.
-  // Pinch-zoom is disabled on purpose (docs/engineering/web.md).
+  // Pinch-zoom is disabled on purpose.
   if (!document.querySelector('meta[name="viewport"]')) {
     findings.push({
       severity: 'broken',

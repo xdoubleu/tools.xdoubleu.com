@@ -35,7 +35,7 @@ const ownText = (opening) =>
     .join('')
     .trim()
 
-/** Hand-rolled versions of existing primitives (docs/engineering/web.md). */
+/** Hand-rolled versions of existing primitives. */
 export default {
   meta: {
     type: 'suggestion',

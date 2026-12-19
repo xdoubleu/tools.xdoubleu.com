@@ -1,5 +1,5 @@
-// Package mcp serves the board's factory_ tools to agent accounts and people
-// (docs/product/agents.md). The handlers are wardkeep's; this adapts who is calling and
+// Package mcp serves the board's factory_ tools to agent accounts and people.
+// The handlers are wardkeep's; this adapts who is calling and
 // how results are shaped.
 package mcp
 

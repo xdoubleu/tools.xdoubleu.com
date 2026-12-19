@@ -44,7 +44,7 @@ function literalText(value) {
   return undefined
 }
 
-/** Titles and section headings are sentence case (docs/engineering/web.md). */
+/** Titles and section headings are sentence case. */
 export default {
   meta: {
     type: 'suggestion',

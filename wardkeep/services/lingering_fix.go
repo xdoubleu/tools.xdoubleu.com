@@ -28,7 +28,7 @@ const (
 
 // pushable is whether the host may push a fix to the head branch of a pull
 // request its author opened: Dependabot, Renovate, the repo's owner or the
-// factory's App, nobody else (docs/engineering/factory.md, docs/product/factory.md).
+// factory's App, nobody else.
 func pushable(author, owner string) bool {
 	switch {
 	case author == "":

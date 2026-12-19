@@ -24,7 +24,7 @@ func RequireAdmin(ctx context.Context) error {
 }
 
 // RequireObservability gates the observability MCP tools: admins, the service
-// role (no access to user data) and agents granted the tool (docs/product/factory.md).
+// role (no access to user data) and agents granted the tool.
 func RequireObservability(ctx context.Context, tool string) error {
 	if !mcptools.CanObserve(ctx, tool) {
 		return connect.NewError(

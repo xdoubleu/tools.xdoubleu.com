@@ -9,7 +9,7 @@ type PhysicalAnchor struct {
 }
 
 // PhysicalCopy is a user's physical copy of a book, for mapping its pages to
-// reading positions (docs/product/reading.md). A zero PageCount is unknown.
+// reading positions. A zero PageCount is unknown.
 type PhysicalCopy struct {
 	PageCount     int
 	TextStartPage int

@@ -163,7 +163,7 @@ func (p *Protocol) buildSyncEntry(
 
 	if p.d.KEPUBs.IsKEPUBStale(b.ConverterVersion) {
 		// Queued for the workers role: the sync request must never wait on a
-		// PDF conversion (docs/engineering/architecture.md).
+		// PDF conversion.
 		if err := p.d.KEPUBs.Request(ctx, userID, b.BookID); err != nil {
 			p.d.Logger.ErrorContext(ctx, "queue kepub regeneration",
 				"book_id", b.BookID, "err", err)

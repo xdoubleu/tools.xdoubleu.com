@@ -4,8 +4,8 @@ import (
 	"tools.xdoubleu.com/wardcase/vm"
 )
 
-// The job VM, its egress proxy and the harness adapters live in wardcase
-// (docs/engineering/wardcase.md); these names keep the runner's own.
+// The job VM, its egress proxy and the harness adapters live in wardcase;
+// these names keep the runner's own.
 
 type (
 	SessionSandbox   = vm.SessionSandbox

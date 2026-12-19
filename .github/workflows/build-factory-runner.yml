@@ -26,11 +26,11 @@ jobs:
       - name: Build
         working-directory: './factory-runner'
         run: |
-          # Jobs run in wardcase's base image of the newest wardcase-v* tag (docs/engineering/factory.md).
+          # Jobs run in wardcase's base image of the newest wardcase-v* tag.
           version=$(git ls-remote --tags --refs origin 'wardcase-v*' \
             | sed 's|.*refs/tags/wardcase-v||' | sort -V | tail -n 1)
           # A release must name an image Macs can pull without credentials, never
-          # `dev` (docs/engineering/factory.md). Pull requests don't ship, so they may build with it.
+          # `dev`. Pull requests don't ship, so they may build with it.
           if [ "${{ github.ref }}" = "refs/heads/main" ] && [ "${{ github.event_name }}" != "pull_request" ]; then
             if [ -z "$version" ]; then
               echo "::error::No wardcase-v* tag exists; publish the wardcase image first (docs/engineering/factory.md)."

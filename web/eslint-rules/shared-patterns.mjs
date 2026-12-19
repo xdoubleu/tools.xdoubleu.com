@@ -13,7 +13,7 @@ const ownText = (opening) =>
     .join('')
     .trim()
 
-/** Hand-built versions of SectionHeading, FieldError, ProgressBar, RemoveButton, SegmentedTabs and CollectionGrid (docs/engineering/web.md). */
+/** Hand-built versions of SectionHeading, FieldError, ProgressBar, RemoveButton, SegmentedTabs and CollectionGrid. */
 export default {
   meta: {
     type: 'suggestion',

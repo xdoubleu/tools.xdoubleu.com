@@ -10,14 +10,14 @@ import (
 )
 
 // ObservabilityGrant is the app grant that lets an agent account call the
-// observability tools in agentObservabilityTools (docs/product/factory.md). Only a routine
+// observability tools in agentObservabilityTools. Only a routine
 // job's account holds it.
 const ObservabilityGrant = "observability"
 
 // agentObservabilityTools are the observability tools a grant opens: the
 // tools-apps-native reads (its own data, Prometheus metrics, and its own
 // cross-source correlation). Vendor wrappers (Sentry, GitHub) are reached
-// through wardcase (docs/engineering/observability.md).
+// through wardcase.
 //
 //nolint:gochecknoglobals // read-only allowlist
 var agentObservabilityTools = []string{

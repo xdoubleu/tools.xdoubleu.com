@@ -29,7 +29,7 @@ function insideLabel(opening) {
   return false
 }
 
-/** Form fields need an accessible name; a placeholder is not one (docs/engineering/web.md). */
+/** Form fields need an accessible name; a placeholder is not one. */
 export default {
   meta: {
     type: 'problem',

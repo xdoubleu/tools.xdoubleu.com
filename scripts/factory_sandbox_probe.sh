@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Probes the Mac sandbox the factory runner would use (docs/engineering/factory.md): Apple
+# Probes the Mac sandbox the factory runner would use: Apple
 # `container` on a host-only network. Run it on the Mac that will host jobs
 # (macOS 26, Apple silicon, the `container` CLI); a cloud agent can't. It was
 # written from the CLI docs without a Mac, so a flag the CLI rejects is the

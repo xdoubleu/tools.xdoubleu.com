@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Enforces docs/engineering/architecture.md: an app's non-test Go
+# An app's non-test Go
 # and SQL may name another app's schema only along recipes <- mealplans <-
 # shoppinglist, and may write to it only for the listed exceptions.
 # Test files are exempt (they seed fixtures across schemas).

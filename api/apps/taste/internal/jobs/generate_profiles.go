@@ -1,5 +1,4 @@
-// Package jobs runs the taste app's LLM generation off the request path
-// (docs/engineering/architecture.md).
+// Package jobs runs the taste app's LLM generation off the request path.
 package jobs
 
 import (

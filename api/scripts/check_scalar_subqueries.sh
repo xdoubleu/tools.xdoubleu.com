@@ -3,7 +3,7 @@
 # fails with SQLSTATE 21000 once two rows match. It must aggregate, end in
 # LIMIT 1, or filter on a unique key of its table (primary key or unique index
 # from the migrations' Up sections). A table holding one row by design carries
-# `-- single-row` in the subquery. See docs/engineering/architecture.md.
+# `-- single-row` in the subquery.
 # Test files are exempt.
 set -euo pipefail
 

@@ -55,7 +55,7 @@ func (e Event) Text() string {
 }
 
 // Client drives one agent over a stream, answering every permission request with
-// allow: the sandbox is the boundary → docs/engineering/wardcase.md.
+// allow: the sandbox is the boundary.
 type Client struct {
 	conn        *Conn
 	authMethods []string
