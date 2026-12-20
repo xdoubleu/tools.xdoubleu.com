@@ -12,7 +12,7 @@ fi
 
 line=$(grep -im1 '^[[:space:]]*Feature gate:' <<<"${PR_BODY:-}" || true)
 if [[ -z "$line" ]]; then
-  echo "::error::feature PR has no 'Feature gate:' line in its body (docs/factory/vision.md)"
+  echo "::error::feature PR has no 'Feature gate:' line in its body (docs/factory/product.md)"
   exit 1
 fi
 

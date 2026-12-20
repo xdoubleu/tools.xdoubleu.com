@@ -1,4 +1,4 @@
-# Learning paths vision
+# Learning paths: product
 
 Learning a topic step by step, with a curriculum an agent writes for the owner.
 

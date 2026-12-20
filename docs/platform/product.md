@@ -1,0 +1,37 @@
+# Platform: product
+
+The shared base every app stands on: identity, navigation, sharing, agents and operations.
+
+## Intent
+
+- One place where the owner's family signs in once and finds every app they may open.
+- People and agents are both users: access is granted per app, the same way for both.
+- It runs on one small server for one operator, and works offline on a phone.
+
+## Tried and rejected
+
+So nothing here is tried again without a new reason.
+
+**Agents**
+
+- An agent acting on the person's session with a flag: the flag can't be trusted once the token is the same.
+- A role check per tool: one forgotten tool leaks; the default is closed.
+- A static token per agent: it never expires and can't be revoked without a deploy.
+- A separate permission system for agents: two access systems to keep in sync.
+
+**Family**
+
+- Per-app sharing or a separate contacts list: each app had to reimplement it.
+- Several families per user.
+- Splitting data on leave.
+
+**Navigation**
+
+- A tab bar per app: two bars compete on a phone and each app invents its own.
+- Public share links to stats pages: capability URLs on a personal site that leaked more than a view needs.
+
+**Notifications and analytics**
+
+- One combined digest: two audiences couldn't filter or mute separately.
+- A consent gate or opt-out: a deliberate choice for a family platform.
+- Anonymous analytics: loses per-person, cross-device correlation.

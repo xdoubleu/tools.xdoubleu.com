@@ -61,7 +61,7 @@ first-party MCP OAuth 2.1: the api is both resource server and authorization
 server (`api/internal/platform/identity/oauth2as`, dynamic client registration + PKCE; the web
 `/oauth/consent` page shows approval).
 The same AS is a general OIDC provider →
-[platform vision](docs/platform/vision.md).
+[platform engineering](docs/platform/engineering.md).
 
 ## Deploy Notes
 
@@ -70,7 +70,7 @@ Hetzner VPS with Kamal (`config/deploy.api.yml`, ERB, read
 as-is). OpenTofu under `infra/` provisions the host only.
 [`infra/README.md`](infra/README.md) has the full secret list, host bootstrap,
 and manual deploy/rollback; secret names must agree across three places →
-[platform vision](docs/platform/vision.md).
+[platform engineering](docs/platform/engineering.md).
 
 - **Services:** the `api` is the single Kamal root service; it serves the SPA and strips `/api` in-process. Prometheus, Alertmanager and postgres_exporter are Tofu-managed.
 - **`GOMEMLIMIT=300MiB`** on `api` is carried over from when it shared a container with Node and hasn't been re-tuned; watch `docker stats` before changing it.

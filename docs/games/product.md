@@ -1,4 +1,4 @@
-# Games vision
+# Games: product
 
 The owner's games: what is owned, played and wanted, kept as their own data.
 

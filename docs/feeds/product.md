@@ -1,4 +1,4 @@
-# Feeds vision
+# Feeds: product
 
 A reader the owner wants to come back to, so more of what is worth reading actually gets read.
 

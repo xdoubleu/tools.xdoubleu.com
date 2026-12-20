@@ -4,15 +4,18 @@ The owner's intent: what the project is for, how it should behave and the soluti
 
 ## Layout
 
-Each unit is a functional whole that could live in its own repo, with one `docs/<unit>/vision.md` that moves with it. Detailed docs are added only when a unit needs them.
+The whole project and each unit have a `product.md` and, when there is technical intent, an `engineering.md`. A unit is a functional whole that could live in its own repo; its folder moves with it. Detailed docs are added only when a unit needs them.
 
-Units: [platform](platform/vision.md) · [factory](factory/vision.md) · [wardcase](wardcase/vision.md) · [books](books/vision.md) · [games](games/vision.md) · [feeds](feeds/vision.md) · [movies](movies/vision.md) · [food](food/vision.md) · [trains](trains/vision.md) · [learningpaths](learningpaths/vision.md) · [taste](taste/vision.md) · [todos](todos/vision.md) · [polls](polls/vision.md).
+- **product.md**: what it is for and for whom, and the product decisions (data sources, sharing, what it replaces).
+- **engineering.md**: how it is built, and the technical decisions (languages, architecture, infrastructure).
 
-## Writing a vision
+Project: [product](product.md) · [engineering](engineering.md). Units: [platform](platform/product.md) · [factory](factory/product.md) · [wardcase](wardcase/product.md) · [books](books/product.md) · [games](games/product.md) · [feeds](feeds/product.md) · [movies](movies/product.md) · [food](food/product.md) · [trains](trains/product.md) · [learningpaths](learningpaths/product.md) · [taste](taste/product.md) · [todos](todos/product.md) · [polls](polls/product.md).
 
-- Open with one line: what the unit is for and for whom.
-- Sections: **Intent** (what and why), **Components** (each part's job, when it has several), **Constraints** (what must stay true), **Not** (non-goals), **Tried and rejected** (approaches tried or weighed, with the reason, so they aren't retried), **Direction** (what isn't built yet).
+## Writing intent
+
+- Open with one line: what the unit is for (product) or how it is built (engineering).
+- Sections: **Intent** (what and why), **Components** (each part's job, when it has several), **Constraints** (what must stay true), **Not** (non-goals), **Direction** (what isn't built yet), **Tried and rejected** (approaches tried or weighed, with the reason, so they aren't retried).
 - Capture what and why, never an inventory of what exists: the product is the source of truth for that. Comparing the two shows what is missing and what was built unintended.
-- Leave out anything an agent learns faster from the code. A reason too small for a vision is a one-line comment at its site.
+- Leave out anything an agent learns faster from the code. A reason too small for these files is a one-line comment at its site.
 - Current intent only: no dates, ticket numbers or history. Git has the history.
 - Intent is written at refine time, in a docs-only PR merged before the task goes to Ready. Implementation never edits intent; a conflict found while building goes to the owner.

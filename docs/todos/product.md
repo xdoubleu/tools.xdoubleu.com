@@ -1,4 +1,4 @@
-# Todos vision
+# Todos: product
 
 The owner's own task list, replacing Todoist.
 

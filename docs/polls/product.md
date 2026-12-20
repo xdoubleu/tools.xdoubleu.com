@@ -1,4 +1,4 @@
-# Polls vision
+# Polls: product
 
 Doodle, but better: finding a date with friends who need no account.
 

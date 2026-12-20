@@ -1,4 +1,4 @@
-# Food vision
+# Food: product
 
 Cooking for the family: recipes, a meal plan and the shopping it needs.
 
