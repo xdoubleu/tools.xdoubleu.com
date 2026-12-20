@@ -68,7 +68,7 @@ The same AS is a general OIDC provider →
 Every push to `main` builds the images and `deploy-kamal` ships them to the
 Hetzner VPS with Kamal (`config/deploy.api.yml`, ERB, read
 as-is). OpenTofu under `infra/` provisions the host only.
-[`infra/README.md`](infra/README.md) has the full secret list, host bootstrap,
+[`infra/README.md`](infra/README.md) has the host decisions, bootstrap
 and manual deploy/rollback; secret names must agree across three places →
 [platform engineering](docs/platform/engineering.md).
 
