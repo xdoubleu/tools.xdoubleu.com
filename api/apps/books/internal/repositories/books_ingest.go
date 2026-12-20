@@ -90,6 +90,7 @@ func (repo *BooksRepository) GetBookContentHTML(
 	userID string,
 	bookID uuid.UUID,
 ) (*string, error) {
+	// wide-text: single-row
 	query := `
 		SELECT b.content_html
 		FROM books.user_books ub

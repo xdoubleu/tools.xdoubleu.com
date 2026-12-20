@@ -472,6 +472,7 @@ func (s *FeedService) PollAll(
 			return ctx.Err()
 		}
 		wg.Add(1)
+		// goroutine: wg.Wait below waits for every poll
 		go func(feed models.Feed) {
 			defer wg.Done()
 			defer func() { <-sem }()

@@ -92,6 +92,7 @@ func (repo *ItemsRepository) Restore(
 	itemID uuid.UUID,
 	contentHTML string,
 ) (*models.Item, error) {
+	// wide-text: kept in the database; RETURNING uses itemListColumns
 	query := `
 		UPDATE feeds.items i
 		SET filtered_at = NULL, filtered_rule_id = NULL, restored_at = now(),

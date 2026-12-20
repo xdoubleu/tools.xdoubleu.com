@@ -12,6 +12,7 @@ import (
 )
 
 // summaryExpr is the first 240 characters of an item's body as plain text.
+// wide-text: reads at most 4000 characters and returns 240
 const summaryExpr = `left(btrim(regexp_replace(regexp_replace(
 	left(i.content_html, 4000), '<[^>]*>', ' ', 'g'), '\s+', ' ', 'g')), 240)`
 

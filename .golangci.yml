@@ -265,6 +265,11 @@ linters:
           deny:
             - pkg: net/http
               desc: repositories return domain errors, not HTTP errors
+    forbidigo:
+      forbid:
+        - pattern: ^(fmt\.Print(|f|ln)|print|println)$
+        - pattern: ^connect\.NewServer$
+          msg: mount Connect services with app.MountConnect, which applies ScrubInternalErrors
     errcheck:
       check-type-assertions: true
     exhaustive:
@@ -368,6 +373,10 @@ linters:
       - legacy
       - std-error-handling
     rules:
+      - linters:
+          - forbidigo
+        path: (internal/app/mount|_test)\.go
+        text: connect\.NewServer
       - linters:
           - godot
         source: (noinspection|TODO)
