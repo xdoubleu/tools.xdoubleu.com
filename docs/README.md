@@ -8,17 +8,18 @@ Each unit is a functional whole that could live in its own repo. A unit's folder
 
 ```
 docs/<unit>/
-  vision.md       goals, non-goals and direction (what isn't built yet)
+  vision.md       what the unit is for, for whom, its components, non-goals and direction
   product/        functional intent: what it does, for whom, and why
   engineering/    technical intent: solution concepts and the constraints they keep
 ```
 
-Units: [platform](platform/vision.md) · [factory](factory/vision.md) · [wardcase](wardcase/vision.md) · [books](books/product/reading-position.md) · [feeds](feeds/product/curated-feed.md) · [todos](todos/vision.md) · [movies](movies/product/family-list.md) · [taste](taste/product/profile-and-picks.md) · [trains](trains/engineering/irail.md) · [polls](polls/product/voting.md). An app with no folder has no recorded intent yet.
+Units: [platform](platform/vision.md) · [factory](factory/vision.md) · [wardcase](wardcase/vision.md) · [books](books/vision.md) · [games](games/vision.md) · [feeds](feeds/vision.md) · [movies](movies/vision.md) · [food](food/vision.md) · [trains](trains/vision.md) · [learningpaths](learningpaths/vision.md) · [taste](taste/vision.md) · [todos](todos/vision.md) · [polls](polls/vision.md).
 
 ## Writing a doc
 
 - One concept per file, readable in a minute (about 60 lines at most). Open with one line saying what the file covers.
-- Sections: **Intent** (what and why), **Constraints** (what must stay true), **Not** (rejected approaches and non-goals, one line each). `vision.md` adds **Direction**.
+- Sections: **Intent** (what and why), **Constraints** (what must stay true), **Not** (rejected approaches and non-goals, one line each). `vision.md` opens with what the unit is for and whom, adds **Components** (each part's job) when it has several, and **Direction**.
+- Docs capture what and why, never an inventory of what exists: the product is the source of truth for that. Comparing the two shows what is missing and what was built unintended.
 - Product docs name no code: no types, tables, routes, flags or numbers from the code. Engineering docs describe concepts and may name modules, not fields.
 - Leave out anything an agent learns faster from the code: field lists, flows, inventories, tuning values. A reason too small for a doc is a one-line comment at its site.
 - Current intent only: no dates, ticket numbers, amendments or history. Git has the history.

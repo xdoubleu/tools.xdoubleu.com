@@ -1,0 +1,26 @@
+# Books vision
+
+The owner's Goodreads, without the social side: one place for everything read, on any device or on paper.
+
+## Intent
+
+- Track what the owner has read and wants to read, owned as their own data rather than a company's.
+- Reading digital (laptop, phone, Kobo) and physical combine into one library and one reading position per book.
+- Measure how much is read, as a nudge to read more.
+- For the owner only.
+
+## Components
+
+- **Library** (web app and api): finding, adding and organising books, their sources and series, and reading them in the browser.
+- **Kobo sync**: the api answers a Kobo as if it were Kobo's own store, enriching it with the owner's library and positions. Kobo's store keeps working: books bought there are read there and stay in sync.
+- **kobo-gateway**: a Mac helper that sets up a USB-connected Kobo once, so it talks to the Kobo sync.
+- **Conversion**: books are converted for the Kobo so they read and sync as well as store books.
+
+## Not
+
+- Replacing Kobo's store or cloud: buying books there stays possible.
+- Social features: sharing what was read waits for ActivityPub.
+
+## Direction
+
+- Share a finished book or a rating with friends over ActivityPub.

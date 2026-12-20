@@ -4,7 +4,9 @@ What tools.xdoubleu.com is for, across all units.
 
 ## Intent
 
-- The owner's own AI-native platform: the apps the owner and their family need, where anyone with the right grants asks an agent to add or change one.
+- The owner's own AI-native platform: their own tools in place of scattered consumer apps, for the owner and their family, where anyone with the right grants asks an agent to add or change one.
+- The data is the owner's. Its foundations are open data such as Wikidata, which the platform also gives back to.
+- Reuse open source before rebuilding, and help those projects add what is missing.
 - A proof of concept for a way of working with agents: work is refined into intent, approved, built in a sandbox, reviewed and shipped.
 - What others can take are the components it is built from, each usable alone, ideally as inspiration for existing agent tools.
 
@@ -22,6 +24,8 @@ What tools.xdoubleu.com is for, across all units.
 - Another agent IDE: that market is saturated.
 
 ## Direction
+
+- The internet moves to everyone running their own tools that talk to each other: share with friends over ActivityPub (read this, watched that, four stars).
 
 - Extract wardcase to its own repo; this repo keeps the platform, its apps and the factory.
 - Agent identity (the authorization server, agent accounts, delegation, grants) once it is decoupled from the user model and the factory.
