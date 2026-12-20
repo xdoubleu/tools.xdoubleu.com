@@ -1,6 +1,6 @@
 # kobo-gateway/ — macOS menu-bar helper
 
-Configures a USB-mounted Kobo for the books page. **Separate Go module** because its menu bar is cgo + Objective-C → [kobo-gateway](../docs/books/engineering/kobo-gateway.md). `make help` lists targets (macOS only; `make test` needs no DB).
+Configures a USB-mounted Kobo for the books page. **Separate Go module** because its menu bar is cgo + Objective-C. `make help` lists targets (macOS only; `make test` needs no DB).
 
 ## Map
 

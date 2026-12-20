@@ -5,7 +5,7 @@ What tools.xdoubleu.com is for, across all units.
 ## Intent
 
 - The owner's own AI-native platform: their own tools in place of scattered consumer apps, for the owner and their family, where anyone with the right grants asks an agent to add or change one.
-- The data is the owner's. Its foundations are open data such as Wikidata, which the platform also gives back to.
+- The data is the owner's. Its foundations are open data such as Wikidata; the apps list what is missing there so the owner can add it by hand.
 - Reuse open source before rebuilding, and help those projects add what is missing.
 - A proof of concept for a way of working with agents: work is refined into intent, approved, built in a sandbox, reviewed and shipped.
 - What others can take are the components it is built from, each usable alone, ideally as inspiration for existing agent tools.
@@ -18,6 +18,8 @@ What tools.xdoubleu.com is for, across all units.
 - Skills are generic: none is specific to this repo. They read repo specifics from config and live in the owner's marketplace.
 
 ## Not
+
+- Automated or bulk edits to open data: AI may help gather sources, but maintainers never carry the load of high-volume AI contributions.
 
 - A self-hostable platform for others: no Compose file, chart or app switch.
 - A repo or module per app: release overhead with one consumer.

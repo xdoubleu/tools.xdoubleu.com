@@ -1,6 +1,6 @@
 # wardkeep/ — the factory core
 
-**Separate Go module** the api imports via `replace`; it never imports the api or its `kit` → [core](../docs/factory/engineering/core.md). depguard `factory-core` allows only `wardkeep/` and wardcase. `make help` lists targets.
+**Separate Go module** the api imports via `replace`; it never imports the api or its `kit`. depguard `factory-core` allows only `wardkeep/` and wardcase. `make help` lists targets.
 
 ## Map
 

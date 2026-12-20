@@ -4,23 +4,15 @@ The owner's intent: what the project is for, how it should behave and the soluti
 
 ## Layout
 
-Each unit is a functional whole that could live in its own repo. A unit's folder moves with it.
-
-```
-docs/<unit>/
-  vision.md       what the unit is for, for whom, its components, non-goals and direction
-  product/        functional intent: what it does, for whom, and why
-  engineering/    technical intent: solution concepts and the constraints they keep
-```
+Each unit is a functional whole that could live in its own repo, with one `docs/<unit>/vision.md` that moves with it. Detailed docs are added only when a unit needs them.
 
 Units: [platform](platform/vision.md) · [factory](factory/vision.md) · [wardcase](wardcase/vision.md) · [books](books/vision.md) · [games](games/vision.md) · [feeds](feeds/vision.md) · [movies](movies/vision.md) · [food](food/vision.md) · [trains](trains/vision.md) · [learningpaths](learningpaths/vision.md) · [taste](taste/vision.md) · [todos](todos/vision.md) · [polls](polls/vision.md).
 
-## Writing a doc
+## Writing a vision
 
-- One concept per file, readable in a minute (about 60 lines at most). Open with one line saying what the file covers.
-- Sections: **Intent** (what and why), **Constraints** (what must stay true), **Not** (rejected approaches and non-goals, one line each). `vision.md` opens with what the unit is for and whom, adds **Components** (each part's job) when it has several, and **Direction**.
-- Docs capture what and why, never an inventory of what exists: the product is the source of truth for that. Comparing the two shows what is missing and what was built unintended.
-- Product docs name no code: no types, tables, routes, flags or numbers from the code. Engineering docs describe concepts and may name modules, not fields.
-- Leave out anything an agent learns faster from the code: field lists, flows, inventories, tuning values. A reason too small for a doc is a one-line comment at its site.
-- Current intent only: no dates, ticket numbers, amendments or history. Git has the history.
+- Open with one line: what the unit is for and for whom.
+- Sections: **Intent** (what and why), **Components** (each part's job, when it has several), **Constraints** (what must stay true), **Not** (non-goals), **Tried and rejected** (approaches tried or weighed, with the reason, so they aren't retried), **Direction** (what isn't built yet).
+- Capture what and why, never an inventory of what exists: the product is the source of truth for that. Comparing the two shows what is missing and what was built unintended.
+- Leave out anything an agent learns faster from the code. A reason too small for a vision is a one-line comment at its site.
+- Current intent only: no dates, ticket numbers or history. Git has the history.
 - Intent is written at refine time, in a docs-only PR merged before the task goes to Ready. Implementation never edits intent; a conflict found while building goes to the owner.

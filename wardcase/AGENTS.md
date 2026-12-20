@@ -1,6 +1,6 @@
 # wardcase/ — any agent harness in a sandbox
 
-Runs Claude Code or OpenCode in a sandbox (OpenShell or an Apple `container` VM), each run in its own worktree → [wardcase docs](../docs/wardcase/vision.md). **Separate Go module**, imported by factory-runner. Experimental. `make help` lists targets.
+Runs Claude Code or OpenCode in a sandbox (OpenShell or an Apple `container` VM), each run in its own worktree. **Separate Go module**, imported by factory-runner. Experimental. `make help` lists targets.
 
 ## Map
 
@@ -13,8 +13,8 @@ Runs Claude Code or OpenCode in a sandbox (OpenShell or an Apple `container` VM)
 ## Red zones
 
 - **`vm` is shared with factory-runner**: a change there changes every factory job. `make factory/finish` also gates factory-runner (a struct gaining fields breaks its `exhaustruct`).
-- **Secrets never reach the sandbox**: tokens stay in the host proxy or gateway providers; the sandbox holds placeholders → [isolation](../docs/wardcase/engineering/isolation.md).
-- Keep the sandbox's reach to the proxy's fixed routes → [sandbox](../docs/factory/engineering/sandbox.md).
+- **Secrets never reach the sandbox**: tokens stay in the host proxy or gateway providers; the sandbox holds placeholders.
+- Keep the sandbox's reach to the proxy's fixed routes.
 - The image is generic and versioned with the binary; neither a repo nor the config picks another.
 
 ## Testing

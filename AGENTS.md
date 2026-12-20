@@ -31,7 +31,7 @@ Changes here need extra care and the owner's eye: auth and the OAuth server (`ap
 - **Prefer `ast-grep` over `grep`/`rg` for code**; use grep/rg for other files.
 - **Concise docs and comments:** say each thing once, describe current behavior only, no issue numbers, history or doc pointers in comments. `make lint/docs` enforces budgets.
 - **Don't read generated code** (`api/gen/`, `*/mocks/`, `web/lib/gen/`): read the `.proto` or source interface.
-- If no MCP tool surfaces a production issue, fix the tool first ([observability](docs/platform/engineering/observability.md)).
+- If no MCP tool surfaces a production issue, fix the tool first ([platform vision](docs/platform/vision.md)).
 
 ## Commands
 
