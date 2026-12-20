@@ -65,7 +65,7 @@ cd api && make proto/generate    # check: make proto/check
 cd web && npm run generate       # check: npm run generate:check
 ```
 
-`make ci` runs the `ci-pass` set (`scripts/ci.sh`), picking checks by the `changes` path filter (`scripts/ci_changes.sh`, vs origin/main): a line per check, JSON summary at `$CI_REPORT`; checks needing docker, nix, tofu or macOS report `skipped (reason)`. `CI_ALL=1` ignores the diff, `CI_DRY=1` only plans.
+`make ci` runs the `ci-pass` set (`scripts/ci.sh`, inside `nix develop` when nix is present), picking checks by the `changes` path filter (`scripts/ci_changes.sh`, vs origin/main): a line per check, JSON summary at `$CI_REPORT`; checks needing docker, nix, tofu or macOS report `skipped (reason)`. `CI_ALL=1` ignores the diff, `CI_DRY=1` only plans.
 
 `sed -i` drops script modes: `make lint/script-modes`.
 
