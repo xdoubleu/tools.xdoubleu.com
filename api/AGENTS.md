@@ -5,8 +5,8 @@ One Go binary serving every app over ConnectRPC. Run `make` from here; `make hel
 ## Map
 
 - `cmd/api/` — wiring: `apps.go` registers apps (**migrations run in registration order**), adapters bridge platform ports to apps, global migrations.
-- `internal/kit/` — generic libraries → [kit/AGENTS.md](internal/kit/AGENTS.md).
-- `internal/platform/` — cross-app services (auth, family, factory, notifications…) → [platform/AGENTS.md](internal/platform/AGENTS.md).
+- `internal/kit/` — generic libraries; imports no other tier.
+- `internal/platform/` — cross-app services (auth, family, factory, notifications…); never imports apps.
 - `apps/<name>/` — one app per schema → [apps/AGENTS.md](apps/AGENTS.md).
 - `gen/`, `*/mocks/` — generated; read the `.proto` or the interface.
 
