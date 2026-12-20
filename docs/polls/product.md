@@ -14,3 +14,7 @@ So nothing here is tried again without a new reason.
 
 - Voter accounts: defeats the purpose.
 - Cookie-bound votes: lost on another browser.
+
+**Off-the-shelf**
+
+- Rallly: its free plan caps polls, and one poll can't hold several groups.

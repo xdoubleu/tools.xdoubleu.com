@@ -14,6 +14,7 @@ The owner's watchlist and watch history, owned rather than kept by a tech compan
 ## Direction
 
 - Share a watch or a rating with friends over ActivityPub.
+- Wikidata as the base, keeping where to watch.
 
 ## Tried and rejected
 
@@ -23,3 +24,8 @@ So nothing here is tried again without a new reason.
 
 - A pair of users: needs a pairing concept beside families.
 - Sharing the solo list: it stays private.
+
+**Off-the-shelf**
+
+- Ryot: built on TMDB, not Wikidata.
+- Trakt: the data is a company's again.

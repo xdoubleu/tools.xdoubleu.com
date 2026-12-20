@@ -15,3 +15,10 @@ The owner's own task list, replacing Todoist.
 ## Direction
 
 - Learning paths put their tasks here instead of in Todoist.
+
+## Tried and rejected
+
+So nothing here is tried again without a new reason.
+
+- Vikunja: features the owner won't use and a UI they dislike.
+- Todoist's free plan: it caps projects.

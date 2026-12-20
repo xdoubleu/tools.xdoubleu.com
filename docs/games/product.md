@@ -10,3 +10,14 @@ The owner's games: what is owned, played and wanted, kept as their own data.
 ## Not
 
 - A target for time played.
+
+## Direction
+
+- Wikidata as the base.
+
+## Tried and rejected
+
+So nothing here is tried again without a new reason.
+
+- Ryot or Yamtrack: no automatic Steam sync.
+- Playnite: Windows only.

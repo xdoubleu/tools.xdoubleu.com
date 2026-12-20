@@ -25,6 +25,7 @@ The owner's Goodreads, without the social side: one place for everything read, o
 ## Direction
 
 - Share a finished book or a rating with friends over ActivityPub.
+- Wikidata as the base for book metadata.
 
 ## Tried and rejected
 
@@ -40,3 +41,7 @@ So nothing here is tried again without a new reason.
 
 - Replacing Hardcover now: Wikidata covered too little.
 - Open Library: added nothing Wikidata lacks.
+
+**Off-the-shelf**
+
+- Booklore or BookOrbit: a separate reader and file library breaks one library and one position per book, and their Java or Node service is heavy for the VPS.

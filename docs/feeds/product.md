@@ -20,3 +20,7 @@ So nothing here is tried again without a new reason.
 
 - LLM ranking: cost and latency per item for a list a rate heuristic explains well enough.
 - Push notifications: interruptive.
+
+**Fetching**
+
+- Miniflux: it needs a feed, and the scraper follows paginated index pages of sites that have none.
