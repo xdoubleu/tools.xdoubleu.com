@@ -38,6 +38,9 @@ So nothing here is tried again without a new reason.
 **Board**
 
 - A Waiting column: tasks left their real stage and came back at odd points.
+- Linear: its free plan caps active issues.
+- Plane: too heavy for the shared VPS.
+- The board inside todos: jobs, PRs and approval rules would crowd a personal list.
 
 **Chat**
 

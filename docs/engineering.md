@@ -5,6 +5,7 @@ How the platform is built, and the technical decisions behind it.
 ## Intent
 
 - Reuse open source before rebuilding, and help those projects add what is missing.
+- An app built because the alternatives carry too much is weighed against them again when it gains a feature, and moves to one once they converge.
 
 ## Constraints
 
@@ -13,6 +14,7 @@ How the platform is built, and the technical decisions behind it.
 - Extract a large component once its contract is stable; a small helper only once it has a second consumer.
 - Skills are generic: none is specific to this repo. They read repo specifics from config and live in the owner's marketplace.
 - Mac-native tools are written in Swift; Go never wraps Mac-native APIs.
+- Everything server-side runs on one shared VPS: a separate service has to earn its memory against an app in the one binary.
 
 ## Not
 
@@ -22,3 +24,4 @@ How the platform is built, and the technical decisions behind it.
 
 - Extract wardcase to its own repo; this repo keeps the platform, its apps and the factory.
 - Agent identity (the authorization server, agent accounts, delegation, grants) once it is decoupled from the user model and the factory.
+- Make this repo private once the components have their own public repos, after weighing what private loses (code scanning, Actions minutes).

@@ -11,6 +11,7 @@ How Factory is built, and the technical decisions behind it.
 
 - Fold the board core (wardkeep) back into the api's factory: a second host never came, and the module boundary costs CI wiring and go.mod drift.
 - Make the runner part of wardcase (`wardcase runner`): one binary and version for local use and factory jobs, behind the Swift menu-bar app.
+- Harness-neutral jobs: Claude Code and OpenCode on OpenRouter, the provider key kept on the host behind the proxy.
 
 ## Tried and rejected
 
@@ -36,6 +37,7 @@ So nothing here is tried again without a new reason.
 - The runner as an OAuth client: it would carry a user identity and tools it must not have.
 - Go bindings or cgo for Mac-native parts: hoops for what Swift does directly.
 - Server-pushed updates: the server could install arbitrary code on the Mac.
+- GitHub Actions as the job machine: too unstable; jobs run on a machine the owner picks.
 
 **Job sandbox**
 

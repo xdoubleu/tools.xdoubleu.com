@@ -18,3 +18,4 @@ What tools.xdoubleu.com is for, across all units.
 ## Direction
 
 - The internet moves to everyone running their own tools that talk to each other: share with friends over ActivityPub (read this, watched that, four stars).
+- The owner becomes an involved open-data maintainer, starting from what the apps list as missing.

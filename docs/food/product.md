@@ -4,7 +4,7 @@ Cooking for the family: recipes, a meal plan and the shopping it needs.
 
 ## Intent
 
-- Recipes the family cooks, a weekly meal plan built from them, and a shopping list that follows from the plan, laid out by store.
+- Recipes the family cooks, a weekly meal plan built from them, and a shopping list that follows from the plan.
 - Shared with the whole family.
 
 ## Components
@@ -14,3 +14,10 @@ Cooking for the family: recipes, a meal plan and the shopping it needs.
 ## Not
 
 - One combined food app: reaching the shopping list in a shop would take too many taps.
+
+## Tried and rejected
+
+So nothing here is tried again without a new reason.
+
+- Ordering the shopping list by store aisle: not worth its upkeep.
+- Mealie or Tandoor: a heavy extra service with a UI the owner dislikes, and video recipe import would stay ours.
