@@ -23,7 +23,7 @@
     schedule: [
       '* 0-3 * * 1',
     ],
-    automerge: false,
+    automerge: true,
   },
   'docker-compose': {
     managerFilePatterns: [
@@ -342,7 +342,8 @@
   // Only rebase on actual conflicts, not every time main moves — avoids
   // re-triggering CI (and a stale-failure email) on every unrelated merge (#1016)
   rebaseWhen: 'conflicted',
-  automerge: false,
+  // Renovate merges on green ci-pass itself; GitHub's "Allow auto-merge" stays off.
+  automerge: true,
   automergeType: 'pr',
-  platformAutomerge: true,
+  platformAutomerge: false,
 }
