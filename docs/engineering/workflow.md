@@ -162,11 +162,13 @@ A job's outcome carries `Verify: owner: <steps>` (manual test), `Verify: review`
 
 **Rule**
 
-Nothing auto-merges: the owner reviews and merges every PR once `ci-pass` is
-green. GitHub's "Allow auto-merge" is off, the board's "Require a code review
-before merging" is on, `.agents/repo.json` sets `"autoMerge": "never"` and
-Renovate's `automerge` is false. Auto-merge returns per risk tier, never per
-author, as the owner allows it. Never merge on red CI.
+Only Renovate auto-merges: the owner reviews and merges every other PR once
+`ci-pass` is green. GitHub's "Allow auto-merge" is off, the board's "Require a
+code review before merging" is on and `.agents/repo.json` sets
+`"autoMerge": "never"`. Renovate merges its own PRs on green CI
+(`platformAutomerge: false`), except those its config holds for
+`owner-review`. Auto-merge returns per risk tier, never per author, as the
+owner allows it. Never merge on red CI.
 
 The `feature` label (`refine-feature` applies it to the epic and every
 sub-issue; `finish-task` reads it back) selects the gate, not the merge path:
