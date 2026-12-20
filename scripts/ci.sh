@@ -6,10 +6,15 @@
 # platform that is missing here (docker buildx, nix, macOS, tofu) report "skipped (reason)".
 # Env: CI_ALL=1 runs every check regardless of the diff; CI_DRY=1 lists the plan
 # without running; PR_LABELS / PR_BODY feed the feature-gate evidence check.
+# Re-runs itself in `nix develop` when nix is present and it isn't already.
 # Usage: scripts/ci.sh [base-ref]   Exit 0 only when no check failed.
 set -uo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
+# Run with the flake's pinned tools, as CI does; PATH copies drift.
+if [ -z "${IN_NIX_SHELL:-}" ] && command -v nix >/dev/null; then
+	exec nix develop --command "$0" "$@"
+fi
 root=$PWD
 base=${1:-origin/main}
 report=${CI_REPORT:-$(git rev-parse --git-dir)/ci-report.json}
