@@ -87,7 +87,7 @@
   },
   "overrides": {
     "@readium/shared": "2.11.0",
-    "brace-expansion": "5.1.5",
+    "brace-expansion": "5.1.6",
     "@babel/core": "8.1.8",
     "@stryker-mutator/instrumenter": {
       "@babel/core": "8.1.8"
