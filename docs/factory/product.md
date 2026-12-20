@@ -12,6 +12,7 @@ A board where the owner and agents plan work, and a runner that does approved wo
 ## Constraints
 
 - The board is the only place approval happens. GitHub issues are not used.
+- Ideas go to the todos `Ideas` project in one sentence, unrefined. Refining grills an idea into a spec on a Backlog card; a feature that changes a unit's intent gets its docs PR first. Only the owner moves a card to Ready.
 
 ## Not
 
