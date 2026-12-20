@@ -44,6 +44,7 @@ const expiresAtExpr = `CASE WHEN ` + expirableCond + `
 	THEN i.created_at + make_interval(days => f.expiry_days) END`
 
 // itemColumns includes the article body; only GetByIDForUser may use it.
+// wide-text: single-row
 const itemColumns = `i.id, i.feed_id, i.guid, i.title, i.source_url,
 	i.content_html, i.published_at, i.read_at, i.bookmarked,
 	i.read_progress_pct, i.ingest_error, i.created_at, i.categories,
@@ -349,6 +350,7 @@ func (repo *ItemsRepository) GetByIDForUser(
 	userID string,
 	itemID uuid.UUID,
 ) (*models.Item, error) {
+	// wide-text: single-row
 	query := `
 		SELECT ` + itemColumns + `
 		FROM feeds.items i

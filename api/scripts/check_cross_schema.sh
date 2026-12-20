@@ -72,6 +72,6 @@ for app in apps:
 if failed:
     print()
     print("Cross-schema SQL goes downstream only (recipes <- mealplans <- shoppinglist),")
-    print("reads and foreign keys only; see docs/engineering/architecture.md.")
+    print("reads and foreign keys only; see docs/platform/engineering.md.")
     sys.exit(1)
 PY

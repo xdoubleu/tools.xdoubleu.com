@@ -57,6 +57,7 @@ func (p *Protocol) Sync(ctx context.Context, req SyncRequest) (SyncResult, error
 	// if the fetch panics.
 	upstream := Upstream{Items: nil, Hdrs: nil, Note: "upstream: fetch panicked"}
 	upstreamDone := make(chan struct{})
+	// goroutine: the response waits on upstreamDone
 	go func() {
 		defer close(upstreamDone)
 		defer threading.Recover(ctx, p.d.Logger, "kobo-upstream-sync")

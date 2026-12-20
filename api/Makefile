@@ -95,6 +95,16 @@ lint/scalar-subqueries:
 	./scripts/test_check_scalar_subqueries.sh
 	./scripts/check_scalar_subqueries.sh
 
+# bare `go` statements under apps/ (use Base.Background.Go)
+lint/goroutines:
+	./scripts/test_check_goroutines.sh
+	./scripts/check_goroutines.sh
+
+# wide TEXT columns read outside a marked single-row read
+lint/wide-text:
+	./scripts/test_check_wide_text.sh
+	./scripts/check_wide_text.sh
+
 lint/proto-local-versions:
 	./scripts/check_proto_local_versions.sh
 
@@ -116,6 +126,8 @@ lint: tools/lint
 	make lint/hexagonal
 	make lint/cross-schema
 	make lint/scalar-subqueries
+	make lint/goroutines
+	make lint/wide-text
 	make lint/proto-local-versions
 
 lint/pkg: tools/lint
@@ -324,3 +336,8 @@ test/cov/per-pkg:
 		cov_shoppinglist_pkg.out cov_shoppinglist_svc.out \
 		cov_api_pkg.out \
 		cov_internal_app.out cov_internal_contacts.out
+
+# List targets with the comment above each.
+help:
+	@../scripts/make_help.sh
+.PHONY: help

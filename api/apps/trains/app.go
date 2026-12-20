@@ -75,6 +75,7 @@ func NewInner(
 
 // Start begins pushing fresh detail to watched journeys.
 func (a *Trains) Start() error {
+	// goroutine: runs for the app's lifetime; a.Ctx cancels it on shutdown
 	go a.journeyWS.Run(a.Ctx)
 	return nil
 }

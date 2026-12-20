@@ -156,7 +156,7 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 	`refused fix comes back to you with the reason. When the fix is the whole ` +
 	`task, the job branch needs no commit of its own. ` +
 	`For a task labelled feature, also run the feature-review gate ` +
-	`(docs/engineering/workflow.md): diff-scoped mutation tests ` +
+	`(docs/factory/product.md): diff-scoped mutation tests ` +
 	`and a code review with findings applied, then add the line ` +
 	`"Feature gate: mutation=pass, review=pass". If the sandbox cannot run ` +
 	`it, write "Feature gate: mutation=skipped, review=skipped (<why>)"; CI ` +

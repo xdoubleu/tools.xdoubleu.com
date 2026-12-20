@@ -89,3 +89,8 @@ check/darwin:
 	@for p in $$(GOOS=darwin CGO_ENABLED=0 go list ./...); do \
 		GOOS=darwin CGO_ENABLED=0 go test -c -o /dev/null $$p || exit 1; \
 	done
+
+# List targets with the comment above each.
+help:
+	@../scripts/make_help.sh
+.PHONY: help

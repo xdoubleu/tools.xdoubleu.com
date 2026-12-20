@@ -59,23 +59,23 @@ claude mcp add --transport http tools-apps https://tools.xdoubleu.com/api/apps/m
 Auth is
 first-party MCP OAuth 2.1: the api is both resource server and authorization
 server (`api/internal/platform/identity/oauth2as`, dynamic client registration + PKCE; the web
-`/oauth/consent` page shows approval) → [engineering/auth](docs/engineering/auth.md#embed-the-mcp-authorization-server-in-the-api-and-grant-offline_access-server-side).
+`/oauth/consent` page shows approval).
 The same AS is a general OIDC provider →
-[engineering/auth](docs/engineering/auth.md#the-embedded-authorization-server-also-issues-oidc-id-tokens-and-supports-confidential-clients).
+[platform engineering](docs/platform/engineering.md).
 
 ## Deploy Notes
 
 Every push to `main` builds the images and `deploy-kamal` ships them to the
 Hetzner VPS with Kamal (`config/deploy.api.yml`, ERB, read
 as-is). OpenTofu under `infra/` provisions the host only.
-[`infra/README.md`](infra/README.md) has the full secret list, host bootstrap,
+[`infra/README.md`](infra/README.md) has the host decisions, bootstrap
 and manual deploy/rollback; secret names must agree across three places →
-[engineering/ci-and-deploy](docs/engineering/ci-and-deploy.md#a-deploy-secret-is-declared-in-three-places-that-must-agree).
+[platform engineering](docs/platform/engineering.md).
 
-- **Services:** the `api` is the single Kamal root service; it serves the SPA and strips `/api` in-process → [engineering/architecture](docs/engineering/architecture.md#serve-a-vite--react-router-spa-from-the-api-with-no-node-service). Prometheus, Alertmanager and postgres_exporter are Tofu-managed → [engineering/observability](docs/engineering/observability.md#prometheus-and-alertmanager-own-metrics-and-alerting), [engineering/observability](docs/engineering/observability.md#prometheus-and-alertmanager-own-metrics-and-alerting).
+- **Services:** the `api` is the single Kamal root service; it serves the SPA and strips `/api` in-process. Prometheus, Alertmanager and postgres_exporter are Tofu-managed.
 - **`GOMEMLIMIT=300MiB`** on `api` is carried over from when it shared a container with Node and hasn't been re-tuned; watch `docker stats` before changing it.
 - **R2 bucket CORS:** each bucket needs a `GET`/`HEAD` CORS rule for its web origin (`http://localhost:3000` dev, `https://tools.xdoubleu.com` prod) for the in-browser book preview; re-apply if a bucket is recreated. Exact rule: [api/AGENTS.md](api/AGENTS.md).
-- **PostHog:** product analytics + session replay on `web`, on for every family member with a passive disclosure in `/settings`. Needs a hand-created PostHog Cloud **EU** project and its key as `POSTHOG_KEY` → [engineering/observability](docs/engineering/observability.md#posthog-cloud-eu-for-product-analytics--session-replay-no-consent-gate).
+- **PostHog:** product analytics + session replay on `web`, on for every family member with a passive disclosure in `/settings`. Needs a hand-created PostHog Cloud **EU** project and its key as `POSTHOG_KEY`.
 - **GitHub/Sentry OAuth** (monitoring integrations): register one OAuth App per provider with callback `https://tools.xdoubleu.com/api/admin/oauth/{provider}/callback`, then set the client id/secret secrets plus `ENCRYPTION_KEY` (`openssl rand -base64 32`). A missing pair logs a startup warning and that provider's Connect button fails. Flow details: [api/AGENTS.md](api/AGENTS.md).
 - **Alerting:** issue signals (failing PRs, red main, security alerts, Sentry, R2 orphans) are Prometheus gauges alerted on by Prometheus rules through Alertmanager. `RESEND_API_KEY`/`EMAIL_FROM`/`NOTIFY_EMAIL_TO` drive the weekly digests and the Ubuntu release check; any unset makes those a no-op.
 - **Email-relay newsletter feeds:** a per-feed inbound address for newsletters without RSS, via Resend inbound. One-time setup:
@@ -95,6 +95,6 @@ Run the app, open `http://127.0.0.1:7878/settings`, paste your provider keys and
 
 ## Agent Infrastructure
 
-Agents run through [wardcase](wardcase/), which supplies the harness, plugins and MCP servers from the device config. The repo keeps only `.agents/`: `repo.json` (gates, board, ops) and an optional `wardcase.toml` → [engineering/workflow](docs/engineering/workflow.md#agent-config-portable-parts-in-agents-harness-config-generated-by-wardcase).
+Agents run through [wardcase](wardcase/), which supplies the harness, plugins and MCP servers from the device config. The repo keeps only `.agents/`: `repo.json` (gates, board, ops) and an optional `wardcase.toml`.
 
-Both follow [engineering/workflow](docs/engineering/workflow.md#task-lifecycle).
+Both follow [task lifecycle](AGENTS.md#task-lifecycle).

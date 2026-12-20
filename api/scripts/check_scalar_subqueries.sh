@@ -153,6 +153,6 @@ for root, _, files in os.walk("."):
 if failed:
     print()
     print("Make the subquery unique by constraint, aggregate it, or end it in LIMIT 1;")
-    print("see docs/engineering/architecture.md.")
+    print("see docs/platform/engineering.md.")
     sys.exit(1)
 PY

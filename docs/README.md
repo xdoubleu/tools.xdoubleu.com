@@ -1,10 +1,21 @@
 # docs/
 
-The intent behind the codebase: what was decided, and why. The code is the spec for current behavior; nothing here walks through how a subsystem works.
+The owner's intent: what the project is for, how it should behave and the solution concepts behind it. Docs record intent, never state. Where the code exists it is the source of truth for behavior; a doc that disagrees with the code is flagged, not silently followed.
 
-- **`product/`**: functional decisions, meaning what the product does and for whom.
-- **`engineering/`**: solution decisions, meaning architecture, design, tooling and the rules contributors follow.
+## Layout
 
-One file per area, one `##` section per decision. The heading states the decision. The section then gives **Why.** (the constraint that forced it), the decision itself, and **Rejected.** (the alternatives, one line each). When a decision changes, rewrite its section to say what holds now. Git has the history, so don't keep superseded sections. A decision that fits both folders goes where its main concern lies. Register a new area file in the root [`AGENTS.md`](../AGENTS.md).
+The whole project and each unit have a `product.md` and, when there is technical intent, an `engineering.md`. A unit is a functional whole that could live in its own repo; its folder moves with it. Detailed docs are added only when a unit needs them.
 
-Only record a choice that is hard to reverse and has real alternatives a future agent might otherwise undo. A business rule belongs at its code site or in a test, and feature wiring belongs in the code. Keep it short ([engineering/workflow](engineering/workflow.md#concise-docs-and-comments)). A merged change to either folder sends its task to Testing so the owner reviews the decision.
+- **product.md**: what it is for and for whom, and the product decisions (data sources, sharing, what it replaces).
+- **engineering.md**: how it is built, and the technical decisions (languages, architecture, infrastructure).
+
+Project: [product](product.md) · [engineering](engineering.md). Units: [platform](platform/product.md) · [factory](factory/product.md) · [wardcase](wardcase/product.md) · [books](books/product.md) · [games](games/product.md) · [feeds](feeds/product.md) · [movies](movies/product.md) · [food](food/product.md) · [trains](trains/product.md) · [learningpaths](learningpaths/product.md) · [taste](taste/product.md) · [todos](todos/product.md) · [polls](polls/product.md).
+
+## Writing intent
+
+- Open with one line: what the unit is for (product) or how it is built (engineering).
+- Sections: **Intent** (what and why), **Components** (each part's job, when it has several), **Constraints** (what must stay true), **Not** (non-goals), **Direction** (what isn't built yet), **Tried and rejected** (approaches tried or weighed, with the reason, so they aren't retried).
+- Capture what and why, never an inventory of what exists: the product is the source of truth for that. Comparing the two shows what is missing and what was built unintended.
+- Leave out anything an agent learns faster from the code. A reason too small for these files is a one-line comment at its site.
+- Current intent only: no dates, ticket numbers or history. Git has the history.
+- Intent is written at refine time, in a docs-only PR merged before the task goes to Ready. Implementation never edits intent; a conflict found while building goes to the owner.
