@@ -70,7 +70,7 @@ Generated stubs are committed, not linted. Add a target for any uncovered check.
 
 ## Task Lifecycle
 
-Fresh worktree off up-to-date `main`, a board task with a real scope before the first edit, the gates, a PR, green CI. Agents use `start-task`/`finish-task` (marketplace `task-lifecycle`, configured by `.agents/repo.json`) inside wardcase.
+Fresh worktree off up-to-date `main`, a board task with a real scope before the first edit, the gates, a PR, green CI. Agents use `start-task`/`finish-task` (marketplace plugin `core`, configured by `.agents/repo.json`) inside wardcase.
 
 - **Intent first.** Product or engineering intent is settled at refine time, in a docs-only PR merged before the task goes to Ready. Never change `docs/` and code in one PR; if the code you're writing conflicts with the docs, stop and move the task to Needs you.
 - **Finishing:** merge (never rebase) `origin/main` before the final gate; lint every module the diff touches plus `make lint/docs`; ≥80% coverage on changed lines; `npm run build` for web changes; both proto generators' checks for proto changes. Open a non-draft PR linking the task with `Task: <title> (<id>)`, no closing keyword, and watch CI to green.
