@@ -23,6 +23,21 @@ else
   fail "a job fetches the plugin through the proxy's nixsrc route"
 fi
 
+rev=4567def
+src="$work/src/skills-$rev/plugins/core/scripts"
+mkdir -p "$src"
+printf '#!/bin/sh\necho core ok\n' >"$src/lint_docs.sh"
+chmod +x "$src/lint_docs.sh"
+tar -czf "$work/proxy/nixsrc/xdoubleu/skills/tar.gz/$rev" -C "$work/src" "skills-$rev"
+
+dir="$work/cache/$rev"
+if WARDCASE_PROXY="file://$work/proxy" "$ROOT_DIR/scripts/fetch_doc_budgets.sh" "$rev" "$dir" &&
+  [[ "$("$dir/scripts/lint_docs.sh")" == "core ok" ]]; then
+  pass "a revision after the plugin merge fetches plugins/core"
+else
+  fail "a revision after the plugin merge fetches plugins/core"
+fi
+
 dir="$work/cache/missing"
 if WARDCASE_PROXY="file://$work/proxy" "$ROOT_DIR/scripts/fetch_doc_budgets.sh" missing "$dir" 2>/dev/null; then
   fail "an unknown revision fails"

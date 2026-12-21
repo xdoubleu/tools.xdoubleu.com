@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Usage: fetch_doc_budgets.sh REV DIR. Puts xdoubleu/skills' plugins/doc-budgets
-# at REV into DIR. With WARDCASE_PROXY set (a factory job, whose only network is
+# Usage: fetch_doc_budgets.sh REV DIR. Puts the xdoubleu/skills plugin holding
+# the doc-budgets scripts at REV (plugins/core, or plugins/doc-budgets before the
+# plugins were merged) into DIR. With WARDCASE_PROXY set (a factory job, whose only network is
 # the egress proxy) it takes GitHub's tarball of REV through the proxy's
 # read-only /nixsrc/ route; otherwise it clones from GitHub.
 set -euo pipefail
@@ -16,9 +17,13 @@ else
   git clone -q https://github.com/xdoubleu/skills "$tmp"
   git -C "$tmp" -c advice.detachedHead=false checkout -q "$rev"
 fi
-[[ -x "$tmp/plugins/doc-budgets/scripts/lint_docs.sh" ]] || {
-  echo "fetch_doc_budgets: no plugins/doc-budgets/scripts/lint_docs.sh at $rev" >&2
+plugin=
+for p in core doc-budgets; do
+  if [[ -x "$tmp/plugins/$p/scripts/lint_docs.sh" ]]; then plugin=$p; break; fi
+done
+[[ -n "$plugin" ]] || {
+  echo "fetch_doc_budgets: no plugins/{core,doc-budgets}/scripts/lint_docs.sh at $rev" >&2
   exit 1
 }
 mkdir -p "$(dirname "$dir")"
-mv "$tmp/plugins/doc-budgets" "$dir"
+mv "$tmp/plugins/$plugin" "$dir"

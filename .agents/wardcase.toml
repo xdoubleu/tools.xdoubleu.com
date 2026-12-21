@@ -1,11 +1,7 @@
 # The plugins this repo's sessions get, narrowed from the device's wardcase
 # config (a plugin left out is off; one the device lacks is a note).
 plugins = [
-  "xdoubleu-skills/task-lifecycle",
-  "xdoubleu-skills/agent-hygiene",
-  "xdoubleu-skills/doc-budgets",
-  "xdoubleu-skills/ops-routines",
-  "xdoubleu-skills/grilling",
+  "xdoubleu-skills/core",
   "mattpocock/mattpocock-skills",
   "claude-plugins-official/claude-md-management",
 ]
