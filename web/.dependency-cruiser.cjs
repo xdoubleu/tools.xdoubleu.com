@@ -30,7 +30,7 @@ const DOMAIN_HOOKS = {
   mealplans: ['useMealPlans'],
   monitoring: ['useMonitoring'],
   movies: ['useMovies'],
-  factory: ['useFactory', 'useChatSocket'],
+  factory: ['useFactory'],
   polls: ['usePolls'],
   recipes: ['useRecipes'],
   shoppinglist: ['useShoppingList'],

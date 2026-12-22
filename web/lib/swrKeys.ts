@@ -132,7 +132,6 @@ export const swrKeys = {
   factoryRepos: '/factory/repos',
   factoryRunners: '/factory/runners',
   factoryRoutines: '/factory/routines',
-  factoryChats: '/factory/chats',
   factoryMonitoring: '/factory/monitoring',
   localGitHubApp: '/local/github-app',
   factoryRunnerRelease: '/downloads/factory-runner-release.txt',
