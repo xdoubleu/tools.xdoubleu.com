@@ -90,9 +90,9 @@ check web-test web npm web sh_ 'npm run test:cov && ../scripts/diff_coverage.sh 
 
 # macOS modules
 check kobo-gateway-lint kobo_gateway darwin . sh_ 'for d in kobo-gateway selfupdate; do (cd $d && golangci-lint run); done'
-check kobo-gateway-test kobo_gateway darwin . sh_ 'for d in kobo-gateway selfupdate; do make -C $d test/cov/report && (cd $d && ../scripts/diff_coverage.sh go coverage.out); done'
+check kobo-gateway-test kobo_gateway darwin . sh_ 'for d in kobo-gateway selfupdate; do make -C $d test/cov/report; (cd $d && ../scripts/diff_coverage.sh go coverage.out); done'
 check factory-runner-lint factory_runner darwin . sh_ 'for d in factory-runner selfupdate wardcase; do (cd $d && golangci-lint run); done'
-check factory-runner-test factory_runner darwin . sh_ 'for d in factory-runner selfupdate wardcase; do make -C $d test/cov/report && (cd $d && ../scripts/diff_coverage.sh go coverage.out); done'
+check factory-runner-test factory_runner darwin . sh_ 'for d in factory-runner selfupdate wardcase; do make -C $d test/cov/report; (cd $d && ../scripts/diff_coverage.sh go coverage.out); done'
 
 # repo-checks: unconditional, the same make targets the workflow calls
 for t in lint/docs lint/docs/test lint/conflict-markers lint/workflows lint/script-modes lint/deploy-version; do
