@@ -71,7 +71,9 @@ func TestAutoMergeLifecycleParksResumesOnRedCIAndEndsMerged(t *testing.T) {
 
 func TestOwnerReviewLifecycleParksWithoutAutoMerge(t *testing.T) {
 	p := newPublishing(t, attempts(agentRuns("Did it"+passAll, true)))
-	p.api.jobs[0].RequireReview = true
+	p.api.jobs[0].Review = &jobloop.ReviewDecision{
+		HumanReview: true, Reviewer: "xdoubleu",
+	}
 	p.gh.statuses = []jobloop.PullStatus{pendingPR()}
 
 	_, err := p.runner.Next(context.Background())

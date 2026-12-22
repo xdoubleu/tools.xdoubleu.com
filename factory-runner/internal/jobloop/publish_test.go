@@ -402,7 +402,7 @@ func TestScrubRemovesTheTokenAndItsBasicAuthForm(t *testing.T) {
 
 func TestPullRequestTextTakesTheTitleFromTheFirstLine(t *testing.T) {
 	job := &jobloop.ClaimedJob{
-		Routine: "", ChatID: "", LocalBranch: false, RequireReview: false, RepoID: "",
+		Routine: "", ChatID: "", LocalBranch: false, Review: &jobloop.ReviewDecision{HumanReview: false, Reviewer: ""}, RepoID: "",
 		ID: "job-1", TaskID: "task-1", Branch: "agent/x",
 		RepoOwner: "", RepoName: "", DefaultBranch: "", Prompt: "", TimeLimitMinutes: 0,
 		MCPClientID: "", MCPClientSecret: "",
@@ -602,7 +602,9 @@ func TestTheGitHubClientLeavesAutoMergeOffWhenAReviewIsRequired(t *testing.T) {
 
 func TestARepoRequiringReviewGetsItsPullRequestWithoutAutoMerge(t *testing.T) {
 	p := newPublishing(t, writes("Fix the login redirect"+allPass, 0))
-	p.api.jobs[0].RequireReview = true
+	p.api.jobs[0].Review = &jobloop.ReviewDecision{
+		HumanReview: true, Reviewer: "xdoubleu",
+	}
 
 	_, err := p.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -881,7 +883,7 @@ func TestAStoppedRunnerDoesNotWaitOutItsRetries(t *testing.T) {
 
 func TestAPullRequestTitleLabelWinsWhereverItIs(t *testing.T) {
 	job := &jobloop.ClaimedJob{
-		Routine: "", ChatID: "", LocalBranch: false, RequireReview: false, RepoID: "",
+		Routine: "", ChatID: "", LocalBranch: false, Review: &jobloop.ReviewDecision{HumanReview: false, Reviewer: ""}, RepoID: "",
 		ID: "j", TaskID: "t", Branch: "agent/x", RepoOwner: "", RepoName: "",
 		DefaultBranch: "", Prompt: "",
 		TimeLimitMinutes: 0, MCPClientID: "", MCPClientSecret: "",
@@ -922,7 +924,7 @@ func TestMentionsAndClosingKeywordsInAgentTextAreDefused(t *testing.T) {
 
 	// And it reaches the pull request's body.
 	job := &jobloop.ClaimedJob{
-		Routine: "", ChatID: "", LocalBranch: false, RequireReview: false, RepoID: "",
+		Routine: "", ChatID: "", LocalBranch: false, Review: &jobloop.ReviewDecision{HumanReview: false, Reviewer: ""}, RepoID: "",
 		ID: "j", TaskID: "t", Branch: "agent/x", RepoOwner: "", RepoName: "",
 		DefaultBranch: "", Prompt: "",
 		TimeLimitMinutes: 0, MCPClientID: "", MCPClientSecret: "",
@@ -1023,4 +1025,16 @@ func TestATimedOutJobWithNoCommitsOpensNoPullRequest(t *testing.T) {
 	got := p.api.done()[0]
 	assert.Empty(t, got.prURL)
 	assert.Empty(t, p.gh.opened)
+}
+
+func TestAClaimWithoutAReviewDecisionIsHeldForAPerson(t *testing.T) {
+	p := newPublishing(t, writes("Fix the login redirect"+allPass, 0))
+	p.api.jobs[0].Review = nil
+
+	_, err := p.runner.Next(context.Background())
+	require.NoError(t, err)
+
+	require.Len(t, p.gh.opened, 1)
+	assert.True(t, p.gh.opened[0].NoAutoMerge)
+	assert.Empty(t, p.gh.opened[0].Reviewer)
 }

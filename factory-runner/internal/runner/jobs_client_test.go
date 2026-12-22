@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/factory-runner/internal/jobloop"
 	"tools.xdoubleu.com/factory-runner/internal/runner"
 )
 
@@ -34,7 +35,7 @@ func TestClaimJobReadsAJobOrNone(t *testing.T) {
 	)
 	require.NoError(t, err)
 	assert.Equal(t, &runner.ClaimedJob{
-		Routine: "", ChatID: "", LocalBranch: false, RequireReview: false, RepoID: "",
+		Routine: "", ChatID: "", LocalBranch: false, Review: &jobloop.ReviewDecision{HumanReview: false, Reviewer: ""}, RepoID: "",
 		ID: "j1", TaskID: "t1", RepoOwner: "o", RepoName: "n", DefaultBranch: "main",
 		Prompt: "p", Branch: "agent/x",
 		TimeLimitMinutes: 45,

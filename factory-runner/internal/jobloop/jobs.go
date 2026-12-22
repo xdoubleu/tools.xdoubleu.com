@@ -4,8 +4,6 @@ import (
 	"context"
 	"fmt"
 	"time"
-
-	"tools.xdoubleu.com/wardkeep/reviewpolicy"
 )
 
 // ClaimedJob is a job as the server hands it over. Every field is untrusted: the
@@ -32,17 +30,28 @@ type ClaimedJob struct {
 	// ChatID is set for a chat session's job: the runner bridges the session to a
 	// harness instead of running a prompt. TaskID and Prompt are then empty.
 	ChatID string `json:"chatId"`
-	// RequireReview is set when the repo wants a human review: the pull request is
-	// opened without auto-merge.
-	RequireReview bool `json:"requireReview"`
+	// Review is what the server's policy asks of the job's pull request.
+	Review *ReviewDecision `json:"review"`
 	// LocalBranch says Branch may exist only in a handed-off chat's clone on this
 	// Mac, which the job continues from when the branch is not on GitHub.
 	LocalBranch bool `json:"localBranch"`
 }
 
-// Review is what the repo's policy asks of the job's pull request.
-func (j *ClaimedJob) Review() reviewpolicy.Decision {
-	return reviewpolicy.For(j.RequireReview, j.RepoOwner)
+// ReviewDecision is what a job's pull request needs before it merges.
+type ReviewDecision struct {
+	// HumanReview leaves auto-merge off.
+	HumanReview bool `json:"humanReview"`
+	// Reviewer is the login asked to review; empty asks nobody.
+	Reviewer string `json:"reviewer"`
+}
+
+// reviewDecision is the server's decision. A claim without one is held for a
+// person, so it never merges unreviewed.
+func (j *ClaimedJob) reviewDecision() ReviewDecision {
+	if j.Review == nil {
+		return ReviewDecision{HumanReview: true, Reviewer: ""}
+	}
+	return *j.Review
 }
 
 // HasBoard says the claim carries the job's own board account.

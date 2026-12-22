@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/factory-runner/internal/jobloop"
 	"tools.xdoubleu.com/factory-runner/internal/runner"
 )
 
@@ -369,7 +370,7 @@ func lifeJob(n int) *runner.ClaimedJob {
 		Prompt: "# Task: Fix it", Branch: fmt.Sprintf("agent/%d-work", n),
 		TimeLimitMinutes: 60, MCPClientID: "", MCPClientSecret: "",
 		ResumeSessionID: "", Routine: "", ChatID: "", LocalBranch: false,
-		RequireReview: false,
+		Review: &jobloop.ReviewDecision{HumanReview: false, Reviewer: ""},
 	}
 }
 

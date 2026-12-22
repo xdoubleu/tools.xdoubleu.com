@@ -11,6 +11,7 @@ import (
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/internal/platform/factory/present"
 	"tools.xdoubleu.com/wardkeep/models"
+	"tools.xdoubleu.com/wardkeep/reviewpolicy"
 	"tools.xdoubleu.com/wardkeep/services"
 )
 
@@ -89,6 +90,10 @@ func (h *taskConnectHandler) ListJobEvents(
 	return &factoryv1.ListJobEventsResponse{Events: present.ProtoJobEvents(events)}, nil
 }
 
+func reviewToProto(d reviewpolicy.Decision) *factoryv1.ReviewDecision {
+	return &factoryv1.ReviewDecision{HumanReview: d.HumanReview, Reviewer: d.Reviewer}
+}
+
 // claimedJobToProto is the job as the runner receives it.
 func claimedJobToProto(c *services.ClaimedJob) *factoryv1.ClaimedJob {
 	timeLimit := int32(c.Repo.TimeLimitMinutes) //nolint:gosec // minutes, far below 2^31
@@ -112,6 +117,7 @@ func claimedJobToProto(c *services.ClaimedJob) *factoryv1.ClaimedJob {
 		Branch:           c.Job.Branch,
 		TimeLimitMinutes: timeLimit,
 		RequireReview:    c.Repo.RequireReview,
+		Review:           reviewToProto(c.Repo.Review()),
 		McpClientId:      c.MCPClientID,
 		McpClientSecret:  c.MCPClientSecret,
 		ResumeSessionId:  c.ResumeSessionID,
