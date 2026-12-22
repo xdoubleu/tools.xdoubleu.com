@@ -30,7 +30,6 @@ func TestClaimCarriesTheReposReviewRequirement(t *testing.T) {
 	env.run(t, task.Id)
 	claimed := env.claim(t)
 	require.NotNil(t, claimed)
-	assert.True(t, claimed.RequireReview, "the runner opens the PR without auto-merge")
 	assert.True(t, claimed.GetReview().GetHumanReview())
 	assert.Equal(t, "xdoubleu", claimed.GetReview().GetReviewer())
 }
@@ -42,7 +41,6 @@ func TestClaimLeavesReviewOffByDefault(t *testing.T) {
 	env.run(t, task.Id)
 	claimed := env.claim(t)
 	require.NotNil(t, claimed)
-	assert.False(t, claimed.RequireReview)
 	require.NotNil(t, claimed.Review, "the decision is always sent")
 	assert.False(t, claimed.Review.HumanReview)
 }

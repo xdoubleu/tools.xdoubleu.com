@@ -116,7 +116,6 @@ func claimedJobToProto(c *services.ClaimedJob) *factoryv1.ClaimedJob {
 		Prompt:           c.Job.Prompt,
 		Branch:           c.Job.Branch,
 		TimeLimitMinutes: timeLimit,
-		RequireReview:    c.Repo.RequireReview,
 		Review:           reviewToProto(c.Repo.Review()),
 		McpClientId:      c.MCPClientID,
 		McpClientSecret:  c.MCPClientSecret,

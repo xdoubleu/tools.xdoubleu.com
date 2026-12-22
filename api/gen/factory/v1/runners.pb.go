@@ -665,10 +665,8 @@ type ClaimedJob struct {
 	// Set when the task was handed off from a chat on this runner: the branch may
 	// exist only in that chat's clone on this Mac, which the job continues from.
 	LocalBranch bool `protobuf:"varint,18,opt,name=local_branch,json=localBranch,proto3" json:"local_branch,omitempty"`
-	// For runners that predate review: they decide from this themselves.
-	RequireReview bool `protobuf:"varint,19,opt,name=require_review,json=requireReview,proto3" json:"require_review,omitempty"`
 	// What the server's review policy asks of the job's pull request.
-	Review        *ReviewDecision `protobuf:"bytes,20,opt,name=review,proto3" json:"review,omitempty"`
+	Review        *ReviewDecision `protobuf:"bytes,19,opt,name=review,proto3" json:"review,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -804,13 +802,6 @@ func (x *ClaimedJob) GetRepoId() string {
 func (x *ClaimedJob) GetLocalBranch() bool {
 	if x != nil {
 		return x.LocalBranch
-	}
-	return false
-}
-
-func (x *ClaimedJob) GetRequireReview() bool {
-	if x != nil {
-		return x.RequireReview
 	}
 	return false
 }
@@ -2098,7 +2089,7 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\vqueued_jobs\x18\x01 \x01(\x05R\n" +
 	"queuedJobs\x126\n" +
 	"\x17lingering_pull_requests\x18\x02 \x01(\x05R\x15lingeringPullRequests\x12B\n" +
-	"\x0flingering_pulls\x18\x03 \x03(\v2\x19.factory.v1.LingeringPullR\x0elingeringPulls\"\xee\x04\n" +
+	"\x0flingering_pulls\x18\x03 \x03(\v2\x19.factory.v1.LingeringPullR\x0elingeringPulls\"\xc7\x04\n" +
 	"\n" +
 	"ClaimedJob\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
@@ -2117,9 +2108,8 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\aroutine\x18\x0f \x01(\tR\aroutine\x12\x17\n" +
 	"\achat_id\x18\x10 \x01(\tR\x06chatId\x12\x17\n" +
 	"\arepo_id\x18\x11 \x01(\tR\x06repoId\x12!\n" +
-	"\flocal_branch\x18\x12 \x01(\bR\vlocalBranch\x12%\n" +
-	"\x0erequire_review\x18\x13 \x01(\bR\rrequireReview\x122\n" +
-	"\x06review\x18\x14 \x01(\v2\x1a.factory.v1.ReviewDecisionR\x06reviewJ\x04\b\x06\x10\aJ\x04\b\t\x10\n" +
+	"\flocal_branch\x18\x12 \x01(\bR\vlocalBranch\x122\n" +
+	"\x06review\x18\x13 \x01(\v2\x1a.factory.v1.ReviewDecisionR\x06reviewJ\x04\b\x06\x10\aJ\x04\b\t\x10\n" +
 	"J\x04\b\x0e\x10\x0fR\aharnessR\x05modelR\x0esetup_commands\"O\n" +
 	"\x0eReviewDecision\x12!\n" +
 	"\fhuman_review\x18\x01 \x01(\bR\vhumanReview\x12\x1a\n" +

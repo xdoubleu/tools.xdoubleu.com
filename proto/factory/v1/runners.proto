@@ -116,10 +116,8 @@ message ClaimedJob {
   // Set when the task was handed off from a chat on this runner: the branch may
   // exist only in that chat's clone on this Mac, which the job continues from.
   bool local_branch = 18;
-  // For runners that predate review: they decide from this themselves.
-  bool require_review = 19;
   // What the server's review policy asks of the job's pull request.
-  ReviewDecision review = 20;
+  ReviewDecision review = 19;
 }
 
 message ReviewDecision {
