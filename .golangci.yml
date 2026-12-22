@@ -270,6 +270,8 @@ linters:
         - pattern: ^(fmt\.Print(|f|ln)|print|println)$
         - pattern: ^connect\.NewServer$
           msg: mount Connect services with app.MountConnect, which applies ScrubInternalErrors
+        - pattern: ^(.*\.)?(RequireReview|GetRequireReview)$
+          msg: "review policy: ask Review() (wardkeep/reviewpolicy), never read the flag"
     errcheck:
       check-type-assertions: true
     exhaustive:
@@ -377,6 +379,12 @@ linters:
           - forbidigo
         path: (internal/app/mount|_test)\.go
         text: connect\.NewServer
+      # The flag itself may be named only where it is decided, mapped between
+      # layers or stored, and in tests.
+      - linters:
+          - forbidigo
+        path: (_test\.go|wardkeep/(models/repos|services/repos|runner/jobs|storetest/storetest)\.go|internal/platform/factory/(connect|present|internal/repositories)/)
+        text: "review policy"
       - linters:
           - godot
         source: (noinspection|TODO)

@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"time"
+
+	"tools.xdoubleu.com/wardkeep/reviewpolicy"
 )
 
 // ClaimedJob is a job as the server hands it over. Every field is untrusted: the
@@ -36,6 +38,11 @@ type ClaimedJob struct {
 	// LocalBranch says Branch may exist only in a handed-off chat's clone on this
 	// Mac, which the job continues from when the branch is not on GitHub.
 	LocalBranch bool `json:"localBranch"`
+}
+
+// Review is what the repo's policy asks of the job's pull request.
+func (j *ClaimedJob) Review() reviewpolicy.Decision {
+	return reviewpolicy.For(j.RequireReview, j.RepoOwner)
 }
 
 // HasBoard says the claim carries the job's own board account.

@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"tools.xdoubleu.com/wardkeep/reviewpolicy"
 )
 
 type Harness string
@@ -52,3 +54,8 @@ type Repo struct {
 
 // Archived reports whether the repo was removed from the board.
 func (r *Repo) Archived() bool { return r.ArchivedAt != nil }
+
+// Review is what the repo's policy asks of its pull requests.
+func (r Repo) Review() reviewpolicy.Decision {
+	return reviewpolicy.For(r.RequireReview, r.Owner)
+}
