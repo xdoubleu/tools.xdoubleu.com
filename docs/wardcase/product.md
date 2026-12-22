@@ -18,7 +18,6 @@ A sandbox front door for any agent harness, used the same way by a person at a t
 
 ## Direction
 
-- Its own repo, once the factory runner has moved into it.
 - A repo declares its environment (a flake dev shell, or a Containerfile) and wardcase builds and caches it from a binary cache, so no general release is tied to one repo's image. A golden image is opt-in, built by the repo's own CI.
 
 ## Tried and rejected
