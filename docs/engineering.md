@@ -15,6 +15,7 @@ How the platform is built, and the technical decisions behind it.
 - Skills are generic: none is specific to this repo. They read repo specifics from config and live in the owner's marketplace.
 - Mac-native tools are written in Swift; Go never wraps Mac-native APIs.
 - Everything server-side runs on one shared VPS: a separate service has to earn its memory against an app in the one binary.
+- No backwards compatibility between this repo's own parts: change both sides at once and delete the old field or path.
 
 ## Not
 
