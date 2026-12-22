@@ -22,6 +22,4 @@ How the platform is built, and the technical decisions behind it.
 
 ## Direction
 
-- Extract wardcase to its own repo; this repo keeps the platform, its apps and the factory.
-- Agent identity (the authorization server, agent accounts, delegation, grants) once it is decoupled from the user model and the factory.
-- Make this repo private once the components have their own public repos, after weighing what private loses (code scanning, Actions minutes).
+- Nothing moves out to its own repo for now: the platform, the factory and wardcase stay here.
