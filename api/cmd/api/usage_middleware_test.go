@@ -13,17 +13,17 @@ import (
 	"tools.xdoubleu.com/internal/platform/middleware"
 )
 
-func TestUsageLabels(t *testing.T) {
-	appNames := map[string]bool{"books": true, "games": true, "recipes": true}
+type usageLabelCase struct {
+	name         string
+	method       string
+	path         string
+	wantApp      string
+	wantEndpoint string
+	wantOK       bool
+}
 
-	tests := []struct {
-		name         string
-		method       string
-		path         string
-		wantApp      string
-		wantEndpoint string
-		wantOK       bool
-	}{
+func TestUsageLabels(t *testing.T) {
+	runUsageLabelCases(t, []usageLabelCase{
 		{
 			name:         "connectrpc path",
 			method:       http.MethodPost,
@@ -97,6 +97,11 @@ func TestUsageLabels(t *testing.T) {
 			wantEndpoint: "root",
 			wantOK:       true,
 		},
+	})
+}
+
+func TestUsageLabelsSkipped(t *testing.T) {
+	runUsageLabelCases(t, []usageLabelCase{
 		{
 			name:         "health skipped",
 			method:       http.MethodGet,
@@ -129,7 +134,12 @@ func TestUsageLabels(t *testing.T) {
 			wantEndpoint: "",
 			wantOK:       false,
 		},
-	}
+	})
+}
+
+func runUsageLabelCases(t *testing.T, tests []usageLabelCase) {
+	t.Helper()
+	appNames := map[string]bool{"books": true, "games": true, "recipes": true}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

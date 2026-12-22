@@ -29,10 +29,9 @@ func runCodeCases(t *testing.T, cases []codeCase) {
 	}
 }
 
-func TestErrorCodes_Library(t *testing.T) {
+func TestErrorCodes_LibraryUnknownBooks(t *testing.T) {
 	c := newBooksTestClient(t)
 	unknown := uuid.NewString()
-	owned := addTestBook(t, "CodesBook").BookID.String()
 	foreign := seedContentBookInLibrary(t, "other-user-codes-2720").ID.String()
 
 	runCodeCases(t, []codeCase{
@@ -90,6 +89,14 @@ func TestErrorCodes_Library(t *testing.T) {
 			)
 			return err
 		}, connect.CodeNotFound},
+	})
+}
+
+func TestErrorCodes_LibraryInvalidInput(t *testing.T) {
+	c := newBooksTestClient(t)
+	owned := addTestBook(t, "CodesBook").BookID.String()
+
+	runCodeCases(t, []codeCase{
 		{"invalid book id", func(ctx context.Context) error {
 			_, err := c.RemoveBook(ctx, &booksv1.RemoveBookRequest{BookId: "nope"})
 			return err

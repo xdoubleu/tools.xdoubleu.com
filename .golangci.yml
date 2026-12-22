@@ -431,7 +431,6 @@ linters:
       - linters:
           - bodyclose
           - dupl
-          - funlen
           - goconst
           - gosec
           - noctx

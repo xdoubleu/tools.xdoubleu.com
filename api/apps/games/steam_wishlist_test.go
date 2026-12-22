@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/games/internal/models"
 	"tools.xdoubleu.com/apps/games/pkg/steam"
 	"tools.xdoubleu.com/apps/internal/consumption"
 )
@@ -64,6 +65,24 @@ func (c *wishlistFakeClient) GetStoreItems(
 	return apps, nil
 }
 
+func assetURL(id int, name string) string {
+	return fmt.Sprintf(
+		"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/"+
+			"%d/%s", id, name)
+}
+
+// assertWishlistImages checks the hashed image addresses and the fallback.
+func assertWishlistImages(t *testing.T, items []models.WishlistItem) {
+	t.Helper()
+	assert.Equal(t, assetURL(9001, "hash/capsule_616x353.jpg"), items[1].ImageURL,
+		"hashed capsule")
+	assert.Equal(t, assetURL(9001, "small/capsule_231x87.jpg"),
+		items[1].SmallCapsuleURL, "hashed small capsule")
+	assert.Equal(t, assetURL(9001, "head/header.jpg"), items[1].HeaderURL,
+		"hashed header")
+	assert.Equal(t, steam.CapsuleURL(9002), items[2].ImageURL, "unhashed fallback")
+}
+
 func TestSyncUser_Wishlist(t *testing.T) {
 	ctx := context.Background()
 	const user = "sync-wishlist-user"
@@ -102,24 +121,12 @@ func TestSyncUser_Wishlist(t *testing.T) {
 	require.NotNil(t, items[1].AddedAt)
 	assert.True(t, added.Equal(*items[1].AddedAt))
 	assert.Equal(t, 9002, items[2].ID, "unranked last")
-	asset := func(id int, name string) string {
-		return fmt.Sprintf(
-			"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/"+
-				"%d/%s", id, name)
-	}
-	assert.Equal(t, asset(9001, "hash/capsule_616x353.jpg"), items[1].ImageURL,
-		"hashed capsule")
-	assert.Equal(t, asset(9001, "small/capsule_231x87.jpg"),
-		items[1].SmallCapsuleURL, "hashed small capsule")
-	assert.Equal(t, asset(9001, "head/header.jpg"), items[1].HeaderURL,
-		"hashed header")
-	assert.Equal(t, steam.CapsuleURL(9002), items[2].ImageURL, "unhashed fallback")
-
+	assertWishlistImages(t, items)
 	owned, err := svc.GetGameByID(ctx, 9000, user)
 	require.NoError(t, err)
-	assert.Equal(t, asset(9000, "hash/capsule_616x353.jpg"), owned.ImageURL)
-	assert.Equal(t, asset(9000, "small/capsule_231x87.jpg"), owned.SmallCapsuleURL)
-	assert.Equal(t, asset(9000, "head/header.jpg"), owned.HeaderURL)
+	assert.Equal(t, assetURL(9000, "hash/capsule_616x353.jpg"), owned.ImageURL)
+	assert.Equal(t, assetURL(9000, "small/capsule_231x87.jpg"), owned.SmallCapsuleURL)
+	assert.Equal(t, assetURL(9000, "head/header.jpg"), owned.HeaderURL)
 
 	events, err := app.ListConsumption(ctx, user)
 	require.NoError(t, err)
@@ -144,8 +151,8 @@ func TestSyncUser_Wishlist(t *testing.T) {
 	require.NoError(t, svc.SyncUser(ctx, user))
 	owned, err = svc.GetGameByID(ctx, 9000, user)
 	require.NoError(t, err)
-	assert.Equal(t, asset(9000, "hash/capsule_616x353.jpg"), owned.ImageURL)
-	assert.Equal(t, asset(9000, "head/header.jpg"), owned.HeaderURL,
+	assert.Equal(t, assetURL(9000, "hash/capsule_616x353.jpg"), owned.ImageURL)
+	assert.Equal(t, assetURL(9000, "head/header.jpg"), owned.HeaderURL,
 		"stored header survives a failed lookup")
 	client.storeErr = nil
 
