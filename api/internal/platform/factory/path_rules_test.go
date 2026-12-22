@@ -35,12 +35,14 @@ func mergedLinkedTask(t *testing.T, env jobEnv, gh *fakeGitHub, number int) stri
 
 func TestAMergedPullRequestGoesToDoneByItsChangedFiles(t *testing.T) {
 	cases := map[string][]string{
-		"docs":      {"README.md", "docs/notes.md"},
-		"tests":     {"api/apps/books/foo_test.go", "x.test.ts", "a/b.test.tsx"},
-		"ci":        {".github/workflows/main.yml", "tools/x.sh", "api/Makefile"},
-		"factory":   {"wardcase/internal/runner/main.go", "api/internal/platform/factory/app.go"},
+		"docs":  {"README.md", "docs/notes.md"},
+		"tests": {"api/apps/books/foo_test.go", "x.test.ts", "a/b.test.tsx"},
+		"ci":    {".github/workflows/main.yml", "tools/x.sh", "api/Makefile"},
+		"factory": {"wardcase/internal/runner/main.go",
+			"api/internal/platform/factory/app.go"},
 		"container": {"wardcase/Containerfile", "flake.nix"},
-		"mixed":     {"docs/a.md", "x/y_test.go", "wardcase/internal/jobloop/z.go", ".github/ci.yml"},
+		"mixed": {"docs/a.md", "x/y_test.go",
+			"wardcase/internal/jobloop/z.go", ".github/ci.yml"},
 		"factory gen": {"proto/factory/v1/runners.proto", "api/gen/factory/v1/runners.pb.go",
 			"web/lib/gen/factory/v1/runners_pb.ts"},
 		"factory migration": {"api/internal/platform/factory/migrations/1_x.sql"},
