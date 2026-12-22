@@ -21,10 +21,10 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
-          go-version-file: './factory-runner/go.mod'
-          cache-dependency-path: './factory-runner/go.sum'
+          go-version-file: './wardcase/go.mod'
+          cache-dependency-path: './wardcase/go.sum'
       - name: Build
-        working-directory: './factory-runner'
+        working-directory: './wardcase'
         run: |
           # Jobs run in wardcase's base image of the newest wardcase-v* tag.
           version=$(git ls-remote --tags --refs origin 'wardcase-v*' \
@@ -63,10 +63,10 @@ jobs:
             exit 0
           fi
           KOBO_GATEWAY_SIGNING_KEY="$FACTORY_RUNNER_SIGNING_KEY" \
-            go run ./cmd/kobo-sign sign ../factory-runner/dist/factory-runner-darwin-arm64
+            go run ./cmd/kobo-sign sign ../wardcase/dist/factory-runner-darwin-arm64
       # build-api downloads this artifact.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: factory-runner-dist
-          path: factory-runner/dist
+          path: wardcase/dist
           retention-days: 1

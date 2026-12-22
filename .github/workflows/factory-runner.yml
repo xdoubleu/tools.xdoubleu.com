@@ -28,10 +28,10 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/Library/Caches/go-build
-          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('factory-runner/go.sum') }}
+          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('wardcase/go.sum') }}
           restore-keys: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       - name: golangci-lint
-        run: for dir in factory-runner selfupdate wardcase; do (cd "$dir" && golangci-lint run); done
+        run: for dir in selfupdate wardcase; do (cd "$dir" && golangci-lint run); done
 
   test:
     name: Factory Runner Test
@@ -49,10 +49,10 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/Library/Caches/go-build
-          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('factory-runner/go.sum') }}
+          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('wardcase/go.sum') }}
           restore-keys: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       - name: Test with coverage
-        run: for dir in factory-runner selfupdate wardcase; do make -C "$dir" test/cov/report; done
+        run: for dir in selfupdate wardcase; do make -C "$dir" test/cov/report; done
       - name: Patch coverage (changed lines >= 80%)
         if: github.event_name == 'pull_request'
-        run: for dir in factory-runner selfupdate wardcase; do (cd "$dir" && ../scripts/diff_coverage.sh go coverage.out); done
+        run: for dir in selfupdate wardcase; do (cd "$dir" && ../scripts/diff_coverage.sh go coverage.out); done

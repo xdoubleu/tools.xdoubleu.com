@@ -28,7 +28,6 @@ md='\.md$'
 api=0; any '^api/' "$md" || api=1
 web=0; any '^web/' "$md" || web=1
 kobo=0; any '^kobo-gateway/' "$md" || kobo=1
-runner=0; any '^factory-runner/' "$md" || runner=1
 infra=0; any '^infra/' "$md" || infra=1
 config_api=0; any '^config/deploy\.api\.yml$' '' || config_api=1
 proto=0; any '^(proto/|api/buf\.gen\.yaml$|web/buf\.gen\.yaml$|api/Makefile$|web/package\.json$)' '' || proto=1
@@ -45,7 +44,7 @@ direct() { local x; for x in "$@"; do [ "$x" = 0 ] && return 0; done; return 1; 
 yn() { if "$@"; then echo true; else echo false; fi; }
 
 kobo_t() { on "$kobo" "$selfupdate"; }
-runner_t() { on "$runner" "$selfupdate" "$wardcase"; }
+runner_t() { on "$selfupdate" "$wardcase"; }
 
 echo "proto=$(yn on "$proto")"
 echo "api=$(yn on "$api" "$wardcase" "$proto" "$config_api")"
@@ -55,4 +54,4 @@ echo "factory_runner=$(yn runner_t)"
 echo "infra=$(yn on "$infra")"
 echo "flake=$(yn on "$flake")"
 # Anything baked into the api image (build-api and the macOS builds it bundles).
-echo "deployable=$(yn direct "$api" "$web" "$proto" "$kobo" "$selfupdate" "$runner" "$wardcase" "$config_api")"
+echo "deployable=$(yn direct "$api" "$web" "$proto" "$kobo" "$selfupdate" "$wardcase" "$config_api")"

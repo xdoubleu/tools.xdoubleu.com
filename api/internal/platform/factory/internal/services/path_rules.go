@@ -44,7 +44,9 @@ func selfCheckedRule(file string) string {
 		strings.HasPrefix(file, "tools/") || path.Base(file) == "Containerfile" ||
 		path.Base(file) == "flake.nix" || path.Base(file) == "flake.lock":
 		return "CI/build"
-	case hasAnyPrefix(file, "factory-runner/", "api/internal/platform/factory/"):
+	case hasAnyPrefix(file, "api/internal/platform/factory/",
+		"wardcase/cmd/factory-runner/", "wardcase/internal/runner/",
+		"wardcase/internal/jobloop/"):
 		return "factory"
 	case hasAnyPrefix(file, "diff-coverage/"):
 		return "CI/build"
