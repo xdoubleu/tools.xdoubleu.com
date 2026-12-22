@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/wardkeep/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/models"
 )
 
 // observeSignals records the source events named in texts, keeping them open. A

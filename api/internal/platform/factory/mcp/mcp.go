@@ -1,5 +1,5 @@
 // Package mcp serves the board's factory_ tools to agent accounts and people.
-// The handlers are wardkeep's; this adapts who is calling and
+// The handlers are boardmcp's; this adapts who is calling and
 // how results are shaped.
 package mcp
 
@@ -15,11 +15,11 @@ import (
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	sharedmodels "tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/boardmcp"
+	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 	"tools.xdoubleu.com/internal/platform/factory/present"
 	"tools.xdoubleu.com/internal/platform/mcptools"
-	"tools.xdoubleu.com/wardkeep/boardmcp"
-	"tools.xdoubleu.com/wardkeep/models"
-	"tools.xdoubleu.com/wardkeep/services"
 )
 
 // mcpAppName is the app whose grant the factory_ tools need.

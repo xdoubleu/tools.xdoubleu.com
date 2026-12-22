@@ -9,8 +9,8 @@ import (
 	iapp "tools.xdoubleu.com/internal/app"
 	fconnect "tools.xdoubleu.com/internal/platform/factory/connect"
 	fhttp "tools.xdoubleu.com/internal/platform/factory/http"
+	"tools.xdoubleu.com/internal/platform/factory/internal/webhook"
 	fmcp "tools.xdoubleu.com/internal/platform/factory/mcp"
-	"tools.xdoubleu.com/wardkeep/webhook"
 )
 
 func (a *Factory) Routes(prefix string, mux *http.ServeMux) {

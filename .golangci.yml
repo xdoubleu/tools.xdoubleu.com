@@ -167,21 +167,30 @@ linters:
               desc: services reach storage through their own interfaces
             - pkg: net/http
               desc: services know no transport
-        # Wardkeep, the factory core, imports only its own packages and wardcase;
-        # the api's store, auth, GitHub, Slack and transport reach it through
-        # ports the platform adapts.
+        # The board core imports only its own packages and wardcase; the api's
+        # store, auth, GitHub, Slack and transport reach it through ports the
+        # platform adapts.
         factory-core:
           files:
-            - "**/wardkeep/**"
+            - "**/internal/platform/factory/internal/models/**"
+            - "**/internal/platform/factory/internal/services/**"
+            - "**/internal/platform/factory/internal/boardmcp/**"
+            - "**/internal/platform/factory/internal/webhook/**"
+            - "**/internal/platform/factory/internal/reviewpolicy/**"
             - "!**/*_test.go"
           list-mode: lax
           deny:
             - pkg: tools.xdoubleu.com/internal
-              desc: wardkeep never imports the product that imports it
+              desc: the board core never imports the product around it
             - pkg: tools.xdoubleu.com/apps
-              desc: wardkeep never imports the product that imports it
+              desc: the board core never imports the product around it
           allow:
-            - tools.xdoubleu.com/wardkeep
+            - tools.xdoubleu.com/internal/kit/database$
+            - tools.xdoubleu.com/internal/platform/factory/internal/models
+            - tools.xdoubleu.com/internal/platform/factory/internal/services
+            - tools.xdoubleu.com/internal/platform/factory/internal/reviewpolicy
+            - tools.xdoubleu.com/internal/platform/factory/internal/webhook
+            - tools.xdoubleu.com/internal/platform/factory/githubapp
             - tools.xdoubleu.com/wardcase
         apps-books-internal:
           files:
@@ -301,7 +310,6 @@ linters:
         - ^google.golang.org/protobuf/.+Options$
         - ^gopkg.in/yaml.v3.Node$
         - ^tools\.xdoubleu\.com/gen/.+$
-        - ^tools\.xdoubleu\.com/wardkeep/gen/.+$
         - ^tools\.xdoubleu\.com/wardcase/internal/openshell/gen/.+$
         - ^tools\.xdoubleu\.com/internal/kit/httpclient\.Config$
         - ^crypto/tls.Config$

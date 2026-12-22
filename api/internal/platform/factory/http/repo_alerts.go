@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/wardkeep/services"
+	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 )
 
 // RepoAlerts serves POST /factory/alerts/{repo}: a repo's own alert webhook. The

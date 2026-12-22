@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/wardkeep/services"
+	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 )
 
 func TestReportSetupFailureFingerprintsByCauseAndRepo(t *testing.T) {

@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/wardkeep/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/models"
 )
 
 // noPRFilter selects jobs that succeeded unexplained without a pull request.
