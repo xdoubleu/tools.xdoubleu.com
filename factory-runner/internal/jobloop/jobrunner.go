@@ -244,15 +244,6 @@ type JobRunner struct {
 	Proxy func(
 		job *ClaimedJob, servers []MCPServer, creds []CredentialRoute,
 	) (ProxyListener, error)
-	// OpenChat opens a chat's harness session; nil means wardcase's, in a VM from
-	// Sandbox. Tests replace it.
-	OpenChat ChatOpener
-	// DiscardChat removes a closed chat's worktree; nil means wardcase's. Tests
-	// replace it.
-	DiscardChat func(ctx context.Context, path string) error
-	// CommitChat commits a handed-off chat's leftovers to its branch and returns the
-	// head; nil means wardcase's. Tests replace it.
-	CommitChat func(ctx context.Context, path, message string) (string, error)
 	// Activity, when set, holds the Mac awake and blocks self-update while a job runs.
 	Activity Activity
 	// Sessions runs a Claude job's attempts through wardcase's session API; nil
@@ -527,7 +518,6 @@ func (r *JobRunner) Loop(ctx context.Context) error {
 func (r *JobRunner) loop(ctx context.Context, clk Clock) error {
 	r.CleanSessions(ctx)
 	r.CleanJobs(ctx)
-	r.CleanChats(ctx)
 	// A boot-time sweep covers a crash or a self-update restart, which may have
 	// left a job VM and its network behind.
 	r.sweepVMs(ctx)
@@ -545,7 +535,6 @@ func (r *JobRunner) loop(ctx context.Context, clk Clock) error {
 			swept = clk.Now()
 			r.CleanSessions(ctx)
 			r.CleanJobs(ctx)
-			r.CleanChats(ctx)
 		}
 		limit := r.slotsAt(clk.Now())
 		if (r.Paused != nil && r.Paused()) || r.claimsHeld(clk.Now()) {
@@ -613,12 +602,6 @@ func (r *JobRunner) run(ctx context.Context, job *ClaimedJob) {
 	}
 
 	r.running.Store(job.ID, struct{}{})
-	if job.ChatID != "" {
-		// The server finishes a chat's job when the chat ends, so no CompleteJob.
-		r.runChat(ctx, job)
-		r.running.Delete(job.ID)
-		return
-	}
 	res := r.execute(ctx, job)
 	r.running.Delete(job.ID)
 	if res.limited && job.Routine == "" {
@@ -1113,7 +1096,7 @@ func (r *JobRunner) invocation(
 }
 
 // prepareClone makes the job's clone: the task's existing branch when it was
-// pushed, else a handed-off chat's branch on this Mac, else the work an earlier job
+// pushed, else the work an earlier job
 // left in a clone on this Mac, else a new branch off the base. It also returns the
 // commit an existing branch began at ("" for a new one or a taken-over clone),
 // where the host's checks start.
@@ -1135,15 +1118,6 @@ func (r *JobRunner) prepareClone(
 	}
 	if found {
 		return tip, nil
-	}
-	if job.LocalBranch {
-		local, localErr := r.cloneLocal(ctx, job, cloneDir)
-		if localErr != nil {
-			return "", fmt.Errorf("continue the chat's branch %s: %w", job.Branch, localErr)
-		}
-		if local {
-			return "", nil
-		}
 	}
 	if r.takeStranded(job, cloneDir, kept) == nil {
 		dirs.note, dirs.taken = noteFromMac, true

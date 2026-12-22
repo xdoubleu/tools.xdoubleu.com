@@ -2,7 +2,6 @@ package jobloop_test
 
 import (
 	"context"
-	"net/http"
 	"testing"
 	"time"
 
@@ -56,15 +55,6 @@ func TestCheckRoutineRefusesWhatTheRunnerDoesNotAllow(t *testing.T) {
 		mutate(j)
 		assert.ErrorIs(t, jobloop.CheckRoutine(j), jobloop.ErrRefused, name)
 	}
-}
-
-func TestChatGoneMeansTheServerRefusesTheRunner(t *testing.T) {
-	assert.True(t, jobloop.ChatGone(&jobloop.DialError{Status: http.StatusUnauthorized}))
-	assert.True(t, jobloop.ChatGone(&jobloop.DialError{Status: http.StatusForbidden}))
-	assert.True(t, jobloop.ChatGone(&jobloop.DialError{Status: http.StatusNotFound}))
-	assert.False(t, jobloop.ChatGone(&jobloop.DialError{Status: http.StatusBadGateway}))
-	assert.False(t, jobloop.ChatGone(assert.AnError))
-	assert.Contains(t, (&jobloop.DialError{Status: 403}).Error(), "403")
 }
 
 func TestUnauthenticatedIsTheServersCode(t *testing.T) {

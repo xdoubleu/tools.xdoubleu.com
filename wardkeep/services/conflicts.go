@@ -163,7 +163,7 @@ func (s *JobService) resolveLingering(ctx context.Context, r linkedReview) error
 	}
 	if _, err = s.jobs.Create(ctx, models.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
-		ID: uuid.Nil, Kind: "", TaskID: task.ID, TaskNumber: 0, RepoID: repoID,
+		ID: uuid.Nil, TaskID: task.ID, TaskNumber: 0, RepoID: repoID,
 		Harness: "", Model: "", Prompt: prompt, Status: "", Branch: r.branch,
 		SessionID: "", Outcome: "", ParentJobID: parent, PRURL: "", RunnerID: nil,
 		PRState: "", PRCI: "", PRReview: "", CreatedBy: conflictAuthor,

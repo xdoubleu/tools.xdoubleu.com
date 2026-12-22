@@ -32,7 +32,7 @@ func newStores(r *repositories.Repositories) services.Stores {
 	return services.Stores{
 		Tasks: r.Tasks, Repos: r.Repos, Runners: r.Runners, Jobs: r.Jobs,
 		Events: r.Events, Settings: r.Settings, Linked: r.Linked, Lingering: r.Lingering,
-		Routines: r.Routines, Chats: r.Chats, CI: r.CI,
+		Routines: r.Routines, CI: r.CI,
 	}
 }
 

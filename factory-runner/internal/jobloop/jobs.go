@@ -27,14 +27,8 @@ type ClaimedJob struct {
 	ResumeSessionID string `json:"resumeSessionId"`
 	// Routine names the routine of a task-less job; TaskID is then empty.
 	Routine string `json:"routine"`
-	// ChatID is set for a chat session's job: the runner bridges the session to a
-	// harness instead of running a prompt. TaskID and Prompt are then empty.
-	ChatID string `json:"chatId"`
 	// Review is what the server's policy asks of the job's pull request.
 	Review *ReviewDecision `json:"review"`
-	// LocalBranch says Branch may exist only in a handed-off chat's clone on this
-	// Mac, which the job continues from when the branch is not on GitHub.
-	LocalBranch bool `json:"localBranch"`
 }
 
 // ReviewDecision is what a job's pull request needs before it merges.

@@ -7,12 +7,11 @@ import (
 )
 
 // RegisterAdmin registers the services an admin's browser session or agent
-// reaches: the board, the repos, runner pairing and chats.
+// reaches: the board, the repos, runner pairing.
 func RegisterAdmin(s *connectv2.Server, d *Deps) {
 	factoryv1connect.RegisterTaskServiceHandler(s, &taskConnectHandler{app: d})
 	factoryv1connect.RegisterRepoServiceHandler(s, &repoConnectHandler{app: d})
 	factoryv1connect.RegisterRunnerAdminServiceHandler(s, &runnerAdminHandler{app: d})
-	factoryv1connect.RegisterChatServiceHandler(s, &chatConnectHandler{app: d})
 	factoryv1connect.RegisterMonitoringServiceHandler(s, &monitoringHandler{app: d})
 }
 

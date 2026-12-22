@@ -42,14 +42,7 @@ const mockClient = {
   getMonitoring: vi.fn().mockResolvedValue({ count: 0, sections: [] }),
   listRunners: vi.fn().mockResolvedValue({ runners: [] }),
   createRunner: vi.fn().mockResolvedValue({ pairingCode: 'ABCDE-FGHJK' }),
-  revokeRunner: vi.fn().mockResolvedValue({}),
-  listChats: vi.fn().mockResolvedValue({ chats: [] }),
-  startChat: vi.fn().mockResolvedValue({ chat: { id: 'c1' } }),
-  attachChatRepo: vi.fn().mockResolvedValue({ chat: { id: 'c1', repoId: 'r1' } }),
-  sendChatMessage: vi.fn().mockResolvedValue({}),
-  answerChat: vi.fn().mockResolvedValue({}),
-  stopChat: vi.fn().mockResolvedValue({ chat: { id: 'c1', report: 'left' } }),
-  handOffChat: vi.fn().mockResolvedValue({ chat: { id: 'c1' }, task: { id: 't1' } })
+  revokeRunner: vi.fn().mockResolvedValue({})
 }
 vi.mock('@/lib/client', () => ({
   createServiceClient: vi.fn(() => mockClient)
@@ -57,8 +50,7 @@ vi.mock('@/lib/client', () => ({
 vi.mock('@/lib/gen/factory/v1/factory_pb', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   TaskService: {},
-  RepoService: {},
-  ChatService: {}
+  RepoService: {}
 }))
 vi.mock('@/lib/gen/factory/v1/agent_accounts_pb', () => ({ AgentAccountService: {} }))
 vi.mock('@/lib/gen/factory/v1/monitoring_pb', () => ({ MonitoringService: {} }))
@@ -66,8 +58,6 @@ vi.mock('@/lib/gen/factory/v1/runners_pb', () => ({ RunnerAdminService: {} }))
 
 import useSWR from 'swr'
 import {
-  useChatActions,
-  useFactoryChats,
   useFactoryActions,
   useFactoryAgents,
   useFactoryRepos,
@@ -472,67 +462,5 @@ describe('useJobLog', () => {
   it('does not refresh a log that was never active', () => {
     renderHook(() => useJobLog('j-1', false))
     expect(mockSwrMutate).not.toHaveBeenCalled()
-  })
-})
-
-describe('chats', () => {
-  it('lists every chat', () => {
-    renderHook(() => useFactoryChats())
-    expect(mockUseSWR).toHaveBeenCalledWith('/factory/chats', expect.any(Function))
-    expect(mockClient.listChats).toHaveBeenCalledWith({ activeOnly: false })
-  })
-
-  it('starts, sends, answers and closes', async () => {
-    mockMutate.mockClear()
-    const { result } = renderHook(() => useChatActions())
-    expect(await result.current.start('r1', 2, 'run1')).toEqual({ id: 'c1' })
-    expect(mockClient.startChat).toHaveBeenCalledWith({
-      repoId: 'r1',
-      harness: 2,
-      runnerId: 'run1',
-      taskId: ''
-    })
-    await result.current.start('r1', 2, 'run1', 't1')
-    expect(mockClient.startChat).toHaveBeenLastCalledWith({
-      repoId: 'r1',
-      harness: 2,
-      runnerId: 'run1',
-      taskId: 't1'
-    })
-    await result.current.send('c1', 'hi')
-    expect(mockClient.sendChatMessage).toHaveBeenCalledWith({ id: 'c1', text: 'hi' })
-    await result.current.answer('c1', 'yes')
-    expect(mockClient.answerChat).toHaveBeenCalledWith({ id: 'c1', text: 'yes', askId: 0 })
-    expect(await result.current.close('c1')).toEqual({ id: 'c1', report: 'left' })
-    expect(mockClient.stopChat).toHaveBeenCalledWith({ id: 'c1', report: '', summary: '' })
-    await result.current.close('c1', 'Done.')
-    expect(mockClient.stopChat).toHaveBeenLastCalledWith({
-      id: 'c1',
-      report: '',
-      summary: 'Done.'
-    })
-    expect(mockMutate).toHaveBeenCalledTimes(4)
-  })
-
-  it('attaches a repo to a repo-less chat and refreshes the chats', async () => {
-    mockMutate.mockClear()
-    const { result } = renderHook(() => useChatActions())
-    expect(await result.current.attachRepo('c1', 'r1')).toEqual({ id: 'c1', repoId: 'r1' })
-    expect(mockClient.attachChatRepo).toHaveBeenCalledWith({ id: 'c1', repoId: 'r1' })
-    expect(mockMutate).toHaveBeenCalledWith('/factory/chats')
-  })
-
-  it('hands a chat off and refreshes the chats and the board', async () => {
-    mockMutate.mockClear()
-    const { result } = renderHook(() => useChatActions())
-    const res = await result.current.handOff('c1', 'Finish', 'note')
-    expect(res.task).toEqual({ id: 't1' })
-    expect(mockClient.handOffChat).toHaveBeenCalledWith({
-      id: 'c1',
-      title: 'Finish',
-      report: 'note'
-    })
-    expect(mockMutate).toHaveBeenCalledWith('/factory/chats')
-    expect(mockMutate).toHaveBeenCalledWith('/factory/tasks')
   })
 })

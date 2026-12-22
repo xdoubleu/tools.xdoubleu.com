@@ -6,7 +6,6 @@ import (
 	"embed"
 	"errors"
 	"log/slog"
-	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -17,7 +16,6 @@ import (
 	"tools.xdoubleu.com/internal/kit/threading"
 	"tools.xdoubleu.com/internal/platform/auth"
 	fconnect "tools.xdoubleu.com/internal/platform/factory/connect"
-	fhttp "tools.xdoubleu.com/internal/platform/factory/http"
 	"tools.xdoubleu.com/internal/platform/factory/internal/jobs"
 	"tools.xdoubleu.com/internal/platform/factory/internal/repositories"
 	"tools.xdoubleu.com/internal/platform/jobqueue"
@@ -59,9 +57,6 @@ type Factory struct {
 	threads              services.Threads
 	digests              services.DigestSource
 	reporterMail         services.ReporterMail
-	// chatWS is shared by the routes and the MCP tools, which both push chat events.
-	chatWSOnce sync.Once
-	chatWS     *fhttp.ChatWS
 }
 
 // WithJobAccounts makes every claimed job run as an agent account of its own,
@@ -196,8 +191,6 @@ func New(
 		threads:       nil,
 		digests:       nil,
 		reporterMail:  services.ReporterMail{Email: nil, Send: nil, WebURL: ""},
-		chatWSOnce:    sync.Once{},
-		chatWS:        nil,
 	}
 	for _, opt := range opts {
 		opt(a)

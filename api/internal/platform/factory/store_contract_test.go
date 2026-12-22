@@ -14,7 +14,6 @@ func TestPostgresStoresKeepTheContract(t *testing.T) {
 	storetest.Run(t, func(t *testing.T) storetest.Stores {
 		ctx := context.Background()
 		_, err := testDB.Exec(ctx, `
-			DELETE FROM factory.chat_sessions;
 			DELETE FROM factory.jobs;
 			DELETE FROM factory.tasks;
 			DELETE FROM factory.runners;
@@ -31,7 +30,7 @@ func TestPostgresStoresKeepTheContract(t *testing.T) {
 			Tasks: repos.Tasks, Repos: repos.Repos, Settings: repos.Settings,
 			Runners: repos.Runners, Jobs: repos.Jobs, Events: repos.Events,
 			Linked: repos.Linked, Lingering: repos.Lingering,
-			Routines: repos.Routines, Chats: repos.Chats, CI: repos.CI,
+			Routines: repos.Routines, CI: repos.CI,
 		}
 	})
 }

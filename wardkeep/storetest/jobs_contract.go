@@ -386,36 +386,19 @@ func jobsContract(t *testing.T, s Stores) {
 		none, err := s.Jobs.FailedSince(ctx, time.Now().Add(time.Hour), 50)
 		require.NoError(t, err)
 		assert.Empty(t, none)
-
-		pinned := newTask(t, s, repo, "pinned to a gone runner")
-		require.NoError(t, s.Runners.Touch(ctx, runner.ID, ""))
-		_, err = s.Runners.Revoke(ctx, runner.ID)
-		require.NoError(t, err)
-		require.NoError(t, s.Tasks.SetRunner(ctx, pinned.ID, runner.ID, "agent/p"))
-		pinnedJob := newJob(t, s, repo, pinned)
-		expired, err := s.Jobs.ExpirePinned(ctx, time.Now().Add(time.Hour))
-		require.NoError(t, err)
-		require.Len(t, expired, 1)
-		assert.Equal(t, pinnedJob.ID, expired[0].ID)
-		assert.Equal(t, models.JobCancelled, expired[0].Status)
 	})
 
 	t.Run("failure counts", func(t *testing.T) {
 		bare := newTask(t, s, repo, "no pull request")
 		bareJob := newJob(t, s, repo, bare)
+		// Only one runner is paired at a time.
+		_, err := s.Runners.Revoke(ctx, runner.ID)
+		require.NoError(t, err)
 		fresh := pairedRunner(t, s)
-		_, err := s.Jobs.Claim(ctx, fresh.ID, 9, models.HarnessOpenCode, "m", false)
+		_, err = s.Jobs.Claim(ctx, fresh.ID, 9, models.HarnessOpenCode, "m", false)
 		require.NoError(t, err)
 		_, err = s.Jobs.Complete(ctx, bareJob.ID, models.JobSucceeded,
 			"changes not verified", "", "", fresh.ID, false, nil)
-		require.NoError(t, err)
-
-		pinned := newTask(t, s, repo, "pinned to another runner")
-		require.NoError(t, s.Tasks.SetRunner(ctx, pinned.ID, runner.ID, "agent/x"))
-		newJob(t, s, repo, pinned)
-		_, err = s.Jobs.Claim(ctx, fresh.ID, 9, models.HarnessOpenCode, "m", false)
-		require.ErrorIs(t, err, storage.ErrNotFound, "another runner holds the branch")
-		_, err = s.Jobs.CancelForTask(ctx, pinned.ID)
 		require.NoError(t, err)
 
 		counts, err := s.Jobs.FailureCounts(ctx, time.Now().Add(-time.Hour),

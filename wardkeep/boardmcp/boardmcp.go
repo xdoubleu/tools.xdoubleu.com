@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -44,18 +43,6 @@ type Presenter interface {
 	RoutineDeleted() proto.Message
 }
 
-// ChatPublisher pushes a chat's new events to the sockets watching it.
-type ChatPublisher interface {
-	Publish(id uuid.UUID)
-}
-
-// ChatAskWait is how long one factory_chat_ask call waits for the answer: well
-// within the request's budget, after which the agent asks again with the ask_id.
-// It is a variable so tests can shorten it.
-//
-//nolint:gochecknoglobals // a tunable, set only by tests
-var ChatAskWait = 15 * time.Second
-
 // StatusNames lists the board's columns for tool descriptions.
 const statusNames = services.StatusNames
 
@@ -63,7 +50,6 @@ type tools struct {
 	svc     *services.Services
 	auth    Auth
 	present Presenter
-	chats   ChatPublisher
 }
 
 type argsFunc[In any] func(context.Context, In) (proto.Message, error)
@@ -120,19 +106,10 @@ func (t *tools) resolveRepo(ctx context.Context, ref string) (uuid.UUID, error) 
 	return uuid.Nil, errors.New("unknown repo")
 }
 
-// Register adds the factory_ tools to srv. chats may be nil for a host without
-// chats, where factory_chat_ask finds no chat session anyway.
+// Register adds the factory_ tools to srv.
 func Register(
 	srv *mcp.Server, svc *services.Services, auth Auth, present Presenter,
-	chats ChatPublisher,
 ) {
-	if chats == nil {
-		chats = noChats{}
-	}
-	t := &tools{svc: svc, auth: auth, present: present, chats: chats}
+	t := &tools{svc: svc, auth: auth, present: present}
 	t.register(srv)
 }
-
-type noChats struct{}
-
-func (noChats) Publish(uuid.UUID) {}

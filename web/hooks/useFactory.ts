@@ -3,13 +3,11 @@ import useSWR, { useSWRConfig } from 'swr'
 import { swrKeys } from '@/lib/swrKeys'
 import { createServiceClient } from '@/lib/client'
 import { AgentAccountService } from '@/lib/gen/factory/v1/agent_accounts_pb'
-import { ChatService, RepoService, TaskService } from '@/lib/gen/factory/v1/factory_pb'
+import { RepoService, TaskService } from '@/lib/gen/factory/v1/factory_pb'
 import { MonitoringService } from '@/lib/gen/factory/v1/monitoring_pb'
 import { RunnerAdminService } from '@/lib/gen/factory/v1/runners_pb'
 import type {
   GetTaskResponse,
-  Harness,
-  ListChatsResponse,
   JobEvent,
   ListReposResponse,
   ListRoutinesResponse,
@@ -56,49 +54,6 @@ export function useFactoryRoutines() {
         data?.routines.some((r) => jobActive(r.lastJob)) ? JOB_POLL_MS : 0
     }
   )
-}
-
-/** Every chat, newest first. */
-export function useFactoryChats() {
-  const client = createServiceClient(ChatService)
-  return useSWR<ListChatsResponse, Error>(swrKeys.factoryChats, () =>
-    client.listChats({ activeOnly: false })
-  )
-}
-
-/** Chat writes; each revalidates the chat list. */
-export function useChatActions() {
-  const client = createServiceClient(ChatService)
-  const { mutate } = useSWRConfig()
-  return {
-    start: async (repoId: string, harness: Harness, runnerId: string, taskId = '') => {
-      const { chat } = await client.startChat({ repoId, harness, runnerId, taskId })
-      await mutate(swrKeys.factoryChats)
-      return chat
-    },
-    /** Attaches a repo to a repo-less chat; the chat continues in place. */
-    attachRepo: async (id: string, repoId: string) => {
-      const { chat } = await client.attachChatRepo({ id, repoId })
-      await mutate(swrKeys.factoryChats)
-      return chat
-    },
-    send: (id: string, text: string) => client.sendChatMessage({ id, text }),
-    /** Answers the chat's question card `askId`, or with 0 a question asked in prose. */
-    answer: (id: string, text: string, askId = 0) => client.answerChat({ id, text, askId }),
-    /** Closes the chat; the runner reports what it left behind. A summary is posted on the chat's task. */
-    close: async (id: string, summary = '') => {
-      const { chat } = await client.stopChat({ id, report: '', summary })
-      await mutate(swrKeys.factoryChats)
-      return chat
-    },
-    /** Closes the chat and files its changes as a Backlog task; `title` names a new task. */
-    handOff: async (id: string, title: string, report: string) => {
-      const res = await client.handOffChat({ id, title, report })
-      await mutate(swrKeys.factoryChats)
-      await mutate(swrKeys.factoryTasks)
-      return res
-    }
-  }
 }
 
 /** How often the runner's state is refreshed: a little under its 45 s online window. */

@@ -24,7 +24,7 @@ const jobColumns = `id,
 	finished_at, pr_url, runner_id, pr_state, pr_ci, pr_review, parent_job_id,
 	model, limited, limit_resets_at,
 	COALESCE((SELECT number FROM factory.tasks WHERE id = task_id), 0), routine,
-	kind, finished_harness, finished_model,
+	finished_harness, finished_model,
 	alert_key, alert_context, slack_channel, slack_thread_ts`
 
 func scanJob(row rowScanner) (*models.Job, error) {
@@ -34,7 +34,7 @@ func scanJob(row rowScanner) (*models.Job, error) {
 		&j.SessionID, &j.Outcome, &j.CreatedBy, &j.CreatedAt, &j.StartedAt,
 		&j.LastCheckIn, &j.FinishedAt, &j.PRURL,
 		&j.RunnerID, &j.PRState, &j.PRCI, &j.PRReview, &j.ParentJobID,
-		&j.Model, &j.Limited, &j.LimitResetsAt, &j.TaskNumber, &j.Routine, &j.Kind,
+		&j.Model, &j.Limited, &j.LimitResetsAt, &j.TaskNumber, &j.Routine,
 		&j.FinishedHarness, &j.FinishedModel,
 		&j.AlertKey, &j.AlertContext, &j.SlackChannel, &j.SlackThreadTS,
 	)
@@ -163,10 +163,6 @@ func (r *JobsRepository) Claim(
 				AND EXISTS (
 					SELECT 1 FROM factory.repos rp, factory.runners rn
 					WHERE rp.id = j.repo_id AND rp.archived_at IS NULL AND rn.id = $1
-				)
-				AND NOT EXISTS (
-					SELECT 1 FROM factory.tasks t WHERE t.id = j.task_id
-						AND t.runner_id IS NOT NULL AND t.runner_id <> $1
 				)
 			ORDER BY (j.created_by = ANY($4) OR coalesce(j.routine, '') = $5) DESC,
 				(j.created_by = 'system:github') DESC, j.created_at, j.id
@@ -322,39 +318,6 @@ func (r *JobsRepository) CancelForTask(
 		RETURNING `+jobColumns, taskID))
 }
 
-// ExpirePinned cancels the queued jobs of tasks pinned to a runner that has been
-// silent or revoked since cutoff, among those queued since before it, and returns
-// them.
-func (r *JobsRepository) ExpirePinned(
-	ctx context.Context,
-	cutoff time.Time,
-) ([]models.Job, error) {
-	rows, err := r.db.Query(ctx, `
-		UPDATE factory.jobs SET status = 'cancelled', finished_at = now(),
-			outcome = 'The runner holding the task''s branch is gone.'
-		WHERE status = 'queued' AND created_at < $1 AND id IN (
-			SELECT j.id FROM factory.jobs j
-				JOIN factory.tasks t ON t.id = j.task_id
-				JOIN factory.runners rn ON rn.id = t.runner_id
-			WHERE rn.revoked_at IS NOT NULL OR rn.last_seen IS NULL
-				OR rn.last_seen < $1)
-		RETURNING `+jobColumns, cutoff)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var out []models.Job
-	for rows.Next() {
-		j, scanErr := scanJob(rows)
-		if scanErr != nil {
-			return nil, scanErr
-		}
-		out = append(out, *j)
-	}
-	return out, rows.Err()
-}
-
 // ExpireLost marks every running job that hasn't checked in since cutoff as
 // lost and returns them.
 func (r *JobsRepository) ExpireLost(
@@ -485,7 +448,7 @@ func (r *JobsRepository) SetPullRequestStatus(
 	return postgres.PgxErrorToHTTPError(err)
 }
 
-// FailedSince lists the failed or lost task jobs (no routines, no chats) created
+// FailedSince lists the failed or lost task jobs (no routines) created
 // since the cutoff, newest first, at most limit of them.
 func (r *JobsRepository) FailedSince(
 	ctx context.Context,
@@ -494,7 +457,7 @@ func (r *JobsRepository) FailedSince(
 ) ([]models.Job, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT `+jobColumns+` FROM factory.jobs
-		WHERE kind = 'task' AND routine = '' AND status IN ('failed', 'lost')
+		WHERE routine = '' AND status IN ('failed', 'lost')
 		AND created_at >= $1
 		ORDER BY created_at DESC, id LIMIT $2`, since, limit)
 	if err != nil {
@@ -592,7 +555,7 @@ func (r *JobsRepository) SucceededSince(
 ) ([]models.Job, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT `+jobColumns+` FROM factory.jobs
-		WHERE repo_id = $1 AND kind = 'task' AND status = 'succeeded'
+		WHERE repo_id = $1 AND status = 'succeeded'
 			AND task_id IS NOT NULL AND started_at > $2
 		ORDER BY started_at LIMIT 20`, repoID, since)
 	if err != nil {

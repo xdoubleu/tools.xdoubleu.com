@@ -136,7 +136,7 @@ func (s *JobService) requeue(
 	}
 	next := models.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
-		ID: uuid.Nil, Kind: "", TaskID: task.ID, TaskNumber: 0, RepoID: last.RepoID,
+		ID: uuid.Nil, TaskID: task.ID, TaskNumber: 0, RepoID: last.RepoID,
 		Harness: "", Model: "", Prompt: last.Prompt, Status: "",
 		Branch: last.Branch, SessionID: "", Outcome: "",
 		ParentJobID: last.ParentJobID, PRURL: "", RunnerID: nil, PRState: "",

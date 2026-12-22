@@ -78,7 +78,6 @@ describe('sections', () => {
       ],
       factory: [
         { label: 'Board', href: '/factory' },
-        { label: 'Chat', href: '/factory/chat' },
         { label: 'Monitoring', href: '/factory/monitoring' },
         {
           label: 'Config',

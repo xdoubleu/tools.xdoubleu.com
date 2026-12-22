@@ -52,7 +52,6 @@ func newJobRunner(
 	disks := watchedDisks(cfg, dataDir, exec)
 	jobs := &runner.JobRunner{
 		NoCIGrace: 0, BoardURL: "",
-		OpenChat: nil, DiscardChat: nil, CommitChat: nil,
 		API:   runner.NewClient(cfg.Server, Release),
 		Token: token,
 		Git: &runner.Git{

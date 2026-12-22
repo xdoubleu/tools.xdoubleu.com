@@ -37,20 +37,9 @@ type (
 	JobRunner      = wk.JobRunner
 	PullRequest    = wk.PullRequest
 	BranchRef      = wk.BranchRef
-	PausedChat     = wk.PausedChat
-	ChatLeft       = wk.ChatLeft
-	ChatSpec       = wk.ChatSpec
 	SessionAPI     = wk.SessionAPI
 	Error          = wk.Error
 	clock          = wk.Clock
-
-	ChatFrame   = wk.ChatFrame
-	ChatEvent   = wk.ChatEvent
-	ChatUpdate  = wk.ChatUpdate
-	ChatConn    = wk.ChatConn
-	ChatAPI     = wk.ChatAPI
-	StoppedChat = wk.StoppedChat
-	DialError   = wk.DialError
 )
 
 // The runner's Activity implements what a job run needs of one.
@@ -107,10 +96,6 @@ func sleepCtx(ctx context.Context, d time.Duration) { wk.SleepCtx(ctx, d) }
 
 // Unauthenticated reports a rejected device token: the runner was revoked.
 func Unauthenticated(err error) bool { return wk.Unauthenticated(err) }
-
-// ChatGone reports that the server will not take the runner on this chat's socket
-// again.
-func ChatGone(err error) bool { return wk.ChatGone(err) }
 
 // PentestEnv maps each pentest secret to the env var the routine's job reads it from.
 func PentestEnv() map[string]string { return wk.PentestEnv() }

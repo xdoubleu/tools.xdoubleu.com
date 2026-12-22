@@ -23,8 +23,6 @@ GET /books/kobo/{token}/v1/library/{revisionId}/metadata: 403, 403
 GET /books/kobo/{token}/v1/library/{revisionId}/state: 403, 403
 GET /books/kobo/{token}/{revisionId}/{width}/{height}/{greyscale}/image.jpg: 403, 403
 GET /books/kobo/{token}/{revisionId}/{width}/{height}/{quality}/{greyscale}/image.jpg: 403, 403
-GET /factory/chats/{id}/runner: 401, 401
-GET /factory/chats/{id}/ws: 401, 403
 GET /feeds/email/unsubscribe: 400, 400
 GET /games/api/progress: 401, 426
 GET /health: 200, 200
@@ -140,14 +138,6 @@ POST /factory.v1.AgentAccountService/ListAgentAccounts: 401, 415
 POST /factory.v1.AgentAccountService/RemoveAgentAccountFromFamily: 401, 415
 POST /factory.v1.AgentAccountService/RevokeAgentAccount: 401, 415
 POST /factory.v1.AgentAccountService/RotateAgentAccountSecret: 401, 415
-POST /factory.v1.ChatService/: 401, 403
-POST /factory.v1.ChatService/AnswerChat: 401, 403
-POST /factory.v1.ChatService/AttachChatRepo: 401, 403
-POST /factory.v1.ChatService/HandOffChat: 401, 403
-POST /factory.v1.ChatService/ListChats: 401, 403
-POST /factory.v1.ChatService/SendChatMessage: 401, 403
-POST /factory.v1.ChatService/StartChat: 401, 403
-POST /factory.v1.ChatService/StopChat: 401, 403
 POST /factory.v1.MonitoringService/: 401, 403
 POST /factory.v1.MonitoringService/GetMonitoring: 401, 403
 POST /factory.v1.RepoService/: 401, 403
@@ -168,11 +158,9 @@ POST /factory.v1.RunnerService/AppendJobEvents: 415, 415
 POST /factory.v1.RunnerService/CheckIn: 415, 415
 POST /factory.v1.RunnerService/ClaimJob: 415, 415
 POST /factory.v1.RunnerService/CompleteJob: 415, 415
-POST /factory.v1.RunnerService/EndChat: 415, 415
 POST /factory.v1.RunnerService/GetPushToken: 415, 415
 POST /factory.v1.RunnerService/Heartbeat: 415, 415
 POST /factory.v1.RunnerService/ListFinishedTasks: 415, 415
-POST /factory.v1.RunnerService/ListStoppedChats: 415, 415
 POST /factory.v1.RunnerService/Pair: 415, 415
 POST /factory.v1.TaskService/: 401, 403
 POST /factory.v1.TaskService/AddComment: 401, 403

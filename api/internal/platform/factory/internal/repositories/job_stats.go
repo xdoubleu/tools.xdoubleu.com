@@ -29,7 +29,7 @@ func (r *JobsRepository) Stats(
 				unnest(ARRAY[extract(epoch FROM started_at - created_at),
 					agent_seconds, gates_seconds, publish_seconds, ci_seconds,
 					merge_seconds, total_seconds]) AS v
-			FROM factory.jobs WHERE created_at >= $1 AND kind = 'task'
+			FROM factory.jobs WHERE created_at >= $1
 		) t WHERE v IS NOT NULL
 		GROUP BY phase`, since)
 	if err != nil {
@@ -52,7 +52,7 @@ func (r *JobsRepository) Stats(
 			COALESCE(percentile_cont(0.5) WITHIN GROUP (ORDER BY total_seconds), 0),
 			count(*) FILTER (WHERE first_pr_ci = 'passing'),
 			count(*) FILTER (WHERE first_pr_ci = 'failing')
-		FROM factory.jobs WHERE created_at >= $1 AND kind = 'task'
+		FROM factory.jobs WHERE created_at >= $1
 		GROUP BY day ORDER BY day`, since)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
@@ -75,7 +75,7 @@ func (r *JobsRepository) Stats(
 			COALESCE((SELECT number FROM factory.tasks WHERE id = task_id), 0),
 			pr_url, created_at
 		FROM factory.jobs
-		WHERE created_at >= $1 AND kind = 'task' AND first_pr_ci = 'failing'
+		WHERE created_at >= $1 AND first_pr_ci = 'failing'
 		ORDER BY created_at DESC LIMIT $2`, since, maxRedListed)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)

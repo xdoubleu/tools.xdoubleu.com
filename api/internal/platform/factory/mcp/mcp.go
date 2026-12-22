@@ -25,14 +25,11 @@ import (
 // mcpAppName is the app whose grant the factory_ tools need.
 const mcpAppName = "factory"
 
-// ChatPublisher pushes a chat's new events to the sockets watching it.
-type ChatPublisher = boardmcp.ChatPublisher
-
 // Register exposes the board to agent accounts. The tools act as the agent,
 // which may move a task into Ready; the move is recorded as a comment.
-func Register(srv *mcp.Server, svc *services.Services, chats ChatPublisher) {
+func Register(srv *mcp.Server, svc *services.Services) {
 	boardmcp.Register(srv, svc, auth{},
-		presenter{Presenter: present.Presenter{Labels: svc.Jobs}}, chats)
+		presenter{Presenter: present.Presenter{Labels: svc.Jobs}})
 }
 
 // auth gates a call on the factory grant and maps the account to a board actor.

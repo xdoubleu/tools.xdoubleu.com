@@ -14,7 +14,6 @@ type Services struct {
 	Runners *RunnerService
 	Jobs    *JobService
 	Board   *BoardService
-	Chats   *ChatService
 	Reports *ReportService
 	// GitHub is the App client the services use; the local app sets it when the
 	// App is entered in Settings.
@@ -31,9 +30,6 @@ func New(
 	say := notices{out: notifier, webURL: webURL}
 	wake := &wakeup{mu: sync.Mutex{}, ch: nil}
 	stores.Jobs = wakingJobs{JobStore: stores.Jobs, w: wake}
-	if stores.Chats != nil {
-		stores.Chats = wakingChats{ChatStore: stores.Chats, w: wake}
-	}
 	ref := NewGitHubRef(github)
 	tasks := &TaskService{repo: stores.Tasks, repos: stores.Repos}
 	jobs := &JobService{
@@ -44,7 +40,6 @@ func New(
 		linked:       stores.Linked,
 		lingering:    stores.Lingering,
 		routines:     stores.Routines,
-		chats:        stores.Chats,
 		ciAgreements: stores.CI,
 		imageDigest:  nil,
 		threads:      nil,
@@ -60,10 +55,5 @@ func New(
 		Jobs:    jobs,
 		Board:   &BoardService{tasks: tasks, jobs: jobs},
 		Reports: newReportService(tasks, stores.Repos),
-		Chats: &ChatService{
-			chats: stores.Chats, repos: stores.Repos, tasks: stores.Tasks,
-			runners: stores.Runners, accounts: accounts, now: time.Now,
-			askPoll: askPollEvery,
-		},
 	}
 }

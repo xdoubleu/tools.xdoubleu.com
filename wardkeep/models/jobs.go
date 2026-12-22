@@ -24,15 +24,6 @@ func (s JobStatus) Finished() bool {
 	return s == JobSucceeded || s == JobFailed || s == JobCancelled || s == JobLost
 }
 
-// JobKind tells a task's or routine's job from a chat session's.
-type JobKind string
-
-const (
-	JobKindTask JobKind = "task"
-	// JobKindChat is a chat session's job: created running, pinned to a runner.
-	JobKindChat JobKind = "chat"
-)
-
 const (
 	// ConflictAuthor creates the jobs that fix a lingering pull request of a task.
 	ConflictAuthor = "system:conflict"
@@ -51,7 +42,6 @@ const (
 type Job struct {
 	ID uuid.UUID
 	// Kind is empty on a job to create, which makes it a task job.
-	Kind JobKind
 	// TaskID is uuid.Nil for a routine's job, which has no task.
 	TaskID uuid.UUID
 	// Routine names the routine a task-less job runs; empty for a task's job.
@@ -100,11 +90,6 @@ type Job struct {
 	StartedAt   *time.Time
 	LastCheckIn *time.Time
 	FinishedAt  *time.Time
-}
-
-// IsChat reports whether the job holds a chat session's runner slot.
-func (j *Job) IsChat() bool {
-	return j.Kind == JobKindChat
 }
 
 // IsRoutine reports whether the job belongs to a routine, not a task.
@@ -157,98 +142,6 @@ type FailureCounts struct {
 	UnverifiedOutcome int
 	StuckPullRequests int
 }
-
-// ChatState is where a chat session stands.
-type ChatState string
-
-const (
-	// ChatIdle waits for the person's next message.
-	ChatIdle ChatState = "idle"
-	// ChatWorking is the harness at work on a message.
-	ChatWorking ChatState = "working"
-	// ChatAsking waits for the person to answer a question the harness asked.
-	ChatAsking ChatState = "asking"
-	// ChatPaused stopped its VM after sitting idle and freed the runner's slot;
-	// the next message starts it again in the same worktree.
-	ChatPaused ChatState = "paused"
-	// ChatLimited hit its harness's usage limit and offers a switch; a switch or
-	// a new message takes it out again.
-	ChatLimited ChatState = "limited"
-	ChatStopped ChatState = "stopped"
-)
-
-// ChatSession is an interactive session between a person and a harness on one
-// runner.
-type ChatSession struct {
-	ID uuid.UUID
-	// RepoID is uuid.Nil until a repo is attached to a repo-less chat.
-	RepoID uuid.UUID
-	// TaskID is uuid.Nil for a session about no task.
-	TaskID  uuid.UUID
-	Harness Harness
-	// RunnerID is the runner the session is pinned to.
-	RunnerID uuid.UUID
-	// JobID is the chat job that holds the runner's slot.
-	JobID uuid.UUID
-	State ChatState
-	// Branch is the worktree branch the session commits to.
-	Branch string
-	// Report is what the session left behind when it stopped.
-	Report string
-	// LastMessage is the person's newest message, cut short for the list.
-	LastMessage string
-	// LimitResets is when a limited chat's limit lifts (nil if unknown).
-	LimitResets *time.Time
-	// HandOffTaskID is the task the chat was handed off to, uuid.Nil for none; the
-	// runner commits the chat's changes to its branch when it closes.
-	HandOffTaskID uuid.UUID
-	LastSeq       int
-	CreatedBy     string
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
-	StoppedAt     *time.Time
-}
-
-// KeepsWorktree says the chat belongs to a task or was handed off to one, so its
-// worktree outlives it.
-func (c ChatSession) KeepsWorktree() bool {
-	return c.TaskID != uuid.Nil || c.HandOffTaskID != uuid.Nil
-}
-
-// ChatEvent is one numbered entry of a chat session's transcript.
-type ChatEvent struct {
-	SessionID uuid.UUID
-	Seq       int
-	Kind      string
-	Payload   string
-	CreatedAt time.Time
-}
-
-// ChatEventInput is an event to append; the store numbers it.
-type ChatEventInput struct {
-	Kind    string
-	Payload string
-}
-
-// The kinds of event the service itself writes; the runner adds its own.
-const (
-	ChatEventMessage = "user_message"
-	ChatEventAnswer  = "user_answer"
-	ChatEventStopped = "stopped"
-	// ChatEventLimited is the runner's report of a usage limit, with a JSON payload
-	// {"resets"}.
-	ChatEventLimited = "limited"
-	// ChatEventRepoAttached is the board attaching a repo to a repo-less chat; its
-	// payload is JSON {"repo_id","owner","name"}.
-	ChatEventRepoAttached = "repo_attached"
-	// ChatEventHandOff tells the runner the chat is handed off as a task, so it
-	// commits what the closed chat left; it comes before the stopped event.
-	ChatEventHandOff = "handoff"
-	// ChatEventAsk is a question the agent put to the person with chat_ask; its
-	// seq is the question's id. ChatEventAskAnswer is the person's reply to it.
-	ChatEventAsk       = "ask"
-	ChatEventAskAnswer = "ask_answer"
-)
 
 // PhaseStat is the spread of one phase's seconds over the jobs that reached it.
 type PhaseStat struct {

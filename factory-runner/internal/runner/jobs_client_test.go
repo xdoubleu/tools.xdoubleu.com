@@ -36,10 +36,10 @@ func TestClaimJobReadsAJobOrNone(t *testing.T) {
 	)
 	require.NoError(t, err)
 	assert.Equal(t, &runner.ClaimedJob{
-		Routine: "", ChatID: "", LocalBranch: false,
-		Review: &jobloop.ReviewDecision{HumanReview: true, Reviewer: "o"},
-		RepoID: "",
-		ID:     "j1", TaskID: "t1", RepoOwner: "o", RepoName: "n", DefaultBranch: "main",
+		Routine: "",
+		Review:  &jobloop.ReviewDecision{HumanReview: true, Reviewer: "o"},
+		RepoID:  "",
+		ID:      "j1", TaskID: "t1", RepoOwner: "o", RepoName: "n", DefaultBranch: "main",
 		Prompt: "p", Branch: "agent/x",
 		TimeLimitMinutes: 45,
 		MCPClientID:      "agent-1", MCPClientSecret: "s3cret-value",
