@@ -111,7 +111,7 @@ check flake flake nix . make flake/build
 # builds
 check build-api deployable buildx . sh_ 'docker build -f api/Dockerfile -t ci-local-api .'
 check build-kobo-gateway deployable darwin kobo-gateway make build
-check build-factory-runner deployable darwin factory-runner make build
+check build-factory-runner deployable darwin wardcase make build/runner
 
 # JSON summary
 esc() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; s=${s//$'\n'/\\n}; s=${s//$'\t'/\\t}; printf '%s' "$s"; }
