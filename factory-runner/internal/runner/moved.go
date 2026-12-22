@@ -4,10 +4,10 @@ import (
 	"context"
 	"time"
 
-	wk "tools.xdoubleu.com/wardkeep/runner"
+	wk "tools.xdoubleu.com/factory-runner/internal/jobloop"
 )
 
-// The job transport, validation and host checks live in wardkeep/runner; these
+// The job transport, validation and host checks live in internal/jobloop; these
 // names keep this package's code and tests reading as before.
 type (
 	ClaimedJob = wk.ClaimedJob
@@ -117,7 +117,7 @@ func PentestEnv() map[string]string { return wk.PentestEnv() }
 
 // The job runner's host-facing constructors.
 //
-//nolint:gochecknoglobals // aliases of wardkeep's functions
+//nolint:gochecknoglobals // aliases of the job loop's functions
 var (
 	PushUnavailable = wk.PushUnavailable
 	NewGitHubClient = wk.NewGitHubClient

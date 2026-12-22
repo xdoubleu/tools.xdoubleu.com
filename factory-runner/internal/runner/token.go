@@ -7,7 +7,7 @@ import (
 	"os/exec"
 	"strings"
 
-	wk "tools.xdoubleu.com/wardkeep/runner"
+	wk "tools.xdoubleu.com/factory-runner/internal/jobloop"
 )
 
 const (
