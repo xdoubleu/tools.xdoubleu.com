@@ -230,22 +230,6 @@ func TestWithoutAProxyOpenCodeIsLeftAlone(t *testing.T) {
 	assert.Empty(t, got.config)
 }
 
-func TestOpenCodeServesACPOnTheSameConfigAsAHeadlessRun(t *testing.T) {
-	h := vm.OpenCode{Model: "vendor/model", Provider: ""}
-	got := runHarness(t, "opencode", h.ACP(), openCodeEnv(true),
-		[]string{"OPENCODE_CONFIG"}, "opencode-job.json")
-
-	assert.Equal(t, []string{"acp"}, got.args)
-	want := filepath.Join(got.home, "opencode-job.json")
-	assert.Equal(t, want, got.env["OPENCODE_CONFIG"])
-	assert.Contains(t, string(got.config), proxyURL+"/provider-openrouter/v1")
-}
-
-func TestOnlyClaudeHasNoACPServerForAChat(t *testing.T) {
-	assert.Nil(t, zeroClaude().ACP(), "Anthropic's Agent SDK terms")
-	assert.NotNil(t, vm.OpenCode{Model: "a/b", Provider: ""}.ACP())
-}
-
 func TestOpenCodeRendersItsProviderBlockFromTheRoute(t *testing.T) {
 	h := vm.OpenCode{Model: "vendor/model", Provider: "together"}
 	got := runHarness(t, "opencode", h.Command(), openCodeEnv(true),

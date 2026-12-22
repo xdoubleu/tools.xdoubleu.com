@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 
@@ -46,7 +47,7 @@ type SessionExtra struct {
 	// SessionDir keeps the harness's sessions instead of wardcase's own directory
 	// for the checkout, so a session an earlier run left can be resumed.
 	SessionDir string
-	// Board and MCP are reached through the egress proxy, as in a chat.
+	// Board and MCP are reached through the egress proxy, for the session.
 	Board *Board
 	MCP   []vm.MCPServer
 	// Install gives the VM the checkout's npm projects' node_modules (VM-local) and
@@ -78,12 +79,37 @@ type SessionResult struct {
 	MissingCredentials []string
 }
 
-// chatRequest is the part of the extras that reaches the proxy, in a chat's terms.
-func (x *SessionExtra) chatRequest() ChatRequest {
-	return ChatRequest{
-		Source: nil, Dir: "", Scratch: false, Harness: "",
-		OpenCodeModel: "", Board: x.Board, MCP: x.MCP, OnEvent: nil,
+// Board is the board's MCP endpoint and the account the proxy reaches it with.
+type Board struct {
+	// Server is the API root; the endpoint is <Server>/apps/mcp.
+	Server string
+	// Token returns the access token to add; Rejected, when set, is called when the
+	// board answers 401.
+	Token    func(ctx context.Context) (string, error)
+	Rejected func()
+}
+
+// addExtraMCP adds what a caller brings to the proxy: the board, or none, and
+// further MCP servers by name.
+func addExtraMCP(egress *vm.EgressConfig, env map[string]string, x *SessionExtra) {
+	if x.Board == nil {
+		env[vm.MCPEnv] = vm.MCPOff
+	} else {
+		// A headless run switches the board off first; the caller wants it on.
+		delete(env, vm.MCPEnv)
+		egress.Server = x.Board.Server
+		egress.MCPToken, egress.MCPRejected = x.Board.Token, x.Board.Rejected
 	}
+	if len(x.MCP) == 0 {
+		return
+	}
+	egress.MCPServers = append(egress.MCPServers, x.MCP...)
+	names := make([]string, len(egress.MCPServers))
+	for i, s := range egress.MCPServers {
+		names[i] = s.Name
+	}
+	slices.Sort(names)
+	env[vm.MCPServersEnv] = strings.Join(slices.Compact(names), " ")
 }
 
 // RunSession clones or reuses the cached clone of the repository, runs the
@@ -154,7 +180,7 @@ func (r *Runner) existing(ctx context.Context, dir, branch string) (session, err
 	if branch != "" && branch != head {
 		return none(), fmt.Errorf("the checkout is on branch %s, not %s", head, branch)
 	}
-	return session{path: top, branch: head, home: top, plain: false}, nil
+	return session{path: top, branch: head, home: top}, nil
 }
 
 func failed() SessionResult {

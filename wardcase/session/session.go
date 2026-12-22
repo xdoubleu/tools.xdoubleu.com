@@ -147,6 +147,9 @@ type Extra struct {
 	Install bool
 }
 
+// Board is the board's MCP endpoint and the account the proxy reaches it with.
+type Board = ward.Board
+
 // Result is how a session ended.
 type Result struct {
 	// ExitCode is the last harness's.
