@@ -391,8 +391,11 @@ func jobsContract(t *testing.T, s Stores) {
 	t.Run("failure counts", func(t *testing.T) {
 		bare := newTask(t, s, repo, "no pull request")
 		bareJob := newJob(t, s, repo, bare)
+		// Only one runner is paired at a time.
+		_, err := s.Runners.Revoke(ctx, runner.ID)
+		require.NoError(t, err)
 		fresh := pairedRunner(t, s)
-		_, err := s.Jobs.Claim(ctx, fresh.ID, 9, models.HarnessOpenCode, "m", false)
+		_, err = s.Jobs.Claim(ctx, fresh.ID, 9, models.HarnessOpenCode, "m", false)
 		require.NoError(t, err)
 		_, err = s.Jobs.Complete(ctx, bareJob.ID, models.JobSucceeded,
 			"changes not verified", "", "", fresh.ID, false, nil)
