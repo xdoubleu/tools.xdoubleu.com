@@ -325,7 +325,7 @@ func (s *JobService) holdUnlinked(
 // to a task is left alone, so a repeat poll files nothing.
 func (s *JobService) holdPullRequest(ctx context.Context, o openPull) error {
 	reason, owned := ownerReviewReason(o.pull)
-	if !o.pull.SameRepo || (!o.repo.RequireReview && !owned) {
+	if !o.pull.SameRepo || (!o.repo.Review().HumanReview && !owned) {
 		return nil
 	}
 	linked, err := s.linked.TasksForURLs(ctx, []string{o.pull.URL})

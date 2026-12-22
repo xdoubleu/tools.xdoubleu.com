@@ -583,7 +583,7 @@ func (s *JobService) pullRequestOutcome(
 	if err != nil {
 		return false, err
 	}
-	return repo.RequireReview, nil
+	return repo.Review().HumanReview, nil
 }
 
 // stopped words a job a usage limit or an environment fault stopped, and

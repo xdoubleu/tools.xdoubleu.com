@@ -607,6 +607,7 @@ func TestARepoRequiringReviewGetsItsPullRequestWithoutAutoMerge(t *testing.T) {
 
 	require.Len(t, p.gh.opened, 1)
 	assert.True(t, p.gh.opened[0].NoAutoMerge)
+	assert.Equal(t, "xdoubleu", p.gh.opened[0].Reviewer)
 }
 
 // reviewServer answers pull request creation (or "already exists" plus a listing)
