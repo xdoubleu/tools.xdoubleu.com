@@ -1,6 +1,6 @@
 # factory-runner/ — the Mac-side helper of the factory
 
-Pairs this Mac with the board, runs jobs and chats. **Separate Go module**; cgo only for the menu bar. Speaks Connect JSON to `RunnerService`, never imports `api/`. `make help` lists targets.
+Pairs this Mac with the board, runs jobs. **Separate Go module**; cgo only for the menu bar. Speaks Connect JSON to `RunnerService`, never imports `api/`. `make help` lists targets.
 
 ## Map
 
