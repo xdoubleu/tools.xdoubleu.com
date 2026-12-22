@@ -7,7 +7,6 @@
 - `models/`, `services/` — board rules; `services/ports.go` declares the `Store` interfaces the api's Postgres repositories implement.
 - `storetest/` — the store contract suite every Store runs.
 - `boardmcp/` — the `factory_*` MCP tools behind `Auth`/`Presenter` ports.
-- `runner/` — the job loop a runner host runs (factory-runner sets its host fields); `jobapitest` is the transport contract.
 - `githubapp/`, `webhook/` — GitHub App client and signed webhook.
 - `ui/` embeds the board SPA built from `web/`; `gen/` stubs are never imported by the api.
 

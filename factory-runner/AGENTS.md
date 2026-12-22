@@ -5,7 +5,8 @@ Pairs this Mac with the board, runs jobs and chats. **Separate Go module**; cgo 
 ## Map
 
 - `cmd/factory-runner/` — entry, config, menu bar (stub without cgo).
-- `internal/runner/` — server client, heartbeat daemon, claim state and watchdog, preflights (disk, engine, file pressure), keychain, update. The job loop itself lives in `../wardkeep/runner`; `moved.go` aliases it and sets its host fields.
+- `internal/runner/` — server client, heartbeat daemon, claim state and watchdog, preflights (disk, engine, file pressure), keychain, update.
+- `internal/jobloop/` — the job loop; `runner/moved.go` aliases it and sets its host fields. `jobapitest` is the transport contract.
 
 ## Red zones
 
