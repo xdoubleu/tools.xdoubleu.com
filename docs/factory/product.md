@@ -45,7 +45,7 @@ So nothing here is tried again without a new reason.
 
 **Chat**
 
-- Resuming a chat after a runner restart: the sandbox and its turn are gone.
+- Chat or interactive sessions from the factory: the owner won't use them.
 
 **Pull requests**
 
