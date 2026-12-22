@@ -7,7 +7,6 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/feeds/internal/models"
-	"tools.xdoubleu.com/apps/feeds/internal/repositories"
 	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
@@ -163,18 +162,6 @@ type ItemStores struct {
 	Ranking rankingStore
 	Expiry  expiryStore
 }
-
-var (
-	_ subscriptionStore   = (*repositories.FeedsRepository)(nil)
-	_ subscriptionLister  = (*repositories.FeedsRepository)(nil)
-	_ pollStore           = (*repositories.FeedsRepository)(nil)
-	_ dropSuggestionStore = (*repositories.FeedsRepository)(nil)
-	_ itemReader          = (*repositories.ItemsRepository)(nil)
-	_ itemStateStore      = (*repositories.ItemsRepository)(nil)
-	_ itemIngester        = (*repositories.ItemsRepository)(nil)
-	_ rankingStore        = (*repositories.ItemsRepository)(nil)
-	_ expiryStore         = (*repositories.ItemsRepository)(nil)
-)
 
 // filterRulesStore is the filter-rule storage surface FeedService needs.
 type filterRulesStore interface {

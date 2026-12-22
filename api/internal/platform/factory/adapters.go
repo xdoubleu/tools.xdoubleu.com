@@ -36,7 +36,6 @@ var (
 	_ services.TaskPickup       = (*repositories.TasksRepository)(nil)
 	_ services.TaskMerges       = (*repositories.TasksRepository)(nil)
 	_ services.ReporterRecorder = (*repositories.TasksRepository)(nil)
-	_ services.ReporterClaims   = (*repositories.TasksRepository)(nil)
 	_ services.ChatTasks        = (*repositories.TasksRepository)(nil)
 	_ services.JobReader        = (*repositories.JobsRepository)(nil)
 	_ services.JobQueue         = (*repositories.JobsRepository)(nil)

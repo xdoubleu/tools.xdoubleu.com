@@ -81,12 +81,6 @@ type resyncStores struct {
 	reports   SourceReportStore
 }
 
-var (
-	_ ResyncCatalog       = (*repositories.BooksRepository)(nil)
-	_ ResyncProposalStore = (*repositories.BooksRepository)(nil)
-	_ SourceReportStore   = (*repositories.BooksRepository)(nil)
-)
-
 // SourceProposal is one candidate metadata set for a catalog book: the library's
 // current values (Source == "") or one provider's proposal.
 type SourceProposal struct {

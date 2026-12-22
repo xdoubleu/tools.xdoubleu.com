@@ -11,7 +11,6 @@ import (
 
 	"tools.xdoubleu.com/apps/internal/consumption"
 	"tools.xdoubleu.com/apps/movies/internal/models"
-	"tools.xdoubleu.com/apps/movies/internal/repositories"
 	"tools.xdoubleu.com/apps/movies/pkg/tmdb"
 	"tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/kit/database"
@@ -102,13 +101,6 @@ type MovieStores struct {
 	Watches   watchHistory
 	Providers providerPrefs
 }
-
-var (
-	_ titleCatalog  = (*repositories.MoviesRepository)(nil)
-	_ backlogStore  = (*repositories.MoviesRepository)(nil)
-	_ watchHistory  = (*repositories.MoviesRepository)(nil)
-	_ providerPrefs = (*repositories.MoviesRepository)(nil)
-)
 
 type MovieService struct {
 	titles  titleCatalog

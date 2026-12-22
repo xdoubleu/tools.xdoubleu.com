@@ -9,7 +9,6 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/learningpaths/internal/models"
-	"tools.xdoubleu.com/apps/learningpaths/internal/repositories"
 	iapp "tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/kit/database"
 )
@@ -62,13 +61,6 @@ type TodoistLinkStore interface {
 	GetUserTodoistProjectID(ctx context.Context, userID string) (string, error)
 	SetUserTodoistProjectID(ctx context.Context, userID, projectID string) error
 }
-
-var (
-	_ PathStore         = (*repositories.LearningPathsRepository)(nil)
-	_ ItemProgressStore = (*repositories.LearningPathsRepository)(nil)
-	_ SyncPathReader    = (*repositories.LearningPathsRepository)(nil)
-	_ TodoistLinkStore  = (*repositories.LearningPathsRepository)(nil)
-)
 
 // ErrExternalBookNotFound is returned by BookLookup.EnsureLibraryBook for a
 // provider reference no provider resolves.

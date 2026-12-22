@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/mealplans/internal/models"
-	"tools.xdoubleu.com/apps/mealplans/internal/repositories"
 	"tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/kit/database"
 )
@@ -75,11 +74,6 @@ type mealStore interface {
 		newSlot string,
 	) error
 }
-
-var (
-	_ planStore = (*repositories.PlansRepository)(nil)
-	_ mealStore = (*repositories.PlansRepository)(nil)
-)
 
 // familyStore resolves a user's family, creating a family-of-one on demand.
 type familyStore interface {

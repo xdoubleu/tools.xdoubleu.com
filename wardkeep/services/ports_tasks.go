@@ -18,7 +18,11 @@ type TaskStore interface {
 	TaskPickup
 	TaskMerges
 	ReporterRecorder
-	ReporterClaims
+	// ClaimReporterNotice atomically marks the reporter of a Done task as told
+	// and returns them; false when there is none or they were already told.
+	ClaimReporterNotice(ctx context.Context, id uuid.UUID) (string, bool, error)
+	// SetRunner pins the task to the runner that holds its local branch.
+	SetRunner(ctx context.Context, id, runnerID uuid.UUID, branch string) error
 	SetLabels(
 		ctx context.Context,
 		id uuid.UUID,
@@ -93,8 +97,6 @@ type TaskPickup interface {
 		id uuid.UUID,
 		reason string,
 	) (*models.Task, error)
-	// SetRunner pins the task to the runner that holds its local branch.
-	SetRunner(ctx context.Context, id, runnerID uuid.UUID, branch string) error
 	// Pin is the runner a task is pinned to and its local branch; uuid.Nil and ""
 	// when it is not pinned.
 	Pin(ctx context.Context, id uuid.UUID) (uuid.UUID, string, error)
@@ -124,13 +126,6 @@ type TaskMerges interface {
 type ReporterRecorder interface {
 	// SetReporter records the user whose report filed the task.
 	SetReporter(ctx context.Context, id uuid.UUID, userID string) error
-}
-
-// ReporterClaims hands out the one notice a reporter gets.
-type ReporterClaims interface {
-	// ClaimReporterNotice atomically marks the reporter of a Done task as told
-	// and returns them; false when there is none or they were already told.
-	ClaimReporterNotice(ctx context.Context, id uuid.UUID) (string, bool, error)
 }
 
 // ChatTasks is what a chat does with tasks: read the one it is about, and file,

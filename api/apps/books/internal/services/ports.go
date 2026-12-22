@@ -7,7 +7,6 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/books/internal/models"
-	"tools.xdoubleu.com/apps/books/internal/repositories"
 )
 
 // CatalogStore is the storage of the shared catalog book records.
@@ -215,17 +214,6 @@ type bookStores struct {
 	series    SeriesBookStore
 	content   ContentStore
 }
-
-var (
-	_ CatalogStore       = (*repositories.BooksRepository)(nil)
-	_ UserBookStore      = (*repositories.BooksRepository)(nil)
-	_ LibraryQueries     = (*repositories.BooksRepository)(nil)
-	_ ShelfStore         = (*repositories.BooksRepository)(nil)
-	_ KoboSyncStore      = (*repositories.BooksRepository)(nil)
-	_ KoboStoreBookStore = (*repositories.BooksRepository)(nil)
-	_ SeriesBookStore    = (*repositories.BooksRepository)(nil)
-	_ ContentStore       = (*repositories.BooksRepository)(nil)
-)
 
 // SeriesStore is the series-entry storage BookService uses.
 type SeriesStore interface {

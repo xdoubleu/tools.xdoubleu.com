@@ -41,7 +41,14 @@ func New(
 			cfg,
 		),
 	}
-	a.services = services.New(repositories.New(db), authService, familyRepo)
+	repo := repositories.New(db)
+	a.services = services.New(services.Stores{
+		Items:      repo,
+		Plans:      repo,
+		Categories: repo,
+		Layouts:    repo,
+		Settings:   repo,
+	}, authService, familyRepo)
 
 	return a
 }

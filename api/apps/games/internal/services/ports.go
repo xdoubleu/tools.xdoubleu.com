@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/games/internal/models"
-	"tools.xdoubleu.com/apps/games/internal/repositories"
 	"tools.xdoubleu.com/apps/internal/progresshistory"
 )
 
@@ -71,13 +70,6 @@ type WishlistStore interface {
 	GetWishlist(ctx context.Context, userID string) ([]models.WishlistItem, error)
 	ReplaceWishlist(ctx context.Context, userID string, items []models.WishlistItem) error
 }
-
-var (
-	_ GameReader    = (*repositories.SteamRepository)(nil)
-	_ GameFlagStore = (*repositories.SteamRepository)(nil)
-	_ SyncStore     = (*repositories.SteamRepository)(nil)
-	_ WishlistStore = (*repositories.SteamRepository)(nil)
-)
 
 // SeriesStore reads a user's games grouped by Wikidata series.
 type SeriesStore interface {

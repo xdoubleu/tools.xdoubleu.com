@@ -206,19 +206,13 @@ type Services struct {
 }
 
 func New(
-	repo *repositories.ShoppingRepository,
+	stores Stores,
 	authService auth.Service,
 	family familyStore,
 ) *Services {
 	return &Services{
-		Auth: authService,
-		Shopping: NewShoppingService(Stores{
-			Items:      repo,
-			Plans:      repo,
-			Categories: repo,
-			Layouts:    repo,
-			Settings:   repo,
-		}, family),
+		Auth:     authService,
+		Shopping: NewShoppingService(stores, family),
 	}
 }
 
@@ -230,14 +224,6 @@ type Stores struct {
 	Layouts    storeLayoutStore
 	Settings   itemSettingsStore
 }
-
-var (
-	_ customItemStore   = (*repositories.ShoppingRepository)(nil)
-	_ planItemReader    = (*repositories.ShoppingRepository)(nil)
-	_ categoryStore     = (*repositories.ShoppingRepository)(nil)
-	_ storeLayoutStore  = (*repositories.ShoppingRepository)(nil)
-	_ itemSettingsStore = (*repositories.ShoppingRepository)(nil)
-)
 
 type ShoppingService struct {
 	items      customItemStore
