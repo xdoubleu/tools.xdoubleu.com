@@ -4,7 +4,8 @@ export default [
   {
     files: ['**/*.{js,jsx,mjs,ts,tsx}'],
     rules: {
-      'max-depth': ['error', 4]
+      'max-depth': ['error', 4],
+      'max-classes-per-file': ['error', 1]
     }
   }
 ]

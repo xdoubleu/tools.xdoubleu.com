@@ -31,21 +31,24 @@ class FakeCache {
   }
 }
 
-class FakeCacheStorage {
-  stores = new Map<string, FakeCache>()
-  async open(name: string) {
-    let cache = this.stores.get(name)
-    if (!cache) {
-      cache = new FakeCache()
-      this.stores.set(name, cache)
+function fakeCacheStorage() {
+  const stores = new Map<string, FakeCache>()
+  return {
+    stores,
+    async open(name: string) {
+      let cache = stores.get(name)
+      if (!cache) {
+        cache = new FakeCache()
+        stores.set(name, cache)
+      }
+      return cache
+    },
+    async keys() {
+      return [...stores.keys()]
+    },
+    async delete(name: string) {
+      return stores.delete(name)
     }
-    return cache
-  }
-  async keys() {
-    return [...this.stores.keys()]
-  }
-  async delete(name: string) {
-    return this.stores.delete(name)
   }
 }
 
@@ -55,7 +58,7 @@ const PRECACHE = ['assets/index-abc.js', 'assets/index-abc.css', 'icon.svg']
 
 function setup(enabled = true) {
   const listeners = new Map<string, Listener>()
-  const caches = new FakeCacheStorage()
+  const caches = fakeCacheStorage()
   const fetch = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>()
   const scope: SwScope = {
     location: { origin: ORIGIN },

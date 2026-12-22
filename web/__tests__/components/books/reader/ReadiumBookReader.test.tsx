@@ -49,13 +49,13 @@ vi.mock('@readium/navigator', () => ({
   EpubNavigator: function (...args: ConstructorParameters<typeof FakeNavigator>) {
     return new FakeNavigator(...args)
   },
-  EpubPreferences: class {
-    constructor(public prefs: unknown) {}
+  EpubPreferences: function (prefs: unknown) {
+    return { prefs }
   }
 }))
 vi.mock('@readium/shared', () => ({
-  Link: class {
-    constructor(public values: unknown) {}
+  Link: function (values: unknown) {
+    return { values }
   }
 }))
 vi.mock('@/lib/books/readium', () => ({

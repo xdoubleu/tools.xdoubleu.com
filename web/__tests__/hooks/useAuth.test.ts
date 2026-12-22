@@ -56,6 +56,12 @@ import {
   usePasskeySignIn
 } from '@/hooks/useAuth'
 
+class FakeCredential {
+  toJSON() {
+    return { id: 'cred' }
+  }
+}
+
 const mockUseSWR = vi.mocked(useSWR)
 
 const mockCreateServiceClient = vi.mocked(createServiceClient)
@@ -324,11 +330,6 @@ describe('passkey hooks', () => {
   })
 
   describe('useRegisterPasskey', () => {
-    class FakeCredential {
-      toJSON() {
-        return { id: 'cred' }
-      }
-    }
     const setup = (created: unknown) => {
       const passkeyRegisterBegin = vi.fn().mockResolvedValue({
         optionsJson: JSON.stringify({ challenge: 'abc' })
@@ -367,13 +368,6 @@ describe('passkey hooks', () => {
 
 describe('passkey sign-in hooks', () => {
   afterEach(() => vi.unstubAllGlobals())
-
-  class FakeCredential {
-    toJSON() {
-      return { id: 'cred' }
-    }
-  }
-
   it('reports support only when the browser has the request JSON helper', () => {
     expect(passkeySignInSupported()).toBe(false)
     vi.stubGlobal('PublicKeyCredential', { parseRequestOptionsFromJSON: vi.fn() })

@@ -12,35 +12,22 @@ import {
 } from '@/lib/books/readium'
 
 vi.mock('@readium/shared', () => {
-  class LocatorLocations {
-    progression?: number
-    totalProgression?: number
-    constructor(v: { progression?: number; totalProgression?: number }) {
-      Object.assign(this, v)
-    }
+  type Progress = { progression?: number; totalProgression?: number }
+  function LocatorLocations(v: Progress) {
+    return { ...v }
   }
-  class Locator {
-    href: string
-    type: string
-    locations: LocatorLocations
-    constructor(v: { href: string; type: string; locations?: LocatorLocations }) {
-      this.href = v.href
-      this.type = v.type
-      this.locations = v.locations ?? new LocatorLocations({})
-    }
+  function Locator(v: { href: string; type: string; locations?: Progress }) {
+    return { href: v.href, type: v.type, locations: LocatorLocations(v.locations ?? {}) }
   }
   return {
     Locator,
     LocatorLocations,
-    HttpFetcher: class {},
+    HttpFetcher: function () {},
     Manifest: {
       deserialize: (json: unknown) => (json ? { setSelfLink: vi.fn(), json } : undefined)
     },
-    Publication: class {
-      manifest: unknown
-      constructor(v: { manifest: unknown }) {
-        this.manifest = v.manifest
-      }
+    Publication: function (v: { manifest: unknown }) {
+      return { manifest: v.manifest }
     }
   }
 })
