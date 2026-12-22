@@ -52,4 +52,5 @@ func TestDeletePath_NotConnectedIsNoOp(t *testing.T) {
 	svc.oauthRepo = &fakeConnections{connected: false}
 
 	require.NoError(t, svc.DeletePath(t.Context(), "user-1", store.lp, store.modules))
+	assert.Empty(t, mock.LastDeletedID)
 }
