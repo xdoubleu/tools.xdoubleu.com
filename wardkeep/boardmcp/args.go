@@ -87,7 +87,6 @@ type runRoutineArgs struct {
 	RepoID string `json:"repo_id" jsonschema:"the routine's repo id, or owner/name"`
 }
 
-//nolint:lll // struct tags can't wrap
 type progressArgs struct {
 	Text string `json:"text" jsonschema:"the progress line to post"`
 }

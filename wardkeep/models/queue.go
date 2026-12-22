@@ -57,7 +57,7 @@ func ClaimsBefore(a, b Job) int {
 }
 
 // TaskJobs maps each task to its running job, else its place in the claim queue.
-// Jobs without a task (routines, chats) take a queue place but get no entry.
+// Jobs without a task (routines) take a queue place but get no entry.
 // runners names runners by id.
 func TaskJobs(active []Job, runners map[uuid.UUID]string) map[uuid.UUID]TaskJob {
 	var queued []Job
