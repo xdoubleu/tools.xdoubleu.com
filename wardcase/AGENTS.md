@@ -5,7 +5,7 @@ Runs Claude Code or OpenCode in a sandbox (OpenShell or an Apple `container` VM)
 ## Map
 
 - `cmd/wardcase/` — CLI (run, exec, secret, config, mcp).
-- `cmd/factory-runner/` — the Mac runner: entry, config, menu bar (stub without cgo).
+- `internal/runnercli/` — `wardcase runner`: entry, config, menu bar (stub without cgo). A binary named `factory-runner` is the runner too, which is what the app installs.
 - `internal/runner/` — board client, heartbeat daemon, claim state and watchdog, preflights (disk, engine, file pressure), keychain, update.
 - `internal/jobloop/` — the job loop; `runner/moved.go` aliases it and sets its host fields. `jobapitest` is the transport contract.
 - `session/` — public API: a headless run.

@@ -15,6 +15,7 @@ import (
 	"strings"
 	"syscall"
 
+	"tools.xdoubleu.com/wardcase/internal/runnercli"
 	"tools.xdoubleu.com/wardcase/internal/ward"
 	"tools.xdoubleu.com/wardcase/vm"
 )
@@ -28,6 +29,7 @@ const usage = `wardcase runs an agent harness in a sealed VM on this checkout.
                           the host's own harness, no VM, same device setup
   wardcase --print [claude|opencode] [prompt]
                           headless; the prompt, else stdin
+  wardcase runner <pair|run|install|status|config>   the Mac runner of the factory board
   wardcase secret set <anthropic|openrouter>
                           reads the value from stdin
   wardcase config                                    prints the config path and settings
@@ -76,9 +78,18 @@ type host struct {
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	h := host{exec: vm.OSExecer{BinDirs: nil}, secrets: ward.NewKeychain()}
-	code := run(ctx, h, os.Args[1:], os.Stdin, os.Stdout, os.Stderr)
+	code := run(ctx, h, cliArgs(os.Args), os.Stdin, os.Stdout, os.Stderr)
 	stop()
 	os.Exit(code)
+}
+
+// cliArgs is the arguments to run with. One binary: installed and linked as
+// factory-runner it is the Mac runner, so that name means `wardcase runner`.
+func cliArgs(argv []string) []string {
+	if strings.HasPrefix(filepath.Base(argv[0]), "factory-runner") {
+		return append([]string{"runner"}, argv[1:]...)
+	}
+	return argv[1:]
 }
 
 func run(
@@ -110,6 +121,8 @@ func run(
 			return showConfig(home, out, errOut)
 		case "mcp":
 			return mcp(ctx, h, home, args[1:], out, errOut)
+		case "runner":
+			return runnercli.Main(args[1:])
 		case "exec":
 			return execCommand(ctx, h, home, args[1:], in, out, errOut)
 		}

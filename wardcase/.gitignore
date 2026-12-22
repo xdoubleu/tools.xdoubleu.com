@@ -3,6 +3,4 @@ coverage.out
 
 # Written by `wardcase nix-setup-script` for Containerfile.devshell.
 devshell-setup.sh
-cmd/factory-runner/embedded/*
-!cmd/factory-runner/embedded/.gitkeep
 dist/

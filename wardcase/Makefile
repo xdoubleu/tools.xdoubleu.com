@@ -31,35 +31,29 @@ VERSION ?= dev
 # The wardcase release whose base image jobs run in (wardcase-v<version> tags).
 WARDCASE_VERSION ?= dev
 RELEASE ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo dev)
+RUNNER = tools.xdoubleu.com/wardcase/internal/runnercli
 
 build:
 	go build -ldflags "-X main.Version=$(VERSION)" -o bin/wardcase ./cmd/wardcase
 
-# The wardcase CLI of the same release, embedded in the runner (cmd/factory-runner/
-# wardcase_bundle.go) so a self-update ships both and a `wardcase --version` matches.
-bundle/wardcase:
-	CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath \
-		-ldflags="-w -s -X main.Version=$(WARDCASE_VERSION)" \
-		-o cmd/factory-runner/embedded/wardcase ./cmd/wardcase
-
 # The Mac runner. CGO_ENABLED=1 fails a cgo-less build rather than shipping the
 # no-menu-bar stub.
-build/runner: bundle/wardcase
-	CGO_ENABLED=1 go build -ldflags="-w -s -X main.Release=$(RELEASE) -X main.WardcaseVersion=$(WARDCASE_VERSION) -X main.UpdatePublicKey=$(UPDATE_PUBLIC_KEY)" \
-		-o=./bin/factory-runner-darwin-arm64 ./cmd/factory-runner
+build/runner:
+	CGO_ENABLED=1 go build -ldflags="-w -s -X main.Version=$(WARDCASE_VERSION) -X $(RUNNER).Release=$(RELEASE) -X $(RUNNER).WardcaseVersion=$(WARDCASE_VERSION) -X $(RUNNER).UpdatePublicKey=$(UPDATE_PUBLIC_KEY)" \
+		-o=./bin/factory-runner-darwin-arm64 ./cmd/wardcase
 
 # Packages FactoryRunner.app + the drag-to-Applications .dmg plus the raw binary
 # into ./dist/.  (macOS only: sips/iconutil/hdiutil.)
 dist: build/runner
 	../scripts/check_darwin_linkage.sh ./bin/factory-runner-darwin-arm64
-	RELEASE=$(RELEASE) ./cmd/factory-runner/assets/package.sh
+	RELEASE=$(RELEASE) ./internal/runnercli/assets/package.sh
 
 image:
 	container build -t ghcr.io/xdoubleu/wardcase:dev -f Containerfile ..
 
 # Timing-flake check: repeated, on one and four CPUs (-cpu 1 and 4).
 test/flaky:
-	go test -count=3 -cpu 1,4 ./internal/runner/ ./cmd/factory-runner/
+	go test -count=3 -cpu 1,4 ./internal/runner/ ./internal/runnercli/
 
 tools/mutation:
 	@../scripts/require_tools.sh gremlins

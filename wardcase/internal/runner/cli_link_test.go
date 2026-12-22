@@ -56,3 +56,11 @@ func TestLinkCLIRepointsAnOldLinkAndKeepsARegularFile(t *testing.T) {
 	_, err = runner.LinkCLI(root, "/new")
 	require.Error(t, err)
 }
+
+func TestLinkCommandLinksUnderItsOwnName(t *testing.T) {
+	root := t.TempDir()
+	useCLIDirs(t, filepath.Join(root, "bin"))
+	link, err := runner.LinkCommand(root, "wardcase", "/x/wardcase")
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(root, "bin", "wardcase"), link)
+}

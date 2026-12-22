@@ -17,7 +17,7 @@ go)
   # AppKit code has no window server under go test; entry.go is process wiring;
   # jobapitest is a contract the api and runner modules run against their own stores.
   set -- --exclude '**/*_mock.go' --exclude '**/gen/**' \
-    --exclude '**/menubar_darwin.go' --exclude 'cmd/factory-runner/entry.go' \
+    --exclude '**/menubar_darwin.go' --exclude 'internal/runnercli/entry.go' \
     --exclude '**/jobapitest/**' "$@"
   ;;
 lcov)
