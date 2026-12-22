@@ -110,12 +110,6 @@ func TestBinaryReleaseReadsTheVersionOutput(t *testing.T) {
 	assert.Empty(t, runner.BinaryRelease(filepath.Join(t.TempDir(), "missing")))
 }
 
-func TestLegacyBinaryPathIsTheBareBinaryBesideTheBundle(t *testing.T) {
-	assert.Equal(t,
-		filepath.Join(runner.InstallDir("/h"), "factory-runner"),
-		runner.LegacyBinaryPath("/h"))
-}
-
 func TestInstallBinaryCopiesAnAppBundleWithSymlinks(t *testing.T) {
 	app := filepath.Join(t.TempDir(), "FactoryRunner.app")
 	macOS := filepath.Join(app, "Contents", "MacOS")

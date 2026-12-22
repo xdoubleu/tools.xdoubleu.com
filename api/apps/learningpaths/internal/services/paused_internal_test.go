@@ -31,7 +31,6 @@ func TestSyncUser_PausedDeletesTasksAndKeepsProject(t *testing.T) {
 	assert.Equal(t, "task-7", mock.LastDeletedID)
 	assert.Equal(t, []string{""}, store.taskIDWrites)
 	assert.Empty(t, mock.LastContent)
-	assert.Empty(t, mock.LastDeletedProjectID)
 	assert.Zero(t, mock.CreatedProjects)
 }
 

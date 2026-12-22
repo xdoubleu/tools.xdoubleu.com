@@ -272,14 +272,3 @@ func TestProjectExists(t *testing.T) {
 		})
 	}
 }
-
-func TestDeleteProject_NotFoundSucceeds(t *testing.T) {
-	var gotMethod string
-	c := newProjectTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		gotMethod = r.Method
-		w.WriteHeader(http.StatusNotFound)
-	})
-
-	require.NoError(t, c.DeleteProject(t.Context(), "proj-1"))
-	assert.Equal(t, http.MethodDelete, gotMethod)
-}

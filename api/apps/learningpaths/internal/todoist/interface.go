@@ -26,10 +26,6 @@ type Client interface {
 	// ProjectExists reports whether projectID still exists.
 	ProjectExists(ctx context.Context, projectID string) (bool, error)
 
-	// DeleteProject deletes a project and its tasks; an unknown project is not
-	// an error.
-	DeleteProject(ctx context.Context, projectID string) error
-
 	// CreateSection creates a section in projectID and returns its id.
 	CreateSection(
 		ctx context.Context, projectID, name string,

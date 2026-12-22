@@ -103,12 +103,6 @@ func (c *client) ProjectExists(ctx context.Context, projectID string) (bool, err
 	return err == nil, err
 }
 
-func (c *client) DeleteProject(ctx context.Context, projectID string) error {
-	return ignoreNotFound(
-		c.send(ctx, http.MethodDelete, "/projects/"+projectID, nil, nil),
-	)
-}
-
 func (c *client) CreateSection(
 	ctx context.Context, projectID, name string,
 ) (string, error) {

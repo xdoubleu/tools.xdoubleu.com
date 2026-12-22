@@ -53,9 +53,6 @@ type fakeLearningPathsStore struct {
 	getPathIDErr error
 	taskIDWrites []string
 
-	// projectIDWrites records SetTodoistProjectID.
-	projectIDWrites []string
-
 	// pausedWrites records SetPaused, which fails with setPausedErr.
 	pausedWrites []bool
 	setPausedErr error
@@ -227,13 +224,6 @@ func (f *fakeLearningPathsStore) SetItemTodoistTaskID(
 	_ context.Context, _ uuid.UUID, taskID string,
 ) error {
 	f.taskIDWrites = append(f.taskIDWrites, taskID)
-	return nil
-}
-
-func (f *fakeLearningPathsStore) SetTodoistProjectID(
-	_ context.Context, _ uuid.UUID, projectID string,
-) error {
-	f.projectIDWrites = append(f.projectIDWrites, projectID)
 	return nil
 }
 

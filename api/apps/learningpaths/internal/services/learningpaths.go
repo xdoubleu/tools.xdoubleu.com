@@ -40,7 +40,6 @@ type LearningPathsStore interface {
 		ctx context.Context, itemID uuid.UUID, userID string,
 	) (uuid.UUID, error)
 	SetItemTodoistTaskID(ctx context.Context, itemID uuid.UUID, taskID string) error
-	SetTodoistProjectID(ctx context.Context, pathID uuid.UUID, projectID string) error
 	ListForSync(ctx context.Context, userID string) ([]models.LearningPath, error)
 	SetTodoistSectionID(ctx context.Context, pathID uuid.UUID, sectionID string) error
 	GetUserTodoistProjectID(ctx context.Context, userID string) (string, error)
