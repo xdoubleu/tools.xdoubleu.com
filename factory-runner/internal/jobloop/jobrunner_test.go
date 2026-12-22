@@ -292,7 +292,9 @@ const testTimeLimitMinutes = 60
 
 func newJob() *jobloop.ClaimedJob {
 	return &jobloop.ClaimedJob{
-		Routine: "", ChatID: "", LocalBranch: false, Review: &jobloop.ReviewDecision{HumanReview: false, Reviewer: ""},
+		Routine: "", ChatID: "", LocalBranch: false,
+		Review: &jobloop.ReviewDecision{HumanReview: false, Reviewer: ""},
+
 		ID: jobID, TaskID: taskID, RepoID: repoID,
 		RepoOwner: "xdoubleu", RepoName: "tools.xdoubleu.com",
 		DefaultBranch: "main", Prompt: "# Task: Fix it",

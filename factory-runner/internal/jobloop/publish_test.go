@@ -402,8 +402,10 @@ func TestScrubRemovesTheTokenAndItsBasicAuthForm(t *testing.T) {
 
 func TestPullRequestTextTakesTheTitleFromTheFirstLine(t *testing.T) {
 	job := &jobloop.ClaimedJob{
-		Routine: "", ChatID: "", LocalBranch: false, Review: &jobloop.ReviewDecision{HumanReview: false, Reviewer: ""}, RepoID: "",
-		ID: "job-1", TaskID: "task-1", Branch: "agent/x",
+		Routine: "", ChatID: "", LocalBranch: false,
+		Review: &jobloop.ReviewDecision{HumanReview: false, Reviewer: ""},
+		RepoID: "",
+		ID:     "job-1", TaskID: "task-1", Branch: "agent/x",
 		RepoOwner: "", RepoName: "", DefaultBranch: "", Prompt: "", TimeLimitMinutes: 0,
 		MCPClientID: "", MCPClientSecret: "",
 		ResumeSessionID: "",
@@ -883,8 +885,10 @@ func TestAStoppedRunnerDoesNotWaitOutItsRetries(t *testing.T) {
 
 func TestAPullRequestTitleLabelWinsWhereverItIs(t *testing.T) {
 	job := &jobloop.ClaimedJob{
-		Routine: "", ChatID: "", LocalBranch: false, Review: &jobloop.ReviewDecision{HumanReview: false, Reviewer: ""}, RepoID: "",
-		ID: "j", TaskID: "t", Branch: "agent/x", RepoOwner: "", RepoName: "",
+		Routine: "", ChatID: "", LocalBranch: false,
+		Review: &jobloop.ReviewDecision{HumanReview: false, Reviewer: ""},
+		RepoID: "",
+		ID:     "j", TaskID: "t", Branch: "agent/x", RepoOwner: "", RepoName: "",
 		DefaultBranch: "", Prompt: "",
 		TimeLimitMinutes: 0, MCPClientID: "", MCPClientSecret: "",
 		ResumeSessionID: "",
@@ -924,8 +928,10 @@ func TestMentionsAndClosingKeywordsInAgentTextAreDefused(t *testing.T) {
 
 	// And it reaches the pull request's body.
 	job := &jobloop.ClaimedJob{
-		Routine: "", ChatID: "", LocalBranch: false, Review: &jobloop.ReviewDecision{HumanReview: false, Reviewer: ""}, RepoID: "",
-		ID: "j", TaskID: "t", Branch: "agent/x", RepoOwner: "", RepoName: "",
+		Routine: "", ChatID: "", LocalBranch: false,
+		Review: &jobloop.ReviewDecision{HumanReview: false, Reviewer: ""},
+		RepoID: "",
+		ID:     "j", TaskID: "t", Branch: "agent/x", RepoOwner: "", RepoName: "",
 		DefaultBranch: "", Prompt: "",
 		TimeLimitMinutes: 0, MCPClientID: "", MCPClientSecret: "",
 		ResumeSessionID: "",
