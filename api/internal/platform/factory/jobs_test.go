@@ -9,7 +9,6 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -499,7 +498,7 @@ func TestStopNeedsAJobAndAHumanAdminInABrowser(t *testing.T) {
 	_, err = env.stop(t, "not-a-uuid")
 	assert.Equal(t, connect.CodeInvalidArgument, code(err))
 
-	_, err = env.stop(t, uuid.NewString())
+	_, err = env.stop(t, "T-999999999")
 	assert.Equal(t, connect.CodeNotFound, code(err))
 }
 

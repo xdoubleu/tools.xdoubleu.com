@@ -620,5 +620,7 @@ func TestAJobSlicesItsTaskWithInheritedLabelsAndDependencies(t *testing.T) {
 	})
 	require.NoError(t, err)
 	assert.Nil(t, env.claim(t))
-	env.assertSkipped(t, seeded{id: str(t, second, "task", "id"), number: 0}, "depends on")
+	env.assertSkipped(t, seeded{
+		id: "", number: taskNumber(t, str(t, second, "task", "id")),
+	}, "depends on")
 }

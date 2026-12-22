@@ -47,7 +47,7 @@ func seedTask(
 
 func (e jobEnv) assertSkipped(t *testing.T, s seeded, reason string) {
 	t.Helper()
-	got := e.task(t, s.id).Task
+	got := e.task(t, s.ref()).Task
 	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, got.Status)
 	assert.Contains(t, got.PickupBlockReason, reason)
 }
@@ -107,7 +107,7 @@ func TestPickupSkipsATaskWhoseTaskDependencyIsNotMerged(t *testing.T) {
 	claimed := env.claim(t)
 	require.NotNil(t, claimed)
 	assert.Equal(t, task.ref(), claimed.TaskId)
-	assert.Empty(t, env.task(t, task.id).Task.PickupBlockReason)
+	assert.Empty(t, env.task(t, task.ref()).Task.PickupBlockReason)
 }
 
 func TestPickupSkipsADependencyNamedAfterAPartOfSentence(t *testing.T) {
@@ -211,7 +211,7 @@ func TestPickupCommentsOnceWhenADependencySitsInBacklog(t *testing.T) {
 	assert.Nil(t, env.claim(t))
 	assert.Nil(t, env.claim(t))
 	n := 0
-	for _, c := range env.task(t, blocked.id).Comments {
+	for _, c := range env.task(t, blocked.ref()).Comments {
 		if strings.Contains(c.Body, dep.ref()+" (backlog)") {
 			n++
 		}

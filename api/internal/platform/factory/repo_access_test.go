@@ -82,5 +82,6 @@ func TestPickupBlocksAReadyTaskOnAnUncoveredRepoAndSaysWhy(t *testing.T) {
 
 	assert.Nil(t, env.claim(t))
 	env.assertSkipped(t, task, "isn't installed")
-	assert.Contains(t, env.task(t, task.id).Task.PickupBlockReason, "https://gh/install")
+	got := env.task(t, task.ref()).Task
+	assert.Contains(t, got.PickupBlockReason, "https://gh/install")
 }
