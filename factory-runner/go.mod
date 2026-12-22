@@ -8,7 +8,6 @@ require (
 	golang.org/x/sys v0.51.0
 	tools.xdoubleu.com/selfupdate v0.0.0
 	tools.xdoubleu.com/wardcase v0.0.0
-	tools.xdoubleu.com/wardkeep v0.0.0
 )
 
 require (

@@ -1318,7 +1318,7 @@ func (r *JobRunner) publish(
 			false
 	}
 	title, body := pullRequestText(text, job, r.ServerURL)
-	review := job.Review()
+	review := job.reviewDecision()
 	prURL, err := r.openPullRequest(ctx, token, PullRequest{
 		Owner: job.RepoOwner, Repo: job.RepoName, Head: job.Branch,
 		Base: job.DefaultBranch, Title: title, Body: body,
