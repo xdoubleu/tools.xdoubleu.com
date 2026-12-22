@@ -11,7 +11,6 @@ import (
 	"io"
 	"log/slog"
 	"os"
-	"path/filepath"
 	"sync"
 	"time"
 
@@ -175,9 +174,6 @@ func (a *app) pair(ctx context.Context, args []string) error {
 }
 
 func (a *app) runDaemon(ctx context.Context) error {
-	if a.migrateLegacyInstall(ctx) {
-		return nil
-	}
 	token, err := a.store.Get()
 	// With a menu bar the owner can pair from it; without, there is no way to.
 	unpaired := errors.Is(err, runner.ErrNoToken) && a.menu != nil && a.control != nil
@@ -199,9 +195,6 @@ func (a *app) runDaemon(ctx context.Context) error {
 
 // start heartbeats and runs jobs once this Mac is paired.
 func (a *app) start(ctx context.Context, token string) error {
-	if _, err := runner.MigrateMode(runner.ConfigPath(a.home)); err != nil {
-		return err
-	}
 	a.installWardcase() // a self-update restarts here, so this refreshes the CLI
 	cfg, _, err := a.loadConfig()
 	if err != nil {
@@ -241,56 +234,6 @@ func (a *app) logFileLimits() {
 	open, limit, _ := runner.SystemFiles()
 	log.Info("open-file limits", "soft", soft, "hard", hard, "system_open", open,
 		"system_limit", limit)
-}
-
-// migrateLegacyInstall moves an older install (the bare binary, or the app under
-// InstallDir) into the one app in /Applications, and reports whether the
-// LaunchAgent is being reloaded onto it so this process should exit. Once the
-// LaunchAgent runs the installed app it removes the old copies; config and data
-// stay. When /Applications isn't writable it warns and carries on from where it
-// is.
-func (a *app) migrateLegacyInstall(ctx context.Context) bool {
-	legacy := runner.LegacyBinaryPath(a.home)
-	installed := runner.InstalledBinaryPath(a.home)
-	support := runner.SupportBinaryPath(a.home)
-	running := filepath.Clean(a.execPath)
-	switch {
-	case running == installed:
-		_ = os.Remove(legacy)
-		switch {
-		case installed == support:
-			fmt.Fprintln(a.stderr, "factory-runner: warning: /Applications is not "+
-				"writable; staying in "+runner.SupportBundlePath(a.home))
-		case runner.LaunchAgentRuns(a.home, installed):
-			if err := runner.RemoveSupportBundle(a.home); err != nil {
-				fmt.Fprintln(a.stderr, "factory-runner:", err)
-			}
-		}
-		return false
-	case running != support && running != legacy:
-		return false
-	}
-	return a.moveInto(ctx)
-}
-
-// moveInto installs this executable's app, repoints the LaunchAgent at it and
-// reloads, reporting whether the process should exit for the restart.
-func (a *app) moveInto(ctx context.Context) bool {
-	installed, err := a.installBinary(ctx)
-	if err == nil {
-		var plist string
-		plist, err = runner.InstallLaunchAgent(a.home, installed)
-		if err == nil {
-			err = a.reload(plist)
-		}
-	}
-	if err != nil {
-		fmt.Fprintln(a.stderr, "factory-runner: move into app bundle:", err)
-		return false
-	}
-	bundle := runner.InstalledBundlePath(a.home)
-	fmt.Fprintln(a.stdout, "Moved into", bundle+"; restarting.")
-	return true
 }
 
 // withMenu runs work beside the menu bar icon when there is one.

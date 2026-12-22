@@ -32,28 +32,6 @@ func projectFixture(projectID *string, items ...models.Item) *fakeLearningPathsS
 	return store
 }
 
-// legacyProjectFixture is projectFixture whose path still has its own project.
-func legacyProjectFixture(
-	projectID string, items ...models.Item,
-) *fakeLearningPathsStore {
-	store := projectFixture(nil, items...)
-	store.lp.TodoistProjectID = &projectID
-	return store
-}
-
-func TestDeletePath_RemovesTasksAndLegacyProject(t *testing.T) {
-	task := "t-1"
-	item := nextItem("read")
-	item.TodoistTaskID = &task
-	store := legacyProjectFixture("proj-1", item)
-	svc, mock := newTestTodoistService(store)
-
-	require.NoError(t, svc.DeletePath(t.Context(), "user-1", store.lp, store.modules))
-
-	assert.Equal(t, "t-1", mock.LastDeletedID)
-	assert.Equal(t, "proj-1", mock.LastDeletedProjectID)
-}
-
 func TestDeletePath_WithoutProjectOnlyRemovesTasks(t *testing.T) {
 	task := "t-1"
 	item := nextItem("read")
@@ -64,7 +42,6 @@ func TestDeletePath_WithoutProjectOnlyRemovesTasks(t *testing.T) {
 	require.NoError(t, svc.DeletePath(t.Context(), "user-1", store.lp, store.modules))
 
 	assert.Equal(t, "t-1", mock.LastDeletedID)
-	assert.Empty(t, mock.LastDeletedProjectID)
 }
 
 func TestDeletePath_NotConnectedIsNoOp(t *testing.T) {
@@ -75,16 +52,4 @@ func TestDeletePath_NotConnectedIsNoOp(t *testing.T) {
 	svc.oauthRepo = &fakeConnections{connected: false}
 
 	require.NoError(t, svc.DeletePath(t.Context(), "user-1", store.lp, store.modules))
-	assert.Empty(t, mock.LastDeletedProjectID)
-}
-
-func TestDelete_RemovesLegacyTodoistProject(t *testing.T) {
-	store := legacyProjectFixture("proj-1", nextItem("read"))
-	//nolint:exhaustruct //unset fields are the fixture defaults
-	svc, mock := newConnectedService(store, &fakeBookLookup{})
-
-	require.NoError(t, svc.Delete(t.Context(), store.lp.ID, store.lp.UserID))
-
-	assert.True(t, store.deleted)
-	assert.Equal(t, "proj-1", mock.LastDeletedProjectID)
 }

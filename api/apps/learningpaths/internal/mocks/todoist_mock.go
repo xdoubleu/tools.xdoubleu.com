@@ -23,10 +23,9 @@ type MockTodoistClient struct {
 
 	// ProjectID is returned by CreateProject; ProjectMissing makes
 	// ProjectExists report false.
-	ProjectID            string
-	ProjectMissing       bool
-	CreatedProjects      int
-	LastDeletedProjectID string
+	ProjectID       string
+	ProjectMissing  bool
+	CreatedProjects int
 
 	// SectionID is returned by CreateSection; SectionMissing makes
 	// SectionExists report false.
@@ -70,11 +69,6 @@ func (m *MockTodoistClient) CreateProject(_ context.Context, _ string) (string, 
 
 func (m *MockTodoistClient) ProjectExists(_ context.Context, _ string) (bool, error) {
 	return !m.ProjectMissing, m.Err
-}
-
-func (m *MockTodoistClient) DeleteProject(_ context.Context, projectID string) error {
-	m.LastDeletedProjectID = projectID
-	return m.Err
 }
 
 func (m *MockTodoistClient) CreateSection(

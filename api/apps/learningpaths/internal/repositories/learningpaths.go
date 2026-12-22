@@ -92,12 +92,12 @@ func (r *LearningPathsRepository) GetByID(
 }
 
 const syncColumns = `id, user_id, title, goal, routine, created_at, updated_at,
-	todoist_project_id, todoist_section_id, reminder_schedules, paused`
+	todoist_section_id, reminder_schedules, paused`
 
 func syncDest(lp *models.LearningPath, schedulesJSON *[]byte) []any {
 	return []any{
 		&lp.ID, &lp.UserID, &lp.Title, &lp.Goal, &lp.Routine,
-		&lp.CreatedAt, &lp.UpdatedAt, &lp.TodoistProjectID, &lp.TodoistSectionID,
+		&lp.CreatedAt, &lp.UpdatedAt, &lp.TodoistSectionID,
 		schedulesJSON, &lp.Paused,
 	}
 }
@@ -596,18 +596,6 @@ func (r *LearningPathsRepository) SetItemTodoistTaskID(
 	_, err := r.db.Exec(ctx, `
 		UPDATE learningpaths.items SET todoist_task_id = $1 WHERE id = $2`,
 		taskID, itemID,
-	)
-	return postgres.PgxErrorToHTTPError(err)
-}
-
-// SetTodoistProjectID stores/clears the Todoist project id for a path.
-func (r *LearningPathsRepository) SetTodoistProjectID(
-	ctx context.Context, pathID uuid.UUID, projectID string,
-) error {
-	_, err := r.db.Exec(ctx, `
-		UPDATE learningpaths.learning_paths
-		SET todoist_project_id = NULLIF($1, '') WHERE id = $2`,
-		projectID, pathID,
 	)
 	return postgres.PgxErrorToHTTPError(err)
 }

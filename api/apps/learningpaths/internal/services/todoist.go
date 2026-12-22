@@ -242,9 +242,6 @@ func (s *TodoistService) SyncUser(ctx context.Context, userID string) error {
 	}
 
 	client := s.userClient(userID)
-	if err = s.dropLegacyProjects(ctx, client, plans); err != nil {
-		return err
-	}
 	next := selectNextItems(plans)
 	if err = s.clearUnselected(ctx, client, plans, next); err != nil {
 		return err
@@ -288,9 +285,6 @@ func (s *TodoistService) DeletePath(
 		if err = client.DeleteSection(ctx, *lp.TodoistSectionID); err != nil {
 			return err
 		}
-	}
-	if lp.TodoistProjectID != nil && *lp.TodoistProjectID != "" {
-		return client.DeleteProject(ctx, *lp.TodoistProjectID)
 	}
 	return nil
 }
@@ -405,29 +399,6 @@ func selectNextItems(plans []pathPlan) map[uuid.UUID]bool {
 		}
 	}
 	return selected
-}
-
-// dropLegacyProjects deletes each path's pre-shared-project Todoist project,
-// taking its tasks with it, so the next steps recreate them in the shared one.
-func (s *TodoistService) dropLegacyProjects(
-	ctx context.Context, client todoist.Client, plans []pathPlan,
-) error {
-	for _, p := range plans {
-		if p.lp.TodoistProjectID == nil || *p.lp.TodoistProjectID == "" {
-			continue
-		}
-		if err := client.DeleteProject(ctx, *p.lp.TodoistProjectID); err != nil {
-			return err
-		}
-		if err := s.forgetTasks(ctx, p.modules); err != nil {
-			return err
-		}
-		if err := s.learningPaths.SetTodoistProjectID(ctx, p.lp.ID, ""); err != nil {
-			return err
-		}
-		p.lp.TodoistProjectID = nil
-	}
-	return nil
 }
 
 // forgetTasks clears stored task ids without calling Todoist.

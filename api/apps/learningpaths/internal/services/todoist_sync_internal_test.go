@@ -214,21 +214,6 @@ func TestSyncUser_RecreatedProjectReplacesTasks(t *testing.T) {
 	assert.Equal(t, "sec-new", mock.LastSectionID)
 }
 
-// A pre-shared-project path has its own project deleted and its tasks moved.
-func TestSyncUser_LegacyProjectDeletedAndTasksMoved(t *testing.T) {
-	store := multiPathStore([]models.Module{module(withTask(nextItem("read"), "old"))})
-	store.paths[0].TodoistProjectID = new("legacy")
-	svc, mock := newTestTodoistService(store)
-
-	require.NoError(t, svc.SyncUser(t.Context(), "user-1"))
-
-	assert.Equal(t, "legacy", mock.LastDeletedProjectID)
-	assert.Equal(t, []string{""}, store.projectIDWrites)
-	assert.Empty(t, mock.LastDeletedID)
-	assert.Equal(t, []string{"read"}, mock.Contents)
-	assert.Equal(t, "proj-1", mock.LastProjectID)
-}
-
 func TestSyncUser_NothingOpenCreatesNoProject(t *testing.T) {
 	store := multiPathStore([]models.Module{module(done(nextItem("read")))})
 	store.userProjectID = ""
@@ -268,9 +253,6 @@ func TestSyncUser_PropagatesErrors(t *testing.T) {
 		"delete task": func(_ *models.LearningPath, it *models.Item) {
 			it.Completed = true
 			it.TodoistTaskID = new("t")
-		},
-		"legacy project": func(lp *models.LearningPath, _ *models.Item) {
-			lp.TodoistProjectID = new("legacy")
 		},
 		"section exists": func(lp *models.LearningPath, _ *models.Item) {
 			lp.TodoistSectionID = new("sec")
@@ -328,7 +310,6 @@ func TestDeletePath_RemovesSection(t *testing.T) {
 
 	assert.Equal(t, "t-1", mock.LastDeletedID)
 	assert.Equal(t, "sec-1", mock.LastDeletedSectionID)
-	assert.Empty(t, mock.LastDeletedProjectID)
 }
 
 func readingBook(description string, progress int) models.Item {
