@@ -39,7 +39,7 @@ func TestAfterMergeStatusDecisionDocGoesToTesting(t *testing.T) {
 		{"adr only", nil, []string{"docs/engineering/x.md"}, models.StatusTesting, true},
 		{"plain docs", nil, []string{"docs/notes.md"}, models.StatusDone, false},
 		{"sandbox label with adr", []string{"factory-sandbox"},
-			[]string{"docs/engineering/x.md", "factory-runner/Containerfile"},
+			[]string{"docs/engineering/x.md", "wardcase/Containerfile"},
 			models.StatusTesting, true},
 		{"routine-found", []string{"routine-found"},
 			[]string{"web/a.tsx"}, models.StatusDone, false},

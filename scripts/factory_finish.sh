@@ -127,7 +127,7 @@ gate_go() { # gate_go <module> [skip-lint]
 # a replaced module (wardcase, selfupdate) can leave its importers untidy.
 gate_tidy() {
 	local m
-	for m in api factory-runner wardcase selfupdate; do
+	for m in api wardcase selfupdate; do
 		[ -f "$m/go.mod" ] && run tidy "$m" go mod tidy -diff
 	done
 }
@@ -136,18 +136,9 @@ gate_api() {
 	gate_go api skip-lint
 }
 # CI also runs macOS: vet and compile the packages and tests for darwin here.
-gate_runner_own() { gate_go factory-runner; run lint factory-runner golint make lint/darwin; run build factory-runner make check/darwin; }
 gate_kobo() { run lint kobo-gateway golint make lint; run lint kobo-gateway golint make lint/darwin; run test kobo-gateway make test; }
-gate_wardcase() { gate_go wardcase; run build wardcase make check/darwin; }
+gate_wardcase() { gate_go wardcase; run lint wardcase golint make lint/darwin; run build wardcase make check/darwin; }
 gate_selfupdate() { gate_go selfupdate; }
-# factory-runner imports wardcase and selfupdate (replace directives): lint, build
-# and test it when only a dependency changed.
-gate_runner_dep() {
-	run lint factory-runner golint make lint || return 0
-	run build factory-runner go build ./...
-	run build factory-runner make check/darwin
-	run test factory-runner make test
-}
 gate_web() {
 	run lint web npm run lint || return 0
 	run test web npm run test:cov:diff
@@ -174,14 +165,12 @@ for t in lint/docs/test lint/conflict-markers lint/workflows lint/script-modes l
 	run repo . make "$t"
 done
 touched api && group gate_api
-touched factory-runner && group gate_runner_own
 touched kobo-gateway && group gate_kobo
 touched wardcase && group gate_wardcase
 touched selfupdate && group gate_selfupdate
-if (touched wardcase || touched selfupdate) && ! touched factory-runner; then
-	group gate_runner_dep
-fi
-(touched api || touched factory-runner || touched wardcase || touched selfupdate) && group gate_tidy
+# wardcase imports selfupdate (replace directive).
+if touched selfupdate && ! touched wardcase; then group gate_wardcase; fi
+(touched api || touched wardcase || touched selfupdate) && group gate_tidy
 touched web && group gate_web
 grep -q '\.proto$' <<<"$files" && group gate_proto
 for i in "${!pids[@]}"; do

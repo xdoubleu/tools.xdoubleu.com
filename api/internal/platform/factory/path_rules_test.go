@@ -38,9 +38,9 @@ func TestAMergedPullRequestGoesToDoneByItsChangedFiles(t *testing.T) {
 		"docs":      {"README.md", "docs/notes.md"},
 		"tests":     {"api/apps/books/foo_test.go", "x.test.ts", "a/b.test.tsx"},
 		"ci":        {".github/workflows/main.yml", "tools/x.sh", "api/Makefile"},
-		"factory":   {"factory-runner/main.go", "api/internal/platform/factory/app.go"},
-		"container": {"factory-runner/Containerfile", "flake.nix"},
-		"mixed":     {"docs/a.md", "x/y_test.go", "factory-runner/z.go", ".github/ci.yml"},
+		"factory":   {"wardcase/internal/runner/main.go", "api/internal/platform/factory/app.go"},
+		"container": {"wardcase/Containerfile", "flake.nix"},
+		"mixed":     {"docs/a.md", "x/y_test.go", "wardcase/internal/jobloop/z.go", ".github/ci.yml"},
 		"factory gen": {"proto/factory/v1/runners.proto", "api/gen/factory/v1/runners.pb.go",
 			"web/lib/gen/factory/v1/runners_pb.ts"},
 		"factory migration": {"api/internal/platform/factory/migrations/1_x.sql"},
@@ -144,7 +144,7 @@ func TestTheBackfillMovesOnlyTheCoveredTestingTasksAndOnlyOnce(t *testing.T) {
 
 func TestMergedPullRequestWithADecisionDocGoesToTestingWhateverTheLabels(t *testing.T) {
 	env, gh := githubEnv(t)
-	gh.changes(7, "docs/engineering/x.md", "factory-runner/Containerfile")
+	gh.changes(7, "docs/engineering/x.md", "wardcase/Containerfile")
 	task := env.newTask(t, "pathy")
 	_, err := env.tasks.UpdateTask(context.Background(), &factoryv1.UpdateTaskRequest{
 		Id: task.Id, Title: task.Title, Body: task.Body,

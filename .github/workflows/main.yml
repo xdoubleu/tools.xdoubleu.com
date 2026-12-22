@@ -27,14 +27,14 @@ jobs:
       proto: ${{ steps.proto-workflows.outputs.proto }}
       # A flake.lock bump (nixpkgs moves Go and every tool) runs every job, like a workflow edit.
       workflows: ${{ steps.proto-workflows.outputs.workflows == 'true' || steps.proto-workflows.outputs.flake_lock == 'true' }}
-      # selfupdate/ is compiled into both menu-bar helpers, wardcase/ into factory-runner.
+      # selfupdate/ is compiled into both menu-bar helpers, wardcase/ is the runner itself.
       kobo_gateway: ${{ steps.filter.outputs.kobo_gateway == 'true' || steps.proto-workflows.outputs.selfupdate == 'true' }}
-      factory_runner: ${{ steps.filter.outputs.factory_runner == 'true' || steps.proto-workflows.outputs.selfupdate == 'true' || steps.proto-workflows.outputs.wardcase == 'true' }}
+      factory_runner: ${{ steps.proto-workflows.outputs.selfupdate == 'true' || steps.proto-workflows.outputs.wardcase == 'true' }}
       infra: ${{ steps.filter.outputs.infra }}
       config_api: ${{ steps.filter.outputs.config_api }}
       flake: ${{ steps.proto-workflows.outputs.flake }}
       # Anything baked into the api image: build-api and the macOS builds it bundles.
-      deployable: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.api == 'true' || steps.filter.outputs.web == 'true' || steps.proto-workflows.outputs.proto == 'true' || steps.filter.outputs.kobo_gateway == 'true' || steps.proto-workflows.outputs.selfupdate == 'true' || steps.filter.outputs.factory_runner == 'true' || steps.proto-workflows.outputs.wardcase == 'true' || steps.filter.outputs.config_api == 'true' || steps.proto-workflows.outputs.workflows == 'true' }}
+      deployable: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.api == 'true' || steps.filter.outputs.web == 'true' || steps.proto-workflows.outputs.proto == 'true' || steps.filter.outputs.kobo_gateway == 'true' || steps.proto-workflows.outputs.selfupdate == 'true' || steps.proto-workflows.outputs.wardcase == 'true' || steps.filter.outputs.config_api == 'true' || steps.proto-workflows.outputs.workflows == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # 'every' makes '!api/**/*.md' mean "and isn't an api/ doc"; under the
@@ -54,9 +54,6 @@ jobs:
             kobo_gateway:
               - 'kobo-gateway/**'
               - '!kobo-gateway/**/*.md'
-            factory_runner:
-              - 'factory-runner/**'
-              - '!factory-runner/**/*.md'
             infra:
               - 'infra/**'
               - '!infra/**/*.md'

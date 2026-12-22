@@ -60,19 +60,6 @@
       }
     },
     {
-      "name": "factory-runner",
-      "paths": [
-        "factory-runner/**"
-      ],
-      "gates": {
-        "lint": "make -C factory-runner lint",
-        "test": "make -C factory-runner test",
-        "coverage": "make -C factory-runner test/cov/diff",
-        "docs": "make lint/docs",
-        "build": "make -C factory-runner build"
-      }
-    },
-    {
       "name": "wardcase",
       "paths": [
         "wardcase/**"
