@@ -53,14 +53,9 @@ const (
 	RunnerServiceAddJobCommentProcedure = "/factory.v1.RunnerService/AddJobComment"
 	// RunnerServiceCompleteJobProcedure is the procedure name of the RunnerService's CompleteJob RPC.
 	RunnerServiceCompleteJobProcedure = "/factory.v1.RunnerService/CompleteJob"
-	// RunnerServiceEndChatProcedure is the procedure name of the RunnerService's EndChat RPC.
-	RunnerServiceEndChatProcedure = "/factory.v1.RunnerService/EndChat"
 	// RunnerServiceListFinishedTasksProcedure is the procedure name of the RunnerService's
 	// ListFinishedTasks RPC.
 	RunnerServiceListFinishedTasksProcedure = "/factory.v1.RunnerService/ListFinishedTasks"
-	// RunnerServiceListStoppedChatsProcedure is the procedure name of the RunnerService's
-	// ListStoppedChats RPC.
-	RunnerServiceListStoppedChatsProcedure = "/factory.v1.RunnerService/ListStoppedChats"
 )
 
 var (
@@ -256,25 +251,11 @@ var (
 			Procedure:  RunnerServiceCompleteJobProcedure,
 		}
 	})
-	runnerServiceEndChatSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_factory_v1_runners_proto.Services().ByName("RunnerService").Methods().ByName("EndChat"),
-			Procedure:  RunnerServiceEndChatProcedure,
-		}
-	})
 	runnerServiceListFinishedTasksSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_factory_v1_runners_proto.Services().ByName("RunnerService").Methods().ByName("ListFinishedTasks"),
 			Procedure:  RunnerServiceListFinishedTasksProcedure,
-		}
-	})
-	runnerServiceListStoppedChatsSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_factory_v1_runners_proto.Services().ByName("RunnerService").Methods().ByName("ListStoppedChats"),
-			Procedure:  RunnerServiceListStoppedChatsProcedure,
 		}
 	})
 )
@@ -292,9 +273,7 @@ type RunnerServiceClient interface {
 	GetPushToken(context.Context, *v1.GetPushTokenRequest) (*v1.GetPushTokenResponse, error)
 	AddJobComment(context.Context, *v1.AddJobCommentRequest) (*v1.AddJobCommentResponse, error)
 	CompleteJob(context.Context, *v1.CompleteJobRequest) (*v1.CompleteJobResponse, error)
-	EndChat(context.Context, *v1.EndChatRequest) (*v1.EndChatResponse, error)
 	ListFinishedTasks(context.Context, *v1.ListFinishedTasksRequest) (*v1.ListFinishedTasksResponse, error)
-	ListStoppedChats(context.Context, *v1.ListStoppedChatsRequest) (*v1.ListStoppedChatsResponse, error)
 }
 
 // NewRunnerServiceClient constructs a client for the factory.v1.RunnerService service. Multiple
@@ -316,9 +295,7 @@ type RunnerServiceHandler interface {
 	GetPushToken(context.Context, *v1.GetPushTokenRequest) (*v1.GetPushTokenResponse, error)
 	AddJobComment(context.Context, *v1.AddJobCommentRequest) (*v1.AddJobCommentResponse, error)
 	CompleteJob(context.Context, *v1.CompleteJobRequest) (*v1.CompleteJobResponse, error)
-	EndChat(context.Context, *v1.EndChatRequest) (*v1.EndChatResponse, error)
 	ListFinishedTasks(context.Context, *v1.ListFinishedTasksRequest) (*v1.ListFinishedTasksResponse, error)
-	ListStoppedChats(context.Context, *v1.ListStoppedChatsRequest) (*v1.ListStoppedChatsResponse, error)
 }
 
 // RegisterRunnerServiceHandler registers svc as the factory.v1.RunnerService implementation on
@@ -334,9 +311,7 @@ func RegisterRunnerServiceHandler(server *connect.Server, svc RunnerServiceHandl
 		connect.Method{Spec: runnerServiceGetPushTokenSpec(), Handler: adapter.getPushToken},
 		connect.Method{Spec: runnerServiceAddJobCommentSpec(), Handler: adapter.addJobComment},
 		connect.Method{Spec: runnerServiceCompleteJobSpec(), Handler: adapter.completeJob},
-		connect.Method{Spec: runnerServiceEndChatSpec(), Handler: adapter.endChat},
 		connect.Method{Spec: runnerServiceListFinishedTasksSpec(), Handler: adapter.listFinishedTasks},
-		connect.Method{Spec: runnerServiceListStoppedChatsSpec(), Handler: adapter.listStoppedChats},
 	)
 }
 
@@ -375,16 +350,8 @@ func (UnimplementedRunnerServiceHandler) CompleteJob(context.Context, *v1.Comple
 	return nil, connect.NewError(connect.CodeUnimplemented, "factory.v1.RunnerService.CompleteJob is not implemented")
 }
 
-func (UnimplementedRunnerServiceHandler) EndChat(context.Context, *v1.EndChatRequest) (*v1.EndChatResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "factory.v1.RunnerService.EndChat is not implemented")
-}
-
 func (UnimplementedRunnerServiceHandler) ListFinishedTasks(context.Context, *v1.ListFinishedTasksRequest) (*v1.ListFinishedTasksResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "factory.v1.RunnerService.ListFinishedTasks is not implemented")
-}
-
-func (UnimplementedRunnerServiceHandler) ListStoppedChats(context.Context, *v1.ListStoppedChatsRequest) (*v1.ListStoppedChatsResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "factory.v1.RunnerService.ListStoppedChats is not implemented")
 }
 
 type runnerServiceClient struct {
@@ -455,25 +422,9 @@ func (c *runnerServiceClient) CompleteJob(ctx context.Context, req *v1.CompleteJ
 	return &res, nil
 }
 
-func (c *runnerServiceClient) EndChat(ctx context.Context, req *v1.EndChatRequest) (*v1.EndChatResponse, error) {
-	var res v1.EndChatResponse
-	if err := c.client.CallUnary(ctx, runnerServiceEndChatSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
 func (c *runnerServiceClient) ListFinishedTasks(ctx context.Context, req *v1.ListFinishedTasksRequest) (*v1.ListFinishedTasksResponse, error) {
 	var res v1.ListFinishedTasksResponse
 	if err := c.client.CallUnary(ctx, runnerServiceListFinishedTasksSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *runnerServiceClient) ListStoppedChats(ctx context.Context, req *v1.ListStoppedChatsRequest) (*v1.ListStoppedChatsResponse, error) {
-	var res v1.ListStoppedChatsResponse
-	if err := c.client.CallUnary(ctx, runnerServiceListStoppedChatsSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -577,36 +528,12 @@ func (h runnerServiceHandler) completeJob(ctx context.Context, _ connect.Spec, s
 	return stream.Send(res)
 }
 
-func (h runnerServiceHandler) endChat(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.EndChatRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.EndChat(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
 func (h runnerServiceHandler) listFinishedTasks(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
 	var req v1.ListFinishedTasksRequest
 	if err := stream.Receive(&req); err != nil {
 		return err
 	}
 	res, err := h.svc.ListFinishedTasks(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h runnerServiceHandler) listStoppedChats(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.ListStoppedChatsRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.ListStoppedChats(ctx, &req)
 	if err != nil {
 		return err
 	}

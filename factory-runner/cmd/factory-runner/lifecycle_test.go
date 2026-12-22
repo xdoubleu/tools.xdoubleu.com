@@ -369,7 +369,7 @@ func lifeJob(n int) *runner.ClaimedJob {
 		RepoOwner: "xdoubleu", RepoName: "tools.xdoubleu.com", DefaultBranch: "main",
 		Prompt: "# Task: Fix it", Branch: fmt.Sprintf("agent/%d-work", n),
 		TimeLimitMinutes: 60, MCPClientID: "", MCPClientSecret: "",
-		ResumeSessionID: "", Routine: "", ChatID: "", LocalBranch: false,
+		ResumeSessionID: "", Routine: "",
 		Review: &jobloop.ReviewDecision{HumanReview: false, Reviewer: ""},
 	}
 }
@@ -406,7 +406,7 @@ func (e *lifeEnv) start() *generation {
 		}
 		dir := e.t.TempDir()
 		jobs := &runner.JobRunner{
-			Alert: nil, OpenChat: nil, DiscardChat: nil, CommitChat: nil,
+			Alert:     nil,
 			NoCIGrace: 0, BoardURL: "",
 			API: e.board, Token: "frt_x", Paused: a.holdClaims, MaxJobs: a.maxJobs,
 			Mode: a.mode, Harness: runner.ClaudeCode{Provider: ""}, HarnessFor: a.harness,

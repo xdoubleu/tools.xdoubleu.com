@@ -31,7 +31,7 @@ func TestPostgresStoresKeepTheContract(t *testing.T) {
 			Tasks: repos.Tasks, Repos: repos.Repos, Settings: repos.Settings,
 			Runners: repos.Runners, Jobs: repos.Jobs, Events: repos.Events,
 			Linked: repos.Linked, Lingering: repos.Lingering,
-			Routines: repos.Routines, Chats: repos.Chats, CI: repos.CI,
+			Routines: repos.Routines, CI: repos.CI,
 		}
 	})
 }

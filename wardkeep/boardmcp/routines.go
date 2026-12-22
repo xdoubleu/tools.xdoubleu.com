@@ -81,44 +81,6 @@ func (t *tools) runRoutine(
 	return t.present.RoutineRun(job), nil
 }
 
-func (t *tools) chatAsk(
-	ctx context.Context, args chatAskArgs,
-) (proto.Message, error) {
-	actor, err := t.auth.Actor(ctx, true)
-	if err != nil {
-		return nil, err
-	}
-	userID, err := uuid.Parse(actor.ID)
-	if err != nil || actor.Kind != models.ActorAgent {
-		return nil, errors.New("only a chat session can ask the person a question")
-	}
-	job, err := t.svc.Jobs.JobOf(ctx, userID)
-	if err != nil {
-		return nil, t.present.Error(err)
-	}
-	if job == nil || !job.IsChat() {
-		return nil, errors.New("only a chat session can ask the person a question")
-	}
-	reply, err := t.svc.Chats.AskPerson(ctx, job.ID, args.AskID,
-		services.AskInput{
-			Question: args.Question, Options: args.Options, Multi: args.Multi,
-		}, ChatAskWait, t.chats.Publish)
-	if err != nil {
-		return nil, t.present.Error(err)
-	}
-	if !reply.Answered {
-		return structpb.NewStruct(map[string]any{
-			"status": "waiting",
-			"ask_id": reply.AskID,
-			"note": "The person has not answered yet. Call factory_chat_ask again with " +
-				"this ask_id to keep waiting.",
-		})
-	}
-	return structpb.NewStruct(map[string]any{
-		"status": "answered", "ask_id": reply.AskID, "answer": reply.Answer,
-	})
-}
-
 // jobUser is the id of the agent account calling a job-scoped tool.
 func (t *tools) jobUser(ctx context.Context, write bool) (uuid.UUID, error) {
 	actor, err := t.auth.Actor(ctx, write)

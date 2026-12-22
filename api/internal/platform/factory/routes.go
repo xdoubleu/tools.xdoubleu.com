@@ -14,13 +14,11 @@ import (
 )
 
 func (a *Factory) Routes(prefix string, mux *http.ServeMux) {
-	chats := a.chatSocket()
 	deps := &fconnect.Deps{
 		Services:      a.services,
 		Logger:        a.Logger,
 		HeartbeatHold: a.heartbeatHold,
 		StepUp:        a.stepUp,
-		Chats:         chats,
 		Monitor:       a.monitor(),
 	}
 	receiver := &webhook.Receiver{
@@ -39,11 +37,6 @@ func (a *Factory) Routes(prefix string, mux *http.ServeMux) {
 	mux.HandleFunc("POST /"+prefix+"/routine-trigger", trigger.Handle)
 	// GitHub signs its deliveries (Receiver checks it), so no cookie gate.
 	mux.HandleFunc("POST /"+prefix+"/github-webhook", receiver.Handle)
-	// The browser's socket is cookie-gated like the RPCs; the runner's carries its
-	// device token instead.
-	mux.HandleFunc(
-		"GET /"+prefix+"/chats/{id}/ws", a.Auth.AppAccess(prefix, chats.Browser))
-	mux.HandleFunc("GET /"+prefix+"/chats/{id}/runner", chats.Runner)
 	iapp.MountConnect(
 		mux,
 		a.Logger,
@@ -65,12 +58,5 @@ func (a *Factory) Routes(prefix string, mux *http.ServeMux) {
 
 // RegisterMCPTools exposes the board to agent accounts.
 func (a *Factory) RegisterMCPTools(srv *mcp.Server) {
-	fmcp.Register(srv, a.services, a.chatSocket())
-}
-
-func (a *Factory) chatSocket() *fhttp.ChatWS {
-	a.chatWSOnce.Do(func() {
-		a.chatWS = fhttp.NewChatWS(a.Ctx, a.Logger, a.services.Chats, a.services.Runners)
-	})
-	return a.chatWS
+	fmcp.Register(srv, a.services)
 }

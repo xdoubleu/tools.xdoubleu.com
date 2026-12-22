@@ -151,7 +151,7 @@ func (s *JobService) queueRetro(ctx context.Context, job *models.Job) error {
 	}
 	_, err = s.jobs.Create(ctx, models.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
-		ID: uuid.Nil, Kind: "", TaskID: job.TaskID, TaskNumber: 0, RepoID: job.RepoID,
+		ID: uuid.Nil, TaskID: job.TaskID, TaskNumber: 0, RepoID: job.RepoID,
 		Harness: "", Model: "", Prompt: retroAfterMergePrompt, Status: "",
 		Branch: job.Branch, SessionID: "", Outcome: "", ParentJobID: &jobs[i].ID,
 		PRURL: "", RunnerID: nil, PRState: "", PRCI: "", PRReview: "",

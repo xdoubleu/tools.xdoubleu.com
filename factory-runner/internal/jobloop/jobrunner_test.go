@@ -292,8 +292,8 @@ const testTimeLimitMinutes = 60
 
 func newJob() *jobloop.ClaimedJob {
 	return &jobloop.ClaimedJob{
-		Routine: "", ChatID: "", LocalBranch: false,
-		Review: &jobloop.ReviewDecision{HumanReview: false, Reviewer: ""},
+		Routine: "",
+		Review:  &jobloop.ReviewDecision{HumanReview: false, Reviewer: ""},
 
 		ID: jobID, TaskID: taskID, RepoID: repoID,
 		RepoOwner: "xdoubleu", RepoName: "tools.xdoubleu.com",
@@ -324,8 +324,8 @@ func newEnv(
 	return &jobEnv{
 		api: api, sandbox: sb, dir: dir, remote: remote,
 		runner: &jobloop.JobRunner{
-			Alert: nil, OpenChat: nil, DiscardChat: nil, CommitChat: nil,
-			API: api, Token: "frt_x", Paused: nil, MaxJobs: nil, Mode: nil,
+			Alert: nil,
+			API:   api, Token: "frt_x", Paused: nil, MaxJobs: nil, Mode: nil,
 			Git: &jobloop.Git{
 				Dir: dir, RemoteURL: func(string, string) string { return remote }, Run: nil,
 				RunWithEnv: nil,

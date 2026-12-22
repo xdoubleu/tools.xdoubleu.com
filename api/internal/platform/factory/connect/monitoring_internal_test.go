@@ -34,7 +34,7 @@ func userWithRole(role sharedmodels.Role) sharedmodels.User {
 
 func monitoringDeps(src services.MonitorSource) *Deps {
 	return &Deps{
-		Services: nil, Logger: nil, HeartbeatHold: 0, StepUp: nil, Chats: nil,
+		Services: nil, Logger: nil, HeartbeatHold: 0, StepUp: nil,
 		Monitor: &services.Monitor{Sources: []services.MonitorSource{src}},
 	}
 }

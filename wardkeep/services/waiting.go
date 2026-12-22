@@ -52,7 +52,7 @@ func (s *JobService) resumeWaiting(ctx context.Context, t *models.Task) error {
 	last := jobs[i]
 	if _, err = s.jobs.Create(ctx, models.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
-		ID: uuid.Nil, Kind: "", TaskID: taskID, TaskNumber: 0, RepoID: last.RepoID,
+		ID: uuid.Nil, TaskID: taskID, TaskNumber: 0, RepoID: last.RepoID,
 		Harness: "", Model: "", Prompt: waitResumePrompt,
 		Status: "", Branch: last.Branch, SessionID: "", Outcome: "",
 		ParentJobID: &last.ID, PRURL: "", RunnerID: nil, PRState: "", PRCI: "",

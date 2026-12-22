@@ -29,7 +29,6 @@ type Stores struct {
 	Linked    services.LinkedPullRequestStore
 	Lingering services.LingeringPullRequestStore
 	Routines  services.RoutineStore
-	Chats     services.ChatStore
 	CI        services.CIAgreementStore
 }
 
@@ -60,7 +59,6 @@ func Run(t *testing.T, fresh Fresh) {
 		"events":   eventsContract,
 		"prs":      pullRequestsContract,
 		"ci":       ciContract,
-		"chats":    chatsContract,
 	}
 	for name, suite := range suites {
 		t.Run(name, func(t *testing.T) {
@@ -321,8 +319,6 @@ func tasksContract(t *testing.T, s Stores) {
 		require.ErrorIs(t, err, storage.ErrNotFound)
 		_, err = s.Tasks.BlockPickup(ctx, uuid.New(), "why")
 		require.ErrorIs(t, err, storage.ErrNotFound)
-		_, _, err = s.Tasks.Pin(ctx, uuid.New())
-		require.ErrorIs(t, err, storage.ErrNotFound)
 	})
 
 	t.Run("update replaces title, body, priority and labels", func(t *testing.T) {
@@ -441,13 +437,6 @@ func tasksContract(t *testing.T, s Stores) {
 		require.NoError(t, err)
 		assert.False(t, ok, "no reporter")
 	})
-
-	t.Run("an unpinned task has no runner", func(t *testing.T) {
-		runner, branch, err := s.Tasks.Pin(ctx, second.ID)
-		require.NoError(t, err)
-		assert.Equal(t, uuid.Nil, runner)
-		assert.Empty(t, branch)
-	})
 }
 
 func commentsContract(t *testing.T, s Stores) {
@@ -466,7 +455,7 @@ func commentsContract(t *testing.T, s Stores) {
 	list, err := s.Tasks.Comments(ctx, task.ID)
 	require.NoError(t, err)
 	require.Len(t, list, 2)
-	assert.Equal(t, []string{chatOne, chatTwo}, []string{list[0].Body, list[1].Body})
+	assert.Equal(t, []string{"one", "two"}, []string{list[0].Body, list[1].Body})
 
 	got, err := s.Tasks.Get(ctx, task.ID)
 	require.NoError(t, err)
