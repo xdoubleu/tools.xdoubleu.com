@@ -44,7 +44,7 @@ func TestAMergedPullRequestGoesToDoneByItsChangedFiles(t *testing.T) {
 		"factory gen": {"proto/factory/v1/runners.proto", "api/gen/factory/v1/runners.pb.go",
 			"web/lib/gen/factory/v1/runners_pb.ts"},
 		"factory migration": {"api/internal/platform/factory/migrations/1_x.sql"},
-		"githubapp":         {"wardkeep/githubapp/githubapp.go"},
+		"githubapp":         {"api/internal/platform/factory/githubapp/githubapp.go"},
 		"diff-coverage":     {"diff-coverage/internal/diffcov/diff.go"},
 		"agent tooling": {".agents/skills/x/SKILL.md", ".factory/gates",
 			".agents/repo.json",

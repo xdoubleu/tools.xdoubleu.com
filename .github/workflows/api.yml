@@ -34,10 +34,10 @@ jobs:
             ~/.cache/go-build
           # flake.lock: Go keys a release toolchain's cache by version, so a nixpkgs
           # bump would reuse links against the old pin's glibc.
-          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('api/go.sum', 'wardkeep/go.sum') }}
+          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('api/go.sum') }}
           restore-keys: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       - name: golangci-lint
-        run: for dir in . ../wardkeep; do (cd "$dir" && golangci-lint run); done
+        run: golangci-lint run
       - name: golines drift
         run: make lint/golines
       - name: sqlfluff
@@ -100,7 +100,7 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/.cache/go-build
-          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('api/go.sum', 'wardkeep/go.sum') }}
+          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('api/go.sum') }}
           restore-keys: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       # A transient proxy.golang.org error mid-test fails whole binaries at
       # setup, so fetch modules up front and retry that.
@@ -119,12 +119,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/gotmp"
           echo "GOTMPDIR=$RUNNER_TEMP/gotmp" >> "$GITHUB_ENV"
       - run: make test/cov/report
-      - name: Wardkeep tests
-        run: make -C ../wardkeep test/cov/report
       - name: Reads on messy data
         run: make test/reads
       - name: Patch coverage (changed lines >= 80%)
         if: github.event_name == 'pull_request'
-        run: |
-          ../scripts/diff_coverage.sh go coverage.out
-          (cd ../wardkeep && ../scripts/diff_coverage.sh go coverage.out)
+        run: ../scripts/diff_coverage.sh go coverage.out

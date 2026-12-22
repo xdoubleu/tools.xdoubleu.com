@@ -3,7 +3,6 @@ module tools.xdoubleu.com/factory-runner
 go 1.27.3
 
 require (
-	github.com/coder/websocket v1.8.17
 	github.com/stretchr/testify v1.12.1
 	golang.org/x/sys v0.51.0
 	tools.xdoubleu.com/selfupdate v0.0.0
@@ -24,7 +23,6 @@ require (
 
 replace tools.xdoubleu.com/selfupdate => ../selfupdate
 
-replace tools.xdoubleu.com/wardkeep => ../wardkeep
 
 replace tools.xdoubleu.com/wardcase => ../wardcase
 

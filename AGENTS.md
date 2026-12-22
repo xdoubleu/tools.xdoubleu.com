@@ -7,7 +7,6 @@ The map for any coding agent. Setup and operating steps are in [README.md](READM
 - `api/` — Go 1.27, one binary serving every app over ConnectRPC plus the web build. Apps in `api/apps/<name>/`, registered in `api/cmd/api/apps.go` (**migrations run in registration order**); shared code in `api/internal/{kit,platform}`.
 - `web/` — Vite / React SPA served by the api.
 - `proto/` — every app's protos.
-- `wardkeep/` — the factory's board core, imported by the api; never imports it.
 - `factory-runner/` — the Mac helper that pairs with the board and runs jobs.
 - `wardcase/` — the sandbox and harness runner factory-runner imports, and its CLI.
 - `kobo-gateway/` — the macOS menu-bar helper for Kobo devices.
@@ -49,7 +48,7 @@ npx vitest run path/to/file.test.ts -t "test name"
 # kobo-gateway/ (macOS only)
 make build | dist | test | lint/fix
 
-# factory-runner/, wardcase/, wardkeep/
+# factory-runner/, wardcase/
 make build | test | test/mutation/diff | lint/fix
 
 # repo root
@@ -64,7 +63,7 @@ cd web && npm run generate       # check: npm run generate:check
 
 `sed -i` drops script modes: `make lint/script-modes`.
 
-**Dependencies:** manifests are `{api,wardkeep,wardcase,factory-runner,kobo-gateway,selfupdate}/go.mod` (`go get <module>@<fixed>` + `go mod tidy`, then the module's `make test lint`) and `web/package.json` (`npm install <pkg>@<fixed>`, then lint, test, build). Its `overrides` is one shared map: one override PR in flight.
+**Dependencies:** manifests are `{api,wardcase,factory-runner,kobo-gateway,selfupdate}/go.mod` (`go get <module>@<fixed>` + `go mod tidy`, then the module's `make test lint`) and `web/package.json` (`npm install <pkg>@<fixed>`, then lint, test, build). Its `overrides` is one shared map: one override PR in flight.
 
 Generated stubs are committed, not linted. Add a target for any uncovered check.
 

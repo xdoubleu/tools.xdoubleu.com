@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 	"tools.xdoubleu.com/internal/platform/reposignals"
 	"tools.xdoubleu.com/internal/platform/sentryapi"
-	"tools.xdoubleu.com/wardkeep/services"
 )
 
 type fakeSentry struct {

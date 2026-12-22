@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/wardkeep/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/models"
 )
 
 // prFields is how many values prColumn holds.

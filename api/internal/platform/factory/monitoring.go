@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 
+	"tools.xdoubleu.com/internal/platform/factory/githubapp"
+	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 	"tools.xdoubleu.com/internal/platform/reposignals"
 	"tools.xdoubleu.com/internal/platform/sentryapi"
-	"tools.xdoubleu.com/wardkeep/githubapp"
-	"tools.xdoubleu.com/wardkeep/services"
 )
 
 // WithSentry adds the Sentry section to the monitoring page. Without it the

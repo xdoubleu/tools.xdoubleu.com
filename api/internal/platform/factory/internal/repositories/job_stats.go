@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/wardkeep/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/models"
 )
 
 const maxRedListed = 50

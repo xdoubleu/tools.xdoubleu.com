@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"tools.xdoubleu.com/wardkeep/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/models"
 )
 
 // AttentionTask is a task waiting on a person, for the Today page.

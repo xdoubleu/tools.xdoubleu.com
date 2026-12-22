@@ -22,8 +22,7 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
-      # wardkeep/ is the factory core the api imports, so its changes run the api jobs.
-      api: ${{ steps.filter.outputs.api == 'true' || steps.proto-workflows.outputs.wardkeep == 'true' }}
+      api: ${{ steps.filter.outputs.api == 'true' }}
       web: ${{ steps.filter.outputs.web }}
       proto: ${{ steps.proto-workflows.outputs.proto }}
       # A flake.lock bump (nixpkgs moves Go and every tool) runs every job, like a workflow edit.
@@ -35,7 +34,7 @@ jobs:
       config_api: ${{ steps.filter.outputs.config_api }}
       flake: ${{ steps.proto-workflows.outputs.flake }}
       # Anything baked into the api image: build-api and the macOS builds it bundles.
-      deployable: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.api == 'true' || steps.proto-workflows.outputs.wardkeep == 'true' || steps.filter.outputs.web == 'true' || steps.proto-workflows.outputs.proto == 'true' || steps.filter.outputs.kobo_gateway == 'true' || steps.proto-workflows.outputs.selfupdate == 'true' || steps.filter.outputs.factory_runner == 'true' || steps.proto-workflows.outputs.wardcase == 'true' || steps.filter.outputs.config_api == 'true' || steps.proto-workflows.outputs.workflows == 'true' }}
+      deployable: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.api == 'true' || steps.filter.outputs.web == 'true' || steps.proto-workflows.outputs.proto == 'true' || steps.filter.outputs.kobo_gateway == 'true' || steps.proto-workflows.outputs.selfupdate == 'true' || steps.filter.outputs.factory_runner == 'true' || steps.proto-workflows.outputs.wardcase == 'true' || steps.filter.outputs.config_api == 'true' || steps.proto-workflows.outputs.workflows == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # 'every' makes '!api/**/*.md' mean "and isn't an api/ doc"; under the
@@ -87,8 +86,6 @@ jobs:
               - 'flake.lock'
             wardcase:
               - 'wardcase/**'
-            wardkeep:
-              - 'wardkeep/**'
 
   # A factory job's runner runs `make ci` on the head it pushed and posts the
   # `local-ci` commit status (pending, then success or failure) with its GitHub App

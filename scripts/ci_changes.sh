@@ -37,7 +37,6 @@ workflows=0; any '^(\.github/workflows/|flake\.lock$)' '' || workflows=1
 selfupdate=0; any '^selfupdate/' '' || selfupdate=1
 flake=0; any '^(flake\.nix|flake\.lock)$' '' || flake=1
 wardcase=0; any '^wardcase/' '' || wardcase=1
-wardkeep=0; any '^wardkeep/' '' || wardkeep=1
 
 # Which jobs main.yml runs (workflow edits run every module job).
 w() { [ "$workflows" = 0 ]; }
@@ -49,11 +48,11 @@ kobo_t() { on "$kobo" "$selfupdate"; }
 runner_t() { on "$runner" "$selfupdate" "$wardcase"; }
 
 echo "proto=$(yn on "$proto")"
-echo "api=$(yn on "$api" "$wardkeep" "$wardcase" "$proto" "$config_api")"
+echo "api=$(yn on "$api" "$wardcase" "$proto" "$config_api")"
 echo "web=$(yn on "$web" "$proto")"
 echo "kobo_gateway=$(yn kobo_t)"
 echo "factory_runner=$(yn runner_t)"
 echo "infra=$(yn on "$infra")"
 echo "flake=$(yn on "$flake")"
 # Anything baked into the api image (build-api and the macOS builds it bundles).
-echo "deployable=$(yn direct "$api" "$web" "$proto" "$kobo" "$selfupdate" "$runner" "$wardcase" "$wardkeep" "$config_api")"
+echo "deployable=$(yn direct "$api" "$web" "$proto" "$kobo" "$selfupdate" "$runner" "$wardcase" "$config_api")"

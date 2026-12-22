@@ -11,7 +11,7 @@ import (
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/internal/platform/factory"
-	"tools.xdoubleu.com/wardkeep/githubapp"
+	"tools.xdoubleu.com/internal/platform/factory/githubapp"
 )
 
 // reviewHeldPull is an open same-repo pull request that names no task.

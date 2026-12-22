@@ -29,8 +29,7 @@ FROM golang:1.27-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f
 
 WORKDIR /app
 
-# wardkeep/ and wardcase/ are replace targets of api/go.mod.
-COPY wardkeep ./wardkeep
+# wardcase/ is a replace target of api/go.mod.
 COPY wardcase ./wardcase
 COPY api/go.mod api/go.sum ./api/
 WORKDIR /app/api

@@ -5,7 +5,7 @@ import (
 
 	"github.com/getsentry/sentry-go"
 
-	"tools.xdoubleu.com/wardkeep/services"
+	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 )
 
 // reportSetupFailure sends a job's sandbox setup failure to Sentry. The

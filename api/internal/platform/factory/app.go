@@ -18,11 +18,11 @@ import (
 	fconnect "tools.xdoubleu.com/internal/platform/factory/connect"
 	"tools.xdoubleu.com/internal/platform/factory/internal/jobs"
 	"tools.xdoubleu.com/internal/platform/factory/internal/repositories"
+	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 	"tools.xdoubleu.com/internal/platform/jobqueue"
 	"tools.xdoubleu.com/internal/platform/observability"
 	"tools.xdoubleu.com/internal/platform/sentryapi"
 	"tools.xdoubleu.com/internal/platform/slack"
-	"tools.xdoubleu.com/wardkeep/services"
 )
 
 //go:embed migrations/*.sql

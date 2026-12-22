@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/wardkeep/githubapp"
+	"tools.xdoubleu.com/internal/platform/factory/githubapp"
 )
 
 func conflicting(head string) githubapp.PullRequestStatus {

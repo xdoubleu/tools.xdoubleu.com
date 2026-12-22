@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/internal/platform/factory/internal/repositories"
-	"tools.xdoubleu.com/wardkeep/storetest"
+	"tools.xdoubleu.com/internal/platform/factory/internal/storetest"
 )
 
 func TestPostgresStoresKeepTheContract(t *testing.T) {

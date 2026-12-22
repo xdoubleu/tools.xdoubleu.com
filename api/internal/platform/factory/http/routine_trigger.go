@@ -14,7 +14,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/wardkeep/services"
+	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 )
 
 // signatureHeader carries the hex HMAC-SHA256 of the body, which Grafana's
