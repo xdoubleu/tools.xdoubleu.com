@@ -106,7 +106,8 @@ func (h FactoryHealth) Issues(ctx context.Context) ([]Issue, error) {
 			})
 		}
 	}
-	failed, err := h.Jobs.jobs.FailedSince(ctx, now.Add(-HealthWindow), failedJobsScan)
+	failed, err := h.Jobs.jobs.history.FailedSince(
+		ctx, now.Add(-HealthWindow), failedJobsScan)
 	if err != nil {
 		return nil, err
 	}

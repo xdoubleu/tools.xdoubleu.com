@@ -132,7 +132,9 @@ func TestArchivedRepoTasksAreReadOnly(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			tasks := &archiveTasks{repoID: uuid.New()} //nolint:exhaustruct // test
-			svc := &TaskService{repo: tasks, repos: tc.repos}
+			svc := &TaskService{
+				read: tasks, edit: tasks, stages: tasks, repos: tc.repos,
+			}
 			id := uuid.New()
 			_, createErr := svc.Create(t.Context(), boardActor(), uuid.New(), in)
 			_, updateErr := svc.Update(t.Context(), boardActor(), id, in)
@@ -152,7 +154,9 @@ func TestArchivedRepoTakesNoJobs(t *testing.T) {
 	tasks := &archiveTasks{repoID: uuid.New(), next: true} //nolint:exhaustruct // test
 	routines := &archiveRoutines{}                         //nolint:exhaustruct // test
 	//nolint:exhaustruct // only the stores these paths read
-	svc := &JobService{tasks: tasks, repos: archivedRepo(), routines: routines}
+	svc := &JobService{
+		tasks: newTaskRoles(tasks), repos: archivedRepo(), routines: routines,
+	}
 
 	_, err := svc.Run(t.Context(), boardActor(), uuid.New())
 	require.ErrorContains(t, err, "removed from the board")
@@ -207,8 +211,9 @@ func TestReportedBugsAreFiledForTheJobsRepo(t *testing.T) {
 	tasks := &archiveTasks{repoID: uuid.New()} //nolint:exhaustruct // test
 	//nolint:exhaustruct // only what ReportBlocked reads
 	svc := &JobService{
-		jobs:  &archiveJobs{job: models.Job{RunnerID: &runner}}, //nolint:exhaustruct // test
-		tasks: tasks,
+		jobs: newJobRoles(
+			&archiveJobs{job: models.Job{RunnerID: &runner}}), //nolint:exhaustruct // test
+		tasks: newTaskRoles(tasks),
 		repos: &archiveRepos{}, //nolint:exhaustruct // test
 	}
 	require.NoError(t, svc.ReportBlocked(

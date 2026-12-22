@@ -103,7 +103,7 @@ func (s *BookService) ListSeries(
 		}
 	}
 
-	owned, err := s.books.ListUserBooksInSeriesNames(
+	owned, err := s.stores.series.ListUserBooksInSeriesNames(
 		ctx, userID, withoutNames(names, notASeries),
 	)
 	if err != nil {
@@ -134,7 +134,7 @@ func (s *BookService) ListSeries(
 		}
 		out = append(out, summarizeSeries(view, dropped[name]))
 	}
-	if err = s.books.SetSeriesTotals(ctx, totals); err != nil {
+	if err = s.stores.series.SetSeriesTotals(ctx, totals); err != nil {
 		s.logger.WarnContext(ctx, "failed to cache series totals", "error", err)
 	}
 	return out, nil

@@ -27,7 +27,7 @@ type DailyEmailService struct {
 	logger        *slog.Logger
 	prefs         emailPreferencesStore
 	top           topItemsLister
-	feeds         feedsStore
+	feeds         subscriptionLister
 	notifications *notifications.Service
 	users         userLookup
 	webURL        string
@@ -37,7 +37,7 @@ func NewDailyEmailService(
 	logger *slog.Logger,
 	prefs emailPreferencesStore,
 	top topItemsLister,
-	feeds feedsStore,
+	feeds subscriptionLister,
 	notifications *notifications.Service,
 	users userLookup,
 	webURL string,

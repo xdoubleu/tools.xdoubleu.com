@@ -145,4 +145,9 @@ func (presenter) RoutineDeleted() proto.Message {
 	return &factoryv1.DeleteRoutineResponse{}
 }
 
-var _ boardmcp.Presenter = presenter{Presenter: present.Presenter{Labels: nil}}
+var (
+	_ boardmcp.ErrorPresenter   = presenter{Presenter: present.Presenter{Labels: nil}}
+	_ boardmcp.LookupPresenter  = presenter{Presenter: present.Presenter{Labels: nil}}
+	_ boardmcp.TaskPresenter    = presenter{Presenter: present.Presenter{Labels: nil}}
+	_ boardmcp.RoutinePresenter = presenter{Presenter: present.Presenter{Labels: nil}}
+)

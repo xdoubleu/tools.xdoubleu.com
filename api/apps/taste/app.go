@@ -132,7 +132,9 @@ func NewInner(
 		log, profiles, llm, cfg.TasteGeneratorModel, cfg.OpenRouterAPIKey != "",
 	)
 	svc.Picks = services.NewRecommendService(
-		log, profiles, recs, catalogs, llm, cfg.TasteGeneratorModel, logger,
+		log, profiles,
+		services.PickStores{Picks: recs, Responses: recs, Runs: recs}, catalogs,
+		llm, cfg.TasteGeneratorModel, logger,
 	)
 	svc.Notify = services.NewNotifyService(
 		repositories.NewPreferencesRepository(db), svc.Picks, mail, cfg.WebURL, logger,

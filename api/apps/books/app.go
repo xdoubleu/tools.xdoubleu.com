@@ -139,6 +139,8 @@ func NewInner(
 	)
 	a.kobo = kobo.NewProtocol(kobo.Deps{
 		Library:          a.services.Books,
+		States:           a.services.Books,
+		Store:            a.services.Books,
 		Positions:        a.services.Positions,
 		KEPUBs:           kepubs{a.services.Conversion, a.services.KEPUBQueue},
 		Background:       a.Background,

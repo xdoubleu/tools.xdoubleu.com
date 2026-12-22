@@ -56,7 +56,7 @@ type Passkey struct {
 	credential webauthn.Credential
 }
 
-// passkeyStore is the persistence of passkeys and their pending challenges.
+// passkeyStore is the persistence of passkeys and of the offer to add one.
 type passkeyStore interface {
 	CreatePasskey(
 		ctx context.Context, userID, name string, cred webauthn.Credential,
@@ -75,6 +75,15 @@ type passkeyStore interface {
 		ctx context.Context, userID string, snoozedUntil time.Time,
 	) error
 
+	// UpdatePasskeyUsage records a sign-in with the credential.
+	UpdatePasskeyUsage(
+		ctx context.Context, userID string, credentialID []byte,
+		signCount uint32, flags byte,
+	) error
+}
+
+// passkeyChallengeStore is the persistence of pending WebAuthn challenges.
+type passkeyChallengeStore interface {
 	SavePasskeyChallenge(
 		ctx context.Context, userID string, session []byte, expiresAt time.Time,
 	) error
@@ -87,14 +96,12 @@ type passkeyStore interface {
 	) error
 	// TakePasskeyLoginChallenge removes and returns the unexpired session.
 	TakePasskeyLoginChallenge(ctx context.Context, challenge string) ([]byte, error)
-	// UpdatePasskeyUsage records a sign-in with the credential.
-	UpdatePasskeyUsage(
-		ctx context.Context, userID string, credentialID []byte,
-		signCount uint32, flags byte,
-	) error
 }
 
-var _ passkeyStore = (*Repository)(nil)
+var (
+	_ passkeyStore          = (*Repository)(nil)
+	_ passkeyChallengeStore = (*Repository)(nil)
+)
 
 // newRelyingParty derives the WebAuthn relying party from WEB_URL: its host is
 // the RP ID and its origin the only accepted one.
@@ -151,14 +158,14 @@ func (service *LocalService) loadPasskeyUser(
 	ctx context.Context,
 	userID string,
 ) (*passkeyUser, error) {
-	user, err := service.usersStore.GetUserByID(ctx, userID)
+	user, err := service.accounts.GetUserByID(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
 	if user.Deactivated {
 		return nil, errortools.NewUnauthorizedError(errors.New("account is deactivated"))
 	}
-	passkeys, err := service.usersStore.ListPasskeys(ctx, user.ID)
+	passkeys, err := service.passkeys.ListPasskeys(ctx, user.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -209,7 +216,7 @@ func (service *LocalService) BeginPasskeyRegistration(
 	if err != nil {
 		return nil, err
 	}
-	if err = service.usersStore.SavePasskeyChallenge(
+	if err = service.challenges.SavePasskeyChallenge(
 		ctx, user.id, data, time.Now().Add(passkeyChallengeTTL),
 	); err != nil {
 		return nil, err
@@ -241,7 +248,7 @@ func (service *LocalService) FinishPasskeyRegistration(
 	if name == "" {
 		name = defaultPasskeyName(cred.Authenticator.AAGUID, userAgent)
 	}
-	return service.usersStore.CreatePasskey(ctx, user.id, name, *cred)
+	return service.passkeys.CreatePasskey(ctx, user.id, name, *cred)
 }
 
 // verifyPasskeyRegistration checks the authenticator's response against the
@@ -251,7 +258,7 @@ func (service *LocalService) verifyPasskeyRegistration(
 	user *passkeyUser,
 	response []byte,
 ) (*webauthn.Credential, error) {
-	data, err := service.usersStore.TakePasskeyChallenge(ctx, user.id)
+	data, err := service.challenges.TakePasskeyChallenge(ctx, user.id)
 	if err != nil {
 		if errors.Is(err, errNotFound) {
 			return nil, fmt.Errorf("%w: no pending challenge", ErrPasskeyInvalid)
@@ -283,7 +290,7 @@ func (service *LocalService) ListPasskeys(
 	if err != nil {
 		return nil, err
 	}
-	return service.usersStore.ListPasskeys(ctx, user.id)
+	return service.passkeys.ListPasskeys(ctx, user.id)
 }
 
 // RenamePasskey renames one of the user's passkeys.
@@ -301,7 +308,7 @@ func (service *LocalService) RenamePasskey(
 	if err != nil {
 		return err
 	}
-	return service.usersStore.RenamePasskey(ctx, user.id, id, name)
+	return service.passkeys.RenamePasskey(ctx, user.id, id, name)
 }
 
 // RemovePasskey deletes one of the user's passkeys.
@@ -316,7 +323,7 @@ func (service *LocalService) RemovePasskey(
 	}
 	// Without a password the last passkey is the only way to sign in.
 	if len(user.credentials) <= 1 {
-		row, getErr := service.usersStore.GetUserByID(ctx, user.id)
+		row, getErr := service.accounts.GetUserByID(ctx, user.id)
 		if getErr != nil {
 			return getErr
 		}
@@ -324,7 +331,7 @@ func (service *LocalService) RemovePasskey(
 			return ErrLastPasskey
 		}
 	}
-	return service.usersStore.DeletePasskey(ctx, user.id, id)
+	return service.passkeys.DeletePasskey(ctx, user.id, id)
 }
 
 // ShouldOfferPasskey reports whether to offer the user a passkey after a
@@ -341,7 +348,7 @@ func (service *LocalService) ShouldOfferPasskey(
 	if len(user.credentials) > 0 {
 		return false, nil
 	}
-	dismissals, snoozedUntil, err := service.usersStore.PasskeyOfferState(ctx, user.id)
+	dismissals, snoozedUntil, err := service.passkeys.PasskeyOfferState(ctx, user.id)
 	if err != nil {
 		return false, err
 	}
@@ -361,7 +368,7 @@ func (service *LocalService) DismissPasskeyOffer(
 	if err != nil {
 		return err
 	}
-	return service.usersStore.DismissPasskeyOffer(
+	return service.passkeys.DismissPasskeyOffer(
 		ctx, user.id, time.Now().Add(passkeyOfferSnooze),
 	)
 }

@@ -12,7 +12,7 @@ func (s *ShoppingService) ListStores(
 	ctx context.Context,
 	userID string,
 ) ([]repositories.Store, error) {
-	return s.repo.ListStores(ctx, userID)
+	return s.layouts.ListStores(ctx, userID)
 }
 
 func (s *ShoppingService) CreateStore(
@@ -21,7 +21,7 @@ func (s *ShoppingService) CreateStore(
 	id uuid.NullUUID,
 	name string,
 ) (repositories.Store, error) {
-	return s.repo.CreateStore(ctx, userID, id, name)
+	return s.layouts.CreateStore(ctx, userID, id, name)
 }
 
 func (s *ShoppingService) RenameStore(
@@ -30,7 +30,7 @@ func (s *ShoppingService) RenameStore(
 	id uuid.UUID,
 	name string,
 ) (repositories.Store, error) {
-	return s.repo.RenameStore(ctx, userID, id, name)
+	return s.layouts.RenameStore(ctx, userID, id, name)
 }
 
 func (s *ShoppingService) DeleteStore(
@@ -38,7 +38,7 @@ func (s *ShoppingService) DeleteStore(
 	userID string,
 	id uuid.UUID,
 ) error {
-	return s.repo.DeleteStore(ctx, userID, id)
+	return s.layouts.DeleteStore(ctx, userID, id)
 }
 
 func (s *ShoppingService) GetStoreCategories(
@@ -46,7 +46,7 @@ func (s *ShoppingService) GetStoreCategories(
 	userID string,
 	storeID uuid.UUID,
 ) ([]repositories.Category, error) {
-	return s.repo.GetStoreCategories(ctx, userID, storeID)
+	return s.layouts.GetStoreCategories(ctx, userID, storeID)
 }
 
 func (s *ShoppingService) SetStoreCategories(
@@ -59,5 +59,5 @@ func (s *ShoppingService) SetStoreCategories(
 	if err != nil {
 		return err
 	}
-	return s.repo.SetStoreCategories(ctx, userID, familyID, storeID, categoryIDs)
+	return s.layouts.SetStoreCategories(ctx, userID, familyID, storeID, categoryIDs)
 }

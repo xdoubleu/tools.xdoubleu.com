@@ -13,7 +13,7 @@ import (
 // ones from TMDB. A failing title is logged and skipped so the rest refresh;
 // the run fails only when every due title did, as in a TMDB outage.
 func (s *MovieService) RefreshCatalog(ctx context.Context, logger *slog.Logger) error {
-	deleted, err := s.repo.DeleteOrphanTitles(ctx)
+	deleted, err := s.titles.DeleteOrphanTitles(ctx)
 	if err != nil {
 		return err
 	}
@@ -22,7 +22,7 @@ func (s *MovieService) RefreshCatalog(ctx context.Context, logger *slog.Logger) 
 		return nil
 	}
 
-	due, err := s.repo.DueTitles(ctx)
+	due, err := s.titles.DueTitles(ctx)
 	if err != nil {
 		return err
 	}

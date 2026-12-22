@@ -55,7 +55,7 @@ func (s *BookService) GetSeries(
 	userID string,
 	name string,
 ) (*SeriesView, error) {
-	owned, err := s.books.ListUserBooksInSeries(ctx, userID, name)
+	owned, err := s.stores.series.ListUserBooksInSeries(ctx, userID, name)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +66,7 @@ func (s *BookService) GetSeries(
 	}
 	view, total := s.buildSeriesView(ctx, name, owned, entries)
 	if total != nil {
-		if totalErr := s.books.SetSeriesTotals(
+		if totalErr := s.stores.series.SetSeriesTotals(
 			ctx, map[string]int{name: *total},
 		); totalErr != nil {
 			s.logger.WarnContext(ctx, "failed to cache series total",
@@ -266,7 +266,9 @@ func (s *BookService) seriesForMerge(
 	winnerID uuid.UUID,
 	loserIDs []uuid.UUID,
 ) mergeSeries {
-	books, err := s.books.GetBooksByIDs(ctx, append([]uuid.UUID{winnerID}, loserIDs...))
+	books, err := s.stores.catalog.GetBooksByIDs(
+		ctx, append([]uuid.UUID{winnerID}, loserIDs...),
+	)
 	if err != nil {
 		s.logger.WarnContext(ctx, "failed to load series for merge",
 			"bookID", winnerID, "error", err)
@@ -300,7 +302,7 @@ func (s *BookService) applyMergedMetadata(
 		if !ms.inherited {
 			return nil
 		}
-		if err := s.books.SetBookSeries(ctx, winnerID, ms.series); err != nil {
+		if err := s.stores.catalog.SetBookSeries(ctx, winnerID, ms.series); err != nil {
 			s.logger.WarnContext(ctx, "failed to apply merged series",
 				"bookID", winnerID, "error", err)
 		}
@@ -310,7 +312,7 @@ func (s *BookService) applyMergedMetadata(
 	if resolved.Series == nil {
 		resolved.Series = ms.series
 	}
-	if err := s.books.UpdateBookByID(ctx, *resolved); err != nil {
+	if err := s.stores.catalog.UpdateBookByID(ctx, *resolved); err != nil {
 		return fmt.Errorf("apply resolved metadata: %w", err)
 	}
 	return nil

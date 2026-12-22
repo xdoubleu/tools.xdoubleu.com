@@ -43,7 +43,7 @@ func (s *BookService) GetBookCover(
 		return nil, fmt.Errorf("check cover cache: %w", err)
 	}
 	if !exists {
-		book, bookErr := s.books.GetBookByID(ctx, bookID)
+		book, bookErr := s.stores.catalog.GetBookByID(ctx, bookID)
 		if bookErr != nil || book.CoverURL == nil || *book.CoverURL == "" {
 			return nil, ErrCoverNotFound
 		}
@@ -120,7 +120,7 @@ func (s *BookService) EnsureCoverCached(
 		return true, nil
 	}
 
-	book, err := s.books.GetBookByID(ctx, bookID)
+	book, err := s.stores.catalog.GetBookByID(ctx, bookID)
 	if err != nil {
 		return false, err
 	}

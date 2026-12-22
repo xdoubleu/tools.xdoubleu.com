@@ -98,7 +98,10 @@ func NewInner(
 		a.Config,
 		a.jobQueue,
 		services.Stores{
-			Steam:        a.repositories.Steam,
+			Games:        a.repositories.Steam,
+			Flags:        a.repositories.Steam,
+			Sync:         a.repositories.Steam,
+			Wishlist:     a.repositories.Steam,
 			Progress:     a.repositories.Progress,
 			Integrations: a.repositories.Integrations,
 			Series:       a.repositories.Steam,

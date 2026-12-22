@@ -19,7 +19,11 @@ func New(
 	family familyStore,
 ) *Services {
 	return &Services{
-		Auth:  authService,
-		Plans: &PlanService{repo: repos.Plans, family: family},
+		Auth: authService,
+		Plans: &PlanService{
+			plans:  repos.Plans,
+			meals:  repos.Plans,
+			family: family,
+		},
 	}
 }

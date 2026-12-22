@@ -5,11 +5,12 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/repositories"
 	"tools.xdoubleu.com/apps/internal/progresshistory"
 )
 
-// SteamStore is the storage the Steam service needs.
-type SteamStore interface {
+// GameReader reads the stored Steam library.
+type GameReader interface {
 	GetAllGames(ctx context.Context, userID string) ([]models.Game, error)
 	GetAveragedGames(
 		ctx context.Context,
@@ -35,11 +36,17 @@ type SteamStore interface {
 		gameIDs []int,
 		userID string,
 	) (map[int][]models.Achievement, error)
-	GetLastSyncedAt(ctx context.Context, userID string) (*time.Time, error)
+}
+
+// GameFlagStore stores the flags a user sets on a game.
+type GameFlagStore interface {
 	SetFavourite(ctx context.Context, userID string, gameID int, favourite bool) error
 	SetCoOp(ctx context.Context, userID string, gameID int, coOp bool) error
-	GetWishlist(ctx context.Context, userID string) ([]models.WishlistItem, error)
-	ReplaceWishlist(ctx context.Context, userID string, items []models.WishlistItem) error
+}
+
+// SyncStore stores the results of a Steam sync.
+type SyncStore interface {
+	GetLastSyncedAt(ctx context.Context, userID string) (*time.Time, error)
 	// SaveLibrary atomically stores a library sync: games, the fetched
 	// games' achievements and the progress graph.
 	SaveLibrary(
@@ -58,6 +65,19 @@ type SteamStore interface {
 		labels, values []string,
 	) error
 }
+
+// WishlistStore stores a user's Steam wishlist.
+type WishlistStore interface {
+	GetWishlist(ctx context.Context, userID string) ([]models.WishlistItem, error)
+	ReplaceWishlist(ctx context.Context, userID string, items []models.WishlistItem) error
+}
+
+var (
+	_ GameReader    = (*repositories.SteamRepository)(nil)
+	_ GameFlagStore = (*repositories.SteamRepository)(nil)
+	_ SyncStore     = (*repositories.SteamRepository)(nil)
+	_ WishlistStore = (*repositories.SteamRepository)(nil)
+)
 
 // SeriesStore reads a user's games grouped by Wikidata series.
 type SeriesStore interface {
@@ -78,7 +98,10 @@ type IntegrationsStore interface {
 
 // Stores are the storage ports the services are built on.
 type Stores struct {
-	Steam        SteamStore
+	Games        GameReader
+	Flags        GameFlagStore
+	Sync         SyncStore
+	Wishlist     WishlistStore
 	Progress     ProgressStore
 	Integrations IntegrationsStore
 	Series       SeriesStore

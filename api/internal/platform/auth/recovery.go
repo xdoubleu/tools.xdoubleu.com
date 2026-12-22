@@ -44,6 +44,8 @@ type passkeyRecoveryStore interface {
 	CompletePasskeyRecovery(ctx context.Context, id uuid.UUID) (bool, error)
 }
 
+var _ passkeyRecoveryStore = (*Repository)(nil)
+
 func recoveryRejected() error {
 	return errortools.NewUnauthorizedError(errors.New("invalid or expired recovery link"))
 }
@@ -65,7 +67,7 @@ func (service *LocalService) RequestPasskeyRecovery(
 	service.attempts.fail(ctx, ipKey)
 	service.attempts.fail(ctx, emailKey)
 
-	user, err := service.usersStore.GetUserByEmail(ctx, email)
+	user, err := service.accounts.GetUserByEmail(ctx, email)
 	if err != nil || user.Deactivated {
 		return nil //nolint:nilerr //deliberately not revealing account existence
 	}
@@ -73,7 +75,7 @@ func (service *LocalService) RequestPasskeyRecovery(
 	if err != nil {
 		return nil //nolint:nilerr //see above
 	}
-	if err = service.usersStore.CreatePasskeyRecoveryToken(
+	if err = service.recoveries.CreatePasskeyRecoveryToken(
 		ctx, user.ID, hashToken(token), time.Now().Add(passkeyRecoveryTTL),
 	); err != nil {
 		return nil //nolint:nilerr //see above
@@ -101,7 +103,7 @@ func (service *LocalService) RedeemPasskeyRecovery(
 	if err := service.attempts.check(ctx, ipKey); err != nil {
 		return "", err
 	}
-	row, err := service.usersStore.RedeemPasskeyRecoveryToken(ctx, hashToken(token))
+	row, err := service.recoveries.RedeemPasskeyRecoveryToken(ctx, hashToken(token))
 	if err != nil {
 		if errors.Is(err, errNotFound) {
 			service.attempts.fail(ctx, ipKey)
@@ -109,7 +111,7 @@ func (service *LocalService) RedeemPasskeyRecovery(
 		}
 		return "", err
 	}
-	user, err := service.usersStore.GetUserByID(ctx, row.UserID)
+	user, err := service.accounts.GetUserByID(ctx, row.UserID)
 	if err != nil {
 		return "", err
 	}
@@ -181,7 +183,7 @@ func (service *LocalService) FinishRecoveryPasskeyRegistration(
 	if err != nil {
 		return nil, "", "", recoveryRejected()
 	}
-	done, err := service.usersStore.CompletePasskeyRecovery(ctx, recoveryID)
+	done, err := service.recoveries.CompletePasskeyRecovery(ctx, recoveryID)
 	if err != nil {
 		return nil, "", "", err
 	}
@@ -191,7 +193,7 @@ func (service *LocalService) FinishRecoveryPasskeyRegistration(
 	if name == "" {
 		name = defaultPasskeyName(cred.Authenticator.AAGUID, userAgent)
 	}
-	passkey, err := service.usersStore.CreatePasskey(ctx, user.id, name, *cred)
+	passkey, err := service.passkeys.CreatePasskey(ctx, user.id, name, *cred)
 	if err != nil {
 		return nil, "", "", err
 	}

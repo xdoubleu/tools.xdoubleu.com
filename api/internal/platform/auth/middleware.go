@@ -92,7 +92,7 @@ func (service *LocalService) ResolveToken(
 		return nil, err
 	}
 
-	row, err := service.usersStore.GetUserByID(ctx, userID)
+	row, err := service.accounts.GetUserByID(ctx, userID)
 	if err != nil {
 		return nil, err
 	}

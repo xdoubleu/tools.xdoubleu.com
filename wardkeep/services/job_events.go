@@ -74,7 +74,7 @@ func (s *JobService) AppendEvents(
 	if len(lines) > maxEventsPerCall {
 		return badRequest("too many events in one call")
 	}
-	job, err := s.jobs.Get(ctx, jobID)
+	job, err := s.jobs.read.Get(ctx, jobID)
 	if err != nil {
 		return err
 	}
@@ -108,7 +108,7 @@ func (s *JobService) ListEvents(
 	if !actor.IsBrowserAdmin() {
 		return nil, forbidden("only a human admin in a browser session can read a job log")
 	}
-	if _, err := s.jobs.Get(ctx, jobID); err != nil {
+	if _, err := s.jobs.read.Get(ctx, jobID); err != nil {
 		return nil, err
 	}
 	return s.events.After(ctx, jobID, max(afterSeq, 0), ListEventsLimit)
@@ -123,7 +123,7 @@ func (s *JobService) TailEvents(
 	jobID uuid.UUID,
 	n int,
 ) (*models.Job, []models.JobEvent, error) {
-	job, err := s.jobs.Get(ctx, jobID)
+	job, err := s.jobs.read.Get(ctx, jobID)
 	if err != nil {
 		return nil, nil, err
 	}

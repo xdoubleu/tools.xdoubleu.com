@@ -25,8 +25,8 @@ import (
 // ErrProposalNotFound is returned when the book has no pending proposal.
 var ErrProposalNotFound = errors.New("resync proposal not found")
 
-// ResyncSource is the subset of BooksRepository the resync path depends on.
-type ResyncSource interface {
+// ResyncCatalog reads catalog books and writes what a resync found.
+type ResyncCatalog interface {
 	ListCatalogBooks(ctx context.Context) ([]models.Book, error)
 	GetBookByID(ctx context.Context, bookID uuid.UUID) (*models.Book, error)
 	RefreshBookExternalData(
@@ -46,18 +46,6 @@ type ResyncSource interface {
 		uniCatFound *bool,
 		hardcoverFound *bool,
 	) error
-	GetSourceStats(ctx context.Context) (*repositories.SourceStats, error)
-	ListBooksInExactSources(
-		ctx context.Context,
-		sources []string,
-	) ([]models.Book, error)
-	ReplaceResyncProposals(ctx context.Context, entries map[uuid.UUID][]byte) error
-	ListResyncProposals(ctx context.Context) ([]repositories.ResyncProposalRow, error)
-	GetResyncProposal(
-		ctx context.Context,
-		bookID uuid.UUID,
-	) (*repositories.ResyncProposalRow, error)
-	DeleteResyncProposal(ctx context.Context, bookID uuid.UUID) error
 	SetBookSeries(
 		ctx context.Context,
 		bookID uuid.UUID,
@@ -65,6 +53,39 @@ type ResyncSource interface {
 	) error
 	SetBookTitle(ctx context.Context, bookID uuid.UUID, title string) error
 }
+
+// ResyncProposalStore is the storage of pending resync proposals.
+type ResyncProposalStore interface {
+	ReplaceResyncProposals(ctx context.Context, entries map[uuid.UUID][]byte) error
+	ListResyncProposals(ctx context.Context) ([]repositories.ResyncProposalRow, error)
+	GetResyncProposal(
+		ctx context.Context,
+		bookID uuid.UUID,
+	) (*repositories.ResyncProposalRow, error)
+	DeleteResyncProposal(ctx context.Context, bookID uuid.UUID) error
+}
+
+// SourceReportStore reports which metadata sources cover the catalog.
+type SourceReportStore interface {
+	GetSourceStats(ctx context.Context) (*repositories.SourceStats, error)
+	ListBooksInExactSources(
+		ctx context.Context,
+		sources []string,
+	) ([]models.Book, error)
+}
+
+// resyncStores are the storage roles of the resync path.
+type resyncStores struct {
+	catalog   ResyncCatalog
+	proposals ResyncProposalStore
+	reports   SourceReportStore
+}
+
+var (
+	_ ResyncCatalog       = (*repositories.BooksRepository)(nil)
+	_ ResyncProposalStore = (*repositories.BooksRepository)(nil)
+	_ SourceReportStore   = (*repositories.BooksRepository)(nil)
+)
 
 // SourceProposal is one candidate metadata set for a catalog book: the library's
 // current values (Source == "") or one provider's proposal.
@@ -150,7 +171,7 @@ func (s *BookService) ScanResync(
 	onProgress func(processed, total int),
 	force bool,
 ) (ResyncReport, error) {
-	books, err := s.resyncSource.ListCatalogBooks(ctx)
+	books, err := s.resync.catalog.ListCatalogBooks(ctx)
 	if err != nil {
 		return newResyncReport(), err
 	}
@@ -199,7 +220,7 @@ func (s *BookService) ScanResync(
 		return acc.report, nil //nolint:nilerr // cancellation is not a failure
 	}
 
-	if err = s.resyncSource.ReplaceResyncProposals(ctx, acc.entries); err != nil {
+	if err = s.resync.proposals.ReplaceResyncProposals(ctx, acc.entries); err != nil {
 		acc.report.Proposals = 0
 		return acc.report, err
 	}
@@ -274,7 +295,7 @@ func (s *BookService) syncSeries(
 ) (bool, error) {
 	title, hint := splitSeriesTitle(book.Title)
 	if hint != nil {
-		if err := s.resyncSource.SetBookTitle(ctx, book.ID, title); err != nil {
+		if err := s.resync.catalog.SetBookTitle(ctx, book.ID, title); err != nil {
 			return false, err
 		}
 	}
@@ -293,7 +314,7 @@ func (s *BookService) syncSeries(
 	if target == nil || !replaceableSeries(book.Series, match, target) {
 		return false, nil
 	}
-	if err := s.resyncSource.SetBookSeries(ctx, book.ID, target); err != nil {
+	if err := s.resync.catalog.SetBookSeries(ctx, book.ID, target); err != nil {
 		return false, err
 	}
 	return true, nil
@@ -365,7 +386,7 @@ func (s *BookService) recordScanStatus(
 		hcFound = found("hardcover")
 	}
 
-	return s.resyncSource.UpdateResyncScanStatus(
+	return s.resync.catalog.UpdateResyncScanStatus(
 		ctx, book.ID, ucFound, hcFound,
 	)
 }
@@ -1076,7 +1097,7 @@ func libraryProposal(book models.Book) SourceProposal {
 func (s *BookService) ListResyncProposals(
 	ctx context.Context,
 ) ([]ResyncProposal, error) {
-	rows, err := s.resyncSource.ListResyncProposals(ctx)
+	rows, err := s.resync.proposals.ListResyncProposals(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -1119,7 +1140,7 @@ func (s *BookService) ApplyResyncChoice(
 	bookID uuid.UUID,
 	source string,
 ) error {
-	row, err := s.resyncSource.GetResyncProposal(ctx, bookID)
+	row, err := s.resync.proposals.GetResyncProposal(ctx, bookID)
 	if errors.Is(err, database.ErrResourceNotFound) {
 		return ErrProposalNotFound
 	}
@@ -1133,7 +1154,7 @@ func (s *BookService) ApplyResyncChoice(
 		}
 	}
 
-	return s.resyncSource.DeleteResyncProposal(ctx, bookID)
+	return s.resync.proposals.DeleteResyncProposal(ctx, bookID)
 }
 
 func (s *BookService) applyChosenSource(
@@ -1182,7 +1203,7 @@ func (s *BookService) applySelectedSource(
 	}
 	// A source without a series keeps the book's, unlike the other fields.
 	if series := chosen.series(); series != nil {
-		return s.resyncSource.SetBookSeries(ctx, book.ID, series)
+		return s.resync.catalog.SetBookSeries(ctx, book.ID, series)
 	}
 	return nil
 }
@@ -1196,7 +1217,7 @@ func (s *BookService) GetBookSources(
 	overrideTitle string,
 	overrideAuthor string,
 ) (ResyncProposal, error) {
-	book, err := s.resyncSource.GetBookByID(ctx, bookID)
+	book, err := s.resync.catalog.GetBookByID(ctx, bookID)
 	if errors.Is(err, database.ErrResourceNotFound) {
 		return ResyncProposal{}, ErrProposalNotFound
 	}
@@ -1227,7 +1248,7 @@ func (s *BookService) SyncBookSource(
 	overrideTitle string,
 	overrideAuthor string,
 ) error {
-	book, err := s.resyncSource.GetBookByID(ctx, bookID)
+	book, err := s.resync.catalog.GetBookByID(ctx, bookID)
 	if errors.Is(err, database.ErrResourceNotFound) {
 		return ErrProposalNotFound
 	}
@@ -1243,7 +1264,7 @@ func (s *BookService) SyncBookSource(
 		}
 	}
 
-	if err = s.resyncSource.DeleteResyncProposal(ctx, bookID); err != nil &&
+	if err = s.resync.proposals.DeleteResyncProposal(ctx, bookID); err != nil &&
 		!errors.Is(err, database.ErrResourceNotFound) {
 		logger.WarnContext(
 			ctx,
@@ -1272,7 +1293,7 @@ func (s *BookService) writeResyncResult(
 ) error {
 	authors = authorname.Reconcile(book.Authors, authorname.NormalizeAll(authors))
 
-	if dbErr := s.resyncSource.RefreshBookExternalData(
+	if dbErr := s.resync.catalog.RefreshBookExternalData(
 		ctx,
 		book.ID,
 		coverURL,
@@ -1309,7 +1330,7 @@ func (s *BookService) writeResyncResult(
 func (s *BookService) GetSourceStats(
 	ctx context.Context,
 ) (*SourceStats, error) {
-	stats, err := s.resyncSource.GetSourceStats(ctx)
+	stats, err := s.resync.reports.GetSourceStats(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -1322,7 +1343,7 @@ func (s *BookService) ListBooksInExactSources(
 	ctx context.Context,
 	sources []string,
 ) ([]models.Book, error) {
-	return s.resyncSource.ListBooksInExactSources(ctx, sources)
+	return s.resync.reports.ListBooksInExactSources(ctx, sources)
 }
 
 func buildSearchQuery(title string, authors []string) string {

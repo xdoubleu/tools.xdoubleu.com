@@ -34,7 +34,13 @@ func New(
 	a := &Todos{
 		Base: app.NewBase(ctx, authService, logger, cfg),
 	}
-	a.services = services.New(repositories.New(db), authService)
+	repo := repositories.New(db)
+	a.services = services.New(services.Stores{
+		Tasks:    repo,
+		Subtasks: repo,
+		Projects: repo,
+		Labels:   repo,
+	}, authService)
 
 	return a
 }

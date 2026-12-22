@@ -66,6 +66,15 @@ func baseMock() *mocks.ShoppingRepoMock {
 	}
 }
 
+func newService(
+	m *mocks.ShoppingRepoMock,
+	family *fakeFamilyStore,
+) *services.ShoppingService {
+	return services.NewShoppingService(services.Stores{
+		Items: m, Plans: m, Categories: m, Layouts: m, Settings: m,
+	}, family)
+}
+
 func accessGrantedMock() *mocks.ShoppingRepoMock {
 	m := baseMock()
 	m.CheckPlanAccessFn = func(_ context.Context, _ uuid.UUID, _ uuid.UUID) error {
@@ -96,7 +105,7 @@ func TestGetCustomList_ReturnsItems(t *testing.T) {
 		return want, nil
 	}
 
-	svc := services.NewShoppingService(m, family)
+	svc := newService(m, family)
 	got, err := svc.GetCustomList(context.Background(), "user1")
 	require.NoError(t, err)
 	assert.Equal(t, want, got)
@@ -111,7 +120,7 @@ func TestGetCustomList_RepoError(t *testing.T) {
 		return nil, repoErr
 	}
 
-	svc := services.NewShoppingService(m, newFamilyStore())
+	svc := newService(m, newFamilyStore())
 	_, err := svc.GetCustomList(context.Background(), "user1")
 	assert.ErrorIs(t, err, repoErr)
 }
@@ -143,7 +152,7 @@ func TestAddItem_Success(t *testing.T) {
 		return want, nil
 	}
 
-	svc := services.NewShoppingService(m, family)
+	svc := newService(m, family)
 	got, err := svc.AddItem(
 		context.Background(),
 		"user1",
@@ -165,7 +174,7 @@ func TestAddItem_RepoError(t *testing.T) {
 		return repositories.ShoppingItem{}, repoErr
 	}
 
-	svc := services.NewShoppingService(m, newFamilyStore())
+	svc := newService(m, newFamilyStore())
 	_, err := svc.AddItem(
 		context.Background(),
 		"user1",
@@ -204,7 +213,7 @@ func TestUpdateItem_Success(t *testing.T) {
 		return want, nil
 	}
 
-	svc := services.NewShoppingService(m, family)
+	svc := newService(m, family)
 	got, err := svc.UpdateItem(
 		context.Background(),
 		"user1",
@@ -226,7 +235,7 @@ func TestUpdateItem_RepoError(t *testing.T) {
 		return repositories.ShoppingItem{}, repoErr
 	}
 
-	svc := services.NewShoppingService(m, newFamilyStore())
+	svc := newService(m, newFamilyStore())
 	_, err := svc.UpdateItem(context.Background(), "user1", uuid.New(), "milk", "L", 1)
 	assert.ErrorIs(t, err, repoErr)
 }
@@ -243,7 +252,7 @@ func TestDeleteItem_Success(t *testing.T) {
 		return nil
 	}
 
-	svc := services.NewShoppingService(m, family)
+	svc := newService(m, family)
 	err := svc.DeleteItem(context.Background(), "user1", itemID)
 	assert.NoError(t, err)
 }
@@ -255,7 +264,7 @@ func TestDeleteItem_RepoError(t *testing.T) {
 		return repoErr
 	}
 
-	svc := services.NewShoppingService(m, newFamilyStore())
+	svc := newService(m, newFamilyStore())
 	err := svc.DeleteItem(context.Background(), "user1", uuid.New())
 	assert.ErrorIs(t, err, repoErr)
 }
@@ -272,7 +281,7 @@ func TestSetItemExcluded_PassesThrough(t *testing.T) {
 		return nil
 	}
 
-	svc := services.NewShoppingService(m, family)
+	svc := newService(m, family)
 	err := svc.SetItemExcluded(context.Background(), "user1", "olive oil", true)
 	assert.NoError(t, err)
 }
@@ -284,13 +293,13 @@ func TestSetItemExcluded_RepoError(t *testing.T) {
 		return repoErr
 	}
 
-	svc := services.NewShoppingService(m, newFamilyStore())
+	svc := newService(m, newFamilyStore())
 	err := svc.SetItemExcluded(context.Background(), "user1", "olive oil", false)
 	assert.ErrorIs(t, err, repoErr)
 }
 
 func TestGetMealPlanExportItems_AccessDenied(t *testing.T) {
-	svc := services.NewShoppingService(accessDeniedMock(), newFamilyStore())
+	svc := newService(accessDeniedMock(), newFamilyStore())
 	start := time.Now().UTC()
 	_, err := svc.GetMealPlanExportItems(
 		context.Background(),
@@ -337,7 +346,7 @@ func TestGetMealPlanExportItems_Success(t *testing.T) {
 		return nil, nil
 	}
 
-	svc := services.NewShoppingService(m, newFamilyStore())
+	svc := newService(m, newFamilyStore())
 	got, err := svc.GetMealPlanExportItems(
 		context.Background(),
 		planID,
@@ -360,7 +369,7 @@ func TestGetMealPlanExportItems_RepoError(t *testing.T) {
 		return nil, repoErr
 	}
 
-	svc := services.NewShoppingService(m, newFamilyStore())
+	svc := newService(m, newFamilyStore())
 	start := time.Now().UTC()
 	_, err := svc.GetMealPlanExportItems(
 		context.Background(),
@@ -379,7 +388,7 @@ func TestFamilyResolutionErrors_PropagateWithoutTouchingRepo(t *testing.T) {
 	familyErr := errors.New("family error")
 	family := &fakeFamilyStore{familyID: uuid.Nil, err: familyErr}
 	m := baseMock()
-	svc := services.NewShoppingService(m, family)
+	svc := newService(m, family)
 	ctx := context.Background()
 
 	_, err := svc.GetCustomList(ctx, "user1")
@@ -462,7 +471,7 @@ func TestSetItemAlias_NormalizesNames(t *testing.T) {
 		gotAlias, gotCanonical = alias, canonical
 		return nil
 	}
-	svc := services.NewShoppingService(repo, store)
+	svc := newService(repo, store)
 
 	require.NoError(t, svc.SetItemAlias(t.Context(), "user1", " Rode Ui ", "UI"))
 	assert.Equal(t, "rode ui", gotAlias)
@@ -476,14 +485,14 @@ func TestSetItemAlias_EmptyCanonicalDeletes(t *testing.T) {
 		deleted = alias
 		return nil
 	}
-	svc := services.NewShoppingService(repo, newFamilyStore())
+	svc := newService(repo, newFamilyStore())
 
 	require.NoError(t, svc.SetItemAlias(t.Context(), "user1", "Rode Ui", "  "))
 	assert.Equal(t, "rode ui", deleted)
 }
 
 func TestSetItemAlias_RejectsSelfMerge(t *testing.T) {
-	svc := services.NewShoppingService(baseMock(), newFamilyStore())
+	svc := newService(baseMock(), newFamilyStore())
 
 	err := svc.SetItemAlias(t.Context(), "user1", "Ui", " ui")
 	assert.ErrorIs(t, err, repositories.ErrSelfAlias)

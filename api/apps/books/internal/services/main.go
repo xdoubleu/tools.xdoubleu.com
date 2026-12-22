@@ -22,6 +22,12 @@ import (
 	"tools.xdoubleu.com/internal/platform/jobqueue"
 )
 
+var (
+	_ kobo.SyncLibrary   = (*BookService)(nil)
+	_ kobo.ReadingStates = (*BookService)(nil)
+	_ kobo.StoreLibrary  = (*BookService)(nil)
+)
+
 type Services struct {
 	Auth       auth.Service
 	Books      *BookService
@@ -62,14 +68,14 @@ func New(
 
 	booksSvc := &BookService{
 		logger:         logger,
-		books:          repositories.Books,
+		stores:         newBookStores(repositories.Books),
 		seriesStore:    repositories.Books,
 		bookFiles:      repositories.BookFiles,
 		objectStore:    objectStore,
 		readingState:   repositories.ReadingState,
 		uniCat:         uniCat,
 		hardcover:      hardcoverClient,
-		resyncSource:   repositories.Books,
+		resync:         newResyncStores(repositories.Books),
 		coverFetcher:   coverFetcher,
 		coverWarms:     singleflight.Group{},
 		seriesCache:    newSeriesCache(),
@@ -137,4 +143,21 @@ func New(
 			jobQueue,
 		),
 	}
+}
+
+func newBookStores(repo *repositories.BooksRepository) bookStores {
+	return bookStores{
+		catalog:   repo,
+		userBooks: repo,
+		queries:   repo,
+		shelves:   repo,
+		koboSync:  repo,
+		koboStore: repo,
+		series:    repo,
+		content:   repo,
+	}
+}
+
+func newResyncStores(repo *repositories.BooksRepository) resyncStores {
+	return resyncStores{catalog: repo, proposals: repo, reports: repo}
 }

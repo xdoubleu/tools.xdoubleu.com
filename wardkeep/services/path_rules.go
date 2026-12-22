@@ -164,7 +164,7 @@ func (s *JobService) BackfillPathRules(ctx context.Context) (int, error) {
 	if done, err := s.settings.PathRulesBackfilled(ctx); err != nil || done {
 		return 0, err
 	}
-	tasks, err := s.tasks.List(ctx, "")
+	tasks, err := s.tasks.read.List(ctx, "")
 	if err != nil {
 		return 0, err
 	}
@@ -184,13 +184,13 @@ func (s *JobService) BackfillPathRules(ctx context.Context) (int, error) {
 		if rule == "" {
 			continue
 		}
-		if _, err = moveStage(ctx, s.tasks, t.ID, models.StatusDone); err != nil {
+		if _, err = moveStage(ctx, s.tasks.stages, t.ID, models.StatusDone); err != nil {
 			failures = append(failures, err)
 			continue
 		}
 		body := "Moved to Done: every file of the merged pull request is checked by CI or " +
 			"the board (" + rule + " rule): " + t.PRURL
-		if _, err = s.tasks.AddComment(ctx, t.ID, systemAuthor, body); err != nil {
+		if _, err = s.tasks.edit.AddComment(ctx, t.ID, systemAuthor, body); err != nil {
 			failures = append(failures, err)
 		}
 		moved++

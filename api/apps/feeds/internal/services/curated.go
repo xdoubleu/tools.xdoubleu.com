@@ -136,11 +136,11 @@ func (s *FeedService) ListCuratedPage(
 		limit = TopItemsCount
 	}
 	now := time.Now().UTC()
-	cands, err := s.items.ListCuratedCandidates(ctx, userID, curatedCandidates)
+	cands, err := s.ranking.ListCuratedCandidates(ctx, userID, curatedCandidates)
 	if err != nil {
 		return nil, false, err
 	}
-	feeds, topics, err := s.items.SignalStats(ctx, userID, now.Add(-rankingHistory))
+	feeds, topics, err := s.ranking.SignalStats(ctx, userID, now.Add(-rankingHistory))
 	if err != nil {
 		return nil, false, err
 	}
@@ -165,26 +165,26 @@ func (s *FeedService) RecordItemSignal(
 	default:
 		return ErrInvalidSignalKind
 	}
-	return s.items.RecordSignal(ctx, userID, itemID, kind)
+	return s.ranking.RecordSignal(ctx, userID, itemID, kind)
 }
 
 // expireLowScoring hides old unread items whose feed and topic the user keeps
 // skipping, and returns how many it hid.
 func (s *FeedService) expireLowScoring(ctx context.Context) (int64, error) {
 	now := time.Now().UTC()
-	users, err := s.items.ListSignalUsers(ctx, now.Add(-rankingHistory))
+	users, err := s.ranking.ListSignalUsers(ctx, now.Add(-rankingHistory))
 	if err != nil {
 		return 0, err
 	}
 	var total int64
 	for _, userID := range users {
-		feeds, topics, statsErr := s.items.SignalStats(
+		feeds, topics, statsErr := s.ranking.SignalStats(
 			ctx, userID, now.Add(-rankingHistory),
 		)
 		if statsErr != nil {
 			return total, statsErr
 		}
-		items, listErr := s.items.ListExpirableOlderThan(
+		items, listErr := s.expiry.ListExpirableOlderThan(
 			ctx, userID, now.Add(-lowScoreAge), expiryBatch,
 		)
 		if listErr != nil {
@@ -196,7 +196,7 @@ func (s *FeedService) expireLowScoring(ctx context.Context) (int64, error) {
 				ids = append(ids, it.ID)
 			}
 		}
-		n, expErr := s.items.ExpireIDs(ctx, ids)
+		n, expErr := s.expiry.ExpireIDs(ctx, ids)
 		total += n
 		if expErr != nil {
 			return total, expErr

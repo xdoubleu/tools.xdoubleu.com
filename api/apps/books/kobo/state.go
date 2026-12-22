@@ -65,7 +65,7 @@ func (p *Protocol) GetState(
 	userID string,
 	bookID uuid.UUID,
 ) (*ReadingState, error) {
-	state, err := p.d.Library.GetReadingState(ctx, userID, bookID)
+	state, err := p.d.States.GetReadingState(ctx, userID, bookID)
 	if err != nil && !errors.Is(err, database.ErrResourceNotFound) {
 		return nil, err
 	}
@@ -124,7 +124,7 @@ func (p *Protocol) PutState(
 		ctx, &state, rs.CurrentBookmark.Location, rs.StatusInfo.Status,
 	)
 
-	if err := p.d.Library.UpdateKoboReadingProgress(ctx, deviceID, state); err != nil {
+	if err := p.d.States.UpdateKoboReadingProgress(ctx, deviceID, state); err != nil {
 		return StateAck{}, err
 	}
 	if backfill {
@@ -175,7 +175,7 @@ func (p *Protocol) syncSpans(
 	books []models.KoboSyncBook,
 	states map[uuid.UUID]*models.BookReadingState,
 ) (map[uuid.UUID]time.Time, map[uuid.UUID]bool, error) {
-	held, err := p.d.Library.ListKoboDeviceHeld(ctx, deviceID)
+	held, err := p.d.States.ListKoboDeviceHeld(ctx, deviceID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -217,7 +217,7 @@ func (p *Protocol) withSpans(
 	for id, loc := range locs {
 		withLoc := *states[id]
 		if stale := withLoc.KoboLocation; stale != nil {
-			if err := p.d.Library.ClearKoboLocation(ctx, userID, id, *stale); err != nil {
+			if err := p.d.States.ClearKoboLocation(ctx, userID, id, *stale); err != nil {
 				p.d.Logger.WarnContext(ctx, "clearing a stale kobo location failed",
 					"book_id", id, "err", err)
 			}
@@ -239,7 +239,7 @@ func (p *Protocol) backfillPosition(
 	p.d.Background.Go(ctx, "kobo-position-backfill", func(ctx context.Context) {
 		p.d.Positions.BackfillKoboPosition(ctx, userID, bookID, loc,
 			func(ctx context.Context, pos models.ReadingPosition) error {
-				return p.d.Library.SetKoboPosition(ctx, userID, bookID, loc, pos)
+				return p.d.States.SetKoboPosition(ctx, userID, bookID, loc, pos)
 			})
 	})
 }
@@ -258,7 +258,7 @@ func (p *Protocol) changedReadingStates(
 	for i, b := range books {
 		bookIDs[i] = b.BookID
 	}
-	changed, err := p.d.Library.SyncKoboDeviceReadingStates(
+	changed, err := p.d.States.SyncKoboDeviceReadingStates(
 		ctx, deviceID, bookIDs, stateByBook, held, pending,
 	)
 	if err != nil {

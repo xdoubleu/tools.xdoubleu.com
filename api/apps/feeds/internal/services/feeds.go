@@ -62,8 +62,14 @@ const quietMinGap = 48 * time.Hour
 type FeedService struct {
 	logger        *slog.Logger
 	background    *threading.Background
-	feeds         feedsStore
-	items         itemsStore
+	subscriptions subscriptionStore
+	polling       pollStore
+	drops         dropSuggestionStore
+	reader        itemReader
+	state         itemStateStore
+	ingest        itemIngester
+	ranking       rankingStore
+	expiry        expiryStore
 	filterRules   filterRulesStore
 	webFetch      webfetch.Client
 	inboundDomain string
@@ -78,8 +84,8 @@ type FeedService struct {
 func NewFeedService(
 	logger *slog.Logger,
 	background *threading.Background,
-	feeds feedsStore,
-	items itemsStore,
+	feeds FeedStores,
+	items ItemStores,
 	filterRules filterRulesStore,
 	webFetchClient webfetch.Client,
 	inboundDomain string,
@@ -91,8 +97,14 @@ func NewFeedService(
 	return &FeedService{
 		logger:        logger,
 		background:    background,
-		feeds:         feeds,
-		items:         items,
+		subscriptions: feeds.Subscriptions,
+		polling:       feeds.Polling,
+		drops:         feeds.Drops,
+		reader:        items.Reader,
+		state:         items.State,
+		ingest:        items.Ingest,
+		ranking:       items.Ranking,
+		expiry:        items.Expiry,
 		filterRules:   filterRules,
 		webFetch:      webFetchClient,
 		inboundDomain: inboundDomain,
@@ -108,7 +120,7 @@ func (s *FeedService) List(
 	ctx context.Context,
 	userID string,
 ) ([]models.Feed, error) {
-	return s.feeds.List(ctx, userID)
+	return s.subscriptions.List(ctx, userID)
 }
 
 // ListView picks which items ListItems returns besides the default inbox.
@@ -137,12 +149,12 @@ func (s *FeedService) ListItems(
 ) ([]models.Item, bool, error) {
 	switch view {
 	case ViewFiltered:
-		return s.items.ListFilteredByUser(ctx, userID, limit, offset, feedID)
+		return s.reader.ListFilteredByUser(ctx, userID, limit, offset, feedID)
 	case ViewExpired:
-		return s.items.ListExpiredByUser(ctx, userID, limit, offset, feedID)
+		return s.reader.ListExpiredByUser(ctx, userID, limit, offset, feedID)
 	case ViewInbox:
 	}
-	return s.items.ListByUser(
+	return s.reader.ListByUser(
 		ctx, userID, limit, offset, unreadOnly, feedID, bookmarkedOnly,
 	)
 }
@@ -152,7 +164,7 @@ func (s *FeedService) ListEngaged(
 	ctx context.Context,
 	userID string,
 ) ([]models.EngagedItem, error) {
-	return s.items.ListEngaged(ctx, userID)
+	return s.reader.ListEngaged(ctx, userID)
 }
 
 // GetItem returns one of the user's items with its article body, which
@@ -162,12 +174,12 @@ func (s *FeedService) GetItem(
 	userID string,
 	itemID uuid.UUID,
 ) (*models.Item, error) {
-	return s.items.GetByIDForUser(ctx, userID, itemID)
+	return s.reader.GetByIDForUser(ctx, userID, itemID)
 }
 
 // CountUnread returns the user's unread item count across all feeds.
 func (s *FeedService) CountUnread(ctx context.Context, userID string) (int, error) {
-	return s.items.CountUnread(ctx, userID)
+	return s.reader.CountUnread(ctx, userID)
 }
 
 // Create validates the URL by fetching and parsing it, stores the feed and
@@ -196,7 +208,7 @@ func (s *FeedService) Create(
 	}
 
 	//nolint:exhaustruct // fetch state starts empty; ids are DB-owned
-	feed, err := s.feeds.Insert(ctx, models.Feed{
+	feed, err := s.subscriptions.Insert(ctx, models.Feed{
 		UserID: userID,
 		URL:    canonical,
 		Title:  titleOrDefault(title, parsed.Title),
@@ -272,7 +284,7 @@ func (s *FeedService) CreateEmail(
 	hash := hex.EncodeToString(h[:])
 
 	//nolint:exhaustruct // fetch state starts empty; ids are DB-owned
-	feed, err := s.feeds.Insert(ctx, models.Feed{
+	feed, err := s.subscriptions.Insert(ctx, models.Feed{
 		UserID:       userID,
 		Title:        title,
 		SourceType:   models.FeedSourceEmail,
@@ -308,7 +320,7 @@ func (s *FeedService) ingestEmail(
 		s.feedFilterRules(ctx, feed), feed.ID, item.Title, nil,
 	))
 
-	if err := s.items.Insert(ctx, item); err != nil {
+	if err := s.ingest.Insert(ctx, item); err != nil {
 		s.logger.WarnContext(ctx, "email feed ingest failed",
 			"feedID", feed.ID, "messageID", messageID, "error", err)
 		errStr := err.Error()
@@ -348,7 +360,7 @@ func (s *FeedService) Update(
 	if expiryDays != nil && (*expiryDays < 0 || *expiryDays > MaxExpiryDays) {
 		return ErrInvalidExpiryDays
 	}
-	return s.feeds.Update(ctx, userID, id, title, expiryDays)
+	return s.subscriptions.Update(ctx, userID, id, title, expiryDays)
 }
 
 // UpdateItem partially updates an item's state; nil fields are unchanged.
@@ -364,7 +376,7 @@ func (s *FeedService) UpdateItem(
 		clamped := clampPct(*readProgressPct)
 		readProgressPct = &clamped
 	}
-	item, err := s.items.Update(
+	item, err := s.state.Update(
 		ctx,
 		userID,
 		itemID,
@@ -376,7 +388,7 @@ func (s *FeedService) UpdateItem(
 		return nil, err
 	}
 	if read != nil && *read {
-		if err = s.items.RecordSignal(ctx, userID, itemID, models.SignalRead); err != nil {
+		if err = s.ranking.RecordSignal(ctx, userID, itemID, models.SignalRead); err != nil {
 			return nil, err
 		}
 	}
@@ -403,11 +415,11 @@ func (s *FeedService) GetStats(
 	ctx context.Context,
 	userID string,
 ) ([]models.FeedStats, []models.DayCount, error) {
-	stats, err := s.items.Stats(ctx, userID)
+	stats, err := s.reader.Stats(ctx, userID)
 	if err != nil {
 		return nil, nil, err
 	}
-	perDay, err := s.items.ItemsPerDay(
+	perDay, err := s.reader.ItemsPerDay(
 		ctx, userID, time.Now().AddDate(0, 0, -statsHistoryDays),
 	)
 	if err != nil {
@@ -422,7 +434,7 @@ func (s *FeedService) Delete(
 	userID string,
 	id uuid.UUID,
 ) error {
-	return s.feeds.Delete(ctx, userID, id)
+	return s.subscriptions.Delete(ctx, userID, id)
 }
 
 // Refresh polls one feed synchronously and returns how many items it
@@ -432,7 +444,7 @@ func (s *FeedService) Refresh(
 	userID string,
 	id uuid.UUID,
 ) (int, error) {
-	feed, err := s.feeds.GetByID(ctx, userID, id)
+	feed, err := s.subscriptions.GetByID(ctx, userID, id)
 	if err != nil {
 		return 0, err
 	}
@@ -452,7 +464,7 @@ func (s *FeedService) PollAll(
 	logger *slog.Logger,
 	onProgress func(processed, total int),
 ) error {
-	feeds, err := s.feeds.ListAll(ctx)
+	feeds, err := s.polling.ListAll(ctx)
 	if err != nil {
 		return err
 	}
@@ -507,7 +519,7 @@ func (s *FeedService) pollFeedSpan(ctx context.Context, feed models.Feed) error 
 
 // ListUnhealthy returns every failing feed across all users.
 func (s *FeedService) ListUnhealthy(ctx context.Context) ([]models.Feed, error) {
-	return s.feeds.ListUnhealthy(ctx)
+	return s.polling.ListUnhealthy(ctx)
 }
 
 // ErrAdminRequired is returned when a non-admin calls an admin-only method.
@@ -594,7 +606,7 @@ func (s *FeedService) processItems(
 		byGUID[guid] = item
 	}
 
-	newGUIDs, err := s.items.FilterNewGUIDs(ctx, feed.ID, guids)
+	newGUIDs, err := s.ingest.FilterNewGUIDs(ctx, feed.ID, guids)
 	if err != nil {
 		s.logger.WarnContext(ctx, "feed guid filter failed",
 			"feedID", feed.ID, "error", err)
@@ -632,12 +644,12 @@ func (s *FeedService) storeItems(
 	if len(batch) == 0 {
 		return 0
 	}
-	if err := s.items.InsertMany(ctx, batch); err != nil {
+	if err := s.ingest.InsertMany(ctx, batch); err != nil {
 		s.logger.WarnContext(ctx, "feed item batch store failed",
 			"feedID", feedID, "items", len(batch), "error", err)
 		ingested := 0
 		for _, it := range batch {
-			if insErr := s.items.Insert(ctx, it); insErr != nil {
+			if insErr := s.ingest.Insert(ctx, it); insErr != nil {
 				s.logger.WarnContext(ctx, "feed item store failed",
 					"feedID", feedID, "guid", it.GUID, "error", insErr)
 				continue
@@ -814,7 +826,7 @@ func (s *FeedService) recordFetchResultRaw(
 	feedID uuid.UUID,
 	etag, lastModified, fetchErr *string,
 ) {
-	updated, err := s.feeds.SetFetchResult(ctx, feedID, etag, lastModified, fetchErr)
+	updated, err := s.polling.SetFetchResult(ctx, feedID, etag, lastModified, fetchErr)
 	if err != nil {
 		s.logger.WarnContext(ctx, "feed fetch-result update failed",
 			"feedID", feedID, "error", err)
@@ -834,7 +846,7 @@ func (s *FeedService) checkFeedHealth(ctx context.Context, feed models.Feed) {
 		return
 	}
 
-	times, err := s.items.RecentPublishedAt(ctx, feed.ID, quietCheckHistory)
+	times, err := s.ingest.RecentPublishedAt(ctx, feed.ID, quietCheckHistory)
 	if err != nil {
 		s.logger.WarnContext(ctx, "feed quiet-check lookup failed",
 			"feedID", feed.ID, "error", err)
@@ -850,7 +862,7 @@ func (s *FeedService) checkFeedHealth(ctx context.Context, feed models.Feed) {
 	case quiet && feed.NotifiedAt == nil:
 		s.notifyProblem(ctx, feed, "hasn't posted new content in longer than usual")
 	case !quiet && feed.NotifiedAt != nil:
-		if clearErr := s.feeds.ClearNotified(ctx, feed.ID); clearErr != nil {
+		if clearErr := s.polling.ClearNotified(ctx, feed.ID); clearErr != nil {
 			s.logger.WarnContext(ctx, "feed notified-clear failed",
 				"feedID", feed.ID, "error", clearErr)
 		}
@@ -919,7 +931,7 @@ func (s *FeedService) notifyProblem(
 				}
 				return nil
 			}
-			if markErr := s.feeds.MarkNotified(ctx, feed.ID); markErr != nil {
+			if markErr := s.polling.MarkNotified(ctx, feed.ID); markErr != nil {
 				s.logger.WarnContext(ctx, "feed notify: mark-notified failed",
 					"feedID", feed.ID, "error", markErr)
 			}

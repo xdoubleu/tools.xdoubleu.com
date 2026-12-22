@@ -9,12 +9,13 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/learningpaths/internal/models"
+	"tools.xdoubleu.com/apps/learningpaths/internal/repositories"
 	iapp "tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/kit/database"
 )
 
-// LearningPathsStore is the storage surface LearningPathService needs.
-type LearningPathsStore interface {
+// PathStore is the path storage LearningPathService needs.
+type PathStore interface {
 	ListForUser(
 		ctx context.Context, userID string, limit, offset int32,
 	) ([]models.LearningPath, bool, error)
@@ -30,6 +31,11 @@ type LearningPathsStore interface {
 		id uuid.UUID,
 		resources []models.Resource,
 	) error
+	SetPaused(ctx context.Context, id uuid.UUID, userID string, paused bool) error
+}
+
+// ItemProgressStore is the item completion storage LearningPathService needs.
+type ItemProgressStore interface {
 	RecordItemProgress(
 		ctx context.Context, itemID uuid.UUID, userID string, completed bool,
 	) error
@@ -39,14 +45,30 @@ type LearningPathsStore interface {
 	GetPathIDForItem(
 		ctx context.Context, itemID uuid.UUID, userID string,
 	) (uuid.UUID, error)
+}
+
+// SyncPathReader reads the paths TodoistService mirrors.
+type SyncPathReader interface {
+	GetByID(ctx context.Context, id uuid.UUID) (*models.LearningPath, error)
+	GetModules(ctx context.Context, id uuid.UUID) ([]models.Module, error)
+	ListForSync(ctx context.Context, userID string) ([]models.LearningPath, error)
+}
+
+// TodoistLinkStore stores the Todoist ids TodoistService creates.
+type TodoistLinkStore interface {
 	SetItemTodoistTaskID(ctx context.Context, itemID uuid.UUID, taskID string) error
 	SetTodoistProjectID(ctx context.Context, pathID uuid.UUID, projectID string) error
-	ListForSync(ctx context.Context, userID string) ([]models.LearningPath, error)
 	SetTodoistSectionID(ctx context.Context, pathID uuid.UUID, sectionID string) error
 	GetUserTodoistProjectID(ctx context.Context, userID string) (string, error)
 	SetUserTodoistProjectID(ctx context.Context, userID, projectID string) error
-	SetPaused(ctx context.Context, id uuid.UUID, userID string, paused bool) error
 }
+
+var (
+	_ PathStore         = (*repositories.LearningPathsRepository)(nil)
+	_ ItemProgressStore = (*repositories.LearningPathsRepository)(nil)
+	_ SyncPathReader    = (*repositories.LearningPathsRepository)(nil)
+	_ TodoistLinkStore  = (*repositories.LearningPathsRepository)(nil)
+)
 
 // ErrExternalBookNotFound is returned by BookLookup.EnsureLibraryBook for a
 // provider reference no provider resolves.
@@ -72,11 +94,12 @@ type FeedItemLookup interface {
 }
 
 type LearningPathService struct {
-	logger  *slog.Logger
-	repo    LearningPathsStore
-	books   BookLookup
-	feeds   FeedItemLookup
-	todoist *TodoistService
+	logger   *slog.Logger
+	paths    PathStore
+	progress ItemProgressStore
+	books    BookLookup
+	feeds    FeedItemLookup
+	todoist  *TodoistService
 }
 
 // logTodoistErr logs a failed best-effort Todoist call at Error level (so it
@@ -97,7 +120,7 @@ func (s *LearningPathService) List(
 	limit int32,
 	offset int32,
 ) ([]models.LearningPath, bool, error) {
-	return s.repo.ListForUser(ctx, userID, limit, offset)
+	return s.paths.ListForUser(ctx, userID, limit, offset)
 }
 
 // Get returns a learning path owned by userID with its tree populated. A
@@ -107,7 +130,7 @@ func (s *LearningPathService) Get(
 	id uuid.UUID,
 	userID string,
 ) (*models.LearningPath, error) {
-	lp, err := s.repo.GetByID(ctx, id)
+	lp, err := s.paths.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -115,7 +138,7 @@ func (s *LearningPathService) Get(
 		return nil, database.ErrResourceNotFound
 	}
 
-	modules, err := s.repo.GetModules(ctx, id)
+	modules, err := s.paths.GetModules(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -125,7 +148,7 @@ func (s *LearningPathService) Get(
 		return nil, err
 	}
 
-	resources, err := s.repo.GetResources(ctx, id)
+	resources, err := s.paths.GetResources(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -281,15 +304,15 @@ func (s *LearningPathService) Create(
 		return nil, err
 	}
 
-	created, err := s.repo.Create(ctx, lp)
+	created, err := s.paths.Create(ctx, lp)
 	if err != nil {
 		return nil, err
 	}
 
-	if err = s.repo.ReplaceModules(ctx, created.ID, lp.Modules); err != nil {
+	if err = s.paths.ReplaceModules(ctx, created.ID, lp.Modules); err != nil {
 		return nil, err
 	}
-	if err = s.repo.ReplaceResources(ctx, created.ID, lp.Resources); err != nil {
+	if err = s.paths.ReplaceResources(ctx, created.ID, lp.Resources); err != nil {
 		return nil, err
 	}
 	if err = s.resolveResourceLinks(ctx, userID, lp.Resources); err != nil {
@@ -313,7 +336,7 @@ func (s *LearningPathService) Update(
 	userID string,
 	lp models.LearningPath,
 ) error {
-	existing, err := s.repo.GetByID(ctx, lp.ID)
+	existing, err := s.paths.GetByID(ctx, lp.ID)
 	if err != nil {
 		return err
 	}
@@ -331,20 +354,20 @@ func (s *LearningPathService) Update(
 	// Replacing modules reinserts every item, so their tasks would orphan:
 	// clear them first and let the sync below recreate the next item's.
 	// Best-effort, like every Todoist call.
-	if oldModules, modErr := s.repo.GetModules(ctx, lp.ID); modErr == nil {
+	if oldModules, modErr := s.paths.GetModules(ctx, lp.ID); modErr == nil {
 		s.logTodoistErr(ctx, "clear", userID, lp.ID,
 			s.todoist.ClearTasks(ctx, userID, oldModules))
 	}
 
 	lp.UserID = existing.UserID
 	lp.ReminderSchedules = models.NormalizeReminderSchedules(lp.ReminderSchedules)
-	if err = s.repo.Update(ctx, lp); err != nil {
+	if err = s.paths.Update(ctx, lp); err != nil {
 		return err
 	}
-	if err = s.repo.ReplaceModules(ctx, lp.ID, lp.Modules); err != nil {
+	if err = s.paths.ReplaceModules(ctx, lp.ID, lp.Modules); err != nil {
 		return err
 	}
-	if err = s.repo.ReplaceResources(ctx, lp.ID, lp.Resources); err != nil {
+	if err = s.paths.ReplaceResources(ctx, lp.ID, lp.Resources); err != nil {
 		return err
 	}
 	s.logTodoistErr(ctx, "sync", userID, lp.ID, s.todoist.SyncUser(ctx, userID))
@@ -390,7 +413,7 @@ func (s *LearningPathService) Delete(
 	id uuid.UUID,
 	userID string,
 ) error {
-	existing, err := s.repo.GetByID(ctx, id)
+	existing, err := s.paths.GetByID(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -398,11 +421,11 @@ func (s *LearningPathService) Delete(
 		return database.ErrResourceNotFound
 	}
 	// Best-effort, like every Todoist call.
-	if modules, modErr := s.repo.GetModules(ctx, id); modErr == nil {
+	if modules, modErr := s.paths.GetModules(ctx, id); modErr == nil {
 		s.logTodoistErr(ctx, "delete", userID, id,
 			s.todoist.DeletePath(ctx, userID, existing, modules))
 	}
-	if err = s.repo.Delete(ctx, id, userID); err != nil {
+	if err = s.paths.Delete(ctx, id, userID); err != nil {
 		return err
 	}
 	// The freed item types may unblock another path's next item.
@@ -421,7 +444,7 @@ func (s *LearningPathService) RecordItemProgress(
 	itemID uuid.UUID,
 	completed bool,
 ) error {
-	item, err := s.repo.GetItemForUser(ctx, itemID, userID)
+	item, err := s.progress.GetItemForUser(ctx, itemID, userID)
 	if err != nil {
 		return err
 	}
@@ -430,11 +453,11 @@ func (s *LearningPathService) RecordItemProgress(
 			"book-linked items complete automatically from your reading progress",
 		)
 	}
-	if err = s.repo.RecordItemProgress(ctx, itemID, userID, completed); err != nil {
+	if err = s.progress.RecordItemProgress(ctx, itemID, userID, completed); err != nil {
 		return err
 	}
 
-	pathID, err := s.repo.GetPathIDForItem(ctx, itemID, userID)
+	pathID, err := s.progress.GetPathIDForItem(ctx, itemID, userID)
 	if err != nil {
 		return err
 	}
@@ -450,14 +473,14 @@ func (s *LearningPathService) SetPaused(
 	userID string,
 	paused bool,
 ) error {
-	existing, err := s.repo.GetByID(ctx, id)
+	existing, err := s.paths.GetByID(ctx, id)
 	if err != nil {
 		return err
 	}
 	if existing.UserID != userID {
 		return database.ErrResourceNotFound
 	}
-	if err = s.repo.SetPaused(ctx, id, userID, paused); err != nil {
+	if err = s.paths.SetPaused(ctx, id, userID, paused); err != nil {
 		return err
 	}
 	s.logTodoistErr(ctx, "sync", userID, id, s.todoist.SyncUser(ctx, userID))

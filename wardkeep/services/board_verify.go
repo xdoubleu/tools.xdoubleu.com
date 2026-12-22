@@ -36,7 +36,7 @@ func (s *JobService) reconcileTesting(
 	ctx context.Context,
 	t *models.Task,
 ) (bool, error) {
-	jobs, err := s.jobs.ByTask(ctx, t.ID)
+	jobs, err := s.jobs.read.ByTask(ctx, t.ID)
 	if err != nil || hasActive(jobs) {
 		return false, err
 	}
@@ -120,7 +120,7 @@ func (s *JobService) observeJob(
 	if live, known := s.deployLive(ctx, t); known && !live {
 		return noVerdict(), nil
 	}
-	later, err := s.jobs.SucceededSince(ctx, t.RepoID, t.UpdatedAt)
+	later, err := s.jobs.history.SucceededSince(ctx, t.RepoID, t.UpdatedAt)
 	if err != nil {
 		return noVerdict(), err
 	}
@@ -140,7 +140,7 @@ func (s *JobService) observeRoutine(
 	t *models.Task,
 	name string,
 ) (verdict, error) {
-	last, err := s.jobs.LastForRoutine(ctx, t.RepoID, name)
+	last, err := s.jobs.history.LastForRoutine(ctx, t.RepoID, name)
 	if errors.Is(err, storage.ErrNotFound) {
 		return noVerdict(), nil
 	}

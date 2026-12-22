@@ -27,7 +27,7 @@ type providerCache struct {
 
 // Settings returns the TMDB provider IDs of the user's streaming services.
 func (s *MovieService) Settings(ctx context.Context, userID string) ([]int64, error) {
-	return s.repo.GetProviderIDs(ctx, userID)
+	return s.prefs.GetProviderIDs(ctx, userID)
 }
 
 // SetSettings saves the user's streaming services, sorted and without
@@ -48,7 +48,7 @@ func (s *MovieService) SetSettings(
 	if ids == nil {
 		ids = []int64{}
 	}
-	return ids, s.repo.SetProviderIDs(ctx, userID, ids)
+	return ids, s.prefs.SetProviderIDs(ctx, userID, ids)
 }
 
 // AvailableProviders lists the Belgian providers to pick services from,

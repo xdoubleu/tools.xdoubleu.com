@@ -48,7 +48,7 @@ func (s *FeedService) backfillCategories(
 		}
 	}
 
-	if err := s.items.FillMissingCategories(ctx, feedID, stored); err != nil {
+	if err := s.ingest.FillMissingCategories(ctx, feedID, stored); err != nil {
 		s.logger.WarnContext(ctx, "feed category backfill failed",
 			"feedID", feedID, "error", err)
 	}

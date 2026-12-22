@@ -63,7 +63,14 @@ func TestScrapePollStoresItemsInOneBatchInsert(t *testing.T) {
 	repos := repositories.New(counting)
 	svc := services.NewFeedService(
 		logging.NewNopLogger(), nil,
-		repos.Feeds, repos.Items, repos.FilterRules,
+		services.FeedStores{
+			Subscriptions: repos.Feeds, Polling: repos.Feeds, Drops: repos.Feeds,
+		},
+		services.ItemStores{
+			Reader: repos.Items, State: repos.Items, Ingest: repos.Items,
+			Ranking: repos.Items, Expiry: repos.Items,
+		},
+		repos.FilterRules,
 		webFetch, "",
 		nil, appUsersRepo, "", nil,
 	)
@@ -103,7 +110,14 @@ func TestScrapePollStoresFetchFailuresAsBatchedSeenMarkers(t *testing.T) {
 	repos := repositories.New(counting)
 	svc := services.NewFeedService(
 		logging.NewNopLogger(), nil,
-		repos.Feeds, repos.Items, repos.FilterRules,
+		services.FeedStores{
+			Subscriptions: repos.Feeds, Polling: repos.Feeds, Drops: repos.Feeds,
+		},
+		services.ItemStores{
+			Reader: repos.Items, State: repos.Items, Ingest: repos.Items,
+			Ranking: repos.Items, Expiry: repos.Items,
+		},
+		repos.FilterRules,
 		webFetch, "",
 		nil, appUsersRepo, "", nil,
 	)

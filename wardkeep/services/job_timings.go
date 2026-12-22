@@ -52,7 +52,7 @@ func (s *JobService) RecordTimings(
 	t.GateRetries = clampRetries(t.GateRetries)
 	t.PushRetries = clampRetries(t.PushRetries)
 	t.CIRetries = clampRetries(t.CIRetries)
-	if err := s.jobs.RecordTimings(ctx, jobID, runnerID, t); err != nil {
+	if err := s.jobs.records.RecordTimings(ctx, jobID, runnerID, t); err != nil {
 		return err
 	}
 	// A phase the job never reached would only pile up in the lowest bucket.
@@ -82,7 +82,7 @@ func (s *JobService) RecordFinishedBy(
 	harness models.Harness,
 	model string,
 ) error {
-	return s.jobs.RecordFinishedBy(ctx, jobID, runnerID, harness, model)
+	return s.jobs.records.RecordFinishedBy(ctx, jobID, runnerID, harness, model)
 }
 
 func clampSeconds(v float64) float64 {
@@ -106,5 +106,5 @@ func (s *JobService) Stats(
 		days = 7
 	}
 	days = min(days, maxStatsDays)
-	return s.jobs.Stats(ctx, s.now().Add(-time.Duration(days)*24*time.Hour))
+	return s.jobs.history.Stats(ctx, s.now().Add(-time.Duration(days)*24*time.Hour))
 }

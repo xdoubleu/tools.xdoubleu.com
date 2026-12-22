@@ -65,7 +65,12 @@ func New(
 	repos := repositories.New(db, sealer)
 	a.services = services.New(
 		a.Logger,
-		repos.LearningPaths,
+		services.Stores{
+			Paths:     repos.LearningPaths,
+			Progress:  repos.LearningPaths,
+			SyncPaths: repos.LearningPaths,
+			Links:     repos.LearningPaths,
+		},
 		repos.OAuthConnections,
 		authService,
 		todoistConf,

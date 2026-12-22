@@ -16,7 +16,7 @@ import (
 	"tools.xdoubleu.com/internal/kit/database"
 )
 
-// fakePlansStore implements plansStore in memory for family-scoping tests.
+// fakePlansStore implements planStore and mealStore in memory for family-scoping tests.
 type fakePlansStore struct {
 	plan          *models.Plan
 	getErr        error
@@ -186,7 +186,7 @@ func planHTTPStatus(t *testing.T, err error) int {
 func TestPlanUpdate_FamilyMemberAllowed(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakePlansStore{plan: newPlanFixture()}
-	svc := &PlanService{repo: store, family: newFamilyStore()}
+	svc := &PlanService{plans: store, meals: store, family: newFamilyStore()}
 
 	err := svc.Update(t.Context(), "editor", *store.plan)
 	require.NoError(t, err)
@@ -196,7 +196,7 @@ func TestPlanUpdate_FamilyMemberAllowed(t *testing.T) {
 func TestPlanUpdate_OtherFamilyForbidden(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakePlansStore{plan: newPlanFixture()}
-	svc := &PlanService{repo: store, family: newFamilyStore()}
+	svc := &PlanService{plans: store, meals: store, family: newFamilyStore()}
 
 	err := svc.Update(t.Context(), "other", *store.plan)
 	assert.Equal(t, http.StatusNotFound, planHTTPStatus(t, err))
@@ -206,7 +206,7 @@ func TestPlanUpdate_OtherFamilyForbidden(t *testing.T) {
 func TestPlanDelete_OtherFamilyForbidden(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakePlansStore{plan: newPlanFixture()}
-	svc := &PlanService{repo: store, family: newFamilyStore()}
+	svc := &PlanService{plans: store, meals: store, family: newFamilyStore()}
 
 	err := svc.Delete(t.Context(), uuid.New(), "other")
 	assert.Equal(t, http.StatusNotFound, planHTTPStatus(t, err))
@@ -221,7 +221,7 @@ func customMeal() models.PlanMeal {
 func TestPlanMealMutations_OtherFamilyForbidden(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakePlansStore{plan: newPlanFixture()}
-	svc := &PlanService{repo: store, family: newFamilyStore()}
+	svc := &PlanService{plans: store, meals: store, family: newFamilyStore()}
 
 	err := svc.CreateMeal(
 		t.Context(), store.plan.ID, "other",
@@ -251,7 +251,7 @@ func TestPlanMealMutations_OtherFamilyForbidden(t *testing.T) {
 func TestPlanMealMutations_AllowedForFamilyMember(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakePlansStore{plan: newPlanFixture()}
-	svc := &PlanService{repo: store, family: newFamilyStore()}
+	svc := &PlanService{plans: store, meals: store, family: newFamilyStore()}
 
 	require.NoError(t, svc.CreateMeal(
 		t.Context(), store.plan.ID, "editor",
@@ -291,7 +291,7 @@ func TestWeekWindow_OffsetShiftsByWeeks(t *testing.T) {
 func TestPlanGetWithWeek_ComputesWindowAndMeals(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakePlansStore{plan: newPlanFixture()}
-	svc := &PlanService{repo: store, family: newFamilyStore()}
+	svc := &PlanService{plans: store, meals: store, family: newFamilyStore()}
 
 	plan, windowStart, windowEnd, err := svc.GetWithWeek(
 		t.Context(), store.plan.ID, "owner", 2,
@@ -308,7 +308,7 @@ func TestPlanGetWithWeek_PropagatesGetError(t *testing.T) {
 	getErr := errors.New("db error")
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakePlansStore{plan: newPlanFixture(), getErr: getErr}
-	svc := &PlanService{repo: store, family: newFamilyStore()}
+	svc := &PlanService{plans: store, meals: store, family: newFamilyStore()}
 
 	_, _, _, err := svc.GetWithWeek(t.Context(), uuid.New(), "owner", 0)
 	assert.ErrorIs(t, err, getErr)
@@ -318,7 +318,7 @@ func TestPlanGetWithWeek_PropagatesMealsError(t *testing.T) {
 	mealsErr := errors.New("db error")
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakePlansStore{plan: newPlanFixture(), mealsErr: mealsErr}
-	svc := &PlanService{repo: store, family: newFamilyStore()}
+	svc := &PlanService{plans: store, meals: store, family: newFamilyStore()}
 
 	_, _, _, err := svc.GetWithWeek(t.Context(), store.plan.ID, "owner", 0)
 	assert.ErrorIs(t, err, mealsErr)
@@ -327,7 +327,7 @@ func TestPlanGetWithWeek_PropagatesMealsError(t *testing.T) {
 func TestPlanCreate_ScopesToUsersFamily(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakePlansStore{}
-	svc := &PlanService{repo: store, family: newFamilyStore()}
+	svc := &PlanService{plans: store, meals: store, family: newFamilyStore()}
 
 	//nolint:exhaustruct //other fields optional
 	created, err := svc.Create(t.Context(), "member", models.Plan{Name: "Plan"})
@@ -339,7 +339,7 @@ func TestPlanCreate_ScopesToUsersFamily(t *testing.T) {
 func TestPlanList_ScopesToUsersFamily(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakePlansStore{}
-	svc := &PlanService{repo: store, family: newFamilyStore()}
+	svc := &PlanService{plans: store, meals: store, family: newFamilyStore()}
 
 	_, _, err := svc.List(t.Context(), "member", 10, 0)
 	require.NoError(t, err)
@@ -352,7 +352,7 @@ func TestFamilyResolutionErrors_Propagate(t *testing.T) {
 	family := &fakeFamilyStore{err: familyErr}
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakePlansStore{plan: newPlanFixture()}
-	svc := &PlanService{repo: store, family: family}
+	svc := &PlanService{plans: store, meals: store, family: family}
 	ctx := t.Context()
 
 	_, _, err := svc.List(ctx, "member", 10, 0)
@@ -383,7 +383,7 @@ func TestPlanMealMutations_ForeignRecipeNotFound(t *testing.T) {
 		plan:          newPlanFixture(),
 		familyRecipes: map[uuid.UUID]bool{ownRecipe: true},
 	}
-	svc := &PlanService{repo: store, family: newFamilyStore()}
+	svc := &PlanService{plans: store, meals: store, family: newFamilyStore()}
 
 	err := svc.CreateMeal(t.Context(), store.plan.ID, "editor",
 		models.PlanMeal{RecipeID: &foreignRecipe}) //nolint:exhaustruct //recipe only
@@ -403,7 +403,7 @@ func TestPlanMealMutations_ForeignRecipeNotFound(t *testing.T) {
 func TestPlanList_CreatesDefaultPlanWhenNone(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakePlansStore{}
-	svc := &PlanService{repo: store, family: newFamilyStore()}
+	svc := &PlanService{plans: store, meals: store, family: newFamilyStore()}
 
 	list, _, err := svc.List(t.Context(), "member", 0, 0)
 	require.NoError(t, err)
@@ -417,7 +417,7 @@ func TestPlanList_CreatesDefaultPlanWhenNone(t *testing.T) {
 func TestPlanList_NoDefaultPlanOnLaterPageOrWhenPresent(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakePlansStore{}
-	svc := &PlanService{repo: store, family: newFamilyStore()}
+	svc := &PlanService{plans: store, meals: store, family: newFamilyStore()}
 
 	list, _, err := svc.List(t.Context(), "member", 10, 10)
 	require.NoError(t, err)
@@ -433,7 +433,7 @@ func TestPlanList_NoDefaultPlanOnLaterPageOrWhenPresent(t *testing.T) {
 func TestPlanMeal_RequiresRecipeOrName(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakePlansStore{plan: newPlanFixture()}
-	svc := &PlanService{repo: store, family: newFamilyStore()}
+	svc := &PlanService{plans: store, meals: store, family: newFamilyStore()}
 
 	//nolint:exhaustruct //empty meal is the case
 	empty := models.PlanMeal{}
@@ -454,7 +454,7 @@ func TestPlanMeal_DefaultsServings(t *testing.T) {
 		plan:          newPlanFixture(),
 		familyRecipes: map[uuid.UUID]bool{recipe: true},
 	}
-	svc := &PlanService{repo: store, family: newFamilyStore()}
+	svc := &PlanService{plans: store, meals: store, family: newFamilyStore()}
 
 	//nolint:exhaustruct //only the recipe matters
 	meal := models.PlanMeal{RecipeID: &recipe}
@@ -469,7 +469,7 @@ func TestPlanMeal_DefaultsServings(t *testing.T) {
 func TestPlanMoveMeal_RejectsInvalidSlot(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakePlansStore{plan: newPlanFixture()}
-	svc := &PlanService{repo: store, family: newFamilyStore()}
+	svc := &PlanService{plans: store, meals: store, family: newFamilyStore()}
 
 	err := svc.MoveMeal(
 		t.Context(), uuid.New(), store.plan.ID, "editor", time.Now(), "dinner",

@@ -43,7 +43,8 @@ func (d depStore) ByKeys(
 
 func TestCheckDependencies(t *testing.T) {
 	s := &TaskService{
-		repo:  depStore{TaskStore: nil, have: []int64{5}, body: ""},
+		edit: nil, stages: nil,
+		read:  depStore{TaskStore: nil, have: []int64{5}, body: ""},
 		repos: nil,
 	}
 	ctx := t.Context()
@@ -69,9 +70,11 @@ func TestCheckDependencies(t *testing.T) {
 }
 
 func TestMoveToReadyChecksDependencies(t *testing.T) {
-	s := &TaskService{repo: depStore{
-		TaskStore: nil, have: nil, body: "Depends on slice 1/5",
-	}, repos: nil}
+	s := &TaskService{
+		edit: nil, stages: nil,
+		read: depStore{
+			TaskStore: nil, have: nil, body: "Depends on slice 1/5",
+		}, repos: nil}
 	admin := models.Actor{
 		Kind: models.ActorHuman, ID: "u", Browser: true, Admin: true, Via: "",
 	}

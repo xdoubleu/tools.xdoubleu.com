@@ -14,7 +14,7 @@ func (s *MovieService) Want(
 	userID string,
 	k models.TitleKey,
 ) error {
-	statuses, err := s.repo.StatusesByKey(ctx, userID, []models.TitleKey{k})
+	statuses, err := s.backlog.StatusesByKey(ctx, userID, []models.TitleKey{k})
 	if err != nil {
 		return err
 	}
@@ -32,7 +32,7 @@ func (s *MovieService) StreamsOnMyServices(
 	userID string,
 	k models.TitleKey,
 ) (bool, error) {
-	mine, err := s.repo.GetProviderIDs(ctx, userID)
+	mine, err := s.prefs.GetProviderIDs(ctx, userID)
 	if err != nil || len(mine) == 0 {
 		return false, err
 	}
@@ -50,5 +50,5 @@ func (s *MovieService) StreamsOnMyServices(
 
 // SharedSubjects returns the owner key of every shared list with a title.
 func (s *MovieService) SharedSubjects(ctx context.Context) ([]string, error) {
-	return s.repo.SharedOwners(ctx)
+	return s.backlog.SharedOwners(ctx)
 }

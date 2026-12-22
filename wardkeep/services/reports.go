@@ -59,17 +59,20 @@ type ReportInput struct {
 
 // ReportService files user reports as Backlog tasks.
 type ReportService struct {
-	tasks *TaskService
-	repos RepoStore
-	now   func() time.Time
+	tasks     *TaskService
+	reporters ReporterRecorder
+	repos     RepoStore
+	now       func() time.Time
 
 	mu   sync.Mutex
 	sent map[string][]time.Time
 }
 
-func newReportService(tasks *TaskService, repos RepoStore) *ReportService {
+func newReportService(
+	tasks *TaskService, reporters ReporterRecorder, repos RepoStore,
+) *ReportService {
 	return &ReportService{
-		tasks: tasks, repos: repos, now: time.Now,
+		tasks: tasks, reporters: reporters, repos: repos, now: time.Now,
 		mu: sync.Mutex{}, sent: map[string][]time.Time{},
 	}
 }
@@ -113,7 +116,7 @@ func (s *ReportService) Report(
 	if err != nil {
 		return nil, err
 	}
-	if err = s.tasks.repo.SetReporter(ctx, task.ID, actor.ID); err != nil {
+	if err = s.reporters.SetReporter(ctx, task.ID, actor.ID); err != nil {
 		return nil, err
 	}
 	return task, nil

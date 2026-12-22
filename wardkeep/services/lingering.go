@@ -130,7 +130,7 @@ func (s *JobService) tryMerge(
 func (s *JobService) openGiveUps(
 	ctx context.Context,
 ) (map[uuid.UUID][]*models.Task, error) {
-	found, err := s.tasks.Find(ctx, models.TaskFilter{
+	found, err := s.tasks.read.Find(ctx, models.TaskFilter{
 		Query: "(lingering:", Status: "", RepoID: nil,
 		Label: routineFoundLabel, Signal: "",
 	})
@@ -148,7 +148,7 @@ func (s *JobService) openGiveUps(
 	if len(ids) == 0 {
 		return out, nil
 	}
-	tasks, err := s.tasks.ByKeys(ctx, ids, nil)
+	tasks, err := s.tasks.read.ByKeys(ctx, ids, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -272,7 +272,7 @@ func (s *JobService) lingeringHandler(
 	if len(taskIDs) > 0 || strings.HasPrefix(p.Branch, factoryTaskBranch) {
 		return s.taskHandler(ctx, taskIDs)
 	}
-	last, err := s.jobs.LastForRoutine(ctx, p.RepoID, RedPRRoutine)
+	last, err := s.jobs.history.LastForRoutine(ctx, p.RepoID, RedPRRoutine)
 	if err != nil && !errors.Is(err, storage.ErrNotFound) {
 		return "", err
 	}
@@ -299,7 +299,7 @@ func (s *JobService) taskHandler(
 	taskIDs []uuid.UUID,
 ) (string, error) {
 	for _, id := range taskIDs {
-		jobs, err := s.jobs.ByTask(ctx, id)
+		jobs, err := s.jobs.read.ByTask(ctx, id)
 		if err != nil {
 			return "", err
 		}

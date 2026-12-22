@@ -166,7 +166,7 @@ func (s *TodosService) projectByName(
 	ctx context.Context,
 	userID, name string,
 ) (uuid.UUID, error) {
-	projects, err := s.repo.ListProjects(ctx, userID)
+	projects, err := s.projects.ListProjects(ctx, userID)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -189,7 +189,7 @@ func (s *TodosService) labelsByName(
 	userID string,
 	names []string,
 ) ([]uuid.UUID, error) {
-	labels, err := s.repo.ListLabels(ctx, userID)
+	labels, err := s.labels.ListLabels(ctx, userID)
 	if err != nil {
 		return nil, err
 	}

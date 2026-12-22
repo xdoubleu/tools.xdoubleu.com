@@ -53,7 +53,7 @@ func envFaulted(n int) []models.Job {
 
 func TestARunnerFaultRequeuesTheTaskUntilTheCap(t *testing.T) {
 	store := &historyJobs{history: envFaulted(maxEnvRequeues - 1)}
-	s := &JobService{jobs: store, tasks: &commentedTask{}}
+	s := &JobService{jobs: newJobRoles(store), tasks: newTaskRoles(&commentedTask{})}
 
 	body, next, err := s.stopped(context.Background(), &models.Job{}, true, "")
 	require.NoError(t, err)
@@ -64,7 +64,7 @@ func TestARunnerFaultRequeuesTheTaskUntilTheCap(t *testing.T) {
 
 func TestARunnerFaultStopsRequeuingTheTaskAtTheCap(t *testing.T) {
 	store := &historyJobs{history: envFaulted(maxEnvRequeues)}
-	s := &JobService{jobs: store, tasks: &commentedTask{}}
+	s := &JobService{jobs: newJobRoles(store), tasks: newTaskRoles(&commentedTask{})}
 
 	body, next, err := s.stopped(context.Background(), &models.Job{}, true, "")
 	require.NoError(t, err)
@@ -77,7 +77,7 @@ func TestAnotherFailureEndsTheRunnerFaultStreak(t *testing.T) {
 	history := append(envFaulted(2), models.Job{Outcome: "Did it."})
 	history = append(history, envFaulted(maxEnvRequeues)...)
 	store := &historyJobs{history: history}
-	s := &JobService{jobs: store, tasks: &commentedTask{}}
+	s := &JobService{jobs: newJobRoles(store), tasks: newTaskRoles(&commentedTask{})}
 
 	_, next, err := s.stopped(context.Background(), &models.Job{}, true, "")
 	require.NoError(t, err)
@@ -94,7 +94,7 @@ func TestAHumanMoveToReadyRestartsTheRunnerFaultCount(t *testing.T) {
 	tasks := &commentedTask{comments: []models.Comment{
 		{Author: models.EnvFaultResetAuthor, CreatedAt: at},
 	}}
-	s := &JobService{jobs: store, tasks: tasks}
+	s := &JobService{jobs: newJobRoles(store), tasks: newTaskRoles(tasks)}
 
 	_, next, err := s.stopped(context.Background(), &models.Job{}, true, "")
 	require.NoError(t, err)
@@ -146,7 +146,7 @@ func TestOnlyAHumanMoveOutOfNeedsYouResetsTheFaultCount(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			tasks := &movingTasks{from: tc.from}
-			s := &TaskService{repo: tasks}
+			s := &TaskService{read: tasks, edit: tasks, stages: tasks}
 			_, err := s.Move(t.Context(), tc.actor, uuid.New(), models.StatusReady)
 			require.NoError(t, err)
 			reset := slices.Contains(tasks.comments, models.EnvFaultResetAuthor)

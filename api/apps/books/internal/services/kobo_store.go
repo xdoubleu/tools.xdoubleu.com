@@ -26,7 +26,7 @@ func (s *BookService) LinkKoboStoreBooks(
 				sb.ISBN13 = nil
 			}
 		}
-		if err := s.books.UpsertKoboStoreBook(ctx, userID, sb); err != nil {
+		if err := s.stores.koboStore.UpsertKoboStoreBook(ctx, userID, sb); err != nil {
 			return err
 		}
 		if sb.Owned == nil || !*sb.Owned {
@@ -52,7 +52,7 @@ func (s *BookService) RecordKoboStoreReading(
 	userID string,
 	reading models.KoboStoreReading,
 ) (models.KoboStoreOutcome, error) {
-	sb, err := s.books.GetKoboStoreBook(ctx, userID, reading.EntitlementID)
+	sb, err := s.stores.koboStore.GetKoboStoreBook(ctx, userID, reading.EntitlementID)
 	if errors.Is(err, database.ErrResourceNotFound) {
 		return models.KoboStoreUnrecorded, nil
 	}
@@ -67,7 +67,9 @@ func (s *BookService) RecordKoboStoreReading(
 	if err != nil {
 		return outcome, err
 	}
-	return outcome, s.books.RecordKoboStoreOutcome(ctx, userID, reading, outcome)
+	return outcome, s.stores.koboStore.RecordKoboStoreOutcome(
+		ctx, userID, reading, outcome,
+	)
 }
 
 func (s *BookService) mirrorKoboStoreReading(
@@ -123,7 +125,7 @@ func (s *BookService) ListKoboStoreBooks(
 	ctx context.Context,
 	userID string,
 ) ([]models.KoboStoreBookStatus, error) {
-	books, err := s.books.ListKoboStoreBooks(ctx, userID)
+	books, err := s.stores.koboStore.ListKoboStoreBooks(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -147,7 +149,7 @@ func (s *BookService) matchKoboStoreBook(
 	lib *[]models.UserBook,
 ) (*models.UserBook, error) {
 	if sb.ISBN13 != nil {
-		ub, err := s.books.FindUserBookByISBN13(ctx, userID, *sb.ISBN13)
+		ub, err := s.stores.queries.FindUserBookByISBN13(ctx, userID, *sb.ISBN13)
 		if err == nil {
 			return ub, nil
 		}
@@ -156,7 +158,7 @@ func (s *BookService) matchKoboStoreBook(
 		}
 	}
 	if *lib == nil {
-		l, err := s.books.GetLibrary(ctx, userID)
+		l, err := s.stores.queries.GetLibrary(ctx, userID)
 		if err != nil {
 			return nil, err
 		}
@@ -201,7 +203,7 @@ func (s *BookService) useKoboStorePercentMode(
 		ub.HasTag(models.TagOwnPhysical) {
 		return nil
 	}
-	if err := s.books.UpdateProgress(
+	if err := s.stores.userBooks.UpdateProgress(
 		ctx, userID, ub.BookID, models.ProgressModePercent, 0, ub.ProgressPercent,
 	); err != nil {
 		return err

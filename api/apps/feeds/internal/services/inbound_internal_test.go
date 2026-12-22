@@ -19,9 +19,10 @@ import (
 )
 
 // fakeFeeds serves email feeds by token hash and records fetch results; the
-// embedded nil interface panics on any method a test doesn't expect.
+// embedded nil interfaces panic on any method a test doesn't expect.
 type fakeFeeds struct {
-	feedsStore
+	subscriptionStore
+	pollStore
 	byHash   map[string]models.Feed
 	inserted []models.Feed
 	results  []*string
@@ -54,7 +55,7 @@ func (f *fakeFeeds) SetFetchResult(
 }
 
 type fakeItems struct {
-	itemsStore
+	itemIngester
 	inserted []models.Item
 }
 
@@ -113,7 +114,11 @@ func newInboundFixture() *inboundFixture {
 	//nolint:exhaustruct // fakes record into their zero-valued slices
 	mail := &fakeMail{html: "<p>hello</p>"}
 	svc := NewFeedService(
-		slog.Default(), nil, feeds, items, fakeRules{filterRulesStore: nil},
+		slog.Default(), nil,
+		FeedStores{Subscriptions: feeds, Polling: feeds, Drops: nil},
+		//nolint:exhaustruct // ingestion is the only item role inbound uses
+		ItemStores{Ingest: items},
+		fakeRules{filterRulesStore: nil},
 		nil, "mail.example.com",
 		nil, nil, "", mail,
 	)
@@ -256,7 +261,7 @@ func TestCreateFeed_EmailNeedsInboundDomain(t *testing.T) {
 
 func TestListUnhealthyAs_OnlyAdmins(t *testing.T) {
 	fx := newInboundFixture()
-	fx.svc.feeds = unhealthyFeeds{feedsStore: fx.feeds}
+	fx.svc.polling = unhealthyFeeds{pollStore: fx.feeds}
 
 	_, err := fx.svc.ListUnhealthyAs(context.Background(), nil)
 	require.ErrorIs(t, err, ErrAdminRequired)
@@ -275,7 +280,7 @@ func TestListUnhealthyAs_OnlyAdmins(t *testing.T) {
 	assert.Len(t, feeds, 1)
 }
 
-type unhealthyFeeds struct{ feedsStore }
+type unhealthyFeeds struct{ pollStore }
 
 func (unhealthyFeeds) ListUnhealthy(context.Context) ([]models.Feed, error) {
 	//nolint:exhaustruct // only the fields under test

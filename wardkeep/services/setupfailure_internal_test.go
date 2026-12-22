@@ -32,9 +32,9 @@ func TestReportBlockedReportsSetupFailuresOnly(t *testing.T) {
 	job := models.Job{RunnerID: &runner, TaskNumber: 7} //nolint:exhaustruct // test
 	repo := models.Repo{Owner: "o", Name: "r"}          //nolint:exhaustruct // test
 	svc := &JobService{                                 //nolint:exhaustruct // test
-		jobs:  &archiveJobs{job: job},            //nolint:exhaustruct // test
-		tasks: &archiveTasks{repoID: uuid.New()}, //nolint:exhaustruct // test
-		repos: &archiveRepos{repo: repo},         //nolint:exhaustruct // test
+		jobs:  newJobRoles(&archiveJobs{job: job}),             //nolint:exhaustruct // test
+		tasks: newTaskRoles(&archiveTasks{repoID: uuid.New()}), //nolint:exhaustruct // test
+		repos: &archiveRepos{repo: repo},                       //nolint:exhaustruct // test
 		setup: func(_ context.Context, f SetupFailure) { got = append(got, f) },
 	}
 	const prefix = "no image change fixes it: "

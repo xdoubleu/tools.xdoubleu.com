@@ -18,12 +18,12 @@ func (p *Protocol) recordStoreSync(
 	items []json.RawMessage,
 ) {
 	storeBooks, readings := parseStoreItems(items)
-	if err := p.d.Library.LinkKoboStoreBooks(ctx, userID, storeBooks); err != nil {
+	if err := p.d.Store.LinkKoboStoreBooks(ctx, userID, storeBooks); err != nil {
 		p.d.Logger.WarnContext(ctx, "linking kobo store books failed", "err", err)
 		return
 	}
 	for _, rd := range readings {
-		if _, err := p.d.Library.RecordKoboStoreReading(ctx, userID, rd); err != nil {
+		if _, err := p.d.Store.RecordKoboStoreReading(ctx, userID, rd); err != nil {
 			p.d.Logger.WarnContext(ctx, "mirroring kobo store reading state failed",
 				"entitlement_id", rd.EntitlementID, "err", err)
 		}
@@ -61,16 +61,16 @@ func (p *Protocol) mirrorStoreState(
 	reading := state.toReading(id)
 	reading.EntitlementID = id
 
-	outcome, err := p.d.Library.RecordKoboStoreReading(ctx, userID, reading)
+	outcome, err := p.d.Store.RecordKoboStoreReading(ctx, userID, reading)
 	if err == nil && outcome == models.KoboStoreUnrecorded {
 		var sb *models.KoboStoreBook
 		if sb, err = p.fetchStoreMetadata(ctx, hdr, id); err == nil {
-			err = p.d.Library.LinkKoboStoreBooks(
+			err = p.d.Store.LinkKoboStoreBooks(
 				ctx, userID, []models.KoboStoreBook{*sb},
 			)
 		}
 		if err == nil {
-			outcome, err = p.d.Library.RecordKoboStoreReading(ctx, userID, reading)
+			outcome, err = p.d.Store.RecordKoboStoreReading(ctx, userID, reading)
 		}
 	}
 	switch {

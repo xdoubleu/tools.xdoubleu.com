@@ -16,7 +16,7 @@ func (s *ShoppingService) ListCategories(
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.ListCategories(ctx, familyID)
+	return s.categories.ListCategories(ctx, familyID)
 }
 
 func (s *ShoppingService) CreateCategory(
@@ -29,7 +29,7 @@ func (s *ShoppingService) CreateCategory(
 	if err != nil {
 		return repositories.Category{}, err
 	}
-	return s.repo.CreateCategory(ctx, familyID, id, name)
+	return s.categories.CreateCategory(ctx, familyID, id, name)
 }
 
 func (s *ShoppingService) RenameCategory(
@@ -42,7 +42,7 @@ func (s *ShoppingService) RenameCategory(
 	if err != nil {
 		return repositories.Category{}, err
 	}
-	return s.repo.RenameCategory(ctx, familyID, id, name)
+	return s.categories.RenameCategory(ctx, familyID, id, name)
 }
 
 func (s *ShoppingService) DeleteCategory(
@@ -54,7 +54,7 @@ func (s *ShoppingService) DeleteCategory(
 	if err != nil {
 		return err
 	}
-	return s.repo.DeleteCategory(ctx, familyID, id)
+	return s.categories.DeleteCategory(ctx, familyID, id)
 }
 
 func (s *ShoppingService) ListItemNames(
@@ -65,7 +65,7 @@ func (s *ShoppingService) ListItemNames(
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.ListItemNames(ctx, familyID)
+	return s.settings.ListItemNames(ctx, familyID)
 }
 
 func (s *ShoppingService) ListItemCategories(
@@ -76,7 +76,7 @@ func (s *ShoppingService) ListItemCategories(
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.ListItemCategories(ctx, familyID)
+	return s.settings.ListItemCategories(ctx, familyID)
 }
 
 func (s *ShoppingService) SetItemCategory(
@@ -88,7 +88,7 @@ func (s *ShoppingService) SetItemCategory(
 	if err != nil {
 		return err
 	}
-	return s.repo.SetItemCategory(ctx, familyID, name, categoryID)
+	return s.settings.SetItemCategory(ctx, familyID, name, categoryID)
 }
 
 func (s *ShoppingService) SetItemExcluded(
@@ -100,5 +100,5 @@ func (s *ShoppingService) SetItemExcluded(
 	if err != nil {
 		return err
 	}
-	return s.repo.SetItemExcluded(ctx, familyID, name, excluded)
+	return s.settings.SetItemExcluded(ctx, familyID, name, excluded)
 }

@@ -69,7 +69,7 @@ func (s *JobService) resumeParked(
 	repo *models.Repo,
 	status PullRequestStatus,
 ) error {
-	task, err := s.tasks.Get(ctx, job.TaskID)
+	task, err := s.tasks.read.Get(ctx, job.TaskID)
 	if err != nil {
 		return err
 	}
@@ -77,7 +77,7 @@ func (s *JobService) resumeParked(
 		task.Wait.PRURL != job.PRURL {
 		return nil
 	}
-	jobs, err := s.jobs.ByTask(ctx, task.ID)
+	jobs, err := s.jobs.read.ByTask(ctx, task.ID)
 	if err != nil {
 		return err
 	}
@@ -136,7 +136,7 @@ func (s *JobService) boundReached(
 // queueRetro queues the closing retro of a merged task whose pull request was
 // repaired at least once: the retro resumes the newest session and moves nothing.
 func (s *JobService) queueRetro(ctx context.Context, job *models.Job) error {
-	jobs, err := s.jobs.ByTask(ctx, job.TaskID)
+	jobs, err := s.jobs.read.ByTask(ctx, job.TaskID)
 	if err != nil || repairJobs(jobs) == 0 {
 		return err
 	}
@@ -149,7 +149,7 @@ func (s *JobService) queueRetro(ctx context.Context, job *models.Job) error {
 	if i < 0 {
 		return nil
 	}
-	_, err = s.jobs.Create(ctx, models.Job{
+	_, err = s.jobs.queue.Create(ctx, models.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID: uuid.Nil, Kind: "", TaskID: job.TaskID, TaskNumber: 0, RepoID: job.RepoID,
 		Harness: "", Model: "", Prompt: retroAfterMergePrompt, Status: "",
@@ -165,5 +165,5 @@ func (s *JobService) queueRetro(ctx context.Context, job *models.Job) error {
 // settleRetro comments a retro job's outcome on its task, which stays where it is.
 func (s *JobService) settleRetro(ctx context.Context, job *models.Job, outcome string) {
 	body := "Retro after the merge:\n\n" + strings.TrimSpace(outcome)
-	_, _ = s.tasks.AddComment(ctx, job.TaskID, systemAuthor, body)
+	_, _ = s.tasks.edit.AddComment(ctx, job.TaskID, systemAuthor, body)
 }

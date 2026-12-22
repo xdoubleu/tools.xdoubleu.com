@@ -133,11 +133,11 @@ func (s *JobService) resolveLingering(ctx context.Context, r linkedReview) error
 	if sig == "" {
 		return nil
 	}
-	task, err := s.tasks.Get(ctx, r.task.ID)
+	task, err := s.tasks.read.Get(ctx, r.task.ID)
 	if err != nil || !taskWaitsOnPullRequest(task, r.url) {
 		return nil //nolint:nilerr // a task that is gone is not a failure
 	}
-	jobs, err := s.jobs.ByTask(ctx, task.ID)
+	jobs, err := s.jobs.read.ByTask(ctx, task.ID)
 	if err != nil || (len(jobs) > 0 && jobs[0].Branch != r.branch) {
 		return err
 	}
@@ -161,7 +161,7 @@ func (s *JobService) resolveLingering(ctx context.Context, r linkedReview) error
 	if len(jobs) > 0 {
 		repoID = jobs[0].RepoID
 	}
-	if _, err = s.jobs.Create(ctx, models.Job{
+	if _, err = s.jobs.queue.Create(ctx, models.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID: uuid.Nil, Kind: "", TaskID: task.ID, TaskNumber: 0, RepoID: repoID,
 		Harness: "", Model: "", Prompt: prompt, Status: "", Branch: r.branch,
@@ -188,7 +188,7 @@ func (s *JobService) nudgeRunning(
 ) error {
 	for i := range jobs {
 		if jobs[i].Status == models.JobRunning {
-			_, err := s.jobs.SetNudge(ctx, jobs[i].ID, fix.prompt, fix.sig)
+			_, err := s.jobs.queue.SetNudge(ctx, jobs[i].ID, fix.prompt, fix.sig)
 			return err
 		}
 	}

@@ -22,7 +22,12 @@ func New(
 	familyRepo *family.Repository,
 ) *Services {
 	return &Services{
-		Auth:   authService,
-		Movies: NewMovieService(repos.Movies, familyRepo, tmdbClient, time.Now),
+		Auth: authService,
+		Movies: NewMovieService(MovieStores{
+			Titles:    repos.Movies,
+			Backlog:   repos.Movies,
+			Watches:   repos.Movies,
+			Providers: repos.Movies,
+		}, familyRepo, tmdbClient, time.Now),
 	}
 }

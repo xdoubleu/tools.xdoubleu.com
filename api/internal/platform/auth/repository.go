@@ -53,16 +53,20 @@ type PasswordResetTokenRow struct {
 	UsedAt    *time.Time
 }
 
-// usersStore is an interface so tests can fake individual failures.
-type usersStore interface {
+// The roles below are interfaces so tests can fake individual failures.
+
+// accountStore reads and changes existing accounts.
+type accountStore interface {
 	GetUserByEmail(ctx context.Context, email string) (*User, error)
 	GetUserByID(ctx context.Context, id string) (*User, error)
-	CreateUser(ctx context.Context, email string, passwordHash *string) (*User, error)
 	SetPasswordHash(ctx context.Context, userID, hash string) error
 	// ClearPasswordHash makes the account passwordless.
 	ClearPasswordHash(ctx context.Context, userID string) error
 	SetDeactivated(ctx context.Context, userID string) error
+}
 
+// totpStore is the persistence of TOTP factors.
+type totpStore interface {
 	CreateTOTPFactor(
 		ctx context.Context, userID, secret string,
 	) (uuid.UUID, error)
@@ -74,7 +78,10 @@ type usersStore interface {
 	ClaimTOTPStep(ctx context.Context, factorID uuid.UUID, step int64) (bool, error)
 	DeleteUnverifiedTOTPFactors(ctx context.Context, userID string) error
 	DeleteAllTOTPFactors(ctx context.Context, userID string) error
+}
 
+// recoveryCodeStore is the persistence of MFA recovery codes.
+type recoveryCodeStore interface {
 	CreateRecoveryCodes(
 		ctx context.Context, userID string, hashes []string,
 	) error
@@ -83,7 +90,10 @@ type usersStore interface {
 	) ([]RecoveryCode, error)
 	MarkRecoveryCodeUsed(ctx context.Context, id uuid.UUID) (bool, error)
 	DeleteRecoveryCodes(ctx context.Context, userID string) error
+}
 
+// sessionStore issues, rotates and revokes what keeps a user signed in.
+type sessionStore interface {
 	CreateRefreshToken(
 		ctx context.Context, userID, tokenHash, aal string, authTime, expiresAt time.Time,
 	) error
@@ -93,11 +103,10 @@ type usersStore interface {
 	DeleteRefreshToken(ctx context.Context, id uuid.UUID) (bool, error)
 	DeleteAllRefreshTokensForUser(ctx context.Context, userID string) error
 	RevokeOAuthGrants(ctx context.Context, userID string) error
+}
 
-	passkeyStore
-	passkeyRecoveryStore
-	signUpStore
-
+// passwordResetStore is the persistence of emailed password reset links.
+type passwordResetStore interface {
 	CreatePasswordResetToken(
 		ctx context.Context, userID, tokenHash string, expiresAt time.Time,
 	) error
@@ -107,7 +116,7 @@ type usersStore interface {
 	MarkPasswordResetTokenUsed(ctx context.Context, id uuid.UUID) (bool, error)
 }
 
-// Repository is the Postgres-backed usersStore over the auth schema.
+// Repository is the Postgres-backed store over the auth schema.
 type Repository struct {
 	db postgres.DB
 }
@@ -116,7 +125,13 @@ func NewRepository(db postgres.DB) *Repository {
 	return &Repository{db: db}
 }
 
-var _ usersStore = (*Repository)(nil)
+var (
+	_ accountStore       = (*Repository)(nil)
+	_ totpStore          = (*Repository)(nil)
+	_ recoveryCodeStore  = (*Repository)(nil)
+	_ sessionStore       = (*Repository)(nil)
+	_ passwordResetStore = (*Repository)(nil)
+)
 
 var errNotFound = errors.New("auth: not found")
 

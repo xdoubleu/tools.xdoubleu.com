@@ -75,8 +75,8 @@ type familyStore interface {
 	EnsureFamily(ctx context.Context, userID string) (uuid.UUID, error)
 }
 
-type shoppingRepo interface {
-	CheckPlanAccess(ctx context.Context, planID uuid.UUID, familyID uuid.UUID) error
+// customItemStore stores a family's hand-added items.
+type customItemStore interface {
 	GetCustomItems(
 		ctx context.Context,
 		familyID uuid.UUID,
@@ -96,6 +96,11 @@ type shoppingRepo interface {
 		amount float64,
 	) (repositories.ShoppingItem, error)
 	DeleteCustomItem(ctx context.Context, familyID uuid.UUID, itemID uuid.UUID) error
+}
+
+// planItemReader reads a meal plan's ingredients, after checking access.
+type planItemReader interface {
+	CheckPlanAccess(ctx context.Context, planID uuid.UUID, familyID uuid.UUID) error
 	GetMealPlanExportItems(
 		ctx context.Context,
 		planID uuid.UUID,
@@ -109,7 +114,10 @@ type shoppingRepo interface {
 		start, end time.Time,
 		pastSlots []string,
 	) ([]repositories.PlanIngredientGroup, error)
+}
 
+// categoryStore stores a family's item categories.
+type categoryStore interface {
 	ListCategories(
 		ctx context.Context,
 		familyID uuid.UUID,
@@ -127,7 +135,10 @@ type shoppingRepo interface {
 		name string,
 	) (repositories.Category, error)
 	DeleteCategory(ctx context.Context, familyID uuid.UUID, id uuid.UUID) error
+}
 
+// storeLayoutStore stores a user's shops and their category order.
+type storeLayoutStore interface {
 	ListStores(ctx context.Context, userID string) ([]repositories.Store, error)
 	CreateStore(
 		ctx context.Context,
@@ -154,7 +165,10 @@ type shoppingRepo interface {
 		storeID uuid.UUID,
 		categoryIDs []uuid.UUID,
 	) error
+}
 
+// itemSettingsStore stores what a family set per item name: category, exclusion, alias.
+type itemSettingsStore interface {
 	ListItemNames(
 		ctx context.Context,
 		familyID uuid.UUID,
@@ -192,24 +206,58 @@ type Services struct {
 }
 
 func New(
-	repo shoppingRepo,
+	repo *repositories.ShoppingRepository,
 	authService auth.Service,
 	family familyStore,
 ) *Services {
 	return &Services{
-		Auth:     authService,
-		Shopping: &ShoppingService{repo: repo, family: family},
+		Auth: authService,
+		Shopping: NewShoppingService(Stores{
+			Items:      repo,
+			Plans:      repo,
+			Categories: repo,
+			Layouts:    repo,
+			Settings:   repo,
+		}, family),
 	}
 }
 
+// Stores is the storage ShoppingService needs, one field per role.
+type Stores struct {
+	Items      customItemStore
+	Plans      planItemReader
+	Categories categoryStore
+	Layouts    storeLayoutStore
+	Settings   itemSettingsStore
+}
+
+var (
+	_ customItemStore   = (*repositories.ShoppingRepository)(nil)
+	_ planItemReader    = (*repositories.ShoppingRepository)(nil)
+	_ categoryStore     = (*repositories.ShoppingRepository)(nil)
+	_ storeLayoutStore  = (*repositories.ShoppingRepository)(nil)
+	_ itemSettingsStore = (*repositories.ShoppingRepository)(nil)
+)
+
 type ShoppingService struct {
-	repo   shoppingRepo
-	family familyStore
+	items      customItemStore
+	plans      planItemReader
+	categories categoryStore
+	layouts    storeLayoutStore
+	settings   itemSettingsStore
+	family     familyStore
 }
 
 // NewShoppingService constructs a ShoppingService.
-func NewShoppingService(repo shoppingRepo, family familyStore) *ShoppingService {
-	return &ShoppingService{repo: repo, family: family}
+func NewShoppingService(stores Stores, family familyStore) *ShoppingService {
+	return &ShoppingService{
+		items:      stores.Items,
+		plans:      stores.Plans,
+		categories: stores.Categories,
+		layouts:    stores.Layouts,
+		settings:   stores.Settings,
+		family:     family,
+	}
 }
 
 func (s *ShoppingService) GetCustomList(
@@ -220,7 +268,7 @@ func (s *ShoppingService) GetCustomList(
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.GetCustomItems(ctx, familyID)
+	return s.items.GetCustomItems(ctx, familyID)
 }
 
 // AddItem adds a custom item; a valid id makes repeats idempotent.
@@ -235,7 +283,7 @@ func (s *ShoppingService) AddItem(
 	if err != nil {
 		return repositories.ShoppingItem{}, err
 	}
-	return s.repo.AddCustomItem(ctx, familyID, id, name, unit, amount)
+	return s.items.AddCustomItem(ctx, familyID, id, name, unit, amount)
 }
 
 func (s *ShoppingService) UpdateItem(
@@ -249,7 +297,7 @@ func (s *ShoppingService) UpdateItem(
 	if err != nil {
 		return repositories.ShoppingItem{}, err
 	}
-	return s.repo.UpdateCustomItem(ctx, familyID, itemID, name, unit, amount)
+	return s.items.UpdateCustomItem(ctx, familyID, itemID, name, unit, amount)
 }
 
 func (s *ShoppingService) DeleteItem(
@@ -261,7 +309,7 @@ func (s *ShoppingService) DeleteItem(
 	if err != nil {
 		return err
 	}
-	return s.repo.DeleteCustomItem(ctx, familyID, itemID)
+	return s.items.DeleteCustomItem(ctx, familyID, itemID)
 }
 
 // GetMealPlanExportItems returns the plan's aggregated ingredients only. The
@@ -279,10 +327,10 @@ func (s *ShoppingService) GetMealPlanExportItems(
 	if err != nil {
 		return nil, err
 	}
-	if err = s.repo.CheckPlanAccess(ctx, planID, familyID); err != nil {
+	if err = s.plans.CheckPlanAccess(ctx, planID, familyID); err != nil {
 		return nil, err
 	}
-	return s.repo.GetMealPlanExportItems(
+	return s.plans.GetMealPlanExportItems(
 		ctx, planID, start, end, pastSlots, excludedGroups,
 	)
 }
@@ -298,8 +346,8 @@ func (s *ShoppingService) GetPlanIngredientGroups(
 	if err != nil {
 		return nil, err
 	}
-	if err = s.repo.CheckPlanAccess(ctx, planID, familyID); err != nil {
+	if err = s.plans.CheckPlanAccess(ctx, planID, familyID); err != nil {
 		return nil, err
 	}
-	return s.repo.GetPlanIngredientGroups(ctx, planID, start, end, pastSlots)
+	return s.plans.GetPlanIngredientGroups(ctx, planID, start, end, pastSlots)
 }

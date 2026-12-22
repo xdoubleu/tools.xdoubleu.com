@@ -33,6 +33,7 @@ linters:
     - gosec
     - govet
     - ineffassign
+    - interfacebloat
     - lll
     - loggercheck
     - makezero
@@ -314,6 +315,8 @@ linters:
       statements: 50
     gocognit:
       min-complexity: 20
+    interfacebloat:
+      max: 10
     gocritic:
       settings:
         captLocal:

@@ -45,13 +45,13 @@ func (w *wakeup) notify() {
 
 // wakingJobs notifies after the job writes that queue work or free capacity.
 type wakingJobs struct {
-	JobStore
+	JobQueue
 
 	w *wakeup
 }
 
 func (s wakingJobs) Create(ctx context.Context, j models.Job) (*models.Job, error) {
-	job, err := s.JobStore.Create(ctx, j)
+	job, err := s.JobQueue.Create(ctx, j)
 	if err == nil {
 		s.w.notify()
 	}
@@ -67,7 +67,7 @@ func (s wakingJobs) Complete(
 	limited bool,
 	limitResetsAt *time.Time,
 ) (*models.Job, error) {
-	job, err := s.JobStore.Complete(
+	job, err := s.JobQueue.Complete(
 		ctx, id, status, outcome, sessionID, prURL, runnerID, limited, limitResetsAt)
 	if err == nil {
 		s.w.notify()
@@ -79,7 +79,7 @@ func (s wakingJobs) CancelForTask(
 	ctx context.Context,
 	taskID uuid.UUID,
 ) (*models.Job, error) {
-	job, err := s.JobStore.CancelForTask(ctx, taskID)
+	job, err := s.JobQueue.CancelForTask(ctx, taskID)
 	if err == nil {
 		s.w.notify()
 	}
@@ -91,7 +91,7 @@ func (s wakingJobs) CancelRoutine(
 	repoID uuid.UUID,
 	routine string,
 ) (*models.Job, error) {
-	job, err := s.JobStore.CancelRoutine(ctx, repoID, routine)
+	job, err := s.JobQueue.CancelRoutine(ctx, repoID, routine)
 	if err == nil {
 		s.w.notify()
 	}
@@ -102,7 +102,7 @@ func (s wakingJobs) ExpireLost(
 	ctx context.Context,
 	cutoff time.Time,
 ) ([]models.Job, error) {
-	jobs, err := s.JobStore.ExpireLost(ctx, cutoff)
+	jobs, err := s.JobQueue.ExpireLost(ctx, cutoff)
 	if err == nil && len(jobs) > 0 {
 		s.w.notify()
 	}
@@ -113,7 +113,7 @@ func (s wakingJobs) ExpirePinned(
 	ctx context.Context,
 	cutoff time.Time,
 ) ([]models.Job, error) {
-	jobs, err := s.JobStore.ExpirePinned(ctx, cutoff)
+	jobs, err := s.JobQueue.ExpirePinned(ctx, cutoff)
 	if err == nil && len(jobs) > 0 {
 		s.w.notify()
 	}
@@ -122,7 +122,7 @@ func (s wakingJobs) ExpirePinned(
 
 // wakingChats notifies after the chat writes a runner may claim.
 type wakingChats struct {
-	ChatStore
+	ChatLifecycle
 
 	w *wakeup
 }
@@ -132,7 +132,7 @@ func (s wakingChats) Start(
 	c models.ChatSession,
 	createdBy string,
 ) (*models.ChatSession, error) {
-	session, err := s.ChatStore.Start(ctx, c, createdBy)
+	session, err := s.ChatLifecycle.Start(ctx, c, createdBy)
 	if err == nil {
 		s.w.notify()
 	}
@@ -144,7 +144,7 @@ func (s wakingChats) Reopen(
 	id uuid.UUID,
 	createdBy string,
 ) (*models.ChatSession, error) {
-	session, err := s.ChatStore.Reopen(ctx, id, createdBy)
+	session, err := s.ChatLifecycle.Reopen(ctx, id, createdBy)
 	if err == nil {
 		s.w.notify()
 	}
@@ -156,7 +156,7 @@ func (s wakingChats) Limit(
 	id uuid.UUID,
 	resets *time.Time,
 ) (*models.ChatSession, error) {
-	session, err := s.ChatStore.Limit(ctx, id, resets)
+	session, err := s.ChatLifecycle.Limit(ctx, id, resets)
 	if err == nil {
 		s.w.notify()
 	}
@@ -167,7 +167,7 @@ func (s wakingChats) Pause(
 	ctx context.Context,
 	id uuid.UUID,
 ) (*models.ChatSession, error) {
-	session, err := s.ChatStore.Pause(ctx, id)
+	session, err := s.ChatLifecycle.Pause(ctx, id)
 	if err == nil {
 		s.w.notify()
 	}
@@ -180,7 +180,7 @@ func (s wakingChats) Stop(
 	report string,
 	jobStatus models.JobStatus,
 ) (*models.ChatSession, error) {
-	session, err := s.ChatStore.Stop(ctx, id, report, jobStatus)
+	session, err := s.ChatLifecycle.Stop(ctx, id, report, jobStatus)
 	if err == nil {
 		s.w.notify()
 	}

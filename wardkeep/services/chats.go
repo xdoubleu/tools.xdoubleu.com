@@ -31,9 +31,9 @@ const (
 
 // ChatService runs chat sessions: a person talking to a harness on one runner.
 type ChatService struct {
-	chats   ChatStore
+	chats   chatRoles
 	repos   RepoStore
-	tasks   TaskStore
+	tasks   ChatTasks
 	runners RunnerStore
 	// accounts is nil when jobs get no agent account of their own.
 	accounts JobAccounts
@@ -105,7 +105,7 @@ func (s *ChatService) Start(
 		return nil, err
 	}
 
-	session, err := s.chats.Start(ctx, models.ChatSession{
+	session, err := s.chats.life.Start(ctx, models.ChatSession{
 		ID: uuid.Nil, RepoID: repoID, TaskID: in.TaskID, Harness: in.Harness,
 		RunnerID: in.RunnerID, JobID: uuid.Nil, State: "", Branch: branch,
 		Report: "", LastMessage: "", LimitResets: nil,
@@ -157,7 +157,7 @@ func (s *ChatService) AttachRepo(
 		return nil, err
 	}
 	// Not found stays distinct from a session that cannot take a repo.
-	session, err := s.chats.Get(ctx, id)
+	session, err := s.chats.read.Get(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -173,7 +173,7 @@ func (s *ChatService) AttachRepo(
 	if err != nil {
 		return nil, err
 	}
-	session, err = s.chats.AttachRepo(ctx, id, repo.ID, models.ChatEventInput{
+	session, err = s.chats.life.AttachRepo(ctx, id, repo.ID, models.ChatEventInput{
 		Kind: models.ChatEventRepoAttached, Payload: string(payload),
 	})
 	if errors.Is(err, storage.ErrConflict) {
@@ -207,7 +207,7 @@ func (s *ChatService) Get(
 	if err := requireChatActor(actor); err != nil {
 		return nil, err
 	}
-	return s.chats.Get(ctx, id)
+	return s.chats.read.Get(ctx, id)
 }
 
 // List returns the newest sessions first, without the stopped ones when
@@ -220,7 +220,7 @@ func (s *ChatService) List(
 	if err := requireChatActor(actor); err != nil {
 		return nil, err
 	}
-	return s.chats.List(ctx, activeOnly, MaxChatSessions)
+	return s.chats.read.List(ctx, activeOnly, MaxChatSessions)
 }
 
 // SendMessage hands the harness a message while it waits for one. A paused chat
@@ -234,7 +234,7 @@ func (s *ChatService) SendMessage(
 	if err := requireChatActor(actor); err != nil {
 		return err
 	}
-	session, err := s.chats.Get(ctx, id)
+	session, err := s.chats.read.Get(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -274,11 +274,11 @@ func (s *ChatService) reply(
 		return err
 	}
 	// Not found stays distinct from a session in the wrong state.
-	session, err := s.chats.Get(ctx, id)
+	session, err := s.chats.read.Get(ctx, id)
 	if err != nil {
 		return err
 	}
-	_, err = s.chats.Transition(
+	_, err = s.chats.life.Transition(
 		ctx, id, waiting, models.ChatWorking)
 	if errors.Is(err, storage.ErrConflict) {
 		return conflict("the session is not waiting for a " + describeWait(kind))
@@ -291,7 +291,7 @@ func (s *ChatService) reply(
 			return err
 		}
 	}
-	return s.chats.Append(ctx, id,
+	return s.chats.log.Append(ctx, id,
 		[]models.ChatEventInput{{Kind: kind, Payload: text}})
 }
 
@@ -303,7 +303,7 @@ func (s *ChatService) clearOwnerWait(
 	if session.TaskID == uuid.Nil {
 		return nil
 	}
-	return ClearOwnerWait(ctx, s.tasks, session.TaskID)
+	return ClearOwnerWait(ctx, s.tasks, s.tasks, session.TaskID)
 }
 
 // resume starts a paused chat again and hands it the message that woke it.
@@ -317,13 +317,13 @@ func (s *ChatService) resume(
 	if err != nil {
 		return err
 	}
-	if _, err = s.chats.Reopen(ctx, id, actor.String()); err != nil {
+	if _, err = s.chats.life.Reopen(ctx, id, actor.String()); err != nil {
 		if errors.Is(err, storage.ErrConflict) {
 			return conflict("the runner is already running as many jobs as it allows")
 		}
 		return err
 	}
-	return s.chats.Append(ctx, id,
+	return s.chats.log.Append(ctx, id,
 		[]models.ChatEventInput{{Kind: models.ChatEventMessage, Payload: text}})
 }
 
@@ -367,10 +367,10 @@ func (s *ChatService) Stop(
 	if utf8.RuneCountInString(summary) > maxChatReportLen {
 		return nil, badRequest("the summary is too long")
 	}
-	if _, err := s.chats.Get(ctx, id); err != nil {
+	if _, err := s.chats.read.Get(ctx, id); err != nil {
 		return nil, err
 	}
-	session, err := s.chats.Stop(ctx, id, report, models.JobSucceeded)
+	session, err := s.chats.life.Stop(ctx, id, report, models.JobSucceeded)
 	if errors.Is(err, storage.ErrConflict) {
 		return nil, conflict("the session has already stopped")
 	}
@@ -420,7 +420,7 @@ func (s *ChatService) HandOff(
 	if utf8.RuneCountInString(report) > maxChatReportLen {
 		return nil, nil, badRequest("the report is too long")
 	}
-	session, err := s.chats.Get(ctx, id)
+	session, err := s.chats.read.Get(ctx, id)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -440,10 +440,10 @@ func (s *ChatService) HandOff(
 	if err != nil {
 		return nil, nil, err
 	}
-	if _, err = s.chats.HandOff(ctx, id, task.ID); err != nil {
+	if _, err = s.chats.life.HandOff(ctx, id, task.ID); err != nil {
 		return nil, nil, stoppedIsConflict(err)
 	}
-	stopped, err := s.chats.Stop(ctx, id, report, models.JobSucceeded)
+	stopped, err := s.chats.life.Stop(ctx, id, report, models.JobSucceeded)
 	if err != nil {
 		return nil, nil, stoppedIsConflict(err)
 	}
@@ -536,13 +536,13 @@ func (s *ChatService) Events(
 	if err := requireChatActor(actor); err != nil {
 		return nil, err
 	}
-	if _, err := s.chats.Get(ctx, id); err != nil {
+	if _, err := s.chats.read.Get(ctx, id); err != nil {
 		return nil, err
 	}
 	if limit <= 0 {
 		limit = DefaultChatEvents
 	}
-	return s.chats.After(ctx, id, max(afterSeq, 0), min(limit, MaxChatEvents))
+	return s.chats.log.After(ctx, id, max(afterSeq, 0), min(limit, MaxChatEvents))
 }
 
 // RecordEvents appends what the pinned runner saw and, when state is not empty,
@@ -569,7 +569,7 @@ func (s *ChatService) RecordEvents(
 	if err != nil {
 		return err
 	}
-	session, err := s.chats.Get(ctx, id)
+	session, err := s.chats.read.Get(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -580,14 +580,14 @@ func (s *ChatService) RecordEvents(
 		return conflict("the session has already stopped")
 	}
 	if len(cleaned) > 0 {
-		if err = s.chats.Append(ctx, id, cleaned); err != nil {
+		if err = s.chats.log.Append(ctx, id, cleaned); err != nil {
 			return stoppedIsConflict(err)
 		}
 	}
 	if derived, resets := limitState(cleaned); derived != "" {
 		state = derived
 		if state == models.ChatLimited {
-			_, err = s.chats.Limit(ctx, id, resets)
+			_, err = s.chats.life.Limit(ctx, id, resets)
 			return stoppedIsConflict(err)
 		}
 	}
@@ -595,10 +595,10 @@ func (s *ChatService) RecordEvents(
 		return nil
 	}
 	if state == models.ChatPaused {
-		_, err = s.chats.Pause(ctx, id)
+		_, err = s.chats.life.Pause(ctx, id)
 		return stoppedIsConflict(err)
 	}
-	_, err = s.chats.Transition(ctx, id, []models.ChatState{
+	_, err = s.chats.life.Transition(ctx, id, []models.ChatState{
 		models.ChatIdle, models.ChatWorking, models.ChatAsking, models.ChatLimited,
 	}, state)
 	return stoppedIsConflict(err)
@@ -657,7 +657,7 @@ func cleanChatEvents(
 // PurgeClosed deletes the events of chats closed more than ChatEventsKeptFor ago;
 // their session rows stay as the summary.
 func (s *ChatService) PurgeClosed(ctx context.Context) (int, error) {
-	return s.chats.PurgeClosed(ctx, s.now().Add(-ChatEventsKeptFor))
+	return s.chats.purge.PurgeClosed(ctx, s.now().Add(-ChatEventsKeptFor))
 }
 
 // Feed returns a session with its events above afterSeq, oldest first. It checks
@@ -667,14 +667,14 @@ func (s *ChatService) Feed(
 	id uuid.UUID,
 	afterSeq, limit int,
 ) (*models.ChatSession, []models.ChatEvent, error) {
-	session, err := s.chats.Get(ctx, id)
+	session, err := s.chats.read.Get(ctx, id)
 	if err != nil {
 		return nil, nil, err
 	}
 	if limit <= 0 {
 		limit = DefaultChatEvents
 	}
-	events, err := s.chats.After(ctx, id, max(afterSeq, 0), min(limit, MaxChatEvents))
+	events, err := s.chats.log.After(ctx, id, max(afterSeq, 0), min(limit, MaxChatEvents))
 	return session, events, err
 }
 
@@ -683,7 +683,7 @@ func (s *ChatService) ForRunner(
 	ctx context.Context,
 	runnerID, id uuid.UUID,
 ) (*models.ChatSession, error) {
-	session, err := s.chats.Get(ctx, id)
+	session, err := s.chats.read.Get(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -711,7 +711,7 @@ func (s *ChatService) End(
 		return nil, err
 	}
 	if session.State != models.ChatStopped {
-		stopped, stopErr := s.chats.Stop(ctx, id, report, models.JobSucceeded)
+		stopped, stopErr := s.chats.life.Stop(ctx, id, report, models.JobSucceeded)
 		if !errors.Is(stopErr, storage.ErrConflict) {
 			return stopped, stopErr
 		}
@@ -720,7 +720,7 @@ func (s *ChatService) End(
 	if report == "" {
 		return session, nil
 	}
-	if err = s.chats.AppendReport(ctx, id, report); err != nil {
+	if err = s.chats.log.AppendReport(ctx, id, report); err != nil {
 		return session, err
 	}
 	return session, s.noteHandOff(ctx, session, report)
@@ -778,5 +778,5 @@ func (s *ChatService) Stopped(
 	if len(ids) > maxStoppedQuery {
 		return nil, badRequest("too many chat ids")
 	}
-	return s.chats.StoppedAmong(ctx, runnerID, ids)
+	return s.chats.read.StoppedAmong(ctx, runnerID, ids)
 }

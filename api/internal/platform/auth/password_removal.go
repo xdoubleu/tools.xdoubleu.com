@@ -27,7 +27,7 @@ func (service *LocalService) HasPassword(
 	if err != nil {
 		return false, err
 	}
-	user, err := service.usersStore.GetUserByID(ctx, c.Subject)
+	user, err := service.accounts.GetUserByID(ctx, c.Subject)
 	if err != nil {
 		return false, err
 	}
@@ -48,7 +48,7 @@ func (service *LocalService) RemovePassword(
 	if len(user.credentials) == 0 {
 		return ErrPasskeyRequired
 	}
-	row, err := service.usersStore.GetUserByID(ctx, user.id)
+	row, err := service.accounts.GetUserByID(ctx, user.id)
 	if err != nil {
 		return err
 	}
@@ -56,13 +56,13 @@ func (service *LocalService) RemovePassword(
 		return ErrNoPassword
 	}
 
-	if err = service.usersStore.ClearPasswordHash(ctx, user.id); err != nil {
+	if err = service.accounts.ClearPasswordHash(ctx, user.id); err != nil {
 		return err
 	}
-	if err = service.usersStore.DeleteAllTOTPFactors(ctx, user.id); err != nil {
+	if err = service.totp.DeleteAllTOTPFactors(ctx, user.id); err != nil {
 		return err
 	}
-	if err = service.usersStore.DeleteRecoveryCodes(ctx, user.id); err != nil {
+	if err = service.recoveryCodes.DeleteRecoveryCodes(ctx, user.id); err != nil {
 		return err
 	}
 	if err = service.revokeAllSessions(ctx, user.id); err != nil {
@@ -89,7 +89,7 @@ func (service *LocalService) setFirstPassword(
 	if err != nil {
 		return err
 	}
-	if err = service.usersStore.SetPasswordHash(ctx, user.id, hash); err != nil {
+	if err = service.accounts.SetPasswordHash(ctx, user.id, hash); err != nil {
 		return err
 	}
 	if err = service.revokeAllSessions(ctx, user.id); err != nil {

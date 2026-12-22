@@ -42,14 +42,14 @@ func (s *JobService) park(
 	if s.imageDigest == nil || job.SessionID == "" || job.PRURL != "" {
 		return nil
 	}
-	task, err := s.tasks.Get(ctx, job.TaskID)
+	task, err := s.tasks.read.Get(ctx, job.TaskID)
 	if err != nil {
 		return err
 	}
 	if task.Status != models.StatusNeedsYou {
 		return nil
 	}
-	jobs, err := s.jobs.ByTask(ctx, job.TaskID)
+	jobs, err := s.jobs.read.ByTask(ctx, job.TaskID)
 	if err != nil {
 		return err
 	}
@@ -114,7 +114,7 @@ func (s *JobService) ResumeParked(ctx context.Context) (int, error) {
 }
 
 func (s *JobService) resumeAll(ctx context.Context) (int, error) {
-	all, err := s.tasks.List(ctx, "")
+	all, err := s.tasks.read.List(ctx, "")
 	if err != nil {
 		return 0, err
 	}
@@ -135,7 +135,7 @@ func (s *JobService) resumeAll(ctx context.Context) (int, error) {
 }
 
 func (s *JobService) resume(ctx context.Context, t *models.Task) error {
-	jobs, err := s.jobs.ByTask(ctx, t.ID)
+	jobs, err := s.jobs.read.ByTask(ctx, t.ID)
 	if err != nil {
 		return err
 	}
@@ -147,7 +147,7 @@ func (s *JobService) resume(ctx context.Context, t *models.Task) error {
 			models.StatusNeedsYou)
 	}
 	last := jobs[i]
-	if _, err = s.jobs.Create(ctx, models.Job{
+	if _, err = s.jobs.queue.Create(ctx, models.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID: uuid.Nil, Kind: "", TaskID: t.ID, TaskNumber: 0, RepoID: last.RepoID,
 		Harness: "", Model: "", Prompt: imageResumePrompt,

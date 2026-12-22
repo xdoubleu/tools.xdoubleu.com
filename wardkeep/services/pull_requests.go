@@ -32,7 +32,7 @@ func (s *JobService) PollPullRequests(ctx context.Context) (int, error) {
 	if s.github.Get() == nil {
 		return 0, nil
 	}
-	jobs, err := s.jobs.WithOpenPullRequest(ctx, pollBatch)
+	jobs, err := s.jobs.pulls.WithOpenPullRequest(ctx, pollBatch)
 	if err != nil {
 		return 0, err
 	}
@@ -66,7 +66,7 @@ func (s *JobService) pollJobs(ctx context.Context, jobs []models.Job) []error {
 				errs[i] = fmt.Errorf("job %s: %w", jobs[i].ID, err)
 				// Take its turn at the back: a few that always fail must not starve the
 				// healthy ones of every batch.
-				_ = s.jobs.MarkPullRequestPolled(ctx, jobs[i].ID)
+				_ = s.jobs.pulls.MarkPullRequestPolled(ctx, jobs[i].ID)
 			}
 		}()
 	}
@@ -252,7 +252,7 @@ func early(status models.Status) bool {
 func (s *JobService) PullRequestOpened(ctx context.Context, pr PullRequestRef) error {
 	var failures []error
 	for _, ref := range linkedTasks(pr) {
-		id, err := s.tasks.Resolve(ctx, ref)
+		id, err := s.tasks.read.Resolve(ctx, ref)
 		if err != nil {
 			continue
 		}
@@ -274,7 +274,7 @@ func (s *JobService) PullRequestOpened(ctx context.Context, pr PullRequestRef) e
 // reviewOpen moves a task with no jobs that is early to In review, for its open
 // pull request.
 func (s *JobService) reviewOpen(ctx context.Context, id uuid.UUID, url string) error {
-	task, err := s.tasks.Get(ctx, id)
+	task, err := s.tasks.read.Get(ctx, id)
 	if err != nil {
 		return nil //nolint:nilerr // a task that is gone is not a failure
 	}
@@ -290,14 +290,15 @@ func (s *JobService) reviewOpenTask(
 	if !early(task.Status) {
 		return nil
 	}
-	jobs, err := s.jobs.ByTask(ctx, id)
+	jobs, err := s.jobs.read.ByTask(ctx, id)
 	if err != nil || len(jobs) > 0 {
 		return err
 	}
-	if _, err = moveStage(ctx, s.tasks, id, models.StatusInReview); err != nil {
+	if _, err = moveStage(ctx, s.tasks.stages, id, models.StatusInReview); err != nil {
 		return err
 	}
-	_, err = s.tasks.AddComment(ctx, id, systemAuthor, "A pull request was opened: "+url)
+	_, err = s.tasks.edit.AddComment(
+		ctx, id, systemAuthor, "A pull request was opened: "+url)
 	return err
 }
 
@@ -337,7 +338,7 @@ func (s *JobService) holdPullRequest(ctx context.Context, o openPull) error {
 	if owned {
 		title, why, status = title+": "+reason, reason, models.StatusNeedsYou
 	}
-	task, err := s.tasks.Create(ctx, models.Task{
+	task, err := s.tasks.edit.Create(ctx, models.Task{
 		ID: uuid.Nil, Number: 0, RepoID: o.repo.ID,
 		Title: title,
 		Body: "The pull request " + o.pull.URL + " links no task and " + why +
@@ -398,11 +399,11 @@ func prHoldKey(url string) string {
 func (s *JobService) PullRequestClosed(ctx context.Context, pr PullRequestRef) error {
 	var failures []error
 	for _, ref := range linkedTasks(pr) {
-		id, err := s.tasks.Resolve(ctx, ref)
+		id, err := s.tasks.read.Resolve(ctx, ref)
 		if err != nil {
 			continue
 		}
-		jobs, err := s.jobs.ByTask(ctx, id)
+		jobs, err := s.jobs.read.ByTask(ctx, id)
 		if err != nil {
 			failures = append(failures, err)
 			continue
@@ -411,7 +412,7 @@ func (s *JobService) PullRequestClosed(ctx context.Context, pr PullRequestRef) e
 			continue
 		}
 		body := "The pull request was closed without merging: " + pr.URL
-		if _, err = s.tasks.AddComment(ctx, id, systemAuthor, body); err != nil {
+		if _, err = s.tasks.edit.AddComment(ctx, id, systemAuthor, body); err != nil {
 			failures = append(failures, err)
 		}
 	}
@@ -492,7 +493,7 @@ func (s *JobService) testingAfterMerge(
 	var err error
 	// Also backfills a task that merged without its commit being recorded.
 	if task.MergeSHA == "" && pr.MergeSHA != "" {
-		err = s.tasks.SetMergeSHA(ctx, id, pr.MergeSHA)
+		err = s.tasks.merges.SetMergeSHA(ctx, id, pr.MergeSHA)
 	}
 	if err == nil && upsert {
 		err = s.linked.Upsert(ctx, mergedRow(pr.URL, id))
@@ -507,7 +508,7 @@ func (s *JobService) testingAfterMerge(
 	if pr.MergeSHA != "" && task.MergeSHA == pr.MergeSHA {
 		return false, nil
 	}
-	jobs, err := s.jobs.ByTask(ctx, id)
+	jobs, err := s.jobs.read.ByTask(ctx, id)
 	if err != nil {
 		return false, err
 	}
@@ -518,11 +519,11 @@ func (s *JobService) testingAfterMerge(
 		return false, nil
 	}
 	to, note := s.afterMergeStatus(ctx, task, pr.URL)
-	if _, err = moveStage(ctx, s.tasks, id, to); err != nil {
+	if _, err = moveStage(ctx, s.tasks.stages, id, to); err != nil {
 		return false, err
 	}
 	body := "The pull request was merged: " + pr.URL + withNote(note)
-	_, err = s.tasks.AddComment(ctx, id, systemAuthor, body)
+	_, err = s.tasks.edit.AddComment(ctx, id, systemAuthor, body)
 	return true, err
 }
 
@@ -560,7 +561,7 @@ func (s *JobService) pollPullRequest(ctx context.Context, job *models.Job) error
 		err = s.resumeParked(ctx, job, repo, status)
 	}
 	if err == nil {
-		err = s.jobs.SetPullRequestStatus(
+		err = s.jobs.pulls.SetPullRequestStatus(
 			ctx, job.ID, status.State, status.CI, status.Review)
 	}
 	return err
@@ -574,14 +575,14 @@ func (s *JobService) pullRequestEnded(
 	job *models.Job,
 	status PullRequestStatus,
 ) error {
-	task, err := s.tasks.Get(ctx, job.TaskID)
+	task, err := s.tasks.read.Get(ctx, job.TaskID)
 	if err != nil {
 		return err
 	}
 	if !taskWaitsOnPullRequest(task, job.PRURL) {
 		return nil
 	}
-	jobs, err := s.jobs.ByTask(ctx, job.TaskID)
+	jobs, err := s.jobs.read.ByTask(ctx, job.TaskID)
 	if err != nil {
 		return err
 	}
@@ -595,17 +596,17 @@ func (s *JobService) pullRequestEnded(
 		to, note = s.afterMergeStatus(ctx, task, job.PRURL)
 		body = "The pull request was merged: "
 		suffix = withNote(note)
-		err = s.tasks.SetMergeSHA(ctx, job.TaskID, status.MergeSHA)
+		err = s.tasks.merges.SetMergeSHA(ctx, job.TaskID, status.MergeSHA)
 	}
 	// Move first: a failure after it loses a comment, where a failure before it
 	// would repeat the comment on every poll until the move worked.
 	if err == nil {
-		_, err = moveStage(ctx, s.tasks, job.TaskID, to)
+		_, err = moveStage(ctx, s.tasks.stages, job.TaskID, to)
 	}
 	if err != nil {
 		return err
 	}
-	_, err = s.tasks.AddComment(ctx, job.TaskID, systemAuthor, body+job.PRURL+suffix)
+	_, err = s.tasks.edit.AddComment(ctx, job.TaskID, systemAuthor, body+job.PRURL+suffix)
 	if err == nil && status.State == StateMerged {
 		err = s.queueRetro(ctx, job)
 	}
@@ -638,7 +639,7 @@ func (s *JobService) lookupTasks(
 	if len(ids)+len(numbers) == 0 {
 		return l, nil
 	}
-	tasks, err := s.tasks.ByKeys(ctx, ids, numbers)
+	tasks, err := s.tasks.read.ByKeys(ctx, ids, numbers)
 	if err != nil {
 		return l, err
 	}
@@ -863,7 +864,7 @@ func (s *JobService) refreshStale(
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	tasks, err := s.tasks.ByKeys(ctx, ids, nil)
+	tasks, err := s.tasks.read.ByKeys(ctx, ids, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -908,13 +909,13 @@ func (s *JobService) closeHeld(
 		if r.State != StateClosed {
 			continue
 		}
-		task, err := s.tasks.Get(ctx, r.TaskID)
+		task, err := s.tasks.read.Get(ctx, r.TaskID)
 		if err != nil || task.Status != models.StatusNeedsYou ||
 			!strings.Contains(task.Body, prHoldKey(r.URL)) {
 			continue
 		}
-		if _, err = moveStage(ctx, s.tasks, task.ID, models.StatusDone); err == nil {
-			_, err = s.tasks.AddComment(ctx, task.ID, systemAuthor,
+		if _, err = moveStage(ctx, s.tasks.stages, task.ID, models.StatusDone); err == nil {
+			_, err = s.tasks.edit.AddComment(ctx, task.ID, systemAuthor,
 				"The pull request was closed without merging: "+r.URL)
 		}
 		if err != nil {
@@ -930,7 +931,7 @@ func (s *JobService) PullRequestsOf(
 	ctx context.Context,
 	taskID uuid.UUID,
 ) ([]models.LinkedPullRequest, error) {
-	jobs, err := s.jobs.ByTask(ctx, taskID)
+	jobs, err := s.jobs.read.ByTask(ctx, taskID)
 	if err != nil {
 		return nil, err
 	}

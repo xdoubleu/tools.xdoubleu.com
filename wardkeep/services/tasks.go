@@ -23,7 +23,9 @@ const (
 )
 
 type TaskService struct {
-	repo TaskStore
+	read   TaskReader
+	edit   TaskEditor
+	stages TaskStages
 	// repos is how a write finds an archived repo; nil skips the check.
 	repos RepoStore
 }
@@ -111,7 +113,7 @@ func normaliseComment(body string) (string, error) {
 // List returns tasks without their bodies, limited to those whose title or body
 // contains query (ignoring case) when it is not empty.
 func (s *TaskService) List(ctx context.Context, query string) ([]models.Task, error) {
-	return s.repo.List(ctx, query)
+	return s.read.List(ctx, query)
 }
 
 // Find is List narrowed by a filter, run in SQL.
@@ -119,12 +121,12 @@ func (s *TaskService) Find(
 	ctx context.Context,
 	f models.TaskFilter,
 ) ([]models.Task, error) {
-	return s.repo.Find(ctx, f)
+	return s.read.Find(ctx, f)
 }
 
 // Resolve turns a task reference ("T-142", "142" or a legacy UUID) into its key.
 func (s *TaskService) Resolve(ctx context.Context, ref string) (uuid.UUID, error) {
-	id, err := s.repo.Resolve(ctx, ref)
+	id, err := s.read.Resolve(ctx, ref)
 	if errors.Is(err, models.ErrInvalidTaskRef) {
 		return uuid.Nil, badRequest("invalid task id")
 	}
@@ -136,11 +138,11 @@ func (s *TaskService) Get(
 	ctx context.Context,
 	id uuid.UUID,
 ) (*models.Task, []models.Comment, error) {
-	task, err := s.repo.Get(ctx, id)
+	task, err := s.read.Get(ctx, id)
 	if err != nil {
 		return nil, nil, err
 	}
-	comments, err := s.repo.Comments(ctx, id)
+	comments, err := s.read.Comments(ctx, id)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -165,7 +167,7 @@ func (s *TaskService) Create(
 	if err != nil {
 		return nil, err
 	}
-	task, err := s.repo.Create(ctx, models.Task{
+	task, err := s.edit.Create(ctx, models.Task{
 		ID:            uuid.Nil,
 		Number:        0,
 		RepoID:        repoID,
@@ -194,7 +196,7 @@ func (s *TaskService) Create(
 		return task, err
 	}
 	// Ready is the approval to start work, so the board shows which agent gave it.
-	if _, err = s.repo.AddComment(
+	if _, err = s.edit.AddComment(
 		ctx, task.ID, actor.String(), "Created in Ready by "+actor.String(),
 	); err != nil {
 		return nil, err
@@ -262,14 +264,14 @@ func (s *TaskService) Update(
 	if err != nil {
 		return nil, err
 	}
-	current, err := s.repo.Get(ctx, id)
+	current, err := s.read.Get(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 	if err = s.requireActive(ctx, current.RepoID); err != nil {
 		return nil, err
 	}
-	return s.repo.Update(ctx, models.Task{
+	return s.edit.Update(ctx, models.Task{
 		ID:            id,
 		Number:        0,
 		RepoID:        uuid.Nil,
@@ -334,7 +336,7 @@ func (s *TaskService) MoveWaiting(
 	if err := checkWait(status, wait); err != nil {
 		return nil, err
 	}
-	current, err := s.repo.Get(ctx, id)
+	current, err := s.read.Get(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -355,19 +357,19 @@ func (s *TaskService) MoveWaiting(
 	if wait != nil {
 		return s.setWait(ctx, actor, id, wait)
 	}
-	task, err := moveStage(ctx, s.repo, id, status)
+	task, err := moveStage(ctx, s.stages, id, status)
 	if err != nil || status != models.StatusReady {
 		return task, err
 	}
 	if actor.Kind != models.ActorAgent {
 		if actor.IsHuman() && current.Status == models.StatusNeedsYou {
-			_, err = s.repo.AddComment(ctx, id, models.EnvFaultResetAuthor,
+			_, err = s.edit.AddComment(ctx, id, models.EnvFaultResetAuthor,
 				"Moved to Ready by "+actor.String()+": the runner fault count starts again")
 		}
 		return task, err
 	}
 	// Ready is the approval to start work, so the board shows which agent gave it.
-	if _, err = s.repo.AddComment(
+	if _, err = s.edit.AddComment(
 		ctx, id, actor.String(), "Moved to Ready by "+actor.String(),
 	); err != nil {
 		return nil, err
@@ -383,10 +385,10 @@ func (s *TaskService) setWait(
 	id uuid.UUID,
 	wait *models.WaitParams,
 ) (*models.Task, error) {
-	if err := s.repo.SetWait(ctx, id, *wait, actor); err != nil {
+	if err := s.stages.SetWait(ctx, id, *wait, actor); err != nil {
 		return nil, err
 	}
-	return s.repo.Get(ctx, id)
+	return s.read.Get(ctx, id)
 }
 
 // checkWait rejects a wait on any move but one into Waiting, a move into Waiting
@@ -424,12 +426,12 @@ func (s *TaskService) Comment(
 	if err != nil {
 		return nil, err
 	}
-	c, err := s.repo.AddComment(ctx, id, actor.String(), body)
+	c, err := s.edit.AddComment(ctx, id, actor.String(), body)
 	if err != nil {
 		return nil, err
 	}
 	if actor.IsHuman() {
-		if err = ClearOwnerWait(ctx, s.repo, id); err != nil {
+		if err = ClearOwnerWait(ctx, s.read, s.stages, id); err != nil {
 			return nil, err
 		}
 	}
@@ -439,24 +441,26 @@ func (s *TaskService) Comment(
 // ClearOwnerWait ends a wait on the owner, as the owner's answer or comment
 // does; the task keeps its column and pickup takes it up again. Any other wait
 // is left alone.
-func ClearOwnerWait(ctx context.Context, store TaskStore, id uuid.UUID) error {
-	task, err := store.Get(ctx, id)
+func ClearOwnerWait(
+	ctx context.Context, tasks taskGetter, waits waitEnder, id uuid.UUID,
+) error {
+	task, err := tasks.Get(ctx, id)
 	if err != nil || task.Wait == nil || task.Wait.Kind != models.WaitOwner {
 		return err
 	}
-	return store.ClearWait(ctx, id)
+	return waits.ClearWait(ctx, id)
 }
 
 // hasNoSlices reports whether no task is yet "Part of" the numbered one. The list
 // carries no bodies, so only the tasks naming it are read.
 func (s *TaskService) hasNoSlices(ctx context.Context, number int64) (bool, error) {
 	marker := fmt.Sprintf("(T-%d).", number)
-	named, err := s.repo.List(ctx, marker)
+	named, err := s.read.List(ctx, marker)
 	if err != nil {
 		return false, err
 	}
 	for i := range named {
-		task, getErr := s.repo.Get(ctx, named[i].ID)
+		task, getErr := s.read.Get(ctx, named[i].ID)
 		if getErr != nil {
 			return false, getErr
 		}
@@ -472,7 +476,7 @@ func (s *TaskService) hasNoSlices(ctx context.Context, number int64) (bool, erro
 // across a move.
 func moveStage(
 	ctx context.Context,
-	store TaskStore,
+	store taskMover,
 	id uuid.UUID,
 	status models.Status,
 ) (*models.Task, error) {

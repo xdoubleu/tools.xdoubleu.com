@@ -63,11 +63,19 @@ const (
 
 // LocalService is the self-hosted bcrypt + TOTP + JWT auth Service.
 type LocalService struct {
-	usersStore usersStore
-	jwtSecret  []byte
-	sealer     *crypto.Sealer
-	mailer     mailer.Client
-	webURL     string
+	accounts       accountStore
+	sessions       sessionStore
+	totp           totpStore
+	recoveryCodes  recoveryCodeStore
+	passwordResets passwordResetStore
+	passkeys       passkeyStore
+	challenges     passkeyChallengeStore
+	recoveries     passkeyRecoveryStore
+	signUps        signUpStore
+	jwtSecret      []byte
+	sealer         *crypto.Sealer
+	mailer         mailer.Client
+	webURL         string
 	// relyingParty is nil when WEB_URL gives no usable RP ID.
 	relyingParty     *webauthn.WebAuthn
 	useSecureCookies bool
@@ -90,7 +98,7 @@ var _ Service = (*LocalService)(nil)
 
 func NewService(
 	cfg config.Config,
-	store usersStore,
+	store *Repository,
 	appUsersRepo appUsersStore,
 	sealer *crypto.Sealer,
 	mailerClient mailer.Client,
@@ -102,7 +110,15 @@ func NewService(
 	relyingParty, _ := newRelyingParty(cfg.WebURL)
 	return &LocalService{
 		relyingParty:     relyingParty,
-		usersStore:       store,
+		accounts:         store,
+		sessions:         store,
+		totp:             store,
+		recoveryCodes:    store,
+		passwordResets:   store,
+		passkeys:         store,
+		challenges:       store,
+		recoveries:       store,
+		signUps:          store,
 		jwtSecret:        []byte(cfg.JWTSecret),
 		sealer:           sealer,
 		mailer:           mailerClient,
@@ -131,11 +147,11 @@ func pwnedURLFor(env string) string {
 	return defaultRangeEndpoint
 }
 
-// failureStoreFor persists lockouts in the users store when it can, so they
-// survive restarts and are shared across replicas.
-func failureStoreFor(store usersStore) failureStore {
-	if fs, ok := store.(failureStore); ok {
-		return fs
+// failureStoreFor persists lockouts in the repository when there is one, so
+// they survive restarts and are shared across replicas.
+func failureStoreFor(store *Repository) failureStore {
+	if store != nil {
+		return store
 	}
 	return newMemoryFailures()
 }
@@ -311,7 +327,7 @@ func (service *LocalService) isPasswordless(
 	ctx context.Context,
 	userID string,
 ) (bool, error) {
-	user, err := service.usersStore.GetUserByID(ctx, userID)
+	user, err := service.accounts.GetUserByID(ctx, userID)
 	if err != nil {
 		return false, err
 	}
@@ -323,7 +339,7 @@ func (service *LocalService) hasVerifiedFactor(
 	ctx context.Context,
 	userID string,
 ) (bool, error) {
-	_, err := service.usersStore.GetVerifiedTOTPFactor(ctx, userID)
+	_, err := service.totp.GetVerifiedTOTPFactor(ctx, userID)
 	if err == nil {
 		return true, nil
 	}
@@ -353,7 +369,7 @@ func (service *LocalService) issueRefreshTokenAt(
 	if err != nil {
 		return "", err
 	}
-	if err = service.usersStore.CreateRefreshToken(
+	if err = service.sessions.CreateRefreshToken(
 		ctx, userID, hashToken(token), aal, authTime, time.Now().Add(ttl),
 	); err != nil {
 		return "", err
@@ -373,7 +389,7 @@ func (service *LocalService) SignInWithEmail(
 		return nil, nil, err
 	}
 
-	user, err := service.usersStore.GetUserByEmail(ctx, email)
+	user, err := service.accounts.GetUserByEmail(ctx, email)
 	if err != nil {
 		// Same bcrypt cost as a real account, so timing doesn't reveal which
 		// emails are registered.
@@ -425,7 +441,7 @@ func (service *LocalService) upgradePasswordHash(
 	if err != nil {
 		return
 	}
-	_ = service.usersStore.SetPasswordHash(ctx, userID, string(upgraded))
+	_ = service.accounts.SetPasswordHash(ctx, userID, string(upgraded))
 }
 
 func (service *LocalService) GetUser(
@@ -437,7 +453,7 @@ func (service *LocalService) GetUser(
 		return nil, err
 	}
 
-	row, err := service.usersStore.GetUserByID(ctx, c.Subject)
+	row, err := service.accounts.GetUserByID(ctx, c.Subject)
 	if err != nil {
 		return nil, err
 	}
@@ -461,14 +477,14 @@ func (service *LocalService) SignInWithRefreshToken(
 	ctx context.Context,
 	refreshToken string,
 ) (*string, *string, error) {
-	row, err := service.usersStore.GetRefreshTokenByHash(ctx, hashToken(refreshToken))
+	row, err := service.sessions.GetRefreshTokenByHash(ctx, hashToken(refreshToken))
 	if err != nil {
 		return nil, nil, errortools.NewUnauthorizedError(
 			errors.New("invalid refresh token"),
 		)
 	}
 	if time.Now().After(row.ExpiresAt) {
-		_, _ = service.usersStore.DeleteRefreshToken(ctx, row.ID)
+		_, _ = service.sessions.DeleteRefreshToken(ctx, row.ID)
 		return nil, nil, errortools.NewUnauthorizedError(
 			errors.New("refresh token expired"),
 		)
@@ -476,7 +492,7 @@ func (service *LocalService) SignInWithRefreshToken(
 
 	// Rotate: the old token is single-use, so only the caller that deletes it
 	// gets new tokens.
-	deleted, err := service.usersStore.DeleteRefreshToken(ctx, row.ID)
+	deleted, err := service.sessions.DeleteRefreshToken(ctx, row.ID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -553,7 +569,7 @@ func (service *LocalService) SignOut(
 	service.userCache.evict(accessToken)
 
 	if c, err := service.parseAccessToken(accessToken); err == nil {
-		_ = service.usersStore.DeleteAllRefreshTokensForUser(ctx, c.Subject)
+		_ = service.sessions.DeleteAllRefreshTokensForUser(ctx, c.Subject)
 	}
 
 	//nolint:gosec // Secure is conditionally set based on environment
@@ -626,7 +642,7 @@ func (service *LocalService) ForgotPassword(
 	ctx context.Context,
 	email, redirectTo string,
 ) error {
-	user, err := service.usersStore.GetUserByEmail(ctx, email)
+	user, err := service.accounts.GetUserByEmail(ctx, email)
 	if err != nil {
 		return nil //nolint:nilerr //deliberately not revealing account existence
 	}
@@ -636,7 +652,7 @@ func (service *LocalService) ForgotPassword(
 		return nil //nolint:nilerr //see above
 	}
 
-	if err = service.usersStore.CreatePasswordResetToken(
+	if err = service.passwordResets.CreatePasswordResetToken(
 		ctx, user.ID, hashToken(token), time.Now().Add(passwordResetTTL),
 	); err != nil {
 		return nil //nolint:nilerr //see above
@@ -673,7 +689,7 @@ func (service *LocalService) UpdatePassword(
 		return err
 	}
 
-	user, err := service.usersStore.GetUserByID(ctx, c.Subject)
+	user, err := service.accounts.GetUserByID(ctx, c.Subject)
 	if err != nil {
 		return err
 	}
@@ -693,7 +709,7 @@ func (service *LocalService) UpdatePassword(
 		return err
 	}
 
-	if err = service.usersStore.SetPasswordHash(ctx, c.Subject, hash); err != nil {
+	if err = service.accounts.SetPasswordHash(ctx, c.Subject, hash); err != nil {
 		return err
 	}
 
@@ -704,12 +720,12 @@ func (service *LocalService) UpdatePassword(
 // every OAuth grant.
 // DeactivateUser blocks the person's sign-in and signs them out everywhere.
 func (service *LocalService) DeactivateUser(ctx context.Context, userID string) error {
-	_, err := service.usersStore.GetUserByID(ctx, userID)
+	_, err := service.accounts.GetUserByID(ctx, userID)
 	if errors.Is(err, errNotFound) {
 		return ErrUserNotFound
 	}
 	if err == nil {
-		err = service.usersStore.SetDeactivated(ctx, userID)
+		err = service.accounts.SetDeactivated(ctx, userID)
 	}
 	if err == nil {
 		err = service.revokeAllSessions(ctx, userID)
@@ -721,12 +737,12 @@ func (service *LocalService) revokeAllSessions(
 	ctx context.Context,
 	userID string,
 ) error {
-	if err := service.usersStore.DeleteAllRefreshTokensForUser(
+	if err := service.sessions.DeleteAllRefreshTokensForUser(
 		ctx, userID,
 	); err != nil {
 		return err
 	}
-	if err := service.usersStore.RevokeOAuthGrants(ctx, userID); err != nil {
+	if err := service.sessions.RevokeOAuthGrants(ctx, userID); err != nil {
 		return err
 	}
 	service.InvalidateUserCache()
@@ -746,7 +762,7 @@ func (service *LocalService) ResetPasswordWithToken(
 		return err
 	}
 
-	row, err := service.usersStore.GetPasswordResetTokenByHash(
+	row, err := service.passwordResets.GetPasswordResetTokenByHash(
 		ctx, hashToken(resetToken),
 	)
 	if err != nil {
@@ -760,7 +776,7 @@ func (service *LocalService) ResetPasswordWithToken(
 	}
 
 	// Consume first, so concurrent uses of one token can't both reset.
-	consumed, err := service.usersStore.MarkPasswordResetTokenUsed(ctx, row.ID)
+	consumed, err := service.passwordResets.MarkPasswordResetTokenUsed(ctx, row.ID)
 	if err != nil {
 		return err
 	}
@@ -775,7 +791,7 @@ func (service *LocalService) ResetPasswordWithToken(
 		return err
 	}
 
-	if err = service.usersStore.SetPasswordHash(
+	if err = service.accounts.SetPasswordHash(
 		ctx, row.UserID, string(hash),
 	); err != nil {
 		return err

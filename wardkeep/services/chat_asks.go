@@ -48,7 +48,7 @@ func (s *ChatService) SessionForJob(
 	ctx context.Context,
 	jobID uuid.UUID,
 ) (*models.ChatSession, error) {
-	return s.chats.ForJob(ctx, jobID)
+	return s.chats.read.ForJob(ctx, jobID)
 }
 
 // Ask records a question as an event the person's card answers and puts the
@@ -79,7 +79,7 @@ func (s *ChatService) Ask(
 	if err != nil {
 		return 0, err //nolint:wrapcheck // a plain struct always marshals
 	}
-	seq, err := s.chats.Ask(ctx, id, string(raw))
+	seq, err := s.chats.log.Ask(ctx, id, string(raw))
 	return seq, stoppedIsConflict(err)
 }
 
@@ -106,7 +106,7 @@ func (s *ChatService) AwaitAnswer(
 			return answer, ok, err
 		}
 		cursor = next
-		session, getErr := s.chats.Get(ctx, id)
+		session, getErr := s.chats.read.Get(ctx, id)
 		if getErr != nil {
 			return "", false, getErr
 		}
@@ -130,7 +130,7 @@ func (s *ChatService) scanAnswer(
 	ask, cursor int,
 ) (string, bool, int, error) {
 	for {
-		events, afterErr := s.chats.After(ctx, id, cursor, askScanBatch)
+		events, afterErr := s.chats.log.After(ctx, id, cursor, askScanBatch)
 		if afterErr != nil {
 			return "", false, cursor, afterErr
 		}
@@ -159,7 +159,7 @@ func answerTo(e *models.ChatEvent, ask int) (string, bool) {
 
 // requireAsk checks that event ask is a question of this session.
 func (s *ChatService) requireAsk(ctx context.Context, id uuid.UUID, ask int) error {
-	events, err := s.chats.After(ctx, id, ask-1, 1)
+	events, err := s.chats.log.After(ctx, id, ask-1, 1)
 	if err != nil {
 		return err
 	}
@@ -189,7 +189,7 @@ func (s *ChatService) AnswerAsk(
 	if utf8.RuneCountInString(text) > maxChatMessageLen {
 		return badRequest("the answer is too long")
 	}
-	session, err := s.chats.Get(ctx, id)
+	session, err := s.chats.read.Get(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -204,7 +204,7 @@ func (s *ChatService) AnswerAsk(
 		}
 		return conflict("the question is already answered")
 	}
-	_, err = s.chats.Transition(
+	_, err = s.chats.life.Transition(
 		ctx, id, []models.ChatState{models.ChatAsking}, models.ChatWorking)
 	if errors.Is(err, storage.ErrConflict) {
 		return conflict("the session is not waiting for an answer")
@@ -219,7 +219,7 @@ func (s *ChatService) AnswerAsk(
 	if err != nil {
 		return err //nolint:wrapcheck // a plain struct always marshals
 	}
-	return s.chats.Append(ctx, id,
+	return s.chats.log.Append(ctx, id,
 		[]models.ChatEventInput{{Kind: models.ChatEventAskAnswer, Payload: string(raw)}})
 }
 
@@ -245,7 +245,7 @@ func (s *ChatService) AskPerson(
 	wait time.Duration,
 	asked func(chatID uuid.UUID),
 ) (AskReply, error) {
-	session, err := s.chats.ForJob(ctx, jobID)
+	session, err := s.chats.read.ForJob(ctx, jobID)
 	if errors.Is(err, storage.ErrNotFound) {
 		return AskReply{}, forbidden("only a chat session can ask the person a question")
 	}

@@ -11,6 +11,7 @@ import (
 
 	"tools.xdoubleu.com/apps/internal/consumption"
 	"tools.xdoubleu.com/apps/movies/internal/models"
+	"tools.xdoubleu.com/apps/movies/internal/repositories"
 	"tools.xdoubleu.com/apps/movies/pkg/tmdb"
 	"tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/kit/database"
@@ -19,9 +20,20 @@ import (
 // ErrNotConfigured is returned by TMDB-backed calls when no API key is set.
 var ErrNotConfigured = errors.New("TMDB is not configured")
 
-// moviesStore is the storage surface MovieService needs.
-type moviesStore interface {
+// titleCatalog stores the shared TMDB titles, their seasons and providers.
+type titleCatalog interface {
 	UpsertTitle(ctx context.Context, t models.Title) (uuid.UUID, error)
+	UpsertSeasons(ctx context.Context, titleID uuid.UUID, seasons []models.Season) error
+	ReplaceProviders(
+		ctx context.Context, titleID uuid.UUID, providers []models.Provider,
+	) error
+	ListProviders(ctx context.Context, titleID uuid.UUID) ([]models.Provider, error)
+	DeleteOrphanTitles(ctx context.Context) (int64, error)
+	DueTitles(ctx context.Context) ([]models.TitleKey, error)
+}
+
+// backlogStore stores which titles are on each owner's list.
+type backlogStore interface {
 	AddEntry(
 		ctx context.Context,
 		userID string,
@@ -48,7 +60,11 @@ type moviesStore interface {
 	EntryIDByKey(
 		ctx context.Context, userID string, k models.TitleKey,
 	) (uuid.UUID, error)
-	UpsertSeasons(ctx context.Context, titleID uuid.UUID, seasons []models.Season) error
+	SharedOwners(ctx context.Context) ([]string, error)
+}
+
+// watchHistory records an owner's watches and reports on them.
+type watchHistory interface {
 	ListSeasons(
 		ctx context.Context, userID string, entryID uuid.UUID,
 	) ([]models.Season, error)
@@ -62,19 +78,16 @@ type moviesStore interface {
 	SetWatchedAt(
 		ctx context.Context, userID string, entryID uuid.UUID, watchedAt []*time.Time,
 	) error
-	Stats(ctx context.Context, userID string) (*models.Stats, error)
 	SeasonWatchSummaries(
 		ctx context.Context, userID string,
 	) (map[uuid.UUID]models.SeasonWatchSummary, error)
-	ReplaceProviders(
-		ctx context.Context, titleID uuid.UUID, providers []models.Provider,
-	) error
-	ListProviders(ctx context.Context, titleID uuid.UUID) ([]models.Provider, error)
+	Stats(ctx context.Context, userID string) (*models.Stats, error)
+}
+
+// providerPrefs stores each owner's streaming services.
+type providerPrefs interface {
 	GetProviderIDs(ctx context.Context, userID string) ([]int64, error)
 	SetProviderIDs(ctx context.Context, userID string, ids []int64) error
-	DeleteOrphanTitles(ctx context.Context) (int64, error)
-	DueTitles(ctx context.Context) ([]models.TitleKey, error)
-	SharedOwners(ctx context.Context) ([]string, error)
 }
 
 // familyStore resolves a user's family, creating a family-of-one on demand.
@@ -82,11 +95,29 @@ type familyStore interface {
 	EnsureFamily(ctx context.Context, userID string) (uuid.UUID, error)
 }
 
+// MovieStores is the storage MovieService needs, one field per role.
+type MovieStores struct {
+	Titles    titleCatalog
+	Backlog   backlogStore
+	Watches   watchHistory
+	Providers providerPrefs
+}
+
+var (
+	_ titleCatalog  = (*repositories.MoviesRepository)(nil)
+	_ backlogStore  = (*repositories.MoviesRepository)(nil)
+	_ watchHistory  = (*repositories.MoviesRepository)(nil)
+	_ providerPrefs = (*repositories.MoviesRepository)(nil)
+)
+
 type MovieService struct {
-	repo   moviesStore
-	family familyStore
-	tmdb   tmdb.Client
-	now    func() time.Time
+	titles  titleCatalog
+	backlog backlogStore
+	watches watchHistory
+	prefs   providerPrefs
+	family  familyStore
+	tmdb    tmdb.Client
+	now     func() time.Time
 
 	providers providerCache
 }
@@ -94,13 +125,21 @@ type MovieService struct {
 // NewMovieService builds the service; tmdbClient is nil when no API key is
 // configured and now is the clock aired seasons and new watches read.
 func NewMovieService(
-	store moviesStore,
+	stores MovieStores,
 	family familyStore,
 	tmdbClient tmdb.Client,
 	now func() time.Time,
 ) *MovieService {
 	//nolint:exhaustruct // the provider cache starts empty
-	return &MovieService{repo: store, family: family, tmdb: tmdbClient, now: now}
+	return &MovieService{
+		titles:  stores.Titles,
+		backlog: stores.Backlog,
+		watches: stores.Watches,
+		prefs:   stores.Providers,
+		family:  family,
+		tmdb:    tmdbClient,
+		now:     now,
+	}
 }
 
 // Owner is the key the caller's list is stored under: their user ID, or the
@@ -168,7 +207,7 @@ func (s *MovieService) Search(
 	for i, t := range titles {
 		keys[i] = models.TitleKey{MediaType: t.MediaType, TMDBID: t.TMDBID}
 	}
-	statuses, err := s.repo.StatusesByKey(ctx, userID, keys)
+	statuses, err := s.backlog.StatusesByKey(ctx, userID, keys)
 	if err != nil {
 		return nil, err
 	}
@@ -218,7 +257,7 @@ func (s *MovieService) Add(
 	if err != nil {
 		return nil, err
 	}
-	id, err := s.repo.AddEntry(ctx, userID, titleID, status, unknownDate)
+	id, err := s.backlog.AddEntry(ctx, userID, titleID, status, unknownDate)
 	if err != nil {
 		return nil, err
 	}
@@ -241,7 +280,7 @@ func (s *MovieService) Ensure(
 	if !isMediaType(mediaType) {
 		return nil, false, badRequest("media_type must be movie or series")
 	}
-	id, err := s.repo.EntryIDByKey(
+	id, err := s.backlog.EntryIDByKey(
 		ctx, userID, models.TitleKey{MediaType: mediaType, TMDBID: tmdbID},
 	)
 	if err == nil {
@@ -269,7 +308,7 @@ func (s *MovieService) storeTitle(
 	ctx context.Context,
 	t tmdb.Title,
 ) (uuid.UUID, error) {
-	titleID, err := s.repo.UpsertTitle(ctx, fromTMDB(t))
+	titleID, err := s.titles.UpsertTitle(ctx, fromTMDB(t))
 	if err != nil {
 		return titleID, err
 	}
@@ -284,7 +323,7 @@ func (s *MovieService) storeTitle(
 			Mine:            false,
 		}
 	}
-	if err = s.repo.ReplaceProviders(ctx, titleID, providers); err != nil {
+	if err = s.titles.ReplaceProviders(ctx, titleID, providers); err != nil {
 		return titleID, err
 	}
 	if len(t.Seasons) == 0 {
@@ -300,7 +339,7 @@ func (s *MovieService) storeTitle(
 			EpisodeCount: ts.EpisodeCount,
 		}
 	}
-	return titleID, s.repo.UpsertSeasons(ctx, titleID, seasons)
+	return titleID, s.titles.UpsertSeasons(ctx, titleID, seasons)
 }
 
 // SetStatus changes the entry's status. Setting a series to watched ticks
@@ -315,7 +354,7 @@ func (s *MovieService) SetStatus(
 	if !models.IsStatus(status) {
 		return nil, badRequest("unknown status")
 	}
-	if err := s.repo.SetStatus(ctx, userID, id, status, unknownDate); err != nil {
+	if err := s.backlog.SetStatus(ctx, userID, id, status, unknownDate); err != nil {
 		return nil, err
 	}
 	entry, err := s.Get(ctx, userID, id)
@@ -335,7 +374,7 @@ func (s *MovieService) SetRating(
 	if !models.IsRating(rating) {
 		return nil, badRequest("rating must be 1 to 5")
 	}
-	if err := s.repo.SetRating(ctx, userID, id, rating); err != nil {
+	if err := s.backlog.SetRating(ctx, userID, id, rating); err != nil {
 		return nil, err
 	}
 	return s.Get(ctx, userID, id)
@@ -346,7 +385,7 @@ func (s *MovieService) Remove(
 	userID string,
 	id uuid.UUID,
 ) error {
-	return s.repo.DeleteEntry(ctx, userID, id)
+	return s.backlog.DeleteEntry(ctx, userID, id)
 }
 
 // Get returns the entry with its Belgian providers and, for a series, its
@@ -373,7 +412,7 @@ func (s *MovieService) load(
 	userID string,
 	id uuid.UUID,
 ) (*models.Entry, error) {
-	entry, err := s.repo.GetEntry(ctx, userID, id)
+	entry, err := s.backlog.GetEntry(ctx, userID, id)
 	if err != nil {
 		return nil, err
 	}
@@ -386,7 +425,7 @@ func (s *MovieService) load(
 	if entry.Title.MediaType != tmdb.MediaTypeSeries {
 		return entry, nil
 	}
-	if entry.Seasons, err = s.repo.ListSeasons(ctx, userID, id); err != nil {
+	if entry.Seasons, err = s.watches.ListSeasons(ctx, userID, id); err != nil {
 		return nil, err
 	}
 	if len(entry.Seasons) == 0 {
@@ -415,14 +454,14 @@ func (s *MovieService) List(
 	default:
 		return nil, false, badRequest("sort must be added, title, release or rating")
 	}
-	return s.repo.ListEntries(ctx, userID, f)
+	return s.backlog.ListEntries(ctx, userID, f)
 }
 
 func (s *MovieService) Stats(
 	ctx context.Context,
 	userID string,
 ) (*models.Stats, error) {
-	return s.repo.Stats(ctx, userID)
+	return s.watches.Stats(ctx, userID)
 }
 
 // SeasonWatchSummaries condenses each of the user's series' season watches,
@@ -431,7 +470,7 @@ func (s *MovieService) SeasonWatchSummaries(
 	ctx context.Context,
 	userID string,
 ) (map[uuid.UUID]models.SeasonWatchSummary, error) {
-	return s.repo.SeasonWatchSummaries(ctx, userID)
+	return s.watches.SeasonWatchSummaries(ctx, userID)
 }
 
 // backfillProviders fetches a title stored before providers were. A TMDB
@@ -457,11 +496,11 @@ func (s *MovieService) loadProviders(
 	userID string,
 	entry *models.Entry,
 ) error {
-	providers, err := s.repo.ListProviders(ctx, entry.Title.ID)
+	providers, err := s.titles.ListProviders(ctx, entry.Title.ID)
 	if err != nil {
 		return err
 	}
-	mine, err := s.repo.GetProviderIDs(ctx, userID)
+	mine, err := s.prefs.GetProviderIDs(ctx, userID)
 	if err != nil {
 		return err
 	}

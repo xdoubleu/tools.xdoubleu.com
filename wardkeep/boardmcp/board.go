@@ -19,9 +19,9 @@ func (t *tools) listRepos(
 	}
 	repos, err := t.svc.Repos.List(ctx)
 	if err != nil {
-		return nil, t.present.Error(err)
+		return nil, t.errs.Error(err)
 	}
-	return t.present.Repos(repos), nil
+	return t.lookups.Repos(repos), nil
 }
 
 func (t *tools) listTasks(
@@ -44,9 +44,9 @@ func (t *tools) listTasks(
 	}
 	board, err := t.svc.Board.ListTasks(ctx, actor, filter)
 	if err != nil {
-		return nil, t.present.Error(err)
+		return nil, t.errs.Error(err)
 	}
-	return t.present.Tasks(ctx, board), nil
+	return t.tasks.Tasks(ctx, board), nil
 }
 
 func (t *tools) getTask(
@@ -58,9 +58,9 @@ func (t *tools) getTask(
 	}
 	detail, err := t.svc.Board.GetTask(ctx, actor, args.ID)
 	if err != nil {
-		return nil, t.present.Error(err)
+		return nil, t.errs.Error(err)
 	}
-	return t.present.Detail(ctx, detail), nil
+	return t.tasks.Detail(ctx, detail), nil
 }
 
 func (t *tools) getJob(
@@ -76,9 +76,9 @@ func (t *tools) getJob(
 	}
 	job, events, err := t.svc.Board.GetJob(ctx, actor, id, args.Tail)
 	if err != nil {
-		return nil, t.present.Error(err)
+		return nil, t.errs.Error(err)
 	}
-	return t.present.Job(job, events), nil
+	return t.lookups.Job(job, events), nil
 }
 
 func (t *tools) jobStats(
@@ -89,7 +89,7 @@ func (t *tools) jobStats(
 	}
 	st, err := t.svc.Jobs.Stats(ctx, args.Days)
 	if err != nil {
-		return nil, t.present.Error(err)
+		return nil, t.errs.Error(err)
 	}
 	phases := make([]any, 0, len(st.Phases))
 	for _, p := range st.Phases {
@@ -156,9 +156,9 @@ func (t *tools) createTask(
 		task, err = t.svc.Board.CreateTask(ctx, actor, repoID, in)
 	}
 	if err != nil {
-		return nil, t.present.Error(err)
+		return nil, t.errs.Error(err)
 	}
-	return t.present.Created(ctx, task), nil
+	return t.tasks.Created(ctx, task), nil
 }
 
 func (t *tools) commentTask(
@@ -170,9 +170,9 @@ func (t *tools) commentTask(
 	}
 	comment, err := t.svc.Board.AddComment(ctx, actor, args.TaskID, args.Body)
 	if err != nil {
-		return nil, t.present.Error(err)
+		return nil, t.errs.Error(err)
 	}
-	return t.present.Commented(ctx, comment), nil
+	return t.tasks.Commented(ctx, comment), nil
 }
 
 func (t *tools) moveTask(
@@ -192,9 +192,9 @@ func (t *tools) moveTask(
 	task, err := t.svc.Board.MoveTask(
 		ctx, actor, args.ID, models.Status(args.Status), wait)
 	if err != nil {
-		return nil, t.present.Error(err)
+		return nil, t.errs.Error(err)
 	}
-	return t.present.Moved(ctx, task), nil
+	return t.tasks.Moved(ctx, task), nil
 }
 
 func (t *tools) updateTask(
@@ -221,9 +221,9 @@ func (t *tools) updateTask(
 	}
 	task, err := t.svc.Board.UpdateTask(ctx, actor, args.ID, patch)
 	if err != nil {
-		return nil, t.present.Error(err)
+		return nil, t.errs.Error(err)
 	}
-	return t.present.Updated(ctx, task), nil
+	return t.tasks.Updated(ctx, task), nil
 }
 
 func (t *tools) moveTasks(
@@ -236,7 +236,7 @@ func (t *tools) moveTasks(
 	res, err := t.svc.Board.MoveTasks(
 		ctx, actor, args.IDs, models.Status(args.Status))
 	if err != nil {
-		return nil, t.present.Error(err)
+		return nil, t.errs.Error(err)
 	}
 	moved := make([]any, len(res.Moved))
 	for i, id := range res.Moved {

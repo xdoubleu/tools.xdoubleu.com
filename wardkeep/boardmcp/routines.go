@@ -20,9 +20,9 @@ func (t *tools) listRoutines(
 	}
 	list, err := t.svc.Board.ListRoutines(ctx)
 	if err != nil {
-		return nil, t.present.Error(err)
+		return nil, t.errs.Error(err)
 	}
-	return t.present.Routines(list), nil
+	return t.routines.Routines(list), nil
 }
 
 func (t *tools) setRoutine(
@@ -41,9 +41,9 @@ func (t *tools) setRoutine(
 		IntervalMinutes: args.IntervalMinutes,
 	})
 	if err != nil {
-		return nil, t.present.Error(err)
+		return nil, t.errs.Error(err)
 	}
-	return t.present.RoutineSaved(routine), nil
+	return t.routines.RoutineSaved(routine), nil
 }
 
 func (t *tools) deleteRoutine(
@@ -58,9 +58,9 @@ func (t *tools) deleteRoutine(
 		return nil, err
 	}
 	if err = t.svc.Board.DeleteRoutine(ctx, actor, repoID, args.Name); err != nil {
-		return nil, t.present.Error(err)
+		return nil, t.errs.Error(err)
 	}
-	return t.present.RoutineDeleted(), nil
+	return t.routines.RoutineDeleted(), nil
 }
 
 func (t *tools) runRoutine(
@@ -76,9 +76,9 @@ func (t *tools) runRoutine(
 	}
 	job, err := t.svc.Board.RunRoutine(ctx, actor, repoID, args.Name)
 	if err != nil {
-		return nil, t.present.Error(err)
+		return nil, t.errs.Error(err)
 	}
-	return t.present.RoutineRun(job), nil
+	return t.routines.RoutineRun(job), nil
 }
 
 func (t *tools) chatAsk(
@@ -94,7 +94,7 @@ func (t *tools) chatAsk(
 	}
 	job, err := t.svc.Jobs.JobOf(ctx, userID)
 	if err != nil {
-		return nil, t.present.Error(err)
+		return nil, t.errs.Error(err)
 	}
 	if job == nil || !job.IsChat() {
 		return nil, errors.New("only a chat session can ask the person a question")
@@ -104,7 +104,7 @@ func (t *tools) chatAsk(
 			Question: args.Question, Options: args.Options, Multi: args.Multi,
 		}, ChatAskWait, t.chats.Publish)
 	if err != nil {
-		return nil, t.present.Error(err)
+		return nil, t.errs.Error(err)
 	}
 	if !reply.Answered {
 		return structpb.NewStruct(map[string]any{
@@ -141,7 +141,7 @@ func (t *tools) jobAlert(
 	}
 	alert, err := t.svc.Jobs.AlertOf(ctx, userID)
 	if err != nil {
-		return nil, t.present.Error(err)
+		return nil, t.errs.Error(err)
 	}
 	return structpb.NewStruct(map[string]any{"alert": alert})
 }
@@ -155,7 +155,7 @@ func (t *tools) jobProgress(
 	}
 	posted, err := t.svc.Jobs.PostProgress(ctx, userID, args.Text)
 	if err != nil {
-		return nil, t.present.Error(err)
+		return nil, t.errs.Error(err)
 	}
 	return structpb.NewStruct(map[string]any{"posted": posted})
 }

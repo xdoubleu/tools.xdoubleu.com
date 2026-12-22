@@ -26,22 +26,42 @@ type Auth interface {
 	Actor(ctx context.Context, write bool) (models.Actor, error)
 }
 
-// Presenter shapes results as the host's protos and errors as its transport's.
-type Presenter interface {
-	// Error maps a service error to the one the caller sees.
+// ErrorPresenter maps a service error to the one the caller sees.
+type ErrorPresenter interface {
 	Error(err error) error
+}
+
+// LookupPresenter shapes the repos and jobs read beside the board.
+type LookupPresenter interface {
 	Repos(repos []models.Repo) proto.Message
+	Job(job *models.Job, events []models.JobEvent) proto.Message
+}
+
+// TaskPresenter shapes what the task tools return.
+type TaskPresenter interface {
 	Tasks(ctx context.Context, board *services.Board) proto.Message
 	Detail(ctx context.Context, detail *services.TaskDetail) proto.Message
-	Job(job *models.Job, events []models.JobEvent) proto.Message
 	Created(ctx context.Context, task *models.Task) proto.Message
 	Commented(ctx context.Context, comment *models.Comment) proto.Message
 	Moved(ctx context.Context, task *models.Task) proto.Message
 	Updated(ctx context.Context, task *models.Task) proto.Message
+}
+
+// RoutinePresenter shapes what the routine tools return.
+type RoutinePresenter interface {
 	Routines(routines []models.Routine) proto.Message
 	RoutineSaved(routine *models.Routine) proto.Message
 	RoutineRun(job *models.Job) proto.Message
 	RoutineDeleted() proto.Message
+}
+
+// Presenter shapes results as the host's protos and errors as its transport's.
+// It is what Register takes; each tool uses one of its roles.
+type Presenter interface {
+	ErrorPresenter
+	LookupPresenter
+	TaskPresenter
+	RoutinePresenter
 }
 
 // ChatPublisher pushes a chat's new events to the sockets watching it.
@@ -60,10 +80,13 @@ var ChatAskWait = 15 * time.Second
 const statusNames = services.StatusNames
 
 type tools struct {
-	svc     *services.Services
-	auth    Auth
-	present Presenter
-	chats   ChatPublisher
+	svc      *services.Services
+	auth     Auth
+	errs     ErrorPresenter
+	lookups  LookupPresenter
+	tasks    TaskPresenter
+	routines RoutinePresenter
+	chats    ChatPublisher
 }
 
 type argsFunc[In any] func(context.Context, In) (proto.Message, error)
@@ -110,7 +133,7 @@ func (t *tools) resolveRepo(ctx context.Context, ref string) (uuid.UUID, error) 
 	}
 	repos, err := t.svc.Repos.List(ctx)
 	if err != nil {
-		return uuid.Nil, t.present.Error(err)
+		return uuid.Nil, t.errs.Error(err)
 	}
 	for i := range repos {
 		if strings.EqualFold(repos[i].Owner+"/"+repos[i].Name, ref) {
@@ -129,7 +152,10 @@ func Register(
 	if chats == nil {
 		chats = noChats{}
 	}
-	t := &tools{svc: svc, auth: auth, present: present, chats: chats}
+	t := &tools{
+		svc: svc, auth: auth, chats: chats,
+		errs: present, lookups: present, tasks: present, routines: present,
+	}
 	t.register(srv)
 }
 

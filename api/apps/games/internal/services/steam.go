@@ -20,7 +20,10 @@ type SteamService struct {
 	logger        *slog.Logger
 	clientFactory func(apiKey string) steam.Client
 	steamAPIKey   string
-	steam         SteamStore
+	games         GameReader
+	flags         GameFlagStore
+	syncs         SyncStore
+	wishlist      WishlistStore
 	integrations  *IntegrationsService
 }
 
@@ -72,7 +75,7 @@ func (service *SteamService) SyncUser(ctx context.Context, userID string) error 
 
 	labels, values := buildProgress(averagedAchievements(complete, gamesMap))
 
-	err = service.steam.SaveLibrary(ctx, userID, gamesMap, fetched, labels, values)
+	err = service.syncs.SaveLibrary(ctx, userID, gamesMap, fetched, labels, values)
 	if err != nil {
 		return err
 	}
@@ -104,7 +107,7 @@ func (service *SteamService) completeAchievements(
 		return complete, nil
 	}
 
-	stored, err := service.steam.GetAchievementsForGames(ctx, missing, userID)
+	stored, err := service.games.GetAchievementsForGames(ctx, missing, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -133,7 +136,7 @@ func (service *SteamService) buildGamesMap(
 		fmt.Sprintf("fetched %d owned games", len(ownedResp.Response.Games)),
 	)
 
-	existing, err := service.steam.GetAllGames(ctx, userID)
+	existing, err := service.games.GetAllGames(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -504,7 +507,7 @@ func (service *SteamService) GetAllGames(
 	ctx context.Context,
 	userID string,
 ) ([]models.Game, error) {
-	return service.steam.GetAllGames(ctx, userID)
+	return service.games.GetAllGames(ctx, userID)
 }
 
 // GetAveragedGames returns the games in the library-wide completion averages,
@@ -514,7 +517,7 @@ func (service *SteamService) GetAveragedGames(
 	userID string,
 	mode models.PlayMode,
 ) ([]models.Game, error) {
-	return service.steam.GetAveragedGames(ctx, userID, mode)
+	return service.games.GetAveragedGames(ctx, userID, mode)
 }
 
 // GetRealCompletionRate averages every averaged game that has achievements,
@@ -523,7 +526,7 @@ func (service *SteamService) GetRealCompletionRate(
 	ctx context.Context,
 	userID string,
 ) (string, error) {
-	games, err := service.steam.GetAveragedGamesWithAchievements(ctx, userID)
+	games, err := service.games.GetAveragedGamesWithAchievements(ctx, userID)
 	if err != nil {
 		return "", err
 	}
@@ -554,28 +557,28 @@ func (service *SteamService) GetDelisted(
 	ctx context.Context,
 	userID string,
 ) ([]models.Game, error) {
-	return service.steam.GetDelisted(ctx, userID)
+	return service.games.GetDelisted(ctx, userID)
 }
 
 func (service *SteamService) GetBacklog(
 	ctx context.Context,
 	userID string,
 ) ([]models.Game, error) {
-	return service.steam.GetBacklog(ctx, userID)
+	return service.games.GetBacklog(ctx, userID)
 }
 
 func (service *SteamService) GetInProgress(
 	ctx context.Context,
 	userID string,
 ) ([]models.Game, error) {
-	return service.steam.GetInProgress(ctx, userID)
+	return service.games.GetInProgress(ctx, userID)
 }
 
 func (service *SteamService) GetCompleted(
 	ctx context.Context,
 	userID string,
 ) ([]models.Game, error) {
-	return service.steam.GetCompleted(ctx, userID)
+	return service.games.GetCompleted(ctx, userID)
 }
 
 // SetFavourite flips the user-set favourite flag on a game.
@@ -585,7 +588,7 @@ func (service *SteamService) SetFavourite(
 	gameID int,
 	favourite bool,
 ) error {
-	return service.steam.SetFavourite(ctx, userID, gameID, favourite)
+	return service.flags.SetFavourite(ctx, userID, gameID, favourite)
 }
 
 // SetCoOp flips the user-set co-op flag on a game.
@@ -595,7 +598,7 @@ func (service *SteamService) SetCoOp(
 	gameID int,
 	coOp bool,
 ) error {
-	return service.steam.SetCoOp(ctx, userID, gameID, coOp)
+	return service.flags.SetCoOp(ctx, userID, gameID, coOp)
 }
 
 // GetLastSyncedAt returns the latest sync time, or nil when never synced.
@@ -603,7 +606,7 @@ func (service *SteamService) GetLastSyncedAt(
 	ctx context.Context,
 	userID string,
 ) (*time.Time, error) {
-	return service.steam.GetLastSyncedAt(ctx, userID)
+	return service.syncs.GetLastSyncedAt(ctx, userID)
 }
 
 // SyncGame refreshes one game's achievements and completion rate, and
@@ -629,7 +632,7 @@ func (service *SteamService) SyncGame(
 
 	// Looked up first: Steam rejects an app the user doesn't own, which would
 	// hide the not-found.
-	game, err := service.steam.GetGameByID(ctx, gameID, userID)
+	game, err := service.games.GetGameByID(ctx, gameID, userID)
 	if err != nil {
 		return err
 	}
@@ -643,7 +646,7 @@ func (service *SteamService) SyncGame(
 		return err
 	}
 
-	allGames, err := service.steam.GetAllGames(ctx, userID)
+	allGames, err := service.games.GetAllGames(ctx, userID)
 	if err != nil {
 		return err
 	}
@@ -667,7 +670,7 @@ func (service *SteamService) SyncGame(
 
 	labels, values := buildProgress(averagedAchievements(complete, gamesMap))
 
-	return service.steam.SaveGame(ctx, userID, game, rows, labels, values)
+	return service.syncs.SaveGame(ctx, userID, game, rows, labels, values)
 }
 
 // GetRecentlyActive returns up to recentGamesLimit most recently played games.
@@ -676,7 +679,7 @@ func (service *SteamService) GetRecentlyActive(
 	userID string,
 ) ([]models.RecentGame, error) {
 	const recentGamesLimit = 5
-	return service.steam.GetRecentlyActiveGames(ctx, userID, recentGamesLimit)
+	return service.games.GetRecentlyActiveGames(ctx, userID, recentGamesLimit)
 }
 
 func (service *SteamService) GetGameByID(
@@ -684,7 +687,7 @@ func (service *SteamService) GetGameByID(
 	gameID int,
 	userID string,
 ) (*models.Game, error) {
-	return service.steam.GetGameByID(ctx, gameID, userID)
+	return service.games.GetGameByID(ctx, gameID, userID)
 }
 
 func (service *SteamService) GetAchievementsForGame(
@@ -692,7 +695,7 @@ func (service *SteamService) GetAchievementsForGame(
 	gameID int,
 	userID string,
 ) ([]models.Achievement, error) {
-	achievementsMap, err := service.steam.GetAchievementsForGames(
+	achievementsMap, err := service.games.GetAchievementsForGames(
 		ctx,
 		[]int{gameID},
 		userID,
@@ -800,7 +803,7 @@ func (service *SteamService) syncWishlist(
 
 	items, err := service.fetchWishlist(ctx, wc, steamUserID, games)
 	if err == nil {
-		err = service.steam.ReplaceWishlist(ctx, userID, items)
+		err = service.wishlist.ReplaceWishlist(ctx, userID, items)
 	}
 	if err != nil {
 		service.logger.WarnContext(ctx, "steam wishlist sync failed",
@@ -860,5 +863,5 @@ func (service *SteamService) GetWishlist(
 	ctx context.Context,
 	userID string,
 ) ([]models.WishlistItem, error) {
-	return service.steam.GetWishlist(ctx, userID)
+	return service.wishlist.GetWishlist(ctx, userID)
 }

@@ -17,8 +17,8 @@ type Services struct {
 
 // Stores are the storage ports the services run on.
 type Stores struct {
-	Feeds       feedsStore
-	Items       itemsStore
+	Feeds       FeedStores
+	Items       ItemStores
 	FilterRules filterRulesStore
 	Email       emailPreferencesStore
 }
@@ -52,7 +52,8 @@ func New(
 		Auth:  authService,
 		Feeds: feedService,
 		Email: NewDailyEmailService(
-			logger, stores.Email, feedService, stores.Feeds, notifications, users, webURL,
+			logger, stores.Email, feedService, stores.Feeds.Subscriptions,
+			notifications, users, webURL,
 		),
 	}
 }

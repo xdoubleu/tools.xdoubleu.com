@@ -47,7 +47,7 @@ func TestTitleFromFilename(t *testing.T) {
 func TestAttachToCatalogBook_UnknownBook_PropagatesUpsertError(t *testing.T) {
 	db := testhelper.ConnectTestDB(testhelper.NewTestConfig().DBDsn)
 	//nolint:exhaustruct // only the books repo is needed for this call
-	s := &BookService{books: repositories.New(db).Books}
+	s := &BookService{stores: newBookStores(repositories.New(db).Books)}
 
 	book := &models.Book{ //nolint:exhaustruct //only fields needed for this call
 		ID:    uuid.New(),
@@ -67,7 +67,7 @@ func TestAttachToCatalogBook_UnknownBook_PropagatesUpsertError(t *testing.T) {
 func TestAttachToCatalogBook_CanceledContext_PropagatesNonNotFoundError(t *testing.T) {
 	db := testhelper.ConnectTestDB(testhelper.NewTestConfig().DBDsn)
 	//nolint:exhaustruct // only the books repo is needed for this call
-	s := &BookService{books: repositories.New(db).Books}
+	s := &BookService{stores: newBookStores(repositories.New(db).Books)}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()

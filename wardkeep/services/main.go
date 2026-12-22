@@ -30,14 +30,19 @@ func New(
 ) *Services {
 	say := notices{out: notifier, webURL: webURL}
 	wake := &wakeup{mu: sync.Mutex{}, ch: nil}
-	stores.Jobs = wakingJobs{JobStore: stores.Jobs, w: wake}
+	jobStore := newJobRoles(stores.Jobs)
+	jobStore.queue = wakingJobs{JobQueue: stores.Jobs, w: wake}
+	chats := newChatRoles(stores.Chats)
 	if stores.Chats != nil {
-		stores.Chats = wakingChats{ChatStore: stores.Chats, w: wake}
+		chats.life = wakingChats{ChatLifecycle: stores.Chats, w: wake}
 	}
 	ref := NewGitHubRef(github)
-	tasks := &TaskService{repo: stores.Tasks, repos: stores.Repos}
+	tasks := &TaskService{
+		read: stores.Tasks, edit: stores.Tasks, stages: stores.Tasks,
+		repos: stores.Repos,
+	}
 	jobs := &JobService{
-		jobs: stores.Jobs, tasks: stores.Tasks, repos: stores.Repos,
+		jobs: jobStore, tasks: newTaskRoles(stores.Tasks), repos: stores.Repos,
 		events: stores.Events, accounts: accounts, github: ref, release: release,
 		deploys: newDeployCache(), now: time.Now,
 		say: say, runners: stores.Runners, settings: stores.Settings,
@@ -59,9 +64,9 @@ func New(
 		Runners: &RunnerService{repo: stores.Runners, now: time.Now, say: say},
 		Jobs:    jobs,
 		Board:   &BoardService{tasks: tasks, jobs: jobs},
-		Reports: newReportService(tasks, stores.Repos),
+		Reports: newReportService(tasks, stores.Tasks, stores.Repos),
 		Chats: &ChatService{
-			chats: stores.Chats, repos: stores.Repos, tasks: stores.Tasks,
+			chats: chats, repos: stores.Repos, tasks: stores.Tasks,
 			runners: stores.Runners, accounts: accounts, now: time.Now,
 			askPoll: askPollEvery,
 		},

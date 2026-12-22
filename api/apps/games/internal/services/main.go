@@ -39,7 +39,10 @@ func New(
 		logger:        logger,
 		clientFactory: steamFactory,
 		steamAPIKey:   config.SteamAPIKey,
-		steam:         stores.Steam,
+		games:         stores.Games,
+		flags:         stores.Flags,
+		syncs:         stores.Sync,
+		wishlist:      stores.Wishlist,
 		integrations:  integrations,
 	}
 

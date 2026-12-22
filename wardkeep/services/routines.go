@@ -113,7 +113,7 @@ func (s *JobService) DeleteRoutine(
 	if _, err := s.routines.Get(ctx, repoID, name); err != nil {
 		return err
 	}
-	job, err := s.jobs.CancelRoutine(ctx, repoID, name)
+	job, err := s.jobs.queue.CancelRoutine(ctx, repoID, name)
 	if err != nil && !errors.Is(err, storage.ErrNotFound) {
 		return err
 	}
@@ -133,7 +133,7 @@ func (s *JobService) ListRoutines(ctx context.Context) ([]models.Routine, error)
 		return nil, err
 	}
 	for i := range list {
-		last, lastErr := s.jobs.LastForRoutine(ctx, list[i].RepoID, list[i].Name)
+		last, lastErr := s.jobs.history.LastForRoutine(ctx, list[i].RepoID, list[i].Name)
 		if errors.Is(lastErr, storage.ErrNotFound) {
 			continue
 		}
@@ -188,7 +188,7 @@ func (s *JobService) createRoutineJob(
 	if err = activeRepo(repo); err != nil {
 		return nil, err
 	}
-	job, err := s.jobs.Create(ctx, models.Job{
+	job, err := s.jobs.queue.Create(ctx, models.Job{
 		ID: uuid.Nil, Kind: "", TaskID: uuid.Nil, TaskNumber: 0, Routine: routine.Name,
 		RepoID: repo.ID, Harness: "", Model: "",
 		Prompt: routinePrompt(routine.Name), Status: "",
@@ -245,7 +245,7 @@ func (s *JobService) StopRoutine(
 	if !actor.CanManageRoutines() {
 		return nil, forbidden("only an admin or an agent can stop a routine")
 	}
-	job, err := s.jobs.CancelRoutine(ctx, repoID, name)
+	job, err := s.jobs.queue.CancelRoutine(ctx, repoID, name)
 	if errors.Is(err, storage.ErrNotFound) {
 		return nil, conflict("this routine has no queued or running job")
 	}

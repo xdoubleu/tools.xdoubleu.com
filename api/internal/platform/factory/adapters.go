@@ -28,6 +28,29 @@ type JobAccounts interface {
 	OwnerNames(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]string, error)
 }
 
+// The repositories serve each storage role a service takes.
+var (
+	_ services.TaskReader       = (*repositories.TasksRepository)(nil)
+	_ services.TaskEditor       = (*repositories.TasksRepository)(nil)
+	_ services.TaskStages       = (*repositories.TasksRepository)(nil)
+	_ services.TaskPickup       = (*repositories.TasksRepository)(nil)
+	_ services.TaskMerges       = (*repositories.TasksRepository)(nil)
+	_ services.ReporterRecorder = (*repositories.TasksRepository)(nil)
+	_ services.ReporterClaims   = (*repositories.TasksRepository)(nil)
+	_ services.ChatTasks        = (*repositories.TasksRepository)(nil)
+	_ services.JobReader        = (*repositories.JobsRepository)(nil)
+	_ services.JobQueue         = (*repositories.JobsRepository)(nil)
+	_ services.JobQueueState    = (*repositories.JobsRepository)(nil)
+	_ services.JobHistory       = (*repositories.JobsRepository)(nil)
+	_ services.JobRecords       = (*repositories.JobsRepository)(nil)
+	_ services.JobPullRequests  = (*repositories.JobsRepository)(nil)
+	_ services.ChatReader       = (*repositories.ChatsRepository)(nil)
+	_ services.ChatLog          = (*repositories.ChatsRepository)(nil)
+	_ services.ChatLifecycle    = (*repositories.ChatsRepository)(nil)
+	_ services.ChatPurger       = (*repositories.ChatsRepository)(nil)
+	_ services.ChatJobs         = (*repositories.ChatsRepository)(nil)
+)
+
 func newStores(r *repositories.Repositories) services.Stores {
 	return services.Stores{
 		Tasks: r.Tasks, Repos: r.Repos, Runners: r.Runners, Jobs: r.Jobs,

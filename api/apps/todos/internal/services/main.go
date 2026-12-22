@@ -1,4 +1,4 @@
-// Package services holds the todos rules; storage sits behind Repository.
+// Package services holds the todos rules; storage sits behind the *Store roles.
 package services
 
 import (
@@ -29,9 +29,11 @@ func invalid(format string, args ...any) error {
 	return fmt.Errorf("%w: %s", ErrInvalid, fmt.Sprintf(format, args...))
 }
 
-// Repository is the storage the service depends on. Every method is scoped to
-// userID, and reports another user's rows as database.ErrResourceNotFound.
-type Repository interface {
+// The storage roles TodosService depends on. Every method is scoped to userID,
+// and reports another user's rows as database.ErrResourceNotFound.
+
+// TaskStore stores tasks.
+type TaskStore interface {
 	ListTasks(
 		ctx context.Context, userID string, f models.TaskFilter,
 	) ([]models.Task, error)
@@ -46,7 +48,10 @@ type Repository interface {
 		ctx context.Context, userID string, id uuid.UUID, done bool, now time.Time,
 	) (models.Task, error)
 	DeleteTask(ctx context.Context, userID string, id uuid.UUID) error
+}
 
+// SubtaskStore stores a task's subtasks.
+type SubtaskStore interface {
 	CreateSubtask(
 		ctx context.Context, userID string, taskID uuid.UUID, id uuid.NullUUID, title string,
 	) (models.Subtask, error)
@@ -54,7 +59,10 @@ type Repository interface {
 		ctx context.Context, userID string, id uuid.UUID, title string, done bool,
 	) (models.Subtask, error)
 	DeleteSubtask(ctx context.Context, userID string, id uuid.UUID) error
+}
 
+// ProjectStore stores projects.
+type ProjectStore interface {
 	ListProjects(ctx context.Context, userID string) ([]models.Project, error)
 	CreateProject(
 		ctx context.Context, userID string, id uuid.NullUUID, name, color string,
@@ -63,7 +71,10 @@ type Repository interface {
 		ctx context.Context, userID string, id uuid.UUID, name, color string,
 	) (models.Project, error)
 	DeleteProject(ctx context.Context, userID string, id uuid.UUID) error
+}
 
+// LabelStore stores labels.
+type LabelStore interface {
 	ListLabels(ctx context.Context, userID string) ([]models.Label, error)
 	CreateLabel(
 		ctx context.Context, userID string, id uuid.NullUUID, name, color string,
@@ -74,26 +85,43 @@ type Repository interface {
 	DeleteLabel(ctx context.Context, userID string, id uuid.UUID) error
 }
 
+// Stores is the storage TodosService needs, one field per role.
+type Stores struct {
+	Tasks    TaskStore
+	Subtasks SubtaskStore
+	Projects ProjectStore
+	Labels   LabelStore
+}
+
 type Services struct {
 	Auth  auth.Service
 	Todos *TodosService
 }
 
-func New(repo Repository, authService auth.Service) *Services {
+func New(stores Stores, authService auth.Service) *Services {
 	return &Services{
 		Auth:  authService,
-		Todos: NewTodosService(repo, time.Now),
+		Todos: NewTodosService(stores, time.Now),
 	}
 }
 
 // TodosService holds the per-user task, project, label and subtask rules.
 type TodosService struct {
-	repo Repository
-	now  func() time.Time
+	tasks    TaskStore
+	subtasks SubtaskStore
+	projects ProjectStore
+	labels   LabelStore
+	now      func() time.Time
 }
 
-func NewTodosService(repo Repository, now func() time.Time) *TodosService {
-	return &TodosService{repo: repo, now: now}
+func NewTodosService(stores Stores, now func() time.Time) *TodosService {
+	return &TodosService{
+		tasks:    stores.Tasks,
+		subtasks: stores.Subtasks,
+		projects: stores.Projects,
+		labels:   stores.Labels,
+		now:      now,
+	}
 }
 
 // validText trims s and checks it is non-empty and at most limit runes.
@@ -116,7 +144,7 @@ func (s *TodosService) ListTasks(
 	if f.Today.IsZero() {
 		f.Today = s.now().UTC()
 	}
-	return s.repo.ListTasks(ctx, userID, f)
+	return s.tasks.ListTasks(ctx, userID, f)
 }
 
 func (s *TodosService) GetTask(
@@ -124,7 +152,7 @@ func (s *TodosService) GetTask(
 	userID string,
 	id uuid.UUID,
 ) (models.Task, error) {
-	return s.repo.GetTask(ctx, userID, id)
+	return s.tasks.GetTask(ctx, userID, id)
 }
 
 func (s *TodosService) CreateTask(
@@ -137,7 +165,7 @@ func (s *TodosService) CreateTask(
 	if err != nil {
 		return models.Task{}, err
 	}
-	return s.repo.CreateTask(ctx, userID, id, in)
+	return s.tasks.CreateTask(ctx, userID, id, in)
 }
 
 // UpdateTask replaces the task's editable fields.
@@ -151,7 +179,7 @@ func (s *TodosService) UpdateTask(
 	if err != nil {
 		return models.Task{}, err
 	}
-	return s.repo.UpdateTask(ctx, userID, id, in)
+	return s.tasks.UpdateTask(ctx, userID, id, in)
 }
 
 func normalizeTask(in models.TaskInput) (models.TaskInput, error) {
@@ -193,12 +221,12 @@ func (s *TodosService) SetTaskDone(
 	id uuid.UUID,
 	done bool,
 ) (models.Task, error) {
-	before, err := s.repo.GetTask(ctx, userID, id)
+	before, err := s.tasks.GetTask(ctx, userID, id)
 	if err != nil {
 		return models.Task{}, err
 	}
 	now := s.now()
-	task, err := s.repo.SetTaskDone(ctx, userID, id, done, now)
+	task, err := s.tasks.SetTaskDone(ctx, userID, id, done, now)
 	if err != nil {
 		return models.Task{}, err
 	}
@@ -245,7 +273,7 @@ func (s *TodosService) spawnNext(
 		}
 		in.LabelIDs = append(in.LabelIDs, lid)
 	}
-	_, err := s.repo.CreateTask(
+	_, err := s.tasks.CreateTask(
 		ctx, userID, uuid.NullUUID{UUID: uuid.Nil, Valid: false}, in,
 	)
 	return err
@@ -256,7 +284,7 @@ func (s *TodosService) DeleteTask(
 	userID string,
 	id uuid.UUID,
 ) error {
-	return s.repo.DeleteTask(ctx, userID, id)
+	return s.tasks.DeleteTask(ctx, userID, id)
 }
 
 func (s *TodosService) CreateSubtask(
@@ -270,7 +298,7 @@ func (s *TodosService) CreateSubtask(
 	if err != nil {
 		return models.Subtask{}, err
 	}
-	return s.repo.CreateSubtask(ctx, userID, taskID, id, title)
+	return s.subtasks.CreateSubtask(ctx, userID, taskID, id, title)
 }
 
 func (s *TodosService) UpdateSubtask(
@@ -284,7 +312,7 @@ func (s *TodosService) UpdateSubtask(
 	if err != nil {
 		return models.Subtask{}, err
 	}
-	return s.repo.UpdateSubtask(ctx, userID, id, title, done)
+	return s.subtasks.UpdateSubtask(ctx, userID, id, title, done)
 }
 
 func (s *TodosService) DeleteSubtask(
@@ -292,7 +320,7 @@ func (s *TodosService) DeleteSubtask(
 	userID string,
 	id uuid.UUID,
 ) error {
-	return s.repo.DeleteSubtask(ctx, userID, id)
+	return s.subtasks.DeleteSubtask(ctx, userID, id)
 }
 
 func validTag(name, color string) (string, string, error) {
@@ -311,7 +339,7 @@ func (s *TodosService) ListProjects(
 	ctx context.Context,
 	userID string,
 ) ([]models.Project, error) {
-	return s.repo.ListProjects(ctx, userID)
+	return s.projects.ListProjects(ctx, userID)
 }
 
 func (s *TodosService) CreateProject(
@@ -324,7 +352,7 @@ func (s *TodosService) CreateProject(
 	if err != nil {
 		return models.Project{}, err
 	}
-	return s.repo.CreateProject(ctx, userID, id, name, color)
+	return s.projects.CreateProject(ctx, userID, id, name, color)
 }
 
 func (s *TodosService) UpdateProject(
@@ -337,7 +365,7 @@ func (s *TodosService) UpdateProject(
 	if err != nil {
 		return models.Project{}, err
 	}
-	return s.repo.UpdateProject(ctx, userID, id, name, color)
+	return s.projects.UpdateProject(ctx, userID, id, name, color)
 }
 
 // DeleteProject removes the project; its tasks move to the Inbox.
@@ -346,14 +374,14 @@ func (s *TodosService) DeleteProject(
 	userID string,
 	id uuid.UUID,
 ) error {
-	return s.repo.DeleteProject(ctx, userID, id)
+	return s.projects.DeleteProject(ctx, userID, id)
 }
 
 func (s *TodosService) ListLabels(
 	ctx context.Context,
 	userID string,
 ) ([]models.Label, error) {
-	return s.repo.ListLabels(ctx, userID)
+	return s.labels.ListLabels(ctx, userID)
 }
 
 func (s *TodosService) CreateLabel(
@@ -366,7 +394,7 @@ func (s *TodosService) CreateLabel(
 	if err != nil {
 		return models.Label{}, err
 	}
-	return s.repo.CreateLabel(ctx, userID, id, name, color)
+	return s.labels.CreateLabel(ctx, userID, id, name, color)
 }
 
 func (s *TodosService) UpdateLabel(
@@ -379,7 +407,7 @@ func (s *TodosService) UpdateLabel(
 	if err != nil {
 		return models.Label{}, err
 	}
-	return s.repo.UpdateLabel(ctx, userID, id, name, color)
+	return s.labels.UpdateLabel(ctx, userID, id, name, color)
 }
 
 func (s *TodosService) DeleteLabel(
@@ -387,5 +415,5 @@ func (s *TodosService) DeleteLabel(
 	userID string,
 	id uuid.UUID,
 ) error {
-	return s.repo.DeleteLabel(ctx, userID, id)
+	return s.labels.DeleteLabel(ctx, userID, id)
 }

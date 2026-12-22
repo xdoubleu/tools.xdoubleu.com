@@ -14,7 +14,7 @@ const LastChanceWindow = 48 * time.Hour
 // ExpireDue hides every unread item past its feed's lifetime, plus old unread
 // items the user's history ranks very low, and returns how many it hid.
 func (s *FeedService) ExpireDue(ctx context.Context) (int64, error) {
-	due, err := s.items.ExpireDue(ctx)
+	due, err := s.expiry.ExpireDue(ctx)
 	if err != nil {
 		return due, err
 	}
@@ -28,8 +28,8 @@ func (s *FeedService) DigestItems(
 	ctx context.Context,
 	limit int,
 ) ([]models.DigestItem, []models.DigestItem, error) {
-	newest, newestErr := s.items.DigestNewest(ctx, limit)
-	lastChance, lastChanceErr := s.items.DigestLastChance(
+	newest, newestErr := s.expiry.DigestNewest(ctx, limit)
+	lastChance, lastChanceErr := s.expiry.DigestLastChance(
 		ctx, limit, LastChanceWindow,
 	)
 	if err := errors.Join(newestErr, lastChanceErr); err != nil {

@@ -16,10 +16,13 @@ import (
 	"tools.xdoubleu.com/apps/movies/pkg/tmdb"
 )
 
-// fakeStore serves one entry; embedding the interface leaves any other call
+// fakeStore serves one entry; embedding the interfaces leaves any other call
 // to panic.
 type fakeStore struct {
-	moviesStore
+	titleCatalog
+	backlogStore
+	watchHistory
+	providerPrefs
 	entry   models.Entry
 	seasons []models.Season
 	ticked  map[int][]*time.Time
@@ -111,7 +114,10 @@ func seriesStore() *fakeStore {
 func newTestService(
 	store *fakeStore, fam *fakeFamily, now time.Time,
 ) *MovieService {
-	return NewMovieService(store, fam, nil, func() time.Time { return now })
+	stores := MovieStores{
+		Titles: store, Backlog: store, Watches: store, Providers: store,
+	}
+	return NewMovieService(stores, fam, nil, func() time.Time { return now })
 }
 
 func TestOwner(t *testing.T) {

@@ -47,7 +47,7 @@ func (p *Protocol) Sync(ctx context.Context, req SyncRequest) (SyncResult, error
 		p.warmCovers(ctx, req.UserID, books)
 	})
 
-	stateByBook, err := p.d.Library.ListReadingStates(ctx, req.UserID)
+	stateByBook, err := p.d.States.ListReadingStates(ctx, req.UserID)
 	if err != nil {
 		return res, err
 	}

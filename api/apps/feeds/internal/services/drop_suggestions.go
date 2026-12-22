@@ -26,7 +26,7 @@ func (s *FeedService) GetDropSuggestions(
 	ctx context.Context,
 	userID string,
 ) ([]models.DropSuggestion, error) {
-	return s.feeds.ListDropSuggestions(ctx, userID, models.DropCriteria{
+	return s.drops.ListDropSuggestions(ctx, userID, models.DropCriteria{
 		Since:           time.Now().Add(-DropWindow),
 		MinFailures:     DropMinFailures,
 		MinItems:        DropMinItems,
@@ -40,5 +40,5 @@ func (s *FeedService) DismissDropSuggestion(
 	userID string,
 	feedID uuid.UUID,
 ) error {
-	return s.feeds.DismissDropSuggestion(ctx, userID, feedID)
+	return s.drops.DismissDropSuggestion(ctx, userID, feedID)
 }

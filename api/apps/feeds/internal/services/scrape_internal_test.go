@@ -349,7 +349,7 @@ func TestFetchPaginatedPostLinksFollowsNextPageAndDedupes(t *testing.T) {
 	`)
 
 	s := NewFeedService(
-		slog.Default(), nil, nil, nil, nil, webFetch, "", nil, nil, "", nil,
+		slog.Default(), nil, noFeedStores, noItemStores, nil, webFetch, "", nil, nil, "", nil,
 	)
 	links, err := s.fetchPaginatedPostLinks(
 		context.Background(), "https://example.com/blog",
@@ -382,7 +382,7 @@ func TestFetchPaginatedPostLinksStopsWhenNextPageHasNoPosts(t *testing.T) {
 	`))
 
 	s := NewFeedService(
-		slog.Default(), nil, nil, nil, nil, webFetch, "", nil, nil, "", nil,
+		slog.Default(), nil, noFeedStores, noItemStores, nil, webFetch, "", nil, nil, "", nil,
 	)
 	links, err := s.fetchPaginatedPostLinks(
 		context.Background(), "https://example.com/blog", firstPage,
@@ -419,7 +419,7 @@ func TestFetchPaginatedPostLinksFiltersLocaleSwitcherOnLaterPages(t *testing.T) 
 	`)
 
 	s := NewFeedService(
-		slog.Default(), nil, nil, nil, nil, webFetch, "", nil, nil, "", nil,
+		slog.Default(), nil, noFeedStores, noItemStores, nil, webFetch, "", nil, nil, "", nil,
 	)
 	links, err := s.fetchPaginatedPostLinks(
 		context.Background(),
@@ -472,7 +472,7 @@ func TestFetchPaginatedPostLinksWalksUntilNoNewLinks(t *testing.T) {
 	}
 
 	s := NewFeedService(
-		slog.Default(), nil, nil, nil, nil, webFetch, "", nil, nil, "", nil,
+		slog.Default(), nil, noFeedStores, noItemStores, nil, webFetch, "", nil, nil, "", nil,
 	)
 	links, err := s.fetchPaginatedPostLinks(
 		context.Background(), "https://example.com/blog", firstPage,
@@ -511,7 +511,7 @@ func TestFetchPaginatedPostLinksStopsOnPaginationLoop(t *testing.T) {
 	`)
 
 	s := NewFeedService(
-		slog.Default(), nil, nil, nil, nil, webFetch, "", nil, nil, "", nil,
+		slog.Default(), nil, noFeedStores, noItemStores, nil, webFetch, "", nil, nil, "", nil,
 	)
 	links, err := s.fetchPaginatedPostLinks(
 		context.Background(), "https://example.com/blog", firstPage,

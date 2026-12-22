@@ -20,7 +20,7 @@ func (s *JobService) AddProgressNote(
 	runnerID, jobID uuid.UUID,
 	body string,
 ) error {
-	job, err := s.jobs.Get(ctx, jobID)
+	job, err := s.jobs.read.Get(ctx, jobID)
 	if err != nil {
 		return err
 	}
@@ -41,6 +41,6 @@ func (s *JobService) AddProgressNote(
 	if utf8.RuneCountInString(body) > maxProgressNote {
 		body = string([]rune(body)[:maxProgressNote])
 	}
-	_, err = s.tasks.AddComment(ctx, job.TaskID, "runner:"+runnerID.String(), body)
+	_, err = s.tasks.edit.AddComment(ctx, job.TaskID, "runner:"+runnerID.String(), body)
 	return err
 }

@@ -26,8 +26,8 @@ const (
 )
 
 type JobService struct {
-	jobs   JobStore
-	tasks  TaskStore
+	jobs   jobRoles
+	tasks  taskRoles
 	repos  RepoStore
 	events JobEventStore
 	// accounts is nil when jobs get no agent account of their own.
@@ -44,7 +44,7 @@ type JobService struct {
 	linked    LinkedPullRequestStore
 	lingering LingeringPullRequestStore
 	routines  RoutineStore
-	chats     ChatStore
+	chats     ChatJobs
 	// ciAgreements compares local-ci with ci-pass.
 	ciAgreements CIAgreementStore
 	// imageDigest is nil when parked tasks are never resumed.
@@ -112,7 +112,7 @@ func branchFor(task *models.Task) string {
 // branchOf is the branch a task's job works on: the local branch of a task handed
 // off from a chat, else the task's own.
 func (s *JobService) branchOf(ctx context.Context, task *models.Task) string {
-	if _, branch, err := s.tasks.Pin(ctx, task.ID); err == nil && branch != "" {
+	if _, branch, err := s.tasks.pickup.Pin(ctx, task.ID); err == nil && branch != "" {
 		return branch
 	}
 	return branchFor(task)
@@ -138,7 +138,7 @@ func (s *JobService) Run(
 	if !actor.IsBrowserAdmin() {
 		return nil, forbidden("only a human admin in a browser session can run a task")
 	}
-	task, err := s.tasks.Get(ctx, taskID)
+	task, err := s.tasks.read.Get(ctx, taskID)
 	if err != nil {
 		return nil, err
 	}
@@ -149,7 +149,7 @@ func (s *JobService) Run(
 	if err = activeRepo(repo); err != nil {
 		return nil, err
 	}
-	existing, err := s.jobs.ByTask(ctx, taskID)
+	existing, err := s.jobs.read.ByTask(ctx, taskID)
 	if err != nil {
 		return nil, err
 	}
@@ -166,7 +166,7 @@ func (s *JobService) Run(
 		return nil, err
 	}
 
-	job, err := s.jobs.Create(ctx, models.Job{
+	job, err := s.jobs.queue.Create(ctx, models.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID: uuid.Nil, Kind: "", TaskID: taskID, TaskNumber: 0, Routine: "", RepoID: repo.ID,
 		Harness: "", Model: "",
@@ -180,7 +180,8 @@ func (s *JobService) Run(
 	if err != nil {
 		return nil, err
 	}
-	if _, err = moveStage(ctx, s.tasks, taskID, models.StatusInProgress); err != nil {
+	if _, err = moveStage(
+		ctx, s.tasks.stages, taskID, models.StatusInProgress); err != nil {
 		return nil, err
 	}
 	return job, nil
@@ -194,11 +195,11 @@ func (s *JobService) FinishedTasks(
 	ctx context.Context,
 	ids []uuid.UUID,
 ) ([]uuid.UUID, error) {
-	statuses, err := s.tasks.Statuses(ctx, ids)
+	statuses, err := s.tasks.pickup.Statuses(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
-	withPR, err := s.jobs.WithPullRequest(ctx, ids)
+	withPR, err := s.jobs.pulls.WithPullRequest(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -224,10 +225,10 @@ func (s *JobService) Stop(
 	if !actor.IsBrowserAdmin() {
 		return nil, forbidden("only a human admin in a browser session can stop a job")
 	}
-	if _, err := s.tasks.Get(ctx, taskID); err != nil {
+	if _, err := s.tasks.read.Get(ctx, taskID); err != nil {
 		return nil, err
 	}
-	job, err := s.jobs.CancelForTask(ctx, taskID)
+	job, err := s.jobs.queue.CancelForTask(ctx, taskID)
 	if errors.Is(err, storage.ErrNotFound) {
 		return nil, conflict("this task has no queued or running job")
 	}
@@ -250,7 +251,7 @@ func (s *JobService) Stop(
 // CancelForTask ends the task's queued or running job without moving the task, for
 // a task that no longer needs it. A task with no active job is not an error.
 func (s *JobService) CancelForTask(ctx context.Context, taskID uuid.UUID) error {
-	job, err := s.jobs.CancelForTask(ctx, taskID)
+	job, err := s.jobs.queue.CancelForTask(ctx, taskID)
 	if errors.Is(err, storage.ErrNotFound) {
 		return nil
 	}
@@ -302,11 +303,11 @@ func (s *JobService) ClaimQueued(
 		return claimed, err
 	}
 	// A Claude job claimed in a limit would only fail the same way.
-	until, limitErr := s.jobs.ActiveLimit(ctx)
+	until, limitErr := s.jobs.state.ActiveLimit(ctx)
 	if limitErr != nil {
 		return nil, limitErr
 	}
-	job, err := s.jobs.Claim(
+	job, err := s.jobs.queue.Claim(
 		ctx, runnerID, max(maxJobs, 1), harness, model, until != nil,
 	)
 	if errors.Is(err, storage.ErrNotFound) ||
@@ -333,7 +334,7 @@ func (s *JobService) ClaimQueued(
 	}
 	resume := ""
 	if job.ParentJobID != nil {
-		parent, parentErr := s.jobs.Get(ctx, *job.ParentJobID)
+		parent, parentErr := s.jobs.read.Get(ctx, *job.ParentJobID)
 		if parentErr != nil {
 			return nil, parentErr
 		}
@@ -360,7 +361,7 @@ func (s *JobService) pinnedHere(
 	if job.TaskID == uuid.Nil {
 		return false, nil
 	}
-	pinned, branch, err := s.tasks.Pin(ctx, job.TaskID)
+	pinned, branch, err := s.tasks.pickup.Pin(ctx, job.TaskID)
 	if err != nil {
 		return false, err
 	}
@@ -373,7 +374,7 @@ const PinnedWait = 10 * time.Minute
 
 // expirePinned parks the tasks whose queued job waits for a runner that is gone.
 func (s *JobService) expirePinned(ctx context.Context) error {
-	expired, err := s.jobs.ExpirePinned(ctx, s.now().Add(-PinnedWait))
+	expired, err := s.jobs.queue.ExpirePinned(ctx, s.now().Add(-PinnedWait))
 	if err != nil {
 		return err
 	}
@@ -406,7 +407,7 @@ func (s *JobService) claimChat(
 	if err != nil {
 		return nil, err
 	}
-	job, err := s.jobs.Get(ctx, session.JobID)
+	job, err := s.jobs.read.Get(ctx, session.JobID)
 	if err != nil {
 		return nil, err
 	}
@@ -438,7 +439,7 @@ func (s *JobService) CheckIn(
 	id uuid.UUID,
 	sessionID string,
 ) (bool, string, error) {
-	nudge, err := s.jobs.CheckIn(ctx, id, sessionID)
+	nudge, err := s.jobs.queue.CheckIn(ctx, id, sessionID)
 	if errors.Is(err, storage.ErrNotFound) {
 		return true, "", nil
 	}
@@ -487,7 +488,7 @@ func (s *JobService) Complete(
 	limited = limited && !envFault
 	prURL, note := s.checkedPullRequest(ctx, id, strings.TrimSpace(prURL))
 	resetsAt := plausibleReset(limitResetsAt, time.Now())
-	job, err := s.jobs.Complete(ctx, id, status, outcome, sessionID, prURL, runnerID,
+	job, err := s.jobs.queue.Complete(ctx, id, status, outcome, sessionID, prURL, runnerID,
 		limited, resetsAt)
 	if errors.Is(err, storage.ErrNotFound) {
 		return nil, conflict("the job is no longer running")
@@ -653,7 +654,7 @@ func (s *JobService) requeueLimited(
 	job *models.Job,
 	envFault bool,
 ) (bool, error) {
-	jobs, err := s.jobs.ByTask(ctx, job.TaskID)
+	jobs, err := s.jobs.read.ByTask(ctx, job.TaskID)
 	if err != nil {
 		return false, err
 	}
@@ -687,7 +688,7 @@ func (s *JobService) envFaultsSince(
 	ctx context.Context,
 	taskID uuid.UUID,
 ) (time.Time, error) {
-	comments, err := s.tasks.Comments(ctx, taskID)
+	comments, err := s.tasks.read.Comments(ctx, taskID)
 	if err != nil {
 		return time.Time{}, err
 	}
@@ -712,7 +713,7 @@ func (s *JobService) queueContinuation(
 	if job.SessionID != "" {
 		prompt, parent = continuation, &job.ID
 	}
-	_, err := s.jobs.Create(ctx, models.Job{
+	_, err := s.jobs.queue.Create(ctx, models.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID:              uuid.Nil,
 		Kind:            "",
@@ -811,7 +812,7 @@ func limitUntil(at *time.Time) string {
 
 // ActiveLimit is when the latest Claude usage limit lifts, nil if none is in force.
 func (s *JobService) ActiveLimit(ctx context.Context) (*time.Time, error) {
-	return s.jobs.ActiveLimit(ctx)
+	return s.jobs.state.ActiveLimit(ctx)
 }
 
 // announceEnd tells Slack only when a job's end needs the owner: a runner fault, a
@@ -844,7 +845,7 @@ func (s *JobService) announceEnd(
 
 // taskLink is the task as a Slack link, or plain words when it can't be read.
 func (s *JobService) taskLink(ctx context.Context, taskID uuid.UUID) string {
-	task, err := s.tasks.Get(ctx, taskID)
+	task, err := s.tasks.read.Get(ctx, taskID)
 	if err != nil {
 		return "a task"
 	}
@@ -862,7 +863,7 @@ func (s *JobService) checkedPullRequest(
 	if prURL == "" {
 		return "", ""
 	}
-	job, err := s.jobs.Get(ctx, jobID)
+	job, err := s.jobs.read.Get(ctx, jobID)
 	if err != nil {
 		return "", noteDropped("it could not be checked")
 	}
@@ -889,7 +890,7 @@ func (s *JobService) ExpireLost(ctx context.Context) error {
 		// Best effort: a failed purge is tried again on the next sweep.
 		_, _ = s.chats.PurgeClosed(ctx, s.now().Add(-ChatEventsKeptFor))
 	}
-	lost, err := s.jobs.ExpireLost(ctx, s.now().Add(-LostAfter))
+	lost, err := s.jobs.queue.ExpireLost(ctx, s.now().Add(-LostAfter))
 	if err != nil {
 		return err
 	}
@@ -926,8 +927,8 @@ const autoPickupAuthor = "system:auto-pickup"
 // the job is for.
 func (s *JobService) pickUp(ctx context.Context) error {
 	// Best effort: the next claim looks again.
-	_ = s.tasks.NoteAutoPickupOff(ctx)
-	next, err := s.tasks.NextReady(ctx)
+	_ = s.tasks.pickup.NoteAutoPickupOff(ctx)
+	next, err := s.tasks.pickup.NextReady(ctx)
 	if errors.Is(err, storage.ErrNotFound) {
 		return nil
 	}
@@ -949,7 +950,7 @@ func (s *JobService) pickUp(ctx context.Context) error {
 	if reason := notCoveredReason(access, repo); reason != "" {
 		return s.blockPickup(ctx, next.TaskID, reason)
 	}
-	_, err = s.jobs.Create(ctx, models.Job{
+	_, err = s.jobs.queue.Create(ctx, models.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID:              uuid.Nil,
 		Kind:            "",
@@ -983,7 +984,7 @@ func (s *JobService) pickUp(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	_, err = moveStage(ctx, s.tasks, next.TaskID, models.StatusInProgress)
+	_, err = moveStage(ctx, s.tasks.stages, next.TaskID, models.StatusInProgress)
 	return err
 }
 
@@ -995,10 +996,10 @@ func (s *JobService) blockPickup(
 	reason string,
 ) error {
 	body := "Not picked up automatically: " + reason
-	if _, err := s.tasks.AddComment(ctx, taskID, systemAuthor, body); err != nil {
+	if _, err := s.tasks.edit.AddComment(ctx, taskID, systemAuthor, body); err != nil {
 		return err
 	}
-	_, err := s.tasks.BlockPickup(ctx, taskID, reason)
+	_, err := s.tasks.pickup.BlockPickup(ctx, taskID, reason)
 	return err
 }
 
@@ -1040,7 +1041,7 @@ func (s *JobService) SetPickupPaused(
 // QueuedCount is how many jobs wait for a runner, which a runner's watchdog
 // compares with its own claims.
 func (s *JobService) QueuedCount(ctx context.Context) (int, error) {
-	return s.jobs.CountQueued(ctx)
+	return s.jobs.state.CountQueued(ctx)
 }
 
 // OfflineAfter is how long a job may wait with no runner online before Slack hears
@@ -1051,7 +1052,7 @@ const OfflineAfter = 10 * time.Minute
 // than OfflineAfter and no runner is online. A runner that is online but busy
 // with another job is not offline.
 func (s *JobService) CheckRunnerOffline(ctx context.Context) error {
-	job, err := s.jobs.OldestQueued(ctx)
+	job, err := s.jobs.state.OldestQueued(ctx)
 	if errors.Is(err, storage.ErrNotFound) {
 		s.setAlerted(uuid.Nil)
 		return nil
@@ -1098,7 +1099,7 @@ func (s *JobService) Stalled(ctx context.Context) (bool, error) {
 }
 
 func (s *JobService) stalledJob(ctx context.Context) (*models.Job, error) {
-	job, err := s.jobs.OldestQueued(ctx)
+	job, err := s.jobs.state.OldestQueued(ctx)
 	if errors.Is(err, storage.ErrNotFound) {
 		return nil, nil //nolint:nilnil // no stall is an answer, not an error
 	}
@@ -1108,11 +1109,11 @@ func (s *JobService) stalledJob(ctx context.Context) (*models.Job, error) {
 	if s.now().Sub(job.CreatedAt) < StallAfter {
 		return nil, nil //nolint:nilnil // still within the grace period
 	}
-	running, err := s.jobs.AnyRunning(ctx)
+	running, err := s.jobs.state.AnyRunning(ctx)
 	if err != nil || running {
 		return nil, err
 	}
-	until, err := s.jobs.ActiveLimit(ctx)
+	until, err := s.jobs.state.ActiveLimit(ctx)
 	if err != nil || until != nil {
 		return nil, err
 	}
@@ -1169,10 +1170,10 @@ func (s *JobService) finishTask(
 	author, body string,
 	to models.Status,
 ) error {
-	if _, err := s.tasks.AddComment(ctx, taskID, author, body); err != nil {
+	if _, err := s.tasks.edit.AddComment(ctx, taskID, author, body); err != nil {
 		return err
 	}
-	_, err := moveStage(ctx, s.tasks, taskID, to)
+	_, err := moveStage(ctx, s.tasks.stages, taskID, to)
 	return err
 }
 
@@ -1181,7 +1182,7 @@ func (s *JobService) ByTask(
 	ctx context.Context,
 	taskID uuid.UUID,
 ) ([]models.Job, error) {
-	return s.jobs.ByTask(ctx, taskID)
+	return s.jobs.read.ByTask(ctx, taskID)
 }
 
 // startQueuedTask moves the Ready task of a claimed job to In progress: a task
@@ -1190,14 +1191,14 @@ func (s *JobService) startQueuedTask(ctx context.Context, job *models.Job) error
 	if job.TaskID == uuid.Nil {
 		return nil
 	}
-	task, err := s.tasks.Get(ctx, job.TaskID)
+	task, err := s.tasks.read.Get(ctx, job.TaskID)
 	if errors.Is(err, storage.ErrNotFound) {
 		return nil
 	}
 	if err != nil || task.Status != models.StatusReady {
 		return err
 	}
-	_, err = moveStage(ctx, s.tasks, task.ID, models.StatusInProgress)
+	_, err = moveStage(ctx, s.tasks.stages, task.ID, models.StatusInProgress)
 	return err
 }
 
@@ -1205,7 +1206,7 @@ func (s *JobService) startQueuedTask(ctx context.Context, job *models.Job) error
 func (s *JobService) TaskJobs(
 	ctx context.Context,
 ) (map[uuid.UUID]models.TaskJob, error) {
-	active, err := s.jobs.Active(ctx)
+	active, err := s.jobs.read.Active(ctx)
 	if err != nil || len(active) == 0 {
 		return nil, err
 	}

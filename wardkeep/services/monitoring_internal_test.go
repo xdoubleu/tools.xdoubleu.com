@@ -49,7 +49,7 @@ func (healthRoutines) List(context.Context) ([]models.Routine, error) {
 func TestAFailedRoutineRunIsAnOpenIssueUntilItSucceeds(t *testing.T) {
 	jobs := healthJobs{last: &models.Job{Status: models.JobFailed}}
 	health := FactoryHealth{
-		Jobs: &JobService{jobs: jobs, routines: healthRoutines{}},
+		Jobs: &JobService{jobs: newJobRoles(jobs), routines: healthRoutines{}},
 	}
 
 	issues, err := health.Issues(t.Context())
@@ -59,7 +59,7 @@ func TestAFailedRoutineRunIsAnOpenIssueUntilItSucceeds(t *testing.T) {
 	assert.Equal(t, SeverityCritical, issues[0].Severity)
 
 	jobs.last = &models.Job{Status: models.JobSucceeded}
-	health.Jobs = &JobService{jobs: jobs, routines: healthRoutines{}}
+	health.Jobs = &JobService{jobs: newJobRoles(jobs), routines: healthRoutines{}}
 	issues, err = health.Issues(t.Context())
 	require.NoError(t, err)
 	assert.Empty(t, issues)
@@ -71,7 +71,7 @@ func TestFailedTaskJobsAreOpenIssuesForAWeek(t *testing.T) {
 	jobs := healthJobs{failed: []models.Job{{
 		Status: models.JobFailed, TaskNumber: 7, FinishedAt: &finished,
 	}}}
-	svc := &JobService{jobs: jobs, routines: emptyRoutines{}}
+	svc := &JobService{jobs: newJobRoles(jobs), routines: emptyRoutines{}}
 
 	issues, err := FactoryHealth{
 		Jobs: svc, Now: func() time.Time { return now },

@@ -15,10 +15,18 @@ type Services struct {
 	Todoist       *TodoistService
 }
 
+// Stores are the storage ports the services run on.
+type Stores struct {
+	Paths     PathStore
+	Progress  ItemProgressStore
+	SyncPaths SyncPathReader
+	Links     TodoistLinkStore
+}
+
 // New wires the services over the given storage and the books/feeds ports.
 func New(
 	logger *slog.Logger,
-	store LearningPathsStore,
+	stores Stores,
 	connections TodoistConnections,
 	authService auth.Service,
 	todoistConf *oauth2.Config,
@@ -26,15 +34,16 @@ func New(
 	feeds FeedItemLookup,
 ) *Services {
 	todoist := NewTodoistService(
-		connections, store, todoistConf,
+		connections, stores.SyncPaths, stores.Links, todoistConf,
 		oauthconn.NewStateStore(),
 	)
 	learningPaths := &LearningPathService{
-		logger:  logger,
-		repo:    store,
-		books:   books,
-		feeds:   feeds,
-		todoist: todoist,
+		logger:   logger,
+		paths:    stores.Paths,
+		progress: stores.Progress,
+		books:    books,
+		feeds:    feeds,
+		todoist:  todoist,
 	}
 	todoist.resolveItems = learningPaths.resolveItemLinks
 	return &Services{

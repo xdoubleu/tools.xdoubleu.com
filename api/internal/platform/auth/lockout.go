@@ -84,7 +84,7 @@ func (l *attemptLimiter) succeed(ctx context.Context, key string) {
 	}
 }
 
-// memoryFailures is the in-process failureStore, used when the users store
+// memoryFailures is the in-process failureStore, used when there is no
 // has no persistence of its own.
 type memoryFailures struct {
 	mu      sync.Mutex

@@ -196,7 +196,7 @@ func (s *JobService) RunningRepo(
 	ctx context.Context,
 	runnerID, jobID uuid.UUID,
 ) (*models.Repo, error) {
-	job, err := s.jobs.Get(ctx, jobID)
+	job, err := s.jobs.read.Get(ctx, jobID)
 	if err != nil {
 		return nil, err
 	}

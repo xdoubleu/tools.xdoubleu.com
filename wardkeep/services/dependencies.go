@@ -33,7 +33,7 @@ func (s *TaskService) checkDependencies(ctx context.Context, body string) error 
 		untracked = append(untracked, dependsSlice.FindAllString(text, -1)...)
 	}
 	if len(nums) > 0 {
-		found, err := s.repo.ByKeys(ctx, nil, nums)
+		found, err := s.read.ByKeys(ctx, nil, nums)
 		if err != nil {
 			return err
 		}

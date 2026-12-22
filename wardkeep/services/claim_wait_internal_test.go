@@ -66,7 +66,7 @@ func (claimTasks) NextReady(context.Context) (*models.PickupCandidate, error) {
 
 func newClaimService(store *claimStore) *JobService {
 	return &JobService{ //nolint:exhaustruct // only the claim path matters
-		jobs: store, runners: claimRunners{}, tasks: claimTasks{},
+		jobs: newJobRoles(store), runners: claimRunners{}, tasks: newTaskRoles(claimTasks{}),
 		now: time.Now, wake: &wakeup{},
 	}
 }
@@ -126,7 +126,7 @@ func TestClaimJobEmptyAfterTheHold(t *testing.T) {
 func TestWakingJobsNotifiesOnCreate(t *testing.T) {
 	w := &wakeup{}
 	woken := w.channel()
-	store := wakingJobs{JobStore: createStore{}, w: w}
+	store := wakingJobs{JobQueue: createStore{}, w: w}
 	_, err := store.Create(context.Background(), models.Job{})
 	require.NoError(t, err)
 	select {

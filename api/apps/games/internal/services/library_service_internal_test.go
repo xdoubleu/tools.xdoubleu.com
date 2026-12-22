@@ -20,7 +20,10 @@ var errStore = errors.New("store failed")
 
 // fakeSteamStore serves canned reads; fail names the method that errors.
 type fakeSteamStore struct {
-	SteamStore
+	GameReader
+	GameFlagStore
+	SyncStore
+	WishlistStore
 	games        []models.Game
 	backlog      []models.Game
 	inProgress   []models.Game
@@ -131,12 +134,18 @@ func (f *fakeProgressStore) GetLastValueBefore(
 	return "", database.ErrResourceNotFound
 }
 
+func newFakeSteamService(store *fakeSteamStore) *SteamService {
+	//nolint:exhaustruct // only the fields these paths read
+	return &SteamService{
+		games: store, flags: store, syncs: store, wishlist: store,
+	}
+}
+
 func newLibrary(
 	steam *fakeSteamStore,
 	progress *fakeProgressStore,
 ) *LibraryService {
-	//nolint:exhaustruct // only the fields these paths read
-	steamSvc := &SteamService{steam: steam}
+	steamSvc := newFakeSteamService(steam)
 	return NewLibraryService(steamSvc, NewProgressService(progress, steamSvc))
 }
 
@@ -360,7 +369,9 @@ func TestRealCompletionRate(t *testing.T) {
 
 func TestSteamServiceGetRealCompletionRate_Error(t *testing.T) {
 	//nolint:exhaustruct // only the fields this path reads
-	svc := &SteamService{steam: &fakeSteamStore{fail: "GetAveragedGamesWithAchievements"}}
+	svc := newFakeSteamService(
+		&fakeSteamStore{fail: "GetAveragedGamesWithAchievements"},
+	)
 	_, err := svc.GetRealCompletionRate(context.Background(), "u")
 	require.ErrorIs(t, err, errStore)
 }

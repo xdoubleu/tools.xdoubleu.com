@@ -40,7 +40,7 @@ func (s *TaskService) ReportSandbox(
 	if err != nil {
 		return nil, false, err
 	}
-	all, err := s.repo.List(ctx, "")
+	all, err := s.read.List(ctx, "")
 	if err != nil {
 		return nil, false, err
 	}
@@ -49,7 +49,7 @@ func (s *TaskService) ReportSandbox(
 		if cerr != nil {
 			return nil, false, cerr
 		}
-		_, err = s.repo.AddComment(ctx, t.ID, actor.String(), comment)
+		_, err = s.edit.AddComment(ctx, t.ID, actor.String(), comment)
 		return t, false, err
 	}
 	task, err := s.Create(ctx, actor, repoID, in)
@@ -105,7 +105,7 @@ func (s *JobService) ReportBlocked(
 	if blocked == "" && len(waiting) == 0 {
 		return nil
 	}
-	job, err := s.jobs.Get(ctx, jobID)
+	job, err := s.jobs.read.Get(ctx, jobID)
 	if err != nil {
 		return err
 	}
@@ -139,7 +139,9 @@ func (s *JobService) ReportBlocked(
 		Kind: models.ActorAgent, ID: "runner:" + runnerID.String(),
 		Browser: false, Admin: false, Via: "",
 	}
-	tasks := &TaskService{repo: s.tasks, repos: nil}
+	tasks := &TaskService{
+		read: s.tasks.read, edit: s.tasks.edit, stages: s.tasks.stages, repos: nil,
+	}
 	if noImageFix(blocked) {
 		// No new image can unblock it: a bug to fix, not a task to park on.
 		_, _, err = tasks.reportBug(ctx, actor, job.RepoID,
@@ -188,7 +190,7 @@ func (s *TaskService) reportBug(
 	if err != nil {
 		return nil, false, err
 	}
-	all, err := s.repo.List(ctx, "")
+	all, err := s.read.List(ctx, "")
 	if err != nil {
 		return nil, false, err
 	}
@@ -216,7 +218,7 @@ func (s *JobService) backlogWaiting(
 		return nil
 	}
 	numbers := refNumbers(waiting)
-	merged, err := s.tasks.AllMerged(ctx, numbers)
+	merged, err := s.tasks.merges.AllMerged(ctx, numbers)
 	if err != nil {
 		return err
 	}
@@ -247,7 +249,7 @@ func (s *JobService) waitOnTasks(
 		return err
 	}
 	kind, id, _ := strings.Cut(author, ":")
-	return s.tasks.SetWait(ctx, taskID, models.WaitParams{
+	return s.tasks.stages.SetWait(ctx, taskID, models.WaitParams{
 		Kind: models.WaitTasks, TaskNumbers: numbers, Text: text, ReviewAt: nil,
 		PRURL: "", Branch: "", HeadSHA: "", ResumeCount: 0, ParkedAt: nil,
 	}, models.Actor{

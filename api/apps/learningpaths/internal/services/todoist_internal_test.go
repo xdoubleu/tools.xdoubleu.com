@@ -24,7 +24,7 @@ func newTestTodoistService(
 	//nolint:exhaustruct //endpoint URLs, not credentials
 	conf := &oauth2.Config{ClientID: "id", ClientSecret: "secret"}
 	conns := &fakeConnections{connected: true} //nolint:exhaustruct // statusErr unused
-	svc := NewTodoistService(conns, store, conf, oauthconn.NewStateStore())
+	svc := NewTodoistService(conns, store, store, conf, oauthconn.NewStateStore())
 
 	mock := mocks.NewMockTodoistClient("task-123")
 	svc.newClient = func(oauthconn.TokenFunc) todoist.Client { return mock }
@@ -89,6 +89,7 @@ func TestHandleCallback_UnknownStateErrors(t *testing.T) {
 	svc := NewTodoistService(
 		repo,
 		&fakeLearningPathsStore{},
+		&fakeLearningPathsStore{},
 		conf,
 		oauthconn.NewStateStore(),
 	)
@@ -108,7 +109,8 @@ func TestHandleCallback_ExchangeFailure(t *testing.T) {
 	repo := repositories.NewOAuthConnectionsRepository(nil, nil)
 	state := oauthconn.NewStateStore()
 	//nolint:exhaustruct //only fields relevant to this test
-	svc := NewTodoistService(repo, &fakeLearningPathsStore{}, conf, state)
+	svc := NewTodoistService(repo, &fakeLearningPathsStore{},
+		&fakeLearningPathsStore{}, conf, state)
 
 	validState := state.New(sharedmodels.OAuthProviderTodoist, "user-1")
 	_, err := svc.HandleCallback(t.Context(), "user-1", validState, "some-code")
@@ -125,6 +127,7 @@ func TestAuthorizeURL_IncludesState(t *testing.T) {
 	//nolint:exhaustruct //only fields relevant to this test
 	svc := NewTodoistService(
 		repo,
+		&fakeLearningPathsStore{},
 		&fakeLearningPathsStore{},
 		conf,
 		oauthconn.NewStateStore(),
@@ -148,7 +151,8 @@ func TestHandleCallback_StateOfOtherUserRejected(t *testing.T) {
 	repo := repositories.NewOAuthConnectionsRepository(nil, nil)
 	state := oauthconn.NewStateStore()
 	//nolint:exhaustruct //only fields relevant to this test
-	svc := NewTodoistService(repo, &fakeLearningPathsStore{}, conf, state)
+	svc := NewTodoistService(repo, &fakeLearningPathsStore{},
+		&fakeLearningPathsStore{}, conf, state)
 
 	attackerState := state.New(sharedmodels.OAuthProviderTodoist, "attacker")
 	_, err := svc.HandleCallback(t.Context(), "victim", attackerState, "code")

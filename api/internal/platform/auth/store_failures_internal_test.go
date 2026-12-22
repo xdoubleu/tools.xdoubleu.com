@@ -14,9 +14,12 @@ import (
 var errStore = errors.New("store down")
 
 // racyStore stands in for a token another request consumed first, or a
-// failing write; unused usersStore methods panic.
+// failing write; unused store methods panic.
 type racyStore struct {
-	usersStore
+	accountStore
+	sessionStore
+	passwordResetStore
+	totpStore
 	consumed   bool
 	writeErr   error
 	revokeErr  error
@@ -74,7 +77,8 @@ func (s racyStore) GetUserByID(context.Context, string) (*User, error) {
 func racyService(store racyStore) *LocalService {
 	//nolint:exhaustruct // only the fields these paths read
 	return &LocalService{
-		usersStore: store, jwtSecret: []byte("secret"),
+		accounts: store, sessions: store, passwordResets: store, totp: store,
+		jwtSecret:    []byte("secret"),
 		accessExpiry: "1h", refreshExpiry: "1h",
 		userCache: newUserCache(time.Minute),
 		attempts:  newAttemptLimiter(newMemoryFailures()),

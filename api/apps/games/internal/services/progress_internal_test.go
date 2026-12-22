@@ -116,7 +116,7 @@ func TestGetDistributionBucket_FiltersByPlayMode(t *testing.T) {
 			{ID: 2, Name: "co-op", CompletionRate: "55.00", CoOp: true},
 		},
 	}
-	svc := NewProgressService(&fakeProgressStore{}, &SteamService{steam: steam})
+	svc := NewProgressService(&fakeProgressStore{}, newFakeSteamService(steam))
 
 	label, games, err := svc.GetDistributionBucket(
 		t.Context(), "u", 5, models.PlayModeCoOp,

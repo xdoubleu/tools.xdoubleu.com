@@ -275,7 +275,8 @@ func recService(
 ) *RecommendService {
 	//nolint:exhaustruct // only Get is used
 	profiles := &memStore{profile: profile}
-	s := NewRecommendService(NewLogService([]Source{src}), profiles, store, cats, llm,
+	s := NewRecommendService(NewLogService([]Source{src}), profiles,
+		pickStores(store), cats, llm,
 		"gen", logging.NewNopLogger())
 	s.now = func() time.Time { return clock }
 	return s
@@ -414,7 +415,7 @@ func TestRecommend_Request(t *testing.T) {
 
 	//nolint:exhaustruct // only Get fails
 	profiles := &memStore{err: errors.New("db")}
-	s := NewRecommendService(NewLogService([]Source{oneBook}), profiles, store,
+	s := NewRecommendService(NewLogService([]Source{oneBook}), profiles, pickStores(store),
 		catalogs(), script(nil), "gen", logging.NewNopLogger())
 	_, err = s.Request(ctx, "u")
 	assert.ErrorContains(t, err, "db")
@@ -518,7 +519,7 @@ func TestRecommend_ProfileReadFailure(t *testing.T) {
 	store := emptyStore(nil)
 	//nolint:exhaustruct // only Get fails
 	profiles := &memStore{err: errors.New("db")}
-	s := NewRecommendService(NewLogService([]Source{oneBook}), profiles, store,
+	s := NewRecommendService(NewLogService([]Source{oneBook}), profiles, pickStores(store),
 		catalogs(), script(nil), "gen", logging.NewNopLogger())
 	require.Error(t, s.Generate(context.Background(), "u", all))
 	assert.Equal(t, "Your profile couldn't be read.", store.note)

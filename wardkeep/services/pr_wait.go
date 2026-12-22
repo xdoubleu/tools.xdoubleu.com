@@ -41,7 +41,7 @@ func (s *JobService) parkOnPullRequest(
 	if err != nil {
 		return err
 	}
-	jobs, err := s.jobs.ByTask(ctx, job.TaskID)
+	jobs, err := s.jobs.read.ByTask(ctx, job.TaskID)
 	if err != nil {
 		return err
 	}
@@ -49,7 +49,7 @@ func (s *JobService) parkOnPullRequest(
 	resumes := repairJobs(jobs)
 	parkedAt := firstParkedAt(jobs, job.PRURL, s.now()).UTC()
 	kind, id, _ := strings.Cut(prWaitAuthor, ":")
-	return s.tasks.SetWait(ctx, job.TaskID, models.WaitParams{
+	return s.tasks.stages.SetWait(ctx, job.TaskID, models.WaitParams{
 		Kind: models.WaitPullRequest, TaskNumbers: nil, Text: prWaitText(job.PRURL),
 		ReviewAt: nil, PRURL: job.PRURL, Branch: job.Branch, HeadSHA: "",
 		ResumeCount: resumes, ParkedAt: &parkedAt,

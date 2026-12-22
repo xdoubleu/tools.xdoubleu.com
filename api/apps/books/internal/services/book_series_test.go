@@ -43,10 +43,10 @@ func TestBuildResyncProposals_FillsEmptySeries(t *testing.T) {
 		},
 	}
 	svc := &BookService{ //nolint:exhaustruct // partial
-		logger:       logging.NewNopLogger(),
-		resyncSource: repo,
-		hardcover:    hc,
-		objectStore:  objectstore.NewFake(),
+		logger:      logging.NewNopLogger(),
+		resync:      fakeResyncStores(repo),
+		hardcover:   hc,
+		objectStore: objectstore.NewFake(),
 	}
 
 	_, err := svc.BuildResyncProposals(
@@ -74,10 +74,10 @@ func TestBuildResyncProposals_KeepsExistingSeries(t *testing.T) {
 		},
 	}
 	svc := &BookService{ //nolint:exhaustruct // partial
-		logger:       logging.NewNopLogger(),
-		resyncSource: repo,
-		hardcover:    hc,
-		objectStore:  objectstore.NewFake(),
+		logger:      logging.NewNopLogger(),
+		resync:      fakeResyncStores(repo),
+		hardcover:   hc,
+		objectStore: objectstore.NewFake(),
 	}
 
 	_, err := svc.BuildResyncProposals(
@@ -123,8 +123,8 @@ func TestApplyResyncChoice_WritesSeriesOnlyWhenSourceHasOne(t *testing.T) {
 				},
 			}
 			svc := &BookService{ //nolint:exhaustruct // partial
-				resyncSource: repo,
-				objectStore:  objectstore.NewFake(),
+				resync:      fakeResyncStores(repo),
+				objectStore: objectstore.NewFake(),
 			}
 
 			err = svc.ApplyResyncChoice(
@@ -320,8 +320,9 @@ func TestFillEmptySeries_OnlyFromExactISBN(t *testing.T) {
 		{"no proposal ISBN", models.Book{ID: uuid.New(), ISBN13: &isbn}, series, false}, //nolint:exhaustruct,lll // partial
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			repo := &fakeBooksResync{}              //nolint:exhaustruct // zero values fine
-			svc := &BookService{resyncSource: repo} //nolint:exhaustruct // partial
+			repo := &fakeBooksResync{} //nolint:exhaustruct // zero values fine
+
+			svc := &BookService{resync: fakeResyncStores(repo)} //nolint:exhaustruct // partial
 			filled, err := svc.syncSeries(
 				context.Background(), tc.book, []SourceProposal{tc.p},
 			)

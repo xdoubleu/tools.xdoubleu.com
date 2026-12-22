@@ -148,7 +148,8 @@ func TestCloseSettledLingeringClosesOnlyTasksWhosePullRequestSettled(t *testing.
 	for _, t := range []*models.Task{settled, lingering, working, done, keyless} {
 		store.tasks[t.ID] = t
 	}
-	svc := &JobService{tasks: store} //nolint:exhaustruct // only tasks matters
+	//nolint:exhaustruct // only tasks matters
+	svc := &JobService{tasks: newTaskRoles(store)}
 	ps := []models.LingeringPullRequest{{
 		URL: live, RepoID: uuid.Nil, Number: 1, Branch: "b", HeadSHA: "abc",
 		Lingering: true, Reason: models.LingerCIFailed, Author: "",
@@ -239,7 +240,7 @@ func TestTheLingeringGateNamesTheJobHandlingATasksPullRequest(t *testing.T) {
 		s := &JobService{
 			lingering: gateLingering{ps: []models.LingeringPullRequest{p}},
 			linked:    gateLinked{tasks: map[string][]uuid.UUID{"u": {task}}},
-			jobs:      gateJobs{byTask: jobs},
+			jobs:      newJobRoles(gateJobs{byTask: jobs}),
 		}
 		gate, err := s.LingeringGate(context.Background())
 		require.NoError(t, err)
@@ -265,7 +266,7 @@ func TestTheLingeringGateUsesATasksJobForALinkedPullRequestOnAnyBranch(t *testin
 	s := &JobService{
 		lingering: gateLingering{ps: []models.LingeringPullRequest{p}},
 		linked:    gateLinked{tasks: map[string][]uuid.UUID{"u": {task}}},
-		jobs:      gateJobs{byTask: []models.Job{{Status: models.JobRunning}}},
+		jobs:      newJobRoles(gateJobs{byTask: []models.Job{{Status: models.JobRunning}}}),
 	}
 	gate, err := s.LingeringGate(context.Background())
 	require.NoError(t, err)
@@ -302,8 +303,10 @@ func TestALingeringFixIsNudgedOntoTheRunningJobOnItsBranch(t *testing.T) {
 	run := func(jobs ...models.Job) map[uuid.UUID]string {
 		jobStore := &nudgeJobs{byTask: jobs, nudged: map[uuid.UUID]string{}}
 		s := &JobService{
-			jobs:  jobStore,
-			tasks: &lingeringTasks{tasks: map[uuid.UUID]*models.Task{task.ID: task}},
+			jobs: newJobRoles(jobStore),
+			tasks: newTaskRoles(&lingeringTasks{
+				tasks: map[uuid.UUID]*models.Task{task.ID: task},
+			}),
 		}
 		require.NoError(t, s.resolveLingering(context.Background(), review))
 		return jobStore.nudged

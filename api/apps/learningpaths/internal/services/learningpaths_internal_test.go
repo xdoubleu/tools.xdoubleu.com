@@ -20,7 +20,7 @@ import (
 	"tools.xdoubleu.com/internal/platform/oauthconn"
 )
 
-// fakeLearningPathsStore is an in-memory LearningPathsStore.
+// fakeLearningPathsStore is an in-memory store for every path role.
 type fakeLearningPathsStore struct {
 	lp     *models.LearningPath
 	getErr error
@@ -256,11 +256,12 @@ func newFixture() *models.LearningPath {
 // no linked resources (resource_links_test.go covers those). The Todoist
 // service is a real one with a mock client and a not-connected fake store, so
 // Create/RecordItemProgress can call SyncUser harmlessly against the fake.
-func newTestService(store LearningPathsStore) *LearningPathService {
+func newTestService(store *fakeLearningPathsStore) *LearningPathService {
 	//nolint:exhaustruct //endpoint URLs, not credentials
 	conf := &oauth2.Config{ClientID: "id", ClientSecret: "secret"}
 	todoistSvc := NewTodoistService(
 		&fakeConnections{connected: false}, //nolint:exhaustruct // statusErr unused
+		store,
 		store,
 		conf,
 		oauthconn.NewStateStore(),
@@ -270,7 +271,8 @@ func newTestService(store LearningPathsStore) *LearningPathService {
 	}
 	//nolint:exhaustruct //books/feeds intentionally nil, see doc comment above
 	return &LearningPathService{
-		logger: logging.NewNopLogger(), repo: store, todoist: todoistSvc,
+		logger: logging.NewNopLogger(), paths: store, progress: store,
+		todoist: todoistSvc,
 	}
 }
 
@@ -603,7 +605,7 @@ func TestGet_ResolveResourceLinks_PropagatesBookLookupError(t *testing.T) {
 	}
 	//nolint:exhaustruct //feeds intentionally nil, unused on this path
 	svc := &LearningPathService{
-		repo:  store,
+		paths: store, progress: store,
 		books: &fakeBookLookup{genericErr: lookupErr, errAfterCall: 1},
 	}
 
@@ -622,7 +624,7 @@ func TestGet_ResolveResourceLinks_PropagatesFeedItemLookupError(t *testing.T) {
 	}
 	//nolint:exhaustruct //books intentionally nil, unused on this path
 	svc := &LearningPathService{
-		repo:  store,
+		paths: store, progress: store,
 		feeds: &fakeFeedItemLookup{genericErr: lookupErr, errAfterCall: 1},
 	}
 
@@ -637,7 +639,7 @@ func TestCreate_ValidateResourceLinks_PropagatesBookLookupError(t *testing.T) {
 	store := &fakeLearningPathsStore{}
 	//nolint:exhaustruct //feeds intentionally nil, unused on this path
 	svc := &LearningPathService{
-		repo:  store,
+		paths: store, progress: store,
 		books: &fakeBookLookup{genericErr: lookupErr, errAfterCall: 1},
 	}
 
@@ -657,7 +659,7 @@ func TestCreate_ValidateResourceLinks_PropagatesFeedItemLookupError(t *testing.T
 	store := &fakeLearningPathsStore{}
 	//nolint:exhaustruct //books intentionally nil, unused on this path
 	svc := &LearningPathService{
-		repo:  store,
+		paths: store, progress: store,
 		feeds: &fakeFeedItemLookup{genericErr: lookupErr, errAfterCall: 1},
 	}
 
@@ -679,7 +681,7 @@ func TestCreate_ResolveResourceLinks_PropagatesBookLookupError(t *testing.T) {
 	store := &fakeLearningPathsStore{}
 	//nolint:exhaustruct //feeds intentionally nil, unused on this path
 	svc := &LearningPathService{
-		repo: store,
+		paths: store, progress: store,
 		// Lets validateResourceLinks pass; only resolveResourceLinks errors.
 		books: &fakeBookLookup{genericErr: lookupErr, errAfterCall: 2},
 	}

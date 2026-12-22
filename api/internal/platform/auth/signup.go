@@ -57,6 +57,8 @@ type signUpStore interface {
 	CompleteSignUp(ctx context.Context, id uuid.UUID) (*User, error)
 }
 
+var _ signUpStore = (*Repository)(nil)
+
 func signUpRejected() error {
 	return errortools.NewUnauthorizedError(errors.New("invalid or expired sign-up link"))
 }
@@ -78,14 +80,14 @@ func (service *LocalService) RequestSignUp(
 	service.attempts.fail(ctx, ipKey)
 	service.attempts.fail(ctx, emailKey)
 
-	if _, err := service.usersStore.GetUserByEmail(ctx, email); err == nil {
+	if _, err := service.accounts.GetUserByEmail(ctx, email); err == nil {
 		return nil
 	}
 	token, err := generateOpaqueToken()
 	if err != nil {
 		return nil //nolint:nilerr //deliberately not revealing account existence
 	}
-	if err = service.usersStore.CreateSignUpToken(
+	if err = service.signUps.CreateSignUpToken(
 		ctx, email, hashToken(token), time.Now().Add(signUpTTL),
 	); err != nil {
 		return nil //nolint:nilerr //see above
@@ -114,7 +116,7 @@ func (service *LocalService) RedeemSignUp(
 	if err := service.attempts.check(ctx, ipKey); err != nil {
 		return "", "", err
 	}
-	row, err := service.usersStore.RedeemSignUpToken(ctx, hashToken(token))
+	row, err := service.signUps.RedeemSignUpToken(ctx, hashToken(token))
 	if err != nil {
 		if errors.Is(err, errNotFound) {
 			service.attempts.fail(ctx, ipKey)
@@ -170,7 +172,7 @@ func (service *LocalService) signUpSession(
 	if err != nil {
 		return nil, nil, err
 	}
-	row, err := service.usersStore.GetOpenSignUp(ctx, id)
+	row, err := service.signUps.GetOpenSignUp(ctx, id)
 	if err != nil {
 		if errors.Is(err, errNotFound) {
 			return nil, nil, signUpRejected()
@@ -201,7 +203,7 @@ func (service *LocalService) BeginSignUp(
 	if err != nil {
 		return nil, err
 	}
-	if err = service.usersStore.SaveSignUpChallenge(
+	if err = service.signUps.SaveSignUpChallenge(
 		ctx, row.ID, data, time.Now().Add(passkeyChallengeTTL),
 	); err != nil {
 		return nil, err
@@ -229,7 +231,7 @@ func (service *LocalService) FinishSignUp(
 	if err != nil {
 		return nil, "", "", err
 	}
-	created, err := service.usersStore.CompleteSignUp(ctx, row.ID)
+	created, err := service.signUps.CompleteSignUp(ctx, row.ID)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.Is(err, errNotFound) ||
@@ -241,7 +243,7 @@ func (service *LocalService) FinishSignUp(
 	if name == "" {
 		name = defaultPasskeyName(cred.Authenticator.AAGUID, userAgent)
 	}
-	passkey, err := service.usersStore.CreatePasskey(ctx, created.ID, name, *cred)
+	passkey, err := service.passkeys.CreatePasskey(ctx, created.ID, name, *cred)
 	if err != nil {
 		return nil, "", "", err
 	}
@@ -262,7 +264,7 @@ func (service *LocalService) verifySignUpRegistration(
 	user *passkeyUser,
 	response []byte,
 ) (*webauthn.Credential, error) {
-	data, err := service.usersStore.TakeSignUpChallenge(ctx, row.ID)
+	data, err := service.signUps.TakeSignUpChallenge(ctx, row.ID)
 	if err != nil {
 		if errors.Is(err, errNotFound) {
 			return nil, fmt.Errorf("%w: no pending challenge", ErrPasskeyInvalid)

@@ -43,7 +43,7 @@ func (service *LocalService) BeginPasskeySignIn(ctx context.Context) ([]byte, er
 	if err != nil {
 		return nil, err
 	}
-	if err = service.usersStore.SavePasskeyLoginChallenge(
+	if err = service.challenges.SavePasskeyLoginChallenge(
 		ctx, session.Challenge, data, time.Now().Add(passkeyChallengeTTL),
 	); err != nil {
 		return nil, err
@@ -88,7 +88,7 @@ func (service *LocalService) FinishPasskeySignIn(
 	if err != nil {
 		return reject()
 	}
-	data, err := service.usersStore.TakePasskeyLoginChallenge(
+	data, err := service.challenges.TakePasskeyLoginChallenge(
 		ctx, parsed.Response.CollectedClientData.Challenge,
 	)
 	if err != nil {
@@ -119,7 +119,7 @@ func (service *LocalService) FinishPasskeySignIn(
 		return reject()
 	}
 
-	if err = service.usersStore.UpdatePasskeyUsage(
+	if err = service.passkeys.UpdatePasskeyUsage(
 		ctx, user.id, cred.ID, cred.Authenticator.SignCount,
 		byte(cred.Flags.ProtocolValue()),
 	); err != nil {
@@ -149,11 +149,11 @@ func (service *LocalService) validatePasskeyLogin(
 	var resolved *passkeyUser
 	_, cred, err := service.relyingParty.ValidatePasskeyLogin(
 		func(_, userHandle []byte) (webauthn.User, error) {
-			user, getErr := service.usersStore.GetUserByID(ctx, string(userHandle))
+			user, getErr := service.accounts.GetUserByID(ctx, string(userHandle))
 			if getErr != nil {
 				return nil, getErr
 			}
-			passkeys, listErr := service.usersStore.ListPasskeys(ctx, user.ID)
+			passkeys, listErr := service.passkeys.ListPasskeys(ctx, user.ID)
 			if listErr != nil {
 				return nil, listErr
 			}

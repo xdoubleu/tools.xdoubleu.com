@@ -130,7 +130,8 @@ type Candidate struct {
 	Reach string `json:"reach"`
 }
 
-type recommendationStore interface {
+// PickReader reads stored picks.
+type PickReader interface {
 	List(
 		ctx context.Context,
 		userID, domain, track string,
@@ -138,6 +139,11 @@ type recommendationStore interface {
 	) ([]models.Recommendation, error)
 	Touched(ctx context.Context, userID string) ([]models.Recommendation, error)
 	Get(ctx context.Context, userID, id string) (*models.Recommendation, error)
+	HitRates(ctx context.Context, userID string) ([]models.HitRate, error)
+}
+
+// PickResponder records what a user did with a pick.
+type PickResponder interface {
 	SetFeedback(
 		ctx context.Context,
 		userID, id, feedback string,
@@ -154,7 +160,13 @@ type recommendationStore interface {
 		userID, id string,
 		at time.Time,
 	) (*models.Recommendation, error)
-	HitRates(ctx context.Context, userID string) ([]models.HitRate, error)
+}
+
+// PickRuns tracks generation runs: who is due, their state and outcome.
+type PickRuns interface {
+	Request(ctx context.Context, userID string, at, notBefore time.Time) (bool, error)
+	Due(ctx context.Context, userIDs []string, retryBefore time.Time) ([]string, error)
+	Status(ctx context.Context, userID string) (models.PicksStatus, error)
 	Replace(
 		ctx context.Context,
 		userID string,
@@ -162,9 +174,13 @@ type recommendationStore interface {
 		at time.Time,
 	) error
 	SaveError(ctx context.Context, userID, note string, at time.Time) error
-	Status(ctx context.Context, userID string) (models.PicksStatus, error)
-	Request(ctx context.Context, userID string, at, notBefore time.Time) (bool, error)
-	Due(ctx context.Context, userIDs []string, retryBefore time.Time) ([]string, error)
+}
+
+// PickStores is the storage RecommendService needs, one field per role.
+type PickStores struct {
+	Picks     PickReader
+	Responses PickResponder
+	Runs      PickRuns
 }
 
 // ErrNoProfile means there is no profile to write picks from yet.
@@ -175,7 +191,9 @@ var ErrNoProfile = errors.New("there's no profile to write picks from yet")
 type RecommendService struct {
 	log       *LogService
 	profiles  profileStore
-	recs      recommendationStore
+	picks     PickReader
+	responses PickResponder
+	runs      PickRuns
 	catalogs  Catalogs
 	llm       openrouter.Client
 	generator string
@@ -186,15 +204,16 @@ type RecommendService struct {
 func NewRecommendService(
 	log *LogService,
 	profiles profileStore,
-	recs recommendationStore,
+	stores PickStores,
 	catalogs Catalogs,
 	llm openrouter.Client,
 	generator string,
 	logger *slog.Logger,
 ) *RecommendService {
 	return &RecommendService{
-		log: log, profiles: profiles, recs: recs, catalogs: catalogs, llm: llm,
-		generator: generator, logger: logger, now: time.Now,
+		log: log, profiles: profiles, picks: stores.Picks,
+		responses: stores.Responses, runs: stores.Runs, catalogs: catalogs,
+		llm: llm, generator: generator, logger: logger, now: time.Now,
 	}
 }
 
@@ -206,11 +225,11 @@ func (s *RecommendService) List(
 	savedOnly bool,
 ) ([]models.Recommendation, models.PicksStatus, error) {
 	var st models.PicksStatus
-	recs, err := s.recs.List(ctx, userID, domain, track, savedOnly)
+	recs, err := s.picks.List(ctx, userID, domain, track, savedOnly)
 	if err != nil {
 		return nil, st, err
 	}
-	st, err = s.recs.Status(ctx, userID)
+	st, err = s.runs.Status(ctx, userID)
 	return recs, st, err
 }
 
@@ -252,7 +271,7 @@ func (s *RecommendService) Own(
 	if _, err := uuid.Parse(id); err != nil {
 		return nil, app.NewBadRequestError("invalid id")
 	}
-	rec, err := s.recs.Get(ctx, sc.Subject, id)
+	rec, err := s.picks.Get(ctx, sc.Subject, id)
 	if err != nil {
 		return nil, err
 	}
@@ -273,7 +292,7 @@ func (s *RecommendService) Request(ctx context.Context, userID string) (bool, er
 		return false, ErrNoProfile
 	}
 	now := s.now()
-	return s.recs.Request(ctx, userID, now, now.Add(-RefreshCooldown))
+	return s.runs.Request(ctx, userID, now, now.Add(-RefreshCooldown))
 }
 
 // Get returns userID's pick id.
@@ -281,7 +300,7 @@ func (s *RecommendService) Get(
 	ctx context.Context,
 	userID, id string,
 ) (*models.Recommendation, error) {
-	return s.recs.Get(ctx, userID, id)
+	return s.picks.Get(ctx, userID, id)
 }
 
 // SetFeedback records feedback on userID's pick id.
@@ -294,7 +313,7 @@ func (s *RecommendService) SetFeedback(
 			"feedback must be hit, miss, not_interested, known or empty",
 		)
 	}
-	return s.recs.SetFeedback(ctx, userID, id, feedback, s.now())
+	return s.responses.SetFeedback(ctx, userID, id, feedback, s.now())
 }
 
 // SetSaved saves or unsaves userID's pick id.
@@ -303,7 +322,7 @@ func (s *RecommendService) SetSaved(
 	userID, id string,
 	saved bool,
 ) (*models.Recommendation, error) {
-	return s.recs.SetSaved(ctx, userID, id, saved)
+	return s.responses.SetSaved(ctx, userID, id, saved)
 }
 
 // Accept adds rec to its app's backlog, or saves it where there is none.
@@ -314,12 +333,12 @@ func (s *RecommendService) Accept(
 ) (*models.Recommendation, error) {
 	want := s.wanter(consumption.Domain(rec.Domain))
 	if want == nil || !rec.CanAccept() {
-		return s.recs.SetSaved(ctx, userID, rec.ID, true)
+		return s.responses.SetSaved(ctx, userID, rec.ID, true)
 	}
 	if err := want(ctx, userID, rec.CatalogRef); err != nil {
 		return nil, err
 	}
-	return s.recs.SetAccepted(ctx, userID, rec.ID)
+	return s.responses.SetAccepted(ctx, userID, rec.ID)
 }
 
 // ErrCannotMarkSeen means the pick's app can't log it as done.
@@ -343,7 +362,7 @@ func (s *RecommendService) MarkSeen(
 	if err := mark(ctx, userID, rec.CatalogRef, seen); err != nil {
 		return nil, err
 	}
-	return s.recs.SetSeen(ctx, userID, rec.ID, s.now())
+	return s.responses.SetSeen(ctx, userID, rec.ID, s.now())
 }
 
 func (s *RecommendService) marker(d consumption.Domain) Marker {
@@ -372,7 +391,7 @@ func (s *RecommendService) HitRates(
 	ctx context.Context,
 	userID string,
 ) ([]models.HitRate, error) {
-	rates, err := s.recs.HitRates(ctx, userID)
+	rates, err := s.picks.HitRates(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -404,7 +423,7 @@ func (s *RecommendService) Due(
 	ctx context.Context,
 	userIDs []string,
 ) ([]string, error) {
-	return s.recs.Due(ctx, userIDs, s.now().Add(-PicksRetryAfter))
+	return s.runs.Due(ctx, userIDs, s.now().Add(-PicksRetryAfter))
 }
 
 // Generate replaces userID's picks for the apps include accepts. A failure is
@@ -418,9 +437,9 @@ func (s *RecommendService) Generate(
 	recs, err := s.generate(ctx, userID, include)
 	var f failure
 	if errors.As(err, &f) {
-		return errors.Join(err, s.recs.SaveError(ctx, userID, f.note, at))
+		return errors.Join(err, s.runs.SaveError(ctx, userID, f.note, at))
 	}
-	return s.recs.Replace(ctx, userID, recs, at)
+	return s.runs.Replace(ctx, userID, recs, at)
 }
 
 func (s *RecommendService) generate(
@@ -439,11 +458,11 @@ func (s *RecommendService) generate(
 	if len(domains) == 0 {
 		return nil, nil
 	}
-	previous, err := s.recs.List(ctx, userID, "", "", false)
+	previous, err := s.picks.List(ctx, userID, "", "", false)
 	if err != nil {
 		return nil, failure{note: "Your earlier picks couldn't be read.", err: err}
 	}
-	touched, err := s.recs.Touched(ctx, userID)
+	touched, err := s.picks.Touched(ctx, userID)
 	if err != nil {
 		return nil, failure{note: "Your earlier picks couldn't be read.", err: err}
 	}

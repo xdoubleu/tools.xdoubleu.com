@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/mealplans/internal/models"
+	"tools.xdoubleu.com/apps/mealplans/internal/repositories"
 	"tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/kit/database"
 )
@@ -36,12 +37,21 @@ func WeekWindow(offset int) (time.Time, time.Time) {
 	return start, end
 }
 
-// plansStore is the storage surface PlanService needs.
-type plansStore interface {
+// planStore is the plan storage surface PlanService needs.
+type planStore interface {
 	ListForFamily(
 		ctx context.Context, familyID uuid.UUID, limit, offset int32,
 	) ([]models.Plan, bool, error)
 	GetByID(ctx context.Context, id uuid.UUID, familyID uuid.UUID) (*models.Plan, error)
+	GetByICalToken(ctx context.Context, token uuid.UUID) (*models.Plan, error)
+	Create(ctx context.Context, plan models.Plan) (*models.Plan, error)
+	Update(ctx context.Context, plan models.Plan) error
+	RotateICalToken(ctx context.Context, id, familyID uuid.UUID) (uuid.UUID, error)
+	Delete(ctx context.Context, id uuid.UUID, familyID uuid.UUID) error
+}
+
+// mealStore is the storage surface for the meals on a plan.
+type mealStore interface {
 	GetMealsInWindow(
 		ctx context.Context,
 		planID uuid.UUID,
@@ -54,11 +64,6 @@ type plansStore interface {
 		slot string,
 		limit int,
 	) ([]models.RecipeSuggestion, error)
-	GetByICalToken(ctx context.Context, token uuid.UUID) (*models.Plan, error)
-	Create(ctx context.Context, plan models.Plan) (*models.Plan, error)
-	Update(ctx context.Context, plan models.Plan) error
-	RotateICalToken(ctx context.Context, id, familyID uuid.UUID) (uuid.UUID, error)
-	Delete(ctx context.Context, id uuid.UUID, familyID uuid.UUID) error
 	CreateMeal(ctx context.Context, meal models.PlanMeal) (*models.PlanMeal, error)
 	UpdateMeal(ctx context.Context, meal models.PlanMeal) error
 	RecipeInFamily(ctx context.Context, recipeID, familyID uuid.UUID) (bool, error)
@@ -71,13 +76,19 @@ type plansStore interface {
 	) error
 }
 
+var (
+	_ planStore = (*repositories.PlansRepository)(nil)
+	_ mealStore = (*repositories.PlansRepository)(nil)
+)
+
 // familyStore resolves a user's family, creating a family-of-one on demand.
 type familyStore interface {
 	EnsureFamily(ctx context.Context, userID string) (uuid.UUID, error)
 }
 
 type PlanService struct {
-	repo   plansStore
+	plans  planStore
+	meals  mealStore
 	family familyStore
 }
 
@@ -91,7 +102,7 @@ func (s *PlanService) List(
 	if err != nil {
 		return nil, false, err
 	}
-	list, hasMore, err := s.repo.ListForFamily(ctx, familyID, limit, offset)
+	list, hasMore, err := s.plans.ListForFamily(ctx, familyID, limit, offset)
 	if err != nil {
 		return nil, false, err
 	}
@@ -122,7 +133,7 @@ func (s *PlanService) Get(
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.GetByID(ctx, id, familyID)
+	return s.plans.GetByID(ctx, id, familyID)
 }
 
 // GetWithWeek returns the plan, its meals for WeekWindow(offset), and the
@@ -158,7 +169,7 @@ func (s *PlanService) GetMeals(
 	if _, err := s.Get(ctx, planID, userID); err != nil {
 		return nil, err
 	}
-	return s.repo.GetMealsInWindow(ctx, planID, start, end)
+	return s.meals.GetMealsInWindow(ctx, planID, start, end)
 }
 
 // suggestRecipesLimit caps how many suggestions are returned per cell.
@@ -174,19 +185,19 @@ func (s *PlanService) SuggestRecipes(
 	if _, err := s.Get(ctx, planID, userID); err != nil {
 		return nil, err
 	}
-	return s.repo.SuggestRecipes(ctx, planID, mealDate, slot, suggestRecipesLimit)
+	return s.meals.SuggestRecipes(ctx, planID, mealDate, slot, suggestRecipesLimit)
 }
 
 func (s *PlanService) GetByICalToken(
 	ctx context.Context,
 	token uuid.UUID,
 ) (*models.Plan, error) {
-	plan, err := s.repo.GetByICalToken(ctx, token)
+	plan, err := s.plans.GetByICalToken(ctx, token)
 	if err != nil {
 		return nil, err
 	}
 
-	meals, err := s.repo.GetMealsInWindow(ctx, plan.ID, time.Time{}, time.Time{})
+	meals, err := s.meals.GetMealsInWindow(ctx, plan.ID, time.Time{}, time.Time{})
 	if err != nil {
 		return nil, err
 	}
@@ -205,7 +216,7 @@ func (s *PlanService) Create(
 	}
 	plan.OwnerUserID = userID
 	plan.FamilyID = familyID
-	return s.repo.Create(ctx, plan)
+	return s.plans.Create(ctx, plan)
 }
 
 func (s *PlanService) Update(
@@ -218,7 +229,7 @@ func (s *PlanService) Update(
 		return err
 	}
 	plan.FamilyID = existing.FamilyID
-	return s.repo.Update(ctx, plan)
+	return s.plans.Update(ctx, plan)
 }
 
 // RotateICalToken replaces the plan's iCal token, revoking the old feed URL.
@@ -231,7 +242,7 @@ func (s *PlanService) RotateICalToken(
 	if err != nil {
 		return uuid.Nil, err
 	}
-	return s.repo.RotateICalToken(ctx, id, plan.FamilyID)
+	return s.plans.RotateICalToken(ctx, id, plan.FamilyID)
 }
 
 func (s *PlanService) Delete(
@@ -243,10 +254,10 @@ func (s *PlanService) Delete(
 	if err != nil {
 		return err
 	}
-	if _, err = s.repo.GetByID(ctx, id, familyID); err != nil {
+	if _, err = s.plans.GetByID(ctx, id, familyID); err != nil {
 		return err
 	}
-	return s.repo.Delete(ctx, id, familyID)
+	return s.plans.Delete(ctx, id, familyID)
 }
 
 // normalizeMeal applies the rules shared by CreateMeal and UpdateMeal: a meal
@@ -279,7 +290,7 @@ func (s *PlanService) CreateMeal(
 		return err
 	}
 	meal.PlanID = planID
-	_, err = s.repo.CreateMeal(ctx, meal)
+	_, err = s.meals.CreateMeal(ctx, meal)
 	return err
 }
 
@@ -293,7 +304,7 @@ func (s *PlanService) requireFamilyRecipe(
 	if recipeID == nil {
 		return nil
 	}
-	ok, err := s.repo.RecipeInFamily(ctx, *recipeID, familyID)
+	ok, err := s.meals.RecipeInFamily(ctx, *recipeID, familyID)
 	if err != nil {
 		return err
 	}
@@ -321,7 +332,7 @@ func (s *PlanService) UpdateMeal(
 		return err
 	}
 	meal.PlanID = planID
-	return s.repo.UpdateMeal(ctx, meal)
+	return s.meals.UpdateMeal(ctx, meal)
 }
 
 func (s *PlanService) DeleteMeal(
@@ -333,7 +344,7 @@ func (s *PlanService) DeleteMeal(
 	if _, err := s.Get(ctx, planID, userID); err != nil {
 		return err
 	}
-	return s.repo.DeleteMeal(ctx, mealID, planID)
+	return s.meals.DeleteMeal(ctx, mealID, planID)
 }
 
 func (s *PlanService) MoveMeal(
@@ -350,7 +361,7 @@ func (s *PlanService) MoveMeal(
 	if _, err := s.Get(ctx, planID, userID); err != nil {
 		return err
 	}
-	return s.repo.MoveMeal(ctx, mealID, planID, newDate, newSlot)
+	return s.meals.MoveMeal(ctx, mealID, planID, newDate, newSlot)
 }
 
 func validSlot(slot string) bool {

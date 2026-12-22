@@ -155,9 +155,9 @@ func TestWriteResyncResult_AuthorsAreFirstLast(t *testing.T) {
 	}
 	repo := &fakeBooksResync{} //nolint:exhaustruct // zero values fine
 	svc := &BookService{       //nolint:exhaustruct // partial
-		logger:       logging.NewNopLogger(),
-		resyncSource: repo,
-		objectStore:  objectstore.NewFake(),
+		logger:      logging.NewNopLogger(),
+		resync:      fakeResyncStores(repo),
+		objectStore: objectstore.NewFake(),
 	}
 
 	err := svc.writeResyncResult(

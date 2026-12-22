@@ -43,7 +43,8 @@ func newConnectedService(
 	todoistSvc, mock := newTestTodoistService(store)
 	//nolint:exhaustruct //feeds unused on these paths
 	svc := &LearningPathService{
-		logger: logging.NewNopLogger(), repo: store, books: bookLookup, todoist: todoistSvc,
+		logger: logging.NewNopLogger(), paths: store, progress: store,
+		books: bookLookup, todoist: todoistSvc,
 	}
 	todoistSvc.resolveItems = svc.resolveItemLinks
 	return svc, mock

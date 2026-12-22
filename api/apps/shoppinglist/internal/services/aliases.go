@@ -23,9 +23,9 @@ func (s *ShoppingService) SetItemAlias(
 		return err
 	}
 	if canonical == "" {
-		return s.repo.DeleteItemAlias(ctx, familyID, alias)
+		return s.settings.DeleteItemAlias(ctx, familyID, alias)
 	}
-	return s.repo.SetItemAlias(ctx, familyID, alias, canonical)
+	return s.settings.SetItemAlias(ctx, familyID, alias, canonical)
 }
 
 func (s *ShoppingService) ListIngredientUnits(
@@ -36,7 +36,7 @@ func (s *ShoppingService) ListIngredientUnits(
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.ListIngredientUnits(ctx, familyID)
+	return s.settings.ListIngredientUnits(ctx, familyID)
 }
 
 // normalizeItemName matches the SQL LOWER(TRIM(name)) catalog key.

@@ -58,7 +58,7 @@ func (s *JobService) settleLost(
 	if job.CreatedBy == retroAuthor {
 		return nil
 	}
-	task, err := s.tasks.Get(ctx, job.TaskID)
+	task, err := s.tasks.read.Get(ctx, job.TaskID)
 	if err != nil {
 		return err
 	}
@@ -102,7 +102,7 @@ func (s *JobService) toTesting(
 	url, sha, body string,
 ) error {
 	if sha != "" && task.MergeSHA == "" {
-		if err := s.tasks.SetMergeSHA(ctx, task.ID, sha); err != nil {
+		if err := s.tasks.merges.SetMergeSHA(ctx, task.ID, sha); err != nil {
 			return err
 		}
 	}
@@ -122,7 +122,7 @@ func (s *JobService) requeue(
 	if last == nil || last.IsRoutine() {
 		return false, nil
 	}
-	jobs, err := s.jobs.ByTask(ctx, task.ID)
+	jobs, err := s.jobs.read.ByTask(ctx, task.ID)
 	if err != nil {
 		return false, err
 	}
@@ -148,7 +148,7 @@ func (s *JobService) requeue(
 	if last.SessionID != "" {
 		next.Prompt, next.ParentJobID = lostRequeuePrompt, &last.ID
 	}
-	if _, err = s.jobs.Create(ctx, next); err != nil {
+	if _, err = s.jobs.queue.Create(ctx, next); err != nil {
 		return false, err
 	}
 	err = s.finishTask(ctx, task.ID, systemAuthor,
@@ -172,7 +172,7 @@ func countBy(jobs []models.Job, author string) int {
 // Testing, and a Testing task its automation has proven to Done. It returns
 // how many moved; one failing task doesn't stop the others.
 func (s *JobService) ReconcileBoard(ctx context.Context) (int, error) {
-	all, err := s.tasks.List(ctx, "")
+	all, err := s.tasks.read.List(ctx, "")
 	if err != nil {
 		return 0, err
 	}
@@ -211,7 +211,7 @@ func (s *JobService) reconcileInProgress(
 	if s.now().Sub(t.UpdatedAt) < reconcileGrace || parkedOnOpenPullRequest(t) {
 		return false, nil
 	}
-	jobs, err := s.jobs.ByTask(ctx, t.ID)
+	jobs, err := s.jobs.read.ByTask(ctx, t.ID)
 	if err != nil {
 		return false, err
 	}
@@ -222,7 +222,7 @@ func (s *JobService) reconcileInProgress(
 		if t.PRState != StateMerged || !onlyQueued(jobs) {
 			return false, nil
 		}
-		if _, err = s.jobs.CancelForTask(ctx, t.ID); err != nil {
+		if _, err = s.jobs.queue.CancelForTask(ctx, t.ID); err != nil {
 			return false, err
 		}
 		body = "Its pull request merged; the queued job was dropped."
@@ -248,7 +248,7 @@ func (s *JobService) reconcileNeedsYou(
 	if t.PRState != StateMerged {
 		return false, nil
 	}
-	jobs, err := s.jobs.ByTask(ctx, t.ID)
+	jobs, err := s.jobs.read.ByTask(ctx, t.ID)
 	if err != nil || hasActive(jobs) {
 		return false, err
 	}
@@ -264,7 +264,7 @@ func (s *JobService) reconcileInReview(
 	if t.PRState != StateMerged || t.PRURL == "" {
 		return false, nil
 	}
-	jobs, err := s.jobs.ByTask(ctx, t.ID)
+	jobs, err := s.jobs.read.ByTask(ctx, t.ID)
 	if err != nil || hasActive(jobs) {
 		return false, err
 	}

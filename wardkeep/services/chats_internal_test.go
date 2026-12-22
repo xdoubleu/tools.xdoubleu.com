@@ -365,7 +365,7 @@ func newChatEnv(t *testing.T) chatEnv {
 	repo.ID = uuid.New()
 	chats := newMemChats()
 	svc := &ChatService{
-		chats: chats, repos: nil, tasks: nil, runners: nil, accounts: nil,
+		chats: newChatRoles(chats), repos: nil, tasks: nil, runners: nil, accounts: nil,
 		askPoll: time.Millisecond,
 		now:     func() time.Time { return now },
 	}

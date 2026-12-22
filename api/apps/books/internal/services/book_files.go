@@ -165,7 +165,7 @@ func (s *BookService) attachToCatalogBook(
 	userID string,
 	book *models.Book,
 ) (*models.UserBook, error) {
-	ub, err := s.books.GetUserBook(ctx, userID, book.ID)
+	ub, err := s.stores.userBooks.GetUserBook(ctx, userID, book.ID)
 	if err == nil {
 		return ub, nil
 	}
@@ -181,7 +181,7 @@ func (s *BookService) attachToCatalogBook(
 		Tags:           []string{},
 		ShelfPositions: map[string]int{},
 	}
-	if upsertErr := s.books.UpsertUserBook(ctx, newUB); upsertErr != nil {
+	if upsertErr := s.stores.userBooks.UpsertUserBook(ctx, newUB); upsertErr != nil {
 		return nil, upsertErr
 	}
 	return &newUB, nil
@@ -198,7 +198,7 @@ func (s *BookService) finalizeDuplicate(
 	existing *models.BookFile,
 ) (*UploadFileResult, error) {
 	matchedExisting := true
-	ub, err := s.books.GetUserBook(ctx, userID, existing.BookID)
+	ub, err := s.stores.userBooks.GetUserBook(ctx, userID, existing.BookID)
 	if errors.Is(err, database.ErrResourceNotFound) {
 		matchedExisting = false
 		newUB := models.UserBook{ //nolint:exhaustruct //optional fields
@@ -208,10 +208,10 @@ func (s *BookService) finalizeDuplicate(
 			Tags:           []string{},
 			ShelfPositions: map[string]int{},
 		}
-		if upsertErr := s.books.UpsertUserBook(ctx, newUB); upsertErr != nil {
+		if upsertErr := s.stores.userBooks.UpsertUserBook(ctx, newUB); upsertErr != nil {
 			return nil, upsertErr
 		}
-		ub, err = s.books.GetUserBook(ctx, userID, existing.BookID)
+		ub, err = s.stores.userBooks.GetUserBook(ctx, userID, existing.BookID)
 		if err != nil {
 			return nil, err
 		}
@@ -492,7 +492,7 @@ func (s *BookService) recognizeBook(
 	meta ebookmeta.Metadata,
 ) (*models.UserBook, bool, error) {
 	if meta.ISBN13 != nil {
-		ub, err := s.books.FindUserBookByISBN13(ctx, userID, *meta.ISBN13)
+		ub, err := s.stores.queries.FindUserBookByISBN13(ctx, userID, *meta.ISBN13)
 		if err == nil {
 			return ub, true, nil
 		}
@@ -502,7 +502,7 @@ func (s *BookService) recognizeBook(
 	}
 
 	if meta.Title != "" && len(meta.Authors) > 0 {
-		ub, err := s.books.FindUserBookByTitleAndAuthor(
+		ub, err := s.stores.queries.FindUserBookByTitleAndAuthor(
 			ctx, userID, meta.Title, meta.Authors[0],
 		)
 		if err == nil {
@@ -514,7 +514,7 @@ func (s *BookService) recognizeBook(
 	}
 
 	// The whole catalog is cheap compared to the external round trips that follow.
-	catalog, err := s.books.GetCatalogWithUserOverlay(ctx, userID)
+	catalog, err := s.stores.queries.GetCatalogWithUserOverlay(ctx, userID)
 	if err != nil {
 		return nil, false, err
 	}
@@ -566,7 +566,7 @@ func (s *BookService) ensureTag(
 	bookID uuid.UUID,
 	tag string,
 ) error {
-	ub, err := s.books.GetUserBook(ctx, userID, bookID)
+	ub, err := s.stores.userBooks.GetUserBook(ctx, userID, bookID)
 	if err != nil {
 		return err
 	}
@@ -576,7 +576,7 @@ func (s *BookService) ensureTag(
 		}
 	}
 	newTags := append(ub.Tags, tag) //nolint:gocritic // intentional: tags is owned here
-	return s.books.UpdateTags(
+	return s.stores.userBooks.UpdateTags(
 		ctx, userID, bookID, newTags,
 		slices.Contains(newTags, models.TagKoboSync),
 	)
@@ -599,7 +599,7 @@ func (s *BookService) GetKEPUBStatus(
 	userID string,
 	bookID uuid.UUID,
 ) (*KEPUBStatusResult, error) {
-	if _, err := s.books.GetUserBook(ctx, userID, bookID); err != nil {
+	if _, err := s.stores.userBooks.GetUserBook(ctx, userID, bookID); err != nil {
 		return nil, err
 	}
 
@@ -663,7 +663,7 @@ func (s *BookService) EnableKoboSync(
 		s.logger.Warn("failed to warm kobo book cover",
 			"bookID", bookID, "err", err)
 	}
-	return s.books.DeleteKoboRemoval(ctx, userID, bookID)
+	return s.stores.koboSync.DeleteKoboRemoval(ctx, userID, bookID)
 }
 
 const presignTTL = 5 * time.Minute

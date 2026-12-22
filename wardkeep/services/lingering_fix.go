@@ -139,7 +139,7 @@ func (s *JobService) giveUpLingering(
 	repo models.Repo,
 	p models.LingeringPullRequest,
 ) error {
-	last, err := s.jobs.LastForRoutine(ctx, repo.ID, RedPRRoutine)
+	last, err := s.jobs.history.LastForRoutine(ctx, repo.ID, RedPRRoutine)
 	if err != nil && !errors.Is(err, storage.ErrNotFound) {
 		return err
 	}
@@ -150,14 +150,14 @@ func (s *JobService) giveUpLingering(
 		return err
 	}
 	key := lingeringAlertKey(p)
-	existing, err := s.tasks.Find(ctx, models.TaskFilter{
+	existing, err := s.tasks.read.Find(ctx, models.TaskFilter{
 		Query: key, Status: "", RepoID: nil, Label: routineFoundLabel,
 		Signal: "",
 	})
 	if err != nil || len(existing) > 0 {
 		return err
 	}
-	_, err = s.tasks.Create(ctx, newLingeringTask(repo, p, key),
+	_, err = s.tasks.edit.Create(ctx, newLingeringTask(repo, p, key),
 		models.Actor{
 			Kind: models.ActorAgent, ID: lingeringActor,
 			Browser: false, Admin: false, Via: "",

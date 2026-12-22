@@ -29,10 +29,10 @@ func TestScanResync_ReportsSourcesAndSeries(t *testing.T) {
 		},
 	}
 	svc := &BookService{ //nolint:exhaustruct // partial
-		logger:       logging.NewNopLogger(),
-		resyncSource: repo,
-		hardcover:    hc,
-		objectStore:  objectstore.NewFake(),
+		logger:      logging.NewNopLogger(),
+		resync:      fakeResyncStores(repo),
+		hardcover:   hc,
+		objectStore: objectstore.NewFake(),
 	}
 
 	report, err := svc.ScanResync(
@@ -59,10 +59,10 @@ func TestScanResync_SkippedAndErrorsCounted(t *testing.T) {
 	}
 	repo := &fakeBooksResync{books: []models.Book{known}} //nolint:exhaustruct // partial
 	svc := &BookService{                                  //nolint:exhaustruct // partial
-		logger:       logging.NewNopLogger(),
-		resyncSource: repo,
-		hardcover:    &fakeHCClient{}, //nolint:exhaustruct // partial
-		objectStore:  objectstore.NewFake(),
+		logger:      logging.NewNopLogger(),
+		resync:      fakeResyncStores(repo),
+		hardcover:   &fakeHCClient{}, //nolint:exhaustruct // partial
+		objectStore: objectstore.NewFake(),
 	}
 
 	report, err := svc.ScanResync(

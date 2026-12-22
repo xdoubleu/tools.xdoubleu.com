@@ -36,7 +36,7 @@ func (s *JobService) ResumeWaiting(ctx context.Context) (int, error) {
 }
 
 func (s *JobService) resumeWaiting(ctx context.Context, t *models.Task) error {
-	jobs, err := s.jobs.ByTask(ctx, t.ID)
+	jobs, err := s.jobs.read.ByTask(ctx, t.ID)
 	if err != nil {
 		return err
 	}
@@ -50,7 +50,7 @@ func (s *JobService) resumeWaiting(ctx context.Context, t *models.Task) error {
 			models.StatusNeedsYou)
 	}
 	last := jobs[i]
-	if _, err = s.jobs.Create(ctx, models.Job{
+	if _, err = s.jobs.queue.Create(ctx, models.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID: uuid.Nil, Kind: "", TaskID: taskID, TaskNumber: 0, RepoID: last.RepoID,
 		Harness: "", Model: "", Prompt: waitResumePrompt,
@@ -76,7 +76,7 @@ const epicLabel = "epic:"
 // resolveSplit moves a waiting task to Done when everything it waited on is a slice
 // filed after it (an epic: task), reporting whether it did.
 func (s *JobService) resolveSplit(ctx context.Context, t *models.Task) (bool, error) {
-	parts, err := s.tasks.ByKeys(ctx, nil, t.Wait.TaskNumbers)
+	parts, err := s.tasks.read.ByKeys(ctx, nil, t.Wait.TaskNumbers)
 	if err != nil {
 		return false, err
 	}
@@ -107,7 +107,7 @@ func isSlice(t *models.Task) bool {
 // live, and either sends its task to Backlog when a listed task was closed
 // without shipping. An owner wait never ends. It returns how many settled.
 func (s *JobService) resumeWaitingColumn(ctx context.Context) (int, error) {
-	all, err := s.tasks.List(ctx, "")
+	all, err := s.tasks.read.List(ctx, "")
 	if err != nil {
 		return 0, err
 	}
@@ -153,7 +153,7 @@ func (s *JobService) settleDropped(
 
 func (s *JobService) settleWait(ctx context.Context, t *models.Task) (bool, error) {
 	nums := t.Wait.TaskNumbers
-	blockers, err := s.tasks.ByKeys(ctx, nil, nums)
+	blockers, err := s.tasks.read.ByKeys(ctx, nil, nums)
 	if err != nil {
 		return false, err
 	}
@@ -201,10 +201,10 @@ func (s *JobService) settleWait(ctx context.Context, t *models.Task) (bool, erro
 
 // endWait ends a task's wait where it stands: the task keeps its column.
 func (s *JobService) endWait(ctx context.Context, taskID uuid.UUID, body string) error {
-	if _, err := s.tasks.AddComment(ctx, taskID, systemAuthor, body); err != nil {
+	if _, err := s.tasks.edit.AddComment(ctx, taskID, systemAuthor, body); err != nil {
 		return err
 	}
-	return s.tasks.ClearWait(ctx, taskID)
+	return s.tasks.stages.ClearWait(ctx, taskID)
 }
 
 // allResolved reports whether every awaited task is Done, Testing or merged; a
@@ -242,7 +242,7 @@ func (s *JobService) flagStalledBlockers(
 		}
 		if !loaded {
 			var err error
-			if comments, err = s.tasks.Comments(ctx, t.ID); err != nil {
+			if comments, err = s.tasks.read.Comments(ctx, t.ID); err != nil {
 				return err
 			}
 			loaded = true
@@ -255,7 +255,7 @@ func (s *JobService) flagStalledBlockers(
 		}) {
 			continue
 		}
-		if _, err := s.tasks.AddComment(ctx, t.ID, systemAuthor, body); err != nil {
+		if _, err := s.tasks.edit.AddComment(ctx, t.ID, systemAuthor, body); err != nil {
 			return err
 		}
 	}
@@ -300,7 +300,7 @@ func (s *JobService) requeueAlreadyFixed(
 		if !slices.Contains(dropped, b.Number) {
 			continue
 		}
-		jobs, err := s.jobs.ByTask(ctx, b.ID)
+		jobs, err := s.jobs.read.ByTask(ctx, b.ID)
 		if err != nil {
 			return false, err
 		}
@@ -321,7 +321,7 @@ func (s *JobService) requeueAlreadyFixed(
 	}
 	body := requeuedMarker + strings.Join(notes, "; ") +
 		". Its work was already done, so this task is retried once."
-	comments, err := s.tasks.Comments(ctx, t.ID)
+	comments, err := s.tasks.read.Comments(ctx, t.ID)
 	if err != nil {
 		return false, err
 	}

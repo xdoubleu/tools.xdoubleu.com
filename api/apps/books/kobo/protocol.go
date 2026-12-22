@@ -12,8 +12,8 @@ import (
 	"tools.xdoubleu.com/apps/books/internal/models"
 )
 
-// Library is the book/reading-state storage the protocol reads and writes.
-type Library interface {
+// SyncLibrary is the user's books as the device syncs them.
+type SyncLibrary interface {
 	ListKoboSyncBooks(ctx context.Context, userID string) ([]models.KoboSyncBook, error)
 	GetKoboSyncBook(
 		ctx context.Context, userID string, bookID uuid.UUID,
@@ -30,7 +30,10 @@ type Library interface {
 	GetUserBook(
 		ctx context.Context, userID string, bookID uuid.UUID,
 	) (*models.UserBook, error)
+}
 
+// ReadingStates is the reading state exchanged with devices.
+type ReadingStates interface {
 	ListReadingStates(
 		ctx context.Context, userID string,
 	) (map[uuid.UUID]*models.BookReadingState, error)
@@ -61,7 +64,10 @@ type Library interface {
 		loc models.KoboLocation,
 		pos models.ReadingPosition,
 	) error
+}
 
+// StoreLibrary records what the Kobo store reports about purchases.
+type StoreLibrary interface {
 	LinkKoboStoreBooks(
 		ctx context.Context, userID string, storeBooks []models.KoboStoreBook,
 	) error
@@ -107,7 +113,9 @@ type Background interface {
 
 // Deps are the collaborators a Protocol is built from.
 type Deps struct {
-	Library    Library
+	Library    SyncLibrary
+	States     ReadingStates
+	Store      StoreLibrary
 	Positions  Positions
 	KEPUBs     KEPUBs
 	Background Background

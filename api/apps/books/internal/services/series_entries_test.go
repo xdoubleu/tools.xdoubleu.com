@@ -16,7 +16,7 @@ import (
 )
 
 type fakeSeriesBooks struct {
-	BookStore
+	SeriesBookStore
 	owned map[string][]models.UserBook
 	// batchReads and totalWrites count the calls ListSeries makes.
 	batchReads, totalWrites int
@@ -136,7 +136,7 @@ func seriesService(
 	}
 	return &BookService{ //nolint:exhaustruct // partial
 		logger:      logging.NewNopLogger(),
-		books:       books,
+		stores:      bookStores{series: books}, //nolint:exhaustruct // partial
 		seriesStore: store,
 		hardcover:   hc,
 		seriesCache: newSeriesCache(),
@@ -415,7 +415,7 @@ func TestListSeries_BatchesPerSeriesStoreCalls(t *testing.T) {
 	books := &fakeSeriesBooks{owned: owned} //nolint:exhaustruct // partial
 	svc := &BookService{                    //nolint:exhaustruct // partial
 		logger:      logging.NewNopLogger(),
-		books:       books,
+		stores:      bookStores{series: books}, //nolint:exhaustruct // partial
 		seriesStore: store,
 		hardcover:   discworldHC(),
 		seriesCache: newSeriesCache(),
@@ -430,7 +430,7 @@ func TestListSeries_BatchesPerSeriesStoreCalls(t *testing.T) {
 
 func TestGetSeries_TotalCacheFailureIsNotFatal(t *testing.T) {
 	svc := seriesService(nil, discworldHC(), newSeriesStore())
-	books, ok := svc.books.(*fakeSeriesBooks)
+	books, ok := svc.stores.series.(*fakeSeriesBooks)
 	require.True(t, ok)
 	books.totalsErr = errors.New("db")
 

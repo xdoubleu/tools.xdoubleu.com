@@ -50,14 +50,14 @@ const (
 
 type BookService struct {
 	logger       *slog.Logger
-	books        BookStore
+	stores       bookStores
 	seriesStore  SeriesStore
 	bookFiles    BookFileStore
 	objectStore  objectstore.Client
 	readingState ReadingStateStore
 	uniCat       unicat.Client
 	hardcover    hardcover.Client
-	resyncSource ResyncSource
+	resync       resyncStores
 	coverFetcher CoverFetcher
 	coverWarms   singleflight.Group
 	seriesCache  *seriesCache
@@ -76,7 +76,7 @@ func (s *BookService) SearchLibrary(
 	limit int32,
 	offset int32,
 ) ([]models.UserBook, bool, error) {
-	return s.books.SearchLibrary(ctx, userID, query, limit, offset)
+	return s.stores.queries.SearchLibrary(ctx, userID, query, limit, offset)
 }
 
 // HasISBN13 reports whether userID's library holds a book with isbn13.
@@ -85,7 +85,7 @@ func (s *BookService) HasISBN13(
 	userID string,
 	isbn13 string,
 ) (bool, error) {
-	_, err := s.books.FindUserBookByISBN13(ctx, userID, isbn13)
+	_, err := s.stores.queries.FindUserBookByISBN13(ctx, userID, isbn13)
 	if errors.Is(err, database.ErrResourceNotFound) {
 		return false, nil
 	}
@@ -192,7 +192,7 @@ func (s *BookService) SetBookISBN(
 	// Normalize so hyphenated input hits the same unique index entry.
 	isbn13 = normalizeISBN(isbn13)
 
-	book, err := s.books.GetBookByID(ctx, bookID)
+	book, err := s.stores.catalog.GetBookByID(ctx, bookID)
 	if err != nil {
 		return err
 	}
@@ -202,7 +202,7 @@ func (s *BookService) SetBookISBN(
 	}
 
 	book.ISBN13 = &isbn13
-	return s.books.UpdateBookByID(ctx, *book)
+	return s.stores.catalog.UpdateBookByID(ctx, *book)
 }
 
 func (s *BookService) checkISBNConflict(
@@ -210,7 +210,7 @@ func (s *BookService) checkISBNConflict(
 	bookID uuid.UUID,
 	isbn13 string,
 ) error {
-	existing, err := s.books.GetCatalogBookByISBN13(ctx, isbn13)
+	existing, err := s.stores.catalog.GetCatalogBookByISBN13(ctx, isbn13)
 	if err != nil && !errors.Is(err, database.ErrResourceNotFound) {
 		return err
 	}
@@ -228,7 +228,7 @@ func (s *BookService) UpdateBook(
 	metadata models.Book,
 	rawCoverURL string,
 ) (*models.Book, error) {
-	existing, getErr := s.books.GetBookByID(ctx, bookID)
+	existing, getErr := s.stores.catalog.GetBookByID(ctx, bookID)
 	if getErr != nil {
 		return nil, getErr
 	}
@@ -245,7 +245,7 @@ func (s *BookService) UpdateBook(
 	}
 
 	metadata.ID = bookID
-	if err := s.books.UpdateBookByID(ctx, metadata); err != nil {
+	if err := s.stores.catalog.UpdateBookByID(ctx, metadata); err != nil {
 		return nil, err
 	}
 
@@ -259,7 +259,7 @@ func (s *BookService) UpdateBook(
 			"bookID", bookID, "err", clearErr)
 	}
 
-	return s.books.GetBookByID(ctx, bookID)
+	return s.stores.catalog.GetBookByID(ctx, bookID)
 }
 
 func (s *BookService) AddToLibrary(
@@ -288,7 +288,7 @@ func (s *BookService) AddToLibraryIfAbsent(
 	if err != nil {
 		return nil, err
 	}
-	existing, err := s.books.GetUserBook(ctx, userID, bookID)
+	existing, err := s.stores.userBooks.GetUserBook(ctx, userID, bookID)
 	if err == nil {
 		return existing, nil
 	}
@@ -303,7 +303,7 @@ func (s *BookService) upsertCatalogBook(
 	ext SourceProposal,
 ) (uuid.UUID, error) {
 	book := externalToBook(s.enrichByISBN(ctx, ext))
-	saved, err := s.books.UpsertBook(ctx, book)
+	saved, err := s.stores.catalog.UpsertBook(ctx, book)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -334,14 +334,14 @@ func (s *BookService) addUserBook(
 		Tags:           initialTags,
 		ShelfPositions: map[string]int{},
 	}
-	if err := s.books.UpsertUserBook(ctx, ub); err != nil {
+	if err := s.stores.userBooks.UpsertUserBook(ctx, ub); err != nil {
 		return nil, err
 	}
 	if err := s.registerCustomShelf(ctx, userID, status); err != nil {
 		return nil, err
 	}
 
-	return s.books.GetUserBook(ctx, userID, bookID)
+	return s.stores.userBooks.GetUserBook(ctx, userID, bookID)
 }
 
 func (s *BookService) UpdateStatus(
@@ -349,7 +349,7 @@ func (s *BookService) UpdateStatus(
 	userID string,
 	ub models.UserBook,
 ) error {
-	if err := s.books.UpsertUserBook(ctx, ub); err != nil {
+	if err := s.stores.userBooks.UpsertUserBook(ctx, ub); err != nil {
 		return err
 	}
 	return s.registerCustomShelf(ctx, userID, ub.Status)
@@ -364,7 +364,7 @@ func (s *BookService) registerCustomShelf(
 	if builtInStatuses[status] {
 		return nil
 	}
-	return s.books.EnsureShelf(ctx, userID, status)
+	return s.stores.shelves.EnsureShelf(ctx, userID, status)
 }
 
 // UpdateFinishedAt overwrites the read-date history for a user's book.
@@ -374,7 +374,7 @@ func (s *BookService) UpdateFinishedAt(
 	bookID uuid.UUID,
 	finishedAt []time.Time,
 ) error {
-	return s.books.UpdateFinishedAt(ctx, userID, bookID, finishedAt)
+	return s.stores.userBooks.UpdateFinishedAt(ctx, userID, bookID, finishedAt)
 }
 
 // ToggleTag adds the tag when absent, else removes it.
@@ -387,7 +387,7 @@ func (s *BookService) ToggleTag(
 	if tag == models.TagOwnBol {
 		return ErrDerivedTag
 	}
-	ub, err := s.books.GetUserBook(ctx, userID, bookID)
+	ub, err := s.stores.userBooks.GetUserBook(ctx, userID, bookID)
 	if err != nil {
 		return err
 	}
@@ -405,7 +405,7 @@ func (s *BookService) SetTag(
 	if tag == models.TagOwnBol {
 		return ErrDerivedTag
 	}
-	ub, err := s.books.GetUserBook(ctx, userID, bookID)
+	ub, err := s.stores.userBooks.GetUserBook(ctx, userID, bookID)
 	if err != nil {
 		return err
 	}
@@ -427,7 +427,7 @@ func (s *BookService) setTag(
 	}
 
 	koboSyncEnabled := slices.Contains(newTags, models.TagKoboSync)
-	if err := s.books.UpdateTags(
+	if err := s.stores.userBooks.UpdateTags(
 		ctx, userID, ub.BookID, newTags, koboSyncEnabled,
 	); err != nil {
 		return err
@@ -439,9 +439,9 @@ func (s *BookService) setTag(
 	// Disabling leaves the copy on the device, so tombstone it; re-enabling clears
 	// a stale tombstone.
 	if koboSyncEnabled {
-		return s.books.DeleteKoboRemoval(ctx, userID, ub.BookID)
+		return s.stores.koboSync.DeleteKoboRemoval(ctx, userID, ub.BookID)
 	}
-	return s.books.UpsertKoboRemoval(ctx, userID, ub.BookID)
+	return s.stores.koboSync.UpsertKoboRemoval(ctx, userID, ub.BookID)
 }
 
 func (s *BookService) GetUserBook(
@@ -449,7 +449,7 @@ func (s *BookService) GetUserBook(
 	userID string,
 	bookID uuid.UUID,
 ) (*models.UserBook, error) {
-	return s.books.GetUserBook(ctx, userID, bookID)
+	return s.stores.userBooks.GetUserBook(ctx, userID, bookID)
 }
 
 // builtInStatuses carry semantics (progress gating, rating unlock), so shelf
@@ -468,7 +468,7 @@ func (s *BookService) ListShelves(
 	ctx context.Context,
 	userID string,
 ) ([]string, error) {
-	return s.books.ListShelves(ctx, userID)
+	return s.stores.shelves.ListShelves(ctx, userID)
 }
 
 // CreateShelf registers a new empty custom shelf.
@@ -483,7 +483,7 @@ func (s *BookService) CreateShelf(
 	if builtInStatuses[name] {
 		return fmt.Errorf("%w: cannot create built-in shelf %q", ErrInvalidShelf, name)
 	}
-	return s.books.EnsureShelf(ctx, userID, name)
+	return s.stores.shelves.EnsureShelf(ctx, userID, name)
 }
 
 // RenameShelf renames a custom shelf (= status) across the user's library.
@@ -504,7 +504,7 @@ func (s *BookService) RenameShelf(
 	if newName == "" {
 		return 0, fmt.Errorf("%w: name cannot be empty", ErrInvalidShelf)
 	}
-	return s.books.RenameShelf(ctx, userID, oldName, newName)
+	return s.stores.shelves.RenameShelf(ctx, userID, oldName, newName)
 }
 
 // DeleteShelf moves every book on a custom shelf to targetName, which may be
@@ -521,7 +521,7 @@ func (s *BookService) DeleteShelf(
 	if targetName == "" {
 		return 0, fmt.Errorf("%w: target name cannot be empty", ErrInvalidShelf)
 	}
-	return s.books.DeleteShelf(ctx, userID, name, targetName)
+	return s.stores.shelves.DeleteShelf(ctx, userID, name, targetName)
 }
 
 // RenameTag renames a tag across the user's library.
@@ -537,7 +537,7 @@ func (s *BookService) RenameTag(
 	if oldName == models.TagOwnBol || newName == models.TagOwnBol {
 		return 0, ErrDerivedTag
 	}
-	return s.books.RenameTag(ctx, userID, oldName, newName)
+	return s.stores.shelves.RenameTag(ctx, userID, oldName, newName)
 }
 
 // DeleteTag removes a tag from every book in the user's library.
@@ -552,7 +552,7 @@ func (s *BookService) DeleteTag(
 	if name == models.TagOwnBol {
 		return 0, ErrDerivedTag
 	}
-	return s.books.DeleteTag(ctx, userID, name)
+	return s.stores.shelves.DeleteTag(ctx, userID, name)
 }
 
 func (s *BookService) GetByStatus(
@@ -560,14 +560,14 @@ func (s *BookService) GetByStatus(
 	userID string,
 	status string,
 ) ([]models.UserBook, error) {
-	return s.books.GetByStatus(ctx, userID, status)
+	return s.stores.queries.GetByStatus(ctx, userID, status)
 }
 
 func (s *BookService) GetLibrary(
 	ctx context.Context,
 	userID string,
 ) ([]models.UserBook, error) {
-	return s.books.GetLibrary(ctx, userID)
+	return s.stores.queries.GetLibrary(ctx, userID)
 }
 
 // ImportFromCSV upserts a Goodreads CSV export and returns the imported count.
@@ -597,7 +597,7 @@ func (s *BookService) ImportFromCSV(
 
 	s.logger.DebugContext(ctx, fmt.Sprintf("importing %d books from CSV", len(entries)))
 
-	if err = s.books.BatchUpsert(ctx, userID, bookList, ubList); err != nil {
+	if err = s.stores.userBooks.BatchUpsert(ctx, userID, bookList, ubList); err != nil {
 		return 0, err
 	}
 
@@ -609,7 +609,7 @@ func (s *BookService) BuildReadProgress(
 	ctx context.Context,
 	userID string,
 ) ([]string, []string, error) {
-	dates, err := s.books.GetFinishedDates(ctx, userID)
+	dates, err := s.stores.queries.GetFinishedDates(ctx, userID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -752,7 +752,7 @@ func (s *BookService) ListKoboSyncBooks(
 	ctx context.Context,
 	userID string,
 ) ([]models.KoboSyncBook, error) {
-	return s.books.ListKoboSyncBooks(ctx, userID)
+	return s.stores.koboSync.ListKoboSyncBooks(ctx, userID)
 }
 
 // UpdateKoboLastSynced records the converter version and CoverImageId last
@@ -765,7 +765,7 @@ func (s *BookService) UpdateKoboLastSynced(
 	converterVersion int16,
 	coverImageID string,
 ) error {
-	return s.books.UpdateKoboLastSynced(
+	return s.stores.koboSync.UpdateKoboLastSynced(
 		ctx, userID, bookID, converterVersion, coverImageID)
 }
 
@@ -774,7 +774,7 @@ func (s *BookService) ListKoboRemovals(
 	ctx context.Context,
 	userID string,
 ) ([]models.KoboRemoval, error) {
-	return s.books.ListKoboRemovals(ctx, userID)
+	return s.stores.koboSync.ListKoboRemovals(ctx, userID)
 }
 
 // GetKoboSyncBook returns one kobo-sync book with a ready file, or
@@ -784,7 +784,7 @@ func (s *BookService) GetKoboSyncBook(
 	userID string,
 	bookID uuid.UUID,
 ) (models.KoboSyncBook, error) {
-	return s.books.GetKoboSyncBook(ctx, userID, bookID)
+	return s.stores.koboSync.GetKoboSyncBook(ctx, userID, bookID)
 }
 
 // UpdateReadingProgress stores a resumable reading position (source
@@ -843,7 +843,7 @@ func (s *BookService) upsertReadingProgress(
 
 	// Non-zero progress promotes to-read/dropped to currently-reading.
 	if state.Percent > 0 {
-		err = s.books.UpdateLibraryProgress(
+		err = s.stores.userBooks.UpdateLibraryProgress(
 			ctx, state.UserID, state.BookID, state.Percent,
 		)
 	}
@@ -865,7 +865,7 @@ func (s *BookService) SetContentHTML(
 	bookID uuid.UUID,
 	html string,
 ) error {
-	return s.books.SetBookContentHTML(ctx, bookID, html)
+	return s.stores.content.SetBookContentHTML(ctx, bookID, html)
 }
 
 // SetAddedAt overwrites a user's library-add timestamp for a book.
@@ -875,7 +875,7 @@ func (s *BookService) SetAddedAt(
 	bookID uuid.UUID,
 	addedAt time.Time,
 ) error {
-	return s.books.UpdateUserBookAddedAt(ctx, userID, bookID, addedAt)
+	return s.stores.userBooks.UpdateUserBookAddedAt(ctx, userID, bookID, addedAt)
 }
 
 // GetContentHTML returns the stored article HTML, or "" if none.
@@ -884,7 +884,7 @@ func (s *BookService) GetContentHTML(
 	userID string,
 	bookID uuid.UUID,
 ) (string, error) {
-	html, err := s.books.GetBookContentHTML(ctx, userID, bookID)
+	html, err := s.stores.content.GetBookContentHTML(ctx, userID, bookID)
 	if err != nil {
 		return "", err
 	}
@@ -935,7 +935,7 @@ func (s *BookService) UpdateProgress(
 		progressPercent = models.MaxProgressPercent
 	}
 
-	return s.books.UpdateProgress(
+	return s.stores.userBooks.UpdateProgress(
 		ctx, userID, bookID, mode, currentPage, progressPercent,
 	)
 }
@@ -947,7 +947,7 @@ func (s *BookService) tombstoneIfKoboSynced(
 	userID string,
 	bookID uuid.UUID,
 ) error {
-	ub, err := s.books.GetUserBook(ctx, userID, bookID)
+	ub, err := s.stores.userBooks.GetUserBook(ctx, userID, bookID)
 	if err != nil {
 		if errors.Is(err, database.ErrResourceNotFound) {
 			return nil
@@ -957,7 +957,7 @@ func (s *BookService) tombstoneIfKoboSynced(
 	if !slices.Contains(ub.Tags, models.TagKoboSync) {
 		return nil
 	}
-	return s.books.UpsertKoboRemoval(ctx, userID, bookID)
+	return s.stores.koboSync.UpsertKoboRemoval(ctx, userID, bookID)
 }
 
 // RemoveFromLibrary removes a book and the caller's files and reading state;
@@ -1007,11 +1007,11 @@ func (s *BookService) RemoveFromLibrary(
 		return err
 	}
 
-	if err = s.books.DeleteUserBook(ctx, userID, bookID); err != nil {
+	if err = s.stores.userBooks.DeleteUserBook(ctx, userID, bookID); err != nil {
 		return err
 	}
 
-	deleted, err := s.books.DeleteOrphanedBook(ctx, bookID)
+	deleted, err := s.stores.catalog.DeleteOrphanedBook(ctx, bookID)
 	if err != nil {
 		return err
 	}
@@ -1031,7 +1031,7 @@ func (s *BookService) RemoveFromLibrary(
 func (s *BookService) ListCatalogBooks(
 	ctx context.Context,
 ) ([]models.Book, error) {
-	return s.books.ListCatalogBooks(ctx)
+	return s.stores.catalog.ListCatalogBooks(ctx)
 }
 
 // FindDuplicates groups likely-duplicate books across the whole catalog, with
@@ -1040,7 +1040,7 @@ func (s *BookService) FindDuplicates(
 	ctx context.Context,
 	userID string,
 ) ([]DuplicateGroup, error) {
-	lib, err := s.books.GetCatalogWithUserOverlay(ctx, userID)
+	lib, err := s.stores.queries.GetCatalogWithUserOverlay(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -1059,7 +1059,7 @@ func (s *BookService) consolidateUserBookData(
 	loserBookIDs []uuid.UUID,
 	statusOverride *string,
 ) ([]string, error) {
-	winner, err := s.books.GetUserBook(ctx, userID, winnerBookID)
+	winner, err := s.stores.userBooks.GetUserBook(ctx, userID, winnerBookID)
 	winnerOwned := true
 	if err != nil {
 		if !errors.Is(err, database.ErrResourceNotFound) {
@@ -1077,7 +1077,7 @@ func (s *BookService) consolidateUserBookData(
 
 	var ownedLosers []uuid.UUID
 	for _, loserID := range loserBookIDs {
-		loser, loserErr := s.books.GetUserBook(ctx, userID, loserID)
+		loser, loserErr := s.stores.userBooks.GetUserBook(ctx, userID, loserID)
 		if errors.Is(loserErr, database.ErrResourceNotFound) {
 			continue // user doesn't own this loser — skip
 		}
@@ -1133,7 +1133,7 @@ func (s *BookService) consolidateUserBookData(
 		winner.Status = *statusOverride
 	}
 
-	if err = s.books.UpsertUserBook(ctx, *winner); err != nil {
+	if err = s.stores.userBooks.UpsertUserBook(ctx, *winner); err != nil {
 		return nil, fmt.Errorf("upsert winner for user %s: %w", userID, err)
 	}
 
@@ -1188,7 +1188,7 @@ func (s *BookService) consolidateUserBookData(
 	}
 
 	for _, loserID := range ownedLosers {
-		if delErr := s.books.DeleteUserBook(ctx, userID, loserID); delErr != nil {
+		if delErr := s.stores.userBooks.DeleteUserBook(ctx, userID, loserID); delErr != nil {
 			return deletedKeys, fmt.Errorf(
 				"delete user_book loser %s user %s: %w", loserID, userID, delErr,
 			)
@@ -1215,7 +1215,7 @@ func (s *BookService) MergeBooks(
 ) (uint32, []string, error) {
 	allIDs := append([]uuid.UUID{winnerBookID}, loserBookIDs...)
 	for _, id := range allIDs {
-		if _, err := s.books.GetBookByID(ctx, id); err != nil {
+		if _, err := s.stores.catalog.GetBookByID(ctx, id); err != nil {
 			return 0, nil, err
 		}
 	}
@@ -1224,7 +1224,7 @@ func (s *BookService) MergeBooks(
 	}
 
 	mergedSeries := s.seriesForMerge(ctx, winnerBookID, loserBookIDs)
-	affectedUsers, err := s.books.ListUserBookOwners(ctx, allIDs)
+	affectedUsers, err := s.stores.catalog.ListUserBookOwners(ctx, allIDs)
 	if err != nil {
 		return 0, nil, fmt.Errorf("list affected users: %w", err)
 	}
@@ -1278,7 +1278,7 @@ func (s *BookService) MergeBooks(
 	}
 
 	for _, loserID := range loserBookIDs {
-		if _, delErr := s.books.DeleteOrphanedBook(ctx, loserID); delErr != nil {
+		if _, delErr := s.stores.catalog.DeleteOrphanedBook(ctx, loserID); delErr != nil {
 			return totalDeletedFiles, affectedUsers, fmt.Errorf(
 				"delete orphaned book for loser %s: %w", loserID, delErr,
 			)
@@ -1311,18 +1311,18 @@ func (s *BookService) applyCoverSource(
 	winnerBookID uuid.UUID,
 	sourceBookID uuid.UUID,
 ) error {
-	source, err := s.books.GetBookByID(ctx, sourceBookID)
+	source, err := s.stores.catalog.GetBookByID(ctx, sourceBookID)
 	if err != nil {
 		return fmt.Errorf("load cover source book: %w", err)
 	}
 
-	winner, err := s.books.GetBookByID(ctx, winnerBookID)
+	winner, err := s.stores.catalog.GetBookByID(ctx, winnerBookID)
 	if err != nil {
 		return fmt.Errorf("load winner book for cover update: %w", err)
 	}
 
 	winner.CoverURL = source.CoverURL
-	if updateErr := s.books.UpdateBookByID(ctx, *winner); updateErr != nil {
+	if updateErr := s.stores.catalog.UpdateBookByID(ctx, *winner); updateErr != nil {
 		return fmt.Errorf("write cover_url to winner: %w", updateErr)
 	}
 

@@ -60,7 +60,7 @@ func (s *JobService) issueAccount(
 	if err != nil {
 		// The reason names no internals: it is posted on the task.
 		reason := "Could not create the job's agent account."
-		if _, failErr := s.jobs.Complete(
+		if _, failErr := s.jobs.queue.Complete(
 			ctx, job.ID, models.JobFailed, reason, "", "", runnerID, false, nil,
 		); failErr == nil && !job.IsRoutine() && !job.IsChat() {
 			_ = s.finishTask(
@@ -92,7 +92,7 @@ func (s *JobService) sweepAccounts(ctx context.Context) {
 	if err != nil || len(active) == 0 {
 		return
 	}
-	running, err := s.jobs.Running(ctx, active)
+	running, err := s.jobs.read.Running(ctx, active)
 	if err != nil {
 		return
 	}
@@ -132,7 +132,7 @@ func (s *JobService) JobOf(
 	if err != nil || scope == nil {
 		return nil, err
 	}
-	return s.jobs.Get(ctx, scope.JobID)
+	return s.jobs.read.Get(ctx, scope.JobID)
 }
 
 // ActorLabels maps each agent actor ("agent:<user id>") to the actor followed by

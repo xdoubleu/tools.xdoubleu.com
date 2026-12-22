@@ -10,9 +10,10 @@ import (
 )
 
 // factorLookupStore fails or finds the verified-factor lookup; every other
-// usersStore method is unused here.
+// store method is unused here.
 type factorLookupStore struct {
-	usersStore
+	accountStore
+	totpStore
 	err error
 	// passwordless makes GetUserByID return a user with no password hash;
 	// userErr fails that lookup.
@@ -21,7 +22,7 @@ type factorLookupStore struct {
 }
 
 func lookupStore(err error, passwordless bool, userErr error) factorLookupStore {
-	//nolint:exhaustruct // the embedded usersStore is unused
+	//nolint:exhaustruct // the embedded stores are unused
 	return factorLookupStore{err: err, passwordless: passwordless, userErr: userErr}
 }
 
@@ -62,8 +63,8 @@ func TestRequireMFAIfEnrolled(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			//nolint:exhaustruct // only usersStore is read
-			service := &LocalService{usersStore: tc.store}
+			//nolint:exhaustruct // only the account and factor stores are read
+			service := &LocalService{accounts: tc.store, totp: tc.store}
 			err := service.requireMFAIfEnrolled(t.Context(), "user", tc.aal)
 			if tc.want == nil {
 				require.NoError(t, err)
@@ -75,9 +76,11 @@ func TestRequireMFAIfEnrolled(t *testing.T) {
 }
 
 func TestParseSessionToken_LookupFailureFailsClosed(t *testing.T) {
+	store := lookupStore(errors.New("db down"), false, nil)
 	//nolint:exhaustruct // only the token and factor-lookup fields are read
 	service := &LocalService{
-		usersStore:   lookupStore(errors.New("db down"), false, nil),
+		accounts:     store,
+		totp:         store,
 		jwtSecret:    []byte("secret"),
 		accessExpiry: "1h",
 	}
@@ -89,9 +92,11 @@ func TestParseSessionToken_LookupFailureFailsClosed(t *testing.T) {
 }
 
 func TestParseSessionToken_PasswordlessSkipsTOTP(t *testing.T) {
+	store := lookupStore(nil, true, nil)
 	//nolint:exhaustruct // only the token and factor-lookup fields are read
 	service := &LocalService{
-		usersStore:   lookupStore(nil, true, nil),
+		accounts:     store,
+		totp:         store,
 		jwtSecret:    []byte("secret"),
 		accessExpiry: "1h",
 	}
@@ -102,7 +107,8 @@ func TestParseSessionToken_PasswordlessSkipsTOTP(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, hasMFA)
 
-	service.usersStore = lookupStore(nil, false, errors.New("db down"))
+	store = lookupStore(nil, false, errors.New("db down"))
+	service.accounts, service.totp = store, store
 	_, _, err = service.parseSessionToken(t.Context(), token)
 	require.Error(t, err)
 }

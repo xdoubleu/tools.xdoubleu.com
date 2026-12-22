@@ -497,7 +497,7 @@ func (s *FeedService) CreateScrape(
 	}
 
 	//nolint:exhaustruct // fetch state starts empty; ids are DB-owned
-	feed, err := s.feeds.Insert(ctx, models.Feed{
+	feed, err := s.subscriptions.Insert(ctx, models.Feed{
 		UserID:     userID,
 		URL:        canonical,
 		Title:      pageTitle(res.Body),
@@ -594,7 +594,7 @@ func (s *FeedService) ingestDiscoveredLinks(
 		byGUID[canonical] = link
 	}
 
-	newGUIDs, err := s.items.FilterNewGUIDs(ctx, feed.ID, guids)
+	newGUIDs, err := s.ingest.FilterNewGUIDs(ctx, feed.ID, guids)
 	if err != nil {
 		s.logger.WarnContext(ctx, "scrape feed guid filter failed",
 			"feedID", feed.ID, "error", err)
@@ -642,7 +642,7 @@ func (s *FeedService) dropKnownTitles(
 			keys = append(keys, key)
 		}
 	}
-	known, err := s.items.ExistingTitles(ctx, feedID, keys)
+	known, err := s.ingest.ExistingTitles(ctx, feedID, keys)
 	if err != nil {
 		s.logger.WarnContext(ctx, "scrape feed title filter failed",
 			"feedID", feedID, "error", err)

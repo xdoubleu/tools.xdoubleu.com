@@ -18,7 +18,7 @@ import (
 )
 
 type pollAllStore struct {
-	feedsStore
+	pollStore
 	feeds []models.Feed
 }
 
@@ -30,6 +30,19 @@ func (p pollAllStore) SetFetchResult(
 	context.Context, uuid.UUID, *string, *string, *string,
 ) (*models.Feed, error) {
 	return nil, errors.New("unused") // skips the health check
+}
+
+// noFeedStores and noItemStores are for tests that reach no storage.
+//
+//nolint:gochecknoglobals // shared empty fixtures
+var (
+	noFeedStores FeedStores
+	noItemStores ItemStores
+)
+
+func pollOnly(feeds []models.Feed) FeedStores {
+	//nolint:exhaustruct // polling is the only role PollAll reads
+	return FeedStores{Polling: pollAllStore{pollStore: nil, feeds: feeds}}
 }
 
 // slowFetch records the peak number of in-flight fetches.
@@ -64,7 +77,7 @@ func TestPollAll_OverlapsFeedsAndReportsProgress(t *testing.T) {
 	}
 	fetch := newSlowFetch()
 	s := NewFeedService(
-		slog.Default(), nil, pollAllStore{feedsStore: nil, feeds: feeds}, nil, nil, fetch,
+		slog.Default(), nil, pollOnly(feeds), noItemStores, nil, fetch,
 		"", nil, nil, "", nil,
 	)
 
@@ -90,8 +103,8 @@ func TestPollAll_OverlapsFeedsAndReportsProgress(t *testing.T) {
 func TestPollAll_CancelledContext(t *testing.T) {
 	feeds := []models.Feed{{ID: uuid.New()}} //nolint:exhaustruct // test
 	s := NewFeedService(
-		slog.Default(), nil, pollAllStore{feedsStore: nil, feeds: feeds},
-		nil, nil, newSlowFetch(),
+		slog.Default(), nil, pollOnly(feeds),
+		noItemStores, nil, newSlowFetch(),
 		"", nil, nil, "", nil,
 	)
 	ctx, cancel := context.WithCancel(context.Background())

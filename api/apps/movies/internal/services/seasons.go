@@ -31,7 +31,7 @@ func (s *MovieService) loadSeasons(
 	if _, err = s.storeTitle(ctx, *t); err != nil {
 		return nil, err
 	}
-	if entry.Seasons, err = s.repo.ListSeasons(ctx, userID, entry.ID); err != nil {
+	if entry.Seasons, err = s.watches.ListSeasons(ctx, userID, entry.ID); err != nil {
 		return nil, err
 	}
 	if entry.Status != models.StatusWatched {
@@ -65,7 +65,7 @@ func (s *MovieService) markSeriesWatched(
 		if !season.Counts() || !season.Aired(now) || season.Ticked() {
 			continue
 		}
-		err := s.repo.SetSeasonWatchedAt(
+		err := s.watches.SetSeasonWatchedAt(
 			ctx, userID, entry.ID, season.Number,
 			[]*time.Time{s.watchAt(unknownDate)},
 		)
@@ -186,7 +186,7 @@ func (s *MovieService) editWatches(
 	if err != nil {
 		return nil, err
 	}
-	if err = s.repo.SetWatchedAt(ctx, userID, id, dates); err != nil {
+	if err = s.watches.SetWatchedAt(ctx, userID, id, dates); err != nil {
 		return nil, err
 	}
 	return s.Get(ctx, userID, id)
@@ -220,7 +220,7 @@ func (s *MovieService) saveSeasonWatches(
 	number int,
 	dates []*time.Time,
 ) (*models.Entry, error) {
-	err := s.repo.SetSeasonWatchedAt(ctx, userID, entry.ID, number, dates)
+	err := s.watches.SetSeasonWatchedAt(ctx, userID, entry.ID, number, dates)
 	if err != nil {
 		return nil, err
 	}
@@ -232,7 +232,7 @@ func (s *MovieService) saveSeasonWatches(
 	if next == updated.Status {
 		return updated, nil
 	}
-	if err = s.repo.SetStatus(ctx, userID, entry.ID, next, false); err != nil {
+	if err = s.backlog.SetStatus(ctx, userID, entry.ID, next, false); err != nil {
 		return nil, err
 	}
 	updated.Status = next

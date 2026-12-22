@@ -30,12 +30,12 @@ func (s *FeedService) RestoreItem(
 	userID string,
 	itemID uuid.UUID,
 ) (*models.Item, error) {
-	item, err := s.items.GetByIDForUser(ctx, userID, itemID)
+	item, err := s.reader.GetByIDForUser(ctx, userID, itemID)
 	if err != nil {
 		return nil, err
 	}
 	if item.ExpiredAt != nil {
-		return s.items.RestoreExpired(ctx, userID, itemID)
+		return s.state.RestoreExpired(ctx, userID, itemID)
 	}
 	if item.FilteredAt == nil {
 		return nil, ErrItemNotFiltered
@@ -45,7 +45,7 @@ func (s *FeedService) RestoreItem(
 	if item.ContentHTML == "" {
 		content = s.fetchRestoredContent(ctx, *item)
 	}
-	return s.items.Restore(ctx, userID, itemID, content)
+	return s.state.Restore(ctx, userID, itemID, content)
 }
 
 // fetchRestoredContent fetches a filtered item's linked page, the fetch

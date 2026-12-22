@@ -89,7 +89,7 @@ func TestSyncSeries_StripsTitleAndUsesHint(t *testing.T) {
 	}
 	repo := &fakeBooksResync{} //nolint:exhaustruct // partial
 	svc := &BookService{       //nolint:exhaustruct // partial
-		logger: logging.NewNopLogger(), resyncSource: repo,
+		logger: logging.NewNopLogger(), resync: fakeResyncStores(repo),
 	}
 
 	_, err := svc.syncSeries(context.Background(), book, nil)
@@ -124,7 +124,7 @@ func TestSyncSeries_ReplacesHardcoverPickKeepsHandTyped(t *testing.T) {
 		}
 		repo := &fakeBooksResync{} //nolint:exhaustruct // partial
 		svc := &BookService{       //nolint:exhaustruct // partial
-			logger: logging.NewNopLogger(), resyncSource: repo,
+			logger: logging.NewNopLogger(), resync: fakeResyncStores(repo),
 		}
 		_, err := svc.syncSeries(
 			context.Background(), book, []SourceProposal{proposal})

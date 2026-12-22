@@ -43,10 +43,11 @@ type TodoistConnections interface {
 // path items to it as tasks in one shared project, one-way. Strictly
 // per-user; no admin bypass.
 type TodoistService struct {
-	oauthRepo     TodoistConnections
-	learningPaths LearningPathsStore
-	conf          *oauth2.Config
-	state         *oauthconn.StateStore
+	oauthRepo TodoistConnections
+	paths     SyncPathReader
+	links     TodoistLinkStore
+	conf      *oauth2.Config
+	state     *oauthconn.StateStore
 	// newClient is a field so tests can substitute a mock Client.
 	newClient func(oauthconn.TokenFunc) todoist.Client
 	// resolveItems derives book-linked items' Completed before the active
@@ -59,18 +60,20 @@ type TodoistService struct {
 
 func NewTodoistService(
 	oauthRepo TodoistConnections,
-	learningPaths LearningPathsStore,
+	paths SyncPathReader,
+	links TodoistLinkStore,
 	conf *oauth2.Config,
 	state *oauthconn.StateStore,
 ) *TodoistService {
 	return &TodoistService{
-		oauthRepo:     oauthRepo,
-		learningPaths: learningPaths,
-		conf:          conf,
-		state:         state,
-		newClient:     todoist.NewClient,
-		resolveItems:  nil,
-		syncMu:        sync.Mutex{},
+		oauthRepo:    oauthRepo,
+		paths:        paths,
+		links:        links,
+		conf:         conf,
+		state:        state,
+		newClient:    todoist.NewClient,
+		resolveItems: nil,
+		syncMu:       sync.Mutex{},
 	}
 }
 
@@ -173,7 +176,7 @@ func (s *TodoistService) SyncState(
 	if err != nil {
 		return nil, err
 	}
-	lp, err := s.learningPaths.GetByID(ctx, pathID)
+	lp, err := s.paths.GetByID(ctx, pathID)
 	if err != nil {
 		return nil, err
 	}
@@ -184,7 +187,7 @@ func (s *TodoistService) SyncState(
 	if err != nil {
 		return nil, err
 	}
-	projectID, err := s.learningPaths.GetUserTodoistProjectID(ctx, userID)
+	projectID, err := s.links.GetUserTodoistProjectID(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -228,7 +231,7 @@ func (s *TodoistService) SyncUser(ctx context.Context, userID string) error {
 		return err
 	}
 
-	paths, err := s.learningPaths.ListForSync(ctx, userID)
+	paths, err := s.paths.ListForSync(ctx, userID)
 	if err != nil {
 		return err
 	}
@@ -316,7 +319,7 @@ func (s *TodoistService) userClient(userID string) todoist.Client {
 func (s *TodoistService) loadModules(
 	ctx context.Context, userID string, pathID uuid.UUID,
 ) ([]models.Module, error) {
-	modules, err := s.learningPaths.GetModules(ctx, pathID)
+	modules, err := s.paths.GetModules(ctx, pathID)
 	if err != nil {
 		return nil, err
 	}
@@ -422,7 +425,7 @@ func (s *TodoistService) dropLegacyProjects(
 		if err := s.forgetTasks(ctx, p.modules); err != nil {
 			return err
 		}
-		if err := s.learningPaths.SetTodoistProjectID(ctx, p.lp.ID, ""); err != nil {
+		if err := s.links.SetTodoistProjectID(ctx, p.lp.ID, ""); err != nil {
 			return err
 		}
 		p.lp.TodoistProjectID = nil
@@ -440,7 +443,7 @@ func (s *TodoistService) forgetTasks(
 			if !hasTask(*it) {
 				continue
 			}
-			if err := s.learningPaths.SetItemTodoistTaskID(ctx, it.ID, ""); err != nil {
+			if err := s.links.SetItemTodoistTaskID(ctx, it.ID, ""); err != nil {
 				return err
 			}
 			it.TodoistTaskID = nil
@@ -497,7 +500,7 @@ func (s *TodoistService) deleteTask(
 	if err := client.DeleteTask(ctx, *it.TodoistTaskID); err != nil {
 		return err
 	}
-	if err := s.learningPaths.SetItemTodoistTaskID(ctx, it.ID, ""); err != nil {
+	if err := s.links.SetItemTodoistTaskID(ctx, it.ID, ""); err != nil {
 		return err
 	}
 	it.TodoistTaskID = nil
@@ -544,7 +547,7 @@ func (s *TodoistService) createSelected(
 		if createErr != nil {
 			return createErr
 		}
-		if err = s.learningPaths.SetItemTodoistTaskID(ctx, it.ID, taskID); err != nil {
+		if err = s.links.SetItemTodoistTaskID(ctx, it.ID, taskID); err != nil {
 			return err
 		}
 	}
@@ -556,7 +559,7 @@ func (s *TodoistService) createSelected(
 func (s *TodoistService) ensureProject(
 	ctx context.Context, client todoist.Client, userID string,
 ) (string, bool, error) {
-	projectID, err := s.learningPaths.GetUserTodoistProjectID(ctx, userID)
+	projectID, err := s.links.GetUserTodoistProjectID(ctx, userID)
 	if err != nil {
 		return "", false, err
 	}
@@ -573,7 +576,7 @@ func (s *TodoistService) ensureProject(
 	if err != nil {
 		return "", false, err
 	}
-	if err = s.learningPaths.SetUserTodoistProjectID(ctx, userID, projectID); err != nil {
+	if err = s.links.SetUserTodoistProjectID(ctx, userID, projectID); err != nil {
 		return "", false, err
 	}
 	return projectID, true, nil
@@ -601,7 +604,7 @@ func (s *TodoistService) ensureSection(
 	if err != nil {
 		return "", err
 	}
-	if err = s.learningPaths.SetTodoistSectionID(ctx, lp.ID, sectionID); err != nil {
+	if err = s.links.SetTodoistSectionID(ctx, lp.ID, sectionID); err != nil {
 		return "", err
 	}
 	lp.TodoistSectionID = &sectionID

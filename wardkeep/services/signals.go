@@ -56,7 +56,7 @@ var (
 // admit the work was unchecked. Red-for-30-minutes is the alert rule's `for`.
 func (s *JobService) CollectSignals(ctx context.Context) error {
 	now := s.now()
-	counts, err := s.jobs.FailureCounts(
+	counts, err := s.jobs.history.FailureCounts(
 		ctx, now.Add(-signalWindow), now.Add(-unmergeableAfter))
 	if err != nil {
 		return err
@@ -71,7 +71,7 @@ func (s *JobService) CollectSignals(ctx context.Context) error {
 	}
 	factoryJobsUnverified.Set(float64(counts.UnverifiedOutcome))
 
-	tasks, err := s.tasks.MergedBetween(
+	tasks, err := s.tasks.merges.MergedBetween(
 		ctx, now.Add(-deployWindow), now.Add(-undeployedAfter))
 	if err != nil {
 		return err

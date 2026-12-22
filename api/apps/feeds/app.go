@@ -94,8 +94,18 @@ func NewInner(
 		logger,
 		a.Background,
 		services.Stores{
-			Feeds:       repos.Feeds,
-			Items:       repos.Items,
+			Feeds: services.FeedStores{
+				Subscriptions: repos.Feeds,
+				Polling:       repos.Feeds,
+				Drops:         repos.Feeds,
+			},
+			Items: services.ItemStores{
+				Reader:  repos.Items,
+				State:   repos.Items,
+				Ingest:  repos.Items,
+				Ranking: repos.Items,
+				Expiry:  repos.Items,
+			},
 			FilterRules: repos.FilterRules,
 			Email:       repos.Email,
 		},

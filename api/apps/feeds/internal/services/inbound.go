@@ -66,7 +66,7 @@ func (s *FeedService) resolveEmailFeed(
 			continue
 		}
 		h := sha256.Sum256([]byte(token))
-		feed, err := s.feeds.GetByInboundTokenHash(ctx, hex.EncodeToString(h[:]))
+		feed, err := s.subscriptions.GetByInboundTokenHash(ctx, hex.EncodeToString(h[:]))
 		if err == nil {
 			return feed
 		}

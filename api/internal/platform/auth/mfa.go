@@ -54,7 +54,7 @@ func (service *LocalService) HasVerifiedTOTP(
 	if err != nil {
 		return uuid.UUID{}, false
 	}
-	factor, err := service.usersStore.GetVerifiedTOTPFactor(ctx, c.Subject)
+	factor, err := service.totp.GetVerifiedTOTPFactor(ctx, c.Subject)
 	if err != nil {
 		return uuid.UUID{}, false
 	}
@@ -75,7 +75,7 @@ func (service *LocalService) EnrollTOTP(
 		return nil, err
 	}
 
-	user, err := service.usersStore.GetUserByID(ctx, c.Subject)
+	user, err := service.accounts.GetUserByID(ctx, c.Subject)
 	if err != nil {
 		return nil, err
 	}
@@ -85,7 +85,7 @@ func (service *LocalService) EnrollTOTP(
 		return nil, errPasswordlessNoTOTP
 	}
 
-	if err = service.usersStore.DeleteUnverifiedTOTPFactors(ctx, c.Subject); err != nil {
+	if err = service.totp.DeleteUnverifiedTOTPFactors(ctx, c.Subject); err != nil {
 		return nil, err
 	}
 
@@ -103,7 +103,7 @@ func (service *LocalService) EnrollTOTP(
 		return nil, err
 	}
 
-	factorID, err := service.usersStore.CreateTOTPFactor(
+	factorID, err := service.totp.CreateTOTPFactor(
 		ctx, c.Subject, base64.StdEncoding.EncodeToString(sealed),
 	)
 	if err != nil {
@@ -174,7 +174,7 @@ func (service *LocalService) VerifyMFA(
 		return nil, nil, err
 	}
 
-	factor, err := service.usersStore.GetTOTPFactor(ctx, factorID)
+	factor, err := service.totp.GetTOTPFactor(ctx, factorID)
 	if err != nil || factor.UserID != c.Subject {
 		return nil, nil, invalidCode
 	}
@@ -195,7 +195,7 @@ func (service *LocalService) VerifyMFA(
 	}
 
 	if factor.Status == "unverified" {
-		if err = service.usersStore.VerifyTOTPFactor(ctx, factorID); err != nil {
+		if err = service.totp.VerifyTOTPFactor(ctx, factorID); err != nil {
 			return nil, nil, err
 		}
 	}
@@ -224,7 +224,7 @@ func (service *LocalService) VerifyCurrentFactor(
 	if err != nil {
 		return err
 	}
-	factor, err := service.usersStore.GetVerifiedTOTPFactor(ctx, c.Subject)
+	factor, err := service.totp.GetVerifiedTOTPFactor(ctx, c.Subject)
 	if err != nil {
 		return ErrWrongCredential
 	}
@@ -277,7 +277,7 @@ func (service *LocalService) matchFactorCode(
 	}
 
 	if step, ok := matchTOTPStep(string(secret), code, time.Now()); ok {
-		return service.usersStore.ClaimTOTPStep(ctx, factor.ID, step)
+		return service.totp.ClaimTOTPStep(ctx, factor.ID, step)
 	}
 	if factor.Status == "verified" {
 		return service.tryRecoveryCode(ctx, factor.UserID, code), nil
@@ -311,7 +311,7 @@ func (service *LocalService) tryRecoveryCode(
 	ctx context.Context,
 	userID, code string,
 ) bool {
-	codes, err := service.usersStore.GetUnusedRecoveryCodes(ctx, userID)
+	codes, err := service.recoveryCodes.GetUnusedRecoveryCodes(ctx, userID)
 	if err != nil {
 		return false
 	}
@@ -319,7 +319,7 @@ func (service *LocalService) tryRecoveryCode(
 		if bcrypt.CompareHashAndPassword(
 			[]byte(rc.CodeHash), []byte(code),
 		) == nil {
-			consumed, markErr := service.usersStore.MarkRecoveryCodeUsed(ctx, rc.ID)
+			consumed, markErr := service.recoveryCodes.MarkRecoveryCodeUsed(ctx, rc.ID)
 			return markErr == nil && consumed
 		}
 	}
@@ -339,13 +339,13 @@ func (service *LocalService) UnenrollTOTP(
 		return err
 	}
 
-	if err = service.usersStore.DeleteAllTOTPFactors(ctx, c.Subject); err != nil {
+	if err = service.totp.DeleteAllTOTPFactors(ctx, c.Subject); err != nil {
 		return err
 	}
-	if err = service.usersStore.DeleteRecoveryCodes(ctx, c.Subject); err != nil {
+	if err = service.recoveryCodes.DeleteRecoveryCodes(ctx, c.Subject); err != nil {
 		return err
 	}
-	return service.usersStore.RevokeOAuthGrants(ctx, c.Subject)
+	return service.sessions.RevokeOAuthGrants(ctx, c.Subject)
 }
 
 // GenerateRecoveryCodes replaces the user's recovery codes with 10 new ones,
@@ -359,7 +359,7 @@ func (service *LocalService) GenerateRecoveryCodes(
 		return nil, err
 	}
 
-	if err = service.usersStore.DeleteRecoveryCodes(ctx, c.Subject); err != nil {
+	if err = service.recoveryCodes.DeleteRecoveryCodes(ctx, c.Subject); err != nil {
 		return nil, err
 	}
 
@@ -380,7 +380,9 @@ func (service *LocalService) GenerateRecoveryCodes(
 		hashes[i] = string(hash)
 	}
 
-	if err = service.usersStore.CreateRecoveryCodes(ctx, c.Subject, hashes); err != nil {
+	if err = service.recoveryCodes.CreateRecoveryCodes(
+		ctx, c.Subject, hashes,
+	); err != nil {
 		return nil, err
 	}
 

@@ -202,7 +202,7 @@ func (s *JobService) openThread(
 	if err != nil {
 		return
 	}
-	_ = s.jobs.SetSlackThread(ctx, job.ID, channel, ts)
+	_ = s.jobs.records.SetSlackThread(ctx, job.ID, channel, ts)
 	job.SlackChannel, job.SlackThreadTS = channel, ts
 }
 

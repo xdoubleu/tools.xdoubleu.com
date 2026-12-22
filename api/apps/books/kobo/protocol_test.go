@@ -21,10 +21,12 @@ import (
 	"tools.xdoubleu.com/internal/kit/logging"
 )
 
-// fakeLibrary implements Library over in-memory data; unused methods panic
+// fakeLibrary implements the storage roles over in-memory data; unused methods panic
 // through the nil embedded interface.
 type fakeLibrary struct {
-	Library
+	SyncLibrary
+	ReadingStates
+	StoreLibrary
 	books     []models.KoboSyncBook
 	removals  []models.KoboRemoval
 	states    map[uuid.UUID]*models.BookReadingState
@@ -217,6 +219,8 @@ func newKEPUBs(stale bool) *fakeKEPUBs {
 func newProtocol(lib *fakeLibrary, kep *fakeKEPUBs, storeURL string) *Protocol {
 	return NewProtocol(Deps{
 		Library:          lib,
+		States:           lib,
+		Store:            lib,
 		Positions:        fakePositions{Positions: nil},
 		KEPUBs:           kep,
 		Background:       inlineBackground{},

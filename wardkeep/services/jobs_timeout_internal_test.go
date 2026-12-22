@@ -22,9 +22,9 @@ func (c *createJobs) Create(_ context.Context, j models.Job) (*models.Job, error
 }
 
 func TestATimedOutJobIsRetriedOnceFromItsSession(t *testing.T) {
-	store := &createJobs{}          //nolint:exhaustruct // test
-	svc := &JobService{jobs: store} //nolint:exhaustruct // test
-	job := &models.Job{             //nolint:exhaustruct // test
+	store := &createJobs{}                       //nolint:exhaustruct // test
+	svc := &JobService{jobs: newJobRoles(store)} //nolint:exhaustruct // test
+	job := &models.Job{                          //nolint:exhaustruct // test
 		ID: uuid.New(), TaskID: uuid.New(), Branch: "agent/x", SessionID: "s1",
 		Prompt: "do it",
 	}

@@ -177,9 +177,21 @@ func (d domainStore) Get(
 	return &models.Recommendation{ID: id, Domain: d.domains[0]}, nil
 }
 
-func newPicks(store recommendationStore) *RecommendService {
+// pickStore plays every pick storage role.
+type pickStore interface {
+	PickReader
+	PickResponder
+	PickRuns
+}
+
+func pickStores(s pickStore) PickStores {
+	return PickStores{Picks: s, Responses: s, Runs: s}
+}
+
+func newPicks(store pickStore) *RecommendService {
 	return NewRecommendService(
-		NewLogService(nil), nil, store, Catalogs{}, nil, "m", logging.NewNopLogger(),
+		NewLogService(nil), nil, pickStores(store), Catalogs{}, nil, "m",
+		logging.NewNopLogger(),
 	)
 }
 
