@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useFormFields } from '@/hooks/useFormFields'
 import { mutate } from 'swr'
 import type { Book } from '@/lib/gen/books/v1/library_pb'
 import { useUpdateBook } from '@/hooks/useBooks'
@@ -26,19 +27,17 @@ interface BookEditDialogProps {
 
 export default function BookEditDialog({ book, open, onOpenChange, onSaved }: BookEditDialogProps) {
   const updateBook = useUpdateBook()
-  const [title, setTitle] = useState(book.title)
-  const [authors, setAuthors] = useState(book.authors.join(', '))
-  const [isbn13, setIsbn13] = useState(book.isbn13)
-  const [description, setDescription] = useState(book.description)
-  const [pageCount, setPageCount] = useState(String(book.pageCount || ''))
-  const [coverUrl, setCoverUrl] = useState(book.coverUrl)
-  const [seriesName, setSeriesName] = useState(book.seriesName)
-  const [seriesPosition, setSeriesPosition] = useState(
-    book.seriesPosition === undefined ? '' : String(book.seriesPosition)
-  )
-  const [seriesPositionEnd, setSeriesPositionEnd] = useState(
-    book.seriesPositionEnd === undefined ? '' : String(book.seriesPositionEnd)
-  )
+  const [form, set] = useFormFields(() => ({
+    title: book.title,
+    authors: book.authors.join(', '),
+    isbn13: book.isbn13,
+    description: book.description,
+    pageCount: String(book.pageCount || ''),
+    coverUrl: book.coverUrl,
+    seriesName: book.seriesName,
+    seriesPosition: book.seriesPosition === undefined ? '' : String(book.seriesPosition),
+    seriesPositionEnd: book.seriesPositionEnd === undefined ? '' : String(book.seriesPositionEnd)
+  }))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -51,16 +50,17 @@ export default function BookEditDialog({ book, open, onOpenChange, onSaved }: Bo
     setSaving(true)
     setError('')
     try {
+      const { seriesName, seriesPosition, seriesPositionEnd } = form
       await updateBook(book.id, {
-        title,
-        authors: authors
+        title: form.title,
+        authors: form.authors
           .split(',')
           .map((a) => a.trim())
           .filter(Boolean),
-        isbn13,
-        description,
-        pageCount: Number(pageCount) || 0,
-        coverUrl,
+        isbn13: form.isbn13,
+        description: form.description,
+        pageCount: Number(form.pageCount) || 0,
+        coverUrl: form.coverUrl,
         seriesName: seriesName.trim(),
         seriesPosition: parseSeriesPosition(seriesName, seriesPosition),
         seriesPositionEnd: parseSeriesPositionEnd(seriesName, seriesPosition, seriesPositionEnd)
@@ -83,14 +83,18 @@ export default function BookEditDialog({ book, open, onOpenChange, onSaved }: Bo
 
         <div className="flex flex-col gap-4">
           <Field label="Title" htmlFor="edit-book-title">
-            <Input id="edit-book-title" value={title} onChange={(e) => setTitle(e.target.value)} />
+            <Input
+              id="edit-book-title"
+              value={form.title}
+              onChange={(e) => set('title')(e.target.value)}
+            />
           </Field>
 
           <Field label="Authors (comma-separated)" htmlFor="edit-book-authors">
             <Input
               id="edit-book-authors"
-              value={authors}
-              onChange={(e) => setAuthors(e.target.value)}
+              value={form.authors}
+              onChange={(e) => set('authors')(e.target.value)}
             />
           </Field>
 
@@ -98,8 +102,8 @@ export default function BookEditDialog({ book, open, onOpenChange, onSaved }: Bo
             <Input
               id="edit-book-isbn"
               inputMode="numeric"
-              value={isbn13}
-              onChange={(e) => setIsbn13(e.target.value)}
+              value={form.isbn13}
+              onChange={(e) => set('isbn13')(e.target.value)}
             />
           </Field>
 
@@ -107,8 +111,8 @@ export default function BookEditDialog({ book, open, onOpenChange, onSaved }: Bo
             <Textarea
               id="edit-book-description"
               rows={4}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              value={form.description}
+              onChange={(e) => set('description')(e.target.value)}
             />
           </Field>
 
@@ -118,8 +122,8 @@ export default function BookEditDialog({ book, open, onOpenChange, onSaved }: Bo
               type="number"
               inputMode="numeric"
               min={0}
-              value={pageCount}
-              onChange={(e) => setPageCount(e.target.value)}
+              value={form.pageCount}
+              onChange={(e) => set('pageCount')(e.target.value)}
             />
           </Field>
 
@@ -127,8 +131,8 @@ export default function BookEditDialog({ book, open, onOpenChange, onSaved }: Bo
             <Field label="Series" htmlFor="edit-book-series" className="min-w-0 flex-1">
               <Input
                 id="edit-book-series"
-                value={seriesName}
-                onChange={(e) => setSeriesName(e.target.value)}
+                value={form.seriesName}
+                onChange={(e) => set('seriesName')(e.target.value)}
                 placeholder="Not in a series"
               />
             </Field>
@@ -139,9 +143,9 @@ export default function BookEditDialog({ book, open, onOpenChange, onSaved }: Bo
                 inputMode="decimal"
                 step="any"
                 min={0}
-                disabled={!seriesName.trim()}
-                value={seriesPosition}
-                onChange={(e) => setSeriesPosition(e.target.value)}
+                disabled={!form.seriesName.trim()}
+                value={form.seriesPosition}
+                onChange={(e) => set('seriesPosition')(e.target.value)}
               />
             </Field>
             <Field label="Through" htmlFor="edit-book-series-position-end" className="w-24">
@@ -152,9 +156,9 @@ export default function BookEditDialog({ book, open, onOpenChange, onSaved }: Bo
                 step="any"
                 min={0}
                 placeholder="Omnibus"
-                disabled={!seriesName.trim() || seriesPosition.trim() === ''}
-                value={seriesPositionEnd}
-                onChange={(e) => setSeriesPositionEnd(e.target.value)}
+                disabled={!form.seriesName.trim() || form.seriesPosition.trim() === ''}
+                value={form.seriesPositionEnd}
+                onChange={(e) => set('seriesPositionEnd')(e.target.value)}
               />
             </Field>
           </div>
@@ -165,16 +169,16 @@ export default function BookEditDialog({ book, open, onOpenChange, onSaved }: Bo
                 id="edit-book-cover"
                 type="url"
                 className="min-w-0 flex-1"
-                value={coverUrl}
-                onChange={(e) => setCoverUrl(e.target.value)}
+                value={form.coverUrl}
+                onChange={(e) => set('coverUrl')(e.target.value)}
                 placeholder="No cover"
               />
               <Button
                 type="button"
                 variant="secondary"
                 size="sm"
-                disabled={!coverUrl}
-                onClick={() => setCoverUrl('')}
+                disabled={!form.coverUrl}
+                onClick={() => set('coverUrl')('')}
               >
                 Remove
               </Button>

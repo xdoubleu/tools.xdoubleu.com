@@ -23,6 +23,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { LoadingState } from '@/components/ui/states'
 import { isSignedOut } from '@/lib/signIn'
 import { ConnectError } from '@connectrpc/connect'
+import { useFormFields } from '@/hooks/useFormFields'
 
 type AuthState = 'loading' | 'authenticated' | 'unauthenticated' | 'mfa-challenge' | 'passkey-offer'
 
@@ -54,12 +55,19 @@ export default function HomeClient() {
 
   // A cached user shows the authenticated view straight away.
   const [authState, setAuthState] = useState<AuthState>(data ? 'authenticated' : 'loading')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
   // Passkey-first where the browser can; the password field is one click away.
   const canUsePasskey = passkeySignInSupported()
-  const [showPassword, setShowPassword] = useState(!canUsePasskey)
-  const [rememberMe, setRememberMe] = useState(true)
+  const [credentials, setCredentials] = useFormFields(() => ({
+    email: '',
+    password: '',
+    showPassword: !canUsePasskey,
+    rememberMe: true
+  }))
+  const { email, password, showPassword, rememberMe } = credentials
+  const setEmail = setCredentials('email')
+  const setPassword = setCredentials('password')
+  const setShowPassword = setCredentials('showPassword')
+  const setRememberMe = setCredentials('rememberMe')
   const [submitting, setSubmitting] = useState(false)
   const [signInError, setSignInError] = useState<string | null>(null)
   const [mfaCode, setMfaCode] = useState('')

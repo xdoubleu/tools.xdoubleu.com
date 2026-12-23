@@ -23,6 +23,7 @@ import {
   DialogClose,
   DialogFooter
 } from '@/components/ui/dialog'
+import { useFormFields } from '@/hooks/useFormFields'
 
 const NO_MATCH_ERROR = 'No recipe with that name. Pick one from the list, or use the Custom tab.'
 
@@ -74,16 +75,23 @@ export default function MealPlanEntryForm({
       ? 'event'
       : 'custom'
   const [tab, setTab] = useState<Tab>(initialTab)
-  const [recipeId, setRecipeId] = useState(initialRecipeId)
-  const [servings, setServings] = useState(initialServings)
+  const [pick, setPick] = useFormFields(() => ({
+    recipeId: initialRecipeId,
+    servings: initialServings,
+    servingsText: String(initialServings),
+    typedName: recipes.find((r) => r.id === initialRecipeId)?.name ?? '',
+    recipeError: '',
+    comboboxKey: 0
+  }))
+  const { recipeId, servings, servingsText, typedName, recipeError, comboboxKey } = pick
+  const setRecipeId = setPick('recipeId')
+  const setServings = setPick('servings')
+  const setServingsText = setPick('servingsText')
+  const setTypedName = setPick('typedName')
+  const setRecipeError = setPick('recipeError')
+  const setComboboxKey = setPick('comboboxKey')
   // Draft text so the field can be cleared while typing; `servings` keeps the last valid value.
-  const [servingsText, setServingsText] = useState(String(initialServings))
-  const [typedName, setTypedName] = useState(
-    () => recipes.find((r) => r.id === initialRecipeId)?.name ?? ''
-  )
-  const [recipeError, setRecipeError] = useState('')
   // Remounts RecipeCombobox so a suggestion chip's name shows in the input.
-  const [comboboxKey, setComboboxKey] = useState(0)
   const [customItems, setCustomItems] = useState<CustomItem[]>(() => {
     const parsed = initialCustomName ? parseCustomItems(initialCustomName) : []
     return parsed.length > 0 ? parsed : [{ name: '', amount: '', unit: '' }]

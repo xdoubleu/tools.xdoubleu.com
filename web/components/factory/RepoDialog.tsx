@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { type Repo } from '@/lib/gen/factory/v1/factory_pb'
+import { useFormFields } from '@/hooks/useFormFields'
 import { useFactoryActions } from '@/hooks/useFactory'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -36,23 +37,29 @@ interface RepoDialogProps {
 }
 
 /** Add or edit sheet for a repo and the settings its jobs run with. */
+function initialForm(repo: RepoDialogProps['repo']) {
+  return {
+    owner: repo?.owner ?? '',
+    name: repo?.name ?? '',
+    branch: repo?.defaultBranch ?? 'main',
+    autoPickup: repo?.autoPickup ?? false,
+    requireReview: repo?.requireReview ?? false,
+    limit: String(repo?.timeLimitMinutes ?? DEFAULT_LIMIT_MINUTES),
+    sentryProjects: (repo?.sentryProjects ?? []).join(', '),
+    redPrLabel: repo?.redPrLabel ?? DEFAULT_RED_PR_LABEL,
+    redPrPrefix: repo?.redPrBranchPrefix ?? DEFAULT_RED_PR_PREFIX
+  }
+}
+
 export default function RepoDialog({ repo, onClose }: RepoDialogProps) {
   const { createRepo, updateRepo, regenerateAlertSecret } = useFactoryActions()
-  const [owner, setOwner] = useState(repo?.owner ?? '')
-  const [name, setName] = useState(repo?.name ?? '')
-  const [branch, setBranch] = useState(repo?.defaultBranch ?? 'main')
-  const [autoPickup, setAutoPickup] = useState(repo?.autoPickup ?? false)
-  const [requireReview, setRequireReview] = useState(repo?.requireReview ?? false)
-  const [limit, setLimit] = useState(String(repo?.timeLimitMinutes ?? DEFAULT_LIMIT_MINUTES))
-  const [sentryProjects, setSentryProjects] = useState((repo?.sentryProjects ?? []).join(', '))
-  const [redPrLabel, setRedPrLabel] = useState(repo?.redPrLabel ?? DEFAULT_RED_PR_LABEL)
-  const [redPrPrefix, setRedPrPrefix] = useState(repo?.redPrBranchPrefix ?? DEFAULT_RED_PR_PREFIX)
+  const [form, set] = useFormFields(() => initialForm(repo))
   const [pending, setPending] = useState(false)
   const [alertSecretSet, setAlertSecretSet] = useState(repo?.alertSecretSet ?? false)
   // Shown once, right after it is generated; the server keeps only its hash.
   const [alertSecret, setAlertSecret] = useState('')
   const [failure, setFailure] = useState('')
-  const minutes = Number(limit)
+  const minutes = Number(form.limit)
   // A blank field is 0, which fails the minimum.
   const limitValid =
     Number.isInteger(minutes) && minutes >= MIN_LIMIT_MINUTES && minutes <= MAX_LIMIT_MINUTES
@@ -75,18 +82,18 @@ export default function RepoDialog({ repo, onClose }: RepoDialogProps) {
     setPending(true)
     setFailure('')
     const fields = {
-      owner,
-      name,
-      defaultBranch: branch,
-      autoPickup,
-      requireReview,
+      owner: form.owner,
+      name: form.name,
+      defaultBranch: form.branch,
+      autoPickup: form.autoPickup,
+      requireReview: form.requireReview,
       timeLimitMinutes: minutes,
-      sentryProjects: sentryProjects
+      sentryProjects: form.sentryProjects
         .split(',')
         .map((p) => p.trim())
         .filter(Boolean),
-      redPrLabel,
-      redPrBranchPrefix: redPrPrefix
+      redPrLabel: form.redPrLabel,
+      redPrBranchPrefix: form.redPrPrefix
     }
     try {
       if (repo) await updateRepo(repo.id, fields)
@@ -108,38 +115,38 @@ export default function RepoDialog({ repo, onClose }: RepoDialogProps) {
           <Field label="Owner" htmlFor="repo-owner">
             <Input
               id="repo-owner"
-              value={owner}
+              value={form.owner}
               required
               autoCapitalize="none"
               autoCorrect="off"
-              onChange={(e) => setOwner(e.target.value)}
+              onChange={(e) => set('owner')(e.target.value)}
             />
           </Field>
           <Field label="Name" htmlFor="repo-name">
             <Input
               id="repo-name"
-              value={name}
+              value={form.name}
               required
               autoCapitalize="none"
               autoCorrect="off"
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => set('name')(e.target.value)}
             />
           </Field>
           <Field label="Default branch" htmlFor="repo-branch">
             <Input
               id="repo-branch"
-              value={branch}
+              value={form.branch}
               autoCapitalize="none"
               autoCorrect="off"
-              onChange={(e) => setBranch(e.target.value)}
+              onChange={(e) => set('branch')(e.target.value)}
             />
           </Field>
           <div className="space-y-1">
             <Checkbox
               id="repo-auto-pickup"
               label="Pick up Ready tasks automatically"
-              checked={autoPickup}
-              onChange={(e) => setAutoPickup(e.target.checked)}
+              checked={form.autoPickup}
+              onChange={(e) => set('autoPickup')(e.target.checked)}
             />
             <p className="text-xs text-muted">
               When the runner is idle it starts the oldest highest-priority Ready task, using its
@@ -150,8 +157,8 @@ export default function RepoDialog({ repo, onClose }: RepoDialogProps) {
             <Checkbox
               id="repo-require-review"
               label="Require a code review before merging"
-              checked={requireReview}
-              onChange={(e) => setRequireReview(e.target.checked)}
+              checked={form.requireReview}
+              onChange={(e) => set('requireReview')(e.target.checked)}
             />
             <p className="text-xs text-muted">
               Agent pull requests are opened without auto-merge and wait in In review until you
@@ -170,8 +177,8 @@ export default function RepoDialog({ repo, onClose }: RepoDialogProps) {
               inputMode="numeric"
               min={1}
               max={1440}
-              value={limit}
-              onChange={(e) => setLimit(e.target.value)}
+              value={form.limit}
+              onChange={(e) => set('limit')(e.target.value)}
             />
           </Field>
           <Field
@@ -181,10 +188,10 @@ export default function RepoDialog({ repo, onClose }: RepoDialogProps) {
           >
             <Input
               id="repo-sentry-project"
-              value={sentryProjects}
+              value={form.sentryProjects}
               autoCapitalize="none"
               autoCorrect="off"
-              onChange={(e) => setSentryProjects(e.target.value)}
+              onChange={(e) => set('sentryProjects')(e.target.value)}
             />
           </Field>
           <Field
@@ -194,10 +201,10 @@ export default function RepoDialog({ repo, onClose }: RepoDialogProps) {
           >
             <Input
               id="repo-red-pr-label"
-              value={redPrLabel}
+              value={form.redPrLabel}
               autoCapitalize="none"
               autoCorrect="off"
-              onChange={(e) => setRedPrLabel(e.target.value)}
+              onChange={(e) => set('redPrLabel')(e.target.value)}
             />
           </Field>
           <Field
@@ -207,10 +214,10 @@ export default function RepoDialog({ repo, onClose }: RepoDialogProps) {
           >
             <Input
               id="repo-red-pr-prefix"
-              value={redPrPrefix}
+              value={form.redPrPrefix}
               autoCapitalize="none"
               autoCorrect="off"
-              onChange={(e) => setRedPrPrefix(e.target.value)}
+              onChange={(e) => set('redPrPrefix')(e.target.value)}
             />
           </Field>
           {repo && (
@@ -246,7 +253,9 @@ export default function RepoDialog({ repo, onClose }: RepoDialogProps) {
             </Button>
             <Button
               type="submit"
-              disabled={pending || owner.trim() === '' || name.trim() === '' || !limitValid}
+              disabled={
+                pending || form.owner.trim() === '' || form.name.trim() === '' || !limitValid
+              }
             >
               {pending ? 'Saving…' : 'Save'}
             </Button>
