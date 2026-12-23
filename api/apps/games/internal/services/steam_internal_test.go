@@ -357,7 +357,7 @@ func TestFetchGlobalPercents(t *testing.T) {
 	})
 }
 
-func TestFetchAchievementsForGame(t *testing.T) {
+func TestFetchAchievementsForGameErrors(t *testing.T) {
 	//nolint:exhaustruct //only the field this method reads
 	service := &SteamService{logger: discardLogger()}
 
@@ -411,6 +411,11 @@ func TestFetchAchievementsForGame(t *testing.T) {
 		)
 		assert.ErrorIs(t, err, wantErr)
 	})
+}
+
+func TestFetchAchievementsForGameSuccess(t *testing.T) {
+	//nolint:exhaustruct //only the field this method reads
+	service := &SteamService{logger: discardLogger()}
 
 	t.Run("success", func(t *testing.T) {
 		//nolint:exhaustruct //only the fields this test exercises

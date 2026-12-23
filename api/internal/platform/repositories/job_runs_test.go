@@ -25,108 +25,8 @@ func TestMain(m *testing.M) {
 
 	// Mirror the global migrations so these tests run before cmd/api applies them.
 	ctx := context.Background()
-	stmts := []string{
-		"CREATE SCHEMA IF NOT EXISTS global",
-		`CREATE TABLE IF NOT EXISTS global.app_users (
-			id           TEXT PRIMARY KEY,
-			email        TEXT NOT NULL,
-			last_seen    TIMESTAMPTZ NOT NULL DEFAULT now(),
-			role         TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('admin','user')),
-			display_name TEXT
-		)`,
-		`CREATE TABLE IF NOT EXISTS global.profile_shares (
-			user_id TEXT NOT NULL,
-			app TEXT NOT NULL CHECK (app IN ('reading', 'games')),
-			token TEXT UNIQUE NOT NULL,
-			created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-			PRIMARY KEY (user_id, app)
-		)`,
-		`CREATE TABLE IF NOT EXISTS global.job_runs (
-			id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-			job_id TEXT NOT NULL,
-			started_at TIMESTAMPTZ NOT NULL,
-			duration_ms BIGINT NOT NULL,
-			success BOOLEAN NOT NULL,
-			error TEXT
-		)`,
-		`CREATE TABLE IF NOT EXISTS global.usage_daily (
-			day DATE NOT NULL,
-			app TEXT NOT NULL,
-			endpoint TEXT NOT NULL,
-			count BIGINT NOT NULL,
-			bytes BIGINT NOT NULL DEFAULT 0,
-			PRIMARY KEY (day, app, endpoint)
-		)`,
-		`CREATE TABLE IF NOT EXISTS global.storage_snapshots (
-			id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-			scanned_at TIMESTAMPTZ NOT NULL,
-			total_size_bytes BIGINT NOT NULL,
-			object_count BIGINT NOT NULL,
-			orphan_size_bytes BIGINT NOT NULL,
-			orphan_count BIGINT NOT NULL,
-			stale_upload_size_bytes BIGINT NOT NULL,
-			stale_upload_count BIGINT NOT NULL,
-			prefix_breakdown JSONB NOT NULL,
-			orphan_keys JSONB NOT NULL DEFAULT '[]'::jsonb
-		)`,
-		// A shared DB may have the table without this column.
-		`ALTER TABLE global.storage_snapshots
-			ADD COLUMN IF NOT EXISTS orphan_keys JSONB NOT NULL DEFAULT '[]'::jsonb`,
-		`CREATE TABLE IF NOT EXISTS global.oauth_connections (
-			provider      TEXT PRIMARY KEY
-				CHECK (provider IN ('github', 'sentry', 'digitalocean')),
-			access_token  BYTEA NOT NULL,
-			refresh_token BYTEA,
-			expires_at    TIMESTAMPTZ,
-			connected_by  TEXT NOT NULL,
-			connected_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-			updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-			config        JSONB,
-			scope         TEXT
-		)`,
-		// Mirrors cmd/api/migrations/00014_transaction_latency.sql.
-		`CREATE TABLE IF NOT EXISTS global.transaction_latency_daily (
-			day DATE NOT NULL,
-			project TEXT NOT NULL,
-			transaction_name TEXT NOT NULL,
-			p95_duration_ms DOUBLE PRECISION NOT NULL,
-			request_count BIGINT NOT NULL,
-			PRIMARY KEY (day, project, transaction_name)
-		)`,
-		`CREATE TABLE IF NOT EXISTS global.families (
-			id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-			created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-		)`,
-		`CREATE TABLE IF NOT EXISTS global.family_members (
-			user_id TEXT PRIMARY KEY,
-			family_id UUID NOT NULL REFERENCES global.families (id) ON DELETE CASCADE,
-			joined_at TIMESTAMPTZ NOT NULL DEFAULT now()
-		)`,
-		`CREATE TABLE IF NOT EXISTS global.family_invites (
-			id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-			family_id UUID NOT NULL REFERENCES global.families (id) ON DELETE CASCADE,
-			from_user_id TEXT NOT NULL,
-			to_user_id TEXT NOT NULL UNIQUE,
-			created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-		)`,
-		`CREATE TABLE IF NOT EXISTS global.notification_outbox (
-			id BIGSERIAL PRIMARY KEY,
-			recipient TEXT NOT NULL DEFAULT '',
-			subject TEXT NOT NULL,
-			body TEXT NOT NULL,
-			status TEXT NOT NULL DEFAULT 'pending'
-				CHECK (status IN ('pending', 'sent', 'failed')),
-			attempts INT NOT NULL DEFAULT 0,
-			next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-			last_error TEXT,
-			created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-			finished_at TIMESTAMPTZ
-		)`,
-	}
-	for _, stmt := range stmts {
-		if _, err := postgresDB.Exec(ctx, stmt); err != nil {
-			panic(err)
-		}
+	if _, err := postgresDB.Exec(ctx, globalSchema); err != nil {
+		panic(err)
 	}
 
 	os.Exit(m.Run())
@@ -253,3 +153,103 @@ func TestJobRunsInsertPrunesOldRows(t *testing.T) {
 	require.NoError(t, err)
 	assert.Zero(t, count)
 }
+
+// globalSchema mirrors the global migrations.
+const globalSchema = `
+CREATE SCHEMA IF NOT EXISTS global;
+CREATE TABLE IF NOT EXISTS global.app_users (
+	id           TEXT PRIMARY KEY,
+	email        TEXT NOT NULL,
+	last_seen    TIMESTAMPTZ NOT NULL DEFAULT now(),
+	role         TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('admin','user')),
+	display_name TEXT
+);
+CREATE TABLE IF NOT EXISTS global.profile_shares (
+	user_id TEXT NOT NULL,
+	app TEXT NOT NULL CHECK (app IN ('reading', 'games')),
+	token TEXT UNIQUE NOT NULL,
+	created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+	PRIMARY KEY (user_id, app)
+);
+CREATE TABLE IF NOT EXISTS global.job_runs (
+	id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+	job_id TEXT NOT NULL,
+	started_at TIMESTAMPTZ NOT NULL,
+	duration_ms BIGINT NOT NULL,
+	success BOOLEAN NOT NULL,
+	error TEXT
+);
+CREATE TABLE IF NOT EXISTS global.usage_daily (
+	day DATE NOT NULL,
+	app TEXT NOT NULL,
+	endpoint TEXT NOT NULL,
+	count BIGINT NOT NULL,
+	bytes BIGINT NOT NULL DEFAULT 0,
+	PRIMARY KEY (day, app, endpoint)
+);
+CREATE TABLE IF NOT EXISTS global.storage_snapshots (
+	id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+	scanned_at TIMESTAMPTZ NOT NULL,
+	total_size_bytes BIGINT NOT NULL,
+	object_count BIGINT NOT NULL,
+	orphan_size_bytes BIGINT NOT NULL,
+	orphan_count BIGINT NOT NULL,
+	stale_upload_size_bytes BIGINT NOT NULL,
+	stale_upload_count BIGINT NOT NULL,
+	prefix_breakdown JSONB NOT NULL,
+	orphan_keys JSONB NOT NULL DEFAULT '[]'::jsonb
+);
+-- A shared DB may have the table without this column.
+ALTER TABLE global.storage_snapshots
+	ADD COLUMN IF NOT EXISTS orphan_keys JSONB NOT NULL DEFAULT '[]'::jsonb;
+CREATE TABLE IF NOT EXISTS global.oauth_connections (
+	provider      TEXT PRIMARY KEY
+		CHECK (provider IN ('github', 'sentry', 'digitalocean')),
+	access_token  BYTEA NOT NULL,
+	refresh_token BYTEA,
+	expires_at    TIMESTAMPTZ,
+	connected_by  TEXT NOT NULL,
+	connected_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+	updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+	config        JSONB,
+	scope         TEXT
+);
+-- Mirrors cmd/api/migrations/00014_transaction_latency.sql.
+CREATE TABLE IF NOT EXISTS global.transaction_latency_daily (
+	day DATE NOT NULL,
+	project TEXT NOT NULL,
+	transaction_name TEXT NOT NULL,
+	p95_duration_ms DOUBLE PRECISION NOT NULL,
+	request_count BIGINT NOT NULL,
+	PRIMARY KEY (day, project, transaction_name)
+);
+CREATE TABLE IF NOT EXISTS global.families (
+	id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+	created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS global.family_members (
+	user_id TEXT PRIMARY KEY,
+	family_id UUID NOT NULL REFERENCES global.families (id) ON DELETE CASCADE,
+	joined_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS global.family_invites (
+	id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+	family_id UUID NOT NULL REFERENCES global.families (id) ON DELETE CASCADE,
+	from_user_id TEXT NOT NULL,
+	to_user_id TEXT NOT NULL UNIQUE,
+	created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS global.notification_outbox (
+	id BIGSERIAL PRIMARY KEY,
+	recipient TEXT NOT NULL DEFAULT '',
+	subject TEXT NOT NULL,
+	body TEXT NOT NULL,
+	status TEXT NOT NULL DEFAULT 'pending'
+		CHECK (status IN ('pending', 'sent', 'failed')),
+	attempts INT NOT NULL DEFAULT 0,
+	next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+	last_error TEXT,
+	created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+	finished_at TIMESTAMPTZ
+);
+`
