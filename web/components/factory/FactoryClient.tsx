@@ -1,6 +1,9 @@
 import AppSections from '@/components/AppSections'
-import { useEffect, useRef, useState, type DragEvent } from 'react'
-import { usePathname, useRouter, useSearchParams } from '@/hooks/navigation'
+import { useState } from 'react'
+import { useSearchParams } from '@/hooks/navigation'
+import { useBoardActions } from '@/hooks/useBoardActions'
+import { useBoardFilters } from '@/hooks/useBoardFilters'
+import { useNow } from '@/hooks/useNow'
 import {
   activeRunner,
   canCloseEpic,
@@ -25,24 +28,18 @@ import {
   runnersOf,
   runnerJobsOff,
   runnerState,
-  TASK_DATA_TYPE,
   toggleLabel,
+  TASK_DATA_TYPE,
   WAIT_KINDS,
   waitChip,
   withGroupLabel
 } from '@/lib/factory/board'
-import {
-  useFactoryActions,
-  useFactoryRepos,
-  useFactoryRunners,
-  useFactoryTasks
-} from '@/hooks/useFactory'
-import { TaskStatus, WaitKind, type Task } from '@/lib/gen/factory/v1/factory_pb'
+import { useFactoryRepos, useFactoryRunners, useFactoryTasks } from '@/hooks/useFactory'
+import { TaskStatus, WaitKind } from '@/lib/gen/factory/v1/factory_pb'
 import LocalGitHubApp from '@/components/factory/LocalGitHubApp'
 import TaskCard from '@/components/factory/TaskCard'
 import TaskDetail from '@/components/factory/TaskDetail'
 import TaskDialog from '@/components/factory/TaskDialog'
-import { Code, ConnectError } from '@connectrpc/connect'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -57,11 +54,6 @@ import { Toolbar } from '@/components/ui/toolbar'
 import { cn } from '@/lib/cn'
 
 const LIMIT_TICK_MS = 30_000
-const REPO_PARAM = 'repo'
-const LABEL_PARAM = 'label'
-const QUERY_PARAM = 'q'
-const SEARCH_DEBOUNCE_MS = 300
-const WAIT_PARAM = 'wait'
 
 type FactoryClientProps = { showSections?: boolean }
 
@@ -75,29 +67,23 @@ export default function FactoryClient({ showSections = true }: FactoryClientProp
   const runner = runnerState(activeRunnerNow, Date.now())
   const jobsOff = runnerJobsOff(activeRunnerNow)
   const searchParams = useSearchParams()
-  const router = useRouter()
-  const pathname = usePathname()
-  // The filter lives in the URL (?repo=<id>&label=a&label=b), so a refresh or a shared link keeps it.
-  const [repoFilter, setRepoFilter] = useState(searchParams.get('repo') ?? '')
-  const [labelFilter, setLabelFilter] = useState(searchParams.getAll(LABEL_PARAM))
-  // The box shows what is typed; the board and the URL follow after a pause.
-  const [search, setSearch] = useState(searchParams.get(QUERY_PARAM) ?? '')
-  const [query, setQuery] = useState(search)
-  const [waitFilter, setWaitFilter] = useState<WaitKind>(
-    WAIT_KINDS.find((k) => k.slug === searchParams.get(WAIT_PARAM))?.kind ?? WaitKind.UNSPECIFIED
-  )
+  const {
+    repoFilter,
+    labelFilter,
+    search,
+    setSearch,
+    query,
+    waitFilter,
+    applyFilter,
+    applyWaitFilter
+  } = useBoardFilters()
   // A link such as /factory?task=<id> (from a Slack message) opens that task.
   const [openId, setOpenId] = useState<string | null>(searchParams.get('task'))
   const [creating, setCreating] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const { setPickupPaused, move } = useFactoryActions()
-  const [pickupError, setPickupError] = useState('')
-  const [moveError, setMoveError] = useState('')
   const [showDone, setShowDone] = useState(false)
   // Phones keep the selects behind one Filters button; from sm they sit inline.
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [draggingId, setDraggingId] = useState<string | null>(null)
-  const [dragOverStatus, setDragOverStatus] = useState<number | null>(null)
   // Phone sections: a state the user hasn't toggled is open only when it has tasks.
   const [sectionOpen, setSectionOpen] = useState<Record<number, boolean>>({})
   const isOpen = (column: StatusColumn) => sectionOpen[column.status] ?? column.tasks.length > 0
@@ -108,64 +94,20 @@ export default function FactoryClient({ showSections = true }: FactoryClientProp
   )
   const taskJobs = data?.taskJobs ?? []
   // Ticks, so the notice goes away by itself when the limit lifts.
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), LIMIT_TICK_MS)
-    return () => clearInterval(id)
-  }, [])
+  const now = useNow(LIMIT_TICK_MS)
   const limit = limitNotice(data?.claudeLimitedUntil ?? '', now)
 
-  // Latest values for the debounced callback below.
-  const latest = useRef({ searchParams })
-  latest.current = { searchParams }
-
-  useEffect(() => {
-    const id = setTimeout(() => {
-      const text = search.trim()
-      setQuery(text)
-      const next = new URLSearchParams(latest.current.searchParams)
-      if (text === '') next.delete(QUERY_PARAM)
-      else next.set(QUERY_PARAM, text)
-      if (next.toString() !== latest.current.searchParams.toString()) {
-        const url = next.toString()
-        router.replace(url === '' ? pathname : `${pathname}?${url}`)
-      }
-    }, SEARCH_DEBOUNCE_MS)
-    return () => clearTimeout(id)
-  }, [search])
-
-  const applyFilter = (repo: string, labels: string[]) => {
-    setRepoFilter(repo)
-    setLabelFilter(labels)
-    const next = new URLSearchParams(searchParams)
-    next.delete(REPO_PARAM)
-    next.delete(LABEL_PARAM)
-    if (repo !== '') next.set(REPO_PARAM, repo)
-    labels.forEach((l) => next.append(LABEL_PARAM, l))
-    const query = next.toString()
-    router.replace(query === '' ? pathname : `${pathname}?${query}`)
-  }
-
-  const applyWaitFilter = (kind: WaitKind) => {
-    setWaitFilter(kind)
-    const next = new URLSearchParams(searchParams)
-    next.delete(WAIT_PARAM)
-    const slug = WAIT_KINDS.find((k) => k.kind === kind)?.slug
-    if (slug) next.set(WAIT_PARAM, slug)
-    const query = next.toString()
-    router.replace(query === '' ? pathname : `${pathname}?${query}`)
-  }
-
-  const togglePickup = async () => {
-    setPickupError('')
-    try {
-      await setPickupPaused(!paused)
-    } catch (err) {
-      setPickupError(
-        err instanceof Error ? err.message : 'Couldn\u2019t change auto pickup. Try again.'
-      )
-    }
-  }
+  const {
+    togglePickup,
+    pickupError,
+    closeEpic,
+    onDrop,
+    moveError,
+    draggingId,
+    setDraggingId,
+    dragOverStatus,
+    setDragOverStatus
+  } = useBoardActions(data?.tasks, paused)
 
   const filtered = data
     ? filterByQuery(
@@ -213,38 +155,6 @@ export default function FactoryClient({ showSections = true }: FactoryClientProp
   const epicLabel = picked(isEpicLabel)
   const parent = epicLabel === '' ? undefined : epicParent(epicLabel, allTasks)
   const progress = epicLabel === '' ? undefined : epicProgress(epicLabel, allTasks)
-
-  const closeEpic = async (task: Task) => {
-    setMoveError('')
-    try {
-      await move(task.id, TaskStatus.DONE)
-    } catch {
-      setMoveError('Couldn\u2019t close the epic. Try again.')
-    }
-  }
-
-  const dropTask = async (task: Task, status: number) => {
-    setMoveError('')
-    if (task.status === status) return
-    try {
-      await move(task.id, status)
-    } catch (err) {
-      setMoveError(
-        ConnectError.from(err).code === Code.PermissionDenied
-          ? 'Only you, in the browser, can mark a task Ready.'
-          : 'Couldn\u2019t move the task. Try again.'
-      )
-    }
-  }
-
-  const onDrop = (status: number) => (event: DragEvent<HTMLElement>) => {
-    event.preventDefault()
-    setDragOverStatus(null)
-    const id = event.dataTransfer.getData(TASK_DATA_TYPE)
-    const task = data?.tasks.find((t) => t.id === id)
-    setDraggingId(null)
-    if (task) void dropTask(task, status)
-  }
 
   return (
     <PageContainer size="wide" className="flex h-dvh flex-col lg:h-[calc(100dvh-9rem)]">

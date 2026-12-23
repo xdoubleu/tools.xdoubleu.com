@@ -15,6 +15,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Field } from '@/components/ui/field'
 import { EmptyState, LoadingState } from '@/components/ui/states'
 import { Alert } from '@/components/ui/alert'
+import { useFormFields } from '@/hooks/useFormFields'
 
 const PROVIDER_LABELS: Record<string, string> = {
   github: 'GitHub',
@@ -39,13 +40,24 @@ export default function ProviderConfigDialog({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  const [repos, setRepos] = useState<string[]>([])
-  const [repo, setRepo] = useState('')
-
-  const [orgs, setOrgs] = useState<string[]>([])
-  const [org, setOrg] = useState('')
-  const [projects, setProjects] = useState<string[]>([])
-  const [selectedProjects, setSelectedProjects] = useState<string[]>([])
+  const [options, setOptions] = useFormFields(() => ({
+    repos: [] as string[],
+    orgs: [] as string[],
+    projects: [] as string[]
+  }))
+  const { repos, orgs, projects } = options
+  const setRepos = setOptions('repos')
+  const setOrgs = setOptions('orgs')
+  const setProjects = setOptions('projects')
+  const [picked, setPicked] = useFormFields(() => ({
+    repo: '',
+    org: '',
+    selectedProjects: [] as string[]
+  }))
+  const { repo, org, selectedProjects } = picked
+  const setRepo = setPicked('repo')
+  const setOrg = setPicked('org')
+  const setSelectedProjects = setPicked('selectedProjects')
 
   useEffect(() => {
     if (!open) return

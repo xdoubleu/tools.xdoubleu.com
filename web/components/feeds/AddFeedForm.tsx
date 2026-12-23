@@ -7,6 +7,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { useCreateFeed } from '@/hooks/useFeeds'
 import { buildArxivFeed } from '@/lib/feeds/arxivQuery'
 import { FeedKind } from '@/lib/gen/feeds/v1/feeds_pb'
+import { useFormFields } from '@/hooks/useFormFields'
 
 const CREATE_FEED_ERRORS: Partial<Record<Code, string>> = {
   [Code.AlreadyExists]: 'You are already subscribed to this feed.',
@@ -46,11 +47,19 @@ type AddFeedFormProps = { onAdded?: () => void }
 export default function AddFeedForm({ onAdded }: AddFeedFormProps) {
   const createFeed = useCreateFeed()
   const [mode, setMode] = useState<Mode>('rss')
-  const [url, setUrl] = useState('')
-  const [title, setTitle] = useState('')
-  const [arxivCategories, setArxivCategories] = useState('')
-  const [arxivKeywords, setArxivKeywords] = useState('')
-  const [arxivAuthor, setArxivAuthor] = useState('')
+  const [draft, setDraft] = useFormFields(() => ({
+    url: '',
+    title: '',
+    arxivCategories: '',
+    arxivKeywords: '',
+    arxivAuthor: ''
+  }))
+  const { url, title, arxivCategories, arxivKeywords, arxivAuthor } = draft
+  const setUrl = setDraft('url')
+  const setTitle = setDraft('title')
+  const setArxivCategories = setDraft('arxivCategories')
+  const setArxivKeywords = setDraft('arxivKeywords')
+  const setArxivAuthor = setDraft('arxivAuthor')
   const [busy, setBusy] = useState(false)
   const [addStatus, setAddStatus] = useState('')
   const [inboundAddress, setInboundAddress] = useState('')
