@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"runtime"
 	"testing"
 	"time"
@@ -87,7 +88,8 @@ func NewFixtureClient(t testing.TB) *irail.HTTPClient {
 					name = "vehicle"
 				}
 			}
-			if name == "" {
+			// name carries a query value, so keep it inside dir.
+			if name == "" || strings.Contains(name, "..") {
 				http.NotFound(w, r)
 				return
 			}

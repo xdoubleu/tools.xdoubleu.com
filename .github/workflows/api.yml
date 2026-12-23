@@ -37,7 +37,7 @@ jobs:
           restore-keys: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       # The migration check compares against main.
       - run: git fetch origin main
-      - run: ../scripts/ci.sh
+      - run: ./scripts/ci.sh
         env:
           CI_ONLY: api-lint
 
@@ -88,6 +88,6 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/gotmp"
           echo "GOTMPDIR=$RUNNER_TEMP/gotmp" >> "$GITHUB_ENV"
-      - run: ../scripts/ci.sh
+      - run: ./scripts/ci.sh
         env:
           CI_ONLY: api-test
