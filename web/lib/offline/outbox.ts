@@ -8,7 +8,7 @@ import { learningPathWrites } from '@/lib/learningpaths/offlineWrites'
 import { mealPlanWrites } from '@/lib/mealplans/offlineWrites'
 import { recipeWrites } from '@/lib/recipes/offlineWrites'
 import { shoppingListWrites } from '@/lib/shoppinglist/offlineWrites'
-import { todoWrites } from '@/lib/todos/offlineWrites'
+import { todoWrites } from '../../../apps/todos/web/lib/offlineWrites'
 import { isNetworkError } from './network'
 import type { OfflineWrite } from './registry'
 import {
