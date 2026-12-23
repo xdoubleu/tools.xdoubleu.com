@@ -85,13 +85,14 @@ export function tocLabelForPage(items: ReaderTocItem[], page: number): string | 
   return label
 }
 
+/** The canvas to draw on and the box the page has to fit. */
+export type RenderTarget = { canvas: HTMLCanvasElement; width: number; height: number }
+
 /** Draws `pageNumber` scaled to fit within `width` x `height`; resolves false if cancelled. */
 export async function renderPage(
   pdf: PDFDocumentProxy,
   pageNumber: number,
-  canvas: HTMLCanvasElement,
-  width: number,
-  height: number,
+  { canvas, width, height }: RenderTarget,
   signal?: AbortSignal
 ): Promise<boolean> {
   const page = await pdf.getPage(pageNumber)

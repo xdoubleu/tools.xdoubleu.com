@@ -26,12 +26,13 @@ vi.mock('@/lib/client', () => ({
   keepaliveTransport: { unary: vi.fn(async () => ({})) }
 }))
 
+/** The cached response a write is applied to, and the hint it was queued with. */
+type Cached = { key?: unknown; data: unknown; hint?: unknown }
+
 function run<I extends DescMessage>(
   write: OfflineWrite<I>,
   init: MessageInitShape<I>,
-  data: unknown,
-  hint?: unknown,
-  key: unknown = swrKeys.books
+  { key = swrKeys.books, data, hint }: Cached
 ) {
   return write.apply(key, data, write.encode(init), hint)
 }
@@ -75,11 +76,13 @@ describe('book offline writes', () => {
     for (const write of bookWrites) {
       expect(write.apply('/recipes', data, new Uint8Array(), undefined)).toBe(data)
     }
-    expect(run(setBookTagWrite, { bookId: 'b', tag: 'x', enabled: true }, 'nope')).toBe('nope')
-    expect(run(setBookTagWrite, { bookId: 'zz', tag: 'x', enabled: true }, data)).toBe(data)
+    expect(run(setBookTagWrite, { bookId: 'b', tag: 'x', enabled: true }, { data: 'nope' })).toBe(
+      'nope'
+    )
+    expect(run(setBookTagWrite, { bookId: 'zz', tag: 'x', enabled: true }, { data })).toBe(data)
     const empty = create(GetLibraryResponseSchema, {})
-    expect(run(removeBookWrite, { bookId: 'b' }, empty)).toBe(empty)
-    expect(run(setBookTagWrite, { bookId: 'b' }, empty)).toBe(empty)
+    expect(run(removeBookWrite, { bookId: 'b' }, { data: empty })).toBe(empty)
+    expect(run(setBookTagWrite, { bookId: 'b' }, { data: empty })).toBe(empty)
   })
 
   it('moves a finished book to the finished list in title order, logging the finish', () => {
@@ -87,8 +90,7 @@ describe('book offline writes', () => {
       run(
         updateBookStatusWrite,
         { bookId: 'b', status: 'read', favourite: false, rating: '5' },
-        library(),
-        NOW
+        { data: library(), hint: NOW }
       )
     )
     expect(ids(result.reading)).toEqual([])
@@ -102,16 +104,24 @@ describe('book offline writes', () => {
   })
 
   it('keeps read dates on a re-save as read and clears them when leaving read', () => {
-    const again = lib(run(updateBookStatusWrite, { bookId: 'd', status: 'read' }, library(), NOW))
+    const again = lib(
+      run(updateBookStatusWrite, { bookId: 'd', status: 'read' }, { data: library(), hint: NOW })
+    )
     expect(again.finished[0].finishedAt).toEqual(['2023-01-01T00:00:00Z'])
 
     const reread = lib(
-      run(updateBookStatusWrite, { bookId: 'd', status: 'currently-reading' }, library(), NOW)
+      run(
+        updateBookStatusWrite,
+        { bookId: 'd', status: 'currently-reading' },
+        { data: library(), hint: NOW }
+      )
     )
     expect(ids(reread.reading)).toEqual(['b', 'd'])
     expect(reread.reading[1].finishedAt).toEqual([])
 
-    const noHint = lib(run(updateBookStatusWrite, { bookId: 'a', status: 'read' }, library()))
+    const noHint = lib(
+      run(updateBookStatusWrite, { bookId: 'a', status: 'read' }, { data: library() })
+    )
     expect(noHint.finished[0].finishedAt).toEqual([''])
   })
 
@@ -121,7 +131,7 @@ describe('book offline writes', () => {
         run(
           updateBookStatusWrite,
           { bookId: 'b', status: 'currently-reading', favourite: true, rating },
-          library()
+          { data: library() }
         )
       )
       expect(result.reading[0]).toMatchObject({ rating: 3, tags: ['sci-fi', 'favourite'] })
@@ -129,46 +139,66 @@ describe('book offline writes', () => {
   })
 
   it('files custom statuses under shelves, creating them in name order', () => {
-    const wishlist = lib(run(updateBookStatusWrite, { bookId: 'c', status: 'to-read' }, library()))
+    const wishlist = lib(
+      run(updateBookStatusWrite, { bookId: 'c', status: 'to-read' }, { data: library() })
+    )
     expect(ids(wishlist.wishlist)).toEqual(['a', 'c'])
 
-    const dropped = lib(run(updateBookStatusWrite, { bookId: 'a', status: 'dropped' }, library()))
+    const dropped = lib(
+      run(updateBookStatusWrite, { bookId: 'a', status: 'dropped' }, { data: library() })
+    )
     expect(ids(dropped.wishlist)).toEqual(['c'])
     expect(dropped.shelves.map((s) => [s.name, ids(s.books)])).toEqual([
       ['dropped', ['a']],
       ['zines', ['e']]
     ])
 
-    const created = lib(run(updateBookStatusWrite, { bookId: 'a', status: 'comics' }, library()))
+    const created = lib(
+      run(updateBookStatusWrite, { bookId: 'a', status: 'comics' }, { data: library() })
+    )
     expect(created.shelves.map((s) => [s.name, ids(s.books)])).toEqual([
       ['comics', ['a']],
       ['dropped', []],
       ['zines', ['e']]
     ])
-    const last = lib(run(updateBookStatusWrite, { bookId: 'a', status: 'zzz' }, library()))
+    const last = lib(
+      run(updateBookStatusWrite, { bookId: 'a', status: 'zzz' }, { data: library() })
+    )
     expect(last.shelves.map((s) => s.name)).toEqual(['dropped', 'zines', 'zzz'])
   })
 
   it('inserts between titles, ignores other keys and keeps the server order on in-place edits', () => {
-    const middle = lib(run(updateBookStatusWrite, { bookId: 'b', status: 'to-read' }, library()))
+    const middle = lib(
+      run(updateBookStatusWrite, { bookId: 'b', status: 'to-read' }, { data: library() })
+    )
     expect(ids(middle.wishlist)).toEqual(['a', 'b', 'c'])
 
     const data = library()
     expect(
-      run(updateBookStatusWrite, { bookId: 'b', status: 'read' }, data, NOW, '/books/progress')
+      run(
+        updateBookStatusWrite,
+        { bookId: 'b', status: 'read' },
+        { data, hint: NOW, key: '/books/progress' }
+      )
     ).toBe(data)
 
     // The API's collation can order titles differently from localeCompare.
     const unsorted = create(GetLibraryResponseSchema, {
       library: { wishlist: [book('c', 'gamma', 'to-read'), book('a', 'Alpha', 'to-read')] }
     })
-    const tagged = lib(run(setBookTagWrite, { bookId: 'c', tag: 'x', enabled: true }, unsorted))
+    const tagged = lib(
+      run(setBookTagWrite, { bookId: 'c', tag: 'x', enabled: true }, { data: unsorted })
+    )
     expect(ids(tagged.wishlist)).toEqual(['c', 'a'])
   })
 
   it('replaces read dates with the given days', () => {
     const result = lib(
-      run(updateFinishedAtWrite, { bookId: 'd', finishedAt: ['2024-02-03', ''] }, library())
+      run(
+        updateFinishedAtWrite,
+        { bookId: 'd', finishedAt: ['2024-02-03', ''] },
+        { data: library() }
+      )
     )
     expect(result.finished[0].finishedAt).toEqual(['2024-02-03T00:00:00Z'])
   })
@@ -178,7 +208,7 @@ describe('book offline writes', () => {
       run(
         updateProgressWrite,
         { bookId: 'b', progressMode: 'pages', currentPage: -3, progressPercent: 140 },
-        library()
+        { data: library() }
       )
     )
     expect(pages.reading[0]).toMatchObject({
@@ -190,40 +220,42 @@ describe('book offline writes', () => {
       run(
         updateProgressWrite,
         { bookId: 'b', progressMode: 'percent', progressPercent: -1 },
-        library()
+        { data: library() }
       )
     )
     expect(percent.reading[0]).toMatchObject({ progressMode: 'percent', progressPercent: 0 })
 
     const data = library()
-    expect(run(updateProgressWrite, { bookId: 'b', progressMode: 'chapters' }, data)).toBe(data)
+    expect(run(updateProgressWrite, { bookId: 'b', progressMode: 'chapters' }, { data })).toBe(data)
   })
 
   it('sets and clears a tag in place', () => {
     const added = lib(
-      run(setBookTagWrite, { bookId: 'e', tag: 'kobo-sync', enabled: true }, library())
+      run(setBookTagWrite, { bookId: 'e', tag: 'kobo-sync', enabled: true }, { data: library() })
     )
     expect(added.shelves[1].books[0].tags).toEqual(['kobo-sync'])
     const again = lib(
-      run(setBookTagWrite, { bookId: 'b', tag: 'sci-fi', enabled: true }, library())
+      run(setBookTagWrite, { bookId: 'b', tag: 'sci-fi', enabled: true }, { data: library() })
     )
     expect(again.reading[0].tags).toEqual(['favourite', 'sci-fi'])
     const removed = lib(
-      run(setBookTagWrite, { bookId: 'b', tag: 'favourite', enabled: false }, library())
+      run(setBookTagWrite, { bookId: 'b', tag: 'favourite', enabled: false }, { data: library() })
     )
     expect(removed.reading[0].tags).toEqual(['sci-fi'])
     expect(ids(removed.wishlist)).toEqual(['a', 'c'])
   })
 
   it('removes a book from every list', () => {
-    const result = lib(run(removeBookWrite, { bookId: 'e' }, library()))
+    const result = lib(run(removeBookWrite, { bookId: 'e' }, { data: library() }))
     expect(result.shelves.map((s) => ids(s.books))).toEqual([[], []])
-    expect(ids(lib(run(removeBookWrite, { bookId: 'a' }, library())).wishlist)).toEqual(['c'])
+    expect(ids(lib(run(removeBookWrite, { bookId: 'a' }, { data: library() })).wishlist)).toEqual([
+      'c'
+    ])
   })
 
   it('normalizes a set ISBN', () => {
     const result = lib(
-      run(setBookISBNWrite, { bookId: 'a', isbn13: '978-0 14 0449112' }, library())
+      run(setBookISBNWrite, { bookId: 'a', isbn13: '978-0 14 0449112' }, { data: library() })
     )
     expect(result.wishlist[0].book?.isbn13).toBe('9780140449112')
   })
@@ -237,7 +269,7 @@ describe('book offline writes', () => {
       pageCount: 120,
       coverUrl: 'https://example.com/new.jpg'
     }
-    const result = lib(run(updateBookWrite, { bookId: 'a', metadata }, library()))
+    const result = lib(run(updateBookWrite, { bookId: 'a', metadata }, { data: library() }))
     expect(ids(result.wishlist)).toEqual(['c', 'a'])
     expect(result.wishlist[1].book).toMatchObject({
       title: 'Zulu',
@@ -249,12 +281,16 @@ describe('book offline writes', () => {
     })
 
     const cleared = lib(
-      run(updateBookWrite, { bookId: 'a', metadata: { title: 'Alpha', coverUrl: '' } }, library())
+      run(
+        updateBookWrite,
+        { bookId: 'a', metadata: { title: 'Alpha', coverUrl: '' } },
+        { data: library() }
+      )
     )
     expect(cleared.wishlist[0].book?.coverUrl).toBe('')
 
     const data = library()
-    expect(lib(run(updateBookWrite, { bookId: 'a' }, data)).wishlist[0]).toBe(
+    expect(lib(run(updateBookWrite, { bookId: 'a' }, { data })).wishlist[0]).toBe(
       data.library?.wishlist[0]
     )
   })
@@ -275,7 +311,7 @@ describe('book offline writes', () => {
         run(
           updateBookWrite,
           { bookId: 'a', metadata: { title: 'Alpha', seriesName, seriesPosition } },
-          data()
+          { data: data() }
         )
       ).wishlist[0].book
 
@@ -298,11 +334,12 @@ describe('book offline writes', () => {
     const data = create(GetLibraryResponseSchema, {
       library: { wishlist: [{ bookId: 'x', status: 'to-read' }] }
     })
-    expect(lib(run(setBookISBNWrite, { bookId: 'x', isbn13: '1' }, data)).wishlist[0].book).toBe(
-      undefined
-    )
     expect(
-      lib(run(updateBookWrite, { bookId: 'x', metadata: { title: 'T' } }, data)).wishlist[0].book
+      lib(run(setBookISBNWrite, { bookId: 'x', isbn13: '1' }, { data })).wishlist[0].book
+    ).toBe(undefined)
+    expect(
+      lib(run(updateBookWrite, { bookId: 'x', metadata: { title: 'T' } }, { data })).wishlist[0]
+        .book
     ).toBe(undefined)
   })
 
@@ -324,19 +361,24 @@ describe('book offline writes', () => {
 
   it('applies physical copy details to the copy and the library', () => {
     const save = { bookId: 'b', copy: { pageCount: 320, textStartPage: 9 } }
-    expect(lib(run(updatePhysicalCopyWrite, save, library())).reading[0]).toMatchObject({
+    expect(lib(run(updatePhysicalCopyWrite, save, { data: library() })).reading[0]).toMatchObject({
       physicalPageCount: 320
     })
     const copy = create(GetPhysicalCopyResponseSchema, { syncable: true })
-    const applied = run(updatePhysicalCopyWrite, save, copy, undefined, swrKeys.physicalCopy('b'))
+    const applied = run(updatePhysicalCopyWrite, save, {
+      data: copy,
+      key: swrKeys.physicalCopy('b')
+    })
     expect(applied).toMatchObject({ syncable: true, copy: { pageCount: 320, textStartPage: 9 } })
-    expect(run(updatePhysicalCopyWrite, save, copy, undefined, swrKeys.physicalCopy('x'))).toBe(
+    expect(run(updatePhysicalCopyWrite, save, { data: copy, key: swrKeys.physicalCopy('x') })).toBe(
       copy
     )
-    expect(run(updatePhysicalCopyWrite, save, copy, undefined, swrKeys.readingState('b'))).toBe(
+    expect(run(updatePhysicalCopyWrite, save, { data: copy, key: swrKeys.readingState('b') })).toBe(
       copy
     )
-    expect(lib(run(updatePhysicalCopyWrite, { bookId: 'b' }, library())).reading[0]).toMatchObject({
+    expect(
+      lib(run(updatePhysicalCopyWrite, { bookId: 'b' }, { data: library() })).reading[0]
+    ).toMatchObject({
       physicalPageCount: 0
     })
   })
@@ -360,7 +402,7 @@ describe('reading position write', () => {
       state: { source: 'kobo', percent: 10, readAt, updatedAt }
     })
   const apply = (data: unknown, key: unknown = swrKeys.readingState('b')) =>
-    run(updateReadingProgressWrite, save, data, undefined, key)
+    run(updateReadingProgressWrite, save, { data, key })
 
   it('replaces an older or missing cached position', () => {
     for (const data of [

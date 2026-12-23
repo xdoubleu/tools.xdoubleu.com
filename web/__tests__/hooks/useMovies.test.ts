@@ -177,14 +177,16 @@ describe('useMoviesActions', () => {
   it('writes, then revalidates only movies keys', async () => {
     const { result } = renderHook(() => useMoviesActions())
 
-    await expect(result.current.add('movie', 603n, 'want')).resolves.toEqual({ id: 'e-2' })
+    await expect(result.current.add({ mediaType: 'movie', tmdbId: 603n }, 'want')).resolves.toEqual(
+      { id: 'e-2' }
+    )
     expect(mockClient.addTitle).toHaveBeenCalledWith({
       mediaType: 'movie',
       tmdbId: 603n,
       status: 'want',
       unknownDate: false
     })
-    await result.current.add('series', 1n, 'watched', true)
+    await result.current.add({ mediaType: 'series', tmdbId: 1n }, 'watched', true)
     expect(mockClient.addTitle).toHaveBeenLastCalledWith({
       mediaType: 'series',
       tmdbId: 1n,

@@ -22,12 +22,13 @@ import {
   updateItemWrite
 } from '@/lib/feeds/offlineWrites'
 
+/** The cached response a write is applied to, and the hint it was queued with. */
+type Cached = { key: unknown; data: unknown; hint?: unknown }
+
 function run<I extends DescMessage>(
   write: OfflineWrite<I>,
   init: MessageInitShape<I>,
-  key: unknown,
-  data: unknown,
-  hint?: unknown
+  { key, data, hint }: Cached
 ) {
   return write.apply(key, data, write.encode(init), hint)
 }
@@ -53,32 +54,49 @@ describe('feed offline writes', () => {
       expect(write.apply('/recipes', data, new Uint8Array(), undefined)).toBe(data)
       expect(write.apply(['/feeds/items'], data, new Uint8Array(), undefined)).toBe(data)
     }
-    expect(run(updateItemWrite, { itemId: 'i1', read: true }, inbox, 'nope', NOW)).toBe('nope')
+    expect(
+      run(updateItemWrite, { itemId: 'i1', read: true }, { key: inbox, data: 'nope', hint: NOW })
+    ).toBe('nope')
   })
 
   it('marks an item read at the queued time, keeping an earlier read time', () => {
-    const read = listed(run(updateItemWrite, { itemId: 'i1', read: true }, inbox, items(), NOW))
+    const read = listed(
+      run(updateItemWrite, { itemId: 'i1', read: true }, { key: inbox, data: items(), hint: NOW })
+    )
     expect(read[0]).toMatchObject({ id: 'i1', readAt: NOW, readProgressPct: 40 })
     expect(read[1]).toMatchObject({ id: 'i2', readAt: '2024-04-01T00:00:00Z' })
 
-    const again = listed(run(updateItemWrite, { itemId: 'i2', read: true }, inbox, items(), NOW))
+    const again = listed(
+      run(updateItemWrite, { itemId: 'i2', read: true }, { key: inbox, data: items(), hint: NOW })
+    )
     expect(again[1].readAt).toBe('2024-04-01T00:00:00Z')
 
-    const noHint = listed(run(updateItemWrite, { itemId: 'i1', read: true }, inbox, items()))
+    const noHint = listed(
+      run(updateItemWrite, { itemId: 'i1', read: true }, { key: inbox, data: items() })
+    )
     expect(noHint[0].readAt).toBe('')
   })
 
   it('applies only the fields a write sets', () => {
     const unread = listed(
-      run(updateItemWrite, { itemId: 'i2', read: false, bookmarked: false }, inbox, items(), NOW)
+      run(
+        updateItemWrite,
+        { itemId: 'i2', read: false, bookmarked: false },
+        { key: inbox, data: items(), hint: NOW }
+      )
     )
     expect(unread[1]).toMatchObject({ readAt: '', bookmarked: false })
   })
 
   it('only raises read progress, capped at 100', () => {
     const pct = (value: number) =>
-      listed(run(updateItemWrite, { itemId: 'i1', readProgressPct: value }, inbox, items(), NOW))[0]
-        .readProgressPct
+      listed(
+        run(
+          updateItemWrite,
+          { itemId: 'i1', readProgressPct: value },
+          { key: inbox, data: items(), hint: NOW }
+        )
+      )[0].readProgressPct
     expect(pct(70)).toBe(70)
     expect(pct(10)).toBe(40)
     expect(pct(150)).toBe(100)
@@ -87,50 +105,64 @@ describe('feed offline writes', () => {
   it('patches the item list and the cached article body', () => {
     expect(
       listed(
-        run(updateItemWrite, { itemId: 'i1', bookmarked: true }, swrKeys.feedItems(), items())
+        run(
+          updateItemWrite,
+          { itemId: 'i1', bookmarked: true },
+          { key: swrKeys.feedItems(), data: items() }
+        )
       )[0].bookmarked
     ).toBe(true)
 
     const body = create(GetFeedItemResponseSchema, { item: { id: 'i1', contentHtml: '<p>x</p>' } })
     expect(
-      run(updateItemWrite, { itemId: 'i1', read: true }, swrKeys.feedItem('i1'), body, NOW)
+      run(
+        updateItemWrite,
+        { itemId: 'i1', read: true },
+        { key: swrKeys.feedItem('i1'), data: body, hint: NOW }
+      )
     ).toMatchObject({ item: { contentHtml: '<p>x</p>', readAt: NOW } })
-    expect(run(updateItemWrite, { itemId: 'i1', read: true }, swrKeys.feedItem('i2'), body)).toBe(
-      body
-    )
+    expect(
+      run(
+        updateItemWrite,
+        { itemId: 'i1', read: true },
+        { key: swrKeys.feedItem('i2'), data: body }
+      )
+    ).toBe(body)
     const empty = create(GetFeedItemResponseSchema, {})
-    expect(run(updateItemWrite, { itemId: 'i1' }, swrKeys.feedItem('i1'), empty)).toBe(empty)
+    expect(
+      run(updateItemWrite, { itemId: 'i1' }, { key: swrKeys.feedItem('i1'), data: empty })
+    ).toBe(empty)
   })
 
   it('removes a restored item from filtered and expired lists only', () => {
     const filtered = run(
       restoreFeedItemWrite,
       { itemId: 'i1' },
-      swrKeys.feedFilteredItems('f1'),
-      items()
+      { key: swrKeys.feedFilteredItems('f1'), data: items() }
     )
     expect(listed(filtered).map((i) => i.id)).toEqual(['i2'])
 
     const expired = run(
       restoreFeedItemWrite,
       { itemId: 'i1' },
-      swrKeys.feedExpiredItems('f1'),
-      items()
+      { key: swrKeys.feedExpiredItems('f1'), data: items() }
     )
     expect(listed(expired).map((i) => i.id)).toEqual(['i2'])
 
     const data = items()
-    expect(run(restoreFeedItemWrite, { itemId: 'i1' }, inbox, data)).toBe(data)
+    expect(run(restoreFeedItemWrite, { itemId: 'i1' }, { key: inbox, data })).toBe(data)
   })
 
   it('removes a deleted feed with its items, rules and suggestions', () => {
     const feeds = create(ListFeedsResponseSchema, { feeds: [{ id: 'f1' }, { id: 'f2' }] })
-    expect(run(deleteFeedWrite, { feedId: 'f1' }, swrKeys.feeds, feeds)).toMatchObject({
+    expect(
+      run(deleteFeedWrite, { feedId: 'f1' }, { key: swrKeys.feeds, data: feeds })
+    ).toMatchObject({
       feeds: [{ id: 'f2' }]
     })
-    expect(listed(run(deleteFeedWrite, { feedId: 'f1' }, inbox, items())).map((i) => i.id)).toEqual(
-      ['i2']
-    )
+    expect(
+      listed(run(deleteFeedWrite, { feedId: 'f1' }, { key: inbox, data: items() })).map((i) => i.id)
+    ).toEqual(['i2'])
 
     const rules = create(ListFilterRulesResponseSchema, {
       rules: [
@@ -138,7 +170,9 @@ describe('feed offline writes', () => {
         { id: 'r2', feedId: '' }
       ]
     })
-    expect(run(deleteFeedWrite, { feedId: 'f1' }, swrKeys.feedFilterRules, rules)).toMatchObject({
+    expect(
+      run(deleteFeedWrite, { feedId: 'f1' }, { key: swrKeys.feedFilterRules, data: rules })
+    ).toMatchObject({
       rules: [{ id: 'r2' }]
     })
 
@@ -149,22 +183,34 @@ describe('feed offline writes', () => {
       ]
     })
     expect(
-      run(deleteFeedWrite, { feedId: 'f1' }, swrKeys.feedFilterRuleSuggestions, suggestions)
+      run(
+        deleteFeedWrite,
+        { feedId: 'f1' },
+        { key: swrKeys.feedFilterRuleSuggestions, data: suggestions }
+      )
     ).toMatchObject({ suggestions: [{ feedId: 'f2' }] })
 
-    expect(run(deleteFeedWrite, { feedId: 'f1' }, swrKeys.feeds, rules)).toBe(rules)
-    expect(run(deleteFeedWrite, { feedId: 'f1' }, swrKeys.feedFilterRules, feeds)).toBe(feeds)
-    expect(run(deleteFeedWrite, { feedId: 'f1' }, swrKeys.feedFilterRuleSuggestions, feeds)).toBe(
-      feeds
-    )
+    expect(run(deleteFeedWrite, { feedId: 'f1' }, { key: swrKeys.feeds, data: rules })).toBe(rules)
+    expect(
+      run(deleteFeedWrite, { feedId: 'f1' }, { key: swrKeys.feedFilterRules, data: feeds })
+    ).toBe(feeds)
+    expect(
+      run(
+        deleteFeedWrite,
+        { feedId: 'f1' },
+        { key: swrKeys.feedFilterRuleSuggestions, data: feeds }
+      )
+    ).toBe(feeds)
   })
 
   it('removes a deleted rule and a dismissed suggestion', () => {
     const rules = create(ListFilterRulesResponseSchema, { rules: [{ id: 'r1' }, { id: 'r2' }] })
     expect(
-      run(deleteFilterRuleWrite, { ruleId: 'r1' }, swrKeys.feedFilterRules, rules)
+      run(deleteFilterRuleWrite, { ruleId: 'r1' }, { key: swrKeys.feedFilterRules, data: rules })
     ).toMatchObject({ rules: [{ id: 'r2' }] })
-    expect(run(deleteFilterRuleWrite, { ruleId: 'r1' }, swrKeys.feeds, rules)).toBe(rules)
+    expect(run(deleteFilterRuleWrite, { ruleId: 'r1' }, { key: swrKeys.feeds, data: rules })).toBe(
+      rules
+    )
 
     const suggestions = create(GetFilterRuleSuggestionsResponseSchema, {
       suggestions: [
@@ -176,8 +222,7 @@ describe('feed offline writes', () => {
     const result = run(
       dismissSuggestionWrite,
       { feedId: 'f1', category: 'News' },
-      swrKeys.feedFilterRuleSuggestions,
-      suggestions
+      { key: swrKeys.feedFilterRuleSuggestions, data: suggestions }
     )
     expect(result).toMatchObject({
       suggestions: [
@@ -185,9 +230,9 @@ describe('feed offline writes', () => {
         { feedId: 'f2', category: 'News' }
       ]
     })
-    expect(run(dismissSuggestionWrite, { feedId: 'f1' }, swrKeys.feeds, suggestions)).toBe(
-      suggestions
-    )
+    expect(
+      run(dismissSuggestionWrite, { feedId: 'f1' }, { key: swrKeys.feeds, data: suggestions })
+    ).toBe(suggestions)
   })
 
   it('removes a dropped or dismissed feed from the drop suggestions', () => {
@@ -195,14 +240,22 @@ describe('feed offline writes', () => {
       suggestions: [{ feedId: 'f1' }, { feedId: 'f2' }]
     })
     expect(
-      run(deleteFeedWrite, { feedId: 'f1' }, swrKeys.feedDropSuggestions, suggestions)
+      run(
+        deleteFeedWrite,
+        { feedId: 'f1' },
+        { key: swrKeys.feedDropSuggestions, data: suggestions }
+      )
     ).toMatchObject({ suggestions: [{ feedId: 'f2' }] })
     expect(
-      run(dismissDropSuggestionWrite, { feedId: 'f2' }, swrKeys.feedDropSuggestions, suggestions)
+      run(
+        dismissDropSuggestionWrite,
+        { feedId: 'f2' },
+        { key: swrKeys.feedDropSuggestions, data: suggestions }
+      )
     ).toMatchObject({ suggestions: [{ feedId: 'f1' }] })
-    expect(run(dismissDropSuggestionWrite, { feedId: 'f2' }, swrKeys.feeds, suggestions)).toBe(
-      suggestions
-    )
+    expect(
+      run(dismissDropSuggestionWrite, { feedId: 'f2' }, { key: swrKeys.feeds, data: suggestions })
+    ).toBe(suggestions)
     expect(dismissDropSuggestionWrite.describe(dismissDropSuggestionWrite.encode({}))).toBe(
       'Dismiss a drop suggestion'
     )
@@ -252,9 +305,7 @@ describe('feed offline writes', () => {
       const out = run(
         updateItemWrite,
         { itemId: 'c1', bookmarked: true },
-        swrKeys.feedCurated,
-        curated(),
-        NOW
+        { key: swrKeys.feedCurated, data: curated(), hint: NOW }
       )
       expect(isMessage(out, ListCuratedFeedResponseSchema) && out.items[0].item?.bookmarked).toBe(
         true
@@ -265,15 +316,13 @@ describe('feed offline writes', () => {
       const dismissed = run(
         recordItemSignalWrite,
         { itemId: 'c1', kind: ItemSignalKind.DISMISSED },
-        swrKeys.feedCurated,
-        curated()
+        { key: swrKeys.feedCurated, data: curated() }
       )
       expect(ids(dismissed)).toEqual(['c2'])
       const opened = run(
         recordItemSignalWrite,
         { itemId: 'c1', kind: ItemSignalKind.OPENED },
-        swrKeys.feedCurated,
-        curated()
+        { key: swrKeys.feedCurated, data: curated() }
       )
       expect(ids(opened)).toEqual(['c1', 'c2'])
     })
@@ -282,13 +331,16 @@ describe('feed offline writes', () => {
       const data = create(ListCuratedFeedResponseSchema, {
         items: [{ item: { id: 'c1' } }, {}]
       })
-      const out = run(updateItemWrite, { itemId: 'c1', read: true }, swrKeys.feedCurated, data, NOW)
+      const out = run(
+        updateItemWrite,
+        { itemId: 'c1', read: true },
+        { key: swrKeys.feedCurated, data, hint: NOW }
+      )
       expect(ids(out)).toEqual(['c1'])
       const other = run(
         recordItemSignalWrite,
         { itemId: 'c1', kind: ItemSignalKind.DISMISSED },
-        '/other',
-        curated()
+        { key: '/other', data: curated() }
       )
       expect(ids(other)).toEqual(['c1', 'c2'])
     })

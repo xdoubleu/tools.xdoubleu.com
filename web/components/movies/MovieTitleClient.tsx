@@ -80,7 +80,7 @@ export default function MovieTitleClient({ id }: MovieTitleClientProps) {
     setCopyFailed(false)
     try {
       const status = entry.status === 'watched' ? 'watched' : 'want'
-      await add(entry.mediaType, entry.tmdbId, status, true, !shared)
+      await add(entry, status, true, !shared)
       setCopied(true)
     } catch {
       setCopyFailed(true)

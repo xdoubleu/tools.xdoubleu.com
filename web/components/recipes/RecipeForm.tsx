@@ -299,7 +299,7 @@ export default function RecipeForm({ recipe, onSave, onCancel }: RecipeFormProps
         <div role="group" aria-labelledby="recipe-ingredients" className="space-y-2">
           {ingredients.map((ing, idx) => {
             const otherUnits = ing.name.trim()
-              ? otherRecipeUnits(ing.name, ing.unit, unitsByName, aliases, recipe?.id)
+              ? otherRecipeUnits(ing, { unitsByName, aliases }, recipe?.id)
               : undefined
             return (
               <div key={idx} className="flex flex-wrap gap-2">

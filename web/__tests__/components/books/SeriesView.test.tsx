@@ -5,7 +5,8 @@ import {
   LibraryResponseSchema,
   SeriesState,
   SeriesSummarySchema,
-  UserBookSchema
+  UserBookSchema,
+  type Book
 } from '@/lib/gen/books/v1/library_pb'
 
 const drop = vi.fn()
@@ -16,23 +17,27 @@ vi.mock('@/hooks/useSeriesList', () => ({
 
 import SeriesView, { seriesCovers } from '@/components/books/SeriesView'
 
-function owned(
-  id: string,
-  title: string,
-  seriesName: string,
-  seriesPosition: number,
-  status = 'read'
-) {
+type Volume = Pick<Book, 'id' | 'title' | 'seriesName' | 'seriesPosition'>
+
+function owned(volume: Volume, status = 'read') {
   return create(UserBookSchema, {
-    id,
+    id: volume.id,
     status,
-    book: create(BookSchema, { id, title, authors: ['A'], seriesName, seriesPosition })
+    book: create(BookSchema, { ...volume, authors: ['A'] })
   })
 }
 
 const library = create(LibraryResponseSchema, {
-  finished: [owned('1', 'Mort', 'Discworld', 4), owned('2', 'Eric', 'Discworld', 9)],
-  reading: [owned('3', 'Guards', 'Discworld', 8, 'currently-reading')]
+  finished: [
+    owned({ id: '1', title: 'Mort', seriesName: 'Discworld', seriesPosition: 4 }),
+    owned({ id: '2', title: 'Eric', seriesName: 'Discworld', seriesPosition: 9 })
+  ],
+  reading: [
+    owned(
+      { id: '3', title: 'Guards', seriesName: 'Discworld', seriesPosition: 8 },
+      'currently-reading'
+    )
+  ]
 })
 
 const listed = [

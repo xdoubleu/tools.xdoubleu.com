@@ -62,7 +62,11 @@ describe('MovieSearchResults', () => {
     const add = deferred()
     mockAdd.mockReturnValueOnce(add.promise)
     fireEvent.click(screen.getAllByRole('button', { name: label })[0])
-    expect(mockAdd).toHaveBeenCalledWith('movie', 438631n, status, false)
+    expect(mockAdd).toHaveBeenCalledWith(
+      expect.objectContaining({ mediaType: 'movie', tmdbId: 438631n }),
+      status,
+      false
+    )
     expect(row).toHaveTextContent('Adding…')
     buttons().forEach((b) => expect(b).toBeDisabled())
 
@@ -79,7 +83,11 @@ describe('MovieSearchResults', () => {
     const add = deferred()
     mockAdd.mockReturnValueOnce(add.promise)
     fireEvent.click(screen.getByRole('button', { name: 'A while ago' }))
-    expect(mockAdd).toHaveBeenCalledWith('series', 1n, 'watched', true)
+    expect(mockAdd).toHaveBeenCalledWith(
+      expect.objectContaining({ mediaType: 'series', tmdbId: 1n }),
+      'watched',
+      true
+    )
     expect(screen.getByRole('button', { name: 'A while ago' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled()
     await act(async () => add.resolve())

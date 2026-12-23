@@ -18,6 +18,9 @@ let loadError: Error | null = null
 let loadHangs = false
 let prefsFail = false
 
+/** What EpubNavigator is constructed with; the fake keeps the third and fifth. */
+type NavigatorArgs = [HTMLElement, unknown, Listeners, unknown, unknown]
+
 class FakeNavigator {
   listeners: Listeners
   initial: unknown
@@ -39,7 +42,7 @@ class FakeNavigator {
       return title ? { link: { href, title } } : undefined
     }
   }
-  constructor(_c: HTMLElement, _p: unknown, listeners: Listeners, _pos: unknown, initial: unknown) {
+  constructor(...[, , listeners, , initial]: NavigatorArgs) {
     this.listeners = listeners
     this.initial = initial
     // eslint-disable-next-line @typescript-eslint/no-this-alias -- exposes the instance to tests

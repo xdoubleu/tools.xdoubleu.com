@@ -28,12 +28,13 @@ import {
 } from '@/lib/shoppinglist/offlineWrites'
 
 // Applies a write to `data` under `key` the way the outbox does.
+/** The cached response a write is applied to, and the hint it was queued with. */
+type Cached = { key: unknown; data: unknown; hint?: unknown }
+
 function run<I extends DescMessage>(
   write: OfflineWrite<I>,
   init: MessageInitShape<I>,
-  key: unknown,
-  data: unknown,
-  hint?: unknown
+  { key, data, hint }: Cached
 ) {
   return write.apply(key, data, write.encode(init), hint)
 }
@@ -68,23 +69,21 @@ describe('shopping list offline writes', () => {
     for (const write of shoppingListWrites) {
       expect(write.apply('/recipes', data, new Uint8Array(), undefined)).toBe(data)
     }
-    expect(run(deleteShoppingItemWrite, { itemId: 'a' }, list, 'not a message')).toBe(
-      'not a message'
-    )
+    expect(
+      run(deleteShoppingItemWrite, { itemId: 'a' }, { key: list, data: 'not a message' })
+    ).toBe('not a message')
   })
 
   it('adds a created item in name order, idempotently', () => {
     const once = run(
       createShoppingItemWrite,
       { id: 'b', name: 'Bread', amount: '1.50', unit: 'loaf' },
-      list,
-      customList()
+      { key: list, data: customList() }
     )
     const twice = run(
       createShoppingItemWrite,
       { id: 'b', name: 'Bread', amount: '1.50', unit: 'loaf' },
-      list,
-      once
+      { key: list, data: once }
     )
 
     expect(twice).toEqual(once)
@@ -97,14 +96,15 @@ describe('shopping list offline writes', () => {
     const edited = run(
       updateShoppingItemWrite,
       { itemId: 'm', name: 'Butter', amount: '0', unit: 'g' },
-      list,
-      customList()
+      { key: list, data: customList() }
     )
     expect(edited).toMatchObject({
       items: [{ id: 'a' }, { id: 'm', name: 'Butter', amount: '0', unit: 'g' }]
     })
 
-    expect(run(deleteShoppingItemWrite, { itemId: 'a' }, list, customList())).toMatchObject({
+    expect(
+      run(deleteShoppingItemWrite, { itemId: 'a' }, { key: list, data: customList() })
+    ).toMatchObject({
       items: [{ id: 'm' }]
     })
   })
@@ -114,17 +114,23 @@ describe('shopping list offline writes', () => {
       categories: [{ id: 'p', name: 'Produce' }]
     })
 
-    const created = run(createCategoryWrite, { id: 'd', name: 'Dairy' }, categories, data)
+    const created = run(createCategoryWrite, { id: 'd', name: 'Dairy' }, { key: categories, data })
     expect(created).toMatchObject({ categories: [{ id: 'd' }, { id: 'p' }] })
 
-    const renamed = run(renameCategoryWrite, { id: 'p', name: 'Bakery' }, categories, created)
+    const renamed = run(
+      renameCategoryWrite,
+      { id: 'p', name: 'Bakery' },
+      { key: categories, data: created }
+    )
     expect(renamed).toMatchObject({
       categories: [{ id: 'p', name: 'Bakery' }, { id: 'd' }]
     })
 
-    expect(run(deleteCategoryWrite, { id: 'd' }, categories, renamed)).toMatchObject({
-      categories: [{ id: 'p' }]
-    })
+    expect(run(deleteCategoryWrite, { id: 'd' }, { key: categories, data: renamed })).toMatchObject(
+      {
+        categories: [{ id: 'p' }]
+      }
+    )
   })
 
   it('unassigns a deleted category from the item catalog', () => {
@@ -134,7 +140,9 @@ describe('shopping list offline writes', () => {
         { name: 'kiwi', categoryId: 'p' }
       ]
     })
-    expect(run(deleteCategoryWrite, { id: 'd' }, swrKeys.itemNames, names)).toMatchObject({
+    expect(
+      run(deleteCategoryWrite, { id: 'd' }, { key: swrKeys.itemNames, data: names })
+    ).toMatchObject({
       names: [
         { name: 'milk', categoryId: '' },
         { name: 'kiwi', categoryId: 'p' }
@@ -148,20 +156,26 @@ describe('shopping list offline writes', () => {
       ]
     })
     expect(
-      run(deleteCategoryWrite, { id: 'd' }, swrKeys.itemCategories, itemCategories)
+      run(deleteCategoryWrite, { id: 'd' }, { key: swrKeys.itemCategories, data: itemCategories })
     ).toMatchObject({ items: [{ name: 'kiwi' }] })
   })
 
   it('creates, renames and deletes stores', () => {
     const data = create(ListStoresResponseSchema, { stores: [{ id: 'c', name: 'Colruyt' }] })
 
-    const created = run(createStoreWrite, { id: 'a', name: 'Aldi' }, swrKeys.stores, data)
+    const created = run(createStoreWrite, { id: 'a', name: 'Aldi' }, { key: swrKeys.stores, data })
     expect(created).toMatchObject({ stores: [{ id: 'a' }, { id: 'c' }] })
 
-    const renamed = run(renameStoreWrite, { id: 'a', name: 'Lidl' }, swrKeys.stores, created)
+    const renamed = run(
+      renameStoreWrite,
+      { id: 'a', name: 'Lidl' },
+      { key: swrKeys.stores, data: created }
+    )
     expect(renamed).toMatchObject({ stores: [{ id: 'c' }, { id: 'a', name: 'Lidl' }] })
 
-    expect(run(deleteStoreWrite, { id: 'c' }, swrKeys.stores, renamed)).toMatchObject({
+    expect(
+      run(deleteStoreWrite, { id: 'c' }, { key: swrKeys.stores, data: renamed })
+    ).toMatchObject({
       stores: [{ id: 'a' }]
     })
   })
@@ -179,10 +193,12 @@ describe('shopping list offline writes', () => {
       run(
         setStoreCategoriesWrite,
         { storeId: 's1', categoryIds: ['d', 'v', 'b', 'x'] },
-        key,
-        data,
         {
-          b: 'Bakery'
+          key,
+          data,
+          hint: {
+            b: 'Bakery'
+          }
         }
       )
     ).toMatchObject({
@@ -192,9 +208,11 @@ describe('shopping list offline writes', () => {
         { id: 'b', name: 'Bakery' }
       ]
     })
-    expect(run(setStoreCategoriesWrite, { storeId: 's2', categoryIds: [] }, key, data)).toBe(data)
+    expect(run(setStoreCategoriesWrite, { storeId: 's2', categoryIds: [] }, { key, data })).toBe(
+      data
+    )
     expect(
-      run(setStoreCategoriesWrite, { storeId: 's1', categoryIds: ['v'] }, key, data, null)
+      run(setStoreCategoriesWrite, { storeId: 's1', categoryIds: ['v'] }, { key, data, hint: null })
     ).toMatchObject({ categories: [{ id: 'v' }] })
   })
 
@@ -203,10 +221,18 @@ describe('shopping list offline writes', () => {
       names: [{ name: 'milk', categoryId: '', excluded: true }]
     })
     expect(
-      run(setItemCategoryWrite, { name: 'milk', categoryId: 'd' }, swrKeys.itemNames, names)
+      run(
+        setItemCategoryWrite,
+        { name: 'milk', categoryId: 'd' },
+        { key: swrKeys.itemNames, data: names }
+      )
     ).toMatchObject({ names: [{ name: 'milk', categoryId: 'd', excluded: true }] })
     expect(
-      run(setItemCategoryWrite, { name: 'bread', categoryId: 'b' }, swrKeys.itemNames, names)
+      run(
+        setItemCategoryWrite,
+        { name: 'bread', categoryId: 'b' },
+        { key: swrKeys.itemNames, data: names }
+      )
     ).toMatchObject({
       names: [{ name: 'bread', categoryId: 'b', excluded: false }, { name: 'milk' }]
     })
@@ -218,16 +244,14 @@ describe('shopping list offline writes', () => {
       run(
         setItemCategoryWrite,
         { name: 'milk', categoryId: 'd' },
-        swrKeys.itemCategories,
-        itemCategories
+        { key: swrKeys.itemCategories, data: itemCategories }
       )
     ).toMatchObject({ items: [{ name: 'milk', categoryId: 'd' }] })
     expect(
       run(
         setItemCategoryWrite,
         { name: 'milk', categoryId: '' },
-        swrKeys.itemCategories,
-        itemCategories
+        { key: swrKeys.itemCategories, data: itemCategories }
       )
     ).toMatchObject({ items: [] })
   })
@@ -240,7 +264,11 @@ describe('shopping list offline writes', () => {
       ]
     })
     expect(
-      run(setItemExcludedWrite, { name: 'milk', excluded: true }, swrKeys.itemNames, names)
+      run(
+        setItemExcludedWrite,
+        { name: 'milk', excluded: true },
+        { key: swrKeys.itemNames, data: names }
+      )
     ).toMatchObject({
       names: [
         { name: 'milk', excluded: true },
@@ -261,7 +289,11 @@ describe('shopping list offline writes', () => {
 
     // Merging into an alias targets its canonical.
     expect(
-      run(setItemAliasWrite, { name: 'ui', canonical: 'rode paprika' }, swrKeys.itemNames, names)
+      run(
+        setItemAliasWrite,
+        { name: 'ui', canonical: 'rode paprika' },
+        { key: swrKeys.itemNames, data: names }
+      )
     ).toMatchObject({ names: [{ mergedInto: '' }, {}, {}, { name: 'ui', mergedInto: 'paprika' }] })
 
     // Merging a canonical moves its aliases along.
@@ -269,8 +301,7 @@ describe('shopping list offline writes', () => {
       run(
         setItemAliasWrite,
         { name: 'paprika', canonical: 'groene paprika' },
-        swrKeys.itemNames,
-        names
+        { key: swrKeys.itemNames, data: names }
       )
     ).toMatchObject({
       names: [
@@ -291,7 +322,7 @@ describe('shopping list offline writes', () => {
       ]
     })
     expect(
-      run(setItemAliasWrite, { name: 'rode paprika' }, swrKeys.itemNames, names)
+      run(setItemAliasWrite, { name: 'rode paprika' }, { key: swrKeys.itemNames, data: names })
     ).toMatchObject({
       names: [
         { name: 'paprika', mergedInto: '' },

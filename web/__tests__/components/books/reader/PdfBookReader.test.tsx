@@ -64,7 +64,7 @@ describe('PdfBookReader', () => {
     expect(valuenow()).toBe('0')
     await waitFor(() => expect(mockRenderPage).toHaveBeenCalled())
     expect(mockRenderPage.mock.calls[0]!.slice(1, 2)).toEqual([1])
-    expect(mockRenderPage.mock.calls[0]!.slice(3, 5)).toEqual([300, 600])
+    expect(mockRenderPage.mock.calls[0]![2]).toMatchObject({ width: 300, height: 600 })
   })
 
   it('opens at the stored page, else the stored percent', async () => {
