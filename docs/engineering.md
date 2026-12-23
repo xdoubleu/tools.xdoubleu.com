@@ -53,5 +53,6 @@ apps/<app>/
 
 ## Direction
 
+- The web moves towards web standards through React Router's data APIs (forms and actions, loaders, state in the URL, native elements), keeping React. Offline writes still go through the queue.
 - Nothing moves out to its own repo for now: the platform, the factory and wardcase stay here.
 - CI may skip a check a local run already passed. How such a result is verified is open; until then CI reruns everything.
