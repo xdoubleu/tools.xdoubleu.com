@@ -37,7 +37,7 @@ apps/<app>/
 - A subject is one thing its users would name, such as a book series or Kobo sync. An app with one subject keeps `domain`, `services` and `outbound` directly under `internal/`.
 - `domain` and `services` never import `inbound` or `outbound`.
 - Migrations and the app's wiring stay at the app level.
-- A type has one owning subject, and others import it from that subject's domain. Subjects never import each other in a circle.
+- A subject's domain never imports another subject's domain: domain logic that depends on each other is one subject. Services may use other subjects, never in a circle.
 - Tests sit beside the code they test. Only tests spanning subjects stay at the app level.
 
 ## Domain
