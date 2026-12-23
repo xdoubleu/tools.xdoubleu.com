@@ -44,9 +44,7 @@ func (s *Service) RegisterKoboDevice(
 	userID, name, serial string,
 ) (domain.KoboDevice, string, error) {
 	raw := make([]byte, koboTokenBytes)
-	if _, err := rand.Read(raw); err != nil {
-		return domain.KoboDevice{}, "", err
-	}
+	rand.Read(raw) // documented never to fail
 	rawToken := base64.RawURLEncoding.EncodeToString(raw)
 	device, err := s.repo.CreateKoboDevice(
 		ctx, userID, name, serial, HashToken(rawToken),

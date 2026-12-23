@@ -16,6 +16,10 @@ import (
 	"tools.xdoubleu.com/internal/kit/testhelper"
 )
 
+func twoTimes() []time.Time {
+	return []time.Time{time.Now().Add(time.Hour), time.Now().Add(2 * time.Hour)}
+}
+
 type pollOp func(context.Context, *services.PollsService, domain.Poll, domain.Vote,
 	string) error
 
@@ -23,7 +27,7 @@ type pollOp func(context.Context, *services.PollsService, domain.Poll, domain.Vo
 func TestDatabaseFailuresAreReturned(t *testing.T) {
 	ctx := context.Background()
 	sound := services.NewPollsService(repositories.New(testDB))
-	at := []time.Time{time.Now().Add(time.Hour), time.Now().Add(2 * time.Hour)}
+	at := twoTimes()
 	answersFor := func(p domain.Poll) []domain.VoteAnswer {
 		out := []domain.VoteAnswer{}
 		for _, o := range p.Options {
