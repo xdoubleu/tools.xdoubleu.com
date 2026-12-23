@@ -6,16 +6,19 @@ ARG RELEASE=dev
 ARG SENTRY_ORG
 ARG SENTRY_PROJECT
 
-WORKDIR /app/web
+WORKDIR /app
 
-COPY web/package.json web/package-lock.json ./
+# npm workspaces: one lockfile at the root.
+COPY package.json package-lock.json ./
+COPY web/package.json ./web/
 RUN npm ci
 
 # build-api.yml stages the kobo-gateway and factory-runner downloads into
 # web/public/downloads before `docker build`; Vite copies public/ into dist/, so
 # the api serves them at /downloads/. The .sig is present only on signed (main)
 # builds.
-COPY web ./
+COPY web ./web
+WORKDIR /app/web
 
 ENV RELEASE=${RELEASE} \
     SENTRY_ORG=${SENTRY_ORG} \
