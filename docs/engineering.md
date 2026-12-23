@@ -26,7 +26,7 @@ How the platform is built, and the technical decisions behind it.
 
 ```
 apps/<app>/
-  inbound/{connect,http,mcp,jobs}   what drives the app
+  inbound/{rpc,mcp,jobs,...}        what drives the app
   outbound/<system>/                clients several subjects share
   internal/<subject>/
     domain/
@@ -36,6 +36,7 @@ apps/<app>/
 
 - A subject is one thing its users would name, such as a book series or Kobo sync. An app with one subject keeps `domain`, `services` and `outbound` directly under `internal/`.
 - `domain` and `services` never import `inbound` or `outbound`.
+- An inbound folder is named for who drives it or why, not for the protocol: `kobo` for the e-reader, `files` for what the browser loads by URL. `rpc` is the app's general API.
 - Migrations and the app's wiring stay at the app level.
 - A subject's domain never imports another subject's domain: domain logic that depends on each other is one subject. Services may use other subjects, never in a circle.
 - Tests sit beside the code they test. Only tests spanning subjects stay at the app level.
@@ -44,6 +45,7 @@ apps/<app>/
 
 - `domain` holds a subject's objects and the rules about them. A domain object is declared there, not beside the service or repository that first needed it.
 - The domain imports no other layer and no generated proto code; the other layers map to and from it.
+- Something is domain if the app would still need it with its data coming from somewhere else. Settings for reaching an outside system are not.
 - The web keeps no second copy: data from the API keeps its generated proto type, narrowed with `Pick` where less is needed. Business rules stay in Go.
 - Types for what the server never sees (form drafts, UI state) live in `web/lib/<subject>/types.ts`, and component props beside their component. Tests take types from the code they test.
 
