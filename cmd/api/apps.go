@@ -16,7 +16,7 @@ import (
 	"tools.xdoubleu.com/apps/games"
 	"tools.xdoubleu.com/apps/learningpaths"
 	mealplans "tools.xdoubleu.com/apps/mealplans/api"
-	"tools.xdoubleu.com/apps/movies"
+	movies "tools.xdoubleu.com/apps/movies/api"
 	polls "tools.xdoubleu.com/apps/polls/api"
 	recipes "tools.xdoubleu.com/apps/recipes/api"
 	"tools.xdoubleu.com/apps/shoppinglist"
