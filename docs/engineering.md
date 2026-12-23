@@ -15,6 +15,7 @@ How the platform is built, and the technical decisions behind it.
 - Skills are generic: none is specific to this repo. They read repo specifics from config and live in the owner's marketplace.
 - Mac-native tools are written in Swift; Go never wraps Mac-native APIs.
 - Everything server-side runs on one shared VPS: a separate service has to earn its memory against an app in the one binary.
+- Each CI check is defined once: one script lists the checks and when they apply, and it runs the same way locally and on CI runners. Workflows and agent configuration call it rather than repeat it.
 - No backwards compatibility between this repo's own parts: change both sides at once and delete the old field or path.
 
 ## Not
@@ -24,3 +25,4 @@ How the platform is built, and the technical decisions behind it.
 ## Direction
 
 - Nothing moves out to its own repo for now: the platform, the factory and wardcase stay here.
+- CI may skip a check a local run already passed. How such a result is verified is open; until then CI reruns everything.
