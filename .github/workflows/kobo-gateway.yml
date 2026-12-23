@@ -30,8 +30,9 @@ jobs:
             ~/Library/Caches/go-build
           key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('kobo-gateway/go.sum') }}
           restore-keys: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
-      - name: golangci-lint
-        run: for dir in kobo-gateway selfupdate; do (cd "$dir" && golangci-lint run); done
+      - run: scripts/ci.sh
+        env:
+          CI_ONLY: kobo-gateway-lint
 
   test:
     name: Kobo Gateway Test
@@ -51,8 +52,6 @@ jobs:
             ~/Library/Caches/go-build
           key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('kobo-gateway/go.sum') }}
           restore-keys: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
-      - name: Test with coverage
-        run: for dir in kobo-gateway selfupdate; do make -C "$dir" test/cov/report; done
-      - name: Patch coverage (changed lines >= 80%)
-        if: github.event_name == 'pull_request'
-        run: for dir in kobo-gateway selfupdate; do (cd "$dir" && ../scripts/diff_coverage.sh go coverage.out); done
+      - run: scripts/ci.sh
+        env:
+          CI_ONLY: kobo-gateway-test

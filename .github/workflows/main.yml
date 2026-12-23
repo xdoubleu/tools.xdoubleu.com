@@ -22,70 +22,25 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
-      api: ${{ steps.filter.outputs.api == 'true' }}
+      api: ${{ steps.filter.outputs.api }}
       web: ${{ steps.filter.outputs.web }}
-      proto: ${{ steps.proto-workflows.outputs.proto }}
-      # A flake.lock bump (nixpkgs moves Go and every tool) runs every job, like a workflow edit.
-      workflows: ${{ steps.proto-workflows.outputs.workflows == 'true' || steps.proto-workflows.outputs.flake_lock == 'true' }}
-      # selfupdate/ is compiled into both menu-bar helpers, wardcase/ into factory-runner.
-      kobo_gateway: ${{ steps.filter.outputs.kobo_gateway == 'true' || steps.proto-workflows.outputs.selfupdate == 'true' }}
-      factory_runner: ${{ steps.filter.outputs.factory_runner == 'true' || steps.proto-workflows.outputs.selfupdate == 'true' || steps.proto-workflows.outputs.wardcase == 'true' }}
+      proto: ${{ steps.filter.outputs.proto }}
+      workflows: ${{ steps.filter.outputs.workflows }}
+      kobo_gateway: ${{ steps.filter.outputs.kobo_gateway }}
+      factory_runner: ${{ steps.filter.outputs.factory_runner }}
       infra: ${{ steps.filter.outputs.infra }}
       config_api: ${{ steps.filter.outputs.config_api }}
-      flake: ${{ steps.proto-workflows.outputs.flake }}
+      flake: ${{ steps.filter.outputs.flake }}
       # Anything baked into the api image: build-api and the macOS builds it bundles.
-      deployable: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.api == 'true' || steps.filter.outputs.web == 'true' || steps.proto-workflows.outputs.proto == 'true' || steps.filter.outputs.kobo_gateway == 'true' || steps.proto-workflows.outputs.selfupdate == 'true' || steps.filter.outputs.factory_runner == 'true' || steps.proto-workflows.outputs.wardcase == 'true' || steps.filter.outputs.config_api == 'true' || steps.proto-workflows.outputs.workflows == 'true' }}
+      deployable: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.deployable == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      # 'every' makes '!api/**/*.md' mean "and isn't an api/ doc"; under the
-      # default 'some', a lone negation matches every file outside api/.
-      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
-        id: filter
         with:
-          predicate-quantifier: 'every'
-          filters: |
-            api:
-              - 'api/**'
-              - '!api/**/*.md'
-            web:
-              - 'web/**'
-              - '!web/**/*.md'
-            # The kobo-gateway binary ships inside the api image, so it rebuilds it.
-            kobo_gateway:
-              - 'kobo-gateway/**'
-              - '!kobo-gateway/**/*.md'
-            factory_runner:
-              - 'factory-runner/**'
-              - '!factory-runner/**/*.md'
-            infra:
-              - 'infra/**'
-              - '!infra/**/*.md'
-            # Config-only changes still need a fresh :<sha> image for Kamal to deploy.
-            config_api:
-              - 'config/deploy.api.yml'
-      # Positive-only multi-pattern filters need 'some': under 'every' they
-      # can never match.
-      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
-        id: proto-workflows
-        with:
-          filters: |
-            proto:
-              - 'proto/**'
-              - 'api/buf.gen.yaml'
-              - 'web/buf.gen.yaml'
-              - 'api/Makefile'
-              - 'web/package.json'
-            workflows:
-              - '.github/workflows/**'
-            selfupdate:
-              - 'selfupdate/**'
-            flake:
-              - 'flake.nix'
-              - 'flake.lock'
-            flake_lock:
-              - 'flake.lock'
-            wardcase:
-              - 'wardcase/**'
+          fetch-depth: 0
+      - id: filter
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
+        run: scripts/ci_changes.sh "$BASE" >> "$GITHUB_OUTPUT"
 
   # A factory job's runner runs `make ci` on the head it pushed and posts the
   # `local-ci` commit status (pending, then success or failure) with its GitHub App
@@ -275,8 +230,9 @@ jobs:
           # renovate: datasource=github-releases depName=opentofu/opentofu
           tofu_version: v1.13.12
           tofu_wrapper: false
-      - name: make lint/infra
-        run: make lint/infra
+      - run: scripts/ci.sh
+        env:
+          CI_ONLY: infra-lint
 
   # The flake is the toolchain CI and the job image will share. The image builds it
   # for arm64; this builds the x86_64-linux shell, so a broken lock fails here first.
@@ -294,8 +250,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
-      - name: make flake/build
-        run: make flake/build
+      - run: scripts/ci.sh
+        env:
+          CI_ONLY: flake
 
   # Cheap repo-wide checks in one job. Unconditional: conflict markers, workflow
   # edits and skill frontmatter can land alongside any change. Docs budgets also
@@ -309,33 +266,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      - name: make lint/docs
-        run: make lint/docs
-      - name: make lint/docs/test
-        if: ${{ !cancelled() }}
-        run: make lint/docs/test
-      - name: make lint/conflict-markers
-        if: ${{ !cancelled() && github.event_name != 'push' }}
-        run: make lint/conflict-markers
-      - name: make lint/workflows
-        if: ${{ !cancelled() && github.event_name != 'push' }}
-        run: make lint/workflows
-      - name: make lint/script-modes
-        if: ${{ !cancelled() && github.event_name != 'push' }}
-        run: make lint/script-modes
-      - name: make lint/deploy-version
-        if: ${{ !cancelled() && github.event_name != 'push' }}
-        run: make lint/deploy-version
+      - run: scripts/ci.sh
+        env:
+          CI_ONLY: 'repo-checks: lint/docs,repo-checks: lint/docs/test'
+      - if: ${{ !cancelled() && github.event_name != 'push' }}
+        run: scripts/ci.sh
+        env:
+          CI_ONLY: 'repo-checks: lint/conflict-markers,repo-checks: lint/workflows,repo-checks: lint/script-modes,repo-checks: lint/deploy-version'
       # A feature PR must carry the gate's evidence in its body
       - name: Feature gate evidence
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        run: ./scripts/check_feature_gate.sh
+        run: scripts/ci.sh
         env:
+          CI_ONLY: 'repo-checks: feature-gate'
           PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
           PR_BODY: ${{ github.event.pull_request.body }}
-      - name: Test the feature gate check
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        run: ./scripts/test_check_feature_gate.sh
 
   # PRs merged off the same base can each pass the api lint's migration check
   # and collide on main; goose then refuses the duplicate and the api won't
@@ -348,11 +293,9 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Check migration versions
-        run: ./scripts/check_migration_versions.sh
-        working-directory: './api'
+      - run: scripts/ci.sh
         env:
-          BASE_REF: HEAD
+          CI_ONLY: migration-versions
 
   ci-pass:
     needs:

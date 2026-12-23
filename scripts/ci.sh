@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Local mirror of the `ci-pass` set in .github/workflows/main.yml. Selects checks
-# by the same path filter (scripts/ci_changes.sh, changed files vs the base),
-# prints one `<status> <name>` line per check and writes a JSON summary to
+# The one list of CI checks: `make ci` runs them locally and the workflows run
+# them by name. Selects checks with scripts/ci_changes.sh (changed files vs the
+# base), prints one `<status> <name>` line per check and writes a JSON summary to
 # $CI_REPORT (default: ci-report.json in the git dir). Checks needing a tool or
 # platform that is missing here (docker buildx, nix, macOS, tofu) report "skipped (reason)".
 # Env: CI_ALL=1 runs every check regardless of the diff; CI_DRY=1 lists the plan
-# without running; PR_LABELS / PR_BODY feed the feature-gate evidence check.
+# without running; CI_ONLY=a,b runs exactly those checks, whatever the diff, and
+# fails on an unknown name or a missing tool (how the workflows call it); PR_LABELS / PR_BODY feed the feature-gate evidence check.
 # Re-runs itself in `nix develop` when nix is present and it isn't already.
 # Usage: scripts/ci.sh [base-ref]   Exit 0 only when no check failed.
 set -uo pipefail
@@ -21,12 +22,13 @@ report=${CI_REPORT:-$(git rev-parse --git-dir)/ci-report.json}
 logdir=$(mktemp -d)
 
 declare -A f
-if [ -n "${CI_ALL:-}" ]; then
+if [ -n "${CI_ALL:-}" ] || [ -n "${CI_ONLY:-}" ]; then
 	for k in proto api web kobo_gateway factory_runner infra flake deployable; do f[$k]=true; done
 else
 	while IFS='=' read -r k v; do f[$k]=$v; done < <(scripts/ci_changes.sh "$base")
 fi
 
+seen=""
 names=() statuses=() details=() tails=()
 failed=0
 record() { # record <name> <status> [detail]
@@ -37,41 +39,46 @@ record() { # record <name> <status> [detail]
 check() {
 	local name=$1 when=$2 need=$3 dir=$4
 	shift 4
+	local missing=skipped
+	if [ -n "${CI_ONLY:-}" ]; then
+		[[ ",$CI_ONLY," == *",$name,"* ]] || return 0
+		seen+=",$name"
+		missing=fail
+		when=always
+	fi
 	if [ "$when" != always ] && [ "${f[$when]:-false}" != true ]; then
 		record "$name" skipped "no matching changes"
 		return
 	fi
+	local lacks=""
 	case $need in
 	-) ;;
-	darwin)
-		if [ "$(uname -s)" != Darwin ]; then
-			record "$name" skipped "needs macOS"
-			return
-		fi
-		;;
-	buildx)
-		if ! docker buildx version >/dev/null 2>&1; then
-			record "$name" skipped "needs docker buildx"
-			return
-		fi
-		;;
-	*)
-		if ! command -v "$need" >/dev/null 2>&1; then
-			record "$name" skipped "needs $need"
-			return
-		fi
-		;;
+	darwin) [ "$(uname -s)" = Darwin ] || lacks="needs macOS" ;;
+	buildx) docker buildx version >/dev/null 2>&1 || lacks="needs docker buildx" ;;
+	*) command -v "$need" >/dev/null 2>&1 || lacks="needs $need" ;;
 	esac
+	if [ -n "$lacks" ]; then
+		record "$name" "$missing" "$lacks"
+		[ "$missing" != fail ] || failed=1
+		return
+	fi
 	if [ -n "${CI_DRY:-}" ]; then
 		record "$name" planned
 		return
 	fi
 	local log="$logdir/${name//[^A-Za-z0-9._-]/_}.log"
-	if (cd "$root/$dir" && "$@") >"$log" 2>&1; then
+	local ok=0
+	# A workflow runs one check per step, so its output goes straight to the log.
+	if [ -n "${CI_ONLY:-}" ]; then
+		(cd "$root/$dir" && "$@") 2>&1 | tee "$log" || ok=1
+	else
+		(cd "$root/$dir" && "$@") >"$log" 2>&1 || ok=1
+	fi
+	if [ $ok = 0 ]; then
 		record "$name" pass
 	else
 		record "$name" fail "log: $log" "$(tail -n 40 "$log" | tr -d '\000-\010\013-\037\177')"
-		tail -n 20 "$log" | sed 's/^/    /'
+		[ -n "${CI_ONLY:-}" ] || tail -n 20 "$log" | sed 's/^/    /'
 		failed=1
 	fi
 }
@@ -98,11 +105,15 @@ check factory-runner-test factory_runner darwin . sh_ 'for d in factory-runner s
 for t in lint/docs lint/docs/test lint/conflict-markers lint/workflows lint/script-modes lint/deploy-version; do
 	check "repo-checks: $t" always - . make "$t"
 done
-if [ -n "${PR_LABELS:-}${PR_BODY:-}" ]; then
+if [ -n "${PR_LABELS+set}${PR_BODY+set}" ]; then
 	check "repo-checks: feature-gate" always - . sh_ './scripts/check_feature_gate.sh && ./scripts/test_check_feature_gate.sh'
-else
+elif [ -z "${CI_ONLY:-}" ]; then
 	record "repo-checks: feature-gate" skipped "PR_LABELS/PR_BODY unset"
 fi
+
+# Migrations merged off one base can collide on main; BASE_REF=HEAD leaves only
+# the duplicate-version check.
+check migration-versions always - api env BASE_REF=HEAD ./scripts/check_migration_versions.sh
 
 # infra-lint, flake
 check infra-lint infra tofu . make lint/infra
@@ -112,6 +123,14 @@ check flake flake nix . make flake/build
 check build-api deployable buildx . sh_ 'docker build -f api/Dockerfile -t ci-local-api .'
 check build-kobo-gateway deployable darwin kobo-gateway make build
 check build-factory-runner deployable darwin factory-runner make build
+
+IFS=, read -ra wanted <<<"${CI_ONLY:-}"
+for name in "${wanted[@]}"; do
+	if [[ ",$seen," != *",$name,"* ]]; then
+		record "$name" fail "no such check"
+		failed=1
+	fi
+done
 
 # JSON summary
 esc() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; s=${s//$'\n'/\\n}; s=${s//$'\t'/\\t}; printf '%s' "$s"; }

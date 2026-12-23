@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Exercises scripts/ci_changes.sh and the dry-run plan of scripts/ci.sh in a synthetic repo.
 set -euo pipefail
+# The caller may itself be a ci.sh run; its settings must not leak in.
+unset CI_ONLY CI_ALL CI_DRY CI_REPORT PR_LABELS PR_BODY
 
 src=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
@@ -24,7 +26,7 @@ mkdir -p api && echo x >api/README.md
 flag api=false; flag deployable=false
 
 mkdir -p .github/workflows && echo x >.github/workflows/x.yml
-flag api=true; flag web=true; flag flake=true; flag deployable=false
+flag api=true; flag web=true; flag flake=true; flag deployable=true; flag workflows=true
 
 echo x >selfupdate.txt; mkdir selfupdate && echo x >selfupdate/a.go
 flag kobo_gateway=true; flag factory_runner=true; flag deployable=true
@@ -32,4 +34,17 @@ flag kobo_gateway=true; flag factory_runner=true; flag deployable=true
 out=$(CI_DRY=1 CI_REPORT="$tmp/r.json" scripts/ci.sh main)
 grep -q 'repo-checks: lint/docs' <<<"$out" || fail "plan lacks repo-checks"
 grep -q '"ok":true' "$tmp/r.json" || fail "report not ok"
+# CI_ONLY runs what it names, even unchanged, and rejects an unknown name.
+out=$(CI_DRY=1 CI_ONLY=web-lint CI_REPORT="$tmp/r.json" scripts/ci.sh main) || true
+grep -q ' web-lint' <<<"$out" || fail "CI_ONLY did not select web-lint"
+grep -q 'repo-checks' <<<"$out" && fail "CI_ONLY ran an unnamed check"
+CI_DRY=1 CI_ONLY=no-such-check CI_REPORT="$tmp/r.json" scripts/ci.sh main >/dev/null && fail "unknown check accepted"
+
+# Every check must be run by a workflow; image and macOS builds ship from their own.
+workflows="$src/../.github/workflows"
+CI_DRY=1 CI_ALL=1 PR_BODY='' CI_REPORT="$tmp/r.json" scripts/ci.sh main >/dev/null
+while IFS= read -r name; do
+	case $name in build-*) continue ;; esac
+	grep -qrE "CI_ONLY.*(^|[=,' ])$name([,' ]|$)" "$workflows" || fail "no workflow runs $name"
+done < <(grep -o '"name":"[^"]*"' "$tmp/r.json" | cut -d'"' -f4)
 echo "ci_changes ok"
