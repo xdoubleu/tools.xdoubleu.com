@@ -2,7 +2,7 @@ services:
   postgres:
     # Vanilla postgres: supabase/postgres bootstraps schemas that collide with a
     # restored dump, and its `postgres` role isn't a real superuser.
-    image: postgres:17@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
+    image: postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
     restart: unless-stopped
     # Well above shared_buffers (128 MiB) + max_connections × work_mem
     # (100 × 4 MiB); a cgroup OOM resets every connection.
