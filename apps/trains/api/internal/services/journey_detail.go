@@ -1,0 +1,198 @@
+package services
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"tools.xdoubleu.com/apps/trains/api/internal/domain"
+)
+
+// onTimeThresholdSeconds: delays below this render as on time.
+const onTimeThresholdSeconds = 60
+
+// replanner is the slice of JourneyService the alternative evaluator needs.
+type replanner interface {
+	SearchJourneys(
+		ctx context.Context,
+		originStopID, destStopID string,
+		when time.Time,
+		arriveBy bool,
+	) ([]domain.JourneyOption, error)
+	MinTransferSeconds(fromStopID, toStopID string) int
+}
+
+// JourneyDetailService rebuilds a searched journey's live state from its
+// journey_id; nothing is persisted.
+type JourneyDetailService struct {
+	client   Railway
+	stations *StationsService
+	// replan re-queries iRail when the journey breaks; nil disables it.
+	replan replanner
+}
+
+func NewJourneyDetailService(
+	client Railway, stations *StationsService, replan replanner,
+) *JourneyDetailService {
+	return &JourneyDetailService{client: client, stations: stations, replan: replan}
+}
+
+// GetJourneyDetail rebuilds the live state of each leg in journeyID.
+func (s *JourneyDetailService) GetJourneyDetail(
+	ctx context.Context, journeyID string,
+) (*domain.JourneyDetail, error) {
+	refs, err := DecodeJourneyID(journeyID)
+	if err != nil {
+		return nil, err
+	}
+
+	legs := make([]domain.LegDetail, len(refs))
+	for i, ref := range refs {
+		leg, buildErr := s.buildLeg(ctx, ref)
+		if buildErr != nil {
+			return nil, buildErr
+		}
+		legs[i] = leg
+	}
+
+	return &domain.JourneyDetail{
+		Legs:          legs,
+		DepartureTime: refs[0].BoardTime,
+		ArrivalTime:   refs[len(refs)-1].AlightTime,
+		Alternative:   s.evaluateAlternative(ctx, refs, legs),
+	}, nil
+}
+
+func (s *JourneyDetailService) buildLeg(
+	ctx context.Context, ref LegRef,
+) (domain.LegDetail, error) {
+	vehicle, err := s.client.Vehicle(ctx, ref.VehicleID, ref.BoardTime)
+	if errors.Is(err, ErrNotFound) {
+		// The train is gone from iRail; render the leg without stop detail
+		// rather than failing the whole journey.
+		return domain.LegDetail{
+			TripShortName:  vehicleNumber(ref.VehicleID),
+			RouteShortName: vehicleType(ref.VehicleID),
+			Cancelled:      false,
+			Stops:          nil,
+			Alerts:         nil,
+			Headsign:       "",
+		}, nil
+	}
+	if err != nil {
+		return domain.LegDetail{}, err
+	}
+
+	boardIdx, alightIdx := legRange(vehicle.Calls, ref.BoardStopID, ref.AlightStopID)
+	cancelled := vehicle.Canceled()
+	leg := domain.LegDetail{
+		TripShortName:  vehicle.Num,
+		RouteShortName: vehicle.Type,
+		Headsign:       lastCallName(vehicle.Calls),
+		Cancelled:      cancelled,
+		Stops:          nil,
+		Alerts:         nil,
+	}
+	if boardIdx < 0 || alightIdx < 0 || alightIdx < boardIdx {
+		return leg, nil
+	}
+
+	for i := boardIdx; i <= alightIdx; i++ {
+		leg.Stops = append(leg.Stops, s.stopDetail(ctx, vehicle.Calls[i], ref, cancelled))
+	}
+	return leg, nil
+}
+
+func (s *JourneyDetailService) stopDetail(
+	ctx context.Context, call Call, ref LegRef, cancelled bool,
+) domain.StopDetail {
+	name := call.Name
+	if st, ok, err := s.stations.ByID(ctx, call.StationID); err == nil && ok {
+		name = st.DisplayName
+	}
+	d := domain.StopDetail{
+		StopID:             call.StationID,
+		StopName:           name,
+		Platform:           call.Platform,
+		ScheduledArrival:   nil,
+		ScheduledDeparture: nil,
+		State:              stopState(call, cancelled),
+		ArrivalDelay:       nil,
+		DepartureDelay:     nil,
+		IsBoardStop:        call.StationID == ref.BoardStopID,
+		IsAlightStop:       call.StationID == ref.AlightStopID,
+	}
+	if !call.ScheduledArrival.IsZero() {
+		arr := call.ScheduledArrival
+		d.ScheduledArrival = &arr
+		delay := call.ArrivalDelay
+		d.ArrivalDelay = &delay
+	}
+	if !call.ScheduledDeparture.IsZero() {
+		dep := call.ScheduledDeparture
+		d.ScheduledDeparture = &dep
+		delay := call.DepartureDelay
+		d.DepartureDelay = &delay
+	}
+	return d
+}
+
+// stopState maps iRail's per-stop flags: a cancelled stop on a running train
+// is skipped; delays below the threshold count as on time.
+func stopState(call Call, cancelled bool) domain.DelayState {
+	switch {
+	case cancelled:
+		return domain.DelayCancelled
+	case call.ArrivalCanceled || call.DepartureCanceled:
+		return domain.DelaySkipped
+	case absInt(call.ArrivalDelay) >= onTimeThresholdSeconds ||
+		absInt(call.DepartureDelay) >= onTimeThresholdSeconds:
+		return domain.DelayDelayed
+	default:
+		return domain.DelayOnTime
+	}
+}
+
+func absInt(n int) int {
+	if n < 0 {
+		return -n
+	}
+	return n
+}
+
+// legRange finds [boardIdx, alightIdx] of the boarded portion of a run.
+func legRange(calls []Call, boardStopID, alightStopID string) (int, int) {
+	boardIdx, alightIdx := -1, -1
+	for i, c := range calls {
+		if c.StationID == boardStopID && boardIdx == -1 {
+			boardIdx = i
+		}
+		if c.StationID == alightStopID {
+			alightIdx = i
+		}
+	}
+	return boardIdx, alightIdx
+}
+
+func lastCallName(calls []Call) string {
+	if len(calls) == 0 {
+		return ""
+	}
+	return calls[len(calls)-1].Name
+}
+
+// vehicleType and vehicleNumber split "BE.NMBS.IC530" into "IC" and "530".
+func vehicleType(vehicleID string) string {
+	short := ShortName(vehicleID)
+	for i, r := range short {
+		if r >= '0' && r <= '9' {
+			return short[:i]
+		}
+	}
+	return short
+}
+
+func vehicleNumber(vehicleID string) string {
+	short := ShortName(vehicleID)
+	return short[len(vehicleType(vehicleID)):]
+}
