@@ -1,5 +1,5 @@
-// Package repositories stores polls in the "polls" schema.
-package repositories
+// Package postgres stores polls in the "polls" schema.
+package postgres
 
 import (
 	"context"
@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/polls/internal/domain"
+	"tools.xdoubleu.com/apps/polls/api/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
 

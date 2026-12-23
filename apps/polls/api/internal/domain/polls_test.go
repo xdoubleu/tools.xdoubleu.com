@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/apps/polls/internal/domain"
+	"tools.xdoubleu.com/apps/polls/api/internal/domain"
 )
 
 func vote(answers ...domain.Answer) domain.Vote {

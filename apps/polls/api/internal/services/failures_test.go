@@ -1,4 +1,4 @@
-package polls_test
+package services_test
 
 import (
 	"context"
@@ -10,9 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/polls/internal/domain"
-	"tools.xdoubleu.com/apps/polls/internal/repositories"
-	"tools.xdoubleu.com/apps/polls/internal/services"
+	"tools.xdoubleu.com/apps/polls/api/internal/domain"
+	pollsdb "tools.xdoubleu.com/apps/polls/api/internal/outbound/postgres"
+	"tools.xdoubleu.com/apps/polls/api/internal/services"
 	"tools.xdoubleu.com/internal/kit/testhelper"
 )
 
@@ -26,7 +26,7 @@ type pollOp func(context.Context, *services.PollsService, domain.Poll, domain.Vo
 // Every database call of every operation fails once, and the operation says so.
 func TestDatabaseFailuresAreReturned(t *testing.T) {
 	ctx := context.Background()
-	sound := services.NewPollsService(repositories.New(testDB))
+	sound := services.NewPollsService(pollsdb.New(testDB))
 	at := twoTimes()
 	answersFor := func(p domain.Poll) []domain.VoteAnswer {
 		out := []domain.VoteAnswer{}
@@ -77,7 +77,7 @@ func TestDatabaseFailuresAreReturned(t *testing.T) {
 				}
 				db := testhelper.FailingDB{DB: testDB, Fuse: f}
 				err = op(
-					ctx, services.NewPollsService(repositories.New(db)),
+					ctx, services.NewPollsService(pollsdb.New(db)),
 					poll, vote, secret,
 				)
 				if !f.Blown {

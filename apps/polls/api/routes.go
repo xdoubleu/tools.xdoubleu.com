@@ -7,7 +7,7 @@ import (
 	connectv2 "connectrpc.com/connect/v2"
 	"golang.org/x/time/rate"
 
-	"tools.xdoubleu.com/apps/polls/connect"
+	"tools.xdoubleu.com/apps/polls/api/inbound/rpc"
 	"tools.xdoubleu.com/gen/polls/v1/pollsv1connect"
 	iapp "tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/platform/middleware"
@@ -29,7 +29,7 @@ func (a *Polls) Routes(prefix string, mux *http.ServeMux) {
 		},
 		func(s *connectv2.Server) {
 			pollsv1connect.RegisterPollsServiceHandler(
-				s, connect.NewHandler(a.services.Polls),
+				s, rpc.NewHandler(a.services.Polls),
 			)
 		},
 	)
@@ -45,7 +45,7 @@ func (a *Polls) Routes(prefix string, mux *http.ServeMux) {
 		},
 		func(s *connectv2.Server) {
 			pollsv1connect.RegisterPublicPollsServiceHandler(
-				s, connect.NewPublicHandler(a.services.Polls),
+				s, rpc.NewPublicHandler(a.services.Polls),
 			)
 		},
 	)

@@ -1,11 +1,11 @@
-package connect
+package rpc
 
 import (
 	"time"
 
 	"connectrpc.com/connect/v2"
 
-	"tools.xdoubleu.com/apps/polls/internal/domain"
+	"tools.xdoubleu.com/apps/polls/api/internal/domain"
 	pollsv1 "tools.xdoubleu.com/gen/polls/v1"
 )
 

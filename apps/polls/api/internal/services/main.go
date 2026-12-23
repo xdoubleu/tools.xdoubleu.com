@@ -15,7 +15,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/polls/internal/domain"
+	"tools.xdoubleu.com/apps/polls/api/internal/domain"
 	"tools.xdoubleu.com/internal/platform/auth"
 )
 

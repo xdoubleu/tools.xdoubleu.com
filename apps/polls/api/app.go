@@ -7,8 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"tools.xdoubleu.com/apps/polls/internal/repositories"
-	"tools.xdoubleu.com/apps/polls/internal/services"
+	pollsdb "tools.xdoubleu.com/apps/polls/api/internal/outbound/postgres"
+	"tools.xdoubleu.com/apps/polls/api/internal/services"
 	"tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/config"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
@@ -34,7 +34,7 @@ func New(
 	a := &Polls{
 		Base: app.NewBase(ctx, authService, logger, cfg),
 	}
-	a.services = services.New(repositories.New(db), authService)
+	a.services = services.New(pollsdb.New(db), authService)
 
 	return a
 }

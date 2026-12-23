@@ -88,7 +88,7 @@ check() {
 sh_() { bash -euo pipefail -c "$1"; } # multi-step check body
 
 # proto-check
-check proto-check proto buf . sh_ 'buf generate && cd web && buf generate && cd .. && git diff --exit-code gen/ web/lib/gen/ && ./scripts/check_proto_local_versions.sh && cd proto && buf lint'
+check proto-check proto buf . sh_ 'buf generate && cd web && buf generate && cd .. && git diff --exit-code gen/ web/lib/gen/ && ./scripts/check_proto_local_versions.sh && buf lint'
 
 # api: lint (golangci-lint, golines, sqlfluff, migrations, static checks) and test
 check api-lint api golangci-lint . sh_ 'make lint'

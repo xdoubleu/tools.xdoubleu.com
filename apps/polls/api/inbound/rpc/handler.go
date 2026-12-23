@@ -1,5 +1,5 @@
-// Package connect serves the PollsService and PublicPollsService RPCs.
-package connect
+// Package rpc serves the PollsService and PublicPollsService RPCs.
+package rpc
 
 import (
 	"context"
@@ -8,8 +8,8 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/polls/internal/domain"
-	"tools.xdoubleu.com/apps/polls/internal/services"
+	"tools.xdoubleu.com/apps/polls/api/internal/domain"
+	"tools.xdoubleu.com/apps/polls/api/internal/services"
 	pollsv1 "tools.xdoubleu.com/gen/polls/v1"
 	"tools.xdoubleu.com/gen/polls/v1/pollsv1connect"
 	"tools.xdoubleu.com/internal/connecttools"

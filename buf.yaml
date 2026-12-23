@@ -1,7 +1,9 @@
 version: v2
+# Each app owns its protos; proto/ holds those not yet moved.
 modules:
-  - path: .
+  - path: proto
     name: buf.build/xdoubleu/tools
+  - path: apps/polls/proto
 lint:
   use:
     - STANDARD

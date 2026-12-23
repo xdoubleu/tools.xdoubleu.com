@@ -1,4 +1,4 @@
-package polls_test
+package rpc_test
 
 import (
 	"context"

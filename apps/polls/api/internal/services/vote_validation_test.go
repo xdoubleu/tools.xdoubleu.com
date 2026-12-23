@@ -1,4 +1,4 @@
-package polls_test
+package services_test
 
 import (
 	"context"
@@ -8,9 +8,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/polls/internal/domain"
-	"tools.xdoubleu.com/apps/polls/internal/repositories"
-	"tools.xdoubleu.com/apps/polls/internal/services"
+	"tools.xdoubleu.com/apps/polls/api/internal/domain"
+	pollsdb "tools.xdoubleu.com/apps/polls/api/internal/outbound/postgres"
+	"tools.xdoubleu.com/apps/polls/api/internal/services"
 )
 
 // unreadableID serves a poll whose stored id is not a UUID.
@@ -23,7 +23,7 @@ func (unreadableID) GetPollByToken(context.Context, string) (domain.Poll, error)
 
 func TestInvalidVotesAreRejected(t *testing.T) {
 	ctx := context.Background()
-	s := services.NewPollsService(repositories.New(testDB))
+	s := services.NewPollsService(pollsdb.New(testDB))
 	poll, err := s.CreatePoll(ctx, uuid.NewString(), "p", false, nil, twoTimes())
 	require.NoError(t, err)
 
