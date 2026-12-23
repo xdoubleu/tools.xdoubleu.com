@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { create } from '@bufbuild/protobuf'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import LearningPathsSettingsClient from './LearningPathsSettingsClient'
