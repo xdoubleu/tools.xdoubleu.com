@@ -260,6 +260,16 @@ func jobsContract(t *testing.T, s Stores) {
 		assert.True(t, resets.Equal(*until))
 	})
 
+	jobResultsContract(t, s, repo, task, job, runner)
+	jobEndingsContract(t, s, repo, runner)
+}
+
+// jobResultsContract reads back what a completed job left.
+func jobResultsContract(
+	t *testing.T, s Stores, repo *models.Repo, task *models.Task, job *models.Job,
+	runner *models.Runner,
+) {
+	ctx := context.Background()
 	t.Run("pull request status", func(t *testing.T) {
 		require.NoError(t, s.Jobs.MarkPullRequestPolled(ctx, job.ID))
 		open, err := s.Jobs.WithOpenPullRequest(ctx, 10)
@@ -344,7 +354,13 @@ func jobsContract(t *testing.T, s Stores) {
 		require.NoError(t, err)
 		assert.Empty(t, got)
 	})
+}
 
+// jobEndingsContract covers the ways a job ends without success.
+func jobEndingsContract(
+	t *testing.T, s Stores, repo *models.Repo, runner *models.Runner,
+) {
+	ctx := context.Background()
 	t.Run("cancel, lose and expire", func(t *testing.T) {
 		queued := newTask(t, s, repo, "to cancel")
 		newJob(t, s, repo, queued)

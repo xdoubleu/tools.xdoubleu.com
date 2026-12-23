@@ -34,6 +34,7 @@ linters:
     - govet
     - ineffassign
     - lll
+    - maintidx
     - loggercheck
     - makezero
     - mirror
@@ -65,6 +66,8 @@ linters:
     - wastedassign
     - whitespace
   settings:
+    maintidx:
+      under: 20
     cyclop:
       max-complexity: 30
       package-average: 10

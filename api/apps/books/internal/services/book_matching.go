@@ -1,6 +1,7 @@
 package services
 
 import (
+	"cmp"
 	"maps"
 	"regexp"
 	"slices"
@@ -417,49 +418,28 @@ func signalStrengthFor(reason string) int {
 // (exact or fuzzy, see titlesFuzzyMatch) plus an author last name. Entries[0]
 // is the richest; groups are sorted by signal strength, winner title, then
 // BookID so the order is deterministic.
-//
-//nolint:funlen,gocognit,gocyclo,cyclop // union-find + buckets + winner; cannot split
 func FindDuplicateGroups(lib []models.UserBook) []DuplicateGroup {
-	n := len(lib)
-	if n < minDuplicateGroupSize {
+	if len(lib) < minDuplicateGroupSize {
 		return nil
 	}
+	norms := normalizeBooks(lib)
+	groups := newDuplicateSet(len(lib))
+	groups.unionBuckets(isbnBuckets(norms), "isbn13")
+	groups.unionBuckets(titleAuthorBuckets(norms), "title+author")
+	groups.unionFuzzy(norms, authorBuckets(norms))
+	return groups.collect(lib)
+}
 
-	parent := make([]int, n)
-	for i := range parent {
-		parent[i] = i
-	}
-	reason := make([]string, n)
+// bookNorm is an entry's matching keys; the zero value has no book.
+type bookNorm struct {
+	isbn13  string
+	title   string
+	tokens  []string // fuzzy-matching title tokens
+	authors []string // normalised last names
+}
 
-	var find func(int) int
-	find = func(x int) int {
-		if parent[x] != x {
-			parent[x] = find(parent[x])
-		}
-		return parent[x]
-	}
-
-	union := func(a, b int, sig string) {
-		ra, rb := find(a), find(b)
-		if ra == rb {
-			if signalStrengthFor(sig) > signalStrengthFor(reason[ra]) {
-				reason[ra] = sig
-			}
-			return
-		}
-		parent[rb] = ra
-		if signalStrengthFor(sig) > signalStrengthFor(reason[ra]) {
-			reason[ra] = sig
-		}
-	}
-
-	type bookNorm struct {
-		isbn13  string
-		title   string
-		tokens  []string // fuzzy-matching title tokens
-		authors []string // normalised last names
-	}
-	norms := make([]bookNorm, n)
+func normalizeBooks(lib []models.UserBook) []bookNorm {
+	norms := make([]bookNorm, len(lib))
 	for i, ub := range lib {
 		b := ub.Book
 		if b == nil {
@@ -479,140 +459,162 @@ func FindDuplicateGroups(lib []models.UserBook) []DuplicateGroup {
 		}
 		norms[i] = bn
 	}
+	return norms
+}
 
-	// Bucket by ISBN13 and by (title, author last name), unioning within buckets.
-	isbn13Bucket := make(map[string][]int, n)
-	titleAuthorBucket := make(map[string][]int, n)
-
+func isbnBuckets(norms []bookNorm) map[string][]int {
+	buckets := make(map[string][]int, len(norms))
 	for i, bn := range norms {
-		if lib[i].Book == nil {
-			continue
-		}
 		if bn.isbn13 != "" {
-			isbn13Bucket[bn.isbn13] = append(isbn13Bucket[bn.isbn13], i)
-		}
-		if bn.title != "" {
-			for _, a := range bn.authors {
-				key := bn.title + "\x00" + a
-				titleAuthorBucket[key] = append(titleAuthorBucket[key], i)
-			}
+			buckets[bn.isbn13] = append(buckets[bn.isbn13], i)
 		}
 	}
+	return buckets
+}
 
-	for _, members := range isbn13Bucket {
-		for k := 1; k < len(members); k++ {
-			union(members[0], members[k], "isbn13")
-		}
-	}
-	for _, members := range titleAuthorBucket {
-		for k := 1; k < len(members); k++ {
-			union(members[0], members[k], "title+author")
-		}
-	}
-
-	// Fuzzy pass: pairwise within each author bucket. Fine at personal-library
-	// scale; add a blocking index if that ever changes.
-	authorBucket := make(map[string][]int, n)
+func titleAuthorBuckets(norms []bookNorm) map[string][]int {
+	buckets := make(map[string][]int, len(norms))
 	for i, bn := range norms {
-		if lib[i].Book == nil {
+		if bn.title == "" {
 			continue
 		}
 		for _, a := range bn.authors {
-			authorBucket[a] = append(authorBucket[a], i)
+			key := bn.title + "\x00" + a
+			buckets[key] = append(buckets[key], i)
 		}
 	}
-	for _, members := range authorBucket {
+	return buckets
+}
+
+func authorBuckets(norms []bookNorm) map[string][]int {
+	buckets := make(map[string][]int, len(norms))
+	for i, bn := range norms {
+		for _, a := range bn.authors {
+			buckets[a] = append(buckets[a], i)
+		}
+	}
+	return buckets
+}
+
+// duplicateSet is a union-find over library entries that keeps, per group, the
+// strongest signal that joined it.
+type duplicateSet struct {
+	parent []int
+	reason []string
+}
+
+func newDuplicateSet(n int) *duplicateSet {
+	parent := make([]int, n)
+	for i := range parent {
+		parent[i] = i
+	}
+	return &duplicateSet{parent: parent, reason: make([]string, n)}
+}
+
+func (d *duplicateSet) find(x int) int {
+	if d.parent[x] != x {
+		d.parent[x] = d.find(d.parent[x])
+	}
+	return d.parent[x]
+}
+
+func (d *duplicateSet) union(a, b int, signal string) {
+	ra, rb := d.find(a), d.find(b)
+	if ra != rb {
+		d.parent[rb] = ra
+	}
+	if signalStrengthFor(signal) > signalStrengthFor(d.reason[ra]) {
+		d.reason[ra] = signal
+	}
+}
+
+func (d *duplicateSet) unionBuckets(buckets map[string][]int, signal string) {
+	for _, members := range buckets {
+		for k := 1; k < len(members); k++ {
+			d.union(members[0], members[k], signal)
+		}
+	}
+}
+
+// unionFuzzy compares pairwise within each author bucket. Fine at
+// personal-library scale; add a blocking index if that ever changes.
+func (d *duplicateSet) unionFuzzy(norms []bookNorm, buckets map[string][]int) {
+	for _, members := range buckets {
 		for x := 1; x < len(members); x++ {
 			for y := range x {
 				a, b := members[x], members[y]
-				if find(a) == find(b) {
-					continue // already grouped
-				}
-				if titlesFuzzyMatch(norms[a].tokens, norms[b].tokens) {
-					union(a, b, "title+author")
+				if d.find(a) != d.find(b) &&
+					titlesFuzzyMatch(norms[a].tokens, norms[b].tokens) {
+					d.union(a, b, "title+author")
 				}
 			}
 		}
 	}
+}
 
+// richestFirst orders entries by richness, then BookID.
+func richestFirst(lib []models.UserBook) func(a, b int) int {
+	return func(a, b int) int {
+		ra, rb := richness(lib[a]), richness(lib[b])
+		if ra != rb {
+			return rb - ra
+		}
+		return strings.Compare(lib[a].BookID.String(), lib[b].BookID.String())
+	}
+}
+
+// collect builds the groups large enough to report, in their reported order.
+func (d *duplicateSet) collect(lib []models.UserBook) []DuplicateGroup {
 	groups := make(map[int][]int)
 	for i := range lib {
-		r := find(i)
+		r := d.find(i)
 		groups[r] = append(groups[r], i)
 	}
 
-	result := make([]DuplicateGroup, 0, len(groups))
+	var result []DuplicateGroup
 	for root, members := range groups {
 		if len(members) < minDuplicateGroupSize {
 			continue
 		}
-		slices.SortFunc(members, func(a, b int) int {
-			ra, rb := richness(lib[a]), richness(lib[b])
-			if ra != rb {
-				return rb - ra // descending richness
-			}
-			sa := lib[a].BookID.String()
-			sb := lib[b].BookID.String()
-			if sa < sb {
-				return -1
-			}
-			if sa > sb {
-				return 1
-			}
-			return 0
-		})
+		slices.SortFunc(members, richestFirst(lib))
 		entries := make([]models.UserBook, len(members))
 		for k, idx := range members {
 			entries[k] = lib[idx]
 		}
 		result = append(result, DuplicateGroup{
 			Entries: entries,
-			Reason:  reason[root],
+			Reason:  d.reason[root],
 		})
 	}
 
 	if len(result) == 0 {
 		return nil
 	}
-
-	slices.SortFunc(result, func(a, b DuplicateGroup) int {
-		sa := signalStrengthFor(a.Reason)
-		sb := signalStrengthFor(b.Reason)
-		if sa != sb {
-			return sb - sa // descending
-		}
-		titleA := ""
-		if len(a.Entries) > 0 && a.Entries[0].Book != nil {
-			titleA = strings.ToLower(a.Entries[0].Book.Title)
-		}
-		titleB := ""
-		if len(b.Entries) > 0 && b.Entries[0].Book != nil {
-			titleB = strings.ToLower(b.Entries[0].Book.Title)
-		}
-		if titleA != titleB {
-			if titleA < titleB {
-				return -1
-			}
-			return 1
-		}
-		idA := ""
-		if len(a.Entries) > 0 {
-			idA = a.Entries[0].BookID.String()
-		}
-		idB := ""
-		if len(b.Entries) > 0 {
-			idB = b.Entries[0].BookID.String()
-		}
-		if idA < idB {
-			return -1
-		}
-		if idA > idB {
-			return 1
-		}
-		return 0
-	})
-
+	slices.SortFunc(result, compareGroups)
 	return result
+}
+
+// compareGroups orders groups by signal strength, winner title, then BookID.
+func compareGroups(a, b DuplicateGroup) int {
+	return cmp.Or(
+		cmp.Compare(signalStrengthFor(b.Reason), signalStrengthFor(a.Reason)),
+		strings.Compare(winnerTitle(a), winnerTitle(b)),
+		strings.Compare(winnerID(a), winnerID(b)),
+	)
+}
+
+func winnerTitle(g DuplicateGroup) string {
+	if len(g.Entries) == 0 || g.Entries[0].Book == nil {
+		return ""
+	}
+	return strings.ToLower(g.Entries[0].Book.Title)
+}
+
+func winnerID(g DuplicateGroup) string {
+	if len(g.Entries) == 0 {
+		return ""
+	}
+	return g.Entries[0].BookID.String()
 }
 
 // matchLibraryByMetadata returns the entry whose normalized title matches and
