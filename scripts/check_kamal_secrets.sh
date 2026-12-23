@@ -14,7 +14,7 @@
 # Kept POSIX-bash-3.2 clean (macOS).
 set -euo pipefail
 
-root="$(cd "$(dirname "$0")/../.." && pwd)"
+root="$(cd "$(dirname "$0")/.." && pwd)"
 secrets_file="$root/.kamal/secrets"
 workflow="$root/.github/workflows/main.yml"
 

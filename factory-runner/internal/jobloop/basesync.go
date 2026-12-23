@@ -35,7 +35,7 @@ git -c user.name=factory-runner -c user.email=factory-runner@localhost \
 files=$(git diff --name-only --diff-filter=U)
 for f in $files; do
   case "$f" in
-    api/gen/*|web/lib/gen/*) ;;
+    gen/*|web/lib/gen/*) ;;
     *) git merge --abort; exit 3 ;;
   esac
 done
@@ -56,7 +56,7 @@ git -c user.name=factory-runner -c user.email=factory-runner@localhost \
 
 // generatedAdvice tells the agent how to resolve conflicts in generated stubs:
 // buf.build is unreachable from the sandbox, so only the /local generators work.
-const generatedAdvice = "For conflicts in generated stubs (api/gen, web/lib/gen) " +
+const generatedAdvice = "For conflicts in generated stubs (gen, web/lib/gen) " +
 	"take the base's version, then run `make proto/generate/local` in api/ and " +
 	"`npm run generate:local` in web/ instead of hand-resolving; the plain " +
 	"generators need buf.build, which the sandbox cannot reach."

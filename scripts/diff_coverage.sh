@@ -5,9 +5,9 @@
 set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
-# Pinned per module by the `tool` directive; web/ has no go.mod, so it uses api's.
+# Pinned per module by the `tool` directive; web/ has no go.mod, so it uses the root's.
 modroot=.
-[ -f go.mod ] || modroot="$root/api"
+[ -f go.mod ] || modroot="$root"
 bin=$(cd "$modroot" && go tool -n diff-coverage)
 
 cmd=${1:?usage: diff_coverage.sh go|lcov|merge ...}

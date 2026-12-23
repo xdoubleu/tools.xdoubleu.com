@@ -84,7 +84,7 @@ func conflictPrompt(url, base, head string) string {
 	return "The pull request " + url + " conflicts with " + base + ". Merge origin/" +
 		base + " into the current branch (a merge, not a rebase: the runner pushes " +
 		"a fast-forward), resolve the conflicts, take the base's version of " +
-		"generated stubs (api/gen, web/lib/gen) and regenerate them with the " +
+		"generated stubs (gen, web/lib/gen) and regenerate them with the " +
 		"/local generators (`make proto/generate/local`, `npm run generate:local`), " +
 		"run the gates, commit, and write the outcome again. " + repairRules("") +
 		" Your work continues until the pull request merges.\n\n(" +

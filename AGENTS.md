@@ -4,7 +4,7 @@ The map for any coding agent. Setup and operating steps are in [README.md](READM
 
 ## Map
 
-- `api/` — Go 1.27, one binary serving every app over ConnectRPC plus the web build. Apps in `api/apps/<name>/`, registered in `api/cmd/api/apps.go` (**migrations run in registration order**); shared code in `api/internal/{kit,platform}`.
+- The repo root is the server's Go module: Go 1.27, one binary serving every app over ConnectRPC plus the web build ([notes](apps/AGENTS.md)). Apps in `apps/<name>/`, registered in `cmd/api/apps.go` (**migrations run in registration order**); shared code in `internal/{kit,platform}`.
 - `web/` — Vite / React SPA served by the api.
 - `proto/` — every app's protos.
 - `factory-runner/` — the Mac helper that pairs with the board and runs jobs.
@@ -16,10 +16,10 @@ Read a module's own `AGENTS.md` before working in it, and its unit's `docs/<unit
 
 ## Red zones
 
-Changes here need extra care and the owner's eye: auth and the OAuth server (`api/internal/platform/auth`, `identity`), agent grants (`mcptools`), the job sandbox and egress (`wardcase/vm`), factory tokens and the GitHub App, migrations, and deploy secrets.
+Changes here need extra care and the owner's eye: auth and the OAuth server (`internal/platform/auth`, `identity`), agent grants (`mcptools`), the job sandbox and egress (`wardcase/vm`), factory tokens and the GitHub App, migrations, and deploy secrets.
 
 - **Never push to `main`**: it deploys without re-testing. Never merge on red CI; only Renovate auto-merges.
-- Every fetch of a **user-supplied URL** goes through `api/internal/kit/safedial`, never a bare `http.Client`.
+- Every fetch of a **user-supplied URL** goes through `internal/kit/safedial`, never a bare `http.Client`.
 - A deploy secret is listed in three agreeing places (`make lint/kamal-secrets`).
 - A migration that changes an existing column's meaning needs a backfill or a comment saying why not.
 - Never skip, disable or quarantine a test, or bypass hooks or signing, unless a human asks for that specific exception.
@@ -29,16 +29,16 @@ Changes here need extra care and the owner's eye: auth and the OAuth server (`ap
 
 - **Prefer `ast-grep` over `grep`/`rg` for code**; use grep/rg for other files.
 - **Concise docs and comments:** say each thing once, describe current behavior only, no issue numbers, history or doc pointers in comments. `make lint/docs` enforces budgets.
-- **Don't read generated code** (`api/gen/`, `*/mocks/`, `web/lib/gen/`): read the `.proto` or source interface.
+- **Don't read generated code** (`gen/`, `*/mocks/`, `web/lib/gen/`): read the `.proto` or source interface.
 - If no MCP tool surfaces a production issue, fix the tool first ([platform engineering](docs/platform/engineering.md)).
 
 ## Commands
 
 ```bash
-# api/ (needs `docker-compose up -d` for Postgres)
+# server, from the repo root (needs `docker-compose up -d` for Postgres)
 make run | test | build | lint | lint/fix | lint/vuln | test/cov/report
 make test/mutation/diff     # gremlins on packages changed vs origin/main
-make arch/diagram           # Mermaid package graph → api/package-graph.mmd
+make arch/diagram           # Mermaid package graph → package-graph.mmd
 
 # web/
 npm run dev | test | lint | lint:fix | build   # build is required before finishing web work
@@ -51,11 +51,11 @@ make build | dist | test | lint/fix
 # factory-runner/, wardcase/
 make build | test | test/mutation/diff | lint/fix
 
-# repo root
+# the whole repo
 make ci | flake/build | lint/docs | lint/workflows | lint/infra | lint/deploy-version
 
 # proto changes: run BOTH generators (sandbox: …/local; gen/ conflicts: regenerate)
-cd api && make proto/generate    # check: make proto/check
+make proto/generate              # check: make proto/check
 cd web && npm run generate       # check: npm run generate:check
 ```
 

@@ -57,7 +57,7 @@ jobs:
         with:
           # Repo root: the Dockerfile builds api and the web bundle into itself.
           context: .
-          file: ./api/Dockerfile
+          file: ./Dockerfile
           push: ${{ github.event_name != 'pull_request' }}
           tags: |
             ghcr.io/${{ github.repository }}/api:latest

@@ -22,7 +22,7 @@ flag web=true; flag api=false; flag deployable=true; flag kobo_gateway=false
 
 git add . && git commit -qm web
 rm -rf web/a.ts; git rm -q -r web
-mkdir -p api && echo x >api/README.md
+mkdir -p apps && echo x >apps/README.md
 flag api=false; flag deployable=false
 
 mkdir -p .github/workflows && echo x >.github/workflows/x.yml

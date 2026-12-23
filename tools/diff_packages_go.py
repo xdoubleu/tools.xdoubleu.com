@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """
-Resolve the set of api/ Go package directories changed vs origin/main, for
+Resolve the set of server Go package directories changed vs origin/main, for
 scoping a diff-only `gremlins unleash` mutation-testing run (see
-`api/Makefile`'s `test/mutation/diff` target). Reuses
+the root `Makefile`'s `test/mutation/diff` target). Reuses
 `diff_lines.py`'s `get_changed_lines`.
 
 Usage:
-    python3 ../tools/diff_packages_go.py
+    python3 tools/diff_packages_go.py
 
-Run with cwd set to api/. Prints one changed package directory per line
+Run with cwd set to the repo root. Prints one changed package directory per line
 (e.g. "./apps/recipes/internal/services"), suitable for
-`gremlins unleash $(python3 ../tools/diff_packages_go.py)`. Prints nothing
+`gremlins unleash $(python3 tools/diff_packages_go.py)`. Prints nothing
 (and exits 0) when no Go package changed vs origin/main.
 
 A directory nested under another printed one is dropped: gremlins walks the
@@ -39,6 +39,9 @@ def main():
 
     dirs = set()
     for path in changed_lines:
+        # The root also holds other modules; only the server's code counts.
+        if not path.startswith(('apps/', 'cmd/', 'internal/')):
+            continue
         d = os.path.dirname(path)
         dirs.add('./' + d if d else '.')
 

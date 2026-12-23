@@ -12,7 +12,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const webDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const apiDir = path.resolve(webDir, '../api')
+const apiDir = path.resolve(webDir, '..')
 const PORT = process.env.MOBILE_AUDIT_PORT ?? '8123'
 const BASE_URL = `http://localhost:${PORT}`
 const PG_ADMIN_DSN = process.env.MOBILE_AUDIT_PG_DSN ?? 'postgres://postgres@localhost/postgres'

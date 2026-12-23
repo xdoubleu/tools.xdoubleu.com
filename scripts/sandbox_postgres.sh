@@ -14,4 +14,4 @@ pg_isready -q -h 127.0.0.1 && exit 0
 setsid "$BIN/pg_ctl" -D "$DATA" -w -l "$DATA/server.log" \
   -o "-k /tmp -c listen_addresses=127.0.0.1 -c fsync=off" start </dev/null >/dev/null 2>&1
 pg_isready -h 127.0.0.1
-make -C "$(dirname "$0")/../api" db/migrate >/dev/null
+make -C "$(dirname "$0")/.." db/migrate >/dev/null

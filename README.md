@@ -27,14 +27,14 @@ Books and games stats live at `/books/stats` and `/games/stats`; both need an ac
 ## Quick Start
 
 ```bash
-cd api && docker-compose up -d   # database
-cd api && make run               # API dev server
+docker-compose up -d             # database
+make run                         # API dev server
 cd web && npm run dev            # web dev server
-cd api && make test              # API tests
+make test                        # API tests
 cd web && npm test               # web tests
 ```
 
-Full command list: [AGENTS.md](AGENTS.md#commands). Run `make lint/fix` (from `api/`) before committing.
+Full command list: [AGENTS.md](AGENTS.md#commands). Run `make lint/fix` (from the repo root) before committing.
 
 ## Apps MCP server
 
@@ -58,7 +58,7 @@ claude mcp add --transport http tools-apps https://tools.xdoubleu.com/api/apps/m
 
 Auth is
 first-party MCP OAuth 2.1: the api is both resource server and authorization
-server (`api/internal/platform/identity/oauth2as`, dynamic client registration + PKCE; the web
+server (`internal/platform/identity/oauth2as`, dynamic client registration + PKCE; the web
 `/oauth/consent` page shows approval).
 The same AS is a general OIDC provider →
 [platform engineering](docs/platform/engineering.md).

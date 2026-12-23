@@ -29,7 +29,7 @@ func TestSteamAchievementsGameUserIndexExists(t *testing.T) {
 		t,
 		exists,
 		"games.steam_achievements should have an index covering (game_id, user_id) "+
-			"— see api/apps/games/migrations/00006_achievements_game_user_index.sql",
+			"— see apps/games/migrations/00006_achievements_game_user_index.sql",
 	)
 }
 

@@ -13,26 +13,26 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp" || exit 1
 git init -q -b main . && git config user.email t@t && git config user.name t
-mkdir -p api/pkg/a web/lib
-printf 'package a\n\nfunc F() int {\n\treturn 1\n}\n' >api/pkg/a/a.go
+mkdir -p apps/a web/lib
+printf 'package a\n\nfunc F() int {\n\treturn 1\n}\n' >apps/a/a.go
 printf 'export const f = 1\nexport const g = 2\n' >web/lib/x.ts
 git add -A && git commit -qm base
 git update-ref refs/remotes/origin/main HEAD
 git switch -qc work
-printf 'package a\n\nfunc F() int {\n\treturn 2\n}\n' >api/pkg/a/a.go
+printf 'package a\n\nfunc F() int {\n\treturn 2\n}\n' >apps/a/a.go
 printf 'export const f = 1\nexport const g = 3\n' >web/lib/x.ts
-printf 'package b\n' >api/pkg/b.go
+printf 'package b\n' >apps/b.go
 git add -A && git commit -qm change
 
-check "go packages" "$(cd api && python3 "$ROOT_DIR/tools/diff_packages_go.py" 2>&1)" ./pkg
+check "go packages" "$(python3 "$ROOT_DIR/tools/diff_packages_go.py" 2>&1)" ./apps
 check "ts entries" "$(cd web && python3 "$ROOT_DIR/tools/diff_files_ts.py" 2>&1)" "lib/x.ts:2-2"
 printf '{"files":[]}' >"$tmp/r.json"
-(cd api && python3 "$ROOT_DIR/tools/check_mutation_report_go.py" ./pkg/a "$tmp/r.json" >/dev/null 2>&1)
+python3 "$ROOT_DIR/tools/check_mutation_report_go.py" ./apps/a "$tmp/r.json" >/dev/null 2>&1
 check "report checker imports" "$?" "0"
 
 # A failing helper must fail the make target, not read as "nothing changed".
 mkdir "$tmp/bin" && printf '#!/bin/sh\nexit 1\n' >"$tmp/bin/python3" && chmod +x "$tmp/bin/python3"
-for dir in api factory-runner; do
+for dir in . factory-runner; do
   PATH="$tmp/bin:$PATH" make -s -C "$ROOT_DIR/$dir" -o tools/mutation test/mutation/diff >/dev/null 2>&1
   check "$dir target fails closed" "$?" "2"
 done

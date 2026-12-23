@@ -9,7 +9,7 @@
 # Existing 000NN files stay as they are.
 set -euo pipefail
 
-# The globs below are relative to api/; elsewhere they match nothing and pass.
+# The globs below are relative to the repo root; elsewhere they match nothing and pass.
 cd "$(dirname "$0")/.."
 
 status=0
@@ -54,7 +54,10 @@ if merge_base=$(git merge-base "$base_ref" HEAD 2>/dev/null); then
 		# a local run catches what CI would.
 		added_files=$(
 			{
-				git diff --name-only --diff-filter=A "$merge_base" -- "$dir"
+				# No pathspec: git must see both ends to tell a moved file
+				# from a new one.
+				git diff --name-only --diff-filter=A -M -l0 --relative "$merge_base" |
+					awk -v d="$dir/" 'index($0, d) == 1'
 				git ls-files --others --exclude-standard -- "$dir"
 			} | xargs -r -n1 basename | sort -u
 		)

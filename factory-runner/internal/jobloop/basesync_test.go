@@ -153,12 +153,12 @@ func TestAGateRunConflictingWithMainGoesBackToTheAgentAsFeedback(t *testing.T) {
 }
 
 // resolveGeneratedStub runs the git side of the runner's regeneration for
-// api/gen/agent-1.pb.go, writing what the generators would produce.
+// gen/agent-1.pb.go, writing what the generators would produce.
 func resolveGeneratedStub(t *testing.T, spec jobloop.SandboxSpec, content string) {
 	t.Helper()
-	gitIn(t, spec.CloneDir, "checkout", "--theirs", "--", "api/gen/agent-1.pb.go")
+	gitIn(t, spec.CloneDir, "checkout", "--theirs", "--", "gen/agent-1.pb.go")
 	require.NoError(t, os.WriteFile(
-		filepath.Join(spec.CloneDir, "api", "gen", "agent-1.pb.go"),
+		filepath.Join(spec.CloneDir, "gen", "agent-1.pb.go"),
 		[]byte(content), 0o644))
 	gitIn(t, spec.CloneDir, "add", "-A")
 	gitIn(t, spec.CloneDir, "-c", "user.name=a", "-c", "user.email=a@e.com",
@@ -199,7 +199,7 @@ func generatedConflictSandbox(
 		}
 		agentRuns++
 		_, _ = fmt.Fprintln(spec.Log, `{"type":"system","session_id":"sess-9"}`)
-		commitFile(spec.CloneDir, fmt.Sprintf("api/gen/agent-%d.pb.go", agentRuns), "mine")
+		commitFile(spec.CloneDir, fmt.Sprintf("gen/agent-%d.pb.go", agentRuns), "mine")
 		_ = os.WriteFile(filepath.Join(spec.OutcomeDir, "outcome.md"),
 			[]byte("Did it"+passAll), 0o644)
 		return 0, nil
@@ -231,7 +231,7 @@ func conflictingPR(
 	p.gh.onRead = func() {
 		if !advanced {
 			advanced = true
-			advanceMain(t, p.remote, "api/gen/agent-1.pb.go", "theirs")
+			advanceMain(t, p.remote, "gen/agent-1.pb.go", "theirs")
 		}
 	}
 	return p
@@ -270,7 +270,7 @@ func TestAGeneratedStubConflictOnThePullRequestIsResolvedByTheRunner(t *testing.
 		"regenerated the generated stubs")
 	assert.NotEmpty(t, gitIn(t, p.remote, "log", "--merges", "-1", "--format=%H", branch),
 		"the base is merged in")
-	assert.Equal(t, "merged", gitIn(t, p.remote, "show", branch+":api/gen/agent-1.pb.go"),
+	assert.Equal(t, "merged", gitIn(t, p.remote, "show", branch+":gen/agent-1.pb.go"),
 		"the regenerated stub is pushed")
 }
 

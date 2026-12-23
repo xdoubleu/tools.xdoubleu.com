@@ -43,13 +43,13 @@ variable "release_check_email_to" {
 }
 
 variable "observability_ingest_secret" {
-  description = "Shared secret the `api` container requires as a bearer token on GET /metrics (api/internal/platform/observability/metrics.go). null_resource.prometheus writes it to a file on the VPS that infra/prometheus.yml's `api` scrape job reads via credentials_file — host-level, not passed to any container by Tofu. Reuses the api's own OBSERVABILITY_INGEST_SECRET repo Secret (same value, one place to rotate); supplied in the infra-apply CI job as TF_VAR_observability_ingest_secret from that secret — see infra/README.md. Empty is allowed: the gate then fails open on the api side too."
+  description = "Shared secret the `api` container requires as a bearer token on GET /metrics (internal/platform/observability/metrics.go). null_resource.prometheus writes it to a file on the VPS that infra/prometheus.yml's `api` scrape job reads via credentials_file — host-level, not passed to any container by Tofu. Reuses the api's own OBSERVABILITY_INGEST_SECRET repo Secret (same value, one place to rotate); supplied in the infra-apply CI job as TF_VAR_observability_ingest_secret from that secret — see infra/README.md. Empty is allowed: the gate then fails open on the api side too."
   type        = string
   sensitive   = true
 }
 
 variable "factory_alert_webhook_secret" {
-  description = "Bearer token Alertmanager sends to POST /factory/routine-trigger (api/internal/platform/factory/http/routine_trigger.go). null_resource.prometheus writes it to a file on the VPS that infra/alertmanager.yml reads via credentials_file. Reuses the api's FACTORY_ALERT_WEBHOOK_SECRET repo Secret (same value, one place to rotate); supplied in the infra-apply CI job as TF_VAR_factory_alert_webhook_secret."
+  description = "Bearer token Alertmanager sends to POST /factory/routine-trigger (internal/platform/factory/http/routine_trigger.go). null_resource.prometheus writes it to a file on the VPS that infra/alertmanager.yml reads via credentials_file. Reuses the api's FACTORY_ALERT_WEBHOOK_SECRET repo Secret (same value, one place to rotate); supplied in the infra-apply CI job as TF_VAR_factory_alert_webhook_secret."
   type        = string
   sensitive   = true
 }

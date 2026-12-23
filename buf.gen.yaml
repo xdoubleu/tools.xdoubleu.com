@@ -1,7 +1,7 @@
 version: v2
 clean: true
 inputs:
-  - directory: ../proto
+  - directory: proto
 plugins:
   # renovate: datasource=github-releases depName=protocolbuffers/protobuf-go
   - remote: buf.build/protocolbuffers/go:v1.36.12

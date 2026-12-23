@@ -1,5 +1,5 @@
 # Build context is the repo root because the web build needs web/; paths are
-# repo-root-relative until WORKDIR /app/api.
+# repo-root-relative.
 FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS web-builder
 
 ARG RELEASE=dev
@@ -29,15 +29,15 @@ FROM golang:1.27-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f
 
 WORKDIR /app
 
-# wardcase/ is a replace target of api/go.mod.
+# wardcase/ is a replace target of go.mod.
 COPY wardcase ./wardcase
-COPY api/go.mod api/go.sum ./api/
-WORKDIR /app/api
+COPY go.mod go.sum ./
 RUN go mod download
 
-WORKDIR /app
-COPY api ./api
-WORKDIR /app/api
+COPY apps ./apps
+COPY cmd ./cmd
+COPY gen ./gen
+COPY internal ./internal
 
 # RELEASE is read from the env at runtime; no -X stamp.
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-w -s" -o ./bin/api ./cmd/api
@@ -53,7 +53,7 @@ ENV KOBO_GATEWAY_RELEASE=${KOBO_GATEWAY_RELEASE} \
 
 WORKDIR /app
 
-COPY --from=builder /app/api/bin/api ./bin/api
+COPY --from=builder /app/bin/api ./bin/api
 COPY --from=web-builder /app/web/dist ./web
 
 EXPOSE 8000

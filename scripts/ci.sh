@@ -85,11 +85,11 @@ check() {
 sh_() { bash -euo pipefail -c "$1"; } # multi-step check body
 
 # proto-check
-check proto-check proto buf . sh_ 'cd api && buf generate && cd ../web && buf generate && cd .. && git diff --exit-code api/gen/ web/lib/gen/ && ./api/scripts/check_proto_local_versions.sh && cd proto && buf lint'
+check proto-check proto buf . sh_ 'buf generate && cd web && buf generate && cd .. && git diff --exit-code gen/ web/lib/gen/ && ./scripts/check_proto_local_versions.sh && cd proto && buf lint'
 
 # api: lint (golangci-lint, golines, sqlfluff, migrations, static checks) and test
-check api-lint api golangci-lint api sh_ 'make lint'
-check api-test api go api sh_ 'make test/cov/report && make test/reads && ../scripts/diff_coverage.sh go coverage.out'
+check api-lint api golangci-lint . sh_ 'make lint'
+check api-test api go . sh_ 'make test/cov/report && make test/reads && ./scripts/diff_coverage.sh go coverage.out'
 
 # web
 check web-lint web npm web sh_ 'npm ci && npm run lint'
@@ -113,14 +113,14 @@ fi
 
 # Migrations merged off one base can collide on main; BASE_REF=HEAD leaves only
 # the duplicate-version check.
-check migration-versions always - api env BASE_REF=HEAD ./scripts/check_migration_versions.sh
+check migration-versions always - . env BASE_REF=HEAD ./scripts/check_migration_versions.sh
 
 # infra-lint, flake
 check infra-lint infra tofu . make lint/infra
 check flake flake nix . make flake/build
 
 # builds
-check build-api deployable buildx . sh_ 'docker build -f api/Dockerfile -t ci-local-api .'
+check build-api deployable buildx . sh_ 'docker build -f Dockerfile -t ci-local-api .'
 check build-kobo-gateway deployable darwin kobo-gateway make build
 check build-factory-runner deployable darwin factory-runner make build
 

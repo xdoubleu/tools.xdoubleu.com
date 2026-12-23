@@ -31,6 +31,8 @@ pgrep -f vitest >/dev/null 2>&1 || rm -f /tmp/vitest-coverage-*.lock
 files=$( { git diff --name-only "$base"...HEAD; git diff --name-only HEAD; } 2>/dev/null | sort -u)
 
 touched() { grep -q "^$1/" <<<"$files"; }
+# The Go server lives at the repo root.
+touched_api() { grep -qE '^(apps/|cmd/|internal/|gen/|go\.(mod|sum)$)' <<<"$files"; }
 declare -A res
 rd=$(mktemp -d)
 trap 'rm -rf "$rd"' EXIT
@@ -109,7 +111,7 @@ golint() { flock "$rd/golangci.lock" "$@"; }
 gate_go() { # gate_go <module> [skip-lint]
 	# A failed lint skips the slow tests: fix it and rerun, not wait ~10 min for it.
 	[ "${2:-}" = skip-lint ] || run lint "$1" golint make lint || return 0
-	if [ "$1" = api ]; then
+	if [ "$1" = . ]; then
 		# Without Postgres the DB-backed tests cannot run and changed-line coverage
 		# would be overstated: report the test gate as not run, never pass.
 		scripts/sandbox_postgres.sh >&2 || true
@@ -121,19 +123,19 @@ gate_go() { # gate_go <module> [skip-lint]
 	fi
 	run test "$1" make test/cov/diff
 	# CI's api-test also runs the messy-reads suite.
-	[ "$1" = api ] && run test api make test/reads
+	[ "$1" = . ] && run test . make test/reads
 }
 # CI's macOS build fails on an untidy go.mod that Linux builds tolerate; a change in
 # a replaced module (wardcase, selfupdate) can leave its importers untidy.
 gate_tidy() {
 	local m
-	for m in api factory-runner wardcase selfupdate; do
+	for m in . factory-runner wardcase selfupdate; do
 		[ -f "$m/go.mod" ] && run tidy "$m" go mod tidy -diff
 	done
 }
 gate_api() {
-	run lint api golint make lint || return 0
-	gate_go api skip-lint
+	run lint . golint make lint || return 0
+	gate_go . skip-lint
 }
 # CI also runs macOS: vet and compile the packages and tests for darwin here.
 gate_runner_own() { gate_go factory-runner; run lint factory-runner golint make lint/darwin; run build factory-runner make check/darwin; }
@@ -154,7 +156,7 @@ gate_web() {
 	run build web npm run build
 }
 gate_proto() {
-	run proto api make proto/check/local
+	run proto . make proto/check/local
 	{ touched web || [ -d web/node_modules ]; } && run proto web npm run generate:check:local
 }
 
@@ -173,7 +175,7 @@ run docs . make lint/docs
 for t in lint/docs/test lint/conflict-markers lint/workflows lint/script-modes lint/deploy-version; do
 	run repo . make "$t"
 done
-touched api && group gate_api
+touched_api && group gate_api
 touched factory-runner && group gate_runner_own
 touched kobo-gateway && group gate_kobo
 touched wardcase && group gate_wardcase
@@ -181,7 +183,7 @@ touched selfupdate && group gate_selfupdate
 if (touched wardcase || touched selfupdate) && ! touched factory-runner; then
 	group gate_runner_dep
 fi
-(touched api || touched factory-runner || touched wardcase || touched selfupdate) && group gate_tidy
+(touched_api || touched factory-runner || touched wardcase || touched selfupdate) && group gate_tidy
 touched web && group gate_web
 grep -q '\.proto$' <<<"$files" && group gate_proto
 for i in "${!pids[@]}"; do

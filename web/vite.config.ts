@@ -6,7 +6,7 @@ import { sentryVitePlugin } from '@sentry/vite-plugin'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { serviceWorkerScript } from './lib/offline/serviceWorker.ts'
 
-// The api serves /env.js in production (api/cmd/api/spa.go); the dev server
+// The api serves /env.js in production (cmd/api/spa.go); the dev server
 // serves the same window.__ENV__ from the shell environment or .env files.
 function devEnv(env: Record<string, string>): Plugin {
   return {

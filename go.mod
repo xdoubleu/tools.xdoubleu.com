@@ -91,6 +91,11 @@ require (
 	golang.org/x/sys v0.51.0 // indirect
 )
 
+// Directories without Go code of this module.
+ignore (
+	./web
+)
+
 tool github.com/xdoubleu/diff-coverage
 
-replace tools.xdoubleu.com/wardcase => ../wardcase
+replace tools.xdoubleu.com/wardcase => ./wardcase
