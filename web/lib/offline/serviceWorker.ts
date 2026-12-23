@@ -23,15 +23,23 @@ interface SwCache {
   delete(request: RequestInfo | URL): Promise<boolean>
 }
 
+type SwScopeLocation = { origin: string }
+
+type SwScopeCaches = {
+  open(name: string): Promise<SwCache>
+  keys(): Promise<string[]>
+  delete(name: string): Promise<boolean>
+}
+
+type SwScopeRegistration = { unregister(): Promise<boolean> }
+
+type SwScopeClients = { claim(): Promise<void> }
+
 export interface SwScope {
-  location: { origin: string }
-  caches: {
-    open(name: string): Promise<SwCache>
-    keys(): Promise<string[]>
-    delete(name: string): Promise<boolean>
-  }
-  registration: { unregister(): Promise<boolean> }
-  clients: { claim(): Promise<void> }
+  location: SwScopeLocation
+  caches: SwScopeCaches
+  registration: SwScopeRegistration
+  clients: SwScopeClients
   skipWaiting(): Promise<void>
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
   addEventListener(type: 'install' | 'activate', listener: (event: SwEvent) => void): void

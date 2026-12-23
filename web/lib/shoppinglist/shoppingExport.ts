@@ -15,13 +15,17 @@ export interface ShoppingItem {
   origins?: ItemOrigin[]
 }
 
-const UNIT_UPGRADES: Record<string, { threshold: number; nextUnit: string; divisor: number }> = {
+type UnitUpgrade = { threshold: number; nextUnit: string; divisor: number }
+
+const UNIT_UPGRADES: Record<string, UnitUpgrade> = {
   g: { threshold: 1000, nextUnit: 'kg', divisor: 1000 },
   ml: { threshold: 1000, nextUnit: 'L', divisor: 1000 },
   mg: { threshold: 1000, nextUnit: 'g', divisor: 1000 }
 }
 
-function upgradeUnit<T extends { amount: string; unit: string }>(item: T): T {
+type ExportAmount = { amount: string; unit: string }
+
+function upgradeUnit<T extends ExportAmount>(item: T): T {
   const upgrade = UNIT_UPGRADES[item.unit]
   if (!upgrade) return item
   const amount = parseFloat(item.amount)

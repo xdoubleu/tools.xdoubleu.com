@@ -25,8 +25,10 @@ vi.mock('@/hooks/useCuratedFeed', () => ({
   useRecordItemSignal: () => record
 }))
 vi.mock('@/lib/analytics', () => ({ track }))
+
+type ArticleReaderDialogProps = { onMarkRead: () => void }
 vi.mock('@/components/feeds/ArticleReaderDialog', () => ({
-  default: ({ onMarkRead }: { onMarkRead: () => void }) => (
+  default: ({ onMarkRead }: ArticleReaderDialogProps) => (
     <button type="button" onClick={onMarkRead}>
       mark-read
     </button>

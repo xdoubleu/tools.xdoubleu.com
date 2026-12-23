@@ -6,11 +6,17 @@ import { RecipeSchema, IngredientSchema } from '@/lib/gen/recipes/v1/recipes_pb'
 const mockCreateRecipe = vi.fn()
 const mockUpdateRecipe = vi.fn()
 
+type MockItemName = { name: string; categoryId: string; excluded: boolean }
+
+type MockCategory = { id: string; name: string }
+
+type MockRecipeIngredient = { name: string; unit: string; recipeIds: string[] }
+
 const mockShopping = {
-  itemNames: [] as { name: string; categoryId: string; excluded: boolean }[],
-  categories: [] as { id: string; name: string }[],
+  itemNames: [] as MockItemName[],
+  categories: [] as MockCategory[],
   aliases: {} as Record<string, string>,
-  units: [] as { name: string; unit: string; recipeIds: string[] }[]
+  units: [] as MockRecipeIngredient[]
 }
 const mockQueueItemCategory = vi.fn().mockResolvedValue(undefined)
 const mockQueueCategory = vi.fn()

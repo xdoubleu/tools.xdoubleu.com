@@ -5,9 +5,11 @@ import { Select } from '@/components/ui/select'
 import { EXPIRY_OPTIONS, expiryOptionLabel } from '@/lib/feeds/expiry'
 import type { Feed } from '@/lib/gen/feeds/v1/feeds_pb'
 
+type FeedExpirySelectProps = { feed: Feed }
+
 // How long a feed's unread items live before they expire into the Expired
 // view; read and bookmarked items are never affected.
-export default function FeedExpirySelect({ feed }: { feed: Feed }) {
+export default function FeedExpirySelect({ feed }: FeedExpirySelectProps) {
   const update = useUpdateFeedExpiry()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)

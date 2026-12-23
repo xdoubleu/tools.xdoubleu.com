@@ -47,7 +47,7 @@ export function useStoreCategories(storeId: string) {
   )
 }
 
-export interface AllExportItem {
+interface AllExportItem {
   name: string
   amount: string
   unit: string
@@ -55,16 +55,18 @@ export interface AllExportItem {
   groupName: string
 }
 
-export interface AllIngredientGroup {
+interface AllIngredientGroup {
   recipeName: string
   groupName: string
 }
+
+type AllExportItems = { items: AllExportItem[] }
 
 export function useAllMealPlanExportItems(excludedGroups: string[] = []) {
   const mealPlansClient = createServiceClient(MealPlansService)
   const shoppingClient = createServiceClient(ShoppingListService)
   const key = swrKeys.shoppingListExportAll(excludedGroups)
-  return useSWR<{ items: AllExportItem[] }, Error>(key, async () => {
+  return useSWR<AllExportItems, Error>(key, async () => {
     const plansResp = await mealPlansClient.listPlans({})
     const planIds = plansResp.plans.map((p) => p.id)
     if (planIds.length === 0) return { items: [] }
@@ -75,29 +77,28 @@ export function useAllMealPlanExportItems(excludedGroups: string[] = []) {
   })
 }
 
+type AllIngredientGroups = { groups: AllIngredientGroup[] }
+
 export function useAllPlanIngredientGroups() {
   const mealPlansClient = createServiceClient(MealPlansService)
   const shoppingClient = createServiceClient(ShoppingListService)
-  return useSWR<{ groups: AllIngredientGroup[] }, Error>(
-    swrKeys.planIngredientGroupsAll,
-    async () => {
-      const plansResp = await mealPlansClient.listPlans({})
-      const planIds = plansResp.plans.map((p) => p.id)
-      if (planIds.length === 0) return { groups: [] }
-      const responses = await Promise.all(
-        planIds.map((planId) => shoppingClient.getPlanIngredientGroups({ planId }))
-      )
-      const seen = new Set<string>()
-      const groups: AllIngredientGroup[] = []
-      for (const resp of responses) {
-        for (const group of resp.groups) {
-          if (!seen.has(group.groupName)) {
-            seen.add(group.groupName)
-            groups.push({ recipeName: group.recipeName, groupName: group.groupName })
-          }
+  return useSWR<AllIngredientGroups, Error>(swrKeys.planIngredientGroupsAll, async () => {
+    const plansResp = await mealPlansClient.listPlans({})
+    const planIds = plansResp.plans.map((p) => p.id)
+    if (planIds.length === 0) return { groups: [] }
+    const responses = await Promise.all(
+      planIds.map((planId) => shoppingClient.getPlanIngredientGroups({ planId }))
+    )
+    const seen = new Set<string>()
+    const groups: AllIngredientGroup[] = []
+    for (const resp of responses) {
+      for (const group of resp.groups) {
+        if (!seen.has(group.groupName)) {
+          seen.add(group.groupName)
+          groups.push({ recipeName: group.recipeName, groupName: group.groupName })
         }
       }
-      return { groups }
     }
-  )
+    return { groups }
+  })
 }

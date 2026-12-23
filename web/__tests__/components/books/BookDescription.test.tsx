@@ -3,9 +3,11 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import BookDescription from '@/components/books/BookDescription'
 
+type FnProps = { children: string }
+
 vi.mock('react-markdown', () => ({
   __esModule: true,
-  default: vi.fn(({ children }: { children: string }) => <div>{children}</div>)
+  default: vi.fn(({ children }: FnProps) => <div>{children}</div>)
 }))
 
 describe('BookDescription', () => {

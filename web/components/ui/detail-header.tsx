@@ -33,8 +33,10 @@ interface DetailHeaderProps {
   className?: string
 }
 
+type OverflowMenuProps = { items: DetailHeaderMenuItem[] }
+
 // Stryker disable StringLiteral: class names are presentation.
-function OverflowMenu({ items }: { items: DetailHeaderMenuItem[] }) {
+function OverflowMenu({ items }: OverflowMenuProps) {
   const [open, setOpen] = useState(false)
   return (
     <Popover

@@ -1,12 +1,11 @@
 import { cn } from '@/lib/cn'
 
-export default function SettingsIcon({
-  size = 14,
-  className
-}: {
+type SettingsIconProps = {
   size?: number
   className?: string
-}) {
+}
+
+export default function SettingsIcon({ size = 14, className }: SettingsIconProps) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

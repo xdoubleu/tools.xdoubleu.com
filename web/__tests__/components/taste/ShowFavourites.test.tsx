@@ -22,7 +22,9 @@ const list = create(ListFavouriteShowsResponseSchema, {
   ]
 })
 
-function mockFavourites(value: { data?: unknown; error?: Error; isLoading?: boolean }) {
+type MockFavouritesValue = { data?: unknown; error?: Error; isLoading?: boolean }
+
+function mockFavourites(value: MockFavouritesValue) {
   // @ts-expect-error -- partial SWRResponse
   vi.mocked(useShowFavourites).mockReturnValue({ isLoading: false, ...value })
 }

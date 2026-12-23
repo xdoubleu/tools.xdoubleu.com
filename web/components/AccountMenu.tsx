@@ -18,14 +18,13 @@ const THEME_LABELS: Record<Theme, string> = { auto: 'Auto', light: 'Light', dark
 const linkItemClass =
   'flex w-full items-center rounded-lg px-4 py-2 text-left text-sm text-fg min-h-11 sm:min-h-9 hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
 
-/** Settings, family, appearance and sign out, in one menu. */
-export default function AccountMenu({
-  align = 'right',
-  className
-}: {
+type AccountMenuProps = {
   align?: 'left' | 'right'
   className?: string
-}) {
+}
+
+/** Settings, family, appearance and sign out, in one menu. */
+export default function AccountMenu({ align = 'right', className }: AccountMenuProps) {
   const signOut = useSignOut()
   const [open, setOpen] = useState(false)
   const [reporting, setReporting] = useState(false)

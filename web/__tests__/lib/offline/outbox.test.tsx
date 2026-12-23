@@ -76,10 +76,14 @@ vi.mock('@/lib/offline/store', () => {
   }
 })
 
-const storeMock: {
+type StoreMockMockMemoryOnly = { on: boolean }
+
+type StoreMock = {
   mockReset: () => void
-  mockMemoryOnly: { on: boolean }
-} = await vi.importMock('@/lib/offline/store')
+  mockMemoryOnly: StoreMockMockMemoryOnly
+}
+
+const storeMock: StoreMock = await vi.importMock('@/lib/offline/store')
 
 const write: OfflineWrite = shoppingListWrites[0]
 const send = vi.mocked(write.send)

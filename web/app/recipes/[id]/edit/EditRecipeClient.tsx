@@ -5,7 +5,9 @@ import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { ErrorState, LoadingState } from '@/components/ui/states'
 
-export default function EditRecipeClient({ id }: { id: string }) {
+type EditRecipeClientProps = { id: string }
+
+export default function EditRecipeClient({ id }: EditRecipeClientProps) {
   const { data, isLoading, error } = useRecipe(id)
   const router = useRouter()
   const recipe = data?.recipe

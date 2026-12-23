@@ -1,8 +1,10 @@
 import { useRouteParams } from '@/hooks/navigation'
 import EditPlanClient from './EditPlanClient'
 
+type EditPlanRouteParams = { id: string }
+
 export default function EditPlanPage() {
-  const { id } = useRouteParams<{ id: string }>()
+  const { id } = useRouteParams<EditPlanRouteParams>()
 
   return <EditPlanClient id={id} />
 }

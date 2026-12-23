@@ -7,8 +7,10 @@ vi.mock('@/components/feeds/FeedFilterRulesCard', () => stub('filter-rules'))
 vi.mock('@/components/feeds/FeedRuleSuggestionsCard', () => stub('rule-suggestions'))
 vi.mock('@/components/feeds/FeedDailyEmailCard', () => stub('daily-email'))
 vi.mock('@/components/feeds/FeedBookmarkedItemsClient', () => stub('bookmarked'))
+
+type FeedHiddenItemsClientProps = { initialFeedId?: string }
 vi.mock('@/components/feeds/FeedHiddenItemsClient', () => ({
-  default: ({ initialFeedId }: { initialFeedId?: string }) => (
+  default: ({ initialFeedId }: FeedHiddenItemsClientProps) => (
     <div data-testid="hidden">{initialFeedId ?? 'all'}</div>
   )
 }))

@@ -6,7 +6,9 @@ import StopStatusBadge from '@/components/trains/StopStatusBadge'
 import type { LegDetail } from '@/lib/gen/trains/v1/trains_pb'
 import { formatTime } from '@/lib/dates'
 
-function StopRow({ stop }: { stop: LegDetail['stops'][number] }) {
+type StopRowProps = { stop: LegDetail['stops'][number] }
+
+function StopRow({ stop }: StopRowProps) {
   return (
     <li className="flex items-center justify-between gap-3 py-2">
       <div className="min-w-0">
@@ -23,8 +25,10 @@ function StopRow({ stop }: { stop: LegDetail['stops'][number] }) {
   )
 }
 
+type JourneyLegCardProps = { leg: LegDetail }
+
 /** One boarded leg: header, cancellation banner, stops, and alerts. */
-export default function JourneyLegCard({ leg }: { leg: LegDetail }) {
+export default function JourneyLegCard({ leg }: JourneyLegCardProps) {
   return (
     <Card>
       <div className="flex items-center justify-between gap-3">

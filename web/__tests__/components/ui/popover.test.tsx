@@ -1,7 +1,9 @@
 import { render, screen, fireEvent, createEvent } from '@testing-library/react'
 import { Popover, PopoverTrigger } from '@/components/ui/popover'
 
-function BasicPopover({ align }: { align?: 'left' | 'right' }) {
+type BasicPopoverProps = { align?: 'left' | 'right' }
+
+function BasicPopover({ align }: BasicPopoverProps) {
   return (
     <Popover
       align={align}
@@ -15,6 +17,8 @@ function BasicPopover({ align }: { align?: 'left' | 'right' }) {
     </Popover>
   )
 }
+
+type TriggerProps = { open: boolean; onClick: () => void }
 
 describe('Popover', () => {
   it('renders the trigger', () => {
@@ -137,7 +141,7 @@ describe('Popover', () => {
 
   it('follows a controlled open prop and reports toggles through onOpenChange', () => {
     const onOpenChange = vi.fn()
-    const trigger = ({ open, onClick }: { open: boolean; onClick: () => void }) => (
+    const trigger = ({ open, onClick }: TriggerProps) => (
       <PopoverTrigger onClick={onClick} aria-expanded={open} aria-label="Open menu">
         Open
       </PopoverTrigger>

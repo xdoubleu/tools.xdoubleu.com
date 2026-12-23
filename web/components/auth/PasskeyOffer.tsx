@@ -6,8 +6,10 @@ import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { useDismissPasskeyOffer, useRegisterPasskey } from '@/hooks/useAuth'
 
+type PasskeyOfferProps = { onDone: () => void }
+
 /** Offered once after a password sign-in. Never forced: "Not now" snoozes it and either button continues to `onDone`. */
-export function PasskeyOffer({ onDone }: { onDone: () => void }) {
+export function PasskeyOffer({ onDone }: PasskeyOfferProps) {
   const register = useRegisterPasskey()
   const dismiss = useDismissPasskeyOffer()
   const [busy, setBusy] = useState(false)

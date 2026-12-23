@@ -32,6 +32,8 @@ interface CellEntry {
 
 export type PickMode = 'move' | 'swap'
 
+type AddMealEntry = { recipeId: string; servings: number }
+
 // useMealCalendarState owns the calendar's add/move/swap/edit state so the
 // calendar stays presentational.
 export function useMealCalendarState(plan: Plan, recipes: Recipe[], onMutate?: () => void) {
@@ -122,7 +124,7 @@ export function useMealCalendarState(plan: Plan, recipes: Recipe[], onMutate?: (
     excludeFromShoppingList: boolean
   ) => addToCell([{ recipeId, customName, servings, excludeFromShoppingList }])
 
-  const handleSaveAddMany = (entries: { recipeId: string; servings: number }[]) =>
+  const handleSaveAddMany = (entries: AddMealEntry[]) =>
     addToCell(entries.map((e) => ({ ...e, customName: '', excludeFromShoppingList: false })))
 
   const handleDeleteMeal = async (mealId: string) => {

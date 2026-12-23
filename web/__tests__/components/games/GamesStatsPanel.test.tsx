@@ -44,7 +44,9 @@ function mockSteam() {
   })
 }
 
-function mockProgress(data: { labels: string[]; values: string[] } = { labels: [], values: [] }) {
+type MockProgressData = { labels: string[]; values: string[] }
+
+function mockProgress(data: MockProgressData = { labels: [], values: [] }) {
   // @ts-expect-error -- mock returns partial SWRResponse for test purposes
   mockUseSteamProgress.mockReturnValue({
     data: create(GetSteamResponseSchema, { steam: create(SteamResponseSchema, data) }),

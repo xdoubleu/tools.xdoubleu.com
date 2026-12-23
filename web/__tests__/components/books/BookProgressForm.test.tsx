@@ -10,8 +10,12 @@ vi.mock('swr', async () => ({
   mutate: (...args: unknown[]) => mockMutate(...args)
 }))
 
-const mockPhysicalCopy: { data?: Record<string, unknown> } = { data: undefined }
-const mockReadingState: { data: unknown } = { data: undefined }
+type MockPhysicalCopy = { data?: Record<string, unknown> }
+
+const mockPhysicalCopy: MockPhysicalCopy = { data: undefined }
+
+type MockReadingState = { data: unknown }
+const mockReadingState: MockReadingState = { data: undefined }
 const mockUpdatePhysicalCopy = vi.fn()
 vi.mock('@/hooks/usePhysicalCopy', () => ({
   usePhysicalCopy: () => mockPhysicalCopy,
@@ -33,15 +37,15 @@ vi.mock('@/lib/analytics', () => ({
 
 import BookProgressForm from '@/components/books/BookProgressForm'
 
-function makeBook(
-  overrides: {
-    progressMode?: string
-    currentPage?: number
-    progressPercent?: number
-    tags?: string[]
-    pageCount?: number
-  } = {}
-) {
+type MakeBookOverrides = {
+  progressMode?: string
+  currentPage?: number
+  progressPercent?: number
+  tags?: string[]
+  pageCount?: number
+}
+
+function makeBook(overrides: MakeBookOverrides = {}) {
   return create(UserBookSchema, {
     id: 'ub-1',
     bookId: 'book-1',

@@ -7,11 +7,13 @@ import {
   PROGRESS_MODE_PAGES
 } from '@/lib/books/bookProgress'
 
+type BookProgressBarProps = { userBook: UserBook }
+
 /**
  * Progress bar; a physical copy also read as an EPUB shows its page too, when
  * a page count lets digital positions map to it.
  */
-export default function BookProgressBar({ userBook }: { userBook: UserBook }) {
+export default function BookProgressBar({ userBook }: BookProgressBarProps) {
   const percent = displayProgressPercent(userBook)
   const pageCount = pageCountOf(userBook)
   let label = `${percent}%`

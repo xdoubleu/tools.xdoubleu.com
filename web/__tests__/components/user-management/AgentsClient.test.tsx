@@ -16,9 +16,11 @@ vi.mock('@/hooks/useUserManagement', () => ({
     setAccess: mockSetAccess
   }))
 }))
+
+type AgentDialogProps = { onClose: () => void }
 vi.mock('@/components/user-management/AgentDialog', () => ({
   __esModule: true,
-  default: ({ onClose }: { onClose: () => void }) => <div data-testid="dialog" onClick={onClose} />
+  default: ({ onClose }: AgentDialogProps) => <div data-testid="dialog" onClick={onClose} />
 }))
 
 import AgentsClient from '@/components/user-management/AgentsClient'
@@ -28,7 +30,9 @@ import {
   ListAgentAccountsResponseSchema
 } from '@/lib/gen/factory/v1/agent_accounts_pb'
 
-function mockAgents(value: { data?: unknown; error?: Error; isLoading?: boolean }) {
+type MockAgentsValue = { data?: unknown; error?: Error; isLoading?: boolean }
+
+function mockAgents(value: MockAgentsValue) {
   // @ts-expect-error -- partial SWRResponse
   vi.mocked(useAgents).mockReturnValue({ isLoading: false, ...value })
 }
@@ -45,17 +49,15 @@ const list = create(ListAgentAccountsResponseSchema, {
   ]
 })
 
+type AgentStepUpDialogProps = {
+  title: string
+  run: (code: string) => Promise<unknown>
+  onClose: () => void
+}
+
 vi.mock('@/components/user-management/AgentStepUpDialog', () => ({
   __esModule: true,
-  default: ({
-    title,
-    run,
-    onClose
-  }: {
-    title: string
-    run: (code: string) => Promise<unknown>
-    onClose: () => void
-  }) => (
+  default: ({ title, run, onClose }: AgentStepUpDialogProps) => (
     <div data-testid="step-up">
       <span>{title}</span>
       <button onClick={() => void run('123456')}>run</button>

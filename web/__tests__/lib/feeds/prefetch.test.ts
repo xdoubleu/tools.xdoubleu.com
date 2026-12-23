@@ -25,6 +25,8 @@ function setOnline(online: boolean) {
   Object.defineProperty(navigator, 'onLine', { value: online, configurable: true })
 }
 
+type GetFeedItemOptions = { itemId: string }
+
 beforeEach(() => {
   vi.clearAllMocks()
   setOnline(true)
@@ -44,7 +46,7 @@ beforeEach(() => {
       { item: { id: 'new', hasContent: true } }
     ]
   })
-  getFeedItem.mockImplementation(async ({ itemId }: { itemId: string }) => ({
+  getFeedItem.mockImplementation(async ({ itemId }: GetFeedItemOptions) => ({
     item: { id: itemId }
   }))
 })

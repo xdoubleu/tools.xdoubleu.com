@@ -28,8 +28,10 @@ function failureMessage(err: unknown): string {
   return "Couldn't send the report. Try again."
 }
 
+type ReportProblemDialogProps = { onClose: () => void }
+
 /** Sheet for telling the maintainer about a bug or an idea, with where you were attached. */
-export default function ReportProblemDialog({ onClose }: { onClose: () => void }) {
+export default function ReportProblemDialog({ onClose }: ReportProblemDialogProps) {
   const pathname = usePathname()
   const [kind, setKind] = useState<Kind>('bug')
   const [text, setText] = useState('')

@@ -16,8 +16,10 @@ interface StateProps {
   className?: string
 }
 
+type LoadingStateProps = { label?: string }
+
 /** Loading placeholder; `label` names what is loading ("recipe" → "Loading recipe…"). */
-function LoadingState({ label, placement = 'inline', className }: StateProps & { label?: string }) {
+function LoadingState({ label, placement = 'inline', className }: StateProps & LoadingStateProps) {
   useSlowScreen()
   return (
     <p className={cn('text-sm text-muted', placementClasses[placement], className)} role="status">
@@ -26,8 +28,10 @@ function LoadingState({ label, placement = 'inline', className }: StateProps & {
   )
 }
 
+type ErrorStateProps = { what: string }
+
 /** Fetch failure message: "Failed to load {what}." */
-function ErrorState({ what, placement = 'inline', className }: StateProps & { what: string }) {
+function ErrorState({ what, placement = 'inline', className }: StateProps & ErrorStateProps) {
   return (
     <p className={cn('text-sm text-danger', placementClasses[placement], className)} role="alert">
       Failed to load {what}.

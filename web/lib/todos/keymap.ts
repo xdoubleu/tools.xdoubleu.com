@@ -38,8 +38,10 @@ const SINGLE: Record<string, ShortcutAction> = {
 
 const GO: Record<string, ShortcutAction> = { i: 'goInbox', t: 'goToday', u: 'goUpcoming' }
 
+type SHORTCUTS2 = { keys: string; label: string }
+
 /** What the help sheet lists, in Todoist's wording. */
-export const SHORTCUTS: { keys: string; label: string }[] = [
+export const SHORTCUTS: SHORTCUTS2[] = [
   { keys: 'q', label: 'Quick add task' },
   { keys: 'g then i', label: 'Go to Inbox' },
   { keys: 'g then t', label: 'Go to Today' },

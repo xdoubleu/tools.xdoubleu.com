@@ -38,15 +38,15 @@ vi.mock('@/lib/analytics', () => ({
 
 import BookProgressEditor from '@/components/books/BookProgressEditor'
 
-function makeBook(
-  overrides: {
-    progressMode?: string
-    currentPage?: number
-    progressPercent?: number
-    tags?: string[]
-    pageCount?: number
-  } = {}
-) {
+type MakeBookOverrides = {
+  progressMode?: string
+  currentPage?: number
+  progressPercent?: number
+  tags?: string[]
+  pageCount?: number
+}
+
+function makeBook(overrides: MakeBookOverrides = {}) {
   return create(UserBookSchema, {
     id: 'ub-1',
     bookId: 'book-1',

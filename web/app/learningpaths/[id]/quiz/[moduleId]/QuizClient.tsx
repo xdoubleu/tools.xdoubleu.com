@@ -6,7 +6,9 @@ import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { moduleQuiz } from '@/lib/learningpaths/quiz'
 
-export default function QuizClient({ id, moduleId }: { id: string; moduleId: string }) {
+type QuizClientProps = { id: string; moduleId: string }
+
+export default function QuizClient({ id, moduleId }: QuizClientProps) {
   const { data, error, isLoading, mutate } = useLearningPath(id)
   const recordItemProgress = useRecordItemProgress()
 

@@ -27,15 +27,13 @@ function itemHref(v: BacklogVerdict, shared: boolean): string {
   return listHref(`/${v.app}/${encodeURIComponent(v.itemId)}`, shared)
 }
 
-function VerdictRow({
-  verdict,
-  shared,
-  onKeep
-}: {
+type VerdictRowProps = {
   verdict: BacklogVerdict
   shared: boolean
   onKeep?: (v: BacklogVerdict) => Promise<void>
-}) {
+}
+
+function VerdictRow({ verdict, shared, onKeep }: VerdictRowProps) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const errorId = `keep-error-${verdict.app}-${verdict.itemId}`
@@ -80,19 +78,15 @@ function VerdictRow({
   )
 }
 
-function VerdictGroup({
-  title,
-  verdicts,
-  shared,
-  empty,
-  onKeep
-}: {
+type VerdictGroupProps = {
   title: string
   verdicts: BacklogVerdict[]
   shared: boolean
   empty: string
   onKeep?: (v: BacklogVerdict) => Promise<void>
-}) {
+}
+
+function VerdictGroup({ title, verdicts, shared, empty, onKeep }: VerdictGroupProps) {
   return (
     <div className="space-y-2">
       <SectionHeading level="eyebrow">{title}</SectionHeading>
@@ -109,18 +103,15 @@ function VerdictGroup({
   )
 }
 
-/** One app's backlog: what to pick up next, then what to consider dropping. */
-function BacklogSection({
-  title,
-  description,
-  verdicts,
-  shared
-}: {
+type BacklogSectionProps = {
   title: string
   description?: string
   verdicts: BacklogVerdict[]
   shared: boolean
-}) {
+}
+
+/** One app's backlog: what to pick up next, then what to consider dropping. */
+function BacklogSection({ title, description, verdicts, shared }: BacklogSectionProps) {
   const keepItem = useKeepBacklogItem(shared)
   const upNext = verdicts.filter((v) => v.verdict === UP_NEXT)
   const dropping = verdicts.filter((v) => v.verdict === CONSIDER_DROPPING && !v.dismissed)

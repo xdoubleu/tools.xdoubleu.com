@@ -74,6 +74,8 @@ function CuratedCard({ entry, onOpen, onDismiss, onRead }: CuratedCardProps) {
   )
 }
 
+type UndoState = { id: string; key: string }
+
 // The ranked stream: swipe or press Dismiss to hide a card, Undo within the toast window to bring
 // it back. The dismiss signal is only sent once the undo window closes.
 export default function FeedCuratedClient() {
@@ -100,7 +102,7 @@ export default function FeedCuratedClient() {
   } = usePaginatedList(initialPage, fetchPage, (a, b) => a.item?.id === b.item?.id)
   loaded.current = all
   const [hidden, setHidden] = useState<Set<string>>(new Set())
-  const [undo, setUndo] = useState<{ id: string; key: string } | null>(null)
+  const [undo, setUndo] = useState<UndoState | null>(null)
   const pending = useRef<string | null>(null)
 
   const flush = useCallback(() => {

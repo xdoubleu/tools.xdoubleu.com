@@ -2,15 +2,13 @@ import { useState } from 'react'
 import { render, screen, fireEvent, waitFor, within, createEvent } from '@testing-library/react'
 import { Combobox } from '@/components/ui/combobox'
 
-function Harness({
-  suggestions,
-  onSelect,
-  filterSuggestions
-}: {
+type HarnessProps = {
   suggestions: string[]
   onSelect?: (value: string) => void
   filterSuggestions?: boolean
-}) {
+}
+
+function Harness({ suggestions, onSelect, filterSuggestions }: HarnessProps) {
   const [value, setValue] = useState('')
   return (
     <Combobox

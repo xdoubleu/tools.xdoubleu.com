@@ -2,8 +2,10 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import ManageDuplicatesDialog from '@/components/books/ManageDuplicatesDialog'
 
 const mockMergeBooks = vi.fn()
+
+type MockFindDuplicatesDataShape = { groups: unknown[] }
 const mockFindDuplicatesData = {
-  data: undefined as { groups: unknown[] } | undefined,
+  data: undefined as MockFindDuplicatesDataShape | undefined,
   isLoading: false,
   mutate: vi.fn()
 }
@@ -18,19 +20,17 @@ vi.mock('swr', () => ({
   mutate: (...args: unknown[]) => mockMutate(...args)
 }))
 
-function makeEntry(
-  bookId: string,
-  title: string,
-  overrides: Partial<{
-    status: string
-    formats: string[]
-    isbn13: string
-    coverUrl: string
-    description: string
-    pageCount: number
-    authors: string[]
-  }> = {}
-) {
+type MakeEntryOverrides = {
+  status: string
+  formats: string[]
+  isbn13: string
+  coverUrl: string
+  description: string
+  pageCount: number
+  authors: string[]
+}
+
+function makeEntry(bookId: string, title: string, overrides: Partial<MakeEntryOverrides> = {}) {
   return {
     id: `ub-${bookId}`,
     bookId,

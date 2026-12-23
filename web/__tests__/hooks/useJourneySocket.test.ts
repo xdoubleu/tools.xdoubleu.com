@@ -9,13 +9,15 @@ import { getApiUrl } from '@/lib/env'
 
 const mockGetApiUrl = vi.mocked(getApiUrl)
 
+type UseJourneySocketEvent = { data: string }
+
 class MockWebSocket {
   static instances: MockWebSocket[] = []
   url: string
   sent: string[] = []
   readyState = 0
   onopen: (() => void) | null = null
-  onmessage: ((event: { data: string }) => void) | null = null
+  onmessage: ((event: UseJourneySocketEvent) => void) | null = null
   onerror: (() => void) | null = null
   onclose: (() => void) | null = null
 

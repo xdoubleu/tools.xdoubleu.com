@@ -17,13 +17,15 @@ import {
   ProviderSchema
 } from '@/lib/gen/movies/v1/movies_pb'
 
-function mockHooks(opts: {
+type MockHooksProps = {
   picked?: bigint[]
   settingsLoading?: boolean
   settingsError?: Error
   providersLoading?: boolean
   providersError?: Error
-}) {
+}
+
+function mockHooks(opts: MockHooksProps) {
   // @ts-expect-error -- partial SWRResponse
   vi.mocked(useMovieSettings).mockReturnValue({
     data: opts.settingsLoading

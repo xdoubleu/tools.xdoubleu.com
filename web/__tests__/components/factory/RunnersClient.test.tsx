@@ -7,16 +7,20 @@ vi.mock('@/hooks/useFactory', () => ({
   useRunnerRelease: vi.fn(() => ({ data: undefined })),
   useFactoryActions: vi.fn(() => ({ revokeRunner: mockRevoke }))
 }))
+
+type RunnerDialogProps = { onClose: () => void }
 vi.mock('@/components/factory/RunnerDialog', () => ({
   __esModule: true,
-  default: ({ onClose }: { onClose: () => void }) => <div data-testid="dialog" onClick={onClose} />
+  default: ({ onClose }: RunnerDialogProps) => <div data-testid="dialog" onClick={onClose} />
 }))
 
 import RunnersClient from '@/components/factory/RunnersClient'
 import { useFactoryRunners, useRunnerRelease } from '@/hooks/useFactory'
 import { ListRunnersResponseSchema, RunnerSchema } from '@/lib/gen/factory/v1/runners_pb'
 
-function mockRunners(value: { data?: unknown; error?: Error; isLoading?: boolean }) {
+type MockRunnersValue = { data?: unknown; error?: Error; isLoading?: boolean }
+
+function mockRunners(value: MockRunnersValue) {
   // @ts-expect-error -- partial SWRResponse
   vi.mocked(useFactoryRunners).mockReturnValue({ isLoading: false, ...value })
 }

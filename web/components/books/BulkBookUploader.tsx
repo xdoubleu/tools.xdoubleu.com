@@ -27,11 +27,15 @@ type UploadProgress = {
   errors: FailedUpload[]
 }
 
-type UploadPhase =
-  | { kind: 'idle' }
-  | { kind: 'uploading'; progress: UploadProgress }
-  | { kind: 'done'; progress: UploadProgress }
-  | { kind: 'error'; message: string }
+type IdleUploadPhase = { kind: 'idle' }
+
+type UploadingUploadPhase = { kind: 'uploading'; progress: UploadProgress }
+
+type DoneUploadPhase = { kind: 'done'; progress: UploadProgress }
+
+type ErrorUploadPhase = { kind: 'error'; message: string }
+
+type UploadPhase = IdleUploadPhase | UploadingUploadPhase | DoneUploadPhase | ErrorUploadPhase
 
 export default function BulkBookUploader() {
   const uploadBookFile = useUploadBookFile()

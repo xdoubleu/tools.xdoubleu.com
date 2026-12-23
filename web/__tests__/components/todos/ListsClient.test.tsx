@@ -8,12 +8,15 @@ const actions = vi.hoisted(() => ({
   updateLabel: vi.fn().mockResolvedValue(undefined),
   deleteLabel: vi.fn().mockResolvedValue(undefined)
 }))
+
+type QueryState = {
+  data?: unknown
+  error?: unknown
+}
+
 const state = vi.hoisted(() => ({
-  projects: { data: { projects: [{ id: 'p1', name: 'Home', color: 'red' }] } } as {
-    data?: unknown
-    error?: unknown
-  },
-  labels: { data: { labels: [] } } as { data?: unknown; error?: unknown }
+  projects: { data: { projects: [{ id: 'p1', name: 'Home', color: 'red' }] } } as QueryState,
+  labels: { data: { labels: [] } } as QueryState
 }))
 vi.mock('@/hooks/useTodos', () => ({
   useProjects: () => state.projects,

@@ -1,8 +1,12 @@
+type HrefPosition = { href: string; offset: number }
+
+type PagePosition = { page: number }
+
 // Format-neutral reading positions. An EPUB offset counts UTF-16
 // code units of the section body's textContent.
 
 /** `{href, offset}` for an EPUB (href relative to the zip root), `{page}` (1-based) for a PDF. */
-export type ReaderPosition = { href: string; offset: number } | { page: number }
+export type ReaderPosition = HrefPosition | PagePosition
 
 /** Where to reopen a book: the stored position, else the stored percent. */
 export interface ReaderResume {
@@ -29,10 +33,12 @@ export interface ReaderTocItem {
   subitems?: ReaderTocItem[]
 }
 
+type SavedPosition = { href: string; offset: number; page: number }
+
+type SavedReadingState = { percent: number; position?: SavedPosition }
+
 /** Reads GetReadingState's state; a missing state opens at the start. */
-export function resumeFromState(
-  state: { percent: number; position?: { href: string; offset: number; page: number } } | undefined
-): ReaderResume {
+export function resumeFromState(state: SavedReadingState | undefined): ReaderResume {
   const percent = state?.percent ?? 0
   const p = state?.position
   const epub = p?.href ? { href: p.href, offset: p.offset } : undefined

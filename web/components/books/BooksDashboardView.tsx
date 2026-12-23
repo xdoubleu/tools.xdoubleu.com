@@ -10,6 +10,16 @@ import { statusLabel } from '@/lib/books/bookShelves'
 import type { DashboardChartState } from '@/hooks/useDashboardChartState'
 import { EmptyState } from '@/components/ui/states'
 
+type AllTimeChartPoint = { label: string; value: number }
+
+type BooksDashboardViewProps = {
+  library: LibraryResponse
+  chart: DashboardChartState<'ytd' | 'all'>
+  allTimeChartData: AllTimeChartPoint[]
+  renderReadingCard: (ub: UserBook) => ReactNode
+  actions: ReactNode
+}
+
 /**
  * Books stats view: headline numbers, progress charts and the reading
  * section. Mutating actions are passed in so the page owns them.
@@ -20,13 +30,7 @@ export default function BooksDashboardView({
   allTimeChartData,
   renderReadingCard,
   actions
-}: {
-  library: LibraryResponse
-  chart: DashboardChartState<'ytd' | 'all'>
-  allTimeChartData: { label: string; value: number }[]
-  renderReadingCard: (ub: UserBook) => ReactNode
-  actions: ReactNode
-}) {
+}: BooksDashboardViewProps) {
   const { view, setView, start, setStart, end, setEnd } = chart
   const reading = library.reading
   const ytd = ytdProgress(library.finished)

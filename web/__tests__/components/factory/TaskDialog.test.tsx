@@ -23,6 +23,8 @@ beforeEach(() => {
   mockRepos.mockReturnValue({ data: { repos: [repos[0]] } })
 })
 
+type FinishProps = { id: string }
+
 describe('TaskDialog', () => {
   it('creates a task from the form and reports its id', async () => {
     const onClose = vi.fn()
@@ -126,7 +128,7 @@ describe('TaskDialog', () => {
   })
 
   it('keeps Save off for a blank title and shows progress while saving', async () => {
-    let finish: (v: { id: string }) => void = () => undefined
+    let finish: (v: FinishProps) => void = () => undefined
     mockCreate.mockReturnValue(new Promise((resolve) => (finish = resolve)))
     render(<TaskDialog onClose={vi.fn()} />)
     const title = screen.getByLabelText('Title')

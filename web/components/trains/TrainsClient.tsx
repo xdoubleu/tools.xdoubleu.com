@@ -11,7 +11,9 @@ import { PageHeader } from '@/components/ui/page-header'
 import { SegmentedTabs } from '@/components/ui/segmented-tabs'
 import { useJourneySearch, useSavedCommutes } from '@/hooks/useTrains'
 
-function nowParts(): { date: string; time: string } {
+type DateTimeParts = { date: string; time: string }
+
+function nowParts(): DateTimeParts {
   const now = new Date()
   const pad = (n: number) => String(n).padStart(2, '0')
   return {

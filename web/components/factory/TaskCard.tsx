@@ -31,13 +31,15 @@ const TYPE_VARIANT: Record<string, 'danger' | 'success' | 'default'> = {
   feature: 'success'
 }
 
+type TaskCardJob = { kind: 'running' | 'queued' | 'nobody'; label: string }
+
 interface TaskCardProps {
   task: Task
   /** Shown on the card when the board mixes several repos. */
   repo?: Repo
   /** A Ready task of a repo with auto pickup whose text no human has approved yet. */
   /** Who is on the task: its running job, its queue place, or nobody. */
-  job?: { kind: 'running' | 'queued' | 'nobody'; label: string }
+  job?: TaskCardJob
   /** What the task waits on, as a chip. */
   waitLabel?: string
   /** Set by the board while this task is being dragged, to dim the source card. */

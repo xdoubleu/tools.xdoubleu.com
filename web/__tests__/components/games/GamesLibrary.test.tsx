@@ -85,9 +85,9 @@ const doneGame = create(GameSchema, {
   favourite: true
 })
 
-function mockSteam(
-  opts: { completed?: (typeof doneGame)[]; notStarted?: (typeof doneGame)[] } = {}
-) {
+type MockSteamProps = { completed?: (typeof doneGame)[]; notStarted?: (typeof doneGame)[] }
+
+function mockSteam(opts: MockSteamProps = {}) {
   // @ts-expect-error -- mock returns partial SWRResponse for test purposes
   mockUseBacklogSteam.mockReturnValue({
     data: create(GetSteamResponseSchema, {

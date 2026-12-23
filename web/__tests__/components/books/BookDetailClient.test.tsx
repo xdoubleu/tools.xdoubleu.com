@@ -23,11 +23,15 @@ vi.mock('@/hooks/useBooks', () => ({
 const mockRouterPush = vi.fn()
 const mockUseSearchParams = vi.fn(() => new URLSearchParams())
 
+type AddSeriesButtonProps = { name: string }
+
 vi.mock('@/components/books/SeriesActions', () => ({
-  AddSeriesButton: ({ name }: { name: string }) => <button type="button">Add series {name}</button>
+  AddSeriesButton: ({ name }: AddSeriesButtonProps) => (
+    <button type="button">Add series {name}</button>
+  )
 }))
 vi.mock('@/components/books/SeriesVolumes', () => ({
-  default: ({ name }: { name: string }) => <div data-testid="series-volumes">{name}</div>
+  default: ({ name }: AddSeriesButtonProps) => <div data-testid="series-volumes">{name}</div>
 }))
 vi.mock('@/hooks/useBookSeries', () => ({
   useBookSeries: vi.fn()
@@ -44,9 +48,11 @@ vi.mock('@/components/books/BookSourceSync', () => {
   }
 })
 
+type MockBookEditDialogProps = { open: boolean }
+
 vi.mock('@/components/books/BookEditDialog', () => {
   return {
-    default: function MockBookEditDialog({ open }: { open: boolean }) {
+    default: function MockBookEditDialog({ open }: MockBookEditDialogProps) {
       return open ? <div data-testid="book-edit-dialog" /> : null
     }
   }
@@ -66,17 +72,25 @@ vi.mock('@/components/books/BookProgressEditor', () => {
   }
 })
 
+type MockRatingStarsUserBook = { rating: number }
+
+type MockRatingStarsProps = { userBook: MockRatingStarsUserBook }
+
 vi.mock('@/components/books/BookRatingStars', () => {
   return {
-    default: function MockRatingStars({ userBook }: { userBook: { rating: number } }) {
+    default: function MockRatingStars({ userBook }: MockRatingStarsProps) {
       return <div aria-label={`${userBook.rating} out of 5 stars`} data-testid="rating-stars" />
     }
   }
 })
 
+type MockFavButtonUserBook = { tags: string[] }
+
+type MockFavButtonProps = { userBook: MockFavButtonUserBook }
+
 vi.mock('@/components/books/BookFavouriteButton', () => {
   return {
-    default: function MockFavButton({ userBook }: { userBook: { tags: string[] } }) {
+    default: function MockFavButton({ userBook }: MockFavButtonProps) {
       return (
         <div data-testid="favourite-button" aria-pressed={userBook.tags.includes('favourite')} />
       )
@@ -100,9 +114,11 @@ vi.mock('@/components/books/BookShelfTagFields', () => {
   }
 })
 
+type MockOfflineBadgeProps = { bookId: string }
+
 vi.mock('@/components/books/OfflineBookBadge', () => {
   return {
-    default: function MockOfflineBadge({ bookId }: { bookId: string }) {
+    default: function MockOfflineBadge({ bookId }: MockOfflineBadgeProps) {
       return <span>offline:{bookId}</span>
     }
   }
@@ -116,15 +132,14 @@ vi.mock('@/components/books/KoboSyncToggle', () => {
   }
 })
 
+type MockRemoveBookDialogProps = {
+  open: boolean
+  onRemoved: () => void
+}
+
 vi.mock('@/components/books/RemoveBookDialog', () => {
   return {
-    default: function MockRemoveBookDialog({
-      open,
-      onRemoved
-    }: {
-      open: boolean
-      onRemoved: () => void
-    }) {
+    default: function MockRemoveBookDialog({ open, onRemoved }: MockRemoveBookDialogProps) {
       if (!open) return null
       return (
         <div data-testid="remove-book-dialog">

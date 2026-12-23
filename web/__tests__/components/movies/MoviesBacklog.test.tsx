@@ -20,7 +20,9 @@ const matrix = entry('e-1', 'The Matrix', '1999-03-30')
 const avatar = entry('e-2', 'Avatar 5')
 const dune = entry('e-3', 'Dune')
 
-function mockBacklog(value: { data?: unknown; error?: Error; isLoading?: boolean }) {
+type MockBacklogValue = { data?: unknown; error?: Error; isLoading?: boolean }
+
+function mockBacklog(value: MockBacklogValue) {
   // @ts-expect-error -- partial SWRResponse
   vi.mocked(useMoviesBacklog).mockReturnValue({ isLoading: false, ...value })
 }

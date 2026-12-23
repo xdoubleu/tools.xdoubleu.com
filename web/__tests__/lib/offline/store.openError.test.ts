@@ -1,9 +1,11 @@
 import { listBookFileKeys, listBookFiles, loadEntry } from '@/lib/offline/store'
 
+type FailingOpenRequest = { error: null; onerror?: () => void }
+
 describe('offline store when IndexedDB fails to open', () => {
   it('resolves to undefined and retries the open next time', async () => {
     const open = vi.fn(() => {
-      const req: { error: null; onerror?: () => void } = { error: null }
+      const req: FailingOpenRequest = { error: null }
       setTimeout(() => req.onerror?.())
       return req
     })

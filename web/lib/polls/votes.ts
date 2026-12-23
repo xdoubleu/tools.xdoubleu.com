@@ -58,8 +58,12 @@ export const ANSWERS = [
   { value: Answer.NO, label: 'No' }
 ] as const
 
+type CountAnswersVoteAnswer = { optionId: string; answer: Answer }
+
+type CountAnswersVote = { answers: CountAnswersVoteAnswer[] }
+
 export function countAnswers(
-  votes: { answers: { optionId: string; answer: Answer }[] }[],
+  votes: CountAnswersVote[],
   optionId: string
 ): Record<'yes' | 'maybe' | 'no', number> {
   const counts = { yes: 0, maybe: 0, no: 0 }

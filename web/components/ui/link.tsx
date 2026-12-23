@@ -10,7 +10,9 @@ export function useLinkPending(): boolean {
 
 const EXTERNAL = /^([a-z][a-z0-9+.-]*:|\/\/)/i
 
-type LinkProps = Omit<ComponentProps<typeof RouterLink>, 'to'> & { href: string }
+type HrefTarget = { href: string }
+
+type LinkProps = Omit<ComponentProps<typeof RouterLink>, 'to'> & HrefTarget
 
 /** In-app links navigate client-side; absolute URLs render a plain anchor. */
 export function Link({ href, children, ...props }: LinkProps) {

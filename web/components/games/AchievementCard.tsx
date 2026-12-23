@@ -3,8 +3,10 @@ import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { formatPercent } from '@/lib/format'
 
+type AchievementCardProps = { achievement: Achievement }
+
 // Shared by the owner's game detail page and the public profile game page.
-export default function AchievementCard({ achievement }: { achievement: Achievement }) {
+export default function AchievementCard({ achievement }: AchievementCardProps) {
   return (
     <Card padding="sm" className="flex items-start gap-3">
       {achievement.iconUrl && (

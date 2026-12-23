@@ -41,7 +41,9 @@ import { Field } from '@/components/ui/field'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { Textarea } from '@/components/ui/textarea'
 
-function CommentForm({ taskId }: { taskId: string }) {
+type CommentFormProps = { taskId: string }
+
+function CommentForm({ taskId }: CommentFormProps) {
   const { comment } = useFactoryActions()
   const [body, setBody] = useState('')
   const [pending, setPending] = useState(false)
@@ -78,8 +80,10 @@ function CommentForm({ taskId }: { taskId: string }) {
   )
 }
 
+type PullRequestsProps = { pulls: PullRequest[] }
+
 /** Every pull request of the task, each a link to GitHub with where its checks stand. */
-function PullRequests({ pulls }: { pulls: PullRequest[] }) {
+function PullRequests({ pulls }: PullRequestsProps) {
   if (pulls.length === 0) return null
   return (
     <section className="space-y-1" aria-label="Pull requests">
@@ -101,8 +105,10 @@ function PullRequests({ pulls }: { pulls: PullRequest[] }) {
   )
 }
 
+type SignalsProps = { signals: TaskSignal[] }
+
 /** The task's source events, each a link with whether it is still open. */
-function Signals({ signals }: { signals: TaskSignal[] }) {
+function Signals({ signals }: SignalsProps) {
   if (signals.length === 0) return null
   return (
     <section className="space-y-1" aria-label="Source events">
@@ -133,8 +139,10 @@ function Signals({ signals }: { signals: TaskSignal[] }) {
   )
 }
 
+type RunSectionProps = { taskId: string; latest: Job | undefined }
+
 /** Run the task on the runner, and what its latest job is doing. */
-function RunSection({ taskId, latest }: { taskId: string; latest: Job | undefined }) {
+function RunSection({ taskId, latest }: RunSectionProps) {
   const { run, stop } = useFactoryActions()
   const [pending, setPending] = useState(false)
   const [stopping, setStopping] = useState(false)
@@ -196,8 +204,10 @@ function RunSection({ taskId, latest }: { taskId: string; latest: Job | undefine
   )
 }
 
+type TaskIdProps = { id: string }
+
 /** The task id (T-142) with a button that copies it. */
-function TaskId({ id }: { id: string }) {
+function TaskId({ id }: TaskIdProps) {
   const [copied, setCopied] = useState(false)
 
   const copy = async () => {
@@ -225,8 +235,10 @@ interface TaskDetailProps {
   onClose: () => void
 }
 
+type DeployBadgeProps = { task: Task }
+
 /** A task's description, comments and controls, in a sheet. */
-function DeployBadge({ task }: { task: Task }) {
+function DeployBadge({ task }: DeployBadgeProps) {
   const deploy = deployBadge(task)
   if (!deploy) return null
   return (

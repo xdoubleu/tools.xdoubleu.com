@@ -3,10 +3,10 @@ import { fireEvent, render, screen } from '@testing-library/react'
 
 vi.mock('@/hooks/useAuth', () => ({ useCurrentUser: vi.fn() }))
 
+type SWRProviderProps = { children: React.ReactNode }
+
 vi.mock('@/components/SWRProvider', () => ({
-  default: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="swr-provider">{children}</div>
-  ),
+  default: ({ children }: SWRProviderProps) => <div data-testid="swr-provider">{children}</div>,
   useSessionEffects: vi.fn()
 }))
 
@@ -22,11 +22,11 @@ vi.mock('@/components/PhoneTabBar', () => ({
   useTabBarVisible: mockTabBarVisible
 }))
 
+type SidebarProps = { onToggle: () => void }
+
 vi.mock('@/components/Sidebar', () => ({
   __esModule: true,
-  default: ({ onToggle }: { onToggle: () => void }) => (
-    <button data-testid="sidebar" onClick={onToggle} />
-  )
+  default: ({ onToggle }: SidebarProps) => <button data-testid="sidebar" onClick={onToggle} />
 }))
 
 vi.mock('@/components/offline/OfflineBanner', () => ({
@@ -60,7 +60,9 @@ import { usePathname, useRouter, useSearchParams } from '@/hooks/navigation'
 import { useCurrentUser } from '@/hooks/useAuth'
 import { useSessionEffects } from '@/components/SWRProvider'
 
-function signedInAs(user: { userId?: string; role: string; appAccess: string[] } | undefined) {
+type SignedInAsUser = { userId?: string; role: string; appAccess: string[] }
+
+function signedInAs(user: SignedInAsUser | undefined) {
   // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- only data and error are read
   vi.mocked(useCurrentUser).mockReturnValue({ data: user } as never)
 }

@@ -32,15 +32,13 @@ export function seriesCovers(library: LibraryResponse, name: string) {
     .slice(0, COVERS)
 }
 
-function SeriesCard({
-  series,
-  next,
-  library
-}: {
+type SeriesCardProps = {
   series: GroupedSeries
   next: SeriesSummaryMessage['next']
   library: LibraryResponse
-}) {
+}
+
+function SeriesCard({ series, next, library }: SeriesCardProps) {
   const actions = useSeriesActions()
   const [pending, setPending] = useState(false)
   const dropped = series.group === 'dropped'
@@ -81,14 +79,13 @@ function SeriesCard({
   )
 }
 
-/** The user's series grouped In progress → Wanted → Finished → Dropped (collapsed). */
-export default function SeriesView({
-  library,
-  listed
-}: {
+type SeriesViewProps = {
   library: LibraryResponse
   listed: SeriesSummaryMessage[] | undefined
-}) {
+}
+
+/** The user's series grouped In progress → Wanted → Finished → Dropped (collapsed). */
+export default function SeriesView({ library, listed }: SeriesViewProps) {
   const grouped = groupSeries(listed ?? [], buildSeriesSummaries(library))
   if (grouped.length === 0) {
     return <EmptyState placement="inline">No series yet.</EmptyState>

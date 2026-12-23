@@ -32,15 +32,14 @@ function sourceDescription(sourceKey: string): string {
   return SOURCE_DESCRIPTIONS[sourceKey] ?? ''
 }
 
-// One checkbox per allowlisted source_key; each page passes its own list so
-// new sources don't leak onto the wrong page.
-export default function NotificationToggleList({
-  data,
-  sourceKeys
-}: {
+type NotificationToggleListProps = {
   data?: GetNotificationSettingsResponse
   sourceKeys: string[]
-}) {
+}
+
+// One checkbox per allowlisted source_key; each page passes its own list so
+// new sources don't leak onto the wrong page.
+export default function NotificationToggleList({ data, sourceKeys }: NotificationToggleListProps) {
   const updateNotificationSettings = useUpdateNotificationSettings()
   const [pendingKey, setPendingKey] = useState<string | null>(null)
   const { run, error } = useAsyncAction()

@@ -1,6 +1,8 @@
 import { Button } from '@/components/ui/button'
 
-export function LoadMoreButton({ onClick, loading }: { onClick: () => void; loading: boolean }) {
+type LoadMoreButtonProps = { onClick: () => void; loading: boolean }
+
+export function LoadMoreButton({ onClick, loading }: LoadMoreButtonProps) {
   return (
     <div className="flex justify-center mt-6">
       <Button variant="secondary" onClick={onClick} disabled={loading}>

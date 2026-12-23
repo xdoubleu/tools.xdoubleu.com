@@ -6,14 +6,13 @@ import { Link } from '@/components/ui/link'
 import { ProgressBar } from '@/components/ui/progress-bar'
 import { formatPercent } from '@/lib/format'
 
-/** Owned games grouped by the series they belong to, each in series order. */
-export default function GamesSeries({
-  series,
-  hrefFor
-}: {
+type GamesSeriesProps = {
   series: Series[]
   hrefFor: (game: Game) => string
-}) {
+}
+
+/** Owned games grouped by the series they belong to, each in series order. */
+export default function GamesSeries({ series, hrefFor }: GamesSeriesProps) {
   if (series.length === 0) {
     return <EmptyState placement="page">No series yet.</EmptyState>
   }

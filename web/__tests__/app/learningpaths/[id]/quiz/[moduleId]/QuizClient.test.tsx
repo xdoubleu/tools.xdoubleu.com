@@ -20,7 +20,9 @@ import {
   QuizQuestionSchema
 } from '@/lib/gen/learningpaths/v1/learningpaths_pb'
 
-function mockPath(state: { data?: GetLearningPathResponse; isLoading?: boolean; error?: Error }) {
+type MockPathState = { data?: GetLearningPathResponse; isLoading?: boolean; error?: Error }
+
+function mockPath(state: MockPathState) {
   // @ts-expect-error -- mock returns partial SWRResponse for test purposes
   vi.mocked(useLearningPath).mockReturnValue({
     data: undefined,

@@ -1,42 +1,61 @@
 import { render, screen, fireEvent } from '@testing-library/react'
 import SourceStats from '@/components/books/SourceStats'
 
-const mockStatsData: {
-  data:
-    | {
-        sources: {
-          source: string
-          foundCount: number
-          uniqueCount: number
-          missedCount: number
-        }[]
-        totalBooks: number
-        notFoundAnywhere: number
-        neverScanned: number
-        overlaps: { sources: string[]; count: number }[]
-        missedOverlaps: { sources: string[]; count: number }[]
-        seriesComparison?: {
-          agree: number
-          disagree: number
-          hardcoverOnly: number
-          wikidataOnly: number
-          unchecked: number
-        }
-      }
-    | undefined
+type MockStatsSource = {
+  source: string
+  foundCount: number
+  uniqueCount: number
+  missedCount: number
+}
+
+type MockStatsOverlap = { sources: string[]; count: number }
+
+type MockStatsSeriesComparison = {
+  agree: number
+  disagree: number
+  hardcoverOnly: number
+  wikidataOnly: number
+  unchecked: number
+}
+
+type MockStatsResponse = {
+  sources: MockStatsSource[]
+  totalBooks: number
+  notFoundAnywhere: number
+  neverScanned: number
+  overlaps: MockStatsOverlap[]
+  missedOverlaps: MockStatsOverlap[]
+  seriesComparison?: MockStatsSeriesComparison
+}
+
+type MockStatsData = {
+  data: MockStatsResponse | undefined
   isLoading: boolean
   error: Error | undefined
-} = {
+}
+
+const mockStatsData: MockStatsData = {
   data: undefined,
   isLoading: false,
   error: undefined
 }
 
-const mockExactSourcesData: {
-  data: { books: { id: string; title: string; authors: string[]; coverUrl: string }[] } | undefined
+type MockExactSourcesBook = {
+  id: string
+  title: string
+  authors: string[]
+  coverUrl: string
+}
+
+type MockExactSourcesResponse = { books: MockExactSourcesBook[] }
+
+type MockExactSourcesData = {
+  data: MockExactSourcesResponse | undefined
   isLoading: boolean
   error: Error | undefined
-} = {
+}
+
+const mockExactSourcesData: MockExactSourcesData = {
   data: undefined,
   isLoading: false,
   error: undefined

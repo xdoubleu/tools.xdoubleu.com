@@ -28,6 +28,8 @@ function toExportItem(item: ShoppingItem): ShoppingItemExport {
   }
 }
 
+type ShoppingItemValues = { name: string; amount: string; unit: string }
+
 export default function ShoppingListPageClient() {
   const [showExport, setShowExport] = useState(false)
   const [excludedGroups, setExcludedGroups] = useState<Set<string>>(new Set())
@@ -82,10 +84,7 @@ export default function ShoppingListPageClient() {
     await enqueueWrite(deleteShoppingItemWrite, { itemId })
   }
 
-  const handleEdit = async (
-    itemId: string,
-    values: { name: string; amount: string; unit: string }
-  ) => {
+  const handleEdit = async (itemId: string, values: ShoppingItemValues) => {
     await enqueueWrite(updateShoppingItemWrite, {
       itemId,
       name: values.name,

@@ -19,7 +19,9 @@ import {
 const { method } = ShoppingListService
 const REVALIDATE = '/shoppinglist'
 
-const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name)
+type Named = { name: string }
+
+const byName = (a: Named, b: Named) => a.name.localeCompare(b.name)
 
 /** Mirrors the API's amount formatting (up to 3 decimals, "0" when unset). */
 export function formatAmount(raw: string): string {
@@ -38,7 +40,9 @@ function onKey<D extends DescMessage>(
   return key === expected && isMessage(data, schema) ? fn(data) : data
 }
 
-function upsert<T extends { id: string; name: string }>(list: T[], entry: T): T[] {
+type NamedRecord = { id: string; name: string }
+
+function upsert<T extends NamedRecord>(list: T[], entry: T): T[] {
   return [...list.filter((e) => e.id !== entry.id), entry].sort(byName)
 }
 

@@ -11,7 +11,9 @@ import { FieldError } from '@/components/ui/field-error'
 import { ItemCard } from '@/components/ui/item-card'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 
-function FavouriteCard({ favourite }: { favourite: FavouriteShow }) {
+type FavouriteCardProps = { favourite: FavouriteShow }
+
+function FavouriteCard({ favourite }: FavouriteCardProps) {
   const { remove } = useShowActions()
   const [confirming, setConfirming] = useState(false)
   const [pending, setPending] = useState(false)
@@ -57,8 +59,10 @@ function FavouriteCard({ favourite }: { favourite: FavouriteShow }) {
   )
 }
 
+type ShowFavouritesProps = { columns?: 1 | 2 | 3 }
+
 /** The favourite shows, filtered by the toolbar's search. */
-export default function ShowFavourites({ columns }: { columns?: 1 | 2 | 3 }) {
+export default function ShowFavourites({ columns }: ShowFavouritesProps) {
   const { data, error, isLoading } = useShowFavourites()
   const [query, setQuery] = useState('')
   const all = data?.favourites

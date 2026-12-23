@@ -9,16 +9,26 @@ import {
   updateShoppingItemWrite
 } from '@/lib/shoppinglist/offlineWrites'
 
+type MockMealExportData = { items: unknown[] }
+
+type MockMealExport = { data: MockMealExportData; isLoading: boolean }
+
 // Mutable meal-plan mock state (mock-prefixed for vi.mock); reset per test.
-let mockMealExport: { data: { items: unknown[] }; isLoading: boolean } = {
+let mockMealExport: MockMealExport = {
   data: { items: [] },
   isLoading: false
 }
 let mockListLoading = false
 let mockListError: Error | undefined
-let mockPlanGroups: { data: { groups: unknown[] } } = { data: { groups: [] } }
+
+type MockPlanGroupsData = { groups: unknown[] }
+
+type MockPlanGroups = { data: MockPlanGroupsData }
+let mockPlanGroups: MockPlanGroups = { data: { groups: [] } }
 let mockAliases: Record<string, string> = {}
-let mockItemCategories: { name: string; categoryId: string }[] = []
+
+type MockItemCategory = { name: string; categoryId: string }
+let mockItemCategories: MockItemCategory[] = []
 
 vi.mock('@/hooks/useShoppingList', () => ({
   useCustomList: () => ({

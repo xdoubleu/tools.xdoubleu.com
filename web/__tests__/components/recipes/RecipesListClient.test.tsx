@@ -11,7 +11,9 @@ import { create } from '@bufbuild/protobuf'
 import { RecipeSchema, ListRecipesResponseSchema } from '@/lib/gen/recipes/v1/recipes_pb'
 import type { ListRecipesResponse } from '@/lib/gen/recipes/v1/recipes_pb'
 
-function mockRecipes(value: { data?: ListRecipesResponse; error?: Error; isLoading: boolean }) {
+type MockRecipesValue = { data?: ListRecipesResponse; error?: Error; isLoading: boolean }
+
+function mockRecipes(value: MockRecipesValue) {
   vi.mocked(useRecipes).mockReturnValue({
     data: value.data,
     error: value.error,

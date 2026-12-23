@@ -3,13 +3,15 @@ import { create } from '@bufbuild/protobuf'
 import { GameSchema, RecentGameSchema, SteamResponseSchema } from '@/lib/gen/games/v1/games_pb'
 import type { DashboardChartState } from '@/hooks/useDashboardChartState'
 
+type MockSteamDistributionChartProps = {
+  onBucketClick?: (bucket: number) => void
+}
+
 vi.mock('@/components/games/SteamDistributionChart', () => {
   return {
     default: function MockSteamDistributionChart({
       onBucketClick
-    }: {
-      onBucketClick?: (bucket: number) => void
-    }) {
+    }: MockSteamDistributionChartProps) {
       return (
         <button data-testid="distribution-chart" onClick={() => onBucketClick?.(3)}>
           chart

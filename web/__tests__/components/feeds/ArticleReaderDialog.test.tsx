@@ -32,8 +32,10 @@ vi.mock('@/hooks/useFeeds', () => ({
 
 import ArticleReaderDialog from '@/components/feeds/ArticleReaderDialog'
 
+type ReaderItemFields = { contentHtml?: string }
+
 // An Item as a list returns it: hasContent set, no contentHtml.
-function readerItem(fields: Record<string, unknown> & { contentHtml?: string }) {
+function readerItem(fields: Record<string, unknown> & ReaderItemFields) {
   const { contentHtml = '', ...rest } = fields
   mockBody = contentHtml
   return create(ItemSchema, { ...rest, hasContent: contentHtml !== '' })

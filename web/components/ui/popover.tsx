@@ -11,8 +11,10 @@ import {
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/cn'
 
+type PopoverTriggerState = { open: boolean; onClick: () => void }
+
 interface PopoverProps {
-  trigger: (props: { open: boolean; onClick: () => void }) => ReactNode
+  trigger: (props: PopoverTriggerState) => ReactNode
   children: ReactNode
   className?: string
   /** Alignment of the panel relative to the trigger. Defaults to "right". */

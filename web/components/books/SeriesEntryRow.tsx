@@ -47,8 +47,10 @@ export default function SeriesEntryRow({ entry, onAdded }: SeriesEntryRowProps) 
   return <MissingEntry entry={entry} position={position} onAdded={onAdded} />
 }
 
+type CoveredEntryProps = { entry: SeriesEntry; position: string }
+
 /** A Hardcover volume an owned omnibus already covers. */
-function CoveredEntry({ entry, position }: { entry: SeriesEntry; position: string }) {
+function CoveredEntry({ entry, position }: CoveredEntryProps) {
   const ext = entry.external!
   const omnibus = entry.coveredBy!
   return (
@@ -75,15 +77,13 @@ function CoveredEntry({ entry, position }: { entry: SeriesEntry; position: strin
   )
 }
 
-function MissingEntry({
-  entry,
-  position,
-  onAdded
-}: {
+type MissingEntryProps = {
   entry: SeriesEntry
   position: string
   onAdded: () => void
-}) {
+}
+
+function MissingEntry({ entry, position, onAdded }: MissingEntryProps) {
   const ext = entry.external!
   const addBook = useCreateBook()
   const [adding, setAdding] = useState(false)

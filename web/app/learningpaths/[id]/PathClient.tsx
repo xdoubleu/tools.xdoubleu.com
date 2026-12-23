@@ -23,7 +23,9 @@ import { ErrorState, LoadingState } from '@/components/ui/states'
 import { cn } from '@/lib/cn'
 import { isQuizPassed, moduleQuiz } from '@/lib/learningpaths/quiz'
 
-export default function PathClient({ id }: { id: string }) {
+type PathClientProps = { id: string }
+
+export default function PathClient({ id }: PathClientProps) {
   const { data, error, isLoading, mutate } = useLearningPath(id)
   const deleteLearningPath = useDeleteLearningPath()
   const recordItemProgress = useRecordItemProgress()

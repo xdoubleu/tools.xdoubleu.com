@@ -22,14 +22,13 @@ import { PageHeader, PageHeaderSettingsLink } from '@/components/ui/page-header'
 // Each search is a TMDB request; wait for typing to pause.
 const SEARCH_DEBOUNCE_MS = 300
 
-/** TMDB search in a sheet; a two-character query fetches results. */
-function AddTitleDialog({
-  open,
-  onOpenChange
-}: {
+type AddTitleDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
-}) {
+}
+
+/** TMDB search in a sheet; a two-character query fetches results. */
+function AddTitleDialog({ open, onOpenChange }: AddTitleDialogProps) {
   const [query, setQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
   const searching = debouncedQuery.trim().length >= 2

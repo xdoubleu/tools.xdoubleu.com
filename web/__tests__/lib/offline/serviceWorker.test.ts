@@ -56,6 +56,8 @@ type Listener = (event: SwFetchEvent & SwMessageEvent) => void
 
 const PRECACHE = ['assets/index-abc.js', 'assets/index-abc.css', 'icon.svg']
 
+type DispatchExtra = { request?: Request; data?: unknown }
+
 function setup(enabled = true) {
   const listeners = new Map<string, Listener>()
   const caches = fakeCacheStorage()
@@ -71,7 +73,7 @@ function setup(enabled = true) {
   }
   serviceWorker(scope, enabled, PRECACHE)
 
-  async function dispatch(type: string, extra: { request?: Request; data?: unknown } = {}) {
+  async function dispatch(type: string, extra: DispatchExtra = {}) {
     const waits: Promise<unknown>[] = []
     let response: Promise<Response> | undefined
     listeners.get(type)?.({

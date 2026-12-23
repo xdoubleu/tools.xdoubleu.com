@@ -55,7 +55,7 @@ const basePlan = create(PlanSchema, {
 })
 const baseRecipes = [create(RecipeSchema, { id: 'r1', name: 'Pasta' })]
 
-function makePlanMeal(overrides: {
+type MakePlanMealOverrides = {
   id: string
   mealDate: string
   mealSlot: string
@@ -63,7 +63,9 @@ function makePlanMeal(overrides: {
   customName: string
   servings: number
   excludeFromShoppingList?: boolean
-}) {
+}
+
+function makePlanMeal(overrides: MakePlanMealOverrides) {
   return create(PlanMealSchema, overrides)
 }
 

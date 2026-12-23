@@ -13,10 +13,12 @@ interface SwipeCardProps {
   onSwipe: () => void
 }
 
+type SwipeStart = { x: number; y: number; swiping: boolean }
+
 /** Dismisses on a horizontal swipe. Touch and pen only; buttons cover the mouse. */
 export default function SwipeCard({ children, onSwipe }: SwipeCardProps) {
   const [dx, setDx] = useState(0)
-  const start = useRef<{ x: number; y: number; swiping: boolean } | null>(null)
+  const start = useRef<SwipeStart | null>(null)
   const suppressClick = useRef(false)
 
   const end = () => {

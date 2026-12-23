@@ -18,23 +18,24 @@ vi.mock('@/hooks/useFactory', () => ({
   useFactoryRepos: vi.fn(),
   useFactoryRunners: vi.fn()
 }))
+
+type TaskCardTask = { id: string; title: string }
+
+type TaskCardRepo = { name: string }
+
+type TaskCardJobRef = { id: string }
+
+type TaskCardProps = {
+  task: TaskCardTask
+  repo?: TaskCardRepo
+  dragging?: boolean
+  onOpen: (id: string) => void
+  onDragStart: (event: unknown, task: TaskCardJobRef) => void
+  onDragEnd: () => void
+}
 vi.mock('@/components/factory/TaskCard', () => ({
   __esModule: true,
-  default: ({
-    task,
-    repo,
-    dragging,
-    onOpen,
-    onDragStart,
-    onDragEnd
-  }: {
-    task: { id: string; title: string }
-    repo?: { name: string }
-    dragging?: boolean
-    onOpen: (id: string) => void
-    onDragStart: (event: unknown, task: { id: string }) => void
-    onDragEnd: () => void
-  }) => (
+  default: ({ task, repo, dragging, onOpen, onDragStart, onDragEnd }: TaskCardProps) => (
     <button
       data-task-id={task.id}
       data-dragging={dragging}
@@ -47,25 +48,25 @@ vi.mock('@/components/factory/TaskCard', () => ({
     </button>
   )
 }))
+
+type TaskDetailProps = { id: string; onClose: () => void }
 vi.mock('@/components/factory/TaskDetail', () => ({
   __esModule: true,
-  default: ({ id, onClose }: { id: string; onClose: () => void }) => (
+  default: ({ id, onClose }: TaskDetailProps) => (
     <div data-testid="detail" onClick={onClose}>
       {id}
     </div>
   )
 }))
+
+type TaskDialogProps = {
+  defaultRepoId?: string
+  onSaved: (id: string) => void
+  onClose: () => void
+}
 vi.mock('@/components/factory/TaskDialog', () => ({
   __esModule: true,
-  default: ({
-    defaultRepoId,
-    onSaved,
-    onClose
-  }: {
-    defaultRepoId?: string
-    onSaved: (id: string) => void
-    onClose: () => void
-  }) => (
+  default: ({ defaultRepoId, onSaved, onClose }: TaskDialogProps) => (
     <div data-testid="create" data-default-repo={defaultRepoId}>
       <button onClick={() => onSaved('new-id')}>save</button>
       <button onClick={onClose}>close</button>
@@ -73,9 +74,11 @@ vi.mock('@/components/factory/TaskDialog', () => ({
   )
 }))
 
+type LocalGitHubAppProps = { onClose: () => void }
+
 vi.mock('@/components/factory/LocalGitHubApp', () => ({
   __esModule: true,
-  default: ({ onClose }: { onClose: () => void }) => (
+  default: ({ onClose }: LocalGitHubAppProps) => (
     <div data-testid="local-settings">
       <button onClick={onClose}>close settings</button>
     </div>
@@ -94,7 +97,9 @@ import {
   WaitKind
 } from '@/lib/gen/factory/v1/factory_pb'
 
-function mockTasks(value: { data?: unknown; error?: Error; isLoading?: boolean }) {
+type MockTasksValue = { data?: unknown; error?: Error; isLoading?: boolean }
+
+function mockTasks(value: MockTasksValue) {
   // @ts-expect-error -- partial SWRResponse
   vi.mocked(useFactoryTasks).mockReturnValue({ isLoading: false, ...value })
 }

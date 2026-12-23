@@ -17,7 +17,11 @@ import { DetailHeader } from '@/components/ui/detail-header'
 import { PageHeader } from '@/components/ui/page-header'
 import { ErrorState, LoadingState } from '@/components/ui/states'
 
-export default function RecipeClient({ id }: { id: string }) {
+type RecipeClientProps = { id: string }
+
+type AlternativeGrouped = { alternativeGroup?: string }
+
+export default function RecipeClient({ id }: RecipeClientProps) {
   const [servings, setServings] = useState(0)
   const { data, error, isLoading } = useRecipe(id, servings || undefined)
   const deleteRecipe = useDeleteRecipe()
@@ -50,7 +54,7 @@ export default function RecipeClient({ id }: { id: string }) {
     isAlternative: boolean
   }
   const seenAlternativeGroups = new Set<string>()
-  const isAlternative = (ing?: { alternativeGroup?: string }) => {
+  const isAlternative = (ing?: AlternativeGrouped) => {
     if (!ing?.alternativeGroup) return false
     const seen = seenAlternativeGroups.has(ing.alternativeGroup)
     seenAlternativeGroups.add(ing.alternativeGroup)

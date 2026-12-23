@@ -18,7 +18,9 @@ function transfersLabel(transfers: number): string {
   return transfers === 1 ? '1 change' : `${transfers} changes`
 }
 
-export function JourneyRow({ journey }: { journey: Journey }) {
+type JourneyRowProps = { journey: Journey }
+
+export function JourneyRow({ journey }: JourneyRowProps) {
   const trains = journey.legs.map((leg) => leg.tripShortName).join(', ')
 
   if (!journey.journeyId) {
@@ -37,7 +39,9 @@ export function JourneyRow({ journey }: { journey: Journey }) {
   )
 }
 
-function JourneyRowContent({ journey, trains }: { journey: Journey; trains: string }) {
+type JourneyRowContentProps = { journey: Journey; trains: string }
+
+function JourneyRowContent({ journey, trains }: JourneyRowContentProps) {
   return (
     <>
       <div className="flex items-center justify-between gap-3">

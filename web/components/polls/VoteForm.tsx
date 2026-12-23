@@ -15,17 +15,15 @@ import { ANSWERS, saveStoredVote, type StoredVote } from '@/lib/polls/votes'
 const MAX_NAME = 50
 const options = ANSWERS.map((a) => ({ value: String(a.value), label: a.label }))
 
-/** Adds a vote, or edits this browser's own when it has voted before. */
-export default function VoteForm({
-  token,
-  poll,
-  stored
-}: {
+type VoteFormProps = {
   token: string
   poll: PublicPoll
   /** This browser's saved vote, if it has voted before. */
   stored: StoredVote | null
-}) {
+}
+
+/** Adds a vote, or edits this browser's own when it has voted before. */
+export default function VoteForm({ token, poll, stored }: VoteFormProps) {
   const actions = useVoteActions(token)
   const { run, pending, error } = useAsyncAction()
   const own = stored ? poll.votes.find((v) => v.id === stored.voteId) : undefined

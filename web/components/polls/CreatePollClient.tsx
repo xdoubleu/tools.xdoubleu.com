@@ -19,8 +19,12 @@ interface OptionDraft {
 
 const MAX_OPTIONS = 40
 
+type OptionInstantsValue = { instants: string[] }
+
+type OptionInstantsError = { error: string }
+
 /** The distinct, non-empty options as RFC 3339 instants, or an error to show. */
-export function optionInstants(values: string[]): { instants: string[] } | { error: string } {
+export function optionInstants(values: string[]): OptionInstantsValue | OptionInstantsError {
   const filled = values.filter((v) => v !== '')
   if (filled.length === 0) return { error: 'Add at least one date and time.' }
   const instants = filled.map((v) => new Date(v).toISOString())

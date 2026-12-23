@@ -58,6 +58,10 @@ function scheduleTypes(modules: ModuleRow[], schedules: Record<string, string>):
   return [...new Set([...types, ...Object.keys(schedules)])].filter(Boolean)
 }
 
+type ItemPosition = { m: number; i: number }
+
+type PickedBook = { id: string; title: string }
+
 export default function LearningPathForm({
   learningPath,
   onSave,
@@ -100,7 +104,7 @@ export default function LearningPathForm({
   )
   // pickingBook is the module/item index whose "Link book" search is open.
   const [saving, setSaving] = useState(false)
-  const [pickingBook, setPickingBook] = useState<{ m: number; i: number } | null>(null)
+  const [pickingBook, setPickingBook] = useState<ItemPosition | null>(null)
 
   const createLearningPath = useCreateLearningPath()
   const updateLearningPath = useUpdateLearningPath()
@@ -142,11 +146,7 @@ export default function LearningPathForm({
     setModules(updated)
   }
 
-  const linkItemBook = (
-    moduleIdx: number,
-    itemIdx: number,
-    book: { id: string; title: string }
-  ) => {
+  const linkItemBook = (moduleIdx: number, itemIdx: number, book: PickedBook) => {
     const updated = [...modules]
     const items = [...updated[moduleIdx].items]
     items[itemIdx] = {
@@ -174,7 +174,7 @@ export default function LearningPathForm({
     updated[idx] = { ...updated[idx], text: value }
     setResources(updated)
   }
-  const linkResourceBook = (idx: number, book: { id: string; title: string }) => {
+  const linkResourceBook = (idx: number, book: PickedBook) => {
     const updated = [...resources]
     updated[idx] = {
       ...updated[idx],
@@ -185,7 +185,7 @@ export default function LearningPathForm({
     }
     setResources(updated)
   }
-  const linkResourceFeedItem = (idx: number, item: { id: string; title: string }) => {
+  const linkResourceFeedItem = (idx: number, item: PickedBook) => {
     const updated = [...resources]
     updated[idx] = {
       ...updated[idx],

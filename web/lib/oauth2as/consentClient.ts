@@ -43,6 +43,8 @@ export async function getConsentInfo(query: URLSearchParams): Promise<ConsentInf
   }
 }
 
+type ConsentResponse = { location?: string }
+
 // POST /oauth2/authorize with the original params plus consent=allow|deny and,
 // to approve, the consent token and the agent account it delegates to, if any. fosite answers with a redirect, which fetch
 // can't expose, so Accept: application/json makes the api return it as
@@ -67,7 +69,7 @@ export async function decideAuthorization(
     cache: 'no-store'
   })
 
-  const body: { location?: string } = await res.json().catch(() => ({}))
+  const body: ConsentResponse = await res.json().catch(() => ({}))
   if (!body.location) {
     throw new Error(
       decision === 'allow' ? 'Failed to approve authorization' : 'Failed to deny authorization'

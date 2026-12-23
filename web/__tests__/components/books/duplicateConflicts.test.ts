@@ -7,17 +7,17 @@ import {
   type DupGroup
 } from '@/components/books/duplicateConflicts'
 
-function makeBook(
-  overrides: Partial<{
-    id: string
-    title: string
-    authors: string[]
-    isbn13: string
-    coverUrl: string
-    description: string
-    pageCount: number
-  }> = {}
-) {
+type MakeBookOverrides = {
+  id: string
+  title: string
+  authors: string[]
+  isbn13: string
+  coverUrl: string
+  description: string
+  pageCount: number
+}
+
+function makeBook(overrides: Partial<MakeBookOverrides> = {}) {
   return {
     id: overrides.id ?? 'book-id',
     title: overrides.title ?? 'Some Title',

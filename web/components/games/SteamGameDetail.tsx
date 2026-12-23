@@ -8,6 +8,14 @@ import { SectionHeading } from '@/components/ui/section-heading'
 import { EmptyState } from '@/components/ui/states'
 import { formatPercent } from '@/lib/format'
 
+type SteamGameHeaderProps = {
+  game: Game
+  breadcrumb: BreadcrumbItem[]
+  titleSuffix?: ReactNode
+  actions?: ReactNode
+  meta?: ReactNode
+}
+
 // Game detail pieces shared by the games library and detail pages.
 
 export function SteamGameHeader({
@@ -16,13 +24,7 @@ export function SteamGameHeader({
   titleSuffix,
   actions,
   meta
-}: {
-  game: Game
-  breadcrumb: BreadcrumbItem[]
-  titleSuffix?: ReactNode
-  actions?: ReactNode
-  meta?: ReactNode
-}) {
+}: SteamGameHeaderProps) {
   return (
     <PageHeader
       breadcrumb={breadcrumb}
@@ -49,14 +51,13 @@ export function countAchieved(achievements: Achievement[]) {
   return achievements.filter((a) => a.achieved).length
 }
 
-/** Achievements, most-unlocked first; completed ones only when `showCompleted`. */
-export function GameAchievements({
-  achievements,
-  showCompleted
-}: {
+type GameAchievementsProps = {
   achievements: Achievement[]
   showCompleted: boolean
-}) {
+}
+
+/** Achievements, most-unlocked first; completed ones only when `showCompleted`. */
+export function GameAchievements({ achievements, showCompleted }: GameAchievementsProps) {
   const sorted = useMemo(
     () => [...achievements].sort((a, b) => (b.globalPercent ?? -1) - (a.globalPercent ?? -1)),
     [achievements]

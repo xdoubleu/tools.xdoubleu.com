@@ -13,8 +13,10 @@ interface BookOwnershipTogglesProps {
   hideLabel?: boolean
 }
 
+type DetectedPillProps = { label: string }
+
 /** Same look as an active `TogglePill`, but not pressable: set by an owned file or a store sync. */
-function DetectedPill({ label }: { label: string }) {
+function DetectedPill({ label }: DetectedPillProps) {
   return (
     <span className="inline-flex h-11 min-w-11 cursor-default items-center justify-center gap-1.5 rounded-xl border border-dashed border-accent bg-accent/10 px-3 text-sm font-medium text-accent sm:h-9 sm:min-w-9">
       <span aria-hidden>✓</span>

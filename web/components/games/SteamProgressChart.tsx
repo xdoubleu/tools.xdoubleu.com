@@ -10,8 +10,10 @@ import {
 import { axisTick, gridProps, lineProps, lineTooltipProps, seriesColor } from '@/lib/chartTheme'
 import { axisDate } from '@/lib/dates'
 
+type SteamProgressPoint = { label: string; value: number }
+
 interface SteamProgressChartProps {
-  data: { label: string; value: number }[]
+  data: SteamProgressPoint[]
 }
 
 export default function SteamProgressChart({ data }: SteamProgressChartProps) {

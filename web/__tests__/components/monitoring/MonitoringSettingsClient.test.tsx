@@ -18,9 +18,11 @@ vi.mock('@/hooks/useMonitoring', () => ({
   useDisconnectOAuthConnection: () => vi.fn()
 }))
 
+type ProviderConfigDialogProps = { provider: string; open: boolean }
+
 vi.mock('@/components/monitoring/ProviderConfigDialog', () => ({
   __esModule: true,
-  default: ({ provider, open }: { provider: string; open: boolean }) =>
+  default: ({ provider, open }: ProviderConfigDialogProps) =>
     open ? <div data-testid="provider-config-dialog">Configuring {provider}</div> : null
 }))
 

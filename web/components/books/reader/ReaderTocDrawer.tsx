@@ -17,17 +17,14 @@ interface ReaderTocDrawerProps {
   onSelect: (href: string) => void
 }
 
-function TocList({
-  items,
-  depth,
-  currentHref,
-  onSelect
-}: {
+type TocListProps = {
   items: ReaderTocItem[]
   depth: number
   currentHref?: string
   onSelect: (href: string) => void
-}) {
+}
+
+function TocList({ items, depth, currentHref, onSelect }: TocListProps) {
   return (
     <ul className={cn(depth > 0 && 'ml-4 border-l border-border')}>
       {items.map(({ label, href, subitems }, i) => (

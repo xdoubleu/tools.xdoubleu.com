@@ -4,14 +4,16 @@ import { useOAuthConnections } from '@/hooks/useMonitoring'
 import { Alert } from '@/components/ui/alert'
 import OAuthConnectionsCard from './OAuthConnectionsCard'
 
+type OauthNotice = {
+  tone: 'success' | 'danger'
+  text: string
+}
+
 export default function MonitoringSettingsClient() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const oauthConnections = useOAuthConnections()
-  const [oauthMessage, setOAuthMessage] = useState<{
-    tone: 'success' | 'danger'
-    text: string
-  } | null>(null)
+  const [oauthMessage, setOAuthMessage] = useState<OauthNotice | null>(null)
   const [configuringProvider, setConfiguringProvider] = useState<string | null>(null)
 
   useEffect(() => {

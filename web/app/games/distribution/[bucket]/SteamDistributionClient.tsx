@@ -10,7 +10,9 @@ const MODES = ['all', 'solo', 'co-op'] as const
 
 const isMode = (value: string | null): value is SteamMode => MODES.some((m) => m === value)
 
-export default function SteamDistributionClient({ bucket }: { bucket: string }) {
+type SteamDistributionClientProps = { bucket: string }
+
+export default function SteamDistributionClient({ bucket }: SteamDistributionClientProps) {
   const bucketNum = Number(bucket)
   const searchParams = useSearchParams()
   const router = useRouter()

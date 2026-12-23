@@ -4,18 +4,20 @@ import { formatDateTime } from '@/lib/dates'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field-error'
 
+type RefreshButtonProps = {
+  refresh: () => Promise<void>
+  waitUntil: string
+  pending: boolean
+  label?: string
+}
+
 /** Queues a run, disabled while one is pending or until waitUntil (RFC3339; '' for now). */
 export default function RefreshButton({
   refresh,
   waitUntil,
   pending,
   label = 'Refresh'
-}: {
-  refresh: () => Promise<void>
-  waitUntil: string
-  pending: boolean
-  label?: string
-}) {
+}: RefreshButtonProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 

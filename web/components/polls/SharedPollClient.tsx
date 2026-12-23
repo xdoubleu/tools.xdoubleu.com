@@ -9,8 +9,10 @@ import { PageHeader } from '@/components/ui/page-header'
 import { loadStoredVote, type StoredVote } from '@/lib/polls/votes'
 import { ErrorState, LoadingState } from '@/components/ui/states'
 
+type SharedPollRouteParams = { token: string }
+
 export default function SharedPollClient() {
-  const { token } = useRouteParams<{ token: string }>()
+  const { token } = useRouteParams<SharedPollRouteParams>()
   const { data, error, isLoading } = useSharedPoll(token)
   const poll = data?.poll
   // undefined until read, so the form starts with this browser's vote filled in.

@@ -1,15 +1,17 @@
+type RuntimeEnv = {
+  API_URL: string
+  SENTRY_DSN_WEB: string
+  RELEASE: string
+  KOBO_GATEWAY_RELEASE: string
+  POSTHOG_KEY: string
+  POSTHOG_HOST: string
+}
+
 // Runtime config the api injects as /env.js (the dev server serves the same),
 // so one build serves every environment.
 declare global {
   interface Window {
-    __ENV__: {
-      API_URL: string
-      SENTRY_DSN_WEB: string
-      RELEASE: string
-      KOBO_GATEWAY_RELEASE: string
-      POSTHOG_KEY: string
-      POSTHOG_HOST: string
-    }
+    __ENV__: RuntimeEnv
   }
 }
 

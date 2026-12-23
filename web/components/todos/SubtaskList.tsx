@@ -7,7 +7,9 @@ import { Input } from '@/components/ui/input'
 import { RemoveButton } from '@/components/ui/remove-button'
 import { cn } from '@/lib/cn'
 
-export default function SubtaskList({ task }: { task: Task }) {
+type SubtaskListProps = { task: Task }
+
+export default function SubtaskList({ task }: SubtaskListProps) {
   const { createSubtask, updateSubtask, deleteSubtask } = useTodoActions()
   const [title, setTitle] = useState('')
 

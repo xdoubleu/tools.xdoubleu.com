@@ -11,17 +11,16 @@ function countedAiredSeasons(seasons: Season[]): number {
   return seasons.filter((s) => s.number > 0 && s.aired).length
 }
 
+type TitleStatusProps = {
+  entry: BacklogEntry
+  seasons: Season[]
+}
+
 /**
  * The title's status control. Marking a series with several aired seasons
  * watched asks when, so an old binge doesn't date as today.
  */
-export default function TitleStatus({
-  entry,
-  seasons
-}: {
-  entry: BacklogEntry
-  seasons: Season[]
-}) {
+export default function TitleStatus({ entry, seasons }: TitleStatusProps) {
   const { setStatus } = useMoviesActions()
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)

@@ -42,8 +42,10 @@ function useSidebarShortcut(toggle: () => void) {
   }, [toggle])
 }
 
+type ShellProps = { children: React.ReactNode }
+
 // Stryker disable StringLiteral: layout classes; the sidebar offset is tested.
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ children }: ShellProps) {
   const { data: currentUser, error } = useCurrentUser()
   useSessionEffects(currentUser?.userId)
   const pathname = usePathname()
@@ -92,7 +94,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 // Stryker restore StringLiteral
 
-export default function AppShell({ children }: { children: React.ReactNode }) {
+export default function AppShell({ children }: ShellProps) {
   return (
     <SWRProvider>
       <Shell>{children}</Shell>

@@ -11,8 +11,10 @@ const actions = vi.hoisted(() => ({
   updateSubtask: vi.fn().mockResolvedValue({}),
   deleteSubtask: vi.fn().mockResolvedValue({})
 }))
+
+type UndefinedShape = { data?: unknown; error?: unknown }
 const state = vi.hoisted(() => ({
-  tasks: { data: undefined, error: undefined } as { data?: unknown; error?: unknown },
+  tasks: { data: undefined, error: undefined } as UndefinedShape,
   parsed: undefined as unknown
 }))
 vi.mock('@/hooks/useTodos', () => ({

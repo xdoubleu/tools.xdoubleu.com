@@ -142,7 +142,9 @@ export default function StoreManager() {
   )
 }
 
-function StoreCategoryOrder({ storeId }: { storeId: string }) {
+type StoreCategoryOrderProps = { storeId: string }
+
+function StoreCategoryOrder({ storeId }: StoreCategoryOrderProps) {
   const { data: storeCategoriesData } = useStoreCategories(storeId)
   const { data: categoriesData } = useCategories()
   const [order, setOrder] = useState<OrderedCategory[]>([])
@@ -255,15 +257,13 @@ function StoreCategoryOrder({ storeId }: { storeId: string }) {
   )
 }
 
-function SortableCategoryRow({
-  category,
-  index,
-  onRemove
-}: {
+type SortableCategoryRowProps = {
   category: OrderedCategory
   index: number
   onRemove: (id: string) => void
-}) {
+}
+
+function SortableCategoryRow({ category, index, onRemove }: SortableCategoryRowProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: category.id
   })

@@ -16,7 +16,9 @@ const SLOT_LABELS: Record<string, string> = {
   evening: 'Dinner'
 }
 
-function Row({ href, title, detail }: { href: string; title: string; detail?: ReactNode }) {
+type RowProps = { href: string; title: string; detail?: ReactNode }
+
+function Row({ href, title, detail }: RowProps) {
   return (
     <li>
       <Button asChild variant="link" className="w-full justify-between gap-3">
@@ -29,8 +31,10 @@ function Row({ href, title, detail }: { href: string; title: string; detail?: Re
   )
 }
 
+type BlocksProps = { today: GetTodayResponse }
+
 // Stryker disable StringLiteral: React keys are not observable
-function Blocks({ today }: { today: GetTodayResponse }) {
+function Blocks({ today }: BlocksProps) {
   const current = useCurrentHref()
   const { reading, feeds, meals, shopping, watching, learning, factory } = today
   return (

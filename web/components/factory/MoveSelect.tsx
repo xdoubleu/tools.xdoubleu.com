@@ -6,8 +6,10 @@ import { useFactoryActions } from '@/hooks/useFactory'
 import { FieldError } from '@/components/ui/field-error'
 import { Select } from '@/components/ui/select'
 
+type MoveSelectProps = { task: Task }
+
 /** Select that moves a task between columns; shows a message when the move is refused. */
-export function MoveSelect({ task }: { task: Task }) {
+export function MoveSelect({ task }: MoveSelectProps) {
   const { move } = useFactoryActions()
   const [failure, setFailure] = useState('')
   const errorId = `move-${task.id}-error`

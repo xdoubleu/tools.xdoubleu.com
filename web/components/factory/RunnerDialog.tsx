@@ -30,8 +30,10 @@ function failureMessage(err: unknown): string {
   return "Couldn't create the runner. Try again."
 }
 
+type PairingCodeProps = { created: CreateRunnerResponse; onDone: () => void }
+
 /** The pairing code of a new runner; it can't be shown again. */
-function PairingCode({ created, onDone }: { created: CreateRunnerResponse; onDone: () => void }) {
+function PairingCode({ created, onDone }: PairingCodeProps) {
   return (
     <div className="space-y-4">
       <Alert tone="warn">
@@ -53,8 +55,10 @@ function PairingCode({ created, onDone }: { created: CreateRunnerResponse; onDon
   )
 }
 
+type RunnerDialogProps = { onClose: () => void }
+
 /** Create sheet: a name and the step-up code, then the pairing code once. */
-export default function RunnerDialog({ onClose }: { onClose: () => void }) {
+export default function RunnerDialog({ onClose }: RunnerDialogProps) {
   const { createRunner } = useFactoryActions()
   const [name, setName] = useState('')
   const [code, setCode] = useState('')

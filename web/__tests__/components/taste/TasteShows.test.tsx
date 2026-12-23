@@ -4,9 +4,11 @@ vi.mock('@/components/taste/ShowFavourites', () => ({
   __esModule: true,
   default: () => <div data-testid="favourites" />
 }))
+
+type ShowSearchResultsProps = { query: string }
 vi.mock('@/components/taste/ShowSearchResults', () => ({
   __esModule: true,
-  default: ({ query }: { query: string }) => <div data-testid="results">{query}</div>
+  default: ({ query }: ShowSearchResultsProps) => <div data-testid="results">{query}</div>
 }))
 
 import TasteShows from '@/components/taste/TasteShows'

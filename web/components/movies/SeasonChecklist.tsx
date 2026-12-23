@@ -20,15 +20,13 @@ function seasonMeta(season: Season): string {
   return parts.filter(Boolean).join(' · ')
 }
 
-function SeasonRow({
-  entryId,
-  season,
-  isNew
-}: {
+type SeasonRowProps = {
   entryId: string
   season: Season
   isNew: boolean
-}) {
+}
+
+function SeasonRow({ entryId, season, isNew }: SeasonRowProps) {
   const actions = useMoviesActions()
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -79,19 +77,17 @@ function SeasonRow({
   )
 }
 
+type SeasonChecklistProps = {
+  entryId: string
+  status: string
+  seasons: Season[]
+}
+
 /**
  * A series' seasons to tick off; ticking moves the series status. Seasons a
  * watched series hasn't caught up on are marked new.
  */
-export default function SeasonChecklist({
-  entryId,
-  status,
-  seasons
-}: {
-  entryId: string
-  status: string
-  seasons: Season[]
-}) {
+export default function SeasonChecklist({ entryId, status, seasons }: SeasonChecklistProps) {
   if (seasons.length === 0) return null
   return (
     <section className="space-y-2" aria-label="Seasons">

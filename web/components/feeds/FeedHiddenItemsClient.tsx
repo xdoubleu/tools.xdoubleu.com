@@ -30,7 +30,9 @@ interface HiddenItem {
 
 const sameItem = (a: Item, b: Item) => a.id === b.id
 
-function FilterReason({ rule, scope }: { rule?: FilterRule; scope: string }) {
+type FilterReasonProps = { rule?: FilterRule; scope: string }
+
+function FilterReason({ rule, scope }: FilterReasonProps) {
   if (!rule) return <>Rule deleted</>
   const kind = rule.kind === FilterRuleKind.CATEGORY ? 'Category is' : 'Title contains'
   return (
@@ -112,8 +114,10 @@ function HiddenItemRow({ entry, feedTitles, onRestored }: HiddenItemRowProps) {
   )
 }
 
+type FeedHiddenItemsClientProps = { initialFeedId?: string }
+
 // Items hidden from the stream, expired or filtered, newest first, each with a Restore action.
-export default function FeedHiddenItemsClient({ initialFeedId }: { initialFeedId?: string }) {
+export default function FeedHiddenItemsClient({ initialFeedId }: FeedHiddenItemsClientProps) {
   const [feedId, setFeedId] = useState<string | undefined>(initialFeedId || undefined)
   const { data: feedsData } = useFeeds()
 

@@ -2,9 +2,17 @@ import React, { Children, cloneElement, isValidElement } from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 import SteamDistributionChart from '@/components/games/SteamDistributionChart'
 
+type BarProps = { onClick?: (entry: unknown) => void; data?: unknown[] }
+
+type BarChartProps = { children: React.ReactNode; data: unknown[] }
+
+type MapIsValidElementValue = { data?: unknown[] }
+
+type ResponsiveContainerProps = { children: React.ReactNode }
+
 // Renders one clickable element per data entry to exercise onBucketClick.
 vi.mock('recharts', () => {
-  const Bar = ({ onClick, data }: { onClick?: (entry: unknown) => void; data?: unknown[] }) => (
+  const Bar = ({ onClick, data }: BarProps) => (
     <>
       {(data ?? []).map((entry, i) => (
         <button key={i} data-testid={`bar-${i}`} onClick={() => onClick?.(entry)} />
@@ -12,10 +20,10 @@ vi.mock('recharts', () => {
     </>
   )
   return {
-    BarChart: ({ children, data }: { children: React.ReactNode; data: unknown[] }) => (
+    BarChart: ({ children, data }: BarChartProps) => (
       <div data-testid="bar-chart">
         {Children.map(children, (child) =>
-          isValidElement<{ data?: unknown[] }>(child) && child.type === Bar
+          isValidElement<MapIsValidElementValue>(child) && child.type === Bar
             ? cloneElement(child, { data })
             : child
         )}
@@ -27,7 +35,7 @@ vi.mock('recharts', () => {
     CartesianGrid: () => null,
     Tooltip: () => null,
     Cell: () => null,
-    ResponsiveContainer: ({ children }: { children: React.ReactNode }) => (
+    ResponsiveContainer: ({ children }: ResponsiveContainerProps) => (
       <div data-testid="responsive-container">{children}</div>
     )
   }

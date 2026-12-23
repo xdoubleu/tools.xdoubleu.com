@@ -2,18 +2,18 @@ import { render, screen } from '@testing-library/react'
 import DuplicateBookSummary from '@/components/books/DuplicateBookSummary'
 import type { DupUserBook } from '@/components/books/DuplicateBookSummary'
 
-function makeUB(
-  overrides: {
-    isbn13?: string
-    coverUrl?: string
-    description?: string
-    pageCount?: number
-    formats?: string[]
-    tags?: string[]
-    status?: string
-    authors?: string[]
-  } = {}
-): DupUserBook {
+type UserBookOverrides = {
+  isbn13?: string
+  coverUrl?: string
+  description?: string
+  pageCount?: number
+  formats?: string[]
+  tags?: string[]
+  status?: string
+  authors?: string[]
+}
+
+function makeUB(overrides: UserBookOverrides = {}): DupUserBook {
   return {
     book: {
       id: 'book-1',

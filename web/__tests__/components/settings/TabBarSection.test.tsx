@@ -11,7 +11,9 @@ vi.mock('@/hooks/useAuth', () => ({
 
 import { useCurrentUser } from '@/hooks/useAuth'
 
-function user(init: { appAccess: string[]; tabPins?: string[]; tabPinsCustomised?: boolean }) {
+type UserInit = { appAccess: string[]; tabPins?: string[]; tabPinsCustomised?: boolean }
+
+function user(init: UserInit) {
   // @ts-expect-error -- mock returns partial hook response for test purposes
   vi.mocked(useCurrentUser).mockReturnValue({
     data: create(GetCurrentUserResponseSchema, { role: 'user', ...init })

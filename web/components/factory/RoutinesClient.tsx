@@ -26,6 +26,8 @@ import { SectionHeading } from '@/components/ui/section-heading'
 import { Select } from '@/components/ui/select'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 
+type RoutineChange = { enabled?: boolean; intervalMinutes?: number }
+
 /** The routines the server runs on a schedule: last run, status, and Run / Stop. */
 export default function RoutinesClient() {
   const { data, error, isLoading } = useFactoryRoutines()
@@ -52,7 +54,7 @@ export default function RoutinesClient() {
     }
   }
 
-  const save = (routine: Routine, change: { enabled?: boolean; intervalMinutes?: number }) =>
+  const save = (routine: Routine, change: RoutineChange) =>
     act(() =>
       saveRoutine({
         name: routine.name,

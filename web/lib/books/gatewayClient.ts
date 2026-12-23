@@ -65,17 +65,21 @@ export async function probeGateway(timeoutMs = 1500): Promise<GatewayStatus | nu
   }
 }
 
+type ConfigureGatewayResult = { serial: string; originalEndpoint: string }
+
 export function configureGateway(
   syncUrl: string,
   volumePath?: string
-): Promise<{ serial: string; originalEndpoint: string }> {
+): Promise<ConfigureGatewayResult> {
   return gatewayPost('/configure', { syncUrl, ...(volumePath ? { volumePath } : {}) })
 }
+
+type RevertGatewayResult = { serial: string }
 
 export function revertGateway(
   targetEndpoint: string,
   volumePath?: string
-): Promise<{ serial: string }> {
+): Promise<RevertGatewayResult> {
   return gatewayPost('/revert', { targetEndpoint, ...(volumePath ? { volumePath } : {}) })
 }
 
@@ -93,10 +97,12 @@ export function gatewayNeedsUpdate(status: GatewayStatus): boolean {
   return status.release !== current
 }
 
+type UpdateGatewayResult = { updating: boolean }
+
 /**
  * Asks the gateway to download the latest binary, replace itself, and
  * restart; poll probeGateway afterwards.
  */
-export function updateGateway(): Promise<{ updating: boolean }> {
+export function updateGateway(): Promise<UpdateGatewayResult> {
   return gatewayPost('/update', {})
 }

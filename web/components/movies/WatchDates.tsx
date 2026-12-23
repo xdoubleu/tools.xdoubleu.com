@@ -19,21 +19,20 @@ interface WatchDatesProps {
 // inputs wait for blur.
 const MIN_COMMIT_YEAR = 1900
 
-function WatchDateInput({
-  id,
-  index,
-  watchedAt,
-  onEdit
-}: {
+type WatchDateInputProps = {
   id: string
   index: number
   watchedAt: string
   onEdit: (index: number, date: string) => void
-}) {
+}
+
+type WatchDateDraft = { from: string; value: string; sent: string }
+
+function WatchDateInput({ id, index, watchedAt, onEdit }: WatchDateInputProps) {
   const saved = watchDay(watchedAt)
   // A draft is dropped once the saved date changes under it; sent is the
   // last date handed to onEdit, so blur doesn't resend it.
-  const [draft, setDraft] = useState<{ from: string; value: string; sent: string } | null>(null)
+  const [draft, setDraft] = useState<WatchDateDraft | null>(null)
   const current = draft?.from === saved ? draft : { value: saved, sent: saved }
 
   const change = (value: string, commit: boolean) => {

@@ -48,10 +48,10 @@ export function useFetchTasteEventsPage(domain: string) {
 /** How often a pending profile or picks run is re-read until the job has written it. */
 export const PENDING_POLL_MS = 10_000
 
+type PendingRefresh = { pending: boolean; nextRefreshAt: string }
+
 /** Re-read delay: poll while pending, else re-read once the cooldown ends. */
-export function pendingRefreshInterval(
-  data: { pending: boolean; nextRefreshAt: string } | undefined
-): number {
+export function pendingRefreshInterval(data: PendingRefresh | undefined): number {
   if (data?.pending) return PENDING_POLL_MS
   if (!data?.nextRefreshAt) return 0
   return Math.max(PENDING_POLL_MS, Date.parse(data.nextRefreshAt) - Date.now())

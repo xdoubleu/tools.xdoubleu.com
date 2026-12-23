@@ -10,14 +10,18 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 
 type ListKey = 'know' | 'like' | 'drifting' | 'bounce'
 
-const SECTIONS: { key: ListKey; title: string }[] = [
+type ProfileSection = { key: ListKey; title: string }
+
+const SECTIONS: ProfileSection[] = [
   { key: 'know', title: 'What you know' },
   { key: 'like', title: 'What you like' },
   { key: 'drifting', title: 'Drifting toward' },
   { key: 'bounce', title: 'Bounce off' }
 ]
 
-function Sections({ sections }: { sections: ProfileSections }) {
+type SectionsProps = { sections: ProfileSections }
+
+function Sections({ sections }: SectionsProps) {
   return (
     <div className="space-y-4">
       <p className="break-words">{sections.summary}</p>

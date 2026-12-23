@@ -16,7 +16,9 @@ vi.mock('@/hooks/useBooks', () => ({
 
 import MarkAsCompletedDialog from '@/components/books/MarkAsCompletedDialog'
 
-function makeBook(overrides: { rating?: number; tags?: string[] } = {}) {
+type MakeBookOverrides = { rating?: number; tags?: string[] }
+
+function makeBook(overrides: MakeBookOverrides = {}) {
   return create(UserBookSchema, {
     id: 'ub-1',
     bookId: 'book-1',

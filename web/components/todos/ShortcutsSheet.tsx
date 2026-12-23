@@ -7,14 +7,13 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 
-/** Lists the keyboard shortcuts; opened with `?`. */
-export default function ShortcutsSheet({
-  open,
-  onOpenChange
-}: {
+type ShortcutsSheetProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
-}) {
+}
+
+/** Lists the keyboard shortcuts; opened with `?`. */
+export default function ShortcutsSheet({ open, onOpenChange }: ShortcutsSheetProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>

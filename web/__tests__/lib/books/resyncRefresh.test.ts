@@ -12,13 +12,15 @@ vi.mock('@/lib/env', () => ({
 
 import { useResyncRefresh } from '@/lib/books/resyncRefresh'
 
+type ResyncRefreshEvent = { data: string }
+
 class MockWebSocket {
   static instances: MockWebSocket[] = []
   url: string
   sent: string[] = []
   readyState = 0
   onopen: (() => void) | null = null
-  onmessage: ((event: { data: string }) => void) | null = null
+  onmessage: ((event: ResyncRefreshEvent) => void) | null = null
   onerror: (() => void) | null = null
   onclose: (() => void) | null = null
 

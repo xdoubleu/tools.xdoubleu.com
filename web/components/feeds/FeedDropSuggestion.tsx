@@ -15,13 +15,12 @@ function reasonText(s: DropSuggestion): string {
   return `you dismissed ${s.dismissedCount} of its ${s.itemCount} recent items`
 }
 
-function SuggestionRow({
-  suggestion,
-  onError
-}: {
+type SuggestionRowProps = {
   suggestion: DropSuggestion
   onError: (message: string | null) => void
-}) {
+}
+
+function SuggestionRow({ suggestion, onError }: SuggestionRowProps) {
   const deleteFeed = useDeleteFeed()
   const dismiss = useDismissDropSuggestion()
   const [pending, setPending] = useState<'drop' | 'dismiss' | null>(null)
@@ -73,9 +72,11 @@ function SuggestionRow({
   )
 }
 
+type FeedDropSuggestionProps = { suggestion: DropSuggestion }
+
 // Offers to drop a feed that keeps failing or that the user almost always dismisses. Nothing is
 // removed without a click.
-export default function FeedDropSuggestion({ suggestion }: { suggestion: DropSuggestion }) {
+export default function FeedDropSuggestion({ suggestion }: FeedDropSuggestionProps) {
   const [error, setError] = useState<string | null>(null)
 
   return (

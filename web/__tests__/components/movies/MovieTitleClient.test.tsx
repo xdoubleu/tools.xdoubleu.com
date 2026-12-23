@@ -30,7 +30,9 @@ import {
   SeasonSchema
 } from '@/lib/gen/movies/v1/movies_pb'
 
-function mockTitle(value: { data?: unknown; error?: Error; isLoading?: boolean }) {
+type MockTitleValue = { data?: unknown; error?: Error; isLoading?: boolean }
+
+function mockTitle(value: MockTitleValue) {
   // @ts-expect-error -- partial SWRResponse
   vi.mocked(useMovieTitle).mockReturnValue({ isLoading: false, ...value })
 }

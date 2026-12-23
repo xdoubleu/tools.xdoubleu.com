@@ -4,22 +4,30 @@ import { create } from '@bufbuild/protobuf'
 
 const mockBarChart = vi.fn()
 
+type BarChartProps = { data: unknown; children: React.ReactNode }
+
+type BarProps = { dataKey: string; stackId: string; fill: string }
+
+type YAxisProps = { allowDecimals: boolean }
+
+type ResponsiveContainerProps = { children: React.ReactNode }
+
 vi.mock('recharts', () => ({
-  BarChart: (props: { data: unknown; children: React.ReactNode }) => {
+  BarChart: (props: BarChartProps) => {
     mockBarChart(props.data)
     return <div>{props.children}</div>
   },
-  Bar: ({ dataKey, stackId, fill }: { dataKey: string; stackId: string; fill: string }) => (
+  Bar: ({ dataKey, stackId, fill }: BarProps) => (
     <span data-testid="bar">{`${dataKey}:${stackId}:${fill}`}</span>
   ),
   XAxis: () => null,
-  YAxis: ({ allowDecimals }: { allowDecimals: boolean }) => (
+  YAxis: ({ allowDecimals }: YAxisProps) => (
     <span data-testid="y-axis">{String(allowDecimals)}</span>
   ),
   CartesianGrid: () => null,
   Tooltip: () => null,
   Legend: () => null,
-  ResponsiveContainer: ({ children }: { children: React.ReactNode }) => <div>{children}</div>
+  ResponsiveContainer: ({ children }: ResponsiveContainerProps) => <div>{children}</div>
 }))
 
 vi.mock('@/hooks/useTaste', () => ({ useTasteStats: vi.fn() }))
@@ -35,7 +43,9 @@ import {
   RankedNameSchema
 } from '@/lib/gen/taste/v1/taste_pb'
 
-function mockStats(value: { data?: unknown; error?: Error; isLoading?: boolean }) {
+type MockStatsValue = { data?: unknown; error?: Error; isLoading?: boolean }
+
+function mockStats(value: MockStatsValue) {
   // @ts-expect-error -- partial SWRResponse
   vi.mocked(useTasteStats).mockReturnValue({ isLoading: false, ...value })
 }

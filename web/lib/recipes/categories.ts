@@ -9,7 +9,9 @@ export const EFFORTS = [
   { value: 'high', label: 'High effort' }
 ] as const
 
-function labelFor(options: readonly { value: string; label: string }[], value: string) {
+type CategoryOption = { value: string; label: string }
+
+function labelFor(options: readonly CategoryOption[], value: string) {
   return options.find((o) => o.value === value)?.label
 }
 

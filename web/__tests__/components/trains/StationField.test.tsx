@@ -7,13 +7,15 @@ vi.mock('@/hooks/useTrains', () => ({
 }))
 
 let capturedOnSelect: ((name: string) => void) | undefined
+
+type ComboboxProps = {
+  value: string
+  onChange: (v: string) => void
+  onSelect?: (name: string) => void
+  id?: string
+}
 vi.mock('@/components/ui/combobox', () => ({
-  Combobox: (props: {
-    value: string
-    onChange: (v: string) => void
-    onSelect?: (name: string) => void
-    id?: string
-  }) => {
+  Combobox: (props: ComboboxProps) => {
     capturedOnSelect = props.onSelect
     return (
       <input id={props.id} value={props.value} onChange={(e) => props.onChange(e.target.value)} />

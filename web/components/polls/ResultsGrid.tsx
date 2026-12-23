@@ -18,17 +18,15 @@ const SYMBOL: Record<Answer, string> = {
   [Answer.NO]: 'No'
 }
 
-/** Options as rows, voters as columns, with yes/maybe/no counts per option; winners are marked. */
-export default function ResultsGrid({
-  options,
-  votes,
-  winners = []
-}: {
+type ResultsGridProps = {
   options: PollOption[]
   votes: Vote[]
   /** Ids of the winning options of a closed poll. */
   winners?: string[]
-}) {
+}
+
+/** Options as rows, voters as columns, with yes/maybe/no counts per option; winners are marked. */
+export default function ResultsGrid({ options, votes, winners = [] }: ResultsGridProps) {
   return (
     <Table>
       <TableHeader>
@@ -67,17 +65,15 @@ export default function ResultsGrid({
   )
 }
 
-/** Answer counts per option, for polls that hide who voted what. */
-export function TallyTable({
-  options,
-  tallies,
-  winners = []
-}: {
+type TallyTableProps = {
   options: PollOption[]
   tallies: OptionTally[]
   /** Ids of the winning options of a closed poll. */
   winners?: string[]
-}) {
+}
+
+/** Answer counts per option, for polls that hide who voted what. */
+export function TallyTable({ options, tallies, winners = [] }: TallyTableProps) {
   return (
     <Table>
       <TableHeader>

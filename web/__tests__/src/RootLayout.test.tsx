@@ -3,10 +3,10 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import RootLayout from '@/src/RootLayout'
 import { usePathname } from '@/hooks/navigation'
 
+type AppShellProps = { children: React.ReactNode }
+
 vi.mock('@/components/AppShell', () => ({
-  default: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="shell">{children}</div>
-  )
+  default: ({ children }: AppShellProps) => <div data-testid="shell">{children}</div>
 }))
 
 // ScrollRestoration needs a data router, as in src/routes.tsx.

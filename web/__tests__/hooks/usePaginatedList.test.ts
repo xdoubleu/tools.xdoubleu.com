@@ -1,6 +1,16 @@
 import { renderHook, act } from '@testing-library/react'
 import { usePaginatedList } from '@/hooks/usePaginatedList'
 
+type UsePaginatedListInitial = { items: number[]; hasMore: boolean }
+
+type UsePaginatedListOptions = { initial: UsePaginatedListInitial }
+
+type UsePaginatedListInitialItem = { id: string }
+
+type PagedItems = { items: UsePaginatedListInitialItem[]; hasMore: boolean }
+
+type PagedItemsOptions = { initial: PagedItems }
+
 describe('usePaginatedList', () => {
   it('starts with the initial page', () => {
     // Stable across re-renders, as the hook requires.
@@ -26,8 +36,7 @@ describe('usePaginatedList', () => {
 
   it('resets to a new initial page when it changes', () => {
     const { result, rerender } = renderHook(
-      ({ initial }: { initial: { items: number[]; hasMore: boolean } }) =>
-        usePaginatedList(initial, vi.fn()),
+      ({ initial }: UsePaginatedListOptions) => usePaginatedList(initial, vi.fn()),
       { initialProps: { initial: { items: [1], hasMore: true } } }
     )
     expect(result.current.items).toEqual([1])
@@ -41,7 +50,7 @@ describe('usePaginatedList', () => {
     // Revalidation returns fresh objects for the same items.
     const fetchPage = vi.fn().mockResolvedValue({ items: [{ id: '3' }], hasMore: false })
     const { result, rerender } = renderHook(
-      ({ initial }: { initial: { items: { id: string }[]; hasMore: boolean } }) =>
+      ({ initial }: PagedItemsOptions) =>
         usePaginatedList(initial, fetchPage, (a, b) => a.id === b.id),
       { initialProps: { initial: { items: [{ id: '1' }, { id: '2' }], hasMore: true } } }
     )
@@ -59,7 +68,7 @@ describe('usePaginatedList', () => {
   it('still fully resets when the revalidated leading items genuinely differ', async () => {
     const fetchPage = vi.fn().mockResolvedValue({ items: [{ id: '3' }], hasMore: false })
     const { result, rerender } = renderHook(
-      ({ initial }: { initial: { items: { id: string }[]; hasMore: boolean } }) =>
+      ({ initial }: PagedItemsOptions) =>
         usePaginatedList(initial, fetchPage, (a, b) => a.id === b.id),
       { initialProps: { initial: { items: [{ id: '1' }, { id: '2' }], hasMore: true } } }
     )
@@ -78,7 +87,7 @@ describe('usePaginatedList', () => {
   it('resets to empty when the revalidated first page has no items (#913)', () => {
     const fetchPage = vi.fn()
     const { result, rerender } = renderHook(
-      ({ initial }: { initial: { items: { id: string }[]; hasMore: boolean } }) =>
+      ({ initial }: PagedItemsOptions) =>
         usePaginatedList(initial, fetchPage, (a, b) => a.id === b.id),
       { initialProps: { initial: { items: [{ id: '1' }], hasMore: false } } }
     )

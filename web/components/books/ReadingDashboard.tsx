@@ -15,7 +15,9 @@ import { useCurrentHref } from '@/hooks/navigation'
 import { withFrom } from '@/lib/origin'
 import { readerFormats } from '@/lib/books/readerSettings'
 
-function ReadingBookCard({ userBook }: { userBook: UserBook }) {
+type ReadingBookCardProps = { userBook: UserBook }
+
+function ReadingBookCard({ userBook }: ReadingBookCardProps) {
   const [completing, setCompleting] = useState(false)
   const current = useCurrentHref()
   const book = userBook.book

@@ -5,7 +5,9 @@ import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { LoadingState } from '@/components/ui/states'
 
-export default function EditLearningPathClient({ id }: { id: string }) {
+type EditLearningPathClientProps = { id: string }
+
+export default function EditLearningPathClient({ id }: EditLearningPathClientProps) {
   const { data, isLoading } = useLearningPath(id)
   const router = useRouter()
   const learningPath = data?.learningPath

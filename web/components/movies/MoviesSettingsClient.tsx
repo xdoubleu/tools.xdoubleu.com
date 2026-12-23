@@ -10,7 +10,9 @@ import { SettingsSection, SettingsSections } from '@/components/ui/settings-sect
 import { ErrorState, LoadingState } from '@/components/ui/states'
 import { TogglePill } from '@/components/ui/toggle-pill'
 
-function ProviderPicker({ picked, providers }: { picked: bigint[]; providers: Provider[] }) {
+type ProviderPickerProps = { picked: bigint[]; providers: Provider[] }
+
+function ProviderPicker({ picked, providers }: ProviderPickerProps) {
   const { setServices } = useMoviesActions()
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)

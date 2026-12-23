@@ -1,7 +1,9 @@
 import { create } from '@bufbuild/protobuf'
 import { render, screen } from '@testing-library/react'
+
+type AddSeriesButtonProps = { name: string }
 vi.mock('@/components/books/SeriesActions', () => ({
-  AddSeriesButton: ({ name }: { name: string }) => <button>Add series {name}</button>
+  AddSeriesButton: ({ name }: AddSeriesButtonProps) => <button>Add series {name}</button>
 }))
 
 import ExternalBookCard from '@/components/books/ExternalBookCard'

@@ -3,8 +3,10 @@ import { Suspense } from 'react'
 import ReadBookClient from './ReadBookClient'
 import { LoadingState } from '@/components/ui/states'
 
+type ReadBookRouteParams = { id: string }
+
 export default function ReadBookPage() {
-  const { id } = useRouteParams<{ id: string }>()
+  const { id } = useRouteParams<ReadBookRouteParams>()
   return (
     <Suspense fallback={<LoadingState className="p-6" />}>
       <ReadBookClient id={id} />

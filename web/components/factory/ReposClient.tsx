@@ -14,8 +14,10 @@ import AppSections from '@/components/AppSections'
 import FactoryConfigNav from '@/components/factory/FactoryConfigNav'
 import { PageHeader } from '@/components/ui/page-header'
 
+type AccessStatusProps = { repo: Repo }
+
 /** Whether the GitHub App can push to the repo, with the fix when it can't. */
-function AccessStatus({ repo }: { repo: Repo }) {
+function AccessStatus({ repo }: AccessStatusProps) {
   if (repo.githubAccess === GitHubAccess.COVERED) {
     return (
       <Badge variant="success" className="mt-1">

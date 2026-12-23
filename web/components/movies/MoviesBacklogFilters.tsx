@@ -29,14 +29,12 @@ interface MoviesBacklogFiltersProps {
   onChange: (filter: BacklogFilter) => void
 }
 
+type SelectOption = { value: string; label: string }
+
 /** Type, status, services and sort controls for the backlog, for a `Toolbar`. */
 export default function MoviesBacklogFilters({ filter, onChange }: MoviesBacklogFiltersProps) {
   const set = (patch: Partial<BacklogFilter>) => onChange({ ...filter, ...patch })
-  const select = (
-    label: string,
-    key: 'mediaType' | 'status' | 'sort',
-    options: { value: string; label: string }[]
-  ) => (
+  const select = (label: string, key: 'mediaType' | 'status' | 'sort', options: SelectOption[]) => (
     <Select
       aria-label={label}
       className="w-auto"

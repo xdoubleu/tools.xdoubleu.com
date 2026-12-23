@@ -1,7 +1,9 @@
 import { render } from '@testing-library/react'
 import { useRouteParams } from '@/hooks/navigation'
 
-const tasksClient = vi.hoisted(() => vi.fn((props: { title: string }) => <i>{props.title}</i>))
+type FnProps = { title: string }
+
+const tasksClient = vi.hoisted(() => vi.fn((props: FnProps) => <i>{props.title}</i>))
 vi.mock('@/components/todos/TasksClient', () => ({ default: tasksClient }))
 vi.mock('@/hooks/useTodos', () => ({
   useProjects: () => ({ data: { projects: [{ id: 'p1', name: 'Home' }] } }),

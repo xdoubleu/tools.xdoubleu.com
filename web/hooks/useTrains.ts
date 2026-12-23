@@ -9,11 +9,13 @@ import type {
   Station
 } from '@/lib/gen/trains/v1/trains_pb'
 
+type StationList = { stations: Station[] }
+
 /** Type-ahead station search backing the origin/destination pickers. */
 export function useStationSearch(query: string) {
   const client = createServiceClient(TrainService)
   const trimmed = query.trim()
-  const { data, isLoading } = useSWR<{ stations: Station[] }, Error>(
+  const { data, isLoading } = useSWR<StationList, Error>(
     swrKeys.trainsStations(trimmed),
     () => client.searchStations({ query: trimmed }),
     { keepPreviousData: true }

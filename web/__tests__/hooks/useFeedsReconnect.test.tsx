@@ -25,7 +25,9 @@ vi.mock('@/lib/offline/outbox', () => ({
 }))
 vi.mock('@/lib/feeds/prefetch', () => ({ prefetchFeedBodies: vi.fn() }))
 
-function wrapper({ children }: { children: React.ReactNode }) {
+type WrapperProps = { children: React.ReactNode }
+
+function wrapper({ children }: WrapperProps) {
   return (
     <SWRConfig
       value={{

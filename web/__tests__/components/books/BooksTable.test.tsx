@@ -6,9 +6,13 @@ import BooksTable from '@/components/books/BooksTable'
 import { LibraryTableControls } from '@/components/books/BooksTableToolbar'
 import { useLibraryTableState } from '@/components/books/useLibraryTableState'
 
+type MockRatingStarsUserBook = { rating: number }
+
+type MockRatingStarsProps = { userBook: MockRatingStarsUserBook }
+
 vi.mock('@/components/books/BookRatingStars', () => {
   return {
-    default: function MockRatingStars({ userBook }: { userBook: { rating: number } }) {
+    default: function MockRatingStars({ userBook }: MockRatingStarsProps) {
       return <div data-testid="rating-stars" data-rating={userBook.rating} />
     }
   }

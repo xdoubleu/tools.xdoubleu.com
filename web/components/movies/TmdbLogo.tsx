@@ -1,6 +1,8 @@
+type TmdbLogoProps = { className?: string }
+
 /* eslint-disable ui/theme-tokens -- TMDB's terms forbid changing the logo's colours */
 /** Official TMDB "Alt short" logo, unmodified; source: themoviedb.org/about/logos-attribution. */
-export default function TmdbLogo({ className }: { className?: string }) {
+export default function TmdbLogo({ className }: TmdbLogoProps) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

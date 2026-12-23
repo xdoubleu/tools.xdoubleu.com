@@ -63,8 +63,12 @@ const QUERY_PARAM = 'q'
 const SEARCH_DEBOUNCE_MS = 300
 const WAIT_PARAM = 'wait'
 
+type FactoryClientProps = { showSections?: boolean }
+
+type StatusColumn = { status: number; tasks: unknown[] }
+
 /** The task board, shared by the hosted app and the embedded Wardkeep one (`showSections` is off there: its sibling pages are hosted only). Collapsible sections per state on a phone, columns side by side on a wide screen. */
-export default function FactoryClient({ showSections = true }: { showSections?: boolean }) {
+export default function FactoryClient({ showSections = true }: FactoryClientProps) {
   const { data, error, isLoading } = useFactoryTasks()
   const repos = reposOf(useFactoryRepos().data)
   const activeRunnerNow = activeRunner(runnersOf(useFactoryRunners().data))
@@ -96,8 +100,7 @@ export default function FactoryClient({ showSections = true }: { showSections?: 
   const [dragOverStatus, setDragOverStatus] = useState<number | null>(null)
   // Phone sections: a state the user hasn't toggled is open only when it has tasks.
   const [sectionOpen, setSectionOpen] = useState<Record<number, boolean>>({})
-  const isOpen = (column: { status: number; tasks: unknown[] }) =>
-    sectionOpen[column.status] ?? column.tasks.length > 0
+  const isOpen = (column: StatusColumn) => sectionOpen[column.status] ?? column.tasks.length > 0
   const paused = data?.pickupPaused === true
   // Only a pull request no job is handling is a fault; the rest show on their card.
   const abandoned = (data?.lingeringPulls ?? []).filter(

@@ -16,17 +16,15 @@ vi.mock('@/hooks/navigation', () => ({
   useRouter: vi.fn()
 }))
 
+type MockCalendarProps = {
+  onNextWeek: () => void
+  onThisWeek: () => void
+  onOpenRecipe: (id: string) => void
+}
+
 vi.mock('@/components/mealplans/MealPlanCalendar', () => {
   return {
-    default: function MockCalendar({
-      onNextWeek,
-      onThisWeek,
-      onOpenRecipe
-    }: {
-      onNextWeek: () => void
-      onThisWeek: () => void
-      onOpenRecipe: (id: string) => void
-    }) {
+    default: function MockCalendar({ onNextWeek, onThisWeek, onOpenRecipe }: MockCalendarProps) {
       return (
         <div data-testid="meal-plan-calendar">
           calendar-mock

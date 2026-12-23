@@ -1,7 +1,9 @@
 import { renderHook } from '@testing-library/react'
 
 const mockMutate = vi.fn<(...args: unknown[]) => Promise<undefined>>(async () => undefined)
-const mockUseSWR = vi.fn<(...args: unknown[]) => { data: undefined }>(() => ({ data: undefined }))
+
+type FnResult = { data: undefined }
+const mockUseSWR = vi.fn<(...args: unknown[]) => FnResult>(() => ({ data: undefined }))
 vi.mock('swr', () => ({
   __esModule: true,
   default: (...args: unknown[]) => mockUseSWR(...args),

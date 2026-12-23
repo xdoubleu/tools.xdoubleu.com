@@ -4,8 +4,10 @@ import posthog from 'posthog-js'
 import { persistMiddleware } from '@/lib/offline/persist'
 import { claimOfflineData } from '@/lib/offline/session'
 
+type SWRProviderProps = { children: React.ReactNode }
+
 // Responses are saved for offline use (lib/offline/persist.ts).
-export default function SWRProvider({ children }: { children: React.ReactNode }) {
+export default function SWRProvider({ children }: SWRProviderProps) {
   return <SWRConfig value={{ use: [persistMiddleware] }}>{children}</SWRConfig>
 }
 

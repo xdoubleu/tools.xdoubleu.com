@@ -16,8 +16,12 @@ const mockUseDropSuggestions = vi.fn()
 vi.mock('@/hooks/useFeedDropSuggestions', () => ({
   useDropSuggestions: () => mockUseDropSuggestions()
 }))
+
+type FeedDropSuggestionSuggestion = { feedId: string }
+
+type FeedDropSuggestionProps = { suggestion: FeedDropSuggestionSuggestion }
 vi.mock('@/components/feeds/FeedDropSuggestion', () => ({
-  default: ({ suggestion }: { suggestion: { feedId: string } }) => <p>drop {suggestion.feedId}</p>
+  default: ({ suggestion }: FeedDropSuggestionProps) => <p>drop {suggestion.feedId}</p>
 }))
 vi.mock('@/components/feeds/FeedExpirySelect', () => ({ default: () => <i /> }))
 vi.mock('@/lib/gen/feeds/v1/feeds_pb', () => ({

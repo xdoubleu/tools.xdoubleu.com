@@ -1,8 +1,10 @@
 import { render } from '@testing-library/react'
 import OfflineBooksSync from '@/components/books/OfflineBooksSync'
 
+type LibraryStateData = { library?: object }
+
 interface LibraryState {
-  data?: { library?: object }
+  data?: LibraryStateData
   error?: Error
   isValidating: boolean
 }

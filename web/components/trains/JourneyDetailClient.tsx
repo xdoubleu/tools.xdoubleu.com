@@ -7,7 +7,9 @@ import JourneyAlternativePanel from '@/components/trains/JourneyAlternativePanel
 import { useJourneyDetail } from '@/hooks/useTrains'
 import { useJourneyLive } from '@/hooks/useJourneySocket'
 
-export default function JourneyDetailClient({ journeyId }: { journeyId: string }) {
+type JourneyDetailClientProps = { journeyId: string }
+
+export default function JourneyDetailClient({ journeyId }: JourneyDetailClientProps) {
   const { data, error, isLoading, mutate } = useJourneyDetail(journeyId)
   const { connected, pushedDetail } = useJourneyLive(journeyId, () => mutate())
 

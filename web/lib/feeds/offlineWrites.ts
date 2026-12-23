@@ -92,11 +92,12 @@ export const restoreFeedItemWrite = defineOfflineWrite({
   revalidate: REVALIDATE
 })
 
+type FeedScoped = { feedId: string }
+
 export const deleteFeedWrite = defineOfflineWrite({
   method: method.deleteFeed,
   apply: (key, data, req) => {
-    const other = <T extends { feedId: string }>(list: T[]) =>
-      list.filter((e) => e.feedId !== req.feedId)
+    const other = <T extends FeedScoped>(list: T[]) => list.filter((e) => e.feedId !== req.feedId)
     if (key === swrKeys.feeds && isMessage(data, ListFeedsResponseSchema)) {
       return { ...data, feeds: data.feeds.filter((f) => f.id !== req.feedId) }
     }

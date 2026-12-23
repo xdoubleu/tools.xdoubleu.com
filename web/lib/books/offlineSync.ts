@@ -16,9 +16,11 @@ const FINISHED = 'read'
 const DOWNLOAD_GAP_MS = 3000
 const FAILURE_BACKOFF_MS = 30 * 60 * 1000
 
+type OfflinePlanEviction = { bookId: string; format: string }
+
 export interface OfflinePlan {
   downloads: BookFileRef[]
-  evictions: { bookId: string; format: string }[]
+  evictions: OfflinePlanEviction[]
 }
 
 /** The file the reader opens for the book: its original EPUB (preferred) or PDF. */
@@ -69,9 +71,11 @@ interface NetworkInformation {
   saveData?: boolean
 }
 
+type NavigatorWithConnection = { connection?: NetworkInformation }
+
 /** Online, without the browser's data saver. */
 export function canPrefetch(): boolean {
-  const connection = (navigator as Navigator & { connection?: NetworkInformation }).connection
+  const connection = (navigator as Navigator & NavigatorWithConnection).connection
   return navigator.onLine && connection?.saveData !== true
 }
 
@@ -125,6 +129,8 @@ async function syncOnce(library: LibraryResponse, gapMs: number) {
 let running: Promise<void> | null = null
 let queued: LibraryResponse | null = null
 
+type SyncOfflineBooksOptions = { gapMs?: number }
+
 /**
  * Applies `planOfflineBooks` to `library`, which must be live: evicting
  * against stale or partial data would delete books still in use. Downloads
@@ -133,7 +139,7 @@ let queued: LibraryResponse | null = null
  */
 export function syncOfflineBooks(
   library: LibraryResponse,
-  { gapMs = DOWNLOAD_GAP_MS }: { gapMs?: number } = {}
+  { gapMs = DOWNLOAD_GAP_MS }: SyncOfflineBooksOptions = {}
 ): Promise<void> {
   if (running) {
     queued = library

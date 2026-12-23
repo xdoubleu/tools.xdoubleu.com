@@ -39,9 +39,11 @@ const URL_PLACEHOLDER: Record<'rss' | 'scrape', string> = {
   scrape: 'https://example.com/blog'
 }
 
+type AddFeedFormProps = { onAdded?: () => void }
+
 // Subscribes to an RSS/Atom feed, mints an inbound email alias for
 // newsletters, scrapes a page without a feed, or follows an arXiv search.
-export default function AddFeedForm({ onAdded }: { onAdded?: () => void }) {
+export default function AddFeedForm({ onAdded }: AddFeedFormProps) {
   const createFeed = useCreateFeed()
   const [mode, setMode] = useState<Mode>('rss')
   const [url, setUrl] = useState('')

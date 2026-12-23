@@ -44,9 +44,11 @@ vi.mock('@/components/books/BookFavouriteButton', () => {
   }
 })
 
+type MockManageDialogProps = { open: boolean }
+
 vi.mock('@/components/books/ManageShelvesTagsDialog', () => {
   return {
-    default: function MockManageDialog({ open }: { open: boolean }) {
+    default: function MockManageDialog({ open }: MockManageDialogProps) {
       return open ? <div data-testid="manage-dialog" /> : null
     }
   }
@@ -77,14 +79,14 @@ const wishlistBook = makeUserBook('2', 'Hyperion', { status: 'to-read' })
 const finishedBook = makeUserBook('3', 'Foundation', { status: 'read' })
 const shelfBook = makeUserBook('4', 'Neuromancer', { status: 'to-read' })
 
-function makeLibrary(
-  overrides: {
-    reading?: ReturnType<typeof makeUserBook>[]
-    wishlist?: ReturnType<typeof makeUserBook>[]
-    finished?: ReturnType<typeof makeUserBook>[]
-    shelves?: ReturnType<typeof create<typeof BookShelfSchema>>[]
-  } = {}
-) {
+type MakeLibraryOverrides = {
+  reading?: ReturnType<typeof makeUserBook>[]
+  wishlist?: ReturnType<typeof makeUserBook>[]
+  finished?: ReturnType<typeof makeUserBook>[]
+  shelves?: ReturnType<typeof create<typeof BookShelfSchema>>[]
+}
+
+function makeLibrary(overrides: MakeLibraryOverrides = {}) {
   return create(LibraryResponseSchema, {
     reading: [readingBook],
     wishlist: [wishlistBook],
@@ -94,10 +96,9 @@ function makeLibrary(
   })
 }
 
-function renderLibrary(
-  library: ReturnType<typeof makeLibrary>,
-  opts: { searchQuery?: string } = {}
-) {
+type RenderLibraryInput = { searchQuery?: string }
+
+function renderLibrary(library: ReturnType<typeof makeLibrary>, opts: RenderLibraryInput = {}) {
   return render(
     <BooksLibrary
       library={library}
