@@ -13,7 +13,7 @@ How Platform is built, and the technical decisions behind it.
 
 ## Direction
 
-- Co-locate each app: its backend, frontend and protos in one folder, with the same kit / platform / apps tiers on both sides, so a change touches one tree and the web can't import across apps. Moves happen one app per PR, only for apps with no open task, smallest first.
+- Co-locate each app (layout in [engineering](../engineering.md#code-layout)).
 - Human sign-in moves to a self-hosted Pocket ID, upstream of the authorization server: passkeys only, users created there, step-up is a fresh passkey sign-in. Roles, app grants, family, agent accounts, the apps page and the authorization server stay in the platform.
 - Agents authenticate with the Workload Authorization Grant once the draft settles: the runner issues one per job and the authorization server accepts it.
 
