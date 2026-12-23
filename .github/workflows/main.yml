@@ -526,6 +526,16 @@ jobs:
             exit 1
           fi
 
+      # A Kamal upgrade can require a newer kamal-proxy, which `kamal deploy`
+      # never installs itself. Rebooting it is a brief outage.
+      - name: Update kamal-proxy if Kamal requires it
+        if: steps.version.outputs.api != 'skip'
+        env:
+          KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
+          KAMAL_REGISTRY_USERNAME: ${{ secrets.KAMAL_REGISTRY_USERNAME }}
+          KAMAL_REGISTRY_PASSWORD: ${{ secrets.KAMAL_REGISTRY_PASSWORD }}
+        run: ./scripts/update_kamal_proxy.sh config/deploy.api.yml
+
       # Kamal evaluates config/deploy.api.yml as ERB with the env below; --version
       # is the resolved commit's full SHA, which the build jobs tag with.
       - name: Deploy api via Kamal
