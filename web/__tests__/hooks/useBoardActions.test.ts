@@ -1,5 +1,4 @@
 import { act, renderHook } from '@testing-library/react'
-import type { DragEvent } from 'react'
 import { create } from '@bufbuild/protobuf'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useBoardActions } from '@/hooks/useBoardActions'
@@ -10,12 +9,10 @@ vi.mock('@/hooks/useFactory', () => ({
   useFactoryActions: () => ({ setPickupPaused: vi.fn(), move })
 }))
 
-const drop = (id: string) =>
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- a minimal event
-  ({
-    preventDefault: vi.fn(),
-    dataTransfer: { getData: () => id }
-  }) as unknown as DragEvent<HTMLElement>
+const drop = (id: string) => ({
+  preventDefault: vi.fn(),
+  dataTransfer: { getData: () => id }
+})
 
 describe('useBoardActions', () => {
   const task = create(TaskSchema, { id: 't1', status: TaskStatus.BACKLOG })

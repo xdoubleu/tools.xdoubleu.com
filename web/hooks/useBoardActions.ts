@@ -1,8 +1,16 @@
-import { useState, type DragEvent } from 'react'
+import { useState } from 'react'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { useFactoryActions } from '@/hooks/useFactory'
 import { TASK_DATA_TYPE } from '@/lib/factory/board'
 import { TaskStatus, type Task } from '@/lib/gen/factory/v1/factory_pb'
+
+type DroppedData = Pick<DataTransfer, 'getData'>
+
+/** What handling a dropped card needs from the drag event. */
+export interface CardDrop {
+  preventDefault: () => void
+  dataTransfer: DroppedData
+}
 
 /** Moving cards (drop, close epic) and pausing pickup, with what went wrong. */
 export function useBoardActions(tasks: Task[] | undefined, paused: boolean) {
@@ -46,7 +54,7 @@ export function useBoardActions(tasks: Task[] | undefined, paused: boolean) {
     }
   }
 
-  const onDrop = (status: number) => (event: DragEvent<HTMLElement>) => {
+  const onDrop = (status: number) => (event: CardDrop) => {
     event.preventDefault()
     setDragOverStatus(null)
     const id = event.dataTransfer.getData(TASK_DATA_TYPE)
