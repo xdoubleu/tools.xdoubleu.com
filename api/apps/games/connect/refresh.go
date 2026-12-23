@@ -12,6 +12,6 @@ func (h *Handler) RefreshSteam(
 	_ context.Context,
 	_ *gamesv1.RefreshSteamRequest,
 ) (*gamesv1.RefreshSteamResponse, error) {
-	h.services.WebSocket.ForceRun(jobs.SteamJobID)
+	h.jobs.ForceRun(jobs.SteamJobID)
 	return &gamesv1.RefreshSteamResponse{}, nil
 }
