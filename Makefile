@@ -374,8 +374,8 @@ test/cov/per-pkg:
 	go test ./apps/recipes/api/... \
 		-coverpkg=./apps/recipes/api/... \
 		-covermode=set -count=1 -coverprofile=cov_recipes_pkg.out
-	go test ./apps/mealplans \
-		-coverpkg=./apps/mealplans,./apps/mealplans/internal/... \
+	go test ./apps/mealplans/api \
+		-coverpkg=./apps/mealplans/api,./apps/mealplans/api/internal/... \
 		-covermode=set -count=1 -coverprofile=cov_mealplans_pkg.out
 	go test ./apps/shoppinglist \
 		-coverpkg=./apps/shoppinglist,./apps/shoppinglist/internal/... \
