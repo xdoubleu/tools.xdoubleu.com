@@ -221,6 +221,7 @@ POST /games.v1.GamesService/GetSteamDistribution: 401, 403
 POST /games.v1.GamesService/GetSteamGame: 401, 403
 POST /games.v1.GamesService/GetWikidataGaps: 401, 403
 POST /games.v1.GamesService/GetWishlist: 401, 403
+POST /games.v1.GamesService/RefreshSteam: 401, 403
 POST /games.v1.GamesService/RefreshSteamGame: 401, 403
 POST /games.v1.GamesService/SaveIntegrations: 401, 403
 POST /games.v1.GamesService/SetGameCoOp: 401, 403
