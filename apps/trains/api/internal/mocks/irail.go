@@ -77,7 +77,7 @@ func (s *StubClient) Diagnostics() services.Diagnostics {
 func NewFixtureClient(t testing.TB) *irail.HTTPClient {
 	t.Helper()
 	_, file, _, _ := runtime.Caller(0)
-	dir := filepath.Join(filepath.Dir(file), "..", "..", "pkg", "irail", "testdata")
+	dir := filepath.Join(filepath.Dir(file), "..", "outbound", "irail", "testdata")
 
 	srv := httptest.NewServer(
 		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
