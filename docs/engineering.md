@@ -18,6 +18,7 @@ How the platform is built, and the technical decisions behind it.
 - Everything server-side runs on one shared VPS: a separate service has to earn its memory against an app in the one binary.
 - Each CI check is defined once: one script lists the checks and when they apply, and it runs the same way locally and on CI runners. Workflows and agent configuration call it rather than repeat it.
 - No backwards compatibility between this repo's own parts: change both sides at once and delete the old field or path.
+- The web talks only to this platform's API, and knows nothing of what is behind it. The exceptions are file uploads to the URL the API hands out and the Kobo helper on the user's machine.
 
 ## Code layout
 
