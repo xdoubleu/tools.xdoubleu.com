@@ -2,6 +2,7 @@
 import typescriptEslint from 'typescript-eslint'
 import js from '@eslint/js'
 import uiPlugin from './eslint-rules/index.mjs'
+import design from './eslint-design.mjs'
 
 // ui/* rules (eslint-rules/). The first
 // three also apply inside components/ui; the rest police call sites.
@@ -145,5 +146,6 @@ export default [
       // Tests render bare elements as fixtures; the primitive rules don't apply.
       'no-restricted-syntax': 'off'
     }
-  }
+  },
+  ...design
 ]
