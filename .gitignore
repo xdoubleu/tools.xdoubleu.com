@@ -1,4 +1,6 @@
 .env
+# npm workspaces install here.
+node_modules/
 
 .DS_Store
 __debug_*

@@ -27,7 +27,7 @@ md='\.md$'
 # The Go server at the repo root.
 go_paths='^(apps/|cmd/|internal/|gen/|go\.(mod|sum)$|Dockerfile$|Makefile$|buf\.gen|\.sqlfluff$|scripts/check_)'
 api=0; any "$go_paths" "$md" || api=1
-web=0; any '^web/' "$md" || web=1
+web=0; any '^(web/|package(-lock)?\.json$)' "$md" || web=1
 kobo=0; any '^kobo-gateway/' "$md" || kobo=1
 runner=0; any '^factory-runner/' "$md" || runner=1
 infra=0; any '^infra/' "$md" || infra=1
