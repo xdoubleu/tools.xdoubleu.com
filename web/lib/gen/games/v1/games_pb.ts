@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file games/v1/games.proto.
  */
 export const file_games_v1_games: GenFile = /*@__PURE__*/
-  fileDesc("ChRnYW1lcy92MS9nYW1lcy5wcm90bxIIZ2FtZXMudjEikQIKBEdhbWUSCgoCaWQYASABKAUSDAoEbmFtZRgCIAEoCRITCgtpc19kZWxpc3RlZBgDIAEoCBIdChVpbl9jb21wbGV0aW9uX2F2ZXJhZ2UYDCABKAgSFwoPY29tcGxldGlvbl9yYXRlGAQgASgJEhQKDGNvbnRyaWJ1dGlvbhgFIAEoCRIQCghwbGF5dGltZRgGIAEoBRIRCglpbWFnZV91cmwYByABKAkSFgoObGFzdF9zeW5jZWRfYXQYCCABKAkSEQoJZmF2b3VyaXRlGAkgASgIEg0KBWNvX29wGA0gASgIEhkKEXNtYWxsX2NhcHN1bGVfdXJsGA4gASgJEhIKCmhlYWRlcl91cmwYDyABKAkimgEKC0FjaGlldmVtZW50EgwKBG5hbWUYASABKAkSFAoMZGlzcGxheV9uYW1lGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEhAKCGljb25fdXJsGAQgASgJEhAKCGFjaGlldmVkGAUgASgIEhsKDmdsb2JhbF9wZXJjZW50GAYgASgBSACIAQFCEQoPX2dsb2JhbF9wZXJjZW50IroCCg1TdGVhbVJlc3BvbnNlEiMKC25vdF9zdGFydGVkGAEgAygLMg4uZ2FtZXMudjEuR2FtZRIjCgtpbl9wcm9ncmVzcxgCIAMoCzIOLmdhbWVzLnYxLkdhbWUSIQoJY29tcGxldGVkGAMgAygLMg4uZ2FtZXMudjEuR2FtZRIVCg10b3RhbF9iYWNrbG9nGAQgASgFEhQKDGN1cnJlbnRfcmF0ZRgFIAEoCRIUCgxkaXN0cmlidXRpb24YBiADKAUSDgoGbGFiZWxzGAcgAygJEg4KBnZhbHVlcxgIIAMoCRISCgpkYXRlX3N0YXJ0GAkgASgJEhAKCGRhdGVfZW5kGAogASgJEiAKCGRlbGlzdGVkGAsgAygLMg4uZ2FtZXMudjEuR2FtZRIRCglyZWFsX3JhdGUYDCABKAkiXgoRU3RlYW1HYW1lUmVzcG9uc2USHAoEZ2FtZRgBIAEoCzIOLmdhbWVzLnYxLkdhbWUSKwoMYWNoaWV2ZW1lbnRzGAIgAygLMhUuZ2FtZXMudjEuQWNoaWV2ZW1lbnQiSQoZU3RlYW1EaXN0cmlidXRpb25SZXNwb25zZRINCgVsYWJlbBgBIAEoCRIdCgVnYW1lcxgCIAMoCzIOLmdhbWVzLnYxLkdhbWUi2QEKClJlY2VudEdhbWUSCgoCaWQYASABKAUSDAoEbmFtZRgCIAEoCRIXCg9jb21wbGV0aW9uX3JhdGUYAyABKAkSEQoJaW1hZ2VfdXJsGAYgASgJEhYKDmxhc3RfcGxheWVkX2F0GAcgASgJEhAKCHBsYXl0aW1lGAggASgFEhkKEXNtYWxsX2NhcHN1bGVfdXJsGAkgASgJEhIKCmhlYWRlcl91cmwYCiABKAlKBAgEEAVKBAgFEAZSDnJlY2VudF91bmxvY2tzUhBsYXN0X3VubG9ja2VkX2F0IlMKDEludGVncmF0aW9ucxIVCg1zdGVhbV91c2VyX2lkGAIgASgJSgQIARACSgQIAxAEUg1zdGVhbV9hcGlfa2V5UhFoYXJkY292ZXJfYXBpX2tleSJnCg9HZXRTdGVhbVJlcXVlc3QSEgoKZGF0ZV9zdGFydBgBIAEoCRIQCghkYXRlX2VuZBgCIAEoCRIlCgRtb2RlGAMgASgOMhIuZ2FtZXMudjEuUGxheU1vZGVIAIgBAUIHCgVfbW9kZSI6ChBHZXRTdGVhbVJlc3BvbnNlEiYKBXN0ZWFtGAEgASgLMhcuZ2FtZXMudjEuU3RlYW1SZXNwb25zZSImChNHZXRTdGVhbUdhbWVSZXF1ZXN0Eg8KB2dhbWVfaWQYASABKAUiQQoUR2V0U3RlYW1HYW1lUmVzcG9uc2USKQoEZGF0YRgBIAEoCzIbLmdhbWVzLnYxLlN0ZWFtR2FtZVJlc3BvbnNlIl0KG0dldFN0ZWFtRGlzdHJpYnV0aW9uUmVxdWVzdBIOCgZidWNrZXQYASABKAUSJQoEbW9kZRgCIAEoDjISLmdhbWVzLnYxLlBsYXlNb2RlSACIAQFCBwoFX21vZGUiUQocR2V0U3RlYW1EaXN0cmlidXRpb25SZXNwb25zZRIxCgRkYXRhGAEgASgLMiMuZ2FtZXMudjEuU3RlYW1EaXN0cmlidXRpb25SZXNwb25zZSIfCh1HZXRSZWNlbnRseUFjdGl2ZUdhbWVzUmVxdWVzdCJFCh5HZXRSZWNlbnRseUFjdGl2ZUdhbWVzUmVzcG9uc2USIwoFZ2FtZXMYASADKAsyFC5nYW1lcy52MS5SZWNlbnRHYW1lIioKF1JlZnJlc2hTdGVhbUdhbWVSZXF1ZXN0Eg8KB2dhbWVfaWQYASABKAUiRQoYUmVmcmVzaFN0ZWFtR2FtZVJlc3BvbnNlEikKBGRhdGEYASABKAsyGy5nYW1lcy52MS5TdGVhbUdhbWVSZXNwb25zZSKOAQoMV2lzaGxpc3RHYW1lEgoKAmlkGAEgASgFEgwKBG5hbWUYAiABKAkSEQoJaW1hZ2VfdXJsGAMgASgJEhAKCHByaW9yaXR5GAQgASgFEhAKCGFkZGVkX2F0GAUgASgJEhkKEXNtYWxsX2NhcHN1bGVfdXJsGAYgASgJEhIKCmhlYWRlcl91cmwYByABKAkiFAoSR2V0V2lzaGxpc3RSZXF1ZXN0IjwKE0dldFdpc2hsaXN0UmVzcG9uc2USJQoFZ2FtZXMYASADKAsyFi5nYW1lcy52MS5XaXNobGlzdEdhbWUiTAoKU2VyaWVzR2FtZRIcCgRnYW1lGAEgASgLMg4uZ2FtZXMudjEuR2FtZRIQCghwb3NpdGlvbhgCIAEoCRIOCgZwbGF5ZWQYAyABKAgikAEKBlNlcmllcxILCgNxaWQYASABKAkSDAoEbmFtZRgCIAEoCRIjCgVnYW1lcxgDIAMoCzIULmdhbWVzLnYxLlNlcmllc0dhbWUSFAoMcGxheWVkX2NvdW50GAQgASgFEhcKD2NvbXBsZXRlZF9jb3VudBgFIAEoBRIXCg9jb21wbGV0aW9uX3JhdGUYBiABKAkiEgoQR2V0U2VyaWVzUmVxdWVzdCI1ChFHZXRTZXJpZXNSZXNwb25zZRIgCgZzZXJpZXMYASADKAsyEC5nYW1lcy52MS5TZXJpZXMieQoLV2lraWRhdGFHYXASDwoHZ2FtZV9pZBgBIAEoBRIMCgRuYW1lGAIgASgJEhQKDHdpa2lkYXRhX3FpZBgDIAEoCRISCgpzZXJpZXNfcWlkGAQgASgJEhQKDHNlcmllc19sYWJlbBgFIAEoCRILCgNnYXAYBiABKAkiGAoWR2V0V2lraWRhdGFHYXBzUmVxdWVzdCI+ChdHZXRXaWtpZGF0YUdhcHNSZXNwb25zZRIjCgRnYXBzGAEgAygLMhUuZ2FtZXMudjEuV2lraWRhdGFHYXAiGAoWR2V0SW50ZWdyYXRpb25zUmVxdWVzdCJHChdHZXRJbnRlZ3JhdGlvbnNSZXNwb25zZRIsCgxpbnRlZ3JhdGlvbnMYASABKAsyFi5nYW1lcy52MS5JbnRlZ3JhdGlvbnMiRwoXU2F2ZUludGVncmF0aW9uc1JlcXVlc3QSLAoMaW50ZWdyYXRpb25zGAEgASgLMhYuZ2FtZXMudjEuSW50ZWdyYXRpb25zIhoKGFNhdmVJbnRlZ3JhdGlvbnNSZXNwb25zZSI9ChdTZXRHYW1lRmF2b3VyaXRlUmVxdWVzdBIPCgdnYW1lX2lkGAEgASgFEhEKCWZhdm91cml0ZRgCIAEoCCI4ChhTZXRHYW1lRmF2b3VyaXRlUmVzcG9uc2USHAoEZ2FtZRgBIAEoCzIOLmdhbWVzLnYxLkdhbWUiNAoSU2V0R2FtZUNvT3BSZXF1ZXN0Eg8KB2dhbWVfaWQYASABKAUSDQoFY29fb3AYAiABKAgiMwoTU2V0R2FtZUNvT3BSZXNwb25zZRIcCgRnYW1lGAEgASgLMg4uZ2FtZXMudjEuR2FtZSphCghQbGF5TW9kZRIZChVQTEFZX01PREVfVU5TUEVDSUZJRUQQABIRCg1QTEFZX01PREVfQUxMEAESEgoOUExBWV9NT0RFX1NPTE8QAhITCg9QTEFZX01PREVfQ09fT1AQAzKTCAoMR2FtZXNTZXJ2aWNlEkEKCEdldFN0ZWFtEhkuZ2FtZXMudjEuR2V0U3RlYW1SZXF1ZXN0GhouZ2FtZXMudjEuR2V0U3RlYW1SZXNwb25zZRJNCgxHZXRTdGVhbUdhbWUSHS5nYW1lcy52MS5HZXRTdGVhbUdhbWVSZXF1ZXN0Gh4uZ2FtZXMudjEuR2V0U3RlYW1HYW1lUmVzcG9uc2USZQoUR2V0U3RlYW1EaXN0cmlidXRpb24SJS5nYW1lcy52MS5HZXRTdGVhbURpc3RyaWJ1dGlvblJlcXVlc3QaJi5nYW1lcy52MS5HZXRTdGVhbURpc3RyaWJ1dGlvblJlc3BvbnNlEmsKFkdldFJlY2VudGx5QWN0aXZlR2FtZXMSJy5nYW1lcy52MS5HZXRSZWNlbnRseUFjdGl2ZUdhbWVzUmVxdWVzdBooLmdhbWVzLnYxLkdldFJlY2VudGx5QWN0aXZlR2FtZXNSZXNwb25zZRJZChBSZWZyZXNoU3RlYW1HYW1lEiEuZ2FtZXMudjEuUmVmcmVzaFN0ZWFtR2FtZVJlcXVlc3QaIi5nYW1lcy52MS5SZWZyZXNoU3RlYW1HYW1lUmVzcG9uc2USSgoLR2V0V2lzaGxpc3QSHC5nYW1lcy52MS5HZXRXaXNobGlzdFJlcXVlc3QaHS5nYW1lcy52MS5HZXRXaXNobGlzdFJlc3BvbnNlEkQKCUdldFNlcmllcxIaLmdhbWVzLnYxLkdldFNlcmllc1JlcXVlc3QaGy5nYW1lcy52MS5HZXRTZXJpZXNSZXNwb25zZRJWCg9HZXRXaWtpZGF0YUdhcHMSIC5nYW1lcy52MS5HZXRXaWtpZGF0YUdhcHNSZXF1ZXN0GiEuZ2FtZXMudjEuR2V0V2lraWRhdGFHYXBzUmVzcG9uc2USVgoPR2V0SW50ZWdyYXRpb25zEiAuZ2FtZXMudjEuR2V0SW50ZWdyYXRpb25zUmVxdWVzdBohLmdhbWVzLnYxLkdldEludGVncmF0aW9uc1Jlc3BvbnNlElkKEFNhdmVJbnRlZ3JhdGlvbnMSIS5nYW1lcy52MS5TYXZlSW50ZWdyYXRpb25zUmVxdWVzdBoiLmdhbWVzLnYxLlNhdmVJbnRlZ3JhdGlvbnNSZXNwb25zZRJZChBTZXRHYW1lRmF2b3VyaXRlEiEuZ2FtZXMudjEuU2V0R2FtZUZhdm91cml0ZVJlcXVlc3QaIi5nYW1lcy52MS5TZXRHYW1lRmF2b3VyaXRlUmVzcG9uc2USSgoLU2V0R2FtZUNvT3ASHC5nYW1lcy52MS5TZXRHYW1lQ29PcFJlcXVlc3QaHS5nYW1lcy52MS5TZXRHYW1lQ29PcFJlc3BvbnNlQilaJ3Rvb2xzLnhkb3VibGV1LmNvbS9nZW4vZ2FtZXMvdjE7Z2FtZXN2MWIGcHJvdG8z");
+  fileDesc("ChRnYW1lcy92MS9nYW1lcy5wcm90bxIIZ2FtZXMudjEikQIKBEdhbWUSCgoCaWQYASABKAUSDAoEbmFtZRgCIAEoCRITCgtpc19kZWxpc3RlZBgDIAEoCBIdChVpbl9jb21wbGV0aW9uX2F2ZXJhZ2UYDCABKAgSFwoPY29tcGxldGlvbl9yYXRlGAQgASgJEhQKDGNvbnRyaWJ1dGlvbhgFIAEoCRIQCghwbGF5dGltZRgGIAEoBRIRCglpbWFnZV91cmwYByABKAkSFgoObGFzdF9zeW5jZWRfYXQYCCABKAkSEQoJZmF2b3VyaXRlGAkgASgIEg0KBWNvX29wGA0gASgIEhkKEXNtYWxsX2NhcHN1bGVfdXJsGA4gASgJEhIKCmhlYWRlcl91cmwYDyABKAkimgEKC0FjaGlldmVtZW50EgwKBG5hbWUYASABKAkSFAoMZGlzcGxheV9uYW1lGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEhAKCGljb25fdXJsGAQgASgJEhAKCGFjaGlldmVkGAUgASgIEhsKDmdsb2JhbF9wZXJjZW50GAYgASgBSACIAQFCEQoPX2dsb2JhbF9wZXJjZW50IroCCg1TdGVhbVJlc3BvbnNlEiMKC25vdF9zdGFydGVkGAEgAygLMg4uZ2FtZXMudjEuR2FtZRIjCgtpbl9wcm9ncmVzcxgCIAMoCzIOLmdhbWVzLnYxLkdhbWUSIQoJY29tcGxldGVkGAMgAygLMg4uZ2FtZXMudjEuR2FtZRIVCg10b3RhbF9iYWNrbG9nGAQgASgFEhQKDGN1cnJlbnRfcmF0ZRgFIAEoCRIUCgxkaXN0cmlidXRpb24YBiADKAUSDgoGbGFiZWxzGAcgAygJEg4KBnZhbHVlcxgIIAMoCRISCgpkYXRlX3N0YXJ0GAkgASgJEhAKCGRhdGVfZW5kGAogASgJEiAKCGRlbGlzdGVkGAsgAygLMg4uZ2FtZXMudjEuR2FtZRIRCglyZWFsX3JhdGUYDCABKAkiXgoRU3RlYW1HYW1lUmVzcG9uc2USHAoEZ2FtZRgBIAEoCzIOLmdhbWVzLnYxLkdhbWUSKwoMYWNoaWV2ZW1lbnRzGAIgAygLMhUuZ2FtZXMudjEuQWNoaWV2ZW1lbnQiSQoZU3RlYW1EaXN0cmlidXRpb25SZXNwb25zZRINCgVsYWJlbBgBIAEoCRIdCgVnYW1lcxgCIAMoCzIOLmdhbWVzLnYxLkdhbWUi2QEKClJlY2VudEdhbWUSCgoCaWQYASABKAUSDAoEbmFtZRgCIAEoCRIXCg9jb21wbGV0aW9uX3JhdGUYAyABKAkSEQoJaW1hZ2VfdXJsGAYgASgJEhYKDmxhc3RfcGxheWVkX2F0GAcgASgJEhAKCHBsYXl0aW1lGAggASgFEhkKEXNtYWxsX2NhcHN1bGVfdXJsGAkgASgJEhIKCmhlYWRlcl91cmwYCiABKAlKBAgEEAVKBAgFEAZSDnJlY2VudF91bmxvY2tzUhBsYXN0X3VubG9ja2VkX2F0IlMKDEludGVncmF0aW9ucxIVCg1zdGVhbV91c2VyX2lkGAIgASgJSgQIARACSgQIAxAEUg1zdGVhbV9hcGlfa2V5UhFoYXJkY292ZXJfYXBpX2tleSJnCg9HZXRTdGVhbVJlcXVlc3QSEgoKZGF0ZV9zdGFydBgBIAEoCRIQCghkYXRlX2VuZBgCIAEoCRIlCgRtb2RlGAMgASgOMhIuZ2FtZXMudjEuUGxheU1vZGVIAIgBAUIHCgVfbW9kZSI6ChBHZXRTdGVhbVJlc3BvbnNlEiYKBXN0ZWFtGAEgASgLMhcuZ2FtZXMudjEuU3RlYW1SZXNwb25zZSImChNHZXRTdGVhbUdhbWVSZXF1ZXN0Eg8KB2dhbWVfaWQYASABKAUiQQoUR2V0U3RlYW1HYW1lUmVzcG9uc2USKQoEZGF0YRgBIAEoCzIbLmdhbWVzLnYxLlN0ZWFtR2FtZVJlc3BvbnNlIl0KG0dldFN0ZWFtRGlzdHJpYnV0aW9uUmVxdWVzdBIOCgZidWNrZXQYASABKAUSJQoEbW9kZRgCIAEoDjISLmdhbWVzLnYxLlBsYXlNb2RlSACIAQFCBwoFX21vZGUiUQocR2V0U3RlYW1EaXN0cmlidXRpb25SZXNwb25zZRIxCgRkYXRhGAEgASgLMiMuZ2FtZXMudjEuU3RlYW1EaXN0cmlidXRpb25SZXNwb25zZSIfCh1HZXRSZWNlbnRseUFjdGl2ZUdhbWVzUmVxdWVzdCJFCh5HZXRSZWNlbnRseUFjdGl2ZUdhbWVzUmVzcG9uc2USIwoFZ2FtZXMYASADKAsyFC5nYW1lcy52MS5SZWNlbnRHYW1lIioKF1JlZnJlc2hTdGVhbUdhbWVSZXF1ZXN0Eg8KB2dhbWVfaWQYASABKAUiRQoYUmVmcmVzaFN0ZWFtR2FtZVJlc3BvbnNlEikKBGRhdGEYASABKAsyGy5nYW1lcy52MS5TdGVhbUdhbWVSZXNwb25zZSIVChNSZWZyZXNoU3RlYW1SZXF1ZXN0IhYKFFJlZnJlc2hTdGVhbVJlc3BvbnNlIo4BCgxXaXNobGlzdEdhbWUSCgoCaWQYASABKAUSDAoEbmFtZRgCIAEoCRIRCglpbWFnZV91cmwYAyABKAkSEAoIcHJpb3JpdHkYBCABKAUSEAoIYWRkZWRfYXQYBSABKAkSGQoRc21hbGxfY2Fwc3VsZV91cmwYBiABKAkSEgoKaGVhZGVyX3VybBgHIAEoCSIUChJHZXRXaXNobGlzdFJlcXVlc3QiPAoTR2V0V2lzaGxpc3RSZXNwb25zZRIlCgVnYW1lcxgBIAMoCzIWLmdhbWVzLnYxLldpc2hsaXN0R2FtZSJMCgpTZXJpZXNHYW1lEhwKBGdhbWUYASABKAsyDi5nYW1lcy52MS5HYW1lEhAKCHBvc2l0aW9uGAIgASgJEg4KBnBsYXllZBgDIAEoCCKQAQoGU2VyaWVzEgsKA3FpZBgBIAEoCRIMCgRuYW1lGAIgASgJEiMKBWdhbWVzGAMgAygLMhQuZ2FtZXMudjEuU2VyaWVzR2FtZRIUCgxwbGF5ZWRfY291bnQYBCABKAUSFwoPY29tcGxldGVkX2NvdW50GAUgASgFEhcKD2NvbXBsZXRpb25fcmF0ZRgGIAEoCSISChBHZXRTZXJpZXNSZXF1ZXN0IjUKEUdldFNlcmllc1Jlc3BvbnNlEiAKBnNlcmllcxgBIAMoCzIQLmdhbWVzLnYxLlNlcmllcyJ5CgtXaWtpZGF0YUdhcBIPCgdnYW1lX2lkGAEgASgFEgwKBG5hbWUYAiABKAkSFAoMd2lraWRhdGFfcWlkGAMgASgJEhIKCnNlcmllc19xaWQYBCABKAkSFAoMc2VyaWVzX2xhYmVsGAUgASgJEgsKA2dhcBgGIAEoCSIYChZHZXRXaWtpZGF0YUdhcHNSZXF1ZXN0Ij4KF0dldFdpa2lkYXRhR2Fwc1Jlc3BvbnNlEiMKBGdhcHMYASADKAsyFS5nYW1lcy52MS5XaWtpZGF0YUdhcCIYChZHZXRJbnRlZ3JhdGlvbnNSZXF1ZXN0IkcKF0dldEludGVncmF0aW9uc1Jlc3BvbnNlEiwKDGludGVncmF0aW9ucxgBIAEoCzIWLmdhbWVzLnYxLkludGVncmF0aW9ucyJHChdTYXZlSW50ZWdyYXRpb25zUmVxdWVzdBIsCgxpbnRlZ3JhdGlvbnMYASABKAsyFi5nYW1lcy52MS5JbnRlZ3JhdGlvbnMiGgoYU2F2ZUludGVncmF0aW9uc1Jlc3BvbnNlIj0KF1NldEdhbWVGYXZvdXJpdGVSZXF1ZXN0Eg8KB2dhbWVfaWQYASABKAUSEQoJZmF2b3VyaXRlGAIgASgIIjgKGFNldEdhbWVGYXZvdXJpdGVSZXNwb25zZRIcCgRnYW1lGAEgASgLMg4uZ2FtZXMudjEuR2FtZSI0ChJTZXRHYW1lQ29PcFJlcXVlc3QSDwoHZ2FtZV9pZBgBIAEoBRINCgVjb19vcBgCIAEoCCIzChNTZXRHYW1lQ29PcFJlc3BvbnNlEhwKBGdhbWUYASABKAsyDi5nYW1lcy52MS5HYW1lKmEKCFBsYXlNb2RlEhkKFVBMQVlfTU9ERV9VTlNQRUNJRklFRBAAEhEKDVBMQVlfTU9ERV9BTEwQARISCg5QTEFZX01PREVfU09MTxACEhMKD1BMQVlfTU9ERV9DT19PUBADMuIICgxHYW1lc1NlcnZpY2USQQoIR2V0U3RlYW0SGS5nYW1lcy52MS5HZXRTdGVhbVJlcXVlc3QaGi5nYW1lcy52MS5HZXRTdGVhbVJlc3BvbnNlEk0KDEdldFN0ZWFtR2FtZRIdLmdhbWVzLnYxLkdldFN0ZWFtR2FtZVJlcXVlc3QaHi5nYW1lcy52MS5HZXRTdGVhbUdhbWVSZXNwb25zZRJlChRHZXRTdGVhbURpc3RyaWJ1dGlvbhIlLmdhbWVzLnYxLkdldFN0ZWFtRGlzdHJpYnV0aW9uUmVxdWVzdBomLmdhbWVzLnYxLkdldFN0ZWFtRGlzdHJpYnV0aW9uUmVzcG9uc2USawoWR2V0UmVjZW50bHlBY3RpdmVHYW1lcxInLmdhbWVzLnYxLkdldFJlY2VudGx5QWN0aXZlR2FtZXNSZXF1ZXN0GiguZ2FtZXMudjEuR2V0UmVjZW50bHlBY3RpdmVHYW1lc1Jlc3BvbnNlEk0KDFJlZnJlc2hTdGVhbRIdLmdhbWVzLnYxLlJlZnJlc2hTdGVhbVJlcXVlc3QaHi5nYW1lcy52MS5SZWZyZXNoU3RlYW1SZXNwb25zZRJZChBSZWZyZXNoU3RlYW1HYW1lEiEuZ2FtZXMudjEuUmVmcmVzaFN0ZWFtR2FtZVJlcXVlc3QaIi5nYW1lcy52MS5SZWZyZXNoU3RlYW1HYW1lUmVzcG9uc2USSgoLR2V0V2lzaGxpc3QSHC5nYW1lcy52MS5HZXRXaXNobGlzdFJlcXVlc3QaHS5nYW1lcy52MS5HZXRXaXNobGlzdFJlc3BvbnNlEkQKCUdldFNlcmllcxIaLmdhbWVzLnYxLkdldFNlcmllc1JlcXVlc3QaGy5nYW1lcy52MS5HZXRTZXJpZXNSZXNwb25zZRJWCg9HZXRXaWtpZGF0YUdhcHMSIC5nYW1lcy52MS5HZXRXaWtpZGF0YUdhcHNSZXF1ZXN0GiEuZ2FtZXMudjEuR2V0V2lraWRhdGFHYXBzUmVzcG9uc2USVgoPR2V0SW50ZWdyYXRpb25zEiAuZ2FtZXMudjEuR2V0SW50ZWdyYXRpb25zUmVxdWVzdBohLmdhbWVzLnYxLkdldEludGVncmF0aW9uc1Jlc3BvbnNlElkKEFNhdmVJbnRlZ3JhdGlvbnMSIS5nYW1lcy52MS5TYXZlSW50ZWdyYXRpb25zUmVxdWVzdBoiLmdhbWVzLnYxLlNhdmVJbnRlZ3JhdGlvbnNSZXNwb25zZRJZChBTZXRHYW1lRmF2b3VyaXRlEiEuZ2FtZXMudjEuU2V0R2FtZUZhdm91cml0ZVJlcXVlc3QaIi5nYW1lcy52MS5TZXRHYW1lRmF2b3VyaXRlUmVzcG9uc2USSgoLU2V0R2FtZUNvT3ASHC5nYW1lcy52MS5TZXRHYW1lQ29PcFJlcXVlc3QaHS5nYW1lcy52MS5TZXRHYW1lQ29PcFJlc3BvbnNlQilaJ3Rvb2xzLnhkb3VibGV1LmNvbS9nZW4vZ2FtZXMvdjE7Z2FtZXN2MWIGcHJvdG8z");
 
 /**
  * @generated from message games.v1.Game
@@ -513,6 +513,32 @@ export const RefreshSteamGameResponseSchema: GenMessage<RefreshSteamGameResponse
   messageDesc(file_games_v1_games, 16);
 
 /**
+ * @generated from message games.v1.RefreshSteamRequest
+ */
+export type RefreshSteamRequest = Message<"games.v1.RefreshSteamRequest"> & {
+};
+
+/**
+ * Describes the message games.v1.RefreshSteamRequest.
+ * Use `create(RefreshSteamRequestSchema)` to create a new message.
+ */
+export const RefreshSteamRequestSchema: GenMessage<RefreshSteamRequest> = /*@__PURE__*/
+  messageDesc(file_games_v1_games, 17);
+
+/**
+ * @generated from message games.v1.RefreshSteamResponse
+ */
+export type RefreshSteamResponse = Message<"games.v1.RefreshSteamResponse"> & {
+};
+
+/**
+ * Describes the message games.v1.RefreshSteamResponse.
+ * Use `create(RefreshSteamResponseSchema)` to create a new message.
+ */
+export const RefreshSteamResponseSchema: GenMessage<RefreshSteamResponse> = /*@__PURE__*/
+  messageDesc(file_games_v1_games, 18);
+
+/**
  * @generated from message games.v1.WishlistGame
  */
 export type WishlistGame = Message<"games.v1.WishlistGame"> & {
@@ -561,7 +587,7 @@ export type WishlistGame = Message<"games.v1.WishlistGame"> & {
  * Use `create(WishlistGameSchema)` to create a new message.
  */
 export const WishlistGameSchema: GenMessage<WishlistGame> = /*@__PURE__*/
-  messageDesc(file_games_v1_games, 17);
+  messageDesc(file_games_v1_games, 19);
 
 /**
  * @generated from message games.v1.GetWishlistRequest
@@ -574,7 +600,7 @@ export type GetWishlistRequest = Message<"games.v1.GetWishlistRequest"> & {
  * Use `create(GetWishlistRequestSchema)` to create a new message.
  */
 export const GetWishlistRequestSchema: GenMessage<GetWishlistRequest> = /*@__PURE__*/
-  messageDesc(file_games_v1_games, 18);
+  messageDesc(file_games_v1_games, 20);
 
 /**
  * @generated from message games.v1.GetWishlistResponse
@@ -591,7 +617,7 @@ export type GetWishlistResponse = Message<"games.v1.GetWishlistResponse"> & {
  * Use `create(GetWishlistResponseSchema)` to create a new message.
  */
 export const GetWishlistResponseSchema: GenMessage<GetWishlistResponse> = /*@__PURE__*/
-  messageDesc(file_games_v1_games, 19);
+  messageDesc(file_games_v1_games, 21);
 
 /**
  * SeriesGame is an owned game in a Wikidata series (P179).
@@ -624,7 +650,7 @@ export type SeriesGame = Message<"games.v1.SeriesGame"> & {
  * Use `create(SeriesGameSchema)` to create a new message.
  */
 export const SeriesGameSchema: GenMessage<SeriesGame> = /*@__PURE__*/
-  messageDesc(file_games_v1_games, 20);
+  messageDesc(file_games_v1_games, 22);
 
 /**
  * Series groups the user's owned games by the series they belong to.
@@ -672,7 +698,7 @@ export type Series = Message<"games.v1.Series"> & {
  * Use `create(SeriesSchema)` to create a new message.
  */
 export const SeriesSchema: GenMessage<Series> = /*@__PURE__*/
-  messageDesc(file_games_v1_games, 21);
+  messageDesc(file_games_v1_games, 23);
 
 /**
  * @generated from message games.v1.GetSeriesRequest
@@ -685,7 +711,7 @@ export type GetSeriesRequest = Message<"games.v1.GetSeriesRequest"> & {
  * Use `create(GetSeriesRequestSchema)` to create a new message.
  */
 export const GetSeriesRequestSchema: GenMessage<GetSeriesRequest> = /*@__PURE__*/
-  messageDesc(file_games_v1_games, 22);
+  messageDesc(file_games_v1_games, 24);
 
 /**
  * @generated from message games.v1.GetSeriesResponse
@@ -702,7 +728,7 @@ export type GetSeriesResponse = Message<"games.v1.GetSeriesResponse"> & {
  * Use `create(GetSeriesResponseSchema)` to create a new message.
  */
 export const GetSeriesResponseSchema: GenMessage<GetSeriesResponse> = /*@__PURE__*/
-  messageDesc(file_games_v1_games, 23);
+  messageDesc(file_games_v1_games, 25);
 
 /**
  * WikidataGap is a library game missing Wikidata data.
@@ -750,7 +776,7 @@ export type WikidataGap = Message<"games.v1.WikidataGap"> & {
  * Use `create(WikidataGapSchema)` to create a new message.
  */
 export const WikidataGapSchema: GenMessage<WikidataGap> = /*@__PURE__*/
-  messageDesc(file_games_v1_games, 24);
+  messageDesc(file_games_v1_games, 26);
 
 /**
  * @generated from message games.v1.GetWikidataGapsRequest
@@ -763,7 +789,7 @@ export type GetWikidataGapsRequest = Message<"games.v1.GetWikidataGapsRequest"> 
  * Use `create(GetWikidataGapsRequestSchema)` to create a new message.
  */
 export const GetWikidataGapsRequestSchema: GenMessage<GetWikidataGapsRequest> = /*@__PURE__*/
-  messageDesc(file_games_v1_games, 25);
+  messageDesc(file_games_v1_games, 27);
 
 /**
  * @generated from message games.v1.GetWikidataGapsResponse
@@ -780,7 +806,7 @@ export type GetWikidataGapsResponse = Message<"games.v1.GetWikidataGapsResponse"
  * Use `create(GetWikidataGapsResponseSchema)` to create a new message.
  */
 export const GetWikidataGapsResponseSchema: GenMessage<GetWikidataGapsResponse> = /*@__PURE__*/
-  messageDesc(file_games_v1_games, 26);
+  messageDesc(file_games_v1_games, 28);
 
 /**
  * @generated from message games.v1.GetIntegrationsRequest
@@ -793,7 +819,7 @@ export type GetIntegrationsRequest = Message<"games.v1.GetIntegrationsRequest"> 
  * Use `create(GetIntegrationsRequestSchema)` to create a new message.
  */
 export const GetIntegrationsRequestSchema: GenMessage<GetIntegrationsRequest> = /*@__PURE__*/
-  messageDesc(file_games_v1_games, 27);
+  messageDesc(file_games_v1_games, 29);
 
 /**
  * @generated from message games.v1.GetIntegrationsResponse
@@ -810,7 +836,7 @@ export type GetIntegrationsResponse = Message<"games.v1.GetIntegrationsResponse"
  * Use `create(GetIntegrationsResponseSchema)` to create a new message.
  */
 export const GetIntegrationsResponseSchema: GenMessage<GetIntegrationsResponse> = /*@__PURE__*/
-  messageDesc(file_games_v1_games, 28);
+  messageDesc(file_games_v1_games, 30);
 
 /**
  * @generated from message games.v1.SaveIntegrationsRequest
@@ -827,7 +853,7 @@ export type SaveIntegrationsRequest = Message<"games.v1.SaveIntegrationsRequest"
  * Use `create(SaveIntegrationsRequestSchema)` to create a new message.
  */
 export const SaveIntegrationsRequestSchema: GenMessage<SaveIntegrationsRequest> = /*@__PURE__*/
-  messageDesc(file_games_v1_games, 29);
+  messageDesc(file_games_v1_games, 31);
 
 /**
  * @generated from message games.v1.SaveIntegrationsResponse
@@ -840,7 +866,7 @@ export type SaveIntegrationsResponse = Message<"games.v1.SaveIntegrationsRespons
  * Use `create(SaveIntegrationsResponseSchema)` to create a new message.
  */
 export const SaveIntegrationsResponseSchema: GenMessage<SaveIntegrationsResponse> = /*@__PURE__*/
-  messageDesc(file_games_v1_games, 30);
+  messageDesc(file_games_v1_games, 32);
 
 /**
  * @generated from message games.v1.SetGameFavouriteRequest
@@ -862,7 +888,7 @@ export type SetGameFavouriteRequest = Message<"games.v1.SetGameFavouriteRequest"
  * Use `create(SetGameFavouriteRequestSchema)` to create a new message.
  */
 export const SetGameFavouriteRequestSchema: GenMessage<SetGameFavouriteRequest> = /*@__PURE__*/
-  messageDesc(file_games_v1_games, 31);
+  messageDesc(file_games_v1_games, 33);
 
 /**
  * @generated from message games.v1.SetGameFavouriteResponse
@@ -879,7 +905,7 @@ export type SetGameFavouriteResponse = Message<"games.v1.SetGameFavouriteRespons
  * Use `create(SetGameFavouriteResponseSchema)` to create a new message.
  */
 export const SetGameFavouriteResponseSchema: GenMessage<SetGameFavouriteResponse> = /*@__PURE__*/
-  messageDesc(file_games_v1_games, 32);
+  messageDesc(file_games_v1_games, 34);
 
 /**
  * @generated from message games.v1.SetGameCoOpRequest
@@ -901,7 +927,7 @@ export type SetGameCoOpRequest = Message<"games.v1.SetGameCoOpRequest"> & {
  * Use `create(SetGameCoOpRequestSchema)` to create a new message.
  */
 export const SetGameCoOpRequestSchema: GenMessage<SetGameCoOpRequest> = /*@__PURE__*/
-  messageDesc(file_games_v1_games, 33);
+  messageDesc(file_games_v1_games, 35);
 
 /**
  * @generated from message games.v1.SetGameCoOpResponse
@@ -918,7 +944,7 @@ export type SetGameCoOpResponse = Message<"games.v1.SetGameCoOpResponse"> & {
  * Use `create(SetGameCoOpResponseSchema)` to create a new message.
  */
 export const SetGameCoOpResponseSchema: GenMessage<SetGameCoOpResponse> = /*@__PURE__*/
-  messageDesc(file_games_v1_games, 34);
+  messageDesc(file_games_v1_games, 36);
 
 /**
  * PlayMode filters library reads by the user-set co-op flag.
@@ -988,6 +1014,16 @@ export const GamesService: GenService<{
     methodKind: "unary";
     input: typeof GetRecentlyActiveGamesRequestSchema;
     output: typeof GetRecentlyActiveGamesResponseSchema;
+  },
+  /**
+   * Starts a library sync; progress arrives on the games progress socket.
+   *
+   * @generated from rpc games.v1.GamesService.RefreshSteam
+   */
+  refreshSteam: {
+    methodKind: "unary";
+    input: typeof RefreshSteamRequestSchema;
+    output: typeof RefreshSteamResponseSchema;
   },
   /**
    * @generated from rpc games.v1.GamesService.RefreshSteamGame

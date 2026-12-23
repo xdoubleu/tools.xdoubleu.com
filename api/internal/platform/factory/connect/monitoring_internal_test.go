@@ -36,6 +36,7 @@ func monitoringDeps(src services.MonitorSource) *Deps {
 	return &Deps{
 		Services: nil, Logger: nil, HeartbeatHold: 0, StepUp: nil,
 		Monitor: &services.Monitor{Sources: []services.MonitorSource{src}},
+		WebDir:  "",
 	}
 }
 

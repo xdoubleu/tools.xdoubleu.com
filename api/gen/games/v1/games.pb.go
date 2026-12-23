@@ -1143,6 +1143,78 @@ func (x *RefreshSteamGameResponse) GetData() *SteamGameResponse {
 	return nil
 }
 
+type RefreshSteamRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RefreshSteamRequest) Reset() {
+	*x = RefreshSteamRequest{}
+	mi := &file_games_v1_games_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RefreshSteamRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RefreshSteamRequest) ProtoMessage() {}
+
+func (x *RefreshSteamRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_games_v1_games_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RefreshSteamRequest.ProtoReflect.Descriptor instead.
+func (*RefreshSteamRequest) Descriptor() ([]byte, []int) {
+	return file_games_v1_games_proto_rawDescGZIP(), []int{17}
+}
+
+type RefreshSteamResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RefreshSteamResponse) Reset() {
+	*x = RefreshSteamResponse{}
+	mi := &file_games_v1_games_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RefreshSteamResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RefreshSteamResponse) ProtoMessage() {}
+
+func (x *RefreshSteamResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_games_v1_games_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RefreshSteamResponse.ProtoReflect.Descriptor instead.
+func (*RefreshSteamResponse) Descriptor() ([]byte, []int) {
+	return file_games_v1_games_proto_rawDescGZIP(), []int{18}
+}
+
 type WishlistGame struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Id       int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -1160,7 +1232,7 @@ type WishlistGame struct {
 
 func (x *WishlistGame) Reset() {
 	*x = WishlistGame{}
-	mi := &file_games_v1_games_proto_msgTypes[17]
+	mi := &file_games_v1_games_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1172,7 +1244,7 @@ func (x *WishlistGame) String() string {
 func (*WishlistGame) ProtoMessage() {}
 
 func (x *WishlistGame) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[17]
+	mi := &file_games_v1_games_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1185,7 +1257,7 @@ func (x *WishlistGame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WishlistGame.ProtoReflect.Descriptor instead.
 func (*WishlistGame) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{17}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *WishlistGame) GetId() int32 {
@@ -1245,7 +1317,7 @@ type GetWishlistRequest struct {
 
 func (x *GetWishlistRequest) Reset() {
 	*x = GetWishlistRequest{}
-	mi := &file_games_v1_games_proto_msgTypes[18]
+	mi := &file_games_v1_games_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1257,7 +1329,7 @@ func (x *GetWishlistRequest) String() string {
 func (*GetWishlistRequest) ProtoMessage() {}
 
 func (x *GetWishlistRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[18]
+	mi := &file_games_v1_games_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1270,7 +1342,7 @@ func (x *GetWishlistRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWishlistRequest.ProtoReflect.Descriptor instead.
 func (*GetWishlistRequest) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{18}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{20}
 }
 
 type GetWishlistResponse struct {
@@ -1282,7 +1354,7 @@ type GetWishlistResponse struct {
 
 func (x *GetWishlistResponse) Reset() {
 	*x = GetWishlistResponse{}
-	mi := &file_games_v1_games_proto_msgTypes[19]
+	mi := &file_games_v1_games_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1294,7 +1366,7 @@ func (x *GetWishlistResponse) String() string {
 func (*GetWishlistResponse) ProtoMessage() {}
 
 func (x *GetWishlistResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[19]
+	mi := &file_games_v1_games_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1307,7 +1379,7 @@ func (x *GetWishlistResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWishlistResponse.ProtoReflect.Descriptor instead.
 func (*GetWishlistResponse) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{19}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *GetWishlistResponse) GetGames() []*WishlistGame {
@@ -1331,7 +1403,7 @@ type SeriesGame struct {
 
 func (x *SeriesGame) Reset() {
 	*x = SeriesGame{}
-	mi := &file_games_v1_games_proto_msgTypes[20]
+	mi := &file_games_v1_games_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1343,7 +1415,7 @@ func (x *SeriesGame) String() string {
 func (*SeriesGame) ProtoMessage() {}
 
 func (x *SeriesGame) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[20]
+	mi := &file_games_v1_games_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1356,7 +1428,7 @@ func (x *SeriesGame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SeriesGame.ProtoReflect.Descriptor instead.
 func (*SeriesGame) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{20}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *SeriesGame) GetGame() *Game {
@@ -1397,7 +1469,7 @@ type Series struct {
 
 func (x *Series) Reset() {
 	*x = Series{}
-	mi := &file_games_v1_games_proto_msgTypes[21]
+	mi := &file_games_v1_games_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1409,7 +1481,7 @@ func (x *Series) String() string {
 func (*Series) ProtoMessage() {}
 
 func (x *Series) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[21]
+	mi := &file_games_v1_games_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1422,7 +1494,7 @@ func (x *Series) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Series.ProtoReflect.Descriptor instead.
 func (*Series) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{21}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *Series) GetQid() string {
@@ -1475,7 +1547,7 @@ type GetSeriesRequest struct {
 
 func (x *GetSeriesRequest) Reset() {
 	*x = GetSeriesRequest{}
-	mi := &file_games_v1_games_proto_msgTypes[22]
+	mi := &file_games_v1_games_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1487,7 +1559,7 @@ func (x *GetSeriesRequest) String() string {
 func (*GetSeriesRequest) ProtoMessage() {}
 
 func (x *GetSeriesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[22]
+	mi := &file_games_v1_games_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1500,7 +1572,7 @@ func (x *GetSeriesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSeriesRequest.ProtoReflect.Descriptor instead.
 func (*GetSeriesRequest) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{22}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{24}
 }
 
 type GetSeriesResponse struct {
@@ -1512,7 +1584,7 @@ type GetSeriesResponse struct {
 
 func (x *GetSeriesResponse) Reset() {
 	*x = GetSeriesResponse{}
-	mi := &file_games_v1_games_proto_msgTypes[23]
+	mi := &file_games_v1_games_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1524,7 +1596,7 @@ func (x *GetSeriesResponse) String() string {
 func (*GetSeriesResponse) ProtoMessage() {}
 
 func (x *GetSeriesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[23]
+	mi := &file_games_v1_games_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1537,7 +1609,7 @@ func (x *GetSeriesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSeriesResponse.ProtoReflect.Descriptor instead.
 func (*GetSeriesResponse) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{23}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *GetSeriesResponse) GetSeries() []*Series {
@@ -1564,7 +1636,7 @@ type WikidataGap struct {
 
 func (x *WikidataGap) Reset() {
 	*x = WikidataGap{}
-	mi := &file_games_v1_games_proto_msgTypes[24]
+	mi := &file_games_v1_games_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1576,7 +1648,7 @@ func (x *WikidataGap) String() string {
 func (*WikidataGap) ProtoMessage() {}
 
 func (x *WikidataGap) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[24]
+	mi := &file_games_v1_games_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1589,7 +1661,7 @@ func (x *WikidataGap) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WikidataGap.ProtoReflect.Descriptor instead.
 func (*WikidataGap) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{24}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *WikidataGap) GetGameId() int32 {
@@ -1642,7 +1714,7 @@ type GetWikidataGapsRequest struct {
 
 func (x *GetWikidataGapsRequest) Reset() {
 	*x = GetWikidataGapsRequest{}
-	mi := &file_games_v1_games_proto_msgTypes[25]
+	mi := &file_games_v1_games_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1654,7 +1726,7 @@ func (x *GetWikidataGapsRequest) String() string {
 func (*GetWikidataGapsRequest) ProtoMessage() {}
 
 func (x *GetWikidataGapsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[25]
+	mi := &file_games_v1_games_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1667,7 +1739,7 @@ func (x *GetWikidataGapsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWikidataGapsRequest.ProtoReflect.Descriptor instead.
 func (*GetWikidataGapsRequest) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{25}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{27}
 }
 
 type GetWikidataGapsResponse struct {
@@ -1679,7 +1751,7 @@ type GetWikidataGapsResponse struct {
 
 func (x *GetWikidataGapsResponse) Reset() {
 	*x = GetWikidataGapsResponse{}
-	mi := &file_games_v1_games_proto_msgTypes[26]
+	mi := &file_games_v1_games_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1691,7 +1763,7 @@ func (x *GetWikidataGapsResponse) String() string {
 func (*GetWikidataGapsResponse) ProtoMessage() {}
 
 func (x *GetWikidataGapsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[26]
+	mi := &file_games_v1_games_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1704,7 +1776,7 @@ func (x *GetWikidataGapsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWikidataGapsResponse.ProtoReflect.Descriptor instead.
 func (*GetWikidataGapsResponse) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{26}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *GetWikidataGapsResponse) GetGaps() []*WikidataGap {
@@ -1722,7 +1794,7 @@ type GetIntegrationsRequest struct {
 
 func (x *GetIntegrationsRequest) Reset() {
 	*x = GetIntegrationsRequest{}
-	mi := &file_games_v1_games_proto_msgTypes[27]
+	mi := &file_games_v1_games_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1734,7 +1806,7 @@ func (x *GetIntegrationsRequest) String() string {
 func (*GetIntegrationsRequest) ProtoMessage() {}
 
 func (x *GetIntegrationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[27]
+	mi := &file_games_v1_games_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1747,7 +1819,7 @@ func (x *GetIntegrationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetIntegrationsRequest.ProtoReflect.Descriptor instead.
 func (*GetIntegrationsRequest) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{27}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{29}
 }
 
 type GetIntegrationsResponse struct {
@@ -1759,7 +1831,7 @@ type GetIntegrationsResponse struct {
 
 func (x *GetIntegrationsResponse) Reset() {
 	*x = GetIntegrationsResponse{}
-	mi := &file_games_v1_games_proto_msgTypes[28]
+	mi := &file_games_v1_games_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1771,7 +1843,7 @@ func (x *GetIntegrationsResponse) String() string {
 func (*GetIntegrationsResponse) ProtoMessage() {}
 
 func (x *GetIntegrationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[28]
+	mi := &file_games_v1_games_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1784,7 +1856,7 @@ func (x *GetIntegrationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetIntegrationsResponse.ProtoReflect.Descriptor instead.
 func (*GetIntegrationsResponse) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{28}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *GetIntegrationsResponse) GetIntegrations() *Integrations {
@@ -1803,7 +1875,7 @@ type SaveIntegrationsRequest struct {
 
 func (x *SaveIntegrationsRequest) Reset() {
 	*x = SaveIntegrationsRequest{}
-	mi := &file_games_v1_games_proto_msgTypes[29]
+	mi := &file_games_v1_games_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1815,7 +1887,7 @@ func (x *SaveIntegrationsRequest) String() string {
 func (*SaveIntegrationsRequest) ProtoMessage() {}
 
 func (x *SaveIntegrationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[29]
+	mi := &file_games_v1_games_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1828,7 +1900,7 @@ func (x *SaveIntegrationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveIntegrationsRequest.ProtoReflect.Descriptor instead.
 func (*SaveIntegrationsRequest) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{29}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SaveIntegrationsRequest) GetIntegrations() *Integrations {
@@ -1846,7 +1918,7 @@ type SaveIntegrationsResponse struct {
 
 func (x *SaveIntegrationsResponse) Reset() {
 	*x = SaveIntegrationsResponse{}
-	mi := &file_games_v1_games_proto_msgTypes[30]
+	mi := &file_games_v1_games_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1858,7 +1930,7 @@ func (x *SaveIntegrationsResponse) String() string {
 func (*SaveIntegrationsResponse) ProtoMessage() {}
 
 func (x *SaveIntegrationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[30]
+	mi := &file_games_v1_games_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1871,7 +1943,7 @@ func (x *SaveIntegrationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveIntegrationsResponse.ProtoReflect.Descriptor instead.
 func (*SaveIntegrationsResponse) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{30}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{32}
 }
 
 type SetGameFavouriteRequest struct {
@@ -1884,7 +1956,7 @@ type SetGameFavouriteRequest struct {
 
 func (x *SetGameFavouriteRequest) Reset() {
 	*x = SetGameFavouriteRequest{}
-	mi := &file_games_v1_games_proto_msgTypes[31]
+	mi := &file_games_v1_games_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1896,7 +1968,7 @@ func (x *SetGameFavouriteRequest) String() string {
 func (*SetGameFavouriteRequest) ProtoMessage() {}
 
 func (x *SetGameFavouriteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[31]
+	mi := &file_games_v1_games_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1909,7 +1981,7 @@ func (x *SetGameFavouriteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetGameFavouriteRequest.ProtoReflect.Descriptor instead.
 func (*SetGameFavouriteRequest) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{31}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *SetGameFavouriteRequest) GetGameId() int32 {
@@ -1935,7 +2007,7 @@ type SetGameFavouriteResponse struct {
 
 func (x *SetGameFavouriteResponse) Reset() {
 	*x = SetGameFavouriteResponse{}
-	mi := &file_games_v1_games_proto_msgTypes[32]
+	mi := &file_games_v1_games_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1947,7 +2019,7 @@ func (x *SetGameFavouriteResponse) String() string {
 func (*SetGameFavouriteResponse) ProtoMessage() {}
 
 func (x *SetGameFavouriteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[32]
+	mi := &file_games_v1_games_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1960,7 +2032,7 @@ func (x *SetGameFavouriteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetGameFavouriteResponse.ProtoReflect.Descriptor instead.
 func (*SetGameFavouriteResponse) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{32}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *SetGameFavouriteResponse) GetGame() *Game {
@@ -1980,7 +2052,7 @@ type SetGameCoOpRequest struct {
 
 func (x *SetGameCoOpRequest) Reset() {
 	*x = SetGameCoOpRequest{}
-	mi := &file_games_v1_games_proto_msgTypes[33]
+	mi := &file_games_v1_games_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1992,7 +2064,7 @@ func (x *SetGameCoOpRequest) String() string {
 func (*SetGameCoOpRequest) ProtoMessage() {}
 
 func (x *SetGameCoOpRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[33]
+	mi := &file_games_v1_games_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2005,7 +2077,7 @@ func (x *SetGameCoOpRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetGameCoOpRequest.ProtoReflect.Descriptor instead.
 func (*SetGameCoOpRequest) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{33}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *SetGameCoOpRequest) GetGameId() int32 {
@@ -2031,7 +2103,7 @@ type SetGameCoOpResponse struct {
 
 func (x *SetGameCoOpResponse) Reset() {
 	*x = SetGameCoOpResponse{}
-	mi := &file_games_v1_games_proto_msgTypes[34]
+	mi := &file_games_v1_games_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2043,7 +2115,7 @@ func (x *SetGameCoOpResponse) String() string {
 func (*SetGameCoOpResponse) ProtoMessage() {}
 
 func (x *SetGameCoOpResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[34]
+	mi := &file_games_v1_games_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2056,7 +2128,7 @@ func (x *SetGameCoOpResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetGameCoOpResponse.ProtoReflect.Descriptor instead.
 func (*SetGameCoOpResponse) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{34}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *SetGameCoOpResponse) GetGame() *Game {
@@ -2156,7 +2228,9 @@ const file_games_v1_games_proto_rawDesc = "" +
 	"\x17RefreshSteamGameRequest\x12\x17\n" +
 	"\agame_id\x18\x01 \x01(\x05R\x06gameId\"K\n" +
 	"\x18RefreshSteamGameResponse\x12/\n" +
-	"\x04data\x18\x01 \x01(\v2\x1b.games.v1.SteamGameResponseR\x04data\"\xd1\x01\n" +
+	"\x04data\x18\x01 \x01(\v2\x1b.games.v1.SteamGameResponseR\x04data\"\x15\n" +
+	"\x13RefreshSteamRequest\"\x16\n" +
+	"\x14RefreshSteamResponse\"\xd1\x01\n" +
 	"\fWishlistGame\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1b\n" +
@@ -2215,12 +2289,13 @@ const file_games_v1_games_proto_rawDesc = "" +
 	"\x15PLAY_MODE_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rPLAY_MODE_ALL\x10\x01\x12\x12\n" +
 	"\x0ePLAY_MODE_SOLO\x10\x02\x12\x13\n" +
-	"\x0fPLAY_MODE_CO_OP\x10\x032\x93\b\n" +
+	"\x0fPLAY_MODE_CO_OP\x10\x032\xe2\b\n" +
 	"\fGamesService\x12A\n" +
 	"\bGetSteam\x12\x19.games.v1.GetSteamRequest\x1a\x1a.games.v1.GetSteamResponse\x12M\n" +
 	"\fGetSteamGame\x12\x1d.games.v1.GetSteamGameRequest\x1a\x1e.games.v1.GetSteamGameResponse\x12e\n" +
 	"\x14GetSteamDistribution\x12%.games.v1.GetSteamDistributionRequest\x1a&.games.v1.GetSteamDistributionResponse\x12k\n" +
-	"\x16GetRecentlyActiveGames\x12'.games.v1.GetRecentlyActiveGamesRequest\x1a(.games.v1.GetRecentlyActiveGamesResponse\x12Y\n" +
+	"\x16GetRecentlyActiveGames\x12'.games.v1.GetRecentlyActiveGamesRequest\x1a(.games.v1.GetRecentlyActiveGamesResponse\x12M\n" +
+	"\fRefreshSteam\x12\x1d.games.v1.RefreshSteamRequest\x1a\x1e.games.v1.RefreshSteamResponse\x12Y\n" +
 	"\x10RefreshSteamGame\x12!.games.v1.RefreshSteamGameRequest\x1a\".games.v1.RefreshSteamGameResponse\x12J\n" +
 	"\vGetWishlist\x12\x1c.games.v1.GetWishlistRequest\x1a\x1d.games.v1.GetWishlistResponse\x12D\n" +
 	"\tGetSeries\x12\x1a.games.v1.GetSeriesRequest\x1a\x1b.games.v1.GetSeriesResponse\x12V\n" +
@@ -2243,7 +2318,7 @@ func file_games_v1_games_proto_rawDescGZIP() []byte {
 }
 
 var file_games_v1_games_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_games_v1_games_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
+var file_games_v1_games_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
 var file_games_v1_games_proto_goTypes = []any{
 	(PlayMode)(0),                          // 0: games.v1.PlayMode
 	(*Game)(nil),                           // 1: games.v1.Game
@@ -2263,24 +2338,26 @@ var file_games_v1_games_proto_goTypes = []any{
 	(*GetRecentlyActiveGamesResponse)(nil), // 15: games.v1.GetRecentlyActiveGamesResponse
 	(*RefreshSteamGameRequest)(nil),        // 16: games.v1.RefreshSteamGameRequest
 	(*RefreshSteamGameResponse)(nil),       // 17: games.v1.RefreshSteamGameResponse
-	(*WishlistGame)(nil),                   // 18: games.v1.WishlistGame
-	(*GetWishlistRequest)(nil),             // 19: games.v1.GetWishlistRequest
-	(*GetWishlistResponse)(nil),            // 20: games.v1.GetWishlistResponse
-	(*SeriesGame)(nil),                     // 21: games.v1.SeriesGame
-	(*Series)(nil),                         // 22: games.v1.Series
-	(*GetSeriesRequest)(nil),               // 23: games.v1.GetSeriesRequest
-	(*GetSeriesResponse)(nil),              // 24: games.v1.GetSeriesResponse
-	(*WikidataGap)(nil),                    // 25: games.v1.WikidataGap
-	(*GetWikidataGapsRequest)(nil),         // 26: games.v1.GetWikidataGapsRequest
-	(*GetWikidataGapsResponse)(nil),        // 27: games.v1.GetWikidataGapsResponse
-	(*GetIntegrationsRequest)(nil),         // 28: games.v1.GetIntegrationsRequest
-	(*GetIntegrationsResponse)(nil),        // 29: games.v1.GetIntegrationsResponse
-	(*SaveIntegrationsRequest)(nil),        // 30: games.v1.SaveIntegrationsRequest
-	(*SaveIntegrationsResponse)(nil),       // 31: games.v1.SaveIntegrationsResponse
-	(*SetGameFavouriteRequest)(nil),        // 32: games.v1.SetGameFavouriteRequest
-	(*SetGameFavouriteResponse)(nil),       // 33: games.v1.SetGameFavouriteResponse
-	(*SetGameCoOpRequest)(nil),             // 34: games.v1.SetGameCoOpRequest
-	(*SetGameCoOpResponse)(nil),            // 35: games.v1.SetGameCoOpResponse
+	(*RefreshSteamRequest)(nil),            // 18: games.v1.RefreshSteamRequest
+	(*RefreshSteamResponse)(nil),           // 19: games.v1.RefreshSteamResponse
+	(*WishlistGame)(nil),                   // 20: games.v1.WishlistGame
+	(*GetWishlistRequest)(nil),             // 21: games.v1.GetWishlistRequest
+	(*GetWishlistResponse)(nil),            // 22: games.v1.GetWishlistResponse
+	(*SeriesGame)(nil),                     // 23: games.v1.SeriesGame
+	(*Series)(nil),                         // 24: games.v1.Series
+	(*GetSeriesRequest)(nil),               // 25: games.v1.GetSeriesRequest
+	(*GetSeriesResponse)(nil),              // 26: games.v1.GetSeriesResponse
+	(*WikidataGap)(nil),                    // 27: games.v1.WikidataGap
+	(*GetWikidataGapsRequest)(nil),         // 28: games.v1.GetWikidataGapsRequest
+	(*GetWikidataGapsResponse)(nil),        // 29: games.v1.GetWikidataGapsResponse
+	(*GetIntegrationsRequest)(nil),         // 30: games.v1.GetIntegrationsRequest
+	(*GetIntegrationsResponse)(nil),        // 31: games.v1.GetIntegrationsResponse
+	(*SaveIntegrationsRequest)(nil),        // 32: games.v1.SaveIntegrationsRequest
+	(*SaveIntegrationsResponse)(nil),       // 33: games.v1.SaveIntegrationsResponse
+	(*SetGameFavouriteRequest)(nil),        // 34: games.v1.SetGameFavouriteRequest
+	(*SetGameFavouriteResponse)(nil),       // 35: games.v1.SetGameFavouriteResponse
+	(*SetGameCoOpRequest)(nil),             // 36: games.v1.SetGameCoOpRequest
+	(*SetGameCoOpResponse)(nil),            // 37: games.v1.SetGameCoOpResponse
 }
 var file_games_v1_games_proto_depIdxs = []int32{
 	1,  // 0: games.v1.SteamResponse.not_started:type_name -> games.v1.Game
@@ -2297,11 +2374,11 @@ var file_games_v1_games_proto_depIdxs = []int32{
 	5,  // 11: games.v1.GetSteamDistributionResponse.data:type_name -> games.v1.SteamDistributionResponse
 	6,  // 12: games.v1.GetRecentlyActiveGamesResponse.games:type_name -> games.v1.RecentGame
 	4,  // 13: games.v1.RefreshSteamGameResponse.data:type_name -> games.v1.SteamGameResponse
-	18, // 14: games.v1.GetWishlistResponse.games:type_name -> games.v1.WishlistGame
+	20, // 14: games.v1.GetWishlistResponse.games:type_name -> games.v1.WishlistGame
 	1,  // 15: games.v1.SeriesGame.game:type_name -> games.v1.Game
-	21, // 16: games.v1.Series.games:type_name -> games.v1.SeriesGame
-	22, // 17: games.v1.GetSeriesResponse.series:type_name -> games.v1.Series
-	25, // 18: games.v1.GetWikidataGapsResponse.gaps:type_name -> games.v1.WikidataGap
+	23, // 16: games.v1.Series.games:type_name -> games.v1.SeriesGame
+	24, // 17: games.v1.GetSeriesResponse.series:type_name -> games.v1.Series
+	27, // 18: games.v1.GetWikidataGapsResponse.gaps:type_name -> games.v1.WikidataGap
 	7,  // 19: games.v1.GetIntegrationsResponse.integrations:type_name -> games.v1.Integrations
 	7,  // 20: games.v1.SaveIntegrationsRequest.integrations:type_name -> games.v1.Integrations
 	1,  // 21: games.v1.SetGameFavouriteResponse.game:type_name -> games.v1.Game
@@ -2310,28 +2387,30 @@ var file_games_v1_games_proto_depIdxs = []int32{
 	10, // 24: games.v1.GamesService.GetSteamGame:input_type -> games.v1.GetSteamGameRequest
 	12, // 25: games.v1.GamesService.GetSteamDistribution:input_type -> games.v1.GetSteamDistributionRequest
 	14, // 26: games.v1.GamesService.GetRecentlyActiveGames:input_type -> games.v1.GetRecentlyActiveGamesRequest
-	16, // 27: games.v1.GamesService.RefreshSteamGame:input_type -> games.v1.RefreshSteamGameRequest
-	19, // 28: games.v1.GamesService.GetWishlist:input_type -> games.v1.GetWishlistRequest
-	23, // 29: games.v1.GamesService.GetSeries:input_type -> games.v1.GetSeriesRequest
-	26, // 30: games.v1.GamesService.GetWikidataGaps:input_type -> games.v1.GetWikidataGapsRequest
-	28, // 31: games.v1.GamesService.GetIntegrations:input_type -> games.v1.GetIntegrationsRequest
-	30, // 32: games.v1.GamesService.SaveIntegrations:input_type -> games.v1.SaveIntegrationsRequest
-	32, // 33: games.v1.GamesService.SetGameFavourite:input_type -> games.v1.SetGameFavouriteRequest
-	34, // 34: games.v1.GamesService.SetGameCoOp:input_type -> games.v1.SetGameCoOpRequest
-	9,  // 35: games.v1.GamesService.GetSteam:output_type -> games.v1.GetSteamResponse
-	11, // 36: games.v1.GamesService.GetSteamGame:output_type -> games.v1.GetSteamGameResponse
-	13, // 37: games.v1.GamesService.GetSteamDistribution:output_type -> games.v1.GetSteamDistributionResponse
-	15, // 38: games.v1.GamesService.GetRecentlyActiveGames:output_type -> games.v1.GetRecentlyActiveGamesResponse
-	17, // 39: games.v1.GamesService.RefreshSteamGame:output_type -> games.v1.RefreshSteamGameResponse
-	20, // 40: games.v1.GamesService.GetWishlist:output_type -> games.v1.GetWishlistResponse
-	24, // 41: games.v1.GamesService.GetSeries:output_type -> games.v1.GetSeriesResponse
-	27, // 42: games.v1.GamesService.GetWikidataGaps:output_type -> games.v1.GetWikidataGapsResponse
-	29, // 43: games.v1.GamesService.GetIntegrations:output_type -> games.v1.GetIntegrationsResponse
-	31, // 44: games.v1.GamesService.SaveIntegrations:output_type -> games.v1.SaveIntegrationsResponse
-	33, // 45: games.v1.GamesService.SetGameFavourite:output_type -> games.v1.SetGameFavouriteResponse
-	35, // 46: games.v1.GamesService.SetGameCoOp:output_type -> games.v1.SetGameCoOpResponse
-	35, // [35:47] is the sub-list for method output_type
-	23, // [23:35] is the sub-list for method input_type
+	18, // 27: games.v1.GamesService.RefreshSteam:input_type -> games.v1.RefreshSteamRequest
+	16, // 28: games.v1.GamesService.RefreshSteamGame:input_type -> games.v1.RefreshSteamGameRequest
+	21, // 29: games.v1.GamesService.GetWishlist:input_type -> games.v1.GetWishlistRequest
+	25, // 30: games.v1.GamesService.GetSeries:input_type -> games.v1.GetSeriesRequest
+	28, // 31: games.v1.GamesService.GetWikidataGaps:input_type -> games.v1.GetWikidataGapsRequest
+	30, // 32: games.v1.GamesService.GetIntegrations:input_type -> games.v1.GetIntegrationsRequest
+	32, // 33: games.v1.GamesService.SaveIntegrations:input_type -> games.v1.SaveIntegrationsRequest
+	34, // 34: games.v1.GamesService.SetGameFavourite:input_type -> games.v1.SetGameFavouriteRequest
+	36, // 35: games.v1.GamesService.SetGameCoOp:input_type -> games.v1.SetGameCoOpRequest
+	9,  // 36: games.v1.GamesService.GetSteam:output_type -> games.v1.GetSteamResponse
+	11, // 37: games.v1.GamesService.GetSteamGame:output_type -> games.v1.GetSteamGameResponse
+	13, // 38: games.v1.GamesService.GetSteamDistribution:output_type -> games.v1.GetSteamDistributionResponse
+	15, // 39: games.v1.GamesService.GetRecentlyActiveGames:output_type -> games.v1.GetRecentlyActiveGamesResponse
+	19, // 40: games.v1.GamesService.RefreshSteam:output_type -> games.v1.RefreshSteamResponse
+	17, // 41: games.v1.GamesService.RefreshSteamGame:output_type -> games.v1.RefreshSteamGameResponse
+	22, // 42: games.v1.GamesService.GetWishlist:output_type -> games.v1.GetWishlistResponse
+	26, // 43: games.v1.GamesService.GetSeries:output_type -> games.v1.GetSeriesResponse
+	29, // 44: games.v1.GamesService.GetWikidataGaps:output_type -> games.v1.GetWikidataGapsResponse
+	31, // 45: games.v1.GamesService.GetIntegrations:output_type -> games.v1.GetIntegrationsResponse
+	33, // 46: games.v1.GamesService.SaveIntegrations:output_type -> games.v1.SaveIntegrationsResponse
+	35, // 47: games.v1.GamesService.SetGameFavourite:output_type -> games.v1.SetGameFavouriteResponse
+	37, // 48: games.v1.GamesService.SetGameCoOp:output_type -> games.v1.SetGameCoOpResponse
+	36, // [36:49] is the sub-list for method output_type
+	23, // [23:36] is the sub-list for method input_type
 	23, // [23:23] is the sub-list for extension type_name
 	23, // [23:23] is the sub-list for extension extendee
 	0,  // [0:23] is the sub-list for field type_name
@@ -2351,7 +2430,7 @@ func file_games_v1_games_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_games_v1_games_proto_rawDesc), len(file_games_v1_games_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   35,
+			NumMessages:   37,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

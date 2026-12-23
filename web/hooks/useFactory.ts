@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
 import useSWR, { useSWRConfig } from 'swr'
-import { fetchRunnerRelease } from '@/lib/factory/runnerRelease'
 import { swrKeys } from '@/lib/swrKeys'
 import { createServiceClient } from '@/lib/client'
 import { AgentAccountService } from '@/lib/gen/factory/v1/agent_accounts_pb'
@@ -66,13 +65,6 @@ export function useFactoryRunners() {
   return useSWR<ListRunnersResponse, Error>(swrKeys.factoryRunners, () => client.listRunners({}), {
     refreshInterval: RUNNER_POLL_MS
   })
-}
-
-/** The release the served runner binary was built from; empty when none is published. */
-export function useRunnerRelease() {
-  return useSWR<string, Error>(swrKeys.factoryRunnerRelease, () =>
-    fetchRunnerRelease(swrKeys.factoryRunnerRelease)
-  )
 }
 
 /** One task with its comments; no fetch without an id. */

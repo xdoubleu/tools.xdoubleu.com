@@ -3,6 +3,8 @@ package connect
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -26,7 +28,11 @@ type StepUp interface {
 // answered: under the 25-second budget of a long route.
 const DefaultHeartbeatHold = 20 * time.Second
 
-const bearerPrefix = "Bearer "
+const (
+	bearerPrefix = "Bearer "
+	// runnerReleaseFile is written by build-factory-runner.yml.
+	runnerReleaseFile = "factory-runner-release.txt"
+)
 
 func protoRunner(r *models.Runner, now time.Time) *factoryv1.Runner {
 	return &factoryv1.Runner{
@@ -47,6 +53,15 @@ func formatTime(t *time.Time) string {
 		return ""
 	}
 	return t.Format(time.RFC3339)
+}
+
+// runnerRelease is empty when no release is published.
+func runnerRelease(webDir string) string {
+	raw, err := os.ReadFile(filepath.Join(webDir, "downloads", runnerReleaseFile))
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(raw))
 }
 
 // runnerAdminHandler is the admin side of pairing: an admin in a browser
@@ -74,7 +89,9 @@ func (h *runnerAdminHandler) ListRunners(
 	for i := range runners {
 		out[i] = protoRunner(&runners[i], now)
 	}
-	return &factoryv1.ListRunnersResponse{Runners: out}, nil
+	return &factoryv1.ListRunnersResponse{
+		Runners: out, Release: runnerRelease(h.app.WebDir),
+	}, nil
 }
 
 func (h *runnerAdminHandler) CreateRunner(

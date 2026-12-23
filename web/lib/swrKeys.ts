@@ -128,8 +128,6 @@ export const swrKeys = {
   factoryRunners: '/factory/runners',
   factoryRoutines: '/factory/routines',
   factoryMonitoring: '/factory/monitoring',
-  localGitHubApp: '/local/github-app',
-  factoryRunnerRelease: '/downloads/factory-runner-release.txt',
   factoryTask: (id: string) => ['/factory/task', id] as const,
   factoryJobEvents: (jobId: string) => ['/factory/job-events', jobId] as const,
 

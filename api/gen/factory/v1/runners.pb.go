@@ -173,8 +173,11 @@ func (*ListRunnersRequest) Descriptor() ([]byte, []int) {
 }
 
 type ListRunnersResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Runners       []*Runner              `protobuf:"bytes,1,rep,name=runners,proto3" json:"runners,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Runners []*Runner              `protobuf:"bytes,1,rep,name=runners,proto3" json:"runners,omitempty"`
+	// The release the served runner binary was built from; empty when none is
+	// published.
+	Release       string `protobuf:"bytes,2,opt,name=release,proto3" json:"release,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -214,6 +217,13 @@ func (x *ListRunnersResponse) GetRunners() []*Runner {
 		return x.Runners
 	}
 	return nil
+}
+
+func (x *ListRunnersResponse) GetRelease() string {
+	if x != nil {
+		return x.Release
+	}
+	return ""
 }
 
 // Only one runner can be active at a time: revoke the current one first.
@@ -1798,9 +1808,10 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\x12pairing_expires_at\x18\a \x01(\tR\x10pairingExpiresAt\x12\x16\n" +
 	"\x06online\x18\b \x01(\bR\x06online\x12\x19\n" +
 	"\bjobs_off\x18\t \x01(\tR\ajobsOff\"\x14\n" +
-	"\x12ListRunnersRequest\"C\n" +
+	"\x12ListRunnersRequest\"]\n" +
 	"\x13ListRunnersResponse\x12,\n" +
-	"\arunners\x18\x01 \x03(\v2\x12.factory.v1.RunnerR\arunners\"F\n" +
+	"\arunners\x18\x01 \x03(\v2\x12.factory.v1.RunnerR\arunners\x12\x18\n" +
+	"\arelease\x18\x02 \x01(\tR\arelease\"F\n" +
 	"\x13CreateRunnerRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1b\n" +
 	"\ttotp_code\x18\x02 \x01(\tR\btotpCode\"e\n" +

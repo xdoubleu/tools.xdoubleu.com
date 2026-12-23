@@ -26,6 +26,9 @@ message Runner {
 message ListRunnersRequest {}
 message ListRunnersResponse {
   repeated Runner runners = 1;
+  // The release the served runner binary was built from; empty when none is
+  // published.
+  string release = 2;
 }
 
 // Only one runner can be active at a time: revoke the current one first.
