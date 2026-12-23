@@ -10,6 +10,7 @@ set -euo pipefail
 #
 # An app that has moved to apps/<app>/api is also held to these: it imports no
 # other app (apps/internal is shared), nothing under internal/ imports inbound/,
+# services/ and domain/ never import outbound/,
 # and inbound/ and the root package never import an outbound/ package (app.go
 # wires them).
 
@@ -56,7 +57,14 @@ for api in apps/*/api; do
       fi
     done
     case $f in
-    "$api"/internal/*) forbid "$f" "$api/inbound" "internal/ never imports inbound/" ;;
+    "$api"/internal/*)
+      forbid "$f" "$api/inbound" "internal/ never imports inbound/"
+      case $f in
+      */services/* | */domain/*)
+        forbid "$f" "$api/internal/([a-z]+/)?outbound" "services and domain never import outbound"
+        ;;
+      esac
+      ;;
     "$api"/inbound/*) forbid "$f" "$api/internal/([a-z]+/)?outbound" "inbound calls services, never outbound" ;;
     "$api"/app.go) ;;
     "$api"/*/*) ;;
