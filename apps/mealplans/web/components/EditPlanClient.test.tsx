@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 
-vi.mock('@/hooks/useMealPlans', () => ({
+vi.mock('../hooks/useMealPlans', () => ({
   useMealPlan: vi.fn()
 }))
 
@@ -8,13 +8,13 @@ vi.mock('@/hooks/navigation', () => ({
   useRouter: () => ({ push: vi.fn() })
 }))
 
-vi.mock('@/components/mealplans/PlanForm', () => ({
+vi.mock('./PlanForm', () => ({
   __esModule: true,
   default: () => <div data-testid="plan-form" />
 }))
 
-import EditPlanClient from '@/app/mealplans/[id]/edit/EditPlanClient'
-import { useMealPlan } from '@/hooks/useMealPlans'
+import EditPlanClient from './EditPlanClient'
+import { useMealPlan } from '../hooks/useMealPlans'
 import { create } from '@bufbuild/protobuf'
 import { PlanSchema, GetPlanResponseSchema } from '@/lib/gen/mealplans/v1/mealplans_pb'
 import type { GetPlanResponse } from '@/lib/gen/mealplans/v1/mealplans_pb'

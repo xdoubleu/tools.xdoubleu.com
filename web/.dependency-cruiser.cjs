@@ -27,7 +27,6 @@ const DOMAIN_HOOKS = {
   ],
   games: ['useGames'],
   learningpaths: ['useLearningPaths', 'useTodoistConnection'],
-  mealplans: ['useMealPlans'],
   monitoring: ['useMonitoring'],
   movies: ['useMovies'],
   factory: ['useFactory', 'useBoardActions', 'useBoardFilters'],

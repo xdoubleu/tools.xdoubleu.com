@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 
-vi.mock('@/hooks/useMealPlans', () => ({
+vi.mock('../hooks/useMealPlans', () => ({
   useAddMeal: vi.fn(),
   useUpdateMeal: vi.fn(),
   useDeleteMeal: vi.fn(),
@@ -12,8 +12,8 @@ vi.mock('@/hooks/useIngredientCatalog', () => ({
   useItemCategories: () => ({ data: undefined })
 }))
 vi.mock('@/lib/env', () => ({ getApiUrl: () => 'http://localhost' }))
-vi.mock('@/lib/mealplans/mealPlanCalendar', async (importOriginal) => {
-  const { compareMeals } = await importOriginal<typeof import('@/lib/mealplans/mealPlanCalendar')>()
+vi.mock('../lib/mealPlanCalendar', async (importOriginal) => {
+  const { compareMeals } = await importOriginal<typeof import('../lib/mealPlanCalendar')>()
   const week = Array.from({ length: 7 }, (_, i) => {
     const d = new Date('2026-05-25')
     d.setDate(d.getDate() + i)
@@ -33,8 +33,8 @@ import {
   useDeleteMeal,
   useMoveMeal,
   useMealSuggestions
-} from '@/hooks/useMealPlans'
-import MealPlanCalendar from '@/components/mealplans/MealPlanCalendar'
+} from '../hooks/useMealPlans'
+import MealPlanCalendar from './MealPlanCalendar'
 import { create } from '@bufbuild/protobuf'
 import {
   PlanSchema,

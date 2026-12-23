@@ -7,7 +7,10 @@ type Pages = { default: React.ComponentType }
 // Every route renders without throwing while its data is still loading. Pages
 // are thin compositions of the clients tested elsewhere, so this guards the
 // wiring (imports, params, router hooks) rather than behavior.
-const pages = import.meta.glob<Pages>('../../app/**/page.tsx')
+const pages = import.meta.glob<Pages>([
+  '../../app/**/page.tsx',
+  '../../../apps/*/web/pages/**/page.tsx'
+])
 
 const pending = () => new Proxy({}, { get: () => () => new Promise(() => {}) })
 

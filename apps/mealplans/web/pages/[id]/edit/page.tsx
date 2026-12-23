@@ -1,5 +1,5 @@
 import { useRouteParams } from '@/hooks/navigation'
-import EditPlanClient from './EditPlanClient'
+import EditPlanClient from '../../../components/EditPlanClient'
 
 type EditPlanRouteParams = { id: string }
 

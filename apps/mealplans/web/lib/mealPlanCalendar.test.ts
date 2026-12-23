@@ -1,9 +1,4 @@
-import {
-  getWeekDates,
-  formatMealDate,
-  compareMeals,
-  MEAL_SLOTS
-} from '@/lib/mealplans/mealPlanCalendar'
+import { getWeekDates, formatMealDate, compareMeals, MEAL_SLOTS } from './mealPlanCalendar'
 
 describe('mealPlanCalendar', () => {
   describe('compareMeals', () => {

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 
-vi.mock('@/hooks/useMealPlans', () => ({
+vi.mock('../hooks/useMealPlans', () => ({
   useMealPlans: vi.fn()
 }))
 
@@ -9,8 +9,8 @@ vi.mock('@/hooks/navigation', () => ({
   useRouter: () => ({ replace })
 }))
 
-import PlansListClient from '@/components/mealplans/PlansListClient'
-import { useMealPlans } from '@/hooks/useMealPlans'
+import PlansListClient from './PlansListClient'
+import { useMealPlans } from '../hooks/useMealPlans'
 import { create } from '@bufbuild/protobuf'
 import { PlanSchema, ListPlansResponseSchema } from '@/lib/gen/mealplans/v1/mealplans_pb'
 import type { ListPlansResponse } from '@/lib/gen/mealplans/v1/mealplans_pb'

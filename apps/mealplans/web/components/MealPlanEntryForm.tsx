@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { Recipe } from '@/lib/gen/recipes/v1/recipes_pb'
 import type { MealSuggestion } from './useMealCalendarState'
-import RecipeCombobox from '@/components/mealplans/RecipeCombobox'
+import RecipeCombobox from './RecipeCombobox'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'

@@ -1,6 +1,6 @@
 import { useRouter } from '@/hooks/navigation'
-import { useMealPlan } from '@/hooks/useMealPlans'
-import PlanForm from '@/components/mealplans/PlanForm'
+import { useMealPlan } from '../hooks/useMealPlans'
+import PlanForm from './PlanForm'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { ErrorState, LoadingState } from '@/components/ui/states'

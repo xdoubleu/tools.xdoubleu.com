@@ -18,7 +18,7 @@ vi.mock('@/hooks/useIngredientCatalog', () => ({
   queueItemCategory
 }))
 
-import MealPlanEntryForm from '@/components/mealplans/MealPlanEntryForm'
+import MealPlanEntryForm from './MealPlanEntryForm'
 import { create } from '@bufbuild/protobuf'
 import { RecipeSchema } from '@/lib/gen/recipes/v1/recipes_pb'
 

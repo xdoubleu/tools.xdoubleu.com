@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
-import { getWeekDates } from '@/lib/mealplans/mealPlanCalendar'
+import { getWeekDates } from '../lib/mealPlanCalendar'
 import type { Plan, PlanMeal } from '@/lib/gen/mealplans/v1/mealplans_pb'
 import type { Recipe } from '@/lib/gen/recipes/v1/recipes_pb'
 import MealPlanEntryForm from './MealPlanEntryForm'

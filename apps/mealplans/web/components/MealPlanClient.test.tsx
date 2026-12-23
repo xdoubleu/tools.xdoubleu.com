@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
-vi.mock('@/hooks/useMealPlans', () => ({
+vi.mock('../hooks/useMealPlans', () => ({
   useMealPlan: vi.fn(),
   useAddMeal: vi.fn(),
   useDeleteMeal: vi.fn(),
@@ -8,7 +8,7 @@ vi.mock('@/hooks/useMealPlans', () => ({
   useUnsharePlan: vi.fn()
 }))
 
-vi.mock('../../../../apps/recipes/web/hooks/useRecipes', () => ({
+vi.mock('../../../recipes/web/hooks/useRecipes', () => ({
   useAllRecipes: vi.fn()
 }))
 
@@ -22,7 +22,7 @@ type MockCalendarProps = {
   onOpenRecipe: (id: string) => void
 }
 
-vi.mock('@/components/mealplans/MealPlanCalendar', () => {
+vi.mock('./MealPlanCalendar', () => {
   return {
     default: function MockCalendar({ onNextWeek, onThisWeek, onOpenRecipe }: MockCalendarProps) {
       return (
@@ -39,9 +39,9 @@ vi.mock('@/components/mealplans/MealPlanCalendar', () => {
 
 vi.mock('@/lib/env', () => ({ getApiUrl: () => 'http://localhost' }))
 
-import MealPlanClient from '@/app/mealplans/[id]/MealPlanClient'
-import { useMealPlan } from '@/hooks/useMealPlans'
-import { useAllRecipes } from '../../../../apps/recipes/web/hooks/useRecipes'
+import MealPlanClient from './MealPlanClient'
+import { useMealPlan } from '../hooks/useMealPlans'
+import { useAllRecipes } from '../../../recipes/web/hooks/useRecipes'
 import { useRouter } from '@/hooks/navigation'
 import { create } from '@bufbuild/protobuf'
 import { PlanSchema, GetPlanResponseSchema } from '@/lib/gen/mealplans/v1/mealplans_pb'

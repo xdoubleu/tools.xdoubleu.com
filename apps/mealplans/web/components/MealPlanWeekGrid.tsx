@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react'
 import { CalendarPlus } from 'lucide-react'
-import { formatMealDate, MEAL_SLOTS } from '@/lib/mealplans/mealPlanCalendar'
+import { formatMealDate, MEAL_SLOTS } from '../lib/mealPlanCalendar'
 import type { PlanMeal } from '@/lib/gen/mealplans/v1/mealplans_pb'
 import type { Recipe } from '@/lib/gen/recipes/v1/recipes_pb'
 import MealPlanMealChip from './MealPlanMealChip'

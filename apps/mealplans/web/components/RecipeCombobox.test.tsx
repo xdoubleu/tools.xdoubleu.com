@@ -1,6 +1,6 @@
 import { create } from '@bufbuild/protobuf'
 import { render, screen, fireEvent } from '@testing-library/react'
-import RecipeCombobox from '@/components/mealplans/RecipeCombobox'
+import RecipeCombobox from './RecipeCombobox'
 import { RecipeSchema } from '@/lib/gen/recipes/v1/recipes_pb'
 
 const recipes = [

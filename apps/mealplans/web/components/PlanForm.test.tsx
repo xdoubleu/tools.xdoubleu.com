@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
-vi.mock('@/hooks/useMealPlans', () => ({
+vi.mock('../hooks/useMealPlans', () => ({
   useUpdatePlan: vi.fn(),
   useRotateICalToken: vi.fn()
 }))
@@ -9,8 +9,8 @@ vi.mock('@/lib/gen/mealplans/v1/mealplans_pb', async () => ({
   UpdatePlanRequest: vi.fn().mockImplementation((d) => d)
 }))
 
-import { useRotateICalToken, useUpdatePlan } from '@/hooks/useMealPlans'
-import PlanForm from '@/components/mealplans/PlanForm'
+import { useRotateICalToken, useUpdatePlan } from '../hooks/useMealPlans'
+import PlanForm from './PlanForm'
 import { create } from '@bufbuild/protobuf'
 import { PlanSchema } from '@/lib/gen/mealplans/v1/mealplans_pb'
 

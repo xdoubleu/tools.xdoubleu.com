@@ -1,5 +1,5 @@
 import { useRouteParams } from '@/hooks/navigation'
-import MealPlanClient from './MealPlanClient'
+import MealPlanClient from '../../components/MealPlanClient'
 
 type MealPlanRouteParams = { id: string }
 

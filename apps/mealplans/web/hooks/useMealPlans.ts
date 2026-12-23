@@ -9,7 +9,7 @@ import {
   moveMealWrite,
   updateMealWrite,
   updatePlanWrite
-} from '@/lib/mealplans/offlineWrites'
+} from '../lib/offlineWrites'
 import {
   MealPlansService,
   type UpdatePlanRequestSchema,

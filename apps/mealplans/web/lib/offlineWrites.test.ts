@@ -9,7 +9,7 @@ import {
   moveMealWrite,
   updateMealWrite,
   updatePlanWrite
-} from '@/lib/mealplans/offlineWrites'
+} from './offlineWrites'
 
 /** The cached response a write is applied to, and the hint it was queued with. */
 type Cached = { key: unknown; data: unknown; hint?: unknown }

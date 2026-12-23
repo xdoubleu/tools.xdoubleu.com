@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useRotateICalToken, useUpdatePlan } from '@/hooks/useMealPlans'
-import type { UpdatePlanInput } from '@/hooks/useMealPlans'
+import { useRotateICalToken, useUpdatePlan } from '../hooks/useMealPlans'
+import type { UpdatePlanInput } from '../hooks/useMealPlans'
 import type { Plan } from '@/lib/gen/mealplans/v1/mealplans_pb'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'

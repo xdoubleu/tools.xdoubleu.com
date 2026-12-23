@@ -27,7 +27,7 @@ import {
   moveMealWrite,
   updateMealWrite,
   updatePlanWrite
-} from '@/lib/mealplans/offlineWrites'
+} from '../lib/offlineWrites'
 import {
   useMealPlans,
   useMealPlan,
@@ -38,7 +38,7 @@ import {
   useUpdateMeal,
   useDeleteMeal,
   useMoveMeal
-} from '@/hooks/useMealPlans'
+} from './useMealPlans'
 
 const mockUseSWR = vi.mocked(useSWR)
 

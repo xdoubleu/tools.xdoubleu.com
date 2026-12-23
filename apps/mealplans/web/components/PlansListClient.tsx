@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useRouter } from '@/hooks/navigation'
-import { useMealPlans } from '@/hooks/useMealPlans'
+import { useMealPlans } from '../hooks/useMealPlans'
 import { Button } from '@/components/ui/button'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
