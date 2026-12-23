@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { create } from '@bufbuild/protobuf'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { ListOAuthConnectionsResponseSchema } from '@/lib/gen/observability/v1/observability_pb'

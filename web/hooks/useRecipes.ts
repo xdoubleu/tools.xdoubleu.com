@@ -6,8 +6,8 @@ import { createServiceClient } from '@/lib/client'
 import {
   RecipesService,
   CreateRecipeRequestSchema,
-  UpdateRecipeRequestSchema,
-  DeleteRecipeRequestSchema
+  type UpdateRecipeRequestSchema,
+  type DeleteRecipeRequestSchema
 } from '@/lib/gen/recipes/v1/recipes_pb'
 import type {
   ListRecipesResponse,

@@ -21,8 +21,7 @@ const mockFetch = vi.fn()
 
 beforeEach(() => {
   mockFetch.mockReset()
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-  global.fetch = mockFetch as unknown as typeof fetch
+  vi.stubGlobal('fetch', mockFetch)
 })
 
 function jsonResponse(body: unknown, ok = true, status = 200) {

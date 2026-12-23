@@ -45,11 +45,15 @@ export function tocItems(links: readonly Link[] | undefined): ReaderTocItem[] {
 
 const stripFragment = (href: string) => href.split('#')[0]!
 
+/** What a table of contents entry needs to be searched; a Readium Link is one. */
+type TocChildren<T> = { items: readonly T[] }
+type TocNode<T> = { href: string; children?: TocChildren<T> }
+
 /** The TOC entry for a whole section file (no fragment), depth-first, if any. */
-export function sectionStartEntry(
-  links: readonly Link[] | undefined,
+export function sectionStartEntry<T extends TocNode<T>>(
+  links: readonly T[] | undefined,
   href: string
-): Link | undefined {
+): T | undefined {
   const target = stripFragment(href)
   for (const l of links ?? []) {
     if (l.href === target) return l

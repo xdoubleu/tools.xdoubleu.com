@@ -11,8 +11,7 @@ describe('logger', () => {
     vi.useFakeTimers()
     mockFetch.mockReset()
     mockFetch.mockResolvedValue({ ok: true })
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-    global.fetch = mockFetch as unknown as typeof fetch
+    vi.stubGlobal('fetch', mockFetch)
   })
 
   afterEach(() => {

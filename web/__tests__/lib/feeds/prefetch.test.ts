@@ -3,17 +3,12 @@ vi.mock('@/lib/offline/store', () => ({
   saveEntry: vi.fn()
 }))
 
-import type { Client } from '@connectrpc/connect'
-import type { FeedService } from '@/lib/gen/feeds/v1/feeds_pb'
 import { loadEntry, saveEntry } from '@/lib/offline/store'
 
 const listFeedItems = vi.fn()
 const getFeedItem = vi.fn()
 const listCuratedFeed = vi.fn()
-// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- only the two RPCs the prefetch calls
-const client = { listFeedItems, getFeedItem, listCuratedFeed } as unknown as Client<
-  typeof FeedService
->
+const client = { listFeedItems, getFeedItem, listCuratedFeed }
 
 // A fresh module per test: the prefetch runs once per page load.
 async function load(): Promise<typeof import('@/lib/feeds/prefetch')> {

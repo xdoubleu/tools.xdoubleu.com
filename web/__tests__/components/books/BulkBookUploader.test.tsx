@@ -325,8 +325,7 @@ describe('BulkBookUploader', () => {
     render(<BulkBookUploader />)
     const dropZone = screen.getByTestId('drop-zone')
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-    const dt = { files: [makeFile('dropped.epub')] } as unknown as DataTransfer
+    const dt = { files: [makeFile('dropped.epub')] }
     await act(async () => {
       fireEvent.dragOver(dropZone)
       fireEvent.drop(dropZone, { dataTransfer: dt })

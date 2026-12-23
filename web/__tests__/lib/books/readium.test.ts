@@ -1,4 +1,3 @@
-import type { Link } from '@readium/shared'
 import {
   clearBodyLengthCache,
   loadPublication,
@@ -203,8 +202,11 @@ describe('resumeLocator', () => {
   })
 })
 
+type TocChildren = { items: TocEntry[] }
+type TocEntry = { href: string; title: string; children?: TocChildren }
+
 describe('sectionStartEntry', () => {
-  const toc = [
+  const toc: TocEntry[] = [
     {
       href: 'res/ch8.xhtml',
       title: 'Chapter 8',
@@ -212,9 +214,7 @@ describe('sectionStartEntry', () => {
     },
     { href: 'res/ch9.xhtml#s1', title: '9.1' }
   ]
-  const find = (href: string) =>
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- partial Link fixtures
-    sectionStartEntry(toc as unknown as Link[], href)?.title
+  const find = (href: string) => sectionStartEntry(toc, href)?.title
 
   it('finds the fragment-less entry of a section', () => {
     expect(find('res/ch8.xhtml#s1')).toBe('Chapter 8')
