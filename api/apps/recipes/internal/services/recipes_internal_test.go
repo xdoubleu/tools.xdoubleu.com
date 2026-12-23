@@ -10,15 +10,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/recipes/internal/models"
+	"tools.xdoubleu.com/apps/recipes/internal/domain"
 	"tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/kit/database"
 )
 
 // fakeRecipesStore implements recipesStore in memory for family-scoping tests.
 type fakeRecipesStore struct {
-	recipe      *models.Recipe
-	ingredients []models.Ingredient
+	recipe      *domain.Recipe
+	ingredients []domain.Ingredient
 	getErr      error
 
 	updated      bool
@@ -29,13 +29,13 @@ type fakeRecipesStore struct {
 
 func (f *fakeRecipesStore) ListForFamily(
 	_ context.Context, _ uuid.UUID, _, _ string, _, _ int32,
-) ([]models.Recipe, bool, error) {
+) ([]domain.Recipe, bool, error) {
 	return nil, false, nil
 }
 
 func (f *fakeRecipesStore) GetByID(
 	_ context.Context, _ uuid.UUID,
-) (*models.Recipe, error) {
+) (*domain.Recipe, error) {
 	if f.getErr != nil {
 		return nil, f.getErr
 	}
@@ -45,23 +45,23 @@ func (f *fakeRecipesStore) GetByID(
 
 func (f *fakeRecipesStore) GetIngredients(
 	_ context.Context, _ uuid.UUID,
-) ([]models.Ingredient, error) {
+) ([]domain.Ingredient, error) {
 	return f.ingredients, nil
 }
 
 func (f *fakeRecipesStore) Create(
-	_ context.Context, recipe models.Recipe,
-) (*models.Recipe, error) {
+	_ context.Context, recipe domain.Recipe,
+) (*domain.Recipe, error) {
 	return &recipe, nil
 }
 
 func (f *fakeRecipesStore) ReplaceIngredients(
-	_ context.Context, _ uuid.UUID, _ []models.Ingredient,
+	_ context.Context, _ uuid.UUID, _ []domain.Ingredient,
 ) error {
 	return nil
 }
 
-func (f *fakeRecipesStore) Update(_ context.Context, recipe models.Recipe) error {
+func (f *fakeRecipesStore) Update(_ context.Context, recipe domain.Recipe) error {
 	f.updated = true
 	f.updatedOwner = recipe.UserID
 	f.updatedDraft = recipe.IsDraft
@@ -94,9 +94,9 @@ var (
 	familyB = uuid.New()
 )
 
-func newRecipeFixture() *models.Recipe {
+func newRecipeFixture() *domain.Recipe {
 	//nolint:exhaustruct //only fields relevant to family scoping
-	return &models.Recipe{ID: uuid.New(), UserID: "owner", FamilyID: familyA}
+	return &domain.Recipe{ID: uuid.New(), UserID: "owner", FamilyID: familyA}
 }
 
 func newFamilyStore() *fakeFamilyStore {
@@ -186,7 +186,7 @@ func TestRecipeGetScaled_DoublesIngredientAmounts(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakeRecipesStore{
 		recipe: recipe,
-		ingredients: []models.Ingredient{
+		ingredients: []domain.Ingredient{
 			{Name: "Flour", Amount: 100, Unit: "g"},
 		},
 	}
@@ -204,7 +204,7 @@ func TestRecipeGetScaled_ZeroRequestKeepsBaseServings(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakeRecipesStore{
 		recipe: recipe,
-		ingredients: []models.Ingredient{
+		ingredients: []domain.Ingredient{
 			{Name: "Flour", Amount: 100, Unit: "g"},
 		},
 	}
@@ -232,7 +232,7 @@ func TestRecipeCreate_ScopesToUsersFamily(t *testing.T) {
 	svc := &RecipeService{repo: store, family: newFamilyStore()}
 
 	//nolint:exhaustruct //other fields optional
-	created, err := svc.create(t.Context(), "member", models.Recipe{
+	created, err := svc.create(t.Context(), "member", domain.Recipe{
 		Name: "Pasta",
 	})
 	require.NoError(t, err)
@@ -266,7 +266,7 @@ func TestFamilyResolutionErrors_Propagate(t *testing.T) {
 	assert.ErrorIs(t, err, familyErr)
 
 	//nolint:exhaustruct //other fields optional
-	_, err = svc.create(ctx, "member", models.Recipe{Name: "Pasta"})
+	_, err = svc.create(ctx, "member", domain.Recipe{Name: "Pasta"})
 	assert.ErrorIs(t, err, familyErr)
 
 	err = svc.update(ctx, "member", *store.recipe, false)
@@ -281,7 +281,7 @@ func TestRecipeCreate_ReplayReturnsStoredRecipe(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakeRecipesStore{
 		recipe:      fixture,
-		ingredients: []models.Ingredient{{Name: "kept"}}, //nolint:exhaustruct // name only
+		ingredients: []domain.Ingredient{{Name: "kept"}}, //nolint:exhaustruct // name only
 	}
 	svc := &RecipeService{repo: store, family: newFamilyStore()}
 
@@ -289,7 +289,7 @@ func TestRecipeCreate_ReplayReturnsStoredRecipe(t *testing.T) {
 	got, err := svc.create(
 		t.Context(),
 		"member",
-		models.Recipe{ID: fixture.ID, Name: "new"},
+		domain.Recipe{ID: fixture.ID, Name: "new"},
 	)
 	require.NoError(t, err)
 	assert.Equal(t, fixture.ID, got.ID)
@@ -302,7 +302,7 @@ func TestRecipeCreate_ReplayOfAnotherFamilysIDIsNotFound(t *testing.T) {
 	svc := &RecipeService{repo: store, family: newFamilyStore()}
 
 	//nolint:exhaustruct //only the ID matters
-	_, err := svc.create(t.Context(), "other", models.Recipe{ID: store.recipe.ID})
+	_, err := svc.create(t.Context(), "other", domain.Recipe{ID: store.recipe.ID})
 	assert.ErrorIs(t, err, database.ErrResourceNotFound)
 }
 
@@ -313,7 +313,7 @@ func TestRecipeCreate_NewClientIDIsInserted(t *testing.T) {
 	id := uuid.New()
 
 	//nolint:exhaustruct //only the ID matters
-	got, err := svc.create(t.Context(), "owner", models.Recipe{ID: id})
+	got, err := svc.create(t.Context(), "owner", domain.Recipe{ID: id})
 	require.NoError(t, err)
 	assert.Equal(t, id, got.ID)
 }
@@ -325,7 +325,7 @@ func TestRecipeCreate_LookupErrorIsReturned(t *testing.T) {
 	svc := &RecipeService{repo: store, family: newFamilyStore()}
 
 	//nolint:exhaustruct //only the ID matters
-	_, err := svc.create(t.Context(), "owner", models.Recipe{ID: uuid.New()})
+	_, err := svc.create(t.Context(), "owner", domain.Recipe{ID: uuid.New()})
 	assert.ErrorIs(t, err, lookupErr)
 }
 
@@ -341,13 +341,13 @@ func TestCategories_RejectUnknownValues(t *testing.T) {
 	assert.Error(t, err)
 
 	//nolint:exhaustruct //only categories matter
-	_, err = svc.create(ctx, "member", models.Recipe{MealType: "dessert"})
+	_, err = svc.create(ctx, "member", domain.Recipe{MealType: "dessert"})
 	assert.Error(t, err)
 	//nolint:exhaustruct //only categories matter
-	err = svc.update(ctx, "member", models.Recipe{Effort: "medium"}, false)
+	err = svc.update(ctx, "member", domain.Recipe{Effort: "medium"}, false)
 	assert.Error(t, err)
 
-	_, _, err = svc.List(ctx, "member", models.MealTypeLight, models.EffortLow, 10, 0)
+	_, _, err = svc.List(ctx, "member", domain.MealTypeLight, domain.EffortLow, 10, 0)
 	assert.NoError(t, err)
 }
 

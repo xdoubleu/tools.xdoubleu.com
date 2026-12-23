@@ -3,12 +3,12 @@ package services
 import (
 	"context"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 )
 
 // WikidataStore reads the synced Wikidata series data.
 type WikidataStore interface {
-	Gaps(ctx context.Context, userID string) ([]models.WikidataGap, error)
+	Gaps(ctx context.Context, userID string) ([]domain.WikidataGap, error)
 }
 
 // WikidataService reports what Wikidata lacks for a user's library.
@@ -21,6 +21,6 @@ type WikidataService struct {
 func (s *WikidataService) Gaps(
 	ctx context.Context,
 	userID string,
-) ([]models.WikidataGap, error) {
+) ([]domain.WikidataGap, error) {
 	return s.store.Gaps(ctx, userID)
 }

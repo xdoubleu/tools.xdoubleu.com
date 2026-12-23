@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/apps/feeds/internal/repositories"
 )
 
@@ -35,7 +35,7 @@ func TestInsertManyStoresRowsAndReopensDuplicates(t *testing.T) {
 	prefix := uuid.NewString()
 	published := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	//nolint:exhaustruct // only the stored columns matter
-	items := []models.Item{
+	items := []domain.Item{
 		{
 			FeedID: feedID, GUID: prefix + "-a", Title: "A",
 			SourceURL: "https://example.com/a", ContentHTML: "<p>a</p>",
@@ -87,10 +87,10 @@ func TestInsertManyChunksLargeBatches(t *testing.T) {
 	).Scan(&feedID))
 
 	prefix := uuid.NewString()
-	items := make([]models.Item, 0, 7000)
+	items := make([]domain.Item, 0, 7000)
 	for i := range 7000 {
 		//nolint:exhaustruct // only the stored columns matter
-		items = append(items, models.Item{
+		items = append(items, domain.Item{
 			FeedID: feedID, GUID: prefix + strconv.Itoa(i), Title: "t",
 		})
 	}
@@ -123,7 +123,7 @@ func TestInsertReopensDuplicateButKeepsDismissal(t *testing.T) {
 	require.NoError(t, err)
 
 	//nolint:exhaustruct // only the stored columns matter
-	require.NoError(t, repo.Insert(ctx, models.Item{FeedID: feedID, GUID: guid}))
+	require.NoError(t, repo.Insert(ctx, domain.Item{FeedID: feedID, GUID: guid}))
 
 	var readAt *time.Time
 	require.NoError(t, testDB.QueryRow(ctx,

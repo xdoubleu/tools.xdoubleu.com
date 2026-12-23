@@ -18,10 +18,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/mmcdole/gofeed/v2"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/threading"
 	"tools.xdoubleu.com/internal/kit/webfetch"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/mailer"
 	"tools.xdoubleu.com/internal/platform/notifications"
 )
@@ -107,7 +107,7 @@ func NewFeedService(
 func (s *FeedService) List(
 	ctx context.Context,
 	userID string,
-) ([]models.Feed, error) {
+) ([]domain.Feed, error) {
 	return s.feeds.List(ctx, userID)
 }
 
@@ -134,7 +134,7 @@ func (s *FeedService) ListItems(
 	feedID *uuid.UUID,
 	bookmarkedOnly bool,
 	view ListView,
-) ([]models.Item, bool, error) {
+) ([]domain.Item, bool, error) {
 	switch view {
 	case ViewFiltered:
 		return s.items.ListFilteredByUser(ctx, userID, limit, offset, feedID)
@@ -151,7 +151,7 @@ func (s *FeedService) ListItems(
 func (s *FeedService) ListEngaged(
 	ctx context.Context,
 	userID string,
-) ([]models.EngagedItem, error) {
+) ([]domain.EngagedItem, error) {
 	return s.items.ListEngaged(ctx, userID)
 }
 
@@ -161,7 +161,7 @@ func (s *FeedService) GetItem(
 	ctx context.Context,
 	userID string,
 	itemID uuid.UUID,
-) (*models.Item, error) {
+) (*domain.Item, error) {
 	return s.items.GetByIDForUser(ctx, userID, itemID)
 }
 
@@ -177,7 +177,7 @@ func (s *FeedService) CountUnread(ctx context.Context, userID string) (int, erro
 func (s *FeedService) Create(
 	ctx context.Context,
 	userID, rawURL, title string,
-) (*models.Feed, error) {
+) (*domain.Feed, error) {
 	canonical, err := canonicalURL(rawURL)
 	if err != nil {
 		return nil, err
@@ -196,7 +196,7 @@ func (s *FeedService) Create(
 	}
 
 	//nolint:exhaustruct // fetch state starts empty; ids are DB-owned
-	feed, err := s.feeds.Insert(ctx, models.Feed{
+	feed, err := s.feeds.Insert(ctx, domain.Feed{
 		UserID: userID,
 		URL:    canonical,
 		Title:  titleOrDefault(title, parsed.Title),
@@ -217,7 +217,7 @@ func (s *FeedService) Create(
 // ErrEmailFeedHasURL is returned when an email feed is created with a URL.
 var ErrEmailFeedHasURL = errors.New("url must be empty for an email feed")
 
-// NewFeed is a CreateFeed request. Kind is a models.FeedSource* value; any
+// NewFeed is a CreateFeed request. Kind is a domain.FeedSource* value; any
 // other value creates an RSS/Atom feed.
 type NewFeed struct {
 	Kind  string
@@ -231,14 +231,14 @@ func (s *FeedService) CreateFeed(
 	ctx context.Context,
 	userID string,
 	in NewFeed,
-) (*models.Feed, string, error) {
+) (*domain.Feed, string, error) {
 	switch in.Kind {
-	case models.FeedSourceEmail:
+	case domain.FeedSourceEmail:
 		if in.URL != "" {
 			return nil, "", ErrEmailFeedHasURL
 		}
 		return s.CreateEmail(ctx, userID, in.Title)
-	case models.FeedSourceScrape:
+	case domain.FeedSourceScrape:
 		feed, err := s.CreateScrape(ctx, userID, in.URL)
 		return feed, "", err
 	default:
@@ -253,7 +253,7 @@ func (s *FeedService) CreateEmail(
 	ctx context.Context,
 	userID string,
 	title string,
-) (*models.Feed, string, error) {
+) (*domain.Feed, string, error) {
 	if s.inboundDomain == "" {
 		return nil, "", ErrEmailFeedsNotConfigured
 	}
@@ -272,10 +272,10 @@ func (s *FeedService) CreateEmail(
 	hash := hex.EncodeToString(h[:])
 
 	//nolint:exhaustruct // fetch state starts empty; ids are DB-owned
-	feed, err := s.feeds.Insert(ctx, models.Feed{
+	feed, err := s.feeds.Insert(ctx, domain.Feed{
 		UserID:       userID,
 		Title:        title,
-		SourceType:   models.FeedSourceEmail,
+		SourceType:   domain.FeedSourceEmail,
 		InboundToken: &hash,
 	})
 	if err != nil {
@@ -291,12 +291,12 @@ func (s *FeedService) CreateEmail(
 // the webhook must still be acked so Resend doesn't retry forever.
 func (s *FeedService) ingestEmail(
 	ctx context.Context,
-	feed models.Feed,
+	feed domain.Feed,
 	messageID, subject, htmlBody string,
 ) {
 	guid := "mailto:" + feed.ID.String() + "/" + messageID
 	//nolint:exhaustruct // read/dismissed/bookmarked/ingest_error start empty
-	item := models.Item{
+	item := domain.Item{
 		FeedID:      feed.ID,
 		GUID:        guid,
 		Title:       titleOrDefault(subject, "Email newsletter"),
@@ -359,7 +359,7 @@ func (s *FeedService) UpdateItem(
 	itemID uuid.UUID,
 	read, bookmarked *bool,
 	readProgressPct *int32,
-) (*models.Item, error) {
+) (*domain.Item, error) {
 	if readProgressPct != nil {
 		clamped := clampPct(*readProgressPct)
 		readProgressPct = &clamped
@@ -376,7 +376,7 @@ func (s *FeedService) UpdateItem(
 		return nil, err
 	}
 	if read != nil && *read {
-		if err = s.items.RecordSignal(ctx, userID, itemID, models.SignalRead); err != nil {
+		if err = s.items.RecordSignal(ctx, userID, itemID, domain.SignalRead); err != nil {
 			return nil, err
 		}
 	}
@@ -402,7 +402,7 @@ func clampPct(v int32) int32 {
 func (s *FeedService) GetStats(
 	ctx context.Context,
 	userID string,
-) ([]models.FeedStats, []models.DayCount, error) {
+) ([]domain.FeedStats, []domain.DayCount, error) {
 	stats, err := s.items.Stats(ctx, userID)
 	if err != nil {
 		return nil, nil, err
@@ -436,7 +436,7 @@ func (s *FeedService) Refresh(
 	if err != nil {
 		return 0, err
 	}
-	if feed.SourceType == models.FeedSourceEmail {
+	if feed.SourceType == domain.FeedSourceEmail {
 		return 0, nil
 	}
 	return s.pollFeed(ctx, *feed)
@@ -473,7 +473,7 @@ func (s *FeedService) PollAll(
 		}
 		wg.Add(1)
 		// goroutine: wg.Wait below waits for every poll
-		go func(feed models.Feed) {
+		go func(feed domain.Feed) {
 			defer wg.Done()
 			defer func() { <-sem }()
 			if pacer.wait(ctx, feed.URL) != nil {
@@ -498,7 +498,7 @@ func (s *FeedService) PollAll(
 // pollFeedSpan polls one feed under its own span, so each feed's identical
 // per-feed queries are siblings of different parents and Sentry doesn't
 // flag the whole run as an N+1.
-func (s *FeedService) pollFeedSpan(ctx context.Context, feed models.Feed) error {
+func (s *FeedService) pollFeedSpan(ctx context.Context, feed domain.Feed) error {
 	span := sentry.StartSpan(ctx, "feed.poll", sentry.WithDescription(feed.URL))
 	defer span.Finish()
 	_, err := s.pollFeed(span.Context(), feed)
@@ -506,7 +506,7 @@ func (s *FeedService) pollFeedSpan(ctx context.Context, feed models.Feed) error 
 }
 
 // ListUnhealthy returns every failing feed across all users.
-func (s *FeedService) ListUnhealthy(ctx context.Context) ([]models.Feed, error) {
+func (s *FeedService) ListUnhealthy(ctx context.Context) ([]domain.Feed, error) {
 	return s.feeds.ListUnhealthy(ctx)
 }
 
@@ -518,7 +518,7 @@ var ErrAdminRequired = errors.New("admin access required")
 func (s *FeedService) ListUnhealthyAs(
 	ctx context.Context,
 	caller *sharedmodels.User,
-) ([]models.Feed, error) {
+) ([]domain.Feed, error) {
 	if caller == nil || caller.Role != sharedmodels.RoleAdmin {
 		return nil, ErrAdminRequired
 	}
@@ -528,9 +528,9 @@ func (s *FeedService) ListUnhealthyAs(
 // pollFeed fetches one feed (conditional GET) and ingests new items.
 func (s *FeedService) pollFeed(
 	ctx context.Context,
-	feed models.Feed,
+	feed domain.Feed,
 ) (int, error) {
-	if feed.SourceType == models.FeedSourceScrape {
+	if feed.SourceType == domain.FeedSourceScrape {
 		return s.pollScrapeFeed(ctx, feed)
 	}
 
@@ -568,7 +568,7 @@ func (s *FeedService) pollFeed(
 // overflow is marked seen so a huge backlog never floods the reader.
 func (s *FeedService) processItems(
 	ctx context.Context,
-	feed models.Feed,
+	feed domain.Feed,
 	items []*gofeed.Item,
 ) int {
 	// Newest first; unparsed dates last in feed order.
@@ -606,7 +606,7 @@ func (s *FeedService) processItems(
 	rules := s.pollFilterRules(ctx, feed, newGUIDs)
 
 	// Rows are built one by one (content fetches) and stored in one statement.
-	batch := make([]models.Item, 0, len(newGUIDs))
+	batch := make([]domain.Item, 0, len(newGUIDs))
 	for i, guid := range newGUIDs {
 		if ctx.Err() != nil {
 			break
@@ -627,7 +627,7 @@ func (s *FeedService) processItems(
 func (s *FeedService) storeItems(
 	ctx context.Context,
 	feedID uuid.UUID,
-	batch []models.Item,
+	batch []domain.Item,
 ) int {
 	if len(batch) == 0 {
 		return 0
@@ -658,7 +658,7 @@ func (s *FeedService) storeItems(
 }
 
 // isIngested reports whether the row is a stored, unfiltered item.
-func isIngested(it models.Item) bool {
+func isIngested(it domain.Item) bool {
 	return it.IngestError == nil && it.FilteredAt == nil
 }
 
@@ -667,11 +667,11 @@ func isIngested(it models.Item) bool {
 // live feed.
 func (s *FeedService) buildOrErrorItem(
 	ctx context.Context,
-	feed models.Feed,
+	feed domain.Feed,
 	item *gofeed.Item,
 	guid string,
-	rules []models.FilterRule,
-) models.Item {
+	rules []domain.FilterRule,
+) domain.Item {
 	built, err := s.buildItem(ctx, feed, item, guid, rules)
 	if err != nil {
 		s.logger.WarnContext(ctx, "feed item ingest failed",
@@ -686,11 +686,11 @@ func (s *FeedService) buildOrErrorItem(
 // keeps only embedded content, so it costs no fetch.
 func (s *FeedService) buildItem(
 	ctx context.Context,
-	feed models.Feed,
+	feed domain.Feed,
 	item *gofeed.Item,
 	guid string,
-	rules []models.FilterRule,
-) (*models.Item, error) {
+	rules []domain.FilterRule,
+) (*domain.Item, error) {
 	if isArxivFeed(feed.URL) {
 		if id := arxivID(item); id != "" {
 			return buildArxivItem(feed, item, id, guid, rules), nil
@@ -719,7 +719,7 @@ func (s *FeedService) buildItem(
 	title = titleOrDefault(title, canonical)
 
 	//nolint:exhaustruct // read/dismissed/bookmarked/ingest_error start empty
-	built := &models.Item{
+	built := &domain.Item{
 		FeedID:      feed.ID,
 		GUID:        guid,
 		Title:       title,
@@ -775,9 +775,9 @@ func titleOrDefault(title, fallback string) string {
 }
 
 // seenErrorItem is an error-only seen marker, no content.
-func seenErrorItem(feedID uuid.UUID, guid, ingestErr string) models.Item {
+func seenErrorItem(feedID uuid.UUID, guid, ingestErr string) domain.Item {
 	//nolint:exhaustruct // this is an error-only seen marker, no content
-	return models.Item{
+	return domain.Item{
 		FeedID:      feedID,
 		GUID:        guid,
 		IngestError: &ingestErr,
@@ -826,7 +826,7 @@ func (s *FeedService) recordFetchResultRaw(
 // checkFeedHealth sends a problem email (deduped via notified_at) when a
 // feed crosses the failure threshold or looks quiet, and clears notified_at
 // on recovery from either, since both share the one dedup column.
-func (s *FeedService) checkFeedHealth(ctx context.Context, feed models.Feed) {
+func (s *FeedService) checkFeedHealth(ctx context.Context, feed domain.Feed) {
 	if feed.LastError != nil {
 		if feed.ConsecutiveFailures >= errorNotifyThreshold && feed.NotifiedAt == nil {
 			s.notifyProblem(ctx, feed, "failing to load: "+*feed.LastError)
@@ -891,7 +891,7 @@ func isFeedQuiet(times []time.Time, now time.Time, minGap time.Duration) bool {
 // mailer.ErrNotConfigured degrades rather than fails.
 func (s *FeedService) notifyProblem(
 	ctx context.Context,
-	feed models.Feed,
+	feed domain.Feed,
 	reason string,
 ) {
 	user, err := s.users.GetByID(ctx, feed.UserID)

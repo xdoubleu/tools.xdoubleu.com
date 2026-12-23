@@ -14,8 +14,8 @@ import (
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 	observabilityv1 "tools.xdoubleu.com/gen/observability/v1"
 	"tools.xdoubleu.com/gen/observability/v1/observabilityv1connect"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/mocks"
-	"tools.xdoubleu.com/internal/models"
 )
 
 // stubStorageScanRunner records scan starts without R2.
@@ -52,14 +52,14 @@ func TestObservabilityGetJobStats_AsAdmin(t *testing.T) {
 	promoteToAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 
-	require.NoError(t, testApp.jobRunsRepo.Insert(ctx, models.JobRun{
+	require.NoError(t, testApp.jobRunsRepo.Insert(ctx, domain.JobRun{
 		JobID:      "steam",
 		StartedAt:  time.Now(),
 		DurationMs: 500,
 		Success:    true,
 		Error:      "",
 	}))
-	require.NoError(t, testApp.jobRunsRepo.Insert(ctx, models.JobRun{
+	require.NoError(t, testApp.jobRunsRepo.Insert(ctx, domain.JobRun{
 		JobID:      "steam",
 		StartedAt:  time.Now(),
 		DurationMs: 700,
@@ -97,7 +97,7 @@ func TestObservabilityGetUsageStats_AsAdmin(t *testing.T) {
 	promoteToAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 
-	require.NoError(t, testApp.usageRepo.Flush(ctx, []models.UsageEntry{
+	require.NoError(t, testApp.usageRepo.Flush(ctx, []domain.UsageEntry{
 		{Day: time.Now(), App: "books", Endpoint: "root", Count: 3, Bytes: 300},
 	}))
 
@@ -123,7 +123,7 @@ func TestObservabilityGetStorageStats_AsAdmin(t *testing.T) {
 	promoteToAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 
-	require.NoError(t, testApp.storageRepo.Insert(ctx, models.StorageSnapshot{
+	require.NoError(t, testApp.storageRepo.Insert(ctx, domain.StorageSnapshot{
 		ScannedAt:            time.Now(),
 		TotalSizeBytes:       1234,
 		ObjectCount:          5,
@@ -131,7 +131,7 @@ func TestObservabilityGetStorageStats_AsAdmin(t *testing.T) {
 		OrphanCount:          1,
 		StaleUploadSizeBytes: 0,
 		StaleUploadCount:     0,
-		PrefixBreakdown: []models.PrefixStat{
+		PrefixBreakdown: []domain.PrefixStat{
 			{Prefix: "books", SizeBytes: 1234, Count: 5},
 		},
 		OrphanKeys:             []string{"books/b1/orphan.epub"},

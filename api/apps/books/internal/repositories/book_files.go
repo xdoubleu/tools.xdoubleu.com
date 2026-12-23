@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
@@ -23,8 +23,8 @@ type BookFilesRepository struct {
 
 func (r *BookFilesRepository) Insert(
 	ctx context.Context,
-	f models.BookFile,
-) (*models.BookFile, error) {
+	f domain.BookFile,
+) (*domain.BookFile, error) {
 	return insertBookFile(ctx, r.db, f)
 }
 
@@ -37,9 +37,9 @@ var ErrBookFileReplaced = errors.New("book file already replaced")
 func (r *BookFilesRepository) Replace(
 	ctx context.Context,
 	staleID uuid.UUID,
-	f models.BookFile,
-) (*models.BookFile, error) {
-	var row *models.BookFile
+	f domain.BookFile,
+) (*domain.BookFile, error) {
+	var row *domain.BookFile
 	err := pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, `DELETE FROM books.book_files WHERE id = $1`, staleID)
 		if err != nil {
@@ -62,8 +62,8 @@ func insertBookFile(
 	q interface {
 		QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 	},
-	f models.BookFile,
-) (*models.BookFile, error) {
+	f domain.BookFile,
+) (*domain.BookFile, error) {
 	query := `
 		INSERT INTO books.book_files
 		    (book_id, user_id, format, storage_key, size_bytes,
@@ -90,7 +90,7 @@ func insertBookFile(
 func (r *BookFilesRepository) GetByID(
 	ctx context.Context,
 	id uuid.UUID,
-) (*models.BookFile, error) {
+) (*domain.BookFile, error) {
 	query := `
 		SELECT ` + bookFileColumns + `
 		FROM books.book_files
@@ -113,7 +113,7 @@ func (r *BookFilesRepository) ListByBook(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-) ([]models.BookFile, error) {
+) ([]domain.BookFile, error) {
 	query := `
 		SELECT ` + bookFileColumns + `
 		FROM books.book_files
@@ -127,7 +127,7 @@ func (r *BookFilesRepository) ListByBook(
 	}
 	defer rows.Close()
 
-	var files []models.BookFile
+	var files []domain.BookFile
 	for rows.Next() {
 		f, scanErr := scanBookFile(rows)
 		if scanErr != nil {
@@ -148,7 +148,7 @@ func (r *BookFilesRepository) GetByBookAndFormat(
 	userID string,
 	bookID uuid.UUID,
 	format string,
-) (*models.BookFile, error) {
+) (*domain.BookFile, error) {
 	query := `
 		SELECT ` + bookFileColumns + `
 		FROM books.book_files
@@ -244,7 +244,7 @@ func (r *BookFilesRepository) CopyFigureStats(ctx context.Context) (int64, error
 func (r *BookFilesRepository) ListUnanalysed(
 	ctx context.Context,
 	limit int,
-) ([]models.FigureAnalysisTarget, error) {
+) ([]domain.FigureAnalysisTarget, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT storage_key, min(format)
 		FROM books.book_files
@@ -253,15 +253,15 @@ func (r *BookFilesRepository) ListUnanalysed(
 		HAVING bool_and(analysed_pages IS NULL)
 		ORDER BY max(created_at) DESC
 		LIMIT $4
-	`, models.FileStatusReady, models.FileFormatPDF, models.FileFormatEPUB, limit)
+	`, domain.FileStatusReady, domain.FileFormatPDF, domain.FileFormatEPUB, limit)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 	defer rows.Close()
 
-	var targets []models.FigureAnalysisTarget
+	var targets []domain.FigureAnalysisTarget
 	for rows.Next() {
-		var t models.FigureAnalysisTarget
+		var t domain.FigureAnalysisTarget
 		if scanErr := rows.Scan(&t.StorageKey, &t.Format); scanErr != nil {
 			return nil, postgres.PgxErrorToHTTPError(scanErr)
 		}
@@ -277,7 +277,7 @@ func (r *BookFilesRepository) ListUnanalysed(
 func (r *BookFilesRepository) SetFigureStats(
 	ctx context.Context,
 	storageKey string,
-	stats models.FigureStats,
+	stats domain.FigureStats,
 ) error {
 	_, err := r.db.Exec(ctx, `
 		UPDATE books.book_files
@@ -315,7 +315,7 @@ func (r *BookFilesRepository) UpdateAfterConversion(
 		WHERE id = $1
 	`
 	_, err := r.db.Exec(
-		ctx, query, id, storageKey, sizeBytes, models.FileStatusReady, converterVersion,
+		ctx, query, id, storageKey, sizeBytes, domain.FileStatusReady, converterVersion,
 	)
 	return postgres.PgxErrorToHTTPError(err)
 }
@@ -325,7 +325,7 @@ func (r *BookFilesRepository) UpdateAfterConversion(
 func (r *BookFilesRepository) FindByChecksumGlobal(
 	ctx context.Context,
 	checksum string,
-) (*models.BookFile, error) {
+) (*domain.BookFile, error) {
 	query := `
 		SELECT ` + bookFileColumns + `
 		FROM books.book_files
@@ -342,7 +342,7 @@ func (r *BookFilesRepository) FindByChecksumForUser(
 	ctx context.Context,
 	userID string,
 	checksum string,
-) (*models.BookFile, error) {
+) (*domain.BookFile, error) {
 	query := `
 		SELECT ` + bookFileColumns + `
 		FROM books.book_files
@@ -358,7 +358,7 @@ func (r *BookFilesRepository) FindByChecksumForUser(
 func (r *BookFilesRepository) FindByStorageKeyGlobal(
 	ctx context.Context,
 	storageKey string,
-) (*models.BookFile, error) {
+) (*domain.BookFile, error) {
 	query := `
 		SELECT ` + bookFileColumns + `
 		FROM books.book_files
@@ -410,7 +410,7 @@ func (r *BookFilesRepository) FindByChecksum(
 	bookID uuid.UUID,
 	format string,
 	checksum string,
-) (*models.BookFile, error) {
+) (*domain.BookFile, error) {
 	query := `
 		SELECT ` + bookFileColumns + `
 		FROM books.book_files
@@ -427,7 +427,7 @@ func (r *BookFilesRepository) queryOne(
 	ctx context.Context,
 	query string,
 	args ...any,
-) (*models.BookFile, error) {
+) (*domain.BookFile, error) {
 	rows, err := r.db.Query(ctx, query, args...)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
@@ -452,7 +452,7 @@ func (r *BookFilesRepository) queryOne(
 func (r *BookFilesRepository) FilesByUser(
 	ctx context.Context,
 	userID string,
-) (map[uuid.UUID]models.LibraryFiles, error) {
+) (map[uuid.UUID]domain.LibraryFiles, error) {
 	// One row per (book, format): the served (oldest) file, and whether any
 	// file of that format is ready.
 	query := `
@@ -471,7 +471,7 @@ func (r *BookFilesRepository) FilesByUser(
 	}
 	defer rows.Close()
 
-	result := make(map[uuid.UUID]models.LibraryFiles)
+	result := make(map[uuid.UUID]domain.LibraryFiles)
 	for rows.Next() {
 		var bookID, fileID uuid.UUID
 		var format string
@@ -492,7 +492,7 @@ func (r *BookFilesRepository) FilesByUser(
 			files.Versions[format] = fmt.Sprintf("%s:%d", fileID, converterVersion)
 			files = withFigures(files, format, figureCount, analysedPages)
 		}
-		isOriginal := format == models.FileFormatPDF || format == models.FileFormatEPUB
+		isOriginal := format == domain.FileFormatPDF || format == domain.FileFormatEPUB
 		if anyReady && isOriginal {
 			files.Formats = append(files.Formats, format)
 		}
@@ -509,15 +509,15 @@ func (r *BookFilesRepository) FilesByUser(
 // withFigures records an analysed file's figure stats; nil counts mean not
 // analysed yet.
 func withFigures(
-	files models.LibraryFiles, format string, figureCount, analysedPages *int,
-) models.LibraryFiles {
+	files domain.LibraryFiles, format string, figureCount, analysedPages *int,
+) domain.LibraryFiles {
 	if figureCount == nil || analysedPages == nil {
 		return files
 	}
 	if files.Figures == nil {
-		files.Figures = make(map[string]models.FigureStats)
+		files.Figures = make(map[string]domain.FigureStats)
 	}
-	files.Figures[format] = models.FigureStats{
+	files.Figures[format] = domain.FigureStats{
 		Figures: *figureCount, Pages: *analysedPages,
 	}
 	return files
@@ -578,8 +578,8 @@ func (r *BookFilesRepository) RepointAndDedup(
 	return keys, nil
 }
 
-func scanBookFile(row pgx.Row) (*models.BookFile, error) {
-	var f models.BookFile
+func scanBookFile(row pgx.Row) (*domain.BookFile, error) {
+	var f domain.BookFile
 
 	err := row.Scan(
 		&f.ID,

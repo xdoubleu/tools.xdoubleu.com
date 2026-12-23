@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/internal/platform/mailer"
 	"tools.xdoubleu.com/internal/platform/notifications"
 )
@@ -121,7 +121,7 @@ func (s *DailyEmailService) SendDue(ctx context.Context, now time.Time) (int, er
 // sendOne queues one user's email; false means there was nothing to send.
 func (s *DailyEmailService) sendOne(
 	ctx context.Context,
-	r models.DailyRecipient,
+	r domain.DailyRecipient,
 ) (bool, error) {
 	unread, err := s.top.ListStrongItems(ctx, r.UserID)
 	if err != nil {
@@ -160,7 +160,7 @@ func (s *DailyEmailService) sendOne(
 }
 
 func (s *DailyEmailService) dailyBody(
-	items []models.Item,
+	items []domain.Item,
 	titles map[uuid.UUID]string,
 	token string,
 ) string {

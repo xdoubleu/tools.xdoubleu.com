@@ -8,9 +8,9 @@ import (
 
 	"tools.xdoubleu.com/apps/books/internal/protomap"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 // koboDeviceForLogging resolves the authenticated user, parses the device ID,

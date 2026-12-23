@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
-	"tools.xdoubleu.com/apps/movies/internal/models"
+	"tools.xdoubleu.com/apps/movies/internal/domain"
 	"tools.xdoubleu.com/apps/movies/pkg/tmdb"
 )
 
@@ -20,15 +20,15 @@ import (
 // to panic.
 type fakeStore struct {
 	moviesStore
-	entry   models.Entry
-	seasons []models.Season
+	entry   domain.Entry
+	seasons []domain.Season
 	ticked  map[int][]*time.Time
 	status  string
 }
 
 func (f *fakeStore) GetEntry(
 	context.Context, string, uuid.UUID,
-) (*models.Entry, error) {
+) (*domain.Entry, error) {
 	e := f.entry
 	if f.status != "" {
 		e.Status = f.status
@@ -38,7 +38,7 @@ func (f *fakeStore) GetEntry(
 
 func (f *fakeStore) ListProviders(
 	context.Context, uuid.UUID,
-) ([]models.Provider, error) {
+) ([]domain.Provider, error) {
 	return nil, nil
 }
 
@@ -48,8 +48,8 @@ func (f *fakeStore) GetProviderIDs(context.Context, string) ([]int64, error) {
 
 func (f *fakeStore) ListSeasons(
 	context.Context, string, uuid.UUID,
-) ([]models.Season, error) {
-	out := make([]models.Season, len(f.seasons))
+) ([]domain.Season, error) {
+	out := make([]domain.Season, len(f.seasons))
 	for i, s := range f.seasons {
 		s.WatchedAt = f.ticked[s.Number]
 		out[i] = s
@@ -91,14 +91,14 @@ var clock = day("2024-06-01") //nolint:gochecknoglobals // fixed test clock
 
 func seriesStore() *fakeStore {
 	return &fakeStore{
-		entry: models.Entry{
+		entry: domain.Entry{
 			ID: uuid.New(),
-			Title: models.Title{
+			Title: domain.Title{
 				MediaType: tmdb.MediaTypeSeries, ProvidersFetched: true,
 			},
-			Status: models.StatusWant,
+			Status: domain.StatusWant,
 		},
-		seasons: []models.Season{
+		seasons: []domain.Season{
 			{Number: 0, Name: "Specials", AirDate: day("2020-01-01")},
 			{Number: 1, Name: "One", AirDate: day("2023-01-01")},
 			{Number: 2, Name: "Two", AirDate: day("2025-01-01")},
@@ -165,7 +165,7 @@ func TestSetStatusWatched_TicksOnlySeasonsAiredByClock(t *testing.T) {
 	s := newTestService(store, nil, *clock)
 
 	entry, err := s.SetStatus(
-		context.Background(), "u1", store.entry.ID, models.StatusWatched, false,
+		context.Background(), "u1", store.entry.ID, domain.StatusWatched, false,
 	)
 	require.NoError(t, err)
 
@@ -175,7 +175,7 @@ func TestSetStatusWatched_TicksOnlySeasonsAiredByClock(t *testing.T) {
 	assert.Empty(t, store.ticked[3], "undated season stays unticked")
 	require.NotNil(t, store.ticked[1][0])
 	assert.True(t, store.ticked[1][0].Equal(*clock), "new watch is dated by the clock")
-	assert.Equal(t, models.StatusWatched, entry.Status)
+	assert.Equal(t, domain.StatusWatched, entry.Status)
 }
 
 func TestSetSeasonWatched_StatusFollowsAiredSeasons(t *testing.T) {
@@ -186,13 +186,13 @@ func TestSetSeasonWatched_StatusFollowsAiredSeasons(t *testing.T) {
 		context.Background(), "u1", store.entry.ID, 1, true, true,
 	)
 	require.NoError(t, err)
-	assert.Equal(t, models.StatusWatched, entry.Status, "the only aired season is ticked")
+	assert.Equal(t, domain.StatusWatched, entry.Status, "the only aired season is ticked")
 
 	entry, err = newTestService(store, nil, *day("2025-02-01")).SetSeasonWatched(
 		context.Background(), "u1", store.entry.ID, 2, false, true,
 	)
 	require.NoError(t, err)
-	assert.Equal(t, models.StatusWatched, entry.Status,
+	assert.Equal(t, domain.StatusWatched, entry.Status,
 		"unticking an unticked season is a no-op")
 }
 
@@ -229,15 +229,15 @@ func TestNewTitleChange(t *testing.T) {
 }
 
 func TestApplyChange_Rules(t *testing.T) {
-	movie := &models.Entry{
+	movie := &domain.Entry{
 		ID:     uuid.New(),
-		Title:  models.Title{MediaType: tmdb.MediaTypeMovie},
-		Status: models.StatusWant,
+		Title:  domain.Title{MediaType: tmdb.MediaTypeMovie},
+		Status: domain.StatusWant,
 	}
-	series := &models.Entry{
+	series := &domain.Entry{
 		ID:     uuid.New(),
-		Title:  models.Title{MediaType: tmdb.MediaTypeSeries},
-		Status: models.StatusWatched,
+		Title:  domain.Title{MediaType: tmdb.MediaTypeSeries},
+		Status: domain.StatusWatched,
 	}
 	s := newTestService(nil, nil, *clock)
 	ctx := context.Background()
@@ -249,19 +249,19 @@ func TestApplyChange_Rules(t *testing.T) {
 	require.ErrorContains(t, err, "needs status watched")
 
 	_, err = s.applyChange(ctx, "u1", movie, TitleChange{
-		Status: models.StatusWant, WatchedAt: day("2024-01-01"),
+		Status: domain.StatusWant, WatchedAt: day("2024-01-01"),
 	})
 	require.ErrorContains(t, err, "needs status watched")
 
 	// An unchanged status with no other change touches nothing.
-	got, err := s.applyChange(ctx, "u1", movie, TitleChange{Status: models.StatusWant})
+	got, err := s.applyChange(ctx, "u1", movie, TitleChange{Status: domain.StatusWant})
 	require.NoError(t, err)
 	assert.Same(t, movie, got)
 }
 
 func TestTickSeason_Rules(t *testing.T) {
-	movie := &models.Entry{Title: models.Title{MediaType: tmdb.MediaTypeMovie}}
-	series := &models.Entry{Title: models.Title{MediaType: tmdb.MediaTypeSeries}}
+	movie := &domain.Entry{Title: domain.Title{MediaType: tmdb.MediaTypeMovie}}
+	series := &domain.Entry{Title: domain.Title{MediaType: tmdb.MediaTypeSeries}}
 	s := newTestService(nil, nil, *clock)
 	ctx := context.Background()
 

@@ -5,7 +5,7 @@ package protomap
 import (
 	"time"
 
-	"tools.xdoubleu.com/apps/movies/internal/models"
+	"tools.xdoubleu.com/apps/movies/internal/domain"
 	"tools.xdoubleu.com/apps/movies/pkg/tmdb"
 	moviesv1 "tools.xdoubleu.com/gen/movies/v1"
 )
@@ -36,7 +36,7 @@ func watches(watchedAt []*time.Time) []string {
 }
 
 // Seasons maps seasons the service loaded, so Aired is as of its clock.
-func Seasons(seasons []models.Season) []*moviesv1.Season {
+func Seasons(seasons []domain.Season) []*moviesv1.Season {
 	out := make([]*moviesv1.Season, len(seasons))
 	for i, s := range seasons {
 		out[i] = &moviesv1.Season{
@@ -51,7 +51,7 @@ func Seasons(seasons []models.Season) []*moviesv1.Season {
 	return out
 }
 
-func Offers(providers []models.Provider) []*moviesv1.ProviderOffers {
+func Offers(providers []domain.Provider) []*moviesv1.ProviderOffers {
 	var out []*moviesv1.ProviderOffers
 	for _, p := range providers {
 		if n := len(out); n == 0 || out[n-1].OfferType != p.OfferType {
@@ -65,7 +65,7 @@ func Offers(providers []models.Provider) []*moviesv1.ProviderOffers {
 	return out
 }
 
-func Entry(e *models.Entry) *moviesv1.BacklogEntry {
+func Entry(e *domain.Entry) *moviesv1.BacklogEntry {
 	return &moviesv1.BacklogEntry{
 		Id:            e.ID.String(),
 		MediaType:     e.Title.MediaType,
@@ -87,7 +87,7 @@ func Entry(e *models.Entry) *moviesv1.BacklogEntry {
 	}
 }
 
-func Entries(entries []models.Entry) []*moviesv1.BacklogEntry {
+func Entries(entries []domain.Entry) []*moviesv1.BacklogEntry {
 	out := make([]*moviesv1.BacklogEntry, len(entries))
 	for i := range entries {
 		out[i] = Entry(&entries[i])
@@ -95,7 +95,7 @@ func Entries(entries []models.Entry) []*moviesv1.BacklogEntry {
 	return out
 }
 
-func SearchResults(results []models.SearchResult) []*moviesv1.SearchResult {
+func SearchResults(results []domain.SearchResult) []*moviesv1.SearchResult {
 	out := make([]*moviesv1.SearchResult, len(results))
 	for i, r := range results {
 		out[i] = &moviesv1.SearchResult{
@@ -115,7 +115,7 @@ func count32(n int) int32 {
 	return int32(n) //nolint:gosec // a user's title counts fit in int32
 }
 
-func Stats(stats *models.Stats) *moviesv1.GetStatsResponse {
+func Stats(stats *domain.Stats) *moviesv1.GetStatsResponse {
 	months := make([]*moviesv1.MonthWatches, len(stats.Months))
 	for i, m := range stats.Months {
 		months[i] = &moviesv1.MonthWatches{

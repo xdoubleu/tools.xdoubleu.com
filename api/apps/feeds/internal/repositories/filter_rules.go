@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
@@ -29,8 +29,8 @@ const filterRuleMatchesItemSQL = `CASE r.kind
 	ELSE strpos(lower(i.title), lower(r.value)) > 0
 END`
 
-func scanFilterRule(row pgx.Row, extra ...any) (*models.FilterRule, error) {
-	var r models.FilterRule
+func scanFilterRule(row pgx.Row, extra ...any) (*domain.FilterRule, error) {
+	var r domain.FilterRule
 	dest := append([]any{
 		&r.ID, &r.UserID, &r.FeedID, &r.Kind, &r.Value, &r.CreatedAt,
 	}, extra...)
@@ -46,7 +46,7 @@ func (repo *FilterRulesRepository) ListForFeed(
 	ctx context.Context,
 	userID string,
 	feedID uuid.UUID,
-) ([]models.FilterRule, error) {
+) ([]domain.FilterRule, error) {
 	query := `
 		SELECT ` + filterRuleColumns + `
 		FROM feeds.filter_rules r
@@ -59,7 +59,7 @@ func (repo *FilterRulesRepository) ListForFeed(
 	}
 	defer rows.Close()
 
-	var out []models.FilterRule
+	var out []domain.FilterRule
 	for rows.Next() {
 		r, scanErr := scanFilterRule(rows)
 		if scanErr != nil {
@@ -77,7 +77,7 @@ func (repo *FilterRulesRepository) ListForFeed(
 func (repo *FilterRulesRepository) ListByUser(
 	ctx context.Context,
 	userID string,
-) ([]models.FilterRule, error) {
+) ([]domain.FilterRule, error) {
 	query := `
 		SELECT ` + filterRuleColumns + `,
 		    (SELECT count(*) FROM feeds.items i
@@ -92,7 +92,7 @@ func (repo *FilterRulesRepository) ListByUser(
 	}
 	defer rows.Close()
 
-	var out []models.FilterRule
+	var out []domain.FilterRule
 	for rows.Next() {
 		var count int
 		r, scanErr := scanFilterRule(rows, &count)
@@ -119,7 +119,7 @@ func (repo *FilterRulesRepository) Create(
 	userID string,
 	feedID *uuid.UUID,
 	kind, value string,
-) (*models.FilterRule, error) {
+) (*domain.FilterRule, error) {
 	query := `
 		WITH r AS (
 		    INSERT INTO feeds.filter_rules (user_id, feed_id, kind, value)

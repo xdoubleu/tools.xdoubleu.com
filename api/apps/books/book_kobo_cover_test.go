@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 // TestKoboLibrarySync_ConcurrentSyncsWarmOnce: a sync while the user's cover
@@ -58,7 +58,7 @@ func TestKoboLibrarySync_ConcurrentSyncsWarmOnce(t *testing.T) {
 func TestEnsureUserCoverCached_SkipsFilesFoundCoverless(t *testing.T) {
 	ctx := context.Background()
 	owner := "cover-none-" + uuid.NewString()
-	epub, bookID := uploadFileForOwner(t, owner, models.FileFormatEPUB)
+	epub, bookID := uploadFileForOwner(t, owner, domain.FileFormatEPUB)
 	_, err := testDB.Exec(ctx,
 		`UPDATE books.books SET cover_url = NULL WHERE id = $1`, bookID)
 	require.NoError(t, err)

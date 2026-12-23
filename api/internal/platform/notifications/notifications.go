@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/mailer"
 )
 
@@ -52,11 +52,11 @@ type Store interface {
 		now time.Time,
 		lease time.Duration,
 		limit int,
-	) ([]models.OutboxMessage, error)
+	) ([]domain.OutboxMessage, error)
 	MarkSent(ctx context.Context, id int64) error
 	MarkRetry(ctx context.Context, id int64, next time.Time, lastErr string) error
 	MarkFailed(ctx context.Context, id int64, lastErr string) error
-	Depth(ctx context.Context) (models.OutboxDepth, error)
+	Depth(ctx context.Context) (domain.OutboxDepth, error)
 	PruneFinished(ctx context.Context, before time.Time) error
 }
 
@@ -211,7 +211,7 @@ func (s *Service) Run(ctx context.Context, _ *slog.Logger) error {
 }
 
 // Depth reports pending and failed outbox rows.
-func (s *Service) Depth(ctx context.Context) (models.OutboxDepth, error) {
+func (s *Service) Depth(ctx context.Context) (domain.OutboxDepth, error) {
 	return s.store.Depth(ctx)
 }
 
@@ -244,7 +244,7 @@ func (s *Service) sweep(ctx context.Context) error {
 }
 
 // deliver sends m once and records the outcome; it returns the send error.
-func (s *Service) deliver(ctx context.Context, m models.OutboxMessage) error {
+func (s *Service) deliver(ctx context.Context, m domain.OutboxMessage) error {
 	var err error
 	if m.To == "" {
 		err = s.mail.Send(ctx, m.Subject, m.Body)

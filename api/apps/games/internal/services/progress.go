@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 	"tools.xdoubleu.com/apps/internal/progresshistory"
 	"tools.xdoubleu.com/internal/kit/database"
 )
@@ -70,8 +70,8 @@ func (s *ProgressService) GetCurrentSteamCompletionRate(
 func (s *ProgressService) GetCompletionRateDistribution(
 	ctx context.Context,
 	userID string,
-	mode models.PlayMode,
-) ([]int, [][]models.Game, error) {
+	mode domain.PlayMode,
+) ([]int, [][]domain.Game, error) {
 	games, err := s.steam.GetAveragedGames(ctx, userID, mode)
 	if err != nil {
 		return nil, nil, err
@@ -86,12 +86,12 @@ const distributionBuckets = 11
 
 // bucketCompletionRates buckets games by completion rate, each bucket ordered
 // by rate then name.
-func bucketCompletionRates(games []models.Game) ([]int, [][]models.Game) {
+func bucketCompletionRates(games []domain.Game) ([]int, [][]domain.Game) {
 	const maxCompletionRate = 100.0
 	counts := make([]int, distributionBuckets)
-	bucketGames := make([][]models.Game, distributionBuckets)
+	bucketGames := make([][]domain.Game, distributionBuckets)
 	for i := range bucketGames {
-		bucketGames[i] = []models.Game{}
+		bucketGames[i] = []domain.Game{}
 	}
 
 	for _, game := range games {
@@ -144,8 +144,8 @@ func (s *ProgressService) GetDistributionBucket(
 	ctx context.Context,
 	userID string,
 	bucket int,
-	mode models.PlayMode,
-) (string, []models.Game, error) {
+	mode domain.PlayMode,
+) (string, []domain.Game, error) {
 	labels := DistributionLabels()
 	if bucket < 0 || bucket >= len(labels) {
 		return "", nil, ErrInvalidBucket

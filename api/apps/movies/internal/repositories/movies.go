@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/movies/internal/models"
+	"tools.xdoubleu.com/apps/movies/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 	"tools.xdoubleu.com/internal/kit/pagination"
@@ -47,14 +47,14 @@ const entryColumns = `ut.id, ut.user_id, ut.status, ` + hasNewSeason + `,
 
 //nolint:gochecknoglobals // fixed lookup of whitelisted ORDER BY clauses
 var orderBy = map[string]string{
-	models.SortAdded:   "ut.added_at DESC, ut.id",
-	models.SortTitle:   "lower(t.title), ut.id",
-	models.SortRelease: "t.release_date DESC NULLS LAST, ut.id",
-	models.SortRating:  "ut.rating DESC NULLS LAST, ut.added_at DESC, ut.id",
+	domain.SortAdded:   "ut.added_at DESC, ut.id",
+	domain.SortTitle:   "lower(t.title), ut.id",
+	domain.SortRelease: "t.release_date DESC NULLS LAST, ut.id",
+	domain.SortRating:  "ut.rating DESC NULLS LAST, ut.added_at DESC, ut.id",
 }
 
-func scanEntry(row pgx.Row, extra ...any) (*models.Entry, error) {
-	var e models.Entry
+func scanEntry(row pgx.Row, extra ...any) (*domain.Entry, error) {
+	var e domain.Entry
 	dest := []any{
 		&e.ID, &e.UserID, &e.Status, &e.HasNewSeason, &e.OnMyServices, &e.Rating,
 		&e.WatchedAt,
@@ -72,7 +72,7 @@ func scanEntry(row pgx.Row, extra ...any) (*models.Entry, error) {
 // UpsertTitle inserts or refreshes a catalog row and returns its ID.
 func (r *MoviesRepository) UpsertTitle(
 	ctx context.Context,
-	t models.Title,
+	t domain.Title,
 ) (uuid.UUID, error) {
 	var id uuid.UUID
 	err := r.db.QueryRow(ctx, `
@@ -211,7 +211,7 @@ func (r *MoviesRepository) GetEntry(
 	ctx context.Context,
 	userID string,
 	id uuid.UUID,
-) (*models.Entry, error) {
+) (*domain.Entry, error) {
 	var overview, watchLink string
 	var providersFetched bool
 	e, err := scanEntry(r.db.QueryRow(ctx, `
@@ -233,12 +233,12 @@ func (r *MoviesRepository) GetEntry(
 func (r *MoviesRepository) ListEntries(
 	ctx context.Context,
 	userID string,
-	f models.ListFilter,
-) ([]models.Entry, bool, error) {
+	f domain.ListFilter,
+) ([]domain.Entry, bool, error) {
 	safeLimit, sqlLimit := pagination.Clamp(f.Limit)
 	order, ok := orderBy[f.Sort]
 	if !ok {
-		order = orderBy[models.SortAdded]
+		order = orderBy[domain.SortAdded]
 	}
 
 	rows, err := r.db.Query(ctx, `
@@ -260,7 +260,7 @@ func (r *MoviesRepository) ListEntries(
 	}
 	defer rows.Close()
 
-	var result []models.Entry
+	var result []domain.Entry
 	for rows.Next() {
 		e, scanErr := scanEntry(rows)
 		if scanErr != nil {
@@ -281,8 +281,8 @@ func (r *MoviesRepository) ListEntries(
 func (r *MoviesRepository) StatusesByKey(
 	ctx context.Context,
 	userID string,
-	keys []models.TitleKey,
-) (map[models.TitleKey]string, error) {
+	keys []domain.TitleKey,
+) (map[domain.TitleKey]string, error) {
 	types := make([]string, len(keys))
 	ids := make([]int64, len(keys))
 	for i, k := range keys {
@@ -303,9 +303,9 @@ func (r *MoviesRepository) StatusesByKey(
 	}
 	defer rows.Close()
 
-	out := make(map[models.TitleKey]string)
+	out := make(map[domain.TitleKey]string)
 	for rows.Next() {
-		var k models.TitleKey
+		var k domain.TitleKey
 		var status string
 		if err = rows.Scan(&k.MediaType, &k.TMDBID, &status); err != nil {
 			return nil, err
@@ -320,7 +320,7 @@ func (r *MoviesRepository) StatusesByKey(
 func (r *MoviesRepository) EntryIDByKey(
 	ctx context.Context,
 	userID string,
-	k models.TitleKey,
+	k domain.TitleKey,
 ) (uuid.UUID, error) {
 	var id uuid.UUID
 	err := r.db.QueryRow(ctx, `

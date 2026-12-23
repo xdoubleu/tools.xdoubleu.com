@@ -3,7 +3,7 @@ package connect
 import (
 	"context"
 
-	"tools.xdoubleu.com/apps/movies/internal/models"
+	"tools.xdoubleu.com/apps/movies/internal/domain"
 	"tools.xdoubleu.com/apps/movies/internal/protomap"
 	moviesv1 "tools.xdoubleu.com/gen/movies/v1"
 )
@@ -118,7 +118,7 @@ func (h *Handler) ListBacklog(
 		return nil, err
 	}
 
-	entries, hasMore, err := h.movies.List(ctx, uid, models.ListFilter{
+	entries, hasMore, err := h.movies.List(ctx, uid, domain.ListFilter{
 		Status:       req.Status,
 		MediaType:    req.MediaType,
 		Sort:         req.Sort,

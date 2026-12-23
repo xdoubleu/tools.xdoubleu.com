@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/taste/internal/jobs"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/logging"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 type fakeUsers struct {

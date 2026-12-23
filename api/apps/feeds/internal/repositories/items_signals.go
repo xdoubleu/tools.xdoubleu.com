@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
@@ -47,7 +47,7 @@ func (repo *ItemsRepository) SignalStats(
 	ctx context.Context,
 	userID string,
 	since time.Time,
-) (map[uuid.UUID]models.SignalStat, map[string]models.SignalStat, error) {
+) (map[uuid.UUID]domain.SignalStat, map[string]domain.SignalStat, error) {
 	rows, err := repo.db.Query(ctx, `
 		SELECT feed_id, topic, kind, count(*)
 		FROM feeds.item_signals
@@ -59,8 +59,8 @@ func (repo *ItemsRepository) SignalStats(
 	}
 	defer rows.Close()
 
-	feeds := map[uuid.UUID]models.SignalStat{}
-	topics := map[string]models.SignalStat{}
+	feeds := map[uuid.UUID]domain.SignalStat{}
+	topics := map[string]domain.SignalStat{}
 	for rows.Next() {
 		var (
 			feedID      uuid.UUID
@@ -85,13 +85,13 @@ func (repo *ItemsRepository) SignalStats(
 	return feeds, topics, nil
 }
 
-func addSignal(st *models.SignalStat, kind string, n int) {
+func addSignal(st *domain.SignalStat, kind string, n int) {
 	switch kind {
-	case models.SignalOpened:
+	case domain.SignalOpened:
 		st.Opened += n
-	case models.SignalRead:
+	case domain.SignalRead:
 		st.Read += n
-	case models.SignalDismissed:
+	case domain.SignalDismissed:
 		st.Dismissed += n
 	}
 }
@@ -101,16 +101,16 @@ func (repo *ItemsRepository) queryCandidates(
 	ctx context.Context,
 	query string,
 	args ...any,
-) ([]models.CuratedCandidate, error) {
+) ([]domain.CuratedCandidate, error) {
 	rows, err := repo.db.Query(ctx, query, args...)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 	defer rows.Close()
 
-	var out []models.CuratedCandidate
+	var out []domain.CuratedCandidate
 	for rows.Next() {
-		var c models.CuratedCandidate
+		var c domain.CuratedCandidate
 		item, scanErr := scanListItem(rows, &c.FeedTitle, &c.Summary)
 		if scanErr != nil {
 			return nil, postgres.PgxErrorToHTTPError(scanErr)
@@ -130,7 +130,7 @@ func (repo *ItemsRepository) ListCuratedCandidates(
 	ctx context.Context,
 	userID string,
 	limit int,
-) ([]models.CuratedCandidate, error) {
+) ([]domain.CuratedCandidate, error) {
 	return repo.queryCandidates(ctx, `
 		SELECT `+itemListColumns+`, f.title, `+summaryExpr+`
 		FROM feeds.items i
@@ -176,7 +176,7 @@ func (repo *ItemsRepository) ListExpirableOlderThan(
 	userID string,
 	cutoff time.Time,
 	limit int,
-) ([]models.Item, error) {
+) ([]domain.Item, error) {
 	items, _, err := repo.queryItemPage(ctx, limit, `
 		SELECT `+itemListColumns+`
 		FROM feeds.items i

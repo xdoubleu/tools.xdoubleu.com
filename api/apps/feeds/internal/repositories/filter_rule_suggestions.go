@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
@@ -19,8 +19,8 @@ import (
 func (repo *FilterRulesRepository) ListSuggestions(
 	ctx context.Context,
 	userID string,
-	c models.SuggestionCriteria,
-) ([]models.FilterRuleSuggestion, error) {
+	c domain.SuggestionCriteria,
+) ([]domain.FilterRuleSuggestion, error) {
 	query := `
 		WITH counts AS (
 		    SELECT i.feed_id, lower(c.label) AS key, min(c.label) AS category,
@@ -62,9 +62,9 @@ func (repo *FilterRulesRepository) ListSuggestions(
 	}
 	defer rows.Close()
 
-	var out []models.FilterRuleSuggestion
+	var out []domain.FilterRuleSuggestion
 	for rows.Next() {
-		var s models.FilterRuleSuggestion
+		var s domain.FilterRuleSuggestion
 		if scanErr := rows.Scan(
 			&s.FeedID, &s.FeedTitle, &s.FeedURL, &s.Category,
 			&s.ItemCount, &s.ReadCount,

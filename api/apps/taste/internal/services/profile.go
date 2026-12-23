@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"tools.xdoubleu.com/apps/taste/internal/models"
+	"tools.xdoubleu.com/apps/taste/internal/domain"
 	"tools.xdoubleu.com/internal/kit/openrouter"
 )
 
@@ -42,10 +42,10 @@ const nothingConsumedNote = "There's nothing in your history to write a " +
 	"profile from yet."
 
 type profileStore interface {
-	Get(ctx context.Context, userID string) (*models.Profile, error)
+	Get(ctx context.Context, userID string) (*domain.Profile, error)
 	Request(ctx context.Context, userID string, at, notBefore time.Time) (bool, error)
 	SaveGenerated(
-		ctx context.Context, userID string, sections models.ProfileSections,
+		ctx context.Context, userID string, sections domain.ProfileSections,
 		model string, startedAt time.Time,
 	) error
 	SaveError(ctx context.Context, userID, note string, startedAt time.Time) error
@@ -66,7 +66,7 @@ type ProfileService struct {
 
 // feedbackSource returns the backlog items a subject kept or removed.
 type feedbackSource interface {
-	Feedback(ctx context.Context, subject string) ([]models.BacklogVerdict, error)
+	Feedback(ctx context.Context, subject string) ([]domain.BacklogVerdict, error)
 }
 
 // WithFeedback also writes the kept and removed backlog items into the
@@ -98,7 +98,7 @@ func (s *ProfileService) Configured() bool {
 func (s *ProfileService) Get(
 	ctx context.Context,
 	userID string,
-) (*models.Profile, error) {
+) (*domain.Profile, error) {
 	return s.profiles.Get(ctx, userID)
 }
 
@@ -153,7 +153,7 @@ func (s *ProfileService) generate(
 	ctx context.Context,
 	userID string,
 	include func(appName string) bool,
-) (*models.ProfileSections, string, error) {
+) (*domain.ProfileSections, string, error) {
 	events, err := s.log.Events(ctx, userID, include)
 	if err != nil {
 		return nil, "", failure{note: noteHistoryUnreadable, err: err}
@@ -191,8 +191,8 @@ func (s *ProfileService) generate(
 	return sections, resp.Model, nil
 }
 
-func parseSections(content string) (*models.ProfileSections, error) {
-	var sections models.ProfileSections
+func parseSections(content string) (*domain.ProfileSections, error) {
+	var sections domain.ProfileSections
 	if err := json.Unmarshal([]byte(content), &sections); err != nil {
 		return nil, fmt.Errorf("profile is not valid JSON: %w", err)
 	}

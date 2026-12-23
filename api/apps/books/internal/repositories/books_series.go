@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
 
@@ -14,7 +14,7 @@ import (
 func (repo *BooksRepository) SetBookSeries(
 	ctx context.Context,
 	bookID uuid.UUID,
-	series *models.BookSeries,
+	series *domain.BookSeries,
 ) error {
 	query := `
 		UPDATE books.books
@@ -61,7 +61,7 @@ func (repo *BooksRepository) ListUserBooksInSeriesNames(
 	ctx context.Context,
 	userID string,
 	names []string,
-) (map[string][]models.UserBook, error) {
+) (map[string][]domain.UserBook, error) {
 	query := `
 		SELECT ` + userBookColumns + `
 		FROM books.user_books ub
@@ -73,7 +73,7 @@ func (repo *BooksRepository) ListUserBooksInSeriesNames(
 	if err != nil {
 		return nil, err
 	}
-	out := make(map[string][]models.UserBook, len(names))
+	out := make(map[string][]domain.UserBook, len(names))
 	for _, ub := range books {
 		name := ub.Book.Series.Name
 		out[name] = append(out[name], ub)
@@ -87,7 +87,7 @@ func (repo *BooksRepository) ListUserBooksInSeries(
 	ctx context.Context,
 	userID string,
 	name string,
-) ([]models.UserBook, error) {
+) ([]domain.UserBook, error) {
 	query := `
 		SELECT ` + userBookColumns + `
 		FROM books.user_books ub
@@ -102,7 +102,7 @@ func (repo *BooksRepository) ListUserBooksInSeries(
 // checked as looked up, in two statements however many books there are.
 func (repo *BooksRepository) ApplySeriesBackfill(
 	ctx context.Context,
-	series map[uuid.UUID]*models.BookSeries,
+	series map[uuid.UUID]*domain.BookSeries,
 	checked []uuid.UUID,
 ) error {
 	if len(series) > 0 {
@@ -147,7 +147,7 @@ func (repo *BooksRepository) ApplySeriesBackfill(
 func (repo *BooksRepository) ListBooksForSeriesBackfill(
 	ctx context.Context,
 	limit int,
-) ([]models.Book, error) {
+) ([]domain.Book, error) {
 	query := `
 		SELECT id, isbn13
 		FROM books.books
@@ -163,9 +163,9 @@ func (repo *BooksRepository) ListBooksForSeriesBackfill(
 	}
 	defer rows.Close()
 
-	var books []models.Book
+	var books []domain.Book
 	for rows.Next() {
-		var book models.Book
+		var book domain.Book
 		if err = rows.Scan(&book.ID, &book.ISBN13); err != nil {
 			return nil, postgres.PgxErrorToHTTPError(err)
 		}
@@ -193,7 +193,7 @@ func (repo *BooksRepository) ListBooksForWikidataSeries(
 	ctx context.Context,
 	staleBefore time.Time,
 	limit int,
-) ([]models.Book, error) {
+) ([]domain.Book, error) {
 	rows, err := repo.db.Query(ctx, `
 		SELECT id, title, authors, isbn13
 		FROM books.books
@@ -206,9 +206,9 @@ func (repo *BooksRepository) ListBooksForWikidataSeries(
 	}
 	defer rows.Close()
 
-	var books []models.Book
+	var books []domain.Book
 	for rows.Next() {
-		var book models.Book
+		var book domain.Book
 		if err = rows.Scan(&book.ID, &book.Title, &book.Authors, &book.ISBN13); err != nil {
 			return nil, postgres.PgxErrorToHTTPError(err)
 		}
@@ -222,7 +222,7 @@ func (repo *BooksRepository) ListBooksForWikidataSeries(
 func (repo *BooksRepository) SetWikidataSeries(
 	ctx context.Context,
 	bookID uuid.UUID,
-	series *models.BookSeries,
+	series *domain.BookSeries,
 ) error {
 	name, position, _, _ := seriesColumns(series)
 	_, err := repo.db.Exec(ctx, `
@@ -240,7 +240,7 @@ func (repo *BooksRepository) SetWikidataSeries(
 func (repo *BooksRepository) ListSeriesSources(
 	ctx context.Context,
 	userID string,
-) ([]models.SeriesSources, error) {
+) ([]domain.SeriesSources, error) {
 	rows, err := repo.db.Query(ctx, `
 		SELECT b.id, b.title, b.authors, b.isbn13, b.series_name, b.series_position,
 		       b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at
@@ -254,9 +254,9 @@ func (repo *BooksRepository) ListSeriesSources(
 	}
 	defer rows.Close()
 
-	var out []models.SeriesSources
+	var out []domain.SeriesSources
 	for rows.Next() {
-		var s models.SeriesSources
+		var s domain.SeriesSources
 		if err = rows.Scan(
 			&s.BookID, &s.Title, &s.Authors, &s.ISBN13,
 			&s.HardcoverName, &s.HardcoverPosition,
@@ -273,8 +273,8 @@ func (repo *BooksRepository) ListSeriesSources(
 func (repo *BooksRepository) GetSeriesSources(
 	ctx context.Context,
 	bookID uuid.UUID,
-) (*models.SeriesSources, error) {
-	var s models.SeriesSources
+) (*domain.SeriesSources, error) {
+	var s domain.SeriesSources
 	err := repo.db.QueryRow(ctx, `
 		SELECT id, title, authors, isbn13, series_name, series_position,
 		       wikidata_series_name, wikidata_series_position, wikidata_checked_at

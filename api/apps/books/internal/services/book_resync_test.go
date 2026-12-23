@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/repositories"
 	"tools.xdoubleu.com/apps/books/pkg/hardcover"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
@@ -41,7 +41,7 @@ type scanStatusCall struct {
 }
 
 type fakeBooksResync struct {
-	books      []models.Book
+	books      []domain.Book
 	listErr    error
 	getBookErr error
 
@@ -60,21 +60,21 @@ type fakeBooksResync struct {
 	sourceStats    *repositories.SourceStats
 	sourceStatsErr error
 
-	uniqueBooks    []models.Book
+	uniqueBooks    []domain.Book
 	uniqueBooksErr error
 
-	seriesSet map[uuid.UUID]*models.BookSeries
+	seriesSet map[uuid.UUID]*domain.BookSeries
 	titleSet  map[uuid.UUID]string
 }
 
-func (f *fakeBooksResync) ListCatalogBooks(_ context.Context) ([]models.Book, error) {
+func (f *fakeBooksResync) ListCatalogBooks(_ context.Context) ([]domain.Book, error) {
 	return f.books, f.listErr
 }
 
 func (f *fakeBooksResync) GetBookByID(
 	_ context.Context,
 	bookID uuid.UUID,
-) (*models.Book, error) {
+) (*domain.Book, error) {
 	if f.getBookErr != nil {
 		return nil, f.getBookErr
 	}
@@ -130,7 +130,7 @@ func (f *fakeBooksResync) GetSourceStats(
 func (f *fakeBooksResync) ListBooksInExactSources(
 	_ context.Context,
 	_ []string,
-) ([]models.Book, error) {
+) ([]domain.Book, error) {
 	return f.uniqueBooks, f.uniqueBooksErr
 }
 
@@ -168,12 +168,12 @@ func (f *fakeBooksResync) GetResyncProposal(
 func (f *fakeBooksResync) SetBookSeries(
 	_ context.Context,
 	bookID uuid.UUID,
-	series *models.BookSeries,
+	series *domain.BookSeries,
 ) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.seriesSet == nil {
-		f.seriesSet = map[uuid.UUID]*models.BookSeries{}
+		f.seriesSet = map[uuid.UUID]*domain.BookSeries{}
 	}
 	f.seriesSet[bookID] = series
 	return nil
@@ -370,7 +370,7 @@ func TestFetchByISBN_KeepsSourcesIndependent(t *testing.T) {
 
 	proposals, unresolved := svc.fetchByISBN(
 		context.Background(), logging.NewNopLogger(),
-		models.Book{ISBN13: &isbn}, nil, //nolint:exhaustruct // partial
+		domain.Book{ISBN13: &isbn}, nil, //nolint:exhaustruct // partial
 	)
 
 	require.Len(t, proposals, 2, "both providers returned a record; no merge")
@@ -394,7 +394,7 @@ func TestFetchByISBN_NotFound_Skipped(t *testing.T) {
 	proposals, unresolved := svc.fetchByISBN(
 		context.Background(),
 		logging.NewNopLogger(),
-		models.Book{ISBN13: &isbn}, //nolint:exhaustruct // partial
+		domain.Book{ISBN13: &isbn}, //nolint:exhaustruct // partial
 		nil,
 	)
 	assert.Empty(t, proposals)
@@ -419,7 +419,7 @@ func TestFetchByISBN_HardcoverErrors_MarkedUnresolved(t *testing.T) {
 	isbn := "9780140449112"
 	proposals, unresolved := svc.fetchByISBN(
 		context.Background(), logging.NewNopLogger(),
-		models.Book{ISBN13: &isbn}, nil, //nolint:exhaustruct // partial
+		domain.Book{ISBN13: &isbn}, nil, //nolint:exhaustruct // partial
 	)
 	require.Len(t, proposals, 1, "UniCat still succeeds independently of HC's error")
 	assert.True(t, unresolved["hardcover"],
@@ -441,7 +441,7 @@ func TestFetchByISBN_HardcoverKnown_SkippedAndUnresolved(t *testing.T) {
 	isbn := "9780140449112"
 	proposals, unresolved := svc.fetchByISBN(
 		context.Background(), logging.NewNopLogger(),
-		models.Book{ISBN13: &isbn}, opts, //nolint:exhaustruct // partial
+		domain.Book{ISBN13: &isbn}, opts, //nolint:exhaustruct // partial
 	)
 	assert.Empty(t, proposals)
 	assert.True(t, unresolved["hardcover"], "a skipped source must be unresolved")
@@ -456,10 +456,10 @@ func TestBuildResyncProposals_ForceHardcover_BypassesCache(t *testing.T) {
 	id := uuid.New()
 	isbn := "9780140449112"
 	hcFoundFalse := false
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		ID: id, Title: "Stuck Book", ISBN13: &isbn, HardcoverFound: &hcFoundFalse,
 	}
-	repo := &fakeBooksResync{books: []models.Book{book}} //nolint:exhaustruct // partial
+	repo := &fakeBooksResync{books: []domain.Book{book}} //nolint:exhaustruct // partial
 	//nolint:exhaustruct // partial
 	hc := &fakeHCClient{byISBN: &hardcover.ExternalBook{Title: "HC Title"}}
 	svc := &BookService{ //nolint:exhaustruct // partial
@@ -495,10 +495,10 @@ func TestBuildResyncProposals_SkipsKnownUniCat_UnlessForced(t *testing.T) {
 	id := uuid.New()
 	isbn := "9780140449112"
 	ucFoundTrue := true
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		ID: id, Title: "Known Book", ISBN13: &isbn, UniCatFound: &ucFoundTrue,
 	}
-	repo := &fakeBooksResync{books: []models.Book{book}} //nolint:exhaustruct // partial
+	repo := &fakeBooksResync{books: []domain.Book{book}} //nolint:exhaustruct // partial
 	//nolint:exhaustruct // partial
 	ucClient := &fakeUCClient{byISBN: &unicat.ExternalBook{Title: "UC Title"}}
 	svc := &BookService{ //nolint:exhaustruct // partial
@@ -534,11 +534,11 @@ func TestFetchSourceProposals_DispatchesOnISBNPresence(t *testing.T) {
 	ctx := context.Background()
 
 	isbn := "9780140449112"
-	withISBN := models.Book{ISBN13: &isbn} //nolint:exhaustruct // partial
+	withISBN := domain.Book{ISBN13: &isbn} //nolint:exhaustruct // partial
 	proposals, _ := svc.fetchSourceProposals(ctx, logging.NewNopLogger(), withISBN, nil)
 	assert.Empty(t, proposals)
 
-	bare := models.Book{} //nolint:exhaustruct // partial
+	bare := domain.Book{} //nolint:exhaustruct // partial
 	proposals, _ = svc.fetchSourceProposals(ctx, logging.NewNopLogger(), bare, nil)
 	assert.Empty(t, proposals)
 }
@@ -546,7 +546,7 @@ func TestFetchSourceProposals_DispatchesOnISBNPresence(t *testing.T) {
 // fetchBySearch: match guards.
 
 func TestFetchBySearch_TitleAuthorMatch_Accepted(t *testing.T) {
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		Title: "Dune", Authors: []string{"Frank Herbert"},
 	}
 	hcFake := &fakeHCClient{ //nolint:exhaustruct //only relevant fields
@@ -572,7 +572,7 @@ func TestFetchBySearch_TitleAuthorMatch_Accepted(t *testing.T) {
 }
 
 func TestFetchBySearch_TitleMismatch_Rejected(t *testing.T) {
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		Title: "Dune", Authors: []string{"Frank Herbert"},
 	}
 	hcFake := &fakeHCClient{ //nolint:exhaustruct //only relevant fields
@@ -599,7 +599,7 @@ func TestFetchBySearch_TitleMismatch_Rejected(t *testing.T) {
 }
 
 func TestFetchBySearch_TitleOnly_AmbiguousDisjointAuthors_Rejected(t *testing.T) {
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		Title: "Emma",
 	}
 	isbn1, isbn2 := "9780141439587", "9780385340069"
@@ -634,7 +634,7 @@ func TestFetchBySearch_TitleOnly_AmbiguousDisjointAuthors_Rejected(t *testing.T)
 
 func TestFetchBySearch_UniCatAndHardcover_BothMatch(t *testing.T) {
 	//nolint:exhaustruct // partial
-	book := models.Book{Title: "Dune", Authors: []string{"Frank Herbert"}}
+	book := domain.Book{Title: "Dune", Authors: []string{"Frank Herbert"}}
 	ucFake := &fakeUCClient{ //nolint:exhaustruct // partial
 		searchResults: []unicat.ExternalBook{
 			{ //nolint:exhaustruct // title/authors are all this test checks
@@ -672,7 +672,7 @@ func TestFetchBySearch_UniCatAndHardcover_BothMatch(t *testing.T) {
 // searchProviders: skip-if-known applies on the search path too.
 
 func TestFetchBySearch_HardcoverKnown_SkippedAndUnresolved(t *testing.T) {
-	book := models.Book{Title: "Dune"} //nolint:exhaustruct // partial
+	book := domain.Book{Title: "Dune"} //nolint:exhaustruct // partial
 	//nolint:exhaustruct // partial
 	hc := &fakeHCClient{
 		searchResults: []hardcover.ExternalBook{
@@ -702,7 +702,7 @@ func TestComputeDifferences_Rules(t *testing.T) {
 	existingCover := "https://example.com/cover.jpg"
 	existingISBN := "9780140449112"
 	pages := 100
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		Title:     "Dune",
 		Authors:   []string{"Frank Herbert"},
 		CoverURL:  &existingCover,
@@ -736,7 +736,7 @@ func TestComputeDifferences_Rules(t *testing.T) {
 	assert.NotContains(t, computeDifferences(book, isbnDiff), "isbn13")
 
 	//nolint:exhaustruct // partial
-	bareBook := models.Book{Title: "Dune", Authors: []string{"Frank Herbert"}}
+	bareBook := domain.Book{Title: "Dune", Authors: []string{"Frank Herbert"}}
 	gapFill := SourceProposal{ //nolint:exhaustruct // partial
 		CoverURL: "https://example.com/new.jpg",
 		ISBN13:   "9780062316097",
@@ -754,7 +754,7 @@ func TestBuildResyncProposals_FlagsOnlyMoreCompleteSource(t *testing.T) {
 	existingDesc := "Already has a description."
 
 	repo := &fakeBooksResync{ //nolint:exhaustruct //zero values fine
-		books: []models.Book{
+		books: []domain.Book{
 			{ //nolint:exhaustruct // partial
 				ID: idMereDiff, Title: "Has A Description", ISBN13: &isbnA,
 				Description: &existingDesc,
@@ -819,7 +819,7 @@ func TestBuildResyncProposals_FlagsNotFoundAnywhere(t *testing.T) {
 	id := uuid.New()
 	isbn := "9780140449112"
 	repo := &fakeBooksResync{ //nolint:exhaustruct //zero values fine
-		books: []models.Book{
+		books: []domain.Book{
 			{ //nolint:exhaustruct // partial
 				ID:     id,
 				Title:  "Obscure Book",
@@ -855,7 +855,7 @@ func TestBuildResyncProposals_FlagsNotFoundAnywhere(t *testing.T) {
 func TestBuildResyncProposals_NeverAttempted_NotFlagged(t *testing.T) {
 	id := uuid.New()
 	repo := &fakeBooksResync{ //nolint:exhaustruct //zero values fine
-		books: []models.Book{{ID: id}}, //nolint:exhaustruct // no ISBN, no title
+		books: []domain.Book{{ID: id}}, //nolint:exhaustruct // no ISBN, no title
 	}
 	svc := &BookService{ //nolint:exhaustruct // partial
 		logger:       logging.NewNopLogger(),
@@ -902,8 +902,8 @@ func TestBuildResyncProposals_EmptyLibrary(t *testing.T) {
 // TestBuildResyncProposals_Cancelled_SkipsProposalsReplace: cancel must not
 // overwrite the proposals table.
 func TestBuildResyncProposals_Cancelled_SkipsProposalsReplace(t *testing.T) {
-	book := models.Book{ID: uuid.New(), Title: "Dune"}   //nolint:exhaustruct // partial
-	repo := &fakeBooksResync{books: []models.Book{book}} //nolint:exhaustruct // partial
+	book := domain.Book{ID: uuid.New(), Title: "Dune"}   //nolint:exhaustruct // partial
+	repo := &fakeBooksResync{books: []domain.Book{book}} //nolint:exhaustruct // partial
 	svc := &BookService{                                 //nolint:exhaustruct // partial
 		logger:       logging.NewNopLogger(),
 		resyncSource: repo,
@@ -945,9 +945,9 @@ func TestBuildResyncProposals_ListError(t *testing.T) {
 
 func TestBuildResyncProposals_ReplaceError(t *testing.T) {
 	replaceErr := errors.New("write failed")
-	book := models.Book{ID: uuid.New(), Title: "Dune"} //nolint:exhaustruct // partial
+	book := domain.Book{ID: uuid.New(), Title: "Dune"} //nolint:exhaustruct // partial
 	repo := &fakeBooksResync{                          //nolint:exhaustruct // partial
-		books:      []models.Book{book},
+		books:      []domain.Book{book},
 		replaceErr: replaceErr,
 	}
 	svc := &BookService{ //nolint:exhaustruct // partial
@@ -971,7 +971,7 @@ func TestBuildResyncProposals_ReplaceError(t *testing.T) {
 
 func TestListResyncProposals_RecomputesDiffers(t *testing.T) {
 	bookID := uuid.New()
-	book := models.Book{ID: bookID, Title: "Dune"} //nolint:exhaustruct // partial
+	book := domain.Book{ID: bookID, Title: "Dune"} //nolint:exhaustruct // partial
 
 	raw, err := json.Marshal([]SourceProposal{
 		{ //nolint:exhaustruct // partial
@@ -998,7 +998,7 @@ func TestListResyncProposals_RecomputesDiffers(t *testing.T) {
 
 func TestApplyResyncChoice_KeepLibrary_DismissesWithoutWriting(t *testing.T) {
 	bookID := uuid.New()
-	book := models.Book{ID: bookID, Title: "Dune"} //nolint:exhaustruct // partial
+	book := domain.Book{ID: bookID, Title: "Dune"} //nolint:exhaustruct // partial
 	raw, err := json.Marshal([]SourceProposal{
 		{Source: "hardcover", Title: "Other Title"}, //nolint:exhaustruct // partial
 	})
@@ -1024,7 +1024,7 @@ func TestApplyResyncChoice_KeepLibrary_DismissesWithoutWriting(t *testing.T) {
 
 func TestApplyResyncChoice_ChosenSource_WritesFields(t *testing.T) {
 	bookID := uuid.New()
-	book := models.Book{ID: bookID, Title: "Old Title"} //nolint:exhaustruct // partial
+	book := domain.Book{ID: bookID, Title: "Old Title"} //nolint:exhaustruct // partial
 	raw, err := json.Marshal([]SourceProposal{
 		{ //nolint:exhaustruct // partial
 			Source: "hardcover", Title: "New Title", Description: "New desc",
@@ -1062,7 +1062,7 @@ func TestApplyResyncChoice_ChosenSource_BlanksFieldsSourceLacks(t *testing.T) {
 	bookID := uuid.New()
 	oldDesc := "Old desc"
 	oldPages := 99
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		ID:          bookID,
 		Title:       "Old Title",
 		Description: &oldDesc,
@@ -1101,7 +1101,7 @@ func TestApplyResyncChoice_ChosenSource_BlanksFieldsSourceLacks(t *testing.T) {
 func TestApplyResyncChoice_PassesSourceISBNThrough(t *testing.T) {
 	bookID := uuid.New()
 	existingISBN := "9780140449112"
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		ID:     bookID,
 		ISBN13: &existingISBN,
 	}
@@ -1145,7 +1145,7 @@ func TestApplyResyncChoice_UnknownBook_ErrProposalNotFound(t *testing.T) {
 
 func TestApplyResyncChoice_UnknownSource_ErrProposalNotFound(t *testing.T) {
 	bookID := uuid.New()
-	book := models.Book{ID: bookID} //nolint:exhaustruct // partial
+	book := domain.Book{ID: bookID} //nolint:exhaustruct // partial
 	raw, err := json.Marshal([]SourceProposal{
 		{Source: "hardcover", Title: "X"}, //nolint:exhaustruct // partial
 	})
@@ -1168,7 +1168,7 @@ func TestApplyResyncChoice_UnknownSource_ErrProposalNotFound(t *testing.T) {
 
 func TestGetBookSources_ReturnsLiveProposal(t *testing.T) {
 	bookID := uuid.New()
-	book := models.Book{ID: bookID, Title: "Dune"} //nolint:exhaustruct // partial
+	book := domain.Book{ID: bookID, Title: "Dune"} //nolint:exhaustruct // partial
 	//nolint:exhaustruct // partial
 	hcDetail := hardcover.ExternalBook{
 		Title:   "Dune",
@@ -1176,7 +1176,7 @@ func TestGetBookSources_ReturnsLiveProposal(t *testing.T) {
 	}
 
 	repo := &fakeBooksResync{ //nolint:exhaustruct //zero values fine
-		books: []models.Book{book},
+		books: []domain.Book{book},
 	}
 	svc := &BookService{ //nolint:exhaustruct // partial
 		resyncSource: repo,
@@ -1217,7 +1217,7 @@ func TestGetBookSources_UnknownBook_ErrProposalNotFound(t *testing.T) {
 func TestSyncBookSource_AppliesLiveFetchAndClearsPendingProposal(t *testing.T) {
 	bookID := uuid.New()
 	isbn := "9780140449112"
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		ID:     bookID,
 		Title:  "Old Title",
 		ISBN13: &isbn,
@@ -1230,7 +1230,7 @@ func TestSyncBookSource_AppliesLiveFetchAndClearsPendingProposal(t *testing.T) {
 	}
 
 	repo := &fakeBooksResync{ //nolint:exhaustruct //zero values fine
-		books: []models.Book{book},
+		books: []domain.Book{book},
 		proposalRows: map[uuid.UUID]repositories.ResyncProposalRow{
 			bookID: {Book: book, ProposalsJSON: []byte("[]")},
 		},
@@ -1258,7 +1258,7 @@ func TestSyncBookSource_AppliesLiveFetchAndClearsPendingProposal(t *testing.T) {
 
 func TestSyncBookSource_ClearPendingProposalError_NonFatal(t *testing.T) {
 	bookID := uuid.New()
-	book := models.Book{ID: bookID, Title: "Old Title"} //nolint:exhaustruct // partial
+	book := domain.Book{ID: bookID, Title: "Old Title"} //nolint:exhaustruct // partial
 	//nolint:exhaustruct // partial
 	hcDetail := hardcover.ExternalBook{
 		Title:   "Old Title",
@@ -1266,7 +1266,7 @@ func TestSyncBookSource_ClearPendingProposalError_NonFatal(t *testing.T) {
 	}
 
 	repo := &fakeBooksResync{ //nolint:exhaustruct //zero values fine
-		books:     []models.Book{book},
+		books:     []domain.Book{book},
 		deleteErr: errors.New("proposal delete failed"),
 	}
 	svc := &BookService{ //nolint:exhaustruct // partial
@@ -1287,9 +1287,9 @@ func TestSyncBookSource_ClearPendingProposalError_NonFatal(t *testing.T) {
 
 func TestSyncBookSource_UnknownSource_ErrProposalNotFound(t *testing.T) {
 	bookID := uuid.New()
-	book := models.Book{ID: bookID} //nolint:exhaustruct // partial
+	book := domain.Book{ID: bookID} //nolint:exhaustruct // partial
 	repo := &fakeBooksResync{       //nolint:exhaustruct //zero values fine
-		books: []models.Book{book},
+		books: []domain.Book{book},
 	}
 	svc := &BookService{ //nolint:exhaustruct // partial
 		resyncSource: repo,
@@ -1309,7 +1309,7 @@ func TestSyncBookSource_UnknownSource_ErrProposalNotFound(t *testing.T) {
 func TestWriteResyncResult_ClearCoverCacheErrors_NonFatal(t *testing.T) {
 	bookID := uuid.New()
 	oldCover := "https://example.com/old.jpg"
-	book := models.Book{ID: bookID, CoverURL: &oldCover} //nolint:exhaustruct // partial
+	book := domain.Book{ID: bookID, CoverURL: &oldCover} //nolint:exhaustruct // partial
 
 	repo := &fakeBooksResync{} //nolint:exhaustruct //zero values fine
 	store := failDeleteObjectStore{inner: objectstore.NewFake()}
@@ -1329,7 +1329,7 @@ func TestWriteResyncResult_ClearCoverCacheErrors_NonFatal(t *testing.T) {
 // TestWriteResyncResult_RefreshError_Propagates checks refresh errors abort the apply.
 func TestWriteResyncResult_RefreshError_Propagates(t *testing.T) {
 	refreshErr := errors.New("refresh failed")
-	book := models.Book{ID: uuid.New()} //nolint:exhaustruct // partial
+	book := domain.Book{ID: uuid.New()} //nolint:exhaustruct // partial
 	repo := &fakeBooksResync{           //nolint:exhaustruct //zero values fine
 		refreshErr: refreshErr,
 	}

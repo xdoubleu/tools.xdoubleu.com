@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/pkg/hardcover"
 	"tools.xdoubleu.com/internal/platform/communication/httptools"
 )
@@ -23,9 +23,9 @@ const seriesLookupTimeout = httptools.UpstreamTimeout
 // has CoveredBy set and counts as owned.
 type SeriesEntry struct {
 	Position  *float64
-	UserBook  *models.UserBook
+	UserBook  *domain.UserBook
 	External  *SourceProposal
-	CoveredBy *models.UserBook
+	CoveredBy *domain.UserBook
 }
 
 // SeriesView is a series as the user sees it, in position order.
@@ -81,8 +81,8 @@ func (s *BookService) GetSeries(
 func (s *BookService) buildSeriesView(
 	ctx context.Context,
 	name string,
-	owned []models.UserBook,
-	entries []models.SeriesEntry,
+	owned []domain.UserBook,
+	entries []domain.SeriesEntry,
 ) (*SeriesView, *int) {
 	view := &SeriesView{Name: name} //nolint:exhaustruct // filled below
 	for i := range owned {
@@ -139,7 +139,7 @@ func (s *BookService) fetchHardcoverSeries(
 
 func mergeSeriesEntries(
 	name string,
-	owned []models.UserBook,
+	owned []domain.UserBook,
 	hc *hardcover.Series,
 ) []SeriesEntry {
 	var volumes []hardcover.SeriesBook
@@ -196,7 +196,7 @@ func mergeSeriesEntries(
 // matchOwnedVolumes maps each volume to the owned book it is (-1 for none):
 // every title match first, then positions among what's left, so a mistyped
 // position can't steal a volume another book matches by title.
-func matchOwnedVolumes(owned []models.UserBook, volumes []hardcover.SeriesBook) []int {
+func matchOwnedVolumes(owned []domain.UserBook, volumes []hardcover.SeriesBook) []int {
 	match := make([]int, len(volumes))
 	used := make([]bool, len(owned))
 	for v, vol := range volumes {
@@ -229,7 +229,7 @@ func matchOwnedVolumes(owned []models.UserBook, volumes []hardcover.SeriesBook) 
 
 // coveringBook is the owned omnibus whose range includes position pos, nil
 // when none does. A book's own position doesn't count: that is a plain match.
-func coveringBook(owned []models.UserBook, pos float64) *models.UserBook {
+func coveringBook(owned []domain.UserBook, pos float64) *domain.UserBook {
 	for i := range owned {
 		ser := owned[i].Book.Series
 		if ser != nil && ser.PositionEnd != nil && ser.Covers(pos) {
@@ -256,7 +256,7 @@ func boolRank(b bool) int {
 // mergeSeries is what a merge does with series: the winner's own, or the
 // first loser's when the winner has none (inherited).
 type mergeSeries struct {
-	series    *models.BookSeries
+	series    *domain.BookSeries
 	inherited bool
 }
 
@@ -272,7 +272,7 @@ func (s *BookService) seriesForMerge(
 			"bookID", winnerID, "error", err)
 		return mergeSeries{} //nolint:exhaustruct // nothing to keep
 	}
-	byID := make(map[uuid.UUID]*models.BookSeries, len(books))
+	byID := make(map[uuid.UUID]*domain.BookSeries, len(books))
 	for _, b := range books {
 		byID[b.ID] = b.Series
 	}
@@ -293,7 +293,7 @@ func (s *BookService) seriesForMerge(
 func (s *BookService) applyMergedMetadata(
 	ctx context.Context,
 	winnerID uuid.UUID,
-	resolved *models.Book,
+	resolved *domain.Book,
 	ms mergeSeries,
 ) error {
 	if resolved == nil {

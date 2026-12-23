@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const (
@@ -39,7 +39,7 @@ const (
 type deployKey struct{ repo, sha string }
 
 type deployAnswer struct {
-	state  models.DeployState
+	state  domain.DeployState
 	reason string
 	at     time.Time
 }
@@ -58,7 +58,7 @@ func (c *deployCache) get(k deployKey, now time.Time) (deployAnswer, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	a, ok := c.answers[k]
-	if !ok || (a.state != models.DeployLive && now.Sub(a.at) > deployRetry) {
+	if !ok || (a.state != domain.DeployLive && now.Sub(a.at) > deployRetry) {
 		return deployAnswer{state: "", reason: "", at: time.Time{}}, false
 	}
 	return a, true
@@ -75,11 +75,11 @@ func (c *deployCache) put(k deployKey, a deployAnswer) {
 // dev build, no recorded merge commit, GitHub failing or too slow) the state is
 // unknown with a reason: a board must load without it. The lookups run
 // concurrently under deployBudget.
-func (s *JobService) FillDeploy(ctx context.Context, tasks []models.Task) {
+func (s *JobService) FillDeploy(ctx context.Context, tasks []domain.Task) {
 	ctx, cancel := context.WithTimeout(ctx, deployBudget)
 	defer cancel()
 	var (
-		repos map[uuid.UUID]models.Repo
+		repos map[uuid.UUID]domain.Repo
 		wg    sync.WaitGroup
 		sem   = make(chan struct{}, deployConcurrency)
 	)
@@ -89,7 +89,7 @@ func (s *JobService) FillDeploy(ctx context.Context, tasks []models.Task) {
 		t := &tasks[i]
 		if reason := unknownReason(s, t, now); reason != "" {
 			if reason != reasonSilent {
-				t.Deploy, t.DeployReason = models.DeployUnknown, reason
+				t.Deploy, t.DeployReason = domain.DeployUnknown, reason
 			}
 			continue
 		}
@@ -98,7 +98,7 @@ func (s *JobService) FillDeploy(ctx context.Context, tasks []models.Task) {
 			if err != nil {
 				return
 			}
-			repos = make(map[uuid.UUID]models.Repo, len(list))
+			repos = make(map[uuid.UUID]domain.Repo, len(list))
 			for _, r := range list {
 				repos[r.ID] = r
 			}
@@ -123,12 +123,12 @@ const reasonSilent = "-"
 
 // unknownReason is why a task's deploy state can't be told without asking
 // GitHub, "" when it can be asked.
-func unknownReason(s *JobService, t *models.Task, now time.Time) string {
+func unknownReason(s *JobService, t *domain.Task, now time.Time) string {
 	switch {
 	case now.Sub(t.UpdatedAt) > deployWindow,
-		t.Status != models.StatusTesting && t.Status != models.StatusDone:
+		t.Status != domain.StatusTesting && t.Status != domain.StatusDone:
 		return reasonSilent
-	case t.MergeSHA == "" && t.Status == models.StatusTesting:
+	case t.MergeSHA == "" && t.Status == domain.StatusTesting:
 		// Only a task in Testing is known to have arrived through a merge.
 		return ReasonNoMergeCommit
 	case t.MergeSHA == "":
@@ -143,7 +143,7 @@ func unknownReason(s *JobService, t *models.Task, now time.Time) string {
 
 func (s *JobService) deployState(
 	ctx context.Context,
-	repo models.Repo,
+	repo domain.Repo,
 	sha string,
 	now time.Time,
 ) deployAnswer {
@@ -152,15 +152,15 @@ func (s *JobService) deployState(
 		return a
 	}
 	live, err := s.github.Get().Deployed(ctx, repo.Owner, repo.Name, sha, s.release)
-	a := deployAnswer{state: models.DeployPending, reason: "", at: now}
+	a := deployAnswer{state: domain.DeployPending, reason: "", at: now}
 	switch {
 	case err != nil:
-		a.state, a.reason = models.DeployUnknown, ReasonCompareFailed
+		a.state, a.reason = domain.DeployUnknown, ReasonCompareFailed
 		if ctx.Err() != nil {
 			return a // cut off by the deadline: not GitHub's answer, don't cache
 		}
 	case live:
-		a.state = models.DeployLive
+		a.state = domain.DeployLive
 	}
 	s.deploys.put(key, a)
 	return a

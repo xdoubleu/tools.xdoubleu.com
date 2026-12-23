@@ -16,10 +16,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/oauth2"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/httpclient"
 	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/oauthconn"
 	"tools.xdoubleu.com/internal/platform/sentryapi"
 )
@@ -36,13 +36,13 @@ func stubNotConnected() oauthconn.TokenFunc {
 }
 
 type stubConfigStore struct {
-	conn *models.OAuthConnection
+	conn *domain.OAuthConnection
 	err  error
 }
 
 func (s stubConfigStore) Get(
-	context.Context, models.OAuthProvider,
-) (*oauth2.Token, *models.OAuthConnection, error) {
+	context.Context, domain.OAuthProvider,
+) (*oauth2.Token, *domain.OAuthConnection, error) {
 	return nil, s.conn, s.err
 }
 
@@ -52,7 +52,7 @@ func configWith(org string, projects ...string) stubConfigStore {
 		Projects []string `json:"projects"`
 	}{Org: org, Projects: projects})
 	return stubConfigStore{
-		conn: &models.OAuthConnection{Config: raw}, //nolint:exhaustruct // test fixture
+		conn: &domain.OAuthConnection{Config: raw}, //nolint:exhaustruct // test fixture
 		err:  nil,
 	}
 }
@@ -64,7 +64,7 @@ func configNotConnected() stubConfigStore {
 
 func configWithMalformedJSON() stubConfigStore {
 	return stubConfigStore{
-		conn: &models.OAuthConnection{ //nolint:exhaustruct // test fixture
+		conn: &domain.OAuthConnection{ //nolint:exhaustruct // test fixture
 			Config: json.RawMessage(`not json`),
 		},
 		err: nil,

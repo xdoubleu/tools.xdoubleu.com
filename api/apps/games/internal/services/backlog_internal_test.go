@@ -7,20 +7,20 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 )
 
 func TestBacklogItems(t *testing.T) {
 	added := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
 	//nolint:exhaustruct // only what backlogItems reads
-	games := []models.Game{
+	games := []domain.Game{
 		{ID: 1, Name: "Unplayed", Playtime: 0, InCompletionAverage: true},
 		{ID: 2, Name: "Bounced", Playtime: bouncedMinutes - 1, InCompletionAverage: true},
 		{ID: 3, Name: "Played", Playtime: bouncedMinutes, InCompletionAverage: true},
 		{ID: 4, Name: "Old id", Playtime: 0, InCompletionAverage: false},
 	}
 	//nolint:exhaustruct // only what backlogItems reads
-	wishlist := []models.WishlistItem{
+	wishlist := []domain.WishlistItem{
 		{ID: 5, Name: "Wanted", AddedAt: &added},
 		{ID: 6, Name: "Undated"},
 	}

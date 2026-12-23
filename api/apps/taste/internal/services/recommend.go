@@ -16,7 +16,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
-	"tools.xdoubleu.com/apps/taste/internal/models"
+	"tools.xdoubleu.com/apps/taste/internal/domain"
 	"tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/kit/openrouter"
 )
@@ -133,36 +133,36 @@ type Candidate struct {
 type recommendationStore interface {
 	List(
 		ctx context.Context,
-		userID, domain, track string,
+		userID, mediaDomain, track string,
 		savedOnly bool,
-	) ([]models.Recommendation, error)
-	Touched(ctx context.Context, userID string) ([]models.Recommendation, error)
-	Get(ctx context.Context, userID, id string) (*models.Recommendation, error)
+	) ([]domain.Recommendation, error)
+	Touched(ctx context.Context, userID string) ([]domain.Recommendation, error)
+	Get(ctx context.Context, userID, id string) (*domain.Recommendation, error)
 	SetFeedback(
 		ctx context.Context,
 		userID, id, feedback string,
 		at time.Time,
-	) (*models.Recommendation, error)
+	) (*domain.Recommendation, error)
 	SetSaved(
 		ctx context.Context,
 		userID, id string,
 		saved bool,
-	) (*models.Recommendation, error)
-	SetAccepted(ctx context.Context, userID, id string) (*models.Recommendation, error)
+	) (*domain.Recommendation, error)
+	SetAccepted(ctx context.Context, userID, id string) (*domain.Recommendation, error)
 	SetSeen(
 		ctx context.Context,
 		userID, id string,
 		at time.Time,
-	) (*models.Recommendation, error)
-	HitRates(ctx context.Context, userID string) ([]models.HitRate, error)
+	) (*domain.Recommendation, error)
+	HitRates(ctx context.Context, userID string) ([]domain.HitRate, error)
 	Replace(
 		ctx context.Context,
 		userID string,
-		recs []models.Recommendation,
+		recs []domain.Recommendation,
 		at time.Time,
 	) error
 	SaveError(ctx context.Context, userID, note string, at time.Time) error
-	Status(ctx context.Context, userID string) (models.PicksStatus, error)
+	Status(ctx context.Context, userID string) (domain.PicksStatus, error)
 	Request(ctx context.Context, userID string, at, notBefore time.Time) (bool, error)
 	Due(ctx context.Context, userIDs []string, retryBefore time.Time) ([]string, error)
 }
@@ -202,11 +202,11 @@ func NewRecommendService(
 // the latest run.
 func (s *RecommendService) List(
 	ctx context.Context,
-	userID, domain, track string,
+	userID, mediaDomain, track string,
 	savedOnly bool,
-) ([]models.Recommendation, models.PicksStatus, error) {
-	var st models.PicksStatus
-	recs, err := s.recs.List(ctx, userID, domain, track, savedOnly)
+) ([]domain.Recommendation, domain.PicksStatus, error) {
+	var st domain.PicksStatus
+	recs, err := s.recs.List(ctx, userID, mediaDomain, track, savedOnly)
 	if err != nil {
 		return nil, st, err
 	}
@@ -219,21 +219,21 @@ func (s *RecommendService) List(
 func (s *RecommendService) Visible(
 	ctx context.Context,
 	sc Scope,
-	domain, track string,
+	mediaDomain, track string,
 	savedOnly bool,
-) ([]models.Recommendation, models.PicksStatus, error) {
-	var st models.PicksStatus
-	if domain != "" && !IsDomain(consumption.Domain(domain)) {
+) ([]domain.Recommendation, domain.PicksStatus, error) {
+	var st domain.PicksStatus
+	if mediaDomain != "" && !IsDomain(consumption.Domain(mediaDomain)) {
 		return nil, st, app.NewBadRequestError("unknown domain")
 	}
-	if track != "" && !models.IsTrack(track) {
+	if track != "" && !domain.IsTrack(track) {
 		return nil, st, app.NewBadRequestError("track must be more or broaden")
 	}
-	recs, st, err := s.List(ctx, sc.Subject, domain, track, savedOnly)
+	recs, st, err := s.List(ctx, sc.Subject, mediaDomain, track, savedOnly)
 	if err != nil {
 		return nil, st, err
 	}
-	return slices.DeleteFunc(recs, func(r models.Recommendation) bool {
+	return slices.DeleteFunc(recs, func(r domain.Recommendation) bool {
 		return !sc.Access(AppOf(consumption.Domain(r.Domain)))
 	}), st, nil
 }
@@ -248,7 +248,7 @@ func (s *RecommendService) Own(
 	ctx context.Context,
 	sc Scope,
 	id string,
-) (*models.Recommendation, error) {
+) (*domain.Recommendation, error) {
 	if _, err := uuid.Parse(id); err != nil {
 		return nil, app.NewBadRequestError("invalid id")
 	}
@@ -280,7 +280,7 @@ func (s *RecommendService) Request(ctx context.Context, userID string) (bool, er
 func (s *RecommendService) Get(
 	ctx context.Context,
 	userID, id string,
-) (*models.Recommendation, error) {
+) (*domain.Recommendation, error) {
 	return s.recs.Get(ctx, userID, id)
 }
 
@@ -288,8 +288,8 @@ func (s *RecommendService) Get(
 func (s *RecommendService) SetFeedback(
 	ctx context.Context,
 	userID, id, feedback string,
-) (*models.Recommendation, error) {
-	if !models.IsFeedback(feedback) {
+) (*domain.Recommendation, error) {
+	if !domain.IsFeedback(feedback) {
 		return nil, app.NewBadRequestError(
 			"feedback must be hit, miss, not_interested, known or empty",
 		)
@@ -302,7 +302,7 @@ func (s *RecommendService) SetSaved(
 	ctx context.Context,
 	userID, id string,
 	saved bool,
-) (*models.Recommendation, error) {
+) (*domain.Recommendation, error) {
 	return s.recs.SetSaved(ctx, userID, id, saved)
 }
 
@@ -310,8 +310,8 @@ func (s *RecommendService) SetSaved(
 func (s *RecommendService) Accept(
 	ctx context.Context,
 	userID string,
-	rec models.Recommendation,
-) (*models.Recommendation, error) {
+	rec domain.Recommendation,
+) (*domain.Recommendation, error) {
 	want := s.wanter(consumption.Domain(rec.Domain))
 	if want == nil || !rec.CanAccept() {
 		return s.recs.SetSaved(ctx, userID, rec.ID, true)
@@ -330,9 +330,9 @@ var ErrCannotMarkSeen = errors.New("this pick can't be logged as done")
 func (s *RecommendService) MarkSeen(
 	ctx context.Context,
 	userID string,
-	rec models.Recommendation,
+	rec domain.Recommendation,
 	seen consumption.Seen,
-) (*models.Recommendation, error) {
+) (*domain.Recommendation, error) {
 	if seen.Rating < 0 || seen.Rating > maxRating {
 		return nil, app.NewBadRequestError("rating must be 0 to 5")
 	}
@@ -371,7 +371,7 @@ func (s *RecommendService) wanter(d consumption.Domain) Wanter {
 func (s *RecommendService) HitRates(
 	ctx context.Context,
 	userID string,
-) ([]models.HitRate, error) {
+) ([]domain.HitRate, error) {
 	rates, err := s.recs.HitRates(ctx, userID)
 	if err != nil {
 		return nil, err
@@ -380,7 +380,7 @@ func (s *RecommendService) HitRates(
 	for i, d := range consumption.Domains() {
 		order[d] = i
 	}
-	slices.SortFunc(rates, func(a, b models.HitRate) int {
+	slices.SortFunc(rates, func(a, b domain.HitRate) int {
 		da, db := consumption.Domain(a.Domain), consumption.Domain(b.Domain)
 		return cmp.Or(
 			cmp.Compare(order[da], order[db]),
@@ -391,7 +391,7 @@ func (s *RecommendService) HitRates(
 }
 
 func trackOrder(t string) int {
-	if t == models.TrackMore {
+	if t == domain.TrackMore {
 		return 0
 	}
 	return 1
@@ -427,7 +427,7 @@ func (s *RecommendService) generate(
 	ctx context.Context,
 	userID string,
 	include func(appName string) bool,
-) ([]models.Recommendation, error) {
+) ([]domain.Recommendation, error) {
 	events, err := s.log.Events(ctx, userID, include)
 	if err != nil {
 		return nil, failure{note: noteHistoryUnreadable, err: err}
@@ -447,7 +447,7 @@ func (s *RecommendService) generate(
 	if err != nil {
 		return nil, failure{note: "Your earlier picks couldn't be read.", err: err}
 	}
-	touched = slices.DeleteFunc(touched, func(r models.Recommendation) bool {
+	touched = slices.DeleteFunc(touched, func(r domain.Recommendation) bool {
 		return !include(AppOf(consumption.Domain(r.Domain)))
 	})
 	profile, err := s.profiles.Get(ctx, userID)
@@ -509,9 +509,9 @@ func (s *RecommendService) propose(
 	ctx context.Context,
 	events []consumption.Event,
 	domains []consumption.Domain,
-	profile *models.Profile,
-	previous, touched []models.Recommendation,
-) ([]Candidate, []models.Source, error) {
+	profile *domain.Profile,
+	previous, touched []domain.Recommendation,
+) ([]Candidate, []domain.Source, error) {
 	// The web-search call can't be held to the schema (models answer it in
 	// prose), so the format call turns its notes into strict JSON.
 	research, err := s.llm.Complete(ctx, openrouter.Request{
@@ -559,16 +559,16 @@ func (s *RecommendService) propose(
 			slog.String("prefix", prefix(resp.Content, replyPrefixLen)))
 		return nil, nil, failure{note: noteAnswerUnreadable, err: err}
 	}
-	sources := make([]models.Source, 0, len(research.Citations))
+	sources := make([]domain.Source, 0, len(research.Citations))
 	for _, c := range research.Citations {
-		sources = append(sources, models.Source{URL: c.URL, Title: c.Title})
+		sources = append(sources, domain.Source{URL: c.URL, Title: c.Title})
 	}
 	allowed := map[string]bool{}
 	for _, d := range domains {
 		allowed[string(d)] = true
 	}
 	valid := slices.DeleteFunc(out.Picks, func(c Candidate) bool {
-		return !allowed[c.Domain] || !models.IsTrack(c.Track) ||
+		return !allowed[c.Domain] || !domain.IsTrack(c.Track) ||
 			strings.TrimSpace(c.Title) == ""
 	})
 	return valid, sources, nil
@@ -588,7 +588,7 @@ func (s *RecommendService) verify(
 	userID string,
 	candidates []Candidate,
 	events []consumption.Event,
-	touched []models.Recommendation,
+	touched []domain.Recommendation,
 ) ([]verified, int) {
 	matches := make([]*consumption.CatalogMatch, len(candidates))
 	var failed atomic.Int32
@@ -659,8 +659,8 @@ func (s *RecommendService) find(
 }
 
 // consumed reports whether the log already has title in the domain's app.
-func consumed(events []consumption.Event, domain, title string) bool {
-	app := AppOf(consumption.Domain(domain))
+func consumed(events []consumption.Event, mediaDomain, title string) bool {
+	app := AppOf(consumption.Domain(mediaDomain))
 	return slices.ContainsFunc(events, func(e consumption.Event) bool {
 		return AppOf(e.Domain) == app && consumption.SameTitle(e.Title, title)
 	})
@@ -668,12 +668,12 @@ func consumed(events []consumption.Event, domain, title string) bool {
 
 // pickedBefore reports whether m is a pick the user already acted on.
 func pickedBefore(
-	touched []models.Recommendation,
-	domain string,
+	touched []domain.Recommendation,
+	mediaDomain string,
 	m consumption.CatalogMatch,
 ) bool {
-	app := AppOf(consumption.Domain(domain))
-	return slices.ContainsFunc(touched, func(r models.Recommendation) bool {
+	app := AppOf(consumption.Domain(mediaDomain))
+	return slices.ContainsFunc(touched, func(r domain.Recommendation) bool {
 		if AppOf(consumption.Domain(r.Domain)) != app {
 			return false
 		}
@@ -684,7 +684,7 @@ func pickedBefore(
 
 // mergePicks is previous plus the touched picks not in it, newest feedback
 // first, capped at maxAlreadySuggested.
-func mergePicks(previous, touched []models.Recommendation) []models.Recommendation {
+func mergePicks(previous, touched []domain.Recommendation) []domain.Recommendation {
 	out := slices.Clone(previous)
 	seen := map[string]bool{}
 	for _, p := range previous {
@@ -701,8 +701,8 @@ func mergePicks(previous, touched []models.Recommendation) []models.Recommendati
 // rankPicks keeps the best-scored keepPerList picks per domain and track,
 // boosting those on the user's services and holding back niche ones; each
 // carries the cited sources that name it.
-func rankPicks(picks []verified, sources []models.Source) []models.Recommendation {
-	recs := make([]models.Recommendation, 0, len(picks))
+func rankPicks(picks []verified, sources []domain.Source) []domain.Recommendation {
+	recs := make([]domain.Recommendation, 0, len(picks))
 	for _, p := range picks {
 		score := min(max(p.Score, 0), maxScore)
 		if p.match.OnMyServices {
@@ -711,20 +711,20 @@ func rankPicks(picks []verified, sources []models.Source) []models.Recommendatio
 		if p.niche() {
 			score = max(score-nichePenalty, 0)
 		}
-		recs = append(recs, models.Recommendation{
+		recs = append(recs, domain.Recommendation{
 			ID: "", Domain: p.Domain, Track: p.Track, Title: p.match.Title,
 			Creator: cmp.Or(p.match.Creator, p.Creator), Year: cmp.Or(p.match.Year, p.Year),
 			CatalogRef: p.match.Ref, URL: p.match.URL, ImageURL: p.match.ImageURL,
 			Why: p.Why, Sources: sourcesFor(p.match.Title, sources), Score: score,
-			GeneratedAt: time.Time{}, Feedback: models.FeedbackNone, Saved: false,
+			GeneratedAt: time.Time{}, Feedback: domain.FeedbackNone, Saved: false,
 			Accepted: false, OnMyServices: p.match.OnMyServices,
 		})
 	}
-	slices.SortStableFunc(recs, func(a, b models.Recommendation) int {
+	slices.SortStableFunc(recs, func(a, b domain.Recommendation) int {
 		return cmp.Compare(b.Score, a.Score)
 	})
 	kept := map[string]int{}
-	return slices.DeleteFunc(recs, func(r models.Recommendation) bool {
+	return slices.DeleteFunc(recs, func(r domain.Recommendation) bool {
 		key := r.Domain + "|" + r.Track
 		kept[key]++
 		return kept[key] > keepPerList
@@ -733,11 +733,11 @@ func rankPicks(picks []verified, sources []models.Source) []models.Recommendatio
 
 // sourcesFor keeps the cited sources whose title or URL names title, each
 // URL once.
-func sourcesFor(title string, sources []models.Source) []models.Source {
+func sourcesFor(title string, sources []domain.Source) []domain.Source {
 	name := strings.ToLower(strings.TrimSpace(title))
 	slug := strings.ReplaceAll(name, " ", "-")
 	seen := map[string]bool{}
-	out := []models.Source{}
+	out := []domain.Source{}
 	for _, src := range sources {
 		hay := strings.ToLower(src.Title + " " + src.URL)
 		if name == "" || seen[src.URL] ||

@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/services"
 	"tools.xdoubleu.com/apps/books/kobo"
 	"tools.xdoubleu.com/internal/kit/database"
@@ -250,7 +250,7 @@ func (app *Handlers) koboFileHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	result, err := app.services.Books.GetBookFile(
-		r.Context(), userID, bookID, models.FileFormatKEPUB,
+		r.Context(), userID, bookID, domain.FileFormatKEPUB,
 	)
 	if err != nil {
 		if errors.Is(err, database.ErrResourceNotFound) {

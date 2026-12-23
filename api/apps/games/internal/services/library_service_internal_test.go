@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	"tools.xdoubleu.com/apps/internal/progresshistory"
 	"tools.xdoubleu.com/internal/kit/database"
@@ -21,15 +21,15 @@ var errStore = errors.New("store failed")
 // fakeSteamStore serves canned reads; fail names the method that errors.
 type fakeSteamStore struct {
 	SteamStore
-	games        []models.Game
-	backlog      []models.Game
-	inProgress   []models.Game
-	completed    []models.Game
-	delisted     []models.Game
-	averaged     []models.Game
-	withAch      []models.Game
-	achievements map[int][]models.Achievement
-	wishlist     []models.WishlistItem
+	games        []domain.Game
+	backlog      []domain.Game
+	inProgress   []domain.Game
+	completed    []domain.Game
+	delisted     []domain.Game
+	averaged     []domain.Game
+	withAch      []domain.Game
+	achievements map[int][]domain.Achievement
+	wishlist     []domain.WishlistItem
 	fail         string
 }
 
@@ -40,41 +40,41 @@ func (f *fakeSteamStore) err(name string) error {
 	return nil
 }
 
-func (f *fakeSteamStore) GetAllGames(context.Context, string) ([]models.Game, error) {
+func (f *fakeSteamStore) GetAllGames(context.Context, string) ([]domain.Game, error) {
 	return f.games, f.err("GetAllGames")
 }
 
 func (f *fakeSteamStore) GetAveragedGames(
-	_ context.Context, _ string, mode models.PlayMode,
-) ([]models.Game, error) {
+	_ context.Context, _ string, mode domain.PlayMode,
+) ([]domain.Game, error) {
 	return filterPlayMode(f.averaged, mode), f.err("GetAveragedGames")
 }
 
 func (f *fakeSteamStore) GetAveragedGamesWithAchievements(
 	context.Context, string,
-) ([]models.Game, error) {
+) ([]domain.Game, error) {
 	return f.withAch, f.err("GetAveragedGamesWithAchievements")
 }
 
-func (f *fakeSteamStore) GetBacklog(context.Context, string) ([]models.Game, error) {
+func (f *fakeSteamStore) GetBacklog(context.Context, string) ([]domain.Game, error) {
 	return f.backlog, f.err("GetBacklog")
 }
 
-func (f *fakeSteamStore) GetInProgress(context.Context, string) ([]models.Game, error) {
+func (f *fakeSteamStore) GetInProgress(context.Context, string) ([]domain.Game, error) {
 	return f.inProgress, f.err("GetInProgress")
 }
 
-func (f *fakeSteamStore) GetCompleted(context.Context, string) ([]models.Game, error) {
+func (f *fakeSteamStore) GetCompleted(context.Context, string) ([]domain.Game, error) {
 	return f.completed, f.err("GetCompleted")
 }
 
-func (f *fakeSteamStore) GetDelisted(context.Context, string) ([]models.Game, error) {
+func (f *fakeSteamStore) GetDelisted(context.Context, string) ([]domain.Game, error) {
 	return f.delisted, f.err("GetDelisted")
 }
 
 func (f *fakeSteamStore) GetGameByID(
 	_ context.Context, id int, _ string,
-) (*models.Game, error) {
+) (*domain.Game, error) {
 	if err := f.err("GetGameByID"); err != nil {
 		return nil, err
 	}
@@ -88,13 +88,13 @@ func (f *fakeSteamStore) GetGameByID(
 
 func (f *fakeSteamStore) GetAchievementsForGames(
 	context.Context, []int, string,
-) (map[int][]models.Achievement, error) {
+) (map[int][]domain.Achievement, error) {
 	return f.achievements, f.err("GetAchievementsForGames")
 }
 
 func (f *fakeSteamStore) GetWishlist(
 	context.Context, string,
-) ([]models.WishlistItem, error) {
+) ([]domain.WishlistItem, error) {
 	return f.wishlist, f.err("GetWishlist")
 }
 
@@ -146,12 +146,12 @@ func TestLibraryGetSteam(t *testing.T) {
 	end := start.AddDate(0, 0, 1)
 
 	steam := &fakeSteamStore{
-		backlog:    []models.Game{{ID: 1}, {ID: 2}},
-		inProgress: []models.Game{{ID: 3}},
-		completed:  []models.Game{{ID: 4}},
-		delisted:   []models.Game{{ID: 5}},
-		averaged:   []models.Game{{ID: 3, CompletionRate: "100.00"}},
-		withAch: []models.Game{
+		backlog:    []domain.Game{{ID: 1}, {ID: 2}},
+		inProgress: []domain.Game{{ID: 3}},
+		completed:  []domain.Game{{ID: 4}},
+		delisted:   []domain.Game{{ID: 5}},
+		averaged:   []domain.Game{{ID: 3, CompletionRate: "100.00"}},
+		withAch: []domain.Game{
 			{ID: 3, CompletionRate: "100.00"},
 			{ID: 1, CompletionRate: "0.00"},
 			{ID: 2, CompletionRate: "0.00"},
@@ -166,7 +166,7 @@ func TestLibraryGetSteam(t *testing.T) {
 	o, err := newLibrary(
 		steam,
 		progress,
-	).GetSteam(ctx, "u", start, end, models.PlayModeAll)
+	).GetSteam(ctx, "u", start, end, domain.PlayModeAll)
 	require.NoError(t, err)
 	assert.Equal(t, 3, o.TotalBacklog)
 	assert.Len(t, o.Completed, 1)
@@ -186,10 +186,10 @@ func TestLibraryGetSteam_FiltersByPlayMode(t *testing.T) {
 	end := start.AddDate(0, 0, 1)
 
 	steam := &fakeSteamStore{
-		backlog:    []models.Game{{ID: 1}, {ID: 2, CoOp: true}},
-		inProgress: []models.Game{{ID: 3}, {ID: 4, CoOp: true}},
-		completed:  []models.Game{{ID: 5, CoOp: true}},
-		averaged: []models.Game{
+		backlog:    []domain.Game{{ID: 1}, {ID: 2, CoOp: true}},
+		inProgress: []domain.Game{{ID: 3}, {ID: 4, CoOp: true}},
+		completed:  []domain.Game{{ID: 5, CoOp: true}},
+		averaged: []domain.Game{
 			{ID: 3, CompletionRate: "50.00"},
 			{ID: 4, CompletionRate: "50.00", CoOp: true},
 		},
@@ -197,7 +197,7 @@ func TestLibraryGetSteam_FiltersByPlayMode(t *testing.T) {
 	progress := &fakeProgressStore{latestErr: database.ErrResourceNotFound}
 
 	o, err := newLibrary(steam, progress).GetSteam(
-		ctx, "u", start, end, models.PlayModeCoOp,
+		ctx, "u", start, end, domain.PlayModeCoOp,
 	)
 	require.NoError(t, err)
 	require.Len(t, o.NotStarted, 1)
@@ -215,7 +215,7 @@ func TestLibraryGetSteam_FiltersByPlayMode(t *testing.T) {
 	assert.Equal(t, 1, total, "distribution counts only the co-op averaged game")
 
 	all, err := newLibrary(steam, progress).GetSteam(
-		ctx, "u", start, end, models.PlayModeAll,
+		ctx, "u", start, end, domain.PlayModeAll,
 	)
 	require.NoError(t, err)
 	assert.Equal(t, 4, all.TotalBacklog)
@@ -238,7 +238,7 @@ func TestLibraryGetSteam_Errors(t *testing.T) {
 		t.Run(fail, func(t *testing.T) {
 			_, err := newLibrary(
 				&fakeSteamStore{fail: fail}, &fakeProgressStore{},
-			).GetSteam(ctx, "u", now, now, models.PlayModeAll)
+			).GetSteam(ctx, "u", now, now, domain.PlayModeAll)
 			require.ErrorIs(t, err, errStore)
 		})
 	}
@@ -246,14 +246,14 @@ func TestLibraryGetSteam_Errors(t *testing.T) {
 	t.Run("latest rate", func(t *testing.T) {
 		_, err := newLibrary(
 			&fakeSteamStore{}, &fakeProgressStore{latestErr: errStore},
-		).GetSteam(ctx, "u", now, now, models.PlayModeAll)
+		).GetSteam(ctx, "u", now, now, domain.PlayModeAll)
 		require.ErrorIs(t, err, errStore)
 	})
 
 	t.Run("history", func(t *testing.T) {
 		_, err := newLibrary(
 			&fakeSteamStore{}, &fakeProgressStore{fail: true},
-		).GetSteam(ctx, "u", now, now, models.PlayModeAll)
+		).GetSteam(ctx, "u", now, now, domain.PlayModeAll)
 		require.ErrorIs(t, err, errStore)
 	})
 }
@@ -262,8 +262,8 @@ func TestLibraryGetSteamGame_SortsAchievements(t *testing.T) {
 	ctx := context.Background()
 	pct := func(v float64) *float64 { return &v }
 	steam := &fakeSteamStore{
-		games: []models.Game{{ID: 1, Name: "G"}},
-		achievements: map[int][]models.Achievement{1: {
+		games: []domain.Game{{ID: 1, Name: "G"}},
+		achievements: map[int][]domain.Achievement{1: {
 			{DisplayName: "none-b"},
 			{DisplayName: "rare", GlobalPercent: pct(2)},
 			{DisplayName: "none-a"},
@@ -291,8 +291,8 @@ func TestLibraryGetSteamGame_SortsAchievements(t *testing.T) {
 func TestLibraryKnows(t *testing.T) {
 	ctx := context.Background()
 	steam := &fakeSteamStore{
-		games:    []models.Game{{ID: 1}},
-		wishlist: []models.WishlistItem{{ID: 2}},
+		games:    []domain.Game{{ID: 1}},
+		wishlist: []domain.WishlistItem{{ID: 2}},
 	}
 	lib := newLibrary(steam, &fakeProgressStore{})
 
@@ -315,7 +315,7 @@ func TestLibraryListConsumption(t *testing.T) {
 	ctx := context.Background()
 	played := time.Date(2026, 4, 1, 20, 0, 0, 0, time.UTC)
 	steam := &fakeSteamStore{
-		games: []models.Game{
+		games: []domain.Game{
 			{
 				ID: 1, Name: "Favourite", Playtime: 600, CompletionRate: "10.00",
 				Favourite: true, InCompletionAverage: true, LastPlayed: &played,
@@ -324,7 +324,7 @@ func TestLibraryListConsumption(t *testing.T) {
 			{ID: 3, Name: "Unplayed", InCompletionAverage: true},
 			{ID: 4, Name: "Superseded", Playtime: 900},
 		},
-		wishlist: []models.WishlistItem{{ID: 9, Name: "Wished", AddedAt: &played}},
+		wishlist: []domain.WishlistItem{{ID: 9, Name: "Wished", AddedAt: &played}},
 	}
 
 	events, err := newLibrary(steam, &fakeProgressStore{}).ListConsumption(ctx, "u")
@@ -353,7 +353,7 @@ func TestLibraryListConsumption(t *testing.T) {
 
 func TestRealCompletionRate(t *testing.T) {
 	assert.Equal(t, "0.00", realCompletionRate(nil))
-	assert.Equal(t, "50.00", realCompletionRate([]models.Game{
+	assert.Equal(t, "50.00", realCompletionRate([]domain.Game{
 		{CompletionRate: "100.00"}, {CompletionRate: "0.00"},
 	}))
 }

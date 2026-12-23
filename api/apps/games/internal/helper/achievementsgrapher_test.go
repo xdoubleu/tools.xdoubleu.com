@@ -7,14 +7,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/games/internal/domain"
 	"tools.xdoubleu.com/apps/games/internal/helper"
-	"tools.xdoubleu.com/apps/games/internal/models"
 )
 
 func TestNewAchievementsGrapher_SeedsTodayDate(t *testing.T) {
 	g := helper.NewAchievementsGrapher(map[int]int{})
 	labels, values := g.ToSlices()
-	today := time.Now().UTC().Format(models.ProgressDateFormat)
+	today := time.Now().UTC().Format(domain.ProgressDateFormat)
 	assert.Contains(t, labels, today)
 	require.Len(t, values, len(labels))
 }
@@ -51,7 +51,7 @@ func TestAddPoint_FutureDateAppendsForward(t *testing.T) {
 	g.AddPoint(future, 1)
 
 	labels, _ := g.ToSlices()
-	futureStr := future.Format(models.ProgressDateFormat)
+	futureStr := future.Format(domain.ProgressDateFormat)
 	assert.Contains(t, labels, futureStr)
 }
 

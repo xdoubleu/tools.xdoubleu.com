@@ -9,7 +9,7 @@ import (
 
 	readability "codeberg.org/readeck/go-readability/v2"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 // extractedArticle is the readable core of a fetched web page.
@@ -72,7 +72,7 @@ func renderArticle(article readability.Article) (string, bool) {
 // "no content" UI.
 func (s *IngestService) BackfillContentHTML(
 	ctx context.Context,
-	book *models.Book,
+	book *domain.Book,
 ) string {
 	if book.SourceURL == nil || *book.SourceURL == "" {
 		return ""

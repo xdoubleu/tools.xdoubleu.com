@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/repositories"
-	sharedmodels "tools.xdoubleu.com/internal/models"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 )
 
 // Errors the catalog rules return; adapters map them to transport codes.
@@ -60,7 +60,7 @@ type SourceStats struct {
 type MergeRequest struct {
 	Winner      uuid.UUID
 	Losers      []uuid.UUID
-	Metadata    *models.Book
+	Metadata    *domain.Book
 	CoverSource *uuid.UUID
 	Status      *string
 }
@@ -295,9 +295,9 @@ func (s *CatalogService) UpdateBook(
 	ctx context.Context,
 	caller *sharedmodels.User,
 	bookID uuid.UUID,
-	metadata *models.Book,
+	metadata *domain.Book,
 	coverURL string,
-) (*models.Book, error) {
+) (*domain.Book, error) {
 	if err := RequireAdmin(caller); err != nil {
 		return nil, err
 	}
@@ -346,7 +346,7 @@ func (s *CatalogService) ListBooksInExactSources(
 	ctx context.Context,
 	caller *sharedmodels.User,
 	sources []string,
-) ([]models.Book, error) {
+) ([]domain.Book, error) {
 	if err := RequireAdmin(caller); err != nil {
 		return nil, err
 	}

@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
-	"tools.xdoubleu.com/apps/movies/internal/models"
+	"tools.xdoubleu.com/apps/movies/internal/domain"
 )
 
 func TestBacklogItem(t *testing.T) {
@@ -15,9 +15,9 @@ func TestBacklogItem(t *testing.T) {
 	added := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
 
 	//nolint:exhaustruct // only what backlogItem reads
-	movie := models.Entry{
+	movie := domain.Entry{
 		AddedAt: added,
-		Title: models.Title{
+		Title: domain.Title{
 			MediaType: "movie", TMDBID: 438631, Title: "Dune", ReleaseDate: &release,
 		},
 	}
@@ -28,7 +28,7 @@ func TestBacklogItem(t *testing.T) {
 	assert.Equal(t, added, got.AddedAt)
 
 	//nolint:exhaustruct // only what backlogItem reads
-	series := models.Entry{Title: models.Title{MediaType: "series", TMDBID: 1}}
+	series := domain.Entry{Title: domain.Title{MediaType: "series", TMDBID: 1}}
 	got = backlogItem("movies", series)
 	assert.Equal(t, consumption.DomainSeries, got.Domain)
 	assert.Zero(t, got.Year)

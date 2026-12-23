@@ -10,17 +10,17 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/apps/feeds/internal/jobs"
-	"tools.xdoubleu.com/apps/feeds/internal/models"
 	"tools.xdoubleu.com/apps/feeds/internal/services"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/logging"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/mailer"
 	"tools.xdoubleu.com/internal/platform/notifications"
 )
 
 type fakePrefs struct {
-	due []models.DailyRecipient
+	due []domain.DailyRecipient
 	err error
 }
 
@@ -35,7 +35,7 @@ func (fakePrefs) UnsubscribeByToken(context.Context, string) (bool, error) {
 }
 func (f fakePrefs) ListDailyDue(
 	context.Context, time.Time,
-) ([]models.DailyRecipient, error) {
+) ([]domain.DailyRecipient, error) {
 	return f.due, f.err
 }
 func (fakePrefs) MarkDailySent(context.Context, string, time.Time) error {
@@ -44,8 +44,8 @@ func (fakePrefs) MarkDailySent(context.Context, string, time.Time) error {
 
 type fakeTop struct{}
 
-func (fakeTop) ListStrongItems(context.Context, string) ([]models.Item, error) {
-	return []models.Item{{ID: uuid.New(), Title: "T"}}, nil //nolint:exhaustruct // fixture
+func (fakeTop) ListStrongItems(context.Context, string) ([]domain.Item, error) {
+	return []domain.Item{{ID: uuid.New(), Title: "T"}}, nil //nolint:exhaustruct // fixture
 }
 
 type fakeUsers struct{}

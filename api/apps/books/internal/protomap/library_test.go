@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 // TestCoverProxyURL_UsesBooksPrefix guards against the cover URL regressing
@@ -25,7 +25,7 @@ func TestCoverProxyURL_UsesBooksPrefix(t *testing.T) {
 
 func TestProtoBook_CoverURLUsesBooksPrefix(t *testing.T) {
 	cover := "https://openlibrary.org/cover.jpg"
-	book := &models.Book{ //nolint:exhaustruct //optional nullable fields omitted
+	book := &domain.Book{ //nolint:exhaustruct //optional nullable fields omitted
 		ID:        uuid.New(),
 		Title:     "Some Book",
 		CoverURL:  &cover,
@@ -46,7 +46,7 @@ func TestProtoBook_CoverURLUsesBooksPrefix(t *testing.T) {
 // CSV-imported or otherwise stale own-digital tag surviving in the API
 // response for a book with no attached PDF/EPUB.
 func TestReconcileOwnDigitalTag_StripsStaleTagWithNoFormats(t *testing.T) {
-	got := reconcileOwnDigitalTag([]string{"fantasy", models.TagOwnDigital}, nil)
+	got := reconcileOwnDigitalTag([]string{"fantasy", domain.TagOwnDigital}, nil)
 
 	assert.Equal(t, []string{"fantasy"}, got)
 }
@@ -57,26 +57,26 @@ func TestReconcileOwnDigitalTag_StripsStaleTagWithNoFormats(t *testing.T) {
 func TestReconcileOwnDigitalTag_AddsMissingTagWithFormats(t *testing.T) {
 	got := reconcileOwnDigitalTag([]string{"fantasy"}, []string{"pdf"})
 
-	assert.ElementsMatch(t, []string{"fantasy", models.TagOwnDigital}, got)
+	assert.ElementsMatch(t, []string{"fantasy", domain.TagOwnDigital}, got)
 }
 
 func TestReconcileOwnDigitalTag_LeavesConsistentTagsUnchanged(t *testing.T) {
 	withFormat := reconcileOwnDigitalTag(
-		[]string{models.TagOwnDigital},
+		[]string{domain.TagOwnDigital},
 		[]string{"epub"},
 	)
-	assert.Equal(t, []string{models.TagOwnDigital}, withFormat)
+	assert.Equal(t, []string{domain.TagOwnDigital}, withFormat)
 
 	withoutFormat := reconcileOwnDigitalTag([]string{"fantasy"}, nil)
 	assert.Equal(t, []string{"fantasy"}, withoutFormat)
 }
 
 func TestProtoUserBook_CarriesFileVersions(t *testing.T) {
-	versions := map[string]string{models.FileFormatEPUB: "file-id:0"}
-	ub := models.UserBook{ //nolint:exhaustruct //optional fields omitted
+	versions := map[string]string{domain.FileFormatEPUB: "file-id:0"}
+	ub := domain.UserBook{ //nolint:exhaustruct //optional fields omitted
 		ID:           uuid.New(),
 		BookID:       uuid.New(),
-		Formats:      []string{models.FileFormatEPUB},
+		Formats:      []string{domain.FileFormatEPUB},
 		FileVersions: versions,
 	}
 

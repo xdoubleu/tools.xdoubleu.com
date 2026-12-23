@@ -11,13 +11,13 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/protomap"
 	"tools.xdoubleu.com/apps/books/internal/services"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/mcptools"
 )
 
@@ -460,7 +460,7 @@ func (h *tools) mcpCompareSeriesSources(
 }
 
 func comparisonJSON(c *services.SeriesComparison) map[string]any {
-	buckets := map[string][]models.SeriesSources{
+	buckets := map[string][]domain.SeriesSources{
 		services.ComparisonAgree:         c.Agree,
 		services.ComparisonDisagree:      c.Disagree,
 		services.ComparisonHardcoverOnly: c.HardcoverOnly,

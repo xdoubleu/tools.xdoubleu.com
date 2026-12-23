@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/mocks"
-	"tools.xdoubleu.com/apps/books/internal/models"
 )
 
 func physicalText(t *testing.T, printPages bool) *bookText {
@@ -24,8 +24,8 @@ func physicalText(t *testing.T, printPages bool) *bookText {
 	return bt
 }
 
-func pos(href string, offset int) models.ReadingPosition {
-	return models.ReadingPosition{Href: href, Offset: offset, Page: 0}
+func pos(href string, offset int) domain.ReadingPosition {
+	return domain.ReadingPosition{Href: href, Offset: offset, Page: 0}
 }
 
 func TestBuildBookText_SpineStartAndChapters(t *testing.T) {
@@ -54,7 +54,7 @@ func TestBookText_PrintPagesMapExactly(t *testing.T) {
 	bt := physicalText(t, true)
 	require.True(t, bt.hasPrintPages())
 	half := len(mocks.PhysicalSentence(1, 1)) * mocks.PhysicalSentences / 2
-	c := models.PhysicalCopy{PageCount: 0, TextStartPage: 0, Anchors: nil, Syncable: true}
+	c := domain.PhysicalCopy{PageCount: 0, TextStartPage: 0, Anchors: nil, Syncable: true}
 
 	got, _, ok := bt.positionOfPage(c, 2)
 	require.True(t, ok)
@@ -69,12 +69,12 @@ func TestBookText_PrintPagesMapExactly(t *testing.T) {
 	assert.Equal(t, 2, bt.pageOf(c, pos(mocks.PhysicalCh1Href, half)))
 	assert.Equal(t, 6, bt.pageOf(c, pos(mocks.PhysicalCh3Href, 1<<20)))
 	assert.Equal(t, 0, bt.pageOf(c, pos("OEBPS/missing.xhtml", 0)))
-	assert.Equal(t, 0, bt.pageOf(c, models.ReadingPosition{Href: "", Offset: 0, Page: 4}))
+	assert.Equal(t, 0, bt.pageOf(c, domain.ReadingPosition{Href: "", Offset: 0, Page: 4}))
 }
 
 func TestBookText_InterpolatesBetweenTextStartAndEnd(t *testing.T) {
 	bt := physicalText(t, false)
-	c := models.PhysicalCopy{PageCount: 99, TextStartPage: 1, Anchors: nil, Syncable: true}
+	c := domain.PhysicalCopy{PageCount: 99, TextStartPage: 1, Anchors: nil, Syncable: true}
 
 	got, g, ok := bt.positionOfPage(c, 1)
 	require.True(t, ok)
@@ -98,9 +98,9 @@ func TestBookText_InterpolatesBetweenTextStartAndEnd(t *testing.T) {
 func TestBookText_AnchorsPinPages(t *testing.T) {
 	bt := physicalText(t, false)
 	chapterTwo := bt.position(bt.chapters[1].at)
-	c := models.PhysicalCopy{
+	c := domain.PhysicalCopy{
 		PageCount: 60, TextStartPage: 5, Syncable: true,
-		Anchors: []models.PhysicalAnchor{
+		Anchors: []domain.PhysicalAnchor{
 			{Page: 40, Href: mocks.PhysicalCh1Href, Offset: 10}, // before page 30: dropped
 			{Page: 30, Href: chapterTwo.Href, Offset: chapterTwo.Offset},
 			{Page: 50, Href: "OEBPS/missing.xhtml", Offset: 0},
@@ -113,16 +113,16 @@ func TestBookText_AnchorsPinPages(t *testing.T) {
 	assert.Greater(t, bt.pageOf(c, pos(mocks.PhysicalCh3Href, 0)), 30)
 
 	// An anchor on or before the text start replaces it.
-	c.Anchors = []models.PhysicalAnchor{{Page: 3, Href: mocks.PhysicalCh1Href, Offset: 50}}
+	c.Anchors = []domain.PhysicalAnchor{{Page: 3, Href: mocks.PhysicalCh1Href, Offset: 50}}
 	assert.Equal(t, 3, bt.pageOf(c, pos(mocks.PhysicalCh1Href, 50)))
 	assert.Equal(t, 3, bt.pageOf(c, pos(mocks.PhysicalCh1Href, 0)))
 	// So does a later page pinned before the body matter starts.
-	c.Anchors = []models.PhysicalAnchor{
+	c.Anchors = []domain.PhysicalAnchor{
 		{Page: 7, Href: mocks.PhysicalFrontHref, Offset: 0},
 	}
 	assert.Equal(t, 7, bt.pageOf(c, pos(mocks.PhysicalFrontHref, 0)))
 	// One past the last page replaces the end.
-	c.Anchors = []models.PhysicalAnchor{{Page: 61, Href: mocks.PhysicalCh2Href, Offset: 0}}
+	c.Anchors = []domain.PhysicalAnchor{{Page: 61, Href: mocks.PhysicalCh2Href, Offset: 0}}
 	assert.Equal(t, 60, bt.pageOf(c, pos(mocks.PhysicalCh3Href, 0)))
 }
 

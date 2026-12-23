@@ -9,37 +9,37 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/learningpaths/internal/models"
+	"tools.xdoubleu.com/apps/learningpaths/internal/domain"
 )
 
-func typedItem(itemType, description string) models.Item {
+func typedItem(itemType, description string) domain.Item {
 	it := nextItem(description)
 	it.Type = itemType
 	return it
 }
 
-func withTask(it models.Item, taskID string) models.Item {
+func withTask(it domain.Item, taskID string) domain.Item {
 	it.TodoistTaskID = &taskID
 	return it
 }
 
-func done(it models.Item) models.Item {
+func done(it domain.Item) domain.Item {
 	it.Completed = true
 	return it
 }
 
 // multiPathStore holds one path per module list, created in the given order,
 // sharing project "proj-1".
-func multiPathStore(pathModules ...[]models.Module) *fakeLearningPathsStore {
+func multiPathStore(pathModules ...[]domain.Module) *fakeLearningPathsStore {
 	//nolint:exhaustruct //fixture store
 	store := &fakeLearningPathsStore{
-		modulesByPath: map[uuid.UUID][]models.Module{},
+		modulesByPath: map[uuid.UUID][]domain.Module{},
 		userProjectID: "proj-1",
 	}
 	base := time.Now()
 	for i, modules := range pathModules {
 		//nolint:exhaustruct //fixture path
-		lp := &models.LearningPath{
+		lp := &domain.LearningPath{
 			ID: uuid.New(), UserID: "user-1", Title: "Path",
 			CreatedAt: base.Add(time.Duration(i) * time.Minute),
 		}
@@ -49,13 +49,13 @@ func multiPathStore(pathModules ...[]models.Module) *fakeLearningPathsStore {
 	return store
 }
 
-func module(items ...models.Item) models.Module {
+func module(items ...domain.Item) domain.Module {
 	//nolint:exhaustruct //fixture module
-	return models.Module{ID: uuid.New(), Items: items}
+	return domain.Module{ID: uuid.New(), Items: items}
 }
 
 func TestSyncUser_OnlyNextItemGetsTask(t *testing.T) {
-	store := multiPathStore([]models.Module{
+	store := multiPathStore([]domain.Module{
 		module(typedItem("read", "read ch1"), typedItem("do", "practice")),
 		module(typedItem("do", "build it")),
 	})
@@ -72,9 +72,9 @@ func TestSyncUser_OnlyNextItemGetsTask(t *testing.T) {
 
 func TestSyncUser_OneTaskPerTypeAcrossPaths(t *testing.T) {
 	store := multiPathStore(
-		[]models.Module{module(typedItem("read", "book A"))},
-		[]models.Module{module(typedItem("Read ", "book B"))},
-		[]models.Module{module(typedItem("do", "exercise C"))},
+		[]domain.Module{module(typedItem("read", "book A"))},
+		[]domain.Module{module(typedItem("Read ", "book B"))},
+		[]domain.Module{module(typedItem("do", "exercise C"))},
 	)
 	svc, mock := newTestTodoistService(store)
 
@@ -86,8 +86,8 @@ func TestSyncUser_OneTaskPerTypeAcrossPaths(t *testing.T) {
 // The path already reading a book keeps the slot over an older path.
 func TestSyncUser_HolderKeepsTypeSlot(t *testing.T) {
 	store := multiPathStore(
-		[]models.Module{module(typedItem("read", "book A"))},
-		[]models.Module{module(withTask(typedItem("read", "book B"), "task-b"))},
+		[]domain.Module{module(typedItem("read", "book A"))},
+		[]domain.Module{module(withTask(typedItem("read", "book B"), "task-b"))},
 	)
 	svc, mock := newTestTodoistService(store)
 
@@ -99,8 +99,8 @@ func TestSyncUser_HolderKeepsTypeSlot(t *testing.T) {
 
 func TestSyncUser_FinishingFreesSlotForWaitingPath(t *testing.T) {
 	store := multiPathStore(
-		[]models.Module{module(done(withTask(typedItem("read", "book A"), "task-a")))},
-		[]models.Module{module(typedItem("read", "book B"))},
+		[]domain.Module{module(done(withTask(typedItem("read", "book A"), "task-a")))},
+		[]domain.Module{module(typedItem("read", "book B"))},
 	)
 	svc, mock := newTestTodoistService(store)
 
@@ -111,7 +111,7 @@ func TestSyncUser_FinishingFreesSlotForWaitingPath(t *testing.T) {
 }
 
 func TestSyncUser_LaterItemTasksRemoved(t *testing.T) {
-	store := multiPathStore([]models.Module{
+	store := multiPathStore([]domain.Module{
 		module(
 			withTask(typedItem("read", "ch1"), "t1"),
 			withTask(typedItem("do", "ch2"), "t2"),
@@ -129,8 +129,8 @@ func TestSyncUser_LaterItemTasksRemoved(t *testing.T) {
 
 func TestSyncUser_PausedPathYieldsSlot(t *testing.T) {
 	store := multiPathStore(
-		[]models.Module{module(withTask(typedItem("read", "book A"), "task-a"))},
-		[]models.Module{module(typedItem("read", "book B"))},
+		[]domain.Module{module(withTask(typedItem("read", "book A"), "task-a"))},
+		[]domain.Module{module(typedItem("read", "book B"))},
 	)
 	store.paths[0].Paused = true
 	svc, mock := newTestTodoistService(store)
@@ -146,8 +146,8 @@ func TestSyncUser_DueFromTypeScheduleUnlessItemOverrides(t *testing.T) {
 	checkpoint := scheduledItem("pass the quiz", "every sat at 10:00")
 	checkpoint.Type = "checkpoint"
 	store := multiPathStore(
-		[]models.Module{module(read)},
-		[]models.Module{module(checkpoint)},
+		[]domain.Module{module(read)},
+		[]domain.Module{module(checkpoint)},
 	)
 	store.paths[0].ReminderSchedules = map[string]string{"read": "every day at 20:00"}
 	svc, mock := newTestTodoistService(store)
@@ -160,7 +160,7 @@ func TestSyncUser_DueFromTypeScheduleUnlessItemOverrides(t *testing.T) {
 }
 
 func TestSyncUser_FirstSyncCreatesSharedProject(t *testing.T) {
-	store := multiPathStore([]models.Module{module(nextItem("read"))})
+	store := multiPathStore([]domain.Module{module(nextItem("read"))})
 	store.userProjectID = ""
 	svc, mock := newTestTodoistService(store)
 	mock.ProjectID = "proj-new"
@@ -175,7 +175,7 @@ func TestSyncUser_FirstSyncCreatesSharedProject(t *testing.T) {
 }
 
 func TestSyncUser_ExistingSectionReused(t *testing.T) {
-	store := multiPathStore([]models.Module{module(nextItem("read"))})
+	store := multiPathStore([]domain.Module{module(nextItem("read"))})
 	store.paths[0].TodoistSectionID = new("sec-1")
 	svc, mock := newTestTodoistService(store)
 
@@ -187,7 +187,7 @@ func TestSyncUser_ExistingSectionReused(t *testing.T) {
 }
 
 func TestSyncUser_MissingSectionRecreated(t *testing.T) {
-	store := multiPathStore([]models.Module{module(nextItem("read"))})
+	store := multiPathStore([]domain.Module{module(nextItem("read"))})
 	store.paths[0].TodoistSectionID = new("sec-gone")
 	svc, mock := newTestTodoistService(store)
 	mock.SectionMissing = true
@@ -201,7 +201,7 @@ func TestSyncUser_MissingSectionRecreated(t *testing.T) {
 
 // A project deleted in Todoist took its tasks along, so they are recreated.
 func TestSyncUser_RecreatedProjectReplacesTasks(t *testing.T) {
-	store := multiPathStore([]models.Module{module(withTask(nextItem("read"), "old"))})
+	store := multiPathStore([]domain.Module{module(withTask(nextItem("read"), "old"))})
 	store.paths[0].TodoistSectionID = new("sec-old")
 	svc, mock := newTestTodoistService(store)
 	mock.ProjectMissing = true
@@ -215,7 +215,7 @@ func TestSyncUser_RecreatedProjectReplacesTasks(t *testing.T) {
 }
 
 func TestSyncUser_NothingOpenCreatesNoProject(t *testing.T) {
-	store := multiPathStore([]models.Module{module(done(nextItem("read")))})
+	store := multiPathStore([]domain.Module{module(done(nextItem("read")))})
 	store.userProjectID = ""
 	svc, mock := newTestTodoistService(store)
 
@@ -224,7 +224,7 @@ func TestSyncUser_NothingOpenCreatesNoProject(t *testing.T) {
 }
 
 func TestSyncUser_NotConnectedIsNoOp(t *testing.T) {
-	store := multiPathStore([]models.Module{module(nextItem("read"))})
+	store := multiPathStore([]domain.Module{module(nextItem("read"))})
 	svc, mock := newTestTodoistService(store)
 	//nolint:exhaustruct //fixture connections
 	svc.oauthRepo = &fakeConnections{connected: false}
@@ -242,24 +242,24 @@ func TestSyncUser_PropagatesErrors(t *testing.T) {
 		assert.ErrorIs(t, svc.SyncUser(t.Context(), "user-1"), dbErr)
 	})
 	t.Run("modules", func(t *testing.T) {
-		store := multiPathStore([]models.Module{module(nextItem("read"))})
+		store := multiPathStore([]domain.Module{module(nextItem("read"))})
 		store.getModulesErr = dbErr
 		svc, _ := newTestTodoistService(store)
 		assert.ErrorIs(t, svc.SyncUser(t.Context(), "user-1"), dbErr)
 	})
 	// Each case reaches a different Todoist call, which fails.
-	for name, mutate := range map[string]func(lp *models.LearningPath, it *models.Item){
-		"create task": func(*models.LearningPath, *models.Item) {},
-		"delete task": func(_ *models.LearningPath, it *models.Item) {
+	for name, mutate := range map[string]func(lp *domain.LearningPath, it *domain.Item){
+		"create task": func(*domain.LearningPath, *domain.Item) {},
+		"delete task": func(_ *domain.LearningPath, it *domain.Item) {
 			it.Completed = true
 			it.TodoistTaskID = new("t")
 		},
-		"section exists": func(lp *models.LearningPath, _ *models.Item) {
+		"section exists": func(lp *domain.LearningPath, _ *domain.Item) {
 			lp.TodoistSectionID = new("sec")
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			store := multiPathStore([]models.Module{module(nextItem("read"))})
+			store := multiPathStore([]domain.Module{module(nextItem("read"))})
 			lp := store.paths[0]
 			mutate(lp, &store.modulesByPath[lp.ID][0].Items[0])
 			svc, mock := newTestTodoistService(store)
@@ -268,7 +268,7 @@ func TestSyncUser_PropagatesErrors(t *testing.T) {
 		})
 	}
 	t.Run("create project", func(t *testing.T) {
-		store := multiPathStore([]models.Module{module(nextItem("read"))})
+		store := multiPathStore([]domain.Module{module(nextItem("read"))})
 		store.userProjectID = ""
 		svc, mock := newTestTodoistService(store)
 		mock.Err = errors.New("todoist down")
@@ -278,7 +278,7 @@ func TestSyncUser_PropagatesErrors(t *testing.T) {
 }
 
 func TestResyncAll_SyncsEveryUserAndJoinsErrors(t *testing.T) {
-	store := multiPathStore([]models.Module{module(nextItem("read"))})
+	store := multiPathStore([]domain.Module{module(nextItem("read"))})
 	svc, mock := newTestTodoistService(store)
 	//nolint:exhaustruct //fixture connections
 	svc.oauthRepo = &fakeConnections{connected: true, userIDs: []string{"a", "b"}}
@@ -300,7 +300,7 @@ func TestResyncAll_SyncsEveryUserAndJoinsErrors(t *testing.T) {
 }
 
 func TestDeletePath_RemovesSection(t *testing.T) {
-	store := multiPathStore([]models.Module{module(withTask(nextItem("read"), "t-1"))})
+	store := multiPathStore([]domain.Module{module(withTask(nextItem("read"), "t-1"))})
 	lp := store.paths[0]
 	lp.TodoistSectionID = new("sec-1")
 	svc, mock := newTestTodoistService(store)
@@ -312,16 +312,16 @@ func TestDeletePath_RemovesSection(t *testing.T) {
 	assert.Equal(t, "sec-1", mock.LastDeletedSectionID)
 }
 
-func readingBook(description string, progress int) models.Item {
+func readingBook(description string, progress int) domain.Item {
 	it := typedItem("read", description)
 	it.LinkedBookID = new(uuid.New())
 	//nolint:exhaustruct //only progress matters
-	it.LinkedBook = &models.LinkedBook{ProgressPercent: progress}
+	it.LinkedBook = &domain.LinkedBook{ProgressPercent: progress}
 	return it
 }
 
 func TestSyncUser_PrefersStartedBookInActiveModule(t *testing.T) {
-	store := multiPathStore([]models.Module{
+	store := multiPathStore([]domain.Module{
 		module(
 			readingBook("unstarted", 0),
 			readingBook("a bit", 17),
@@ -338,7 +338,7 @@ func TestSyncUser_PrefersStartedBookInActiveModule(t *testing.T) {
 }
 
 func TestSyncUser_NoStartedBookTakesFirstIncomplete(t *testing.T) {
-	store := multiPathStore([]models.Module{
+	store := multiPathStore([]domain.Module{
 		module(done(nextItem("done")), readingBook("unstarted", 0), typedItem("do", "x")),
 	})
 	svc, mock := newTestTodoistService(store)

@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/testhelper"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/auth"
 	"tools.xdoubleu.com/internal/platform/mailer"
 )
@@ -42,9 +42,9 @@ func TestAuthCacheServesAndInvalidates(t *testing.T) {
 		)
 	}()
 
-	var seenRole models.Role
+	var seenRole domain.Role
 	handler := svc.Access(func(_ http.ResponseWriter, r *http.Request) {
-		user, ok := r.Context().Value(constants.UserContextKey).(models.User)
+		user, ok := r.Context().Value(constants.UserContextKey).(domain.User)
 		require.True(t, ok)
 		seenRole = user.Role
 	})
@@ -59,21 +59,21 @@ func TestAuthCacheServesAndInvalidates(t *testing.T) {
 
 	require.NoError(
 		t,
-		testApp.appUsersRepo.SetRole(ctx, testUserID, models.RoleUser),
+		testApp.appUsersRepo.SetRole(ctx, testUserID, domain.RoleUser),
 	)
 	doRequest()
-	assert.Equal(t, models.RoleUser, seenRole)
+	assert.Equal(t, domain.RoleUser, seenRole)
 
 	// Role changes in the DB, but the cached entry keeps serving the old one.
 	require.NoError(
 		t,
-		testApp.appUsersRepo.SetRole(ctx, testUserID, models.RoleAdmin),
+		testApp.appUsersRepo.SetRole(ctx, testUserID, domain.RoleAdmin),
 	)
 	doRequest()
-	assert.Equal(t, models.RoleUser, seenRole)
+	assert.Equal(t, domain.RoleUser, seenRole)
 
 	// Clearing the cache makes the new role visible immediately.
 	svc.InvalidateUserCache()
 	doRequest()
-	assert.Equal(t, models.RoleAdmin, seenRole)
+	assert.Equal(t, domain.RoleAdmin, seenRole)
 }

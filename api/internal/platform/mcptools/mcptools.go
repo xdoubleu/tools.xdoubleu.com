@@ -13,9 +13,9 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	"tools.xdoubleu.com/internal/models"
 )
 
 // NoArgs is the empty tool input; a struct so its schema is an object, as MCP
@@ -26,9 +26,9 @@ type NoArgs struct{}
 // app access (an agent's at either level). Read handlers scope queries to the
 // user, so a tool grants exactly the caller's HTTP access.
 func RequireAppAccess(ctx context.Context, appName string) error {
-	user := contexttools.GetValue[models.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
 	if user != nil &&
-		(user.Role == models.RoleAdmin || slices.Contains(user.AppAccess, appName)) {
+		(user.Role == domain.RoleAdmin || slices.Contains(user.AppAccess, appName)) {
 		return nil
 	}
 	return connect.NewError(
@@ -41,13 +41,13 @@ func RequireAppAccess(ctx context.Context, appName string) error {
 // write level, since it can hold an app read-only. A person's access
 // is always both.
 func RequireAppWrite(ctx context.Context, appName string) error {
-	user := contexttools.GetValue[models.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
 	if user != nil {
 		granted := user.AppAccess
-		if user.Role == models.RoleAgent {
+		if user.Role == domain.RoleAgent {
 			granted = user.WriteAccess
 		}
-		if user.Role == models.RoleAdmin || slices.Contains(granted, appName) {
+		if user.Role == domain.RoleAdmin || slices.Contains(granted, appName) {
 			return nil
 		}
 	}
@@ -60,8 +60,8 @@ func RequireAppWrite(ctx context.Context, appName string) error {
 // RequireAgent admits only an agent account, not an admin or a user: agents
 // never act as a person, so a person's session gets no agent-only tool.
 func RequireAgent(ctx context.Context) error {
-	user := contexttools.GetValue[models.User](ctx, constants.UserContextKey)
-	if user != nil && user.Role == models.RoleAgent {
+	user := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
+	if user != nil && user.Role == domain.RoleAgent {
 		return nil
 	}
 	return connect.NewError(
@@ -107,8 +107,8 @@ func agentGate(
 	appName string, app func(context.Context, string) error,
 ) func(context.Context) error {
 	return func(ctx context.Context) error {
-		user := contexttools.GetValue[models.User](ctx, constants.UserContextKey)
-		if user == nil || user.Role == models.RoleService {
+		user := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
+		if user == nil || user.Role == domain.RoleService {
 			return connect.NewError(
 				connect.CodePermissionDenied,
 				"this tool is for people and agent accounts only",

@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/testhelper"
@@ -31,10 +31,10 @@ func TestGetKEPUBStatus_NoFiles(t *testing.T) {
 	book := addUniqueBook(t)
 	err := testApp.TestSeeds().Repositories.Books.UpsertUserBook(
 		context.Background(),
-		models.UserBook{ //nolint:exhaustruct //optional fields
+		domain.UserBook{ //nolint:exhaustruct //optional fields
 			UserID: userID,
 			BookID: book.ID,
-			Status: models.StatusToRead,
+			Status: domain.StatusToRead,
 			Tags:   []string{},
 		},
 	)
@@ -49,7 +49,7 @@ func TestGetKEPUBStatus_NoFiles(t *testing.T) {
 }
 
 func TestGetKEPUBStatus_EPUBOnly(t *testing.T) {
-	_, bookID := uploadFileForOwner(t, userID, models.FileFormatEPUB)
+	_, bookID := uploadFileForOwner(t, userID, domain.FileFormatEPUB)
 
 	result, err := testApp.TestSeeds().Services.Books.GetKEPUBStatus(
 		context.Background(), userID, bookID,
@@ -60,7 +60,7 @@ func TestGetKEPUBStatus_EPUBOnly(t *testing.T) {
 }
 
 func TestGetKEPUBStatus_PDFOnly(t *testing.T) {
-	_, bookID := uploadFileForOwner(t, userID, models.FileFormatPDF)
+	_, bookID := uploadFileForOwner(t, userID, domain.FileFormatPDF)
 
 	result, err := testApp.TestSeeds().Services.Books.GetKEPUBStatus(
 		context.Background(), userID, bookID,
@@ -72,7 +72,7 @@ func TestGetKEPUBStatus_PDFOnly(t *testing.T) {
 }
 
 func TestGetKEPUBStatus_EPUBAndKEPUBReady(t *testing.T) {
-	_, bookID := uploadFileForOwner(t, userID, models.FileFormatEPUB)
+	_, bookID := uploadFileForOwner(t, userID, domain.FileFormatEPUB)
 	insertKEPUBRow(t, bookID, userID)
 
 	result, err := testApp.TestSeeds().Services.Books.GetKEPUBStatus(
@@ -80,14 +80,14 @@ func TestGetKEPUBStatus_EPUBAndKEPUBReady(t *testing.T) {
 	)
 	require.NoError(t, err)
 	assert.True(t, result.HasEPUB)
-	assert.Equal(t, models.FileStatusReady, result.KepubStatus)
+	assert.Equal(t, domain.FileStatusReady, result.KepubStatus)
 	assert.False(t, result.KepubStale, "a current-version KEPUB row must not be stale")
 }
 
 // TestGetKEPUBStatus_EPUBAndKEPUBReady_StaleVersion: an older converter
 // version is reported as stale.
 func TestGetKEPUBStatus_EPUBAndKEPUBReady_StaleVersion(t *testing.T) {
-	_, bookID := uploadFileForOwner(t, userID, models.FileFormatEPUB)
+	_, bookID := uploadFileForOwner(t, userID, domain.FileFormatEPUB)
 	insertStaleKEPUBRow(t, bookID, userID)
 
 	result, err := testApp.TestSeeds().Services.Books.GetKEPUBStatus(
@@ -95,21 +95,21 @@ func TestGetKEPUBStatus_EPUBAndKEPUBReady_StaleVersion(t *testing.T) {
 	)
 	require.NoError(t, err)
 	assert.True(t, result.HasEPUB)
-	assert.Equal(t, models.FileStatusReady, result.KepubStatus)
+	assert.Equal(t, domain.FileStatusReady, result.KepubStatus)
 	assert.True(t, result.KepubStale,
 		"a KEPUB row stamped with an older converter version must be reported stale")
 }
 
 func TestGetKEPUBStatus_EPUBAndKEPUBConverting(t *testing.T) {
-	_, bookID := uploadFileForOwner(t, userID, models.FileFormatEPUB)
+	_, bookID := uploadFileForOwner(t, userID, domain.FileFormatEPUB)
 
-	convertingRow := models.BookFile{ //nolint:exhaustruct //optional fields
+	convertingRow := domain.BookFile{ //nolint:exhaustruct //optional fields
 		BookID:     bookID,
 		UserID:     userID,
-		Format:     models.FileFormatKEPUB,
+		Format:     domain.FileFormatKEPUB,
 		StorageKey: "",
 		SizeBytes:  0,
-		Status:     models.FileStatusConverting,
+		Status:     domain.FileStatusConverting,
 	}
 	_, err := testApp.TestSeeds().Repositories.BookFiles.Insert(
 		context.Background(),
@@ -122,7 +122,7 @@ func TestGetKEPUBStatus_EPUBAndKEPUBConverting(t *testing.T) {
 	)
 	require.NoError(t, err)
 	assert.True(t, result.HasEPUB)
-	assert.Equal(t, models.FileStatusConverting, result.KepubStatus)
+	assert.Equal(t, domain.FileStatusConverting, result.KepubStatus)
 }
 
 func TestEnableKoboSync_SetsTag(t *testing.T) {
@@ -137,7 +137,7 @@ func TestEnableKoboSync_SetsTag(t *testing.T) {
 		context.Background(), userID, ub.BookID,
 	)
 	require.NoError(t, err)
-	assert.True(t, updated.HasTag(models.TagKoboSync))
+	assert.True(t, updated.HasTag(domain.TagKoboSync))
 }
 
 func TestEnableKoboSync_Idempotent(t *testing.T) {
@@ -156,7 +156,7 @@ func TestEnableKoboSync_Idempotent(t *testing.T) {
 	require.NoError(t, err)
 	count := 0
 	for _, tag := range updated.Tags {
-		if tag == models.TagKoboSync {
+		if tag == domain.TagKoboSync {
 			count++
 		}
 	}
@@ -168,7 +168,7 @@ func TestConnectEnableKoboSync_EPUBBook_ReturnsConverting(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	_, bookID := uploadFileForOwner(t, userID, models.FileFormatEPUB)
+	_, bookID := uploadFileForOwner(t, userID, domain.FileFormatEPUB)
 
 	req := &booksv1.EnableKoboSyncRequest{
 		BookId: bookID.String(),
@@ -178,11 +178,11 @@ func TestConnectEnableKoboSync_EPUBBook_ReturnsConverting(t *testing.T) {
 
 	resp, err := client.EnableKoboSync(ctx, req)
 	require.NoError(t, err)
-	assert.Equal(t, models.FileStatusConverting, resp.KepubStatus)
+	assert.Equal(t, domain.FileStatusConverting, resp.KepubStatus)
 
 	updated, err := testApp.TestSeeds().Services.Books.GetUserBook(ctx, userID, bookID)
 	require.NoError(t, err)
-	assert.True(t, updated.HasTag(models.TagKoboSync))
+	assert.True(t, updated.HasTag(domain.TagKoboSync))
 }
 
 func TestConnectEnableKoboSync_AlreadyReadyKEPUB_ReturnsReady(t *testing.T) {
@@ -190,7 +190,7 @@ func TestConnectEnableKoboSync_AlreadyReadyKEPUB_ReturnsReady(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	_, bookID := uploadFileForOwner(t, userID, models.FileFormatEPUB)
+	_, bookID := uploadFileForOwner(t, userID, domain.FileFormatEPUB)
 	insertKEPUBRow(t, bookID, userID)
 
 	req := &booksv1.EnableKoboSyncRequest{
@@ -201,7 +201,7 @@ func TestConnectEnableKoboSync_AlreadyReadyKEPUB_ReturnsReady(t *testing.T) {
 
 	resp, err := client.EnableKoboSync(ctx, req)
 	require.NoError(t, err)
-	assert.Equal(t, models.FileStatusReady, resp.KepubStatus)
+	assert.Equal(t, domain.FileStatusReady, resp.KepubStatus)
 }
 
 // TestConnectEnableKoboSync_StaleReadyKEPUB_ReturnsConverting: a stale KEPUB
@@ -211,7 +211,7 @@ func TestConnectEnableKoboSync_StaleReadyKEPUB_ReturnsConverting(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	_, bookID := uploadFileForOwner(t, userID, models.FileFormatEPUB)
+	_, bookID := uploadFileForOwner(t, userID, domain.FileFormatEPUB)
 	insertStaleKEPUBRow(t, bookID, userID)
 
 	req := &booksv1.EnableKoboSyncRequest{
@@ -222,7 +222,7 @@ func TestConnectEnableKoboSync_StaleReadyKEPUB_ReturnsConverting(t *testing.T) {
 
 	resp, err := client.EnableKoboSync(ctx, req)
 	require.NoError(t, err)
-	assert.Equal(t, models.FileStatusConverting, resp.KepubStatus,
+	assert.Equal(t, domain.FileStatusConverting, resp.KepubStatus,
 		"a stale ready KEPUB must re-trigger conversion, not be served as-is")
 }
 
@@ -231,7 +231,7 @@ func TestConnectEnableKoboSync_PDFOnly_ReturnsConverting(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	_, bookID := uploadFileForOwner(t, userID, models.FileFormatPDF)
+	_, bookID := uploadFileForOwner(t, userID, domain.FileFormatPDF)
 
 	req := &booksv1.EnableKoboSyncRequest{
 		BookId: bookID.String(),
@@ -241,7 +241,7 @@ func TestConnectEnableKoboSync_PDFOnly_ReturnsConverting(t *testing.T) {
 
 	resp, err := client.EnableKoboSync(ctx, req)
 	require.NoError(t, err)
-	assert.Equal(t, models.FileStatusConverting, resp.KepubStatus)
+	assert.Equal(t, domain.FileStatusConverting, resp.KepubStatus)
 }
 
 func TestConnectEnableKoboSync_InvalidBookID(t *testing.T) {
@@ -268,10 +268,10 @@ func TestConnectGetKEPUBStatus_NoFiles(t *testing.T) {
 	book := addUniqueBook(t)
 	err := testApp.TestSeeds().Repositories.Books.UpsertUserBook(
 		context.Background(),
-		models.UserBook{ //nolint:exhaustruct //optional fields
+		domain.UserBook{ //nolint:exhaustruct //optional fields
 			UserID: userID,
 			BookID: book.ID,
-			Status: models.StatusToRead,
+			Status: domain.StatusToRead,
 			Tags:   []string{},
 		},
 	)
@@ -292,7 +292,7 @@ func TestConnectGetKEPUBStatus_EPUBAndKEPUBReady(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	_, bookID := uploadFileForOwner(t, userID, models.FileFormatEPUB)
+	_, bookID := uploadFileForOwner(t, userID, domain.FileFormatEPUB)
 	insertKEPUBRow(t, bookID, userID)
 
 	req := &booksv1.GetKEPUBStatusRequest{BookId: bookID.String()}
@@ -302,7 +302,7 @@ func TestConnectGetKEPUBStatus_EPUBAndKEPUBReady(t *testing.T) {
 	resp, err := client.GetKEPUBStatus(ctx, req)
 	require.NoError(t, err)
 	assert.True(t, resp.HasEpub)
-	assert.Equal(t, models.FileStatusReady, resp.KepubStatus)
+	assert.Equal(t, domain.FileStatusReady, resp.KepubStatus)
 }
 
 func TestConnectGetKEPUBStatus_InvalidBookID(t *testing.T) {
@@ -476,7 +476,7 @@ func TestGetKoboAuthByTokenHash_UpdatesLastSeenAt(t *testing.T) {
 func TestListKoboSyncBooks_ReturnsConverterVersion(t *testing.T) {
 	ctx := context.Background()
 	owner := "kobo-repo-converter-version-list-" + uuid.NewString()
-	_, bookID := uploadFileForOwner(t, owner, models.FileFormatEPUB)
+	_, bookID := uploadFileForOwner(t, owner, domain.FileFormatEPUB)
 	require.NoError(
 		t,
 		testApp.TestSeeds().Services.Books.EnableKoboSync(ctx, owner, bookID),
@@ -492,7 +492,7 @@ func TestListKoboSyncBooks_ReturnsConverterVersion(t *testing.T) {
 func TestGetKoboSyncBook_ReturnsConverterVersion(t *testing.T) {
 	ctx := context.Background()
 	owner := "kobo-repo-converter-version-get-" + uuid.NewString()
-	_, bookID := uploadFileForOwner(t, owner, models.FileFormatEPUB)
+	_, bookID := uploadFileForOwner(t, owner, domain.FileFormatEPUB)
 	require.NoError(
 		t,
 		testApp.TestSeeds().Services.Books.EnableKoboSync(ctx, owner, bookID),
@@ -756,7 +756,7 @@ func TestConnectRequestKEPUBConversion_PDFOnly_ReturnsConverting(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	_, bookID := uploadFileForOwner(t, userID, models.FileFormatPDF)
+	_, bookID := uploadFileForOwner(t, userID, domain.FileFormatPDF)
 
 	req := &booksv1.RequestKEPUBConversionRequest{
 		BookId: bookID.String(),
@@ -766,12 +766,12 @@ func TestConnectRequestKEPUBConversion_PDFOnly_ReturnsConverting(t *testing.T) {
 
 	resp, err := client.RequestKEPUBConversion(ctx, req)
 	require.NoError(t, err)
-	assert.Equal(t, models.FileStatusConverting, resp.KepubStatus)
+	assert.Equal(t, domain.FileStatusConverting, resp.KepubStatus)
 
 	// Must not set kobo-sync: this is a pure preview trigger.
 	ub, err := testApp.TestSeeds().Services.Books.GetUserBook(ctx, userID, bookID)
 	require.NoError(t, err)
-	assert.False(t, ub.HasTag(models.TagKoboSync),
+	assert.False(t, ub.HasTag(domain.TagKoboSync),
 		"RequestKEPUBConversion must not set the kobo-sync tag")
 }
 
@@ -780,7 +780,7 @@ func TestConnectRequestKEPUBConversion_AlreadyReady_ReturnsReady(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	_, bookID := uploadFileForOwner(t, userID, models.FileFormatEPUB)
+	_, bookID := uploadFileForOwner(t, userID, domain.FileFormatEPUB)
 	insertKEPUBRow(t, bookID, userID)
 
 	req := &booksv1.RequestKEPUBConversionRequest{
@@ -791,7 +791,7 @@ func TestConnectRequestKEPUBConversion_AlreadyReady_ReturnsReady(t *testing.T) {
 
 	resp, err := client.RequestKEPUBConversion(ctx, req)
 	require.NoError(t, err)
-	assert.Equal(t, models.FileStatusReady, resp.KepubStatus)
+	assert.Equal(t, domain.FileStatusReady, resp.KepubStatus)
 }
 
 // TestConnectRequestKEPUBConversion_StaleReadyKEPUB_ReturnsConverting: preview
@@ -801,7 +801,7 @@ func TestConnectRequestKEPUBConversion_StaleReadyKEPUB_ReturnsConverting(t *test
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	_, bookID := uploadFileForOwner(t, userID, models.FileFormatEPUB)
+	_, bookID := uploadFileForOwner(t, userID, domain.FileFormatEPUB)
 	insertStaleKEPUBRow(t, bookID, userID)
 
 	req := &booksv1.RequestKEPUBConversionRequest{
@@ -812,7 +812,7 @@ func TestConnectRequestKEPUBConversion_StaleReadyKEPUB_ReturnsConverting(t *test
 
 	resp, err := client.RequestKEPUBConversion(ctx, req)
 	require.NoError(t, err)
-	assert.Equal(t, models.FileStatusConverting, resp.KepubStatus,
+	assert.Equal(t, domain.FileStatusConverting, resp.KepubStatus,
 		"a stale ready KEPUB must re-trigger conversion, not be served as-is")
 }
 
@@ -838,7 +838,7 @@ func TestUpdateTags_SetsKoboSyncEnabledAt(t *testing.T) {
 	ub := addTestBook(t, "TagsEnabledAt-"+uuid.NewString())
 
 	require.NoError(t, testApp.TestSeeds().Repositories.Books.UpdateTags(
-		ctx, userID, ub.BookID, []string{models.TagKoboSync},
+		ctx, userID, ub.BookID, []string{domain.TagKoboSync},
 		true,
 	))
 
@@ -863,7 +863,7 @@ func TestUpdateTags_PreservesKoboSyncEnabledAt(t *testing.T) {
 	ub := addTestBook(t, "TagsPreserveAt-"+uuid.NewString())
 
 	require.NoError(t, testApp.TestSeeds().Repositories.Books.UpdateTags(
-		ctx, userID, ub.BookID, []string{models.TagKoboSync},
+		ctx, userID, ub.BookID, []string{domain.TagKoboSync},
 		true,
 	))
 
@@ -877,7 +877,7 @@ func TestUpdateTags_PreservesKoboSyncEnabledAt(t *testing.T) {
 
 	require.NoError(t, testApp.TestSeeds().Repositories.Books.UpdateTags(
 		ctx, userID, ub.BookID,
-		[]string{models.TagKoboSync, models.TagFavourite},
+		[]string{domain.TagKoboSync, domain.TagFavourite},
 		true,
 	))
 
@@ -899,7 +899,7 @@ func TestUpdateTags_ClearsKoboSyncEnabledAt(t *testing.T) {
 	ub := addTestBook(t, "TagsClearAt-"+uuid.NewString())
 
 	require.NoError(t, testApp.TestSeeds().Repositories.Books.UpdateTags(
-		ctx, userID, ub.BookID, []string{models.TagKoboSync},
+		ctx, userID, ub.BookID, []string{domain.TagKoboSync},
 		true,
 	))
 	require.NoError(t, testApp.TestSeeds().Repositories.Books.UpdateTags(
@@ -970,7 +970,7 @@ func TestToggleTag_DisableKoboSync_WritesTombstone(t *testing.T) {
 			ctx,
 			userID,
 			ub.BookID,
-			models.TagKoboSync,
+			domain.TagKoboSync,
 		),
 	)
 
@@ -1000,7 +1000,7 @@ func TestEnableKoboSync_ClearsStaleTombstone(t *testing.T) {
 			ctx,
 			userID,
 			ub.BookID,
-			models.TagKoboSync,
+			domain.TagKoboSync,
 		),
 	)
 	require.NoError(
@@ -1031,7 +1031,7 @@ func TestToggleTag_ReenableViaToggle_ClearsTombstone(t *testing.T) {
 			ctx,
 			userID,
 			ub.BookID,
-			models.TagKoboSync,
+			domain.TagKoboSync,
 		),
 	)
 	require.NoError(
@@ -1040,7 +1040,7 @@ func TestToggleTag_ReenableViaToggle_ClearsTombstone(t *testing.T) {
 			ctx,
 			userID,
 			ub.BookID,
-			models.TagKoboSync,
+			domain.TagKoboSync,
 		),
 	)
 
@@ -1078,7 +1078,7 @@ func TestToggleTag_UnrelatedTag_DoesNotTombstone(t *testing.T) {
 			ctx,
 			userID,
 			ub.BookID,
-			models.TagFavourite,
+			domain.TagFavourite,
 		),
 	)
 
@@ -1095,7 +1095,7 @@ func TestToggleTag_UnrelatedTag_DoesNotTombstone(t *testing.T) {
 func TestRemoveFromLibrary_KoboSyncedBook_WritesTombstone(t *testing.T) {
 	ctx := context.Background()
 	owner := "kobo-removal-delete-" + uuid.NewString()
-	_, bookID := uploadFileForOwner(t, owner, models.FileFormatEPUB)
+	_, bookID := uploadFileForOwner(t, owner, domain.FileFormatEPUB)
 	require.NoError(
 		t,
 		testApp.TestSeeds().Services.Books.EnableKoboSync(ctx, owner, bookID),
@@ -1122,7 +1122,7 @@ func TestRemoveFromLibrary_KoboSyncedBook_WritesTombstone(t *testing.T) {
 func TestRemoveFromLibrary_NonSyncedBook_NoTombstone(t *testing.T) {
 	ctx := context.Background()
 	owner := "kobo-removal-delete-nosync-" + uuid.NewString()
-	_, bookID := uploadFileForOwner(t, owner, models.FileFormatEPUB)
+	_, bookID := uploadFileForOwner(t, owner, domain.FileFormatEPUB)
 
 	require.NoError(
 		t,

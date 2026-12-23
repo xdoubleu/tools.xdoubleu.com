@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 )
 
 // ErrInvalidFilterRule is returned for an unknown kind or a blank or
@@ -24,7 +24,7 @@ const maxFilterRuleValueLen = 200
 func (s *FeedService) ListFilterRules(
 	ctx context.Context,
 	userID string,
-) ([]models.FilterRule, error) {
+) ([]domain.FilterRule, error) {
 	return s.filterRules.ListByUser(ctx, userID)
 }
 
@@ -37,8 +37,8 @@ func (s *FeedService) CreateFilterRule(
 	userID string,
 	feedID *uuid.UUID,
 	kind, value string,
-) (*models.FilterRule, error) {
-	if kind != models.FilterRuleKindCategory && kind != models.FilterRuleKindTitle {
+) (*domain.FilterRule, error) {
+	if kind != domain.FilterRuleKindCategory && kind != domain.FilterRuleKindTitle {
 		return nil, fmt.Errorf("%w: unknown kind %q", ErrInvalidFilterRule, kind)
 	}
 	value = strings.Join(strings.Fields(value), " ")
@@ -66,8 +66,8 @@ func (s *FeedService) DeleteFilterRule(
 // skipping ingest would lose the items.
 func (s *FeedService) feedFilterRules(
 	ctx context.Context,
-	feed models.Feed,
-) []models.FilterRule {
+	feed domain.Feed,
+) []domain.FilterRule {
 	rules, err := s.filterRules.ListForFeed(ctx, feed.UserID, feed.ID)
 	if err != nil {
 		s.logger.WarnContext(ctx, "feed filter rules lookup failed",
@@ -80,9 +80,9 @@ func (s *FeedService) feedFilterRules(
 // pollFilterRules is feedFilterRules, skipping the query when nothing is new.
 func (s *FeedService) pollFilterRules(
 	ctx context.Context,
-	feed models.Feed,
+	feed domain.Feed,
 	newGUIDs []string,
-) []models.FilterRule {
+) []domain.FilterRule {
 	if len(newGUIDs) == 0 {
 		return nil
 	}
@@ -90,7 +90,7 @@ func (s *FeedService) pollFilterRules(
 }
 
 // markFiltered records rule on item; a nil rule leaves it unfiltered.
-func markFiltered(item *models.Item, rule *models.FilterRule) {
+func markFiltered(item *domain.Item, rule *domain.FilterRule) {
 	if rule == nil {
 		return
 	}
@@ -103,12 +103,12 @@ func markFiltered(item *models.Item, rule *models.FilterRule) {
 // global one) that matches the item, or nil. The retroactive SQL in
 // FilterRulesRepository.Create must match the same way.
 func matchFilterRule(
-	rules []models.FilterRule,
+	rules []domain.FilterRule,
 	feedID uuid.UUID,
 	title string,
 	categories []string,
-) *models.FilterRule {
-	var match *models.FilterRule
+) *domain.FilterRule {
+	var match *domain.FilterRule
 	for i := range rules {
 		r := &rules[i]
 		if r.FeedID != nil && *r.FeedID != feedID {
@@ -124,16 +124,16 @@ func matchFilterRule(
 	return match
 }
 
-func filterRuleMatches(r models.FilterRule, title string, categories []string) bool {
+func filterRuleMatches(r domain.FilterRule, title string, categories []string) bool {
 	switch r.Kind {
-	case models.FilterRuleKindCategory:
+	case domain.FilterRuleKindCategory:
 		for _, c := range categories {
 			if strings.EqualFold(c, r.Value) {
 				return true
 			}
 		}
 		return false
-	case models.FilterRuleKindTitle:
+	case domain.FilterRuleKindTitle:
 		return strings.Contains(strings.ToLower(title), strings.ToLower(r.Value))
 	default:
 		return false

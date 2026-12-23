@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"tools.xdoubleu.com/apps/trains/internal/models"
+	"tools.xdoubleu.com/apps/trains/internal/domain"
 	"tools.xdoubleu.com/apps/trains/pkg/irail"
 )
 
@@ -19,7 +19,7 @@ type replanner interface {
 		originStopID, destStopID string,
 		when time.Time,
 		arriveBy bool,
-	) ([]models.JourneyOption, error)
+	) ([]domain.JourneyOption, error)
 	MinTransferSeconds(fromStopID, toStopID string) int
 }
 
@@ -41,13 +41,13 @@ func NewJourneyDetailService(
 // GetJourneyDetail rebuilds the live state of each leg in journeyID.
 func (s *JourneyDetailService) GetJourneyDetail(
 	ctx context.Context, journeyID string,
-) (*models.JourneyDetail, error) {
+) (*domain.JourneyDetail, error) {
 	refs, err := DecodeJourneyID(journeyID)
 	if err != nil {
 		return nil, err
 	}
 
-	legs := make([]models.LegDetail, len(refs))
+	legs := make([]domain.LegDetail, len(refs))
 	for i, ref := range refs {
 		leg, buildErr := s.buildLeg(ctx, ref)
 		if buildErr != nil {
@@ -56,7 +56,7 @@ func (s *JourneyDetailService) GetJourneyDetail(
 		legs[i] = leg
 	}
 
-	return &models.JourneyDetail{
+	return &domain.JourneyDetail{
 		Legs:          legs,
 		DepartureTime: refs[0].BoardTime,
 		ArrivalTime:   refs[len(refs)-1].AlightTime,
@@ -66,12 +66,12 @@ func (s *JourneyDetailService) GetJourneyDetail(
 
 func (s *JourneyDetailService) buildLeg(
 	ctx context.Context, ref LegRef,
-) (models.LegDetail, error) {
+) (domain.LegDetail, error) {
 	vehicle, err := s.client.Vehicle(ctx, ref.VehicleID, ref.BoardTime)
 	if errors.Is(err, irail.ErrNotFound) {
 		// The train is gone from iRail; render the leg without stop detail
 		// rather than failing the whole journey.
-		return models.LegDetail{
+		return domain.LegDetail{
 			TripShortName:  vehicleNumber(ref.VehicleID),
 			RouteShortName: vehicleType(ref.VehicleID),
 			Cancelled:      false,
@@ -81,12 +81,12 @@ func (s *JourneyDetailService) buildLeg(
 		}, nil
 	}
 	if err != nil {
-		return models.LegDetail{}, err
+		return domain.LegDetail{}, err
 	}
 
 	boardIdx, alightIdx := legRange(vehicle.Calls, ref.BoardStopID, ref.AlightStopID)
 	cancelled := vehicle.Canceled()
-	leg := models.LegDetail{
+	leg := domain.LegDetail{
 		TripShortName:  vehicle.Num,
 		RouteShortName: vehicle.Type,
 		Headsign:       lastCallName(vehicle.Calls),
@@ -106,12 +106,12 @@ func (s *JourneyDetailService) buildLeg(
 
 func (s *JourneyDetailService) stopDetail(
 	ctx context.Context, call irail.Call, ref LegRef, cancelled bool,
-) models.StopDetail {
+) domain.StopDetail {
 	name := call.Name
 	if st, ok, err := s.stations.ByID(ctx, call.StationID); err == nil && ok {
 		name = st.DisplayName
 	}
-	d := models.StopDetail{
+	d := domain.StopDetail{
 		StopID:             call.StationID,
 		StopName:           name,
 		Platform:           call.Platform,
@@ -140,17 +140,17 @@ func (s *JourneyDetailService) stopDetail(
 
 // stopState maps iRail's per-stop flags: a cancelled stop on a running train
 // is skipped; delays below the threshold count as on time.
-func stopState(call irail.Call, cancelled bool) models.DelayState {
+func stopState(call irail.Call, cancelled bool) domain.DelayState {
 	switch {
 	case cancelled:
-		return models.DelayCancelled
+		return domain.DelayCancelled
 	case call.ArrivalCanceled || call.DepartureCanceled:
-		return models.DelaySkipped
+		return domain.DelaySkipped
 	case absInt(call.ArrivalDelay) >= onTimeThresholdSeconds ||
 		absInt(call.DepartureDelay) >= onTimeThresholdSeconds:
-		return models.DelayDelayed
+		return domain.DelayDelayed
 	default:
-		return models.DelayOnTime
+		return domain.DelayOnTime
 	}
 }
 

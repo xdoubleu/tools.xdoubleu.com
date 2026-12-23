@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/pkg/hardcover"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 	"tools.xdoubleu.com/internal/kit/logging"
@@ -22,7 +22,7 @@ import (
 // giving up.
 func TestFetchHardcoverByISBN_MissFallsBackToSearch(t *testing.T) {
 	isbn := "9780000000000"
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		Title: "Androids", Authors: []string{"Chet Haase"}, ISBN13: &isbn,
 	}
 	hc := &fakeHCClient{ //nolint:exhaustruct // partial: byISBN nil -> ErrNotFound
@@ -54,7 +54,7 @@ func TestFetchHardcoverByISBN_MissFallsBackToSearch(t *testing.T) {
 // lookup missed.
 func TestFetchHardcoverByISBN_MissFallback_GuardsWrongTitle(t *testing.T) {
 	isbn := "9780000000000"
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		Title: "Androids", Authors: []string{"Chet Haase"}, ISBN13: &isbn,
 	}
 	hc := &fakeHCClient{ //nolint:exhaustruct // partial

@@ -10,10 +10,10 @@ import (
 
 	familyv1 "tools.xdoubleu.com/gen/family/v1"
 	"tools.xdoubleu.com/gen/family/v1/familyv1connect"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/family"
 )
 
@@ -24,7 +24,7 @@ type familyConnectHandler struct {
 var _ familyv1connect.FamilyServiceHandler = (*familyConnectHandler)(nil)
 
 func (h *familyConnectHandler) userID(ctx context.Context) string {
-	u := contexttools.GetValue[models.User](ctx, constants.UserContextKey)
+	u := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
 	return u.ID
 }
 

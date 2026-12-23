@@ -22,7 +22,7 @@ import (
 	"github.com/klippa-app/go-pdfium/requests"
 	"golang.org/x/net/html/charset"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/pkg/ebooks"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 )
@@ -78,7 +78,7 @@ func (s *FigureService) AnalysePending(ctx context.Context, limit int) (int, err
 			}
 			s.logger.WarnContext(ctx, "analyse book file figures",
 				slog.String("key", t.StorageKey), slog.Any("error", analyseErr))
-			stats = models.FigureStats{Figures: 0, Pages: 0}
+			stats = domain.FigureStats{Figures: 0, Pages: 0}
 		}
 		if err = s.bookFiles.SetFigureStats(ctx, t.StorageKey, stats); err != nil {
 			return recorded, err
@@ -96,9 +96,9 @@ func (e *figureFetchError) Unwrap() error { return e.err }
 
 func (s *FigureService) analyse(
 	ctx context.Context,
-	t models.FigureAnalysisTarget,
-) (models.FigureStats, error) {
-	var none models.FigureStats
+	t domain.FigureAnalysisTarget,
+) (domain.FigureStats, error) {
+	var none domain.FigureStats
 	tmp, err := os.CreateTemp("", "figures-*")
 	if err != nil {
 		return none, &figureFetchError{err: err}
@@ -122,7 +122,7 @@ func (s *FigureService) analyse(
 		return none, &figureFetchError{err: err}
 	}
 
-	if t.Format == models.FileFormatPDF {
+	if t.Format == domain.FileFormatPDF {
 		return countPDFFigures(ctx, tmp.Name())
 	}
 	return countEPUBFigures(tmp, size)
@@ -130,8 +130,8 @@ func (s *FigureService) analyse(
 
 // countPDFFigures counts the PDF's figures with the converter's raster and
 // vector filters, over its page count.
-func countPDFFigures(ctx context.Context, pdfPath string) (models.FigureStats, error) {
-	var stats models.FigureStats
+func countPDFFigures(ctx context.Context, pdfPath string) (domain.FigureStats, error) {
+	var stats domain.FigureStats
 	err := withPDFDocument(ctx, pdfPath,
 		func(instance pdfium.Pdfium, doc references.FPDF_DOCUMENT) error {
 			countResp, err := instance.FPDF_GetPageCount(
@@ -347,8 +347,8 @@ func withPDFDocument(
 // countEPUBFigures counts the distinct figure-sized images (and inline SVG
 // drawings) the spine shows, cover excluded, over pages estimated from the
 // body text's length.
-func countEPUBFigures(r io.ReaderAt, size int64) (models.FigureStats, error) {
-	var none models.FigureStats
+func countEPUBFigures(r io.ReaderAt, size int64) (domain.FigureStats, error) {
+	var none domain.FigureStats
 	zr, err := zip.NewReader(r, size)
 	if err != nil {
 		return none, fmt.Errorf("open epub: %w", err)
@@ -382,7 +382,7 @@ func countEPUBFigures(r io.ReaderAt, size int64) (models.FigureStats, error) {
 		}
 	}
 	pages := max(1, (c.chars+epubCharsPerPage-1)/epubCharsPerPage)
-	return models.FigureStats{Figures: c.figures, Pages: pages}, nil
+	return domain.FigureStats{Figures: c.figures, Pages: pages}, nil
 }
 
 type epubFigureCounter struct {

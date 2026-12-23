@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
@@ -15,8 +15,8 @@ import (
 // UpsertBook's isbn13 path. book.SourceURL must be non-nil.
 func (repo *BooksRepository) UpsertBookBySourceURL(
 	ctx context.Context,
-	book models.Book,
-) (*models.Book, error) {
+	book domain.Book,
+) (*domain.Book, error) {
 	query := `
 		INSERT INTO books.books
 		    (title, authors, cover_url, description, page_count, source_url)
@@ -54,7 +54,7 @@ func (repo *BooksRepository) UpsertBookBySourceURL(
 func (repo *BooksRepository) GetBookBySourceURL(
 	ctx context.Context,
 	sourceURL string,
-) (*models.Book, error) {
+) (*domain.Book, error) {
 	query := `
 		SELECT ` + bookColumns + `
 		FROM books.books

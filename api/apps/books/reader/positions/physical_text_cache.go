@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 )
 
@@ -33,14 +33,14 @@ func (s *PositionService) epubText(
 	if s.resolveAll(ctx, userID, []uuid.UUID{bookID})[bookID].pdf {
 		return none, false
 	}
-	epub, err := s.files.GetByBookAndFormat(ctx, userID, bookID, models.FileFormatEPUB)
+	epub, err := s.files.GetByBookAndFormat(ctx, userID, bookID, domain.FileFormatEPUB)
 	if err != nil {
 		if !errors.Is(err, database.ErrResourceNotFound) {
 			s.logger.WarnContext(ctx, "epub lookup failed", "book_id", bookID, "err", err)
 		}
 		return none, false
 	}
-	if epub.Status != models.FileStatusReady {
+	if epub.Status != domain.FileStatusReady {
 		return none, false
 	}
 	return bookTextKey{fileID: epub.ID, storageKey: epub.StorageKey}, true

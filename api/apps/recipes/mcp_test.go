@@ -10,10 +10,10 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
-	"tools.xdoubleu.com/apps/recipes/internal/models"
+	"tools.xdoubleu.com/apps/recipes/internal/domain"
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 func newMCPSession(t *testing.T, user sharedmodels.User) *mcp.ClientSession {
@@ -167,8 +167,8 @@ func TestMCPTools_UpdateRecipe(t *testing.T) {
 		"name":          "Pasta of rijst",
 		"steps":         []string{"1. Kook de pasta of rijst."},
 		"base_servings": 2,
-		"meal_type":     models.MealTypeMain,
-		"effort":        models.EffortLow,
+		"meal_type":     domain.MealTypeMain,
+		"effort":        domain.EffortLow,
 		"ingredients": []map[string]any{
 			{"name": "pasta", "amount": 200, "unit": "g", "alternative_group": "basis"},
 			{"name": "rijst", "amount": 200, "unit": "g", "alternative_group": "basis"},
@@ -176,8 +176,8 @@ func TestMCPTools_UpdateRecipe(t *testing.T) {
 	}, got)
 	recipe := got.Recipe
 	assert.False(t, recipe.IsDraft, "update preserves published status")
-	assert.Equal(t, models.MealTypeMain, recipe.MealType)
-	assert.Equal(t, models.EffortLow, recipe.Effort)
+	assert.Equal(t, domain.MealTypeMain, recipe.MealType)
+	assert.Equal(t, domain.EffortLow, recipe.Effort)
 	require.Len(t, recipe.Ingredients, 2, "omitted tomaten is removed")
 	byName := map[string]*recipesv1.Ingredient{}
 	for _, ing := range recipe.Ingredients {

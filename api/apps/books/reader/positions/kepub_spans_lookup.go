@@ -4,7 +4,7 @@ import (
 	"sort"
 	"strings"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 // docIndex resolves a Kobo Source or web href to a content document (-1 for
@@ -41,7 +41,7 @@ func (m *spanMap) docIndex(name string) int {
 
 // position is the neutral position of a KoboSpan bookmark: its span's start,
 // or for a PDF-sourced KEPUB the page whose anchor precedes it.
-func (m *spanMap) position(loc models.KoboLocation) *models.ReadingPosition {
+func (m *spanMap) position(loc domain.KoboLocation) *domain.ReadingPosition {
 	id, ok := parseSpanID(loc.Value)
 	doc := m.docIndex(loc.Source)
 	if !ok || doc < 0 {
@@ -53,10 +53,10 @@ func (m *spanMap) position(loc models.KoboLocation) *models.ReadingPosition {
 			continue
 		}
 		if !m.pdf {
-			return &models.ReadingPosition{Href: d.href, Offset: int(s.start), Page: 0}
+			return &domain.ReadingPosition{Href: d.href, Offset: int(s.start), Page: 0}
 		}
 		if page := m.pageAt(doc, s.start); page > 0 {
-			return &models.ReadingPosition{Href: "", Offset: 0, Page: page}
+			return &domain.ReadingPosition{Href: "", Offset: 0, Page: page}
 		}
 		return nil
 	}
@@ -67,7 +67,7 @@ func (m *spanMap) position(loc models.KoboLocation) *models.ReadingPosition {
 // when pos precedes them all). Of spans starting at the same offset, such as
 // an image's empty span and the text after it, the first wins. A page maps
 // to the first span at or after its anchor.
-func (m *spanMap) location(pos models.ReadingPosition) *models.KoboLocation {
+func (m *spanMap) location(pos domain.ReadingPosition) *domain.KoboLocation {
 	if pos.Page > 0 {
 		if !m.pdf {
 			return nil
@@ -86,7 +86,7 @@ func (m *spanMap) location(pos models.ReadingPosition) *models.KoboLocation {
 	for i > 0 && d.spans[i-1].start == d.spans[i].start {
 		i--
 	}
-	return &models.KoboLocation{
+	return &domain.KoboLocation{
 		Source: d.href, Type: koboSpanType, Value: d.spans[i].id.String(),
 	}
 }

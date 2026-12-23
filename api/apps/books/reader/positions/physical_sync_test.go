@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/mocks"
-	"tools.xdoubleu.com/apps/books/internal/models"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/threading"
@@ -24,17 +24,17 @@ import (
 
 type fakePhysicalStore struct {
 	mu      sync.Mutex
-	copy    *models.PhysicalCopy
+	copy    *domain.PhysicalCopy
 	err     error
-	updated *models.PhysicalCopy
+	updated *domain.PhysicalCopy
 	pages   chan int
-	states  []models.BookReadingState
-	filled  []models.ReadingPosition
+	states  []domain.BookReadingState
+	filled  []domain.ReadingPosition
 }
 
 func (f *fakePhysicalStore) GetPhysicalCopy(
 	context.Context, string, uuid.UUID,
-) (*models.PhysicalCopy, error) {
+) (*domain.PhysicalCopy, error) {
 	if f.err != nil {
 		return nil, f.err
 	}
@@ -43,7 +43,7 @@ func (f *fakePhysicalStore) GetPhysicalCopy(
 }
 
 func (f *fakePhysicalStore) UpdatePhysicalCopy(
-	_ context.Context, _ string, _ uuid.UUID, c models.PhysicalCopy,
+	_ context.Context, _ string, _ uuid.UUID, c domain.PhysicalCopy,
 ) error {
 	f.updated = &c
 	return nil
@@ -57,7 +57,7 @@ func (f *fakePhysicalStore) SetCurrentPageIfLatest(
 }
 
 func (f *fakePhysicalStore) UpsertIfNewer(
-	_ context.Context, state models.BookReadingState,
+	_ context.Context, state domain.BookReadingState,
 ) (*time.Time, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -68,7 +68,7 @@ func (f *fakePhysicalStore) UpsertIfNewer(
 
 func (f *fakePhysicalStore) SetPhysicalPosition(
 	_ context.Context, _ string, _ uuid.UUID, _ time.Time,
-	pos models.ReadingPosition, _ int,
+	pos domain.ReadingPosition, _ int,
 ) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -76,16 +76,16 @@ func (f *fakePhysicalStore) SetPhysicalPosition(
 	return nil
 }
 
-func (f *fakePhysicalStore) filledIn() []models.ReadingPosition {
+func (f *fakePhysicalStore) filledIn() []domain.ReadingPosition {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return append([]models.ReadingPosition(nil), f.filled...)
+	return append([]domain.ReadingPosition(nil), f.filled...)
 }
 
-func (f *fakePhysicalStore) written() []models.BookReadingState {
+func (f *fakePhysicalStore) written() []domain.BookReadingState {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return append([]models.BookReadingState(nil), f.states...)
+	return append([]domain.BookReadingState(nil), f.states...)
 }
 
 type physicalFixture struct {
@@ -108,18 +108,18 @@ func newPhysicalFixture(
 	require.NoError(t, blobs.Put(context.Background(), "epub", bytes.NewReader(epub),
 		int64(len(epub)), "application/epub+zip"))
 	files := &fakeKEPUBFiles{
-		byFormat: map[string]*models.BookFile{
-			models.FileFormatEPUB: {
-				ID: uuid.New(), Format: models.FileFormatEPUB, StorageKey: "epub",
-				Status: models.FileStatusReady,
+		byFormat: map[string]*domain.BookFile{
+			domain.FileFormatEPUB: {
+				ID: uuid.New(), Format: domain.FileFormatEPUB, StorageKey: "epub",
+				Status: domain.FileStatusReady,
 			},
 		},
-		byID: map[uuid.UUID]*models.BookFile{},
+		byID: map[uuid.UUID]*domain.BookFile{},
 		err:  nil,
 	}
 	store := &fakePhysicalStore{
 		mu: sync.Mutex{},
-		copy: &models.PhysicalCopy{
+		copy: &domain.PhysicalCopy{
 			PageCount: 99, TextStartPage: 1, Anchors: nil, Syncable: true,
 		},
 		err: nil, updated: nil, pages: make(chan int, 1), states: nil, filled: nil,
@@ -142,9 +142,9 @@ func TestPhysicalService_SyncPageWritesPhysicalState(t *testing.T) {
 	states := f.store.written()
 	require.Len(t, states, 1)
 	st := states[0]
-	assert.Equal(t, models.ReadingSourcePhysical, st.Source)
+	assert.Equal(t, domain.ReadingSourcePhysical, st.Source)
 	assert.Equal(t, &readAt, st.ReadAt)
-	assert.Equal(t, &models.ReadingPosition{
+	assert.Equal(t, &domain.ReadingPosition{
 		Href: mocks.PhysicalCh1Href, Offset: 0, Page: 0,
 	}, st.Position)
 	assert.Nil(t, st.KoboLocation)
@@ -205,9 +205,9 @@ func TestPhysicalService_FollowDigitalSetsCurrentPage(t *testing.T) {
 	) + len(
 		mocks.PhysicalSentence(1, 1),
 	)*mocks.PhysicalSentences/2
-	state := models.BookReadingState{ //nolint:exhaustruct //only what's read
-		UserID: "u", BookID: uuid.New(), Source: models.ReadingSourceKobo,
-		Position: &models.ReadingPosition{Href: mocks.PhysicalCh2Href, Offset: half, Page: 0},
+	state := domain.BookReadingState{ //nolint:exhaustruct //only what's read
+		UserID: "u", BookID: uuid.New(), Source: domain.ReadingSourceKobo,
+		Position: &domain.ReadingPosition{Href: mocks.PhysicalCh2Href, Offset: half, Page: 0},
 	}
 
 	f.svc.FollowDigital(context.Background(), state, time.Now())
@@ -219,12 +219,12 @@ func TestPhysicalService_FollowDigitalSetsCurrentPage(t *testing.T) {
 	}
 
 	//nolint:exhaustruct // only what FollowDigital reads
-	skips := []models.BookReadingState{
-		{Source: models.ReadingSourcePhysical, Position: state.Position},
-		{Source: models.ReadingSourceWeb, Position: nil},
+	skips := []domain.BookReadingState{
+		{Source: domain.ReadingSourcePhysical, Position: state.Position},
+		{Source: domain.ReadingSourceWeb, Position: nil},
 		{
-			Source:   models.ReadingSourceWeb,
-			Position: &models.ReadingPosition{Href: "", Offset: 0, Page: 3},
+			Source:   domain.ReadingSourceWeb,
+			Position: &domain.ReadingPosition{Href: "", Offset: 0, Page: 3},
 		},
 	}
 	for _, skip := range skips {
@@ -242,13 +242,13 @@ func TestPhysicalService_FollowDigitalSetsCurrentPage(t *testing.T) {
 func TestPhysicalService_LocateAndCopy(t *testing.T) {
 	f := newPhysicalFixture(t, mocks.PhysicalEPUB("x", false), time.Minute)
 	ctx := context.Background()
-	at := models.ReadingPosition{Href: mocks.PhysicalCh1Href, Offset: 0, Page: 0}
+	at := domain.ReadingPosition{Href: mocks.PhysicalCh1Href, Offset: 0, Page: 0}
 
 	page, excerpt := f.svc.Locate(ctx, "u", uuid.New(), at)
 	assert.Equal(t, 1, page)
 	assert.Equal(t, "Chapter 1 sentence 01 is right here.", excerpt)
 	page, _ = f.svc.Locate(ctx, "u", uuid.New(),
-		models.ReadingPosition{Href: "", Offset: 0, Page: 2})
+		domain.ReadingPosition{Href: "", Offset: 0, Page: 2})
 	assert.Zero(t, page, "a PDF page isn't mapped")
 
 	view, err := f.svc.Copy(ctx, "u", uuid.New())
@@ -258,7 +258,7 @@ func TestPhysicalService_LocateAndCopy(t *testing.T) {
 	require.Len(t, view.Chapters, 3)
 	assert.Equal(t, PhysicalChapter{
 		Title:    "Chapter Two",
-		Position: models.ReadingPosition{Href: mocks.PhysicalCh2Href, Offset: 9, Page: 0},
+		Position: domain.ReadingPosition{Href: mocks.PhysicalCh2Href, Offset: 9, Page: 0},
 	}, view.Chapters[1])
 
 	f.store.copy.Syncable = false
@@ -276,41 +276,41 @@ func TestPhysicalService_LocateAndCopy(t *testing.T) {
 func TestPhysicalService_NoUsableEPUB(t *testing.T) {
 	f := newPhysicalFixture(t, []byte("not a zip"), time.Minute)
 	ctx := context.Background()
-	at := models.ReadingPosition{Href: mocks.PhysicalCh1Href, Offset: 0, Page: 0}
+	at := domain.ReadingPosition{Href: mocks.PhysicalCh1Href, Offset: 0, Page: 0}
 
 	page, _ := f.svc.Locate(ctx, "u", uuid.New(), at)
 	assert.Zero(t, page, "a broken EPUB")
 	_, _ = f.svc.Locate(ctx, "u", uuid.New(), at)
 	assert.Equal(t, int32(1), f.blobs.gets.Load(), "cached as empty")
 
-	f.files.byFormat[models.FileFormatEPUB].Status = models.FileStatusConverting
+	f.files.byFormat[domain.FileFormatEPUB].Status = domain.FileStatusConverting
 	view, err := f.svc.Copy(ctx, "u", uuid.New())
 	require.NoError(t, err)
 	assert.False(t, view.Syncable, "no ready EPUB")
 
-	delete(f.files.byFormat, models.FileFormatEPUB)
+	delete(f.files.byFormat, domain.FileFormatEPUB)
 	view, _ = f.svc.Copy(ctx, "u", uuid.New())
 	assert.False(t, view.Syncable)
 
-	src := &models.BookFile{ //nolint:exhaustruct //optional fields
-		ID: uuid.New(), Format: models.FileFormatPDF, StorageKey: "pdf",
-		Status: models.FileStatusReady,
+	src := &domain.BookFile{ //nolint:exhaustruct //optional fields
+		ID: uuid.New(), Format: domain.FileFormatPDF, StorageKey: "pdf",
+		Status: domain.FileStatusReady,
 	}
 	f.files.byID[src.ID] = src
 	//nolint:exhaustruct // optional fields
-	f.files.byFormat[models.FileFormatKEPUB] = &models.BookFile{
+	f.files.byFormat[domain.FileFormatKEPUB] = &domain.BookFile{
 		ID:           uuid.New(),
-		Format:       models.FileFormatKEPUB,
+		Format:       domain.FileFormatKEPUB,
 		StorageKey:   "kepub",
-		Status:       models.FileStatusReady,
+		Status:       domain.FileStatusReady,
 		SourceFileID: &src.ID,
 	}
 	//nolint:exhaustruct // optional fields
-	f.files.byFormat[models.FileFormatEPUB] = &models.BookFile{
+	f.files.byFormat[domain.FileFormatEPUB] = &domain.BookFile{
 		ID:         uuid.New(),
-		Format:     models.FileFormatEPUB,
+		Format:     domain.FileFormatEPUB,
 		StorageKey: "epub",
-		Status:     models.FileStatusReady,
+		Status:     domain.FileStatusReady,
 	}
 	view, _ = f.svc.Copy(ctx, "u", uuid.New())
 	assert.False(t, view.Syncable, "the Kobo reads a PDF-sourced KEPUB")
@@ -351,19 +351,19 @@ func TestPhysicalService_FailingDownloadStopsBeingPending(t *testing.T) {
 func TestPhysicalService_UpdateCopyValidates(t *testing.T) {
 	f := newPhysicalFixture(t, mocks.PhysicalEPUB("x", false), time.Minute)
 	ctx := context.Background()
-	ok := models.PhysicalCopy{
+	ok := domain.PhysicalCopy{
 		PageCount: 300, TextStartPage: 9, Syncable: false,
-		Anchors: []models.PhysicalAnchor{{Page: 87, Href: mocks.PhysicalCh2Href, Offset: 9}},
+		Anchors: []domain.PhysicalAnchor{{Page: 87, Href: mocks.PhysicalCh2Href, Offset: 9}},
 	}
 	require.NoError(t, f.svc.UpdateCopy(ctx, "u", uuid.New(), ok))
 	assert.Equal(t, &ok, f.store.updated)
 
-	tooMany := make([]models.PhysicalAnchor, maxPhysicalAnchors+1)
-	anchor := func(page int, href string, offset int) []models.PhysicalAnchor {
-		return []models.PhysicalAnchor{{Page: page, Href: href, Offset: offset}}
+	tooMany := make([]domain.PhysicalAnchor, maxPhysicalAnchors+1)
+	anchor := func(page int, href string, offset int) []domain.PhysicalAnchor {
+		return []domain.PhysicalAnchor{{Page: page, Href: href, Offset: offset}}
 	}
 	//nolint:exhaustruct // each case sets only what it breaks
-	bads := []models.PhysicalCopy{
+	bads := []domain.PhysicalCopy{
 		{PageCount: -1},
 		{PageCount: 10, TextStartPage: 200_000},
 		{Anchors: tooMany},
@@ -382,9 +382,9 @@ func TestPhysicalService_PDFLabelsBeatEPUBWithoutPageList(t *testing.T) {
 	f := newPDFFixture(t, labelledPDF(80,
 		"<< /Nums [0 << /S /r >> 1 << /S /a >> 2 << /S /R >> 28 << /S /D >>] >>"))
 	//nolint:exhaustruct // optional fields
-	f.files.byFormat[models.FileFormatEPUB] = &models.BookFile{
-		ID: uuid.New(), Format: models.FileFormatEPUB, StorageKey: "epub",
-		Status: models.FileStatusReady,
+	f.files.byFormat[domain.FileFormatEPUB] = &domain.BookFile{
+		ID: uuid.New(), Format: domain.FileFormatEPUB, StorageKey: "epub",
+		Status: domain.FileStatusReady,
 	}
 	require.NoError(t, f.blobs.Put(context.Background(), "epub",
 		bytes.NewReader(mocks.PhysicalEPUB("x", false)), 0, "application/epub+zip"))
@@ -394,7 +394,7 @@ func TestPhysicalService_PDFLabelsBeatEPUBWithoutPageList(t *testing.T) {
 	require.NoError(t, f.svc.SyncPage(ctx, "u", id, 43, time.Now()))
 	states := f.store.written()
 	require.Len(t, states, 1)
-	assert.Equal(t, &models.ReadingPosition{Href: "", Offset: 0, Page: 71},
+	assert.Equal(t, &domain.ReadingPosition{Href: "", Offset: 0, Page: 71},
 		states[0].Position)
 
 	view, err := f.svc.Copy(ctx, "u", id)

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
 )
 
@@ -39,7 +39,7 @@ func (app *Books) ListConsumption(
 		switch {
 		case len(ub.FinishedAt) > 0:
 			at = slices.MaxFunc(ub.FinishedAt, time.Time.Compare)
-		case ub.Status == models.StatusReading:
+		case ub.Status == domain.StatusReading:
 			at = ub.UpdatedAt
 		}
 		events = append(events, consumption.Event{
@@ -58,9 +58,9 @@ func (app *Books) ListConsumption(
 
 // bookSignal rates a read, dropped or currently-reading book; other statuses
 // aren't consumed.
-func bookSignal(ub models.UserBook) (consumption.Signal, string, bool) {
+func bookSignal(ub domain.UserBook) (consumption.Signal, string, bool) {
 	switch ub.Status {
-	case models.StatusRead, models.StatusDropped, models.StatusReading:
+	case domain.StatusRead, domain.StatusDropped, domain.StatusReading:
 	default:
 		return 0, "", false
 	}
@@ -68,16 +68,16 @@ func bookSignal(ub models.UserBook) (consumption.Signal, string, bool) {
 		stars := int(*ub.Rating)
 		return consumption.RatingSignal(stars), consumption.RatingReason(stars), true
 	}
-	if ub.Status == models.StatusDropped {
+	if ub.Status == domain.StatusDropped {
 		return consumption.Negative, "abandoned", true
 	}
-	if ub.HasTag(models.TagFavourite) {
+	if ub.HasTag(domain.TagFavourite) {
 		return consumption.StrongPositive, "favourite", true
 	}
 	if len(ub.FinishedAt) > 1 {
 		return consumption.StrongPositive, "re-read", true
 	}
-	if ub.Status == models.StatusReading {
+	if ub.Status == domain.StatusReading {
 		return consumption.Neutral, "reading", true
 	}
 	return consumption.Positive, "finished", true

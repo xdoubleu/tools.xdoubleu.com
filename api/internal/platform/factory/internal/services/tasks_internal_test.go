@@ -9,11 +9,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // input builds a TaskInput with every field set.
-func input(title, body string, p models.Priority, labels []string) TaskInput {
+func input(title, body string, p domain.Priority, labels []string) TaskInput {
 	return TaskInput{Title: title, Body: body, Priority: p, Labels: labels, Status: ""}
 }
 
@@ -50,13 +50,13 @@ func TestNormaliseBodyBounds(t *testing.T) {
 func TestNormalisePriority(t *testing.T) {
 	got, err := normalise(input("x", "", "", nil))
 	require.NoError(t, err)
-	assert.Equal(t, models.PriorityP2, got.Priority)
+	assert.Equal(t, domain.PriorityP2, got.Priority)
 
-	got, err = normalise(input("x", "", models.PriorityP0, nil))
+	got, err = normalise(input("x", "", domain.PriorityP0, nil))
 	require.NoError(t, err)
-	assert.Equal(t, models.PriorityP0, got.Priority)
+	assert.Equal(t, domain.PriorityP0, got.Priority)
 
-	_, err = normalise(input("x", "", models.PriorityInvalid, nil))
+	_, err = normalise(input("x", "", domain.PriorityInvalid, nil))
 	assert.Equal(t, http.StatusBadRequest, status(t, err))
 }
 
@@ -106,34 +106,34 @@ func TestNormaliseComment(t *testing.T) {
 }
 
 func TestCheckMove(t *testing.T) {
-	human := models.Actor{
-		Kind:    models.ActorHuman,
+	human := domain.Actor{
+		Kind:    domain.ActorHuman,
 		ID:      "u",
 		Browser: true,
 		Admin:   true,
 		Via:     "",
 	}
-	mcp := models.Actor{
-		Kind:    models.ActorHuman,
+	mcp := domain.Actor{
+		Kind:    domain.ActorHuman,
 		ID:      "u",
 		Browser: false,
 		Admin:   true,
 		Via:     "",
 	}
-	agent := models.Actor{
-		Kind:    models.ActorAgent,
+	agent := domain.Actor{
+		Kind:    domain.ActorAgent,
 		ID:      "a",
 		Browser: false,
 		Admin:   false,
 		Via:     "",
 	}
 
-	assert.NoError(t, checkMove(human, models.StatusReady))
-	assert.NoError(t, checkMove(agent, models.StatusReady))
-	assert.NoError(t, checkMove(mcp, models.StatusReady))
+	assert.NoError(t, checkMove(human, domain.StatusReady))
+	assert.NoError(t, checkMove(agent, domain.StatusReady))
+	assert.NoError(t, checkMove(mcp, domain.StatusReady))
 	person := mcp
 	person.Admin = false
-	assert.Equal(t, http.StatusForbidden, status(t, checkMove(person, models.StatusReady)))
-	assert.NoError(t, checkMove(person, models.StatusInProgress))
+	assert.Equal(t, http.StatusForbidden, status(t, checkMove(person, domain.StatusReady)))
+	assert.NoError(t, checkMove(person, domain.StatusInProgress))
 	assert.Equal(t, http.StatusBadRequest, status(t, checkMove(human, "")))
 }

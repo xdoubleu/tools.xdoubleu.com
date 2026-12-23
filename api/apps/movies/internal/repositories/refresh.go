@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/movies/internal/models"
+	"tools.xdoubleu.com/apps/movies/internal/domain"
 )
 
 // DeleteOrphanTitles deletes catalog titles no backlog holds, which TMDB's
@@ -29,7 +29,7 @@ func (r *MoviesRepository) DeleteOrphanTitles(ctx context.Context) (int64, error
 // days ago, and ones someone is watching or has watched (series) or wants or
 // is watching (providers), fetched over 20 hours ago (under the daily run,
 // so each run catches them).
-func (r *MoviesRepository) DueTitles(ctx context.Context) ([]models.TitleKey, error) {
+func (r *MoviesRepository) DueTitles(ctx context.Context) ([]domain.TitleKey, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT t.media_type, t.tmdb_id
 		FROM movies.titles t
@@ -47,9 +47,9 @@ func (r *MoviesRepository) DueTitles(ctx context.Context) ([]models.TitleKey, er
 	}
 	defer rows.Close()
 
-	var out []models.TitleKey
+	var out []domain.TitleKey
 	for rows.Next() {
-		var k models.TitleKey
+		var k domain.TitleKey
 		if err = rows.Scan(&k.MediaType, &k.TMDBID); err != nil {
 			return nil, err
 		}
@@ -62,7 +62,7 @@ func (r *MoviesRepository) DueTitles(ctx context.Context) ([]models.TitleKey, er
 func (r *MoviesRepository) ReplaceProviders(
 	ctx context.Context,
 	titleID uuid.UUID,
-	providers []models.Provider,
+	providers []domain.Provider,
 ) error {
 	n := len(providers)
 	offers, ids := make([]string, n), make([]int64, n)
@@ -92,7 +92,7 @@ func (r *MoviesRepository) ReplaceProviders(
 func (r *MoviesRepository) ListProviders(
 	ctx context.Context,
 	titleID uuid.UUID,
-) ([]models.Provider, error) {
+) ([]domain.Provider, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT provider_id, provider_name, logo_path, offer_type, display_priority
 		FROM movies.title_providers
@@ -107,9 +107,9 @@ func (r *MoviesRepository) ListProviders(
 	}
 	defer rows.Close()
 
-	var out []models.Provider
+	var out []domain.Provider
 	for rows.Next() {
-		var p models.Provider
+		var p domain.Provider
 		if err = rows.Scan(
 			&p.ID, &p.Name, &p.LogoPath, &p.OfferType, &p.DisplayPriority,
 		); err != nil {

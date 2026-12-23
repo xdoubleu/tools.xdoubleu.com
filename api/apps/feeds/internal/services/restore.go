@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 )
 
 // ErrItemNotFiltered is returned when restoring an item that is neither
@@ -29,7 +29,7 @@ func (s *FeedService) RestoreItem(
 	ctx context.Context,
 	userID string,
 	itemID uuid.UUID,
-) (*models.Item, error) {
+) (*domain.Item, error) {
 	item, err := s.items.GetByIDForUser(ctx, userID, itemID)
 	if err != nil {
 		return nil, err
@@ -52,7 +52,7 @@ func (s *FeedService) RestoreItem(
 // ingest skipped for it; email items have no page to fetch.
 func (s *FeedService) fetchRestoredContent(
 	ctx context.Context,
-	item models.Item,
+	item domain.Item,
 ) string {
 	u, err := url.Parse(item.SourceURL)
 	if err != nil || !isHTTPScheme(u.Scheme) {

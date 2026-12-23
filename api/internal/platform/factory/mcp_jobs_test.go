@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 func TestAgentReadsWhyAJobFailedAndItsLastEvents(t *testing.T) {
@@ -30,7 +30,7 @@ func TestAgentReadsWhyAJobFailedAndItsLastEvents(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	session := mcpSessionOn(t, env.app, asUser(models.RoleAgent))
+	session := mcpSessionOn(t, env.app, asUser(domain.RoleAgent))
 
 	got, err := callTool(t, session, "factory_get_task", map[string]any{"id": task.Id})
 	require.NoError(t, err)
@@ -74,7 +74,7 @@ func TestAStoppedJobHasAReasonAndGetJobRefusesBadIDs(t *testing.T) {
 	_, err := env.tasks.StopJob(t.Context(), &factoryv1.StopJobRequest{TaskId: task.Id})
 	require.NoError(t, err)
 
-	session := mcpSessionOn(t, env.app, asUser(models.RoleAgent))
+	session := mcpSessionOn(t, env.app, asUser(domain.RoleAgent))
 	res, err := callTool(t, session, "factory_get_job",
 		map[string]any{"job_id": started.Id})
 	require.NoError(t, err)

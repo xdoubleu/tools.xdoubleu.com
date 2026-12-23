@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 // completeLimited ends a job the way a runner does when the Claude limit stopped it.
@@ -241,7 +241,7 @@ func TestMCPListTasksShowsTheClaudeLimit(t *testing.T) {
 	resets := time.Now().Add(3 * time.Hour).UTC().Truncate(time.Second)
 	completeLimited(t, env, env.claim(t).Id, resets.Format(time.RFC3339), false)
 
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 	out, err := callTool(t, session, "factory_list_tasks", map[string]any{})
 	require.NoError(t, err)
 	assert.Equal(t, resets.Format(time.RFC3339), str(t, out, "claudeLimitedUntil"))

@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const (
@@ -136,8 +136,8 @@ func cleanSentryProjects(in []string) ([]string, bool) {
 	return out, true
 }
 
-func repoFrom(id uuid.UUID, in RepoInput) models.Repo {
-	return models.Repo{
+func repoFrom(id uuid.UUID, in RepoInput) domain.Repo {
+	return domain.Repo{
 		ID:                id,
 		Owner:             in.Owner,
 		Name:              in.Name,
@@ -156,7 +156,7 @@ func repoFrom(id uuid.UUID, in RepoInput) models.Repo {
 }
 
 // activeRepo is nil for an active repo and a conflict for an archived one.
-func activeRepo(repo *models.Repo) error {
+func activeRepo(repo *domain.Repo) error {
 	if repo.Archived() {
 		return conflict("this repo was removed from the board")
 	}
@@ -168,9 +168,9 @@ func activeRepo(repo *models.Repo) error {
 // cancelled and nothing is picked up for it. Archiving twice is a no-op.
 func (s *RepoService) Archive(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	id uuid.UUID,
-) (*models.Repo, error) {
+) (*domain.Repo, error) {
 	if err := requireSettingsWriter(actor); err != nil {
 		return nil, err
 	}
@@ -181,7 +181,7 @@ func (s *RepoService) Archive(
 // only its hash is kept, so this is the one time it can be read.
 func (s *RepoService) RegenerateAlertSecret(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	id uuid.UUID,
 ) (string, error) {
 	if err := requireSettingsWriter(actor); err != nil {
@@ -213,19 +213,19 @@ func (s *RepoService) AlertSecretValid(
 }
 
 // Access is whether the App's installation covers repo.
-func (s *RepoService) Access(ctx context.Context, repo *models.Repo) RepoAccess {
+func (s *RepoService) Access(ctx context.Context, repo *domain.Repo) RepoAccess {
 	return repoAccess(ctx, s.github.Get(), repo)
 }
 
 // List returns every configured repo.
-func (s *RepoService) List(ctx context.Context) ([]models.Repo, error) {
+func (s *RepoService) List(ctx context.Context) ([]domain.Repo, error) {
 	return s.repo.List(ctx)
 }
 
 // requireSettingsWriter allows only a browser session to change a repo's
 // settings: its setup commands and instructions drive what the sandbox runs,
 // so a bearer token never may.
-func requireSettingsWriter(actor models.Actor) error {
+func requireSettingsWriter(actor domain.Actor) error {
 	if !actor.Browser {
 		return forbidden("repo settings can only be changed in a browser session")
 	}
@@ -235,9 +235,9 @@ func requireSettingsWriter(actor models.Actor) error {
 // Create adds a repo; a repeated owner/name is a conflict.
 func (s *RepoService) Create(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	in RepoInput,
-) (*models.Repo, error) {
+) (*domain.Repo, error) {
 	if err := requireSettingsWriter(actor); err != nil {
 		return nil, err
 	}
@@ -252,10 +252,10 @@ func (s *RepoService) Create(
 // defaults: a field left unset would silently overwrite the stored value.
 func (s *RepoService) Update(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	id uuid.UUID,
 	in RepoInput,
-) (*models.Repo, error) {
+) (*domain.Repo, error) {
 	if err := requireSettingsWriter(actor); err != nil {
 		return nil, err
 	}
@@ -280,14 +280,14 @@ var modelPattern = regexp.MustCompile(
 const maxModelLen = 100
 
 // checkModel enforces that OpenCode has an OpenRouter model and Claude Code none.
-func checkModel(harness models.Harness, model string) error {
+func checkModel(harness domain.Harness, model string) error {
 	switch {
-	case harness == models.HarnessOpenCode && model == "":
+	case harness == domain.HarnessOpenCode && model == "":
 		return badRequest("OpenCode needs an OpenRouter model, such as vendor/model")
-	case harness == models.HarnessOpenCode &&
+	case harness == domain.HarnessOpenCode &&
 		(len(model) > maxModelLen || !modelPattern.MatchString(model)):
 		return badRequest("the model must look like vendor/model")
-	case harness == models.HarnessClaudeCode && model != "":
+	case harness == domain.HarnessClaudeCode && model != "":
 		return badRequest("Claude Code chooses its own model")
 	}
 	return nil

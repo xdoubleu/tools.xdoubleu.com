@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"tools.xdoubleu.com/apps/recipes/internal/models"
+	"tools.xdoubleu.com/apps/recipes/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 	"tools.xdoubleu.com/internal/kit/pagination"
 )
@@ -36,7 +36,7 @@ func (r *RecipesRepository) ListForFamily(
 	effort string,
 	limit int32,
 	offset int32,
-) ([]models.Recipe, bool, error) {
+) ([]domain.Recipe, bool, error) {
 	safeLimit, sqlLimit := pagination.Clamp(limit)
 
 	rows, err := r.db.Query(ctx, `
@@ -56,9 +56,9 @@ func (r *RecipesRepository) ListForFamily(
 	}
 	defer rows.Close()
 
-	var result []models.Recipe
+	var result []domain.Recipe
 	for rows.Next() {
-		var recipe models.Recipe
+		var recipe domain.Recipe
 		if err = rows.Scan(
 			&recipe.ID, &recipe.UserID, &recipe.FamilyID, &recipe.Name,
 			&recipe.BaseServings, &recipe.IsDraft, &recipe.MealType, &recipe.Effort,
@@ -79,8 +79,8 @@ func (r *RecipesRepository) ListForFamily(
 func (r *RecipesRepository) GetByID(
 	ctx context.Context,
 	id uuid.UUID,
-) (*models.Recipe, error) {
-	var recipe models.Recipe
+) (*domain.Recipe, error) {
+	var recipe domain.Recipe
 	err := r.db.QueryRow(ctx, `
 		SELECT id, user_id, family_id, name,
 		instructions, base_servings, batch_servings, is_draft, meal_type, effort,
@@ -105,8 +105,8 @@ func (r *RecipesRepository) GetByID(
 // ErrResourceNotFound.
 func (r *RecipesRepository) Create(
 	ctx context.Context,
-	recipe models.Recipe,
-) (*models.Recipe, error) {
+	recipe domain.Recipe,
+) (*domain.Recipe, error) {
 	clientID := uuid.NullUUID{UUID: recipe.ID, Valid: recipe.ID != uuid.Nil}
 	err := r.db.QueryRow(
 		ctx,
@@ -136,7 +136,7 @@ func (r *RecipesRepository) Create(
 
 func (r *RecipesRepository) Update(
 	ctx context.Context,
-	recipe models.Recipe,
+	recipe domain.Recipe,
 ) error {
 	_, err := r.db.Exec(
 		ctx,
@@ -179,7 +179,7 @@ func (r *RecipesRepository) Delete(
 func (r *RecipesRepository) ReplaceIngredients(
 	ctx context.Context,
 	recipeID uuid.UUID,
-	ingredients []models.Ingredient,
+	ingredients []domain.Ingredient,
 ) error {
 	_, err := r.db.Exec(ctx,
 		`DELETE FROM recipes.ingredients WHERE recipe_id = $1`,
@@ -218,7 +218,7 @@ func (r *RecipesRepository) ReplaceIngredients(
 func (r *RecipesRepository) GetIngredients(
 	ctx context.Context,
 	recipeID uuid.UUID,
-) ([]models.Ingredient, error) {
+) ([]domain.Ingredient, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT id, recipe_id, name, amount, unit, sort_order, group_name,
 		       alternative_group
@@ -232,9 +232,9 @@ func (r *RecipesRepository) GetIngredients(
 	}
 	defer rows.Close()
 
-	var result []models.Ingredient
+	var result []domain.Ingredient
 	for rows.Next() {
-		var ing models.Ingredient
+		var ing domain.Ingredient
 		if err = rows.Scan(
 			&ing.ID, &ing.RecipeID, &ing.Name, &ing.Amount,
 			&ing.Unit, &ing.SortOrder, &ing.GroupName, &ing.AlternativeGroup,

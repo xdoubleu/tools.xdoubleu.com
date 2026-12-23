@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/threading"
 )
@@ -26,9 +26,9 @@ var ErrInvalidPhysicalCopy = errors.New("invalid physical copy")
 type physicalCopyStore interface {
 	GetPhysicalCopy(
 		ctx context.Context, userID string, bookID uuid.UUID,
-	) (*models.PhysicalCopy, error)
+	) (*domain.PhysicalCopy, error)
 	UpdatePhysicalCopy(
-		ctx context.Context, userID string, bookID uuid.UUID, c models.PhysicalCopy,
+		ctx context.Context, userID string, bookID uuid.UUID, c domain.PhysicalCopy,
 	) error
 	SetCurrentPageIfLatest(
 		ctx context.Context, userID string, bookID uuid.UUID, page int, at time.Time,
@@ -36,10 +36,10 @@ type physicalCopyStore interface {
 }
 
 type physicalStateStore interface {
-	UpsertIfNewer(ctx context.Context, state models.BookReadingState) (*time.Time, error)
+	UpsertIfNewer(ctx context.Context, state domain.BookReadingState) (*time.Time, error)
 	SetPhysicalPosition(
 		ctx context.Context, userID string, bookID uuid.UUID, updatedAt time.Time,
-		pos models.ReadingPosition, percent int,
+		pos domain.ReadingPosition, percent int,
 	) error
 }
 
@@ -76,12 +76,12 @@ func NewPhysicalService(
 // PhysicalChapter is a TOC entry offered as an anchor.
 type PhysicalChapter struct {
 	Title    string
-	Position models.ReadingPosition
+	Position domain.ReadingPosition
 }
 
 // PhysicalCopyView is a copy's details plus what its EPUB offers for them.
 type PhysicalCopyView struct {
-	Copy models.PhysicalCopy
+	Copy domain.PhysicalCopy
 	// Syncable also needs an EPUB, or a PDF with page labels, to map through.
 	Syncable      bool
 	HasPrintPages bool
@@ -128,7 +128,7 @@ func (s *PhysicalService) UpdateCopy(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-	c models.PhysicalCopy,
+	c domain.PhysicalCopy,
 ) error {
 	if c.PageCount < 0 || c.PageCount > maxPhysicalPages ||
 		c.TextStartPage < 0 || c.TextStartPage > maxPhysicalPages ||
@@ -172,9 +172,9 @@ func (s *PhysicalService) SyncPage(
 			"book_id", bookID)
 		return nil
 	}
-	state := func(pos *models.ReadingPosition, percent int) models.BookReadingState {
-		return models.BookReadingState{
-			UserID: userID, BookID: bookID, Source: models.ReadingSourcePhysical,
+	state := func(pos *domain.ReadingPosition, percent int) domain.BookReadingState {
+		return domain.BookReadingState{
+			UserID: userID, BookID: bookID, Source: domain.ReadingSourcePhysical,
 			Percent: percent, Location: nil, KoboLocation: nil,
 			Position: pos, ReadAt: &readAt, UpdatedAt: time.Time{},
 		}
@@ -210,8 +210,8 @@ func (s *PhysicalService) SyncPage(
 	// Stored now, its position filled in once the EPUB is parsed, so a digital
 	// write waiting on the same parse can't move current_page off this page.
 	updatedAt, err := s.states.UpsertIfNewer(ctx,
-		state(nil, min(page*models.MaxProgressPercent/c.PageCount,
-			models.MaxProgressPercent)))
+		state(nil, min(page*domain.MaxProgressPercent/c.PageCount,
+			domain.MaxProgressPercent)))
 	if err != nil || updatedAt == nil {
 		return err
 	}
@@ -228,7 +228,7 @@ func (s *PhysicalService) fillPhysicalPosition(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-	c models.PhysicalCopy,
+	c domain.PhysicalCopy,
 	page int,
 	updatedAt time.Time,
 ) {
@@ -252,10 +252,10 @@ func (s *PhysicalService) fillPhysicalPosition(
 // state stored at updatedAt, unless a newer write lands first.
 func (s *PhysicalService) FollowDigital(
 	ctx context.Context,
-	state models.BookReadingState,
+	state domain.BookReadingState,
 	updatedAt time.Time,
 ) {
-	if state.Source == models.ReadingSourcePhysical || state.Position == nil {
+	if state.Source == domain.ReadingSourcePhysical || state.Position == nil {
 		return
 	}
 	s.background.Go(ctx, "physical-follow-digital", func(ctx context.Context) {
@@ -265,7 +265,7 @@ func (s *PhysicalService) FollowDigital(
 
 func (s *PhysicalService) followDigital(
 	ctx context.Context,
-	state models.BookReadingState,
+	state domain.BookReadingState,
 	updatedAt time.Time,
 ) {
 	c, err := s.copies.GetPhysicalCopy(ctx, state.UserID, state.BookID)
@@ -298,7 +298,7 @@ func (s *PhysicalService) Locate(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-	pos models.ReadingPosition,
+	pos domain.ReadingPosition,
 ) (int, string) {
 	c, err := s.copies.GetPhysicalCopy(ctx, userID, bookID)
 	if err != nil || !c.Syncable {
@@ -327,7 +327,7 @@ func (s *PhysicalService) syncPDFPage(
 	userID string,
 	bookID uuid.UUID,
 	page int,
-	state func(*models.ReadingPosition, int) models.BookReadingState,
+	state func(*domain.ReadingPosition, int) domain.BookReadingState,
 ) (bool, error) {
 	l := s.positions.pdfLabels(ctx, userID, bookID, s.budget)
 	if l == nil {
@@ -339,10 +339,10 @@ func (s *PhysicalService) syncPDFPage(
 	}
 	percent := 0
 	if l.pages > 0 {
-		percent = min(at*models.MaxProgressPercent/l.pages, models.MaxProgressPercent)
+		percent = min(at*domain.MaxProgressPercent/l.pages, domain.MaxProgressPercent)
 	}
 	_, err := s.states.UpsertIfNewer(ctx,
-		state(&models.ReadingPosition{Href: "", Offset: 0, Page: at}, percent))
+		state(&domain.ReadingPosition{Href: "", Offset: 0, Page: at}, percent))
 	return true, err
 }
 

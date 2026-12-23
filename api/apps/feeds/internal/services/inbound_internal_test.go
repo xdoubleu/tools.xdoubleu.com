@@ -13,23 +13,23 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 // fakeFeeds serves email feeds by token hash and records fetch results; the
 // embedded nil interface panics on any method a test doesn't expect.
 type fakeFeeds struct {
 	feedsStore
-	byHash   map[string]models.Feed
-	inserted []models.Feed
+	byHash   map[string]domain.Feed
+	inserted []domain.Feed
 	results  []*string
 }
 
 func (f *fakeFeeds) GetByInboundTokenHash(
 	_ context.Context, hash string,
-) (*models.Feed, error) {
+) (*domain.Feed, error) {
 	feed, ok := f.byHash[hash]
 	if !ok {
 		return nil, database.ErrResourceNotFound
@@ -38,8 +38,8 @@ func (f *fakeFeeds) GetByInboundTokenHash(
 }
 
 func (f *fakeFeeds) Insert(
-	_ context.Context, feed models.Feed,
-) (*models.Feed, error) {
+	_ context.Context, feed domain.Feed,
+) (*domain.Feed, error) {
 	feed.ID = uuid.New()
 	f.inserted = append(f.inserted, feed)
 	return &feed, nil
@@ -47,18 +47,18 @@ func (f *fakeFeeds) Insert(
 
 func (f *fakeFeeds) SetFetchResult(
 	_ context.Context, id uuid.UUID, _, _, fetchErr *string,
-) (*models.Feed, error) {
+) (*domain.Feed, error) {
 	f.results = append(f.results, fetchErr)
 	//nolint:exhaustruct // only the fields under test
-	return &models.Feed{ID: id, LastError: fetchErr}, nil
+	return &domain.Feed{ID: id, LastError: fetchErr}, nil
 }
 
 type fakeItems struct {
 	itemsStore
-	inserted []models.Item
+	inserted []domain.Item
 }
 
-func (f *fakeItems) Insert(_ context.Context, item models.Item) error {
+func (f *fakeItems) Insert(_ context.Context, item domain.Item) error {
 	f.inserted = append(f.inserted, item)
 	return nil
 }
@@ -73,7 +73,7 @@ type fakeRules struct{ filterRulesStore }
 
 func (fakeRules) ListForFeed(
 	context.Context, string, uuid.UUID,
-) ([]models.FilterRule, error) {
+) ([]domain.FilterRule, error) {
 	return nil, nil
 }
 
@@ -98,16 +98,16 @@ type inboundFixture struct {
 	feeds *fakeFeeds
 	items *fakeItems
 	mail  *fakeMail
-	feed  models.Feed
+	feed  domain.Feed
 }
 
 func newInboundFixture() *inboundFixture {
 	//nolint:exhaustruct // only the fields under test
-	feed := models.Feed{
-		ID: uuid.New(), UserID: "u1", SourceType: models.FeedSourceEmail,
+	feed := domain.Feed{
+		ID: uuid.New(), UserID: "u1", SourceType: domain.FeedSourceEmail,
 	}
 	//nolint:exhaustruct // fakes record into their zero-valued slices
-	feeds := &fakeFeeds{byHash: map[string]models.Feed{tokenHash("abc123"): feed}}
+	feeds := &fakeFeeds{byHash: map[string]domain.Feed{tokenHash("abc123"): feed}}
 	//nolint:exhaustruct // fakes record into their zero-valued slices
 	items := &fakeItems{}
 	//nolint:exhaustruct // fakes record into their zero-valued slices
@@ -220,7 +220,7 @@ func TestCreateFeed_EmailWithURLIsRejected(t *testing.T) {
 	fx := newInboundFixture()
 
 	_, _, err := fx.svc.CreateFeed(context.Background(), "u1", NewFeed{
-		Kind: models.FeedSourceEmail, URL: "https://example.com", Title: "t",
+		Kind: domain.FeedSourceEmail, URL: "https://example.com", Title: "t",
 	})
 
 	require.ErrorIs(t, err, ErrEmailFeedHasURL)
@@ -231,12 +231,12 @@ func TestCreateFeed_EmailMintsAnAddress(t *testing.T) {
 	fx := newInboundFixture()
 
 	feed, address, err := fx.svc.CreateFeed(context.Background(), "u1", NewFeed{
-		Kind: models.FeedSourceEmail, URL: "", Title: "News",
+		Kind: domain.FeedSourceEmail, URL: "", Title: "News",
 	})
 
 	require.NoError(t, err)
 	assert.Equal(t, "News", feed.Title)
-	assert.Equal(t, models.FeedSourceEmail, feed.SourceType)
+	assert.Equal(t, domain.FeedSourceEmail, feed.SourceType)
 	token, ok := inboundTokenFromAddress(address)
 	require.True(t, ok)
 	require.Len(t, fx.feeds.inserted, 1)
@@ -248,7 +248,7 @@ func TestCreateFeed_EmailNeedsInboundDomain(t *testing.T) {
 	fx.svc.inboundDomain = ""
 
 	_, _, err := fx.svc.CreateFeed(context.Background(), "u1", NewFeed{
-		Kind: models.FeedSourceEmail, URL: "", Title: "",
+		Kind: domain.FeedSourceEmail, URL: "", Title: "",
 	})
 
 	require.ErrorIs(t, err, ErrEmailFeedsNotConfigured)
@@ -277,9 +277,9 @@ func TestListUnhealthyAs_OnlyAdmins(t *testing.T) {
 
 type unhealthyFeeds struct{ feedsStore }
 
-func (unhealthyFeeds) ListUnhealthy(context.Context) ([]models.Feed, error) {
+func (unhealthyFeeds) ListUnhealthy(context.Context) ([]domain.Feed, error) {
 	//nolint:exhaustruct // only the fields under test
-	return []models.Feed{{ID: uuid.New()}}, nil
+	return []domain.Feed{{ID: uuid.New()}}, nil
 }
 
 func TestInboundTokenFromAddress(t *testing.T) {

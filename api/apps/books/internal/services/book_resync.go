@@ -14,7 +14,7 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/sync/errgroup"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/repositories"
 	"tools.xdoubleu.com/apps/books/pkg/authorname"
 	"tools.xdoubleu.com/apps/books/pkg/hardcover"
@@ -27,8 +27,8 @@ var ErrProposalNotFound = errors.New("resync proposal not found")
 
 // ResyncSource is the subset of BooksRepository the resync path depends on.
 type ResyncSource interface {
-	ListCatalogBooks(ctx context.Context) ([]models.Book, error)
-	GetBookByID(ctx context.Context, bookID uuid.UUID) (*models.Book, error)
+	ListCatalogBooks(ctx context.Context) ([]domain.Book, error)
+	GetBookByID(ctx context.Context, bookID uuid.UUID) (*domain.Book, error)
 	RefreshBookExternalData(
 		ctx context.Context,
 		bookID uuid.UUID,
@@ -50,7 +50,7 @@ type ResyncSource interface {
 	ListBooksInExactSources(
 		ctx context.Context,
 		sources []string,
-	) ([]models.Book, error)
+	) ([]domain.Book, error)
 	ReplaceResyncProposals(ctx context.Context, entries map[uuid.UUID][]byte) error
 	ListResyncProposals(ctx context.Context) ([]repositories.ResyncProposalRow, error)
 	GetResyncProposal(
@@ -61,7 +61,7 @@ type ResyncSource interface {
 	SetBookSeries(
 		ctx context.Context,
 		bookID uuid.UUID,
-		series *models.BookSeries,
+		series *domain.BookSeries,
 	) error
 	SetBookTitle(ctx context.Context, bookID uuid.UUID, title string) error
 }
@@ -81,7 +81,7 @@ type SourceProposal struct {
 	SeriesPosition *float64 `json:"series_position,omitempty"`
 	SeriesTotal    *int     `json:"series_total,omitempty"`
 	// SeriesAlts is every series the source places the book in, best first.
-	SeriesAlts []models.BookSeries `json:"series_alts,omitempty"`
+	SeriesAlts []domain.BookSeries `json:"series_alts,omitempty"`
 	// Index is the 0-based ordinal among proposals from the same Source; nonzero
 	// only for the manual override search (see topCandidates).
 	Index int `json:"index,omitempty"`
@@ -93,11 +93,11 @@ type SourceProposal struct {
 }
 
 // series returns the proposal's series, or nil when it names none.
-func (p SourceProposal) series() *models.BookSeries {
+func (p SourceProposal) series() *domain.BookSeries {
 	if p.SeriesName == "" {
 		return nil
 	}
-	return &models.BookSeries{
+	return &domain.BookSeries{
 		Name:        p.SeriesName,
 		Position:    p.SeriesPosition,
 		PositionEnd: nil,
@@ -106,7 +106,7 @@ func (p SourceProposal) series() *models.BookSeries {
 }
 
 // setSeries copies series onto the proposal; nil leaves it unchanged.
-func (p *SourceProposal) setSeries(series *models.BookSeries) {
+func (p *SourceProposal) setSeries(series *domain.BookSeries) {
 	if series == nil {
 		return
 	}
@@ -230,7 +230,7 @@ func (a *resyncAccumulator) addError(err error) {
 func (s *BookService) scanBookForResync(
 	ctx context.Context,
 	logger *slog.Logger,
-	book models.Book,
+	book domain.Book,
 	opts *scanOptions,
 	acc *resyncAccumulator,
 ) {
@@ -269,7 +269,7 @@ func (s *BookService) scanBookForResync(
 
 func (s *BookService) syncSeries(
 	ctx context.Context,
-	book models.Book,
+	book domain.Book,
 	proposals []SourceProposal,
 ) (bool, error) {
 	title, hint := splitSeriesTitle(book.Title)
@@ -301,9 +301,9 @@ func (s *BookService) syncSeries(
 
 // replaceableSeries reports whether target should overwrite the book's series.
 func replaceableSeries(
-	cur *models.BookSeries,
+	cur *domain.BookSeries,
 	p SourceProposal,
-	target *models.BookSeries,
+	target *domain.BookSeries,
 ) bool {
 	if cur == nil {
 		return true
@@ -321,7 +321,7 @@ func replaceableSeries(
 
 // ensureCoverCached backfills the R2 cover for books with a CoverURL but no
 // cached object. Best-effort: a cover miss must never fail the scan.
-func (s *BookService) ensureCoverCached(ctx context.Context, book models.Book) {
+func (s *BookService) ensureCoverCached(ctx context.Context, book domain.Book) {
 	if book.CoverURL == nil || *book.CoverURL == "" {
 		return
 	}
@@ -337,7 +337,7 @@ func (s *BookService) ensureCoverCached(ctx context.Context, book models.Book) {
 // unsearchable, skipped as known, or errored).
 func (s *BookService) recordScanStatus(
 	ctx context.Context,
-	book models.Book,
+	book domain.Book,
 	proposals []SourceProposal,
 	unresolved map[string]bool,
 ) error {
@@ -374,7 +374,7 @@ func (s *BookService) recordScanStatus(
 // strictly more complete than the book (applying replaces metadata wholesale,
 // so a lateral source isn't worth it) or every queryable source came up empty.
 // Unsearchable books are never flagged. (nil, true) means marshal failure.
-func encodeIfFlagged(book models.Book, proposals []SourceProposal) ([]byte, bool) {
+func encodeIfFlagged(book domain.Book, proposals []SourceProposal) ([]byte, bool) {
 	attempted := (book.ISBN13 != nil && *book.ISBN13 != "") || book.Title != ""
 	// An incremental scan skips already-found sources, so empty proposals must not
 	// read as a gap for a book that's actually covered.
@@ -389,13 +389,13 @@ func encodeIfFlagged(book models.Book, proposals []SourceProposal) ([]byte, bool
 	return raw, true
 }
 
-func anyKnownFound(book models.Book) bool {
+func anyKnownFound(book domain.Book) bool {
 	isTrue := func(b *bool) bool { return b != nil && *b }
 	return isTrue(book.UniCatFound) ||
 		isTrue(book.HardcoverFound)
 }
 
-func bookFieldCount(book models.Book) int {
+func bookFieldCount(book domain.Book) int {
 	count := 0
 	if book.Title != "" {
 		count++
@@ -443,7 +443,7 @@ func proposalFieldCount(p SourceProposal) int {
 
 // anySourceMoreComplete reports whether any source supplies strictly more
 // comparable fields than the book has.
-func anySourceMoreComplete(book models.Book, proposals []SourceProposal) bool {
+func anySourceMoreComplete(book domain.Book, proposals []SourceProposal) bool {
 	current := bookFieldCount(book)
 	for _, p := range proposals {
 		if proposalFieldCount(p) > current {
@@ -466,7 +466,7 @@ func (opts *scanOptions) skipKnown(source string) bool {
 
 // knownFor returns the sources already resolved for this book, or an empty
 // set when force bypasses the cache.
-func knownFor(book models.Book, force bool) map[string]bool {
+func knownFor(book domain.Book, force bool) map[string]bool {
 	known := map[string]bool{}
 	if force {
 		return known
@@ -486,7 +486,7 @@ func knownFor(book models.Book, force bool) map[string]bool {
 func (s *BookService) fetchSourceProposals(
 	ctx context.Context,
 	logger *slog.Logger,
-	book models.Book,
+	book domain.Book,
 	opts *scanOptions,
 ) ([]SourceProposal, map[string]bool) {
 	if book.ISBN13 != nil && *book.ISBN13 != "" {
@@ -504,7 +504,7 @@ func (s *BookService) fetchSourceProposals(
 func (s *BookService) fetchByISBN(
 	ctx context.Context,
 	logger *slog.Logger,
-	book models.Book,
+	book domain.Book,
 	opts *scanOptions,
 ) ([]SourceProposal, map[string]bool) {
 	unresolved := map[string]bool{}
@@ -559,7 +559,7 @@ func (s *BookService) fetchByISBN(
 func (s *BookService) fetchUniCatByISBN(
 	ctx context.Context,
 	logger *slog.Logger,
-	book models.Book,
+	book domain.Book,
 	opts *scanOptions,
 ) (*SourceProposal, bool) {
 	if opts.skipKnown("unicat") {
@@ -593,7 +593,7 @@ func (s *BookService) fetchUniCatByISBN(
 func (s *BookService) fetchUniCatBySearchFallback(
 	ctx context.Context,
 	logger *slog.Logger,
-	book models.Book,
+	book domain.Book,
 ) (*SourceProposal, bool) {
 	if book.Title == "" {
 		return nil, false
@@ -627,7 +627,7 @@ func (s *BookService) fetchUniCatBySearchFallback(
 func (s *BookService) fetchHardcoverByISBN(
 	ctx context.Context,
 	logger *slog.Logger,
-	book models.Book,
+	book domain.Book,
 	opts *scanOptions,
 ) (*SourceProposal, bool) {
 	if opts.skipKnown("hardcover") {
@@ -652,7 +652,7 @@ func (s *BookService) fetchHardcoverByISBN(
 func (s *BookService) fetchHardcoverBySearchFallback(
 	ctx context.Context,
 	logger *slog.Logger,
-	book models.Book,
+	book domain.Book,
 ) (*SourceProposal, bool) {
 	if book.Title == "" {
 		return nil, false
@@ -680,7 +680,7 @@ func (s *BookService) fetchHardcoverBySearchFallback(
 func (s *BookService) fetchBySearch(
 	ctx context.Context,
 	logger *slog.Logger,
-	book models.Book,
+	book domain.Book,
 	opts *scanOptions,
 ) ([]SourceProposal, map[string]bool) {
 	return s.searchProviders(
@@ -830,7 +830,7 @@ const overrideMaxCandidates = 5
 func (s *BookService) fetchProposals(
 	ctx context.Context,
 	logger *slog.Logger,
-	book models.Book,
+	book domain.Book,
 	overrideTitle string,
 	overrideAuthor string,
 ) []SourceProposal {
@@ -862,7 +862,7 @@ func (s *BookService) fetchProposals(
 // matchSearchResult picks the first title+author match when the book has
 // authors, otherwise the ambiguity-guarded title-only match.
 func matchSearchResult(
-	book models.Book,
+	book domain.Book,
 	candidates []titleOnlyCandidate,
 ) (titleOnlyCandidate, bool) {
 	if len(book.Authors) > 0 {
@@ -925,11 +925,11 @@ func hcCandidate(r hardcover.ExternalBook) titleOnlyCandidate {
 	}
 }
 
-func hcSeries(ref *hardcover.SeriesRef) *models.BookSeries {
+func hcSeries(ref *hardcover.SeriesRef) *domain.BookSeries {
 	if ref == nil {
 		return nil
 	}
-	return &models.BookSeries{
+	return &domain.BookSeries{
 		Name:        ref.Name,
 		Position:    ref.Position,
 		PositionEnd: nil,
@@ -987,7 +987,7 @@ func newSourceProposalFromCandidate(
 
 // computeDifferences reports which fields of p differ from the library book.
 // Only supplied values count; cover/isbn flag only when the library lacks one.
-func computeDifferences(book models.Book, p SourceProposal) []string {
+func computeDifferences(book domain.Book, p SourceProposal) []string {
 	var diffs []string
 
 	if p.Title != "" && normalizeTitle(p.Title) != normalizeTitle(book.Title) {
@@ -1016,7 +1016,7 @@ func computeDifferences(book models.Book, p SourceProposal) []string {
 	return diffs
 }
 
-func sameSeries(a, b *models.BookSeries) bool {
+func sameSeries(a, b *domain.BookSeries) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
@@ -1050,7 +1050,7 @@ func derefStr(s *string) string {
 	return *s
 }
 
-func libraryProposal(book models.Book) SourceProposal {
+func libraryProposal(book domain.Book) SourceProposal {
 	p := SourceProposal{ //nolint:exhaustruct // Source "" is the library row
 		Title:   book.Title,
 		Authors: book.Authors,
@@ -1156,7 +1156,7 @@ func (s *BookService) applyChosenSource(
 func (s *BookService) applySelectedSource(
 	ctx context.Context,
 	logger *slog.Logger,
-	book models.Book,
+	book domain.Book,
 	sources []SourceProposal,
 	source string,
 	index int,
@@ -1261,7 +1261,7 @@ func (s *BookService) SyncBookSource(
 func (s *BookService) writeResyncResult(
 	ctx context.Context,
 	logger *slog.Logger,
-	book models.Book,
+	book domain.Book,
 	coverURL string,
 	description string,
 	pageCount int,
@@ -1321,7 +1321,7 @@ func (s *BookService) GetSourceStats(
 func (s *BookService) ListBooksInExactSources(
 	ctx context.Context,
 	sources []string,
-) ([]models.Book, error) {
+) ([]domain.Book, error) {
 	return s.resyncSource.ListBooksInExactSources(ctx, sources)
 }
 
@@ -1380,7 +1380,7 @@ type titleOnlyCandidate struct {
 	coverURL    *string
 	description *string
 	pageCount   *int
-	series      *models.BookSeries
+	series      *domain.BookSeries
 	seriesAlts  []hardcover.SeriesRef
 	readers     *int
 }

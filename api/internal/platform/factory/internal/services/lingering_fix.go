@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const (
@@ -43,7 +43,7 @@ func pushable(author, owner string) bool {
 
 // lingeringAlertKey is the alert key of the repair job of one pull request at
 // one head.
-func lingeringAlertKey(p models.LingeringPullRequest) string {
+func lingeringAlertKey(p domain.LingeringPullRequest) string {
 	return "lingering:" + p.URL + "@" + p.HeadSHA
 }
 
@@ -52,10 +52,10 @@ func lingeringAlertKey(p models.LingeringPullRequest) string {
 // head it already tried, whose job has ended, gives up.
 func (s *JobService) fixLingering(
 	ctx context.Context,
-	repo models.Repo,
-	ps []models.LingeringPullRequest,
+	repo domain.Repo,
+	ps []domain.LingeringPullRequest,
 ) error {
-	var todo []models.LingeringPullRequest
+	var todo []domain.LingeringPullRequest
 	for _, p := range ps {
 		if p.Lingering && !strings.HasPrefix(p.Branch, factoryTaskBranch) &&
 			pushable(p.Author, repo.Owner) {
@@ -73,7 +73,7 @@ func (s *JobService) fixLingering(
 	if err != nil {
 		return err
 	}
-	todo = slices.DeleteFunc(todo, func(p models.LingeringPullRequest) bool {
+	todo = slices.DeleteFunc(todo, func(p domain.LingeringPullRequest) bool {
 		return len(linked[p.URL]) > 0
 	})
 	if len(todo) == 0 {
@@ -107,8 +107,8 @@ func (s *JobService) fixLingering(
 // routine being off or busy queues none.
 func (s *JobService) queueLingeringFix(
 	ctx context.Context,
-	repo models.Repo,
-	p models.LingeringPullRequest,
+	repo domain.Repo,
+	p domain.LingeringPullRequest,
 ) (bool, error) {
 	routine, err := s.routines.Get(ctx, repo.ID, RedPRRoutine)
 	if errors.Is(err, database.ErrResourceNotFound) {
@@ -136,8 +136,8 @@ func (s *JobService) queueLingeringFix(
 // lingering at the head a repair job was queued for, once that job has ended.
 func (s *JobService) giveUpLingering(
 	ctx context.Context,
-	repo models.Repo,
-	p models.LingeringPullRequest,
+	repo domain.Repo,
+	p domain.LingeringPullRequest,
 ) error {
 	last, err := s.jobs.LastForRoutine(ctx, repo.ID, RedPRRoutine)
 	if err != nil && !errors.Is(err, database.ErrResourceNotFound) {
@@ -150,7 +150,7 @@ func (s *JobService) giveUpLingering(
 		return err
 	}
 	key := lingeringAlertKey(p)
-	existing, err := s.tasks.Find(ctx, models.TaskFilter{
+	existing, err := s.tasks.Find(ctx, domain.TaskFilter{
 		Query: key, Status: "", RepoID: nil, Label: routineFoundLabel,
 		Signal: "",
 	})
@@ -158,8 +158,8 @@ func (s *JobService) giveUpLingering(
 		return err
 	}
 	_, err = s.tasks.Create(ctx, newLingeringTask(repo, p, key),
-		models.Actor{
-			Kind: models.ActorAgent, ID: lingeringActor,
+		domain.Actor{
+			Kind: domain.ActorAgent, ID: lingeringActor,
 			Browser: false, Admin: false, Via: "",
 		})
 	return err
@@ -168,18 +168,18 @@ func (s *JobService) giveUpLingering(
 // newLingeringTask is the task for a pull request nobody could fix; its body
 // ends with key, which finds it again.
 func newLingeringTask(
-	repo models.Repo,
-	p models.LingeringPullRequest,
+	repo domain.Repo,
+	p domain.LingeringPullRequest,
 	key string,
-) models.Task {
-	return models.Task{
+) domain.Task {
+	return domain.Task{
 		ID: uuid.Nil, Number: 0, RepoID: repo.ID,
 		Title: "Pull request " + p.URL + " still " + lingerWords(p.Reason),
 		Body: "The pull request " + p.URL + " " + lingerWords(p.Reason) +
 			" at head " + p.HeadSHA + " and the repair job queued for it left it " +
 			"so. Fix it by hand or close it.\n\n" + repairRules(" `"+p.Branch+"`") +
 			"\n\n(" + key + ")",
-		Status: models.StatusReady, Priority: models.PriorityP2,
+		Status: domain.StatusReady, Priority: domain.PriorityP2,
 		Labels: []string{routineFoundLabel}, CreatedBy: "",
 		CreatedAt: time.Time{}, UpdatedAt: time.Time{}, CommentCount: 0,
 		PRURL: "", PRState: "", PRCI: "", PRReview: "", PRMergeable: "",
@@ -190,7 +190,7 @@ func newLingeringTask(
 }
 
 func lingerWords(reason string) string {
-	if reason == models.LingerConflicting {
+	if reason == domain.LingerConflicting {
 		return "conflicts with the base"
 	}
 	return "fails ci-pass or is held back by another failing check"

@@ -9,14 +9,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	bookmodels "tools.xdoubleu.com/apps/books/internal/models"
+	bookmodels "tools.xdoubleu.com/apps/books/internal/domain"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/models"
 )
 
-func newBooksMCPSession(t *testing.T, role models.Role) *mcp.ClientSession {
+func newBooksMCPSession(t *testing.T, role domain.Role) *mcp.ClientSession {
 	t.Helper()
-	user := models.User{
+	user := domain.User{
 		ID: userID, Email: "u@example.com", Role: role,
 		AppAccess: []string{"books"}, WriteAccess: nil, PrincipalID: "", HasMFA: false,
 		DisplayName: "",
@@ -24,7 +24,7 @@ func newBooksMCPSession(t *testing.T, role models.Role) *mcp.ClientSession {
 	return newBooksMCPSessionAs(t, &user)
 }
 
-func newBooksMCPSessionAs(t *testing.T, user *models.User) *mcp.ClientSession {
+func newBooksMCPSessionAs(t *testing.T, user *domain.User) *mcp.ClientSession {
 	t.Helper()
 	return newBooksMCPSessionCtx(t, user, false)
 }
@@ -32,7 +32,7 @@ func newBooksMCPSessionAs(t *testing.T, user *models.User) *mcp.ClientSession {
 // newBooksMCPSessionCtx optionally hands handlers an already-canceled context
 // so every service call fails.
 func newBooksMCPSessionCtx(
-	t *testing.T, user *models.User, canceled bool,
+	t *testing.T, user *domain.User, canceled bool,
 ) *mcp.ClientSession {
 	t.Helper()
 	ctx := context.Background()
@@ -83,7 +83,7 @@ func callBooksTool(
 }
 
 func TestMCPCatalogTools_AdminReadsCatalog(t *testing.T) {
-	session := newBooksMCPSession(t, models.RoleAdmin)
+	session := newBooksMCPSession(t, domain.RoleAdmin)
 
 	calls := map[string]map[string]any{
 		"books_list_resync_proposals":       {},
@@ -98,7 +98,7 @@ func TestMCPCatalogTools_AdminReadsCatalog(t *testing.T) {
 }
 
 func TestMCPCatalogTools_NonAdminDenied(t *testing.T) {
-	session := newBooksMCPSession(t, models.RoleUser)
+	session := newBooksMCPSession(t, domain.RoleUser)
 
 	calls := map[string]map[string]any{
 		"books_list_resync_proposals":       {},
@@ -114,7 +114,7 @@ func TestMCPCatalogTools_NonAdminDenied(t *testing.T) {
 }
 
 func TestMCPGetBookSources_AdminInvalidAndUnknownBook(t *testing.T) {
-	session := newBooksMCPSession(t, models.RoleAdmin)
+	session := newBooksMCPSession(t, domain.RoleAdmin)
 
 	res := callBooksTool(t, session, "books_get_book_sources",
 		map[string]any{"book_id": "not-a-uuid"})
@@ -126,7 +126,7 @@ func TestMCPGetBookSources_AdminInvalidAndUnknownBook(t *testing.T) {
 }
 
 func TestMCPLibraryTools_ReadOwnData(t *testing.T) {
-	session := newBooksMCPSession(t, models.RoleUser)
+	session := newBooksMCPSession(t, domain.RoleUser)
 
 	calls := map[string]map[string]any{
 		"books_get_library": {},
@@ -151,7 +151,7 @@ func TestMCPLibraryTools_ReadOwnData(t *testing.T) {
 }
 
 func TestMCPLibraryTools_RejectBadInput(t *testing.T) {
-	session := newBooksMCPSession(t, models.RoleUser)
+	session := newBooksMCPSession(t, domain.RoleUser)
 
 	calls := map[string]map[string]any{
 		"books_get_series":           {"name": "  "},
@@ -218,7 +218,7 @@ func TestMCPLibraryTools_RequireUser(t *testing.T) {
 }
 
 func TestMCPLibraryTools_OwnFileAndDevice(t *testing.T) {
-	session := newBooksMCPSession(t, models.RoleUser)
+	session := newBooksMCPSession(t, domain.RoleUser)
 
 	_, bookID := uploadFileForOwner(t, userID, "pdf")
 	for _, name := range []string{"books_get_book_file", "books_get_kepub_status"} {
@@ -237,8 +237,8 @@ func TestMCPLibraryTools_OwnFileAndDevice(t *testing.T) {
 }
 
 func TestMCPTools_ServiceErrorsSurface(t *testing.T) {
-	user := models.User{
-		ID: userID, Email: "u@example.com", Role: models.RoleAdmin,
+	user := domain.User{
+		ID: userID, Email: "u@example.com", Role: domain.RoleAdmin,
 		AppAccess: []string{"books"}, WriteAccess: nil, PrincipalID: "", HasMFA: false,
 		DisplayName: "",
 	}
@@ -270,7 +270,7 @@ func TestMCPTools_ServiceErrorsSurface(t *testing.T) {
 }
 
 func TestMCPCompareSeriesSources_Buckets(t *testing.T) {
-	session := newBooksMCPSession(t, models.RoleUser)
+	session := newBooksMCPSession(t, domain.RoleUser)
 	title := "Compare Sources Book " + uuid.NewString()[:8]
 	ub := addBookInSeries(t, title, "Compare Series", f64(1))
 	require.NoError(t, testApp.TestSeeds().Repositories.Books.SetWikidataSeries(

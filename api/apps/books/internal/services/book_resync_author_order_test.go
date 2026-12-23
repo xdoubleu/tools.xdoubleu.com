@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 	"tools.xdoubleu.com/apps/books/pkg/unicat"
 	"tools.xdoubleu.com/internal/kit/logging"
@@ -68,7 +68,7 @@ func TestFetchBySearch_RetriesWithSwappedAuthorOrder(t *testing.T) {
 			logger: logging.NewNopLogger(),
 			uniCat: uc,
 		}
-		book := models.Book{ //nolint:exhaustruct // partial
+		book := domain.Book{ //nolint:exhaustruct // partial
 			Title: "Mistborn", Authors: []string{"Brandon Sanderson"},
 		}
 
@@ -91,7 +91,7 @@ func TestFetchBySearch_NoRetryAfterHit(t *testing.T) {
 		logger: logging.NewNopLogger(),
 		uniCat: uc,
 	}
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		Title:   "Mistborn",
 		Authors: []string{"Brandon Sanderson"},
 	}
@@ -150,7 +150,7 @@ func TestSameAuthorSet_OrderInsensitive(t *testing.T) {
 func TestWriteResyncResult_AuthorsAreFirstLast(t *testing.T) {
 	t.Parallel()
 
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		ID: uuid.New(), Authors: []string{"Brandon Sanderson"},
 	}
 	repo := &fakeBooksResync{} //nolint:exhaustruct // zero values fine

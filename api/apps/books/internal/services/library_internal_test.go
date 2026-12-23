@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 func TestToggleTag(t *testing.T) {
@@ -31,26 +31,26 @@ func TestParseRating(t *testing.T) {
 func TestFinishedAtFor(t *testing.T) {
 	earlier := time.Date(2024, 1, 2, 0, 0, 0, 0, time.UTC)
 
-	assert.Nil(t, finishedAtFor(nil, models.StatusReading))
-	assert.Len(t, finishedAtFor(nil, models.StatusRead), 1)
+	assert.Nil(t, finishedAtFor(nil, domain.StatusReading))
+	assert.Len(t, finishedAtFor(nil, domain.StatusRead), 1)
 
 	//nolint:exhaustruct // only fields under test
-	was := &models.UserBook{Status: models.StatusReading, FinishedAt: []time.Time{earlier}}
-	got := finishedAtFor(was, models.StatusRead)
+	was := &domain.UserBook{Status: domain.StatusReading, FinishedAt: []time.Time{earlier}}
+	got := finishedAtFor(was, domain.StatusRead)
 	require.Len(t, got, 2)
 	assert.Equal(t, earlier, got[0])
 
 	//nolint:exhaustruct // only fields under test
-	already := &models.UserBook{
-		Status: models.StatusRead, FinishedAt: []time.Time{earlier},
+	already := &domain.UserBook{
+		Status: domain.StatusRead, FinishedAt: []time.Time{earlier},
 	}
-	assert.Equal(t, []time.Time{earlier}, finishedAtFor(already, models.StatusRead))
+	assert.Equal(t, []time.Time{earlier}, finishedAtFor(already, domain.StatusRead))
 }
 
 func TestParseProgressRange(t *testing.T) {
 	start, end := ParseProgressRange("2024-01-02", "2024-03-04")
-	assert.Equal(t, "2024-01-02", start.Format(models.ProgressDateFormat))
-	assert.Equal(t, "2024-03-04", end.Format(models.ProgressDateFormat))
+	assert.Equal(t, "2024-01-02", start.Format(domain.ProgressDateFormat))
+	assert.Equal(t, "2024-03-04", end.Format(domain.ProgressDateFormat))
 
 	start, end = ParseProgressRange("", "bad")
 	assert.InDelta(t, 365*24, end.Sub(start).Hours(), 48)

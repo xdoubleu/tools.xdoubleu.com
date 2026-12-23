@@ -7,9 +7,9 @@ import (
 	"github.com/google/uuid"
 
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 func (h *Handler) ToggleTag(

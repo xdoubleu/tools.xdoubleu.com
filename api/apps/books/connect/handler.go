@@ -10,10 +10,10 @@ import (
 	"tools.xdoubleu.com/apps/books/internal/services"
 	booksv1connect "tools.xdoubleu.com/gen/books/v1/booksv1connect"
 	"tools.xdoubleu.com/internal/connecttools"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	"tools.xdoubleu.com/internal/kit/database"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 var (

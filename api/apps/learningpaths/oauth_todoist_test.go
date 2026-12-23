@@ -12,8 +12,8 @@ import (
 
 	"tools.xdoubleu.com/apps/learningpaths/internal/repositories"
 	"tools.xdoubleu.com/apps/learningpaths/internal/todoist"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/crypto"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 // TestTodoistOAuthCallback_InvalidStateRedirectsWithError: an unknown state

@@ -11,7 +11,7 @@ import (
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 func moveWaiting(
@@ -113,7 +113,7 @@ func TestAWaitOnlyGoesWithAMoveIntoWaiting(t *testing.T) {
 func TestAnAgentWaitsOnTasksAndDeploysAndOnTheOwner(t *testing.T) {
 	c := browserClient(t)
 	browserClient(t)
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 	dep := create(t, c)
 	created, err := callTool(t, session, "factory_create_task", map[string]any{
 		"repo_id": seededRepoID(t), "title": "waits", "body": "body",
@@ -157,7 +157,7 @@ func TestAnAgentWaitsOnTasksAndDeploysAndOnTheOwner(t *testing.T) {
 func TestAnAgentSetsAnOwnerWaitAndTheOwnersCommentLiftsIt(t *testing.T) {
 	c := browserClient(t)
 	task := create(t, c)
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 	_, err := callTool(t, session, "factory_move_task", map[string]any{
 		"id": task.Id, "status": "waiting", "wait_kind": "owner", "wait_text": "need a call",
 	})

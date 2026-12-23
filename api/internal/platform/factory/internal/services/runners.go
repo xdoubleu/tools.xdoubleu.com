@@ -14,7 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const (
@@ -102,7 +102,7 @@ func ValidRunnerName(name string) (string, bool) {
 
 // requireBrowser refuses an actor that is not a browser session: pairing is an
 // admin act that a bearer token must never perform.
-func requireBrowser(actor models.Actor) error {
+func requireBrowser(actor domain.Actor) error {
 	if !actor.Browser {
 		return forbidden("runners can only be managed in a browser session")
 	}
@@ -114,10 +114,10 @@ func requireBrowser(actor models.Actor) error {
 // confirm is the step-up check, run once the name is valid.
 func (s *RunnerService) Create(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	name string,
 	confirm func(context.Context) error,
-) (*models.Runner, string, error) {
+) (*domain.Runner, string, error) {
 	if err := requireBrowser(actor); err != nil {
 		return nil, "", err
 	}
@@ -145,7 +145,7 @@ func (s *RunnerService) Create(
 func (s *RunnerService) Pair(
 	ctx context.Context,
 	code, version string,
-) (string, *models.Runner, error) {
+) (string, *domain.Runner, error) {
 	normalised := normaliseCode(code)
 	if len(normalised) != codeLength {
 		return "", nil, badRequest("invalid pairing code")
@@ -166,7 +166,7 @@ func (s *RunnerService) Pair(
 func (s *RunnerService) Authenticate(
 	ctx context.Context,
 	token string,
-) (*models.Runner, error) {
+) (*domain.Runner, error) {
 	if !strings.HasPrefix(token, TokenPrefix) {
 		return nil, database.ErrResourceNotFound
 	}
@@ -176,8 +176,8 @@ func (s *RunnerService) Authenticate(
 // List returns every runner.
 func (s *RunnerService) List(
 	ctx context.Context,
-	actor models.Actor,
-) ([]models.Runner, error) {
+	actor domain.Actor,
+) ([]domain.Runner, error) {
 	if err := requireBrowser(actor); err != nil {
 		return nil, err
 	}
@@ -187,9 +187,9 @@ func (s *RunnerService) List(
 // Revoke ends a runner at once.
 func (s *RunnerService) Revoke(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	id uuid.UUID,
-) (*models.Runner, error) {
+) (*domain.Runner, error) {
 	if err := requireBrowser(actor); err != nil {
 		return nil, err
 	}

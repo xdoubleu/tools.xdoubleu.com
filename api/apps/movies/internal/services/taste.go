@@ -4,7 +4,7 @@ import (
 	"context"
 	"slices"
 
-	"tools.xdoubleu.com/apps/movies/internal/models"
+	"tools.xdoubleu.com/apps/movies/internal/domain"
 	"tools.xdoubleu.com/apps/movies/pkg/tmdb"
 )
 
@@ -12,16 +12,16 @@ import (
 func (s *MovieService) Want(
 	ctx context.Context,
 	userID string,
-	k models.TitleKey,
+	k domain.TitleKey,
 ) error {
-	statuses, err := s.repo.StatusesByKey(ctx, userID, []models.TitleKey{k})
+	statuses, err := s.repo.StatusesByKey(ctx, userID, []domain.TitleKey{k})
 	if err != nil {
 		return err
 	}
 	if _, ok := statuses[k]; ok {
 		return nil
 	}
-	_, err = s.Add(ctx, userID, k.MediaType, k.TMDBID, models.StatusWant, false)
+	_, err = s.Add(ctx, userID, k.MediaType, k.TMDBID, domain.StatusWant, false)
 	return err
 }
 
@@ -30,7 +30,7 @@ func (s *MovieService) Want(
 func (s *MovieService) StreamsOnMyServices(
 	ctx context.Context,
 	userID string,
-	k models.TitleKey,
+	k domain.TitleKey,
 ) (bool, error) {
 	mine, err := s.repo.GetProviderIDs(ctx, userID)
 	if err != nil || len(mine) == 0 {
@@ -44,7 +44,7 @@ func (s *MovieService) StreamsOnMyServices(
 		return false, err
 	}
 	return slices.ContainsFunc(t.Providers, func(p tmdb.Provider) bool {
-		return models.StreamsOnMyServices(p.OfferType) && slices.Contains(mine, p.ID)
+		return domain.StreamsOnMyServices(p.OfferType) && slices.Contains(mine, p.ID)
 	}), nil
 }
 

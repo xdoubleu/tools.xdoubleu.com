@@ -5,21 +5,21 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
 )
 
 // game builds a played game with only what gameSignal reads.
-func game(playtime int, rate string, favourite bool) models.Game {
+func game(playtime int, rate string, favourite bool) domain.Game {
 	//nolint:exhaustruct // only what gameSignal reads
-	return models.Game{Playtime: playtime, CompletionRate: rate, Favourite: favourite}
+	return domain.Game{Playtime: playtime, CompletionRate: rate, Favourite: favourite}
 }
 
 func TestGameSignal(t *testing.T) {
 	const top = 600
 	tests := []struct {
 		name   string
-		game   models.Game
+		game   domain.Game
 		signal consumption.Signal
 		reason string
 	}{
@@ -63,6 +63,6 @@ func TestGameSignal(t *testing.T) {
 func TestUpperQuartile(t *testing.T) {
 	assert.Equal(t, 0, upperQuartile(nil))
 	//nolint:exhaustruct // playtime only
-	games := []models.Game{{Playtime: 40}, {Playtime: 10}, {Playtime: 30}, {Playtime: 20}}
+	games := []domain.Game{{Playtime: 40}, {Playtime: 10}, {Playtime: 30}, {Playtime: 20}}
 	assert.Equal(t, 40, upperQuartile(games))
 }

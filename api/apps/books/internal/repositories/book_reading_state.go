@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
@@ -22,7 +22,7 @@ type BookReadingStateRepository struct {
 
 func (r *BookReadingStateRepository) Upsert(
 	ctx context.Context,
-	state models.BookReadingState,
+	state domain.BookReadingState,
 ) error {
 	_, err := r.UpsertIfNewer(ctx, state)
 	return err
@@ -34,7 +34,7 @@ func (r *BookReadingStateRepository) Upsert(
 // updated_at.
 func (r *BookReadingStateRepository) UpsertIfNewer(
 	ctx context.Context,
-	state models.BookReadingState,
+	state domain.BookReadingState,
 ) (*time.Time, error) {
 	query := `
 		INSERT INTO books.book_reading_state
@@ -81,8 +81,8 @@ func (r *BookReadingStateRepository) SetPositionForKoboLocation(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-	loc models.KoboLocation,
-	pos models.ReadingPosition,
+	loc domain.KoboLocation,
+	pos domain.ReadingPosition,
 ) error {
 	_, err := r.db.Exec(ctx, `
 		UPDATE books.book_reading_state
@@ -101,7 +101,7 @@ func (r *BookReadingStateRepository) SetPhysicalPosition(
 	userID string,
 	bookID uuid.UUID,
 	updatedAt time.Time,
-	pos models.ReadingPosition,
+	pos domain.ReadingPosition,
 	percent int,
 ) error {
 	_, err := r.db.Exec(ctx, `
@@ -109,7 +109,7 @@ func (r *BookReadingStateRepository) SetPhysicalPosition(
 		SET position = $4, percent = $5
 		WHERE user_id = $1 AND book_id = $2 AND updated_at = $3
 		  AND source = $6 AND position IS NULL
-	`, userID, bookID, updatedAt, pos, percent, models.ReadingSourcePhysical)
+	`, userID, bookID, updatedAt, pos, percent, domain.ReadingSourcePhysical)
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -119,7 +119,7 @@ func (r *BookReadingStateRepository) ClearKoboLocation(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-	loc models.KoboLocation,
+	loc domain.KoboLocation,
 ) error {
 	_, err := r.db.Exec(ctx, `
 		UPDATE books.book_reading_state
@@ -133,7 +133,7 @@ func (r *BookReadingStateRepository) Get(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-) (*models.BookReadingState, error) {
+) (*domain.BookReadingState, error) {
 	query := `
 		SELECT ` + readingStateColumns + `
 		FROM books.book_reading_state
@@ -156,7 +156,7 @@ func (r *BookReadingStateRepository) Get(
 func (r *BookReadingStateRepository) ListByUser(
 	ctx context.Context,
 	userID string,
-) ([]models.BookReadingState, error) {
+) ([]domain.BookReadingState, error) {
 	query := `
 		SELECT ` + readingStateColumns + `
 		FROM books.book_reading_state
@@ -169,7 +169,7 @@ func (r *BookReadingStateRepository) ListByUser(
 	}
 	defer rows.Close()
 
-	var states []models.BookReadingState
+	var states []domain.BookReadingState
 	for rows.Next() {
 		s, scanErr := scanReadingState(rows)
 		if scanErr != nil {
@@ -194,8 +194,8 @@ func (r *BookReadingStateRepository) DeleteByBook(
 	return postgres.PgxErrorToHTTPError(err)
 }
 
-func scanReadingState(row pgx.Row) (*models.BookReadingState, error) {
-	var s models.BookReadingState
+func scanReadingState(row pgx.Row) (*domain.BookReadingState, error) {
+	var s domain.BookReadingState
 
 	err := row.Scan(
 		&s.UserID,

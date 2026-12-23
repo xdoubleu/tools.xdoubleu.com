@@ -20,9 +20,9 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	"tools.xdoubleu.com/internal/config"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/crypto"
 	"tools.xdoubleu.com/internal/kit/errortools"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/mailer"
 )
 
@@ -32,8 +32,8 @@ type SignInRenderFunc func(w http.ResponseWriter, r *http.Request, redirectURL s
 // appUsersStore is an interface so tests can fake individual failures.
 type appUsersStore interface {
 	Upsert(ctx context.Context, id, email string) error
-	GetByID(ctx context.Context, id string) (*models.User, error)
-	GetAll(ctx context.Context) ([]models.User, error)
+	GetByID(ctx context.Context, id string) (*domain.User, error)
+	GetAll(ctx context.Context) ([]domain.User, error)
 }
 
 // OAuth2TokenResolver resolves a fosite opaque access token to a user ID. It is
@@ -148,11 +148,11 @@ func (service *LocalService) InvalidateUserCache() {
 
 func (service *LocalService) GetAllUsers(
 	ctx context.Context,
-) ([]models.User, error) {
+) ([]domain.User, error) {
 	if service.appUsersRepo != nil {
 		return service.appUsersRepo.GetAll(ctx)
 	}
-	return []models.User{}, nil
+	return []domain.User{}, nil
 }
 
 // generateOpaqueToken returns a random hex token; store only its SHA-256.
@@ -431,7 +431,7 @@ func (service *LocalService) upgradePasswordHash(
 func (service *LocalService) GetUser(
 	ctx context.Context,
 	accessToken string,
-) (*models.User, error) {
+) (*domain.User, error) {
 	c, hasMFA, err := service.parseSessionToken(ctx, accessToken)
 	if err != nil {
 		return nil, err
@@ -445,10 +445,10 @@ func (service *LocalService) GetUser(
 		return nil, errortools.NewUnauthorizedError(errors.New("account is deactivated"))
 	}
 
-	return &models.User{
+	return &domain.User{
 		ID:          row.ID,
 		Email:       row.Email,
-		Role:        models.RoleUser,
+		Role:        domain.RoleUser,
 		AppAccess:   []string{},
 		WriteAccess: []string{},
 		PrincipalID: "",
@@ -510,7 +510,7 @@ func (service *LocalService) SignInWithRefreshToken(
 func (service *LocalService) RefreshSession(
 	ctx context.Context,
 	refreshToken string,
-) (*models.User, *http.Cookie, *http.Cookie, error) {
+) (*domain.User, *http.Cookie, *http.Cookie, error) {
 	accessToken, newRefreshToken, err := service.SignInWithRefreshToken(
 		ctx,
 		refreshToken,
@@ -520,7 +520,7 @@ func (service *LocalService) RefreshSession(
 	}
 
 	accessCookie, err := service.CreateCookie(
-		models.AccessScope,
+		domain.AccessScope,
 		*accessToken,
 		service.accessExpiry,
 		service.useSecureCookies,
@@ -530,7 +530,7 @@ func (service *LocalService) RefreshSession(
 	}
 
 	refreshCookie, err := service.CreateCookie(
-		models.RefreshScope,
+		domain.RefreshScope,
 		*newRefreshToken,
 		service.refreshExpiry,
 		service.useSecureCookies,
@@ -558,7 +558,7 @@ func (service *LocalService) SignOut(
 
 	//nolint:gosec // Secure is conditionally set based on environment
 	deleteAccessTokenCookie := &http.Cookie{
-		Name:     service.GetCookieName(models.AccessScope),
+		Name:     service.GetCookieName(domain.AccessScope),
 		Value:    "",
 		MaxAge:   -1,
 		SameSite: http.SameSiteLaxMode,
@@ -569,7 +569,7 @@ func (service *LocalService) SignOut(
 
 	//nolint:gosec // Secure is conditionally set based on environment
 	deleteRefreshTokenCookie := &http.Cookie{
-		Name:     service.GetCookieName(models.RefreshScope),
+		Name:     service.GetCookieName(domain.RefreshScope),
 		Value:    "",
 		MaxAge:   -1,
 		SameSite: http.SameSiteLaxMode,
@@ -581,11 +581,11 @@ func (service *LocalService) SignOut(
 	return deleteAccessTokenCookie, deleteRefreshTokenCookie, nil
 }
 
-func (service *LocalService) GetCookieName(scope models.Scope) string {
+func (service *LocalService) GetCookieName(scope domain.Scope) string {
 	switch scope {
-	case models.AccessScope:
+	case domain.AccessScope:
 		return "accessToken"
-	case models.RefreshScope:
+	case domain.RefreshScope:
 		return "refreshToken"
 	default:
 		panic("invalid scope")
@@ -593,7 +593,7 @@ func (service *LocalService) GetCookieName(scope models.Scope) string {
 }
 
 func (service *LocalService) CreateCookie(
-	scope models.Scope,
+	scope domain.Scope,
 	token string,
 	expiry string,
 	secure bool,

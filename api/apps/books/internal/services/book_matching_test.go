@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/pkg/ebookmeta"
 )
 
@@ -181,11 +181,11 @@ func TestNormalizeAuthor_Empty(t *testing.T) {
 	assert.Equal(t, "", normalizeAuthor(""))
 }
 
-func makeUserBook(title string, authors []string) models.UserBook {
-	return models.UserBook{ //nolint:exhaustruct //only fields needed for matching
+func makeUserBook(title string, authors []string) domain.UserBook {
+	return domain.UserBook{ //nolint:exhaustruct //only fields needed for matching
 		ID:     uuid.New(),
 		BookID: uuid.New(),
-		Book: &models.Book{ //nolint:exhaustruct //only fields needed for matching
+		Book: &domain.Book{ //nolint:exhaustruct //only fields needed for matching
 			Title:   title,
 			Authors: authors,
 		},
@@ -193,7 +193,7 @@ func makeUserBook(title string, authors []string) models.UserBook {
 }
 
 func TestMatchLibraryByMetadata_ExactTitleAuthor(t *testing.T) {
-	lib := []models.UserBook{makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})}
+	lib := []domain.UserBook{makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})}
 	meta := ebookmeta.Metadata{ //nolint:exhaustruct //only Title+Authors matter here
 		Title:   "The Hobbit",
 		Authors: []string{"J.R.R. Tolkien"},
@@ -204,7 +204,7 @@ func TestMatchLibraryByMetadata_ExactTitleAuthor(t *testing.T) {
 }
 
 func TestMatchLibraryByMetadata_SubtitleInFile(t *testing.T) {
-	lib := []models.UserBook{makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})}
+	lib := []domain.UserBook{makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})}
 	meta := ebookmeta.Metadata{ //nolint:exhaustruct //only Title+Authors matter here
 		Title:   "The Hobbit: There and Back Again",
 		Authors: []string{"J.R.R. Tolkien"},
@@ -215,7 +215,7 @@ func TestMatchLibraryByMetadata_SubtitleInFile(t *testing.T) {
 }
 
 func TestMatchLibraryByMetadata_SubtitleInLibrary(t *testing.T) {
-	lib := []models.UserBook{
+	lib := []domain.UserBook{
 		makeUserBook("The Hobbit: There and Back Again", []string{"J.R.R. Tolkien"}),
 	}
 	meta := ebookmeta.Metadata{ //nolint:exhaustruct //only Title+Authors matter here
@@ -228,7 +228,7 @@ func TestMatchLibraryByMetadata_SubtitleInLibrary(t *testing.T) {
 }
 
 func TestMatchLibraryByMetadata_AuthorLastFirstVsFirstLast(t *testing.T) {
-	lib := []models.UserBook{makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})}
+	lib := []domain.UserBook{makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})}
 	meta := ebookmeta.Metadata{ //nolint:exhaustruct //only Title+Authors matter here
 		Title:   "The Hobbit",
 		Authors: []string{"Tolkien, J.R.R."},
@@ -239,7 +239,7 @@ func TestMatchLibraryByMetadata_AuthorLastFirstVsFirstLast(t *testing.T) {
 }
 
 func TestMatchLibraryByMetadata_DiacriticDifference(t *testing.T) {
-	lib := []models.UserBook{makeUserBook("Café Society", []string{"Pierre Dupont"})}
+	lib := []domain.UserBook{makeUserBook("Café Society", []string{"Pierre Dupont"})}
 	meta := ebookmeta.Metadata{ //nolint:exhaustruct //only Title+Authors matter here
 		Title:   "Cafe Society",
 		Authors: []string{"Pierre Dupont"},
@@ -249,7 +249,7 @@ func TestMatchLibraryByMetadata_DiacriticDifference(t *testing.T) {
 }
 
 func TestMatchLibraryByMetadata_NoMatchWrongAuthor(t *testing.T) {
-	lib := []models.UserBook{makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})}
+	lib := []domain.UserBook{makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})}
 	meta := ebookmeta.Metadata{ //nolint:exhaustruct //only Title+Authors matter here
 		Title:   "The Hobbit",
 		Authors: []string{"George Orwell"},
@@ -259,7 +259,7 @@ func TestMatchLibraryByMetadata_NoMatchWrongAuthor(t *testing.T) {
 }
 
 func TestMatchLibraryByMetadata_EmptyTitle_NoMatch(t *testing.T) {
-	lib := []models.UserBook{makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})}
+	lib := []domain.UserBook{makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})}
 	meta := ebookmeta.Metadata{ //nolint:exhaustruct //only Title+Authors matter here
 		Title:   "",
 		Authors: []string{"J.R.R. Tolkien"},
@@ -269,7 +269,7 @@ func TestMatchLibraryByMetadata_EmptyTitle_NoMatch(t *testing.T) {
 }
 
 func TestMatchLibraryByMetadata_EmptyAuthors_NoMatch(t *testing.T) {
-	lib := []models.UserBook{makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})}
+	lib := []domain.UserBook{makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})}
 	meta := ebookmeta.Metadata{ //nolint:exhaustruct //only Title+Authors matter here
 		Title:   "The Hobbit",
 		Authors: []string{},
@@ -289,7 +289,7 @@ func TestMatchLibraryByMetadata_EmptyLibrary(t *testing.T) {
 
 func TestMatchCatalogByMetadata_ExactMatchNotInCallersLibrary(t *testing.T) {
 	// The catalog entry is another user's; still a valid attach target.
-	catalog := []models.UserBook{makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})}
+	catalog := []domain.UserBook{makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})}
 	meta := ebookmeta.Metadata{ //nolint:exhaustruct //only Title+Authors matter here
 		Title:   "The Hobbit",
 		Authors: []string{"J.R.R. Tolkien"},
@@ -301,7 +301,7 @@ func TestMatchCatalogByMetadata_ExactMatchNotInCallersLibrary(t *testing.T) {
 
 func TestMatchCatalogByMetadata_FuzzyReorderedTitle(t *testing.T) {
 	// Exact matching misses this; the fuzzy fallback must catch it.
-	catalog := []models.UserBook{
+	catalog := []domain.UserBook{
 		makeUserBook("Fellowship of the Ring, The", []string{"J.R.R. Tolkien"}),
 	}
 	meta := ebookmeta.Metadata{ //nolint:exhaustruct //only Title+Authors matter here
@@ -314,7 +314,7 @@ func TestMatchCatalogByMetadata_FuzzyReorderedTitle(t *testing.T) {
 }
 
 func TestMatchCatalogByMetadata_FuzzyDoesNotMergeDifferentVolumes(t *testing.T) {
-	catalog := []models.UserBook{
+	catalog := []domain.UserBook{
 		makeUserBook(
 			"Mistborn Saga Legendary Heroes Volume 1",
 			[]string{"Brandon Sanderson"},
@@ -329,7 +329,7 @@ func TestMatchCatalogByMetadata_FuzzyDoesNotMergeDifferentVolumes(t *testing.T) 
 }
 
 func TestMatchCatalogByMetadata_FuzzyRequiresAuthorOverlap(t *testing.T) {
-	catalog := []models.UserBook{
+	catalog := []domain.UserBook{
 		makeUserBook("Fellowship of the Ring, The", []string{"J.R.R. Tolkien"}),
 	}
 	meta := ebookmeta.Metadata{ //nolint:exhaustruct //only Title+Authors matter here
@@ -341,7 +341,7 @@ func TestMatchCatalogByMetadata_FuzzyRequiresAuthorOverlap(t *testing.T) {
 }
 
 func TestMatchCatalogByMetadata_BelowThreshold_NoMatch(t *testing.T) {
-	catalog := []models.UserBook{
+	catalog := []domain.UserBook{
 		makeUserBook("The Fellowship of the Ring", []string{"J.R.R. Tolkien"}),
 	}
 	meta := ebookmeta.Metadata{ //nolint:exhaustruct //only Title+Authors matter here
@@ -353,7 +353,7 @@ func TestMatchCatalogByMetadata_BelowThreshold_NoMatch(t *testing.T) {
 }
 
 func TestMatchCatalogByMetadata_EmptyTitle_NoMatch(t *testing.T) {
-	catalog := []models.UserBook{makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})}
+	catalog := []domain.UserBook{makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})}
 	meta := ebookmeta.Metadata{ //nolint:exhaustruct //only Title+Authors matter here
 		Title:   "",
 		Authors: []string{"J.R.R. Tolkien"},
@@ -363,7 +363,7 @@ func TestMatchCatalogByMetadata_EmptyTitle_NoMatch(t *testing.T) {
 }
 
 func TestMatchCatalogByMetadata_EmptyAuthors_NoMatch(t *testing.T) {
-	catalog := []models.UserBook{makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})}
+	catalog := []domain.UserBook{makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})}
 	meta := ebookmeta.Metadata{ //nolint:exhaustruct //only Title+Authors matter here
 		Title:   "The Fellowship of the Ring",
 		Authors: []string{},
@@ -388,13 +388,13 @@ func makeUBWithISBN(
 	authors []string,
 	isbn13 *string,
 	status string,
-) models.UserBook {
+) domain.UserBook {
 	//nolint:exhaustruct // only fields needed for duplicate detection
-	return models.UserBook{
+	return domain.UserBook{
 		ID:     uuid.New(),
 		BookID: uuid.New(),
 		Status: status,
-		Book: &models.Book{ //nolint:exhaustruct // only fields needed for matching
+		Book: &domain.Book{ //nolint:exhaustruct // only fields needed for matching
 			Title:   title,
 			Authors: authors,
 			ISBN13:  isbn13,
@@ -407,7 +407,7 @@ func TestFindDuplicateGroups_EmptyLibrary(t *testing.T) {
 }
 
 func TestFindDuplicateGroups_SingleEntry(t *testing.T) {
-	lib := []models.UserBook{makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})}
+	lib := []domain.UserBook{makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})}
 	assert.Nil(t, FindDuplicateGroups(lib))
 }
 
@@ -417,34 +417,34 @@ func TestFindDuplicateGroups_GroupsByISBN13(t *testing.T) {
 		"The Hobbit",
 		[]string{"Tolkien"},
 		isbn,
-		models.StatusToRead,
+		domain.StatusToRead,
 	)
 	b := makeUBWithISBN(
 		"The Hobbit (2nd ed.)",
 		[]string{"J.R.R. Tolkien"},
 		isbn,
-		models.StatusRead,
+		domain.StatusRead,
 	)
-	lib := []models.UserBook{a, b}
+	lib := []domain.UserBook{a, b}
 	groups := FindDuplicateGroups(lib)
 	assert.Len(t, groups, 1)
 	assert.Len(t, groups[0].Entries, 2)
 	assert.Equal(t, "isbn13", groups[0].Reason)
-	assert.Equal(t, models.StatusRead, groups[0].Entries[0].Status)
+	assert.Equal(t, domain.StatusRead, groups[0].Entries[0].Status)
 }
 
 func TestFindDuplicateGroups_DoesNotGroupByISBN10Only(t *testing.T) {
 	// ISBN-10 is not a matching signal.
 	a := makeUserBook("The Hobbit", []string{"Tolkien"})
 	b := makeUserBook("The Hobbit (pocket)", []string{"Herbert"})
-	lib := []models.UserBook{a, b}
+	lib := []domain.UserBook{a, b}
 	assert.Nil(t, FindDuplicateGroups(lib))
 }
 
 func TestFindDuplicateGroups_GroupsByTitleAndAuthor(t *testing.T) {
 	a := makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})
 	b := makeUserBook("The Hobbit: There and Back Again", []string{"Tolkien, J.R.R."})
-	lib := []models.UserBook{a, b}
+	lib := []domain.UserBook{a, b}
 	groups := FindDuplicateGroups(lib)
 	assert.Len(t, groups, 1)
 	assert.Equal(t, "title+author", groups[0].Reason)
@@ -457,13 +457,13 @@ func TestFindDuplicateGroups_GroupsBySeriesAnnotation(t *testing.T) {
 		"Firekeeper's Daughter",
 		[]string{"Angeline Boulley"},
 		isbn,
-		models.StatusToRead,
+		domain.StatusToRead,
 	)
 	b := makeUserBook(
 		"Firekeeper's Daughter (Firekeeper's Daughter, #1)",
 		[]string{"Angeline Boulley"},
 	)
-	lib := []models.UserBook{a, b}
+	lib := []domain.UserBook{a, b}
 	groups := FindDuplicateGroups(lib)
 	assert.Len(t, groups, 1)
 	assert.Len(t, groups[0].Entries, 2)
@@ -472,7 +472,7 @@ func TestFindDuplicateGroups_GroupsBySeriesAnnotation(t *testing.T) {
 func TestFindDuplicateGroups_FuzzyMatchesReorderedTitle(t *testing.T) {
 	a := makeUserBook("The Fellowship of the Ring", []string{"J.R.R. Tolkien"})
 	b := makeUserBook("Fellowship of the Ring, The", []string{"Tolkien"})
-	lib := []models.UserBook{a, b}
+	lib := []domain.UserBook{a, b}
 	groups := FindDuplicateGroups(lib)
 	assert.Len(t, groups, 1)
 	assert.Equal(t, "title+author", groups[0].Reason)
@@ -482,14 +482,14 @@ func TestFindDuplicateGroups_FuzzyDoesNotMergeDifferentBooksSameAuthor(t *testin
 	// Same author, different books sharing "of"/"the": must stay separate.
 	a := makeUserBook("The Fellowship of the Ring", []string{"J.R.R. Tolkien"})
 	b := makeUserBook("The Return of the King", []string{"J.R.R. Tolkien"})
-	lib := []models.UserBook{a, b}
+	lib := []domain.UserBook{a, b}
 	assert.Nil(t, FindDuplicateGroups(lib))
 }
 
 func TestFindDuplicateGroups_DoesNotMergeDifferentVolumes(t *testing.T) {
 	a := makeUserBook("System Design Interview: Volume 1", []string{"Alex Xu"})
 	b := makeUserBook("System Design Interview: Volume 2", []string{"Alex Xu"})
-	lib := []models.UserBook{a, b}
+	lib := []domain.UserBook{a, b}
 	assert.Nil(t, FindDuplicateGroups(lib))
 }
 
@@ -502,21 +502,21 @@ func TestFindDuplicateGroups_DoesNotMergeDifferentRomanVolumes(t *testing.T) {
 		"OCP Java SE 11 Programmer II Study Guide: Exam 1z0-816",
 		[]string{"Jeanne Boyarsky"},
 	)
-	lib := []models.UserBook{a, b}
+	lib := []domain.UserBook{a, b}
 	assert.Nil(t, FindDuplicateGroups(lib))
 }
 
 func TestFindDuplicateGroups_NoGroupSameTitleDifferentAuthor(t *testing.T) {
 	a := makeUserBook("Foundation", []string{"Isaac Asimov"})
 	b := makeUserBook("Foundation", []string{"Someone Else"})
-	lib := []models.UserBook{a, b}
+	lib := []domain.UserBook{a, b}
 	assert.Nil(t, FindDuplicateGroups(lib))
 }
 
 func TestFindDuplicateGroups_NoGroupDifferentBooks(t *testing.T) {
 	a := makeUserBook("The Hobbit", []string{"J.R.R. Tolkien"})
 	b := makeUserBook("Dune", []string{"Frank Herbert"})
-	lib := []models.UserBook{a, b}
+	lib := []domain.UserBook{a, b}
 	assert.Nil(t, FindDuplicateGroups(lib))
 }
 
@@ -527,15 +527,15 @@ func TestFindDuplicateGroups_ReasonUpgradedToStrongest(t *testing.T) {
 		"The Hobbit",
 		[]string{"J.R.R. Tolkien"},
 		isbn,
-		models.StatusToRead,
+		domain.StatusToRead,
 	)
 	b := makeUBWithISBN(
 		"The Hobbit: There and Back Again",
 		[]string{"Tolkien, J.R.R."},
 		isbn,
-		models.StatusToRead,
+		domain.StatusToRead,
 	)
-	lib := []models.UserBook{a, b}
+	lib := []domain.UserBook{a, b}
 	groups := FindDuplicateGroups(lib)
 	assert.Len(t, groups, 1)
 	assert.Equal(t, "isbn13", groups[0].Reason)
@@ -544,12 +544,12 @@ func TestFindDuplicateGroups_ReasonUpgradedToStrongest(t *testing.T) {
 func TestFindDuplicateGroups_NilBookSkipped(t *testing.T) {
 	// A nil Book must not panic and is excluded.
 	realBook := makeUserBook("Dune", []string{"Frank Herbert"})
-	nilBook := models.UserBook{ //nolint:exhaustruct // only testing nil-Book guard
+	nilBook := domain.UserBook{ //nolint:exhaustruct // only testing nil-Book guard
 		ID:     uuid.New(),
 		BookID: uuid.New(),
 		Book:   nil,
 	}
-	lib := []models.UserBook{realBook, nilBook}
+	lib := []domain.UserBook{realBook, nilBook}
 	assert.Nil(t, FindDuplicateGroups(lib))
 }
 
@@ -562,7 +562,7 @@ func TestFindDuplicateGroups_LargeLibrary(t *testing.T) {
 		titleAuthPairs = 50
 	)
 
-	lib := make([]models.UserBook, 0, uniqueBooks+isbn13Pairs*2+titleAuthPairs*2)
+	lib := make([]domain.UserBook, 0, uniqueBooks+isbn13Pairs*2+titleAuthPairs*2)
 
 	for i := range uniqueBooks {
 		lib = append(lib, makeUserBook(
@@ -576,12 +576,12 @@ func TestFindDuplicateGroups_LargeLibrary(t *testing.T) {
 		a := makeUBWithISBN(
 			fmt.Sprintf("ISBN Book %d edition 1", i),
 			[]string{"Writer One"},
-			isbn, models.StatusToRead,
+			isbn, domain.StatusToRead,
 		)
 		b := makeUBWithISBN(
 			fmt.Sprintf("ISBN Book %d edition 2", i),
 			[]string{"Writer One"},
-			isbn, models.StatusRead,
+			isbn, domain.StatusRead,
 		)
 		lib = append(lib, a, b)
 	}
@@ -608,27 +608,27 @@ func TestFindDuplicateGroups_WinnerPrefersMostProgressed(t *testing.T) {
 		"Dune",
 		[]string{"Herbert"},
 		isbn13Ptr("9780441013593"),
-		models.StatusReading,
+		domain.StatusReading,
 	)
 	toRead := makeUBWithISBN(
 		"Dune",
 		[]string{"Herbert"},
 		isbn13Ptr("9780441013593"),
-		models.StatusToRead,
+		domain.StatusToRead,
 	)
-	lib := []models.UserBook{toRead, reading} // toRead first in slice
+	lib := []domain.UserBook{toRead, reading} // toRead first in slice
 	groups := FindDuplicateGroups(lib)
 	assert.Len(t, groups, 1)
-	assert.Equal(t, models.StatusReading, groups[0].Entries[0].Status)
+	assert.Equal(t, domain.StatusReading, groups[0].Entries[0].Status)
 }
 
 func makeUBWithBook(
-	book models.Book,
+	book domain.Book,
 	status string,
 	formats []string,
-) models.UserBook {
+) domain.UserBook {
 	//nolint:exhaustruct // only fields needed for richness / duplicate detection
-	return models.UserBook{
+	return domain.UserBook{
 		ID:      uuid.New(),
 		BookID:  uuid.New(),
 		Status:  status,
@@ -643,7 +643,7 @@ func TestFindDuplicateGroups_WinnerPrefersCompleteMetadata(t *testing.T) {
 	desc := "A sci-fi epic."
 
 	rich := makeUBWithBook(
-		models.Book{ //nolint:exhaustruct // only fields needed for matching
+		domain.Book{ //nolint:exhaustruct // only fields needed for matching
 			Title:       "Dune",
 			Authors:     []string{"Herbert"},
 			ISBN13:      isbn,
@@ -651,20 +651,20 @@ func TestFindDuplicateGroups_WinnerPrefersCompleteMetadata(t *testing.T) {
 			Description: strPtr(desc),
 			PageCount:   intPtr(412),
 		},
-		models.StatusToRead,
+		domain.StatusToRead,
 		nil, // no formats
 	)
 	sparse := makeUBWithBook(
-		models.Book{ //nolint:exhaustruct // only fields needed for matching
+		domain.Book{ //nolint:exhaustruct // only fields needed for matching
 			Title:   "Dune",
 			Authors: []string{"Herbert"},
 			ISBN13:  isbn,
 		},
-		models.StatusRead, // higher status than rich — completeness must still win
+		domain.StatusRead, // higher status than rich — completeness must still win
 		[]string{"epub", "pdf", "mobi"},
 	)
 
-	lib := []models.UserBook{sparse, rich} // sparse first in slice
+	lib := []domain.UserBook{sparse, rich} // sparse first in slice
 	groups := FindDuplicateGroups(lib)
 	assert.Len(t, groups, 1)
 	// Metadata completeness beats status and formats.
@@ -675,7 +675,7 @@ func TestFindDuplicateGroups_FormatsDoNotAffectWinner(t *testing.T) {
 	isbn := isbn13Ptr("9780141439518")
 
 	noFormats := makeUBWithBook(
-		models.Book{ //nolint:exhaustruct // only fields needed for matching
+		domain.Book{ //nolint:exhaustruct // only fields needed for matching
 			Title:       "Pride and Prejudice",
 			Authors:     []string{"Austen"},
 			ISBN13:      isbn,
@@ -683,20 +683,20 @@ func TestFindDuplicateGroups_FormatsDoNotAffectWinner(t *testing.T) {
 			Description: strPtr("A classic novel."),
 			PageCount:   intPtr(279),
 		},
-		models.StatusToRead,
+		domain.StatusToRead,
 		nil,
 	)
 	manyFormats := makeUBWithBook(
-		models.Book{ //nolint:exhaustruct // only fields needed for matching
+		domain.Book{ //nolint:exhaustruct // only fields needed for matching
 			Title:   "Pride and Prejudice",
 			Authors: []string{"Austen"},
 			ISBN13:  isbn,
 		},
-		models.StatusToRead,
+		domain.StatusToRead,
 		[]string{"epub", "pdf", "mobi", "azw3"},
 	)
 
-	lib := []models.UserBook{manyFormats, noFormats}
+	lib := []domain.UserBook{manyFormats, noFormats}
 	groups := FindDuplicateGroups(lib)
 	assert.Len(t, groups, 1)
 	assert.Equal(t, noFormats.BookID, groups[0].Entries[0].BookID)
@@ -705,17 +705,17 @@ func TestFindDuplicateGroups_FormatsDoNotAffectWinner(t *testing.T) {
 // makeDupGroup returns two UserBooks sharing isbn13 with the given title.
 func makeDupGroup(
 	title, isbn13val string,
-) (models.UserBook, models.UserBook) {
+) (domain.UserBook, domain.UserBook) {
 	var i13 *string
 	if isbn13val != "" {
 		i13 = isbn13Ptr(isbn13val)
 	}
-	a := makeUBWithISBN(title, []string{"Author"}, i13, models.StatusToRead)
+	a := makeUBWithISBN(title, []string{"Author"}, i13, domain.StatusToRead)
 	b := makeUBWithISBN(
 		title+" (2nd ed.)",
 		[]string{"Author"},
 		i13,
-		models.StatusToRead,
+		domain.StatusToRead,
 	)
 	return a, b
 }
@@ -728,7 +728,7 @@ func TestFindDuplicateGroups_GroupOrderIsDeterministic(t *testing.T) {
 	c1 := makeUserBook("Gamma", []string{"AuthorC"})
 	c2 := makeUserBook("Gamma: A Subtitle", []string{"AuthorC"})
 
-	lib := []models.UserBook{c1, b1, a2, c2, a1, b2} // intentionally shuffled
+	lib := []domain.UserBook{c1, b1, a2, c2, a1, b2} // intentionally shuffled
 
 	first := FindDuplicateGroups(lib)
 	if len(first) != 3 {
@@ -764,9 +764,9 @@ func TestFindDuplicateGroups_GroupOrderStableOnShuffledInput(t *testing.T) {
 	a1, a2 := makeDupGroup("Zeta", "9780000000010")
 	b1, b2 := makeDupGroup("Aardvark", "9780000000011")
 
-	orderA := FindDuplicateGroups([]models.UserBook{a1, a2, b1, b2})
-	orderB := FindDuplicateGroups([]models.UserBook{b2, a2, b1, a1})
-	orderC := FindDuplicateGroups([]models.UserBook{b1, b2, a1, a2})
+	orderA := FindDuplicateGroups([]domain.UserBook{a1, a2, b1, b2})
+	orderB := FindDuplicateGroups([]domain.UserBook{b2, a2, b1, a1})
+	orderC := FindDuplicateGroups([]domain.UserBook{b1, b2, a1, a2})
 
 	if len(orderA) != 2 {
 		t.Fatalf("expected 2 groups, got %d", len(orderA))
@@ -809,12 +809,12 @@ func TestMetadataCompleteness_NilBook(t *testing.T) {
 }
 
 func TestMetadataCompleteness_Empty(t *testing.T) {
-	b := &models.Book{} //nolint:exhaustruct // all fields intentionally zero for test
+	b := &domain.Book{} //nolint:exhaustruct // all fields intentionally zero for test
 	assert.Equal(t, 0, metadataCompleteness(b))
 }
 
 func TestMetadataCompleteness_Full(t *testing.T) {
-	b := &models.Book{ //nolint:exhaustruct // only metadata fields are needed here
+	b := &domain.Book{ //nolint:exhaustruct // only metadata fields are needed here
 		Authors:     []string{"Author"},
 		ISBN13:      strPtr("9780441013593"),
 		CoverURL:    strPtr("https://example.com/cover.jpg"),
@@ -845,10 +845,10 @@ func TestFindDuplicateGroups_HyphenatedISBNGroupsWithPlain(t *testing.T) {
 	plain := "9789463107389"
 	idA, idB := uuid.New(), uuid.New()
 
-	lib := []models.UserBook{
+	lib := []domain.UserBook{
 		{ //nolint:exhaustruct //only Book needed
 			BookID: idA,
-			Book: &models.Book{ //nolint:exhaustruct //only matching fields
+			Book: &domain.Book{ //nolint:exhaustruct //only matching fields
 				ID:      idA,
 				Title:   "Franke Vragen",
 				Authors: []string{"Vandenbroucke"},
@@ -857,7 +857,7 @@ func TestFindDuplicateGroups_HyphenatedISBNGroupsWithPlain(t *testing.T) {
 		},
 		{ //nolint:exhaustruct //only Book needed
 			BookID: idB,
-			Book: &models.Book{ //nolint:exhaustruct //only matching fields
+			Book: &domain.Book{ //nolint:exhaustruct //only matching fields
 				ID:      idB,
 				Title:   "Franke Vragen",
 				Authors: []string{"Vandenbroucke"},

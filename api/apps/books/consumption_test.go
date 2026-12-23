@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/services"
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
 )
@@ -23,7 +23,7 @@ func addConsumptionBook(
 	rating *int16,
 	tags []string,
 	finished []time.Time,
-) *models.UserBook {
+) *domain.UserBook {
 	t.Helper()
 	ctx := context.Background()
 	//nolint:exhaustruct // ISBN intentionally absent
@@ -31,7 +31,7 @@ func addConsumptionBook(
 		services.SourceProposal{
 			Source: "manual", Title: title, Authors: []string{"A", "B", "C"},
 		},
-		models.StatusToRead, []string{},
+		domain.StatusToRead, []string{},
 	)
 	require.NoError(t, err)
 	_, err = testDB.Exec(ctx, `
@@ -51,12 +51,12 @@ func TestListConsumption(t *testing.T) {
 
 	five := int16(5)
 	finished := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
-	rated := addConsumptionBook(t, "Consumption Rated", models.StatusRead, &five,
-		[]string{models.TagFavourite, "sci-fi"},
+	rated := addConsumptionBook(t, "Consumption Rated", domain.StatusRead, &five,
+		[]string{domain.TagFavourite, "sci-fi"},
 		[]time.Time{finished.AddDate(-1, 0, 0), finished})
-	addConsumptionBook(t, "Consumption Dropped", models.StatusDropped, nil, nil, nil)
-	addConsumptionBook(t, "Consumption Wishlist", models.StatusToRead, nil, nil, nil)
-	addConsumptionBook(t, "Consumption Reading", models.StatusReading, nil, nil, nil)
+	addConsumptionBook(t, "Consumption Dropped", domain.StatusDropped, nil, nil, nil)
+	addConsumptionBook(t, "Consumption Wishlist", domain.StatusToRead, nil, nil, nil)
+	addConsumptionBook(t, "Consumption Reading", domain.StatusReading, nil, nil, nil)
 
 	events, err := testApp.ListConsumption(ctx, consumptionUserID)
 	require.NoError(t, err)

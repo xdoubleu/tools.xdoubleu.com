@@ -10,22 +10,22 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // archiveRepos is a RepoStore holding one repo.
 type archiveRepos struct {
 	RepoStore
-	repo     models.Repo
+	repo     domain.Repo
 	archived int
 }
 
-func (r *archiveRepos) Get(context.Context, uuid.UUID) (*models.Repo, error) {
+func (r *archiveRepos) Get(context.Context, uuid.UUID) (*domain.Repo, error) {
 	repo := r.repo
 	return &repo, nil
 }
 
-func (r *archiveRepos) Archive(context.Context, uuid.UUID) (*models.Repo, error) {
+func (r *archiveRepos) Archive(context.Context, uuid.UUID) (*domain.Repo, error) {
 	r.archived++
 	return &r.repo, nil
 }
@@ -38,41 +38,41 @@ type archiveTasks struct {
 	next    bool
 }
 
-func (s *archiveTasks) Get(context.Context, uuid.UUID) (*models.Task, error) {
+func (s *archiveTasks) Get(context.Context, uuid.UUID) (*domain.Task, error) {
 	//nolint:exhaustruct // test
-	return &models.Task{RepoID: s.repoID, Title: "t", Body: "b"}, nil
+	return &domain.Task{RepoID: s.repoID, Title: "t", Body: "b"}, nil
 }
 
 func (s *archiveTasks) Create(
-	_ context.Context, t models.Task, _ models.Actor,
-) (*models.Task, error) {
+	_ context.Context, t domain.Task, _ domain.Actor,
+) (*domain.Task, error) {
 	s.created++
 	return &t, nil
 }
 
 func (s *archiveTasks) Update(
-	_ context.Context, t models.Task, _ models.Actor,
-) (*models.Task, error) {
+	_ context.Context, t domain.Task, _ domain.Actor,
+) (*domain.Task, error) {
 	return &t, nil
 }
 
 func (s *archiveTasks) Move(
-	context.Context, uuid.UUID, models.Status,
-) (*models.Task, error) {
-	return &models.Task{}, nil //nolint:exhaustruct // test
+	context.Context, uuid.UUID, domain.Status,
+) (*domain.Task, error) {
+	return &domain.Task{}, nil //nolint:exhaustruct // test
 }
 
-func (s *archiveTasks) List(context.Context, string) ([]models.Task, error) {
+func (s *archiveTasks) List(context.Context, string) ([]domain.Task, error) {
 	return nil, nil
 }
 
 func (s *archiveTasks) NoteAutoPickupOff(context.Context) error { return nil }
 
-func (s *archiveTasks) NextReady(context.Context) (*models.PickupCandidate, error) {
+func (s *archiveTasks) NextReady(context.Context) (*domain.PickupCandidate, error) {
 	if !s.next {
 		return nil, database.ErrResourceNotFound
 	}
-	return &models.PickupCandidate{TaskID: uuid.New()}, nil //nolint:exhaustruct // test
+	return &domain.PickupCandidate{TaskID: uuid.New()}, nil //nolint:exhaustruct // test
 }
 
 type archiveRoutines struct {
@@ -81,28 +81,28 @@ type archiveRoutines struct {
 }
 
 func (r *archiveRoutines) Save(
-	_ context.Context, routine models.Routine,
-) (*models.Routine, error) {
+	_ context.Context, routine domain.Routine,
+) (*domain.Routine, error) {
 	r.saved++
 	return &routine, nil
 }
 
-func boardActor() models.Actor {
-	return models.Actor{
-		Kind: models.ActorHuman, ID: "u", Browser: true, Admin: true, Via: "",
+func boardActor() domain.Actor {
+	return domain.Actor{
+		Kind: domain.ActorHuman, ID: "u", Browser: true, Admin: true, Via: "",
 	}
 }
 
-func scriptActor() models.Actor {
-	return models.Actor{
-		Kind: models.ActorAgent, ID: "a", Browser: false, Admin: false, Via: "",
+func scriptActor() domain.Actor {
+	return domain.Actor{
+		Kind: domain.ActorAgent, ID: "a", Browser: false, Admin: false, Via: "",
 	}
 }
 
 func archivedRepo() *archiveRepos {
 	at := time.Now()
 	return &archiveRepos{ //nolint:exhaustruct // test
-		repo: models.Repo{ArchivedAt: &at}, //nolint:exhaustruct // test
+		repo: domain.Repo{ArchivedAt: &at}, //nolint:exhaustruct // test
 	}
 }
 
@@ -121,7 +121,7 @@ func TestArchiveIsForTheBoardPage(t *testing.T) {
 
 func TestArchivedRepoTasksAreReadOnly(t *testing.T) {
 	in := TaskInput{ //nolint:exhaustruct // test
-		Title: "t", Body: "b", Priority: models.PriorityP2,
+		Title: "t", Body: "b", Priority: domain.PriorityP2,
 	}
 	for name, tc := range map[string]struct {
 		repos     *archiveRepos
@@ -136,7 +136,7 @@ func TestArchivedRepoTasksAreReadOnly(t *testing.T) {
 			id := uuid.New()
 			_, createErr := svc.Create(t.Context(), boardActor(), uuid.New(), in)
 			_, updateErr := svc.Update(t.Context(), boardActor(), id, in)
-			_, moveErr := svc.Move(t.Context(), boardActor(), id, models.StatusBacklog)
+			_, moveErr := svc.Move(t.Context(), boardActor(), id, domain.StatusBacklog)
 			for _, err := range []error{createErr, updateErr, moveErr} {
 				if tc.wantError {
 					require.ErrorContains(t, err, "removed from the board")
@@ -173,7 +173,7 @@ func TestArchivedRepoTakesNoJobs(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 1, routines.saved)
 
-	routine := &models.Routine{ //nolint:exhaustruct // test
+	routine := &domain.Routine{ //nolint:exhaustruct // test
 		Name: "sweep", RepoID: uuid.New(),
 	}
 	_, err = svc.createRoutineJob(t.Context(), routine, "u", "", "")
@@ -186,7 +186,7 @@ func TestNewWiresTheArchivedGuard(t *testing.T) {
 		Repos: archivedRepo(),
 	}, nil, nil, nil, "", "")
 	in := TaskInput{ //nolint:exhaustruct // test
-		Title: "t", Body: "b", Priority: models.PriorityP2,
+		Title: "t", Body: "b", Priority: domain.PriorityP2,
 	}
 	_, err := svc.Tasks.Update(t.Context(), boardActor(), uuid.New(), in)
 	require.ErrorContains(t, err, "removed from the board")
@@ -194,10 +194,10 @@ func TestNewWiresTheArchivedGuard(t *testing.T) {
 
 type archiveJobs struct {
 	JobStore
-	job models.Job
+	job domain.Job
 }
 
-func (j *archiveJobs) Get(context.Context, uuid.UUID) (*models.Job, error) {
+func (j *archiveJobs) Get(context.Context, uuid.UUID) (*domain.Job, error) {
 	job := j.job
 	return &job, nil
 }
@@ -207,7 +207,7 @@ func TestReportedBugsAreFiledForTheJobsRepo(t *testing.T) {
 	tasks := &archiveTasks{repoID: uuid.New()} //nolint:exhaustruct // test
 	//nolint:exhaustruct // only what ReportBlocked reads
 	svc := &JobService{
-		jobs:  &archiveJobs{job: models.Job{RunnerID: &runner}}, //nolint:exhaustruct // test
+		jobs:  &archiveJobs{job: domain.Job{RunnerID: &runner}}, //nolint:exhaustruct // test
 		tasks: tasks,
 		repos: &archiveRepos{}, //nolint:exhaustruct // test
 	}

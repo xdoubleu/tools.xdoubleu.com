@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 )
 
@@ -21,7 +21,7 @@ type FindingsReader interface {
 
 // RepoLister lists the registered repos.
 type RepoLister interface {
-	List(ctx context.Context) ([]models.Repo, error)
+	List(ctx context.Context) ([]domain.Repo, error)
 }
 
 // Source is the services.MonitorSource over every registered repo: red

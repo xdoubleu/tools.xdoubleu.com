@@ -10,10 +10,10 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/books/reader/webpub"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	"tools.xdoubleu.com/internal/kit/database"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 // webPubRoutes serves the Readium manifest and single zip entries of the

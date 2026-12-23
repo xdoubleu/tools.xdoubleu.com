@@ -9,7 +9,7 @@ import (
 	"slices"
 	"time"
 
-	sharedmodels "tools.xdoubleu.com/internal/models"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 )
 
 // refreshEvery is how often the verdicts are brought in step with the backlogs.

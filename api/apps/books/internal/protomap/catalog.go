@@ -1,7 +1,7 @@
 package protomap
 
 import (
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/services"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 )
@@ -44,15 +44,15 @@ func StringPtr(s *string) string {
 	return *s
 }
 
-// ProtoBookToModel converts a proto Book message to a models.Book, carrying
+// ProtoBookToModel converts a proto Book message to a domain.Book, carrying
 // only the catalog metadata fields. The ID field is intentionally left as the
 // zero UUID; callers must set it to the correct book ID before persisting.
-func ProtoBookToModel(pb *booksv1.Book) *models.Book {
+func ProtoBookToModel(pb *booksv1.Book) *domain.Book {
 	if pb == nil {
 		return nil
 	}
 
-	m := &models.Book{ //nolint:exhaustruct // only catalog fields; ID set by caller
+	m := &domain.Book{ //nolint:exhaustruct // only catalog fields; ID set by caller
 		Title:   pb.Title,
 		Authors: pb.Authors,
 	}
@@ -181,7 +181,7 @@ func DuplicatesResponse(
 
 // BooksInExactSourcesResponse maps catalog books onto the wire type.
 func BooksInExactSourcesResponse(
-	books []models.Book,
+	books []domain.Book,
 	coverBaseURL string,
 ) *booksv1.ListBooksInExactSourcesResponse {
 	out := make([]*booksv1.Book, len(books))

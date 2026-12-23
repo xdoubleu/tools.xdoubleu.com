@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
-	"tools.xdoubleu.com/apps/movies/internal/models"
+	"tools.xdoubleu.com/apps/movies/internal/domain"
 	iapp "tools.xdoubleu.com/internal/app"
 )
 
@@ -61,10 +61,10 @@ func (a *Movies) FindTitle(
 func (a *Movies) streamsOnMyServices(
 	ctx context.Context,
 	userID string,
-	t models.Title,
+	t domain.Title,
 ) bool {
 	on, err := a.services.Movies.StreamsOnMyServices(
-		ctx, userID, models.TitleKey{MediaType: t.MediaType, TMDBID: t.TMDBID},
+		ctx, userID, domain.TitleKey{MediaType: t.MediaType, TMDBID: t.TMDBID},
 	)
 	if err != nil {
 		a.Logger.WarnContext(ctx, "streaming providers lookup failed",
@@ -82,7 +82,7 @@ func (a *Movies) WantTitle(ctx context.Context, userID, ref string) error {
 		return &iapp.HTTPError{Status: http.StatusBadRequest, Message: "invalid title ref"}
 	}
 	return a.services.Movies.Want(
-		ctx, userID, models.TitleKey{MediaType: mediaType, TMDBID: tmdbID},
+		ctx, userID, domain.TitleKey{MediaType: mediaType, TMDBID: tmdbID},
 	)
 }
 
@@ -102,9 +102,9 @@ func (a *Movies) MarkTitleSeen(
 	if err != nil {
 		return err
 	}
-	if entry.Status != models.StatusWatched {
+	if entry.Status != domain.StatusWatched {
 		if entry, err = a.services.Movies.SetStatus(
-			ctx, userID, entry.ID, models.StatusWatched, seen.UnknownDate,
+			ctx, userID, entry.ID, domain.StatusWatched, seen.UnknownDate,
 		); err != nil {
 			return err
 		}
@@ -124,11 +124,11 @@ func titleRef(mediaType string, tmdbID int64) string {
 // pickTitle prefers an exact title (or original title) of the media type,
 // the one released in year first, else a match once a subtitle is dropped.
 func pickTitle(
-	results []models.SearchResult,
+	results []domain.SearchResult,
 	mediaType, title string,
 	year int,
-) *models.SearchResult {
-	var best *models.SearchResult
+) *domain.SearchResult {
+	var best *domain.SearchResult
 	var names []string
 	var indices []int
 	for i, r := range results {
@@ -152,7 +152,7 @@ func pickTitle(
 	return best
 }
 
-func releaseYear(t models.Title) int {
+func releaseYear(t domain.Title) int {
 	if t.ReleaseDate == nil {
 		return 0
 	}

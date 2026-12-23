@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const maxRedListed = 50
@@ -17,8 +17,8 @@ const maxRedListed = 50
 func (r *JobsRepository) Stats(
 	ctx context.Context,
 	since time.Time,
-) (*models.FactoryJobStats, error) {
-	var out models.FactoryJobStats
+) (*domain.FactoryJobStats, error) {
+	var out domain.FactoryJobStats
 	phases, err := r.db.Query(ctx, `
 		SELECT phase, count(v),
 			COALESCE(percentile_cont(0.5) WITHIN GROUP (ORDER BY v), 0),
@@ -37,7 +37,7 @@ func (r *JobsRepository) Stats(
 	}
 	defer phases.Close()
 	for phases.Next() {
-		var p models.PhaseStat
+		var p domain.PhaseStat
 		if err = phases.Scan(&p.Phase, &p.Jobs, &p.Median, &p.P90); err != nil {
 			return nil, postgres.PgxErrorToHTTPError(err)
 		}
@@ -59,7 +59,7 @@ func (r *JobsRepository) Stats(
 	}
 	defer days.Close()
 	for days.Next() {
-		var d models.JobDay
+		var d domain.JobDay
 		if err = days.Scan(&d.Day, &d.Jobs, &d.MedianTotal, &d.FirstGreen,
 			&d.FirstRed); err != nil {
 			return nil, postgres.PgxErrorToHTTPError(err)
@@ -82,7 +82,7 @@ func (r *JobsRepository) Stats(
 	}
 	defer red.Close()
 	for red.Next() {
-		var f models.RedFirstRun
+		var f domain.RedFirstRun
 		if err = red.Scan(&f.JobID, &f.TaskNumber, &f.PRURL, &f.CreatedAt); err != nil {
 			return nil, postgres.PgxErrorToHTTPError(err)
 		}

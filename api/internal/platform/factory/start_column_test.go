@@ -9,12 +9,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 func TestAgentTasksAreCreatedInTheirStartColumn(t *testing.T) {
 	browserClient(t)
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 	create := func(args map[string]any) (string, error) {
 		args["repo_id"] = seededRepoID(t)
 		args["body"] = "Do the thing."

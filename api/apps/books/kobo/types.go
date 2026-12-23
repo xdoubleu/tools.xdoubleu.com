@@ -4,7 +4,7 @@ import (
 	_ "embed"
 	"encoding/json"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 // Kobo sync paging headers.
@@ -131,7 +131,7 @@ type bookmark struct {
 	// ContentSourceProgressPercent is within-chapter on devices; we mirror the
 	// whole-book percent.
 	ContentSourceProgressPercent int                  `json:"ContentSourceProgressPercent"`
-	Location                     *models.KoboLocation `json:"Location,omitempty"`
+	Location                     *domain.KoboLocation `json:"Location,omitempty"`
 }
 
 type statusInfo struct {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // AttentionTask is a task waiting on a person, for the Today page.
@@ -26,7 +26,7 @@ func (app *Factory) ListAttentionTasks(
 
 	out := make([]AttentionTask, 0, limit)
 	for _, t := range tasks {
-		if t.Status != models.StatusNeedsYou && t.Status != models.StatusTesting {
+		if t.Status != domain.StatusNeedsYou && t.Status != domain.StatusTesting {
 			continue
 		}
 		if len(out) == limit {

@@ -8,30 +8,30 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/trains/internal/domain"
 	"tools.xdoubleu.com/apps/trains/internal/mocks"
-	"tools.xdoubleu.com/apps/trains/internal/models"
 	"tools.xdoubleu.com/apps/trains/internal/services"
 )
 
-type memStore struct{ rows []models.SavedCommute }
+type memStore struct{ rows []domain.SavedCommute }
 
 func (m *memStore) ListByUser(
 	_ context.Context, _ string,
-) ([]models.SavedCommute, error) {
+) ([]domain.SavedCommute, error) {
 	return m.rows, nil
 }
 
 func (m *memStore) Create(
-	_ context.Context, sc models.SavedCommute,
-) (models.SavedCommute, error) {
+	_ context.Context, sc domain.SavedCommute,
+) (domain.SavedCommute, error) {
 	sc.ID = uuid.New()
 	m.rows = append(m.rows, sc)
 	return sc, nil
 }
 
 func (m *memStore) Update(
-	_ context.Context, sc models.SavedCommute,
-) (models.SavedCommute, error) {
+	_ context.Context, sc domain.SavedCommute,
+) (domain.SavedCommute, error) {
 	return sc, nil
 }
 

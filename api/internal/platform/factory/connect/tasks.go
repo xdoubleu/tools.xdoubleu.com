@@ -10,10 +10,10 @@ import (
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 	"tools.xdoubleu.com/internal/platform/factory/present"
 )
@@ -46,21 +46,21 @@ var _ factoryv1connect.TaskServiceHandler = (*taskConnectHandler)(nil)
 // actorFrom derives the actor from the request: the factory is admin-only, so
 // anyone else is denied, and the auth channel decides whether the actor is a
 // browser session. A request with no recorded channel is not a browser.
-func actorFrom(ctx context.Context) (models.Actor, error) {
+func actorFrom(ctx context.Context) (domain.Actor, error) {
 	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
 	if user == nil {
-		return models.Actor{}, connect.NewError(
+		return domain.Actor{}, connect.NewError(
 			connect.CodeUnauthenticated, "user not authenticated",
 		)
 	}
 	if user.Role != sharedmodels.RoleAdmin {
-		return models.Actor{}, connect.NewError(
+		return domain.Actor{}, connect.NewError(
 			connect.CodePermissionDenied, "admin access required",
 		)
 	}
 	channel := contexttools.GetValue[string](ctx, constants.AuthChannelContextKey)
-	return models.Actor{
-		Kind:    models.ActorHuman,
+	return domain.Actor{
+		Kind:    domain.ActorHuman,
 		ID:      user.ID,
 		Browser: channel != nil && *channel == constants.ChannelBrowser,
 		Admin:   user.Role == sharedmodels.RoleAdmin,
@@ -70,24 +70,24 @@ func actorFrom(ctx context.Context) (models.Actor, error) {
 
 // statusFromProto maps an unknown or unspecified status to "", which the
 // service rejects.
-func statusFromProto(s factoryv1.TaskStatus) models.Status {
+func statusFromProto(s factoryv1.TaskStatus) domain.Status {
 	switch s {
 	case factoryv1.TaskStatus_TASK_STATUS_BACKLOG:
-		return models.StatusBacklog
+		return domain.StatusBacklog
 	case factoryv1.TaskStatus_TASK_STATUS_WAITING:
-		return models.StatusWaiting
+		return domain.StatusWaiting
 	case factoryv1.TaskStatus_TASK_STATUS_READY:
-		return models.StatusReady
+		return domain.StatusReady
 	case factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS:
-		return models.StatusInProgress
+		return domain.StatusInProgress
 	case factoryv1.TaskStatus_TASK_STATUS_IN_REVIEW:
-		return models.StatusInReview
+		return domain.StatusInReview
 	case factoryv1.TaskStatus_TASK_STATUS_NEEDS_YOU:
-		return models.StatusNeedsYou
+		return domain.StatusNeedsYou
 	case factoryv1.TaskStatus_TASK_STATUS_DONE:
-		return models.StatusDone
+		return domain.StatusDone
 	case factoryv1.TaskStatus_TASK_STATUS_TESTING:
-		return models.StatusTesting
+		return domain.StatusTesting
 	case factoryv1.TaskStatus_TASK_STATUS_UNSPECIFIED:
 		return ""
 	}
@@ -99,16 +99,16 @@ func waitFromProto(w *factoryv1.WaitParams) *services.WaitInput {
 	if w == nil {
 		return nil
 	}
-	kind := models.WaitKind("")
+	kind := domain.WaitKind("")
 	switch w.Kind {
 	case factoryv1.WaitKind_WAIT_KIND_TASKS:
-		kind = models.WaitTasks
+		kind = domain.WaitTasks
 	case factoryv1.WaitKind_WAIT_KIND_DEPLOY:
-		kind = models.WaitDeploy
+		kind = domain.WaitDeploy
 	case factoryv1.WaitKind_WAIT_KIND_OWNER:
-		kind = models.WaitOwner
+		kind = domain.WaitOwner
 	case factoryv1.WaitKind_WAIT_KIND_PULL_REQUEST:
-		kind = models.WaitPullRequest
+		kind = domain.WaitPullRequest
 	case factoryv1.WaitKind_WAIT_KIND_UNSPECIFIED:
 	}
 	return &services.WaitInput{
@@ -118,18 +118,18 @@ func waitFromProto(w *factoryv1.WaitParams) *services.WaitInput {
 
 // priorityFromProto maps unspecified to "", which the service defaults on
 // create, and an unknown value to one the service rejects.
-func priorityFromProto(p factoryv1.TaskPriority) models.Priority {
+func priorityFromProto(p factoryv1.TaskPriority) domain.Priority {
 	switch p {
 	case factoryv1.TaskPriority_TASK_PRIORITY_P0:
-		return models.PriorityP0
+		return domain.PriorityP0
 	case factoryv1.TaskPriority_TASK_PRIORITY_P1:
-		return models.PriorityP1
+		return domain.PriorityP1
 	case factoryv1.TaskPriority_TASK_PRIORITY_P2:
-		return models.PriorityP2
+		return domain.PriorityP2
 	case factoryv1.TaskPriority_TASK_PRIORITY_UNSPECIFIED:
 		return ""
 	}
-	return models.PriorityInvalid
+	return domain.PriorityInvalid
 }
 
 func (h *taskConnectHandler) ListTasks(
@@ -140,7 +140,7 @@ func (h *taskConnectHandler) ListTasks(
 	if err != nil {
 		return nil, err
 	}
-	board, err := h.app.Services.Board.ListTasks(ctx, actor, models.TaskFilter{
+	board, err := h.app.Services.Board.ListTasks(ctx, actor, domain.TaskFilter{
 		Query: "", Status: statusFromProto(req.Status), RepoID: nil, Label: "",
 		Signal: req.Signal,
 	})

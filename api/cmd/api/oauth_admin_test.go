@@ -10,7 +10,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"tools.xdoubleu.com/internal/config"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/connectflow"
 )
 
@@ -78,7 +78,7 @@ func TestOAuthStartRoute_AsAdmin(t *testing.T) {
 	require.NotEmpty(t, state)
 	provider, userID, ok := testApp.oauthState.Consume(state)
 	require.True(t, ok)
-	assert.Equal(t, models.OAuthProviderSentry, provider)
+	assert.Equal(t, domain.OAuthProviderSentry, provider)
 	assert.Equal(t, testUserID, userID)
 }
 
@@ -113,7 +113,7 @@ func TestOAuthCallbackRoute_ProviderMismatch(t *testing.T) {
 	promoteToAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 
-	state := testApp.oauthState.New(models.OAuthProviderGithub, testUserID)
+	state := testApp.oauthState.New(domain.OAuthProviderGithub, testUserID)
 	rr := doInProcess(
 		t, http.MethodGet,
 		"/admin/oauth/sentry/callback?state="+state+"&code=x",
@@ -142,7 +142,7 @@ func TestOAuthCallbackRoute_ExchangeFailure(t *testing.T) {
 		},
 	)
 
-	state := testApp.oauthState.New(models.OAuthProviderSentry, testUserID)
+	state := testApp.oauthState.New(domain.OAuthProviderSentry, testUserID)
 	rr := doInProcess(
 		t, http.MethodGet,
 		"/admin/oauth/sentry/callback?state="+state+"&code=bad-code",
@@ -155,7 +155,7 @@ func TestOAuthCallbackRoute_ExchangeFailure(t *testing.T) {
 
 	_, _, getErr := testApp.oauthConnRepo.Get(
 		t.Context(),
-		models.OAuthProviderSentry,
+		domain.OAuthProviderSentry,
 	)
 	assert.Error(t, getErr, "a failed exchange must not store a connection")
 }
@@ -183,7 +183,7 @@ func TestOAuthCallbackRoute_Success(t *testing.T) {
 		},
 	)
 
-	state := testApp.oauthState.New(models.OAuthProviderSentry, testUserID)
+	state := testApp.oauthState.New(domain.OAuthProviderSentry, testUserID)
 	rr := doInProcess(
 		t, http.MethodGet,
 		"/admin/oauth/sentry/callback?state="+state+"&code=good-code",
@@ -196,7 +196,7 @@ func TestOAuthCallbackRoute_Success(t *testing.T) {
 
 	tok, _, getErr := testApp.oauthConnRepo.Get(
 		t.Context(),
-		models.OAuthProviderSentry,
+		domain.OAuthProviderSentry,
 	)
 	require.NoError(t, getErr)
 	assert.Equal(t, "new-token", tok.AccessToken)

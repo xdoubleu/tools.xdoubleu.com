@@ -9,32 +9,32 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 type oneRepo struct {
 	RepoStore
 }
 
-func testRepo() models.Repo {
-	var repo models.Repo
+func testRepo() domain.Repo {
+	var repo domain.Repo
 	repo.ID, repo.Owner, repo.Name = uuid.New(), "o", "r"
 	return repo
 }
 
-func (oneRepo) List(context.Context) ([]models.Repo, error) {
-	return []models.Repo{testRepo()}, nil
+func (oneRepo) List(context.Context) ([]domain.Repo, error) {
+	return []domain.Repo{testRepo()}, nil
 }
 
 type noLinked struct {
 	LinkedPullRequestStore
 }
 
-func (noLinked) Open(context.Context, int) ([]models.LinkedPullRequest, error) {
+func (noLinked) Open(context.Context, int) ([]domain.LinkedPullRequest, error) {
 	return nil, nil
 }
 
-func (noLinked) UpsertMany(context.Context, []models.LinkedPullRequest) error {
+func (noLinked) UpsertMany(context.Context, []domain.LinkedPullRequest) error {
 	return nil
 }
 

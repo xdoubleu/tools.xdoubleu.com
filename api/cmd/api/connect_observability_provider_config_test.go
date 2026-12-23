@@ -11,31 +11,31 @@ import (
 	"golang.org/x/oauth2"
 
 	observabilityv1 "tools.xdoubleu.com/gen/observability/v1"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/github"
 	obs "tools.xdoubleu.com/internal/platform/obs"
 	"tools.xdoubleu.com/internal/platform/sentryapi"
 )
 
 func TestProtoProviderConfig(t *testing.T) {
-	assert.Nil(t, obs.ProtoProviderConfig(models.OAuthProviderGithub, nil), "unset config")
+	assert.Nil(t, obs.ProtoProviderConfig(domain.OAuthProviderGithub, nil), "unset config")
 	assert.Nil(
-		t, obs.ProtoProviderConfig(models.OAuthProviderGithub, []byte(`not json`)),
+		t, obs.ProtoProviderConfig(domain.OAuthProviderGithub, []byte(`not json`)),
 		"malformed JSON degrades to unset rather than erroring",
 	)
 	assert.Nil(
-		t, obs.ProtoProviderConfig(models.OAuthProviderGithub, []byte(`{"repo":""}`)),
+		t, obs.ProtoProviderConfig(domain.OAuthProviderGithub, []byte(`{"repo":""}`)),
 		"empty repo degrades to unset",
 	)
 	assert.Nil(
-		t, obs.ProtoProviderConfig(models.OAuthProviderSentry, []byte(`{"org":""}`)),
+		t, obs.ProtoProviderConfig(domain.OAuthProviderSentry, []byte(`{"org":""}`)),
 		"empty org degrades to unset",
 	)
 	assert.Nil(t, obs.ProtoProviderConfig("unknown", []byte(`{}`)), "unknown provider")
 
 	cfg := obs.ProtoProviderConfig(
-		models.OAuthProviderSentry, []byte(`{"org":"o","projects":["a","b"]}`),
+		domain.OAuthProviderSentry, []byte(`{"org":"o","projects":["a","b"]}`),
 	)
 	require.NotNil(t, cfg)
 	assert.Equal(t, "o", cfg.GetSentry().GetOrg())
@@ -56,7 +56,7 @@ func TestGetProviderOptions_Github(t *testing.T) {
 	)
 
 	req := &observabilityv1.GetProviderOptionsRequest{
-		Provider: string(models.OAuthProviderGithub),
+		Provider: string(domain.OAuthProviderGithub),
 	}
 	resp, err := observabilityClient(
 		t,
@@ -77,7 +77,7 @@ func TestGetProviderOptions_SentryOrgsThenProjects(t *testing.T) {
 	)
 
 	req := &observabilityv1.GetProviderOptionsRequest{
-		Provider:  string(models.OAuthProviderSentry),
+		Provider:  string(domain.OAuthProviderSentry),
 		SentryOrg: "org-a",
 	}
 	resp, err := observabilityClient(
@@ -100,7 +100,7 @@ func TestGetProviderOptions_SentryOrgs(t *testing.T) {
 	)
 
 	req := &observabilityv1.GetProviderOptionsRequest{
-		Provider: string(models.OAuthProviderSentry),
+		Provider: string(domain.OAuthProviderSentry),
 	}
 	resp, err := observabilityClient(
 		t,
@@ -117,7 +117,7 @@ func TestGetProviderOptions_SentryOrgsError(t *testing.T) {
 	)
 
 	req := &observabilityv1.GetProviderOptionsRequest{
-		Provider: string(models.OAuthProviderSentry),
+		Provider: string(domain.OAuthProviderSentry),
 	}
 	_, err := observabilityClient(
 		t,
@@ -134,7 +134,7 @@ func TestGetProviderOptions_SentryProjectsError(t *testing.T) {
 	)
 
 	req := &observabilityv1.GetProviderOptionsRequest{
-		Provider:  string(models.OAuthProviderSentry),
+		Provider:  string(domain.OAuthProviderSentry),
 		SentryOrg: "org-a",
 	}
 	_, err := observabilityClient(
@@ -154,7 +154,7 @@ func TestGetProviderOptions_NotConnected(t *testing.T) {
 	)
 
 	req := &observabilityv1.GetProviderOptionsRequest{
-		Provider: string(models.OAuthProviderGithub),
+		Provider: string(domain.OAuthProviderGithub),
 	}
 	_, err := observabilityClient(
 		t,
@@ -181,7 +181,7 @@ func TestGetProviderOptions_NonAdmin(t *testing.T) {
 	demoteToUser(t)
 
 	req := &observabilityv1.GetProviderOptionsRequest{
-		Provider: string(models.OAuthProviderGithub),
+		Provider: string(domain.OAuthProviderGithub),
 	}
 	_, err := observabilityClient(
 		t,
@@ -196,7 +196,7 @@ func TestSetProviderConfig_Github(t *testing.T) {
 
 	require.NoError(t, testApp.oauthConnRepo.Upsert(
 		t.Context(),
-		models.OAuthProviderGithub,
+		domain.OAuthProviderGithub,
 		&oauth2.Token{ //nolint:exhaustruct // other token fields unused in test
 			AccessToken: "tok",
 		},
@@ -205,7 +205,7 @@ func TestSetProviderConfig_Github(t *testing.T) {
 	))
 
 	req := &observabilityv1.SetProviderConfigRequest{
-		Provider: string(models.OAuthProviderGithub),
+		Provider: string(domain.OAuthProviderGithub),
 		Config: &observabilityv1.ProviderConfig{
 			Config: &observabilityv1.ProviderConfig_Github{
 				Github: &observabilityv1.GithubConfig{Repo: "o/r"},
@@ -217,7 +217,7 @@ func TestSetProviderConfig_Github(t *testing.T) {
 	).SetProviderConfig(withCookies(context.Background(), accessToken), req)
 	require.NoError(t, err)
 
-	_, conn, err := testApp.oauthConnRepo.Get(t.Context(), models.OAuthProviderGithub)
+	_, conn, err := testApp.oauthConnRepo.Get(t.Context(), domain.OAuthProviderGithub)
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"repo":"o/r"}`, string(conn.Config))
 
@@ -227,7 +227,7 @@ func TestSetProviderConfig_Github(t *testing.T) {
 	).ListOAuthConnections(withCookies(context.Background(), accessToken), listReq)
 	require.NoError(t, err)
 	for _, c := range listResp.Connections {
-		if c.Provider == string(models.OAuthProviderGithub) {
+		if c.Provider == string(domain.OAuthProviderGithub) {
 			require.NotNil(t, c.Config)
 			assert.Equal(t, "o/r", c.Config.GetGithub().GetRepo())
 		}
@@ -241,7 +241,7 @@ func TestSetProviderConfig_Sentry(t *testing.T) {
 
 	require.NoError(t, testApp.oauthConnRepo.Upsert(
 		t.Context(),
-		models.OAuthProviderSentry,
+		domain.OAuthProviderSentry,
 		&oauth2.Token{ //nolint:exhaustruct // other token fields unused in test
 			AccessToken: "tok",
 		},
@@ -250,7 +250,7 @@ func TestSetProviderConfig_Sentry(t *testing.T) {
 	))
 
 	req := &observabilityv1.SetProviderConfigRequest{
-		Provider: string(models.OAuthProviderSentry),
+		Provider: string(domain.OAuthProviderSentry),
 		Config: &observabilityv1.ProviderConfig{
 			Config: &observabilityv1.ProviderConfig_Sentry{
 				Sentry: &observabilityv1.SentryConfig{
@@ -264,7 +264,7 @@ func TestSetProviderConfig_Sentry(t *testing.T) {
 	).SetProviderConfig(withCookies(context.Background(), accessToken), req)
 	require.NoError(t, err)
 
-	_, conn, err := testApp.oauthConnRepo.Get(t.Context(), models.OAuthProviderSentry)
+	_, conn, err := testApp.oauthConnRepo.Get(t.Context(), domain.OAuthProviderSentry)
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"org":"org-a","projects":["p1","p2"]}`, string(conn.Config))
 }
@@ -275,7 +275,7 @@ func TestSetProviderConfig_MissingFields(t *testing.T) {
 	clearOAuthConnections(t)
 
 	req := &observabilityv1.SetProviderConfigRequest{
-		Provider: string(models.OAuthProviderGithub),
+		Provider: string(domain.OAuthProviderGithub),
 		Config:   &observabilityv1.ProviderConfig{},
 	}
 	_, err := observabilityClient(
@@ -306,7 +306,7 @@ func TestSetProviderConfig_NotConnected(t *testing.T) {
 	clearOAuthConnections(t)
 
 	req := &observabilityv1.SetProviderConfigRequest{
-		Provider: string(models.OAuthProviderGithub),
+		Provider: string(domain.OAuthProviderGithub),
 		Config: &observabilityv1.ProviderConfig{
 			Config: &observabilityv1.ProviderConfig_Github{
 				Github: &observabilityv1.GithubConfig{Repo: "o/r"},
@@ -324,7 +324,7 @@ func TestSetProviderConfig_NonAdmin(t *testing.T) {
 	demoteToUser(t)
 
 	req := &observabilityv1.SetProviderConfigRequest{
-		Provider: string(models.OAuthProviderGithub),
+		Provider: string(domain.OAuthProviderGithub),
 		Config: &observabilityv1.ProviderConfig{
 			Config: &observabilityv1.ProviderConfig_Github{
 				Github: &observabilityv1.GithubConfig{Repo: "o/r"},

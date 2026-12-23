@@ -3,8 +3,8 @@ package repositories
 import (
 	"context"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/models"
 )
 
 type DBStatsRepository struct {
@@ -29,7 +29,7 @@ func (r *DBStatsRepository) TotalSize(ctx context.Context) (int64, error) {
 // first.
 func (r *DBStatsRepository) SchemaSizes(
 	ctx context.Context,
-) ([]models.SchemaStats, error) {
+) ([]domain.SchemaStats, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT n.nspname,
 		       COALESCE(SUM(pg_total_relation_size(c.oid)), 0)::bigint,
@@ -47,9 +47,9 @@ func (r *DBStatsRepository) SchemaSizes(
 	}
 	defer rows.Close()
 
-	var stats []models.SchemaStats
+	var stats []domain.SchemaStats
 	for rows.Next() {
-		var s models.SchemaStats
+		var s domain.SchemaStats
 		if err = rows.Scan(&s.Name, &s.SizeBytes, &s.TableCount); err != nil {
 			return nil, err
 		}

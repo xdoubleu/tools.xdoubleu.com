@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 func TestKoboPutState_ReturnsUpdateResultsAck(t *testing.T) {
@@ -62,7 +62,7 @@ func TestKoboPutState_StoresFullLocationAndReadAt(t *testing.T) {
 	)
 	require.NoError(t, err)
 	require.NotNil(t, state.KoboLocation)
-	assert.Equal(t, models.KoboLocation{
+	assert.Equal(t, domain.KoboLocation{
 		Source: "OEBPS/chapter03.xhtml",
 		Type:   "KoboSpan",
 		Value:  "kobo.12.3",
@@ -192,8 +192,8 @@ func TestKoboGetState_WebWriteClearsKoboLocation(t *testing.T) {
 		kepubLocationPut(30, "kobo.12.3", "Reading", "2026-09-30T08:15:42Z"))
 	require.NoError(t, testApp.TestSeeds().Services.Books.UpdateReadingProgress(
 		context.Background(),
-		models.BookReadingState{ //nolint:exhaustruct //optional fields
-			UserID: owner, BookID: bookID, Source: models.ReadingSourceWeb, Percent: 55,
+		domain.BookReadingState{ //nolint:exhaustruct //optional fields
+			UserID: owner, BookID: bookID, Source: domain.ReadingSourceWeb, Percent: 55,
 		},
 	))
 
@@ -208,13 +208,13 @@ func TestReadingStateRepo_KoboLocationAndReadAtRoundTrip(t *testing.T) {
 	book := addUniqueBook(t)
 	ctx := context.Background()
 	readAt := time.Date(2026, 9, 30, 8, 15, 42, 0, time.UTC)
-	loc := models.KoboLocation{Source: "a.xhtml", Type: "KoboSpan", Value: "kobo.3.4"}
+	loc := domain.KoboLocation{Source: "a.xhtml", Type: "KoboSpan", Value: "kobo.3.4"}
 
 	require.NoError(t, testApp.TestSeeds().Repositories.ReadingState.Upsert(ctx,
-		models.BookReadingState{ //nolint:exhaustruct //UpdatedAt set by DB
+		domain.BookReadingState{ //nolint:exhaustruct //UpdatedAt set by DB
 			UserID:       userID,
 			BookID:       book.ID,
-			Source:       models.ReadingSourceKobo,
+			Source:       domain.ReadingSourceKobo,
 			Percent:      12,
 			KoboLocation: &loc,
 			ReadAt:       &readAt,
@@ -222,7 +222,7 @@ func TestReadingStateRepo_KoboLocationAndReadAtRoundTrip(t *testing.T) {
 
 	states, err := testApp.TestSeeds().Repositories.ReadingState.ListByUser(ctx, userID)
 	require.NoError(t, err)
-	var got *models.BookReadingState
+	var got *domain.BookReadingState
 	for i := range states {
 		if states[i].BookID == book.ID {
 			got = &states[i]
@@ -245,17 +245,17 @@ func TestMergeBooks_CopiedReadingStateDropsKoboLocation(t *testing.T) {
 		t,
 		"KoboLocA",
 		"9780021570001",
-		models.StatusReading,
+		domain.StatusReading,
 		[]string{},
 	)
-	loser := addMergeBook(t, "KoboLocB", "9780021570002", models.StatusReading, []string{})
+	loser := addMergeBook(t, "KoboLocB", "9780021570002", domain.StatusReading, []string{})
 	require.NoError(t, testApp.TestSeeds().Repositories.ReadingState.Upsert(ctx,
-		models.BookReadingState{ //nolint:exhaustruct //UpdatedAt set by DB
+		domain.BookReadingState{ //nolint:exhaustruct //UpdatedAt set by DB
 			UserID:  mergeTestUser,
 			BookID:  loser.BookID,
-			Source:  models.ReadingSourceKobo,
+			Source:  domain.ReadingSourceKobo,
 			Percent: 33,
-			KoboLocation: &models.KoboLocation{
+			KoboLocation: &domain.KoboLocation{
 				Source: "b.xhtml", Type: "KoboSpan", Value: "kobo.9.9",
 			},
 		}))

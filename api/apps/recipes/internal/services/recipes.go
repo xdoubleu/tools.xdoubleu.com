@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/recipes/internal/models"
+	"tools.xdoubleu.com/apps/recipes/internal/domain"
 	"tools.xdoubleu.com/apps/recipes/internal/repositories"
 	"tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/kit/database"
@@ -21,16 +21,16 @@ const errNotInFamily = "You do not have access to this recipe"
 type recipesStore interface {
 	ListForFamily(
 		ctx context.Context, familyID uuid.UUID, mealType, effort string, limit, offset int32,
-	) ([]models.Recipe, bool, error)
-	GetByID(ctx context.Context, id uuid.UUID) (*models.Recipe, error)
-	GetIngredients(ctx context.Context, id uuid.UUID) ([]models.Ingredient, error)
-	Create(ctx context.Context, recipe models.Recipe) (*models.Recipe, error)
+	) ([]domain.Recipe, bool, error)
+	GetByID(ctx context.Context, id uuid.UUID) (*domain.Recipe, error)
+	GetIngredients(ctx context.Context, id uuid.UUID) ([]domain.Ingredient, error)
+	Create(ctx context.Context, recipe domain.Recipe) (*domain.Recipe, error)
 	ReplaceIngredients(
 		ctx context.Context,
 		id uuid.UUID,
-		ingredients []models.Ingredient,
+		ingredients []domain.Ingredient,
 	) error
-	Update(ctx context.Context, recipe models.Recipe) error
+	Update(ctx context.Context, recipe domain.Recipe) error
 	Delete(ctx context.Context, id uuid.UUID, familyID uuid.UUID) error
 }
 
@@ -45,7 +45,7 @@ type RecipeService struct {
 }
 
 func validateCategories(mealType, effort string) error {
-	if !models.ValidMealType(mealType) || !models.ValidEffort(effort) {
+	if !domain.ValidMealType(mealType) || !domain.ValidEffort(effort) {
 		return app.NewBadRequestError("Unknown meal type or effort")
 	}
 	return nil
@@ -58,7 +58,7 @@ func (s *RecipeService) List(
 	effort string,
 	limit int32,
 	offset int32,
-) ([]models.Recipe, bool, error) {
+) ([]domain.Recipe, bool, error) {
 	if err := validateCategories(mealType, effort); err != nil {
 		return nil, false, err
 	}
@@ -75,7 +75,7 @@ func (s *RecipeService) Get(
 	ctx context.Context,
 	id uuid.UUID,
 	userID string,
-) (*models.Recipe, bool, error) {
+) (*domain.Recipe, bool, error) {
 	recipe, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, false, err
@@ -104,7 +104,7 @@ func (s *RecipeService) GetScaled(
 	id uuid.UUID,
 	userID string,
 	requestedServings int,
-) (*models.Recipe, bool, int, []models.Ingredient, error) {
+) (*domain.Recipe, bool, int, []domain.Ingredient, error) {
 	recipe, canEdit, err := s.Get(ctx, id, userID)
 	if err != nil {
 		return nil, false, 0, nil, err
@@ -116,7 +116,7 @@ func (s *RecipeService) GetScaled(
 	}
 
 	ratio := float64(servings) / float64(recipe.BaseServings)
-	scaled := make([]models.Ingredient, len(recipe.Ingredients))
+	scaled := make([]domain.Ingredient, len(recipe.Ingredients))
 	for i, ing := range recipe.Ingredients {
 		scaled[i] = ing
 		scaled[i].Amount = ing.Amount * ratio
@@ -132,7 +132,7 @@ func (s *RecipeService) Create(
 	userID string,
 	in RecipeInput,
 	opts ...CreateOption,
-) (*models.Recipe, error) {
+) (*domain.Recipe, error) {
 	recipe := in.toRecipe()
 	for _, opt := range opts {
 		opt(&recipe)
@@ -143,8 +143,8 @@ func (s *RecipeService) Create(
 func (s *RecipeService) create(
 	ctx context.Context,
 	userID string,
-	recipe models.Recipe,
-) (*models.Recipe, error) {
+	recipe domain.Recipe,
+) (*domain.Recipe, error) {
 	if err := validateCategories(recipe.MealType, recipe.Effort); err != nil {
 		return nil, err
 	}
@@ -216,7 +216,7 @@ func (s *RecipeService) UpdateKeepingDraft(
 func (s *RecipeService) update(
 	ctx context.Context,
 	userID string,
-	recipe models.Recipe,
+	recipe domain.Recipe,
 	keepDraft bool,
 ) error {
 	if err := validateCategories(recipe.MealType, recipe.Effort); err != nil {

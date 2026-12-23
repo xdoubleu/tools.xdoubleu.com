@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 // Dropped has no dedicated LibraryResponse field, so groupByStatus always
@@ -23,10 +23,10 @@ func TestGroupByStatus_Empty(t *testing.T) {
 }
 
 func TestGroupByStatus_SkipsStandardStatuses(t *testing.T) {
-	books := []models.UserBook{
-		{Status: models.StatusToRead},  //nolint:exhaustruct //only Status needed
-		{Status: models.StatusReading}, //nolint:exhaustruct //only Status needed
-		{Status: models.StatusRead},    //nolint:exhaustruct //only Status needed
+	books := []domain.UserBook{
+		{Status: domain.StatusToRead},  //nolint:exhaustruct //only Status needed
+		{Status: domain.StatusReading}, //nolint:exhaustruct //only Status needed
+		{Status: domain.StatusRead},    //nolint:exhaustruct //only Status needed
 	}
 	shelves := groupByStatus(books, nil)
 	assert.Len(t, shelves, 1)
@@ -47,7 +47,7 @@ func TestGroupByStatus_RegisteredEmptyShelfSurfaces(t *testing.T) {
 // A registered shelf that also has books must not be duplicated — the
 // book-derived entry wins and keeps its reading.
 func TestGroupByStatus_RegisteredShelfWithBooksNotDuplicated(t *testing.T) {
-	books := []models.UserBook{
+	books := []domain.UserBook{
 		{Status: "favorites"}, //nolint:exhaustruct //only Status needed
 	}
 	shelves := groupByStatus(books, []string{"favorites"})
@@ -61,9 +61,9 @@ func TestGroupByStatus_RegisteredShelfWithBooksNotDuplicated(t *testing.T) {
 // built-in statuses it flows through groupByStatus as a shelf named
 // "dropped" rather than disappearing from the library.
 func TestGroupByStatus_DroppedBecomesShelf(t *testing.T) {
-	books := []models.UserBook{
-		{Status: models.StatusDropped}, //nolint:exhaustruct //only Status needed
-		{Status: models.StatusToRead},  //nolint:exhaustruct //only Status needed
+	books := []domain.UserBook{
+		{Status: domain.StatusDropped}, //nolint:exhaustruct //only Status needed
+		{Status: domain.StatusToRead},  //nolint:exhaustruct //only Status needed
 	}
 	shelves := groupByStatus(books, nil)
 	assert.Len(t, shelves, 1)
@@ -74,7 +74,7 @@ func TestGroupByStatus_DroppedBecomesShelf(t *testing.T) {
 func TestGroupByStatus_CustomStatusBecomesShelf(t *testing.T) {
 	id1 := uuid.New()
 	id2 := uuid.New()
-	books := []models.UserBook{
+	books := []domain.UserBook{
 		{ //nolint:exhaustruct //only ID and Status needed
 			ID:     id1,
 			Status: "favorites",

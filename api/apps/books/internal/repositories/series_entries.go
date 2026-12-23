@@ -3,7 +3,7 @@ package repositories
 import (
 	"context"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
@@ -102,7 +102,7 @@ func (repo *BooksRepository) SetSeriesNotASeries(
 func (repo *BooksRepository) ListSeriesEntries(
 	ctx context.Context,
 	userID string,
-) ([]models.SeriesEntry, error) {
+) ([]domain.SeriesEntry, error) {
 	rows, err := repo.db.Query(ctx, `
 		SELECT name, dropped, not_a_series
 		FROM books.series_entries
@@ -114,9 +114,9 @@ func (repo *BooksRepository) ListSeriesEntries(
 	}
 	defer rows.Close()
 
-	var out []models.SeriesEntry
+	var out []domain.SeriesEntry
 	for rows.Next() {
-		var e models.SeriesEntry
+		var e domain.SeriesEntry
 		if scanErr := rows.Scan(&e.Name, &e.Dropped, &e.NotASeries); scanErr != nil {
 			return nil, postgres.PgxErrorToHTTPError(scanErr)
 		}

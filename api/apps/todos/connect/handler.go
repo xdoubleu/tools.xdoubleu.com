@@ -13,9 +13,9 @@ import (
 	todosv1 "tools.xdoubleu.com/gen/todos/v1"
 	"tools.xdoubleu.com/gen/todos/v1/todosv1connect"
 	"tools.xdoubleu.com/internal/connecttools"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 type Handler struct {

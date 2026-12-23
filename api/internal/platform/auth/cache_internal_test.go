@@ -6,14 +6,14 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
-func testUser(id string) models.User {
-	return models.User{
+func testUser(id string) domain.User {
+	return domain.User{
 		ID:          id,
 		Email:       id + "@example.com",
-		Role:        models.RoleUser,
+		Role:        domain.RoleUser,
 		AppAccess:   []string{},
 		WriteAccess: []string{},
 		PrincipalID: "",

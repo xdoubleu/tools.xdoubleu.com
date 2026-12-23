@@ -3,14 +3,14 @@ package oauthconn
 import (
 	"strings"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 // ScopesAreStale reports whether conn lacks a required scope and must be
 // re-authorized. It compares the *requested* scope: providers normalize the
 // granted echo (GitHub reduces `repo security_events` to `repo`). Rows without
 // a requested scope fall back to the granted check.
-func ScopesAreStale(conn *models.OAuthConnection, required []string) bool {
+func ScopesAreStale(conn *domain.OAuthConnection, required []string) bool {
 	if conn == nil {
 		return false
 	}

@@ -7,9 +7,9 @@ import (
 
 	homev1 "tools.xdoubleu.com/gen/home/v1"
 	"tools.xdoubleu.com/gen/home/v1/homev1connect"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 // Handler serves home.v1.HomeService.

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 type depStore struct {
@@ -19,8 +19,8 @@ type depStore struct {
 	body string
 }
 
-func (d depStore) Get(context.Context, uuid.UUID) (*models.Task, error) {
-	var task models.Task
+func (d depStore) Get(context.Context, uuid.UUID) (*domain.Task, error) {
+	var task domain.Task
 	task.Body = d.body
 	return &task, nil
 }
@@ -29,11 +29,11 @@ func (d depStore) ByKeys(
 	_ context.Context,
 	_ []uuid.UUID,
 	nums []int64,
-) ([]models.Task, error) {
-	var out []models.Task
+) ([]domain.Task, error) {
+	var out []domain.Task
 	for _, n := range nums {
 		if slices.Contains(d.have, n) {
-			var task models.Task
+			var task domain.Task
 			task.Number = n
 			out = append(out, task)
 		}
@@ -72,9 +72,9 @@ func TestMoveToReadyChecksDependencies(t *testing.T) {
 	s := &TaskService{repo: depStore{
 		TaskStore: nil, have: nil, body: "Depends on slice 1/5",
 	}, repos: nil}
-	admin := models.Actor{
-		Kind: models.ActorHuman, ID: "u", Browser: true, Admin: true, Via: "",
+	admin := domain.Actor{
+		Kind: domain.ActorHuman, ID: "u", Browser: true, Admin: true, Via: "",
 	}
-	_, err := s.Move(t.Context(), admin, uuid.New(), models.StatusReady)
+	_, err := s.Move(t.Context(), admin, uuid.New(), domain.StatusReady)
 	assert.Equal(t, http.StatusBadRequest, status(t, err))
 }

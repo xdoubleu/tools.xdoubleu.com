@@ -9,16 +9,16 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 // Library is the book/reading-state storage the protocol reads and writes.
 type Library interface {
-	ListKoboSyncBooks(ctx context.Context, userID string) ([]models.KoboSyncBook, error)
+	ListKoboSyncBooks(ctx context.Context, userID string) ([]domain.KoboSyncBook, error)
 	GetKoboSyncBook(
 		ctx context.Context, userID string, bookID uuid.UUID,
-	) (models.KoboSyncBook, error)
-	ListKoboRemovals(ctx context.Context, userID string) ([]models.KoboRemoval, error)
+	) (domain.KoboSyncBook, error)
+	ListKoboRemovals(ctx context.Context, userID string) ([]domain.KoboRemoval, error)
 	UpdateKoboLastSynced(
 		ctx context.Context,
 		userID string,
@@ -29,14 +29,14 @@ type Library interface {
 	WarmUserCovers(ctx context.Context, userID string, bookIDs []uuid.UUID)
 	GetUserBook(
 		ctx context.Context, userID string, bookID uuid.UUID,
-	) (*models.UserBook, error)
+	) (*domain.UserBook, error)
 
 	ListReadingStates(
 		ctx context.Context, userID string,
-	) (map[uuid.UUID]*models.BookReadingState, error)
+	) (map[uuid.UUID]*domain.BookReadingState, error)
 	GetReadingState(
 		ctx context.Context, userID string, bookID uuid.UUID,
-	) (*models.BookReadingState, error)
+	) (*domain.BookReadingState, error)
 	ListKoboDeviceHeld(
 		ctx context.Context, deviceID string,
 	) (map[uuid.UUID]time.Time, error)
@@ -44,30 +44,30 @@ type Library interface {
 		ctx context.Context,
 		deviceID string,
 		bookIDs []uuid.UUID,
-		states map[uuid.UUID]*models.BookReadingState,
+		states map[uuid.UUID]*domain.BookReadingState,
 		held map[uuid.UUID]time.Time,
 		pending map[uuid.UUID]bool,
-	) ([]*models.BookReadingState, error)
+	) ([]*domain.BookReadingState, error)
 	UpdateKoboReadingProgress(
-		ctx context.Context, deviceID string, state models.BookReadingState,
+		ctx context.Context, deviceID string, state domain.BookReadingState,
 	) error
 	ClearKoboLocation(
-		ctx context.Context, userID string, bookID uuid.UUID, loc models.KoboLocation,
+		ctx context.Context, userID string, bookID uuid.UUID, loc domain.KoboLocation,
 	) error
 	SetKoboPosition(
 		ctx context.Context,
 		userID string,
 		bookID uuid.UUID,
-		loc models.KoboLocation,
-		pos models.ReadingPosition,
+		loc domain.KoboLocation,
+		pos domain.ReadingPosition,
 	) error
 
 	LinkKoboStoreBooks(
-		ctx context.Context, userID string, storeBooks []models.KoboStoreBook,
+		ctx context.Context, userID string, storeBooks []domain.KoboStoreBook,
 	) error
 	RecordKoboStoreReading(
-		ctx context.Context, userID string, reading models.KoboStoreReading,
-	) (models.KoboStoreOutcome, error)
+		ctx context.Context, userID string, reading domain.KoboStoreReading,
+	) (domain.KoboStoreOutcome, error)
 }
 
 // Positions translates between Kobo bookmarks and neutral reading positions.
@@ -75,22 +75,22 @@ type Positions interface {
 	KoboLocations(
 		ctx context.Context,
 		userID string,
-		states map[uuid.UUID]*models.BookReadingState,
+		states map[uuid.UUID]*domain.BookReadingState,
 		replaced map[uuid.UUID]bool,
-	) (map[uuid.UUID]*models.KoboLocation, map[uuid.UUID]bool)
+	) (map[uuid.UUID]*domain.KoboLocation, map[uuid.UUID]bool)
 	KoboPosition(
 		ctx context.Context,
 		userID string,
 		bookID uuid.UUID,
-		loc models.KoboLocation,
+		loc domain.KoboLocation,
 		outdated bool,
-	) (*models.ReadingPosition, bool)
+	) (*domain.ReadingPosition, bool)
 	BackfillKoboPosition(
 		ctx context.Context,
 		userID string,
 		bookID uuid.UUID,
-		loc models.KoboLocation,
-		store func(context.Context, models.ReadingPosition) error,
+		loc domain.KoboLocation,
+		store func(context.Context, domain.ReadingPosition) error,
 	)
 }
 
@@ -233,21 +233,21 @@ func UpstreamCoverURL(c CoverParams) string {
 
 // isReplace reports whether b's file was regenerated since it was last
 // sent, so it goes out as a ChangedEntitlement.
-func isReplace(b models.KoboSyncBook) bool {
+func isReplace(b domain.KoboSyncBook) bool {
 	return b.LastSyncedConverterVersion != nil &&
 		*b.LastSyncedConverterVersion != b.ConverterVersion
 }
 
 // coverChanged reports whether b was synced before under a CoverImageId
 // other than coverID; an unrecorded one counts as different.
-func coverChanged(b models.KoboSyncBook, coverID string) bool {
+func coverChanged(b domain.KoboSyncBook, coverID string) bool {
 	return b.LastSyncedConverterVersion != nil &&
 		(b.LastSyncedCoverImageID == nil || *b.LastSyncedCoverImageID != coverID)
 }
 
 // buildMetadata builds BookMetadata; shared by sync and the metadata
 // endpoint because the device cross-checks them.
-func buildMetadata(b models.KoboSyncBook, libraryBase string) BookMetadata {
+func buildMetadata(b domain.KoboSyncBook, libraryBase string) BookMetadata {
 	id := b.BookID.String()
 	return BookMetadata{
 		Title:       b.Title,

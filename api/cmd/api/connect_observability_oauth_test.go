@@ -12,7 +12,7 @@ import (
 	"golang.org/x/oauth2"
 
 	observabilityv1 "tools.xdoubleu.com/gen/observability/v1"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/github"
 	"tools.xdoubleu.com/internal/platform/oauthconn"
 	obs "tools.xdoubleu.com/internal/platform/obs"
@@ -24,10 +24,10 @@ import (
 var githubScopes = github.OAuthConfig("", "", "").Scopes
 
 func TestProviderOptionsError_DecryptFailed(t *testing.T) {
-	err := obs.ProviderOptionsError(models.ErrDecryptFailed)
+	err := obs.ProviderOptionsError(domain.ErrDecryptFailed)
 	assert.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
 	assert.NotErrorIs(
-		t, err, models.ErrDecryptFailed,
+		t, err, domain.ErrDecryptFailed,
 		"the client-facing message must not leak the internal sentinel/cause",
 	)
 }
@@ -73,7 +73,7 @@ func TestListOAuthConnections_AsAdmin_OneConnected(t *testing.T) {
 
 	require.NoError(t, testApp.oauthConnRepo.Upsert(
 		t.Context(),
-		models.OAuthProviderGithub,
+		domain.OAuthProviderGithub,
 		&oauth2.Token{ //nolint:exhaustruct // other fields unused in test
 			AccessToken: "tok",
 		},
@@ -88,7 +88,7 @@ func TestListOAuthConnections_AsAdmin_OneConnected(t *testing.T) {
 	require.NoError(t, err)
 
 	for _, c := range resp.Connections {
-		if c.Provider == string(models.OAuthProviderGithub) {
+		if c.Provider == string(domain.OAuthProviderGithub) {
 			assert.True(t, c.Connected)
 			assert.NotEmpty(t, c.ConnectedAt)
 		} else {
@@ -106,7 +106,7 @@ func TestListOAuthConnections_AsAdmin_StaleScope(t *testing.T) {
 		AccessToken: "tok",
 	}).WithExtra(map[string]any{"scope": "org:read"})
 	require.NoError(t, testApp.oauthConnRepo.Upsert(
-		t.Context(), models.OAuthProviderSentry, tok, testUserID, nil,
+		t.Context(), domain.OAuthProviderSentry, tok, testUserID, nil,
 	))
 
 	req := &observabilityv1.ListOAuthConnectionsRequest{}
@@ -116,7 +116,7 @@ func TestListOAuthConnections_AsAdmin_StaleScope(t *testing.T) {
 	require.NoError(t, err)
 
 	for _, c := range resp.Connections {
-		if c.Provider == string(models.OAuthProviderSentry) {
+		if c.Provider == string(domain.OAuthProviderSentry) {
 			assert.False(
 				t,
 				c.Connected,
@@ -137,7 +137,7 @@ func TestListOAuthConnections_NormalizedGrantedScope_ShowsConnected(t *testing.T
 		AccessToken: "tok",
 	}).WithExtra(map[string]any{"scope": "repo"})
 	require.NoError(t, testApp.oauthConnRepo.Upsert(
-		t.Context(), models.OAuthProviderGithub, tok, testUserID, githubScopes,
+		t.Context(), domain.OAuthProviderGithub, tok, testUserID, githubScopes,
 	))
 
 	req := &observabilityv1.ListOAuthConnectionsRequest{}
@@ -147,7 +147,7 @@ func TestListOAuthConnections_NormalizedGrantedScope_ShowsConnected(t *testing.T
 	require.NoError(t, err)
 
 	for _, c := range resp.Connections {
-		if c.Provider != string(models.OAuthProviderGithub) {
+		if c.Provider != string(domain.OAuthProviderGithub) {
 			continue
 		}
 		assert.True(
@@ -170,7 +170,7 @@ func TestListOAuthConnections_StaleScope_ReportsScopes(t *testing.T) {
 
 	require.NoError(t, testApp.oauthConnRepo.Upsert(
 		t.Context(),
-		models.OAuthProviderGithub,
+		domain.OAuthProviderGithub,
 		&oauth2.Token{ //nolint:exhaustruct // other fields unused in test
 			AccessToken: "tok",
 		},
@@ -185,7 +185,7 @@ func TestListOAuthConnections_StaleScope_ReportsScopes(t *testing.T) {
 	require.NoError(t, err)
 
 	for _, c := range resp.Connections {
-		if c.Provider != string(models.OAuthProviderGithub) {
+		if c.Provider != string(domain.OAuthProviderGithub) {
 			continue
 		}
 		assert.False(t, c.Connected)
@@ -211,7 +211,7 @@ func TestDisconnectOAuthConnection_AsAdmin(t *testing.T) {
 
 	require.NoError(t, testApp.oauthConnRepo.Upsert(
 		t.Context(),
-		models.OAuthProviderGithub,
+		domain.OAuthProviderGithub,
 		&oauth2.Token{ //nolint:exhaustruct // other fields unused in test
 			AccessToken: "tok",
 		},
@@ -220,14 +220,14 @@ func TestDisconnectOAuthConnection_AsAdmin(t *testing.T) {
 	))
 
 	req := &observabilityv1.DisconnectOAuthConnectionRequest{
-		Provider: string(models.OAuthProviderGithub),
+		Provider: string(domain.OAuthProviderGithub),
 	}
 	_, err := observabilityClient(
 		t,
 	).DisconnectOAuthConnection(withCookies(context.Background(), accessToken), req)
 	require.NoError(t, err)
 
-	_, _, err = testApp.oauthConnRepo.Get(t.Context(), models.OAuthProviderGithub)
+	_, _, err = testApp.oauthConnRepo.Get(t.Context(), domain.OAuthProviderGithub)
 	assert.Error(t, err, "connection should be gone after disconnect")
 }
 
@@ -235,7 +235,7 @@ func TestDisconnectOAuthConnection_NonAdmin(t *testing.T) {
 	demoteToUser(t)
 
 	req := &observabilityv1.DisconnectOAuthConnectionRequest{
-		Provider: string(models.OAuthProviderGithub),
+		Provider: string(domain.OAuthProviderGithub),
 	}
 	_, err := observabilityClient(
 		t,
@@ -245,7 +245,7 @@ func TestDisconnectOAuthConnection_NonAdmin(t *testing.T) {
 
 // TestProtoProviderConfig_TodoistReturnsNil hits a case unreachable via RPC.
 func TestProtoProviderConfig_TodoistReturnsNil(t *testing.T) {
-	got := obs.ProtoProviderConfig(models.OAuthProviderTodoist, []byte(`{"x":1}`))
+	got := obs.ProtoProviderConfig(domain.OAuthProviderTodoist, []byte(`{"x":1}`))
 	assert.Nil(t, got)
 }
 

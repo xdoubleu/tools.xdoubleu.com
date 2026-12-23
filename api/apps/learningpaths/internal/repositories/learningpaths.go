@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/learningpaths/internal/models"
+	"tools.xdoubleu.com/apps/learningpaths/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 	"tools.xdoubleu.com/internal/kit/pagination"
@@ -25,7 +25,7 @@ func (r *LearningPathsRepository) ListForUser(
 	userID string,
 	limit int32,
 	offset int32,
-) ([]models.LearningPath, bool, error) {
+) ([]domain.LearningPath, bool, error) {
 	safeLimit, sqlLimit := pagination.Clamp(limit)
 
 	rows, err := r.db.Query(ctx, `
@@ -50,9 +50,9 @@ func (r *LearningPathsRepository) ListForUser(
 	}
 	defer rows.Close()
 
-	var result []models.LearningPath
+	var result []domain.LearningPath
 	for rows.Next() {
-		var lp models.LearningPath
+		var lp domain.LearningPath
 		if err = rows.Scan(
 			&lp.ID, &lp.UserID, &lp.Title, &lp.Goal, &lp.Routine,
 			&lp.CreatedAt, &lp.UpdatedAt, &lp.Paused,
@@ -73,8 +73,8 @@ func (r *LearningPathsRepository) ListForUser(
 func (r *LearningPathsRepository) GetByID(
 	ctx context.Context,
 	id uuid.UUID,
-) (*models.LearningPath, error) {
-	var lp models.LearningPath
+) (*domain.LearningPath, error) {
+	var lp domain.LearningPath
 	var schedulesJSON []byte
 	err := r.db.QueryRow(ctx, `
 		SELECT `+syncColumns+`
@@ -94,7 +94,7 @@ func (r *LearningPathsRepository) GetByID(
 const syncColumns = `id, user_id, title, goal, routine, created_at, updated_at,
 	todoist_section_id, reminder_schedules, paused`
 
-func syncDest(lp *models.LearningPath, schedulesJSON *[]byte) []any {
+func syncDest(lp *domain.LearningPath, schedulesJSON *[]byte) []any {
 	return []any{
 		&lp.ID, &lp.UserID, &lp.Title, &lp.Goal, &lp.Routine,
 		&lp.CreatedAt, &lp.UpdatedAt, &lp.TodoistSectionID,
@@ -106,7 +106,7 @@ func syncDest(lp *models.LearningPath, schedulesJSON *[]byte) []any {
 // Todoist state, oldest first.
 func (r *LearningPathsRepository) ListForSync(
 	ctx context.Context, userID string,
-) ([]models.LearningPath, error) {
+) ([]domain.LearningPath, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT `+syncColumns+`
 		FROM learningpaths.learning_paths
@@ -119,9 +119,9 @@ func (r *LearningPathsRepository) ListForSync(
 	}
 	defer rows.Close()
 
-	var result []models.LearningPath
+	var result []domain.LearningPath
 	for rows.Next() {
-		var lp models.LearningPath
+		var lp domain.LearningPath
 		var schedulesJSON []byte
 		if err = rows.Scan(syncDest(&lp, &schedulesJSON)...); err != nil {
 			return nil, postgres.PgxErrorToHTTPError(err)
@@ -139,8 +139,8 @@ func (r *LearningPathsRepository) ListForSync(
 
 func (r *LearningPathsRepository) Create(
 	ctx context.Context,
-	lp models.LearningPath,
-) (*models.LearningPath, error) {
+	lp domain.LearningPath,
+) (*domain.LearningPath, error) {
 	schedulesJSON, err := schedulesToJSON(lp.ReminderSchedules)
 	if err != nil {
 		return nil, err
@@ -161,7 +161,7 @@ func (r *LearningPathsRepository) Create(
 
 func (r *LearningPathsRepository) Update(
 	ctx context.Context,
-	lp models.LearningPath,
+	lp domain.LearningPath,
 ) error {
 	schedulesJSON, err := schedulesToJSON(lp.ReminderSchedules)
 	if err != nil {
@@ -208,7 +208,7 @@ func (r *LearningPathsRepository) Delete(
 func (r *LearningPathsRepository) ReplaceModules(
 	ctx context.Context,
 	learningPathID uuid.UUID,
-	modules []models.Module,
+	modules []domain.Module,
 ) error {
 	existing, err := r.GetModules(ctx, learningPathID)
 	if err != nil {
@@ -224,7 +224,7 @@ func (r *LearningPathsRepository) ReplaceModules(
 
 		var (
 			moduleID uuid.UUID
-			oldItems []models.Item
+			oldItems []domain.Item
 		)
 		if k := matchModule(existing, used, i, &modules[i]); k >= 0 {
 			used[k] = true
@@ -274,7 +274,7 @@ func (r *LearningPathsRepository) ReplaceModules(
 // title first (the stable key the client round-trips), then the unused module
 // at the same position, so a removed module's row is not taken over by the
 // one that shifts into its place.
-func matchModule(existing []models.Module, used []bool, pos int, m *models.Module) int {
+func matchModule(existing []domain.Module, used []bool, pos int, m *domain.Module) int {
 	for i := range existing {
 		if !used[i] && existing[i].Title == m.Title {
 			return i
@@ -293,7 +293,7 @@ func replaceModuleItems(
 	ctx context.Context,
 	db postgres.DB,
 	moduleID uuid.UUID,
-	oldItems, newItems []models.Item,
+	oldItems, newItems []domain.Item,
 ) error {
 	used := make([]bool, len(oldItems))
 	for j := range newItems {
@@ -346,7 +346,7 @@ func replaceModuleItems(
 // matchItem finds the old item the incoming one continues: same type and
 // description first (the stable key the client round-trips), then the unused
 // item at the same position.
-func matchItem(oldItems []models.Item, used []bool, pos int, item *models.Item) int {
+func matchItem(oldItems []domain.Item, used []bool, pos int, item *domain.Item) int {
 	for i := range oldItems {
 		if !used[i] && oldItems[i].Type == item.Type &&
 			oldItems[i].Description == item.Description {
@@ -362,7 +362,7 @@ func matchItem(oldItems []models.Item, used []bool, pos int, item *models.Item) 
 func (r *LearningPathsRepository) GetModules(
 	ctx context.Context,
 	learningPathID uuid.UUID,
-) ([]models.Module, error) {
+) ([]domain.Module, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT id, learning_path_id, title, sort_order, quiz
 		FROM learningpaths.modules
@@ -375,9 +375,9 @@ func (r *LearningPathsRepository) GetModules(
 	}
 	defer rows.Close()
 
-	var modules []models.Module
+	var modules []domain.Module
 	for rows.Next() {
-		var m models.Module
+		var m domain.Module
 		var quizJSON []byte
 		if err = rows.Scan(
 			&m.ID, &m.LearningPathID, &m.Title, &m.SortOrder, &quizJSON,
@@ -410,7 +410,7 @@ func (r *LearningPathsRepository) GetModules(
 func (r *LearningPathsRepository) getItemsForPath(
 	ctx context.Context,
 	learningPathID uuid.UUID,
-) (map[uuid.UUID][]models.Item, error) {
+) (map[uuid.UUID][]domain.Item, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT i.id, i.module_id, i.type, i.description, i.sort_order, i.completed,
 			i.linked_book_id, i.todoist_task_id, i.due
@@ -425,9 +425,9 @@ func (r *LearningPathsRepository) getItemsForPath(
 	}
 	defer rows.Close()
 
-	result := map[uuid.UUID][]models.Item{}
+	result := map[uuid.UUID][]domain.Item{}
 	for rows.Next() {
-		var item models.Item
+		var item domain.Item
 		if err = rows.Scan(
 			&item.ID, &item.ModuleID, &item.Type, &item.Description,
 			&item.SortOrder, &item.Completed, &item.LinkedBookID, &item.TodoistTaskID,
@@ -446,7 +446,7 @@ func (r *LearningPathsRepository) getItemsForPath(
 func (r *LearningPathsRepository) ReplaceResources(
 	ctx context.Context,
 	learningPathID uuid.UUID,
-	resources []models.Resource,
+	resources []domain.Resource,
 ) error {
 	_, err := r.db.Exec(ctx,
 		`DELETE FROM learningpaths.resources WHERE learning_path_id = $1`,
@@ -489,7 +489,7 @@ func (r *LearningPathsRepository) ReplaceResources(
 func (r *LearningPathsRepository) GetResources(
 	ctx context.Context,
 	learningPathID uuid.UUID,
-) ([]models.Resource, error) {
+) ([]domain.Resource, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT id, learning_path_id, text, sort_order,
 			linked_book_id, linked_feed_item_id
@@ -503,9 +503,9 @@ func (r *LearningPathsRepository) GetResources(
 	}
 	defer rows.Close()
 
-	var resources []models.Resource
+	var resources []domain.Resource
 	for rows.Next() {
-		var res models.Resource
+		var res domain.Resource
 		if err = rows.Scan(
 			&res.ID, &res.LearningPathID, &res.Text, &res.SortOrder,
 			&res.LinkedBookID, &res.LinkedFeedItemID,
@@ -550,8 +550,8 @@ func (r *LearningPathsRepository) RecordItemProgress(
 // title (404 on foreign ownership).
 func (r *LearningPathsRepository) GetItemForUser(
 	ctx context.Context, itemID uuid.UUID, userID string,
-) (*models.ItemForTask, error) {
-	var out models.ItemForTask
+) (*domain.ItemForTask, error) {
+	var out domain.ItemForTask
 	err := r.db.QueryRow(ctx, `
 		SELECT i.id, i.module_id, i.type, i.description, i.sort_order,
 		       i.completed, i.linked_book_id, i.due, lp.title

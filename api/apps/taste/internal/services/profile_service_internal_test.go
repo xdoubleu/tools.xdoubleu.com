@@ -11,13 +11,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
-	"tools.xdoubleu.com/apps/taste/internal/models"
+	"tools.xdoubleu.com/apps/taste/internal/domain"
 	"tools.xdoubleu.com/internal/kit/openrouter"
 )
 
 // memStore records what the service saved.
 type memStore struct {
-	profile    *models.Profile
+	profile    *domain.Profile
 	accept     bool
 	notBefore  time.Time
 	staleAfter time.Time
@@ -27,7 +27,7 @@ type memStore struct {
 	err        error
 }
 
-func (m *memStore) Get(context.Context, string) (*models.Profile, error) {
+func (m *memStore) Get(context.Context, string) (*domain.Profile, error) {
 	return m.profile, m.err
 }
 
@@ -39,7 +39,7 @@ func (m *memStore) Request(
 }
 
 func (m *memStore) SaveGenerated(
-	_ context.Context, _ string, s models.ProfileSections, model string,
+	_ context.Context, _ string, s domain.ProfileSections, model string,
 	startedAt time.Time,
 ) error {
 	m.saved, m.note, m.startedAt = s.Summary+"|"+model, "", startedAt
@@ -128,7 +128,7 @@ func TestProfileService_Request(t *testing.T) {
 
 func TestProfileService_DueAndGet(t *testing.T) {
 	//nolint:exhaustruct // the rest start empty
-	store := &memStore{profile: &models.Profile{UserID: "u"}}
+	store := &memStore{profile: &domain.Profile{UserID: "u"}}
 	s := service(store, answer(""), oneBook)
 	assert.True(t, s.Configured())
 
@@ -224,18 +224,18 @@ func (r recordLLM) Complete(
 	return &openrouter.Response{Model: "m", Content: `{"summary": "S"}`}, nil
 }
 
-type fakeFeedback struct{ verdicts []models.BacklogVerdict }
+type fakeFeedback struct{ verdicts []domain.BacklogVerdict }
 
 func (f fakeFeedback) Feedback(
 	context.Context, string,
-) ([]models.BacklogVerdict, error) {
+) ([]domain.BacklogVerdict, error) {
 	return f.verdicts, nil
 }
 
 func TestProfileService_FeedsBacklogFeedbackToTheModel(t *testing.T) {
 	llm := &recordingLLM{}
 	s := service(&memStore{}, llm, oneBook).WithFeedback(fakeFeedback{
-		verdicts: []models.BacklogVerdict{
+		verdicts: []domain.BacklogVerdict{
 			{Title: "Kept One", Domain: "movies", Dismissed: true},
 		},
 	})

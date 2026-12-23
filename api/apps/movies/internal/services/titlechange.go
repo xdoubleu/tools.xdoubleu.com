@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/movies/internal/models"
+	"tools.xdoubleu.com/apps/movies/internal/domain"
 	"tools.xdoubleu.com/apps/movies/pkg/tmdb"
 )
 
@@ -28,7 +28,7 @@ type SeasonTick struct {
 // watched_at (YYYY-MM-DD).
 func NewTitleChange(status string, rating *int, watchedAt string) (TitleChange, error) {
 	change := TitleChange{Status: status, Rating: nil, WatchedAt: nil}
-	if status != "" && !models.IsStatus(status) {
+	if status != "" && !domain.IsStatus(status) {
 		return change, badRequest("status must be want, watching, watched or dropped")
 	}
 	if rating != nil && (*rating < 0 || *rating > 5) {
@@ -54,7 +54,7 @@ func (s *MovieService) Upsert(
 	mediaType string,
 	tmdbID int64,
 	change TitleChange,
-) (*models.Entry, error) {
+) (*domain.Entry, error) {
 	entry, _, err := s.Ensure(ctx, userID, mediaType, tmdbID)
 	if err != nil {
 		return nil, err
@@ -70,7 +70,7 @@ func (s *MovieService) UpdateTitle(
 	id uuid.UUID,
 	change TitleChange,
 	tick *SeasonTick,
-) (*models.Entry, error) {
+) (*domain.Entry, error) {
 	entry, err := s.Get(ctx, userID, id)
 	if err != nil {
 		return nil, err
@@ -90,16 +90,16 @@ func (s *MovieService) UpdateTitle(
 func (s *MovieService) applyChange(
 	ctx context.Context,
 	userID string,
-	entry *models.Entry,
+	entry *domain.Entry,
 	change TitleChange,
-) (*models.Entry, error) {
+) (*domain.Entry, error) {
 	if change.WatchedAt != nil && entry.Title.MediaType != tmdb.MediaTypeMovie {
 		return nil, badRequest(
 			"watched_at is for movies; for a series pass season and season_watched",
 		)
 	}
-	if change.WatchedAt != nil && change.Status != models.StatusWatched &&
-		(change.Status != "" || entry.Status != models.StatusWatched) {
+	if change.WatchedAt != nil && change.Status != domain.StatusWatched &&
+		(change.Status != "" || entry.Status != domain.StatusWatched) {
 		return nil, badRequest("watched_at needs status watched")
 	}
 
@@ -131,10 +131,10 @@ func (s *MovieService) applyChange(
 func (s *MovieService) dateLatestWatch(
 	ctx context.Context,
 	userID string,
-	entry *models.Entry,
+	entry *domain.Entry,
 	season *int,
 	day *time.Time,
-) (*models.Entry, error) {
+) (*domain.Entry, error) {
 	watches := entry.WatchedAt
 	if season != nil {
 		watches = nil
@@ -155,10 +155,10 @@ func (s *MovieService) dateLatestWatch(
 func (s *MovieService) tickSeason(
 	ctx context.Context,
 	userID string,
-	entry *models.Entry,
+	entry *domain.Entry,
 	tick SeasonTick,
 	day *time.Time,
-) (*models.Entry, error) {
+) (*domain.Entry, error) {
 	if entry.Title.MediaType != tmdb.MediaTypeSeries {
 		return nil, badRequest("season only applies to series")
 	}

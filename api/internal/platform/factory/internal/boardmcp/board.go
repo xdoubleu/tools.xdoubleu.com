@@ -7,7 +7,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 )
 
@@ -31,8 +31,8 @@ func (t *tools) listTasks(
 	if err != nil {
 		return nil, err
 	}
-	filter := models.TaskFilter{
-		Query: args.Query, Status: models.Status(args.Status), RepoID: nil,
+	filter := domain.TaskFilter{
+		Query: args.Query, Status: domain.Status(args.Status), RepoID: nil,
 		Label: args.Label, Signal: args.Signal,
 	}
 	if args.RepoID != "" {
@@ -145,11 +145,11 @@ func (t *tools) createTask(
 	in := services.TaskInput{
 		Title:    args.Title,
 		Body:     args.Body,
-		Priority: models.Priority(args.Priority),
+		Priority: domain.Priority(args.Priority),
 		Labels:   args.Labels,
-		Status:   models.Status(args.Status),
+		Status:   domain.Status(args.Status),
 	}
-	var task *models.Task
+	var task *domain.Task
 	if args.Slice {
 		task, err = t.svc.Board.CreateSlice(ctx, actor, in, args.DependsOn)
 	} else {
@@ -185,12 +185,12 @@ func (t *tools) moveTask(
 	var wait *services.WaitInput
 	if args.WaitKind != "" || args.WaitText != "" || len(args.WaitTasks) > 0 {
 		wait = &services.WaitInput{
-			Kind: models.WaitKind(args.WaitKind), TaskRefs: args.WaitTasks,
+			Kind: domain.WaitKind(args.WaitKind), TaskRefs: args.WaitTasks,
 			Text: args.WaitText, ReviewAt: args.WaitReviewAt,
 		}
 	}
 	task, err := t.svc.Board.MoveTask(
-		ctx, actor, args.ID, models.Status(args.Status), wait)
+		ctx, actor, args.ID, domain.Status(args.Status), wait)
 	if err != nil {
 		return nil, t.present.Error(err)
 	}
@@ -216,7 +216,7 @@ func (t *tools) updateTask(
 		patch.Body = &args.Body
 	}
 	if args.Priority != "" {
-		priority := models.Priority(args.Priority)
+		priority := domain.Priority(args.Priority)
 		patch.Priority = &priority
 	}
 	task, err := t.svc.Board.UpdateTask(ctx, actor, args.ID, patch)
@@ -234,7 +234,7 @@ func (t *tools) moveTasks(
 		return nil, err
 	}
 	res, err := t.svc.Board.MoveTasks(
-		ctx, actor, args.IDs, models.Status(args.Status))
+		ctx, actor, args.IDs, domain.Status(args.Status))
 	if err != nil {
 		return nil, t.present.Error(err)
 	}

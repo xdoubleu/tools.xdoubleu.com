@@ -8,7 +8,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 )
 
@@ -88,7 +88,7 @@ func (t *tools) jobUser(ctx context.Context, write bool) (uuid.UUID, error) {
 		return uuid.Nil, err
 	}
 	userID, err := uuid.Parse(actor.ID)
-	if err != nil || actor.Kind != models.ActorAgent {
+	if err != nil || actor.Kind != domain.ActorAgent {
 		return uuid.Nil, errors.New("only a job's agent account can call this")
 	}
 	return userID, nil

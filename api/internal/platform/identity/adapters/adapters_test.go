@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/auth"
 	"tools.xdoubleu.com/internal/platform/identity/adapters"
 	"tools.xdoubleu.com/internal/platform/identity/agentaccounts"
@@ -68,23 +68,23 @@ func TestSlackNotifierEscapesTheName(t *testing.T) {
 }
 
 type userReader struct {
-	user *models.User
+	user *domain.User
 	err  error
 }
 
-func (u userReader) GetByID(context.Context, string) (*models.User, error) {
+func (u userReader) GetByID(context.Context, string) (*domain.User, error) {
 	return u.user, u.err
 }
 
-func dbUser(role models.Role) *models.User {
-	return &models.User{
+func dbUser(role domain.Role) *domain.User {
+	return &domain.User{
 		ID: "u1", Email: "db@example.com", DisplayName: "DB Name", Role: role,
 		AppAccess: nil, WriteAccess: nil, PrincipalID: "", HasMFA: false,
 	}
 }
 
 func TestUsersProfileReportsTheRoleAsIsAdmin(t *testing.T) {
-	got, err := adapters.Users{Repo: userReader{user: dbUser(models.RoleAdmin)}}.
+	got, err := adapters.Users{Repo: userReader{user: dbUser(domain.RoleAdmin)}}.
 		Profile(context.Background(), "u1")
 	require.NoError(t, err)
 	assert.Equal(t, "u1", got.ID)
@@ -92,7 +92,7 @@ func TestUsersProfileReportsTheRoleAsIsAdmin(t *testing.T) {
 	assert.Equal(t, "DB Name", got.DisplayName)
 	assert.True(t, got.IsAdmin)
 
-	got, err = adapters.Users{Repo: userReader{user: dbUser(models.RoleAgent)}}.
+	got, err = adapters.Users{Repo: userReader{user: dbUser(domain.RoleAgent)}}.
 		Profile(context.Background(), "u1")
 	require.NoError(t, err)
 	assert.False(t, got.IsAdmin)
@@ -103,22 +103,22 @@ func TestUsersProfileReportsTheRoleAsIsAdmin(t *testing.T) {
 }
 
 type sessionReader struct {
-	user *models.User
+	user *domain.User
 	err  error
 }
 
-func (s sessionReader) GetUser(context.Context, string) (*models.User, error) {
+func (s sessionReader) GetUser(context.Context, string) (*domain.User, error) {
 	return s.user, s.err
 }
 
 func TestSessionsOverlayTheDBRecordOnTheSessionUser(t *testing.T) {
-	bare := &models.User{
-		ID: "u1", Email: "jwt@example.com", DisplayName: "", Role: models.RoleUser,
+	bare := &domain.User{
+		ID: "u1", Email: "jwt@example.com", DisplayName: "", Role: domain.RoleUser,
 		AppAccess: nil, WriteAccess: nil, PrincipalID: "", HasMFA: false,
 	}
 	sessions := adapters.Sessions{
 		Sessions: sessionReader{user: bare},
-		Users:    userReader{user: dbUser(models.RoleAdmin)},
+		Users:    userReader{user: dbUser(domain.RoleAdmin)},
 	}
 
 	got, err := sessions.SessionUser(context.Background(), "tok")
@@ -130,8 +130,8 @@ func TestSessionsOverlayTheDBRecordOnTheSessionUser(t *testing.T) {
 }
 
 func TestSessionsFallBackToTheSessionUserWithoutADBRecord(t *testing.T) {
-	bare := &models.User{
-		ID: "u1", Email: "jwt@example.com", DisplayName: "", Role: models.RoleUser,
+	bare := &domain.User{
+		ID: "u1", Email: "jwt@example.com", DisplayName: "", Role: domain.RoleUser,
 		AppAccess: nil, WriteAccess: nil, PrincipalID: "", HasMFA: false,
 	}
 	sessions := adapters.Sessions{
@@ -149,7 +149,7 @@ func TestSessionsFallBackToTheSessionUserWithoutADBRecord(t *testing.T) {
 func TestSessionsRefuseAnInvalidSession(t *testing.T) {
 	sessions := adapters.Sessions{
 		Sessions: sessionReader{err: errors.New("expired")},
-		Users:    userReader{user: dbUser(models.RoleAdmin)},
+		Users:    userReader{user: dbUser(domain.RoleAdmin)},
 	}
 
 	_, err := sessions.SessionUser(context.Background(), "tok")

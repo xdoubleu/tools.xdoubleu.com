@@ -7,13 +7,13 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/protomap"
 	"tools.xdoubleu.com/apps/books/internal/services"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 func (h *Handler) GetLibrary(
@@ -147,7 +147,7 @@ func (h *Handler) CreateBook(
 	}
 	status := req.Status
 	if status == "" {
-		status = models.StatusToRead
+		status = domain.StatusToRead
 	}
 	ext := services.SourceProposal{ //nolint:exhaustruct //Index/Differs unused here
 		Source:      req.Provider,
@@ -169,10 +169,10 @@ func (h *Handler) CreateBook(
 	}
 	initialTags := []string{}
 	if req.OwnPhysical {
-		initialTags = append(initialTags, models.TagOwnPhysical)
+		initialTags = append(initialTags, domain.TagOwnPhysical)
 	}
 	if req.OwnDigital {
-		initialTags = append(initialTags, models.TagOwnDigital)
+		initialTags = append(initialTags, domain.TagOwnDigital)
 	}
 	_, err := h.services.Books.AddToLibrary(ctx, user.ID, ext, status, initialTags)
 	if err != nil {

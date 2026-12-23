@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
 
@@ -114,7 +114,7 @@ func (repo *WikidataRepository) Get(
 func (repo *WikidataRepository) Gaps(
 	ctx context.Context,
 	userID string,
-) ([]models.WikidataGap, error) {
+) ([]domain.WikidataGap, error) {
 	rows, err := repo.db.Query(ctx, `
 		SELECT g.id, g.name, w.wikidata_qid, w.series_qid, w.series_label,
 			CASE
@@ -133,9 +133,9 @@ func (repo *WikidataRepository) Gaps(
 	}
 	defer rows.Close()
 
-	gaps := []models.WikidataGap{}
+	gaps := []domain.WikidataGap{}
 	for rows.Next() {
-		var g models.WikidataGap
+		var g domain.WikidataGap
 		if err = rows.Scan(
 			&g.GameID, &g.Name, &g.QID, &g.SeriesQID, &g.SeriesLabel, &g.Gap,
 		); err != nil {

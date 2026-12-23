@@ -24,9 +24,9 @@ import (
 	"tools.xdoubleu.com/apps/todos"
 	"tools.xdoubleu.com/apps/trains"
 	"tools.xdoubleu.com/internal/config"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/crypto"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/account"
 	"tools.xdoubleu.com/internal/platform/auth"
 	"tools.xdoubleu.com/internal/platform/factory"
@@ -336,7 +336,7 @@ func joinServices(platform Platform, apps Apps) []App {
 }
 
 type userByID interface {
-	GetByID(ctx context.Context, id string) (*models.User, error)
+	GetByID(ctx context.Context, id string) (*domain.User, error)
 }
 
 type mailQueue interface {

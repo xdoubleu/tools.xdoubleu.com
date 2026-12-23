@@ -5,12 +5,12 @@ package protomap
 import (
 	"time"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 )
 
 // Game maps a game.
-func Game(g models.Game) *gamesv1.Game {
+func Game(g domain.Game) *gamesv1.Game {
 	return &gamesv1.Game{
 		Id:                  int32(g.ID), //nolint:gosec // int32 safe for domain values
 		Name:                g.Name,
@@ -29,7 +29,7 @@ func Game(g models.Game) *gamesv1.Game {
 }
 
 // Games maps games.
-func Games(games []models.Game) []*gamesv1.Game {
+func Games(games []domain.Game) []*gamesv1.Game {
 	result := make([]*gamesv1.Game, len(games))
 	for i, g := range games {
 		result[i] = Game(g)
@@ -38,7 +38,7 @@ func Games(games []models.Game) []*gamesv1.Game {
 }
 
 // RecentGames maps recently active games.
-func RecentGames(games []models.RecentGame) []*gamesv1.RecentGame {
+func RecentGames(games []domain.RecentGame) []*gamesv1.RecentGame {
 	result := make([]*gamesv1.RecentGame, len(games))
 	for i, g := range games {
 		result[i] = &gamesv1.RecentGame{
@@ -48,7 +48,7 @@ func RecentGames(games []models.RecentGame) []*gamesv1.RecentGame {
 			ImageUrl:        g.ImageURL,
 			SmallCapsuleUrl: g.SmallCapsuleURL,
 			HeaderUrl:       g.HeaderURL,
-			LastPlayedAt:    g.LastPlayed.Format(models.ProgressDateFormat),
+			LastPlayedAt:    g.LastPlayed.Format(domain.ProgressDateFormat),
 			Playtime:        int32(g.Playtime), //nolint:gosec // safe for domain values
 		}
 	}
@@ -56,7 +56,7 @@ func RecentGames(games []models.RecentGame) []*gamesv1.RecentGame {
 }
 
 // Achievements maps achievements.
-func Achievements(achievements []models.Achievement) []*gamesv1.Achievement {
+func Achievements(achievements []domain.Achievement) []*gamesv1.Achievement {
 	result := make([]*gamesv1.Achievement, len(achievements))
 	for i, a := range achievements {
 		result[i] = &gamesv1.Achievement{
@@ -80,7 +80,7 @@ func intSlice(ints []int) []int32 {
 }
 
 // Wishlist maps wishlist entries.
-func Wishlist(items []models.WishlistItem) []*gamesv1.WishlistGame {
+func Wishlist(items []domain.WishlistItem) []*gamesv1.WishlistGame {
 	games := make([]*gamesv1.WishlistGame, len(items))
 	for i, it := range items {
 		games[i] = &gamesv1.WishlistGame{
@@ -100,7 +100,7 @@ func Wishlist(items []models.WishlistItem) []*gamesv1.WishlistGame {
 }
 
 // WikidataGaps maps Wikidata gaps.
-func WikidataGaps(gaps []models.WikidataGap) []*gamesv1.WikidataGap {
+func WikidataGaps(gaps []domain.WikidataGap) []*gamesv1.WikidataGap {
 	out := make([]*gamesv1.WikidataGap, len(gaps))
 	for i, g := range gaps {
 		out[i] = &gamesv1.WikidataGap{
@@ -116,7 +116,7 @@ func WikidataGaps(gaps []models.WikidataGap) []*gamesv1.WikidataGap {
 }
 
 // Steam maps a user's library overview.
-func Steam(o *models.SteamOverview) *gamesv1.SteamResponse {
+func Steam(o *domain.SteamOverview) *gamesv1.SteamResponse {
 	return &gamesv1.SteamResponse{
 		NotStarted: Games(o.NotStarted),
 		InProgress: Games(o.InProgress),
@@ -129,13 +129,13 @@ func Steam(o *models.SteamOverview) *gamesv1.SteamResponse {
 		RealRate:     o.RealRate,
 		Labels:       o.Labels,
 		Values:       o.Values,
-		DateStart:    o.DateStart.Format(models.ProgressDateFormat),
-		DateEnd:      o.DateEnd.Format(models.ProgressDateFormat),
+		DateStart:    o.DateStart.Format(domain.ProgressDateFormat),
+		DateEnd:      o.DateEnd.Format(domain.ProgressDateFormat),
 	}
 }
 
 // SteamGame maps one game with its achievements.
-func SteamGame(d *models.SteamGameDetail) *gamesv1.SteamGameResponse {
+func SteamGame(d *domain.SteamGameDetail) *gamesv1.SteamGameResponse {
 	return &gamesv1.SteamGameResponse{
 		Game:         Game(d.Game),
 		Achievements: Achievements(d.Achievements),
@@ -143,19 +143,19 @@ func SteamGame(d *models.SteamGameDetail) *gamesv1.SteamGameResponse {
 }
 
 // PlayMode maps an optional proto play-mode filter; unset means every game.
-func PlayMode(mode *gamesv1.PlayMode) models.PlayMode {
+func PlayMode(mode *gamesv1.PlayMode) domain.PlayMode {
 	if mode == nil {
-		return models.PlayModeAll
+		return domain.PlayModeAll
 	}
 	switch *mode {
 	case gamesv1.PlayMode_PLAY_MODE_SOLO:
-		return models.PlayModeSolo
+		return domain.PlayModeSolo
 	case gamesv1.PlayMode_PLAY_MODE_CO_OP:
-		return models.PlayModeCoOp
+		return domain.PlayModeCoOp
 	case gamesv1.PlayMode_PLAY_MODE_ALL, gamesv1.PlayMode_PLAY_MODE_UNSPECIFIED:
-		return models.PlayModeAll
+		return domain.PlayModeAll
 	}
-	return models.PlayModeAll
+	return domain.PlayModeAll
 }
 
 // DateRange parses an optional window, defaulting to the last year.
@@ -164,12 +164,12 @@ func DateRange(dateStart, dateEnd string) (time.Time, time.Time) {
 	start := end.AddDate(-1, 0, 0)
 
 	if dateStart != "" {
-		if t, err := time.Parse(models.ProgressDateFormat, dateStart); err == nil {
+		if t, err := time.Parse(domain.ProgressDateFormat, dateStart); err == nil {
 			start = t
 		}
 	}
 	if dateEnd != "" {
-		if t, err := time.Parse(models.ProgressDateFormat, dateEnd); err == nil {
+		if t, err := time.Parse(domain.ProgressDateFormat, dateEnd); err == nil {
 			end = t
 		}
 	}
@@ -177,7 +177,7 @@ func DateRange(dateStart, dateEnd string) (time.Time, time.Time) {
 }
 
 // Series maps a user's series.
-func Series(series []models.Series) []*gamesv1.Series {
+func Series(series []domain.Series) []*gamesv1.Series {
 	result := make([]*gamesv1.Series, len(series))
 	for i, s := range series {
 		games := make([]*gamesv1.SeriesGame, len(s.Games))

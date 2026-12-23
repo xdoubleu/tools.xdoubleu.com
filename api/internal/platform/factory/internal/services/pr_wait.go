@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // prWaitAuthor sets a task's wait on its open pull request: a job parked it, and
@@ -34,10 +34,10 @@ func (s *JobService) announceReview(
 // task keeps no runner slot: the job has ended.
 func (s *JobService) parkOnPullRequest(
 	ctx context.Context,
-	job *models.Job,
+	job *domain.Job,
 	author, body string,
 ) error {
-	err := s.finishTask(ctx, job.TaskID, author, body, models.StatusInProgress)
+	err := s.finishTask(ctx, job.TaskID, author, body, domain.StatusInProgress)
 	if err != nil {
 		return err
 	}
@@ -49,21 +49,21 @@ func (s *JobService) parkOnPullRequest(
 	resumes := repairJobs(jobs)
 	parkedAt := firstParkedAt(jobs, job.PRURL, s.now()).UTC()
 	kind, id, _ := strings.Cut(prWaitAuthor, ":")
-	return s.tasks.SetWait(ctx, job.TaskID, models.WaitParams{
-		Kind: models.WaitPullRequest, TaskNumbers: nil, Text: prWaitText(job.PRURL),
+	return s.tasks.SetWait(ctx, job.TaskID, domain.WaitParams{
+		Kind: domain.WaitPullRequest, TaskNumbers: nil, Text: prWaitText(job.PRURL),
 		ReviewAt: nil, PRURL: job.PRURL, Branch: job.Branch, HeadSHA: "",
 		ResumeCount: resumes, ParkedAt: &parkedAt,
-	}, models.Actor{
-		Kind: models.ActorKind(kind), ID: id, Browser: false, Admin: false, Via: "",
+	}, domain.Actor{
+		Kind: domain.ActorKind(kind), ID: id, Browser: false, Admin: false, Via: "",
 	})
 }
 
 // taskWaitsOnPullRequest reports whether a task is parked on prURL: In review, or
 // carrying that pull request's wait (In progress, for an auto-merging one).
-func taskWaitsOnPullRequest(task *models.Task, prURL string) bool {
-	if task.Status == models.StatusInReview {
+func taskWaitsOnPullRequest(task *domain.Task, prURL string) bool {
+	if task.Status == domain.StatusInReview {
 		return true
 	}
-	return task.Wait != nil && task.Wait.Kind == models.WaitPullRequest &&
+	return task.Wait != nil && task.Wait.Kind == domain.WaitPullRequest &&
 		task.Wait.PRURL == prURL
 }

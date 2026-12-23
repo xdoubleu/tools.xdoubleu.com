@@ -13,22 +13,22 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/internal/kit/webfetch"
 )
 
 type pollAllStore struct {
 	feedsStore
-	feeds []models.Feed
+	feeds []domain.Feed
 }
 
-func (p pollAllStore) ListAll(context.Context) ([]models.Feed, error) {
+func (p pollAllStore) ListAll(context.Context) ([]domain.Feed, error) {
 	return p.feeds, nil
 }
 
 func (p pollAllStore) SetFetchResult(
 	context.Context, uuid.UUID, *string, *string, *string,
-) (*models.Feed, error) {
+) (*domain.Feed, error) {
 	return nil, errors.New("unused") // skips the health check
 }
 
@@ -58,9 +58,9 @@ func (f *slowFetch) Get(
 
 func TestPollAll_OverlapsFeedsAndReportsProgress(t *testing.T) {
 	const total = 12
-	feeds := make([]models.Feed, total)
+	feeds := make([]domain.Feed, total)
 	for i := range feeds {
-		feeds[i] = models.Feed{ID: uuid.New()} //nolint:exhaustruct // test
+		feeds[i] = domain.Feed{ID: uuid.New()} //nolint:exhaustruct // test
 	}
 	fetch := newSlowFetch()
 	s := NewFeedService(
@@ -88,7 +88,7 @@ func TestPollAll_OverlapsFeedsAndReportsProgress(t *testing.T) {
 }
 
 func TestPollAll_CancelledContext(t *testing.T) {
-	feeds := []models.Feed{{ID: uuid.New()}} //nolint:exhaustruct // test
+	feeds := []domain.Feed{{ID: uuid.New()}} //nolint:exhaustruct // test
 	s := NewFeedService(
 		slog.Default(), nil, pollAllStore{feedsStore: nil, feeds: feeds},
 		nil, nil, newSlowFetch(),

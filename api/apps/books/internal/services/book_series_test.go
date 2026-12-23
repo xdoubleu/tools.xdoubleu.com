@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/repositories"
 	"tools.xdoubleu.com/apps/books/pkg/hardcover"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
@@ -23,8 +23,8 @@ func fptr(f float64) *float64 { return &f }
 
 func iptr(i int) *int { return &i }
 
-func seriesAt(name string, pos *float64) *models.BookSeries {
-	return &models.BookSeries{Name: name, Position: pos, PositionEnd: nil, Total: nil}
+func seriesAt(name string, pos *float64) *domain.BookSeries {
+	return &domain.BookSeries{Name: name, Position: pos, PositionEnd: nil, Total: nil}
 }
 
 func hcDiscworldRef() *hardcover.SeriesRef {
@@ -35,8 +35,8 @@ func TestBuildResyncProposals_FillsEmptySeries(t *testing.T) {
 	id := uuid.New()
 	isbn := "9780552131063"
 	//nolint:exhaustruct // partial
-	book := models.Book{ID: id, Title: "Mort", ISBN13: &isbn}
-	repo := &fakeBooksResync{books: []models.Book{book}} //nolint:exhaustruct // partial
+	book := domain.Book{ID: id, Title: "Mort", ISBN13: &isbn}
+	repo := &fakeBooksResync{books: []domain.Book{book}} //nolint:exhaustruct // partial
 	hc := &fakeHCClient{                                 //nolint:exhaustruct // partial
 		byISBN: &hardcover.ExternalBook{ //nolint:exhaustruct // partial
 			Title: "Mort", ISBN13: &isbn, Series: hcDiscworldRef(),
@@ -63,11 +63,11 @@ func TestBuildResyncProposals_FillsEmptySeries(t *testing.T) {
 func TestBuildResyncProposals_KeepsExistingSeries(t *testing.T) {
 	id := uuid.New()
 	isbn := "9780552131063"
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		ID: id, Title: "Mort", ISBN13: &isbn,
 		Series: seriesAt("Death", fptr(1)),
 	}
-	repo := &fakeBooksResync{books: []models.Book{book}} //nolint:exhaustruct // partial
+	repo := &fakeBooksResync{books: []domain.Book{book}} //nolint:exhaustruct // partial
 	hc := &fakeHCClient{                                 //nolint:exhaustruct // partial
 		byISBN: &hardcover.ExternalBook{ //nolint:exhaustruct // partial
 			Title: "Mort", Series: hcDiscworldRef(),
@@ -117,7 +117,7 @@ func TestApplyResyncChoice_WritesSeriesOnlyWhenSourceHasOne(t *testing.T) {
 				proposalRows: map[uuid.UUID]repositories.ResyncProposalRow{
 					bookID: {
 						//nolint:exhaustruct // partial
-						Book:          models.Book{ID: bookID, Title: "Mort"},
+						Book:          domain.Book{ID: bookID, Title: "Mort"},
 						ProposalsJSON: raw,
 					},
 				},
@@ -138,7 +138,7 @@ func TestApplyResyncChoice_WritesSeriesOnlyWhenSourceHasOne(t *testing.T) {
 }
 
 func TestComputeDifferences_Series(t *testing.T) {
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		Title:  "Mort",
 		Series: seriesAt("Discworld", fptr(4)),
 	}
@@ -153,14 +153,14 @@ func TestComputeDifferences_Series(t *testing.T) {
 	assert.NotContains(t, computeDifferences(book, same), "series")
 	assert.Contains(t, computeDifferences(book, moved), "series")
 	assert.Contains(t, computeDifferences(book, unordered), "series")
-	unseries := models.Book{Title: "Mort"} //nolint:exhaustruct // partial
+	unseries := domain.Book{Title: "Mort"} //nolint:exhaustruct // partial
 	assert.Contains(t, computeDifferences(unseries, same), "series")
 }
 
 func TestLibraryProposal_CarriesSeries(t *testing.T) {
-	p := libraryProposal(models.Book{ //nolint:exhaustruct // partial
+	p := libraryProposal(domain.Book{ //nolint:exhaustruct // partial
 		Title: "Mort",
-		Series: &models.BookSeries{
+		Series: &domain.BookSeries{
 			Name: "Discworld", Position: fptr(4), PositionEnd: nil, Total: iptr(41),
 		},
 	})
@@ -169,10 +169,10 @@ func TestLibraryProposal_CarriesSeries(t *testing.T) {
 	assert.Equal(t, 41, *p.SeriesTotal)
 }
 
-func ownedInSeries(title string, pos *float64) models.UserBook {
-	return models.UserBook{ //nolint:exhaustruct // partial
+func ownedInSeries(title string, pos *float64) domain.UserBook {
+	return domain.UserBook{ //nolint:exhaustruct // partial
 		ID: uuid.New(),
-		Book: &models.Book{ //nolint:exhaustruct // partial
+		Book: &domain.Book{ //nolint:exhaustruct // partial
 			Title:  title,
 			Series: seriesAt("Discworld", pos),
 		},
@@ -187,7 +187,7 @@ func volume(pos float64, title string) hardcover.SeriesBook {
 }
 
 func TestMergeSeriesEntries(t *testing.T) {
-	owned := []models.UserBook{
+	owned := []domain.UserBook{
 		ownedInSeries("Mort", fptr(4)),
 		ownedInSeries("The Colour of Magic", nil),
 		ownedInSeries("Unlisted Short Story", nil),
@@ -221,7 +221,7 @@ func TestMergeSeriesEntries(t *testing.T) {
 }
 
 func TestMergeSeriesEntries_LibraryOnly(t *testing.T) {
-	owned := []models.UserBook{
+	owned := []domain.UserBook{
 		ownedInSeries("B", nil),
 		ownedInSeries("A", fptr(2)),
 	}
@@ -310,14 +310,14 @@ func TestFillEmptySeries_OnlyFromExactISBN(t *testing.T) {
 
 	for _, tc := range []struct {
 		name    string
-		book    models.Book
+		book    domain.Book
 		p       SourceProposal
 		wantSet bool
 	}{
-		{"exact ISBN", models.Book{ID: uuid.New(), ISBN13: &isbn}, exact, true},         //nolint:exhaustruct,lll // partial
-		{"search match", models.Book{ID: uuid.New(), ISBN13: &isbn}, fuzzy, false},      //nolint:exhaustruct,lll // partial
-		{"no library ISBN", models.Book{ID: uuid.New()}, exact, false},                  //nolint:exhaustruct,lll // partial
-		{"no proposal ISBN", models.Book{ID: uuid.New(), ISBN13: &isbn}, series, false}, //nolint:exhaustruct,lll // partial
+		{"exact ISBN", domain.Book{ID: uuid.New(), ISBN13: &isbn}, exact, true},         //nolint:exhaustruct,lll // partial
+		{"search match", domain.Book{ID: uuid.New(), ISBN13: &isbn}, fuzzy, false},      //nolint:exhaustruct,lll // partial
+		{"no library ISBN", domain.Book{ID: uuid.New()}, exact, false},                  //nolint:exhaustruct,lll // partial
+		{"no proposal ISBN", domain.Book{ID: uuid.New(), ISBN13: &isbn}, series, false}, //nolint:exhaustruct,lll // partial
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			repo := &fakeBooksResync{}              //nolint:exhaustruct // zero values fine
@@ -334,7 +334,7 @@ func TestFillEmptySeries_OnlyFromExactISBN(t *testing.T) {
 }
 
 func TestMatchOwnedVolumes_TitleBeatsPosition(t *testing.T) {
-	owned := []models.UserBook{
+	owned := []domain.UserBook{
 		ownedInSeries("A", nil),
 		ownedInSeries("B", fptr(1)), // mistyped: B is volume 2
 	}
@@ -347,7 +347,7 @@ func TestMatchOwnedVolumes_TitleBeatsPosition(t *testing.T) {
 }
 
 func TestMatchOwnedVolumes_PositionPassSkipsMatchedAndMismatched(t *testing.T) {
-	owned := []models.UserBook{
+	owned := []domain.UserBook{
 		ownedInSeries("A", nil),
 		ownedInSeries("C", fptr(1)),
 		ownedInSeries("D", fptr(5)),

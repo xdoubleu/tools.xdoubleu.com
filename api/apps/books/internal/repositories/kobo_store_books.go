@@ -6,7 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
@@ -15,7 +15,7 @@ import (
 func (repo *BooksRepository) UpsertKoboStoreBook(
 	ctx context.Context,
 	userID string,
-	sb models.KoboStoreBook,
+	sb domain.KoboStoreBook,
 ) error {
 	authors := sb.Authors
 	if authors == nil {
@@ -40,8 +40,8 @@ func (repo *BooksRepository) GetKoboStoreBook(
 	ctx context.Context,
 	userID string,
 	entitlementID string,
-) (*models.KoboStoreBook, error) {
-	var sb models.KoboStoreBook
+) (*domain.KoboStoreBook, error) {
+	var sb domain.KoboStoreBook
 	var owned bool
 	err := repo.db.QueryRow(ctx, `
 		SELECT entitlement_id, isbn13, title, authors, owned
@@ -65,8 +65,8 @@ func (repo *BooksRepository) GetKoboStoreBook(
 func (repo *BooksRepository) RecordKoboStoreOutcome(
 	ctx context.Context,
 	userID string,
-	reading models.KoboStoreReading,
-	outcome models.KoboStoreOutcome,
+	reading domain.KoboStoreReading,
+	outcome domain.KoboStoreOutcome,
 ) error {
 	_, err := repo.db.Exec(ctx, `
 		UPDATE books.kobo_store_books
@@ -82,7 +82,7 @@ func (repo *BooksRepository) RecordKoboStoreOutcome(
 func (repo *BooksRepository) ListKoboStoreBooks(
 	ctx context.Context,
 	userID string,
-) ([]models.KoboStoreBookStatus, error) {
+) ([]domain.KoboStoreBookStatus, error) {
 	rows, err := repo.db.Query(ctx, `
 		SELECT entitlement_id, isbn13, title, authors, owned,
 		       last_percent, last_read_at, last_outcome, last_mirrored_at,
@@ -96,9 +96,9 @@ func (repo *BooksRepository) ListKoboStoreBooks(
 	}
 	defer rows.Close()
 
-	var out []models.KoboStoreBookStatus
+	var out []domain.KoboStoreBookStatus
 	for rows.Next() {
-		var st models.KoboStoreBookStatus
+		var st domain.KoboStoreBookStatus
 		var owned bool
 		var outcome string
 		if err = rows.Scan(
@@ -109,7 +109,7 @@ func (repo *BooksRepository) ListKoboStoreBooks(
 			return nil, postgres.PgxErrorToHTTPError(err)
 		}
 		st.Owned = &owned
-		st.LastOutcome = models.KoboStoreOutcome(outcome)
+		st.LastOutcome = domain.KoboStoreOutcome(outcome)
 		out = append(out, st)
 	}
 	return out, postgres.PgxErrorToHTTPError(rows.Err())

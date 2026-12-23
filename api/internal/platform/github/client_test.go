@@ -16,10 +16,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/oauth2"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/httpclient"
 	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/github"
 	"tools.xdoubleu.com/internal/platform/oauthconn"
 )
@@ -38,19 +38,19 @@ func stubNotConnected() oauthconn.TokenFunc {
 }
 
 type stubConfigStore struct {
-	conn *models.OAuthConnection
+	conn *domain.OAuthConnection
 	err  error
 }
 
 func (s stubConfigStore) Get(
-	context.Context, models.OAuthProvider,
-) (*oauth2.Token, *models.OAuthConnection, error) {
+	context.Context, domain.OAuthProvider,
+) (*oauth2.Token, *domain.OAuthConnection, error) {
 	return nil, s.conn, s.err
 }
 
 func configWithRepo(repo string) stubConfigStore {
 	return stubConfigStore{
-		conn: &models.OAuthConnection{ //nolint:exhaustruct // test fixture
+		conn: &domain.OAuthConnection{ //nolint:exhaustruct // test fixture
 			Config: json.RawMessage(fmt.Sprintf(`{"repo":%q}`, repo)),
 		},
 		err: nil,

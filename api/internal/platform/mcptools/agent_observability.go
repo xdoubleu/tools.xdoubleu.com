@@ -4,9 +4,9 @@ import (
 	"context"
 	"slices"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	"tools.xdoubleu.com/internal/models"
 )
 
 // ObservabilityGrant is the app grant that lets an agent account call the
@@ -36,16 +36,16 @@ func agentMayObserve(apps []string, tool string) bool {
 // CanObserve reports whether the caller may use the observability tool: an
 // admin, the service role, or an agent granted it.
 func CanObserve(ctx context.Context, tool string) bool {
-	user := contexttools.GetValue[models.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return false
 	}
 	switch user.Role {
-	case models.RoleAdmin, models.RoleService:
+	case domain.RoleAdmin, domain.RoleService:
 		return true
-	case models.RoleAgent:
+	case domain.RoleAgent:
 		return agentMayObserve(user.AppAccess, tool)
-	case models.RoleUser:
+	case domain.RoleUser:
 		return false
 	}
 	return false

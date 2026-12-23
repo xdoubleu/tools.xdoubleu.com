@@ -13,7 +13,7 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/sync/singleflight"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/pkg/authorname"
 	"tools.xdoubleu.com/apps/books/pkg/books"
 	"tools.xdoubleu.com/apps/books/pkg/hardcover"
@@ -75,7 +75,7 @@ func (s *BookService) SearchLibrary(
 	query string,
 	limit int32,
 	offset int32,
-) ([]models.UserBook, bool, error) {
+) ([]domain.UserBook, bool, error) {
 	return s.books.SearchLibrary(ctx, userID, query, limit, offset)
 }
 
@@ -225,9 +225,9 @@ func (s *BookService) checkISBNConflict(
 func (s *BookService) UpdateBook(
 	ctx context.Context,
 	bookID uuid.UUID,
-	metadata models.Book,
+	metadata domain.Book,
 	rawCoverURL string,
-) (*models.Book, error) {
+) (*domain.Book, error) {
 	existing, getErr := s.books.GetBookByID(ctx, bookID)
 	if getErr != nil {
 		return nil, getErr
@@ -268,7 +268,7 @@ func (s *BookService) AddToLibrary(
 	ext SourceProposal,
 	status string,
 	initialTags []string,
-) (*models.UserBook, error) {
+) (*domain.UserBook, error) {
 	bookID, err := s.upsertCatalogBook(ctx, ext)
 	if err != nil {
 		return nil, err
@@ -283,7 +283,7 @@ func (s *BookService) AddToLibraryIfAbsent(
 	userID string,
 	ext SourceProposal,
 	status string,
-) (*models.UserBook, error) {
+) (*domain.UserBook, error) {
 	bookID, err := s.upsertCatalogBook(ctx, ext)
 	if err != nil {
 		return nil, err
@@ -326,8 +326,8 @@ func (s *BookService) addUserBook(
 	bookID uuid.UUID,
 	status string,
 	initialTags []string,
-) (*models.UserBook, error) {
-	ub := models.UserBook{ //nolint:exhaustruct //optional fields
+) (*domain.UserBook, error) {
+	ub := domain.UserBook{ //nolint:exhaustruct //optional fields
 		UserID:         userID,
 		BookID:         bookID,
 		Status:         status,
@@ -347,7 +347,7 @@ func (s *BookService) addUserBook(
 func (s *BookService) UpdateStatus(
 	ctx context.Context,
 	userID string,
-	ub models.UserBook,
+	ub domain.UserBook,
 ) error {
 	if err := s.books.UpsertUserBook(ctx, ub); err != nil {
 		return err
@@ -384,7 +384,7 @@ func (s *BookService) ToggleTag(
 	bookID uuid.UUID,
 	tag string,
 ) error {
-	if tag == models.TagOwnBol {
+	if tag == domain.TagOwnBol {
 		return ErrDerivedTag
 	}
 	ub, err := s.books.GetUserBook(ctx, userID, bookID)
@@ -402,7 +402,7 @@ func (s *BookService) SetTag(
 	tag string,
 	enabled bool,
 ) error {
-	if tag == models.TagOwnBol {
+	if tag == domain.TagOwnBol {
 		return ErrDerivedTag
 	}
 	ub, err := s.books.GetUserBook(ctx, userID, bookID)
@@ -415,7 +415,7 @@ func (s *BookService) SetTag(
 func (s *BookService) setTag(
 	ctx context.Context,
 	userID string,
-	ub *models.UserBook,
+	ub *domain.UserBook,
 	tag string,
 	enabled bool,
 ) error {
@@ -426,14 +426,14 @@ func (s *BookService) setTag(
 		newTags = append(newTags, tag)
 	}
 
-	koboSyncEnabled := slices.Contains(newTags, models.TagKoboSync)
+	koboSyncEnabled := slices.Contains(newTags, domain.TagKoboSync)
 	if err := s.books.UpdateTags(
 		ctx, userID, ub.BookID, newTags, koboSyncEnabled,
 	); err != nil {
 		return err
 	}
 
-	if tag != models.TagKoboSync {
+	if tag != domain.TagKoboSync {
 		return nil
 	}
 	// Disabling leaves the copy on the device, so tombstone it; re-enabling clears
@@ -448,7 +448,7 @@ func (s *BookService) GetUserBook(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-) (*models.UserBook, error) {
+) (*domain.UserBook, error) {
 	return s.books.GetUserBook(ctx, userID, bookID)
 }
 
@@ -457,10 +457,10 @@ func (s *BookService) GetUserBook(
 //
 //nolint:gochecknoglobals // effectively a constant set
 var builtInStatuses = map[string]bool{
-	models.StatusToRead:  true,
-	models.StatusReading: true,
-	models.StatusRead:    true,
-	models.StatusDropped: true,
+	domain.StatusToRead:  true,
+	domain.StatusReading: true,
+	domain.StatusRead:    true,
+	domain.StatusDropped: true,
 }
 
 // ListShelves returns every registered custom shelf, including empty ones.
@@ -534,7 +534,7 @@ func (s *BookService) RenameTag(
 	if oldName == "" || newName == "" {
 		return 0, ErrEmptyTag
 	}
-	if oldName == models.TagOwnBol || newName == models.TagOwnBol {
+	if oldName == domain.TagOwnBol || newName == domain.TagOwnBol {
 		return 0, ErrDerivedTag
 	}
 	return s.books.RenameTag(ctx, userID, oldName, newName)
@@ -549,7 +549,7 @@ func (s *BookService) DeleteTag(
 	if name == "" {
 		return 0, ErrEmptyTag
 	}
-	if name == models.TagOwnBol {
+	if name == domain.TagOwnBol {
 		return 0, ErrDerivedTag
 	}
 	return s.books.DeleteTag(ctx, userID, name)
@@ -559,14 +559,14 @@ func (s *BookService) GetByStatus(
 	ctx context.Context,
 	userID string,
 	status string,
-) ([]models.UserBook, error) {
+) ([]domain.UserBook, error) {
 	return s.books.GetByStatus(ctx, userID, status)
 }
 
 func (s *BookService) GetLibrary(
 	ctx context.Context,
 	userID string,
-) ([]models.UserBook, error) {
+) ([]domain.UserBook, error) {
 	return s.books.GetLibrary(ctx, userID)
 }
 
@@ -581,8 +581,8 @@ func (s *BookService) ImportFromCSV(
 		return 0, err
 	}
 
-	bookList := make([]models.Book, len(entries))
-	ubList := make([]models.UserBook, len(entries))
+	bookList := make([]domain.Book, len(entries))
+	ubList := make([]domain.UserBook, len(entries))
 	for i, e := range entries {
 		bookList[i] = e.Book
 		bookList[i].Authors = authorname.NormalizeAll(e.Book.Authors)
@@ -616,7 +616,7 @@ func (s *BookService) BuildReadProgress(
 
 	uniqueDates := []string{}
 	for _, d := range dates {
-		ds := d.Format(models.ProgressDateFormat)
+		ds := d.Format(domain.ProgressDateFormat)
 		if !slices.Contains(uniqueDates, ds) {
 			uniqueDates = append(uniqueDates, ds)
 		}
@@ -639,7 +639,7 @@ func (s *BookService) BuildReadProgress(
 func countDatesOn(dates []time.Time, dateStr string) int {
 	count := 0
 	for _, d := range dates {
-		if d.Format(models.ProgressDateFormat) == dateStr {
+		if d.Format(domain.ProgressDateFormat) == dateStr {
 			count++
 		}
 	}
@@ -704,7 +704,7 @@ func fillIntIfZero(cur int, src *int) int {
 	return cur
 }
 
-func externalToBook(ext SourceProposal) models.Book {
+func externalToBook(ext SourceProposal) domain.Book {
 	title, hint := splitSeriesTitle(ext.Title)
 	var coverURL *string
 	if ext.CoverURL != "" {
@@ -735,7 +735,7 @@ func externalToBook(ext SourceProposal) models.Book {
 		series.PositionEnd = detectCoveredEnd(series, ext.Title, ext.Description)
 	}
 
-	return models.Book{ //nolint:exhaustruct //optional fields
+	return domain.Book{ //nolint:exhaustruct //optional fields
 		Title:          title,
 		Authors:        authorname.NormalizeAll(ext.Authors),
 		ISBN13:         isbn13,
@@ -751,7 +751,7 @@ func externalToBook(ext SourceProposal) models.Book {
 func (s *BookService) ListKoboSyncBooks(
 	ctx context.Context,
 	userID string,
-) ([]models.KoboSyncBook, error) {
+) ([]domain.KoboSyncBook, error) {
 	return s.books.ListKoboSyncBooks(ctx, userID)
 }
 
@@ -773,7 +773,7 @@ func (s *BookService) UpdateKoboLastSynced(
 func (s *BookService) ListKoboRemovals(
 	ctx context.Context,
 	userID string,
-) ([]models.KoboRemoval, error) {
+) ([]domain.KoboRemoval, error) {
 	return s.books.ListKoboRemovals(ctx, userID)
 }
 
@@ -783,7 +783,7 @@ func (s *BookService) GetKoboSyncBook(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-) (models.KoboSyncBook, error) {
+) (domain.KoboSyncBook, error) {
 	return s.books.GetKoboSyncBook(ctx, userID, bookID)
 }
 
@@ -792,7 +792,7 @@ func (s *BookService) GetKoboSyncBook(
 // stored one is a no-op.
 func (s *BookService) UpdateReadingProgress(
 	ctx context.Context,
-	state models.BookReadingState,
+	state domain.BookReadingState,
 ) error {
 	_, err := s.upsertReadingProgress(ctx, state)
 	return err
@@ -804,14 +804,14 @@ func (s *BookService) UpdateReadingProgress(
 // the stored percent: those come from opens and re-downloads, not reading.
 func (s *BookService) upsertReadingProgress(
 	ctx context.Context,
-	state models.BookReadingState,
+	state domain.BookReadingState,
 ) (*time.Time, error) {
-	if state.Source != models.ReadingSourceWeb &&
-		state.Source != models.ReadingSourceKobo &&
-		state.Source != models.ReadingSourceManual {
+	if state.Source != domain.ReadingSourceWeb &&
+		state.Source != domain.ReadingSourceKobo &&
+		state.Source != domain.ReadingSourceManual {
 		return nil, fmt.Errorf("%w %q", ErrInvalidReadingSource, state.Source)
 	}
-	state.Percent = max(0, min(state.Percent, models.MaxProgressPercent))
+	state.Percent = max(0, min(state.Percent, domain.MaxProgressPercent))
 
 	// A 0% write (any source) is an open-time settle or re-open, never a real
 	// read; it must not clobber a stored position. Any error here
@@ -826,7 +826,7 @@ func (s *BookService) upsertReadingProgress(
 
 	// A Kobo update without a location, at a lower percent, is a stale
 	// re-report too.
-	if state.Source == models.ReadingSourceKobo && state.Location == nil {
+	if state.Source == domain.ReadingSourceKobo && state.Location == nil {
 		existing, err := s.readingState.Get(ctx, state.UserID, state.BookID)
 		if err == nil && state.Percent < existing.Percent {
 			return nil, nil //nolint:nilnil // nil time means the write was dropped
@@ -855,7 +855,7 @@ func (s *BookService) GetReadingState(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-) (*models.BookReadingState, error) {
+) (*domain.BookReadingState, error) {
 	return s.readingState.Get(ctx, userID, bookID)
 }
 
@@ -899,13 +899,13 @@ func (s *BookService) GetContentHTML(
 func (s *BookService) ListReadingStates(
 	ctx context.Context,
 	userID string,
-) (map[uuid.UUID]*models.BookReadingState, error) {
+) (map[uuid.UUID]*domain.BookReadingState, error) {
 	rows, err := s.readingState.ListByUser(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
 
-	index := make(map[uuid.UUID]*models.BookReadingState, len(rows))
+	index := make(map[uuid.UUID]*domain.BookReadingState, len(rows))
 	for i := range rows {
 		index[rows[i].BookID] = &rows[i]
 	}
@@ -922,7 +922,7 @@ func (s *BookService) UpdateProgress(
 	currentPage int,
 	progressPercent int,
 ) error {
-	if mode != models.ProgressModePages && mode != models.ProgressModePercent {
+	if mode != domain.ProgressModePages && mode != domain.ProgressModePercent {
 		return fmt.Errorf("invalid progress mode %q", mode)
 	}
 	if currentPage < 0 {
@@ -931,8 +931,8 @@ func (s *BookService) UpdateProgress(
 	if progressPercent < 0 {
 		progressPercent = 0
 	}
-	if progressPercent > models.MaxProgressPercent {
-		progressPercent = models.MaxProgressPercent
+	if progressPercent > domain.MaxProgressPercent {
+		progressPercent = domain.MaxProgressPercent
 	}
 
 	return s.books.UpdateProgress(
@@ -954,7 +954,7 @@ func (s *BookService) tombstoneIfKoboSynced(
 		}
 		return err
 	}
-	if !slices.Contains(ub.Tags, models.TagKoboSync) {
+	if !slices.Contains(ub.Tags, domain.TagKoboSync) {
 		return nil
 	}
 	return s.books.UpsertKoboRemoval(ctx, userID, bookID)
@@ -1030,7 +1030,7 @@ func (s *BookService) RemoveFromLibrary(
 // ListCatalogBooks returns all catalog books ordered by title.
 func (s *BookService) ListCatalogBooks(
 	ctx context.Context,
-) ([]models.Book, error) {
+) ([]domain.Book, error) {
 	return s.books.ListCatalogBooks(ctx)
 }
 
@@ -1066,7 +1066,7 @@ func (s *BookService) consolidateUserBookData(
 			return nil, fmt.Errorf("load winner for user %s: %w", userID, err)
 		}
 		winnerOwned = false
-		winner = &models.UserBook{ //nolint:exhaustruct // zero-value seed for unowned winner
+		winner = &domain.UserBook{ //nolint:exhaustruct // zero-value seed for unowned winner
 			UserID:         userID,
 			BookID:         winnerBookID,
 			Tags:           []string{},
@@ -1209,7 +1209,7 @@ func (s *BookService) MergeBooks(
 	callerID string,
 	winnerBookID uuid.UUID,
 	loserBookIDs []uuid.UUID,
-	resolvedMetadata *models.Book,
+	resolvedMetadata *domain.Book,
 	resolvedCoverSourceBookID *uuid.UUID,
 	resolvedStatus *string,
 ) (uint32, []string, error) {

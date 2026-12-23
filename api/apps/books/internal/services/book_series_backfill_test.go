@@ -10,28 +10,28 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/pkg/hardcover"
 	"tools.xdoubleu.com/internal/kit/logging"
 )
 
 type fakeBackfillStore struct {
-	books   []models.Book
+	books   []domain.Book
 	listErr error
 	setErr  error
-	set     map[uuid.UUID]*models.BookSeries
+	set     map[uuid.UUID]*domain.BookSeries
 	checked []uuid.UUID
 	applies int
 }
 
 func (f *fakeBackfillStore) ListBooksForSeriesBackfill(
 	_ context.Context, _ int,
-) ([]models.Book, error) {
+) ([]domain.Book, error) {
 	return f.books, f.listErr
 }
 
 func (f *fakeBackfillStore) ApplySeriesBackfill(
-	_ context.Context, series map[uuid.UUID]*models.BookSeries, checked []uuid.UUID,
+	_ context.Context, series map[uuid.UUID]*domain.BookSeries, checked []uuid.UUID,
 ) error {
 	f.applies++
 	if f.setErr != nil {
@@ -42,8 +42,8 @@ func (f *fakeBackfillStore) ApplySeriesBackfill(
 	return nil
 }
 
-func backfillBook(isbn string) models.Book {
-	return models.Book{ID: uuid.New(), ISBN13: &isbn} //nolint:exhaustruct // partial
+func backfillBook(isbn string) domain.Book {
+	return domain.Book{ID: uuid.New(), ISBN13: &isbn} //nolint:exhaustruct // partial
 }
 
 func newBackfillService(
@@ -62,7 +62,7 @@ func TestBackfillSeries(t *testing.T) {
 	standalone := backfillBook("2")
 	unknown := backfillBook("3")
 	store := &fakeBackfillStore{ //nolint:exhaustruct // partial
-		books: []models.Book{inSeries, standalone, unknown},
+		books: []domain.Book{inSeries, standalone, unknown},
 	}
 	hc := &fakeHCClient{ //nolint:exhaustruct // partial
 		byISBNMap: map[string]*hardcover.ExternalBook{
@@ -83,7 +83,7 @@ func TestBackfillSeries(t *testing.T) {
 
 func TestBackfillSeries_LookupFailureStaysUnchecked(t *testing.T) {
 	store := &fakeBackfillStore{ //nolint:exhaustruct // partial
-		books: []models.Book{backfillBook("1")},
+		books: []domain.Book{backfillBook("1")},
 	}
 	hc := &fakeHCClient{err: errors.New("boom")} //nolint:exhaustruct // partial
 
@@ -105,7 +105,7 @@ func TestBackfillSeries_StoreErrors(t *testing.T) {
 	require.Error(t, err)
 
 	setFail := &fakeBackfillStore{ //nolint:exhaustruct // partial
-		books:  []models.Book{backfillBook("1")},
+		books:  []domain.Book{backfillBook("1")},
 		setErr: errors.New("db"),
 	}
 	n, err := newBackfillService(hc, setFail).BackfillSeries(context.Background(), 1)

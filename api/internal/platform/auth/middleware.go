@@ -9,9 +9,9 @@ import (
 
 	"github.com/getsentry/sentry-go"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/errortools"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/communication/httptools"
 )
 
@@ -56,7 +56,7 @@ func (service *LocalService) TemplateAccess(
 	})
 }
 
-func (service *LocalService) getCurrentUser(r *http.Request) *models.User {
+func (service *LocalService) getCurrentUser(r *http.Request) *domain.User {
 	accessToken, err := r.Cookie("accessToken")
 	if err != nil {
 		return nil
@@ -75,7 +75,7 @@ func (service *LocalService) getCurrentUser(r *http.Request) *models.User {
 func (service *LocalService) ResolveToken(
 	ctx context.Context,
 	accessToken string,
-) (*models.User, error) {
+) (*domain.User, error) {
 	user, err := service.resolveUser(ctx, accessToken)
 	if err == nil {
 		return user, nil
@@ -97,10 +97,10 @@ func (service *LocalService) ResolveToken(
 		return nil, err
 	}
 	_, hasMFA := service.HasVerifiedTOTP(ctx, accessToken)
-	oauthUser := models.User{
+	oauthUser := domain.User{
 		ID:          row.ID,
 		Email:       row.Email,
-		Role:        models.RoleUser,
+		Role:        domain.RoleUser,
 		AppAccess:   []string{},
 		WriteAccess: []string{},
 		PrincipalID: "",
@@ -119,7 +119,7 @@ func (service *LocalService) ResolveToken(
 func (service *LocalService) resolveUser(
 	ctx context.Context,
 	accessToken string,
-) (*models.User, error) {
+) (*domain.User, error) {
 	if cached, ok := service.userCache.get(accessToken); ok {
 		return &cached, nil
 	}
@@ -140,7 +140,7 @@ func (service *LocalService) resolveUser(
 	if err != nil {
 		return nil, err
 	}
-	user, ok := result.(*models.User)
+	user, ok := result.(*domain.User)
 	if !ok {
 		return nil, errors.New("resolveGroup returned unexpected type")
 	}
@@ -152,8 +152,8 @@ func (service *LocalService) resolveUser(
 // access" and would be cached for the full TTL.
 func (service *LocalService) enrichUser(
 	ctx context.Context,
-	user models.User,
-) (models.User, error) {
+	user domain.User,
+) (domain.User, error) {
 	if service.appUsersRepo == nil {
 		return user, nil
 	}
@@ -175,7 +175,7 @@ func (service *LocalService) enrichUser(
 func (service *LocalService) refreshTokens(
 	w http.ResponseWriter,
 	r *http.Request,
-) *models.User {
+) *domain.User {
 	tokenCookie, err := r.Cookie("refreshToken")
 
 	if err != nil {
@@ -207,7 +207,7 @@ func (service *LocalService) refreshTokens(
 
 func (service *LocalService) contextSetUser(
 	ctx context.Context,
-	user models.User,
+	user domain.User,
 ) context.Context {
 	if hub := sentry.GetHubFromContext(ctx); hub != nil {
 		//nolint:exhaustruct //other fields are optional
@@ -223,8 +223,8 @@ func (service *LocalService) contextSetUser(
 
 func (service *LocalService) AdminAccess(next http.HandlerFunc) http.HandlerFunc {
 	return service.TemplateAccess(func(w http.ResponseWriter, r *http.Request) {
-		user, ok := r.Context().Value(constants.UserContextKey).(models.User)
-		if !ok || user.Role != models.RoleAdmin {
+		user, ok := r.Context().Value(constants.UserContextKey).(domain.User)
+		if !ok || user.Role != domain.RoleAdmin {
 			http.Redirect(w, r, "/", http.StatusSeeOther)
 			return
 		}
@@ -239,17 +239,17 @@ func (service *LocalService) AppAccess(
 	next http.HandlerFunc,
 ) http.HandlerFunc {
 	return service.TemplateAccess(func(w http.ResponseWriter, r *http.Request) {
-		user, ok := r.Context().Value(constants.UserContextKey).(models.User)
+		user, ok := r.Context().Value(constants.UserContextKey).(domain.User)
 		if !ok {
 			http.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}
 		// Agents reach apps through MCP only, where the grant level binds them.
-		if user.Role == models.RoleAgent {
+		if user.Role == domain.RoleAgent {
 			http.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}
-		if user.Role == models.RoleAdmin || slices.Contains(user.AppAccess, appName) {
+		if user.Role == domain.RoleAdmin || slices.Contains(user.AppAccess, appName) {
 			next(w, r)
 			return
 		}

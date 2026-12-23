@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 )
 
 const (
@@ -38,7 +38,7 @@ func smoothedRate(part, total int) float64 {
 func (s *FeedService) ListStrongItems(
 	ctx context.Context,
 	userID string,
-) ([]models.Item, error) {
+) ([]domain.Item, error) {
 	ranked, err := s.ListCuratedFeed(ctx, userID, CuratedMaxCount)
 	if err != nil {
 		return nil, err
@@ -47,8 +47,8 @@ func (s *FeedService) ListStrongItems(
 }
 
 // strongCurated keeps the first n ranked items scoring at least StrongScore.
-func strongCurated(ranked []models.CuratedItem, n int) []models.Item {
-	out := make([]models.Item, 0, n)
+func strongCurated(ranked []domain.CuratedItem, n int) []domain.Item {
+	out := make([]domain.Item, 0, n)
 	for _, c := range ranked {
 		if len(out) == n {
 			break

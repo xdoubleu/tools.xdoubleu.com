@@ -10,13 +10,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/models"
 )
 
 type fakeUsageStore struct {
 	mu       sync.Mutex
-	flushed  []models.UsageEntry
+	flushed  []domain.UsageEntry
 	flushErr error
 	pruned   int
 }
@@ -24,7 +24,7 @@ type fakeUsageStore struct {
 // Flush fails on a cancelled ctx, as the real repository would.
 func (f *fakeUsageStore) Flush(
 	ctx context.Context,
-	entries []models.UsageEntry,
+	entries []domain.UsageEntry,
 ) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()

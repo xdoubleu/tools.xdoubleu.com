@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/movies/internal/models"
+	"tools.xdoubleu.com/apps/movies/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 )
 
@@ -17,7 +17,7 @@ import (
 func (r *MoviesRepository) UpsertSeasons(
 	ctx context.Context,
 	titleID uuid.UUID,
-	seasons []models.Season,
+	seasons []domain.Season,
 ) error {
 	numbers := make([]int, len(seasons))
 	for i, s := range seasons {
@@ -50,7 +50,7 @@ func (r *MoviesRepository) ListSeasons(
 	ctx context.Context,
 	userID string,
 	entryID uuid.UUID,
-) ([]models.Season, error) {
+) ([]domain.Season, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT s.season_number, s.name, s.air_date, s.episode_count,
 			COALESCE(us.watched_at, '{}')
@@ -67,9 +67,9 @@ func (r *MoviesRepository) ListSeasons(
 	}
 	defer rows.Close()
 
-	var seasons []models.Season
+	var seasons []domain.Season
 	for rows.Next() {
-		var s models.Season
+		var s domain.Season
 		if err = rows.Scan(
 			&s.Number, &s.Name, &s.AirDate, &s.EpisodeCount, &s.WatchedAt,
 		); err != nil {
@@ -144,7 +144,7 @@ func (r *MoviesRepository) SetWatchedAt(
 func (r *MoviesRepository) SeasonWatchSummaries(
 	ctx context.Context,
 	userID string,
-) (map[uuid.UUID]models.SeasonWatchSummary, error) {
+) (map[uuid.UUID]domain.SeasonWatchSummary, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT us.user_title_id, MAX(w.at), BOOL_OR(cardinality(us.watched_at) > 1)
 		FROM movies.user_seasons us
@@ -157,10 +157,10 @@ func (r *MoviesRepository) SeasonWatchSummaries(
 	}
 	defer rows.Close()
 
-	out := map[uuid.UUID]models.SeasonWatchSummary{}
+	out := map[uuid.UUID]domain.SeasonWatchSummary{}
 	for rows.Next() {
 		var id uuid.UUID
-		var s models.SeasonWatchSummary
+		var s domain.SeasonWatchSummary
 		if err = rows.Scan(&id, &s.LatestAt, &s.Rewatched); err != nil {
 			return nil, err
 		}

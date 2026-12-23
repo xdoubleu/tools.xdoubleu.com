@@ -9,7 +9,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const (
@@ -42,7 +42,7 @@ var (
 func (s *JobService) RecordTimings(
 	ctx context.Context,
 	runnerID, jobID uuid.UUID,
-	t models.JobTimings,
+	t domain.JobTimings,
 	succeeded bool,
 ) error {
 	t.Agent, t.Gates = clampSeconds(t.Agent), clampSeconds(t.Gates)
@@ -79,7 +79,7 @@ func (s *JobService) RecordTimings(
 func (s *JobService) RecordFinishedBy(
 	ctx context.Context,
 	runnerID, jobID uuid.UUID,
-	harness models.Harness,
+	harness domain.Harness,
 	model string,
 ) error {
 	return s.jobs.RecordFinishedBy(ctx, jobID, runnerID, harness, model)
@@ -101,7 +101,7 @@ const maxStatsDays = 90
 func (s *JobService) Stats(
 	ctx context.Context,
 	days int,
-) (*models.FactoryJobStats, error) {
+) (*domain.FactoryJobStats, error) {
 	if days <= 0 {
 		days = 7
 	}

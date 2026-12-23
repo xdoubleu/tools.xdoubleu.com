@@ -11,34 +11,34 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/pkg/wikidata"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/logging"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 type fakeWikidataStore struct {
-	books   []models.Book
-	sources []models.SeriesSources
+	books   []domain.Book
+	sources []domain.SeriesSources
 	listErr error
 	setErr  error
-	set     map[uuid.UUID]*models.BookSeries
+	set     map[uuid.UUID]*domain.BookSeries
 }
 
 func (f *fakeWikidataStore) ListBooksForWikidataSeries(
 	_ context.Context, _ time.Time, _ int,
-) ([]models.Book, error) {
+) ([]domain.Book, error) {
 	return f.books, f.listErr
 }
 
 func (f *fakeWikidataStore) SetWikidataSeries(
-	_ context.Context, id uuid.UUID, s *models.BookSeries,
+	_ context.Context, id uuid.UUID, s *domain.BookSeries,
 ) error {
 	if f.setErr != nil {
 		return f.setErr
 	}
 	if f.set == nil {
-		f.set = map[uuid.UUID]*models.BookSeries{}
+		f.set = map[uuid.UUID]*domain.BookSeries{}
 	}
 	f.set[id] = s
 	return nil
@@ -46,13 +46,13 @@ func (f *fakeWikidataStore) SetWikidataSeries(
 
 func (f *fakeWikidataStore) ListSeriesSources(
 	_ context.Context, _ string,
-) ([]models.SeriesSources, error) {
+) ([]domain.SeriesSources, error) {
 	return f.sources, f.listErr
 }
 
 func (f *fakeWikidataStore) GetSeriesSources(
 	_ context.Context, _ uuid.UUID,
-) (*models.SeriesSources, error) {
+) (*domain.SeriesSources, error) {
 	if len(f.sources) == 0 {
 		return nil, f.listErr
 	}
@@ -61,7 +61,7 @@ func (f *fakeWikidataStore) GetSeriesSources(
 
 func TestWikidataBookProposal(t *testing.T) {
 	name, pos, isbn := "Dune", 1.0, "9780441013593"
-	store := &fakeWikidataStore{sources: []models.SeriesSources{{
+	store := &fakeWikidataStore{sources: []domain.SeriesSources{{
 		Title: "Dune", Authors: []string{"Frank Herbert"}, ISBN13: &isbn,
 		WikidataName: &name, WikidataPosition: &pos,
 	}}}
@@ -106,8 +106,8 @@ func (f *fakeWikidata) SeriesByTitleAuthor(
 	return f.byTitle, f.titleErr
 }
 
-func wdBook(title, isbn string, authors ...string) models.Book {
-	b := models.Book{
+func wdBook(title, isbn string, authors ...string) domain.Book {
+	b := domain.Book{
 		ID:      uuid.New(),
 		Title:   title,
 		Authors: authors,
@@ -127,7 +127,7 @@ func TestWikidataRefresh_ISBNThenTitleFallback(t *testing.T) {
 	byISBN := wdBook("Hit", "111", "A")
 	missed := wdBook("Missed", "222", "B")
 	noAuthor := wdBook("Anon", "333")
-	store := &fakeWikidataStore{books: []models.Book{byISBN, missed, noAuthor}}
+	store := &fakeWikidataStore{books: []domain.Book{byISBN, missed, noAuthor}}
 	wd := &fakeWikidata{
 		byISBN:  map[string]wikidata.Series{"111": {Name: "S", Position: &pos}},
 		byTitle: &wikidata.Series{Name: "T", Position: nil},
@@ -146,7 +146,7 @@ func TestWikidataRefresh_ISBNThenTitleFallback(t *testing.T) {
 
 func TestWikidataRefresh_NoSeriesMarksChecked(t *testing.T) {
 	b := wdBook("Hamlet", "111", "S")
-	store := &fakeWikidataStore{books: []models.Book{b}}
+	store := &fakeWikidataStore{books: []domain.Book{b}}
 
 	n, err := newWD(store, &fakeWikidata{}).Refresh(context.Background(), 10)
 
@@ -157,7 +157,7 @@ func TestWikidataRefresh_NoSeriesMarksChecked(t *testing.T) {
 }
 
 func TestWikidataRefresh_FailedBatchLeavesBooksUnchecked(t *testing.T) {
-	store := &fakeWikidataStore{books: []models.Book{wdBook("A", "111", "x")}}
+	store := &fakeWikidataStore{books: []domain.Book{wdBook("A", "111", "x")}}
 	wd := &fakeWikidata{isbnErr: errors.New("boom")}
 
 	_, err := newWD(store, wd).Refresh(context.Background(), 10)
@@ -168,7 +168,7 @@ func TestWikidataRefresh_FailedBatchLeavesBooksUnchecked(t *testing.T) {
 }
 
 func TestWikidataRefresh_TitleFailureStaysUnchecked(t *testing.T) {
-	store := &fakeWikidataStore{books: []models.Book{wdBook("A", "", "x")}}
+	store := &fakeWikidataStore{books: []domain.Book{wdBook("A", "", "x")}}
 	wd := &fakeWikidata{titleErr: errors.New("slow")}
 
 	_, err := newWD(store, wd).Refresh(context.Background(), 10)
@@ -185,7 +185,7 @@ func TestWikidataRefresh_StoreErrors(t *testing.T) {
 	require.ErrorContains(t, err, "db")
 
 	store := &fakeWikidataStore{
-		books:  []models.Book{wdBook("A", "111", "x")},
+		books:  []domain.Book{wdBook("A", "111", "x")},
 		setErr: errors.New("write"),
 	}
 	n, err := newWD(store, wd).Refresh(context.Background(), 1)
@@ -194,7 +194,7 @@ func TestWikidataRefresh_StoreErrors(t *testing.T) {
 }
 
 func TestWikidataRefresh_BatchesISBNs(t *testing.T) {
-	var books []models.Book
+	var books []domain.Book
 	for range wikidataISBNBatch + 1 {
 		books = append(books, wdBook("t", uuid.NewString(), "a"))
 	}
@@ -220,14 +220,14 @@ func str(s string) *string { return &s }
 
 func TestCompareSeriesSources(t *testing.T) {
 	now := time.Now()
-	src := func(hc, wd *string) models.SeriesSources {
-		return models.SeriesSources{ //nolint:exhaustruct // partial
+	src := func(hc, wd *string) domain.SeriesSources {
+		return domain.SeriesSources{ //nolint:exhaustruct // partial
 			HardcoverName: hc, WikidataName: wd, WikidataCheckedAt: &now,
 		}
 	}
 	unchecked := src(nil, nil)
 	unchecked.WikidataCheckedAt = nil
-	store := &fakeWikidataStore{sources: []models.SeriesSources{
+	store := &fakeWikidataStore{sources: []domain.SeriesSources{
 		src(str("The Wheel of Time"), str("Wheel of Time series")),
 		src(str("Discworld"), str("Rincewind")),
 		src(str("Dune"), nil),
@@ -262,7 +262,7 @@ func TestNormalizeSeriesName(t *testing.T) {
 
 func TestCatalogCompareSeriesSources(t *testing.T) {
 	a, b := "A", "B"
-	store := &fakeWikidataStore{sources: []models.SeriesSources{
+	store := &fakeWikidataStore{sources: []domain.SeriesSources{
 		{HardcoverName: &a, WikidataName: &a},
 		{HardcoverName: &a, WikidataName: &b},
 	}}

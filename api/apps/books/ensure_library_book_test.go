@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books"
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/services"
 )
 
@@ -33,7 +33,7 @@ func TestAddToLibraryIfAbsent_AddsToShelf(t *testing.T) {
 func TestAddToLibraryIfAbsent_OwnedBookKeepsShelf(t *testing.T) {
 	ctx := context.Background()
 	owned, err := testApp.TestSeeds().Services.Books.AddToLibrary(
-		ctx, userID, learnProposal("IfAbsent Owned"), models.StatusReading, []string{},
+		ctx, userID, learnProposal("IfAbsent Owned"), domain.StatusReading, []string{},
 	)
 	require.NoError(t, err)
 
@@ -42,7 +42,7 @@ func TestAddToLibraryIfAbsent_OwnedBookKeepsShelf(t *testing.T) {
 	)
 	require.NoError(t, err)
 	assert.Equal(t, owned.BookID, ub.BookID)
-	assert.Equal(t, models.StatusReading, ub.Status)
+	assert.Equal(t, domain.StatusReading, ub.Status)
 }
 
 // The Hardcover mock resolves every ISBN to one fixed book other tests may
@@ -78,7 +78,7 @@ func TestEnsureLibraryBook_UnknownProviderNotFound(t *testing.T) {
 
 func TestGetLibraryBookByID_ReadBookReportsFullProgress(t *testing.T) {
 	ub := addTestBookWithPages(t, "GetLibraryBookByID Read", 90)
-	setStatus(t, ub, models.StatusRead)
+	setStatus(t, ub, domain.StatusRead)
 
 	result, err := testApp.GetLibraryBookByID(context.Background(), userID, ub.BookID)
 	require.NoError(t, err)

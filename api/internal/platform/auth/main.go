@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/http"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 type Service interface {
@@ -12,7 +12,7 @@ type Service interface {
 	TemplateAccess(next http.HandlerFunc) http.HandlerFunc
 	AdminAccess(next http.HandlerFunc) http.HandlerFunc
 	AppAccess(appName string, next http.HandlerFunc) http.HandlerFunc
-	GetAllUsers(ctx context.Context) ([]models.User, error)
+	GetAllUsers(ctx context.Context) ([]domain.User, error)
 	SignOut(
 		ctx context.Context,
 		accessToken string,

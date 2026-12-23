@@ -3,7 +3,7 @@ package repositories
 import (
 	"context"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
 
@@ -12,7 +12,7 @@ import (
 func (repo *SteamRepository) GetSeriesGames(
 	ctx context.Context,
 	userID string,
-) ([]models.SeriesGame, error) {
+) ([]domain.SeriesGame, error) {
 	rows, err := repo.db.Query(ctx, `
 		SELECT g.id, g.name, g.is_delisted, g.in_completion_average,
 		       g.completion_rate, g.contribution, g.playtime_forever,
@@ -28,9 +28,9 @@ func (repo *SteamRepository) GetSeriesGames(
 	}
 	defer rows.Close()
 
-	games := []models.SeriesGame{}
+	games := []domain.SeriesGame{}
 	for rows.Next() {
-		var g models.SeriesGame
+		var g domain.SeriesGame
 		err = rows.Scan(
 			&g.ID, &g.Name, &g.IsDelisted, &g.InCompletionAverage,
 			&g.CompletionRate, &g.Contribution, &g.Playtime,

@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 	"tools.xdoubleu.com/internal/kit/pagination"
@@ -47,8 +47,8 @@ type BooksRepository struct {
 
 func (repo *BooksRepository) UpsertBook(
 	ctx context.Context,
-	book models.Book,
-) (*models.Book, error) {
+	book domain.Book,
+) (*domain.Book, error) {
 	// Try match by ISBN13 first, then fall back to title+first author.
 	query := `
 		INSERT INTO books.books
@@ -88,7 +88,7 @@ func (repo *BooksRepository) FindBookByTitleAndAuthor(
 	ctx context.Context,
 	title string,
 	author string,
-) (*models.Book, error) {
+) (*domain.Book, error) {
 	query := `
 		SELECT ` + bookColumns + `
 		FROM books.books
@@ -109,7 +109,7 @@ func (repo *BooksRepository) FindBookByTitleAndAuthor(
 func (repo *BooksRepository) GetBookByID(
 	ctx context.Context,
 	bookID uuid.UUID,
-) (*models.Book, error) {
+) (*domain.Book, error) {
 	query := `
 		SELECT ` + bookColumns + `
 		FROM books.books
@@ -130,7 +130,7 @@ func (repo *BooksRepository) GetBookByID(
 func (repo *BooksRepository) GetCatalogBookByISBN13(
 	ctx context.Context,
 	isbn13 string,
-) (*models.Book, error) {
+) (*domain.Book, error) {
 	query := `
 		SELECT ` + bookColumns + `
 		FROM books.books
@@ -150,7 +150,7 @@ func (repo *BooksRepository) GetCatalogBookByISBN13(
 // the isbn13 index, so it is safe when the resolved ISBN differs.
 func (repo *BooksRepository) UpdateBookByID(
 	ctx context.Context,
-	book models.Book,
+	book domain.Book,
 ) error {
 	query := `
 		UPDATE books.books
@@ -214,7 +214,7 @@ func (repo *BooksRepository) DeleteOrphanedBook(
 
 func (repo *BooksRepository) UpsertUserBook(
 	ctx context.Context,
-	ub models.UserBook,
+	ub domain.UserBook,
 ) error {
 	posJSON, err := json.Marshal(ub.ShelfPositions)
 	if err != nil {
@@ -269,7 +269,7 @@ func (repo *BooksRepository) GetByStatus(
 	ctx context.Context,
 	userID string,
 	status string,
-) ([]models.UserBook, error) {
+) ([]domain.UserBook, error) {
 	query := `
 		SELECT ` + userBookColumns + `
 		FROM books.user_books ub
@@ -284,7 +284,7 @@ func (repo *BooksRepository) GetByStatus(
 func (repo *BooksRepository) GetLibrary(
 	ctx context.Context,
 	userID string,
-) ([]models.UserBook, error) {
+) ([]domain.UserBook, error) {
 	query := `
 		SELECT ` + userBookColumns + `
 		FROM books.user_books ub
@@ -329,14 +329,14 @@ func (repo *BooksRepository) queryUserBooks(
 	ctx context.Context,
 	query string,
 	args ...any,
-) ([]models.UserBook, error) {
+) ([]domain.UserBook, error) {
 	rows, err := repo.db.Query(ctx, query, args...)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 	defer rows.Close()
 
-	var userBooks []models.UserBook
+	var userBooks []domain.UserBook
 	for rows.Next() {
 		ub, scanErr := scanUserBookWithBook(rows)
 		if scanErr != nil {
@@ -356,8 +356,8 @@ func (repo *BooksRepository) queryUserBooks(
 func (repo *BooksRepository) BatchUpsert(
 	ctx context.Context,
 	userID string,
-	books []models.Book,
-	userBooks []models.UserBook,
+	books []domain.Book,
+	userBooks []domain.UserBook,
 ) error {
 	if len(books) == 0 {
 		return nil
@@ -470,7 +470,7 @@ func (repo *BooksRepository) GetUserBook(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-) (*models.UserBook, error) {
+) (*domain.UserBook, error) {
 	query := `
 		SELECT ` + userBookColumns + `
 		FROM books.user_books ub
@@ -504,7 +504,7 @@ func (repo *BooksRepository) SearchLibrary(
 	query string,
 	limit int32,
 	offset int32,
-) ([]models.UserBook, bool, error) {
+) ([]domain.UserBook, bool, error) {
 	safeLimit, sqlLimit := pagination.Clamp(limit)
 	tokens := strings.Fields(query)
 
@@ -540,7 +540,7 @@ func (repo *BooksRepository) FindUserBookByISBN13(
 	ctx context.Context,
 	userID string,
 	isbn13 string,
-) (*models.UserBook, error) {
+) (*domain.UserBook, error) {
 	query := `
 		SELECT ` + userBookColumns + `
 		FROM books.user_books ub
@@ -574,7 +574,7 @@ func (repo *BooksRepository) FindUserBookByTitleAndAuthor(
 	userID string,
 	title string,
 	author string,
-) (*models.UserBook, error) {
+) (*domain.UserBook, error) {
 	query := `
 		SELECT ` + userBookColumns + `
 		FROM books.user_books ub
@@ -662,7 +662,7 @@ func (repo *BooksRepository) UpdateFinishedAt(
 func (repo *BooksRepository) ListKoboSyncBooks(
 	ctx context.Context,
 	userID string,
-) ([]models.KoboSyncBook, error) {
+) ([]domain.KoboSyncBook, error) {
 	query := `
 		SELECT b.id, b.title, b.authors, bf.storage_key, bf.size_bytes,
 		       COALESCE(ub.kobo_sync_enabled_at, ub.added_at), bf.converter_version,
@@ -685,9 +685,9 @@ func (repo *BooksRepository) ListKoboSyncBooks(
 	}
 	defer rows.Close()
 
-	var out []models.KoboSyncBook
+	var out []domain.KoboSyncBook
 	for rows.Next() {
-		var b models.KoboSyncBook
+		var b domain.KoboSyncBook
 		if scanErr := rows.Scan(
 			&b.BookID, &b.Title, &b.Authors, &b.StorageKey, &b.Size,
 			&b.KoboSyncEnabledAt, &b.ConverterVersion, &b.LastSyncedConverterVersion,
@@ -754,7 +754,7 @@ func (repo *BooksRepository) DeleteKoboRemoval(
 func (repo *BooksRepository) ListKoboRemovals(
 	ctx context.Context,
 	userID string,
-) ([]models.KoboRemoval, error) {
+) ([]domain.KoboRemoval, error) {
 	query := `
 		SELECT book_id, removed_at
 		FROM books.kobo_removals
@@ -767,9 +767,9 @@ func (repo *BooksRepository) ListKoboRemovals(
 	}
 	defer rows.Close()
 
-	var out []models.KoboRemoval
+	var out []domain.KoboRemoval
 	for rows.Next() {
-		var r models.KoboRemoval
+		var r domain.KoboRemoval
 		if scanErr := rows.Scan(&r.BookID, &r.RemovedAt); scanErr != nil {
 			return nil, postgres.PgxErrorToHTTPError(scanErr)
 		}
@@ -784,7 +784,7 @@ func (repo *BooksRepository) ListKoboRemovals(
 // ListBooksWithISBN13 returns all catalog books with a non-null ISBN13.
 func (repo *BooksRepository) ListBooksWithISBN13(
 	ctx context.Context,
-) ([]models.Book, error) {
+) ([]domain.Book, error) {
 	query := `
 		SELECT ` + bookColumns + `
 		FROM books.books
@@ -797,7 +797,7 @@ func (repo *BooksRepository) ListBooksWithISBN13(
 	}
 	defer rows.Close()
 
-	var books []models.Book
+	var books []domain.Book
 	for rows.Next() {
 		b, scanErr := scanBook(rows)
 		if scanErr != nil {
@@ -879,7 +879,7 @@ func (repo *BooksRepository) UpdateResyncScanStatus(
 // interrupted or rate-limited resync spends its budget where it's needed.
 func (repo *BooksRepository) ListCatalogBooks(
 	ctx context.Context,
-) ([]models.Book, error) {
+) ([]domain.Book, error) {
 	// URL-ingested items have no ISBN and generic titles; scanning them only
 	// yields garbage proposals and burns rate limits.
 	query := `
@@ -898,7 +898,7 @@ func (repo *BooksRepository) ListCatalogBooks(
 	}
 	defer rows.Close()
 
-	var books []models.Book
+	var books []domain.Book
 	for rows.Next() {
 		b, scanErr := scanBook(rows)
 		if scanErr != nil {
@@ -957,7 +957,7 @@ func exactSourcesPredicate(sources []string) (string, error) {
 func (repo *BooksRepository) ListBooksInExactSources(
 	ctx context.Context,
 	sources []string,
-) ([]models.Book, error) {
+) ([]domain.Book, error) {
 	predicate, err := exactSourcesPredicate(sources)
 	if err != nil {
 		return nil, err
@@ -976,7 +976,7 @@ func (repo *BooksRepository) ListBooksInExactSources(
 	}
 	defer rows.Close()
 
-	var books []models.Book
+	var books []domain.Book
 	for rows.Next() {
 		b, scanErr := scanBook(rows)
 		if scanErr != nil {
@@ -995,7 +995,7 @@ func (repo *BooksRepository) ListBooksInExactSources(
 func (repo *BooksRepository) GetCatalogWithUserOverlay(
 	ctx context.Context,
 	userID string,
-) ([]models.UserBook, error) {
+) ([]domain.UserBook, error) {
 	// Column order must match scanUserBookWithBook.
 	query := `
 		SELECT
@@ -1071,7 +1071,7 @@ func (repo *BooksRepository) ListUserBookOwners(
 func (repo *BooksRepository) GetBooksByIDs(
 	ctx context.Context,
 	ids []uuid.UUID,
-) ([]models.Book, error) {
+) ([]domain.Book, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}
@@ -1094,7 +1094,7 @@ func (repo *BooksRepository) GetBooksByIDs(
 	}
 	defer rows.Close()
 
-	var books []models.Book
+	var books []domain.Book
 	for rows.Next() {
 		b, scanErr := scanBook(rows)
 		if scanErr != nil {
@@ -1261,7 +1261,7 @@ func (repo *BooksRepository) GetKoboSyncBook(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-) (models.KoboSyncBook, error) {
+) (domain.KoboSyncBook, error) {
 	query := `
 		SELECT b.id, b.title, b.authors, bf.storage_key, bf.size_bytes,
 		       bf.converter_version, ub.kobo_last_synced_converter_version,
@@ -1276,14 +1276,14 @@ func (repo *BooksRepository) GetKoboSyncBook(
 		WHERE ub.user_id = $1 AND ub.book_id = $2 AND 'kobo-sync' = ANY(ub.tags)
 	`
 
-	var b models.KoboSyncBook
+	var b domain.KoboSyncBook
 	err := repo.db.QueryRow(ctx, query, userID, bookID).Scan(
 		&b.BookID, &b.Title, &b.Authors, &b.StorageKey, &b.Size,
 		&b.ConverterVersion, &b.LastSyncedConverterVersion,
 		&b.LastSyncedCoverImageID,
 	)
 	if err != nil {
-		return models.KoboSyncBook{}, postgres.PgxErrorToHTTPError(err)
+		return domain.KoboSyncBook{}, postgres.PgxErrorToHTTPError(err)
 	}
 	return b, nil
 }

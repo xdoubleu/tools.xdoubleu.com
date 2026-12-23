@@ -7,12 +7,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/mealplans/internal/models"
+	"tools.xdoubleu.com/apps/mealplans/internal/domain"
 	mealplansv1 "tools.xdoubleu.com/gen/mealplans/v1"
 )
 
 // PlanMeal maps a meal; nil stays nil.
-func PlanMeal(m *models.PlanMeal) *mealplansv1.PlanMeal {
+func PlanMeal(m *domain.PlanMeal) *mealplansv1.PlanMeal {
 	if m == nil {
 		return nil
 	}
@@ -42,7 +42,7 @@ func PlanMeal(m *models.PlanMeal) *mealplansv1.PlanMeal {
 }
 
 // Plan maps a plan with its meals; nil stays nil.
-func Plan(p *models.Plan) *mealplansv1.Plan {
+func Plan(p *domain.Plan) *mealplansv1.Plan {
 	if p == nil {
 		return nil
 	}
@@ -65,7 +65,7 @@ func Plan(p *models.Plan) *mealplansv1.Plan {
 }
 
 // Plans maps a list of plans.
-func Plans(list []models.Plan) []*mealplansv1.Plan {
+func Plans(list []domain.Plan) []*mealplansv1.Plan {
 	result := make([]*mealplansv1.Plan, len(list))
 	for i := range list {
 		result[i] = Plan(&list[i])
@@ -74,7 +74,7 @@ func Plans(list []models.Plan) []*mealplansv1.Plan {
 }
 
 // ListPlans builds the ListPlans response shared by the RPC and MCP tool.
-func ListPlans(list []models.Plan, hasMore bool) *mealplansv1.ListPlansResponse {
+func ListPlans(list []domain.Plan, hasMore bool) *mealplansv1.ListPlansResponse {
 	return &mealplansv1.ListPlansResponse{Plans: Plans(list), HasMore: hasMore}
 }
 
@@ -85,7 +85,7 @@ func ICalURL(token uuid.UUID) string {
 
 // GetPlan builds the GetPlan response shared by the RPC and MCP tool.
 func GetPlan(
-	plan *models.Plan,
+	plan *domain.Plan,
 	userID string,
 	offset int,
 	windowStart, windowEnd time.Time,
@@ -105,7 +105,7 @@ func GetPlan(
 // SuggestRecipes builds the SuggestRecipes response shared by the RPC and MCP
 // tool.
 func SuggestRecipes(
-	suggestions []models.RecipeSuggestion,
+	suggestions []domain.RecipeSuggestion,
 ) *mealplansv1.SuggestRecipesResponse {
 	out := make([]*mealplansv1.RecipeSuggestion, len(suggestions))
 	for i, s := range suggestions {

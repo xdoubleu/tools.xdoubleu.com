@@ -12,7 +12,7 @@ import (
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 func runnerClients(t *testing.T) (
@@ -40,7 +40,7 @@ func resetRunners(t *testing.T) {
 func TestFactoryRunner_PairsThroughTheRealStack(t *testing.T) {
 	resetRunners(t)
 	t.Cleanup(func() { resetRunners(t) })
-	admin := newAgentAdmin(t, models.RoleAdmin)
+	admin := newAgentAdmin(t, domain.RoleAdmin)
 	adminClient, runnerClient := runnerClients(t)
 
 	_, err := adminClient.CreateRunner(admin.ctx(),

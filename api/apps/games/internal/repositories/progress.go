@@ -6,7 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 	"tools.xdoubleu.com/apps/internal/progresshistory"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
@@ -117,7 +117,7 @@ func (repo *ProgressRepository) UpsertTx(
 	//nolint:exhaustruct //fields are optional
 	b := &pgx.Batch{}
 	for i := range dates {
-		date, _ := time.Parse(models.ProgressDateFormat, dates[i])
+		date, _ := time.Parse(domain.ProgressDateFormat, dates[i])
 		b.Queue(query, userID, date, values[i])
 	}
 

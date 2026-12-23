@@ -7,7 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	platformrepositories "tools.xdoubleu.com/internal/platform/repositories"
 )
 
@@ -94,7 +94,7 @@ func insertIngestedLogs(
 			attrs = nil
 		}
 
-		if err := logs.Insert(r.Context(), models.LogEntry{
+		if err := logs.Insert(r.Context(), domain.LogEntry{
 			OccurredAt: occurredAt,
 			Source:     webLogSource,
 			Level:      level,

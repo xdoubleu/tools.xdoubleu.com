@@ -8,14 +8,14 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/polls/internal/models"
+	"tools.xdoubleu.com/apps/polls/internal/domain"
 	"tools.xdoubleu.com/apps/polls/internal/services"
 	pollsv1 "tools.xdoubleu.com/gen/polls/v1"
 	"tools.xdoubleu.com/gen/polls/v1/pollsv1connect"
 	"tools.xdoubleu.com/internal/connecttools"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 // Handler serves the owner's RPCs, behind auth.
@@ -41,9 +41,9 @@ func mapError(err error) error {
 	return connecttools.MapError(
 		err,
 		connecttools.Code(services.ErrInvalid, connect.CodeInvalidArgument),
-		connecttools.Code(models.ErrWrongSecret, connect.CodePermissionDenied),
-		connecttools.Code(models.ErrPollClosed, connect.CodeFailedPrecondition),
-		connecttools.Code(models.ErrPollFull, connect.CodeResourceExhausted),
+		connecttools.Code(domain.ErrWrongSecret, connect.CodePermissionDenied),
+		connecttools.Code(domain.ErrPollClosed, connect.CodeFailedPrecondition),
+		connecttools.Code(domain.ErrPollFull, connect.CodeResourceExhausted),
 	)
 }
 
@@ -158,6 +158,6 @@ func (h *Handler) ClosePoll(
 	return &pollsv1.ClosePollResponse{Poll: h.pollToProto(poll, true)}, nil
 }
 
-func (h *Handler) pollToProto(p models.Poll, withVotes bool) *pollsv1.Poll {
+func (h *Handler) pollToProto(p domain.Poll, withVotes bool) *pollsv1.Poll {
 	return pollToProto(p, withVotes, h.polls.IsClosed(p))
 }

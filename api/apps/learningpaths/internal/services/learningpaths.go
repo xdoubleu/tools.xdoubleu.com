@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/learningpaths/internal/models"
+	"tools.xdoubleu.com/apps/learningpaths/internal/domain"
 	iapp "tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/kit/database"
 )
@@ -17,30 +17,30 @@ import (
 type LearningPathsStore interface {
 	ListForUser(
 		ctx context.Context, userID string, limit, offset int32,
-	) ([]models.LearningPath, bool, error)
-	GetByID(ctx context.Context, id uuid.UUID) (*models.LearningPath, error)
-	GetModules(ctx context.Context, id uuid.UUID) ([]models.Module, error)
-	GetResources(ctx context.Context, id uuid.UUID) ([]models.Resource, error)
-	Create(ctx context.Context, lp models.LearningPath) (*models.LearningPath, error)
-	Update(ctx context.Context, lp models.LearningPath) error
+	) ([]domain.LearningPath, bool, error)
+	GetByID(ctx context.Context, id uuid.UUID) (*domain.LearningPath, error)
+	GetModules(ctx context.Context, id uuid.UUID) ([]domain.Module, error)
+	GetResources(ctx context.Context, id uuid.UUID) ([]domain.Resource, error)
+	Create(ctx context.Context, lp domain.LearningPath) (*domain.LearningPath, error)
+	Update(ctx context.Context, lp domain.LearningPath) error
 	Delete(ctx context.Context, id uuid.UUID, userID string) error
-	ReplaceModules(ctx context.Context, id uuid.UUID, modules []models.Module) error
+	ReplaceModules(ctx context.Context, id uuid.UUID, modules []domain.Module) error
 	ReplaceResources(
 		ctx context.Context,
 		id uuid.UUID,
-		resources []models.Resource,
+		resources []domain.Resource,
 	) error
 	RecordItemProgress(
 		ctx context.Context, itemID uuid.UUID, userID string, completed bool,
 	) error
 	GetItemForUser(
 		ctx context.Context, itemID uuid.UUID, userID string,
-	) (*models.ItemForTask, error)
+	) (*domain.ItemForTask, error)
 	GetPathIDForItem(
 		ctx context.Context, itemID uuid.UUID, userID string,
 	) (uuid.UUID, error)
 	SetItemTodoistTaskID(ctx context.Context, itemID uuid.UUID, taskID string) error
-	ListForSync(ctx context.Context, userID string) ([]models.LearningPath, error)
+	ListForSync(ctx context.Context, userID string) ([]domain.LearningPath, error)
 	SetTodoistSectionID(ctx context.Context, pathID uuid.UUID, sectionID string) error
 	GetUserTodoistProjectID(ctx context.Context, userID string) (string, error)
 	SetUserTodoistProjectID(ctx context.Context, userID, projectID string) error
@@ -56,7 +56,7 @@ var ErrExternalBookNotFound = errors.New("external book not found")
 type BookLookup interface {
 	GetLibraryBook(
 		ctx context.Context, userID string, bookID uuid.UUID,
-	) (*models.LinkedBook, error)
+	) (*domain.LinkedBook, error)
 	EnsureLibraryBook(
 		ctx context.Context, userID, provider, providerID, shelf string,
 	) (uuid.UUID, error)
@@ -67,7 +67,7 @@ type BookLookup interface {
 type FeedItemLookup interface {
 	GetFeedItem(
 		ctx context.Context, userID string, itemID uuid.UUID,
-	) (*models.LinkedFeedItem, error)
+	) (*domain.LinkedFeedItem, error)
 }
 
 type LearningPathService struct {
@@ -95,7 +95,7 @@ func (s *LearningPathService) List(
 	userID string,
 	limit int32,
 	offset int32,
-) ([]models.LearningPath, bool, error) {
+) ([]domain.LearningPath, bool, error) {
 	return s.repo.ListForUser(ctx, userID, limit, offset)
 }
 
@@ -105,7 +105,7 @@ func (s *LearningPathService) Get(
 	ctx context.Context,
 	id uuid.UUID,
 	userID string,
-) (*models.LearningPath, error) {
+) (*domain.LearningPath, error) {
 	lp, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -144,7 +144,7 @@ func (s *LearningPathService) Get(
 func (s *LearningPathService) resolveItemLinks(
 	ctx context.Context,
 	userID string,
-	modules []models.Module,
+	modules []domain.Module,
 ) error {
 	for i := range modules {
 		for j := range modules[i].Items {
@@ -165,7 +165,7 @@ func (s *LearningPathService) resolveItemLinks(
 			}
 			modules[i].Items[j].LinkedBook = book
 			modules[i].Items[j].Completed =
-				book.ProgressPercent >= models.FullProgressPercent
+				book.ProgressPercent >= domain.FullProgressPercent
 		}
 	}
 	return nil
@@ -177,7 +177,7 @@ func (s *LearningPathService) resolveItemLinks(
 func (s *LearningPathService) resolveResourceLinks(
 	ctx context.Context,
 	userID string,
-	resources []models.Resource,
+	resources []domain.Resource,
 ) error {
 	for i := range resources {
 		if resources[i].LinkedBookID != nil {
@@ -217,7 +217,7 @@ func (s *LearningPathService) resolveResourceLinks(
 func (s *LearningPathService) validateResourceLinks(
 	ctx context.Context,
 	userID string,
-	lp models.LearningPath,
+	lp domain.LearningPath,
 ) error {
 	for _, m := range lp.Modules {
 		for _, it := range m.Items {
@@ -268,10 +268,10 @@ func (s *LearningPathService) validateBookLink(
 func (s *LearningPathService) Create(
 	ctx context.Context,
 	userID string,
-	lp models.LearningPath,
-) (*models.LearningPath, error) {
+	lp domain.LearningPath,
+) (*domain.LearningPath, error) {
 	lp.UserID = userID
-	lp.ReminderSchedules = models.NormalizeReminderSchedules(lp.ReminderSchedules)
+	lp.ReminderSchedules = domain.NormalizeReminderSchedules(lp.ReminderSchedules)
 
 	if err := s.linkExternalBooks(ctx, userID, lp.Modules); err != nil {
 		return nil, err
@@ -310,7 +310,7 @@ func (s *LearningPathService) Create(
 func (s *LearningPathService) Update(
 	ctx context.Context,
 	userID string,
-	lp models.LearningPath,
+	lp domain.LearningPath,
 ) error {
 	existing, err := s.repo.GetByID(ctx, lp.ID)
 	if err != nil {
@@ -336,7 +336,7 @@ func (s *LearningPathService) Update(
 	}
 
 	lp.UserID = existing.UserID
-	lp.ReminderSchedules = models.NormalizeReminderSchedules(lp.ReminderSchedules)
+	lp.ReminderSchedules = domain.NormalizeReminderSchedules(lp.ReminderSchedules)
 	if err = s.repo.Update(ctx, lp); err != nil {
 		return err
 	}
@@ -356,7 +356,7 @@ func (s *LearningPathService) Update(
 func (s *LearningPathService) linkExternalBooks(
 	ctx context.Context,
 	userID string,
-	modules []models.Module,
+	modules []domain.Module,
 ) error {
 	for i := range modules {
 		for j := range modules[i].Items {
@@ -367,7 +367,7 @@ func (s *LearningPathService) linkExternalBooks(
 			bookID, err := s.books.EnsureLibraryBook(
 				ctx, userID,
 				it.ExternalBook.Provider, it.ExternalBook.ProviderID,
-				models.LearnShelf,
+				domain.LearnShelf,
 			)
 			if errors.Is(err, ErrExternalBookNotFound) {
 				return iapp.NewBadRequestError(fmt.Sprintf(
@@ -469,10 +469,10 @@ func (s *LearningPathService) Progress(
 	ctx context.Context,
 	id uuid.UUID,
 	userID string,
-) (*models.Progress, error) {
+) (*domain.Progress, error) {
 	lp, err := s.Get(ctx, id, userID)
 	if err != nil {
 		return nil, err
 	}
-	return models.ProgressOf(lp), nil
+	return domain.ProgressOf(lp), nil
 }

@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // waitResumeAuthor creates the jobs that resume tasks whose wait is over.
@@ -35,22 +35,22 @@ func (s *JobService) ResumeWaiting(ctx context.Context) (int, error) {
 	return s.resumeWaitingColumn(ctx)
 }
 
-func (s *JobService) resumeWaiting(ctx context.Context, t *models.Task) error {
+func (s *JobService) resumeWaiting(ctx context.Context, t *domain.Task) error {
 	jobs, err := s.jobs.ByTask(ctx, t.ID)
 	if err != nil {
 		return err
 	}
 	taskID := t.ID
 	// Jobs are newest first: resume the newest session there is.
-	i := slices.IndexFunc(jobs, func(j models.Job) bool { return j.SessionID != "" })
+	i := slices.IndexFunc(jobs, func(j domain.Job) bool { return j.SessionID != "" })
 	if i < 0 {
 		return s.finishTask(ctx, taskID, systemAuthor,
 			"The tasks this one waited on are merged, but there is no session to "+
 				"resume. Move it to Ready to start it again.",
-			models.StatusNeedsYou)
+			domain.StatusNeedsYou)
 	}
 	last := jobs[i]
-	if _, err = s.jobs.Create(ctx, models.Job{
+	if _, err = s.jobs.Create(ctx, domain.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID: uuid.Nil, TaskID: taskID, TaskNumber: 0, RepoID: last.RepoID,
 		Harness: "", Model: "", Prompt: waitResumePrompt,
@@ -67,7 +67,7 @@ func (s *JobService) resumeWaiting(ctx context.Context, t *models.Task) error {
 	return s.finishTask(ctx, taskID, systemAuthor,
 		"The tasks this one waited on are merged; it resumes on its branch once a "+
 			"runner claims the job.",
-		models.StatusReady)
+		domain.StatusReady)
 }
 
 // epicLabel prefixes the label a slice carries.
@@ -75,7 +75,7 @@ const epicLabel = "epic:"
 
 // resolveSplit moves a waiting task to Done when everything it waited on is a slice
 // filed after it (an epic: task), reporting whether it did.
-func (s *JobService) resolveSplit(ctx context.Context, t *models.Task) (bool, error) {
+func (s *JobService) resolveSplit(ctx context.Context, t *domain.Task) (bool, error) {
 	parts, err := s.tasks.ByKeys(ctx, nil, t.Wait.TaskNumbers)
 	if err != nil {
 		return false, err
@@ -93,10 +93,10 @@ func (s *JobService) resolveSplit(ctx context.Context, t *models.Task) (bool, er
 	}
 	return true, s.finishTask(ctx, t.ID, systemAuthor,
 		"Split into "+strings.Join(refs, ", ")+", all done; nothing is left here.",
-		models.StatusDone)
+		domain.StatusDone)
 }
 
-func isSlice(t *models.Task) bool {
+func isSlice(t *domain.Task) bool {
 	return slices.ContainsFunc(t.Labels, func(l string) bool {
 		return strings.HasPrefix(strings.ToLower(l), epicLabel)
 	})
@@ -116,7 +116,7 @@ func (s *JobService) resumeWaitingColumn(ctx context.Context) (int, error) {
 	for i := range all {
 		t := &all[i]
 		if t.Wait == nil || len(t.Wait.TaskNumbers) == 0 ||
-			t.Wait.Kind == models.WaitOwner {
+			t.Wait.Kind == domain.WaitOwner {
 			continue
 		}
 		moved, moveErr := s.settleWait(ctx, t)
@@ -134,8 +134,8 @@ func (s *JobService) resumeWaitingColumn(ctx context.Context) (int, error) {
 // without shipping, reporting whether it moved.
 func (s *JobService) settleDropped(
 	ctx context.Context,
-	t *models.Task,
-	blockers []models.Task,
+	t *domain.Task,
+	blockers []domain.Task,
 ) (bool, error) {
 	nums := t.Wait.TaskNumbers
 	dropped := droppedBlockers(nums, blockers)
@@ -148,16 +148,16 @@ func (s *JobService) settleDropped(
 	}
 	return true, s.finishTask(ctx, t.ID, systemAuthor,
 		"Dropped "+strings.Join(dropped, ", ")+" without shipping it, so this "+
-			"task no longer waits on it. Moved to Backlog.", models.StatusBacklog)
+			"task no longer waits on it. Moved to Backlog.", domain.StatusBacklog)
 }
 
-func (s *JobService) settleWait(ctx context.Context, t *models.Task) (bool, error) {
+func (s *JobService) settleWait(ctx context.Context, t *domain.Task) (bool, error) {
 	nums := t.Wait.TaskNumbers
 	blockers, err := s.tasks.ByKeys(ctx, nil, nums)
 	if err != nil {
 		return false, err
 	}
-	if t.Wait.Kind == models.WaitTasks && allResolved(blockers, nums) {
+	if t.Wait.Kind == domain.WaitTasks && allResolved(blockers, nums) {
 		if done, splitErr := s.resolveSplit(ctx, t); done || splitErr != nil {
 			return done, splitErr
 		}
@@ -168,15 +168,15 @@ func (s *JobService) settleWait(ctx context.Context, t *models.Task) (bool, erro
 	if flagErr := s.flagStalledBlockers(ctx, t, blockers); flagErr != nil {
 		return false, flagErr
 	}
-	if t.Wait.Kind == models.WaitDeploy {
+	if t.Wait.Kind == domain.WaitDeploy {
 		s.FillDeploy(ctx, blockers)
 	}
 	for i := range blockers {
 		b := &blockers[i]
-		shipped := b.Status == models.StatusDone || b.Status == models.StatusTesting ||
+		shipped := b.Status == domain.StatusDone || b.Status == domain.StatusTesting ||
 			b.MergeSHA != ""
-		if !shipped || (t.Wait.Kind == models.WaitDeploy &&
-			b.Deploy != models.DeployLive) {
+		if !shipped || (t.Wait.Kind == domain.WaitDeploy &&
+			b.Deploy != domain.DeployLive) {
 			return false, nil
 		}
 	}
@@ -192,7 +192,7 @@ func (s *JobService) settleWait(ctx context.Context, t *models.Task) (bool, erro
 		return false, nil
 	}
 	what := "merged"
-	if t.Wait.Kind == models.WaitDeploy {
+	if t.Wait.Kind == domain.WaitDeploy {
 		what = "deployed"
 	}
 	return true, s.endWait(ctx, t.ID, "Everything this task waited on is "+what+
@@ -209,13 +209,13 @@ func (s *JobService) endWait(ctx context.Context, taskID uuid.UUID, body string)
 
 // allResolved reports whether every awaited task is Done, Testing or merged; a
 // slice closed as superseded counts, though nothing merged for it.
-func allResolved(blockers []models.Task, nums []int64) bool {
+func allResolved(blockers []domain.Task, nums []int64) bool {
 	if len(blockers) != len(nums) {
 		return false
 	}
 	for i := range blockers {
 		b := &blockers[i]
-		if b.Status != models.StatusDone && b.Status != models.StatusTesting &&
+		if b.Status != domain.StatusDone && b.Status != domain.StatusTesting &&
 			b.MergeSHA == "" {
 			return false
 		}
@@ -230,14 +230,14 @@ const stalledMarker = "Stalled: "
 // waits on is in Backlog or Needs you: nothing runs those, so the wait never ends.
 func (s *JobService) flagStalledBlockers(
 	ctx context.Context,
-	t *models.Task,
-	blockers []models.Task,
+	t *domain.Task,
+	blockers []domain.Task,
 ) error {
-	var comments []models.Comment
+	var comments []domain.Comment
 	loaded := false
 	for i := range blockers {
 		b := &blockers[i]
-		if b.Status != models.StatusBacklog && b.Status != models.StatusNeedsYou {
+		if b.Status != domain.StatusBacklog && b.Status != domain.StatusNeedsYou {
 			continue
 		}
 		if !loaded {
@@ -247,10 +247,10 @@ func (s *JobService) flagStalledBlockers(
 			}
 			loaded = true
 		}
-		body := stalledMarker + models.TaskRef(b.Number) + " is in " +
+		body := stalledMarker + domain.TaskRef(b.Number) + " is in " +
 			string(b.Status) + ", where nothing runs it, so this task keeps waiting. " +
 			"Move it to Ready."
-		if slices.ContainsFunc(comments, func(c models.Comment) bool {
+		if slices.ContainsFunc(comments, func(c domain.Comment) bool {
 			return c.Author == systemAuthor && c.Body == body
 		}) {
 			continue
@@ -264,15 +264,15 @@ func (s *JobService) flagStalledBlockers(
 
 // droppedBlockers names the awaited tasks that are gone or Done with nothing
 // merged.
-func droppedBlockers(nums []int64, found []models.Task) []string {
-	byNumber := make(map[int64]*models.Task, len(found))
+func droppedBlockers(nums []int64, found []domain.Task) []string {
+	byNumber := make(map[int64]*domain.Task, len(found))
 	for i := range found {
 		byNumber[found[i].Number] = &found[i]
 	}
 	var out []string
 	for _, n := range nums {
 		b, ok := byNumber[n]
-		if !ok || (b.Status == models.StatusDone && b.MergeSHA == "" &&
+		if !ok || (b.Status == domain.StatusDone && b.MergeSHA == "" &&
 			b.PRState != StateMerged) {
 			out = append(out, "T-"+strconv.FormatInt(n, 10))
 		}
@@ -289,9 +289,9 @@ const requeuedMarker = "Requeued: "
 // blocker finding; a repeat falls through to the Backlog move.
 func (s *JobService) requeueAlreadyFixed(
 	ctx context.Context,
-	t *models.Task,
+	t *domain.Task,
 	nums []int64,
-	found []models.Task,
+	found []domain.Task,
 ) (bool, error) {
 	dropped := droppedNumbers(nums, found)
 	var notes []string
@@ -306,7 +306,7 @@ func (s *JobService) requeueAlreadyFixed(
 		}
 		finding := ""
 		for j := range jobs { // newest first
-			if jobs[j].Status == models.JobSucceeded {
+			if jobs[j].Status == domain.JobSucceeded {
 				finding = alreadyFixedFinding(jobs[j].Outcome)
 				break
 			}
@@ -314,7 +314,7 @@ func (s *JobService) requeueAlreadyFixed(
 		if finding == "" {
 			return false, nil
 		}
-		notes = append(notes, models.TaskRef(b.Number)+" found: "+finding)
+		notes = append(notes, domain.TaskRef(b.Number)+" found: "+finding)
 	}
 	if len(notes) == 0 || len(notes) != len(dropped) {
 		return false, nil
@@ -325,12 +325,12 @@ func (s *JobService) requeueAlreadyFixed(
 	if err != nil {
 		return false, err
 	}
-	if slices.ContainsFunc(comments, func(c models.Comment) bool {
+	if slices.ContainsFunc(comments, func(c domain.Comment) bool {
 		return c.Author == systemAuthor && c.Body == body
 	}) {
 		return false, nil
 	}
-	return true, s.finishTask(ctx, t.ID, systemAuthor, body, models.StatusReady)
+	return true, s.finishTask(ctx, t.ID, systemAuthor, body, domain.StatusReady)
 }
 
 // alreadyFixedFinding returns the text of the outcome's Already-fixed: line, or ""
@@ -345,7 +345,7 @@ func alreadyFixedFinding(outcome string) string {
 }
 
 // droppedNumbers is droppedBlockers as task numbers.
-func droppedNumbers(nums []int64, found []models.Task) []int64 {
+func droppedNumbers(nums []int64, found []domain.Task) []int64 {
 	var out []int64
 	for _, ref := range droppedBlockers(nums, found) {
 		n, err := strconv.ParseInt(strings.TrimPrefix(ref, "T-"), 10, 64)

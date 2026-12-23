@@ -8,7 +8,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books"
 	"tools.xdoubleu.com/apps/feeds"
-	"tools.xdoubleu.com/apps/learningpaths/internal/models"
+	"tools.xdoubleu.com/apps/learningpaths/internal/domain"
 	"tools.xdoubleu.com/apps/learningpaths/internal/services"
 )
 
@@ -34,12 +34,12 @@ type bookPort struct{ src BookSource }
 
 func (p bookPort) GetLibraryBook(
 	ctx context.Context, userID string, bookID uuid.UUID,
-) (*models.LinkedBook, error) {
+) (*domain.LinkedBook, error) {
 	b, err := p.src.GetLibraryBookByID(ctx, userID, bookID)
 	if err != nil {
 		return nil, err
 	}
-	return &models.LinkedBook{
+	return &domain.LinkedBook{
 		Title:           b.Title,
 		Status:          b.Status,
 		ProgressPercent: b.ProgressPercent,
@@ -62,12 +62,12 @@ type feedPort struct{ src FeedItemSource }
 
 func (p feedPort) GetFeedItem(
 	ctx context.Context, userID string, itemID uuid.UUID,
-) (*models.LinkedFeedItem, error) {
+) (*domain.LinkedFeedItem, error) {
 	it, err := p.src.GetItemByID(ctx, userID, itemID)
 	if err != nil {
 		return nil, err
 	}
-	return &models.LinkedFeedItem{
+	return &domain.LinkedFeedItem{
 		Title:      it.Title,
 		SourceURL:  it.SourceURL,
 		Read:       it.Read,

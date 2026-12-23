@@ -5,13 +5,13 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
-	"tools.xdoubleu.com/apps/taste/internal/models"
+	"tools.xdoubleu.com/apps/taste/internal/domain"
 	"tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/kit/pagination"
 )
 
 type hitRates interface {
-	HitRates(ctx context.Context, userID string) ([]models.HitRate, error)
+	HitRates(ctx context.Context, userID string) ([]domain.HitRate, error)
 }
 
 // ReadService answers what a scope's log and hit rates show.
@@ -29,7 +29,7 @@ func NewReadService(log *LogService, picks hitRates) *ReadService {
 func (s *ReadService) Stats(
 	ctx context.Context,
 	sc Scope,
-) (Stats, []models.HitRate, error) {
+) (Stats, []domain.HitRate, error) {
 	events, err := s.log.Events(ctx, sc.Subject, sc.Access)
 	if err != nil {
 		return Stats{}, nil, err
@@ -38,7 +38,7 @@ func (s *ReadService) Stats(
 	if err != nil {
 		return Stats{}, nil, err
 	}
-	visible := make([]models.HitRate, 0, len(rates))
+	visible := make([]domain.HitRate, 0, len(rates))
 	for _, r := range rates {
 		if sc.Access(AppOf(consumption.Domain(r.Domain))) {
 			visible = append(visible, r)

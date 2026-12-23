@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/account"
 	"tools.xdoubleu.com/internal/platform/auth"
 	"tools.xdoubleu.com/internal/platform/identity/agentaccounts"
@@ -100,7 +100,7 @@ func (d Delegations) Undelegate(ctx context.Context, clientID string) error {
 
 // UserReader reads a user's DB record.
 type UserReader interface {
-	GetByID(ctx context.Context, id string) (*models.User, error)
+	GetByID(ctx context.Context, id string) (*domain.User, error)
 }
 
 // Users is oauth2as.Users over the app users repository.
@@ -119,18 +119,18 @@ func (u Users) Profile(ctx context.Context, id string) (oauth2as.ResolvedUser, e
 	return resolved(user), nil
 }
 
-func resolved(user *models.User) oauth2as.ResolvedUser {
+func resolved(user *domain.User) oauth2as.ResolvedUser {
 	return oauth2as.ResolvedUser{
 		ID:          user.ID,
 		Email:       user.Email,
 		DisplayName: user.DisplayName,
-		IsAdmin:     user.Role == models.RoleAdmin,
+		IsAdmin:     user.Role == domain.RoleAdmin,
 	}
 }
 
 // SessionReader resolves an access token to its user.
 type SessionReader interface {
-	GetUser(ctx context.Context, accessToken string) (*models.User, error)
+	GetUser(ctx context.Context, accessToken string) (*domain.User, error)
 }
 
 // Sessions resolves a browser session with the DB role and display name overlaid.

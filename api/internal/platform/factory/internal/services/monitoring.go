@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const (
@@ -121,25 +121,25 @@ func (h FactoryHealth) Issues(ctx context.Context) ([]Issue, error) {
 	return out, nil
 }
 
-func failedJob(j *models.Job) bool {
-	return j.Status == models.JobFailed || j.Status == models.JobLost
+func failedJob(j *domain.Job) bool {
+	return j.Status == domain.JobFailed || j.Status == domain.JobLost
 }
 
-func jobFinishedAt(j *models.Job) time.Time {
+func jobFinishedAt(j *domain.Job) time.Time {
 	if j.FinishedAt != nil {
 		return *j.FinishedAt
 	}
 	return j.CreatedAt
 }
 
-func jobLabel(j *models.Job) string {
+func jobLabel(j *domain.Job) string {
 	if j.TaskNumber > 0 {
 		return fmt.Sprintf("T-%d", j.TaskNumber)
 	}
 	return j.ID.String()
 }
 
-func failedJobLink(j *models.Job) string {
+func failedJobLink(j *domain.Job) string {
 	if j.PRURL != "" {
 		return j.PRURL
 	}

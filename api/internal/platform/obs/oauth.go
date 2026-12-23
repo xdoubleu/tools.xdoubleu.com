@@ -11,16 +11,16 @@ import (
 	"connectrpc.com/connect/v2"
 
 	observabilityv1 "tools.xdoubleu.com/gen/observability/v1"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/oauthconn"
 )
 
 // allOAuthProviders lists every provider the admin UI shows a card for.
 //
 //nolint:gochecknoglobals // fixed provider list, not runtime-configurable
-var allOAuthProviders = []models.OAuthProvider{
-	models.OAuthProviderGithub,
-	models.OAuthProviderSentry,
+var allOAuthProviders = []domain.OAuthProvider{
+	domain.OAuthProviderGithub,
+	domain.OAuthProviderSentry,
 }
 
 func (h *obsConnectHandler) ListOAuthConnections(
@@ -48,7 +48,7 @@ func (h *obsConnectHandler) oauthConnections(
 	}
 
 	byProvider := make(
-		map[models.OAuthProvider]models.OAuthConnection,
+		map[domain.OAuthProvider]domain.OAuthConnection,
 		len(connections),
 	)
 	for _, c := range connections {
@@ -94,13 +94,13 @@ func (h *obsConnectHandler) oauthConnections(
 
 // scopeIsStale reports whether a connection lacks scopes the provider now
 // requires; it's then shown as not connected so "Connect" is the fix.
-func (h *obsConnectHandler) scopeIsStale(conn *models.OAuthConnection) bool {
+func (h *obsConnectHandler) scopeIsStale(conn *domain.OAuthConnection) bool {
 	return oauthconn.ScopesAreStale(conn, h.requiredScopes(conn.Provider))
 }
 
 // requiredScopes is the provider's current scopes, or nil without OAuth config.
 func (h *obsConnectHandler) requiredScopes(
-	provider models.OAuthProvider,
+	provider domain.OAuthProvider,
 ) []string {
 	def, ok := oauthProviderConfig(string(provider))
 	if !ok {
@@ -136,7 +136,7 @@ func (h *obsConnectHandler) DisconnectOAuthConnection(
 		return nil, err
 	}
 
-	provider := models.OAuthProvider(req.GetProvider())
+	provider := domain.OAuthProvider(req.GetProvider())
 	if err := h.deps.OAuthConnRepo.Delete(ctx, provider); err != nil {
 		h.deps.Logger.WarnContext(ctx, "failed to delete oauth connection",
 			slog.String("provider", string(provider)), slog.Any("error", err))
@@ -159,14 +159,14 @@ type sentryConfigJSON struct {
 
 // ProtoProviderConfig decodes stored config into the proto oneof, or nil.
 func ProtoProviderConfig(
-	provider models.OAuthProvider, raw json.RawMessage,
+	provider domain.OAuthProvider, raw json.RawMessage,
 ) *observabilityv1.ProviderConfig {
 	if len(raw) == 0 {
 		return nil
 	}
 
 	switch provider {
-	case models.OAuthProviderGithub:
+	case domain.OAuthProviderGithub:
 		var cfg githubConfigJSON
 		if json.Unmarshal(raw, &cfg) != nil || cfg.Repo == "" {
 			return nil
@@ -176,7 +176,7 @@ func ProtoProviderConfig(
 				Github: &observabilityv1.GithubConfig{Repo: cfg.Repo},
 			},
 		}
-	case models.OAuthProviderSentry:
+	case domain.OAuthProviderSentry:
 		var cfg sentryConfigJSON
 		if json.Unmarshal(raw, &cfg) != nil || cfg.Org == "" {
 			return nil
@@ -188,7 +188,7 @@ func ProtoProviderConfig(
 				},
 			},
 		}
-	case models.OAuthProviderTodoist:
+	case domain.OAuthProviderTodoist:
 		// Todoist connections live in learningpaths.oauth_connections, never here.
 		return nil
 	default:
@@ -210,13 +210,13 @@ func (h *obsConnectHandler) GetProviderOptions(
 		err  error
 	)
 
-	switch models.OAuthProvider(req.GetProvider()) {
-	case models.OAuthProviderGithub:
+	switch domain.OAuthProvider(req.GetProvider()) {
+	case domain.OAuthProviderGithub:
 		resp, err = h.githubOptions(ctx)
-	case models.OAuthProviderSentry:
+	case domain.OAuthProviderSentry:
 		resp, err = h.sentryOptions(ctx, req.GetSentryOrg())
 	// Todoist connections live in learningpaths.oauth_connections, never here.
-	case models.OAuthProviderTodoist:
+	case domain.OAuthProviderTodoist:
 		fallthrough
 	default:
 		return nil, connect.NewError(
@@ -276,7 +276,7 @@ func ProviderOptionsError(err error) error {
 	if errors.Is(err, oauthconn.ErrNotConnected) {
 		return connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
 	}
-	if errors.Is(err, models.ErrDecryptFailed) {
+	if errors.Is(err, domain.ErrDecryptFailed) {
 		return connect.NewError(connect.CodeFailedPrecondition,
 			"this connection can no longer be decrypted and must be reconnected",
 		)
@@ -293,7 +293,7 @@ func (h *obsConnectHandler) SetProviderConfig(
 		return nil, err
 	}
 
-	provider := models.OAuthProvider(req.GetProvider())
+	provider := domain.OAuthProvider(req.GetProvider())
 
 	raw, err := configJSON(provider, req.GetConfig())
 	if err != nil {
@@ -312,16 +312,16 @@ func (h *obsConnectHandler) SetProviderConfig(
 // configJSON marshals the request's ProviderConfig to stored JSON, checking it
 // matches provider.
 func configJSON(
-	provider models.OAuthProvider, cfg *observabilityv1.ProviderConfig,
+	provider domain.OAuthProvider, cfg *observabilityv1.ProviderConfig,
 ) ([]byte, error) {
 	switch provider {
-	case models.OAuthProviderGithub:
+	case domain.OAuthProviderGithub:
 		gh := cfg.GetGithub()
 		if gh == nil || gh.GetRepo() == "" {
 			return nil, errors.New("repo is required")
 		}
 		return json.Marshal(githubConfigJSON{Repo: gh.GetRepo()})
-	case models.OAuthProviderSentry:
+	case domain.OAuthProviderSentry:
 		s := cfg.GetSentry()
 		if s == nil || s.GetOrg() == "" || len(s.GetProjects()) == 0 {
 			return nil, errors.New("org and at least one project are required")
@@ -330,7 +330,7 @@ func configJSON(
 			sentryConfigJSON{Org: s.GetOrg(), Projects: s.GetProjects()},
 		)
 	// Todoist connections live in learningpaths.oauth_connections, never here.
-	case models.OAuthProviderTodoist:
+	case domain.OAuthProviderTodoist:
 		fallthrough
 	default:
 		return nil, errors.New("unknown provider")

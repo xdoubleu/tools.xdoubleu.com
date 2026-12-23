@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // syncLingering records every open same-repo pull request with auto-merge armed,
@@ -19,10 +19,10 @@ import (
 // requests couldn't be read, so a failed read never forgets one.
 func (s *JobService) syncLingering(
 	ctx context.Context,
-	listed map[uuid.UUID]models.Repo,
+	listed map[uuid.UUID]domain.Repo,
 	open []openPull,
 ) error {
-	rows := map[uuid.UUID][]models.LingeringPullRequest{}
+	rows := map[uuid.UUID][]domain.LingeringPullRequest{}
 	for id := range listed {
 		rows[id] = nil
 	}
@@ -69,15 +69,15 @@ func (s *JobService) syncLingering(
 	return errors.Join(failures...)
 }
 
-func lingeringRow(o openPull, status PullRequestStatus) models.LingeringPullRequest {
+func lingeringRow(o openPull, status PullRequestStatus) domain.LingeringPullRequest {
 	reason := ""
 	switch {
 	case status.Mergeable == mergeConflicting:
-		reason = models.LingerConflicting
+		reason = domain.LingerConflicting
 	case status.RequiredCI == "failing", status.Mergeable == mergeBlocked:
-		reason = models.LingerCIFailed
+		reason = domain.LingerCIFailed
 	}
-	return models.LingeringPullRequest{
+	return domain.LingeringPullRequest{
 		URL: o.pull.URL, RepoID: o.repo.ID, Number: o.pull.Number, Branch: o.pull.Branch,
 		HeadSHA: status.HeadSHA, Lingering: reason != "", Reason: reason,
 		Author: o.pull.Author,
@@ -89,7 +89,7 @@ func lingeringRow(o openPull, status PullRequestStatus) models.LingeringPullRequ
 // refusal leaves it for the next poll.
 func (s *JobService) mergeIfClean(
 	ctx context.Context,
-	repo models.Repo,
+	repo domain.Repo,
 	number int,
 	status PullRequestStatus,
 ) {
@@ -104,7 +104,7 @@ func (s *JobService) mergeIfClean(
 // eligible or on a failure that isn't a refusal, which comes back as err.
 func (s *JobService) tryMerge(
 	ctx context.Context,
-	repo models.Repo,
+	repo domain.Repo,
 	number int,
 	status PullRequestStatus,
 ) (bool, string, error) {
@@ -129,8 +129,8 @@ func (s *JobService) tryMerge(
 // out, so the candidates are read again by key.
 func (s *JobService) openGiveUps(
 	ctx context.Context,
-) (map[uuid.UUID][]*models.Task, error) {
-	found, err := s.tasks.Find(ctx, models.TaskFilter{
+) (map[uuid.UUID][]*domain.Task, error) {
+	found, err := s.tasks.Find(ctx, domain.TaskFilter{
 		Query: "(lingering:", Status: "", RepoID: nil,
 		Label: routineFoundLabel, Signal: "",
 	})
@@ -139,12 +139,12 @@ func (s *JobService) openGiveUps(
 	}
 	var ids []uuid.UUID
 	for i := range found {
-		if found[i].Status != models.StatusDone &&
-			found[i].Status != models.StatusInProgress {
+		if found[i].Status != domain.StatusDone &&
+			found[i].Status != domain.StatusInProgress {
 			ids = append(ids, found[i].ID)
 		}
 	}
-	out := map[uuid.UUID][]*models.Task{}
+	out := map[uuid.UUID][]*domain.Task{}
 	if len(ids) == 0 {
 		return out, nil
 	}
@@ -162,9 +162,9 @@ func (s *JobService) openGiveUps(
 // its pull request is merged, closed or no longer lingering.
 func (s *JobService) closeSettledLingering(
 	ctx context.Context,
-	tasks []*models.Task,
+	tasks []*domain.Task,
 	open map[string]bool,
-	ps []models.LingeringPullRequest,
+	ps []domain.LingeringPullRequest,
 ) error {
 	var failures []error
 	for _, t := range tasks {
@@ -174,7 +174,7 @@ func (s *JobService) closeSettledLingering(
 		}
 		if err := s.finishTask(ctx, t.ID, systemAuthor,
 			"The pull request "+url+" no longer lingers: it was merged, closed "+
-				"or fixed.", models.StatusDone); err != nil {
+				"or fixed.", domain.StatusDone); err != nil {
 			failures = append(failures, err)
 		}
 	}
@@ -205,7 +205,7 @@ func lingeringTaskURL(body string) (string, bool) {
 func lingeringSettled(
 	url string,
 	open map[string]bool,
-	ps []models.LingeringPullRequest,
+	ps []domain.LingeringPullRequest,
 ) bool {
 	if !open[url] {
 		return true
@@ -233,7 +233,7 @@ func openURLs(open []openPull, repoID uuid.UUID) map[string]bool {
 // what is handling it.
 func (s *JobService) LingeringGate(
 	ctx context.Context,
-) ([]models.LingeringGate, error) {
+) ([]domain.LingeringGate, error) {
 	ps, err := s.lingering.Gating(ctx)
 	if err != nil || len(ps) == 0 {
 		return nil, err
@@ -246,15 +246,15 @@ func (s *JobService) LingeringGate(
 	if err != nil {
 		return nil, err
 	}
-	out := make([]models.LingeringGate, len(ps))
+	out := make([]domain.LingeringGate, len(ps))
 	var failures []error
 	for i, p := range ps {
 		handler, handlerErr := s.lingeringHandler(ctx, p, tasks[p.URL])
 		if handlerErr != nil {
 			failures = append(failures, handlerErr)
-			handler = models.HandlerNone
+			handler = domain.HandlerNone
 		}
-		out[i] = models.LingeringGate{
+		out[i] = domain.LingeringGate{
 			URL: p.URL, Number: p.Number, Reason: p.Reason, Handler: handler,
 		}
 	}
@@ -266,7 +266,7 @@ func (s *JobService) LingeringGate(
 // otherwise the repair job queued at this head, or the repair routine's state.
 func (s *JobService) lingeringHandler(
 	ctx context.Context,
-	p models.LingeringPullRequest,
+	p domain.LingeringPullRequest,
 	taskIDs []uuid.UUID,
 ) (string, error) {
 	if len(taskIDs) > 0 || strings.HasPrefix(p.Branch, factoryTaskBranch) {
@@ -277,19 +277,19 @@ func (s *JobService) lingeringHandler(
 		return "", err
 	}
 	if last != nil && !last.Status.Finished() && last.AlertKey == lingeringAlertKey(p) {
-		return models.HandlerFixJob, nil
+		return domain.HandlerFixJob, nil
 	}
 	routine, err := s.routines.Get(ctx, p.RepoID, RedPRRoutine)
 	if errors.Is(err, database.ErrResourceNotFound) {
-		return models.HandlerRoutineOff, nil
+		return domain.HandlerRoutineOff, nil
 	}
 	if err != nil {
 		return "", err
 	}
 	if !routine.Enabled {
-		return models.HandlerRoutineOff, nil
+		return domain.HandlerRoutineOff, nil
 	}
-	return models.HandlerNone, nil
+	return domain.HandlerNone, nil
 }
 
 // taskHandler is the handler of a task's pull request: its active job, a fix job
@@ -307,11 +307,11 @@ func (s *JobService) taskHandler(
 			switch {
 			case jobs[i].Status.Finished():
 			case jobs[i].CreatedBy == conflictAuthor:
-				return models.HandlerFixJob, nil
+				return domain.HandlerFixJob, nil
 			default:
-				return models.HandlerTaskJob, nil
+				return domain.HandlerTaskJob, nil
 			}
 		}
 	}
-	return models.HandlerNone, nil
+	return domain.HandlerNone, nil
 }

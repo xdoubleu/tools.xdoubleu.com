@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"strings"
 
-	"tools.xdoubleu.com/apps/taste/internal/models"
+	"tools.xdoubleu.com/apps/taste/internal/domain"
 	"tools.xdoubleu.com/internal/platform/mailer"
 	"tools.xdoubleu.com/internal/platform/notifications"
 )
@@ -30,7 +30,7 @@ type latestPicks interface {
 		ctx context.Context,
 		userID, domain, track string,
 		savedOnly bool,
-	) ([]models.Recommendation, models.PicksStatus, error)
+	) ([]domain.Recommendation, domain.PicksStatus, error)
 }
 
 // NotifyService emails a user when a run has written new picks, unless they
@@ -116,7 +116,7 @@ func subject(n int) string {
 }
 
 // body names the best picks (recs is best first) and links to the rest.
-func (s *NotifyService) body(recs []models.Recommendation) string {
+func (s *NotifyService) body(recs []domain.Recommendation) string {
 	var b strings.Builder
 	b.WriteString("Your taste profile has new picks on tools.xdoubleu.com.\n\n")
 	for _, r := range recs[:min(len(recs), maxEmailedPicks)] {

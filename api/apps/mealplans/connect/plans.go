@@ -6,7 +6,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/mealplans/internal/models"
+	"tools.xdoubleu.com/apps/mealplans/internal/domain"
 	"tools.xdoubleu.com/apps/mealplans/internal/protomap"
 	mealplansv1 "tools.xdoubleu.com/gen/mealplans/v1"
 	"tools.xdoubleu.com/internal/connecttools"
@@ -76,7 +76,7 @@ func (h *Handler) UpdatePlan(
 		)
 	}
 
-	plan := models.Plan{ //nolint:exhaustruct // other fields optional
+	plan := domain.Plan{ //nolint:exhaustruct // other fields optional
 		ID:            id,
 		Name:          req.Name,
 		ICalHideSlots: req.IcalHideSlots,

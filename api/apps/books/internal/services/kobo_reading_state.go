@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/kobo"
 )
 
@@ -15,9 +15,9 @@ import (
 func (s *BookService) UpdateKoboReadingProgress(
 	ctx context.Context,
 	deviceID string,
-	state models.BookReadingState,
+	state domain.BookReadingState,
 ) error {
-	state.Source = models.ReadingSourceKobo
+	state.Source = domain.ReadingSourceKobo
 	updatedAt, err := s.upsertReadingProgress(ctx, state)
 	if err != nil || updatedAt == nil {
 		return err
@@ -45,11 +45,11 @@ func (s *BookService) SyncKoboDeviceReadingStates(
 	ctx context.Context,
 	deviceID string,
 	bookIDs []uuid.UUID,
-	states map[uuid.UUID]*models.BookReadingState,
+	states map[uuid.UUID]*domain.BookReadingState,
 	held map[uuid.UUID]time.Time,
 	pending map[uuid.UUID]bool,
-) ([]*models.BookReadingState, error) {
-	var changed []*models.BookReadingState
+) ([]*domain.BookReadingState, error) {
+	var changed []*domain.BookReadingState
 	var markIDs []uuid.UUID
 	var markAts []time.Time
 	epoch := time.Unix(0, 0).UTC()
@@ -93,7 +93,7 @@ func (s *BookService) ClearKoboLocation(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-	loc models.KoboLocation,
+	loc domain.KoboLocation,
 ) error {
 	return s.readingState.ClearKoboLocation(ctx, userID, bookID, loc)
 }
@@ -104,8 +104,8 @@ func (s *BookService) SetKoboPosition(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-	loc models.KoboLocation,
-	pos models.ReadingPosition,
+	loc domain.KoboLocation,
+	pos domain.ReadingPosition,
 ) error {
 	err := s.readingState.SetPositionForKoboLocation(ctx, userID, bookID, loc, pos)
 	if err != nil || s.physical == nil {

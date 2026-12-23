@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const (
@@ -29,7 +29,7 @@ const lostRequeuePrompt = "The runner running this job was lost. Continue where 
 // livePR reads where the job's pull request stands now, nil when it can't be told.
 func (s *JobService) livePR(
 	ctx context.Context,
-	job *models.Job,
+	job *domain.Job,
 ) *PullRequestStatus {
 	if s.github.Get() == nil || job == nil || job.PRURL == "" {
 		return nil
@@ -52,7 +52,7 @@ func (s *JobService) livePR(
 // settleLost settles the task of a lost job.
 func (s *JobService) settleLost(
 	ctx context.Context,
-	job *models.Job,
+	job *domain.Job,
 	body string,
 ) error {
 	if job.CreatedBy == retroAuthor {
@@ -71,8 +71,8 @@ func (s *JobService) settleLost(
 // there is nothing to resume.
 func (s *JobService) settle(
 	ctx context.Context,
-	task *models.Task,
-	last *models.Job,
+	task *domain.Task,
+	last *domain.Job,
 	body string,
 ) error {
 	state, url, sha := task.PRState, task.PRURL, task.MergeSHA
@@ -87,18 +87,18 @@ func (s *JobService) settle(
 		return s.toTesting(ctx, task, url, sha, body)
 	case StateOpen:
 		return s.finishTask(ctx, task.ID, systemAuthor,
-			body+" Its pull request is open: "+url, models.StatusInReview)
+			body+" Its pull request is open: "+url, domain.StatusInReview)
 	}
 	requeued, err := s.requeue(ctx, task, last, body)
 	if err != nil || requeued {
 		return err
 	}
-	return s.finishTask(ctx, task.ID, systemAuthor, body, models.StatusNeedsYou)
+	return s.finishTask(ctx, task.ID, systemAuthor, body, domain.StatusNeedsYou)
 }
 
 func (s *JobService) toTesting(
 	ctx context.Context,
-	task *models.Task,
+	task *domain.Task,
 	url, sha, body string,
 ) error {
 	if sha != "" && task.MergeSHA == "" {
@@ -107,7 +107,7 @@ func (s *JobService) toTesting(
 		}
 	}
 	return s.finishTask(ctx, task.ID, systemAuthor,
-		body+" Its pull request was merged: "+url, models.StatusTesting)
+		body+" Its pull request was merged: "+url, domain.StatusTesting)
 }
 
 // requeue queues a job that continues the task's newest job on its branch, in its
@@ -115,8 +115,8 @@ func (s *JobService) toTesting(
 // the task was requeued too often.
 func (s *JobService) requeue(
 	ctx context.Context,
-	task *models.Task,
-	last *models.Job,
+	task *domain.Task,
+	last *domain.Job,
 	body string,
 ) (bool, error) {
 	if last == nil || last.IsRoutine() {
@@ -126,7 +126,7 @@ func (s *JobService) requeue(
 	if err != nil {
 		return false, err
 	}
-	if slices.ContainsFunc(jobs, func(j models.Job) bool {
+	if slices.ContainsFunc(jobs, func(j domain.Job) bool {
 		return !j.Status.Finished()
 	}) {
 		return true, nil
@@ -134,7 +134,7 @@ func (s *JobService) requeue(
 	if n := countBy(jobs, lostRequeueAuthor); n >= maxLostRequeues {
 		return false, nil
 	}
-	next := models.Job{
+	next := domain.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID: uuid.Nil, TaskID: task.ID, TaskNumber: 0, RepoID: last.RepoID,
 		Harness: "", Model: "", Prompt: last.Prompt, Status: "",
@@ -152,11 +152,11 @@ func (s *JobService) requeue(
 		return false, err
 	}
 	err = s.finishTask(ctx, task.ID, systemAuthor,
-		body+" Queued again on its branch.", models.StatusInProgress)
+		body+" Queued again on its branch.", domain.StatusInProgress)
 	return true, err
 }
 
-func countBy(jobs []models.Job, author string) int {
+func countBy(jobs []domain.Job, author string) int {
 	n := 0
 	for i := range jobs {
 		if jobs[i].CreatedBy == author {
@@ -182,16 +182,16 @@ func (s *JobService) ReconcileBoard(ctx context.Context) (int, error) {
 		t := &all[i]
 		var did bool
 		switch t.Status {
-		case models.StatusInProgress:
+		case domain.StatusInProgress:
 			did, err = s.reconcileInProgress(ctx, t)
-		case models.StatusNeedsYou:
+		case domain.StatusNeedsYou:
 			did, err = s.reconcileNeedsYou(ctx, t)
-		case models.StatusInReview:
+		case domain.StatusInReview:
 			did, err = s.reconcileInReview(ctx, t)
-		case models.StatusTesting:
+		case domain.StatusTesting:
 			did, err = s.reconcileTesting(ctx, t)
-		case models.StatusBacklog, models.StatusWaiting, models.StatusReady,
-			models.StatusDone:
+		case domain.StatusBacklog, domain.StatusWaiting, domain.StatusReady,
+			domain.StatusDone:
 			continue
 		}
 		if err != nil {
@@ -206,7 +206,7 @@ func (s *JobService) ReconcileBoard(ctx context.Context) (int, error) {
 
 func (s *JobService) reconcileInProgress(
 	ctx context.Context,
-	t *models.Task,
+	t *domain.Task,
 ) (bool, error) {
 	if s.now().Sub(t.UpdatedAt) < reconcileGrace || parkedOnOpenPullRequest(t) {
 		return false, nil
@@ -227,7 +227,7 @@ func (s *JobService) reconcileInProgress(
 		}
 		body = "Its pull request merged; the queued job was dropped."
 	}
-	var last *models.Job
+	var last *domain.Job
 	if len(jobs) > 0 {
 		last = &jobs[0]
 	}
@@ -236,14 +236,14 @@ func (s *JobService) reconcileInProgress(
 
 // parkedOnOpenPullRequest says an In progress task has no job on purpose: it waits
 // for the auto-merge of its pull request, which the poll follows.
-func parkedOnOpenPullRequest(t *models.Task) bool {
-	return t.Wait != nil && t.Wait.Kind == models.WaitPullRequest &&
+func parkedOnOpenPullRequest(t *domain.Task) bool {
+	return t.Wait != nil && t.Wait.Kind == domain.WaitPullRequest &&
 		t.PRState != StateMerged
 }
 
 func (s *JobService) reconcileNeedsYou(
 	ctx context.Context,
-	t *models.Task,
+	t *domain.Task,
 ) (bool, error) {
 	if t.PRState != StateMerged {
 		return false, nil
@@ -259,7 +259,7 @@ func (s *JobService) reconcileNeedsYou(
 // the merge reaching it, as when a session other than a job opened the pull request.
 func (s *JobService) reconcileInReview(
 	ctx context.Context,
-	t *models.Task,
+	t *domain.Task,
 ) (bool, error) {
 	if t.PRState != StateMerged || t.PRURL == "" {
 		return false, nil
@@ -273,15 +273,15 @@ func (s *JobService) reconcileInReview(
 		"Its pull request was merged: "+t.PRURL+withNote(note), to)
 }
 
-func hasActive(jobs []models.Job) bool {
-	return slices.ContainsFunc(jobs, func(j models.Job) bool {
+func hasActive(jobs []domain.Job) bool {
+	return slices.ContainsFunc(jobs, func(j domain.Job) bool {
 		return !j.Status.Finished()
 	})
 }
 
 // onlyQueued says the task holds no running job: only one waiting in the queue.
-func onlyQueued(jobs []models.Job) bool {
-	return !slices.ContainsFunc(jobs, func(j models.Job) bool {
-		return !j.Status.Finished() && j.Status != models.JobQueued
+func onlyQueued(jobs []domain.Job) bool {
+	return !slices.ContainsFunc(jobs, func(j domain.Job) bool {
+		return !j.Status.Finished() && j.Status != domain.JobQueued
 	})
 }

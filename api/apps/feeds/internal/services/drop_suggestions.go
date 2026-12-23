@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 )
 
 // A feed is suggested for dropping once it failed DropMinFailures polls in a
@@ -25,8 +25,8 @@ const (
 func (s *FeedService) GetDropSuggestions(
 	ctx context.Context,
 	userID string,
-) ([]models.DropSuggestion, error) {
-	return s.feeds.ListDropSuggestions(ctx, userID, models.DropCriteria{
+) ([]domain.DropSuggestion, error) {
+	return s.feeds.ListDropSuggestions(ctx, userID, domain.DropCriteria{
 		Since:           time.Now().Add(-DropWindow),
 		MinFailures:     DropMinFailures,
 		MinItems:        DropMinItems,

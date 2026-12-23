@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // StatusNames lists the board columns as the agent tools name them.
@@ -34,23 +34,23 @@ type BoardService struct {
 
 // Board is the task list with the hints the board shows beside it.
 type Board struct {
-	Tasks        []models.Task
+	Tasks        []domain.Task
 	PickupPaused bool
 	// LimitedUntil is nil when the model is not rate limited.
 	LimitedUntil *time.Time
 	QueueStalled bool
 	// LingeringGate lists the lingering pull requests holding auto pickup.
-	LingeringGate []models.LingeringGate
+	LingeringGate []domain.LingeringGate
 	// TaskJobs is the running or queued job of each task that has one.
-	TaskJobs map[uuid.UUID]models.TaskJob
+	TaskJobs map[uuid.UUID]domain.TaskJob
 }
 
 // TaskDetail is a task with everything shown beside it.
 type TaskDetail struct {
-	Task     *models.Task
-	Comments []models.Comment
-	Jobs     []models.Job
-	Pulls    []models.LinkedPullRequest
+	Task     *domain.Task
+	Comments []domain.Comment
+	Jobs     []domain.Job
+	Pulls    []domain.LinkedPullRequest
 }
 
 // TaskPatch is a partial edit: a nil field is left as it is. Labels replaces them
@@ -58,7 +58,7 @@ type TaskDetail struct {
 type TaskPatch struct {
 	Title        *string
 	Body         *string
-	Priority     *models.Priority
+	Priority     *domain.Priority
 	Labels       *[]string
 	AddLabels    []string
 	RemoveLabels []string
@@ -94,8 +94,8 @@ func (c scope) confined() bool {
 
 // scopeOf is the limit on the actor's account. Only an agent's account can have
 // one.
-func (b *BoardService) scopeOf(ctx context.Context, actor models.Actor) (scope, error) {
-	if actor.Kind != models.ActorAgent {
+func (b *BoardService) scopeOf(ctx context.Context, actor domain.Actor) (scope, error) {
+	if actor.Kind != domain.ActorAgent {
 		return unscoped(), nil
 	}
 	userID, err := uuid.Parse(actor.ID)
@@ -113,7 +113,7 @@ func (b *BoardService) scopeOf(ctx context.Context, actor models.Actor) (scope, 
 // may.
 func (b *BoardService) refuseJob(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	what string,
 ) error {
 	sc, err := b.scopeOf(ctx, actor)
@@ -131,7 +131,7 @@ func (b *BoardService) refuseJob(
 // tasks stay visible (see jobCanSee).
 func (b *BoardService) onlyOwnTask(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	id uuid.UUID,
 ) error {
 	sc, err := b.scopeOf(ctx, actor)
@@ -152,8 +152,8 @@ func (b *BoardService) onlyOwnTask(
 // that stopped checking in gets noticed and its task parked in Needs you.
 func (b *BoardService) ListTasks(
 	ctx context.Context,
-	actor models.Actor,
-	f models.TaskFilter,
+	actor domain.Actor,
+	f domain.TaskFilter,
 ) (*Board, error) {
 	if f.Status != "" && !f.Status.Valid() {
 		return nil, badRequest("status must be one of " + StatusNames)
@@ -168,7 +168,7 @@ func (b *BoardService) ListTasks(
 		return nil, err
 	}
 	if sc.confined() {
-		tasks = slices.DeleteFunc(tasks, func(t models.Task) bool {
+		tasks = slices.DeleteFunc(tasks, func(t domain.Task) bool {
 			return t.ID != sc.task && !jobCanSee(&t)
 		})
 	}
@@ -191,7 +191,7 @@ func (b *BoardService) ListTasks(
 // GetTask returns one task by reference with its comments, jobs and pull requests.
 func (b *BoardService) GetTask(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	ref string,
 ) (*TaskDetail, error) {
 	id, err := b.tasks.Resolve(ctx, ref)
@@ -208,7 +208,7 @@ func (b *BoardService) GetTask(
 	if err != nil {
 		return nil, err
 	}
-	filled := []models.Task{*task}
+	filled := []domain.Task{*task}
 	b.jobs.FillDeploy(ctx, filled)
 	jobs, err := b.jobs.ByTask(ctx, id)
 	if err != nil {
@@ -225,10 +225,10 @@ func (b *BoardService) GetTask(
 // own task's jobs, as for the task itself.
 func (b *BoardService) GetJob(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	id uuid.UUID,
 	tail int,
-) (*models.Job, []models.JobEvent, error) {
+) (*domain.Job, []domain.JobEvent, error) {
 	if tail <= 0 {
 		tail = DefaultTailEvents
 	}
@@ -246,10 +246,10 @@ func (b *BoardService) GetJob(
 // label, priority and column are fixed, and a repeat comments on the open task.
 func (b *BoardService) CreateTask(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	repoID uuid.UUID,
 	in TaskInput,
-) (*models.Task, error) {
+) (*domain.Task, error) {
 	sc, err := b.scopeOf(ctx, actor)
 	if err != nil {
 		return nil, err
@@ -273,25 +273,25 @@ const retroLabel = "factory-retro"
 // jobCanSee reports whether a task other than a job's own stays visible to it:
 // sandbox tasks, where it reports a gap, and retro findings, which it must find
 // to comment on instead of filing the same cause again.
-func jobCanSee(t *models.Task) bool {
-	return IsSandboxTask(t) || models.HasLabel(t.Labels, retroLabel)
+func jobCanSee(t *domain.Task) bool {
+	return IsSandboxTask(t) || domain.HasLabel(t.Labels, retroLabel)
 }
 
 // jobStartStatus is the column a task filed by a job starts in. A job files what
 // it asks for but can't approve work, so Backlog; a finding (bug, retro finding,
 // routine find) is the exception, left to start in Ready like any other agent's.
-func jobStartStatus(in TaskInput) models.Status {
+func jobStartStatus(in TaskInput) domain.Status {
 	if isFinding(in.Labels) {
 		return ""
 	}
-	return models.StatusBacklog
+	return domain.StatusBacklog
 }
 
 // isSandboxReport tells a job's sandbox-gap report (titled "Sandbox: ...", or
 // labelled factory-sandbox) from any other task it files.
 func isSandboxReport(in TaskInput) bool {
 	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(in.Title)), "sandbox:") ||
-		models.HasLabel(in.Labels, SandboxLabel)
+		domain.HasLabel(in.Labels, SandboxLabel)
 }
 
 // foundByRoutine matches the line a session writes when it files a finding on a
@@ -303,10 +303,10 @@ var foundByRoutine = regexp.MustCompile("(?i)found by the `?[a-z0-9-]+`? routine
 // in Ready and skips Testing after its fix merges whatever the agent passed in.
 func (b *BoardService) tagRoutineFound(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	in TaskInput,
 ) ([]string, error) {
-	if actor.Kind != models.ActorAgent || models.HasLabel(in.Labels, routineFoundLabel) {
+	if actor.Kind != domain.ActorAgent || domain.HasLabel(in.Labels, routineFoundLabel) {
 		return in.Labels, nil
 	}
 	found := foundByRoutine.MatchString(in.Body)
@@ -330,9 +330,9 @@ func (b *BoardService) tagRoutineFound(
 // AddComment comments on the task a reference names.
 func (b *BoardService) AddComment(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	ref, body string,
-) (*models.Comment, error) {
+) (*domain.Comment, error) {
 	id, err := b.tasks.Resolve(ctx, ref)
 	if err != nil {
 		return nil, err
@@ -345,7 +345,7 @@ func (b *BoardService) AddComment(
 
 // WaitInput is the wait of a move into Waiting as a caller names it.
 type WaitInput struct {
-	Kind     models.WaitKind
+	Kind     domain.WaitKind
 	TaskRefs []string
 	Text     string
 	// ReviewAt is RFC3339, or empty.
@@ -358,11 +358,11 @@ type WaitInput struct {
 // Ready.
 func (b *BoardService) MoveTask(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	ref string,
-	status models.Status,
+	status domain.Status,
 	wait *WaitInput,
-) (*models.Task, error) {
+) (*domain.Task, error) {
 	id, err := b.tasks.Resolve(ctx, ref)
 	if err != nil {
 		return nil, err
@@ -388,9 +388,9 @@ func (b *BoardService) MoveTask(
 func (b *BoardService) settleDone(
 	ctx context.Context,
 	id uuid.UUID,
-	status models.Status,
+	status domain.Status,
 ) {
-	if status != models.StatusDone {
+	if status != domain.StatusDone {
 		return
 	}
 	_ = b.jobs.CancelForTask(ctx, id)
@@ -400,11 +400,11 @@ func (b *BoardService) settleDone(
 func (b *BoardService) waitParams(
 	ctx context.Context,
 	in *WaitInput,
-) (*models.WaitParams, error) {
+) (*domain.WaitParams, error) {
 	if in == nil {
 		return nil, nil //nolint:nilnil // no wait
 	}
-	out := &models.WaitParams{
+	out := &domain.WaitParams{
 		Kind: in.Kind, TaskNumbers: nil, Text: strings.TrimSpace(in.Text), ReviewAt: nil,
 		PRURL: "", Branch: "", HeadSHA: "", ResumeCount: 0, ParkedAt: nil,
 	}
@@ -432,8 +432,8 @@ func (b *BoardService) waitParams(
 // routineMove is where a routine's own account may move a card: merged work
 // into Testing, superseded work into Done. Ready stays the approval only a
 // person or a person-made agent gives.
-func routineMove(status models.Status) bool {
-	return status == models.StatusTesting || status == models.StatusDone
+func routineMove(status domain.Status) bool {
+	return status == domain.StatusTesting || status == domain.StatusDone
 }
 
 // checkJobMove stops a job's own account from moving what it may not: a task job
@@ -441,8 +441,8 @@ func routineMove(status models.Status) bool {
 // account may only move a card into Testing or Done.
 func (b *BoardService) checkJobMove(
 	ctx context.Context,
-	actor models.Actor,
-	status models.Status,
+	actor domain.Actor,
+	status domain.Status,
 ) error {
 	sc, err := b.scopeOf(ctx, actor)
 	if err != nil {
@@ -464,9 +464,9 @@ func (b *BoardService) checkJobMove(
 // MoveTasks moves many tasks to one column and reports which could not move.
 func (b *BoardService) MoveTasks(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	refs []string,
-	status models.Status,
+	status domain.Status,
 ) (*BulkMove, error) {
 	refs, err := checkBulk(refs, status)
 	if err != nil {
@@ -492,7 +492,7 @@ func (b *BoardService) MoveTasks(
 }
 
 // checkBulk validates a bulk move and returns its references sorted and deduped.
-func checkBulk(refs []string, status models.Status) ([]string, error) {
+func checkBulk(refs []string, status domain.Status) ([]string, error) {
 	if len(refs) == 0 || len(refs) > MaxBulkMove {
 		return nil, badRequest("ids must hold between 1 and 200 task ids")
 	}
@@ -507,10 +507,10 @@ func checkBulk(refs []string, status models.Status) ([]string, error) {
 // approved text is snapshotted at the Ready move, so a running job is unaffected.
 func (b *BoardService) UpdateTask(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	ref string,
 	patch TaskPatch,
-) (*models.Task, error) {
+) (*domain.Task, error) {
 	if err := b.refuseJob(ctx, actor, "edit tasks"); err != nil {
 		return nil, err
 	}
@@ -527,7 +527,7 @@ func (b *BoardService) UpdateTask(
 }
 
 // applyPatch is the edit the patch makes to the current task.
-func applyPatch(current *models.Task, patch TaskPatch) TaskInput {
+func applyPatch(current *domain.Task, patch TaskPatch) TaskInput {
 	in := TaskInput{
 		Title: current.Title, Body: current.Body, Priority: current.Priority,
 		Labels: current.Labels, Status: "",
@@ -572,16 +572,16 @@ func containsFold(list []string, label string) bool {
 }
 
 // ListRoutines lists every routine with its newest job.
-func (b *BoardService) ListRoutines(ctx context.Context) ([]models.Routine, error) {
+func (b *BoardService) ListRoutines(ctx context.Context) ([]domain.Routine, error) {
 	return b.jobs.ListRoutines(ctx)
 }
 
 // SaveRoutine creates or changes a routine.
 func (b *BoardService) SaveRoutine(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	in RoutineInput,
-) (*models.Routine, error) {
+) (*domain.Routine, error) {
 	actor, err := b.routineActor(ctx, actor, in.RepoID, in.Name)
 	if err != nil {
 		return nil, err
@@ -592,7 +592,7 @@ func (b *BoardService) SaveRoutine(
 // DeleteRoutine deletes a routine and cancels its queued or running job.
 func (b *BoardService) DeleteRoutine(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	repoID uuid.UUID,
 	name string,
 ) error {
@@ -606,10 +606,10 @@ func (b *BoardService) DeleteRoutine(
 // RunRoutine queues a job for a routine now.
 func (b *BoardService) RunRoutine(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	repoID uuid.UUID,
 	name string,
-) (*models.Job, error) {
+) (*domain.Job, error) {
 	actor, err := b.routineActor(ctx, actor, repoID, name)
 	if err != nil {
 		return nil, err
@@ -622,11 +622,11 @@ func (b *BoardService) RunRoutine(
 // reconfigure itself. Its notices name the job and its task.
 func (b *BoardService) routineActor(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	repoID uuid.UUID,
 	routine string,
-) (models.Actor, error) {
-	if actor.Kind != models.ActorAgent {
+) (domain.Actor, error) {
+	if actor.Kind != domain.ActorAgent {
 		return actor, nil
 	}
 	userID, err := uuid.Parse(actor.ID)
@@ -655,7 +655,7 @@ func (b *BoardService) routineActor(
 // that makes pickup skip a task.
 func sliceDropped() []string {
 	return []string{
-		"bug", SandboxLabel, "factory-retro", routineFoundLabel, models.LabelSpike, "epic",
+		"bug", SandboxLabel, "factory-retro", routineFoundLabel, domain.LabelSpike, "epic",
 	}
 }
 
@@ -666,10 +666,10 @@ func sliceDropped() []string {
 // the slice being the first of the parent.
 func (b *BoardService) CreateSlice(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	in TaskInput,
 	dependsOn []string,
-) (*models.Task, error) {
+) (*domain.Task, error) {
 	sc, err := b.scopeOf(ctx, actor)
 	if err != nil {
 		return nil, err
@@ -686,7 +686,7 @@ func (b *BoardService) CreateSlice(
 	if err != nil {
 		return nil, err
 	}
-	in.Status = models.StatusReady
+	in.Status = domain.StatusReady
 	if len(numbers) == 0 {
 		first, firstErr := b.tasks.hasNoSlices(ctx, parent.Number)
 		if firstErr != nil {

@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 func (e jobEnv) saveRoutineIn(
@@ -145,7 +145,7 @@ func TestRoutineActionsNeedTheRepoOfTheRoutine(t *testing.T) {
 	_, err = env.tasks.DeleteRoutine(ctx, &factoryv1.DeleteRoutineRequest{Name: "noop"})
 	assert.Equal(t, connect.CodeInvalidArgument, code(err))
 
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 	for _, tool := range []string{"factory_run_routine", "factory_delete_routine"} {
 		_, err = callTool(t, session, tool,
 			map[string]any{"name": "noop", "repo_id": "not-an-id"})

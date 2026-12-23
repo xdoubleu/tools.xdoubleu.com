@@ -10,9 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/testhelper"
 	"tools.xdoubleu.com/internal/mocks"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/auth"
 	"tools.xdoubleu.com/internal/platform/mailer"
 )
@@ -37,12 +37,12 @@ func TestResolveToken_EnrichmentFailureNotCached(t *testing.T) {
 	)
 	require.NoError(
 		t,
-		testApp.appUsersRepo.SetRole(ctx, testUserID, models.RoleAdmin),
+		testApp.appUsersRepo.SetRole(ctx, testUserID, domain.RoleAdmin),
 	)
 	t.Cleanup(func() {
 		require.NoError(
 			t,
-			testApp.appUsersRepo.SetRole(ctx, testUserID, models.RoleUser),
+			testApp.appUsersRepo.SetRole(ctx, testUserID, domain.RoleUser),
 		)
 	})
 
@@ -56,7 +56,7 @@ func TestResolveToken_EnrichmentFailureNotCached(t *testing.T) {
 	// The failure wasn't cached: a healthy call resolves the real admin role.
 	user, err := svc.ResolveToken(ctx, accessToken.Value)
 	require.NoError(t, err)
-	assert.Equal(t, models.RoleAdmin, user.Role)
+	assert.Equal(t, domain.RoleAdmin, user.Role)
 }
 
 // TestTemplateAccess_RefreshEnrichmentFailure: a failed enrichment on the
@@ -103,7 +103,7 @@ func TestResolveToken_NoAppUsersRepo(t *testing.T) {
 
 	user, err := svc.ResolveToken(context.Background(), accessToken.Value)
 	require.NoError(t, err)
-	assert.Equal(t, models.RoleUser, user.Role)
+	assert.Equal(t, domain.RoleUser, user.Role)
 }
 
 // TestResolveToken_GetByIDFailure uses a fake store to fail only GetByID.
@@ -128,9 +128,9 @@ func TestResolveToken_GetByIDFailure(t *testing.T) {
 func TestFakeAppUsersStore_SuccessPaths(t *testing.T) {
 	//nolint:exhaustruct //UpsertErr/GetByIDErr default to nil (success)
 	store := &mocks.FakeAppUsersStore{
-		User: models.User{
+		User: domain.User{
 			ID:        testUserID,
-			Role:      models.RoleAdmin,
+			Role:      domain.RoleAdmin,
 			AppAccess: []string{},
 		},
 	}
@@ -144,7 +144,7 @@ func TestFakeAppUsersStore_SuccessPaths(t *testing.T) {
 
 	user, err := svc.ResolveToken(context.Background(), accessToken.Value)
 	require.NoError(t, err)
-	assert.Equal(t, models.RoleAdmin, user.Role)
+	assert.Equal(t, domain.RoleAdmin, user.Role)
 
 	all, err := svc.GetAllUsers(context.Background())
 	require.NoError(t, err)

@@ -7,7 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 type ReposRepository struct {
@@ -19,8 +19,8 @@ const repoColumns = `id, owner, name, default_branch,
 	sentry_projects, red_pr_label, red_pr_branch_prefix, alert_secret_hash,
 	archived_at, created_at, updated_at`
 
-func scanRepo(row rowScanner) (*models.Repo, error) {
-	var r models.Repo
+func scanRepo(row rowScanner) (*domain.Repo, error) {
+	var r domain.Repo
 	err := row.Scan(
 		&r.ID, &r.Owner, &r.Name, &r.DefaultBranch,
 		&r.TimeLimitMinutes, &r.AutoPickup, &r.RequireReview,
@@ -35,7 +35,7 @@ func scanRepo(row rowScanner) (*models.Repo, error) {
 }
 
 // List returns every repo, ordered by owner and name.
-func (r *ReposRepository) List(ctx context.Context) ([]models.Repo, error) {
+func (r *ReposRepository) List(ctx context.Context) ([]domain.Repo, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT `+repoColumns+` FROM factory.repos
 		WHERE archived_at IS NULL ORDER BY owner, name`)
@@ -44,7 +44,7 @@ func (r *ReposRepository) List(ctx context.Context) ([]models.Repo, error) {
 	}
 	defer rows.Close()
 
-	out := []models.Repo{}
+	out := []domain.Repo{}
 	for rows.Next() {
 		repo, scanErr := scanRepo(rows)
 		if scanErr != nil {
@@ -58,8 +58,8 @@ func (r *ReposRepository) List(ctx context.Context) ([]models.Repo, error) {
 // Create inserts a repo; a repeated owner/name is a conflict.
 func (r *ReposRepository) Create(
 	ctx context.Context,
-	repo models.Repo,
-) (*models.Repo, error) {
+	repo domain.Repo,
+) (*domain.Repo, error) {
 	if repo.SentryProjects == nil {
 		repo.SentryProjects = []string{}
 	}
@@ -79,8 +79,8 @@ func (r *ReposRepository) Create(
 // Update replaces every field except the id.
 func (r *ReposRepository) Update(
 	ctx context.Context,
-	repo models.Repo,
-) (*models.Repo, error) {
+	repo domain.Repo,
+) (*domain.Repo, error) {
 	if repo.SentryProjects == nil {
 		repo.SentryProjects = []string{}
 	}
@@ -102,7 +102,7 @@ func (r *ReposRepository) Update(
 func (r *ReposRepository) Get(
 	ctx context.Context,
 	id uuid.UUID,
-) (*models.Repo, error) {
+) (*domain.Repo, error) {
 	return scanRepo(r.db.QueryRow(ctx, `
 		SELECT `+repoColumns+` FROM factory.repos WHERE id = $1`, id))
 }
@@ -112,7 +112,7 @@ func (r *ReposRepository) SetAlertSecretHash(
 	ctx context.Context,
 	id uuid.UUID,
 	hash string,
-) (*models.Repo, error) {
+) (*domain.Repo, error) {
 	return scanRepo(r.db.QueryRow(ctx, `
 		UPDATE factory.repos SET alert_secret_hash = $2, updated_at = now()
 		WHERE id = $1 AND archived_at IS NULL
@@ -124,7 +124,7 @@ func (r *ReposRepository) SetAlertSecretHash(
 func (r *ReposRepository) Archive(
 	ctx context.Context,
 	id uuid.UUID,
-) (*models.Repo, error) {
+) (*domain.Repo, error) {
 	//nolint:exhaustruct // default tx options
 	tx, err := r.db.BeginTx(ctx, pgx.TxOptions{})
 	if err != nil {

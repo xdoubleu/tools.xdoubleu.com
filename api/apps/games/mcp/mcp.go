@@ -8,14 +8,14 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/proto"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 	"tools.xdoubleu.com/apps/games/internal/protomap"
 	"tools.xdoubleu.com/apps/games/internal/services"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 	"tools.xdoubleu.com/internal/connecttools"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/mcptools"
 )
 
@@ -92,7 +92,7 @@ func (t tools) mcpGetSteam(
 	}
 	dateStart, dateEnd := protomap.DateRange(args.DateStart, args.DateEnd)
 	o, err := t.s.Library.GetSteam(
-		ctx, uid, dateStart, dateEnd, models.PlayModeAll,
+		ctx, uid, dateStart, dateEnd, domain.PlayModeAll,
 	)
 	if err != nil {
 		return nil, connecttools.MapError(err)
@@ -121,7 +121,7 @@ func (t tools) mcpGetSteamDistribution(
 	if err != nil {
 		return nil, err
 	}
-	mode, err := models.ParsePlayMode(args.Mode)
+	mode, err := domain.ParsePlayMode(args.Mode)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err.Error())
 	}

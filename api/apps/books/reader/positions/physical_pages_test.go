@@ -10,21 +10,21 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/mocks"
-	"tools.xdoubleu.com/apps/books/internal/models"
 )
 
 func copyOf(
 	pageCount, start int,
-	anchors ...models.PhysicalAnchor,
-) models.PhysicalCopy {
-	return models.PhysicalCopy{
+	anchors ...domain.PhysicalAnchor,
+) domain.PhysicalCopy {
+	return domain.PhysicalCopy{
 		PageCount: pageCount, TextStartPage: start, Anchors: anchors, Syncable: true,
 	}
 }
 
-func anchorAt(page int, href string, offset int) models.PhysicalAnchor {
-	return models.PhysicalAnchor{Page: page, Href: href, Offset: offset}
+func anchorAt(page int, href string, offset int) domain.PhysicalAnchor {
+	return domain.PhysicalAnchor{Page: page, Href: href, Offset: offset}
 }
 
 func TestBookText_ArabicPagesSkipZeroAndOutOfRange(t *testing.T) {

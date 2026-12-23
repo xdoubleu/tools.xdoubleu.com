@@ -6,22 +6,22 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
-	sharedmodels "tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 )
 
 // feedsStore is the feed storage surface FeedService needs.
 type feedsStore interface {
-	List(ctx context.Context, userID string) ([]models.Feed, error)
-	ListAll(ctx context.Context) ([]models.Feed, error)
-	ListUnhealthy(ctx context.Context) ([]models.Feed, error)
+	List(ctx context.Context, userID string) ([]domain.Feed, error)
+	ListAll(ctx context.Context) ([]domain.Feed, error)
+	ListUnhealthy(ctx context.Context) ([]domain.Feed, error)
 	ListDropSuggestions(
-		ctx context.Context, userID string, c models.DropCriteria,
-	) ([]models.DropSuggestion, error)
+		ctx context.Context, userID string, c domain.DropCriteria,
+	) ([]domain.DropSuggestion, error)
 	DismissDropSuggestion(ctx context.Context, userID string, feedID uuid.UUID) error
-	GetByID(ctx context.Context, userID string, id uuid.UUID) (*models.Feed, error)
-	GetByInboundTokenHash(ctx context.Context, hash string) (*models.Feed, error)
-	Insert(ctx context.Context, feed models.Feed) (*models.Feed, error)
+	GetByID(ctx context.Context, userID string, id uuid.UUID) (*domain.Feed, error)
+	GetByInboundTokenHash(ctx context.Context, hash string) (*domain.Feed, error)
+	Insert(ctx context.Context, feed domain.Feed) (*domain.Feed, error)
 	Update(
 		ctx context.Context,
 		userID string,
@@ -34,7 +34,7 @@ type feedsStore interface {
 		ctx context.Context,
 		id uuid.UUID,
 		etag, lastModified, fetchErr *string,
-	) (*models.Feed, error)
+	) (*domain.Feed, error)
 	MarkNotified(ctx context.Context, id uuid.UUID) error
 	ClearNotified(ctx context.Context, id uuid.UUID) error
 }
@@ -44,8 +44,8 @@ type itemsStore interface {
 	CountUnread(ctx context.Context, userID string) (int, error)
 	DigestLastChance(
 		ctx context.Context, limit int, window time.Duration,
-	) ([]models.DigestItem, error)
-	DigestNewest(ctx context.Context, limit int) ([]models.DigestItem, error)
+	) ([]domain.DigestItem, error)
+	DigestNewest(ctx context.Context, limit int) ([]domain.DigestItem, error)
 	ExistingTitles(
 		ctx context.Context, feedID uuid.UUID, titles []string,
 	) (map[string]bool, error)
@@ -59,12 +59,12 @@ type itemsStore interface {
 	) ([]string, error)
 	GetByIDForUser(
 		ctx context.Context, userID string, itemID uuid.UUID,
-	) (*models.Item, error)
-	Insert(ctx context.Context, item models.Item) error
-	InsertMany(ctx context.Context, items []models.Item) error
+	) (*domain.Item, error)
+	Insert(ctx context.Context, item domain.Item) error
+	InsertMany(ctx context.Context, items []domain.Item) error
 	ItemsPerDay(
 		ctx context.Context, userID string, since time.Time,
-	) ([]models.DayCount, error)
+	) ([]domain.DayCount, error)
 	ListByUser(
 		ctx context.Context,
 		userID string,
@@ -72,50 +72,50 @@ type itemsStore interface {
 		unreadOnly bool,
 		feedID *uuid.UUID,
 		bookmarkedOnly bool,
-	) ([]models.Item, bool, error)
-	ListEngaged(ctx context.Context, userID string) ([]models.EngagedItem, error)
+	) ([]domain.Item, bool, error)
+	ListEngaged(ctx context.Context, userID string) ([]domain.EngagedItem, error)
 	ListExpiredByUser(
 		ctx context.Context,
 		userID string,
 		limit, offset int32,
 		feedID *uuid.UUID,
-	) ([]models.Item, bool, error)
+	) ([]domain.Item, bool, error)
 	ListFilteredByUser(
 		ctx context.Context,
 		userID string,
 		limit, offset int32,
 		feedID *uuid.UUID,
-	) ([]models.Item, bool, error)
+	) ([]domain.Item, bool, error)
 	ListCuratedCandidates(
 		ctx context.Context, userID string, limit int,
-	) ([]models.CuratedCandidate, error)
+	) ([]domain.CuratedCandidate, error)
 	ListExpirableOlderThan(
 		ctx context.Context, userID string, cutoff time.Time, limit int,
-	) ([]models.Item, error)
+	) ([]domain.Item, error)
 	ListSignalUsers(ctx context.Context, since time.Time) ([]string, error)
 	RecordSignal(
 		ctx context.Context, userID string, itemID uuid.UUID, kind string,
 	) error
 	SignalStats(
 		ctx context.Context, userID string, since time.Time,
-	) (map[uuid.UUID]models.SignalStat, map[string]models.SignalStat, error)
+	) (map[uuid.UUID]domain.SignalStat, map[string]domain.SignalStat, error)
 	RecentPublishedAt(
 		ctx context.Context, feedID uuid.UUID, limit int,
 	) ([]time.Time, error)
 	Restore(
 		ctx context.Context, userID string, itemID uuid.UUID, contentHTML string,
-	) (*models.Item, error)
+	) (*domain.Item, error)
 	RestoreExpired(
 		ctx context.Context, userID string, itemID uuid.UUID,
-	) (*models.Item, error)
-	Stats(ctx context.Context, userID string) ([]models.FeedStats, error)
+	) (*domain.Item, error)
+	Stats(ctx context.Context, userID string) ([]domain.FeedStats, error)
 	Update(
 		ctx context.Context,
 		userID string,
 		itemID uuid.UUID,
 		read, bookmarked *bool,
 		readProgressPct *int32,
-	) (*models.Item, error)
+	) (*domain.Item, error)
 }
 
 // filterRulesStore is the filter-rule storage surface FeedService needs.
@@ -125,18 +125,18 @@ type filterRulesStore interface {
 		userID string,
 		feedID *uuid.UUID,
 		kind, value string,
-	) (*models.FilterRule, error)
+	) (*domain.FilterRule, error)
 	Delete(ctx context.Context, userID string, id uuid.UUID) error
 	DismissSuggestion(
 		ctx context.Context, userID string, feedID uuid.UUID, category string,
 	) error
-	ListByUser(ctx context.Context, userID string) ([]models.FilterRule, error)
+	ListByUser(ctx context.Context, userID string) ([]domain.FilterRule, error)
 	ListForFeed(
 		ctx context.Context, userID string, feedID uuid.UUID,
-	) ([]models.FilterRule, error)
+	) ([]domain.FilterRule, error)
 	ListSuggestions(
-		ctx context.Context, userID string, c models.SuggestionCriteria,
-	) ([]models.FilterRuleSuggestion, error)
+		ctx context.Context, userID string, c domain.SuggestionCriteria,
+	) ([]domain.FilterRuleSuggestion, error)
 }
 
 // userLookup resolves a feed owner for problem emails.
@@ -155,11 +155,11 @@ type emailPreferencesStore interface {
 	DailyEmailEnabled(ctx context.Context, userID string) (bool, error)
 	SetDailyEmail(ctx context.Context, userID string, enabled bool) error
 	UnsubscribeByToken(ctx context.Context, token string) (bool, error)
-	ListDailyDue(ctx context.Context, day time.Time) ([]models.DailyRecipient, error)
+	ListDailyDue(ctx context.Context, day time.Time) ([]domain.DailyRecipient, error)
 	MarkDailySent(ctx context.Context, userID string, day time.Time) error
 }
 
 // topItemsLister returns a user's strong unread items for the daily email.
 type topItemsLister interface {
-	ListStrongItems(ctx context.Context, userID string) ([]models.Item, error)
+	ListStrongItems(ctx context.Context, userID string) ([]domain.Item, error)
 }

@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	homev1 "tools.xdoubleu.com/gen/home/v1"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/logging"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/home"
 )
 

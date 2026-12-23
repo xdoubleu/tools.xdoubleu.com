@@ -5,13 +5,13 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"tools.xdoubleu.com/apps/polls/internal/models"
+	"tools.xdoubleu.com/apps/polls/internal/domain"
 	pollsv1 "tools.xdoubleu.com/gen/polls/v1"
 )
 
 // pollToProto maps a poll; withVotes also sends the votes and share token.
 // closed is whether the poll refuses votes now; closed polls name their winners.
-func pollToProto(p models.Poll, withVotes, closed bool) *pollsv1.Poll {
+func pollToProto(p domain.Poll, withVotes, closed bool) *pollsv1.Poll {
 	out := &pollsv1.Poll{
 		Id:               p.ID,
 		Title:            p.Title,
@@ -55,7 +55,7 @@ func parseDeadline(raw string) (*time.Time, error) {
 	return &at, nil
 }
 
-func optionsToProto(in []models.Option) []*pollsv1.PollOption {
+func optionsToProto(in []domain.Option) []*pollsv1.PollOption {
 	out := make([]*pollsv1.PollOption, len(in))
 	for i, o := range in {
 		out[i] = &pollsv1.PollOption{
@@ -65,7 +65,7 @@ func optionsToProto(in []models.Option) []*pollsv1.PollOption {
 	return out
 }
 
-func votesToProto(in []models.Vote) []*pollsv1.Vote {
+func votesToProto(in []domain.Vote) []*pollsv1.Vote {
 	out := make([]*pollsv1.Vote, len(in))
 	for i, v := range in {
 		out[i] = voteToProto(v)
@@ -73,7 +73,7 @@ func votesToProto(in []models.Vote) []*pollsv1.Vote {
 	return out
 }
 
-func voteToProto(v models.Vote) *pollsv1.Vote {
+func voteToProto(v domain.Vote) *pollsv1.Vote {
 	answers := make([]*pollsv1.VoteAnswer, len(v.Answers))
 	for i, a := range v.Answers {
 		answers[i] = &pollsv1.VoteAnswer{
@@ -83,13 +83,13 @@ func voteToProto(v models.Vote) *pollsv1.Vote {
 	return &pollsv1.Vote{Id: v.ID, Name: v.Name, Answers: answers}
 }
 
-func answerToProto(a models.Answer) pollsv1.Answer {
+func answerToProto(a domain.Answer) pollsv1.Answer {
 	switch a {
-	case models.AnswerYes:
+	case domain.AnswerYes:
 		return pollsv1.Answer_ANSWER_YES
-	case models.AnswerMaybe:
+	case domain.AnswerMaybe:
 		return pollsv1.Answer_ANSWER_MAYBE
-	case models.AnswerNo:
+	case domain.AnswerNo:
 		return pollsv1.Answer_ANSWER_NO
 	}
 	return pollsv1.Answer_ANSWER_UNSPECIFIED

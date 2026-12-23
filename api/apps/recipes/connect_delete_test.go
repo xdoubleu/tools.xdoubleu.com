@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
-	sharedmodels "tools.xdoubleu.com/internal/models"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 )
 
 // A meal-plan row blocks the delete and the recipe stays. This package's

@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/repositories"
 )
 
@@ -15,8 +15,8 @@ type BookStore interface {
 	BatchUpsert(
 		ctx context.Context,
 		userID string,
-		books []models.Book,
-		userBooks []models.UserBook,
+		books []domain.Book,
+		userBooks []domain.UserBook,
 	) error
 	DeleteKoboRemoval(ctx context.Context, userID string, bookID uuid.UUID) error
 	DeleteOrphanedBook(ctx context.Context, bookID uuid.UUID) (bool, error)
@@ -33,59 +33,59 @@ type BookStore interface {
 		ctx context.Context,
 		userID string,
 		isbn13 string,
-	) (*models.UserBook, error)
+	) (*domain.UserBook, error)
 	FindUserBookByTitleAndAuthor(
 		ctx context.Context,
 		userID string,
 		title string,
 		author string,
-	) (*models.UserBook, error)
-	GetBookByID(ctx context.Context, bookID uuid.UUID) (*models.Book, error)
+	) (*domain.UserBook, error)
+	GetBookByID(ctx context.Context, bookID uuid.UUID) (*domain.Book, error)
 	GetBookContentHTML(
 		ctx context.Context,
 		userID string,
 		bookID uuid.UUID,
 	) (*string, error)
-	GetBooksByIDs(ctx context.Context, ids []uuid.UUID) ([]models.Book, error)
+	GetBooksByIDs(ctx context.Context, ids []uuid.UUID) ([]domain.Book, error)
 	GetByStatus(
 		ctx context.Context,
 		userID string,
 		status string,
-	) ([]models.UserBook, error)
-	GetCatalogBookByISBN13(ctx context.Context, isbn13 string) (*models.Book, error)
+	) ([]domain.UserBook, error)
+	GetCatalogBookByISBN13(ctx context.Context, isbn13 string) (*domain.Book, error)
 	GetCatalogWithUserOverlay(
 		ctx context.Context,
 		userID string,
-	) ([]models.UserBook, error)
+	) ([]domain.UserBook, error)
 	GetFinishedDates(ctx context.Context, userID string) ([]time.Time, error)
 	GetKoboStoreBook(
 		ctx context.Context,
 		userID string,
 		entitlementID string,
-	) (*models.KoboStoreBook, error)
+	) (*domain.KoboStoreBook, error)
 	GetKoboSyncBook(
 		ctx context.Context,
 		userID string,
 		bookID uuid.UUID,
-	) (models.KoboSyncBook, error)
-	GetLibrary(ctx context.Context, userID string) ([]models.UserBook, error)
+	) (domain.KoboSyncBook, error)
+	GetLibrary(ctx context.Context, userID string) ([]domain.UserBook, error)
 	GetSourceStats(ctx context.Context) (*repositories.SourceStats, error)
 	GetUserBook(
 		ctx context.Context,
 		userID string,
 		bookID uuid.UUID,
-	) (*models.UserBook, error)
+	) (*domain.UserBook, error)
 	ListBooksInExactSources(
 		ctx context.Context,
 		sources []string,
-	) ([]models.Book, error)
-	ListCatalogBooks(ctx context.Context) ([]models.Book, error)
-	ListKoboRemovals(ctx context.Context, userID string) ([]models.KoboRemoval, error)
+	) ([]domain.Book, error)
+	ListCatalogBooks(ctx context.Context) ([]domain.Book, error)
+	ListKoboRemovals(ctx context.Context, userID string) ([]domain.KoboRemoval, error)
 	ListKoboStoreBooks(
 		ctx context.Context,
 		userID string,
-	) ([]models.KoboStoreBookStatus, error)
-	ListKoboSyncBooks(ctx context.Context, userID string) ([]models.KoboSyncBook, error)
+	) ([]domain.KoboStoreBookStatus, error)
+	ListKoboSyncBooks(ctx context.Context, userID string) ([]domain.KoboSyncBook, error)
 	ListResyncProposals(ctx context.Context) ([]repositories.ResyncProposalRow, error)
 	ListShelves(ctx context.Context, userID string) ([]string, error)
 	ListUserBookOwners(ctx context.Context, bookIDs []uuid.UUID) ([]string, error)
@@ -93,17 +93,17 @@ type BookStore interface {
 		ctx context.Context,
 		userID string,
 		name string,
-	) ([]models.UserBook, error)
+	) ([]domain.UserBook, error)
 	ListUserBooksInSeriesNames(
 		ctx context.Context,
 		userID string,
 		names []string,
-	) (map[string][]models.UserBook, error)
+	) (map[string][]domain.UserBook, error)
 	RecordKoboStoreOutcome(
 		ctx context.Context,
 		userID string,
-		reading models.KoboStoreReading,
-		outcome models.KoboStoreOutcome,
+		reading domain.KoboStoreReading,
+		outcome domain.KoboStoreOutcome,
 	) error
 	RenameShelf(
 		ctx context.Context,
@@ -123,15 +123,15 @@ type BookStore interface {
 		query string,
 		limit int32,
 		offset int32,
-	) ([]models.UserBook, bool, error)
+	) ([]domain.UserBook, bool, error)
 	SetBookContentHTML(ctx context.Context, bookID uuid.UUID, html string) error
 	SetBookSeries(
 		ctx context.Context,
 		bookID uuid.UUID,
-		series *models.BookSeries,
+		series *domain.BookSeries,
 	) error
 	SetSeriesTotals(ctx context.Context, totals map[string]int) error
-	UpdateBookByID(ctx context.Context, book models.Book) error
+	UpdateBookByID(ctx context.Context, book domain.Book) error
 	UpdateFinishedAt(
 		ctx context.Context,
 		userID string,
@@ -172,14 +172,14 @@ type BookStore interface {
 		bookID uuid.UUID,
 		addedAt time.Time,
 	) error
-	UpsertBook(ctx context.Context, book models.Book) (*models.Book, error)
+	UpsertBook(ctx context.Context, book domain.Book) (*domain.Book, error)
 	UpsertKoboRemoval(ctx context.Context, userID string, bookID uuid.UUID) error
 	UpsertKoboStoreBook(
 		ctx context.Context,
 		userID string,
-		sb models.KoboStoreBook,
+		sb domain.KoboStoreBook,
 	) error
-	UpsertUserBook(ctx context.Context, ub models.UserBook) error
+	UpsertUserBook(ctx context.Context, ub domain.UserBook) error
 }
 
 // SeriesStore is the series-entry storage BookService uses.
@@ -190,7 +190,7 @@ type SeriesStore interface {
 	SetSeriesNotASeries(
 		ctx context.Context, userID string, name string, notASeries bool,
 	) error
-	ListSeriesEntries(ctx context.Context, userID string) ([]models.SeriesEntry, error)
+	ListSeriesEntries(ctx context.Context, userID string) ([]domain.SeriesEntry, error)
 	ListStartedSeriesNames(ctx context.Context, userID string) ([]string, error)
 }
 
@@ -205,32 +205,32 @@ type BookFileStore interface {
 	FilesByUser(
 		ctx context.Context,
 		userID string,
-	) (map[uuid.UUID]models.LibraryFiles, error)
+	) (map[uuid.UUID]domain.LibraryFiles, error)
 	FindByChecksum(
 		ctx context.Context,
 		userID string,
 		bookID uuid.UUID,
 		format string,
 		checksum string,
-	) (*models.BookFile, error)
+	) (*domain.BookFile, error)
 	FindByChecksumForUser(
 		ctx context.Context,
 		userID string,
 		checksum string,
-	) (*models.BookFile, error)
-	FindByChecksumGlobal(ctx context.Context, checksum string) (*models.BookFile, error)
+	) (*domain.BookFile, error)
+	FindByChecksumGlobal(ctx context.Context, checksum string) (*domain.BookFile, error)
 	GetByBookAndFormat(
 		ctx context.Context,
 		userID string,
 		bookID uuid.UUID,
 		format string,
-	) (*models.BookFile, error)
-	Insert(ctx context.Context, f models.BookFile) (*models.BookFile, error)
+	) (*domain.BookFile, error)
+	Insert(ctx context.Context, f domain.BookFile) (*domain.BookFile, error)
 	ListByBook(
 		ctx context.Context,
 		userID string,
 		bookID uuid.UUID,
-	) ([]models.BookFile, error)
+	) ([]domain.BookFile, error)
 	RepointAndDedup(
 		ctx context.Context,
 		userID string,
@@ -245,15 +245,15 @@ type ReadingStateStore interface {
 		ctx context.Context,
 		userID string,
 		bookID uuid.UUID,
-		loc models.KoboLocation,
+		loc domain.KoboLocation,
 	) error
 	DeleteByBook(ctx context.Context, userID string, bookID uuid.UUID) error
 	Get(
 		ctx context.Context,
 		userID string,
 		bookID uuid.UUID,
-	) (*models.BookReadingState, error)
-	ListByUser(ctx context.Context, userID string) ([]models.BookReadingState, error)
+	) (*domain.BookReadingState, error)
+	ListByUser(ctx context.Context, userID string) ([]domain.BookReadingState, error)
 	ListKoboDeviceHeld(
 		ctx context.Context,
 		deviceID string,
@@ -268,13 +268,13 @@ type ReadingStateStore interface {
 		ctx context.Context,
 		userID string,
 		bookID uuid.UUID,
-		loc models.KoboLocation,
-		pos models.ReadingPosition,
+		loc domain.KoboLocation,
+		pos domain.ReadingPosition,
 	) error
-	Upsert(ctx context.Context, state models.BookReadingState) error
+	Upsert(ctx context.Context, state domain.BookReadingState) error
 	UpsertIfNewer(
 		ctx context.Context,
-		state models.BookReadingState,
+		state domain.BookReadingState,
 	) (*time.Time, error)
 }
 

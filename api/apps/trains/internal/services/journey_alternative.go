@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"tools.xdoubleu.com/apps/trains/internal/models"
+	"tools.xdoubleu.com/apps/trains/internal/domain"
 )
 
 // finalArrivalSlipSeconds is how far the final arrival must slip before it
@@ -28,7 +28,7 @@ type journeyBreak struct {
 // Missing live data (DelayUnknown) is never such a signal.
 func detectJourneyBreak(
 	refs []LegRef,
-	legs []models.LegDetail,
+	legs []domain.LegDetail,
 	minTransfer func(fromStopID, toStopID string) int,
 ) (journeyBreak, bool) {
 	if len(refs) == 0 || len(legs) != len(refs) {
@@ -60,11 +60,11 @@ func detectJourneyBreak(
 // brokenLeg fires when the trip is cancelled or the board/alight stop is
 // skipped; the re-plan starts at that leg's board stop.
 func brokenLeg(
-	refs []LegRef, legs []models.LegDetail, i int, destStopID string,
+	refs []LegRef, legs []domain.LegDetail, i int, destStopID string,
 ) (journeyBreak, bool) {
 	leg := legs[i]
-	boardSkipped := stopStateAt(leg, refs[i].BoardStopID) == models.DelaySkipped
-	alightSkipped := stopStateAt(leg, refs[i].AlightStopID) == models.DelaySkipped
+	boardSkipped := stopStateAt(leg, refs[i].BoardStopID) == domain.DelaySkipped
+	alightSkipped := stopStateAt(leg, refs[i].AlightStopID) == domain.DelaySkipped
 	if !leg.Cancelled && !boardSkipped && !alightSkipped {
 		//nolint:exhaustruct //sentinel "no break" zero value
 		return journeyBreak{}, false
@@ -87,7 +87,7 @@ func brokenLeg(
 // after leg i+1's live departure. No live arrival reading means no break.
 func missedConnection(
 	refs []LegRef,
-	legs []models.LegDetail,
+	legs []domain.LegDetail,
 	i int,
 	destStopID string,
 	minTransfer func(fromStopID, toStopID string) int,
@@ -124,7 +124,7 @@ func missedConnection(
 // finalArrivalBreak fires when the final arrival slips at least
 // finalArrivalSlipSeconds.
 func finalArrivalBreak(
-	refs []LegRef, legs []models.LegDetail, destStopID string,
+	refs []LegRef, legs []domain.LegDetail, destStopID string,
 ) (journeyBreak, bool) {
 	last := len(legs) - 1
 	arrDelay, ok := arrivalDelayAt(legs[last], refs[last].AlightStopID)
@@ -150,7 +150,7 @@ func finalArrivalBreak(
 // boardingPoint is where a re-plan of leg i starts: its board stop, at the
 // original departure (first leg) or the previous leg's live arrival.
 func boardingPoint(
-	refs []LegRef, legs []models.LegDetail, i int,
+	refs []LegRef, legs []domain.LegDetail, i int,
 ) (string, time.Time, string) {
 	fromID := refs[i].BoardStopID
 	fromName := stopNameAt(legs[i], fromID)
@@ -164,20 +164,20 @@ func boardingPoint(
 
 // arrivalDelayAt returns a stop's arrival delay from a positive reading, or
 // (0, false) for NO_DATA/skipped/cancelled.
-func arrivalDelayAt(leg models.LegDetail, stopID string) (int, bool) {
+func arrivalDelayAt(leg domain.LegDetail, stopID string) (int, bool) {
 	sd, ok := stopDetailAt(leg, stopID)
 	if !ok {
 		return 0, false
 	}
 	switch sd.State {
-	case models.DelayOnTime:
+	case domain.DelayOnTime:
 		return 0, true
-	case models.DelayDelayed:
+	case domain.DelayDelayed:
 		if sd.ArrivalDelay == nil {
 			return 0, false
 		}
 		return *sd.ArrivalDelay, true
-	case models.DelayUnknown, models.DelaySkipped, models.DelayCancelled:
+	case domain.DelayUnknown, domain.DelaySkipped, domain.DelayCancelled:
 		return 0, false
 	default:
 		return 0, false
@@ -185,9 +185,9 @@ func arrivalDelayAt(leg models.LegDetail, stopID string) (int, bool) {
 }
 
 // departureDelayAt returns the published departure delay, or 0 if none.
-func departureDelayAt(leg models.LegDetail, stopID string) int {
+func departureDelayAt(leg domain.LegDetail, stopID string) int {
 	sd, ok := stopDetailAt(leg, stopID)
-	if !ok || sd.State != models.DelayDelayed || sd.DepartureDelay == nil {
+	if !ok || sd.State != domain.DelayDelayed || sd.DepartureDelay == nil {
 		return 0
 	}
 	return *sd.DepartureDelay
@@ -196,7 +196,7 @@ func departureDelayAt(leg models.LegDetail, stopID string) int {
 // departureClock is the overlay's scheduled departure plus live delay,
 // falling back to the LegRef-derived instant.
 func departureClock(
-	leg models.LegDetail, stopID string, depDelay int, fallback time.Time,
+	leg domain.LegDetail, stopID string, depDelay int, fallback time.Time,
 ) time.Time {
 	if sd, ok := stopDetailAt(leg, stopID); ok && sd.ScheduledDeparture != nil {
 		return sd.ScheduledDeparture.Add(time.Duration(depDelay) * time.Second)
@@ -204,24 +204,24 @@ func departureClock(
 	return fallback
 }
 
-func stopDetailAt(leg models.LegDetail, stopID string) (models.StopDetail, bool) {
+func stopDetailAt(leg domain.LegDetail, stopID string) (domain.StopDetail, bool) {
 	for _, sd := range leg.Stops {
 		if sd.StopID == stopID {
 			return sd, true
 		}
 	}
 	//nolint:exhaustruct //sentinel "not found" zero value
-	return models.StopDetail{}, false
+	return domain.StopDetail{}, false
 }
 
-func stopStateAt(leg models.LegDetail, stopID string) models.DelayState {
+func stopStateAt(leg domain.LegDetail, stopID string) domain.DelayState {
 	if sd, ok := stopDetailAt(leg, stopID); ok {
 		return sd.State
 	}
-	return models.DelayUnknown
+	return domain.DelayUnknown
 }
 
-func stopNameAt(leg models.LegDetail, stopID string) string {
+func stopNameAt(leg domain.LegDetail, stopID string) string {
 	if sd, ok := stopDetailAt(leg, stopID); ok && sd.StopName != "" {
 		return sd.StopName
 	}
@@ -229,7 +229,7 @@ func stopNameAt(leg models.LegDetail, stopID string) string {
 }
 
 func brokenLegReason(
-	leg models.LegDetail, ref LegRef, boardSkipped, alightSkipped bool,
+	leg domain.LegDetail, ref LegRef, boardSkipped, alightSkipped bool,
 ) string {
 	train := strings.TrimSpace(leg.RouteShortName + " " + leg.TripShortName)
 	switch {
@@ -273,8 +273,8 @@ func humanizeDuration(d time.Duration) string {
 // evaluateAlternative re-plans via iRail when a break is detected. If the re-plan fails
 // or finds nothing, the reason is still returned.
 func (s *JourneyDetailService) evaluateAlternative(
-	ctx context.Context, refs []LegRef, legs []models.LegDetail,
-) *models.JourneyAlternative {
+	ctx context.Context, refs []LegRef, legs []domain.LegDetail,
+) *domain.JourneyAlternative {
 	if s.replan == nil {
 		return nil
 	}
@@ -283,7 +283,7 @@ func (s *JourneyDetailService) evaluateAlternative(
 		return nil
 	}
 
-	alt := &models.JourneyAlternative{
+	alt := &domain.JourneyAlternative{
 		Reason:       brk.reason,
 		FromStopName: brk.fromStopName,
 		Journey:      nil,
@@ -297,7 +297,7 @@ func (s *JourneyDetailService) evaluateAlternative(
 	}
 	// Skip journeys departing before brk.at, then pick the earliest arrival;
 	// it isn't necessarily journeys[0].
-	var best *models.JourneyOption
+	var best *domain.JourneyOption
 	for i := range journeys {
 		j := &journeys[i]
 		if j.DepartureTime.Before(brk.at) {
@@ -316,7 +316,7 @@ func (s *JourneyDetailService) evaluateAlternative(
 	return alt
 }
 
-func reusesDeadTrip(j models.JourneyOption, dead map[string]bool) bool {
+func reusesDeadTrip(j domain.JourneyOption, dead map[string]bool) bool {
 	for _, l := range j.Legs {
 		if dead[vehicleKey(l.RouteShortName, l.TripShortName)] {
 			return true

@@ -3,7 +3,7 @@ package repositories
 import (
 	"context"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
 
@@ -13,7 +13,7 @@ import (
 func (repo *ItemsRepository) ListEngaged(
 	ctx context.Context,
 	userID string,
-) ([]models.EngagedItem, error) {
+) ([]domain.EngagedItem, error) {
 	query := `
 		SELECT i.id, i.title, f.title, i.categories, i.read_at,
 		       EXISTS (
@@ -33,9 +33,9 @@ func (repo *ItemsRepository) ListEngaged(
 	}
 	defer rows.Close()
 
-	var out []models.EngagedItem
+	var out []domain.EngagedItem
 	for rows.Next() {
-		var item models.EngagedItem
+		var item domain.EngagedItem
 		if err = rows.Scan(
 			&item.ID, &item.Title, &item.FeedTitle, &item.Categories, &item.ReadAt,
 			&item.Dismissed, &item.Bookmarked, &item.ReadProgressPct,

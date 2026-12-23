@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/trains/internal/models"
+	"tools.xdoubleu.com/apps/trains/internal/domain"
 )
 
 // base anchors the fixtures' scheduled times.
@@ -40,9 +40,9 @@ func twoLegRefs() []LegRef {
 func legDetail(
 	trip string,
 	cancelled bool,
-	stops ...models.StopDetail,
-) models.LegDetail {
-	return models.LegDetail{
+	stops ...domain.StopDetail,
+) domain.LegDetail {
+	return domain.LegDetail{
 		TripShortName: trip, RouteShortName: "IC", Headsign: "H",
 		Cancelled: cancelled, Stops: stops, Alerts: nil,
 	}
@@ -50,12 +50,12 @@ func legDetail(
 
 func stop(
 	id, name string,
-	state models.DelayState,
+	state domain.DelayState,
 	arr, dep *time.Time,
 	arrDelay *int,
-) models.StopDetail {
+) domain.StopDetail {
 	//nolint:exhaustruct //only the fields the detector reads are set
-	return models.StopDetail{
+	return domain.StopDetail{
 		StopID: id, StopName: name, State: state,
 		ScheduledArrival: arr, ScheduledDeparture: dep, ArrivalDelay: arrDelay,
 	}
@@ -68,16 +68,16 @@ func TestDetectJourneyBreak_NoLiveDataNeverFires(t *testing.T) {
 	refs := twoLegRefs()
 	aArr := altBase.Add(30 * time.Minute)
 	bDep := altBase.Add(40 * time.Minute)
-	legs := []models.LegDetail{
+	legs := []domain.LegDetail{
 		legDetail(
 			"A",
 			false,
-			stop("M", "Mechelen", models.DelayUnknown, tPtr(aArr), nil, nil),
+			stop("M", "Mechelen", domain.DelayUnknown, tPtr(aArr), nil, nil),
 		),
 		legDetail(
 			"B",
 			false,
-			stop("M", "Mechelen", models.DelayUnknown, nil, tPtr(bDep), nil),
+			stop("M", "Mechelen", domain.DelayUnknown, nil, tPtr(bDep), nil),
 		),
 	}
 
@@ -90,16 +90,16 @@ func TestDetectJourneyBreak_MissedConnection(t *testing.T) {
 	aArr := altBase.Add(30 * time.Minute)
 	bDep := altBase.Add(40 * time.Minute)
 	// Leg A arrives 08:38; with a 5-minute change it misses 08:40.
-	legs := []models.LegDetail{
+	legs := []domain.LegDetail{
 		legDetail(
 			"A",
 			false,
-			stop("M", "Mechelen", models.DelayDelayed, tPtr(aArr), nil, iPtr(480)),
+			stop("M", "Mechelen", domain.DelayDelayed, tPtr(aArr), nil, iPtr(480)),
 		),
 		legDetail(
 			"B",
 			false,
-			stop("M", "Mechelen", models.DelayUnknown, nil, tPtr(bDep), nil),
+			stop("M", "Mechelen", domain.DelayUnknown, nil, tPtr(bDep), nil),
 		),
 	}
 
@@ -117,16 +117,16 @@ func TestDetectJourneyBreak_DelayedButConnectionStillMade(t *testing.T) {
 	refs := twoLegRefs()
 	aArr := altBase.Add(30 * time.Minute)
 	bDep := altBase.Add(40 * time.Minute)
-	legs := []models.LegDetail{
+	legs := []domain.LegDetail{
 		legDetail(
 			"A",
 			false,
-			stop("M", "Mechelen", models.DelayDelayed, tPtr(aArr), nil, iPtr(120)),
+			stop("M", "Mechelen", domain.DelayDelayed, tPtr(aArr), nil, iPtr(120)),
 		),
 		legDetail(
 			"B",
 			false,
-			stop("M", "Mechelen", models.DelayOnTime, nil, tPtr(bDep), nil),
+			stop("M", "Mechelen", domain.DelayOnTime, nil, tPtr(bDep), nil),
 		),
 	}
 
@@ -137,14 +137,14 @@ func TestDetectJourneyBreak_DelayedButConnectionStillMade(t *testing.T) {
 func TestDetectJourneyBreak_CancelledLeg(t *testing.T) {
 	refs := twoLegRefs()
 	bDep := altBase.Add(40 * time.Minute)
-	legs := []models.LegDetail{
+	legs := []domain.LegDetail{
 		legDetail(
 			"A",
 			false,
 			stop(
 				"M",
 				"Mechelen",
-				models.DelayOnTime,
+				domain.DelayOnTime,
 				tPtr(altBase.Add(30*time.Minute)),
 				nil,
 				nil,
@@ -153,7 +153,7 @@ func TestDetectJourneyBreak_CancelledLeg(t *testing.T) {
 		legDetail(
 			"B",
 			true,
-			stop("M", "Mechelen", models.DelayCancelled, nil, tPtr(bDep), nil),
+			stop("M", "Mechelen", domain.DelayCancelled, nil, tPtr(bDep), nil),
 		),
 	}
 
@@ -168,14 +168,14 @@ func TestDetectJourneyBreak_CancelledLeg(t *testing.T) {
 
 func TestDetectJourneyBreak_BoardStopSkipped(t *testing.T) {
 	refs := twoLegRefs()
-	legs := []models.LegDetail{
+	legs := []domain.LegDetail{
 		legDetail(
 			"A",
 			false,
 			stop(
 				"M",
 				"Mechelen",
-				models.DelayOnTime,
+				domain.DelayOnTime,
 				tPtr(altBase.Add(30*time.Minute)),
 				nil,
 				nil,
@@ -187,7 +187,7 @@ func TestDetectJourneyBreak_BoardStopSkipped(t *testing.T) {
 			stop(
 				"M",
 				"Mechelen",
-				models.DelaySkipped,
+				domain.DelaySkipped,
 				nil,
 				tPtr(altBase.Add(40*time.Minute)),
 				nil,
@@ -204,14 +204,14 @@ func TestDetectJourneyBreak_BoardStopSkipped(t *testing.T) {
 func TestDetectJourneyBreak_FinalArrivalSlip(t *testing.T) {
 	refs := twoLegRefs()
 	pArr := altBase.Add(90 * time.Minute)
-	legs := []models.LegDetail{
+	legs := []domain.LegDetail{
 		legDetail(
 			"A",
 			false,
 			stop(
 				"M",
 				"Mechelen",
-				models.DelayOnTime,
+				domain.DelayOnTime,
 				tPtr(altBase.Add(30*time.Minute)),
 				nil,
 				nil,
@@ -223,12 +223,12 @@ func TestDetectJourneyBreak_FinalArrivalSlip(t *testing.T) {
 			stop(
 				"M",
 				"Mechelen",
-				models.DelayOnTime,
+				domain.DelayOnTime,
 				nil,
 				tPtr(altBase.Add(40*time.Minute)),
 				nil,
 			),
-			stop("P9", "Ghent", models.DelayDelayed, tPtr(pArr), nil, iPtr(1200)),
+			stop("P9", "Ghent", domain.DelayDelayed, tPtr(pArr), nil, iPtr(1200)),
 		),
 	}
 
@@ -241,14 +241,14 @@ func TestDetectJourneyBreak_FinalArrivalSlip(t *testing.T) {
 func TestDetectJourneyBreak_FinalSlipUnderThresholdDoesNotFire(t *testing.T) {
 	refs := twoLegRefs()
 	pArr := altBase.Add(90 * time.Minute)
-	legs := []models.LegDetail{
+	legs := []domain.LegDetail{
 		legDetail(
 			"A",
 			false,
 			stop(
 				"M",
 				"Mechelen",
-				models.DelayOnTime,
+				domain.DelayOnTime,
 				tPtr(altBase.Add(30*time.Minute)),
 				nil,
 				nil,
@@ -260,12 +260,12 @@ func TestDetectJourneyBreak_FinalSlipUnderThresholdDoesNotFire(t *testing.T) {
 			stop(
 				"M",
 				"Mechelen",
-				models.DelayOnTime,
+				domain.DelayOnTime,
 				nil,
 				tPtr(altBase.Add(40*time.Minute)),
 				nil,
 			),
-			stop("P9", "Ghent", models.DelayDelayed, tPtr(pArr), nil, iPtr(300)),
+			stop("P9", "Ghent", domain.DelayDelayed, tPtr(pArr), nil, iPtr(300)),
 		),
 	}
 
@@ -281,26 +281,26 @@ func TestHumanizeDuration(t *testing.T) {
 
 // stubReplanner is a canned replanner for evaluateAlternative's paths.
 type stubReplanner struct {
-	journeys []models.JourneyOption
+	journeys []domain.JourneyOption
 	err      error
 }
 
 func (s stubReplanner) SearchJourneys(
 	_ context.Context, _, _ string, _ time.Time, _ bool,
-) ([]models.JourneyOption, error) {
+) ([]domain.JourneyOption, error) {
 	return s.journeys, s.err
 }
 
 func (s stubReplanner) MinTransferSeconds(_, _ string) int { return 300 }
 
-func brokenTwoLeg() ([]LegRef, []models.LegDetail) {
+func brokenTwoLeg() ([]LegRef, []domain.LegDetail) {
 	refs := twoLegRefs()
 	aArr := altBase.Add(30 * time.Minute)
-	legs := []models.LegDetail{
+	legs := []domain.LegDetail{
 		legDetail(
 			"A",
 			false,
-			stop("M", "Mechelen", models.DelayDelayed, tPtr(aArr), nil, iPtr(480)),
+			stop("M", "Mechelen", domain.DelayDelayed, tPtr(aArr), nil, iPtr(480)),
 		),
 		legDetail(
 			"B",
@@ -308,7 +308,7 @@ func brokenTwoLeg() ([]LegRef, []models.LegDetail) {
 			stop(
 				"M",
 				"Mechelen",
-				models.DelayUnknown,
+				domain.DelayUnknown,
 				nil,
 				tPtr(altBase.Add(40*time.Minute)),
 				nil,
@@ -337,14 +337,14 @@ func TestEvaluateAlternative_ReasonSurvivesRouterFailure(t *testing.T) {
 
 func TestEvaluateAlternative_SkipsCandidateReusingDeadTrip(t *testing.T) {
 	refs := twoLegRefs()
-	legs := []models.LegDetail{
+	legs := []domain.LegDetail{
 		legDetail(
 			"A",
 			false,
 			stop(
 				"M",
 				"Mechelen",
-				models.DelayOnTime,
+				domain.DelayOnTime,
 				tPtr(altBase.Add(30*time.Minute)),
 				nil,
 				nil,
@@ -356,7 +356,7 @@ func TestEvaluateAlternative_SkipsCandidateReusingDeadTrip(t *testing.T) {
 			stop(
 				"M",
 				"Mechelen",
-				models.DelayCancelled,
+				domain.DelayCancelled,
 				nil,
 				tPtr(altBase.Add(40*time.Minute)),
 				nil,
@@ -364,12 +364,12 @@ func TestEvaluateAlternative_SkipsCandidateReusingDeadTrip(t *testing.T) {
 		),
 	}
 	//nolint:exhaustruct //only the fields reusesDeadTrip reads are set
-	dead := models.JourneyOption{Legs: []models.JourneyOptionLeg{
+	dead := domain.JourneyOption{Legs: []domain.JourneyOptionLeg{
 		{RouteShortName: "IC", TripShortName: "B"},
 	}}
 	//nolint:exhaustruct //only the fields the evaluator reads are set
-	good := models.JourneyOption{
-		Legs: []models.JourneyOptionLeg{{
+	good := domain.JourneyOption{
+		Legs: []domain.JourneyOptionLeg{{
 			RouteShortName: "IC", TripShortName: "C",
 			BoardStopID: "M", AlightStopID: "P9",
 			BoardTime: altBase.Add(time.Hour), AlightTime: altBase.Add(2 * time.Hour),
@@ -380,7 +380,7 @@ func TestEvaluateAlternative_SkipsCandidateReusingDeadTrip(t *testing.T) {
 	}
 	//nolint:exhaustruct //only replan matters
 	s := &JourneyDetailService{
-		replan: stubReplanner{journeys: []models.JourneyOption{dead, good}},
+		replan: stubReplanner{journeys: []domain.JourneyOption{dead, good}},
 	}
 
 	alt := s.evaluateAlternative(context.Background(), refs, legs)

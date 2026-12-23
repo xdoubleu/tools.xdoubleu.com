@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/models"
 )
 
 // jobRunsRetention bounds global.job_runs; pruned on insert.
@@ -19,7 +19,7 @@ func NewJobRunsRepository(db postgres.DB) *JobRunsRepository {
 	return &JobRunsRepository{db: db}
 }
 
-func (r *JobRunsRepository) Insert(ctx context.Context, run models.JobRun) error {
+func (r *JobRunsRepository) Insert(ctx context.Context, run domain.JobRun) error {
 	_, err := r.db.Exec(ctx, `
 		INSERT INTO global.job_runs (job_id, started_at, duration_ms, success, error)
 		VALUES ($1, $2, $3, $4, NULLIF($5, ''))
@@ -51,7 +51,7 @@ func (r *JobRunsRepository) LastSuccessAt(
 func (r *JobRunsRepository) Stats(
 	ctx context.Context,
 	since time.Time,
-) ([]models.JobStats, error) {
+) ([]domain.JobStats, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT job_id,
 		       COUNT(*),
@@ -68,9 +68,9 @@ func (r *JobRunsRepository) Stats(
 	}
 	defer rows.Close()
 
-	var stats []models.JobStats
+	var stats []domain.JobStats
 	for rows.Next() {
-		var s models.JobStats
+		var s domain.JobStats
 		if err = rows.Scan(
 			&s.JobID,
 			&s.TotalRuns,
@@ -91,7 +91,7 @@ func (r *JobRunsRepository) ListRecent(
 	ctx context.Context,
 	since time.Time,
 	limit int,
-) ([]models.JobRun, error) {
+) ([]domain.JobRun, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT job_id, started_at, duration_ms, success, COALESCE(error, '')
 		FROM global.job_runs
@@ -104,9 +104,9 @@ func (r *JobRunsRepository) ListRecent(
 	}
 	defer rows.Close()
 
-	var runs []models.JobRun
+	var runs []domain.JobRun
 	for rows.Next() {
-		var run models.JobRun
+		var run domain.JobRun
 		if err = rows.Scan(
 			&run.JobID,
 			&run.StartedAt,

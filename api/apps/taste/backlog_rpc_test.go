@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/taste/internal/models"
+	"tools.xdoubleu.com/apps/taste/internal/domain"
 	"tools.xdoubleu.com/apps/taste/internal/repositories"
 	tastev1 "tools.xdoubleu.com/gen/taste/v1"
 )
@@ -19,15 +19,15 @@ func seedVerdicts(t *testing.T, subject string, app string) {
 	t.Helper()
 	repo := repositories.NewBacklogVerdictsRepository(testDB)
 	at := time.Date(2026, 12, 5, 8, 0, 0, 0, time.UTC)
-	require.NoError(t, repo.Save(t.Context(), []models.BacklogVerdict{
+	require.NoError(t, repo.Save(t.Context(), []domain.BacklogVerdict{
 		{
-			Subject: subject, Scope: models.ScopePersonal, Domain: "movies", App: app,
-			ItemID: "1", Verdict: models.VerdictConsiderDropping, Reason: "slow",
+			Subject: subject, Scope: domain.ScopePersonal, Domain: "movies", App: app,
+			ItemID: "1", Verdict: domain.VerdictConsiderDropping, Reason: "slow",
 			Confidence: 70, ScoredAt: at,
 		},
 		{
-			Subject: subject, Scope: models.ScopePersonal, Domain: "books", App: "books",
-			ItemID: "2", Verdict: models.VerdictUpNext, Reason: "fits", Confidence: 80,
+			Subject: subject, Scope: domain.ScopePersonal, Domain: "books", App: "books",
+			ItemID: "2", Verdict: domain.VerdictUpNext, Reason: "fits", Confidence: 80,
 			ScoredAt: at,
 		},
 	}))

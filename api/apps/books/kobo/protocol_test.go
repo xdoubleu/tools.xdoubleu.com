@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/logging"
 )
@@ -25,39 +25,39 @@ import (
 // through the nil embedded interface.
 type fakeLibrary struct {
 	Library
-	books     []models.KoboSyncBook
-	removals  []models.KoboRemoval
-	states    map[uuid.UUID]*models.BookReadingState
+	books     []domain.KoboSyncBook
+	removals  []domain.KoboRemoval
+	states    map[uuid.UUID]*domain.BookReadingState
 	userBooks map[uuid.UUID]bool
 
 	mu       sync.Mutex
 	synced   []uuid.UUID
-	progress []models.BookReadingState
-	linked   []models.KoboStoreBook
-	recorded []models.KoboStoreReading
-	outcome  models.KoboStoreOutcome
+	progress []domain.BookReadingState
+	linked   []domain.KoboStoreBook
+	recorded []domain.KoboStoreReading
+	outcome  domain.KoboStoreOutcome
 }
 
 func (f *fakeLibrary) ListKoboSyncBooks(
 	context.Context, string,
-) ([]models.KoboSyncBook, error) {
+) ([]domain.KoboSyncBook, error) {
 	return f.books, nil
 }
 
 func (f *fakeLibrary) GetKoboSyncBook(
 	_ context.Context, _ string, id uuid.UUID,
-) (models.KoboSyncBook, error) {
+) (domain.KoboSyncBook, error) {
 	for _, b := range f.books {
 		if b.BookID == id {
 			return b, nil
 		}
 	}
-	return models.KoboSyncBook{}, database.ErrResourceNotFound
+	return domain.KoboSyncBook{}, database.ErrResourceNotFound
 }
 
 func (f *fakeLibrary) ListKoboRemovals(
 	context.Context, string,
-) ([]models.KoboRemoval, error) {
+) ([]domain.KoboRemoval, error) {
 	return f.removals, nil
 }
 
@@ -74,22 +74,22 @@ func (f *fakeLibrary) WarmUserCovers(context.Context, string, []uuid.UUID) {}
 
 func (f *fakeLibrary) GetUserBook(
 	_ context.Context, _ string, id uuid.UUID,
-) (*models.UserBook, error) {
+) (*domain.UserBook, error) {
 	if f.userBooks[id] {
-		return &models.UserBook{}, nil //nolint:exhaustruct // identity only
+		return &domain.UserBook{}, nil //nolint:exhaustruct // identity only
 	}
 	return nil, database.ErrResourceNotFound
 }
 
 func (f *fakeLibrary) ListReadingStates(
 	context.Context, string,
-) (map[uuid.UUID]*models.BookReadingState, error) {
+) (map[uuid.UUID]*domain.BookReadingState, error) {
 	return f.states, nil
 }
 
 func (f *fakeLibrary) GetReadingState(
 	_ context.Context, _ string, id uuid.UUID,
-) (*models.BookReadingState, error) {
+) (*domain.BookReadingState, error) {
 	if st, ok := f.states[id]; ok {
 		return st, nil
 	}
@@ -106,11 +106,11 @@ func (f *fakeLibrary) SyncKoboDeviceReadingStates(
 	_ context.Context,
 	_ string,
 	ids []uuid.UUID,
-	states map[uuid.UUID]*models.BookReadingState,
+	states map[uuid.UUID]*domain.BookReadingState,
 	_ map[uuid.UUID]time.Time,
 	_ map[uuid.UUID]bool,
-) ([]*models.BookReadingState, error) {
-	var out []*models.BookReadingState
+) ([]*domain.BookReadingState, error) {
+	var out []*domain.BookReadingState
 	for _, id := range ids {
 		if st := states[id]; st != nil {
 			out = append(out, st)
@@ -120,7 +120,7 @@ func (f *fakeLibrary) SyncKoboDeviceReadingStates(
 }
 
 func (f *fakeLibrary) UpdateKoboReadingProgress(
-	_ context.Context, _ string, st models.BookReadingState,
+	_ context.Context, _ string, st domain.BookReadingState,
 ) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -129,13 +129,13 @@ func (f *fakeLibrary) UpdateKoboReadingProgress(
 }
 
 func (f *fakeLibrary) ClearKoboLocation(
-	context.Context, string, uuid.UUID, models.KoboLocation,
+	context.Context, string, uuid.UUID, domain.KoboLocation,
 ) error {
 	return nil
 }
 
 func (f *fakeLibrary) LinkKoboStoreBooks(
-	_ context.Context, _ string, sb []models.KoboStoreBook,
+	_ context.Context, _ string, sb []domain.KoboStoreBook,
 ) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -144,13 +144,13 @@ func (f *fakeLibrary) LinkKoboStoreBooks(
 }
 
 func (f *fakeLibrary) RecordKoboStoreReading(
-	_ context.Context, _ string, rd models.KoboStoreReading,
-) (models.KoboStoreOutcome, error) {
+	_ context.Context, _ string, rd domain.KoboStoreReading,
+) (domain.KoboStoreOutcome, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.recorded = append(f.recorded, rd)
-	if f.outcome == models.KoboStoreUnrecorded && len(f.linked) > 0 {
-		return models.KoboStoreMirrored, nil
+	if f.outcome == domain.KoboStoreUnrecorded && len(f.linked) > 0 {
+		return domain.KoboStoreMirrored, nil
 	}
 	return f.outcome, nil
 }
@@ -160,15 +160,15 @@ type fakePositions struct{ Positions }
 func (fakePositions) KoboLocations(
 	context.Context,
 	string,
-	map[uuid.UUID]*models.BookReadingState,
+	map[uuid.UUID]*domain.BookReadingState,
 	map[uuid.UUID]bool,
-) (map[uuid.UUID]*models.KoboLocation, map[uuid.UUID]bool) {
+) (map[uuid.UUID]*domain.KoboLocation, map[uuid.UUID]bool) {
 	return nil, nil
 }
 
 func (fakePositions) KoboPosition(
-	context.Context, string, uuid.UUID, models.KoboLocation, bool,
-) (*models.ReadingPosition, bool) {
+	context.Context, string, uuid.UUID, domain.KoboLocation, bool,
+) (*domain.ReadingPosition, bool) {
 	return nil, true
 }
 
@@ -176,8 +176,8 @@ func (fakePositions) BackfillKoboPosition(
 	context.Context,
 	string,
 	uuid.UUID,
-	models.KoboLocation,
-	func(context.Context, models.ReadingPosition) error,
+	domain.KoboLocation,
+	func(context.Context, domain.ReadingPosition) error,
 ) {
 }
 
@@ -226,9 +226,9 @@ func newProtocol(lib *fakeLibrary, kep *fakeKEPUBs, storeURL string) *Protocol {
 	})
 }
 
-func syncBook(id uuid.UUID) models.KoboSyncBook {
+func syncBook(id uuid.UUID) domain.KoboSyncBook {
 	//nolint:exhaustruct // only the fields the protocol reads
-	return models.KoboSyncBook{
+	return domain.KoboSyncBook{
 		BookID:            id,
 		Title:             "T",
 		Size:              42,
@@ -261,9 +261,9 @@ func TestSync_MergesUpstreamBooksStatesAndRemovals(t *testing.T) {
 
 	bookID, removedID := uuid.New(), uuid.New()
 	lib := newLib(func(f *fakeLibrary) {
-		f.books = []models.KoboSyncBook{syncBook(bookID)}
-		f.removals = []models.KoboRemoval{{BookID: removedID, RemovedAt: time.Now()}}
-		f.states = map[uuid.UUID]*models.BookReadingState{
+		f.books = []domain.KoboSyncBook{syncBook(bookID)}
+		f.removals = []domain.KoboRemoval{{BookID: removedID, RemovedAt: time.Now()}}
+		f.states = map[uuid.UUID]*domain.BookReadingState{
 			bookID: {BookID: bookID, Percent: 40, UpdatedAt: time.Now()},
 		}
 	})
@@ -306,8 +306,8 @@ func TestSync_UpstreamFailureKeepsOurBooksAndDropsPaging(t *testing.T) {
 
 	bookID := uuid.New()
 	lib := newLib(func(f *fakeLibrary) {
-		f.books = []models.KoboSyncBook{syncBook(bookID)}
-		f.states = map[uuid.UUID]*models.BookReadingState{}
+		f.books = []domain.KoboSyncBook{syncBook(bookID)}
+		f.states = map[uuid.UUID]*domain.BookReadingState{}
 	})
 	p := newProtocol(lib, newKEPUBs(false), upstream.URL)
 
@@ -344,7 +344,7 @@ func TestSync_RegeneratedKEPUBGoesOutAsChangedEntitlement(t *testing.T) {
 	old := int16(2)
 	b.LastSyncedConverterVersion = &old
 	p := newProtocol(
-		newLib(func(f *fakeLibrary) { f.books = []models.KoboSyncBook{b} }),
+		newLib(func(f *fakeLibrary) { f.books = []domain.KoboSyncBook{b} }),
 		newKEPUBs(false), upstream.URL,
 	)
 
@@ -384,7 +384,7 @@ func TestMetadataAndHasSyncBook(t *testing.T) {
 	id := uuid.New()
 	p := newProtocol(
 		newLib(func(f *fakeLibrary) {
-			f.books = []models.KoboSyncBook{syncBook(id)}
+			f.books = []domain.KoboSyncBook{syncBook(id)}
 		}),
 		newKEPUBs(false), "",
 	)
@@ -430,7 +430,7 @@ func TestGetState(t *testing.T) {
 	id := uuid.New()
 	updated := time.Date(2026, 5, 6, 7, 8, 9, 0, time.UTC)
 	lib := newLib(func(f *fakeLibrary) {
-		f.states = map[uuid.UUID]*models.BookReadingState{
+		f.states = map[uuid.UUID]*domain.BookReadingState{
 			id: {BookID: id, Percent: 100, UpdatedAt: updated},
 		}
 	})
@@ -502,7 +502,7 @@ func TestMirrorStoreStateAsync_LearnsUnknownBookFromStoreMetadata(t *testing.T) 
 		}))
 	t.Cleanup(upstream.Close)
 
-	lib := newLib(func(f *fakeLibrary) { f.outcome = models.KoboStoreUnrecorded })
+	lib := newLib(func(f *fakeLibrary) { f.outcome = domain.KoboStoreUnrecorded })
 	p := newProtocol(lib, newKEPUBs(false), upstream.URL)
 
 	hdr := http.Header{"Authorization": {"Bearer x"}, "Content-Type": {"json"}}
@@ -601,9 +601,9 @@ func TestDeviceLacksAndHashToken(t *testing.T) {
 	now := time.Now()
 	held := map[uuid.UUID]time.Time{id: now}
 	//nolint:exhaustruct // only UpdatedAt matters
-	newer := &models.BookReadingState{UpdatedAt: now.Add(time.Second)}
+	newer := &domain.BookReadingState{UpdatedAt: now.Add(time.Second)}
 	//nolint:exhaustruct // only UpdatedAt matters
-	same := &models.BookReadingState{UpdatedAt: now}
+	same := &domain.BookReadingState{UpdatedAt: now}
 
 	assert.True(t, DeviceLacks(map[uuid.UUID]time.Time{}, id, nil))
 	assert.True(t, DeviceLacks(held, id, newer))

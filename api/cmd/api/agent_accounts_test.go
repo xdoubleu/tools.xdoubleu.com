@@ -20,7 +20,7 @@ import (
 	authv1 "tools.xdoubleu.com/gen/auth/v1"
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/identity/agentaccounts"
 	"tools.xdoubleu.com/internal/platform/identity/oauth2as"
 	"tools.xdoubleu.com/internal/platform/mcptools"
@@ -35,7 +35,7 @@ type agentAdmin struct {
 	recoveryCodes []string
 }
 
-func newAgentAdmin(t *testing.T, role models.Role) *agentAdmin {
+func newAgentAdmin(t *testing.T, role domain.Role) *agentAdmin {
 	t.Helper()
 	ctx := context.Background()
 	token := freshTestUser(t)
@@ -155,7 +155,7 @@ var factoryToolNames = []string{
 }
 
 func TestAgentAccount_LifeCycle(t *testing.T) {
-	admin := newAgentAdmin(t, models.RoleAdmin)
+	admin := newAgentAdmin(t, domain.RoleAdmin)
 	client := agentAccountClient(t)
 
 	created := createAgent(t, admin, "  Overnight agent  ")
@@ -185,7 +185,7 @@ func TestAgentAccount_LifeCycle(t *testing.T) {
 	user, err := testApp.auth.ResolveToken(context.Background(), token)
 	require.NoError(t, err)
 	assert.Equal(t, account.UserId, user.ID)
-	assert.Equal(t, models.RoleAgent, user.Role)
+	assert.Equal(t, domain.RoleAgent, user.Role)
 
 	_, status = agentToken(t, account.ClientId, "wrong-secret")
 	assert.Equal(t, http.StatusUnauthorized, status)
@@ -221,7 +221,7 @@ func TestAgentAccount_LifeCycle(t *testing.T) {
 }
 
 func TestAgentAccount_CreateNeedsNoStepUpCode(t *testing.T) {
-	admin := newAgentAdmin(t, models.RoleAdmin)
+	admin := newAgentAdmin(t, domain.RoleAdmin)
 	client := agentAccountClient(t)
 
 	_, err := client.CreateAgentAccount(admin.ctx(),
@@ -234,7 +234,7 @@ func TestAgentAccount_CreateNeedsNoStepUpCode(t *testing.T) {
 }
 
 func TestAgentAccount_OnlyAdminsManageThem(t *testing.T) {
-	user := newAgentAdmin(t, models.RoleUser)
+	user := newAgentAdmin(t, domain.RoleUser)
 	client := agentAccountClient(t)
 
 	_, err := client.ListAgentAccounts(user.ctx(), &factoryv1.ListAgentAccountsRequest{})
@@ -248,7 +248,7 @@ func TestAgentAccount_OnlyAdminsManageThem(t *testing.T) {
 }
 
 func TestAgentAccount_InvalidInput(t *testing.T) {
-	admin := newAgentAdmin(t, models.RoleAdmin)
+	admin := newAgentAdmin(t, domain.RoleAdmin)
 	client := agentAccountClient(t)
 
 	for _, name := range []string{"", "   ", strings.Repeat("a", 81), "bad\nname"} {
@@ -268,7 +268,7 @@ func TestAgentAccount_InvalidInput(t *testing.T) {
 // TestAgentUser_CannotBePromoted: an admin can't turn an agent into a person
 // with a role or app access, and the user list leaves agents out.
 func TestAgentUser_CannotBePromoted(t *testing.T) {
-	admin := newAgentAdmin(t, models.RoleAdmin)
+	admin := newAgentAdmin(t, domain.RoleAdmin)
 	account := createAgent(t, admin, "agent under test").Account
 	ts := connectServer(t)
 	access := accessv1connect.NewAccessServiceClient(connect.NewClient(
@@ -291,14 +291,14 @@ func TestAgentUser_CannotBePromoted(t *testing.T) {
 
 	stored, err := testApp.appUsersRepo.GetByID(context.Background(), account.UserId)
 	require.NoError(t, err)
-	assert.Equal(t, models.RoleAgent, stored.Role)
+	assert.Equal(t, domain.RoleAgent, stored.Role)
 	assert.Equal(t, []string{"factory"}, stored.AppAccess)
 }
 
 // TestAgentUser_AdminGrantsAndRevokesAppAccess: the dedicated RPC changes an
 // agent's grants, and refuses a person and an unknown level.
 func TestAgentUser_AdminGrantsAndRevokesAppAccess(t *testing.T) {
-	admin := newAgentAdmin(t, models.RoleAdmin)
+	admin := newAgentAdmin(t, domain.RoleAdmin)
 	account := createAgent(t, admin, "grantee").Account
 	ts := connectServer(t)
 	access := accessv1connect.NewAccessServiceClient(connect.NewClient(
@@ -331,7 +331,7 @@ func TestAgentUser_AdminGrantsAndRevokesAppAccess(t *testing.T) {
 	})
 	assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
 
-	person := newAgentAdmin(t, models.RoleUser)
+	person := newAgentAdmin(t, domain.RoleUser)
 	_, err = access.SetAgentAppAccess(person.ctx(), &accessv1.SetAgentAppAccessRequest{
 		UserId: account.UserId, AppName: "books", Level: "read",
 	})

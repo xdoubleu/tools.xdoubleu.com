@@ -9,7 +9,7 @@ import (
 
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 type JobsRepository struct {
@@ -27,8 +27,8 @@ const jobColumns = `id,
 	finished_harness, finished_model,
 	alert_key, alert_context, slack_channel, slack_thread_ts`
 
-func scanJob(row rowScanner) (*models.Job, error) {
-	var j models.Job
+func scanJob(row rowScanner) (*domain.Job, error) {
+	var j domain.Job
 	err := row.Scan(
 		&j.ID, &j.TaskID, &j.RepoID, &j.Harness, &j.Prompt, &j.Status, &j.Branch,
 		&j.SessionID, &j.Outcome, &j.CreatedBy, &j.CreatedAt, &j.StartedAt,
@@ -47,8 +47,8 @@ func scanJob(row rowScanner) (*models.Job, error) {
 // Create queues a job, which has no harness or model until a runner claims it.
 func (r *JobsRepository) Create(
 	ctx context.Context,
-	j models.Job,
-) (*models.Job, error) {
+	j domain.Job,
+) (*domain.Job, error) {
 	return scanJob(r.db.QueryRow(ctx, `
 		INSERT INTO factory.jobs (
 			task_id, repo_id, prompt, branch, created_by, parent_job_id, routine,
@@ -75,7 +75,7 @@ func (r *JobsRepository) SetSlackThread(
 }
 
 // Get returns one job.
-func (r *JobsRepository) Get(ctx context.Context, id uuid.UUID) (*models.Job, error) {
+func (r *JobsRepository) Get(ctx context.Context, id uuid.UUID) (*domain.Job, error) {
 	return scanJob(r.db.QueryRow(ctx,
 		`SELECT `+jobColumns+` FROM factory.jobs WHERE id = $1`, id))
 }
@@ -84,7 +84,7 @@ func (r *JobsRepository) Get(ctx context.Context, id uuid.UUID) (*models.Job, er
 func (r *JobsRepository) ByTask(
 	ctx context.Context,
 	taskID uuid.UUID,
-) ([]models.Job, error) {
+) ([]domain.Job, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT `+jobColumns+` FROM factory.jobs
 		WHERE task_id = $1 ORDER BY created_at DESC, id`, taskID)
@@ -93,7 +93,7 @@ func (r *JobsRepository) ByTask(
 	}
 	defer rows.Close()
 
-	out := []models.Job{}
+	out := []domain.Job{}
 	for rows.Next() {
 		j, scanErr := scanJob(rows)
 		if scanErr != nil {
@@ -113,11 +113,11 @@ func (r *JobsRepository) Claim(
 	ctx context.Context,
 	runnerID uuid.UUID,
 	maxJobs int,
-	harness models.Harness,
+	harness domain.Harness,
 	model string,
 	skipClaude bool,
-) (*models.Job, error) {
-	if skipClaude && harness == models.HarnessClaudeCode {
+) (*domain.Job, error) {
+	if skipClaude && harness == domain.HarnessClaudeCode {
 		return nil, database.ErrResourceNotFound
 	}
 	// A held claim polls: a runner already at its cap is turned away before it
@@ -169,8 +169,8 @@ func (r *JobsRepository) Claim(
 			LIMIT 1 FOR UPDATE SKIP LOCKED
 		)
 		RETURNING `+jobColumns, runnerID, harness, model,
-		[]string{models.ConflictAuthor, models.LimitRequeueAuthor},
-		models.RedPRRoutine))
+		[]string{domain.ConflictAuthor, domain.LimitRequeueAuthor},
+		domain.RedPRRoutine))
 	if err != nil {
 		return nil, err
 	}
@@ -182,14 +182,14 @@ func (r *JobsRepository) Claim(
 
 // OldestQueued returns the job that has waited longest for a runner; none queued
 // is not found.
-func (r *JobsRepository) OldestQueued(ctx context.Context) (*models.Job, error) {
+func (r *JobsRepository) OldestQueued(ctx context.Context) (*domain.Job, error) {
 	return scanJob(r.db.QueryRow(ctx, `
 		SELECT `+jobColumns+` FROM factory.jobs WHERE status = 'queued'
 		ORDER BY created_at, id LIMIT 1`))
 }
 
 // Active lists the queued and running jobs.
-func (r *JobsRepository) Active(ctx context.Context) ([]models.Job, error) {
+func (r *JobsRepository) Active(ctx context.Context) ([]domain.Job, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT `+jobColumns+` FROM factory.jobs
 		WHERE status IN ('queued', 'running') ORDER BY created_at, id`)
@@ -197,7 +197,7 @@ func (r *JobsRepository) Active(ctx context.Context) ([]models.Job, error) {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 	defer rows.Close()
-	out := []models.Job{}
+	out := []domain.Job{}
 	for rows.Next() {
 		j, scanErr := scanJob(rows)
 		if scanErr != nil {
@@ -271,12 +271,12 @@ func (r *JobsRepository) SetNudge(
 func (r *JobsRepository) Complete(
 	ctx context.Context,
 	id uuid.UUID,
-	status models.JobStatus,
+	status domain.JobStatus,
 	outcome, sessionID, prURL string,
 	runnerID uuid.UUID,
 	limited bool,
 	limitResetsAt *time.Time,
-) (*models.Job, error) {
+) (*domain.Job, error) {
 	return scanJob(r.db.QueryRow(ctx, `
 		UPDATE factory.jobs SET
 			status = $2, outcome = $3, finished_at = now(),
@@ -310,7 +310,7 @@ func (r *JobsRepository) ActiveLimit(ctx context.Context) (*time.Time, error) {
 func (r *JobsRepository) CancelForTask(
 	ctx context.Context,
 	taskID uuid.UUID,
-) (*models.Job, error) {
+) (*domain.Job, error) {
 	return scanJob(r.db.QueryRow(ctx, `
 		UPDATE factory.jobs SET status = 'cancelled', finished_at = now(),
 			outcome = CASE WHEN outcome = '' THEN 'Stopped from the board.' ELSE outcome END
@@ -323,7 +323,7 @@ func (r *JobsRepository) CancelForTask(
 func (r *JobsRepository) ExpireLost(
 	ctx context.Context,
 	cutoff time.Time,
-) ([]models.Job, error) {
+) ([]domain.Job, error) {
 	rows, err := r.db.Query(ctx, `
 		UPDATE factory.jobs SET status = 'lost', finished_at = now(),
 			outcome = CASE WHEN outcome = '' THEN
@@ -336,7 +336,7 @@ func (r *JobsRepository) ExpireLost(
 	}
 	defer rows.Close()
 
-	out := []models.Job{}
+	out := []domain.Job{}
 	for rows.Next() {
 		j, scanErr := scanJob(rows)
 		if scanErr != nil {
@@ -375,7 +375,7 @@ func (r *JobsRepository) Running(
 func (r *JobsRepository) WithOpenPullRequest(
 	ctx context.Context,
 	limit int,
-) ([]models.Job, error) {
+) ([]domain.Job, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT `+jobColumns+` FROM factory.jobs
 		WHERE pr_url <> '' AND pr_state NOT IN ('merged', 'closed')
@@ -386,7 +386,7 @@ func (r *JobsRepository) WithOpenPullRequest(
 	}
 	defer rows.Close()
 
-	out := []models.Job{}
+	out := []domain.Job{}
 	for rows.Next() {
 		j, scanErr := scanJob(rows)
 		if scanErr != nil {
@@ -454,7 +454,7 @@ func (r *JobsRepository) FailedSince(
 	ctx context.Context,
 	since time.Time,
 	limit int,
-) ([]models.Job, error) {
+) ([]domain.Job, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT `+jobColumns+` FROM factory.jobs
 		WHERE routine = '' AND status IN ('failed', 'lost')
@@ -465,7 +465,7 @@ func (r *JobsRepository) FailedSince(
 	}
 	defer rows.Close()
 
-	out := []models.Job{}
+	out := []domain.Job{}
 	for rows.Next() {
 		j, scanErr := scanJob(rows)
 		if scanErr != nil {
@@ -481,7 +481,7 @@ func (r *JobsRepository) LastForRoutine(
 	ctx context.Context,
 	repoID uuid.UUID,
 	routine string,
-) (*models.Job, error) {
+) (*domain.Job, error) {
 	return scanJob(r.db.QueryRow(ctx, `
 		SELECT `+jobColumns+` FROM factory.jobs WHERE repo_id = $1 AND routine = $2
 		ORDER BY created_at DESC, id LIMIT 1`, repoID, routine))
@@ -493,7 +493,7 @@ func (r *JobsRepository) CancelRoutine(
 	ctx context.Context,
 	repoID uuid.UUID,
 	routine string,
-) (*models.Job, error) {
+) (*domain.Job, error) {
 	return scanJob(r.db.QueryRow(ctx, `
 		UPDATE factory.jobs SET status = 'cancelled', finished_at = now()
 		WHERE repo_id = $1 AND routine = $2 AND status IN ('queued', 'running')
@@ -505,7 +505,7 @@ func (r *JobsRepository) CancelRoutine(
 func (r *JobsRepository) RecordFinishedBy(
 	ctx context.Context,
 	id, runnerID uuid.UUID,
-	harness models.Harness,
+	harness domain.Harness,
 	model string,
 ) error {
 	tag, err := r.db.Exec(ctx, `
@@ -526,7 +526,7 @@ func (r *JobsRepository) RecordFinishedBy(
 func (r *JobsRepository) RecordTimings(
 	ctx context.Context,
 	id, runnerID uuid.UUID,
-	t models.JobTimings,
+	t domain.JobTimings,
 ) error {
 	tag, err := r.db.Exec(ctx, `
 		UPDATE factory.jobs SET
@@ -552,7 +552,7 @@ func (r *JobsRepository) SucceededSince(
 	ctx context.Context,
 	repoID uuid.UUID,
 	since time.Time,
-) ([]models.Job, error) {
+) ([]domain.Job, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT `+jobColumns+` FROM factory.jobs
 		WHERE repo_id = $1 AND status = 'succeeded'
@@ -563,7 +563,7 @@ func (r *JobsRepository) SucceededSince(
 	}
 	defer rows.Close()
 
-	out := []models.Job{}
+	out := []domain.Job{}
 	for rows.Next() {
 		j, scanErr := scanJob(rows)
 		if scanErr != nil {

@@ -6,19 +6,19 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/apps/feeds/internal/protomap"
 	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
 )
 
-// filterRuleKinds maps proto kinds to models.FilterRuleKind*; UNSPECIFIED
+// filterRuleKinds maps proto kinds to domain.FilterRuleKind*; UNSPECIFIED
 // maps to "", which CreateFilterRule rejects.
 //
 //nolint:gochecknoglobals // static lookup table, read-only after init
 var filterRuleKinds = map[feedsv1.FilterRuleKind]string{
 	feedsv1.FilterRuleKind_FILTER_RULE_KIND_UNSPECIFIED: "",
-	feedsv1.FilterRuleKind_FILTER_RULE_KIND_CATEGORY:    models.FilterRuleKindCategory,
-	feedsv1.FilterRuleKind_FILTER_RULE_KIND_TITLE:       models.FilterRuleKindTitle,
+	feedsv1.FilterRuleKind_FILTER_RULE_KIND_CATEGORY:    domain.FilterRuleKindCategory,
+	feedsv1.FilterRuleKind_FILTER_RULE_KIND_TITLE:       domain.FilterRuleKindTitle,
 }
 
 func (h *Handler) ListFilterRules(

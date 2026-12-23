@@ -10,12 +10,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 	"tools.xdoubleu.com/apps/games/internal/services"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 	"tools.xdoubleu.com/internal/config"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/mcptools"
 )
 
@@ -73,11 +73,11 @@ func TestGetSteamDistributionRejectsInvalidMode(t *testing.T) {
 }
 
 type fakeWikidataStore struct {
-	gaps []models.WikidataGap
+	gaps []domain.WikidataGap
 	err  error
 }
 
-func (f fakeWikidataStore) Gaps(context.Context, string) ([]models.WikidataGap, error) {
+func (f fakeWikidataStore) Gaps(context.Context, string) ([]domain.WikidataGap, error) {
 	return f.gaps, f.err
 }
 
@@ -87,7 +87,7 @@ func TestGetWikidataGaps(t *testing.T) {
 		t.Context(), constants.UserContextKey, sharedmodels.User{ID: "u"},
 	)
 	store := fakeWikidataStore{
-		gaps: []models.WikidataGap{{GameID: 7, Name: "G", Gap: "no_item"}},
+		gaps: []domain.WikidataGap{{GameID: 7, Name: "G", Gap: "no_item"}},
 	}
 	svc := services.New(
 		ctx, nil, config.Config{}, nil, services.Stores{Wikidata: store}, nil, nil,

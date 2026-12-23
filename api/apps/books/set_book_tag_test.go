@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/internal/kit/testhelper"
 )
@@ -28,7 +28,7 @@ func setBookTag(
 	return err
 }
 
-func bookTags(t *testing.T, book *models.UserBook) []string {
+func bookTags(t *testing.T, book *domain.UserBook) []string {
 	t.Helper()
 	got, err := testApp.TestSeeds().Services.Books.GetUserBook(
 		context.Background(), book.UserID, book.BookID,
@@ -56,10 +56,10 @@ func TestConnectSetBookTag_KoboSync(t *testing.T) {
 	book := addTestBook(t, "SetTagBook2")
 	id := book.BookID.String()
 
-	require.NoError(t, setBookTag(t, id, models.TagKoboSync, true))
-	assert.Contains(t, bookTags(t, book), models.TagKoboSync)
-	require.NoError(t, setBookTag(t, id, models.TagKoboSync, false))
-	assert.NotContains(t, bookTags(t, book), models.TagKoboSync)
+	require.NoError(t, setBookTag(t, id, domain.TagKoboSync, true))
+	assert.Contains(t, bookTags(t, book), domain.TagKoboSync)
+	require.NoError(t, setBookTag(t, id, domain.TagKoboSync, false))
+	assert.NotContains(t, bookTags(t, book), domain.TagKoboSync)
 }
 
 func TestConnectSetBookTag_InvalidRequests(t *testing.T) {
@@ -89,24 +89,24 @@ func TestConnectTagRPCs_RejectOwnBol(t *testing.T) {
 	client := newBooksTestClient(t)
 	ctx := context.Background()
 
-	err := setBookTag(t, id, models.TagOwnBol, true)
+	err := setBookTag(t, id, domain.TagOwnBol, true)
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 
 	toggle := &booksv1.ToggleTagRequest{
-		BookId: id, Tag: models.TagOwnBol,
+		BookId: id, Tag: domain.TagOwnBol,
 	}
 	_, err = client.ToggleTag(testhelper.WithCookie(ctx, accessToken.String()), toggle)
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 
 	rename := &booksv1.RenameTagRequest{
-		OldName: "poetry", NewName: models.TagOwnBol,
+		OldName: "poetry", NewName: domain.TagOwnBol,
 	}
 	_, err = client.RenameTag(testhelper.WithCookie(ctx, accessToken.String()), rename)
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 
-	del := &booksv1.DeleteTagRequest{Name: models.TagOwnBol}
+	del := &booksv1.DeleteTagRequest{Name: domain.TagOwnBol}
 	_, err = client.DeleteTag(testhelper.WithCookie(ctx, accessToken.String()), del)
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 
-	assert.NotContains(t, bookTags(t, book), models.TagOwnBol)
+	assert.NotContains(t, bookTags(t, book), domain.TagOwnBol)
 }

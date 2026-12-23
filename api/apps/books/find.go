@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/services"
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	iapp "tools.xdoubleu.com/internal/app"
@@ -72,7 +72,7 @@ func readers(proposals []services.SourceProposal, p services.SourceProposal) *in
 // to-read shelf, unless the library already holds it; for the taste app.
 func (app *Books) WantBook(ctx context.Context, userID, ref string) error {
 	provider, isbn, _ := strings.Cut(ref, ":")
-	_, err := app.EnsureLibraryBook(ctx, userID, provider, isbn, models.StatusToRead)
+	_, err := app.EnsureLibraryBook(ctx, userID, provider, isbn, domain.StatusToRead)
 	if errors.Is(err, ErrExternalBookNotFound) {
 		return &iapp.HTTPError{
 			Status: http.StatusNotFound, Message: "the book is no longer in its catalog",
@@ -89,7 +89,7 @@ func (app *Books) MarkBookSeen(
 	seen consumption.Seen,
 ) error {
 	provider, isbn, _ := strings.Cut(ref, ":")
-	bookID, err := app.EnsureLibraryBook(ctx, userID, provider, isbn, models.StatusToRead)
+	bookID, err := app.EnsureLibraryBook(ctx, userID, provider, isbn, domain.StatusToRead)
 	if errors.Is(err, ErrExternalBookNotFound) {
 		return &iapp.HTTPError{
 			Status: http.StatusNotFound, Message: "the book is no longer in its catalog",
@@ -99,7 +99,7 @@ func (app *Books) MarkBookSeen(
 		return err
 	}
 	return app.services.Library.SetStatus(ctx, userID, bookID, services.StatusUpdate{
-		Status:    models.StatusRead,
+		Status:    domain.StatusRead,
 		Favourite: false,
 		Rating:    strconv.Itoa(seen.Rating),
 	})

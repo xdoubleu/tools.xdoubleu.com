@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // TasksForURLs maps each pull request url to the tasks linked to it, in one
@@ -45,7 +45,7 @@ type LinkedPullRequestsRepository struct {
 // Upsert records what the poller read of a pull request that links a task.
 func (r *LinkedPullRequestsRepository) Upsert(
 	ctx context.Context,
-	p models.LinkedPullRequest,
+	p domain.LinkedPullRequest,
 ) error {
 	_, err := r.db.Exec(ctx, `
 		INSERT INTO factory.linked_pull_requests
@@ -65,7 +65,7 @@ func (r *LinkedPullRequestsRepository) Upsert(
 // (url, task) pair must appear once.
 func (r *LinkedPullRequestsRepository) UpsertMany(
 	ctx context.Context,
-	ps []models.LinkedPullRequest,
+	ps []domain.LinkedPullRequest,
 ) error {
 	if len(ps) == 0 {
 		return nil
@@ -101,7 +101,7 @@ func (r *LinkedPullRequestsRepository) UpsertMany(
 func (r *LinkedPullRequestsRepository) ByTask(
 	ctx context.Context,
 	taskID uuid.UUID,
-) ([]models.LinkedPullRequest, error) {
+) ([]domain.LinkedPullRequest, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT url, task_id, state, ci, review, checked_at, mergeable
 		FROM factory.linked_pull_requests
@@ -112,9 +112,9 @@ func (r *LinkedPullRequestsRepository) ByTask(
 	}
 	defer rows.Close()
 
-	out := []models.LinkedPullRequest{}
+	out := []domain.LinkedPullRequest{}
 	for rows.Next() {
-		var p models.LinkedPullRequest
+		var p domain.LinkedPullRequest
 		if err = rows.Scan(&p.URL, &p.TaskID, &p.State, &p.CI, &p.Review,
 			&p.CheckedAt, &p.Mergeable); err != nil {
 			return nil, postgres.PgxErrorToHTTPError(err)
@@ -129,7 +129,7 @@ func (r *LinkedPullRequestsRepository) ByTask(
 func (r *LinkedPullRequestsRepository) Open(
 	ctx context.Context,
 	limit int,
-) ([]models.LinkedPullRequest, error) {
+) ([]domain.LinkedPullRequest, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT url, task_id, state, ci, review, checked_at, mergeable
 		FROM factory.linked_pull_requests
@@ -141,9 +141,9 @@ func (r *LinkedPullRequestsRepository) Open(
 	}
 	defer rows.Close()
 
-	out := []models.LinkedPullRequest{}
+	out := []domain.LinkedPullRequest{}
 	for rows.Next() {
-		var p models.LinkedPullRequest
+		var p domain.LinkedPullRequest
 		if err = rows.Scan(&p.URL, &p.TaskID, &p.State, &p.CI, &p.Review,
 			&p.CheckedAt, &p.Mergeable); err != nil {
 			return nil, postgres.PgxErrorToHTTPError(err)

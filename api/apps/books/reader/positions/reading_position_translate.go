@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/sync/singleflight"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/services/conversion"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 )
@@ -32,8 +32,8 @@ const (
 type kepubFileStore interface {
 	GetByBookAndFormat(
 		ctx context.Context, userID string, bookID uuid.UUID, format string,
-	) (*models.BookFile, error)
-	GetByID(ctx context.Context, id uuid.UUID) (*models.BookFile, error)
+	) (*domain.BookFile, error)
+	GetByID(ctx context.Context, id uuid.UUID) (*domain.BookFile, error)
 }
 
 // PositionService translates between Kobo span bookmarks and neutral
@@ -91,9 +91,9 @@ func (s *PositionService) KoboPosition(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-	loc models.KoboLocation,
+	loc domain.KoboLocation,
 	outdated bool,
-) (*models.ReadingPosition, bool) {
+) (*domain.ReadingPosition, bool) {
 	if loc.Type != koboSpanType {
 		return nil, false
 	}
@@ -116,8 +116,8 @@ func (s *PositionService) BackfillKoboPosition(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-	loc models.KoboLocation,
-	store func(context.Context, models.ReadingPosition) error,
+	loc domain.KoboLocation,
+	store func(context.Context, domain.ReadingPosition) error,
 ) {
 	maps, _ := s.spanMaps(ctx, userID, []uuid.UUID{bookID}, s.buildTimeout)
 	m := maps[bookID]

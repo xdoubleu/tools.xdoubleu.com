@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	trainshttp "tools.xdoubleu.com/apps/trains/http"
-	"tools.xdoubleu.com/apps/trains/internal/models"
+	"tools.xdoubleu.com/apps/trains/internal/domain"
 	"tools.xdoubleu.com/apps/trains/internal/services"
 	"tools.xdoubleu.com/internal/kit/logging"
 )
@@ -24,14 +24,14 @@ type fakeDetailFetcher struct {
 
 func (f *fakeDetailFetcher) GetJourneyDetail(
 	_ context.Context, journeyID string,
-) (*models.JourneyDetail, error) {
+) (*domain.JourneyDetail, error) {
 	atomic.AddInt32(&f.calls, 1)
 	if f.err != nil {
 		return nil, f.err
 	}
 	//nolint:exhaustruct //only Legs is exercised by these tests
-	return &models.JourneyDetail{
-		Legs: []models.LegDetail{{TripShortName: journeyID}},
+	return &domain.JourneyDetail{
+		Legs: []domain.LegDetail{{TripShortName: journeyID}},
 	}, nil
 }
 

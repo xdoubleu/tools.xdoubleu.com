@@ -15,9 +15,9 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"tools.xdoubleu.com/internal/config"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/crypto"
 	"tools.xdoubleu.com/internal/kit/testhelper"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/auth"
 	"tools.xdoubleu.com/internal/platform/mailer"
 )
@@ -349,17 +349,17 @@ func TestSignInWithEmail_IssueRefreshTokenFails(t *testing.T) {
 }
 
 type fakeAppUsersStore struct {
-	users []models.User
+	users []domain.User
 	err   error
 }
 
 func (f *fakeAppUsersStore) Upsert(_ context.Context, _, _ string) error { return nil }
 
-func (f *fakeAppUsersStore) GetByID(_ context.Context, _ string) (*models.User, error) {
+func (f *fakeAppUsersStore) GetByID(_ context.Context, _ string) (*domain.User, error) {
 	return nil, errors.New("fakeAppUsersStore: GetByID not implemented")
 }
 
-func (f *fakeAppUsersStore) GetAll(_ context.Context) ([]models.User, error) {
+func (f *fakeAppUsersStore) GetAll(_ context.Context) ([]domain.User, error) {
 	return f.users, f.err
 }
 
@@ -371,7 +371,7 @@ func TestGetAllUsers_WithRepoDelegates(t *testing.T) {
 	require.NoError(t, err)
 
 	fake := &fakeAppUsersStore{
-		users: []models.User{{ID: "abc"}}, err: nil, //nolint:exhaustruct //test fixture
+		users: []domain.User{{ID: "abc"}}, err: nil, //nolint:exhaustruct //test fixture
 	}
 	noMailer := mailer.New("", "", "")
 	service := auth.NewService(cfg, auth.NewRepository(db), fake, sealer, noMailer)
@@ -384,14 +384,14 @@ func TestGetAllUsers_WithRepoDelegates(t *testing.T) {
 
 func TestCreateCookie_InvalidExpiry(t *testing.T) {
 	service, _ := newTestService(t)
-	_, err := service.CreateCookie(models.AccessScope, "tok", "not-a-duration", false)
+	_, err := service.CreateCookie(domain.AccessScope, "tok", "not-a-duration", false)
 	require.Error(t, err)
 }
 
 func TestGetCookieName_InvalidScopePanics(t *testing.T) {
 	service, _ := newTestService(t)
 	assert.Panics(t, func() {
-		service.GetCookieName(models.Scope(99))
+		service.GetCookieName(domain.Scope(99))
 	})
 }
 

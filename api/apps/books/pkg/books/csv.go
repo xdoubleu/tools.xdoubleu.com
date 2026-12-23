@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 const (
@@ -18,8 +18,8 @@ const (
 
 // ParsedEntry holds the extracted data from one row of a Goodreads CSV export.
 type ParsedEntry struct {
-	Book     models.Book
-	UserBook models.UserBook
+	Book     domain.Book
+	UserBook domain.UserBook
 }
 
 // ParseCSV parses a Goodreads library export CSV into a slice of ParsedEntry.
@@ -126,13 +126,13 @@ func parseRow(row []string, idx map[string]int) (ParsedEntry, error) {
 	// No cover: Goodreads exports carry no cover URL, and the ISBN-keyed
 	// guess this used to fall back to (Open Library's covers.openlibrary.org)
 	// is gone. A later metadata resync fills the cover in.
-	book := models.Book{ //nolint:exhaustruct //optional fields
+	book := domain.Book{ //nolint:exhaustruct //optional fields
 		Title:   title,
 		Authors: []string{author},
 		ISBN13:  isbn13,
 	}
 
-	userBook := models.UserBook{ //nolint:exhaustruct //IDs assigned later
+	userBook := domain.UserBook{ //nolint:exhaustruct //IDs assigned later
 		Status:         status,
 		Tags:           tags,
 		ShelfPositions: shelfPositions,
@@ -207,14 +207,14 @@ func parseShelfEntry(s string) (string, int) {
 func normaliseFavouriteTag(tag string) string {
 	switch strings.ToLower(tag) {
 	case "favorites", "favorite", "favourites":
-		return models.TagFavourite
+		return domain.TagFavourite
 	}
 	return tag
 }
 
 func shelfToStatus(shelf string) string {
 	if shelf == "" {
-		return models.StatusToRead
+		return domain.StatusToRead
 	}
 	return shelf
 }

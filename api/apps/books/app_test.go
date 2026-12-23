@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/mocks"
-	"tools.xdoubleu.com/apps/books/internal/models"
 	"tools.xdoubleu.com/apps/books/internal/services"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 	"tools.xdoubleu.com/internal/config"
@@ -164,7 +164,7 @@ const goodreadsCSVForImport = `Book Id,Title,Author,ISBN,ISBN13,My Rating,Exclus
 `
 
 // addTestBookNoISBN adds an ISBN-less book, so each call gets its own catalog row.
-func addTestBookNoISBN(t *testing.T, title string) *models.UserBook {
+func addTestBookNoISBN(t *testing.T, title string) *domain.UserBook {
 	t.Helper()
 	ext := services.SourceProposal{ //nolint:exhaustruct //ISBN intentionally absent
 		Source:  "manual",
@@ -175,7 +175,7 @@ func addTestBookNoISBN(t *testing.T, title string) *models.UserBook {
 		context.Background(),
 		userID,
 		ext,
-		models.StatusToRead,
+		domain.StatusToRead,
 		[]string{},
 	)
 	require.NoError(t, err)
@@ -202,7 +202,7 @@ func testISBN(seed string) string {
 	return string(append(digits, byte('0'+(10-total%10)%10)))
 }
 
-func addTestBook(t *testing.T, title string) *models.UserBook {
+func addTestBook(t *testing.T, title string) *domain.UserBook {
 	t.Helper()
 	ext := services.SourceProposal{ //nolint:exhaustruct //Index/Differs unused
 		Source:      "manual",
@@ -216,7 +216,7 @@ func addTestBook(t *testing.T, title string) *models.UserBook {
 		context.Background(),
 		userID,
 		ext,
-		models.StatusToRead,
+		domain.StatusToRead,
 		[]string{},
 	)
 	require.NoError(t, err)

@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 func TestSetupCause(t *testing.T) {
@@ -29,8 +29,8 @@ func TestSetupCause(t *testing.T) {
 func TestReportBlockedReportsSetupFailuresOnly(t *testing.T) {
 	runner := uuid.New()
 	var got []SetupFailure
-	job := models.Job{RunnerID: &runner, TaskNumber: 7} //nolint:exhaustruct // test
-	repo := models.Repo{Owner: "o", Name: "r"}          //nolint:exhaustruct // test
+	job := domain.Job{RunnerID: &runner, TaskNumber: 7} //nolint:exhaustruct // test
+	repo := domain.Repo{Owner: "o", Name: "r"}          //nolint:exhaustruct // test
 	svc := &JobService{                                 //nolint:exhaustruct // test
 		jobs:  &archiveJobs{job: job},            //nolint:exhaustruct // test
 		tasks: &archiveTasks{repoID: uuid.New()}, //nolint:exhaustruct // test

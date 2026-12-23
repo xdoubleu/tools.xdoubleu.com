@@ -15,8 +15,8 @@ import (
 
 	"tools.xdoubleu.com/apps/movies/pkg/tmdb"
 	moviesv1 "tools.xdoubleu.com/gen/movies/v1"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 // writeTMDB serves one movie and one two-season series.

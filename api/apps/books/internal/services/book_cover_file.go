@@ -14,7 +14,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/services/conversion"
 	"tools.xdoubleu.com/apps/books/pkg/ebooks"
 	"tools.xdoubleu.com/apps/books/pkg/sniff"
@@ -80,7 +80,7 @@ func (s *BookService) cacheCoverFromFile(
 			s.markCoverless(ctx, bookID, coverless)
 		}
 	}()
-	for _, format := range []string{models.FileFormatEPUB, models.FileFormatKEPUB} {
+	for _, format := range []string{domain.FileFormatEPUB, domain.FileFormatKEPUB} {
 		file, err := s.bookFiles.GetByBookAndFormat(ctx, userID, bookID, format)
 		if errors.Is(err, database.ErrResourceNotFound) {
 			continue
@@ -91,7 +91,7 @@ func (s *BookService) cacheCoverFromFile(
 		// A KEPUB's key derives from its source, so its version tells
 		// reconversions apart.
 		id := fmt.Sprintf("%s@%d", file.StorageKey, file.ConverterVersion)
-		if file.Status != models.FileStatusReady || coverless[id] {
+		if file.Status != domain.FileStatusReady || coverless[id] {
 			continue
 		}
 		data, err := s.storedCover(ctx, file.StorageKey)

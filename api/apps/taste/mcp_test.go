@@ -17,10 +17,10 @@ import (
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	"tools.xdoubleu.com/apps/taste"
 	tastev1 "tools.xdoubleu.com/gen/taste/v1"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/logging"
 	sharedmocks "tools.xdoubleu.com/internal/mocks"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 type staticSource []consumption.Event

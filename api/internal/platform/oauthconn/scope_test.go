@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/oauthconn"
 )
 
@@ -60,7 +60,7 @@ func TestScopesAreStale(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			//nolint:exhaustruct // only the scope fields matter here
-			conn := &models.OAuthConnection{
+			conn := &domain.OAuthConnection{
 				RequestedScope: tc.requested,
 				GrantedScope:   tc.granted,
 			}

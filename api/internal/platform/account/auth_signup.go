@@ -7,7 +7,7 @@ import (
 	"connectrpc.com/connect/v2"
 
 	authv1 "tools.xdoubleu.com/gen/auth/v1"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 func (h *authConnectHandler) RequestSignUp(
@@ -39,7 +39,7 @@ func (h *authConnectHandler) RedeemSignUp(
 		return nil, connect.NewError(SignInErrorCode(err), err.Error()).WithCause(err)
 	}
 	cookie, err := h.app.Auth.CreateCookie(
-		models.AccessScope, accessToken, recoverySessionExpiry, h.secure(),
+		domain.AccessScope, accessToken, recoverySessionExpiry, h.secure(),
 	)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)

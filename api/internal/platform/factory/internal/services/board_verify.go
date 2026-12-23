@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // verdict is what the board saw of an auto task's signal.
@@ -34,14 +34,14 @@ func failedBy(evidence string) verdict {
 // Ready when it fails. Owner and review tasks, and a missing line, stay.
 func (s *JobService) reconcileTesting(
 	ctx context.Context,
-	t *models.Task,
+	t *domain.Task,
 ) (bool, error) {
 	jobs, err := s.jobs.ByTask(ctx, t.ID)
 	if err != nil || hasActive(jobs) {
 		return false, err
 	}
 	v := verifyOf(jobs)
-	if v.Kind != models.VerifyAuto {
+	if v.Kind != domain.VerifyAuto {
 		return false, nil
 	}
 	got, err := s.observe(ctx, t, v.Signal)
@@ -51,36 +51,36 @@ func (s *JobService) reconcileTesting(
 	if got.failed {
 		return true, s.finishTask(ctx, t.ID, systemAuthor,
 			"Verify auto: "+v.Signal+" failed: "+got.evidence+
-				". Back to Ready.", models.StatusReady)
+				". Back to Ready.", domain.StatusReady)
 	}
 	return true, s.finishTask(ctx, t.ID, systemAuthor,
 		"Verified automatically (auto: "+v.Signal+"): "+got.evidence,
-		models.StatusDone)
+		domain.StatusDone)
 }
 
 // verifyOf reads the Verify line of the newest job that opened a pull request.
-func verifyOf(jobs []models.Job) models.Verify {
+func verifyOf(jobs []domain.Job) domain.Verify {
 	for i := range jobs {
 		if jobs[i].PRURL != "" {
-			return models.ParseVerify(jobs[i].Outcome)
+			return domain.ParseVerify(jobs[i].Outcome)
 		}
 	}
-	return models.ParseVerify("")
+	return domain.ParseVerify("")
 }
 
 func (s *JobService) observe(
 	ctx context.Context,
-	t *models.Task,
+	t *domain.Task,
 	signal string,
 ) (verdict, error) {
 	switch {
-	case signal == models.SignalJob:
+	case signal == domain.SignalJob:
 		return s.observeJob(ctx, t)
-	case signal == models.SignalDeploy:
+	case signal == domain.SignalDeploy:
 		return s.observeDeploy(ctx, t), nil
-	case strings.HasPrefix(signal, models.SignalRoutinePrefix):
+	case strings.HasPrefix(signal, domain.SignalRoutinePrefix):
 		return s.observeRoutine(ctx, t,
-			strings.TrimPrefix(signal, models.SignalRoutinePrefix))
+			strings.TrimPrefix(signal, domain.SignalRoutinePrefix))
 	}
 	return noVerdict(), nil
 }
@@ -89,7 +89,7 @@ func (s *JobService) observe(
 // when that can't be told.
 func (s *JobService) deployLive(
 	ctx context.Context,
-	t *models.Task,
+	t *domain.Task,
 ) (bool, bool) {
 	if t.MergeSHA == "" || s.github.Get() == nil || s.release == "" ||
 		s.release == devRelease {
@@ -100,10 +100,10 @@ func (s *JobService) deployLive(
 		return false, false
 	}
 	a := s.deployState(ctx, *repo, t.MergeSHA, s.now())
-	return a.state == models.DeployLive, a.state != models.DeployUnknown
+	return a.state == domain.DeployLive, a.state != domain.DeployUnknown
 }
 
-func (s *JobService) observeDeploy(ctx context.Context, t *models.Task) verdict {
+func (s *JobService) observeDeploy(ctx context.Context, t *domain.Task) verdict {
 	if live, known := s.deployLive(ctx, t); known && live {
 		return provenBy("its commit " + t.MergeSHA + " is deployed")
 	}
@@ -115,7 +115,7 @@ func (s *JobService) observeDeploy(ctx context.Context, t *models.Task) verdict 
 // deploy known not to be live yet waits.
 func (s *JobService) observeJob(
 	ctx context.Context,
-	t *models.Task,
+	t *domain.Task,
 ) (verdict, error) {
 	if live, known := s.deployLive(ctx, t); known && !live {
 		return noVerdict(), nil
@@ -137,7 +137,7 @@ func (s *JobService) observeJob(
 // Testing.
 func (s *JobService) observeRoutine(
 	ctx context.Context,
-	t *models.Task,
+	t *domain.Task,
 	name string,
 ) (verdict, error) {
 	last, err := s.jobs.LastForRoutine(ctx, t.RepoID, name)
@@ -151,12 +151,12 @@ func (s *JobService) observeRoutine(
 		return noVerdict(), nil
 	}
 	switch last.Status {
-	case models.JobSucceeded:
+	case domain.JobSucceeded:
 		return provenBy("routine " + name + " job " + last.ID.String() + " succeeded"), nil
-	case models.JobFailed, models.JobLost:
+	case domain.JobFailed, domain.JobLost:
 		return failedBy("routine " + name + " job " + last.ID.String() + " " +
 			string(last.Status)), nil
-	case models.JobQueued, models.JobRunning, models.JobCancelled:
+	case domain.JobQueued, domain.JobRunning, domain.JobCancelled:
 	}
 	return noVerdict(), nil
 }

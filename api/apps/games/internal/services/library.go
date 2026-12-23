@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	"tools.xdoubleu.com/internal/kit/database"
 )
@@ -16,7 +16,7 @@ import (
 // bouncedMinutes is the playtime under which a game counts as bounced off.
 const bouncedMinutes = 60
 
-// fullCompletion is models.Game.CompletionRate at every achievement.
+// fullCompletion is domain.Game.CompletionRate at every achievement.
 const fullCompletion = 100.0
 
 // LibraryService composes the Steam and progress services into the payloads
@@ -38,8 +38,8 @@ func (s *LibraryService) GetSteam(
 	ctx context.Context,
 	userID string,
 	dateStart, dateEnd time.Time,
-	mode models.PlayMode,
-) (*models.SteamOverview, error) {
+	mode domain.PlayMode,
+) (*domain.SteamOverview, error) {
 	notStarted, err := s.steam.GetBacklog(ctx, userID)
 	if err != nil {
 		return nil, err
@@ -85,7 +85,7 @@ func (s *LibraryService) GetSteam(
 		return nil, err
 	}
 
-	return &models.SteamOverview{
+	return &domain.SteamOverview{
 		NotStarted:   notStarted,
 		InProgress:   inProgress,
 		Completed:    completed,
@@ -103,11 +103,11 @@ func (s *LibraryService) GetSteam(
 
 // filterPlayMode keeps the games whose co-op flag agrees with mode; ALL keeps
 // the input unchanged.
-func filterPlayMode(games []models.Game, mode models.PlayMode) []models.Game {
-	if mode == models.PlayModeAll {
+func filterPlayMode(games []domain.Game, mode domain.PlayMode) []domain.Game {
+	if mode == domain.PlayModeAll {
 		return games
 	}
-	filtered := make([]models.Game, 0, len(games))
+	filtered := make([]domain.Game, 0, len(games))
 	for _, g := range games {
 		if mode.Matches(g.CoOp) {
 			filtered = append(filtered, g)
@@ -121,7 +121,7 @@ func (s *LibraryService) GetSteamGame(
 	ctx context.Context,
 	userID string,
 	gameID int,
-) (*models.SteamGameDetail, error) {
+) (*domain.SteamGameDetail, error) {
 	game, err := s.steam.GetGameByID(ctx, gameID, userID)
 	if err != nil {
 		return nil, err
@@ -134,12 +134,12 @@ func (s *LibraryService) GetSteamGame(
 
 	sortAchievements(achievements)
 
-	return &models.SteamGameDetail{Game: *game, Achievements: achievements}, nil
+	return &domain.SteamGameDetail{Game: *game, Achievements: achievements}, nil
 }
 
 // sortAchievements orders by global percent descending; achievements without
 // a percent sort last, ties break on display name.
-func sortAchievements(achievements []models.Achievement) {
+func sortAchievements(achievements []domain.Achievement) {
 	sort.Slice(achievements, func(i, j int) bool {
 		pi := achievements[i].GlobalPercent
 		pj := achievements[j].GlobalPercent
@@ -174,7 +174,7 @@ func (s *LibraryService) Knows(
 	if err != nil {
 		return false, err
 	}
-	return slices.ContainsFunc(items, func(w models.WishlistItem) bool {
+	return slices.ContainsFunc(items, func(w domain.WishlistItem) bool {
 		return w.ID == appID
 	}), nil
 }
@@ -194,7 +194,7 @@ func (s *LibraryService) ListConsumption(
 
 	// A delisted game whose achievements a listed one took over is that same
 	// game under an old id.
-	played := slices.DeleteFunc(games, func(g models.Game) bool {
+	played := slices.DeleteFunc(games, func(g domain.Game) bool {
 		return g.Playtime <= 0 || !g.InCompletionAverage
 	})
 	topQuartile := upperQuartile(played)
@@ -261,8 +261,8 @@ func (s *LibraryService) ListBacklog(
 
 func backlogItems(
 	appName string,
-	games []models.Game,
-	wishlist []models.WishlistItem,
+	games []domain.Game,
+	wishlist []domain.WishlistItem,
 ) []consumption.BacklogItem {
 	items := make([]consumption.BacklogItem, 0, len(games)+len(wishlist))
 	for _, g := range games {
@@ -305,7 +305,7 @@ func backlogItems(
 	return items
 }
 
-func gameSignal(g models.Game, topQuartile int) (consumption.Signal, string) {
+func gameSignal(g domain.Game, topQuartile int) (consumption.Signal, string) {
 	rate, _ := strconv.ParseFloat(g.CompletionRate, 64)
 	switch {
 	case g.Favourite:
@@ -322,7 +322,7 @@ func gameSignal(g models.Game, topQuartile int) (consumption.Signal, string) {
 }
 
 // upperQuartile returns the 75th-percentile playtime of games.
-func upperQuartile(games []models.Game) int {
+func upperQuartile(games []domain.Game) int {
 	if len(games) == 0 {
 		return 0
 	}

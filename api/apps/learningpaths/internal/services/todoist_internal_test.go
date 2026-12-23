@@ -9,12 +9,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"golang.org/x/oauth2"
 
+	"tools.xdoubleu.com/apps/learningpaths/internal/domain"
 	"tools.xdoubleu.com/apps/learningpaths/internal/mocks"
-	"tools.xdoubleu.com/apps/learningpaths/internal/models"
 	"tools.xdoubleu.com/apps/learningpaths/internal/repositories"
 	"tools.xdoubleu.com/apps/learningpaths/internal/todoist"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/oauthconn"
 )
 
@@ -136,9 +136,9 @@ func TestAuthorizeURL_IncludesState(t *testing.T) {
 	assert.Contains(t, url, "state=")
 }
 
-func nextItem(description string) models.Item {
+func nextItem(description string) domain.Item {
 	//nolint:exhaustruct //fixture sets only the fields under test
-	return models.Item{ID: uuid.New(), Description: description}
+	return domain.Item{ID: uuid.New(), Description: description}
 }
 
 // A state issued to another user can't link the session user's Todoist.

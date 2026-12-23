@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/internal/mocks"
 )
 
@@ -48,7 +48,7 @@ func TestBuildItemWhitespaceTitleFallsBackToCanonical(t *testing.T) {
 		Description: "some description",
 	}
 	//nolint:exhaustruct // buildItem only reads ID off the feed
-	feed := models.Feed{ID: uuid.New()}
+	feed := domain.Feed{ID: uuid.New()}
 
 	built, err := s.buildItem(context.Background(), feed, item, "guid-1", nil)
 	require.NoError(t, err)

@@ -14,7 +14,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 )
 
@@ -22,24 +22,24 @@ import (
 type Auth interface {
 	// Actor is the caller as a board actor, or an error when it may not use the
 	// tool; write is set for a tool that changes the board.
-	Actor(ctx context.Context, write bool) (models.Actor, error)
+	Actor(ctx context.Context, write bool) (domain.Actor, error)
 }
 
 // Presenter shapes results as the host's protos and errors as its transport's.
 type Presenter interface {
 	// Error maps a service error to the one the caller sees.
 	Error(err error) error
-	Repos(repos []models.Repo) proto.Message
+	Repos(repos []domain.Repo) proto.Message
 	Tasks(ctx context.Context, board *services.Board) proto.Message
 	Detail(ctx context.Context, detail *services.TaskDetail) proto.Message
-	Job(job *models.Job, events []models.JobEvent) proto.Message
-	Created(ctx context.Context, task *models.Task) proto.Message
-	Commented(ctx context.Context, comment *models.Comment) proto.Message
-	Moved(ctx context.Context, task *models.Task) proto.Message
-	Updated(ctx context.Context, task *models.Task) proto.Message
-	Routines(routines []models.Routine) proto.Message
-	RoutineSaved(routine *models.Routine) proto.Message
-	RoutineRun(job *models.Job) proto.Message
+	Job(job *domain.Job, events []domain.JobEvent) proto.Message
+	Created(ctx context.Context, task *domain.Task) proto.Message
+	Commented(ctx context.Context, comment *domain.Comment) proto.Message
+	Moved(ctx context.Context, task *domain.Task) proto.Message
+	Updated(ctx context.Context, task *domain.Task) proto.Message
+	Routines(routines []domain.Routine) proto.Message
+	RoutineSaved(routine *domain.Routine) proto.Message
+	RoutineRun(job *domain.Job) proto.Message
 	RoutineDeleted() proto.Message
 }
 

@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // noPRFilter selects jobs that succeeded unexplained without a pull request.
@@ -29,8 +29,8 @@ const notSuperseded = `NOT EXISTS (SELECT 1 FROM factory.jobs later
 func (r *JobsRepository) FailureCounts(
 	ctx context.Context,
 	since, stuckBefore time.Time,
-) (models.FailureCounts, error) {
-	var c models.FailureCounts
+) (domain.FailureCounts, error) {
+	var c domain.FailureCounts
 	err := r.db.QueryRow(ctx, `
 		SELECT
 			(SELECT count(*) FROM factory.linked_pull_requests
@@ -56,7 +56,7 @@ func (r *JobsRepository) FailureCounts(
 func (r *TasksRepository) MergedBetween(
 	ctx context.Context,
 	from, to time.Time,
-) ([]models.Task, error) {
+) ([]domain.Task, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT id, repo_id, status, merge_sha, updated_at FROM factory.tasks
 		WHERE merge_sha <> '' AND status IN ('testing', 'done')
@@ -66,9 +66,9 @@ func (r *TasksRepository) MergedBetween(
 	}
 	defer rows.Close()
 
-	out := []models.Task{}
+	out := []domain.Task{}
 	for rows.Next() {
-		var t models.Task
+		var t domain.Task
 		err = rows.Scan(&t.ID, &t.RepoID, &t.Status, &t.MergeSHA, &t.UpdatedAt)
 		if err != nil {
 			return nil, postgres.PgxErrorToHTTPError(err)

@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
@@ -18,8 +18,8 @@ import (
 func (repo *FeedsRepository) ListDropSuggestions(
 	ctx context.Context,
 	userID string,
-	c models.DropCriteria,
-) ([]models.DropSuggestion, error) {
+	c domain.DropCriteria,
+) ([]domain.DropSuggestion, error) {
 	query := `
 		WITH counts AS (
 		    SELECT i.feed_id, count(*) AS item_count,
@@ -56,16 +56,16 @@ func (repo *FeedsRepository) ListDropSuggestions(
 	`
 	rows, err := repo.db.Query(
 		ctx, query, userID, c.Since, c.MinFailures, c.MinItems,
-		c.MinDismissedPct, models.DropReasonFailing, models.DropReasonDismissed,
+		c.MinDismissedPct, domain.DropReasonFailing, domain.DropReasonDismissed,
 	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 	defer rows.Close()
 
-	var out []models.DropSuggestion
+	var out []domain.DropSuggestion
 	for rows.Next() {
-		var s models.DropSuggestion
+		var s domain.DropSuggestion
 		if scanErr := rows.Scan(
 			&s.FeedID, &s.FeedTitle, &s.FeedURL, &s.Reason,
 			&s.ConsecutiveFailures, &s.LastError, &s.ItemCount, &s.DismissedCount,

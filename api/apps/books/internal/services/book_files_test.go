@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/repositories"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/testhelper"
@@ -49,7 +49,7 @@ func TestAttachToCatalogBook_UnknownBook_PropagatesUpsertError(t *testing.T) {
 	//nolint:exhaustruct // only the books repo is needed for this call
 	s := &BookService{books: repositories.New(db).Books}
 
-	book := &models.Book{ //nolint:exhaustruct //only fields needed for this call
+	book := &domain.Book{ //nolint:exhaustruct //only fields needed for this call
 		ID:    uuid.New(),
 		Title: "Unknown Book",
 	}
@@ -72,7 +72,7 @@ func TestAttachToCatalogBook_CanceledContext_PropagatesNonNotFoundError(t *testi
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	book := &models.Book{ //nolint:exhaustruct //only fields needed for this call
+	book := &domain.Book{ //nolint:exhaustruct //only fields needed for this call
 		ID:    uuid.New(),
 		Title: "Canceled Context Book",
 	}

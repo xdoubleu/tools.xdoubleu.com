@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/testhelper"
@@ -20,10 +20,10 @@ func TestReadingStateRepo_Upsert_Get(t *testing.T) {
 	ctx := context.Background()
 
 	loc := "epubcfi(/6/4!/4/2[chap01ref]!/4[body01]/10[para05]/3:10)"
-	state := models.BookReadingState{ //nolint:exhaustruct //UpdatedAt set by DB
+	state := domain.BookReadingState{ //nolint:exhaustruct //UpdatedAt set by DB
 		UserID:   userID,
 		BookID:   book.ID,
-		Source:   models.ReadingSourceWeb,
+		Source:   domain.ReadingSourceWeb,
 		Percent:  42,
 		Location: &loc,
 	}
@@ -34,7 +34,7 @@ func TestReadingStateRepo_Upsert_Get(t *testing.T) {
 	got, err := testApp.TestSeeds().Repositories.ReadingState.Get(ctx, userID, book.ID)
 	require.NoError(t, err)
 	require.NotNil(t, got)
-	assert.Equal(t, models.ReadingSourceWeb, got.Source)
+	assert.Equal(t, domain.ReadingSourceWeb, got.Source)
 	assert.Equal(t, 42, got.Percent)
 	require.NotNil(t, got.Location)
 	assert.Equal(t, loc, *got.Location)
@@ -46,10 +46,10 @@ func TestReadingStateRepo_Upsert_Updates(t *testing.T) {
 
 	err := testApp.TestSeeds().Repositories.ReadingState.Upsert(
 		ctx,
-		models.BookReadingState{ //nolint:exhaustruct //UpdatedAt set by DB
+		domain.BookReadingState{ //nolint:exhaustruct //UpdatedAt set by DB
 			UserID:  userID,
 			BookID:  book.ID,
-			Source:  models.ReadingSourceWeb,
+			Source:  domain.ReadingSourceWeb,
 			Percent: 10,
 		},
 	)
@@ -57,10 +57,10 @@ func TestReadingStateRepo_Upsert_Updates(t *testing.T) {
 
 	err = testApp.TestSeeds().Repositories.ReadingState.Upsert(
 		ctx,
-		models.BookReadingState{ //nolint:exhaustruct //UpdatedAt set by DB
+		domain.BookReadingState{ //nolint:exhaustruct //UpdatedAt set by DB
 			UserID:  userID,
 			BookID:  book.ID,
-			Source:  models.ReadingSourceKobo,
+			Source:  domain.ReadingSourceKobo,
 			Percent: 75,
 		},
 	)
@@ -68,7 +68,7 @@ func TestReadingStateRepo_Upsert_Updates(t *testing.T) {
 
 	got, err := testApp.TestSeeds().Repositories.ReadingState.Get(ctx, userID, book.ID)
 	require.NoError(t, err)
-	assert.Equal(t, models.ReadingSourceKobo, got.Source)
+	assert.Equal(t, domain.ReadingSourceKobo, got.Source)
 	assert.Equal(t, 75, got.Percent)
 }
 
@@ -79,18 +79,18 @@ func TestReadingStateRepo_ListByUser(t *testing.T) {
 	ctx := context.Background()
 
 	require.NoError(t, testApp.TestSeeds().Repositories.ReadingState.Upsert(ctx,
-		models.BookReadingState{ //nolint:exhaustruct //UpdatedAt set by DB
+		domain.BookReadingState{ //nolint:exhaustruct //UpdatedAt set by DB
 			UserID:  owner,
 			BookID:  book1.ID,
-			Source:  models.ReadingSourceKobo,
+			Source:  domain.ReadingSourceKobo,
 			Percent: 30,
 		},
 	))
 	require.NoError(t, testApp.TestSeeds().Repositories.ReadingState.Upsert(ctx,
-		models.BookReadingState{ //nolint:exhaustruct //UpdatedAt set by DB
+		domain.BookReadingState{ //nolint:exhaustruct //UpdatedAt set by DB
 			UserID:  owner,
 			BookID:  book2.ID,
-			Source:  models.ReadingSourceWeb,
+			Source:  domain.ReadingSourceWeb,
 			Percent: 80,
 		},
 	))
@@ -136,10 +136,10 @@ func TestReadingStateRepo_Upsert_NilLocation(t *testing.T) {
 
 	err := testApp.TestSeeds().Repositories.ReadingState.Upsert(
 		ctx,
-		models.BookReadingState{ //nolint:exhaustruct //UpdatedAt set by DB
+		domain.BookReadingState{ //nolint:exhaustruct //UpdatedAt set by DB
 			UserID:   userID,
 			BookID:   book.ID,
-			Source:   models.ReadingSourceManual,
+			Source:   domain.ReadingSourceManual,
 			Percent:  50,
 			Location: nil,
 		},
@@ -149,7 +149,7 @@ func TestReadingStateRepo_Upsert_NilLocation(t *testing.T) {
 	got, err := testApp.TestSeeds().Repositories.ReadingState.Get(ctx, userID, book.ID)
 	require.NoError(t, err)
 	assert.Nil(t, got.Location)
-	assert.Equal(t, models.ReadingSourceManual, got.Source)
+	assert.Equal(t, domain.ReadingSourceManual, got.Source)
 }
 
 func TestConnectUpdateReadingProgress_Valid(t *testing.T) {
@@ -159,7 +159,7 @@ func TestConnectUpdateReadingProgress_Valid(t *testing.T) {
 
 	req := &booksv1.UpdateReadingProgressRequest{
 		BookId:   book.ID.String(),
-		Source:   models.ReadingSourceWeb,
+		Source:   domain.ReadingSourceWeb,
 		Percent:  55,
 		Location: "epubcfi(/6/2!/4/2/6:0)",
 	}
@@ -178,7 +178,7 @@ func TestConnectUpdateReadingProgress_PercentClamped(t *testing.T) {
 
 	req := &booksv1.UpdateReadingProgressRequest{
 		BookId:  book.ID.String(),
-		Source:  models.ReadingSourceWeb,
+		Source:  domain.ReadingSourceWeb,
 		Percent: 150,
 	}
 	ctx, info := connect.NewClientContext(ctx)
@@ -216,7 +216,7 @@ func TestConnectUpdateReadingProgress_InvalidBookID(t *testing.T) {
 
 	req := &booksv1.UpdateReadingProgressRequest{
 		BookId:  "not-a-uuid",
-		Source:  models.ReadingSourceWeb,
+		Source:  domain.ReadingSourceWeb,
 		Percent: 10,
 	}
 	ctx, info := connect.NewClientContext(ctx)
@@ -234,7 +234,7 @@ func TestConnectGetReadingState_Found(t *testing.T) {
 
 	setReq := &booksv1.UpdateReadingProgressRequest{
 		BookId:  book.ID.String(),
-		Source:  models.ReadingSourceManual,
+		Source:  domain.ReadingSourceManual,
 		Percent: 33,
 	}
 	_, err := client.UpdateReadingProgress(
@@ -253,7 +253,7 @@ func TestConnectGetReadingState_Found(t *testing.T) {
 	)
 	require.NoError(t, err)
 	require.NotNil(t, resp.State)
-	assert.Equal(t, models.ReadingSourceManual, resp.State.Source)
+	assert.Equal(t, domain.ReadingSourceManual, resp.State.Source)
 	assert.Equal(t, int32(33), resp.State.Percent)
 	assert.NotEmpty(t, resp.State.UpdatedAt)
 }
@@ -295,7 +295,7 @@ func seedUserBook(t *testing.T, bookID uuid.UUID, status string) {
 	t.Helper()
 	require.NoError(t, testApp.TestSeeds().Repositories.Books.UpsertUserBook(
 		context.Background(),
-		models.UserBook{ //nolint:exhaustruct //optional fields
+		domain.UserBook{ //nolint:exhaustruct //optional fields
 			UserID:         userID,
 			BookID:         bookID,
 			Status:         status,
@@ -330,23 +330,23 @@ func seedUserBookProgress(
 // TestUpdateReadingProgress_PromotesToReading_FromToRead checks promotion.
 func TestUpdateReadingProgress_PromotesToReading_FromToRead(t *testing.T) {
 	book := addUniqueBook(t)
-	seedUserBook(t, book.ID, models.StatusToRead)
+	seedUserBook(t, book.ID, domain.StatusToRead)
 
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceKobo, Percent: 10,
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceKobo, Percent: 10,
 	})
 
-	assert.Equal(t, models.StatusReading, getUserBookStatus(t, book.ID))
+	assert.Equal(t, domain.StatusReading, getUserBookStatus(t, book.ID))
 }
 
 // TestUpdateReadingProgress_UpdatesLibraryProgress: a push writes
 // progress_percent and switches to percent mode, leaving current_page.
 func TestUpdateReadingProgress_UpdatesLibraryProgress(t *testing.T) {
 	book := addUniqueBook(t)
-	seedUserBookProgress(t, book.ID, models.StatusToRead, models.ProgressModePages, 42)
+	seedUserBookProgress(t, book.ID, domain.StatusToRead, domain.ProgressModePages, 42)
 
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceKobo, Percent: 40,
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceKobo, Percent: 40,
 	})
 
 	ub, err := testApp.TestSeeds().Repositories.Books.GetUserBook(
@@ -355,8 +355,8 @@ func TestUpdateReadingProgress_UpdatesLibraryProgress(t *testing.T) {
 		book.ID,
 	)
 	require.NoError(t, err)
-	assert.Equal(t, models.StatusReading, ub.Status)
-	assert.Equal(t, models.ProgressModePercent, ub.ProgressMode)
+	assert.Equal(t, domain.StatusReading, ub.Status)
+	assert.Equal(t, domain.ProgressModePercent, ub.ProgressMode)
 	assert.Equal(t, 40, ub.ProgressPercent)
 	assert.Equal(t, 42, ub.CurrentPage) // untouched — Kobo only reports percent
 }
@@ -364,34 +364,34 @@ func TestUpdateReadingProgress_UpdatesLibraryProgress(t *testing.T) {
 // TestUpdateReadingProgress_PromotesToReading_FromDropped checks revival.
 func TestUpdateReadingProgress_PromotesToReading_FromDropped(t *testing.T) {
 	book := addUniqueBook(t)
-	seedUserBook(t, book.ID, models.StatusDropped)
+	seedUserBook(t, book.ID, domain.StatusDropped)
 
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceKobo, Percent: 5,
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceKobo, Percent: 5,
 	})
 
-	assert.Equal(t, models.StatusReading, getUserBookStatus(t, book.ID))
+	assert.Equal(t, domain.StatusReading, getUserBookStatus(t, book.ID))
 }
 
 // TestUpdateReadingProgress_NoPromote_AlreadyReading checks no change.
 func TestUpdateReadingProgress_NoPromote_AlreadyReading(t *testing.T) {
 	book := addUniqueBook(t)
-	seedUserBook(t, book.ID, models.StatusReading)
+	seedUserBook(t, book.ID, domain.StatusReading)
 
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceWeb, Percent: 50,
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceWeb, Percent: 50,
 	})
 
-	assert.Equal(t, models.StatusReading, getUserBookStatus(t, book.ID))
+	assert.Equal(t, domain.StatusReading, getUserBookStatus(t, book.ID))
 }
 
 // TestUpdateReadingProgress_NoPromote_AlreadyRead checks no demotion.
 func TestUpdateReadingProgress_NoPromote_AlreadyRead(t *testing.T) {
 	book := addUniqueBook(t)
-	seedUserBook(t, book.ID, models.StatusRead)
+	seedUserBook(t, book.ID, domain.StatusRead)
 
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceWeb, Percent: 80,
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceWeb, Percent: 80,
 	})
 
 	ub, err := testApp.TestSeeds().Repositories.Books.GetUserBook(
@@ -400,7 +400,7 @@ func TestUpdateReadingProgress_NoPromote_AlreadyRead(t *testing.T) {
 		book.ID,
 	)
 	require.NoError(t, err)
-	assert.Equal(t, models.StatusRead, ub.Status) // not demoted
+	assert.Equal(t, domain.StatusRead, ub.Status) // not demoted
 	assert.Equal(t, 100, ub.ProgressPercent)      // a read book stays at 100%
 
 	state, err := testApp.TestSeeds().Services.Books.GetReadingState(
@@ -413,11 +413,11 @@ func TestUpdateReadingProgress_NoPromote_AlreadyRead(t *testing.T) {
 // TestUpdateReadingProgress_NoPromote_ZeroPercent: Kobo sends 0 on open.
 func TestUpdateReadingProgress_NoPromote_ZeroPercent(t *testing.T) {
 	book := addUniqueBook(t)
-	seedUserBook(t, book.ID, models.StatusToRead)
+	seedUserBook(t, book.ID, domain.StatusToRead)
 
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceKobo, Percent: 0,
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceKobo, Percent: 0,
 	})
 
-	assert.Equal(t, models.StatusToRead, getUserBookStatus(t, book.ID))
+	assert.Equal(t, domain.StatusToRead, getUserBookStatus(t, book.ID))
 }

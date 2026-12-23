@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	mealplansv1 "tools.xdoubleu.com/gen/mealplans/v1"
-	sharedmodels "tools.xdoubleu.com/internal/models"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 )
 
 func TestErrorCodes(t *testing.T) {

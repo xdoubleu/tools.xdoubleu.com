@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/services"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
@@ -38,7 +38,7 @@ func addMergeBook(
 	title, isbn string,
 	status string,
 	tags []string,
-) *models.UserBook {
+) *domain.UserBook {
 	t.Helper()
 	ext := services.SourceProposal{ //nolint:exhaustruct //only required fields
 		Source:   "manual",
@@ -94,7 +94,7 @@ func TestMergeBooks_UnionsTagsAndFinishedAt(t *testing.T) {
 	finA := time.Date(2023, 3, 1, 0, 0, 0, 0, time.UTC)
 	finB := time.Date(2024, 6, 15, 0, 0, 0, 0, time.UTC)
 
-	winner := addMergeBook(t, "BookA", isbn1, models.StatusRead,
+	winner := addMergeBook(t, "BookA", isbn1, domain.StatusRead,
 		[]string{"own-physical", "sci-fi"})
 	_, err := testDB.Exec(context.Background(),
 		`UPDATE books.user_books SET finished_at = $1
@@ -102,7 +102,7 @@ func TestMergeBooks_UnionsTagsAndFinishedAt(t *testing.T) {
 		[]time.Time{finA}, mergeTestUser, winner.BookID)
 	require.NoError(t, err)
 
-	loser := addMergeBook(t, "BookB", isbn2, models.StatusToRead,
+	loser := addMergeBook(t, "BookB", isbn2, domain.StatusToRead,
 		[]string{"own-digital", "fantasy"})
 	_, err = testDB.Exec(context.Background(),
 		`UPDATE books.user_books SET finished_at = $1
@@ -156,14 +156,14 @@ func TestMergeBooks_PicksMostProgressedStatus(t *testing.T) {
 		t,
 		"StatusA",
 		isbn1,
-		models.StatusToRead,
+		domain.StatusToRead,
 		[]string{},
 	)
 	loser := addMergeBook(
 		t,
 		"StatusB",
 		isbn2,
-		models.StatusReading,
+		domain.StatusReading,
 		[]string{},
 	)
 
@@ -179,7 +179,7 @@ func TestMergeBooks_PicksMostProgressedStatus(t *testing.T) {
 		mergeTestUser, winner.BookID,
 	).Scan(&status)
 	require.NoError(t, err)
-	assert.Equal(t, models.StatusReading, status,
+	assert.Equal(t, domain.StatusReading, status,
 		"winner should take the more-progressed loser status")
 }
 
@@ -192,14 +192,14 @@ func TestMergeBooks_RepointsBookFiles(t *testing.T) {
 		t,
 		"FileA",
 		isbn1,
-		models.StatusToRead,
+		domain.StatusToRead,
 		[]string{},
 	)
 	loser := addMergeBook(
 		t,
 		"FileB",
 		isbn2,
-		models.StatusToRead,
+		domain.StatusToRead,
 		[]string{},
 	)
 
@@ -235,14 +235,14 @@ func TestMergeBooks_DeduplicatesIdenticalFiles(t *testing.T) {
 		t,
 		"DedupA",
 		isbn1,
-		models.StatusToRead,
+		domain.StatusToRead,
 		[]string{},
 	)
 	loser := addMergeBook(
 		t,
 		"DedupB",
 		isbn2,
-		models.StatusToRead,
+		domain.StatusToRead,
 		[]string{},
 	)
 
@@ -290,10 +290,10 @@ func TestMergeBooks_R2DeleteFailsAfterRetries_LogsErrorButSucceeds(t *testing.T)
 		t,
 		"MergeDeleteFailA",
 		isbn1,
-		models.StatusToRead,
+		domain.StatusToRead,
 		[]string{},
 	)
-	loser := addMergeBook(t, "MergeDeleteFailB", isbn2, models.StatusToRead, []string{})
+	loser := addMergeBook(t, "MergeDeleteFailB", isbn2, domain.StatusToRead, []string{})
 
 	const loserKey = "users/merge/delete-fails-loser.epub"
 	fakeStore.PutAt(loserKey, []byte("loser content"), time.Now())
@@ -321,14 +321,14 @@ func TestMergeBooks_ConsolidatesReadingState(t *testing.T) {
 		t,
 		"StateA",
 		isbn1,
-		models.StatusReading,
+		domain.StatusReading,
 		[]string{},
 	)
 	loser := addMergeBook(
 		t,
 		"StateB",
 		isbn2,
-		models.StatusReading,
+		domain.StatusReading,
 		[]string{},
 	)
 
@@ -375,7 +375,7 @@ func TestMergeBooks_NoLosers_IsNoop(t *testing.T) {
 		t,
 		"NoopBook",
 		isbn1,
-		models.StatusToRead,
+		domain.StatusToRead,
 		[]string{},
 	)
 
@@ -395,14 +395,14 @@ func TestMergeBooks_FallsBackToLoserRating(t *testing.T) {
 		t,
 		"RatingA",
 		isbn1,
-		models.StatusToRead,
+		domain.StatusToRead,
 		[]string{},
 	)
 	loser := addMergeBook(
 		t,
 		"RatingB",
 		isbn2,
-		models.StatusToRead,
+		domain.StatusToRead,
 		[]string{},
 	)
 
@@ -440,14 +440,14 @@ func TestMergeBooks_WinnerReadingStateNotOverridden(t *testing.T) {
 		t,
 		"StateWinA",
 		isbn1,
-		models.StatusReading,
+		domain.StatusReading,
 		[]string{},
 	)
 	loser := addMergeBook(
 		t,
 		"StateWinB",
 		isbn2,
-		models.StatusReading,
+		domain.StatusReading,
 		[]string{},
 	)
 
@@ -475,13 +475,13 @@ func TestMergeBooks_AppliesResolvedMetadata(t *testing.T) {
 
 	isbn1 := "9780011111111"
 	isbn2 := "9780011111112"
-	winner := addMergeBook(t, "MetaWinnerA", isbn1, models.StatusToRead, []string{})
-	loser := addMergeBook(t, "MetaLoserB", isbn2, models.StatusToRead, []string{})
+	winner := addMergeBook(t, "MetaWinnerA", isbn1, domain.StatusToRead, []string{})
+	loser := addMergeBook(t, "MetaLoserB", isbn2, domain.StatusToRead, []string{})
 
 	loserDesc := "A much better description from loser"
 	resolvedTitle := "Resolved Final Title"
 	//nolint:exhaustruct // catalog fields only; ID is set by the service
-	resolved := &models.Book{
+	resolved := &domain.Book{
 		Title:       resolvedTitle,
 		Authors:     []string{"Resolved Author"},
 		Description: &loserDesc,
@@ -508,8 +508,8 @@ func TestMergeBooks_NilResolvedMetadataPreservesBook(t *testing.T) {
 
 	isbn1 := "9780012121211"
 	isbn2 := "9780012121212"
-	winner := addMergeBook(t, "PreservedTitle", isbn1, models.StatusToRead, []string{})
-	loser := addMergeBook(t, "LoserTitle", isbn2, models.StatusToRead, []string{})
+	winner := addMergeBook(t, "PreservedTitle", isbn1, domain.StatusToRead, []string{})
+	loser := addMergeBook(t, "LoserTitle", isbn2, domain.StatusToRead, []string{})
 
 	var originalTitle string
 	err := testDB.QueryRow(context.Background(),
@@ -541,8 +541,8 @@ func TestMergeBooks_OrphanedLoserBookDeleted(t *testing.T) {
 
 	isbn1 := "9780013131311"
 	isbn2 := "9780013131312"
-	winner := addMergeBook(t, "OrphanWinner", isbn1, models.StatusToRead, []string{})
-	loser := addMergeBook(t, "OrphanLoser", isbn2, models.StatusToRead, []string{})
+	winner := addMergeBook(t, "OrphanWinner", isbn1, domain.StatusToRead, []string{})
+	loser := addMergeBook(t, "OrphanLoser", isbn2, domain.StatusToRead, []string{})
 	loserBookID := loser.BookID
 
 	_, _, err := testApp.TestSeeds().Services.Books.MergeBooks(
@@ -630,7 +630,7 @@ func TestMergeBooks_CustomShelfBeatsBuiltInStatus(t *testing.T) {
 	isbn1 := "9780020202021"
 	isbn2 := "9780020202022"
 	winner := addMergeBook(t, "ShelfWinA", isbn1, "sci-fi", []string{})
-	loser := addMergeBook(t, "ShelfWinB", isbn2, models.StatusRead, []string{})
+	loser := addMergeBook(t, "ShelfWinB", isbn2, domain.StatusRead, []string{})
 
 	_, _, err := testApp.TestSeeds().Services.Books.MergeBooks(
 		context.Background(), mergeTestUser, winner.BookID, []uuid.UUID{loser.BookID},
@@ -653,7 +653,7 @@ func TestMergeBooks_CustomShelfBeatsBuiltInStatus_LoserOnShelf(t *testing.T) {
 
 	isbn1 := "9780020202031"
 	isbn2 := "9780020202032"
-	winner := addMergeBook(t, "ShelfLoserA", isbn1, models.StatusRead, []string{})
+	winner := addMergeBook(t, "ShelfLoserA", isbn1, domain.StatusRead, []string{})
 	loser := addMergeBook(t, "ShelfLoserB", isbn2, "favourites", []string{})
 
 	_, _, err := testApp.TestSeeds().Services.Books.MergeBooks(
@@ -701,8 +701,8 @@ func TestMergeBooks_ResolvedStatusOverridesAutoConsolidation(t *testing.T) {
 
 	isbn1 := "9780020202051"
 	isbn2 := "9780020202052"
-	winner := addMergeBook(t, "ResolvedStatusA", isbn1, models.StatusToRead, []string{})
-	loser := addMergeBook(t, "ResolvedStatusB", isbn2, models.StatusToRead, []string{})
+	winner := addMergeBook(t, "ResolvedStatusA", isbn1, domain.StatusToRead, []string{})
+	loser := addMergeBook(t, "ResolvedStatusB", isbn2, domain.StatusToRead, []string{})
 
 	forced := "my-custom-shelf"
 	_, _, err := testApp.TestSeeds().Services.Books.MergeBooks(
@@ -726,7 +726,7 @@ func TestConnectMergeBooks_ResolvedStatusApplied(t *testing.T) {
 	isbn1 := "9780020202061"
 	isbn2 := "9780020202062"
 
-	createBook := func(title string, isbn string) *models.UserBook {
+	createBook := func(title string, isbn string) *domain.UserBook {
 		t.Helper()
 		ext := services.SourceProposal{ //nolint:exhaustruct //only required fields
 			Source:   "manual",
@@ -736,7 +736,7 @@ func TestConnectMergeBooks_ResolvedStatusApplied(t *testing.T) {
 			CoverURL: "https://example.com/cover.jpg",
 		}
 		ub, addErr := testApp.TestSeeds().Services.Books.AddToLibrary(
-			context.Background(), userID, ext, models.StatusToRead, []string{},
+			context.Background(), userID, ext, domain.StatusToRead, []string{},
 		)
 		require.NoError(t, addErr)
 		return ub
@@ -795,7 +795,7 @@ func addMergeBookForUser2(
 	t *testing.T,
 	title, isbn, status string,
 	tags []string,
-) *models.UserBook {
+) *domain.UserBook {
 	t.Helper()
 	ext := services.SourceProposal{ //nolint:exhaustruct //only required fields
 		Source:   "manual",
@@ -821,9 +821,9 @@ func TestMergeBooks_UnownedLoser_GlobalCatalogDeleted(t *testing.T) {
 	isbn1 := "9780030303031"
 	isbn2 := "9780030303032"
 
-	winner := addMergeBook(t, "UnownedWinner", isbn1, models.StatusToRead, []string{})
+	winner := addMergeBook(t, "UnownedWinner", isbn1, domain.StatusToRead, []string{})
 	loser := addMergeBookForUser2(
-		t, "UnownedLoser", isbn2, models.StatusToRead, []string{},
+		t, "UnownedLoser", isbn2, domain.StatusToRead, []string{},
 	)
 	loserBookID := loser.BookID
 
@@ -859,24 +859,24 @@ func TestMergeBooks_CrossUserConsolidation(t *testing.T) {
 	isbn2 := "9780030303042"
 
 	winner := addMergeBook(
-		t, "CrossWinA", isbn1, models.StatusToRead, []string{"admin-tag"},
+		t, "CrossWinA", isbn1, domain.StatusToRead, []string{"admin-tag"},
 	)
 	loser := addMergeBook(
-		t, "CrossLosA", isbn2, models.StatusRead, []string{"admin-loser-tag"},
+		t, "CrossLosA", isbn2, domain.StatusRead, []string{"admin-loser-tag"},
 	)
 
 	addMergeBookForUser2(
 		t,
 		"CrossWinB",
 		isbn1,
-		models.StatusToRead,
+		domain.StatusToRead,
 		[]string{"user2-tag"},
 	)
 	addMergeBookForUser2(
 		t,
 		"CrossLosB",
 		isbn2,
-		models.StatusRead,
+		domain.StatusRead,
 		[]string{"user2-loser-tag"},
 	)
 
@@ -927,12 +927,12 @@ func TestMergeBooks_RepointsOtherUsersLoserEntry(t *testing.T) {
 	isbn1 := "9780030303051"
 	isbn2 := "9780030303052"
 
-	winner := addMergeBook(t, "RepointWin", isbn1, models.StatusToRead, []string{})
+	winner := addMergeBook(t, "RepointWin", isbn1, domain.StatusToRead, []string{})
 	loser := addMergeBookForUser2(
 		t,
 		"RepointLos",
 		isbn2,
-		models.StatusRead,
+		domain.StatusRead,
 		[]string{"carried-tag"},
 	)
 
@@ -984,10 +984,10 @@ func TestMergeBooks_CallerOwnsNeither(t *testing.T) {
 	isbn2 := "9780030303062"
 
 	winner := addMergeBookForUser2(
-		t, "NeitherWin", isbn1, models.StatusToRead, []string{},
+		t, "NeitherWin", isbn1, domain.StatusToRead, []string{},
 	)
 	loser := addMergeBookForUser2(
-		t, "NeitherLos", isbn2, models.StatusRead, []string{"carried"},
+		t, "NeitherLos", isbn2, domain.StatusRead, []string{"carried"},
 	)
 	loserBookID := loser.BookID
 

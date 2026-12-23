@@ -12,10 +12,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/logging"
 	"tools.xdoubleu.com/internal/kit/sentrytools"
 	"tools.xdoubleu.com/internal/kit/threading"
-	"tools.xdoubleu.com/internal/models"
 )
 
 // newSentryTestCtx captures finished transactions. TracesSampleRate and
@@ -36,11 +36,11 @@ func newSentryTestCtx(t *testing.T) (context.Context, *sentry.Hub) {
 }
 
 type fakeInserter struct {
-	runs      []models.JobRun
+	runs      []domain.JobRun
 	insertErr error
 }
 
-func (f *fakeInserter) Insert(_ context.Context, run models.JobRun) error {
+func (f *fakeInserter) Insert(_ context.Context, run domain.JobRun) error {
 	f.runs = append(f.runs, run)
 	return f.insertErr
 }

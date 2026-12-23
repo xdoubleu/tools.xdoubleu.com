@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/internal/mocks"
 )
 
@@ -154,7 +154,7 @@ func TestBuildItem_ArxivFeedUsesEntryWithoutFetching(t *testing.T) {
 		Description: "Abstract text.",
 	}
 	//nolint:exhaustruct // buildItem only reads ID and URL off the feed
-	feed := models.Feed{ID: uuid.New(), URL: "https://rss.arxiv.org/rss/cs.AI"}
+	feed := domain.Feed{ID: uuid.New(), URL: "https://rss.arxiv.org/rss/cs.AI"}
 
 	built, err := s.buildItem(context.Background(), feed, item, "g", nil)
 	require.NoError(t, err)

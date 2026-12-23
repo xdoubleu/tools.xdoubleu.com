@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/internal/kit/testhelper"
 )
@@ -58,7 +58,7 @@ func putStoreStateStatus(
 func eventuallyStoreOutcome(
 	t *testing.T,
 	storeID string,
-	outcome models.KoboStoreOutcome,
+	outcome domain.KoboStoreOutcome,
 ) *booksv1.KoboStoreBook {
 	t.Helper()
 	client := newBooksTestClient(t)
@@ -97,7 +97,7 @@ func TestKoboPutState_StoreBook_RecordsMirrorOutcome(t *testing.T) {
 	storeID := uuid.NewString()
 
 	putStoreState(t, ts, rawToken, storeID, 30)
-	got := eventuallyStoreOutcome(t, storeID, models.KoboStoreMirrored)
+	got := eventuallyStoreOutcome(t, storeID, domain.KoboStoreMirrored)
 	assert.Equal(t, bookID.String(), got.LibraryBookId)
 	assert.Equal(t, title, got.LibraryTitle)
 	assert.Equal(t, isbn, got.Isbn13)
@@ -107,10 +107,10 @@ func TestKoboPutState_StoreBook_RecordsMirrorOutcome(t *testing.T) {
 	assert.NotEmpty(t, got.LastMirroredAt)
 
 	putStoreState(t, ts, rawToken, storeID, 10)
-	eventuallyStoreOutcome(t, storeID, models.KoboStoreNotNewer)
+	eventuallyStoreOutcome(t, storeID, domain.KoboStoreNotNewer)
 
 	putStoreStateStatus(t, ts, rawToken, storeID, 0, "ReadyToRead")
-	got = eventuallyStoreOutcome(t, storeID, models.KoboStoreNoProgress)
+	got = eventuallyStoreOutcome(t, storeID, domain.KoboStoreNoProgress)
 	assert.EqualValues(t, 0, *got.LastPercent)
 
 	eventuallyPercent(t, userID, bookID, 30)
@@ -132,7 +132,7 @@ func TestKoboPutState_StoreBook_FractionalPercentMirrors(t *testing.T) {
 
 	putStoreState(t, ts, registerTestDevice(t, userID), storeID, 0.3)
 
-	got := eventuallyStoreOutcome(t, storeID, models.KoboStoreMirrored)
+	got := eventuallyStoreOutcome(t, storeID, domain.KoboStoreMirrored)
 	require.NotNil(t, got.LastPercent)
 	assert.EqualValues(t, 1, *got.LastPercent)
 	eventuallyPercent(t, userID, bookID, 1)
@@ -155,7 +155,7 @@ func TestKoboPutState_OpenedStoreBook_MirrorsOnePercentInPercentMode(t *testing.
 	putStoreState(t, ts, registerTestDevice(t, owner), uuid.NewString(), 0)
 
 	eventuallyPercent(t, owner, bookID, 1)
-	assert.Equal(t, models.ProgressModePercent, progressMode(t, owner, bookID))
+	assert.Equal(t, domain.ProgressModePercent, progressMode(t, owner, bookID))
 	assert.False(t, hasOwnBol(t, owner, bookID))
 }
 
@@ -172,7 +172,7 @@ func TestKoboPutState_UnmatchedStoreBook_RecordsNoMatch(t *testing.T) {
 
 	putStoreState(t, ts, registerTestDevice(t, userID), storeID, 20)
 
-	got := eventuallyStoreOutcome(t, storeID, models.KoboStoreNoMatch)
+	got := eventuallyStoreOutcome(t, storeID, domain.KoboStoreNoMatch)
 	assert.Empty(t, got.LibraryBookId)
 	assert.Equal(t, []string{"Nobody"}, got.Authors)
 	require.NotNil(t, got.LastPercent)
@@ -199,7 +199,7 @@ func TestKoboSync_StoreBook_ListedBeforeAnyMirror(t *testing.T) {
 
 	koboStoreSync(t, ts, registerTestDevice(t, userID))
 
-	got := eventuallyStoreOutcome(t, storeID, models.KoboStoreUnrecorded)
+	got := eventuallyStoreOutcome(t, storeID, domain.KoboStoreUnrecorded)
 	assert.Equal(t, bookID.String(), got.LibraryBookId)
 	assert.True(t, got.Owned)
 	assert.Nil(t, got.LastPercent)
@@ -217,7 +217,7 @@ func TestConnectListKoboStoreBooks_DBFailure_ReturnsInternal(t *testing.T) {
 	t.Cleanup(ts.Close)
 	storeID := uuid.NewString()
 	putStoreState(t, ts, registerTestDevice(t, userID), storeID, 5)
-	eventuallyStoreOutcome(t, storeID, models.KoboStoreNoMatch)
+	eventuallyStoreOutcome(t, storeID, domain.KoboStoreNoMatch)
 
 	for name, failSQL := range map[string]string{
 		"store books": "ORDER BY GREATEST(last_mirrored_at, updated_at)",

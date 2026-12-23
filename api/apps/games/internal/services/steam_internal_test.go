@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 	"tools.xdoubleu.com/apps/games/pkg/steam"
 )
 
@@ -80,16 +80,16 @@ func (c stubSteamClient) GetArchivedAchievements(
 	return c.archived(ctx, appID)
 }
 
-func gameWith(id int, delisted bool) *models.Game {
+func gameWith(id int, delisted bool) *domain.Game {
 	//nolint:exhaustruct //only the fields the membership rule reads
-	return &models.Game{ID: id, IsDelisted: delisted}
+	return &domain.Game{ID: id, IsDelisted: delisted}
 }
 
-func rows(names ...string) []models.Achievement {
-	out := make([]models.Achievement, 0, len(names))
+func rows(names ...string) []domain.Achievement {
+	out := make([]domain.Achievement, 0, len(names))
 	for _, name := range names {
 		//nolint:exhaustruct //only the field the membership rule reads
-		out = append(out, models.Achievement{Name: name})
+		out = append(out, domain.Achievement{Name: name})
 	}
 	return out
 }
@@ -102,9 +102,9 @@ func TestMarkCompletionAverageMembership(t *testing.T) {
 
 	tests := []struct {
 		name         string
-		listedRows   []models.Achievement
-		otherRows    []models.Achievement
-		delistedRows []models.Achievement
+		listedRows   []domain.Achievement
+		otherRows    []domain.Achievement
+		delistedRows []domain.Achievement
 		want         bool
 	}{
 		{
@@ -155,12 +155,12 @@ func TestMarkCompletionAverageMembership(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			gamesMap := map[int]*models.Game{
+			gamesMap := map[int]*domain.Game{
 				listed:   gameWith(listed, false),
 				other:    gameWith(other, false),
 				delisted: gameWith(delisted, true),
 			}
-			achievements := map[int][]models.Achievement{
+			achievements := map[int][]domain.Achievement{
 				listed:   tt.listedRows,
 				other:    tt.otherRows,
 				delisted: tt.delistedRows,
@@ -180,10 +180,10 @@ func TestMarkCompletionAverageMembership(t *testing.T) {
 // TestAveragedAchievementsKeepsGamesBeingRefreshed: a game absent from
 // gamesMap is mid-refresh, not excluded.
 func TestAveragedAchievementsKeepsGamesBeingRefreshed(t *testing.T) {
-	gamesMap := map[int]*models.Game{1: gameWith(1, false)}
+	gamesMap := map[int]*domain.Game{1: gameWith(1, false)}
 	gamesMap[1].InCompletionAverage = true
 
-	out := averagedAchievements(map[int][]models.Achievement{
+	out := averagedAchievements(map[int][]domain.Achievement{
 		1: rows("A"),
 		9: rows("B"),
 	}, gamesMap)
@@ -543,7 +543,7 @@ func TestFetchAchievements(t *testing.T) {
 		},
 	}
 
-	gamesMap := map[int]*models.Game{
+	gamesMap := map[int]*domain.Game{
 		okGame:   gameWith(okGame, false),
 		failGame: gameWith(failGame, false),
 	}
@@ -559,7 +559,7 @@ func TestFetchAchievements(t *testing.T) {
 func TestBuildProgress(t *testing.T) {
 	now := time.Now().UTC()
 	//nolint:exhaustruct //only the fields the point filter reads
-	fetched := map[int][]models.Achievement{
+	fetched := map[int][]domain.Achievement{
 		1: {
 			{Name: "counts", Achieved: true, UnlockTime: &now},
 			{Name: "not achieved", Achieved: false, UnlockTime: &now},
@@ -603,7 +603,7 @@ func TestNoDataIsExpected(t *testing.T) {
 	assert.Empty(t, service.fetchGlobalPercents(context.Background(), client, 1))
 
 	got := service.fetchAchievements(
-		context.Background(), client, "id", map[int]*models.Game{1: gameWith(1, false)},
+		context.Background(), client, "id", map[int]*domain.Game{1: gameWith(1, false)},
 	)
 	assert.Empty(t, got)
 }

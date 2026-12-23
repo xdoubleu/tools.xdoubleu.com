@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	authv1 "tools.xdoubleu.com/gen/auth/v1"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/auth"
 	"tools.xdoubleu.com/internal/platform/middleware"
 )
@@ -298,7 +298,7 @@ func (h *authConnectHandler) RedeemPasskeyRecovery(
 		return nil, connect.NewError(SignInErrorCode(err), err.Error()).WithCause(err)
 	}
 	cookie, err := h.app.Auth.CreateCookie(
-		models.AccessScope, accessToken, recoverySessionExpiry, h.secure(),
+		domain.AccessScope, accessToken, recoverySessionExpiry, h.secure(),
 	)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)

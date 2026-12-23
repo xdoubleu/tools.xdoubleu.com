@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	booksv1connect "tools.xdoubleu.com/gen/books/v1/booksv1connect"
 	"tools.xdoubleu.com/internal/kit/testhelper"
@@ -353,7 +353,7 @@ func TestConnectAddBook(t *testing.T) {
 		ProviderId:  "test-add-book",
 		Title:       "New Book to Add",
 		Author:      "Test Author",
-		Status:      models.StatusToRead,
+		Status:      domain.StatusToRead,
 		Isbn13:      "9780140449112",
 		CoverUrl:    "https://example.com/cover.jpg",
 		OwnPhysical: true,
@@ -377,7 +377,7 @@ func TestConnectUpdateBookStatus(t *testing.T) {
 
 	req := &booksv1.UpdateBookStatusRequest{
 		BookId:    book.BookID.String(),
-		Status:    models.StatusReading,
+		Status:    domain.StatusReading,
 		Favourite: false,
 		Rating:    "4",
 	}
@@ -400,7 +400,7 @@ func TestConnectUpdateBookStatus_MarkRead(t *testing.T) {
 
 	req := &booksv1.UpdateBookStatusRequest{
 		BookId:    book.BookID.String(),
-		Status:    models.StatusRead,
+		Status:    domain.StatusRead,
 		Favourite: false,
 		Rating:    "5",
 	}
@@ -423,7 +423,7 @@ func TestConnectUpdateProgress_Pages(t *testing.T) {
 
 	req := &booksv1.UpdateProgressRequest{
 		BookId:       book.BookID.String(),
-		ProgressMode: models.ProgressModePages,
+		ProgressMode: domain.ProgressModePages,
 		CurrentPage:  120,
 	}
 	ctx, info := connect.NewClientContext(ctx)
@@ -439,7 +439,7 @@ func TestConnectUpdateProgress_Pages(t *testing.T) {
 		book.BookID,
 	)
 	require.NoError(t, err)
-	assert.Equal(t, models.ProgressModePages, saved.ProgressMode)
+	assert.Equal(t, domain.ProgressModePages, saved.ProgressMode)
 	assert.Equal(t, 120, saved.CurrentPage)
 }
 
@@ -453,7 +453,7 @@ func TestConnectUpdateProgress_PercentClamped(t *testing.T) {
 
 	req := &booksv1.UpdateProgressRequest{
 		BookId:          book.BookID.String(),
-		ProgressMode:    models.ProgressModePercent,
+		ProgressMode:    domain.ProgressModePercent,
 		ProgressPercent: 150,
 	}
 	ctx, info := connect.NewClientContext(ctx)
@@ -468,7 +468,7 @@ func TestConnectUpdateProgress_PercentClamped(t *testing.T) {
 		book.BookID,
 	)
 	require.NoError(t, err)
-	assert.Equal(t, models.ProgressModePercent, saved.ProgressMode)
+	assert.Equal(t, domain.ProgressModePercent, saved.ProgressMode)
 	assert.Equal(t, 100, saved.ProgressPercent)
 }
 
@@ -482,7 +482,7 @@ func TestConnectUpdateProgress_NegativeValuesClampedToZero(t *testing.T) {
 
 	req := &booksv1.UpdateProgressRequest{
 		BookId:          book.BookID.String(),
-		ProgressMode:    models.ProgressModePercent,
+		ProgressMode:    domain.ProgressModePercent,
 		CurrentPage:     -5,
 		ProgressPercent: -10,
 	}
@@ -509,7 +509,7 @@ func TestConnectUpdateProgress_InvalidBookID(t *testing.T) {
 
 	req := &booksv1.UpdateProgressRequest{
 		BookId:       "not-a-uuid",
-		ProgressMode: models.ProgressModePages,
+		ProgressMode: domain.ProgressModePages,
 	}
 	ctx, info := connect.NewClientContext(ctx)
 	info.RequestHeader().Set("Cookie", accessToken.String())

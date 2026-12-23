@@ -12,8 +12,8 @@ import (
 
 	"tools.xdoubleu.com/apps/learningpaths/internal/repositories"
 	learningpathsv1 "tools.xdoubleu.com/gen/learningpaths/v1"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/crypto"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 func seedTodoistConnection(t *testing.T, requestedScope string) {

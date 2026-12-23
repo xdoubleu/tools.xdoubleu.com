@@ -14,10 +14,10 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 	essentialogger "tools.xdoubleu.com/internal/kit/logging"
 	"tools.xdoubleu.com/internal/kit/threading"
-	"tools.xdoubleu.com/internal/models"
 	platformrepositories "tools.xdoubleu.com/internal/platform/repositories"
 )
 
@@ -45,7 +45,7 @@ type Deadlined interface {
 var errRunDeadline = errors.New("job exceeded its run deadline")
 
 type jobRunsInserter interface {
-	Insert(ctx context.Context, run models.JobRun) error
+	Insert(ctx context.Context, run domain.JobRun) error
 }
 
 // TrackedJob wraps a threading.Job so every run is recorded in
@@ -126,7 +126,7 @@ func (j *TrackedJob) record(
 		strconv.FormatBool(err == nil),
 	).Observe(elapsed.Seconds())
 
-	run := models.JobRun{
+	run := domain.JobRun{
 		JobID:      j.inner.ID(),
 		StartedAt:  start,
 		DurationMs: elapsed.Milliseconds(),

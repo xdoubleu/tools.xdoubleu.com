@@ -10,13 +10,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/internal/kit/testhelper"
 )
 
 // writeProgress applies a reading-progress write through the service.
-func writeProgress(t *testing.T, state models.BookReadingState) {
+func writeProgress(t *testing.T, state domain.BookReadingState) {
 	t.Helper()
 	state.UserID = userID
 	require.NoError(t, testApp.TestSeeds().Services.Books.UpdateReadingProgress(
@@ -24,7 +24,7 @@ func writeProgress(t *testing.T, state models.BookReadingState) {
 	))
 }
 
-func readState(t *testing.T, bookID uuid.UUID) *models.BookReadingState {
+func readState(t *testing.T, bookID uuid.UUID) *domain.BookReadingState {
 	t.Helper()
 	got, err := testApp.TestSeeds().Services.Books.GetReadingState(
 		context.Background(), userID, bookID,
@@ -38,27 +38,27 @@ func at(minutesAgo int) *time.Time {
 	return &t
 }
 
-func epubPos(href string, offset int) *models.ReadingPosition {
-	return &models.ReadingPosition{Href: href, Offset: offset, Page: 0}
+func epubPos(href string, offset int) *domain.ReadingPosition {
+	return &domain.ReadingPosition{Href: href, Offset: offset, Page: 0}
 }
 
-func pdfPage(page int) *models.ReadingPosition {
-	return &models.ReadingPosition{Href: "", Offset: 0, Page: page}
+func pdfPage(page int) *domain.ReadingPosition {
+	return &domain.ReadingPosition{Href: "", Offset: 0, Page: page}
 }
 
-func koboLoc(value string) *models.KoboLocation {
-	return &models.KoboLocation{
+func koboLoc(value string) *domain.KoboLocation {
+	return &domain.KoboLocation{
 		Source: "OEBPS/ch1.xhtml", Type: "KoboSpan", Value: value,
 	}
 }
 
 func TestReadingProgress_NewerReadAtWins(t *testing.T) {
 	book := addUniqueBook(t)
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceWeb, Percent: 20, ReadAt: at(10),
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceWeb, Percent: 20, ReadAt: at(10),
 	})
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceWeb, Percent: 30, ReadAt: at(5),
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceWeb, Percent: 30, ReadAt: at(5),
 		Position: epubPos("OEBPS/ch2.xhtml", 42),
 	})
 
@@ -73,13 +73,13 @@ func TestReadingProgress_NewerReadAtWins(t *testing.T) {
 
 func TestReadingProgress_OlderReadAtIgnored(t *testing.T) {
 	book := addUniqueBook(t)
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceWeb, Percent: 50, ReadAt: at(5),
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceWeb, Percent: 50, ReadAt: at(5),
 		Position: epubPos("a.xhtml", 7),
 	})
 	// An offline device replaying an older read is a no-op, not an error.
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceWeb, Percent: 80, ReadAt: at(10),
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceWeb, Percent: 80, ReadAt: at(10),
 		Position: epubPos("b.xhtml", 1),
 	})
 
@@ -90,19 +90,19 @@ func TestReadingProgress_OlderReadAtIgnored(t *testing.T) {
 
 func TestReadingProgress_NewerWebWriteMovesBackwards(t *testing.T) {
 	book := addUniqueBook(t)
-	seedUserBook(t, book.ID, models.StatusReading)
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceKobo, Percent: 70, ReadAt: at(10),
+	seedUserBook(t, book.ID, domain.StatusReading)
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceKobo, Percent: 70, ReadAt: at(10),
 		Location: &koboLoc("kobo.9.1").Value, KoboLocation: koboLoc("kobo.9.1"),
 	})
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceWeb, Percent: 40, ReadAt: at(1),
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceWeb, Percent: 40, ReadAt: at(1),
 		Position: pdfPage(12),
 	})
 
 	got := readState(t, book.ID)
 	assert.Equal(t, 40, got.Percent)
-	assert.Equal(t, models.ReadingSourceWeb, got.Source)
+	assert.Equal(t, domain.ReadingSourceWeb, got.Source)
 	assert.Nil(t, got.KoboLocation)
 	require.NotNil(t, got.Position)
 	assert.Equal(t, 12, got.Position.Page)
@@ -116,11 +116,11 @@ func TestReadingProgress_NewerWebWriteMovesBackwards(t *testing.T) {
 
 func TestReadingProgress_KoboWithLocationMovesBackwardsWhenNewer(t *testing.T) {
 	book := addUniqueBook(t)
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceWeb, Percent: 60, ReadAt: at(10),
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceWeb, Percent: 60, ReadAt: at(10),
 	})
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceKobo, Percent: 35, ReadAt: at(1),
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceKobo, Percent: 35, ReadAt: at(1),
 		Location: &koboLoc("kobo.3.2").Value, KoboLocation: koboLoc("kobo.3.2"),
 	})
 
@@ -133,11 +133,11 @@ func TestReadingProgress_KoboWithLocationMovesBackwardsWhenNewer(t *testing.T) {
 
 func TestReadingProgress_KoboWithoutLocationNeverRegresses(t *testing.T) {
 	book := addUniqueBook(t)
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceWeb, Percent: 60, ReadAt: at(10),
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceWeb, Percent: 60, ReadAt: at(10),
 	})
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceKobo, Percent: 35, ReadAt: at(1),
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceKobo, Percent: 35, ReadAt: at(1),
 	})
 
 	assert.Equal(t, 60, readState(t, book.ID).Percent)
@@ -145,11 +145,11 @@ func TestReadingProgress_KoboWithoutLocationNeverRegresses(t *testing.T) {
 
 func TestReadingProgress_KoboAtZeroNeverRegresses(t *testing.T) {
 	book := addUniqueBook(t)
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceWeb, Percent: 60, ReadAt: at(10),
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceWeb, Percent: 60, ReadAt: at(10),
 	})
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceKobo, Percent: 0, ReadAt: at(1),
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceKobo, Percent: 0, ReadAt: at(1),
 		Location: &koboLoc("kobo.1.1").Value, KoboLocation: koboLoc("kobo.1.1"),
 	})
 
@@ -160,12 +160,12 @@ func TestReadingProgress_KoboAtZeroNeverRegresses(t *testing.T) {
 // the stored position, or the list's percent and the resume would diverge.
 func TestReadingProgress_WebAtZeroNeverRegresses(t *testing.T) {
 	book := addUniqueBook(t)
-	seedUserBook(t, book.ID, models.StatusToRead)
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceWeb, Percent: 36, ReadAt: at(10),
+	seedUserBook(t, book.ID, domain.StatusToRead)
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceWeb, Percent: 36, ReadAt: at(10),
 	})
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceWeb, Percent: 0, ReadAt: at(1),
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceWeb, Percent: 0, ReadAt: at(1),
 	})
 
 	state := readState(t, book.ID)
@@ -179,11 +179,11 @@ func TestReadingProgress_WebAtZeroNeverRegresses(t *testing.T) {
 
 func TestReadingProgress_NoReadAtUsesNow(t *testing.T) {
 	book := addUniqueBook(t)
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceWeb, Percent: 60, ReadAt: at(1),
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceWeb, Percent: 60, ReadAt: at(1),
 	})
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceManual, Percent: 10,
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceManual, Percent: 10,
 	})
 
 	got := readState(t, book.ID)
@@ -195,16 +195,16 @@ func TestReadingProgress_NoReadAtUsesNow(t *testing.T) {
 func TestReadingProgress_FutureReadAtClampedToNow(t *testing.T) {
 	book := addUniqueBook(t)
 	future := time.Now().Add(24 * time.Hour)
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceWeb, Percent: 60, ReadAt: &future,
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceWeb, Percent: 60, ReadAt: &future,
 	})
 	got := readState(t, book.ID)
 	require.NotNil(t, got.ReadAt)
 	assert.WithinDuration(t, time.Now(), *got.ReadAt, time.Minute)
 
 	// A skewed clock can't pin the position: the next real read still wins.
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceWeb, Percent: 61,
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceWeb, Percent: 61,
 		ReadAt: new(time.Now().Add(time.Second)),
 	})
 	assert.Equal(t, 61, readState(t, book.ID).Percent)
@@ -220,13 +220,13 @@ func TestReadingProgress_LegacyRowComparesAgainstUpdatedAt(t *testing.T) {
 	`, userID, book.ID)
 	require.NoError(t, err)
 
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceWeb, Percent: 20, ReadAt: at(10),
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceWeb, Percent: 20, ReadAt: at(10),
 	})
 	assert.Equal(t, 50, readState(t, book.ID).Percent)
 
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceWeb, Percent: 20, ReadAt: at(1),
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceWeb, Percent: 20, ReadAt: at(1),
 	})
 	assert.Equal(t, 20, readState(t, book.ID).Percent)
 }
@@ -234,12 +234,12 @@ func TestReadingProgress_LegacyRowComparesAgainstUpdatedAt(t *testing.T) {
 func TestReadingProgress_PositionStoredNeutrally(t *testing.T) {
 	book := addUniqueBook(t)
 	other := addUniqueBook(t)
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceWeb, Percent: 5,
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceWeb, Percent: 5,
 		Position: epubPos("OEBPS/Text/ch1.xhtml", 0),
 	})
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: other.ID, Source: models.ReadingSourceWeb, Percent: 5,
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: other.ID, Source: domain.ReadingSourceWeb, Percent: 5,
 		Position: pdfPage(3),
 	})
 
@@ -264,7 +264,7 @@ func TestConnectReadingPosition_RoundTrip(t *testing.T) {
 
 	setReq := &booksv1.UpdateReadingProgressRequest{
 		BookId:   book.ID.String(),
-		Source:   models.ReadingSourceWeb,
+		Source:   domain.ReadingSourceWeb,
 		Percent:  12,
 		Location: "epubcfi(/6/4!/4/2/1:0)",
 		Position: &booksv1.ReadingPosition{Href: "text/part1.xhtml", Offset: 812},
@@ -297,8 +297,8 @@ func TestConnectReadingPosition_PercentOnlyHasNoPosition(t *testing.T) {
 	book := addUniqueBook(t)
 	client := newBooksTestClient(t)
 	ctx := context.Background()
-	writeProgress(t, models.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: models.ReadingSourceKobo, Percent: 30,
+	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
+		BookID: book.ID, Source: domain.ReadingSourceKobo, Percent: 30,
 	})
 
 	req := &booksv1.GetReadingStateRequest{
@@ -319,23 +319,23 @@ func TestConnectReadingPosition_InvalidInput(t *testing.T) {
 
 	cases := map[string]*booksv1.UpdateReadingProgressRequest{
 		"bad read_at": {
-			BookId: book.ID.String(), Source: models.ReadingSourceWeb,
+			BookId: book.ID.String(), Source: domain.ReadingSourceWeb,
 			ReadAt: "yesterday",
 		},
 		"negative offset": {
-			BookId: book.ID.String(), Source: models.ReadingSourceWeb,
+			BookId: book.ID.String(), Source: domain.ReadingSourceWeb,
 			Position: &booksv1.ReadingPosition{Href: "a.xhtml", Offset: -1},
 		},
 		"negative page": {
-			BookId: book.ID.String(), Source: models.ReadingSourceWeb,
+			BookId: book.ID.String(), Source: domain.ReadingSourceWeb,
 			Position: &booksv1.ReadingPosition{Page: -2},
 		},
 		"href and page": {
-			BookId: book.ID.String(), Source: models.ReadingSourceWeb,
+			BookId: book.ID.String(), Source: domain.ReadingSourceWeb,
 			Position: &booksv1.ReadingPosition{Href: "a.xhtml", Page: 2},
 		},
 		"empty": {
-			BookId: book.ID.String(), Source: models.ReadingSourceWeb,
+			BookId: book.ID.String(), Source: domain.ReadingSourceWeb,
 			Position: &booksv1.ReadingPosition{},
 		},
 	}

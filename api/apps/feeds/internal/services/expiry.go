@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 )
 
 // LastChanceWindow is how long before expiry an item counts as "last chance".
@@ -27,7 +27,7 @@ func (s *FeedService) ExpireDue(ctx context.Context) (int64, error) {
 func (s *FeedService) DigestItems(
 	ctx context.Context,
 	limit int,
-) ([]models.DigestItem, []models.DigestItem, error) {
+) ([]domain.DigestItem, []domain.DigestItem, error) {
 	newest, newestErr := s.items.DigestNewest(ctx, limit)
 	lastChance, lastChanceErr := s.items.DigestLastChance(
 		ctx, limit, LastChanceWindow,

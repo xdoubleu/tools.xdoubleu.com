@@ -22,13 +22,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 func TestCountPDFFigures_VectorFigure(t *testing.T) {
 	stats, err := countPDFFigures(context.Background(), makeVectorFigurePDF(t))
 	require.NoError(t, err)
-	assert.Equal(t, models.FigureStats{Figures: 1, Pages: 1}, stats)
+	assert.Equal(t, domain.FigureStats{Figures: 1, Pages: 1}, stats)
 }
 
 func TestCountPDFFigures_TextOnly(t *testing.T) {
@@ -39,7 +39,7 @@ func TestCountPDFFigures_TextOnly(t *testing.T) {
 
 	stats, err := countPDFFigures(context.Background(), savePDF(t, pdf, "text.pdf"))
 	require.NoError(t, err)
-	assert.Equal(t, models.FigureStats{Figures: 0, Pages: 2}, stats)
+	assert.Equal(t, domain.FigureStats{Figures: 0, Pages: 2}, stats)
 }
 
 // Two figures beside text count; a page-sized image under text (a scan's
@@ -62,7 +62,7 @@ func TestCountPDFFigures_RasterImages(t *testing.T) {
 
 	stats, err := countPDFFigures(context.Background(), savePDF(t, pdf, "images.pdf"))
 	require.NoError(t, err)
-	assert.Equal(t, models.FigureStats{Figures: 3, Pages: 3}, stats)
+	assert.Equal(t, domain.FigureStats{Figures: 3, Pages: 3}, stats)
 }
 
 func TestCountPDFFigures_NotAPDF(t *testing.T) {
@@ -273,7 +273,7 @@ func TestCountEPUBFigures(t *testing.T) {
 	stats, err := countEPUBFigures(bytes.NewReader(data), int64(len(data)))
 	require.NoError(t, err)
 	// 4500 characters of text: three pages.
-	assert.Equal(t, models.FigureStats{Figures: 5, Pages: 3}, stats)
+	assert.Equal(t, domain.FigureStats{Figures: 5, Pages: 3}, stats)
 }
 
 func TestCountEPUBFigures_NoText(t *testing.T) {
@@ -292,7 +292,7 @@ func TestCountEPUBFigures_NoText(t *testing.T) {
 
 	stats, err := countEPUBFigures(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
 	require.NoError(t, err)
-	assert.Equal(t, models.FigureStats{Figures: 0, Pages: 1}, stats)
+	assert.Equal(t, domain.FigureStats{Figures: 0, Pages: 1}, stats)
 }
 
 func TestCountEPUBFigures_Invalid(t *testing.T) {

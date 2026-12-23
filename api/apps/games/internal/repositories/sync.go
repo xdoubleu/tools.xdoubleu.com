@@ -5,7 +5,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 )
 
 // SaveLibrary persists a full library sync in one transaction: the games,
@@ -13,8 +13,8 @@ import (
 func (repo *SteamRepository) SaveLibrary(
 	ctx context.Context,
 	userID string,
-	games map[int]*models.Game,
-	achievements map[int][]models.Achievement,
+	games map[int]*domain.Game,
+	achievements map[int][]domain.Achievement,
 	labels, values []string,
 ) error {
 	progress := &ProgressRepository{db: repo.db}
@@ -38,8 +38,8 @@ func (repo *SteamRepository) SaveLibrary(
 func (repo *SteamRepository) SaveGame(
 	ctx context.Context,
 	userID string,
-	game *models.Game,
-	achievements []models.Achievement,
+	game *domain.Game,
+	achievements []domain.Achievement,
 	labels, values []string,
 ) error {
 	progress := &ProgressRepository{db: repo.db}
@@ -50,7 +50,7 @@ func (repo *SteamRepository) SaveGame(
 			return err
 		}
 		if err := repo.UpsertGames(
-			ctx, tx, map[int]*models.Game{game.ID: game}, userID,
+			ctx, tx, map[int]*domain.Game{game.ID: game}, userID,
 		); err != nil {
 			return err
 		}

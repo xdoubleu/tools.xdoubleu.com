@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 type waitingTasks struct {
@@ -20,9 +20,9 @@ type waitingTasks struct {
 }
 
 func (s *waitingTasks) Move(
-	_ context.Context, _ uuid.UUID, status models.Status,
-) (*models.Task, error) {
-	return &models.Task{Status: status, Wait: &models.TaskWait{}}, nil
+	_ context.Context, _ uuid.UUID, status domain.Status,
+) (*domain.Task, error) {
+	return &domain.Task{Status: status, Wait: &domain.TaskWait{}}, nil
 }
 
 func (s *waitingTasks) ClearWait(context.Context, uuid.UUID) error {
@@ -34,17 +34,17 @@ func TestMoveStageEndsTheWaitOfATaskWaitingOnMove(t *testing.T) {
 	ctx := context.Background()
 	store := &waitingTasks{}
 
-	task, err := moveStage(ctx, store, uuid.New(), models.StatusReady)
+	task, err := moveStage(ctx, store, uuid.New(), domain.StatusReady)
 	require.NoError(t, err)
 	assert.Nil(t, task.Wait)
 	assert.Equal(t, 1, store.cleared)
 
-	task, err = moveStage(ctx, store, uuid.New(), models.StatusInReview)
+	task, err = moveStage(ctx, store, uuid.New(), domain.StatusInReview)
 	require.NoError(t, err)
 	assert.Nil(t, task.Wait, "a move to any column ends the wait")
 	assert.Equal(t, 2, store.cleared)
 
 	store.clearErr = errors.New("boom")
-	_, err = moveStage(ctx, store, uuid.New(), models.StatusDone)
+	_, err = moveStage(ctx, store, uuid.New(), domain.StatusDone)
 	require.Error(t, err)
 }

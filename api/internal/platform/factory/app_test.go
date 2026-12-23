@@ -22,7 +22,7 @@ import (
 	"tools.xdoubleu.com/internal/kit/testhelper"
 	sharedmocks "tools.xdoubleu.com/internal/mocks"
 	"tools.xdoubleu.com/internal/platform/factory"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const adminID = "factory-test-admin"
@@ -148,7 +148,7 @@ func code(err error) connect.Code {
 // taskKey is the primary key of the task a response calls by its T-<number> id.
 func taskKey(t *testing.T, ref string) uuid.UUID {
 	t.Helper()
-	number, ok := models.ParseTaskRef(ref)
+	number, ok := domain.ParseTaskRef(ref)
 	require.True(t, ok, ref)
 	var id uuid.UUID
 	require.NoError(t, testDB.QueryRow(context.Background(),

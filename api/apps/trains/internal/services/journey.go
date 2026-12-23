@@ -7,7 +7,7 @@ import (
 	"sort"
 	"time"
 
-	"tools.xdoubleu.com/apps/trains/internal/models"
+	"tools.xdoubleu.com/apps/trains/internal/domain"
 	"tools.xdoubleu.com/apps/trains/pkg/irail"
 )
 
@@ -65,7 +65,7 @@ func (s *JourneyService) SearchJourneys(
 	originStopID, destStopID string,
 	when time.Time,
 	arriveBy bool,
-) ([]models.JourneyOption, error) {
+) ([]domain.JourneyOption, error) {
 	for _, id := range []string{originStopID, destStopID} {
 		if _, ok, err := s.stations.ByID(ctx, id); err != nil {
 			return nil, err
@@ -79,7 +79,7 @@ func (s *JourneyService) SearchJourneys(
 		return nil, err
 	}
 
-	out := make([]models.JourneyOption, 0, len(conns))
+	out := make([]domain.JourneyOption, 0, len(conns))
 	for _, c := range conns {
 		if len(c.Legs) == 0 {
 			continue
@@ -100,11 +100,11 @@ func (s *JourneyService) MinTransferSeconds(_, _ string) int {
 func (s *JourneyService) option(
 	ctx context.Context,
 	legs []irail.Leg,
-) models.JourneyOption {
-	optLegs := make([]models.JourneyOptionLeg, len(legs))
+) domain.JourneyOption {
+	optLegs := make([]domain.JourneyOptionLeg, len(legs))
 	refs := make([]LegRef, len(legs))
 	for i, l := range legs {
-		optLegs[i] = models.JourneyOptionLeg{
+		optLegs[i] = domain.JourneyOptionLeg{
 			TripShortName:  l.Number,
 			RouteShortName: l.Type,
 			Headsign:       l.Direction,
@@ -125,7 +125,7 @@ func (s *JourneyService) option(
 			AlightTime:   l.Alight.Time,
 		}
 	}
-	return models.JourneyOption{
+	return domain.JourneyOption{
 		Legs:          optLegs,
 		DepartureTime: legs[0].Board.Time,
 		ArrivalTime:   legs[len(legs)-1].Alight.Time,

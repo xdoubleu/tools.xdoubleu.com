@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 )
 
@@ -34,7 +34,7 @@ func handleNotFound(err error) (bool, error) {
 func DeviceLacks(
 	held map[uuid.UUID]time.Time,
 	bookID uuid.UUID,
-	state *models.BookReadingState,
+	state *domain.BookReadingState,
 ) bool {
 	prev, onDevice := held[bookID]
 	return !onDevice || (state != nil && state.UpdatedAt.After(prev))
@@ -70,7 +70,7 @@ func (p *Protocol) GetState(
 		return nil, err
 	}
 	if state != nil {
-		states := map[uuid.UUID]*models.BookReadingState{bookID: state}
+		states := map[uuid.UUID]*domain.BookReadingState{bookID: state}
 		p.withSpans(ctx, userID, []uuid.UUID{bookID}, states, nil)
 		state = states[bookID]
 	}
@@ -114,7 +114,7 @@ func (p *Protocol) PutState(
 	}
 
 	rs := in.ReadingStates[len(in.ReadingStates)-1]
-	state := models.BookReadingState{ //nolint:exhaustruct //UpdatedAt set by DB
+	state := domain.BookReadingState{ //nolint:exhaustruct //UpdatedAt set by DB
 		UserID:  userID,
 		BookID:  bookID,
 		Percent: rs.CurrentBookmark.ProgressPercent,
@@ -144,7 +144,7 @@ func (p *Protocol) PutState(
 // It reports whether the position should be backfilled once translatable.
 func (p *Protocol) putLocation(
 	ctx context.Context,
-	state *models.BookReadingState,
+	state *domain.BookReadingState,
 	raw json.RawMessage,
 	status string,
 ) bool {
@@ -172,8 +172,8 @@ func (p *Protocol) putLocation(
 func (p *Protocol) syncSpans(
 	ctx context.Context,
 	userID, deviceID string,
-	books []models.KoboSyncBook,
-	states map[uuid.UUID]*models.BookReadingState,
+	books []domain.KoboSyncBook,
+	states map[uuid.UUID]*domain.BookReadingState,
 ) (map[uuid.UUID]time.Time, map[uuid.UUID]bool, error) {
 	held, err := p.d.Library.ListKoboDeviceHeld(ctx, deviceID)
 	if err != nil {
@@ -200,10 +200,10 @@ func (p *Protocol) withSpans(
 	ctx context.Context,
 	userID string,
 	kepubBooks []uuid.UUID,
-	states map[uuid.UUID]*models.BookReadingState,
+	states map[uuid.UUID]*domain.BookReadingState,
 	replaced map[uuid.UUID]bool,
 ) map[uuid.UUID]bool {
-	sub := make(map[uuid.UUID]*models.BookReadingState, len(kepubBooks))
+	sub := make(map[uuid.UUID]*domain.BookReadingState, len(kepubBooks))
 	for _, id := range kepubBooks {
 		if st := states[id]; st != nil {
 			sub[id] = st
@@ -234,11 +234,11 @@ func (p *Protocol) backfillPosition(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-	loc models.KoboLocation,
+	loc domain.KoboLocation,
 ) {
 	p.d.Background.Go(ctx, "kobo-position-backfill", func(ctx context.Context) {
 		p.d.Positions.BackfillKoboPosition(ctx, userID, bookID, loc,
-			func(ctx context.Context, pos models.ReadingPosition) error {
+			func(ctx context.Context, pos domain.ReadingPosition) error {
 				return p.d.Library.SetKoboPosition(ctx, userID, bookID, loc, pos)
 			})
 	})
@@ -249,8 +249,8 @@ func (p *Protocol) backfillPosition(
 func (p *Protocol) changedReadingStates(
 	ctx context.Context,
 	deviceID string,
-	books []models.KoboSyncBook,
-	stateByBook map[uuid.UUID]*models.BookReadingState,
+	books []domain.KoboSyncBook,
+	stateByBook map[uuid.UUID]*domain.BookReadingState,
 	held map[uuid.UUID]time.Time,
 	pending map[uuid.UUID]bool,
 ) ([]json.RawMessage, error) {
@@ -278,17 +278,17 @@ func (p *Protocol) changedReadingStates(
 
 // parseLocation reads CurrentBookmark.Location as {Source,Type,Value},
 // falling back to a bare string (Value only). An empty Value is no location.
-func parseLocation(raw json.RawMessage) *models.KoboLocation {
+func parseLocation(raw json.RawMessage) *domain.KoboLocation {
 	if len(raw) == 0 {
 		return nil
 	}
-	var loc models.KoboLocation
+	var loc domain.KoboLocation
 	if err := json.Unmarshal(raw, &loc); err == nil && loc.Value != "" {
 		return &loc
 	}
 	var s string
 	if err := json.Unmarshal(raw, &s); err == nil && s != "" {
-		return &models.KoboLocation{Source: "", Type: "", Value: s}
+		return &domain.KoboLocation{Source: "", Type: "", Value: s}
 	}
 	return nil
 }
@@ -305,7 +305,7 @@ func parseTime(s string) *time.Time {
 // statusForPercent derives StatusInfo.Status from percent alone.
 func statusForPercent(percent int) string {
 	switch {
-	case percent >= models.MaxProgressPercent:
+	case percent >= domain.MaxProgressPercent:
 		return statusFinished
 	case percent > 0:
 		return statusReading
@@ -316,10 +316,10 @@ func statusForPercent(percent int) string {
 
 // buildState renders a reading state. LastModified is the server's
 // updated_at, so every server change looks newer to the device.
-func buildState(id string, state *models.BookReadingState) *ReadingState {
+func buildState(id string, state *domain.BookReadingState) *ReadingState {
 	ts := epoch
 	percent := 0
-	var loc *models.KoboLocation
+	var loc *domain.KoboLocation
 	if state != nil {
 		ts = state.UpdatedAt.UTC().Format(time.RFC3339)
 		percent = state.Percent

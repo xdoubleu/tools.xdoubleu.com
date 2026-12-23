@@ -3,7 +3,7 @@ package services
 import (
 	"context"
 
-	"tools.xdoubleu.com/apps/trains/internal/models"
+	"tools.xdoubleu.com/apps/trains/internal/domain"
 )
 
 // JourneyTopics is the push channel a watched journey is published on.
@@ -29,7 +29,7 @@ func NewJourneyWatchService(
 // invalid or unresolvable journey opens no topic.
 func (s *JourneyWatchService) Watch(
 	ctx context.Context, journeyID string,
-) (*models.JourneyDetail, error) {
+) (*domain.JourneyDetail, error) {
 	if journeyID == "" {
 		return nil, ErrJourneyIDRequired
 	}

@@ -13,12 +13,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/pkg/ebooks"
 )
 
 func TestPositionService_PanicCachesEmptyAndLogs(t *testing.T) {
-	f := newTranslatorFixture(t, nil, models.FileFormatEPUB, time.Minute)
+	f := newTranslatorFixture(t, nil, domain.FileFormatEPUB, time.Minute)
 	f.store.panics = true
 	ctx := context.Background()
 
@@ -30,7 +30,7 @@ func TestPositionService_PanicCachesEmptyAndLogs(t *testing.T) {
 }
 
 func TestPositionService_SuccessLogsNothing(t *testing.T) {
-	f := newTranslatorFixture(t, nil, models.FileFormatEPUB, time.Minute)
+	f := newTranslatorFixture(t, nil, domain.FileFormatEPUB, time.Minute)
 	require.NotNil(t, settledPosition(
 		t, f.svc, context.Background(), f.bookID, chapterTwoSpan("kobo.1.2")))
 	assert.Empty(t, f.logs.messages())
@@ -38,8 +38,8 @@ func TestPositionService_SuccessLogsNothing(t *testing.T) {
 
 func TestPositionService_LookupErrorsAreLoggedNotFoundIsNot(t *testing.T) {
 	ctx := context.Background()
-	f := newTranslatorFixture(t, nil, models.FileFormatEPUB, time.Minute)
-	f.files.byFormat = map[string]*models.BookFile{}
+	f := newTranslatorFixture(t, nil, domain.FileFormatEPUB, time.Minute)
+	f.files.byFormat = map[string]*domain.BookFile{}
 	assert.Nil(t, settledPosition(t, f.svc, ctx, f.bookID, chapterTwoSpan("kobo.1.2")))
 	assert.Empty(t, f.logs.messages())
 
@@ -49,13 +49,13 @@ func TestPositionService_LookupErrorsAreLoggedNotFoundIsNot(t *testing.T) {
 }
 
 func TestPositionService_BackfillStoreErrorIsLogged(t *testing.T) {
-	f := newTranslatorFixture(t, nil, models.FileFormatEPUB, time.Minute)
+	f := newTranslatorFixture(t, nil, domain.FileFormatEPUB, time.Minute)
 	ctx := context.Background()
-	ok := func(context.Context, models.ReadingPosition) error { return nil }
+	ok := func(context.Context, domain.ReadingPosition) error { return nil }
 	f.svc.BackfillKoboPosition(ctx, "u", f.bookID, chapterTwoSpan("kobo.1.2"), ok)
 	assert.Empty(t, f.logs.messages())
 
-	failing := func(context.Context, models.ReadingPosition) error {
+	failing := func(context.Context, domain.ReadingPosition) error {
 		return errors.New("write failed")
 	}
 	f.svc.BackfillKoboPosition(ctx, "u", f.bookID, chapterTwoSpan("kobo.1.2"), failing)
@@ -63,7 +63,7 @@ func TestPositionService_BackfillStoreErrorIsLogged(t *testing.T) {
 }
 
 func TestPositionService_PendingGraceIsExclusive(t *testing.T) {
-	f := newTranslatorFixture(t, nil, models.FileFormatEPUB, time.Minute)
+	f := newTranslatorFixture(t, nil, domain.FileFormatEPUB, time.Minute)
 	clock := time.Date(2026, 10, 1, 8, 0, 0, 0, time.UTC)
 	f.svc.now = func() time.Time { return clock }
 	key := spanMapKey{kepubID: uuid.New(), sourceID: uuid.New(), version: 1}
@@ -79,7 +79,7 @@ func TestPositionService_PendingGraceIsExclusive(t *testing.T) {
 }
 
 func TestOpenZip_DownloadSizeCap(t *testing.T) {
-	f := newTranslatorFixture(t, nil, models.FileFormatEPUB, time.Minute)
+	f := newTranslatorFixture(t, nil, domain.FileFormatEPUB, time.Minute)
 	ctx := context.Background()
 	kepub, ok := f.store.GetContent("kepub")
 	require.True(t, ok)
@@ -96,7 +96,7 @@ func TestOpenZip_DownloadSizeCap(t *testing.T) {
 }
 
 func TestOpenZip_RejectsZipBomb(t *testing.T) {
-	f := newTranslatorFixture(t, nil, models.FileFormatEPUB, time.Minute)
+	f := newTranslatorFixture(t, nil, domain.FileFormatEPUB, time.Minute)
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
 	w, err := zw.CreateRaw(&zip.FileHeader{ //nolint:exhaustruct //raw entry

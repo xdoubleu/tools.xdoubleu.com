@@ -9,12 +9,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/feeds/connect"
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/apps/feeds/internal/services"
 	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/logging"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 var errStore = errors.New("store down")
@@ -33,7 +33,7 @@ func (failingPrefs) UnsubscribeByToken(context.Context, string) (bool, error) {
 
 func (failingPrefs) ListDailyDue(
 	context.Context, time.Time,
-) ([]models.DailyRecipient, error) {
+) ([]domain.DailyRecipient, error) {
 	return nil, errStore
 }
 func (failingPrefs) MarkDailySent(context.Context, string, time.Time) error {

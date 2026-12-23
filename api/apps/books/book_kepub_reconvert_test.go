@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 )
 
@@ -33,7 +33,7 @@ func TestConnectGetKEPUBStatus_StaleKEPUBReportsConverting(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	_, bookID := uploadFileForOwner(t, userID, models.FileFormatEPUB)
+	_, bookID := uploadFileForOwner(t, userID, domain.FileFormatEPUB)
 	insertStaleKEPUBRow(t, bookID, userID)
 
 	req := &booksv1.GetKEPUBStatusRequest{BookId: bookID.String()}
@@ -43,7 +43,7 @@ func TestConnectGetKEPUBStatus_StaleKEPUBReportsConverting(t *testing.T) {
 	resp, err := client.GetKEPUBStatus(ctx, req)
 	require.NoError(t, err)
 	assert.True(t, resp.HasEpub)
-	assert.Equal(t, models.FileStatusConverting, resp.KepubStatus)
+	assert.Equal(t, domain.FileStatusConverting, resp.KepubStatus)
 
 	// The read queued the reconversion; the workers role's drain resolves it.
 	drainKEPUBQueue(t)
@@ -52,7 +52,7 @@ func TestConnectGetKEPUBStatus_StaleKEPUBReportsConverting(t *testing.T) {
 	)
 	require.NoError(t, err)
 	assert.False(t, status.KepubStale)
-	assert.Equal(t, models.FileStatusReady, status.KepubStatus)
+	assert.Equal(t, domain.FileStatusReady, status.KepubStatus)
 }
 
 // TestKEPUBQueue_RequestsCollapseAndDrainClears: repeated requests for one book
@@ -60,7 +60,7 @@ func TestConnectGetKEPUBStatus_StaleKEPUBReportsConverting(t *testing.T) {
 func TestKEPUBQueue_RequestsCollapseAndDrainClears(t *testing.T) {
 	ctx := context.Background()
 	owner := "kepub-queue-" + uuid.NewString()
-	_, bookID := uploadFileForOwner(t, owner, models.FileFormatEPUB)
+	_, bookID := uploadFileForOwner(t, owner, domain.FileFormatEPUB)
 
 	for range 2 {
 		require.NoError(
@@ -83,10 +83,10 @@ func TestKEPUBQueue_RequestsCollapseAndDrainClears(t *testing.T) {
 	assert.Zero(t, queued)
 
 	kepub, err := testApp.TestSeeds().Repositories.BookFiles.GetByBookAndFormat(
-		ctx, owner, bookID, models.FileFormatKEPUB,
+		ctx, owner, bookID, domain.FileFormatKEPUB,
 	)
 	require.NoError(t, err)
-	assert.Equal(t, models.FileStatusReady, kepub.Status)
+	assert.Equal(t, domain.FileStatusReady, kepub.Status)
 }
 
 // lockRow holds FOR UPDATE on a book_files row in its own transaction, which
@@ -135,17 +135,17 @@ func insertStaleKEPUBFrom(
 	t *testing.T,
 	bookID uuid.UUID,
 	sourceID uuid.UUID,
-) *models.BookFile {
+) *domain.BookFile {
 	t.Helper()
 	stale, err := testApp.TestSeeds().Repositories.BookFiles.Insert(
 		context.Background(),
-		models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+		domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 			BookID:       bookID,
 			UserID:       userID,
-			Format:       models.FileFormatKEPUB,
+			Format:       domain.FileFormatKEPUB,
 			StorageKey:   "users/" + userID + "/books/" + bookID.String() + "/old.kepub",
 			SizeBytes:    8,
-			Status:       models.FileStatusReady,
+			Status:       domain.FileStatusReady,
 			SourceFileID: &sourceID,
 		},
 	)
@@ -161,7 +161,7 @@ func countKEPUBRows(t *testing.T, bookID uuid.UUID) int {
 	require.NoError(t, err)
 	n := 0
 	for _, f := range files {
-		if f.Format == models.FileFormatKEPUB {
+		if f.Format == domain.FileFormatKEPUB {
 			n++
 		}
 	}
@@ -208,11 +208,11 @@ func TestBookFilesReplace_FailedInsertKeepsStaleRow(t *testing.T) {
 
 	_, err := testApp.TestSeeds().Repositories.BookFiles.Replace(
 		context.Background(), stale.ID,
-		models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+		domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 			BookID: book.ID,
 			UserID: userID,
 			Format: "not-a-format",
-			Status: models.FileStatusConverting,
+			Status: domain.FileStatusConverting,
 		},
 	)
 	require.Error(t, err)
@@ -222,7 +222,7 @@ func TestBookFilesReplace_FailedInsertKeepsStaleRow(t *testing.T) {
 		stale.ID,
 	)
 	require.NoError(t, err)
-	assert.Equal(t, models.FileStatusReady, kept.Status)
+	assert.Equal(t, domain.FileStatusReady, kept.Status)
 }
 
 // TestEnsureKEPUB_InProgressPlaceholderIsKept: a converting placeholder
@@ -236,11 +236,11 @@ func TestEnsureKEPUB_InProgressPlaceholderIsKept(t *testing.T) {
 	sourceID := source.ID
 	placeholder, err := testApp.TestSeeds().Repositories.BookFiles.Insert(
 		context.Background(),
-		models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+		domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 			BookID:       book.ID,
 			UserID:       userID,
-			Format:       models.FileFormatKEPUB,
-			Status:       models.FileStatusConverting,
+			Format:       domain.FileFormatKEPUB,
+			Status:       domain.FileStatusConverting,
 			SourceFileID: &sourceID,
 		},
 	)
@@ -249,7 +249,7 @@ func TestEnsureKEPUB_InProgressPlaceholderIsKept(t *testing.T) {
 	result, err := conv.EnsureKEPUB(context.Background(), userID, book.ID)
 	require.NoError(t, err)
 	assert.Equal(t, placeholder.ID, result.ID)
-	assert.Equal(t, models.FileStatusConverting, result.Status)
+	assert.Equal(t, domain.FileStatusConverting, result.Status)
 	assert.Equal(t, 1, countKEPUBRows(t, book.ID))
 }
 
@@ -264,7 +264,7 @@ func TestEnsureKEPUB_ConcurrentStaleReplacement(t *testing.T) {
 	insertStaleKEPUBFrom(t, book.ID, source.ID)
 
 	holder, release := lockRow(t, source.ID)
-	results := make(chan *models.BookFile, 2)
+	results := make(chan *domain.BookFile, 2)
 	errs := make(chan error, 2)
 	run := func() {
 		f, err := conv.EnsureKEPUB(context.Background(), userID, book.ID)

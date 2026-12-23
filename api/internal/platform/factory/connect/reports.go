@@ -7,10 +7,10 @@ import (
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 	"tools.xdoubleu.com/internal/platform/factory/present"
 )
@@ -31,8 +31,8 @@ func (h *reportConnectHandler) ReportProblem(
 			connect.CodeUnauthenticated, "user not authenticated",
 		)
 	}
-	actor := models.Actor{
-		Kind:    models.ActorHuman,
+	actor := domain.Actor{
+		Kind:    domain.ActorHuman,
 		ID:      user.ID,
 		Browser: false,
 		Admin:   false,
@@ -54,7 +54,7 @@ func (h *reportConnectHandler) ReportProblem(
 	if err != nil {
 		return nil, present.MapError(err)
 	}
-	return &factoryv1.ReportProblemResponse{TaskId: models.TaskRef(task.Number)}, nil
+	return &factoryv1.ReportProblemResponse{TaskId: domain.TaskRef(task.Number)}, nil
 }
 
 // reportKindFromProto maps unspecified to "", which the service rejects.

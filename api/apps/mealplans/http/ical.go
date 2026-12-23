@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/mealplans/internal/models"
+	"tools.xdoubleu.com/apps/mealplans/internal/domain"
 	"tools.xdoubleu.com/apps/mealplans/internal/services"
 )
 
@@ -27,7 +27,7 @@ func NewHandler(plans *services.PlanService, logger *slog.Logger) *Handler {
 	return &Handler{plans: plans, logger: logger}
 }
 
-func renderICalFeed(plan *models.Plan, meals []models.PlanMeal) string {
+func renderICalFeed(plan *domain.Plan, meals []domain.PlanMeal) string {
 	var sb strings.Builder
 
 	writeln := func(s string) {
@@ -58,7 +58,7 @@ func renderICalFeed(plan *models.Plan, meals []models.PlanMeal) string {
 
 		var slot, dtstart, dtend string
 		switch meal.MealSlot {
-		case models.SlotBreakfast:
+		case domain.SlotBreakfast:
 			slot = "Breakfast"
 			dtstart = dateStr + "T080000"
 			dtend = dateStr + "T090000"

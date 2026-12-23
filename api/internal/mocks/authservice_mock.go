@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/http"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/auth"
 )
 
@@ -54,12 +54,12 @@ func (m *MockedAuthService) withUser(r *http.Request) context.Context {
 	return context.WithValue(ctx, constants.UserContextKey, m.mockUser())
 }
 
-func (m *MockedAuthService) mockUser() models.User {
-	role := models.RoleUser
+func (m *MockedAuthService) mockUser() domain.User {
+	role := domain.RoleUser
 	if m.isAdmin {
-		role = models.RoleAdmin
+		role = domain.RoleAdmin
 	}
-	return models.User{
+	return domain.User{
 		ID:          m.userID,
 		Email:       mockUserEmail,
 		Role:        role,
@@ -108,8 +108,8 @@ func (m *MockedAuthService) AppAccess(
 
 func (m *MockedAuthService) GetAllUsers(
 	_ context.Context,
-) ([]models.User, error) {
-	return []models.User{m.mockUser()}, nil
+) ([]domain.User, error) {
+	return []domain.User{m.mockUser()}, nil
 }
 
 func (m *MockedAuthService) SignOut(

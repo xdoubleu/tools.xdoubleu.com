@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
-	sharedmodels "tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 )
 
 type fakeResync struct {
@@ -69,7 +69,7 @@ func TestCatalog_RejectsNonAdminBeforeTouchingStorage(t *testing.T) {
 		t, svc.ApplyBookSource(ctx, member, id, "unicat", 0, "", ""), ErrAdminRequired,
 	)
 	require.ErrorIs(t, svc.SetBookISBN(ctx, member, id, "9780140449112"), ErrAdminRequired)
-	_, err = svc.UpdateBook(ctx, member, id, new(models.Book), "")
+	_, err = svc.UpdateBook(ctx, member, id, new(domain.Book), "")
 	require.ErrorIs(t, err, ErrAdminRequired)
 	_, err = svc.GetSourceStats(ctx, member)
 	require.ErrorIs(t, err, ErrAdminRequired)
@@ -108,7 +108,7 @@ func TestCatalog_AdminEditValidation(t *testing.T) {
 
 	bad := "123"
 	//nolint:exhaustruct // only ISBN13 needed
-	withBadISBN := &models.Book{ISBN13: &bad}
+	withBadISBN := &domain.Book{ISBN13: &bad}
 	_, err = svc.UpdateBook(ctx, admin, id, withBadISBN, "")
 	require.ErrorIs(t, err, ErrISBNLength)
 }

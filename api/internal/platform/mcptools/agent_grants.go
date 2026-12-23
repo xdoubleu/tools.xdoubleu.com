@@ -8,9 +8,9 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	"tools.xdoubleu.com/internal/models"
 )
 
 // factoryApp owns the factory_ tools, for agents and people holding the grant.
@@ -28,8 +28,8 @@ func AgentGrants() mcp.Middleware {
 		return func(
 			ctx context.Context, method string, req mcp.Request,
 		) (mcp.Result, error) {
-			user := contexttools.GetValue[models.User](ctx, constants.UserContextKey)
-			if user == nil || user.Role != models.RoleAgent {
+			user := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
+			if user == nil || user.Role != domain.RoleAgent {
 				return hideAgentTools(ctx, method, req, next)
 			}
 			ctx = actAsPrincipal(ctx, user, method, req)
@@ -43,7 +43,7 @@ func AgentGrants() mcp.Middleware {
 // role and grants stay the agent's. factory_ tools, admin and observability
 // tools keep the agent's own identity.
 func actAsPrincipal(
-	ctx context.Context, user *models.User, method string, req mcp.Request,
+	ctx context.Context, user *domain.User, method string, req mcp.Request,
 ) context.Context {
 	if user.PrincipalID == "" {
 		return ctx
@@ -129,9 +129,9 @@ func hideAgentTools(
 	ctx context.Context, method string, req mcp.Request, next mcp.MethodHandler,
 ) (mcp.Result, error) {
 	res, err := next(ctx, method, req)
-	user := contexttools.GetValue[models.User](ctx, constants.UserContextKey)
-	if user != nil && user.Role != models.RoleService &&
-		(user.Role == models.RoleAdmin || slices.Contains(user.AppAccess, factoryApp)) {
+	user := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
+	if user != nil && user.Role != domain.RoleService &&
+		(user.Role == domain.RoleAdmin || slices.Contains(user.AppAccess, factoryApp)) {
 		return res, err
 	}
 	if list, ok := res.(*mcp.ListToolsResult); ok && err == nil && method == "tools/list" {

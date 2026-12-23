@@ -4,25 +4,25 @@ import (
 	"golang.org/x/oauth2"
 
 	"tools.xdoubleu.com/internal/config"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/github"
 	"tools.xdoubleu.com/internal/platform/sentryapi"
 )
 
 // oauthProviderDef maps a provider name to its config builder.
 type oauthProviderDef struct {
-	provider models.OAuthProvider
+	provider domain.OAuthProvider
 	conf     func(cfg config.Config) *oauth2.Config
 }
 
 //nolint:gochecknoglobals // fixed provider table, not runtime-configurable
 var oauthProviders = map[string]oauthProviderDef{
 	"github": {
-		provider: models.OAuthProviderGithub,
+		provider: domain.OAuthProviderGithub,
 		conf:     oauthConfigForGithub,
 	},
 	"sentry": {
-		provider: models.OAuthProviderSentry,
+		provider: domain.OAuthProviderSentry,
 		conf:     oauthConfigForSentry,
 	},
 }

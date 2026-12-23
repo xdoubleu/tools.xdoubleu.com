@@ -17,11 +17,11 @@ import (
 
 	"tools.xdoubleu.com/apps/feeds"
 	"tools.xdoubleu.com/internal/config"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/crypto"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 	essentialogger "tools.xdoubleu.com/internal/kit/logging"
 	"tools.xdoubleu.com/internal/kit/sentrytools"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/account"
 	"tools.xdoubleu.com/internal/platform/auth"
 	"tools.xdoubleu.com/internal/platform/communication/httptools"
@@ -327,7 +327,7 @@ func newObservabilityClients(
 	githubClient := github.New(
 		logger,
 		oauthconn.NewTokenFunc(
-			oauthConnRepo, models.OAuthProviderGithub,
+			oauthConnRepo, domain.OAuthProviderGithub,
 			github.OAuthConfig(
 				config.GithubOAuthClientID, config.GithubOAuthClientSecret,
 				config.APIURL,
@@ -343,7 +343,7 @@ func newObservabilityClients(
 	sentryClient := sentryapi.New(
 		logger,
 		oauthconn.NewTokenFunc(
-			oauthConnRepo, models.OAuthProviderSentry,
+			oauthConnRepo, domain.OAuthProviderSentry,
 			sentryapi.OAuthConfig(
 				config.SentryOAuthClientID, config.SentryOAuthClientSecret,
 				config.APIURL,

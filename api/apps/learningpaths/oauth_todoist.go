@@ -4,9 +4,9 @@ import (
 	"log/slog"
 	"net/http"
 
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 // todoistOAuthCallbackRoute is the browser leg of the per-user Todoist OAuth

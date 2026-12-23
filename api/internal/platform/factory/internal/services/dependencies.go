@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 var (
@@ -47,7 +47,7 @@ func (s *TaskService) checkDependencies(ctx context.Context, body string) error 
 }
 
 // droppedMissing names the numbers no found task carries.
-func droppedMissing(nums []int64, found []models.Task) []string {
+func droppedMissing(nums []int64, found []domain.Task) []string {
 	have := make(map[int64]bool, len(found))
 	for i := range found {
 		have[found[i].Number] = true
@@ -57,7 +57,7 @@ func droppedMissing(nums []int64, found []models.Task) []string {
 	for _, n := range nums {
 		if !have[n] && !seen[n] {
 			seen[n] = true
-			out = append(out, models.TaskRef(n))
+			out = append(out, domain.TaskRef(n))
 		}
 	}
 	return out

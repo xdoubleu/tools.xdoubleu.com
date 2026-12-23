@@ -6,12 +6,12 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/protomap"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 // GetPhysicalCopy returns the details of the user's physical copy.
@@ -50,14 +50,14 @@ func (h *Handler) UpdatePhysicalCopy(
 	if err != nil {
 		return nil, err
 	}
-	c := models.PhysicalCopy{
+	c := domain.PhysicalCopy{
 		PageCount:     int(req.GetCopy().GetPageCount()),
 		TextStartPage: int(req.GetCopy().GetTextStartPage()),
 		Anchors:       nil,
 		Syncable:      false,
 	}
 	for _, a := range req.GetCopy().GetAnchors() {
-		c.Anchors = append(c.Anchors, models.PhysicalAnchor{
+		c.Anchors = append(c.Anchors, domain.PhysicalAnchor{
 			Page:   int(a.GetPage()),
 			Href:   a.GetPosition().GetHref(),
 			Offset: int(a.GetPosition().GetOffset()),
@@ -88,7 +88,7 @@ func physicalCopyCaller(
 	return user.ID, bookID, nil
 }
 
-func physicalCopyToProto(c models.PhysicalCopy) *booksv1.PhysicalCopy {
+func physicalCopyToProto(c domain.PhysicalCopy) *booksv1.PhysicalCopy {
 	out := &booksv1.PhysicalCopy{
 		PageCount:     protomap.Int32FromInt(c.PageCount),
 		TextStartPage: protomap.Int32FromInt(c.TextStartPage),
@@ -97,7 +97,7 @@ func physicalCopyToProto(c models.PhysicalCopy) *booksv1.PhysicalCopy {
 	for _, a := range c.Anchors {
 		out.Anchors = append(out.Anchors, &booksv1.PhysicalAnchor{
 			Page: protomap.Int32FromInt(a.Page),
-			Position: protomap.ReadingPositionToProto(models.ReadingPosition{
+			Position: protomap.ReadingPositionToProto(domain.ReadingPosition{
 				Href: a.Href, Offset: a.Offset, Page: 0,
 			}),
 		})

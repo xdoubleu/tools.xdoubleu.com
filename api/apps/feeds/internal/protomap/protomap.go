@@ -5,11 +5,11 @@ package protomap
 import (
 	"time"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
 )
 
-func Feed(f models.Feed) *feedsv1.Feed {
+func Feed(f domain.Feed) *feedsv1.Feed {
 	lastFetched := ""
 	if f.LastFetchedAt != nil {
 		lastFetched = f.LastFetchedAt.Format(time.RFC3339)
@@ -34,7 +34,7 @@ func Feed(f models.Feed) *feedsv1.Feed {
 }
 
 // Item maps the model to its wire message.
-func Item(item models.Item) *feedsv1.Item {
+func Item(item domain.Item) *feedsv1.Item {
 	readAt := ""
 	if item.ReadAt != nil {
 		readAt = item.ReadAt.Format(time.RFC3339)
@@ -82,9 +82,9 @@ func formatOptionalTime(t *time.Time) string {
 }
 
 // FilterRule maps the model to its wire message.
-func FilterRule(r models.FilterRule) *feedsv1.FilterRule {
+func FilterRule(r domain.FilterRule) *feedsv1.FilterRule {
 	kind := feedsv1.FilterRuleKind_FILTER_RULE_KIND_TITLE
-	if r.Kind == models.FilterRuleKindCategory {
+	if r.Kind == domain.FilterRuleKindCategory {
 		kind = feedsv1.FilterRuleKind_FILTER_RULE_KIND_CATEGORY
 	}
 	feedID := ""
@@ -103,7 +103,7 @@ func FilterRule(r models.FilterRule) *feedsv1.FilterRule {
 
 // FilterRuleSuggestion maps the model to its wire message.
 func FilterRuleSuggestion(
-	s models.FilterRuleSuggestion,
+	s domain.FilterRuleSuggestion,
 ) *feedsv1.FilterRuleSuggestion {
 	return &feedsv1.FilterRuleSuggestion{
 		FeedId:    s.FeedID.String(),
@@ -117,7 +117,7 @@ func FilterRuleSuggestion(
 }
 
 // DropSuggestion maps the model to its wire message.
-func DropSuggestion(s models.DropSuggestion) *feedsv1.DropSuggestion {
+func DropSuggestion(s domain.DropSuggestion) *feedsv1.DropSuggestion {
 	return &feedsv1.DropSuggestion{
 		FeedId:              s.FeedID.String(),
 		FeedTitle:           s.FeedTitle,
@@ -131,7 +131,7 @@ func DropSuggestion(s models.DropSuggestion) *feedsv1.DropSuggestion {
 }
 
 // CuratedItem maps a ranked item with its source, summary and reason.
-func CuratedItem(it models.CuratedItem) *feedsv1.CuratedItem {
+func CuratedItem(it domain.CuratedItem) *feedsv1.CuratedItem {
 	return &feedsv1.CuratedItem{
 		Item:    Item(it.Item),
 		Source:  it.FeedTitle,

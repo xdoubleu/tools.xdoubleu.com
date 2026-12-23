@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
 )
 
@@ -44,7 +44,7 @@ func (a *Feeds) ListConsumption(
 	return events, nil
 }
 
-func itemSignal(item models.EngagedItem) (consumption.Signal, string) {
+func itemSignal(item domain.EngagedItem) (consumption.Signal, string) {
 	switch {
 	case item.Bookmarked:
 		return consumption.StrongPositive, "bookmarked"

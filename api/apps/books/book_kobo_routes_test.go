@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/services/conversion"
 )
 
@@ -492,7 +492,7 @@ func koboReq(t *testing.T, method, url string, body []byte) *http.Request {
 // (rawToken, bookID). ownerID must be unique per run.
 func setupKoboSyncBook(t *testing.T, ownerID string) (string, uuid.UUID) {
 	t.Helper()
-	_, bookID := uploadFileForOwner(t, ownerID, models.FileFormatEPUB)
+	_, bookID := uploadFileForOwner(t, ownerID, domain.FileFormatEPUB)
 	_, err := testApp.TestSeeds().Services.Conversion.EnsureKEPUB(
 		context.Background(), ownerID, bookID,
 	)
@@ -508,7 +508,7 @@ func setupKoboSyncBook(t *testing.T, ownerID string) (string, uuid.UUID) {
 // returns (rawToken, bookID).
 func setupKoboPDFOnlyBook(t *testing.T, ownerID string) (string, uuid.UUID) {
 	t.Helper()
-	_, bookID := uploadFileForOwner(t, ownerID, models.FileFormatPDF)
+	_, bookID := uploadFileForOwner(t, ownerID, domain.FileFormatPDF)
 	require.NoError(t, testApp.TestSeeds().Services.Books.EnableKoboSync(
 		context.Background(), ownerID, bookID,
 	))
@@ -642,7 +642,7 @@ func TestKoboLibrarySync_ConvertingKEPUBSkipped(t *testing.T) {
 	rawToken := registerTestDevice(t, owner)
 
 	// No ready KEPUB row: simulates a book still converting.
-	_, bookID := uploadFileForOwner(t, owner, models.FileFormatEPUB)
+	_, bookID := uploadFileForOwner(t, owner, domain.FileFormatEPUB)
 	require.NoError(t, testApp.TestSeeds().Services.Books.EnableKoboSync(
 		context.Background(), owner, bookID,
 	))
@@ -1746,7 +1746,7 @@ func TestKoboLibrarySync_DisabledBook_EmitsRemoval(t *testing.T) {
 	rawToken, bookID := setupKoboSyncBook(t, owner)
 
 	require.NoError(t, testApp.TestSeeds().Services.Books.ToggleTag(
-		context.Background(), owner, bookID, models.TagKoboSync,
+		context.Background(), owner, bookID, domain.TagKoboSync,
 	))
 
 	resp, err := http.DefaultClient.Do(
@@ -1797,7 +1797,7 @@ func TestKoboLibrarySync_ReenabledBook_NoRemoval(t *testing.T) {
 	rawToken, bookID := setupKoboSyncBook(t, owner)
 
 	require.NoError(t, testApp.TestSeeds().Services.Books.ToggleTag(
-		context.Background(), owner, bookID, models.TagKoboSync,
+		context.Background(), owner, bookID, domain.TagKoboSync,
 	))
 	require.NoError(t, testApp.TestSeeds().Services.Books.EnableKoboSync(
 		context.Background(), owner, bookID,

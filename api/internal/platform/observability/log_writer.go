@@ -10,7 +10,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 const (
@@ -25,7 +25,7 @@ var logEntriesDropped = promauto.NewCounterVec(prometheus.CounterOpts{
 }, []string{"reason"})
 
 type logBatchInserter interface {
-	InsertBatch(ctx context.Context, entries []models.LogEntry) error
+	InsertBatch(ctx context.Context, entries []domain.LogEntry) error
 }
 
 type logWriterOptions struct {
@@ -59,7 +59,7 @@ func defaultLogWriterOptions() logWriterOptions {
 type logWriter struct {
 	inserter  logBatchInserter
 	opts      logWriterOptions
-	entries   chan models.LogEntry
+	entries   chan domain.LogEntry
 	stop      chan struct{}
 	done      chan struct{}
 	closeOnce sync.Once
@@ -74,7 +74,7 @@ func newLogWriter(inserter logBatchInserter, opts logWriterOptions) *logWriter {
 	w := &logWriter{
 		inserter:  inserter,
 		opts:      opts,
-		entries:   make(chan models.LogEntry, opts.queueSize),
+		entries:   make(chan domain.LogEntry, opts.queueSize),
 		stop:      make(chan struct{}),
 		done:      make(chan struct{}),
 		closeOnce: sync.Once{},
@@ -86,7 +86,7 @@ func newLogWriter(inserter logBatchInserter, opts logWriterOptions) *logWriter {
 }
 
 // enqueue never blocks: a full queue drops the entry.
-func (w *logWriter) enqueue(entry models.LogEntry) {
+func (w *logWriter) enqueue(entry domain.LogEntry) {
 	select {
 	case <-w.stop:
 		return
@@ -106,8 +106,8 @@ func (w *logWriter) run() {
 	ticker := time.NewTicker(w.opts.flushInterval)
 	defer ticker.Stop()
 
-	batch := make([]models.LogEntry, 0, w.opts.batchSize)
-	add := func(entry models.LogEntry) {
+	batch := make([]domain.LogEntry, 0, w.opts.batchSize)
+	add := func(entry domain.LogEntry) {
 		batch = append(batch, entry)
 		if len(batch) >= w.opts.batchSize {
 			batch = w.flush(batch)
@@ -136,7 +136,7 @@ func (w *logWriter) run() {
 // flush inserts batch and returns it emptied for reuse. A batch is all or
 // none, so when the server rejects it (one bad row, e.g. a NUL byte) the rows
 // are retried one by one; any other failure drops the batch.
-func (w *logWriter) flush(batch []models.LogEntry) []models.LogEntry {
+func (w *logWriter) flush(batch []domain.LogEntry) []domain.LogEntry {
 	if len(batch) == 0 {
 		return batch
 	}

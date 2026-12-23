@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/pkg/hardcover"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/logging"
@@ -17,7 +17,7 @@ import (
 
 type fakeSeriesBooks struct {
 	BookStore
-	owned map[string][]models.UserBook
+	owned map[string][]domain.UserBook
 	// batchReads and totalWrites count the calls ListSeries makes.
 	batchReads, totalWrites int
 	totalsErr               error
@@ -27,7 +27,7 @@ func (f *fakeSeriesBooks) ListUserBooksInSeries(
 	_ context.Context,
 	_ string,
 	name string,
-) ([]models.UserBook, error) {
+) ([]domain.UserBook, error) {
 	return f.owned[name], nil
 }
 
@@ -35,9 +35,9 @@ func (f *fakeSeriesBooks) ListUserBooksInSeriesNames(
 	_ context.Context,
 	_ string,
 	names []string,
-) (map[string][]models.UserBook, error) {
+) (map[string][]domain.UserBook, error) {
 	f.batchReads++
-	out := map[string][]models.UserBook{}
+	out := map[string][]domain.UserBook{}
 	for _, n := range names {
 		if b, ok := f.owned[n]; ok {
 			out[n] = b
@@ -104,10 +104,10 @@ func (f *fakeSeriesStore) SetSeriesNotASeries(
 func (f *fakeSeriesStore) ListSeriesEntries(
 	context.Context,
 	string,
-) ([]models.SeriesEntry, error) {
-	var out []models.SeriesEntry
+) ([]domain.SeriesEntry, error) {
+	var out []domain.SeriesEntry
 	for name, dropped := range f.entries {
-		out = append(out, models.SeriesEntry{
+		out = append(out, domain.SeriesEntry{
 			Name: name, Dropped: dropped, NotASeries: f.notSeries[name],
 		})
 	}
@@ -121,18 +121,18 @@ func (f *fakeSeriesStore) ListStartedSeriesNames(
 	return f.started, nil
 }
 
-func withStatus(ub models.UserBook, status string) models.UserBook {
+func withStatus(ub domain.UserBook, status string) domain.UserBook {
 	ub.Status = status
 	return ub
 }
 
 func seriesService(
-	owned []models.UserBook,
+	owned []domain.UserBook,
 	hc hardcover.Client,
 	store *fakeSeriesStore,
 ) *BookService {
 	books := &fakeSeriesBooks{ //nolint:exhaustruct // partial
-		owned: map[string][]models.UserBook{"Discworld": owned},
+		owned: map[string][]domain.UserBook{"Discworld": owned},
 	}
 	return &BookService{ //nolint:exhaustruct // partial
 		logger:      logging.NewNopLogger(),
@@ -176,7 +176,7 @@ func TestListSeries_States(t *testing.T) {
 
 	for _, tc := range []struct {
 		name      string
-		owned     []models.UserBook
+		owned     []domain.UserBook
 		dropped   bool
 		want      SeriesState
 		wantNext  string
@@ -185,39 +185,39 @@ func TestListSeries_States(t *testing.T) {
 		{"wanted, nothing owned", nil, false, SeriesWanted, "One", false},
 		{
 			"wanted, unread owned",
-			[]models.UserBook{withStatus(one, models.StatusToRead)},
+			[]domain.UserBook{withStatus(one, domain.StatusToRead)},
 			false, SeriesWanted, "One", true,
 		},
 		{
 			"in progress, next is Hardcover-only",
-			[]models.UserBook{withStatus(one, models.StatusRead)},
+			[]domain.UserBook{withStatus(one, domain.StatusRead)},
 			false, SeriesInProgress, "Two", false,
 		},
 		{
 			"in progress, currently reading",
-			[]models.UserBook{withStatus(one, models.StatusReading)},
+			[]domain.UserBook{withStatus(one, domain.StatusReading)},
 			false, SeriesInProgress, "One", true,
 		},
 		{
 			"in progress, next is owned",
-			[]models.UserBook{
-				withStatus(one, models.StatusRead),
-				withStatus(two, models.StatusToRead),
+			[]domain.UserBook{
+				withStatus(one, domain.StatusRead),
+				withStatus(two, domain.StatusToRead),
 			},
 			false, SeriesInProgress, "Two", true,
 		},
 		{
 			"finished",
-			[]models.UserBook{
-				withStatus(one, models.StatusRead),
-				withStatus(two, models.StatusRead),
-				withStatus(three, models.StatusRead),
+			[]domain.UserBook{
+				withStatus(one, domain.StatusRead),
+				withStatus(two, domain.StatusRead),
+				withStatus(three, domain.StatusRead),
 			},
 			false, SeriesFinished, "", false,
 		},
 		{
 			"dropped wins",
-			[]models.UserBook{withStatus(one, models.StatusRead)},
+			[]domain.UserBook{withStatus(one, domain.StatusRead)},
 			true, SeriesDropped, "Two", false,
 		},
 	} {
@@ -243,8 +243,8 @@ func TestListSeries_StartedWithoutEntry(t *testing.T) {
 	store := &fakeSeriesStore{
 		entries: map[string]bool{}, started: []string{"Discworld"}, notSeries: nil,
 	}
-	owned := []models.UserBook{
-		withStatus(ownedInSeries("One", fptr(1)), models.StatusRead),
+	owned := []domain.UserBook{
+		withStatus(ownedInSeries("One", fptr(1)), domain.StatusRead),
 	}
 	got := onlySeries(t, seriesService(owned, discworldHC(), store))
 	assert.Equal(t, SeriesInProgress, got.State)
@@ -252,9 +252,9 @@ func TestListSeries_StartedWithoutEntry(t *testing.T) {
 
 func TestListSeries_HardcoverDown(t *testing.T) {
 	hc := &fakeHCClient{err: errors.New("boom")} //nolint:exhaustruct // partial
-	owned := []models.UserBook{
-		withStatus(ownedInSeries("One", fptr(1)), models.StatusRead),
-		withStatus(ownedInSeries("Two", fptr(2)), models.StatusToRead),
+	owned := []domain.UserBook{
+		withStatus(ownedInSeries("One", fptr(1)), domain.StatusRead),
+		withStatus(ownedInSeries("Two", fptr(2)), domain.StatusToRead),
 	}
 	got := onlySeries(t, seriesService(owned, hc, newSeriesStore()))
 	assert.True(t, got.ExternalUnavailable)
@@ -262,8 +262,8 @@ func TestListSeries_HardcoverDown(t *testing.T) {
 	require.NotNil(t, got.Next)
 	assert.Equal(t, "Two", got.Next.Title)
 
-	finished := []models.UserBook{
-		withStatus(ownedInSeries("One", fptr(1)), models.StatusRead),
+	finished := []domain.UserBook{
+		withStatus(ownedInSeries("One", fptr(1)), domain.StatusRead),
 	}
 	got = onlySeries(t, seriesService(finished, hc, newSeriesStore()))
 	assert.Equal(t, SeriesFinished, got.State, "library-only state")
@@ -305,7 +305,7 @@ func TestListSeries_PublisherCollectionsNeverStarted(t *testing.T) {
 	store.entries = map[string]bool{}
 	store.started = []string{"Dune Universe (Chronological)", "Discworld"}
 	svc := seriesService(
-		[]models.UserBook{withStatus(ownedInSeries("One", fptr(1)), models.StatusRead)},
+		[]domain.UserBook{withStatus(ownedInSeries("One", fptr(1)), domain.StatusRead)},
 		discworldHC(), store,
 	)
 
@@ -326,8 +326,8 @@ func TestSeriesNotASeries(t *testing.T) {
 	store := &fakeSeriesStore{
 		entries: map[string]bool{}, started: []string{"Discworld"}, notSeries: nil,
 	}
-	owned := []models.UserBook{
-		withStatus(ownedInSeries("One", fptr(1)), models.StatusRead),
+	owned := []domain.UserBook{
+		withStatus(ownedInSeries("One", fptr(1)), domain.StatusRead),
 	}
 	svc := seriesService(owned, discworldHC(), store)
 
@@ -375,8 +375,8 @@ func TestListSeries_LoneUnpositionedBookIsNotASeries(t *testing.T) {
 	hc := &fakeHCClient{ //nolint:exhaustruct // partial
 		series: &hardcover.Series{Name: "Discworld", Total: iptr(9), Books: nil},
 	}
-	lone := []models.UserBook{
-		withStatus(ownedInSeries("Fahrenheit 451", nil), models.StatusRead),
+	lone := []domain.UserBook{
+		withStatus(ownedInSeries("Fahrenheit 451", nil), domain.StatusRead),
 	}
 
 	got, err := seriesService(lone, hc, store).ListSeries(context.Background(), "u")
@@ -384,8 +384,8 @@ func TestListSeries_LoneUnpositionedBookIsNotASeries(t *testing.T) {
 	assert.Empty(t, got)
 
 	// A positioned lone volume is still a series.
-	one := []models.UserBook{
-		withStatus(ownedInSeries("One", fptr(1)), models.StatusRead),
+	one := []domain.UserBook{
+		withStatus(ownedInSeries("One", fptr(1)), domain.StatusRead),
 	}
 	got, err = seriesService(one, hc, store).ListSeries(context.Background(), "u")
 	require.NoError(t, err)
@@ -394,9 +394,9 @@ func TestListSeries_LoneUnpositionedBookIsNotASeries(t *testing.T) {
 
 func TestListSeries_UnpositionedVolumeAmongOthersStays(t *testing.T) {
 	store := newSeriesStore()
-	owned := []models.UserBook{
-		withStatus(ownedInSeries("One", fptr(1)), models.StatusRead),
-		withStatus(ownedInSeries("Side Story", nil), models.StatusToRead),
+	owned := []domain.UserBook{
+		withStatus(ownedInSeries("One", fptr(1)), domain.StatusRead),
+		withStatus(ownedInSeries("Side Story", nil), domain.StatusToRead),
 	}
 	hc := &fakeHCClient{ //nolint:exhaustruct // partial
 		series: &hardcover.Series{Name: "Discworld", Total: iptr(1), Books: nil},
@@ -407,10 +407,10 @@ func TestListSeries_UnpositionedVolumeAmongOthersStays(t *testing.T) {
 
 func TestListSeries_BatchesPerSeriesStoreCalls(t *testing.T) {
 	store := newSeriesStore()
-	owned := map[string][]models.UserBook{}
+	owned := map[string][]domain.UserBook{}
 	for _, name := range []string{"A", "B", "C", "D", "E"} {
 		store.entries[name] = false
-		owned[name] = []models.UserBook{ownedInSeries("One", fptr(1))}
+		owned[name] = []domain.UserBook{ownedInSeries("One", fptr(1))}
 	}
 	books := &fakeSeriesBooks{owned: owned} //nolint:exhaustruct // partial
 	svc := &BookService{                    //nolint:exhaustruct // partial

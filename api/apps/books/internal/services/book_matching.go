@@ -12,7 +12,7 @@ import (
 	"golang.org/x/text/transform"
 	"golang.org/x/text/unicode/norm"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/pkg/ebookmeta"
 )
 
@@ -20,7 +20,7 @@ import (
 // is the suggested winner: the most complete metadata, which MergeBooks does
 // not consolidate.
 type DuplicateGroup struct {
-	Entries []models.UserBook
+	Entries []domain.UserBook
 	// Reason is the strongest matching signal: "isbn13" | "title+author"
 	Reason string
 }
@@ -351,13 +351,13 @@ const minDuplicateGroupSize = 2
 // statusRank ranks a status for merge consolidation (higher wins); "" is 0.
 func statusRank(status string) int {
 	switch status {
-	case models.StatusRead:
+	case domain.StatusRead:
 		return statusRankRead
-	case models.StatusReading:
+	case domain.StatusReading:
 		return statusRankReading
-	case models.StatusToRead:
+	case domain.StatusToRead:
 		return statusRankToRead
-	case models.StatusDropped:
+	case domain.StatusDropped:
 		return statusRankDropped
 	case "":
 		return 0
@@ -367,7 +367,7 @@ func statusRank(status string) int {
 }
 
 // metadataCompleteness counts populated Book fields; 0 for nil.
-func metadataCompleteness(book *models.Book) int {
+func metadataCompleteness(book *domain.Book) int {
 	if book == nil {
 		return 0
 	}
@@ -391,7 +391,7 @@ func metadataCompleteness(book *models.Book) int {
 }
 
 // richness scores a UserBook for winner selection (higher is better).
-func richness(ub models.UserBook) int {
+func richness(ub domain.UserBook) int {
 	score := metadataCompleteness(ub.Book) * richnessCompletenessWeight
 	score += statusRank(ub.Status) * richnessStatusWeight
 	score += len(ub.Tags) * richnessTagsWeight
@@ -418,7 +418,7 @@ func signalStrengthFor(reason string) int {
 // (exact or fuzzy, see titlesFuzzyMatch) plus an author last name. Entries[0]
 // is the richest; groups are sorted by signal strength, winner title, then
 // BookID so the order is deterministic.
-func FindDuplicateGroups(lib []models.UserBook) []DuplicateGroup {
+func FindDuplicateGroups(lib []domain.UserBook) []DuplicateGroup {
 	if len(lib) < minDuplicateGroupSize {
 		return nil
 	}
@@ -438,7 +438,7 @@ type bookNorm struct {
 	authors []string // normalised last names
 }
 
-func normalizeBooks(lib []models.UserBook) []bookNorm {
+func normalizeBooks(lib []domain.UserBook) []bookNorm {
 	norms := make([]bookNorm, len(lib))
 	for i, ub := range lib {
 		b := ub.Book
@@ -553,7 +553,7 @@ func (d *duplicateSet) unionFuzzy(norms []bookNorm, buckets map[string][]int) {
 }
 
 // richestFirst orders entries by richness, then BookID.
-func richestFirst(lib []models.UserBook) func(a, b int) int {
+func richestFirst(lib []domain.UserBook) func(a, b int) int {
 	return func(a, b int) int {
 		ra, rb := richness(lib[a]), richness(lib[b])
 		if ra != rb {
@@ -564,7 +564,7 @@ func richestFirst(lib []models.UserBook) func(a, b int) int {
 }
 
 // collect builds the groups large enough to report, in their reported order.
-func (d *duplicateSet) collect(lib []models.UserBook) []DuplicateGroup {
+func (d *duplicateSet) collect(lib []domain.UserBook) []DuplicateGroup {
 	groups := make(map[int][]int)
 	for i := range lib {
 		r := d.find(i)
@@ -577,7 +577,7 @@ func (d *duplicateSet) collect(lib []models.UserBook) []DuplicateGroup {
 			continue
 		}
 		slices.SortFunc(members, richestFirst(lib))
-		entries := make([]models.UserBook, len(members))
+		entries := make([]domain.UserBook, len(members))
 		for k, idx := range members {
 			entries[k] = lib[idx]
 		}
@@ -621,9 +621,9 @@ func winnerID(g DuplicateGroup) string {
 // which shares an author last name, or nil (also when the file has no title
 // or no authors).
 func matchLibraryByMetadata(
-	lib []models.UserBook,
+	lib []domain.UserBook,
 	meta ebookmeta.Metadata,
-) *models.UserBook {
+) *domain.UserBook {
 	fileTitle := normalizeTitle(meta.Title)
 	if fileTitle == "" || len(meta.Authors) == 0 {
 		return nil
@@ -660,9 +660,9 @@ func matchLibraryByMetadata(
 // similarity) to matchLibraryByMetadata so a reordered or subtitle-variant
 // title still resolves to an existing catalog entry.
 func matchCatalogByMetadata(
-	catalog []models.UserBook,
+	catalog []domain.UserBook,
 	meta ebookmeta.Metadata,
-) *models.UserBook {
+) *domain.UserBook {
 	if ub := matchLibraryByMetadata(catalog, meta); ub != nil {
 		return ub
 	}

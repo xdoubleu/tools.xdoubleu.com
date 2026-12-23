@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 // Service manages Kobo e-reader device registrations and their sync
@@ -42,17 +42,17 @@ const koboTokenBytes = 32
 func (s *Service) RegisterKoboDevice(
 	ctx context.Context,
 	userID, name, serial string,
-) (models.KoboDevice, string, error) {
+) (domain.KoboDevice, string, error) {
 	raw := make([]byte, koboTokenBytes)
 	if _, err := rand.Read(raw); err != nil {
-		return models.KoboDevice{}, "", err
+		return domain.KoboDevice{}, "", err
 	}
 	rawToken := base64.RawURLEncoding.EncodeToString(raw)
 	device, err := s.repo.CreateKoboDevice(
 		ctx, userID, name, serial, HashToken(rawToken),
 	)
 	if err != nil {
-		return models.KoboDevice{}, "", err
+		return domain.KoboDevice{}, "", err
 	}
 	return device, rawToken, nil
 }
@@ -61,7 +61,7 @@ func (s *Service) RegisterKoboDevice(
 func (s *Service) ListKoboDevices(
 	ctx context.Context,
 	userID string,
-) ([]models.KoboDevice, error) {
+) ([]domain.KoboDevice, error) {
 	return s.repo.ListKoboDevices(ctx, userID)
 }
 
@@ -98,6 +98,6 @@ func (s *Service) GetKoboDevice(
 	ctx context.Context,
 	userID string,
 	deviceID uuid.UUID,
-) (models.KoboDevice, error) {
+) (domain.KoboDevice, error) {
 	return s.repo.GetKoboDevice(ctx, userID, deviceID)
 }

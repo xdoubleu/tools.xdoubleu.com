@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 )
 
 func candidate(
@@ -16,9 +16,9 @@ func candidate(
 	age time.Duration,
 	now time.Time,
 	cats ...string,
-) models.CuratedCandidate {
+) domain.CuratedCandidate {
 	//nolint:exhaustruct // only the ranked fields matter
-	return models.CuratedCandidate{
+	return domain.CuratedCandidate{
 		Item:      rankItem(feed, age, now, cats...),
 		FeedTitle: "Blog",
 	}
@@ -27,11 +27,11 @@ func candidate(
 func TestRankCuratedPrefersOpenedAndExplainsIt(t *testing.T) {
 	now := time.Now()
 	loved, skipped := uuid.New(), uuid.New()
-	feeds := map[uuid.UUID]models.SignalStat{
+	feeds := map[uuid.UUID]domain.SignalStat{
 		loved:   {Opened: 6, Read: 2, Dismissed: 0},
 		skipped: {Opened: 0, Read: 0, Dismissed: 8},
 	}
-	cands := []models.CuratedCandidate{
+	cands := []domain.CuratedCandidate{
 		candidate(skipped, time.Hour, now),
 		candidate(loved, time.Hour, now),
 	}
@@ -46,8 +46,8 @@ func TestRankCuratedPrefersOpenedAndExplainsIt(t *testing.T) {
 func TestRankCuratedTopicReason(t *testing.T) {
 	now := time.Now()
 	feed := uuid.New()
-	topics := map[string]models.SignalStat{"go": {Opened: 5, Read: 0, Dismissed: 0}}
-	cands := []models.CuratedCandidate{
+	topics := map[string]domain.SignalStat{"go": {Opened: 5, Read: 0, Dismissed: 0}}
+	cands := []domain.CuratedCandidate{
 		candidate(feed, time.Hour, now, "Go"),
 		candidate(feed, 2*time.Hour, now),
 	}
@@ -59,7 +59,7 @@ func TestRankCuratedTopicReason(t *testing.T) {
 func TestRankCuratedNoHistoryIsNeutralAndDecays(t *testing.T) {
 	now := time.Now()
 	feed := uuid.New()
-	got := rankCurated([]models.CuratedCandidate{
+	got := rankCurated([]domain.CuratedCandidate{
 		candidate(feed, 5*day, now),
 		candidate(feed, time.Hour, now),
 	}, nil, nil, now)
@@ -70,8 +70,8 @@ func TestRankCuratedNoHistoryIsNeutralAndDecays(t *testing.T) {
 func TestHistoryScoreLowForDismissedFeedAndTopic(t *testing.T) {
 	now := time.Now()
 	feed := uuid.New()
-	feeds := map[uuid.UUID]models.SignalStat{feed: {Opened: 0, Read: 0, Dismissed: 10}}
-	topics := map[string]models.SignalStat{"ads": {Opened: 0, Read: 0, Dismissed: 10}}
+	feeds := map[uuid.UUID]domain.SignalStat{feed: {Opened: 0, Read: 0, Dismissed: 10}}
+	topics := map[string]domain.SignalStat{"ads": {Opened: 0, Read: 0, Dismissed: 10}}
 	h := historyScore(rankItem(feed, 0, now, "Ads"), feeds, topics)
 	assert.Less(t, h.base, lowScoreBase)
 	h = historyScore(rankItem(uuid.New(), 0, now), feeds, topics)
@@ -86,7 +86,7 @@ func TestRankCuratedBoostsLastChance(t *testing.T) {
 	soon := now.Add(time.Hour)
 	fading.Item.ExpiresAt = &soon
 
-	got := rankCurated([]models.CuratedCandidate{plain, fading}, nil, nil, now)
+	got := rankCurated([]domain.CuratedCandidate{plain, fading}, nil, nil, now)
 
 	assert.Equal(t, fading.Item.ID, got[0].Item.ID)
 	assert.InDelta(t, lastChanceBoost, got[0].Score-got[1].Score, 1e-9)

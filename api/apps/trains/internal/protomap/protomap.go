@@ -5,12 +5,12 @@ package protomap
 import (
 	"time"
 
-	"tools.xdoubleu.com/apps/trains/internal/models"
+	"tools.xdoubleu.com/apps/trains/internal/domain"
 	trainsv1 "tools.xdoubleu.com/gen/trains/v1"
 )
 
 // Station maps a station.
-func Station(st *models.Station) *trainsv1.Station {
+func Station(st *domain.Station) *trainsv1.Station {
 	return &trainsv1.Station{
 		StopId:      st.StopID,
 		NameNl:      st.NameNL,
@@ -21,7 +21,7 @@ func Station(st *models.Station) *trainsv1.Station {
 }
 
 // Stations maps a station list.
-func Stations(list []models.Station) []*trainsv1.Station {
+func Stations(list []domain.Station) []*trainsv1.Station {
 	out := make([]*trainsv1.Station, len(list))
 	for i := range list {
 		out[i] = Station(&list[i])
@@ -30,7 +30,7 @@ func Stations(list []models.Station) []*trainsv1.Station {
 }
 
 // Journeys maps searched journey options.
-func Journeys(list []models.JourneyOption) []*trainsv1.Journey {
+func Journeys(list []domain.JourneyOption) []*trainsv1.Journey {
 	out := make([]*trainsv1.Journey, len(list))
 	for i := range list {
 		out[i] = Journey(&list[i])
@@ -41,7 +41,7 @@ func Journeys(list []models.JourneyOption) []*trainsv1.Journey {
 // JourneyDetail maps a journey's live state.
 func JourneyDetail(
 	journeyID string,
-	d *models.JourneyDetail,
+	d *domain.JourneyDetail,
 ) *trainsv1.JourneyDetail {
 	legs := make([]*trainsv1.LegDetail, len(d.Legs))
 	for i := range d.Legs {
@@ -57,7 +57,7 @@ func JourneyDetail(
 }
 
 func journeyAlternative(
-	a *models.JourneyAlternative,
+	a *domain.JourneyAlternative,
 ) *trainsv1.JourneyAlternative {
 	if a == nil {
 		return nil
@@ -70,7 +70,7 @@ func journeyAlternative(
 }
 
 // Journey maps a searched journey option; nil stays nil.
-func Journey(o *models.JourneyOption) *trainsv1.Journey {
+func Journey(o *domain.JourneyOption) *trainsv1.Journey {
 	if o == nil {
 		return nil
 	}
@@ -99,7 +99,7 @@ func Journey(o *models.JourneyOption) *trainsv1.Journey {
 	}
 }
 
-func legDetail(l *models.LegDetail) *trainsv1.LegDetail {
+func legDetail(l *domain.LegDetail) *trainsv1.LegDetail {
 	stops := make([]*trainsv1.StopCall, len(l.Stops))
 	for i := range l.Stops {
 		stops[i] = stopCall(&l.Stops[i])
@@ -122,7 +122,7 @@ func legDetail(l *models.LegDetail) *trainsv1.LegDetail {
 	}
 }
 
-func stopCall(sc *models.StopDetail) *trainsv1.StopCall {
+func stopCall(sc *domain.StopDetail) *trainsv1.StopCall {
 	out := &trainsv1.StopCall{
 		StopId:       sc.StopID,
 		StopName:     sc.StopName,

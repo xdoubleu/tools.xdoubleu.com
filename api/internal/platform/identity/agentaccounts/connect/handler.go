@@ -15,9 +15,9 @@ import (
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
 	iapp "tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/connecttools"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/identity/agentaccounts"
 )
 
@@ -41,7 +41,7 @@ var _ factoryv1connect.AgentAccountServiceHandler = (*handler)(nil)
 
 // callerFrom reads who the request comes from out of its context.
 func callerFrom(ctx context.Context) agentaccounts.Caller {
-	user := contexttools.GetValue[models.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return agentaccounts.Caller{} //nolint:exhaustruct // unauthenticated
 	}
@@ -49,7 +49,7 @@ func callerFrom(ctx context.Context) agentaccounts.Caller {
 	token, _ := connecttools.RequestCookie(ctx, "accessToken")
 	return agentaccounts.Caller{
 		UserID:      user.ID,
-		Admin:       user.Role == models.RoleAdmin,
+		Admin:       user.Role == domain.RoleAdmin,
 		Browser:     channel != nil && *channel == constants.ChannelBrowser,
 		AccessToken: token,
 	}

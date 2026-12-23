@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // maxProgressNote is the longest progress note kept; the rest is cut.
@@ -24,7 +24,7 @@ func (s *JobService) AddProgressNote(
 	if err != nil {
 		return err
 	}
-	if job.Status != models.JobRunning {
+	if job.Status != domain.JobRunning {
 		return conflict("the job is no longer running")
 	}
 	if job.RunnerID == nil || *job.RunnerID != runnerID {

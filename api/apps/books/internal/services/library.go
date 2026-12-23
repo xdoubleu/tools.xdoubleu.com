@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/services/conversion"
 	"tools.xdoubleu.com/apps/books/kobo"
 	"tools.xdoubleu.com/apps/books/reader/positions"
@@ -55,8 +55,8 @@ type ProgressUpdate struct {
 
 // ReadingStateView is a stored reading state with its derived forms.
 type ReadingStateView struct {
-	State           *models.BookReadingState
-	Position        models.ReadingPosition
+	State           *domain.BookReadingState
+	Position        domain.ReadingPosition
 	HasPosition     bool
 	PhysicalPage    int
 	PhysicalExcerpt string
@@ -74,10 +74,10 @@ type KEPUBStatusView struct {
 func ParseProgressRange(dateStart, dateEnd string) (time.Time, time.Time) {
 	end := time.Now()
 	start := end.AddDate(-1, 0, 0)
-	if t, err := time.Parse(models.ProgressDateFormat, dateStart); err == nil {
+	if t, err := time.Parse(domain.ProgressDateFormat, dateStart); err == nil {
 		start = t
 	}
-	if t, err := time.Parse(models.ProgressDateFormat, dateEnd); err == nil {
+	if t, err := time.Parse(domain.ProgressDateFormat, dateEnd); err == nil {
 		end = t
 	}
 	return start, end
@@ -106,15 +106,15 @@ func toggleTag(tags []string, tag string, enable bool) []string {
 	return result
 }
 
-func finishedAtFor(existing *models.UserBook, newStatus string) []time.Time {
-	if newStatus != models.StatusRead {
+func finishedAtFor(existing *domain.UserBook, newStatus string) []time.Time {
+	if newStatus != domain.StatusRead {
 		return nil
 	}
 	if existing == nil {
 		return []time.Time{time.Now()}
 	}
 	result := append([]time.Time{}, existing.FinishedAt...)
-	if existing.Status != models.StatusRead {
+	if existing.Status != domain.StatusRead {
 		result = append(result, time.Now())
 	}
 	return result
@@ -148,18 +148,18 @@ func (s *LibraryService) SetStatus(
 	if existing != nil {
 		tags = existing.Tags
 	}
-	ub := models.UserBook{ //nolint:exhaustruct //optional fields
+	ub := domain.UserBook{ //nolint:exhaustruct //optional fields
 		UserID:     userID,
 		BookID:     bookID,
 		Status:     req.Status,
-		Tags:       toggleTag(tags, models.TagFavourite, req.Favourite),
+		Tags:       toggleTag(tags, domain.TagFavourite, req.Favourite),
 		Rating:     ParseRating(req.Rating),
 		FinishedAt: finishedAtFor(existing, req.Status),
 	}
 	if err = s.books.UpdateStatus(ctx, userID, ub); err != nil {
 		return err
 	}
-	if req.Status == models.StatusRead {
+	if req.Status == domain.StatusRead {
 		return s.RebuildReadProgress(ctx, userID)
 	}
 	return nil
@@ -200,7 +200,7 @@ func (s *LibraryService) UpdateProgress(
 	bookID uuid.UUID,
 	req ProgressUpdate,
 ) error {
-	pageChanged := req.Mode == models.ProgressModePages
+	pageChanged := req.Mode == domain.ProgressModePages
 	if pageChanged {
 		ub, err := s.books.GetUserBook(ctx, userID, bookID)
 		pageChanged = err != nil || ub.CurrentPage != req.Page ||
@@ -229,10 +229,10 @@ func (s *LibraryService) pageCovered(
 	}
 	if state.Position == nil {
 		// A physical state whose position is still being filled in.
-		return state.Source == models.ReadingSourcePhysical
+		return state.Source == domain.ReadingSourcePhysical
 	}
 	located, _ := s.physical.Locate(ctx, userID, bookID, *state.Position)
-	if state.Source == models.ReadingSourcePhysical {
+	if state.Source == domain.ReadingSourcePhysical {
 		return located == page
 	}
 	return located >= page
@@ -277,7 +277,7 @@ func (s *LibraryService) ReadingState(
 	}
 	view := &ReadingStateView{
 		State:           state,
-		Position:        models.ReadingPosition{Href: "", Offset: 0, Page: 0},
+		Position:        domain.ReadingPosition{Href: "", Offset: 0, Page: 0},
 		HasPosition:     false,
 		PhysicalPage:    0,
 		PhysicalExcerpt: "",
@@ -297,8 +297,8 @@ func (s *LibraryService) TranslatePosition(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-	pos models.ReadingPosition,
-) (models.ReadingPosition, int) {
+	pos domain.ReadingPosition,
+) (domain.ReadingPosition, int) {
 	page, _ := s.physical.Locate(ctx, userID, bookID, pos)
 	return s.positions.ReaderPosition(ctx, userID, bookID, pos), page
 }
@@ -370,7 +370,7 @@ func (s *LibraryService) queueKEPUB(
 			"book_id", bookID, "err", err)
 		return current
 	}
-	return models.FileStatusConverting
+	return domain.FileStatusConverting
 }
 
 // KoboDevices lists the user's devices with their in-memory debug-logging
@@ -378,7 +378,7 @@ func (s *LibraryService) queueKEPUB(
 func (s *LibraryService) KoboDevices(
 	ctx context.Context,
 	userID string,
-) ([]models.KoboDevice, error) {
+) ([]domain.KoboDevice, error) {
 	devices, err := s.kobo.ListKoboDevices(ctx, userID)
 	if err != nil {
 		return nil, err

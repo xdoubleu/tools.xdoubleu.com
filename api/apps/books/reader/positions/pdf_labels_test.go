@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/mocks"
-	"tools.xdoubleu.com/apps/books/internal/models"
 )
 
 // labelledPDF is a PDF of pages blank pages whose catalog holds labels, a
@@ -50,8 +50,8 @@ func labelledPDF(pages int, labels string) []byte {
 	return buf.Bytes()
 }
 
-func pdfPos(page int) models.ReadingPosition {
-	return models.ReadingPosition{Href: "", Offset: 0, Page: page}
+func pdfPos(page int) domain.ReadingPosition {
+	return domain.ReadingPosition{Href: "", Offset: 0, Page: page}
 }
 
 // romanThenArabic: pages 1-2 are i-ii, page 3 on is 1, 2, ...
@@ -113,13 +113,13 @@ func TestReadPDFLabels_NoneOrBroken(t *testing.T) {
 func newPDFFixture(t *testing.T, pdf []byte) *physicalFixture {
 	t.Helper()
 	f := newPhysicalFixture(t, mocks.PhysicalEPUB("x", false), time.Minute)
-	delete(f.files.byFormat, models.FileFormatEPUB)
+	delete(f.files.byFormat, domain.FileFormatEPUB)
 	require.NoError(t, f.blobs.Put(context.Background(), "pdf", bytes.NewReader(pdf),
 		int64(len(pdf)), "application/pdf"))
-	pdfFile := &models.BookFile{} //nolint:exhaustruct // only these fields are read
-	pdfFile.ID, pdfFile.Format = uuid.New(), models.FileFormatPDF
-	pdfFile.StorageKey, pdfFile.Status = "pdf", models.FileStatusReady
-	f.files.byFormat[models.FileFormatPDF] = pdfFile
+	pdfFile := &domain.BookFile{} //nolint:exhaustruct // only these fields are read
+	pdfFile.ID, pdfFile.Format = uuid.New(), domain.FileFormatPDF
+	pdfFile.StorageKey, pdfFile.Status = "pdf", domain.FileStatusReady
+	f.files.byFormat[domain.FileFormatPDF] = pdfFile
 	return f
 }
 
@@ -131,7 +131,7 @@ func TestPhysicalService_PDFPrintedPageSync(t *testing.T) {
 	require.NoError(t, f.svc.SyncPage(ctx, "u", id, 1, time.Now()))
 	states := f.store.written()
 	require.Len(t, states, 1)
-	assert.Equal(t, &models.ReadingPosition{Href: "", Offset: 0, Page: 3},
+	assert.Equal(t, &domain.ReadingPosition{Href: "", Offset: 0, Page: 3},
 		states[0].Position)
 	assert.Equal(t, 50, states[0].Percent)
 
@@ -144,8 +144,8 @@ func TestPhysicalService_PDFPrintedPageSync(t *testing.T) {
 	assert.Equal(t, 0, page)
 
 	pos4 := pdfPos(4)
-	f.svc.FollowDigital(ctx, models.BookReadingState{
-		UserID: "u", BookID: id, Source: models.ReadingSourceWeb, Percent: 0,
+	f.svc.FollowDigital(ctx, domain.BookReadingState{
+		UserID: "u", BookID: id, Source: domain.ReadingSourceWeb, Percent: 0,
 		Location: nil, KoboLocation: nil, ReadAt: nil, UpdatedAt: time.Time{},
 		Position: &pos4,
 	}, time.Now())
@@ -181,16 +181,16 @@ func TestPositionService_PDFLabelsEdges(t *testing.T) {
 	id := uuid.New()
 	f := newPDFFixture(t, labelledPDF(6, romanThenArabic))
 	pos := f.svc.positions
-	pdfFile := f.files.byFormat[models.FileFormatPDF]
+	pdfFile := f.files.byFormat[domain.FileFormatPDF]
 
 	require.NotNil(t, pos.pdfLabels(ctx, "u", id, time.Minute))
 	getsBefore := f.blobs.gets.Load()
 	require.NotNil(t, pos.pdfLabels(ctx, "u", id, time.Minute))
 	assert.Equal(t, getsBefore, f.blobs.gets.Load(), "cached")
 
-	pdfFile.Status = models.FileStatusConverting
+	pdfFile.Status = domain.FileStatusConverting
 	assert.Nil(t, pos.pdfLabels(ctx, "u", id, time.Minute), "not ready")
-	pdfFile.Status = models.FileStatusReady
+	pdfFile.Status = domain.FileStatusReady
 
 	f.files.err = errors.New("db down")
 	assert.Nil(t, pos.pdfLabels(ctx, "u", id, time.Minute))

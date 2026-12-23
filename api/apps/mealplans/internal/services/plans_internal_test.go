@@ -11,21 +11,21 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/mealplans/internal/models"
+	"tools.xdoubleu.com/apps/mealplans/internal/domain"
 	"tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/kit/database"
 )
 
 // fakePlansStore implements plansStore in memory for family-scoping tests.
 type fakePlansStore struct {
-	plan          *models.Plan
+	plan          *domain.Plan
 	getErr        error
-	mealsInWindow []models.PlanMeal
+	mealsInWindow []domain.PlanMeal
 	mealsErr      error
-	listed        []models.Plan
+	listed        []domain.Plan
 	listedMore    bool
-	created       []models.Plan
-	lastMeal      models.PlanMeal
+	created       []domain.Plan
+	lastMeal      domain.PlanMeal
 	// familyRecipes are the recipe IDs RecipeInFamily accepts.
 	familyRecipes map[uuid.UUID]bool
 
@@ -39,13 +39,13 @@ type fakePlansStore struct {
 
 func (f *fakePlansStore) ListForFamily(
 	_ context.Context, _ uuid.UUID, _, _ int32,
-) ([]models.Plan, bool, error) {
+) ([]domain.Plan, bool, error) {
 	return f.listed, f.listedMore, nil
 }
 
 func (f *fakePlansStore) GetByID(
 	_ context.Context, _ uuid.UUID, familyID uuid.UUID,
-) (*models.Plan, error) {
+) (*domain.Plan, error) {
 	if f.getErr != nil {
 		return nil, f.getErr
 	}
@@ -61,7 +61,7 @@ func (f *fakePlansStore) GetByID(
 
 func (f *fakePlansStore) GetMealsInWindow(
 	_ context.Context, _ uuid.UUID, _, _ time.Time,
-) ([]models.PlanMeal, error) {
+) ([]domain.PlanMeal, error) {
 	if f.mealsErr != nil {
 		return nil, f.mealsErr
 	}
@@ -70,25 +70,25 @@ func (f *fakePlansStore) GetMealsInWindow(
 
 func (f *fakePlansStore) SuggestRecipes(
 	_ context.Context, _ uuid.UUID, _ time.Time, _ string, _ int,
-) ([]models.RecipeSuggestion, error) {
+) ([]domain.RecipeSuggestion, error) {
 	return nil, nil
 }
 
 func (f *fakePlansStore) GetByICalToken(
 	_ context.Context, _ uuid.UUID,
-) (*models.Plan, error) {
+) (*domain.Plan, error) {
 	cp := *f.plan
 	return &cp, nil
 }
 
 func (f *fakePlansStore) Create(
-	_ context.Context, plan models.Plan,
-) (*models.Plan, error) {
+	_ context.Context, plan domain.Plan,
+) (*domain.Plan, error) {
 	f.created = append(f.created, plan)
 	return &plan, nil
 }
 
-func (f *fakePlansStore) Update(_ context.Context, _ models.Plan) error {
+func (f *fakePlansStore) Update(_ context.Context, _ domain.Plan) error {
 	f.updated = true
 	return nil
 }
@@ -107,14 +107,14 @@ func (f *fakePlansStore) Delete(_ context.Context, _ uuid.UUID, _ uuid.UUID) err
 }
 
 func (f *fakePlansStore) CreateMeal(
-	_ context.Context, meal models.PlanMeal,
-) (*models.PlanMeal, error) {
+	_ context.Context, meal domain.PlanMeal,
+) (*domain.PlanMeal, error) {
 	f.mealCreated = true
 	f.lastMeal = meal
 	return &meal, nil
 }
 
-func (f *fakePlansStore) UpdateMeal(_ context.Context, meal models.PlanMeal) error {
+func (f *fakePlansStore) UpdateMeal(_ context.Context, meal domain.PlanMeal) error {
 	f.mealUpdated = true
 	f.lastMeal = meal
 	return nil
@@ -171,9 +171,9 @@ func newFamilyStore() *fakeFamilyStore {
 	}
 }
 
-func newPlanFixture() *models.Plan {
+func newPlanFixture() *domain.Plan {
 	//nolint:exhaustruct //only fields relevant to family scoping
-	return &models.Plan{ID: uuid.New(), OwnerUserID: "owner", FamilyID: familyA}
+	return &domain.Plan{ID: uuid.New(), OwnerUserID: "owner", FamilyID: familyA}
 }
 
 func planHTTPStatus(t *testing.T, err error) int {
@@ -213,9 +213,9 @@ func TestPlanDelete_OtherFamilyForbidden(t *testing.T) {
 	assert.False(t, store.deleted)
 }
 
-func customMeal() models.PlanMeal {
+func customMeal() domain.PlanMeal {
 	//nolint:exhaustruct //only the content matters
-	return models.PlanMeal{CustomName: "pasta"}
+	return domain.PlanMeal{CustomName: "pasta"}
 }
 
 func TestPlanMealMutations_OtherFamilyForbidden(t *testing.T) {
@@ -242,7 +242,7 @@ func TestPlanMealMutations_OtherFamilyForbidden(t *testing.T) {
 	assert.False(t, store.mealDeleted)
 
 	err = svc.MoveMeal(
-		t.Context(), uuid.New(), store.plan.ID, "other", time.Now(), models.SlotEvening,
+		t.Context(), uuid.New(), store.plan.ID, "other", time.Now(), domain.SlotEvening,
 	)
 	assert.Equal(t, http.StatusNotFound, planHTTPStatus(t, err))
 	assert.False(t, store.mealMoved)
@@ -263,7 +263,7 @@ func TestPlanMealMutations_AllowedForFamilyMember(t *testing.T) {
 	))
 	require.NoError(t, svc.DeleteMeal(t.Context(), uuid.New(), store.plan.ID, "editor"))
 	require.NoError(t, svc.MoveMeal(
-		t.Context(), uuid.New(), store.plan.ID, "editor", time.Now(), models.SlotNoon,
+		t.Context(), uuid.New(), store.plan.ID, "editor", time.Now(), domain.SlotNoon,
 	))
 	assert.True(t, store.mealCreated)
 	assert.True(t, store.mealUpdated)
@@ -330,7 +330,7 @@ func TestPlanCreate_ScopesToUsersFamily(t *testing.T) {
 	svc := &PlanService{repo: store, family: newFamilyStore()}
 
 	//nolint:exhaustruct //other fields optional
-	created, err := svc.Create(t.Context(), "member", models.Plan{Name: "Plan"})
+	created, err := svc.Create(t.Context(), "member", domain.Plan{Name: "Plan"})
 	require.NoError(t, err)
 	assert.Equal(t, "member", created.OwnerUserID)
 	assert.Equal(t, familyA, created.FamilyID)
@@ -368,7 +368,7 @@ func TestFamilyResolutionErrors_Propagate(t *testing.T) {
 	assert.ErrorIs(t, err, familyErr)
 
 	//nolint:exhaustruct //other fields optional
-	_, err = svc.Create(ctx, "member", models.Plan{Name: "Plan"})
+	_, err = svc.Create(ctx, "member", domain.Plan{Name: "Plan"})
 	assert.ErrorIs(t, err, familyErr)
 
 	err = svc.Delete(ctx, store.plan.ID, "member")
@@ -386,17 +386,17 @@ func TestPlanMealMutations_ForeignRecipeNotFound(t *testing.T) {
 	svc := &PlanService{repo: store, family: newFamilyStore()}
 
 	err := svc.CreateMeal(t.Context(), store.plan.ID, "editor",
-		models.PlanMeal{RecipeID: &foreignRecipe}) //nolint:exhaustruct //recipe only
+		domain.PlanMeal{RecipeID: &foreignRecipe}) //nolint:exhaustruct //recipe only
 	require.ErrorIs(t, err, database.ErrResourceNotFound)
 	assert.False(t, store.mealCreated)
 
 	err = svc.UpdateMeal(t.Context(), store.plan.ID, "editor",
-		models.PlanMeal{RecipeID: &foreignRecipe}) //nolint:exhaustruct //recipe only
+		domain.PlanMeal{RecipeID: &foreignRecipe}) //nolint:exhaustruct //recipe only
 	require.ErrorIs(t, err, database.ErrResourceNotFound)
 	assert.False(t, store.mealUpdated)
 
 	require.NoError(t, svc.CreateMeal(t.Context(), store.plan.ID, "editor",
-		models.PlanMeal{RecipeID: &ownRecipe})) //nolint:exhaustruct //recipe only
+		domain.PlanMeal{RecipeID: &ownRecipe})) //nolint:exhaustruct //recipe only
 	assert.True(t, store.mealCreated)
 }
 
@@ -423,7 +423,7 @@ func TestPlanList_NoDefaultPlanOnLaterPageOrWhenPresent(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, list)
 
-	store.listed = []models.Plan{*newPlanFixture()}
+	store.listed = []domain.Plan{*newPlanFixture()}
 	list, _, err = svc.List(t.Context(), "member", 0, 0)
 	require.NoError(t, err)
 	assert.Len(t, list, 1)
@@ -436,7 +436,7 @@ func TestPlanMeal_RequiresRecipeOrName(t *testing.T) {
 	svc := &PlanService{repo: store, family: newFamilyStore()}
 
 	//nolint:exhaustruct //empty meal is the case
-	empty := models.PlanMeal{}
+	empty := domain.PlanMeal{}
 	err := svc.CreateMeal(t.Context(), store.plan.ID, "editor", empty)
 	require.ErrorIs(t, err, ErrMealContent)
 	assert.Equal(t, http.StatusBadRequest, planHTTPStatus(t, err))
@@ -457,7 +457,7 @@ func TestPlanMeal_DefaultsServings(t *testing.T) {
 	svc := &PlanService{repo: store, family: newFamilyStore()}
 
 	//nolint:exhaustruct //only the recipe matters
-	meal := models.PlanMeal{RecipeID: &recipe}
+	meal := domain.PlanMeal{RecipeID: &recipe}
 	require.NoError(t, svc.CreateMeal(t.Context(), store.plan.ID, "editor", meal))
 	assert.Equal(t, 2, store.lastMeal.Servings)
 

@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/protomap"
 	"tools.xdoubleu.com/apps/books/internal/services"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
@@ -112,7 +112,7 @@ func (app *Books) BuildSharedProgress(
 	return &booksv1.BooksProgressResponse{
 		Labels:    labels,
 		Values:    values,
-		DateStart: dateStart.Format(models.ProgressDateFormat),
-		DateEnd:   dateEnd.Format(models.ProgressDateFormat),
+		DateStart: dateStart.Format(domain.ProgressDateFormat),
+		DateEnd:   dateEnd.Format(domain.ProgressDateFormat),
 	}, nil
 }

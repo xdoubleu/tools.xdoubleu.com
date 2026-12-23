@@ -13,7 +13,7 @@ import (
 
 	familyv1 "tools.xdoubleu.com/gen/family/v1"
 	"tools.xdoubleu.com/gen/family/v1/familyv1connect"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/family"
 )
 
@@ -34,8 +34,8 @@ func (erroringFamilyService) InviteByEmail(context.Context, string, string) erro
 
 func (erroringFamilyService) GetIncomingInvite(
 	context.Context, string,
-) (models.FamilyInvite, bool, error) {
-	return models.FamilyInvite{}, false, errFamilyServiceFake
+) (domain.FamilyInvite, bool, error) {
+	return domain.FamilyInvite{}, false, errFamilyServiceFake
 }
 
 func (erroringFamilyService) Accept(context.Context, string, uuid.UUID) error {

@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/taste/internal/models"
+	"tools.xdoubleu.com/apps/taste/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
 
@@ -24,8 +24,8 @@ func NewProfilesRepository(db postgres.DB) *ProfilesRepository {
 func (r *ProfilesRepository) Get(
 	ctx context.Context,
 	userID string,
-) (*models.Profile, error) {
-	p := models.Profile{UserID: userID} //nolint:exhaustruct // scanned below
+) (*domain.Profile, error) {
+	p := domain.Profile{UserID: userID} //nolint:exhaustruct // scanned below
 	err := r.db.QueryRow(ctx, `
 		SELECT sections, model, generated_at, requested_at, pending, last_error
 		FROM taste.profiles WHERE user_id = $1`, userID,
@@ -73,7 +73,7 @@ const keepRequestedSince = `pending = COALESCE(taste.profiles.requested_at > $2,
 func (r *ProfilesRepository) SaveGenerated(
 	ctx context.Context,
 	userID string,
-	sections models.ProfileSections,
+	sections domain.ProfileSections,
 	model string,
 	startedAt time.Time,
 ) error {

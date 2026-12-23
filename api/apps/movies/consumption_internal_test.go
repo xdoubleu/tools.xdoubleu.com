@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
-	"tools.xdoubleu.com/apps/movies/internal/models"
+	"tools.xdoubleu.com/apps/movies/internal/domain"
 )
 
 func TestEntrySignal(t *testing.T) {
@@ -21,28 +21,28 @@ func TestEntrySignal(t *testing.T) {
 		reason    string
 		ok        bool
 	}{
-		{"want", models.StatusWant, nil, false, 0, "", false},
+		{"want", domain.StatusWant, nil, false, 0, "", false},
 		{
 			"rating wins",
-			models.StatusDropped,
+			domain.StatusDropped,
 			&two,
 			true,
 			consumption.Negative,
 			"rated 2★",
 			true,
 		},
-		{"dropped", models.StatusDropped, nil, false, consumption.Negative, "dropped", true},
-		{"watching", models.StatusWatching, nil, true, consumption.Neutral, "watching", true},
+		{"dropped", domain.StatusDropped, nil, false, consumption.Negative, "dropped", true},
+		{"watching", domain.StatusWatching, nil, true, consumption.Neutral, "watching", true},
 		{
 			"rewatched",
-			models.StatusWatched,
+			domain.StatusWatched,
 			nil,
 			true,
 			consumption.StrongPositive,
 			"rewatched",
 			true,
 		},
-		{"watched", models.StatusWatched, nil, false, consumption.Positive, "watched", true},
+		{"watched", domain.StatusWatched, nil, false, consumption.Positive, "watched", true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -55,11 +55,11 @@ func TestEntrySignal(t *testing.T) {
 }
 
 // entry builds an Entry with only what entryEvent reads.
-func entry(mediaType, status string, watched []*time.Time) models.Entry {
+func entry(mediaType, status string, watched []*time.Time) domain.Entry {
 	//nolint:exhaustruct // only what entryEvent reads
-	return models.Entry{
+	return domain.Entry{
 		Status:    status,
-		Title:     models.Title{MediaType: mediaType, TMDBID: 7, Title: "T"},
+		Title:     domain.Title{MediaType: mediaType, TMDBID: 7, Title: "T"},
 		WatchedAt: watched,
 		UpdatedAt: time.Now(),
 	}
@@ -68,9 +68,9 @@ func entry(mediaType, status string, watched []*time.Time) models.Entry {
 func TestEntryEvent_Movie(t *testing.T) {
 	early := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
 	late := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	none := models.SeasonWatchSummary{LatestAt: nil, Rewatched: false}
+	none := domain.SeasonWatchSummary{LatestAt: nil, Rewatched: false}
 
-	e, ok := entryEvent(entry("movie", models.StatusWatched,
+	e, ok := entryEvent(entry("movie", domain.StatusWatched,
 		[]*time.Time{&late, nil, &early}), none)
 	assert.True(t, ok)
 	assert.Equal(t, late, e.At)
@@ -78,42 +78,42 @@ func TestEntryEvent_Movie(t *testing.T) {
 	assert.Equal(t, consumption.DomainMovies, e.Domain)
 	assert.Equal(t, "rewatched", e.Reason)
 
-	e, _ = entryEvent(entry("movie", models.StatusWatched, []*time.Time{&early}), none)
+	e, _ = entryEvent(entry("movie", domain.StatusWatched, []*time.Time{&early}), none)
 	assert.Equal(t, "watched", e.Reason, "one watch is no rewatch")
 
-	e, ok = entryEvent(entry("movie", models.StatusDropped, nil), none)
+	e, ok = entryEvent(entry("movie", domain.StatusDropped, nil), none)
 	assert.True(t, ok)
 	assert.True(t, e.At.IsZero(), "an unknown date stays undated")
 
-	_, ok = entryEvent(entry("movie", models.StatusWant, nil), none)
+	_, ok = entryEvent(entry("movie", domain.StatusWant, nil), none)
 	assert.False(t, ok)
 }
 
 func TestEntryEvent_SeriesUsesSeasonWatches(t *testing.T) {
 	late := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	e, ok := entryEvent(entry("series", models.StatusWatched, nil),
-		models.SeasonWatchSummary{LatestAt: &late, Rewatched: true})
+	e, ok := entryEvent(entry("series", domain.StatusWatched, nil),
+		domain.SeasonWatchSummary{LatestAt: &late, Rewatched: true})
 	assert.True(t, ok)
 	assert.Equal(t, consumption.DomainSeries, e.Domain)
 	assert.Equal(t, late, e.At)
 	assert.Equal(t, consumption.StrongPositive, e.Signal)
 
-	e, _ = entryEvent(entry("series", models.StatusWatched, nil),
-		models.SeasonWatchSummary{LatestAt: nil, Rewatched: false})
+	e, _ = entryEvent(entry("series", domain.StatusWatched, nil),
+		domain.SeasonWatchSummary{LatestAt: nil, Rewatched: false})
 	assert.True(t, e.At.IsZero())
 	assert.Equal(t, "watched", e.Reason)
 }
 
-func result(mediaType, title, original string, year int) models.SearchResult {
+func result(mediaType, title, original string, year int) domain.SearchResult {
 	release := time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC)
 	//nolint:exhaustruct // only what pickTitle reads
-	return models.SearchResult{Title: models.Title{
+	return domain.SearchResult{Title: domain.Title{
 		MediaType: mediaType, Title: title, OriginalTitle: original, ReleaseDate: &release,
 	}}
 }
 
 func TestPickTitle(t *testing.T) {
-	results := []models.SearchResult{
+	results := []domain.SearchResult{
 		result("movie", "Dune: Part Two", "Dune: Part Two", 2024),
 		result("series", "Dune", "Dune", 2000),
 		result("movie", "Dune", "Dune", 1984),
@@ -130,5 +130,5 @@ func TestPickTitle(t *testing.T) {
 		pickTitle(results[:1], "movie", "Dune", 0).Title.Title, "a subtitle fallback")
 	assert.Nil(t, pickTitle(results, "series", "Arrival", 0))
 	//nolint:exhaustruct // no release date
-	assert.Zero(t, releaseYear(models.Title{}))
+	assert.Zero(t, releaseYear(domain.Title{}))
 }

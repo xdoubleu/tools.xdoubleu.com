@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 	"tools.xdoubleu.com/internal/kit/testhelper"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/repositories"
 )
 
@@ -43,14 +43,14 @@ func TestJobRunsInsertAndListRecent(t *testing.T) {
 	repo := repositories.NewJobRunsRepository(testDB)
 
 	now := time.Now()
-	require.NoError(t, repo.Insert(t.Context(), models.JobRun{
+	require.NoError(t, repo.Insert(t.Context(), domain.JobRun{
 		JobID:      "steam",
 		StartedAt:  now.Add(-time.Hour),
 		DurationMs: 1200,
 		Success:    true,
 		Error:      "",
 	}))
-	require.NoError(t, repo.Insert(t.Context(), models.JobRun{
+	require.NoError(t, repo.Insert(t.Context(), domain.JobRun{
 		JobID:      "steam",
 		StartedAt:  now,
 		DurationMs: 800,
@@ -78,7 +78,7 @@ func TestJobRunsStats(t *testing.T) {
 		if !ok {
 			errMsg = "boom"
 		}
-		require.NoError(t, repo.Insert(t.Context(), models.JobRun{
+		require.NoError(t, repo.Insert(t.Context(), domain.JobRun{
 			JobID:      "feeds-poll",
 			StartedAt:  now.Add(time.Duration(-i) * time.Hour),
 			DurationMs: int64(100 * (i + 1)),
@@ -106,14 +106,14 @@ func TestJobRunsLastSuccessAt(t *testing.T) {
 	assert.Nil(t, last)
 
 	now := time.Now()
-	require.NoError(t, repo.Insert(t.Context(), models.JobRun{
+	require.NoError(t, repo.Insert(t.Context(), domain.JobRun{
 		JobID:      "steam",
 		StartedAt:  now.Add(-time.Hour),
 		DurationMs: 1,
 		Success:    true,
 		Error:      "",
 	}))
-	require.NoError(t, repo.Insert(t.Context(), models.JobRun{
+	require.NoError(t, repo.Insert(t.Context(), domain.JobRun{
 		JobID:      "steam",
 		StartedAt:  now,
 		DurationMs: 1,
@@ -137,7 +137,7 @@ func TestJobRunsInsertPrunesOldRows(t *testing.T) {
 	`)
 	require.NoError(t, err)
 
-	require.NoError(t, repo.Insert(t.Context(), models.JobRun{
+	require.NoError(t, repo.Insert(t.Context(), domain.JobRun{
 		JobID:      "fresh",
 		StartedAt:  time.Now(),
 		DurationMs: 1,

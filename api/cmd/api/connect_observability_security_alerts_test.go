@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/oauth2"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/github"
 )
 
@@ -43,7 +43,7 @@ func connectGithub(t *testing.T, granted string) {
 		AccessToken: "tok",
 	}).WithExtra(map[string]any{"scope": granted})
 	require.NoError(t, testApp.oauthConnRepo.Upsert(
-		t.Context(), models.OAuthProviderGithub, tok, testUserID, githubScopes,
+		t.Context(), domain.OAuthProviderGithub, tok, testUserID, githubScopes,
 	))
 }
 

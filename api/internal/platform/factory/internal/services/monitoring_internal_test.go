@@ -11,18 +11,18 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 type healthJobs struct {
 	JobStore
-	last   *models.Job
-	failed []models.Job
+	last   *domain.Job
+	failed []domain.Job
 }
 
 func (h healthJobs) LastForRoutine(
 	context.Context, uuid.UUID, string,
-) (*models.Job, error) {
+) (*domain.Job, error) {
 	return h.last, nil
 }
 
@@ -30,8 +30,8 @@ func (h healthJobs) FailedSince(
 	_ context.Context,
 	since time.Time,
 	_ int,
-) ([]models.Job, error) {
-	var out []models.Job
+) ([]domain.Job, error) {
+	var out []domain.Job
 	for _, j := range h.failed {
 		if j.FinishedAt.After(since) {
 			out = append(out, j)
@@ -42,12 +42,12 @@ func (h healthJobs) FailedSince(
 
 type healthRoutines struct{ RoutineStore }
 
-func (healthRoutines) List(context.Context) ([]models.Routine, error) {
-	return []models.Routine{{Name: "sweep"}}, nil
+func (healthRoutines) List(context.Context) ([]domain.Routine, error) {
+	return []domain.Routine{{Name: "sweep"}}, nil
 }
 
 func TestAFailedRoutineRunIsAnOpenIssueUntilItSucceeds(t *testing.T) {
-	jobs := healthJobs{last: &models.Job{Status: models.JobFailed}}
+	jobs := healthJobs{last: &domain.Job{Status: domain.JobFailed}}
 	health := FactoryHealth{
 		Jobs: &JobService{jobs: jobs, routines: healthRoutines{}},
 	}
@@ -58,7 +58,7 @@ func TestAFailedRoutineRunIsAnOpenIssueUntilItSucceeds(t *testing.T) {
 	assert.Contains(t, issues[0].Title, "Routine sweep")
 	assert.Equal(t, SeverityCritical, issues[0].Severity)
 
-	jobs.last = &models.Job{Status: models.JobSucceeded}
+	jobs.last = &domain.Job{Status: domain.JobSucceeded}
 	health.Jobs = &JobService{jobs: jobs, routines: healthRoutines{}}
 	issues, err = health.Issues(t.Context())
 	require.NoError(t, err)
@@ -68,8 +68,8 @@ func TestAFailedRoutineRunIsAnOpenIssueUntilItSucceeds(t *testing.T) {
 func TestFailedTaskJobsAreOpenIssuesForAWeek(t *testing.T) {
 	now := time.Now()
 	finished := now.Add(-time.Hour)
-	jobs := healthJobs{failed: []models.Job{{
-		Status: models.JobFailed, TaskNumber: 7, FinishedAt: &finished,
+	jobs := healthJobs{failed: []domain.Job{{
+		Status: domain.JobFailed, TaskNumber: 7, FinishedAt: &finished,
 	}}}
 	svc := &JobService{jobs: jobs, routines: emptyRoutines{}}
 
@@ -90,7 +90,7 @@ func TestFailedTaskJobsAreOpenIssuesForAWeek(t *testing.T) {
 
 type emptyRoutines struct{ RoutineStore }
 
-func (emptyRoutines) List(context.Context) ([]models.Routine, error) { return nil, nil }
+func (emptyRoutines) List(context.Context) ([]domain.Routine, error) { return nil, nil }
 
 type fakeSource struct {
 	issues []Issue

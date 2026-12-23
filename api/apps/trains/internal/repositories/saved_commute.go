@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"tools.xdoubleu.com/apps/trains/internal/models"
+	"tools.xdoubleu.com/apps/trains/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
@@ -27,8 +27,8 @@ const savedCommuteSelect = `
 	FROM trains.saved_commutes sc
 `
 
-func scanSavedCommute(row pgx.Row) (models.SavedCommute, error) {
-	var sc models.SavedCommute
+func scanSavedCommute(row pgx.Row) (domain.SavedCommute, error) {
+	var sc domain.SavedCommute
 	err := row.Scan(
 		&sc.ID, &sc.UserID, &sc.Label, &sc.OriginStopID, &sc.DestinationStopID,
 		&sc.Position, &sc.CreatedAt, &sc.UpdatedAt,
@@ -41,7 +41,7 @@ func scanSavedCommute(row pgx.Row) (models.SavedCommute, error) {
 // ListByUser returns the user's saved commutes by position, then creation.
 func (r *SavedCommutesRepository) ListByUser(
 	ctx context.Context, userID string,
-) ([]models.SavedCommute, error) {
+) ([]domain.SavedCommute, error) {
 	rows, err := r.db.Query(
 		ctx,
 		savedCommuteSelect+`
@@ -54,7 +54,7 @@ func (r *SavedCommutesRepository) ListByUser(
 	}
 	defer rows.Close()
 
-	var out []models.SavedCommute
+	var out []domain.SavedCommute
 	for rows.Next() {
 		sc, scanErr := scanSavedCommute(rows)
 		if scanErr != nil {
@@ -68,8 +68,8 @@ func (r *SavedCommutesRepository) ListByUser(
 // Create appends a saved commute; a duplicate pair returns
 // database.ErrResourceConflict.
 func (r *SavedCommutesRepository) Create(
-	ctx context.Context, sc models.SavedCommute,
-) (models.SavedCommute, error) {
+	ctx context.Context, sc domain.SavedCommute,
+) (domain.SavedCommute, error) {
 	row := r.db.QueryRow(
 		ctx,
 		`INSERT INTO trains.saved_commutes
@@ -85,9 +85,9 @@ func (r *SavedCommutesRepository) Create(
 	if err := row.Scan(&id); err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == uniqueViolationCode {
-			return models.SavedCommute{}, database.ErrResourceConflict
+			return domain.SavedCommute{}, database.ErrResourceConflict
 		}
-		return models.SavedCommute{}, err
+		return domain.SavedCommute{}, err
 	}
 	return r.getByID(ctx, id, sc.UserID)
 }
@@ -95,8 +95,8 @@ func (r *SavedCommutesRepository) Create(
 // Update changes label and position; returns database.ErrResourceNotFound if
 // not owned by userID.
 func (r *SavedCommutesRepository) Update(
-	ctx context.Context, sc models.SavedCommute,
-) (models.SavedCommute, error) {
+	ctx context.Context, sc domain.SavedCommute,
+) (domain.SavedCommute, error) {
 	tag, err := r.db.Exec(
 		ctx,
 		`UPDATE trains.saved_commutes
@@ -105,10 +105,10 @@ func (r *SavedCommutesRepository) Update(
 		sc.ID, sc.UserID, sc.Label, sc.Position,
 	)
 	if err != nil {
-		return models.SavedCommute{}, err
+		return domain.SavedCommute{}, err
 	}
 	if tag.RowsAffected() == 0 {
-		return models.SavedCommute{}, database.ErrResourceNotFound
+		return domain.SavedCommute{}, database.ErrResourceNotFound
 	}
 	return r.getByID(ctx, sc.ID, sc.UserID)
 }
@@ -134,12 +134,12 @@ func (r *SavedCommutesRepository) Delete(
 
 func (r *SavedCommutesRepository) getByID(
 	ctx context.Context, id uuid.UUID, userID string,
-) (models.SavedCommute, error) {
+) (domain.SavedCommute, error) {
 	sc, err := scanSavedCommute(r.db.QueryRow(
 		ctx, savedCommuteSelect+`WHERE sc.id = $1 AND sc.user_id = $2`, id, userID,
 	))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return models.SavedCommute{}, database.ErrResourceNotFound
+		return domain.SavedCommute{}, database.ErrResourceNotFound
 	}
 	return sc, err
 }

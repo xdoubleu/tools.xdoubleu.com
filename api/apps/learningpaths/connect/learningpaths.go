@@ -6,7 +6,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/learningpaths/internal/models"
+	"tools.xdoubleu.com/apps/learningpaths/internal/domain"
 	"tools.xdoubleu.com/apps/learningpaths/internal/protomap"
 	learningpathsv1 "tools.xdoubleu.com/gen/learningpaths/v1"
 	"tools.xdoubleu.com/internal/connecttools"
@@ -68,7 +68,7 @@ func (h *Handler) CreateLearningPath(
 	}
 
 	//nolint:exhaustruct //ID/UserID/timestamps assigned by the service/repository
-	lp := models.LearningPath{
+	lp := domain.LearningPath{
 		Title:             req.Title,
 		Goal:              req.Goal,
 		Routine:           req.Routine,
@@ -102,7 +102,7 @@ func (h *Handler) UpdateLearningPath(
 	}
 
 	//nolint:exhaustruct //UserID/timestamps assigned by the service/repository
-	lp := models.LearningPath{
+	lp := domain.LearningPath{
 		ID:                id,
 		Title:             req.Title,
 		Goal:              req.Goal,

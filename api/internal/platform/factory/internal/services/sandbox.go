@@ -10,14 +10,14 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // SandboxLabel marks a task about a problem with the job sandbox.
 const SandboxLabel = "factory-sandbox"
 
 // IsSandboxTask reports whether t carries the sandbox label.
-func IsSandboxTask(t *models.Task) bool {
+func IsSandboxTask(t *domain.Task) bool {
 	return slices.ContainsFunc(t.Labels, func(l string) bool {
 		return strings.EqualFold(l, SandboxLabel)
 	})
@@ -29,12 +29,12 @@ func IsSandboxTask(t *models.Task) bool {
 // is false for a repeat.
 func (s *TaskService) ReportSandbox(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	repoID uuid.UUID,
 	title, body string,
-) (*models.Task, bool, error) {
+) (*domain.Task, bool, error) {
 	in, err := normalise(TaskInput{
-		Title: title, Body: body, Priority: models.PriorityP1,
+		Title: title, Body: body, Priority: domain.PriorityP1,
 		Labels: []string{SandboxLabel, bugLabel}, Status: "",
 	})
 	if err != nil {
@@ -135,8 +135,8 @@ func (s *JobService) ReportBlocked(
 	}
 	body := "Reported by the runner for " + who + " (job " +
 		job.ID.String()[:shortJobIDLen] + "):\n\n" + blocked
-	actor := models.Actor{
-		Kind: models.ActorAgent, ID: "runner:" + runnerID.String(),
+	actor := domain.Actor{
+		Kind: domain.ActorAgent, ID: "runner:" + runnerID.String(),
 		Browser: false, Admin: false, Via: "",
 	}
 	tasks := &TaskService{repo: s.tasks, repos: nil}
@@ -177,12 +177,12 @@ func noImageFix(blocked string) bool {
 // the repo already has the title. created is false for a repeat.
 func (s *TaskService) reportBug(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	repoID uuid.UUID,
 	title, body string,
-) (*models.Task, bool, error) {
+) (*domain.Task, bool, error) {
 	in, err := normalise(TaskInput{
-		Title: title, Body: body, Priority: models.PriorityP2,
+		Title: title, Body: body, Priority: domain.PriorityP2,
 		Labels: []string{"bug"}, Status: "",
 	})
 	if err != nil {
@@ -194,7 +194,7 @@ func (s *TaskService) reportBug(
 	}
 	for i := range all {
 		t := &all[i]
-		if t.RepoID == repoID && t.Status != models.StatusDone &&
+		if t.RepoID == repoID && t.Status != domain.StatusDone &&
 			strings.EqualFold(t.Title, in.Title) {
 			return t, false, nil
 		}
@@ -209,7 +209,7 @@ func (s *TaskService) reportBug(
 // merged already goes to Needs you.
 func (s *JobService) backlogWaiting(
 	ctx context.Context,
-	job *models.Job,
+	job *domain.Job,
 	waiting []string,
 ) error {
 	if job.PRURL != "" {
@@ -226,7 +226,7 @@ func (s *JobService) backlogWaiting(
 			"The job waits on "+strings.Join(waiting, ", ")+
 				", but they were already merged, so something else blocks it. "+
 				"The job's outcome:\n\n"+job.Outcome,
-			models.StatusNeedsYou)
+			domain.StatusNeedsYou)
 	}
 	return s.waitOnTasks(ctx, job.TaskID, waitResumeAuthor, numbers,
 		"Waiting on "+strings.Join(waiting, ", ")+
@@ -243,15 +243,15 @@ func (s *JobService) waitOnTasks(
 	text string,
 ) error {
 	if err := s.finishTask(ctx, taskID, systemAuthor, text,
-		models.StatusReady); err != nil {
+		domain.StatusReady); err != nil {
 		return err
 	}
 	kind, id, _ := strings.Cut(author, ":")
-	return s.tasks.SetWait(ctx, taskID, models.WaitParams{
-		Kind: models.WaitTasks, TaskNumbers: numbers, Text: text, ReviewAt: nil,
+	return s.tasks.SetWait(ctx, taskID, domain.WaitParams{
+		Kind: domain.WaitTasks, TaskNumbers: numbers, Text: text, ReviewAt: nil,
 		PRURL: "", Branch: "", HeadSHA: "", ResumeCount: 0, ParkedAt: nil,
-	}, models.Actor{
-		Kind: models.ActorKind(kind), ID: id, Browser: false, Admin: false, Via: "",
+	}, domain.Actor{
+		Kind: domain.ActorKind(kind), ID: id, Browser: false, Admin: false, Via: "",
 	})
 }
 

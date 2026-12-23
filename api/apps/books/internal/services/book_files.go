@@ -14,7 +14,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/services/conversion"
 	"tools.xdoubleu.com/apps/books/pkg/ebookmeta"
 	"tools.xdoubleu.com/apps/books/pkg/ebooks"
@@ -59,8 +59,8 @@ const extPDF = ".pdf"
 
 // UploadFileResult holds the outcome of a successful FinalizeUpload call.
 type UploadFileResult struct {
-	BookFile        *models.BookFile
-	UserBook        *models.UserBook
+	BookFile        *domain.BookFile
+	UserBook        *domain.UserBook
 	MatchedExisting bool
 }
 
@@ -163,8 +163,8 @@ func (s *BookService) FinalizeUpload(
 func (s *BookService) attachToCatalogBook(
 	ctx context.Context,
 	userID string,
-	book *models.Book,
-) (*models.UserBook, error) {
+	book *domain.Book,
+) (*domain.UserBook, error) {
 	ub, err := s.books.GetUserBook(ctx, userID, book.ID)
 	if err == nil {
 		return ub, nil
@@ -173,11 +173,11 @@ func (s *BookService) attachToCatalogBook(
 		return nil, err
 	}
 
-	newUB := models.UserBook{ //nolint:exhaustruct //optional fields
+	newUB := domain.UserBook{ //nolint:exhaustruct //optional fields
 		UserID:         userID,
 		BookID:         book.ID,
 		Book:           book,
-		Status:         models.StatusToRead,
+		Status:         domain.StatusToRead,
 		Tags:           []string{},
 		ShelfPositions: map[string]int{},
 	}
@@ -195,16 +195,16 @@ func (s *BookService) finalizeDuplicate(
 	uploadID string,
 	filename string,
 	checksum string,
-	existing *models.BookFile,
+	existing *domain.BookFile,
 ) (*UploadFileResult, error) {
 	matchedExisting := true
 	ub, err := s.books.GetUserBook(ctx, userID, existing.BookID)
 	if errors.Is(err, database.ErrResourceNotFound) {
 		matchedExisting = false
-		newUB := models.UserBook{ //nolint:exhaustruct //optional fields
+		newUB := domain.UserBook{ //nolint:exhaustruct //optional fields
 			UserID:         userID,
 			BookID:         existing.BookID,
-			Status:         models.StatusToRead,
+			Status:         domain.StatusToRead,
 			Tags:           []string{},
 			ShelfPositions: map[string]int{},
 		}
@@ -219,7 +219,7 @@ func (s *BookService) finalizeDuplicate(
 		return nil, err
 	}
 
-	if tagErr := s.ensureTag(ctx, userID, ub.BookID, models.TagOwnDigital); tagErr != nil {
+	if tagErr := s.ensureTag(ctx, userID, ub.BookID, domain.TagOwnDigital); tagErr != nil {
 		return nil, tagErr
 	}
 
@@ -242,7 +242,7 @@ func (s *BookService) finalizeDuplicate(
 
 	bf, insertErr := s.bookFiles.Insert(
 		ctx,
-		models.BookFile{ //nolint:exhaustruct //optional fields
+		domain.BookFile{ //nolint:exhaustruct //optional fields
 			BookID:           existing.BookID,
 			UserID:           userID,
 			Format:           existing.Format,
@@ -250,7 +250,7 @@ func (s *BookService) finalizeDuplicate(
 			SizeBytes:        existing.SizeBytes,
 			Checksum:         &checksum,
 			OriginalFilename: &filename,
-			Status:           models.FileStatusReady,
+			Status:           domain.FileStatusReady,
 		},
 	)
 	if insertErr != nil {
@@ -370,7 +370,7 @@ func (s *BookService) finalizeNew(
 		return nil, err
 	}
 
-	if tagErr := s.ensureTag(ctx, userID, ub.BookID, models.TagOwnDigital); tagErr != nil {
+	if tagErr := s.ensureTag(ctx, userID, ub.BookID, domain.TagOwnDigital); tagErr != nil {
 		return nil, tagErr
 	}
 
@@ -399,7 +399,7 @@ func (s *BookService) finalizeNew(
 
 	bf, err := s.bookFiles.Insert(
 		ctx,
-		models.BookFile{ //nolint:exhaustruct //optional fields
+		domain.BookFile{ //nolint:exhaustruct //optional fields
 			BookID:           ub.BookID,
 			UserID:           userID,
 			Format:           uf.format,
@@ -407,7 +407,7 @@ func (s *BookService) finalizeNew(
 			SizeBytes:        uf.size,
 			Checksum:         &uf.checksum,
 			OriginalFilename: &filename,
-			Status:           models.FileStatusReady,
+			Status:           domain.FileStatusReady,
 		},
 	)
 	if err != nil {
@@ -472,11 +472,11 @@ func extForContentType(contentType, filename string) string {
 
 func extForFormat(format string) string {
 	switch format {
-	case models.FileFormatEPUB:
+	case domain.FileFormatEPUB:
 		return extEPUB
-	case models.FileFormatKEPUB:
+	case domain.FileFormatKEPUB:
 		return ebooks.ExtKEPUB
-	case models.FileFormatPDF:
+	case domain.FileFormatPDF:
 		return extPDF
 	}
 	return ""
@@ -490,7 +490,7 @@ func (s *BookService) recognizeBook(
 	ctx context.Context,
 	userID string,
 	meta ebookmeta.Metadata,
-) (*models.UserBook, bool, error) {
+) (*domain.UserBook, bool, error) {
 	if meta.ISBN13 != nil {
 		ub, err := s.books.FindUserBookByISBN13(ctx, userID, *meta.ISBN13)
 		if err == nil {
@@ -535,7 +535,7 @@ func (s *BookService) tryExternalLookup(
 	ctx context.Context,
 	userID string,
 	meta ebookmeta.Metadata,
-) *models.UserBook {
+) *domain.UserBook {
 	if meta.Title == "" {
 		return nil
 	}
@@ -551,7 +551,7 @@ func (s *BookService) tryExternalLookup(
 		ctx,
 		userID,
 		results[0],
-		models.StatusToRead,
+		domain.StatusToRead,
 		[]string{},
 	)
 	if addErr != nil {
@@ -578,7 +578,7 @@ func (s *BookService) ensureTag(
 	newTags := append(ub.Tags, tag) //nolint:gocritic // intentional: tags is owned here
 	return s.books.UpdateTags(
 		ctx, userID, bookID, newTags,
-		slices.Contains(newTags, models.TagKoboSync),
+		slices.Contains(newTags, domain.TagKoboSync),
 	)
 }
 
@@ -609,7 +609,7 @@ func (s *BookService) GetKEPUBStatus(
 		ctx,
 		userID,
 		bookID,
-		models.FileFormatEPUB,
+		domain.FileFormatEPUB,
 	)
 	if epubErr == nil {
 		result.HasEPUB = true
@@ -621,7 +621,7 @@ func (s *BookService) GetKEPUBStatus(
 		ctx,
 		userID,
 		bookID,
-		models.FileFormatPDF,
+		domain.FileFormatPDF,
 	)
 	if pdfErr == nil {
 		result.HasPDF = true
@@ -633,11 +633,11 @@ func (s *BookService) GetKEPUBStatus(
 		ctx,
 		userID,
 		bookID,
-		models.FileFormatKEPUB,
+		domain.FileFormatKEPUB,
 	)
 	if kepubErr == nil {
 		result.KepubStatus = kepub.Status
-		if kepub.Status == models.FileStatusReady &&
+		if kepub.Status == domain.FileStatusReady &&
 			kepub.ConverterVersion < conversion.CurrentKEPUBConverterVersion() {
 			result.KepubStale = true
 		}
@@ -654,7 +654,7 @@ func (s *BookService) EnableKoboSync(
 	userID string,
 	bookID uuid.UUID,
 ) error {
-	if err := s.ensureTag(ctx, userID, bookID, models.TagKoboSync); err != nil {
+	if err := s.ensureTag(ctx, userID, bookID, domain.TagKoboSync); err != nil {
 		return err
 	}
 	// Warm the cover now so the device's first cover fetch is a fast R2 hit
@@ -706,7 +706,7 @@ func (s *BookService) resolveBookFile(
 	userID string,
 	bookID uuid.UUID,
 	format string,
-) (*models.BookFile, error) {
+) (*domain.BookFile, error) {
 	if format != "" {
 		return s.bookFiles.GetByBookAndFormat(ctx, userID, bookID, format)
 	}
@@ -716,8 +716,8 @@ func (s *BookService) resolveBookFile(
 		return nil, err
 	}
 	for i := range files {
-		if files[i].Format != models.FileFormatKEPUB &&
-			files[i].Status == models.FileStatusReady {
+		if files[i].Format != domain.FileFormatKEPUB &&
+			files[i].Status == domain.FileStatusReady {
 			return &files[i], nil
 		}
 	}
@@ -729,6 +729,6 @@ func (s *BookService) resolveBookFile(
 func (s *BookService) FilesByUser(
 	ctx context.Context,
 	userID string,
-) (map[uuid.UUID]models.LibraryFiles, error) {
+) (map[uuid.UUID]domain.LibraryFiles, error) {
 	return s.bookFiles.FilesByUser(ctx, userID)
 }

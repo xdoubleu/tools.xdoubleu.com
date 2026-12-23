@@ -6,7 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
 
@@ -17,8 +17,8 @@ type IntegrationsRepository struct {
 func (r *IntegrationsRepository) Get(
 	ctx context.Context,
 	userID string,
-) (models.UserIntegrations, error) {
-	var i models.UserIntegrations
+) (domain.UserIntegrations, error) {
+	var i domain.UserIntegrations
 	err := r.db.QueryRow(ctx, `
 		SELECT user_id, steam_user_id
 		FROM games.user_integrations
@@ -28,7 +28,7 @@ func (r *IntegrationsRepository) Get(
 		&i.SteamUserID,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return models.UserIntegrations{ //nolint:exhaustruct //other fields default to ""
+		return domain.UserIntegrations{ //nolint:exhaustruct //other fields default to ""
 			UserID: userID,
 		}, nil
 	}
@@ -37,7 +37,7 @@ func (r *IntegrationsRepository) Get(
 
 func (r *IntegrationsRepository) Upsert(
 	ctx context.Context,
-	i models.UserIntegrations,
+	i domain.UserIntegrations,
 ) error {
 	_, err := r.db.Exec(ctx, `
 		INSERT INTO games.user_integrations

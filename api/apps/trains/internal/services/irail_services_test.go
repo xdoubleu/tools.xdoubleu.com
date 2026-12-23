@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/trains/internal/domain"
 	"tools.xdoubleu.com/apps/trains/internal/mocks"
-	"tools.xdoubleu.com/apps/trains/internal/models"
 	"tools.xdoubleu.com/apps/trains/internal/services"
 	"tools.xdoubleu.com/apps/trains/pkg/irail"
 )
@@ -177,7 +177,7 @@ func TestJourneyDetail_FromRecordedTrain(t *testing.T) {
 	assert.True(t, leg.Stops[2].IsAlightStop)
 	assert.Equal(t, liege, leg.Stops[0].StopID)
 	assert.Contains(t, leg.Stops[0].StopName, "Liège")
-	assert.Equal(t, models.DelayDelayed, leg.Stops[0].State, "9 min late at departure")
+	assert.Equal(t, domain.DelayDelayed, leg.Stops[0].State, "9 min late at departure")
 	require.NotNil(t, leg.Stops[0].DepartureDelay)
 	assert.Equal(t, 540, *leg.Stops[0].DepartureDelay)
 	assert.Nil(t, got.Alternative, "a late train alone does not break the journey")
@@ -221,14 +221,14 @@ func TestJourneyDetail_StopStates(t *testing.T) {
 	require.NoError(t, err)
 	stops := got.Legs[0].Stops
 	require.Len(t, stops, 3)
-	assert.Equal(t, models.DelayOnTime, stops[0].State)
+	assert.Equal(t, domain.DelayOnTime, stops[0].State)
 	assert.Equal(
 		t,
-		models.DelaySkipped,
+		domain.DelaySkipped,
 		stops[1].State,
 		"a cancelled stop on a running train is skipped",
 	)
-	assert.Equal(t, models.DelayOnTime, stops[2].State, "under a minute is on time")
+	assert.Equal(t, domain.DelayOnTime, stops[2].State, "under a minute is on time")
 	assert.False(t, got.Legs[0].Cancelled)
 }
 
@@ -252,7 +252,7 @@ func TestJourneyDetail_WholeTrainCancelled(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, got.Legs[0].Cancelled)
 	for _, s := range got.Legs[0].Stops {
-		assert.Equal(t, models.DelayCancelled, s.State)
+		assert.Equal(t, domain.DelayCancelled, s.State)
 	}
 }
 

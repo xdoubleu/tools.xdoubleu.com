@@ -13,8 +13,8 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	todosv1 "tools.xdoubleu.com/gen/todos/v1"
+	sharedmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 // mcpSession serves the app's tools as the test user, holding the todos app.

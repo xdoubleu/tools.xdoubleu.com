@@ -7,7 +7,7 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"tools.xdoubleu.com/apps/recipes/internal/models"
+	"tools.xdoubleu.com/apps/recipes/internal/domain"
 	"tools.xdoubleu.com/apps/recipes/internal/services"
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
 	"tools.xdoubleu.com/internal/connecttools"
@@ -32,7 +32,7 @@ func MapError(err error) error {
 }
 
 // Recipe maps a recipe to its wire form.
-func Recipe(r *models.Recipe) *recipesv1.Recipe {
+func Recipe(r *domain.Recipe) *recipesv1.Recipe {
 	if r == nil {
 		return nil
 	}
@@ -64,7 +64,7 @@ func Recipe(r *models.Recipe) *recipesv1.Recipe {
 }
 
 // Recipes maps a list of recipes.
-func Recipes(list []models.Recipe) []*recipesv1.Recipe {
+func Recipes(list []domain.Recipe) []*recipesv1.Recipe {
 	result := make([]*recipesv1.Recipe, len(list))
 	for i := range list {
 		result[i] = Recipe(&list[i])
@@ -72,7 +72,7 @@ func Recipes(list []models.Recipe) []*recipesv1.Recipe {
 	return result
 }
 
-func ingredient(ing *models.Ingredient) *recipesv1.Ingredient {
+func ingredient(ing *domain.Ingredient) *recipesv1.Ingredient {
 	if ing == nil {
 		return nil
 	}

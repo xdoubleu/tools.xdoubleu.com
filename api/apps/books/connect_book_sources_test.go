@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/mocks"
-	"tools.xdoubleu.com/apps/books/internal/models"
 	"tools.xdoubleu.com/apps/books/internal/services"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
@@ -271,7 +271,7 @@ func TestApplyBookSource_Admin_SecondSyncStillSucceeds(t *testing.T) {
 		Authors: []string{"Homer"},
 	}
 	ub, err := testApp.TestSeeds().Services.Books.AddToLibrary(
-		context.Background(), userID, ext, models.StatusToRead, []string{},
+		context.Background(), userID, ext, domain.StatusToRead, []string{},
 	)
 	require.NoError(t, err)
 

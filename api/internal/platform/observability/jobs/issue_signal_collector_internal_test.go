@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/github"
 	"tools.xdoubleu.com/internal/platform/sentryapi"
 )
@@ -63,35 +63,35 @@ func (s stubSentryClient) ListUnresolvedIssues(
 }
 
 type stubStorageGetter struct {
-	snap *models.StorageSnapshot
+	snap *domain.StorageSnapshot
 	err  error
 }
 
 func (s stubStorageGetter) Latest(
 	_ context.Context,
-) (*models.StorageSnapshot, error) {
+) (*domain.StorageSnapshot, error) {
 	return s.snap, s.err
 }
 
 type stubSchemaSizer struct {
-	sizes []models.SchemaStats
+	sizes []domain.SchemaStats
 	err   error
 }
 
 func (s stubSchemaSizer) SchemaSizes(
 	_ context.Context,
-) ([]models.SchemaStats, error) {
+) ([]domain.SchemaStats, error) {
 	return s.sizes, s.err
 }
 
 type stubLatencyTrends struct {
-	trends []models.TransactionTrend
+	trends []domain.TransactionTrend
 	err    error
 }
 
 func (s stubLatencyTrends) Trends(
 	_ context.Context,
-) ([]models.TransactionTrend, error) {
+) ([]domain.TransactionTrend, error) {
 	return s.trends, s.err
 }
 
@@ -285,7 +285,7 @@ func TestIssueSignalCollectorLatencyTrends(t *testing.T) {
 	transactionP95Seconds.WithLabelValues("tools-api", "recovered", "recent").Set(9)
 
 	job := latencyTrendsJob(stubLatencyTrends{
-		trends: []models.TransactionTrend{{
+		trends: []domain.TransactionTrend{{
 			Transaction:    "poll-feeds",
 			Project:        "tools-api",
 			PriorAvgP95Ms:  4500,
@@ -375,11 +375,11 @@ func TestIssueSignalCollectorConnectedSetsGauges(t *testing.T) {
 		},
 		stubStorageGetter{
 			//nolint:exhaustruct //only OrphanCount/TotalSizeBytes are read
-			snap: &models.StorageSnapshot{OrphanCount: 7, TotalSizeBytes: 123456},
+			snap: &domain.StorageSnapshot{OrphanCount: 7, TotalSizeBytes: 123456},
 			err:  nil,
 		},
 		stubSchemaSizer{
-			sizes: []models.SchemaStats{
+			sizes: []domain.SchemaStats{
 				{Name: "books", SizeBytes: 5000, TableCount: 4},
 				{Name: "games", SizeBytes: 2000, TableCount: 3},
 			},

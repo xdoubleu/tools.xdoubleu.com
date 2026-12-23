@@ -14,7 +14,7 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/net/html"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/internal/kit/webfetch"
 )
 
@@ -476,7 +476,7 @@ func (s *FeedService) fetchScrapePage(
 func (s *FeedService) CreateScrape(
 	ctx context.Context,
 	userID, rawURL string,
-) (*models.Feed, error) {
+) (*domain.Feed, error) {
 	canonical, err := canonicalURL(rawURL)
 	if err != nil {
 		return nil, err
@@ -497,11 +497,11 @@ func (s *FeedService) CreateScrape(
 	}
 
 	//nolint:exhaustruct // fetch state starts empty; ids are DB-owned
-	feed, err := s.feeds.Insert(ctx, models.Feed{
+	feed, err := s.feeds.Insert(ctx, domain.Feed{
 		UserID:     userID,
 		URL:        canonical,
 		Title:      pageTitle(res.Body),
-		SourceType: models.FeedSourceScrape,
+		SourceType: domain.FeedSourceScrape,
 	})
 	if err != nil {
 		return nil, err
@@ -521,7 +521,7 @@ func (s *FeedService) CreateScrape(
 // that arms conditional GET.
 func (s *FeedService) importScrapeFeed(
 	ctx context.Context,
-	feed models.Feed,
+	feed domain.Feed,
 	res *webfetch.Result,
 ) {
 	walked, _ := s.fetchPaginatedPostLinks(ctx, res.FinalURL, res.Body)
@@ -534,7 +534,7 @@ func (s *FeedService) importScrapeFeed(
 // page are ever seen, which doubles as category membership.
 func (s *FeedService) pollScrapeFeed(
 	ctx context.Context,
-	feed models.Feed,
+	feed domain.Feed,
 ) (int, error) {
 	opts := fetchOptions(0, "text/html,application/xhtml+xml")
 	if feed.ETag != nil {
@@ -570,7 +570,7 @@ func (s *FeedService) pollScrapeFeed(
 // poll resurfaces it; marking it seen would drop posts permanently.
 func (s *FeedService) ingestDiscoveredLinks(
 	ctx context.Context,
-	feed models.Feed,
+	feed domain.Feed,
 	links []discoveredLink,
 ) int {
 	guids := make([]string, 0, len(links))
@@ -608,7 +608,7 @@ func (s *FeedService) ingestDiscoveredLinks(
 
 	// Rows are built one by one (content fetches) and stored in one statement,
 	// so a poll with many new posts costs one INSERT, not one per post.
-	batch := make([]models.Item, 0, len(newGUIDs))
+	batch := make([]domain.Item, 0, len(newGUIDs))
 	for i, guid := range newGUIDs {
 		if ctx.Err() != nil {
 			break
@@ -663,11 +663,11 @@ func (s *FeedService) dropKnownTitles(
 // is stored without fetching.
 func (s *FeedService) buildScrapeItem(
 	ctx context.Context,
-	feed models.Feed,
+	feed domain.Feed,
 	link discoveredLink,
 	guid string,
-	rules []models.FilterRule,
-) models.Item {
+	rules []domain.FilterRule,
+) domain.Item {
 	title := link.Title
 	rule := matchFilterRule(rules, feed.ID, title, link.Categories)
 	var body string
@@ -684,7 +684,7 @@ func (s *FeedService) buildScrapeItem(
 	}
 
 	//nolint:exhaustruct // read/dismissed/bookmarked/ingest_error start empty
-	item := models.Item{
+	item := domain.Item{
 		FeedID:      feed.ID,
 		GUID:        guid,
 		Title:       title,
