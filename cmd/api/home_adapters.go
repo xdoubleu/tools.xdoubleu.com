@@ -9,7 +9,7 @@ import (
 	"tools.xdoubleu.com/apps/learningpaths"
 	mealplans "tools.xdoubleu.com/apps/mealplans/api"
 	movies "tools.xdoubleu.com/apps/movies/api"
-	"tools.xdoubleu.com/apps/shoppinglist"
+	shoppinglist "tools.xdoubleu.com/apps/shoppinglist/api"
 	"tools.xdoubleu.com/internal/platform/factory"
 	"tools.xdoubleu.com/internal/platform/home"
 )

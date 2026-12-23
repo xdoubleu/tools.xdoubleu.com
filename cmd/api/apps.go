@@ -19,7 +19,7 @@ import (
 	movies "tools.xdoubleu.com/apps/movies/api"
 	polls "tools.xdoubleu.com/apps/polls/api"
 	recipes "tools.xdoubleu.com/apps/recipes/api"
-	"tools.xdoubleu.com/apps/shoppinglist"
+	shoppinglist "tools.xdoubleu.com/apps/shoppinglist/api"
 	"tools.xdoubleu.com/apps/taste"
 	todos "tools.xdoubleu.com/apps/todos/api"
 	trains "tools.xdoubleu.com/apps/trains/api"

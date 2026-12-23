@@ -8,6 +8,7 @@ modules:
   - path: apps/mealplans/proto
   - path: apps/movies/proto
   - path: apps/recipes/proto
+  - path: apps/shoppinglist/proto
   - path: apps/trains/proto
 lint:
   use:

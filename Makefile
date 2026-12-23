@@ -377,11 +377,11 @@ test/cov/per-pkg:
 	go test ./apps/mealplans/api \
 		-coverpkg=./apps/mealplans/api,./apps/mealplans/api/internal/... \
 		-covermode=set -count=1 -coverprofile=cov_mealplans_pkg.out
-	go test ./apps/shoppinglist \
-		-coverpkg=./apps/shoppinglist,./apps/shoppinglist/internal/... \
+	go test ./apps/shoppinglist/api \
+		-coverpkg=./apps/shoppinglist/api,./apps/shoppinglist/api/internal/... \
 		-covermode=set -count=1 -coverprofile=cov_shoppinglist_pkg.out
-	go test ./apps/shoppinglist/internal/services \
-		-coverpkg=./apps/shoppinglist/internal/services \
+	go test ./apps/shoppinglist/api/internal/services \
+		-coverpkg=./apps/shoppinglist/api/internal/services \
 		-covermode=set -count=1 -coverprofile=cov_shoppinglist_svc.out
 	go test ./cmd/api \
 		-coverpkg=./cmd/api,./internal/... \
