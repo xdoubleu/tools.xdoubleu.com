@@ -150,6 +150,7 @@ linters:
             - "**/apps/*/connect/**"
             - "**/apps/*/mcp/**"
             - "**/apps/*/http/**"
+            - "**/apps/*/api/inbound/**"
             - "!**/*_test.go"
           deny:
             - pkg: github.com/jackc/pgx
@@ -159,6 +160,8 @@ linters:
         hexagonal-services:
           files:
             - "**/apps/*/internal/services/**"
+            - "**/apps/*/api/internal/services/**"
+            - "**/apps/*/api/internal/*/services/**"
             - "!**/*_test.go"
           deny:
             - pkg: connectrpc.com/connect

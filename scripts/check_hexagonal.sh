@@ -7,7 +7,13 @@
 # package: tools call services and map to DTOs themselves. Test files are exempt.
 set -euo pipefail
 
-# Paths below are relative to api/.
+#
+# An app that has moved to apps/<app>/api is also held to these: it imports no
+# other app (apps/internal is shared), nothing under internal/ imports inbound/,
+# and inbound/ and the root package never import an outbound/ package (app.go
+# wires them).
+
+# Paths below are relative to the repo root.
 cd "$(dirname "$0")/.."
 
 status=0
@@ -30,9 +36,38 @@ for app in apps/*/; do
   done
 done
 
+forbid() { # forbid <file> <import path regex> <message>
+  if grep -qE "\"tools\.xdoubleu\.com/$2(/[^\"]*)?\"" "$1"; then
+    echo "$1: $3"
+    status=1
+  fi
+}
+
+for api in apps/*/api; do
+  [ -d "$api" ] || continue
+  app=${api%/api}
+  name=${app#apps/}
+  while IFS= read -r f; do
+    for other in apps/*/; do
+      other=${other#apps/}
+      other=${other%/}
+      if [ "$other" != "$name" ] && [ "$other" != internal ]; then
+        forbid "$f" "apps/$other" "imports the $other app; apps never import each other"
+      fi
+    done
+    case $f in
+    "$api"/internal/*) forbid "$f" "$api/inbound" "internal/ never imports inbound/" ;;
+    "$api"/inbound/*) forbid "$f" "$api/internal/([a-z]+/)?outbound" "inbound calls services, never outbound" ;;
+    "$api"/app.go) ;;
+    "$api"/*/*) ;;
+    *) forbid "$f" "$api/internal/([a-z]+/)?outbound" "only app.go wires outbound packages" ;;
+    esac
+  done < <(find "$api" -name '*.go' ! -name '*_test.go')
+done
+
 # MCP adapters (apps and platform modules) never import a connect package.
 while IFS= read -r f; do
-  if grep -qE '"tools\.xdoubleu\.com/[^"]*/connect"' "$f"; then
+  if grep -qE '"tools\.xdoubleu\.com/[^"]*/(connect|inbound/rpc)"' "$f"; then
     echo "$f: imports a connect package; call a service and map to the DTO"
     status=1
   fi
