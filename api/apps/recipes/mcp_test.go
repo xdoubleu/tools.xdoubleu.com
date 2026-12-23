@@ -12,11 +12,11 @@ import (
 
 	"tools.xdoubleu.com/apps/recipes/internal/domain"
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 )
 
-func newMCPSession(t *testing.T, user sharedmodels.User) *mcp.ClientSession {
+func newMCPSession(t *testing.T, user shareddomain.User) *mcp.ClientSession {
 	t.Helper()
 	ctx := context.Background()
 
@@ -65,9 +65,9 @@ func callTool(
 	return text.Text
 }
 
-func mcpUser(id string) sharedmodels.User {
+func mcpUser(id string) shareddomain.User {
 	//nolint:exhaustruct // only ID and AppAccess matter for the gate
-	return sharedmodels.User{ID: id, AppAccess: []string{"recipes"}}
+	return shareddomain.User{ID: id, AppAccess: []string{"recipes"}}
 }
 
 // TestMCPTools_CreateRecipeIsDraft: recipes_create_recipe persists through the
@@ -192,7 +192,7 @@ func TestMCPTools_UpdateRecipe(t *testing.T) {
 // TestMCPTools_UpdateRecipeWithoutCaller: no authenticated user is an error.
 func TestMCPTools_UpdateRecipeWithoutCaller(t *testing.T) {
 	//nolint:exhaustruct // empty user: gate refuses before the tool runs
-	session := newMCPSession(t, sharedmodels.User{})
+	session := newMCPSession(t, shareddomain.User{})
 	res, err := session.CallTool(
 		t.Context(),
 		//nolint:exhaustruct // name and arguments are all a call needs

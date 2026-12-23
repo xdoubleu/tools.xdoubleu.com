@@ -13,7 +13,7 @@ import (
 	"tools.xdoubleu.com/apps/learningpaths/internal/mocks"
 	"tools.xdoubleu.com/apps/learningpaths/internal/repositories"
 	"tools.xdoubleu.com/apps/learningpaths/internal/todoist"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/platform/oauthconn"
 )
@@ -50,7 +50,7 @@ func (f *fakeConnections) TodoistUserIDs(_ context.Context) ([]string, error) {
 
 func (f *fakeConnections) Status(
 	_ context.Context, _ string,
-) (*sharedmodels.OAuthConnection, error) {
+) (*shareddomain.OAuthConnection, error) {
 	if f.statusErr != nil {
 		return nil, f.statusErr
 	}
@@ -58,13 +58,13 @@ func (f *fakeConnections) Status(
 		return nil, database.ErrResourceNotFound
 	}
 	//nolint:exhaustruct //only ConnectedAt/RequestedScope are read
-	return &sharedmodels.OAuthConnection{
+	return &shareddomain.OAuthConnection{
 		ConnectedAt: time.Now(), RequestedScope: f.requestedScope,
 	}, nil
 }
 
 func (f *fakeConnections) Upsert(
-	_ context.Context, _ string, _ sharedmodels.OAuthProvider, _ *oauth2.Token,
+	_ context.Context, _ string, _ shareddomain.OAuthProvider, _ *oauth2.Token,
 	requestedScope string,
 ) error {
 	f.requestedScope = requestedScope
@@ -72,7 +72,7 @@ func (f *fakeConnections) Upsert(
 }
 
 func (f *fakeConnections) Delete(
-	_ context.Context, _ string, _ sharedmodels.OAuthProvider,
+	_ context.Context, _ string, _ shareddomain.OAuthProvider,
 ) error {
 	return nil
 }
@@ -110,7 +110,7 @@ func TestHandleCallback_ExchangeFailure(t *testing.T) {
 	//nolint:exhaustruct //only fields relevant to this test
 	svc := NewTodoistService(repo, &fakeLearningPathsStore{}, conf, state)
 
-	validState := state.New(sharedmodels.OAuthProviderTodoist, "user-1")
+	validState := state.New(shareddomain.OAuthProviderTodoist, "user-1")
 	_, err := svc.HandleCallback(t.Context(), "user-1", validState, "some-code")
 	assert.Error(t, err)
 }
@@ -150,7 +150,7 @@ func TestHandleCallback_StateOfOtherUserRejected(t *testing.T) {
 	//nolint:exhaustruct //only fields relevant to this test
 	svc := NewTodoistService(repo, &fakeLearningPathsStore{}, conf, state)
 
-	attackerState := state.New(sharedmodels.OAuthProviderTodoist, "attacker")
+	attackerState := state.New(shareddomain.OAuthProviderTodoist, "attacker")
 	_, err := svc.HandleCallback(t.Context(), "victim", attackerState, "code")
 	assert.ErrorContains(t, err, "invalid or expired oauth state")
 }

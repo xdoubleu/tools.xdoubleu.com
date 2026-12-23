@@ -8,11 +8,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 )
 
-func newMCPSession(t *testing.T, user *sharedmodels.User) *mcp.ClientSession {
+func newMCPSession(t *testing.T, user *shareddomain.User) *mcp.ClientSession {
 	t.Helper()
 	ctx := context.Background()
 
@@ -57,9 +57,9 @@ func callFeedsTool(
 }
 
 // mcpAdmin passes the tools' app-access gate.
-func mcpAdmin() *sharedmodels.User {
+func mcpAdmin() *shareddomain.User {
 	//nolint:exhaustruct // ID and role are all the gate and tools read
-	return &sharedmodels.User{ID: userID, Role: sharedmodels.RoleAdmin}
+	return &shareddomain.User{ID: userID, Role: shareddomain.RoleAdmin}
 }
 
 // TestMCPTools_ReadTools exercises every feeds tool against a real app.

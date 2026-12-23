@@ -13,7 +13,7 @@ import (
 	"tools.xdoubleu.com/apps/trains/internal/mocks"
 	"tools.xdoubleu.com/apps/trains/internal/repositories"
 	"tools.xdoubleu.com/apps/trains/internal/services"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 	"tools.xdoubleu.com/internal/kit/testhelper"
@@ -39,7 +39,7 @@ func TestMCPTools(t *testing.T) {
 		context.Background(),
 		constants.UserContextKey,
 		//nolint:exhaustruct // only ID and AppAccess matter for the gate
-		sharedmodels.User{ID: mcpUserID, AppAccess: []string{mcpAppName}},
+		shareddomain.User{ID: mcpUserID, AppAccess: []string{mcpAppName}},
 	)
 	h := &tools{svc: svc}
 
@@ -112,7 +112,7 @@ func TestMCPTools_RequireAppAccess(t *testing.T) {
 		context.Background(),
 		constants.UserContextKey,
 		//nolint:exhaustruct // a user with no app access at all
-		sharedmodels.User{ID: "no-access"},
+		shareddomain.User{ID: "no-access"},
 	)
 	require.Error(t, mcptools.RequireAppAccess(ctx, mcpAppName))
 }

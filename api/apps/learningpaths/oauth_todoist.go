@@ -4,7 +4,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 )
@@ -17,7 +17,7 @@ func (a *LearningPaths) todoistOAuthCallbackRoute() http.HandlerFunc {
 		code := r.URL.Query().Get("code")
 
 		userID := ""
-		if user := contexttools.GetValue[sharedmodels.User](
+		if user := contexttools.GetValue[shareddomain.User](
 			r.Context(), constants.UserContextKey,
 		); user != nil {
 			userID = user.ID

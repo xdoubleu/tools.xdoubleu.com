@@ -13,7 +13,7 @@ import (
 	"tools.xdoubleu.com/apps/games/internal/services"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 	"tools.xdoubleu.com/internal/connecttools"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	"tools.xdoubleu.com/internal/platform/mcptools"
@@ -76,7 +76,7 @@ func Register(srv *mcp.Server, svc *services.Services) {
 }
 
 func userID(ctx context.Context) (string, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return "", connect.NewError(connect.CodeUnauthenticated, "unauthorized")
 	}

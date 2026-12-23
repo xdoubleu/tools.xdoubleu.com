@@ -13,7 +13,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/pkg/wikidata"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/logging"
 )
 
@@ -268,10 +268,10 @@ func TestCatalogCompareSeriesSources(t *testing.T) {
 	}}
 	svc := NewCatalogService(nil, nil, nil, nil, newWD(store, &fakeWikidata{}))
 
-	_, err := svc.CompareSeriesSources(t.Context(), user(string(sharedmodels.RoleUser)))
+	_, err := svc.CompareSeriesSources(t.Context(), user(string(shareddomain.RoleUser)))
 	require.ErrorIs(t, err, ErrAdminRequired)
 
-	cmp, err := svc.CompareSeriesSources(t.Context(), user(string(sharedmodels.RoleAdmin)))
+	cmp, err := svc.CompareSeriesSources(t.Context(), user(string(shareddomain.RoleAdmin)))
 	require.NoError(t, err)
 	assert.Len(t, cmp.Agree, 1)
 	assert.Len(t, cmp.Disagree, 1)
@@ -280,7 +280,7 @@ func TestCatalogCompareSeriesSources(t *testing.T) {
 func TestCatalogGetBookSources_NonAdmin(t *testing.T) {
 	svc := NewCatalogService(nil, nil, nil, nil, nil)
 	_, err := svc.GetBookSources(
-		t.Context(), user(string(sharedmodels.RoleUser)), uuid.New(), "", "",
+		t.Context(), user(string(shareddomain.RoleUser)), uuid.New(), "", "",
 	)
 	require.ErrorIs(t, err, ErrAdminRequired)
 }

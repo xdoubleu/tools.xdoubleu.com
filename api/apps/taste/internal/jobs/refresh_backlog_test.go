@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/taste/internal/jobs"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/logging"
 )
 
@@ -33,7 +33,7 @@ func (f *fakeRefresher) Refresh(
 }
 
 func TestRefreshBacklogJob(t *testing.T) {
-	users := fakeUsers{users: []sharedmodels.User{
+	users := fakeUsers{users: []shareddomain.User{
 		{ID: "b", AppAccess: []string{"taste", "books"}},
 		{ID: "a", AppAccess: []string{"taste"}},
 		{ID: "none"},

@@ -8,7 +8,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/internal/protomap"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 )
@@ -17,7 +17,7 @@ func (h *Handler) GetSeries(
 	ctx context.Context,
 	req *booksv1.GetSeriesRequest,
 ) (*booksv1.GetSeriesResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,

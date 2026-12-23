@@ -11,7 +11,7 @@ import (
 	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/protomap"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 )
@@ -20,7 +20,7 @@ func (h *Handler) UpdateReadingProgress(
 	ctx context.Context,
 	req *booksv1.UpdateReadingProgressRequest,
 ) (*booksv1.UpdateReadingProgressResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -76,7 +76,7 @@ func (h *Handler) GetReadingState(
 	ctx context.Context,
 	req *booksv1.GetReadingStateRequest,
 ) (*booksv1.GetReadingStateResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -102,7 +102,7 @@ func (h *Handler) TranslateReadingPosition(
 	ctx context.Context,
 	req *booksv1.TranslateReadingPositionRequest,
 ) (*booksv1.TranslateReadingPositionResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,

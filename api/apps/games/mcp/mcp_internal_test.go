@@ -14,7 +14,7 @@ import (
 	"tools.xdoubleu.com/apps/games/internal/services"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 	"tools.xdoubleu.com/internal/config"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/platform/mcptools"
 )
@@ -63,7 +63,7 @@ func TestToolsRequireUser(t *testing.T) {
 func TestGetSteamDistributionRejectsInvalidMode(t *testing.T) {
 	//nolint:exhaustruct // only the user id matters
 	ctx := context.WithValue(
-		t.Context(), constants.UserContextKey, sharedmodels.User{ID: "u"},
+		t.Context(), constants.UserContextKey, shareddomain.User{ID: "u"},
 	)
 
 	//nolint:exhaustruct // the tool is not reached
@@ -84,7 +84,7 @@ func (f fakeWikidataStore) Gaps(context.Context, string) ([]domain.WikidataGap, 
 //nolint:exhaustruct // only the Wikidata store matters
 func TestGetWikidataGaps(t *testing.T) {
 	ctx := context.WithValue(
-		t.Context(), constants.UserContextKey, sharedmodels.User{ID: "u"},
+		t.Context(), constants.UserContextKey, shareddomain.User{ID: "u"},
 	)
 	store := fakeWikidataStore{
 		gaps: []domain.WikidataGap{{GameID: 7, Name: "G", Gap: "no_item"}},

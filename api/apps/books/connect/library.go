@@ -11,7 +11,7 @@ import (
 	"tools.xdoubleu.com/apps/books/internal/protomap"
 	"tools.xdoubleu.com/apps/books/internal/services"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 )
@@ -20,7 +20,7 @@ func (h *Handler) GetLibrary(
 	ctx context.Context,
 	_ *booksv1.GetLibraryRequest,
 ) (*booksv1.GetLibraryResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -40,7 +40,7 @@ func (h *Handler) GetBooksProgress(
 	ctx context.Context,
 	req *booksv1.GetBooksProgressRequest,
 ) (*booksv1.GetBooksProgressResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -63,7 +63,7 @@ func (h *Handler) SearchLibrary(
 	ctx context.Context,
 	req *booksv1.SearchLibraryRequest,
 ) (*booksv1.SearchLibraryResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -95,7 +95,7 @@ func (h *Handler) SearchExternal(
 	ctx context.Context,
 	req *booksv1.SearchExternalRequest,
 ) (*booksv1.SearchExternalResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -116,7 +116,7 @@ func (h *Handler) GetExternalBook(
 	ctx context.Context,
 	req *booksv1.GetExternalBookRequest,
 ) (*booksv1.GetExternalBookResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -138,7 +138,7 @@ func (h *Handler) CreateBook(
 	ctx context.Context,
 	req *booksv1.CreateBookRequest,
 ) (*booksv1.CreateBookResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -185,7 +185,7 @@ func (h *Handler) UpdateBookStatus(
 	ctx context.Context,
 	req *booksv1.UpdateBookStatusRequest,
 ) (*booksv1.UpdateBookStatusResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -217,7 +217,7 @@ func (h *Handler) UpdateFinishedAt(
 	ctx context.Context,
 	req *booksv1.UpdateFinishedAtRequest,
 ) (*booksv1.UpdateFinishedAtResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -256,7 +256,7 @@ func (h *Handler) RemoveBook(
 	ctx context.Context,
 	req *booksv1.RemoveBookRequest,
 ) (*booksv1.RemoveBookResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -280,7 +280,7 @@ func (h *Handler) UpdateProgress(
 	ctx context.Context,
 	req *booksv1.UpdateProgressRequest,
 ) (*booksv1.UpdateProgressResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -320,7 +320,7 @@ func (h *Handler) GetBookContent(
 	ctx context.Context,
 	req *booksv1.GetBookContentRequest,
 ) (*booksv1.GetBookContentResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,

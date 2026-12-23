@@ -14,7 +14,7 @@ import (
 	"tools.xdoubleu.com/apps/learningpaths/internal/services"
 	learningpathsv1 "tools.xdoubleu.com/gen/learningpaths/v1"
 	"tools.xdoubleu.com/internal/connecttools"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	"tools.xdoubleu.com/internal/platform/mcptools"
@@ -165,7 +165,7 @@ func authoringGuideHandler(_ context.Context, _ *mcp.ReadResourceRequest,
 }
 
 func userID(ctx context.Context) (string, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return "", connect.Errorf(
 			connect.CodeUnauthenticated, "user not authenticated",

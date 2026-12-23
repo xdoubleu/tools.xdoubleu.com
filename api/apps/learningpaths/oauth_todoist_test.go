@@ -12,7 +12,7 @@ import (
 
 	"tools.xdoubleu.com/apps/learningpaths/internal/repositories"
 	"tools.xdoubleu.com/apps/learningpaths/internal/todoist"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/crypto"
 )
 
@@ -98,11 +98,11 @@ func TestTodoistOAuthCallback_SuccessRedirectsConnected(t *testing.T) {
 	require.NoError(t, err)
 	oauthRepo := repositories.New(testDB, testSealer).OAuthConnections
 	t.Cleanup(func() {
-		_ = oauthRepo.Delete(t.Context(), userID, sharedmodels.OAuthProviderTodoist)
+		_ = oauthRepo.Delete(t.Context(), userID, shareddomain.OAuthProviderTodoist)
 	})
 
 	tok, _, getErr := oauthRepo.Get(
-		t.Context(), userID, sharedmodels.OAuthProviderTodoist,
+		t.Context(), userID, shareddomain.OAuthProviderTodoist,
 	)
 	require.NoError(t, getErr)
 	assert.Equal(t, "new-todoist-token", tok.AccessToken)

@@ -11,7 +11,7 @@ import (
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 	gamesv1connect "tools.xdoubleu.com/gen/games/v1/gamesv1connect"
 	"tools.xdoubleu.com/internal/connecttools"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 )
@@ -46,7 +46,7 @@ func (h *Handler) GetSteam(
 	ctx context.Context,
 	req *gamesv1.GetSteamRequest,
 ) (*gamesv1.GetSteamResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -70,7 +70,7 @@ func (h *Handler) GetSteamGame(
 	ctx context.Context,
 	req *gamesv1.GetSteamGameRequest,
 ) (*gamesv1.GetSteamGameResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -90,7 +90,7 @@ func (h *Handler) RefreshSteamGame(
 	ctx context.Context,
 	req *gamesv1.RefreshSteamGameRequest,
 ) (*gamesv1.RefreshSteamGameResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -117,7 +117,7 @@ func (h *Handler) SetGameFavourite(
 	ctx context.Context,
 	req *gamesv1.SetGameFavouriteRequest,
 ) (*gamesv1.SetGameFavouriteResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -149,7 +149,7 @@ func (h *Handler) SetGameCoOp(
 	ctx context.Context,
 	req *gamesv1.SetGameCoOpRequest,
 ) (*gamesv1.SetGameCoOpResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -178,7 +178,7 @@ func (h *Handler) GetSteamDistribution(
 	ctx context.Context,
 	req *gamesv1.GetSteamDistributionRequest,
 ) (*gamesv1.GetSteamDistributionResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -208,7 +208,7 @@ func (h *Handler) GetRecentlyActiveGames(
 	ctx context.Context,
 	_ *gamesv1.GetRecentlyActiveGamesRequest,
 ) (*gamesv1.GetRecentlyActiveGamesResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -230,7 +230,7 @@ func (h *Handler) GetWishlist(
 	ctx context.Context,
 	_ *gamesv1.GetWishlistRequest,
 ) (*gamesv1.GetWishlistResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -252,7 +252,7 @@ func (h *Handler) GetSeries(
 	ctx context.Context,
 	_ *gamesv1.GetSeriesRequest,
 ) (*gamesv1.GetSeriesResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -271,7 +271,7 @@ func (h *Handler) GetWikidataGaps(
 	ctx context.Context,
 	_ *gamesv1.GetWikidataGapsRequest,
 ) (*gamesv1.GetWikidataGapsResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,

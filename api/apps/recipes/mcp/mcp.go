@@ -11,7 +11,7 @@ import (
 	"tools.xdoubleu.com/apps/recipes/internal/protomap"
 	"tools.xdoubleu.com/apps/recipes/internal/services"
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	"tools.xdoubleu.com/internal/platform/mcptools"
@@ -103,7 +103,7 @@ func (h *tools) mcpGetRecipe(
 
 // callerID returns the authenticated caller's user ID.
 func callerID(ctx context.Context) (string, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return "", connect.Errorf(connect.CodeUnauthenticated, "user not authenticated")
 	}

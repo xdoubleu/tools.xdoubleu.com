@@ -13,7 +13,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	todosv1 "tools.xdoubleu.com/gen/todos/v1"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 )
 
@@ -36,7 +36,7 @@ func mcpSession(t *testing.T, apps []string) *mcp.ClientSession {
 	testApp.RegisterMCPTools(srv)
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
-			user := sharedmodels.User{ID: userID, AppAccess: apps}
+			user := shareddomain.User{ID: userID, AppAccess: apps}
 			return next(context.WithValue(ctx, constants.UserContextKey, user), method, req)
 		}
 	})

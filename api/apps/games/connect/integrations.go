@@ -9,7 +9,7 @@ import (
 	"tools.xdoubleu.com/apps/games/internal/domain"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 	"tools.xdoubleu.com/internal/connecttools"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 )
@@ -22,7 +22,7 @@ func (h *Handler) GetIntegrations(
 	ctx context.Context,
 	_ *gamesv1.GetIntegrationsRequest,
 ) (*gamesv1.GetIntegrationsResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -46,7 +46,7 @@ func (h *Handler) SaveIntegrations(
 	ctx context.Context,
 	req *gamesv1.SaveIntegrationsRequest,
 ) (*gamesv1.SaveIntegrationsResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,

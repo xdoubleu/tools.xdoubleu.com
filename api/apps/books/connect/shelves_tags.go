@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 )
@@ -16,7 +16,7 @@ func (h *Handler) ToggleTag(
 	ctx context.Context,
 	req *booksv1.ToggleTagRequest,
 ) (*booksv1.ToggleTagResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -47,7 +47,7 @@ func (h *Handler) SetBookTag(
 	ctx context.Context,
 	req *booksv1.SetBookTagRequest,
 ) (*booksv1.SetBookTagResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -80,7 +80,7 @@ func (h *Handler) CreateShelf(
 	ctx context.Context,
 	req *booksv1.CreateShelfRequest,
 ) (*booksv1.CreateShelfResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -98,7 +98,7 @@ func (h *Handler) RenameShelf(
 	ctx context.Context,
 	req *booksv1.RenameShelfRequest,
 ) (*booksv1.RenameShelfResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -118,7 +118,7 @@ func (h *Handler) DeleteShelf(
 	ctx context.Context,
 	req *booksv1.DeleteShelfRequest,
 ) (*booksv1.DeleteShelfResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -138,7 +138,7 @@ func (h *Handler) RenameTag(
 	ctx context.Context,
 	req *booksv1.RenameTagRequest,
 ) (*booksv1.RenameTagResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -158,7 +158,7 @@ func (h *Handler) DeleteTag(
 	ctx context.Context,
 	req *booksv1.DeleteTagRequest,
 ) (*booksv1.DeleteTagResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,

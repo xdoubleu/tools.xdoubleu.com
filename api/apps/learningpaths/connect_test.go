@@ -15,7 +15,7 @@ import (
 
 	learningpathsv1 "tools.xdoubleu.com/gen/learningpaths/v1"
 	"tools.xdoubleu.com/gen/learningpaths/v1/learningpathsv1connect"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 )
 
@@ -32,7 +32,7 @@ func setupClient(
 	)
 }
 
-func contextWithUser(ctx context.Context, user *sharedmodels.User) context.Context {
+func contextWithUser(ctx context.Context, user *shareddomain.User) context.Context {
 	return context.WithValue(ctx, constants.UserContextKey, user)
 }
 
@@ -45,7 +45,7 @@ func connectErr(err error) *connect.Error {
 func newCtx() context.Context {
 	return contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ID: userID}, //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ID: userID}, //nolint:exhaustruct // only ID needed
 	)
 }
 

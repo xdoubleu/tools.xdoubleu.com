@@ -12,7 +12,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	"tools.xdoubleu.com/internal/platform/factory/internal/boardmcp"
@@ -36,8 +36,8 @@ func Register(srv *mcp.Server, svc *services.Services) {
 type auth struct{}
 
 func (auth) Actor(ctx context.Context, write bool) (domain.Actor, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
-	if user == nil || user.Role == sharedmodels.RoleService {
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
+	if user == nil || user.Role == shareddomain.RoleService {
 		return domain.Actor{}, errors.New("this tool is for people and agent accounts only")
 	}
 	gate := mcptools.RequireAppAccess
@@ -47,12 +47,12 @@ func (auth) Actor(ctx context.Context, write bool) (domain.Actor, error) {
 	if err := gate(ctx, mcpAppName); err != nil {
 		return domain.Actor{}, err
 	}
-	if user.Role != sharedmodels.RoleAgent {
+	if user.Role != shareddomain.RoleAgent {
 		return domain.Actor{
 			Kind:    domain.ActorHuman,
 			ID:      user.ID,
 			Browser: false,
-			Admin:   user.Role == sharedmodels.RoleAdmin,
+			Admin:   user.Role == shareddomain.RoleAdmin,
 			Via:     "",
 		}, nil
 	}

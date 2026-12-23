@@ -13,7 +13,7 @@ import (
 	todosv1 "tools.xdoubleu.com/gen/todos/v1"
 	"tools.xdoubleu.com/gen/todos/v1/todosv1connect"
 	"tools.xdoubleu.com/internal/connecttools"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 )
@@ -29,7 +29,7 @@ func NewHandler(svc *services.TodosService) *Handler {
 var _ todosv1connect.TodosServiceHandler = (*Handler)(nil)
 
 func callerID(ctx context.Context) (string, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return "", connect.Errorf(connect.CodeUnauthenticated, "user not authenticated")
 	}

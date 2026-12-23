@@ -15,7 +15,7 @@ import (
 
 	"tools.xdoubleu.com/apps/movies/pkg/tmdb"
 	moviesv1 "tools.xdoubleu.com/gen/movies/v1"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 )
 
@@ -74,7 +74,7 @@ func newMCPUser(t *testing.T, uid string, client tmdb.Client) mcpUser {
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
 			//nolint:exhaustruct // only ID and AppAccess matter for the gate
-			user := sharedmodels.User{ID: uid, AppAccess: []string{"movies"}}
+			user := shareddomain.User{ID: uid, AppAccess: []string{"movies"}}
 			return next(context.WithValue(ctx, constants.UserContextKey, user), method, req)
 		}
 	})

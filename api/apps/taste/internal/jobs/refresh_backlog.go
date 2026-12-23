@@ -9,7 +9,7 @@ import (
 	"slices"
 	"time"
 
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 )
 
 // refreshEvery is how often the verdicts are brought in step with the backlogs.
@@ -65,7 +65,7 @@ func (j RefreshBacklogJob) Run(ctx context.Context, logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	slices.SortFunc(users, func(a, b sharedmodels.User) int {
+	slices.SortFunc(users, func(a, b shareddomain.User) int {
 		return cmp.Compare(a.ID, b.ID)
 	})
 	var errs []error

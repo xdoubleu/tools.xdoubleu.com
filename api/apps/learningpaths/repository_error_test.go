@@ -10,7 +10,7 @@ import (
 
 	"tools.xdoubleu.com/apps/learningpaths/internal/domain"
 	"tools.xdoubleu.com/apps/learningpaths/internal/repositories"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/crypto"
 )
 
@@ -73,25 +73,25 @@ func TestOAuthConnectionsRepository_ErrorPropagation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	_, _, err = repo.Get(ctx, userID, sharedmodels.OAuthProviderTodoist)
+	_, _, err = repo.Get(ctx, userID, shareddomain.OAuthProviderTodoist)
 	assert.Error(t, err)
 
 	//nolint:exhaustruct //other fields unused by this test
 	err = repo.Upsert(
-		ctx, userID, sharedmodels.OAuthProviderTodoist, &oauth2.Token{AccessToken: "x"},
+		ctx, userID, shareddomain.OAuthProviderTodoist, &oauth2.Token{AccessToken: "x"},
 		"",
 	)
 	assert.Error(t, err)
 
 	//nolint:exhaustruct //other fields unused by this test
 	err = repo.UpdateToken(
-		ctx, userID, sharedmodels.OAuthProviderTodoist, &oauth2.Token{AccessToken: "x"},
+		ctx, userID, shareddomain.OAuthProviderTodoist, &oauth2.Token{AccessToken: "x"},
 	)
 	assert.Error(t, err)
 
-	err = repo.Delete(ctx, userID, sharedmodels.OAuthProviderTodoist)
+	err = repo.Delete(ctx, userID, shareddomain.OAuthProviderTodoist)
 	assert.Error(t, err)
 
-	_, err = repo.GetStatus(ctx, userID, sharedmodels.OAuthProviderTodoist)
+	_, err = repo.GetStatus(ctx, userID, shareddomain.OAuthProviderTodoist)
 	assert.Error(t, err)
 }

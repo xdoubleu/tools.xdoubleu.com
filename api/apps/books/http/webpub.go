@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/books/reader/webpub"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	"tools.xdoubleu.com/internal/kit/database"
@@ -38,7 +38,7 @@ func (a *Handlers) webPubRequest(
 	w http.ResponseWriter,
 	r *http.Request,
 ) (string, uuid.UUID, bool) {
-	user := contexttools.GetValue[sharedmodels.User](
+	user := contexttools.GetValue[shareddomain.User](
 		r.Context(), constants.UserContextKey,
 	)
 	if user == nil {

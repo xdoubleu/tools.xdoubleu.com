@@ -6,7 +6,7 @@ import (
 
 	"golang.org/x/oauth2"
 
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/crypto"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 	"tools.xdoubleu.com/internal/platform/oauthconn"
@@ -38,8 +38,8 @@ type oauthConnectionRow struct {
 // Get returns the decrypted token and metadata for (userID, provider), or
 // database.ErrResourceNotFound if not connected.
 func (r *OAuthConnectionsRepository) Get(
-	ctx context.Context, userID string, provider sharedmodels.OAuthProvider,
-) (*oauth2.Token, *sharedmodels.OAuthConnection, error) {
+	ctx context.Context, userID string, provider shareddomain.OAuthProvider,
+) (*oauth2.Token, *shareddomain.OAuthConnection, error) {
 	var row oauthConnectionRow
 	err := r.db.QueryRow(ctx, `
 		SELECT access_token, refresh_token, expires_at, connected_at, updated_at,
@@ -69,7 +69,7 @@ func (r *OAuthConnectionsRepository) Get(
 func (r *OAuthConnectionsRepository) Upsert(
 	ctx context.Context,
 	userID string,
-	provider sharedmodels.OAuthProvider,
+	provider shareddomain.OAuthProvider,
 	tok *oauth2.Token,
 	requestedScope string,
 ) error {
@@ -98,7 +98,7 @@ func (r *OAuthConnectionsRepository) Upsert(
 func (r *OAuthConnectionsRepository) UpdateToken(
 	ctx context.Context,
 	userID string,
-	provider sharedmodels.OAuthProvider,
+	provider shareddomain.OAuthProvider,
 	tok *oauth2.Token,
 ) error {
 	access, refresh, err := oauthconn.SealToken(r.sealer, tok)
@@ -117,7 +117,7 @@ func (r *OAuthConnectionsRepository) UpdateToken(
 
 // Delete removes userID's connection to provider, if any.
 func (r *OAuthConnectionsRepository) Delete(
-	ctx context.Context, userID string, provider sharedmodels.OAuthProvider,
+	ctx context.Context, userID string, provider shareddomain.OAuthProvider,
 ) error {
 	_, err := r.db.Exec(ctx, `
 		DELETE FROM learningpaths.oauth_connections
@@ -129,8 +129,8 @@ func (r *OAuthConnectionsRepository) Delete(
 // GetStatus returns connection metadata without the token, or
 // database.ErrResourceNotFound if not connected.
 func (r *OAuthConnectionsRepository) GetStatus(
-	ctx context.Context, userID string, provider sharedmodels.OAuthProvider,
-) (*sharedmodels.OAuthConnection, error) {
+	ctx context.Context, userID string, provider shareddomain.OAuthProvider,
+) (*shareddomain.OAuthConnection, error) {
 	var row oauthConnectionRow
 	err := r.db.QueryRow(ctx, `
 		SELECT connected_at, updated_at, requested_scope
@@ -147,8 +147,8 @@ func (r *OAuthConnectionsRepository) GetStatus(
 // todoistConnections interface the service depends on.
 func (r *OAuthConnectionsRepository) Status(
 	ctx context.Context, userID string,
-) (*sharedmodels.OAuthConnection, error) {
-	return r.GetStatus(ctx, userID, sharedmodels.OAuthProviderTodoist)
+) (*shareddomain.OAuthConnection, error) {
+	return r.GetStatus(ctx, userID, shareddomain.OAuthProviderTodoist)
 }
 
 // TodoistUserIDs lists every user with a Todoist connection.
@@ -159,7 +159,7 @@ func (r *OAuthConnectionsRepository) TodoistUserIDs(
 		SELECT user_id FROM learningpaths.oauth_connections
 		WHERE provider = $1
 		ORDER BY user_id`,
-		sharedmodels.OAuthProviderTodoist,
+		shareddomain.OAuthProviderTodoist,
 	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
@@ -190,22 +190,22 @@ type UserScopedOAuthStore struct {
 }
 
 func (u UserScopedOAuthStore) Get(
-	ctx context.Context, provider sharedmodels.OAuthProvider,
-) (*oauth2.Token, *sharedmodels.OAuthConnection, error) {
+	ctx context.Context, provider shareddomain.OAuthProvider,
+) (*oauth2.Token, *shareddomain.OAuthConnection, error) {
 	return u.repo.Get(ctx, u.userID, provider)
 }
 
 func (u UserScopedOAuthStore) UpdateToken(
-	ctx context.Context, provider sharedmodels.OAuthProvider, tok *oauth2.Token,
+	ctx context.Context, provider shareddomain.OAuthProvider, tok *oauth2.Token,
 ) error {
 	return u.repo.UpdateToken(ctx, u.userID, provider, tok)
 }
 
 func rowToConnection(
-	provider sharedmodels.OAuthProvider, userID string, row oauthConnectionRow,
-) *sharedmodels.OAuthConnection {
+	provider shareddomain.OAuthProvider, userID string, row oauthConnectionRow,
+) *shareddomain.OAuthConnection {
 	//nolint:exhaustruct // GrantedScope/Config not tracked here
-	conn := &sharedmodels.OAuthConnection{
+	conn := &shareddomain.OAuthConnection{
 		Provider: provider,
 		// Per-user table: the owner is always who connected it.
 		ConnectedBy: userID,

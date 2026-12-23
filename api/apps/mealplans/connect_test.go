@@ -17,7 +17,7 @@ import (
 
 	mealplansv1 "tools.xdoubleu.com/gen/mealplans/v1"
 	"tools.xdoubleu.com/gen/mealplans/v1/mealplansv1connect"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 )
 
@@ -36,7 +36,7 @@ func setupMealPlansClient(
 	)
 }
 
-func contextWithUser(ctx context.Context, user *sharedmodels.User) context.Context {
+func contextWithUser(ctx context.Context, user *shareddomain.User) context.Context {
 	return context.WithValue(ctx, constants.UserContextKey, user)
 }
 
@@ -84,7 +84,7 @@ func TestListPlans_AutoCreatesForNewUser(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: "new-user-" + uuid.New().String(),
 		},
 	)
@@ -102,7 +102,7 @@ func TestListPlans_ReturnsExistingPlan(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -123,7 +123,7 @@ func TestListPlans_Pagination(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ID: userID}, //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ID: userID}, //nolint:exhaustruct // only ID needed
 	)
 
 	baseline, err := client.ListPlans(
@@ -159,7 +159,7 @@ func TestGetPlan_Success(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -180,7 +180,7 @@ func TestGetPlan_WindowStartsToday(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -205,7 +205,7 @@ func TestUpdatePlan_Success(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -233,7 +233,7 @@ func TestFamilyMember_GrantsAccess(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -274,7 +274,7 @@ func TestAddMeal_WithRecipe(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -304,7 +304,7 @@ func TestGetPlan_MealsCarryRecipeRef(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -344,7 +344,7 @@ func TestAddMeal_WithCustomName(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -374,7 +374,7 @@ func TestAddMeal_ExcludedFromShoppingList(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -405,7 +405,7 @@ func TestAddMeal_RequiresRecipeOrName(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -424,7 +424,7 @@ func TestDeleteMeal_Success(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -463,7 +463,7 @@ func TestUpdateMeal_Success(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -508,7 +508,7 @@ func TestUpdateMeal_RequiresRecipeOrName(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -524,7 +524,7 @@ func TestUpdateMeal_InvalidPlanID(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -540,7 +540,7 @@ func TestUpdateMeal_InvalidMealID(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -556,7 +556,7 @@ func TestUpdateMeal_InvalidRecipeID(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -574,7 +574,7 @@ func TestUpdateMeal_PlanNotFound(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -590,7 +590,7 @@ func TestMoveMeal_ToEmptySlot(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -630,7 +630,7 @@ func TestAddMeal_MultipleCustomItemsSameSlot(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -667,7 +667,7 @@ func TestMoveMeal_NoOp(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -706,7 +706,7 @@ func TestDeleteMeal_InvalidPlanID(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -721,7 +721,7 @@ func TestMoveMeal_InvalidPlanID(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -757,7 +757,7 @@ func TestICalFeedHandler_Success(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -784,7 +784,7 @@ func TestUpdatePlan_InvalidPlanID(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -799,7 +799,7 @@ func TestUpdatePlan_NotFound(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -814,7 +814,7 @@ func TestAddMeal_InvalidPlanID(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -829,7 +829,7 @@ func TestAddMeal_InvalidDate(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -846,7 +846,7 @@ func TestAddMeal_InvalidRecipeID(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -864,7 +864,7 @@ func TestDeleteMeal_InvalidMealID(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -879,7 +879,7 @@ func TestMoveMeal_InvalidMealID(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -895,7 +895,7 @@ func TestMoveMeal_InvalidDate(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -911,7 +911,7 @@ func TestMoveMeal_InvalidSlot(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -927,7 +927,7 @@ func TestSuggestRecipes_RanksByWeekdayAndSlot(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -982,7 +982,7 @@ func TestSuggestRecipes_OffersUnplannedRecipes(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -1031,7 +1031,7 @@ func TestSuggestRecipes_ExcludesDrafts(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -1068,7 +1068,7 @@ func TestSuggestRecipes_OnlyFreshWhenNoHistory(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -1091,7 +1091,7 @@ func TestSuggestRecipes_PlanNotFound(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -1110,7 +1110,7 @@ func TestSuggestRecipes_InvalidPlanID(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -1128,7 +1128,7 @@ func TestSuggestRecipes_InvalidDate(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -1146,7 +1146,7 @@ func TestRotateICalToken_RevokesOldLink(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -1183,7 +1183,7 @@ func TestRotateICalToken_InvalidAndUnknownPlan(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -1207,7 +1207,7 @@ func TestSuggestRecipes_FreshVariesAcrossCellsAndIsStable(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -1258,7 +1258,7 @@ func TestICalFeedHandler_WriteErrorIsLogged(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)

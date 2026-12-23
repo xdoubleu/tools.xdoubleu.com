@@ -15,7 +15,7 @@ import (
 	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
 	"tools.xdoubleu.com/gen/feeds/v1/feedsv1connect"
 	"tools.xdoubleu.com/internal/connecttools"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	"tools.xdoubleu.com/internal/kit/database"
@@ -63,8 +63,8 @@ func parseItemID(id string) (uuid.UUID, *connect.Error) {
 }
 
 // feedUser resolves the authenticated user for feed RPCs.
-func feedUser(ctx context.Context) (*sharedmodels.User, *connect.Error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+func feedUser(ctx context.Context) (*shareddomain.User, *connect.Error) {
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -347,7 +347,7 @@ func (h *Handler) GetUnhealthyFeeds(
 	ctx context.Context,
 	_ *feedsv1.GetUnhealthyFeedsRequest,
 ) (*feedsv1.GetUnhealthyFeedsResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	unhealthy, err := h.feeds.ListUnhealthyAs(ctx, user)
 	if err != nil {
 		return nil, mapError(err)

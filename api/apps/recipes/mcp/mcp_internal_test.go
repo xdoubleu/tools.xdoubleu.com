@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 )
 
@@ -30,7 +30,7 @@ func TestWriteToolsRequireUser(t *testing.T) {
 func TestToolsRejectMalformedRecipeID(t *testing.T) {
 	//nolint:exhaustruct // only the ID matters
 	ctx := context.WithValue(
-		t.Context(), constants.UserContextKey, sharedmodels.User{ID: "u"},
+		t.Context(), constants.UserContextKey, shareddomain.User{ID: "u"},
 	)
 	tl := &tools{}
 

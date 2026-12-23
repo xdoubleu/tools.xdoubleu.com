@@ -10,7 +10,7 @@ import (
 	"tools.xdoubleu.com/apps/books/internal/services"
 	booksv1connect "tools.xdoubleu.com/gen/books/v1/booksv1connect"
 	"tools.xdoubleu.com/internal/connecttools"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	"tools.xdoubleu.com/internal/kit/database"
@@ -41,8 +41,8 @@ func NewHandler(
 }
 
 // caller returns the authenticated user, or nil.
-func caller(ctx context.Context) *sharedmodels.User {
-	return contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+func caller(ctx context.Context) *shareddomain.User {
+	return contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 }
 
 func mapError(err error, extra ...connecttools.ErrorCode) error {

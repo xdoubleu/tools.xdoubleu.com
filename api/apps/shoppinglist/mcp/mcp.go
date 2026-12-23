@@ -12,7 +12,7 @@ import (
 	fmtamount "tools.xdoubleu.com/apps/shoppinglist/internal/amount"
 	"tools.xdoubleu.com/apps/shoppinglist/internal/services"
 	shoppinglistv1 "tools.xdoubleu.com/gen/shoppinglist/v1"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	"tools.xdoubleu.com/internal/platform/mcptools"
@@ -66,7 +66,7 @@ func Register(srv *mcp.Server, shopping *services.ShoppingService) {
 }
 
 func callerID(ctx context.Context) (string, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return "", errors.New("user not authenticated")
 	}

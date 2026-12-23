@@ -15,7 +15,7 @@ import (
 
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
 	"tools.xdoubleu.com/gen/recipes/v1/recipesv1connect"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 )
 
@@ -32,7 +32,7 @@ func setupRecipesClient(handler http.Handler) recipesv1connect.RecipesServiceCli
 	)
 }
 
-func contextWithUser(ctx context.Context, user *sharedmodels.User) context.Context {
+func contextWithUser(ctx context.Context, user *shareddomain.User) context.Context {
 	return context.WithValue(ctx, constants.UserContextKey, user)
 }
 
@@ -46,7 +46,7 @@ func TestListRecipes_Empty(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -63,7 +63,7 @@ func TestCreateRecipe_Success(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -90,7 +90,7 @@ func TestGetRecipe_Success(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -124,7 +124,7 @@ func TestGetRecipe_WithServingScale(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -159,7 +159,7 @@ func TestGetRecipe_OtherFamilyDenied(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -183,7 +183,7 @@ func TestGetRecipe_NotFound(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -199,7 +199,7 @@ func TestUpdateRecipe_Success(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -244,7 +244,7 @@ func TestDeleteRecipe_Success(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -277,7 +277,7 @@ func TestCreateRecipe_WithBatchServings(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -301,7 +301,7 @@ func TestUpdateRecipe_WithBatchServings(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -341,7 +341,7 @@ func TestCreateRecipe_WithIsDraft(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -363,7 +363,7 @@ func TestUpdateRecipe_TogglesIsDraft(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -402,7 +402,7 @@ func TestUpdateRecipe_ClearBatchServings(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -441,7 +441,7 @@ func TestListRecipes_WithItems(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -484,7 +484,7 @@ func TestListRecipes_OmitsInstructions(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ID: userID}, //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ID: userID}, //nolint:exhaustruct // only ID needed
 	)
 
 	created, err := client.CreateRecipe(
@@ -526,7 +526,7 @@ func TestListRecipes_Pagination(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ID: userID}, //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ID: userID}, //nolint:exhaustruct // only ID needed
 	)
 
 	baseline, err := client.ListRecipes(
@@ -570,7 +570,7 @@ func TestDeleteRecipe_NotFound(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -591,7 +591,7 @@ func TestFamilyMember_GrantsAccess(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -649,7 +649,7 @@ func TestUpdateRecipe_NotFound(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -669,7 +669,7 @@ func TestGetRecipe_InvalidID(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -685,7 +685,7 @@ func TestUpdateRecipe_InvalidID(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -703,7 +703,7 @@ func TestDeleteRecipe_InvalidID(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
@@ -719,7 +719,7 @@ func TestRecipeCategories_CreateUpdateFilter(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ID: userID}, //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ID: userID}, //nolint:exhaustruct // only ID needed
 	)
 
 	created, err := client.CreateRecipe(ctx, &recipesv1.CreateRecipeRequest{
@@ -766,7 +766,7 @@ func TestRecipeCategories_InvalidValues(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ID: userID}, //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ID: userID}, //nolint:exhaustruct // only ID needed
 	)
 
 	_, err := client.CreateRecipe(ctx, &recipesv1.CreateRecipeRequest{

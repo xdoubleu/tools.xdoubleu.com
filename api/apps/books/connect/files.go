@@ -8,7 +8,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/internal/protomap"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	"tools.xdoubleu.com/internal/platform/communication/httptools"
@@ -18,7 +18,7 @@ func (h *Handler) GetBookFile(
 	ctx context.Context,
 	req *booksv1.GetBookFileRequest,
 ) (*booksv1.GetBookFileResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -83,7 +83,7 @@ func (h *Handler) CreateBookUpload(
 	ctx context.Context,
 	req *booksv1.CreateBookUploadRequest,
 ) (*booksv1.CreateBookUploadResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -112,7 +112,7 @@ func (h *Handler) FinalizeBookUpload(
 	ctx context.Context,
 	req *booksv1.FinalizeBookUploadRequest,
 ) (*booksv1.FinalizeBookUploadResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,

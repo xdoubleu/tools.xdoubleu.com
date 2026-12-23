@@ -12,7 +12,7 @@ import (
 	"tools.xdoubleu.com/apps/movies/internal/repositories"
 	"tools.xdoubleu.com/apps/movies/internal/services"
 	moviesv1 "tools.xdoubleu.com/gen/movies/v1"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	sharedmocks "tools.xdoubleu.com/internal/mocks"
 )
@@ -28,7 +28,7 @@ func TestHandler_GetStatsErrors(t *testing.T) {
 	assert.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
 
 	//nolint:exhaustruct // only the ID matters
-	user := sharedmodels.User{ID: userID}
+	user := shareddomain.User{ID: userID}
 	ctx, cancel := context.WithCancel(
 		context.WithValue(context.Background(), constants.UserContextKey, user),
 	)

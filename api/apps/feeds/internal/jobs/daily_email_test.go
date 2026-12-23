@@ -13,7 +13,7 @@ import (
 	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/apps/feeds/internal/jobs"
 	"tools.xdoubleu.com/apps/feeds/internal/services"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/logging"
 	"tools.xdoubleu.com/internal/platform/mailer"
 	"tools.xdoubleu.com/internal/platform/notifications"
@@ -50,8 +50,8 @@ func (fakeTop) ListStrongItems(context.Context, string) ([]domain.Item, error) {
 
 type fakeUsers struct{}
 
-func (fakeUsers) GetByID(context.Context, string) (*sharedmodels.User, error) {
-	u := sharedmodels.User{ID: "u", Email: "u@example.com"} //nolint:exhaustruct // fixture
+func (fakeUsers) GetByID(context.Context, string) (*shareddomain.User, error) {
+	u := shareddomain.User{ID: "u", Email: "u@example.com"} //nolint:exhaustruct // fixture
 	return &u, nil
 }
 

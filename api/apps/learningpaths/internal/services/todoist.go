@@ -13,7 +13,7 @@ import (
 	"tools.xdoubleu.com/apps/learningpaths/internal/domain"
 	"tools.xdoubleu.com/apps/learningpaths/internal/repositories"
 	"tools.xdoubleu.com/apps/learningpaths/internal/todoist"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/platform/oauthconn"
 )
@@ -25,15 +25,15 @@ var ErrTodoistNotConnected = oauthconn.ErrNotConnected
 // TodoistConnections is the oauth-connections surface TodoistService needs: a
 // connected check plus per-user token lookup and connection mutation.
 type TodoistConnections interface {
-	Status(ctx context.Context, userID string) (*sharedmodels.OAuthConnection, error)
+	Status(ctx context.Context, userID string) (*shareddomain.OAuthConnection, error)
 	Upsert(
-		ctx context.Context, userID string, provider sharedmodels.OAuthProvider,
+		ctx context.Context, userID string, provider shareddomain.OAuthProvider,
 		tok *oauth2.Token, requestedScope string,
 	) error
 	Delete(
 		ctx context.Context,
 		userID string,
-		provider sharedmodels.OAuthProvider,
+		provider shareddomain.OAuthProvider,
 	) error
 	ForUser(userID string) repositories.UserScopedOAuthStore
 	TodoistUserIDs(ctx context.Context) ([]string, error)
@@ -77,7 +77,7 @@ func NewTodoistService(
 // AuthorizeURL issues a CSRF state for userID and returns the authorize URL.
 // The callback leg is plain HTTP (routes.go).
 func (s *TodoistService) AuthorizeURL(userID string) string {
-	state := s.state.New(sharedmodels.OAuthProviderTodoist, userID)
+	state := s.state.New(shareddomain.OAuthProviderTodoist, userID)
 	return s.conf.AuthCodeURL(
 		state, oauth2.AccessTypeOffline,
 		oauth2.SetAuthURLParam("scope", todoist.ScopeParam(s.conf.Scopes)),
@@ -92,7 +92,7 @@ func (s *TodoistService) HandleCallback(
 	ctx context.Context, sessionUserID, state, code string,
 ) (string, error) {
 	provider, userID, ok := s.state.Consume(state)
-	if !ok || provider != sharedmodels.OAuthProviderTodoist ||
+	if !ok || provider != shareddomain.OAuthProviderTodoist ||
 		userID != sessionUserID {
 		return "", errors.New("todoist: invalid or expired oauth state")
 	}
@@ -103,7 +103,7 @@ func (s *TodoistService) HandleCallback(
 	}
 
 	if err = s.oauthRepo.Upsert(
-		ctx, userID, sharedmodels.OAuthProviderTodoist, tok,
+		ctx, userID, shareddomain.OAuthProviderTodoist, tok,
 		todoist.ScopeParam(s.conf.Scopes),
 	); err != nil {
 		return "", err
@@ -114,7 +114,7 @@ func (s *TodoistService) HandleCallback(
 
 // Disconnect removes userID's stored Todoist connection, if any.
 func (s *TodoistService) Disconnect(ctx context.Context, userID string) error {
-	return s.oauthRepo.Delete(ctx, userID, sharedmodels.OAuthProviderTodoist)
+	return s.oauthRepo.Delete(ctx, userID, shareddomain.OAuthProviderTodoist)
 }
 
 // ConnectionStatus is userID's Todoist connection state.
@@ -303,7 +303,7 @@ func (s *TodoistService) ClearTasks(
 
 func (s *TodoistService) userClient(userID string) todoist.Client {
 	return s.newClient(oauthconn.NewTokenFunc(
-		s.oauthRepo.ForUser(userID), sharedmodels.OAuthProviderTodoist, s.conf,
+		s.oauthRepo.ForUser(userID), shareddomain.OAuthProviderTodoist, s.conf,
 	))
 }
 

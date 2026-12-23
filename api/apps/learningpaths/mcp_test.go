@@ -14,7 +14,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	learningpathsv1 "tools.xdoubleu.com/gen/learningpaths/v1"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 )
 
@@ -32,7 +32,7 @@ func newMCPUser(t *testing.T, uid string, access ...string) mcpUser {
 	testApp.RegisterMCPTools(srv)
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
-			user := sharedmodels.User{ID: uid, AppAccess: access}
+			user := shareddomain.User{ID: uid, AppAccess: access}
 			return next(context.WithValue(ctx, constants.UserContextKey, user), method, req)
 		}
 	})

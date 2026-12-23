@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/feeds/internal/domain"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 )
 
@@ -263,13 +263,13 @@ func TestListUnhealthyAs_OnlyAdmins(t *testing.T) {
 
 	//nolint:exhaustruct // only Role matters
 	_, err = fx.svc.ListUnhealthyAs(
-		context.Background(), &sharedmodels.User{Role: sharedmodels.RoleUser},
+		context.Background(), &shareddomain.User{Role: shareddomain.RoleUser},
 	)
 	require.ErrorIs(t, err, ErrAdminRequired)
 
 	//nolint:exhaustruct // only Role matters
 	feeds, err := fx.svc.ListUnhealthyAs(
-		context.Background(), &sharedmodels.User{Role: sharedmodels.RoleAdmin},
+		context.Background(), &shareddomain.User{Role: shareddomain.RoleAdmin},
 	)
 	require.NoError(t, err)
 	assert.Len(t, feeds, 1)

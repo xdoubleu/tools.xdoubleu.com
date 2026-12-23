@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/logging"
 	"tools.xdoubleu.com/internal/platform/home"
 )
@@ -62,9 +62,9 @@ func (*fakeSource) ListAttentionTasks(
 	return []home.AttentionTask{{Ref: "T-1", Title: "Fix", Status: "needs_you"}}, nil
 }
 
-func adminUser() *sharedmodels.User {
-	return &sharedmodels.User{
-		ID: "u", Email: "", Role: sharedmodels.RoleAdmin, AppAccess: nil,
+func adminUser() *shareddomain.User {
+	return &shareddomain.User{
+		ID: "u", Email: "", Role: shareddomain.RoleAdmin, AppAccess: nil,
 		WriteAccess: nil, PrincipalID: "", HasMFA: false, DisplayName: "",
 	}
 }
@@ -100,7 +100,7 @@ func TestToday_UserSeesOnlyGrantedApps(t *testing.T) {
 	f := &fakeSource{err: nil, gotLimit: 0}
 	svc := home.NewService(logging.NewNopLogger(), allSources(f))
 	user := adminUser()
-	user.Role, user.AppAccess = sharedmodels.RoleUser, []string{"movies"}
+	user.Role, user.AppAccess = shareddomain.RoleUser, []string{"movies"}
 
 	got := svc.Get(t.Context(), user)
 
@@ -138,7 +138,7 @@ func TestToday_MissingSourceIsSkipped(t *testing.T) {
 
 func TestCanUse(t *testing.T) {
 	user := adminUser()
-	user.Role, user.AppAccess = sharedmodels.RoleUser, []string{"movies"}
+	user.Role, user.AppAccess = shareddomain.RoleUser, []string{"movies"}
 
 	assert.True(t, home.CanUse(user, "movies"))
 	assert.False(t, home.CanUse(user, "books"))

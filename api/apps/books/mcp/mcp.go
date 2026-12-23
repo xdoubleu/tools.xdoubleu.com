@@ -15,7 +15,7 @@ import (
 	"tools.xdoubleu.com/apps/books/internal/protomap"
 	"tools.xdoubleu.com/apps/books/internal/services"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	"tools.xdoubleu.com/internal/platform/mcptools"
@@ -94,8 +94,8 @@ func Register(
 	registerReadingCatalogTools(srv, t)
 }
 
-func caller(ctx context.Context) *sharedmodels.User {
-	return contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+func caller(ctx context.Context) *shareddomain.User {
+	return contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 }
 
 func registerReadingLibraryTools(srv *mcp.Server, h *tools) {

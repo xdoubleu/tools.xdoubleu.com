@@ -15,7 +15,7 @@ import (
 	"tools.xdoubleu.com/apps/learningpaths/internal/todoist"
 	learningpathsv1 "tools.xdoubleu.com/gen/learningpaths/v1"
 	"tools.xdoubleu.com/gen/learningpaths/v1/learningpathsv1connect"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/crypto"
 )
 
@@ -76,11 +76,11 @@ func TestGetTodoistConnectionStatus_Connected(t *testing.T) {
 	//nolint:exhaustruct //other fields unused by this test
 	tok := &oauth2.Token{AccessToken: "seeded-access-token"}
 	require.NoError(t, repo.Upsert(
-		t.Context(), userID, sharedmodels.OAuthProviderTodoist, tok,
+		t.Context(), userID, shareddomain.OAuthProviderTodoist, tok,
 		todoist.ScopeParam(todoist.RequiredScopes()),
 	))
 	t.Cleanup(func() {
-		_ = repo.Delete(t.Context(), userID, sharedmodels.OAuthProviderTodoist)
+		_ = repo.Delete(t.Context(), userID, shareddomain.OAuthProviderTodoist)
 	})
 
 	client := setupTodoistClient(getRoutes())

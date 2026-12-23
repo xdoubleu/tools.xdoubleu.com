@@ -8,7 +8,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/internal/protomap"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 )
@@ -17,7 +17,7 @@ func (h *Handler) EnableKoboSync(
 	ctx context.Context,
 	req *booksv1.EnableKoboSyncRequest,
 ) (*booksv1.EnableKoboSyncResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -44,7 +44,7 @@ func (h *Handler) RegisterKoboDevice(
 	ctx context.Context,
 	req *booksv1.RegisterKoboDeviceRequest,
 ) (*booksv1.RegisterKoboDeviceResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -67,7 +67,7 @@ func (h *Handler) ListKoboDevices(
 	ctx context.Context,
 	_ *booksv1.ListKoboDevicesRequest,
 ) (*booksv1.ListKoboDevicesResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -85,7 +85,7 @@ func (h *Handler) DisconnectKoboDevice(
 	ctx context.Context,
 	req *booksv1.DisconnectKoboDeviceRequest,
 ) (*booksv1.DisconnectKoboDeviceResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -110,7 +110,7 @@ func (h *Handler) ListKoboStoreBooks(
 	ctx context.Context,
 	_ *booksv1.ListKoboStoreBooksRequest,
 ) (*booksv1.ListKoboStoreBooksResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,

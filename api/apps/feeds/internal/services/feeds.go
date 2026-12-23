@@ -19,7 +19,7 @@ import (
 	"github.com/mmcdole/gofeed/v2"
 
 	"tools.xdoubleu.com/apps/feeds/internal/domain"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/threading"
 	"tools.xdoubleu.com/internal/kit/webfetch"
 	"tools.xdoubleu.com/internal/platform/mailer"
@@ -517,9 +517,9 @@ var ErrAdminRequired = errors.New("admin access required")
 // role gets ErrAdminRequired.
 func (s *FeedService) ListUnhealthyAs(
 	ctx context.Context,
-	caller *sharedmodels.User,
+	caller *shareddomain.User,
 ) ([]domain.Feed, error) {
-	if caller == nil || caller.Role != sharedmodels.RoleAdmin {
+	if caller == nil || caller.Role != shareddomain.RoleAdmin {
 		return nil, ErrAdminRequired
 	}
 	return s.ListUnhealthy(ctx)

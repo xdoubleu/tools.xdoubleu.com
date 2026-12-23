@@ -7,7 +7,7 @@ import (
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
@@ -25,8 +25,8 @@ func (h *reportConnectHandler) ReportProblem(
 	ctx context.Context,
 	req *factoryv1.ReportProblemRequest,
 ) (*factoryv1.ReportProblemResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
-	if user == nil || user.Role == sharedmodels.RoleAgent {
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
+	if user == nil || user.Role == shareddomain.RoleAgent {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated, "user not authenticated",
 		)

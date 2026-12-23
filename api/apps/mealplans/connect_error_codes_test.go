@@ -9,14 +9,14 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	mealplansv1 "tools.xdoubleu.com/gen/mealplans/v1"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 )
 
 func TestErrorCodes(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ID: userID}, //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ID: userID}, //nolint:exhaustruct // only ID needed
 	)
 	unknown := uuid.NewString()
 

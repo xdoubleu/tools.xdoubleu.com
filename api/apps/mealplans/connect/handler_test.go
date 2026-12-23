@@ -11,7 +11,7 @@ import (
 
 	mealplansconnect "tools.xdoubleu.com/apps/mealplans/connect"
 	mealplansv1 "tools.xdoubleu.com/gen/mealplans/v1"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 )
 
@@ -29,7 +29,7 @@ func authedCtx() context.Context {
 	return context.WithValue(
 		context.Background(),
 		constants.UserContextKey,
-		sharedmodels.User{ID: "u"}, //nolint:exhaustruct // only ID needed
+		shareddomain.User{ID: "u"}, //nolint:exhaustruct // only ID needed
 	)
 }
 

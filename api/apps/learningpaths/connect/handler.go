@@ -9,7 +9,7 @@ import (
 
 	"tools.xdoubleu.com/apps/learningpaths/internal/services"
 	"tools.xdoubleu.com/gen/learningpaths/v1/learningpathsv1connect"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 )
@@ -27,7 +27,7 @@ func NewHandler(svc *services.LearningPathService) *Handler {
 var _ learningpathsv1connect.LearningPathsServiceHandler = (*Handler)(nil)
 
 func userID(ctx context.Context) (string, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return "", connect.Errorf(
 			connect.CodeUnauthenticated, "user not authenticated",

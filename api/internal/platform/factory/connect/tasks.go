@@ -10,7 +10,7 @@ import (
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
@@ -47,13 +47,13 @@ var _ factoryv1connect.TaskServiceHandler = (*taskConnectHandler)(nil)
 // anyone else is denied, and the auth channel decides whether the actor is a
 // browser session. A request with no recorded channel is not a browser.
 func actorFrom(ctx context.Context) (domain.Actor, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return domain.Actor{}, connect.NewError(
 			connect.CodeUnauthenticated, "user not authenticated",
 		)
 	}
-	if user.Role != sharedmodels.RoleAdmin {
+	if user.Role != shareddomain.RoleAdmin {
 		return domain.Actor{}, connect.NewError(
 			connect.CodePermissionDenied, "admin access required",
 		)
@@ -63,7 +63,7 @@ func actorFrom(ctx context.Context) (domain.Actor, error) {
 		Kind:    domain.ActorHuman,
 		ID:      user.ID,
 		Browser: channel != nil && *channel == constants.ChannelBrowser,
-		Admin:   user.Role == sharedmodels.RoleAdmin,
+		Admin:   user.Role == shareddomain.RoleAdmin,
 		Via:     "",
 	}, nil
 }

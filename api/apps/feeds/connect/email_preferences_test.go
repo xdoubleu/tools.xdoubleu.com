@@ -12,7 +12,7 @@ import (
 	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/apps/feeds/internal/services"
 	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
-	sharedmodels "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/logging"
 )
@@ -51,7 +51,7 @@ func userCtx() context.Context {
 	return context.WithValue(
 		context.Background(),
 		constants.UserContextKey,
-		sharedmodels.User{ID: "u1"}, //nolint:exhaustruct // fixture
+		shareddomain.User{ID: "u1"}, //nolint:exhaustruct // fixture
 	)
 }
 
