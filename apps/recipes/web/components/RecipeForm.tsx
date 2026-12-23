@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
-import { useCreateRecipe, useUpdateRecipe } from '@/hooks/useRecipes'
-import type { CreateRecipeInput, UpdateRecipeInput } from '@/hooks/useRecipes'
+import { useCreateRecipe, useUpdateRecipe } from '../hooks/useRecipes'
+import type { CreateRecipeInput, UpdateRecipeInput } from '../hooks/useRecipes'
 import {
   useItemNames,
   useItemAliases,
@@ -10,8 +10,8 @@ import {
   queueItemCategory
 } from '@/hooks/useIngredientCatalog'
 import type { Recipe } from '@/lib/gen/recipes/v1/recipes_pb'
-import { parseFraction } from '@/lib/recipes/parseFraction'
-import { indexIngredientUnits, otherRecipeUnits } from '@/lib/recipes/unitConsistency'
+import { parseFraction } from '../lib/parseFraction'
+import { indexIngredientUnits, otherRecipeUnits } from '../lib/unitConsistency'
 import { Button } from '@/components/ui/button'
 import { RemoveButton } from '@/components/ui/remove-button'
 import { Input } from '@/components/ui/input'
@@ -20,7 +20,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select } from '@/components/ui/select'
 import { Combobox } from '@/components/ui/combobox'
 import { Checkbox } from '@/components/ui/checkbox'
-import { EFFORTS, MEAL_TYPES } from '@/lib/recipes/categories'
+import { EFFORTS, MEAL_TYPES } from '../lib/categories'
 
 interface RecipeFormProps {
   recipe?: Recipe

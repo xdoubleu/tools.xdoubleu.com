@@ -1,5 +1,5 @@
 import { useRouteParams } from '@/hooks/navigation'
-import EditRecipeClient from './EditRecipeClient'
+import EditRecipeClient from '../../../components/EditRecipeClient'
 
 type EditRecipeRouteParams = { id: string }
 

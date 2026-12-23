@@ -1,6 +1,6 @@
 import { create } from '@bufbuild/protobuf'
 import { IngredientUnitSchema } from '@/lib/gen/shoppinglist/v1/shoppinglist_pb'
-import { indexIngredientUnits, otherRecipeUnits } from '@/lib/recipes/unitConsistency'
+import { indexIngredientUnits, otherRecipeUnits } from './unitConsistency'
 
 const units = indexIngredientUnits(
   [

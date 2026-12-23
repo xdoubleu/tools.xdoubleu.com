@@ -1,4 +1,4 @@
-import { toFraction } from '@/lib/recipes/fractions'
+import { toFraction } from './fractions'
 
 describe('toFraction', () => {
   it.each([

@@ -1,7 +1,7 @@
 import { create, isMessage } from '@bufbuild/protobuf'
 import { defineOfflineWrite } from '@/lib/offline/registry'
 import { swrKeys } from '@/lib/swrKeys'
-import { toFraction } from '@/lib/recipes/fractions'
+import { toFraction } from './fractions'
 import {
   GetRecipeResponseSchema,
   IngredientSchema,

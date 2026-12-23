@@ -13,7 +13,7 @@ type RecipeFormProps = {
   onCancel: () => void
 }
 
-vi.mock('@/components/recipes/RecipeForm', () => ({
+vi.mock('../components/RecipeForm', () => ({
   __esModule: true,
   default: ({ onSave, onCancel }: RecipeFormProps) => {
     mockOnSave = onSave
@@ -22,7 +22,7 @@ vi.mock('@/components/recipes/RecipeForm', () => ({
   }
 }))
 
-import NewRecipePage from '@/app/recipes/new/page'
+import NewRecipePage from './new/page'
 
 describe('NewRecipePage', () => {
   it('renders the heading and form', () => {

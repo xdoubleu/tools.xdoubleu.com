@@ -1,4 +1,4 @@
-import RecipesListClient from '@/components/recipes/RecipesListClient'
+import RecipesListClient from '../../components/RecipesListClient'
 
 export default function RecipesListPage() {
   return <RecipesListClient />

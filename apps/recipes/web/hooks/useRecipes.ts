@@ -16,11 +16,7 @@ import type {
 } from '@/lib/gen/recipes/v1/recipes_pb'
 import { DEFAULT_PAGE_SIZE } from '@/lib/pagination'
 import { enqueueWrite, sendWrite } from '@/lib/offline/outbox'
-import {
-  createRecipeWrite,
-  deleteRecipeWrite,
-  updateRecipeWrite
-} from '@/lib/recipes/offlineWrites'
+import { createRecipeWrite, deleteRecipeWrite, updateRecipeWrite } from '../lib/offlineWrites'
 
 export type CreateRecipeInput = MessageInitShape<typeof CreateRecipeRequestSchema>
 export type UpdateRecipeInput = MessageInitShape<typeof UpdateRecipeRequestSchema>

@@ -1,5 +1,5 @@
 import { useRouteParams } from '@/hooks/navigation'
-import RecipeClient from './RecipeClient'
+import RecipeClient from '../../components/RecipeClient'
 
 type RecipeRouteParams = { id: string }
 

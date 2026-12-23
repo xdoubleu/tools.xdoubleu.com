@@ -1,6 +1,6 @@
 import { useRouter } from '@/hooks/navigation'
-import { useRecipe } from '@/hooks/useRecipes'
-import RecipeForm from '@/components/recipes/RecipeForm'
+import { useRecipe } from '../hooks/useRecipes'
+import RecipeForm from './RecipeForm'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { ErrorState, LoadingState } from '@/components/ui/states'

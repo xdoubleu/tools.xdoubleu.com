@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ChefHat } from 'lucide-react'
 import { Link } from '@/components/ui/link'
-import { useRecipes, useFetchRecipesPage } from '@/hooks/useRecipes'
+import { useRecipes, useFetchRecipesPage } from '../hooks/useRecipes'
 import { usePaginatedList } from '@/hooks/usePaginatedList'
 import type { Recipe } from '@/lib/gen/recipes/v1/recipes_pb'
 import { Badge } from '@/components/ui/badge'
@@ -13,7 +13,7 @@ import { LoadMoreButton } from '@/components/ui/LoadMoreButton'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
-import { EFFORTS, MEAL_TYPES, effortLabel, mealTypeLabel } from '@/lib/recipes/categories'
+import { EFFORTS, MEAL_TYPES, effortLabel, mealTypeLabel } from '../lib/categories'
 
 type RecipeCardProps = { recipe: Recipe }
 

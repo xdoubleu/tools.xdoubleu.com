@@ -7,7 +7,7 @@ import {
   deleteRecipeWrite,
   recipeWrites,
   updateRecipeWrite
-} from '@/lib/recipes/offlineWrites'
+} from './offlineWrites'
 
 function run<I extends DescMessage>(
   write: OfflineWrite<I>,

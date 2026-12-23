@@ -1,4 +1,4 @@
-import { parseFraction } from '@/lib/recipes/parseFraction'
+import { parseFraction } from './parseFraction'
 
 describe('parseFraction', () => {
   it('returns 0 for empty string', () => {

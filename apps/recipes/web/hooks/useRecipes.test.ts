@@ -23,11 +23,7 @@ vi.mock('@/lib/offline/outbox', () => ({
 
 import useSWR from 'swr'
 import { enqueueWrite, sendWrite } from '@/lib/offline/outbox'
-import {
-  createRecipeWrite,
-  deleteRecipeWrite,
-  updateRecipeWrite
-} from '@/lib/recipes/offlineWrites'
+import { createRecipeWrite, deleteRecipeWrite, updateRecipeWrite } from '../lib/offlineWrites'
 import {
   useRecipes,
   useAllRecipes,
@@ -36,7 +32,7 @@ import {
   useUpdateRecipe,
   useDeleteRecipe,
   useFetchRecipesPage
-} from '@/hooks/useRecipes'
+} from './useRecipes'
 
 const mockUseSWR = vi.mocked(useSWR)
 

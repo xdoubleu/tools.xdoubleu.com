@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 
-vi.mock('@/hooks/useRecipes', () => ({
+vi.mock('../hooks/useRecipes', () => ({
   useRecipe: vi.fn()
 }))
 
@@ -8,7 +8,7 @@ vi.mock('@/hooks/navigation', () => ({
   useRouter: vi.fn()
 }))
 
-vi.mock('@/components/recipes/RecipeForm', () => {
+vi.mock('./RecipeForm', () => {
   return {
     default: function MockRecipeForm() {
       return <div data-testid="recipe-form">recipe-form-mock</div>
@@ -16,8 +16,8 @@ vi.mock('@/components/recipes/RecipeForm', () => {
   }
 })
 
-import EditRecipeClient from '@/app/recipes/[id]/edit/EditRecipeClient'
-import { useRecipe } from '@/hooks/useRecipes'
+import EditRecipeClient from './EditRecipeClient'
+import { useRecipe } from '../hooks/useRecipes'
 import { useRouter } from '@/hooks/navigation'
 import { create } from '@bufbuild/protobuf'
 import { RecipeSchema, GetRecipeResponseSchema } from '@/lib/gen/recipes/v1/recipes_pb'

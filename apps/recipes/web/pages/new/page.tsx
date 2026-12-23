@@ -1,5 +1,5 @@
 import { useRouter } from '@/hooks/navigation'
-import RecipeForm from '@/components/recipes/RecipeForm'
+import RecipeForm from '../../components/RecipeForm'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 

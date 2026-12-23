@@ -1,12 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 
-vi.mock('@/hooks/useRecipes', () => ({
+vi.mock('../hooks/useRecipes', () => ({
   useRecipes: vi.fn(),
   useFetchRecipesPage: vi.fn(() => vi.fn())
 }))
 
-import RecipesListClient from '@/components/recipes/RecipesListClient'
-import { useRecipes } from '@/hooks/useRecipes'
+import RecipesListClient from './RecipesListClient'
+import { useRecipes } from '../hooks/useRecipes'
 import { create } from '@bufbuild/protobuf'
 import { RecipeSchema, ListRecipesResponseSchema } from '@/lib/gen/recipes/v1/recipes_pb'
 import type { ListRecipesResponse } from '@/lib/gen/recipes/v1/recipes_pb'

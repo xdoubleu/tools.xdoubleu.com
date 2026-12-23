@@ -1,6 +1,6 @@
 import { create } from '@bufbuild/protobuf'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
-import RecipeForm from '@/components/recipes/RecipeForm'
+import RecipeForm from './RecipeForm'
 import { RecipeSchema, IngredientSchema } from '@/lib/gen/recipes/v1/recipes_pb'
 
 const mockCreateRecipe = vi.fn()
@@ -21,7 +21,7 @@ const mockShopping = {
 const mockQueueItemCategory = vi.fn().mockResolvedValue(undefined)
 const mockQueueCategory = vi.fn()
 
-vi.mock('@/hooks/useRecipes', () => ({
+vi.mock('../hooks/useRecipes', () => ({
   useCreateRecipe: () => mockCreateRecipe,
   useUpdateRecipe: () => mockUpdateRecipe
 }))
@@ -35,7 +35,7 @@ vi.mock('@/hooks/useIngredientCatalog', () => ({
   queueItemCategory: (...args: unknown[]) => mockQueueItemCategory(...args)
 }))
 
-vi.mock('@/lib/recipes/parseFraction', () => ({
+vi.mock('../lib/parseFraction', () => ({
   parseFraction: (s: string) => parseFloat(s) || 0
 }))
 

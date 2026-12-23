@@ -1,6 +1,6 @@
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react'
 
-vi.mock('@/hooks/useRecipes', () => ({
+vi.mock('../hooks/useRecipes', () => ({
   useRecipe: vi.fn(),
   useDeleteRecipe: vi.fn()
 }))
@@ -13,8 +13,8 @@ vi.mock('@/hooks/navigation', () => ({
   useRouter: vi.fn()
 }))
 
-import RecipeClient from '@/app/recipes/[id]/RecipeClient'
-import { useRecipe, useDeleteRecipe } from '@/hooks/useRecipes'
+import RecipeClient from './RecipeClient'
+import { useRecipe, useDeleteRecipe } from '../hooks/useRecipes'
 import { useWakeLock } from '@/hooks/useWakeLock'
 import { useRouter } from '@/hooks/navigation'
 import { WriteRejectedError } from '@/lib/offline/outbox'
