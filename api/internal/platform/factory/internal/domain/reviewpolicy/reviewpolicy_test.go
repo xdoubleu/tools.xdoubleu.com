@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/reviewpolicy"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain/reviewpolicy"
 )
 
 func TestFor(t *testing.T) {

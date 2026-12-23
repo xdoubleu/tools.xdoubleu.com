@@ -3,7 +3,7 @@ package models
 import (
 	"time"
 
-	"tools.xdoubleu.com/apps/internal/consumption"
+	"tools.xdoubleu.com/apps/internal/domain/consumption"
 )
 
 const (

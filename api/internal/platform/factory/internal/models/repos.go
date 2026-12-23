@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/reviewpolicy"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain/reviewpolicy"
 )
 
 type Harness string

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"tools.xdoubleu.com/apps/internal/consumption"
+	"tools.xdoubleu.com/apps/internal/domain/consumption"
 )
 
 type backlogReader interface {
