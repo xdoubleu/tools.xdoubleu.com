@@ -83,7 +83,7 @@ func TestAMergedDependencyEndsAWaitWithoutMovingTheTask(t *testing.T) {
 
 	require.NoError(t, env.app.ResumeParkedNow(context.Background()))
 
-	got := env.task(t, task.id)
+	got := env.task(t, task.ref())
 	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_IN_PROGRESS, got.Task.Status)
 	assert.Nil(t, got.Task.Wait)
 }

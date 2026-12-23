@@ -103,12 +103,9 @@ func TestKindOfIsTheLinesTypeOrRaw(t *testing.T) {
 	assert.Equal(t, rawKind, kindOf(`{"type":"`+strings.Repeat("k", maxKindLen+1)+`"}`))
 }
 
-func TestLinkedTasksReadsTheNumberOrALegacyUUID(t *testing.T) {
-	uuidRef := "11111111-2222-3333-4444-555555555555"
-	for _, ref := range []string{"T-142", uuidRef} {
-		got := linkedTasks(bodyRef("intro\nTask: Fix it (" + ref + ")\n"))
-		assert.Equal(t, []string{ref}, got)
-	}
+func TestLinkedTasksReadsTheNumberOfATaskLine(t *testing.T) {
+	got := linkedTasks(bodyRef("intro\nTask: Fix it (T-142)\n"))
+	assert.Equal(t, []string{"T-142"}, got)
 	assert.Empty(t, linkedTasks(bodyRef("Task: Fix it (142)")))
 }
 

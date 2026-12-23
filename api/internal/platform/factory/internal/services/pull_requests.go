@@ -82,9 +82,8 @@ func (s *JobService) pollJobs(ctx context.Context, jobs []models.Job) []error {
 
 // taskLine is the `Task: <title> (<id>)` line a pull request body links its task
 // with.
-// The id is T-<number>, or a UUID in pull requests opened before numbers.
 var taskLine = regexp.MustCompile(
-	`(?m)^Task: .*\((T-[0-9]+|[0-9a-fA-F-]{36})\)\s*$`)
+	`(?m)^Task: .*\((T-[0-9]+)\)\s*$`)
 
 // mergedLinked moves the task of each recently merged pull request
 // that links one, whoever opened it. It leaves a task that has jobs (their own
@@ -211,7 +210,7 @@ var bodyTaskList = regexp.MustCompile(
 	`(?im)(?:\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|part of|refs?)\s+|^Tasks:\s*)` +
 		`(T-[0-9]+(?:(?:\s*,\s*|\s*&\s*|\s+and\s+|\s+)T-[0-9]+)*)`)
 
-// linkedTasks is every reference (T-<number> or UUID) a pull request links, each
+// linkedTasks is every reference (T-<number>) a pull request links, each
 // once, in order: a `Task:` line of the body, the task in its title, its branch,
 // then the tasks a closing keyword or `Tasks:` line of the body lists.
 func linkedTasks(pr PullRequestRef) []string {
@@ -612,10 +611,9 @@ func (s *JobService) pullRequestEnded(
 	return err
 }
 
-// taskLookup finds the tasks a set of references (T-<number> or UUID) names with
+// taskLookup finds the tasks a set of references (T-<number>) names with
 // one query. A reference to a task that is gone finds nothing.
 type taskLookup struct {
-	byID     map[uuid.UUID]*models.Task
 	byNumber map[int64]*models.Task
 }
 
@@ -623,27 +621,23 @@ func (s *JobService) lookupTasks(
 	ctx context.Context,
 	refs []string,
 ) (taskLookup, error) {
-	var ids []uuid.UUID
 	var numbers []int64
 	for _, ref := range refs {
-		if id, err := uuid.Parse(ref); err == nil {
-			ids = append(ids, id)
-		} else if n, ok := models.ParseTaskRef(ref); ok {
+		if n, ok := models.ParseTaskRef(ref); ok {
 			numbers = append(numbers, n)
 		}
 	}
 	l := taskLookup{
-		byID: map[uuid.UUID]*models.Task{}, byNumber: map[int64]*models.Task{},
+		byNumber: map[int64]*models.Task{},
 	}
-	if len(ids)+len(numbers) == 0 {
+	if len(numbers) == 0 {
 		return l, nil
 	}
-	tasks, err := s.tasks.ByKeys(ctx, ids, numbers)
+	tasks, err := s.tasks.ByKeys(ctx, nil, numbers)
 	if err != nil {
 		return l, err
 	}
 	for i := range tasks {
-		l.byID[tasks[i].ID] = &tasks[i]
 		l.byNumber[tasks[i].Number] = &tasks[i]
 	}
 	return l, nil
@@ -663,9 +657,6 @@ func (l taskLookup) tasksOf(refs []string) []*models.Task {
 }
 
 func (l taskLookup) find(ref string) *models.Task {
-	if id, err := uuid.Parse(ref); err == nil {
-		return l.byID[id]
-	}
 	if n, ok := models.ParseTaskRef(ref); ok {
 		return l.byNumber[n]
 	}
