@@ -47,6 +47,7 @@ apps/<app>/api/
 
 - A subject is one thing its users would name, such as a book series or Kobo sync. An app with one subject keeps `domain`, `services` and `outbound` directly under `internal/`.
 - `domain` and `services` never import `inbound` or `outbound`.
+- Each inbound adapter owns its input and output types and maps them to the domain; a proto contract's messages count as those types.
 - An inbound folder is named for who drives it or why, not for the protocol: `kobo` for the e-reader, `files` for what the browser loads by URL. `rpc` is the app's general API.
 - Migrations and the app's wiring stay at the app level.
 - A subject's domain never imports another subject's domain: domain logic that depends on each other is one subject. Services may use other subjects, never in a circle.
