@@ -324,18 +324,3 @@ func TestAnInvalidMarketplaceIsRefused(t *testing.T) {
 		})
 	}
 }
-
-func TestAChatGetsTheMarketplacesToo(t *testing.T) {
-	repo := newMarketplaceRepo(t)
-	sf, _ := chatFixture(t)
-	sf.f.r.Config.Marketplace = []ward.MarketplaceConfig{
-		skillsMarketplace(repo.bare, "", "dev"),
-	}
-	chat, err := sf.f.r.OpenChat(context.Background(), chatRequest(sf, newEvents()))
-	require.NoError(t, err)
-	defer chat.Close(context.Background())
-
-	spec := sf.f.box.runs[0].spec
-	assert.Equal(t, "dev@skills", spec.Env[vm.PluginsEnv])
-	assert.Equal(t, devSkills, spec.Env[vm.SkillPathsEnv])
-}

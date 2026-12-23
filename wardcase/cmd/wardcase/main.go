@@ -30,8 +30,6 @@ const usage = `wardcase runs an agent harness in a sealed VM on this checkout.
                           headless; the prompt, else stdin
   wardcase secret set <anthropic|openrouter>
                           reads the value from stdin
-  wardcase acp [opencode]
-                          an ACP agent on stdio, for an ADE
   wardcase config                                    prints the config path and settings
   wardcase config render --target claude|opencode
                           writes the device's skills, plugins and MCP names
@@ -47,9 +45,6 @@ sign-ins and credentials; nothing is sandboxed. Use it for your own sessions onl
 Each run gets its own git worktree on a new branch cut from HEAD; on exit wardcase
 says what is left in it and removes it when nothing is. --in-place runs in the
 current directory instead. --resume goes on in the checkout's latest worktree.
-
-wardcase acp serves one ACP session over its own stdio, in a worktree of the directory
-the ADE names, and allows every tool call in the VM: the sandbox is the boundary.
 
 MCP servers are the config's [[mcp]] entries (name, url, jobs). They are signed in
 here, on the Mac, with OAuth; the VM reaches them through the proxy, which adds the
@@ -115,8 +110,6 @@ func run(
 			return showConfig(home, out, errOut)
 		case "mcp":
 			return mcp(ctx, h, home, args[1:], out, errOut)
-		case "acp":
-			return acpCommand(ctx, h, home, args[1:], in, out, errOut)
 		case "exec":
 			return execCommand(ctx, h, home, args[1:], in, out, errOut)
 		}

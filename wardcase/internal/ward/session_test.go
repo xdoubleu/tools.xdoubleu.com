@@ -352,7 +352,9 @@ func TestASessionWithABoardKeepsTheBoardServerOn(t *testing.T) {
 	}
 	req := sf.request("agent/board")
 	req.Extra = &ward.SessionExtra{
-		Env: nil, OutcomeDir: t.TempDir(), SessionDir: t.TempDir(), MCP: nil,
+		Env: nil, OutcomeDir: t.TempDir(), SessionDir: t.TempDir(),
+		MCP: []vm.MCPServer{{Name: "extra", URL: "https://mcp.example/mcp",
+			Token: func(context.Context) (string, error) { return "t", nil }, Rejected: nil}},
 		Install: false,
 		Board: &ward.Board{
 			Server:   "https://board.example",
@@ -362,6 +364,7 @@ func TestASessionWithABoardKeepsTheBoardServerOn(t *testing.T) {
 	}
 	sf.f.box.act = func(_ int, r run, _ io.Writer) int {
 		assert.NotEqual(t, vm.MCPOff, r.spec.Env[vm.MCPEnv])
+		assert.Equal(t, "extra", r.spec.Env[vm.MCPServersEnv])
 		return 0
 	}
 	_, err := sf.f.r.RunSession(context.Background(), req)

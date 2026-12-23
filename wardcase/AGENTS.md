@@ -4,11 +4,10 @@ Runs Claude Code or OpenCode in a sandbox (OpenShell or an Apple `container` VM)
 
 ## Map
 
-- `cmd/wardcase/` — CLI (run, acp, exec, secret, config, mcp).
-- `session/` — public API: a headless run or a Chat.
+- `cmd/wardcase/` — CLI (run, exec, secret, config, mcp).
+- `session/` — public API: a headless run.
 - `internal/ward/` — device config, keychain, run loop, worktrees, clone cache, MCP, credentials, marketplaces, render.
 - `vm/` — sandboxes, egress proxy, harness adapters.
-- `acp/` — ACP client and agent over stdio.
 
 ## Red zones
 

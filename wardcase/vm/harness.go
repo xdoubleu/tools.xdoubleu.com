@@ -33,9 +33,6 @@ type Harness interface {
 	// TransientError reports whether one line of output says the harness could not
 	// reach its provider at all: a failure the next run may not hit.
 	TransientError(line []byte) bool
-	// ACP is the argv that serves the Agent Client Protocol over stdio, or nil when
-	// the harness has no ACP server for a chat.
-	ACP() []string
 }
 
 // errorEvent is the type of a harness stream's error event.
@@ -92,10 +89,6 @@ func providerRoute(name, def string) string {
 func withProvider(script, route string) string {
 	return strings.ReplaceAll(script, "@PROVIDER@", route)
 }
-
-// ACP implements Harness: Anthropic's Agent SDK terms keep Claude Code out of a
-// chat served to others, so it has none.
-func (ClaudeCode) ACP() []string { return nil }
 
 // Command implements Harness.
 func (c ClaudeCode) Command() []string {
@@ -407,7 +400,7 @@ func providerLimitMarks() []string {
 }
 
 // LimitInError reads the text of an error a harness's provider answered with (an
-// ACP error's message and data, say): Claude Code's usage-limit text, or a credit
+// a JSON error's message and data, say): Claude Code's usage-limit text, or a credit
 // or rate-limit refusal. The reset is zero unless the text carries one.
 func LimitInError(text string) (bool, time.Time) {
 	if hit, at := LimitInText(text); hit {
@@ -499,14 +492,7 @@ const (
 		`--auto -m "@PROVIDER@/$1" --session "$2" "$(cat)"`
 	openCodeTerminal = openCodePrelude + `shift
 exec opencode --standalone "$@"`
-	openCodeACP = openCodePrelude + `exec opencode acp`
 )
-
-// ACP implements Harness: OpenCode serves ACP on stdio from `opencode acp`, the
-// working directory being the checkout.
-func (o OpenCode) ACP() []string {
-	return []string{"sh", "-c", o.script(openCodeACP), openCodeBin, o.Model}
-}
 
 // Interactive is the argv for OpenCode's terminal UI, with args passed on.
 func (o OpenCode) Interactive(args []string) []string {

@@ -10,10 +10,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/wardcase/internal/openshell"
 	pb "tools.xdoubleu.com/wardcase/internal/openshell/gen/openshellv1"
 	"tools.xdoubleu.com/wardcase/internal/openshell/gen/sandboxv1"
-
-	"tools.xdoubleu.com/wardcase/internal/openshell"
 )
 
 // TestLiveSandbox needs the runner's gateway: `go test -tags openshell`.
