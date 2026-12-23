@@ -2,10 +2,12 @@ import { render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { useRouteParams } from '@/hooks/navigation'
 
+type Pages = { default: React.ComponentType }
+
 // Every route renders without throwing while its data is still loading. Pages
 // are thin compositions of the clients tested elsewhere, so this guards the
 // wiring (imports, params, router hooks) rather than behavior.
-const pages = import.meta.glob<{ default: React.ComponentType }>('../../app/**/page.tsx')
+const pages = import.meta.glob<Pages>('../../app/**/page.tsx')
 
 const pending = () => new Proxy({}, { get: () => () => new Promise(() => {}) })
 

@@ -2,8 +2,10 @@ import { type ReactNode } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { LinkCard } from '@/components/ui/link-card'
 
+type LinkProps = { href: string; children?: ReactNode }
+
 vi.mock('@/components/ui/link', () => ({
-  Link: ({ href, children, ...rest }: { href: string; children?: ReactNode }) => (
+  Link: ({ href, children, ...rest }: LinkProps) => (
     <a href={href} data-router="" {...rest}>
       {children}
     </a>

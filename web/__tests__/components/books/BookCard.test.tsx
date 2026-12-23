@@ -11,9 +11,13 @@ vi.mock('@/components/books/BookProgressEditor', () => {
   }
 })
 
+type MockRatingStarsUserBook = { rating: number }
+
+type MockRatingStarsProps = { userBook: MockRatingStarsUserBook }
+
 vi.mock('@/components/books/BookRatingStars', () => {
   return {
-    default: function MockRatingStars({ userBook }: { userBook: { rating: number } }) {
+    default: function MockRatingStars({ userBook }: MockRatingStarsProps) {
       return <div data-testid="rating-stars">{userBook.rating} stars</div>
     }
   }
@@ -27,21 +31,25 @@ vi.mock('@/components/books/BookFavouriteButton', () => {
   }
 })
 
+type MockOfflineBadgeProps = { bookId: string }
+
 vi.mock('@/components/books/OfflineBookBadge', () => {
   return {
-    default: function MockOfflineBadge({ bookId }: { bookId: string }) {
+    default: function MockOfflineBadge({ bookId }: MockOfflineBadgeProps) {
       return <span>offline:{bookId}</span>
     }
   }
 })
 
+type MockOwnershipUserBook = { tags: string[]; formats: string[] }
+
+type MockOwnershipProps = {
+  userBook: MockOwnershipUserBook
+}
+
 vi.mock('@/components/books/BookOwnershipToggles', () => {
   return {
-    default: function MockOwnership({
-      userBook
-    }: {
-      userBook: { tags: string[]; formats: string[] }
-    }) {
+    default: function MockOwnership({ userBook }: MockOwnershipProps) {
       return (
         <div data-testid="ownership-toggles">
           {userBook.tags.includes('own-physical') && <span>Physical</span>}

@@ -55,16 +55,14 @@ function StatTile({ label, value, tone = 'default', hint, href, className }: Sta
   return <Card className={className}>{body}</Card>
 }
 
-/** Responsive grid for a row of `StatTile`s: two up on mobile, `columns` from `sm`. */
-function StatTileGrid({
-  className,
-  children,
-  columns = 4
-}: {
+type StatTileGridProps = {
   className?: string
   children: ReactNode
   columns?: 3 | 4
-}) {
+}
+
+/** Responsive grid for a row of `StatTile`s: two up on mobile, `columns` from `sm`. */
+function StatTileGrid({ className, children, columns = 4 }: StatTileGridProps) {
   return (
     <div
       className={cn(

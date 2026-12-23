@@ -38,10 +38,12 @@ export const webPubFetch: typeof fetch = async (input, init) => {
   }
 }
 
+type ManifestLink = { href: string }
+
 interface ManifestLinks {
-  links?: { href: string }[]
-  readingOrder?: { href: string }[]
-  resources?: { href: string }[]
+  links?: ManifestLink[]
+  readingOrder?: ManifestLink[]
+  resources?: ManifestLink[]
 }
 
 /** Fetches the manifest, its links (the position list), and every section and resource into the cache. */

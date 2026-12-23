@@ -20,7 +20,9 @@ import type { ListRunnersResponse, Runner } from '@/lib/gen/factory/v1/runners_p
 import type { WaitFields } from '@/hooks/useFactory'
 import { formatAge } from '@/lib/offline/formatAge'
 
-export const COLUMNS: { status: TaskStatus; label: string }[] = [
+type BoardColumn = { status: TaskStatus; label: string }
+
+export const COLUMNS: BoardColumn[] = [
   { status: TaskStatus.BACKLOG, label: 'Backlog' },
   { status: TaskStatus.READY, label: 'Ready' },
   { status: TaskStatus.IN_PROGRESS, label: 'In progress' },
@@ -30,7 +32,9 @@ export const COLUMNS: { status: TaskStatus; label: string }[] = [
   { status: TaskStatus.DONE, label: 'Done' }
 ]
 
-export const PRIORITIES: { priority: TaskPriority; label: string }[] = [
+type PriorityOption = { priority: TaskPriority; label: string }
+
+export const PRIORITIES: PriorityOption[] = [
   { priority: TaskPriority.P0, label: 'P0' },
   { priority: TaskPriority.P1, label: 'P1' },
   { priority: TaskPriority.P2, label: 'P2' }
@@ -44,15 +48,14 @@ export function priorityLabel(priority: TaskPriority): string {
   return PRIORITIES.find((p) => p.priority === priority)?.label ?? ''
 }
 
+type StatusGroup = { status: TaskStatus; label: string; tasks: Task[] }
+
 /**
  * Tasks per column, in column order; the server already orders each by recency.
  * An epic's parent task gets no card (the epic filter still reaches it). Done
  * tasks stay off the board unless `withDone`.
  */
-export function groupByStatus(
-  tasks: Task[],
-  withDone = false
-): { status: TaskStatus; label: string; tasks: Task[] }[] {
+export function groupByStatus(tasks: Task[], withDone = false): StatusGroup[] {
   return COLUMNS.filter((c) => withDone || c.status !== TaskStatus.DONE).map((c) => ({
     ...c,
     tasks: tasks.filter((t) => t.status === c.status && !isEpicParent(t))
@@ -67,7 +70,9 @@ export function parseLabels(input: string): string[] {
     .filter((l) => l !== '')
 }
 
-export const HARNESSES: { harness: Harness; label: string }[] = [
+type HarnessOption = { harness: Harness; label: string }
+
+export const HARNESSES: HarnessOption[] = [
   { harness: Harness.CLAUDE_CODE, label: 'Claude Code' },
   { harness: Harness.OPENCODE, label: 'OpenCode' }
 ]
@@ -164,8 +169,10 @@ export function isEpicParent(task: Task): boolean {
   return task.labels.some((l) => normLabel(l) === EPIC_PARENT_LABEL)
 }
 
+type EpicProgressResult = { done: number; total: number }
+
 /** How many of an epic's sub-tasks (every other task with its `epic:<slug>` label) are Done. */
-export function epicProgress(epicLabel: string, tasks: Task[]): { done: number; total: number } {
+export function epicProgress(epicLabel: string, tasks: Task[]): EpicProgressResult {
   const children = filterByLabels(tasks, [epicLabel]).filter((t) => !isEpicParent(t))
   return {
     done: children.filter((t) => t.status === TaskStatus.DONE).length,
@@ -256,11 +263,10 @@ export function activeRunner(runners: Runner[]): Runner | undefined {
   return runners.find((r) => r.revokedAt === '')
 }
 
+type RunnerStateResult = { label: string; online: boolean }
+
 /** A runner as people read it; `now` is epoch milliseconds. */
-export function runnerState(
-  runner: Runner | undefined,
-  now: number
-): { label: string; online: boolean } {
+export function runnerState(runner: Runner | undefined, now: number): RunnerStateResult {
   if (!runner) return { label: 'No runner', online: false }
   if (runner.revokedAt !== '') return { label: 'Revoked', online: false }
   if (runner.pairedAt === '') {
@@ -397,11 +403,13 @@ export function signalKey(signal: TaskSignal): string {
   return `${signal.source}:${signal.externalId}`
 }
 
-/** What a board card says about a signal's source event, open or closed. */
-export function signalBadge(signal: TaskSignal): {
+type SignalBadgeResult = {
   label: string
   variant: 'warn' | 'secondary'
-} {
+}
+
+/** What a board card says about a signal's source event, open or closed. */
+export function signalBadge(signal: TaskSignal): SignalBadgeResult {
   if (signal.state === 'closed') return { label: 'Source closed', variant: 'secondary' }
   return { label: 'Source open', variant: 'warn' }
 }
@@ -422,6 +430,8 @@ export function runningFor(startedAt: string, now: number): string {
   return `${Math.floor(minutes / 60)}h ${minutes % 60}m`
 }
 
+type JobStateResult = { kind: 'running' | 'queued' | 'nobody'; label: string }
+
 /**
  * Who is on a task, from the board's job data: its running job, its place in the
  * queue, or nobody when it has a red pull request and no job and isn't waiting on
@@ -434,7 +444,7 @@ export function jobState(
   jobs: TaskJob[],
   now: number,
   waiting: boolean
-): { kind: 'running' | 'queued' | 'nobody'; label: string } | undefined {
+): JobStateResult | undefined {
   const job = jobs.find((j) => j.taskId === task.id)
   if (job?.state === 'running') {
     const runner = job.runner ? ` on ${job.runner}` : ''
@@ -452,10 +462,12 @@ export function jobState(
   return undefined
 }
 
+type PrBadgeResult = { label: string; variant: 'danger' | 'warn' | 'success' | 'secondary' }
+
 /** What a board card says about the task's pull request, most pressing first. */
 export function prBadge(
   task: PullRequestFields & Partial<Pick<Task, 'prMergeable'>>
-): { label: string; variant: 'danger' | 'warn' | 'success' | 'secondary' } | undefined {
+): PrBadgeResult | undefined {
   switch (task.prState) {
     case 'merged':
       return { label: 'PR merged', variant: 'secondary' }
@@ -478,11 +490,15 @@ export function prBadge(
   return { label: 'PR open', variant: 'secondary' }
 }
 
-/** Whether a merged task's change is live, or why that is unknown; nothing when not merged. */
-export function deployBadge(task: {
+type DeployedTask = {
   deployState: string
   deployReason?: string
-}): { label: string; variant: 'success' | 'warn' } | undefined {
+}
+
+type DeployBadgeResult = { label: string; variant: 'success' | 'warn' }
+
+/** Whether a merged task's change is live, or why that is unknown; nothing when not merged. */
+export function deployBadge(task: DeployedTask): DeployBadgeResult | undefined {
   switch (task.deployState) {
     case 'deployed':
       return { label: 'Deployed', variant: 'success' }
@@ -551,8 +567,10 @@ export function jobRunner(
   return `${first} → ${named(job.finishedHarness, job.finishedModel)}`
 }
 
+type WaitKindOption = { kind: WaitKind; slug: string; label: string }
+
 /** `slug` names the kind in the board's URL. */
-export const WAIT_KINDS: { kind: WaitKind; slug: string; label: string }[] = [
+export const WAIT_KINDS: WaitKindOption[] = [
   { kind: WaitKind.TASKS, slug: 'tasks', label: 'Other tasks' },
   { kind: WaitKind.DEPLOY, slug: 'deploy', label: 'A deploy' },
   { kind: WaitKind.OWNER, slug: 'owner', label: 'You' }

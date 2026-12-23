@@ -18,18 +18,15 @@ export const AGENT_APPS = [
 
 const LEVELS: AgentLevel[] = ['none', 'read', 'write']
 
-/** A none/read/write select per app an agent can be granted. */
-export function AgentGrants({
-  name,
-  idPrefix,
-  levelOf,
-  onChange
-}: {
+type AgentGrantsProps = {
   name: string
   idPrefix: string
   levelOf: (app: string) => AgentLevel
   onChange: (app: string, level: AgentLevel) => void
-}) {
+}
+
+/** A none/read/write select per app an agent can be granted. */
+export function AgentGrants({ name, idPrefix, levelOf, onChange }: AgentGrantsProps) {
   return (
     <div
       role="group"

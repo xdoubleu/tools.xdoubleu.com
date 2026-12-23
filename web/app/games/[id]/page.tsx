@@ -1,8 +1,10 @@
 import { useRouteParams } from '@/hooks/navigation'
 import SteamGameClient from './SteamGameClient'
 
+type SteamGameRouteParams = { id: string }
+
 export default function SteamGamePage() {
-  const { id } = useRouteParams<{ id: string }>()
+  const { id } = useRouteParams<SteamGameRouteParams>()
 
   return <SteamGameClient id={id} />
 }

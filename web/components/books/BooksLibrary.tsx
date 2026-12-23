@@ -28,7 +28,11 @@ import { Toolbar } from '@/components/ui/toolbar'
 
 type LibraryView = 'cards' | 'table'
 
-type Selection = { kind: 'shelf'; id: ShelfId } | { kind: 'tag'; tag: string }
+type ShelfSelection = { kind: 'shelf'; id: ShelfId }
+
+type TagSelection = { kind: 'tag'; tag: string }
+
+type Selection = ShelfSelection | TagSelection
 
 function booksForShelf(library: LibraryResponse, shelfId: ShelfId): UserBook[] {
   if (shelfId === 'all') return flattenLibrary(library)

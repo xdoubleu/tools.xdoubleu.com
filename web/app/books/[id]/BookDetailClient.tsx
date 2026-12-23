@@ -37,7 +37,9 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { swrKeys } from '@/lib/swrKeys'
 import { formatDate } from '@/lib/dates'
 
-export default function BookDetailClient({ id }: { id: string }) {
+type BookDetailClientProps = { id: string }
+
+export default function BookDetailClient({ id }: BookDetailClientProps) {
   const { data, error, isLoading } = useLibrary()
   const { data: currentUser } = useCurrentUser()
   const isAdmin = currentUser?.role === 'admin'

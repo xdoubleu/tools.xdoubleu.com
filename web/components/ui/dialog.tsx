@@ -106,9 +106,13 @@ function DialogContent({ children, className = '', side = 'sheet' }: DialogConte
   )
 }
 
+type SheetContentProps = { children: ReactNode; className: string }
+
+type KeyboardInsetStyle = { '--keyboard-inset': string }
+
 // Portal children mount only while open, so the keyboard listener does too.
-function SheetContent({ children, className }: { children: ReactNode; className: string }) {
-  const style: CSSProperties & { '--keyboard-inset': string } = {
+function SheetContent({ children, className }: SheetContentProps) {
+  const style: CSSProperties & KeyboardInsetStyle = {
     '--keyboard-inset': `${useKeyboardInset()}px`
   }
   return (
@@ -119,10 +123,12 @@ function SheetContent({ children, className }: { children: ReactNode; className:
   )
 }
 
+type DragState = { y: number; lastY: number; lastT: number; v: number }
+
 // Phone-only drag handle: pull the sheet down; a fling or long pull closes it.
 function SheetHandle() {
   const onOpenChange = useContext(CloseContext)
-  const drag = useRef<{ y: number; lastY: number; lastT: number; v: number } | null>(null)
+  const drag = useRef<DragState | null>(null)
   const panel = (e: PointerEvent<HTMLDivElement>) =>
     e.currentTarget.closest<HTMLElement>('[data-sheet]')
 
@@ -168,17 +174,14 @@ function SheetHandle() {
   )
 }
 
-function ContentPanel({
-  children,
-  className,
-  side,
-  style
-}: {
+type ContentPanelProps = {
   children: ReactNode
   className: string
   side: NonNullable<DialogContentProps['side']>
   style?: CSSProperties
-}) {
+}
+
+function ContentPanel({ children, className, side, style }: ContentPanelProps) {
   return (
     <RadixDialog.Content
       onInteractOutside={side === 'right' ? (e) => e.preventDefault() : undefined}
@@ -199,13 +202,15 @@ function ContentPanel({
   )
 }
 
-function DialogHeader({ children, className = '' }: { children: ReactNode; className?: string }) {
+type DialogHeaderProps = { children: ReactNode; className?: string }
+
+function DialogHeader({ children, className = '' }: DialogHeaderProps) {
   return (
     <div className={cn('mb-4 flex items-start justify-between gap-3', className)}>{children}</div>
   )
 }
 
-function DialogTitle({ children, className = '' }: { children: ReactNode; className?: string }) {
+function DialogTitle({ children, className = '' }: DialogHeaderProps) {
   return (
     <RadixDialog.Title
       className={cn('min-w-0 break-words text-base font-semibold text-fg', className)}
@@ -215,13 +220,12 @@ function DialogTitle({ children, className = '' }: { children: ReactNode; classN
   )
 }
 
-function DialogDescription({
-  children,
-  className = ''
-}: {
+type DialogDescriptionProps = {
   children: ReactNode
   className?: string
-}) {
+}
+
+function DialogDescription({ children, className = '' }: DialogDescriptionProps) {
   return (
     <RadixDialog.Description className={cn('text-sm text-muted', className)}>
       {children}
@@ -229,16 +233,18 @@ function DialogDescription({
   )
 }
 
+type DialogCloseProps = {
+  children?: ReactNode
+  className?: string
+  'aria-label'?: string
+}
+
 /** 44px close control; defaults to a `×` glyph labelled "Close". */
 function DialogClose({
   children = '×',
   className = '',
   'aria-label': ariaLabel = 'Close'
-}: {
-  children?: ReactNode
-  className?: string
-  'aria-label'?: string
-}) {
+}: DialogCloseProps) {
   return (
     <RadixDialog.Close
       aria-label={ariaLabel}
@@ -259,7 +265,7 @@ function DialogClose({
  * Right-aligned action row, pinned to the bottom of a scrolling dialog so its
  * actions stay reachable. Put the confirming action last.
  */
-function DialogFooter({ children, className = '' }: { children: ReactNode; className?: string }) {
+function DialogFooter({ children, className = '' }: DialogHeaderProps) {
   return (
     <div
       className={cn(

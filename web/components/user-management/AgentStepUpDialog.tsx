@@ -15,12 +15,14 @@ import {
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 
+type AgentStepUpDialogResult = { account?: AgentAccount; clientSecret: string }
+
 interface Props {
   title: string
   description: string
   submitLabel: string
   /** Runs the action with the code. A returned secret is shown once, then Done closes. */
-  run: (code: string) => Promise<{ account?: AgentAccount; clientSecret: string } | void>
+  run: (code: string) => Promise<AgentStepUpDialogResult | void>
   onClose: () => void
 }
 
@@ -35,9 +37,7 @@ export default function AgentStepUpDialog({
   const [code, setCode] = useState('')
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState('')
-  const [issued, setIssued] = useState<{ account?: AgentAccount; clientSecret: string } | null>(
-    null
-  )
+  const [issued, setIssued] = useState<AgentStepUpDialogResult | null>(null)
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()

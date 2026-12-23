@@ -17,10 +17,10 @@ export function pageOf(href: string): number | null {
 const pdfWorkerUrl = () =>
   new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).toString()
 
+type OpenPdfResult = { pdf: PDFDocumentProxy; destroy: () => Promise<void> }
+
 /** Opens a PDF from its bytes, or from a URL fetched with the session cookie. */
-export async function openPdf(
-  file: Blob | string
-): Promise<{ pdf: PDFDocumentProxy; destroy: () => Promise<void> }> {
+export async function openPdf(file: Blob | string): Promise<OpenPdfResult> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
   pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl()
   const source =

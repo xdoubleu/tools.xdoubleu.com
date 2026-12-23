@@ -2,9 +2,13 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
 
 vi.mock('@/hooks/useFactory', () => ({ useFactoryRepos: vi.fn(), useFactoryActions: vi.fn() }))
+
+type RepoDialogRepo = { name: string }
+
+type RepoDialogProps = { repo?: RepoDialogRepo; onClose: () => void }
 vi.mock('@/components/factory/RepoDialog', () => ({
   __esModule: true,
-  default: ({ repo, onClose }: { repo?: { name: string }; onClose: () => void }) => (
+  default: ({ repo, onClose }: RepoDialogProps) => (
     <div data-testid="dialog" data-repo={repo?.name ?? 'new'} onClick={onClose} />
   )
 }))
@@ -13,7 +17,9 @@ import ReposClient from '@/components/factory/ReposClient'
 import { useFactoryActions, useFactoryRepos } from '@/hooks/useFactory'
 import { GitHubAccess, ListReposResponseSchema, RepoSchema } from '@/lib/gen/factory/v1/factory_pb'
 
-function mockRepos(value: { data?: unknown; error?: Error; isLoading?: boolean }) {
+type MockReposValue = { data?: unknown; error?: Error; isLoading?: boolean }
+
+function mockRepos(value: MockReposValue) {
   // @ts-expect-error -- partial SWRResponse
   vi.mocked(useFactoryRepos).mockReturnValue({ isLoading: false, ...value })
 }

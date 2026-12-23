@@ -6,8 +6,10 @@ const mockAddBook = vi.fn()
 const mockMutate = vi.fn()
 
 vi.mock('@/hooks/useBookSeries', () => ({ useBookSeries: vi.fn() }))
+
+type SeriesActionsProps = { name: string }
 vi.mock('@/components/books/SeriesActions', () => ({
-  default: ({ name }: { name: string }) => <div data-testid="series-actions">{name}</div>
+  default: ({ name }: SeriesActionsProps) => <div data-testid="series-actions">{name}</div>
 }))
 vi.mock('@/hooks/useBooks', () => ({ useCreateBook: () => mockAddBook }))
 vi.mock('swr', () => ({ mutate: (...args: unknown[]) => mockMutate(...args) }))

@@ -18,14 +18,13 @@ export interface AgentChoiceState {
 /** A new agent holds factory write, like one made on the agents page. */
 export const NEW_AGENT_GRANTS: Record<string, AgentLevel> = { factory: 'write' }
 
-/** Who the client signs in as: the admin, a new agent account or an existing one. */
-export default function AgentChoice({
-  state,
-  onChange
-}: {
+type AgentChoiceProps = {
   state: AgentChoiceState
   onChange: (next: Partial<AgentChoiceState>) => void
-}) {
+}
+
+/** Who the client signs in as: the admin, a new agent account or an existing one. */
+export default function AgentChoice({ state, onChange }: AgentChoiceProps) {
   const { data, error } = useAgents()
   const agents = (data?.accounts ?? []).filter((a) => !a.revokedAt)
 

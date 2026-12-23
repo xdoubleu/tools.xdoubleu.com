@@ -19,7 +19,9 @@ import { create } from '@bufbuild/protobuf'
 import { PlanSchema, GetPlanResponseSchema } from '@/lib/gen/mealplans/v1/mealplans_pb'
 import type { GetPlanResponse } from '@/lib/gen/mealplans/v1/mealplans_pb'
 
-function mockPlan(value: { data?: GetPlanResponse; error?: Error; isLoading: boolean }) {
+type MockPlanValue = { data?: GetPlanResponse; error?: Error; isLoading: boolean }
+
+function mockPlan(value: MockPlanValue) {
   vi.mocked(useMealPlan).mockReturnValue({
     data: value.data,
     error: value.error,

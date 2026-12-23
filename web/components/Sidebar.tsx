@@ -16,15 +16,13 @@ const itemClass =
 const labelClass = 'truncate transition-opacity duration-200 motion-reduce:transition-none'
 const activeClass = 'bg-accent/10 font-medium text-accent hover:bg-accent/10 hover:text-accent'
 
-function NavLink({
-  app,
-  active,
-  collapsed
-}: {
+type NavLinkProps = {
   app: AppEntry
   active: boolean
   collapsed: boolean
-}) {
+}
+
+function NavLink({ app, active, collapsed }: NavLinkProps) {
   const props = {
     href: app.href,
     'aria-current': active ? ('page' as const) : undefined,
@@ -40,14 +38,13 @@ function NavLink({
   return app.external ? <a {...props} /> : <Link {...props} />
 }
 
-/** Global navigation from `lg` up: Today, every app the user can open, and the account menu. */
-export default function Sidebar({
-  collapsed,
-  onToggle
-}: {
+type SidebarProps = {
   collapsed: boolean
   onToggle: () => void
-}) {
+}
+
+/** Global navigation from `lg` up: Today, every app the user can open, and the account menu. */
+export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const { data, isLoading } = useCurrentUser()
   const pathname = usePathname()
 

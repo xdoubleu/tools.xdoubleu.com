@@ -20,15 +20,13 @@ function formatInterval(hours: number): string {
   return `every ~${formatNumber(hours / 24)}d`
 }
 
-function FeedRow({
-  feed,
-  suggestion,
-  stats
-}: {
+type FeedRowProps = {
   feed: Feed
   suggestion?: DropSuggestion
   stats?: FeedStats
-}) {
+}
+
+function FeedRow({ feed, suggestion, stats }: FeedRowProps) {
   const deleteFeed = useDeleteFeed()
   const refreshFeed = useRefreshFeed()
   const [busy, setBusy] = useState(false)

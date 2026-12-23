@@ -17,7 +17,9 @@ function errorMessage(err: unknown): string {
   return 'Search failed. Try again.'
 }
 
-function SearchResultRow({ result }: { result: SearchResult }) {
+type SearchResultRowProps = { result: SearchResult }
+
+function SearchResultRow({ result }: SearchResultRowProps) {
   const { add } = useShowActions()
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -53,7 +55,9 @@ function SearchResultRow({ result }: { result: SearchResult }) {
   )
 }
 
-export default function ShowSearchResults({ query }: { query: string }) {
+type ShowSearchResultsProps = { query: string }
+
+export default function ShowSearchResults({ query }: ShowSearchResultsProps) {
   const { data, error, isLoading } = useShowSearch(query)
 
   if (error) return <Alert tone="danger">{errorMessage(error)}</Alert>

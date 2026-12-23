@@ -15,7 +15,9 @@ function webHref(link: string): string | undefined {
   return /^https?:\/\//.test(link) ? link : undefined
 }
 
-function Issue({ issue }: { issue: MonitoringIssue }) {
+type IssueProps = { issue: MonitoringIssue }
+
+function Issue({ issue }: IssueProps) {
   const href = webHref(issue.link)
   return (
     <GroupedListItem>
@@ -33,7 +35,9 @@ function Issue({ issue }: { issue: MonitoringIssue }) {
   )
 }
 
-function Section({ section }: { section: MonitoringSection }) {
+type SectionProps = { section: MonitoringSection }
+
+function Section({ section }: SectionProps) {
   return (
     <section className="mb-6" aria-label={section.name} data-testid={`monitoring-${section.name}`}>
       <SectionHeading

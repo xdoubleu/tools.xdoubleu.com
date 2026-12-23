@@ -16,7 +16,9 @@ import { isWebPubWarm } from '@/lib/books/webpubCache'
 const ReadiumBookReader = lazy(() => import('@/components/books/reader/ReadiumBookReader'))
 const PdfBookReader = lazy(() => import('@/components/books/reader/PdfBookReader'))
 
-function Fallback({ id, children }: { id: string; children: ReactNode }) {
+type FallbackProps = { id: string; children: ReactNode }
+
+function Fallback({ id, children }: FallbackProps) {
   return (
     <PageContainer size="narrow" className="space-y-4">
       {children}
@@ -27,12 +29,14 @@ function Fallback({ id, children }: { id: string; children: ReactNode }) {
   )
 }
 
+type ReadBookClientProps = { id: string }
+
 /**
  * Opens the book's original EPUB (preferred, in Readium) or PDF at the newest
  * saved position; `?format=` picks one. The file is kept on the device for
  * offline reading. Page changes are saved back.
  */
-export default function ReadBookClient({ id }: { id: string }) {
+export default function ReadBookClient({ id }: ReadBookClientProps) {
   const router = useRouter()
   const [openedOnline] = useState(() => navigator.onLine)
   // Offline, Readium reads the copy kept by the offline sync, if there is one.

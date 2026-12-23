@@ -18,11 +18,13 @@ function GroupedList({ className, ...props }: HTMLAttributes<HTMLUListElement>) 
   )
 }
 
+type GroupedListItemProps = { ref?: Ref<HTMLLIElement> }
+
 /** One row of a `GroupedList`, at least a tap target tall. */
 function GroupedListItem({
   className,
   ...props
-}: LiHTMLAttributes<HTMLLIElement> & { ref?: Ref<HTMLLIElement> }) {
+}: LiHTMLAttributes<HTMLLIElement> & GroupedListItemProps) {
   return (
     <li
       className={cn(

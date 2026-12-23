@@ -5,11 +5,13 @@ import { RatingStars } from '@/components/ui/rating-stars'
 import { FieldError } from '@/components/ui/field-error'
 import { SectionHeading } from '@/components/ui/section-heading'
 
+type MovieRatingProps = { entry: BacklogEntry }
+
 /**
  * The title's star rating, shown once watched. A rating outlives a status
  * change, so a rated title keeps its stars, still clearable.
  */
-export default function MovieRating({ entry }: { entry: BacklogEntry }) {
+export default function MovieRating({ entry }: MovieRatingProps) {
   const { setRating } = useMoviesActions()
   // The clicked rating, shown until the saved entry catches up.
   const [saving, setSaving] = useState<number | null>(null)

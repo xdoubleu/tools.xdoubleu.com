@@ -30,11 +30,10 @@ export function backlogRequest({ status, mediaType, sort, onMyServices }: Backlo
   return { status: newSeason ? '' : status, mediaType, sort, newSeason, onMyServices }
 }
 
+type SeasonAirState = { number: number; aired: boolean; watchedAt: string[] }
+
 /** A season a watched series hasn't caught up on: aired, counted, unticked. */
-export function isNewSeason(
-  status: string,
-  season: { number: number; aired: boolean; watchedAt: string[] }
-): boolean {
+export function isNewSeason(status: string, season: SeasonAirState): boolean {
   return status === 'watched' && season.number > 0 && season.aired && season.watchedAt.length === 0
 }
 
@@ -53,8 +52,10 @@ export function mediaTypeLabel(mediaType: string): string {
   return mediaType === 'series' ? 'Series' : 'Movie'
 }
 
+type Titled = { title: string }
+
 /** The name to show: the API picks the original title for Dutch productions, English otherwise. */
-export function titleName(t: { title: string }): string {
+export function titleName(t: Titled): string {
   return t.title
 }
 

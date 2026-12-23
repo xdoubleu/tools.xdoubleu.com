@@ -164,6 +164,8 @@ const isFactoryKey = (key: unknown) => {
   return typeof path === 'string' && path.startsWith('/factory/')
 }
 
+type RepoScoped = { repoId: string }
+
 /** Board writes; each revalidates the board and every open task. */
 export function useFactoryActions() {
   const client = createServiceClient(TaskService)
@@ -173,7 +175,7 @@ export function useFactoryActions() {
   const refresh = () => mutate(isFactoryKey)
 
   return {
-    create: async (fields: TaskFields & { repoId: string }) => {
+    create: async (fields: TaskFields & RepoScoped) => {
       const { task } = await client.createTask(fields)
       await refresh()
       return task

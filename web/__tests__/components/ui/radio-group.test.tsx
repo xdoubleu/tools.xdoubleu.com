@@ -1,13 +1,12 @@
 import { render, screen, fireEvent } from '@testing-library/react'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
-function TestGroup({
-  value = 'a',
-  onChange = vi.fn()
-}: {
+type TestGroupProps = {
   value?: string
   onChange?: (v: string) => void
-}) {
+}
+
+function TestGroup({ value = 'a', onChange = vi.fn() }: TestGroupProps) {
   return (
     <RadioGroup name="test-group" value={value} onChange={onChange}>
       <RadioGroupItem value="a" label="Option A" />

@@ -11,17 +11,17 @@ const EMPTY_FILTERS: LibraryFilters = {
   kobo: new Set()
 }
 
-function renderToolbar(
-  overrides: Partial<{
-    visibleColumns: Set<ColumnKey>
-    filters: LibraryFilters
-    onToggleColumn: (k: ColumnKey) => void
-    onToggleOwnership: (t: string) => void
-    onToggleFormat: (f: string) => void
-    onToggleKobo: (t: string) => void
-    onClearFilters: () => void
-  }> = {}
-) {
+type RenderToolbarOverrides = {
+  visibleColumns: Set<ColumnKey>
+  filters: LibraryFilters
+  onToggleColumn: (k: ColumnKey) => void
+  onToggleOwnership: (t: string) => void
+  onToggleFormat: (f: string) => void
+  onToggleKobo: (t: string) => void
+  onClearFilters: () => void
+}
+
+function renderToolbar(overrides: Partial<RenderToolbarOverrides> = {}) {
   return render(
     <BooksTableToolbar
       columns={ALL_COLUMNS}

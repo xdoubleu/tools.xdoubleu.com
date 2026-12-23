@@ -22,7 +22,9 @@ import { ErrorState, LoadingState } from '@/components/ui/states'
 import { Alert } from '@/components/ui/alert'
 import { FieldError } from '@/components/ui/field-error'
 
-export default function MovieTitleClient({ id }: { id: string }) {
+type MovieTitleClientProps = { id: string }
+
+export default function MovieTitleClient({ id }: MovieTitleClientProps) {
   const router = useRouter()
   const { data, error, isLoading } = useMovieTitle(id)
   const shared = useSharedList()

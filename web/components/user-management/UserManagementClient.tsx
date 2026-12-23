@@ -59,8 +59,10 @@ function useUserActions(user: AppUser) {
   return { handleRoleChange, handleAccessToggle }
 }
 
+type RoleSelectProps = { user: AppUser }
+
 /** Role select. Shared by the mobile card and the desktop table row. */
-function RoleSelect({ user }: { user: AppUser }) {
+function RoleSelect({ user }: RoleSelectProps) {
   const { handleRoleChange } = useUserActions(user)
   return (
     <Select
@@ -96,7 +98,7 @@ function useAccessChange(user: AppUser, appName: string) {
 }
 
 /** The user's email over a full-name field that saves on blur; a blank name is not saved. */
-function UserIdentity({ user }: { user: AppUser }) {
+function UserIdentity({ user }: RoleSelectProps) {
   const setDisplayName = useSetDisplayName()
   const [name, setName] = useState(user.displayName)
   const [error, setError] = useState('')
@@ -133,7 +135,7 @@ function UserIdentity({ user }: { user: AppUser }) {
 }
 
 /** Deactivates a person after asking: they are signed out and can't sign in. */
-function DeactivateButton({ user }: { user: AppUser }) {
+function DeactivateButton({ user }: RoleSelectProps) {
   const deactivate = useDeactivateUser()
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState('')
@@ -173,8 +175,10 @@ function DeactivateButton({ user }: { user: AppUser }) {
   )
 }
 
+type AppAccessCheckboxProps = { user: AppUser; appName: string }
+
 /** One app's access as a checkbox that shows the current state. Used in the table row. */
-function AppAccessCheckbox({ user, appName }: { user: AppUser; appName: string }) {
+function AppAccessCheckbox({ user, appName }: AppAccessCheckboxProps) {
   const { hasAccess, change, dialog } = useAccessChange(user, appName)
   return (
     <>
@@ -190,7 +194,7 @@ function AppAccessCheckbox({ user, appName }: { user: AppUser; appName: string }
 }
 
 /** One app's access as a pill named after the app, for the mobile card where no column header names it. */
-function AppAccessPill({ user, appName }: { user: AppUser; appName: string }) {
+function AppAccessPill({ user, appName }: AppAccessCheckboxProps) {
   const { hasAccess, change, dialog } = useAccessChange(user, appName)
   return (
     <>

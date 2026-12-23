@@ -20,7 +20,14 @@ import {
 } from 'lucide-react'
 import artwork from './app-artwork.json'
 
-export type AppGroup = (typeof GROUPS)[number]
+type AppGroup = (typeof GROUPS)[number]
+
+type AppEntrySection = {
+  label: string
+  href: string
+  external?: boolean
+  /** Other route prefixes that keep this section selected. */ also?: string[]
+}
 
 export interface AppEntry {
   id: string
@@ -37,12 +44,7 @@ export interface AppEntry {
   /** Further route prefixes the app owns, e.g. its dashboard. */
   extraBases?: string[]
   /** Pages the app's sections switch between (`AppSections`). */
-  sections?: {
-    label: string
-    href: string
-    external?: boolean
-    /** Other route prefixes that keep this section selected. */ also?: string[]
-  }[]
+  sections?: AppEntrySection[]
   /** Plain anchor instead of `<Link>`, for targets served by another container. */
   external?: boolean
 }
@@ -257,8 +259,10 @@ export function visibleApps(user: AppViewer): AppEntry[] {
   })
 }
 
+type AppSection = { title: AppGroup; apps: AppEntry[] }
+
 /** Visible apps bucketed by group, empty groups dropped. */
-export function visibleSections(user: AppViewer): { title: AppGroup; apps: AppEntry[] }[] {
+export function visibleSections(user: AppViewer): AppSection[] {
   const apps = visibleApps(user)
   return GROUPS.map((title) => ({ title, apps: apps.filter((a) => a.group === title) })).filter(
     (s) => s.apps.length > 0

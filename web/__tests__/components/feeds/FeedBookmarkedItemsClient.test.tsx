@@ -9,8 +9,10 @@ vi.mock('@/hooks/useFeeds', () => ({
   useFeedItems: (...args: unknown[]) => mockUseFeedItems(...args),
   useFetchFeedItemsPage: () => mockFetchPage
 }))
+
+type FeedBookmarkButtonProps = { itemId: string }
 vi.mock('@/components/feeds/FeedBookmarkButton', () => ({
-  default: ({ itemId }: { itemId: string }) => <i data-testid={`star-${itemId}`} />
+  default: ({ itemId }: FeedBookmarkButtonProps) => <i data-testid={`star-${itemId}`} />
 }))
 
 const item = (id: string, title: string) => ({

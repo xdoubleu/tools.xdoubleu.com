@@ -1,6 +1,8 @@
 import { cn } from '@/lib/cn'
 
-export default function RssIcon({ size = 14, className }: { size?: number; className?: string }) {
+type RssIconProps = { size?: number; className?: string }
+
+export default function RssIcon({ size = 14, className }: RssIconProps) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

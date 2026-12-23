@@ -49,7 +49,9 @@ function stored(bookId: string, format: string, version: string): StoredBookInfo
   return { bookId, format, version, size: 10, savedAt: 1 }
 }
 
-function setConnection(value: { saveData?: boolean } | undefined) {
+type SetConnectionValue = { saveData?: boolean }
+
+function setConnection(value: SetConnectionValue | undefined) {
   Object.defineProperty(navigator, 'connection', { value, configurable: true })
 }
 

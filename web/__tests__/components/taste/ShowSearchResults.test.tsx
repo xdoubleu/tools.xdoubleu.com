@@ -23,7 +23,9 @@ const results = create(SearchShowsResponseSchema, {
   ]
 })
 
-function mockSearch(value: { data?: unknown; error?: Error; isLoading?: boolean }) {
+type MockSearchValue = { data?: unknown; error?: Error; isLoading?: boolean }
+
+function mockSearch(value: MockSearchValue) {
   // @ts-expect-error -- partial SWRResponse
   vi.mocked(useShowSearch).mockReturnValue({ isLoading: false, ...value })
 }

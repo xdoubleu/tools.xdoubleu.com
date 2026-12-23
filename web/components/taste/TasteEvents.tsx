@@ -11,7 +11,9 @@ import { LoadMoreButton } from '@/components/ui/LoadMoreButton'
 import { Select } from '@/components/ui/select'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 
-function EventRow({ event }: { event: Event }) {
+type EventRowProps = { event: Event }
+
+function EventRow({ event }: EventRowProps) {
   const badge = signalBadge(event.signal)
   const meta = [domainLabel(event.domain), event.creator, formatDate(event.at)].filter(Boolean)
   return (
@@ -26,7 +28,9 @@ function EventRow({ event }: { event: Event }) {
   )
 }
 
-function EventList({ domain }: { domain: string }) {
+type EventListProps = { domain: string }
+
+function EventList({ domain }: EventListProps) {
   const { data, error, isLoading } = useTasteEvents(domain)
   const fetchPage = useFetchTasteEventsPage(domain)
   const initialPage = useMemo(

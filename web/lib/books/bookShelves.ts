@@ -23,7 +23,9 @@ export const SPECIAL_TAGS = new Set([
 // Custom shelves are any other status value.
 export const BUILT_IN_STATUSES = new Set(['to-read', 'currently-reading', 'read', 'dropped'])
 
-export const BOOK_STATUSES: { value: string; label: string }[] = [
+type BookStatusOption = { value: string; label: string }
+
+export const BOOK_STATUSES: BookStatusOption[] = [
   { value: 'to-read', label: 'Want to read' },
   { value: 'currently-reading', label: 'Currently reading' },
   { value: 'read', label: 'Read' },

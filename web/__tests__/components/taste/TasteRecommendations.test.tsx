@@ -10,12 +10,18 @@ vi.mock('@/hooks/useTaste', () => ({
   useSetEmailNewPicks: vi.fn(),
   useRefreshTastePicks: vi.fn(() => mockRefresh)
 }))
+
+type PickActionsPick = { id: string }
+
+type PickActionsProps = { pick: PickActionsPick }
 vi.mock('@/components/taste/PickActions', () => ({
   __esModule: true,
-  default: ({ pick }: { pick: { id: string } }) => <div data-testid="actions" data-id={pick.id} />
+  default: ({ pick }: PickActionsProps) => <div data-testid="actions" data-id={pick.id} />
 }))
+
+type ArtworkProps = { src: string; title: string }
 vi.mock('@/components/ui/artwork', () => ({
-  Artwork: ({ src, title }: { src: string; title: string }) => (
+  Artwork: ({ src, title }: ArtworkProps) => (
     <div data-testid="artwork" data-url={src} data-title={title} />
   )
 }))
@@ -28,7 +34,9 @@ import {
   SourceSchema
 } from '@/lib/gen/taste/v1/taste_pb'
 
-function mockPicks(value: { data?: unknown; error?: Error; isLoading?: boolean }) {
+type MockPicksValue = { data?: unknown; error?: Error; isLoading?: boolean }
+
+function mockPicks(value: MockPicksValue) {
   // @ts-expect-error -- partial SWRResponse
   vi.mocked(useTasteRecommendations).mockReturnValue({ isLoading: false, ...value })
 }

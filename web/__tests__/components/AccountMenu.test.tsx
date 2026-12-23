@@ -3,8 +3,10 @@ import { MemoryRouter } from 'react-router'
 import AccountMenu from '@/components/AccountMenu'
 
 vi.mock('@/hooks/useAuth', () => ({ useSignOut: vi.fn() }))
+
+type ReportProblemDialogProps = { onClose: () => void }
 vi.mock('@/components/report/ReportProblemDialog', () => ({
-  default: ({ onClose }: { onClose: () => void }) => (
+  default: ({ onClose }: ReportProblemDialogProps) => (
     <button onClick={onClose}>report dialog</button>
   )
 }))

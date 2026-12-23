@@ -22,13 +22,15 @@ vi.mock('@/hooks/navigation', () => ({
   useCurrentHref: () => '/games/stats'
 }))
 
+type MockSteamDistributionChartProps = {
+  onBucketClick: (bucket: number) => void
+}
+
 vi.mock('@/components/games/SteamDistributionChart', () => {
   return {
     default: function MockSteamDistributionChart({
       onBucketClick
-    }: {
-      onBucketClick: (bucket: number) => void
-    }) {
+    }: MockSteamDistributionChartProps) {
       return (
         <button data-testid="distribution-chart" onClick={() => onBucketClick(3)}>
           chart

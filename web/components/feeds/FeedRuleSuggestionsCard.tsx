@@ -19,13 +19,12 @@ interface Status {
 
 type ReportStatus = (status: Status | null) => void
 
-function SuggestionRow({
-  suggestion,
-  onStatus
-}: {
+type SuggestionRowProps = {
   suggestion: FilterRuleSuggestion
   onStatus: ReportStatus
-}) {
+}
+
+function SuggestionRow({ suggestion, onStatus }: SuggestionRowProps) {
   const createRule = useCreateFilterRule()
   const dismiss = useDismissFilterRuleSuggestion()
   const [pending, setPending] = useState<'create' | 'dismiss' | null>(null)
@@ -91,9 +90,11 @@ function SuggestionRow({
   )
 }
 
+type FeedRuleSuggestionsCardProps = { className?: string }
+
 // Suggests category rules for feed categories the user rarely reads; hidden
 // while there are none.
-export default function FeedRuleSuggestionsCard({ className }: { className?: string }) {
+export default function FeedRuleSuggestionsCard({ className }: FeedRuleSuggestionsCardProps) {
   const { data } = useFilterRuleSuggestions()
   const [status, setStatus] = useState<Status | null>(null)
   const suggestions = data?.suggestions ?? []

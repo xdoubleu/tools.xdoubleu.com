@@ -15,13 +15,15 @@ import { getApiUrl } from '@/lib/env'
 
 const mockGetApiUrl = vi.mocked(getApiUrl)
 
+type SteamRefreshEvent = { data: string }
+
 class MockWebSocket {
   static instances: MockWebSocket[] = []
   url: string
   sent: string[] = []
   readyState = 0
   onopen: (() => void) | null = null
-  onmessage: ((event: { data: string }) => void) | null = null
+  onmessage: ((event: SteamRefreshEvent) => void) | null = null
   onerror: (() => void) | null = null
   onclose: (() => void) | null = null
 

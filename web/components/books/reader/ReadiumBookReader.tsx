@@ -54,6 +54,8 @@ function guarded(call: () => unknown) {
 /** A navigator that hasn't opened by then never will (a frame it can't reach never settles). */
 export const READIUM_LOAD_TIMEOUT_MS = 30_000
 
+type TocEntry = { label?: string; href?: string }
+
 /** Full-screen Readium reader for an original EPUB served as a WebPub. */
 export default function ReadiumBookReader({
   bookId,
@@ -67,8 +69,8 @@ export default function ReadiumBookReader({
   const [toc, setToc] = useState<ReaderTocItem[]>([])
   const [status, setStatus] = useState<ReaderStatus>('loading')
   const [location, setLocation] = useState<ReaderLocation | null>(null)
-  const [tocEntry, setTocEntry] = useState<{ label?: string; href?: string }>({})
-  const [startEntry, setStartEntry] = useState<{ label?: string; href?: string }>()
+  const [tocEntry, setTocEntry] = useState<TocEntry>({})
+  const [startEntry, setStartEntry] = useState<TocEntry>()
   const [storedTheme, setTheme] = useLocalStorage<ReaderTheme | null>('books:reader-theme', null)
   const [fontSize, setFontSize] = useLocalStorage(
     'books:reader-font-size',

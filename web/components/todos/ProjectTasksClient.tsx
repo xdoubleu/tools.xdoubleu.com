@@ -2,9 +2,13 @@ import { useRouteParams } from '@/hooks/navigation'
 import { useLabels, useProjects } from '@/hooks/useTodos'
 import TasksClient from '@/components/todos/TasksClient'
 
+type ProjectTasksClientProps = { kind: 'project' | 'label' }
+
+type TaskListRouteParams = { id: string }
+
 /** Open tasks of one project or label, under a breadcrumb back to the lists. */
-export default function ProjectTasksClient({ kind }: { kind: 'project' | 'label' }) {
-  const { id } = useRouteParams<{ id: string }>()
+export default function ProjectTasksClient({ kind }: ProjectTasksClientProps) {
+  const { id } = useRouteParams<TaskListRouteParams>()
   const projects = useProjects()
   const labels = useLabels()
   const name =

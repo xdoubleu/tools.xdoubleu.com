@@ -12,13 +12,15 @@ function buildJourneyWsUrl(apiUrl: string): string {
   return `${wsBase}/trains/api/journeys/live`
 }
 
+type JourneyMessage = { legs: unknown }
+
 // Pushes are the api's JSON DTO, shaped like the generated JourneyDetail.
 function isJourneyDetail(value: unknown): value is JourneyDetail {
   return (
     value !== null &&
     typeof value === 'object' &&
     'legs' in value &&
-    Array.isArray((value as { legs: unknown }).legs)
+    Array.isArray((value as JourneyMessage).legs)
   )
 }
 

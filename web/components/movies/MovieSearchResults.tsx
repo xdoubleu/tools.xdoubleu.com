@@ -28,7 +28,9 @@ function errorMessage(err: unknown): string {
   return 'Search failed. Try again.'
 }
 
-function SearchResultRow({ result, today }: { result: SearchResult; today: string }) {
+type SearchResultRowProps = { result: SearchResult; today: string }
+
+function SearchResultRow({ result, today }: SearchResultRowProps) {
   const { add } = useMoviesActions()
   const [pending, setPending] = useState<QuickStatus | null>(null)
   const [failed, setFailed] = useState(false)
@@ -99,7 +101,9 @@ function SearchResultRow({ result, today }: { result: SearchResult; today: strin
   )
 }
 
-export default function MovieSearchResults({ query }: { query: string }) {
+type MovieSearchResultsProps = { query: string }
+
+export default function MovieSearchResults({ query }: MovieSearchResultsProps) {
   const { data, error, isLoading } = useMovieSearch(query)
   const today = todayISO()
 

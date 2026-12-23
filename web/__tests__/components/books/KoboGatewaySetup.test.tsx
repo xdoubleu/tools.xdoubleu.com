@@ -32,8 +32,11 @@ vi.mock('@/hooks/useKoboGateway', () => ({
 const mockRegisterKoboDevice = vi.fn()
 const mockDisconnectKoboDevice = vi.fn()
 const mockMutateDevices = vi.fn()
-let mockDevicesData: { devices: { id: string; serial: string; name: string }[] } | undefined =
-  undefined
+
+type MockDevicesDataDevice = { id: string; serial: string; name: string }
+
+type MockDevicesData = { devices: MockDevicesDataDevice[] }
+let mockDevicesData: MockDevicesData | undefined = undefined
 
 vi.mock('@/hooks/useBooks', () => ({
   useRegisterKoboDevice: () => mockRegisterKoboDevice,

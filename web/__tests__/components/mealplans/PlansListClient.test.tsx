@@ -17,7 +17,9 @@ import type { ListPlansResponse } from '@/lib/gen/mealplans/v1/mealplans_pb'
 
 const mutate = vi.fn(async () => undefined)
 
-function mockUseMealPlans(value: { data?: ListPlansResponse; error?: Error; isLoading: boolean }) {
+type MockUseMealPlansValue = { data?: ListPlansResponse; error?: Error; isLoading: boolean }
+
+function mockUseMealPlans(value: MockUseMealPlansValue) {
   vi.mocked(useMealPlans).mockReturnValue({
     data: value.data,
     error: value.error,

@@ -9,10 +9,12 @@ vi.mock('@/lib/client', () => ({
   createServiceClient: vi.fn(() => mockClient)
 }))
 let mockStatus = 'sent'
+
+type FnPending = { status: () => string }
 vi.mock('@/lib/offline/outbox', () => ({
   enqueueWrite: vi.fn(async () => ({ status: () => mockStatus })),
   // Mirrors the real sendWrite over the mocked handle.
-  sendWrite: vi.fn(async (pending: Promise<{ status: () => string }>) => {
+  sendWrite: vi.fn(async (pending: Promise<FnPending>) => {
     const status = (await pending).status()
     if (status === 'failed') throw new Error('The server rejected the change')
     return status

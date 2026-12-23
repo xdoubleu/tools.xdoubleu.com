@@ -29,7 +29,9 @@ function MealPlanSkeleton() {
   )
 }
 
-export default function MealPlanClient({ id }: { id: string }) {
+type MealPlanClientProps = { id: string }
+
+export default function MealPlanClient({ id }: MealPlanClientProps) {
   const [offset, setOffset] = useState(0)
   const { data, error, isLoading, mutate } = useMealPlan(id, offset)
   const { data: recipesData } = useAllRecipes()

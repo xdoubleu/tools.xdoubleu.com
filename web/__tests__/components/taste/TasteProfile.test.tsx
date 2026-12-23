@@ -13,7 +13,9 @@ import TasteProfile from '@/components/taste/TasteProfile'
 import { useTasteProfile } from '@/hooks/useTaste'
 import { GetProfileResponseSchema, ProfileSectionsSchema } from '@/lib/gen/taste/v1/taste_pb'
 
-function mockProfile(value: { data?: unknown; error?: Error; isLoading?: boolean }) {
+type MockProfileValue = { data?: unknown; error?: Error; isLoading?: boolean }
+
+function mockProfile(value: MockProfileValue) {
   // @ts-expect-error -- partial SWRResponse
   vi.mocked(useTasteProfile).mockReturnValue({ isLoading: false, ...value })
 }

@@ -11,6 +11,8 @@ interface OfflineBookFile {
   error?: Error
 }
 
+type KeyedResult = { key?: string }
+
 /**
  * Opens a book's file, stored copy first (see `openBookFile`), retrying a
  * failed open when the connection returns. `version` is read once per book
@@ -24,7 +26,7 @@ export function useOfflineBookFile(
   // Results are tagged with their book and format, so a late one for another
   // file is never shown.
   const key = `${bookId}:${format}`
-  const [result, setResult] = useState<OfflineBookFile & { key?: string }>({})
+  const [result, setResult] = useState<OfflineBookFile & KeyedResult>({})
   const [attempt, setAttempt] = useState(0)
   const versionRef = useRef(version)
   useEffect(() => {
@@ -86,6 +88,8 @@ export function useStoredBookIds(): ReadonlySet<string> {
   )
 }
 
+type StoredBookVersion = { key: string; version: string | null }
+
 /**
  * The version of the book's stored `format`: undefined while checking, null
  * when none is stored (or no book is given).
@@ -94,7 +98,7 @@ export function useStoredBookVersion(
   bookId: string | null,
   format: string
 ): string | null | undefined {
-  const [stored, setStored] = useState<{ key: string; version: string | null } | null>(null)
+  const [stored, setStored] = useState<StoredBookVersion | null>(null)
   useEffect(() => {
     if (!bookId) return
     const key = `${bookId}:${format}`

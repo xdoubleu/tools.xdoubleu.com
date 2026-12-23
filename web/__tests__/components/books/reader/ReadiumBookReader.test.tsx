@@ -2,10 +2,12 @@ import React from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 type TimelineItem = { references: string[] }
+
+type LocatorEvent = { x: number; y: number }
 type Listeners = {
   positionChanged: (locator: unknown) => void
   timelineItemChanged: (item: TimelineItem | undefined) => void
-  tap: (e: { x: number; y: number }) => boolean
+  tap: (e: LocatorEvent) => boolean
 }
 
 const mockLoadPublication = vi.fn()

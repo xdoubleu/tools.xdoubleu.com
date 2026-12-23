@@ -47,6 +47,8 @@ function openDelete() {
   fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
 }
 
+type RenderWithTodoistStatus = { connected: boolean; needsReconnect: boolean }
+
 describe('PathClient', () => {
   it('shows loading state', () => {
     // @ts-expect-error -- mock returns partial SWRResponse for test purposes
@@ -347,10 +349,7 @@ describe('PathClient', () => {
   })
 
   describe('Todoist reminders', () => {
-    function renderWithTodoist(
-      status: { connected: boolean; needsReconnect: boolean },
-      paused = false
-    ) {
+    function renderWithTodoist(status: RenderWithTodoistStatus, paused = false) {
       // @ts-expect-error -- partial SWRResponse
       vi.mocked(useTodoistConnection).mockReturnValue({ data: status })
       // @ts-expect-error -- partial SWRResponse

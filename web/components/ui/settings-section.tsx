@@ -34,8 +34,10 @@ function SettingsSection({
   )
 }
 
+type SettingsSectionsProps = { children: ReactNode; className?: string }
+
 /** Vertical stack of `SettingsSection`s with the standard gap between them. */
-function SettingsSections({ children, className }: { children: ReactNode; className?: string }) {
+function SettingsSections({ children, className }: SettingsSectionsProps) {
   return <div className={cn('space-y-10', className)}>{children}</div>
 }
 

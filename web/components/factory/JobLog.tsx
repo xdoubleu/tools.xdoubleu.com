@@ -17,7 +17,9 @@ function disclosureTitle(entry: LogEntry): string {
   return `${entry.title} · ${short}`
 }
 
-function Entry({ entry }: { entry: LogEntry }) {
+type EntryProps = { entry: LogEntry }
+
+function Entry({ entry }: EntryProps) {
   switch (entry.kind) {
     case 'text':
       return <p className="whitespace-pre-wrap break-words text-sm">{entry.body}</p>
@@ -41,8 +43,10 @@ function Entry({ entry }: { entry: LogEntry }) {
   }
 }
 
+type JobLogProps = { jobId: string; active: boolean }
+
 /** What the agent has said and done in a job, following it while it runs. */
-export default function JobLog({ jobId, active }: { jobId: string; active: boolean }) {
+export default function JobLog({ jobId, active }: JobLogProps) {
   const { data, error, isLoading } = useJobLog(jobId, active)
   const entries = useMemo(() => (data ?? []).flatMap(logEntries), [data])
   const box = useRef<HTMLDivElement>(null)

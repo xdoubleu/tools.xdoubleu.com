@@ -7,11 +7,13 @@ export interface BreadcrumbItem {
   href?: string
 }
 
+type BreadcrumbProps = { items: BreadcrumbItem[]; className?: string }
+
 /**
  * Navigation trail; the last item is the current page. Use instead of
  * one-off "back" links.
  */
-export function Breadcrumb({ items, className }: { items: BreadcrumbItem[]; className?: string }) {
+export function Breadcrumb({ items, className }: BreadcrumbProps) {
   return (
     <nav
       aria-label="Breadcrumb"

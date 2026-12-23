@@ -8,15 +8,14 @@ vi.mock('@/hooks/navigation', () => ({
   useRouter: () => ({ push })
 }))
 
+type RecipeFormProps = {
+  onSave: (id: string, synced: boolean) => void
+  onCancel: () => void
+}
+
 vi.mock('@/components/recipes/RecipeForm', () => ({
   __esModule: true,
-  default: ({
-    onSave,
-    onCancel
-  }: {
-    onSave: (id: string, synced: boolean) => void
-    onCancel: () => void
-  }) => {
+  default: ({ onSave, onCancel }: RecipeFormProps) => {
     mockOnSave = onSave
     mockOnCancel = onCancel
     return <div data-testid="recipe-form" />

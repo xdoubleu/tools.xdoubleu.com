@@ -41,6 +41,8 @@ function startPage(pages: number, resume: ReaderResume | undefined): number {
   return percent > 0 ? Math.round((percent / 100) * (pages - 1)) + 1 : 1
 }
 
+type TouchStart = { x: number; y: number }
+
 /** Full-screen PDF reader: one page at a time on pdf.js, with tap zones, swipe and contents. */
 export default function PdfBookReader({
   file,
@@ -144,7 +146,7 @@ export default function PdfBookReader({
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const touchStart = useRef<{ x: number; y: number } | null>(null)
+  const touchStart = useRef<TouchStart | null>(null)
 
   return (
     <ReaderShell

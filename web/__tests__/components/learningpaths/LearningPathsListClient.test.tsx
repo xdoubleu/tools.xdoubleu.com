@@ -14,11 +14,13 @@ import {
 } from '@/lib/gen/learningpaths/v1/learningpaths_pb'
 import type { ListLearningPathsResponse } from '@/lib/gen/learningpaths/v1/learningpaths_pb'
 
-function mockLearningPaths(value: {
+type MockLearningPathsValue = {
   data?: ListLearningPathsResponse
   error?: Error
   isLoading: boolean
-}) {
+}
+
+function mockLearningPaths(value: MockLearningPathsValue) {
   vi.mocked(useLearningPaths).mockReturnValue({
     data: value.data,
     error: value.error,

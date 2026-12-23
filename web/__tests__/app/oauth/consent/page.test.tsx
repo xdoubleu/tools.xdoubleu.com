@@ -7,13 +7,15 @@ import { getConsentInfo } from '@/lib/oauth2as/consentClient'
 
 vi.mock('@/hooks/useAuth', () => ({ useCurrentUser: vi.fn() }))
 vi.mock('@/lib/oauth2as/consentClient', () => ({ getConsentInfo: vi.fn() }))
+
+type ConsentFormProps = {
+  requestQuery: string
+  consentToken: string
+  clientName: string
+  canDelegate: boolean
+}
 vi.mock('@/app/oauth/consent/ConsentForm', () => ({
-  default: (props: {
-    requestQuery: string
-    consentToken: string
-    clientName: string
-    canDelegate: boolean
-  }) => (
+  default: (props: ConsentFormProps) => (
     <div data-testid="form">
       {`${props.requestQuery}|${props.consentToken}|${props.clientName}|${props.canDelegate}`}
     </div>

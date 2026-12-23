@@ -2,6 +2,8 @@ const mockFetch = vi.fn()
 // The logger keeps its queue and timer at module level, so each test loads a fresh one.
 let logger: typeof import('@/lib/logger').logger
 
+type LogBody = { entries: Record<string, unknown>[] }
+
 describe('logger', () => {
   beforeEach(async () => {
     vi.resetModules()
@@ -40,7 +42,7 @@ describe('logger', () => {
 
     expect(mockFetch).toHaveBeenCalledTimes(1)
     const init: RequestInit = mockFetch.mock.calls[0][1]
-    const body: { entries: Record<string, unknown>[] } = JSON.parse(String(init.body))
+    const body: LogBody = JSON.parse(String(init.body))
     expect(body.entries).toHaveLength(2)
     expect(body.entries[0]).toMatchObject({
       level: 'info',

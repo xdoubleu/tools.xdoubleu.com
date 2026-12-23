@@ -7,14 +7,18 @@ export type PageTurn = 'left' | 'right'
 /** Original formats the reader opens, in default-choice order. */
 const READER_FORMATS: ReaderFormat[] = ['epub', 'pdf']
 
-export const READER_THEMES: { value: ReaderTheme; label: string }[] = [
+type ReaderThemeOption = { value: ReaderTheme; label: string }
+
+export const READER_THEMES: ReaderThemeOption[] = [
   { value: 'light', label: 'Light' },
   { value: 'sepia', label: 'Sepia' },
   { value: 'dark', label: 'Dark' }
 ]
 
+type ThemeColors = { bg: string; fg: string; link: string }
+
 // The book's own colours, independent of the app theme.
-const THEME_COLORS: Record<ReaderTheme, { bg: string; fg: string; link: string }> = {
+const THEME_COLORS: Record<ReaderTheme, ThemeColors> = {
   light: { bg: '#ffffff', fg: '#1f1f1f', link: '#1d4ed8' },
   sepia: { bg: '#f4ecd8', fg: '#5b4636', link: '#8a4b14' },
   dark: { bg: '#161616', fg: '#e3e3e3', link: '#8ab4f8' }
@@ -42,8 +46,10 @@ export function pickReaderFormat(
   return available.find((f) => f === requested) ?? available[0] ?? null
 }
 
+type ReaderTextColorsResult = { fg: string; link: string }
+
 /** Text and link colours for a theme, for engines that take them as settings. */
-export function readerTextColors(theme: ReaderTheme): { fg: string; link: string } {
+export function readerTextColors(theme: ReaderTheme): ReaderTextColorsResult {
   const { fg, link } = THEME_COLORS[theme]
   return { fg, link }
 }

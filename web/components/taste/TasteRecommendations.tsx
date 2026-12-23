@@ -29,7 +29,9 @@ const VIEWS = [
   { value: SAVED_VIEW, label: 'Saved' }
 ]
 
-function PickRow({ pick, saved }: { pick: Recommendation; saved: boolean }) {
+type PickRowProps = { pick: Recommendation; saved: boolean }
+
+function PickRow({ pick, saved }: PickRowProps) {
   const meta = [
     domainLabel(pick.domain),
     saved ? trackLabel(pick.track) : '',
@@ -72,7 +74,9 @@ function PickRow({ pick, saved }: { pick: Recommendation; saved: boolean }) {
   )
 }
 
-function EmailToggle({ checked }: { checked: boolean }) {
+type EmailToggleProps = { checked: boolean }
+
+function EmailToggle({ checked }: EmailToggleProps) {
   const setEmailNewPicks = useSetEmailNewPicks()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -103,7 +107,9 @@ function EmailToggle({ checked }: { checked: boolean }) {
   )
 }
 
-function PickList({ domain, view }: { domain: string; view: string }) {
+type PickListProps = { domain: string; view: string }
+
+function PickList({ domain, view }: PickListProps) {
   const { data, error, isLoading } = useTasteRecommendations(domain, view)
   const shared = useSharedList()
   const saved = view === SAVED_VIEW

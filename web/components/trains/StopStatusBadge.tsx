@@ -1,10 +1,12 @@
 import { cn } from '@/lib/cn'
 
+type StopStatusLabel = { text: string; tone: Tone }
+
 /**
  * "No live data" must never read as "on time", and skipped/cancelled stops
  * must stand out.
  */
-function labelFor(status: string, delaySeconds: number): { text: string; tone: Tone } {
+function labelFor(status: string, delaySeconds: number): StopStatusLabel {
   switch (status) {
     case 'on_time':
       return { text: 'On time', tone: 'success' }
@@ -31,13 +33,12 @@ const DOT_CLASS: Record<Tone, string> = {
   muted: 'bg-muted'
 }
 
-export default function StopStatusBadge({
-  status,
-  delaySeconds
-}: {
+type StopStatusBadgeProps = {
   status: string
   delaySeconds: number
-}) {
+}
+
+export default function StopStatusBadge({ status, delaySeconds }: StopStatusBadgeProps) {
   const { text, tone } = labelFor(status, delaySeconds)
   return (
     <span className="inline-flex cursor-default items-center gap-1.5 text-xs font-medium">

@@ -6,9 +6,11 @@ vi.mock('@/hooks/navigation', () => ({
   useRouter: () => ({ push: mockPush })
 }))
 
+type LearningPathFormProps = { onSave: (id: string) => void; onCancel: () => void }
+
 vi.mock('@/components/learningpaths/LearningPathForm', () => ({
   __esModule: true,
-  default: ({ onSave, onCancel }: { onSave: (id: string) => void; onCancel: () => void }) => (
+  default: ({ onSave, onCancel }: LearningPathFormProps) => (
     <div data-testid="learning-path-form">
       <button onClick={() => onSave('new-id')}>save</button>
       <button onClick={onCancel}>cancel</button>

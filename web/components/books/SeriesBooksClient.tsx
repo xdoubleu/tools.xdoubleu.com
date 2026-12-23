@@ -10,7 +10,9 @@ import SeriesEntryRow from '@/components/books/SeriesEntryRow'
 import { swrKeys } from '@/lib/swrKeys'
 import { seriesDescription } from '@/lib/books/series'
 
-export default function SeriesBooksClient({ name }: { name: string }) {
+type SeriesBooksClientProps = { name: string }
+
+export default function SeriesBooksClient({ name }: SeriesBooksClientProps) {
   const { data, error, isLoading } = useBookSeries(name)
 
   const breadcrumbItems: BreadcrumbItem[] = [

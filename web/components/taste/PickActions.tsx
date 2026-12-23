@@ -10,8 +10,10 @@ import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { ToggleIconButton } from '@/components/ui/toggle-icon-button'
 
+type PickActionsProps = { pick: Recommendation }
+
 /** Feedback, save, add-to-backlog and already-seen controls for one pick. */
-export default function PickActions({ pick }: { pick: Recommendation }) {
+export default function PickActions({ pick }: PickActionsProps) {
   const actions = usePickActions()
   // One action at a time, so the error shown is that action's.
   const [busy, setBusy] = useState(false)

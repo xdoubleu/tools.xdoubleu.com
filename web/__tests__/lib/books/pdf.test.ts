@@ -95,11 +95,15 @@ describe('tocLabelForPage', () => {
   })
 })
 
+type SetupResult = { promise: Promise<void>; cancel: () => void }
+
+type GetViewportOptions = { scale: number }
+
 describe('renderPage', () => {
-  function setup(render: () => { promise: Promise<void>; cancel: () => void }) {
+  function setup(render: () => SetupResult) {
     const viewport = (scale: number) => ({ width: 200 * scale, height: 400 * scale })
     const page = {
-      getViewport: ({ scale }: { scale: number }) => viewport(scale),
+      getViewport: ({ scale }: GetViewportOptions) => viewport(scale),
       render
     }
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- a minimal document

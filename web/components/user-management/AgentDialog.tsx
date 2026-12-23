@@ -28,14 +28,15 @@ export function failureMessage(err: unknown, fallback: string): string {
   return fallback
 }
 
-/** The credentials of a new or rotated agent secret; it can't be shown again. */
-export function Credentials({
-  created,
-  onDone
-}: {
-  created: { account?: AgentAccount; clientSecret: string }
+type CredentialsCreated = { account?: AgentAccount; clientSecret: string }
+
+type CredentialsProps = {
+  created: CredentialsCreated
   onDone: () => void
-}) {
+}
+
+/** The credentials of a new or rotated agent secret; it can't be shown again. */
+export function Credentials({ created, onDone }: CredentialsProps) {
   const { copy, copied, failed: copyFailed } = useCopyFeedback()
 
   return (
@@ -66,8 +67,10 @@ export function Credentials({
   )
 }
 
+type AgentDialogProps = { onClose: () => void }
+
 /** Create sheet: a name, then the credentials once. */
-export default function AgentDialog({ onClose }: { onClose: () => void }) {
+export default function AgentDialog({ onClose }: AgentDialogProps) {
   const { create: createAgent } = useAgentActions()
   const [name, setName] = useState('')
   const [pending, setPending] = useState(false)

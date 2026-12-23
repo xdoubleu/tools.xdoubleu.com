@@ -28,7 +28,9 @@ const bounced = create(EventSchema, {
   signal: -1
 })
 
-function mockEvents(value: { data?: unknown; error?: Error; isLoading?: boolean }) {
+type MockEventsValue = { data?: unknown; error?: Error; isLoading?: boolean }
+
+function mockEvents(value: MockEventsValue) {
   // @ts-expect-error -- partial SWRResponse
   vi.mocked(useTasteEvents).mockReturnValue({ isLoading: false, ...value })
 }

@@ -8,9 +8,11 @@ import { swrKeys } from '@/lib/swrKeys'
 import { Alert } from '@/components/ui/alert'
 import { LoadingState } from '@/components/ui/states'
 
+type BookSourceSyncProps = { bookId: string }
+
 // Admin control to live-fetch and apply an external source to any one book
 // (the resync wizard only covers flagged books).
-export default function BookSourceSync({ bookId }: { bookId: string }) {
+export default function BookSourceSync({ bookId }: BookSourceSyncProps) {
   const [open, setOpen] = useState(false)
   const [override, setOverride] = useState<SourceSearchOverride | undefined>(undefined)
   const { data, isLoading, error: fetchError } = useBookSources(bookId, open, override)

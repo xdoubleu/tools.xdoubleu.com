@@ -8,7 +8,9 @@ import {
 } from '@/lib/shoppinglist/offlineWrites'
 
 type Name = { name: string; categoryId: string; excluded: boolean; mergedInto: string }
-let namesData: { names: Name[] } | undefined
+
+type NamesData = { names: Name[] }
+let namesData: NamesData | undefined
 let namesError: Error | undefined
 
 const defaultNames: Name[] = [

@@ -7,14 +7,13 @@ import { SectionHeading } from '@/components/ui/section-heading'
 
 const storeUrl = (id: number) => `https://store.steampowered.com/app/${id}`
 
-// Steam wishlist cards; hidden while empty unless `showEmpty`.
-export default function GamesWishlist({
-  games,
-  showEmpty = false
-}: {
+type GamesWishlistProps = {
   games: WishlistGame[]
   showEmpty?: boolean
-}) {
+}
+
+// Steam wishlist cards; hidden while empty unless `showEmpty`.
+export default function GamesWishlist({ games, showEmpty = false }: GamesWishlistProps) {
   if (games.length === 0) {
     return showEmpty ? <EmptyState placement="page">Nothing on your wishlist.</EmptyState> : null
   }

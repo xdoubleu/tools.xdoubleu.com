@@ -21,7 +21,9 @@ function rankedItems(names: RankedName[]) {
   }))
 }
 
-function HitRates({ rates }: { rates: HitRate[] }) {
+type HitRatesProps = { rates: HitRate[] }
+
+function HitRates({ rates }: HitRatesProps) {
   return (
     <RankedList
       title="Recommendation hit rate"

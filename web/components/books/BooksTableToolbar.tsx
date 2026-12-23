@@ -146,8 +146,10 @@ export default function BooksTableToolbar({
   )
 }
 
+type LibraryTableControlsProps = { state: LibraryTableState }
+
 /** The Columns and Filters popovers bound to the library table's state, for a `Toolbar`. */
-export function LibraryTableControls({ state }: { state: LibraryTableState }) {
+export function LibraryTableControls({ state }: LibraryTableControlsProps) {
   return (
     <BooksTableToolbar
       columns={ALL_COLUMNS}

@@ -7,8 +7,10 @@ import {
 
 const mockAddBook = vi.fn().mockResolvedValue(undefined)
 
+type AddSeriesButtonProps = { name: string }
+
 vi.mock('@/components/books/SeriesActions', () => ({
-  AddSeriesButton: ({ name }: { name: string }) => <button>Add series {name}</button>
+  AddSeriesButton: ({ name }: AddSeriesButtonProps) => <button>Add series {name}</button>
 }))
 vi.mock('@/hooks/useBooks', () => ({
   useExternalBook: vi.fn(),

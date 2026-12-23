@@ -18,8 +18,10 @@ function levelOf(account: AgentAccount, app: string): AgentLevel {
   return account.appAccess.includes(app) ? 'read' : 'none'
 }
 
+type GrantsProps = { account: AgentAccount }
+
 /** What the agent may do in each app: none, read or write. */
-function Grants({ account }: { account: AgentAccount }) {
+function Grants({ account }: GrantsProps) {
   const { setAccess } = useAgentActions()
   const [failed, setFailed] = useState(false)
 

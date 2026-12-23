@@ -32,7 +32,9 @@ export function feedSheetHref(sheet: FeedSheet): string {
   return `/feeds?sheet=${sheet}`
 }
 
-const SAVED_TABS: { value: 'saved' | 'hidden'; label: string }[] = [
+type SavedTab = { value: 'saved' | 'hidden'; label: string }
+
+const SAVED_TABS: SavedTab[] = [
   { value: 'saved', label: 'Bookmarked' },
   { value: 'hidden', label: 'Hidden' }
 ]

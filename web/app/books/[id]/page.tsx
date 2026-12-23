@@ -1,7 +1,9 @@
 import { useRouteParams } from '@/hooks/navigation'
 import BookDetailClient from './BookDetailClient'
 
+type BookRouteParams = { id: string }
+
 export default function BookDetailPage() {
-  const { id } = useRouteParams<{ id: string }>()
+  const { id } = useRouteParams<BookRouteParams>()
   return <BookDetailClient id={id} />
 }

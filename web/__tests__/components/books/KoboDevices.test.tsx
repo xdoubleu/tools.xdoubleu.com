@@ -20,9 +20,11 @@ vi.mock('@/hooks/useBooks', () => ({
   useSetKoboDeviceLogging: () => mockSetKoboDeviceLogging
 }))
 
+type KoboDeviceLogsProps = { deviceId: string }
+
 vi.mock('@/components/books/KoboDeviceLogs', () => ({
   __esModule: true,
-  default: ({ deviceId }: { deviceId: string }) => (
+  default: ({ deviceId }: KoboDeviceLogsProps) => (
     <div data-testid={`kobo-logs-stub-${deviceId}`}>logs</div>
   )
 }))

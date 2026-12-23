@@ -15,15 +15,19 @@ vi.mock('@/hooks/useFactory', () => ({
     stop: mockStop
   }))
 }))
+
+type JobLogProps = { jobId: string; active: boolean }
 vi.mock('@/components/factory/JobLog', () => ({
   __esModule: true,
-  default: ({ jobId, active }: { jobId: string; active: boolean }) => (
+  default: ({ jobId, active }: JobLogProps) => (
     <div data-testid="job-log">{`${jobId} ${active ? 'active' : 'idle'}`}</div>
   )
 }))
+
+type TaskDialogProps = { onClose: () => void }
 vi.mock('@/components/factory/TaskDialog', () => ({
   __esModule: true,
-  default: ({ onClose }: { onClose: () => void }) => (
+  default: ({ onClose }: TaskDialogProps) => (
     <button data-testid="edit-dialog" onClick={onClose}>
       close edit
     </button>
@@ -46,7 +50,9 @@ import {
   TaskStatus
 } from '@/lib/gen/factory/v1/factory_pb'
 
-function mockTask(value: { data?: unknown; error?: Error; isLoading?: boolean }) {
+type MockTaskValue = { data?: unknown; error?: Error; isLoading?: boolean }
+
+function mockTask(value: MockTaskValue) {
   // @ts-expect-error -- partial SWRResponse
   vi.mocked(useFactoryTask).mockReturnValue({ isLoading: false, ...value })
 }

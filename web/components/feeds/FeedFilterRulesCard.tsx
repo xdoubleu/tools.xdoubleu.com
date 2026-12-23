@@ -25,7 +25,9 @@ function kindLabel(kind: FilterRuleKind): string {
   return kind === FilterRuleKind.CATEGORY ? 'Category' : 'Title contains'
 }
 
-function RuleRow({ rule, scope }: { rule: FilterRule; scope: string }) {
+type RuleRowProps = { rule: FilterRule; scope: string }
+
+function RuleRow({ rule, scope }: RuleRowProps) {
   const deleteRule = useDeleteFilterRule()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -90,6 +92,8 @@ function RuleRow({ rule, scope }: { rule: FilterRule; scope: string }) {
   )
 }
 
+type SaveStatus = { ok: boolean; message: string }
+
 // Rules hiding feed items by category or title, per feed or across all feeds.
 export default function FeedFilterRulesCard() {
   const { data: feedsData } = useFeeds()
@@ -99,7 +103,7 @@ export default function FeedFilterRulesCard() {
   const [kind, setKind] = useState<FilterRuleKind>(FilterRuleKind.TITLE)
   const [value, setValue] = useState('')
   const [busy, setBusy] = useState(false)
-  const [status, setStatus] = useState<{ ok: boolean; message: string } | null>(null)
+  const [status, setStatus] = useState<SaveStatus | null>(null)
 
   const feeds = feedsData?.feeds ?? []
   const rules = data?.rules ?? []

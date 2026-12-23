@@ -166,6 +166,8 @@ export async function conditionalPasskeyAvailable(): Promise<boolean> {
   return (await PublicKeyCredential.isConditionalMediationAvailable?.()) === true
 }
 
+type PasskeySignInOptions = { conditional?: boolean; signal?: AbortSignal }
+
 /**
  * Signs in with a discoverable passkey, which counts as MFA: the server's challenge, the
  * authenticator prompt (or, when `conditional`, the field autofill), then the server's
@@ -173,10 +175,7 @@ export async function conditionalPasskeyAvailable(): Promise<boolean> {
  */
 export function usePasskeySignIn() {
   const client = createServiceClient(AuthService)
-  return async (
-    rememberMe: boolean,
-    options: { conditional?: boolean; signal?: AbortSignal } = {}
-  ) => {
+  return async (rememberMe: boolean, options: PasskeySignInOptions = {}) => {
     const { optionsJson } = await client.passkeySignInBegin({})
     const credential = await navigator.credentials.get({
       publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(JSON.parse(optionsJson)),

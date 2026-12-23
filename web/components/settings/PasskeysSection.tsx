@@ -20,6 +20,8 @@ import type { Passkey } from '@/lib/gen/auth/v1/auth_pb'
 
 const REAUTH_HREF = `/auth/sign-in?next=${encodeURIComponent('/settings')}`
 
+type EditingPasskey = { id: string; name: string }
+
 /** Adds, renames and removes the signed-in person's passkeys; the last one stays while the account has no password. */
 export function PasskeysSection() {
   const { data, error: loadError, mutate } = usePasskeys()
@@ -35,7 +37,7 @@ export function PasskeysSection() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [needsReauth, setNeedsReauth] = useState(false)
-  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null)
+  const [editing, setEditing] = useState<EditingPasskey | null>(null)
   const [removing, setRemoving] = useState<Passkey | null>(null)
 
   const run = async (action: () => Promise<unknown>, fallback: string) => {

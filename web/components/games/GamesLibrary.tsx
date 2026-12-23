@@ -36,6 +36,10 @@ const isMode = (v: string | null): v is Mode => MODES.some((m) => m === v)
 
 const isShelf = (v: string | null): v is Shelf => SHELVES.some((s) => s === v)
 
+type CoOpFlag = { coOp: boolean }
+
+type NamedGame = { name: string }
+
 export default function GamesLibrary() {
   const current = useCurrentHref()
   const ownerGameHref = (game: Game) => withFrom(`/games/${game.id}`, current)
@@ -55,7 +59,7 @@ export default function GamesLibrary() {
   }
   const setShelf = (value: Shelf) => setParam('shelf', value)
   const setMode = (value: Mode) => setParam('mode', value)
-  const matchesMode = (g: { coOp: boolean }) => mode === 'all' || g.coOp === (mode === 'co-op')
+  const matchesMode = (g: CoOpFlag) => mode === 'all' || g.coOp === (mode === 'co-op')
   const { data: wishlistData, error: wishlistError } = useWishlist()
   const { data: seriesData, error: seriesError } = useSeries()
 
@@ -68,7 +72,7 @@ export default function GamesLibrary() {
 
   const steam = steamData?.steam
 
-  const filterGames = <T extends { name: string }>(games: T[]) => {
+  const filterGames = <T extends NamedGame>(games: T[]) => {
     const q = search.trim().toLowerCase()
     if (!q) return games
     return games.filter((g) => g.name.toLowerCase().includes(q))

@@ -26,19 +26,21 @@ function makeUserBook(overrides: MessageInitShape<typeof UserBookSchema> = {}): 
   })
 }
 
+type RenderDialogProps = {
+  userBook?: UserBook
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  onRemoved?: () => void
+  title?: string
+}
+
 function renderDialog({
   userBook = makeUserBook(),
   open = true,
   onOpenChange = vi.fn(),
   onRemoved = vi.fn(),
   title = 'My Book'
-}: {
-  userBook?: UserBook
-  open?: boolean
-  onOpenChange?: (open: boolean) => void
-  onRemoved?: () => void
-  title?: string
-} = {}) {
+}: RenderDialogProps = {}) {
   return render(
     <RemoveBookDialog
       userBook={userBook}

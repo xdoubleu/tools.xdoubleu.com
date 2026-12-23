@@ -24,8 +24,10 @@ function useAction() {
   return { pending, error, run }
 }
 
+type SeriesActionsProps = { name: string }
+
 /** The series page's state with Add, Drop, Not a series and Undo; books are never touched. */
-export default function SeriesActions({ name }: { name: string }) {
+export default function SeriesActions({ name }: SeriesActionsProps) {
   const { data } = useSeriesList()
   const actions = useSeriesActions()
   const { pending, error, run } = useAction()
@@ -91,7 +93,7 @@ export default function SeriesActions({ name }: { name: string }) {
 }
 
 /** Adds a whole series to the backlog; hidden once the series is tracked. */
-export function AddSeriesButton({ name }: { name: string }) {
+export function AddSeriesButton({ name }: SeriesActionsProps) {
   const { data } = useSeriesList()
   const actions = useSeriesActions()
   const { pending, error, run } = useAction()

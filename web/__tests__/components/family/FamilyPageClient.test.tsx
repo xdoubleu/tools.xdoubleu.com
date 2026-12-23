@@ -5,10 +5,16 @@ const acceptFamilyInvite = vi.fn().mockResolvedValue({})
 const declineFamilyInvite = vi.fn().mockResolvedValue({})
 const leaveFamily = vi.fn().mockResolvedValue({})
 
-let mockData: {
-  members: { userId: string; email: string; displayName?: string }[]
-  incomingInvite?: { id?: string; fromUserId: string; fromEmail: string } | undefined
-} = { members: [], incomingInvite: undefined }
+type MockDataMember = { userId: string; email: string; displayName?: string }
+
+type MockDataIncomingInvite = { id?: string; fromUserId: string; fromEmail: string }
+
+type MockData = {
+  members: MockDataMember[]
+  incomingInvite?: MockDataIncomingInvite | undefined
+}
+
+let mockData: MockData = { members: [], incomingInvite: undefined }
 let mockIsLoading = false
 let mockError: Error | undefined
 

@@ -27,17 +27,19 @@ function makeBook(overrides: MessageInitShape<typeof BookSchema> = {}): Book {
   })
 }
 
+type RenderDialogProps = {
+  book?: Book
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  onSaved?: () => void
+}
+
 function renderDialog({
   book = makeBook(),
   open = true,
   onOpenChange = vi.fn(),
   onSaved = vi.fn()
-}: {
-  book?: Book
-  open?: boolean
-  onOpenChange?: (open: boolean) => void
-  onSaved?: () => void
-} = {}) {
+}: RenderDialogProps = {}) {
   return render(
     <BookEditDialog book={book} open={open} onOpenChange={onOpenChange} onSaved={onSaved} />
   )

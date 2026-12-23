@@ -15,8 +15,10 @@ vi.unmock('@/hooks/navigation')
 const { useCurrentHref, usePathname, useRouter, useRouteParams, useSearchParams } =
   await vi.importActual<typeof import('@/hooks/navigation')>('@/hooks/navigation')
 
+type WrapperProps = { children: ReactNode }
+
 function wrapper(path: string, route = '*') {
-  return function Wrapper({ children }: { children: ReactNode }) {
+  return function Wrapper({ children }: WrapperProps) {
     return (
       <MemoryRouter initialEntries={[path]}>
         <Routes>
@@ -26,6 +28,8 @@ function wrapper(path: string, route = '*') {
     )
   }
 }
+
+type NavigationUseRouteParamsValue = { id: string }
 
 describe('navigation hooks', () => {
   it('reads the pathname', () => {
@@ -51,7 +55,7 @@ describe('navigation hooks', () => {
   })
 
   it('reads the route params', () => {
-    const { result } = renderHook(() => useRouteParams<{ id: string }>(), {
+    const { result } = renderHook(() => useRouteParams<NavigationUseRouteParamsValue>(), {
       wrapper: wrapper('/books/42', '/books/:id')
     })
 

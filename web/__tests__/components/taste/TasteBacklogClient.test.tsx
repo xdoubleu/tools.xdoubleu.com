@@ -10,7 +10,11 @@ const verdict = (over: Record<string, unknown>) => ({
   ...over
 })
 
-let personal: { data?: { verdicts: unknown[] }; error?: Error } = {}
+type PersonalData = { verdicts: unknown[] }
+
+type Personal = { data?: PersonalData; error?: Error }
+
+let personal: Personal = {}
 const keep = vi.fn()
 vi.mock('@/hooks/useTasteBacklog', () => ({
   useBacklogVerdicts: (shared: boolean) =>
@@ -26,10 +30,10 @@ vi.mock('@/hooks/useTasteBacklog', () => ({
   useKeepBacklogItem: () => keep
 }))
 vi.mock('@/components/AppSections', () => ({ __esModule: true, default: () => null }))
+
+type LinkProps = { href: string; children: React.ReactNode }
 vi.mock('@/components/ui/link', () => ({
-  Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
-    <a href={href}>{children}</a>
-  )
+  Link: ({ href, children }: LinkProps) => <a href={href}>{children}</a>
 }))
 
 import TasteBacklogClient from '@/components/taste/TasteBacklogClient'

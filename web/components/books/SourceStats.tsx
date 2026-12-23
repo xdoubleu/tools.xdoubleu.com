@@ -35,14 +35,13 @@ function comboLabel(sources: string[]): string {
   return sources.map(sourceLabel).join(' + ')
 }
 
-// Books found by exactly the given set of sources.
-function ExactSourcesDialog({
-  sources,
-  onOpenChange
-}: {
+type ExactSourcesDialogProps = {
   sources: string[]
   onOpenChange: (open: boolean) => void
-}) {
+}
+
+// Books found by exactly the given set of sources.
+function ExactSourcesDialog({ sources, onOpenChange }: ExactSourcesDialogProps) {
   const { data, isLoading, error } = useBooksInExactSources(sources)
   const title =
     sources.length === 1

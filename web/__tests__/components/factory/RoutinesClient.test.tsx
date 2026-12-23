@@ -28,7 +28,9 @@ import {
   RoutineSchema
 } from '@/lib/gen/factory/v1/factory_pb'
 
-function mockRoutines(value: { data?: unknown; error?: Error; isLoading?: boolean }) {
+type MockRoutinesValue = { data?: unknown; error?: Error; isLoading?: boolean }
+
+function mockRoutines(value: MockRoutinesValue) {
   // @ts-expect-error -- partial SWRResponse
   vi.mocked(useFactoryRoutines).mockReturnValue({ isLoading: false, ...value })
 }

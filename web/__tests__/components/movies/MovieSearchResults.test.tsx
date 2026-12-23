@@ -24,7 +24,9 @@ const results = create(SearchTitlesResponseSchema, {
   ]
 })
 
-function mockSearch(value: { data?: unknown; error?: Error; isLoading?: boolean }) {
+type MockSearchValue = { data?: unknown; error?: Error; isLoading?: boolean }
+
+function mockSearch(value: MockSearchValue) {
   // @ts-expect-error -- partial SWRResponse
   vi.mocked(useMovieSearch).mockReturnValue({ isLoading: false, ...value })
 }

@@ -65,7 +65,9 @@ const lib = (data: unknown): LibraryResponse => {
   if (!isMessage(data, GetLibraryResponseSchema) || !data.library) throw new Error('no library')
   return data.library
 }
-const ids = (list: { bookId: string }[]) => list.map((b) => b.bookId)
+
+type IdsList = { bookId: string }
+const ids = (list: IdsList[]) => list.map((b) => b.bookId)
 
 describe('book offline writes', () => {
   it('leave unrelated keys, data and unknown books untouched', () => {

@@ -4,18 +4,26 @@ import ResyncWizard from '@/components/books/ResyncWizard'
 
 const mockApplyResyncChoice = vi.fn()
 const mockApplyBookSource = vi.fn()
-const mockProposalsData: {
-  data: { proposals: unknown[] } | undefined
+
+type MockProposalsResponse = { proposals: unknown[] }
+
+type MockProposalsData = {
+  data: MockProposalsResponse | undefined
   isLoading: boolean
-} = {
+}
+const mockProposalsData: MockProposalsData = {
   data: undefined,
   isLoading: false
 }
-const mockSourcesData: {
-  data: { proposal: unknown } | undefined
+
+type MockSourcesResponse = { proposal: unknown }
+
+type MockSourcesData = {
+  data: MockSourcesResponse | undefined
   isLoading: boolean
   error: Error | undefined
-} = {
+}
+const mockSourcesData: MockSourcesData = {
   data: undefined,
   isLoading: false,
   error: undefined

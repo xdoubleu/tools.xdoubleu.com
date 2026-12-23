@@ -15,8 +15,10 @@ import { formatDateTime } from '@/lib/dates'
 import { deadlineInputValue, deadlineInstant } from '@/lib/polls/deadline'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 
+type CloseControlsProps = { id: string; closesAt: string }
+
 /** Closes the poll by hand or moves its deadline. */
-function CloseControls({ id, closesAt }: { id: string; closesAt: string }) {
+function CloseControls({ id, closesAt }: CloseControlsProps) {
   const actions = usePollActions(id)
   const { run, pending, error } = useAsyncAction()
   // undefined until edited, so it follows the poll until then.
@@ -59,8 +61,10 @@ function CloseControls({ id, closesAt }: { id: string; closesAt: string }) {
   )
 }
 
+type PollRouteParams = { id: string }
+
 export default function PollClient() {
-  const { id } = useRouteParams<{ id: string }>()
+  const { id } = useRouteParams<PollRouteParams>()
   const { data, error, isLoading } = usePoll(id)
   const { copy, copied, failed } = useCopyFeedback()
   const poll = data?.poll

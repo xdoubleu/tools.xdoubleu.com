@@ -5,7 +5,9 @@ import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { ErrorState, LoadingState } from '@/components/ui/states'
 
-export default function EditPlanClient({ id }: { id: string }) {
+type EditPlanClientProps = { id: string }
+
+export default function EditPlanClient({ id }: EditPlanClientProps) {
   const { data, isLoading, error } = useMealPlan(id)
   const router = useRouter()
   const plan = data?.plan

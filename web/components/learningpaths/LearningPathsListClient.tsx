@@ -12,7 +12,9 @@ import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader, PageHeaderSettingsLink } from '@/components/ui/page-header'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 
-function LearningPathCard({ path }: { path: LearningPath }) {
+type LearningPathCardProps = { path: LearningPath }
+
+function LearningPathCard({ path }: LearningPathCardProps) {
   const { moduleCount, itemCount, completedItemCount: completedCount } = path
   return (
     <ItemCard

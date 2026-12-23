@@ -22,11 +22,10 @@ export function formatMealDate(d: Date): string {
   return `${year}-${month}-${day}`
 }
 
+type CompareMealsInput = { createdAtMicros: bigint; id: string }
+
 /** Orders meals as the server does: creation time, then id. */
-export function compareMeals(
-  a: { createdAtMicros: bigint; id: string },
-  b: { createdAtMicros: bigint; id: string }
-): number {
+export function compareMeals(a: CompareMealsInput, b: CompareMealsInput): number {
   if (a.createdAtMicros !== b.createdAtMicros) return a.createdAtMicros < b.createdAtMicros ? -1 : 1
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
 }

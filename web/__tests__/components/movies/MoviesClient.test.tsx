@@ -51,12 +51,14 @@ const avatar = create(BacklogEntrySchema, {
   status: 'want'
 })
 
-function mockBacklog(value: { data?: unknown; error?: Error; isLoading?: boolean }) {
+type MockBacklogValue = { data?: unknown; error?: Error; isLoading?: boolean }
+
+function mockBacklog(value: MockBacklogValue) {
   // @ts-expect-error -- partial SWRResponse
   vi.mocked(useMoviesBacklog).mockReturnValue({ isLoading: false, ...value })
 }
 
-function mockSearch(value: { data?: unknown; error?: Error; isLoading?: boolean }) {
+function mockSearch(value: MockBacklogValue) {
   // @ts-expect-error -- partial SWRResponse
   vi.mocked(useMovieSearch).mockReturnValue({ isLoading: false, ...value })
 }

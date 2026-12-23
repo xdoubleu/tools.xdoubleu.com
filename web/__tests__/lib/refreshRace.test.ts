@@ -60,6 +60,8 @@ describe('fetchSurvivingRefreshRace without Web Locks', () => {
   })
 })
 
+type RequestInput = { mode: string }
+
 describe('fetchSurvivingRefreshRace with Web Locks', () => {
   const modes: string[] = []
 
@@ -67,7 +69,7 @@ describe('fetchSurvivingRefreshRace with Web Locks', () => {
     modes.length = 0
     vi.stubGlobal('navigator', {
       locks: {
-        request: (_name: string, options: { mode: string }, callback: () => Promise<Response>) => {
+        request: (_name: string, options: RequestInput, callback: () => Promise<Response>) => {
           modes.push(options.mode)
           return callback()
         }

@@ -11,8 +11,10 @@ import { SectionCard } from '@/components/ui/section-card'
 
 export type TasteSection = 'picks' | 'profile' | 'stats' | 'shows' | 'history'
 
+type TasteClientProps = { section: TasteSection }
+
 /** One taste subpage under the app's sections; shows are personal, so the family scope has none. */
-export default function TasteClient({ section }: { section: TasteSection }) {
+export default function TasteClient({ section }: TasteClientProps) {
   const shared = useSharedList()
   return (
     <div className="space-y-6">

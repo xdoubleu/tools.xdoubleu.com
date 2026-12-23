@@ -206,8 +206,10 @@ export async function clearBookFiles(): Promise<void> {
   bookFilesChanged()
 }
 
+type ListBookFileKeysItem = { bookId: string; format: string }
+
 /** The stored books and formats, without reading any file. */
-export async function listBookFileKeys(): Promise<{ bookId: string; format: string }[]> {
+export async function listBookFileKeys(): Promise<ListBookFileKeysItem[]> {
   const keys = (await withStore(BOOKS, 'readonly', (s) => s.getAllKeys())) ?? []
   return keys.map((key) => {
     const k = String(key)

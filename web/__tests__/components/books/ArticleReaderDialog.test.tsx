@@ -8,7 +8,11 @@ vi.mock('@/hooks/useBooks', () => ({
 
 const mockHook = vi.mocked(useGetBookContent)
 
-function mockContent(value: { data?: { html: string }; error?: Error }) {
+type MockContentValueData = { html: string }
+
+type MockContentValue = { data?: MockContentValueData; error?: Error }
+
+function mockContent(value: MockContentValue) {
   // @ts-expect-error -- mock returns partial SWRResponse for test purposes
   mockHook.mockReturnValue(value)
 }

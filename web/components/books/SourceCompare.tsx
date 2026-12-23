@@ -45,8 +45,10 @@ function fieldValue(s: SourceBook, field: string): string {
   }
 }
 
+type SourceCardProps = { label: string; source: SourceBook }
+
 // Highlights fields differing from the library row.
-function SourceCard({ label, source }: { label: string; source: SourceBook }) {
+function SourceCard({ label, source }: SourceCardProps) {
   return (
     <Card variant="inset" className="text-sm">
       <div className="mb-2 flex items-center gap-2">
@@ -97,19 +99,20 @@ function choiceValue(source: string, index: number): string {
   return source === '' ? '' : `${source}:${index}`
 }
 
-function parseChoice(value: string): { source: string; index: number } {
+type ParseChoiceResult = { source: string; index: number }
+
+function parseChoice(value: string): ParseChoiceResult {
   if (value === '') return { source: '', index: 0 }
   const sepIndex = value.lastIndexOf(':')
   return { source: value.slice(0, sepIndex), index: Number(value.slice(sepIndex + 1)) }
 }
 
-function SearchOverrideForm({
-  proposal,
-  onSearch
-}: {
+type SearchOverrideFormProps = {
   proposal: ResyncProposal
   onSearch: (title: string, author: string) => void
-}) {
+}
+
+function SearchOverrideForm({ proposal, onSearch }: SearchOverrideFormProps) {
   const [title, setTitle] = useState(proposal.library?.title ?? '')
   const [author, setAuthor] = useState(proposal.library?.authors[0] ?? '')
   const id = useId()

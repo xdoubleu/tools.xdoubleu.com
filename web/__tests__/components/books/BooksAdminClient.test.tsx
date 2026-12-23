@@ -29,9 +29,12 @@ vi.mock('@/components/books/SourceStats', () => ({
   default: () => <div data-testid="source-stats" />
 }))
 
+type ManageDuplicatesDialogProps = { open: boolean }
+
 vi.mock('@/components/books/ManageDuplicatesDialog', () => ({
   __esModule: true,
-  default: ({ open }: { open: boolean }) => (open ? <div data-testid="duplicates-dialog" /> : null)
+  default: ({ open }: ManageDuplicatesDialogProps) =>
+    open ? <div data-testid="duplicates-dialog" /> : null
 }))
 
 vi.mock('swr', () => ({ __esModule: true, mutate: vi.fn(), default: vi.fn() }))

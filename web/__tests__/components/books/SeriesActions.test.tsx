@@ -19,7 +19,9 @@ vi.mock('@/hooks/useSeriesList', () => ({
 import SeriesActions, { AddSeriesButton } from '@/components/books/SeriesActions'
 import { useSeriesList } from '@/hooks/useSeriesList'
 
-function listing(...series: { name: string; state: SeriesState }[]) {
+type ListedSeries = { name: string; state: SeriesState }
+
+function listing(...series: ListedSeries[]) {
   // @ts-expect-error -- partial SWRResponse for test purposes
   vi.mocked(useSeriesList).mockReturnValue({
     data: series.map((s) => create(SeriesSummarySchema, s))

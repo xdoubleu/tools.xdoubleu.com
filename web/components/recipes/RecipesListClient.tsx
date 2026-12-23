@@ -15,7 +15,9 @@ import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { EFFORTS, MEAL_TYPES, effortLabel, mealTypeLabel } from '@/lib/recipes/categories'
 
-function RecipeCard({ recipe }: { recipe: Recipe }) {
+type RecipeCardProps = { recipe: Recipe }
+
+function RecipeCard({ recipe }: RecipeCardProps) {
   return (
     <ItemCard
       href={`/recipes/${recipe.id}`}

@@ -3,16 +3,16 @@ import { render, screen } from '@testing-library/react'
 import BooksProgressChart from '@/components/books/BooksProgressChart'
 import type { ProgressPoint } from '@/components/books/BooksProgressChart'
 
+type LineChartProps = { children: React.ReactNode }
+
 vi.mock('recharts', () => ({
-  LineChart: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="line-chart">{children}</div>
-  ),
+  LineChart: ({ children }: LineChartProps) => <div data-testid="line-chart">{children}</div>,
   Line: () => null,
   XAxis: () => null,
   YAxis: () => null,
   CartesianGrid: () => null,
   Tooltip: () => null,
-  ResponsiveContainer: ({ children }: { children: React.ReactNode }) => <div>{children}</div>
+  ResponsiveContainer: ({ children }: LineChartProps) => <div>{children}</div>
 }))
 
 describe('BooksProgressChart', () => {

@@ -22,11 +22,13 @@ export function domainLabel(id: string): string {
   return DOMAINS.find((d) => d.id === id)?.label ?? id
 }
 
-/** Badge variant and words for a -2..2 signal. */
-export function signalBadge(signal: number): {
+type SignalBadgeResult = {
   label: string
   variant: 'success' | 'secondary' | 'danger'
-} {
+}
+
+/** Badge variant and words for a -2..2 signal. */
+export function signalBadge(signal: number): SignalBadgeResult {
   if (signal >= 2) return { label: 'Loved', variant: 'success' }
   if (signal === 1) return { label: 'Liked', variant: 'success' }
   if (signal === 0) return { label: 'Neutral', variant: 'secondary' }
@@ -34,9 +36,11 @@ export function signalBadge(signal: number): {
   return { label: 'Hated', variant: 'danger' }
 }
 
+type DomainCount = { domain: string; count: number }
+
 interface MonthCountsLike {
   month: string
-  counts: { domain: string; count: number }[]
+  counts: DomainCount[]
 }
 
 /** Chart rows: one per month, one numeric column per domain label. */

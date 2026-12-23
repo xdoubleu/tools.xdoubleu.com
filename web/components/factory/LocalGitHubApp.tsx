@@ -29,12 +29,14 @@ async function send(method: string, body?: unknown): Promise<GitHubAppStatus> {
   return res.json()
 }
 
+type LocalGitHubAppProps = { onClose: () => void }
+
 /**
  * The local app's GitHub App: its id and private key, kept in the Keychain. With
  * one, pushes use scoped tokens and merged pull requests are tracked; without,
  * tracking is off and this says why.
  */
-export default function LocalGitHubApp({ onClose }: { onClose: () => void }) {
+export default function LocalGitHubApp({ onClose }: LocalGitHubAppProps) {
   const { data, mutate } = useSWR<GitHubAppStatus, Error>(swrKeys.localGitHubApp, () => send('GET'))
   const [appId, setAppId] = useState('')
   const [privateKey, setPrivateKey] = useState('')

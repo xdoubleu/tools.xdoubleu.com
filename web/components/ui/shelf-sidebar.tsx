@@ -26,17 +26,14 @@ interface ShelfSidebarProps {
   onManage?: () => void
 }
 
-function NavItem({
-  active,
-  onClick,
-  label,
-  count
-}: {
+type NavItemProps = {
   active: boolean
   onClick: () => void
   label: string
   count: number
-}) {
+}
+
+function NavItem({ active, onClick, label, count }: NavItemProps) {
   return (
     <MenuItem
       onClick={onClick}

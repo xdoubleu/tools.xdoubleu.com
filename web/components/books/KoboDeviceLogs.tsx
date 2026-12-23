@@ -16,13 +16,12 @@ function formatLogTime(time: string): string {
   return formatDateTime(time) || time
 }
 
-function HeaderSection({
-  label,
-  headers
-}: {
+type HeaderSectionProps = {
   label: string
   headers: Record<string, string> | undefined
-}) {
+}
+
+function HeaderSection({ label, headers }: HeaderSectionProps) {
   const rows = Object.entries(headers ?? {})
   if (rows.length === 0) return null
   return (

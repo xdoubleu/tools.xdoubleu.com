@@ -92,16 +92,17 @@ export default function ResourceLinkPicker({
   )
 }
 
-export function BookLinkSearch({
-  onPick,
-  onCancel
-}: {
+type BookLinkSearchProps = {
   onPick: (value: LinkedBookValue) => void
   onCancel: () => void
-}) {
+}
+
+type SearchHit = { id: string; title: string }
+
+export function BookLinkSearch({ onPick, onCancel }: BookLinkSearchProps) {
   const searchLibrary = useSearchLibrary()
   const [query, setQuery] = useState('')
-  const [hits, setHits] = useState<{ id: string; title: string }[]>([])
+  const [hits, setHits] = useState<SearchHit[]>([])
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
@@ -145,13 +146,12 @@ export function BookLinkSearch({
   )
 }
 
-function FeedItemLinkSearch({
-  onPick,
-  onCancel
-}: {
+type FeedItemLinkSearchProps = {
   onPick: (value: LinkedFeedItemValue) => void
   onCancel: () => void
-}) {
+}
+
+function FeedItemLinkSearch({ onPick, onCancel }: FeedItemLinkSearchProps) {
   // No server-side feed item search; filter the cached list client-side.
   const { data } = useFeedItems()
   const [query, setQuery] = useState('')
@@ -182,7 +182,9 @@ function FeedItemLinkSearch({
   )
 }
 
-function SearchRow({ onCancel, children }: { onCancel: () => void; children: ReactNode }) {
+type SearchRowProps = { onCancel: () => void; children: ReactNode }
+
+function SearchRow({ onCancel, children }: SearchRowProps) {
   return (
     <div className="flex gap-2">
       {children}

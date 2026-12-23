@@ -17,6 +17,15 @@ vi.mock('@/hooks/navigation', () => ({
   useSearchParams: () => currentSearchParams
 }))
 
+type MockBooksLibraryLibrary = { reading: unknown[] }
+
+type MockBooksLibraryProps = {
+  library: MockBooksLibraryLibrary
+  searchQuery: string
+  onSearchChange: (v: string) => void
+  onSaved: () => void
+}
+
 vi.mock('@/components/books/BooksLibrary', () => {
   return {
     default: function MockBooksLibrary({
@@ -24,12 +33,7 @@ vi.mock('@/components/books/BooksLibrary', () => {
       searchQuery,
       onSearchChange,
       onSaved
-    }: {
-      library: { reading: unknown[] }
-      searchQuery: string
-      onSearchChange: (v: string) => void
-      onSaved: () => void
-    }) {
+    }: MockBooksLibraryProps) {
       return (
         <div
           data-testid="books-library"

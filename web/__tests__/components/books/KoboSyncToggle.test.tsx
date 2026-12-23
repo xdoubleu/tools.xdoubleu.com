@@ -20,7 +20,9 @@ import KoboSyncToggle from '@/components/books/KoboSyncToggle'
 
 const BOOK_ID = 'book-uuid-1234'
 
-function setupSWR(data: { hasEpub?: boolean; hasPdf?: boolean; kepubStatus?: string } = {}) {
+type SetupSWRData = { hasEpub?: boolean; hasPdf?: boolean; kepubStatus?: string }
+
+function setupSWR(data: SetupSWRData = {}) {
   mockUseSWR.mockReturnValue({
     data: { hasEpub: false, hasPdf: false, kepubStatus: '', ...data }
   })

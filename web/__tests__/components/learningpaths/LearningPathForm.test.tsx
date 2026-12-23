@@ -16,16 +16,22 @@ vi.mock('@/hooks/useLearningPaths', () => ({
   useUpdateLearningPath: () => mockUpdateLearningPath
 }))
 
+type MockResourceLinkPickerLinkedBook = { id: string; title: string }
+
+type MockResourceLinkPickerProps = {
+  linkedBook?: MockResourceLinkPickerLinkedBook
+  linkedFeedItem?: MockResourceLinkPickerLinkedBook
+  onLinkBook: (v: MockResourceLinkPickerLinkedBook) => void
+  onLinkFeedItem: (v: MockResourceLinkPickerLinkedBook) => void
+  onUnlink: () => void
+}
+
+type BookLinkSearchProps = { onPick: (v: MockResourceLinkPickerLinkedBook) => void }
+
 // Thin stand-in so the form's link/unlink wiring can be tested without
 // driving the picker's search UI (covered by its own tests).
 vi.mock('@/components/learningpaths/ResourceLinkPicker', () => {
-  const MockResourceLinkPicker = (props: {
-    linkedBook?: { id: string; title: string }
-    linkedFeedItem?: { id: string; title: string }
-    onLinkBook: (v: { id: string; title: string }) => void
-    onLinkFeedItem: (v: { id: string; title: string }) => void
-    onUnlink: () => void
-  }) => (
+  const MockResourceLinkPicker = (props: MockResourceLinkPickerProps) => (
     <div>
       {props.linkedBook && <span>Linked book: {props.linkedBook.title}</span>}
       {props.linkedFeedItem && <span>Linked feed item: {props.linkedFeedItem.title}</span>}
@@ -43,7 +49,7 @@ vi.mock('@/components/learningpaths/ResourceLinkPicker', () => {
   return {
     __esModule: true,
     default: MockResourceLinkPicker,
-    BookLinkSearch: ({ onPick }: { onPick: (v: { id: string; title: string }) => void }) => (
+    BookLinkSearch: ({ onPick }: BookLinkSearchProps) => (
       <button type="button" onClick={() => onPick({ id: 'b1', title: 'Dune' })}>
         Mock pick item book
       </button>

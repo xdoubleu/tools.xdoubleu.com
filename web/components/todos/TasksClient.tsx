@@ -24,6 +24,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState, ErrorState } from '@/components/ui/states'
 import { UndoToast } from '@/components/ui/undo-toast'
 
+type TaskBreadcrumb = { label: string; href?: string }
+
 interface TasksClientProps {
   view: TaskViewName
   title: string
@@ -31,8 +33,10 @@ interface TasksClientProps {
   projectId?: string
   labelId?: string
   /** Trail above the title, for a project or label page. */
-  breadcrumb?: { label: string; href?: string }[]
+  breadcrumb?: TaskBreadcrumb[]
 }
+
+type UndoAction = { key: string; message: string; run: () => void }
 
 export default function TasksClient({
   view,
@@ -52,7 +56,7 @@ export default function TasksClient({
   const [helpOpen, setHelpOpen] = useState(false)
   const [selectedId, setSelectedId] = useState('')
   // The key remounts the toast, so a repeat message restarts its dismiss timer.
-  const [undo, setUndo] = useState<{ key: string; message: string; run: () => void } | null>(null)
+  const [undo, setUndo] = useState<UndoAction | null>(null)
   const dismissUndo = useCallback(() => setUndo(null), [])
   const showUndo = (message: string, run: () => void) =>
     setUndo({ key: crypto.randomUUID(), message, run })

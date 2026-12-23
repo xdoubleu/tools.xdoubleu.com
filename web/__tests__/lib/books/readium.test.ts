@@ -11,12 +11,16 @@ import {
   tocItems
 } from '@/lib/books/readium'
 
+type PublicationInput = { manifest: unknown }
+
 vi.mock('@readium/shared', () => {
   type Progress = { progression?: number; totalProgression?: number }
   function LocatorLocations(v: Progress) {
     return { ...v }
   }
-  function Locator(v: { href: string; type: string; locations?: Progress }) {
+
+  type LocatorInput = { href: string; type: string; locations?: Progress }
+  function Locator(v: LocatorInput) {
     return { href: v.href, type: v.type, locations: LocatorLocations(v.locations ?? {}) }
   }
   return {
@@ -26,7 +30,7 @@ vi.mock('@readium/shared', () => {
     Manifest: {
       deserialize: (json: unknown) => (json ? { setSelfLink: vi.fn(), json } : undefined)
     },
-    Publication: function (v: { manifest: unknown }) {
+    Publication: function (v: PublicationInput) {
       return { manifest: v.manifest }
     }
   }
@@ -38,11 +42,13 @@ vi.mock('@/lib/books/webpubCache', () => ({
   webPubFetch: (...args: unknown[]) => mockWebPubFetch(...args)
 }))
 
+type FakeLinkChildren = { items: FakeLink[] }
+
 interface FakeLink {
   href: string
   type?: string
   title?: string
-  children?: { items: FakeLink[] }
+  children?: FakeLinkChildren
 }
 
 const ch1: FakeLink = { href: 'res/OEBPS/ch1.xhtml', type: 'application/xhtml+xml' }

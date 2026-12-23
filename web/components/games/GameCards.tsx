@@ -9,19 +9,16 @@ import { SectionHeading } from '@/components/ui/section-heading'
 import { formatPercent } from '@/lib/format'
 import { capsuleSrcSet, headerFallback } from '@/lib/games/artwork'
 
-// Shared by the owner library and public profiles; the caller picks the link
-// target and whether the favourite is an interactive toggle.
-export function GameCard({
-  game,
-  href,
-  showFavourite = false,
-  eager = false
-}: {
+type GameCardProps = {
   game: Game
   href: string
   showFavourite?: boolean
   eager?: boolean
-}) {
+}
+
+// Shared by the owner library and public profiles; the caller picks the link
+// target and whether the favourite is an interactive toggle.
+export function GameCard({ game, href, showFavourite = false, eager = false }: GameCardProps) {
   return (
     <ItemCard
       href={href}
@@ -64,17 +61,14 @@ export function GameCard({
   )
 }
 
-export function GameGroup({
-  title,
-  games,
-  hrefFor,
-  showFavourite = false
-}: {
+type GameGroupProps = {
   title: string
   games: Game[]
   hrefFor: (game: Game) => string
   showFavourite?: boolean
-}) {
+}
+
+export function GameGroup({ title, games, hrefFor, showFavourite = false }: GameGroupProps) {
   if (games.length === 0) return null
   return (
     <div className="mb-6">

@@ -15,6 +15,8 @@ interface BookSearchBarProps {
   onChange?: (value: string) => void
 }
 
+type LibraryHitBook = { title: string; authors: string[] }
+
 export default function BookSearchBar({ query: controlledQuery, onChange }: BookSearchBarProps) {
   const isControlled = controlledQuery !== undefined
 
@@ -33,7 +35,7 @@ export default function BookSearchBar({ query: controlledQuery, onChange }: Book
     if (isControlled) setControlledInput(controlledQuery ?? '')
   }, [isControlled, controlledQuery])
 
-  type LibraryHit = { id: string; book?: { title: string; authors: string[] } | null }
+  type LibraryHit = { id: string; book?: LibraryHitBook | null }
   const [libraryHits, setLibraryHits] = useState<LibraryHit[]>([])
   const [externalResults, setExternalResults] = useState<ExternalBookResult[]>([])
   const [isSearching, setIsSearching] = useState(false)

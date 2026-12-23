@@ -25,6 +25,8 @@ interface SwipeRowProps {
   selected?: boolean
 }
 
+type SwipeStart = { x: number; y: number; swiping: boolean }
+
 /**
  * A list row that completes on a right swipe and reschedules on a left one. Touch and pen only;
  * the row's own controls stay the way to do the same with a mouse or keyboard.
@@ -41,7 +43,7 @@ export default function SwipeRow({
     if (selected) item.current?.scrollIntoView?.({ block: 'nearest' })
   }, [selected])
   const [dx, setDx] = useState(0)
-  const start = useRef<{ x: number; y: number; swiping: boolean } | null>(null)
+  const start = useRef<SwipeStart | null>(null)
   // A swipe ends where it began, so the browser can still fire a click on the row: swallow that one.
   const suppressClick = useRef(false)
 

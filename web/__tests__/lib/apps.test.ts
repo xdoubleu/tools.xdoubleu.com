@@ -9,7 +9,9 @@ import {
   visibleSections
 } from '@/lib/apps'
 
-const ids = (apps: { id: string }[]) => apps.map((a) => a.id)
+type IdsApp = { id: string }
+
+const ids = (apps: IdsApp[]) => apps.map((a) => a.id)
 
 describe('visibleApps', () => {
   it('shows every app to an admin', () => {

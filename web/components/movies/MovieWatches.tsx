@@ -5,8 +5,10 @@ import WatchDates from '@/components/movies/WatchDates'
 import { FieldError } from '@/components/ui/field-error'
 import { SectionHeading } from '@/components/ui/section-heading'
 
+type MovieWatchesProps = { entry: BacklogEntry }
+
 /** A movie's watches, including rewatches. */
-export default function MovieWatches({ entry }: { entry: BacklogEntry }) {
+export default function MovieWatches({ entry }: MovieWatchesProps) {
   const actions = useMoviesActions()
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)

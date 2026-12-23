@@ -56,8 +56,10 @@ function PageHeaderLink({ href, children, icon }: PageHeaderLinkProps) {
   )
 }
 
+type PageHeaderSettingsLinkProps = { href: string }
+
 /** `PageHeaderLink` to an app's settings page, with the gear icon. */
-function PageHeaderSettingsLink({ href }: { href: string }) {
+function PageHeaderSettingsLink({ href }: PageHeaderSettingsLinkProps) {
   return (
     <PageHeaderLink href={href} icon={<SettingsIcon />}>
       Settings

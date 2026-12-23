@@ -4,8 +4,10 @@ import SeriesEntryRow from '@/components/books/SeriesEntryRow'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { swrKeys } from '@/lib/swrKeys'
 
+type SeriesVolumesProps = { name: string; bookId: string }
+
 /** The series' other volumes inline on a book page; renders nothing until there are any. */
-export default function SeriesVolumes({ name, bookId }: { name: string; bookId: string }) {
+export default function SeriesVolumes({ name, bookId }: SeriesVolumesProps) {
   const { data } = useBookSeries(name)
   const entries = data?.entries.filter((e) => e.userBook?.book?.id !== bookId) ?? []
   if (entries.length === 0) return null

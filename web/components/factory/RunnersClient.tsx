@@ -125,7 +125,9 @@ export default function RunnersClient() {
   )
 }
 
-function RunnerVersion({ runners, latest }: { runners: Runner[]; latest: string | undefined }) {
+type RunnerVersionProps = { runners: Runner[]; latest: string | undefined }
+
+function RunnerVersion({ runners, latest }: RunnerVersionProps) {
   const runner = activeRunner(runners)
   if (!runner?.version && !latest) return null
   const update = runnerUpdate(runner, latest)

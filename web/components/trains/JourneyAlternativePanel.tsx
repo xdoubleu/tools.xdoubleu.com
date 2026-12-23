@@ -6,15 +6,15 @@ import { JourneyRow } from '@/components/trains/JourneyResults'
 import type { JourneyAlternative } from '@/lib/gen/trains/v1/trains_pb'
 import { EmptyState } from '@/components/ui/states'
 
+type JourneyAlternativePanelProps = {
+  alternative: JourneyAlternative
+}
+
 /**
  * Inline re-plan shown when realtime data shows the planned journey broke:
  * the reason, the new itinerary, and a confirm action. Decided server-side.
  */
-export default function JourneyAlternativePanel({
-  alternative
-}: {
-  alternative: JourneyAlternative
-}) {
+export default function JourneyAlternativePanel({ alternative }: JourneyAlternativePanelProps) {
   const journey = alternative.journey
 
   return (

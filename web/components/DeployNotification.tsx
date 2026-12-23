@@ -8,7 +8,9 @@ import { getRelease } from '@/lib/env'
 
 const POLL_INTERVAL_MS = 60_000
 
-async function fetchRelease(url: string): Promise<{ release: string }> {
+type ReleaseResponse = { release: string }
+
+async function fetchRelease(url: string): Promise<ReleaseResponse> {
   const res = await fetch(url)
   return res.json()
 }

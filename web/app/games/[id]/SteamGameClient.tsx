@@ -28,7 +28,9 @@ import { headerFallback } from '@/lib/games/artwork'
 
 const REFRESH_INTERVAL_MS = 60_000
 
-export default function SteamGameClient({ id }: { id: string }) {
+type SteamGameClientProps = { id: string }
+
+export default function SteamGameClient({ id }: SteamGameClientProps) {
   const gameId = Number(id)
   const searchParams = useSearchParams()
   const { data, error, isLoading, mutate } = useSteamGame(gameId)

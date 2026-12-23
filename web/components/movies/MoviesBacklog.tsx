@@ -25,7 +25,9 @@ import { ItemCard } from '@/components/ui/item-card'
 import { LoadMoreButton } from '@/components/ui/LoadMoreButton'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 
-function BacklogCard({ entry, today }: { entry: BacklogEntry; today: string }) {
+type BacklogCardProps = { entry: BacklogEntry; today: string }
+
+function BacklogCard({ entry, today }: BacklogCardProps) {
   const shared = useSharedList()
   const release = releaseLabel(entry.releaseDate, today)
   const displayed = titleName(entry)

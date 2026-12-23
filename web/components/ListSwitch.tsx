@@ -8,8 +8,10 @@ const OPTIONS = [
   { value: 'shared', label: 'Family' }
 ]
 
+type ListSwitchProps = { className?: string }
+
 /** Switches a page between the caller's own list and the family's shared one. */
-export default function ListSwitch({ className }: { className?: string }) {
+export default function ListSwitch({ className }: ListSwitchProps) {
   const router = useRouter()
   const pathname = usePathname()
   const shared = useSharedList()

@@ -14,7 +14,9 @@ import { formatDate } from '@/lib/dates'
 import type { DashboardChartState } from '@/hooks/useDashboardChartState'
 import { formatPercent } from '@/lib/format'
 
-function RecentGameCard({ game, href }: { game: RecentGame; href: string }) {
+type RecentGameCardProps = { game: RecentGame; href: string }
+
+function RecentGameCard({ game, href }: RecentGameCardProps) {
   return (
     <LinkCard href={href} linkClassName="flex gap-3">
       <Artwork
@@ -34,6 +36,20 @@ function RecentGameCard({ game, href }: { game: RecentGame; href: string }) {
   )
 }
 
+type ProgressChartPoint = { label: string; value: number }
+
+type GamesDashboardViewProps = {
+  steam: SteamResponse
+  recentGames: RecentGame[]
+  gameHref: (g: RecentGame) => string
+  chart: DashboardChartState<'progress' | 'distribution'>
+  progressChartData: ProgressChartPoint[]
+  progressLoading?: boolean
+  onBucketClick?: (bucket: number) => void
+  favouritesHref?: string
+  actions: ReactNode
+}
+
 /**
  * Games stats view: progress, distribution and the recently active games.
  * Mutating actions are passed in so the page owns them.
@@ -48,17 +64,7 @@ export default function GamesDashboardView({
   onBucketClick,
   favouritesHref,
   actions
-}: {
-  steam: SteamResponse
-  recentGames: RecentGame[]
-  gameHref: (g: RecentGame) => string
-  chart: DashboardChartState<'progress' | 'distribution'>
-  progressChartData: { label: string; value: number }[]
-  progressLoading?: boolean
-  onBucketClick?: (bucket: number) => void
-  favouritesHref?: string
-  actions: ReactNode
-}) {
+}: GamesDashboardViewProps) {
   const { view, setView, start, setStart, end, setEnd } = chart
   const favouritesCount = [...steam.inProgress, ...steam.notStarted, ...steam.completed].filter(
     (g) => g.favourite

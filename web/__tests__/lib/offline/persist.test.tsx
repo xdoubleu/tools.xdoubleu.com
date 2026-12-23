@@ -17,13 +17,12 @@ vi.mock('@/lib/offline/outbox', () => ({
 const mockLoad = vi.mocked(loadEntry)
 const mockSave = vi.mocked(saveEntry)
 
-function Probe({
-  swrKey,
-  fetcher
-}: {
+type ProbeProps = {
   swrKey: string | [string, string]
   fetcher: () => Promise<string>
-}) {
+}
+
+function Probe({ swrKey, fetcher }: ProbeProps) {
   const { data, error } = useSWR<string, Error>(swrKey, fetcher)
   if (error) return <span>error:{error.message}</span>
   return <span>{data ?? 'loading'}</span>

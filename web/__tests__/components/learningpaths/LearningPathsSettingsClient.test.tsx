@@ -26,15 +26,13 @@ vi.mock('@/hooks/navigation', () => ({
   useSearchParams: () => mockSearchParams
 }))
 
-function mockConnection({
-  data,
-  isLoading = false,
-  mutate = vi.fn()
-}: {
+type MockConnectionProps = {
   data?: GetTodoistConnectionStatusResponse
   isLoading?: boolean
   mutate?: Mock
-}) {
+}
+
+function mockConnection({ data, isLoading = false, mutate = vi.fn() }: MockConnectionProps) {
   vi.mocked(useTodoistConnection).mockReturnValue({
     data,
     error: undefined,

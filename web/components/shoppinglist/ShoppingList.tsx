@@ -34,10 +34,12 @@ const TICKS_KEY = 'shoppinglist:ticks'
 
 const itemKey = (item: ShoppingItem, idx: number) => item.id ?? `item-${idx}-${item.name}`
 
+type IndexedShoppingItem = { item: ShoppingItem; idx: number }
+
 interface ItemGroup {
   /** '' for items without a category. */
   label: string
-  entries: { item: ShoppingItem; idx: number }[]
+  entries: IndexedShoppingItem[]
 }
 
 // Uncategorised items sort last, so a list with no categories is one '' group.

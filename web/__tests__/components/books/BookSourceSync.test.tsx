@@ -3,11 +3,15 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import BookSourceSync from '@/components/books/BookSourceSync'
 
 const mockApplyBookSource = vi.fn()
-const mockSourcesData: {
-  data: { proposal: unknown } | undefined
+
+type MockSourcesResponse = { proposal: unknown }
+
+type MockSourcesData = {
+  data: MockSourcesResponse | undefined
   isLoading: boolean
   error: Error | undefined
-} = {
+}
+const mockSourcesData: MockSourcesData = {
   data: undefined,
   isLoading: false,
   error: undefined

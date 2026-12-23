@@ -15,14 +15,13 @@ import { SectionCard } from '@/components/ui/section-card'
 // Each search is an iTunes request; wait for typing to pause.
 const SEARCH_DEBOUNCE_MS = 300
 
-/** iTunes search in a sheet; a two-character query fetches results. */
-function AddShowDialog({
-  open,
-  onOpenChange
-}: {
+type AddShowDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
-}) {
+}
+
+/** iTunes search in a sheet; a two-character query fetches results. */
+function AddShowDialog({ open, onOpenChange }: AddShowDialogProps) {
   const [query, setQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
   // Clearing the box clears the results at once; only the fetch waits.
@@ -55,8 +54,10 @@ function AddShowDialog({
   )
 }
 
+type TasteShowsProps = { columns?: 1 | 2 | 3 }
+
 /** The favourite shows, which feed the podcasts domain; adding one is a header action. */
-export default function TasteShows({ columns }: { columns?: 1 | 2 | 3 }) {
+export default function TasteShows({ columns }: TasteShowsProps) {
   const [adding, setAdding] = useState(false)
 
   return (
