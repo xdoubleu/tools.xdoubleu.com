@@ -5,6 +5,7 @@ How the platform is built, and the technical decisions behind it.
 ## Intent
 
 - Reuse open source before rebuilding, and help those projects add what is missing.
+- Every new feature or component starts with researching the internet for what already exists.
 - An app built because the alternatives carry too much is weighed against them again when it gains a feature, and moves to one once they converge.
 
 ## Constraints
