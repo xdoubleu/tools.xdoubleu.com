@@ -131,7 +131,7 @@ func TestAGateRunConflictingWithMainGoesBackToTheAgentAsFeedback(t *testing.T) {
 		ctx context.Context, dir string, args ...string,
 	) ([]byte, error) {
 		if len(args) > 0 && args[0] == "cat-file" {
-			return []byte("* | make lint\n"), nil
+			return []byte(gatesConfig), nil
 		}
 		cmd := exec.CommandContext(ctx, "git", args...)
 		cmd.Dir = dir
@@ -318,7 +318,7 @@ func TestAGeneratedStubConflictThatFailsAGateGoesToTheAgent(t *testing.T) {
 		ctx context.Context, dir string, args ...string,
 	) ([]byte, error) {
 		if len(args) > 0 && args[0] == "cat-file" {
-			return []byte("* | make test\n"), nil
+			return []byte(`{"dod":{"commands":["make test"]}}`), nil
 		}
 		cmd := exec.CommandContext(ctx, "git", args...)
 		cmd.Dir = dir

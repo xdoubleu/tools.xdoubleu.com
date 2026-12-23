@@ -38,9 +38,7 @@
       "paths": [
         "**"
       ],
-      "gates": {
-        "ci": "make ci"
-      }
+      "gates": {}
     }
   ],
   "factory": {
@@ -91,7 +89,9 @@
     }
   },
   "dod": {
-    "commands": [],
+    "commands": [
+      "make ci"
+    ],
     "ciOnly": [
       "Nix Flake (nix)",
       "Kobo Gateway / Factory Runner (macOS)",

@@ -13,23 +13,19 @@ import (
 	"tools.xdoubleu.com/factory-runner/internal/jobloop"
 )
 
-const gatesText = "# c\napi/ | make api\nweb/ | make web\n\n* | make docs\nbad line\n"
+const gatesConfig = `{"dod":{"commands":["make lint"]}}`
 
-func TestGatesAreScopedByChangedPaths(t *testing.T) {
-	assert.Len(t, jobloop.ParseGatesForTest(gatesText), 3)
-	assert.Equal(t, []string{"make api", "make docs"},
-		jobloop.GatesForTest(gatesText, []string{"api/a.go"}))
-	assert.Equal(t, []string{"make docs"}, jobloop.GatesForTest(gatesText, nil))
+func TestGatesComeFromTheRepoConfig(t *testing.T) {
+	assert.Equal(t, []string{"make ci"},
+		jobloop.ParseGatesForTest(`{"dod":{"commands":["make ci"]}}`))
+	assert.Empty(t, jobloop.ParseGatesForTest(`{"areas":[]}`))
+	assert.Empty(t, jobloop.ParseGatesForTest("not json"))
 }
 
 func TestAFailingHostGateGoesBackToTheAgentBeforeAnyPush(t *testing.T) {
 	agentN, gateN := 0, 0
 	p := newPublishing(t, func(_ context.Context, spec jobloop.SandboxSpec) (int, error) {
 		if len(spec.Command) > 1 && spec.Command[0] == "bash" {
-			if strings.HasPrefix(spec.Command[2], "git diff") {
-				_, _ = fmt.Fprintln(spec.Log, "api/a.go")
-				return 0, nil
-			}
 			gateN++
 			if gateN == 1 {
 				_, _ = fmt.Fprintln(spec.Log, strings.Repeat("x", 5000)+"lint boom")
@@ -45,7 +41,7 @@ func TestAFailingHostGateGoesBackToTheAgentBeforeAnyPush(t *testing.T) {
 		ctx context.Context, dir string, args ...string,
 	) ([]byte, error) {
 		if len(args) > 0 && args[0] == "cat-file" {
-			return []byte("api/ | make lint\n"), nil
+			return []byte(gatesConfig), nil
 		}
 		cmd := exec.CommandContext(ctx, "git", args...)
 		cmd.Dir = dir
@@ -55,16 +51,16 @@ func TestAFailingHostGateGoesBackToTheAgentBeforeAnyPush(t *testing.T) {
 	_, err := p.runner.Next(context.Background())
 	require.NoError(t, err)
 
-	require.GreaterOrEqual(t, len(p.sandbox.specs), 6)
+	require.GreaterOrEqual(t, len(p.sandbox.specs), 4)
 	for _, sp := range p.sandbox.specs {
 		if len(sp.Command) > 2 && sp.Command[2] == "make lint" {
 			assert.Equal(t, []string{"bash", "-c", "make lint"}, sp.Command,
 				"a login shell would reset PATH and lose go")
 		}
 	}
-	assert.Contains(t, p.sandbox.specs[3].Stdin, "lint boom")
-	assert.Contains(t, p.sandbox.specs[3].Stdin, "make lint")
-	assert.Less(t, len(p.sandbox.specs[3].Stdin), 3400, "output is cut to its tail")
+	assert.Contains(t, p.sandbox.specs[2].Stdin, "lint boom")
+	assert.Contains(t, p.sandbox.specs[2].Stdin, "make lint")
+	assert.Less(t, len(p.sandbox.specs[2].Stdin), 3400, "output is cut to its tail")
 	p.api.mu.Lock()
 	comments := strings.Join(p.api.comments, "\n")
 	p.api.mu.Unlock()
@@ -133,10 +129,6 @@ func TestAGateMeetingAGoneVMHandsTheJobBackWithoutAnAttempt(t *testing.T) {
 		agentN := 0
 		p := newPublishing(t, func(_ context.Context, spec jobloop.SandboxSpec) (int, error) {
 			if len(spec.Command) > 1 && spec.Command[0] == "bash" {
-				if strings.HasPrefix(spec.Command[2], "git diff") {
-					_, _ = fmt.Fprintln(spec.Log, "api/a.go")
-					return 0, nil
-				}
 				_, _ = fmt.Fprintln(spec.Log, line)
 				return 1, nil
 			}
@@ -147,7 +139,7 @@ func TestAGateMeetingAGoneVMHandsTheJobBackWithoutAnAttempt(t *testing.T) {
 			ctx context.Context, dir string, args ...string,
 		) ([]byte, error) {
 			if len(args) > 0 && args[0] == "cat-file" {
-				return []byte("api/ | make lint\n"), nil
+				return []byte(gatesConfig), nil
 			}
 			cmd := exec.CommandContext(ctx, "git", args...)
 			cmd.Dir = dir
