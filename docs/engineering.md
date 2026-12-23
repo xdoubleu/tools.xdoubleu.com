@@ -5,6 +5,7 @@ How the platform is built, and the technical decisions behind it.
 ## Intent
 
 - Reuse open source before rebuilding, and help those projects add what is missing.
+- Every new feature or component starts with researching the internet for what already exists.
 - An app built because the alternatives carry too much is weighed against them again when it gains a feature, and moves to one once they converge.
 
 ## Constraints
@@ -25,4 +26,5 @@ How the platform is built, and the technical decisions behind it.
 ## Direction
 
 - Nothing moves out to its own repo for now: the platform, the factory and wardcase stay here.
+- A wardcase SDK keeps extracting wardcase possible. The factory might later follow as a server-side client of it; there is no plan for that.
 - CI may skip a check a local run already passed. How such a result is verified is open; until then CI reruns everything.

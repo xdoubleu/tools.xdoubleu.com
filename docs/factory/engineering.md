@@ -4,12 +4,13 @@ How Factory is built, and the technical decisions behind it.
 
 ## Constraints
 
-- The runner is two processes: a Swift menu-bar app owns everything Mac-native, and the Go runner does the work. Go never wraps AppKit.
+- The runner is the factory's, not part of wardcase: it runs the job loop and drives wardcase sessions.
 - The runner pulls work; the Mac accepts no inbound connection.
 
 ## Direction
 
-- Make the runner part of wardcase (`wardcase runner`): one binary and version for local use and factory jobs, behind the Swift menu-bar app.
+- The runner uses the wardcase SDK, and each job is a remote control session.
+- The runner has no menu bar item.
 - Harness-neutral jobs: Claude Code and OpenCode on OpenRouter, the provider key kept on the host behind the proxy.
 
 ## Tried and rejected
