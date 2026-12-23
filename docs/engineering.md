@@ -22,10 +22,21 @@ How the platform is built, and the technical decisions behind it.
 
 ## Code layout
 
-`api/` code is grouped by subject first, layer second. The layout shows which way each adapter faces (ports and adapters).
+Each app is one folder holding its contract, backend and frontend. Everything still builds into one server from one Go module.
 
 ```
-apps/<app>/
+apps/<app>/{proto,api,web}
+platform/{proto,api,web}            what every app builds on
+kit/{api,web}                       helpers that know no app
+cmd/                                wires it all together
+```
+
+- An app never imports another app, on either side. An app may use the platform and kit; the platform may use kit.
+
+Within `api/`, code is grouped by subject first, layer second. The layout shows which way each adapter faces (ports and adapters).
+
+```
+apps/<app>/api/
   inbound/{rpc,mcp,jobs,...}        what drives the app
   outbound/<system>/                clients several subjects share
   internal/<subject>/
@@ -47,7 +58,7 @@ apps/<app>/
 - The domain imports no other layer and no generated proto code; the other layers map to and from it.
 - Something is domain if the app would still need it with its data coming from somewhere else. Settings for reaching an outside system are not.
 - The web keeps no second copy: data from the API keeps its generated proto type, narrowed with `Pick` where less is needed. Business rules stay in Go.
-- Types for what the server never sees (form drafts, UI state) live in `web/lib/<subject>/types.ts`, and component props beside their component. Tests take types from the code they test.
+- Types for what the server never sees (form drafts, UI state) live in `lib/<subject>/types.ts` in the app's `web/`, and component props beside their component. Tests take types from the code they test.
 
 ## Web
 
