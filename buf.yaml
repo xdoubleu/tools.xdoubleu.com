@@ -4,6 +4,7 @@ modules:
   - path: proto
     name: buf.build/xdoubleu/tools
   - path: apps/polls/proto
+  - path: apps/todos/proto
 lint:
   use:
     - STANDARD

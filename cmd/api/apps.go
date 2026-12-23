@@ -21,7 +21,7 @@ import (
 	"tools.xdoubleu.com/apps/recipes"
 	"tools.xdoubleu.com/apps/shoppinglist"
 	"tools.xdoubleu.com/apps/taste"
-	"tools.xdoubleu.com/apps/todos"
+	todos "tools.xdoubleu.com/apps/todos/api"
 	"tools.xdoubleu.com/apps/trains"
 	"tools.xdoubleu.com/internal/config"
 	"tools.xdoubleu.com/internal/domain"

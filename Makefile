@@ -353,11 +353,11 @@ test/cov/open:
 	open ./coverage.html
 
 test/cov/per-pkg:
-	go test ./apps/todos \
-		-coverpkg=./apps/todos,./apps/todos/internal/... \
+	go test ./apps/todos/api \
+		-coverpkg=./apps/todos/api/... \
 		-covermode=set -count=1 -coverprofile=cov_todos_pkg.out
-	go test ./apps/todos/internal/... \
-		-coverpkg=./apps/todos,./apps/todos/internal/... \
+	go test ./apps/todos/api/... \
+		-coverpkg=./apps/todos/api/... \
 		-covermode=set -count=1 -coverprofile=cov_todos_internal.out
 	go test ./apps/games \
 		-coverpkg=./apps/games,./apps/games/internal/... \
