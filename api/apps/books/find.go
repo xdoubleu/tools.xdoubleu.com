@@ -9,7 +9,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/internal/models"
 	"tools.xdoubleu.com/apps/books/internal/services"
-	"tools.xdoubleu.com/apps/internal/consumption"
+	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	iapp "tools.xdoubleu.com/internal/app"
 )
 

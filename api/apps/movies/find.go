@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"tools.xdoubleu.com/apps/internal/consumption"
+	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	"tools.xdoubleu.com/apps/movies/internal/models"
 	iapp "tools.xdoubleu.com/internal/app"
 )

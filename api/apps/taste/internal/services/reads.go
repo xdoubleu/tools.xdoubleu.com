@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"tools.xdoubleu.com/apps/internal/consumption"
+	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	"tools.xdoubleu.com/apps/taste/internal/models"
 	"tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/kit/pagination"

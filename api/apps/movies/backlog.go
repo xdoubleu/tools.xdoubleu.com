@@ -4,7 +4,7 @@ import (
 	"context"
 	"strconv"
 
-	"tools.xdoubleu.com/apps/internal/consumption"
+	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	"tools.xdoubleu.com/apps/movies/internal/models"
 	"tools.xdoubleu.com/internal/kit/pagination"
 )

@@ -3,7 +3,7 @@ package connect
 import (
 	"context"
 
-	"tools.xdoubleu.com/apps/internal/consumption"
+	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	"tools.xdoubleu.com/apps/taste/internal/protomap"
 	tastev1 "tools.xdoubleu.com/gen/taste/v1"
 )

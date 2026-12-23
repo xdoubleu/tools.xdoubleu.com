@@ -204,7 +204,7 @@ linters:
             - "**/internal/platform/factory/internal/services/**"
             - "**/internal/platform/factory/internal/boardmcp/**"
             - "**/internal/platform/factory/internal/webhook/**"
-            - "**/internal/platform/factory/internal/reviewpolicy/**"
+            - "**/internal/platform/factory/internal/domain/reviewpolicy/**"
             - "!**/*_test.go"
           list-mode: lax
           deny:
@@ -216,7 +216,7 @@ linters:
             - tools.xdoubleu.com/internal/kit/database$
             - tools.xdoubleu.com/internal/platform/factory/internal/models
             - tools.xdoubleu.com/internal/platform/factory/internal/services
-            - tools.xdoubleu.com/internal/platform/factory/internal/reviewpolicy
+            - tools.xdoubleu.com/internal/platform/factory/internal/domain/reviewpolicy
             - tools.xdoubleu.com/internal/platform/factory/internal/webhook
             - tools.xdoubleu.com/internal/platform/factory/githubapp
             - tools.xdoubleu.com/wardcase
