@@ -110,7 +110,7 @@ export default function PdfBookReader({
   useEffect(() => {
     if (!pdf || !size.width || !size.height) return
     const abort = new AbortController()
-    renderPage(pdf, page, canvasRef.current!, size.width, size.height, abort.signal).catch(() =>
+    renderPage(pdf, page, { canvas: canvasRef.current!, ...size }, abort.signal).catch(() =>
       setStatus('error')
     )
     return () => abort.abort()

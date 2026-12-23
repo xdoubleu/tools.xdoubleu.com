@@ -39,6 +39,7 @@ class FakeNavigator {
       return title ? { link: { href, title } } : undefined
     }
   }
+  // eslint-disable-next-line max-params -- mirrors EpubNavigator's constructor
   constructor(_c: HTMLElement, _p: unknown, listeners: Listeners, _pos: unknown, initial: unknown) {
     this.listeners = listeners
     this.initial = initial

@@ -16,18 +16,18 @@ import { backlogRequest, type BacklogFilter } from '@/lib/movies/format'
 import { sharedField } from '@/lib/listScope'
 import { useSharedList } from '@/hooks/useSharedList'
 
+/** A TMDB title, as search results and backlog entries both identify it. */
+export type TitleRef = { mediaType: string; tmdbId: bigint }
+
 export function useMoviesBacklog(filter: BacklogFilter) {
   const client = createServiceClient(MoviesService)
   const shared = useSharedList()
-  const { status, mediaType, sort, onMyServices } = filter
-  return useSWR<ListBacklogResponse, Error>(
-    swrKeys.moviesBacklog(status, mediaType, sort, onMyServices, shared),
-    () =>
-      client.listBacklog({
-        ...backlogRequest(filter),
-        ...sharedField(shared),
-        limit: DEFAULT_PAGE_SIZE
-      })
+  return useSWR<ListBacklogResponse, Error>(swrKeys.moviesBacklog(filter, shared), () =>
+    client.listBacklog({
+      ...backlogRequest(filter),
+      ...sharedField(shared),
+      limit: DEFAULT_PAGE_SIZE
+    })
   )
 }
 
@@ -120,8 +120,7 @@ export function useMoviesActions() {
       await refresh()
     },
     add: async (
-      mediaType: string,
-      tmdbId: bigint,
+      { mediaType, tmdbId }: TitleRef,
       status: 'want' | 'watched',
       unknownDate = false,
       toShared = shared

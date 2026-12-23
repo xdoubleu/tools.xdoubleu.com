@@ -16,15 +16,19 @@ export function indexIngredientUnits(units: IngredientUnit[]): UnitsByName {
   return byName
 }
 
+/** An ingredient name with the unit it is measured in. */
+export type MeasuredName = { name: string; unit: string }
+
+/** Which units each ingredient is used with, and the names that mean the same. */
+export type UnitIndex = { unitsByName: UnitsByName; aliases: Record<string, string> }
+
 /**
  * The units other recipes use for this (merged) ingredient when none matches
  * `unit`, else undefined. `recipeId` is the recipe being edited, if saved.
  */
 export function otherRecipeUnits(
-  name: string,
-  unit: string,
-  unitsByName: UnitsByName,
-  aliases: Record<string, string>,
+  { name, unit }: MeasuredName,
+  { unitsByName, aliases }: UnitIndex,
   recipeId?: string
 ): string[] | undefined {
   const key = normalize(name)

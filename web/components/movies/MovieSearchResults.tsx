@@ -40,7 +40,7 @@ function SearchResultRow({ result, today }: SearchResultRowProps) {
     setPending(status)
     setFailed(false)
     try {
-      await add(result.mediaType, result.tmdbId, status, unknownDate)
+      await add(result, status, unknownDate)
     } catch {
       setFailed(true)
     } finally {

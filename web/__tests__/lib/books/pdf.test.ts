@@ -113,7 +113,7 @@ describe('renderPage', () => {
 
   it('fits the page to the area at device resolution', async () => {
     const { pdf, canvas } = setup(() => ({ promise: Promise.resolve(), cancel: vi.fn() }))
-    await expect(renderPage(pdf, 1, canvas, 100, 100)).resolves.toBe(true)
+    await expect(renderPage(pdf, 1, { canvas, width: 100, height: 100 })).resolves.toBe(true)
     expect(canvas.style.width).toBe('50px')
     expect(canvas.style.height).toBe('100px')
   })
@@ -121,9 +121,13 @@ describe('renderPage', () => {
   it('reports a cancelled render and rethrows other failures', async () => {
     const cancelled = Object.assign(new Error('c'), { name: 'RenderingCancelledException' })
     let a = setup(() => ({ promise: Promise.reject(cancelled), cancel: vi.fn() }))
-    await expect(renderPage(a.pdf, 1, a.canvas, 100, 100)).resolves.toBe(false)
+    await expect(renderPage(a.pdf, 1, { canvas: a.canvas, width: 100, height: 100 })).resolves.toBe(
+      false
+    )
     a = setup(() => ({ promise: Promise.reject(new Error('boom')), cancel: vi.fn() }))
-    await expect(renderPage(a.pdf, 1, a.canvas, 100, 100)).rejects.toThrow('boom')
+    await expect(
+      renderPage(a.pdf, 1, { canvas: a.canvas, width: 100, height: 100 })
+    ).rejects.toThrow('boom')
   })
 
   it('cancels the render on abort and skips an already aborted one', async () => {
@@ -134,13 +138,20 @@ describe('renderPage', () => {
       cancel
     }))
     const controller = new AbortController()
-    const done = renderPage(a.pdf, 1, a.canvas, 100, 100, controller.signal)
+    const done = renderPage(
+      a.pdf,
+      1,
+      { canvas: a.canvas, width: 100, height: 100 },
+      controller.signal
+    )
     await Promise.resolve()
     await Promise.resolve()
     controller.abort()
     expect(cancel).toHaveBeenCalled()
     reject(Object.assign(new Error('c'), { name: 'RenderingCancelledException' }))
     await expect(done).resolves.toBe(false)
-    await expect(renderPage(a.pdf, 1, a.canvas, 100, 100, controller.signal)).resolves.toBe(false)
+    await expect(
+      renderPage(a.pdf, 1, { canvas: a.canvas, width: 100, height: 100 }, controller.signal)
+    ).resolves.toBe(false)
   })
 })

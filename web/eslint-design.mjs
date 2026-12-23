@@ -17,6 +17,7 @@ export default [
     rules: {
       'max-depth': ['error', 4],
       'max-classes-per-file': ['error', 1],
+      'max-params': ['error', 4],
       'design/no-inline-object-types': 'error',
       'design/no-unknown-cast': 'error',
       'no-warning-comments': 'error'
