@@ -114,7 +114,8 @@ export default defineConfig(({ mode }) => {
           'src/**/*.{ts,tsx}'
         ],
         exclude: ['lib/gen/**', '**/*.d.ts', 'src/main.tsx', '../apps/*/web/**/*.test.{ts,tsx}'],
-        reporter: ['text', 'lcov'],
+        // lcov paths from the repo root: the diff gate runs there, over web/ and apps/.
+        reporter: ['text', ['lcov', { projectRoot: '..' }]],
         // Ratchet: just below current coverage; raise as it improves.
         thresholds: { statements: 94, branches: 89, functions: 93, lines: 95 }
       }

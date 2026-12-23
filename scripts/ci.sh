@@ -96,7 +96,7 @@ check api-test api go . sh_ './scripts/sandbox_postgres.sh && make test/cov/repo
 
 # web
 check web-lint web npm web sh_ 'npm ci && npm run lint'
-check web-test web npm web sh_ 'npm run test:cov && ../scripts/diff_coverage.sh lcov coverage/lcov.info'
+check web-test web npm web sh_ 'npm run test:cov && cd .. && ./scripts/diff_coverage.sh lcov web/coverage/lcov.info'
 
 # macOS modules
 check kobo-gateway-lint kobo_gateway darwin . sh_ 'for d in kobo-gateway selfupdate; do (cd $d && golangci-lint run); done'
