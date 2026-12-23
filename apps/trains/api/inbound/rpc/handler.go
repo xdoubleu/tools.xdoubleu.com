@@ -1,0 +1,44 @@
+// Package rpc serves the trains ConnectRPC API.
+package rpc
+
+import (
+	"context"
+
+	"connectrpc.com/connect/v2"
+
+	"tools.xdoubleu.com/apps/trains/api/internal/services"
+	"tools.xdoubleu.com/gen/trains/v1/trainsv1connect"
+	"tools.xdoubleu.com/internal/connecttools"
+	shareddomain "tools.xdoubleu.com/internal/domain"
+	"tools.xdoubleu.com/internal/kit/constants"
+	"tools.xdoubleu.com/internal/kit/contexttools"
+)
+
+// Handler serves the TrainService RPCs.
+type Handler struct {
+	svc *services.Services
+}
+
+// NewHandler returns a Handler backed by svc.
+func NewHandler(svc *services.Services) *Handler {
+	return &Handler{svc: svc}
+}
+
+var _ trainsv1connect.TrainServiceHandler = (*Handler)(nil)
+
+func getUser(ctx context.Context) *shareddomain.User {
+	return contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
+}
+
+func mapError(err error) error {
+	return connecttools.MapError(
+		err,
+		connecttools.Code(services.ErrUnknownStation, connect.CodeNotFound),
+		connecttools.Code(services.ErrRateLimited, connect.CodeUnavailable),
+		connecttools.Code(services.ErrInvalidCommute, connect.CodeInvalidArgument),
+		connecttools.Code(services.ErrInvalidJourneyID, connect.CodeInvalidArgument),
+		connecttools.Code(services.ErrInvalidDate, connect.CodeInvalidArgument),
+		connecttools.Code(services.ErrInvalidTime, connect.CodeInvalidArgument),
+		connecttools.Code(services.ErrJourneyIDRequired, connect.CodeInvalidArgument),
+	)
+}

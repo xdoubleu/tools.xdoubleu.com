@@ -22,7 +22,7 @@ import (
 	"tools.xdoubleu.com/apps/shoppinglist"
 	"tools.xdoubleu.com/apps/taste"
 	todos "tools.xdoubleu.com/apps/todos/api"
-	"tools.xdoubleu.com/apps/trains"
+	trains "tools.xdoubleu.com/apps/trains/api"
 	"tools.xdoubleu.com/internal/config"
 	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/crypto"
