@@ -7,6 +7,7 @@
 # Env: CI_ALL=1 runs every check regardless of the diff; CI_DRY=1 lists the plan
 # without running; CI_ONLY=a,b runs exactly those checks, whatever the diff, and
 # fails on an unknown name or a missing tool (how the workflows call it); PR_LABELS / PR_BODY feed the feature-gate evidence check.
+# The api tests start a throwaway Postgres when none is listening.
 # Re-runs itself in `nix develop` when nix is present and it isn't already.
 # Usage: scripts/ci.sh [base-ref]   Exit 0 only when no check failed.
 set -uo pipefail
@@ -66,6 +67,8 @@ check() {
 		record "$name" planned
 		return
 	fi
+	# The factory runner reads these to name the checks that ran.
+	echo "==> $name"
 	local log="$logdir/${name//[^A-Za-z0-9._-]/_}.log"
 	local ok=0
 	# A workflow runs one check per step, so its output goes straight to the log.
@@ -89,7 +92,7 @@ check proto-check proto buf . sh_ 'buf generate && cd web && buf generate && cd 
 
 # api: lint (golangci-lint, golines, sqlfluff, migrations, static checks) and test
 check api-lint api golangci-lint . sh_ 'make lint'
-check api-test api go . sh_ 'make test/cov/report && make test/reads && ./scripts/diff_coverage.sh go coverage.out'
+check api-test api go . sh_ './scripts/sandbox_postgres.sh && make test/cov/report && make test/reads && ./scripts/diff_coverage.sh go coverage.out'
 
 # web
 check web-lint web npm web sh_ 'npm ci && npm run lint'
