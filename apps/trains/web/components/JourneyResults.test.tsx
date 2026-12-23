@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
-import JourneyResults from '@/components/trains/JourneyResults'
+import JourneyResults from './JourneyResults'
 import { JourneySchema, LegSchema, type Journey } from '@/lib/gen/trains/v1/trains_pb'
 
 function journey(transfers = 0, journeyId = ''): Journey {

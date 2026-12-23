@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import StopStatusBadge from '@/components/trains/StopStatusBadge'
+import StopStatusBadge from './StopStatusBadge'
 
 describe('StopStatusBadge', () => {
   it('renders on-time', () => {

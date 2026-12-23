@@ -1,5 +1,5 @@
 import { useRouteParams } from '@/hooks/navigation'
-import JourneyDetailClient from '@/components/trains/JourneyDetailClient'
+import JourneyDetailClient from '../../components/JourneyDetailClient'
 
 type JourneyRouteParams = { journeyId: string }
 

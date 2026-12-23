@@ -2,7 +2,7 @@ import { Card } from '@/components/ui/card'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { SectionHeading } from '@/components/ui/section-heading'
-import StopStatusBadge from '@/components/trains/StopStatusBadge'
+import StopStatusBadge from './StopStatusBadge'
 import type { LegDetail } from '@/lib/gen/trains/v1/trains_pb'
 import { formatTime } from '@/lib/dates'
 

@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import TrainsAttribution from '@/components/trains/TrainsAttribution'
+import TrainsAttribution from './TrainsAttribution'
 
 describe('TrainsAttribution', () => {
   it('credits iRail with a link and NMBS/SNCB as the data origin', () => {

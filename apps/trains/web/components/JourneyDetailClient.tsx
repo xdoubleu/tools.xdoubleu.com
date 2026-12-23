@@ -2,10 +2,10 @@ import { PageContainer } from '@/components/ui/page-container'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { ErrorState, LoadingState } from '@/components/ui/states'
-import JourneyLegCard from '@/components/trains/JourneyLegCard'
-import JourneyAlternativePanel from '@/components/trains/JourneyAlternativePanel'
-import { useJourneyDetail } from '@/hooks/useTrains'
-import { useJourneyLive } from '@/hooks/useJourneySocket'
+import JourneyLegCard from './JourneyLegCard'
+import JourneyAlternativePanel from './JourneyAlternativePanel'
+import { useJourneyDetail } from '../hooks/useTrains'
+import { useJourneyLive } from '../hooks/useJourneySocket'
 
 type JourneyDetailClientProps = { journeyId: string }
 

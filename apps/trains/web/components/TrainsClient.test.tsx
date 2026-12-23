@@ -1,11 +1,11 @@
 import { render, screen, fireEvent } from '@testing-library/react'
-import TrainsClient from '@/components/trains/TrainsClient'
+import TrainsClient from './TrainsClient'
 
 const mockUseStationSearch = vi.fn()
 const mockUseJourneySearch = vi.fn()
 const mockUseSavedCommutes = vi.fn()
 
-vi.mock('@/hooks/useTrains', () => ({
+vi.mock('../hooks/useTrains', () => ({
   useSavedCommutes: () => mockUseSavedCommutes(),
   useStationSearch: (query: string) => mockUseStationSearch(query),
   useJourneySearch: (

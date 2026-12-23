@@ -4,14 +4,14 @@ const mockMutate = vi.fn()
 const mockUseJourneyDetail = vi.fn()
 const mockUseJourneyLive = vi.fn()
 
-vi.mock('@/hooks/useTrains', () => ({
+vi.mock('../hooks/useTrains', () => ({
   useJourneyDetail: (journeyId: string) => mockUseJourneyDetail(journeyId)
 }))
-vi.mock('@/hooks/useJourneySocket', () => ({
+vi.mock('../hooks/useJourneySocket', () => ({
   useJourneyLive: (journeyId: string, refetch: () => void) => mockUseJourneyLive(journeyId, refetch)
 }))
 
-import JourneyDetailClient from '@/components/trains/JourneyDetailClient'
+import JourneyDetailClient from './JourneyDetailClient'
 
 describe('JourneyDetailClient', () => {
   beforeEach(() => {

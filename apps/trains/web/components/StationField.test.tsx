@@ -1,8 +1,8 @@
 import { render, screen, fireEvent } from '@testing-library/react'
-import StationField from '@/components/trains/StationField'
+import StationField from './StationField'
 
 const mockUseStationSearch = vi.fn()
-vi.mock('@/hooks/useTrains', () => ({
+vi.mock('../hooks/useTrains', () => ({
   useStationSearch: (query: string) => mockUseStationSearch(query)
 }))
 

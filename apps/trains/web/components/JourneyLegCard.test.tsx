@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
-import JourneyLegCard from '@/components/trains/JourneyLegCard'
+import JourneyLegCard from './JourneyLegCard'
 import { LegDetailSchema, StopCallSchema, AlertSchema } from '@/lib/gen/trains/v1/trains_pb'
 
 describe('JourneyLegCard', () => {

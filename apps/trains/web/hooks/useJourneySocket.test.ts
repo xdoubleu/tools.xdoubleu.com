@@ -4,7 +4,7 @@ vi.mock('@/lib/env', () => ({
   getApiUrl: vi.fn(() => 'https://api.test')
 }))
 
-import { useJourneyLive } from '@/hooks/useJourneySocket'
+import { useJourneyLive } from './useJourneySocket'
 import { getApiUrl } from '@/lib/env'
 
 const mockGetApiUrl = vi.mocked(getApiUrl)

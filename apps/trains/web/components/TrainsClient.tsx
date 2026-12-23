@@ -1,15 +1,15 @@
 import { useState } from 'react'
-import StationField from '@/components/trains/StationField'
-import JourneyResults from '@/components/trains/JourneyResults'
-import SavedCommutes, { type CommutePair } from '@/components/trains/SavedCommutes'
-import TrainsAttribution from '@/components/trains/TrainsAttribution'
+import StationField from './StationField'
+import JourneyResults from './JourneyResults'
+import SavedCommutes, { type CommutePair } from './SavedCommutes'
+import TrainsAttribution from './TrainsAttribution'
 import { Button } from '@/components/ui/button'
 import { DateInput } from '@/components/ui/date-input'
 import { Input } from '@/components/ui/input'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { SegmentedTabs } from '@/components/ui/segmented-tabs'
-import { useJourneySearch, useSavedCommutes } from '@/hooks/useTrains'
+import { useJourneySearch, useSavedCommutes } from '../hooks/useTrains'
 
 type DateTimeParts = { date: string; time: string }
 

@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
-import SavedCommutes, { type CommutePair } from '@/components/trains/SavedCommutes'
+import SavedCommutes, { type CommutePair } from './SavedCommutes'
 import { SavedCommuteSchema, StationSchema, type SavedCommute } from '@/lib/gen/trains/v1/trains_pb'
 
 const station = (stopId: string, name: string) =>

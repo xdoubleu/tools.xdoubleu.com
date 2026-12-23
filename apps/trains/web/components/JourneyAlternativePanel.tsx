@@ -2,7 +2,7 @@ import { Link } from '@/components/ui/link'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { JourneyRow } from '@/components/trains/JourneyResults'
+import { JourneyRow } from './JourneyResults'
 import type { JourneyAlternative } from '@/lib/gen/trains/v1/trains_pb'
 import { EmptyState } from '@/components/ui/states'
 

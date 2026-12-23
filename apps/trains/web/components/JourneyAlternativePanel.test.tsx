@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
-import JourneyAlternativePanel from '@/components/trains/JourneyAlternativePanel'
+import JourneyAlternativePanel from './JourneyAlternativePanel'
 import {
   JourneyAlternativeSchema,
   JourneySchema,

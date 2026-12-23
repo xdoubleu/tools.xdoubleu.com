@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { Combobox } from '@/components/ui/combobox'
 import { Field } from '@/components/ui/field'
-import { useStationSearch } from '@/hooks/useTrains'
+import { useStationSearch } from '../hooks/useTrains'
 import type { Station } from '@/lib/gen/trains/v1/trains_pb'
 
 /** The station's canonical label, e.g. "Brussel-Zuid / Bruxelles-Midi", computed server-side. */

@@ -33,7 +33,6 @@ const DOMAIN_HOOKS = {
   factory: ['useFactory', 'useBoardActions', 'useBoardFilters'],
   shoppinglist: ['useShoppingList'],
   taste: ['useTaste', 'useTasteShows', 'useTasteBacklog'],
-  trains: ['useTrains', 'useJourneySocket'],
   'user-management': ['useUserManagement']
 }
 const SHARED_HOOKS = [

@@ -17,12 +17,7 @@ vi.mock('@/lib/gen/trains/v1/trains_pb', () => ({
 }))
 
 import useSWR from 'swr'
-import {
-  useStationSearch,
-  useJourneySearch,
-  useJourneyDetail,
-  useSavedCommutes
-} from '@/hooks/useTrains'
+import { useStationSearch, useJourneySearch, useJourneyDetail, useSavedCommutes } from './useTrains'
 
 const mockUseSWR = vi.mocked(useSWR)
 
