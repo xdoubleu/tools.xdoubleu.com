@@ -5,7 +5,8 @@ import {
   LibraryResponseSchema,
   SeriesState,
   SeriesSummarySchema,
-  UserBookSchema
+  UserBookSchema,
+  type Book
 } from '@/lib/gen/books/v1/library_pb'
 
 const drop = vi.fn()
@@ -16,7 +17,7 @@ vi.mock('@/hooks/useSeriesList', () => ({
 
 import SeriesView, { seriesCovers } from '@/components/books/SeriesView'
 
-type Volume = { id: string; title: string; seriesName: string; seriesPosition: number }
+type Volume = Pick<Book, 'id' | 'title' | 'seriesName' | 'seriesPosition'>
 
 function owned(volume: Volume, status = 'read') {
   return create(UserBookSchema, {
