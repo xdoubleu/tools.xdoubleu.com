@@ -1,7 +1,7 @@
 version: v2
 clean: true
 inputs:
-  - directory: ../proto
+  - directory: ..
 plugins:
   # Runs the protoc-gen-es already installed as a devDependency (node_modules/.bin) —
   # keep its package.json version in step with buf.gen.yaml's matching `remote:` pin.

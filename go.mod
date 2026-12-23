@@ -94,6 +94,8 @@ require (
 // Directories without Go code of this module.
 ignore (
 	./web
+	// npm workspaces install here, and some packages ship Go files.
+	./node_modules
 )
 
 tool github.com/xdoubleu/diff-coverage

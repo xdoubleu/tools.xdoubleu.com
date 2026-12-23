@@ -25,6 +25,11 @@ rm -rf web/a.ts; git rm -q -r web
 mkdir -p apps && echo x >apps/README.md
 flag api=false; flag deployable=false
 
+# An app's web folder is web, not the Go server.
+mkdir -p apps/x/web && echo x >apps/x/web/a.ts
+flag web=true; flag api=false; flag deployable=true
+rm -r apps/x
+
 mkdir -p .github/workflows && echo x >.github/workflows/x.yml
 flag api=true; flag web=true; flag flake=true; flag deployable=true; flag workflows=true
 

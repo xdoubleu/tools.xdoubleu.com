@@ -130,7 +130,7 @@ lint/sql: tools/lint/sql
 	sqlfluff lint --dialect postgres $(GO_DIRS)
 
 lint/proto: tools/proto
-	cd proto && buf lint
+	buf lint
 
 # New migration with a UTC timestamp version, so parallel branches never collide.
 # app=<name> (apps/<name>) | platform/<name> (internal/platform/<name>) | global
@@ -139,7 +139,7 @@ migration/new:
 	@case "$(app)" in \
 		global) dir=cmd/api/migrations ;; \
 		platform/*) dir=internal/$(app)/migrations ;; \
-		*) dir=apps/$(app)/migrations ;; \
+		*) dir=apps/$(app)/migrations; [ -d apps/$(app)/api ] && dir=apps/$(app)/api/migrations ;; \
 	esac; \
 	test -d "$$dir" || { echo "no migrations dir $$dir"; exit 1; }; \
 	f="$$dir/$$(date -u +%Y%m%d%H%M%S)_$(name).sql"; \
@@ -148,7 +148,7 @@ migration/new:
 lint/migrations:
 	./scripts/test_check_migration_versions.sh
 	./scripts/check_migration_versions.sh
-	sqlfluff lint --dialect postgres apps/*/migrations internal/platform/*/migrations
+	sqlfluff lint --dialect postgres apps/*/migrations apps/*/api/migrations internal/platform/*/migrations
 
 lint/kamal-secrets:
 	./scripts/check_kamal_secrets.sh

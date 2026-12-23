@@ -6,11 +6,16 @@ import { NotFound, RouteError } from './RouteStates'
 
 type PageModule = { default: React.ComponentType }
 
-const pages = import.meta.glob<PageModule>('../app/**/page.tsx')
+// The shell's pages, and each app's own under apps/<app>/web/pages.
+const shellPages = import.meta.glob<PageModule>('../app/**/page.tsx')
+const appPages = import.meta.glob<PageModule>('../../apps/*/web/pages/**/page.tsx')
+const pages = { ...shellPages, ...appPages }
 
 // ../app/books/[id]/read/page.tsx -> books/:id/read ('' for the home page)
+// ../../apps/polls/web/pages/new/page.tsx -> polls/new
 export function routePath(file: string): string {
   return file
+    .replace(/^\.\.\/\.\.\/apps\/([^/]+)\/web\/pages\//, '$1/')
     .replace(/^\.\.\/app\/?/, '')
     .replace(/\/?page\.tsx$/, '')
     .replace(/\[([^\]]+)\]/g, ':$1')

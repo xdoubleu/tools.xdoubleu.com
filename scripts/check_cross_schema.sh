@@ -28,7 +28,9 @@ ALLOWED_WRITES = {
 }
 
 apps = sorted(
-    d for d in os.listdir("apps") if os.path.isdir(f"apps/{d}/migrations")
+    d
+    for d in os.listdir("apps")
+    if os.path.isdir(f"apps/{d}/migrations") or os.path.isdir(f"apps/{d}/api/migrations")
 )
 schema = "(" + "|".join(apps) + ")"
 opt = r"(?:IF\s+(?:NOT\s+)?EXISTS\s+)?"

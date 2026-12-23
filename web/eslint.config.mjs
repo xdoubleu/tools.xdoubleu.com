@@ -25,7 +25,15 @@ const uiCallSites = {
 
 export default [
   {
-    ignores: ['node_modules', 'dist', 'public', 'coverage', 'lib/gen/**', '.stryker-tmp', 'reports']
+    ignores: [
+      '**/node_modules',
+      '**/dist',
+      '**/public',
+      '**/coverage',
+      '**/lib/gen/**',
+      '**/.stryker-tmp',
+      '**/reports'
+    ]
   },
   js.configs.recommended,
   ...typescriptEslint.configs.recommended,
@@ -52,7 +60,14 @@ export default [
   },
   {
     // Interactive controls go through components/ui/ primitives.
-    files: ['components/**/*.tsx', 'app/**/*.tsx', 'src/**/*.tsx'],
+    files: [
+      'components/**/*.tsx',
+      'app/**/*.tsx',
+      'src/**/*.tsx',
+      // apps/<app>/web, seen from the repo root.
+      'apps/*/web/components/**/*.tsx',
+      'apps/*/web/pages/**/*.tsx'
+    ],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -132,7 +147,9 @@ export default [
     files: ['**/*.{ts,tsx}'],
     languageOptions: {
       parserOptions: {
-        project: true
+        // One TypeScript project covers the shell and every app's web/.
+        project: './tsconfig.json',
+        tsconfigRootDir: import.meta.dirname
       }
     },
     rules: {

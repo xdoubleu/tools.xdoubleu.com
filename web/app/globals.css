@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @plugin "@tailwindcss/typography";
+@source '../../apps/*/web';
 
 /* RGB triples swap per theme and reach Tailwind via `@theme inline`, so
  * utilities and opacity modifiers track the active scheme. */

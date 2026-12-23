@@ -1,6 +1,6 @@
 import { render, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { pageRoutes, redirectRoutes, routePath } from '@/src/routes'
+import { pageRoutes, redirectRoutes, routePath, router } from '@/src/routes'
 
 describe('routePath', () => {
   it.each([
@@ -8,6 +8,8 @@ describe('routePath', () => {
     ['../app/feeds/page.tsx', 'feeds'],
     ['../app/books/[id]/read/page.tsx', 'books/:id/read'],
     ['../app/books/stats/page.tsx', 'books/stats'],
+    ['../../apps/polls/web/pages/page.tsx', 'polls'],
+    ['../../apps/polls/web/pages/vote/[token]/page.tsx', 'polls/vote/:token'],
     [
       '../app/books/external/[provider]/[providerId]/page.tsx',
       'books/external/:provider/:providerId'
@@ -62,5 +64,24 @@ describe('redirectRoutes', () => {
     })
     render(<RouterProvider router={router} />)
     await waitFor(() => expect(router.state.location.search).toBe(search))
+  })
+})
+
+describe('router', () => {
+  it("finds each app's pages and can load them", async () => {
+    const routes = router.routes[0].children ?? []
+    const polls = routes.filter((route) => route.path?.startsWith('polls'))
+    expect(polls.map((route) => route.path).sort()).toEqual([
+      'polls',
+      'polls/:id',
+      'polls/new',
+      'polls/vote/:token'
+    ])
+    for (const route of polls) {
+      expect(typeof route.lazy).toBe('function')
+      if (typeof route.lazy === 'function') {
+        expect((await route.lazy()).Component).toBeDefined()
+      }
+    }
   })
 })
