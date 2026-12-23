@@ -25,7 +25,6 @@ const DOMAIN_HOOKS = {
     'useFeedDropSuggestions',
     'useCuratedFeed'
   ],
-  games: ['useGames'],
   monitoring: ['useMonitoring'],
   factory: ['useFactory', 'useBoardActions', 'useBoardFilters'],
   'user-management': ['useUserManagement']
