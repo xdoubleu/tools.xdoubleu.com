@@ -8,6 +8,8 @@ describe('routePath', () => {
     ['../app/feeds/page.tsx', 'feeds'],
     ['../app/books/[id]/read/page.tsx', 'books/:id/read'],
     ['../app/books/stats/page.tsx', 'books/stats'],
+    ['../../apps/polls/web/pages/page.tsx', 'polls'],
+    ['../../apps/polls/web/pages/vote/[token]/page.tsx', 'polls/vote/:token'],
     [
       '../app/books/external/[provider]/[providerId]/page.tsx',
       'books/external/:provider/:providerId'
