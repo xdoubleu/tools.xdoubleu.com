@@ -96,6 +96,7 @@ linters:
         domain:
           files:
             - "**/internal/domain/**"
+            - "!**/*_test.go"
           list-mode: lax
           deny:
             - pkg: tools.xdoubleu.com/gen
@@ -113,7 +114,9 @@ linters:
             - pkg: github.com/jackc/pgx
               desc: the domain knows no storage
           allow:
-            - tools.xdoubleu.com/apps/todos/internal/domain
+            # Domain code may import shared domain code.
+            - tools.xdoubleu.com/apps/internal/domain
+            - tools.xdoubleu.com/internal/platform/factory/internal/domain
         # The identity core (agent accounts, the OAuth 2.1 server) imports only
         # kit and its own ports, so it can be extracted; adapters live in
         # identity/adapters and the connect/http subpackages.
