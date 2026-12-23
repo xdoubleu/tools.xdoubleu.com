@@ -359,11 +359,11 @@ test/cov/per-pkg:
 	go test ./apps/todos/api/... \
 		-coverpkg=./apps/todos/api/... \
 		-covermode=set -count=1 -coverprofile=cov_todos_internal.out
-	go test ./apps/games \
-		-coverpkg=./apps/games,./apps/games/internal/... \
+	go test ./apps/games/api \
+		-coverpkg=./apps/games/api/... \
 		-covermode=set -count=1 -coverprofile=cov_games_pkg.out
-	go test ./apps/games/internal/... \
-		-coverpkg=./apps/games,./apps/games/internal/... \
+	go test ./apps/games/api/internal/... ./apps/games/api/inbound/... \
+		-coverpkg=./apps/games/api/... \
 		-covermode=set -count=1 -coverprofile=cov_games_internal.out
 	go test ./apps/books \
 		-coverpkg=./apps/books,./apps/books/internal/... \

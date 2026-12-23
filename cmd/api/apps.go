@@ -13,7 +13,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books"
 	"tools.xdoubleu.com/apps/feeds"
-	"tools.xdoubleu.com/apps/games"
+	games "tools.xdoubleu.com/apps/games/api"
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	mealplans "tools.xdoubleu.com/apps/mealplans/api"
 	movies "tools.xdoubleu.com/apps/movies/api"
