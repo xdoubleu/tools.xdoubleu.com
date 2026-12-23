@@ -19,13 +19,13 @@ import {
 } from '@/lib/books/offlineWrites'
 import {
   LibraryService,
-  CreateBookRequestSchema,
-  UpdateBookStatusRequestSchema,
-  UpdateProgressRequestSchema
+  type CreateBookRequestSchema,
+  type UpdateBookStatusRequestSchema,
+  type UpdateProgressRequestSchema
 } from '@/lib/gen/books/v1/library_pb'
 import { BookFilesService } from '@/lib/gen/books/v1/files_pb'
 import { KoboService } from '@/lib/gen/books/v1/kobo_pb'
-import { CatalogService, UpdateBookRequestSchema } from '@/lib/gen/books/v1/catalog_pb'
+import { CatalogService, type UpdateBookRequestSchema } from '@/lib/gen/books/v1/catalog_pb'
 import type {
   GetLibraryResponse,
   GetBooksProgressResponse,

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Code, ConnectError } from '@connectrpc/connect'
-import { TaskStatus, type Task } from '@/lib/gen/factory/v1/factory_pb'
+import { type TaskStatus, type Task } from '@/lib/gen/factory/v1/factory_pb'
 import { COLUMNS } from '@/lib/factory/board'
 import { useFactoryActions } from '@/hooks/useFactory'
 import { FieldError } from '@/components/ui/field-error'

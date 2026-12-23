@@ -1,4 +1,4 @@
-import { useState, DragEvent } from 'react'
+import { useState, type DragEvent } from 'react'
 import { useUploadBookFile } from '@/hooks/useBooks'
 import type { UploadBookFileResult } from '@/hooks/useBooks'
 import { Alert } from '@/components/ui/alert'

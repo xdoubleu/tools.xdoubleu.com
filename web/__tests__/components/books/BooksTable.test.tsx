@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
 import { UserBookSchema, BookSchema } from '@/lib/gen/books/v1/library_pb'

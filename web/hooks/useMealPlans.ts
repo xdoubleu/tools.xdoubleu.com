@@ -12,11 +12,11 @@ import {
 } from '@/lib/mealplans/offlineWrites'
 import {
   MealPlansService,
-  UpdatePlanRequestSchema,
+  type UpdatePlanRequestSchema,
   CreateMealRequestSchema,
-  UpdateMealRequestSchema,
-  DeleteMealRequestSchema,
-  MoveMealRequestSchema
+  type UpdateMealRequestSchema,
+  type DeleteMealRequestSchema,
+  type MoveMealRequestSchema
 } from '@/lib/gen/mealplans/v1/mealplans_pb'
 import type {
   ListPlansResponse,

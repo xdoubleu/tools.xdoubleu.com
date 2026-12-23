@@ -4,7 +4,7 @@ import { createServiceClient } from '@/lib/client'
 import {
   TaskView,
   TodosService,
-  UpdateTaskRequestSchema,
+  type UpdateTaskRequestSchema,
   type ListLabelsResponse,
   type ListProjectsResponse,
   type ListTasksResponse,

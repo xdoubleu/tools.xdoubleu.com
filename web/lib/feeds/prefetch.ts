@@ -5,13 +5,19 @@ import type { FeedService } from '@/lib/gen/feeds/v1/feeds_pb'
 
 const PREFETCH_LIMIT = 100
 
+/** The calls the prefetch makes. */
+export type FeedReader = Pick<
+  Client<typeof FeedService>,
+  'listFeedItems' | 'listCuratedFeed' | 'getFeedItem'
+>
+
 let started = false
 
 /**
  * Saves the bodies of up to 100 unread articles from the curated stream and the
  * inbox for offline reading, once per page load and skipping ones already saved. Text only: images aren't cached.
  */
-export async function prefetchFeedBodies(client: Client<typeof FeedService>): Promise<void> {
+export async function prefetchFeedBodies(client: FeedReader): Promise<void> {
   if (started || !navigator.onLine) return
   started = true
   try {

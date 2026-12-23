@@ -46,7 +46,7 @@ describe('ProviderConfigDialog', () => {
   })
 
   it('picks a sentry org then multiple projects, then saves', async () => {
-    mockFetchOptions.mockImplementation((provider: string, org?: string) => {
+    mockFetchOptions.mockImplementation((_provider: string, org?: string) => {
       if (org) return Promise.resolve({ repos: [], sentryProjects: ['p1', 'p2'] })
       return Promise.resolve({ repos: [], sentryOrgs: ['org-a'] })
     })

@@ -5,11 +5,11 @@ import type { MessageInitShape } from '@bufbuild/protobuf'
 import { createServiceClient } from '@/lib/client'
 import {
   LearningPathsService,
-  CreateLearningPathRequestSchema,
-  UpdateLearningPathRequestSchema,
-  DeleteLearningPathRequestSchema,
-  RecordItemProgressRequestSchema,
-  SetLearningPathPausedRequestSchema
+  type CreateLearningPathRequestSchema,
+  type UpdateLearningPathRequestSchema,
+  type DeleteLearningPathRequestSchema,
+  type RecordItemProgressRequestSchema,
+  type SetLearningPathPausedRequestSchema
 } from '@/lib/gen/learningpaths/v1/learningpaths_pb'
 import type {
   ListLearningPathsResponse,

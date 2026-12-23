@@ -1,15 +1,35 @@
 // Design limits for all web code, tests included. Appended last so no earlier
 // block loosens them.
+import noUnknownCast from './eslint-rules/no-unknown-cast.mjs'
 import noInlineObjectTypes from './eslint-rules/no-inline-object-types.mjs'
 
 export default [
   {
     files: ['**/*.{js,jsx,mjs,ts,tsx}'],
-    plugins: { design: { rules: { 'no-inline-object-types': noInlineObjectTypes } } },
+    plugins: {
+      design: {
+        rules: {
+          'no-inline-object-types': noInlineObjectTypes,
+          'no-unknown-cast': noUnknownCast
+        }
+      }
+    },
     rules: {
       'max-depth': ['error', 4],
       'max-classes-per-file': ['error', 1],
-      'design/no-inline-object-types': 'error'
+      'design/no-inline-object-types': 'error',
+      'design/no-unknown-cast': 'error',
+      'no-warning-comments': 'error'
+    }
+  },
+  {
+    files: ['**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/consistent-type-imports': [
+        'error',
+        // `typeof import('…')` is how vi.importActual is typed.
+        { fixStyle: 'inline-type-imports', disallowTypeAnnotations: false }
+      ]
     }
   }
 ]

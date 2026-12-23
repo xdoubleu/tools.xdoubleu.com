@@ -1,4 +1,5 @@
-import React, { Children, cloneElement, isValidElement } from 'react'
+import type React from 'react'
+import { Children, cloneElement, isValidElement } from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 import SteamDistributionChart from '@/components/games/SteamDistributionChart'
 

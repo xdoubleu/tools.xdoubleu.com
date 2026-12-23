@@ -4,7 +4,7 @@ import type { MessageInitShape } from '@bufbuild/protobuf'
 import { createServiceClient } from '@/lib/client'
 import {
   ObservabilityService,
-  ProviderConfigSchema
+  type ProviderConfigSchema
 } from '@/lib/gen/observability/v1/observability_pb'
 import type {
   ListOAuthConnectionsResponse,
