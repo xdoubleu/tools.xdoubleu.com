@@ -371,8 +371,8 @@ test/cov/per-pkg:
 	go test ./apps/books/internal/... \
 		-coverpkg=./apps/books,./apps/books/internal/... \
 		-covermode=set -count=1 -coverprofile=cov_books_internal.out
-	go test ./apps/recipes \
-		-coverpkg=./apps/recipes,./apps/recipes/internal/... \
+	go test ./apps/recipes/api/... \
+		-coverpkg=./apps/recipes/api/... \
 		-covermode=set -count=1 -coverprofile=cov_recipes_pkg.out
 	go test ./apps/mealplans \
 		-coverpkg=./apps/mealplans,./apps/mealplans/internal/... \

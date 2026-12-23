@@ -31,7 +31,6 @@ const DOMAIN_HOOKS = {
   monitoring: ['useMonitoring'],
   movies: ['useMovies'],
   factory: ['useFactory', 'useBoardActions', 'useBoardFilters'],
-  recipes: ['useRecipes'],
   shoppinglist: ['useShoppingList'],
   taste: ['useTaste', 'useTasteShows', 'useTasteBacklog'],
   trains: ['useTrains', 'useJourneySocket'],
