@@ -7,23 +7,23 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/todos/internal/models"
+	"tools.xdoubleu.com/apps/todos/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
 
 // viewName is the key the task list query switches on.
-func viewName(v models.View) string {
+func viewName(v domain.View) string {
 	switch v {
-	case models.ViewInbox:
+	case domain.ViewInbox:
 		return "inbox"
-	case models.ViewToday:
+	case domain.ViewToday:
 		return "today"
-	case models.ViewUpcoming:
+	case domain.ViewUpcoming:
 		return "upcoming"
-	case models.ViewDone:
+	case domain.ViewDone:
 		return "done"
-	case models.ViewOpen:
+	case domain.ViewOpen:
 		return "open"
 	}
 	return "open"
@@ -33,10 +33,10 @@ const taskColumns = `
 	t.id::text, COALESCE(t.project_id::text, ''), t.title, t.description,
 	t.due_date, t.priority, t.completed_at IS NOT NULL, t.deadline, t.recur_rule`
 
-func scanTasks(rows pgx.Rows) ([]models.Task, error) {
-	var tasks []models.Task
+func scanTasks(rows pgx.Rows) ([]domain.Task, error) {
+	var tasks []domain.Task
 	for rows.Next() {
-		var t models.Task
+		var t domain.Task
 		if err := rows.Scan(
 			&t.ID, &t.ProjectID, &t.Title, &t.Description,
 			&t.DueDate, &t.Priority, &t.Done, &t.Deadline, &t.RecurRule,
@@ -51,8 +51,8 @@ func scanTasks(rows pgx.Rows) ([]models.Task, error) {
 func (r *Repository) ListTasks(
 	ctx context.Context,
 	userID string,
-	f models.TaskFilter,
-) ([]models.Task, error) {
+	f domain.TaskFilter,
+) ([]domain.Task, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT `+taskColumns+`
 		FROM todos.tasks t
@@ -88,7 +88,7 @@ func (r *Repository) GetTask(
 	ctx context.Context,
 	userID string,
 	id uuid.UUID,
-) (models.Task, error) {
+) (domain.Task, error) {
 	return getTask(ctx, r, r.db, userID, id)
 }
 
@@ -98,7 +98,7 @@ func getTask(
 	q querier,
 	userID string,
 	id uuid.UUID,
-) (models.Task, error) {
+) (domain.Task, error) {
 	rows, err := q.Query(ctx, `
 		SELECT `+taskColumns+`
 		FROM todos.tasks t
@@ -106,18 +106,18 @@ func getTask(
 		id, userID,
 	)
 	if err != nil {
-		return models.Task{}, err
+		return domain.Task{}, err
 	}
 	defer rows.Close()
 	tasks, err := scanTasks(rows)
 	if err != nil {
-		return models.Task{}, err
+		return domain.Task{}, err
 	}
 	if len(tasks) == 0 {
-		return models.Task{}, database.ErrResourceNotFound
+		return domain.Task{}, database.ErrResourceNotFound
 	}
 	if err = r.attach(ctx, q, tasks); err != nil {
-		return models.Task{}, err
+		return domain.Task{}, err
 	}
 	return tasks[0], nil
 }
@@ -126,16 +126,16 @@ func getTask(
 func (r *Repository) attach(
 	ctx context.Context,
 	q querier,
-	tasks []models.Task,
+	tasks []domain.Task,
 ) error {
 	if len(tasks) == 0 {
 		return nil
 	}
-	byID := make(map[string]*models.Task, len(tasks))
+	byID := make(map[string]*domain.Task, len(tasks))
 	ids := make([]string, len(tasks))
 	for i := range tasks {
 		tasks[i].LabelIDs = []string{}
-		tasks[i].Subtasks = []models.Subtask{}
+		tasks[i].Subtasks = []domain.Subtask{}
 		byID[tasks[i].ID] = &tasks[i]
 		ids[i] = tasks[i].ID
 	}
@@ -175,7 +175,7 @@ func (r *Repository) attach(
 	defer subRows.Close()
 	for subRows.Next() {
 		var taskID string
-		var s models.Subtask
+		var s domain.Subtask
 		if err = subRows.Scan(&taskID, &s.ID, &s.Title, &s.Done); err != nil {
 			return err
 		}
@@ -190,7 +190,7 @@ func checkOwned(
 	ctx context.Context,
 	q querier,
 	userID string,
-	in models.TaskInput,
+	in domain.TaskInput,
 ) error {
 	if in.ProjectID.Valid {
 		var ok bool
@@ -252,11 +252,11 @@ func (r *Repository) CreateTask(
 	ctx context.Context,
 	userID string,
 	id uuid.NullUUID,
-	in models.TaskInput,
-) (models.Task, error) {
-	return r.inTx(ctx, func(q querier) (models.Task, error) {
+	in domain.TaskInput,
+) (domain.Task, error) {
+	return r.inTx(ctx, func(q querier) (domain.Task, error) {
 		if err := checkOwned(ctx, q, userID, in); err != nil {
-			return models.Task{}, err
+			return domain.Task{}, err
 		}
 		var taskID uuid.UUID
 		err := q.QueryRow(ctx, `
@@ -274,10 +274,10 @@ func (r *Repository) CreateTask(
 			in.Priority, in.Deadline, in.RecurRule,
 		).Scan(&taskID)
 		if err != nil {
-			return models.Task{}, err
+			return domain.Task{}, err
 		}
 		if err = setLabels(ctx, q, taskID, in.LabelIDs); err != nil {
-			return models.Task{}, err
+			return domain.Task{}, err
 		}
 		return getTask(ctx, r, q, userID, taskID)
 	})
@@ -287,11 +287,11 @@ func (r *Repository) UpdateTask(
 	ctx context.Context,
 	userID string,
 	id uuid.UUID,
-	in models.TaskInput,
-) (models.Task, error) {
-	return r.inTx(ctx, func(q querier) (models.Task, error) {
+	in domain.TaskInput,
+) (domain.Task, error) {
+	return r.inTx(ctx, func(q querier) (domain.Task, error) {
 		if err := checkOwned(ctx, q, userID, in); err != nil {
-			return models.Task{}, err
+			return domain.Task{}, err
 		}
 		result, err := q.Exec(ctx, `
 			UPDATE todos.tasks
@@ -302,13 +302,13 @@ func (r *Repository) UpdateTask(
 			in.Priority, in.Deadline, in.RecurRule,
 		)
 		if err != nil {
-			return models.Task{}, err
+			return domain.Task{}, err
 		}
 		if result.RowsAffected() == 0 {
-			return models.Task{}, database.ErrResourceNotFound
+			return domain.Task{}, database.ErrResourceNotFound
 		}
 		if err = setLabels(ctx, q, id, in.LabelIDs); err != nil {
-			return models.Task{}, err
+			return domain.Task{}, err
 		}
 		return getTask(ctx, r, q, userID, id)
 	})
@@ -320,7 +320,7 @@ func (r *Repository) SetTaskDone(
 	id uuid.UUID,
 	done bool,
 	now time.Time,
-) (models.Task, error) {
+) (domain.Task, error) {
 	result, err := r.db.Exec(ctx, `
 		UPDATE todos.tasks
 		SET completed_at = CASE
@@ -332,10 +332,10 @@ func (r *Repository) SetTaskDone(
 		id, userID, done, now,
 	)
 	if err != nil {
-		return models.Task{}, err
+		return domain.Task{}, err
 	}
 	if result.RowsAffected() == 0 {
-		return models.Task{}, database.ErrResourceNotFound
+		return domain.Task{}, database.ErrResourceNotFound
 	}
 	return r.GetTask(ctx, userID, id)
 }
@@ -360,21 +360,21 @@ func (r *Repository) DeleteTask(
 
 func (r *Repository) inTx(
 	ctx context.Context,
-	fn func(q querier) (models.Task, error),
-) (models.Task, error) {
+	fn func(q querier) (domain.Task, error),
+) (domain.Task, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
-		return models.Task{}, err
+		return domain.Task{}, err
 	}
 	//nolint:errcheck //a no-op after Commit
 	defer tx.Rollback(ctx)
 
 	task, err := fn(tx)
 	if err != nil {
-		return models.Task{}, postgres.PgxErrorToHTTPError(err)
+		return domain.Task{}, postgres.PgxErrorToHTTPError(err)
 	}
 	if err = tx.Commit(ctx); err != nil {
-		return models.Task{}, err
+		return domain.Task{}, err
 	}
 	return task, nil
 }
@@ -385,8 +385,8 @@ func (r *Repository) CreateSubtask(
 	taskID uuid.UUID,
 	id uuid.NullUUID,
 	title string,
-) (models.Subtask, error) {
-	var s models.Subtask
+) (domain.Subtask, error) {
+	var s domain.Subtask
 	err := r.db.QueryRow(ctx, `
 		INSERT INTO todos.subtasks AS s (id, task_id, title)
 		SELECT COALESCE($1::uuid, gen_random_uuid()), t.id, $4
@@ -398,7 +398,7 @@ func (r *Repository) CreateSubtask(
 		id, taskID, userID, title,
 	).Scan(&s.ID, &s.Title, &s.Done)
 	if err != nil {
-		return models.Subtask{}, postgres.PgxErrorToHTTPError(err)
+		return domain.Subtask{}, postgres.PgxErrorToHTTPError(err)
 	}
 	return s, nil
 }
@@ -409,8 +409,8 @@ func (r *Repository) UpdateSubtask(
 	id uuid.UUID,
 	title string,
 	done bool,
-) (models.Subtask, error) {
-	var s models.Subtask
+) (domain.Subtask, error) {
+	var s domain.Subtask
 	err := r.db.QueryRow(ctx, `
 		UPDATE todos.subtasks s
 		SET title = $3, done = $4
@@ -420,7 +420,7 @@ func (r *Repository) UpdateSubtask(
 		id, userID, title, done,
 	).Scan(&s.ID, &s.Title, &s.Done)
 	if err != nil {
-		return models.Subtask{}, postgres.PgxErrorToHTTPError(err)
+		return domain.Subtask{}, postgres.PgxErrorToHTTPError(err)
 	}
 	return s, nil
 }

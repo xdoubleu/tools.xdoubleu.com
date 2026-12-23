@@ -7,7 +7,7 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"tools.xdoubleu.com/apps/todos/internal/models"
+	"tools.xdoubleu.com/apps/todos/internal/domain"
 	"tools.xdoubleu.com/apps/todos/internal/protomap"
 	"tools.xdoubleu.com/apps/todos/internal/services"
 	todosv1 "tools.xdoubleu.com/gen/todos/v1"
@@ -67,7 +67,7 @@ func (h *Handler) ListTasks(
 	if err != nil {
 		return nil, err
 	}
-	f := models.TaskFilter{
+	f := domain.TaskFilter{
 		View: view, ProjectID: project, LabelID: label, Today: time.Time{},
 	}
 	if today != nil {
@@ -295,7 +295,7 @@ func (h *Handler) ParseQuickAdd(
 		Priority: int32(p.Priority), //nolint:gosec //bounded by MaxPriority
 		DueDate:  protomap.FormatDate(p.Due),
 		Deadline: protomap.FormatDate(p.Deadline),
-		Recur:    services.FormatRecur(p.RecurRule),
+		Recur:    domain.FormatRecur(p.RecurRule),
 	}, nil
 }
 

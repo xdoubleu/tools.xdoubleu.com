@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/todos/internal/models"
+	"tools.xdoubleu.com/apps/todos/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
@@ -21,7 +21,7 @@ const (
 func (r *Repository) ListProjects(
 	ctx context.Context,
 	userID string,
-) ([]models.Project, error) {
+) ([]domain.Project, error) {
 	return r.listTags(ctx, projectsTable, userID)
 }
 
@@ -30,7 +30,7 @@ func (r *Repository) CreateProject(
 	userID string,
 	id uuid.NullUUID,
 	name, color string,
-) (models.Project, error) {
+) (domain.Project, error) {
 	return r.createTag(ctx, projectsTable, userID, id, name, color)
 }
 
@@ -39,7 +39,7 @@ func (r *Repository) UpdateProject(
 	userID string,
 	id uuid.UUID,
 	name, color string,
-) (models.Project, error) {
+) (domain.Project, error) {
 	return r.updateTag(ctx, projectsTable, userID, id, name, color)
 }
 
@@ -55,7 +55,7 @@ func (r *Repository) DeleteProject(
 func (r *Repository) ListLabels(
 	ctx context.Context,
 	userID string,
-) ([]models.Label, error) {
+) ([]domain.Label, error) {
 	return r.listTags(ctx, labelsTable, userID)
 }
 
@@ -64,7 +64,7 @@ func (r *Repository) CreateLabel(
 	userID string,
 	id uuid.NullUUID,
 	name, color string,
-) (models.Label, error) {
+) (domain.Label, error) {
 	return r.createTag(ctx, labelsTable, userID, id, name, color)
 }
 
@@ -73,7 +73,7 @@ func (r *Repository) UpdateLabel(
 	userID string,
 	id uuid.UUID,
 	name, color string,
-) (models.Label, error) {
+) (domain.Label, error) {
 	return r.updateTag(ctx, labelsTable, userID, id, name, color)
 }
 
@@ -89,7 +89,7 @@ func (r *Repository) listTags(
 	ctx context.Context,
 	table tagTable,
 	userID string,
-) ([]models.Tag, error) {
+) ([]domain.Tag, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT id::text, name, color
 		FROM `+string(table)+`
@@ -102,9 +102,9 @@ func (r *Repository) listTags(
 	}
 	defer rows.Close()
 
-	var result []models.Tag
+	var result []domain.Tag
 	for rows.Next() {
-		var t models.Tag
+		var t domain.Tag
 		if err = rows.Scan(&t.ID, &t.Name, &t.Color); err != nil {
 			return nil, err
 		}
@@ -120,8 +120,8 @@ func (r *Repository) createTag(
 	userID string,
 	id uuid.NullUUID,
 	name, color string,
-) (models.Tag, error) {
-	var t models.Tag
+) (domain.Tag, error) {
+	var t domain.Tag
 	err := r.db.QueryRow(ctx, `
 		INSERT INTO `+string(table)+` AS t (id, owner_user_id, name, color)
 		VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4)
@@ -131,7 +131,7 @@ func (r *Repository) createTag(
 		id, userID, name, color,
 	).Scan(&t.ID, &t.Name, &t.Color)
 	if err != nil {
-		return models.Tag{}, postgres.PgxErrorToHTTPError(err)
+		return domain.Tag{}, postgres.PgxErrorToHTTPError(err)
 	}
 	return t, nil
 }
@@ -142,8 +142,8 @@ func (r *Repository) updateTag(
 	userID string,
 	id uuid.UUID,
 	name, color string,
-) (models.Tag, error) {
-	var t models.Tag
+) (domain.Tag, error) {
+	var t domain.Tag
 	err := r.db.QueryRow(ctx, `
 		UPDATE `+string(table)+`
 		SET name = $3, color = $4
@@ -152,7 +152,7 @@ func (r *Repository) updateTag(
 		id, userID, name, color,
 	).Scan(&t.ID, &t.Name, &t.Color)
 	if err != nil {
-		return models.Tag{}, postgres.PgxErrorToHTTPError(err)
+		return domain.Tag{}, postgres.PgxErrorToHTTPError(err)
 	}
 	return t, nil
 }

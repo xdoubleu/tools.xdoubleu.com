@@ -1,5 +1,5 @@
-// Package models holds the todos domain types.
-package models
+// Package domain holds the todos domain: tasks, their tags and their dates.
+package domain
 
 import (
 	"time"
@@ -72,15 +72,3 @@ type TaskFilter struct {
 	// Today is the caller's local date, used by the Today and Upcoming views.
 	Today time.Time
 }
-
-// Tag is the shape shared by projects and labels.
-type Tag struct {
-	ID    string
-	Name  string
-	Color string
-}
-
-type (
-	Project = Tag
-	Label   = Tag
-)
