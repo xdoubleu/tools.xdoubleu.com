@@ -27,3 +27,12 @@ func TestPlayMode(t *testing.T) {
 		assert.Equal(t, want, protomap.PlayMode(input))
 	}
 }
+
+func TestPlayModeAndDateRangeDefaults(t *testing.T) {
+	unknown := gamesv1.PlayMode(99)
+	assert.Equal(t, domain.PlayModeAll, protomap.PlayMode(&unknown))
+
+	start, end := protomap.DateRange("2026-01-02", "2026-03-04")
+	assert.Equal(t, "2026-01-02", start.Format(domain.ProgressDateFormat))
+	assert.Equal(t, "2026-03-04", end.Format(domain.ProgressDateFormat))
+}

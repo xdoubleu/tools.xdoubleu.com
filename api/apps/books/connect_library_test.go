@@ -357,6 +357,7 @@ func TestConnectAddBook(t *testing.T) {
 		Isbn13:      "9780140449112",
 		CoverUrl:    "https://example.com/cover.jpg",
 		OwnPhysical: true,
+		OwnDigital:  true,
 	}
 	ctx, info := connect.NewClientContext(ctx)
 	info.RequestHeader().Set("Cookie", accessToken.String())
