@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
-import { useVoteActions } from '@/hooks/usePolls'
+import { useVoteActions } from '../hooks/usePolls'
 import type { Answer, PublicPoll } from '@/lib/gen/polls/v1/polls_pb'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { SegmentedTabs } from '@/components/ui/segmented-tabs'
 import { formatDateTime } from '@/lib/dates'
-import { ANSWERS, saveStoredVote, type StoredVote } from '@/lib/polls/votes'
+import { ANSWERS, saveStoredVote, type StoredVote } from '../lib/votes'
 
 const MAX_NAME = 50
 const options = ANSWERS.map((a) => ({ value: String(a.value), label: a.label }))

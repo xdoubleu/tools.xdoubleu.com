@@ -32,7 +32,8 @@ files=$( { git diff --name-only "$base"...HEAD; git diff --name-only HEAD; } 2>/
 
 touched() { grep -q "^$1/" <<<"$files"; }
 # The Go server lives at the repo root.
-touched_api() { grep -qE '^(apps/|cmd/|internal/|gen/|go\.(mod|sum)$)' <<<"$files"; }
+touched_api() { grep -vE '^apps/[a-z]+/web/' <<<"$files" | grep -qE '^(apps/|cmd/|internal/|gen/|go\.(mod|sum)$)'; }
+touched_web() { grep -qE '^(web/|apps/[a-z]+/web/)' <<<"$files"; }
 declare -A res
 rd=$(mktemp -d)
 trap 'rm -rf "$rd"' EXIT
@@ -157,12 +158,12 @@ gate_web() {
 }
 gate_proto() {
 	run proto . make proto/check/local
-	{ touched web || [ -d web/node_modules ]; } && run proto web npm run generate:check:local
+	{ touched_web || [ -d node_modules ]; } && run proto web npm run generate:check:local
 }
 
 # The sandbox mounts an empty web/node_modules, so install when it has no binaries.
 web_deps() { [ -x node_modules/.bin/vitest ] || (cd web && npm ci --prefer-offline) >&2; }
-{ touched web || grep -q '\.proto$' <<<"$files"; } && web_deps
+{ touched_web || grep -q '\.proto$' <<<"$files"; } && web_deps
 # CI pins golangci-lint and gosec through flake.lock: show what this shell runs,
 # so a lint pass here is read against the PR's pin.
 echo "golangci-lint: $(golangci-lint --version 2>&1 | head -1)" >&2
@@ -184,7 +185,7 @@ if (touched wardcase || touched selfupdate) && ! touched factory-runner; then
 	group gate_runner_dep
 fi
 (touched_api || touched factory-runner || touched wardcase || touched selfupdate) && group gate_tidy
-touched web && group gate_web
+touched_web && group gate_web
 grep -q '\.proto$' <<<"$files" && group gate_proto
 for i in "${!pids[@]}"; do
 	wait "${pids[$i]}"

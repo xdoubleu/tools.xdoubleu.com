@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # Build context is the repo root because the web build needs web/; paths are
 # repo-root-relative.
 FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS web-builder
@@ -11,6 +12,8 @@ WORKDIR /app
 # npm workspaces: one lockfile at the root.
 COPY package.json package-lock.json ./
 COPY web/package.json ./web/
+# Every moved app's web is a workspace; --parents keeps its path.
+COPY --parents apps/*/web/package.json ./
 RUN npm ci
 
 # build-api.yml stages the kobo-gateway and factory-runner downloads into
@@ -18,6 +21,7 @@ RUN npm ci
 # the api serves them at /downloads/. The .sig is present only on signed (main)
 # builds.
 COPY web ./web
+COPY --parents apps/*/web ./
 WORKDIR /app/web
 
 ENV RELEASE=${RELEASE} \

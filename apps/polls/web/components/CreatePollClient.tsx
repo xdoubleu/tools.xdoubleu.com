@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useRouter } from '@/hooks/navigation'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
-import { useCreatePoll } from '@/hooks/usePolls'
+import { useCreatePoll } from '../hooks/usePolls'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { RemoveButton } from '@/components/ui/remove-button'
-import { deadlineInstant } from '@/lib/polls/deadline'
+import { deadlineInstant } from '../lib/deadline'
 
 interface OptionDraft {
   key: number

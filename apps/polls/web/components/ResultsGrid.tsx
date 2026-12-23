@@ -9,7 +9,7 @@ import {
   TableRow
 } from '@/components/ui/table'
 import { formatDateTime } from '@/lib/dates'
-import { countAnswers } from '@/lib/polls/votes'
+import { countAnswers } from '../lib/votes'
 
 const SYMBOL: Record<Answer, string> = {
   [Answer.UNSPECIFIED]: '–',

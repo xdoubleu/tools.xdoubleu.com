@@ -97,20 +97,23 @@ export default defineConfig(({ mode }) => {
       setupFiles: ['./vitest.setup.tsx'],
       // Stale Stryker sandboxes hold outdated copies of the tests.
       exclude: ['node_modules', '.stryker-tmp', 'dist'],
-      include: ['__tests__/**/*.test.{ts,tsx}'],
+      include: ['__tests__/**/*.test.{ts,tsx}', '../apps/*/web/**/*.test.{ts,tsx}'],
       coverage: {
         provider: 'v8',
         // The reports directory can be a mount (VM-local build dirs), which
         // vitest's default clean cannot remove.
         clean: false,
+        // App code lives outside this package, in apps/<app>/web.
+        allowExternal: true,
         include: [
+          '../apps/*/web/**/*.{ts,tsx}',
           'components/**/*.{ts,tsx}',
           'lib/**/*.{ts,tsx}',
           'hooks/**/*.{ts,tsx}',
           'app/**/*.{ts,tsx}',
           'src/**/*.{ts,tsx}'
         ],
-        exclude: ['lib/gen/**', '**/*.d.ts', 'src/main.tsx'],
+        exclude: ['lib/gen/**', '**/*.d.ts', 'src/main.tsx', '../apps/*/web/**/*.test.{ts,tsx}'],
         reporter: ['text', 'lcov'],
         // Ratchet: just below current coverage; raise as it improves.
         thresholds: { statements: 94, branches: 89, functions: 93, lines: 95 }

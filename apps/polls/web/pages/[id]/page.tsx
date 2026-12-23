@@ -1,4 +1,4 @@
-import PollClient from '@/components/polls/PollClient'
+import PollClient from '../../components/PollClient'
 
 export default function Page() {
   return <PollClient />

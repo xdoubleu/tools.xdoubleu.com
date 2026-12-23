@@ -1,4 +1,4 @@
-import { deadlineInputValue, deadlineInstant } from '@/lib/polls/deadline'
+import { deadlineInputValue, deadlineInstant } from './deadline'
 
 describe('deadline', () => {
   it('keeps empty empty', () => {

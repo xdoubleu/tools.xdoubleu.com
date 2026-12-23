@@ -1,5 +1,5 @@
 import { CalendarCheck } from 'lucide-react'
-import { usePolls } from '@/hooks/usePolls'
+import { usePolls } from '../hooks/usePolls'
 import { Button } from '@/components/ui/button'
 import { CollectionGrid } from '@/components/ui/collection-grid'
 import { ItemCard } from '@/components/ui/item-card'

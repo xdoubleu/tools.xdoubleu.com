@@ -15,7 +15,7 @@ const h = vi.hoisted(() => ({
   push: vi.fn(),
   copy: vi.fn()
 }))
-vi.mock('@/hooks/usePolls', () => ({
+vi.mock('../hooks/usePolls', () => ({
   usePolls: () => h.polls,
   usePoll: () => h.poll,
   useSharedPoll: () => h.shared,
@@ -31,12 +31,12 @@ vi.mock('@/hooks/navigation', () => ({
   useRouteParams: () => ({ id: 'p1', token: 'tok' })
 }))
 
-import CreatePollClient, { optionInstants } from '@/components/polls/CreatePollClient'
-import PollClient from '@/components/polls/PollClient'
-import PollsListClient from '@/components/polls/PollsListClient'
-import { loadStoredVote, saveStoredVote } from '@/lib/polls/votes'
-import SharedPollClient from '@/components/polls/SharedPollClient'
-import ResultsGrid from '@/components/polls/ResultsGrid'
+import CreatePollClient, { optionInstants } from './CreatePollClient'
+import PollClient from './PollClient'
+import PollsListClient from './PollsListClient'
+import { loadStoredVote, saveStoredVote } from '../lib/votes'
+import SharedPollClient from './SharedPollClient'
+import ResultsGrid from './ResultsGrid'
 
 const options = [
   { id: 'o1', startsAt: '2026-12-01T18:00:00Z' },

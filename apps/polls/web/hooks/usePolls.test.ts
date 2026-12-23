@@ -28,7 +28,7 @@ import {
   usePolls,
   useSharedPoll,
   useVoteActions
-} from '@/hooks/usePolls'
+} from './usePolls'
 
 const fetcher = () => {
   const fn = mockUseSWR.mock.calls.at(-1)?.[1]

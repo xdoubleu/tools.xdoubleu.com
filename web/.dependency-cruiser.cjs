@@ -31,7 +31,6 @@ const DOMAIN_HOOKS = {
   monitoring: ['useMonitoring'],
   movies: ['useMovies'],
   factory: ['useFactory', 'useBoardActions', 'useBoardFilters'],
-  polls: ['usePolls'],
   recipes: ['useRecipes'],
   shoppinglist: ['useShoppingList'],
   taste: ['useTaste', 'useTasteShows', 'useTasteBacklog'],
@@ -80,8 +79,18 @@ const subfolders = (dir) =>
     .filter((entry) => entry.isDirectory() && !SHARED_FOLDERS.includes(entry.name))
     .map((entry) => entry.name)
 
+// Domains that have moved to apps/<domain>/web.
+const movedApps = fs
+  .readdirSync(path.join(__dirname, '../apps'))
+  .filter((app) => fs.existsSync(path.join(__dirname, '../apps', app, 'web')))
+
 const domains = [
-  ...new Set([...subfolders('app'), ...subfolders('components'), ...subfolders('lib')])
+  ...new Set([
+    ...subfolders('app'),
+    ...subfolders('components'),
+    ...subfolders('lib'),
+    ...movedApps
+  ])
 ]
 
 const classified = new Set([...Object.values(DOMAIN_HOOKS).flat(), ...SHARED_HOOKS])
@@ -97,7 +106,7 @@ if (unclassified.length > 0) {
 
 const domainPath = (domain) => {
   const hooks = DOMAIN_HOOKS[domain] ?? []
-  const folders = `^(?:app|components|lib)/${domain}/`
+  const folders = `^(?:app|components|lib)/${domain}/|^\\.\\./apps/${domain}/web/`
   return hooks.length > 0 ? `${folders}|^hooks/(?:${hooks.join('|')})\\.tsx?$` : folders
 }
 

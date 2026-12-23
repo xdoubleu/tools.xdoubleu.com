@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { Answer } from '@/lib/gen/polls/v1/polls_pb'
-import { countAnswers, loadStoredVote, saveStoredVote } from '@/lib/polls/votes'
+import { countAnswers, loadStoredVote, saveStoredVote } from './votes'
 
 describe('stored vote', () => {
   it('round-trips per token', async () => {

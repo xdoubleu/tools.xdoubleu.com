@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useRouteParams } from '@/hooks/navigation'
-import { useSharedPoll } from '@/hooks/usePolls'
-import ResultsGrid, { TallyTable } from '@/components/polls/ResultsGrid'
-import VoteForm from '@/components/polls/VoteForm'
+import { useSharedPoll } from '../hooks/usePolls'
+import ResultsGrid, { TallyTable } from './ResultsGrid'
+import VoteForm from './VoteForm'
 import { Alert } from '@/components/ui/alert'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
-import { loadStoredVote, type StoredVote } from '@/lib/polls/votes'
+import { loadStoredVote, type StoredVote } from '../lib/votes'
 import { ErrorState, LoadingState } from '@/components/ui/states'
 
 type SharedPollRouteParams = { token: string }
