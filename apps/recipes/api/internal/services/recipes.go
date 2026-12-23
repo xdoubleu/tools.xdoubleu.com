@@ -30,6 +30,9 @@ type recipesStore interface {
 	Delete(ctx context.Context, id uuid.UUID, familyID uuid.UUID) error
 }
 
+// ErrRecipeOnMealPlan is returned when a delete is blocked by a meal plan.
+var ErrRecipeOnMealPlan = errors.New("recipe is used in a meal plan")
+
 // familyStore resolves a user's family, creating a family-of-one on demand.
 type familyStore interface {
 	EnsureFamily(ctx context.Context, userID string) (uuid.UUID, error)

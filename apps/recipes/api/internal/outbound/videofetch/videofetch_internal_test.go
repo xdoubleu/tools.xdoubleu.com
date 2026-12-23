@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/recipes/api/internal/domain"
+	"tools.xdoubleu.com/apps/recipes/api/internal/services"
 )
 
 func TestYouTubeID(t *testing.T) {
@@ -26,19 +26,19 @@ func TestYouTubeID(t *testing.T) {
 		{"https://m.youtube.com/watch?v=XsipAaImDVc&t=3", "XsipAaImDVc", nil},
 		{"https://youtu.be/XsipAaImDVc?si=abc", "XsipAaImDVc", nil},
 		{"http://www.youtube.com/watch?v=XsipAaImDVc", "XsipAaImDVc", nil},
-		{"https://www.instagram.com/reel/CtMXPf7gIB0/", "", domain.ErrVideoInstagram},
-		{"https://instagram.com/p/CtMXPf7gIB0", "", domain.ErrVideoInstagram},
-		{"https://www.tiktok.com/@x/video/1", "", domain.ErrVideoUnsupportedURL},
+		{"https://www.instagram.com/reel/CtMXPf7gIB0/", "", services.ErrVideoInstagram},
+		{"https://instagram.com/p/CtMXPf7gIB0", "", services.ErrVideoInstagram},
+		{"https://www.tiktok.com/@x/video/1", "", services.ErrVideoUnsupportedURL},
 		{
 			"https://youtube.com.evil.test/shorts/XsipAaImDVc",
 			"",
-			domain.ErrVideoUnsupportedURL,
+			services.ErrVideoUnsupportedURL,
 		},
-		{"ftp://youtu.be/XsipAaImDVc", "", domain.ErrVideoUnsupportedURL},
-		{"https://www.youtube.com/shorts/short", "", domain.ErrVideoUnsupportedURL},
-		{"https://www.youtube.com/watch", "", domain.ErrVideoUnsupportedURL},
-		{"https://www.youtube.com/@channel", "", domain.ErrVideoUnsupportedURL},
-		{"://bad", "", domain.ErrVideoUnsupportedURL},
+		{"ftp://youtu.be/XsipAaImDVc", "", services.ErrVideoUnsupportedURL},
+		{"https://www.youtube.com/shorts/short", "", services.ErrVideoUnsupportedURL},
+		{"https://www.youtube.com/watch", "", services.ErrVideoUnsupportedURL},
+		{"https://www.youtube.com/@channel", "", services.ErrVideoUnsupportedURL},
+		{"://bad", "", services.ErrVideoUnsupportedURL},
 	}
 	for _, tt := range tests {
 		t.Run(tt.url, func(t *testing.T) {
@@ -113,15 +113,15 @@ func TestFetch_Errors(t *testing.T) {
 			"unavailable video",
 			http.StatusOK,
 			"youtube-next-missing.json",
-			domain.ErrVideoNotFound,
+			services.ErrVideoNotFound,
 		},
 		{
 			"http error",
 			http.StatusTooManyRequests,
 			"youtube-next-short.json",
-			domain.ErrVideoFetch,
+			services.ErrVideoFetch,
 		},
-		{"invalid json", http.StatusOK, "", domain.ErrVideoFetch},
+		{"invalid json", http.StatusOK, "", services.ErrVideoFetch},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -144,7 +144,7 @@ func TestFetch_UnsupportedURLMakesNoRequest(t *testing.T) {
 	_, err := testFetcher(srv).Fetch(
 		context.Background(), "https://www.instagram.com/reel/CtMXPf7gIB0/",
 	)
-	require.ErrorIs(t, err, domain.ErrVideoInstagram)
+	require.ErrorIs(t, err, services.ErrVideoInstagram)
 }
 
 func TestFetch_NetworkError(t *testing.T) {
@@ -153,5 +153,5 @@ func TestFetch_NetworkError(t *testing.T) {
 	srv.Close()
 
 	_, err := f.Fetch(context.Background(), "https://youtu.be/XsipAaImDVc")
-	require.ErrorIs(t, err, domain.ErrVideoFetch)
+	require.ErrorIs(t, err, services.ErrVideoFetch)
 }

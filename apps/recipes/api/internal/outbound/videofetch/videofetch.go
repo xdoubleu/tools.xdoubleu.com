@@ -14,7 +14,7 @@ import (
 	"regexp"
 	"strings"
 
-	"tools.xdoubleu.com/apps/recipes/api/internal/domain"
+	"tools.xdoubleu.com/apps/recipes/api/internal/services"
 	"tools.xdoubleu.com/internal/kit/safedial"
 	"tools.xdoubleu.com/internal/platform/communication/httptools"
 )
@@ -48,7 +48,7 @@ func New(allowPrivate bool) *Fetcher {
 }
 
 // Fetch returns the title and description of the video at rawURL.
-func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (*domain.Video, error) {
+func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (*services.Video, error) {
 	id, err := youTubeID(rawURL)
 	if err != nil {
 		return nil, err
@@ -58,28 +58,28 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (*domain.Video, erro
 		f.baseURL+"/youtubei/v1/next?prettyPrint=false",
 		bytes.NewBufferString(fmt.Sprintf(nextBody, id)))
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", domain.ErrVideoFetch, err)
+		return nil, fmt.Errorf("%w: %w", services.ErrVideoFetch, err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := f.http.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", domain.ErrVideoFetch, err)
+		return nil, fmt.Errorf("%w: %w", services.ErrVideoFetch, err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%w: HTTP %d", domain.ErrVideoFetch, resp.StatusCode)
+		return nil, fmt.Errorf("%w: HTTP %d", services.ErrVideoFetch, resp.StatusCode)
 	}
 
 	var next nextResponse
 	if err = json.NewDecoder(io.LimitReader(resp.Body, maxBodyBytes)).
 		Decode(&next); err != nil {
-		return nil, fmt.Errorf("%w: %w", domain.ErrVideoFetch, err)
+		return nil, fmt.Errorf("%w: %w", services.ErrVideoFetch, err)
 	}
 
 	video := next.video()
 	if video.Title == "" && video.Description == "" {
-		return nil, domain.ErrVideoNotFound
+		return nil, services.ErrVideoNotFound
 	}
 	video.URL = youtubeBaseURL + "/watch?v=" + id
 	return video, nil
@@ -89,14 +89,14 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (*domain.Video, erro
 func youTubeID(rawURL string) (string, error) {
 	u, err := url.Parse(rawURL)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
-		return "", fmt.Errorf("%w: %s", domain.ErrVideoUnsupportedURL, rawURL)
+		return "", fmt.Errorf("%w: %s", services.ErrVideoUnsupportedURL, rawURL)
 	}
 
 	host := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
 	var id string
 	switch host {
 	case "instagram.com":
-		return "", domain.ErrVideoInstagram
+		return "", services.ErrVideoInstagram
 	case "youtu.be":
 		id = strings.Trim(u.Path, "/")
 	case "youtube.com", "m.youtube.com":
@@ -107,7 +107,7 @@ func youTubeID(rawURL string) (string, error) {
 		}
 	}
 	if !videoIDPattern.MatchString(id) {
-		return "", fmt.Errorf("%w: %s", domain.ErrVideoUnsupportedURL, rawURL)
+		return "", fmt.Errorf("%w: %s", services.ErrVideoUnsupportedURL, rawURL)
 	}
 	return id, nil
 }
@@ -137,9 +137,9 @@ type nextResponse struct {
 	} `json:"contents"`
 }
 
-func (r nextResponse) video() *domain.Video {
+func (r nextResponse) video() *services.Video {
 	//nolint:exhaustruct // URL is set by the caller
-	video := &domain.Video{Platform: "youtube"}
+	video := &services.Video{Platform: "youtube"}
 	for _, c := range r.Contents.TwoColumnWatchNextResults.Results.Results.Contents {
 		if c.Primary != nil {
 			var title strings.Builder

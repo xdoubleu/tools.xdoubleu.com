@@ -10,19 +10,18 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/structpb"
 
-	"tools.xdoubleu.com/apps/recipes/api/internal/domain"
 	"tools.xdoubleu.com/apps/recipes/api/internal/services"
 )
 
 type stubVideoFetcher struct {
-	video *domain.Video
+	video *services.Video
 	err   error
 	got   string
 }
 
 func (s *stubVideoFetcher) Fetch(
 	_ context.Context, rawURL string,
-) (*domain.Video, error) {
+) (*services.Video, error) {
 	s.got = rawURL
 	return s.video, s.err
 }
@@ -34,7 +33,7 @@ func handlerWithFetcher(f services.VideoFetcher) *tools {
 
 func TestMCPFetchVideo(t *testing.T) {
 	stub := &stubVideoFetcher{
-		video: &domain.Video{
+		video: &services.Video{
 			Platform:    "youtube",
 			URL:         "https://www.youtube.com/shorts/XsipAaImDVc",
 			Title:       "White Sauce Pasta",
@@ -66,10 +65,10 @@ func TestMCPFetchVideo_Errors(t *testing.T) {
 		err  error
 		code connect.Code
 	}{
-		{domain.ErrVideoInstagram, connect.CodeInvalidArgument},
-		{domain.ErrVideoUnsupportedURL, connect.CodeInvalidArgument},
-		{domain.ErrVideoNotFound, connect.CodeNotFound},
-		{fmt.Errorf("%w: HTTP 429", domain.ErrVideoFetch), connect.CodeUnavailable},
+		{services.ErrVideoInstagram, connect.CodeInvalidArgument},
+		{services.ErrVideoUnsupportedURL, connect.CodeInvalidArgument},
+		{services.ErrVideoNotFound, connect.CodeNotFound},
+		{fmt.Errorf("%w: HTTP 429", services.ErrVideoFetch), connect.CodeUnavailable},
 	}
 	for _, tt := range tests {
 		t.Run(tt.err.Error(), func(t *testing.T) {

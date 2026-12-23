@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"tools.xdoubleu.com/apps/recipes/api/internal/domain"
+	"tools.xdoubleu.com/apps/recipes/api/internal/services"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 	"tools.xdoubleu.com/internal/kit/pagination"
 )
@@ -167,7 +168,7 @@ func (r *RecipesRepository) Delete(
 	if errors.As(err, &pgErr) &&
 		pgErr.Code == pgerrcode.ForeignKeyViolation &&
 		pgErr.ConstraintName == planMealsRecipeFK {
-		return domain.ErrRecipeOnMealPlan
+		return services.ErrRecipeOnMealPlan
 	}
 	return err
 }

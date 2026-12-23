@@ -438,18 +438,18 @@ func TestRecipeUpdateKeepingDraft_OtherFamilyForbidden(t *testing.T) {
 }
 
 type stubVideos struct {
-	video *domain.Video
+	video *Video
 	err   error
 	got   string
 }
 
-func (s *stubVideos) Fetch(_ context.Context, rawURL string) (*domain.Video, error) {
+func (s *stubVideos) Fetch(_ context.Context, rawURL string) (*Video, error) {
 	s.got = rawURL
 	return s.video, s.err
 }
 
 func TestVideoFetch_PassesThrough(t *testing.T) {
-	want := &domain.Video{Platform: "youtube"} //nolint:exhaustruct // platform only
+	want := &Video{Platform: "youtube"} //nolint:exhaustruct // platform only
 	//nolint:exhaustruct // only the fields under test
 	//nolint:exhaustruct // only the video is stubbed
 	stub := &stubVideos{video: want}
@@ -460,7 +460,7 @@ func TestVideoFetch_PassesThrough(t *testing.T) {
 	assert.Same(t, want, got)
 	assert.Equal(t, "https://youtu.be/x", stub.got)
 
-	stub.err = domain.ErrVideoNotFound
+	stub.err = ErrVideoNotFound
 	_, err = svc.Fetch(t.Context(), "x")
-	assert.ErrorIs(t, err, domain.ErrVideoNotFound)
+	assert.ErrorIs(t, err, ErrVideoNotFound)
 }

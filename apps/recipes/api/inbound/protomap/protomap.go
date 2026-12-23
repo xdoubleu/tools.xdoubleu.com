@@ -20,14 +20,14 @@ func MapError(err error) error {
 	return connecttools.MapError(
 		err,
 		connecttools.CodeWithMessage(
-			domain.ErrRecipeOnMealPlan,
+			services.ErrRecipeOnMealPlan,
 			connect.CodeFailedPrecondition,
 			msgRecipeOnMealPlan,
 		),
-		connecttools.Code(domain.ErrVideoInstagram, connect.CodeInvalidArgument),
-		connecttools.Code(domain.ErrVideoUnsupportedURL, connect.CodeInvalidArgument),
-		connecttools.Code(domain.ErrVideoNotFound, connect.CodeNotFound),
-		connecttools.Code(domain.ErrVideoFetch, connect.CodeUnavailable),
+		connecttools.Code(services.ErrVideoInstagram, connect.CodeInvalidArgument),
+		connecttools.Code(services.ErrVideoUnsupportedURL, connect.CodeInvalidArgument),
+		connecttools.Code(services.ErrVideoNotFound, connect.CodeNotFound),
+		connecttools.Code(services.ErrVideoFetch, connect.CodeUnavailable),
 	)
 }
 
