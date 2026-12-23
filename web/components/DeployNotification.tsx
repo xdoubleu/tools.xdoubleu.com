@@ -5,15 +5,9 @@ import { Card } from '@/components/ui/card'
 import { RemoveButton } from '@/components/ui/remove-button'
 import { swrKeys } from '@/lib/swrKeys'
 import { getRelease } from '@/lib/env'
+import { fetchRelease } from '@/lib/release'
 
 const POLL_INTERVAL_MS = 60_000
-
-type ReleaseResponse = { release: string }
-
-async function fetchRelease(url: string): Promise<ReleaseResponse> {
-  const res = await fetch(url)
-  return res.json()
-}
 
 export default function DeployNotification() {
   const baseline = useRef(getRelease())

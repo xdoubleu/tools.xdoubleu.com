@@ -5,6 +5,7 @@ import type { MessageInitShape } from '@bufbuild/protobuf'
 import { ConnectError, Code } from '@connectrpc/connect'
 import { createServiceClient } from '@/lib/client'
 import { sha256Hex } from '@/lib/books/checksum'
+import { putBlob } from '@/lib/books/uploadBlob'
 import { createRateLimiter } from '@/lib/books/rateLimiter'
 import { DEFAULT_PAGE_SIZE } from '@/lib/pagination'
 import { enqueueWrite, sendWrite } from '@/lib/offline/outbox'
@@ -189,11 +190,7 @@ export function useUploadBookFile() {
 
     if (!alreadyExists) {
       // PUT directly to R2, bypassing the API.
-      const putResp = await fetch(url, {
-        method: 'PUT',
-        body: file,
-        headers: { 'Content-Type': file.type || 'application/octet-stream' }
-      })
+      const putResp = await putBlob(url, file)
       if (!putResp.ok) {
         throw new Error(`Upload to storage failed (${putResp.status})`)
       }
@@ -225,11 +222,7 @@ export function useUploadBookFile() {
             size: BigInt(file.size)
           })
         )
-        const putResp = await fetch(retry.url, {
-          method: 'PUT',
-          body: file,
-          headers: { 'Content-Type': file.type || 'application/octet-stream' }
-        })
+        const putResp = await putBlob(retry.url, file)
         if (!putResp.ok) {
           throw new Error(`Upload to storage failed on retry (${putResp.status})`, {
             cause: err
