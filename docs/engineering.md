@@ -19,6 +19,14 @@ How the platform is built, and the technical decisions behind it.
 - Each CI check is defined once: one script lists the checks and when they apply, and it runs the same way locally and on CI runners. Workflows and agent configuration call it rather than repeat it.
 - No backwards compatibility between this repo's own parts: change both sides at once and delete the old field or path.
 
+## Domain
+
+- Each app and platform package in `api/` has a domain layer, `internal/domain`, with one file per subject: its domain objects and the rules about them.
+- The domain imports no other layer and no generated proto code; the other layers map to and from it.
+- A domain object is declared there, not beside the service or repository that first needed it.
+- The web keeps no second copy: data from the API keeps its generated proto type, narrowed with `Pick` where less is needed. Business rules stay in Go.
+- Types for what the server never sees (form drafts, UI state) live in `web/lib/<subject>/types.ts`, and component props beside their component. Tests take types from the code they test.
+
 ## Not
 
 - A repo or module per app: release overhead with one consumer.
