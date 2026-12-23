@@ -19,8 +19,8 @@ func selfCheckedRule(file string) string {
 	file = strings.TrimPrefix(file, "/")
 	// Factory paths under otherwise denied prefixes: its generated code follows
 	// the proto, and its migrations run first at startup and stop it on failure.
-	if hasAnyPrefix(file, "proto/factory/", "api/gen/factory/", "web/lib/gen/factory/",
-		"api/internal/platform/factory/migrations/") {
+	if hasAnyPrefix(file, "proto/factory/", "gen/factory/", "web/lib/gen/factory/",
+		"internal/platform/factory/migrations/") {
 		return "factory"
 	}
 	// Paths whose change always needs a person's check, whatever else matches.
@@ -44,7 +44,7 @@ func selfCheckedRule(file string) string {
 		strings.HasPrefix(file, "tools/") || path.Base(file) == "Containerfile" ||
 		path.Base(file) == "flake.nix" || path.Base(file) == "flake.lock":
 		return "CI/build"
-	case hasAnyPrefix(file, "factory-runner/", "api/internal/platform/factory/"):
+	case hasAnyPrefix(file, "factory-runner/", "internal/platform/factory/"):
 		return "factory"
 	case hasAnyPrefix(file, "diff-coverage/"):
 		return "CI/build"
@@ -77,7 +77,7 @@ func decisionDocs(files []string) []string {
 // scripts/ files, such as the deploy scripts, need a person's check.
 func isAgentTooling(file string) bool {
 	if file == "AGENTS.md" ||
-		hasAnyPrefix(file, ".agents/", ".factory/", "api/scripts/") {
+		hasAnyPrefix(file, ".agents/", ".factory/") {
 		return true
 	}
 	dir, base := path.Split(file)

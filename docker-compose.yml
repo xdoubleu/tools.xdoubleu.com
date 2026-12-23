@@ -1,3 +1,5 @@
+# Keeps the containers and volume named as before the move to the root.
+name: api
 services:
   db:
     # Matches production; one volume per major (data dirs don't carry over).

@@ -36,15 +36,15 @@ func mergedLinkedTask(t *testing.T, env jobEnv, gh *fakeGitHub, number int) stri
 func TestAMergedPullRequestGoesToDoneByItsChangedFiles(t *testing.T) {
 	cases := map[string][]string{
 		"docs":      {"README.md", "docs/notes.md"},
-		"tests":     {"api/apps/books/foo_test.go", "x.test.ts", "a/b.test.tsx"},
-		"ci":        {".github/workflows/main.yml", "tools/x.sh", "api/Makefile"},
-		"factory":   {"factory-runner/main.go", "api/internal/platform/factory/app.go"},
+		"tests":     {"apps/books/foo_test.go", "x.test.ts", "a/b.test.tsx"},
+		"ci":        {".github/workflows/main.yml", "tools/x.sh", "Makefile"},
+		"factory":   {"factory-runner/main.go", "internal/platform/factory/app.go"},
 		"container": {"factory-runner/Containerfile", "flake.nix"},
 		"mixed":     {"docs/a.md", "x/y_test.go", "factory-runner/z.go", ".github/ci.yml"},
-		"factory gen": {"proto/factory/v1/runners.proto", "api/gen/factory/v1/runners.pb.go",
+		"factory gen": {"proto/factory/v1/runners.proto", "gen/factory/v1/runners.pb.go",
 			"web/lib/gen/factory/v1/runners_pb.ts"},
-		"factory migration": {"api/internal/platform/factory/migrations/1_x.sql"},
-		"githubapp":         {"api/internal/platform/factory/githubapp/githubapp.go"},
+		"factory migration": {"internal/platform/factory/migrations/1_x.sql"},
+		"githubapp":         {"internal/platform/factory/githubapp/githubapp.go"},
 		"diff-coverage":     {"diff-coverage/internal/diffcov/diff.go"},
 		"agent tooling": {".agents/skills/x/SKILL.md", ".factory/gates",
 			".agents/repo.json",
@@ -70,12 +70,12 @@ func TestAMergedPullRequestOfAnyOtherFileGoesToTesting(t *testing.T) {
 		"web test":      {"web/src/App.test.tsx"},
 		"infra":         {"infra/README.md"},
 		"deploy":        {"config/deploy.yml"},
-		"migration":     {"api/apps/books/migrations/1_x.sql"},
+		"migration":     {"apps/books/migrations/1_x.sql"},
 		"migrations":    {"migrations/x.md"},
-		"app code":      {"api/apps/books/main.go", "docs/a.md"},
+		"app code":      {"apps/books/main.go", "docs/a.md"},
 		"no files":      {},
 		"deploy script": {"scripts/resolve_deploy_version.sh"},
-		"other gen":     {"api/gen/books/v1/books.pb.go"},
+		"other gen":     {"gen/books/v1/books.pb.go"},
 		"other proto":   {"proto/books/v1/books.proto"},
 		"web non-gen":   {"web/lib/factory/x.ts"},
 		"adr":           {"docs/engineering/x.md"},
@@ -110,7 +110,7 @@ func TestTheBackfillMovesOnlyTheCoveredTestingTasksAndOnlyOnce(t *testing.T) {
 		`UPDATE factory.board_settings SET path_rules_backfilled = false`)
 	require.NoError(t, err)
 	gh.changes(7, "docs/a.md")
-	gh.changes(8, "api/apps/books/main.go")
+	gh.changes(8, "apps/books/main.go")
 	gh.changes(9, "docs/engineering/x.md")
 	// The file lists fail at first: both tasks land in Testing and the backfill
 	// has to try again.

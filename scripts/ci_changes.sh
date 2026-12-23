@@ -24,13 +24,15 @@ any() {
 }
 md='\.md$'
 
-api=0; any '^api/' "$md" || api=1
+# The Go server at the repo root.
+go_paths='^(apps/|cmd/|internal/|gen/|go\.(mod|sum)$|Dockerfile$|Makefile$|buf\.gen|\.sqlfluff$|scripts/check_)'
+api=0; any "$go_paths" "$md" || api=1
 web=0; any '^web/' "$md" || web=1
 kobo=0; any '^kobo-gateway/' "$md" || kobo=1
 runner=0; any '^factory-runner/' "$md" || runner=1
 infra=0; any '^infra/' "$md" || infra=1
 config_api=0; any '^config/deploy\.api\.yml$' '' || config_api=1
-proto=0; any '^(proto/|api/buf\.gen\.yaml$|web/buf\.gen\.yaml$|api/Makefile$|web/package\.json$)' '' || proto=1
+proto=0; any '^(proto/|buf\.gen\.yaml$|web/buf\.gen\.yaml$|Makefile$|web/package\.json$)' '' || proto=1
 # flake.lock moves nixpkgs (Go and every tool), so it runs every job like a workflow edit.
 workflows=0; any '^(\.github/workflows/|flake\.lock$)' '' || workflows=1
 selfupdate=0; any '^selfupdate/' '' || selfupdate=1

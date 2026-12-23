@@ -1,6 +1,6 @@
-# api/ — Backend
+# The server
 
-One Go binary serving every app over ConnectRPC. Run `make` from here; `make help` lists the targets.
+One Go binary serving every app over ConnectRPC. Run `make` from the repo root; `make help` lists the targets.
 
 ## Map
 

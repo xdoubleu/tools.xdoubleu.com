@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Check a diff-scoped `gremlins unleash` report against the lines changed vs
-origin/main; see `api/Makefile`'s `test/mutation/diff` target.
+origin/main; see the root `Makefile`'s `test/mutation/diff` target.
 
 - SKIPPED on a changed line fails: gremlins matches its diff paths to mutant
   paths verbatim, so a path mismatch skips every mutant silently.
@@ -12,7 +12,7 @@ origin/main; see `api/Makefile`'s `test/mutation/diff` target.
 Usage:
     python3 ../tools/check_mutation_report_go.py <package dir> <report.json>
 
-Run with cwd set to api/. <package dir> is the path gremlins ran on (as
+Run with cwd set to the repo root. <package dir> is the path gremlins ran on (as
 printed by diff_packages_go.py); <report.json> is its `--output` file.
 Untracked files are ignored: git diff omits them, so gremlins can't see them.
 """

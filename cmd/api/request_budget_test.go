@@ -29,7 +29,7 @@ const kamalDefaultResponseTimeout = 30 * time.Second
 
 func proxyResponseTimeout(t *testing.T) time.Duration {
 	t.Helper()
-	raw, err := os.ReadFile("../../../config/deploy.api.yml")
+	raw, err := os.ReadFile("../../config/deploy.api.yml")
 	require.NoError(t, err)
 	m := regexp.MustCompile(`(?m)^\s+response_timeout:\s*(\d+)\s*$`).FindSubmatch(raw)
 	if m == nil {

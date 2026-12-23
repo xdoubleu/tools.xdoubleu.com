@@ -14,3 +14,12 @@ opencode.json.bak
 CLAUDE.md
 __pycache__/
 
+# Go build and test output.
+bin/
+/api
+.golangci-cache/
+*.out
+coverage.html
+coverage.out*
+package-graph.mmd
+apps/books/internal/services/testdata/pdf.local/

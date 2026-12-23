@@ -36,14 +36,19 @@
     {
       "name": "api",
       "paths": [
-        "api/**"
+        "apps/**",
+        "cmd/**",
+        "internal/**",
+        "gen/**",
+        "go.mod",
+        "go.sum"
       ],
       "gates": {
-        "lint": "make -C api lint",
-        "test": "make -C api test",
-        "coverage": "make -C api test/cov/diff",
+        "lint": "make lint",
+        "test": "make test",
+        "coverage": "make test/cov/diff",
         "docs": "make lint/docs",
-        "build": "make -C api build"
+        "build": "make build"
       }
     },
     {

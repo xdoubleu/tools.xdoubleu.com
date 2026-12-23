@@ -1,4 +1,4 @@
-// Mirrors the API's ToFraction (api/apps/recipes/fractions.go) for
+// Mirrors the API's ToFraction (apps/recipes/fractions.go) for
 // optimistic offline rendering of scaled ingredients.
 const COMMON_FRACTIONS: [number, string][] = [
   [0, ''],

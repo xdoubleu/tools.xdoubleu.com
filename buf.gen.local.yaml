@@ -1,7 +1,7 @@
 version: v2
 clean: true
 inputs:
-  - directory: ../proto
+  - directory: proto
 plugins:
   # Plugins come from the flake's dev shell; protoc-gen-connect-go's version in
   # flake.nix must match buf.gen.yaml's `remote:` pin (make lint/proto-local-versions).

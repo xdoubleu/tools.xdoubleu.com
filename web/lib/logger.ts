@@ -1,5 +1,5 @@
 // Logger used instead of console.*: logs locally and fire-and-forgets a
-// batched copy to the api's log store via POST /logs (api/cmd/api/spa_logs.go).
+// batched copy to the api's log store via POST /logs (cmd/api/spa_logs.go).
 
 type LogLevel = 'debug' | 'info' | 'warn' | 'error'
 

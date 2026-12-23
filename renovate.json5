@@ -164,7 +164,7 @@
         'connectrpc/connect-go',
       ],
     },
-    // Major codegen bumps regenerate api/gen differently, so the proto staleness
+    // Major codegen bumps regenerate gen differently, so the proto staleness
     // check can never pass until the code is migrated; a human decides when.
     {
       matchDepNames: [
@@ -179,7 +179,7 @@
       ],
       dependencyDashboardApproval: true,
       addLabels: ['owner-review'],
-      prBodyNotes: ['> Held for owner review: a connect/protobuf major regenerates api/gen differently; migrate the code first.'],
+      prBodyNotes: ['> Held for owner review: a connect/protobuf major regenerates gen differently; migrate the code first.'],
     },
     {
       groupName: 'typescript',

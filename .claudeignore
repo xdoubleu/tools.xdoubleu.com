@@ -1,10 +1,10 @@
 # Generated files — read the .proto source instead
-api/gen/
+gen/
 web/lib/gen/
 
 # Build outputs
 web/coverage/
-api/bin/
+bin/
 
 # Dependencies
 web/node_modules/

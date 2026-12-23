@@ -1,5 +1,8 @@
 # <changed path prefix> | <command run in the job VM before the first push>
 # "*" matches always. Gates the sandbox cannot run (darwin/cgo) stay CI-only.
-api/ | cd api && make lint test test/reads
+apps/ | make lint test test/reads
+cmd/ | make lint test test/reads
+internal/ | make lint test test/reads
+go. | make lint test test/reads
 web/ | cd web && { [ -x node_modules/.bin/eslint ] || npm ci --prefer-offline --no-audit --no-fund; } && npm run lint && npm test && npm run build
 * | make lint/docs

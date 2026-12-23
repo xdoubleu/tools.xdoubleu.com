@@ -6,7 +6,7 @@
 # different files, so nothing else catches them drifting.
 #
 # Checked pairs:
-#   1. api/buf.gen.yaml   protoc-gen-connect-go pin <-> flake.nix's
+#   1. buf.gen.yaml   protoc-gen-connect-go pin <-> flake.nix's
 #      protoc-gen-connect-go `version`
 #   2. web/buf.gen.yaml   protoc-gen-es pin         <-> web/package.json's
 #      "@bufbuild/protoc-gen-es" devDependency version
@@ -15,7 +15,7 @@
 # Kept POSIX-bash-3.2 clean (macOS).
 set -euo pipefail
 
-root="$(cd "$(dirname "$0")/../.." && pwd)"
+root="$(cd "$(dirname "$0")/.." && pwd)"
 
 status=0
 
@@ -36,7 +36,7 @@ check() {
 	fi
 }
 
-api_gen_yaml="$root/api/buf.gen.yaml"
+api_gen_yaml="$root/buf.gen.yaml"
 web_gen_yaml="$root/web/buf.gen.yaml"
 flake_nix="$root/flake.nix"
 web_package_json="$root/web/package.json"

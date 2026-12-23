@@ -1,4 +1,4 @@
-/** Max upload size; keep in sync with MaxUploadBytes in api/apps/books/internal/services/book_files.go. */
+/** Max upload size; keep in sync with MaxUploadBytes in apps/books/internal/services/book_files.go. */
 export const MAX_UPLOAD_BYTES = 250 * 1024 * 1024
 
 const BOOK_EXTENSIONS = ['.epub', '.pdf']
