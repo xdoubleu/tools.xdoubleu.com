@@ -114,7 +114,6 @@ linters:
             - pkg: github.com/jackc/pgx
               desc: the domain knows no storage
           allow:
-            - tools.xdoubleu.com/apps/todos/internal/domain
             # Domain code may import shared domain code.
             - tools.xdoubleu.com/apps/internal/domain
             - tools.xdoubleu.com/internal/platform/factory/internal/domain
