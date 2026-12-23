@@ -20,7 +20,7 @@ import (
 	polls "tools.xdoubleu.com/apps/polls/api"
 	recipes "tools.xdoubleu.com/apps/recipes/api"
 	shoppinglist "tools.xdoubleu.com/apps/shoppinglist/api"
-	"tools.xdoubleu.com/apps/taste"
+	taste "tools.xdoubleu.com/apps/taste/api"
 	todos "tools.xdoubleu.com/apps/todos/api"
 	trains "tools.xdoubleu.com/apps/trains/api"
 	"tools.xdoubleu.com/cmd/wiring"
