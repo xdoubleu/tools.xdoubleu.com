@@ -1,6 +1,6 @@
 // Package tastetest holds what the app's test packages share.
 //
-//nolint:mnd,goconst,exhaustruct,gochecknoglobals,lll //test fixtures
+//nolint:mnd,goconst,exhaustruct,gochecknoglobals //test fixtures
 package tastetest
 
 import (
@@ -93,7 +93,10 @@ func (f *FakeLLM) Complete(
 	f.Requests = append(f.Requests, req)
 	if req.SchemaName == "taste_candidates" {
 		//nolint:exhaustruct // usage is irrelevant here
-		return &openrouter.Response{Model: "served/model", Content: `{"picks": []}`}, nil
+		return &openrouter.Response{
+			Model:   "served/model",
+			Content: `{"picks": []}`,
+		}, nil
 	}
 	if f.During != nil {
 		f.During()
@@ -255,8 +258,12 @@ var SeenRefs []string
 func PickCatalogs() taste.Catalogs {
 	found := func(title, creator string) *consumption.CatalogMatch {
 		return &consumption.CatalogMatch{
-			Ref: "ref-" + title, Title: title, Creator: creator, Year: 0,
-			ImageURL: "https://img.example/" + title, URL: "https://cat.example/" + title,
+			Ref:          "ref-" + title,
+			Title:        title,
+			Creator:      creator,
+			Year:         0,
+			ImageURL:     "https://img.example/" + title,
+			URL:          "https://cat.example/" + title,
 			Known:        false,
 			OnMyServices: false,
 			Audience:     nil,
@@ -362,7 +369,10 @@ var Catalog = []services.CatalogShow{
 // fakeITunes serves the fixed catalog.
 type FakeITunes struct{}
 
-func (FakeITunes) Search(_ context.Context, query string) ([]services.CatalogShow, error) {
+func (FakeITunes) Search(
+	_ context.Context,
+	query string,
+) ([]services.CatalogShow, error) {
 	var out []services.CatalogShow
 	for _, s := range Catalog {
 		if strings.Contains(strings.ToLower(s.Title), strings.ToLower(query)) {
@@ -471,7 +481,11 @@ func NewMCPUser(
 			if withAccess {
 				user.AppAccess = []string{"taste"}
 			}
-			return next(context.WithValue(ctx, constants.UserContextKey, user), method, req)
+			return next(
+				context.WithValue(ctx, constants.UserContextKey, user),
+				method,
+				req,
+			)
 		}
 	})
 	serverTransport, clientTransport := mcp.NewInMemoryTransports()
