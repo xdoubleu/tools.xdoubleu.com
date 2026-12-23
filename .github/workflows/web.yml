@@ -28,8 +28,9 @@ jobs:
           path: ~/.npm
           key: npm-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
           restore-keys: npm-${{ runner.os }}-
-      - run: npm ci
-      - run: npm run lint
+      - run: ../scripts/ci.sh
+        env:
+          CI_ONLY: web-lint
 
   test:
     name: Web Test
@@ -49,7 +50,6 @@ jobs:
           key: npm-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
           restore-keys: npm-${{ runner.os }}-
       - run: npm ci
-      - run: npm run test:cov
-      - name: Patch coverage (changed lines >= 80%)
-        if: github.event_name == 'pull_request'
-        run: ../scripts/diff_coverage.sh lcov coverage/lcov.info
+      - run: ../scripts/ci.sh
+        env:
+          CI_ONLY: web-test

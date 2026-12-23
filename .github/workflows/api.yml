@@ -13,7 +13,6 @@ on:
         default: true
 
 jobs:
-  # golangci-lint, golines, sqlfluff and the migration check share one Nix shell.
   lint:
     if: inputs.lint || github.event_name == 'workflow_dispatch'
     name: API Lint
@@ -36,40 +35,11 @@ jobs:
           # bump would reuse links against the old pin's glibc.
           key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('api/go.sum') }}
           restore-keys: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
-      - name: golangci-lint
-        run: golangci-lint run
-      - name: golines drift
-        run: make lint/golines
-      - name: sqlfluff
-        if: ${{ !cancelled() }}
-        run: sqlfluff lint --dialect postgres .
-      - name: Migration versions
-        if: ${{ !cancelled() }}
-        run: |
-          git fetch origin main
-          make lint/migrations
-
-  # Plain-shell checks, no toolchain.
-  lint-static:
-    if: inputs.lint || github.event_name == 'workflow_dispatch'
-    name: API Static Checks
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: './api'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Kamal deploy-secret consistency
-        run: make lint/kamal-secrets
-      - name: Adapters and root packages import no repositories
-        if: ${{ !cancelled() }}
-        run: make lint/hexagonal
-      - name: Cross-schema SQL direction
-        if: ${{ !cancelled() }}
-        run: make lint/cross-schema
-      - name: Scalar subqueries are unique by constraint
-        if: ${{ !cancelled() }}
-        run: make lint/scalar-subqueries
+      # The migration check compares against main.
+      - run: git fetch origin main
+      - run: ../scripts/ci.sh
+        env:
+          CI_ONLY: api-lint
 
   test:
     name: API Test
@@ -118,9 +88,6 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/gotmp"
           echo "GOTMPDIR=$RUNNER_TEMP/gotmp" >> "$GITHUB_ENV"
-      - run: make test/cov/report
-      - name: Reads on messy data
-        run: make test/reads
-      - name: Patch coverage (changed lines >= 80%)
-        if: github.event_name == 'pull_request'
-        run: ../scripts/diff_coverage.sh go coverage.out
+      - run: ../scripts/ci.sh
+        env:
+          CI_ONLY: api-test

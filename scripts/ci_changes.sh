@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Local mirror of the `changes` job in .github/workflows/main.yml: prints
-# `<flag>=true|false` per line for the files changed vs the base (default
+# The one path filter: main.yml's `changes` job and scripts/ci.sh both read it.
+# Prints `<flag>=true|false` per line for the files changed vs the base (default
 # origin/main, else main), committed, staged, unstaged or untracked.
-# Keep the patterns in step with the paths-filter blocks there.
 # Usage: scripts/ci_changes.sh [base-ref]
 set -uo pipefail
 
@@ -38,7 +37,7 @@ selfupdate=0; any '^selfupdate/' '' || selfupdate=1
 flake=0; any '^(flake\.nix|flake\.lock)$' '' || flake=1
 wardcase=0; any '^wardcase/' '' || wardcase=1
 
-# Which jobs main.yml runs (workflow edits run every module job).
+# Which checks run (workflow edits run every module job).
 w() { [ "$workflows" = 0 ]; }
 on() { local x; for x in "$@"; do [ "$x" = 0 ] && return 0; done; w; }
 direct() { local x; for x in "$@"; do [ "$x" = 0 ] && return 0; done; return 1; }
@@ -48,11 +47,15 @@ kobo_t() { on "$kobo" "$selfupdate"; }
 runner_t() { on "$runner" "$selfupdate" "$wardcase"; }
 
 echo "proto=$(yn on "$proto")"
-echo "api=$(yn on "$api" "$wardcase" "$proto" "$config_api")"
+echo "api=$(yn on "$api" "$proto" "$config_api")"
 echo "web=$(yn on "$web" "$proto")"
 echo "kobo_gateway=$(yn kobo_t)"
 echo "factory_runner=$(yn runner_t)"
 echo "infra=$(yn on "$infra")"
 echo "flake=$(yn on "$flake")"
 # Anything baked into the api image (build-api and the macOS builds it bundles).
-echo "deployable=$(yn direct "$api" "$web" "$proto" "$kobo" "$selfupdate" "$runner" "$wardcase" "$config_api")"
+# A workflow edit rebuilds the image; a flake.lock bump alone does not.
+edited=0; any '^\.github/workflows/' '' || edited=1
+echo "deployable=$(yn direct "$api" "$web" "$proto" "$kobo" "$selfupdate" "$runner" "$wardcase" "$config_api" "$edited")"
+echo "config_api=$(yn direct "$config_api")"
+echo "workflows=$(yn w)"
