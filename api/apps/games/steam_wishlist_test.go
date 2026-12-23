@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 	"tools.xdoubleu.com/apps/games/pkg/steam"
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
 )
@@ -72,7 +72,7 @@ func assetURL(id int, name string) string {
 }
 
 // assertWishlistImages checks the hashed image addresses and the fallback.
-func assertWishlistImages(t *testing.T, items []models.WishlistItem) {
+func assertWishlistImages(t *testing.T, items []domain.WishlistItem) {
 	t.Helper()
 	assert.Equal(t, assetURL(9001, "hash/capsule_616x353.jpg"), items[1].ImageURL,
 		"hashed capsule")

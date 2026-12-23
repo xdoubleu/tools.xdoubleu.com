@@ -266,8 +266,8 @@ func jobsContract(t *testing.T, s Stores) {
 
 // jobResultsContract reads back what a completed job left.
 func jobResultsContract(
-	t *testing.T, s Stores, repo *models.Repo, task *models.Task, job *models.Job,
-	runner *models.Runner,
+	t *testing.T, s Stores, repo *domain.Repo, task *domain.Task, job *domain.Job,
+	runner *domain.Runner,
 ) {
 	ctx := context.Background()
 	t.Run("pull request status", func(t *testing.T) {
@@ -358,7 +358,7 @@ func jobResultsContract(
 
 // jobEndingsContract covers the ways a job ends without success.
 func jobEndingsContract(
-	t *testing.T, s Stores, repo *models.Repo, runner *models.Runner,
+	t *testing.T, s Stores, repo *domain.Repo, runner *domain.Runner,
 ) {
 	ctx := context.Background()
 	t.Run("cancel, lose and expire", func(t *testing.T) {
