@@ -1,0 +1,158 @@
+import { useState } from 'react'
+import { useRouter } from '@/hooks/navigation'
+import { Code, ConnectError } from '@connectrpc/connect'
+import { useMovieTitle, useMoviesActions } from '../hooks/useMovies'
+import { useSharedList } from '@/hooks/useSharedList'
+import { listHref } from '@/lib/listScope'
+import { mediaTypeLabel, posterUrl, releaseLabel, titleName, todayISO } from '../lib/format'
+import { Artwork } from '@/components/ui/artwork'
+import MovieWatches from './MovieWatches'
+import SeasonChecklist from './SeasonChecklist'
+import TitleStatus from './TitleStatus'
+import MovieRating from './MovieRating'
+import WhereToWatch from './WhereToWatch'
+import TmdbAttribution from './TmdbAttribution'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/dialog'
+import { PageContainer } from '@/components/ui/page-container'
+import { DetailHeader } from '@/components/ui/detail-header'
+import { PageHeader } from '@/components/ui/page-header'
+import { ErrorState, LoadingState } from '@/components/ui/states'
+import { Alert } from '@/components/ui/alert'
+import { FieldError } from '@/components/ui/field-error'
+
+type MovieTitleClientProps = { id: string }
+
+export default function MovieTitleClient({ id }: MovieTitleClientProps) {
+  const router = useRouter()
+  const { data, error, isLoading } = useMovieTitle(id)
+  const shared = useSharedList()
+  const { add, remove } = useMoviesActions()
+  const [copying, setCopying] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [copyFailed, setCopyFailed] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  const [removeFailed, setRemoveFailed] = useState(false)
+
+  const breadcrumb = [{ label: 'Movies & series', href: listHref('/movies', shared) }]
+
+  if (isLoading && !data) return <LoadingState label="title" placement="page" />
+  // Other failed revalidations (e.g. offline) keep showing the loaded data.
+  const removed = ConnectError.from(error).code === Code.NotFound
+  if (removed || !data?.entry) {
+    return (
+      <PageContainer>
+        <PageHeader title="Movies & series" breadcrumb={breadcrumb} />
+        <ErrorState what="title" placement="page" />
+      </PageContainer>
+    )
+  }
+
+  const entry = data.entry
+  const release = releaseLabel(entry.releaseDate, todayISO())
+  const displayed = titleName(entry)
+  const facts = [
+    mediaTypeLabel(entry.mediaType),
+    release,
+    entry.runtime ? `${entry.runtime} min` : '',
+    entry.seasonCount ? `${entry.seasonCount} season${entry.seasonCount === 1 ? '' : 's'}` : ''
+  ].filter(Boolean)
+
+  const confirmRemove = async () => {
+    setRemoving(true)
+    setRemoveFailed(false)
+    try {
+      await remove(entry.id)
+      router.push(listHref('/movies', shared))
+    } catch {
+      setRemoveFailed(true)
+    } finally {
+      setRemoving(false)
+    }
+  }
+
+  // Puts the title on the other list, keeping its status; the rest of the
+  // entry (rating, watch dates) stays with this list.
+  const copyToOtherList = async () => {
+    setCopying(true)
+    setCopyFailed(false)
+    try {
+      const status = entry.status === 'watched' ? 'watched' : 'want'
+      await add(entry, status, true, !shared)
+      setCopied(true)
+    } catch {
+      setCopyFailed(true)
+    } finally {
+      setCopying(false)
+    }
+  }
+
+  return (
+    <PageContainer>
+      <DetailHeader
+        breadcrumb={[...breadcrumb, { label: displayed }]}
+        title={displayed}
+        subtitle={entry.originalTitle !== displayed ? entry.originalTitle || undefined : undefined}
+        artwork={<Artwork src={posterUrl(entry.posterPath, 'w342')} title={displayed} size="lg" />}
+        meta={facts.join(' · ')}
+        status={<TitleStatus entry={entry} seasons={data.seasons} />}
+        menu={[
+          { label: 'Remove from backlog', destructive: true, onSelect: () => setConfirmOpen(true) }
+        ]}
+      />
+      <div className="min-w-0 space-y-4">
+        {entry.genres.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {entry.genres.map((g) => (
+              <Badge key={g} variant="secondary">
+                {g}
+              </Badge>
+            ))}
+          </div>
+        )}
+        {data.overview && <p className="text-sm">{data.overview}</p>}
+        <MovieRating entry={entry} />
+        {entry.mediaType === 'series' ? (
+          <SeasonChecklist entryId={entry.id} status={entry.status} seasons={data.seasons} />
+        ) : (
+          <MovieWatches entry={entry} />
+        )}
+        <WhereToWatch offers={data.offers} watchLink={data.watchLink} />
+        <div className="flex items-center gap-3">
+          <Button
+            variant="secondary"
+            disabled={copying || copied}
+            onClick={() => void copyToOtherList()}
+          >
+            {copied
+              ? `Added to ${shared ? 'my' : 'family'} list`
+              : copying
+                ? 'Adding…'
+                : `Add to ${shared ? 'my' : 'family'} list`}
+          </Button>
+          <FieldError>{copyFailed && 'Couldn’t add. Try again.'}</FieldError>
+        </div>
+      </div>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={`Remove ${displayed}?`}
+        description="Its status and watch dates are deleted."
+        confirmLabel="Remove"
+        pendingLabel="Removing…"
+        destructive
+        pending={removing}
+        onConfirm={() => void confirmRemove()}
+      >
+        {removeFailed && (
+          <Alert tone="danger" className="mt-2">
+            Couldn&apos;t remove. Try again.
+          </Alert>
+        )}
+      </ConfirmDialog>
+      <TmdbAttribution />
+    </PageContainer>
+  )
+}

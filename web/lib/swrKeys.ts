@@ -1,4 +1,4 @@
-import type { BacklogFilter } from '@/lib/movies/format'
+import type { BacklogFilter } from '../../apps/movies/web/lib/format'
 // SWR cache keys. Readers and mutate() calls must both use these: SWR
 // serializes keys, so drift silently breaks revalidation.
 
