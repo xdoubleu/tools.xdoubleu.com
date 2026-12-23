@@ -22,10 +22,21 @@ How the platform is built, and the technical decisions behind it.
 
 ## Code layout
 
-`api/` code is grouped by subject first, layer second.
+`api/` code is grouped by subject first, layer second. The layout shows which way each adapter faces (ports and adapters).
 
-- A subject is one thing its users would name, such as a book series or Kobo sync. An app with several has `internal/<subject>/{domain,services,repositories}`; an app with one keeps those layers directly under `internal/`.
-- Routes, transport and migrations stay at the app level and call into the subjects.
+```
+apps/<app>/
+  inbound/{connect,http,mcp,jobs}   what drives the app
+  outbound/<system>/                clients several subjects share
+  internal/<subject>/
+    domain/
+    services/                       declares the ports it needs
+    outbound/<system>/              what only this subject drives, such as postgres
+```
+
+- A subject is one thing its users would name, such as a book series or Kobo sync. An app with one subject keeps `domain`, `services` and `outbound` directly under `internal/`.
+- `domain` and `services` never import `inbound` or `outbound`.
+- Migrations and the app's wiring stay at the app level.
 - A type has one owning subject, and others import it from that subject's domain. Subjects never import each other in a circle.
 - Tests sit beside the code they test. Only tests spanning subjects stay at the app level.
 
