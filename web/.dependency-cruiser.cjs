@@ -28,7 +28,6 @@ const DOMAIN_HOOKS = {
   games: ['useGames'],
   monitoring: ['useMonitoring'],
   factory: ['useFactory', 'useBoardActions', 'useBoardFilters'],
-  taste: ['useTaste', 'useTasteShows', 'useTasteBacklog'],
   'user-management': ['useUserManagement']
 }
 const SHARED_HOOKS = [
