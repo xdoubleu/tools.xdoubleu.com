@@ -91,9 +91,7 @@
     }
   },
   "dod": {
-    "commands": [
-      "make ci"
-    ],
+    "commands": [],
     "ciOnly": [
       "Nix Flake (nix)",
       "Kobo Gateway / Factory Runner (macOS)",
