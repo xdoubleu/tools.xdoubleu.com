@@ -49,7 +49,9 @@ jobs:
           path: ~/.npm
           key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
           restore-keys: npm-${{ runner.os }}-
+      # From the root: in a workspace folder npm installs that workspace only.
       - run: npm ci
+        working-directory: .
       - run: ../scripts/ci.sh
         env:
           CI_ONLY: web-test
