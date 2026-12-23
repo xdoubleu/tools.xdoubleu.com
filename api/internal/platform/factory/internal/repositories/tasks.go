@@ -202,11 +202,8 @@ func (r *TasksRepository) ByKeys(
 	return out, postgres.PgxErrorToHTTPError(rows.Err())
 }
 
-// Resolve turns a task reference ("T-142", "142" or a legacy UUID) into its key.
+// Resolve turns a task reference ("T-142" or "142") into its key.
 func (r *TasksRepository) Resolve(ctx context.Context, ref string) (uuid.UUID, error) {
-	if id, err := uuid.Parse(ref); err == nil {
-		return id, nil
-	}
 	number, ok := models.ParseTaskRef(ref)
 	if !ok {
 		return uuid.Nil, models.ErrInvalidTaskRef

@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
+	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/platform/factory/internal/models"
 	"tools.xdoubleu.com/internal/platform/factory/internal/reviewpolicy"
 	"tools.xdoubleu.com/internal/platform/factory/internal/services"
@@ -223,14 +224,20 @@ func (h *runnerHandler) ListFinishedTasks(
 	if len(req.GetTaskIds()) > maxFinishedQuery {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "too many task ids")
 	}
-	ids := make([]uuid.UUID, len(req.GetTaskIds()))
-	asked := make(map[uuid.UUID]string, len(ids))
-	for i, raw := range req.GetTaskIds() {
-		id, err := h.app.taskID(ctx, raw)
-		if err != nil {
-			return nil, err
+	ids := make([]uuid.UUID, 0, len(req.GetTaskIds()))
+	asked := make(map[uuid.UUID]string, len(req.GetTaskIds()))
+	// A task that no longer exists is finished too.
+	var gone []string
+	for _, raw := range req.GetTaskIds() {
+		id, err := h.app.Services.Tasks.Resolve(ctx, raw)
+		if errors.Is(err, database.ErrResourceNotFound) {
+			gone = append(gone, raw)
+			continue
 		}
-		ids[i] = id
+		if err != nil {
+			return nil, present.MapError(err)
+		}
+		ids = append(ids, id)
 		asked[id] = raw
 	}
 	done, err := h.app.Services.Jobs.FinishedTasks(ctx, ids)
@@ -238,11 +245,11 @@ func (h *runnerHandler) ListFinishedTasks(
 		return nil, present.MapError(err)
 	}
 	// Answer in the references the runner asked with.
-	out := make([]string, len(done))
-	for i, id := range done {
-		out[i] = asked[id]
+	out := make([]string, 0, len(done)+len(gone))
+	for _, id := range done {
+		out = append(out, asked[id])
 	}
-	return &factoryv1.ListFinishedTasksResponse{TaskIds: out}, nil
+	return &factoryv1.ListFinishedTasksResponse{TaskIds: append(out, gone...)}, nil
 }
 
 func (h *runnerHandler) CompleteJob(

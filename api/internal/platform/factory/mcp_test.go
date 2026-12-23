@@ -297,7 +297,7 @@ func TestAgentFilesCommentsAndMovesATask(t *testing.T) {
 	assert.Equal(t, "On it", str(t, got, "comments", 1, "body"))
 	assert.Regexp(t, `^T-[0-9]+$`, id)
 
-	for _, ref := range []string{strings.TrimPrefix(id, "T-"), taskKey(t, id).String()} {
+	for _, ref := range []string{strings.TrimPrefix(id, "T-")} {
 		byRef, refErr := callTool(t, session, "factory_get_task", map[string]any{"id": ref})
 		require.NoError(t, refErr, ref)
 		assert.Equal(t, id, str(t, byRef, "task", "id"), ref)

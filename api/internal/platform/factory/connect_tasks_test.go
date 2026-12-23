@@ -306,7 +306,7 @@ func TestCommentValidation(t *testing.T) {
 func TestUnknownAndMalformedIDs(t *testing.T) {
 	c := browserClient(t)
 	ctx := context.Background()
-	missing := "00000000-0000-0000-0000-000000000000"
+	missing := "T-999999999"
 
 	_, err := c.GetTask(ctx, &factoryv1.GetTaskRequest{Id: missing})
 	assert.Equal(t, connect.CodeNotFound, code(err))

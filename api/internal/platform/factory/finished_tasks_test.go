@@ -2,10 +2,10 @@ package factory_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"connectrpc.com/connect/v2"
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -29,7 +29,7 @@ func TestFinishedTasksAreTheDoneAndTheGoneOnes(t *testing.T) {
 		Id: done.Id, Status: factoryv1.TaskStatus_TASK_STATUS_DONE,
 	})
 	require.NoError(t, err)
-	gone := uuid.NewString()
+	gone := "T-999999999"
 
 	got, err := env.finished(t, open.Id, done.Id, gone)
 	require.NoError(t, err)
@@ -47,7 +47,7 @@ func TestFinishedTasksRefusesABadOrOversizedQuery(t *testing.T) {
 
 	ids := make([]string, 501)
 	for i := range ids {
-		ids[i] = uuid.NewString()
+		ids[i] = fmt.Sprintf("T-%d", 999999000+i)
 	}
 	_, err = env.finished(t, ids...)
 	assert.Equal(t, connect.CodeInvalidArgument, code(err))

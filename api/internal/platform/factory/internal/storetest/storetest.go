@@ -685,7 +685,7 @@ func refsContract(t *testing.T, s Stores) {
 	task := newTask(t, s, repo, "ref")
 
 	for _, ref := range []string{models.TaskRef(task.Number), "t" +
-		itoa(task.Number), itoa(task.Number), task.ID.String()} {
+		itoa(task.Number), itoa(task.Number)} {
 		id, err := s.Tasks.Resolve(ctx, ref)
 		require.NoError(t, err, ref)
 		assert.Equal(t, task.ID, id, ref)

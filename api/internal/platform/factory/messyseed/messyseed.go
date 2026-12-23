@@ -65,7 +65,7 @@ func Seed(t testing.TB, db postgres.DB) Board {
 	s.links()
 	s.jobs()
 	return Board{
-		TaskIDs: s.ids(`SELECT id::text FROM factory.tasks ORDER BY number`),
+		TaskIDs: s.ids(`SELECT 'T-' || number FROM factory.tasks ORDER BY number`),
 		JobIDs:  s.ids(`SELECT id::text FROM factory.jobs ORDER BY created_at, id`),
 	}
 }
