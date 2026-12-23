@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/todos/internal/domain"
+	"tools.xdoubleu.com/apps/todos/api/internal/domain"
 )
 
 // ParseQuickAdd previews what QuickAdd would read from input, without storing

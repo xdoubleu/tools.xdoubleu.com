@@ -1,5 +1,5 @@
-// Package repositories stores todos in the "todos" schema.
-package repositories
+// Package postgres stores todos in the "todos" schema.
+package postgres
 
 import (
 	"context"

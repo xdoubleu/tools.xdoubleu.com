@@ -1,11 +1,11 @@
-package repositories
+package postgres
 
 import (
 	"context"
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/todos/internal/domain"
+	"tools.xdoubleu.com/apps/todos/api/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )

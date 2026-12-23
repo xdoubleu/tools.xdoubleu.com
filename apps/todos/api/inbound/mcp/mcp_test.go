@@ -1,5 +1,5 @@
 //nolint:exhaustruct // sparse tool arguments
-package todos_test
+package mcp_test
 
 import (
 	"context"
@@ -12,6 +12,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
+	"tools.xdoubleu.com/apps/todos/api/internal/todostest"
 	todosv1 "tools.xdoubleu.com/gen/todos/v1"
 	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
@@ -21,16 +22,7 @@ import (
 func mcpSession(t *testing.T, apps []string) *mcp.ClientSession {
 	t.Helper()
 	ctx := context.Background()
-	t.Cleanup(func() {
-		_, err := testDB.Exec(ctx,
-			"DELETE FROM todos.tasks WHERE owner_user_id = $1", userID)
-		require.NoError(t, err)
-		for _, table := range []string{"projects", "labels"} {
-			_, err = testDB.Exec(ctx,
-				"DELETE FROM todos."+table+" WHERE owner_user_id = $1", userID)
-			require.NoError(t, err)
-		}
-	})
+	todostest.Clean(t, testDB)
 
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
 	testApp.RegisterMCPTools(srv)
@@ -74,7 +66,7 @@ func TestMCPTasks(t *testing.T) {
 
 	var project todosv1.CreateProjectResponse
 	{
-		c := newClient(t)
+		c := todostest.NewClient(t, testApp, testDB)
 		p, err := c.CreateProject(t.Context(), &todosv1.CreateProjectRequest{Name: "Home"})
 		require.NoError(t, err)
 		project.Project = p.Project
@@ -83,7 +75,7 @@ func TestMCPTasks(t *testing.T) {
 	var added todosv1.CreateTaskResponse
 	require.NoError(t, callTool(t, s, "todos_add_task", map[string]any{
 		"title": "Buy milk", "description": "2 litres", "priority": 2,
-		"due_date": date(0), "project_id": project.Project.Id,
+		"due_date": todostest.Date(0), "project_id": project.Project.Id,
 	}, &added))
 	id := added.Task.Id
 	assert.Equal(t, "Buy milk", added.Task.Title)
@@ -91,21 +83,21 @@ func TestMCPTasks(t *testing.T) {
 	// Only the passed fields change; an empty project_id moves it to the Inbox.
 	var updated todosv1.UpdateTaskResponse
 	require.NoError(t, callTool(t, s, "todos_update_task", map[string]any{
-		"id": id, "title": "Buy oat milk", "project_id": "", "due_date": date(3),
+		"id": id, "title": "Buy oat milk", "project_id": "", "due_date": todostest.Date(3),
 		"label_ids": []string{},
 	}, &updated))
 	assert.Equal(t, "Buy oat milk", updated.Task.Title)
 	assert.Equal(t, "2 litres", updated.Task.Description)
 	assert.EqualValues(t, 2, updated.Task.Priority)
 	assert.Empty(t, updated.Task.ProjectId)
-	assert.Equal(t, date(3), updated.Task.DueDate)
+	assert.Equal(t, todostest.Date(3), updated.Task.DueDate)
 
 	// An untouched update keeps everything.
 	var same todosv1.UpdateTaskResponse
 	require.NoError(t, callTool(t, s, "todos_update_task",
 		map[string]any{"id": id, "priority": 4}, &same))
 	assert.Equal(t, "Buy oat milk", same.Task.Title)
-	assert.Equal(t, date(3), same.Task.DueDate)
+	assert.Equal(t, todostest.Date(3), same.Task.DueDate)
 	assert.EqualValues(t, 4, same.Task.Priority)
 
 	var inbox todosv1.ListTasksResponse

@@ -10,9 +10,9 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/proto"
 
-	"tools.xdoubleu.com/apps/todos/internal/domain"
-	"tools.xdoubleu.com/apps/todos/internal/protomap"
-	"tools.xdoubleu.com/apps/todos/internal/services"
+	"tools.xdoubleu.com/apps/todos/api/inbound/protomap"
+	"tools.xdoubleu.com/apps/todos/api/internal/domain"
+	"tools.xdoubleu.com/apps/todos/api/internal/services"
 	todosv1 "tools.xdoubleu.com/gen/todos/v1"
 	"tools.xdoubleu.com/internal/connecttools"
 	shareddomain "tools.xdoubleu.com/internal/domain"

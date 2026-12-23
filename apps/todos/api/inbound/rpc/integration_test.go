@@ -1,47 +1,22 @@
-package todos_test
+package rpc_test
 
 import (
 	"context"
-	"net/http"
-	"net/http/httptest"
 	"testing"
-	"time"
 
 	"connectrpc.com/connect/v2"
-	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/todos/api/internal/todostest"
 	todosv1 "tools.xdoubleu.com/gen/todos/v1"
 	"tools.xdoubleu.com/gen/todos/v1/todosv1connect"
 )
 
 func newClient(t *testing.T) todosv1connect.TodosServiceClient {
 	t.Helper()
-	ts := httptest.NewServer(getRoutes())
-	t.Cleanup(ts.Close)
-	t.Cleanup(func() {
-		_, err := testDB.Exec(
-			context.Background(),
-			"DELETE FROM todos.tasks WHERE owner_user_id = $1", userID,
-		)
-		require.NoError(t, err)
-		for _, table := range []string{"projects", "labels"} {
-			_, err = testDB.Exec(
-				context.Background(),
-				"DELETE FROM todos."+table+" WHERE owner_user_id = $1", userID,
-			)
-			require.NoError(t, err)
-		}
-	})
-	return todosv1connect.NewTodosServiceClient(
-		connect.NewClient(connecthttp.NewTransport(
-			http.DefaultClient,
-			ts.URL,
-			connecthttp.WithReadMaxBytes(0),
-		)),
-	)
+	return todostest.NewClient(t, testApp, testDB)
 }
 
 func requireCode(t *testing.T, err error, code connect.Code) {
@@ -50,9 +25,7 @@ func requireCode(t *testing.T, err error, code connect.Code) {
 	assert.Equal(t, code, connect.CodeOf(err))
 }
 
-func date(offsetDays int) string {
-	return time.Now().UTC().AddDate(0, 0, offsetDays).Format(time.DateOnly)
-}
+func date(offsetDays int) string { return todostest.Date(offsetDays) }
 
 // otherUsersRows inserts a project, label and task owned by another user.
 type otherRows struct{ project, label, task string }

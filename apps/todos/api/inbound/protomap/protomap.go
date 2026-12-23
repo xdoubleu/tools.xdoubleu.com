@@ -8,7 +8,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/todos/internal/domain"
+	"tools.xdoubleu.com/apps/todos/api/internal/domain"
 	todosv1 "tools.xdoubleu.com/gen/todos/v1"
 )
 

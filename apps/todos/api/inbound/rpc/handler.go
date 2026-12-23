@@ -1,5 +1,5 @@
-// Package connect serves the TodosService RPCs.
-package connect
+// Package rpc serves the TodosService RPCs.
+package rpc
 
 import (
 	"context"
@@ -7,9 +7,9 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"tools.xdoubleu.com/apps/todos/internal/domain"
-	"tools.xdoubleu.com/apps/todos/internal/protomap"
-	"tools.xdoubleu.com/apps/todos/internal/services"
+	"tools.xdoubleu.com/apps/todos/api/inbound/protomap"
+	"tools.xdoubleu.com/apps/todos/api/internal/domain"
+	"tools.xdoubleu.com/apps/todos/api/internal/services"
 	todosv1 "tools.xdoubleu.com/gen/todos/v1"
 	"tools.xdoubleu.com/gen/todos/v1/todosv1connect"
 	"tools.xdoubleu.com/internal/connecttools"

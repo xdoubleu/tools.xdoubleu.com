@@ -1,4 +1,4 @@
-package todos_test
+package services_test
 
 import (
 	"context"
@@ -10,9 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/todos/internal/domain"
-	"tools.xdoubleu.com/apps/todos/internal/repositories"
-	"tools.xdoubleu.com/apps/todos/internal/services"
+	"tools.xdoubleu.com/apps/todos/api/internal/domain"
+	tododb "tools.xdoubleu.com/apps/todos/api/internal/outbound/postgres"
+	"tools.xdoubleu.com/apps/todos/api/internal/services"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/testhelper"
 )
@@ -33,7 +33,7 @@ func input(title string) domain.TaskInput {
 // Every database call of every operation fails once, and the operation says so.
 func TestDatabaseFailuresAreReturned(t *testing.T) {
 	ctx := context.Background()
-	sound := services.NewTodosService(repositories.New(testDB), time.Now)
+	sound := services.NewTodosService(tododb.New(testDB), time.Now)
 
 	ops := map[string]todosOp{
 		"create": func(
@@ -76,7 +76,7 @@ func TestDatabaseFailuresAreReturned(t *testing.T) {
 
 				f := &testhelper.Fuse{Left: calls, Err: errInjected, Blown: false}
 				db := testhelper.FailingDB{DB: testDB, Fuse: f}
-				err = op(ctx, services.NewTodosService(repositories.New(db), time.Now), owner, task)
+				err = op(ctx, services.NewTodosService(tododb.New(db), time.Now), owner, task)
 				if !f.Blown {
 					require.NoError(t, err)
 					return
@@ -89,7 +89,7 @@ func TestDatabaseFailuresAreReturned(t *testing.T) {
 
 func TestInvalidInputIsRejected(t *testing.T) {
 	ctx := context.Background()
-	s := services.NewTodosService(repositories.New(testDB), time.Now)
+	s := services.NewTodosService(tododb.New(testDB), time.Now)
 	id := uuid.New()
 
 	_, err := s.UpdateTask(ctx, userID, id, input(""))

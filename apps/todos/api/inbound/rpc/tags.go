@@ -1,9 +1,9 @@
-package connect
+package rpc
 
 import (
 	"context"
 
-	"tools.xdoubleu.com/apps/todos/internal/protomap"
+	"tools.xdoubleu.com/apps/todos/api/inbound/protomap"
 	todosv1 "tools.xdoubleu.com/gen/todos/v1"
 	"tools.xdoubleu.com/internal/connecttools"
 )
