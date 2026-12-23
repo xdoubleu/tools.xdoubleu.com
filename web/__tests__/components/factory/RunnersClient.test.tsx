@@ -4,7 +4,6 @@ import { create } from '@bufbuild/protobuf'
 const mockRevoke = vi.fn()
 vi.mock('@/hooks/useFactory', () => ({
   useFactoryRunners: vi.fn(),
-  useRunnerRelease: vi.fn(() => ({ data: undefined })),
   useFactoryActions: vi.fn(() => ({ revokeRunner: mockRevoke }))
 }))
 
@@ -15,7 +14,7 @@ vi.mock('@/components/factory/RunnerDialog', () => ({
 }))
 
 import RunnersClient from '@/components/factory/RunnersClient'
-import { useFactoryRunners, useRunnerRelease } from '@/hooks/useFactory'
+import { useFactoryRunners } from '@/hooks/useFactory'
 import { ListRunnersResponseSchema, RunnerSchema } from '@/lib/gen/factory/v1/runners_pb'
 
 type MockRunnersValue = { data?: unknown; error?: Error; isLoading?: boolean }
@@ -107,24 +106,20 @@ describe('RunnersClient', () => {
   })
 
   it('shows the running and the latest release, and that an update is available', () => {
-    const release = (data?: string) =>
-      // @ts-expect-error -- partial SWRResponse
-      vi.mocked(useRunnerRelease).mockReturnValue({ data })
-    const withVersion = (version: string) =>
+    const withVersion = (version: string, release = '') =>
       create(ListRunnersResponseSchema, {
+        release,
         runners: [create(RunnerSchema, { id: 'r', name: 'Mac', version, pairedAt: 'x' })]
       })
 
-    release('bbbbbbbcccc')
-    mockRunners({ data: withVersion('aaaaaaaabbbb') })
+    mockRunners({ data: withVersion('aaaaaaaabbbb', 'bbbbbbbcccc') })
     const first = render(<RunnersClient />)
     expect(screen.getByTestId('runner-version')).toHaveTextContent(
       'Running aaaaaaa · latest bbbbbbb · update available'
     )
     first.unmount()
 
-    release('aaaaaaaabbbb')
-    mockRunners({ data: withVersion('aaaaaaaabbbb') })
+    mockRunners({ data: withVersion('aaaaaaaabbbb', 'aaaaaaaabbbb') })
     const second = render(<RunnersClient />)
     expect(screen.getByTestId('runner-version')).toHaveTextContent(
       'Running aaaaaaa · latest aaaaaaa'
@@ -132,16 +127,13 @@ describe('RunnersClient', () => {
     expect(screen.getByTestId('runner-version')).not.toHaveTextContent('update available')
     second.unmount()
 
-    release(undefined)
     mockRunners({ data: withVersion('dev') })
     render(<RunnersClient />)
     expect(screen.getByTestId('runner-version')).toHaveTextContent('Running dev · latest unknown')
   })
 
   it('shows the latest release before any runner is paired', () => {
-    // @ts-expect-error -- partial SWRResponse
-    vi.mocked(useRunnerRelease).mockReturnValue({ data: 'abcdef0123' })
-    mockRunners({ data: create(ListRunnersResponseSchema, {}) })
+    mockRunners({ data: create(ListRunnersResponseSchema, { release: 'abcdef0123' }) })
     render(<RunnersClient />)
     expect(screen.getByTestId('runner-version')).toHaveTextContent('Running none · latest abcdef0')
   })

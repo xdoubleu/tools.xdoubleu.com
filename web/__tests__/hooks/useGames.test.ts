@@ -15,7 +15,6 @@ vi.mock('@/lib/gen/games/v1/games_pb', () => ({
   GamesService: {},
   PlayMode: { ALL: 1, SOLO: 2, CO_OP: 3 }
 }))
-vi.mock('@/lib/env', () => ({ getApiUrl: () => 'https://api.test' }))
 
 import useSWR from 'swr'
 import {
@@ -196,14 +195,13 @@ describe('useSteamProgress', () => {
 })
 
 describe('useRefreshSteam', () => {
-  it('POSTs the steam refresh endpoint with credentials', async () => {
-    global.fetch = vi.fn().mockResolvedValue({})
+  it('asks the API to sync the library', async () => {
+    const mockClient = { refreshSteam: vi.fn().mockResolvedValue({}) }
+    // @ts-expect-error -- mock client returns partial shape
+    mockCreateServiceClient.mockReturnValueOnce(mockClient)
     const { result } = renderHook(() => useRefreshSteam())
     await result.current()
-    expect(global.fetch).toHaveBeenCalledWith('https://api.test/games/api/progress/steam/refresh', {
-      method: 'POST',
-      credentials: 'include'
-    })
+    expect(mockClient.refreshSteam).toHaveBeenCalledWith({})
   })
 })
 

@@ -36,7 +36,6 @@ import {
 } from '@/lib/factory/board'
 import { useFactoryRepos, useFactoryRunners, useFactoryTasks } from '@/hooks/useFactory'
 import { TaskStatus, WaitKind } from '@/lib/gen/factory/v1/factory_pb'
-import LocalGitHubApp from '@/components/factory/LocalGitHubApp'
 import TaskCard from '@/components/factory/TaskCard'
 import TaskDetail from '@/components/factory/TaskDetail'
 import TaskDialog from '@/components/factory/TaskDialog'
@@ -55,12 +54,10 @@ import { cn } from '@/lib/cn'
 
 const LIMIT_TICK_MS = 30_000
 
-type FactoryClientProps = { showSections?: boolean }
-
 type StatusColumn = { status: number; tasks: unknown[] }
 
-/** The task board, shared by the hosted app and the embedded Wardkeep one (`showSections` is off there: its sibling pages are hosted only). Collapsible sections per state on a phone, columns side by side on a wide screen. */
-export default function FactoryClient({ showSections = true }: FactoryClientProps) {
+/** The task board: collapsible sections per state on a phone, columns side by side on a wide screen. */
+export default function FactoryClient() {
   const { data, error, isLoading } = useFactoryTasks()
   const repos = reposOf(useFactoryRepos().data)
   const activeRunnerNow = activeRunner(runnersOf(useFactoryRunners().data))
@@ -80,7 +77,6 @@ export default function FactoryClient({ showSections = true }: FactoryClientProp
   // A link such as /factory?task=<id> (from a Slack message) opens that task.
   const [openId, setOpenId] = useState<string | null>(searchParams.get('task'))
   const [creating, setCreating] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
   const [showDone, setShowDone] = useState(false)
   // Phones keep the selects behind one Filters button; from sm they sit inline.
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -162,16 +158,11 @@ export default function FactoryClient({ showSections = true }: FactoryClientProp
         title="Factory"
         actions={
           <>
-            {!showSections && (
-              <Button variant="ghost" onClick={() => setSettingsOpen(true)}>
-                Settings
-              </Button>
-            )}
             <Button onClick={() => setCreating(true)}>New task</Button>
           </>
         }
       />
-      {showSections && <AppSections app="factory" />}
+      <AppSections app="factory" />
       <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted sm:mb-4">
         <span className="flex items-center gap-2">
           Runner <Badge variant={runner.online ? 'success' : 'secondary'}>{runner.label}</Badge>
@@ -464,7 +455,6 @@ export default function FactoryClient({ showSections = true }: FactoryClientProp
           ))}
         </div>
       )}
-      {settingsOpen && <LocalGitHubApp onClose={() => setSettingsOpen(false)} />}
       {openId && <TaskDetail id={openId} onClose={() => setOpenId(null)} />}
       {creating && (
         <TaskDialog

@@ -28,6 +28,8 @@ type Deps struct {
 	StepUp StepUp
 	// Monitor reads the monitoring page's sources.
 	Monitor *services.Monitor
+	// WebDir is the served web app, which holds the runner downloads.
+	WebDir string
 }
 
 // Present converts task data for the proto DTOs.

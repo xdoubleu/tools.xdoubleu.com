@@ -110,6 +110,9 @@ message GetRecentlyActiveGamesResponse { repeated RecentGame games = 1; }
 message RefreshSteamGameRequest { int32 game_id = 1; }
 message RefreshSteamGameResponse { SteamGameResponse data = 1; }
 
+message RefreshSteamRequest {}
+message RefreshSteamResponse {}
+
 message WishlistGame {
   int32 id = 1;
   string name = 2;
@@ -186,6 +189,8 @@ service GamesService {
   rpc GetSteamGame(GetSteamGameRequest) returns (GetSteamGameResponse);
   rpc GetSteamDistribution(GetSteamDistributionRequest) returns (GetSteamDistributionResponse);
   rpc GetRecentlyActiveGames(GetRecentlyActiveGamesRequest) returns (GetRecentlyActiveGamesResponse);
+  // Starts a library sync; progress arrives on the games progress socket.
+  rpc RefreshSteam(RefreshSteamRequest) returns (RefreshSteamResponse);
   rpc RefreshSteamGame(RefreshSteamGameRequest) returns (RefreshSteamGameResponse);
   rpc GetWishlist(GetWishlistRequest) returns (GetWishlistResponse);
   rpc GetSeries(GetSeriesRequest) returns (GetSeriesResponse);

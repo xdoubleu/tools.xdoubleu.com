@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import useSWR from 'swr'
 import { createServiceClient } from '@/lib/client'
-import { refreshSteam } from '@/lib/games/refreshSteam'
 import { swrKeys } from '@/lib/swrKeys'
 import { GamesService, PlayMode } from '@/lib/gen/games/v1/games_pb'
 import type {
@@ -87,7 +86,8 @@ export function useRefreshSteamGame() {
 }
 
 export function useRefreshSteam() {
-  return refreshSteam
+  const client = useMemo(() => createServiceClient(GamesService), [])
+  return useCallback(() => client.refreshSteam({}), [client])
 }
 
 export function useIntegrations() {

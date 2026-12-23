@@ -34,6 +34,8 @@ const (
 	// GamesServiceGetRecentlyActiveGamesProcedure is the procedure name of the GamesService's
 	// GetRecentlyActiveGames RPC.
 	GamesServiceGetRecentlyActiveGamesProcedure = "/games.v1.GamesService/GetRecentlyActiveGames"
+	// GamesServiceRefreshSteamProcedure is the procedure name of the GamesService's RefreshSteam RPC.
+	GamesServiceRefreshSteamProcedure = "/games.v1.GamesService/RefreshSteam"
 	// GamesServiceRefreshSteamGameProcedure is the procedure name of the GamesService's
 	// RefreshSteamGame RPC.
 	GamesServiceRefreshSteamGameProcedure = "/games.v1.GamesService/RefreshSteamGame"
@@ -84,6 +86,13 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_games_v1_games_proto.Services().ByName("GamesService").Methods().ByName("GetRecentlyActiveGames"),
 			Procedure:  GamesServiceGetRecentlyActiveGamesProcedure,
+		}
+	})
+	gamesServiceRefreshSteamSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_games_v1_games_proto.Services().ByName("GamesService").Methods().ByName("RefreshSteam"),
+			Procedure:  GamesServiceRefreshSteamProcedure,
 		}
 	})
 	gamesServiceRefreshSteamGameSpec = sync.OnceValue(func() connect.Spec {
@@ -150,6 +159,8 @@ type GamesServiceClient interface {
 	GetSteamGame(context.Context, *v1.GetSteamGameRequest) (*v1.GetSteamGameResponse, error)
 	GetSteamDistribution(context.Context, *v1.GetSteamDistributionRequest) (*v1.GetSteamDistributionResponse, error)
 	GetRecentlyActiveGames(context.Context, *v1.GetRecentlyActiveGamesRequest) (*v1.GetRecentlyActiveGamesResponse, error)
+	// Starts a library sync; progress arrives on the games progress socket.
+	RefreshSteam(context.Context, *v1.RefreshSteamRequest) (*v1.RefreshSteamResponse, error)
 	RefreshSteamGame(context.Context, *v1.RefreshSteamGameRequest) (*v1.RefreshSteamGameResponse, error)
 	GetWishlist(context.Context, *v1.GetWishlistRequest) (*v1.GetWishlistResponse, error)
 	GetSeries(context.Context, *v1.GetSeriesRequest) (*v1.GetSeriesResponse, error)
@@ -172,6 +183,8 @@ type GamesServiceHandler interface {
 	GetSteamGame(context.Context, *v1.GetSteamGameRequest) (*v1.GetSteamGameResponse, error)
 	GetSteamDistribution(context.Context, *v1.GetSteamDistributionRequest) (*v1.GetSteamDistributionResponse, error)
 	GetRecentlyActiveGames(context.Context, *v1.GetRecentlyActiveGamesRequest) (*v1.GetRecentlyActiveGamesResponse, error)
+	// Starts a library sync; progress arrives on the games progress socket.
+	RefreshSteam(context.Context, *v1.RefreshSteamRequest) (*v1.RefreshSteamResponse, error)
 	RefreshSteamGame(context.Context, *v1.RefreshSteamGameRequest) (*v1.RefreshSteamGameResponse, error)
 	GetWishlist(context.Context, *v1.GetWishlistRequest) (*v1.GetWishlistResponse, error)
 	GetSeries(context.Context, *v1.GetSeriesRequest) (*v1.GetSeriesResponse, error)
@@ -190,6 +203,7 @@ func RegisterGamesServiceHandler(server *connect.Server, svc GamesServiceHandler
 		connect.Method{Spec: gamesServiceGetSteamGameSpec(), Handler: adapter.getSteamGame},
 		connect.Method{Spec: gamesServiceGetSteamDistributionSpec(), Handler: adapter.getSteamDistribution},
 		connect.Method{Spec: gamesServiceGetRecentlyActiveGamesSpec(), Handler: adapter.getRecentlyActiveGames},
+		connect.Method{Spec: gamesServiceRefreshSteamSpec(), Handler: adapter.refreshSteam},
 		connect.Method{Spec: gamesServiceRefreshSteamGameSpec(), Handler: adapter.refreshSteamGame},
 		connect.Method{Spec: gamesServiceGetWishlistSpec(), Handler: adapter.getWishlist},
 		connect.Method{Spec: gamesServiceGetSeriesSpec(), Handler: adapter.getSeries},
@@ -218,6 +232,10 @@ func (UnimplementedGamesServiceHandler) GetSteamDistribution(context.Context, *v
 
 func (UnimplementedGamesServiceHandler) GetRecentlyActiveGames(context.Context, *v1.GetRecentlyActiveGamesRequest) (*v1.GetRecentlyActiveGamesResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "games.v1.GamesService.GetRecentlyActiveGames is not implemented")
+}
+
+func (UnimplementedGamesServiceHandler) RefreshSteam(context.Context, *v1.RefreshSteamRequest) (*v1.RefreshSteamResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "games.v1.GamesService.RefreshSteam is not implemented")
 }
 
 func (UnimplementedGamesServiceHandler) RefreshSteamGame(context.Context, *v1.RefreshSteamGameRequest) (*v1.RefreshSteamGameResponse, error) {
@@ -283,6 +301,14 @@ func (c *gamesServiceClient) GetSteamDistribution(ctx context.Context, req *v1.G
 func (c *gamesServiceClient) GetRecentlyActiveGames(ctx context.Context, req *v1.GetRecentlyActiveGamesRequest) (*v1.GetRecentlyActiveGamesResponse, error) {
 	var res v1.GetRecentlyActiveGamesResponse
 	if err := c.client.CallUnary(ctx, gamesServiceGetRecentlyActiveGamesSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *gamesServiceClient) RefreshSteam(ctx context.Context, req *v1.RefreshSteamRequest) (*v1.RefreshSteamResponse, error) {
+	var res v1.RefreshSteamResponse
+	if err := c.client.CallUnary(ctx, gamesServiceRefreshSteamSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -396,6 +422,18 @@ func (h gamesServiceHandler) getRecentlyActiveGames(ctx context.Context, _ conne
 		return err
 	}
 	res, err := h.svc.GetRecentlyActiveGames(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h gamesServiceHandler) refreshSteam(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.RefreshSteamRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RefreshSteam(ctx, &req)
 	if err != nil {
 		return err
 	}

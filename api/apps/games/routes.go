@@ -17,11 +17,6 @@ func (a *Games) Routes(prefix string, mux *http.ServeMux) {
 		"GET /"+prefix+"/api/progress",
 		a.services.Auth.Access(a.services.WebSocket.Handler()),
 	)
-	mux.HandleFunc(
-		"POST /"+prefix+"/api/progress/steam/refresh",
-		a.services.Auth.AppAccess(prefix, a.refreshSteamHandler),
-	)
-
 	iapp.MountConnect(
 		mux,
 		a.Logger,

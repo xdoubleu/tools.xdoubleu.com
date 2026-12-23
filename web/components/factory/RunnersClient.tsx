@@ -9,7 +9,7 @@ import {
   runnersOf,
   shortRelease
 } from '@/lib/factory/board'
-import { useFactoryActions, useFactoryRunners, useRunnerRelease } from '@/hooks/useFactory'
+import { useFactoryActions, useFactoryRunners } from '@/hooks/useFactory'
 import RunnerDialog from '@/components/factory/RunnerDialog'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -26,7 +26,6 @@ import { PageHeader } from '@/components/ui/page-header'
 /** The runners: pair the Mac, see whether it is online, and revoke it. */
 export default function RunnersClient() {
   const { data, error, isLoading } = useFactoryRunners()
-  const { data: latest } = useRunnerRelease()
   const { revokeRunner } = useFactoryActions()
   const [creating, setCreating] = useState(false)
   const [revoking, setRevoking] = useState<Runner | null>(null)
@@ -65,7 +64,7 @@ export default function RunnersClient() {
             Download factory-runner
           </a>
         </Button>
-        <RunnerVersion runners={runnersOf(data)} latest={latest} />
+        <RunnerVersion runners={runnersOf(data)} latest={data?.release} />
         <p className="text-xs text-muted">
           While a job runs the Mac is kept awake, but a closed lid only stays awake on AC power with
           an external display attached.

@@ -7,6 +7,7 @@ import (
 
 	"tools.xdoubleu.com/apps/games/internal/protomap"
 	"tools.xdoubleu.com/apps/games/internal/services"
+	"tools.xdoubleu.com/apps/internal/progressws"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 	gamesv1connect "tools.xdoubleu.com/gen/games/v1/gamesv1connect"
 	"tools.xdoubleu.com/internal/connecttools"
@@ -25,6 +26,7 @@ type Handler struct {
 	series       *services.SeriesService
 	integrations *services.IntegrationsService
 	wikidata     *services.WikidataService
+	jobs         *progressws.Service
 }
 
 // NewHandler returns a Handler backed by the games services.
@@ -36,6 +38,7 @@ func NewHandler(s *services.Services) *Handler {
 		series:       s.Series,
 		integrations: s.Integrations,
 		wikidata:     s.Wikidata,
+		jobs:         s.WebSocket,
 	}
 }
 

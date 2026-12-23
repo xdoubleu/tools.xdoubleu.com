@@ -20,6 +20,7 @@ func (a *Factory) Routes(prefix string, mux *http.ServeMux) {
 		HeartbeatHold: a.heartbeatHold,
 		StepUp:        a.stepUp,
 		Monitor:       a.monitor(),
+		WebDir:        a.Config.WebDir,
 	}
 	receiver := &webhook.Receiver{
 		Jobs: a.services.Jobs, Logger: a.Logger, Secret: a.webhookSecret,
