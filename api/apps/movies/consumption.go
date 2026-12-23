@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
-	"tools.xdoubleu.com/apps/movies/internal/models"
+	"tools.xdoubleu.com/apps/movies/internal/domain"
 	"tools.xdoubleu.com/internal/kit/pagination"
 )
 
@@ -26,8 +26,8 @@ func (a *Movies) ListConsumption(
 	var events []consumption.Event
 	for offset := int32(0); ; offset += pagination.MaxLimit {
 		entries, hasMore, listErr := a.services.Movies.List(
-			ctx, userID, models.ListFilter{
-				Status: "", MediaType: "", Sort: models.SortAdded,
+			ctx, userID, domain.ListFilter{
+				Status: "", MediaType: "", Sort: domain.SortAdded,
 				NewSeason: false, OnMyServices: false,
 				Limit: pagination.MaxLimit, Offset: offset,
 			},
@@ -49,8 +49,8 @@ func (a *Movies) ListConsumption(
 // entryEvent maps an entry; seasons is the zero summary for movies. An entry
 // with no dated watch stays undated.
 func entryEvent(
-	e models.Entry,
-	seasons models.SeasonWatchSummary,
+	e domain.Entry,
+	seasons domain.SeasonWatchSummary,
 ) (consumption.Event, bool) {
 	rewatched := len(e.WatchedAt) > 1
 	at := consumption.Latest(e.WatchedAt)
@@ -81,16 +81,16 @@ func entrySignal(
 	rating *int,
 	rewatched bool,
 ) (consumption.Signal, string, bool) {
-	if status == models.StatusWant {
+	if status == domain.StatusWant {
 		return 0, "", false
 	}
 	if rating != nil {
 		return consumption.RatingSignal(*rating), consumption.RatingReason(*rating), true
 	}
 	switch status {
-	case models.StatusDropped:
+	case domain.StatusDropped:
 		return consumption.Negative, "dropped", true
-	case models.StatusWatching:
+	case domain.StatusWatching:
 		return consumption.Neutral, "watching", true
 	}
 	if rewatched {

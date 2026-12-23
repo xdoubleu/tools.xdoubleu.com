@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/testhelper"
@@ -30,15 +30,15 @@ esse cillum dolore eu fugiat nulla pariatur.</p>`
 
 // seedContentBookInLibrary adds a fresh catalog book to userID's library, for
 // tests exercising SetBookContentHTML/GetBookContentHTML/GetBookContent.
-func seedContentBookInLibrary(t *testing.T, ownerID string) *models.Book {
+func seedContentBookInLibrary(t *testing.T, ownerID string) *domain.Book {
 	t.Helper()
 	book := addUniqueBook(t)
 	require.NoError(t, testApp.TestSeeds().Repositories.Books.UpsertUserBook(
 		context.Background(),
-		models.UserBook{ //nolint:exhaustruct //optional fields
+		domain.UserBook{ //nolint:exhaustruct //optional fields
 			UserID:         ownerID,
 			BookID:         book.ID,
-			Status:         models.StatusToRead,
+			Status:         domain.StatusToRead,
 			Tags:           []string{},
 			ShelfPositions: map[string]int{},
 		},
@@ -51,11 +51,11 @@ func seedContentBookInLibrary(t *testing.T, ownerID string) *models.Book {
 // path.
 func seedSourcedBookInLibrary(
 	t *testing.T, ownerID, sourceURL string,
-) *models.Book {
+) *domain.Book {
 	t.Helper()
 	book, err := testApp.TestSeeds().Repositories.Books.UpsertBook(
 		context.Background(),
-		models.Book{ //nolint:exhaustruct //only required fields
+		domain.Book{ //nolint:exhaustruct //only required fields
 			Title:     fmt.Sprintf("unique-sourced-book-%s", uuid.NewString()),
 			Authors:   []string{"Test Author"},
 			SourceURL: &sourceURL,
@@ -64,10 +64,10 @@ func seedSourcedBookInLibrary(
 	require.NoError(t, err)
 	require.NoError(t, testApp.TestSeeds().Repositories.Books.UpsertUserBook(
 		context.Background(),
-		models.UserBook{ //nolint:exhaustruct //optional fields
+		domain.UserBook{ //nolint:exhaustruct //optional fields
 			UserID:         ownerID,
 			BookID:         book.ID,
-			Status:         models.StatusToRead,
+			Status:         domain.StatusToRead,
 			Tags:           []string{},
 			ShelfPositions: map[string]int{},
 		},

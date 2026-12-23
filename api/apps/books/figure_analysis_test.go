@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/mocks"
-	"tools.xdoubleu.com/apps/books/internal/models"
 	"tools.xdoubleu.com/apps/books/internal/services/conversion"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
@@ -41,13 +41,13 @@ func addFigureFile(
 func insertFigureRow(t *testing.T, user string, bookID uuid.UUID, format, key string) {
 	t.Helper()
 	_, err := testApp.TestSeeds().Repositories.BookFiles.Insert(context.Background(),
-		models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+		domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 			BookID:     bookID,
 			UserID:     user,
 			Format:     format,
 			StorageKey: key,
 			SizeBytes:  1,
-			Status:     models.FileStatusReady,
+			Status:     domain.FileStatusReady,
 		})
 	require.NoError(t, err)
 }
@@ -69,7 +69,7 @@ func TestFigureAnalysis_SuggestsByDensity(t *testing.T) {
 	ctx := context.Background()
 	heavy := addTestBookNoISBN(t, "Figure-heavy "+uuid.NewString())
 	prose := addTestBookNoISBN(t, "Prose "+uuid.NewString())
-	epub := models.FileFormatEPUB
+	epub := domain.FileFormatEPUB
 	addFigureFile(t, userID, heavy.BookID, epub, mocks.FigureEPUB(3, 4000))
 	addFigureFile(t, userID, prose.BookID, epub, mocks.FigureEPUB(0, 9000))
 
@@ -80,13 +80,13 @@ func TestFigureAnalysis_SuggestsByDensity(t *testing.T) {
 
 	got := librarySuggestion(t, heavy.BookID)
 	require.NotNil(t, got)
-	assert.Equal(t, models.FileFormatPDF, got.GetFormat())
+	assert.Equal(t, domain.FileFormatPDF, got.GetFormat())
 	assert.EqualValues(t, 3, got.GetFigureCount())
 	assert.EqualValues(t, 2, got.GetPages())
 
 	got = librarySuggestion(t, prose.BookID)
 	require.NotNil(t, got)
-	assert.Equal(t, models.FileFormatEPUB, got.GetFormat())
+	assert.Equal(t, domain.FileFormatEPUB, got.GetFormat())
 	assert.EqualValues(t, 5, got.GetPages())
 }
 
@@ -98,36 +98,36 @@ func TestFigureAnalysis_CopyFailAndRetry(t *testing.T) {
 	broken := addTestBookNoISBN(t, "Broken "+uuid.NewString())
 	missing := addTestBookNoISBN(t, "Missing "+uuid.NewString())
 	key := addFigureFile(
-		t, userID, book.BookID, models.FileFormatEPUB, mocks.FigureEPUB(1, 100),
+		t, userID, book.BookID, domain.FileFormatEPUB, mocks.FigureEPUB(1, 100),
 	)
-	addFigureFile(t, userID, broken.BookID, models.FileFormatPDF, []byte("not a pdf"))
-	addFigureFile(t, userID, missing.BookID, models.FileFormatEPUB, nil)
+	addFigureFile(t, userID, broken.BookID, domain.FileFormatPDF, []byte("not a pdf"))
+	addFigureFile(t, userID, missing.BookID, domain.FileFormatEPUB, nil)
 
 	_, err := testApp.TestSeeds().Services.Figures.AnalysePending(ctx, figureAnalysisLimit)
 	require.NoError(t, err)
 
 	other := "figure-user-" + uuid.NewString()
-	insertFigureRow(t, other, book.BookID, models.FileFormatEPUB, key)
+	insertFigureRow(t, other, book.BookID, domain.FileFormatEPUB, key)
 	_, err = testApp.TestSeeds().Services.Figures.AnalysePending(ctx, figureAnalysisLimit)
 	require.NoError(t, err)
 
 	files, err := testApp.TestSeeds().Services.Books.FilesByUser(ctx, other)
 	require.NoError(t, err)
 	assert.Equal(t,
-		models.FigureStats{Figures: 1, Pages: 1},
-		files[book.BookID].Figures[models.FileFormatEPUB],
+		domain.FigureStats{Figures: 1, Pages: 1},
+		files[book.BookID].Figures[domain.FileFormatEPUB],
 	)
 
 	files, err = testApp.TestSeeds().Services.Books.FilesByUser(ctx, userID)
 	require.NoError(t, err)
 	assert.Equal(t,
-		models.FigureStats{Figures: 0, Pages: 0},
-		files[broken.BookID].Figures[models.FileFormatPDF],
+		domain.FigureStats{Figures: 0, Pages: 0},
+		files[broken.BookID].Figures[domain.FileFormatPDF],
 	)
 	assert.Nil(t, librarySuggestion(t, broken.BookID))
 	assert.Equal(t,
-		models.FigureStats{Figures: 0, Pages: 0},
-		files[missing.BookID].Figures[models.FileFormatEPUB],
+		domain.FigureStats{Figures: 0, Pages: 0},
+		files[missing.BookID].Figures[domain.FileFormatEPUB],
 	)
 
 	pending, err := testApp.TestSeeds().Repositories.BookFiles.ListUnanalysed(
@@ -144,7 +144,7 @@ func TestFigureAnalysis_CopyFailAndRetry(t *testing.T) {
 
 func TestFigureAnalysis_Cancelled(t *testing.T) {
 	book := addTestBookNoISBN(t, "Cancelled "+uuid.NewString())
-	addFigureFile(t, userID, book.BookID, models.FileFormatEPUB, mocks.FigureEPUB(1, 100))
+	addFigureFile(t, userID, book.BookID, domain.FileFormatEPUB, mocks.FigureEPUB(1, 100))
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -163,7 +163,7 @@ func TestFigureAnalysis_FetchFailureRetried(t *testing.T) {
 	ctx := context.Background()
 	book := addTestBookNoISBN(t, "Flaky "+uuid.NewString())
 	key := addFigureFile(
-		t, userID, book.BookID, models.FileFormatEPUB, mocks.FigureEPUB(1, 100),
+		t, userID, book.BookID, domain.FileFormatEPUB, mocks.FigureEPUB(1, 100),
 	)
 
 	figures := conversion.NewFigureService(

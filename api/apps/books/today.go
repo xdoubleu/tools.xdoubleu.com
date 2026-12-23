@@ -4,7 +4,7 @@ import (
 	"context"
 	"slices"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 // ReadingBook is a book being read, for the Today page.
@@ -27,13 +27,13 @@ func (app *Books) ListCurrentlyReading(
 		return nil, err
 	}
 
-	reading := make([]models.UserBook, 0, limit)
+	reading := make([]domain.UserBook, 0, limit)
 	for _, ub := range library {
-		if ub.Status == models.StatusReading && ub.Book != nil && ub.Book.SourceURL == nil {
+		if ub.Status == domain.StatusReading && ub.Book != nil && ub.Book.SourceURL == nil {
 			reading = append(reading, ub)
 		}
 	}
-	slices.SortStableFunc(reading, func(a, b models.UserBook) int {
+	slices.SortStableFunc(reading, func(a, b domain.UserBook) int {
 		return b.UpdatedAt.Compare(a.UpdatedAt)
 	})
 

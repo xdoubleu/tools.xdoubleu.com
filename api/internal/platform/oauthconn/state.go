@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 const (
@@ -15,7 +15,7 @@ const (
 )
 
 type pendingAuth struct {
-	provider  models.OAuthProvider
+	provider  domain.OAuthProvider
 	userID    string
 	expiresAt time.Time
 }
@@ -35,7 +35,7 @@ func NewStateStore() *StateStore {
 
 // New issues a single-use state tied to userID, so the callback doesn't depend
 // on the cookie surviving the external redirect.
-func (s *StateStore) New(provider models.OAuthProvider, userID string) string {
+func (s *StateStore) New(provider domain.OAuthProvider, userID string) string {
 	buf := make([]byte, stateBytes)
 	_, _ = rand.Read(buf)
 	state := hex.EncodeToString(buf)
@@ -54,7 +54,7 @@ func (s *StateStore) New(provider models.OAuthProvider, userID string) string {
 // Consume validates and removes state; false if unknown, used or expired.
 func (s *StateStore) Consume(
 	state string,
-) (models.OAuthProvider, string, bool) {
+) (domain.OAuthProvider, string, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 

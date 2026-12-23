@@ -15,10 +15,10 @@ import (
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/logging"
 	"tools.xdoubleu.com/internal/kit/testhelper"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/auth"
 	"tools.xdoubleu.com/internal/platform/family"
 	"tools.xdoubleu.com/internal/platform/identity/adapters"
@@ -26,9 +26,9 @@ import (
 	"tools.xdoubleu.com/internal/platform/mcptools"
 )
 
-func userCtx(role models.Role, channel string) context.Context {
+func userCtx(role domain.Role, channel string) context.Context {
 	ctx := context.WithValue(context.Background(), constants.UserContextKey,
-		models.User{
+		domain.User{
 			ID: "u1", Email: "u@example.com", Role: role,
 			AppAccess: nil, WriteAccess: nil, PrincipalID: "", HasMFA: false, DisplayName: "",
 		})
@@ -81,7 +81,7 @@ func agentClientNotifying(
 	Register(mux, logging.NewNopLogger(),
 		func(next http.HandlerFunc) http.HandlerFunc {
 			return func(w http.ResponseWriter, r *http.Request) {
-				next(w, r.WithContext(userCtx(models.RoleAdmin, channel)))
+				next(w, r.WithContext(userCtx(domain.RoleAdmin, channel)))
 			}
 		},
 		agentaccounts.NewService(
@@ -281,16 +281,16 @@ func TestRevokeRejectsABadOrUnknownID(t *testing.T) {
 func TestCallerFromReadsTheUserChannelAndSession(t *testing.T) {
 	assert.Equal(t, agentaccounts.Caller{}, callerFrom(context.Background()))
 
-	got := callerFrom(userCtx(models.RoleAdmin, constants.ChannelBrowser))
+	got := callerFrom(userCtx(domain.RoleAdmin, constants.ChannelBrowser))
 	assert.Equal(t, "u1", got.UserID)
 	assert.True(t, got.Admin)
 	assert.True(t, got.Browser)
 
-	got = callerFrom(userCtx(models.RoleAgent, constants.ChannelMCP))
+	got = callerFrom(userCtx(domain.RoleAgent, constants.ChannelMCP))
 	assert.False(t, got.Admin)
 	assert.False(t, got.Browser)
 
-	assert.False(t, callerFrom(userCtx(models.RoleAdmin, "")).Browser)
+	assert.False(t, callerFrom(userCtx(domain.RoleAdmin, "")).Browser)
 }
 
 func TestMapErrorGivesEachRefusalItsCode(t *testing.T) {

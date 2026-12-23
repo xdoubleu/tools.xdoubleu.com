@@ -8,7 +8,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const (
@@ -79,7 +79,7 @@ func (s *JobService) CollectSignals(ctx context.Context) error {
 	s.FillDeploy(ctx, tasks)
 	pending := 0
 	for i := range tasks {
-		if tasks[i].Deploy == models.DeployPending {
+		if tasks[i].Deploy == domain.DeployPending {
 			pending++
 		}
 	}

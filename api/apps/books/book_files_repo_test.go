@@ -9,17 +9,17 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 )
 
 // addUniqueBook inserts a book with no ISBN so each call gets a distinct UUID
 // across test runs (no upsert collision).
-func addUniqueBook(t *testing.T) *models.Book {
+func addUniqueBook(t *testing.T) *domain.Book {
 	t.Helper()
 	book, err := testApp.TestSeeds().Repositories.Books.UpsertBook(
 		context.Background(),
-		models.Book{ //nolint:exhaustruct //only required fields; no ISBN to avoid sharing
+		domain.Book{ //nolint:exhaustruct //only required fields; no ISBN to avoid sharing
 			Title:   fmt.Sprintf("unique-book-%s", uuid.NewString()),
 			Authors: []string{"Test Author"},
 		},
@@ -31,13 +31,13 @@ func addUniqueBook(t *testing.T) *models.Book {
 func TestBookFilesRepo_Insert(t *testing.T) {
 	book := addUniqueBook(t)
 
-	f := models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+	f := domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 		BookID:     book.ID,
 		UserID:     userID,
-		Format:     models.FileFormatEPUB,
+		Format:     domain.FileFormatEPUB,
 		StorageKey: "users/test/books/abc/file.epub",
 		SizeBytes:  1024,
-		Status:     models.FileStatusReady,
+		Status:     domain.FileStatusReady,
 	}
 
 	inserted, err := testApp.TestSeeds().Repositories.BookFiles.Insert(
@@ -48,8 +48,8 @@ func TestBookFilesRepo_Insert(t *testing.T) {
 	require.NotNil(t, inserted)
 	assert.Equal(t, f.BookID, inserted.BookID)
 	assert.Equal(t, f.UserID, inserted.UserID)
-	assert.Equal(t, models.FileFormatEPUB, inserted.Format)
-	assert.Equal(t, models.FileStatusReady, inserted.Status)
+	assert.Equal(t, domain.FileFormatEPUB, inserted.Format)
+	assert.Equal(t, domain.FileStatusReady, inserted.Status)
 	assert.NotEqual(t, uuid.Nil, inserted.ID)
 }
 
@@ -57,14 +57,14 @@ func TestBookFilesRepo_GetByID_Found(t *testing.T) {
 	book := addUniqueBook(t)
 
 	chk := "sha256-abc"
-	f := models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+	f := domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 		BookID:     book.ID,
 		UserID:     userID,
-		Format:     models.FileFormatPDF,
+		Format:     domain.FileFormatPDF,
 		StorageKey: "users/test/books/abc/file.pdf",
 		SizeBytes:  2048,
 		Checksum:   &chk,
-		Status:     models.FileStatusReady,
+		Status:     domain.FileStatusReady,
 	}
 
 	inserted, err := testApp.TestSeeds().Repositories.BookFiles.Insert(
@@ -95,14 +95,14 @@ func TestBookFilesRepo_GetByID_NotFound(t *testing.T) {
 func TestBookFilesRepo_ListByBook(t *testing.T) {
 	book := addUniqueBook(t)
 
-	for _, format := range []string{models.FileFormatPDF, models.FileFormatEPUB} {
-		f := models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+	for _, format := range []string{domain.FileFormatPDF, domain.FileFormatEPUB} {
+		f := domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 			BookID:     book.ID,
 			UserID:     userID,
 			Format:     format,
 			StorageKey: "users/test/books/" + format + "/file." + format,
 			SizeBytes:  512,
-			Status:     models.FileStatusReady,
+			Status:     domain.FileStatusReady,
 		}
 		_, err := testApp.TestSeeds().Repositories.BookFiles.Insert(context.Background(), f)
 		require.NoError(t, err)
@@ -132,13 +132,13 @@ func TestBookFilesRepo_ListByBook_Empty(t *testing.T) {
 func TestBookFilesRepo_GetByBookAndFormat_Found(t *testing.T) {
 	book := addUniqueBook(t)
 
-	f := models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+	f := domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 		BookID:     book.ID,
 		UserID:     userID,
-		Format:     models.FileFormatKEPUB,
+		Format:     domain.FileFormatKEPUB,
 		StorageKey: "users/test/books/kepub/file.kepub",
 		SizeBytes:  4096,
-		Status:     models.FileStatusConverting,
+		Status:     domain.FileStatusConverting,
 	}
 
 	inserted, err := testApp.TestSeeds().Repositories.BookFiles.Insert(
@@ -148,17 +148,17 @@ func TestBookFilesRepo_GetByBookAndFormat_Found(t *testing.T) {
 	require.NoError(t, err)
 
 	got, err := testApp.TestSeeds().Repositories.BookFiles.GetByBookAndFormat(
-		context.Background(), userID, book.ID, models.FileFormatKEPUB,
+		context.Background(), userID, book.ID, domain.FileFormatKEPUB,
 	)
 	require.NoError(t, err)
 	require.NotNil(t, got)
 	assert.Equal(t, inserted.ID, got.ID)
-	assert.Equal(t, models.FileStatusConverting, got.Status)
+	assert.Equal(t, domain.FileStatusConverting, got.Status)
 }
 
 func TestBookFilesRepo_GetByBookAndFormat_NotFound(t *testing.T) {
 	got, err := testApp.TestSeeds().Repositories.BookFiles.GetByBookAndFormat(
-		context.Background(), userID, uuid.New(), models.FileFormatEPUB,
+		context.Background(), userID, uuid.New(), domain.FileFormatEPUB,
 	)
 	assert.ErrorIs(t, err, database.ErrResourceNotFound)
 	assert.Nil(t, got)
@@ -167,13 +167,13 @@ func TestBookFilesRepo_GetByBookAndFormat_NotFound(t *testing.T) {
 func TestBookFilesRepo_UpdateStatus(t *testing.T) {
 	book := addUniqueBook(t)
 
-	f := models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+	f := domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 		BookID:     book.ID,
 		UserID:     userID,
-		Format:     models.FileFormatKEPUB,
+		Format:     domain.FileFormatKEPUB,
 		StorageKey: "users/test/books/kepub/update.kepub",
 		SizeBytes:  1024,
-		Status:     models.FileStatusConverting,
+		Status:     domain.FileStatusConverting,
 	}
 
 	inserted, err := testApp.TestSeeds().Repositories.BookFiles.Insert(
@@ -183,7 +183,7 @@ func TestBookFilesRepo_UpdateStatus(t *testing.T) {
 	require.NoError(t, err)
 
 	err = testApp.TestSeeds().Repositories.BookFiles.UpdateStatus(
-		context.Background(), inserted.ID, models.FileStatusReady,
+		context.Background(), inserted.ID, domain.FileStatusReady,
 	)
 	require.NoError(t, err)
 
@@ -192,19 +192,19 @@ func TestBookFilesRepo_UpdateStatus(t *testing.T) {
 		inserted.ID,
 	)
 	require.NoError(t, err)
-	assert.Equal(t, models.FileStatusReady, got.Status)
+	assert.Equal(t, domain.FileStatusReady, got.Status)
 }
 
 func TestBookFilesRepo_Delete(t *testing.T) {
 	book := addUniqueBook(t)
 
-	f := models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+	f := domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 		BookID:     book.ID,
 		UserID:     userID,
-		Format:     models.FileFormatPDF,
+		Format:     domain.FileFormatPDF,
 		StorageKey: "users/test/books/pdf/delete.pdf",
 		SizeBytes:  256,
-		Status:     models.FileStatusReady,
+		Status:     domain.FileStatusReady,
 	}
 
 	inserted, err := testApp.TestSeeds().Repositories.BookFiles.Insert(
@@ -230,13 +230,13 @@ func TestBookFilesRepo_Delete(t *testing.T) {
 func TestBookFilesRepo_FilesByUser_PDFOnly(t *testing.T) {
 	book := addUniqueBook(t)
 
-	f := models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+	f := domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 		BookID:     book.ID,
 		UserID:     userID,
-		Format:     models.FileFormatPDF,
+		Format:     domain.FileFormatPDF,
 		StorageKey: "users/test/books/pdf/formats.pdf",
 		SizeBytes:  512,
-		Status:     models.FileStatusReady,
+		Status:     domain.FileStatusReady,
 	}
 	_, err := testApp.TestSeeds().Repositories.BookFiles.Insert(context.Background(), f)
 	require.NoError(t, err)
@@ -246,20 +246,20 @@ func TestBookFilesRepo_FilesByUser_PDFOnly(t *testing.T) {
 		userID,
 	)
 	require.NoError(t, err)
-	assert.Contains(t, result[book.ID].Formats, models.FileFormatPDF)
-	assert.NotContains(t, result[book.ID].Formats, models.FileFormatEPUB)
+	assert.Contains(t, result[book.ID].Formats, domain.FileFormatPDF)
+	assert.NotContains(t, result[book.ID].Formats, domain.FileFormatEPUB)
 }
 
 func TestBookFilesRepo_FilesByUser_EPUBOnly(t *testing.T) {
 	book := addUniqueBook(t)
 
-	f := models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+	f := domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 		BookID:     book.ID,
 		UserID:     userID,
-		Format:     models.FileFormatEPUB,
+		Format:     domain.FileFormatEPUB,
 		StorageKey: "users/test/books/epub/formats.epub",
 		SizeBytes:  512,
-		Status:     models.FileStatusReady,
+		Status:     domain.FileStatusReady,
 	}
 	_, err := testApp.TestSeeds().Repositories.BookFiles.Insert(context.Background(), f)
 	require.NoError(t, err)
@@ -269,21 +269,21 @@ func TestBookFilesRepo_FilesByUser_EPUBOnly(t *testing.T) {
 		userID,
 	)
 	require.NoError(t, err)
-	assert.Contains(t, result[book.ID].Formats, models.FileFormatEPUB)
-	assert.NotContains(t, result[book.ID].Formats, models.FileFormatPDF)
+	assert.Contains(t, result[book.ID].Formats, domain.FileFormatEPUB)
+	assert.NotContains(t, result[book.ID].Formats, domain.FileFormatPDF)
 }
 
 func TestBookFilesRepo_FilesByUser_BothFormats(t *testing.T) {
 	book := addUniqueBook(t)
 
-	for _, format := range []string{models.FileFormatPDF, models.FileFormatEPUB} {
-		f := models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+	for _, format := range []string{domain.FileFormatPDF, domain.FileFormatEPUB} {
+		f := domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 			BookID:     book.ID,
 			UserID:     userID,
 			Format:     format,
 			StorageKey: "users/test/books/" + format + "/both." + format,
 			SizeBytes:  512,
-			Status:     models.FileStatusReady,
+			Status:     domain.FileStatusReady,
 		}
 		_, err := testApp.TestSeeds().Repositories.BookFiles.Insert(context.Background(), f)
 		require.NoError(t, err)
@@ -296,7 +296,7 @@ func TestBookFilesRepo_FilesByUser_BothFormats(t *testing.T) {
 	require.NoError(t, err)
 	assert.ElementsMatch(
 		t,
-		[]string{models.FileFormatEPUB, models.FileFormatPDF},
+		[]string{domain.FileFormatEPUB, domain.FileFormatPDF},
 		result[book.ID].Formats,
 	)
 }
@@ -304,13 +304,13 @@ func TestBookFilesRepo_FilesByUser_BothFormats(t *testing.T) {
 func TestBookFilesRepo_FilesByUser_KEPUBExcluded(t *testing.T) {
 	book := addUniqueBook(t)
 
-	f := models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+	f := domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 		BookID:     book.ID,
 		UserID:     userID,
-		Format:     models.FileFormatKEPUB,
+		Format:     domain.FileFormatKEPUB,
 		StorageKey: "users/test/books/kepub/excluded.kepub",
 		SizeBytes:  512,
-		Status:     models.FileStatusReady,
+		Status:     domain.FileStatusReady,
 	}
 	inserted, err := testApp.TestSeeds().Repositories.BookFiles.Insert(
 		context.Background(),
@@ -326,7 +326,7 @@ func TestBookFilesRepo_FilesByUser_KEPUBExcluded(t *testing.T) {
 	assert.Empty(t, result[book.ID].Formats)
 	assert.Equal(
 		t,
-		map[string]string{models.FileFormatKEPUB: inserted.ID.String() + ":0"},
+		map[string]string{domain.FileFormatKEPUB: inserted.ID.String() + ":0"},
 		result[book.ID].Versions,
 	)
 }
@@ -334,13 +334,13 @@ func TestBookFilesRepo_FilesByUser_KEPUBExcluded(t *testing.T) {
 func TestBookFilesRepo_FilesByUser_NotReadyExcluded(t *testing.T) {
 	book := addUniqueBook(t)
 
-	f := models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+	f := domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 		BookID:     book.ID,
 		UserID:     userID,
-		Format:     models.FileFormatEPUB,
+		Format:     domain.FileFormatEPUB,
 		StorageKey: "users/test/books/epub/converting.epub",
 		SizeBytes:  512,
-		Status:     models.FileStatusConverting,
+		Status:     domain.FileStatusConverting,
 	}
 	_, err := testApp.TestSeeds().Repositories.BookFiles.Insert(context.Background(), f)
 	require.NoError(t, err)
@@ -359,27 +359,27 @@ func TestBookFilesRepo_FilesByUser_NotReadyExcluded(t *testing.T) {
 func TestBookFilesRepo_FilesByUser_VersionsFollowServedFile(t *testing.T) {
 	book := addUniqueBook(t)
 
-	insert := func(format, key string) *models.BookFile {
+	insert := func(format, key string) *domain.BookFile {
 		f, err := testApp.TestSeeds().Repositories.BookFiles.Insert(
 			context.Background(),
-			models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+			domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 				BookID:     book.ID,
 				UserID:     userID,
 				Format:     format,
 				StorageKey: key,
 				SizeBytes:  512,
-				Status:     models.FileStatusReady,
+				Status:     domain.FileStatusReady,
 			},
 		)
 		require.NoError(t, err)
 		return f
 	}
-	epub := insert(models.FileFormatEPUB, "users/test/books/epub/v1.epub")
-	insert(models.FileFormatEPUB, "users/test/books/epub/v2.epub")
-	kepub := insert(models.FileFormatKEPUB, "users/test/books/kepub/v1.kepub")
+	epub := insert(domain.FileFormatEPUB, "users/test/books/epub/v1.epub")
+	insert(domain.FileFormatEPUB, "users/test/books/epub/v2.epub")
+	kepub := insert(domain.FileFormatKEPUB, "users/test/books/kepub/v1.kepub")
 
 	served, err := testApp.TestSeeds().Repositories.BookFiles.GetByBookAndFormat(
-		context.Background(), userID, book.ID, models.FileFormatEPUB,
+		context.Background(), userID, book.ID, domain.FileFormatEPUB,
 	)
 	require.NoError(t, err)
 	require.Equal(t, epub.ID, served.ID)
@@ -393,10 +393,10 @@ func TestBookFilesRepo_FilesByUser_VersionsFollowServedFile(t *testing.T) {
 		userID,
 	)
 	require.NoError(t, err)
-	assert.Equal(t, []string{models.FileFormatEPUB}, result[book.ID].Formats)
+	assert.Equal(t, []string{domain.FileFormatEPUB}, result[book.ID].Formats)
 	assert.Equal(t, map[string]string{
-		models.FileFormatEPUB:  epub.ID.String() + ":0",
-		models.FileFormatKEPUB: kepub.ID.String() + ":7",
+		domain.FileFormatEPUB:  epub.ID.String() + ":0",
+		domain.FileFormatKEPUB: kepub.ID.String() + ":7",
 	}, result[book.ID].Versions)
 }
 
@@ -405,13 +405,13 @@ func TestBookFilesRepo_FilesByUser_VersionsFollowServedFile(t *testing.T) {
 func TestBookFilesRepo_FilesByUser_ServedFileNotReady(t *testing.T) {
 	book := addUniqueBook(t)
 
-	for _, status := range []string{models.FileStatusConverting, models.FileStatusReady} {
+	for _, status := range []string{domain.FileStatusConverting, domain.FileStatusReady} {
 		_, err := testApp.TestSeeds().Repositories.BookFiles.Insert(
 			context.Background(),
-			models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+			domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 				BookID:     book.ID,
 				UserID:     userID,
-				Format:     models.FileFormatEPUB,
+				Format:     domain.FileFormatEPUB,
 				StorageKey: "users/test/books/epub/" + status + ".epub",
 				SizeBytes:  512,
 				Status:     status,
@@ -425,6 +425,6 @@ func TestBookFilesRepo_FilesByUser_ServedFileNotReady(t *testing.T) {
 		userID,
 	)
 	require.NoError(t, err)
-	assert.Equal(t, []string{models.FileFormatEPUB}, result[book.ID].Formats)
+	assert.Equal(t, []string{domain.FileFormatEPUB}, result[book.ID].Formats)
 	assert.Empty(t, result[book.ID].Versions)
 }

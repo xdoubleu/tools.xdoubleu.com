@@ -10,11 +10,11 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/oauth2"
 
-	"tools.xdoubleu.com/apps/learningpaths/internal/models"
+	"tools.xdoubleu.com/apps/learningpaths/internal/domain"
 	"tools.xdoubleu.com/apps/learningpaths/internal/repositories"
 	"tools.xdoubleu.com/apps/learningpaths/internal/todoist"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/oauthconn"
 )
 
@@ -25,15 +25,15 @@ var ErrTodoistNotConnected = oauthconn.ErrNotConnected
 // TodoistConnections is the oauth-connections surface TodoistService needs: a
 // connected check plus per-user token lookup and connection mutation.
 type TodoistConnections interface {
-	Status(ctx context.Context, userID string) (*sharedmodels.OAuthConnection, error)
+	Status(ctx context.Context, userID string) (*shareddomain.OAuthConnection, error)
 	Upsert(
-		ctx context.Context, userID string, provider sharedmodels.OAuthProvider,
+		ctx context.Context, userID string, provider shareddomain.OAuthProvider,
 		tok *oauth2.Token, requestedScope string,
 	) error
 	Delete(
 		ctx context.Context,
 		userID string,
-		provider sharedmodels.OAuthProvider,
+		provider shareddomain.OAuthProvider,
 	) error
 	ForUser(userID string) repositories.UserScopedOAuthStore
 	TodoistUserIDs(ctx context.Context) ([]string, error)
@@ -51,7 +51,7 @@ type TodoistService struct {
 	newClient func(oauthconn.TokenFunc) todoist.Client
 	// resolveItems derives book-linked items' Completed before the active
 	// module is picked; nil leaves the stored flags.
-	resolveItems func(ctx context.Context, userID string, modules []models.Module) error
+	resolveItems func(ctx context.Context, userID string, modules []domain.Module) error
 	// syncMu serializes syncs so a request and the resync job never both
 	// create a path's task.
 	syncMu sync.Mutex
@@ -77,7 +77,7 @@ func NewTodoistService(
 // AuthorizeURL issues a CSRF state for userID and returns the authorize URL.
 // The callback leg is plain HTTP (routes.go).
 func (s *TodoistService) AuthorizeURL(userID string) string {
-	state := s.state.New(sharedmodels.OAuthProviderTodoist, userID)
+	state := s.state.New(shareddomain.OAuthProviderTodoist, userID)
 	return s.conf.AuthCodeURL(
 		state, oauth2.AccessTypeOffline,
 		oauth2.SetAuthURLParam("scope", todoist.ScopeParam(s.conf.Scopes)),
@@ -92,7 +92,7 @@ func (s *TodoistService) HandleCallback(
 	ctx context.Context, sessionUserID, state, code string,
 ) (string, error) {
 	provider, userID, ok := s.state.Consume(state)
-	if !ok || provider != sharedmodels.OAuthProviderTodoist ||
+	if !ok || provider != shareddomain.OAuthProviderTodoist ||
 		userID != sessionUserID {
 		return "", errors.New("todoist: invalid or expired oauth state")
 	}
@@ -103,7 +103,7 @@ func (s *TodoistService) HandleCallback(
 	}
 
 	if err = s.oauthRepo.Upsert(
-		ctx, userID, sharedmodels.OAuthProviderTodoist, tok,
+		ctx, userID, shareddomain.OAuthProviderTodoist, tok,
 		todoist.ScopeParam(s.conf.Scopes),
 	); err != nil {
 		return "", err
@@ -114,7 +114,7 @@ func (s *TodoistService) HandleCallback(
 
 // Disconnect removes userID's stored Todoist connection, if any.
 func (s *TodoistService) Disconnect(ctx context.Context, userID string) error {
-	return s.oauthRepo.Delete(ctx, userID, sharedmodels.OAuthProviderTodoist)
+	return s.oauthRepo.Delete(ctx, userID, shareddomain.OAuthProviderTodoist)
 }
 
 // ConnectionStatus is userID's Todoist connection state.
@@ -162,7 +162,7 @@ type SyncState struct {
 	ProjectID    string
 	ActiveModule string
 	Paused       bool
-	Items        []models.Item
+	Items        []domain.Item
 }
 
 // SyncState reads userID's Todoist state for pathID without calling Todoist.
@@ -210,8 +210,8 @@ func (s *TodoistService) SyncState(
 
 // pathPlan is one path with its modules, loaded for a sync.
 type pathPlan struct {
-	lp      *models.LearningPath
-	modules []models.Module
+	lp      *domain.LearningPath
+	modules []domain.Module
 }
 
 // SyncUser reconciles userID's Todoist project with every path: each unpaused
@@ -270,8 +270,8 @@ func (s *TodoistService) ResyncAll(ctx context.Context) error {
 func (s *TodoistService) DeletePath(
 	ctx context.Context,
 	userID string,
-	lp *models.LearningPath,
-	modules []models.Module,
+	lp *domain.LearningPath,
+	modules []domain.Module,
 ) error {
 	connected, err := s.syncable(ctx, userID)
 	if err != nil || !connected {
@@ -292,7 +292,7 @@ func (s *TodoistService) DeletePath(
 // ClearTasks deletes every task modules' items carry; a no-op when Todoist
 // is disconnected.
 func (s *TodoistService) ClearTasks(
-	ctx context.Context, userID string, modules []models.Module,
+	ctx context.Context, userID string, modules []domain.Module,
 ) error {
 	connected, err := s.syncable(ctx, userID)
 	if err != nil || !connected {
@@ -303,13 +303,13 @@ func (s *TodoistService) ClearTasks(
 
 func (s *TodoistService) userClient(userID string) todoist.Client {
 	return s.newClient(oauthconn.NewTokenFunc(
-		s.oauthRepo.ForUser(userID), sharedmodels.OAuthProviderTodoist, s.conf,
+		s.oauthRepo.ForUser(userID), shareddomain.OAuthProviderTodoist, s.conf,
 	))
 }
 
 func (s *TodoistService) loadModules(
 	ctx context.Context, userID string, pathID uuid.UUID,
-) ([]models.Module, error) {
+) ([]domain.Module, error) {
 	modules, err := s.learningPaths.GetModules(ctx, pathID)
 	if err != nil {
 		return nil, err
@@ -324,7 +324,7 @@ func (s *TodoistService) loadModules(
 
 // activeModule returns the index of the first module with an incomplete item,
 // or -1 when every module is done.
-func activeModule(modules []models.Module) int {
+func activeModule(modules []domain.Module) int {
 	for i := range modules {
 		for _, it := range modules[i].Items {
 			if !it.Completed {
@@ -338,7 +338,7 @@ func activeModule(modules []models.Module) int {
 // pathNextItem is a path's next item, or nil when paused or done: the first
 // incomplete item of the active module, unless a book in that module is
 // already being read, in which case the furthest-along one.
-func pathNextItem(p pathPlan) *models.Item {
+func pathNextItem(p pathPlan) *domain.Item {
 	if p.lp.Paused {
 		return nil
 	}
@@ -347,7 +347,7 @@ func pathNextItem(p pathPlan) *models.Item {
 		return nil
 	}
 	items := p.modules[active].Items
-	var next, started *models.Item
+	var next, started *domain.Item
 	for j := range items {
 		it := &items[j]
 		if it.Completed {
@@ -368,14 +368,14 @@ func pathNextItem(p pathPlan) *models.Item {
 }
 
 // bookProgress is a linked book's reading progress, 0 when not book-linked.
-func bookProgress(it models.Item) int {
+func bookProgress(it domain.Item) int {
 	if it.LinkedBook == nil {
 		return 0
 	}
 	return it.LinkedBook.ProgressPercent
 }
 
-func hasTask(it models.Item) bool {
+func hasTask(it domain.Item) bool {
 	return it.TodoistTaskID != nil && *it.TodoistTaskID != ""
 }
 
@@ -390,7 +390,7 @@ func selectNextItems(plans []pathPlan) map[uuid.UUID]bool {
 			if it == nil || hasTask(*it) != holders {
 				continue
 			}
-			itemType := models.NormalizeItemType(it.Type)
+			itemType := domain.NormalizeItemType(it.Type)
 			if taken[itemType] {
 				continue
 			}
@@ -403,7 +403,7 @@ func selectNextItems(plans []pathPlan) map[uuid.UUID]bool {
 
 // forgetTasks clears stored task ids without calling Todoist.
 func (s *TodoistService) forgetTasks(
-	ctx context.Context, modules []models.Module,
+	ctx context.Context, modules []domain.Module,
 ) error {
 	for i := range modules {
 		for j := range modules[i].Items {
@@ -445,7 +445,7 @@ func (s *TodoistService) clearUnselected(
 
 // clearTasks removes (and forgets) every task modules' items carry.
 func (s *TodoistService) clearTasks(
-	ctx context.Context, client todoist.Client, modules []models.Module,
+	ctx context.Context, client todoist.Client, modules []domain.Module,
 ) error {
 	for i := range modules {
 		for j := range modules[i].Items {
@@ -460,7 +460,7 @@ func (s *TodoistService) clearTasks(
 // deleteTask removes it's task, if any. Deleting a task Todoist no longer
 // knows is not an error, so retries stay idempotent.
 func (s *TodoistService) deleteTask(
-	ctx context.Context, client todoist.Client, it *models.Item,
+	ctx context.Context, client todoist.Client, it *domain.Item,
 ) error {
 	if !hasTask(*it) {
 		return nil
@@ -555,7 +555,7 @@ func (s *TodoistService) ensureProject(
 func (s *TodoistService) ensureSection(
 	ctx context.Context,
 	client todoist.Client,
-	lp *models.LearningPath,
+	lp *domain.LearningPath,
 	projectID string,
 	projectCreated bool,
 ) (string, error) {

@@ -3,8 +3,8 @@ package account
 import (
 	"context"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/models"
 )
 
 type AppUsersRepository struct {
@@ -26,7 +26,7 @@ func (r *AppUsersRepository) Upsert(ctx context.Context, id, email string) error
 	return err
 }
 
-func (r *AppUsersRepository) GetAll(ctx context.Context) ([]models.User, error) {
+func (r *AppUsersRepository) GetAll(ctx context.Context) ([]domain.User, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT id, email, role FROM global.app_users
 		WHERE role NOT IN ('service', 'agent')
@@ -37,9 +37,9 @@ func (r *AppUsersRepository) GetAll(ctx context.Context) ([]models.User, error) 
 	}
 	defer rows.Close()
 
-	var users []models.User
+	var users []domain.User
 	for rows.Next() {
-		var u models.User
+		var u domain.User
 		u.AppAccess = []string{}
 		if err = rows.Scan(&u.ID, &u.Email, &u.Role); err != nil {
 			return nil, err
@@ -57,8 +57,8 @@ func (r *AppUsersRepository) GetAll(ctx context.Context) ([]models.User, error) 
 func (r *AppUsersRepository) GetByID(
 	ctx context.Context,
 	id string,
-) (*models.User, error) {
-	var u models.User
+) (*domain.User, error) {
+	var u domain.User
 	u.AppAccess = []string{}
 	u.WriteAccess = []string{}
 
@@ -130,7 +130,7 @@ func (r *AppUsersRepository) SetTabPins(
 
 func (r *AppUsersRepository) GetAllWithAccess(
 	ctx context.Context,
-) ([]models.User, error) {
+) ([]domain.User, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT u.id, u.email, u.role, COALESCE(u.display_name, ''),
 		       COALESCE(array_agg(a.app_name) FILTER (WHERE a.app_name IS NOT NULL), '{}')
@@ -149,9 +149,9 @@ func (r *AppUsersRepository) GetAllWithAccess(
 	}
 	defer rows.Close()
 
-	var users []models.User
+	var users []domain.User
 	for rows.Next() {
-		var u models.User
+		var u domain.User
 		u.AppAccess = []string{}
 		err = rows.Scan(&u.ID, &u.Email, &u.Role, &u.DisplayName, &u.AppAccess)
 		if err != nil {
@@ -166,7 +166,7 @@ func (r *AppUsersRepository) GetAllWithAccess(
 func (r *AppUsersRepository) SetRole(
 	ctx context.Context,
 	userID string,
-	role models.Role,
+	role domain.Role,
 ) error {
 	_, err := r.db.Exec(ctx,
 		`UPDATE global.app_users SET role = $2 WHERE id = $1 AND role <> 'agent'`,

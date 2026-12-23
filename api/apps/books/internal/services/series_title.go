@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 // titleSeriesSuffix matches the Goodreads-style "(Series, #N)" title suffix.
@@ -23,7 +23,7 @@ const maxStorySeriesTotal = 100
 // splitSeriesTitle strips a "(Series, #N)" suffix from a title and returns the
 // series it named. A title without the suffix comes back unchanged with a nil
 // hint.
-func splitSeriesTitle(title string) (string, *models.BookSeries) {
+func splitSeriesTitle(title string) (string, *domain.BookSeries) {
 	m := titleSeriesSuffix.FindStringSubmatch(strings.TrimSpace(title))
 	if m == nil {
 		return title, nil
@@ -32,18 +32,18 @@ func splitSeriesTitle(title string) (string, *models.BookSeries) {
 	if err != nil {
 		return title, nil
 	}
-	return strings.TrimSpace(m[1]), &models.BookSeries{
+	return strings.TrimSpace(m[1]), &domain.BookSeries{
 		Name: strings.TrimSpace(m[2]), Position: &pos, PositionEnd: nil, Total: nil,
 	}
 }
 
 // chooseSeries picks the book's series: the candidate matching the title hint,
 // else the proposal's own pick, else the hint alone.
-func chooseSeries(p SourceProposal, hint *models.BookSeries) *models.BookSeries {
+func chooseSeries(p SourceProposal, hint *domain.BookSeries) *domain.BookSeries {
 	if hint != nil {
 		for _, alt := range p.SeriesAlts {
 			if sameSeriesName(alt.Name, hint.Name) {
-				return &models.BookSeries{
+				return &domain.BookSeries{
 					Name: alt.Name, Position: alt.Position, PositionEnd: nil, Total: alt.Total,
 				}
 			}
@@ -83,7 +83,7 @@ const maxCoveredVolumes = 20
 // detectCoveredEnd returns the last volume an omnibus covers when its title or
 // description names a span starting at the book's own position; nil otherwise,
 // leaving anything unclear to the manual edit.
-func detectCoveredEnd(series *models.BookSeries, texts ...string) *float64 {
+func detectCoveredEnd(series *domain.BookSeries, texts ...string) *float64 {
 	if series == nil || series.Position == nil {
 		return nil
 	}

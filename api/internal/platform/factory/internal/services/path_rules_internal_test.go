@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 type filesGitHub struct {
@@ -33,26 +33,26 @@ func TestAfterMergeStatusDecisionDocGoesToTesting(t *testing.T) {
 		name   string
 		labels []string
 		files  []string
-		want   models.Status
+		want   domain.Status
 		note   bool
 	}{
-		{"adr only", nil, []string{"docs/engineering/x.md"}, models.StatusTesting, true},
-		{"plain docs", nil, []string{"docs/notes.md"}, models.StatusDone, false},
+		{"adr only", nil, []string{"docs/engineering/x.md"}, domain.StatusTesting, true},
+		{"plain docs", nil, []string{"docs/notes.md"}, domain.StatusDone, false},
 		{"sandbox label with adr", []string{"factory-sandbox"},
 			[]string{"docs/engineering/x.md", "factory-runner/Containerfile"},
-			models.StatusTesting, true},
+			domain.StatusTesting, true},
 		{"routine-found", []string{"routine-found"},
-			[]string{"web/a.tsx"}, models.StatusDone, false},
+			[]string{"web/a.tsx"}, domain.StatusDone, false},
 		{"routine-found with adr", []string{"routine-found"},
-			[]string{"docs/engineering/x.md"}, models.StatusTesting, true},
+			[]string{"docs/engineering/x.md"}, domain.StatusTesting, true},
 		{"sandbox label without adr", []string{"factory-sandbox"},
-			[]string{"web/a.tsx"}, models.StatusDone, false},
+			[]string{"web/a.tsx"}, domain.StatusDone, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := new(JobService)
 			s.github = NewGitHubRef(filesGitHub{GitHub: nil, files: tt.files})
-			task := new(models.Task)
+			task := new(domain.Task)
 			task.Labels = tt.labels
 			got, note := s.afterMergeStatus(t.Context(), task, pr)
 			assert.Equal(t, tt.want, got)

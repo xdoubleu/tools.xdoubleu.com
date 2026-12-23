@@ -10,13 +10,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
-	sharedmodels "tools.xdoubleu.com/internal/models"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 )
 
 func userCtx() context.Context {
 	return contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)

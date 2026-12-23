@@ -13,7 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // Pull request, CI and review states, as the factory shows them.
@@ -195,12 +195,12 @@ var ErrGitHubFailed = errors.New("could not get a token from GitHub")
 func (s *JobService) RunningRepo(
 	ctx context.Context,
 	runnerID, jobID uuid.UUID,
-) (*models.Repo, error) {
+) (*domain.Repo, error) {
 	job, err := s.jobs.Get(ctx, jobID)
 	if err != nil {
 		return nil, err
 	}
-	if job.Status != models.JobRunning {
+	if job.Status != domain.JobRunning {
 		return nil, conflict("the job is no longer running")
 	}
 	if job.RunnerID == nil || *job.RunnerID != runnerID {
@@ -238,7 +238,7 @@ var pullPath = regexp.MustCompile(`^/([^/]+)/([^/]+)/pull/([1-9][0-9]*)$`)
 // pullNumber is the number of raw, if it is the address of a pull request of the
 // repo, as GitHub writes it. The runner reports it, so it is checked: a link on a
 // task must lead to GitHub and to this repo's pulls, nowhere else.
-func pullNumber(raw string, repo *models.Repo) (int, bool) {
+func pullNumber(raw string, repo *domain.Repo) (int, bool) {
 	u, err := url.Parse(raw)
 	if err != nil || u.Scheme != "https" || u.Host != "github.com" ||
 		u.User != nil || u.RawQuery != "" || u.Fragment != "" {
@@ -253,14 +253,14 @@ func pullNumber(raw string, repo *models.Repo) (int, bool) {
 	return n, err == nil
 }
 
-func ownPullRequest(raw string, repo *models.Repo) bool {
+func ownPullRequest(raw string, repo *domain.Repo) bool {
 	_, ok := pullNumber(raw, repo)
 	return ok
 }
 
 // repoAccess is what the App can do on repo; unknown without an App or when
 // GitHub fails to answer.
-func repoAccess(ctx context.Context, gh AccessSource, repo *models.Repo) RepoAccess {
+func repoAccess(ctx context.Context, gh AccessSource, repo *domain.Repo) RepoAccess {
 	if gh == nil {
 		return RepoAccess{Known: false, Covered: false, InstallURL: ""}
 	}
@@ -274,7 +274,7 @@ func repoAccess(ctx context.Context, gh AccessSource, repo *models.Repo) RepoAcc
 
 // notCoveredReason is why no job runs on repo while the App can't push to it;
 // empty when the repo is covered or that isn't known.
-func notCoveredReason(access RepoAccess, repo *models.Repo) string {
+func notCoveredReason(access RepoAccess, repo *domain.Repo) string {
 	if !access.Known || access.Covered {
 		return ""
 	}
@@ -287,7 +287,7 @@ func notCoveredReason(access RepoAccess, repo *models.Repo) string {
 }
 
 // requireCovered refuses to queue a job the App could not publish.
-func (s *JobService) requireCovered(ctx context.Context, repo *models.Repo) error {
+func (s *JobService) requireCovered(ctx context.Context, repo *domain.Repo) error {
 	access := repoAccess(ctx, s.github.Get(), repo)
 	if reason := notCoveredReason(access, repo); reason != "" {
 		return conflict("not run: " + reason)

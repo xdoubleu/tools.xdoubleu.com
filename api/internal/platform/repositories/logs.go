@@ -10,8 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/models"
 )
 
 type LogsRepository struct {
@@ -29,7 +29,7 @@ const insertLogEntrySQL = `
 
 // logEntryArgs binds AttrsJSON as a string: under the simple protocol
 // (pooler) []byte is sent as bytea hex, which JSONB rejects.
-func logEntryArgs(entry models.LogEntry) []any {
+func logEntryArgs(entry domain.LogEntry) []any {
 	var attrs *string
 	if entry.AttrsJSON != nil {
 		s := string(entry.AttrsJSON)
@@ -39,7 +39,7 @@ func logEntryArgs(entry models.LogEntry) []any {
 }
 
 // Insert records one log entry. AttrsJSON may be nil.
-func (r *LogsRepository) Insert(ctx context.Context, entry models.LogEntry) error {
+func (r *LogsRepository) Insert(ctx context.Context, entry domain.LogEntry) error {
 	_, err := r.db.Exec(ctx, insertLogEntrySQL, logEntryArgs(entry)...)
 	return err
 }
@@ -47,7 +47,7 @@ func (r *LogsRepository) Insert(ctx context.Context, entry models.LogEntry) erro
 // InsertBatch records entries in one round trip, all or none.
 func (r *LogsRepository) InsertBatch(
 	ctx context.Context,
-	entries []models.LogEntry,
+	entries []domain.LogEntry,
 ) error {
 	//nolint:exhaustruct //QueuedQueries is populated by Queue below
 	batch := &pgx.Batch{}
@@ -89,7 +89,7 @@ func logLevelRank(level string) (int, error) {
 func (r *LogsRepository) Query(
 	ctx context.Context,
 	f LogsFilter,
-) ([]models.LogEntry, error) {
+) ([]domain.LogEntry, error) {
 	minRank, err := logLevelRank(f.MinLevel)
 	if err != nil {
 		return nil, err
@@ -122,9 +122,9 @@ func (r *LogsRepository) Query(
 	}
 	defer rows.Close()
 
-	var entries []models.LogEntry
+	var entries []domain.LogEntry
 	for rows.Next() {
-		var e models.LogEntry
+		var e domain.LogEntry
 		if err = rows.Scan(
 			&e.OccurredAt, &e.Source, &e.Level, &e.Message, &e.AttrsJSON,
 		); err != nil {

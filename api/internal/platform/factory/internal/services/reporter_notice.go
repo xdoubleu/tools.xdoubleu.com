@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // ReporterMail emails a user who reported a problem.
@@ -38,10 +38,10 @@ func NotifyReporters(store TaskStore, mail ReporterMail) TaskStore {
 func (n reporterNotices) Move(
 	ctx context.Context,
 	id uuid.UUID,
-	status models.Status,
-) (*models.Task, error) {
+	status domain.Status,
+) (*domain.Task, error) {
 	task, err := n.TaskStore.Move(ctx, id, status)
-	if err != nil || status != models.StatusDone {
+	if err != nil || status != domain.StatusDone {
 		return task, err
 	}
 	// The move is done: a failure to tell the reporter must not undo or fail it.

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/repositories"
 	"tools.xdoubleu.com/apps/books/pkg/hardcover"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
@@ -24,7 +24,7 @@ func TestBuildResyncProposals_RecordsScanStatus(t *testing.T) {
 	id := uuid.New()
 	isbn := "9780140449112"
 	repo := &fakeBooksResync{ //nolint:exhaustruct //zero values fine
-		books: []models.Book{
+		books: []domain.Book{
 			//nolint:exhaustruct // partial
 			{ID: id, Title: "Found In UniCat Only", ISBN13: &isbn},
 		},
@@ -62,7 +62,7 @@ func TestBuildResyncProposals_Hardcover_FoundByISBN(t *testing.T) {
 	id := uuid.New()
 	isbn := "9780140449112"
 	repo := &fakeBooksResync{ //nolint:exhaustruct //zero values fine
-		books: []models.Book{
+		books: []domain.Book{
 			//nolint:exhaustruct // partial
 			{ID: id, Title: "The Odyssey", ISBN13: &isbn},
 		},
@@ -93,7 +93,7 @@ func TestBuildResyncProposals_Hardcover_FoundByISBN(t *testing.T) {
 func TestBuildResyncProposals_ScanStatus_UnsearchableAllNil(t *testing.T) {
 	id := uuid.New()
 	repo := &fakeBooksResync{ //nolint:exhaustruct //zero values fine
-		books: []models.Book{{ID: id}}, //nolint:exhaustruct // no ISBN, no title
+		books: []domain.Book{{ID: id}}, //nolint:exhaustruct // no ISBN, no title
 	}
 	svc := &BookService{ //nolint:exhaustruct // partial
 		logger:       logging.NewNopLogger(),
@@ -117,7 +117,7 @@ func TestBuildResyncProposals_ScanStatusError_NonFatal(t *testing.T) {
 	id := uuid.New()
 	isbn := "9780140449112"
 	repo := &fakeBooksResync{ //nolint:exhaustruct //zero values fine
-		books: []models.Book{
+		books: []domain.Book{
 			{ID: id, Title: "Some Book", ISBN13: &isbn}, //nolint:exhaustruct // partial
 		},
 		scanStatusErr: errors.New("db down"),
@@ -142,14 +142,14 @@ func TestBuildResyncProposals_ScanStatusError_NonFatal(t *testing.T) {
 func TestGetBookSources_Override_ForcesSearchAndSkipsGuards(t *testing.T) {
 	bookID := uuid.New()
 	isbn := "9780140449112"
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		ID:      bookID,
 		Title:   "Completely Wrong Stored Title",
 		Authors: []string{"Wrong Author"},
 		ISBN13:  &isbn,
 	}
 
-	repo := &fakeBooksResync{books: []models.Book{book}} //nolint:exhaustruct // partial
+	repo := &fakeBooksResync{books: []domain.Book{book}} //nolint:exhaustruct // partial
 	svc := &BookService{                                 //nolint:exhaustruct // partial
 		resyncSource: repo,
 		hardcover: &fakeHCClient{ //nolint:exhaustruct // partial
@@ -175,12 +175,12 @@ func TestGetBookSources_Override_ForcesSearchAndSkipsGuards(t *testing.T) {
 
 func TestGetBookSources_OverrideAuthorOnly_UsesStoredTitle(t *testing.T) {
 	bookID := uuid.New()
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		ID:    bookID,
 		Title: "Stored Title",
 	}
 
-	repo := &fakeBooksResync{books: []models.Book{book}} //nolint:exhaustruct // partial
+	repo := &fakeBooksResync{books: []domain.Book{book}} //nolint:exhaustruct // partial
 	svc := &BookService{                                 //nolint:exhaustruct // partial
 		resyncSource: repo,
 		hardcover: &fakeHCClient{ //nolint:exhaustruct // partial
@@ -203,9 +203,9 @@ func TestGetBookSources_OverrideAuthorOnly_UsesStoredTitle(t *testing.T) {
 
 func TestGetBookSources_Override_NoResults_EmptySources(t *testing.T) {
 	bookID := uuid.New()
-	book := models.Book{ID: bookID, Title: "T"} //nolint:exhaustruct // partial
+	book := domain.Book{ID: bookID, Title: "T"} //nolint:exhaustruct // partial
 
-	repo := &fakeBooksResync{books: []models.Book{book}} //nolint:exhaustruct // partial
+	repo := &fakeBooksResync{books: []domain.Book{book}} //nolint:exhaustruct // partial
 	svc := &BookService{                                 //nolint:exhaustruct // partial
 		resyncSource: repo,
 		hardcover:    &fakeHCClient{}, //nolint:exhaustruct // no results
@@ -221,12 +221,12 @@ func TestGetBookSources_Override_NoResults_EmptySources(t *testing.T) {
 
 func TestSyncBookSource_Override_AppliesTopResult(t *testing.T) {
 	bookID := uuid.New()
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		ID:    bookID,
 		Title: "Misspelled Titel",
 	}
 
-	repo := &fakeBooksResync{books: []models.Book{book}} //nolint:exhaustruct // partial
+	repo := &fakeBooksResync{books: []domain.Book{book}} //nolint:exhaustruct // partial
 	svc := &BookService{                                 //nolint:exhaustruct // partial
 		resyncSource: repo,
 		hardcover: &fakeHCClient{ //nolint:exhaustruct // partial
@@ -252,9 +252,9 @@ func TestSyncBookSource_Override_AppliesTopResult(t *testing.T) {
 
 func TestGetBookSources_Override_ReturnsUpToFiveCandidatesPerSource(t *testing.T) {
 	bookID := uuid.New()
-	book := models.Book{ID: bookID, Title: "T"} //nolint:exhaustruct // partial
+	book := domain.Book{ID: bookID, Title: "T"} //nolint:exhaustruct // partial
 
-	repo := &fakeBooksResync{books: []models.Book{book}} //nolint:exhaustruct // partial
+	repo := &fakeBooksResync{books: []domain.Book{book}} //nolint:exhaustruct // partial
 	svc := &BookService{                                 //nolint:exhaustruct // partial
 		resyncSource: repo,
 		hardcover: &fakeHCClient{ //nolint:exhaustruct // partial
@@ -288,9 +288,9 @@ func TestGetBookSources_Override_ReturnsUpToFiveCandidatesPerSource(t *testing.T
 
 func TestSyncBookSource_Override_AppliesChosenIndexNotJustFirst(t *testing.T) {
 	bookID := uuid.New()
-	book := models.Book{ID: bookID, Title: "T"} //nolint:exhaustruct // partial
+	book := domain.Book{ID: bookID, Title: "T"} //nolint:exhaustruct // partial
 
-	repo := &fakeBooksResync{books: []models.Book{book}} //nolint:exhaustruct // partial
+	repo := &fakeBooksResync{books: []domain.Book{book}} //nolint:exhaustruct // partial
 	svc := &BookService{                                 //nolint:exhaustruct // partial
 		resyncSource: repo,
 		hardcover: &fakeHCClient{ //nolint:exhaustruct // partial
@@ -316,9 +316,9 @@ func TestSyncBookSource_Override_AppliesChosenIndexNotJustFirst(t *testing.T) {
 
 func TestSyncBookSource_Override_UnknownIndexNotFound(t *testing.T) {
 	bookID := uuid.New()
-	book := models.Book{ID: bookID, Title: "T"} //nolint:exhaustruct // partial
+	book := domain.Book{ID: bookID, Title: "T"} //nolint:exhaustruct // partial
 
-	repo := &fakeBooksResync{books: []models.Book{book}} //nolint:exhaustruct // partial
+	repo := &fakeBooksResync{books: []domain.Book{book}} //nolint:exhaustruct // partial
 	svc := &BookService{                                 //nolint:exhaustruct // partial
 		resyncSource: repo,
 		hardcover: &fakeHCClient{ //nolint:exhaustruct // partial
@@ -341,9 +341,9 @@ func TestSyncBookSource_Override_UnknownIndexNotFound(t *testing.T) {
 // title-only, so the author must be filtered post-fetch.
 func TestGetBookSources_Override_Hardcover_FiltersByAuthor(t *testing.T) {
 	bookID := uuid.New()
-	book := models.Book{ID: bookID, Title: "The Fall"} //nolint:exhaustruct // partial
+	book := domain.Book{ID: bookID, Title: "The Fall"} //nolint:exhaustruct // partial
 
-	repo := &fakeBooksResync{books: []models.Book{book}} //nolint:exhaustruct // partial
+	repo := &fakeBooksResync{books: []domain.Book{book}} //nolint:exhaustruct // partial
 	svc := &BookService{                                 //nolint:exhaustruct // partial
 		resyncSource: repo,
 		hardcover: &fakeHCClient{ //nolint:exhaustruct // partial
@@ -376,9 +376,9 @@ func TestGetBookSources_Override_Hardcover_FiltersByAuthor(t *testing.T) {
 // candidates pass as-is.
 func TestGetBookSources_Override_Hardcover_NoAuthor_Unfiltered(t *testing.T) {
 	bookID := uuid.New()
-	book := models.Book{ID: bookID, Title: "The Fall"} //nolint:exhaustruct // partial
+	book := domain.Book{ID: bookID, Title: "The Fall"} //nolint:exhaustruct // partial
 
-	repo := &fakeBooksResync{books: []models.Book{book}} //nolint:exhaustruct // partial
+	repo := &fakeBooksResync{books: []domain.Book{book}} //nolint:exhaustruct // partial
 	svc := &BookService{                                 //nolint:exhaustruct // partial
 		resyncSource: repo,
 		hardcover: &fakeHCClient{ //nolint:exhaustruct // partial
@@ -405,13 +405,13 @@ func TestGetBookSources_Override_Hardcover_NoAuthor_Unfiltered(t *testing.T) {
 // "Bronte"), on both guarded and override paths.
 func TestGetBookSources_Hardcover_WutheringHeights_Regression(t *testing.T) {
 	bookID := uuid.New()
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		ID:      bookID,
 		Title:   "Wuthering Heights",
 		Authors: []string{"Emily Bronte"},
 	}
 
-	repo := &fakeBooksResync{books: []models.Book{book}} //nolint:exhaustruct // partial
+	repo := &fakeBooksResync{books: []domain.Book{book}} //nolint:exhaustruct // partial
 	svc := &BookService{                                 //nolint:exhaustruct // partial
 		resyncSource: repo,
 		hardcover: &fakeHCClient{ //nolint:exhaustruct // partial
@@ -485,7 +485,7 @@ func TestGetSourceStats_Passthrough(t *testing.T) {
 
 func TestListBooksInExactSources_Passthrough(t *testing.T) {
 	//nolint:exhaustruct // partial
-	want := []models.Book{{Title: "Unique Book"}}
+	want := []domain.Book{{Title: "Unique Book"}}
 	repo := &fakeBooksResync{uniqueBooks: want} //nolint:exhaustruct // partial
 	svc := &BookService{resyncSource: repo}     //nolint:exhaustruct // partial
 

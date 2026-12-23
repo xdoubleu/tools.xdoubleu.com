@@ -11,23 +11,23 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/learningpaths/internal/domain"
 	"tools.xdoubleu.com/apps/learningpaths/internal/mocks"
-	"tools.xdoubleu.com/apps/learningpaths/internal/models"
 	iapp "tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/kit/logging"
 )
 
-func externalBookPath() models.LearningPath {
+func externalBookPath() domain.LearningPath {
 	//nolint:exhaustruct //fixture sets only the fields under test
-	return models.LearningPath{
+	return domain.LearningPath{
 		ID:    uuid.New(),
 		Title: "Architecture",
-		Modules: []models.Module{{
+		Modules: []domain.Module{{
 			Title: "Week 1",
-			Items: []models.Item{{
+			Items: []domain.Item{{
 				Type:        "read",
 				Description: "Team Topologies",
-				ExternalBook: &models.ExternalBookRef{
+				ExternalBook: &domain.ExternalBookRef{
 					Provider: "hardcover", ProviderID: "9781942788812",
 				},
 			}},
@@ -54,14 +54,14 @@ func TestCreate_ExternalBookAddedToLearnShelfAndLinked(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakeLearningPathsStore{lp: newFixture()}
 	//nolint:exhaustruct //unset fields are the fixture defaults
-	bookLookup := &fakeBookLookup{ensureID: bookID, book: &models.LinkedBook{}}
+	bookLookup := &fakeBookLookup{ensureID: bookID, book: &domain.LinkedBook{}}
 	svc := newTestService(store)
 	svc.books = bookLookup
 
 	created, err := svc.Create(t.Context(), "owner", externalBookPath())
 	require.NoError(t, err)
 
-	assert.Equal(t, []string{models.LearnShelf}, bookLookup.ensureShelves)
+	assert.Equal(t, []string{domain.LearnShelf}, bookLookup.ensureShelves)
 	require.NotNil(t, created.Modules[0].Items[0].LinkedBookID)
 	assert.Equal(t, bookID, *created.Modules[0].Items[0].LinkedBookID)
 }
@@ -73,7 +73,7 @@ func TestCreate_LinkedBookIDWinsOverExternalBook(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakeLearningPathsStore{lp: newFixture()}
 	//nolint:exhaustruct //unset fields are the fixture defaults
-	bookLookup := &fakeBookLookup{book: &models.LinkedBook{}}
+	bookLookup := &fakeBookLookup{book: &domain.LinkedBook{}}
 	svc := newTestService(store)
 	svc.books = bookLookup
 
@@ -128,16 +128,16 @@ func TestUpdate_ClearsOldTasksThenActivatesActiveModule(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakeLearningPathsStore{
 		lp:      lp,
-		modules: []models.Module{{ID: uuid.New(), Items: []models.Item{old}}},
+		modules: []domain.Module{{ID: uuid.New(), Items: []domain.Item{old}}},
 	}
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	svc, mock := newConnectedService(store, &fakeBookLookup{})
 
 	//nolint:exhaustruct //fixture sets only the fields under test
-	update := models.LearningPath{
+	update := domain.LearningPath{
 		ID:      lp.ID,
 		Title:   lp.Title,
-		Modules: []models.Module{{Items: []models.Item{nextItem("new step")}}},
+		Modules: []domain.Module{{Items: []domain.Item{nextItem("new step")}}},
 	}
 	require.NoError(t, svc.Update(t.Context(), lp.UserID, update))
 
@@ -175,14 +175,14 @@ func TestSyncUser_FinishedBookCompletesModule(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakeLearningPathsStore{
 		lp: lp,
-		modules: []models.Module{
-			{ID: uuid.New(), Items: []models.Item{book}},
-			{ID: uuid.New(), SortOrder: 1, Items: []models.Item{nextItem("apply it")}},
+		modules: []domain.Module{
+			{ID: uuid.New(), Items: []domain.Item{book}},
+			{ID: uuid.New(), SortOrder: 1, Items: []domain.Item{nextItem("apply it")}},
 		},
 	}
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	svc, mock := newConnectedService(store, &fakeBookLookup{
-		book: &models.LinkedBook{ProgressPercent: 100},
+		book: &domain.LinkedBook{ProgressPercent: 100},
 	})
 
 	require.NoError(t, svc.todoist.SyncUser(t.Context(), lp.UserID))
@@ -199,7 +199,7 @@ func TestSyncUser_PropagatesResolveError(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakeLearningPathsStore{
 		lp:      lp,
-		modules: []models.Module{{ID: uuid.New(), Items: []models.Item{item}}},
+		modules: []domain.Module{{ID: uuid.New(), Items: []domain.Item{item}}},
 	}
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	svc, _ := newConnectedService(store, &fakeBookLookup{
@@ -221,7 +221,7 @@ func TestClearTasks_NotConnectedIsNoOp(t *testing.T) {
 	svc.oauthRepo = &fakeConnections{connected: false}
 
 	//nolint:exhaustruct //only Items matter
-	modules := []models.Module{{Items: []models.Item{item}}}
+	modules := []domain.Module{{Items: []domain.Item{item}}}
 	err := svc.ClearTasks(t.Context(), "user-1", modules)
 	require.NoError(t, err)
 	assert.Empty(t, mock.LastDeletedID)

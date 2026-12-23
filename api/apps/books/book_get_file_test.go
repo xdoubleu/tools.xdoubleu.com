@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/services/conversion"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/internal/kit/database"
@@ -26,10 +26,10 @@ func uploadFileForOwner(
 	t *testing.T,
 	ownerID string,
 	format string,
-) (*models.BookFile, uuid.UUID) {
+) (*domain.BookFile, uuid.UUID) {
 	t.Helper()
 	switch format {
-	case models.FileFormatEPUB:
+	case domain.FileFormatEPUB:
 		title := "GetFileBook-" + uuid.NewString()
 		seedBookInLibrary(t, ownerID, title, "Author", "")
 		data := buildEPUBBytes(title, "Author", "")
@@ -44,10 +44,10 @@ func uploadFileForOwner(
 		// Ensure the user_books row exists (required by tag/status services).
 		require.NoError(t, testApp.TestSeeds().Repositories.Books.UpsertUserBook(
 			context.Background(),
-			models.UserBook{ //nolint:exhaustruct //optional fields
+			domain.UserBook{ //nolint:exhaustruct //optional fields
 				UserID:         ownerID,
 				BookID:         book.ID,
-				Status:         models.StatusToRead,
+				Status:         domain.StatusToRead,
 				Tags:           []string{},
 				ShelfPositions: map[string]int{},
 			},
@@ -57,13 +57,13 @@ func uploadFileForOwner(
 			context.Background(), key,
 			bytes.NewReader([]byte("%PDF-fake")), 9, "application/pdf",
 		))
-		f := models.BookFile{ //nolint:exhaustruct //optional fields omitted
+		f := domain.BookFile{ //nolint:exhaustruct //optional fields omitted
 			BookID:     book.ID,
 			UserID:     ownerID,
-			Format:     models.FileFormatPDF,
+			Format:     domain.FileFormatPDF,
 			StorageKey: key,
 			SizeBytes:  9,
-			Status:     models.FileStatusReady,
+			Status:     domain.FileStatusReady,
 		}
 		bf, err := testApp.TestSeeds().Repositories.BookFiles.Insert(context.Background(), f)
 		require.NoError(t, err)
@@ -97,13 +97,13 @@ func insertKEPUBRowWithVersion(
 ) {
 	t.Helper()
 	key := "users/" + ownerID + "/books/" + bookID.String() + "/derived.kepub"
-	f := models.BookFile{ //nolint:exhaustruct //optional fields omitted
+	f := domain.BookFile{ //nolint:exhaustruct //optional fields omitted
 		BookID:           bookID,
 		UserID:           ownerID,
-		Format:           models.FileFormatKEPUB,
+		Format:           domain.FileFormatKEPUB,
 		StorageKey:       key,
 		SizeBytes:        8,
-		Status:           models.FileStatusReady,
+		Status:           domain.FileStatusReady,
 		ConverterVersion: converterVersion,
 	}
 	_, err := testApp.TestSeeds().Repositories.BookFiles.Insert(context.Background(), f)
@@ -113,39 +113,39 @@ func insertKEPUBRowWithVersion(
 // --- service-level tests ---
 
 func TestGetBookFile_ByFormat_EPUB_Found(t *testing.T) {
-	bf, bookID := uploadFileForOwner(t, userID, models.FileFormatEPUB)
-	require.Equal(t, models.FileFormatEPUB, bf.Format)
+	bf, bookID := uploadFileForOwner(t, userID, domain.FileFormatEPUB)
+	require.Equal(t, domain.FileFormatEPUB, bf.Format)
 
 	result, err := testApp.TestSeeds().Services.Books.GetBookFile(
-		context.Background(), userID, bookID, models.FileFormatEPUB,
+		context.Background(), userID, bookID, domain.FileFormatEPUB,
 	)
 	require.NoError(t, err)
 	require.NotNil(t, result)
 	assert.NotEmpty(t, result.URL)
-	assert.Equal(t, models.FileFormatEPUB, result.Format)
+	assert.Equal(t, domain.FileFormatEPUB, result.Format)
 	assert.False(t, result.ExpiresAt.IsZero())
 }
 
 func TestGetBookFile_ByFormat_PDF_Found(t *testing.T) {
-	bf, bookID := uploadFileForOwner(t, userID, models.FileFormatPDF)
-	require.Equal(t, models.FileFormatPDF, bf.Format)
+	bf, bookID := uploadFileForOwner(t, userID, domain.FileFormatPDF)
+	require.Equal(t, domain.FileFormatPDF, bf.Format)
 
 	result, err := testApp.TestSeeds().Services.Books.GetBookFile(
-		context.Background(), userID, bookID, models.FileFormatPDF,
+		context.Background(), userID, bookID, domain.FileFormatPDF,
 	)
 	require.NoError(t, err)
-	assert.Equal(t, models.FileFormatPDF, result.Format)
+	assert.Equal(t, domain.FileFormatPDF, result.Format)
 	assert.NotEmpty(t, result.URL)
 }
 
 func TestGetBookFile_NoFormat_FindsPrimary(t *testing.T) {
-	_, bookID := uploadFileForOwner(t, userID, models.FileFormatPDF)
+	_, bookID := uploadFileForOwner(t, userID, domain.FileFormatPDF)
 
 	result, err := testApp.TestSeeds().Services.Books.GetBookFile(
 		context.Background(), userID, bookID, "",
 	)
 	require.NoError(t, err)
-	assert.Equal(t, models.FileFormatPDF, result.Format)
+	assert.Equal(t, domain.FileFormatPDF, result.Format)
 	assert.NotEmpty(t, result.URL)
 }
 
@@ -164,7 +164,7 @@ func TestGetBookFile_NoFile_ReturnsNotFound(t *testing.T) {
 	book := addUniqueBook(t)
 
 	_, err := testApp.TestSeeds().Services.Books.GetBookFile(
-		context.Background(), userID, book.ID, models.FileFormatEPUB,
+		context.Background(), userID, book.ID, domain.FileFormatEPUB,
 	)
 	assert.ErrorIs(t, err, database.ErrResourceNotFound)
 }
@@ -172,11 +172,11 @@ func TestGetBookFile_NoFile_ReturnsNotFound(t *testing.T) {
 // TestGetBookFile_OtherUserBook_ReturnsNotFound verifies IDOR protection:
 // user B must receive NotFound (not PermissionDenied) for user A's file.
 func TestGetBookFile_OtherUserBook_ReturnsNotFound(t *testing.T) {
-	_, bookID := uploadFileForOwner(t, userID, models.FileFormatEPUB)
+	_, bookID := uploadFileForOwner(t, userID, domain.FileFormatEPUB)
 
 	const otherUser = "other-user-idor-check-getfile"
 	_, err := testApp.TestSeeds().Services.Books.GetBookFile(
-		context.Background(), otherUser, bookID, models.FileFormatEPUB,
+		context.Background(), otherUser, bookID, domain.FileFormatEPUB,
 	)
 	assert.ErrorIs(t, err, database.ErrResourceNotFound)
 }
@@ -195,11 +195,11 @@ func TestConnectGetBookFile_OK(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	_, bookID := uploadFileForOwner(t, userID, models.FileFormatEPUB)
+	_, bookID := uploadFileForOwner(t, userID, domain.FileFormatEPUB)
 
 	req := &booksv1.GetBookFileRequest{
 		BookId: bookID.String(),
-		Format: models.FileFormatEPUB,
+		Format: domain.FileFormatEPUB,
 	}
 	ctx, info := connect.NewClientContext(ctx)
 	info.RequestHeader().Set("Cookie", accessToken.String())
@@ -208,7 +208,7 @@ func TestConnectGetBookFile_OK(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotEmpty(t, resp.Url)
 	assert.NotEmpty(t, resp.ExpiresAt)
-	assert.Equal(t, models.FileFormatEPUB, resp.Format)
+	assert.Equal(t, domain.FileFormatEPUB, resp.Format)
 }
 
 func TestConnectGetBookFile_NoFormat_OK(t *testing.T) {
@@ -216,7 +216,7 @@ func TestConnectGetBookFile_NoFormat_OK(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	_, bookID := uploadFileForOwner(t, userID, models.FileFormatPDF)
+	_, bookID := uploadFileForOwner(t, userID, domain.FileFormatPDF)
 
 	req := &booksv1.GetBookFileRequest{
 		BookId: bookID.String(),
@@ -226,7 +226,7 @@ func TestConnectGetBookFile_NoFormat_OK(t *testing.T) {
 
 	resp, err := client.GetBookFile(ctx, req)
 	require.NoError(t, err)
-	assert.Equal(t, models.FileFormatPDF, resp.Format)
+	assert.Equal(t, domain.FileFormatPDF, resp.Format)
 }
 
 func TestConnectGetBookFile_NotFound(t *testing.T) {

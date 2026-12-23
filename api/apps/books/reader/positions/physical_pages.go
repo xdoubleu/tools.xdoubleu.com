@@ -7,7 +7,7 @@ import (
 	"unicode"
 	"unicode/utf16"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 const (
@@ -32,7 +32,7 @@ func (t *bookText) docIndex(href string) int {
 }
 
 // global is pos's offset across the spine; false when pos isn't in it.
-func (t *bookText) global(pos models.ReadingPosition) (int, bool) {
+func (t *bookText) global(pos domain.ReadingPosition) (int, bool) {
 	if pos.Page > 0 {
 		return 0, false
 	}
@@ -44,12 +44,12 @@ func (t *bookText) global(pos models.ReadingPosition) (int, bool) {
 }
 
 // position is the neutral position at global offset g.
-func (t *bookText) position(g int) models.ReadingPosition {
+func (t *bookText) position(g int) domain.ReadingPosition {
 	i := sort.Search(len(t.docs), func(i int) bool { return t.cum[i+1] > g })
 	if i == len(t.docs) {
 		i = len(t.docs) - 1
 	}
-	return models.ReadingPosition{
+	return domain.ReadingPosition{
 		Href: t.docs[i].href, Offset: min(g-t.cum[i], len(t.docs[i].units)), Page: 0,
 	}
 }
@@ -59,7 +59,7 @@ func (t *bookText) percentAt(g int) int {
 	if t.total() == 0 {
 		return 0
 	}
-	return min(g*models.MaxProgressPercent/t.total(), models.MaxProgressPercent)
+	return min(g*domain.MaxProgressPercent/t.total(), domain.MaxProgressPercent)
 }
 
 // hasPrintPages reports whether the EPUB carries the print edition's page
@@ -85,14 +85,14 @@ func (t *bookText) arabicPages() []pagePoint {
 // increasing: the text start, the user's anchors, and the end of the text
 // after the last page. A user anchor overrides a default it conflicts with,
 // by page or by offset; any other anchor out of order is dropped.
-func (t *bookText) anchorPoints(c models.PhysicalCopy) []pagePoint {
+func (t *bookText) anchorPoints(c domain.PhysicalCopy) []pagePoint {
 	if c.PageCount <= 0 {
 		return nil
 	}
 	first := max(c.TextStartPage, 1)
 	var user []pagePoint
 	for _, a := range c.Anchors {
-		g, ok := t.global(models.ReadingPosition{Href: a.Href, Offset: a.Offset, Page: 0})
+		g, ok := t.global(domain.ReadingPosition{Href: a.Href, Offset: a.Offset, Page: 0})
 		if ok && a.Page > 0 {
 			user = append(user, pagePoint{page: a.Page, at: g})
 		}
@@ -122,8 +122,8 @@ func (t *bookText) anchorPoints(c models.PhysicalCopy) []pagePoint {
 // positionOfPage is where page starts in the EPUB; false when c can't be
 // mapped.
 func (t *bookText) positionOfPage(
-	c models.PhysicalCopy, page int,
-) (models.ReadingPosition, int, bool) {
+	c domain.PhysicalCopy, page int,
+) (domain.ReadingPosition, int, bool) {
 	var g int
 	if pts := t.arabicPages(); len(pts) > 0 {
 		// The page's own marker, else the last before it, else the first.
@@ -140,7 +140,7 @@ func (t *bookText) positionOfPage(
 	} else {
 		pts = t.anchorPoints(c)
 		if pts == nil {
-			return models.ReadingPosition{Href: "", Offset: 0, Page: 0}, 0, false
+			return domain.ReadingPosition{Href: "", Offset: 0, Page: 0}, 0, false
 		}
 		g = interpolate(pts, page, func(p pagePoint) int { return p.page },
 			func(p pagePoint) int { return p.at }, true)
@@ -149,7 +149,7 @@ func (t *bookText) positionOfPage(
 }
 
 // pageOf is the physical page pos is on, 0 when it can't be mapped.
-func (t *bookText) pageOf(c models.PhysicalCopy, pos models.ReadingPosition) int {
+func (t *bookText) pageOf(c domain.PhysicalCopy, pos domain.ReadingPosition) int {
 	g, ok := t.global(pos)
 	if !ok {
 		return 0
@@ -193,7 +193,7 @@ func interpolate(pts []pagePoint, x int, from, to func(pagePoint) int, up bool) 
 }
 
 // excerpt is the first sentence from pos, to find on the physical page.
-func (t *bookText) excerpt(pos models.ReadingPosition) string {
+func (t *bookText) excerpt(pos domain.ReadingPosition) string {
 	i := t.docIndex(pos.Href)
 	if i < 0 || pos.Page > 0 {
 		return ""

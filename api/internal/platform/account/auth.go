@@ -10,8 +10,8 @@ import (
 
 	"tools.xdoubleu.com/gen/auth/v1/authv1connect"
 	"tools.xdoubleu.com/internal/config"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/errortools"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/auth"
 )
 
@@ -178,7 +178,7 @@ func (h *authConnectHandler) completeMFA(
 	secure := h.secure()
 
 	accessCookie, err := h.app.Auth.CreateCookie(
-		models.AccessScope, accessToken, h.app.Config.AccessExpiry, secure,
+		domain.AccessScope, accessToken, h.app.Config.AccessExpiry, secure,
 	)
 	if err != nil {
 		return connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
@@ -188,7 +188,7 @@ func (h *authConnectHandler) completeMFA(
 	if rememberMe {
 		var refreshCookie *http.Cookie
 		refreshCookie, err = h.app.Auth.CreateCookie(
-			models.RefreshScope, refreshToken, h.app.Config.RefreshExpiry, secure,
+			domain.RefreshScope, refreshToken, h.app.Config.RefreshExpiry, secure,
 		)
 		if err != nil {
 			return connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)

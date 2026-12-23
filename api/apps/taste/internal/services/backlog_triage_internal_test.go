@@ -13,23 +13,23 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
-	"tools.xdoubleu.com/apps/taste/internal/models"
+	"tools.xdoubleu.com/apps/taste/internal/domain"
 	"tools.xdoubleu.com/internal/kit/openrouter"
 )
 
 type memVerdicts struct {
-	rows map[string]models.BacklogVerdict
+	rows map[string]domain.BacklogVerdict
 	err  error
 }
 
 func newMemVerdicts() *memVerdicts {
-	return &memVerdicts{rows: map[string]models.BacklogVerdict{}, err: nil}
+	return &memVerdicts{rows: map[string]domain.BacklogVerdict{}, err: nil}
 }
 
 func (m *memVerdicts) List(
 	_ context.Context, subject string,
-) ([]models.BacklogVerdict, error) {
-	var out []models.BacklogVerdict
+) ([]domain.BacklogVerdict, error) {
+	var out []domain.BacklogVerdict
 	for _, v := range m.rows {
 		if v.Subject == subject && v.RemovedAt == nil {
 			out = append(out, v)
@@ -38,7 +38,7 @@ func (m *memVerdicts) List(
 	return out, m.err
 }
 
-func (m *memVerdicts) Save(_ context.Context, vs []models.BacklogVerdict) error {
+func (m *memVerdicts) Save(_ context.Context, vs []domain.BacklogVerdict) error {
 	for _, v := range vs {
 		k := itemKey(v.App, v.ItemID)
 		v.Dismissed = m.rows[k].Dismissed
@@ -50,13 +50,13 @@ func (m *memVerdicts) Save(_ context.Context, vs []models.BacklogVerdict) error 
 
 func (m *memVerdicts) Dismiss(_ context.Context, _, app, id string) (bool, error) {
 	v, ok := m.rows[itemKey(app, id)]
-	v.Dismissed, v.Verdict = true, models.VerdictKeep
+	v.Dismissed, v.Verdict = true, domain.VerdictKeep
 	m.rows[itemKey(app, id)] = v
 	return ok, m.err
 }
 
 func (m *memVerdicts) MarkRemoved(
-	_ context.Context, vs []models.BacklogVerdict, at time.Time,
+	_ context.Context, vs []domain.BacklogVerdict, at time.Time,
 ) error {
 	for _, v := range vs {
 		k := itemKey(v.App, v.ItemID)
@@ -69,8 +69,8 @@ func (m *memVerdicts) MarkRemoved(
 
 func (m *memVerdicts) Feedback(
 	_ context.Context, subject string, _ int,
-) ([]models.BacklogVerdict, error) {
-	var out []models.BacklogVerdict
+) ([]domain.BacklogVerdict, error) {
+	var out []domain.BacklogVerdict
 	for _, v := range m.rows {
 		if v.Subject == subject && (v.Dismissed || v.RemovedAt != nil) {
 			out = append(out, v)
@@ -119,7 +119,7 @@ func movie(id string) consumption.BacklogItem {
 }
 
 func triageFixture(
-	llm openrouter.Client, profile *models.Profile,
+	llm openrouter.Client, profile *domain.Profile,
 ) (*TriageService, *memVerdicts) {
 	store := newMemVerdicts()
 	svc := NewTriageService(
@@ -131,9 +131,9 @@ func triageFixture(
 	return svc, store
 }
 
-func profileWith(like string) *models.Profile {
+func profileWith(like string) *domain.Profile {
 	//nolint:exhaustruct // only sections matter
-	return &models.Profile{Sections: &models.ProfileSections{
+	return &domain.Profile{Sections: &domain.ProfileSections{
 		Summary: "S", Like: []string{like},
 	}}
 }
@@ -155,8 +155,8 @@ func TestTriage_ScoresOnlyNewItemsAndRescoresOnProfileChange(t *testing.T) {
 	got, err := svc.Refresh(t.Context(), in)
 	require.NoError(t, err)
 	require.Len(t, got, 1, "the model skipped movies/0")
-	assert.Equal(t, models.VerdictUpNext, got[0].Verdict)
-	assert.Equal(t, models.ScopePersonal, store.rows["movies/1"].Scope)
+	assert.Equal(t, domain.VerdictUpNext, got[0].Verdict)
+	assert.Equal(t, domain.ScopePersonal, store.rows["movies/1"].Scope)
 	assert.Equal(t, clock, store.rows["movies/1"].ScoredAt)
 	assert.Len(t, llm.requests, 1)
 
@@ -200,11 +200,11 @@ func TestTriage_CapsPerApp(t *testing.T) {
 	for _, v := range got {
 		counts[v.Verdict]++
 	}
-	assert.Equal(t, 5, counts[models.VerdictUpNext])
-	assert.Equal(t, 5, counts[models.VerdictConsiderDropping])
-	assert.Equal(t, 6, counts[models.VerdictKeep])
-	assert.Equal(t, models.VerdictKeep, store.rows["movies/0"].Verdict, "least confident")
-	assert.Equal(t, models.VerdictUpNext, store.rows["movies/7"].Verdict)
+	assert.Equal(t, 5, counts[domain.VerdictUpNext])
+	assert.Equal(t, 5, counts[domain.VerdictConsiderDropping])
+	assert.Equal(t, 6, counts[domain.VerdictKeep])
+	assert.Equal(t, domain.VerdictKeep, store.rows["movies/0"].Verdict, "least confident")
+	assert.Equal(t, domain.VerdictUpNext, store.rows["movies/7"].Verdict)
 }
 
 func TestTriage_KeepIsNeverDroppedAgain(t *testing.T) {
@@ -213,7 +213,7 @@ func TestTriage_KeepIsNeverDroppedAgain(t *testing.T) {
 	in := TriageInput{Subject: "u", Members: []string{"u"}, Items: items(1)}
 	_, err := svc.Refresh(t.Context(), in)
 	require.NoError(t, err)
-	assert.Equal(t, models.VerdictConsiderDropping, store.rows["movies/0"].Verdict)
+	assert.Equal(t, domain.VerdictConsiderDropping, store.rows["movies/0"].Verdict)
 
 	ok, err := svc.Keep(t.Context(), "u", "movies", "0")
 	require.NoError(t, err)
@@ -224,9 +224,9 @@ func TestTriage_KeepIsNeverDroppedAgain(t *testing.T) {
 	got, err := svc.Refresh(t.Context(), in)
 	require.NoError(t, err)
 	require.Len(t, got, 1)
-	assert.Equal(t, models.VerdictKeep, got[0].Verdict)
+	assert.Equal(t, domain.VerdictKeep, got[0].Verdict)
 	assert.True(t, got[0].Dismissed)
-	assert.Equal(t, models.VerdictKeep, store.rows["movies/0"].Verdict)
+	assert.Equal(t, domain.VerdictKeep, store.rows["movies/0"].Verdict)
 }
 
 func TestTriage_BatchesAndSharedScope(t *testing.T) {
@@ -248,7 +248,7 @@ func TestTriage_BatchesAndSharedScope(t *testing.T) {
 		Subject: shared, Members: []string{"a", "b"}, Items: items(4),
 	})
 	require.NoError(t, err)
-	assert.Equal(t, models.ScopeShared, store.rows["movies/3"].Scope)
+	assert.Equal(t, domain.ScopeShared, store.rows["movies/3"].Scope)
 }
 
 func TestTriage_Failures(t *testing.T) {
@@ -292,11 +292,11 @@ func TestTriage_ScoreSanitisesTheReply(t *testing.T) {
 }
 
 func TestApplyCaps_LeavesEachAppItsOwnBudget(t *testing.T) {
-	var vs []models.BacklogVerdict
+	var vs []domain.BacklogVerdict
 	for _, app := range []string{"movies", "books"} {
 		for i := range 6 {
-			vs = append(vs, models.BacklogVerdict{
-				App: app, ItemID: fmt.Sprint(i), Verdict: models.VerdictUpNext,
+			vs = append(vs, domain.BacklogVerdict{
+				App: app, ItemID: fmt.Sprint(i), Verdict: domain.VerdictUpNext,
 				Confidence: i,
 			})
 		}
@@ -324,7 +324,7 @@ func TestTriage_RemovedItemsAreMarkedAndComeBack(t *testing.T) {
 	// An app the scope doesn't cover is never read as removed.
 	in.Items = nil
 	in.Include = func(app string) bool { return app == "books" }
-	store.rows["movies/0"] = models.BacklogVerdict{
+	store.rows["movies/0"] = domain.BacklogVerdict{
 		Subject: "u",
 		App:     "movies",
 		ItemID:  "0",
@@ -354,10 +354,10 @@ func TestTriage_RetitlesStoredVerdicts(t *testing.T) {
 func TestBacklogFeedback(t *testing.T) {
 	assert.Empty(t, BacklogFeedback(nil))
 	gone := clock
-	out := BacklogFeedback([]models.BacklogVerdict{
+	out := BacklogFeedback([]domain.BacklogVerdict{
 		{Title: "Kept", Domain: "movies", Dismissed: true},
 		{Title: "Dropped", Domain: "games", RemovedAt: &gone,
-			Verdict: models.VerdictConsiderDropping},
+			Verdict: domain.VerdictConsiderDropping},
 		{Title: "Gone", Domain: "books", RemovedAt: &gone},
 		{Title: "Ignored", Domain: "books"},
 	})
@@ -394,11 +394,11 @@ func TestBacklogRefreshService(t *testing.T) {
 
 func TestTriageVerdictsAndKeepItem(t *testing.T) {
 	store := newMemVerdicts()
-	store.rows[itemKey("movies", "1")] = models.BacklogVerdict{
-		Subject: "u", App: "movies", ItemID: "1", Verdict: models.VerdictUpNext,
+	store.rows[itemKey("movies", "1")] = domain.BacklogVerdict{
+		Subject: "u", App: "movies", ItemID: "1", Verdict: domain.VerdictUpNext,
 	}
-	store.rows[itemKey("books", "2")] = models.BacklogVerdict{
-		Subject: "u", App: "books", ItemID: "2", Verdict: models.VerdictUpNext,
+	store.rows[itemKey("books", "2")] = domain.BacklogVerdict{
+		Subject: "u", App: "books", ItemID: "2", Verdict: domain.VerdictUpNext,
 	}
 	svc := &TriageService{store: store}
 	ctx := context.Background()

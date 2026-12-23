@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/testhelper"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/repositories"
 )
 
@@ -20,8 +20,8 @@ func clearSnapshots(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func sampleSnapshot(scannedAt time.Time) models.StorageSnapshot {
-	return models.StorageSnapshot{
+func sampleSnapshot(scannedAt time.Time) domain.StorageSnapshot {
+	return domain.StorageSnapshot{
 		ScannedAt:            scannedAt,
 		TotalSizeBytes:       1000,
 		ObjectCount:          10,
@@ -29,7 +29,7 @@ func sampleSnapshot(scannedAt time.Time) models.StorageSnapshot {
 		OrphanCount:          2,
 		StaleUploadSizeBytes: 50,
 		StaleUploadCount:     1,
-		PrefixBreakdown: []models.PrefixStat{
+		PrefixBreakdown: []domain.PrefixStat{
 			{Prefix: "books", SizeBytes: 900, Count: 8},
 			{Prefix: "users", SizeBytes: 100, Count: 2},
 		},

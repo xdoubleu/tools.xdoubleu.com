@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 )
 
 // digestItemLimit caps each weekly-digest section.
@@ -31,7 +31,7 @@ func (a *Feeds) ListDigestItems(ctx context.Context) (DigestItems, error) {
 	if err != nil {
 		return DigestItems{}, err
 	}
-	convert := func(in []models.DigestItem) []DigestItem {
+	convert := func(in []domain.DigestItem) []DigestItem {
 		out := make([]DigestItem, len(in))
 		for i, d := range in {
 			out[i] = DigestItem(d)

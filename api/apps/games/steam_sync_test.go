@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/games"
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 	"tools.xdoubleu.com/apps/games/pkg/steam"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 	sharedmocks "tools.xdoubleu.com/internal/mocks"
@@ -377,8 +377,8 @@ func TestSteamWithTx_CommitAndRollback(t *testing.T) {
 			`DELETE FROM games.steam_games WHERE user_id = $1`, user)
 	})
 
-	game := func(id int) map[int]*models.Game {
-		return map[int]*models.Game{
+	game := func(id int) map[int]*domain.Game {
+		return map[int]*domain.Game{
 			id: {
 				ID: id, Name: "tx game", IsDelisted: false,
 				CompletionRate: "0.00", Contribution: "0.0000", Playtime: 0,
@@ -609,7 +609,7 @@ func TestSyncUser_DelistedGameStillCountsWhenNothingTookItOver(t *testing.T) {
 		"headline rate counts a delisted game nothing took over")
 
 	counts, bucketGames, err := app2.TestSeeds().Services.Progress.
-		GetCompletionRateDistribution(ctx, user, models.PlayModeAll)
+		GetCompletionRateDistribution(ctx, user, domain.PlayModeAll)
 	require.NoError(t, err)
 	assert.Equal(t, 1, counts[10],
 		"the delisted 100 percent game occupies its distribution bucket")
@@ -698,7 +698,7 @@ func TestSyncUser_SupersededDelistedGameLeavesTheAverage(t *testing.T) {
 		"a superseded game must not put its achievements in the average twice")
 
 	counts, _, err := app2.TestSeeds().Services.Progress.
-		GetCompletionRateDistribution(ctx, user, models.PlayModeAll)
+		GetCompletionRateDistribution(ctx, user, domain.PlayModeAll)
 	require.NoError(t, err)
 	total := 0
 	for _, c := range counts {

@@ -10,9 +10,9 @@ import (
 	"tools.xdoubleu.com/apps/movies/internal/services"
 	"tools.xdoubleu.com/gen/movies/v1/moviesv1connect"
 	"tools.xdoubleu.com/internal/connecttools"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 // Handler serves the MoviesService RPCs.
@@ -28,7 +28,7 @@ func NewHandler(svc *services.MovieService) *Handler {
 var _ moviesv1connect.MoviesServiceHandler = (*Handler)(nil)
 
 func userID(ctx context.Context) (string, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return "", connect.NewError(
 			connect.CodeUnauthenticated, "user not authenticated",

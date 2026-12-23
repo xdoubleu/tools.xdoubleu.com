@@ -10,7 +10,7 @@ import (
 	"tools.xdoubleu.com/gen/observability/v1/observabilityv1connect"
 	iapp "tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/config"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/github"
 	"tools.xdoubleu.com/internal/platform/oauthconn"
 	"tools.xdoubleu.com/internal/platform/reposignals"
@@ -31,7 +31,7 @@ type StorageScanRunner interface {
 
 // UserLookup resolves a user for display.
 type UserLookup interface {
-	GetByID(ctx context.Context, id string) (*models.User, error)
+	GetByID(ctx context.Context, id string) (*domain.User, error)
 }
 
 // Deps is the observability module's slice of the Application: the

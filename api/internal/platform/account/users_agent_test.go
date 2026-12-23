@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/testhelper"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/account"
 )
 
@@ -57,7 +57,7 @@ func TestAgentUsersAreLeftOutOfUserLists(t *testing.T) {
 	require.NoError(t, err)
 	withAccess, err := repo.GetAllWithAccess(ctx)
 	require.NoError(t, err)
-	for _, users := range [][]models.User{all, withAccess} {
+	for _, users := range [][]domain.User{all, withAccess} {
 		for _, u := range users {
 			assert.NotEqual(t, id, u.ID)
 		}
@@ -71,11 +71,11 @@ func TestAnAgentUsersRoleCannotBeChanged(t *testing.T) {
 	repo := account.NewAppUsersRepository(pool)
 	ctx := context.Background()
 
-	require.NoError(t, repo.SetRole(ctx, id, models.RoleAdmin))
+	require.NoError(t, repo.SetRole(ctx, id, domain.RoleAdmin))
 
 	got, err := repo.GetByID(ctx, id)
 	require.NoError(t, err)
-	assert.Equal(t, models.RoleAgent, got.Role)
+	assert.Equal(t, domain.RoleAgent, got.Role)
 }
 
 func TestAnAgentUserCannotBeGrantedAppAccess(t *testing.T) {

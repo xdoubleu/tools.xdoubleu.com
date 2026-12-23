@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 type JobEventsRepository struct {
@@ -35,7 +35,7 @@ func (r *JobEventsRepository) After(
 	ctx context.Context,
 	jobID uuid.UUID,
 	afterSeq, limit int,
-) ([]models.JobEvent, error) {
+) ([]domain.JobEvent, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT job_id, seq, kind, payload, created_at
 		FROM factory.job_events
@@ -46,9 +46,9 @@ func (r *JobEventsRepository) After(
 	}
 	defer rows.Close()
 
-	out := []models.JobEvent{}
+	out := []domain.JobEvent{}
 	for rows.Next() {
-		var e models.JobEvent
+		var e domain.JobEvent
 		if err = rows.Scan(&e.JobID, &e.Seq, &e.Kind, &e.Payload, &e.CreatedAt); err != nil {
 			return nil, postgres.PgxErrorToHTTPError(err)
 		}
@@ -62,7 +62,7 @@ func (r *JobEventsRepository) Last(
 	ctx context.Context,
 	jobID uuid.UUID,
 	limit int,
-) ([]models.JobEvent, error) {
+) ([]domain.JobEvent, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT job_id, seq, kind, payload, created_at FROM (
 			SELECT job_id, seq, kind, payload, created_at
@@ -75,9 +75,9 @@ func (r *JobEventsRepository) Last(
 	}
 	defer rows.Close()
 
-	out := []models.JobEvent{}
+	out := []domain.JobEvent{}
 	for rows.Next() {
-		var e models.JobEvent
+		var e domain.JobEvent
 		if err = rows.Scan(&e.JobID, &e.Seq, &e.Kind, &e.Payload, &e.CreatedAt); err != nil {
 			return nil, postgres.PgxErrorToHTTPError(err)
 		}

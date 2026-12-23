@@ -9,11 +9,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	shoppinglistv1 "tools.xdoubleu.com/gen/shoppinglist/v1"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/models"
 )
 
-func newMCPSession(t *testing.T, user *models.User) *mcp.ClientSession {
+func newMCPSession(t *testing.T, user *domain.User) *mcp.ClientSession {
 	t.Helper()
 	ctx := context.Background()
 
@@ -69,8 +69,8 @@ func TestMCPReadTools(t *testing.T) {
 	planID := createTestPlan(t, "MCP plan")
 	t.Cleanup(func() { deletePlan(t, planID) })
 
-	user := &models.User{
-		ID: userID, Email: "u@example.com", Role: models.RoleAdmin,
+	user := &domain.User{
+		ID: userID, Email: "u@example.com", Role: domain.RoleAdmin,
 		AppAccess: nil, WriteAccess: nil, PrincipalID: "", HasMFA: false,
 		DisplayName: "",
 	}
@@ -98,8 +98,8 @@ func TestMCPReadTools(t *testing.T) {
 }
 
 func TestMCPReadToolsRejectBadInput(t *testing.T) {
-	user := &models.User{
-		ID: userID, Email: "u@example.com", Role: models.RoleAdmin,
+	user := &domain.User{
+		ID: userID, Email: "u@example.com", Role: domain.RoleAdmin,
 		AppAccess: nil, WriteAccess: nil, PrincipalID: "", HasMFA: false,
 		DisplayName: "",
 	}

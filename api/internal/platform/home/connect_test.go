@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	homev1 "tools.xdoubleu.com/gen/home/v1"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/logging"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/home"
 )
 
@@ -52,7 +52,7 @@ func TestGetToday_FiltersBlocksByAccess(t *testing.T) {
 	src := &fakeSource{err: nil, gotLimit: 0}
 	h := home.NewHandler(home.NewService(logging.NewNopLogger(), allSources(src)))
 	user := adminUser()
-	user.Role, user.AppAccess = sharedmodels.RoleUser, []string{"movies"}
+	user.Role, user.AppAccess = shareddomain.RoleUser, []string{"movies"}
 	ctx := context.WithValue(t.Context(), constants.UserContextKey, *user)
 
 	got, err := h.GetToday(ctx, &homev1.GetTodayRequest{})

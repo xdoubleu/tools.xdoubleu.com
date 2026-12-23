@@ -14,7 +14,7 @@ import (
 	"github.com/google/uuid"
 	xhtml "golang.org/x/net/html"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/pkg/ebooks"
 	"tools.xdoubleu.com/internal/kit/database"
 )
@@ -196,12 +196,12 @@ func (s *Service) openEPUB(
 	bookID uuid.UUID,
 ) (*zip.Reader, func(), error) {
 	file, err := s.bookFiles.GetByBookAndFormat(
-		ctx, userID, bookID, models.FileFormatEPUB,
+		ctx, userID, bookID, domain.FileFormatEPUB,
 	)
 	if err != nil {
 		return nil, nil, err
 	}
-	if file.Status != models.FileStatusReady {
+	if file.Status != domain.FileStatusReady {
 		return nil, nil, database.ErrResourceNotFound
 	}
 	a, err := s.archives.acquire(ctx, file.StorageKey)

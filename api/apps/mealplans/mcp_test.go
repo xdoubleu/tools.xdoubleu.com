@@ -10,11 +10,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
-func newMCPSession(t *testing.T, user sharedmodels.User) *mcp.ClientSession {
+func newMCPSession(t *testing.T, user shareddomain.User) *mcp.ClientSession {
 	t.Helper()
 	ctx := context.Background()
 
@@ -44,9 +44,9 @@ func newMCPSession(t *testing.T, user sharedmodels.User) *mcp.ClientSession {
 
 func TestMCPListPlans_CreatesDefaultPlanForNewUser(t *testing.T) {
 	//nolint:exhaustruct // only ID and role matter
-	user := sharedmodels.User{
+	user := shareddomain.User{
 		ID:   "mcp-user-" + uuid.NewString(),
-		Role: sharedmodels.RoleAdmin,
+		Role: shareddomain.RoleAdmin,
 	}
 	session := newMCPSession(t, user)
 
@@ -65,9 +65,9 @@ func TestMCPListPlans_CreatesDefaultPlanForNewUser(t *testing.T) {
 
 func TestMCPPlanTools(t *testing.T) {
 	//nolint:exhaustruct // only ID and role matter
-	user := sharedmodels.User{
+	user := shareddomain.User{
 		ID:   "mcp-user-" + uuid.NewString(),
-		Role: sharedmodels.RoleAdmin,
+		Role: shareddomain.RoleAdmin,
 	}
 	session := newMCPSession(t, user)
 	call := func(name string, args map[string]any) *mcp.CallToolResult {

@@ -17,10 +17,10 @@ import (
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	"tools.xdoubleu.com/apps/taste"
 	tastev1 "tools.xdoubleu.com/gen/taste/v1"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/logging"
 	sharedmocks "tools.xdoubleu.com/internal/mocks"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 type staticSource []consumption.Event
@@ -62,7 +62,7 @@ func newMCPUser(
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
 			//nolint:exhaustruct // only ID and AppAccess matter for the gates
-			user := sharedmodels.User{ID: uid}
+			user := shareddomain.User{ID: uid}
 			if withAccess {
 				user.AppAccess = []string{"taste"}
 			}

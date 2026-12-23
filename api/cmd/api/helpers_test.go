@@ -10,7 +10,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 const testUserID = "4001e9cf-3fbe-4b09-863f-bd1654cfbf76"
@@ -71,13 +71,13 @@ func promoteToAdmin(t *testing.T) {
 	t.Helper()
 	ctx := context.Background()
 	require.NoError(t, testApp.appUsersRepo.Upsert(ctx, testUserID, "user@example.com"))
-	require.NoError(t, testApp.appUsersRepo.SetRole(ctx, testUserID, models.RoleAdmin))
+	require.NoError(t, testApp.appUsersRepo.SetRole(ctx, testUserID, domain.RoleAdmin))
 }
 
 func demoteToUser(t *testing.T) {
 	t.Helper()
 	require.NoError(t,
-		testApp.appUsersRepo.SetRole(context.Background(), testUserID, models.RoleUser))
+		testApp.appUsersRepo.SetRole(context.Background(), testUserID, domain.RoleUser))
 }
 
 func grantAppAccess(t *testing.T, userID, appName string) {

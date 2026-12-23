@@ -10,10 +10,10 @@ import (
 
 	"golang.org/x/oauth2"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/crypto"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/models"
 )
 
 // ErrEncryptionNotConfigured means ENCRYPTION_KEY is unset.
@@ -53,8 +53,8 @@ type oauthConnectionRow struct {
 // Get returns the decrypted token and metadata, or
 // database.ErrResourceNotFound.
 func (r *OAuthConnectionsRepository) Get(
-	ctx context.Context, provider models.OAuthProvider,
-) (*oauth2.Token, *models.OAuthConnection, error) {
+	ctx context.Context, provider domain.OAuthProvider,
+) (*oauth2.Token, *domain.OAuthConnection, error) {
 	var row oauthConnectionRow
 	err := r.db.QueryRow(ctx, `
 		SELECT access_token, refresh_token, expires_at, connected_by,
@@ -84,7 +84,7 @@ func (r *OAuthConnectionsRepository) Get(
 // because the provider's echoed scope is normalized.
 func (r *OAuthConnectionsRepository) Upsert(
 	ctx context.Context,
-	provider models.OAuthProvider,
+	provider domain.OAuthProvider,
 	tok *oauth2.Token,
 	connectedBy string,
 	requestedScopes []string,
@@ -117,7 +117,7 @@ func (r *OAuthConnectionsRepository) Upsert(
 
 // UpdateToken stores a refreshed token, keeping connected_by/connected_at.
 func (r *OAuthConnectionsRepository) UpdateToken(
-	ctx context.Context, provider models.OAuthProvider, tok *oauth2.Token,
+	ctx context.Context, provider domain.OAuthProvider, tok *oauth2.Token,
 ) error {
 	access, refresh, err := SealToken(r.sealer, tok)
 	if err != nil {
@@ -136,7 +136,7 @@ func (r *OAuthConnectionsRepository) UpdateToken(
 // SetConfig replaces provider's config; database.ErrResourceNotFound if it
 // isn't connected.
 func (r *OAuthConnectionsRepository) SetConfig(
-	ctx context.Context, provider models.OAuthProvider, config []byte,
+	ctx context.Context, provider domain.OAuthProvider, config []byte,
 ) error {
 	if !json.Valid(config) {
 		return ErrInvalidConfig
@@ -159,7 +159,7 @@ func (r *OAuthConnectionsRepository) SetConfig(
 }
 
 func (r *OAuthConnectionsRepository) Delete(
-	ctx context.Context, provider models.OAuthProvider,
+	ctx context.Context, provider domain.OAuthProvider,
 ) error {
 	_, err := r.db.Exec(ctx, `
 		DELETE FROM global.oauth_connections WHERE provider = $1
@@ -170,7 +170,7 @@ func (r *OAuthConnectionsRepository) Delete(
 // List returns every connected provider's status, without tokens.
 func (r *OAuthConnectionsRepository) List(
 	ctx context.Context,
-) ([]models.OAuthConnection, error) {
+) ([]domain.OAuthConnection, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT provider, expires_at, connected_by, connected_at, updated_at,
 		       config, scope, requested_scope
@@ -182,10 +182,10 @@ func (r *OAuthConnectionsRepository) List(
 	}
 	defer rows.Close()
 
-	var connections []models.OAuthConnection
+	var connections []domain.OAuthConnection
 	for rows.Next() {
 		var (
-			provider models.OAuthProvider
+			provider domain.OAuthProvider
 			row      oauthConnectionRow
 		)
 		if scanErr := rows.Scan(
@@ -223,7 +223,7 @@ func SealToken(sealer *crypto.Sealer, tok *oauth2.Token) ([]byte, []byte, error)
 }
 
 // UnsealToken reverses SealToken. ErrEncryptionNotConfigured if sealer is nil;
-// models.ErrDecryptFailed if the ciphertext doesn't open under sealer's key.
+// domain.ErrDecryptFailed if the ciphertext doesn't open under sealer's key.
 func UnsealToken(
 	sealer *crypto.Sealer, access, refresh []byte, expiresAt *time.Time,
 ) (*oauth2.Token, error) {
@@ -233,14 +233,14 @@ func UnsealToken(
 
 	accessBytes, err := sealer.Decrypt(access)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", models.ErrDecryptFailed, err)
+		return nil, fmt.Errorf("%w: %w", domain.ErrDecryptFailed, err)
 	}
 
 	var refreshToken string
 	if len(refresh) > 0 {
 		refreshBytes, decErr := sealer.Decrypt(refresh)
 		if decErr != nil {
-			return nil, fmt.Errorf("%w: %w", models.ErrDecryptFailed, decErr)
+			return nil, fmt.Errorf("%w: %w", domain.ErrDecryptFailed, decErr)
 		}
 		refreshToken = string(refreshBytes)
 	}
@@ -256,8 +256,8 @@ func UnsealToken(
 }
 
 func rowToConnection(
-	provider models.OAuthProvider, row oauthConnectionRow,
-) *models.OAuthConnection {
+	provider domain.OAuthProvider, row oauthConnectionRow,
+) *domain.OAuthConnection {
 	var scope string
 	if row.scope != nil {
 		scope = *row.scope
@@ -268,7 +268,7 @@ func rowToConnection(
 		requestedScope = *row.requestedScope
 	}
 
-	return &models.OAuthConnection{
+	return &domain.OAuthConnection{
 		Provider:       provider,
 		ConnectedBy:    row.connectedBy,
 		ConnectedAt:    row.connectedAt,

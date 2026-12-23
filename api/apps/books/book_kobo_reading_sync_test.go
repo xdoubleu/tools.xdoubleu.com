@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 // koboStateURL is the device-shaped state endpoint for bookID.
@@ -121,8 +121,8 @@ func TestKoboLibrarySync_ChangedReadingState_OncePerChange(t *testing.T) {
 
 	require.NoError(t, testApp.TestSeeds().Services.Books.UpdateReadingProgress(
 		context.Background(),
-		models.BookReadingState{ //nolint:exhaustruct //optional fields
-			UserID: owner, BookID: bookID, Source: models.ReadingSourceWeb, Percent: 42,
+		domain.BookReadingState{ //nolint:exhaustruct //optional fields
+			UserID: owner, BookID: bookID, Source: domain.ReadingSourceWeb, Percent: 42,
 		},
 	))
 
@@ -146,8 +146,8 @@ func TestKoboLibrarySync_StateBeforeFirstSync_NoChangedReadingState(t *testing.T
 	rawToken, bookID := setupKoboSyncBook(t, owner)
 	require.NoError(t, testApp.TestSeeds().Services.Books.UpdateReadingProgress(
 		context.Background(),
-		models.BookReadingState{ //nolint:exhaustruct //optional fields
-			UserID: owner, BookID: bookID, Source: models.ReadingSourceWeb, Percent: 20,
+		domain.BookReadingState{ //nolint:exhaustruct //optional fields
+			UserID: owner, BookID: bookID, Source: domain.ReadingSourceWeb, Percent: 20,
 		},
 	))
 
@@ -207,8 +207,8 @@ func TestKoboLibrarySync_RegressedPut_KeepsPendingChange(t *testing.T) {
 
 	require.NoError(t, testApp.TestSeeds().Services.Books.UpdateReadingProgress(
 		context.Background(),
-		models.BookReadingState{ //nolint:exhaustruct //optional fields
-			UserID: owner, BookID: bookID, Source: models.ReadingSourceWeb, Percent: 70,
+		domain.BookReadingState{ //nolint:exhaustruct //optional fields
+			UserID: owner, BookID: bookID, Source: domain.ReadingSourceWeb, Percent: 70,
 		},
 	))
 	koboPutState(t, ts, rawToken, bookID,

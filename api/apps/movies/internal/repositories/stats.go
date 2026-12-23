@@ -3,7 +3,7 @@ package repositories
 import (
 	"context"
 
-	"tools.xdoubleu.com/apps/movies/internal/models"
+	"tools.xdoubleu.com/apps/movies/internal/domain"
 )
 
 // statsTimezone buckets watches into the owner's months.
@@ -32,9 +32,9 @@ const watchedTitles = `
 func (r *MoviesRepository) Stats(
 	ctx context.Context,
 	userID string,
-) (*models.Stats, error) {
+) (*domain.Stats, error) {
 	//nolint:exhaustruct // filled below
-	stats := &models.Stats{}
+	stats := &domain.Stats{}
 	var err error
 	if stats.Months, err = r.monthWatches(ctx, userID); err != nil {
 		return nil, err
@@ -66,7 +66,7 @@ func (r *MoviesRepository) Stats(
 func (r *MoviesRepository) monthWatches(
 	ctx context.Context,
 	userID string,
-) ([]models.MonthWatches, error) {
+) ([]domain.MonthWatches, error) {
 	rows, err := r.db.Query(ctx, `
 		WITH season_watches AS (`+seasonWatches+`),
 		months AS (
@@ -101,9 +101,9 @@ func (r *MoviesRepository) monthWatches(
 	}
 	defer rows.Close()
 
-	var out []models.MonthWatches
+	var out []domain.MonthWatches
 	for rows.Next() {
-		var m models.MonthWatches
+		var m domain.MonthWatches
 		if err = rows.Scan(&m.Month, &m.Movies, &m.Seasons); err != nil {
 			return nil, err
 		}
@@ -115,7 +115,7 @@ func (r *MoviesRepository) monthWatches(
 func (r *MoviesRepository) topGenres(
 	ctx context.Context,
 	userID string,
-) ([]models.GenreCount, error) {
+) ([]domain.GenreCount, error) {
 	const topGenres = 10
 	rows, err := r.db.Query(ctx, `
 		WITH season_watches AS (`+seasonWatches+`),
@@ -132,9 +132,9 @@ func (r *MoviesRepository) topGenres(
 	}
 	defer rows.Close()
 
-	var out []models.GenreCount
+	var out []domain.GenreCount
 	for rows.Next() {
-		var g models.GenreCount
+		var g domain.GenreCount
 		if err = rows.Scan(&g.Genre, &g.Count); err != nil {
 			return nil, err
 		}

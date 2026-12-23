@@ -7,10 +7,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
-func omnibus(to float64, status string) models.UserBook {
+func omnibus(to float64, status string) domain.UserBook {
 	ub := withStatus(ownedInSeries("The Ultimate Guide", fptr(1)), status)
 	ub.Book.Series.PositionEnd = fptr(to)
 	return ub
@@ -18,7 +18,7 @@ func omnibus(to float64, status string) models.UserBook {
 
 func TestListSeries_OmnibusCoversVolumes(t *testing.T) {
 	svc := seriesService(
-		[]models.UserBook{omnibus(2, models.StatusRead)},
+		[]domain.UserBook{omnibus(2, domain.StatusRead)},
 		discworldHC(), newSeriesStore(),
 	)
 
@@ -31,7 +31,7 @@ func TestListSeries_OmnibusCoversVolumes(t *testing.T) {
 
 func TestListSeries_OmnibusFinishesSeries(t *testing.T) {
 	svc := seriesService(
-		[]models.UserBook{omnibus(3, models.StatusRead)},
+		[]domain.UserBook{omnibus(3, domain.StatusRead)},
 		discworldHC(), newSeriesStore(),
 	)
 	got := onlySeries(t, svc)
@@ -41,7 +41,7 @@ func TestListSeries_OmnibusFinishesSeries(t *testing.T) {
 
 func TestGetSeries_CoveredVolumesLinkTheOmnibus(t *testing.T) {
 	svc := seriesService(
-		[]models.UserBook{omnibus(2, models.StatusToRead)},
+		[]domain.UserBook{omnibus(2, domain.StatusToRead)},
 		discworldHC(), newSeriesStore(),
 	)
 	view, err := svc.GetSeries(t.Context(), "u", "Discworld")
@@ -58,7 +58,7 @@ func TestGetSeries_CoveredVolumesLinkTheOmnibus(t *testing.T) {
 
 func TestListSeries_ReadingOmnibusStaysNext(t *testing.T) {
 	svc := seriesService(
-		[]models.UserBook{omnibus(2, models.StatusReading)},
+		[]domain.UserBook{omnibus(2, domain.StatusReading)},
 		discworldHC(), newSeriesStore(),
 	)
 	got := onlySeries(t, svc)
@@ -68,7 +68,7 @@ func TestListSeries_ReadingOmnibusStaysNext(t *testing.T) {
 }
 
 func TestBookSeries_CoversAndVolumeCount(t *testing.T) {
-	s := &models.BookSeries{
+	s := &domain.BookSeries{
 		Name: "H", Position: fptr(1), PositionEnd: fptr(5), Total: nil,
 	}
 	assert.True(t, s.Covers(1))
@@ -77,28 +77,28 @@ func TestBookSeries_CoversAndVolumeCount(t *testing.T) {
 	assert.False(t, s.Covers(0))
 	assert.Equal(t, 5, s.VolumeCount())
 
-	single := &models.BookSeries{
+	single := &domain.BookSeries{
 		Name: "H", Position: fptr(2), PositionEnd: nil, Total: nil,
 	}
 	assert.True(t, single.Covers(2))
 	assert.False(t, single.Covers(3))
 	assert.Equal(t, 1, single.VolumeCount())
 
-	var none *models.BookSeries
+	var none *domain.BookSeries
 	assert.False(t, none.Covers(1))
 	assert.Equal(t, 1, none.VolumeCount())
 }
 
 func TestDetectCoveredEnd(t *testing.T) {
-	first := &models.BookSeries{
+	first := &domain.BookSeries{
 		Name: "H", Position: fptr(1), PositionEnd: nil, Total: nil,
 	}
-	noPosition := &models.BookSeries{
+	noPosition := &domain.BookSeries{
 		Name: "H", Position: nil, PositionEnd: nil, Total: nil,
 	}
 	for _, tc := range []struct {
 		name   string
-		series *models.BookSeries
+		series *domain.BookSeries
 		texts  []string
 		want   *float64
 	}{

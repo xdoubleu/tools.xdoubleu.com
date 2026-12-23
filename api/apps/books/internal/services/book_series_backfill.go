@@ -7,16 +7,16 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/pkg/hardcover"
 )
 
 // SeriesBackfillStore is the storage BackfillSeries reads and writes.
 type SeriesBackfillStore interface {
-	ListBooksForSeriesBackfill(ctx context.Context, limit int) ([]models.Book, error)
+	ListBooksForSeriesBackfill(ctx context.Context, limit int) ([]domain.Book, error)
 	ApplySeriesBackfill(
 		ctx context.Context,
-		series map[uuid.UUID]*models.BookSeries,
+		series map[uuid.UUID]*domain.BookSeries,
 		checked []uuid.UUID,
 	) error
 }
@@ -35,7 +35,7 @@ func (s *BookService) BackfillSeries(ctx context.Context, limit int) (int, error
 		return 0, err
 	}
 
-	found := map[uuid.UUID]*models.BookSeries{}
+	found := map[uuid.UUID]*domain.BookSeries{}
 	checked := make([]uuid.UUID, 0, len(books))
 	var errs []error
 	for _, book := range books {
@@ -67,7 +67,7 @@ func (s *BookService) hardcoverSeriesByISBN(
 	ctx context.Context,
 	isbn string,
 	title string,
-) (*models.BookSeries, error) {
+) (*domain.BookSeries, error) {
 	detail, err := s.hardcover.GetByISBN(ctx, isbn)
 	if errors.Is(err, hardcover.ErrNotFound) {
 		return nil, nil //nolint:nilnil // not found means no series

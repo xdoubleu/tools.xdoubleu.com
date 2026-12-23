@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 func TestPushableIsDependabotRenovateTheOwnerAndTheFactoryApp(t *testing.T) {
@@ -34,12 +34,12 @@ func TestMergeRefusedErrorCarriesGitHubsMessage(t *testing.T) {
 }
 
 func TestRepairTaskNamesThePullRequestBranchAndRequiresABuild(t *testing.T) {
-	p := models.LingeringPullRequest{
+	p := domain.LingeringPullRequest{
 		URL: "https://github.com/o/r/pull/3721", Branch: "fix/t1004-runner-jobs-off",
-		HeadSHA: "abc", Reason: models.LingerConflicting, RepoID: uuid.Nil,
+		HeadSHA: "abc", Reason: domain.LingerConflicting, RepoID: uuid.Nil,
 		Number: 3721, Lingering: true, Author: "xdoubleu",
 	}
-	body := newLingeringTask(models.Repo{
+	body := newLingeringTask(domain.Repo{
 		ID: uuid.Nil, Owner: "", Name: "", DefaultBranch: "", TimeLimitMinutes: 0,
 		AutoPickup: false, RequireReview: false, SentryProjects: nil, RedPRLabel: "",
 		RedPRBranchPrefix: "", AlertSecretHash: "", ArchivedAt: nil,
@@ -69,8 +69,8 @@ func TestLingeringTaskURLReadsTheKeyAtTheEndOfTheBody(t *testing.T) {
 func TestAPullRequestSettlesOnceClosedOrNoLongerLingering(t *testing.T) {
 	const url = "https://github.com/o/r/pull/9"
 	open := map[string]bool{url: true}
-	row := func(lingering bool) []models.LingeringPullRequest {
-		return []models.LingeringPullRequest{{
+	row := func(lingering bool) []domain.LingeringPullRequest {
+		return []domain.LingeringPullRequest{{
 			URL: url, RepoID: uuid.Nil, Number: 9, Branch: "b", HeadSHA: "abc",
 			Lingering: lingering, Reason: "", Author: "",
 		}}
@@ -86,16 +86,16 @@ func TestAPullRequestSettlesOnceClosedOrNoLongerLingering(t *testing.T) {
 type lingeringTasks struct {
 	TaskStore
 
-	tasks   map[uuid.UUID]*models.Task
-	moved   map[uuid.UUID]models.Status
+	tasks   map[uuid.UUID]*domain.Task
+	moved   map[uuid.UUID]domain.Status
 	getErr  error
 	findErr error
 }
 
 func (s *lingeringTasks) Find(
-	context.Context, models.TaskFilter,
-) ([]models.Task, error) {
-	out := make([]models.Task, 0, len(s.tasks))
+	context.Context, domain.TaskFilter,
+) ([]domain.Task, error) {
+	out := make([]domain.Task, 0, len(s.tasks))
 	for _, t := range s.tasks {
 		bodyless := *t
 		bodyless.Body = ""
@@ -106,52 +106,52 @@ func (s *lingeringTasks) Find(
 
 func (s *lingeringTasks) ByKeys(
 	_ context.Context, ids []uuid.UUID, _ []int64,
-) ([]models.Task, error) {
-	var out []models.Task
+) ([]domain.Task, error) {
+	var out []domain.Task
 	for _, id := range ids {
 		out = append(out, *s.tasks[id])
 	}
 	return out, s.getErr
 }
 
-func (s *lingeringTasks) Get(_ context.Context, id uuid.UUID) (*models.Task, error) {
+func (s *lingeringTasks) Get(_ context.Context, id uuid.UUID) (*domain.Task, error) {
 	return s.tasks[id], s.getErr
 }
 
 func (s *lingeringTasks) AddComment(
 	context.Context, uuid.UUID, string, string,
-) (*models.Comment, error) {
+) (*domain.Comment, error) {
 	return nil, nil //nolint:nilnil // the comment isn't read
 }
 
 func (s *lingeringTasks) Move(
-	_ context.Context, id uuid.UUID, to models.Status,
-) (*models.Task, error) {
+	_ context.Context, id uuid.UUID, to domain.Status,
+) (*domain.Task, error) {
 	s.moved[id] = to
 	return s.tasks[id], nil
 }
 
 func TestCloseSettledLingeringClosesOnlyTasksWhosePullRequestSettled(t *testing.T) {
 	const live, closed = "https://github.com/o/r/pull/1", "https://github.com/o/r/pull/2"
-	task := func(status models.Status, url string) *models.Task {
+	task := func(status domain.Status, url string) *domain.Task {
 		task := testTask(uuid.New(), "t", "Fix it.\n\n(lingering:"+url+"@abc)")
 		task.Status = status
 		return task
 	}
-	settled := task(models.StatusNeedsYou, closed)
-	lingering := task(models.StatusNeedsYou, live)
-	working := task(models.StatusInProgress, closed)
-	done := task(models.StatusDone, closed)
+	settled := task(domain.StatusNeedsYou, closed)
+	lingering := task(domain.StatusNeedsYou, live)
+	working := task(domain.StatusInProgress, closed)
+	done := task(domain.StatusDone, closed)
 	keyless := testTask(uuid.New(), "t", "no key")
-	store := &lingeringTasks{TaskStore: nil, moved: map[uuid.UUID]models.Status{},
-		getErr: nil, findErr: nil, tasks: map[uuid.UUID]*models.Task{}}
-	for _, t := range []*models.Task{settled, lingering, working, done, keyless} {
+	store := &lingeringTasks{TaskStore: nil, moved: map[uuid.UUID]domain.Status{},
+		getErr: nil, findErr: nil, tasks: map[uuid.UUID]*domain.Task{}}
+	for _, t := range []*domain.Task{settled, lingering, working, done, keyless} {
 		store.tasks[t.ID] = t
 	}
 	svc := &JobService{tasks: store} //nolint:exhaustruct // only tasks matters
-	ps := []models.LingeringPullRequest{{
+	ps := []domain.LingeringPullRequest{{
 		URL: live, RepoID: uuid.Nil, Number: 1, Branch: "b", HeadSHA: "abc",
-		Lingering: true, Reason: models.LingerCIFailed, Author: "",
+		Lingering: true, Reason: domain.LingerCIFailed, Author: "",
 	}}
 
 	giveUps, err := svc.openGiveUps(t.Context())
@@ -159,7 +159,7 @@ func TestCloseSettledLingeringClosesOnlyTasksWhosePullRequestSettled(t *testing.
 	require.NoError(t, svc.closeSettledLingering(
 		t.Context(), giveUps[uuid.Nil], map[string]bool{live: true}, ps))
 	assert.Equal(t,
-		map[uuid.UUID]models.Status{settled.ID: models.StatusDone}, store.moved)
+		map[uuid.UUID]domain.Status{settled.ID: domain.StatusDone}, store.moved)
 
 	store.getErr = errors.New("gone")
 	_, err = svc.openGiveUps(t.Context())
@@ -174,7 +174,7 @@ func TestAGreenCiPassHeldBackByAnotherFailingCheckLingersAndIsFixed(t *testing.T
 		State: StateOpen, CI: "failing", Review: "", Mergeable: mergeBlocked,
 		MergeSHA: "", HeadSHA: "abc", Armed: true, RequiredCI: "passing",
 	}
-	var repo models.Repo
+	var repo domain.Repo
 	row := lingeringRow(openPull{
 		repo: repo,
 		pull: OpenPullRequest{
@@ -184,7 +184,7 @@ func TestAGreenCiPassHeldBackByAnotherFailingCheckLingersAndIsFixed(t *testing.T
 		refs: nil,
 	}, status)
 	assert.True(t, row.Lingering)
-	assert.Equal(t, models.LingerCIFailed, row.Reason)
+	assert.Equal(t, domain.LingerCIFailed, row.Reason)
 
 	fix := lingeringFix(linkedReview{
 		task: nil, url: "u", repo: repo, branch: "b", status: status,
@@ -201,10 +201,10 @@ func TestAGreenCiPassHeldBackByAnotherFailingCheckLingersAndIsFixed(t *testing.T
 
 type gateLingering struct {
 	LingeringPullRequestStore
-	ps []models.LingeringPullRequest
+	ps []domain.LingeringPullRequest
 }
 
-func (g gateLingering) Gating(context.Context) ([]models.LingeringPullRequest, error) {
+func (g gateLingering) Gating(context.Context) ([]domain.LingeringPullRequest, error) {
 	return g.ps, nil
 }
 
@@ -222,64 +222,64 @@ func (g gateLinked) TasksForURLs(
 
 type gateJobs struct {
 	JobStore
-	byTask []models.Job
+	byTask []domain.Job
 }
 
-func (g gateJobs) ByTask(context.Context, uuid.UUID) ([]models.Job, error) {
+func (g gateJobs) ByTask(context.Context, uuid.UUID) ([]domain.Job, error) {
 	return g.byTask, nil
 }
 
 //nolint:exhaustruct // the test fills what the gate reads
 func TestTheLingeringGateNamesTheJobHandlingATasksPullRequest(t *testing.T) {
 	task := uuid.New()
-	p := models.LingeringPullRequest{
-		URL: "u", Number: 7, Branch: "agent/t1-x", Reason: models.LingerConflicting,
+	p := domain.LingeringPullRequest{
+		URL: "u", Number: 7, Branch: "agent/t1-x", Reason: domain.LingerConflicting,
 	}
-	handler := func(jobs ...models.Job) string {
+	handler := func(jobs ...domain.Job) string {
 		s := &JobService{
-			lingering: gateLingering{ps: []models.LingeringPullRequest{p}},
+			lingering: gateLingering{ps: []domain.LingeringPullRequest{p}},
 			linked:    gateLinked{tasks: map[string][]uuid.UUID{"u": {task}}},
 			jobs:      gateJobs{byTask: jobs},
 		}
 		gate, err := s.LingeringGate(context.Background())
 		require.NoError(t, err)
 		require.Len(t, gate, 1)
-		assert.Equal(t, models.LingeringGate{
-			URL: "u", Number: 7, Reason: models.LingerConflicting, Handler: gate[0].Handler,
+		assert.Equal(t, domain.LingeringGate{
+			URL: "u", Number: 7, Reason: domain.LingerConflicting, Handler: gate[0].Handler,
 		}, gate[0])
 		return gate[0].Handler
 	}
-	assert.Equal(t, models.HandlerNone, handler())
-	assert.Equal(t, models.HandlerNone, handler(models.Job{Status: models.JobSucceeded}))
-	assert.Equal(t, models.HandlerTaskJob, handler(models.Job{Status: models.JobRunning}))
-	assert.Equal(t, models.HandlerFixJob, handler(
-		models.Job{Status: models.JobQueued, CreatedBy: conflictAuthor}))
+	assert.Equal(t, domain.HandlerNone, handler())
+	assert.Equal(t, domain.HandlerNone, handler(domain.Job{Status: domain.JobSucceeded}))
+	assert.Equal(t, domain.HandlerTaskJob, handler(domain.Job{Status: domain.JobRunning}))
+	assert.Equal(t, domain.HandlerFixJob, handler(
+		domain.Job{Status: domain.JobQueued, CreatedBy: conflictAuthor}))
 }
 
 //nolint:exhaustruct // the test fills what the gate reads
 func TestTheLingeringGateUsesATasksJobForALinkedPullRequestOnAnyBranch(t *testing.T) {
 	task := uuid.New()
-	p := models.LingeringPullRequest{
-		URL: "u", Number: 7, Branch: "fix/manual-branch", Reason: models.LingerConflicting,
+	p := domain.LingeringPullRequest{
+		URL: "u", Number: 7, Branch: "fix/manual-branch", Reason: domain.LingerConflicting,
 	}
 	s := &JobService{
-		lingering: gateLingering{ps: []models.LingeringPullRequest{p}},
+		lingering: gateLingering{ps: []domain.LingeringPullRequest{p}},
 		linked:    gateLinked{tasks: map[string][]uuid.UUID{"u": {task}}},
-		jobs:      gateJobs{byTask: []models.Job{{Status: models.JobRunning}}},
+		jobs:      gateJobs{byTask: []domain.Job{{Status: domain.JobRunning}}},
 	}
 	gate, err := s.LingeringGate(context.Background())
 	require.NoError(t, err)
 	require.Len(t, gate, 1)
-	assert.Equal(t, models.HandlerTaskJob, gate[0].Handler)
+	assert.Equal(t, domain.HandlerTaskJob, gate[0].Handler)
 }
 
 type nudgeJobs struct {
 	JobStore
-	byTask []models.Job
+	byTask []domain.Job
 	nudged map[uuid.UUID]string
 }
 
-func (n *nudgeJobs) ByTask(context.Context, uuid.UUID) ([]models.Job, error) {
+func (n *nudgeJobs) ByTask(context.Context, uuid.UUID) ([]domain.Job, error) {
 	return n.byTask, nil
 }
 
@@ -292,28 +292,28 @@ func (n *nudgeJobs) SetNudge(
 
 //nolint:exhaustruct // the test fills what the resolver reads
 func TestALingeringFixIsNudgedOntoTheRunningJobOnItsBranch(t *testing.T) {
-	task := &models.Task{ID: uuid.New(), Status: models.StatusInReview}
+	task := &domain.Task{ID: uuid.New(), Status: domain.StatusInReview}
 	review := linkedReview{
 		task: task, url: "u", branch: "agent/t1-x",
-		repo:   models.Repo{DefaultBranch: "main"},
+		repo:   domain.Repo{DefaultBranch: "main"},
 		status: PullRequestStatus{HeadSHA: "abc", Mergeable: mergeConflicting},
 	}
-	running := models.Job{ID: uuid.New(), Status: models.JobRunning, Branch: "agent/t1-x"}
-	run := func(jobs ...models.Job) map[uuid.UUID]string {
+	running := domain.Job{ID: uuid.New(), Status: domain.JobRunning, Branch: "agent/t1-x"}
+	run := func(jobs ...domain.Job) map[uuid.UUID]string {
 		jobStore := &nudgeJobs{byTask: jobs, nudged: map[uuid.UUID]string{}}
 		s := &JobService{
 			jobs:  jobStore,
-			tasks: &lingeringTasks{tasks: map[uuid.UUID]*models.Task{task.ID: task}},
+			tasks: &lingeringTasks{tasks: map[uuid.UUID]*domain.Task{task.ID: task}},
 		}
 		require.NoError(t, s.resolveLingering(context.Background(), review))
 		return jobStore.nudged
 	}
 	nudged := run(running)
 	assert.Contains(t, nudged[running.ID], conflictSignature("abc"))
-	assert.Empty(t, run(models.Job{
-		ID: uuid.New(), Status: models.JobQueued, Branch: "agent/t1-x",
+	assert.Empty(t, run(domain.Job{
+		ID: uuid.New(), Status: domain.JobQueued, Branch: "agent/t1-x",
 	}), "a queued job has nothing to nudge")
-	assert.Empty(t, run(models.Job{
-		ID: uuid.New(), Status: models.JobRunning, Branch: "other",
+	assert.Empty(t, run(domain.Job{
+		ID: uuid.New(), Status: domain.JobRunning, Branch: "other",
 	}), "another branch's job is left alone")
 }

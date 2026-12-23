@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/services"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
@@ -57,7 +57,7 @@ func TestRemoveFromLibrary_Service_DeletesUserBook(t *testing.T) {
 			ISBN13:   "9780316769488",
 			CoverURL: "https://example.com/cover.jpg",
 		},
-		models.StatusToRead,
+		domain.StatusToRead,
 		[]string{},
 	)
 	require.NoError(t, err)
@@ -87,7 +87,7 @@ func TestRemoveFromLibrary_Service_LastReference_DeletesOrphanCatalogRow(t *test
 			ISBN13:   "9780316769489",
 			CoverURL: "https://example.com/cover.jpg",
 		},
-		models.StatusToRead,
+		domain.StatusToRead,
 		[]string{},
 	)
 	require.NoError(t, err)
@@ -115,10 +115,10 @@ func TestRemoveFromLibrary_Service_OtherUserStillHas_KeepsCatalogRowAndFile(
 	shared := addTestBookWithISBN(t, "RemoveBookShared", "9780316769490")
 	err := testApp.TestSeeds().Repositories.Books.UpsertUserBook(
 		context.Background(),
-		models.UserBook{ //nolint:exhaustruct //optional fields
+		domain.UserBook{ //nolint:exhaustruct //optional fields
 			UserID: removeBookUser,
 			BookID: shared.BookID,
-			Status: models.StatusToRead,
+			Status: domain.StatusToRead,
 			Tags:   []string{},
 		},
 	)
@@ -196,25 +196,25 @@ func TestRemoveFromLibrary_Service_SharedStorageKey_KeepsR2Object(t *testing.T) 
 	// key (as happens with cross-user dedup on upload).
 	_, err := testApp.TestSeeds().Repositories.BookFiles.Insert(
 		context.Background(),
-		models.BookFile{ //nolint:exhaustruct //optional fields omitted
+		domain.BookFile{ //nolint:exhaustruct //optional fields omitted
 			BookID:     book.ID,
 			UserID:     removeBookUser,
-			Format:     models.FileFormatEPUB,
+			Format:     domain.FileFormatEPUB,
 			StorageKey: sharedKey,
 			SizeBytes:  512,
-			Status:     models.FileStatusReady,
+			Status:     domain.FileStatusReady,
 		},
 	)
 	require.NoError(t, err)
 	_, err = testApp.TestSeeds().Repositories.BookFiles.Insert(
 		context.Background(),
-		models.BookFile{ //nolint:exhaustruct //optional fields omitted
+		domain.BookFile{ //nolint:exhaustruct //optional fields omitted
 			BookID:     book.ID,
 			UserID:     userID,
-			Format:     models.FileFormatEPUB,
+			Format:     domain.FileFormatEPUB,
 			StorageKey: sharedKey,
 			SizeBytes:  512,
-			Status:     models.FileStatusReady,
+			Status:     domain.FileStatusReady,
 		},
 	)
 	require.NoError(t, err)
@@ -225,20 +225,20 @@ func TestRemoveFromLibrary_Service_SharedStorageKey_KeepsR2Object(t *testing.T) 
 	})
 	err = testApp.TestSeeds().Repositories.Books.UpsertUserBook(
 		context.Background(),
-		models.UserBook{ //nolint:exhaustruct //optional fields
+		domain.UserBook{ //nolint:exhaustruct //optional fields
 			UserID: removeBookUser,
 			BookID: book.ID,
-			Status: models.StatusToRead,
+			Status: domain.StatusToRead,
 			Tags:   []string{},
 		},
 	)
 	require.NoError(t, err)
 	err = testApp.TestSeeds().Repositories.Books.UpsertUserBook(
 		context.Background(),
-		models.UserBook{ //nolint:exhaustruct //optional fields
+		domain.UserBook{ //nolint:exhaustruct //optional fields
 			UserID: userID,
 			BookID: book.ID,
-			Status: models.StatusToRead,
+			Status: domain.StatusToRead,
 			Tags:   []string{},
 		},
 	)
@@ -329,7 +329,7 @@ func TestConnectRemoveBook_OK(t *testing.T) {
 			ISBN13:   "9780316769492",
 			CoverURL: "https://example.com/cover.jpg",
 		},
-		models.StatusToRead,
+		domain.StatusToRead,
 		[]string{},
 	)
 	require.NoError(t, err)

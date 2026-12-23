@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 )
 
@@ -28,9 +28,9 @@ type kepubRef struct {
 func (s *PositionService) KoboLocations(
 	ctx context.Context,
 	userID string,
-	states map[uuid.UUID]*models.BookReadingState,
+	states map[uuid.UUID]*domain.BookReadingState,
 	replaced map[uuid.UUID]bool,
-) (map[uuid.UUID]*models.KoboLocation, map[uuid.UUID]bool) {
+) (map[uuid.UUID]*domain.KoboLocation, map[uuid.UUID]bool) {
 	timer := time.NewTimer(s.budget)
 	defer timer.Stop()
 
@@ -41,7 +41,7 @@ func (s *PositionService) KoboLocations(
 			ids = append(ids, id)
 		}
 	}
-	locs := make(map[uuid.UUID]*models.KoboLocation)
+	locs := make(map[uuid.UUID]*domain.KoboLocation)
 	need := make(map[uuid.UUID]kepubRef)
 	for id, ref := range s.resolveAll(ctx, userID, ids) {
 		st := states[id]
@@ -72,8 +72,8 @@ func (s *PositionService) ReaderPosition(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-	pos models.ReadingPosition,
-) models.ReadingPosition {
+	pos domain.ReadingPosition,
+) domain.ReadingPosition {
 	timer := time.NewTimer(s.budget)
 	defer timer.Stop()
 
@@ -113,21 +113,21 @@ func (s *PositionService) resolve(
 	bookID uuid.UUID,
 ) (kepubRef, bool) {
 	kepub, err := s.files.GetByBookAndFormat(
-		ctx, userID, bookID, models.FileFormatKEPUB,
+		ctx, userID, bookID, domain.FileFormatKEPUB,
 	)
-	if err == nil && kepub.Status == models.FileStatusReady &&
+	if err == nil && kepub.Status == domain.FileStatusReady &&
 		kepub.SourceFileID != nil {
-		var source *models.BookFile
+		var source *domain.BookFile
 		source, err = s.files.GetByID(ctx, *kepub.SourceFileID)
-		if err == nil && (source.Format == models.FileFormatEPUB ||
-			source.Format == models.FileFormatPDF) {
+		if err == nil && (source.Format == domain.FileFormatEPUB ||
+			source.Format == domain.FileFormatPDF) {
 			return kepubRef{
 				key: spanMapKey{
 					kepubID: kepub.ID, sourceID: source.ID, version: kepub.ConverterVersion,
 				},
 				kepubKey:  kepub.StorageKey,
 				sourceKey: source.StorageKey,
-				pdf:       source.Format == models.FileFormatPDF,
+				pdf:       source.Format == domain.FileFormatPDF,
 			}, true
 		}
 	}

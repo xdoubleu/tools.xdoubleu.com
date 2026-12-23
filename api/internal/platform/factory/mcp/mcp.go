@@ -12,11 +12,11 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/factory/internal/boardmcp"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 	"tools.xdoubleu.com/internal/platform/factory/present"
 	"tools.xdoubleu.com/internal/platform/mcptools"
@@ -35,29 +35,29 @@ func Register(srv *mcp.Server, svc *services.Services) {
 // auth gates a call on the factory grant and maps the account to a board actor.
 type auth struct{}
 
-func (auth) Actor(ctx context.Context, write bool) (models.Actor, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
-	if user == nil || user.Role == sharedmodels.RoleService {
-		return models.Actor{}, errors.New("this tool is for people and agent accounts only")
+func (auth) Actor(ctx context.Context, write bool) (domain.Actor, error) {
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
+	if user == nil || user.Role == shareddomain.RoleService {
+		return domain.Actor{}, errors.New("this tool is for people and agent accounts only")
 	}
 	gate := mcptools.RequireAppAccess
 	if write {
 		gate = mcptools.RequireAppWrite
 	}
 	if err := gate(ctx, mcpAppName); err != nil {
-		return models.Actor{}, err
+		return domain.Actor{}, err
 	}
-	if user.Role != sharedmodels.RoleAgent {
-		return models.Actor{
-			Kind:    models.ActorHuman,
+	if user.Role != shareddomain.RoleAgent {
+		return domain.Actor{
+			Kind:    domain.ActorHuman,
 			ID:      user.ID,
 			Browser: false,
-			Admin:   user.Role == sharedmodels.RoleAdmin,
+			Admin:   user.Role == shareddomain.RoleAdmin,
 			Via:     "",
 		}, nil
 	}
-	return models.Actor{
-		Kind:    models.ActorAgent,
+	return domain.Actor{
+		Kind:    domain.ActorAgent,
 		ID:      user.ID,
 		Browser: false,
 		Admin:   false,
@@ -72,7 +72,7 @@ type presenter struct {
 
 func (presenter) Error(err error) error { return present.MapError(err) }
 
-func (presenter) Repos(repos []models.Repo) proto.Message {
+func (presenter) Repos(repos []domain.Repo) proto.Message {
 	out := make([]*factoryv1.Repo, len(repos))
 	for i := range repos {
 		out[i] = present.AgentRepo(&repos[i])
@@ -99,30 +99,30 @@ func (p presenter) Detail(ctx context.Context, d *services.TaskDetail) proto.Mes
 	return p.Presenter.Detail(ctx, d)
 }
 
-func (presenter) Job(job *models.Job, events []models.JobEvent) proto.Message {
+func (presenter) Job(job *domain.Job, events []domain.JobEvent) proto.Message {
 	return &factoryv1.GetJobResponse{
 		Job:    present.ProtoJob(job),
 		Events: present.ProtoJobEvents(events),
 	}
 }
 
-func (p presenter) Created(ctx context.Context, t *models.Task) proto.Message {
+func (p presenter) Created(ctx context.Context, t *domain.Task) proto.Message {
 	return &factoryv1.CreateTaskResponse{Task: p.Task(ctx, t)}
 }
 
-func (p presenter) Commented(ctx context.Context, c *models.Comment) proto.Message {
+func (p presenter) Commented(ctx context.Context, c *domain.Comment) proto.Message {
 	return &factoryv1.AddCommentResponse{Comment: p.Comment(ctx, c)}
 }
 
-func (p presenter) Moved(ctx context.Context, t *models.Task) proto.Message {
+func (p presenter) Moved(ctx context.Context, t *domain.Task) proto.Message {
 	return &factoryv1.MoveTaskResponse{Task: p.Task(ctx, t)}
 }
 
-func (p presenter) Updated(ctx context.Context, t *models.Task) proto.Message {
+func (p presenter) Updated(ctx context.Context, t *domain.Task) proto.Message {
 	return &factoryv1.UpdateTaskResponse{Task: p.Task(ctx, t)}
 }
 
-func (presenter) Routines(routines []models.Routine) proto.Message {
+func (presenter) Routines(routines []domain.Routine) proto.Message {
 	out := make([]*factoryv1.Routine, len(routines))
 	for i := range routines {
 		out[i] = present.ProtoRoutine(&routines[i])
@@ -130,11 +130,11 @@ func (presenter) Routines(routines []models.Routine) proto.Message {
 	return &factoryv1.ListRoutinesResponse{Routines: out}
 }
 
-func (presenter) RoutineSaved(r *models.Routine) proto.Message {
+func (presenter) RoutineSaved(r *domain.Routine) proto.Message {
 	return &factoryv1.SaveRoutineResponse{Routine: present.ProtoRoutine(r)}
 }
 
-func (presenter) RoutineRun(job *models.Job) proto.Message {
+func (presenter) RoutineRun(job *domain.Job) proto.Message {
 	return &factoryv1.RunRoutineResponse{Job: present.ProtoJob(job)}
 }
 

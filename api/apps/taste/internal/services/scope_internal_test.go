@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
-	"tools.xdoubleu.com/apps/taste/internal/models"
+	"tools.xdoubleu.com/apps/taste/internal/domain"
 	"tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/kit/logging"
 )
@@ -124,7 +124,7 @@ func TestReads_EventsRejectBadInput(t *testing.T) {
 }
 
 func TestReads_StatsKeepsHitRatesOfOpenApps(t *testing.T) {
-	store := &recStore{rates: []models.HitRate{
+	store := &recStore{rates: []domain.HitRate{
 		{Domain: "books", Track: "more", Hits: 1, Misses: 2},
 		{Domain: "games", Track: "more", Hits: 3, Misses: 4},
 	}}
@@ -157,24 +157,24 @@ type domainStore struct {
 
 func (d domainStore) List(
 	context.Context, string, string, string, bool,
-) ([]models.Recommendation, error) {
-	out := make([]models.Recommendation, len(d.domains))
+) ([]domain.Recommendation, error) {
+	out := make([]domain.Recommendation, len(d.domains))
 	for i, dom := range d.domains {
 		//nolint:exhaustruct // the domain is what is filtered on
-		out[i] = models.Recommendation{Domain: dom}
+		out[i] = domain.Recommendation{Domain: dom}
 	}
 	return out, nil
 }
 
-func (d domainStore) Status(context.Context, string) (models.PicksStatus, error) {
-	return models.PicksStatus{Error: "note"}, nil
+func (d domainStore) Status(context.Context, string) (domain.PicksStatus, error) {
+	return domain.PicksStatus{Error: "note"}, nil
 }
 
 func (d domainStore) Get(
 	_ context.Context, _, id string,
-) (*models.Recommendation, error) {
+) (*domain.Recommendation, error) {
 	//nolint:exhaustruct // the id and domain are enough
-	return &models.Recommendation{ID: id, Domain: d.domains[0]}, nil
+	return &domain.Recommendation{ID: id, Domain: d.domains[0]}, nil
 }
 
 func newPicks(store recommendationStore) *RecommendService {
@@ -221,6 +221,6 @@ func TestPicks_SetFeedbackRejectsUnknownFeedback(t *testing.T) {
 	var httpErr *app.HTTPError
 	_, err := s.SetFeedback(context.Background(), "u", "id", "love")
 	require.ErrorAs(t, err, &httpErr)
-	_, err = s.SetFeedback(context.Background(), "u", "id", models.FeedbackHit)
+	_, err = s.SetFeedback(context.Background(), "u", "id", domain.FeedbackHit)
 	require.NoError(t, err)
 }

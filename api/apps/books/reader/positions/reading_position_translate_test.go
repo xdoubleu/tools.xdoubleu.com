@@ -17,22 +17,22 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/mocks"
-	"tools.xdoubleu.com/apps/books/internal/models"
 	"tools.xdoubleu.com/apps/books/internal/services/conversion"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 	"tools.xdoubleu.com/internal/kit/database"
 )
 
 type fakeKEPUBFiles struct {
-	byFormat map[string]*models.BookFile
-	byID     map[uuid.UUID]*models.BookFile
+	byFormat map[string]*domain.BookFile
+	byID     map[uuid.UUID]*domain.BookFile
 	err      error
 }
 
 func (f *fakeKEPUBFiles) GetByBookAndFormat(
 	_ context.Context, _ string, _ uuid.UUID, format string,
-) (*models.BookFile, error) {
+) (*domain.BookFile, error) {
 	if f.err != nil {
 		return nil, f.err
 	}
@@ -44,7 +44,7 @@ func (f *fakeKEPUBFiles) GetByBookAndFormat(
 
 func (f *fakeKEPUBFiles) GetByID(
 	_ context.Context, id uuid.UUID,
-) (*models.BookFile, error) {
+) (*domain.BookFile, error) {
 	if bf, ok := f.byID[id]; ok {
 		return bf, nil
 	}
@@ -124,18 +124,18 @@ func newTranslatorFixture(
 	require.NoError(t, store.Put(ctx, "kepub", bytes.NewReader(kepubData),
 		int64(len(kepubData)), "application/epub+zip"))
 
-	src := &models.BookFile{ //nolint:exhaustruct //optional fields
+	src := &domain.BookFile{ //nolint:exhaustruct //optional fields
 		ID: uuid.New(), Format: sourceFormat, StorageKey: "src",
-		Status: models.FileStatusReady,
+		Status: domain.FileStatusReady,
 	}
-	kepub := &models.BookFile{ //nolint:exhaustruct //optional fields
-		ID: uuid.New(), Format: models.FileFormatKEPUB, StorageKey: "kepub",
-		Status: models.FileStatusReady, SourceFileID: &src.ID,
+	kepub := &domain.BookFile{ //nolint:exhaustruct //optional fields
+		ID: uuid.New(), Format: domain.FileFormatKEPUB, StorageKey: "kepub",
+		Status: domain.FileStatusReady, SourceFileID: &src.ID,
 		ConverterVersion: conversion.CurrentKEPUBConverterVersion(),
 	}
 	files := &fakeKEPUBFiles{
-		byFormat: map[string]*models.BookFile{models.FileFormatKEPUB: kepub},
-		byID:     map[uuid.UUID]*models.BookFile{src.ID: src},
+		byFormat: map[string]*domain.BookFile{domain.FileFormatKEPUB: kepub},
+		byID:     map[uuid.UUID]*domain.BookFile{src.ID: src},
 		err:      nil,
 	}
 	logs := &logRecorder{mu: sync.Mutex{}, msgs: nil}
@@ -151,35 +151,35 @@ func settledPosition(
 	svc *PositionService,
 	ctx context.Context, //nolint:revive // test helper takes t first
 	bookID uuid.UUID,
-	loc models.KoboLocation,
-) *models.ReadingPosition {
+	loc domain.KoboLocation,
+) *domain.ReadingPosition {
 	t.Helper()
 	pos, pending := svc.KoboPosition(ctx, "u", bookID, loc, false)
 	assert.False(t, pending)
 	return pos
 }
 
-func chapterTwoSpan(value string) models.KoboLocation {
-	return models.KoboLocation{
+func chapterTwoSpan(value string) domain.KoboLocation {
+	return domain.KoboLocation{
 		Source: mocks.ChapterTwoHref, Type: koboSpanType, Value: value,
 	}
 }
 
 func TestPositionService_TranslatesBothWaysAndCaches(t *testing.T) {
-	f := newTranslatorFixture(t, nil, models.FileFormatEPUB, time.Minute)
+	f := newTranslatorFixture(t, nil, domain.FileFormatEPUB, time.Minute)
 	ctx := context.Background()
 
 	pos := settledPosition(t, f.svc, ctx, f.bookID, chapterTwoSpan("kobo.1.2"))
 	require.NotNil(t, pos)
 	second := strings.Index(mocks.ChapterTwoText, "It continues.")
-	assert.Equal(t, models.ReadingPosition{
+	assert.Equal(t, domain.ReadingPosition{
 		Href: mocks.ChapterTwoHref, Offset: second, Page: 0,
 	}, *pos)
 
 	locs, pending := f.svc.KoboLocations(
 		ctx,
 		"u",
-		statesOf(map[uuid.UUID]models.ReadingPosition{
+		statesOf(map[uuid.UUID]domain.ReadingPosition{
 			f.bookID: {Href: mocks.ChapterTwoHref, Offset: second + 4, Page: 0},
 		}),
 		nil,
@@ -193,14 +193,14 @@ func TestPositionService_TranslatesBothWaysAndCaches(t *testing.T) {
 func TestPositionService_NothingToTranslate(t *testing.T) {
 	ctx := context.Background()
 
-	f := newTranslatorFixture(t, nil, models.FileFormatEPUB, time.Minute)
-	assert.Nil(t, settledPosition(t, f.svc, ctx, f.bookID, models.KoboLocation{
+	f := newTranslatorFixture(t, nil, domain.FileFormatEPUB, time.Minute)
+	assert.Nil(t, settledPosition(t, f.svc, ctx, f.bookID, domain.KoboLocation{
 		Source: mocks.ChapterTwoHref, Type: "EpubCfi", Value: "kobo.1.2",
 	}), "only KoboSpan bookmarks translate")
 	locs, pending := f.svc.KoboLocations(
 		ctx,
 		"u",
-		statesOf(map[uuid.UUID]models.ReadingPosition{
+		statesOf(map[uuid.UUID]domain.ReadingPosition{
 			f.bookID: {Href: "", Offset: 0, Page: 4},
 		}),
 		nil,
@@ -208,31 +208,31 @@ func TestPositionService_NothingToTranslate(t *testing.T) {
 	assert.Empty(t, locs, "a PDF page has no span")
 	assert.Empty(t, pending)
 
-	pdf := newTranslatorFixture(t, nil, models.FileFormatPDF, time.Minute)
+	pdf := newTranslatorFixture(t, nil, domain.FileFormatPDF, time.Minute)
 	assert.Nil(t, settledPosition(t, pdf.svc, ctx, pdf.bookID, chapterTwoSpan("kobo.1.2")),
 		"a PDF-sourced KEPUB without page anchors has no page")
 
-	converting := newTranslatorFixture(t, nil, models.FileFormatEPUB, time.Minute)
-	converting.files.byFormat[models.FileFormatKEPUB].Status = models.FileStatusConverting
+	converting := newTranslatorFixture(t, nil, domain.FileFormatEPUB, time.Minute)
+	converting.files.byFormat[domain.FileFormatKEPUB].Status = domain.FileStatusConverting
 	assert.Nil(t, settledPosition(t, converting.svc,
 		ctx, converting.bookID, chapterTwoSpan("kobo.1.2")))
 
-	orphan := newTranslatorFixture(t, nil, models.FileFormatEPUB, time.Minute)
-	orphan.files.byFormat[models.FileFormatKEPUB].SourceFileID = nil
+	orphan := newTranslatorFixture(t, nil, domain.FileFormatEPUB, time.Minute)
+	orphan.files.byFormat[domain.FileFormatKEPUB].SourceFileID = nil
 	assert.Nil(t, settledPosition(t, orphan.svc,
 		ctx, orphan.bookID, chapterTwoSpan("kobo.1.2")))
 
-	missingSrc := newTranslatorFixture(t, nil, models.FileFormatEPUB, time.Minute)
-	missingSrc.files.byID = map[uuid.UUID]*models.BookFile{}
+	missingSrc := newTranslatorFixture(t, nil, domain.FileFormatEPUB, time.Minute)
+	missingSrc.files.byID = map[uuid.UUID]*domain.BookFile{}
 	assert.Nil(t, settledPosition(t, missingSrc.svc,
 		ctx, missingSrc.bookID, chapterTwoSpan("kobo.1.2")))
 
-	noKEPUB := newTranslatorFixture(t, nil, models.FileFormatEPUB, time.Minute)
-	noKEPUB.files.byFormat = map[string]*models.BookFile{}
+	noKEPUB := newTranslatorFixture(t, nil, domain.FileFormatEPUB, time.Minute)
+	noKEPUB.files.byFormat = map[string]*domain.BookFile{}
 	assert.Nil(t, settledPosition(t, noKEPUB.svc,
 		ctx, noKEPUB.bookID, chapterTwoSpan("kobo.1.2")))
 
-	dbErr := newTranslatorFixture(t, nil, models.FileFormatEPUB, time.Minute)
+	dbErr := newTranslatorFixture(t, nil, domain.FileFormatEPUB, time.Minute)
 	dbErr.files.err = errors.New("db down")
 	assert.Nil(t, settledPosition(t, dbErr.svc,
 		ctx, dbErr.bookID, chapterTwoSpan("kobo.1.2")))
@@ -246,7 +246,7 @@ func TestPositionService_NothingToTranslate(t *testing.T) {
 }
 
 func TestPositionService_BrokenKEPUBIsCachedAsEmpty(t *testing.T) {
-	f := newTranslatorFixture(t, []byte("not a zip"), models.FileFormatEPUB, time.Minute)
+	f := newTranslatorFixture(t, []byte("not a zip"), domain.FileFormatEPUB, time.Minute)
 	ctx := context.Background()
 
 	assert.Nil(t, settledPosition(t, f.svc, ctx, f.bookID, chapterTwoSpan("kobo.1.2")))
@@ -255,9 +255,9 @@ func TestPositionService_BrokenKEPUBIsCachedAsEmpty(t *testing.T) {
 }
 
 func TestPositionService_DownloadFailureIsRetried(t *testing.T) {
-	f := newTranslatorFixture(t, nil, models.FileFormatEPUB, time.Minute)
+	f := newTranslatorFixture(t, nil, domain.FileFormatEPUB, time.Minute)
 	ctx := context.Background()
-	positions := map[uuid.UUID]models.ReadingPosition{
+	positions := map[uuid.UUID]domain.ReadingPosition{
 		f.bookID: {Href: mocks.ChapterTwoHref, Offset: 0, Page: 0},
 	}
 	kepub, _ := f.store.GetContent("kepub")
@@ -274,14 +274,14 @@ func TestPositionService_DownloadFailureIsRetried(t *testing.T) {
 }
 
 func TestPositionService_NoFreeBuildSlotIsPending(t *testing.T) {
-	f := newTranslatorFixture(t, nil, models.FileFormatEPUB, time.Minute)
+	f := newTranslatorFixture(t, nil, domain.FileFormatEPUB, time.Minute)
 	f.svc.buildTimeout = 10 * time.Millisecond
 	for range spanMapBuildSlots {
 		f.svc.slots <- struct{}{}
 	}
 
 	_, pending := f.svc.KoboLocations(context.Background(), "u",
-		statesOf(map[uuid.UUID]models.ReadingPosition{
+		statesOf(map[uuid.UUID]domain.ReadingPosition{
 			f.bookID: {Href: mocks.ChapterTwoHref, Offset: 0, Page: 0},
 		}), nil)
 	assert.True(t, pending[f.bookID])
@@ -289,10 +289,10 @@ func TestPositionService_NoFreeBuildSlotIsPending(t *testing.T) {
 }
 
 func TestPositionService_BudgetExceededReportsPendingThenTranslates(t *testing.T) {
-	f := newTranslatorFixture(t, nil, models.FileFormatEPUB, 20*time.Millisecond)
+	f := newTranslatorFixture(t, nil, domain.FileFormatEPUB, 20*time.Millisecond)
 	f.store.gate = make(chan struct{})
 	ctx := context.Background()
-	positions := map[uuid.UUID]models.ReadingPosition{
+	positions := map[uuid.UUID]domain.ReadingPosition{
 		f.bookID: {Href: mocks.ChapterTwoHref, Offset: 0, Page: 0},
 	}
 
@@ -319,7 +319,7 @@ func TestPositionService_BudgetExceededReportsPendingThenTranslates(t *testing.T
 }
 
 func TestPositionService_CanceledRequestIsPending(t *testing.T) {
-	f := newTranslatorFixture(t, nil, models.FileFormatEPUB, time.Minute)
+	f := newTranslatorFixture(t, nil, domain.FileFormatEPUB, time.Minute)
 	f.store.gate = make(chan struct{})
 	t.Cleanup(func() { close(f.store.gate) })
 	ctx, cancel := context.WithCancel(context.Background())
@@ -328,7 +328,7 @@ func TestPositionService_CanceledRequestIsPending(t *testing.T) {
 	_, pending := f.svc.KoboLocations(
 		ctx,
 		"u",
-		statesOf(map[uuid.UUID]models.ReadingPosition{
+		statesOf(map[uuid.UUID]domain.ReadingPosition{
 			f.bookID: {Href: mocks.ChapterTwoHref, Offset: 0, Page: 0},
 		}),
 		nil,
@@ -337,11 +337,11 @@ func TestPositionService_CanceledRequestIsPending(t *testing.T) {
 }
 
 func TestPositionService_PendingEndsAfterGrace(t *testing.T) {
-	f := newTranslatorFixture(t, nil, models.FileFormatEPUB, 10*time.Millisecond)
+	f := newTranslatorFixture(t, nil, domain.FileFormatEPUB, 10*time.Millisecond)
 	f.store.gate = make(chan struct{})
 	t.Cleanup(func() { close(f.store.gate) })
 	f.svc.pendingGrace = 0
-	positions := map[uuid.UUID]models.ReadingPosition{
+	positions := map[uuid.UUID]domain.ReadingPosition{
 		f.bookID: {Href: mocks.ChapterTwoHref, Offset: 0, Page: 0},
 	}
 
@@ -358,34 +358,34 @@ func TestPositionService_PendingEndsAfterGrace(t *testing.T) {
 }
 
 func TestPositionService_BackfillKoboPosition(t *testing.T) {
-	f := newTranslatorFixture(t, nil, models.FileFormatEPUB, 10*time.Millisecond)
+	f := newTranslatorFixture(t, nil, domain.FileFormatEPUB, 10*time.Millisecond)
 	ctx := context.Background()
-	var stored []models.ReadingPosition
-	store := func(_ context.Context, pos models.ReadingPosition) error {
+	var stored []domain.ReadingPosition
+	store := func(_ context.Context, pos domain.ReadingPosition) error {
 		stored = append(stored, pos)
 		return errors.New("logged, not returned")
 	}
 
 	f.svc.BackfillKoboPosition(ctx, "u", f.bookID, chapterTwoSpan("kobo.1.2"), store)
 	second := strings.Index(mocks.ChapterTwoText, "It continues.")
-	assert.Equal(t, []models.ReadingPosition{
+	assert.Equal(t, []domain.ReadingPosition{
 		{Href: mocks.ChapterTwoHref, Offset: second, Page: 0},
 	}, stored)
 
 	f.svc.BackfillKoboPosition(ctx, "u", f.bookID, chapterTwoSpan("kobo.9.9"), store)
-	f.files.byFormat = map[string]*models.BookFile{}
+	f.files.byFormat = map[string]*domain.BookFile{}
 	f.svc.BackfillKoboPosition(ctx, "u", f.bookID, chapterTwoSpan("kobo.1.2"), store)
 	assert.Len(t, stored, 1, "unknown spans and books without a KEPUB store nothing")
 }
 
 // statesOf wraps positions as reading states with no Kobo bookmark.
 func statesOf(
-	positions map[uuid.UUID]models.ReadingPosition,
-) map[uuid.UUID]*models.BookReadingState {
-	states := make(map[uuid.UUID]*models.BookReadingState, len(positions))
+	positions map[uuid.UUID]domain.ReadingPosition,
+) map[uuid.UUID]*domain.BookReadingState {
+	states := make(map[uuid.UUID]*domain.BookReadingState, len(positions))
 	for id, pos := range positions {
 		//nolint:exhaustruct // only the position matters
-		states[id] = &models.BookReadingState{
+		states[id] = &domain.BookReadingState{
 			Position: &pos,
 		}
 	}

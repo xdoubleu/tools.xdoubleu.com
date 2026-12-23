@@ -8,13 +8,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 func TestAPersonWithoutTheAdminRoleCantManageRoutines(t *testing.T) {
 	s := new(JobService)
-	person := models.Actor{
-		Kind: models.ActorHuman, ID: "u", Browser: true, Admin: false, Via: "",
+	person := domain.Actor{
+		Kind: domain.ActorHuman, ID: "u", Browser: true, Admin: false, Via: "",
 	}
 	ctx := context.Background()
 

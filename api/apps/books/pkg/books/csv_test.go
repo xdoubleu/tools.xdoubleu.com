@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/pkg/books"
 )
 
@@ -33,7 +33,7 @@ func TestParseCSV_HappyPath(t *testing.T) {
 	assert.Equal(t, "9780140449112", *e0.Book.ISBN13)
 	// Goodreads exports carry no cover URL; a later metadata resync fills it in.
 	assert.Nil(t, e0.Book.CoverURL)
-	assert.Equal(t, models.StatusRead, e0.UserBook.Status)
+	assert.Equal(t, domain.StatusRead, e0.UserBook.Status)
 	assert.NotEmpty(t, e0.UserBook.FinishedAt)
 	assert.EqualValues(t, 5, *e0.UserBook.Rating)
 	assert.NotContains(
@@ -46,7 +46,7 @@ func TestParseCSV_HappyPath(t *testing.T) {
 	// To-read book
 	e1 := entries[1]
 	assert.Equal(t, "Dune", e1.Book.Title)
-	assert.Equal(t, models.StatusToRead, e1.UserBook.Status)
+	assert.Equal(t, domain.StatusToRead, e1.UserBook.Status)
 	assert.Nil(t, e1.UserBook.Rating) // rating=0 → nil
 	assert.Empty(t, e1.UserBook.FinishedAt)
 	assert.Contains(t, e1.UserBook.Tags, "own-digital")
@@ -54,7 +54,7 @@ func TestParseCSV_HappyPath(t *testing.T) {
 	// Reading book — no ISBN, so no cover
 	e2 := entries[2]
 	assert.Equal(t, "Foundation", e2.Book.Title)
-	assert.Equal(t, models.StatusReading, e2.UserBook.Status)
+	assert.Equal(t, domain.StatusReading, e2.UserBook.Status)
 	assert.Nil(t, e2.Book.ISBN13)   // empty ISBN
 	assert.Nil(t, e2.Book.CoverURL) // no ISBN → no cover
 	assert.EqualValues(t, 3, *e2.UserBook.Rating)
@@ -101,7 +101,7 @@ func TestParseCSV_CanonicalisesFavouriteTag(t *testing.T) {
 	require.Len(t, entries, 4)
 
 	for _, e := range entries {
-		assert.Contains(t, e.UserBook.Tags, models.TagFavourite,
+		assert.Contains(t, e.UserBook.Tags, domain.TagFavourite,
 			"expected canonical 'favourite' tag for book %s", e.Book.Title)
 		assert.NotContains(t, e.UserBook.Tags, "favorites")
 		assert.NotContains(t, e.UserBook.Tags, "favourites")

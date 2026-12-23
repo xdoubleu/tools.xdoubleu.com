@@ -10,15 +10,15 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/internal/platform/factory/githubapp"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 type fakeRepos struct{}
 
-func (fakeRepos) List(context.Context) ([]models.Repo, error) {
-	var repo models.Repo
+func (fakeRepos) List(context.Context) ([]domain.Repo, error) {
+	var repo domain.Repo
 	repo.Owner, repo.Name, repo.DefaultBranch = "acme", "widgets", "main"
-	return []models.Repo{repo}, nil
+	return []domain.Repo{repo}, nil
 }
 
 type fakeFindings struct {

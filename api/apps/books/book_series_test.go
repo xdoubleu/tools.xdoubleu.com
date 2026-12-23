@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/services"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/internal/kit/testhelper"
@@ -24,7 +24,7 @@ func addBookInSeries(
 	title string,
 	series string,
 	position *float64,
-) *models.UserBook {
+) *domain.UserBook {
 	t.Helper()
 	ext := services.SourceProposal{ //nolint:exhaustruct // Index/Differs unused
 		Source:         "manual",
@@ -38,13 +38,13 @@ func addBookInSeries(
 		SeriesPosition: position,
 	}
 	ub, err := testApp.TestSeeds().Services.Books.AddToLibrary(
-		context.Background(), userID, ext, models.StatusToRead, []string{},
+		context.Background(), userID, ext, domain.StatusToRead, []string{},
 	)
 	require.NoError(t, err)
 	return ub
 }
 
-func getBook(t *testing.T, bookID uuid.UUID) *models.Book {
+func getBook(t *testing.T, bookID uuid.UUID) *domain.Book {
 	t.Helper()
 	book, err := testApp.TestSeeds().Repositories.Books.GetBookByID(
 		context.Background(),
@@ -279,7 +279,7 @@ func TestMergeBooks_ResolvedMetadataKeepsSeries(t *testing.T) {
 	_, _, err := testApp.TestSeeds().Services.Books.MergeBooks(
 		context.Background(), userID, winner.BookID,
 		[]uuid.UUID{loser.BookID},
-		&models.Book{ //nolint:exhaustruct // partial
+		&domain.Book{ //nolint:exhaustruct // partial
 			Title: "Resolved " + uid, Authors: []string{"Series Author"},
 		},
 		nil, nil,
@@ -354,7 +354,7 @@ func TestApplySeriesBackfill_SetsSeriesAndMarksChecked(t *testing.T) {
 	total := 5
 
 	require.NoError(t, repo.ApplySeriesBackfill(context.Background(),
-		map[uuid.UUID]*models.BookSeries{
+		map[uuid.UUID]*domain.BookSeries{
 			a.BookID: {Name: "Filled " + uid, Position: f64(3), Total: &total},
 		},
 		[]uuid.UUID{a.BookID, b.BookID}))

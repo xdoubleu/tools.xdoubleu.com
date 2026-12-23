@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
@@ -19,7 +19,7 @@ func (repo *BooksRepository) GetPhysicalCopy(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-) (*models.PhysicalCopy, error) {
+) (*domain.PhysicalCopy, error) {
 	query := `
 		SELECT COALESCE(ub.physical_page_count, b.page_count, 0),
 		       COALESCE(ub.physical_text_start_page, 1),
@@ -29,8 +29,8 @@ func (repo *BooksRepository) GetPhysicalCopy(
 		JOIN books.books b ON b.id = ub.book_id
 		WHERE ub.user_id = $1 AND ub.book_id = $2
 	`
-	var c models.PhysicalCopy
-	err := repo.db.QueryRow(ctx, query, userID, bookID, models.TagOwnPhysical).Scan(
+	var c domain.PhysicalCopy
+	err := repo.db.QueryRow(ctx, query, userID, bookID, domain.TagOwnPhysical).Scan(
 		&c.PageCount, &c.TextStartPage, &c.Anchors, &c.Syncable)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, database.ErrResourceNotFound
@@ -47,11 +47,11 @@ func (repo *BooksRepository) UpdatePhysicalCopy(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-	c models.PhysicalCopy,
+	c domain.PhysicalCopy,
 ) error {
 	anchors := c.Anchors
 	if anchors == nil {
-		anchors = []models.PhysicalAnchor{}
+		anchors = []domain.PhysicalAnchor{}
 	}
 	tag, err := repo.db.Exec(ctx, `
 		UPDATE books.user_books
@@ -89,6 +89,6 @@ func (repo *BooksRepository) SetCurrentPageIfLatest(
 		      WHERE rs.user_id = $1 AND rs.book_id = $2
 		        AND rs.source <> $5 AND rs.updated_at = $4
 		  )
-	`, userID, bookID, page, stateUpdatedAt, models.ReadingSourcePhysical)
+	`, userID, bookID, page, stateUpdatedAt, domain.ReadingSourcePhysical)
 	return postgres.PgxErrorToHTTPError(err)
 }

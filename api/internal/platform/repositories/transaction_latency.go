@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/sentryapi"
 )
 
@@ -65,7 +65,7 @@ func (r *TransactionLatencyRepository) Insert(
 // either window or under trendMinWindowRequests in either are excluded.
 func (r *TransactionLatencyRepository) Trends(
 	ctx context.Context,
-) ([]models.TransactionTrend, error) {
+) ([]domain.TransactionTrend, error) {
 	now := time.Now()
 	recentSince := now.Add(-trendRecentWindow)
 	priorSince := recentSince.Add(-trendPriorWindow)
@@ -102,9 +102,9 @@ func (r *TransactionLatencyRepository) Trends(
 	}
 	defer rows.Close()
 
-	var trends []models.TransactionTrend
+	var trends []domain.TransactionTrend
 	for rows.Next() {
-		var t models.TransactionTrend
+		var t domain.TransactionTrend
 		if err = rows.Scan(
 			&t.Transaction, &t.Project, &t.PriorAvgP95Ms, &t.RecentAvgP95Ms, &t.PctChange,
 		); err != nil {

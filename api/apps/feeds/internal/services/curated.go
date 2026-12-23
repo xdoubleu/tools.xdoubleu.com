@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 )
 
 const (
@@ -36,7 +36,7 @@ var ErrInvalidSignalKind = errors.New("signal kind must be opened, read or dismi
 
 // signalRate is the smoothed share of positive signals; opened and read are
 // positive, dismissed negative.
-func signalRate(st models.SignalStat) (float64, int) {
+func signalRate(st domain.SignalStat) (float64, int) {
 	pos := st.Opened + st.Read
 	total := pos + st.Dismissed
 	return smoothedRate(pos, total), total
@@ -51,9 +51,9 @@ type history struct {
 
 // historyScore scores an item from its feed's and topic's signals.
 func historyScore(
-	item models.Item,
-	feeds map[uuid.UUID]models.SignalStat,
-	topics map[string]models.SignalStat,
+	item domain.Item,
+	feeds map[uuid.UUID]domain.SignalStat,
+	topics map[string]domain.SignalStat,
 ) history {
 	var h history
 	h.feedRate, h.feedN = signalRate(feeds[item.FeedID])
@@ -70,7 +70,7 @@ func historyScore(
 
 // whyRanked is a short reason for the item's rank.
 func whyRanked(
-	c models.CuratedCandidate,
+	c domain.CuratedCandidate,
 	h history,
 ) string {
 	topic := ""
@@ -91,12 +91,12 @@ func whyRanked(
 
 // rankCurated scores and orders every candidate, best first.
 func rankCurated(
-	cands []models.CuratedCandidate,
-	feeds map[uuid.UUID]models.SignalStat,
-	topics map[string]models.SignalStat,
+	cands []domain.CuratedCandidate,
+	feeds map[uuid.UUID]domain.SignalStat,
+	topics map[string]domain.SignalStat,
 	now time.Time,
-) []models.CuratedItem {
-	out := make([]models.CuratedItem, len(cands))
+) []domain.CuratedItem {
+	out := make([]domain.CuratedItem, len(cands))
 	for i, c := range cands {
 		h := historyScore(c.Item, feeds, topics)
 		age := math.Max(now.Sub(c.Item.PublishedAt).Hours(), 0)
@@ -104,7 +104,7 @@ func rankCurated(
 		if c.Item.ExpiresAt != nil && c.Item.ExpiresAt.Sub(now) <= LastChanceWindow {
 			score += lastChanceBoost
 		}
-		out[i] = models.CuratedItem{
+		out[i] = domain.CuratedItem{
 			CuratedCandidate: c,
 			Score:            score,
 			Why:              whyRanked(c, h),
@@ -120,7 +120,7 @@ func (s *FeedService) ListCuratedFeed(
 	ctx context.Context,
 	userID string,
 	limit int,
-) ([]models.CuratedItem, error) {
+) ([]domain.CuratedItem, error) {
 	items, _, err := s.ListCuratedPage(ctx, userID, limit, 0)
 	return items, err
 }
@@ -131,7 +131,7 @@ func (s *FeedService) ListCuratedPage(
 	ctx context.Context,
 	userID string,
 	limit, offset int,
-) ([]models.CuratedItem, bool, error) {
+) ([]domain.CuratedItem, bool, error) {
 	if limit <= 0 || limit > CuratedMaxCount {
 		limit = TopItemsCount
 	}
@@ -161,7 +161,7 @@ func (s *FeedService) RecordItemSignal(
 	kind string,
 ) error {
 	switch kind {
-	case models.SignalOpened, models.SignalRead, models.SignalDismissed:
+	case domain.SignalOpened, domain.SignalRead, domain.SignalDismissed:
 	default:
 		return ErrInvalidSignalKind
 	}

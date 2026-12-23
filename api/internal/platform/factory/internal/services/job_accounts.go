@@ -7,13 +7,13 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const (
 	shortJobIDLen = 8
-	humanPrefix   = string(models.ActorHuman) + ":"
-	agentPrefix   = string(models.ActorAgent) + ":"
+	humanPrefix   = string(domain.ActorHuman) + ":"
+	agentPrefix   = string(domain.ActorAgent) + ":"
 )
 
 // JobAccounts makes and ends the agent account a job runs as. It is
@@ -38,7 +38,7 @@ type JobAccounts interface {
 // jobOwner is the person responsible for a job's agent account: whoever started
 // the job. Only a job no person started (auto-pickup, a requeue, a routine)
 // falls back to the factory itself.
-func jobOwner(job *models.Job) string {
+func jobOwner(job *domain.Job) string {
 	if strings.HasPrefix(job.CreatedBy, humanPrefix) {
 		return job.CreatedBy
 	}
@@ -61,10 +61,10 @@ func (s *JobService) issueAccount(
 		// The reason names no internals: it is posted on the task.
 		reason := "Could not create the job's agent account."
 		if _, failErr := s.jobs.Complete(
-			ctx, job.ID, models.JobFailed, reason, "", "", runnerID, false, nil,
+			ctx, job.ID, domain.JobFailed, reason, "", "", runnerID, false, nil,
 		); failErr == nil && !job.IsRoutine() {
 			_ = s.finishTask(
-				ctx, job.TaskID, systemAuthor, "Job failed: "+reason, models.StatusNeedsYou,
+				ctx, job.TaskID, systemAuthor, "Job failed: "+reason, domain.StatusNeedsYou,
 			)
 		}
 		return err
@@ -124,7 +124,7 @@ func (s *JobService) TaskScope(
 func (s *JobService) JobOf(
 	ctx context.Context,
 	userID uuid.UUID,
-) (*models.Job, error) {
+) (*domain.Job, error) {
 	if s.accounts == nil {
 		return nil, nil //nolint:nilnil // no job is an answer, not an error
 	}

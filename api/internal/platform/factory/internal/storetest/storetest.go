@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 )
 
@@ -36,7 +36,7 @@ type Stores struct {
 // earlier tests may remain: the suite makes its own, named uniquely.
 type Fresh func(t *testing.T) Stores
 
-var human = models.Actor{Kind: models.ActorHuman, ID: "u1", Browser: true, Admin: true}
+var human = domain.Actor{Kind: domain.ActorHuman, ID: "u1", Browser: true, Admin: true}
 
 const sentryURL = "https://sentry.io/issues/4242/"
 
@@ -67,9 +67,9 @@ func Run(t *testing.T, fresh Fresh) {
 	}
 }
 
-func newRepo(t *testing.T, s Stores) *models.Repo {
+func newRepo(t *testing.T, s Stores) *domain.Repo {
 	t.Helper()
-	repo, err := s.Repos.Create(context.Background(), models.Repo{
+	repo, err := s.Repos.Create(context.Background(), domain.Repo{
 		Owner: "owner-" + uuid.NewString(), Name: "repo", DefaultBranch: "main",
 		TimeLimitMinutes: 60,
 	})
@@ -80,13 +80,13 @@ func newRepo(t *testing.T, s Stores) *models.Repo {
 func newTask(
 	t *testing.T,
 	s Stores,
-	repo *models.Repo,
+	repo *domain.Repo,
 	title string,
-) *models.Task {
+) *domain.Task {
 	t.Helper()
-	task, err := s.Tasks.Create(context.Background(), models.Task{
+	task, err := s.Tasks.Create(context.Background(), domain.Task{
 		RepoID: repo.ID, Title: title, Body: "body of " + title,
-		Priority: models.PriorityP2, Labels: []string{"a"},
+		Priority: domain.PriorityP2, Labels: []string{"a"},
 	}, human)
 	require.NoError(t, err)
 	return task
@@ -94,7 +94,7 @@ func newTask(
 
 func reposContract(t *testing.T, s Stores) {
 	ctx := context.Background()
-	repo, err := s.Repos.Create(ctx, models.Repo{
+	repo, err := s.Repos.Create(ctx, domain.Repo{
 		Owner: "Acme-" + uuid.NewString(), Name: "Tools", DefaultBranch: "trunk",
 		TimeLimitMinutes: 30, AutoPickup: true, RequireReview: true,
 		SentryProjects: []string{"sp", "sp2"}, RedPRLabel: "red", RedPRBranchPrefix: "agent/",
@@ -115,7 +115,7 @@ func reposContract(t *testing.T, s Stores) {
 	assert.Equal(t, repo.Owner, got.Owner)
 
 	t.Run("owner and name are unique ignoring case", func(t *testing.T) {
-		_, err = s.Repos.Create(ctx, models.Repo{
+		_, err = s.Repos.Create(ctx, domain.Repo{
 			Owner: "ACME-" + repo.Owner[len("Acme-"):], Name: "tools",
 			DefaultBranch: "main", TimeLimitMinutes: 60,
 		})
@@ -140,7 +140,7 @@ func reposContract(t *testing.T, s Stores) {
 	t.Run("unknown repo is not found", func(t *testing.T) {
 		_, err = s.Repos.Get(ctx, uuid.New())
 		require.ErrorIs(t, err, database.ErrResourceNotFound)
-		_, err = s.Repos.Update(ctx, models.Repo{
+		_, err = s.Repos.Update(ctx, domain.Repo{
 			ID: uuid.New(), Owner: "x", Name: "y", TimeLimitMinutes: 60,
 		})
 		require.ErrorIs(t, err, database.ErrResourceNotFound)
@@ -160,7 +160,7 @@ func reposContract(t *testing.T, s Stores) {
 	})
 
 	t.Run("list is ordered by owner and name", func(t *testing.T) {
-		other, createErr := s.Repos.Create(ctx, models.Repo{
+		other, createErr := s.Repos.Create(ctx, domain.Repo{
 			Owner: repo.Owner, Name: "Aaa", TimeLimitMinutes: 60,
 		})
 		require.NoError(t, createErr)
@@ -178,7 +178,7 @@ func reposContract(t *testing.T, s Stores) {
 		gone := newRepo(t, s)
 		task := newTask(t, s, gone, "kept")
 		job := newJob(t, s, gone, task)
-		_, saveErr := s.Routines.Save(ctx, models.Routine{
+		_, saveErr := s.Routines.Save(ctx, domain.Routine{
 			Name: "wind-down-" + uuid.NewString()[:8], RepoID: gone.ID,
 			Enabled: true, IntervalMinutes: 30, UpdatedBy: creator,
 		})
@@ -209,7 +209,7 @@ func reposContract(t *testing.T, s Stores) {
 		assert.Equal(t, gone.ID, kept.RepoID)
 		cancelled, jobErr := s.Jobs.Get(ctx, job.ID)
 		require.NoError(t, jobErr)
-		assert.Equal(t, models.JobCancelled, cancelled.Status)
+		assert.Equal(t, domain.JobCancelled, cancelled.Status)
 		routines, routErr := s.Routines.List(ctx)
 		require.NoError(t, routErr)
 		for _, r := range routines {
@@ -270,12 +270,12 @@ func tasksContract(t *testing.T, s Stores) {
 	second := newTask(t, s, repo, "second")
 
 	t.Run("create starts in backlog and numbers tasks", func(t *testing.T) {
-		assert.Equal(t, models.StatusBacklog, first.Status)
+		assert.Equal(t, domain.StatusBacklog, first.Status)
 		assert.Positive(t, first.Number)
 		assert.Greater(t, second.Number, first.Number)
 		assert.Equal(t, repo.ID, first.RepoID)
 		assert.Equal(t, "body of first", first.Body)
-		assert.Equal(t, models.PriorityP2, first.Priority)
+		assert.Equal(t, domain.PriorityP2, first.Priority)
 		assert.Equal(t, []string{"a"}, first.Labels)
 		assert.Equal(t, "human:u1", first.CreatedBy)
 		assert.Empty(t, first.PickupBlocked)
@@ -291,18 +291,18 @@ func tasksContract(t *testing.T, s Stores) {
 	})
 
 	t.Run("create in ready", func(t *testing.T) {
-		ready, err := s.Tasks.Create(ctx, models.Task{
-			RepoID: repo.ID, Title: "r", Priority: models.PriorityP1,
-			Status: models.StatusReady, Labels: []string{},
+		ready, err := s.Tasks.Create(ctx, domain.Task{
+			RepoID: repo.ID, Title: "r", Priority: domain.PriorityP1,
+			Status: domain.StatusReady, Labels: []string{},
 		}, human)
 		require.NoError(t, err)
-		assert.Equal(t, models.StatusReady, ready.Status)
+		assert.Equal(t, domain.StatusReady, ready.Status)
 		assert.Empty(t, ready.Labels)
 	})
 
 	t.Run("create for an unknown repo is not found", func(t *testing.T) {
-		_, err := s.Tasks.Create(ctx, models.Task{
-			RepoID: uuid.New(), Title: "x", Priority: models.PriorityP2,
+		_, err := s.Tasks.Create(ctx, domain.Task{
+			RepoID: uuid.New(), Title: "x", Priority: domain.PriorityP2,
 			Labels: []string{},
 		}, human)
 		require.ErrorIs(t, err, database.ErrResourceNotFound)
@@ -311,10 +311,10 @@ func tasksContract(t *testing.T, s Stores) {
 	t.Run("unknown task is not found", func(t *testing.T) {
 		_, err := s.Tasks.Get(ctx, uuid.New())
 		require.ErrorIs(t, err, database.ErrResourceNotFound)
-		_, err = s.Tasks.Move(ctx, uuid.New(), models.StatusDone)
+		_, err = s.Tasks.Move(ctx, uuid.New(), domain.StatusDone)
 		require.ErrorIs(t, err, database.ErrResourceNotFound)
-		_, err = s.Tasks.Update(ctx, models.Task{
-			ID: uuid.New(), Title: "x", Priority: models.PriorityP2,
+		_, err = s.Tasks.Update(ctx, domain.Task{
+			ID: uuid.New(), Title: "x", Priority: domain.PriorityP2,
 		}, human)
 		require.ErrorIs(t, err, database.ErrResourceNotFound)
 		_, err = s.Tasks.BlockPickup(ctx, uuid.New(), "why")
@@ -325,26 +325,26 @@ func tasksContract(t *testing.T, s Stores) {
 		task := newTask(t, s, repo, "to edit")
 		edit := *task
 		edit.Title, edit.Body = "edited", "new body"
-		edit.Priority, edit.Labels = models.PriorityP0, []string{"x", "y"}
+		edit.Priority, edit.Labels = domain.PriorityP0, []string{"x", "y"}
 		updated, err := s.Tasks.Update(ctx, edit, human)
 		require.NoError(t, err)
 		assert.Equal(t, "edited", updated.Title)
 		assert.Equal(t, "new body", updated.Body)
-		assert.Equal(t, models.PriorityP0, updated.Priority)
+		assert.Equal(t, domain.PriorityP0, updated.Priority)
 		assert.Equal(t, []string{"x", "y"}, updated.Labels)
 		assert.Equal(t, task.Number, updated.Number)
-		assert.Equal(t, models.StatusBacklog, updated.Status)
+		assert.Equal(t, domain.StatusBacklog, updated.Status)
 	})
 
 	t.Run("move changes the column", func(t *testing.T) {
 		task := newTask(t, s, repo, "to move")
-		moved, err := s.Tasks.Move(ctx, task.ID, models.StatusReady)
+		moved, err := s.Tasks.Move(ctx, task.ID, domain.StatusReady)
 		require.NoError(t, err)
-		assert.Equal(t, models.StatusReady, moved.Status)
+		assert.Equal(t, domain.StatusReady, moved.Status)
 
-		moved, err = s.Tasks.Move(ctx, task.ID, models.StatusInReview)
+		moved, err = s.Tasks.Move(ctx, task.ID, domain.StatusInReview)
 		require.NoError(t, err)
-		assert.Equal(t, models.StatusInReview, moved.Status)
+		assert.Equal(t, domain.StatusInReview, moved.Status)
 	})
 
 	t.Run("move to backlog or ready clears the pickup block", func(t *testing.T) {
@@ -352,10 +352,10 @@ func tasksContract(t *testing.T, s Stores) {
 		blocked, err := s.Tasks.BlockPickup(ctx, task.ID, "why")
 		require.NoError(t, err)
 		assert.Equal(t, "why", blocked.PickupBlocked)
-		moved, err := s.Tasks.Move(ctx, task.ID, models.StatusInProgress)
+		moved, err := s.Tasks.Move(ctx, task.ID, domain.StatusInProgress)
 		require.NoError(t, err)
 		assert.Equal(t, "why", moved.PickupBlocked)
-		moved, err = s.Tasks.Move(ctx, task.ID, models.StatusBacklog)
+		moved, err = s.Tasks.Move(ctx, task.ID, domain.StatusBacklog)
 		require.NoError(t, err)
 		assert.Empty(t, moved.PickupBlocked)
 	})
@@ -377,7 +377,7 @@ func tasksContract(t *testing.T, s Stores) {
 		merged, err = s.Tasks.AllMerged(ctx, []int64{task.Number, open.Number})
 		require.NoError(t, err)
 		assert.False(t, merged)
-		_, err = s.Tasks.Move(ctx, open.ID, models.StatusTesting)
+		_, err = s.Tasks.Move(ctx, open.ID, domain.StatusTesting)
 		require.NoError(t, err)
 		merged, err = s.Tasks.AllMerged(ctx, []int64{task.Number, open.Number})
 		require.NoError(t, err)
@@ -390,12 +390,12 @@ func tasksContract(t *testing.T, s Stores) {
 		require.NoError(t, err)
 		assert.False(t, merged)
 
-		_, err = s.Tasks.Move(ctx, task.ID, models.StatusDone)
+		_, err = s.Tasks.Move(ctx, task.ID, domain.StatusDone)
 		require.NoError(t, err)
 		list, err := s.Tasks.MergedBetween(ctx, time.Now().Add(-time.Hour),
 			time.Now().Add(time.Hour))
 		require.NoError(t, err)
-		var found *models.Task
+		var found *domain.Task
 		for i := range list {
 			if list[i].ID == task.ID {
 				found = &list[i]
@@ -403,7 +403,7 @@ func tasksContract(t *testing.T, s Stores) {
 		}
 		require.NotNil(t, found)
 		assert.Equal(t, "abc123", found.MergeSHA)
-		assert.Equal(t, models.StatusDone, found.Status)
+		assert.Equal(t, domain.StatusDone, found.Status)
 		assert.Equal(t, repo.ID, found.RepoID)
 		list, err = s.Tasks.MergedBetween(ctx, time.Now().Add(-3*time.Hour),
 			time.Now().Add(-2*time.Hour))
@@ -420,7 +420,7 @@ func tasksContract(t *testing.T, s Stores) {
 		require.NoError(t, err)
 		assert.False(t, ok, "not Done yet")
 
-		_, err = s.Tasks.Move(ctx, task.ID, models.StatusDone)
+		_, err = s.Tasks.Move(ctx, task.ID, domain.StatusDone)
 		require.NoError(t, err)
 		who, ok, err := s.Tasks.ClaimReporterNotice(ctx, task.ID)
 		require.NoError(t, err)
@@ -431,7 +431,7 @@ func tasksContract(t *testing.T, s Stores) {
 		assert.False(t, ok, "already told")
 
 		plain := newTask(t, s, repo, "unreported")
-		_, err = s.Tasks.Move(ctx, plain.ID, models.StatusDone)
+		_, err = s.Tasks.Move(ctx, plain.ID, domain.StatusDone)
 		require.NoError(t, err)
 		_, ok, err = s.Tasks.ClaimReporterNotice(ctx, plain.ID)
 		require.NoError(t, err)
@@ -477,18 +477,18 @@ func waitContract(t *testing.T, s Stores) {
 	review := time.Now().Add(time.Hour).Truncate(time.Second)
 	parked := time.Now().Add(-time.Hour).Truncate(time.Second)
 
-	require.NoError(t, s.Tasks.SetWait(ctx, task.ID, models.WaitParams{
-		Kind: models.WaitTasks, TaskNumbers: []int64{3, 4}, Text: "on others",
+	require.NoError(t, s.Tasks.SetWait(ctx, task.ID, domain.WaitParams{
+		Kind: domain.WaitTasks, TaskNumbers: []int64{3, 4}, Text: "on others",
 		ReviewAt: &review,
 	}, human))
 	got, err := s.Tasks.Get(ctx, task.ID)
 	require.NoError(t, err)
 	require.NotNil(t, got.Wait, "a task in any status shows its wait")
 
-	moved, err := s.Tasks.Move(ctx, task.ID, models.StatusReady)
+	moved, err := s.Tasks.Move(ctx, task.ID, domain.StatusReady)
 	require.NoError(t, err)
 	require.NotNil(t, moved.Wait)
-	assert.Equal(t, models.WaitTasks, moved.Wait.Kind)
+	assert.Equal(t, domain.WaitTasks, moved.Wait.Kind)
 	assert.Equal(t, []int64{3, 4}, moved.Wait.TaskNumbers)
 	assert.Equal(t, "on others", moved.Wait.Text)
 	assert.Equal(t, "human:u1", moved.Wait.SetBy)
@@ -496,14 +496,14 @@ func waitContract(t *testing.T, s Stores) {
 	assert.True(t, review.Equal(*moved.Wait.ReviewAt))
 	assert.Nil(t, moved.Wait.ParkedAt)
 
-	require.NoError(t, s.Tasks.SetWait(ctx, task.ID, models.WaitParams{
-		Kind: models.WaitPullRequest, Text: "pr", PRURL: "https://x/pull/1",
+	require.NoError(t, s.Tasks.SetWait(ctx, task.ID, domain.WaitParams{
+		Kind: domain.WaitPullRequest, Text: "pr", PRURL: "https://x/pull/1",
 		Branch: "agent/t1", HeadSHA: "deadbeef", ResumeCount: 2, ParkedAt: &parked,
 	}, human))
 	got, err = s.Tasks.Get(ctx, task.ID)
 	require.NoError(t, err)
 	require.NotNil(t, got.Wait)
-	assert.Equal(t, models.WaitPullRequest, got.Wait.Kind)
+	assert.Equal(t, domain.WaitPullRequest, got.Wait.Kind)
 	assert.Empty(t, got.Wait.TaskNumbers)
 	assert.Nil(t, got.Wait.ReviewAt)
 	assert.Equal(t, "https://x/pull/1", got.Wait.PRURL)
@@ -518,20 +518,20 @@ func waitContract(t *testing.T, s Stores) {
 	require.Len(t, listed, 1)
 	require.NotNil(t, listed[0].Wait)
 
-	moved, err = s.Tasks.Move(ctx, task.ID, models.StatusInReview)
+	moved, err = s.Tasks.Move(ctx, task.ID, domain.StatusInReview)
 	require.NoError(t, err)
 	require.NotNil(t, moved.Wait, "a move keeps the wait")
-	assert.Equal(t, models.WaitPullRequest, moved.Wait.Kind)
+	assert.Equal(t, domain.WaitPullRequest, moved.Wait.Kind)
 
 	require.NoError(t, s.Tasks.ClearWait(ctx, task.ID))
 	got, err = s.Tasks.Get(ctx, task.ID)
 	require.NoError(t, err)
 	assert.Nil(t, got.Wait)
-	assert.Equal(t, models.StatusInReview, got.Status)
+	assert.Equal(t, domain.StatusInReview, got.Status)
 	require.NoError(t, s.Tasks.ClearWait(ctx, task.ID), "no wait is a no-op")
 
-	require.Error(t, s.Tasks.SetWait(ctx, uuid.New(), models.WaitParams{
-		Kind: models.WaitOwner, Text: "x",
+	require.Error(t, s.Tasks.SetWait(ctx, uuid.New(), domain.WaitParams{
+		Kind: domain.WaitOwner, Text: "x",
 	}, human))
 }
 
@@ -541,10 +541,10 @@ func findContract(t *testing.T, s Stores) {
 	other := newRepo(t, s)
 	tag := uuid.NewString()
 
-	mk := func(r *models.Repo, title string, labels ...string) *models.Task {
-		task, err := s.Tasks.Create(ctx, models.Task{
+	mk := func(r *domain.Repo, title string, labels ...string) *domain.Task {
+		task, err := s.Tasks.Create(ctx, domain.Task{
 			RepoID: r.ID, Title: title, Body: "Needle " + tag,
-			Priority: models.PriorityP2, Labels: append([]string{}, labels...),
+			Priority: domain.PriorityP2, Labels: append([]string{}, labels...),
 		}, human)
 		require.NoError(t, err)
 		return task
@@ -552,10 +552,10 @@ func findContract(t *testing.T, s Stores) {
 	a := mk(repo, "alpha "+tag, "Bug")
 	b := mk(repo, "beta", "feature")
 	c := mk(other, "gamma")
-	_, err := s.Tasks.Move(ctx, b.ID, models.StatusDone)
+	_, err := s.Tasks.Move(ctx, b.ID, domain.StatusDone)
 	require.NoError(t, err)
 
-	ids := func(f models.TaskFilter) []uuid.UUID {
+	ids := func(f domain.TaskFilter) []uuid.UUID {
 		list, findErr := s.Tasks.Find(ctx, f)
 		require.NoError(t, findErr)
 		out := make([]uuid.UUID, 0, len(list))
@@ -567,16 +567,16 @@ func findContract(t *testing.T, s Stores) {
 	}
 
 	assert.ElementsMatch(t, []uuid.UUID{a.ID, b.ID, c.ID},
-		ids(models.TaskFilter{Query: "needle " + tag}), "title or body, any case")
-	assert.ElementsMatch(t, []uuid.UUID{a.ID}, ids(models.TaskFilter{
+		ids(domain.TaskFilter{Query: "needle " + tag}), "title or body, any case")
+	assert.ElementsMatch(t, []uuid.UUID{a.ID}, ids(domain.TaskFilter{
 		Query: "ALPHA " + tag}))
 	assert.ElementsMatch(t, []uuid.UUID{a.ID, b.ID},
-		ids(models.TaskFilter{Query: tag, RepoID: &repo.ID}))
+		ids(domain.TaskFilter{Query: tag, RepoID: &repo.ID}))
 	assert.ElementsMatch(t, []uuid.UUID{b.ID},
-		ids(models.TaskFilter{Query: tag, Status: models.StatusDone}))
+		ids(domain.TaskFilter{Query: tag, Status: domain.StatusDone}))
 	assert.ElementsMatch(t, []uuid.UUID{a.ID},
-		ids(models.TaskFilter{Query: tag, Label: "bug"}))
-	assert.Empty(t, ids(models.TaskFilter{Query: tag, Label: "nope"}))
+		ids(domain.TaskFilter{Query: tag, Label: "bug"}))
+	assert.Empty(t, ids(domain.TaskFilter{Query: tag, Label: "nope"}))
 
 	list, err := s.Tasks.List(ctx, tag)
 	require.NoError(t, err)
@@ -596,8 +596,8 @@ func findContract(t *testing.T, s Stores) {
 
 	statuses, err := s.Tasks.Statuses(ctx, []uuid.UUID{a.ID, b.ID, uuid.New()})
 	require.NoError(t, err)
-	assert.Equal(t, map[uuid.UUID]models.Status{
-		a.ID: models.StatusBacklog, b.ID: models.StatusDone,
+	assert.Equal(t, map[uuid.UUID]domain.Status{
+		a.ID: domain.StatusBacklog, b.ID: domain.StatusDone,
 	}, statuses)
 	statuses, err = s.Tasks.Statuses(ctx, nil)
 	require.NoError(t, err)
@@ -608,9 +608,9 @@ func pickupContract(t *testing.T, s Stores) {
 	ctx := context.Background()
 	repo := newRepo(t, s)
 
-	ready, err := s.Tasks.Create(ctx, models.Task{
-		RepoID: repo.ID, Title: "go", Priority: models.PriorityP2,
-		Status: models.StatusReady, Labels: []string{},
+	ready, err := s.Tasks.Create(ctx, domain.Task{
+		RepoID: repo.ID, Title: "go", Priority: domain.PriorityP2,
+		Status: domain.StatusReady, Labels: []string{},
 	}, human)
 	require.NoError(t, err)
 
@@ -637,9 +637,9 @@ func pickupContract(t *testing.T, s Stores) {
 func signalsContract(t *testing.T, s Stores) {
 	ctx := context.Background()
 	repo := newRepo(t, s)
-	task, err := s.Tasks.Create(ctx, models.Task{
+	task, err := s.Tasks.Create(ctx, domain.Task{
 		RepoID: repo.ID, Title: "fix " + sentryURL,
-		Priority: models.PriorityP2, Labels: []string{},
+		Priority: domain.PriorityP2, Labels: []string{},
 	}, human)
 	require.NoError(t, err)
 	seen, err := s.Tasks.Get(ctx, task.ID)
@@ -647,7 +647,7 @@ func signalsContract(t *testing.T, s Stores) {
 	require.Len(t, seen.Signals, 1)
 	assert.Equal(t, "sentry", seen.Signals[0].Source)
 	assert.Equal(t, "4242", seen.Signals[0].ExternalID)
-	assert.Equal(t, models.SignalOpen, seen.Signals[0].State)
+	assert.Equal(t, domain.SignalOpen, seen.Signals[0].State)
 
 	const alert = "https://github.com/o/r/security/dependabot/7"
 	_, err = s.Tasks.AddComment(ctx, task.ID, "human:u1", "also "+alert)
@@ -664,17 +664,17 @@ func signalsContract(t *testing.T, s Stores) {
 	require.NoError(t, err)
 	assert.Len(t, updated.Signals, 2, "a re-seen mention adds nothing")
 
-	list, err := s.Tasks.Find(ctx, models.TaskFilter{Signal: "SENTRY:4242"})
+	list, err := s.Tasks.Find(ctx, domain.TaskFilter{Signal: "SENTRY:4242"})
 	require.NoError(t, err)
 	require.Len(t, list, 1)
 	assert.Equal(t, task.ID, list[0].ID)
 	assert.Len(t, list[0].Signals, 2)
 	for _, filter := range []string{"sentry", "4242", "o/r#7", "dependabot#o/r#7"} {
-		list, err = s.Tasks.Find(ctx, models.TaskFilter{Signal: filter})
+		list, err = s.Tasks.Find(ctx, domain.TaskFilter{Signal: filter})
 		require.NoError(t, err)
 		assert.NotEmpty(t, list, filter)
 	}
-	list, err = s.Tasks.Find(ctx, models.TaskFilter{Signal: "sentry:999999"})
+	list, err = s.Tasks.Find(ctx, domain.TaskFilter{Signal: "sentry:999999"})
 	require.NoError(t, err)
 	assert.Empty(t, list)
 }
@@ -684,7 +684,7 @@ func refsContract(t *testing.T, s Stores) {
 	repo := newRepo(t, s)
 	task := newTask(t, s, repo, "ref")
 
-	for _, ref := range []string{models.TaskRef(task.Number), "t" +
+	for _, ref := range []string{domain.TaskRef(task.Number), "t" +
 		itoa(task.Number), itoa(task.Number)} {
 		id, err := s.Tasks.Resolve(ctx, ref)
 		require.NoError(t, err, ref)
@@ -692,11 +692,11 @@ func refsContract(t *testing.T, s Stores) {
 	}
 
 	_, err := s.Tasks.Resolve(ctx, "not a task")
-	require.ErrorIs(t, err, models.ErrInvalidTaskRef)
+	require.ErrorIs(t, err, domain.ErrInvalidTaskRef)
 	_, err = s.Tasks.Resolve(ctx, "T-999999999")
 	require.ErrorIs(t, err, database.ErrResourceNotFound)
 }
 
 func itoa(n int64) string {
-	return models.TaskRef(n)[len("T-"):]
+	return domain.TaskRef(n)[len("T-"):]
 }

@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 )
 
@@ -26,8 +26,8 @@ func (s staticSource) Issues(context.Context) ([]services.Issue, error) {
 	}}, s.err
 }
 
-func userWithRole(role sharedmodels.Role) sharedmodels.User {
-	var u sharedmodels.User
+func userWithRole(role shareddomain.Role) shareddomain.User {
+	var u shareddomain.User
 	u.Role = role
 	return u
 }
@@ -43,7 +43,7 @@ func monitoringDeps(src services.MonitorSource) *Deps {
 func TestGetMonitoringReturnsTheReportToAnAdmin(t *testing.T) {
 	h := &monitoringHandler{app: monitoringDeps(staticSource{err: nil})}
 	ctx := context.WithValue(t.Context(), constants.UserContextKey,
-		userWithRole(sharedmodels.RoleAdmin))
+		userWithRole(shareddomain.RoleAdmin))
 
 	res, err := h.GetMonitoring(ctx, &factoryv1.GetMonitoringRequest{})
 
@@ -61,7 +61,7 @@ func TestGetMonitoringRefusesEveryoneButAdmins(t *testing.T) {
 	require.Error(t, err)
 
 	ctx := context.WithValue(t.Context(), constants.UserContextKey,
-		userWithRole(sharedmodels.RoleUser))
+		userWithRole(shareddomain.RoleUser))
 	_, err = h.GetMonitoring(ctx, &factoryv1.GetMonitoringRequest{})
 	assert.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
 }

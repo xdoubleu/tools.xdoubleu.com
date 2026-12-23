@@ -6,8 +6,8 @@ import (
 	"connectrpc.com/connect/v2"
 
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
+	"tools.xdoubleu.com/apps/taste/internal/domain"
 	"tools.xdoubleu.com/apps/taste/internal/jobs"
-	"tools.xdoubleu.com/apps/taste/internal/models"
 	"tools.xdoubleu.com/apps/taste/internal/protomap"
 	"tools.xdoubleu.com/apps/taste/internal/services"
 	tastev1 "tools.xdoubleu.com/gen/taste/v1"
@@ -161,7 +161,7 @@ func (h *Handler) ownPick(
 	ctx context.Context,
 	shared bool,
 	id string,
-) (string, *models.Recommendation, error) {
+) (string, *domain.Recommendation, error) {
 	sc, err := h.scopeOf(ctx, shared)
 	if err != nil {
 		return "", nil, err

@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 )
 
@@ -22,14 +22,14 @@ func (s *PositionService) pdfLabels(
 	bookID uuid.UUID,
 	wait time.Duration,
 ) *pdfLabels {
-	pdfFile, err := s.files.GetByBookAndFormat(ctx, userID, bookID, models.FileFormatPDF)
+	pdfFile, err := s.files.GetByBookAndFormat(ctx, userID, bookID, domain.FileFormatPDF)
 	if err != nil {
 		if !errors.Is(err, database.ErrResourceNotFound) {
 			s.logger.WarnContext(ctx, "pdf lookup failed", "book_id", bookID, "err", err)
 		}
 		return nil
 	}
-	if pdfFile.Status != models.FileStatusReady {
+	if pdfFile.Status != domain.FileStatusReady {
 		return nil
 	}
 	key := bookTextKey{fileID: pdfFile.ID, storageKey: pdfFile.StorageKey}

@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/pkg/wikidata"
 )
 
@@ -28,14 +28,14 @@ const (
 type WikidataSeriesStore interface {
 	ListBooksForWikidataSeries(
 		ctx context.Context, staleBefore time.Time, limit int,
-	) ([]models.Book, error)
+	) ([]domain.Book, error)
 	SetWikidataSeries(
 		ctx context.Context,
 		bookID uuid.UUID,
-		series *models.BookSeries,
+		series *domain.BookSeries,
 	) error
-	ListSeriesSources(ctx context.Context, userID string) ([]models.SeriesSources, error)
-	GetSeriesSources(ctx context.Context, bookID uuid.UUID) (*models.SeriesSources, error)
+	ListSeriesSources(ctx context.Context, userID string) ([]domain.SeriesSources, error)
+	GetSeriesSources(ctx context.Context, bookID uuid.UUID) (*domain.SeriesSources, error)
 }
 
 // WikidataSeriesService records the series Wikidata gives books next to
@@ -102,7 +102,7 @@ func (s *WikidataSeriesService) Refresh(ctx context.Context, limit int) (int, er
 // reported and its books are left for the next run.
 func (s *WikidataSeriesService) lookupISBNs(
 	ctx context.Context,
-	books []models.Book,
+	books []domain.Book,
 ) (map[string]wikidata.Series, []error) {
 	var isbns []string
 	for _, b := range books {
@@ -138,15 +138,15 @@ var failedLookup = wikidata.Series{Name: "\x00failed", Position: nil}
 // must stay unchecked.
 func (s *WikidataSeriesService) resolve(
 	ctx context.Context,
-	book models.Book,
+	book domain.Book,
 	byISBN map[string]wikidata.Series,
-) (*models.BookSeries, bool, error) {
+) (*domain.BookSeries, bool, error) {
 	if book.ISBN13 != nil {
 		if found, hit := byISBN[*book.ISBN13]; hit {
 			if found.Name == failedLookup.Name {
 				return nil, false, nil
 			}
-			return &models.BookSeries{
+			return &domain.BookSeries{
 				Name:        found.Name,
 				Position:    found.Position,
 				Total:       nil,
@@ -161,7 +161,7 @@ func (s *WikidataSeriesService) resolve(
 	if err != nil || found == nil {
 		return nil, err == nil, err
 	}
-	return &models.BookSeries{
+	return &domain.BookSeries{
 		Name:        found.Name,
 		Position:    found.Position,
 		Total:       nil,
@@ -210,10 +210,10 @@ const (
 // SeriesComparison is a user's books bucketed by how the two sources' series
 // compare. Books with no series in either source are left out.
 type SeriesComparison struct {
-	Agree         []models.SeriesSources
-	Disagree      []models.SeriesSources
-	HardcoverOnly []models.SeriesSources
-	WikidataOnly  []models.SeriesSources
+	Agree         []domain.SeriesSources
+	Disagree      []domain.SeriesSources
+	HardcoverOnly []domain.SeriesSources
+	WikidataOnly  []domain.SeriesSources
 	// Unchecked counts books Wikidata wasn't asked about yet.
 	Unchecked int
 }

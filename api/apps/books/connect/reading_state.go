@@ -8,19 +8,19 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/protomap"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 func (h *Handler) UpdateReadingProgress(
 	ctx context.Context,
 	req *booksv1.UpdateReadingProgressRequest,
 ) (*booksv1.UpdateReadingProgressResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -55,7 +55,7 @@ func (h *Handler) UpdateReadingProgress(
 	}
 	err = h.services.Books.UpdateReadingProgress(
 		ctx,
-		models.BookReadingState{ //nolint:exhaustruct //UpdatedAt set by DB
+		domain.BookReadingState{ //nolint:exhaustruct //UpdatedAt set by DB
 			UserID:   user.ID,
 			BookID:   bookID,
 			Source:   req.Source,
@@ -76,7 +76,7 @@ func (h *Handler) GetReadingState(
 	ctx context.Context,
 	req *booksv1.GetReadingStateRequest,
 ) (*booksv1.GetReadingStateResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -102,7 +102,7 @@ func (h *Handler) TranslateReadingPosition(
 	ctx context.Context,
 	req *booksv1.TranslateReadingPositionRequest,
 ) (*booksv1.TranslateReadingPositionResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -133,15 +133,15 @@ func (h *Handler) TranslateReadingPosition(
 // readingPositionFromProto accepts nil, {href, offset >= 0} or {page >= 1}.
 func readingPositionFromProto(
 	p *booksv1.ReadingPosition,
-) (*models.ReadingPosition, error) {
+) (*domain.ReadingPosition, error) {
 	if p == nil {
 		return nil, nil //nolint:nilnil // no position is valid
 	}
 	switch {
 	case p.Page > 0 && p.Href == "" && p.Offset == 0:
-		return &models.ReadingPosition{Href: "", Offset: 0, Page: int(p.Page)}, nil
+		return &domain.ReadingPosition{Href: "", Offset: 0, Page: int(p.Page)}, nil
 	case p.Href != "" && p.Page == 0 && p.Offset >= 0:
-		return &models.ReadingPosition{
+		return &domain.ReadingPosition{
 			Href: p.Href, Offset: int(p.Offset), Page: 0,
 		}, nil
 	default:

@@ -3,7 +3,7 @@ package mocks
 import (
 	"context"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 // FakeAppUsersStore is a configurable test double for the narrow interface
@@ -13,14 +13,14 @@ import (
 type FakeAppUsersStore struct {
 	UpsertErr  error
 	GetByIDErr error
-	User       models.User
+	User       domain.User
 }
 
 func (f *FakeAppUsersStore) Upsert(_ context.Context, _, _ string) error {
 	return f.UpsertErr
 }
 
-func (f *FakeAppUsersStore) GetByID(_ context.Context, _ string) (*models.User, error) {
+func (f *FakeAppUsersStore) GetByID(_ context.Context, _ string) (*domain.User, error) {
 	if f.GetByIDErr != nil {
 		return nil, f.GetByIDErr
 	}
@@ -28,6 +28,6 @@ func (f *FakeAppUsersStore) GetByID(_ context.Context, _ string) (*models.User, 
 	return &user, nil
 }
 
-func (f *FakeAppUsersStore) GetAll(_ context.Context) ([]models.User, error) {
-	return []models.User{f.User}, nil
+func (f *FakeAppUsersStore) GetAll(_ context.Context) ([]domain.User, error) {
+	return []domain.User{f.User}, nil
 }

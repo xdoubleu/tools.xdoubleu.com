@@ -5,7 +5,7 @@ import (
 	"slices"
 	"time"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 )
 
 type AchievementsGrapher struct {
@@ -24,7 +24,7 @@ func NewAchievementsGrapher(totalAchievementsPerGame map[int]int) AchievementsGr
 	// seed today so the current date always appears even if nothing changed
 	grapher.dateStrings = append(
 		grapher.dateStrings,
-		time.Now().UTC().Format(models.ProgressDateFormat),
+		time.Now().UTC().Format(domain.ProgressDateFormat),
 	)
 	grapher.achievementsPerGamePerDay = append(
 		grapher.achievementsPerGamePerDay,
@@ -35,7 +35,7 @@ func NewAchievementsGrapher(totalAchievementsPerGame map[int]int) AchievementsGr
 }
 
 func (grapher *AchievementsGrapher) AddPoint(date time.Time, gameID int) {
-	dateStr := date.Format(models.ProgressDateFormat)
+	dateStr := date.Format(domain.ProgressDateFormat)
 	dateIndex := slices.Index(grapher.dateStrings, dateStr)
 
 	if dateIndex == -1 {
@@ -47,10 +47,10 @@ func (grapher *AchievementsGrapher) AddPoint(date time.Time, gameID int) {
 }
 
 func (grapher *AchievementsGrapher) addDays(dateStr string) {
-	dateDay, _ := time.Parse(models.ProgressDateFormat, dateStr)
-	smallestDate, _ := time.Parse(models.ProgressDateFormat, grapher.dateStrings[0])
+	dateDay, _ := time.Parse(domain.ProgressDateFormat, dateStr)
+	smallestDate, _ := time.Parse(domain.ProgressDateFormat, grapher.dateStrings[0])
 	largestDate, _ := time.Parse(
-		models.ProgressDateFormat,
+		domain.ProgressDateFormat,
 		grapher.dateStrings[len(grapher.dateStrings)-1],
 	)
 
@@ -59,7 +59,7 @@ func (grapher *AchievementsGrapher) addDays(dateStr string) {
 		i = i.AddDate(0, 0, -1)
 
 		grapher.dateStrings = append(
-			[]string{i.Format(models.ProgressDateFormat)},
+			[]string{i.Format(domain.ProgressDateFormat)},
 			grapher.dateStrings...)
 		grapher.achievementsPerGamePerDay = append(
 			[]map[int]int{{}},
@@ -72,12 +72,12 @@ func (grapher *AchievementsGrapher) addDays(dateStr string) {
 
 		grapher.dateStrings = append(
 			grapher.dateStrings,
-			i.Format(models.ProgressDateFormat),
+			i.Format(domain.ProgressDateFormat),
 		)
 
 		indexOfI := slices.Index(
 			grapher.dateStrings,
-			i.Format(models.ProgressDateFormat),
+			i.Format(domain.ProgressDateFormat),
 		)
 
 		grapher.achievementsPerGamePerDay = append(
@@ -122,7 +122,7 @@ func (grapher AchievementsGrapher) ToSlices() ([]string, []string) {
 
 		percentages = append(
 			percentages,
-			models.CalculateAvgCompletionRate(totalPercentageDay, games),
+			domain.CalculateAvgCompletionRate(totalPercentageDay, games),
 		)
 	}
 

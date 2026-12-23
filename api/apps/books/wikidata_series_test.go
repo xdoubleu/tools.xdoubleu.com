@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 func TestWikidataSeries_StoredBesideHardcover(t *testing.T) {
@@ -24,7 +24,7 @@ func TestWikidataSeries_StoredBesideHardcover(t *testing.T) {
 	assert.Contains(t, bookIDs(stale), ub.BookID.String(), "never checked")
 
 	require.NoError(t, repo.SetWikidataSeries(ctx, ub.BookID,
-		&models.BookSeries{
+		&domain.BookSeries{
 			Name: "Wikidata Name", Position: f64(3), PositionEnd: nil, Total: nil,
 		}))
 
@@ -37,7 +37,7 @@ func TestWikidataSeries_StoredBesideHardcover(t *testing.T) {
 
 	rows, err := repo.ListSeriesSources(ctx, userID)
 	require.NoError(t, err)
-	var got *models.SeriesSources
+	var got *domain.SeriesSources
 	for i := range rows {
 		if rows[i].BookID == ub.BookID {
 			got = &rows[i]
@@ -53,7 +53,7 @@ func TestWikidataSeries_StoredBesideHardcover(t *testing.T) {
 	assert.Equal(t, "Hardcover Series", getBook(t, ub.BookID).Series.Name)
 }
 
-func bookIDs(books []models.Book) []string {
+func bookIDs(books []domain.Book) []string {
 	ids := make([]string, 0, len(books))
 	for _, b := range books {
 		ids = append(ids, b.ID.String())

@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/internal/kit/threading"
 )
 
@@ -135,7 +135,7 @@ func (p *Protocol) linkStoreBooks(
 func (p *Protocol) warmCovers(
 	ctx context.Context,
 	userID string,
-	books []models.KoboSyncBook,
+	books []domain.KoboSyncBook,
 ) {
 	ids := make([]uuid.UUID, len(books))
 	for i, b := range books {
@@ -151,8 +151,8 @@ func (p *Protocol) warmCovers(
 func (p *Protocol) buildSyncEntry(
 	ctx context.Context,
 	userID string,
-	b models.KoboSyncBook,
-	stateByBook map[uuid.UUID]*models.BookReadingState,
+	b domain.KoboSyncBook,
+	stateByBook map[uuid.UUID]*domain.BookReadingState,
 	libraryBase string,
 ) json.RawMessage {
 	id := b.BookID.String()
@@ -214,7 +214,7 @@ func (p *Protocol) buildSyncEntry(
 // buildRemovalEntry builds a ChangedEntitlement telling the device to
 // delete a synced book; the catalog row may be gone, so metadata is minimal.
 // Unverified on a real device.
-func buildRemovalEntry(rm models.KoboRemoval) json.RawMessage {
+func buildRemovalEntry(rm domain.KoboRemoval) json.RawMessage {
 	id := rm.BookID.String()
 	removed := rm.RemovedAt.UTC().Format(time.RFC3339)
 	raw, _ := json.Marshal(changedEntitlement{

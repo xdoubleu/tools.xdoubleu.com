@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"time"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/models"
 )
 
 // storageSnapshotRetention (~13 months); pruned on insert.
@@ -22,7 +22,7 @@ func NewStorageSnapshotsRepository(db postgres.DB) *StorageSnapshotsRepository {
 
 func (r *StorageSnapshotsRepository) Insert(
 	ctx context.Context,
-	snap models.StorageSnapshot,
+	snap domain.StorageSnapshot,
 ) error {
 	breakdown, err := json.Marshal(snap.PrefixBreakdown)
 	var orphanKeys []byte
@@ -61,7 +61,7 @@ func (r *StorageSnapshotsRepository) Insert(
 
 func (r *StorageSnapshotsRepository) Latest(
 	ctx context.Context,
-) (*models.StorageSnapshot, error) {
+) (*domain.StorageSnapshot, error) {
 	snap, err := scanSnapshot(r.db.QueryRow(ctx, `
 		SELECT scanned_at, total_size_bytes, object_count,
 		       orphan_size_bytes, orphan_count,
@@ -81,7 +81,7 @@ func (r *StorageSnapshotsRepository) Latest(
 func (r *StorageSnapshotsRepository) History(
 	ctx context.Context,
 	since time.Time,
-) ([]models.StorageSnapshot, error) {
+) ([]domain.StorageSnapshot, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT scanned_at, total_size_bytes, object_count,
 		       orphan_size_bytes, orphan_count,
@@ -96,7 +96,7 @@ func (r *StorageSnapshotsRepository) History(
 	}
 	defer rows.Close()
 
-	var snaps []models.StorageSnapshot
+	var snaps []domain.StorageSnapshot
 	for rows.Next() {
 		snap, scanErr := scanSnapshot(rows)
 		if scanErr != nil {
@@ -112,9 +112,9 @@ type rowScanner interface {
 	Scan(dest ...any) error
 }
 
-func scanSnapshot(row rowScanner) (*models.StorageSnapshot, error) {
+func scanSnapshot(row rowScanner) (*domain.StorageSnapshot, error) {
 	var (
-		snap       models.StorageSnapshot
+		snap       domain.StorageSnapshot
 		breakdown  []byte
 		orphanKeys []byte
 	)

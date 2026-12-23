@@ -17,8 +17,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/mocks"
-	"tools.xdoubleu.com/apps/books/internal/models"
 	"tools.xdoubleu.com/apps/books/internal/services"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
@@ -104,7 +104,7 @@ func addStoreLibraryBook(
 		ISBN13:  isbn,
 	}
 	ub, err := testApp.TestSeeds().Services.Books.AddToLibrary(
-		context.Background(), owner, ext, models.StatusToRead, []string{},
+		context.Background(), owner, ext, domain.StatusToRead, []string{},
 	)
 	require.NoError(t, err)
 	return ub.BookID
@@ -177,7 +177,7 @@ func hasOwnBol(t *testing.T, owner string, bookID uuid.UUID) bool {
 		bookID,
 	)
 	require.NoError(t, err)
-	return ub.HasTag(models.TagOwnBol)
+	return ub.HasTag(domain.TagOwnBol)
 }
 
 func eventuallyPercent(t *testing.T, owner string, bookID uuid.UUID, want int) {
@@ -232,10 +232,10 @@ func TestKoboSync_OwnedStoreBook_PercentMode(t *testing.T) {
 	paged := addStoreLibraryBook(t, owner, "Paged "+owner, "", "A")
 	physical := addStoreLibraryBook(t, owner, "Physical "+owner, "", "A")
 	require.NoError(t, testApp.TestSeeds().Services.Books.UpdateProgress(
-		ctx, owner, paged, models.ProgressModePages, 12, 0,
+		ctx, owner, paged, domain.ProgressModePages, 12, 0,
 	))
 	require.NoError(t, testApp.TestSeeds().Services.Books.SetTag(
-		ctx, owner, physical, models.TagOwnPhysical, true,
+		ctx, owner, physical, domain.TagOwnPhysical, true,
 	))
 
 	var items []any
@@ -257,9 +257,9 @@ func TestKoboSync_OwnedStoreBook_PercentMode(t *testing.T) {
 	require.Eventually(t, func() bool {
 		return hasOwnBol(t, owner, physical)
 	}, 5*time.Second, 20*time.Millisecond)
-	assert.Equal(t, models.ProgressModePercent, progressMode(t, owner, fresh))
-	assert.Equal(t, models.ProgressModePages, progressMode(t, owner, paged))
-	assert.Equal(t, models.ProgressModePages, progressMode(t, owner, physical))
+	assert.Equal(t, domain.ProgressModePercent, progressMode(t, owner, fresh))
+	assert.Equal(t, domain.ProgressModePages, progressMode(t, owner, paged))
+	assert.Equal(t, domain.ProgressModePages, progressMode(t, owner, physical))
 }
 
 // TestKoboSync_SubscriptionStoreBook_NotOwned: a time-limited entitlement
@@ -348,7 +348,7 @@ func TestKoboPutState_UnseenStoreBook_LearnsMetadataAndMirrors(t *testing.T) {
 	resp.Body.Close()
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 
-	eventuallyPercent(t, owner, bookID, models.MaxProgressPercent)
+	eventuallyPercent(t, owner, bookID, domain.MaxProgressPercent)
 	assert.False(t, hasOwnBol(t, owner, bookID))
 }
 

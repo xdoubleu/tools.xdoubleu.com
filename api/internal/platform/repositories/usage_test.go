@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/repositories"
 )
 
@@ -22,12 +22,12 @@ func TestUsageFlushAccumulatesAndGetDaily(t *testing.T) {
 	repo := repositories.NewUsageRepository(testDB)
 	today := time.Now()
 
-	require.NoError(t, repo.Flush(t.Context(), []models.UsageEntry{
+	require.NoError(t, repo.Flush(t.Context(), []domain.UsageEntry{
 		{Day: today, App: "books", Endpoint: "root", Count: 2, Bytes: 200},
 		{Day: today, App: "games", Endpoint: "list", Count: 5, Bytes: 500},
 	}))
 	// A second flush for the same key must add, not replace.
-	require.NoError(t, repo.Flush(t.Context(), []models.UsageEntry{
+	require.NoError(t, repo.Flush(t.Context(), []domain.UsageEntry{
 		{Day: today, App: "books", Endpoint: "root", Count: 3, Bytes: 300},
 	}))
 
@@ -55,7 +55,7 @@ func TestUsagePruneOlderThan(t *testing.T) {
 		VALUES (now()::date - 500, 'books', 'old', 1)
 	`)
 	require.NoError(t, err)
-	require.NoError(t, repo.Flush(t.Context(), []models.UsageEntry{
+	require.NoError(t, repo.Flush(t.Context(), []domain.UsageEntry{
 		{Day: time.Now(), App: "books", Endpoint: "fresh", Count: 1, Bytes: 0},
 	}))
 

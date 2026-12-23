@@ -4,11 +4,11 @@ import (
 	"sync"
 	"time"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 type cacheEntry struct {
-	user      models.User
+	user      domain.User
 	expiresAt time.Time
 }
 
@@ -37,8 +37,8 @@ func newUserCache(ttl time.Duration) *userCache {
 	}
 }
 
-func (c *userCache) get(token string) (models.User, bool) {
-	var zero models.User
+func (c *userCache) get(token string) (domain.User, bool) {
+	var zero domain.User
 
 	if c.ttl <= 0 {
 		return zero, false
@@ -58,7 +58,7 @@ func (c *userCache) get(token string) (models.User, bool) {
 	return entry.user, true
 }
 
-func (c *userCache) set(token string, user models.User) {
+func (c *userCache) set(token string, user domain.User) {
 	if c.ttl <= 0 {
 		return
 	}

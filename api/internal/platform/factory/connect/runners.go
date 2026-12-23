@@ -15,7 +15,7 @@ import (
 	"tools.xdoubleu.com/internal/connecttools"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/platform/auth"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 	"tools.xdoubleu.com/internal/platform/factory/present"
 )
 
@@ -34,7 +34,7 @@ const (
 	runnerReleaseFile = "factory-runner-release.txt"
 )
 
-func protoRunner(r *models.Runner, now time.Time) *factoryv1.Runner {
+func protoRunner(r *domain.Runner, now time.Time) *factoryv1.Runner {
 	return &factoryv1.Runner{
 		Id:               r.ID.String(),
 		Name:             r.Name,
@@ -205,7 +205,7 @@ func (h *runnerHandler) Pair(
 }
 
 // runnerFrom authenticates a call by its bearer device token.
-func (h *runnerHandler) runnerFrom(ctx context.Context) (*models.Runner, error) {
+func (h *runnerHandler) runnerFrom(ctx context.Context) (*domain.Runner, error) {
 	header := connecttools.RequestHeader(ctx, "Authorization")
 	token, found := strings.CutPrefix(header, bearerPrefix)
 	if !found {

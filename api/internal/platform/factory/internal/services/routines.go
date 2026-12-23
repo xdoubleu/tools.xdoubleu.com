@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const (
@@ -48,9 +48,9 @@ func routinePrompt(name string) string {
 // with its author.
 func (s *JobService) SaveRoutine(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	in RoutineInput,
-) (*models.Routine, error) {
+) (*domain.Routine, error) {
 	if !actor.CanManageRoutines() {
 		return nil, forbidden("only an admin or an agent can change a routine")
 	}
@@ -69,7 +69,7 @@ func (s *JobService) SaveRoutine(
 			return nil, err
 		}
 	}
-	routine, err := s.routines.Save(ctx, models.Routine{
+	routine, err := s.routines.Save(ctx, domain.Routine{
 		Name: in.Name, RepoID: in.RepoID, Enabled: in.Enabled,
 		IntervalMinutes: in.IntervalMinutes, CreatedAt: time.Time{},
 		UpdatedBy: actor.String(), LastJob: nil,
@@ -85,7 +85,7 @@ func (s *JobService) SaveRoutine(
 func (s *JobService) repoByName(
 	ctx context.Context,
 	owner, name string,
-) (*models.Repo, error) {
+) (*domain.Repo, error) {
 	repos, err := s.repos.List(ctx)
 	if err != nil {
 		return nil, err
@@ -103,7 +103,7 @@ func (s *JobService) repoByName(
 // Past jobs keep their routine name. Only who may manage routines may.
 func (s *JobService) DeleteRoutine(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	repoID uuid.UUID,
 	name string,
 ) error {
@@ -127,7 +127,7 @@ func (s *JobService) DeleteRoutine(
 }
 
 // ListRoutines returns every routine with its newest job.
-func (s *JobService) ListRoutines(ctx context.Context) ([]models.Routine, error) {
+func (s *JobService) ListRoutines(ctx context.Context) ([]domain.Routine, error) {
 	list, err := s.routines.List(ctx)
 	if err != nil {
 		return nil, err
@@ -150,10 +150,10 @@ func (s *JobService) ListRoutines(ctx context.Context) ([]models.Routine, error)
 // routines may.
 func (s *JobService) RunRoutine(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	repoID uuid.UUID,
 	name string,
-) (*models.Job, error) {
+) (*domain.Job, error) {
 	if !actor.CanManageRoutines() {
 		return nil, forbidden("only an admin or an agent can run a routine")
 	}
@@ -168,9 +168,9 @@ func (s *JobService) RunRoutine(
 // queueRoutine adds the routine's job; one already queued or running is a conflict.
 func (s *JobService) queueRoutine(
 	ctx context.Context,
-	routine *models.Routine,
+	routine *domain.Routine,
 	createdBy string,
-) (*models.Job, error) {
+) (*domain.Job, error) {
 	return s.createRoutineJob(ctx, routine, createdBy, "", "")
 }
 
@@ -178,9 +178,9 @@ func (s *JobService) queueRoutine(
 // queued it.
 func (s *JobService) createRoutineJob(
 	ctx context.Context,
-	routine *models.Routine,
+	routine *domain.Routine,
 	createdBy, alertKey, alertContext string,
-) (*models.Job, error) {
+) (*domain.Job, error) {
 	repo, err := s.repos.Get(ctx, routine.RepoID)
 	if err != nil {
 		return nil, err
@@ -188,7 +188,7 @@ func (s *JobService) createRoutineJob(
 	if err = activeRepo(repo); err != nil {
 		return nil, err
 	}
-	job, err := s.jobs.Create(ctx, models.Job{
+	job, err := s.jobs.Create(ctx, domain.Job{
 		ID: uuid.Nil, TaskID: uuid.Nil, TaskNumber: 0, Routine: routine.Name,
 		RepoID: repo.ID, Harness: "", Model: "",
 		Prompt: routinePrompt(routine.Name), Status: "",
@@ -238,10 +238,10 @@ func isConflict(err error) bool {
 // runner learns of it on its next check-in. Only who may manage routines may.
 func (s *JobService) StopRoutine(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	repoID uuid.UUID,
 	name string,
-) (*models.Job, error) {
+) (*domain.Job, error) {
 	if !actor.CanManageRoutines() {
 		return nil, forbidden("only an admin or an agent can stop a routine")
 	}
@@ -260,7 +260,7 @@ func (s *JobService) StopRoutine(
 // run, or a usage limit that lifts on its own, stays quiet.
 func (s *JobService) endRoutine(
 	ctx context.Context,
-	job *models.Job,
+	job *domain.Job,
 	succeeded bool,
 	outcome string,
 ) {
@@ -279,7 +279,7 @@ func (s *JobService) endRoutine(
 
 // requeueLimitedRoutine queues the routine again, with the alert that queued it,
 // so a run the usage limit stopped waits out the limit in the queue.
-func (s *JobService) requeueLimitedRoutine(ctx context.Context, job *models.Job) {
+func (s *JobService) requeueLimitedRoutine(ctx context.Context, job *domain.Job) {
 	routine, err := s.routines.Get(ctx, job.RepoID, job.Routine)
 	if err == nil {
 		_, err = s.createRoutineJob(ctx, routine, job.CreatedBy,
@@ -295,7 +295,7 @@ func (s *JobService) requeueLimitedRoutine(ctx context.Context, job *models.Job)
 const githubAuthor = "system:github"
 
 // RedPRRoutine is the routine a failed CI run queues.
-const RedPRRoutine = models.RedPRRoutine
+const RedPRRoutine = domain.RedPRRoutine
 
 // FailedRun is a CI run that finished red, from a workflow_run event.
 type FailedRun struct {

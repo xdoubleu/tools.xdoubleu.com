@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 // memStore backs a Service with no database: nothing survives a restart.
@@ -16,7 +16,7 @@ type memStore struct {
 }
 
 type memRow struct {
-	msg    models.OutboxMessage
+	msg    domain.OutboxMessage
 	due    time.Time
 	status string
 }
@@ -33,7 +33,7 @@ func (s *memStore) Enqueue(
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.next++
-	m := models.OutboxMessage{
+	m := domain.OutboxMessage{
 		ID: s.next, To: to, Subject: subject, Body: body, Attempts: 0,
 	}
 	s.rows[m.ID] = &memRow{msg: m, due: time.Time{}, status: statusPending}
@@ -45,10 +45,10 @@ func (s *memStore) ClaimDue(
 	now time.Time,
 	lease time.Duration,
 	limit int,
-) ([]models.OutboxMessage, error) {
+) ([]domain.OutboxMessage, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	var out []models.OutboxMessage
+	var out []domain.OutboxMessage
 	for id := int64(1); id <= s.next && len(out) < limit; id++ {
 		r, ok := s.rows[id]
 		if !ok || r.status != statusPending || r.due.After(now) {
@@ -89,10 +89,10 @@ func (s *memStore) MarkFailed(_ context.Context, id int64, _ string) error {
 	return nil
 }
 
-func (s *memStore) Depth(_ context.Context) (models.OutboxDepth, error) {
+func (s *memStore) Depth(_ context.Context) (domain.OutboxDepth, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return models.OutboxDepth{Pending: len(s.rows), Failed: 0}, nil
+	return domain.OutboxDepth{Pending: len(s.rows), Failed: 0}, nil
 }
 
 func (s *memStore) PruneFinished(_ context.Context, _ time.Time) error { return nil }

@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/movies/internal/models"
+	"tools.xdoubleu.com/apps/movies/internal/domain"
 	"tools.xdoubleu.com/apps/movies/pkg/tmdb"
 	"tools.xdoubleu.com/internal/kit/database"
 )
@@ -19,8 +19,8 @@ import (
 func (s *MovieService) loadSeasons(
 	ctx context.Context,
 	userID string,
-	entry *models.Entry,
-) (*models.Entry, error) {
+	entry *domain.Entry,
+) (*domain.Entry, error) {
 	if s.tmdb == nil {
 		return entry, nil
 	}
@@ -34,7 +34,7 @@ func (s *MovieService) loadSeasons(
 	if entry.Seasons, err = s.repo.ListSeasons(ctx, userID, entry.ID); err != nil {
 		return nil, err
 	}
-	if entry.Status != models.StatusWatched {
+	if entry.Status != domain.StatusWatched {
 		return entry, nil
 	}
 	return s.markSeriesWatched(ctx, userID, entry, true)
@@ -53,9 +53,9 @@ func (s *MovieService) watchAt(unknownDate bool) *time.Time {
 func (s *MovieService) markSeriesWatched(
 	ctx context.Context,
 	userID string,
-	entry *models.Entry,
+	entry *domain.Entry,
 	unknownDate bool,
-) (*models.Entry, error) {
+) (*domain.Entry, error) {
 	if entry.Title.MediaType != tmdb.MediaTypeSeries {
 		return entry, nil
 	}
@@ -89,7 +89,7 @@ func (s *MovieService) SetSeasonWatched(
 	number int,
 	watched bool,
 	unknownDate bool,
-) (*models.Entry, error) {
+) (*domain.Entry, error) {
 	entry, season, err := s.season(ctx, userID, id, number)
 	if err != nil {
 		return nil, err
@@ -112,10 +112,10 @@ func (s *MovieService) AddWatchDate(
 	id uuid.UUID,
 	season *int,
 	day *time.Time,
-) (*models.Entry, error) {
+) (*domain.Entry, error) {
 	return s.editWatches(ctx, userID, id, season,
 		func(dates []*time.Time) ([]*time.Time, error) {
-			return append(dates, models.WatchDate(day)), nil
+			return append(dates, domain.WatchDate(day)), nil
 		})
 }
 
@@ -127,13 +127,13 @@ func (s *MovieService) EditWatchDate(
 	season *int,
 	index int,
 	day *time.Time,
-) (*models.Entry, error) {
+) (*domain.Entry, error) {
 	return s.editWatches(ctx, userID, id, season,
 		func(dates []*time.Time) ([]*time.Time, error) {
 			if index < 0 || index >= len(dates) {
 				return nil, badRequest("no watch at that index")
 			}
-			dates[index] = models.WatchDate(day)
+			dates[index] = domain.WatchDate(day)
 			return dates, nil
 		})
 }
@@ -146,7 +146,7 @@ func (s *MovieService) RemoveWatchDate(
 	id uuid.UUID,
 	season *int,
 	index int,
-) (*models.Entry, error) {
+) (*domain.Entry, error) {
 	return s.editWatches(ctx, userID, id, season,
 		func(dates []*time.Time) ([]*time.Time, error) {
 			if index < 0 || index >= len(dates) {
@@ -162,7 +162,7 @@ func (s *MovieService) editWatches(
 	id uuid.UUID,
 	season *int,
 	edit func([]*time.Time) ([]*time.Time, error),
-) (*models.Entry, error) {
+) (*domain.Entry, error) {
 	if season != nil {
 		entry, found, err := s.season(ctx, userID, id, *season)
 		if err != nil {
@@ -198,17 +198,17 @@ func (s *MovieService) season(
 	userID string,
 	id uuid.UUID,
 	number int,
-) (*models.Entry, models.Season, error) {
+) (*domain.Entry, domain.Season, error) {
 	entry, err := s.Get(ctx, userID, id)
 	if err != nil {
-		return nil, models.Season{}, err
+		return nil, domain.Season{}, err
 	}
 	for _, season := range entry.Seasons {
 		if season.Number == number {
 			return entry, season, nil
 		}
 	}
-	return nil, models.Season{}, database.ErrResourceNotFound
+	return nil, domain.Season{}, database.ErrResourceNotFound
 }
 
 // saveSeasonWatches stores a season's watches and moves the series status to
@@ -216,19 +216,19 @@ func (s *MovieService) season(
 func (s *MovieService) saveSeasonWatches(
 	ctx context.Context,
 	userID string,
-	entry *models.Entry,
+	entry *domain.Entry,
 	number int,
 	dates []*time.Time,
-) (*models.Entry, error) {
+) (*domain.Entry, error) {
 	err := s.repo.SetSeasonWatchedAt(ctx, userID, entry.ID, number, dates)
 	if err != nil {
 		return nil, err
 	}
 	updated, err := s.Get(ctx, userID, entry.ID)
-	if err != nil || updated.Status == models.StatusDropped {
+	if err != nil || updated.Status == domain.StatusDropped {
 		return updated, err
 	}
-	next := models.SeriesStatus(updated.Seasons, s.now())
+	next := domain.SeriesStatus(updated.Seasons, s.now())
 	if next == updated.Status {
 		return updated, nil
 	}

@@ -5,7 +5,7 @@ import (
 	"strconv"
 
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
-	"tools.xdoubleu.com/apps/movies/internal/models"
+	"tools.xdoubleu.com/apps/movies/internal/domain"
 	"tools.xdoubleu.com/internal/kit/pagination"
 )
 
@@ -20,8 +20,8 @@ func (a *Movies) ListBacklog(
 	var items []consumption.BacklogItem
 	for offset := int32(0); ; offset += pagination.MaxLimit {
 		entries, hasMore, err := a.services.Movies.List(
-			ctx, userID, models.ListFilter{
-				Status: models.StatusWant, MediaType: "", Sort: models.SortAdded,
+			ctx, userID, domain.ListFilter{
+				Status: domain.StatusWant, MediaType: "", Sort: domain.SortAdded,
 				NewSeason: false, OnMyServices: false,
 				Limit: pagination.MaxLimit, Offset: offset,
 			},
@@ -38,7 +38,7 @@ func (a *Movies) ListBacklog(
 	}
 }
 
-func backlogItem(appName string, e models.Entry) consumption.BacklogItem {
+func backlogItem(appName string, e domain.Entry) consumption.BacklogItem {
 	domain := consumption.DomainMovies
 	if e.Title.MediaType == mediaSeries {
 		domain = consumption.DomainSeries

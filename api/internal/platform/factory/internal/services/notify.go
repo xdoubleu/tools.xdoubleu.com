@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // maxNotifyDetail caps the outcome quoted in a notification.
@@ -35,7 +35,7 @@ func firstLine(text string) string {
 
 // taskLink is a Slack link to the task on the board, labelled with its title.
 func (n notices) taskLink(number int64, title string) string {
-	return "<" + n.webURL + "/factory?task=" + models.TaskRef(number) + "|" + escape(
+	return "<" + n.webURL + "/factory?task=" + domain.TaskRef(number) + "|" + escape(
 		title,
 	) + ">"
 }

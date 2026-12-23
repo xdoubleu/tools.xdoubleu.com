@@ -12,7 +12,7 @@ import (
 
 	accessv1 "tools.xdoubleu.com/gen/access/v1"
 	"tools.xdoubleu.com/gen/access/v1/accessv1connect"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/auth"
 )
 
@@ -98,7 +98,7 @@ func TestAccessSetRole_AsAdmin(t *testing.T) {
 
 	user, err := testApp.appUsersRepo.GetByID(ctx, testUserID)
 	require.NoError(t, err)
-	assert.Equal(t, models.RoleUser, user.Role)
+	assert.Equal(t, domain.RoleUser, user.Role)
 }
 
 func TestAccessSetRole_InvalidRole(t *testing.T) {

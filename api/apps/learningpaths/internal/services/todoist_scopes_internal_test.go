@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/learningpaths/internal/models"
+	"tools.xdoubleu.com/apps/learningpaths/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 )
 
@@ -49,9 +49,9 @@ func TestSyncState_ActiveModuleAndStrayTasks(t *testing.T) {
 	stray := "stray-task"
 	done.TodoistTaskID = &stray
 	store := projectFixture(&projectID, done)
-	store.modules = append(store.modules, models.Module{ //nolint:exhaustruct //fixture
+	store.modules = append(store.modules, domain.Module{ //nolint:exhaustruct //fixture
 		ID: uuid.New(), Title: "Week 2", SortOrder: 1,
-		Items: []models.Item{nextItem("next")},
+		Items: []domain.Item{nextItem("next")},
 	})
 	svc, _ := newTestTodoistService(store)
 

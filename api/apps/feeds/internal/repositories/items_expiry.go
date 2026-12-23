@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 	"tools.xdoubleu.com/internal/kit/pagination"
 )
@@ -35,14 +35,14 @@ func (repo *ItemsRepository) queryItemPage(
 	safeLimit int,
 	query string,
 	args ...any,
-) ([]models.Item, bool, error) {
+) ([]domain.Item, bool, error) {
 	rows, err := repo.db.Query(ctx, query, args...)
 	if err != nil {
 		return nil, false, postgres.PgxErrorToHTTPError(err)
 	}
 	defer rows.Close()
 
-	var out []models.Item
+	var out []domain.Item
 	for rows.Next() {
 		item, scanErr := scanListItem(rows)
 		if scanErr != nil {
@@ -64,7 +64,7 @@ func (repo *ItemsRepository) ListExpiredByUser(
 	userID string,
 	limit, offset int32,
 	feedID *uuid.UUID,
-) ([]models.Item, bool, error) {
+) ([]domain.Item, bool, error) {
 	safeLimit, sqlLimit := pagination.Clamp(limit)
 	query := `
 		SELECT ` + itemListColumns + `
@@ -85,7 +85,7 @@ func (repo *ItemsRepository) RestoreExpired(
 	ctx context.Context,
 	userID string,
 	itemID uuid.UUID,
-) (*models.Item, error) {
+) (*domain.Item, error) {
 	query := `
 		UPDATE feeds.items i
 		SET expired_at = NULL, restored_at = now()
@@ -100,11 +100,11 @@ func (repo *ItemsRepository) RestoreExpired(
 	return item, nil
 }
 
-func scanDigestItems(rows pgx.Rows) ([]models.DigestItem, error) {
+func scanDigestItems(rows pgx.Rows) ([]domain.DigestItem, error) {
 	defer rows.Close()
-	var out []models.DigestItem
+	var out []domain.DigestItem
 	for rows.Next() {
-		var d models.DigestItem
+		var d domain.DigestItem
 		if err := rows.Scan(&d.Title, &d.FeedTitle, &d.URL, &d.ExpiresAt); err != nil {
 			return nil, postgres.PgxErrorToHTTPError(err)
 		}
@@ -120,7 +120,7 @@ func scanDigestItems(rows pgx.Rows) ([]models.DigestItem, error) {
 func (repo *ItemsRepository) DigestNewest(
 	ctx context.Context,
 	limit int,
-) ([]models.DigestItem, error) {
+) ([]domain.DigestItem, error) {
 	rows, err := repo.db.Query(ctx, `
 		SELECT i.title, f.title, i.source_url, `+expiresAtExpr+`
 		FROM feeds.items i
@@ -143,7 +143,7 @@ func (repo *ItemsRepository) DigestLastChance(
 	ctx context.Context,
 	limit int,
 	window time.Duration,
-) ([]models.DigestItem, error) {
+) ([]domain.DigestItem, error) {
 	rows, err := repo.db.Query(ctx, `
 		SELECT i.title, f.title, i.source_url, `+expiresAtExpr+`
 		FROM feeds.items i

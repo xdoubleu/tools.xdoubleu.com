@@ -10,9 +10,9 @@ import (
 	"golang.org/x/oauth2"
 
 	"tools.xdoubleu.com/internal/config"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/github"
 	"tools.xdoubleu.com/internal/platform/sentryapi"
 )
@@ -20,15 +20,15 @@ import (
 // States issues and consumes the CSRF state that binds a connect attempt to
 // the admin who started it.
 type States interface {
-	New(provider models.OAuthProvider, userID string) string
-	Consume(state string) (models.OAuthProvider, string, bool)
+	New(provider domain.OAuthProvider, userID string) string
+	Consume(state string) (domain.OAuthProvider, string, bool)
 }
 
 // Connections stores a provider connection.
 type Connections interface {
 	Upsert(
 		ctx context.Context,
-		provider models.OAuthProvider,
+		provider domain.OAuthProvider,
 		tok *oauth2.Token,
 		connectedBy string,
 		scopes []string,
@@ -42,7 +42,7 @@ type Connections interface {
 
 // ConnectProvider is one provider the connect flow can authorize against.
 type ConnectProvider struct {
-	Provider models.OAuthProvider
+	Provider domain.OAuthProvider
 	Conf     func(cfg config.Config) *oauth2.Config
 }
 
@@ -72,7 +72,7 @@ func NewConnectFlow(
 	return &ConnectFlow{
 		Providers: map[string]ConnectProvider{
 			"github": {
-				Provider: models.OAuthProviderGithub,
+				Provider: domain.OAuthProviderGithub,
 				Conf: func(c config.Config) *oauth2.Config {
 					return github.OAuthConfig(
 						c.GithubOAuthClientID,
@@ -82,7 +82,7 @@ func NewConnectFlow(
 				},
 			},
 			"sentry": {
-				Provider: models.OAuthProviderSentry,
+				Provider: domain.OAuthProviderSentry,
 				Conf: func(c config.Config) *oauth2.Config {
 					return sentryapi.OAuthConfig(
 						c.SentryOAuthClientID,
@@ -109,7 +109,7 @@ func (f *ConnectFlow) StartRoute() http.HandlerFunc {
 			return
 		}
 
-		user := contexttools.GetValue[models.User](
+		user := contexttools.GetValue[domain.User](
 			r.Context(),
 			constants.UserContextKey,
 		)

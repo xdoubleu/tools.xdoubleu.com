@@ -3,7 +3,7 @@ package movies
 import (
 	"context"
 
-	"tools.xdoubleu.com/apps/movies/internal/models"
+	"tools.xdoubleu.com/apps/movies/internal/domain"
 )
 
 // WatchingTitle is a title being watched, for the Today page.
@@ -19,8 +19,8 @@ func (app *Movies) ListWatching(
 	userID string,
 	limit int32,
 ) ([]WatchingTitle, error) {
-	entries, _, err := app.services.Movies.List(ctx, userID, models.ListFilter{
-		Status:       models.StatusWatching,
+	entries, _, err := app.services.Movies.List(ctx, userID, domain.ListFilter{
+		Status:       domain.StatusWatching,
 		MediaType:    "",
 		Sort:         "",
 		NewSeason:    false,

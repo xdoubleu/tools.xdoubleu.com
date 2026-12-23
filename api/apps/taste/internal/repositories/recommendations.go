@@ -6,7 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/taste/internal/models"
+	"tools.xdoubleu.com/apps/taste/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
 
@@ -32,7 +32,7 @@ func (r *RecommendationsRepository) List(
 	ctx context.Context,
 	userID, domain, track string,
 	savedOnly bool,
-) ([]models.Recommendation, error) {
+) ([]domain.Recommendation, error) {
 	return r.query(ctx, `
 		SELECT `+recommendationColumns+`
 		FROM taste.recommendations
@@ -49,7 +49,7 @@ func (r *RecommendationsRepository) List(
 func (r *RecommendationsRepository) Touched(
 	ctx context.Context,
 	userID string,
-) ([]models.Recommendation, error) {
+) ([]domain.Recommendation, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT id, domain, track, title, catalog_ref, feedback
 		FROM taste.recommendations
@@ -59,9 +59,9 @@ func (r *RecommendationsRepository) Touched(
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 	defer rows.Close()
-	var out []models.Recommendation
+	var out []domain.Recommendation
 	for rows.Next() {
-		var rec models.Recommendation
+		var rec domain.Recommendation
 		if err = rows.Scan(
 			&rec.ID, &rec.Domain, &rec.Track, &rec.Title, &rec.CatalogRef, &rec.Feedback,
 		); err != nil {
@@ -76,13 +76,13 @@ func (r *RecommendationsRepository) query(
 	ctx context.Context,
 	sql string,
 	args ...any,
-) ([]models.Recommendation, error) {
+) ([]domain.Recommendation, error) {
 	rows, err := r.db.Query(ctx, sql, args...)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 	defer rows.Close()
-	var out []models.Recommendation
+	var out []domain.Recommendation
 	for rows.Next() {
 		rec, scanErr := scanRecommendation(rows)
 		if scanErr != nil {
@@ -93,8 +93,8 @@ func (r *RecommendationsRepository) query(
 	return out, postgres.PgxErrorToHTTPError(rows.Err())
 }
 
-func scanRecommendation(row pgx.Row) (*models.Recommendation, error) {
-	var rec models.Recommendation
+func scanRecommendation(row pgx.Row) (*domain.Recommendation, error) {
+	var rec domain.Recommendation
 	err := row.Scan(
 		&rec.ID, &rec.Domain, &rec.Track, &rec.Title, &rec.Creator, &rec.Year,
 		&rec.CatalogRef, &rec.URL, &rec.ImageURL, &rec.Why, &rec.Sources,
@@ -108,7 +108,7 @@ func scanRecommendation(row pgx.Row) (*models.Recommendation, error) {
 func (r *RecommendationsRepository) Get(
 	ctx context.Context,
 	userID, id string,
-) (*models.Recommendation, error) {
+) (*domain.Recommendation, error) {
 	rec, err := scanRecommendation(r.db.QueryRow(ctx, `
 		SELECT `+recommendationColumns+`
 		FROM taste.recommendations WHERE user_id = $1 AND id = $2`, userID, id))
@@ -120,7 +120,7 @@ func (r *RecommendationsRepository) SetFeedback(
 	ctx context.Context,
 	userID, id, feedback string,
 	at time.Time,
-) (*models.Recommendation, error) {
+) (*domain.Recommendation, error) {
 	return r.update(ctx, `feedback = $3, feedback_at = $4`, userID, id, feedback, at)
 }
 
@@ -129,7 +129,7 @@ func (r *RecommendationsRepository) SetSaved(
 	ctx context.Context,
 	userID, id string,
 	saved bool,
-) (*models.Recommendation, error) {
+) (*domain.Recommendation, error) {
 	return r.update(ctx, `saved = $3`, userID, id, saved)
 }
 
@@ -137,7 +137,7 @@ func (r *RecommendationsRepository) SetSaved(
 func (r *RecommendationsRepository) SetAccepted(
 	ctx context.Context,
 	userID, id string,
-) (*models.Recommendation, error) {
+) (*domain.Recommendation, error) {
 	return r.update(ctx, `accepted = TRUE`, userID, id)
 }
 
@@ -146,7 +146,7 @@ func (r *RecommendationsRepository) SetSeen(
 	ctx context.Context,
 	userID, id string,
 	at time.Time,
-) (*models.Recommendation, error) {
+) (*domain.Recommendation, error) {
 	return r.update(ctx, `feedback = 'seen', feedback_at = $3`, userID, id, at)
 }
 
@@ -154,7 +154,7 @@ func (r *RecommendationsRepository) update(
 	ctx context.Context,
 	set, userID, id string,
 	args ...any,
-) (*models.Recommendation, error) {
+) (*domain.Recommendation, error) {
 	rec, err := scanRecommendation(r.db.QueryRow(ctx, `
 		UPDATE taste.recommendations SET `+set+`
 		WHERE user_id = $1 AND id = $2
@@ -166,7 +166,7 @@ func (r *RecommendationsRepository) update(
 func (r *RecommendationsRepository) HitRates(
 	ctx context.Context,
 	userID string,
-) ([]models.HitRate, error) {
+) ([]domain.HitRate, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT domain, track,
 		       COUNT(*) FILTER (WHERE feedback = 'hit'),
@@ -178,9 +178,9 @@ func (r *RecommendationsRepository) HitRates(
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 	defer rows.Close()
-	var out []models.HitRate
+	var out []domain.HitRate
 	for rows.Next() {
-		var h models.HitRate
+		var h domain.HitRate
 		if err = rows.Scan(&h.Domain, &h.Track, &h.Hits, &h.Misses); err != nil {
 			return nil, postgres.PgxErrorToHTTPError(err)
 		}
@@ -194,7 +194,7 @@ func (r *RecommendationsRepository) HitRates(
 func (r *RecommendationsRepository) Replace(
 	ctx context.Context,
 	userID string,
-	recs []models.Recommendation,
+	recs []domain.Recommendation,
 	at time.Time,
 ) error {
 	batch := &pgx.Batch{} //nolint:exhaustruct // QueuedQueries populated via Queue()
@@ -297,8 +297,8 @@ func (r *RecommendationsRepository) Due(
 func (r *RecommendationsRepository) Status(
 	ctx context.Context,
 	userID string,
-) (models.PicksStatus, error) {
-	var st models.PicksStatus
+) (domain.PicksStatus, error) {
+	var st domain.PicksStatus
 	err := r.db.QueryRow(ctx, `
 		SELECT recommended_at, recommendations_error,
 		       recommendations_requested_at,

@@ -11,7 +11,7 @@ import (
 
 	"github.com/mmcdole/gofeed/v2"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 )
 
 // arxivQuietMinGap floors the quiet check for arXiv feeds, which announce
@@ -122,17 +122,17 @@ func feedItemGUID(arxivFeed bool, item *gofeed.Item) string {
 
 // buildArxivItem builds a paper item from the entry alone; no page fetch.
 func buildArxivItem(
-	feed models.Feed,
+	feed domain.Feed,
 	item *gofeed.Item,
 	id, guid string,
-	rules []models.FilterRule,
-) *models.Item {
+	rules []domain.FilterRule,
+) *domain.Item {
 	absURL := arxivAbsURL(id)
 	title := titleOrDefault(strings.Join(strings.Fields(item.Title), " "), absURL)
 	categories := normalizeCategories(categoryTerms(item.Categories))
 
 	//nolint:exhaustruct // read/dismissed/bookmarked/ingest_error start empty
-	built := &models.Item{
+	built := &domain.Item{
 		FeedID:      feed.ID,
 		GUID:        guid,
 		Title:       title,

@@ -6,12 +6,12 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/services"
 )
 
 func TestSourceStatsResponse_SeriesComparison(t *testing.T) {
-	one := []models.SeriesSources{{}}
+	one := []domain.SeriesSources{{}}
 	resp := SourceStatsResponse(&services.SourceStats{}, &services.SeriesComparison{
 		Agree:         one,
 		Disagree:      append(one, one...),

@@ -12,11 +12,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/games/internal/jobs"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 type fakeAuthService struct {
-	users []models.User
+	users []domain.User
 	err   error
 }
 
@@ -38,7 +38,7 @@ func (f fakeAuthService) AppAccess(_ string, next http.HandlerFunc) http.Handler
 	return next
 }
 
-func (f fakeAuthService) GetAllUsers(_ context.Context) ([]models.User, error) {
+func (f fakeAuthService) GetAllUsers(_ context.Context) ([]domain.User, error) {
 	return f.users, f.err
 }
 
@@ -69,7 +69,7 @@ func (f *fakeSteamSyncer) SyncUser(_ context.Context, userID string) error {
 func TestSteamJobRunSucceedsWhenOneUserFails(t *testing.T) {
 	auth := fakeAuthService{
 		//nolint:exhaustruct //only ID matters for this test
-		users: []models.User{{ID: "user-1"}, {ID: "user-2"}},
+		users: []domain.User{{ID: "user-1"}, {ID: "user-2"}},
 		err:   nil,
 	}
 	//nolint:exhaustruct //mu, attempts are zero-value sync.Mutex/nil slice

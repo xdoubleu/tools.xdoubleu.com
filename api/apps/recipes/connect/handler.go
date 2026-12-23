@@ -8,9 +8,9 @@ import (
 
 	"tools.xdoubleu.com/apps/recipes/internal/services"
 	"tools.xdoubleu.com/gen/recipes/v1/recipesv1connect"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 // Handler serves the RecipesService RPCs.
@@ -34,8 +34,8 @@ func CallerID(ctx context.Context) (string, error) {
 	return user.ID, nil
 }
 
-func getUser(ctx context.Context) *sharedmodels.User {
-	return contexttools.GetValue[sharedmodels.User](
+func getUser(ctx context.Context) *shareddomain.User {
+	return contexttools.GetValue[shareddomain.User](
 		ctx,
 		constants.UserContextKey,
 	)

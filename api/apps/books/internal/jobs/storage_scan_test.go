@@ -12,8 +12,8 @@ import (
 
 	"tools.xdoubleu.com/apps/books/internal/jobs"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/models"
 )
 
 type fakeKeyLister struct {
@@ -26,13 +26,13 @@ func (f fakeKeyLister) AllStorageKeys(_ context.Context) ([]string, error) {
 }
 
 type fakeSnapshotStore struct {
-	saved *models.StorageSnapshot
+	saved *domain.StorageSnapshot
 	err   error
 }
 
 func (f *fakeSnapshotStore) Insert(
 	_ context.Context,
-	snap models.StorageSnapshot,
+	snap domain.StorageSnapshot,
 ) error {
 	if f.err != nil {
 		return f.err

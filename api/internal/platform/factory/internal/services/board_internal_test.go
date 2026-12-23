@@ -9,15 +9,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 func ptr[T any](v T) *T { return &v }
 
-func boardTask(status models.Status) *models.Task {
+func boardTask(status domain.Status) *domain.Task {
 	//nolint:exhaustruct // only these fields matter here
-	return &models.Task{
-		Title: "Old title", Body: "old body", Priority: models.PriorityP1,
+	return &domain.Task{
+		Title: "Old title", Body: "old body", Priority: domain.PriorityP1,
 		Labels: []string{"docs", "Platform"}, Status: status,
 	}
 }
@@ -32,8 +32,8 @@ func patch(mod func(*TaskPatch)) TaskPatch {
 	return p
 }
 
-func actorOf(kind models.ActorKind, browser bool) models.Actor {
-	return models.Actor{Kind: kind, ID: "u", Browser: browser, Admin: browser, Via: ""}
+func actorOf(kind domain.ActorKind, browser bool) domain.Actor {
+	return domain.Actor{Kind: kind, ID: "u", Browser: browser, Admin: browser, Via: ""}
 }
 
 func TestMergeLabelsRemovesThenAddsIgnoringCase(t *testing.T) {
@@ -44,7 +44,7 @@ func TestMergeLabelsRemovesThenAddsIgnoringCase(t *testing.T) {
 }
 
 func TestApplyPatchKeepsWhatItLeavesOut(t *testing.T) {
-	backlog := boardTask(models.StatusBacklog)
+	backlog := boardTask(domain.StatusBacklog)
 	in := applyPatch(backlog, patch(func(p *TaskPatch) {
 		p.Title = ptr("New title")
 		p.AddLabels = []string{"epic:x"}
@@ -52,22 +52,22 @@ func TestApplyPatchKeepsWhatItLeavesOut(t *testing.T) {
 	}))
 	assert.Equal(t, "New title", in.Title)
 	assert.Equal(t, "old body", in.Body)
-	assert.Equal(t, models.PriorityP1, in.Priority)
+	assert.Equal(t, domain.PriorityP1, in.Priority)
 	assert.Equal(t, []string{"docs", "epic:x"}, in.Labels)
 
 	in = applyPatch(backlog, patch(func(p *TaskPatch) {
 		p.Body = ptr("new body")
-		p.Priority = ptr(models.PriorityP0)
+		p.Priority = ptr(domain.PriorityP0)
 		p.Labels = ptr([]string{"only"})
 	}))
 	assert.Equal(t, "Old title", in.Title)
 	assert.Equal(t, "new body", in.Body)
-	assert.Equal(t, models.PriorityP0, in.Priority)
+	assert.Equal(t, domain.PriorityP0, in.Priority)
 	assert.Equal(t, []string{"only"}, in.Labels)
 }
 
 func TestApplyPatchEditsTextInEveryColumn(t *testing.T) {
-	for _, st := range []models.Status{models.StatusReady, models.StatusInProgress} {
+	for _, st := range []domain.Status{domain.StatusReady, domain.StatusInProgress} {
 		in := applyPatch(boardTask(st), patch(func(p *TaskPatch) {
 			p.Title = ptr("new title")
 			p.Body = ptr("new body")
@@ -82,10 +82,10 @@ func TestApplyPatchEditsTextInEveryColumn(t *testing.T) {
 func TestCheckBulkRefusesBadInput(t *testing.T) {
 	for name, tc := range map[string]struct {
 		refs   []string
-		status models.Status
+		status domain.Status
 	}{
-		"no ids":    {[]string{}, models.StatusDone},
-		"too many":  {make([]string, MaxBulkMove+1), models.StatusDone},
+		"no ids":    {[]string{}, domain.StatusDone},
+		"too many":  {make([]string, MaxBulkMove+1), domain.StatusDone},
 		"bad state": {[]string{"T-1"}, "later"},
 	} {
 		_, err := checkBulk(tc.refs, tc.status)
@@ -95,7 +95,7 @@ func TestCheckBulkRefusesBadInput(t *testing.T) {
 }
 
 func TestCheckBulkSortsAndDedupes(t *testing.T) {
-	got, err := checkBulk([]string{"T-2", "T-1", "T-2"}, models.StatusDone)
+	got, err := checkBulk([]string{"T-2", "T-1", "T-2"}, domain.StatusDone)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"T-1", "T-2"}, got)
 
@@ -103,7 +103,7 @@ func TestCheckBulkSortsAndDedupes(t *testing.T) {
 	for i := range refs {
 		refs[i] = uuid.NewString()
 	}
-	_, err = checkBulk(refs, models.StatusDone)
+	_, err = checkBulk(refs, domain.StatusDone)
 	assert.NoError(t, err, "exactly the limit is accepted")
 }
 
@@ -115,8 +115,8 @@ func TestScopeConfinesOnlyAJobsOwnTask(t *testing.T) {
 
 func TestListTasksRefusesAnUnknownStatus(t *testing.T) {
 	b := &BoardService{tasks: nil, jobs: nil}
-	_, err := b.ListTasks(t.Context(), actorOf(models.ActorHuman, true),
-		models.TaskFilter{Query: "", Status: "archived", RepoID: nil, Label: "",
+	_, err := b.ListTasks(t.Context(), actorOf(domain.ActorHuman, true),
+		domain.TaskFilter{Query: "", Status: "archived", RepoID: nil, Label: "",
 			Signal: ""})
 	require.Error(t, err)
 	assert.Equal(t, http.StatusBadRequest, status(t, err))
@@ -142,8 +142,8 @@ func TestSliceBodyLeadsWithPartOfAndDependsOnLines(t *testing.T) {
 
 func TestTagRoutineFoundOnABodyThatNamesARoutine(t *testing.T) {
 	b := &BoardService{tasks: nil, jobs: nil}
-	agent := models.Actor{
-		Kind: models.ActorAgent, ID: "not-a-uuid", Browser: false, Admin: false, Via: "",
+	agent := domain.Actor{
+		Kind: domain.ActorAgent, ID: "not-a-uuid", Browser: false, Admin: false, Via: "",
 	}
 	in := func(body string, labels ...string) TaskInput {
 		return TaskInput{
@@ -165,8 +165,8 @@ func TestTagRoutineFoundOnABodyThatNamesARoutine(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"routine-found"}, got)
 
-	human := models.Actor{
-		Kind: models.ActorHuman, ID: "u", Browser: false, Admin: false, Via: "",
+	human := domain.Actor{
+		Kind: domain.ActorHuman, ID: "u", Browser: false, Admin: false, Via: "",
 	}
 	got, err = b.tagRoutineFound(t.Context(), human, in("Found by the x routine"))
 	require.NoError(t, err)

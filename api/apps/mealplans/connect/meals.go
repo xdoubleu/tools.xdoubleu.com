@@ -7,7 +7,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/mealplans/internal/models"
+	"tools.xdoubleu.com/apps/mealplans/internal/domain"
 	"tools.xdoubleu.com/apps/mealplans/internal/protomap"
 	mealplansv1 "tools.xdoubleu.com/gen/mealplans/v1"
 	"tools.xdoubleu.com/internal/connecttools"
@@ -55,7 +55,7 @@ func (h *Handler) CreateMeal(
 		return nil, err
 	}
 
-	meal := models.PlanMeal{ //nolint:exhaustruct // other fields optional
+	meal := domain.PlanMeal{ //nolint:exhaustruct // other fields optional
 		ID:                      clientID.UUID,
 		PlanID:                  planID,
 		MealDate:                mealDate,
@@ -110,7 +110,7 @@ func (h *Handler) UpdateMeal(
 		recipeID = &id
 	}
 
-	meal := models.PlanMeal{ //nolint:exhaustruct // other fields untouched by update
+	meal := domain.PlanMeal{ //nolint:exhaustruct // other fields untouched by update
 		ID:                      mealID,
 		PlanID:                  planID,
 		RecipeID:                recipeID,

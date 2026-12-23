@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 func TestSlug(t *testing.T) {
@@ -29,8 +29,8 @@ func TestSlug(t *testing.T) {
 	assert.Equal(t, strings.Repeat("a", 29), slug(strings.Repeat("a", 29)+" bbb"))
 }
 
-func testTask(id uuid.UUID, title, body string) *models.Task {
-	return &models.Task{
+func testTask(id uuid.UUID, title, body string) *domain.Task {
+	return &domain.Task{
 		ID: id, Number: 0, RepoID: uuid.Nil, Title: title, Body: body, Status: "",
 		Priority: "", Labels: nil, CreatedBy: "", CreatedAt: time.Time{},
 		UpdatedAt: time.Time{}, CommentCount: 0, PRURL: "", PRState: "", PRCI: "",
@@ -55,10 +55,10 @@ func TestPromptForIsTheTask(t *testing.T) {
 }
 
 func TestJobStatusFinished(t *testing.T) {
-	for status, want := range map[models.JobStatus]bool{
-		models.JobQueued: false, models.JobRunning: false,
-		models.JobSucceeded: true, models.JobFailed: true,
-		models.JobCancelled: true, models.JobLost: true,
+	for status, want := range map[domain.JobStatus]bool{
+		domain.JobQueued: false, domain.JobRunning: false,
+		domain.JobSucceeded: true, domain.JobFailed: true,
+		domain.JobCancelled: true, domain.JobLost: true,
 	} {
 		assert.Equal(t, want, status.Finished(), string(status))
 	}
@@ -115,7 +115,7 @@ func TestLinkedTasksReadsEveryRefOnce(t *testing.T) {
 }
 
 func TestApprovedTaskKeepsNumberForBranch(t *testing.T) {
-	c := &models.PickupCandidate{
+	c := &domain.PickupCandidate{
 		TaskID: uuid.New(), Number: 175, RepoID: uuid.Nil, Title: "Fix it", Body: "",
 	}
 	assert.Equal(t, "agent/t175-fix-it", branchFor(approvedTask(c)))

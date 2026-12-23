@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
 
@@ -32,10 +32,10 @@ func (repo *BooksRepository) UpdateLibraryProgress(
 	_, err := repo.db.Exec(
 		ctx, query,
 		userID, bookID, percent,
-		models.ProgressModePercent,
-		models.StatusReading,
-		models.StatusToRead,
-		models.StatusDropped,
+		domain.ProgressModePercent,
+		domain.StatusReading,
+		domain.StatusToRead,
+		domain.StatusDropped,
 	)
 	return postgres.PgxErrorToHTTPError(err)
 }

@@ -15,10 +15,10 @@ import (
 	"golang.org/x/oauth2"
 
 	observabilityv1 "tools.xdoubleu.com/gen/observability/v1"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/httpclient"
 	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/github"
 	"tools.xdoubleu.com/internal/platform/oauthconn"
 	"tools.xdoubleu.com/internal/platform/sentryapi"
@@ -35,13 +35,13 @@ func stubTok(token string) oauthconn.TokenFunc {
 
 // stubConfigStore stands in for the OAuth connections repo.
 type stubConfigStore struct {
-	conn *models.OAuthConnection
+	conn *domain.OAuthConnection
 	err  error
 }
 
 func (s stubConfigStore) Get(
-	context.Context, models.OAuthProvider,
-) (*oauth2.Token, *models.OAuthConnection, error) {
+	context.Context, domain.OAuthProvider,
+) (*oauth2.Token, *domain.OAuthConnection, error) {
 	return nil, s.conn, s.err
 }
 
@@ -50,7 +50,7 @@ func testConfigJSON(t *testing.T, v any) stubConfigStore {
 	raw, err := json.Marshal(v)
 	require.NoError(t, err)
 	return stubConfigStore{
-		conn: &models.OAuthConnection{Config: raw}, //nolint:exhaustruct // test fixture
+		conn: &domain.OAuthConnection{Config: raw}, //nolint:exhaustruct // test fixture
 		err:  nil,
 	}
 }

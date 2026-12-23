@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // The storage each service uses, declared here and implemented by
@@ -19,50 +19,50 @@ type TaskStore interface {
 		taskID uuid.UUID,
 		author string,
 		body string,
-	) (*models.Comment, error)
+	) (*domain.Comment, error)
 	BlockPickup(
 		ctx context.Context,
 		id uuid.UUID,
 		reason string,
-	) (*models.Task, error)
+	) (*domain.Task, error)
 	ByKeys(
 		ctx context.Context,
 		ids []uuid.UUID,
 		numbers []int64,
-	) ([]models.Task, error)
+	) ([]domain.Task, error)
 	Comments(
 		ctx context.Context,
 		taskID uuid.UUID,
-	) ([]models.Comment, error)
+	) ([]domain.Comment, error)
 	Create(
 		ctx context.Context,
-		t models.Task,
-		actor models.Actor,
-	) (*models.Task, error)
+		t domain.Task,
+		actor domain.Actor,
+	) (*domain.Task, error)
 	Find(
 		ctx context.Context,
-		f models.TaskFilter,
-	) ([]models.Task, error)
-	Get(ctx context.Context, id uuid.UUID) (*models.Task, error)
+		f domain.TaskFilter,
+	) ([]domain.Task, error)
+	Get(ctx context.Context, id uuid.UUID) (*domain.Task, error)
 	List(
 		ctx context.Context,
 		query string,
-	) ([]models.Task, error)
+	) ([]domain.Task, error)
 	MergedBetween(
 		ctx context.Context,
 		from, to time.Time,
-	) ([]models.Task, error)
+	) ([]domain.Task, error)
 	Move(
 		ctx context.Context,
 		id uuid.UUID,
-		status models.Status,
-	) (*models.Task, error)
+		status domain.Status,
+	) (*domain.Task, error)
 	// ClaimReporterNotice atomically marks the reporter of a Done task as told
 	// and returns them; false when there is none or they were already told.
 	ClaimReporterNotice(ctx context.Context, id uuid.UUID) (string, bool, error)
 	// SetReporter records the user whose report filed the task.
 	SetReporter(ctx context.Context, id uuid.UUID, userID string) error
-	NextReady(ctx context.Context) (*models.PickupCandidate, error)
+	NextReady(ctx context.Context) (*domain.PickupCandidate, error)
 	NoteAutoPickupOff(ctx context.Context) error
 	Resolve(ctx context.Context, ref string) (uuid.UUID, error)
 	SetLabels(
@@ -80,18 +80,18 @@ type TaskStore interface {
 	SetWait(
 		ctx context.Context,
 		id uuid.UUID,
-		w models.WaitParams,
-		actor models.Actor,
+		w domain.WaitParams,
+		actor domain.Actor,
 	) error
 	Statuses(
 		ctx context.Context,
 		ids []uuid.UUID,
-	) (map[uuid.UUID]models.Status, error)
+	) (map[uuid.UUID]domain.Status, error)
 	Update(
 		ctx context.Context,
-		t models.Task,
-		actor models.Actor,
-	) (*models.Task, error)
+		t domain.Task,
+		actor domain.Actor,
+	) (*domain.Task, error)
 	AllMerged(ctx context.Context, numbers []int64) (bool, error)
 }
 
@@ -99,26 +99,26 @@ type TaskStore interface {
 type RepoStore interface {
 	Create(
 		ctx context.Context,
-		repo models.Repo,
-	) (*models.Repo, error)
+		repo domain.Repo,
+	) (*domain.Repo, error)
 	Get(
 		ctx context.Context,
 		id uuid.UUID,
-	) (*models.Repo, error)
+	) (*domain.Repo, error)
 	// List returns the active repos; an archived one is only reachable by Get.
-	List(ctx context.Context) ([]models.Repo, error)
+	List(ctx context.Context) ([]domain.Repo, error)
 	Update(
 		ctx context.Context,
-		repo models.Repo,
-	) (*models.Repo, error)
+		repo domain.Repo,
+	) (*domain.Repo, error)
 	// SetAlertSecretHash replaces the hash of the repo's alert webhook secret.
 	SetAlertSecretHash(
 		ctx context.Context,
 		id uuid.UUID,
 		hash string,
-	) (*models.Repo, error)
+	) (*domain.Repo, error)
 	// Archive hides the repo, disables its routines and cancels its queued jobs.
-	Archive(ctx context.Context, id uuid.UUID) (*models.Repo, error)
+	Archive(ctx context.Context, id uuid.UUID) (*domain.Repo, error)
 }
 
 // RunnerStore is the storage of runners.
@@ -126,21 +126,21 @@ type RunnerStore interface {
 	ByToken(
 		ctx context.Context,
 		tokenHash string,
-	) (*models.Runner, error)
+	) (*domain.Runner, error)
 	Create(
 		ctx context.Context,
 		name, createdBy, pairingHash string,
 		expiresAt time.Time,
-	) (*models.Runner, error)
-	List(ctx context.Context) ([]models.Runner, error)
+	) (*domain.Runner, error)
+	List(ctx context.Context) ([]domain.Runner, error)
 	Pair(
 		ctx context.Context,
 		pairingHash, tokenHash, version string,
-	) (*models.Runner, error)
+	) (*domain.Runner, error)
 	Revoke(
 		ctx context.Context,
 		id uuid.UUID,
-	) (*models.Runner, error)
+	) (*domain.Runner, error)
 	SetJobsOff(ctx context.Context, id uuid.UUID, reason string) error
 	SetMaxJobs(
 		ctx context.Context,
@@ -161,17 +161,17 @@ type JobStore interface {
 	ByTask(
 		ctx context.Context,
 		taskID uuid.UUID,
-	) ([]models.Job, error)
-	Active(ctx context.Context) ([]models.Job, error)
+	) ([]domain.Job, error)
+	Active(ctx context.Context) ([]domain.Job, error)
 	CancelForTask(
 		ctx context.Context,
 		taskID uuid.UUID,
-	) (*models.Job, error)
+	) (*domain.Job, error)
 	CancelRoutine(
 		ctx context.Context,
 		repoID uuid.UUID,
 		routine string,
-	) (*models.Job, error)
+	) (*domain.Job, error)
 	// CheckIn returns the job's pending nudge and clears it.
 	CheckIn(
 		ctx context.Context,
@@ -189,58 +189,58 @@ type JobStore interface {
 		ctx context.Context,
 		runnerID uuid.UUID,
 		maxJobs int,
-		harness models.Harness,
+		harness domain.Harness,
 		model string,
 		skipClaude bool,
-	) (*models.Job, error)
+	) (*domain.Job, error)
 	Complete(
 		ctx context.Context,
 		id uuid.UUID,
-		status models.JobStatus,
+		status domain.JobStatus,
 		outcome, sessionID, prURL string,
 		runnerID uuid.UUID,
 		limited bool,
 		limitResetsAt *time.Time,
-	) (*models.Job, error)
+	) (*domain.Job, error)
 	CountQueued(ctx context.Context) (int, error)
 	Create(
 		ctx context.Context,
-		j models.Job,
-	) (*models.Job, error)
+		j domain.Job,
+	) (*domain.Job, error)
 	ExpireLost(
 		ctx context.Context,
 		cutoff time.Time,
-	) ([]models.Job, error)
+	) ([]domain.Job, error)
 	FailedSince(
 		ctx context.Context,
 		since time.Time,
 		limit int,
-	) ([]models.Job, error)
+	) ([]domain.Job, error)
 	FailureCounts(
 		ctx context.Context,
 		since, stuckBefore time.Time,
-	) (models.FailureCounts, error)
-	Get(ctx context.Context, id uuid.UUID) (*models.Job, error)
+	) (domain.FailureCounts, error)
+	Get(ctx context.Context, id uuid.UUID) (*domain.Job, error)
 	LastForRoutine(
 		ctx context.Context,
 		repoID uuid.UUID,
 		routine string,
-	) (*models.Job, error)
+	) (*domain.Job, error)
 	MarkPullRequestPolled(
 		ctx context.Context,
 		id uuid.UUID,
 	) error
-	OldestQueued(ctx context.Context) (*models.Job, error)
+	OldestQueued(ctx context.Context) (*domain.Job, error)
 	RecordFinishedBy(
 		ctx context.Context,
 		id, runnerID uuid.UUID,
-		harness models.Harness,
+		harness domain.Harness,
 		model string,
 	) error
 	RecordTimings(
 		ctx context.Context,
 		id, runnerID uuid.UUID,
-		t models.JobTimings,
+		t domain.JobTimings,
 	) error
 	Running(
 		ctx context.Context,
@@ -256,16 +256,16 @@ type JobStore interface {
 		id uuid.UUID,
 		channel, ts string,
 	) error
-	Stats(ctx context.Context, since time.Time) (*models.FactoryJobStats, error)
+	Stats(ctx context.Context, since time.Time) (*domain.FactoryJobStats, error)
 	SucceededSince(
 		ctx context.Context,
 		repoID uuid.UUID,
 		since time.Time,
-	) ([]models.Job, error)
+	) ([]domain.Job, error)
 	WithOpenPullRequest(
 		ctx context.Context,
 		limit int,
-	) ([]models.Job, error)
+	) ([]domain.Job, error)
 	WithPullRequest(
 		ctx context.Context,
 		ids []uuid.UUID,
@@ -278,7 +278,7 @@ type JobEventStore interface {
 		ctx context.Context,
 		jobID uuid.UUID,
 		afterSeq, limit int,
-	) ([]models.JobEvent, error)
+	) ([]domain.JobEvent, error)
 	Append(
 		ctx context.Context,
 		jobID uuid.UUID,
@@ -293,7 +293,7 @@ type JobEventStore interface {
 		ctx context.Context,
 		jobID uuid.UUID,
 		limit int,
-	) ([]models.JobEvent, error)
+	) ([]domain.JobEvent, error)
 }
 
 // SettingsStore is the storage of factory settings.
@@ -311,21 +311,21 @@ type LinkedPullRequestStore interface {
 	ByTask(
 		ctx context.Context,
 		taskID uuid.UUID,
-	) ([]models.LinkedPullRequest, error)
+	) ([]domain.LinkedPullRequest, error)
 	Open(
 		ctx context.Context,
 		limit int,
-	) ([]models.LinkedPullRequest, error)
+	) ([]domain.LinkedPullRequest, error)
 	// TasksForURLs maps each pull request url to the tasks linked to it, whether
 	// their bodies name one or not.
 	TasksForURLs(ctx context.Context, urls []string) (map[string][]uuid.UUID, error)
 	Upsert(
 		ctx context.Context,
-		p models.LinkedPullRequest,
+		p domain.LinkedPullRequest,
 	) error
 	UpsertMany(
 		ctx context.Context,
-		ps []models.LinkedPullRequest,
+		ps []domain.LinkedPullRequest,
 	) error
 }
 
@@ -336,7 +336,7 @@ type LingeringPullRequestStore interface {
 	// any other.
 	ReplaceMany(
 		ctx context.Context,
-		byRepo map[uuid.UUID][]models.LingeringPullRequest,
+		byRepo map[uuid.UUID][]domain.LingeringPullRequest,
 	) error
 	// Tried is the head each pull request of a repo had when a fix job was last
 	// queued for it, by url.
@@ -354,7 +354,7 @@ type LingeringPullRequestStore interface {
 	) error
 	// Gating lists the lingering pull requests that hold auto pickup: those with
 	// no failed fix at their head.
-	Gating(ctx context.Context) ([]models.LingeringPullRequest, error)
+	Gating(ctx context.Context) ([]domain.LingeringPullRequest, error)
 }
 
 // RoutineStore is the storage of scheduled routines, each keyed by repo and name.
@@ -363,18 +363,18 @@ type RoutineStore interface {
 		ctx context.Context,
 		repoID uuid.UUID,
 		name string,
-	) (*models.Routine, error)
-	Due(ctx context.Context) ([]models.Routine, error)
+	) (*domain.Routine, error)
+	Due(ctx context.Context) ([]domain.Routine, error)
 	Get(
 		ctx context.Context,
 		repoID uuid.UUID,
 		name string,
-	) (*models.Routine, error)
-	List(ctx context.Context) ([]models.Routine, error)
+	) (*domain.Routine, error)
+	List(ctx context.Context) ([]domain.Routine, error)
 	Save(
 		ctx context.Context,
-		routine models.Routine,
-	) (*models.Routine, error)
+		routine domain.Routine,
+	) (*domain.Routine, error)
 }
 
 // Stores is the storage the services are built on.
@@ -397,5 +397,5 @@ type CIAgreementStore interface {
 		ctx context.Context,
 		owner, repo, sha string,
 		local, passed bool,
-	) (models.CIVerdicts, bool, error)
+	) (domain.CIVerdicts, bool, error)
 }

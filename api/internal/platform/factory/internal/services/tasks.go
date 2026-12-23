@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const (
@@ -44,11 +44,11 @@ func (s *TaskService) requireActive(ctx context.Context, repoID uuid.UUID) error
 type TaskInput struct {
 	Title    string
 	Body     string
-	Priority models.Priority
+	Priority domain.Priority
 	Labels   []string
 	// Status is the start column on create, Backlog or Ready; "" lets the labels
 	// decide (see startsReady). Update ignores it.
-	Status models.Status
+	Status domain.Status
 }
 
 func badRequest(msg string) error {
@@ -71,7 +71,7 @@ func normalise(in TaskInput) (TaskInput, error) {
 		return in, badRequest("body is too long")
 	}
 	if in.Priority == "" {
-		in.Priority = models.PriorityP2
+		in.Priority = domain.PriorityP2
 	}
 	if !in.Priority.Valid() {
 		return in, badRequest("invalid priority")
@@ -110,22 +110,22 @@ func normaliseComment(body string) (string, error) {
 
 // List returns tasks without their bodies, limited to those whose title or body
 // contains query (ignoring case) when it is not empty.
-func (s *TaskService) List(ctx context.Context, query string) ([]models.Task, error) {
+func (s *TaskService) List(ctx context.Context, query string) ([]domain.Task, error) {
 	return s.repo.List(ctx, query)
 }
 
 // Find is List narrowed by a filter, run in SQL.
 func (s *TaskService) Find(
 	ctx context.Context,
-	f models.TaskFilter,
-) ([]models.Task, error) {
+	f domain.TaskFilter,
+) ([]domain.Task, error) {
 	return s.repo.Find(ctx, f)
 }
 
 // Resolve turns a task reference ("T-142", "142" or a legacy UUID) into its key.
 func (s *TaskService) Resolve(ctx context.Context, ref string) (uuid.UUID, error) {
 	id, err := s.repo.Resolve(ctx, ref)
-	if errors.Is(err, models.ErrInvalidTaskRef) {
+	if errors.Is(err, domain.ErrInvalidTaskRef) {
 		return uuid.Nil, badRequest("invalid task id")
 	}
 	return id, err
@@ -135,7 +135,7 @@ func (s *TaskService) Resolve(ctx context.Context, ref string) (uuid.UUID, error
 func (s *TaskService) Get(
 	ctx context.Context,
 	id uuid.UUID,
-) (*models.Task, []models.Comment, error) {
+) (*domain.Task, []domain.Comment, error) {
 	task, err := s.repo.Get(ctx, id)
 	if err != nil {
 		return nil, nil, err
@@ -150,10 +150,10 @@ func (s *TaskService) Get(
 // Create adds a task for a repo in its startColumn; an unknown repo is not found.
 func (s *TaskService) Create(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	repoID uuid.UUID,
 	in TaskInput,
-) (*models.Task, error) {
+) (*domain.Task, error) {
 	in, err := normalise(in)
 	if err != nil {
 		return nil, err
@@ -165,7 +165,7 @@ func (s *TaskService) Create(
 	if err != nil {
 		return nil, err
 	}
-	task, err := s.repo.Create(ctx, models.Task{
+	task, err := s.repo.Create(ctx, domain.Task{
 		ID:            uuid.Nil,
 		Number:        0,
 		RepoID:        repoID,
@@ -190,7 +190,7 @@ func (s *TaskService) Create(
 		Wait:          nil,
 		Signals:       nil,
 	}, actor)
-	if err != nil || status != models.StatusReady || actor.Kind != models.ActorAgent {
+	if err != nil || status != domain.StatusReady || actor.Kind != domain.ActorAgent {
 		return task, err
 	}
 	// Ready is the approval to start work, so the board shows which agent gave it.
@@ -205,25 +205,25 @@ func (s *TaskService) Create(
 // startColumn is the column a new task starts in: the one asked for, Backlog or
 // Ready, else Ready when startsReady, else Backlog. Ready takes the same checks
 // as a move there.
-func startColumn(actor models.Actor, in TaskInput) (models.Status, error) {
+func startColumn(actor domain.Actor, in TaskInput) (domain.Status, error) {
 	switch in.Status {
 	case "":
 		if startsReady(actor, in) {
-			return models.StatusReady, nil
+			return domain.StatusReady, nil
 		}
-		return models.StatusBacklog, nil
-	case models.StatusBacklog:
+		return domain.StatusBacklog, nil
+	case domain.StatusBacklog:
 		return in.Status, nil
-	case models.StatusReady:
+	case domain.StatusReady:
 		if err := checkMove(actor, in.Status); err != nil {
 			return "", err
 		}
-		if models.HasLabel(in.Labels, models.LabelSpike) {
-			return "", forbidden(models.SpikeReadyMessage)
+		if domain.HasLabel(in.Labels, domain.LabelSpike) {
+			return "", forbidden(domain.SpikeReadyMessage)
 		}
 		return in.Status, checkRenderable(in.Title, in.Body)
-	case models.StatusWaiting, models.StatusInProgress, models.StatusInReview,
-		models.StatusNeedsYou, models.StatusTesting, models.StatusDone:
+	case domain.StatusWaiting, domain.StatusInProgress, domain.StatusInReview,
+		domain.StatusNeedsYou, domain.StatusTesting, domain.StatusDone:
 	}
 	return "", badRequest("a task starts in backlog or ready")
 }
@@ -231,12 +231,12 @@ func startColumn(actor models.Actor, in TaskInput) (models.Status, error) {
 // startsReady reports whether an agent's new task skips Backlog: it carries a
 // defect (bug), factory-retro or routine-found label and its text is renderable. Of the
 // runner's tasks only sandbox ones do, so the next job gets a fixed sandbox.
-func startsReady(actor models.Actor, in TaskInput) bool {
-	if actor.Kind != models.ActorAgent {
+func startsReady(actor domain.Actor, in TaskInput) bool {
+	if actor.Kind != domain.ActorAgent {
 		return false
 	}
 	runner := strings.HasPrefix(actor.ID, "runner:")
-	if runner && !models.HasLabel(in.Labels, SandboxLabel) {
+	if runner && !domain.HasLabel(in.Labels, SandboxLabel) {
 		return false
 	}
 	return isFinding(in.Labels) && checkRenderable(in.Title, in.Body) == nil
@@ -254,10 +254,10 @@ func isFinding(labels []string) bool {
 // Update replaces a task's title, body, priority and labels.
 func (s *TaskService) Update(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	id uuid.UUID,
 	in TaskInput,
-) (*models.Task, error) {
+) (*domain.Task, error) {
 	in, err := normalise(in)
 	if err != nil {
 		return nil, err
@@ -269,7 +269,7 @@ func (s *TaskService) Update(
 	if err = s.requireActive(ctx, current.RepoID); err != nil {
 		return nil, err
 	}
-	return s.repo.Update(ctx, models.Task{
+	return s.repo.Update(ctx, domain.Task{
 		ID:            id,
 		Number:        0,
 		RepoID:        uuid.Nil,
@@ -298,11 +298,11 @@ func (s *TaskService) Update(
 
 // checkMove rejects an unknown column, and Ready for anyone but an agent
 // account or an admin.
-func checkMove(actor models.Actor, status models.Status) error {
+func checkMove(actor domain.Actor, status domain.Status) error {
 	if !status.Valid() {
 		return badRequest("invalid status")
 	}
-	if status == models.StatusReady && !actor.CanMoveToReady() {
+	if status == domain.StatusReady && !actor.CanMoveToReady() {
 		return forbidden("only an agent or an admin can mark a task Ready")
 	}
 	return nil
@@ -312,10 +312,10 @@ func checkMove(actor models.Actor, status models.Status) error {
 // into Waiting goes through MoveWaiting.
 func (s *TaskService) Move(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	id uuid.UUID,
-	status models.Status,
-) (*models.Task, error) {
+	status domain.Status,
+) (*domain.Task, error) {
 	return s.MoveWaiting(ctx, actor, id, status, nil)
 }
 
@@ -323,11 +323,11 @@ func (s *TaskService) Move(
 // column and takes the wait. That move is refused without one.
 func (s *TaskService) MoveWaiting(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	id uuid.UUID,
-	status models.Status,
-	wait *models.WaitParams,
-) (*models.Task, error) {
+	status domain.Status,
+	wait *domain.WaitParams,
+) (*domain.Task, error) {
 	if err := checkMove(actor, status); err != nil {
 		return nil, err
 	}
@@ -341,9 +341,9 @@ func (s *TaskService) MoveWaiting(
 	if err = s.requireActive(ctx, current.RepoID); err != nil {
 		return nil, err
 	}
-	if status == models.StatusReady {
-		if models.HasLabel(current.Labels, models.LabelSpike) {
-			return nil, forbidden(models.SpikeReadyMessage)
+	if status == domain.StatusReady {
+		if domain.HasLabel(current.Labels, domain.LabelSpike) {
+			return nil, forbidden(domain.SpikeReadyMessage)
 		}
 		if err = checkRenderable(current.Title, current.Body); err != nil {
 			return nil, err
@@ -356,12 +356,12 @@ func (s *TaskService) MoveWaiting(
 		return s.setWait(ctx, actor, id, wait)
 	}
 	task, err := moveStage(ctx, s.repo, id, status)
-	if err != nil || status != models.StatusReady {
+	if err != nil || status != domain.StatusReady {
 		return task, err
 	}
-	if actor.Kind != models.ActorAgent {
-		if actor.IsHuman() && current.Status == models.StatusNeedsYou {
-			_, err = s.repo.AddComment(ctx, id, models.EnvFaultResetAuthor,
+	if actor.Kind != domain.ActorAgent {
+		if actor.IsHuman() && current.Status == domain.StatusNeedsYou {
+			_, err = s.repo.AddComment(ctx, id, domain.EnvFaultResetAuthor,
 				"Moved to Ready by "+actor.String()+": the runner fault count starts again")
 		}
 		return task, err
@@ -379,10 +379,10 @@ func (s *TaskService) MoveWaiting(
 // column, never a column of its own.
 func (s *TaskService) setWait(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	id uuid.UUID,
-	wait *models.WaitParams,
-) (*models.Task, error) {
+	wait *domain.WaitParams,
+) (*domain.Task, error) {
 	if err := s.repo.SetWait(ctx, id, *wait, actor); err != nil {
 		return nil, err
 	}
@@ -391,8 +391,8 @@ func (s *TaskService) setWait(
 
 // checkWait rejects a wait on any move but one into Waiting, a move into Waiting
 // without a usable one.
-func checkWait(status models.Status, w *models.WaitParams) error {
-	if status != models.StatusWaiting {
+func checkWait(status domain.Status, w *domain.WaitParams) error {
+	if status != domain.StatusWaiting {
 		if w != nil {
 			return badRequest("a wait goes only with a move into Waiting")
 		}
@@ -403,11 +403,11 @@ func checkWait(status models.Status, w *models.WaitParams) error {
 		return badRequest("a move into Waiting needs a wait with a reason")
 	case !w.Kind.Valid():
 		return badRequest("wait kind must be tasks, deploy or owner")
-	case w.Kind == models.WaitPullRequest:
+	case w.Kind == domain.WaitPullRequest:
 		return badRequest("a wait on a pull request is set by the factory, not a move")
-	case w.Kind == models.WaitTasks && len(w.TaskNumbers) == 0:
+	case w.Kind == domain.WaitTasks && len(w.TaskNumbers) == 0:
 		return badRequest("a wait on tasks names the tasks")
-	case w.Kind == models.WaitOwner && len(w.TaskNumbers) > 0:
+	case w.Kind == domain.WaitOwner && len(w.TaskNumbers) > 0:
 		return badRequest("a wait on the owner names no tasks")
 	}
 	return nil
@@ -416,10 +416,10 @@ func checkWait(status models.Status, w *models.WaitParams) error {
 // Comment adds a comment to a task.
 func (s *TaskService) Comment(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	id uuid.UUID,
 	body string,
-) (*models.Comment, error) {
+) (*domain.Comment, error) {
 	body, err := normaliseComment(body)
 	if err != nil {
 		return nil, err
@@ -441,7 +441,7 @@ func (s *TaskService) Comment(
 // is left alone.
 func ClearOwnerWait(ctx context.Context, store TaskStore, id uuid.UUID) error {
 	task, err := store.Get(ctx, id)
-	if err != nil || task.Wait == nil || task.Wait.Kind != models.WaitOwner {
+	if err != nil || task.Wait == nil || task.Wait.Kind != domain.WaitOwner {
 		return err
 	}
 	return store.ClearWait(ctx, id)
@@ -474,8 +474,8 @@ func moveStage(
 	ctx context.Context,
 	store TaskStore,
 	id uuid.UUID,
-	status models.Status,
-) (*models.Task, error) {
+	status domain.Status,
+) (*domain.Task, error) {
 	task, err := store.Move(ctx, id, status)
 	if err != nil || task.Wait == nil {
 		return task, err

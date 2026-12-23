@@ -7,13 +7,13 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/learningpaths/internal/models"
+	"tools.xdoubleu.com/apps/learningpaths/internal/domain"
 	"tools.xdoubleu.com/apps/learningpaths/internal/services"
 	learningpathsv1 "tools.xdoubleu.com/gen/learningpaths/v1"
 )
 
 // LearningPath maps a path with its tree to the wire message.
-func LearningPath(lp *models.LearningPath) *learningpathsv1.LearningPath {
+func LearningPath(lp *domain.LearningPath) *learningpathsv1.LearningPath {
 	if lp == nil {
 		return nil
 	}
@@ -44,7 +44,7 @@ func LearningPath(lp *models.LearningPath) *learningpathsv1.LearningPath {
 }
 
 // LearningPaths maps a list of paths to wire messages.
-func LearningPaths(list []models.LearningPath) []*learningpathsv1.LearningPath {
+func LearningPaths(list []domain.LearningPath) []*learningpathsv1.LearningPath {
 	result := make([]*learningpathsv1.LearningPath, len(list))
 	for i := range list {
 		result[i] = LearningPath(&list[i])
@@ -52,7 +52,7 @@ func LearningPaths(list []models.LearningPath) []*learningpathsv1.LearningPath {
 	return result
 }
 
-func protoModule(m *models.Module) *learningpathsv1.Module {
+func protoModule(m *domain.Module) *learningpathsv1.Module {
 	if m == nil {
 		return nil
 	}
@@ -71,7 +71,7 @@ func protoModule(m *models.Module) *learningpathsv1.Module {
 	}
 }
 
-func protoQuiz(quiz []models.QuizQuestion) []*learningpathsv1.QuizQuestion {
+func protoQuiz(quiz []domain.QuizQuestion) []*learningpathsv1.QuizQuestion {
 	result := make([]*learningpathsv1.QuizQuestion, len(quiz))
 	for i, q := range quiz {
 		result[i] = &learningpathsv1.QuizQuestion{
@@ -84,12 +84,12 @@ func protoQuiz(quiz []models.QuizQuestion) []*learningpathsv1.QuizQuestion {
 }
 
 //nolint:gosec // int32 safe for domain values
-func quizCorrectIndex(q models.QuizQuestion) int32 {
+func quizCorrectIndex(q domain.QuizQuestion) int32 {
 	return int32(q.CorrectAnswerIndex)
 }
 
 // protoItem maps one item to the wire message.
-func protoItem(it *models.Item) *learningpathsv1.Item {
+func protoItem(it *domain.Item) *learningpathsv1.Item {
 	if it == nil {
 		return nil
 	}
@@ -113,7 +113,7 @@ func protoItem(it *models.Item) *learningpathsv1.Item {
 	return out
 }
 
-func protoResource(r *models.Resource) *learningpathsv1.Resource {
+func protoResource(r *domain.Resource) *learningpathsv1.Resource {
 	if r == nil {
 		return nil
 	}
@@ -141,7 +141,7 @@ func protoResource(r *models.Resource) *learningpathsv1.Resource {
 	}
 }
 
-func protoLinkedBook(lb *models.LinkedBook) *learningpathsv1.LinkedBook {
+func protoLinkedBook(lb *domain.LinkedBook) *learningpathsv1.LinkedBook {
 	if lb == nil {
 		return nil
 	}
@@ -155,7 +155,7 @@ func protoLinkedBook(lb *models.LinkedBook) *learningpathsv1.LinkedBook {
 	}
 }
 
-func protoLinkedFeedItem(li *models.LinkedFeedItem) *learningpathsv1.LinkedFeedItem {
+func protoLinkedFeedItem(li *domain.LinkedFeedItem) *learningpathsv1.LinkedFeedItem {
 	if li == nil {
 		return nil
 	}
@@ -169,19 +169,19 @@ func protoLinkedFeedItem(li *models.LinkedFeedItem) *learningpathsv1.LinkedFeedI
 
 // ModulesFromProto converts Module messages to models. Wire IDs are ignored:
 // Create/Update replace the whole tree.
-func ModulesFromProto(in []*learningpathsv1.Module) []models.Module {
-	modules := make([]models.Module, len(in))
+func ModulesFromProto(in []*learningpathsv1.Module) []domain.Module {
+	modules := make([]domain.Module, len(in))
 	for i, m := range in {
 		if m == nil {
 			continue
 		}
-		items := make([]models.Item, len(m.Items))
+		items := make([]domain.Item, len(m.Items))
 		for j, it := range m.Items {
 			if it == nil {
 				continue
 			}
 			//nolint:exhaustruct //ID/ModuleID assigned by the repository
-			items[j] = models.Item{
+			items[j] = domain.Item{
 				Type:         it.Type,
 				Description:  it.Description,
 				SortOrder:    j,
@@ -192,7 +192,7 @@ func ModulesFromProto(in []*learningpathsv1.Module) []models.Module {
 			}
 		}
 		//nolint:exhaustruct //ID/LearningPathID assigned by the repository
-		modules[i] = models.Module{
+		modules[i] = domain.Module{
 			Title:     m.Title,
 			SortOrder: i,
 			Items:     items,
@@ -204,20 +204,20 @@ func ModulesFromProto(in []*learningpathsv1.Module) []models.Module {
 
 func externalBookFromProto(
 	in *learningpathsv1.ExternalBookRef,
-) *models.ExternalBookRef {
+) *domain.ExternalBookRef {
 	if in == nil || in.Provider == "" || in.ProviderId == "" {
 		return nil
 	}
-	return &models.ExternalBookRef{Provider: in.Provider, ProviderID: in.ProviderId}
+	return &domain.ExternalBookRef{Provider: in.Provider, ProviderID: in.ProviderId}
 }
 
-func quizFromProto(in []*learningpathsv1.QuizQuestion) []models.QuizQuestion {
-	quiz := make([]models.QuizQuestion, len(in))
+func quizFromProto(in []*learningpathsv1.QuizQuestion) []domain.QuizQuestion {
+	quiz := make([]domain.QuizQuestion, len(in))
 	for i, q := range in {
 		if q == nil {
 			continue
 		}
-		quiz[i] = models.QuizQuestion{
+		quiz[i] = domain.QuizQuestion{
 			Prompt:             q.Prompt,
 			Options:            q.Options,
 			CorrectAnswerIndex: int(q.CorrectAnswerIndex),
@@ -227,7 +227,7 @@ func quizFromProto(in []*learningpathsv1.QuizQuestion) []models.QuizQuestion {
 }
 
 // Progress maps a path's completion counts to the wire response.
-func Progress(p *models.Progress) *learningpathsv1.GetLearningPathProgressResponse {
+func Progress(p *domain.Progress) *learningpathsv1.GetLearningPathProgressResponse {
 	modules := make([]*learningpathsv1.ModuleProgress, len(p.Modules))
 	for i, m := range p.Modules {
 		modules[i] = &learningpathsv1.ModuleProgress{
@@ -248,14 +248,14 @@ func Progress(p *models.Progress) *learningpathsv1.GetLearningPathProgressRespon
 
 // ResourcesFromProto converts Resource messages to models. A non-UUID link ID is
 // treated as absent; validateResourceLinks catches well-formed bad IDs.
-func ResourcesFromProto(in []*learningpathsv1.Resource) []models.Resource {
-	resources := make([]models.Resource, len(in))
+func ResourcesFromProto(in []*learningpathsv1.Resource) []domain.Resource {
+	resources := make([]domain.Resource, len(in))
 	for i, r := range in {
 		if r == nil {
 			continue
 		}
 		//nolint:exhaustruct //ID/LearningPathID assigned by the repository
-		resources[i] = models.Resource{
+		resources[i] = domain.Resource{
 			Text:             r.Text,
 			SortOrder:        i,
 			LinkedBookID:     parseOptionalUUID(r.LinkedBookId),

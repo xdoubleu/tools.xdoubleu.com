@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/factory"
 	"tools.xdoubleu.com/internal/platform/identity/agentaccounts"
 )
@@ -292,8 +292,8 @@ func TestAJobAccountSeesAndActsOnItsOwnTaskOnly(t *testing.T) {
 	env.run(t, mine.Id)
 	claimed := env.claim(t)
 	acc := accounts.of(t, claimed.Id)
-	jobUser := &models.User{
-		ID: acc.userID, Email: "job@agent.invalid", Role: models.RoleAgent,
+	jobUser := &domain.User{
+		ID: acc.userID, Email: "job@agent.invalid", Role: domain.RoleAgent,
 		AppAccess: []string{"factory"}, WriteAccess: []string{"factory"},
 		PrincipalID: "", HasMFA: false, DisplayName: "",
 	}
@@ -371,7 +371,7 @@ func TestAnAgentAccountMadeByAPersonStillSeesTheWholeBoard(t *testing.T) {
 	env, _ := accountsEnv(t)
 	a := env.newTask(t, "first")
 	b := env.newTask(t, "second")
-	session := mcpSessionOn(t, env.app, asUser(models.RoleAgent))
+	session := mcpSessionOn(t, env.app, asUser(domain.RoleAgent))
 
 	list, err := callTool(t, session, "factory_list_tasks", map[string]any{})
 	require.NoError(t, err)
@@ -399,8 +399,8 @@ func TestAJobAccountStaysConfinedAfterItsJobEnds(t *testing.T) {
 
 	// A request already past authentication when the job ended is not widened
 	// into a person's agent account.
-	session := mcpSessionOn(t, env.app, &models.User{
-		ID: acc.userID, Email: "job@agent.invalid", Role: models.RoleAgent,
+	session := mcpSessionOn(t, env.app, &domain.User{
+		ID: acc.userID, Email: "job@agent.invalid", Role: domain.RoleAgent,
 		AppAccess: []string{"factory"}, WriteAccess: []string{"factory"},
 		PrincipalID: "", HasMFA: false, DisplayName: "",
 	})
@@ -433,8 +433,8 @@ func TestARoutineJobGetsAnAccountWithoutATaskScope(t *testing.T) {
 	acc := accounts.of(t, claimed.Id)
 	assert.Equal(t, uuid.Nil, acc.taskID)
 
-	session := mcpSessionOn(t, env.app, &models.User{
-		ID: acc.userID, Email: "job@agent.invalid", Role: models.RoleAgent,
+	session := mcpSessionOn(t, env.app, &domain.User{
+		ID: acc.userID, Email: "job@agent.invalid", Role: domain.RoleAgent,
 		AppAccess: []string{"factory"}, WriteAccess: []string{"factory"},
 		PrincipalID: "", HasMFA: false, DisplayName: "",
 	})
@@ -508,8 +508,8 @@ func TestARoutineJobManagesOtherRoutinesAndIsNamedInTheNotice(t *testing.T) {
 	require.NoError(t, err)
 	claimed := env.claim(t)
 	acc := accounts.of(t, claimed.Id)
-	session := mcpSessionOn(t, env.app, &models.User{
-		ID: acc.userID, Email: "job@agent.invalid", Role: models.RoleAgent,
+	session := mcpSessionOn(t, env.app, &domain.User{
+		ID: acc.userID, Email: "job@agent.invalid", Role: domain.RoleAgent,
 		AppAccess: []string{"factory"}, WriteAccess: []string{"factory"},
 		PrincipalID: "", HasMFA: false, DisplayName: "",
 	})
@@ -576,8 +576,8 @@ func TestAJobSlicesItsTaskWithInheritedLabelsAndDependencies(t *testing.T) {
 	env.run(t, parent.Id)
 	claimed := env.claim(t)
 	acc := accounts.of(t, claimed.Id)
-	session := mcpSessionOn(t, env.app, &models.User{
-		ID: acc.userID, Email: "job@agent.invalid", Role: models.RoleAgent,
+	session := mcpSessionOn(t, env.app, &domain.User{
+		ID: acc.userID, Email: "job@agent.invalid", Role: domain.RoleAgent,
 		AppAccess: []string{"factory"}, WriteAccess: []string{"factory"},
 		PrincipalID: "", HasMFA: false, DisplayName: "",
 	})

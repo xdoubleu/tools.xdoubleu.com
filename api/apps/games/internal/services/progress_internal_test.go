@@ -7,12 +7,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 )
 
-func gameWithRate(name string, rate string) models.Game {
+func gameWithRate(name string, rate string) domain.Game {
 	//nolint:exhaustruct //only the fields the bucketing logic reads
-	return models.Game{Name: name, CompletionRate: rate}
+	return domain.Game{Name: name, CompletionRate: rate}
 }
 
 // TestBucketCompletionRates pins bucket boundaries and the
@@ -20,47 +20,47 @@ func gameWithRate(name string, rate string) models.Game {
 func TestBucketCompletionRates(t *testing.T) {
 	tests := []struct {
 		name       string
-		games      []models.Game
+		games      []domain.Game
 		wantBucket int // -1 means excluded from every bucket
 	}{
 		{
 			name:       "zero rate excluded",
-			games:      []models.Game{gameWithRate("a", "0.00")},
+			games:      []domain.Game{gameWithRate("a", "0.00")},
 			wantBucket: -1,
 		},
 		{
 			name:       "negative rate excluded",
-			games:      []models.Game{gameWithRate("a", "-1.00")},
+			games:      []domain.Game{gameWithRate("a", "-1.00")},
 			wantBucket: -1,
 		},
 		{
 			name:       "unparsable rate excluded",
-			games:      []models.Game{gameWithRate("a", "n/a")},
+			games:      []domain.Game{gameWithRate("a", "n/a")},
 			wantBucket: -1,
 		},
 		{
 			name:       "just under first boundary",
-			games:      []models.Game{gameWithRate("a", "9.99")},
+			games:      []domain.Game{gameWithRate("a", "9.99")},
 			wantBucket: 0,
 		},
 		{
 			name:       "first boundary",
-			games:      []models.Game{gameWithRate("a", "10.00")},
+			games:      []domain.Game{gameWithRate("a", "10.00")},
 			wantBucket: 1,
 		},
 		{
 			name:       "just under 100",
-			games:      []models.Game{gameWithRate("a", "99.99")},
+			games:      []domain.Game{gameWithRate("a", "99.99")},
 			wantBucket: 9,
 		},
 		{
 			name:       "exactly 100",
-			games:      []models.Game{gameWithRate("a", "100.00")},
+			games:      []domain.Game{gameWithRate("a", "100.00")},
 			wantBucket: 10,
 		},
 		{
 			name:       "over 100 still last bucket",
-			games:      []models.Game{gameWithRate("a", "150.00")},
+			games:      []domain.Game{gameWithRate("a", "150.00")},
 			wantBucket: 10,
 		},
 	}
@@ -95,7 +95,7 @@ func TestBucketCompletionRates(t *testing.T) {
 // TestBucketCompletionRatesOrdersByRate: differing rates sort by rate, not
 // name.
 func TestBucketCompletionRatesOrdersByRate(t *testing.T) {
-	games := []models.Game{
+	games := []domain.Game{
 		gameWithRate("Apple", "58.00"),
 		gameWithRate("Zebra", "50.00"),
 	}
@@ -111,7 +111,7 @@ func TestBucketCompletionRatesOrdersByRate(t *testing.T) {
 // filter applied to the averaged games.
 func TestGetDistributionBucket_FiltersByPlayMode(t *testing.T) {
 	steam := &fakeSteamStore{
-		averaged: []models.Game{
+		averaged: []domain.Game{
 			{ID: 1, Name: "solo", CompletionRate: "55.00"},
 			{ID: 2, Name: "co-op", CompletionRate: "55.00", CoOp: true},
 		},
@@ -119,7 +119,7 @@ func TestGetDistributionBucket_FiltersByPlayMode(t *testing.T) {
 	svc := NewProgressService(&fakeProgressStore{}, &SteamService{steam: steam})
 
 	label, games, err := svc.GetDistributionBucket(
-		t.Context(), "u", 5, models.PlayModeCoOp,
+		t.Context(), "u", 5, domain.PlayModeCoOp,
 	)
 	require.NoError(t, err)
 	assert.Equal(t, "50–59%", label)
@@ -129,7 +129,7 @@ func TestGetDistributionBucket_FiltersByPlayMode(t *testing.T) {
 
 // TestBucketCompletionRatesOrdersByNameOnTie: ties fall back to name.
 func TestBucketCompletionRatesOrdersByNameOnTie(t *testing.T) {
-	games := []models.Game{
+	games := []domain.Game{
 		gameWithRate("Zeta", "52.00"),
 		gameWithRate("Alpha", "52.00"),
 		gameWithRate("Beta", "52.00"),

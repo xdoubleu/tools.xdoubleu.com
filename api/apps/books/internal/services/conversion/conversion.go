@@ -13,7 +13,7 @@ import (
 	"github.com/google/uuid"
 	kepubpkg "github.com/pgaskin/kepubify/v5/kepub"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/repositories"
 	"tools.xdoubleu.com/apps/books/pkg/ebooks"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
@@ -93,12 +93,12 @@ func (s *Service) EnsureKEPUB(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-) (*models.BookFile, error) {
+) (*domain.BookFile, error) {
 	row, err := s.ensureKEPUB(ctx, userID, bookID)
 	if errors.Is(err, repositories.ErrBookFileReplaced) {
 		// A concurrent call already replaced the stale row and owns the conversion.
 		return s.bookFiles.GetByBookAndFormat(
-			ctx, userID, bookID, models.FileFormatKEPUB,
+			ctx, userID, bookID, domain.FileFormatKEPUB,
 		)
 	}
 	return row, err
@@ -108,14 +108,14 @@ func (s *Service) ensureKEPUB(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-) (*models.BookFile, error) {
+) (*domain.BookFile, error) {
 	existing, err := s.bookFiles.GetByBookAndFormat(
-		ctx, userID, bookID, models.FileFormatKEPUB,
+		ctx, userID, bookID, domain.FileFormatKEPUB,
 	)
 	// A stale KEPUB stays until its replacement row is inserted.
 	var staleID *uuid.UUID
 	if err == nil {
-		if existing.Status == models.FileStatusConverting ||
+		if existing.Status == domain.FileStatusConverting ||
 			existing.ConverterVersion >= currentKEPUBConverterVersion {
 			return existing, nil
 		}
@@ -148,13 +148,13 @@ func (s *Service) ensureKEPUB(
 	kepubRow, err := s.insertKEPUB(
 		ctx,
 		staleID,
-		models.BookFile{ //nolint:exhaustruct //optional fields not applicable here
+		domain.BookFile{ //nolint:exhaustruct //optional fields not applicable here
 			BookID:       bookID,
 			UserID:       userID,
-			Format:       models.FileFormatKEPUB,
+			Format:       domain.FileFormatKEPUB,
 			StorageKey:   "",
 			SizeBytes:    0,
-			Status:       models.FileStatusConverting,
+			Status:       domain.FileStatusConverting,
 			SourceFileID: &sourceID,
 		},
 	)
@@ -164,7 +164,7 @@ func (s *Service) ensureKEPUB(
 
 	epubData, convertErr := s.prepareEPUBData(ctx, bookID, sourceFile, sourceFormat)
 	if convertErr != nil {
-		_ = s.bookFiles.UpdateStatus(ctx, kepubRow.ID, models.FileStatusFailed)
+		_ = s.bookFiles.UpdateStatus(ctx, kepubRow.ID, domain.FileStatusFailed)
 		return nil, convertErr
 	}
 
@@ -175,7 +175,7 @@ func (s *Service) ensureKEPUB(
 			"source_file_id", sourceFile.ID,
 			"err", convertErr,
 		)
-		_ = s.bookFiles.UpdateStatus(ctx, kepubRow.ID, models.FileStatusFailed)
+		_ = s.bookFiles.UpdateStatus(ctx, kepubRow.ID, domain.FileStatusFailed)
 		return nil, fmt.Errorf("convert epub to kepub: %w", convertErr)
 	}
 
@@ -189,7 +189,7 @@ func (s *Service) ensureKEPUB(
 	if putErr := s.objectStore.Put(
 		ctx, key, bytes.NewReader(kepubData), int64(len(kepubData)), "application/epub+zip",
 	); putErr != nil {
-		_ = s.bookFiles.UpdateStatus(ctx, kepubRow.ID, models.FileStatusFailed)
+		_ = s.bookFiles.UpdateStatus(ctx, kepubRow.ID, domain.FileStatusFailed)
 		return nil, fmt.Errorf("store kepub: %w", putErr)
 	}
 
@@ -201,7 +201,7 @@ func (s *Service) ensureKEPUB(
 
 	kepubRow.StorageKey = key
 	kepubRow.SizeBytes = int64(len(kepubData))
-	kepubRow.Status = models.FileStatusReady
+	kepubRow.Status = domain.FileStatusReady
 	kepubRow.ConverterVersion = currentKEPUBConverterVersion
 	return kepubRow, nil
 }
@@ -210,8 +210,8 @@ func (s *Service) ensureKEPUB(
 func (s *Service) insertKEPUB(
 	ctx context.Context,
 	staleID *uuid.UUID,
-	f models.BookFile,
-) (*models.BookFile, error) {
+	f domain.BookFile,
+) (*domain.BookFile, error) {
 	if staleID == nil {
 		return s.bookFiles.Insert(ctx, f)
 	}
@@ -222,7 +222,7 @@ func (s *Service) insertKEPUB(
 func (s *Service) prepareEPUBData(
 	ctx context.Context,
 	bookID uuid.UUID,
-	sourceFile *models.BookFile,
+	sourceFile *domain.BookFile,
 	sourceFormat string,
 ) ([]byte, error) {
 	book, bookErr := s.books.GetBookByID(ctx, bookID)
@@ -257,9 +257,9 @@ func (s *Service) resolveCanonicalKEPUB(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-	sourceFile *models.BookFile,
+	sourceFile *domain.BookFile,
 	staleID *uuid.UUID,
-) (*models.BookFile, string, error) {
+) (*domain.BookFile, string, error) {
 	if sourceFile.Checksum == nil || *sourceFile.Checksum == "" {
 		return nil, "", nil
 	}
@@ -280,13 +280,13 @@ func (s *Service) resolveCanonicalKEPUB(
 	row, insertErr := s.insertKEPUB(
 		ctx,
 		staleID,
-		models.BookFile{ //nolint:exhaustruct //optional fields not applicable here
+		domain.BookFile{ //nolint:exhaustruct //optional fields not applicable here
 			BookID:           bookID,
 			UserID:           userID,
-			Format:           models.FileFormatKEPUB,
+			Format:           domain.FileFormatKEPUB,
 			StorageKey:       canonicalKey,
 			SizeBytes:        globalRow.SizeBytes,
-			Status:           models.FileStatusReady,
+			Status:           domain.FileStatusReady,
 			SourceFileID:     &sourceID,
 			ConverterVersion: globalRow.ConverterVersion,
 		},
@@ -299,22 +299,22 @@ func (s *Service) resolveSourceFile(
 	ctx context.Context,
 	userID string,
 	bookID uuid.UUID,
-) (*models.BookFile, string, error) {
+) (*domain.BookFile, string, error) {
 	epubFile, err := s.bookFiles.GetByBookAndFormat(
-		ctx, userID, bookID, models.FileFormatEPUB,
+		ctx, userID, bookID, domain.FileFormatEPUB,
 	)
 	if err == nil {
-		return epubFile, models.FileFormatEPUB, nil
+		return epubFile, domain.FileFormatEPUB, nil
 	}
 	if !errors.Is(err, database.ErrResourceNotFound) {
 		return nil, "", err
 	}
 
 	pdfFile, err := s.bookFiles.GetByBookAndFormat(
-		ctx, userID, bookID, models.FileFormatPDF,
+		ctx, userID, bookID, domain.FileFormatPDF,
 	)
 	if err == nil {
-		return pdfFile, models.FileFormatPDF, nil
+		return pdfFile, domain.FileFormatPDF, nil
 	}
 	if !errors.Is(err, database.ErrResourceNotFound) {
 		return nil, "", err
@@ -333,7 +333,7 @@ func (s *Service) getEPUBBytes(
 	catalogTitle string,
 	catalogAuthors []string,
 ) ([]byte, error) {
-	if sourceFormat == models.FileFormatEPUB {
+	if sourceFormat == domain.FileFormatEPUB {
 		return s.downloadBytes(ctx, storageKey)
 	}
 

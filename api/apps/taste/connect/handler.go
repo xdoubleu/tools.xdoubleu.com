@@ -9,9 +9,9 @@ import (
 	"tools.xdoubleu.com/apps/taste/internal/services"
 	"tools.xdoubleu.com/gen/taste/v1/tastev1connect"
 	"tools.xdoubleu.com/internal/connecttools"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 // JobRunner runs a queued job ahead of its schedule.
@@ -34,7 +34,7 @@ func NewHandler(svc *services.Services, jobs JobRunner) *Handler {
 var _ tastev1connect.TasteServiceHandler = (*Handler)(nil)
 
 func userID(ctx context.Context) (string, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return "", connect.NewError(
 			connect.CodeUnauthenticated, "user not authenticated",

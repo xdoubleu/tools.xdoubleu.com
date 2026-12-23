@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/repositories"
-	sharedmodels "tools.xdoubleu.com/internal/models"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 )
 
 // Errors the catalog rules return; adapters map them to transport codes.
@@ -60,7 +60,7 @@ type SourceStats struct {
 type MergeRequest struct {
 	Winner      uuid.UUID
 	Losers      []uuid.UUID
-	Metadata    *models.Book
+	Metadata    *domain.Book
 	CoverSource *uuid.UUID
 	Status      *string
 }
@@ -95,11 +95,11 @@ func NewCatalogService(
 
 // RequireAdmin returns ErrUnauthenticated for no caller and ErrAdminRequired
 // for a non-admin one.
-func RequireAdmin(caller *sharedmodels.User) error {
+func RequireAdmin(caller *shareddomain.User) error {
 	if caller == nil {
 		return ErrUnauthenticated
 	}
-	if caller.Role != sharedmodels.RoleAdmin {
+	if caller.Role != shareddomain.RoleAdmin {
 		return ErrAdminRequired
 	}
 	return nil
@@ -134,7 +134,7 @@ func (s *CatalogService) ImportBooks(
 // FindDuplicates lists library entries judged to be the same book.
 func (s *CatalogService) FindDuplicates(
 	ctx context.Context,
-	caller *sharedmodels.User,
+	caller *shareddomain.User,
 ) ([]DuplicateGroup, error) {
 	if err := RequireAdmin(caller); err != nil {
 		return nil, err
@@ -146,7 +146,7 @@ func (s *CatalogService) FindDuplicates(
 // of every affected user, and returns the number of deleted files.
 func (s *CatalogService) MergeBooks(
 	ctx context.Context,
-	caller *sharedmodels.User,
+	caller *shareddomain.User,
 	req MergeRequest,
 ) (uint32, error) {
 	if err := RequireAdmin(caller); err != nil {
@@ -174,7 +174,7 @@ func (s *CatalogService) MergeBooks(
 
 // StartResync runs the catalog resync now.
 func (s *CatalogService) StartResync(
-	caller *sharedmodels.User,
+	caller *shareddomain.User,
 	force bool,
 ) error {
 	if err := RequireAdmin(caller); err != nil {
@@ -185,7 +185,7 @@ func (s *CatalogService) StartResync(
 }
 
 // CancelResync stops a running catalog resync.
-func (s *CatalogService) CancelResync(caller *sharedmodels.User) error {
+func (s *CatalogService) CancelResync(caller *shareddomain.User) error {
 	if err := RequireAdmin(caller); err != nil {
 		return err
 	}
@@ -197,7 +197,7 @@ func (s *CatalogService) CancelResync(caller *sharedmodels.User) error {
 // source.
 func (s *CatalogService) ListResyncProposals(
 	ctx context.Context,
-	caller *sharedmodels.User,
+	caller *shareddomain.User,
 ) ([]ResyncProposal, error) {
 	if err := RequireAdmin(caller); err != nil {
 		return nil, err
@@ -208,7 +208,7 @@ func (s *CatalogService) ListResyncProposals(
 // ApplyResyncChoice applies the chosen source's proposal to the book.
 func (s *CatalogService) ApplyResyncChoice(
 	ctx context.Context,
-	caller *sharedmodels.User,
+	caller *shareddomain.User,
 	bookID uuid.UUID,
 	source string,
 ) error {
@@ -221,7 +221,7 @@ func (s *CatalogService) ApplyResyncChoice(
 // GetBookSources live-fetches the book's candidates from every source.
 func (s *CatalogService) GetBookSources(
 	ctx context.Context,
-	caller *sharedmodels.User,
+	caller *shareddomain.User,
 	bookID uuid.UUID,
 	overrideTitle, overrideAuthor string,
 ) (ResyncProposal, error) {
@@ -248,7 +248,7 @@ func (s *CatalogService) GetBookSources(
 // compares with Hardcover's.
 func (s *CatalogService) CompareSeriesSources(
 	ctx context.Context,
-	caller *sharedmodels.User,
+	caller *shareddomain.User,
 ) (*SeriesComparison, error) {
 	if err := RequireAdmin(caller); err != nil {
 		return nil, err
@@ -259,7 +259,7 @@ func (s *CatalogService) CompareSeriesSources(
 // ApplyBookSource syncs the book from one candidate of a source.
 func (s *CatalogService) ApplyBookSource(
 	ctx context.Context,
-	caller *sharedmodels.User,
+	caller *shareddomain.User,
 	bookID uuid.UUID,
 	source string,
 	index int,
@@ -276,7 +276,7 @@ func (s *CatalogService) ApplyBookSource(
 // SetBookISBN assigns a validated ISBN-13 to the book.
 func (s *CatalogService) SetBookISBN(
 	ctx context.Context,
-	caller *sharedmodels.User,
+	caller *shareddomain.User,
 	bookID uuid.UUID,
 	isbn13 string,
 ) error {
@@ -293,11 +293,11 @@ func (s *CatalogService) SetBookISBN(
 // UpdateBook hand-corrects a catalog book's metadata.
 func (s *CatalogService) UpdateBook(
 	ctx context.Context,
-	caller *sharedmodels.User,
+	caller *shareddomain.User,
 	bookID uuid.UUID,
-	metadata *models.Book,
+	metadata *domain.Book,
 	coverURL string,
-) (*models.Book, error) {
+) (*domain.Book, error) {
 	if err := RequireAdmin(caller); err != nil {
 		return nil, err
 	}
@@ -318,7 +318,7 @@ func (s *CatalogService) UpdateBook(
 // GetSourceStats reports per-source metadata coverage over the catalog.
 func (s *CatalogService) GetSourceStats(
 	ctx context.Context,
-	caller *sharedmodels.User,
+	caller *shareddomain.User,
 ) (*SourceStats, error) {
 	if err := RequireAdmin(caller); err != nil {
 		return nil, err
@@ -330,7 +330,7 @@ func (s *CatalogService) GetSourceStats(
 // Hardcover series comparison.
 func (s *CatalogService) GetSourceStatsWithSeries(
 	ctx context.Context,
-	caller *sharedmodels.User,
+	caller *shareddomain.User,
 ) (*SourceStats, *SeriesComparison, error) {
 	stats, err := s.GetSourceStats(ctx, caller)
 	if err != nil {
@@ -344,9 +344,9 @@ func (s *CatalogService) GetSourceStatsWithSeries(
 // sources.
 func (s *CatalogService) ListBooksInExactSources(
 	ctx context.Context,
-	caller *sharedmodels.User,
+	caller *shareddomain.User,
 	sources []string,
-) ([]models.Book, error) {
+) ([]domain.Book, error) {
 	if err := RequireAdmin(caller); err != nil {
 		return nil, err
 	}

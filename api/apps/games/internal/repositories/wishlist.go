@@ -5,7 +5,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
 
@@ -14,7 +14,7 @@ import (
 func (repo *SteamRepository) GetWishlist(
 	ctx context.Context,
 	userID string,
-) ([]models.WishlistItem, error) {
+) ([]domain.WishlistItem, error) {
 	rows, err := repo.db.Query(ctx, `
 		SELECT game_id, name, image_url, small_capsule_url, header_url,
 		       priority, added_at
@@ -27,9 +27,9 @@ func (repo *SteamRepository) GetWishlist(
 	}
 	defer rows.Close()
 
-	items := []models.WishlistItem{}
+	items := []domain.WishlistItem{}
 	for rows.Next() {
-		var it models.WishlistItem
+		var it domain.WishlistItem
 		if err = rows.Scan(
 			&it.ID, &it.Name, &it.ImageURL, &it.SmallCapsuleURL, &it.HeaderURL,
 			&it.Priority, &it.AddedAt,
@@ -49,7 +49,7 @@ func (repo *SteamRepository) GetWishlist(
 func (repo *SteamRepository) ReplaceWishlist(
 	ctx context.Context,
 	userID string,
-	items []models.WishlistItem,
+	items []domain.WishlistItem,
 ) error {
 	return repo.WithTx(ctx, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(

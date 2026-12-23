@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/factory"
 )
 
@@ -20,12 +20,12 @@ const agentUserID = "9b7c3f0e-52d6-4f1c-8a58-1f4e2d7b6a11"
 
 // asUser is a caller of the given role; an agent holds the factory app, as an
 // account made by a person does.
-func asUser(role models.Role) *models.User {
+func asUser(role domain.Role) *domain.User {
 	grants := []string(nil)
-	if role == models.RoleAgent {
+	if role == domain.RoleAgent {
 		grants = []string{"factory"}
 	}
-	return &models.User{
+	return &domain.User{
 		ID: agentUserID, Email: "agent@agent.invalid", Role: role,
 		AppAccess: grants, WriteAccess: grants, PrincipalID: "",
 		HasMFA: false, DisplayName: "",
@@ -34,7 +34,7 @@ func asUser(role models.Role) *models.User {
 
 // mcpSessionAs serves the factory's MCP tools to a client whose calls carry
 // the given user.
-func mcpSessionAs(t *testing.T, user *models.User) *mcp.ClientSession {
+func mcpSessionAs(t *testing.T, user *domain.User) *mcp.ClientSession {
 	t.Helper()
 	return mcpSessionOn(t, newApp(true, constants.ChannelBrowser), user)
 }
@@ -43,7 +43,7 @@ func mcpSessionAs(t *testing.T, user *models.User) *mcp.ClientSession {
 func mcpSessionOn(
 	t *testing.T,
 	app *factory.Factory,
-	user *models.User,
+	user *domain.User,
 ) *mcp.ClientSession {
 	t.Helper()
 	ctx := context.Background()
@@ -118,7 +118,7 @@ func str(t *testing.T, v any, path ...any) string {
 }
 
 func TestAgentSeesTheBoardTools(t *testing.T) {
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 
 	list, err := session.ListTools(context.Background(), nil)
 	require.NoError(t, err)
@@ -137,7 +137,7 @@ func TestAgentSeesTheBoardTools(t *testing.T) {
 
 func TestAgentNamesTheRepoByItsRemote(t *testing.T) {
 	browserClient(t)
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 
 	created, err := callTool(t, session, "factory_create_task", map[string]any{
 		"repo_id": "XDoubleu/tools.xdoubleu.com", "title": "by remote",
@@ -153,7 +153,7 @@ func TestAgentNamesTheRepoByItsRemote(t *testing.T) {
 
 func TestAgentUpdatesATaskKeepingWhatItLeavesOut(t *testing.T) {
 	browserClient(t)
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 	created, err := callTool(t, session, "factory_create_task", map[string]any{
 		"repo_id": seededRepoID(t), "title": "Old title", "body": "old body",
 		"priority": "p1", "labels": []string{"docs", "Platform"},
@@ -201,7 +201,7 @@ func TestAgentUpdatesATaskKeepingWhatItLeavesOut(t *testing.T) {
 
 func TestAgentMovesManyTasksAndHearsWhichFailed(t *testing.T) {
 	browserClient(t)
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 	repoID := seededRepoID(t)
 	ids := []string{}
 	for _, title := range []string{"one", "two"} {
@@ -230,7 +230,7 @@ func TestAgentMovesManyTasksAndHearsWhichFailed(t *testing.T) {
 
 func TestBulkMoveRefusesBadInput(t *testing.T) {
 	browserClient(t)
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 	created, err := callTool(t, session, "factory_create_task",
 		map[string]any{"repo_id": seededRepoID(t), "title": "needs a human"})
 	require.NoError(t, err)
@@ -265,7 +265,7 @@ func TestBulkMoveRefusesBadInput(t *testing.T) {
 
 func TestAgentFilesCommentsAndMovesATask(t *testing.T) {
 	browserClient(t) // empties the board
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 	repoID := seededRepoID(t)
 
 	created, err := callTool(t, session, "factory_create_task", map[string]any{
@@ -306,7 +306,7 @@ func TestAgentFilesCommentsAndMovesATask(t *testing.T) {
 
 func TestAgentMovesATaskToReadyAndIsRecorded(t *testing.T) {
 	browserClient(t)
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 	created, err := callTool(t, session, "factory_create_task", map[string]any{
 		"repo_id": seededRepoID(t), "title": "agent approved",
 	})
@@ -329,7 +329,7 @@ func TestAgentMovesATaskToReadyAndIsRecorded(t *testing.T) {
 
 func TestAgentCreatesEnablesAndRunsARoutineAndIsRecorded(t *testing.T) {
 	routineEnv(t)
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 
 	saved, err := callTool(t, session, "factory_set_routine", map[string]any{
 		"name": "sweep", "repo_id": seededRepoID(t),
@@ -364,7 +364,7 @@ func TestAgentCreatesEnablesAndRunsARoutineAndIsRecorded(t *testing.T) {
 
 func TestRoutineToolsRefuseABadRepoAndAnUnknownRoutine(t *testing.T) {
 	routineEnv(t)
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 
 	_, err := callTool(t, session, "factory_set_routine",
 		map[string]any{"name": "sweep", "repo_id": "not-an-id"})
@@ -385,7 +385,7 @@ func TestRoutineToolsRefuseABadRepoAndAnUnknownRoutine(t *testing.T) {
 
 func TestListTasksFiltersAndOmitsBodies(t *testing.T) {
 	browserClient(t)
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 	repoID := seededRepoID(t)
 	first, err := callTool(t, session, "factory_create_task", map[string]any{
 		"repo_id": repoID, "title": "first", "body": "long body",
@@ -434,7 +434,7 @@ func TestListTasksFiltersAndOmitsBodies(t *testing.T) {
 
 func TestListTasksFindsATaskByLabelAndText(t *testing.T) {
 	browserClient(t)
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 	repoID := seededRepoID(t)
 	for _, in := range []map[string]any{
 		{"repo_id": repoID, "title": "Fix login", "labels": []string{"Bug"},
@@ -469,7 +469,7 @@ func TestListTasksFindsATaskByLabelAndText(t *testing.T) {
 }
 
 func TestListReposGivesAgentsTheRepoBasics(t *testing.T) {
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 
 	out, err := callTool(t, session, "factory_list_repos", map[string]any{})
 	require.NoError(t, err)
@@ -491,7 +491,7 @@ func TestListReposGivesAgentsTheRepoBasics(t *testing.T) {
 
 func TestListReposShowsTheReviewPolicy(t *testing.T) {
 	setRequireReview(t)
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 
 	out, err := callTool(t, session, "factory_list_repos", map[string]any{})
 	require.NoError(t, err)
@@ -507,7 +507,7 @@ func TestListReposShowsTheReviewPolicy(t *testing.T) {
 
 func TestToolInputErrors(t *testing.T) {
 	browserClient(t)
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 	repoID := seededRepoID(t)
 	missing := "00000000-0000-0000-0000-000000000000"
 	create := func(repo, title string) map[string]any {
@@ -546,7 +546,7 @@ func TestToolInputErrors(t *testing.T) {
 
 func TestCallersWithoutTheGrantAreRefusedTheBoardTools(t *testing.T) {
 	browserClient(t)
-	agent := mcpSessionAs(t, asUser(models.RoleAgent))
+	agent := mcpSessionAs(t, asUser(domain.RoleAgent))
 	repoID := seededRepoID(t)
 	created, err := callTool(t, agent, "factory_create_task",
 		map[string]any{"repo_id": repoID, "title": "agent task"})
@@ -554,8 +554,8 @@ func TestCallersWithoutTheGrantAreRefusedTheBoardTools(t *testing.T) {
 	id := str(t, created, "task", "id")
 
 	// Every call is valid, so only the role can refuse it.
-	for _, role := range []models.Role{
-		models.RoleUser, models.RoleService,
+	for _, role := range []domain.Role{
+		domain.RoleUser, domain.RoleService,
 	} {
 		session := mcpSessionAs(t, asUser(role))
 		for _, tc := range []struct {
@@ -590,7 +590,7 @@ func TestCallersWithoutTheGrantAreRefusedTheBoardTools(t *testing.T) {
 
 func TestPeopleWithTheGrantUseTheBoardTools(t *testing.T) {
 	browserClient(t)
-	person := asUser(models.RoleUser)
+	person := asUser(domain.RoleUser)
 	person.AppAccess, person.WriteAccess = []string{"factory"}, []string{"factory"}
 	session := mcpSessionAs(t, person)
 
@@ -616,7 +616,7 @@ func TestPeopleWithTheGrantUseTheBoardTools(t *testing.T) {
 
 func TestAnAdminMarksATaskReadyOverMCP(t *testing.T) {
 	browserClient(t)
-	session := mcpSessionAs(t, asUser(models.RoleAdmin))
+	session := mcpSessionAs(t, asUser(domain.RoleAdmin))
 
 	created, err := callTool(t, session, "factory_create_task",
 		map[string]any{"repo_id": seededRepoID(t), "title": "admin task"})
@@ -631,12 +631,12 @@ func TestAnAdminMarksATaskReadyOverMCP(t *testing.T) {
 
 func TestAgentNeedsTheFactoryGrantAndWriteLevel(t *testing.T) {
 	browserClient(t)
-	noGrant := asUser(models.RoleAgent)
+	noGrant := asUser(domain.RoleAgent)
 	noGrant.AppAccess, noGrant.WriteAccess = nil, nil
 	_, err := callTool(t, mcpSessionAs(t, noGrant), "factory_list_tasks", map[string]any{})
 	require.Error(t, err)
 
-	readOnly := asUser(models.RoleAgent)
+	readOnly := asUser(domain.RoleAgent)
 	readOnly.WriteAccess = nil
 	session := mcpSessionAs(t, readOnly)
 	_, err = callTool(t, session, "factory_list_tasks", map[string]any{})
@@ -648,7 +648,7 @@ func TestAgentNeedsTheFactoryGrantAndWriteLevel(t *testing.T) {
 }
 
 func TestMoveTaskDescriptionAllowsReady(t *testing.T) {
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 	list, err := session.ListTools(context.Background(), nil)
 	require.NoError(t, err)
 	for _, tool := range list.Tools {

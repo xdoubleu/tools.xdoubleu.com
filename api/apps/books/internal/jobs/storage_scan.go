@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 const (
@@ -43,7 +43,7 @@ type storageKeyLister interface {
 
 // snapshotStore persists a completed scan.
 type snapshotStore interface {
-	Insert(ctx context.Context, snap models.StorageSnapshot) error
+	Insert(ctx context.Context, snap domain.StorageSnapshot) error
 }
 
 // StorageScanJob snapshots the bucket daily (size, per-prefix breakdown,
@@ -115,9 +115,9 @@ func buildSnapshot(
 	objects []objectstore.ObjectInfo,
 	referenced map[string]bool,
 	now time.Time,
-) (models.StorageSnapshot, []objectstore.ObjectInfo) {
-	prefixes := map[string]*models.PrefixStat{}
-	snap := models.StorageSnapshot{
+) (domain.StorageSnapshot, []objectstore.ObjectInfo) {
+	prefixes := map[string]*domain.PrefixStat{}
+	snap := domain.StorageSnapshot{
 		ScannedAt:              now,
 		TotalSizeBytes:         0,
 		ObjectCount:            0,
@@ -139,7 +139,7 @@ func buildSnapshot(
 		p := topPrefix(obj.Key)
 		stat, ok := prefixes[p]
 		if !ok {
-			stat = &models.PrefixStat{Prefix: p, SizeBytes: 0, Count: 0}
+			stat = &domain.PrefixStat{Prefix: p, SizeBytes: 0, Count: 0}
 			prefixes[p] = stat
 		}
 		stat.SizeBytes += obj.Size
@@ -161,7 +161,7 @@ func buildSnapshot(
 		}
 	}
 
-	snap.PrefixBreakdown = make([]models.PrefixStat, 0, len(prefixes))
+	snap.PrefixBreakdown = make([]domain.PrefixStat, 0, len(prefixes))
 	for _, stat := range prefixes {
 		snap.PrefixBreakdown = append(snap.PrefixBreakdown, *stat)
 	}

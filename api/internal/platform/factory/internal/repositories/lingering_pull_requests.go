@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 type LingeringPullRequestsRepository struct {
@@ -19,7 +19,7 @@ type LingeringPullRequestsRepository struct {
 // many repos there are.
 func (r *LingeringPullRequestsRepository) ReplaceMany(
 	ctx context.Context,
-	byRepo map[uuid.UUID][]models.LingeringPullRequest,
+	byRepo map[uuid.UUID][]domain.LingeringPullRequest,
 ) error {
 	if len(byRepo) == 0 {
 		return nil
@@ -112,7 +112,7 @@ func (r *LingeringPullRequestsRepository) MarkFailed(
 // ones NextReady waits on.
 func (r *LingeringPullRequestsRepository) Gating(
 	ctx context.Context,
-) ([]models.LingeringPullRequest, error) {
+) ([]domain.LingeringPullRequest, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT url, repo_id, number, branch, head_sha, reason
 		FROM factory.lingering_pull_requests
@@ -122,9 +122,9 @@ func (r *LingeringPullRequestsRepository) Gating(
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 	defer rows.Close()
-	var out []models.LingeringPullRequest
+	var out []domain.LingeringPullRequest
 	for rows.Next() {
-		p := models.LingeringPullRequest{
+		p := domain.LingeringPullRequest{
 			URL: "", RepoID: uuid.Nil, Number: 0, Branch: "", HeadSHA: "",
 			Lingering: true, Reason: "", Author: "",
 		}

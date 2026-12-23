@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 var taskRefPattern = regexp.MustCompile(`\bT-(\d{1,18})\b`)
@@ -18,9 +18,9 @@ const similarTitle = 0.6
 
 // findCovering returns the open task in the repo that already covers title: one
 // it names by number, else a sandbox task with the same or a close title.
-func findCovering(all []models.Task, repoID uuid.UUID, title string) *models.Task {
-	open := func(t *models.Task) bool {
-		return t.RepoID == repoID && t.Status != models.StatusDone
+func findCovering(all []domain.Task, repoID uuid.UUID, title string) *domain.Task {
+	open := func(t *domain.Task) bool {
+		return t.RepoID == repoID && t.Status != domain.StatusDone
 	}
 	for _, m := range taskRefPattern.FindAllStringSubmatch(title, -1) {
 		n, err := strconv.ParseInt(m[1], 10, 64)
@@ -34,7 +34,7 @@ func findCovering(all []models.Task, repoID uuid.UUID, title string) *models.Tas
 		}
 	}
 	words := titleWords(title)
-	var best *models.Task
+	var best *domain.Task
 	bestScore := 0.0
 	for i := range all {
 		t := &all[i]

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/pkg/ebookmeta"
 	"tools.xdoubleu.com/internal/kit/database"
 )
@@ -15,9 +15,9 @@ import (
 func (s *BookService) LinkKoboStoreBooks(
 	ctx context.Context,
 	userID string,
-	storeBooks []models.KoboStoreBook,
+	storeBooks []domain.KoboStoreBook,
 ) error {
-	var lib []models.UserBook
+	var lib []domain.UserBook
 	for _, sb := range storeBooks {
 		if sb.ISBN13 != nil {
 			isbn := normalizeISBN(*sb.ISBN13)
@@ -50,18 +50,18 @@ func (s *BookService) LinkKoboStoreBooks(
 func (s *BookService) RecordKoboStoreReading(
 	ctx context.Context,
 	userID string,
-	reading models.KoboStoreReading,
-) (models.KoboStoreOutcome, error) {
+	reading domain.KoboStoreReading,
+) (domain.KoboStoreOutcome, error) {
 	sb, err := s.books.GetKoboStoreBook(ctx, userID, reading.EntitlementID)
 	if errors.Is(err, database.ErrResourceNotFound) {
-		return models.KoboStoreUnrecorded, nil
+		return domain.KoboStoreUnrecorded, nil
 	}
 	if err != nil {
-		return models.KoboStoreUnrecorded, err
+		return domain.KoboStoreUnrecorded, err
 	}
 
 	if reading.Finished {
-		reading.Percent = models.MaxProgressPercent
+		reading.Percent = domain.MaxProgressPercent
 	}
 	outcome, err := s.mirrorKoboStoreReading(ctx, userID, *sb, reading)
 	if err != nil {
@@ -73,16 +73,16 @@ func (s *BookService) RecordKoboStoreReading(
 func (s *BookService) mirrorKoboStoreReading(
 	ctx context.Context,
 	userID string,
-	sb models.KoboStoreBook,
-	reading models.KoboStoreReading,
-) (models.KoboStoreOutcome, error) {
-	var lib []models.UserBook
+	sb domain.KoboStoreBook,
+	reading domain.KoboStoreReading,
+) (domain.KoboStoreOutcome, error) {
+	var lib []domain.UserBook
 	ub, err := s.matchKoboStoreBook(ctx, userID, sb, &lib)
 	if err != nil {
-		return models.KoboStoreUnrecorded, err
+		return domain.KoboStoreUnrecorded, err
 	}
 	if ub == nil {
-		return models.KoboStoreNoMatch, nil
+		return domain.KoboStoreNoMatch, nil
 	}
 	// Read on the Kobo, the match is digital whether or not it's owned.
 	if *sb.Owned {
@@ -91,29 +91,29 @@ func (s *BookService) mirrorKoboStoreReading(
 		err = s.useKoboStorePercentMode(ctx, userID, ub)
 	}
 	if err != nil {
-		return models.KoboStoreUnrecorded, err
+		return domain.KoboStoreUnrecorded, err
 	}
 	if reading.Percent <= 0 {
-		return models.KoboStoreNoProgress, nil
+		return domain.KoboStoreNoProgress, nil
 	}
 
 	// Percent only: the store's bookmark doesn't address our files.
 	//nolint:exhaustruct // see above
-	state := models.BookReadingState{
+	state := domain.BookReadingState{
 		UserID:  userID,
 		BookID:  ub.BookID,
-		Source:  models.ReadingSourceKobo,
+		Source:  domain.ReadingSourceKobo,
 		Percent: reading.Percent,
 		ReadAt:  reading.ReadAt,
 	}
 	updatedAt, err := s.upsertReadingProgress(ctx, state)
 	switch {
 	case err != nil:
-		return models.KoboStoreUnrecorded, err
+		return domain.KoboStoreUnrecorded, err
 	case updatedAt == nil:
-		return models.KoboStoreNotNewer, nil
+		return domain.KoboStoreNotNewer, nil
 	default:
-		return models.KoboStoreMirrored, nil
+		return domain.KoboStoreMirrored, nil
 	}
 }
 
@@ -122,12 +122,12 @@ func (s *BookService) mirrorKoboStoreReading(
 func (s *BookService) ListKoboStoreBooks(
 	ctx context.Context,
 	userID string,
-) ([]models.KoboStoreBookStatus, error) {
+) ([]domain.KoboStoreBookStatus, error) {
 	books, err := s.books.ListKoboStoreBooks(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-	var lib []models.UserBook
+	var lib []domain.UserBook
 	for i := range books {
 		if books[i].Match, err = s.matchKoboStoreBook(
 			ctx, userID, books[i].KoboStoreBook, &lib,
@@ -143,9 +143,9 @@ func (s *BookService) ListKoboStoreBooks(
 func (s *BookService) matchKoboStoreBook(
 	ctx context.Context,
 	userID string,
-	sb models.KoboStoreBook,
-	lib *[]models.UserBook,
-) (*models.UserBook, error) {
+	sb domain.KoboStoreBook,
+	lib *[]domain.UserBook,
+) (*domain.UserBook, error) {
 	if sb.ISBN13 != nil {
 		ub, err := s.books.FindUserBookByISBN13(ctx, userID, *sb.ISBN13)
 		if err == nil {
@@ -160,7 +160,7 @@ func (s *BookService) matchKoboStoreBook(
 		if err != nil {
 			return nil, err
 		}
-		*lib = append([]models.UserBook{}, l...)
+		*lib = append([]domain.UserBook{}, l...)
 	}
 	return matchLibraryByMetadata(
 		*lib,
@@ -176,16 +176,16 @@ func (s *BookService) matchKoboStoreBook(
 func (s *BookService) markKoboStoreOwned(
 	ctx context.Context,
 	userID string,
-	ub *models.UserBook,
+	ub *domain.UserBook,
 ) error {
 	if ub == nil {
 		return nil
 	}
-	if !ub.HasTag(models.TagOwnBol) {
-		if err := s.setTag(ctx, userID, ub, models.TagOwnBol, true); err != nil {
+	if !ub.HasTag(domain.TagOwnBol) {
+		if err := s.setTag(ctx, userID, ub, domain.TagOwnBol, true); err != nil {
 			return err
 		}
-		ub.Tags = append(ub.Tags, models.TagOwnBol)
+		ub.Tags = append(ub.Tags, domain.TagOwnBol)
 	}
 	return s.useKoboStorePercentMode(ctx, userID, ub)
 }
@@ -195,17 +195,17 @@ func (s *BookService) markKoboStoreOwned(
 func (s *BookService) useKoboStorePercentMode(
 	ctx context.Context,
 	userID string,
-	ub *models.UserBook,
+	ub *domain.UserBook,
 ) error {
-	if ub.ProgressMode != models.ProgressModePages || ub.CurrentPage > 0 ||
-		ub.HasTag(models.TagOwnPhysical) {
+	if ub.ProgressMode != domain.ProgressModePages || ub.CurrentPage > 0 ||
+		ub.HasTag(domain.TagOwnPhysical) {
 		return nil
 	}
 	if err := s.books.UpdateProgress(
-		ctx, userID, ub.BookID, models.ProgressModePercent, 0, ub.ProgressPercent,
+		ctx, userID, ub.BookID, domain.ProgressModePercent, 0, ub.ProgressPercent,
 	); err != nil {
 		return err
 	}
-	ub.ProgressMode = models.ProgressModePercent
+	ub.ProgressMode = domain.ProgressModePercent
 	return nil
 }

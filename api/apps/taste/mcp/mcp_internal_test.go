@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/mcptools"
 )
 
@@ -55,7 +55,7 @@ func TestToolsRequireUser(t *testing.T) {
 func TestRemoveFavouriteShowRejectsMalformedID(t *testing.T) {
 	//nolint:exhaustruct // only the ID matters
 	ctx := context.WithValue(
-		t.Context(), constants.UserContextKey, sharedmodels.User{ID: "u"},
+		t.Context(), constants.UserContextKey, shareddomain.User{ID: "u"},
 	)
 	_, err := (&tools{}).mcpRemoveFavouriteShow(
 		ctx, mcpRemoveFavouriteShowArgs{ID: "nope"},

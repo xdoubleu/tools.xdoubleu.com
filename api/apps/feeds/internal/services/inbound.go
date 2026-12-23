@@ -7,7 +7,7 @@ import (
 	"errors"
 	"strings"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 )
 
@@ -59,7 +59,7 @@ func (s *FeedService) HandleInboundEmail(ctx context.Context, in InboundEmail) {
 func (s *FeedService) resolveEmailFeed(
 	ctx context.Context,
 	to []string,
-) *models.Feed {
+) *domain.Feed {
 	for _, addr := range to {
 		token, ok := inboundTokenFromAddress(addr)
 		if !ok {

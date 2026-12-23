@@ -10,16 +10,16 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/models"
 )
 
 // ctxInserter fails on a cancelled ctx, as the real repository would.
 type ctxInserter struct {
-	runs []models.JobRun
+	runs []domain.JobRun
 }
 
-func (f *ctxInserter) Insert(ctx context.Context, run models.JobRun) error {
+func (f *ctxInserter) Insert(ctx context.Context, run domain.JobRun) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}

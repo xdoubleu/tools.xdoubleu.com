@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/mocks"
-	"tools.xdoubleu.com/apps/books/internal/models"
 	"tools.xdoubleu.com/apps/books/internal/services/conversion"
 )
 
@@ -125,7 +125,7 @@ func TestSpanMap_RoundTripsEverySpan(t *testing.T) {
 
 	for _, d := range m.docs {
 		for i, s := range d.spans {
-			pos := m.position(models.KoboLocation{
+			pos := m.position(domain.KoboLocation{
 				Source: d.href, Type: koboSpanType, Value: s.id.String(),
 			})
 			require.NotNil(t, pos, s.id.String())
@@ -138,7 +138,7 @@ func TestSpanMap_RoundTripsEverySpan(t *testing.T) {
 			for first > 0 && d.spans[first-1].start == s.start {
 				first--
 			}
-			assert.Equal(t, models.KoboLocation{
+			assert.Equal(t, domain.KoboLocation{
 				Source: d.href, Type: koboSpanType, Value: d.spans[first].id.String(),
 			}, *loc)
 		}
@@ -151,11 +151,11 @@ func TestSpanMap_ChapterTwoOffsets(t *testing.T) {
 	require.NoError(t, err)
 
 	second := strings.Index(mocks.ChapterTwoText, "It continues.")
-	pos := m.position(models.KoboLocation{
+	pos := m.position(domain.KoboLocation{
 		Source: mocks.ChapterTwoHref, Type: koboSpanType, Value: "kobo.1.2",
 	})
 	require.NotNil(t, pos)
-	assert.Equal(t, models.ReadingPosition{
+	assert.Equal(t, domain.ReadingPosition{
 		Href: mocks.ChapterTwoHref, Offset: second, Page: 0,
 	}, *pos)
 
@@ -167,7 +167,7 @@ func TestSpanMap_ChapterTwoOffsets(t *testing.T) {
 		len(mocks.ChapterTwoText) - 1:      "kobo.2.1",
 		len(mocks.ChapterTwoText) + 100000: "kobo.2.1",
 	} {
-		loc := m.location(models.ReadingPosition{
+		loc := m.location(domain.ReadingPosition{
 			Href: mocks.ChapterTwoHref, Offset: offset, Page: 0,
 		})
 		require.NotNil(t, loc, offset)
@@ -180,19 +180,19 @@ func TestSpanMap_Misses(t *testing.T) {
 	m, err := buildSpanMap(context.Background(), kepub, orig)
 	require.NoError(t, err)
 
-	assert.Nil(t, m.position(models.KoboLocation{
+	assert.Nil(t, m.position(domain.KoboLocation{
 		Source: mocks.ChapterTwoHref, Type: koboSpanType, Value: "kobo.99.1",
 	}))
-	assert.Nil(t, m.position(models.KoboLocation{
+	assert.Nil(t, m.position(domain.KoboLocation{
 		Source: mocks.ChapterTwoHref, Type: koboSpanType, Value: "not-a-span",
 	}))
-	assert.Nil(t, m.position(models.KoboLocation{
+	assert.Nil(t, m.position(domain.KoboLocation{
 		Source: "OEBPS/Text/missing.xhtml", Type: koboSpanType, Value: "kobo.1.1",
 	}))
-	assert.Nil(t, m.location(models.ReadingPosition{
+	assert.Nil(t, m.location(domain.ReadingPosition{
 		Href: "OEBPS/Text/missing.xhtml", Offset: 0, Page: 0,
 	}))
-	assert.Nil(t, m.location(models.ReadingPosition{Href: "", Offset: 0, Page: 3}))
+	assert.Nil(t, m.location(domain.ReadingPosition{Href: "", Offset: 0, Page: 3}))
 }
 
 func TestSpanMap_DocMatchesSourceVariants(t *testing.T) {

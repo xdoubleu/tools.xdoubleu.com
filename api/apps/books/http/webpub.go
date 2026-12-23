@@ -10,10 +10,10 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/books/reader/webpub"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	"tools.xdoubleu.com/internal/kit/database"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 // webPubRoutes serves the Readium manifest and single zip entries of the
@@ -38,7 +38,7 @@ func (a *Handlers) webPubRequest(
 	w http.ResponseWriter,
 	r *http.Request,
 ) (string, uuid.UUID, bool) {
-	user := contexttools.GetValue[sharedmodels.User](
+	user := contexttools.GetValue[shareddomain.User](
 		r.Context(), constants.UserContextKey,
 	)
 	if user == nil {

@@ -6,7 +6,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/trains/internal/models"
+	"tools.xdoubleu.com/apps/trains/internal/domain"
 	"tools.xdoubleu.com/apps/trains/internal/protomap"
 	trainsv1 "tools.xdoubleu.com/gen/trains/v1"
 )
@@ -114,7 +114,7 @@ func (h *Handler) DeleteSavedCommute(
 	return &trainsv1.DeleteSavedCommuteResponse{}, nil
 }
 
-func protoSavedCommute(sc *models.SavedCommute) *trainsv1.SavedCommute {
+func protoSavedCommute(sc *domain.SavedCommute) *trainsv1.SavedCommute {
 	return &trainsv1.SavedCommute{
 		Id:          sc.ID.String(),
 		Label:       sc.Label,

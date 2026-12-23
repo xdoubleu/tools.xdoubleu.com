@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/internal/kit/testhelper"
 )
@@ -116,7 +116,7 @@ func TestConnectCreateShelf_BuiltIn(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	req := &booksv1.CreateShelfRequest{Name: models.StatusRead}
+	req := &booksv1.CreateShelfRequest{Name: domain.StatusRead}
 	ctx, info := connect.NewClientContext(ctx)
 	info.RequestHeader().Set("Cookie", accessToken.String())
 
@@ -161,7 +161,7 @@ func TestConnectShelf_PersistsWhenEmptied(t *testing.T) {
 
 	backReq := &booksv1.UpdateBookStatusRequest{
 		BookId: book.BookID.String(),
-		Status: models.StatusToRead,
+		Status: domain.StatusToRead,
 	}
 	_, err = client.UpdateBookStatus(
 		testhelper.WithCookie(ctx, accessToken.String()),
@@ -198,7 +198,7 @@ func TestConnectShelf_DroppedPersistsWhenEmptied(t *testing.T) {
 
 	statusReq := &booksv1.UpdateBookStatusRequest{
 		BookId: book.BookID.String(),
-		Status: models.StatusDropped,
+		Status: domain.StatusDropped,
 	}
 	_, err := client.UpdateBookStatus(
 		testhelper.WithCookie(ctx, accessToken.String()),
@@ -208,7 +208,7 @@ func TestConnectShelf_DroppedPersistsWhenEmptied(t *testing.T) {
 
 	backReq := &booksv1.UpdateBookStatusRequest{
 		BookId: book.BookID.String(),
-		Status: models.StatusToRead,
+		Status: domain.StatusToRead,
 	}
 	_, err = client.UpdateBookStatus(
 		testhelper.WithCookie(ctx, accessToken.String()),
@@ -225,7 +225,7 @@ func TestConnectShelf_DroppedPersistsWhenEmptied(t *testing.T) {
 
 	found := false
 	for _, shelf := range libResp.Library.Shelves {
-		if shelf.Name == models.StatusDropped {
+		if shelf.Name == domain.StatusDropped {
 			found = true
 			assert.Empty(t, shelf.Books)
 		}
@@ -252,7 +252,7 @@ func TestConnectLibrary_DroppedAlwaysPresent(t *testing.T) {
 	}
 	assert.True(
 		t,
-		names[models.StatusDropped],
+		names[domain.StatusDropped],
 		"dropped shelf should always be present",
 	)
 }
@@ -289,7 +289,7 @@ func TestConnectRenameShelf_Success(t *testing.T) {
 	// The registry entry moved with the rename.
 	backReq := &booksv1.UpdateBookStatusRequest{
 		BookId: book.BookID.String(),
-		Status: models.StatusToRead,
+		Status: domain.StatusToRead,
 	}
 	_, err = client.UpdateBookStatus(
 		testhelper.WithCookie(ctx, accessToken.String()),
@@ -322,7 +322,7 @@ func TestConnectRenameShelf_BuiltIn(t *testing.T) {
 	defer cancel()
 
 	req := &booksv1.RenameShelfRequest{
-		OldName: models.StatusToRead,
+		OldName: domain.StatusToRead,
 		NewName: "my-wishlist",
 	}
 	ctx, info := connect.NewClientContext(ctx)
@@ -340,7 +340,7 @@ func TestConnectRenameShelf_TargetBuiltIn(t *testing.T) {
 
 	req := &booksv1.RenameShelfRequest{
 		OldName: "custom-shelf",
-		NewName: models.StatusToRead,
+		NewName: domain.StatusToRead,
 	}
 	ctx, info := connect.NewClientContext(ctx)
 	info.RequestHeader().Set("Cookie", accessToken.String())
@@ -387,7 +387,7 @@ func TestConnectDeleteShelf_Success(t *testing.T) {
 
 	deleteReq := &booksv1.DeleteShelfRequest{
 		Name:       "shelf-to-delete",
-		TargetName: models.StatusToRead,
+		TargetName: domain.StatusToRead,
 	}
 	resp, err := client.DeleteShelf(
 		testhelper.WithCookie(ctx, accessToken.String()),
@@ -414,8 +414,8 @@ func TestConnectDeleteShelf_BuiltIn(t *testing.T) {
 	defer cancel()
 
 	req := &booksv1.DeleteShelfRequest{
-		Name:       models.StatusReading,
-		TargetName: models.StatusToRead,
+		Name:       domain.StatusReading,
+		TargetName: domain.StatusToRead,
 	}
 	ctx, info := connect.NewClientContext(ctx)
 	info.RequestHeader().Set("Cookie", accessToken.String())

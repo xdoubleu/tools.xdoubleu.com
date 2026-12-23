@@ -5,13 +5,13 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/repositories"
 )
 
 // bookStore is the book storage the conversion service reads.
 type bookStore interface {
-	GetBookByID(ctx context.Context, bookID uuid.UUID) (*models.Book, error)
+	GetBookByID(ctx context.Context, bookID uuid.UUID) (*domain.Book, error)
 }
 
 // bookFileStore is the stored-file storage conversion reads and updates.
@@ -20,27 +20,27 @@ type bookFileStore interface {
 	FindByStorageKeyGlobal(
 		ctx context.Context,
 		storageKey string,
-	) (*models.BookFile, error)
+	) (*domain.BookFile, error)
 	GetByBookAndFormat(
 		ctx context.Context,
 		userID string,
 		bookID uuid.UUID,
 		format string,
-	) (*models.BookFile, error)
-	Insert(ctx context.Context, f models.BookFile) (*models.BookFile, error)
+	) (*domain.BookFile, error)
+	Insert(ctx context.Context, f domain.BookFile) (*domain.BookFile, error)
 	ListUnanalysed(
 		ctx context.Context,
 		limit int,
-	) ([]models.FigureAnalysisTarget, error)
+	) ([]domain.FigureAnalysisTarget, error)
 	Replace(
 		ctx context.Context,
 		staleID uuid.UUID,
-		f models.BookFile,
-	) (*models.BookFile, error)
+		f domain.BookFile,
+	) (*domain.BookFile, error)
 	SetFigureStats(
 		ctx context.Context,
 		storageKey string,
-		stats models.FigureStats,
+		stats domain.FigureStats,
 	) error
 	UpdateAfterConversion(
 		ctx context.Context,

@@ -13,7 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const (
@@ -63,8 +63,8 @@ type JobService struct {
 
 // ClaimedJob is a job with the repo it runs against.
 type ClaimedJob struct {
-	Job  models.Job
-	Repo models.Repo
+	Job  domain.Job
+	Repo domain.Repo
 	// MCPClientID and MCPClientSecret are the job's own agent account, when it has one.
 	MCPClientID     string
 	MCPClientSecret string
@@ -98,13 +98,13 @@ func slug(title string) string {
 }
 
 // branchFor is the agent/t<number>-<slug> branch a task's jobs commit to.
-func branchFor(task *models.Task) string {
+func branchFor(task *domain.Task) string {
 	return "agent/t" + strconv.FormatInt(task.Number, 10) + "-" + slug(task.Title)
 }
 
 // promptFor freezes what the agent is told: the task as it stands. The runner
 // adds its own preamble.
-func promptFor(task *models.Task) string {
+func promptFor(task *domain.Task) string {
 	var b strings.Builder
 	b.WriteString("# Task: " + task.Title + "\n\n" + strings.TrimSpace(task.Body))
 	return b.String()
@@ -116,9 +116,9 @@ func promptFor(task *models.Task) string {
 // an agent could have put instructions there the owner never saw.
 func (s *JobService) Run(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	taskID uuid.UUID,
-) (*models.Job, error) {
+) (*domain.Job, error) {
 	if !actor.IsBrowserAdmin() {
 		return nil, forbidden("only a human admin in a browser session can run a task")
 	}
@@ -150,7 +150,7 @@ func (s *JobService) Run(
 		return nil, err
 	}
 
-	job, err := s.jobs.Create(ctx, models.Job{
+	job, err := s.jobs.Create(ctx, domain.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID: uuid.Nil, TaskID: taskID, TaskNumber: 0, Routine: "", RepoID: repo.ID,
 		Harness: "", Model: "",
@@ -164,7 +164,7 @@ func (s *JobService) Run(
 	if err != nil {
 		return nil, err
 	}
-	if _, err = moveStage(ctx, s.tasks, taskID, models.StatusInProgress); err != nil {
+	if _, err = moveStage(ctx, s.tasks, taskID, domain.StatusInProgress); err != nil {
 		return nil, err
 	}
 	return job, nil
@@ -189,8 +189,8 @@ func (s *JobService) FinishedTasks(
 	out := []uuid.UUID{}
 	for _, id := range ids {
 		status, ok := statuses[id]
-		if !ok || status == models.StatusDone ||
-			(status == models.StatusTesting && withPR[id]) {
+		if !ok || status == domain.StatusDone ||
+			(status == domain.StatusTesting && withPR[id]) {
 			out = append(out, id)
 		}
 	}
@@ -202,9 +202,9 @@ func (s *JobService) FinishedTasks(
 // the job running. Only a human admin in a browser may stop, as for Run.
 func (s *JobService) Stop(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	taskID uuid.UUID,
-) (*models.Job, error) {
+) (*domain.Job, error) {
 	if !actor.IsBrowserAdmin() {
 		return nil, forbidden("only a human admin in a browser session can stop a job")
 	}
@@ -224,7 +224,7 @@ func (s *JobService) Stop(
 		body += " Its branch `" + job.Branch + "` may hold partial work on the Mac."
 	}
 	if err = s.finishTask(
-		ctx, taskID, systemAuthor, body, models.StatusNeedsYou,
+		ctx, taskID, systemAuthor, body, domain.StatusNeedsYou,
 	); err != nil {
 		return nil, err
 	}
@@ -252,7 +252,7 @@ func (s *JobService) PrepareClaim(
 	ctx context.Context,
 	runnerID uuid.UUID,
 	maxJobs int,
-	harness models.Harness,
+	harness domain.Harness,
 	model string,
 ) error {
 	if !harness.Valid() {
@@ -278,7 +278,7 @@ func (s *JobService) ClaimQueued(
 	ctx context.Context,
 	runnerID uuid.UUID,
 	maxJobs int,
-	harness models.Harness,
+	harness domain.Harness,
 	model string,
 ) (*ClaimedJob, error) {
 	model = strings.TrimSpace(model)
@@ -367,12 +367,12 @@ func (s *JobService) Complete(
 	outcome, sessionID, prURL string,
 	limited bool,
 	limitResetsAt *time.Time,
-) (*models.Job, error) {
+) (*domain.Job, error) {
 	// A job a usage limit stopped did not succeed, whatever the runner says.
 	succeeded = succeeded && !limited
-	status := models.JobFailed
+	status := domain.JobFailed
 	if succeeded {
-		status = models.JobSucceeded
+		status = domain.JobSucceeded
 	}
 	outcome = strings.TrimSpace(outcome)
 	if utf8.RuneCountInString(outcome) > maxCommentLen {
@@ -416,15 +416,15 @@ func (s *JobService) Complete(
 // already-fixed one, Needs you otherwise.
 func (s *JobService) settleCompletedTask(
 	ctx context.Context,
-	job *models.Job,
+	job *domain.Job,
 	runnerID uuid.UUID,
 	succeeded bool,
-	status models.JobStatus,
+	status domain.JobStatus,
 	outcome, note, prURL string,
 	limited, envFault bool,
 ) error {
 	body, next := "Job "+string(status)+" on branch `"+job.Branch+"`",
-		models.StatusNeedsYou
+		domain.StatusNeedsYou
 	if limited || envFault {
 		var err error
 		if body, next, err = s.stopped(ctx, job, envFault, prURL); err != nil {
@@ -445,13 +445,13 @@ func (s *JobService) settleCompletedTask(
 			// otherwise the task stays In progress, parked on it until the
 			// auto-merge lands.
 			var err error
-			next, park = models.StatusInReview, true
+			next, park = domain.StatusInReview, true
 			if review, err = s.pullRequestOutcome(ctx, job.RepoID); err != nil {
 				return err
 			}
 		}
 	} else if succeeded && alreadyFixed(outcome) {
-		next = models.StatusDone
+		next = domain.StatusDone
 	}
 	body += ":\n\n" + outcome + note
 	author := "runner:" + runnerID.String()
@@ -486,10 +486,10 @@ func (s *JobService) pullRequestOutcome(
 // requeues its task unless it opened a pull request.
 func (s *JobService) stopped(
 	ctx context.Context,
-	job *models.Job,
+	job *domain.Job,
 	envFault bool,
 	prURL string,
-) (string, models.Status, error) {
+) (string, domain.Status, error) {
 	body := "Job stopped by Claude's usage limit on branch `" + job.Branch + "`"
 	wait := " continues by itself once the limit lifts" +
 		limitUntil(job.LimitResetsAt) + "."
@@ -499,22 +499,22 @@ func (s *JobService) stopped(
 		wait = " runs once the runner's environment is back."
 	}
 	if prURL != "" {
-		return body, models.StatusNeedsYou, nil
+		return body, domain.StatusNeedsYou, nil
 	}
 	requeued, err := s.requeueLimited(ctx, job, envFault)
 	if err != nil {
-		return body, models.StatusNeedsYou, err
+		return body, domain.StatusNeedsYou, err
 	}
 	if !requeued && envFault {
 		return body + "\n\nThe runner's environment failed " +
 				strconv.Itoa(maxEnvRequeues) + " jobs in a row, so the task stops " +
 				"waiting for it: fix the runner, then move the task to Ready.",
-			models.StatusNeedsYou, nil
+			domain.StatusNeedsYou, nil
 	}
 	if !requeued {
-		return body, models.StatusNeedsYou, nil
+		return body, domain.StatusNeedsYou, nil
 	}
-	return body + "\n\nThe task is queued again and" + wait, models.StatusInProgress, nil
+	return body + "\n\nThe task is queued again and" + wait, domain.StatusInProgress, nil
 }
 
 // envFaultPrefix leads the outcome a runner reports for a job its own
@@ -546,7 +546,7 @@ const limitContinuation = "The usage limit has lifted, or this task is continuin
 // limited too many times in a row or its state can't continue.
 func (s *JobService) requeueLimited(
 	ctx context.Context,
-	job *models.Job,
+	job *domain.Job,
 	envFault bool,
 ) (bool, error) {
 	jobs, err := s.jobs.ByTask(ctx, job.TaskID)
@@ -574,7 +574,7 @@ func (s *JobService) requeueLimited(
 	if streak >= limit {
 		return false, nil
 	}
-	return s.queueContinuation(ctx, job, models.LimitRequeueAuthor, limitContinuation)
+	return s.queueContinuation(ctx, job, domain.LimitRequeueAuthor, limitContinuation)
 }
 
 // envFaultsSince is when a human last moved the task to Ready after the runner
@@ -589,7 +589,7 @@ func (s *JobService) envFaultsSince(
 	}
 	var since time.Time
 	for i := range comments {
-		if comments[i].Author == models.EnvFaultResetAuthor &&
+		if comments[i].Author == domain.EnvFaultResetAuthor &&
 			comments[i].CreatedAt.After(since) {
 			since = comments[i].CreatedAt
 		}
@@ -601,14 +601,14 @@ func (s *JobService) envFaultsSince(
 // branch, resuming its session when it has one.
 func (s *JobService) queueContinuation(
 	ctx context.Context,
-	job *models.Job,
+	job *domain.Job,
 	author, continuation string,
 ) (bool, error) {
 	prompt, parent := job.Prompt, (*uuid.UUID)(nil)
 	if job.SessionID != "" {
 		prompt, parent = continuation, &job.ID
 	}
-	_, err := s.jobs.Create(ctx, models.Job{
+	_, err := s.jobs.Create(ctx, domain.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID:              uuid.Nil,
 		TaskID:          job.TaskID,
@@ -657,15 +657,15 @@ const timeoutContinuation = "The previous run timed out. Its commits are on the 
 // queued again when a retry was queued, else as given.
 func (s *JobService) requeueTimedOut(
 	ctx context.Context,
-	job *models.Job,
+	job *domain.Job,
 	outcome, body string,
-	next models.Status,
-) (string, models.Status, error) {
+	next domain.Status,
+) (string, domain.Status, error) {
 	retried, err := s.retryTimeout(ctx, job, outcome)
 	if err != nil || !retried {
 		return body, next, err
 	}
-	return body + timeoutRetried, models.StatusInProgress, nil
+	return body + timeoutRetried, domain.StatusInProgress, nil
 }
 
 // retryTimeout queues one more job for a task whose job timed out, so a slow run
@@ -673,14 +673,14 @@ func (s *JobService) requeueTimedOut(
 // retried again.
 func (s *JobService) retryTimeout(
 	ctx context.Context,
-	job *models.Job,
+	job *domain.Job,
 	outcome string,
 ) (bool, error) {
 	if !strings.HasPrefix(outcome, timeoutPrefix) ||
-		job.CreatedBy == models.TimeoutRetryAuthor {
+		job.CreatedBy == domain.TimeoutRetryAuthor {
 		return false, nil
 	}
-	return s.queueContinuation(ctx, job, models.TimeoutRetryAuthor, timeoutContinuation)
+	return s.queueContinuation(ctx, job, domain.TimeoutRetryAuthor, timeoutContinuation)
 }
 
 // maxLimitAhead bounds a reset time worth keeping: weekly caps are the longest.
@@ -716,7 +716,7 @@ func (s *JobService) ActiveLimit(ctx context.Context) (*time.Time, error) {
 // link and the outcome's first line leave; none of the job's log or diff does.
 func (s *JobService) announceEnd(
 	ctx context.Context,
-	job *models.Job,
+	job *domain.Job,
 	succeeded bool,
 	prURL, outcome string,
 	review bool,
@@ -834,7 +834,7 @@ func (s *JobService) pickUp(ctx context.Context) error {
 	if reason := notCoveredReason(access, repo); reason != "" {
 		return s.blockPickup(ctx, next.TaskID, reason)
 	}
-	_, err = s.jobs.Create(ctx, models.Job{
+	_, err = s.jobs.Create(ctx, domain.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID:              uuid.Nil,
 		TaskID:          next.TaskID,
@@ -867,7 +867,7 @@ func (s *JobService) pickUp(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	_, err = moveStage(ctx, s.tasks, next.TaskID, models.StatusInProgress)
+	_, err = moveStage(ctx, s.tasks, next.TaskID, domain.StatusInProgress)
 	return err
 }
 
@@ -888,8 +888,8 @@ func (s *JobService) blockPickup(
 
 // approvedTask is the task as a human approved it at the Ready move: only the text
 // a prompt and a branch name are built from.
-func approvedTask(c *models.PickupCandidate) *models.Task {
-	return &models.Task{
+func approvedTask(c *domain.PickupCandidate) *domain.Task {
+	return &domain.Task{
 		ID: c.TaskID, Number: c.Number, RepoID: c.RepoID, Title: c.Title,
 		Body: c.Body, Status: "",
 		Priority: "", Labels: nil, CreatedBy: "", CreatedAt: time.Time{},
@@ -912,7 +912,7 @@ func (s *JobService) PickupPaused(ctx context.Context) (bool, error) {
 // again, so like the Ready move it takes a human admin in a browser.
 func (s *JobService) SetPickupPaused(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	paused bool,
 ) error {
 	if !paused && !actor.IsBrowserAdmin() {
@@ -981,7 +981,7 @@ func (s *JobService) Stalled(ctx context.Context) (bool, error) {
 	return job != nil, err
 }
 
-func (s *JobService) stalledJob(ctx context.Context) (*models.Job, error) {
+func (s *JobService) stalledJob(ctx context.Context) (*domain.Job, error) {
 	job, err := s.jobs.OldestQueued(ctx)
 	if errors.Is(err, database.ErrResourceNotFound) {
 		return nil, nil //nolint:nilnil // no stall is an answer, not an error
@@ -1051,7 +1051,7 @@ func (s *JobService) finishTask(
 	ctx context.Context,
 	taskID uuid.UUID,
 	author, body string,
-	to models.Status,
+	to domain.Status,
 ) error {
 	if _, err := s.tasks.AddComment(ctx, taskID, author, body); err != nil {
 		return err
@@ -1064,13 +1064,13 @@ func (s *JobService) finishTask(
 func (s *JobService) ByTask(
 	ctx context.Context,
 	taskID uuid.UUID,
-) ([]models.Job, error) {
+) ([]domain.Job, error) {
 	return s.jobs.ByTask(ctx, taskID)
 }
 
 // startQueuedTask moves the Ready task of a claimed job to In progress: a task
 // counts as in progress only while a runner holds its job.
-func (s *JobService) startQueuedTask(ctx context.Context, job *models.Job) error {
+func (s *JobService) startQueuedTask(ctx context.Context, job *domain.Job) error {
 	if job.TaskID == uuid.Nil {
 		return nil
 	}
@@ -1078,17 +1078,17 @@ func (s *JobService) startQueuedTask(ctx context.Context, job *models.Job) error
 	if errors.Is(err, database.ErrResourceNotFound) {
 		return nil
 	}
-	if err != nil || task.Status != models.StatusReady {
+	if err != nil || task.Status != domain.StatusReady {
 		return err
 	}
-	_, err = moveStage(ctx, s.tasks, task.ID, models.StatusInProgress)
+	_, err = moveStage(ctx, s.tasks, task.ID, domain.StatusInProgress)
 	return err
 }
 
 // TaskJobs maps each task to its running job, or to its place in the queue.
 func (s *JobService) TaskJobs(
 	ctx context.Context,
-) (map[uuid.UUID]models.TaskJob, error) {
+) (map[uuid.UUID]domain.TaskJob, error) {
 	active, err := s.jobs.Active(ctx)
 	if err != nil || len(active) == 0 {
 		return nil, err
@@ -1101,5 +1101,5 @@ func (s *JobService) TaskJobs(
 	for _, r := range runners {
 		names[r.ID] = r.Name
 	}
-	return models.TaskJobs(active, names), nil
+	return domain.TaskJobs(active, names), nil
 }

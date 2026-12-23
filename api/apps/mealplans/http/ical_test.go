@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/apps/mealplans/internal/models"
+	"tools.xdoubleu.com/apps/mealplans/internal/domain"
 )
 
 func TestEscapeICalText_NoSpecialChars(t *testing.T) {
@@ -37,8 +37,8 @@ func TestEscapeICalText_AllSpecial(t *testing.T) {
 	assert.Equal(t, `a\\b\;c\,d\ne`, out)
 }
 
-func makeTestPlan(name string, hideSlots []string, hidePast bool) *models.Plan {
-	return &models.Plan{ //nolint:exhaustruct // only relevant fields set in test
+func makeTestPlan(name string, hideSlots []string, hidePast bool) *domain.Plan {
+	return &domain.Plan{ //nolint:exhaustruct // only relevant fields set in test
 		ID:            uuid.New(),
 		Name:          name,
 		ICalHideSlots: hideSlots,
@@ -46,11 +46,11 @@ func makeTestPlan(name string, hideSlots []string, hidePast bool) *models.Plan {
 	}
 }
 
-func makeMeal(slot string, daysFromNow int) models.PlanMeal {
+func makeMeal(slot string, daysFromNow int) domain.PlanMeal {
 	date := time.Now().UTC().
 		Truncate(24*time.Hour).
 		AddDate(0, 0, daysFromNow)
-	return models.PlanMeal{ //nolint:exhaustruct // only relevant fields set in test
+	return domain.PlanMeal{ //nolint:exhaustruct // only relevant fields set in test
 		ID:         uuid.New(),
 		MealSlot:   slot,
 		MealDate:   date,
@@ -74,7 +74,7 @@ func TestRenderICalFeed_ContainsPlanName(t *testing.T) {
 
 func TestRenderICalFeed_NoonSlot(t *testing.T) {
 	plan := makeTestPlan("P", nil, false)
-	meals := []models.PlanMeal{makeMeal("noon", 1)}
+	meals := []domain.PlanMeal{makeMeal("noon", 1)}
 	out := renderICalFeed(plan, meals)
 	assert.Contains(t, out, "BEGIN:VEVENT")
 	assert.Contains(t, out, "T120000")
@@ -83,7 +83,7 @@ func TestRenderICalFeed_NoonSlot(t *testing.T) {
 
 func TestRenderICalFeed_BreakfastSlot(t *testing.T) {
 	plan := makeTestPlan("P", nil, false)
-	meals := []models.PlanMeal{makeMeal("breakfast", 1)}
+	meals := []domain.PlanMeal{makeMeal("breakfast", 1)}
 	out := renderICalFeed(plan, meals)
 	assert.Contains(t, out, "T080000")
 	assert.Contains(t, out, "Breakfast")
@@ -91,7 +91,7 @@ func TestRenderICalFeed_BreakfastSlot(t *testing.T) {
 
 func TestRenderICalFeed_EveningSlot(t *testing.T) {
 	plan := makeTestPlan("P", nil, false)
-	meals := []models.PlanMeal{makeMeal("evening", 1)}
+	meals := []domain.PlanMeal{makeMeal("evening", 1)}
 	out := renderICalFeed(plan, meals)
 	assert.Contains(t, out, "T190000")
 	assert.Contains(t, out, "Evening")
@@ -99,7 +99,7 @@ func TestRenderICalFeed_EveningSlot(t *testing.T) {
 
 func TestRenderICalFeed_HiddenSlotSkipped(t *testing.T) {
 	plan := makeTestPlan("P", []string{"breakfast"}, false)
-	meals := []models.PlanMeal{
+	meals := []domain.PlanMeal{
 		makeMeal("breakfast", 1),
 		makeMeal("noon", 1),
 	}
@@ -110,7 +110,7 @@ func TestRenderICalFeed_HiddenSlotSkipped(t *testing.T) {
 
 func TestRenderICalFeed_HidePastSkipsPastMeals(t *testing.T) {
 	plan := makeTestPlan("P", nil, true)
-	meals := []models.PlanMeal{
+	meals := []domain.PlanMeal{
 		makeMeal("noon", -2), // past
 		makeMeal("noon", 1),  // future
 	}
@@ -122,7 +122,7 @@ func TestRenderICalFeed_RecipeNameTakesPriority(t *testing.T) {
 	plan := makeTestPlan("P", nil, false)
 	meal := makeMeal("noon", 1)
 	meal.RecipeName = "Pasta Carbonara"
-	out := renderICalFeed(plan, []models.PlanMeal{meal})
+	out := renderICalFeed(plan, []domain.PlanMeal{meal})
 	assert.Contains(t, out, "Pasta Carbonara")
 }
 
@@ -131,7 +131,7 @@ func TestRenderICalFeed_ExcludedEntryIncluded(t *testing.T) {
 	entry := makeMeal("noon", 1)
 	entry.CustomName = "Birthday Dinner"
 	entry.ExcludeFromShoppingList = true
-	meals := []models.PlanMeal{entry, makeMeal("evening", 1)}
+	meals := []domain.PlanMeal{entry, makeMeal("evening", 1)}
 	out := renderICalFeed(plan, meals)
 	assert.Equal(t, 2, strings.Count(out, "BEGIN:VEVENT"))
 	assert.Contains(t, out, "Birthday Dinner")
@@ -143,7 +143,7 @@ func TestRenderICalFeed_TwoMealsSameSlot(t *testing.T) {
 	lunch.CustomName = "My Lunch"
 	partner := makeMeal("noon", 1)
 	partner.CustomName = "Partner Lunch"
-	out := renderICalFeed(plan, []models.PlanMeal{lunch, partner})
+	out := renderICalFeed(plan, []domain.PlanMeal{lunch, partner})
 	assert.Equal(t, 2, strings.Count(out, "BEGIN:VEVENT"))
 	assert.Contains(t, out, "UID:"+lunch.ID.String())
 	assert.Contains(t, out, "UID:"+partner.ID.String())
@@ -157,7 +157,7 @@ func TestRenderICalFeed_ExcludedEntryShowsServings(t *testing.T) {
 	entry.CustomName = "Birthday Dinner"
 	entry.Servings = 4
 	entry.ExcludeFromShoppingList = true
-	out := renderICalFeed(plan, []models.PlanMeal{entry})
+	out := renderICalFeed(plan, []domain.PlanMeal{entry})
 	assert.Contains(t, out, "Noon – Birthday Dinner (×4)")
 }
 

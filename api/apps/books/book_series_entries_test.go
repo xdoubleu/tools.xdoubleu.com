@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/internal/kit/testhelper"
 )
@@ -64,7 +64,7 @@ func TestSeriesEntries_StartedWithoutEntry(t *testing.T) {
 	name := "Started Saga " + uuid.NewString()[:8]
 
 	ub := addBookInSeries(t, "Started "+name, name, f64(2))
-	ub.Status = models.StatusRead
+	ub.Status = domain.StatusRead
 	require.NoError(t, testApp.TestSeeds().Services.Books.UpdateStatus(
 		context.Background(), userID, *ub,
 	))
@@ -81,7 +81,7 @@ func TestSeriesEntries_StartedWithoutEntry(t *testing.T) {
 		context.Background(), userID, ub.BookID,
 	)
 	require.NoError(t, err)
-	assert.Equal(t, models.StatusRead, reloaded.Status, "drop leaves book statuses")
+	assert.Equal(t, domain.StatusRead, reloaded.Status, "drop leaves book statuses")
 }
 
 func TestSeriesEntries_EmptyName_InvalidArgument(t *testing.T) {
@@ -114,7 +114,7 @@ func TestSeriesEntries_NotASeries(t *testing.T) {
 	name := "Line " + uuid.NewString()[:8]
 
 	first := addBookInSeries(t, "Line One "+name, name, f64(1))
-	first.Status = models.StatusRead
+	first.Status = domain.StatusRead
 	require.NoError(t, testApp.TestSeeds().Services.Books.UpdateStatus(
 		context.Background(), userID, *first,
 	))

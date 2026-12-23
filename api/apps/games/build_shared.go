@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 )
 
@@ -17,7 +17,7 @@ func (a *Games) BuildSharedSteam(
 	dateStart, dateEnd time.Time,
 ) (*gamesv1.SteamResponse, string, error) {
 	h := a.connectHandler()
-	steam, err := h.SteamResponse(ctx, userID, dateStart, dateEnd, models.PlayModeAll)
+	steam, err := h.SteamResponse(ctx, userID, dateStart, dateEnd, domain.PlayModeAll)
 	if err != nil {
 		return nil, "", err
 	}

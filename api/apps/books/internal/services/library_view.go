@@ -4,34 +4,34 @@ import (
 	"context"
 	"slices"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 // Shelf is a named group of library books.
 type Shelf struct {
 	Name  string
-	Books []models.UserBook
+	Books []domain.UserBook
 }
 
 // LibraryView is a user's library grouped by status.
 type LibraryView struct {
-	Reading  []models.UserBook
-	Wishlist []models.UserBook
-	Finished []models.UserBook
+	Reading  []domain.UserBook
+	Wishlist []domain.UserBook
+	Finished []domain.UserBook
 	Shelves  []Shelf
 }
 
 func groupByStatus(
-	userBooks []models.UserBook,
+	userBooks []domain.UserBook,
 	registeredShelves []string,
 ) []Shelf {
 	// Dropped has no LibraryResponse field, so it flows through as a shelf.
 	standard := map[string]bool{
-		models.StatusToRead:  true,
-		models.StatusReading: true,
-		models.StatusRead:    true,
+		domain.StatusToRead:  true,
+		domain.StatusReading: true,
+		domain.StatusRead:    true,
 	}
-	seen := map[string][]models.UserBook{}
+	seen := map[string][]domain.UserBook{}
 	var order []string
 	for _, ub := range userBooks {
 		if standard[ub.Status] {
@@ -51,7 +51,7 @@ func groupByStatus(
 	}
 	// Dropped is always shown: shelves emptied before the registry existed can't
 	// be recovered from it.
-	alwaysShown := []string{models.StatusDropped}
+	alwaysShown := []string{domain.StatusDropped}
 	for _, name := range alwaysShown {
 		if _, ok := seen[name]; !ok {
 			seen[name] = nil
@@ -87,16 +87,16 @@ func (s *BookService) LibraryView(
 		library[i].ReadSuggestion = files[library[i].BookID].ReadSuggestion()
 	}
 
-	var reading, wishlist, finished []models.UserBook
-	shelfBooks := make([]models.UserBook, 0, len(library))
+	var reading, wishlist, finished []domain.UserBook
+	shelfBooks := make([]domain.UserBook, 0, len(library))
 	for _, ub := range library {
 		shelfBooks = append(shelfBooks, ub)
 		switch ub.Status {
-		case models.StatusReading:
+		case domain.StatusReading:
 			reading = append(reading, ub)
-		case models.StatusToRead:
+		case domain.StatusToRead:
 			wishlist = append(wishlist, ub)
-		case models.StatusRead:
+		case domain.StatusRead:
 			finished = append(finished, ub)
 		}
 	}

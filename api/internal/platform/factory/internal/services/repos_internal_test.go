@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // repoInput builds a RepoInput that passes validation, then lets mod edit it.
@@ -117,7 +117,7 @@ func TestUpdateRequiresEverySetting(t *testing.T) {
 	} {
 		_, err := svc.Update(
 			context.Background(),
-			models.Actor{Kind: models.ActorHuman, ID: "x", Browser: true, Admin: true, Via: ""},
+			domain.Actor{Kind: domain.ActorHuman, ID: "x", Browser: true, Admin: true, Via: ""},
 			uuid.New(), repoInput(mod))
 		assert.Equal(t, http.StatusBadRequest, status(t, err), name)
 	}
@@ -164,25 +164,25 @@ func TestCheckModel(t *testing.T) {
 	for _, model := range []string{
 		"vendor/model", "vendor/model:free", "~deepseek/deepseek-flash-latest",
 	} {
-		assert.NoError(t, checkModel(models.HarnessOpenCode, model), model)
+		assert.NoError(t, checkModel(domain.HarnessOpenCode, model), model)
 	}
 	for _, model := range []string{
 		"", "~", "~/model", "vendor/", "no slash", "-x/model",
 		strings.Repeat("a", maxModelLen+1) + "/b",
 	} {
 		assert.Equal(t, http.StatusBadRequest,
-			status(t, checkModel(models.HarnessOpenCode, model)), model)
+			status(t, checkModel(domain.HarnessOpenCode, model)), model)
 	}
 
-	assert.NoError(t, checkModel(models.HarnessClaudeCode, ""))
+	assert.NoError(t, checkModel(domain.HarnessClaudeCode, ""))
 	assert.Equal(t, http.StatusBadRequest,
-		status(t, checkModel(models.HarnessClaudeCode, "vendor/model")))
+		status(t, checkModel(domain.HarnessClaudeCode, "vendor/model")))
 }
 
 func TestRepoSettingsNeedABrowserSession(t *testing.T) {
 	svc := &RepoService{repo: nil, github: nil}
-	bearer := models.Actor{
-		Kind: models.ActorHuman, ID: "x", Browser: false, Admin: true, Via: "",
+	bearer := domain.Actor{
+		Kind: domain.ActorHuman, ID: "x", Browser: false, Admin: true, Via: "",
 	}
 	in := repoInput(func(*RepoInput) {})
 
@@ -195,36 +195,36 @@ func TestRepoSettingsNeedABrowserSession(t *testing.T) {
 // hashRepos keeps one repo's alert secret hash.
 type hashRepos struct {
 	RepoStore
-	repo models.Repo
+	repo domain.Repo
 }
 
-func newHashRepos(repo models.Repo) *hashRepos {
+func newHashRepos(repo domain.Repo) *hashRepos {
 	return &hashRepos{RepoStore: nil, repo: repo}
 }
 
-func (r *hashRepos) Get(context.Context, uuid.UUID) (*models.Repo, error) {
+func (r *hashRepos) Get(context.Context, uuid.UUID) (*domain.Repo, error) {
 	repo := r.repo
 	return &repo, nil
 }
 
 func (r *hashRepos) SetAlertSecretHash(
 	_ context.Context, _ uuid.UUID, hash string,
-) (*models.Repo, error) {
+) (*domain.Repo, error) {
 	r.repo.AlertSecretHash = hash
 	return &r.repo, nil
 }
 
 func TestTheAlertSecretIsShownOnceAndOnlyItsHashIsKept(t *testing.T) {
-	store := newHashRepos(models.Repo{}) //nolint:exhaustruct // test
+	store := newHashRepos(domain.Repo{}) //nolint:exhaustruct // test
 	svc := NewRepoService(store)
 	ctx := context.Background()
 	id := uuid.New()
 
 	//nolint:exhaustruct // test
-	_, err := svc.RegenerateAlertSecret(ctx, models.Actor{}, id)
+	_, err := svc.RegenerateAlertSecret(ctx, domain.Actor{}, id)
 	require.ErrorIs(t, err, ErrForbidden)
 
-	browser := models.Actor{Browser: true} //nolint:exhaustruct // test
+	browser := domain.Actor{Browser: true} //nolint:exhaustruct // test
 	secret, err := svc.RegenerateAlertSecret(ctx, browser, id)
 	require.NoError(t, err)
 	assert.NotEqual(t, secret, store.repo.AlertSecretHash)
@@ -242,13 +242,13 @@ func TestTheAlertSecretIsShownOnceAndOnlyItsHashIsKept(t *testing.T) {
 
 func TestARepoWithoutAnActiveSecretNeverMatches(t *testing.T) {
 	ctx := context.Background()
-	none := NewRepoService(newHashRepos(models.Repo{})) //nolint:exhaustruct // test
+	none := NewRepoService(newHashRepos(domain.Repo{})) //nolint:exhaustruct // test
 	assert.False(t, none.AlertSecretValid(ctx, uuid.New(), ""))
 	assert.False(t, none.AlertSecretValid(ctx, uuid.New(), "x"))
 
 	at := time.Now()
 	//nolint:exhaustruct // test
-	gone := models.Repo{AlertSecretHash: hashSecret("x"), ArchivedAt: &at}
+	gone := domain.Repo{AlertSecretHash: hashSecret("x"), ArchivedAt: &at}
 	archived := NewRepoService(newHashRepos(gone))
 	assert.False(t, archived.AlertSecretValid(ctx, uuid.New(), "x"))
 }

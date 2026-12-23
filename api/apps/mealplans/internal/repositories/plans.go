@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/mealplans/internal/models"
+	"tools.xdoubleu.com/apps/mealplans/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 	"tools.xdoubleu.com/internal/kit/pagination"
 )
@@ -21,7 +21,7 @@ func (r *PlansRepository) ListForFamily(
 	familyID uuid.UUID,
 	limit int32,
 	offset int32,
-) ([]models.Plan, bool, error) {
+) ([]domain.Plan, bool, error) {
 	safeLimit, sqlLimit := pagination.Clamp(limit)
 
 	rows, err := r.db.Query(ctx, `
@@ -39,9 +39,9 @@ func (r *PlansRepository) ListForFamily(
 	}
 	defer rows.Close()
 
-	var result []models.Plan
+	var result []domain.Plan
 	for rows.Next() {
-		var plan models.Plan
+		var plan domain.Plan
 		if err = rows.Scan(
 			&plan.ID, &plan.OwnerUserID, &plan.FamilyID, &plan.Name,
 			&plan.ICalToken, &plan.CreatedAt, &plan.UpdatedAt,
@@ -64,8 +64,8 @@ func (r *PlansRepository) GetByID(
 	ctx context.Context,
 	id uuid.UUID,
 	familyID uuid.UUID,
-) (*models.Plan, error) {
-	var plan models.Plan
+) (*domain.Plan, error) {
+	var plan domain.Plan
 	err := r.db.QueryRow(ctx, `
 		SELECT p.id, p.owner_user_id, p.family_id, p.name,
 		       p.ical_token, p.created_at, p.updated_at,
@@ -88,8 +88,8 @@ func (r *PlansRepository) GetByID(
 func (r *PlansRepository) GetByICalToken(
 	ctx context.Context,
 	token uuid.UUID,
-) (*models.Plan, error) {
-	var plan models.Plan
+) (*domain.Plan, error) {
+	var plan domain.Plan
 	err := r.db.QueryRow(ctx, `
 		SELECT id, owner_user_id, name,
 		       ical_token, created_at, updated_at,
@@ -110,8 +110,8 @@ func (r *PlansRepository) GetByICalToken(
 
 func (r *PlansRepository) Create(
 	ctx context.Context,
-	plan models.Plan,
-) (*models.Plan, error) {
+	plan domain.Plan,
+) (*domain.Plan, error) {
 	err := r.db.QueryRow(ctx, `
 		INSERT INTO mealplans.plans (owner_user_id, family_id, name)
 		VALUES ($1, $2, $3)
@@ -127,7 +127,7 @@ func (r *PlansRepository) Create(
 
 func (r *PlansRepository) Update(
 	ctx context.Context,
-	plan models.Plan,
+	plan domain.Plan,
 ) error {
 	// ical_hide_slots is NOT NULL; a nil slice would be sent as NULL.
 	if plan.ICalHideSlots == nil {
@@ -178,8 +178,8 @@ func (r *PlansRepository) Delete(
 // ErrResourceNotFound.
 func (r *PlansRepository) CreateMeal(
 	ctx context.Context,
-	meal models.PlanMeal,
-) (*models.PlanMeal, error) {
+	meal domain.PlanMeal,
+) (*domain.PlanMeal, error) {
 	clientID := uuid.NullUUID{UUID: meal.ID, Valid: meal.ID != uuid.Nil}
 	err := r.db.QueryRow(ctx, `
 		INSERT INTO mealplans.plan_meals
@@ -215,7 +215,7 @@ func (r *PlansRepository) DeleteMeal(
 // MoveMeal changes date and slot.
 func (r *PlansRepository) UpdateMeal(
 	ctx context.Context,
-	meal models.PlanMeal,
+	meal domain.PlanMeal,
 ) error {
 	_, err := r.db.Exec(ctx, `
 		UPDATE mealplans.plan_meals
@@ -248,7 +248,7 @@ func (r *PlansRepository) GetMealsInWindow(
 	ctx context.Context,
 	planID uuid.UUID,
 	start, end time.Time,
-) ([]models.PlanMeal, error) {
+) ([]domain.PlanMeal, error) {
 	var rows pgx.Rows
 	var err error
 
@@ -282,9 +282,9 @@ func (r *PlansRepository) GetMealsInWindow(
 	}
 	defer rows.Close()
 
-	var result []models.PlanMeal
+	var result []domain.PlanMeal
 	for rows.Next() {
-		var meal models.PlanMeal
+		var meal domain.PlanMeal
 		var recipeName *string
 		if err = rows.Scan(
 			&meal.ID,
@@ -321,7 +321,7 @@ func (r *PlansRepository) SuggestRecipes(
 	mealDate time.Time,
 	slot string,
 	limit int,
-) ([]models.RecipeSuggestion, error) {
+) ([]domain.RecipeSuggestion, error) {
 	familiar, err := r.familiarSuggestions(
 		ctx, planID, mealDate, slot, max(limit-freshSuggestions, 0),
 	)
@@ -348,7 +348,7 @@ func (r *PlansRepository) familiarSuggestions(
 	mealDate time.Time,
 	slot string,
 	limit int,
-) ([]models.RecipeSuggestion, error) {
+) ([]domain.RecipeSuggestion, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT recipe_id, mode() WITHIN GROUP (ORDER BY servings) AS servings
 		FROM mealplans.plan_meals
@@ -367,9 +367,9 @@ func (r *PlansRepository) familiarSuggestions(
 	}
 	defer rows.Close()
 
-	var result []models.RecipeSuggestion
+	var result []domain.RecipeSuggestion
 	for rows.Next() {
-		var s models.RecipeSuggestion
+		var s domain.RecipeSuggestion
 		if err = rows.Scan(&s.RecipeID, &s.Servings); err != nil {
 			return nil, err
 		}
@@ -389,7 +389,7 @@ func (r *PlansRepository) freshSuggestions(
 	slot string,
 	exclude []uuid.UUID,
 	limit int,
-) ([]models.RecipeSuggestion, error) {
+) ([]domain.RecipeSuggestion, error) {
 	if limit <= 0 {
 		return nil, nil
 	}
@@ -418,9 +418,9 @@ func (r *PlansRepository) freshSuggestions(
 	}
 	defer rows.Close()
 
-	var result []models.RecipeSuggestion
+	var result []domain.RecipeSuggestion
 	for rows.Next() {
-		var s models.RecipeSuggestion
+		var s domain.RecipeSuggestion
 		if err = rows.Scan(&s.RecipeID, &s.Servings); err != nil {
 			return nil, err
 		}

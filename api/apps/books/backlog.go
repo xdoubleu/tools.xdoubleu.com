@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
 )
 
@@ -14,7 +14,7 @@ func (app *Books) ListBacklog(
 	ctx context.Context,
 	userID string,
 ) ([]consumption.BacklogItem, error) {
-	library, err := app.services.Books.GetByStatus(ctx, userID, models.StatusToRead)
+	library, err := app.services.Books.GetByStatus(ctx, userID, domain.StatusToRead)
 	if err != nil {
 		return nil, err
 	}
@@ -22,7 +22,7 @@ func (app *Books) ListBacklog(
 	return backlogItems(app.GetName(), library), nil
 }
 
-func backlogItems(appName string, library []models.UserBook) []consumption.BacklogItem {
+func backlogItems(appName string, library []domain.UserBook) []consumption.BacklogItem {
 	items := make([]consumption.BacklogItem, 0, len(library))
 	for _, ub := range library {
 		if ub.Book == nil || ub.Book.SourceURL != nil {

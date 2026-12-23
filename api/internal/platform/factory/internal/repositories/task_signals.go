@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // observeSignals records the source events named in texts, keeping them open. A
@@ -19,7 +19,7 @@ func (r *TasksRepository) observeSignals(
 ) error {
 	seen := map[string]bool{}
 	for _, text := range texts {
-		for _, ref := range models.ParseSourceRefs(text) {
+		for _, ref := range domain.ParseSourceRefs(text) {
 			key := ref.Source + "\x00" + ref.ExternalID
 			if seen[key] {
 				continue

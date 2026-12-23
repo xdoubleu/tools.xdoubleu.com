@@ -8,9 +8,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/mcptools"
 )
 
@@ -51,7 +51,7 @@ func echoResource(
 }
 
 // withUser puts user, when set, on the context before the next handler.
-func withUser(user *models.User) mcp.Middleware {
+func withUser(user *domain.User) mcp.Middleware {
 	return func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(
 			ctx context.Context, method string, req mcp.Request,
@@ -66,7 +66,7 @@ func withUser(user *models.User) mcp.Middleware {
 
 // connectAs serves toolsOnServer plus a books and a learningpaths resource to a
 // client whose calls carry the given user (none when nil).
-func connectAs(t *testing.T, user *models.User) *mcp.ClientSession {
+func connectAs(t *testing.T, user *domain.User) *mcp.ClientSession {
 	t.Helper()
 	ctx := context.Background()
 
@@ -107,14 +107,14 @@ func toolNames(t *testing.T, session *mcp.ClientSession) []string {
 	return names
 }
 
-func agent(apps ...string) *models.User {
-	u := user(models.RoleAgent)
+func agent(apps ...string) *domain.User {
+	u := user(domain.RoleAgent)
 	u.AppAccess = apps
 	return u
 }
 
-func user(role models.Role) *models.User {
-	return &models.User{
+func user(role domain.Role) *domain.User {
+	return &domain.User{
 		ID: "u", Email: "u@example.com", Role: role,
 		AppAccess: nil, WriteAccess: nil, PrincipalID: "", HasMFA: false, DisplayName: "",
 	}
@@ -190,9 +190,9 @@ func TestAgentCannotUsePrompts(t *testing.T) {
 }
 
 func TestCallersWithoutTheGrantDoNotSeeTheBoardTools(t *testing.T) {
-	for name, u := range map[string]*models.User{
-		"user":    user(models.RoleUser),
-		"service": user(models.RoleService),
+	for name, u := range map[string]*domain.User{
+		"user":    user(domain.RoleUser),
+		"service": user(domain.RoleService),
 		"nobody":  nil,
 	} {
 		session := connectAs(t, u)
@@ -208,17 +208,17 @@ func TestCallersWithoutTheGrantDoNotSeeTheBoardTools(t *testing.T) {
 }
 
 func TestAdminsAndGrantedPeopleSeeTheBoardTools(t *testing.T) {
-	granted := user(models.RoleUser)
+	granted := user(domain.RoleUser)
 	granted.AppAccess = []string{"factory"}
-	for name, u := range map[string]*models.User{
-		"admin":   user(models.RoleAdmin),
+	for name, u := range map[string]*domain.User{
+		"admin":   user(domain.RoleAdmin),
 		"granted": granted,
 	} {
 		assert.Contains(t, toolNames(t, connectAs(t, u)), "factory_list_tasks", name)
 	}
 }
 
-func ctxWith(u *models.User) context.Context {
+func ctxWith(u *domain.User) context.Context {
 	ctx := context.Background()
 	if u != nil {
 		ctx = context.WithValue(ctx, constants.UserContextKey, *u)
@@ -227,11 +227,11 @@ func ctxWith(u *models.User) context.Context {
 }
 
 func TestRequireAgentAdmitsOnlyAnAgentAccount(t *testing.T) {
-	assert.NoError(t, mcptools.RequireAgent(ctxWith(user(models.RoleAgent))))
-	for name, u := range map[string]*models.User{
-		"admin":   user(models.RoleAdmin),
-		"user":    user(models.RoleUser),
-		"service": user(models.RoleService),
+	assert.NoError(t, mcptools.RequireAgent(ctxWith(user(domain.RoleAgent))))
+	for name, u := range map[string]*domain.User{
+		"admin":   user(domain.RoleAdmin),
+		"user":    user(domain.RoleUser),
+		"service": user(domain.RoleService),
 		"nobody":  nil,
 	} {
 		err := mcptools.RequireAgent(ctxWith(u))
@@ -241,23 +241,23 @@ func TestRequireAgentAdmitsOnlyAnAgentAccount(t *testing.T) {
 }
 
 func TestWriteNeedsTheWriteLevelForAnAgentAndAnyAccessForAPerson(t *testing.T) {
-	granted := func(role models.Role, access, write []string) *models.User {
+	granted := func(role domain.Role, access, write []string) *domain.User {
 		u := user(role)
 		u.AppAccess, u.WriteAccess = access, write
 		return u
 	}
 	for name, tc := range map[string]struct {
-		user      *models.User
+		user      *domain.User
 		read, wrt bool
 	}{
-		"admin":        {user(models.RoleAdmin), true, true},
-		"person":       {granted(models.RoleUser, []string{"books"}, nil), true, true},
-		"person other": {granted(models.RoleUser, []string{"feeds"}, nil), false, false},
-		"agent read":   {granted(models.RoleAgent, []string{"books"}, nil), true, false},
+		"admin":        {user(domain.RoleAdmin), true, true},
+		"person":       {granted(domain.RoleUser, []string{"books"}, nil), true, true},
+		"person other": {granted(domain.RoleUser, []string{"feeds"}, nil), false, false},
+		"agent read":   {granted(domain.RoleAgent, []string{"books"}, nil), true, false},
 		"agent write": {
-			granted(models.RoleAgent, []string{"books"}, []string{"books"}), true, true,
+			granted(domain.RoleAgent, []string{"books"}, []string{"books"}), true, true,
 		},
-		"agent no grant": {user(models.RoleAgent), false, false},
+		"agent no grant": {user(domain.RoleAgent), false, false},
 		"nobody":         {nil, false, false},
 	} {
 		assert.Equal(t, tc.read,
@@ -295,15 +295,15 @@ func TestWithoutTheObservabilityGrantAnAgentSeesNoObservabilityTools(t *testing.
 }
 
 func TestCanObserveByRoleAndGrant(t *testing.T) {
-	withRole := func(u *models.User) context.Context {
+	withRole := func(u *domain.User) context.Context {
 		if u == nil {
 			return context.Background()
 		}
 		return context.WithValue(context.Background(), constants.UserContextKey, *u)
 	}
-	assert.True(t, mcptools.CanObserve(withRole(user(models.RoleAdmin)), "get_logs"))
-	assert.True(t, mcptools.CanObserve(withRole(user(models.RoleService)), "get_logs"))
-	assert.False(t, mcptools.CanObserve(withRole(user(models.RoleUser)), "get_logs"))
+	assert.True(t, mcptools.CanObserve(withRole(user(domain.RoleAdmin)), "get_logs"))
+	assert.True(t, mcptools.CanObserve(withRole(user(domain.RoleService)), "get_logs"))
+	assert.False(t, mcptools.CanObserve(withRole(user(domain.RoleUser)), "get_logs"))
 	assert.False(t, mcptools.CanObserve(withRole(nil), "get_logs"))
 	assert.False(t, mcptools.CanObserve(withRole(agent("factory")), "get_logs"))
 	granted := agent(mcptools.ObservabilityGrant)
@@ -317,7 +317,7 @@ func TestAgentActsAsItsPrincipalOnPerUserApps(t *testing.T) {
 	ctx := context.Background()
 	seen := map[string]string{}
 	record := func(c context.Context, name string) {
-		u := contexttools.GetValue[models.User](c, constants.UserContextKey)
+		u := contexttools.GetValue[domain.User](c, constants.UserContextKey)
 		seen[name] = u.ID + "/" + string(u.Role)
 	}
 

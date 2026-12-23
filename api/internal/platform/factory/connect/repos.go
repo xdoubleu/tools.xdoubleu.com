@@ -5,7 +5,7 @@ import (
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 	"tools.xdoubleu.com/internal/platform/factory/present"
 )
@@ -18,14 +18,14 @@ var _ factoryv1connect.RepoServiceHandler = (*repoConnectHandler)(nil)
 
 // harnessFromProto reads unspecified as Claude Code, what a runner that does not
 // report one ran; an unknown value maps to one the service rejects.
-func harnessFromProto(h factoryv1.Harness) models.Harness {
+func harnessFromProto(h factoryv1.Harness) domain.Harness {
 	switch h {
 	case factoryv1.Harness_HARNESS_CLAUDE_CODE, factoryv1.Harness_HARNESS_UNSPECIFIED:
-		return models.HarnessClaudeCode
+		return domain.HarnessClaudeCode
 	case factoryv1.Harness_HARNESS_OPENCODE:
-		return models.HarnessOpenCode
+		return domain.HarnessOpenCode
 	}
-	return models.HarnessInvalid
+	return domain.HarnessInvalid
 }
 
 func protoAccess(a services.RepoAccess) factoryv1.GitHubAccess {
@@ -40,7 +40,7 @@ func protoAccess(a services.RepoAccess) factoryv1.GitHubAccess {
 
 func (h *repoConnectHandler) protoRepo(
 	ctx context.Context,
-	r *models.Repo,
+	r *domain.Repo,
 ) *factoryv1.Repo {
 	access := h.app.Services.Repos.Access(ctx, r)
 	out := protoRepo(r)
@@ -49,7 +49,7 @@ func (h *repoConnectHandler) protoRepo(
 	return out
 }
 
-func protoRepo(r *models.Repo) *factoryv1.Repo {
+func protoRepo(r *domain.Repo) *factoryv1.Repo {
 	return &factoryv1.Repo{
 		Id:                r.ID.String(),
 		Owner:             r.Owner,

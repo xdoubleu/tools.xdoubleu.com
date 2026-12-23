@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
@@ -20,8 +20,8 @@ const feedColumns = `id, user_id, url, title, source_type,
 	inbound_token, etag, last_modified, last_fetched_at, last_error,
 	consecutive_failures, notified_at, expiry_days, created_at, updated_at`
 
-func scanFeed(row pgx.Row) (*models.Feed, error) {
-	var f models.Feed
+func scanFeed(row pgx.Row) (*domain.Feed, error) {
+	var f domain.Feed
 	var url *string
 	err := row.Scan(
 		&f.ID,
@@ -53,7 +53,7 @@ func scanFeed(row pgx.Row) (*models.Feed, error) {
 func (repo *FeedsRepository) List(
 	ctx context.Context,
 	userID string,
-) ([]models.Feed, error) {
+) ([]domain.Feed, error) {
 	query := `
 		SELECT ` + feedColumns + `
 		FROM feeds.feeds
@@ -64,7 +64,7 @@ func (repo *FeedsRepository) List(
 }
 
 // ListAll returns every pollable (rss/scrape) feed across all users.
-func (repo *FeedsRepository) ListAll(ctx context.Context) ([]models.Feed, error) {
+func (repo *FeedsRepository) ListAll(ctx context.Context) ([]domain.Feed, error) {
 	query := `
 		SELECT ` + feedColumns + `
 		FROM feeds.feeds
@@ -75,7 +75,7 @@ func (repo *FeedsRepository) ListAll(ctx context.Context) ([]models.Feed, error)
 }
 
 // ListUnhealthy returns every failing feed across all users.
-func (repo *FeedsRepository) ListUnhealthy(ctx context.Context) ([]models.Feed, error) {
+func (repo *FeedsRepository) ListUnhealthy(ctx context.Context) ([]domain.Feed, error) {
 	query := `
 		SELECT ` + feedColumns + `
 		FROM feeds.feeds
@@ -89,14 +89,14 @@ func (repo *FeedsRepository) queryFeeds(
 	ctx context.Context,
 	query string,
 	args ...any,
-) ([]models.Feed, error) {
+) ([]domain.Feed, error) {
 	rows, err := repo.db.Query(ctx, query, args...)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 	defer rows.Close()
 
-	var out []models.Feed
+	var out []domain.Feed
 	for rows.Next() {
 		f, scanErr := scanFeed(rows)
 		if scanErr != nil {
@@ -116,7 +116,7 @@ func (repo *FeedsRepository) GetByID(
 	ctx context.Context,
 	userID string,
 	id uuid.UUID,
-) (*models.Feed, error) {
+) (*domain.Feed, error) {
 	query := `
 		SELECT ` + feedColumns + `
 		FROM feeds.feeds
@@ -133,15 +133,15 @@ func (repo *FeedsRepository) GetByID(
 // email feeds, maps to database.ErrResourceConflict.
 func (repo *FeedsRepository) Insert(
 	ctx context.Context,
-	feed models.Feed,
-) (*models.Feed, error) {
+	feed domain.Feed,
+) (*domain.Feed, error) {
 	var url *string
 	if feed.URL != "" {
 		url = &feed.URL
 	}
 	sourceType := feed.SourceType
 	if sourceType == "" {
-		sourceType = models.FeedSourceRSS
+		sourceType = domain.FeedSourceRSS
 	}
 
 	query := `
@@ -165,7 +165,7 @@ func (repo *FeedsRepository) Insert(
 func (repo *FeedsRepository) GetByInboundTokenHash(
 	ctx context.Context,
 	hash string,
-) (*models.Feed, error) {
+) (*domain.Feed, error) {
 	query := `
 		SELECT ` + feedColumns + `
 		FROM feeds.feeds
@@ -226,7 +226,7 @@ func (repo *FeedsRepository) SetFetchResult(
 	ctx context.Context,
 	id uuid.UUID,
 	etag, lastModified, fetchErr *string,
-) (*models.Feed, error) {
+) (*domain.Feed, error) {
 	query := `
 		UPDATE feeds.feeds
 		SET etag          = COALESCE($2, etag),

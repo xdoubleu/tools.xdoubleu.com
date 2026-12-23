@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/testhelper"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/repositories"
 )
 
@@ -26,11 +26,11 @@ func TestLogsInsertAndQuery(t *testing.T) {
 	repo := repositories.NewLogsRepository(testDB)
 	now := time.Now()
 
-	require.NoError(t, repo.Insert(t.Context(), models.LogEntry{
+	require.NoError(t, repo.Insert(t.Context(), domain.LogEntry{
 		OccurredAt: now, Source: "api", Level: "info", Message: "api hello",
 		AttrsJSON: []byte(`{"a":1}`),
 	}))
-	require.NoError(t, repo.Insert(t.Context(), models.LogEntry{
+	require.NoError(t, repo.Insert(t.Context(), domain.LogEntry{
 		OccurredAt: now.Add(time.Second), Source: "web", Level: "error",
 		Message: "web oops", AttrsJSON: nil,
 	}))
@@ -72,7 +72,7 @@ func TestLogsInsertBatch(t *testing.T) {
 			clearLogs(t)
 			repo := repositories.NewLogsRepository(pool)
 			now := time.Now()
-			require.NoError(t, repo.InsertBatch(t.Context(), []models.LogEntry{
+			require.NoError(t, repo.InsertBatch(t.Context(), []domain.LogEntry{
 				{
 					OccurredAt: now, Source: "api", Level: "INFO",
 					Message: "first", AttrsJSON: []byte(`{"a":1}`),
@@ -96,7 +96,7 @@ func TestLogsInsertBatch_FailsWholeBatch(t *testing.T) {
 	repo := repositories.NewLogsRepository(testDB)
 	now := time.Now()
 
-	err := repo.InsertBatch(t.Context(), []models.LogEntry{
+	err := repo.InsertBatch(t.Context(), []domain.LogEntry{
 		{OccurredAt: now, Source: "api", Level: "INFO", Message: "ok", AttrsJSON: nil},
 		{
 			OccurredAt: now, Source: "api", Level: "INFO", Message: "bad",
@@ -127,13 +127,13 @@ func insertLog(
 	attrs []byte,
 ) {
 	t.Helper()
-	require.NoError(t, repo.Insert(t.Context(), models.LogEntry{
+	require.NoError(t, repo.Insert(t.Context(), domain.LogEntry{
 		OccurredAt: at, Source: "api", Level: level, Message: message,
 		AttrsJSON: attrs,
 	}))
 }
 
-func messages(entries []models.LogEntry) []string {
+func messages(entries []domain.LogEntry) []string {
 	out := make([]string, len(entries))
 	for i, e := range entries {
 		out[i] = e.Message
@@ -219,11 +219,11 @@ func TestLogsPruneOlderThan(t *testing.T) {
 	repo := repositories.NewLogsRepository(testDB)
 
 	old := time.Now().AddDate(0, 0, -60)
-	require.NoError(t, repo.Insert(t.Context(), models.LogEntry{
+	require.NoError(t, repo.Insert(t.Context(), domain.LogEntry{
 		OccurredAt: old, Source: "api", Level: "info", Message: "old",
 		AttrsJSON: nil,
 	}))
-	require.NoError(t, repo.Insert(t.Context(), models.LogEntry{
+	require.NoError(t, repo.Insert(t.Context(), domain.LogEntry{
 		OccurredAt: time.Now(), Source: "api", Level: "info", Message: "fresh",
 		AttrsJSON: nil,
 	}))
@@ -243,7 +243,7 @@ func TestLogsQuery_RespectsLimit(t *testing.T) {
 	repo := repositories.NewLogsRepository(testDB)
 	now := time.Now()
 	for i := range 3 {
-		require.NoError(t, repo.Insert(t.Context(), models.LogEntry{
+		require.NoError(t, repo.Insert(t.Context(), domain.LogEntry{
 			OccurredAt: now.Add(time.Duration(i) * time.Second), Source: "api",
 			Level: "info", Message: "entry", AttrsJSON: nil,
 		}))

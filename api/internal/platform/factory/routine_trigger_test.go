@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/testhelper"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/factory"
 )
 
@@ -282,7 +282,7 @@ func TestTheJobsProgressRepliesInTheAlertThread(t *testing.T) {
 	for _, acc := range accounts.accounts {
 		userID = acc.userID
 	}
-	agent := asUser(models.RoleAgent)
+	agent := asUser(domain.RoleAgent)
 	agent.ID = userID
 	session := mcpSessionOn(t, env.app, agent)
 
@@ -318,7 +318,7 @@ func TestAJobWithoutAThreadHasNoProgressToPost(t *testing.T) {
 	for _, acc := range accounts.accounts {
 		userID = acc.userID
 	}
-	agent := asUser(models.RoleAgent)
+	agent := asUser(domain.RoleAgent)
 	agent.ID = userID
 	session := mcpSessionOn(t, env.app, agent)
 
@@ -330,7 +330,7 @@ func TestAJobWithoutAThreadHasNoProgressToPost(t *testing.T) {
 	_, replies := threads.snapshot()
 	assert.Empty(t, replies)
 
-	plain := mcpSessionOn(t, env.app, asUser(models.RoleAgent))
+	plain := mcpSessionOn(t, env.app, asUser(domain.RoleAgent))
 	out, err = callTool(t, plain, "factory_job_progress", map[string]any{"text": "hi"})
 	require.NoError(t, err)
 	assert.Equal(t, false, out["posted"])

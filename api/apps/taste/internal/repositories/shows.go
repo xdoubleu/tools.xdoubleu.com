@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/taste/internal/models"
+	"tools.xdoubleu.com/apps/taste/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
@@ -25,8 +25,8 @@ const showColumns = `id, user_id, itunes_id, title, author, artwork_url,
 // iTunes metadata and keeps its added_at.
 func (r *ShowsRepository) Add(
 	ctx context.Context,
-	s models.Show,
-) (*models.Show, error) {
+	s domain.Show,
+) (*domain.Show, error) {
 	return scanShow(r.db.QueryRow(ctx, `
 		INSERT INTO podcasts.shows
 			(user_id, itunes_id, title, author, artwork_url, apple_url)
@@ -45,7 +45,7 @@ func (r *ShowsRepository) Add(
 func (r *ShowsRepository) List(
 	ctx context.Context,
 	userID string,
-) ([]models.Show, error) {
+) ([]domain.Show, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT `+showColumns+`
 		FROM podcasts.shows
@@ -56,7 +56,7 @@ func (r *ShowsRepository) List(
 	}
 	defer rows.Close()
 
-	out := []models.Show{}
+	out := []domain.Show{}
 	for rows.Next() {
 		s, scanErr := scanShow(rows)
 		if scanErr != nil {
@@ -114,8 +114,8 @@ type rowScanner interface {
 	Scan(dest ...any) error
 }
 
-func scanShow(row rowScanner) (*models.Show, error) {
-	var s models.Show
+func scanShow(row rowScanner) (*domain.Show, error) {
+	var s domain.Show
 	err := row.Scan(
 		&s.ID, &s.UserID, &s.ITunesID, &s.Title, &s.Author, &s.ArtworkURL,
 		&s.AppleURL, &s.AddedAt,

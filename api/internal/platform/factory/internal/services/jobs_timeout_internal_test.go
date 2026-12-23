@@ -8,15 +8,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 type createJobs struct {
 	JobStore
-	created []models.Job
+	created []domain.Job
 }
 
-func (c *createJobs) Create(_ context.Context, j models.Job) (*models.Job, error) {
+func (c *createJobs) Create(_ context.Context, j domain.Job) (*domain.Job, error) {
 	c.created = append(c.created, j)
 	return &j, nil
 }
@@ -24,7 +24,7 @@ func (c *createJobs) Create(_ context.Context, j models.Job) (*models.Job, error
 func TestATimedOutJobIsRetriedOnceFromItsSession(t *testing.T) {
 	store := &createJobs{}          //nolint:exhaustruct // test
 	svc := &JobService{jobs: store} //nolint:exhaustruct // test
-	job := &models.Job{             //nolint:exhaustruct // test
+	job := &domain.Job{             //nolint:exhaustruct // test
 		ID: uuid.New(), TaskID: uuid.New(), Branch: "agent/x", SessionID: "s1",
 		Prompt: "do it",
 	}
@@ -33,7 +33,7 @@ func TestATimedOutJobIsRetriedOnceFromItsSession(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, ok)
 	require.Len(t, store.created, 1)
-	assert.Equal(t, models.TimeoutRetryAuthor, store.created[0].CreatedBy)
+	assert.Equal(t, domain.TimeoutRetryAuthor, store.created[0].CreatedBy)
 	assert.Equal(t, timeoutContinuation, store.created[0].Prompt)
 	assert.Equal(t, "agent/x", store.created[0].Branch)
 
@@ -41,7 +41,7 @@ func TestATimedOutJobIsRetriedOnceFromItsSession(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, ok, "only a timeout is retried")
 
-	job.CreatedBy = models.TimeoutRetryAuthor
+	job.CreatedBy = domain.TimeoutRetryAuthor
 	ok, err = svc.retryTimeout(t.Context(), job, "Timed out after 60 minutes.")
 	require.NoError(t, err)
 	assert.False(t, ok, "a retry is not retried again")

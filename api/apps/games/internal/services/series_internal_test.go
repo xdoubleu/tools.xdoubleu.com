@@ -8,27 +8,27 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 )
 
 type fakeSeriesStore struct {
-	games []models.SeriesGame
+	games []domain.SeriesGame
 	err   error
 }
 
 func (f fakeSeriesStore) GetSeriesGames(
 	context.Context,
 	string,
-) ([]models.SeriesGame, error) {
+) ([]domain.SeriesGame, error) {
 	return f.games, f.err
 }
 
 func seriesGame(
 	id int, name, qid, label, pos string, playtime int, rate string,
-) models.SeriesGame {
+) domain.SeriesGame {
 	//nolint:exhaustruct // only what the grouping reads
-	return models.SeriesGame{
-		Game: models.Game{
+	return domain.SeriesGame{
+		Game: domain.Game{
 			ID: id, Name: name, Playtime: playtime, CompletionRate: rate,
 		},
 		SeriesQID:   qid,
@@ -38,7 +38,7 @@ func seriesGame(
 }
 
 func TestGetSeries(t *testing.T) {
-	svc := NewSeriesService(fakeSeriesStore{err: nil, games: []models.SeriesGame{
+	svc := NewSeriesService(fakeSeriesStore{err: nil, games: []domain.SeriesGame{
 		seriesGame(1, "Solo", "Q9", "Solo Saga", "", 0, "0.00"),
 		seriesGame(2, "B2", "Q1", "Alpha", "10", 120, "100.00"),
 		seriesGame(3, "B1", "Q1", "Alpha", "2", 60, "50.00"),
@@ -64,7 +64,7 @@ func TestGetSeries(t *testing.T) {
 }
 
 func TestGetSeriesTieBreaksByName(t *testing.T) {
-	got := groupSeries([]models.SeriesGame{
+	got := groupSeries([]domain.SeriesGame{
 		seriesGame(1, "x", "Q2", "beta", "1", 0, "0.00"),
 		seriesGame(2, "y", "Q1", "Alpha", "1", 0, "0.00"),
 	})

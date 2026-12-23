@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"net/url"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 // recordStoreSync links the store books of an upstream sync page to the
@@ -62,11 +62,11 @@ func (p *Protocol) mirrorStoreState(
 	reading.EntitlementID = id
 
 	outcome, err := p.d.Library.RecordKoboStoreReading(ctx, userID, reading)
-	if err == nil && outcome == models.KoboStoreUnrecorded {
-		var sb *models.KoboStoreBook
+	if err == nil && outcome == domain.KoboStoreUnrecorded {
+		var sb *domain.KoboStoreBook
 		if sb, err = p.fetchStoreMetadata(ctx, hdr, id); err == nil {
 			err = p.d.Library.LinkKoboStoreBooks(
-				ctx, userID, []models.KoboStoreBook{*sb},
+				ctx, userID, []domain.KoboStoreBook{*sb},
 			)
 		}
 		if err == nil {
@@ -77,7 +77,7 @@ func (p *Protocol) mirrorStoreState(
 	case err != nil:
 		p.d.Logger.WarnContext(ctx, "mirroring kobo store reading state failed",
 			"entitlement_id", id, "err", err)
-	case outcome != models.KoboStoreMirrored:
+	case outcome != domain.KoboStoreMirrored:
 		p.d.Logger.InfoContext(ctx, "kobo store reading state not mirrored",
 			"entitlement_id", id, "percent", reading.Percent, "outcome", outcome,
 			"progress_percent", state.CurrentBookmark.ProgressPercent,
@@ -91,7 +91,7 @@ func (p *Protocol) fetchStoreMetadata(
 	ctx context.Context,
 	src http.Header,
 	id string,
-) (*models.KoboStoreBook, error) {
+) (*domain.KoboStoreBook, error) {
 	targetURL := p.d.StoreBaseURL + "/v1/library/" + url.PathEscape(id) + "/metadata"
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, targetURL, nil)

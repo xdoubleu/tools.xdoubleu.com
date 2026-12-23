@@ -4,7 +4,7 @@ import (
 	"math"
 	"strings"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/services"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 )
@@ -40,7 +40,7 @@ func protoSeries(
 
 // SeriesFromProto trims the name (empty means no series) and drops a
 // position that isn't a finite non-negative number.
-func SeriesFromProto(name string, position *float64) *models.BookSeries {
+func SeriesFromProto(name string, position *float64) *domain.BookSeries {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return nil
@@ -49,7 +49,7 @@ func SeriesFromProto(name string, position *float64) *models.BookSeries {
 		(*position < 0 || math.IsNaN(*position) || math.IsInf(*position, 0)) {
 		position = nil
 	}
-	return &models.BookSeries{Name: name, Position: position, PositionEnd: nil, Total: nil}
+	return &domain.BookSeries{Name: name, Position: position, PositionEnd: nil, Total: nil}
 }
 
 func protoSeriesState(state services.SeriesState) booksv1.SeriesState {
@@ -92,7 +92,7 @@ func ListSeriesResponse(series []services.SeriesSummary) *booksv1.ListSeriesResp
 
 // withPositionEnd sets the covered range's end on a series from the wire; an
 // end that isn't a finite number past the position is dropped.
-func withPositionEnd(series *models.BookSeries, end *float64) *models.BookSeries {
+func withPositionEnd(series *domain.BookSeries, end *float64) *domain.BookSeries {
 	if series == nil || series.Position == nil || end == nil ||
 		math.IsNaN(*end) || math.IsInf(*end, 0) || *end <= *series.Position {
 		return series

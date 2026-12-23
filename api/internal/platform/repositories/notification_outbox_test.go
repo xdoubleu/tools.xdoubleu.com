@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/repositories"
 )
 
@@ -48,7 +48,7 @@ func TestNotificationOutboxLifecycle(t *testing.T) {
 	require.NoError(t, repo.MarkFailed(ctx, second, "gave up"))
 	depth, err := repo.Depth(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, models.OutboxDepth{Pending: 0, Failed: 1}, depth)
+	assert.Equal(t, domain.OutboxDepth{Pending: 0, Failed: 1}, depth)
 
 	var lastErr string
 	require.NoError(t, testDB.QueryRow(ctx,
@@ -59,5 +59,5 @@ func TestNotificationOutboxLifecycle(t *testing.T) {
 	require.NoError(t, repo.PruneFinished(ctx, now.Add(time.Minute)))
 	depth, err = repo.Depth(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, models.OutboxDepth{Pending: 0, Failed: 0}, depth)
+	assert.Equal(t, domain.OutboxDepth{Pending: 0, Failed: 0}, depth)
 }

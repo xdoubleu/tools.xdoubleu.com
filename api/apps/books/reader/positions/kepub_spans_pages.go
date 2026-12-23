@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/services/conversion"
 )
 
@@ -69,7 +69,7 @@ func (m *spanMap) anchorFor(page int) (pageAnchor, bool) {
 }
 
 // pageLocation is the first span at or after page's anchor.
-func (m *spanMap) pageLocation(page int) *models.KoboLocation {
+func (m *spanMap) pageLocation(page int) *domain.KoboLocation {
 	a, ok := m.anchorFor(page)
 	if !ok {
 		return nil
@@ -81,7 +81,7 @@ func (m *spanMap) pageLocation(page int) *models.KoboLocation {
 			i = sort.Search(len(spans), func(i int) bool { return spans[i].start >= a.start })
 		}
 		if i < len(spans) {
-			return &models.KoboLocation{
+			return &domain.KoboLocation{
 				Source: m.docs[doc].href, Type: koboSpanType, Value: spans[i].id.String(),
 			}
 		}
@@ -92,7 +92,7 @@ func (m *spanMap) pageLocation(page int) *models.KoboLocation {
 // readerPosition is pos of a PDF-sourced book in both of the web reader's
 // forms: a page gains its anchor's href and offset, an href and offset the
 // page whose anchor precedes it. nil when pos can't be translated.
-func (m *spanMap) readerPosition(pos models.ReadingPosition) *models.ReadingPosition {
+func (m *spanMap) readerPosition(pos domain.ReadingPosition) *domain.ReadingPosition {
 	if !m.pdf {
 		return nil
 	}
@@ -101,7 +101,7 @@ func (m *spanMap) readerPosition(pos models.ReadingPosition) *models.ReadingPosi
 		if !ok {
 			return nil
 		}
-		return &models.ReadingPosition{
+		return &domain.ReadingPosition{
 			Href: m.docs[a.doc].href, Offset: int(a.start), Page: pos.Page,
 		}
 	}
@@ -114,5 +114,5 @@ func (m *spanMap) readerPosition(pos models.ReadingPosition) *models.ReadingPosi
 	if page == 0 {
 		return nil
 	}
-	return &models.ReadingPosition{Href: m.docs[doc].href, Offset: pos.Offset, Page: page}
+	return &domain.ReadingPosition{Href: m.docs[doc].href, Offset: pos.Offset, Page: page}
 }

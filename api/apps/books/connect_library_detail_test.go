@@ -10,13 +10,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/services"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/internal/kit/testhelper"
 )
 
-func addTestBookWithISBN(t *testing.T, title, isbn string) *models.UserBook {
+func addTestBookWithISBN(t *testing.T, title, isbn string) *domain.UserBook {
 	t.Helper()
 	ext := services.SourceProposal{ //nolint:exhaustruct //optional fields not needed
 		Source:   "manual",
@@ -26,7 +26,7 @@ func addTestBookWithISBN(t *testing.T, title, isbn string) *models.UserBook {
 		CoverURL: "https://example.com/cover.jpg",
 	}
 	ub, err := testApp.TestSeeds().Services.Books.AddToLibrary(
-		context.Background(), userID, ext, models.StatusToRead, []string{},
+		context.Background(), userID, ext, domain.StatusToRead, []string{},
 	)
 	require.NoError(t, err)
 	require.NotNil(t, ub)
@@ -46,7 +46,7 @@ func TestConnectGetLibrary_WithVariousBooksAndShelves(t *testing.T) {
 	bookC := addTestBookWithISBN(t, "CovNilRating-"+uid, "9780000000003")
 
 	readingReq := &booksv1.UpdateBookStatusRequest{
-		BookId: bookA.BookID.String(), Status: models.StatusReading,
+		BookId: bookA.BookID.String(), Status: domain.StatusReading,
 	}
 	_, err := newBooksTestClient(
 		t,
@@ -54,7 +54,7 @@ func TestConnectGetLibrary_WithVariousBooksAndShelves(t *testing.T) {
 	require.NoError(t, err)
 
 	readReq := &booksv1.UpdateBookStatusRequest{
-		BookId: bookB.BookID.String(), Status: models.StatusRead, Rating: "4",
+		BookId: bookB.BookID.String(), Status: domain.StatusRead, Rating: "4",
 	}
 	_, err = newBooksTestClient(
 		t,
@@ -72,7 +72,7 @@ func TestConnectGetLibrary_WithVariousBooksAndShelves(t *testing.T) {
 	bookD := addTestBookWithISBN(t, "CovCustomA-"+uid, "9780000000004")
 	bookE := addTestBookWithISBN(t, "CovCustomB-"+uid, "9780000000005")
 	for _, tc := range []struct {
-		book   *models.UserBook
+		book   *domain.UserBook
 		status string
 	}{
 		{bookC, "alpha-shelf"},
@@ -113,7 +113,7 @@ func TestConnectUpdateBookStatus_ZeroRating(t *testing.T) {
 
 	req := &booksv1.UpdateBookStatusRequest{
 		BookId:    book.BookID.String(),
-		Status:    models.StatusReading,
+		Status:    domain.StatusReading,
 		Favourite: false,
 		Rating:    "0",
 	}
@@ -134,7 +134,7 @@ func TestConnectUpdateBookStatus_NegativeRating(t *testing.T) {
 
 	req := &booksv1.UpdateBookStatusRequest{
 		BookId:    book.BookID.String(),
-		Status:    models.StatusReading,
+		Status:    domain.StatusReading,
 		Favourite: false,
 		Rating:    "-1",
 	}
@@ -156,7 +156,7 @@ func TestConnectUpdateBookStatus_OutOfRangeRating(t *testing.T) {
 
 	req := &booksv1.UpdateBookStatusRequest{
 		BookId:    book.BookID.String(),
-		Status:    models.StatusReading,
+		Status:    domain.StatusReading,
 		Favourite: false,
 		Rating:    "6",
 	}
@@ -275,13 +275,13 @@ func TestConnectGetLibrary_FormatsPopulated(t *testing.T) {
 	uid := uuid.New().String()[:8]
 	book := addTestBookWithISBN(t, "FormatsBook-"+uid, "9780000099001")
 
-	pdfFile := models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+	pdfFile := domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 		BookID:     book.BookID,
 		UserID:     userID,
-		Format:     models.FileFormatPDF,
+		Format:     domain.FileFormatPDF,
 		StorageKey: "users/test/books/pdf/formats-lib.pdf",
 		SizeBytes:  512,
-		Status:     models.FileStatusReady,
+		Status:     domain.FileStatusReady,
 	}
 	_, err := testApp.TestSeeds().Repositories.BookFiles.Insert(ctx, pdfFile)
 	require.NoError(t, err)
@@ -296,8 +296,8 @@ func TestConnectGetLibrary_FormatsPopulated(t *testing.T) {
 	var found bool
 	for _, ub := range resp.Library.Wishlist {
 		if ub.BookId == book.BookID.String() {
-			assert.Contains(t, ub.Formats, models.FileFormatPDF)
-			assert.NotContains(t, ub.Formats, models.FileFormatEPUB)
+			assert.Contains(t, ub.Formats, domain.FileFormatPDF)
+			assert.NotContains(t, ub.Formats, domain.FileFormatEPUB)
 			found = true
 			break
 		}

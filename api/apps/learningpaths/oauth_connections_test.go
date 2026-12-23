@@ -11,8 +11,8 @@ import (
 	"golang.org/x/oauth2"
 
 	"tools.xdoubleu.com/apps/learningpaths/internal/repositories"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/crypto"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/oauthconn"
 )
 
@@ -25,7 +25,7 @@ func TestOAuthConnectionsRepository_RoundTrip(t *testing.T) {
 
 	ctx := t.Context()
 	user := "oauth-roundtrip-user"
-	provider := sharedmodels.OAuthProviderTodoist
+	provider := shareddomain.OAuthProviderTodoist
 
 	//nolint:exhaustruct //other fields unused by this test
 	tok := &oauth2.Token{
@@ -68,7 +68,7 @@ func TestOAuthConnectionsRepository_EncryptionNotConfigured(t *testing.T) {
 
 	ctx := t.Context()
 	user := "oauth-no-key-user"
-	provider := sharedmodels.OAuthProviderTodoist
+	provider := shareddomain.OAuthProviderTodoist
 	//nolint:exhaustruct //other fields unused by this test
 	tok := &oauth2.Token{AccessToken: "access-1"}
 
@@ -110,7 +110,7 @@ func TestOAuthConnectionsRepository_ReadsExistingCiphertext(t *testing.T) {
 
 	ctx := t.Context()
 	user := "oauth-existing-ciphertext-user"
-	provider := sharedmodels.OAuthProviderTodoist
+	provider := shareddomain.OAuthProviderTodoist
 
 	_, err = testDB.Exec(ctx, `
 		INSERT INTO learningpaths.oauth_connections

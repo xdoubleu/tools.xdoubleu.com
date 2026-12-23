@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const (
@@ -113,7 +113,7 @@ const DefaultAlertRepo = "xdoubleu/tools.xdoubleu.com"
 func (s *JobService) alertRepo(
 	ctx context.Context,
 	alert Alert,
-) (*models.Repo, error) {
+) (*domain.Repo, error) {
 	ref := strings.TrimSpace(alert.RepoRef)
 	if ref == "" {
 		ref = alert.Labels["repo"]
@@ -187,9 +187,9 @@ func (s *JobService) TriggerAlert(
 // post is not the alert's failure: the job still runs, without a thread.
 func (s *JobService) openThread(
 	ctx context.Context,
-	job *models.Job,
+	job *domain.Job,
 	alert Alert,
-	repo *models.Repo,
+	repo *domain.Repo,
 ) {
 	text := ":rotating_light: *Critical alert* " + escape(clip(alert.Rule)) +
 		": " + escape(clip(alert.Summary)) + "\nRoutine " + alert.Routine +
@@ -209,7 +209,7 @@ func (s *JobService) openThread(
 // threadReply adds text to the job's alert thread; a job without one says nothing.
 func (s *JobService) threadReply(
 	ctx context.Context,
-	job *models.Job,
+	job *domain.Job,
 	text string,
 ) {
 	if s.threads == nil || job.SlackThreadTS == "" {
@@ -219,7 +219,7 @@ func (s *JobService) threadReply(
 }
 
 // endReply is the last reply of a job's thread.
-func endReply(job *models.Job, succeeded bool, outcome string) string {
+func endReply(job *domain.Job, succeeded bool, outcome string) string {
 	switch {
 	case succeeded:
 		return ":white_check_mark: Resolved: " + escape(firstLine(outcome))

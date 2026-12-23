@@ -9,8 +9,8 @@ import (
 	mcpauth "github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/oauthex"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/identity/oauth2as"
 )
 
@@ -33,7 +33,7 @@ const (
 
 // TokenResolver resolves a bearer token to its enriched user.
 type TokenResolver interface {
-	ResolveToken(ctx context.Context, token string) (*models.User, error)
+	ResolveToken(ctx context.Context, token string) (*domain.User, error)
 }
 
 // Resource is the MCP resource server in front of the authorization server at
@@ -88,7 +88,7 @@ func (r Resource) tokenVerifier() mcpauth.TokenVerifier {
 func userContext(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		info := mcpauth.TokenInfoFromContext(req.Context())
-		user, ok := info.Extra[userExtraKey].(models.User)
+		user, ok := info.Extra[userExtraKey].(domain.User)
 		if !ok {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return

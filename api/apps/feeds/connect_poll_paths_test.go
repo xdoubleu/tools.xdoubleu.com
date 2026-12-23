@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
 )
 
@@ -58,7 +58,7 @@ func TestPollScrapeFeed_PollPaths(t *testing.T) {
 }
 
 // waitForFeedLastError waits until feedID reports a LastError.
-func waitForFeedLastError(t *testing.T, feedID string) *models.Feed {
+func waitForFeedLastError(t *testing.T, feedID string) *domain.Feed {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {

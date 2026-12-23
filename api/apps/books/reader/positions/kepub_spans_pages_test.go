@@ -9,11 +9,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
-func pagePos(page int) models.ReadingPosition {
-	return models.ReadingPosition{Href: "", Offset: 0, Page: page}
+func pagePos(page int) domain.ReadingPosition {
+	return domain.ReadingPosition{Href: "", Offset: 0, Page: page}
 }
 
 func span(id, text string) string {
@@ -69,8 +69,8 @@ func pagedMap(t *testing.T) *spanMap {
 	return m
 }
 
-func spanLoc(source, value string) *models.KoboLocation {
-	return &models.KoboLocation{Source: source, Type: koboSpanType, Value: value}
+func spanLoc(source, value string) *domain.KoboLocation {
+	return &domain.KoboLocation{Source: source, Type: koboSpanType, Value: value}
 }
 
 func TestBuildSpanMap_PDFSourcedRecordsPageAnchors(t *testing.T) {
@@ -91,7 +91,7 @@ func TestSpanMap_PageToSpan(t *testing.T) {
 	m := pagedMap(t)
 	for _, tc := range []struct {
 		page int
-		want *models.KoboLocation
+		want *domain.KoboLocation
 	}{
 		{1, spanLoc(pagedDoc0, "kobo.1.1")}, // before every anchor: the first
 		{2, spanLoc(pagedDoc0, "kobo.1.1")},
@@ -128,7 +128,7 @@ func TestSpanMap_SpanToPage(t *testing.T) {
 func TestSpanMap_HrefOffsetOnPDFSourcedKEPUB(t *testing.T) {
 	m := pagedMap(t)
 	assert.Equal(t, spanLoc(pagedDoc1, "kobo.1.2"), m.location(
-		models.ReadingPosition{Href: pagedDoc1, Offset: len("Gamma. De"), Page: 0},
+		domain.ReadingPosition{Href: pagedDoc1, Offset: len("Gamma. De"), Page: 0},
 	), "KEPUB offsets map to spans as for an EPUB")
 }
 
@@ -136,17 +136,17 @@ func TestSpanMap_ReaderPosition(t *testing.T) {
 	m := pagedMap(t)
 	delta := len("Gamma. ")
 
-	assert.Equal(t, &models.ReadingPosition{Href: pagedDoc1, Offset: delta, Page: 3},
+	assert.Equal(t, &domain.ReadingPosition{Href: pagedDoc1, Offset: delta, Page: 3},
 		m.readerPosition(pagePos(3)), "a page gains its anchor")
-	assert.Equal(t, &models.ReadingPosition{Href: pagedDoc1, Offset: delta, Page: 4},
+	assert.Equal(t, &domain.ReadingPosition{Href: pagedDoc1, Offset: delta, Page: 4},
 		m.readerPosition(pagePos(4)), "the stored page is kept")
 	assert.Equal(t,
-		&models.ReadingPosition{Href: pagedDoc1, Offset: delta + 2, Page: 3},
-		m.readerPosition(models.ReadingPosition{
+		&domain.ReadingPosition{Href: pagedDoc1, Offset: delta + 2, Page: 3},
+		m.readerPosition(domain.ReadingPosition{
 			Href: "index-1.xhtml", Offset: delta + 2, Page: 0,
 		}), "an offset gains the page whose anchor precedes it")
 
-	assert.Nil(t, m.readerPosition(models.ReadingPosition{
+	assert.Nil(t, m.readerPosition(domain.ReadingPosition{
 		Href: "OEBPS/missing.xhtml", Offset: 0, Page: 0,
 	}))
 	assert.Nil(t, (&spanMap{docs: m.docs, pages: nil, pdf: true}).

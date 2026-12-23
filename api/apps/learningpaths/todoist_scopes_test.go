@@ -12,8 +12,8 @@ import (
 
 	"tools.xdoubleu.com/apps/learningpaths/internal/repositories"
 	learningpathsv1 "tools.xdoubleu.com/gen/learningpaths/v1"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/crypto"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 func seedTodoistConnection(t *testing.T, requestedScope string) {
@@ -25,10 +25,10 @@ func seedTodoistConnection(t *testing.T, requestedScope string) {
 	//nolint:exhaustruct //other fields unused by this test
 	tok := &oauth2.Token{AccessToken: "seeded-access-token"}
 	require.NoError(t, repo.Upsert(
-		t.Context(), userID, sharedmodels.OAuthProviderTodoist, tok, requestedScope,
+		t.Context(), userID, shareddomain.OAuthProviderTodoist, tok, requestedScope,
 	))
 	t.Cleanup(func() {
-		_ = repo.Delete(t.Context(), userID, sharedmodels.OAuthProviderTodoist)
+		_ = repo.Delete(t.Context(), userID, shareddomain.OAuthProviderTodoist)
 	})
 }
 

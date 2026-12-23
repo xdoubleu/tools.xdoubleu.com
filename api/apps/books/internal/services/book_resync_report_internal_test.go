@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/pkg/hardcover"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 	"tools.xdoubleu.com/internal/kit/logging"
@@ -18,7 +18,7 @@ func TestScanResync_ReportsSourcesAndSeries(t *testing.T) {
 	isbn := "9780552131063"
 	missing := "9780140449112"
 	//nolint:exhaustruct // partial
-	repo := &fakeBooksResync{books: []models.Book{
+	repo := &fakeBooksResync{books: []domain.Book{
 		{ID: uuid.New(), Title: "Mort", ISBN13: &isbn},
 		{ID: uuid.New(), Title: "Obscure", ISBN13: &missing},
 		{ID: uuid.New()},
@@ -54,10 +54,10 @@ func TestScanResync_SkippedAndErrorsCounted(t *testing.T) {
 	isbn := "9780552131063"
 	found := true
 	//nolint:exhaustruct // partial
-	known := models.Book{
+	known := domain.Book{
 		ID: uuid.New(), Title: "Known", ISBN13: &isbn, HardcoverFound: &found,
 	}
-	repo := &fakeBooksResync{books: []models.Book{known}} //nolint:exhaustruct // partial
+	repo := &fakeBooksResync{books: []domain.Book{known}} //nolint:exhaustruct // partial
 	svc := &BookService{                                  //nolint:exhaustruct // partial
 		logger:       logging.NewNopLogger(),
 		resyncSource: repo,

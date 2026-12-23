@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/mocks"
-	"tools.xdoubleu.com/apps/books/internal/models"
 )
 
 // secondSentence is where kobo.1.2 ("It continues.") starts in chapter two.
@@ -60,10 +60,10 @@ func webWrite(t *testing.T, owner string, bookID uuid.UUID, offset int) {
 	readAt := time.Now().Add(-time.Second)
 	require.NoError(t, testApp.TestSeeds().Services.Books.UpdateReadingProgress(
 		context.Background(),
-		models.BookReadingState{ //nolint:exhaustruct //optional fields
-			UserID: owner, BookID: bookID, Source: models.ReadingSourceWeb,
+		domain.BookReadingState{ //nolint:exhaustruct //optional fields
+			UserID: owner, BookID: bookID, Source: domain.ReadingSourceWeb,
 			Percent: 45, ReadAt: &readAt,
-			Position: &models.ReadingPosition{
+			Position: &domain.ReadingPosition{
 				Href: mocks.ChapterTwoHref, Offset: offset, Page: 0,
 			},
 		},
@@ -98,7 +98,7 @@ func TestKoboPutState_KoboSpan_StoresNeutralPosition(t *testing.T) {
 		)
 		require.NoError(t, err)
 		require.NotNil(t, state.Position, source)
-		assert.Equal(t, models.ReadingPosition{
+		assert.Equal(t, domain.ReadingPosition{
 			Href: mocks.ChapterTwoHref, Offset: secondSentence, Page: 0,
 		}, *state.Position)
 		require.NotNil(t, state.KoboLocation)
@@ -190,8 +190,8 @@ func TestSyncKoboDeviceReadingStates_PendingIsRetried(t *testing.T) {
 	svc := testApp.TestSeeds().Services.Books
 	ids := []uuid.UUID{onDevice}
 	syncStates := func(
-		states map[uuid.UUID]*models.BookReadingState, pending map[uuid.UUID]bool,
-	) ([]*models.BookReadingState, error) {
+		states map[uuid.UUID]*domain.BookReadingState, pending map[uuid.UUID]bool,
+	) ([]*domain.BookReadingState, error) {
 		held, heldErr := svc.ListKoboDeviceHeld(ctx, deviceID)
 		require.NoError(t, heldErr)
 		return svc.SyncKoboDeviceReadingStates(
@@ -233,15 +233,15 @@ func TestSetKoboPosition_OnlyFillsTheSameBookmark(t *testing.T) {
 	ctx := context.Background()
 	owner := "kobo-backfill-" + uuid.NewString()
 	bookID := addUniqueBook(t).ID
-	loc := models.KoboLocation{
+	loc := domain.KoboLocation{
 		Source: mocks.ChapterTwoHref, Type: "KoboSpan", Value: "kobo.1.2",
 	}
 	require.NoError(t, testApp.TestSeeds().Services.Books.UpdateReadingProgress(ctx,
-		models.BookReadingState{ //nolint:exhaustruct //optional fields
-			UserID: owner, BookID: bookID, Source: models.ReadingSourceKobo,
+		domain.BookReadingState{ //nolint:exhaustruct //optional fields
+			UserID: owner, BookID: bookID, Source: domain.ReadingSourceKobo,
 			Percent: 30, Location: &loc.Value, KoboLocation: &loc,
 		}))
-	pos := models.ReadingPosition{Href: mocks.ChapterTwoHref, Offset: 28, Page: 0}
+	pos := domain.ReadingPosition{Href: mocks.ChapterTwoHref, Offset: 28, Page: 0}
 	other := loc
 	other.Value = "kobo.2.1"
 	svc := testApp.TestSeeds().Services.Books

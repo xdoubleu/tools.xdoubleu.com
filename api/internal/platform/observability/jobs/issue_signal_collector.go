@@ -9,9 +9,9 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	essentialogger "tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/github"
 	"tools.xdoubleu.com/internal/platform/reposignals"
 	"tools.xdoubleu.com/internal/platform/sentryapi"
@@ -98,15 +98,15 @@ type securityAlertLister interface {
 }
 
 type latestStorageSnapshotGetter interface {
-	Latest(ctx context.Context) (*models.StorageSnapshot, error)
+	Latest(ctx context.Context) (*domain.StorageSnapshot, error)
 }
 
 type schemaSizer interface {
-	SchemaSizes(ctx context.Context) ([]models.SchemaStats, error)
+	SchemaSizes(ctx context.Context) ([]domain.SchemaStats, error)
 }
 
 type latencyTrendsGetter interface {
-	Trends(ctx context.Context) ([]models.TransactionTrend, error)
+	Trends(ctx context.Context) ([]domain.TransactionTrend, error)
 }
 
 type workflowRunsLister interface {

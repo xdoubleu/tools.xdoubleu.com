@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/services/conversion"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 	"tools.xdoubleu.com/internal/kit/database"
@@ -86,7 +86,7 @@ func seedEPUBFile(
 	t *testing.T,
 	store *objectstore.FakeClient,
 	bookID uuid.UUID,
-) *models.BookFile {
+) *domain.BookFile {
 	t.Helper()
 
 	epubData := buildEPUBBytes("Seed Book", "Seed Author", "")
@@ -104,13 +104,13 @@ func seedEPUBFile(
 
 	bf, err := testApp.TestSeeds().Repositories.BookFiles.Insert(
 		context.Background(),
-		models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+		domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 			BookID:     bookID,
 			UserID:     userID,
-			Format:     models.FileFormatEPUB,
+			Format:     domain.FileFormatEPUB,
 			StorageKey: key,
 			SizeBytes:  int64(len(epubData)),
-			Status:     models.FileStatusReady,
+			Status:     domain.FileStatusReady,
 		},
 	)
 	require.NoError(t, err)
@@ -130,8 +130,8 @@ func TestEnsureKEPUB_ConvertSuccess(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, result)
 
-	assert.Equal(t, models.FileFormatKEPUB, result.Format)
-	assert.Equal(t, models.FileStatusReady, result.Status)
+	assert.Equal(t, domain.FileFormatKEPUB, result.Format)
+	assert.Equal(t, domain.FileStatusReady, result.Status)
 	assert.Equal(t, userID, result.UserID)
 	assert.Equal(t, book.ID, result.BookID)
 	assert.NotEmpty(t, result.StorageKey)
@@ -179,13 +179,13 @@ func TestEnsureKEPUB_StaleConverterVersion_Regenerates(t *testing.T) {
 	))
 	stale, err := testApp.TestSeeds().Repositories.BookFiles.Insert(
 		context.Background(),
-		models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+		domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 			BookID:       book.ID,
 			UserID:       userID,
-			Format:       models.FileFormatKEPUB,
+			Format:       domain.FileFormatKEPUB,
 			StorageKey:   staleKey,
 			SizeBytes:    20,
-			Status:       models.FileStatusReady,
+			Status:       domain.FileStatusReady,
 			SourceFileID: &sourceID,
 		},
 	)
@@ -218,7 +218,7 @@ func seedPDFFile(
 	t *testing.T,
 	store *objectstore.FakeClient,
 	bookID uuid.UUID,
-) *models.BookFile {
+) *domain.BookFile {
 	t.Helper()
 
 	pdfData := minimalPDFData()
@@ -236,13 +236,13 @@ func seedPDFFile(
 
 	bf, err := testApp.TestSeeds().Repositories.BookFiles.Insert(
 		context.Background(),
-		models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+		domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 			BookID:     bookID,
 			UserID:     userID,
-			Format:     models.FileFormatPDF,
+			Format:     domain.FileFormatPDF,
 			StorageKey: key,
 			SizeBytes:  int64(len(pdfData)),
-			Status:     models.FileStatusReady,
+			Status:     domain.FileStatusReady,
 		},
 	)
 	require.NoError(t, err)
@@ -263,8 +263,8 @@ func TestEnsureKEPUB_PDFOnly_ConvertSuccess(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, result)
 
-	assert.Equal(t, models.FileFormatKEPUB, result.Format)
-	assert.Equal(t, models.FileStatusReady, result.Status)
+	assert.Equal(t, domain.FileFormatKEPUB, result.Format)
+	assert.Equal(t, domain.FileStatusReady, result.Status)
 	assert.Equal(t, int64(len(kepubBytes)), result.SizeBytes)
 
 	stored, ok := store.GetContent(result.StorageKey)
@@ -289,14 +289,14 @@ func TestEnsureKEPUB_PDFConvertError_MarksFailedStatus(t *testing.T) {
 	)
 	require.NoError(t, listErr)
 
-	var kepubRow *models.BookFile
+	var kepubRow *domain.BookFile
 	for i := range files {
-		if files[i].Format == models.FileFormatKEPUB {
+		if files[i].Format == domain.FileFormatKEPUB {
 			kepubRow = &files[i]
 		}
 	}
 	require.NotNil(t, kepubRow, "kepub row should exist even after failure")
-	assert.Equal(t, models.FileStatusFailed, kepubRow.Status)
+	assert.Equal(t, domain.FileStatusFailed, kepubRow.Status)
 }
 
 func TestEnsureKEPUB_NoFiles_NoConvertibleSource(t *testing.T) {
@@ -328,26 +328,26 @@ func TestEnsureKEPUB_ConvertError_MarksFailedStatus(t *testing.T) {
 	)
 	require.NoError(t, listErr)
 
-	var kepubRow *models.BookFile
+	var kepubRow *domain.BookFile
 	for i := range files {
-		if files[i].Format == models.FileFormatKEPUB {
+		if files[i].Format == domain.FileFormatKEPUB {
 			kepubRow = &files[i]
 		}
 	}
 	require.NotNil(t, kepubRow, "kepub row should exist even after failure")
-	assert.Equal(t, models.FileStatusFailed, kepubRow.Status)
+	assert.Equal(t, domain.FileStatusFailed, kepubRow.Status)
 }
 
 func TestBooksFilesRepo_UpdateAfterConversion(t *testing.T) {
 	book := addUniqueBook(t)
 
-	f := models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+	f := domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 		BookID:     book.ID,
 		UserID:     userID,
-		Format:     models.FileFormatKEPUB,
+		Format:     domain.FileFormatKEPUB,
 		StorageKey: "",
 		SizeBytes:  0,
-		Status:     models.FileStatusConverting,
+		Status:     domain.FileStatusConverting,
 	}
 
 	inserted, err := testApp.TestSeeds().Repositories.BookFiles.Insert(
@@ -372,7 +372,7 @@ func TestBooksFilesRepo_UpdateAfterConversion(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, newKey, got.StorageKey)
 	assert.Equal(t, newSize, got.SizeBytes)
-	assert.Equal(t, models.FileStatusReady, got.Status)
+	assert.Equal(t, domain.FileStatusReady, got.Status)
 	assert.Equal(t, newVersion, got.ConverterVersion)
 }
 
@@ -401,7 +401,7 @@ func seedEPUBFileForUser(
 	bookID uuid.UUID,
 	uid string,
 	checksum string,
-) *models.BookFile {
+) *domain.BookFile {
 	t.Helper()
 
 	epubData := buildEPUBBytes("Dedup Book", "Dedup Author", "")
@@ -418,13 +418,13 @@ func seedEPUBFileForUser(
 
 	bf, err := testApp.TestSeeds().Repositories.BookFiles.Insert(
 		context.Background(),
-		models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+		domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 			BookID:     bookID,
 			UserID:     uid,
-			Format:     models.FileFormatEPUB,
+			Format:     domain.FileFormatEPUB,
 			StorageKey: key,
 			SizeBytes:  int64(len(epubData)),
-			Status:     models.FileStatusReady,
+			Status:     domain.FileStatusReady,
 			Checksum:   &checksum,
 		},
 	)
@@ -454,7 +454,7 @@ func TestEnsureKEPUB_CanonicalKey_WhenSourceHasChecksum(t *testing.T) {
 		result.StorageKey,
 		"KEPUB must be stored at per-book canonical key, not a per-user path",
 	)
-	assert.Equal(t, models.FileStatusReady, result.Status)
+	assert.Equal(t, domain.FileStatusReady, result.Status)
 }
 
 // TestEnsureKEPUB_CrossUserDedup_SkipsConversion: a second user with the same
@@ -485,7 +485,7 @@ func TestEnsureKEPUB_CrossUserDedup_SkipsConversion(t *testing.T) {
 		"both users must reference the same canonical blob")
 	assert.NotEqual(t, result1.ID, result2.ID,
 		"each user gets their own book_files row")
-	assert.Equal(t, models.FileStatusReady, result2.Status)
+	assert.Equal(t, domain.FileStatusReady, result2.Status)
 }
 
 // TestEnsureKEPUB_StaleCanonicalBlob_ReconvertsForNewUser: a stale shared blob
@@ -545,13 +545,13 @@ func TestEnsureKEPUB_StorePutFails_MarksFailedStatus(t *testing.T) {
 	)
 	_, err := testApp.TestSeeds().Repositories.BookFiles.Insert(
 		context.Background(),
-		models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+		domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 			BookID:     book.ID,
 			UserID:     userID,
-			Format:     models.FileFormatEPUB,
+			Format:     domain.FileFormatEPUB,
 			StorageKey: key,
 			SizeBytes:  int64(len(epubData)),
-			Status:     models.FileStatusReady,
+			Status:     domain.FileStatusReady,
 		},
 	)
 	require.NoError(t, err)
@@ -573,14 +573,14 @@ func TestEnsureKEPUB_StorePutFails_MarksFailedStatus(t *testing.T) {
 		context.Background(), userID, book.ID,
 	)
 	require.NoError(t, listErr)
-	var kepubRow *models.BookFile
+	var kepubRow *domain.BookFile
 	for i := range files {
-		if files[i].Format == models.FileFormatKEPUB {
+		if files[i].Format == domain.FileFormatKEPUB {
 			kepubRow = &files[i]
 		}
 	}
 	require.NotNil(t, kepubRow)
-	assert.Equal(t, models.FileStatusFailed, kepubRow.Status)
+	assert.Equal(t, domain.FileStatusFailed, kepubRow.Status)
 }
 
 func TestEnsureKEPUB_StoreGetFails_MarksFailedStatus(t *testing.T) {
@@ -602,13 +602,13 @@ func TestEnsureKEPUB_StoreGetFails_MarksFailedStatus(t *testing.T) {
 	)
 	_, err := testApp.TestSeeds().Repositories.BookFiles.Insert(
 		context.Background(),
-		models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+		domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
 			BookID:     book.ID,
 			UserID:     userID,
-			Format:     models.FileFormatEPUB,
+			Format:     domain.FileFormatEPUB,
 			StorageKey: key,
 			SizeBytes:  int64(len(epubData)),
-			Status:     models.FileStatusReady,
+			Status:     domain.FileStatusReady,
 		},
 	)
 	require.NoError(t, err)
@@ -630,12 +630,12 @@ func TestEnsureKEPUB_StoreGetFails_MarksFailedStatus(t *testing.T) {
 		context.Background(), userID, book.ID,
 	)
 	require.NoError(t, listErr)
-	var kepubRow *models.BookFile
+	var kepubRow *domain.BookFile
 	for i := range files {
-		if files[i].Format == models.FileFormatKEPUB {
+		if files[i].Format == domain.FileFormatKEPUB {
 			kepubRow = &files[i]
 		}
 	}
 	require.NotNil(t, kepubRow)
-	assert.Equal(t, models.FileStatusFailed, kepubRow.Status)
+	assert.Equal(t, domain.FileStatusFailed, kepubRow.Status)
 }

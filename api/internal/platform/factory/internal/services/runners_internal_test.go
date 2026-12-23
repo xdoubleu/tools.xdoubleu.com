@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 func TestNewCodeIsTwoGroupsOfFromTheAlphabet(t *testing.T) {
@@ -83,8 +83,8 @@ func TestRunnerServiceRefusesBadInputBeforeTheDatabase(t *testing.T) {
 	svc := &RunnerService{repo: nil, now: nil, say: notices{out: nil, webURL: ""}}
 	ctx := context.Background()
 
-	browser := models.Actor{
-		Kind: models.ActorHuman, ID: "x", Browser: true, Admin: true, Via: "",
+	browser := domain.Actor{
+		Kind: domain.ActorHuman, ID: "x", Browser: true, Admin: true, Via: "",
 	}
 	confirmed := false
 	confirm := func(context.Context) error { confirmed = true; return nil }

@@ -7,9 +7,9 @@ import (
 
 	homev1 "tools.xdoubleu.com/gen/home/v1"
 	"tools.xdoubleu.com/gen/home/v1/homev1connect"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 // Handler serves home.v1.HomeService.
@@ -28,7 +28,7 @@ func (h *Handler) GetToday(
 	ctx context.Context,
 	_ *homev1.GetTodayRequest,
 ) (*homev1.GetTodayResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated, "user not authenticated",

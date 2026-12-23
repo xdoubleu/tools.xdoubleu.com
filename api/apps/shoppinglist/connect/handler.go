@@ -13,9 +13,9 @@ import (
 	shoppinglistv1 "tools.xdoubleu.com/gen/shoppinglist/v1"
 	"tools.xdoubleu.com/gen/shoppinglist/v1/shoppinglistv1connect"
 	"tools.xdoubleu.com/internal/connecttools"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 // Handler serves the ShoppingListService RPCs.
@@ -30,8 +30,8 @@ func NewHandler(svc *services.ShoppingService) *Handler {
 
 var _ shoppinglistv1connect.ShoppingListServiceHandler = (*Handler)(nil)
 
-func getUser(ctx context.Context) *sharedmodels.User {
-	return contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+func getUser(ctx context.Context) *shareddomain.User {
+	return contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 }
 
 // callerID returns the authenticated caller's user ID.

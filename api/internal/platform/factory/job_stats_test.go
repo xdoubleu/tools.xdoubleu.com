@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/factory/githubapp"
 )
 
@@ -45,7 +45,7 @@ func TestJobStatsRankPhasesAndCountOnlyTheFirstSettledCIRun(t *testing.T) {
 		require.NoError(t, env.poll(t))
 	}
 
-	session := mcpSessionOn(t, env.app, asUser(models.RoleAgent))
+	session := mcpSessionOn(t, env.app, asUser(domain.RoleAgent))
 	res, err := callTool(t, session, "factory_job_stats", map[string]any{})
 	require.NoError(t, err)
 
@@ -74,7 +74,7 @@ func TestJobStatsHaveNoRateWithoutSettledRuns(t *testing.T) {
 	_, err := testDB.Exec(context.Background(), "DELETE FROM factory.jobs")
 	require.NoError(t, err)
 
-	session := mcpSessionOn(t, env.app, asUser(models.RoleAgent))
+	session := mcpSessionOn(t, env.app, asUser(domain.RoleAgent))
 	res, err := callTool(t, session, "factory_job_stats", map[string]any{"days": 500})
 	require.NoError(t, err)
 	assert.Nil(t, res["first_ci_green_rate"])

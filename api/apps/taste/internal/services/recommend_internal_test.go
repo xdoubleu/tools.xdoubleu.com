@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
-	"tools.xdoubleu.com/apps/taste/internal/models"
+	"tools.xdoubleu.com/apps/taste/internal/domain"
 	"tools.xdoubleu.com/internal/kit/logging"
 	"tools.xdoubleu.com/internal/kit/openrouter"
 )
@@ -73,9 +73,9 @@ func (s *scriptLLM) schemas() []string {
 
 // recStore is an in-memory recommendation store.
 type recStore struct {
-	recs       []models.Recommendation
-	touched    []models.Recommendation
-	rates      []models.HitRate
+	recs       []domain.Recommendation
+	touched    []domain.Recommendation
+	rates      []domain.HitRate
 	replaced   bool
 	at         time.Time
 	note       string
@@ -91,61 +91,61 @@ type recStore struct {
 
 func (r *recStore) List(
 	_ context.Context, _, _, _ string, savedOnly bool,
-) ([]models.Recommendation, error) {
+) ([]domain.Recommendation, error) {
 	r.savedOnly = savedOnly
 	return r.recs, r.listErr
 }
 
-func (r *recStore) Touched(context.Context, string) ([]models.Recommendation, error) {
+func (r *recStore) Touched(context.Context, string) ([]domain.Recommendation, error) {
 	return r.touched, r.touchedErr
 }
 
 func (r *recStore) Get(
 	_ context.Context, _, id string,
-) (*models.Recommendation, error) {
+) (*domain.Recommendation, error) {
 	//nolint:exhaustruct // the id is enough
-	return &models.Recommendation{ID: id}, r.listErr
+	return &domain.Recommendation{ID: id}, r.listErr
 }
 
 func (r *recStore) SetFeedback(
 	_ context.Context, _, id, feedback string, at time.Time,
-) (*models.Recommendation, error) {
+) (*domain.Recommendation, error) {
 	r.calls = append(r.calls, fmt.Sprintf("feedback %s %s %s", id, feedback,
 		at.Format(time.DateOnly)))
 	//nolint:exhaustruct // what was set
-	return &models.Recommendation{ID: id, Feedback: feedback}, nil
+	return &domain.Recommendation{ID: id, Feedback: feedback}, nil
 }
 
 func (r *recStore) SetSaved(
 	_ context.Context, _, id string, saved bool,
-) (*models.Recommendation, error) {
+) (*domain.Recommendation, error) {
 	r.calls = append(r.calls, fmt.Sprintf("saved %s %t", id, saved))
 	//nolint:exhaustruct // what was set
-	return &models.Recommendation{ID: id, Saved: saved}, nil
+	return &domain.Recommendation{ID: id, Saved: saved}, nil
 }
 
 func (r *recStore) SetAccepted(
 	_ context.Context, _, id string,
-) (*models.Recommendation, error) {
+) (*domain.Recommendation, error) {
 	r.calls = append(r.calls, "accepted "+id)
 	//nolint:exhaustruct // what was set
-	return &models.Recommendation{ID: id, Accepted: true}, nil
+	return &domain.Recommendation{ID: id, Accepted: true}, nil
 }
 
 func (r *recStore) SetSeen(
 	_ context.Context, _, id string, _ time.Time,
-) (*models.Recommendation, error) {
+) (*domain.Recommendation, error) {
 	r.calls = append(r.calls, "seen "+id)
 	//nolint:exhaustruct // what was set
-	return &models.Recommendation{ID: id, Feedback: models.FeedbackSeen}, nil
+	return &domain.Recommendation{ID: id, Feedback: domain.FeedbackSeen}, nil
 }
 
-func (r *recStore) HitRates(context.Context, string) ([]models.HitRate, error) {
+func (r *recStore) HitRates(context.Context, string) ([]domain.HitRate, error) {
 	return r.rates, r.listErr
 }
 
 func (r *recStore) Replace(
-	_ context.Context, _ string, recs []models.Recommendation, at time.Time,
+	_ context.Context, _ string, recs []domain.Recommendation, at time.Time,
 ) error {
 	r.recs, r.replaced, r.at = recs, true, at
 	return nil
@@ -163,8 +163,8 @@ func (r *recStore) Due(
 	return ids, nil
 }
 
-func (r *recStore) Status(context.Context, string) (models.PicksStatus, error) {
-	return models.PicksStatus{
+func (r *recStore) Status(context.Context, string) (domain.PicksStatus, error) {
+	return domain.PicksStatus{
 		GeneratedAt: &r.at, Error: r.note, RequestedAt: nil, Pending: false,
 	}, nil
 }
@@ -271,7 +271,7 @@ func recService(
 	cats Catalogs,
 	store *recStore,
 	src eventsSource,
-	profile *models.Profile,
+	profile *domain.Profile,
 ) *RecommendService {
 	//nolint:exhaustruct // only Get is used
 	profiles := &memStore{profile: profile}
@@ -311,7 +311,7 @@ func TestRecommend_EndToEnd(t *testing.T) {
 	cats.Feeds = nil
 	store := emptyStore(nil)
 	//nolint:exhaustruct // sections only
-	profile := &models.Profile{Sections: &models.ProfileSections{
+	profile := &domain.Profile{Sections: &domain.ProfileSections{
 		Summary: "Loves SF", Know: []string{"k"}, Like: []string{"l"},
 		Drifting: []string{"d"}, Bounce: []string{"b"},
 	}}
@@ -345,7 +345,7 @@ func TestRecommend_EndToEnd(t *testing.T) {
 	assert.Equal(t, "C", first.Creator, "the generator's creator fills a gap")
 	assert.Equal(t, 2020, first.Year)
 	assert.Equal(t, "because B3", first.Why)
-	assert.Equal(t, []models.Source{{URL: "https://a.example/b3", Title: "Why B3 works"}},
+	assert.Equal(t, []domain.Source{{URL: "https://a.example/b3", Title: "Why B3 works"}},
 		first.Sources, "only the sources naming it, once")
 	assert.Empty(t, store.recs[1].Sources)
 
@@ -372,7 +372,7 @@ func TestRecommend_PassesPreviousPicks(t *testing.T) {
 	llm := script(map[string]string{"taste_candidates": picksJSON()})
 	store := emptyStore(nil)
 	//nolint:exhaustruct // only what the prompt reads
-	store.recs = []models.Recommendation{{Title: "Old Pick", Domain: "books"}}
+	store.recs = []domain.Recommendation{{Title: "Old Pick", Domain: "books"}}
 	s := recService(llm, catalogs(), store, oneBook, nil)
 	require.Error(t, s.Generate(context.Background(), "u", all))
 	assert.Contains(t, llm.requests[0].Messages[1].Content,
@@ -397,14 +397,14 @@ func TestRecommend_Request(t *testing.T) {
 	ctx := context.Background()
 	store := emptyStore(nil)
 	//nolint:exhaustruct // only GeneratedAt is read
-	profile := &models.Profile{GeneratedAt: &clock}
+	profile := &domain.Profile{GeneratedAt: &clock}
 	accepted, err := recService(script(nil), catalogs(), store, oneBook, profile).
 		Request(ctx, "u")
 	require.NoError(t, err)
 	assert.True(t, accepted)
 	assert.Equal(t, clock.Add(-RefreshCooldown), store.notBefore)
 
-	for name, p := range map[string]*models.Profile{
+	for name, p := range map[string]*domain.Profile{
 		"no profile":      nil,
 		"never generated": {},
 	} {
@@ -527,7 +527,7 @@ func TestRecommend_ProfileReadFailure(t *testing.T) {
 func TestRecommend_List(t *testing.T) {
 	store := emptyStore(nil)
 	//nolint:exhaustruct // a title is enough
-	store.recs = []models.Recommendation{{Title: "X"}}
+	store.recs = []domain.Recommendation{{Title: "X"}}
 	store.at, store.note = clock, "n"
 	recs, st, err := recService(script(nil), catalogs(), store, oneBook, nil).
 		List(context.Background(), "u", "", "", true)
@@ -613,7 +613,7 @@ func TestRecommend_KeepsPicksWithoutAScore(t *testing.T) {
 }
 
 func TestSourcesFor(t *testing.T) {
-	sources := []models.Source{
+	sources := []domain.Source{
 		{URL: "https://x.example/children-of-time-review", Title: "A review"},
 		{URL: "https://y.example/", Title: "Best SF: Children of Time and more"},
 		{URL: "https://x.example/children-of-time-review", Title: "dup"},
@@ -628,12 +628,12 @@ func TestSourcesFor(t *testing.T) {
 
 // touchedPick is a pick the user acted on.
 func touchedPick(
-	domain, title, ref, feedback string,
+	mediaDomain, title, ref, feedback string,
 	saved bool,
-) models.Recommendation {
+) domain.Recommendation {
 	//nolint:exhaustruct // what verification and the prompt read
-	return models.Recommendation{
-		ID: title, Domain: domain, Track: "broaden", Title: title, CatalogRef: ref,
+	return domain.Recommendation{
+		ID: title, Domain: mediaDomain, Track: "broaden", Title: title, CatalogRef: ref,
 		Feedback: feedback, Saved: saved,
 	}
 }
@@ -648,14 +648,14 @@ func TestRecommend_TouchedPicksShapeTheNextRun(t *testing.T) {
 		),
 	})
 	store := emptyStore(nil)
-	store.touched = []models.Recommendation{
-		touchedPick("games", "Hidden Hit", "ref:g", models.FeedbackHit, false),
-		touchedPick("books", "Old Hit", "ref:x", models.FeedbackHit, false),
-		touchedPick("books", "Already", "ref:B2", models.FeedbackKnown, false),
-		touchedPick("books", "Saved One", "", models.FeedbackNone, true),
+	store.touched = []domain.Recommendation{
+		touchedPick("games", "Hidden Hit", "ref:g", domain.FeedbackHit, false),
+		touchedPick("books", "Old Hit", "ref:x", domain.FeedbackHit, false),
+		touchedPick("books", "Already", "ref:B2", domain.FeedbackKnown, false),
+		touchedPick("books", "Saved One", "", domain.FeedbackNone, true),
 	}
 	//nolint:exhaustruct // only what the prompt reads
-	store.recs = []models.Recommendation{
+	store.recs = []domain.Recommendation{
 		{ID: "Old Hit", Title: "Old Hit", Domain: "books"},
 	}
 	s := recService(llm, catalogs("B1", "B2", "Saved One", "series:Old Hit"),
@@ -679,10 +679,10 @@ func TestRecommend_TouchedPicksShapeTheNextRun(t *testing.T) {
 }
 
 func TestGeneratorInput_CapsFeedback(t *testing.T) {
-	touched := make([]models.Recommendation, maxFeedback+1)
+	touched := make([]domain.Recommendation, maxFeedback+1)
 	for i := range touched {
 		title := fmt.Sprintf("T%d", i)
-		touched[i] = touchedPick("games", title, "", models.FeedbackMiss, false)
+		touched[i] = touchedPick("games", title, "", domain.FeedbackMiss, false)
 	}
 	in := generatorInput(nil, nil, nil, touched, clock)
 	assert.Contains(t, in, fmt.Sprintf("- T%d (games, broaden): miss", maxFeedback-1))
@@ -728,10 +728,10 @@ func TestGeneratorInput_CapsStories(t *testing.T) {
 
 func TestMergePicks_CapsAndDeduplicates(t *testing.T) {
 	//nolint:exhaustruct // ids are enough
-	previous := []models.Recommendation{{ID: "a"}, {ID: "b"}}
+	previous := []domain.Recommendation{{ID: "a"}, {ID: "b"}}
 	//nolint:exhaustruct // ids are enough
-	touched := []models.Recommendation{{ID: "b"}, {ID: "c"}}
-	ids := func(recs []models.Recommendation) []string {
+	touched := []domain.Recommendation{{ID: "b"}, {ID: "c"}}
+	ids := func(recs []domain.Recommendation) []string {
 		out := make([]string, len(recs))
 		for i, r := range recs {
 			out[i] = r.ID
@@ -740,7 +740,7 @@ func TestMergePicks_CapsAndDeduplicates(t *testing.T) {
 	}
 	assert.Equal(t, []string{"a", "b", "c"}, ids(mergePicks(previous, touched)))
 
-	many := make([]models.Recommendation, maxAlreadySuggested+5)
+	many := make([]domain.Recommendation, maxAlreadySuggested+5)
 	for i := range many {
 		many[i].ID = fmt.Sprint(i)
 	}
@@ -836,9 +836,9 @@ func TestRecommend_Accept(t *testing.T) {
 	store := emptyStore(nil)
 	s := recService(script(nil), cats, store, oneBook, nil)
 	//nolint:exhaustruct // what Accept reads
-	accept := func(domain, ref string) *models.Recommendation {
+	accept := func(mediaDomain, ref string) *domain.Recommendation {
 		rec, err := s.Accept(context.Background(), "u",
-			models.Recommendation{ID: domain + ref, Domain: domain, CatalogRef: ref})
+			domain.Recommendation{ID: mediaDomain + ref, Domain: mediaDomain, CatalogRef: ref})
 		require.NoError(t, err)
 		return rec
 	}
@@ -860,7 +860,7 @@ func TestRecommend_Accept(t *testing.T) {
 	s = recService(script(nil), cats, emptyStore(nil), oneBook, nil)
 	//nolint:exhaustruct // what Accept reads
 	_, err := s.Accept(context.Background(), "u",
-		models.Recommendation{ID: "x", Domain: "books", CatalogRef: "hardcover:1"})
+		domain.Recommendation{ID: "x", Domain: "books", CatalogRef: "hardcover:1"})
 	assert.ErrorContains(t, err, "hardcover down")
 }
 
@@ -880,15 +880,15 @@ func TestRecommend_MarkSeen(t *testing.T) {
 	s := recService(script(nil), cats, store, oneBook, nil)
 	ctx := context.Background()
 	//nolint:exhaustruct // what MarkSeen reads
-	seen := func(domain, ref string, rating int) (*models.Recommendation, error) {
+	seen := func(mediaDomain, ref string, rating int) (*domain.Recommendation, error) {
 		return s.MarkSeen(ctx, "u",
-			models.Recommendation{ID: domain, Domain: domain, CatalogRef: ref},
-			consumption.Seen{Rating: rating, UnknownDate: domain == "series"})
+			domain.Recommendation{ID: mediaDomain, Domain: mediaDomain, CatalogRef: ref},
+			consumption.Seen{Rating: rating, UnknownDate: mediaDomain == "series"})
 	}
 
 	rec, err := seen("books", "hardcover:978", 4)
 	require.NoError(t, err)
-	assert.Equal(t, models.FeedbackSeen, rec.Feedback)
+	assert.Equal(t, domain.FeedbackSeen, rec.Feedback)
 	_, err = seen("movies", "movie:1", 0)
 	require.NoError(t, err)
 	_, err = seen("series", "series:2", 5)
@@ -926,9 +926,9 @@ func TestRecommend_FeedbackSavedGet(t *testing.T) {
 	rec, err := s.Get(ctx, "u", "id1")
 	require.NoError(t, err)
 	assert.Equal(t, "id1", rec.ID)
-	rec, err = s.SetFeedback(ctx, "u", "id1", models.FeedbackHit)
+	rec, err = s.SetFeedback(ctx, "u", "id1", domain.FeedbackHit)
 	require.NoError(t, err)
-	assert.Equal(t, models.FeedbackHit, rec.Feedback)
+	assert.Equal(t, domain.FeedbackHit, rec.Feedback)
 	rec, err = s.SetSaved(ctx, "u", "id1", true)
 	require.NoError(t, err)
 	assert.True(t, rec.Saved)
@@ -937,7 +937,7 @@ func TestRecommend_FeedbackSavedGet(t *testing.T) {
 
 func TestRecommend_HitRatesInDisplayOrder(t *testing.T) {
 	store := emptyStore(nil)
-	store.rates = []models.HitRate{
+	store.rates = []domain.HitRate{
 		{Domain: "series", Track: "broaden", Hits: 1, Misses: 0},
 		{Domain: "books", Track: "broaden", Hits: 2, Misses: 1},
 		{Domain: "books", Track: "more", Hits: 3, Misses: 0},

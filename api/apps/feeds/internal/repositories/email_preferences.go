@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
 
@@ -69,7 +69,7 @@ func (repo *EmailPreferencesRepository) UnsubscribeByToken(
 func (repo *EmailPreferencesRepository) ListDailyDue(
 	ctx context.Context,
 	day time.Time,
-) ([]models.DailyRecipient, error) {
+) ([]domain.DailyRecipient, error) {
 	if _, err := repo.db.Exec(ctx, `
 		INSERT INTO feeds.email_preferences (user_id, unsubscribe_token)
 		SELECT DISTINCT user_id, replace(gen_random_uuid()::text, '-', '')
@@ -92,9 +92,9 @@ func (repo *EmailPreferencesRepository) ListDailyDue(
 	}
 	defer rows.Close()
 
-	var out []models.DailyRecipient
+	var out []domain.DailyRecipient
 	for rows.Next() {
-		var r models.DailyRecipient
+		var r domain.DailyRecipient
 		if err = rows.Scan(&r.UserID, &r.UnsubscribeToken); err != nil {
 			return nil, err
 		}

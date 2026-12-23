@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
-	"tools.xdoubleu.com/apps/taste/internal/models"
+	"tools.xdoubleu.com/apps/taste/internal/domain"
 )
 
 // Digest limits keep the prompt small whatever the history's size.
@@ -114,12 +114,12 @@ func writeRanked(b *strings.Builder, heading string, names []RankedName) {
 
 // BacklogFeedback renders the backlog items the owner kept or removed, for
 // the profile to read; it is empty when there are none.
-func BacklogFeedback(verdicts []models.BacklogVerdict) string {
+func BacklogFeedback(verdicts []domain.BacklogVerdict) string {
 	var kept, removed []string
 	for _, v := range verdicts {
 		line := fmt.Sprintf("- %s (%s)", v.Title, v.Domain)
 		switch {
-		case v.RemovedAt != nil && v.Verdict == models.VerdictConsiderDropping:
+		case v.RemovedAt != nil && v.Verdict == domain.VerdictConsiderDropping:
 			removed = append(removed, line+", removed after we suggested dropping it")
 		case v.RemovedAt != nil:
 			removed = append(removed, line)

@@ -7,7 +7,7 @@ import (
 	"connectrpc.com/connect/v2"
 
 	authv1 "tools.xdoubleu.com/gen/auth/v1"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/auth"
 )
 
@@ -230,7 +230,7 @@ func (h *authConnectHandler) GetCurrentUser(
 	info, _ := connect.CallInfoForServerContext(ctx)
 	resp := &authv1.GetCurrentUserResponse{}
 
-	var user *models.User
+	var user *domain.User
 	if cookie, err := h.parseCookie(info.RequestHeader(), "accessToken"); err == nil {
 		user, _ = h.app.Auth.GetUser(ctx, cookie.Value)
 	}
@@ -314,7 +314,7 @@ func (h *authConnectHandler) SetTabPins(
 }
 
 // signedInUser resolves the caller from the access token cookie.
-func (h *authConnectHandler) signedInUser(ctx context.Context) (*models.User, error) {
+func (h *authConnectHandler) signedInUser(ctx context.Context) (*domain.User, error) {
 	info, _ := connect.CallInfoForServerContext(ctx)
 	accessToken, err := h.parseCookie(info.RequestHeader(), "accessToken")
 	if err != nil {
@@ -331,7 +331,7 @@ func (h *authConnectHandler) signedInUser(ctx context.Context) (*models.User, er
 func (h *authConnectHandler) accessOf(
 	ctx context.Context,
 	userID string,
-) (*models.User, error) {
+) (*domain.User, error) {
 	enriched, err := h.app.AppUsers.GetByID(ctx, userID)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
@@ -340,8 +340,8 @@ func (h *authConnectHandler) accessOf(
 }
 
 // requireApp refuses an app the user can't open; admins can open any.
-func requireApp(user *models.User, app string) error {
-	if user.Role != models.RoleAdmin && !slices.Contains(user.AppAccess, app) {
+func requireApp(user *domain.User, app string) error {
+	if user.Role != domain.RoleAdmin && !slices.Contains(user.AppAccess, app) {
 		return connect.NewError(connect.CodePermissionDenied, "no access to "+app)
 	}
 	return nil
@@ -352,7 +352,7 @@ func requireApp(user *models.User, app string) error {
 func (h *authConnectHandler) tryRefreshToken(
 	ctx context.Context,
 	reqHeader, respHeader *connect.Header,
-) *models.User {
+) *domain.User {
 	refreshCookie, err := h.parseCookie(reqHeader, "refreshToken")
 	if err != nil {
 		return nil

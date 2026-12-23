@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/polls/internal/models"
+	"tools.xdoubleu.com/apps/polls/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
 
@@ -28,14 +28,14 @@ func (r *Repository) CreatePoll(
 	hideParticipants bool,
 	closesAt *time.Time,
 	startTimes []time.Time,
-) (models.Poll, error) {
+) (domain.Poll, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
-		return models.Poll{}, err
+		return domain.Poll{}, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	var p models.Poll
+	var p domain.Poll
 	err = tx.QueryRow(ctx, `
 		INSERT INTO polls.polls (
 			owner_user_id, title, share_token, hide_participants, closes_at
@@ -49,21 +49,21 @@ func (r *Repository) CreatePoll(
 		&p.ClosesAt, &p.ClosedAt,
 	)
 	if err != nil {
-		return models.Poll{}, postgres.PgxErrorToHTTPError(err)
+		return domain.Poll{}, postgres.PgxErrorToHTTPError(err)
 	}
 	for _, at := range startTimes {
-		var o models.Option
+		var o domain.Option
 		err = tx.QueryRow(ctx, `
 			INSERT INTO polls.options (poll_id, starts_at) VALUES ($1, $2)
 			RETURNING id::text, starts_at`, p.ID, at,
 		).Scan(&o.ID, &o.StartsAt)
 		if err != nil {
-			return models.Poll{}, postgres.PgxErrorToHTTPError(err)
+			return domain.Poll{}, postgres.PgxErrorToHTTPError(err)
 		}
 		p.Options = append(p.Options, o)
 	}
 	if err = tx.Commit(ctx); err != nil {
-		return models.Poll{}, err
+		return domain.Poll{}, err
 	}
 	return p, nil
 }
@@ -111,7 +111,7 @@ func (r *Repository) updateOwned(
 func (r *Repository) ListPolls(
 	ctx context.Context,
 	ownerID string,
-) ([]models.Poll, error) {
+) ([]domain.Poll, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT p.id::text, p.title, p.share_token, p.hide_participants, p.created_at,
 			p.closes_at, p.closed_at,
@@ -122,8 +122,8 @@ func (r *Repository) ListPolls(
 	if err != nil {
 		return nil, err
 	}
-	polls, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (models.Poll, error) {
-		var p models.Poll
+	polls, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.Poll, error) {
+		var p domain.Poll
 		scanErr := row.Scan(
 			&p.ID, &p.Title, &p.ShareToken, &p.HideParticipants, &p.CreatedAt,
 			&p.ClosesAt, &p.ClosedAt, &p.VoteCount,
@@ -146,7 +146,7 @@ func (r *Repository) GetPoll(
 	ctx context.Context,
 	ownerID string,
 	id uuid.UUID,
-) (models.Poll, error) {
+) (domain.Poll, error) {
 	return r.loadPoll(ctx, "p.id = $1 AND p.owner_user_id = $2", id, ownerID)
 }
 
@@ -154,7 +154,7 @@ func (r *Repository) GetPoll(
 func (r *Repository) GetPollByToken(
 	ctx context.Context,
 	token string,
-) (models.Poll, error) {
+) (domain.Poll, error) {
 	return r.loadPoll(ctx, "p.share_token = $1", token)
 }
 
@@ -162,8 +162,8 @@ func (r *Repository) loadPoll(
 	ctx context.Context,
 	where string,
 	args ...any,
-) (models.Poll, error) {
-	var p models.Poll
+) (domain.Poll, error) {
+	var p domain.Poll
 	err := r.db.QueryRow(ctx, `
 		SELECT p.id::text, p.title, p.share_token, p.hide_participants, p.created_at,
 			p.closes_at, p.closed_at
@@ -173,13 +173,13 @@ func (r *Repository) loadPoll(
 		&p.ClosesAt, &p.ClosedAt,
 	)
 	if err != nil {
-		return models.Poll{}, postgres.PgxErrorToHTTPError(err)
+		return domain.Poll{}, postgres.PgxErrorToHTTPError(err)
 	}
 	if p.Options, err = r.options(ctx, p.ID); err != nil {
-		return models.Poll{}, err
+		return domain.Poll{}, err
 	}
 	if p.Votes, err = r.votes(ctx, p.ID); err != nil {
-		return models.Poll{}, err
+		return domain.Poll{}, err
 	}
 	p.VoteCount = len(p.Votes)
 	return p, nil
@@ -188,15 +188,15 @@ func (r *Repository) loadPoll(
 func (r *Repository) options(
 	ctx context.Context,
 	pollID string,
-) ([]models.Option, error) {
+) ([]domain.Option, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT id::text, starts_at FROM polls.options
 		WHERE poll_id = $1 ORDER BY starts_at, id`, pollID)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (models.Option, error) {
-		var o models.Option
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.Option, error) {
+		var o domain.Option
 		scanErr := row.Scan(&o.ID, &o.StartsAt)
 		return o, scanErr
 	})
@@ -205,7 +205,7 @@ func (r *Repository) options(
 func (r *Repository) votes(
 	ctx context.Context,
 	pollID string,
-) ([]models.Vote, error) {
+) ([]domain.Vote, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT v.id::text, v.name, a.option_id::text, a.answer
 		FROM polls.votes v
@@ -218,7 +218,7 @@ func (r *Repository) votes(
 	}
 	defer rows.Close()
 
-	votes := []models.Vote{}
+	votes := []domain.Vote{}
 	for rows.Next() {
 		var id, name string
 		var optionID, answer *string
@@ -226,12 +226,12 @@ func (r *Repository) votes(
 			return nil, err
 		}
 		if len(votes) == 0 || votes[len(votes)-1].ID != id {
-			votes = append(votes, models.Vote{ID: id, Name: name, Answers: nil})
+			votes = append(votes, domain.Vote{ID: id, Name: name, Answers: nil})
 		}
 		if optionID != nil && answer != nil {
 			last := &votes[len(votes)-1]
-			last.Answers = append(last.Answers, models.VoteAnswer{
-				OptionID: *optionID, Answer: models.Answer(*answer),
+			last.Answers = append(last.Answers, domain.VoteAnswer{
+				OptionID: *optionID, Answer: domain.Answer(*answer),
 			})
 		}
 	}
@@ -244,12 +244,12 @@ func (r *Repository) CreateVote(
 	ctx context.Context,
 	pollID uuid.UUID,
 	name, secretHash string,
-	answers []models.VoteAnswer,
+	answers []domain.VoteAnswer,
 	maxVotes int,
-) (models.Vote, error) {
+) (domain.Vote, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
-		return models.Vote{}, err
+		return domain.Vote{}, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
@@ -259,41 +259,41 @@ func (r *Repository) CreateVote(
 		SELECT (SELECT count(*) FROM polls.votes WHERE poll_id = p.id)
 		FROM polls.polls p WHERE p.id = $1 FOR UPDATE`, pollID).Scan(&count)
 	if err != nil {
-		return models.Vote{}, postgres.PgxErrorToHTTPError(err)
+		return domain.Vote{}, postgres.PgxErrorToHTTPError(err)
 	}
 	if count >= maxVotes {
-		return models.Vote{}, models.ErrPollFull
+		return domain.Vote{}, domain.ErrPollFull
 	}
 
-	var v models.Vote
+	var v domain.Vote
 	err = tx.QueryRow(ctx, `
 		INSERT INTO polls.votes (poll_id, name, secret_hash) VALUES ($1, $2, $3)
 		RETURNING id::text, name`, pollID, name, secretHash,
 	).Scan(&v.ID, &v.Name)
 	if err != nil {
-		return models.Vote{}, postgres.PgxErrorToHTTPError(err)
+		return domain.Vote{}, postgres.PgxErrorToHTTPError(err)
 	}
 	if err = insertAnswers(ctx, tx, v.ID, answers); err != nil {
-		return models.Vote{}, err
+		return domain.Vote{}, err
 	}
 	if err = tx.Commit(ctx); err != nil {
-		return models.Vote{}, err
+		return domain.Vote{}, err
 	}
 	v.Answers = answers
 	return v, nil
 }
 
 // UpdateVote replaces a vote's name and answers when secretHash matches the
-// stored one; any other outcome is ErrResourceNotFound or models.ErrWrongSecret.
+// stored one; any other outcome is ErrResourceNotFound or domain.ErrWrongSecret.
 func (r *Repository) UpdateVote(
 	ctx context.Context,
 	pollID, voteID uuid.UUID,
 	secretHash, name string,
-	answers []models.VoteAnswer,
-) (models.Vote, error) {
+	answers []domain.VoteAnswer,
+) (domain.Vote, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
-		return models.Vote{}, err
+		return domain.Vote{}, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
@@ -302,34 +302,34 @@ func (r *Repository) UpdateVote(
 		SELECT secret_hash FROM polls.votes
 		WHERE id = $1 AND poll_id = $2 FOR UPDATE`, voteID, pollID).Scan(&stored)
 	if err != nil {
-		return models.Vote{}, postgres.PgxErrorToHTTPError(err)
+		return domain.Vote{}, postgres.PgxErrorToHTTPError(err)
 	}
 	if subtle.ConstantTimeCompare([]byte(stored), []byte(secretHash)) != 1 {
-		return models.Vote{}, models.ErrWrongSecret
+		return domain.Vote{}, domain.ErrWrongSecret
 	}
 	if _, err = tx.Exec(ctx, `
 		UPDATE polls.votes SET name = $2, updated_at = now() WHERE id = $1`,
 		voteID, name); err != nil {
-		return models.Vote{}, err
+		return domain.Vote{}, err
 	}
 	if _, err = tx.Exec(ctx,
 		`DELETE FROM polls.vote_answers WHERE vote_id = $1`, voteID); err != nil {
-		return models.Vote{}, err
+		return domain.Vote{}, err
 	}
 	if err = insertAnswers(ctx, tx, voteID.String(), answers); err != nil {
-		return models.Vote{}, err
+		return domain.Vote{}, err
 	}
 	if err = tx.Commit(ctx); err != nil {
-		return models.Vote{}, err
+		return domain.Vote{}, err
 	}
-	return models.Vote{ID: voteID.String(), Name: name, Answers: answers}, nil
+	return domain.Vote{ID: voteID.String(), Name: name, Answers: answers}, nil
 }
 
 func insertAnswers(
 	ctx context.Context,
 	tx pgx.Tx,
 	voteID string,
-	answers []models.VoteAnswer,
+	answers []domain.VoteAnswer,
 ) error {
 	for _, a := range answers {
 		if _, err := tx.Exec(ctx, `

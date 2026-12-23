@@ -5,8 +5,8 @@ import (
 	"sort"
 	"time"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/models"
 )
 
 // NotificationOutboxRepository stores queued notifications in
@@ -40,7 +40,7 @@ func (r *NotificationOutboxRepository) ClaimDue(
 	now time.Time,
 	lease time.Duration,
 	limit int,
-) ([]models.OutboxMessage, error) {
+) ([]domain.OutboxMessage, error) {
 	rows, err := r.db.Query(ctx, `
 		UPDATE global.notification_outbox
 		SET attempts = attempts + 1, next_attempt_at = $2
@@ -58,9 +58,9 @@ func (r *NotificationOutboxRepository) ClaimDue(
 	}
 	defer rows.Close()
 
-	var msgs []models.OutboxMessage
+	var msgs []domain.OutboxMessage
 	for rows.Next() {
-		var m models.OutboxMessage
+		var m domain.OutboxMessage
 		if err = rows.Scan(&m.ID, &m.To, &m.Subject, &m.Body, &m.Attempts); err != nil {
 			return nil, err
 		}
@@ -111,8 +111,8 @@ func (r *NotificationOutboxRepository) MarkFailed(
 // Depth counts pending and failed rows.
 func (r *NotificationOutboxRepository) Depth(
 	ctx context.Context,
-) (models.OutboxDepth, error) {
-	var d models.OutboxDepth
+) (domain.OutboxDepth, error) {
+	var d domain.OutboxDepth
 	err := r.db.QueryRow(ctx, `
 		SELECT COUNT(*) FILTER (WHERE status = 'pending'),
 		       COUNT(*) FILTER (WHERE status = 'failed')

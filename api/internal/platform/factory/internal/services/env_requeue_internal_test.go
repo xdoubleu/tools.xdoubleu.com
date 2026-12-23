@@ -12,39 +12,39 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // historyJobs serves a task's jobs, newest first, and counts requeues.
 type historyJobs struct {
 	JobStore
 
-	history []models.Job
+	history []domain.Job
 	created int
 }
 
-func (h *historyJobs) ByTask(context.Context, uuid.UUID) ([]models.Job, error) {
+func (h *historyJobs) ByTask(context.Context, uuid.UUID) ([]domain.Job, error) {
 	return h.history, nil
 }
 
-func (h *historyJobs) Create(context.Context, models.Job) (*models.Job, error) {
+func (h *historyJobs) Create(context.Context, domain.Job) (*domain.Job, error) {
 	h.created++
-	return &models.Job{}, nil
+	return &domain.Job{}, nil
 }
 
 // commentedTask serves a task's comments.
 type commentedTask struct {
 	TaskStore
 
-	comments []models.Comment
+	comments []domain.Comment
 }
 
-func (c *commentedTask) Comments(context.Context, uuid.UUID) ([]models.Comment, error) {
+func (c *commentedTask) Comments(context.Context, uuid.UUID) ([]domain.Comment, error) {
 	return c.comments, nil
 }
 
-func envFaulted(n int) []models.Job {
-	jobs := make([]models.Job, n)
+func envFaulted(n int) []domain.Job {
+	jobs := make([]domain.Job, n)
 	for i := range jobs {
 		jobs[i].Outcome = envFaultPrefix + "the Nix store refused a write; requeued."
 	}
@@ -55,9 +55,9 @@ func TestARunnerFaultRequeuesTheTaskUntilTheCap(t *testing.T) {
 	store := &historyJobs{history: envFaulted(maxEnvRequeues - 1)}
 	s := &JobService{jobs: store, tasks: &commentedTask{}}
 
-	body, next, err := s.stopped(context.Background(), &models.Job{}, true, "")
+	body, next, err := s.stopped(context.Background(), &domain.Job{}, true, "")
 	require.NoError(t, err)
-	assert.Equal(t, models.StatusInProgress, next)
+	assert.Equal(t, domain.StatusInProgress, next)
 	assert.Equal(t, 1, store.created)
 	assert.Contains(t, body, "queued again")
 }
@@ -66,22 +66,22 @@ func TestARunnerFaultStopsRequeuingTheTaskAtTheCap(t *testing.T) {
 	store := &historyJobs{history: envFaulted(maxEnvRequeues)}
 	s := &JobService{jobs: store, tasks: &commentedTask{}}
 
-	body, next, err := s.stopped(context.Background(), &models.Job{}, true, "")
+	body, next, err := s.stopped(context.Background(), &domain.Job{}, true, "")
 	require.NoError(t, err)
-	assert.Equal(t, models.StatusNeedsYou, next)
+	assert.Equal(t, domain.StatusNeedsYou, next)
 	assert.Zero(t, store.created)
 	assert.True(t, strings.Contains(body, "fix the runner"), body)
 }
 
 func TestAnotherFailureEndsTheRunnerFaultStreak(t *testing.T) {
-	history := append(envFaulted(2), models.Job{Outcome: "Did it."})
+	history := append(envFaulted(2), domain.Job{Outcome: "Did it."})
 	history = append(history, envFaulted(maxEnvRequeues)...)
 	store := &historyJobs{history: history}
 	s := &JobService{jobs: store, tasks: &commentedTask{}}
 
-	_, next, err := s.stopped(context.Background(), &models.Job{}, true, "")
+	_, next, err := s.stopped(context.Background(), &domain.Job{}, true, "")
 	require.NoError(t, err)
-	assert.Equal(t, models.StatusInProgress, next)
+	assert.Equal(t, domain.StatusInProgress, next)
 }
 
 func TestAHumanMoveToReadyRestartsTheRunnerFaultCount(t *testing.T) {
@@ -91,14 +91,14 @@ func TestAHumanMoveToReadyRestartsTheRunnerFaultCount(t *testing.T) {
 		history[i].CreatedAt = at.Add(-time.Hour)
 	}
 	store := &historyJobs{history: history}
-	tasks := &commentedTask{comments: []models.Comment{
-		{Author: models.EnvFaultResetAuthor, CreatedAt: at},
+	tasks := &commentedTask{comments: []domain.Comment{
+		{Author: domain.EnvFaultResetAuthor, CreatedAt: at},
 	}}
 	s := &JobService{jobs: store, tasks: tasks}
 
-	_, next, err := s.stopped(context.Background(), &models.Job{}, true, "")
+	_, next, err := s.stopped(context.Background(), &domain.Job{}, true, "")
 	require.NoError(t, err)
-	assert.Equal(t, models.StatusInProgress, next)
+	assert.Equal(t, domain.StatusInProgress, next)
 	assert.Equal(t, 1, store.created)
 }
 
@@ -106,50 +106,50 @@ func TestAHumanMoveToReadyRestartsTheRunnerFaultCount(t *testing.T) {
 type movingTasks struct {
 	TaskStore
 
-	from     models.Status
+	from     domain.Status
 	comments []string
 }
 
-func (m *movingTasks) Get(context.Context, uuid.UUID) (*models.Task, error) {
-	return &models.Task{Status: m.from, Title: "t", Body: "b"}, nil
+func (m *movingTasks) Get(context.Context, uuid.UUID) (*domain.Task, error) {
+	return &domain.Task{Status: m.from, Title: "t", Body: "b"}, nil
 }
 
 func (m *movingTasks) Move(
 	_ context.Context,
 	_ uuid.UUID,
-	status models.Status,
-) (*models.Task, error) {
-	return &models.Task{Status: status}, nil
+	status domain.Status,
+) (*domain.Task, error) {
+	return &domain.Task{Status: status}, nil
 }
 
 func (m *movingTasks) AddComment(
 	_ context.Context,
 	_ uuid.UUID,
 	author, _ string,
-) (*models.Comment, error) {
+) (*domain.Comment, error) {
 	m.comments = append(m.comments, author)
-	return &models.Comment{}, nil
+	return &domain.Comment{}, nil
 }
 
 func TestOnlyAHumanMoveOutOfNeedsYouResetsTheFaultCount(t *testing.T) {
-	human := models.Actor{Kind: models.ActorHuman, ID: "u", Browser: true, Admin: true}
+	human := domain.Actor{Kind: domain.ActorHuman, ID: "u", Browser: true, Admin: true}
 	for name, tc := range map[string]struct {
-		from  models.Status
-		actor models.Actor
+		from  domain.Status
+		actor domain.Actor
 		reset bool
 	}{
-		"human from needs you": {models.StatusNeedsYou, human, true},
-		"human from backlog":   {models.StatusBacklog, human, false},
+		"human from needs you": {domain.StatusNeedsYou, human, true},
+		"human from backlog":   {domain.StatusBacklog, human, false},
 		"agent from needs you": {
-			models.StatusNeedsYou, models.Actor{Kind: models.ActorAgent, ID: "a"}, false,
+			domain.StatusNeedsYou, domain.Actor{Kind: domain.ActorAgent, ID: "a"}, false,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			tasks := &movingTasks{from: tc.from}
 			s := &TaskService{repo: tasks}
-			_, err := s.Move(t.Context(), tc.actor, uuid.New(), models.StatusReady)
+			_, err := s.Move(t.Context(), tc.actor, uuid.New(), domain.StatusReady)
 			require.NoError(t, err)
-			reset := slices.Contains(tasks.comments, models.EnvFaultResetAuthor)
+			reset := slices.Contains(tasks.comments, domain.EnvFaultResetAuthor)
 			assert.Equal(t, tc.reset, reset)
 		})
 	}

@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"time"
 
-	internalmodels "tools.xdoubleu.com/internal/models"
+	internalmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/auth"
 )
 

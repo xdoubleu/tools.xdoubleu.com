@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 var errClaimed = errors.New("claimed")
@@ -30,17 +30,17 @@ func (c *claimStore) ActiveLimit(context.Context) (*time.Time, error) {
 	return nil, nil //nolint:nilnil // no limit is an answer
 }
 
-func (c *claimStore) ExpireLost(context.Context, time.Time) ([]models.Job, error) {
+func (c *claimStore) ExpireLost(context.Context, time.Time) ([]domain.Job, error) {
 	return nil, nil
 }
 
-func (c *claimStore) ExpirePinned(context.Context, time.Time) ([]models.Job, error) {
+func (c *claimStore) ExpirePinned(context.Context, time.Time) ([]domain.Job, error) {
 	return nil, nil
 }
 
 func (c *claimStore) Claim(
-	context.Context, uuid.UUID, int, models.Harness, string, bool,
-) (*models.Job, error) {
+	context.Context, uuid.UUID, int, domain.Harness, string, bool,
+) (*domain.Job, error) {
 	c.claims.Add(1)
 	if c.ready.Load() {
 		return nil, errClaimed
@@ -60,7 +60,7 @@ type claimTasks struct{ TaskStore }
 
 func (claimTasks) NoteAutoPickupOff(context.Context) error { return nil }
 
-func (claimTasks) NextReady(context.Context) (*models.PickupCandidate, error) {
+func (claimTasks) NextReady(context.Context) (*domain.PickupCandidate, error) {
 	return nil, database.ErrResourceNotFound
 }
 
@@ -73,7 +73,7 @@ func newClaimService(store *claimStore) *JobService {
 
 func claimOnce(s *JobService, hold time.Duration) (*ClaimedJob, error) {
 	return s.ClaimJob(
-		context.Background(), uuid.New(), 1, models.HarnessClaudeCode, "", hold)
+		context.Background(), uuid.New(), 1, domain.HarnessClaudeCode, "", hold)
 }
 
 func TestClaimJobLooksAgainOnNotify(t *testing.T) {
@@ -127,7 +127,7 @@ func TestWakingJobsNotifiesOnCreate(t *testing.T) {
 	w := &wakeup{}
 	woken := w.channel()
 	store := wakingJobs{JobStore: createStore{}, w: w}
-	_, err := store.Create(context.Background(), models.Job{})
+	_, err := store.Create(context.Background(), domain.Job{})
 	require.NoError(t, err)
 	select {
 	case <-woken:
@@ -138,6 +138,6 @@ func TestWakingJobsNotifiesOnCreate(t *testing.T) {
 
 type createStore struct{ JobStore }
 
-func (createStore) Create(context.Context, models.Job) (*models.Job, error) {
-	return &models.Job{}, nil
+func (createStore) Create(context.Context, domain.Job) (*domain.Job, error) {
+	return &domain.Job{}, nil
 }

@@ -7,13 +7,13 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const (
 	// conflictAuthor creates the jobs that fix a lingering pull request of a
 	// task: merge the base into a conflicting one, repair a red one.
-	conflictAuthor = models.ConflictAuthor
+	conflictAuthor = domain.ConflictAuthor
 	// mergeConflicting is PullRequestStatus.Mergeable for a conflict with the base.
 	mergeConflicting = "conflicting"
 	// mergeBlocked is PullRequestStatus.Mergeable for a green ci-pass held back by
@@ -149,7 +149,7 @@ func (s *JobService) resolveLingering(ctx context.Context, r linkedReview) error
 		return s.finishTask(ctx, task.ID, systemAuthor,
 			"The pull request "+r.url+" still "+what+
 				" and the job that tried to fix it left no new commit ("+sig+").",
-			models.StatusNeedsYou)
+			domain.StatusNeedsYou)
 	}
 	var parent *uuid.UUID
 	if i := indexWithSession(jobs); i >= 0 {
@@ -161,7 +161,7 @@ func (s *JobService) resolveLingering(ctx context.Context, r linkedReview) error
 	if len(jobs) > 0 {
 		repoID = jobs[0].RepoID
 	}
-	if _, err = s.jobs.Create(ctx, models.Job{
+	if _, err = s.jobs.Create(ctx, domain.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID: uuid.Nil, TaskID: task.ID, TaskNumber: 0, RepoID: repoID,
 		Harness: "", Model: "", Prompt: prompt, Status: "", Branch: r.branch,
@@ -176,18 +176,18 @@ func (s *JobService) resolveLingering(ctx context.Context, r linkedReview) error
 	return s.finishTask(ctx, task.ID, systemAuthor,
 		"The pull request "+r.url+" "+what+
 			" and no job is working on it; a job fixes it on its branch.",
-		models.StatusInProgress)
+		domain.StatusInProgress)
 }
 
 // nudgeRunning queues the fix as a nudge on the task's running job on the
 // pull request's branch, unless that fix was already queued for it.
 func (s *JobService) nudgeRunning(
 	ctx context.Context,
-	jobs []models.Job,
+	jobs []domain.Job,
 	fix lingerFix,
 ) error {
 	for i := range jobs {
-		if jobs[i].Status == models.JobRunning {
+		if jobs[i].Status == domain.JobRunning {
 			_, err := s.jobs.SetNudge(ctx, jobs[i].ID, fix.prompt, fix.sig)
 			return err
 		}
@@ -197,7 +197,7 @@ func (s *JobService) nudgeRunning(
 
 // indexWithSession is the index of the newest job that has a harness session to
 // resume, or -1.
-func indexWithSession(jobs []models.Job) int {
+func indexWithSession(jobs []domain.Job) int {
 	for i := range jobs {
 		if jobs[i].SessionID != "" {
 			return i

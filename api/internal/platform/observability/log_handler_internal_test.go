@@ -14,14 +14,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 // fakeLogInserter records each batch. With block set, every call waits until
 // block closes or ctx ends; started then receives once per call.
 type fakeLogInserter struct {
 	mu      sync.Mutex
-	batches [][]models.LogEntry
+	batches [][]domain.LogEntry
 	calls   int
 	err     error
 	// rejects is the server error for any batch holding this message.
@@ -32,7 +32,7 @@ type fakeLogInserter struct {
 
 func (f *fakeLogInserter) InsertBatch(
 	ctx context.Context,
-	entries []models.LogEntry,
+	entries []domain.LogEntry,
 ) error {
 	if f.block != nil {
 		select {
@@ -51,7 +51,7 @@ func (f *fakeLogInserter) InsertBatch(
 	if f.err != nil {
 		return f.err
 	}
-	if f.rejects != "" && slices.ContainsFunc(entries, func(e models.LogEntry) bool {
+	if f.rejects != "" && slices.ContainsFunc(entries, func(e domain.LogEntry) bool {
 		return e.Message == f.rejects
 	}) {
 		//nolint:exhaustruct //only the code matters here
@@ -67,7 +67,7 @@ func (f *fakeLogInserter) callCount() int {
 	return f.calls
 }
 
-func (f *fakeLogInserter) inserted() []models.LogEntry {
+func (f *fakeLogInserter) inserted() []domain.LogEntry {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return slices.Concat(f.batches...)

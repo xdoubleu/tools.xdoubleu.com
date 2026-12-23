@@ -7,7 +7,7 @@ import (
 	"slices"
 	"time"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/services"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 )
@@ -23,7 +23,7 @@ func CoverProxyURL(bookID fmt.Stringer, coverBaseURL string) string {
 	return coverBaseURL + "/books/api/cover/" + bookID.String()
 }
 
-func ProtoBook(book *models.Book, coverBaseURL string) *booksv1.Book {
+func ProtoBook(book *domain.Book, coverBaseURL string) *booksv1.Book {
 	if book == nil {
 		return nil
 	}
@@ -68,22 +68,22 @@ func ProtoBook(book *models.Book, coverBaseURL string) *booksv1.Book {
 // removed file/merge).
 func reconcileOwnDigitalTag(tags, formats []string) []string {
 	hasDigital := len(formats) > 0
-	tagged := slices.Contains(tags, models.TagOwnDigital)
+	tagged := slices.Contains(tags, domain.TagOwnDigital)
 	if hasDigital == tagged {
 		return tags
 	}
 
 	if hasDigital {
-		return append(slices.Clone(tags), models.TagOwnDigital)
+		return append(slices.Clone(tags), domain.TagOwnDigital)
 	}
 
 	return slices.DeleteFunc(slices.Clone(tags), func(t string) bool {
-		return t == models.TagOwnDigital
+		return t == domain.TagOwnDigital
 	})
 }
 
 // ProtoUserBook maps one library entry onto the wire type.
-func ProtoUserBook(ub models.UserBook, coverBaseURL string) *booksv1.UserBook {
+func ProtoUserBook(ub domain.UserBook, coverBaseURL string) *booksv1.UserBook {
 	finishedAt := make([]string, len(ub.FinishedAt))
 	for i, t := range ub.FinishedAt {
 		finishedAt[i] = t.Format(time.RFC3339)
@@ -110,7 +110,7 @@ func ProtoUserBook(ub models.UserBook, coverBaseURL string) *booksv1.UserBook {
 	}
 }
 
-func protoReadSuggestion(s *models.ReadSuggestion) *booksv1.ReadSuggestion {
+func protoReadSuggestion(s *domain.ReadSuggestion) *booksv1.ReadSuggestion {
 	if s == nil {
 		return nil
 	}
@@ -123,7 +123,7 @@ func protoReadSuggestion(s *models.ReadSuggestion) *booksv1.ReadSuggestion {
 
 // ProtoUserBooks maps library entries onto the wire type.
 func ProtoUserBooks(
-	books []models.UserBook,
+	books []domain.UserBook,
 	coverBaseURL string,
 ) []*booksv1.UserBook {
 	result := make([]*booksv1.UserBook, len(books))

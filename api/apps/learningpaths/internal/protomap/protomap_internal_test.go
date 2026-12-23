@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/learningpaths/internal/models"
+	"tools.xdoubleu.com/apps/learningpaths/internal/domain"
 	"tools.xdoubleu.com/apps/learningpaths/internal/services"
 	learningpathsv1 "tools.xdoubleu.com/gen/learningpaths/v1"
 )
@@ -66,15 +66,15 @@ func TestResourcesFromProto_BadLinkIDIsAbsent(t *testing.T) {
 
 func TestLearningPath_MapsLinkedState(t *testing.T) {
 	bookID, feedID := uuid.New(), uuid.New()
-	lp := &models.LearningPath{
+	lp := &domain.LearningPath{
 		ID: uuid.New(),
-		Modules: []models.Module{{Items: []models.Item{{
+		Modules: []domain.Module{{Items: []domain.Item{{
 			LinkedBookID: &bookID,
-			LinkedBook:   &models.LinkedBook{Title: "B", ProgressPercent: 40},
+			LinkedBook:   &domain.LinkedBook{Title: "B", ProgressPercent: 40},
 		}}}},
-		Resources: []models.Resource{{
+		Resources: []domain.Resource{{
 			LinkedFeedItemID: &feedID,
-			LinkedFeedItem:   &models.LinkedFeedItem{Title: "F", Read: true},
+			LinkedFeedItem:   &domain.LinkedFeedItem{Title: "F", Read: true},
 		}},
 	}
 
@@ -90,9 +90,9 @@ func TestLearningPath_MapsLinkedState(t *testing.T) {
 
 func TestProgress_MapsCounts(t *testing.T) {
 	id, mid := uuid.New(), uuid.New()
-	out := Progress(&models.Progress{
+	out := Progress(&domain.Progress{
 		PathID: id, Title: "T", TotalItems: 3, CompletedItems: 1,
-		Modules: []models.ModuleProgress{
+		Modules: []domain.ModuleProgress{
 			{ID: mid, Title: "M", TotalItems: 3, CompletedItems: 1},
 		},
 	})
@@ -109,7 +109,7 @@ func TestTodoistSyncState_MapsItems(t *testing.T) {
 		ProjectID:    "proj",
 		ActiveModule: "Basics",
 		Paused:       true,
-		Items: []models.Item{
+		Items: []domain.Item{
 			{ID: uuid.New(), Description: "a", TodoistTaskID: &task},
 			{ID: uuid.New(), Description: "b"},
 		},

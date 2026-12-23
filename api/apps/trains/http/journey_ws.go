@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"tools.xdoubleu.com/apps/trains/internal/models"
+	"tools.xdoubleu.com/apps/trains/internal/domain"
 	"tools.xdoubleu.com/apps/trains/internal/services"
 	"tools.xdoubleu.com/internal/platform/communication/wstools"
 )
@@ -18,7 +18,7 @@ type journeyDetailFetcher interface {
 	GetJourneyDetail(
 		ctx context.Context,
 		journeyID string,
-	) (*models.JourneyDetail, error)
+	) (*domain.JourneyDetail, error)
 }
 
 // journeySubscribeDto names the journey topic a client subscribes to.

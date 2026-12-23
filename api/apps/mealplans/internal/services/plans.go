@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/mealplans/internal/models"
+	"tools.xdoubleu.com/apps/mealplans/internal/domain"
 	"tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/kit/database"
 )
@@ -40,27 +40,27 @@ func WeekWindow(offset int) (time.Time, time.Time) {
 type plansStore interface {
 	ListForFamily(
 		ctx context.Context, familyID uuid.UUID, limit, offset int32,
-	) ([]models.Plan, bool, error)
-	GetByID(ctx context.Context, id uuid.UUID, familyID uuid.UUID) (*models.Plan, error)
+	) ([]domain.Plan, bool, error)
+	GetByID(ctx context.Context, id uuid.UUID, familyID uuid.UUID) (*domain.Plan, error)
 	GetMealsInWindow(
 		ctx context.Context,
 		planID uuid.UUID,
 		start, end time.Time,
-	) ([]models.PlanMeal, error)
+	) ([]domain.PlanMeal, error)
 	SuggestRecipes(
 		ctx context.Context,
 		planID uuid.UUID,
 		mealDate time.Time,
 		slot string,
 		limit int,
-	) ([]models.RecipeSuggestion, error)
-	GetByICalToken(ctx context.Context, token uuid.UUID) (*models.Plan, error)
-	Create(ctx context.Context, plan models.Plan) (*models.Plan, error)
-	Update(ctx context.Context, plan models.Plan) error
+	) ([]domain.RecipeSuggestion, error)
+	GetByICalToken(ctx context.Context, token uuid.UUID) (*domain.Plan, error)
+	Create(ctx context.Context, plan domain.Plan) (*domain.Plan, error)
+	Update(ctx context.Context, plan domain.Plan) error
 	RotateICalToken(ctx context.Context, id, familyID uuid.UUID) (uuid.UUID, error)
 	Delete(ctx context.Context, id uuid.UUID, familyID uuid.UUID) error
-	CreateMeal(ctx context.Context, meal models.PlanMeal) (*models.PlanMeal, error)
-	UpdateMeal(ctx context.Context, meal models.PlanMeal) error
+	CreateMeal(ctx context.Context, meal domain.PlanMeal) (*domain.PlanMeal, error)
+	UpdateMeal(ctx context.Context, meal domain.PlanMeal) error
 	RecipeInFamily(ctx context.Context, recipeID, familyID uuid.UUID) (bool, error)
 	DeleteMeal(ctx context.Context, mealID, planID uuid.UUID) error
 	MoveMeal(
@@ -86,7 +86,7 @@ func (s *PlanService) List(
 	userID string,
 	limit int32,
 	offset int32,
-) ([]models.Plan, bool, error) {
+) ([]domain.Plan, bool, error) {
 	familyID, err := s.family.EnsureFamily(ctx, userID)
 	if err != nil {
 		return nil, false, err
@@ -101,14 +101,14 @@ func (s *PlanService) List(
 		created, createErr := s.Create(
 			ctx,
 			userID,
-			models.Plan{ //nolint:exhaustruct // other fields optional
+			domain.Plan{ //nolint:exhaustruct // other fields optional
 				Name: DefaultPlanName,
 			},
 		)
 		if createErr != nil {
 			return nil, false, createErr
 		}
-		list = []models.Plan{*created}
+		list = []domain.Plan{*created}
 	}
 	return list, hasMore, nil
 }
@@ -117,7 +117,7 @@ func (s *PlanService) Get(
 	ctx context.Context,
 	id uuid.UUID,
 	userID string,
-) (*models.Plan, error) {
+) (*domain.Plan, error) {
 	familyID, err := s.family.EnsureFamily(ctx, userID)
 	if err != nil {
 		return nil, err
@@ -132,7 +132,7 @@ func (s *PlanService) GetWithWeek(
 	id uuid.UUID,
 	userID string,
 	offset int,
-) (*models.Plan, time.Time, time.Time, error) {
+) (*domain.Plan, time.Time, time.Time, error) {
 	plan, err := s.Get(ctx, id, userID)
 	if err != nil {
 		return nil, time.Time{}, time.Time{}, err
@@ -154,7 +154,7 @@ func (s *PlanService) GetMeals(
 	planID uuid.UUID,
 	userID string,
 	start, end time.Time,
-) ([]models.PlanMeal, error) {
+) ([]domain.PlanMeal, error) {
 	if _, err := s.Get(ctx, planID, userID); err != nil {
 		return nil, err
 	}
@@ -170,7 +170,7 @@ func (s *PlanService) SuggestRecipes(
 	userID string,
 	mealDate time.Time,
 	slot string,
-) ([]models.RecipeSuggestion, error) {
+) ([]domain.RecipeSuggestion, error) {
 	if _, err := s.Get(ctx, planID, userID); err != nil {
 		return nil, err
 	}
@@ -180,7 +180,7 @@ func (s *PlanService) SuggestRecipes(
 func (s *PlanService) GetByICalToken(
 	ctx context.Context,
 	token uuid.UUID,
-) (*models.Plan, error) {
+) (*domain.Plan, error) {
 	plan, err := s.repo.GetByICalToken(ctx, token)
 	if err != nil {
 		return nil, err
@@ -197,8 +197,8 @@ func (s *PlanService) GetByICalToken(
 func (s *PlanService) Create(
 	ctx context.Context,
 	userID string,
-	plan models.Plan,
-) (*models.Plan, error) {
+	plan domain.Plan,
+) (*domain.Plan, error) {
 	familyID, err := s.family.EnsureFamily(ctx, userID)
 	if err != nil {
 		return nil, err
@@ -211,7 +211,7 @@ func (s *PlanService) Create(
 func (s *PlanService) Update(
 	ctx context.Context,
 	userID string,
-	plan models.Plan,
+	plan domain.Plan,
 ) error {
 	existing, err := s.Get(ctx, plan.ID, userID)
 	if err != nil {
@@ -251,7 +251,7 @@ func (s *PlanService) Delete(
 
 // normalizeMeal applies the rules shared by CreateMeal and UpdateMeal: a meal
 // needs a recipe or a custom name, and defaults to two servings.
-func normalizeMeal(meal models.PlanMeal) (models.PlanMeal, error) {
+func normalizeMeal(meal domain.PlanMeal) (domain.PlanMeal, error) {
 	if meal.RecipeID == nil && meal.CustomName == "" {
 		return meal, ErrMealContent
 	}
@@ -265,7 +265,7 @@ func (s *PlanService) CreateMeal(
 	ctx context.Context,
 	planID uuid.UUID,
 	userID string,
-	meal models.PlanMeal,
+	meal domain.PlanMeal,
 ) error {
 	meal, err := normalizeMeal(meal)
 	if err != nil {
@@ -307,7 +307,7 @@ func (s *PlanService) UpdateMeal(
 	ctx context.Context,
 	planID uuid.UUID,
 	userID string,
-	meal models.PlanMeal,
+	meal domain.PlanMeal,
 ) error {
 	meal, err := normalizeMeal(meal)
 	if err != nil {
@@ -355,7 +355,7 @@ func (s *PlanService) MoveMeal(
 
 func validSlot(slot string) bool {
 	switch slot {
-	case models.SlotBreakfast, models.SlotNoon, models.SlotEvening:
+	case domain.SlotBreakfast, domain.SlotNoon, domain.SlotEvening:
 		return true
 	default:
 		return false

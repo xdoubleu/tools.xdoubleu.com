@@ -6,14 +6,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
 
 // ResyncProposalRow pairs a catalog book with its stored proposals JSON,
 // passed through opaquely.
 type ResyncProposalRow struct {
-	Book          models.Book
+	Book          domain.Book
 	ProposalsJSON []byte
 }
 

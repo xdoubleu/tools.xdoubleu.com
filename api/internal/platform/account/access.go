@@ -9,10 +9,10 @@ import (
 
 	accessv1 "tools.xdoubleu.com/gen/access/v1"
 	accessv1connect "tools.xdoubleu.com/gen/access/v1/accessv1connect"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/auth"
 	"tools.xdoubleu.com/internal/platform/obs"
 )
@@ -23,7 +23,7 @@ type accessConnectHandler struct {
 
 var _ accessv1connect.AccessServiceHandler = (*accessConnectHandler)(nil)
 
-func protoAppUser(u models.User) *accessv1.AppUser {
+func protoAppUser(u domain.User) *accessv1.AppUser {
 	access := u.AppAccess
 	if access == nil {
 		access = []string{}
@@ -110,7 +110,7 @@ func (h *accessConnectHandler) refuseAgent(ctx context.Context, userID string) e
 	if err != nil {
 		return connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
-	if target.Role == models.RoleAgent {
+	if target.Role == domain.RoleAgent {
 		return connect.NewError(
 			connect.CodePermissionDenied, "agent accounts can't be changed here",
 		)
@@ -126,8 +126,8 @@ func (h *accessConnectHandler) SetRole(
 		return nil, err
 	}
 
-	role := models.Role(req.Role)
-	if role != models.RoleAdmin && role != models.RoleUser {
+	role := domain.Role(req.Role)
+	if role != domain.RoleAdmin && role != domain.RoleUser {
 		return nil, connect.NewError(
 			connect.CodeInvalidArgument,
 			"invalid role",
@@ -215,7 +215,7 @@ func (h *accessConnectHandler) DeactivateUser(
 	if err := obs.RequireAdmin(ctx); err != nil {
 		return nil, err
 	}
-	caller := contexttools.GetValue[models.User](ctx, constants.UserContextKey)
+	caller := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
 	if caller.ID == req.UserId {
 		return nil, connect.NewError(
 			connect.CodeInvalidArgument, "you can't deactivate yourself",

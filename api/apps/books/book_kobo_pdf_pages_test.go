@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/mocks"
-	"tools.xdoubleu.com/apps/books/internal/models"
 	"tools.xdoubleu.com/apps/books/internal/services/conversion"
 )
 
@@ -29,10 +29,10 @@ func setupPagedBook(t *testing.T, owner string) uuid.UUID {
 	require.NoError(t, fakeStore.Put(ctx, key, bytes.NewReader(pdfData),
 		int64(len(pdfData)), "application/pdf"))
 	_, err := testApp.TestSeeds().Repositories.BookFiles.Insert(ctx,
-		models.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
-			BookID: bookID, UserID: owner, Format: models.FileFormatPDF,
+		domain.BookFile{ //nolint:exhaustruct //optional nullable fields omitted
+			BookID: bookID, UserID: owner, Format: domain.FileFormatPDF,
 			StorageKey: key, SizeBytes: int64(len(pdfData)),
-			Status: models.FileStatusReady,
+			Status: domain.FileStatusReady,
 		})
 	require.NoError(t, err)
 
@@ -58,7 +58,7 @@ func convertPaged(t *testing.T, owner string, bookID uuid.UUID, intro int) {
 	)
 	kepub, err := conv.EnsureKEPUB(context.Background(), owner, bookID)
 	require.NoError(t, err)
-	require.Equal(t, models.FileStatusReady, kepub.Status)
+	require.Equal(t, domain.FileStatusReady, kepub.Status)
 }
 
 // regeneratePaged replaces the KEPUB the device has (an older converter
@@ -91,10 +91,10 @@ func webPage(t *testing.T, owner string, bookID uuid.UUID, page int) {
 	readAt := time.Now().Add(-time.Second)
 	require.NoError(t, testApp.TestSeeds().Services.Books.UpdateReadingProgress(
 		context.Background(),
-		models.BookReadingState{ //nolint:exhaustruct //optional fields
-			UserID: owner, BookID: bookID, Source: models.ReadingSourceWeb,
+		domain.BookReadingState{ //nolint:exhaustruct //optional fields
+			UserID: owner, BookID: bookID, Source: domain.ReadingSourceWeb,
 			Percent: 50, ReadAt: &readAt,
-			Position: &models.ReadingPosition{Href: "", Offset: 0, Page: page},
+			Position: &domain.ReadingPosition{Href: "", Offset: 0, Page: page},
 		},
 	))
 }
@@ -127,7 +127,7 @@ func TestKoboPutState_PDFSourcedSpan_StoresPage(t *testing.T) {
 	)
 	require.NoError(t, err)
 	require.NotNil(t, state.Position)
-	assert.Equal(t, models.ReadingPosition{Href: "", Offset: 0, Page: 2},
+	assert.Equal(t, domain.ReadingPosition{Href: "", Offset: 0, Page: 2},
 		*state.Position)
 }
 
@@ -175,7 +175,7 @@ func TestKoboSync_PDFSourcedRegeneration_ReDerivesStaleLocation(t *testing.T) {
 		context.Background(), owner, bookID,
 	)
 	require.NoError(t, err)
-	assert.Equal(t, models.ReadingPosition{Href: "", Offset: 0, Page: 2},
+	assert.Equal(t, domain.ReadingPosition{Href: "", Offset: 0, Page: 2},
 		*state.Position, "the stored page survives the regeneration")
 }
 

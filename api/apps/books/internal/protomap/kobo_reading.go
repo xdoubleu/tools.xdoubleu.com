@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/kobo"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 )
@@ -43,7 +43,7 @@ func validUTF8Map(m map[string]string) map[string]string {
 	return out
 }
 
-func KoboDeviceProto(d models.KoboDevice) *booksv1.KoboDevice {
+func KoboDeviceProto(d domain.KoboDevice) *booksv1.KoboDevice {
 	lastSeen := ""
 	if d.LastSeenAt != nil {
 		lastSeen = d.LastSeenAt.Format(time.RFC3339)
@@ -58,7 +58,7 @@ func KoboDeviceProto(d models.KoboDevice) *booksv1.KoboDevice {
 	}
 }
 
-func KoboStoreBookProto(b models.KoboStoreBookStatus) *booksv1.KoboStoreBook {
+func KoboStoreBookProto(b domain.KoboStoreBookStatus) *booksv1.KoboStoreBook {
 	out := &booksv1.KoboStoreBook{
 		EntitlementId:  b.EntitlementID,
 		Title:          b.Title,
@@ -92,7 +92,7 @@ func formatOptionalTime(t *time.Time) string {
 	return t.UTC().Format(time.RFC3339)
 }
 
-func ReadingPositionToProto(p models.ReadingPosition) *booksv1.ReadingPosition {
+func ReadingPositionToProto(p domain.ReadingPosition) *booksv1.ReadingPosition {
 	return &booksv1.ReadingPosition{
 		Href:   p.Href,
 		Offset: Int32FromInt(p.Offset),
@@ -100,7 +100,7 @@ func ReadingPositionToProto(p models.ReadingPosition) *booksv1.ReadingPosition {
 	}
 }
 
-func ReadingStateToProto(state *models.BookReadingState) *booksv1.BookReadingStateData {
+func ReadingStateToProto(state *domain.BookReadingState) *booksv1.BookReadingStateData {
 	out := &booksv1.BookReadingStateData{
 		Source:    state.Source,
 		Percent:   Int32FromInt(state.Percent),

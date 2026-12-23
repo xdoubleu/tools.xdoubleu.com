@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const (
@@ -36,8 +36,8 @@ func (s *JobService) SetImageDigestSource(src DigestSource) { s.imageDigest = sr
 // resumed too often.
 func (s *JobService) park(
 	ctx context.Context,
-	job *models.Job,
-	sandbox *models.Task,
+	job *domain.Job,
+	sandbox *domain.Task,
 ) error {
 	if s.imageDigest == nil || job.SessionID == "" || job.PRURL != "" {
 		return nil
@@ -46,7 +46,7 @@ func (s *JobService) park(
 	if err != nil {
 		return err
 	}
-	if task.Status != models.StatusNeedsYou {
+	if task.Status != domain.StatusNeedsYou {
 		return nil
 	}
 	jobs, err := s.jobs.ByTask(ctx, job.TaskID)
@@ -134,20 +134,20 @@ func (s *JobService) resumeAll(ctx context.Context) (int, error) {
 	return n, errors.Join(errs...)
 }
 
-func (s *JobService) resume(ctx context.Context, t *models.Task) error {
+func (s *JobService) resume(ctx context.Context, t *domain.Task) error {
 	jobs, err := s.jobs.ByTask(ctx, t.ID)
 	if err != nil {
 		return err
 	}
 	// Jobs are newest first: resume the newest session there is.
-	i := slices.IndexFunc(jobs, func(j models.Job) bool { return j.SessionID != "" })
+	i := slices.IndexFunc(jobs, func(j domain.Job) bool { return j.SessionID != "" })
 	if i < 0 {
 		return s.finishTask(ctx, t.ID, systemAuthor,
 			"A new job image is published, but there is no session to resume.",
-			models.StatusNeedsYou)
+			domain.StatusNeedsYou)
 	}
 	last := jobs[i]
-	if _, err = s.jobs.Create(ctx, models.Job{
+	if _, err = s.jobs.Create(ctx, domain.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID: uuid.Nil, TaskID: t.ID, TaskNumber: 0, RepoID: last.RepoID,
 		Harness: "", Model: "", Prompt: imageResumePrompt,
@@ -164,5 +164,5 @@ func (s *JobService) resume(ctx context.Context, t *models.Task) error {
 	return s.finishTask(ctx, t.ID, systemAuthor,
 		"A new job image is published; the task resumes on its branch once a "+
 			"runner claims the job.",
-		models.StatusReady)
+		domain.StatusReady)
 }

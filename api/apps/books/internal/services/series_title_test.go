@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/internal/kit/logging"
 )
 
@@ -41,28 +41,28 @@ func TestSplitSeriesTitle(t *testing.T) {
 
 //nolint:exhaustruct // partial proposals and series
 func TestChooseSeries(t *testing.T) {
-	alts := []models.BookSeries{
+	alts := []domain.BookSeries{
 		{Name: "Dune Universe (Chronological)", Position: fptr(21), Total: iptr(40)},
 		{Name: "Dune", Position: fptr(1), Total: iptr(6)},
 	}
 	p := SourceProposal{
 		SeriesName: alts[0].Name, SeriesPosition: fptr(21), SeriesAlts: alts,
 	}
-	hint := &models.BookSeries{Name: "dune", Position: fptr(1)}
+	hint := &domain.BookSeries{Name: "dune", Position: fptr(1)}
 
 	assert.Equal(t, "Dune", chooseSeries(p, hint).Name)
 	assert.Equal(t, 6, *chooseSeries(p, hint).Total)
 	assert.Equal(t, alts[0].Name, chooseSeries(p, nil).Name)
 	assert.Equal(t, alts[0].Name,
-		chooseSeries(p, &models.BookSeries{Name: "Other"}).Name)
+		chooseSeries(p, &domain.BookSeries{Name: "Other"}).Name)
 
 	lotr := SourceProposal{
-		SeriesAlts: []models.BookSeries{{Name: "The Lord of the Rings"}},
+		SeriesAlts: []domain.BookSeries{{Name: "The Lord of the Rings"}},
 	}
 	assert.Equal(t, "The Lord of the Rings",
-		chooseSeries(lotr, &models.BookSeries{Name: "Lord of the Rings!"}).Name)
+		chooseSeries(lotr, &domain.BookSeries{Name: "Lord of the Rings!"}).Name)
 
-	hinted := chooseSeries(SourceProposal{}, &models.BookSeries{Name: "Strange Planet"})
+	hinted := chooseSeries(SourceProposal{}, &domain.BookSeries{Name: "Strange Planet"})
 	assert.Equal(t, "Strange Planet", hinted.Name)
 	assert.Nil(t, chooseSeries(SourceProposal{}, nil))
 }
@@ -84,7 +84,7 @@ func TestIsPublisherCollection(t *testing.T) {
 
 func TestSyncSeries_StripsTitleAndUsesHint(t *testing.T) {
 	id := uuid.New()
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		ID: id, Title: "Stranger Planet (Strange Planet, #2)",
 	}
 	repo := &fakeBooksResync{} //nolint:exhaustruct // partial
@@ -101,7 +101,7 @@ func TestSyncSeries_StripsTitleAndUsesHint(t *testing.T) {
 //nolint:exhaustruct // partial proposals and series
 func TestSyncSeries_ReplacesHardcoverPickKeepsHandTyped(t *testing.T) {
 	isbn := "9780441172719"
-	alts := []models.BookSeries{
+	alts := []domain.BookSeries{
 		{Name: "Dune Universe (Chronological)", Position: fptr(21)},
 		{Name: "Dune", Position: fptr(1), Total: iptr(6)},
 	}
@@ -111,7 +111,7 @@ func TestSyncSeries_ReplacesHardcoverPickKeepsHandTyped(t *testing.T) {
 	}
 	for _, tc := range []struct {
 		name    string
-		current *models.BookSeries
+		current *domain.BookSeries
 		want    string
 	}{
 		{"hardcover pick", seriesAt("Dune Universe (Chronological)", fptr(21)), "Dune"},
@@ -119,7 +119,7 @@ func TestSyncSeries_ReplacesHardcoverPickKeepsHandTyped(t *testing.T) {
 		{"already right", seriesAt("Dune", fptr(1)), ""},
 	} {
 		id := uuid.New()
-		book := models.Book{ //nolint:exhaustruct // partial
+		book := domain.Book{ //nolint:exhaustruct // partial
 			ID: id, Title: "Dune", ISBN13: &isbn, Series: tc.current,
 		}
 		repo := &fakeBooksResync{} //nolint:exhaustruct // partial
@@ -142,7 +142,7 @@ func TestExternalToBook_StripsSuffixAndKeepsHardcoverSeries(t *testing.T) {
 	got := externalToBook(SourceProposal{ //nolint:exhaustruct // partial
 		Title:      "Dune (Dune, #1)",
 		SeriesName: "Dune Universe (Chronological)",
-		SeriesAlts: []models.BookSeries{
+		SeriesAlts: []domain.BookSeries{
 			{Name: "Dune Universe (Chronological)", Position: fptr(21)},
 			{Name: "Dune", Position: fptr(1)},
 		},

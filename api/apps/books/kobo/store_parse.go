@@ -5,7 +5,7 @@ import (
 	"math"
 	"strings"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 // MaxStateBody caps a buffered reading-state PUT.
@@ -56,12 +56,12 @@ type storeState struct {
 }
 
 // toStoreBook converts store metadata; owned is nil when unknown.
-func (m storeMetadata) toStoreBook(id string, owned *bool) models.KoboStoreBook {
+func (m storeMetadata) toStoreBook(id string, owned *bool) domain.KoboStoreBook {
 	var isbn *string
 	if m.Isbn != "" {
 		isbn = &m.Isbn
 	}
-	return models.KoboStoreBook{
+	return domain.KoboStoreBook{
 		EntitlementID: id,
 		ISBN13:        isbn,
 		Title:         m.Title,
@@ -88,13 +88,13 @@ func (m storeMetadata) authors() []string {
 	return nil
 }
 
-func (s *storeState) toReading(fallbackID string) models.KoboStoreReading {
+func (s *storeState) toReading(fallbackID string) domain.KoboStoreReading {
 	id := s.EntitlementId
 	if id == "" {
 		id = fallbackID
 	}
 	status := s.StatusInfo.Status
-	return models.KoboStoreReading{
+	return domain.KoboStoreReading{
 		EntitlementID: id,
 		Percent:       storePercent(s.CurrentBookmark.ProgressPercent, status),
 		Finished:      status == statusFinished,
@@ -132,9 +132,9 @@ func storeOwned(e *storeEntry) bool {
 // sync items, skipping item kinds it doesn't read.
 func parseStoreItems(
 	items []json.RawMessage,
-) ([]models.KoboStoreBook, []models.KoboStoreReading) {
-	var storeBooks []models.KoboStoreBook
-	var readings []models.KoboStoreReading
+) ([]domain.KoboStoreBook, []domain.KoboStoreReading) {
+	var storeBooks []domain.KoboStoreBook
+	var readings []domain.KoboStoreReading
 	for _, raw := range items {
 		var item storeItem
 		if json.Unmarshal(raw, &item) != nil {

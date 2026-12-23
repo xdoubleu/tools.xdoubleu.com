@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 	"tools.xdoubleu.com/apps/games/internal/services"
 )
 
@@ -24,7 +24,7 @@ func TestGetDistributionBucket_InvalidBucket(t *testing.T) {
 		context.Background(),
 		"user-1",
 		-1,
-		models.PlayModeAll,
+		domain.PlayModeAll,
 	)
 	assert.ErrorIs(t, err, services.ErrInvalidBucket)
 
@@ -32,7 +32,7 @@ func TestGetDistributionBucket_InvalidBucket(t *testing.T) {
 		context.Background(),
 		"user-1",
 		11,
-		models.PlayModeAll,
+		domain.PlayModeAll,
 	)
 	assert.ErrorIs(t, err, services.ErrInvalidBucket)
 }

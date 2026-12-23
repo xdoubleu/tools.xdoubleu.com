@@ -3,7 +3,7 @@ package protomap
 import (
 	"time"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/services"
 	"tools.xdoubleu.com/apps/books/kobo"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
@@ -30,8 +30,8 @@ func ProgressResponse(
 	return &booksv1.BooksProgressResponse{
 		Labels:    labels,
 		Values:    values,
-		DateStart: start.Format(models.ProgressDateFormat),
-		DateEnd:   end.Format(models.ProgressDateFormat),
+		DateStart: start.Format(domain.ProgressDateFormat),
+		DateEnd:   end.Format(domain.ProgressDateFormat),
 	}
 }
 
@@ -88,7 +88,7 @@ func KEPUBStatusResponse(v services.KEPUBStatusView) *booksv1.GetKEPUBStatusResp
 }
 
 // KoboDevicesResponse is the wire form of a device list.
-func KoboDevicesResponse(devices []models.KoboDevice) *booksv1.ListKoboDevicesResponse {
+func KoboDevicesResponse(devices []domain.KoboDevice) *booksv1.ListKoboDevicesResponse {
 	resp := &booksv1.ListKoboDevicesResponse{
 		Devices: make([]*booksv1.KoboDevice, len(devices)),
 	}
@@ -100,7 +100,7 @@ func KoboDevicesResponse(devices []models.KoboDevice) *booksv1.ListKoboDevicesRe
 
 // KoboStoreBooksResponse is the wire form of the Kobo store books list.
 func KoboStoreBooksResponse(
-	books []models.KoboStoreBookStatus,
+	books []domain.KoboStoreBookStatus,
 ) *booksv1.ListKoboStoreBooksResponse {
 	resp := &booksv1.ListKoboStoreBooksResponse{
 		Books: make([]*booksv1.KoboStoreBook, len(books)),

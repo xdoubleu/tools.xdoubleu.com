@@ -8,17 +8,17 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/notifications"
 )
 
 type fakeUsers struct{ err error }
 
-func (f fakeUsers) GetByID(_ context.Context, id string) (*models.User, error) {
+func (f fakeUsers) GetByID(_ context.Context, id string) (*domain.User, error) {
 	if f.err != nil {
 		return nil, f.err
 	}
-	return &models.User{
+	return &domain.User{
 		ID: id, Email: id + "@example.com", Role: "", AppAccess: nil,
 		WriteAccess: nil, PrincipalID: "", HasMFA: false, DisplayName: "",
 	}, nil

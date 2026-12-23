@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 type RunnersRepository struct {
@@ -18,8 +18,8 @@ type RunnersRepository struct {
 const runnerColumns = `id, name, created_by, created_at, pairing_expires_at,
 	paired_at, last_seen, version, revoked_at, jobs_off`
 
-func scanRunner(row rowScanner) (*models.Runner, error) {
-	var r models.Runner
+func scanRunner(row rowScanner) (*domain.Runner, error) {
+	var r domain.Runner
 	err := row.Scan(
 		&r.ID, &r.Name, &r.CreatedBy, &r.CreatedAt, &r.PairingExpiresAt,
 		&r.PairedAt, &r.LastSeen, &r.Version, &r.RevokedAt, &r.JobsOff,
@@ -37,7 +37,7 @@ func (r *RunnersRepository) Create(
 	ctx context.Context,
 	name, createdBy, pairingHash string,
 	expiresAt time.Time,
-) (*models.Runner, error) {
+) (*domain.Runner, error) {
 	if _, err := r.db.Exec(ctx, `
 		UPDATE factory.runners SET revoked_at = now()
 		WHERE revoked_at IS NULL AND token_hash IS NULL
@@ -59,7 +59,7 @@ func (r *RunnersRepository) Create(
 func (r *RunnersRepository) Pair(
 	ctx context.Context,
 	pairingHash, tokenHash, version string,
-) (*models.Runner, error) {
+) (*domain.Runner, error) {
 	return scanRunner(r.db.QueryRow(ctx, `
 		UPDATE factory.runners SET
 			token_hash = $2, version = $3, paired_at = now(), last_seen = now(),
@@ -75,7 +75,7 @@ func (r *RunnersRepository) Pair(
 func (r *RunnersRepository) ByToken(
 	ctx context.Context,
 	tokenHash string,
-) (*models.Runner, error) {
+) (*domain.Runner, error) {
 	return scanRunner(r.db.QueryRow(ctx, `
 		SELECT `+runnerColumns+` FROM factory.runners
 		WHERE token_hash = $1 AND revoked_at IS NULL`, tokenHash))
@@ -125,7 +125,7 @@ func (r *RunnersRepository) SetMaxJobs(
 }
 
 // List returns every runner, newest first, revoked ones included.
-func (r *RunnersRepository) List(ctx context.Context) ([]models.Runner, error) {
+func (r *RunnersRepository) List(ctx context.Context) ([]domain.Runner, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT `+runnerColumns+` FROM factory.runners
 		ORDER BY created_at DESC, id`)
@@ -134,7 +134,7 @@ func (r *RunnersRepository) List(ctx context.Context) ([]models.Runner, error) {
 	}
 	defer rows.Close()
 
-	out := []models.Runner{}
+	out := []domain.Runner{}
 	for rows.Next() {
 		runner, scanErr := scanRunner(rows)
 		if scanErr != nil {
@@ -150,7 +150,7 @@ func (r *RunnersRepository) List(ctx context.Context) ([]models.Runner, error) {
 func (r *RunnersRepository) Revoke(
 	ctx context.Context,
 	id uuid.UUID,
-) (*models.Runner, error) {
+) (*domain.Runner, error) {
 	return scanRunner(r.db.QueryRow(ctx, `
 		UPDATE factory.runners SET revoked_at = COALESCE(revoked_at, now())
 		WHERE id = $1

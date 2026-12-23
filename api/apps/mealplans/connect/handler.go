@@ -8,9 +8,9 @@ import (
 
 	"tools.xdoubleu.com/apps/mealplans/internal/services"
 	"tools.xdoubleu.com/gen/mealplans/v1/mealplansv1connect"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 // Handler serves the MealPlansService RPCs.
@@ -25,8 +25,8 @@ func NewHandler(plans *services.PlanService) *Handler {
 
 var _ mealplansv1connect.MealPlansServiceHandler = (*Handler)(nil)
 
-func getUser(ctx context.Context) *sharedmodels.User {
-	return contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+func getUser(ctx context.Context) *shareddomain.User {
+	return contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 }
 
 func userID(ctx context.Context) (string, error) {

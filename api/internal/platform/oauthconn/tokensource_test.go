@@ -11,22 +11,22 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/oauth2"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/oauthconn"
 )
 
 type stubStore struct {
 	tok          *oauth2.Token
-	conn         *models.OAuthConnection
+	conn         *domain.OAuthConnection
 	getErr       error
 	updateCalls  int
 	updatedToken *oauth2.Token
 }
 
 func (s *stubStore) Get(
-	context.Context, models.OAuthProvider,
-) (*oauth2.Token, *models.OAuthConnection, error) {
+	context.Context, domain.OAuthProvider,
+) (*oauth2.Token, *domain.OAuthConnection, error) {
 	if s.getErr != nil {
 		return nil, nil, s.getErr
 	}
@@ -34,7 +34,7 @@ func (s *stubStore) Get(
 }
 
 func (s *stubStore) UpdateToken(
-	_ context.Context, _ models.OAuthProvider, tok *oauth2.Token,
+	_ context.Context, _ domain.OAuthProvider, tok *oauth2.Token,
 ) error {
 	s.updateCalls++
 	s.updatedToken = tok
@@ -47,7 +47,7 @@ func TestNewTokenFunc_NotConnected(t *testing.T) {
 	}
 	fn := oauthconn.NewTokenFunc(
 		store,
-		models.OAuthProviderGithub,
+		domain.OAuthProviderGithub,
 		&oauth2.Config{}, //nolint:exhaustruct // other fields unused in test
 	)
 
@@ -57,16 +57,16 @@ func TestNewTokenFunc_NotConnected(t *testing.T) {
 
 func TestNewTokenFunc_DecryptFailed(t *testing.T) {
 	store := &stubStore{ //nolint:exhaustruct // other fields unused in test
-		getErr: models.ErrDecryptFailed,
+		getErr: domain.ErrDecryptFailed,
 	}
 	fn := oauthconn.NewTokenFunc(
 		store,
-		models.OAuthProviderGithub,
+		domain.OAuthProviderGithub,
 		&oauth2.Config{}, //nolint:exhaustruct // other fields unused in test
 	)
 
 	_, err := fn(context.Background())
-	assert.ErrorIs(t, err, models.ErrDecryptFailed)
+	assert.ErrorIs(t, err, domain.ErrDecryptFailed)
 }
 
 func TestNewTokenFunc_StaleScope_TreatedAsNotConnected(t *testing.T) {
@@ -74,14 +74,14 @@ func TestNewTokenFunc_StaleScope_TreatedAsNotConnected(t *testing.T) {
 		tok: &oauth2.Token{ //nolint:exhaustruct // other fields unused in test
 			AccessToken: "abc",
 		},
-		conn: &models.OAuthConnection{ //nolint:exhaustruct // other fields unused in test
+		conn: &domain.OAuthConnection{ //nolint:exhaustruct // other fields unused in test
 			GrantedScope: "org:read",
 		},
 	}
 	conf := &oauth2.Config{ //nolint:exhaustruct // other fields unused in test
 		Scopes: []string{"org:read", "event:write"},
 	}
-	fn := oauthconn.NewTokenFunc(store, models.OAuthProviderSentry, conf)
+	fn := oauthconn.NewTokenFunc(store, domain.OAuthProviderSentry, conf)
 
 	_, err := fn(context.Background())
 	assert.ErrorIs(t, err, oauthconn.ErrNotConnected)
@@ -97,7 +97,7 @@ func TestNewTokenFunc_NormalizedGrantedScope_StillConnected(t *testing.T) {
 		tok: &oauth2.Token{ //nolint:exhaustruct // other fields unused in test
 			AccessToken: "abc",
 		},
-		conn: &models.OAuthConnection{ //nolint:exhaustruct // other fields unused in test
+		conn: &domain.OAuthConnection{ //nolint:exhaustruct // other fields unused in test
 			RequestedScope: "repo security_events",
 			GrantedScope:   "repo",
 		},
@@ -105,7 +105,7 @@ func TestNewTokenFunc_NormalizedGrantedScope_StillConnected(t *testing.T) {
 	conf := &oauth2.Config{ //nolint:exhaustruct // other fields unused in test
 		Scopes: []string{"repo", "security_events"},
 	}
-	fn := oauthconn.NewTokenFunc(store, models.OAuthProviderGithub, conf)
+	fn := oauthconn.NewTokenFunc(store, domain.OAuthProviderGithub, conf)
 
 	token, err := fn(context.Background())
 	require.NoError(t, err)
@@ -117,11 +117,11 @@ func TestNewTokenFunc_NonExpiringToken_NoRefreshCall(t *testing.T) {
 		tok: &oauth2.Token{ //nolint:exhaustruct // other fields unused in test
 			AccessToken: "abc",
 		},
-		conn: &models.OAuthConnection{}, //nolint:exhaustruct // other fields unused in test
+		conn: &domain.OAuthConnection{}, //nolint:exhaustruct // other fields unused in test
 	}
 	fn := oauthconn.NewTokenFunc(
 		store,
-		models.OAuthProviderGithub,
+		domain.OAuthProviderGithub,
 		&oauth2.Config{}, //nolint:exhaustruct // other fields unused in test
 	)
 
@@ -153,13 +153,13 @@ func TestNewTokenFunc_ExpiredToken_RefreshesAndPersists(t *testing.T) {
 			RefreshToken: "refresh-token",
 			Expiry:       time.Now().Add(-time.Hour),
 		},
-		conn: &models.OAuthConnection{}, //nolint:exhaustruct // other fields unused in test
+		conn: &domain.OAuthConnection{}, //nolint:exhaustruct // other fields unused in test
 	}
 	conf := &oauth2.Config{ //nolint:exhaustruct // other fields unused in test
 		//nolint:exhaustruct // other fields unused in test
 		Endpoint: oauth2.Endpoint{TokenURL: srv.URL},
 	}
-	fn := oauthconn.NewTokenFunc(store, models.OAuthProviderGithub, conf)
+	fn := oauthconn.NewTokenFunc(store, domain.OAuthProviderGithub, conf)
 
 	token, err := fn(context.Background())
 	require.NoError(t, err)

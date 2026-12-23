@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
-	sharedmodels "tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 )
 
 type fakeResync struct {
@@ -20,17 +20,17 @@ type fakeResync struct {
 func (f *fakeResync) Start(force bool) { f.started = append(f.started, force) }
 func (f *fakeResync) Cancel()          { f.cancelled++ }
 
-func user(role string) *sharedmodels.User {
+func user(role string) *shareddomain.User {
 	//nolint:exhaustruct // only fields under test
-	return &sharedmodels.User{ID: "u1", Role: sharedmodels.Role(role)}
+	return &shareddomain.User{ID: "u1", Role: shareddomain.Role(role)}
 }
 
 func TestRequireAdmin(t *testing.T) {
 	require.ErrorIs(t, RequireAdmin(nil), ErrUnauthenticated)
 	require.ErrorIs(
-		t, RequireAdmin(user(string(sharedmodels.RoleUser))), ErrAdminRequired,
+		t, RequireAdmin(user(string(shareddomain.RoleUser))), ErrAdminRequired,
 	)
-	require.NoError(t, RequireAdmin(user(string(sharedmodels.RoleAdmin))))
+	require.NoError(t, RequireAdmin(user(string(shareddomain.RoleAdmin))))
 }
 
 func TestNormalizeISBN13(t *testing.T) {
@@ -50,7 +50,7 @@ func TestCatalog_RejectsNonAdminBeforeTouchingStorage(t *testing.T) {
 	// nil book and progress services: any admin-gated call reaching them panics.
 	svc := NewCatalogService(nil, nil, nil, resync, nil)
 	ctx := context.Background()
-	member := user(string(sharedmodels.RoleUser))
+	member := user(string(shareddomain.RoleUser))
 	id := uuid.New()
 
 	_, err := svc.FindDuplicates(ctx, member)
@@ -69,7 +69,7 @@ func TestCatalog_RejectsNonAdminBeforeTouchingStorage(t *testing.T) {
 		t, svc.ApplyBookSource(ctx, member, id, "unicat", 0, "", ""), ErrAdminRequired,
 	)
 	require.ErrorIs(t, svc.SetBookISBN(ctx, member, id, "9780140449112"), ErrAdminRequired)
-	_, err = svc.UpdateBook(ctx, member, id, new(models.Book), "")
+	_, err = svc.UpdateBook(ctx, member, id, new(domain.Book), "")
 	require.ErrorIs(t, err, ErrAdminRequired)
 	_, err = svc.GetSourceStats(ctx, member)
 	require.ErrorIs(t, err, ErrAdminRequired)
@@ -85,7 +85,7 @@ func TestCatalog_RejectsNonAdminBeforeTouchingStorage(t *testing.T) {
 func TestCatalog_ResyncControl(t *testing.T) {
 	resync := new(fakeResync)
 	svc := NewCatalogService(nil, nil, nil, resync, nil)
-	admin := user(string(sharedmodels.RoleAdmin))
+	admin := user(string(shareddomain.RoleAdmin))
 
 	require.NoError(t, svc.StartResync(admin, true))
 	require.NoError(t, svc.StartResync(admin, false))
@@ -98,7 +98,7 @@ func TestCatalog_ResyncControl(t *testing.T) {
 func TestCatalog_AdminEditValidation(t *testing.T) {
 	svc := NewCatalogService(nil, nil, nil, new(fakeResync), nil)
 	ctx := context.Background()
-	admin := user(string(sharedmodels.RoleAdmin))
+	admin := user(string(shareddomain.RoleAdmin))
 	id := uuid.New()
 
 	require.ErrorIs(t, svc.SetBookISBN(ctx, admin, id, "123"), ErrISBNLength)
@@ -108,7 +108,7 @@ func TestCatalog_AdminEditValidation(t *testing.T) {
 
 	bad := "123"
 	//nolint:exhaustruct // only ISBN13 needed
-	withBadISBN := &models.Book{ISBN13: &bad}
+	withBadISBN := &domain.Book{ISBN13: &bad}
 	_, err = svc.UpdateBook(ctx, admin, id, withBadISBN, "")
 	require.ErrorIs(t, err, ErrISBNLength)
 }

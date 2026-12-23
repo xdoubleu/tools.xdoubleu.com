@@ -9,14 +9,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	mealplansv1 "tools.xdoubleu.com/gen/mealplans/v1"
-	sharedmodels "tools.xdoubleu.com/internal/models"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 )
 
 func TestGetPlan_KeepsSlotOrderAfterUpdate(t *testing.T) {
 	client := setupMealPlansClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)

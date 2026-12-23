@@ -9,7 +9,7 @@ import (
 
 	"golang.org/x/sync/singleflight"
 
-	"tools.xdoubleu.com/apps/trains/internal/models"
+	"tools.xdoubleu.com/apps/trains/internal/domain"
 	"tools.xdoubleu.com/apps/trains/pkg/irail"
 )
 
@@ -31,8 +31,8 @@ type StationsService struct {
 
 	mu       sync.RWMutex
 	loadedAt time.Time
-	list     []models.Station
-	byID     map[string]models.Station
+	list     []domain.Station
+	byID     map[string]domain.Station
 }
 
 func NewStationsService(client irail.Client) *StationsService {
@@ -44,7 +44,7 @@ func NewStationsService(client irail.Client) *StationsService {
 // language contains query (case-insensitive), sorted by Dutch name.
 func (s *StationsService) SearchStations(
 	ctx context.Context, query string,
-) ([]models.Station, error) {
+) ([]domain.Station, error) {
 	list, _, err := s.load(ctx)
 	if err != nil {
 		return nil, err
@@ -55,10 +55,10 @@ func (s *StationsService) SearchStations(
 // ByID returns the station with the given UIC id.
 func (s *StationsService) ByID(
 	ctx context.Context, id string,
-) (models.Station, bool, error) {
+) (domain.Station, bool, error) {
 	_, byID, err := s.load(ctx)
 	if err != nil {
-		return models.Station{}, false, err
+		return domain.Station{}, false, err
 	}
 	st, ok := byID[id]
 	return st, ok, nil
@@ -66,7 +66,7 @@ func (s *StationsService) ByID(
 
 func (s *StationsService) load(
 	ctx context.Context,
-) ([]models.Station, map[string]models.Station, error) {
+) ([]domain.Station, map[string]domain.Station, error) {
 	s.mu.RLock()
 	list, byID, fresh := s.list, s.byID, time.Since(s.loadedAt) < stationsTTL
 	s.mu.RUnlock()
@@ -104,10 +104,10 @@ func (s *StationsService) refresh(ctx context.Context) error {
 		}
 	}
 
-	list := make([]models.Station, 0, len(names))
-	byID := make(map[string]models.Station, len(names))
+	list := make([]domain.Station, 0, len(names))
+	byID := make(map[string]domain.Station, len(names))
 	for id, n := range names {
-		st := models.Station{
+		st := domain.Station{
 			StopID:      id,
 			NameNL:      n["nl"],
 			NameFR:      n["fr"],
@@ -141,7 +141,7 @@ func displayName(names ...string) string {
 	return strings.Join(out, " / ")
 }
 
-func lessStation(a, b models.Station) bool {
+func lessStation(a, b domain.Station) bool {
 	na, nb := strings.ToLower(a.NameNL), strings.ToLower(b.NameNL)
 	if na != nb {
 		return na < nb
@@ -150,9 +150,9 @@ func lessStation(a, b models.Station) bool {
 }
 
 // matchStations filters the sorted list by query, then caps it.
-func matchStations(list []models.Station, query string) []models.Station {
+func matchStations(list []domain.Station, query string) []domain.Station {
 	q := strings.ToLower(strings.TrimSpace(query))
-	matches := make([]models.Station, 0, maxStationResults)
+	matches := make([]domain.Station, 0, maxStationResults)
 	for _, st := range list {
 		if q != "" &&
 			!strings.Contains(strings.ToLower(st.NameNL), q) &&

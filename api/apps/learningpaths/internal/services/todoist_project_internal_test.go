@@ -7,10 +7,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/learningpaths/internal/models"
+	"tools.xdoubleu.com/apps/learningpaths/internal/domain"
 )
 
-func scheduledItem(description, due string) models.Item {
+func scheduledItem(description, due string) domain.Item {
 	it := nextItem(description)
 	it.Due = due
 	return it
@@ -18,13 +18,13 @@ func scheduledItem(description, due string) models.Item {
 
 // projectFixture is one path of items; projectID, when set, is the user's
 // shared project.
-func projectFixture(projectID *string, items ...models.Item) *fakeLearningPathsStore {
+func projectFixture(projectID *string, items ...domain.Item) *fakeLearningPathsStore {
 	//nolint:exhaustruct //fixture path
-	lp := &models.LearningPath{ID: uuid.New(), UserID: "user-1", Title: "Architecture"}
+	lp := &domain.LearningPath{ID: uuid.New(), UserID: "user-1", Title: "Architecture"}
 	//nolint:exhaustruct //fixture store
 	store := &fakeLearningPathsStore{
 		lp:      lp,
-		modules: []models.Module{{ID: uuid.New(), Items: items}},
+		modules: []domain.Module{{ID: uuid.New(), Items: items}},
 	}
 	if projectID != nil {
 		store.userProjectID = *projectID

@@ -11,13 +11,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const creator = "human:u1"
 
 // pairedRunner pairs a runner that is online.
-func pairedRunner(t *testing.T, s Stores) *models.Runner {
+func pairedRunner(t *testing.T, s Stores) *domain.Runner {
 	t.Helper()
 	ctx := context.Background()
 	code := uuid.NewString()
@@ -113,9 +113,9 @@ func runnersContract(t *testing.T, s Stores) {
 	})
 }
 
-func newJob(t *testing.T, s Stores, repo *models.Repo, task *models.Task) *models.Job {
+func newJob(t *testing.T, s Stores, repo *domain.Repo, task *domain.Task) *domain.Job {
 	t.Helper()
-	job, err := s.Jobs.Create(context.Background(), models.Job{
+	job, err := s.Jobs.Create(context.Background(), domain.Job{
 		TaskID: task.ID, RepoID: repo.ID, Prompt: "do it",
 		Branch: "agent/t" + itoa(task.Number), CreatedBy: creator,
 	})
@@ -130,7 +130,7 @@ func jobsContract(t *testing.T, s Stores) {
 	runner := pairedRunner(t, s)
 
 	job := newJob(t, s, repo, task)
-	assert.Equal(t, models.JobQueued, job.Status)
+	assert.Equal(t, domain.JobQueued, job.Status)
 	assert.Equal(t, task.ID, job.TaskID)
 	assert.Equal(t, repo.ID, job.RepoID)
 	assert.Equal(t, task.Number, job.TaskNumber)
@@ -138,7 +138,7 @@ func jobsContract(t *testing.T, s Stores) {
 	assert.Nil(t, job.StartedAt)
 
 	t.Run("a task has one unfinished job", func(t *testing.T) {
-		_, err := s.Jobs.Create(ctx, models.Job{
+		_, err := s.Jobs.Create(ctx, domain.Job{
 			TaskID: task.ID, RepoID: repo.ID, Prompt: "again", CreatedBy: creator,
 		})
 		require.ErrorIs(t, err, database.ErrResourceConflict)
@@ -170,14 +170,14 @@ func jobsContract(t *testing.T, s Stores) {
 	})
 
 	t.Run("claim", func(t *testing.T) {
-		_, err := s.Jobs.Claim(ctx, runner.ID, 1, models.HarnessClaudeCode, "", true)
+		_, err := s.Jobs.Claim(ctx, runner.ID, 1, domain.HarnessClaudeCode, "", true)
 		require.ErrorIs(t, err, database.ErrResourceNotFound, "a Claude Code runner skips")
 
-		claimed, err := s.Jobs.Claim(ctx, runner.ID, 1, models.HarnessOpenCode, "m", false)
+		claimed, err := s.Jobs.Claim(ctx, runner.ID, 1, domain.HarnessOpenCode, "m", false)
 		require.NoError(t, err)
 		assert.Equal(t, job.ID, claimed.ID)
-		assert.Equal(t, models.JobRunning, claimed.Status)
-		assert.Equal(t, models.HarnessOpenCode, claimed.Harness)
+		assert.Equal(t, domain.JobRunning, claimed.Status)
+		assert.Equal(t, domain.HarnessOpenCode, claimed.Harness)
 		assert.Equal(t, "m", claimed.Model)
 		require.NotNil(t, claimed.RunnerID)
 		assert.Equal(t, runner.ID, *claimed.RunnerID)
@@ -185,9 +185,9 @@ func jobsContract(t *testing.T, s Stores) {
 
 		other := newTask(t, s, repo, "second")
 		second := newJob(t, s, repo, other)
-		_, err = s.Jobs.Claim(ctx, runner.ID, 1, models.HarnessOpenCode, "m", false)
+		_, err = s.Jobs.Claim(ctx, runner.ID, 1, domain.HarnessOpenCode, "m", false)
 		require.ErrorIs(t, err, database.ErrResourceNotFound, "at its job cap")
-		again, err := s.Jobs.Claim(ctx, runner.ID, 2, models.HarnessOpenCode, "m", false)
+		again, err := s.Jobs.Claim(ctx, runner.ID, 2, domain.HarnessOpenCode, "m", false)
 		require.NoError(t, err)
 		assert.Equal(t, second.ID, again.ID)
 
@@ -231,15 +231,15 @@ func jobsContract(t *testing.T, s Stores) {
 		_, err = s.Jobs.CheckIn(ctx, uuid.New(), "")
 		require.ErrorIs(t, err, database.ErrResourceNotFound)
 
-		_, err = s.Jobs.Complete(ctx, job.ID, models.JobSucceeded, "done", "",
+		_, err = s.Jobs.Complete(ctx, job.ID, domain.JobSucceeded, "done", "",
 			"https://github.com/o/r/pull/1", uuid.New(), false, nil)
 		require.ErrorIs(t, err, database.ErrResourceNotFound, "another runner's job")
 
 		resets := time.Now().Add(2 * time.Hour).Truncate(time.Microsecond)
-		done, err := s.Jobs.Complete(ctx, job.ID, models.JobSucceeded, "done", "",
+		done, err := s.Jobs.Complete(ctx, job.ID, domain.JobSucceeded, "done", "",
 			"https://github.com/o/r/pull/1", runner.ID, true, &resets)
 		require.NoError(t, err)
-		assert.Equal(t, models.JobSucceeded, done.Status)
+		assert.Equal(t, domain.JobSucceeded, done.Status)
 		assert.Equal(t, "done", done.Outcome)
 		assert.Equal(t, "session-1", done.SessionID, "an empty session keeps the last")
 		assert.Equal(t, "https://github.com/o/r/pull/1", done.PRURL)
@@ -250,7 +250,7 @@ func jobsContract(t *testing.T, s Stores) {
 
 		_, err = s.Jobs.CheckIn(ctx, job.ID, "")
 		require.ErrorIs(t, err, database.ErrResourceNotFound)
-		_, err = s.Jobs.Complete(ctx, job.ID, models.JobFailed, "", "", "",
+		_, err = s.Jobs.Complete(ctx, job.ID, domain.JobFailed, "", "", "",
 			runner.ID, false, nil)
 		require.ErrorIs(t, err, database.ErrResourceNotFound, "already over")
 
@@ -266,8 +266,8 @@ func jobsContract(t *testing.T, s Stores) {
 
 // jobResultsContract reads back what a completed job left.
 func jobResultsContract(
-	t *testing.T, s Stores, repo *models.Repo, task *models.Task, job *models.Job,
-	runner *models.Runner,
+	t *testing.T, s Stores, repo *domain.Repo, task *domain.Task, job *domain.Job,
+	runner *domain.Runner,
 ) {
 	ctx := context.Background()
 	t.Run("pull request status", func(t *testing.T) {
@@ -306,7 +306,7 @@ func jobResultsContract(
 	})
 
 	t.Run("timings and the finisher are recorded once", func(t *testing.T) {
-		timings := models.JobTimings{
+		timings := domain.JobTimings{
 			Agent: 10, Gates: 4, Publish: 2, CI: 30, Merge: 1, Total: 50,
 			GateRetries: 1, PushRetries: 2, CIRetries: 3,
 		}
@@ -317,17 +317,17 @@ func jobResultsContract(
 			database.ErrResourceNotFound)
 
 		require.NoError(t, s.Jobs.RecordFinishedBy(ctx, job.ID, runner.ID,
-			models.HarnessClaudeCode, "fallback"))
+			domain.HarnessClaudeCode, "fallback"))
 		got, err := s.Jobs.Get(ctx, job.ID)
 		require.NoError(t, err)
-		assert.Equal(t, models.HarnessClaudeCode, got.FinishedHarness)
+		assert.Equal(t, domain.HarnessClaudeCode, got.FinishedHarness)
 		assert.Equal(t, "fallback", got.FinishedModel)
 		require.ErrorIs(t, s.Jobs.RecordFinishedBy(ctx, uuid.New(), runner.ID,
-			models.HarnessClaudeCode, ""), database.ErrResourceNotFound)
+			domain.HarnessClaudeCode, ""), database.ErrResourceNotFound)
 
 		stats, err := s.Jobs.Stats(ctx, time.Now().Add(-time.Hour))
 		require.NoError(t, err)
-		byPhase := map[string]models.PhaseStat{}
+		byPhase := map[string]domain.PhaseStat{}
 		for _, p := range stats.Phases {
 			byPhase[p.Phase] = p
 		}
@@ -358,7 +358,7 @@ func jobResultsContract(
 
 // jobEndingsContract covers the ways a job ends without success.
 func jobEndingsContract(
-	t *testing.T, s Stores, repo *models.Repo, runner *models.Runner,
+	t *testing.T, s Stores, repo *domain.Repo, runner *domain.Runner,
 ) {
 	ctx := context.Background()
 	t.Run("cancel, lose and expire", func(t *testing.T) {
@@ -366,14 +366,14 @@ func jobEndingsContract(
 		newJob(t, s, repo, queued)
 		cancelled, err := s.Jobs.CancelForTask(ctx, queued.ID)
 		require.NoError(t, err)
-		assert.Equal(t, models.JobCancelled, cancelled.Status)
+		assert.Equal(t, domain.JobCancelled, cancelled.Status)
 		assert.Equal(t, "Stopped from the board.", cancelled.Outcome)
 		_, err = s.Jobs.CancelForTask(ctx, queued.ID)
 		require.ErrorIs(t, err, database.ErrResourceNotFound)
 
 		lostTask := newTask(t, s, repo, "to lose")
 		lostJob := newJob(t, s, repo, lostTask)
-		_, err = s.Jobs.Claim(ctx, runner.ID, 9, models.HarnessOpenCode, "m", false)
+		_, err = s.Jobs.Claim(ctx, runner.ID, 9, domain.HarnessOpenCode, "m", false)
 		require.NoError(t, err)
 		lost, err := s.Jobs.ExpireLost(ctx, time.Now().Add(-time.Hour))
 		require.NoError(t, err)
@@ -385,7 +385,7 @@ func jobEndingsContract(
 		ids := make([]uuid.UUID, len(lost))
 		for i, j := range lost {
 			ids[i] = j.ID
-			assert.Equal(t, models.JobLost, j.Status)
+			assert.Equal(t, domain.JobLost, j.Status)
 		}
 		assert.Contains(t, ids, lostJob.ID)
 
@@ -394,7 +394,7 @@ func jobEndingsContract(
 		failedIDs := make([]uuid.UUID, len(failed))
 		for i, j := range failed {
 			failedIDs[i] = j.ID
-			assert.Contains(t, []models.JobStatus{models.JobFailed, models.JobLost},
+			assert.Contains(t, []domain.JobStatus{domain.JobFailed, domain.JobLost},
 				j.Status)
 		}
 		assert.Contains(t, failedIDs, lostJob.ID)
@@ -411,9 +411,9 @@ func jobEndingsContract(
 		_, err := s.Runners.Revoke(ctx, runner.ID)
 		require.NoError(t, err)
 		fresh := pairedRunner(t, s)
-		_, err = s.Jobs.Claim(ctx, fresh.ID, 9, models.HarnessOpenCode, "m", false)
+		_, err = s.Jobs.Claim(ctx, fresh.ID, 9, domain.HarnessOpenCode, "m", false)
 		require.NoError(t, err)
-		_, err = s.Jobs.Complete(ctx, bareJob.ID, models.JobSucceeded,
+		_, err = s.Jobs.Complete(ctx, bareJob.ID, domain.JobSucceeded,
 			"changes not verified", "", "", fresh.ID, false, nil)
 		require.NoError(t, err)
 
@@ -434,7 +434,7 @@ func routinesContract(t *testing.T, s Stores) {
 	repo := newRepo(t, s)
 	name := "routine-" + uuid.NewString()
 
-	saved, err := s.Routines.Save(ctx, models.Routine{
+	saved, err := s.Routines.Save(ctx, domain.Routine{
 		Name: name, RepoID: repo.ID, Enabled: true, IntervalMinutes: 30,
 		UpdatedBy: creator,
 	})
@@ -444,7 +444,7 @@ func routinesContract(t *testing.T, s Stores) {
 	assert.Equal(t, 30, saved.IntervalMinutes)
 
 	t.Run("save changes an existing routine", func(t *testing.T) {
-		changed, saveErr := s.Routines.Save(ctx, models.Routine{
+		changed, saveErr := s.Routines.Save(ctx, domain.Routine{
 			Name: name, RepoID: repo.ID, Enabled: false, IntervalMinutes: 60,
 			UpdatedBy: "agent:a",
 		})
@@ -454,7 +454,7 @@ func routinesContract(t *testing.T, s Stores) {
 		assert.Equal(t, "agent:a", changed.UpdatedBy)
 		assert.True(t, saved.CreatedAt.Equal(changed.CreatedAt))
 
-		_, err = s.Routines.Save(ctx, models.Routine{
+		_, err = s.Routines.Save(ctx, domain.Routine{
 			Name: "orphan-" + uuid.NewString(), RepoID: uuid.New(),
 		})
 		require.ErrorIs(t, err, database.ErrResourceNotFound)
@@ -487,18 +487,18 @@ func routinesContract(t *testing.T, s Stores) {
 			return false
 		}
 		assert.False(t, isDue(), "disabled")
-		_, err = s.Routines.Save(ctx, models.Routine{
+		_, err = s.Routines.Save(ctx, domain.Routine{
 			Name: name, RepoID: repo.ID, Enabled: true, IntervalMinutes: 0,
 		})
 		require.NoError(t, err)
 		assert.False(t, isDue(), "manual only")
-		_, err = s.Routines.Save(ctx, models.Routine{
+		_, err = s.Routines.Save(ctx, domain.Routine{
 			Name: name, RepoID: repo.ID, Enabled: true, IntervalMinutes: 15,
 		})
 		require.NoError(t, err)
 		assert.True(t, isDue())
 
-		job, jobErr := s.Jobs.Create(ctx, models.Job{
+		job, jobErr := s.Jobs.Create(ctx, domain.Job{
 			RepoID: repo.ID, Routine: name, Prompt: "p", Branch: "b",
 			CreatedBy: routineAuthor,
 		})
@@ -507,7 +507,7 @@ func routinesContract(t *testing.T, s Stores) {
 		assert.Equal(t, name, job.Routine)
 		assert.False(t, isDue(), "a job is queued")
 
-		_, jobErr = s.Jobs.Create(ctx, models.Job{
+		_, jobErr = s.Jobs.Create(ctx, domain.Job{
 			RepoID: repo.ID, Routine: name, Prompt: "p", Branch: "b",
 			CreatedBy: routineAuthor,
 		})
@@ -518,7 +518,7 @@ func routinesContract(t *testing.T, s Stores) {
 		assert.Equal(t, job.ID, last.ID)
 		cancelled, jobErr := s.Jobs.CancelRoutine(ctx, repo.ID, name)
 		require.NoError(t, jobErr)
-		assert.Equal(t, models.JobCancelled, cancelled.Status)
+		assert.Equal(t, domain.JobCancelled, cancelled.Status)
 		_, jobErr = s.Jobs.CancelRoutine(ctx, repo.ID, name)
 		require.ErrorIs(t, jobErr, database.ErrResourceNotFound)
 		assert.False(t, isDue(), "run within its interval")
@@ -528,7 +528,7 @@ func routinesContract(t *testing.T, s Stores) {
 
 	t.Run("a name exists once per repo", func(t *testing.T) {
 		other := newRepo(t, s)
-		_, saveErr := s.Routines.Save(ctx, models.Routine{
+		_, saveErr := s.Routines.Save(ctx, domain.Routine{
 			Name: name, RepoID: other.ID, Enabled: true, IntervalMinutes: 5,
 			UpdatedBy: creator,
 		})
@@ -540,7 +540,7 @@ func routinesContract(t *testing.T, s Stores) {
 		assert.Equal(t, 15, mine.IntervalMinutes)
 		assert.Equal(t, 5, theirs.IntervalMinutes)
 
-		job, jobErr := s.Jobs.Create(ctx, models.Job{
+		job, jobErr := s.Jobs.Create(ctx, domain.Job{
 			RepoID: other.ID, Routine: name, Prompt: "p", Branch: "b",
 			CreatedBy: routineAuthor,
 		})
@@ -613,10 +613,10 @@ func pullRequestsContract(t *testing.T, s Stores) {
 	prefix := "https://github.com/o/r/pull/" + uuid.NewString()[:8] + "-"
 
 	t.Run("linked", func(t *testing.T) {
-		require.NoError(t, s.Linked.Upsert(ctx, models.LinkedPullRequest{
+		require.NoError(t, s.Linked.Upsert(ctx, domain.LinkedPullRequest{
 			URL: prefix + "1", TaskID: a.ID, State: "open", CI: "pending",
 		}))
-		require.NoError(t, s.Linked.UpsertMany(ctx, []models.LinkedPullRequest{
+		require.NoError(t, s.Linked.UpsertMany(ctx, []domain.LinkedPullRequest{
 			{URL: prefix + "1", TaskID: b.ID, State: "open", CI: "failing",
 				Review: "approved", Mergeable: "conflicting"},
 			{URL: prefix + "2", TaskID: a.ID, State: "merged"},
@@ -635,7 +635,7 @@ func pullRequestsContract(t *testing.T, s Stores) {
 		assert.Equal(t, "conflicting", forB[0].Mergeable)
 		assert.Equal(t, "approved", forB[0].Review)
 
-		require.NoError(t, s.Linked.Upsert(ctx, models.LinkedPullRequest{
+		require.NoError(t, s.Linked.Upsert(ctx, domain.LinkedPullRequest{
 			URL: prefix + "1", TaskID: a.ID, State: "merged",
 		}))
 		forA, err = s.Linked.ByTask(ctx, a.ID)
@@ -673,27 +673,27 @@ func pullRequestsContract(t *testing.T, s Stores) {
 			require.NoError(t, err)
 			return len(ps)
 		}
-		replace := func(ps []models.LingeringPullRequest) error {
+		replace := func(ps []domain.LingeringPullRequest) error {
 			return s.Lingering.ReplaceMany(ctx,
-				map[uuid.UUID][]models.LingeringPullRequest{repo.ID: ps})
+				map[uuid.UUID][]domain.LingeringPullRequest{repo.ID: ps})
 		}
 		before := count()
-		stuck := models.LingeringPullRequest{
+		stuck := domain.LingeringPullRequest{
 			URL: prefix + "10", RepoID: repo.ID, Number: 10, Branch: "agent/10",
-			HeadSHA: "h1", Lingering: true, Reason: models.LingerConflicting,
+			HeadSHA: "h1", Lingering: true, Reason: domain.LingerConflicting,
 		}
-		fine := models.LingeringPullRequest{
+		fine := domain.LingeringPullRequest{
 			URL: prefix + "11", RepoID: repo.ID, Number: 11, Branch: "agent/11",
 			HeadSHA: "h2",
 		}
-		both := []models.LingeringPullRequest{stuck, fine}
+		both := []domain.LingeringPullRequest{stuck, fine}
 		require.NoError(t, replace(both))
 		assert.Equal(t, before+1, count())
 		gating, err := s.Lingering.Gating(ctx)
 		require.NoError(t, err)
-		assert.Contains(t, gating, models.LingeringPullRequest{
+		assert.Contains(t, gating, domain.LingeringPullRequest{
 			URL: stuck.URL, RepoID: repo.ID, Number: 10, Branch: "agent/10",
-			HeadSHA: "h1", Lingering: true, Reason: models.LingerConflicting,
+			HeadSHA: "h1", Lingering: true, Reason: domain.LingerConflicting,
 		})
 
 		tried, err := s.Lingering.Tried(ctx, repo.ID)
@@ -708,7 +708,7 @@ func pullRequestsContract(t *testing.T, s Stores) {
 		assert.Equal(t, before, count(), "a failed fix at the head stops gating")
 
 		stuck.HeadSHA = "h3"
-		onlyStuck := []models.LingeringPullRequest{stuck}
+		onlyStuck := []domain.LingeringPullRequest{stuck}
 		require.NoError(t, replace(onlyStuck))
 		assert.Equal(t, before+1, count(), "a new head gates again")
 		tried, err = s.Lingering.Tried(ctx, repo.ID)
@@ -727,12 +727,12 @@ func ciContract(t *testing.T, s Stores) {
 	v, both, err := s.CI.Record(ctx, owner, "r", "sha1", true, true)
 	require.NoError(t, err)
 	assert.False(t, both)
-	assert.Equal(t, models.CIVerdicts{}, v)
+	assert.Equal(t, domain.CIVerdicts{}, v)
 
 	v, both, err = s.CI.Record(ctx, owner, "r", "sha1", false, false)
 	require.NoError(t, err)
 	assert.True(t, both)
-	assert.Equal(t, models.CIVerdicts{Local: true, CI: false}, v)
+	assert.Equal(t, domain.CIVerdicts{Local: true, CI: false}, v)
 
 	_, both, err = s.CI.Record(ctx, owner, "r", "sha1", false, true)
 	require.NoError(t, err)

@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 func sandboxTasks(t *testing.T, env jobEnv, title string) []*factoryv1.Task {
@@ -71,8 +71,8 @@ func TestAJobAccountReportsToTheSandboxBoardOnly(t *testing.T) {
 	env.run(t, mine.Id)
 	claimed := env.claim(t)
 	acc := accounts.of(t, claimed.Id)
-	session := mcpSessionOn(t, env.app, &models.User{
-		ID: acc.userID, Email: "job@agent.invalid", Role: models.RoleAgent,
+	session := mcpSessionOn(t, env.app, &domain.User{
+		ID: acc.userID, Email: "job@agent.invalid", Role: domain.RoleAgent,
 		AppAccess: []string{"factory"}, WriteAccess: []string{"factory"},
 		PrincipalID: "", HasMFA: false, DisplayName: "",
 	})

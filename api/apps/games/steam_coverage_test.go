@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/games"
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 	"tools.xdoubleu.com/apps/games/pkg/steam"
 	sharedmocks "tools.xdoubleu.com/internal/mocks"
 )
@@ -111,7 +111,7 @@ func TestSteamCompletionRate_NotFound(t *testing.T) {
 func TestSteamCompletionRate_WithRecord(t *testing.T) {
 	ctx := context.Background()
 	const isolatedUser = "steam-rate-record-user"
-	today := time.Now().UTC().Format(models.ProgressDateFormat)
+	today := time.Now().UTC().Format(domain.ProgressDateFormat)
 
 	err := testApp.TestSeeds().Services.Progress.Save(
 		ctx, isolatedUser, []string{today}, []string{"55.00"},
@@ -143,7 +143,7 @@ func TestGetRecentlyActiveGames_Repo(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	var found *models.RecentGame
+	var found *domain.RecentGame
 	for i := range games {
 		if games[i].ID == 1 {
 			found = &games[i]
@@ -191,16 +191,16 @@ func TestGetAveragedGames_FiltersByMode(t *testing.T) {
 
 	repo := testApp.TestSeeds().Repositories.Steam
 
-	all, err := repo.GetAveragedGames(ctx, isolatedUser, models.PlayModeAll)
+	all, err := repo.GetAveragedGames(ctx, isolatedUser, domain.PlayModeAll)
 	require.NoError(t, err)
 	assert.Len(t, all, 2, "all keeps every averaged game regardless of co_op")
 
-	solo, err := repo.GetAveragedGames(ctx, isolatedUser, models.PlayModeSolo)
+	solo, err := repo.GetAveragedGames(ctx, isolatedUser, domain.PlayModeSolo)
 	require.NoError(t, err)
 	require.Len(t, solo, 1)
 	assert.Equal(t, 1, solo[0].ID)
 
-	coOp, err := repo.GetAveragedGames(ctx, isolatedUser, models.PlayModeCoOp)
+	coOp, err := repo.GetAveragedGames(ctx, isolatedUser, domain.PlayModeCoOp)
 	require.NoError(t, err)
 	require.Len(t, coOp, 1)
 	assert.Equal(t, 2, coOp[0].ID)
@@ -229,7 +229,7 @@ func TestUpsertGames_SetsLastSyncedAt(t *testing.T) {
 	ctx := context.Background()
 	const isolatedUser = "last-synced-at-test-user"
 
-	game := &models.Game{ //nolint:exhaustruct //defaults are fine for test
+	game := &domain.Game{ //nolint:exhaustruct //defaults are fine for test
 		ID:             88881,
 		Name:           "sync-ts test game",
 		IsDelisted:     false,
@@ -242,7 +242,7 @@ func TestUpsertGames_SetsLastSyncedAt(t *testing.T) {
 	err := testApp.TestSeeds().Repositories.Steam.UpsertGames(
 		ctx,
 		nil,
-		map[int]*models.Game{
+		map[int]*domain.Game{
 			game.ID: game,
 		},
 		isolatedUser,

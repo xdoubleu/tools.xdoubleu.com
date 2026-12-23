@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/oauth2"
 
+	"tools.xdoubleu.com/apps/learningpaths/internal/domain"
 	"tools.xdoubleu.com/apps/learningpaths/internal/mocks"
-	"tools.xdoubleu.com/apps/learningpaths/internal/models"
 	"tools.xdoubleu.com/apps/learningpaths/internal/todoist"
 	iapp "tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/kit/database"
@@ -22,7 +22,7 @@ import (
 
 // fakeLearningPathsStore is an in-memory LearningPathsStore.
 type fakeLearningPathsStore struct {
-	lp     *models.LearningPath
+	lp     *domain.LearningPath
 	getErr error
 
 	getModulesErr   error
@@ -40,15 +40,15 @@ type fakeLearningPathsStore struct {
 	progressRecorded    bool
 	progressCompletedTo bool
 
-	item       *models.ItemForTask
+	item       *domain.ItemForTask
 	getItemErr error
 
 	// resources is returned by GetResources, for resource-link tests.
-	resources []models.Resource
+	resources []domain.Resource
 
 	// SyncPath fixtures: modules is returned by GetModules; getPathID is the
 	// path a GetPathIDForItem returns; taskIDWrites records SetItemTodoistTaskID.
-	modules      []models.Module
+	modules      []domain.Module
 	getPathID    uuid.UUID
 	getPathIDErr error
 	taskIDWrites []string
@@ -59,8 +59,8 @@ type fakeLearningPathsStore struct {
 
 	// SyncUser fixtures: paths (else lp alone) is ListForSync, failing with
 	// listErr; modulesByPath overrides modules per path.
-	paths         []*models.LearningPath
-	modulesByPath map[uuid.UUID][]models.Module
+	paths         []*domain.LearningPath
+	modulesByPath map[uuid.UUID][]domain.Module
 	listErr       error
 	// userProjectID is the shared project; its writes and SetTodoistSectionID
 	// are recorded.
@@ -71,13 +71,13 @@ type fakeLearningPathsStore struct {
 
 func (f *fakeLearningPathsStore) ListForUser(
 	_ context.Context, _ string, _, _ int32,
-) ([]models.LearningPath, bool, error) {
+) ([]domain.LearningPath, bool, error) {
 	return nil, false, nil
 }
 
 func (f *fakeLearningPathsStore) GetByID(
 	_ context.Context, _ uuid.UUID,
-) (*models.LearningPath, error) {
+) (*domain.LearningPath, error) {
 	if f.getErr != nil {
 		return nil, f.getErr
 	}
@@ -87,7 +87,7 @@ func (f *fakeLearningPathsStore) GetByID(
 
 func (f *fakeLearningPathsStore) GetModules(
 	_ context.Context, id uuid.UUID,
-) ([]models.Module, error) {
+) ([]domain.Module, error) {
 	if f.getModulesErr != nil {
 		return nil, f.getModulesErr
 	}
@@ -99,15 +99,15 @@ func (f *fakeLearningPathsStore) GetModules(
 
 func (f *fakeLearningPathsStore) ListForSync(
 	_ context.Context, _ string,
-) ([]models.LearningPath, error) {
+) ([]domain.LearningPath, error) {
 	if f.listErr != nil {
 		return nil, f.listErr
 	}
 	paths := f.paths
 	if paths == nil && f.lp != nil {
-		paths = []*models.LearningPath{f.lp}
+		paths = []*domain.LearningPath{f.lp}
 	}
-	out := make([]models.LearningPath, len(paths))
+	out := make([]domain.LearningPath, len(paths))
 	for i, lp := range paths {
 		out[i] = *lp
 	}
@@ -137,7 +137,7 @@ func (f *fakeLearningPathsStore) SetUserTodoistProjectID(
 
 func (f *fakeLearningPathsStore) GetResources(
 	_ context.Context, _ uuid.UUID,
-) ([]models.Resource, error) {
+) ([]domain.Resource, error) {
 	if f.getResourcesErr != nil {
 		return nil, f.getResourcesErr
 	}
@@ -145,8 +145,8 @@ func (f *fakeLearningPathsStore) GetResources(
 }
 
 func (f *fakeLearningPathsStore) Create(
-	_ context.Context, lp models.LearningPath,
-) (*models.LearningPath, error) {
+	_ context.Context, lp domain.LearningPath,
+) (*domain.LearningPath, error) {
 	if f.createErr != nil {
 		return nil, f.createErr
 	}
@@ -155,7 +155,7 @@ func (f *fakeLearningPathsStore) Create(
 
 func (f *fakeLearningPathsStore) Update(
 	_ context.Context,
-	_ models.LearningPath,
+	_ domain.LearningPath,
 ) error {
 	if f.updateErr != nil {
 		return f.updateErr
@@ -174,7 +174,7 @@ func (f *fakeLearningPathsStore) Delete(
 }
 
 func (f *fakeLearningPathsStore) ReplaceModules(
-	_ context.Context, _ uuid.UUID, modules []models.Module,
+	_ context.Context, _ uuid.UUID, modules []domain.Module,
 ) error {
 	if f.replaceModulesErr != nil {
 		return f.replaceModulesErr
@@ -185,7 +185,7 @@ func (f *fakeLearningPathsStore) ReplaceModules(
 }
 
 func (f *fakeLearningPathsStore) ReplaceResources(
-	_ context.Context, _ uuid.UUID, _ []models.Resource,
+	_ context.Context, _ uuid.UUID, _ []domain.Resource,
 ) error {
 	if f.replaceResourcesErr != nil {
 		return f.replaceResourcesErr
@@ -204,7 +204,7 @@ func (f *fakeLearningPathsStore) RecordItemProgress(
 
 func (f *fakeLearningPathsStore) GetItemForUser(
 	_ context.Context, _ uuid.UUID, _ string,
-) (*models.ItemForTask, error) {
+) (*domain.ItemForTask, error) {
 	if f.getItemErr != nil {
 		return nil, f.getItemErr
 	}
@@ -237,9 +237,9 @@ func (f *fakeLearningPathsStore) SetPaused(
 	return nil
 }
 
-func newFixture() *models.LearningPath {
+func newFixture() *domain.LearningPath {
 	//nolint:exhaustruct //only fields relevant to ownership scoping
-	return &models.LearningPath{ID: uuid.New(), UserID: "owner"}
+	return &domain.LearningPath{ID: uuid.New(), UserID: "owner"}
 }
 
 // newTestService builds a service with no books/feeds lookup; these tests use
@@ -271,7 +271,7 @@ type fakeBookLookup struct {
 	calls        int
 	errAfterCall int
 	genericErr   error
-	book         *models.LinkedBook
+	book         *domain.LinkedBook
 
 	// EnsureLibraryBook fixtures: ensureID is returned (or ensureErr), and
 	// ensureShelves records each call's shelf.
@@ -289,7 +289,7 @@ func (f *fakeBookLookup) EnsureLibraryBook(
 
 func (f *fakeBookLookup) GetLibraryBook(
 	_ context.Context, _ string, _ uuid.UUID,
-) (*models.LinkedBook, error) {
+) (*domain.LinkedBook, error) {
 	f.calls++
 	if f.errAfterCall != 0 && f.calls >= f.errAfterCall {
 		return nil, f.genericErr
@@ -302,12 +302,12 @@ type fakeFeedItemLookup struct {
 	calls        int
 	errAfterCall int
 	genericErr   error
-	item         *models.LinkedFeedItem
+	item         *domain.LinkedFeedItem
 }
 
 func (f *fakeFeedItemLookup) GetFeedItem(
 	_ context.Context, _ string, _ uuid.UUID,
-) (*models.LinkedFeedItem, error) {
+) (*domain.LinkedFeedItem, error) {
 	f.calls++
 	if f.errAfterCall != 0 && f.calls >= f.errAfterCall {
 		return nil, f.genericErr
@@ -442,7 +442,7 @@ func TestCreate_ScopesToUser(t *testing.T) {
 	svc := newTestService(store)
 
 	//nolint:exhaustruct //other fields optional
-	created, err := svc.Create(t.Context(), "member", models.LearningPath{
+	created, err := svc.Create(t.Context(), "member", domain.LearningPath{
 		Title: "New Path",
 	})
 	require.NoError(t, err)
@@ -458,7 +458,7 @@ func TestCreate_PropagatesCreateError(t *testing.T) {
 	svc := newTestService(store)
 
 	//nolint:exhaustruct //other fields optional
-	_, err := svc.Create(t.Context(), "member", models.LearningPath{Title: "New Path"})
+	_, err := svc.Create(t.Context(), "member", domain.LearningPath{Title: "New Path"})
 	assert.ErrorIs(t, err, createErr)
 }
 
@@ -469,7 +469,7 @@ func TestCreate_PropagatesReplaceModulesError(t *testing.T) {
 	svc := newTestService(store)
 
 	//nolint:exhaustruct //other fields optional
-	_, err := svc.Create(t.Context(), "member", models.LearningPath{Title: "New Path"})
+	_, err := svc.Create(t.Context(), "member", domain.LearningPath{Title: "New Path"})
 	assert.ErrorIs(t, err, replaceErr)
 }
 
@@ -480,7 +480,7 @@ func TestCreate_PropagatesReplaceResourcesError(t *testing.T) {
 	svc := newTestService(store)
 
 	//nolint:exhaustruct //other fields optional
-	_, err := svc.Create(t.Context(), "member", models.LearningPath{Title: "New Path"})
+	_, err := svc.Create(t.Context(), "member", domain.LearningPath{Title: "New Path"})
 	assert.ErrorIs(t, err, replaceErr)
 }
 
@@ -497,8 +497,8 @@ func TestGetByID_PropagatesError(t *testing.T) {
 func TestRecordItemProgress_DelegatesToRepo(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakeLearningPathsStore{
-		item: &models.ItemForTask{
-			Item: models.Item{
+		item: &domain.ItemForTask{
+			Item: domain.Item{
 				Description: "manual",
 				//nolint:exhaustruct //only Description matters for the toggle
 			},
@@ -518,8 +518,8 @@ func TestRecordItemProgress_BookLinkedRejected(t *testing.T) {
 	bookID := uuid.New()
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakeLearningPathsStore{
-		item: &models.ItemForTask{
-			Item: models.Item{
+		item: &domain.ItemForTask{
+			Item: domain.Item{
 				Description:  "automatic",
 				LinkedBookID: &bookID,
 				//nolint:exhaustruct //only Description/LinkedBookID matter
@@ -550,8 +550,8 @@ func TestRecordItemProgress_PropagatesGetItemError(t *testing.T) {
 func TestRecordItemProgress_NoSyncWhenIncomplete(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakeLearningPathsStore{
-		item: &models.ItemForTask{
-			Item: models.Item{Description: "manual"},
+		item: &domain.ItemForTask{
+			Item: domain.Item{Description: "manual"},
 			//nolint:exhaustruct //only the non-book item matters
 		},
 	}
@@ -565,8 +565,8 @@ func TestRecordItemProgress_PropagatesPathLookupError(t *testing.T) {
 	lookupErr := errors.New("path lookup infra error")
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakeLearningPathsStore{
-		item: &models.ItemForTask{
-			Item: models.Item{Description: "manual"},
+		item: &domain.ItemForTask{
+			Item: domain.Item{Description: "manual"},
 			//nolint:exhaustruct //only the non-book item matters
 		},
 		getPathIDErr: lookupErr,
@@ -589,7 +589,7 @@ func TestGet_ResolveResourceLinks_PropagatesBookLookupError(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakeLearningPathsStore{
 		lp:        lp,
-		resources: []models.Resource{{LinkedBookID: &bookID}},
+		resources: []domain.Resource{{LinkedBookID: &bookID}},
 	}
 	//nolint:exhaustruct //feeds intentionally nil, unused on this path
 	svc := &LearningPathService{
@@ -608,7 +608,7 @@ func TestGet_ResolveResourceLinks_PropagatesFeedItemLookupError(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakeLearningPathsStore{
 		lp:        lp,
-		resources: []models.Resource{{LinkedFeedItemID: &itemID}},
+		resources: []domain.Resource{{LinkedFeedItemID: &itemID}},
 	}
 	//nolint:exhaustruct //books intentionally nil, unused on this path
 	svc := &LearningPathService{
@@ -632,9 +632,9 @@ func TestCreate_ValidateResourceLinks_PropagatesBookLookupError(t *testing.T) {
 	}
 
 	//nolint:exhaustruct //other fields optional
-	_, err := svc.Create(t.Context(), "member", models.LearningPath{
+	_, err := svc.Create(t.Context(), "member", domain.LearningPath{
 		Title:     "New Path",
-		Resources: []models.Resource{{LinkedBookID: &bookID}},
+		Resources: []domain.Resource{{LinkedBookID: &bookID}},
 	})
 	assert.ErrorIs(t, err, lookupErr)
 	assert.False(t, store.resourcesReplaced)
@@ -652,9 +652,9 @@ func TestCreate_ValidateResourceLinks_PropagatesFeedItemLookupError(t *testing.T
 	}
 
 	//nolint:exhaustruct //other fields optional
-	_, err := svc.Create(t.Context(), "member", models.LearningPath{
+	_, err := svc.Create(t.Context(), "member", domain.LearningPath{
 		Title:     "New Path",
-		Resources: []models.Resource{{LinkedFeedItemID: &itemID}},
+		Resources: []domain.Resource{{LinkedFeedItemID: &itemID}},
 	})
 	assert.ErrorIs(t, err, lookupErr)
 	assert.False(t, store.resourcesReplaced)
@@ -675,9 +675,9 @@ func TestCreate_ResolveResourceLinks_PropagatesBookLookupError(t *testing.T) {
 	}
 
 	//nolint:exhaustruct //other fields optional
-	_, err := svc.Create(t.Context(), "member", models.LearningPath{
+	_, err := svc.Create(t.Context(), "member", domain.LearningPath{
 		Title:     "New Path",
-		Resources: []models.Resource{{LinkedBookID: &bookID}},
+		Resources: []domain.Resource{{LinkedBookID: &bookID}},
 	})
 	assert.ErrorIs(t, err, lookupErr)
 	assert.True(t, store.resourcesReplaced)
@@ -686,22 +686,22 @@ func TestCreate_ResolveResourceLinks_PropagatesBookLookupError(t *testing.T) {
 //nolint:exhaustruct // sparse fixtures
 func TestProgress_CountsItemsPerModule(t *testing.T) {
 	bookID := uuid.New()
-	done := models.Item{ID: uuid.New(), Completed: true}
-	todo := models.Item{ID: uuid.New()}
-	linked := models.Item{ID: uuid.New(), LinkedBookID: &bookID}
+	done := domain.Item{ID: uuid.New(), Completed: true}
+	todo := domain.Item{ID: uuid.New()}
+	linked := domain.Item{ID: uuid.New(), LinkedBookID: &bookID}
 	m1, m2 := uuid.New(), uuid.New()
 	lp := newFixture()
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakeLearningPathsStore{
 		lp: lp,
-		modules: []models.Module{
-			{ID: m1, Title: "One", Items: []models.Item{done, todo}},
-			{ID: m2, Title: "Two", Items: []models.Item{linked}},
+		modules: []domain.Module{
+			{ID: m1, Title: "One", Items: []domain.Item{done, todo}},
+			{ID: m2, Title: "Two", Items: []domain.Item{linked}},
 		},
 	}
 	svc := newTestService(store)
 	//nolint:exhaustruct //unset fields are the fixture defaults
-	svc.books = &fakeBookLookup{book: &models.LinkedBook{ProgressPercent: 100}}
+	svc.books = &fakeBookLookup{book: &domain.LinkedBook{ProgressPercent: 100}}
 
 	p, err := svc.Progress(t.Context(), uuid.New(), lp.UserID)
 	require.NoError(t, err)
@@ -733,8 +733,8 @@ func TestCreate_UnknownBookLinkIsBadRequest(t *testing.T) {
 		errAfterCall: 1, genericErr: database.ErrResourceNotFound,
 	}
 
-	_, err := svc.Create(t.Context(), "owner", models.LearningPath{
-		Modules: []models.Module{{Items: []models.Item{{LinkedBookID: &bookID}}}},
+	_, err := svc.Create(t.Context(), "owner", domain.LearningPath{
+		Modules: []domain.Module{{Items: []domain.Item{{LinkedBookID: &bookID}}}},
 	})
 	var httpErr *iapp.HTTPError
 	require.ErrorAs(t, err, &httpErr)
@@ -750,8 +750,8 @@ func TestCreate_UnknownFeedLinkIsBadRequest(t *testing.T) {
 		errAfterCall: 1, genericErr: database.ErrResourceNotFound,
 	}
 
-	_, err := svc.Create(t.Context(), "owner", models.LearningPath{
-		Resources: []models.Resource{{LinkedFeedItemID: &feedID}},
+	_, err := svc.Create(t.Context(), "owner", domain.LearningPath{
+		Resources: []domain.Resource{{LinkedFeedItemID: &feedID}},
 	})
 	var httpErr *iapp.HTTPError
 	require.ErrorAs(t, err, &httpErr)

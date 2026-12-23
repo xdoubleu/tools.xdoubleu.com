@@ -14,9 +14,9 @@ import (
 
 	"golang.org/x/oauth2"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/httpclient"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/oauthconn"
 )
 
@@ -44,8 +44,8 @@ const (
 // configStore resolves the admin-picked repo on every call.
 type configStore interface {
 	Get(
-		ctx context.Context, provider models.OAuthProvider,
-	) (*oauth2.Token, *models.OAuthConnection, error)
+		ctx context.Context, provider domain.OAuthProvider,
+	) (*oauth2.Token, *domain.OAuthConnection, error)
 }
 
 type repoConfig struct {
@@ -283,7 +283,7 @@ func (c *client) DismissSecurityAlert(
 }
 
 func (c *client) resolveRepo(ctx context.Context) (string, error) {
-	_, conn, err := c.configRepo.Get(ctx, models.OAuthProviderGithub)
+	_, conn, err := c.configRepo.Get(ctx, domain.OAuthProviderGithub)
 	if errors.Is(err, database.ErrResourceNotFound) {
 		return "", ErrNotConfigured
 	}

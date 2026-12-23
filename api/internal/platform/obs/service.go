@@ -8,7 +8,7 @@ import (
 	"connectrpc.com/connect/v2"
 
 	observabilityv1 "tools.xdoubleu.com/gen/observability/v1"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 const defaultWindowDays = 30
@@ -128,7 +128,7 @@ func (h *obsConnectHandler) usageStats(
 }
 
 // unusedApps returns registered apps with no usage rows in the window.
-func (h *obsConnectHandler) unusedApps(entries []models.UsageEntry) []string {
+func (h *obsConnectHandler) unusedApps(entries []domain.UsageEntry) []string {
 	used := make(map[string]bool, len(entries))
 	for _, e := range entries {
 		used[e.App] = true
@@ -201,7 +201,7 @@ func (h *obsConnectHandler) TriggerStorageScan(
 	return &observabilityv1.TriggerStorageScanResponse{}, nil
 }
 
-func protoStorageSnapshot(s *models.StorageSnapshot) *observabilityv1.StorageSnapshot {
+func protoStorageSnapshot(s *domain.StorageSnapshot) *observabilityv1.StorageSnapshot {
 	if s == nil {
 		return nil
 	}

@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/identity/oauth2as"
 	oauth2http "tools.xdoubleu.com/internal/platform/identity/oauth2as/http"
 )
@@ -72,7 +72,7 @@ func newVerifier(t *testing.T) string {
 
 func TestOAuth2Authorize_AdminDelegatesAClientToAnAgent(t *testing.T) {
 	ts := connectServer(t)
-	admin := newAgentAdmin(t, models.RoleAdmin)
+	admin := newAgentAdmin(t, domain.RoleAdmin)
 	account := createAgent(t, admin, "Delegated agent").Account
 	clientID, redirectURI := oauth2asRegisterTestClient(t, ts.URL)
 	verifier := newVerifier(t)
@@ -99,7 +99,7 @@ func TestOAuth2Authorize_AdminDelegatesAClientToAnAgent(t *testing.T) {
 	user, err := testApp.auth.ResolveToken(context.Background(), out.AccessToken)
 	require.NoError(t, err)
 	assert.Equal(t, account.UserId, user.ID)
-	assert.Equal(t, models.RoleAgent, user.Role)
+	assert.Equal(t, domain.RoleAgent, user.Role)
 
 	_, err = agentAccountClient(t).RevokeAgentAccount(admin.ctx(),
 		&factoryv1.RevokeAgentAccountRequest{Id: account.Id})
@@ -110,7 +110,7 @@ func TestOAuth2Authorize_AdminDelegatesAClientToAnAgent(t *testing.T) {
 
 func TestOAuth2Authorize_DelegationNeedsAnActiveAgentAndAnAdmin(t *testing.T) {
 	ts := connectServer(t)
-	admin := newAgentAdmin(t, models.RoleAdmin)
+	admin := newAgentAdmin(t, domain.RoleAdmin)
 	clientID, redirectURI := oauth2asRegisterTestClient(t, ts.URL)
 
 	for name, id := range map[string]string{
@@ -120,7 +120,7 @@ func TestOAuth2Authorize_DelegationNeedsAnActiveAgentAndAnAdmin(t *testing.T) {
 		assert.Equal(t, "invalid_request", loc.Query().Get("error"), name)
 	}
 
-	person := newAgentAdmin(t, models.RoleUser)
+	person := newAgentAdmin(t, domain.RoleUser)
 	account := createAgent(t, admin, "Not for people").Account
 	loc := approveAs(
 		t,

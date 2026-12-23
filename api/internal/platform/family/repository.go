@@ -7,8 +7,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/models"
 )
 
 type Repository struct {
@@ -172,8 +172,8 @@ func (r *Repository) Invite(
 func (r *Repository) GetInvite(
 	ctx context.Context,
 	userID string,
-) (models.FamilyInvite, bool, error) {
-	var inv models.FamilyInvite
+) (domain.FamilyInvite, bool, error) {
+	var inv domain.FamilyInvite
 	err := r.db.QueryRow(ctx, `
 		SELECT id, family_id, from_user_id, to_user_id, created_at
 		FROM global.family_invites
@@ -181,10 +181,10 @@ func (r *Repository) GetInvite(
 		userID,
 	).Scan(&inv.ID, &inv.FamilyID, &inv.FromUserID, &inv.ToUserID, &inv.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return models.FamilyInvite{}, false, nil //nolint:exhaustruct // zero value
+		return domain.FamilyInvite{}, false, nil //nolint:exhaustruct // zero value
 	}
 	if err != nil {
-		return models.FamilyInvite{}, false, err
+		return domain.FamilyInvite{}, false, err
 	}
 	return inv, true, nil
 }

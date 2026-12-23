@@ -6,7 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 // bookColumns is the standalone column list for books.books selects. The order
@@ -41,25 +41,25 @@ func toBookSeries(
 	name *string,
 	position, positionEnd *float64,
 	total *int,
-) *models.BookSeries {
+) *domain.BookSeries {
 	if name == nil || *name == "" {
 		return nil
 	}
-	return &models.BookSeries{
+	return &domain.BookSeries{
 		Name: *name, Position: position, PositionEnd: positionEnd, Total: total,
 	}
 }
 
 // seriesColumns flattens a book's series into its column values.
-func seriesColumns(series *models.BookSeries) (*string, *float64, *float64, *int) {
+func seriesColumns(series *domain.BookSeries) (*string, *float64, *float64, *int) {
 	if series == nil || series.Name == "" {
 		return nil, nil, nil, nil
 	}
 	return &series.Name, series.Position, series.PositionEnd, series.Total
 }
 
-func scanBook(row pgx.Row) (*models.Book, error) {
-	var book models.Book
+func scanBook(row pgx.Row) (*domain.Book, error) {
+	var book domain.Book
 	var seriesName *string
 	var seriesPosition, seriesPositionEnd *float64
 	var seriesTotal *int
@@ -93,9 +93,9 @@ func scanBook(row pgx.Row) (*models.Book, error) {
 	return &book, nil
 }
 
-func scanUserBookWithBook(rows pgx.Rows) (models.UserBook, error) {
-	var ub models.UserBook
-	var book models.Book
+func scanUserBookWithBook(rows pgx.Rows) (domain.UserBook, error) {
+	var ub domain.UserBook
+	var book domain.Book
 	var posJSON []byte
 	var seriesName *string
 	var seriesPosition, seriesPositionEnd *float64
@@ -133,14 +133,14 @@ func scanUserBookWithBook(rows pgx.Rows) (models.UserBook, error) {
 		&book.HasContent,
 	)
 	if err != nil {
-		return models.UserBook{}, err
+		return domain.UserBook{}, err
 	}
 	book.Series = toBookSeries(seriesName, seriesPosition, seriesPositionEnd, seriesTotal)
 
 	ub.ShelfPositions = map[string]int{}
 	if len(posJSON) > 0 {
 		if jsonErr := json.Unmarshal(posJSON, &ub.ShelfPositions); jsonErr != nil {
-			return models.UserBook{}, jsonErr
+			return domain.UserBook{}, jsonErr
 		}
 	}
 

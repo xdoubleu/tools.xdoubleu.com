@@ -12,7 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // pollBatch is how many open pull requests one poll reads, the longest unread
@@ -52,7 +52,7 @@ func (s *JobService) PollPullRequests(ctx context.Context) (int, error) {
 
 // pollJobs polls each job with bounded concurrency and returns the failures in
 // job order.
-func (s *JobService) pollJobs(ctx context.Context, jobs []models.Job) []error {
+func (s *JobService) pollJobs(ctx context.Context, jobs []domain.Job) []error {
 	errs := make([]error, len(jobs))
 	sem := make(chan struct{}, pollConcurrency)
 	var wg sync.WaitGroup
@@ -125,7 +125,7 @@ func (s *JobService) mergedLinked(ctx context.Context) (int, error) {
 		return 0, errors.Join(append(failures, err)...)
 	}
 	moved := 0
-	var rows []models.LinkedPullRequest
+	var rows []domain.LinkedPullRequest
 	seen := map[string]bool{}
 	for _, pr := range pulls {
 		for _, task := range lookup.tasksOf(linkedTasks(pr)) {
@@ -173,8 +173,8 @@ func (s *JobService) linkedByURL(
 	return refs, nil
 }
 
-func mergedRow(url string, taskID uuid.UUID) models.LinkedPullRequest {
-	return models.LinkedPullRequest{
+func mergedRow(url string, taskID uuid.UUID) domain.LinkedPullRequest {
+	return domain.LinkedPullRequest{
 		URL: url, TaskID: taskID, State: StateMerged,
 		CI: "", Review: "", Mergeable: "", UnmergeableSince: nil,
 		CheckedAt: time.Time{},
@@ -241,9 +241,9 @@ func linkedTasks(pr PullRequestRef) []string {
 
 // early reports whether a task is waiting to be worked on or being worked on
 // outside a job: a pull request for it moves it on.
-func early(status models.Status) bool {
-	return status == models.StatusReady || status == models.StatusInProgress ||
-		status == models.StatusNeedsYou
+func early(status domain.Status) bool {
+	return status == domain.StatusReady || status == domain.StatusInProgress ||
+		status == domain.StatusNeedsYou
 }
 
 // PullRequestOpened links each task an open pull request names and moves one
@@ -255,7 +255,7 @@ func (s *JobService) PullRequestOpened(ctx context.Context, pr PullRequestRef) e
 		if err != nil {
 			continue
 		}
-		err = s.linked.Upsert(ctx, models.LinkedPullRequest{
+		err = s.linked.Upsert(ctx, domain.LinkedPullRequest{
 			URL: pr.URL, TaskID: id, State: StateOpen,
 			CI: "", Review: "", Mergeable: "", UnmergeableSince: nil,
 			CheckedAt: time.Time{},
@@ -282,7 +282,7 @@ func (s *JobService) reviewOpen(ctx context.Context, id uuid.UUID, url string) e
 
 func (s *JobService) reviewOpenTask(
 	ctx context.Context,
-	task *models.Task,
+	task *domain.Task,
 	url string,
 ) error {
 	id := task.ID
@@ -293,7 +293,7 @@ func (s *JobService) reviewOpenTask(
 	if err != nil || len(jobs) > 0 {
 		return err
 	}
-	if _, err = moveStage(ctx, s.tasks, id, models.StatusInReview); err != nil {
+	if _, err = moveStage(ctx, s.tasks, id, domain.StatusInReview); err != nil {
 		return err
 	}
 	_, err = s.tasks.AddComment(ctx, id, systemAuthor, "A pull request was opened: "+url)
@@ -332,29 +332,29 @@ func (s *JobService) holdPullRequest(ctx context.Context, o openPull) error {
 		return err
 	}
 	title, why := "Review "+o.pull.URL, "its repo requires review"
-	status := models.StatusInReview
+	status := domain.StatusInReview
 	if owned {
-		title, why, status = title+": "+reason, reason, models.StatusNeedsYou
+		title, why, status = title+": "+reason, reason, domain.StatusNeedsYou
 	}
-	task, err := s.tasks.Create(ctx, models.Task{
+	task, err := s.tasks.Create(ctx, domain.Task{
 		ID: uuid.Nil, Number: 0, RepoID: o.repo.ID,
 		Title: title,
 		Body: "The pull request " + o.pull.URL + " links no task and " + why +
 			". Review it on GitHub.\n\n(" + prHoldKey(o.pull.URL) + ")",
-		Status: status, Priority: models.PriorityP2,
+		Status: status, Priority: domain.PriorityP2,
 		Labels: []string{routineFoundLabel}, CreatedBy: "",
 		CreatedAt: time.Time{}, UpdatedAt: time.Time{}, CommentCount: 0,
 		PRURL: "", PRState: "", PRCI: "", PRReview: "", PRMergeable: "",
 		PickupBlocked: "", MergeSHA: "", Deploy: "",
 		DeployReason: "", Wait: nil, Signals: nil,
-	}, models.Actor{
-		Kind: models.ActorAgent, ID: prHoldActor,
+	}, domain.Actor{
+		Kind: domain.ActorAgent, ID: prHoldActor,
 		Browser: false, Admin: false, Via: "",
 	})
 	if err != nil {
 		return err
 	}
-	if err = s.linked.Upsert(ctx, models.LinkedPullRequest{
+	if err = s.linked.Upsert(ctx, domain.LinkedPullRequest{
 		URL: o.pull.URL, TaskID: task.ID, State: StateOpen,
 		CI: "", Review: "", Mergeable: "", UnmergeableSince: nil,
 		CheckedAt: time.Time{},
@@ -425,24 +425,24 @@ func (s *JobService) PullRequestClosed(ctx context.Context, pr PullRequestRef) e
 // The note names the decision records, or is "".
 func (s *JobService) afterMergeStatus(
 	ctx context.Context,
-	task *models.Task,
+	task *domain.Task,
 	prURL string,
-) (models.Status, string) {
+) (domain.Status, string) {
 	files := s.mergedFiles(ctx, prURL)
 	if docs := decisionDocs(files); len(docs) > 0 {
-		return models.StatusTesting, "It adds or changes " + strings.Join(docs, ", ") +
+		return domain.StatusTesting, "It adds or changes " + strings.Join(docs, ", ") +
 			": review the decision."
 	}
 	for _, label := range task.Labels {
 		switch strings.ToLower(label) {
 		case routineFoundLabel, "factory-retro", "factory-sandbox", "routine-feedback":
-			return models.StatusDone, ""
+			return domain.StatusDone, ""
 		}
 	}
 	if selfCheckedBy(files) != "" {
-		return models.StatusDone, ""
+		return domain.StatusDone, ""
 	}
-	return models.StatusTesting, ""
+	return domain.StatusTesting, ""
 }
 
 // TestingAfterMerge moves each task a merged pull request links in its
@@ -483,7 +483,7 @@ func (s *JobService) mergeTasks(
 
 func (s *JobService) testingAfterMerge(
 	ctx context.Context,
-	task *models.Task,
+	task *domain.Task,
 	pr PullRequestRef,
 	upsert bool,
 ) (bool, error) {
@@ -499,7 +499,7 @@ func (s *JobService) testingAfterMerge(
 	if err != nil {
 		return false, err
 	}
-	if task.Status != models.StatusInReview && !early(task.Status) {
+	if task.Status != domain.StatusInReview && !early(task.Status) {
 		return false, nil
 	}
 	// This merge was handled before; a task back in an early column has more work.
@@ -511,7 +511,7 @@ func (s *JobService) testingAfterMerge(
 		return false, err
 	}
 	// A running job, or one that opened this pull request, is the poll's to follow.
-	if hasActive(jobs) || slices.ContainsFunc(jobs, func(j models.Job) bool {
+	if hasActive(jobs) || slices.ContainsFunc(jobs, func(j domain.Job) bool {
 		return j.PRURL == pr.URL
 	}) {
 		return false, nil
@@ -532,7 +532,7 @@ func withNote(note string) string {
 	return " " + note
 }
 
-func (s *JobService) pollPullRequest(ctx context.Context, job *models.Job) error {
+func (s *JobService) pollPullRequest(ctx context.Context, job *domain.Job) error {
 	repo, err := s.repos.Get(ctx, job.RepoID)
 	if err != nil {
 		return err
@@ -570,7 +570,7 @@ func (s *JobService) pollPullRequest(ctx context.Context, job *models.Job) error
 // person has moved on, or one a later job is working on, is not ours to move.
 func (s *JobService) pullRequestEnded(
 	ctx context.Context,
-	job *models.Job,
+	job *domain.Job,
 	status PullRequestStatus,
 ) error {
 	task, err := s.tasks.Get(ctx, job.TaskID)
@@ -587,7 +587,7 @@ func (s *JobService) pullRequestEnded(
 	if len(jobs) > 0 && jobs[0].ID != job.ID {
 		return nil
 	}
-	to, suffix := models.StatusNeedsYou, ""
+	to, suffix := domain.StatusNeedsYou, ""
 	body := "The pull request was closed without merging: "
 	if status.State == StateMerged {
 		var note string
@@ -614,7 +614,7 @@ func (s *JobService) pullRequestEnded(
 // taskLookup finds the tasks a set of references (T-<number>) names with
 // one query. A reference to a task that is gone finds nothing.
 type taskLookup struct {
-	byNumber map[int64]*models.Task
+	byNumber map[int64]*domain.Task
 }
 
 func (s *JobService) lookupTasks(
@@ -623,12 +623,12 @@ func (s *JobService) lookupTasks(
 ) (taskLookup, error) {
 	var numbers []int64
 	for _, ref := range refs {
-		if n, ok := models.ParseTaskRef(ref); ok {
+		if n, ok := domain.ParseTaskRef(ref); ok {
 			numbers = append(numbers, n)
 		}
 	}
 	l := taskLookup{
-		byNumber: map[int64]*models.Task{},
+		byNumber: map[int64]*domain.Task{},
 	}
 	if len(numbers) == 0 {
 		return l, nil
@@ -644,8 +644,8 @@ func (s *JobService) lookupTasks(
 }
 
 // tasksOf is the distinct tasks that exist among refs, in order.
-func (l taskLookup) tasksOf(refs []string) []*models.Task {
-	var tasks []*models.Task
+func (l taskLookup) tasksOf(refs []string) []*domain.Task {
+	var tasks []*domain.Task
 	seen := map[uuid.UUID]bool{}
 	for _, ref := range refs {
 		if task := l.find(ref); task != nil && !seen[task.ID] {
@@ -656,8 +656,8 @@ func (l taskLookup) tasksOf(refs []string) []*models.Task {
 	return tasks
 }
 
-func (l taskLookup) find(ref string) *models.Task {
-	if n, ok := models.ParseTaskRef(ref); ok {
+func (l taskLookup) find(ref string) *domain.Task {
+	if n, ok := domain.ParseTaskRef(ref); ok {
 		return l.byNumber[n]
 	}
 	return nil
@@ -670,7 +670,7 @@ func (l taskLookup) find(ref string) *models.Task {
 // pull request.
 func (s *JobService) syncLinked(
 	ctx context.Context,
-	repos []models.Repo,
+	repos []domain.Repo,
 	open []openPull,
 ) error {
 	var failures []error
@@ -684,7 +684,7 @@ func (s *JobService) syncLinked(
 	}
 
 	seen := map[string]bool{}
-	var rows []models.LinkedPullRequest
+	var rows []domain.LinkedPullRequest
 	var toReview []linkedReview
 	for _, o := range open {
 		oRows, oReview, readErr := s.readOpenPull(ctx, o, lookup)
@@ -726,7 +726,7 @@ func (s *JobService) syncLinked(
 
 // openPull is an open pull request and the tasks it names.
 type openPull struct {
-	repo models.Repo
+	repo domain.Repo
 	pull OpenPullRequest
 	refs []string
 }
@@ -755,11 +755,11 @@ func (s *JobService) syncOpen(ctx context.Context) error {
 // list is a failure, not a stop. listed holds the repos it listed.
 func (s *JobService) listOpenPulls(
 	ctx context.Context,
-	repos []models.Repo,
-) ([]openPull, map[uuid.UUID]models.Repo, []error) {
+	repos []domain.Repo,
+) ([]openPull, map[uuid.UUID]domain.Repo, []error) {
 	var open []openPull
 	var failures []error
-	listed := map[uuid.UUID]models.Repo{}
+	listed := map[uuid.UUID]domain.Repo{}
 	for i := range repos {
 		pulls, err := s.github.Get().OpenPullRequests(ctx, repos[i].Owner, repos[i].Name)
 		if errors.Is(err, ErrNotInstalled) {
@@ -786,8 +786,8 @@ func (s *JobService) readOpenPull(
 	ctx context.Context,
 	o openPull,
 	lookup taskLookup,
-) ([]models.LinkedPullRequest, []linkedReview, error) {
-	var tasks []*models.Task
+) ([]domain.LinkedPullRequest, []linkedReview, error) {
+	var tasks []*domain.Task
 	seen := map[uuid.UUID]bool{}
 	for _, ref := range o.refs {
 		if task := lookup.find(ref); task != nil && !seen[task.ID] {
@@ -803,7 +803,7 @@ func (s *JobService) readOpenPull(
 	if err != nil {
 		return nil, nil, err
 	}
-	rows := make([]models.LinkedPullRequest, len(tasks))
+	rows := make([]domain.LinkedPullRequest, len(tasks))
 	reviews := make([]linkedReview, len(tasks))
 	for i, task := range tasks {
 		rows[i] = linkedRow(o.pull.URL, task.ID, status)
@@ -815,9 +815,9 @@ func (s *JobService) readOpenPull(
 }
 
 type linkedReview struct {
-	task   *models.Task
+	task   *domain.Task
 	url    string
-	repo   models.Repo
+	repo   domain.Repo
 	branch string
 	status PullRequestStatus
 }
@@ -826,8 +826,8 @@ func linkedRow(
 	url string,
 	taskID uuid.UUID,
 	status PullRequestStatus,
-) models.LinkedPullRequest {
-	return models.LinkedPullRequest{
+) domain.LinkedPullRequest {
+	return domain.LinkedPullRequest{
 		URL: url, TaskID: taskID, State: status.State, CI: status.CI,
 		Review: status.Review, Mergeable: status.Mergeable, UnmergeableSince: nil,
 		CheckedAt: time.Time{},
@@ -838,9 +838,9 @@ func linkedRow(
 // longer showed: they were merged or closed since. It returns their new rows.
 func (s *JobService) refreshStale(
 	ctx context.Context,
-	repos []models.Repo,
+	repos []domain.Repo,
 	seen map[string]bool,
-) ([]models.LinkedPullRequest, error) {
+) ([]domain.LinkedPullRequest, error) {
 	stale, err := s.linked.Open(ctx, pollBatch)
 	if err != nil {
 		return nil, err
@@ -858,16 +858,16 @@ func (s *JobService) refreshStale(
 	if err != nil {
 		return nil, err
 	}
-	taskByID := map[uuid.UUID]*models.Task{}
+	taskByID := map[uuid.UUID]*domain.Task{}
 	for i := range tasks {
 		taskByID[tasks[i].ID] = &tasks[i]
 	}
-	repoByID := map[uuid.UUID]*models.Repo{}
+	repoByID := map[uuid.UUID]*domain.Repo{}
 	for i := range repos {
 		repoByID[repos[i].ID] = &repos[i]
 	}
 	var failures []error
-	var rows []models.LinkedPullRequest
+	var rows []domain.LinkedPullRequest
 	for _, p := range stale {
 		task := taskByID[p.TaskID]
 		if seen[p.URL] || task == nil || repoByID[task.RepoID] == nil {
@@ -892,7 +892,7 @@ func (s *JobService) refreshStale(
 // that rows show closed without merging to Done.
 func (s *JobService) closeHeld(
 	ctx context.Context,
-	rows []models.LinkedPullRequest,
+	rows []domain.LinkedPullRequest,
 ) error {
 	var failures []error
 	for _, r := range rows {
@@ -900,11 +900,11 @@ func (s *JobService) closeHeld(
 			continue
 		}
 		task, err := s.tasks.Get(ctx, r.TaskID)
-		if err != nil || task.Status != models.StatusNeedsYou ||
+		if err != nil || task.Status != domain.StatusNeedsYou ||
 			!strings.Contains(task.Body, prHoldKey(r.URL)) {
 			continue
 		}
-		if _, err = moveStage(ctx, s.tasks, task.ID, models.StatusDone); err == nil {
+		if _, err = moveStage(ctx, s.tasks, task.ID, domain.StatusDone); err == nil {
 			_, err = s.tasks.AddComment(ctx, task.ID, systemAuthor,
 				"The pull request was closed without merging: "+r.URL)
 		}
@@ -920,7 +920,7 @@ func (s *JobService) closeHeld(
 func (s *JobService) PullRequestsOf(
 	ctx context.Context,
 	taskID uuid.UUID,
-) ([]models.LinkedPullRequest, error) {
+) ([]domain.LinkedPullRequest, error) {
 	jobs, err := s.jobs.ByTask(ctx, taskID)
 	if err != nil {
 		return nil, err
@@ -935,14 +935,14 @@ func (s *JobService) PullRequestsOf(
 	for _, p := range linked {
 		mergeable[p.URL] = p.Mergeable
 	}
-	out := []models.LinkedPullRequest{}
+	out := []domain.LinkedPullRequest{}
 	seen := map[string]bool{}
 	for i := range jobs {
 		if jobs[i].PRURL == "" || seen[jobs[i].PRURL] {
 			continue
 		}
 		seen[jobs[i].PRURL] = true
-		out = append(out, models.LinkedPullRequest{
+		out = append(out, domain.LinkedPullRequest{
 			URL: jobs[i].PRURL, TaskID: taskID, State: jobs[i].PRState,
 			CI: jobs[i].PRCI, Review: jobs[i].PRReview,
 			Mergeable:        mergeable[jobs[i].PRURL],

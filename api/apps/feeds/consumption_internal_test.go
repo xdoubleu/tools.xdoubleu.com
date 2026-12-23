@@ -6,25 +6,25 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
 )
 
 // engaged builds an item with only what itemSignal reads.
-func engaged(read bool, bookmarked bool, pct int) models.EngagedItem {
+func engaged(read bool, bookmarked bool, pct int) domain.EngagedItem {
 	var readAt *time.Time
 	if read {
 		now := time.Now()
 		readAt = &now
 	}
 	//nolint:exhaustruct // only what itemSignal reads
-	return models.EngagedItem{ReadAt: readAt, Bookmarked: bookmarked, ReadProgressPct: pct}
+	return domain.EngagedItem{ReadAt: readAt, Bookmarked: bookmarked, ReadProgressPct: pct}
 }
 
 func TestItemSignal(t *testing.T) {
 	tests := []struct {
 		name   string
-		item   models.EngagedItem
+		item   domain.EngagedItem
 		signal consumption.Signal
 		reason string
 	}{

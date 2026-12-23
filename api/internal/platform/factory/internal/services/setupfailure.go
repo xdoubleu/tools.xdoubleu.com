@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strconv"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // SetupFailure is a job that could not run its gates because its sandbox was
@@ -59,7 +59,7 @@ func setupCause(blocked string) string {
 }
 
 // reportSetup passes a Blocked line that names a setup failure to the reporter.
-func (s *JobService) reportSetup(ctx context.Context, job *models.Job, blocked string) {
+func (s *JobService) reportSetup(ctx context.Context, job *domain.Job, blocked string) {
 	cause := setupCause(blocked)
 	if s.setup == nil || cause == "" {
 		return

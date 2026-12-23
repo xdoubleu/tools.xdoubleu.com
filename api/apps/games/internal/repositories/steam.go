@@ -6,7 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/games/internal/models"
+	"tools.xdoubleu.com/apps/games/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
@@ -45,16 +45,16 @@ func (repo *SteamRepository) queryGames(
 	ctx context.Context,
 	query string,
 	args ...any,
-) ([]models.Game, error) {
+) ([]domain.Game, error) {
 	rows, err := repo.db.Query(ctx, query, args...)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 	defer rows.Close()
 
-	games := []models.Game{}
+	games := []domain.Game{}
 	for rows.Next() {
-		var game models.Game
+		var game domain.Game
 
 		err = rows.Scan(
 			&game.ID,
@@ -92,7 +92,7 @@ func (repo *SteamRepository) queryGames(
 func (repo *SteamRepository) GetAllGames(
 	ctx context.Context,
 	userID string,
-) ([]models.Game, error) {
+) ([]domain.Game, error) {
 	query := `
 		SELECT id, name, is_delisted, in_completion_average, completion_rate,
 		       contribution, playtime_forever, image_url, small_capsule_url,
@@ -110,8 +110,8 @@ func (repo *SteamRepository) GetAllGames(
 func (repo *SteamRepository) GetAveragedGames(
 	ctx context.Context,
 	userID string,
-	mode models.PlayMode,
-) ([]models.Game, error) {
+	mode domain.PlayMode,
+) ([]domain.Game, error) {
 	query := `
 		SELECT id, name, is_delisted, in_completion_average, completion_rate,
 		       contribution, playtime_forever, image_url, small_capsule_url,
@@ -130,7 +130,7 @@ func (repo *SteamRepository) GetAveragedGames(
 func (repo *SteamRepository) GetAveragedGamesWithAchievements(
 	ctx context.Context,
 	userID string,
-) ([]models.Game, error) {
+) ([]domain.Game, error) {
 	query := `
 		SELECT sg.id, sg.name, sg.is_delisted, sg.in_completion_average,
 		       sg.completion_rate, sg.contribution, sg.playtime_forever,
@@ -154,7 +154,7 @@ func (repo *SteamRepository) GetAveragedGamesWithAchievements(
 func (repo *SteamRepository) GetDelisted(
 	ctx context.Context,
 	userID string,
-) ([]models.Game, error) {
+) ([]domain.Game, error) {
 	query := `
 		SELECT id, name, is_delisted, in_completion_average, completion_rate,
 		       contribution, playtime_forever, image_url, small_capsule_url,
@@ -171,7 +171,7 @@ func (repo *SteamRepository) GetDelisted(
 func (repo *SteamRepository) GetBacklog(
 	ctx context.Context,
 	userID string,
-) ([]models.Game, error) {
+) ([]domain.Game, error) {
 	query := `
 		SELECT sg.id, sg.name, sg.is_delisted, sg.in_completion_average,
 		       sg.completion_rate, sg.contribution, sg.playtime_forever,
@@ -194,7 +194,7 @@ func (repo *SteamRepository) GetBacklog(
 func (repo *SteamRepository) GetInProgress(
 	ctx context.Context,
 	userID string,
-) ([]models.Game, error) {
+) ([]domain.Game, error) {
 	query := `
 		SELECT sg.id, sg.name, sg.is_delisted, sg.in_completion_average,
 		       sg.completion_rate, sg.contribution, sg.playtime_forever,
@@ -218,7 +218,7 @@ func (repo *SteamRepository) GetInProgress(
 func (repo *SteamRepository) GetCompleted(
 	ctx context.Context,
 	userID string,
-) ([]models.Game, error) {
+) ([]domain.Game, error) {
 	query := `
 		SELECT sg.id, sg.name, sg.is_delisted, sg.in_completion_average,
 		       sg.completion_rate, sg.contribution, sg.playtime_forever,
@@ -243,7 +243,7 @@ func (repo *SteamRepository) GetRecentlyActiveGames(
 	ctx context.Context,
 	userID string,
 	limit int,
-) ([]models.RecentGame, error) {
+) ([]domain.RecentGame, error) {
 	query := `
 		SELECT id, name, completion_rate, image_url, small_capsule_url,
 		       header_url, playtime_forever, last_played
@@ -261,9 +261,9 @@ func (repo *SteamRepository) GetRecentlyActiveGames(
 	}
 	defer rows.Close()
 
-	games := []models.RecentGame{}
+	games := []domain.RecentGame{}
 	for rows.Next() {
-		var game models.RecentGame
+		var game domain.RecentGame
 
 		err = rows.Scan(
 			&game.ID,
@@ -292,7 +292,7 @@ func (repo *SteamRepository) GetRecentlyActiveGames(
 func (repo *SteamRepository) UpsertGames(
 	ctx context.Context,
 	q Querier,
-	games map[int]*models.Game,
+	games map[int]*domain.Game,
 	userID string,
 ) error {
 	if q == nil {
@@ -406,7 +406,7 @@ func (repo *SteamRepository) GetAchievementsForGames(
 	ctx context.Context,
 	gameIDs []int,
 	userID string,
-) (map[int][]models.Achievement, error) {
+) (map[int][]domain.Achievement, error) {
 	query := `
 		SELECT game_id, name, display_name, description, icon_url,
 		       achieved, unlock_time, global_percent
@@ -420,10 +420,10 @@ func (repo *SteamRepository) GetAchievementsForGames(
 	}
 	defer rows.Close()
 
-	achievements := map[int][]models.Achievement{}
+	achievements := map[int][]domain.Achievement{}
 	for rows.Next() {
 		//nolint:exhaustruct //other fields are defined later
-		achievement := models.Achievement{}
+		achievement := domain.Achievement{}
 
 		err = rows.Scan(
 			&achievement.GameID,
@@ -456,7 +456,7 @@ func (repo *SteamRepository) GetGameByID(
 	ctx context.Context,
 	gameID int,
 	userID string,
-) (*models.Game, error) {
+) (*domain.Game, error) {
 	query := `
 		SELECT id, name, is_delisted, in_completion_average, completion_rate,
 		       contribution, playtime_forever, image_url, small_capsule_url,
@@ -465,7 +465,7 @@ func (repo *SteamRepository) GetGameByID(
 		WHERE id = $1 AND user_id = $2
 	`
 
-	var game models.Game
+	var game domain.Game
 	err := repo.db.QueryRow(ctx, query, gameID, userID).Scan(
 		&game.ID,
 		&game.Name,
@@ -496,7 +496,7 @@ func (repo *SteamRepository) ReplaceAchievements(
 	q Querier,
 	userID string,
 	gameID int,
-	achievements []models.Achievement,
+	achievements []domain.Achievement,
 ) error {
 	if q == nil {
 		q = repo.db

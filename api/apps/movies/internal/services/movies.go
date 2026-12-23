@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
-	"tools.xdoubleu.com/apps/movies/internal/models"
+	"tools.xdoubleu.com/apps/movies/internal/domain"
 	"tools.xdoubleu.com/apps/movies/pkg/tmdb"
 	"tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/kit/database"
@@ -21,7 +21,7 @@ var ErrNotConfigured = errors.New("TMDB is not configured")
 
 // moviesStore is the storage surface MovieService needs.
 type moviesStore interface {
-	UpsertTitle(ctx context.Context, t models.Title) (uuid.UUID, error)
+	UpsertTitle(ctx context.Context, t domain.Title) (uuid.UUID, error)
 	AddEntry(
 		ctx context.Context,
 		userID string,
@@ -38,20 +38,20 @@ type moviesStore interface {
 	) error
 	SetRating(ctx context.Context, userID string, id uuid.UUID, rating *int) error
 	DeleteEntry(ctx context.Context, userID string, id uuid.UUID) error
-	GetEntry(ctx context.Context, userID string, id uuid.UUID) (*models.Entry, error)
+	GetEntry(ctx context.Context, userID string, id uuid.UUID) (*domain.Entry, error)
 	ListEntries(
-		ctx context.Context, userID string, f models.ListFilter,
-	) ([]models.Entry, bool, error)
+		ctx context.Context, userID string, f domain.ListFilter,
+	) ([]domain.Entry, bool, error)
 	StatusesByKey(
-		ctx context.Context, userID string, keys []models.TitleKey,
-	) (map[models.TitleKey]string, error)
+		ctx context.Context, userID string, keys []domain.TitleKey,
+	) (map[domain.TitleKey]string, error)
 	EntryIDByKey(
-		ctx context.Context, userID string, k models.TitleKey,
+		ctx context.Context, userID string, k domain.TitleKey,
 	) (uuid.UUID, error)
-	UpsertSeasons(ctx context.Context, titleID uuid.UUID, seasons []models.Season) error
+	UpsertSeasons(ctx context.Context, titleID uuid.UUID, seasons []domain.Season) error
 	ListSeasons(
 		ctx context.Context, userID string, entryID uuid.UUID,
-	) ([]models.Season, error)
+	) ([]domain.Season, error)
 	SetSeasonWatchedAt(
 		ctx context.Context,
 		userID string,
@@ -62,18 +62,18 @@ type moviesStore interface {
 	SetWatchedAt(
 		ctx context.Context, userID string, entryID uuid.UUID, watchedAt []*time.Time,
 	) error
-	Stats(ctx context.Context, userID string) (*models.Stats, error)
+	Stats(ctx context.Context, userID string) (*domain.Stats, error)
 	SeasonWatchSummaries(
 		ctx context.Context, userID string,
-	) (map[uuid.UUID]models.SeasonWatchSummary, error)
+	) (map[uuid.UUID]domain.SeasonWatchSummary, error)
 	ReplaceProviders(
-		ctx context.Context, titleID uuid.UUID, providers []models.Provider,
+		ctx context.Context, titleID uuid.UUID, providers []domain.Provider,
 	) error
-	ListProviders(ctx context.Context, titleID uuid.UUID) ([]models.Provider, error)
+	ListProviders(ctx context.Context, titleID uuid.UUID) ([]domain.Provider, error)
 	GetProviderIDs(ctx context.Context, userID string) ([]int64, error)
 	SetProviderIDs(ctx context.Context, userID string, ids []int64) error
 	DeleteOrphanTitles(ctx context.Context) (int64, error)
-	DueTitles(ctx context.Context) ([]models.TitleKey, error)
+	DueTitles(ctx context.Context) ([]domain.TitleKey, error)
 	SharedOwners(ctx context.Context) ([]string, error)
 }
 
@@ -128,8 +128,8 @@ func isMediaType(s string) bool {
 	return s == tmdb.MediaTypeMovie || s == tmdb.MediaTypeSeries
 }
 
-func fromTMDB(t tmdb.Title) models.Title {
-	return models.Title{
+func fromTMDB(t tmdb.Title) domain.Title {
+	return domain.Title{
 		ID:               uuid.Nil,
 		MediaType:        t.MediaType,
 		TMDBID:           t.TMDBID,
@@ -150,7 +150,7 @@ func (s *MovieService) Search(
 	ctx context.Context,
 	userID string,
 	query string,
-) ([]models.SearchResult, error) {
+) ([]domain.SearchResult, error) {
 	query = strings.TrimSpace(query)
 	if query == "" {
 		return nil, nil
@@ -164,18 +164,18 @@ func (s *MovieService) Search(
 		return nil, err
 	}
 
-	keys := make([]models.TitleKey, len(titles))
+	keys := make([]domain.TitleKey, len(titles))
 	for i, t := range titles {
-		keys[i] = models.TitleKey{MediaType: t.MediaType, TMDBID: t.TMDBID}
+		keys[i] = domain.TitleKey{MediaType: t.MediaType, TMDBID: t.TMDBID}
 	}
 	statuses, err := s.repo.StatusesByKey(ctx, userID, keys)
 	if err != nil {
 		return nil, err
 	}
 
-	results := make([]models.SearchResult, len(titles))
+	results := make([]domain.SearchResult, len(titles))
 	for i, t := range titles {
-		results[i] = models.SearchResult{
+		results[i] = domain.SearchResult{
 			Title: fromTMDB(t), Status: nil, VoteCount: t.VoteCount,
 		}
 		if status, ok := statuses[keys[i]]; ok {
@@ -195,18 +195,18 @@ func (s *MovieService) Add(
 	tmdbID int64,
 	status string,
 	unknownDate bool,
-) (*models.Entry, error) {
+) (*domain.Entry, error) {
 	if !isMediaType(mediaType) {
 		return nil, badRequest("media_type must be movie or series")
 	}
-	if status != models.StatusWant && status != models.StatusWatched {
+	if status != domain.StatusWant && status != domain.StatusWatched {
 		return nil, badRequest("status must be want or watched")
 	}
 	if s.tmdb == nil {
 		return nil, ErrNotConfigured
 	}
 
-	t, err := s.fetch(ctx, models.TitleKey{MediaType: mediaType, TMDBID: tmdbID})
+	t, err := s.fetch(ctx, domain.TitleKey{MediaType: mediaType, TMDBID: tmdbID})
 	if errors.Is(err, tmdb.ErrNotFound) {
 		return nil, database.ErrResourceNotFound
 	}
@@ -223,7 +223,7 @@ func (s *MovieService) Add(
 		return nil, err
 	}
 	entry, err := s.Get(ctx, userID, id)
-	if err != nil || status != models.StatusWatched {
+	if err != nil || status != domain.StatusWatched {
 		return entry, err
 	}
 	return s.markSeriesWatched(ctx, userID, entry, unknownDate)
@@ -237,12 +237,12 @@ func (s *MovieService) Ensure(
 	userID string,
 	mediaType string,
 	tmdbID int64,
-) (*models.Entry, bool, error) {
+) (*domain.Entry, bool, error) {
 	if !isMediaType(mediaType) {
 		return nil, false, badRequest("media_type must be movie or series")
 	}
 	id, err := s.repo.EntryIDByKey(
-		ctx, userID, models.TitleKey{MediaType: mediaType, TMDBID: tmdbID},
+		ctx, userID, domain.TitleKey{MediaType: mediaType, TMDBID: tmdbID},
 	)
 	if err == nil {
 		entry, getErr := s.Get(ctx, userID, id)
@@ -251,13 +251,13 @@ func (s *MovieService) Ensure(
 	if !errors.Is(err, database.ErrResourceNotFound) {
 		return nil, false, err
 	}
-	entry, err := s.Add(ctx, userID, mediaType, tmdbID, models.StatusWant, false)
+	entry, err := s.Add(ctx, userID, mediaType, tmdbID, domain.StatusWant, false)
 	return entry, err == nil, err
 }
 
 func (s *MovieService) fetch(
 	ctx context.Context,
-	k models.TitleKey,
+	k domain.TitleKey,
 ) (*tmdb.Title, error) {
 	if k.MediaType == tmdb.MediaTypeMovie {
 		return s.tmdb.GetMovie(ctx, k.TMDBID)
@@ -273,9 +273,9 @@ func (s *MovieService) storeTitle(
 	if err != nil {
 		return titleID, err
 	}
-	providers := make([]models.Provider, len(t.Providers))
+	providers := make([]domain.Provider, len(t.Providers))
 	for i, p := range t.Providers {
-		providers[i] = models.Provider{
+		providers[i] = domain.Provider{
 			ID:              p.ID,
 			Name:            p.Name,
 			LogoPath:        p.LogoPath,
@@ -290,10 +290,10 @@ func (s *MovieService) storeTitle(
 	if len(t.Seasons) == 0 {
 		return titleID, nil
 	}
-	seasons := make([]models.Season, len(t.Seasons))
+	seasons := make([]domain.Season, len(t.Seasons))
 	for i, ts := range t.Seasons {
 		//nolint:exhaustruct // catalog fields only; watches are per user
-		seasons[i] = models.Season{
+		seasons[i] = domain.Season{
 			Number:       ts.Number,
 			Name:         ts.Name,
 			AirDate:      ts.AirDate,
@@ -311,15 +311,15 @@ func (s *MovieService) SetStatus(
 	id uuid.UUID,
 	status string,
 	unknownDate bool,
-) (*models.Entry, error) {
-	if !models.IsStatus(status) {
+) (*domain.Entry, error) {
+	if !domain.IsStatus(status) {
 		return nil, badRequest("unknown status")
 	}
 	if err := s.repo.SetStatus(ctx, userID, id, status, unknownDate); err != nil {
 		return nil, err
 	}
 	entry, err := s.Get(ctx, userID, id)
-	if err != nil || status != models.StatusWatched {
+	if err != nil || status != domain.StatusWatched {
 		return entry, err
 	}
 	return s.markSeriesWatched(ctx, userID, entry, unknownDate)
@@ -331,8 +331,8 @@ func (s *MovieService) SetRating(
 	userID string,
 	id uuid.UUID,
 	rating *int,
-) (*models.Entry, error) {
-	if !models.IsRating(rating) {
+) (*domain.Entry, error) {
+	if !domain.IsRating(rating) {
 		return nil, badRequest("rating must be 1 to 5")
 	}
 	if err := s.repo.SetRating(ctx, userID, id, rating); err != nil {
@@ -356,7 +356,7 @@ func (s *MovieService) Get(
 	ctx context.Context,
 	userID string,
 	id uuid.UUID,
-) (*models.Entry, error) {
+) (*domain.Entry, error) {
 	entry, err := s.load(ctx, userID, id)
 	if err != nil {
 		return nil, err
@@ -372,7 +372,7 @@ func (s *MovieService) load(
 	ctx context.Context,
 	userID string,
 	id uuid.UUID,
-) (*models.Entry, error) {
+) (*domain.Entry, error) {
 	entry, err := s.repo.GetEntry(ctx, userID, id)
 	if err != nil {
 		return nil, err
@@ -398,20 +398,20 @@ func (s *MovieService) load(
 func (s *MovieService) List(
 	ctx context.Context,
 	userID string,
-	f models.ListFilter,
-) ([]models.Entry, bool, error) {
+	f domain.ListFilter,
+) ([]domain.Entry, bool, error) {
 	if f.Offset < 0 {
 		return nil, false, badRequest("offset must not be negative")
 	}
-	if f.Status != "" && !models.IsStatus(f.Status) {
+	if f.Status != "" && !domain.IsStatus(f.Status) {
 		return nil, false, badRequest("unknown status")
 	}
 	if f.MediaType != "" && !isMediaType(f.MediaType) {
 		return nil, false, badRequest("media_type must be movie or series")
 	}
 	switch f.Sort {
-	case "", models.SortAdded, models.SortTitle, models.SortRelease,
-		models.SortRating:
+	case "", domain.SortAdded, domain.SortTitle, domain.SortRelease,
+		domain.SortRating:
 	default:
 		return nil, false, badRequest("sort must be added, title, release or rating")
 	}
@@ -421,7 +421,7 @@ func (s *MovieService) List(
 func (s *MovieService) Stats(
 	ctx context.Context,
 	userID string,
-) (*models.Stats, error) {
+) (*domain.Stats, error) {
 	return s.repo.Stats(ctx, userID)
 }
 
@@ -430,17 +430,17 @@ func (s *MovieService) Stats(
 func (s *MovieService) SeasonWatchSummaries(
 	ctx context.Context,
 	userID string,
-) (map[uuid.UUID]models.SeasonWatchSummary, error) {
+) (map[uuid.UUID]domain.SeasonWatchSummary, error) {
 	return s.repo.SeasonWatchSummaries(ctx, userID)
 }
 
 // backfillProviders fetches a title stored before providers were. A TMDB
 // failure leaves them unfetched so the next read retries.
-func (s *MovieService) backfillProviders(ctx context.Context, entry *models.Entry) {
+func (s *MovieService) backfillProviders(ctx context.Context, entry *domain.Entry) {
 	if s.tmdb == nil {
 		return
 	}
-	k := models.TitleKey{MediaType: entry.Title.MediaType, TMDBID: entry.Title.TMDBID}
+	k := domain.TitleKey{MediaType: entry.Title.MediaType, TMDBID: entry.Title.TMDBID}
 	t, err := s.fetch(ctx, k)
 	if err != nil {
 		return
@@ -455,7 +455,7 @@ func (s *MovieService) backfillProviders(ctx context.Context, entry *models.Entr
 func (s *MovieService) loadProviders(
 	ctx context.Context,
 	userID string,
-	entry *models.Entry,
+	entry *domain.Entry,
 ) error {
 	providers, err := s.repo.ListProviders(ctx, entry.Title.ID)
 	if err != nil {
@@ -466,7 +466,7 @@ func (s *MovieService) loadProviders(
 		return err
 	}
 	for i, p := range providers {
-		providers[i].Mine = models.StreamsOnMyServices(p.OfferType) &&
+		providers[i].Mine = domain.StreamsOnMyServices(p.OfferType) &&
 			slices.Contains(mine, p.ID)
 	}
 	entry.Providers = providers

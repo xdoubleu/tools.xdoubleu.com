@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"log/slog"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 // LogRepoHandler tees every record into global.log_entries alongside the
@@ -48,7 +48,7 @@ func (h *LogRepoHandler) Handle(ctx context.Context, record slog.Record) error {
 	return h.next.Handle(ctx, record)
 }
 
-func logEntry(record slog.Record) models.LogEntry {
+func logEntry(record slog.Record) domain.LogEntry {
 	attrs := map[string]any{}
 	record.Attrs(func(a slog.Attr) bool {
 		attrs[a.Key] = jsonValue(a.Value)
@@ -62,7 +62,7 @@ func logEntry(record slog.Record) models.LogEntry {
 		}
 	}
 
-	return models.LogEntry{
+	return domain.LogEntry{
 		OccurredAt: record.Time,
 		Source:     "api",
 		Level:      record.Level.String(),

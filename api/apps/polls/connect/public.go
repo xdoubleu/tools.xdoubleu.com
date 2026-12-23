@@ -6,7 +6,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/polls/internal/models"
+	"tools.xdoubleu.com/apps/polls/internal/domain"
 	"tools.xdoubleu.com/apps/polls/internal/services"
 	pollsv1 "tools.xdoubleu.com/gen/polls/v1"
 	"tools.xdoubleu.com/gen/polls/v1/pollsv1connect"
@@ -66,22 +66,22 @@ func (h *PublicHandler) UpdateVote(
 	return &pollsv1.UpdateVoteResponse{Vote: voteToProto(vote)}, nil
 }
 
-func answersFromProto(in []*pollsv1.VoteAnswer) []models.VoteAnswer {
-	out := make([]models.VoteAnswer, len(in))
+func answersFromProto(in []*pollsv1.VoteAnswer) []domain.VoteAnswer {
+	out := make([]domain.VoteAnswer, len(in))
 	for i, a := range in {
-		out[i] = models.VoteAnswer{OptionID: a.OptionId, Answer: answerFromProto(a.Answer)}
+		out[i] = domain.VoteAnswer{OptionID: a.OptionId, Answer: answerFromProto(a.Answer)}
 	}
 	return out
 }
 
-func answerFromProto(a pollsv1.Answer) models.Answer {
+func answerFromProto(a pollsv1.Answer) domain.Answer {
 	switch a {
 	case pollsv1.Answer_ANSWER_YES:
-		return models.AnswerYes
+		return domain.AnswerYes
 	case pollsv1.Answer_ANSWER_MAYBE:
-		return models.AnswerMaybe
+		return domain.AnswerMaybe
 	case pollsv1.Answer_ANSWER_NO:
-		return models.AnswerNo
+		return domain.AnswerNo
 	case pollsv1.Answer_ANSWER_UNSPECIFIED:
 		return ""
 	}
@@ -90,7 +90,7 @@ func answerFromProto(a pollsv1.Answer) models.Answer {
 
 // publicPollToProto leaves the votes out when the owner hides participants;
 // the tallies carry the counts either way.
-func publicPollToProto(p models.Poll, closed bool) *pollsv1.PublicPoll {
+func publicPollToProto(p domain.Poll, closed bool) *pollsv1.PublicPoll {
 	out := &pollsv1.PublicPoll{
 		Title:            p.Title,
 		Options:          optionsToProto(p.Options),
@@ -109,7 +109,7 @@ func publicPollToProto(p models.Poll, closed bool) *pollsv1.PublicPoll {
 	return out
 }
 
-func talliesToProto(in []models.Tally) []*pollsv1.OptionTally {
+func talliesToProto(in []domain.Tally) []*pollsv1.OptionTally {
 	out := make([]*pollsv1.OptionTally, len(in))
 	for i, t := range in {
 		//nolint:gosec // capped by MaxVotes

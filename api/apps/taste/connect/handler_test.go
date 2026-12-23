@@ -12,8 +12,8 @@ import (
 	tastec "tools.xdoubleu.com/apps/taste/connect"
 	"tools.xdoubleu.com/apps/taste/internal/services"
 	tastev1 "tools.xdoubleu.com/gen/taste/v1"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 type brokenFamily struct{}
@@ -47,7 +47,7 @@ func TestHandler_SharedScopeFailureIsMapped(t *testing.T) {
 	ctx := context.WithValue(
 		context.Background(), constants.UserContextKey,
 		//nolint:exhaustruct // only the ID matters
-		sharedmodels.User{ID: "u"},
+		shareddomain.User{ID: "u"},
 	)
 	_, err := newHandler().GetStats(ctx, &tastev1.GetStatsRequest{Shared: true})
 	assert.Equal(t, connect.CodeInternal, connect.CodeOf(err))
@@ -57,7 +57,7 @@ func TestHandler_BacklogSharedScopeFailureIsMapped(t *testing.T) {
 	ctx := context.WithValue(
 		context.Background(), constants.UserContextKey,
 		//nolint:exhaustruct // only the ID matters
-		sharedmodels.User{ID: "u"},
+		shareddomain.User{ID: "u"},
 	)
 	_, err := newHandler().ListBacklogVerdicts(
 		ctx, &tastev1.ListBacklogVerdictsRequest{Shared: true},

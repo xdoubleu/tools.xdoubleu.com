@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 	"tools.xdoubleu.com/internal/kit/pagination"
 )
@@ -61,8 +61,8 @@ const itemListColumns = `i.id, i.feed_id, i.guid, i.title, i.source_url,
 	` + expiresAtExpr
 
 // scanItem scans an itemColumns row, deriving HasContent.
-func scanItem(row pgx.Row) (*models.Item, error) {
-	item, err := scanItemInto(row, func(i *models.Item) any { return &i.ContentHTML })
+func scanItem(row pgx.Row) (*domain.Item, error) {
+	item, err := scanItemInto(row, func(i *domain.Item) any { return &i.ContentHTML })
 	if err != nil {
 		return nil, err
 	}
@@ -71,18 +71,18 @@ func scanItem(row pgx.Row) (*models.Item, error) {
 }
 
 // scanListItem scans an itemListColumns row, leaving ContentHTML empty.
-func scanListItem(row pgx.Row, extra ...any) (*models.Item, error) {
-	return scanItemInto(row, func(i *models.Item) any { return &i.HasContent }, extra...)
+func scanListItem(row pgx.Row, extra ...any) (*domain.Item, error) {
+	return scanItemInto(row, func(i *domain.Item) any { return &i.HasContent }, extra...)
 }
 
 // scanItemInto holds the column order shared by both column lists; extra
 // receives any columns selected after them.
 func scanItemInto(
 	row pgx.Row,
-	contentTarget func(*models.Item) any,
+	contentTarget func(*domain.Item) any,
 	extra ...any,
-) (*models.Item, error) {
-	var item models.Item
+) (*domain.Item, error) {
+	var item domain.Item
 	dest := append([]any{
 		&item.ID,
 		&item.FeedID,
@@ -187,7 +187,7 @@ func (repo *ItemsRepository) ExistingTitles(
 // seen guids, so this only happens when an email is resent on purpose.
 func (repo *ItemsRepository) Insert(
 	ctx context.Context,
-	item models.Item,
+	item domain.Item,
 ) error {
 	var publishedAt *time.Time
 	if !item.PublishedAt.IsZero() {
@@ -218,7 +218,7 @@ const insertManyChunk = 5000
 // unique per feed within items: one statement cannot upsert a row twice.
 func (repo *ItemsRepository) InsertMany(
 	ctx context.Context,
-	items []models.Item,
+	items []domain.Item,
 ) error {
 	for start := 0; start < len(items); start += insertManyChunk {
 		end := min(start+insertManyChunk, len(items))
@@ -231,7 +231,7 @@ func (repo *ItemsRepository) InsertMany(
 
 func (repo *ItemsRepository) insertChunk(
 	ctx context.Context,
-	items []models.Item,
+	items []domain.Item,
 ) error {
 	const (
 		cols         = 10
@@ -319,7 +319,7 @@ func (repo *ItemsRepository) Update(
 	itemID uuid.UUID,
 	read, bookmarked *bool,
 	readProgressPct *int32,
-) (*models.Item, error) {
+) (*domain.Item, error) {
 	query := `
 		UPDATE feeds.items i
 		SET read_at = CASE
@@ -349,7 +349,7 @@ func (repo *ItemsRepository) GetByIDForUser(
 	ctx context.Context,
 	userID string,
 	itemID uuid.UUID,
-) (*models.Item, error) {
+) (*domain.Item, error) {
 	// wide-text: single-row
 	query := `
 		SELECT ` + itemColumns + `
@@ -375,7 +375,7 @@ func (repo *ItemsRepository) ListByUser(
 	unreadOnly bool,
 	feedID *uuid.UUID,
 	bookmarkedOnly bool,
-) ([]models.Item, bool, error) {
+) ([]domain.Item, bool, error) {
 	safeLimit, sqlLimit := pagination.Clamp(limit)
 
 	query := `
@@ -399,7 +399,7 @@ func (repo *ItemsRepository) ListByUser(
 	}
 	defer rows.Close()
 
-	var out []models.Item
+	var out []domain.Item
 	for rows.Next() {
 		item, scanErr := scanListItem(rows)
 		if scanErr != nil {
@@ -476,7 +476,7 @@ func (repo *ItemsRepository) RecentPublishedAt(
 func (repo *ItemsRepository) Stats(
 	ctx context.Context,
 	userID string,
-) ([]models.FeedStats, error) {
+) ([]domain.FeedStats, error) {
 	query := `
 		WITH gaps AS (
 			SELECT
@@ -517,9 +517,9 @@ func (repo *ItemsRepository) Stats(
 	}
 	defer rows.Close()
 
-	var out []models.FeedStats
+	var out []domain.FeedStats
 	for rows.Next() {
-		var s models.FeedStats
+		var s domain.FeedStats
 		if scanErr := rows.Scan(
 			&s.FeedID, &s.FeedTitle, &s.ItemCount,
 			&s.AvgIntervalHours, &s.ReadRate, &s.AvgReadProgressPct,
@@ -541,7 +541,7 @@ func (repo *ItemsRepository) ItemsPerDay(
 	ctx context.Context,
 	userID string,
 	since time.Time,
-) ([]models.DayCount, error) {
+) ([]domain.DayCount, error) {
 	query := `
 		SELECT date_trunc('day', i.created_at) AS day, COUNT(*)
 		FROM feeds.items i
@@ -557,9 +557,9 @@ func (repo *ItemsRepository) ItemsPerDay(
 	}
 	defer rows.Close()
 
-	var out []models.DayCount
+	var out []domain.DayCount
 	for rows.Next() {
-		var d models.DayCount
+		var d domain.DayCount
 		if scanErr := rows.Scan(&d.Day, &d.Count); scanErr != nil {
 			return nil, postgres.PgxErrorToHTTPError(scanErr)
 		}

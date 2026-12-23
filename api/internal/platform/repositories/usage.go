@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/models"
 )
 
 type UsageRepository struct {
@@ -19,7 +19,7 @@ func NewUsageRepository(db postgres.DB) *UsageRepository {
 // Flush adds the accumulated counts to global.usage_daily.
 func (r *UsageRepository) Flush(
 	ctx context.Context,
-	entries []models.UsageEntry,
+	entries []domain.UsageEntry,
 ) error {
 	for _, e := range entries {
 		if _, err := r.db.Exec(ctx, `
@@ -38,7 +38,7 @@ func (r *UsageRepository) Flush(
 func (r *UsageRepository) GetDaily(
 	ctx context.Context,
 	since time.Time,
-) ([]models.UsageEntry, error) {
+) ([]domain.UsageEntry, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT day, app, endpoint, count, bytes
 		FROM global.usage_daily
@@ -50,9 +50,9 @@ func (r *UsageRepository) GetDaily(
 	}
 	defer rows.Close()
 
-	var entries []models.UsageEntry
+	var entries []domain.UsageEntry
 	for rows.Next() {
-		var e models.UsageEntry
+		var e domain.UsageEntry
 		if err = rows.Scan(&e.Day, &e.App, &e.Endpoint, &e.Count, &e.Bytes); err != nil {
 			return nil, err
 		}

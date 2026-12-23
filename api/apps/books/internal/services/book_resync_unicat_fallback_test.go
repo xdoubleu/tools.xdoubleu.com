@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 	"tools.xdoubleu.com/apps/books/pkg/unicat"
 	"tools.xdoubleu.com/internal/kit/logging"
@@ -18,7 +18,7 @@ import (
 // title+author search.
 func TestFetchUniCatByISBN_MissFallsBackToSearch(t *testing.T) {
 	isbn := "9789463107389"
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		Title: "10 franke vragen aan Frank", Authors: []string{"Frank Vandenbroucke"},
 		ISBN13: &isbn,
 	}
@@ -48,7 +48,7 @@ func TestFetchUniCatByISBN_MissFallsBackToSearch(t *testing.T) {
 // TestFetchUniCatByISBN_MissFallback_GuardsWrongTitle: the fallback is guarded.
 func TestFetchUniCatByISBN_MissFallback_GuardsWrongTitle(t *testing.T) {
 	isbn := "9789463107389"
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		Title: "10 franke vragen aan Frank", Authors: []string{"Frank Vandenbroucke"},
 		ISBN13: &isbn,
 	}
@@ -76,7 +76,7 @@ func TestFetchUniCatByISBN_MissFallback_GuardsWrongTitle(t *testing.T) {
 // TestFetchUniCatByISBN_NoTitle_FallbackSkipsSearch: no title, no search.
 func TestFetchUniCatByISBN_NoTitle_FallbackSkipsSearch(t *testing.T) {
 	isbn := "9789463107389"
-	book := models.Book{ISBN13: &isbn} //nolint:exhaustruct // partial: no title
+	book := domain.Book{ISBN13: &isbn} //nolint:exhaustruct // partial: no title
 	uc := &fakeUCClient{}              //nolint:exhaustruct // byISBN nil -> ErrNotFound
 	svc := &BookService{               //nolint:exhaustruct // partial
 		logger:      logging.NewNopLogger(),
@@ -111,7 +111,7 @@ func (fakeUCClientSearchErr) Search(
 // TestFetchUniCatByISBN_SearchFallback_Errors: a Search error is unresolved.
 func TestFetchUniCatByISBN_SearchFallback_Errors(t *testing.T) {
 	isbn := "9789463107389"
-	book := models.Book{ //nolint:exhaustruct // partial
+	book := domain.Book{ //nolint:exhaustruct // partial
 		Title: "10 franke vragen aan Frank", ISBN13: &isbn,
 	}
 	svc := &BookService{ //nolint:exhaustruct // partial
@@ -130,7 +130,7 @@ func TestFetchUniCatByISBN_SearchFallback_Errors(t *testing.T) {
 // TestFetchUniCatByISBN_GetByISBNErrors: a lookup error is unresolved, no fallback.
 func TestFetchUniCatByISBN_GetByISBNErrors(t *testing.T) {
 	isbn := "9789463107389"
-	book := models.Book{ISBN13: &isbn}       //nolint:exhaustruct // partial
+	book := domain.Book{ISBN13: &isbn}       //nolint:exhaustruct // partial
 	uc := &fakeUCClient{err: assert.AnError} //nolint:exhaustruct // partial
 	svc := &BookService{                     //nolint:exhaustruct // partial
 		logger:      logging.NewNopLogger(),
@@ -148,7 +148,7 @@ func TestFetchUniCatByISBN_GetByISBNErrors(t *testing.T) {
 // TestFetchUniCatByISBN_SkipKnown: skip-if-known short-circuits.
 func TestFetchUniCatByISBN_SkipKnown(t *testing.T) {
 	isbn := "9789463107389"
-	book := models.Book{ISBN13: &isbn} //nolint:exhaustruct // partial
+	book := domain.Book{ISBN13: &isbn} //nolint:exhaustruct // partial
 	svc := &BookService{               //nolint:exhaustruct // partial
 		logger:      logging.NewNopLogger(),
 		uniCat:      &fakeUCClient{}, //nolint:exhaustruct // partial
@@ -180,7 +180,7 @@ func TestFetchByISBN_UniCatUnresolved_PropagatesToOutput(t *testing.T) {
 
 	proposals, unresolved := svc.fetchByISBN(
 		context.Background(), logging.NewNopLogger(),
-		models.Book{ISBN13: &isbn}, opts, //nolint:exhaustruct // partial
+		domain.Book{ISBN13: &isbn}, opts, //nolint:exhaustruct // partial
 	)
 	assert.Empty(t, proposals)
 	assert.True(t, unresolved["unicat"])

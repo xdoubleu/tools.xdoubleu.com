@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 // signalKeys are the "source:external_id" of each signal on a task response.
@@ -28,7 +28,7 @@ func signalKeys(t *testing.T, detail map[string]any) []string {
 
 func TestATaskRecordsTheSourceEventsInItsText(t *testing.T) {
 	browserClient(t)
-	session := mcpSessionAs(t, asUser(models.RoleAgent))
+	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 	repo := seededRepoID(t)
 
 	created, err := callTool(t, session, "factory_create_task", map[string]any{

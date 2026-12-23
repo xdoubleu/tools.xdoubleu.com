@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const (
@@ -78,9 +78,9 @@ func newReportService(tasks *TaskService, repos RepoStore) *ReportService {
 // person's report waits for the owner's Ready move.
 func (s *ReportService) Report(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	in ReportInput,
-) (*models.Task, error) {
+) (*domain.Task, error) {
 	text := strings.TrimSpace(in.Text)
 	switch {
 	case in.Kind != ReportBug && in.Kind != ReportIdea:
@@ -108,7 +108,7 @@ func (s *ReportService) Report(
 		Body:     reportBody(text, in.Context),
 		Priority: "",
 		Labels:   []string{label, "user-report"},
-		Status:   models.StatusBacklog,
+		Status:   domain.StatusBacklog,
 	})
 	if err != nil {
 		return nil, err

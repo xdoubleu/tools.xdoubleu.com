@@ -8,10 +8,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"golang.org/x/oauth2"
 
-	"tools.xdoubleu.com/apps/learningpaths/internal/models"
+	"tools.xdoubleu.com/apps/learningpaths/internal/domain"
 	"tools.xdoubleu.com/apps/learningpaths/internal/repositories"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/crypto"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 // TestLearningPathsRepository_ErrorPropagation forces every method's error
@@ -32,25 +32,25 @@ func TestLearningPathsRepository_ErrorPropagation(t *testing.T) {
 	assert.Error(t, err)
 
 	//nolint:exhaustruct //other fields optional
-	_, err = repo.Create(ctx, models.LearningPath{UserID: userID, Title: "x"})
+	_, err = repo.Create(ctx, domain.LearningPath{UserID: userID, Title: "x"})
 	assert.Error(t, err)
 
 	//nolint:exhaustruct //other fields optional
-	err = repo.Update(ctx, models.LearningPath{ID: uuid.New(), UserID: userID})
+	err = repo.Update(ctx, domain.LearningPath{ID: uuid.New(), UserID: userID})
 	assert.Error(t, err)
 
 	err = repo.Delete(ctx, uuid.New(), userID)
 	assert.Error(t, err)
 
 	//nolint:exhaustruct //other fields optional
-	err = repo.ReplaceModules(ctx, uuid.New(), []models.Module{{Title: "M1"}})
+	err = repo.ReplaceModules(ctx, uuid.New(), []domain.Module{{Title: "M1"}})
 	assert.Error(t, err)
 
 	_, err = repo.GetModules(ctx, uuid.New())
 	assert.Error(t, err)
 
 	//nolint:exhaustruct //other fields optional
-	err = repo.ReplaceResources(ctx, uuid.New(), []models.Resource{{Text: "x"}})
+	err = repo.ReplaceResources(ctx, uuid.New(), []domain.Resource{{Text: "x"}})
 	assert.Error(t, err)
 
 	_, err = repo.GetResources(ctx, uuid.New())
@@ -73,25 +73,25 @@ func TestOAuthConnectionsRepository_ErrorPropagation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	_, _, err = repo.Get(ctx, userID, sharedmodels.OAuthProviderTodoist)
+	_, _, err = repo.Get(ctx, userID, shareddomain.OAuthProviderTodoist)
 	assert.Error(t, err)
 
 	//nolint:exhaustruct //other fields unused by this test
 	err = repo.Upsert(
-		ctx, userID, sharedmodels.OAuthProviderTodoist, &oauth2.Token{AccessToken: "x"},
+		ctx, userID, shareddomain.OAuthProviderTodoist, &oauth2.Token{AccessToken: "x"},
 		"",
 	)
 	assert.Error(t, err)
 
 	//nolint:exhaustruct //other fields unused by this test
 	err = repo.UpdateToken(
-		ctx, userID, sharedmodels.OAuthProviderTodoist, &oauth2.Token{AccessToken: "x"},
+		ctx, userID, shareddomain.OAuthProviderTodoist, &oauth2.Token{AccessToken: "x"},
 	)
 	assert.Error(t, err)
 
-	err = repo.Delete(ctx, userID, sharedmodels.OAuthProviderTodoist)
+	err = repo.Delete(ctx, userID, shareddomain.OAuthProviderTodoist)
 	assert.Error(t, err)
 
-	_, err = repo.GetStatus(ctx, userID, sharedmodels.OAuthProviderTodoist)
+	_, err = repo.GetStatus(ctx, userID, shareddomain.OAuthProviderTodoist)
 	assert.Error(t, err)
 }

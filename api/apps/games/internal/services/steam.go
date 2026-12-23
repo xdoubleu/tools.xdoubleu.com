@@ -11,8 +11,8 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
+	"tools.xdoubleu.com/apps/games/internal/domain"
 	"tools.xdoubleu.com/apps/games/internal/helper"
-	"tools.xdoubleu.com/apps/games/internal/models"
 	"tools.xdoubleu.com/apps/games/pkg/steam"
 )
 
@@ -86,10 +86,10 @@ func (service *SteamService) SyncUser(ctx context.Context, userID string) error 
 func (service *SteamService) completeAchievements(
 	ctx context.Context,
 	userID string,
-	gamesMap map[int]*models.Game,
-	fetched map[int][]models.Achievement,
-) (map[int][]models.Achievement, error) {
-	complete := make(map[int][]models.Achievement, len(gamesMap))
+	gamesMap map[int]*domain.Game,
+	fetched map[int][]domain.Achievement,
+) (map[int][]domain.Achievement, error) {
+	complete := make(map[int][]domain.Achievement, len(gamesMap))
 	for id, rows := range fetched {
 		complete[id] = rows
 	}
@@ -123,7 +123,7 @@ func (service *SteamService) buildGamesMap(
 	client steam.Client,
 	steamUserID string,
 	userID string,
-) (map[int]*models.Game, error) {
+) (map[int]*domain.Game, error) {
 	ownedResp, err := client.GetOwnedGames(ctx, steamUserID)
 	if err != nil {
 		return nil, err
@@ -137,17 +137,17 @@ func (service *SteamService) buildGamesMap(
 	if err != nil {
 		return nil, err
 	}
-	existingByID := make(map[int]models.Game, len(existing))
+	existingByID := make(map[int]domain.Game, len(existing))
 	for _, g := range existing {
 		existingByID[g.ID] = g
 	}
 
 	images := service.ownedImages(ctx, client, ownedResp.Response.Games)
 
-	gamesMap := map[int]*models.Game{}
+	gamesMap := map[int]*domain.Game{}
 	for _, g := range ownedResp.Response.Games {
 		imageURL, smallURL, headerURL := assetURLs(images, existingByID, g.AppID)
-		game := models.Game{
+		game := domain.Game{
 			ID:             g.AppID,
 			Name:           g.Name,
 			Playtime:       g.PlaytimeForever,
@@ -202,14 +202,14 @@ func (service *SteamService) fetchAchievements(
 	ctx context.Context,
 	client steam.Client,
 	steamUserID string,
-	gamesMap map[int]*models.Game,
-) map[int][]models.Achievement {
+	gamesMap map[int]*domain.Game,
+) map[int][]domain.Achievement {
 	const gamesPerWorker = 10
 	eg, egCtx := errgroup.WithContext(ctx)
 	eg.SetLimit(gamesPerWorker)
 
 	mu := sync.Mutex{}
-	result := map[int][]models.Achievement{}
+	result := map[int][]domain.Achievement{}
 
 	for id := range gamesMap {
 		eg.Go(func() error {
@@ -252,7 +252,7 @@ func (service *SteamService) fetchAchievementsForGame(
 	client steam.Client,
 	steamUserID string,
 	gameID int,
-) ([]models.Achievement, error) {
+) ([]domain.Achievement, error) {
 	playerResp, err := client.GetPlayerAchievements(ctx, steamUserID, gameID)
 	if err != nil {
 		return nil, err
@@ -287,8 +287,8 @@ func (service *SteamService) dropArchived(
 	ctx context.Context,
 	client steam.Client,
 	gameID int,
-	rows []models.Achievement,
-) []models.Achievement {
+	rows []domain.Achievement,
+) []domain.Achievement {
 	archived, err := client.GetArchivedAchievements(ctx, gameID)
 	if errors.Is(err, steam.ErrNoData) {
 		return rows
@@ -345,9 +345,9 @@ func buildAchievementRows(
 	schemaMap map[string]steam.AchievementSchema,
 	globalPercents map[string]float64,
 	gameID int,
-) []models.Achievement {
+) []domain.Achievement {
 	if len(playerAchievements) != 0 {
-		rows := make([]models.Achievement, 0, len(playerAchievements))
+		rows := make([]domain.Achievement, 0, len(playerAchievements))
 		for _, a := range playerAchievements {
 			schema := schemaMap[a.APIName]
 			var unlockTime *time.Time
@@ -355,7 +355,7 @@ func buildAchievementRows(
 				value := time.Unix(a.UnlockTime, 0)
 				unlockTime = &value
 			}
-			rows = append(rows, models.Achievement{
+			rows = append(rows, domain.Achievement{
 				Name:          a.APIName,
 				DisplayName:   schema.DisplayName,
 				Description:   schema.Description,
@@ -369,9 +369,9 @@ func buildAchievementRows(
 		return rows
 	}
 
-	rows := make([]models.Achievement, 0, len(schemas))
+	rows := make([]domain.Achievement, 0, len(schemas))
 	for _, s := range schemas {
-		rows = append(rows, models.Achievement{
+		rows = append(rows, domain.Achievement{
 			Name:          s.Name,
 			DisplayName:   s.DisplayName,
 			Description:   s.Description,
@@ -397,8 +397,8 @@ func percentPtr(globalPercents map[string]float64, name string) *float64 {
 // single listed game carries its full achievement set (a successor that took
 // the achievements would double-count them).
 func markCompletionAverageMembership(
-	gamesMap map[int]*models.Game,
-	achievements map[int][]models.Achievement,
+	gamesMap map[int]*domain.Game,
+	achievements map[int][]domain.Achievement,
 ) {
 	listed := make([]map[string]struct{}, 0, len(gamesMap))
 	for id, game := range gamesMap {
@@ -416,7 +416,7 @@ func markCompletionAverageMembership(
 	}
 }
 
-func achievementNames(rows []models.Achievement) map[string]struct{} {
+func achievementNames(rows []domain.Achievement) map[string]struct{} {
 	names := make(map[string]struct{}, len(rows))
 	for _, a := range rows {
 		names[a.Name] = struct{}{}
@@ -455,8 +455,8 @@ func containsAll(super, sub map[string]struct{}) bool {
 }
 
 // averagedGames returns the games in the library-wide averages.
-func averagedGames(gamesMap map[int]*models.Game) map[int]*models.Game {
-	averaged := make(map[int]*models.Game, len(gamesMap))
+func averagedGames(gamesMap map[int]*domain.Game) map[int]*domain.Game {
+	averaged := make(map[int]*domain.Game, len(gamesMap))
 	for id, game := range gamesMap {
 		if game.InCompletionAverage {
 			averaged[id] = game
@@ -468,10 +468,10 @@ func averagedGames(gamesMap map[int]*models.Game) map[int]*models.Game {
 // averagedAchievements drops achievements of games outside the average. A
 // game absent from gamesMap is kept: it is being refreshed right now.
 func averagedAchievements(
-	achievements map[int][]models.Achievement,
-	gamesMap map[int]*models.Game,
-) map[int][]models.Achievement {
-	averaged := make(map[int][]models.Achievement, len(achievements))
+	achievements map[int][]domain.Achievement,
+	gamesMap map[int]*domain.Game,
+) map[int][]domain.Achievement {
+	averaged := make(map[int][]domain.Achievement, len(achievements))
 	for id, rows := range achievements {
 		if game, ok := gamesMap[id]; ok && !game.InCompletionAverage {
 			continue
@@ -482,7 +482,7 @@ func averagedAchievements(
 }
 
 // buildProgress builds the cumulative completion-rate graph by unlock date.
-func buildProgress(fetched map[int][]models.Achievement) ([]string, []string) {
+func buildProgress(fetched map[int][]domain.Achievement) ([]string, []string) {
 	totalAchievementsPerGame := make(map[int]int, len(fetched))
 	for gameID, rows := range fetched {
 		totalAchievementsPerGame[gameID] = len(rows)
@@ -503,7 +503,7 @@ func buildProgress(fetched map[int][]models.Achievement) ([]string, []string) {
 func (service *SteamService) GetAllGames(
 	ctx context.Context,
 	userID string,
-) ([]models.Game, error) {
+) ([]domain.Game, error) {
 	return service.steam.GetAllGames(ctx, userID)
 }
 
@@ -512,8 +512,8 @@ func (service *SteamService) GetAllGames(
 func (service *SteamService) GetAveragedGames(
 	ctx context.Context,
 	userID string,
-	mode models.PlayMode,
-) ([]models.Game, error) {
+	mode domain.PlayMode,
+) ([]domain.Game, error) {
 	return service.steam.GetAveragedGames(ctx, userID, mode)
 }
 
@@ -535,7 +535,7 @@ const (
 	percentScale = 100.0
 )
 
-func realCompletionRate(games []models.Game) string {
+func realCompletionRate(games []domain.Game) string {
 	if len(games) == 0 {
 		return zeroRate
 	}
@@ -546,35 +546,35 @@ func realCompletionRate(games []models.Game) string {
 			sum += rate / percentScale
 		}
 	}
-	return models.CalculateAvgCompletionRate(sum, len(games))
+	return domain.CalculateAvgCompletionRate(sum, len(games))
 }
 
 // GetDelisted returns the games Steam no longer lists in the user's library.
 func (service *SteamService) GetDelisted(
 	ctx context.Context,
 	userID string,
-) ([]models.Game, error) {
+) ([]domain.Game, error) {
 	return service.steam.GetDelisted(ctx, userID)
 }
 
 func (service *SteamService) GetBacklog(
 	ctx context.Context,
 	userID string,
-) ([]models.Game, error) {
+) ([]domain.Game, error) {
 	return service.steam.GetBacklog(ctx, userID)
 }
 
 func (service *SteamService) GetInProgress(
 	ctx context.Context,
 	userID string,
-) ([]models.Game, error) {
+) ([]domain.Game, error) {
 	return service.steam.GetInProgress(ctx, userID)
 }
 
 func (service *SteamService) GetCompleted(
 	ctx context.Context,
 	userID string,
-) ([]models.Game, error) {
+) ([]domain.Game, error) {
 	return service.steam.GetCompleted(ctx, userID)
 }
 
@@ -649,13 +649,13 @@ func (service *SteamService) SyncGame(
 	}
 
 	// Other games contribute their stored achievements.
-	gamesMap := make(map[int]*models.Game, len(allGames))
+	gamesMap := make(map[int]*domain.Game, len(allGames))
 	for i := range allGames {
 		g := allGames[i]
 		gamesMap[g.ID] = &g
 	}
 
-	fetched := map[int][]models.Achievement{gameID: rows}
+	fetched := map[int][]domain.Achievement{gameID: rows}
 	complete, err := service.completeAchievements(ctx, userID, gamesMap, fetched)
 	if err != nil {
 		return err
@@ -674,7 +674,7 @@ func (service *SteamService) SyncGame(
 func (service *SteamService) GetRecentlyActive(
 	ctx context.Context,
 	userID string,
-) ([]models.RecentGame, error) {
+) ([]domain.RecentGame, error) {
 	const recentGamesLimit = 5
 	return service.steam.GetRecentlyActiveGames(ctx, userID, recentGamesLimit)
 }
@@ -683,7 +683,7 @@ func (service *SteamService) GetGameByID(
 	ctx context.Context,
 	gameID int,
 	userID string,
-) (*models.Game, error) {
+) (*domain.Game, error) {
 	return service.steam.GetGameByID(ctx, gameID, userID)
 }
 
@@ -691,7 +691,7 @@ func (service *SteamService) GetAchievementsForGame(
 	ctx context.Context,
 	gameID int,
 	userID string,
-) ([]models.Achievement, error) {
+) ([]domain.Achievement, error) {
 	achievementsMap, err := service.steam.GetAchievementsForGames(
 		ctx,
 		[]int{gameID},
@@ -757,7 +757,7 @@ func (service *SteamService) ownedImages(
 // derived unhashed capsule as the last resort.
 func assetURLs(
 	images map[int]steam.StoreApp,
-	existing map[int]models.Game,
+	existing map[int]domain.Game,
 	appID int,
 ) (string, string, string) {
 	var imageURL, smallURL, headerURL string
@@ -791,7 +791,7 @@ func (service *SteamService) syncWishlist(
 	ctx context.Context,
 	client steam.Client,
 	steamUserID, userID string,
-	games map[int]*models.Game,
+	games map[int]*domain.Game,
 ) {
 	wc, ok := client.(steam.WishlistClient)
 	if !ok {
@@ -812,8 +812,8 @@ func (service *SteamService) fetchWishlist(
 	ctx context.Context,
 	wc steam.WishlistClient,
 	steamUserID string,
-	games map[int]*models.Game,
-) ([]models.WishlistItem, error) {
+	games map[int]*domain.Game,
+) ([]domain.WishlistItem, error) {
 	resp, err := wc.GetWishlist(ctx, steamUserID)
 	if err != nil {
 		return nil, err
@@ -834,7 +834,7 @@ func (service *SteamService) fetchWishlist(
 		return nil, err
 	}
 
-	items := make([]models.WishlistItem, 0, len(wished))
+	items := make([]domain.WishlistItem, 0, len(wished))
 	for _, it := range wished {
 		app := apps[it.AppID]
 		app.AppID = it.AppID
@@ -842,7 +842,7 @@ func (service *SteamService) fetchWishlist(
 		if name == "" {
 			name = fmt.Sprintf("Steam app %d", it.AppID)
 		}
-		items = append(items, models.WishlistItem{
+		items = append(items, domain.WishlistItem{
 			ID:              it.AppID,
 			Name:            name,
 			ImageURL:        app.ImageURL(),
@@ -859,6 +859,6 @@ func (service *SteamService) fetchWishlist(
 func (service *SteamService) GetWishlist(
 	ctx context.Context,
 	userID string,
-) ([]models.WishlistItem, error) {
+) ([]domain.WishlistItem, error) {
 	return service.steam.GetWishlist(ctx, userID)
 }

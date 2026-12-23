@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
-	"tools.xdoubleu.com/apps/taste/internal/models"
+	"tools.xdoubleu.com/apps/taste/internal/domain"
 	"tools.xdoubleu.com/apps/taste/internal/services"
 	tastev1 "tools.xdoubleu.com/gen/taste/v1"
 )
@@ -35,7 +35,7 @@ func Events(page []consumption.Event, hasMore bool) *tastev1.ListEventsResponse 
 }
 
 // Stats maps the stats and the recommendation hit rates.
-func Stats(s services.Stats, rates []models.HitRate) *tastev1.GetStatsResponse {
+func Stats(s services.Stats, rates []domain.HitRate) *tastev1.GetStatsResponse {
 	out := stats(s)
 	for _, r := range rates {
 		out.HitRates = append(out.HitRates, &tastev1.HitRate{
@@ -92,7 +92,7 @@ func ranked(names []services.RankedName) []*tastev1.RankedName {
 }
 
 // FillProfile copies a stored profile into the response.
-func FillProfile(out *tastev1.GetProfileResponse, p *models.Profile) {
+func FillProfile(out *tastev1.GetProfileResponse, p *domain.Profile) {
 	if p.Sections != nil {
 		out.Sections = &tastev1.ProfileSections{
 			Summary:  p.Sections.Summary,
@@ -130,7 +130,7 @@ func TimePtr(t *time.Time) string {
 }
 
 // Recommendation maps one pick.
-func Recommendation(r models.Recommendation) *tastev1.Recommendation {
+func Recommendation(r domain.Recommendation) *tastev1.Recommendation {
 	sources := make([]*tastev1.Source, len(r.Sources))
 	for i, s := range r.Sources {
 		sources[i] = &tastev1.Source{Url: s.URL, Title: s.Title}
@@ -158,7 +158,7 @@ func Recommendation(r models.Recommendation) *tastev1.Recommendation {
 }
 
 // FavouriteShow maps one favourite show.
-func FavouriteShow(s *models.Show) *tastev1.FavouriteShow {
+func FavouriteShow(s *domain.Show) *tastev1.FavouriteShow {
 	return &tastev1.FavouriteShow{
 		Id:         s.ID.String(),
 		ItunesId:   s.ITunesID,
@@ -182,7 +182,7 @@ func count32(n int) int32 {
 }
 
 // BacklogVerdicts maps stored verdicts to their response.
-func BacklogVerdicts(vs []models.BacklogVerdict) *tastev1.ListBacklogVerdictsResponse {
+func BacklogVerdicts(vs []domain.BacklogVerdict) *tastev1.ListBacklogVerdictsResponse {
 	out := make([]*tastev1.BacklogVerdict, len(vs))
 	for i, v := range vs {
 		out[i] = &tastev1.BacklogVerdict{

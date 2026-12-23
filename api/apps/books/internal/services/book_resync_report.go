@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 const (
@@ -54,7 +54,7 @@ type sourceOutcome struct {
 // sourceOutcomes classifies each configured source's answer for the book;
 // unsearchable books are left out.
 func (s *BookService) sourceOutcomes(
-	book models.Book,
+	book domain.Book,
 	proposals []SourceProposal,
 	unresolved map[string]bool,
 	opts *scanOptions,
@@ -112,7 +112,7 @@ func (a *resyncAccumulator) countSources(outcomes []sourceOutcome) {
 }
 
 // addFlagged counts a flagged book under each field a proposal changes.
-func (a *resyncAccumulator) addFlagged(book models.Book, proposals []SourceProposal) {
+func (a *resyncAccumulator) addFlagged(book domain.Book, proposals []SourceProposal) {
 	fields := map[string]bool{}
 	for _, p := range proposals {
 		for _, f := range computeDifferences(book, p) {

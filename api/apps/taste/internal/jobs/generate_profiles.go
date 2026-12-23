@@ -9,14 +9,14 @@ import (
 	"slices"
 	"time"
 
-	sharedmodels "tools.xdoubleu.com/internal/models"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 )
 
 // GenerateProfilesID is the job's ID, for ForceRun.
 const GenerateProfilesID = "taste-generate-profiles"
 
 type userLister interface {
-	GetAllUsers(ctx context.Context) ([]sharedmodels.User, error)
+	GetAllUsers(ctx context.Context) ([]shareddomain.User, error)
 }
 
 type profileGenerator interface {
@@ -90,7 +90,7 @@ func (j GenerateProfilesJob) Run(ctx context.Context, logger *slog.Logger) error
 	if err != nil {
 		return err
 	}
-	byID := map[string]sharedmodels.User{}
+	byID := map[string]shareddomain.User{}
 	for _, u := range users {
 		if CanAccess(u)(j.appName) {
 			byID[u.ID] = u
@@ -137,7 +137,7 @@ func (j GenerateProfilesJob) generate(
 	ctx context.Context,
 	logger *slog.Logger,
 	id string,
-	byID map[string]sharedmodels.User,
+	byID map[string]shareddomain.User,
 	withProfile bool,
 ) error {
 	user, isUser := byID[id]
@@ -171,8 +171,8 @@ func (j GenerateProfilesJob) sharedSubjects(ctx context.Context) ([]string, erro
 }
 
 // CanAccess reports which apps u may read, mirroring auth's AppAccess gate.
-func CanAccess(u sharedmodels.User) func(appName string) bool {
+func CanAccess(u shareddomain.User) func(appName string) bool {
 	return func(appName string) bool {
-		return u.Role == sharedmodels.RoleAdmin || slices.Contains(u.AppAccess, appName)
+		return u.Role == shareddomain.RoleAdmin || slices.Contains(u.AppAccess, appName)
 	}
 }

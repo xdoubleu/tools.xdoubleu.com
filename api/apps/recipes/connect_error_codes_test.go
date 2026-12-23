@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
-	sharedmodels "tools.xdoubleu.com/internal/models"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 )
 
 // otherFamilyRecipe inserts a recipe owned by another user's family.
@@ -39,7 +39,7 @@ func TestErrorCodes(t *testing.T) {
 	client := setupRecipesClient(getRoutes())
 	ctx := contextWithUser(
 		context.Background(),
-		&sharedmodels.User{ID: userID}, //nolint:exhaustruct // only ID needed
+		&shareddomain.User{ID: userID}, //nolint:exhaustruct // only ID needed
 	)
 	foreign := otherFamilyRecipe(t)
 

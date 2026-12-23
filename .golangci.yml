@@ -200,7 +200,7 @@ linters:
         # platform adapts.
         factory-core:
           files:
-            - "**/internal/platform/factory/internal/models/**"
+            - "**/internal/platform/factory/internal/domain/**"
             - "**/internal/platform/factory/internal/services/**"
             - "**/internal/platform/factory/internal/boardmcp/**"
             - "**/internal/platform/factory/internal/webhook/**"
@@ -214,7 +214,7 @@ linters:
               desc: the board core never imports the product around it
           allow:
             - tools.xdoubleu.com/internal/kit/database$
-            - tools.xdoubleu.com/internal/platform/factory/internal/models
+            - tools.xdoubleu.com/internal/platform/factory/internal/domain
             - tools.xdoubleu.com/internal/platform/factory/internal/services
             - tools.xdoubleu.com/internal/platform/factory/internal/domain/reviewpolicy
             - tools.xdoubleu.com/internal/platform/factory/internal/webhook

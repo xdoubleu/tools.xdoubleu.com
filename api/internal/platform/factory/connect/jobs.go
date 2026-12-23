@@ -10,8 +10,8 @@ import (
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/internal/kit/database"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 	"tools.xdoubleu.com/internal/platform/factory/internal/domain/reviewpolicy"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
 	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 	"tools.xdoubleu.com/internal/platform/factory/present"
 )
@@ -100,7 +100,7 @@ func claimedJobToProto(c *services.ClaimedJob) *factoryv1.ClaimedJob {
 	timeLimit := int32(c.Repo.TimeLimitMinutes) //nolint:gosec // minutes, far below 2^31
 	taskID := ""
 	if !c.Job.IsRoutine() {
-		taskID = models.TaskRef(c.Job.TaskNumber)
+		taskID = domain.TaskRef(c.Job.TaskNumber)
 	}
 	return &factoryv1.ClaimedJob{
 		Id:               c.Job.ID.String(),
@@ -170,9 +170,9 @@ func (h *runnerHandler) AppendJobEvents(
 	if err != nil {
 		return nil, err
 	}
-	lines := make([]models.JobLine, len(req.GetLines()))
+	lines := make([]domain.JobLine, len(req.GetLines()))
 	for i, l := range req.GetLines() {
-		lines[i] = models.JobLine{Seq: int(l.GetSeq()), Line: l.GetLine()}
+		lines[i] = domain.JobLine{Seq: int(l.GetSeq()), Line: l.GetLine()}
 	}
 	if err = h.app.Services.Jobs.AppendEvents(ctx, id, lines); err != nil {
 		return nil, present.MapError(err)
@@ -283,7 +283,7 @@ func (h *runnerHandler) CompleteJob(
 			ctx, runner.ID, id, harnessFromProto(fh), req.GetFinishedModel())
 	}
 	if t := req.GetTimings(); t != nil {
-		_ = h.app.Services.Jobs.RecordTimings(ctx, runner.ID, id, models.JobTimings{
+		_ = h.app.Services.Jobs.RecordTimings(ctx, runner.ID, id, domain.JobTimings{
 			Agent: t.GetAgentSeconds(), Gates: t.GetGatesSeconds(),
 			Publish: t.GetPublishSeconds(),
 			CI:      t.GetCiSeconds(), Merge: t.GetMergeSeconds(), Total: t.GetTotalSeconds(),

@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 var errNotPullRequest = errors.New("not a pull request address")
@@ -171,7 +171,7 @@ func (s *JobService) BackfillPathRules(ctx context.Context) (int, error) {
 	var failures []error
 	for i := range tasks {
 		t := &tasks[i]
-		if t.Status != models.StatusTesting || t.PRState != StateMerged {
+		if t.Status != domain.StatusTesting || t.PRState != StateMerged {
 			continue
 		}
 		files, readErr := s.changedFiles(ctx, t.PRURL)
@@ -183,7 +183,7 @@ func (s *JobService) BackfillPathRules(ctx context.Context) (int, error) {
 		if rule == "" {
 			continue
 		}
-		if _, err = moveStage(ctx, s.tasks, t.ID, models.StatusDone); err != nil {
+		if _, err = moveStage(ctx, s.tasks, t.ID, domain.StatusDone); err != nil {
 			failures = append(failures, err)
 			continue
 		}

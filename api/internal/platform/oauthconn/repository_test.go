@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/oauth2"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/crypto"
 	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/oauthconn"
 )
 
@@ -32,7 +32,7 @@ func TestOAuthConnectionsRoundTrip(t *testing.T) {
 	clearOAuthConnections(t)
 	repo := oauthconn.NewOAuthConnectionsRepository(testDB, testSealer(t))
 
-	_, _, err := repo.Get(t.Context(), models.OAuthProviderGithub)
+	_, _, err := repo.Get(t.Context(), domain.OAuthProviderGithub)
 	assert.ErrorIs(
 		t,
 		err,
@@ -45,7 +45,7 @@ func TestOAuthConnectionsRoundTrip(t *testing.T) {
 		t,
 		repo.Upsert(
 			t.Context(),
-			models.OAuthProviderGithub,
+			domain.OAuthProviderGithub,
 			&oauth2.Token{ //nolint:exhaustruct // other fields unused in test
 				AccessToken:  "access-1",
 				RefreshToken: "refresh-1",
@@ -56,7 +56,7 @@ func TestOAuthConnectionsRoundTrip(t *testing.T) {
 		),
 	)
 
-	tok, conn, err := repo.Get(t.Context(), models.OAuthProviderGithub)
+	tok, conn, err := repo.Get(t.Context(), domain.OAuthProviderGithub)
 	require.NoError(t, err)
 	assert.Equal(t, "access-1", tok.AccessToken)
 	assert.Equal(t, "refresh-1", tok.RefreshToken)
@@ -71,14 +71,14 @@ func TestOAuthConnectionsRoundTrip(t *testing.T) {
 		t,
 		repo.UpdateToken(
 			t.Context(),
-			models.OAuthProviderGithub,
+			domain.OAuthProviderGithub,
 			&oauth2.Token{ //nolint:exhaustruct // other fields unused in test
 				AccessToken:  "access-2",
 				RefreshToken: "refresh-1",
 			},
 		),
 	)
-	tok, conn, err = repo.Get(t.Context(), models.OAuthProviderGithub)
+	tok, conn, err = repo.Get(t.Context(), domain.OAuthProviderGithub)
 	require.NoError(t, err)
 	assert.Equal(t, "access-2", tok.AccessToken)
 	assert.Equal(t, "admin-user", conn.ConnectedBy)
@@ -86,10 +86,10 @@ func TestOAuthConnectionsRoundTrip(t *testing.T) {
 	list, err := repo.List(t.Context())
 	require.NoError(t, err)
 	require.Len(t, list, 1)
-	assert.Equal(t, models.OAuthProviderGithub, list[0].Provider)
+	assert.Equal(t, domain.OAuthProviderGithub, list[0].Provider)
 
-	require.NoError(t, repo.Delete(t.Context(), models.OAuthProviderGithub))
-	_, _, err = repo.Get(t.Context(), models.OAuthProviderGithub)
+	require.NoError(t, repo.Delete(t.Context(), domain.OAuthProviderGithub))
+	_, _, err = repo.Get(t.Context(), domain.OAuthProviderGithub)
 	assert.ErrorIs(t, err, database.ErrResourceNotFound)
 }
 
@@ -102,10 +102,10 @@ func TestOAuthConnectionsUpsertStoresGrantedScope(t *testing.T) {
 	}).WithExtra(map[string]any{"scope": "org:read project:read"})
 	require.NoError(
 		t,
-		repo.Upsert(t.Context(), models.OAuthProviderSentry, tok, "admin", nil),
+		repo.Upsert(t.Context(), domain.OAuthProviderSentry, tok, "admin", nil),
 	)
 
-	_, conn, err := repo.Get(t.Context(), models.OAuthProviderSentry)
+	_, conn, err := repo.Get(t.Context(), domain.OAuthProviderSentry)
 	require.NoError(t, err)
 	assert.Equal(t, "org:read project:read", conn.GrantedScope)
 
@@ -114,10 +114,10 @@ func TestOAuthConnectionsUpsertStoresGrantedScope(t *testing.T) {
 	}).WithExtra(map[string]any{"scope": "org:read project:read event:write"})
 	require.NoError(
 		t,
-		repo.Upsert(t.Context(), models.OAuthProviderSentry, tok2, "admin", nil),
+		repo.Upsert(t.Context(), domain.OAuthProviderSentry, tok2, "admin", nil),
 	)
 
-	_, conn, err = repo.Get(t.Context(), models.OAuthProviderSentry)
+	_, conn, err = repo.Get(t.Context(), domain.OAuthProviderSentry)
 	require.NoError(t, err)
 	assert.Equal(t, "org:read project:read event:write", conn.GrantedScope)
 }
@@ -131,11 +131,11 @@ func TestOAuthConnectionsUpsertStoresRequestedScope(t *testing.T) {
 		AccessToken: "access-1",
 	}).WithExtra(map[string]any{"scope": "repo"})
 	require.NoError(t, repo.Upsert(
-		t.Context(), models.OAuthProviderGithub, tok, "admin",
+		t.Context(), domain.OAuthProviderGithub, tok, "admin",
 		[]string{"repo", "security_events"},
 	))
 
-	_, conn, err := repo.Get(t.Context(), models.OAuthProviderGithub)
+	_, conn, err := repo.Get(t.Context(), domain.OAuthProviderGithub)
 	require.NoError(t, err)
 	assert.Equal(t, "repo security_events", conn.RequestedScope)
 	assert.Equal(t, "repo", conn.GrantedScope)
@@ -146,11 +146,11 @@ func TestOAuthConnectionsUpsertStoresRequestedScope(t *testing.T) {
 	assert.Equal(t, "repo security_events", list[0].RequestedScope)
 
 	require.NoError(t, repo.Upsert(
-		t.Context(), models.OAuthProviderGithub, tok, "admin",
+		t.Context(), domain.OAuthProviderGithub, tok, "admin",
 		[]string{"repo"},
 	))
 
-	_, conn, err = repo.Get(t.Context(), models.OAuthProviderGithub)
+	_, conn, err = repo.Get(t.Context(), domain.OAuthProviderGithub)
 	require.NoError(t, err)
 	assert.Equal(t, "repo", conn.RequestedScope)
 }
@@ -161,7 +161,7 @@ func TestOAuthConnectionsIndependentPerProvider(t *testing.T) {
 
 	require.NoError(t, repo.Upsert(
 		t.Context(),
-		models.OAuthProviderGithub,
+		domain.OAuthProviderGithub,
 		&oauth2.Token{ //nolint:exhaustruct // other fields unused in test
 			AccessToken: "gh-token",
 		},
@@ -170,7 +170,7 @@ func TestOAuthConnectionsIndependentPerProvider(t *testing.T) {
 	))
 	require.NoError(t, repo.Upsert(
 		t.Context(),
-		models.OAuthProviderSentry,
+		domain.OAuthProviderSentry,
 		&oauth2.Token{ //nolint:exhaustruct // other fields unused in test
 			AccessToken: "sentry-token",
 		},
@@ -178,12 +178,12 @@ func TestOAuthConnectionsIndependentPerProvider(t *testing.T) {
 		nil,
 	))
 
-	require.NoError(t, repo.Delete(t.Context(), models.OAuthProviderGithub))
+	require.NoError(t, repo.Delete(t.Context(), domain.OAuthProviderGithub))
 
-	_, _, err := repo.Get(t.Context(), models.OAuthProviderGithub)
+	_, _, err := repo.Get(t.Context(), domain.OAuthProviderGithub)
 	assert.ErrorIs(t, err, database.ErrResourceNotFound)
 
-	tok, _, err := repo.Get(t.Context(), models.OAuthProviderSentry)
+	tok, _, err := repo.Get(t.Context(), domain.OAuthProviderSentry)
 	require.NoError(t, err)
 	assert.Equal(t, "sentry-token", tok.AccessToken)
 }
@@ -193,7 +193,7 @@ func TestOAuthConnectionsSetConfig(t *testing.T) {
 	repo := oauthconn.NewOAuthConnectionsRepository(testDB, testSealer(t))
 
 	err := repo.SetConfig(
-		t.Context(), models.OAuthProviderGithub, []byte(`{"repo":"o/r"}`),
+		t.Context(), domain.OAuthProviderGithub, []byte(`{"repo":"o/r"}`),
 	)
 	assert.ErrorIs(
 		t, err, database.ErrResourceNotFound,
@@ -202,7 +202,7 @@ func TestOAuthConnectionsSetConfig(t *testing.T) {
 
 	require.NoError(t, repo.Upsert(
 		t.Context(),
-		models.OAuthProviderGithub,
+		domain.OAuthProviderGithub,
 		&oauth2.Token{ //nolint:exhaustruct // other token fields unused in test
 			AccessToken: "gh-token",
 		},
@@ -210,15 +210,15 @@ func TestOAuthConnectionsSetConfig(t *testing.T) {
 		nil,
 	))
 
-	_, conn, err := repo.Get(t.Context(), models.OAuthProviderGithub)
+	_, conn, err := repo.Get(t.Context(), domain.OAuthProviderGithub)
 	require.NoError(t, err)
 	assert.Empty(t, conn.Config, "config is nil until explicitly set")
 
 	require.NoError(t, repo.SetConfig(
-		t.Context(), models.OAuthProviderGithub, []byte(`{"repo":"o/r"}`),
+		t.Context(), domain.OAuthProviderGithub, []byte(`{"repo":"o/r"}`),
 	))
 
-	_, conn, err = repo.Get(t.Context(), models.OAuthProviderGithub)
+	_, conn, err = repo.Get(t.Context(), domain.OAuthProviderGithub)
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"repo":"o/r"}`, string(conn.Config))
 
@@ -229,7 +229,7 @@ func TestOAuthConnectionsSetConfig(t *testing.T) {
 
 	require.NoError(t, repo.Upsert(
 		t.Context(),
-		models.OAuthProviderSentry,
+		domain.OAuthProviderSentry,
 		&oauth2.Token{ //nolint:exhaustruct // other token fields unused in test
 			AccessToken: "sentry-token",
 		},
@@ -238,11 +238,11 @@ func TestOAuthConnectionsSetConfig(t *testing.T) {
 	))
 	require.NoError(t, repo.SetConfig(
 		t.Context(),
-		models.OAuthProviderSentry,
+		domain.OAuthProviderSentry,
 		[]byte(`{"org":"o","projects":["a","b"]}`),
 	))
 
-	_, conn, err = repo.Get(t.Context(), models.OAuthProviderSentry)
+	_, conn, err = repo.Get(t.Context(), domain.OAuthProviderSentry)
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"org":"o","projects":["a","b"]}`, string(conn.Config))
 }
@@ -253,7 +253,7 @@ func TestOAuthConnectionsSetConfigRejectsInvalidJSON(t *testing.T) {
 
 	require.NoError(t, repo.Upsert(
 		t.Context(),
-		models.OAuthProviderGithub,
+		domain.OAuthProviderGithub,
 		&oauth2.Token{ //nolint:exhaustruct // other fields unused in test
 			AccessToken: "gh-token",
 		},
@@ -262,12 +262,12 @@ func TestOAuthConnectionsSetConfigRejectsInvalidJSON(t *testing.T) {
 	))
 
 	err := repo.SetConfig(
-		t.Context(), models.OAuthProviderGithub, []byte("not json"),
+		t.Context(), domain.OAuthProviderGithub, []byte("not json"),
 	)
 	assert.ErrorIs(t, err, oauthconn.ErrInvalidConfig)
 
 	err = repo.SetConfig(
-		t.Context(), models.OAuthProviderGithub, []byte{},
+		t.Context(), domain.OAuthProviderGithub, []byte{},
 	)
 	assert.ErrorIs(t, err, oauthconn.ErrInvalidConfig)
 }
@@ -278,7 +278,7 @@ func TestOAuthConnectionsRepository_DecryptFailedOnKeyMismatch(t *testing.T) {
 
 	require.NoError(t, writeRepo.Upsert(
 		t.Context(),
-		models.OAuthProviderGithub,
+		domain.OAuthProviderGithub,
 		&oauth2.Token{ //nolint:exhaustruct // other fields unused in test
 			AccessToken: "gh-token",
 		},
@@ -292,9 +292,9 @@ func TestOAuthConnectionsRepository_DecryptFailedOnKeyMismatch(t *testing.T) {
 	require.NoError(t, err)
 	readRepo := oauthconn.NewOAuthConnectionsRepository(testDB, otherSealer)
 
-	_, _, err = readRepo.Get(t.Context(), models.OAuthProviderGithub)
+	_, _, err = readRepo.Get(t.Context(), domain.OAuthProviderGithub)
 	assert.ErrorIs(
-		t, err, models.ErrDecryptFailed,
+		t, err, domain.ErrDecryptFailed,
 		"a token encrypted under a different key must fail with ErrDecryptFailed",
 	)
 }
@@ -306,14 +306,14 @@ func TestOAuthConnectionsRepository_EncryptionNotConfigured(t *testing.T) {
 	}
 	sealed := oauthconn.NewOAuthConnectionsRepository(testDB, testSealer(t))
 	require.NoError(t, sealed.Upsert(
-		t.Context(), models.OAuthProviderGithub, tok, "admin", nil,
+		t.Context(), domain.OAuthProviderGithub, tok, "admin", nil,
 	))
 
 	repo := oauthconn.NewOAuthConnectionsRepository(testDB, nil)
 
-	err := repo.Upsert(t.Context(), models.OAuthProviderGithub, tok, "admin", nil)
+	err := repo.Upsert(t.Context(), domain.OAuthProviderGithub, tok, "admin", nil)
 	require.ErrorIs(t, err, oauthconn.ErrEncryptionNotConfigured)
 
-	_, _, err = repo.Get(t.Context(), models.OAuthProviderGithub)
+	_, _, err = repo.Get(t.Context(), domain.OAuthProviderGithub)
 	assert.ErrorIs(t, err, oauthconn.ErrEncryptionNotConfigured)
 }

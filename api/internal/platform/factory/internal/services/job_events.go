@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const (
@@ -69,7 +69,7 @@ func truncate(line string) string {
 func (s *JobService) AppendEvents(
 	ctx context.Context,
 	jobID uuid.UUID,
-	lines []models.JobLine,
+	lines []domain.JobLine,
 ) error {
 	if len(lines) > maxEventsPerCall {
 		return badRequest("too many events in one call")
@@ -78,7 +78,7 @@ func (s *JobService) AppendEvents(
 	if err != nil {
 		return err
 	}
-	if job.Status != models.JobRunning {
+	if job.Status != domain.JobRunning {
 		return conflict("the job is no longer running")
 	}
 	seqs := make([]int32, 0, len(lines))
@@ -101,10 +101,10 @@ func (s *JobService) AppendEvents(
 // can hold code and file contents.
 func (s *JobService) ListEvents(
 	ctx context.Context,
-	actor models.Actor,
+	actor domain.Actor,
 	jobID uuid.UUID,
 	afterSeq int,
-) ([]models.JobEvent, error) {
+) ([]domain.JobEvent, error) {
 	if !actor.IsBrowserAdmin() {
 		return nil, forbidden("only a human admin in a browser session can read a job log")
 	}
@@ -122,7 +122,7 @@ func (s *JobService) TailEvents(
 	ctx context.Context,
 	jobID uuid.UUID,
 	n int,
-) (*models.Job, []models.JobEvent, error) {
+) (*domain.Job, []domain.JobEvent, error) {
 	job, err := s.jobs.Get(ctx, jobID)
 	if err != nil {
 		return nil, nil, err

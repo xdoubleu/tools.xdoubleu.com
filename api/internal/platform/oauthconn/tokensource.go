@@ -8,18 +8,18 @@ import (
 
 	"golang.org/x/oauth2"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/models"
 )
 
 type connectionStore interface {
 	Get(
 		ctx context.Context,
-		provider models.OAuthProvider,
-	) (*oauth2.Token, *models.OAuthConnection, error)
+		provider domain.OAuthProvider,
+	) (*oauth2.Token, *domain.OAuthConnection, error)
 	UpdateToken(
 		ctx context.Context,
-		provider models.OAuthProvider,
+		provider domain.OAuthProvider,
 		tok *oauth2.Token,
 	) error
 }
@@ -33,15 +33,15 @@ type TokenFunc func(ctx context.Context) (string, error)
 // NewTokenFunc reads the stored token, refreshes via TokenSource if needed, and
 // persists the rotated token.
 func NewTokenFunc(
-	repo connectionStore, provider models.OAuthProvider, conf *oauth2.Config,
+	repo connectionStore, provider domain.OAuthProvider, conf *oauth2.Config,
 ) TokenFunc {
 	return func(ctx context.Context) (string, error) {
 		tok, conn, err := repo.Get(ctx, provider)
 		if errors.Is(err, database.ErrResourceNotFound) {
 			return "", ErrNotConnected
 		}
-		if errors.Is(err, models.ErrDecryptFailed) {
-			return "", models.ErrDecryptFailed
+		if errors.Is(err, domain.ErrDecryptFailed) {
+			return "", domain.ErrDecryptFailed
 		}
 		if err != nil {
 			return "", err

@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 func TestBacklogItems(t *testing.T) {
@@ -16,12 +16,12 @@ func TestBacklogItems(t *testing.T) {
 	url := "https://example.com/a"
 	id := uuid.New()
 	//nolint:exhaustruct // only what backlogItems reads
-	library := []models.UserBook{
+	library := []domain.UserBook{
 		{
 			BookID: id, AddedAt: added,
-			Book: &models.Book{Title: "Dune", Authors: []string{"A", "B", "C"}},
+			Book: &domain.Book{Title: "Dune", Authors: []string{"A", "B", "C"}},
 		},
-		{BookID: uuid.New(), Book: &models.Book{Title: "Article", SourceURL: &url}},
+		{BookID: uuid.New(), Book: &domain.Book{Title: "Article", SourceURL: &url}},
 		{BookID: uuid.New()},
 	}
 

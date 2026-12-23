@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const (
@@ -53,7 +53,7 @@ func (s *JobService) ClaimJob(
 	ctx context.Context,
 	runnerID uuid.UUID,
 	maxJobs int,
-	harness models.Harness,
+	harness domain.Harness,
 	model string,
 	hold time.Duration,
 ) (*ClaimedJob, error) {

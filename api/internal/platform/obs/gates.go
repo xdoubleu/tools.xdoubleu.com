@@ -5,16 +5,16 @@ import (
 
 	"connectrpc.com/connect/v2"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/mcptools"
 )
 
 // RequireAdmin gates admin-only Connect RPCs.
 func RequireAdmin(ctx context.Context) error {
-	user := contexttools.GetValue[models.User](ctx, constants.UserContextKey)
-	if user.Role != models.RoleAdmin {
+	user := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
+	if user.Role != domain.RoleAdmin {
 		return connect.NewError(
 			connect.CodePermissionDenied,
 			"admin access required",

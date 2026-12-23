@@ -8,14 +8,14 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/proto"
 
-	"tools.xdoubleu.com/apps/movies/internal/models"
+	"tools.xdoubleu.com/apps/movies/internal/domain"
 	"tools.xdoubleu.com/apps/movies/internal/protomap"
 	"tools.xdoubleu.com/apps/movies/internal/services"
 	moviesv1 "tools.xdoubleu.com/gen/movies/v1"
 	"tools.xdoubleu.com/internal/connecttools"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/mcptools"
 )
 
@@ -98,7 +98,7 @@ func Register(srv *mcp.Server, svc *services.MovieService) {
 }
 
 func userID(ctx context.Context) (string, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return "", connect.NewError(
 			connect.CodeUnauthenticated, "user not authenticated",
@@ -199,7 +199,7 @@ func (h *tools) mcpListBacklog(
 	if err != nil {
 		return nil, err
 	}
-	entries, hasMore, err := h.movies.List(ctx, uid, models.ListFilter{
+	entries, hasMore, err := h.movies.List(ctx, uid, domain.ListFilter{
 		Status:       args.Status,
 		MediaType:    args.MediaType,
 		Sort:         args.Sort,

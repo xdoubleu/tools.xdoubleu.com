@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 type RoutinesRepository struct {
@@ -16,8 +16,8 @@ type RoutinesRepository struct {
 const routineColumns = `name, repo_id, enabled, interval_minutes, created_at,
 	updated_by`
 
-func scanRoutine(row rowScanner) (*models.Routine, error) {
-	var r models.Routine
+func scanRoutine(row rowScanner) (*domain.Routine, error) {
+	var r domain.Routine
 	err := row.Scan(&r.Name, &r.RepoID, &r.Enabled, &r.IntervalMinutes, &r.CreatedAt,
 		&r.UpdatedBy)
 	if err != nil {
@@ -29,14 +29,14 @@ func scanRoutine(row rowScanner) (*models.Routine, error) {
 func (r *RoutinesRepository) rows(
 	ctx context.Context,
 	query string,
-) ([]models.Routine, error) {
+) ([]domain.Routine, error) {
 	rows, err := r.db.Query(ctx, query)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	out := []models.Routine{}
+	out := []domain.Routine{}
 	for rows.Next() {
 		routine, scanErr := scanRoutine(rows)
 		if scanErr != nil {
@@ -48,7 +48,7 @@ func (r *RoutinesRepository) rows(
 }
 
 // List returns every routine by repo and name.
-func (r *RoutinesRepository) List(ctx context.Context) ([]models.Routine, error) {
+func (r *RoutinesRepository) List(ctx context.Context) ([]domain.Routine, error) {
 	return r.rows(ctx,
 		`SELECT `+routineColumns+` FROM factory.routines ORDER BY repo_id, name`)
 }
@@ -58,7 +58,7 @@ func (r *RoutinesRepository) Get(
 	ctx context.Context,
 	repoID uuid.UUID,
 	name string,
-) (*models.Routine, error) {
+) (*domain.Routine, error) {
 	return scanRoutine(r.db.QueryRow(ctx,
 		`SELECT `+routineColumns+` FROM factory.routines
 		WHERE repo_id = $1 AND name = $2`, repoID, name))
@@ -67,8 +67,8 @@ func (r *RoutinesRepository) Get(
 // Save creates a routine of a repo or changes its flag and interval.
 func (r *RoutinesRepository) Save(
 	ctx context.Context,
-	routine models.Routine,
-) (*models.Routine, error) {
+	routine domain.Routine,
+) (*domain.Routine, error) {
 	return scanRoutine(r.db.QueryRow(ctx, `
 		INSERT INTO factory.routines (name, repo_id, enabled, interval_minutes, updated_by)
 		VALUES ($1, $2, $3, $4, $5)
@@ -87,7 +87,7 @@ func (r *RoutinesRepository) Delete(
 	ctx context.Context,
 	repoID uuid.UUID,
 	name string,
-) (*models.Routine, error) {
+) (*domain.Routine, error) {
 	return scanRoutine(r.db.QueryRow(ctx,
 		`DELETE FROM factory.routines WHERE repo_id = $1 AND name = $2
 		RETURNING `+routineColumns, repoID, name))
@@ -95,7 +95,7 @@ func (r *RoutinesRepository) Delete(
 
 // Due returns the enabled scheduled routines with no job queued or running and
 // none created within their interval.
-func (r *RoutinesRepository) Due(ctx context.Context) ([]models.Routine, error) {
+func (r *RoutinesRepository) Due(ctx context.Context) ([]domain.Routine, error) {
 	return r.rows(ctx, `
 		SELECT `+routineColumns+` FROM factory.routines r
 		WHERE enabled AND interval_minutes > 0 AND NOT EXISTS (

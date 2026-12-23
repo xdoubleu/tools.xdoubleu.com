@@ -14,8 +14,8 @@ import (
 	"github.com/google/uuid"
 
 	iapp "tools.xdoubleu.com/internal/app"
+	"tools.xdoubleu.com/internal/domain"
 	essentialogger "tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/auth"
 	"tools.xdoubleu.com/internal/platform/mailer"
 	"tools.xdoubleu.com/internal/platform/notifications"
@@ -39,7 +39,7 @@ type Service interface {
 	GetIncomingInvite(
 		ctx context.Context,
 		userID string,
-	) (models.FamilyInvite, bool, error)
+	) (domain.FamilyInvite, bool, error)
 	// Accept joins the family of invite inviteID; database.ErrResourceNotFound
 	// when that invite is no longer pending for userID.
 	Accept(ctx context.Context, userID string, inviteID uuid.UUID) error
@@ -114,7 +114,7 @@ func (s *familyService) InviteByEmail(
 		return err
 	}
 
-	var recipient *models.User
+	var recipient *domain.User
 	senderEmail := fromUserID
 	for i, u := range users {
 		if u.Email == email {
@@ -171,7 +171,7 @@ func (s *familyService) sendInviteEmail(to, senderEmail string) {
 func (s *familyService) GetIncomingInvite(
 	ctx context.Context,
 	userID string,
-) (models.FamilyInvite, bool, error) {
+) (domain.FamilyInvite, bool, error) {
 	return s.repo.GetInvite(ctx, userID)
 }
 

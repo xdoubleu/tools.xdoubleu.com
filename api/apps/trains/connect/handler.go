@@ -10,9 +10,9 @@ import (
 	"tools.xdoubleu.com/apps/trains/pkg/irail"
 	"tools.xdoubleu.com/gen/trains/v1/trainsv1connect"
 	"tools.xdoubleu.com/internal/connecttools"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 // Handler serves the TrainService RPCs.
@@ -27,8 +27,8 @@ func NewHandler(svc *services.Services) *Handler {
 
 var _ trainsv1connect.TrainServiceHandler = (*Handler)(nil)
 
-func getUser(ctx context.Context) *sharedmodels.User {
-	return contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+func getUser(ctx context.Context) *shareddomain.User {
+	return contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 }
 
 func mapError(err error) error {

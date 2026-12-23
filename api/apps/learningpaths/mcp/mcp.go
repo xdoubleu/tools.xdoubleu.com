@@ -9,14 +9,14 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/proto"
 
-	"tools.xdoubleu.com/apps/learningpaths/internal/models"
+	"tools.xdoubleu.com/apps/learningpaths/internal/domain"
 	"tools.xdoubleu.com/apps/learningpaths/internal/protomap"
 	"tools.xdoubleu.com/apps/learningpaths/internal/services"
 	learningpathsv1 "tools.xdoubleu.com/gen/learningpaths/v1"
 	"tools.xdoubleu.com/internal/connecttools"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 	"tools.xdoubleu.com/internal/platform/mcptools"
 )
 
@@ -165,7 +165,7 @@ func authoringGuideHandler(_ context.Context, _ *mcp.ReadResourceRequest,
 }
 
 func userID(ctx context.Context) (string, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return "", connect.Errorf(
 			connect.CodeUnauthenticated, "user not authenticated",
@@ -184,13 +184,13 @@ func parseID(raw, what string) (uuid.UUID, error) {
 	return id, nil
 }
 
-func toModules(in []mcpModuleArg) []models.Module {
-	modules := make([]models.Module, len(in))
+func toModules(in []mcpModuleArg) []domain.Module {
+	modules := make([]domain.Module, len(in))
 	for i, m := range in {
-		items := make([]models.Item, len(m.Items))
+		items := make([]domain.Item, len(m.Items))
 		for j, it := range m.Items {
 			//nolint:exhaustruct //ID/ModuleID assigned by the repository
-			items[j] = models.Item{
+			items[j] = domain.Item{
 				Type:         it.Type,
 				Description:  it.Description,
 				SortOrder:    j,
@@ -201,7 +201,7 @@ func toModules(in []mcpModuleArg) []models.Module {
 			}
 		}
 		//nolint:exhaustruct //ID/LearningPathID assigned by the repository
-		modules[i] = models.Module{
+		modules[i] = domain.Module{
 			Title:     m.Title,
 			SortOrder: i,
 			Items:     items,
@@ -211,17 +211,17 @@ func toModules(in []mcpModuleArg) []models.Module {
 	return modules
 }
 
-func toExternalBook(in *mcpExternalBookArg) *models.ExternalBookRef {
+func toExternalBook(in *mcpExternalBookArg) *domain.ExternalBookRef {
 	if in == nil || in.Provider == "" || in.ProviderID == "" {
 		return nil
 	}
-	return &models.ExternalBookRef{Provider: in.Provider, ProviderID: in.ProviderID}
+	return &domain.ExternalBookRef{Provider: in.Provider, ProviderID: in.ProviderID}
 }
 
-func toQuiz(in []mcpQuizQuestionArg) []models.QuizQuestion {
-	quiz := make([]models.QuizQuestion, len(in))
+func toQuiz(in []mcpQuizQuestionArg) []domain.QuizQuestion {
+	quiz := make([]domain.QuizQuestion, len(in))
 	for i, q := range in {
-		quiz[i] = models.QuizQuestion{
+		quiz[i] = domain.QuizQuestion{
 			Prompt:             q.Prompt,
 			Options:            q.Options,
 			CorrectAnswerIndex: int(q.CorrectAnswerIndex),
@@ -230,11 +230,11 @@ func toQuiz(in []mcpQuizQuestionArg) []models.QuizQuestion {
 	return quiz
 }
 
-func toResources(in []mcpResourceArg) []models.Resource {
-	resources := make([]models.Resource, len(in))
+func toResources(in []mcpResourceArg) []domain.Resource {
+	resources := make([]domain.Resource, len(in))
 	for i, r := range in {
 		//nolint:exhaustruct //ID/LearningPathID assigned by the repository
-		resources[i] = models.Resource{Text: r.Text, SortOrder: i}
+		resources[i] = domain.Resource{Text: r.Text, SortOrder: i}
 	}
 	return resources
 }
@@ -333,7 +333,7 @@ func (h *tools) mcpCreatePath(
 		return nil, err
 	}
 	//nolint:exhaustruct //ID/UserID/timestamps assigned by the service/repository
-	lp := models.LearningPath{
+	lp := domain.LearningPath{
 		Title:             args.Title,
 		Goal:              args.Goal,
 		Routine:           args.Routine,
@@ -362,7 +362,7 @@ func (h *tools) mcpUpdatePath(
 		return nil, err
 	}
 	//nolint:exhaustruct //UserID/timestamps assigned by the service/repository
-	lp := models.LearningPath{
+	lp := domain.LearningPath{
 		ID:                id,
 		Title:             args.Title,
 		Goal:              args.Goal,

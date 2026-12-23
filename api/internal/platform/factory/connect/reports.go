@@ -7,10 +7,10 @@ import (
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
-	sharedmodels "tools.xdoubleu.com/internal/models"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 	"tools.xdoubleu.com/internal/platform/factory/present"
 )
@@ -25,14 +25,14 @@ func (h *reportConnectHandler) ReportProblem(
 	ctx context.Context,
 	req *factoryv1.ReportProblemRequest,
 ) (*factoryv1.ReportProblemResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
-	if user == nil || user.Role == sharedmodels.RoleAgent {
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
+	if user == nil || user.Role == shareddomain.RoleAgent {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated, "user not authenticated",
 		)
 	}
-	actor := models.Actor{
-		Kind:    models.ActorHuman,
+	actor := domain.Actor{
+		Kind:    domain.ActorHuman,
 		ID:      user.ID,
 		Browser: false,
 		Admin:   false,
@@ -54,7 +54,7 @@ func (h *reportConnectHandler) ReportProblem(
 	if err != nil {
 		return nil, present.MapError(err)
 	}
-	return &factoryv1.ReportProblemResponse{TaskId: models.TaskRef(task.Number)}, nil
+	return &factoryv1.ReportProblemResponse{TaskId: domain.TaskRef(task.Number)}, nil
 }
 
 // reportKindFromProto maps unspecified to "", which the service rejects.

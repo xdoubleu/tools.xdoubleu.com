@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
@@ -21,8 +21,8 @@ type KoboDevicesRepository struct {
 func (r *KoboDevicesRepository) CreateKoboDevice(
 	ctx context.Context,
 	userID, name, serial, tokenHash string,
-) (models.KoboDevice, error) {
-	var d models.KoboDevice
+) (domain.KoboDevice, error) {
+	var d domain.KoboDevice
 	err := r.db.QueryRow(ctx, `
 		INSERT INTO books.kobo_devices (user_id, name, serial, token_hash)
 		VALUES ($1, $2, NULLIF($3, ''), $4)
@@ -37,7 +37,7 @@ func (r *KoboDevicesRepository) CreateKoboDevice(
 func (r *KoboDevicesRepository) ListKoboDevices(
 	ctx context.Context,
 	userID string,
-) ([]models.KoboDevice, error) {
+) ([]domain.KoboDevice, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT id, user_id, name, COALESCE(serial, ''), created_at, last_seen_at
 		FROM books.kobo_devices
@@ -49,9 +49,9 @@ func (r *KoboDevicesRepository) ListKoboDevices(
 	}
 	defer rows.Close()
 
-	var devices []models.KoboDevice
+	var devices []domain.KoboDevice
 	for rows.Next() {
-		var d models.KoboDevice
+		var d domain.KoboDevice
 		if err = rows.Scan(
 			&d.ID, &d.UserID, &d.Name, &d.Serial, &d.CreatedAt, &d.LastSeenAt,
 		); err != nil {
@@ -68,8 +68,8 @@ func (r *KoboDevicesRepository) GetKoboDevice(
 	ctx context.Context,
 	userID string,
 	deviceID uuid.UUID,
-) (models.KoboDevice, error) {
-	var d models.KoboDevice
+) (domain.KoboDevice, error) {
+	var d domain.KoboDevice
 	err := r.db.QueryRow(ctx, `
 		SELECT id, user_id, name, COALESCE(serial, ''), created_at, last_seen_at
 		FROM books.kobo_devices
@@ -78,7 +78,7 @@ func (r *KoboDevicesRepository) GetKoboDevice(
 		&d.ID, &d.UserID, &d.Name, &d.Serial, &d.CreatedAt, &d.LastSeenAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return models.KoboDevice{}, database.ErrResourceNotFound
+		return domain.KoboDevice{}, database.ErrResourceNotFound
 	}
 	return d, err
 }

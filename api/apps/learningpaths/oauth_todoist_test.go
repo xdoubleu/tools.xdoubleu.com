@@ -12,8 +12,8 @@ import (
 
 	"tools.xdoubleu.com/apps/learningpaths/internal/repositories"
 	"tools.xdoubleu.com/apps/learningpaths/internal/todoist"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/crypto"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 // TestTodoistOAuthCallback_InvalidStateRedirectsWithError: an unknown state
@@ -98,11 +98,11 @@ func TestTodoistOAuthCallback_SuccessRedirectsConnected(t *testing.T) {
 	require.NoError(t, err)
 	oauthRepo := repositories.New(testDB, testSealer).OAuthConnections
 	t.Cleanup(func() {
-		_ = oauthRepo.Delete(t.Context(), userID, sharedmodels.OAuthProviderTodoist)
+		_ = oauthRepo.Delete(t.Context(), userID, shareddomain.OAuthProviderTodoist)
 	})
 
 	tok, _, getErr := oauthRepo.Get(
-		t.Context(), userID, sharedmodels.OAuthProviderTodoist,
+		t.Context(), userID, shareddomain.OAuthProviderTodoist,
 	)
 	require.NoError(t, getErr)
 	assert.Equal(t, "new-todoist-token", tok.AccessToken)

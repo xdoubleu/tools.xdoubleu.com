@@ -11,7 +11,7 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	sharedmodels "tools.xdoubleu.com/internal/models"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 )
 
 // Today's list blocks are capped at this many entries.
@@ -51,8 +51,8 @@ func NewService(logger *slog.Logger, sources Sources) *Service {
 }
 
 // CanUse reports whether user may use the named app.
-func CanUse(user *sharedmodels.User, appName string) bool {
-	return user.Role == sharedmodels.RoleAdmin ||
+func CanUse(user *shareddomain.User, appName string) bool {
+	return user.Role == shareddomain.RoleAdmin ||
 		slices.Contains(user.AppAccess, appName)
 }
 
@@ -63,7 +63,7 @@ type block struct {
 
 // Get loads one block per app user can use, concurrently. A block that fails
 // is logged and left unset so one slow or broken app can't blank the page.
-func (s *Service) Get(ctx context.Context, user *sharedmodels.User) *Today {
+func (s *Service) Get(ctx context.Context, user *shareddomain.User) *Today {
 	out := new(Today)
 	var g errgroup.Group
 	for _, b := range s.blocks(user, out, s.now()) {
@@ -85,7 +85,7 @@ func (s *Service) Get(ctx context.Context, user *sharedmodels.User) *Today {
 // blocks returns the loaders that fill out; each writes its own fields only
 // after its data has loaded.
 func (s *Service) blocks(
-	user *sharedmodels.User,
+	user *shareddomain.User,
 	out *Today,
 	now time.Time,
 ) []block {

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
-	"tools.xdoubleu.com/apps/taste/internal/models"
+	"tools.xdoubleu.com/apps/taste/internal/domain"
 )
 
 const (
@@ -38,11 +38,11 @@ var storyDomains = map[consumption.Domain]bool{
 //
 //nolint:gochecknoglobals // read-only lookup table
 var feedbackLabels = map[string]string{
-	models.FeedbackHit:           "hit, loved it",
-	models.FeedbackMiss:          "miss, didn't like it",
-	models.FeedbackNotInterested: "not interested",
-	models.FeedbackKnown:         "already knew it",
-	models.FeedbackSeen:          "already watched or read it",
+	domain.FeedbackHit:           "hit, loved it",
+	domain.FeedbackMiss:          "miss, didn't like it",
+	domain.FeedbackNotInterested: "not interested",
+	domain.FeedbackKnown:         "already knew it",
+	domain.FeedbackSeen:          "already watched or read it",
 }
 
 func generatorPrompt(domains []consumption.Domain) string {
@@ -110,8 +110,8 @@ const formatterPrompt = `Turn the recommendations below into the requested ` +
 
 func generatorInput(
 	events []consumption.Event,
-	profile *models.Profile,
-	previous, touched []models.Recommendation,
+	profile *domain.Profile,
+	previous, touched []domain.Recommendation,
 	now time.Time,
 ) string {
 	var b strings.Builder
@@ -135,7 +135,7 @@ func generatorInput(
 	}
 	n := 0
 	for _, r := range touched {
-		if r.Feedback == models.FeedbackNone || n == maxFeedback {
+		if r.Feedback == domain.FeedbackNone || n == maxFeedback {
 			continue
 		}
 		if n == 0 {
@@ -180,7 +180,7 @@ func candidatesSchema() map[string]any {
 		"domain": enumSchema(
 			"books", "feeds", "games", "movies", "series", "podcasts",
 		),
-		"track":     enumSchema(models.TrackMore, models.TrackBroaden),
+		"track":     enumSchema(domain.TrackMore, domain.TrackBroaden),
 		"title":     str,
 		"creator":   str,
 		"year":      typeSchema("integer"),

@@ -6,9 +6,9 @@ import (
 	"sync"
 	"time"
 
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 	essentialogger "tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/models"
 	platformrepositories "tools.xdoubleu.com/internal/platform/repositories"
 )
 
@@ -26,7 +26,7 @@ type usageKey struct {
 }
 
 type usageStore interface {
-	Flush(ctx context.Context, entries []models.UsageEntry) error
+	Flush(ctx context.Context, entries []domain.UsageEntry) error
 	PruneOlderThan(ctx context.Context, cutoff time.Time) error
 }
 
@@ -141,13 +141,13 @@ func (u *UsageRecorder) Flush(ctx context.Context) error {
 	u.mu.Unlock()
 
 	if len(batch) > 0 {
-		entries := make([]models.UsageEntry, 0, len(batch))
+		entries := make([]domain.UsageEntry, 0, len(batch))
 		for key, counter := range batch {
 			day, err := time.Parse(dayFormat, key.day)
 			if err != nil {
 				continue
 			}
-			entries = append(entries, models.UsageEntry{
+			entries = append(entries, domain.UsageEntry{
 				Day:      day,
 				App:      key.app,
 				Endpoint: key.endpoint,

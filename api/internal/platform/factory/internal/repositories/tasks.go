@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 // prFields is how many values prColumn holds.
@@ -68,8 +68,8 @@ const getColumns = `id, number, repo_id, title, body, status, priority, labels,
 		WHERE w.task_id = t.id),
 	` + signalsColumn
 
-func scanTask(row rowScanner) (*models.Task, error) {
-	var t models.Task
+func scanTask(row rowScanner) (*domain.Task, error) {
+	var t domain.Task
 	var pr []string
 	var wait []byte
 	var signals []byte
@@ -86,7 +86,7 @@ func scanTask(row rowScanner) (*models.Task, error) {
 		t.PRMergeable = pr[4]
 	}
 	if wait != nil {
-		t.Wait = new(models.TaskWait)
+		t.Wait = new(domain.TaskWait)
 		if err = json.Unmarshal(wait, t.Wait); err != nil {
 			return nil, err
 		}
@@ -105,8 +105,8 @@ func scanTask(row rowScanner) (*models.Task, error) {
 func (r *TasksRepository) List(
 	ctx context.Context,
 	query string,
-) ([]models.Task, error) {
-	return r.Find(ctx, models.TaskFilter{
+) ([]domain.Task, error) {
+	return r.Find(ctx, domain.TaskFilter{
 		Query: query, Status: "", RepoID: nil, Label: "", Signal: "",
 	})
 }
@@ -114,8 +114,8 @@ func (r *TasksRepository) List(
 // Find is List narrowed by every non-empty field of the filter.
 func (r *TasksRepository) Find(
 	ctx context.Context,
-	f models.TaskFilter,
-) ([]models.Task, error) {
+	f domain.TaskFilter,
+) ([]domain.Task, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT `+listColumns+`
 		FROM factory.tasks t
@@ -137,7 +137,7 @@ func (r *TasksRepository) Find(
 	}
 	defer rows.Close()
 
-	out := []models.Task{}
+	out := []domain.Task{}
 	for rows.Next() {
 		t, scanErr := scanTask(rows)
 		if scanErr != nil {
@@ -152,7 +152,7 @@ func (r *TasksRepository) Find(
 func (r *TasksRepository) Statuses(
 	ctx context.Context,
 	ids []uuid.UUID,
-) (map[uuid.UUID]models.Status, error) {
+) (map[uuid.UUID]domain.Status, error) {
 	rows, err := r.db.Query(ctx,
 		`SELECT id, status FROM factory.tasks WHERE id = ANY($1)`, ids)
 	if err != nil {
@@ -160,10 +160,10 @@ func (r *TasksRepository) Statuses(
 	}
 	defer rows.Close()
 
-	out := make(map[uuid.UUID]models.Status, len(ids))
+	out := make(map[uuid.UUID]domain.Status, len(ids))
 	for rows.Next() {
 		var id uuid.UUID
-		var status models.Status
+		var status domain.Status
 		if err = rows.Scan(&id, &status); err != nil {
 			return nil, err
 		}
@@ -172,7 +172,7 @@ func (r *TasksRepository) Statuses(
 	return out, rows.Err()
 }
 
-func (r *TasksRepository) Get(ctx context.Context, id uuid.UUID) (*models.Task, error) {
+func (r *TasksRepository) Get(ctx context.Context, id uuid.UUID) (*domain.Task, error) {
 	return scanTask(r.db.QueryRow(ctx, `
 		SELECT `+getColumns+` FROM factory.tasks t WHERE id = $1`, id))
 }
@@ -182,7 +182,7 @@ func (r *TasksRepository) ByKeys(
 	ctx context.Context,
 	ids []uuid.UUID,
 	numbers []int64,
-) ([]models.Task, error) {
+) ([]domain.Task, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT `+getColumns+` FROM factory.tasks t
 		WHERE id = ANY($1) OR number = ANY($2)`, ids, numbers)
@@ -191,7 +191,7 @@ func (r *TasksRepository) ByKeys(
 	}
 	defer rows.Close()
 
-	out := []models.Task{}
+	out := []domain.Task{}
 	for rows.Next() {
 		t, scanErr := scanTask(rows)
 		if scanErr != nil {
@@ -204,9 +204,9 @@ func (r *TasksRepository) ByKeys(
 
 // Resolve turns a task reference ("T-142" or "142") into its key.
 func (r *TasksRepository) Resolve(ctx context.Context, ref string) (uuid.UUID, error) {
-	number, ok := models.ParseTaskRef(ref)
+	number, ok := domain.ParseTaskRef(ref)
 	if !ok {
-		return uuid.Nil, models.ErrInvalidTaskRef
+		return uuid.Nil, domain.ErrInvalidTaskRef
 	}
 	return r.IDByNumber(ctx, number)
 }
@@ -228,9 +228,9 @@ func (r *TasksRepository) IDByNumber(
 // Create inserts a task in Backlog.
 func (r *TasksRepository) Create(
 	ctx context.Context,
-	t models.Task,
-	actor models.Actor,
-) (*models.Task, error) {
+	t domain.Task,
+	actor domain.Actor,
+) (*domain.Task, error) {
 	created, err := scanTask(r.db.QueryRow(ctx, `
 		WITH t AS (
 			INSERT INTO factory.tasks
@@ -241,7 +241,7 @@ func (r *TasksRepository) Create(
 		)
 		SELECT `+getColumns+` FROM t`,
 		t.RepoID, t.Title, t.Body, t.Priority, t.Labels, actor.String(),
-		actor.Channel(), cmp.Or(t.Status, models.StatusBacklog),
+		actor.Channel(), cmp.Or(t.Status, domain.StatusBacklog),
 	))
 	if err != nil {
 		return nil, err
@@ -256,9 +256,9 @@ func (r *TasksRepository) Create(
 // recorded only when the body changes.
 func (r *TasksRepository) Update(
 	ctx context.Context,
-	t models.Task,
-	actor models.Actor,
-) (*models.Task, error) {
+	t domain.Task,
+	actor domain.Actor,
+) (*domain.Task, error) {
 	updated, err := scanTask(r.db.QueryRow(ctx, `
 		WITH t AS (
 			UPDATE factory.tasks SET
@@ -320,8 +320,8 @@ func (r *TasksRepository) ClaimReporterNotice(
 func (r *TasksRepository) Move(
 	ctx context.Context,
 	id uuid.UUID,
-	status models.Status,
-) (*models.Task, error) {
+	status domain.Status,
+) (*domain.Task, error) {
 	return scanTask(r.db.QueryRow(ctx, `
 		WITH t AS (
 			UPDATE factory.tasks SET status = $2, updated_at = now(),
@@ -346,8 +346,8 @@ func (r *TasksRepository) ClearWait(ctx context.Context, id uuid.UUID) error {
 func (r *TasksRepository) SetWait(
 	ctx context.Context,
 	id uuid.UUID,
-	w models.WaitParams,
-	actor models.Actor,
+	w domain.WaitParams,
+	actor domain.Actor,
 ) error {
 	numbers := w.TaskNumbers
 	if numbers == nil {
@@ -410,7 +410,7 @@ func (r *TasksRepository) BlockPickup(
 	ctx context.Context,
 	id uuid.UUID,
 	reason string,
-) (*models.Task, error) {
+) (*domain.Task, error) {
 	return scanTask(r.db.QueryRow(ctx, `
 		WITH t AS (
 			UPDATE factory.tasks SET pickup_blocked = $2, updated_at = now()
@@ -439,8 +439,8 @@ func (r *TasksRepository) AddComment(
 	taskID uuid.UUID,
 	author string,
 	body string,
-) (*models.Comment, error) {
-	var c models.Comment
+) (*domain.Comment, error) {
+	var c domain.Comment
 	err := r.db.QueryRow(ctx, `
 		WITH touched AS (
 			UPDATE factory.tasks SET updated_at = now() WHERE id = $1
@@ -463,7 +463,7 @@ func (r *TasksRepository) AddComment(
 func (r *TasksRepository) Comments(
 	ctx context.Context,
 	taskID uuid.UUID,
-) ([]models.Comment, error) {
+) ([]domain.Comment, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT id, task_id, author, body, created_at
 		FROM factory.task_comments
@@ -474,9 +474,9 @@ func (r *TasksRepository) Comments(
 	}
 	defer rows.Close()
 
-	out := []models.Comment{}
+	out := []domain.Comment{}
 	for rows.Next() {
-		var c models.Comment
+		var c domain.Comment
 		if err = rows.Scan(
 			&c.ID, &c.TaskID, &c.Author, &c.Body, &c.CreatedAt,
 		); err != nil {
@@ -543,7 +543,7 @@ func (r *TasksRepository) NoteAutoPickupOff(ctx context.Context) error {
 // cleared once the task is clear again. None is not found.
 func (r *TasksRepository) NextReady(
 	ctx context.Context,
-) (*models.PickupCandidate, error) {
+) (*domain.PickupCandidate, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT t.id, t.number, t.repo_id, t.title, t.body, t.labels,
 			t.pickup_blocked, r.owner || '/' || r.name
@@ -571,7 +571,7 @@ func (r *TasksRepository) NextReady(
 					AND last_seen > now() - make_interval(secs => $2)
 			)
 		ORDER BY t.priority, t.created_at, t.id`, skipPrefix,
-		models.OnlineWindow.Seconds())
+		domain.OnlineWindow.Seconds())
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
@@ -621,7 +621,7 @@ func (r *TasksRepository) NextReady(
 
 // readyRow is a Ready task NextReady is still vetting.
 type readyRow struct {
-	c       models.PickupCandidate
+	c       domain.PickupCandidate
 	labels  []string
 	blocked string
 	repo    string
@@ -648,7 +648,7 @@ func (r *TasksRepository) vet(
 // that sits in Backlog or Needs you, where nothing runs it, so the block is seen.
 func (r *TasksRepository) noteStuckDependencies(
 	ctx context.Context,
-	c models.PickupCandidate,
+	c domain.PickupCandidate,
 ) error {
 	deps, _, _ := pickupRefs(c.Body)
 	if len(deps) == 0 {

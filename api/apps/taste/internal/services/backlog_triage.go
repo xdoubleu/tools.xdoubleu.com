@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
-	"tools.xdoubleu.com/apps/taste/internal/models"
+	"tools.xdoubleu.com/apps/taste/internal/domain"
 	"tools.xdoubleu.com/internal/kit/openrouter"
 )
 
@@ -37,15 +37,15 @@ var ErrBacklogItemNotFound = errors.New("backlog item not found")
 
 // verdictStore holds the triage verdicts.
 type verdictStore interface {
-	List(ctx context.Context, subject string) ([]models.BacklogVerdict, error)
-	Save(ctx context.Context, verdicts []models.BacklogVerdict) error
+	List(ctx context.Context, subject string) ([]domain.BacklogVerdict, error)
+	Save(ctx context.Context, verdicts []domain.BacklogVerdict) error
 	Dismiss(ctx context.Context, subject, app, itemID string) (bool, error)
-	MarkRemoved(ctx context.Context, verdicts []models.BacklogVerdict, at time.Time) error
+	MarkRemoved(ctx context.Context, verdicts []domain.BacklogVerdict, at time.Time) error
 	Feedback(
 		ctx context.Context,
 		subject string,
 		limit int,
-	) ([]models.BacklogVerdict, error)
+	) ([]domain.BacklogVerdict, error)
 }
 
 // TriageInput is one backlog to triage. Personal and shared lists use the
@@ -100,7 +100,7 @@ func (s *TriageService) Keep(
 func (s *TriageService) Refresh(
 	ctx context.Context,
 	in TriageInput,
-) ([]models.BacklogVerdict, error) {
+) ([]domain.BacklogVerdict, error) {
 	taste, hash, err := s.taste(ctx, in)
 	if err != nil {
 		return nil, err
@@ -109,7 +109,7 @@ func (s *TriageService) Refresh(
 	if err != nil {
 		return nil, err
 	}
-	byKey := make(map[string]models.BacklogVerdict, len(stored))
+	byKey := make(map[string]domain.BacklogVerdict, len(stored))
 	for _, v := range stored {
 		byKey[itemKey(v.App, v.ItemID)] = v
 	}
@@ -127,7 +127,7 @@ func (s *TriageService) Refresh(
 
 	changed, scoreErr := s.scoreNew(ctx, in.Subject, taste, hash, todo, byKey)
 
-	current := make([]models.BacklogVerdict, 0, len(in.Items))
+	current := make([]domain.BacklogVerdict, 0, len(in.Items))
 	for _, it := range in.Items {
 		if v, ok := byKey[itemKey(it.App, it.ItemID)]; ok {
 			current = append(current, v)
@@ -135,7 +135,7 @@ func (s *TriageService) Refresh(
 	}
 	changed = append(changed, s.retitle(current, in.Items, changed)...)
 	for _, v := range applyCaps(current) {
-		if n := slices.IndexFunc(changed, func(c models.BacklogVerdict) bool {
+		if n := slices.IndexFunc(changed, func(c domain.BacklogVerdict) bool {
 			return c.App == v.App && c.ItemID == v.ItemID
 		}); n >= 0 {
 			changed[n] = v
@@ -154,13 +154,13 @@ func (s *TriageService) Refresh(
 func (s *TriageService) markRemoved(
 	ctx context.Context,
 	in TriageInput,
-	stored []models.BacklogVerdict,
+	stored []domain.BacklogVerdict,
 ) error {
 	present := make(map[string]bool, len(in.Items))
 	for _, it := range in.Items {
 		present[itemKey(it.App, it.ItemID)] = true
 	}
-	gone := slices.DeleteFunc(slices.Clone(stored), func(v models.BacklogVerdict) bool {
+	gone := slices.DeleteFunc(slices.Clone(stored), func(v domain.BacklogVerdict) bool {
 		return present[itemKey(v.App, v.ItemID)] ||
 			(in.Include != nil && !in.Include(v.App))
 	})
@@ -173,19 +173,19 @@ func (s *TriageService) markRemoved(
 // retitle updates the title of verdicts whose item was renamed or predates
 // titles, and returns those that aren't already in changed.
 func (s *TriageService) retitle(
-	current []models.BacklogVerdict,
+	current []domain.BacklogVerdict,
 	items []consumption.BacklogItem,
-	changed []models.BacklogVerdict,
-) []models.BacklogVerdict {
+	changed []domain.BacklogVerdict,
+) []domain.BacklogVerdict {
 	titles := make(map[string]string, len(items))
 	for _, it := range items {
 		titles[itemKey(it.App, it.ItemID)] = it.Title
 	}
-	var out []models.BacklogVerdict
+	var out []domain.BacklogVerdict
 	for _, v := range current {
 		title := titles[itemKey(v.App, v.ItemID)]
 		if v.Title == title ||
-			slices.ContainsFunc(changed, func(c models.BacklogVerdict) bool {
+			slices.ContainsFunc(changed, func(c domain.BacklogVerdict) bool {
 				return c.App == v.App && c.ItemID == v.ItemID
 			}) {
 			continue
@@ -208,14 +208,14 @@ func (s *TriageService) scoreNew(
 	ctx context.Context,
 	subject, taste, hash string,
 	todo []consumption.BacklogItem,
-	byKey map[string]models.BacklogVerdict,
-) ([]models.BacklogVerdict, error) {
-	scope := models.ScopePersonal
+	byKey map[string]domain.BacklogVerdict,
+) ([]domain.BacklogVerdict, error) {
+	scope := domain.ScopePersonal
 	if consumption.IsSharedSubject(subject) {
-		scope = models.ScopeShared
+		scope = domain.ScopeShared
 	}
 	now := s.now()
-	var changed []models.BacklogVerdict
+	var changed []domain.BacklogVerdict
 	var scoreErr error
 	for batch := range slices.Chunk(todo, triageBatchSize) {
 		scored, batchErr := s.Score(ctx, taste, batch)
@@ -243,26 +243,26 @@ func (s *TriageService) scoreNew(
 // applyCaps enforces the per-app caps and the dismissal on verdicts in
 // place, and returns those it changed. The most confident verdicts keep
 // their place; the rest become keep.
-func applyCaps(verdicts []models.BacklogVerdict) []models.BacklogVerdict {
-	var changed []models.BacklogVerdict
+func applyCaps(verdicts []domain.BacklogVerdict) []domain.BacklogVerdict {
+	var changed []domain.BacklogVerdict
 	demote := func(i int) {
-		verdicts[i].Verdict = models.VerdictKeep
+		verdicts[i].Verdict = domain.VerdictKeep
 		changed = append(changed, verdicts[i])
 	}
 	type slot struct{ app, verdict string }
 	groups := map[slot][]int{}
 	for i, v := range verdicts {
-		if v.Dismissed && v.Verdict == models.VerdictConsiderDropping {
+		if v.Dismissed && v.Verdict == domain.VerdictConsiderDropping {
 			demote(i)
 			continue
 		}
-		if v.Verdict != models.VerdictKeep {
+		if v.Verdict != domain.VerdictKeep {
 			groups[slot{v.App, v.Verdict}] = append(groups[slot{v.App, v.Verdict}], i)
 		}
 	}
 	for sl, idx := range groups {
 		limit := upNextCap
-		if sl.verdict == models.VerdictConsiderDropping {
+		if sl.verdict == domain.VerdictConsiderDropping {
 			limit = dropCap
 		}
 		slices.SortFunc(idx, func(a, b int) int {
@@ -285,7 +285,7 @@ func itemKey(app, itemID string) string { return app + "/" + itemID }
 func (s *TriageService) Feedback(
 	ctx context.Context,
 	subject string,
-) ([]models.BacklogVerdict, error) {
+) ([]domain.BacklogVerdict, error) {
 	return s.store.Feedback(ctx, subject, feedbackLimit)
 }
 
@@ -332,7 +332,7 @@ func (s *TriageService) taste(
 	return b.String(), hex.EncodeToString(h.Sum(nil)), nil
 }
 
-func writeProfile(b *strings.Builder, p models.ProfileSections) {
+func writeProfile(b *strings.Builder, p domain.ProfileSections) {
 	fmt.Fprintf(b, "Profile: %s\n", p.Summary)
 	for _, l := range []struct {
 		name  string
@@ -430,7 +430,7 @@ func truncateRunes(s string, n int) string {
 
 //nolint:gochecknoglobals // read-only list of the verdicts
 var triageVerdicts = []string{
-	models.VerdictUpNext, models.VerdictKeep, models.VerdictConsiderDropping,
+	domain.VerdictUpNext, domain.VerdictKeep, domain.VerdictConsiderDropping,
 }
 
 const triageSystemPrompt = `You triage a person's backlog of books, movies, ` +
@@ -468,12 +468,12 @@ func (s *TriageService) Verdicts(
 	ctx context.Context,
 	sc Scope,
 	app string,
-) ([]models.BacklogVerdict, error) {
+) ([]domain.BacklogVerdict, error) {
 	all, err := s.store.List(ctx, sc.Subject)
 	if err != nil {
 		return nil, err
 	}
-	return slices.DeleteFunc(all, func(v models.BacklogVerdict) bool {
+	return slices.DeleteFunc(all, func(v domain.BacklogVerdict) bool {
 		return (app != "" && v.App != app) || !sc.Access(v.App)
 	}), nil
 }

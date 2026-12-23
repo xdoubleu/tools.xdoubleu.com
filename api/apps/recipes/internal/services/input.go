@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/recipes/internal/models"
+	"tools.xdoubleu.com/apps/recipes/internal/domain"
 )
 
 const defaultServings = 2
@@ -34,26 +34,26 @@ type IngredientInput struct {
 }
 
 // CreateOption adjusts a recipe before Create stores it.
-type CreateOption func(*models.Recipe)
+type CreateOption func(*domain.Recipe)
 
 // AsAgentDraft stores the recipe as a draft, whatever the input says: agents
 // propose recipes and the user publishes them.
 func AsAgentDraft() CreateOption {
-	return func(r *models.Recipe) { r.IsDraft = true }
+	return func(r *domain.Recipe) { r.IsDraft = true }
 }
 
 // ScaledRecipe is a recipe with its ingredients scaled to Servings.
 type ScaledRecipe struct {
-	Recipe      *models.Recipe
+	Recipe      *domain.Recipe
 	CanEdit     bool
 	Servings    int
-	Ingredients []models.Ingredient
+	Ingredients []domain.Ingredient
 }
 
 // toRecipe normalises the input: steps are trimmed, blank ones dropped and
 // joined by newlines, servings default to two, blank ingredients are dropped
 // and blank group labels become nil.
-func (in RecipeInput) toRecipe() models.Recipe {
+func (in RecipeInput) toRecipe() domain.Recipe {
 	var steps []string
 	for _, s := range in.Steps {
 		if t := strings.TrimSpace(s); t != "" {
@@ -66,13 +66,13 @@ func (in RecipeInput) toRecipe() models.Recipe {
 		servings = defaultServings
 	}
 
-	var ingredients []models.Ingredient
+	var ingredients []domain.Ingredient
 	for i, ing := range in.Ingredients {
 		if ing.Name == "" {
 			continue
 		}
 		//nolint:exhaustruct // other fields set by storage
-		ingredients = append(ingredients, models.Ingredient{
+		ingredients = append(ingredients, domain.Ingredient{
 			Name:             ing.Name,
 			Amount:           ing.Amount,
 			Unit:             strings.TrimSpace(ing.Unit),
@@ -83,7 +83,7 @@ func (in RecipeInput) toRecipe() models.Recipe {
 	}
 
 	//nolint:exhaustruct // owner, family and timestamps are set by the service
-	return models.Recipe{
+	return domain.Recipe{
 		ID:            in.ID,
 		Name:          in.Name,
 		Instructions:  strings.Join(steps, "\n"),

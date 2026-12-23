@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/taste/internal/models"
+	"tools.xdoubleu.com/apps/taste/internal/domain"
 	"tools.xdoubleu.com/internal/kit/logging"
 	"tools.xdoubleu.com/internal/platform/mailer"
 	"tools.xdoubleu.com/internal/platform/notifications"
@@ -47,14 +47,14 @@ func (f *fakePrefs) SetEmailNewPicks(_ context.Context, _ string, on bool) error
 }
 
 type fakePicks struct {
-	recs []models.Recommendation
+	recs []domain.Recommendation
 	err  error
 }
 
 func (f fakePicks) List(
 	context.Context, string, string, string, bool,
-) ([]models.Recommendation, models.PicksStatus, error) {
-	return f.recs, models.PicksStatus{}, f.err
+) ([]domain.Recommendation, domain.PicksStatus, error) {
+	return f.recs, domain.PicksStatus{}, f.err
 }
 
 func newMail(result error) *fakeMail { return &fakeMail{sent: nil, result: result} }
@@ -63,13 +63,13 @@ func prefsOf(enabled bool, err error) *fakePrefs {
 	return &fakePrefs{enabled: enabled, err: err, set: nil}
 }
 
-func picksOf(recs []models.Recommendation, err error) fakePicks {
+func picksOf(recs []domain.Recommendation, err error) fakePicks {
 	return fakePicks{recs: recs, err: err}
 }
 
-func pickOf(title, domain, why string) models.Recommendation {
+func pickOf(title, mediaDomain, why string) domain.Recommendation {
 	//nolint:exhaustruct // what the email reads
-	return models.Recommendation{Title: title, Domain: domain, Why: why}
+	return domain.Recommendation{Title: title, Domain: mediaDomain, Why: why}
 }
 
 func notifier(
@@ -83,7 +83,7 @@ func notifier(
 
 func TestNotifyNewPicks_SendsTheBestPicks(t *testing.T) {
 	mail := newMail(nil)
-	recs := []models.Recommendation{
+	recs := []domain.Recommendation{
 		pickOf("Hyperion", "books", "Like Dune."),
 		pickOf("P2", "games", "w2"), pickOf("P3", "movies", "w3"),
 		pickOf("P4", "series", "w4"), pickOf("P5", "podcasts", "w5"),
@@ -106,14 +106,14 @@ func TestNotifyNewPicks_SendsTheBestPicks(t *testing.T) {
 func TestNotifyNewPicks_SingularSubject(t *testing.T) {
 	mail := newMail(nil)
 	notifier(prefsOf(true, nil),
-		picksOf([]models.Recommendation{pickOf("A", "books", "w")}, nil), mail).
+		picksOf([]domain.Recommendation{pickOf("A", "books", "w")}, nil), mail).
 		NotifyNewPicks(context.Background(), "u", "me@example.com")
 	require.Len(t, mail.sent, 1)
 	assert.Equal(t, "1 new recommendation for you", mail.sent[0].subject)
 }
 
 func TestNotifyNewPicks_SendsNothing(t *testing.T) {
-	one := picksOf([]models.Recommendation{pickOf("A", "books", "w")}, nil)
+	one := picksOf([]domain.Recommendation{pickOf("A", "books", "w")}, nil)
 	tests := []struct {
 		name  string
 		prefs *fakePrefs
@@ -145,7 +145,7 @@ func TestNotifyNewPicks_SendsNothing(t *testing.T) {
 }
 
 func TestNotifyNewPicks_SendFailureIsNotAnError(t *testing.T) {
-	one := picksOf([]models.Recommendation{pickOf("A", "books", "w")}, nil)
+	one := picksOf([]domain.Recommendation{pickOf("A", "books", "w")}, nil)
 	for _, result := range []error{mailer.ErrNotConfigured, errors.New("resend down")} {
 		mail := newMail(result)
 		notifier(prefsOf(true, nil), one, mail).

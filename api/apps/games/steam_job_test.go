@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"tools.xdoubleu.com/apps/games/internal/jobs"
+	internalmodels "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/logging"
-	internalmodels "tools.xdoubleu.com/internal/models"
 )
 
 type noUsersAuthService struct{}

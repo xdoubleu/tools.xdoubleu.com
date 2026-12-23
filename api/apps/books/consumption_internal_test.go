@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/internal/domain/consumption"
 )
 
@@ -16,9 +16,9 @@ func userBook(
 	rating *int16,
 	tags []string,
 	finished []time.Time,
-) models.UserBook {
+) domain.UserBook {
 	//nolint:exhaustruct // only what bookSignal reads
-	return models.UserBook{
+	return domain.UserBook{
 		Status: status, Rating: rating, Tags: tags, FinishedAt: finished,
 	}
 }
@@ -28,47 +28,47 @@ func TestBookSignal(t *testing.T) {
 	day := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	tests := []struct {
 		name   string
-		ub     models.UserBook
+		ub     domain.UserBook
 		signal consumption.Signal
 		reason string
 		ok     bool
 	}{
-		{"to read", userBook(models.StatusToRead, nil, nil, nil), 0, "", false},
+		{"to read", userBook(domain.StatusToRead, nil, nil, nil), 0, "", false},
 		{
-			"reading", userBook(models.StatusReading, nil, nil, nil),
+			"reading", userBook(domain.StatusReading, nil, nil, nil),
 			consumption.Neutral, "reading", true,
 		},
 		{
 			"re-reading a favourite",
-			userBook(models.StatusReading, nil, []string{models.TagFavourite}, nil),
+			userBook(domain.StatusReading, nil, []string{domain.TagFavourite}, nil),
 			consumption.StrongPositive, "favourite", true,
 		},
 		{
 			"rating wins over dropped",
-			userBook(models.StatusDropped, &two, nil, nil),
+			userBook(domain.StatusDropped, &two, nil, nil),
 			consumption.Negative, "rated 2★", true,
 		},
 		{
-			"dropped", userBook(models.StatusDropped, nil, nil, nil),
+			"dropped", userBook(domain.StatusDropped, nil, nil, nil),
 			consumption.Negative, "abandoned", true,
 		},
 		{
 			"favourite",
-			userBook(models.StatusRead, nil, []string{models.TagFavourite}, nil),
+			userBook(domain.StatusRead, nil, []string{domain.TagFavourite}, nil),
 			consumption.StrongPositive, "favourite", true,
 		},
 		{
 			"re-read",
-			userBook(models.StatusRead, nil, nil, []time.Time{day, day}),
+			userBook(domain.StatusRead, nil, nil, []time.Time{day, day}),
 			consumption.StrongPositive, "re-read", true,
 		},
 		{
-			"finished", userBook(models.StatusRead, nil, nil, nil),
+			"finished", userBook(domain.StatusRead, nil, nil, nil),
 			consumption.Positive, "finished", true,
 		},
 		{
 			"finished once",
-			userBook(models.StatusRead, nil, nil, []time.Time{day}),
+			userBook(domain.StatusRead, nil, nil, []time.Time{day}),
 			consumption.Positive, "finished", true,
 		},
 	}

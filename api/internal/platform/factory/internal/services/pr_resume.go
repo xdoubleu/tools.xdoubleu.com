@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/platform/factory/internal/models"
+	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 )
 
 const (
@@ -36,7 +36,7 @@ const retroAfterMergePrompt = "The pull request merged, so the task is over. Do 
 	"cause. File nothing when nothing is repeatable. Reply in one line."
 
 // repairJobs is how many jobs repaired a task's pull request.
-func repairJobs(jobs []models.Job) int {
+func repairJobs(jobs []domain.Job) int {
 	n := 0
 	for i := range jobs {
 		if jobs[i].CreatedBy == conflictAuthor {
@@ -48,7 +48,7 @@ func repairJobs(jobs []models.Job) int {
 
 // firstParkedAt is when the task first parked on prURL: the end of the oldest job
 // that reported it, else now.
-func firstParkedAt(jobs []models.Job, prURL string, now time.Time) time.Time {
+func firstParkedAt(jobs []domain.Job, prURL string, now time.Time) time.Time {
 	at := now
 	for i := range jobs {
 		if jobs[i].PRURL == prURL && jobs[i].FinishedAt != nil &&
@@ -65,15 +65,15 @@ func firstParkedAt(jobs []models.Job, prURL string, now time.Time) time.Time {
 // merge. Pending or green CI leaves it parked.
 func (s *JobService) resumeParked(
 	ctx context.Context,
-	job *models.Job,
-	repo *models.Repo,
+	job *domain.Job,
+	repo *domain.Repo,
 	status PullRequestStatus,
 ) error {
 	task, err := s.tasks.Get(ctx, job.TaskID)
 	if err != nil {
 		return err
 	}
-	if task.Wait == nil || task.Wait.Kind != models.WaitPullRequest ||
+	if task.Wait == nil || task.Wait.Kind != domain.WaitPullRequest ||
 		task.Wait.PRURL != job.PRURL {
 		return nil
 	}
@@ -130,12 +130,12 @@ func (s *JobService) boundReached(
 	default:
 		body += " Its last check did not fail."
 	}
-	return s.finishTask(ctx, taskID, systemAuthor, body, models.StatusNeedsYou)
+	return s.finishTask(ctx, taskID, systemAuthor, body, domain.StatusNeedsYou)
 }
 
 // queueRetro queues the closing retro of a merged task whose pull request was
 // repaired at least once: the retro resumes the newest session and moves nothing.
-func (s *JobService) queueRetro(ctx context.Context, job *models.Job) error {
+func (s *JobService) queueRetro(ctx context.Context, job *domain.Job) error {
 	jobs, err := s.jobs.ByTask(ctx, job.TaskID)
 	if err != nil || repairJobs(jobs) == 0 {
 		return err
@@ -149,7 +149,7 @@ func (s *JobService) queueRetro(ctx context.Context, job *models.Job) error {
 	if i < 0 {
 		return nil
 	}
-	_, err = s.jobs.Create(ctx, models.Job{
+	_, err = s.jobs.Create(ctx, domain.Job{
 		AlertKey: "", AlertContext: "", SlackChannel: "", SlackThreadTS: "",
 		ID: uuid.Nil, TaskID: job.TaskID, TaskNumber: 0, RepoID: job.RepoID,
 		Harness: "", Model: "", Prompt: retroAfterMergePrompt, Status: "",
@@ -163,7 +163,7 @@ func (s *JobService) queueRetro(ctx context.Context, job *models.Job) error {
 }
 
 // settleRetro comments a retro job's outcome on its task, which stays where it is.
-func (s *JobService) settleRetro(ctx context.Context, job *models.Job, outcome string) {
+func (s *JobService) settleRetro(ctx context.Context, job *domain.Job, outcome string) {
 	body := "Retro after the merge:\n\n" + strings.TrimSpace(outcome)
 	_, _ = s.tasks.AddComment(ctx, job.TaskID, systemAuthor, body)
 }

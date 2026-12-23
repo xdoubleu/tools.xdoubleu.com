@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/taste/internal/models"
+	"tools.xdoubleu.com/apps/taste/internal/domain"
 	"tools.xdoubleu.com/apps/taste/pkg/itunes"
 	"tools.xdoubleu.com/internal/app"
 	"tools.xdoubleu.com/internal/kit/database"
@@ -24,8 +24,8 @@ const minQueryLen = 2
 
 type showStore interface {
 	Favourited(ctx context.Context, userID string, ids []int64) (map[int64]bool, error)
-	List(ctx context.Context, userID string) ([]models.Show, error)
-	Add(ctx context.Context, show models.Show) (*models.Show, error)
+	List(ctx context.Context, userID string) ([]domain.Show, error)
+	Add(ctx context.Context, show domain.Show) (*domain.Show, error)
 	Remove(ctx context.Context, userID string, id uuid.UUID) error
 }
 
@@ -80,7 +80,7 @@ func (s *ShowService) Search(
 }
 
 // List returns the user's favourites, newest first.
-func (s *ShowService) List(ctx context.Context, userID string) ([]models.Show, error) {
+func (s *ShowService) List(ctx context.Context, userID string) ([]domain.Show, error) {
 	return s.repo.List(ctx, userID)
 }
 
@@ -90,7 +90,7 @@ func (s *ShowService) Add(
 	ctx context.Context,
 	userID string,
 	itunesID int64,
-) (*models.Show, error) {
+) (*domain.Show, error) {
 	if itunesID <= 0 {
 		return nil, badRequest("invalid iTunes id")
 	}
@@ -101,7 +101,7 @@ func (s *ShowService) Add(
 	case err != nil:
 		return nil, fmt.Errorf("%w: %w", ErrUpstream, err)
 	}
-	added, err := s.repo.Add(ctx, models.Show{
+	added, err := s.repo.Add(ctx, domain.Show{
 		ID:         uuid.Nil,
 		UserID:     userID,
 		ITunesID:   show.ID,

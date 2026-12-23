@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/github"
 	"tools.xdoubleu.com/internal/platform/oauthconn"
 )
@@ -21,7 +21,7 @@ func (h *obsConnectHandler) securityAlertsError(
 		return fmt.Sprintf("security alerts unavailable: %v", err)
 	}
 
-	_, conn, connErr := h.deps.OAuthConnRepo.Get(ctx, models.OAuthProviderGithub)
+	_, conn, connErr := h.deps.OAuthConnRepo.Get(ctx, domain.OAuthProviderGithub)
 	if connErr == nil &&
 		!oauthconn.HasScopes(conn.GrantedScope, []string{securityEventsScope}) {
 		return fmt.Sprintf(

@@ -16,8 +16,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/apps/books/internal/mocks"
-	"tools.xdoubleu.com/apps/books/internal/models"
 	bsvc "tools.xdoubleu.com/apps/books/internal/services"
 	"tools.xdoubleu.com/apps/books/pkg/ebooks"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
@@ -120,7 +120,7 @@ func uploadViaTestApp(
 
 // seedBookInLibrary adds a book to uid's library (isbn may be ""). The author
 // must match the file's exactly for recognition.
-func seedBookInLibrary(t *testing.T, uid, title, author, isbn string) *models.UserBook {
+func seedBookInLibrary(t *testing.T, uid, title, author, isbn string) *domain.UserBook {
 	t.Helper()
 	ext := bsvc.SourceProposal{ //nolint:exhaustruct //optional fields not needed
 		Source:   "manual",
@@ -132,7 +132,7 @@ func seedBookInLibrary(t *testing.T, uid, title, author, isbn string) *models.Us
 		ext.ISBN13 = isbn
 	}
 	ub, err := testApp.TestSeeds().Services.Books.AddToLibrary(
-		context.Background(), uid, ext, models.StatusToRead, []string{},
+		context.Background(), uid, ext, domain.StatusToRead, []string{},
 	)
 	require.NoError(t, err)
 	require.NotNil(t, ub)
@@ -239,7 +239,7 @@ func TestUploadFile_EPUB_MatchByISBN(t *testing.T) {
 	require.NotNil(t, result)
 	assert.True(t, result.MatchedExisting)
 	assert.Equal(t, ub.BookID, result.UserBook.BookID)
-	assert.Equal(t, models.FileFormatEPUB, result.BookFile.Format)
+	assert.Equal(t, domain.FileFormatEPUB, result.BookFile.Format)
 }
 
 func TestUploadFile_EPUB_MatchByTitleAndAuthor(t *testing.T) {
@@ -293,7 +293,7 @@ func TestUploadFile_EnsuresOwnDigitalTag(t *testing.T) {
 		context.Background(), userID, result.UserBook.BookID,
 	)
 	require.NoError(t, err)
-	assert.Contains(t, ub.Tags, models.TagOwnDigital)
+	assert.Contains(t, ub.Tags, domain.TagOwnDigital)
 }
 
 // TestUploadFile_CanonicalStorageKey checks the blob moves to its
@@ -515,14 +515,14 @@ func TestBooksRepo_FindUserBookByTitleAndAuthor_NotFound(t *testing.T) {
 func TestBookFilesRepo_FindByChecksum_Found(t *testing.T) {
 	book := addUniqueBook(t)
 	chk := "sha256testchecksum"
-	f := models.BookFile{ //nolint:exhaustruct //optional fields omitted
+	f := domain.BookFile{ //nolint:exhaustruct //optional fields omitted
 		BookID:     book.ID,
 		UserID:     userID,
-		Format:     models.FileFormatEPUB,
+		Format:     domain.FileFormatEPUB,
 		StorageKey: "books/sha256testchecksum.epub",
 		SizeBytes:  512,
 		Checksum:   &chk,
-		Status:     models.FileStatusReady,
+		Status:     domain.FileStatusReady,
 	}
 	inserted, err := testApp.TestSeeds().Repositories.BookFiles.Insert(
 		context.Background(),
@@ -531,7 +531,7 @@ func TestBookFilesRepo_FindByChecksum_Found(t *testing.T) {
 	require.NoError(t, err)
 
 	got, err := testApp.TestSeeds().Repositories.BookFiles.FindByChecksum(
-		context.Background(), userID, book.ID, models.FileFormatEPUB, chk,
+		context.Background(), userID, book.ID, domain.FileFormatEPUB, chk,
 	)
 	require.NoError(t, err)
 	require.NotNil(t, got)
@@ -541,7 +541,7 @@ func TestBookFilesRepo_FindByChecksum_Found(t *testing.T) {
 func TestBookFilesRepo_FindByChecksum_NotFound(t *testing.T) {
 	book := addUniqueBook(t)
 	got, err := testApp.TestSeeds().Repositories.BookFiles.FindByChecksum(
-		context.Background(), userID, book.ID, models.FileFormatEPUB, "nonexistent",
+		context.Background(), userID, book.ID, domain.FileFormatEPUB, "nonexistent",
 	)
 	assert.ErrorIs(t, err, database.ErrResourceNotFound)
 	assert.Nil(t, got)
@@ -551,14 +551,14 @@ func TestBookFilesRepo_FindByChecksumGlobal_Found(t *testing.T) {
 	book := addUniqueBook(t)
 	// Unique per run: FindByChecksumGlobal would match a previous run's row.
 	chk := fmt.Sprintf("globalchecksum-%s", book.ID)
-	f := models.BookFile{ //nolint:exhaustruct //optional fields omitted
+	f := domain.BookFile{ //nolint:exhaustruct //optional fields omitted
 		BookID:     book.ID,
 		UserID:     userID,
-		Format:     models.FileFormatEPUB,
+		Format:     domain.FileFormatEPUB,
 		StorageKey: "books/" + chk + ".epub",
 		SizeBytes:  512,
 		Checksum:   func() *string { s := chk; return &s }(),
-		Status:     models.FileStatusReady,
+		Status:     domain.FileStatusReady,
 	}
 	inserted, err := testApp.TestSeeds().Repositories.BookFiles.Insert(
 		context.Background(),
@@ -596,14 +596,14 @@ func TestBookFilesRepo_CountByStorageKey(t *testing.T) {
 		chk := fmt.Sprintf("count-chk-%d", i)
 		_, insertErr := testApp.TestSeeds().Repositories.BookFiles.Insert(
 			context.Background(),
-			models.BookFile{ //nolint:exhaustruct //optional fields omitted
+			domain.BookFile{ //nolint:exhaustruct //optional fields omitted
 				BookID:     book.ID,
 				UserID:     fmt.Sprintf("count-user-%d", i),
-				Format:     models.FileFormatEPUB,
+				Format:     domain.FileFormatEPUB,
 				StorageKey: key,
 				SizeBytes:  256,
 				Checksum:   &chk,
-				Status:     models.FileStatusReady,
+				Status:     domain.FileStatusReady,
 			},
 		)
 		require.NoError(t, insertErr)
@@ -830,7 +830,7 @@ func TestConnectFinalizeBookUpload_OK(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotEmpty(t, resp.BookId)
 	assert.NotEmpty(t, resp.FileId)
-	assert.Equal(t, models.FileFormatEPUB, resp.Format)
+	assert.Equal(t, domain.FileFormatEPUB, resp.Format)
 }
 
 // TestConnectFinalizeBookUpload_PDF_NoMetadata checks an unrecognizable PDF

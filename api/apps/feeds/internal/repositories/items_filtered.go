@@ -7,14 +7,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 	"tools.xdoubleu.com/internal/kit/pagination"
 )
 
 // scanFilteredItem scans an itemListColumns row followed by the LEFT JOINed
 // rule's columns, which are NULL once the rule is deleted.
-func scanFilteredItem(row pgx.Row) (*models.Item, error) {
+func scanFilteredItem(row pgx.Row) (*domain.Item, error) {
 	var (
 		ruleID        *uuid.UUID
 		ruleFeedID    *uuid.UUID
@@ -23,14 +23,14 @@ func scanFilteredItem(row pgx.Row) (*models.Item, error) {
 	)
 	item, err := scanItemInto(
 		row,
-		func(i *models.Item) any { return &i.HasContent },
+		func(i *domain.Item) any { return &i.HasContent },
 		&ruleID, &ruleFeedID, &kind, &value, &ruleCreatedAt,
 	)
 	if err != nil || ruleID == nil {
 		return item, err
 	}
 	//nolint:exhaustruct // UserID/FilteredCount aren't needed here
-	item.FilterRule = &models.FilterRule{
+	item.FilterRule = &domain.FilterRule{
 		ID:        *ruleID,
 		FeedID:    ruleFeedID,
 		Kind:      *kind,
@@ -47,7 +47,7 @@ func (repo *ItemsRepository) ListFilteredByUser(
 	userID string,
 	limit, offset int32,
 	feedID *uuid.UUID,
-) ([]models.Item, bool, error) {
+) ([]domain.Item, bool, error) {
 	safeLimit, sqlLimit := pagination.Clamp(limit)
 
 	query := `
@@ -67,7 +67,7 @@ func (repo *ItemsRepository) ListFilteredByUser(
 	}
 	defer rows.Close()
 
-	var out []models.Item
+	var out []domain.Item
 	for rows.Next() {
 		item, scanErr := scanFilteredItem(rows)
 		if scanErr != nil {
@@ -91,7 +91,7 @@ func (repo *ItemsRepository) Restore(
 	userID string,
 	itemID uuid.UUID,
 	contentHTML string,
-) (*models.Item, error) {
+) (*domain.Item, error) {
 	// wide-text: kept in the database; RETURNING uses itemListColumns
 	query := `
 		UPDATE feeds.items i

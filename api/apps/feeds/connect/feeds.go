@@ -9,16 +9,16 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/feeds/internal/models"
+	"tools.xdoubleu.com/apps/feeds/internal/domain"
 	"tools.xdoubleu.com/apps/feeds/internal/protomap"
 	"tools.xdoubleu.com/apps/feeds/internal/services"
 	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
 	"tools.xdoubleu.com/gen/feeds/v1/feedsv1connect"
 	"tools.xdoubleu.com/internal/connecttools"
+	shareddomain "tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/kit/contexttools"
 	"tools.xdoubleu.com/internal/kit/database"
-	sharedmodels "tools.xdoubleu.com/internal/models"
 )
 
 // Handler serves feeds.v1.FeedService.
@@ -39,15 +39,15 @@ func NewHandler(
 
 var _ feedsv1connect.FeedServiceHandler = (*Handler)(nil)
 
-// feedKinds maps proto kinds to models.FeedSource*; UNSPECIFIED maps to ""
+// feedKinds maps proto kinds to domain.FeedSource*; UNSPECIFIED maps to ""
 // and creates an RSS/Atom feed.
 //
 //nolint:gochecknoglobals // static lookup table, read-only after init
 var feedKinds = map[feedsv1.FeedKind]string{
 	feedsv1.FeedKind_FEED_KIND_UNSPECIFIED: "",
-	feedsv1.FeedKind_FEED_KIND_RSS:         models.FeedSourceRSS,
-	feedsv1.FeedKind_FEED_KIND_EMAIL:       models.FeedSourceEmail,
-	feedsv1.FeedKind_FEED_KIND_SCRAPE:      models.FeedSourceScrape,
+	feedsv1.FeedKind_FEED_KIND_RSS:         domain.FeedSourceRSS,
+	feedsv1.FeedKind_FEED_KIND_EMAIL:       domain.FeedSourceEmail,
+	feedsv1.FeedKind_FEED_KIND_SCRAPE:      domain.FeedSourceScrape,
 }
 
 // parseItemID mirrors parseFeedID for the item-scoped RPCs.
@@ -63,8 +63,8 @@ func parseItemID(id string) (uuid.UUID, *connect.Error) {
 }
 
 // feedUser resolves the authenticated user for feed RPCs.
-func feedUser(ctx context.Context) (*sharedmodels.User, *connect.Error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+func feedUser(ctx context.Context) (*shareddomain.User, *connect.Error) {
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return nil, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -347,7 +347,7 @@ func (h *Handler) GetUnhealthyFeeds(
 	ctx context.Context,
 	_ *feedsv1.GetUnhealthyFeedsRequest,
 ) (*feedsv1.GetUnhealthyFeedsResponse, error) {
-	user := contexttools.GetValue[sharedmodels.User](ctx, constants.UserContextKey)
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	unhealthy, err := h.feeds.ListUnhealthyAs(ctx, user)
 	if err != nil {
 		return nil, mapError(err)
@@ -409,9 +409,9 @@ func (h *Handler) ListCuratedFeed(
 //nolint:gochecknoglobals // static lookup table, read-only after init
 var signalKinds = map[feedsv1.ItemSignalKind]string{
 	feedsv1.ItemSignalKind_ITEM_SIGNAL_KIND_UNSPECIFIED: "",
-	feedsv1.ItemSignalKind_ITEM_SIGNAL_KIND_OPENED:      models.SignalOpened,
-	feedsv1.ItemSignalKind_ITEM_SIGNAL_KIND_READ:        models.SignalRead,
-	feedsv1.ItemSignalKind_ITEM_SIGNAL_KIND_DISMISSED:   models.SignalDismissed,
+	feedsv1.ItemSignalKind_ITEM_SIGNAL_KIND_OPENED:      domain.SignalOpened,
+	feedsv1.ItemSignalKind_ITEM_SIGNAL_KIND_READ:        domain.SignalRead,
+	feedsv1.ItemSignalKind_ITEM_SIGNAL_KIND_DISMISSED:   domain.SignalDismissed,
 }
 
 // RecordItemSignal stores that the caller opened, read or dismissed an item.

@@ -3,7 +3,7 @@ package services
 import (
 	"context"
 
-	"tools.xdoubleu.com/apps/books/internal/models"
+	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
 // SeriesState is where a series stands for a user. NotASeries wins over
@@ -169,11 +169,11 @@ func summarizeSeries(view *SeriesView, dropped bool) SeriesSummary {
 		case e.CoveredBy != nil:
 			status = e.CoveredBy.Status
 		}
-		if status == models.StatusRead {
+		if status == domain.StatusRead {
 			started = true
 			continue
 		}
-		if status == models.StatusReading {
+		if status == domain.StatusReading {
 			started = true
 		}
 		if sum.Next == nil {

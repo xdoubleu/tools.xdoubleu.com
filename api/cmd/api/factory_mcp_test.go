@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/models"
+	"tools.xdoubleu.com/internal/domain"
 )
 
 func callAgentTool(
@@ -68,7 +68,7 @@ func toolNames(t *testing.T, session *mcp.ClientSession) []string {
 // TestFactoryMCP_AgentWorksTheBoardAndMarksReady drives the tools through
 // a real agent account: the token endpoint, /apps/mcp and the board.
 func TestFactoryMCP_AgentWorksTheBoardAndMarksReady(t *testing.T) {
-	admin := newAgentAdmin(t, models.RoleAdmin)
+	admin := newAgentAdmin(t, domain.RoleAdmin)
 	created := createAgent(t, admin, "board agent")
 	token, status := agentToken(t, created.Account.ClientId, created.ClientSecret)
 	require.Equal(t, 200, status)
@@ -124,7 +124,7 @@ func TestFactoryMCP_AdminSeesBoardTools(t *testing.T) {
 	)
 	require.NoError(
 		t,
-		testApp.appUsersRepo.SetRole(context.Background(), user.ID, models.RoleAdmin),
+		testApp.appUsersRepo.SetRole(context.Background(), user.ID, domain.RoleAdmin),
 	)
 	testApp.auth.InvalidateUserCache()
 	session := appsMCPSession(t, adminToken)
