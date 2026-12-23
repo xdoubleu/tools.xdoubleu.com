@@ -23,6 +23,9 @@ type VideoService struct {
 }
 
 // Fetch returns the video behind rawURL.
-func (s *VideoService) Fetch(ctx context.Context, rawURL string) (*domain.Video, error) {
+func (s *VideoService) Fetch(
+	ctx context.Context,
+	rawURL string,
+) (*domain.Video, error) {
 	return s.videos.Fetch(ctx, rawURL)
 }

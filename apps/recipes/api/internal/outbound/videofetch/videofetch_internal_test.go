@@ -29,7 +29,11 @@ func TestYouTubeID(t *testing.T) {
 		{"https://www.instagram.com/reel/CtMXPf7gIB0/", "", domain.ErrVideoInstagram},
 		{"https://instagram.com/p/CtMXPf7gIB0", "", domain.ErrVideoInstagram},
 		{"https://www.tiktok.com/@x/video/1", "", domain.ErrVideoUnsupportedURL},
-		{"https://youtube.com.evil.test/shorts/XsipAaImDVc", "", domain.ErrVideoUnsupportedURL},
+		{
+			"https://youtube.com.evil.test/shorts/XsipAaImDVc",
+			"",
+			domain.ErrVideoUnsupportedURL,
+		},
 		{"ftp://youtu.be/XsipAaImDVc", "", domain.ErrVideoUnsupportedURL},
 		{"https://www.youtube.com/shorts/short", "", domain.ErrVideoUnsupportedURL},
 		{"https://www.youtube.com/watch", "", domain.ErrVideoUnsupportedURL},
@@ -105,8 +109,18 @@ func TestFetch_Errors(t *testing.T) {
 		fixture string
 		err     error
 	}{
-		{"unavailable video", http.StatusOK, "youtube-next-missing.json", domain.ErrVideoNotFound},
-		{"http error", http.StatusTooManyRequests, "youtube-next-short.json", domain.ErrVideoFetch},
+		{
+			"unavailable video",
+			http.StatusOK,
+			"youtube-next-missing.json",
+			domain.ErrVideoNotFound,
+		},
+		{
+			"http error",
+			http.StatusTooManyRequests,
+			"youtube-next-short.json",
+			domain.ErrVideoFetch,
+		},
 		{"invalid json", http.StatusOK, "", domain.ErrVideoFetch},
 	}
 	for _, tt := range tests {
