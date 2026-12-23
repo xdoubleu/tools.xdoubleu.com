@@ -22,9 +22,10 @@ flake/build:
 lint/script-modes:
 	./scripts/lint_script_modes.sh
 
-# Exercise scripts/resolve_deploy_version.sh against a stubbed GitHub and Kamal.
+# Exercise the deploy job's scripts against a stubbed GitHub, Kamal and host.
 lint/deploy-version:
 	./scripts/test_resolve_deploy_version.sh
+	./scripts/test_update_kamal_proxy.sh
 
 # The Mac sandbox probe needs macOS 26 and `container`; CI only parses it.
 lint/sandbox-probe:
