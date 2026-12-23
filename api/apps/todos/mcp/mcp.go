@@ -10,7 +10,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/proto"
 
-	"tools.xdoubleu.com/apps/todos/internal/models"
+	"tools.xdoubleu.com/apps/todos/internal/domain"
 	"tools.xdoubleu.com/apps/todos/internal/protomap"
 	"tools.xdoubleu.com/apps/todos/internal/services"
 	todosv1 "tools.xdoubleu.com/gen/todos/v1"
@@ -24,12 +24,12 @@ import (
 const mcpAppName = "todos"
 
 //nolint:gochecknoglobals // read-only lookup
-var views = map[string]models.View{
-	"":         models.ViewOpen,
-	"inbox":    models.ViewInbox,
-	"today":    models.ViewToday,
-	"upcoming": models.ViewUpcoming,
-	"done":     models.ViewDone,
+var views = map[string]domain.View{
+	"":         domain.ViewOpen,
+	"inbox":    domain.ViewInbox,
+	"today":    domain.ViewToday,
+	"upcoming": domain.ViewUpcoming,
+	"done":     domain.ViewDone,
 }
 
 //nolint:lll // struct tags can't wrap
@@ -149,7 +149,7 @@ func (t *tools) listTasks(
 	if err != nil {
 		return nil, err
 	}
-	f := models.TaskFilter{
+	f := domain.TaskFilter{
 		View: view, ProjectID: project, LabelID: label, Today: time.Time{},
 	}
 	if today != nil {

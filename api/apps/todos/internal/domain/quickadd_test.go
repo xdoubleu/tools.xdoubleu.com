@@ -1,4 +1,4 @@
-package services_test
+package domain_test
 
 import (
 	"testing"
@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/todos/internal/services"
+	"tools.xdoubleu.com/apps/todos/internal/domain"
 )
 
 // 2026-05-08 is a Friday.
@@ -22,7 +22,7 @@ func day(t *testing.T, got *time.Time) string {
 }
 
 func TestParseQuickAdd_Shortcuts(t *testing.T) {
-	p := services.ParseQuickAdd("Write docs #work @docs @urgent p1 tomorrow", now)
+	p := domain.ParseQuickAdd("Write docs #work @docs @urgent p1 tomorrow", now)
 	assert.Equal(t, "Write docs", p.Title)
 	assert.Equal(t, "work", p.Project)
 	assert.Equal(t, []string{"docs", "urgent"}, p.Labels)
@@ -34,47 +34,47 @@ func TestParseQuickAdd_Shortcuts(t *testing.T) {
 
 func TestParseQuickAdd_PriorityScale(t *testing.T) {
 	for token, want := range map[string]int{"p1": 4, "P2": 3, "p3": 2, "p4": 1} {
-		assert.Equal(t, want, services.ParseQuickAdd("x "+token, now).Priority, token)
+		assert.Equal(t, want, domain.ParseQuickAdd("x "+token, now).Priority, token)
 	}
 }
 
 func TestParseQuickAdd_Deadlines(t *testing.T) {
-	p := services.ParseQuickAdd("Ship !today", now)
+	p := domain.ParseQuickAdd("Ship !today", now)
 	assert.Equal(t, "Ship", p.Title)
 	assert.Equal(t, "2026-05-08", day(t, p.Deadline))
 
-	p = services.ParseQuickAdd("Ship !next monday", now)
+	p = domain.ParseQuickAdd("Ship !next monday", now)
 	assert.Equal(t, "Ship", p.Title)
 	assert.Equal(t, "2026-05-11", day(t, p.Deadline))
 
-	p = services.ParseQuickAdd("Ship !2026-06-01", now)
+	p = domain.ParseQuickAdd("Ship !2026-06-01", now)
 	assert.Equal(t, "2026-06-01", day(t, p.Deadline))
 
-	p = services.ParseQuickAdd("Wow !nonsense", now)
+	p = domain.ParseQuickAdd("Wow !nonsense", now)
 	assert.Equal(t, "Wow !nonsense", p.Title)
 	assert.Nil(t, p.Deadline)
 
-	p = services.ParseQuickAdd("Wow !next", now)
+	p = domain.ParseQuickAdd("Wow !next", now)
 	assert.Equal(t, "Wow !next", p.Title)
 }
 
 func TestParseQuickAdd_Dates(t *testing.T) {
-	p := services.ParseQuickAdd("Pay rent 2026-06-01", now)
+	p := domain.ParseQuickAdd("Pay rent 2026-06-01", now)
 	assert.Equal(t, "Pay rent", p.Title)
 	assert.Equal(t, "2026-06-01", day(t, p.Due))
 
-	p = services.ParseQuickAdd("Pay rent 2026-13-45", now)
+	p = domain.ParseQuickAdd("Pay rent 2026-13-45", now)
 	assert.Equal(t, "Pay rent 2026-13-45", p.Title)
 	assert.Nil(t, p.Due)
 
-	p = services.ParseQuickAdd("Call mum today", now)
+	p = domain.ParseQuickAdd("Call mum today", now)
 	assert.Equal(t, "2026-05-08", day(t, p.Due))
 
-	p = services.ParseQuickAdd("Call mum next tuesday at 10:30", now)
+	p = domain.ParseQuickAdd("Call mum next tuesday at 10:30", now)
 	assert.Equal(t, "Call mum", p.Title)
 	assert.Equal(t, "2026-05-12", day(t, p.Due))
 
-	p = services.ParseQuickAdd("Plain title", now)
+	p = domain.ParseQuickAdd("Plain title", now)
 	assert.Equal(t, "Plain title", p.Title)
 	assert.Nil(t, p.Due)
 }
@@ -89,21 +89,21 @@ func TestParseQuickAdd_Recurrence(t *testing.T) {
 			"every last friday"},
 	}
 	for _, c := range cases {
-		p := services.ParseQuickAdd(c.input, now)
+		p := domain.ParseQuickAdd(c.input, now)
 		assert.Equal(t, c.rule, p.RecurRule, c.input)
 		assert.Equal(t, c.due, day(t, p.Due), c.input)
-		assert.Equal(t, c.human, services.FormatRecur(p.RecurRule), c.input)
+		assert.Equal(t, c.human, domain.FormatRecur(p.RecurRule), c.input)
 	}
 }
 
 func TestFormatRecur_Unknown(t *testing.T) {
-	assert.Empty(t, services.FormatRecur(""))
-	assert.Empty(t, services.FormatRecur("weekday:9"))
-	assert.Empty(t, services.FormatRecur("bogus:1"))
-	assert.Equal(t, "every 2 days", services.FormatRecur("days:2"))
+	assert.Empty(t, domain.FormatRecur(""))
+	assert.Empty(t, domain.FormatRecur("weekday:9"))
+	assert.Empty(t, domain.FormatRecur("bogus:1"))
+	assert.Equal(t, "every 2 days", domain.FormatRecur("days:2"))
 }
 
 func TestParseQuickAdd_DateInMiddleKeepsSingleSpaces(t *testing.T) {
-	p := services.ParseQuickAdd("Call tomorrow mum", now)
+	p := domain.ParseQuickAdd("Call tomorrow mum", now)
 	assert.Equal(t, "Call mum", p.Title)
 }

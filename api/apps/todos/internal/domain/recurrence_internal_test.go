@@ -1,4 +1,4 @@
-package services
+package domain
 
 import (
 	"testing"
@@ -43,7 +43,7 @@ func TestNextRecurringDue(t *testing.T) {
 		{"yearly:1", 4, "", 4},
 	}
 	for _, c := range cases {
-		due, days := nextRecurringDue(friday, c.rule, c.fallback)
+		due, days := NextRecurringDue(friday, c.rule, c.fallback)
 		assert.Equal(t, c.due, ymd(due), c.rule)
 		assert.Equal(t, c.days, days, c.rule)
 	}
@@ -82,23 +82,23 @@ func TestParseHumanDate(t *testing.T) {
 }
 
 func TestParseRecurOnly(t *testing.T) {
-	days, rule, err := parseRecurOnly("", friday)
+	days, rule, err := ParseRecurrence("", friday)
 	require.NoError(t, err)
 	assert.Zero(t, days)
 	assert.Empty(t, rule)
 
-	days, rule, err = parseRecurOnly("5", friday)
+	days, rule, err = ParseRecurrence("5", friday)
 	require.NoError(t, err)
 	assert.Equal(t, 5, days)
 	assert.Equal(t, "days:5", rule)
 
-	days, rule, err = parseRecurOnly("every sunday", friday)
+	days, rule, err = ParseRecurrence("every sunday", friday)
 	require.NoError(t, err)
 	assert.Equal(t, daysInWeek, days)
 	assert.Equal(t, "weekday:0", rule)
 
 	for _, in := range []string{"tomorrow", "nonsense"} {
-		_, _, err = parseRecurOnly(in, friday)
+		_, _, err = ParseRecurrence(in, friday)
 		assert.Error(t, err, in)
 	}
 }
@@ -150,7 +150,7 @@ func TestRecurRuleToInput(t *testing.T) {
 }
 
 func TestParseDateFromTitle_Weekday(t *testing.T) {
-	title, due, rule, days := parseDateFromTitle("Call next tuesday at 10:30", friday)
+	title, due, rule, days := ParseDateFromTitle("Call next tuesday at 10:30", friday)
 	assert.Equal(t, "Call", title)
 	assert.Equal(t, "2026-05-12", ymd(due))
 	assert.Empty(t, rule)

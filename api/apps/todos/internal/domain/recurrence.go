@@ -1,4 +1,4 @@
-package services
+package domain
 
 import (
 	"regexp"
@@ -134,7 +134,8 @@ func parseEveryDate(
 	return nil, empty, strconv.ErrSyntax
 }
 
-func parseRecurOnly(input string, now time.Time) (int, string, error) {
+// ParseRecurrence reads recurrence input into a day interval and a stored rule.
+func ParseRecurrence(input string, now time.Time) (int, string, error) {
 	trimmed := strings.TrimSpace(input)
 	if trimmed == "" {
 		return 0, "", nil
@@ -174,9 +175,9 @@ func weekdayByName(name string) (time.Weekday, bool) {
 	return wd, ok
 }
 
-// parseDateFromTitle extracts a natural-language due date phrase from title and
+// ParseDateFromTitle extracts a natural-language due date phrase from title and
 // returns cleaned title, due date, and optional recurrence metadata.
-func parseDateFromTitle(title string, now time.Time) (string, *time.Time, string, int) {
+func ParseDateFromTitle(title string, now time.Time) (string, *time.Time, string, int) {
 	lower := strings.ToLower(title)
 
 	if loc := recurringInTitlePattern.FindStringIndex(lower); loc != nil {
@@ -308,7 +309,8 @@ func nextMonthlyWeekday(
 	return time.Time{}, false
 }
 
-func nextRecurringDue(now time.Time, rule string, fallbackDays int) (*time.Time, int) {
+// NextRecurringDue gives a recurring task's next due date.
+func NextRecurringDue(now time.Time, rule string, fallbackDays int) (*time.Time, int) {
 	if rule == "" {
 		if fallbackDays <= 0 {
 			return nil, 0

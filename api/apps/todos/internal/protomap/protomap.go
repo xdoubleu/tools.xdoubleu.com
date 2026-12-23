@@ -1,4 +1,4 @@
-// Package protomap maps between the todos domain models and their wire
+// Package protomap maps between the todos domain and their wire
 // messages and parses request fields, for the Connect and MCP adapters.
 package protomap
 
@@ -8,8 +8,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/todos/internal/models"
-	"tools.xdoubleu.com/apps/todos/internal/services"
+	"tools.xdoubleu.com/apps/todos/internal/domain"
 	todosv1 "tools.xdoubleu.com/gen/todos/v1"
 )
 
@@ -47,26 +46,26 @@ func TaskInput(
 	title, description, projectID, dueDate, deadline, recur string,
 	priority int32,
 	labelIDs []string,
-) (models.TaskInput, error) {
+) (domain.TaskInput, error) {
 	project, err := ParseOptionalID("project ID", projectID)
 	if err != nil {
-		return models.TaskInput{}, err
+		return domain.TaskInput{}, err
 	}
 	due, err := ParseDate("due date", dueDate)
 	if err != nil {
-		return models.TaskInput{}, err
+		return domain.TaskInput{}, err
 	}
 	dl, err := ParseDate("deadline", deadline)
 	if err != nil {
-		return models.TaskInput{}, err
+		return domain.TaskInput{}, err
 	}
 	labels := make([]uuid.UUID, len(labelIDs))
 	for i, raw := range labelIDs {
 		if labels[i], err = ParseID("label ID", raw); err != nil {
-			return models.TaskInput{}, err
+			return domain.TaskInput{}, err
 		}
 	}
-	return models.TaskInput{
+	return domain.TaskInput{
 		Title:       title,
 		Description: description,
 		ProjectID:   project,
@@ -78,7 +77,7 @@ func TaskInput(
 	}, nil
 }
 
-func Task(t models.Task) *todosv1.Task {
+func Task(t domain.Task) *todosv1.Task {
 	subtasks := make([]*todosv1.Subtask, len(t.Subtasks))
 	for i, s := range t.Subtasks {
 		subtasks[i] = Subtask(s)
@@ -94,7 +93,7 @@ func Task(t models.Task) *todosv1.Task {
 		LabelIds:    t.LabelIDs,
 		Subtasks:    subtasks,
 		Deadline:    FormatDate(t.Deadline),
-		Recur:       services.FormatRecur(t.RecurRule),
+		Recur:       domain.FormatRecur(t.RecurRule),
 	}
 }
 
@@ -105,30 +104,30 @@ func FormatDate(d *time.Time) string {
 	return d.Format(time.DateOnly)
 }
 
-func Subtask(s models.Subtask) *todosv1.Subtask {
+func Subtask(s domain.Subtask) *todosv1.Subtask {
 	return &todosv1.Subtask{Id: s.ID, Title: s.Title, Done: s.Done}
 }
 
-func View(v todosv1.TaskView) (models.View, bool) {
+func View(v todosv1.TaskView) (domain.View, bool) {
 	switch v {
 	case todosv1.TaskView_TASK_VIEW_UNSPECIFIED:
-		return models.ViewOpen, true
+		return domain.ViewOpen, true
 	case todosv1.TaskView_TASK_VIEW_INBOX:
-		return models.ViewInbox, true
+		return domain.ViewInbox, true
 	case todosv1.TaskView_TASK_VIEW_TODAY:
-		return models.ViewToday, true
+		return domain.ViewToday, true
 	case todosv1.TaskView_TASK_VIEW_UPCOMING:
-		return models.ViewUpcoming, true
+		return domain.ViewUpcoming, true
 	case todosv1.TaskView_TASK_VIEW_DONE:
-		return models.ViewDone, true
+		return domain.ViewDone, true
 	}
-	return models.ViewOpen, false
+	return domain.ViewOpen, false
 }
 
-func Project(p models.Project) *todosv1.Project {
+func Project(p domain.Project) *todosv1.Project {
 	return &todosv1.Project{Id: p.ID, Name: p.Name, Color: p.Color}
 }
 
-func Label(l models.Label) *todosv1.Label {
+func Label(l domain.Label) *todosv1.Label {
 	return &todosv1.Label{Id: l.ID, Name: l.Name, Color: l.Color}
 }

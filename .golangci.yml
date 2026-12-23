@@ -89,6 +89,28 @@ linters:
               desc: kit is the domain-free toolkit and imports no other tier
           allow:
             - tools.xdoubleu.com/internal/kit
+        # The domain layer is plain Go: the other layers map to and from it.
+        domain:
+          files:
+            - "**/internal/domain/**"
+          list-mode: lax
+          deny:
+            - pkg: tools.xdoubleu.com/gen
+              desc: the domain does not know the API contract
+            - pkg: tools.xdoubleu.com/internal/platform
+              desc: the domain imports no platform package
+            - pkg: tools.xdoubleu.com/apps
+              desc: the domain imports no other layer or app
+            - pkg: connectrpc.com/connect
+              desc: the domain knows no transport
+            - pkg: net/http
+              desc: the domain knows no transport
+            - pkg: database/sql
+              desc: the domain knows no storage
+            - pkg: github.com/jackc/pgx
+              desc: the domain knows no storage
+          allow:
+            - tools.xdoubleu.com/apps/todos/internal/domain
         # The identity core (agent accounts, the OAuth 2.1 server) imports only
         # kit and its own ports, so it can be extracted; adapters live in
         # identity/adapters and the connect/http subpackages.

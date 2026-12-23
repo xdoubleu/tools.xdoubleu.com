@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/todos/internal/models"
+	"tools.xdoubleu.com/apps/todos/internal/domain"
 	"tools.xdoubleu.com/internal/platform/auth"
 )
 
@@ -33,44 +33,44 @@ func invalid(format string, args ...any) error {
 // userID, and reports another user's rows as database.ErrResourceNotFound.
 type Repository interface {
 	ListTasks(
-		ctx context.Context, userID string, f models.TaskFilter,
-	) ([]models.Task, error)
-	GetTask(ctx context.Context, userID string, id uuid.UUID) (models.Task, error)
+		ctx context.Context, userID string, f domain.TaskFilter,
+	) ([]domain.Task, error)
+	GetTask(ctx context.Context, userID string, id uuid.UUID) (domain.Task, error)
 	CreateTask(
-		ctx context.Context, userID string, id uuid.NullUUID, in models.TaskInput,
-	) (models.Task, error)
+		ctx context.Context, userID string, id uuid.NullUUID, in domain.TaskInput,
+	) (domain.Task, error)
 	UpdateTask(
-		ctx context.Context, userID string, id uuid.UUID, in models.TaskInput,
-	) (models.Task, error)
+		ctx context.Context, userID string, id uuid.UUID, in domain.TaskInput,
+	) (domain.Task, error)
 	SetTaskDone(
 		ctx context.Context, userID string, id uuid.UUID, done bool, now time.Time,
-	) (models.Task, error)
+	) (domain.Task, error)
 	DeleteTask(ctx context.Context, userID string, id uuid.UUID) error
 
 	CreateSubtask(
 		ctx context.Context, userID string, taskID uuid.UUID, id uuid.NullUUID, title string,
-	) (models.Subtask, error)
+	) (domain.Subtask, error)
 	UpdateSubtask(
 		ctx context.Context, userID string, id uuid.UUID, title string, done bool,
-	) (models.Subtask, error)
+	) (domain.Subtask, error)
 	DeleteSubtask(ctx context.Context, userID string, id uuid.UUID) error
 
-	ListProjects(ctx context.Context, userID string) ([]models.Project, error)
+	ListProjects(ctx context.Context, userID string) ([]domain.Project, error)
 	CreateProject(
 		ctx context.Context, userID string, id uuid.NullUUID, name, color string,
-	) (models.Project, error)
+	) (domain.Project, error)
 	UpdateProject(
 		ctx context.Context, userID string, id uuid.UUID, name, color string,
-	) (models.Project, error)
+	) (domain.Project, error)
 	DeleteProject(ctx context.Context, userID string, id uuid.UUID) error
 
-	ListLabels(ctx context.Context, userID string) ([]models.Label, error)
+	ListLabels(ctx context.Context, userID string) ([]domain.Label, error)
 	CreateLabel(
 		ctx context.Context, userID string, id uuid.NullUUID, name, color string,
-	) (models.Label, error)
+	) (domain.Label, error)
 	UpdateLabel(
 		ctx context.Context, userID string, id uuid.UUID, name, color string,
-	) (models.Label, error)
+	) (domain.Label, error)
 	DeleteLabel(ctx context.Context, userID string, id uuid.UUID) error
 }
 
@@ -111,8 +111,8 @@ func validText(field, s string, limit int) (string, error) {
 func (s *TodosService) ListTasks(
 	ctx context.Context,
 	userID string,
-	f models.TaskFilter,
-) ([]models.Task, error) {
+	f domain.TaskFilter,
+) ([]domain.Task, error) {
 	if f.Today.IsZero() {
 		f.Today = s.now().UTC()
 	}
@@ -123,7 +123,7 @@ func (s *TodosService) GetTask(
 	ctx context.Context,
 	userID string,
 	id uuid.UUID,
-) (models.Task, error) {
+) (domain.Task, error) {
 	return s.repo.GetTask(ctx, userID, id)
 }
 
@@ -131,11 +131,11 @@ func (s *TodosService) CreateTask(
 	ctx context.Context,
 	userID string,
 	id uuid.NullUUID,
-	in models.TaskInput,
-) (models.Task, error) {
+	in domain.TaskInput,
+) (domain.Task, error) {
 	in, err := normalizeTask(in)
 	if err != nil {
-		return models.Task{}, err
+		return domain.Task{}, err
 	}
 	return s.repo.CreateTask(ctx, userID, id, in)
 }
@@ -145,23 +145,23 @@ func (s *TodosService) UpdateTask(
 	ctx context.Context,
 	userID string,
 	id uuid.UUID,
-	in models.TaskInput,
-) (models.Task, error) {
+	in domain.TaskInput,
+) (domain.Task, error) {
 	in, err := normalizeTask(in)
 	if err != nil {
-		return models.Task{}, err
+		return domain.Task{}, err
 	}
 	return s.repo.UpdateTask(ctx, userID, id, in)
 }
 
-func normalizeTask(in models.TaskInput) (models.TaskInput, error) {
+func normalizeTask(in domain.TaskInput) (domain.TaskInput, error) {
 	title, err := validText("title", in.Title, maxTitleRunes)
 	if err != nil {
 		return in, err
 	}
 	in.Title = title
 	if in.RecurRule != "" {
-		_, rule, parseErr := parseRecurOnly(in.RecurRule, time.Time{})
+		_, rule, parseErr := domain.ParseRecurrence(in.RecurRule, time.Time{})
 		if parseErr != nil || rule == "" {
 			return in, invalid("recur must look like \"every thursday\" or \"every 3 days\"")
 		}
@@ -170,8 +170,8 @@ func normalizeTask(in models.TaskInput) (models.TaskInput, error) {
 	if utf8.RuneCountInString(in.Description) > maxDescriptionRunes {
 		return in, invalid("description is longer than %d characters", maxDescriptionRunes)
 	}
-	if in.Priority < 0 || in.Priority > models.MaxPriority {
-		return in, invalid("priority must be between 0 and %d", models.MaxPriority)
+	if in.Priority < 0 || in.Priority > domain.MaxPriority {
+		return in, invalid("priority must be between 0 and %d", domain.MaxPriority)
 	}
 	seen := make(map[uuid.UUID]bool, len(in.LabelIDs))
 	labels := make([]uuid.UUID, 0, len(in.LabelIDs))
@@ -192,19 +192,19 @@ func (s *TodosService) SetTaskDone(
 	userID string,
 	id uuid.UUID,
 	done bool,
-) (models.Task, error) {
+) (domain.Task, error) {
 	before, err := s.repo.GetTask(ctx, userID, id)
 	if err != nil {
-		return models.Task{}, err
+		return domain.Task{}, err
 	}
 	now := s.now()
 	task, err := s.repo.SetTaskDone(ctx, userID, id, done, now)
 	if err != nil {
-		return models.Task{}, err
+		return domain.Task{}, err
 	}
 	if done && !before.Done && task.RecurRule != "" {
 		if err = s.spawnNext(ctx, userID, task, now); err != nil {
-			return models.Task{}, err
+			return domain.Task{}, err
 		}
 	}
 	return task, nil
@@ -214,14 +214,14 @@ func (s *TodosService) SetTaskDone(
 func (s *TodosService) spawnNext(
 	ctx context.Context,
 	userID string,
-	task models.Task,
+	task domain.Task,
 	now time.Time,
 ) error {
-	due, _ := nextRecurringDue(s.day(now), task.RecurRule, 0)
+	due, _ := domain.NextRecurringDue(s.day(now), task.RecurRule, 0)
 	if due == nil {
 		return nil
 	}
-	in := models.TaskInput{
+	in := domain.TaskInput{
 		Title:       task.Title,
 		Description: task.Description,
 		ProjectID:   uuid.NullUUID{UUID: uuid.Nil, Valid: false},
@@ -265,10 +265,10 @@ func (s *TodosService) CreateSubtask(
 	taskID uuid.UUID,
 	id uuid.NullUUID,
 	title string,
-) (models.Subtask, error) {
+) (domain.Subtask, error) {
 	title, err := validText("title", title, maxTitleRunes)
 	if err != nil {
-		return models.Subtask{}, err
+		return domain.Subtask{}, err
 	}
 	return s.repo.CreateSubtask(ctx, userID, taskID, id, title)
 }
@@ -279,10 +279,10 @@ func (s *TodosService) UpdateSubtask(
 	id uuid.UUID,
 	title string,
 	done bool,
-) (models.Subtask, error) {
+) (domain.Subtask, error) {
 	title, err := validText("title", title, maxTitleRunes)
 	if err != nil {
-		return models.Subtask{}, err
+		return domain.Subtask{}, err
 	}
 	return s.repo.UpdateSubtask(ctx, userID, id, title, done)
 }
@@ -310,7 +310,7 @@ func validTag(name, color string) (string, string, error) {
 func (s *TodosService) ListProjects(
 	ctx context.Context,
 	userID string,
-) ([]models.Project, error) {
+) ([]domain.Project, error) {
 	return s.repo.ListProjects(ctx, userID)
 }
 
@@ -319,10 +319,10 @@ func (s *TodosService) CreateProject(
 	userID string,
 	id uuid.NullUUID,
 	name, color string,
-) (models.Project, error) {
+) (domain.Project, error) {
 	name, color, err := validTag(name, color)
 	if err != nil {
-		return models.Project{}, err
+		return domain.Project{}, err
 	}
 	return s.repo.CreateProject(ctx, userID, id, name, color)
 }
@@ -332,10 +332,10 @@ func (s *TodosService) UpdateProject(
 	userID string,
 	id uuid.UUID,
 	name, color string,
-) (models.Project, error) {
+) (domain.Project, error) {
 	name, color, err := validTag(name, color)
 	if err != nil {
-		return models.Project{}, err
+		return domain.Project{}, err
 	}
 	return s.repo.UpdateProject(ctx, userID, id, name, color)
 }
@@ -352,7 +352,7 @@ func (s *TodosService) DeleteProject(
 func (s *TodosService) ListLabels(
 	ctx context.Context,
 	userID string,
-) ([]models.Label, error) {
+) ([]domain.Label, error) {
 	return s.repo.ListLabels(ctx, userID)
 }
 
@@ -361,10 +361,10 @@ func (s *TodosService) CreateLabel(
 	userID string,
 	id uuid.NullUUID,
 	name, color string,
-) (models.Label, error) {
+) (domain.Label, error) {
 	name, color, err := validTag(name, color)
 	if err != nil {
-		return models.Label{}, err
+		return domain.Label{}, err
 	}
 	return s.repo.CreateLabel(ctx, userID, id, name, color)
 }
@@ -374,10 +374,10 @@ func (s *TodosService) UpdateLabel(
 	userID string,
 	id uuid.UUID,
 	name, color string,
-) (models.Label, error) {
+) (domain.Label, error) {
 	name, color, err := validTag(name, color)
 	if err != nil {
-		return models.Label{}, err
+		return domain.Label{}, err
 	}
 	return s.repo.UpdateLabel(ctx, userID, id, name, color)
 }
