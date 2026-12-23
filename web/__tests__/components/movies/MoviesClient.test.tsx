@@ -305,7 +305,11 @@ describe('MoviesClient search', () => {
     search('br')
 
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Want' })))
-    expect(mockAdd).toHaveBeenCalledWith('series', 1396n, 'want', false)
+    expect(mockAdd).toHaveBeenCalledWith(
+      expect.objectContaining({ mediaType: 'series', tmdbId: 1396n }),
+      'want',
+      false
+    )
   })
 
   it.each([
@@ -321,7 +325,11 @@ describe('MoviesClient search', () => {
     expect(mockAdd).not.toHaveBeenCalled()
     expect(screen.getByText('When did you watch Breaking Bad?')).toBeInTheDocument()
     await act(async () => fireEvent.click(screen.getByRole('button', { name: choice })))
-    expect(mockAdd).toHaveBeenCalledWith('series', 1396n, 'watched', unknownDate)
+    expect(mockAdd).toHaveBeenCalledWith(
+      expect.objectContaining({ mediaType: 'series', tmdbId: 1396n }),
+      'watched',
+      unknownDate
+    )
     expect(screen.queryByText('When did you watch Breaking Bad?')).not.toBeInTheDocument()
   })
 

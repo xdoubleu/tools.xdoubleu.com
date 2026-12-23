@@ -150,7 +150,12 @@ describe('MovieTitleClient', () => {
     await act(async () =>
       fireEvent.click(screen.getByRole('button', { name: 'Add to family list' }))
     )
-    expect(mockAdd).toHaveBeenCalledWith('movie', expect.anything(), 'watched', true, true)
+    expect(mockAdd).toHaveBeenCalledWith(
+      expect.objectContaining({ mediaType: 'movie' }),
+      'watched',
+      true,
+      true
+    )
     expect(screen.getByRole('button', { name: 'Added to family list' })).toBeDisabled()
   })
 
