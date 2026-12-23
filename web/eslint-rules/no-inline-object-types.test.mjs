@@ -1,5 +1,8 @@
+import { RuleTester } from 'eslint'
+import typescriptEslint from 'typescript-eslint'
 import rule from './no-inline-object-types.mjs'
-import { ruleTester } from './rule-tester.mjs'
+
+const ruleTester = new RuleTester({ languageOptions: { parser: typescriptEslint.parser } })
 
 ruleTester.run('design/no-inline-object-types', rule, {
   valid: [
