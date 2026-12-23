@@ -19,7 +19,9 @@ import (
 
 var errInjected = errors.New("injected database failure")
 
-type todosOp func(context.Context, *services.TodosService, domain.Task) error
+type todosOp func(
+	context.Context, *services.TodosService, string, domain.Task,
+) error
 
 func noID() uuid.NullUUID { return uuid.NullUUID{UUID: uuid.Nil, Valid: false} }
 
@@ -34,29 +36,30 @@ func TestDatabaseFailuresAreReturned(t *testing.T) {
 	sound := services.NewTodosService(repositories.New(testDB), time.Now)
 
 	ops := map[string]todosOp{
-		"create": func(ctx context.Context, s *services.TodosService, _ domain.Task) error {
-			_, err := s.CreateTask(ctx, userID, noID(), input("new"))
+		"create": func(
+			ctx context.Context, s *services.TodosService, owner string, _ domain.Task,
+		) error {
+			_, err := s.CreateTask(ctx, owner, noID(), input("new"))
 			return err
 		},
 		"update": func(
-			ctx context.Context, s *services.TodosService, task domain.Task,
+			ctx context.Context, s *services.TodosService, owner string,
+			task domain.Task,
 		) error {
-			_, err := s.UpdateTask(ctx, userID, uuid.MustParse(task.ID), input("renamed"))
+			_, err := s.UpdateTask(ctx, owner, uuid.MustParse(task.ID), input("renamed"))
 			return err
 		},
 		"complete recurring": func(
-			ctx context.Context, s *services.TodosService, task domain.Task,
+			ctx context.Context, s *services.TodosService, owner string,
+			task domain.Task,
 		) error {
-			_, err := s.SetTaskDone(ctx, userID, uuid.MustParse(task.ID), true)
+			_, err := s.SetTaskDone(ctx, owner, uuid.MustParse(task.ID), true)
 			return err
 		},
 		"quick add": func(
-			ctx context.Context, s *services.TodosService, _ domain.Task,
+			ctx context.Context, s *services.TodosService, owner string, _ domain.Task,
 		) error {
-			name := uuid.NewString()
-			_, err := s.QuickAdd(
-				ctx, userID, noID(), "Call #p"+name+" @l"+name, time.Time{},
-			)
+			_, err := s.QuickAdd(ctx, owner, noID(), "Call #p @l", time.Time{})
 			return err
 		},
 	}
@@ -66,12 +69,14 @@ func TestDatabaseFailuresAreReturned(t *testing.T) {
 			for calls := 0; ; calls++ {
 				in := input("recurring")
 				in.RecurRule = "every 3 days"
-				task, err := sound.CreateTask(ctx, userID, noID(), in)
+				// Its own user, so the rows read don't grow from pass to pass.
+				owner := uuid.NewString()
+				task, err := sound.CreateTask(ctx, owner, noID(), in)
 				require.NoError(t, err)
 
 				f := &testhelper.Fuse{Left: calls, Err: errInjected, Blown: false}
 				db := testhelper.FailingDB{DB: testDB, Fuse: f}
-				err = op(ctx, services.NewTodosService(repositories.New(db), time.Now), task)
+				err = op(ctx, services.NewTodosService(repositories.New(db), time.Now), owner, task)
 				if !f.Blown {
 					require.NoError(t, err)
 					return

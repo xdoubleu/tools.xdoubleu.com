@@ -37,7 +37,7 @@ func TestDatabaseFailuresAreReturned(t *testing.T) {
 			ctx context.Context, s *services.PollsService, _ domain.Poll,
 			_ domain.Vote, _ string,
 		) error {
-			_, err := s.CreatePoll(ctx, userID, "new", false, nil, at)
+			_, err := s.CreatePoll(ctx, uuid.NewString(), "new", false, nil, at)
 			return err
 		},
 		"cast": func(
@@ -61,7 +61,7 @@ func TestDatabaseFailuresAreReturned(t *testing.T) {
 	for name, op := range ops {
 		t.Run(name, func(t *testing.T) {
 			for calls := 0; ; calls++ {
-				poll, err := sound.CreatePoll(ctx, userID, "p", false, nil, at)
+				poll, err := sound.CreatePoll(ctx, uuid.NewString(), "p", false, nil, at)
 				require.NoError(t, err)
 				vote, secret, err := sound.CastVote(
 					ctx, poll.ShareToken, "Al", answersFor(poll),

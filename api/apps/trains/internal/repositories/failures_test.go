@@ -29,7 +29,8 @@ func TestSavedCommuteFailuresAreReturned(t *testing.T) {
 	injected := errors.New("injected")
 	//nolint:exhaustruct // the calls fail before the fields are read
 	commute := domain.SavedCommute{ID: uuid.New(), UserID: "u"}
-	repo := func(db postgres.DB, left int, err error) *repositories.SavedCommutesRepository {
+	type commutes = *repositories.SavedCommutesRepository
+	repo := func(db postgres.DB, left int, err error) commutes {
 		f := &testhelper.Fuse{Left: left, Err: err, Blown: false}
 		return repositories.New(testhelper.FailingDB{DB: db, Fuse: f}).SavedCommutes
 	}
