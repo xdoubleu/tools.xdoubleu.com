@@ -47,12 +47,18 @@ apps/<app>/
 - The web keeps no second copy: data from the API keeps its generated proto type, narrowed with `Pick` where less is needed. Business rules stay in Go.
 - Types for what the server never sees (form drafts, UI state) live in `web/lib/<subject>/types.ts`, and component props beside their component. Tests take types from the code they test.
 
+## Web
+
+- Everything works without JavaScript; JavaScript only adds to it. What cannot, such as the book reader and offline use, is the exception.
+- React Router in framework mode renders pages on the server: reads in loaders, writes as form posts to actions, state in the URL, native elements first.
+- The web server is its own service beside the API. It holds no business rules and no data, and reaches the platform only through the API.
+- Offline is an enhancement: a service worker serves cached pages and queues form posts.
+
 ## Not
 
 - A repo or module per app: release overhead with one consumer.
 
 ## Direction
 
-- The web moves towards web standards through React Router's data APIs (forms and actions, loaders, state in the URL, native elements), keeping React. Offline writes still go through the queue.
 - Nothing moves out to its own repo for now: the platform, the factory and wardcase stay here.
 - CI may skip a check a local run already passed. How such a result is verified is open; until then CI reruns everything.
