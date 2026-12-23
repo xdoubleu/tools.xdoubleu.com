@@ -1,11 +1,7 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
-import CategoryManager from '@/components/shoppinglist/CategoryManager'
+import CategoryManager from './CategoryManager'
 import { enqueueWrite } from '@/lib/offline/outbox'
-import {
-  createCategoryWrite,
-  deleteCategoryWrite,
-  renameCategoryWrite
-} from '@/lib/shoppinglist/offlineWrites'
+import { createCategoryWrite, deleteCategoryWrite, renameCategoryWrite } from '../lib/offlineWrites'
 
 vi.mock('@/hooks/useIngredientCatalog', () => ({
   useCategories: () => ({

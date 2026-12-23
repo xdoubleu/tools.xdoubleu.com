@@ -1,4 +1,4 @@
-import { hasName } from '@/lib/shoppinglist/names'
+import { hasName } from './names'
 
 describe('hasName', () => {
   const list = [

@@ -7,7 +7,7 @@ import {
   deleteShoppingItemWrite,
   setItemCategoryWrite,
   updateShoppingItemWrite
-} from '@/lib/shoppinglist/offlineWrites'
+} from '../lib/offlineWrites'
 
 type MockMealExportData = { items: unknown[] }
 
@@ -30,7 +30,7 @@ let mockAliases: Record<string, string> = {}
 type MockItemCategory = { name: string; categoryId: string }
 let mockItemCategories: MockItemCategory[] = []
 
-vi.mock('@/hooks/useShoppingList', () => ({
+vi.mock('../hooks/useShoppingList', () => ({
   useCustomList: () => ({
     data: mockListError
       ? undefined
@@ -69,7 +69,7 @@ vi.mock('@/lib/offline/outbox', () => ({
 const enqueue = vi.mocked(enqueueWrite)
 const uuid = expect.stringMatching(/^[0-9a-f-]{36}$/)
 
-import ShoppingListPageClient from '@/components/shoppinglist/ShoppingListPageClient'
+import ShoppingListPageClient from './ShoppingListPageClient'
 
 beforeEach(() => {
   vi.clearAllMocks()

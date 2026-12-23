@@ -1,5 +1,5 @@
-import { prepareForExport, formatOrigins } from '@/lib/shoppinglist/shoppingExport'
-import type { ShoppingItem } from '@/lib/shoppinglist/shoppingExport'
+import { prepareForExport, formatOrigins } from '../lib/shoppingExport'
+import type { ShoppingItem } from '../lib/shoppingExport'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { LoadingState } from '@/components/ui/states'
 import { formatQuantity } from '@/lib/format'

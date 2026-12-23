@@ -1,11 +1,7 @@
 import { useMemo } from 'react'
 import { useItemNames, useCategories } from '@/hooks/useIngredientCatalog'
 import { enqueueWrite } from '@/lib/offline/outbox'
-import {
-  setItemAliasWrite,
-  setItemCategoryWrite,
-  setItemExcludedWrite
-} from '@/lib/shoppinglist/offlineWrites'
+import { setItemAliasWrite, setItemCategoryWrite, setItemExcludedWrite } from '../lib/offlineWrites'
 import type { ItemName } from '@/lib/gen/shoppinglist/v1/shoppinglist_pb'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'

@@ -29,7 +29,6 @@ const DOMAIN_HOOKS = {
   learningpaths: ['useLearningPaths', 'useTodoistConnection'],
   monitoring: ['useMonitoring'],
   factory: ['useFactory', 'useBoardActions', 'useBoardFilters'],
-  shoppinglist: ['useShoppingList'],
   taste: ['useTaste', 'useTasteShows', 'useTasteBacklog'],
   'user-management': ['useUserManagement']
 }

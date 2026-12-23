@@ -1,9 +1,9 @@
 import type React from 'react'
 import { render, screen, fireEvent, act } from '@testing-library/react'
-import ExportDialog from '@/components/shoppinglist/ExportDialog'
-import type { ShoppingItem } from '@/lib/shoppinglist/shoppingExport'
+import ExportDialog from './ExportDialog'
+import type { ShoppingItem } from '../lib/shoppingExport'
 
-vi.mock('@/hooks/useShoppingList', () => ({
+vi.mock('../hooks/useShoppingList', () => ({
   useStores: () => ({
     data: { stores: [{ id: 'store-1', name: 'Colruyt' }] },
     isLoading: false

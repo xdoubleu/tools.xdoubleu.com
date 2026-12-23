@@ -1,11 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import ItemCatalog from '@/components/shoppinglist/ItemCatalog'
+import ItemCatalog from './ItemCatalog'
 import { enqueueWrite } from '@/lib/offline/outbox'
-import {
-  setItemAliasWrite,
-  setItemCategoryWrite,
-  setItemExcludedWrite
-} from '@/lib/shoppinglist/offlineWrites'
+import { setItemAliasWrite, setItemCategoryWrite, setItemExcludedWrite } from '../lib/offlineWrites'
 
 type Name = { name: string; categoryId: string; excluded: boolean; mergedInto: string }
 

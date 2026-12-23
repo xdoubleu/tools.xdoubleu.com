@@ -27,7 +27,7 @@ import {
   useStoreCategories,
   useAllMealPlanExportItems,
   useAllPlanIngredientGroups
-} from '@/hooks/useShoppingList'
+} from './useShoppingList'
 
 const mockUseSWR = vi.mocked(useSWR)
 

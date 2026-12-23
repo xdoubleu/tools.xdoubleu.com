@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react'
-import MealPlanGroupFilter from '@/components/shoppinglist/MealPlanGroupFilter'
+import MealPlanGroupFilter from './MealPlanGroupFilter'
 
 const groups = [
   { recipeName: 'Pasta', groupName: 'Sauce' },

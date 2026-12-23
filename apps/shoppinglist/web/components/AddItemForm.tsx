@@ -3,12 +3,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { enqueueWrite } from '@/lib/offline/outbox'
-import { hasName } from '@/lib/shoppinglist/names'
+import { hasName } from '../lib/names'
 import {
   createCategoryWrite,
   createShoppingItemWrite,
   setItemCategoryWrite
-} from '@/lib/shoppinglist/offlineWrites'
+} from '../lib/offlineWrites'
 import type { Category } from '@/lib/gen/shoppinglist/v1/shoppinglist_pb'
 
 // Sentinel select value that reveals the new-category name input.

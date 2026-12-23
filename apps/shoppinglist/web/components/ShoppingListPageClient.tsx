@@ -4,19 +4,19 @@ import {
   useCustomList,
   useAllMealPlanExportItems,
   useAllPlanIngredientGroups
-} from '@/hooks/useShoppingList'
+} from '../hooks/useShoppingList'
 import { useCategories, useItemAliases, useItemCategories } from '@/hooks/useIngredientCatalog'
-import ShoppingList from '@/components/shoppinglist/ShoppingList'
-import ExportDialog from '@/components/shoppinglist/ExportDialog'
-import AddItemForm from '@/components/shoppinglist/AddItemForm'
-import MealPlanGroupFilter from '@/components/shoppinglist/MealPlanGroupFilter'
-import MealPlanItemsPreview from '@/components/shoppinglist/MealPlanItemsPreview'
+import ShoppingList from './ShoppingList'
+import ExportDialog from './ExportDialog'
+import AddItemForm from './AddItemForm'
+import MealPlanGroupFilter from './MealPlanGroupFilter'
+import MealPlanItemsPreview from './MealPlanItemsPreview'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader, PageHeaderSettingsLink } from '@/components/ui/page-header'
 import { ErrorState, LoadingState } from '@/components/ui/states'
 import { enqueueWrite } from '@/lib/offline/outbox'
-import { deleteShoppingItemWrite, updateShoppingItemWrite } from '@/lib/shoppinglist/offlineWrites'
-import type { ShoppingItem as ShoppingItemExport } from '@/lib/shoppinglist/shoppingExport'
+import { deleteShoppingItemWrite, updateShoppingItemWrite } from '../lib/offlineWrites'
+import type { ShoppingItem as ShoppingItemExport } from '../lib/shoppingExport'
 import type { ShoppingItem } from '@/lib/gen/shoppinglist/v1/shoppinglist_pb'
 
 function toExportItem(item: ShoppingItem): ShoppingItemExport {

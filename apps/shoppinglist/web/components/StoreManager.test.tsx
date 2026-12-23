@@ -1,12 +1,8 @@
 import type React from 'react'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
-import StoreManager from '@/components/shoppinglist/StoreManager'
+import StoreManager from './StoreManager'
 import { enqueueWrite } from '@/lib/offline/outbox'
-import {
-  createStoreWrite,
-  deleteStoreWrite,
-  setStoreCategoriesWrite
-} from '@/lib/shoppinglist/offlineWrites'
+import { createStoreWrite, deleteStoreWrite, setStoreCategoriesWrite } from '../lib/offlineWrites'
 
 type DndContextEventActive = { id: string }
 
@@ -35,7 +31,7 @@ vi.mock('@dnd-kit/core', async () => {
   }
 })
 
-vi.mock('@/hooks/useShoppingList', () => ({
+vi.mock('../hooks/useShoppingList', () => ({
   useStores: () => ({
     data: { stores: [{ id: 'store-1', name: 'Colruyt' }] },
     isLoading: false

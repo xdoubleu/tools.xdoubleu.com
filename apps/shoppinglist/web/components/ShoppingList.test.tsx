@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import ShoppingList from '@/components/shoppinglist/ShoppingList'
-import type { ShoppingItem } from '@/lib/shoppinglist/shoppingExport'
+import ShoppingList from './ShoppingList'
+import type { ShoppingItem } from '../lib/shoppingExport'
 
 describe('ShoppingList', () => {
   const items: ShoppingItem[] = [

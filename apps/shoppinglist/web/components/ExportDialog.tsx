@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useStores, useStoreCategories } from '@/hooks/useShoppingList'
+import { useStores, useStoreCategories } from '../hooks/useShoppingList'
 import { useItemCategories } from '@/hooks/useIngredientCatalog'
 import {
   formatForClipboard,
@@ -12,8 +12,8 @@ import {
   toExportGroups,
   prepareForExport,
   formatOrigins
-} from '@/lib/shoppinglist/shoppingExport'
-import type { ShoppingItem, StoreGrouping } from '@/lib/shoppinglist/shoppingExport'
+} from '../lib/shoppingExport'
+import type { ShoppingItem, StoreGrouping } from '../lib/shoppingExport'
 import {
   Dialog,
   DialogContent,

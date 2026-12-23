@@ -20,7 +20,10 @@ import useSWR from 'swr'
 import { create } from '@bufbuild/protobuf'
 import { CategorySchema } from '@/lib/gen/shoppinglist/v1/shoppinglist_pb'
 import { enqueueWrite } from '@/lib/offline/outbox'
-import { createCategoryWrite, setItemCategoryWrite } from '@/lib/shoppinglist/offlineWrites'
+import {
+  createCategoryWrite,
+  setItemCategoryWrite
+} from '../../../apps/shoppinglist/web/lib/offlineWrites'
 import {
   useCategories,
   useItemNames,

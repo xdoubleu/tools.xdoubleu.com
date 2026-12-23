@@ -16,15 +16,11 @@ import {
   verticalListSortingStrategy
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useStores, useStoreCategories } from '@/hooks/useShoppingList'
+import { useStores, useStoreCategories } from '../hooks/useShoppingList'
 import { useCategories } from '@/hooks/useIngredientCatalog'
 import { enqueueWrite } from '@/lib/offline/outbox'
-import { hasName } from '@/lib/shoppinglist/names'
-import {
-  createStoreWrite,
-  deleteStoreWrite,
-  setStoreCategoriesWrite
-} from '@/lib/shoppinglist/offlineWrites'
+import { hasName } from '../lib/names'
+import { createStoreWrite, deleteStoreWrite, setStoreCategoriesWrite } from '../lib/offlineWrites'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { RemoveButton } from '@/components/ui/remove-button'

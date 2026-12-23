@@ -1,12 +1,8 @@
 import { useState } from 'react'
 import { useCategories } from '@/hooks/useIngredientCatalog'
 import { enqueueWrite } from '@/lib/offline/outbox'
-import { hasName } from '@/lib/shoppinglist/names'
-import {
-  createCategoryWrite,
-  deleteCategoryWrite,
-  renameCategoryWrite
-} from '@/lib/shoppinglist/offlineWrites'
+import { hasName } from '../lib/names'
+import { createCategoryWrite, deleteCategoryWrite, renameCategoryWrite } from '../lib/offlineWrites'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/dialog'

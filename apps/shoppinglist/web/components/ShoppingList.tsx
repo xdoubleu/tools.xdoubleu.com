@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
-import type { ShoppingItem } from '@/lib/shoppinglist/shoppingExport'
+import type { ShoppingItem } from '../lib/shoppingExport'
 import { Button } from '@/components/ui/button'
 import { GroupedList, GroupedListItem } from '@/components/ui/grouped-list'
 import { SectionHeading } from '@/components/ui/section-heading'

@@ -25,7 +25,7 @@ import {
   setStoreCategoriesWrite,
   shoppingListWrites,
   updateShoppingItemWrite
-} from '@/lib/shoppinglist/offlineWrites'
+} from './offlineWrites'
 
 // Applies a write to `data` under `key` the way the outbox does.
 /** The cached response a write is applied to, and the hint it was queued with. */
