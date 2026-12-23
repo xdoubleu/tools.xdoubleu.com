@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import useSWR from 'swr'
 import { createServiceClient } from '@/lib/client'
-import { getApiUrl } from '@/lib/env'
+import { refreshSteam } from '@/lib/games/refreshSteam'
 import { swrKeys } from '@/lib/swrKeys'
 import { GamesService, PlayMode } from '@/lib/gen/games/v1/games_pb'
 import type {
@@ -87,11 +87,7 @@ export function useRefreshSteamGame() {
 }
 
 export function useRefreshSteam() {
-  return () =>
-    fetch(`${getApiUrl()}/games/api/progress/steam/refresh`, {
-      method: 'POST',
-      credentials: 'include'
-    })
+  return refreshSteam
 }
 
 export function useIntegrations() {

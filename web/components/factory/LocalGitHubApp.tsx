@@ -8,26 +8,8 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { SettingsSection } from '@/components/ui/settings-section'
 import { Textarea } from '@/components/ui/textarea'
-import { getApiUrl } from '@/lib/env'
+import { sendLocalGitHubApp, type GitHubAppStatus } from '@/lib/factory/localGitHubApp'
 import { swrKeys } from '@/lib/swrKeys'
-
-/** What the Wardkeep app reports of its GitHub App; the key is never sent back. */
-export interface GitHubAppStatus {
-  configured: boolean
-  appId?: string
-  webhook: boolean
-  reason?: string
-}
-
-async function send(method: string, body?: unknown): Promise<GitHubAppStatus> {
-  const res = await fetch(`${getApiUrl()}${swrKeys.localGitHubApp}`, {
-    method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body)
-  })
-  if (!res.ok) throw new Error((await res.text()).trim() || 'Could not save')
-  return res.json()
-}
 
 type LocalGitHubAppProps = { onClose: () => void }
 
@@ -37,7 +19,9 @@ type LocalGitHubAppProps = { onClose: () => void }
  * tracking is off and this says why.
  */
 export default function LocalGitHubApp({ onClose }: LocalGitHubAppProps) {
-  const { data, mutate } = useSWR<GitHubAppStatus, Error>(swrKeys.localGitHubApp, () => send('GET'))
+  const { data, mutate } = useSWR<GitHubAppStatus, Error>(swrKeys.localGitHubApp, () =>
+    sendLocalGitHubApp('GET')
+  )
   const [appId, setAppId] = useState('')
   const [privateKey, setPrivateKey] = useState('')
   const [webhookSecret, setWebhookSecret] = useState('')
@@ -49,7 +33,9 @@ export default function LocalGitHubApp({ onClose }: LocalGitHubAppProps) {
     setSaving(true)
     setError('')
     try {
-      await mutate(send('PUT', { appId, privateKey, webhookSecret }), { revalidate: false })
+      await mutate(sendLocalGitHubApp('PUT', { appId, privateKey, webhookSecret }), {
+        revalidate: false
+      })
       setPrivateKey('')
       setWebhookSecret('')
     } catch (err) {

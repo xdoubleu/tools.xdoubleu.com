@@ -32,5 +32,17 @@ export default [
         { fixStyle: 'inline-type-imports', disallowTypeAnnotations: false }
       ]
     }
+  },
+  {
+    // HTTP calls live in lib/, so components and hooks never build requests.
+    // scripts/ are Node tools outside the app.
+    files: ['**/*.{js,jsx,mjs,ts,tsx}'],
+    ignores: ['lib/**', 'scripts/**'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        { name: 'fetch', message: 'Call fetch from a function in lib/.' }
+      ]
+    }
   }
 ]
