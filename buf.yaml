@@ -5,6 +5,7 @@ modules:
     name: buf.build/xdoubleu/tools
   - path: apps/polls/proto
   - path: apps/todos/proto
+  - path: apps/mealplans/proto
   - path: apps/recipes/proto
   - path: apps/trains/proto
 lint:

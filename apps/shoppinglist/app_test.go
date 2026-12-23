@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/apps/mealplans"
+	mealplans "tools.xdoubleu.com/apps/mealplans/api"
 	recipes "tools.xdoubleu.com/apps/recipes/api"
 	"tools.xdoubleu.com/apps/shoppinglist"
 	"tools.xdoubleu.com/internal/kit/database/postgres"

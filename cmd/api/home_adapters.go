@@ -7,7 +7,7 @@ import (
 	"tools.xdoubleu.com/apps/books"
 	"tools.xdoubleu.com/apps/feeds"
 	"tools.xdoubleu.com/apps/learningpaths"
-	"tools.xdoubleu.com/apps/mealplans"
+	mealplans "tools.xdoubleu.com/apps/mealplans/api"
 	"tools.xdoubleu.com/apps/movies"
 	"tools.xdoubleu.com/apps/shoppinglist"
 	"tools.xdoubleu.com/internal/platform/factory"
