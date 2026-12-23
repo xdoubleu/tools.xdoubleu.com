@@ -13,7 +13,9 @@ import { swrKeys } from '@/lib/swrKeys'
 
 type MFAEnrollState = 'idle' | 'qr' | 'done'
 
-export function TwoFactorSection({ hasMFA }: { hasMFA: boolean }) {
+type TwoFactorSectionProps = { hasMFA: boolean }
+
+export function TwoFactorSection({ hasMFA }: TwoFactorSectionProps) {
   const mfaEnroll = useMFAEnroll()
   const mfaEnrollVerify = useMFAEnrollVerify()
 
