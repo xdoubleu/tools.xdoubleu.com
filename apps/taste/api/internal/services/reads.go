@@ -4,10 +4,10 @@ import (
 	"context"
 	"time"
 
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
-	"tools.xdoubleu.com/internal/app"
-	"tools.xdoubleu.com/internal/kit/pagination"
+	"tools.xdoubleu.com/kit/api/pagination"
+	"tools.xdoubleu.com/platform/api/app"
+	"tools.xdoubleu.com/platform/api/consumption"
 )
 
 type hitRates interface {

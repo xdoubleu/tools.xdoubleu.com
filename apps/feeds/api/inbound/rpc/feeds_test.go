@@ -15,8 +15,8 @@ import (
 	"tools.xdoubleu.com/apps/feeds/api/internal/feedstest"
 	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
 	"tools.xdoubleu.com/gen/feeds/v1/feedsv1connect"
-	"tools.xdoubleu.com/internal/kit/pagination"
-	"tools.xdoubleu.com/internal/kit/webfetch"
+	"tools.xdoubleu.com/kit/api/pagination"
+	"tools.xdoubleu.com/kit/api/webfetch"
 )
 
 // waitForFeedPollHealth waits until feedID's etag is stored. The import writes

@@ -12,8 +12,8 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
-	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/kit/testhelper"
+	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // articlePageHTML builds an HTML page with enough content for readability

@@ -11,7 +11,7 @@ import (
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
-	"tools.xdoubleu.com/internal/kit/constants"
+	"tools.xdoubleu.com/kit/api/constants"
 )
 
 // seededRepoID is the repo the migration seeds, which tasks default to here.

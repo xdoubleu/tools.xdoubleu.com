@@ -9,7 +9,7 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
+	"tools.xdoubleu.com/platform/api/consumption"
 )
 
 // Source is an app exporting its consumed items.

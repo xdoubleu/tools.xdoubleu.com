@@ -14,8 +14,8 @@ import (
 	"tools.xdoubleu.com/apps/books/api/bookstest"
 	observabilityv1 "tools.xdoubleu.com/gen/observability/v1"
 	"tools.xdoubleu.com/gen/observability/v1/observabilityv1connect"
-	"tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/mocks"
+	"tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/mocks"
 )
 
 // stubStorageScanRunner records scan starts without R2.

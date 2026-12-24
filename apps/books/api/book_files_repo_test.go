@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/internal/kit/database"
+	"tools.xdoubleu.com/kit/api/database"
 )
 
 // addUniqueBook inserts a book with no ISBN so each call gets a distinct UUID

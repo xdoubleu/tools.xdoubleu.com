@@ -6,7 +6,7 @@ import (
 
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/learningpathstest"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
+	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
 //nolint:gochecknoglobals //needed for tests

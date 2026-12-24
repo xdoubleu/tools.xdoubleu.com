@@ -10,7 +10,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
+	"tools.xdoubleu.com/platform/api/consumption"
 )
 
 const consumptionUserID = "books-consumption-test-user"

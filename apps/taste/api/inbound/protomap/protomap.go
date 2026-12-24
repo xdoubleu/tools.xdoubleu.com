@@ -5,10 +5,10 @@ package protomap
 import (
 	"time"
 
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
 	"tools.xdoubleu.com/apps/taste/api/internal/services"
 	tastev1 "tools.xdoubleu.com/gen/taste/v1"
+	"tools.xdoubleu.com/platform/api/consumption"
 )
 
 // Event maps one consumption event.

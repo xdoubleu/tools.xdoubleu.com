@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	obs "tools.xdoubleu.com/internal/platform/obs"
+	obs "tools.xdoubleu.com/platform/api/obs"
 )
 
 const alertRulesJSON = `{"status":"success","data":{"groups":[` +

@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/oauth2"
 
-	"tools.xdoubleu.com/internal/config"
-	"tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/platform/connectflow"
+	"tools.xdoubleu.com/platform/api/config"
+	"tools.xdoubleu.com/platform/api/connectflow"
+	"tools.xdoubleu.com/platform/api/domain"
 )
 
 // withStubProvider points "sentry" at conf until cleanup.

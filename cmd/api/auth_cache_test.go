@@ -9,11 +9,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/kit/testhelper"
-	"tools.xdoubleu.com/internal/platform/auth"
-	"tools.xdoubleu.com/internal/platform/mailer"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/platform/api/auth"
+	"tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/mailer"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // TestAuthCacheServesAndInvalidates: a cached role survives a DB change until

@@ -15,10 +15,10 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/sync/errgroup"
 
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
-	"tools.xdoubleu.com/internal/app"
-	"tools.xdoubleu.com/internal/kit/openrouter"
+	"tools.xdoubleu.com/kit/api/openrouter"
+	"tools.xdoubleu.com/platform/api/app"
+	"tools.xdoubleu.com/platform/api/consumption"
 )
 
 const (

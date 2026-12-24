@@ -5,7 +5,7 @@ import (
 
 	"tools.xdoubleu.com/apps/todos/api/inbound/protomap"
 	todosv1 "tools.xdoubleu.com/gen/todos/v1"
-	"tools.xdoubleu.com/internal/connecttools"
+	"tools.xdoubleu.com/platform/api/connecttools"
 )
 
 func (h *Handler) ListProjects(

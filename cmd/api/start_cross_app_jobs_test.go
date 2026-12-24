@@ -8,8 +8,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/platform/jobqueue"
+	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/jobqueue"
 )
 
 // duplicateCollectorJob collides with the collector job's ID to reach its AddJob

@@ -12,7 +12,7 @@ import (
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/learningpathstest"
 	lpdb "tools.xdoubleu.com/apps/learningpaths/api/internal/outbound/postgres"
 	learningpathsv1 "tools.xdoubleu.com/gen/learningpaths/v1"
-	"tools.xdoubleu.com/internal/kit/crypto"
+	"tools.xdoubleu.com/kit/api/crypto"
 )
 
 func TestConnectTodoist_RequestsCommaSeparatedScopes(t *testing.T) {

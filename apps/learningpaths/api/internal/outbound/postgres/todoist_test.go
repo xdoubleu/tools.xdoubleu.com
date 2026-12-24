@@ -8,8 +8,8 @@ import (
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/learningpathstest"
 	lpdb "tools.xdoubleu.com/apps/learningpaths/api/internal/outbound/postgres"
-	"tools.xdoubleu.com/internal/kit/crypto"
-	"tools.xdoubleu.com/internal/kit/database"
+	"tools.xdoubleu.com/kit/api/crypto"
+	"tools.xdoubleu.com/kit/api/database"
 )
 
 // seedPath adds a path with one module and one item for owner, returning the

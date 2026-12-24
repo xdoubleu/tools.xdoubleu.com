@@ -15,8 +15,8 @@ import (
 	"tools.xdoubleu.com/apps/games/api/internal/services"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 	gamesv1connect "tools.xdoubleu.com/gen/games/v1/gamesv1connect"
-	"tools.xdoubleu.com/internal/kit/testhelper"
-	sharedmocks "tools.xdoubleu.com/internal/mocks"
+	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // zeroAchievementsSteamClient returns one unachieved achievement, landing the

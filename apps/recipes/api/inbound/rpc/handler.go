@@ -8,9 +8,9 @@ import (
 
 	"tools.xdoubleu.com/apps/recipes/api/internal/services"
 	"tools.xdoubleu.com/gen/recipes/v1/recipesv1connect"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/kit/contexttools"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/kit/api/contexttools"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 // Handler serves the RecipesService RPCs.

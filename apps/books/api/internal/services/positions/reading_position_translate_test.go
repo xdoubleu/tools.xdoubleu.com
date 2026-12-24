@@ -21,7 +21,7 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/mocks"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
 	"tools.xdoubleu.com/apps/books/api/internal/services/conversion"
-	"tools.xdoubleu.com/internal/kit/database"
+	"tools.xdoubleu.com/kit/api/database"
 )
 
 type fakeKEPUBFiles struct {

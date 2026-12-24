@@ -15,9 +15,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/testhelper"
 	"tools.xdoubleu.com/internal/platform/factory"
+	"tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 const alertSecret = "alert-secret"

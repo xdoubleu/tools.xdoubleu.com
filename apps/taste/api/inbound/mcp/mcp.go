@@ -8,15 +8,15 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/proto"
 
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	"tools.xdoubleu.com/apps/taste/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/taste/api/internal/services"
 	tastev1 "tools.xdoubleu.com/gen/taste/v1"
-	"tools.xdoubleu.com/internal/connecttools"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/kit/contexttools"
-	"tools.xdoubleu.com/internal/platform/mcptools"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/kit/api/contexttools"
+	"tools.xdoubleu.com/platform/api/connecttools"
+	"tools.xdoubleu.com/platform/api/consumption"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 const mcpAppName = "taste"

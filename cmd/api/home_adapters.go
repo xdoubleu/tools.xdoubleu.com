@@ -11,7 +11,7 @@ import (
 	movies "tools.xdoubleu.com/apps/movies/api"
 	shoppinglist "tools.xdoubleu.com/apps/shoppinglist/api"
 	"tools.xdoubleu.com/internal/platform/factory"
-	"tools.xdoubleu.com/internal/platform/home"
+	"tools.xdoubleu.com/platform/api/home"
 )
 
 // Adapters from each app's exported Today method to the ports the home

@@ -5,13 +5,13 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	platformmcp "tools.xdoubleu.com/internal/platform/mcp"
-	"tools.xdoubleu.com/internal/platform/obs"
+	platformmcp "tools.xdoubleu.com/platform/api/mcp"
+	"tools.xdoubleu.com/platform/api/obs"
 )
 
 // The apps MCP server exposes each app's read RPCs plus admin observability
 // tools over streamable HTTP. Tools are gated by per-app access or
-// obs.requireObservability. The observability tools live in internal/platform/obs.
+// obs.requireObservability. The observability tools live in platform/api/obs.
 // Deliberate mutations are opt-in per app behind a write grant.
 // Vendor wrappers are retired in favour of wardcase.
 

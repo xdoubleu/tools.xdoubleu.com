@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"time"
 
-	internalmodels "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/platform/auth"
+	"tools.xdoubleu.com/platform/api/auth"
+	internalmodels "tools.xdoubleu.com/platform/api/domain"
 )
 
 // SteamJobID identifies the Steam sync job, which users can force-run.

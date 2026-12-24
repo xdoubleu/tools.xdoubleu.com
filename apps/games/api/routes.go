@@ -9,7 +9,7 @@ import (
 	gamesmcp "tools.xdoubleu.com/apps/games/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/games/api/inbound/rpc"
 	gamesv1connect "tools.xdoubleu.com/gen/games/v1/gamesv1connect"
-	iapp "tools.xdoubleu.com/internal/app"
+	iapp "tools.xdoubleu.com/platform/api/app"
 )
 
 func (a *Games) Routes(prefix string, mux *http.ServeMux) {

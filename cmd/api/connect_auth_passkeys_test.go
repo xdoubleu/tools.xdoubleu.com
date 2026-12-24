@@ -23,7 +23,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	authv1 "tools.xdoubleu.com/gen/auth/v1"
-	"tools.xdoubleu.com/internal/kit/testhelper"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 func requireCode(t *testing.T, err error, want connect.Code) {

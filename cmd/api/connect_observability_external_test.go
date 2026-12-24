@@ -15,13 +15,13 @@ import (
 	"golang.org/x/oauth2"
 
 	observabilityv1 "tools.xdoubleu.com/gen/observability/v1"
-	"tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/kit/httpclient"
-	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/platform/github"
-	"tools.xdoubleu.com/internal/platform/oauthconn"
-	"tools.xdoubleu.com/internal/platform/sentryapi"
+	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/kit/api/httpclient"
+	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/github"
+	"tools.xdoubleu.com/platform/api/oauthconn"
+	"tools.xdoubleu.com/platform/api/sentryapi"
 )
 
 func stubTok(token string) oauthconn.TokenFunc {

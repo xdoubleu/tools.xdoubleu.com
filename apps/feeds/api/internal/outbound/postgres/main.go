@@ -1,7 +1,7 @@
 package postgres
 
 import (
-	"tools.xdoubleu.com/internal/kit/database/postgres"
+	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
 type Repositories struct {

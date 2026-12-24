@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
-	"tools.xdoubleu.com/apps/internal/progresshistory"
-	"tools.xdoubleu.com/internal/kit/database"
+	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/platform/api/consumption"
+	"tools.xdoubleu.com/platform/api/progresshistory"
 )
 
 var errStore = errors.New("store failed")

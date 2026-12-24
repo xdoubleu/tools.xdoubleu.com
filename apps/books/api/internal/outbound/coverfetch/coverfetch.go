@@ -9,8 +9,8 @@ import (
 	"net/http"
 	"time"
 
-	"tools.xdoubleu.com/internal/config"
-	"tools.xdoubleu.com/internal/kit/safedial"
+	"tools.xdoubleu.com/kit/api/safedial"
+	"tools.xdoubleu.com/platform/api/config"
 )
 
 // fetchTimeout: the cover read path fetches inline in a public handler, so a

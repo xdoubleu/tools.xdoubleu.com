@@ -13,7 +13,7 @@ import (
 	trainslive "tools.xdoubleu.com/apps/trains/api/inbound/live"
 	"tools.xdoubleu.com/apps/trains/api/internal/domain"
 	"tools.xdoubleu.com/apps/trains/api/internal/services"
-	"tools.xdoubleu.com/internal/kit/logging"
+	"tools.xdoubleu.com/kit/api/logging"
 )
 
 // fakeDetailFetcher lets JourneyWS be tested without a database.

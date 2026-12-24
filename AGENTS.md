@@ -4,7 +4,7 @@ The map for any coding agent. Setup and operating steps are in [README.md](READM
 
 ## Map
 
-- The repo root is the server's Go module: Go 1.27, one binary serving every app over ConnectRPC plus the web build ([notes](apps/AGENTS.md)). Apps in `apps/<name>/`, registered in `cmd/api/apps.go` (**migrations run in registration order**); shared code in `internal/{kit,platform}`.
+- The repo root is the server's Go module: Go 1.27, one binary serving every app over ConnectRPC plus the web build ([notes](apps/AGENTS.md)). Apps in `apps/<name>/`, registered in `cmd/api/apps.go` (**migrations run in registration order**); shared code in `kit/api` and `platform/api` (the factory in `internal/platform/factory`).
 - `web/` — Vite / React SPA served by the api.
 - `proto/` — every app's protos.
 - `factory-runner/` — the Mac helper that pairs with the board and runs jobs.
@@ -16,10 +16,10 @@ Read a module's own `AGENTS.md` before working in it, and its unit's `docs/<unit
 
 ## Red zones
 
-Changes here need extra care and the owner's eye: auth and the OAuth server (`internal/platform/auth`, `identity`), agent grants (`mcptools`), the job sandbox and egress (`wardcase/vm`), factory tokens and the GitHub App, migrations, and deploy secrets.
+Changes here need extra care and the owner's eye: auth and the OAuth server (`platform/api/auth`, `identity`), agent grants (`mcptools`), the job sandbox and egress (`wardcase/vm`), factory tokens and the GitHub App, migrations, and deploy secrets.
 
 - **Never push to `main`**: it deploys without re-testing. Never merge on red CI; only Renovate auto-merges.
-- Every fetch of a **user-supplied URL** goes through `internal/kit/safedial`, never a bare `http.Client`.
+- Every fetch of a **user-supplied URL** goes through `kit/api/safedial`, never a bare `http.Client`.
 - A deploy secret is listed in three agreeing places (`make lint/kamal-secrets`).
 - A migration that changes an existing column's meaning needs a backfill or a comment saying why not.
 - Never skip, disable or quarantine a test, or bypass hooks or signing, unless a human asks for that specific exception.

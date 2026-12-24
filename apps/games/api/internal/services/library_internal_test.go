@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
+	"tools.xdoubleu.com/platform/api/consumption"
 )
 
 // game builds a played game with only what gameSignal reads.

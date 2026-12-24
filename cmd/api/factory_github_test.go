@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/config"
+	"tools.xdoubleu.com/platform/api/config"
 )
 
 func TestTheFactoryGitHubAppIsWiredOnlyWhenUsable(t *testing.T) {

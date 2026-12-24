@@ -7,8 +7,8 @@ import (
 
 	games "tools.xdoubleu.com/apps/games/api"
 	"tools.xdoubleu.com/apps/games/api/internal/gamestest"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/kit/testhelper"
+	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 //nolint:gochecknoglobals //needed for tests

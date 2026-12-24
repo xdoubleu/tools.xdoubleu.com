@@ -10,7 +10,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
-	"tools.xdoubleu.com/internal/kit/logging"
+	"tools.xdoubleu.com/kit/api/logging"
 )
 
 // TestFetchHardcoverByISBN_MissFallsBackToSearch is a regression test for a

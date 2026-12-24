@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
+	"tools.xdoubleu.com/kit/api/database"
 )
 
 // verdict is what the board saw of an auto task's signal.

@@ -10,19 +10,19 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"tools.xdoubleu.com/internal/app"
-	"tools.xdoubleu.com/internal/config"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/kit/threading"
-	"tools.xdoubleu.com/internal/platform/auth"
 	fconnect "tools.xdoubleu.com/internal/platform/factory/connect"
 	"tools.xdoubleu.com/internal/platform/factory/internal/jobs"
 	"tools.xdoubleu.com/internal/platform/factory/internal/repositories"
 	"tools.xdoubleu.com/internal/platform/factory/internal/services"
-	"tools.xdoubleu.com/internal/platform/jobqueue"
-	"tools.xdoubleu.com/internal/platform/observability"
-	"tools.xdoubleu.com/internal/platform/sentryapi"
-	"tools.xdoubleu.com/internal/platform/slack"
+	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/kit/api/threading"
+	"tools.xdoubleu.com/platform/api/app"
+	"tools.xdoubleu.com/platform/api/auth"
+	"tools.xdoubleu.com/platform/api/config"
+	"tools.xdoubleu.com/platform/api/jobqueue"
+	"tools.xdoubleu.com/platform/api/observability"
+	"tools.xdoubleu.com/platform/api/sentryapi"
+	"tools.xdoubleu.com/platform/api/slack"
 )
 
 //go:embed migrations/*.sql

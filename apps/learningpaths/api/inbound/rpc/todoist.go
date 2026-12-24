@@ -8,7 +8,7 @@ import (
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/services"
 	learningpathsv1 "tools.xdoubleu.com/gen/learningpaths/v1"
 	"tools.xdoubleu.com/gen/learningpaths/v1/learningpathsv1connect"
-	"tools.xdoubleu.com/internal/connecttools"
+	"tools.xdoubleu.com/platform/api/connecttools"
 )
 
 // TodoistHandler serves the TodoistService RPCs.

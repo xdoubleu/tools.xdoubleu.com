@@ -8,8 +8,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/apps/todos/api/internal/domain"
-	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
+	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
 // viewName is the key the task list query switches on.

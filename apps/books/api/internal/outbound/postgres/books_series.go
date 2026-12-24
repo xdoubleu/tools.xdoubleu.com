@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
+	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
 // SetBookSeries overwrites a book's series; nil clears it.

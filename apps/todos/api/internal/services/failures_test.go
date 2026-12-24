@@ -13,8 +13,8 @@ import (
 	"tools.xdoubleu.com/apps/todos/api/internal/domain"
 	tododb "tools.xdoubleu.com/apps/todos/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/todos/api/internal/services"
-	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/kit/testhelper"
+	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 var errInjected = errors.New("injected database failure")

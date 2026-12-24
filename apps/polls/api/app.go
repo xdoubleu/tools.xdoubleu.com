@@ -9,10 +9,10 @@ import (
 
 	pollsdb "tools.xdoubleu.com/apps/polls/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/polls/api/internal/services"
-	"tools.xdoubleu.com/internal/app"
-	"tools.xdoubleu.com/internal/config"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/platform/auth"
+	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/platform/api/app"
+	"tools.xdoubleu.com/platform/api/auth"
+	"tools.xdoubleu.com/platform/api/config"
 )
 
 //go:embed migrations/*.sql

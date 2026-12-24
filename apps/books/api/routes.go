@@ -10,7 +10,7 @@ import (
 	"tools.xdoubleu.com/apps/books/api/inbound/rpc"
 	booksserver "tools.xdoubleu.com/apps/books/api/inbound/web"
 	booksv1connect "tools.xdoubleu.com/gen/books/v1/booksv1connect"
-	iapp "tools.xdoubleu.com/internal/app"
+	iapp "tools.xdoubleu.com/platform/api/app"
 )
 
 func (a *Books) booksRoutes(prefix string, mux *http.ServeMux) {

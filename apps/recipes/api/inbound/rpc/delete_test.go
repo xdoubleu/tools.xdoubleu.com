@@ -10,7 +10,7 @@ import (
 
 	"tools.xdoubleu.com/apps/recipes/api/internal/recipestest"
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
-	shareddomain "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 // A meal-plan row blocks the delete and the recipe stays. This package's

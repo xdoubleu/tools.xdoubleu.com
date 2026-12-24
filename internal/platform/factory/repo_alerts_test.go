@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/kit/testhelper"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 func postRepoAlert(t *testing.T, env jobEnv, repoID, token, body string) int {

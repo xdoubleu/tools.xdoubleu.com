@@ -10,7 +10,7 @@ import (
 	"tools.xdoubleu.com/apps/feeds/api/inbound/rpc"
 	"tools.xdoubleu.com/apps/feeds/api/inbound/web"
 	"tools.xdoubleu.com/gen/feeds/v1/feedsv1connect"
-	iapp "tools.xdoubleu.com/internal/app"
+	iapp "tools.xdoubleu.com/platform/api/app"
 )
 
 func (a *Feeds) Routes(prefix string, mux *http.ServeMux) {

@@ -7,8 +7,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	"tools.xdoubleu.com/apps/taste/api/internal/services"
+	"tools.xdoubleu.com/platform/api/consumption"
 )
 
 func TestDigest(t *testing.T) {

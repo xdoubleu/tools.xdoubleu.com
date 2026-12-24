@@ -10,8 +10,8 @@ import (
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
 	lpdb "tools.xdoubleu.com/apps/learningpaths/api/internal/outbound/postgres"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/crypto"
+	"tools.xdoubleu.com/kit/api/crypto"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 // TestLearningPathsRepository_ErrorPropagation forces every method's error

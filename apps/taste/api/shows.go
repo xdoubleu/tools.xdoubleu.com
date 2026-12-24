@@ -4,7 +4,7 @@ import (
 	"context"
 	"strconv"
 
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
+	"tools.xdoubleu.com/platform/api/consumption"
 )
 
 // showSource exports the favourite shows as the podcasts domain's events.

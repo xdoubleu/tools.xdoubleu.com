@@ -17,11 +17,11 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
 	"tools.xdoubleu.com/apps/books/api/internal/vendormocks"
-	"tools.xdoubleu.com/internal/config"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/kit/testhelper"
-	sharedmocks "tools.xdoubleu.com/internal/mocks"
+	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/config"
+	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 var testApp *books.Books //nolint:gochecknoglobals //needed for tests

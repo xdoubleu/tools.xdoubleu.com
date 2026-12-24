@@ -3,8 +3,8 @@ package services
 import (
 	"time"
 
-	"tools.xdoubleu.com/internal/platform/auth"
-	"tools.xdoubleu.com/internal/platform/family"
+	"tools.xdoubleu.com/platform/api/auth"
+	"tools.xdoubleu.com/platform/api/family"
 )
 
 type Services struct {

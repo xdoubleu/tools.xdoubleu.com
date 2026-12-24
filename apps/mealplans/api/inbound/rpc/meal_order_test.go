@@ -10,7 +10,7 @@ import (
 
 	"tools.xdoubleu.com/apps/mealplans/api/internal/mealplanstest"
 	mealplansv1 "tools.xdoubleu.com/gen/mealplans/v1"
-	shareddomain "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 func TestGetPlan_KeepsSlotOrderAfterUpdate(t *testing.T) {

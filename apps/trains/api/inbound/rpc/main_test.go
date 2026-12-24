@@ -7,7 +7,7 @@ import (
 	trains "tools.xdoubleu.com/apps/trains/api"
 	"tools.xdoubleu.com/apps/trains/api/internal/trainstest"
 	"tools.xdoubleu.com/gen/trains/v1/trainsv1connect"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
+	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
 //nolint:gochecknoglobals //needed for tests

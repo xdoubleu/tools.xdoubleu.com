@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
-	"tools.xdoubleu.com/internal/kit/database"
+	"tools.xdoubleu.com/kit/api/database"
 )
 
 // InboundEmail is the metadata of an email Resend received; the body is

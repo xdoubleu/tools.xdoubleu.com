@@ -1,0 +1,35 @@
+package obs
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/github"
+	"tools.xdoubleu.com/platform/api/oauthconn"
+)
+
+const securityEventsScope = "security_events"
+
+// securityAlertsError explains a failed fetch. On a denial it names
+// security_events when the connection's granted scope doesn't list it.
+func (h *obsConnectHandler) securityAlertsError(
+	ctx context.Context, err error,
+) string {
+	if !errors.Is(err, github.ErrAccessDenied) {
+		return fmt.Sprintf("security alerts unavailable: %v", err)
+	}
+
+	_, conn, connErr := h.deps.OAuthConnRepo.Get(ctx, domain.OAuthProviderGithub)
+	if connErr == nil &&
+		!oauthconn.HasScopes(conn.GrantedScope, []string{securityEventsScope}) {
+		return fmt.Sprintf(
+			"GitHub denied access to security alerts: the connection's granted "+
+				"scope %q lacks %s; reconnect GitHub on /monitoring/connections "+
+				"to grant it (%v)",
+			conn.GrantedScope, securityEventsScope, err,
+		)
+	}
+	return fmt.Sprintf("GitHub denied access to security alerts: %v", err)
+}

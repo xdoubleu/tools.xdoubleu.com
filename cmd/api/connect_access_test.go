@@ -12,8 +12,8 @@ import (
 
 	accessv1 "tools.xdoubleu.com/gen/access/v1"
 	"tools.xdoubleu.com/gen/access/v1/accessv1connect"
-	"tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/platform/auth"
+	"tools.xdoubleu.com/platform/api/auth"
+	"tools.xdoubleu.com/platform/api/domain"
 )
 
 func accessClient(t *testing.T) accessv1connect.AccessServiceClient {

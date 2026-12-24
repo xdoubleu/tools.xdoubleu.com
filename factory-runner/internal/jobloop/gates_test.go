@@ -97,7 +97,7 @@ func TestGateExcerptKeepsTheFailingPackage(t *testing.T) {
 		"        \t            \texpected: 3\n" +
 		"        \t            \tactual  : 4\n" +
 		"FAIL\n" +
-		"FAIL\ttools.xdoubleu.com/internal/connecttools\t0.012s\n")
+		"FAIL\ttools.xdoubleu.com/platform/api/connecttools\t0.012s\n")
 	for i := range 120 {
 		fmt.Fprintf(&b, "ok  \ttools.xdoubleu.com/internal/late%d\t0.1s\n", i)
 	}
@@ -108,7 +108,7 @@ func TestGateExcerptKeepsTheFailingPackage(t *testing.T) {
 	assert.LessOrEqual(t, len(got), 3000)
 	assert.Contains(t, got, "--- FAIL: TestParse")
 	assert.Contains(t, got, "expected: 3")
-	assert.Contains(t, got, "FAIL\ttools.xdoubleu.com/internal/connecttools")
+	assert.Contains(t, got, "FAIL\ttools.xdoubleu.com/platform/api/connecttools")
 	assert.Contains(t, got, "make: ***")
 	assert.NotContains(t, got, "(cached)")
 	assert.NotContains(t, got, "[no test files]")

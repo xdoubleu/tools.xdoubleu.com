@@ -13,10 +13,10 @@ import (
 	"tools.xdoubleu.com/apps/feeds/api/inbound/jobs"
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
 	"tools.xdoubleu.com/apps/feeds/api/internal/services"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/platform/mailer"
-	"tools.xdoubleu.com/internal/platform/notifications"
+	"tools.xdoubleu.com/kit/api/logging"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/mailer"
+	"tools.xdoubleu.com/platform/api/notifications"
 )
 
 type fakePrefs struct {

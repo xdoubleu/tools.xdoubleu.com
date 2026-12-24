@@ -11,11 +11,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	movies "tools.xdoubleu.com/apps/movies/api"
 	"tools.xdoubleu.com/apps/movies/api/internal/services"
 	moviesv1 "tools.xdoubleu.com/gen/movies/v1"
-	sharedmocks "tools.xdoubleu.com/internal/mocks"
+	"tools.xdoubleu.com/platform/api/consumption"
+	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 )
 
 func TestFindTitle(t *testing.T) {

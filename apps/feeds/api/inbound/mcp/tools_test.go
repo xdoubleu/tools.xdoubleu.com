@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/feedstest"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
+	"tools.xdoubleu.com/kit/api/constants"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 func newMCPSession(t *testing.T, user *shareddomain.User) *mcp.ClientSession {

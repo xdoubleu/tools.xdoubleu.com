@@ -9,10 +9,10 @@ import (
 
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	"tools.xdoubleu.com/cmd/wiring"
-	"tools.xdoubleu.com/internal/kit/crypto"
-	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/kit/testhelper"
-	sharedmocks "tools.xdoubleu.com/internal/mocks"
+	"tools.xdoubleu.com/kit/api/crypto"
+	"tools.xdoubleu.com/kit/api/logging"
+	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 func TestListActivePaths(t *testing.T) {

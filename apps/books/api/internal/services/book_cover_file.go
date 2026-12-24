@@ -18,7 +18,7 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/ebooks"
 	"tools.xdoubleu.com/apps/books/api/internal/services/conversion"
 	"tools.xdoubleu.com/apps/books/api/internal/sniff"
-	"tools.xdoubleu.com/internal/kit/database"
+	"tools.xdoubleu.com/kit/api/database"
 )
 
 // GetUserBookCover is GetBookCover for one of userID's books: when the book

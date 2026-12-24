@@ -13,8 +13,8 @@ import (
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/mocks"
-	iapp "tools.xdoubleu.com/internal/app"
-	"tools.xdoubleu.com/internal/kit/logging"
+	"tools.xdoubleu.com/kit/api/logging"
+	iapp "tools.xdoubleu.com/platform/api/app"
 )
 
 func externalBookPath() domain.LearningPath {

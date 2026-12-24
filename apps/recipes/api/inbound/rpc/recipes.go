@@ -9,7 +9,7 @@ import (
 	"tools.xdoubleu.com/apps/recipes/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/recipes/api/internal/services"
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
-	"tools.xdoubleu.com/internal/connecttools"
+	"tools.xdoubleu.com/platform/api/connecttools"
 )
 
 func (h *Handler) ListRecipes(

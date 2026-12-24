@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/games/api/internal/services"
-	"tools.xdoubleu.com/internal/kit/httpclient"
+	"tools.xdoubleu.com/kit/api/httpclient"
 )
 
 // StoreURL is the public Steam store.

@@ -11,8 +11,8 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
-	"tools.xdoubleu.com/internal/app"
-	"tools.xdoubleu.com/internal/kit/database"
+	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/platform/api/app"
 )
 
 // ErrUpstream is returned when iTunes can't be reached or answers badly.

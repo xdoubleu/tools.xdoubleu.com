@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
+	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
 // AddSeriesEntry records a wanted series; an existing entry is kept as is.

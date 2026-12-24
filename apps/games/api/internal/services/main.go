@@ -4,10 +4,10 @@ import (
 	"context"
 	"log/slog"
 
-	"tools.xdoubleu.com/apps/internal/progressws"
-	"tools.xdoubleu.com/internal/config"
-	"tools.xdoubleu.com/internal/platform/auth"
-	"tools.xdoubleu.com/internal/platform/jobqueue"
+	"tools.xdoubleu.com/platform/api/auth"
+	"tools.xdoubleu.com/platform/api/config"
+	"tools.xdoubleu.com/platform/api/jobqueue"
+	"tools.xdoubleu.com/platform/api/progressws"
 )
 
 type Services struct {

@@ -10,9 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
-	"tools.xdoubleu.com/internal/kit/openrouter"
+	"tools.xdoubleu.com/kit/api/openrouter"
+	"tools.xdoubleu.com/platform/api/consumption"
 )
 
 // memStore records what the service saved.

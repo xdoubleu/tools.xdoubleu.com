@@ -15,7 +15,7 @@ import (
 	"golang.org/x/net/html"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
-	"tools.xdoubleu.com/internal/kit/webfetch"
+	"tools.xdoubleu.com/kit/api/webfetch"
 )
 
 // ErrNoPostsFound is returned when discoverPostLinks finds no plausible post

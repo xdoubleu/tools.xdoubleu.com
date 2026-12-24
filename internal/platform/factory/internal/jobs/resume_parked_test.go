@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/kit/logging"
 	"tools.xdoubleu.com/internal/platform/factory/internal/jobs"
+	"tools.xdoubleu.com/kit/api/logging"
 )
 
 type fakeResumer struct {

@@ -13,14 +13,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/factory"
-	"tools.xdoubleu.com/internal/platform/identity/agentaccounts"
+	"tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/identity/agentaccounts"
 )
 
 // fakeAccounts stands in for the agent account store: the factory only knows it
 // through factory.JobAccounts, and the store itself is tested against its own
-// tables in internal/platform/identity/agentaccounts.
+// tables in platform/api/identity/agentaccounts.
 type fakeAccounts struct {
 	mu       sync.Mutex
 	accounts map[uuid.UUID]*accountOf

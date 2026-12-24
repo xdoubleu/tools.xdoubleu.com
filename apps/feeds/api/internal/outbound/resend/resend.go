@@ -9,8 +9,8 @@ import (
 	"io"
 	"net/http"
 
-	"tools.xdoubleu.com/internal/kit/httpclient"
-	"tools.xdoubleu.com/internal/platform/communication/httptools"
+	"tools.xdoubleu.com/kit/api/httpclient"
+	"tools.xdoubleu.com/platform/api/communication/httptools"
 )
 
 // DefaultBaseURL is Resend's production API.

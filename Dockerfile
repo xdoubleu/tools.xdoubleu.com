@@ -45,6 +45,8 @@ COPY apps ./apps
 COPY cmd ./cmd
 COPY gen ./gen
 COPY internal ./internal
+COPY kit ./kit
+COPY platform ./platform
 
 # RELEASE is read from the env at runtime; no -X stamp.
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-w -s" -o ./bin/api ./cmd/api

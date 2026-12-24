@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
+	"tools.xdoubleu.com/kit/api/database"
 )
 
 // syncLingering records every open same-repo pull request with auto-merge armed,

@@ -13,8 +13,8 @@ import (
 
 	familyv1 "tools.xdoubleu.com/gen/family/v1"
 	"tools.xdoubleu.com/gen/family/v1/familyv1connect"
-	"tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/platform/family"
+	"tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/family"
 )
 
 // erroringFamilyService fails every method to reach CodeInternal branches.

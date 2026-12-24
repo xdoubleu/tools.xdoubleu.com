@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
+	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
 // GetSeriesGames returns userID's listed games that belong to a Wikidata

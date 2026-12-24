@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	shoppinglistv1 "tools.xdoubleu.com/gen/shoppinglist/v1"
-	"tools.xdoubleu.com/internal/connecttools"
+	"tools.xdoubleu.com/platform/api/connecttools"
 )
 
 func (h *Handler) ListStores(

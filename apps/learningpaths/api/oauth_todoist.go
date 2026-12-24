@@ -4,9 +4,9 @@ import (
 	"log/slog"
 	"net/http"
 
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/kit/contexttools"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/kit/api/contexttools"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 // todoistOAuthCallbackRoute is the browser leg of the per-user Todoist OAuth

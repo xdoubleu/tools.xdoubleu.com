@@ -9,9 +9,9 @@ import (
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/services"
 	"tools.xdoubleu.com/gen/learningpaths/v1/learningpathsv1connect"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/kit/contexttools"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/kit/api/contexttools"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 // Handler serves the LearningPathsService RPCs.

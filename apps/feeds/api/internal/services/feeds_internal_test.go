@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
-	"tools.xdoubleu.com/internal/mocks"
+	"tools.xdoubleu.com/platform/api/mocks"
 )
 
 func TestTitleOrDefault(t *testing.T) {

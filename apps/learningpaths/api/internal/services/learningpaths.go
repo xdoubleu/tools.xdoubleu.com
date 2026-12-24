@@ -9,8 +9,8 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
-	iapp "tools.xdoubleu.com/internal/app"
-	"tools.xdoubleu.com/internal/kit/database"
+	"tools.xdoubleu.com/kit/api/database"
+	iapp "tools.xdoubleu.com/platform/api/app"
 )
 
 // LearningPathsStore is the storage surface LearningPathService needs.

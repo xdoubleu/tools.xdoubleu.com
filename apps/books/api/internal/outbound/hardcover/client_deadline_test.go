@@ -14,7 +14,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/hardcover"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/internal/kit/logging"
+	"tools.xdoubleu.com/kit/api/logging"
 )
 
 // A caller with a deadline (a request) gets fewer attempts, so a 5xx streak

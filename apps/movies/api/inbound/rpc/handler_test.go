@@ -12,9 +12,9 @@ import (
 	moviesdb "tools.xdoubleu.com/apps/movies/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/movies/api/internal/services"
 	moviesv1 "tools.xdoubleu.com/gen/movies/v1"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
-	sharedmocks "tools.xdoubleu.com/internal/mocks"
+	"tools.xdoubleu.com/kit/api/constants"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 )
 
 func TestHandler_GetStatsErrors(t *testing.T) {

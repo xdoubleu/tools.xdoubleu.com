@@ -10,7 +10,7 @@ import (
 	"tools.xdoubleu.com/apps/recipes/api/internal/domain"
 	"tools.xdoubleu.com/apps/recipes/api/internal/services"
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
-	"tools.xdoubleu.com/internal/connecttools"
+	"tools.xdoubleu.com/platform/api/connecttools"
 )
 
 const msgRecipeOnMealPlan = "This recipe is used in a meal plan; remove it there first."

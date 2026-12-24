@@ -3,10 +3,10 @@ package services
 import (
 	"log/slog"
 
-	"tools.xdoubleu.com/internal/kit/threading"
-	"tools.xdoubleu.com/internal/kit/webfetch"
-	"tools.xdoubleu.com/internal/platform/auth"
-	"tools.xdoubleu.com/internal/platform/notifications"
+	"tools.xdoubleu.com/kit/api/threading"
+	"tools.xdoubleu.com/kit/api/webfetch"
+	"tools.xdoubleu.com/platform/api/auth"
+	"tools.xdoubleu.com/platform/api/notifications"
 )
 
 type Services struct {

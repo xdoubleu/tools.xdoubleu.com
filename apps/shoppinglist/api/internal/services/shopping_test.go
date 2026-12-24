@@ -13,7 +13,7 @@ import (
 	"tools.xdoubleu.com/apps/shoppinglist/api/internal/domain"
 	"tools.xdoubleu.com/apps/shoppinglist/api/internal/mocks"
 	"tools.xdoubleu.com/apps/shoppinglist/api/internal/services"
-	"tools.xdoubleu.com/internal/kit/database"
+	"tools.xdoubleu.com/kit/api/database"
 )
 
 var errNotFound = database.ErrResourceNotFound

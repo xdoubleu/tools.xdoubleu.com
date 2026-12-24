@@ -5,8 +5,8 @@ import (
 
 	"golang.org/x/oauth2"
 
-	"tools.xdoubleu.com/internal/platform/auth"
-	"tools.xdoubleu.com/internal/platform/oauthconn"
+	"tools.xdoubleu.com/platform/api/auth"
+	"tools.xdoubleu.com/platform/api/oauthconn"
 )
 
 type Services struct {

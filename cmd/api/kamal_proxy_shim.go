@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"tools.xdoubleu.com/internal/platform/observability"
+	"tools.xdoubleu.com/platform/api/observability"
 )
 
 // stripAPIPathPrefix strips /api in-process. kamal-proxy routes every path to

@@ -14,9 +14,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/platform/github"
-	"tools.xdoubleu.com/internal/platform/sentryapi"
+	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/github"
+	"tools.xdoubleu.com/platform/api/sentryapi"
 )
 
 // appsToolNames lists every tool /apps/mcp registers. Keep in sync with each

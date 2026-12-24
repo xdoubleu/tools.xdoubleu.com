@@ -4,7 +4,7 @@ import (
 	"errors"
 	"log/slog"
 
-	"tools.xdoubleu.com/internal/kit/webfetch"
+	"tools.xdoubleu.com/kit/api/webfetch"
 )
 
 // ErrNoReadableContent is returned when readability extraction finds no

@@ -16,22 +16,22 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	"tools.xdoubleu.com/apps/taste/api/inbound/jobs"
 	"tools.xdoubleu.com/apps/taste/api/internal/outbound/itunes"
 	tastedb "tools.xdoubleu.com/apps/taste/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/taste/api/internal/services"
 	"tools.xdoubleu.com/apps/taste/api/internal/showsmigrations"
-	"tools.xdoubleu.com/internal/app"
-	"tools.xdoubleu.com/internal/config"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/kit/openrouter"
-	"tools.xdoubleu.com/internal/platform/auth"
-	"tools.xdoubleu.com/internal/platform/family"
-	"tools.xdoubleu.com/internal/platform/jobqueue"
-	"tools.xdoubleu.com/internal/platform/mcptools"
-	"tools.xdoubleu.com/internal/platform/notifications"
-	"tools.xdoubleu.com/internal/platform/observability"
+	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/kit/api/openrouter"
+	"tools.xdoubleu.com/platform/api/app"
+	"tools.xdoubleu.com/platform/api/auth"
+	"tools.xdoubleu.com/platform/api/config"
+	"tools.xdoubleu.com/platform/api/consumption"
+	"tools.xdoubleu.com/platform/api/family"
+	"tools.xdoubleu.com/platform/api/jobqueue"
+	"tools.xdoubleu.com/platform/api/mcptools"
+	"tools.xdoubleu.com/platform/api/notifications"
+	"tools.xdoubleu.com/platform/api/observability"
 )
 
 //go:embed migrations/*.sql

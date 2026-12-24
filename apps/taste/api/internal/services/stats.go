@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
+	"tools.xdoubleu.com/platform/api/consumption"
 )
 
 // topN caps the ranked tags and creators.

@@ -58,7 +58,7 @@ claude mcp add --transport http tools-apps https://tools.xdoubleu.com/api/apps/m
 
 Auth is
 first-party MCP OAuth 2.1: the api is both resource server and authorization
-server (`internal/platform/identity/oauth2as`, dynamic client registration + PKCE; the web
+server (`platform/api/identity/oauth2as`, dynamic client registration + PKCE; the web
 `/oauth/consent` page shows approval).
 The same AS is a general OIDC provider →
 [platform engineering](docs/platform/engineering.md).

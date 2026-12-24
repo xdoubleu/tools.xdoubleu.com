@@ -12,7 +12,7 @@ import (
 
 	"tools.xdoubleu.com/apps/recipes/api/internal/recipestest"
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
-	shareddomain "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 func connectErr(err error) *connect.Error {

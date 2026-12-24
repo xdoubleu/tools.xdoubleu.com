@@ -10,9 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	"tools.xdoubleu.com/apps/taste/api/internal/tastetest"
 	tastev1 "tools.xdoubleu.com/gen/taste/v1"
+	"tools.xdoubleu.com/platform/api/consumption"
 )
 
 type staticSource []consumption.Event

@@ -16,9 +16,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/internal/kit/testhelper"
 	"tools.xdoubleu.com/internal/platform/factory"
 	"tools.xdoubleu.com/internal/platform/factory/githubapp"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 const webhookSecret = "hook-secret"

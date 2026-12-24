@@ -13,12 +13,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	taste "tools.xdoubleu.com/apps/taste/api"
 	"tools.xdoubleu.com/apps/taste/api/internal/tastetest"
 	tastev1 "tools.xdoubleu.com/gen/taste/v1"
-	"tools.xdoubleu.com/internal/kit/logging"
-	sharedmocks "tools.xdoubleu.com/internal/mocks"
+	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/consumption"
+	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 )
 
 func TestMain(m *testing.M) {

@@ -13,11 +13,11 @@ import (
 	"tools.xdoubleu.com/apps/trains/api/internal/mocks"
 	trainsdb "tools.xdoubleu.com/apps/trains/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/trains/api/internal/services"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/kit/testhelper"
-	"tools.xdoubleu.com/internal/platform/mcptools"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/kit/api/database/postgres"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/mcptools"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 type noTopics struct{}

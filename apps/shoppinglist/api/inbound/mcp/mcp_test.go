@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	shoppinglistv1 "tools.xdoubleu.com/gen/shoppinglist/v1"
-	"tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/platform/api/domain"
 )
 
 func newMCPSession(t *testing.T, user *domain.User) *mcp.ClientSession {

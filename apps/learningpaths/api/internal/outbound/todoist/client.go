@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/services"
-	"tools.xdoubleu.com/internal/kit/httpclient"
-	"tools.xdoubleu.com/internal/platform/oauthconn"
+	"tools.xdoubleu.com/kit/api/httpclient"
+	"tools.xdoubleu.com/platform/api/oauthconn"
 )
 
 //nolint:gochecknoglobals // overridable in tests

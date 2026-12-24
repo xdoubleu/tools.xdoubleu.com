@@ -9,11 +9,11 @@ import (
 	"github.com/google/uuid"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/internal/kit/database"
 	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 	"tools.xdoubleu.com/internal/platform/factory/internal/domain/reviewpolicy"
 	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 	"tools.xdoubleu.com/internal/platform/factory/present"
+	"tools.xdoubleu.com/kit/api/database"
 )
 
 func (h *taskConnectHandler) RunTask(

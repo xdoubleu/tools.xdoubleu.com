@@ -14,10 +14,10 @@ import (
 
 	todos "tools.xdoubleu.com/apps/todos/api"
 	"tools.xdoubleu.com/gen/todos/v1/todosv1connect"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/kit/testhelper"
-	sharedmocks "tools.xdoubleu.com/internal/mocks"
+	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/kit/api/logging"
+	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // UserID is the signed-in user of the mocked auth service.

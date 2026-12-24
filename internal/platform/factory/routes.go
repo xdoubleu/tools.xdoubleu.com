@@ -6,11 +6,11 @@ import (
 	connectv2 "connectrpc.com/connect/v2"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	iapp "tools.xdoubleu.com/internal/app"
 	fconnect "tools.xdoubleu.com/internal/platform/factory/connect"
 	fhttp "tools.xdoubleu.com/internal/platform/factory/http"
 	"tools.xdoubleu.com/internal/platform/factory/internal/webhook"
 	fmcp "tools.xdoubleu.com/internal/platform/factory/mcp"
+	iapp "tools.xdoubleu.com/platform/api/app"
 )
 
 func (a *Factory) Routes(prefix string, mux *http.ServeMux) {

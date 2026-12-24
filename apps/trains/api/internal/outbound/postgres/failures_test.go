@@ -12,9 +12,9 @@ import (
 
 	"tools.xdoubleu.com/apps/trains/api/internal/domain"
 	trainsdb "tools.xdoubleu.com/apps/trains/api/internal/outbound/postgres"
-	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/kit/testhelper"
+	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // updatedDB reports one updated row and runs nothing.

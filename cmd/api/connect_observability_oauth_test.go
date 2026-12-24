@@ -12,10 +12,10 @@ import (
 	"golang.org/x/oauth2"
 
 	observabilityv1 "tools.xdoubleu.com/gen/observability/v1"
-	"tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/platform/github"
-	"tools.xdoubleu.com/internal/platform/oauthconn"
-	obs "tools.xdoubleu.com/internal/platform/obs"
+	"tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/github"
+	"tools.xdoubleu.com/platform/api/oauthconn"
+	obs "tools.xdoubleu.com/platform/api/obs"
 )
 
 // githubScopes is read from the real config so tests can't drift.

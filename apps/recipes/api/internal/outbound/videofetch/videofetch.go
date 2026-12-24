@@ -15,8 +15,8 @@ import (
 	"strings"
 
 	"tools.xdoubleu.com/apps/recipes/api/internal/services"
-	"tools.xdoubleu.com/internal/kit/safedial"
-	"tools.xdoubleu.com/internal/platform/communication/httptools"
+	"tools.xdoubleu.com/kit/api/safedial"
+	"tools.xdoubleu.com/platform/api/communication/httptools"
 )
 
 const (

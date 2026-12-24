@@ -9,9 +9,9 @@ import (
 
 	movies "tools.xdoubleu.com/apps/movies/api"
 	moviesv1 "tools.xdoubleu.com/gen/movies/v1"
-	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/kit/testhelper"
-	sharedmocks "tools.xdoubleu.com/internal/mocks"
+	"tools.xdoubleu.com/kit/api/logging"
+	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 func TestListWatching(t *testing.T) {
