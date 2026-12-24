@@ -4,6 +4,7 @@ How Factory is built, and the technical decisions behind it.
 
 ## Constraints
 
+- The factory is an app like any other, not part of the platform.
 - The runner is two processes: a Swift menu-bar app owns everything Mac-native, and the Go runner does the work. Go never wraps AppKit.
 - The runner pulls work; the Mac accepts no inbound connection.
 

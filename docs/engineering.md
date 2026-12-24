@@ -31,6 +31,7 @@ kit/{api,web}                       helpers that know no app
 cmd/                                wires it all together
 ```
 
+- Every app follows this layout, however small; an app with one subject only leaves out the subject folder. Reading one teaches reading all of them.
 - An app never imports another app, on either side. An app may use the platform and kit; the platform may use kit.
 
 Within `api/`, code is grouped by subject first, layer second. The layout shows which way each adapter faces (ports and adapters).
@@ -49,7 +50,8 @@ apps/<app>/api/
 - `domain` and `services` never import `inbound` or `outbound`.
 - Each inbound adapter owns its input and output types and maps them to the domain; a proto contract's messages count as those types.
 - An inbound folder is named for who drives it or why, not for the protocol: `kobo` for the e-reader, `files` for what the browser loads by URL. `rpc` is the app's general API.
-- Migrations and the app's wiring stay at the app level.
+- Only wiring, migrations and tests spanning subjects sit at the app level.
+- A fake of an outbound adapter sits beside it, as `<system>test`.
 - A subject's domain never imports another subject's domain: domain logic that depends on each other is one subject. Services may use other subjects, never in a circle.
 - Tests sit beside the code they test. Only tests spanning subjects stay at the app level.
 
@@ -60,6 +62,16 @@ apps/<app>/api/
 - Something is domain if the app would still need it with its data coming from somewhere else. Settings for reaching an outside system are not.
 - The web keeps no second copy: data from the API keeps its generated proto type, narrowed with `Pick` where less is needed. Business rules stay in Go.
 - Types for what the server never sees (form drafts, UI state) live in `lib/<subject>/types.ts` in the app's `web/`, and component props beside their component. Tests take types from the code they test.
+
+## Design
+
+- A type, interface or file has one job. Size limits, checked by lint, keep it that way.
+- Something over a limit is cut along the domain: by subject, and by who uses it, so that each consumer depends only on what it calls. Splitting it into parts and putting them back together does not count.
+
+## Data
+
+- An app reads and writes only its own tables; what it needs from another app it declares as a port, which `cmd/` connects to that app.
+- Apps that need each other's tables are one app.
 
 ## Web
 

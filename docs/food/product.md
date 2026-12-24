@@ -9,11 +9,11 @@ Cooking for the family: recipes, a meal plan and the shopping it needs.
 
 ## Components
 
-- **Recipes**, **meal plans** and **shopping list** are one unit but three apps, each its own entry in navigation so it is a tap away rather than buried.
+- **Recipes**, **meal plans** and **shopping list** are one app with one grant, each with its own entry in navigation so it is a tap away rather than buried.
 
 ## Not
 
-- One combined food app: reaching the shopping list in a shop would take too many taps.
+- One entry in navigation for all of food: reaching the shopping list in a shop would take too many taps.
 
 ## Tried and rejected
 
