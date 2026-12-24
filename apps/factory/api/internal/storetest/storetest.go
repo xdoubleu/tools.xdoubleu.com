@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/factory/api/internal/ciagreement"
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
 	"tools.xdoubleu.com/apps/factory/api/internal/joblog"
 	"tools.xdoubleu.com/apps/factory/api/internal/services"
@@ -30,7 +31,7 @@ type Stores struct {
 	Linked    services.LinkedPullRequestStore
 	Lingering services.LingeringPullRequestStore
 	Routines  services.RoutineStore
-	CI        services.CIAgreementStore
+	CI        ciagreement.Store
 }
 
 // Fresh returns stores with no tasks and default settings. Repos left by

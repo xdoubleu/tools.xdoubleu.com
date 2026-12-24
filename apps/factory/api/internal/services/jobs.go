@@ -43,8 +43,6 @@ type JobService struct {
 	linked    LinkedPullRequestStore
 	lingering LingeringPullRequestStore
 	routines  RoutineStore
-	// ciAgreements compares local-ci with ci-pass.
-	ciAgreements CIAgreementStore
 	// imageDigest is nil when parked tasks are never resumed.
 	imageDigest DigestSource
 	// threads is nil when alerts post nothing to Slack.
