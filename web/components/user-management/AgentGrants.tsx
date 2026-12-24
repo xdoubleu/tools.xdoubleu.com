@@ -6,12 +6,10 @@ export const AGENT_APPS = [
   'factory',
   'books',
   'feeds',
+  'food',
   'games',
   'learningpaths',
-  'mealplans',
   'movies',
-  'recipes',
-  'shoppinglist',
   'taste',
   'trains'
 ]

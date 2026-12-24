@@ -94,11 +94,8 @@ func NewApps(
 	apps.addApp(feedsApp)
 	gamesApp := games.New(ctx, authService, logger, cfg, db)
 	apps.addApp(gamesApp)
-	apps.addApp(food.NewRecipes(ctx, authService, logger, cfg, db, familyRepo))
-	mealplansApp := food.NewMealPlans(ctx, authService, logger, cfg, db, familyRepo)
-	apps.addApp(mealplansApp)
-	shoppinglistApp := food.NewShoppingList(ctx, authService, logger, cfg, db, familyRepo)
-	apps.addApp(shoppinglistApp)
+	foodApp := food.New(ctx, authService, logger, cfg, db, familyRepo)
+	apps.addApp(foodApp)
 	// trains has no schema dependencies, so its position is free.
 	apps.addApp(trains.New(ctx, authService, logger, cfg, db))
 	// learningpaths has no schema dependencies. It takes booksApp/feedsApp to
@@ -167,8 +164,8 @@ func NewApps(
 	return &platform, &apps, booksApp, feedsApp, homeApps{
 		Books:         booksApp,
 		Feeds:         feedsApp,
-		MealPlans:     mealplansApp,
-		ShoppingList:  shoppinglistApp,
+		MealPlans:     foodApp.MealPlans,
+		ShoppingList:  foodApp.ShoppingList,
 		Movies:        moviesApp,
 		LearningPaths: learningpathsApp,
 		Factory:       factoryApp,
@@ -219,8 +216,6 @@ var appDependsOn = map[string][]string{
 	appFeeds:        {appBooks},
 	"games":         {appBooks},
 	"learningpaths": {appBooks, appFeeds},
-	"mealplans":     {"recipes"},
-	"shoppinglist":  {"mealplans", "recipes"},
 }
 
 // DisabledApps maps an app's name to why it is disabled.

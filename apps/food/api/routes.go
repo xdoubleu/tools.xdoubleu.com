@@ -1,7 +1,6 @@
 package food
 
 import (
-	"fmt"
 	"net/http"
 
 	connectv2 "connectrpc.com/connect/v2"
@@ -16,74 +15,35 @@ import (
 	iapp "tools.xdoubleu.com/platform/api/app"
 )
 
-func (a *Recipes) Routes(prefix string, mux *http.ServeMux) {
-	iapp.MountConnect(
-		mux,
-		a.Logger,
-		func(next http.HandlerFunc) http.HandlerFunc {
-			return a.services.Auth.AppAccess(prefix, next)
-		},
-		func(s *connectv2.Server) {
-			recipesv1connect.RegisterRecipesServiceHandler(
-				s,
-				rpc.NewRecipesHandler(a.services.Recipes),
-			)
-		},
-	)
-}
+// Routes mounts every subject behind the food grant.
+func (a *Food) Routes(prefix string, mux *http.ServeMux) {
+	access := func(next http.HandlerFunc) http.HandlerFunc {
+		return a.MealPlans.services.Auth.AppAccess(prefix, next)
+	}
 
-// RegisterMCPTools exposes the app's read RPCs, a video-text fetch and
-// draft-preserving create/update write tools, scoped to the caller's family.
-func (a *Recipes) RegisterMCPTools(srv *mcp.Server) {
-	foodmcp.RegisterRecipes(srv, a.services.Recipes, a.services.Videos)
-}
-
-func (a *MealPlans) Routes(prefix string, mux *http.ServeMux) {
-	p := fmt.Sprintf("/%s", prefix)
-
-	// iCal feed (public, no auth) — must precede ConnectRPC registration.
+	// iCal feed (public, no auth) — must precede ConnectRPC registration. The
+	// path predates the food app: calendars are subscribed to it.
 	mux.Handle(
-		fmt.Sprintf("GET %s/ical/", p),
-		mealplansical.NewHandler(a.services.Plans, a.Logger),
+		"GET /mealplans/ical/",
+		mealplansical.NewHandler(a.MealPlans.services.Plans, a.Logger),
 	)
 
-	iapp.MountConnect(
-		mux,
-		a.Logger,
-		func(next http.HandlerFunc) http.HandlerFunc {
-			return a.services.Auth.AppAccess(prefix, next)
-		},
-		func(s *connectv2.Server) {
-			mealplansv1connect.RegisterMealPlansServiceHandler(
-				s,
-				rpc.NewMealPlansHandler(a.services.Plans),
-			)
-		},
-	)
+	iapp.MountConnect(mux, a.Logger, access, func(s *connectv2.Server) {
+		recipesv1connect.RegisterRecipesServiceHandler(
+			s, rpc.NewRecipesHandler(a.Recipes.services.Recipes),
+		)
+		mealplansv1connect.RegisterMealPlansServiceHandler(
+			s, rpc.NewMealPlansHandler(a.MealPlans.services.Plans),
+		)
+		shoppinglistv1connect.RegisterShoppingListServiceHandler(
+			s, rpc.NewShoppingListHandler(a.ShoppingList.services.Shopping),
+		)
+	})
 }
 
-// RegisterMCPTools exposes the app's read-only RPCs as MCP tools.
-func (a *MealPlans) RegisterMCPTools(srv *mcp.Server) {
-	foodmcp.RegisterMealPlans(srv, a.services.Plans)
-}
-
-func (a *ShoppingList) Routes(prefix string, mux *http.ServeMux) {
-	iapp.MountConnect(
-		mux,
-		a.Logger,
-		func(next http.HandlerFunc) http.HandlerFunc {
-			return a.services.Auth.AppAccess(prefix, next)
-		},
-		func(s *connectv2.Server) {
-			shoppinglistv1connect.RegisterShoppingListServiceHandler(
-				s,
-				rpc.NewShoppingListHandler(a.services.Shopping),
-			)
-		},
-	)
-}
-
-// RegisterMCPTools exposes the app's read-only RPCs as MCP tools.
-func (a *ShoppingList) RegisterMCPTools(srv *mcp.Server) {
-	foodmcp.RegisterShoppingList(srv, a.services.Shopping)
+// RegisterMCPTools exposes the subjects' tools, scoped to the caller's family.
+func (a *Food) RegisterMCPTools(srv *mcp.Server) {
+	foodmcp.RegisterRecipes(srv, a.Recipes.services.Recipes, a.Recipes.services.Videos)
+	foodmcp.RegisterMealPlans(srv, a.MealPlans.services.Plans)
+	foodmcp.RegisterShoppingList(srv, a.ShoppingList.services.Shopping)
 }

@@ -39,10 +39,8 @@ const SHARED_HOOKS = [
 const ALLOWED_EDGES = {
   books: ['feeds'],
   learningpaths: ['books', 'feeds'],
-  mealplans: ['recipes'],
   monitoring: ['feeds'],
-  oauth: ['user-management'],
-  shoppinglist: ['mealplans', 'recipes']
+  oauth: ['user-management']
 }
 const UNRESTRICTED_IMPORTERS = []
 

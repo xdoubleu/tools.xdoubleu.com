@@ -62,7 +62,7 @@ func TestRoutinesClient_ObservabilityOnly(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, allowed.IsError, toolMessage(allowed, err))
 
-	for _, name := range []string{"recipes_list_recipes", "books_get_library"} {
+	for _, name := range []string{"food_list_recipes", "books_get_library"} {
 		//nolint:exhaustruct // only the tool name is required to call it
 		res, callErr := session.CallTool(ctx, &mcp.CallToolParams{Name: name})
 		assert.Containsf(t, strings.ToLower(toolMessage(res, callErr)),

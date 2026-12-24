@@ -9,76 +9,17 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
-	food "tools.xdoubleu.com/apps/food/api"
 	"tools.xdoubleu.com/gen/mealplans/v1/mealplansv1connect"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/kit/api/logging"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/family"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // UserID is the signed-in user of the mocked auth service.
 const UserID = "4001e9cf-3fbe-4b09-863f-bd1654cfbf76"
-
-// Migrator applies another app's migrations. Meal plans read the recipes
-// schema, so tests pass that app in; apps never import each other.
-type Migrator interface {
-	ApplyMigrations(ctx context.Context, db *pgxpool.Pool) error
-}
-
-// New returns the app on fresh mealplans and recipes schemas, and its database.
-func New(recipes Migrator) (*food.MealPlans, postgres.DB) {
-	cfg := testhelper.NewTestConfig()
-	db := testhelper.ConnectTestDB(cfg.DBDsn)
-	app := food.NewMealPlans(
-		context.Background(),
-		sharedmocks.NewMockedAuthService(UserID),
-		logging.NewNopLogger(),
-		cfg,
-		db,
-		family.NewFamilyRepository(db),
-	)
-
-	var err error
-
-	// Drop both schemas so migrations run fresh and in the correct order.
-	if _, err = db.Exec(
-		context.Background(),
-		"DROP SCHEMA IF EXISTS mealplans CASCADE; DROP SCHEMA IF EXISTS recipes CASCADE",
-	); err != nil {
-		panic(err)
-	}
-
-	// Tests share one database; ensure global.families exists.
-	if _, err = db.Exec(context.Background(), `
-		CREATE SCHEMA IF NOT EXISTS global;
-		CREATE TABLE IF NOT EXISTS global.families (
-			id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-			created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-		);
-		CREATE TABLE IF NOT EXISTS global.family_members (
-			user_id TEXT PRIMARY KEY,
-			family_id UUID NOT NULL REFERENCES global.families (id) ON DELETE CASCADE,
-			joined_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-			display_name TEXT NOT NULL DEFAULT ''
-		)`); err != nil {
-		panic(err)
-	}
-
-	if err = recipes.ApplyMigrations(context.Background(), db); err != nil {
-		panic(err)
-	}
-	if err = app.ApplyMigrations(context.Background(), db); err != nil {
-		panic(err)
-	}
-	return app, db
-}
 
 // NewClient serves handler and returns a meal plans client for it.
 func NewClient(

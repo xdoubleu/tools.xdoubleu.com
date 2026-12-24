@@ -111,14 +111,14 @@ func (s *Service) blocks(
 		}
 		return err
 	})
-	add("mealplans", src.Meals != nil, func(ctx context.Context) error {
+	add("food", src.Meals != nil, func(ctx context.Context) error {
 		meals, err := src.Meals.ListTodayMeals(ctx, user.ID, now)
 		if err == nil {
 			out.Meals = &List[Meal]{Items: meals}
 		}
 		return err
 	})
-	add("shoppinglist", src.Shopping != nil, func(ctx context.Context) error {
+	add("food", src.Shopping != nil, func(ctx context.Context) error {
 		n, err := src.Shopping.CountCustomListItems(ctx, user.ID)
 		if err == nil {
 			out.Shopping = &n

@@ -17,7 +17,8 @@ import (
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
-const recipesAppName = "recipes"
+// appName is the grant every food tool needs.
+const appName = "food"
 
 type mcpListRecipesArgs struct {
 	Limit  int32 `json:"limit,omitempty"  jsonschema:"max recipes, default 50"`
@@ -46,19 +47,19 @@ func RegisterRecipes(
 		videos:  videos,
 	}
 
-	mcptools.AddReadTool(srv, recipesAppName, "recipes_list_recipes",
+	mcptools.AddReadTool(srv, appName, "food_list_recipes",
 		"Recipes in the user's family recipe book, sorted by name. "+
 			"Summaries only: instructions and ingredients are omitted, use "+
-			"recipes_get_recipe for those. "+
+			"food_get_recipe for those. "+
 			"Page with limit/offset while has_more is true.", h.mcpListRecipes)
-	mcptools.AddReadTool(srv, recipesAppName, "recipes_get_recipe",
+	mcptools.AddReadTool(srv, appName, "food_get_recipe",
 		"A single recipe with its ingredients scaled to the requested servings.",
 		h.mcpGetRecipe)
-	mcptools.AddWriteTool(srv, recipesAppName, "recipes_create_recipe",
+	mcptools.AddWriteTool(srv, appName, "food_create_recipe",
 		mcpCreateRecipeDescription, h.mcpCreateRecipe)
-	mcptools.AddWriteTool(srv, recipesAppName, "recipes_update_recipe",
+	mcptools.AddWriteTool(srv, appName, "food_update_recipe",
 		mcpUpdateRecipeDescription, h.mcpUpdateRecipe)
-	mcptools.AddReadTool(srv, recipesAppName, "recipes_fetch_video",
+	mcptools.AddReadTool(srv, appName, "food_fetch_video",
 		mcpFetchVideoDescription, h.mcpFetchVideo)
 }
 

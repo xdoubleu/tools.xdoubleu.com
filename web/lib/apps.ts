@@ -39,6 +39,8 @@ export interface AppEntry {
   /** Shown to every signed-in user, whatever their grants. */
   alwaysVisible?: boolean
   adminOnly?: boolean
+  /** The access grant that opens it; defaults to `id`. */
+  grant?: string
   /** Route prefix the app owns; defaults to the first segment of `href`. */
   base?: string
   /** Further route prefixes the app owns, e.g. its dashboard. */
@@ -157,6 +159,7 @@ export const APPS: AppEntry[] = [
   },
   {
     id: 'recipes',
+    grant: 'food',
     label: 'Recipes',
     href: '/recipes/list',
     description: 'Recipe management',
@@ -165,6 +168,7 @@ export const APPS: AppEntry[] = [
   },
   {
     id: 'mealplans',
+    grant: 'food',
     label: 'Meal plans',
     href: '/mealplans',
     description: 'Weekly meal planning',
@@ -173,6 +177,7 @@ export const APPS: AppEntry[] = [
   },
   {
     id: 'shoppinglist',
+    grant: 'food',
     label: 'Shopping list',
     href: '/shoppinglist',
     description: 'Generate shopping lists from meal plans',
@@ -255,7 +260,7 @@ export function visibleApps(user: AppViewer): AppEntry[] {
   return APPS.filter((app) => {
     if (app.alwaysVisible) return true
     if (app.adminOnly) return isAdmin
-    return isAdmin || access.has(app.id)
+    return isAdmin || access.has(app.grant ?? app.id)
   })
 }
 

@@ -11,35 +11,16 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
-	food "tools.xdoubleu.com/apps/food/api"
 	"tools.xdoubleu.com/apps/food/api/internal/shoppinglist/shoppinglisttest"
 	shoppinglistv1 "tools.xdoubleu.com/gen/shoppinglist/v1"
 	"tools.xdoubleu.com/gen/shoppinglist/v1/shoppinglistv1connect"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/family"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 const shoppinglistUserID = shoppinglisttest.UserID
 
-func upstreamApps() []shoppinglisttest.Migrator {
-	cfg := testhelper.NewTestConfig()
-	db := testhelper.ConnectTestDB(cfg.DBDsn)
-	auth := sharedmocks.NewMockedAuthService(shoppinglistUserID)
-	families := family.NewFamilyRepository(db)
-	return []shoppinglisttest.Migrator{
-		food.NewRecipes(
-			context.Background(), auth, logging.NewNopLogger(), cfg, db, families,
-		),
-		food.NewMealPlans(
-			context.Background(), auth, logging.NewNopLogger(), cfg, db, families,
-		),
-	}
-}
-
 func shoppinglistGetRoutes() http.Handler {
-	return testhelper.BuildMux(shoppinglistTestApp)
+	return testhelper.BuildMux(testApp)
 }
 
 func newShoppingClient(t *testing.T) shoppinglistv1connect.ShoppingListServiceClient {

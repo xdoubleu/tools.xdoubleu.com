@@ -20,7 +20,7 @@ func newMCPSession(t *testing.T, user shareddomain.User) *mcp.ClientSession {
 
 	//nolint:exhaustruct // only Name/Version identify the test server
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
-	mealplansTestApp.RegisterMCPTools(srv)
+	testApp.RegisterMCPTools(srv)
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(
 			ctx context.Context, method string, req mcp.Request,
@@ -53,7 +53,7 @@ func TestMCPListPlans_CreatesDefaultPlanForNewUser(t *testing.T) {
 	res, err := session.CallTool(
 		t.Context(),
 		//nolint:exhaustruct // the tool takes no arguments
-		&mcp.CallToolParams{Name: "mealplans_list_plans"},
+		&mcp.CallToolParams{Name: "food_list_plans"},
 	)
 	require.NoError(t, err)
 	require.False(t, res.IsError)
@@ -86,7 +86,7 @@ func TestMCPPlanTools(t *testing.T) {
 		return tc.Text
 	}
 
-	list := call("mealplans_list_plans", nil)
+	list := call("food_list_plans", nil)
 	require.False(t, list.IsError)
 	var parsed struct {
 		Plans []struct {
@@ -97,22 +97,22 @@ func TestMCPPlanTools(t *testing.T) {
 	require.NotEmpty(t, parsed.Plans)
 	planID := parsed.Plans[0].ID
 
-	got := call("mealplans_get_plan", map[string]any{"id": planID})
+	got := call("food_get_plan", map[string]any{"id": planID})
 	require.False(t, got.IsError)
 	assert.Contains(t, text(got), planID)
 	assert.Contains(t, text(got), "isOwner")
 
-	assert.True(t, call("mealplans_get_plan", map[string]any{"id": "nope"}).IsError)
+	assert.True(t, call("food_get_plan", map[string]any{"id": "nope"}).IsError)
 
-	sug := call("mealplans_suggest_recipes", map[string]any{
+	sug := call("food_suggest_recipes", map[string]any{
 		"plan_id": planID, "meal_date": "2026-01-05", "meal_slot": "evening",
 	})
 	require.False(t, sug.IsError)
 
-	assert.True(t, call("mealplans_suggest_recipes", map[string]any{
+	assert.True(t, call("food_suggest_recipes", map[string]any{
 		"plan_id": "nope", "meal_date": "2026-01-05", "meal_slot": "evening",
 	}).IsError)
-	assert.True(t, call("mealplans_suggest_recipes", map[string]any{
+	assert.True(t, call("food_suggest_recipes", map[string]any{
 		"plan_id": planID, "meal_date": "bad", "meal_slot": "evening",
 	}).IsError)
 }

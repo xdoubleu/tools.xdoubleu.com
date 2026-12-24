@@ -23,7 +23,7 @@ func recipesNewMCPSession(t *testing.T, user shareddomain.User) *mcp.ClientSessi
 
 	//nolint:exhaustruct // only Name/Version identify the test server
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
-	recipesTestApp.RegisterMCPTools(srv)
+	testApp.RegisterMCPTools(srv)
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(
 			ctx context.Context, method string, req mcp.Request,
@@ -68,17 +68,17 @@ func callTool(
 
 func mcpUser(id string) shareddomain.User {
 	//nolint:exhaustruct // only ID and AppAccess matter for the gate
-	return shareddomain.User{ID: id, AppAccess: []string{"recipes"}}
+	return shareddomain.User{ID: id, AppAccess: []string{"food"}}
 }
 
-// TestMCPTools_CreateRecipeIsDraft: recipes_create_recipe persists through the
+// TestMCPTools_CreateRecipeIsDraft: food_create_recipe persists through the
 // same service layer as the Connect RPCs and always lands as a draft, even
 // though its arguments carry no is_draft flag.
 func TestMCPTools_CreateRecipeIsDraft(t *testing.T) {
 	session := recipesNewMCPSession(t, mcpUser(recipesUserID))
 
 	created := &recipesv1.CreateRecipeResponse{}
-	callTool(t, session, "recipes_create_recipe", map[string]any{
+	callTool(t, session, "food_create_recipe", map[string]any{
 		"name": "Pasta pesto",
 		"steps": []string{
 			"1. Kook de pasta.",
@@ -98,7 +98,7 @@ func TestMCPTools_CreateRecipeIsDraft(t *testing.T) {
 
 	got := &recipesv1.GetRecipeResponse{}
 	callTool(
-		t, session, "recipes_get_recipe", map[string]any{"id": created.Recipe.Id}, got,
+		t, session, "food_get_recipe", map[string]any{"id": created.Recipe.Id}, got,
 	)
 	recipe := got.Recipe
 	assert.True(t, recipe.IsDraft)
@@ -125,19 +125,19 @@ func TestMCPTools_CreateRecipeIsDraft(t *testing.T) {
 	assert.Equal(t, "pot", byName["basilicum"].Unit)
 	assert.Empty(t, byName["ui"].Unit)
 
-	listJSON := callTool(t, session, "recipes_list_recipes", map[string]any{}, nil)
+	listJSON := callTool(t, session, "food_list_recipes", map[string]any{}, nil)
 	assert.Contains(t, listJSON, created.Recipe.Id)
 	assert.NotContains(t, listJSON, "Kook de pasta",
-		"the list tool leaves instructions to recipes_get_recipe")
+		"the list tool leaves instructions to food_get_recipe")
 }
 
 // TestMCPTools_UpdateRecipe sets categories and ingredient alternatives on an
-// existing recipe through recipes_update_recipe, preserving its draft state.
+// existing recipe through food_update_recipe, preserving its draft state.
 func TestMCPTools_UpdateRecipe(t *testing.T) {
 	session := recipesNewMCPSession(t, mcpUser(recipesUserID))
 
 	created := &recipesv1.CreateRecipeResponse{}
-	callTool(t, session, "recipes_create_recipe", map[string]any{
+	callTool(t, session, "food_create_recipe", map[string]any{
 		"name":          "Pasta of rijst",
 		"steps":         []string{"1. Kook de pasta of rijst."},
 		"base_servings": 2,
@@ -163,7 +163,7 @@ func TestMCPTools_UpdateRecipe(t *testing.T) {
 	// The update drops "tomaten" and adds "rijst" as an alternative to pasta:
 	// UpdateRecipe is a full replacement, so the omitted ingredient must go.
 	got := &recipesv1.GetRecipeResponse{}
-	callTool(t, session, "recipes_update_recipe", map[string]any{
+	callTool(t, session, "food_update_recipe", map[string]any{
 		"id":            created.Recipe.Id,
 		"name":          "Pasta of rijst",
 		"steps":         []string{"1. Kook de pasta of rijst."},
@@ -198,7 +198,7 @@ func TestMCPTools_UpdateRecipeWithoutCaller(t *testing.T) {
 		t.Context(),
 		//nolint:exhaustruct // name and arguments are all a call needs
 		&mcp.CallToolParams{
-			Name:      "recipes_update_recipe",
+			Name:      "food_update_recipe",
 			Arguments: map[string]any{"id": "00000000-0000-0000-0000-000000000000"},
 		},
 	)
@@ -211,13 +211,13 @@ func TestMCPTools_UpdateRecipeWithoutCaller(t *testing.T) {
 func TestMCPTools_WriteErrors(t *testing.T) {
 	session := recipesNewMCPSession(t, mcpUser(recipesUserID))
 	for name, args := range map[string]map[string]any{
-		"recipes_create_recipe": {
+		"food_create_recipe": {
 			"name": "x", "steps": []string{}, "base_servings": 1,
 			"ingredients": []map[string]any{
 				{"name": "y", "amount": 1e300, "unit": "g"},
 			},
 		},
-		"recipes_update_recipe": {
+		"food_update_recipe": {
 			"id": "00000000-0000-0000-0000-000000000001", "name": "x",
 			"steps": []string{}, "base_servings": 1,
 			"ingredients": []map[string]any{}, "meal_type": "", "effort": "",

@@ -46,7 +46,7 @@ func TestListTodayMeals_TodayAndTomorrowEvening(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	meals, err := mealplansTestApp.ListTodayMeals(context.Background(), userID, now)
+	meals, err := testApp.MealPlans.ListTodayMeals(context.Background(), userID, now)
 	require.NoError(t, err)
 
 	names := make([]string, 0, len(meals))

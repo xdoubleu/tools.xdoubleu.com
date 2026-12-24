@@ -14,9 +14,9 @@ import (
 )
 
 func TestCountCustomListItems(t *testing.T) {
-	n, err := shoppinglistTestApp.CountCustomListItems(
+	n, err := testApp.ShoppingList.CountCustomListItems(
 		context.Background(),
-		shoppinglistUserID,
+		userID,
 	)
 	require.NoError(t, err)
 	assert.GreaterOrEqual(t, n, 0)
@@ -25,16 +25,16 @@ func TestCountCustomListItems(t *testing.T) {
 func TestCountCustomListItems_StoreFailure(t *testing.T) {
 	closed := testhelper.ConnectTestDB(testhelper.NewTestConfig().DBDsn)
 	closed.Close()
-	a := food.NewShoppingList(
+	a := food.New(
 		context.Background(),
-		sharedmocks.NewMockedAuthService(shoppinglistUserID),
+		sharedmocks.NewMockedAuthService(userID),
 		logging.NewNopLogger(),
 		testhelper.NewTestConfig(),
 		closed,
 		familyRepo,
-	)
+	).ShoppingList
 
-	_, err := a.CountCustomListItems(context.Background(), shoppinglistUserID)
+	_, err := a.CountCustomListItems(context.Background(), userID)
 
 	assert.Error(t, err)
 }
