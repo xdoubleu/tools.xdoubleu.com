@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books"
+	books "tools.xdoubleu.com/apps/books/api"
 	feeds "tools.xdoubleu.com/apps/feeds/api"
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	mealplans "tools.xdoubleu.com/apps/mealplans/api"

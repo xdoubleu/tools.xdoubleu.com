@@ -24,4 +24,4 @@ bin/
 coverage.html
 coverage.out*
 package-graph.mmd
-apps/books/internal/services/testdata/pdf.local/
+apps/books/api/internal/services/testdata/pdf.local/

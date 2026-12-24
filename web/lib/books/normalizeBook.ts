@@ -1,4 +1,4 @@
-/** Grouping normalization mirroring apps/books/internal/services/book_matching.go. */
+/** Grouping normalization mirroring apps/books/api/internal/services/book_matching.go. */
 
 /** Normalize a raw string: NFD + strip diacritics, lowercase, alphanumeric only. */
 function normalizeString(s: string): string {

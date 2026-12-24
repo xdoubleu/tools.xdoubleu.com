@@ -1,0 +1,152 @@
+package rpc
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"connectrpc.com/connect/v2"
+	"github.com/google/uuid"
+
+	"tools.xdoubleu.com/apps/books/api/inbound/protomap"
+	"tools.xdoubleu.com/apps/books/api/internal/domain"
+	booksv1 "tools.xdoubleu.com/gen/books/v1"
+	shareddomain "tools.xdoubleu.com/internal/domain"
+	"tools.xdoubleu.com/internal/kit/constants"
+	"tools.xdoubleu.com/internal/kit/contexttools"
+)
+
+func (h *Handler) UpdateReadingProgress(
+	ctx context.Context,
+	req *booksv1.UpdateReadingProgressRequest,
+) (*booksv1.UpdateReadingProgressResponse, error) {
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
+	if user == nil {
+		return nil, connect.NewError(
+			connect.CodeUnauthenticated,
+			"unauthorized",
+		)
+	}
+	bookID, err := uuid.Parse(req.BookId)
+	if err != nil {
+		return nil, connect.NewError(
+			connect.CodeInvalidArgument,
+			"invalid book ID",
+		)
+	}
+	position, err := readingPositionFromProto(req.Position)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err.Error()).
+			WithCause(err)
+	}
+	var readAt *time.Time
+	if req.ReadAt != "" {
+		t, parseErr := time.Parse(time.RFC3339Nano, req.ReadAt)
+		if parseErr != nil {
+			return nil, connect.NewError(
+				connect.CodeInvalidArgument,
+				"read_at must be RFC3339",
+			)
+		}
+		readAt = &t
+	}
+	var location *string
+	if req.Location != "" {
+		location = &req.Location
+	}
+	err = h.services.Books.UpdateReadingProgress(
+		ctx,
+		domain.BookReadingState{ //nolint:exhaustruct //UpdatedAt set by DB
+			UserID:   user.ID,
+			BookID:   bookID,
+			Source:   req.Source,
+			Percent:  int(req.Percent),
+			Location: location,
+			Position: position,
+			ReadAt:   readAt,
+		},
+	)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &booksv1.UpdateReadingProgressResponse{}, nil
+}
+
+// GetReadingState returns an empty state when the book has none yet.
+func (h *Handler) GetReadingState(
+	ctx context.Context,
+	req *booksv1.GetReadingStateRequest,
+) (*booksv1.GetReadingStateResponse, error) {
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
+	if user == nil {
+		return nil, connect.NewError(
+			connect.CodeUnauthenticated,
+			"unauthorized",
+		)
+	}
+	bookID, err := uuid.Parse(req.BookId)
+	if err != nil {
+		return nil, connect.NewError(
+			connect.CodeInvalidArgument,
+			"invalid book ID",
+		)
+	}
+	view, err := h.services.Library.ReadingState(ctx, user.ID, bookID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return protomap.ReadingStateResponse(view), nil
+}
+
+// TranslateReadingPosition adds the forms GetReadingState would.
+func (h *Handler) TranslateReadingPosition(
+	ctx context.Context,
+	req *booksv1.TranslateReadingPositionRequest,
+) (*booksv1.TranslateReadingPositionResponse, error) {
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
+	if user == nil {
+		return nil, connect.NewError(
+			connect.CodeUnauthenticated,
+			"unauthorized",
+		)
+	}
+	bookID, err := uuid.Parse(req.BookId)
+	if err != nil {
+		return nil, connect.NewError(
+			connect.CodeInvalidArgument,
+			"invalid book ID",
+		)
+	}
+	position, err := readingPositionFromProto(req.Position)
+	if err == nil && position == nil {
+		err = errors.New("position is required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err.Error()).
+			WithCause(err)
+	}
+	pos, page := h.services.Library.TranslatePosition(ctx, user.ID, bookID, *position)
+	return &booksv1.TranslateReadingPositionResponse{
+		Position:     protomap.ReadingPositionToProto(pos),
+		PhysicalPage: protomap.Int32FromInt(page),
+	}, nil
+}
+
+// readingPositionFromProto accepts nil, {href, offset >= 0} or {page >= 1}.
+func readingPositionFromProto(
+	p *booksv1.ReadingPosition,
+) (*domain.ReadingPosition, error) {
+	if p == nil {
+		return nil, nil //nolint:nilnil // no position is valid
+	}
+	switch {
+	case p.Page > 0 && p.Href == "" && p.Offset == 0:
+		return &domain.ReadingPosition{Href: "", Offset: 0, Page: int(p.Page)}, nil
+	case p.Href != "" && p.Page == 0 && p.Offset >= 0:
+		return &domain.ReadingPosition{
+			Href: p.Href, Offset: int(p.Offset), Page: 0,
+		}, nil
+	default:
+		return nil, errors.New("position needs href with offset >= 0, or page >= 1")
+	}
+}

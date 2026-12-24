@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"tools.xdoubleu.com/apps/books"
+	books "tools.xdoubleu.com/apps/books/api"
 	feeds "tools.xdoubleu.com/apps/feeds/api"
 	games "tools.xdoubleu.com/apps/games/api"
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
