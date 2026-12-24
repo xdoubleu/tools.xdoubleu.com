@@ -17,14 +17,6 @@ const DOMAIN_HOOKS = {
     'useReadingState'
   ],
   family: ['useFamily'],
-  feeds: [
-    'useFeeds',
-    'useFeedExpiry',
-    'useFeedFilteredItems',
-    'useFeedRuleSuggestions',
-    'useFeedDropSuggestions',
-    'useCuratedFeed'
-  ],
   monitoring: ['useMonitoring'],
   factory: ['useFactory', 'useBoardActions', 'useBoardFilters'],
   'user-management': ['useUserManagement']

@@ -10,7 +10,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books"
 	booksobjectstore "tools.xdoubleu.com/apps/books/pkg/objectstore"
-	"tools.xdoubleu.com/apps/feeds"
+	feeds "tools.xdoubleu.com/apps/feeds/api"
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/learningpathstest"
 	"tools.xdoubleu.com/cmd/wiring"

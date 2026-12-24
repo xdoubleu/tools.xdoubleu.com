@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useSearchLibrary } from '@/hooks/useBooks'
-import { useFeedItems } from '@/hooks/useFeeds'
+import { useFeedItems } from '../../../feeds/web/hooks/useFeeds'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Combobox } from '@/components/ui/combobox'

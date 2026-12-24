@@ -1,5 +1,5 @@
 import { useCurrentUser } from '@/hooks/useAuth'
-import { useUnhealthyFeeds } from '@/hooks/useFeeds'
+import { useUnhealthyFeeds } from '../../../apps/feeds/web/hooks/useFeeds'
 import FeedsCard from './FeedsCard'
 
 // Admin-only RPC (covers every user's feeds).

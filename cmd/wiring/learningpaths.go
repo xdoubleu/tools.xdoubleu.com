@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/books"
-	"tools.xdoubleu.com/apps/feeds"
+	feeds "tools.xdoubleu.com/apps/feeds/api"
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 )
 

@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
-	"tools.xdoubleu.com/apps/feeds"
+	feeds "tools.xdoubleu.com/apps/feeds/api"
 	"tools.xdoubleu.com/internal/config"
 	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/crypto"

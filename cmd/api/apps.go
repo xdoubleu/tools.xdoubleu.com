@@ -12,7 +12,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"tools.xdoubleu.com/apps/books"
-	"tools.xdoubleu.com/apps/feeds"
+	feeds "tools.xdoubleu.com/apps/feeds/api"
 	games "tools.xdoubleu.com/apps/games/api"
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	mealplans "tools.xdoubleu.com/apps/mealplans/api"

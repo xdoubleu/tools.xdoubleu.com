@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/feeds"
+	feeds "tools.xdoubleu.com/apps/feeds/api"
 	"tools.xdoubleu.com/internal/platform/observability/jobs"
 )
 
