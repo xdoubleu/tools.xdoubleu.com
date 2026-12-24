@@ -26,7 +26,6 @@ const DOMAIN_HOOKS = {
     'useCuratedFeed'
   ],
   games: ['useGames'],
-  learningpaths: ['useLearningPaths', 'useTodoistConnection'],
   monitoring: ['useMonitoring'],
   factory: ['useFactory', 'useBoardActions', 'useBoardFilters'],
   taste: ['useTaste', 'useTasteShows', 'useTasteBacklog'],

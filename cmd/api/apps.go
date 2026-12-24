@@ -14,7 +14,7 @@ import (
 	"tools.xdoubleu.com/apps/books"
 	"tools.xdoubleu.com/apps/feeds"
 	"tools.xdoubleu.com/apps/games"
-	"tools.xdoubleu.com/apps/learningpaths"
+	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	mealplans "tools.xdoubleu.com/apps/mealplans/api"
 	movies "tools.xdoubleu.com/apps/movies/api"
 	polls "tools.xdoubleu.com/apps/polls/api"
@@ -23,6 +23,7 @@ import (
 	"tools.xdoubleu.com/apps/taste"
 	todos "tools.xdoubleu.com/apps/todos/api"
 	trains "tools.xdoubleu.com/apps/trains/api"
+	"tools.xdoubleu.com/cmd/wiring"
 	"tools.xdoubleu.com/internal/config"
 	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/kit/crypto"
@@ -107,7 +108,8 @@ func NewApps(
 	// OAuth connections.
 	learningpathsApp := learningpaths.New(
 		ctx,
-		authService, logger, cfg, db, authSealer, booksApp, feedsApp,
+		authService, logger, cfg, db, authSealer,
+		wiring.LearningBooks(booksApp), wiring.LearningFeeds(feedsApp),
 	)
 	apps.addApp(learningpathsApp)
 	// movies has no schema dependencies.

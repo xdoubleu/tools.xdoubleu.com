@@ -6,7 +6,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books"
 	"tools.xdoubleu.com/apps/feeds"
-	"tools.xdoubleu.com/apps/learningpaths"
+	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	mealplans "tools.xdoubleu.com/apps/mealplans/api"
 	movies "tools.xdoubleu.com/apps/movies/api"
 	shoppinglist "tools.xdoubleu.com/apps/shoppinglist/api"

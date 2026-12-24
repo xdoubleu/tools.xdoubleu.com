@@ -12,7 +12,8 @@ import (
 	"tools.xdoubleu.com/internal/kit/database"
 )
 
-type connectionStore interface {
+// Store is one user's connection, as the token source reads and refreshes it.
+type Store interface {
 	Get(
 		ctx context.Context,
 		provider domain.OAuthProvider,
@@ -33,7 +34,7 @@ type TokenFunc func(ctx context.Context) (string, error)
 // NewTokenFunc reads the stored token, refreshes via TokenSource if needed, and
 // persists the rotated token.
 func NewTokenFunc(
-	repo connectionStore, provider domain.OAuthProvider, conf *oauth2.Config,
+	repo Store, provider domain.OAuthProvider, conf *oauth2.Config,
 ) TokenFunc {
 	return func(ctx context.Context) (string, error) {
 		tok, conn, err := repo.Get(ctx, provider)

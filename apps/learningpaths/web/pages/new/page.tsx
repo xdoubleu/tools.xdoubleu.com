@@ -1,0 +1,21 @@
+import { useRouter } from '@/hooks/navigation'
+import LearningPathForm from '../../components/LearningPathForm'
+import { PageContainer } from '@/components/ui/page-container'
+import { PageHeader } from '@/components/ui/page-header'
+
+export default function NewLearningPathPage() {
+  const router = useRouter()
+
+  return (
+    <PageContainer size="form">
+      <PageHeader
+        title="New learning path"
+        breadcrumb={[{ label: 'Learning paths', href: '/learningpaths/list' }, { label: 'New' }]}
+      />
+      <LearningPathForm
+        onSave={(id) => router.push(`/learningpaths/${id}`)}
+        onCancel={() => router.push('/learningpaths/list')}
+      />
+    </PageContainer>
+  )
+}
