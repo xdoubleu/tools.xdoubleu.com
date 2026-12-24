@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/internal/domain"
-	"tools.xdoubleu.com/apps/books/internal/repositories"
 	"tools.xdoubleu.com/apps/books/pkg/hardcover"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 	"tools.xdoubleu.com/apps/books/pkg/unicat"
@@ -469,7 +468,7 @@ func TestExternalToBook_MetadataSourceProvenance(t *testing.T) {
 // GetSourceStats: service passthrough into the service type.
 
 func TestGetSourceStats_Passthrough(t *testing.T) {
-	want := &repositories.SourceStats{ //nolint:exhaustruct // partial
+	want := &domain.SourceStats{ //nolint:exhaustruct // partial
 		TotalBooks:   10,
 		UniCatFound:  7,
 		UniCatUnique: 3,

@@ -23,7 +23,7 @@ const (
 // ErrInvalidPhysicalCopy rejects details out of range.
 var ErrInvalidPhysicalCopy = errors.New("invalid physical copy")
 
-type physicalCopyStore interface {
+type CopyStore interface {
 	GetPhysicalCopy(
 		ctx context.Context, userID string, bookID uuid.UUID,
 	) (*domain.PhysicalCopy, error)
@@ -35,7 +35,7 @@ type physicalCopyStore interface {
 	) error
 }
 
-type physicalStateStore interface {
+type StateStore interface {
 	UpsertIfNewer(ctx context.Context, state domain.BookReadingState) (*time.Time, error)
 	SetPhysicalPosition(
 		ctx context.Context, userID string, bookID uuid.UUID, updatedAt time.Time,
@@ -48,8 +48,8 @@ type physicalStateStore interface {
 type PhysicalService struct {
 	logger       *slog.Logger
 	background   *threading.Background
-	copies       physicalCopyStore
-	states       physicalStateStore
+	copies       CopyStore
+	states       StateStore
 	positions    *PositionService
 	budget       time.Duration
 	buildTimeout time.Duration
@@ -58,8 +58,8 @@ type PhysicalService struct {
 func NewPhysicalService(
 	logger *slog.Logger,
 	background *threading.Background,
-	copies physicalCopyStore,
-	states physicalStateStore,
+	copies CopyStore,
+	states StateStore,
 	positions *PositionService,
 ) *PhysicalService {
 	return &PhysicalService{

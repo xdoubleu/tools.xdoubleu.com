@@ -28,9 +28,6 @@ func (r *BookFilesRepository) Insert(
 	return insertBookFile(ctx, r.db, f)
 }
 
-// ErrBookFileReplaced means Replace found the row to replace already gone.
-var ErrBookFileReplaced = errors.New("book file already replaced")
-
 // Replace deletes staleID and inserts f in one transaction, so readers see
 // one row or the other, never neither. ErrBookFileReplaced when staleID no
 // longer exists (a concurrent Replace won).
@@ -46,7 +43,7 @@ func (r *BookFilesRepository) Replace(
 			return err
 		}
 		if tag.RowsAffected() == 0 {
-			return ErrBookFileReplaced
+			return domain.ErrBookFileReplaced
 		}
 		row, err = insertBookFile(ctx, tx, f)
 		return err

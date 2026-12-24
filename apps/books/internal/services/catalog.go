@@ -10,7 +10,6 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/books/internal/domain"
-	"tools.xdoubleu.com/apps/books/internal/repositories"
 	shareddomain "tools.xdoubleu.com/internal/domain"
 )
 
@@ -24,7 +23,7 @@ var (
 
 	// ErrUnknownSources is returned for a source name the catalog doesn't
 	// track.
-	ErrUnknownSources = repositories.ErrUnknownSources
+	ErrUnknownSources = domain.ErrUnknownSources
 )
 
 const isbn13Length = 13

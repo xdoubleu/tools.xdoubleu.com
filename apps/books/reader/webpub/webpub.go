@@ -95,14 +95,14 @@ type Resource struct {
 // Service derives Readium manifests from stored EPUBs and streams single
 // zip entries. It reads only stored bytes, never a user-supplied URL.
 type Service struct {
-	bookFiles bookFileStore
+	bookFiles BookFileStore
 	archives  *archiveCache
 }
 
 // NewService wires the book-file lookup and the stored-zip opener into a
 // Service.
 func NewService(
-	bookFiles bookFileStore,
+	bookFiles BookFileStore,
 	openStoredZip func(ctx context.Context, key string) (*ebooks.TempZip, error),
 ) *Service {
 	return &Service{

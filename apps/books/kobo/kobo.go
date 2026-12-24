@@ -17,11 +17,11 @@ import (
 // tokens. Tokens are high-entropy secrets embedded in the device's
 // api_endpoint URL; only their SHA-256 hash is stored.
 type Service struct {
-	repo deviceStore
+	repo DeviceStore
 }
 
 // NewService wires the device repository into a Service.
-func NewService(repo deviceStore) *Service {
+func NewService(repo DeviceStore) *Service {
 	return &Service{repo: repo}
 }
 

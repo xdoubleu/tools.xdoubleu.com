@@ -9,8 +9,8 @@ import (
 	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
-// deviceStore is the Kobo device storage the service manages.
-type deviceStore interface {
+// DeviceStore is the Kobo device storage the service manages.
+type DeviceStore interface {
 	CreateKoboDevice(
 		ctx context.Context,
 		userID,

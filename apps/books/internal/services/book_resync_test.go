@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/internal/domain"
-	"tools.xdoubleu.com/apps/books/internal/repositories"
 	"tools.xdoubleu.com/apps/books/pkg/hardcover"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 	"tools.xdoubleu.com/apps/books/pkg/unicat"
@@ -48,7 +47,7 @@ type fakeBooksResync struct {
 	mu           sync.Mutex
 	replaced     map[uuid.UUID][]byte
 	replaceErr   error
-	proposalRows map[uuid.UUID]repositories.ResyncProposalRow
+	proposalRows map[uuid.UUID]domain.ResyncProposalRow
 	deletedIDs   []uuid.UUID
 	deleteErr    error
 	refreshCalls []refreshCall
@@ -57,7 +56,7 @@ type fakeBooksResync struct {
 	scanStatusCalls []scanStatusCall
 	scanStatusErr   error
 
-	sourceStats    *repositories.SourceStats
+	sourceStats    *domain.SourceStats
 	sourceStatsErr error
 
 	uniqueBooks    []domain.Book
@@ -123,7 +122,7 @@ func (f *fakeBooksResync) UpdateResyncScanStatus(
 
 func (f *fakeBooksResync) GetSourceStats(
 	_ context.Context,
-) (*repositories.SourceStats, error) {
+) (*domain.SourceStats, error) {
 	return f.sourceStats, f.sourceStatsErr
 }
 
@@ -146,8 +145,8 @@ func (f *fakeBooksResync) ReplaceResyncProposals(
 
 func (f *fakeBooksResync) ListResyncProposals(
 	_ context.Context,
-) ([]repositories.ResyncProposalRow, error) {
-	out := make([]repositories.ResyncProposalRow, 0, len(f.proposalRows))
+) ([]domain.ResyncProposalRow, error) {
+	out := make([]domain.ResyncProposalRow, 0, len(f.proposalRows))
 	for _, row := range f.proposalRows {
 		out = append(out, row)
 	}
@@ -157,7 +156,7 @@ func (f *fakeBooksResync) ListResyncProposals(
 func (f *fakeBooksResync) GetResyncProposal(
 	_ context.Context,
 	bookID uuid.UUID,
-) (*repositories.ResyncProposalRow, error) {
+) (*domain.ResyncProposalRow, error) {
 	row, ok := f.proposalRows[bookID]
 	if !ok {
 		return nil, database.ErrResourceNotFound
@@ -982,7 +981,7 @@ func TestListResyncProposals_RecomputesDiffers(t *testing.T) {
 	require.NoError(t, err)
 
 	repo := &fakeBooksResync{ //nolint:exhaustruct //zero values fine
-		proposalRows: map[uuid.UUID]repositories.ResyncProposalRow{
+		proposalRows: map[uuid.UUID]domain.ResyncProposalRow{
 			bookID: {Book: book, ProposalsJSON: raw},
 		},
 	}
@@ -1005,7 +1004,7 @@ func TestApplyResyncChoice_KeepLibrary_DismissesWithoutWriting(t *testing.T) {
 	require.NoError(t, err)
 
 	repo := &fakeBooksResync{ //nolint:exhaustruct //zero values fine
-		proposalRows: map[uuid.UUID]repositories.ResyncProposalRow{
+		proposalRows: map[uuid.UUID]domain.ResyncProposalRow{
 			bookID: {Book: book, ProposalsJSON: raw},
 		},
 	}
@@ -1034,7 +1033,7 @@ func TestApplyResyncChoice_ChosenSource_WritesFields(t *testing.T) {
 	require.NoError(t, err)
 
 	repo := &fakeBooksResync{ //nolint:exhaustruct //zero values fine
-		proposalRows: map[uuid.UUID]repositories.ResyncProposalRow{
+		proposalRows: map[uuid.UUID]domain.ResyncProposalRow{
 			bookID: {Book: book, ProposalsJSON: raw},
 		},
 	}
@@ -1075,7 +1074,7 @@ func TestApplyResyncChoice_ChosenSource_BlanksFieldsSourceLacks(t *testing.T) {
 	require.NoError(t, err)
 
 	repo := &fakeBooksResync{ //nolint:exhaustruct //zero values fine
-		proposalRows: map[uuid.UUID]repositories.ResyncProposalRow{
+		proposalRows: map[uuid.UUID]domain.ResyncProposalRow{
 			bookID: {Book: book, ProposalsJSON: raw},
 		},
 	}
@@ -1114,7 +1113,7 @@ func TestApplyResyncChoice_PassesSourceISBNThrough(t *testing.T) {
 	require.NoError(t, err)
 
 	repo := &fakeBooksResync{ //nolint:exhaustruct //zero values fine
-		proposalRows: map[uuid.UUID]repositories.ResyncProposalRow{
+		proposalRows: map[uuid.UUID]domain.ResyncProposalRow{
 			bookID: {Book: book, ProposalsJSON: raw},
 		},
 	}
@@ -1152,7 +1151,7 @@ func TestApplyResyncChoice_UnknownSource_ErrProposalNotFound(t *testing.T) {
 	require.NoError(t, err)
 
 	repo := &fakeBooksResync{ //nolint:exhaustruct //zero values fine
-		proposalRows: map[uuid.UUID]repositories.ResyncProposalRow{
+		proposalRows: map[uuid.UUID]domain.ResyncProposalRow{
 			bookID: {Book: book, ProposalsJSON: raw},
 		},
 	}
@@ -1231,7 +1230,7 @@ func TestSyncBookSource_AppliesLiveFetchAndClearsPendingProposal(t *testing.T) {
 
 	repo := &fakeBooksResync{ //nolint:exhaustruct //zero values fine
 		books: []domain.Book{book},
-		proposalRows: map[uuid.UUID]repositories.ResyncProposalRow{
+		proposalRows: map[uuid.UUID]domain.ResyncProposalRow{
 			bookID: {Book: book, ProposalsJSON: []byte("[]")},
 		},
 	}

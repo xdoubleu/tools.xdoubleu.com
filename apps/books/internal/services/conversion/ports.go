@@ -6,16 +6,15 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/books/internal/domain"
-	"tools.xdoubleu.com/apps/books/internal/repositories"
 )
 
-// bookStore is the book storage the conversion service reads.
-type bookStore interface {
+// BookStore is the book storage the conversion service reads.
+type BookStore interface {
 	GetBookByID(ctx context.Context, bookID uuid.UUID) (*domain.Book, error)
 }
 
-// bookFileStore is the stored-file storage conversion reads and updates.
-type bookFileStore interface {
+// BookFileStore is the stored-file storage conversion reads and updates.
+type BookFileStore interface {
 	CopyFigureStats(ctx context.Context) (int64, error)
 	FindByStorageKeyGlobal(
 		ctx context.Context,
@@ -52,9 +51,9 @@ type bookFileStore interface {
 	UpdateStatus(ctx context.Context, id uuid.UUID, status string) error
 }
 
-// kepubRequestStore is the on-demand KEPUB conversion queue storage.
-type kepubRequestStore interface {
+// KEPUBRequestStore is the on-demand KEPUB conversion queue storage.
+type KEPUBRequestStore interface {
 	Delete(ctx context.Context, userID string, bookID uuid.UUID) error
 	Enqueue(ctx context.Context, userID string, bookID uuid.UUID) error
-	ListOldest(ctx context.Context, limit int) ([]repositories.KEPUBRequest, error)
+	ListOldest(ctx context.Context, limit int) ([]domain.KEPUBRequest, error)
 }

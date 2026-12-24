@@ -8,8 +8,8 @@ import (
 	"tools.xdoubleu.com/apps/books/internal/domain"
 )
 
-// bookFileStore is the stored-file lookup the webpub service reads.
-type bookFileStore interface {
+// BookFileStore is the stored-file lookup the webpub service reads.
+type BookFileStore interface {
 	GetByBookAndFormat(
 		ctx context.Context,
 		userID string,

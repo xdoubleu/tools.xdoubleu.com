@@ -34,13 +34,13 @@ const epubCharsPerPage = 2000
 // FigureService measures the figure density of stored PDFs and EPUBs.
 type FigureService struct {
 	logger      *slog.Logger
-	bookFiles   bookFileStore
+	bookFiles   BookFileStore
 	objectStore objectstore.Client
 }
 
 func NewFigureService(
 	logger *slog.Logger,
-	bookFiles bookFileStore,
+	bookFiles BookFileStore,
 	objectStore objectstore.Client,
 ) *FigureService {
 	return &FigureService{

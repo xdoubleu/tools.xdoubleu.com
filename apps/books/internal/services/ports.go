@@ -7,7 +7,6 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/books/internal/domain"
-	"tools.xdoubleu.com/apps/books/internal/repositories"
 )
 
 // BookStore is the book, library and Kobo-state storage BookService uses.
@@ -69,7 +68,7 @@ type BookStore interface {
 		bookID uuid.UUID,
 	) (domain.KoboSyncBook, error)
 	GetLibrary(ctx context.Context, userID string) ([]domain.UserBook, error)
-	GetSourceStats(ctx context.Context) (*repositories.SourceStats, error)
+	GetSourceStats(ctx context.Context) (*domain.SourceStats, error)
 	GetUserBook(
 		ctx context.Context,
 		userID string,
@@ -86,7 +85,7 @@ type BookStore interface {
 		userID string,
 	) ([]domain.KoboStoreBookStatus, error)
 	ListKoboSyncBooks(ctx context.Context, userID string) ([]domain.KoboSyncBook, error)
-	ListResyncProposals(ctx context.Context) ([]repositories.ResyncProposalRow, error)
+	ListResyncProposals(ctx context.Context) ([]domain.ResyncProposalRow, error)
 	ListShelves(ctx context.Context, userID string) ([]string, error)
 	ListUserBookOwners(ctx context.Context, bookIDs []uuid.UUID) ([]string, error)
 	ListUserBooksInSeries(

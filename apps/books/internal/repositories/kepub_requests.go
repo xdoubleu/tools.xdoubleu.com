@@ -5,14 +5,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"tools.xdoubleu.com/apps/books/internal/domain"
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
-
-// KEPUBRequest is a pending KEPUB conversion.
-type KEPUBRequest struct {
-	UserID string
-	BookID uuid.UUID
-}
 
 // KEPUBRequestsRepository is the queue the web role fills and the workers
 // role drains.
@@ -38,7 +33,7 @@ func (r *KEPUBRequestsRepository) Enqueue(
 func (r *KEPUBRequestsRepository) ListOldest(
 	ctx context.Context,
 	limit int,
-) ([]KEPUBRequest, error) {
+) ([]domain.KEPUBRequest, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT user_id, book_id
 		FROM books.kepub_conversion_requests
@@ -50,9 +45,9 @@ func (r *KEPUBRequestsRepository) ListOldest(
 	}
 	defer rows.Close()
 
-	var out []KEPUBRequest
+	var out []domain.KEPUBRequest
 	for rows.Next() {
-		var req KEPUBRequest
+		var req domain.KEPUBRequest
 		if err = rows.Scan(&req.UserID, &req.BookID); err != nil {
 			return nil, postgres.PgxErrorToHTTPError(err)
 		}

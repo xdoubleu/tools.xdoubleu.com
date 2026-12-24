@@ -14,7 +14,6 @@ import (
 	kepubpkg "github.com/pgaskin/kepubify/v5/kepub"
 
 	"tools.xdoubleu.com/apps/books/internal/domain"
-	"tools.xdoubleu.com/apps/books/internal/repositories"
 	"tools.xdoubleu.com/apps/books/pkg/ebooks"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 	"tools.xdoubleu.com/internal/kit/database"
@@ -53,8 +52,8 @@ func CurrentKEPUBConverterVersion() int16 {
 // Service produces KEPUBs from stored EPUBs or PDFs via EnsureKEPUB.
 type Service struct {
 	logger      *slog.Logger
-	books       bookStore
-	bookFiles   bookFileStore
+	books       BookStore
+	bookFiles   BookFileStore
 	objectStore objectstore.Client
 	converter   EPUBConverter
 	convertPDF  PDFConverter
@@ -64,8 +63,8 @@ type Service struct {
 // select the defaults.
 func NewService(
 	logger *slog.Logger,
-	books bookStore,
-	bookFiles bookFileStore,
+	books BookStore,
+	bookFiles BookFileStore,
 	objectStore objectstore.Client,
 	converter EPUBConverter,
 	convertPDF PDFConverter,
@@ -95,7 +94,7 @@ func (s *Service) EnsureKEPUB(
 	bookID uuid.UUID,
 ) (*domain.BookFile, error) {
 	row, err := s.ensureKEPUB(ctx, userID, bookID)
-	if errors.Is(err, repositories.ErrBookFileReplaced) {
+	if errors.Is(err, domain.ErrBookFileReplaced) {
 		// A concurrent call already replaced the stale row and owns the conversion.
 		return s.bookFiles.GetByBookAndFormat(
 			ctx, userID, bookID, domain.FileFormatKEPUB,

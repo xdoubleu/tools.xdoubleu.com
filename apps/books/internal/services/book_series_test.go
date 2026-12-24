@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/internal/domain"
-	"tools.xdoubleu.com/apps/books/internal/repositories"
 	"tools.xdoubleu.com/apps/books/pkg/hardcover"
 	"tools.xdoubleu.com/apps/books/pkg/objectstore"
 	"tools.xdoubleu.com/internal/kit/logging"
@@ -114,7 +113,7 @@ func TestApplyResyncChoice_WritesSeriesOnlyWhenSourceHasOne(t *testing.T) {
 			raw, err := json.Marshal([]SourceProposal{tc.proposal})
 			require.NoError(t, err)
 			repo := &fakeBooksResync{ //nolint:exhaustruct // zero values fine
-				proposalRows: map[uuid.UUID]repositories.ResyncProposalRow{
+				proposalRows: map[uuid.UUID]domain.ResyncProposalRow{
 					bookID: {
 						//nolint:exhaustruct // partial
 						Book:          domain.Book{ID: bookID, Title: "Mort"},

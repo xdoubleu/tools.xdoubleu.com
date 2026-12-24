@@ -28,8 +28,8 @@ const (
 	spanMapBuildSlots = 2
 )
 
-// kepubFileStore is the slice of BookFilesRepository the translator reads.
-type kepubFileStore interface {
+// FileStore is the slice of BookFilesRepository the translator reads.
+type FileStore interface {
 	GetByBookAndFormat(
 		ctx context.Context, userID string, bookID uuid.UUID, format string,
 	) (*domain.BookFile, error)
@@ -40,7 +40,7 @@ type kepubFileStore interface {
 // positions in the original EPUB.
 type PositionService struct {
 	logger       *slog.Logger
-	files        kepubFileStore
+	files        FileStore
 	objectStore  objectstore.Client
 	cache        *spanMapCache
 	texts        *lruCache[bookTextKey, *bookText]
@@ -59,7 +59,7 @@ type PositionService struct {
 
 func NewPositionService(
 	logger *slog.Logger,
-	files kepubFileStore,
+	files FileStore,
 	objectStore objectstore.Client,
 	budget time.Duration,
 ) *PositionService {

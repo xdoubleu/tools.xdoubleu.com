@@ -10,13 +10,6 @@ import (
 	"tools.xdoubleu.com/internal/kit/database/postgres"
 )
 
-// ResyncProposalRow pairs a catalog book with its stored proposals JSON,
-// passed through opaquely.
-type ResyncProposalRow struct {
-	Book          domain.Book
-	ProposalsJSON []byte
-}
-
 // resyncProposalColumns is bookColumns qualified with "b." plus the proposals blob.
 const resyncProposalColumns = `b.id, b.title, b.authors, b.isbn13, b.cover_url,
 	b.description, b.page_count, b.source_url,
@@ -26,8 +19,8 @@ const resyncProposalColumns = `b.id, b.title, b.authors, b.isbn13, b.cover_url,
 	b.last_resync_at, b.metadata_source,
 	rp.proposals`
 
-func scanResyncProposalRow(row pgx.Row) (*ResyncProposalRow, error) {
-	var out ResyncProposalRow
+func scanResyncProposalRow(row pgx.Row) (*domain.ResyncProposalRow, error) {
+	var out domain.ResyncProposalRow
 	book := &out.Book
 	var seriesName *string
 	var seriesPosition, seriesPositionEnd *float64
@@ -97,7 +90,7 @@ func (repo *BooksRepository) ReplaceResyncProposals(
 // ListResyncProposals returns every stored proposal with its book, by title.
 func (repo *BooksRepository) ListResyncProposals(
 	ctx context.Context,
-) ([]ResyncProposalRow, error) {
+) ([]domain.ResyncProposalRow, error) {
 	query := `
 		SELECT ` + resyncProposalColumns + `
 		FROM books.resync_proposals rp
@@ -111,7 +104,7 @@ func (repo *BooksRepository) ListResyncProposals(
 	}
 	defer rows.Close()
 
-	var out []ResyncProposalRow
+	var out []domain.ResyncProposalRow
 	for rows.Next() {
 		book, scanErr := scanResyncProposalRow(rows)
 		if scanErr != nil {
@@ -129,7 +122,7 @@ func (repo *BooksRepository) ListResyncProposals(
 func (repo *BooksRepository) GetResyncProposal(
 	ctx context.Context,
 	bookID uuid.UUID,
-) (*ResyncProposalRow, error) {
+) (*domain.ResyncProposalRow, error) {
 	query := `
 		SELECT ` + resyncProposalColumns + `
 		FROM books.resync_proposals rp
@@ -143,27 +136,6 @@ func (repo *BooksRepository) GetResyncProposal(
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 	return book, nil
-}
-
-// SourceStats aggregates per-source coverage, uniqueness and overlap. A
-// source counts as absent only when checked and empty (IS FALSE), never
-// when unresolved (NULL).
-type SourceStats struct {
-	TotalBooks     int
-	UniCatFound    int
-	HardcoverFound int
-	// Unique: found here and confirmed absent from the other.
-	UniCatUnique    int
-	HardcoverUnique int
-	// Missed: checked and empty, distinct from never scanned.
-	UniCatMissed    int
-	HardcoverMissed int
-	// BothMissed requires both explicitly empty (no NULLs), unlike
-	// NotFoundAnywhere.
-	Both             int
-	BothMissed       int
-	NotFoundAnywhere int
-	NeverScanned     int
 }
 
 const sourceStatsQuery = `
@@ -191,8 +163,8 @@ const sourceStatsQuery = `
 // GetSourceStats computes SourceStats in a single aggregate query.
 func (repo *BooksRepository) GetSourceStats(
 	ctx context.Context,
-) (*SourceStats, error) {
-	var stats SourceStats
+) (*domain.SourceStats, error) {
+	var stats domain.SourceStats
 	err := repo.db.QueryRow(ctx, sourceStatsQuery).Scan(
 		&stats.TotalBooks,
 		&stats.UniCatFound,

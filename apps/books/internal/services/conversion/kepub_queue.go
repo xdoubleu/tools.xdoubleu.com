@@ -15,13 +15,13 @@ const kepubDrainBatch = 3
 // workers role, which drains them through Service.
 type KEPUBQueue struct {
 	logger     *slog.Logger
-	requests   kepubRequestStore
+	requests   KEPUBRequestStore
 	conversion *Service
 }
 
 func NewKEPUBQueue(
 	logger *slog.Logger,
-	requests kepubRequestStore,
+	requests KEPUBRequestStore,
 	conversion *Service,
 ) *KEPUBQueue {
 	return &KEPUBQueue{logger: logger, requests: requests, conversion: conversion}

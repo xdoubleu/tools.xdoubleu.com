@@ -15,7 +15,6 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"tools.xdoubleu.com/apps/books/internal/domain"
-	"tools.xdoubleu.com/apps/books/internal/repositories"
 	"tools.xdoubleu.com/apps/books/pkg/authorname"
 	"tools.xdoubleu.com/apps/books/pkg/hardcover"
 	"tools.xdoubleu.com/apps/books/pkg/unicat"
@@ -46,17 +45,17 @@ type ResyncSource interface {
 		uniCatFound *bool,
 		hardcoverFound *bool,
 	) error
-	GetSourceStats(ctx context.Context) (*repositories.SourceStats, error)
+	GetSourceStats(ctx context.Context) (*domain.SourceStats, error)
 	ListBooksInExactSources(
 		ctx context.Context,
 		sources []string,
 	) ([]domain.Book, error)
 	ReplaceResyncProposals(ctx context.Context, entries map[uuid.UUID][]byte) error
-	ListResyncProposals(ctx context.Context) ([]repositories.ResyncProposalRow, error)
+	ListResyncProposals(ctx context.Context) ([]domain.ResyncProposalRow, error)
 	GetResyncProposal(
 		ctx context.Context,
 		bookID uuid.UUID,
-	) (*repositories.ResyncProposalRow, error)
+	) (*domain.ResyncProposalRow, error)
 	DeleteResyncProposal(ctx context.Context, bookID uuid.UUID) error
 	SetBookSeries(
 		ctx context.Context,
@@ -1093,7 +1092,7 @@ func (s *BookService) ListResyncProposals(
 }
 
 func decodeResyncProposalRow(
-	row repositories.ResyncProposalRow,
+	row domain.ResyncProposalRow,
 ) (ResyncProposal, error) {
 	var sources []SourceProposal
 	if err := json.Unmarshal(row.ProposalsJSON, &sources); err != nil {
@@ -1139,7 +1138,7 @@ func (s *BookService) ApplyResyncChoice(
 func (s *BookService) applyChosenSource(
 	ctx context.Context,
 	logger *slog.Logger,
-	row repositories.ResyncProposalRow,
+	row domain.ResyncProposalRow,
 	source string,
 ) error {
 	var sources []SourceProposal
