@@ -18,7 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/apps/books/api/internal/mocks"
+	"tools.xdoubleu.com/apps/books/api/internal/epubtest"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
 	"tools.xdoubleu.com/apps/books/api/internal/services/conversion"
 	"tools.xdoubleu.com/kit/api/database"
@@ -107,7 +107,7 @@ func newTranslatorFixture(
 	t *testing.T, kepubData []byte, sourceFormat string, budget time.Duration,
 ) *translatorFixture {
 	t.Helper()
-	orig := mocks.ChapterEPUB("Translate", "Author")
+	orig := epubtest.ChapterEPUB("Translate", "Author")
 	if kepubData == nil {
 		var err error
 		kepubData, err = conversion.NewKepubifyConverter().
@@ -162,7 +162,7 @@ func settledPosition(
 
 func chapterTwoSpan(value string) domain.KoboLocation {
 	return domain.KoboLocation{
-		Source: mocks.ChapterTwoHref, Type: koboSpanType, Value: value,
+		Source: epubtest.ChapterTwoHref, Type: koboSpanType, Value: value,
 	}
 }
 
@@ -172,16 +172,16 @@ func TestPositionService_TranslatesBothWaysAndCaches(t *testing.T) {
 
 	pos := settledPosition(t, f.svc, ctx, f.bookID, chapterTwoSpan("kobo.1.2"))
 	require.NotNil(t, pos)
-	second := strings.Index(mocks.ChapterTwoText, "It continues.")
+	second := strings.Index(epubtest.ChapterTwoText, "It continues.")
 	assert.Equal(t, domain.ReadingPosition{
-		Href: mocks.ChapterTwoHref, Offset: second, Page: 0,
+		Href: epubtest.ChapterTwoHref, Offset: second, Page: 0,
 	}, *pos)
 
 	locs, pending := f.svc.KoboLocations(
 		ctx,
 		"u",
 		statesOf(map[uuid.UUID]domain.ReadingPosition{
-			f.bookID: {Href: mocks.ChapterTwoHref, Offset: second + 4, Page: 0},
+			f.bookID: {Href: epubtest.ChapterTwoHref, Offset: second + 4, Page: 0},
 		}),
 		nil,
 	)
@@ -196,7 +196,7 @@ func TestPositionService_NothingToTranslate(t *testing.T) {
 
 	f := newTranslatorFixture(t, nil, domain.FileFormatEPUB, time.Minute)
 	assert.Nil(t, settledPosition(t, f.svc, ctx, f.bookID, domain.KoboLocation{
-		Source: mocks.ChapterTwoHref, Type: "EpubCfi", Value: "kobo.1.2",
+		Source: epubtest.ChapterTwoHref, Type: "EpubCfi", Value: "kobo.1.2",
 	}), "only KoboSpan bookmarks translate")
 	locs, pending := f.svc.KoboLocations(
 		ctx,
@@ -267,7 +267,7 @@ func TestPositionService_DownloadFailureIsRetried(t *testing.T) {
 	f := newTranslatorFixture(t, nil, domain.FileFormatEPUB, time.Minute)
 	ctx := context.Background()
 	positions := map[uuid.UUID]domain.ReadingPosition{
-		f.bookID: {Href: mocks.ChapterTwoHref, Offset: 0, Page: 0},
+		f.bookID: {Href: epubtest.ChapterTwoHref, Offset: 0, Page: 0},
 	}
 	kepub, _ := f.store.GetContent("kepub")
 	require.NoError(t, f.store.Delete(ctx, "kepub"))
@@ -291,7 +291,7 @@ func TestPositionService_NoFreeBuildSlotIsPending(t *testing.T) {
 
 	_, pending := f.svc.KoboLocations(context.Background(), "u",
 		statesOf(map[uuid.UUID]domain.ReadingPosition{
-			f.bookID: {Href: mocks.ChapterTwoHref, Offset: 0, Page: 0},
+			f.bookID: {Href: epubtest.ChapterTwoHref, Offset: 0, Page: 0},
 		}), nil)
 	assert.True(t, pending[f.bookID])
 	assert.Zero(t, f.store.gets.Load())
@@ -302,7 +302,7 @@ func TestPositionService_BudgetExceededReportsPendingThenTranslates(t *testing.T
 	f.store.gate = make(chan struct{})
 	ctx := context.Background()
 	positions := map[uuid.UUID]domain.ReadingPosition{
-		f.bookID: {Href: mocks.ChapterTwoHref, Offset: 0, Page: 0},
+		f.bookID: {Href: epubtest.ChapterTwoHref, Offset: 0, Page: 0},
 	}
 
 	locs, pending := f.svc.KoboLocations(ctx, "u", statesOf(positions), nil)
@@ -338,7 +338,7 @@ func TestPositionService_CanceledRequestIsPending(t *testing.T) {
 		ctx,
 		"u",
 		statesOf(map[uuid.UUID]domain.ReadingPosition{
-			f.bookID: {Href: mocks.ChapterTwoHref, Offset: 0, Page: 0},
+			f.bookID: {Href: epubtest.ChapterTwoHref, Offset: 0, Page: 0},
 		}),
 		nil,
 	)
@@ -351,7 +351,7 @@ func TestPositionService_PendingEndsAfterGrace(t *testing.T) {
 	t.Cleanup(func() { close(f.store.gate) })
 	f.svc.pendingGrace = 0
 	positions := map[uuid.UUID]domain.ReadingPosition{
-		f.bookID: {Href: mocks.ChapterTwoHref, Offset: 0, Page: 0},
+		f.bookID: {Href: epubtest.ChapterTwoHref, Offset: 0, Page: 0},
 	}
 
 	_, pending := f.svc.KoboLocations(
@@ -381,9 +381,9 @@ func TestPositionService_BackfillKoboPosition(t *testing.T) {
 	}
 
 	f.svc.BackfillKoboPosition(ctx, "u", f.bookID, chapterTwoSpan("kobo.1.2"), store)
-	second := strings.Index(mocks.ChapterTwoText, "It continues.")
+	second := strings.Index(epubtest.ChapterTwoText, "It continues.")
 	assert.Equal(t, []domain.ReadingPosition{
-		{Href: mocks.ChapterTwoHref, Offset: second, Page: 0},
+		{Href: epubtest.ChapterTwoHref, Offset: second, Page: 0},
 	}, stored)
 
 	f.svc.BackfillKoboPosition(ctx, "u", f.bookID, chapterTwoSpan("kobo.9.9"), store)

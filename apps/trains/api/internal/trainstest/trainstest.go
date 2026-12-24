@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	trains "tools.xdoubleu.com/apps/trains/api"
-	"tools.xdoubleu.com/apps/trains/api/internal/mocks"
+	"tools.xdoubleu.com/apps/trains/api/internal/outbound/irail/irailtest"
 	"tools.xdoubleu.com/gen/trains/v1/trainsv1connect"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
@@ -47,7 +47,7 @@ func NewApp(t *testing.T, db postgres.DB) *trains.Trains {
 		context.Background(),
 		sharedmocks.NewMockedAuthService(UserID),
 		logging.NewNopLogger(), testhelper.NewTestConfig(), db,
-		mocks.NewFixtureClient(t),
+		irailtest.NewFixtureClient(t),
 	)
 }
 

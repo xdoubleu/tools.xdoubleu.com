@@ -12,7 +12,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
-	"tools.xdoubleu.com/apps/learningpaths/api/internal/mocks"
+	"tools.xdoubleu.com/apps/learningpaths/api/internal/outbound/todoist/todoisttest"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/logging"
 	iapp "tools.xdoubleu.com/platform/api/app"
@@ -254,7 +254,7 @@ func newTestService(store LearningPathsStore) *LearningPathService {
 		conf,
 		oauthconn.NewStateStore(), testVendor())
 	todoistSvc.newClient = func(oauthconn.TokenFunc) TodoistClient {
-		return mocks.NewMockTodoistClient("task-x")
+		return todoisttest.NewMockTodoistClient("task-x")
 	}
 	//nolint:exhaustruct //books/feeds intentionally nil, see doc comment above
 	return &LearningPathService{

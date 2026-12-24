@@ -13,14 +13,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/apps/books/api/internal/mocks"
+	"tools.xdoubleu.com/apps/books/api/internal/epubtest"
 	"tools.xdoubleu.com/apps/books/api/internal/services/conversion"
 )
 
 // chapterZips returns ChapterEPUB and its real kepubify conversion.
 func chapterZips(t *testing.T) (*zip.Reader, *zip.Reader) {
 	t.Helper()
-	orig := mocks.ChapterEPUB("Spans", "Author")
+	orig := epubtest.ChapterEPUB("Spans", "Author")
 	kepub, err := conversion.NewKepubifyConverter().Convert(context.Background(), orig)
 	require.NoError(t, err)
 	return openZip(t, orig), openZip(t, kepub)
@@ -50,7 +50,7 @@ func str(units []uint16) string { return string(utf16.Decode(units)) }
 // Chapter one's script text is rewritten, so only chapter two is exact.
 func TestKepubify_BodyTextMatchesUpToTrailer(t *testing.T) {
 	orig, kepub := chapterZips(t)
-	for _, href := range []string{mocks.ChapterTwoHref} {
+	for _, href := range []string{epubtest.ChapterTwoHref} {
 		o := str(docTextOf(t, orig, href).units)
 		k := docTextOf(t, kepub, href)
 		ks := str(k.units)
@@ -62,16 +62,16 @@ func TestKepubify_BodyTextMatchesUpToTrailer(t *testing.T) {
 				"%s: span %s in the moved-in trailer", href, s.id)
 		}
 	}
-	assert.Equal(t, mocks.ChapterTwoText,
-		str(docTextOf(t, orig, mocks.ChapterTwoHref).units))
+	assert.Equal(t, epubtest.ChapterTwoText,
+		str(docTextOf(t, orig, epubtest.ChapterTwoHref).units))
 }
 
 // TestKepubify_ChangesTextOfHTML5OnlyConstructs records where kepubify's text
 // differs, which is why buildSpanMap aligns rather than assumes equality.
 func TestKepubify_ChangesTextOfHTML5OnlyConstructs(t *testing.T) {
 	orig, kepub := chapterZips(t)
-	o := str(docTextOf(t, orig, mocks.ChapterThreeHref).units)
-	k := str(docTextOf(t, kepub, mocks.ChapterThreeHref).units)
+	o := str(docTextOf(t, orig, epubtest.ChapterThreeHref).units)
+	k := str(docTextOf(t, kepub, epubtest.ChapterThreeHref).units)
 	assert.NotEqual(t, o, k)
 	assert.Contains(t, o, "\ncode line")
 	assert.NotContains(t, k, "\n\ncode line", "pre loses its leading newline")
@@ -88,7 +88,7 @@ func TestBuildSpanMap_EverySpanStartsAtItsTextInOriginal(t *testing.T) {
 	require.NoError(t, err)
 
 	for _, href := range []string{
-		mocks.ChapterOneHref, mocks.ChapterTwoHref, mocks.ChapterThreeHref,
+		epubtest.ChapterOneHref, epubtest.ChapterTwoHref, epubtest.ChapterThreeHref,
 	} {
 		ou := docTextOf(t, orig, href).units
 		kt := docTextOf(t, kepub, href)
@@ -109,7 +109,7 @@ func TestBuildSpanMap_EverySpanStartsAtItsTextInOriginal(t *testing.T) {
 			require.LessOrEqual(t, end, len(ou), "%s %s", href, ks.id)
 			assert.Equal(t, str(text), str(ou[got.start:end]), "%s %s", href, ks.id)
 		}
-		if href == mocks.ChapterThreeHref {
+		if href == epubtest.ChapterThreeHref {
 			assert.Equal(t, 2, altered, "the noscript and U+FFFD spans")
 		} else {
 			assert.Zero(t, altered, href)
@@ -150,25 +150,25 @@ func TestSpanMap_ChapterTwoOffsets(t *testing.T) {
 	m, err := buildSpanMap(context.Background(), kepub, orig)
 	require.NoError(t, err)
 
-	second := strings.Index(mocks.ChapterTwoText, "It continues.")
+	second := strings.Index(epubtest.ChapterTwoText, "It continues.")
 	pos := m.position(domain.KoboLocation{
-		Source: mocks.ChapterTwoHref, Type: koboSpanType, Value: "kobo.1.2",
+		Source: epubtest.ChapterTwoHref, Type: koboSpanType, Value: "kobo.1.2",
 	})
 	require.NotNil(t, pos)
 	assert.Equal(t, domain.ReadingPosition{
-		Href: mocks.ChapterTwoHref, Offset: second, Page: 0,
+		Href: epubtest.ChapterTwoHref, Offset: second, Page: 0,
 	}, *pos)
 
 	for offset, want := range map[int]string{
-		0:                                  "kobo.1.1",
-		second - 1:                         "kobo.1.1",
-		second:                             "kobo.1.2",
-		second + 5:                         "kobo.1.2",
-		len(mocks.ChapterTwoText) - 1:      "kobo.2.1",
-		len(mocks.ChapterTwoText) + 100000: "kobo.2.1",
+		0:                                     "kobo.1.1",
+		second - 1:                            "kobo.1.1",
+		second:                                "kobo.1.2",
+		second + 5:                            "kobo.1.2",
+		len(epubtest.ChapterTwoText) - 1:      "kobo.2.1",
+		len(epubtest.ChapterTwoText) + 100000: "kobo.2.1",
 	} {
 		loc := m.location(domain.ReadingPosition{
-			Href: mocks.ChapterTwoHref, Offset: offset, Page: 0,
+			Href: epubtest.ChapterTwoHref, Offset: offset, Page: 0,
 		})
 		require.NotNil(t, loc, offset)
 		assert.Equal(t, want, loc.Value, "offset %d", offset)
@@ -181,10 +181,10 @@ func TestSpanMap_Misses(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Nil(t, m.position(domain.KoboLocation{
-		Source: mocks.ChapterTwoHref, Type: koboSpanType, Value: "kobo.99.1",
+		Source: epubtest.ChapterTwoHref, Type: koboSpanType, Value: "kobo.99.1",
 	}))
 	assert.Nil(t, m.position(domain.KoboLocation{
-		Source: mocks.ChapterTwoHref, Type: koboSpanType, Value: "not-a-span",
+		Source: epubtest.ChapterTwoHref, Type: koboSpanType, Value: "not-a-span",
 	}))
 	assert.Nil(t, m.position(domain.KoboLocation{
 		Source: "OEBPS/Text/missing.xhtml", Type: koboSpanType, Value: "kobo.1.1",
@@ -277,11 +277,11 @@ func TestBuildSpanMap_BadArchives(t *testing.T) {
 
 	// A KEPUB doc the original lacks (e.g. kepubify's dummy title page) is
 	// skipped, not an error.
-	noCh3 := stripEntry(t, orig, mocks.ChapterThreeHref)
+	noCh3 := stripEntry(t, orig, epubtest.ChapterThreeHref)
 	m, err := buildSpanMap(context.Background(), kepub, noCh3)
 	require.NoError(t, err)
-	assert.Nil(t, docOf(m, mocks.ChapterThreeHref))
-	assert.NotNil(t, docOf(m, mocks.ChapterTwoHref))
+	assert.Nil(t, docOf(m, epubtest.ChapterThreeHref))
+	assert.NotNil(t, docOf(m, epubtest.ChapterTwoHref))
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()

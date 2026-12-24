@@ -14,9 +14,9 @@ import (
 
 	books "tools.xdoubleu.com/apps/books/api"
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
+	"tools.xdoubleu.com/apps/books/api/internal/outbound/hardcover/hardcovertest"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/apps/books/api/internal/vendormocks"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/config"
@@ -61,7 +61,7 @@ func TestMain(m *testing.M) {
 	clients := books.Clients{
 		Wikidata:         nil,
 		UniCat:           nil,
-		Hardcover:        vendormocks.NewMockHardcoverClient(),
+		Hardcover:        hardcovertest.NewMockHardcoverClient(),
 		ObjectStore:      fakeStore,
 		WebFetch:         mockWebFetch,
 		KoboStoreBaseURL: "",
@@ -137,7 +137,7 @@ func newAppWithKoboUpstream(t *testing.T, upstreamURL string) *books.Books {
 	clients := books.Clients{
 		Wikidata:         nil,
 		UniCat:           nil,
-		Hardcover:        vendormocks.NewMockHardcoverClient(),
+		Hardcover:        hardcovertest.NewMockHardcoverClient(),
 		ObjectStore:      objectstore.NewFake(),
 		WebFetch:         nil,
 		KoboStoreBaseURL: upstreamURL,

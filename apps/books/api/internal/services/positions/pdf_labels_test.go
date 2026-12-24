@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/apps/books/api/internal/mocks"
+	"tools.xdoubleu.com/apps/books/api/internal/epubtest"
 )
 
 // labelledPDF is a PDF of pages blank pages whose catalog holds labels, a
@@ -112,7 +112,7 @@ func TestReadPDFLabels_NoneOrBroken(t *testing.T) {
 
 func newPDFFixture(t *testing.T, pdf []byte) *physicalFixture {
 	t.Helper()
-	f := newPhysicalFixture(t, mocks.PhysicalEPUB("x", false), time.Minute)
+	f := newPhysicalFixture(t, epubtest.PhysicalEPUB("x", false), time.Minute)
 	delete(f.files.byFormat, domain.FileFormatEPUB)
 	require.NoError(t, f.blobs.Put(context.Background(), "pdf", bytes.NewReader(pdf),
 		int64(len(pdf)), "application/pdf"))

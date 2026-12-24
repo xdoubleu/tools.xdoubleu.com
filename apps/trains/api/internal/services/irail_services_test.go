@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/trains/api/internal/domain"
-	"tools.xdoubleu.com/apps/trains/api/internal/mocks"
+	"tools.xdoubleu.com/apps/trains/api/internal/outbound/irail/irailtest"
 	"tools.xdoubleu.com/apps/trains/api/internal/services"
 )
 
@@ -23,7 +23,7 @@ func fixtureServices(
 	t *testing.T,
 ) (*services.StationsService, *services.JourneyService) {
 	t.Helper()
-	client := mocks.NewFixtureClient(t)
+	client := irailtest.NewFixtureClient(t)
 	stations := services.NewStationsService(client)
 	return stations, services.NewJourneyService(client, stations)
 }
@@ -70,7 +70,7 @@ func TestStationsService_ByID(t *testing.T) {
 func TestStationsService_ServesStaleListWhenIRailFails(t *testing.T) {
 	failing := false
 	//nolint:exhaustruct //only the fields under test are set
-	client := &mocks.StubClient{
+	client := &irailtest.StubClient{
 		StationsFn: func(string) ([]services.Station, error) {
 			if failing {
 				return nil, errors.New("down")
@@ -163,7 +163,7 @@ func ic530Journey(t *testing.T) string {
 }
 
 func TestJourneyDetail_FromRecordedTrain(t *testing.T) {
-	client := mocks.NewFixtureClient(t)
+	client := irailtest.NewFixtureClient(t)
 	stations := services.NewStationsService(client)
 	detail := services.NewJourneyDetailService(client, stations, nil)
 
@@ -186,9 +186,9 @@ func TestJourneyDetail_FromRecordedTrain(t *testing.T) {
 	assert.Nil(t, got.Alternative, "a late train alone does not break the journey")
 }
 
-func vehicleOf(calls ...services.Call) *mocks.StubClient {
+func vehicleOf(calls ...services.Call) *irailtest.StubClient {
 	//nolint:exhaustruct //only the fields under test are set
-	return &mocks.StubClient{
+	return &irailtest.StubClient{
 		VehicleFn: func(string) (*services.Vehicle, error) {
 			return &services.Vehicle{
 				ID:    "BE.NMBS.IC1",
@@ -266,7 +266,7 @@ func TestJourneyDetail_WholeTrainCancelled(t *testing.T) {
 
 func TestJourneyDetail_UnknownTrainRendersEmptyLeg(t *testing.T) {
 	//nolint:exhaustruct //only the fields under test are set
-	client := &mocks.StubClient{} // every vehicle is not found
+	client := &irailtest.StubClient{} // every vehicle is not found
 	detail := services.NewJourneyDetailService(
 		client,
 		services.NewStationsService(client),
@@ -282,7 +282,7 @@ func TestJourneyDetail_UnknownTrainRendersEmptyLeg(t *testing.T) {
 
 func TestJourneyDetail_IRailFailureIsAnError(t *testing.T) {
 	//nolint:exhaustruct //only the fields under test are set
-	client := &mocks.StubClient{
+	client := &irailtest.StubClient{
 		VehicleFn: func(string) (*services.Vehicle, error) {
 			return nil, services.ErrRateLimited
 		},

@@ -1,4 +1,4 @@
-package mocks
+package epubtest
 
 import (
 	"archive/zip"

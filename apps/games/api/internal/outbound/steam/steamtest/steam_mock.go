@@ -1,4 +1,4 @@
-package mocks
+package steamtest
 
 import (
 	"context"

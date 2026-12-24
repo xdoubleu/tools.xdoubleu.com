@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/apps/books/api/internal/mocks"
+	"tools.xdoubleu.com/apps/books/api/internal/epubtest"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/threading"
@@ -135,7 +135,7 @@ func newPhysicalFixture(
 }
 
 func TestPhysicalService_SyncPageWritesPhysicalState(t *testing.T) {
-	f := newPhysicalFixture(t, mocks.PhysicalEPUB("x", false), time.Minute)
+	f := newPhysicalFixture(t, epubtest.PhysicalEPUB("x", false), time.Minute)
 	readAt := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 
 	require.NoError(t, f.svc.SyncPage(context.Background(), "u", uuid.New(), 1, readAt))
@@ -145,7 +145,7 @@ func TestPhysicalService_SyncPageWritesPhysicalState(t *testing.T) {
 	assert.Equal(t, domain.ReadingSourcePhysical, st.Source)
 	assert.Equal(t, &readAt, st.ReadAt)
 	assert.Equal(t, &domain.ReadingPosition{
-		Href: mocks.PhysicalCh1Href, Offset: 0, Page: 0,
+		Href: epubtest.PhysicalCh1Href, Offset: 0, Page: 0,
 	}, st.Position)
 	assert.Nil(t, st.KoboLocation)
 
@@ -169,7 +169,7 @@ func TestPhysicalService_SyncPageWritesPhysicalState(t *testing.T) {
 }
 
 func TestPhysicalService_SyncPageFillsPositionInBackground(t *testing.T) {
-	f := newPhysicalFixture(t, mocks.PhysicalEPUB("x", false), 10*time.Millisecond)
+	f := newPhysicalFixture(t, epubtest.PhysicalEPUB("x", false), 10*time.Millisecond)
 	f.blobs.gate = make(chan struct{})
 
 	require.NoError(
@@ -184,11 +184,11 @@ func TestPhysicalService_SyncPageFillsPositionInBackground(t *testing.T) {
 	close(f.blobs.gate)
 	require.Eventually(t, func() bool { return len(f.store.filledIn()) == 1 },
 		5*time.Second, 10*time.Millisecond)
-	assert.Equal(t, mocks.PhysicalCh2Href, f.store.filledIn()[0].Href)
+	assert.Equal(t, epubtest.PhysicalCh2Href, f.store.filledIn()[0].Href)
 }
 
 func TestPhysicalService_PendingWithoutPageCountWritesNothing(t *testing.T) {
-	f := newPhysicalFixture(t, mocks.PhysicalEPUB("x", false), 10*time.Millisecond)
+	f := newPhysicalFixture(t, epubtest.PhysicalEPUB("x", false), 10*time.Millisecond)
 	f.blobs.gate = make(chan struct{})
 	defer close(f.blobs.gate)
 	f.store.copy.PageCount = 0
@@ -201,19 +201,19 @@ func TestPhysicalService_PendingWithoutPageCountWritesNothing(t *testing.T) {
 }
 
 func TestPhysicalService_FollowDigitalSetsCurrentPage(t *testing.T) {
-	f := newPhysicalFixture(t, mocks.PhysicalEPUB("x", true), time.Minute)
+	f := newPhysicalFixture(t, epubtest.PhysicalEPUB("x", true), time.Minute)
 	// Chapter two's page 4 starts halfway through, after its epigraph and title.
 	half := len(
 		"Epigraph.Two",
 	) + len(
-		mocks.PhysicalSentence(1, 1),
-	)*mocks.PhysicalSentences/2
+		epubtest.PhysicalSentence(1, 1),
+	)*epubtest.PhysicalSentences/2
 	state := domain.BookReadingState{ //nolint:exhaustruct //only what's read
 		UserID: "u",
 		BookID: uuid.New(),
 		Source: domain.ReadingSourceKobo,
 		Position: &domain.ReadingPosition{
-			Href:   mocks.PhysicalCh2Href,
+			Href:   epubtest.PhysicalCh2Href,
 			Offset: half,
 			Page:   0,
 		},
@@ -249,9 +249,9 @@ func TestPhysicalService_FollowDigitalSetsCurrentPage(t *testing.T) {
 }
 
 func TestPhysicalService_LocateAndCopy(t *testing.T) {
-	f := newPhysicalFixture(t, mocks.PhysicalEPUB("x", false), time.Minute)
+	f := newPhysicalFixture(t, epubtest.PhysicalEPUB("x", false), time.Minute)
 	ctx := context.Background()
-	at := domain.ReadingPosition{Href: mocks.PhysicalCh1Href, Offset: 0, Page: 0}
+	at := domain.ReadingPosition{Href: epubtest.PhysicalCh1Href, Offset: 0, Page: 0}
 
 	page, excerpt := f.svc.Locate(ctx, "u", uuid.New(), at)
 	assert.Equal(t, 1, page)
@@ -268,7 +268,7 @@ func TestPhysicalService_LocateAndCopy(t *testing.T) {
 	assert.Equal(t, PhysicalChapter{
 		Title: "Chapter Two",
 		Position: domain.ReadingPosition{
-			Href:   mocks.PhysicalCh2Href,
+			Href:   epubtest.PhysicalCh2Href,
 			Offset: 9,
 			Page:   0,
 		},
@@ -289,7 +289,7 @@ func TestPhysicalService_LocateAndCopy(t *testing.T) {
 func TestPhysicalService_NoUsableEPUB(t *testing.T) {
 	f := newPhysicalFixture(t, []byte("not a zip"), time.Minute)
 	ctx := context.Background()
-	at := domain.ReadingPosition{Href: mocks.PhysicalCh1Href, Offset: 0, Page: 0}
+	at := domain.ReadingPosition{Href: epubtest.PhysicalCh1Href, Offset: 0, Page: 0}
 
 	page, _ := f.svc.Locate(ctx, "u", uuid.New(), at)
 	assert.Zero(t, page, "a broken EPUB")
@@ -334,7 +334,7 @@ func TestPhysicalService_NoUsableEPUB(t *testing.T) {
 }
 
 func TestPhysicalService_DownloadFailureIsRetried(t *testing.T) {
-	f := newPhysicalFixture(t, mocks.PhysicalEPUB("x", false), time.Minute)
+	f := newPhysicalFixture(t, epubtest.PhysicalEPUB("x", false), time.Minute)
 	ctx := context.Background()
 	data, _ := f.blobs.GetContent("epub")
 	require.NoError(t, f.blobs.Delete(ctx, "epub"))
@@ -350,7 +350,7 @@ func TestPhysicalService_DownloadFailureIsRetried(t *testing.T) {
 }
 
 func TestPhysicalService_FailingDownloadStopsBeingPending(t *testing.T) {
-	f := newPhysicalFixture(t, mocks.PhysicalEPUB("x", false), time.Minute)
+	f := newPhysicalFixture(t, epubtest.PhysicalEPUB("x", false), time.Minute)
 	ctx := context.Background()
 	require.NoError(t, f.blobs.Delete(ctx, "epub"))
 	f.svc.positions.pendingGrace = 0
@@ -362,14 +362,14 @@ func TestPhysicalService_FailingDownloadStopsBeingPending(t *testing.T) {
 }
 
 func TestPhysicalService_UpdateCopyValidates(t *testing.T) {
-	f := newPhysicalFixture(t, mocks.PhysicalEPUB("x", false), time.Minute)
+	f := newPhysicalFixture(t, epubtest.PhysicalEPUB("x", false), time.Minute)
 	ctx := context.Background()
 	ok := domain.PhysicalCopy{
 		PageCount:     300,
 		TextStartPage: 9,
 		Syncable:      false,
 		Anchors: []domain.PhysicalAnchor{
-			{Page: 87, Href: mocks.PhysicalCh2Href, Offset: 9},
+			{Page: 87, Href: epubtest.PhysicalCh2Href, Offset: 9},
 		},
 	}
 	require.NoError(t, f.svc.UpdateCopy(ctx, "u", uuid.New(), ok))
@@ -404,7 +404,7 @@ func TestPhysicalService_PDFLabelsBeatEPUBWithoutPageList(t *testing.T) {
 		Status: domain.FileStatusReady,
 	}
 	require.NoError(t, f.blobs.Put(context.Background(), "epub",
-		bytes.NewReader(mocks.PhysicalEPUB("x", false)), 0, "application/epub+zip"))
+		bytes.NewReader(epubtest.PhysicalEPUB("x", false)), 0, "application/epub+zip"))
 	ctx := context.Background()
 	id := uuid.New()
 

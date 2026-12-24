@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/apps/books/api/internal/mocks"
+	"tools.xdoubleu.com/apps/books/api/internal/epubtest"
 )
 
 func copyOf(
@@ -62,8 +62,8 @@ func TestBookText_PrintPageWithoutMarkerUsesTheOneBefore(t *testing.T) {
 func TestBookText_AnchorEdgeCases(t *testing.T) {
 	bt := physicalText(t, false)
 	ch2 := bt.position(bt.chapters[1].at)
-	ch3 := pos(mocks.PhysicalCh3Href, 0)
-	end := pos(mocks.PhysicalCh3Href, 1<<20)
+	ch3 := pos(epubtest.PhysicalCh3Href, 0)
+	end := pos(epubtest.PhysicalCh3Href, 1<<20)
 
 	_, _, ok := bt.positionOfPage(copyOf(0, 1, anchorAt(5, ch2.Href, ch2.Offset)), 5)
 	assert.False(t, ok, "no page count, even with an anchor")
@@ -72,7 +72,7 @@ func TestBookText_AnchorEdgeCases(t *testing.T) {
 	assert.Equal(
 		t,
 		5,
-		bt.pageOf(c, pos(mocks.PhysicalCh1Href, 0)),
+		bt.pageOf(c, pos(epubtest.PhysicalCh1Href, 0)),
 		"a page-0 anchor is ignored",
 	)
 
@@ -84,8 +84,8 @@ func TestBookText_AnchorEdgeCases(t *testing.T) {
 		"an anchor on the text-start page replaces it",
 	)
 
-	c = copyOf(99, 1, anchorAt(9, mocks.PhysicalCh1Href, 0))
-	assert.Equal(t, 9, bt.pageOf(c, pos(mocks.PhysicalCh1Href, 0)),
+	c = copyOf(99, 1, anchorAt(9, epubtest.PhysicalCh1Href, 0))
+	assert.Equal(t, 9, bt.pageOf(c, pos(epubtest.PhysicalCh1Href, 0)),
 		"an anchor at the text start replaces it")
 
 	c = copyOf(99, 1, anchorAt(30, ch2.Href, ch2.Offset), anchorAt(30, ch3.Href, 0))
@@ -101,7 +101,7 @@ func TestBookText_AnchorEdgeCases(t *testing.T) {
 	)
 	assert.Equal(t, 30, bt.pageOf(c, ch2), "a later page at the same offset is dropped")
 	got, _, _ = bt.positionOfPage(c, 35)
-	assert.Equal(t, mocks.PhysicalCh2Href, got.Href)
+	assert.Equal(t, epubtest.PhysicalCh2Href, got.Href)
 
 	c = copyOf(99, 1, anchorAt(50, end.Href, end.Offset))
 	assert.Equal(t, 49, bt.pageOf(c, end), "an anchor at the end replaces it")
@@ -130,7 +130,7 @@ func TestBookText_ExcerptBoundaries(t *testing.T) {
 func TestBookText_ExcerptSpacesBlocks(t *testing.T) {
 	bt := physicalText(t, false)
 	assert.Equal(t, "pigraph. Two Chapter 2 sentence 01 is right here.",
-		bt.excerpt(pos(mocks.PhysicalCh2Href, 1)))
+		bt.excerpt(pos(epubtest.PhysicalCh2Href, 1)))
 }
 
 func TestScanBookDoc_GapsAndMarkers(t *testing.T) {

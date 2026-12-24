@@ -18,9 +18,9 @@ import (
 
 	books "tools.xdoubleu.com/apps/books/api"
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
+	"tools.xdoubleu.com/apps/books/api/internal/outbound/hardcover/hardcovertest"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/apps/books/api/internal/vendormocks"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
@@ -74,7 +74,7 @@ func getRoutesWithFailingDB(t *testing.T, upstreamURL, failSQL string) http.Hand
 	clients := books.Clients{
 		Wikidata:         nil,
 		UniCat:           nil,
-		Hardcover:        vendormocks.NewMockHardcoverClient(),
+		Hardcover:        hardcovertest.NewMockHardcoverClient(),
 		ObjectStore:      objectstore.NewFake(),
 		WebFetch:         nil,
 		KoboStoreBaseURL: upstreamURL,

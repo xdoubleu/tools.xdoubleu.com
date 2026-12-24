@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/trains/api/internal/mocks"
+	"tools.xdoubleu.com/apps/trains/api/internal/outbound/irail/irailtest"
 	"tools.xdoubleu.com/apps/trains/api/internal/services"
 )
 
@@ -17,7 +17,7 @@ type recordingTopics struct{ ids []string }
 func (r *recordingTopics) EnsureTopic(id string) { r.ids = append(r.ids, id) }
 
 func TestJourneyWatchService_Watch(t *testing.T) {
-	svc := services.New(mocks.NewFixtureClient(t), nil)
+	svc := services.New(irailtest.NewFixtureClient(t), nil)
 	topics := &recordingTopics{ids: nil}
 	svc.WatchJourneys(topics)
 

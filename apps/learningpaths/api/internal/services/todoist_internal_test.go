@@ -10,8 +10,8 @@ import (
 	"golang.org/x/oauth2"
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
-	"tools.xdoubleu.com/apps/learningpaths/api/internal/mocks"
 	lpdb "tools.xdoubleu.com/apps/learningpaths/api/internal/outbound/postgres"
+	"tools.xdoubleu.com/apps/learningpaths/api/internal/outbound/todoist/todoisttest"
 	"tools.xdoubleu.com/kit/api/database"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/oauthconn"
@@ -19,13 +19,13 @@ import (
 
 func newTestTodoistService(
 	store *fakeLearningPathsStore,
-) (*TodoistService, *mocks.MockTodoistClient) {
+) (*TodoistService, *todoisttest.MockTodoistClient) {
 	//nolint:exhaustruct //endpoint URLs, not credentials
 	conf := &oauth2.Config{ClientID: "id", ClientSecret: "secret"}
 	conns := &fakeConnections{connected: true} //nolint:exhaustruct // statusErr unused
 	svc := NewTodoistService(conns, store, conf, oauthconn.NewStateStore(), testVendor())
 
-	mock := mocks.NewMockTodoistClient("task-123")
+	mock := todoisttest.NewMockTodoistClient("task-123")
 	svc.newClient = func(oauthconn.TokenFunc) TodoistClient { return mock }
 	return svc, mock
 }

@@ -1,5 +1,5 @@
-// Package mocks holds iRail test doubles for the trains app.
-package mocks
+// Package irailtest holds iRail test doubles for the trains app.
+package irailtest
 
 import (
 	"compress/gzip"

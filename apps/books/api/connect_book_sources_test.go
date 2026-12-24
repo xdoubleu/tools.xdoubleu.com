@@ -13,9 +13,10 @@ import (
 
 	books "tools.xdoubleu.com/apps/books/api"
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
+	"tools.xdoubleu.com/apps/books/api/internal/outbound/hardcover/hardcovertest"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
+	"tools.xdoubleu.com/apps/books/api/internal/outbound/unicat/unicattest"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/apps/books/api/internal/vendormocks"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
@@ -37,9 +38,9 @@ func newAdminBooksTestClientWithMockSources(
 		testDB,
 		books.Clients{
 			Wikidata:         nil,
-			UniCat:           vendormocks.NewMockEmptyUniCatClient(),
+			UniCat:           unicattest.NewMockEmptyUniCatClient(),
 			WebFetch:         nil,
-			Hardcover:        vendormocks.NewMockHardcoverClient(),
+			Hardcover:        hardcovertest.NewMockHardcoverClient(),
 			ObjectStore:      objectstore.NewFake(),
 			PublicAPIBaseURL: "",
 			KoboStoreBaseURL: "",
@@ -64,9 +65,9 @@ func newAdminBooksTestClientWithTwoSources(
 		testDB,
 		books.Clients{
 			Wikidata:         nil,
-			UniCat:           vendormocks.NewMockUniCatClient(),
+			UniCat:           unicattest.NewMockUniCatClient(),
 			WebFetch:         nil,
-			Hardcover:        vendormocks.NewMockHardcoverClient(),
+			Hardcover:        hardcovertest.NewMockHardcoverClient(),
 			ObjectStore:      objectstore.NewFake(),
 			PublicAPIBaseURL: "",
 			KoboStoreBaseURL: "",
