@@ -6,6 +6,7 @@ modules:
   - path: apps/polls/proto
   - path: apps/taste/proto
   - path: apps/todos/proto
+  - path: apps/games/proto
   - path: apps/learningpaths/proto
   - path: apps/mealplans/proto
   - path: apps/movies/proto
