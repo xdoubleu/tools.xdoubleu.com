@@ -6,6 +6,7 @@ How Platform is built, and the technical decisions behind it.
 
 - Identity is always on: the platform owns users, roles, app grants, agent accounts and the authorization server.
 - Family is a convenience built on top of identity, not part of it: identity works without it.
+- One app is one grant, however many navigation entries it has.
 - MCP clients register themselves with the authorization server.
 - Other repos of the owner join by registering with the board and monitoring, never by importing platform code. Each keeps its own sign-in.
 
