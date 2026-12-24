@@ -370,18 +370,9 @@ test/cov/per-pkg:
 	go test ./apps/books/api/internal/... ./apps/books/api/inbound/... \
 		-coverpkg=./apps/books/api/... \
 		-covermode=set -count=1 -coverprofile=cov_books_internal.out
-	go test ./apps/recipes/api/... \
-		-coverpkg=./apps/recipes/api/... \
-		-covermode=set -count=1 -coverprofile=cov_recipes_pkg.out
-	go test ./apps/mealplans/api \
-		-coverpkg=./apps/mealplans/api,./apps/mealplans/api/internal/... \
-		-covermode=set -count=1 -coverprofile=cov_mealplans_pkg.out
-	go test ./apps/shoppinglist/api \
-		-coverpkg=./apps/shoppinglist/api,./apps/shoppinglist/api/internal/... \
-		-covermode=set -count=1 -coverprofile=cov_shoppinglist_pkg.out
-	go test ./apps/shoppinglist/api/internal/services \
-		-coverpkg=./apps/shoppinglist/api/internal/services \
-		-covermode=set -count=1 -coverprofile=cov_shoppinglist_svc.out
+	go test ./apps/food/api/... \
+		-coverpkg=./apps/food/api/... \
+		-covermode=set -count=1 -coverprofile=cov_food_pkg.out
 	go test ./cmd/api \
 		-coverpkg=./cmd/api,./kit/...,./platform/... \
 		-covermode=set -count=1 -coverprofile=cov_api_pkg.out
@@ -392,9 +383,7 @@ test/cov/per-pkg:
 		cov_todos_pkg.out cov_todos_internal.out \
 		cov_games_pkg.out cov_games_internal.out \
 		cov_books_pkg.out cov_books_internal.out \
-		cov_recipes_pkg.out \
-		cov_mealplans_pkg.out \
-		cov_shoppinglist_pkg.out cov_shoppinglist_svc.out \
+		cov_food_pkg.out \
 		cov_api_pkg.out \
 		cov_internal_app.out
 

@@ -9,12 +9,10 @@ modules:
   - path: apps/books/proto
   - path: apps/factory/proto
   - path: apps/feeds/proto
+  - path: apps/food/proto
   - path: apps/games/proto
   - path: apps/learningpaths/proto
-  - path: apps/mealplans/proto
   - path: apps/movies/proto
-  - path: apps/recipes/proto
-  - path: apps/shoppinglist/proto
   - path: apps/trains/proto
 lint:
   use:

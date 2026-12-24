@@ -14,7 +14,7 @@ cd "$(dirname "$0")/.."
 
 status=0
 
-for dir in cmd/api/migrations apps/*/migrations apps/*/api/migrations; do
+for dir in cmd/api/migrations apps/*/migrations apps/*/api/migrations apps/food/api/migrations/*; do
 	[ -d "$dir" ] || continue
 
 	duplicates=$(
@@ -47,7 +47,7 @@ base_ref="${BASE_REF:-origin/main}"
 if merge_base=$(git merge-base "$base_ref" HEAD 2>/dev/null); then
 	bad_format=0
 
-	for dir in cmd/api/migrations apps/*/migrations apps/*/api/migrations; do
+	for dir in cmd/api/migrations apps/*/migrations apps/*/api/migrations apps/food/api/migrations/*; do
 		[ -d "$dir" ] || continue
 
 		# Committed, staged, unstaged and untracked additions all count, so

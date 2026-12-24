@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# An app's non-test Go
-# and SQL may name another app's schema only along recipes <- mealplans <-
-# shoppinglist, and may write to it only for the listed exceptions.
+# An app's non-test Go and SQL names only the schemas it owns.
 # Test files are exempt (they seed fixtures across schemas).
 set -euo pipefail
 
@@ -14,19 +12,8 @@ import os
 import re
 import sys
 
-# app -> schemas it may read or hold foreign keys onto.
-ALLOWED = {
-    "mealplans": {"recipes"},
-    "shoppinglist": {"recipes", "mealplans"},
-}
 # (app, schema, table) writes into another app's schema.
-ALLOWED_WRITES = {
-    ("shoppinglist", "mealplans", "plan_meals"),  # SetItemExcluded flag
-    # 00001_init.sql adopts the plan tables that began life in recipes.
-    ("mealplans", "recipes", "plans"),
-    ("mealplans", "recipes", "plan_access"),
-    ("mealplans", "recipes", "plan_meals"),
-}
+ALLOWED_WRITES = set()
 
 apps = sorted(d for d in os.listdir("apps") if os.path.isdir(f"apps/{d}"))
 # schema -> owning app: the framework gives each app a schema of its own name,
@@ -67,18 +54,14 @@ for app in apps:
                     continue
                 line = text.count("\n", 0, m.start()) + 1
                 verb = "write" if m.start(2) in writes else "read"
-                if target not in ALLOWED.get(app, set()):
-                    problem = f"may not {verb}"
-                elif verb == "write" and (app, target, table) not in ALLOWED_WRITES:
-                    problem = "may not write"
-                else:
+                if (app, name, table) in ALLOWED_WRITES:
                     continue
+                problem = f"may not {verb}"
                 failed = True
                 print(f"{path}:{line}: {app} {problem} {name}.{table}")
 
 if failed:
     print()
-    print("Cross-schema SQL goes downstream only (recipes <- mealplans <- shoppinglist),")
-    print("reads and foreign keys only; see docs/platform/engineering.md.")
+    print("An app reads and writes only its own tables; see docs/engineering.md.")
     sys.exit(1)
 PY

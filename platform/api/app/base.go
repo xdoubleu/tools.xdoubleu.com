@@ -70,6 +70,18 @@ func (b *Base) ApplyMigrationsFromFS(
 	migrations embed.FS,
 	schemaName string,
 ) error {
+	return b.ApplyMigrationsFromDir(ctx, db, migrations, "migrations", schemaName)
+}
+
+// ApplyMigrationsFromDir is ApplyMigrationsFromFS for an app that keeps more
+// than one set of migrations, each in its own folder of migrations.
+func (b *Base) ApplyMigrationsFromDir(
+	ctx context.Context,
+	db *pgxpool.Pool,
+	migrations embed.FS,
+	dir string,
+	schemaName string,
+) error {
 	if _, err := db.Exec(
 		ctx,
 		fmt.Sprintf("CREATE SCHEMA IF NOT EXISTS %s", schemaName),
@@ -85,5 +97,5 @@ func (b *Base) ApplyMigrationsFromFS(
 		return err
 	}
 
-	return goose.Up(stdlib.OpenDBFromPool(db), "migrations", goose.WithAllowMissing())
+	return goose.Up(stdlib.OpenDBFromPool(db), dir, goose.WithAllowMissing())
 }
