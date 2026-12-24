@@ -1,6 +1,7 @@
 package http
 
 import (
+	"tools.xdoubleu.com/apps/books/internal/services/kobodevices"
 	"bytes"
 	"context"
 	"io"
@@ -170,7 +171,7 @@ func (app *Handlers) koboLogged(next http.HandlerFunc) http.HandlerFunc {
 		rec.snapshotHeaders()
 
 		if holder.enabled && holder.deviceID != "" {
-			app.services.KoboLog.Append(holder.deviceID, kobo.LogEntry{
+			app.services.KoboLog.Append(holder.deviceID, kobodevices.LogEntry{
 				Time:         time.Now(),
 				Method:       r.Method,
 				Path:         redactKoboToken(r.URL.Path, r.PathValue("token")),

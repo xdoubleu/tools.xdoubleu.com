@@ -1,4 +1,4 @@
-package kobo
+package kobodevices
 
 import (
 	"sync"

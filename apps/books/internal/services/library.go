@@ -1,6 +1,7 @@
 package services
 
 import (
+	"tools.xdoubleu.com/apps/books/internal/services/kobodevices"
 	"context"
 	"errors"
 	"log/slog"
@@ -32,8 +33,8 @@ type LibraryService struct {
 	positions *positions.PositionService
 	physical  *positions.PhysicalService
 	kepubs    *conversion.KEPUBQueue
-	kobo      *kobo.Service
-	koboLog   *kobo.LogStore
+	kobo      *kobodevices.Service
+	koboLog   *kobodevices.LogStore
 }
 
 // StatusUpdate is a request to change a book's status, favourite tag and
@@ -403,7 +404,7 @@ func (s *LibraryService) KoboDeviceLogs(
 	ctx context.Context,
 	userID string,
 	deviceID uuid.UUID,
-) ([]kobo.LogEntry, error) {
+) ([]kobodevices.LogEntry, error) {
 	if _, err := s.kobo.GetKoboDevice(ctx, userID, deviceID); err != nil {
 		return nil, err
 	}

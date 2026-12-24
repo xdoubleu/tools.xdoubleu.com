@@ -1,6 +1,7 @@
 package services
 
 import (
+	"tools.xdoubleu.com/apps/books/internal/services/kobodevices"
 	"context"
 	"log/slog"
 
@@ -28,7 +29,7 @@ type Stores struct {
 	BookFiles     bookFilesRepository
 	ReadingState  readingStateRepository
 	Progress      progresshistory.Repository
-	KoboDevices   kobo.DeviceStore
+	KoboDevices   kobodevices.DeviceStore
 	KEPUBRequests conversion.KEPUBRequestStore
 }
 
@@ -65,8 +66,8 @@ type Services struct {
 	Physical   *positions.PhysicalService
 	Progress   *ProgressService
 	Library    *LibraryService
-	Kobo       *kobo.Service
-	KoboLog    *kobo.LogStore
+	Kobo       *kobodevices.Service
+	KoboLog    *kobodevices.LogStore
 	Ingest     *IngestService
 	WebSocket  *progressws.Service
 	WebPub     *webpub.Service
@@ -88,9 +89,9 @@ func New(
 	coverFetcher CoverFetcher,
 	authService auth.Service,
 ) *Services {
-	koboSvc := kobo.NewService(stores.KoboDevices)
+	koboSvc := kobodevices.NewService(stores.KoboDevices)
 
-	koboLog := kobo.NewLogStore()
+	koboLog := kobodevices.NewLogStore()
 
 	booksSvc := &BookService{
 		logger:         logger,

@@ -1,6 +1,7 @@
 package books_test
 
 import (
+	"tools.xdoubleu.com/apps/books/internal/services/kobodevices"
 	"context"
 	"errors"
 	"strings"
@@ -52,7 +53,7 @@ func TestDatabaseFailuresOfReadsAreReturned(t *testing.T) {
 
 	f := &testhelper.Fuse{Left: 0, Err: errors.New("injected"), Blown: false}
 	devices := repositories.New(testhelper.FailingDB{DB: testDB, Fuse: f}).KoboDevices
-	_, _, err := kobo.NewService(devices).RegisterKoboDevice(ctx, userID, "k", "s")
+	_, _, err := kobodevices.NewService(devices).RegisterKoboDevice(ctx, userID, "k", "s")
 	assert.Error(t, err)
 }
 

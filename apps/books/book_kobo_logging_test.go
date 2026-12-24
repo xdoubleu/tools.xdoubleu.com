@@ -1,6 +1,7 @@
 package books_test
 
 import (
+	"tools.xdoubleu.com/apps/books/internal/services/kobodevices"
 	"context"
 	"net/http"
 	"net/http/httptest"
@@ -103,7 +104,7 @@ func TestKoboLogging_CapturesPutRequestBody(t *testing.T) {
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 
 	// The append happens after the response is written; poll.
-	var entry kobo.LogEntry
+	var entry kobodevices.LogEntry
 	require.Eventually(t, func() bool {
 		for _, e := range testApp.TestSeeds().Services.KoboLog.List(deviceID) {
 			if e.Method == http.MethodPut &&
@@ -149,7 +150,7 @@ func TestKoboLogging_BodyCaptureCapped(t *testing.T) {
 
 	// The append happens after the response is written; poll.
 	const cap64KiB = 64 * 1024
-	var entry kobo.LogEntry
+	var entry kobodevices.LogEntry
 	require.Eventually(t, func() bool {
 		for _, e := range testApp.TestSeeds().Services.KoboLog.List(deviceID) {
 			if e.Method == http.MethodPut {
@@ -251,7 +252,7 @@ func TestConnectGetKoboDeviceLogs_InvalidUTF8ResponseBody(t *testing.T) {
 	t.Cleanup(func() { testApp.TestSeeds().Services.KoboLog.SetEnabled(deviceID, false) })
 
 	// Invalid UTF-8, as captured from a binary/gzip upstream response.
-	testApp.TestSeeds().Services.KoboLog.Append(deviceID, kobo.LogEntry{
+	testApp.TestSeeds().Services.KoboLog.Append(deviceID, kobodevices.LogEntry{
 		Time: time.Now(), Method: "GET", Path: "/x", Query: "",
 		RequestBody: "", Status: 200,
 		ResponseBody:    string([]byte{0xff, 0xfe, 0x00}),
@@ -283,7 +284,7 @@ func TestConnectClearKoboDeviceLogs_Empties(t *testing.T) {
 	_, deviceID := registerDeviceReturningID(t, userID)
 	testApp.TestSeeds().Services.KoboLog.SetEnabled(deviceID, true)
 	t.Cleanup(func() { testApp.TestSeeds().Services.KoboLog.SetEnabled(deviceID, false) })
-	testApp.TestSeeds().Services.KoboLog.Append(deviceID, kobo.LogEntry{
+	testApp.TestSeeds().Services.KoboLog.Append(deviceID, kobodevices.LogEntry{
 		Time: time.Now(), Method: "GET", Path: "/x", Query: "",
 		RequestBody: "", Status: 200, ResponseBody: "", Notes: "",
 		RequestHeaders: nil, ResponseHeaders: nil, UpstreamHeaders: nil,
@@ -334,9 +335,9 @@ func waitForLogEntry(
 	t *testing.T,
 	app *books.Books,
 	deviceID, pathSuffix string,
-) kobo.LogEntry {
+) kobodevices.LogEntry {
 	t.Helper()
-	var entry kobo.LogEntry
+	var entry kobodevices.LogEntry
 	require.Eventually(t, func() bool {
 		for _, e := range app.TestSeeds().Services.KoboLog.List(deviceID) {
 			if strings.HasSuffix(e.Path, pathSuffix) {
@@ -349,7 +350,7 @@ func waitForLogEntry(
 	return entry
 }
 
-func assertNoCredentialHeaders(t *testing.T, e kobo.LogEntry) {
+func assertNoCredentialHeaders(t *testing.T, e kobodevices.LogEntry) {
 	t.Helper()
 	for _, m := range []map[string]string{
 		e.RequestHeaders, e.ResponseHeaders, e.UpstreamHeaders,

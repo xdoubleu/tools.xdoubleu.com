@@ -1,6 +1,7 @@
 package protomap
 
 import (
+	"tools.xdoubleu.com/apps/books/internal/services/kobodevices"
 	"strings"
 	"time"
 
@@ -15,7 +16,7 @@ import (
 // mid-rune, so they are not guaranteed valid UTF-8. proto3 string fields must
 // be valid UTF-8 or marshaling fails, so sanitize here — the single point
 // every captured entry passes through on its way into the response.
-func KoboLogEntryProto(e kobo.LogEntry) *booksv1.KoboLogEntry {
+func KoboLogEntryProto(e kobodevices.LogEntry) *booksv1.KoboLogEntry {
 	return &booksv1.KoboLogEntry{
 		Time:         e.Time.Format(time.RFC3339),
 		Method:       e.Method,

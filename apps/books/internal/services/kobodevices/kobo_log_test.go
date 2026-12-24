@@ -1,5 +1,5 @@
 //nolint:testpackage // testing unexported store internals (ring-buffer cap)
-package kobo
+package kobodevices
 
 import (
 	"testing"

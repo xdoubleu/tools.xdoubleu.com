@@ -1,6 +1,7 @@
 package services
 
 import (
+	"tools.xdoubleu.com/apps/books/internal/services/kobodevices"
 	"context"
 	"time"
 
@@ -59,7 +60,7 @@ func (s *BookService) SyncKoboDeviceReadingStates(
 		if state != nil {
 			at = state.UpdatedAt
 		}
-		if !kobo.DeviceLacks(held, bookID, state) {
+		if !kobodevices.DeviceLacks(held, bookID, state) {
 			continue
 		}
 		_, onDevice := held[bookID]

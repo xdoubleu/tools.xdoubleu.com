@@ -1,6 +1,7 @@
 package http
 
 import (
+	"tools.xdoubleu.com/apps/books/internal/services/kobodevices"
 	"context"
 	"encoding/json"
 	"errors"
@@ -90,7 +91,7 @@ func (app *Handlers) koboAuthDevice(
 	}
 
 	userID, deviceID, err := app.services.Kobo.GetKoboAuthByTokenHash(
-		r.Context(), kobo.HashToken(raw),
+		r.Context(), kobodevices.HashToken(raw),
 	)
 	if err != nil {
 		if errors.Is(err, database.ErrResourceNotFound) {

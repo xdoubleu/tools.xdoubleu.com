@@ -1,6 +1,7 @@
 package kobo
 
 import (
+	"tools.xdoubleu.com/apps/books/internal/services/kobodevices"
 	"context"
 	"encoding/json"
 	"errors"
@@ -29,16 +30,6 @@ func handleNotFound(err error) (bool, error) {
 	}
 }
 
-// DeviceLacks reports whether a device holding held lacks state: the
-// book is new to it, or the state changed since.
-func DeviceLacks(
-	held map[uuid.UUID]time.Time,
-	bookID uuid.UUID,
-	state *domain.BookReadingState,
-) bool {
-	prev, onDevice := held[bookID]
-	return !onDevice || (state != nil && state.UpdatedAt.After(prev))
-}
 
 // LibraryBookID returns the library book a state id names; false means a Kobo
 // store book, which the store serves.
@@ -183,7 +174,7 @@ func (p *Protocol) syncSpans(
 	replaced := make(map[uuid.UUID]bool)
 	for _, b := range books {
 		replaced[b.BookID] = isReplace(b)
-		if replaced[b.BookID] || DeviceLacks(held, b.BookID, states[b.BookID]) {
+		if replaced[b.BookID] || kobodevices.DeviceLacks(held, b.BookID, states[b.BookID]) {
 			lacking = append(lacking, b.BookID)
 		}
 	}

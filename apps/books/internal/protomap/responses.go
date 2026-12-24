@@ -1,6 +1,7 @@
 package protomap
 
 import (
+	"tools.xdoubleu.com/apps/books/internal/services/kobodevices"
 	"time"
 
 	"tools.xdoubleu.com/apps/books/internal/domain"
@@ -112,7 +113,7 @@ func KoboStoreBooksResponse(
 }
 
 // KoboLogsResponse is the wire form of a device's captured logs.
-func KoboLogsResponse(entries []kobo.LogEntry) *booksv1.GetKoboDeviceLogsResponse {
+func KoboLogsResponse(entries []kobodevices.LogEntry) *booksv1.GetKoboDeviceLogsResponse {
 	resp := &booksv1.GetKoboDeviceLogsResponse{
 		Entries: make([]*booksv1.KoboLogEntry, len(entries)),
 	}
