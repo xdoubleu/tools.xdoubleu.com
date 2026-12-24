@@ -11,7 +11,7 @@ import (
 
 const mcpFetchVideoDescription = "Title and description of a YouTube short " +
 	"or video, to import the recipe in it. Extract the recipe and save it " +
-	"with recipes_create_recipe, following its conventions, with the video " +
+	"with food_create_recipe, following its conventions, with the video " +
 	"URL in the \"Bron:\" line. No transcript is available: if the " +
 	"description has no usable recipe (it is only shown on screen or " +
 	"spoken), ask the user for a screenshot. Instagram reels aren't " +

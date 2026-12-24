@@ -19,7 +19,7 @@ func shoppinglistNewMCPSession(t *testing.T, user *domain.User) *mcp.ClientSessi
 
 	//nolint:exhaustruct // only Name/Version identify the test server
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
-	shoppinglistTestApp.RegisterMCPTools(srv)
+	testApp.RegisterMCPTools(srv)
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(
 			ctx context.Context, method string, req mcp.Request,
@@ -77,15 +77,15 @@ func TestMCPReadTools(t *testing.T) {
 	session := shoppinglistNewMCPSession(t, user)
 
 	calls := map[string]map[string]any{
-		"shoppinglist_get_custom_list":            {},
-		"shoppinglist_get_meal_plan_export_items": {"plan_id": planID.String()},
-		"shoppinglist_get_plan_ingredient_groups": {"plan_id": planID.String()},
-		"shoppinglist_list_categories":            {},
-		"shoppinglist_list_stores":                {},
-		"shoppinglist_get_store_categories":       {"store_id": store.Id},
-		"shoppinglist_list_item_names":            {},
-		"shoppinglist_list_item_categories":       {},
-		"shoppinglist_list_ingredient_units":      {},
+		"food_get_custom_list":            {},
+		"food_get_meal_plan_export_items": {"plan_id": planID.String()},
+		"food_get_plan_ingredient_groups": {"plan_id": planID.String()},
+		"food_list_categories":            {},
+		"food_list_stores":                {},
+		"food_get_store_categories":       {"store_id": store.Id},
+		"food_list_item_names":            {},
+		"food_list_item_categories":       {},
+		"food_list_ingredient_units":      {},
 	}
 	for name, args := range calls {
 		assert.False(t, shoppinglistCallTool(t, session, name, args).IsError, name)
@@ -94,7 +94,7 @@ func TestMCPReadTools(t *testing.T) {
 	res := shoppinglistCallTool(
 		t,
 		session,
-		"shoppinglist_list_categories",
+		"food_list_categories",
 		map[string]any{},
 	)
 	text, ok := res.Content[0].(*mcp.TextContent)
@@ -110,9 +110,9 @@ func TestMCPReadToolsRejectBadInput(t *testing.T) {
 	}
 	session := shoppinglistNewMCPSession(t, user)
 	for name, args := range map[string]map[string]any{
-		"shoppinglist_get_meal_plan_export_items": {"plan_id": "x"},
-		"shoppinglist_get_plan_ingredient_groups": {"plan_id": "x"},
-		"shoppinglist_get_store_categories":       {"store_id": "x"},
+		"food_get_meal_plan_export_items": {"plan_id": "x"},
+		"food_get_plan_ingredient_groups": {"plan_id": "x"},
+		"food_get_store_categories":       {"store_id": "x"},
 	} {
 		assert.True(t, shoppinglistCallTool(t, session, name, args).IsError, name)
 	}
@@ -120,6 +120,6 @@ func TestMCPReadToolsRejectBadInput(t *testing.T) {
 
 func TestMCPReadToolsNeedAppAccess(t *testing.T) {
 	session := shoppinglistNewMCPSession(t, nil)
-	res := shoppinglistCallTool(t, session, "shoppinglist_list_stores", map[string]any{})
+	res := shoppinglistCallTool(t, session, "food_list_stores", map[string]any{})
 	assert.True(t, res.IsError)
 }

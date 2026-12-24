@@ -15,7 +15,7 @@ import (
 // client gets them.
 const mcpUpdateRecipeDescription = "Replace one recipe in the user's family " +
 	"recipe book, preserving whether it is a draft.\n" +
-	"Read the recipe first with recipes_get_recipe, then send the complete " +
+	"Read the recipe first with food_get_recipe, then send the complete " +
 	"recipe back with your changes; UpdateRecipe is a full replacement, so " +
 	"omitting an ingredient or step removes it.\n" +
 	"Conventions:\n" +

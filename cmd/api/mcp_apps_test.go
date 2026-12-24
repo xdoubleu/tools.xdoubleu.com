@@ -49,17 +49,17 @@ var appsToolNames = []string{
 	"feeds_list_filter_rules", "feeds_get_filter_rule_suggestions",
 	"feeds_list_curated", "feeds_get_drop_suggestions",
 	// recipes (5); create_recipe/update_recipe mutate, draft-preserving
-	"recipes_list_recipes", "recipes_get_recipe", "recipes_create_recipe",
-	"recipes_update_recipe",
-	"recipes_fetch_video",
+	"food_list_recipes", "food_get_recipe", "food_create_recipe",
+	"food_update_recipe",
+	"food_fetch_video",
 	// mealplans (3)
-	"mealplans_list_plans", "mealplans_get_plan", "mealplans_suggest_recipes",
+	"food_list_plans", "food_get_plan", "food_suggest_recipes",
 	// shoppinglist (9)
-	"shoppinglist_get_custom_list", "shoppinglist_get_meal_plan_export_items",
-	"shoppinglist_get_plan_ingredient_groups", "shoppinglist_list_categories",
-	"shoppinglist_list_stores", "shoppinglist_get_store_categories",
-	"shoppinglist_list_item_names", "shoppinglist_list_item_categories",
-	"shoppinglist_list_ingredient_units",
+	"food_get_custom_list", "food_get_meal_plan_export_items",
+	"food_get_plan_ingredient_groups", "food_list_categories",
+	"food_list_stores", "food_get_store_categories",
+	"food_list_item_names", "food_list_item_categories",
+	"food_list_ingredient_units",
 	// trains (4)
 	"trains_search_stations", "trains_search_journeys",
 	"trains_get_journey_detail", "trains_get_irail_diagnostic",
@@ -318,8 +318,8 @@ func TestAppsMCPReadToolsReturnData(t *testing.T) {
 	session := appsMCPSession(t, accessToken.Value)
 	tools := []string{
 		"games_get_recently_active_games", "books_get_library",
-		"feeds_list_feeds", "recipes_list_recipes", "mealplans_list_plans",
-		"shoppinglist_list_categories",
+		"feeds_list_feeds", "food_list_recipes", "food_list_plans",
+		"food_list_categories",
 		"get_job_stats", "get_usage_stats",
 		"get_storage_stats", "get_database_stats",
 		"get_logs", "get_slow_transactions",
@@ -367,28 +367,28 @@ func TestAppsMCPCallAllToolsAsAdmin(t *testing.T) {
 		"books_list_books_in_exact_sources": map[string]any{
 			"sources": []string{"unicat"},
 		},
-		"recipes_get_recipe": map[string]any{"id": uid},
-		"mealplans_get_plan": map[string]any{"id": uid},
-		"mealplans_suggest_recipes": map[string]any{
+		"food_get_recipe": map[string]any{"id": uid},
+		"food_get_plan":   map[string]any{"id": uid},
+		"food_suggest_recipes": map[string]any{
 			"plan_id":   uid,
 			"meal_date": "2026-01-01",
 			"meal_slot": "noon",
 		},
-		"shoppinglist_get_meal_plan_export_items": map[string]any{"plan_id": uid},
-		"shoppinglist_get_plan_ingredient_groups": map[string]any{"plan_id": uid},
-		"shoppinglist_get_store_categories":       map[string]any{"store_id": uid},
-		"learningpaths_get_path":                  map[string]any{"id": uid},
-		"learningpaths_get_progress":              map[string]any{"id": uid},
-		"learningpaths_get_todoist_status":        map[string]any{"id": uid},
-		"movies_search_titles":                    map[string]any{"query": "x"},
-		"movies_get_title":                        map[string]any{"id": uid},
-		"taste_remove_favourite_show":             map[string]any{"id": uid},
-		"movies_update_title":                     map[string]any{"id": uid},
-		"movies_remove_title":                     map[string]any{"id": uid},
-		"todos_get_task":                          map[string]any{"id": uid},
-		"todos_add_task":                          map[string]any{"title": "x"},
-		"todos_complete_task":                     map[string]any{"id": uid},
-		"todos_update_task":                       map[string]any{"id": uid},
+		"food_get_meal_plan_export_items":  map[string]any{"plan_id": uid},
+		"food_get_plan_ingredient_groups":  map[string]any{"plan_id": uid},
+		"food_get_store_categories":        map[string]any{"store_id": uid},
+		"learningpaths_get_path":           map[string]any{"id": uid},
+		"learningpaths_get_progress":       map[string]any{"id": uid},
+		"learningpaths_get_todoist_status": map[string]any{"id": uid},
+		"movies_search_titles":             map[string]any{"query": "x"},
+		"movies_get_title":                 map[string]any{"id": uid},
+		"taste_remove_favourite_show":      map[string]any{"id": uid},
+		"movies_update_title":              map[string]any{"id": uid},
+		"movies_remove_title":              map[string]any{"id": uid},
+		"todos_get_task":                   map[string]any{"id": uid},
+		"todos_add_task":                   map[string]any{"title": "x"},
+		"todos_complete_task":              map[string]any{"id": uid},
+		"todos_update_task":                map[string]any{"id": uid},
 		"learningpaths_update_path": map[string]any{
 			"id": uid, "title": "t",
 		},
@@ -436,15 +436,15 @@ func TestAppsMCPAccessGate(t *testing.T) {
 	deniedToolArgs := map[string]any{
 		"learningpaths_get_path":    map[string]any{"id": uuid.NewString()},
 		"learningpaths_create_path": map[string]any{"title": "Hidden Path"},
-		"recipes_create_recipe": map[string]any{
+		"food_create_recipe": map[string]any{
 			"name": "Hidden Recipe", "steps": []string{}, "base_servings": 2,
 			"ingredients": []any{},
 		},
 	}
 	for _, name := range []string{
-		"books_get_library", "recipes_list_recipes", "taste_list_favourite_shows",
+		"books_get_library", "food_list_recipes", "taste_list_favourite_shows",
 		"learningpaths_get_path", "learningpaths_create_path",
-		"recipes_create_recipe",
+		"food_create_recipe",
 	} {
 		//nolint:exhaustruct // name + optional arguments are all a call needs
 		res, callErr := session.CallTool(ctx, &mcp.CallToolParams{

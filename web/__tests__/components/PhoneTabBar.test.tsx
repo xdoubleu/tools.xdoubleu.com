@@ -46,7 +46,7 @@ describe('PhoneTabBar', () => {
   })
 
   it('shows Today, the pinned apps and Apps', () => {
-    user('user', ['books', 'feeds', 'mealplans', 'trains'])
+    user('user', ['books', 'feeds', 'food', 'trains'])
     renderBar('/')
     expect(labels()).toEqual(['Today', 'Books', 'Feeds', 'Meal plans', 'Apps'])
     expect(screen.getByRole('link', { name: 'Apps' })).toHaveAttribute('href', '/apps')
@@ -72,7 +72,7 @@ describe('PhoneTabBar', () => {
   })
 
   it.each(['/apps', '/trains', '/settings', '/nowhere'])('highlights Apps on %s', (path) => {
-    user('user', ['books', 'feeds', 'mealplans', 'trains'])
+    user('user', ['books', 'feeds', 'food', 'trains'])
     renderBar(path)
     expect(current()).toBe('Apps')
   })

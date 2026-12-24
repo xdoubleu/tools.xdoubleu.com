@@ -28,7 +28,7 @@ func TestUsageLabels(t *testing.T) {
 			name:         "connectrpc path",
 			method:       http.MethodPost,
 			path:         "/recipes/recipes.v1.RecipesService/ListRecipes",
-			wantApp:      "recipes",
+			wantApp:      "food",
 			wantEndpoint: "RecipesService/ListRecipes",
 			wantOK:       true,
 		},
@@ -139,7 +139,7 @@ func TestUsageLabelsSkipped(t *testing.T) {
 
 func runUsageLabelCases(t *testing.T, tests []usageLabelCase) {
 	t.Helper()
-	appNames := map[string]bool{"books": true, "games": true, "recipes": true}
+	appNames := map[string]bool{"books": true, "games": true, "food": true}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

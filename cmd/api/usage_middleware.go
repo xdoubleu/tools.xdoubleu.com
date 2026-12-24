@@ -87,16 +87,27 @@ func usageLabels(
 	}
 
 	appName := usageGlobalApp
-	if appNames[segments[0]] {
-		appName = segments[0]
+	if name := usageApp(segments[0]); appNames[name] {
+		appName = name
 		segments = segments[1:]
 	} else if pkg, _, found := strings.Cut(segments[0], "."); found &&
-		appNames[pkg] {
+		appNames[usageApp(pkg)] {
 		// ConnectRPC paths carry no /<app>/ prefix; use the proto package.
-		appName = pkg
+		appName = usageApp(pkg)
 	}
 
 	return appName, endpointLabel(segments), true
+}
+
+// usageApp is the app serving a path prefix or proto package. The food app
+// kept the ones of the apps it was made from.
+func usageApp(name string) string {
+	switch name {
+	case "recipes", "mealplans", "shoppinglist":
+		return "food"
+	default:
+		return name
+	}
 }
 
 // endpointLabel bounds cardinality: "Service/Method" for ConnectRPC, else the

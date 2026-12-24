@@ -18,8 +18,6 @@ import (
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
-const mealplansAppName = "mealplans"
-
 type mcpGetPlanArgs struct {
 	ID     string `json:"id"               jsonschema:"meal-plan id"`
 	Offset int32  `json:"offset,omitempty" jsonschema:"week offset (0 = this week)"`
@@ -36,13 +34,13 @@ type mcpSuggestArgs struct {
 func RegisterMealPlans(srv *mcp.Server, plans *services.PlanService) {
 	h := &mealplansTools{plans: plans}
 
-	mcptools.AddReadTool(srv, mealplansAppName, "mealplans_list_plans",
+	mcptools.AddReadTool(srv, appName, "food_list_plans",
 		"The meal plans in the user's family; a user with none gets a default plan.",
 		h.listPlans)
-	mcptools.AddReadTool(srv, mealplansAppName, "mealplans_get_plan",
+	mcptools.AddReadTool(srv, appName, "food_get_plan",
 		"A single meal plan's week of meals; recipe meals carry recipe_ref {id, name}.",
 		h.getPlan)
-	mcptools.AddReadTool(srv, mealplansAppName, "mealplans_suggest_recipes",
+	mcptools.AddReadTool(srv, appName, "food_suggest_recipes",
 		"Recipe suggestions for a given plan slot.", h.suggestRecipes)
 }
 

@@ -14,7 +14,7 @@ import (
 // client gets them.
 const mcpCreateRecipeDescription = "Save one recipe to the user's family " +
 	"recipe book as a draft for them to review.\n" +
-	"Before importing, call recipes_list_recipes and skip recipes whose name " +
+	"Before importing, call food_list_recipes and skip recipes whose name " +
 	"exactly matches an existing one.\n" +
 	"PDF/DOCX: one call per recipe in the document. Recipe sites: prefer the " +
 	"page's schema.org Recipe data; if the page can't be read (e.g. Colruyt, " +

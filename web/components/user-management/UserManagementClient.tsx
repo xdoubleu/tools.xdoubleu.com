@@ -30,16 +30,7 @@ import {
 import { TogglePill } from '@/components/ui/toggle-pill'
 import { swrKeys } from '@/lib/swrKeys'
 
-const APP_NAMES = [
-  'games',
-  'books',
-  'feeds',
-  'mealplans',
-  'movies',
-  'recipes',
-  'shoppinglist',
-  'taste'
-]
+const APP_NAMES = ['games', 'books', 'feeds', 'food', 'movies', 'taste']
 
 function useUserActions(user: AppUser) {
   const setRole = useSetRole()

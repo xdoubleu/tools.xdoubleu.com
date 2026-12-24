@@ -10,5 +10,5 @@ import (
 const recipesUserID = recipestest.UserID
 
 func getRoutes() http.Handler {
-	return testhelper.BuildMux(recipesTestApp)
+	return testhelper.BuildMux(testApp)
 }
