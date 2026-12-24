@@ -23,7 +23,7 @@ import { enqueueWrite } from '@/lib/offline/outbox'
 import {
   createCategoryWrite,
   setItemCategoryWrite
-} from '../../../apps/shoppinglist/web/lib/offlineWrites'
+} from '../../../apps/food/web/lib/shoppinglist/offlineWrites'
 import {
   useCategories,
   useItemNames,

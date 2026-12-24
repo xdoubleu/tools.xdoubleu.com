@@ -7,10 +7,9 @@ import (
 	books "tools.xdoubleu.com/apps/books/api"
 	factory "tools.xdoubleu.com/apps/factory/api"
 	feeds "tools.xdoubleu.com/apps/feeds/api"
+	food "tools.xdoubleu.com/apps/food/api"
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
-	mealplans "tools.xdoubleu.com/apps/mealplans/api"
 	movies "tools.xdoubleu.com/apps/movies/api"
-	shoppinglist "tools.xdoubleu.com/apps/shoppinglist/api"
 	"tools.xdoubleu.com/platform/api/home"
 )
 
@@ -60,7 +59,7 @@ func (a homeFeeds) BuildTodayUnread(
 type todayMealsLister interface {
 	ListTodayMeals(
 		ctx context.Context, userID string, today time.Time,
-	) ([]mealplans.TodayMeal, error)
+	) ([]food.TodayMeal, error)
 }
 
 type homeMeals struct{ lister todayMealsLister }
@@ -149,8 +148,8 @@ func (a homeAttention) ListAttentionTasks(
 type homeApps struct {
 	Books         *books.Books
 	Feeds         *feeds.Feeds
-	MealPlans     *mealplans.MealPlans
-	ShoppingList  *shoppinglist.ShoppingList
+	MealPlans     *food.MealPlans
+	ShoppingList  *food.ShoppingList
 	Movies        *movies.Movies
 	LearningPaths *learningpaths.LearningPaths
 	Factory       *factory.Factory

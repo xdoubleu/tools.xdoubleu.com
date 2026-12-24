@@ -47,7 +47,7 @@ def unique_keys():
     keys = {}
     files = sorted(
         glob.glob("apps/*/migrations/*.sql")
-        + glob.glob("apps/*/api/migrations/*.sql"),
+        + glob.glob("apps/*/api/migrations/**/*.sql", recursive=True),
         key=os.path.basename,
     )
     for path in files:

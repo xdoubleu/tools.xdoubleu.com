@@ -14,12 +14,12 @@ import {
   WriteRejectedError,
   type WriteHandle
 } from '@/lib/offline/outbox'
-import { shoppingListWrites } from '../../../../apps/shoppinglist/web/lib/offlineWrites'
+import { shoppingListWrites } from '../../../../apps/food/web/lib/shoppinglist/offlineWrites'
 import { addQueued, type QueuedWrite } from '@/lib/offline/store'
 import type { OfflineWrite } from '@/lib/offline/registry'
 
 // Writes that append their JSON `value` to cached '/list…' arrays.
-vi.mock('../../../../apps/shoppinglist/web/lib/offlineWrites', () => {
+vi.mock('../../../../apps/food/web/lib/shoppinglist/offlineWrites', () => {
   const decode = (bytes: Uint8Array): string => {
     const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes))
     return typeof parsed === 'object' && parsed !== null && 'value' in parsed

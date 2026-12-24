@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Exercises check_cross_schema.sh against a synthetic api/ tree: downstream
-# reads and FKs pass; upstream, sideways and unlisted writes fail with
+# Exercises check_cross_schema.sh against a synthetic api/ tree: an app's own
+# schemas pass; another app's reads, writes and foreign keys fail with
 # file:line; test files and comments are ignored.
 set -uo pipefail
 
@@ -14,7 +14,7 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
 api="$WORK/api"
-for app in recipes mealplans shoppinglist books feeds; do
+for app in food books feeds; do
   mkdir -p "$api/apps/$app/migrations" "$api/apps/$app/internal/repositories"
 done
 mkdir -p "$api/scripts"
@@ -42,52 +42,36 @@ expect_fail() {
   fi
 }
 
-repo=apps/shoppinglist/internal/repositories/case.go
-plans=apps/mealplans/internal/repositories/case.go
+repo=apps/books/internal/repositories/case.go
+food=apps/food/internal/repositories/case.go
 
 clear_case
-put "$repo" 'const q = `SELECT 1 FROM mealplans.plans p JOIN recipes.recipes r ON true`'
-put apps/shoppinglist/migrations/case.sql 'plan_id UUID REFERENCES mealplans.plans (id)'
-expect_pass 'downstream reads and foreign keys'
+put "$food" 'const q = `SELECT 1 FROM mealplans.plans p JOIN recipes.recipes r ON true`'
+put apps/food/migrations/case.sql 'plan_id UUID REFERENCES mealplans.plans (id)'
+expect_pass 'the food app owns the three food schemas'
 
 clear_case
-put apps/recipes/internal/repositories/case.go 'const q = `SELECT 1 FROM mealplans.plans`'
-expect_fail 'upstream reading downstream' 'apps/recipes/internal/repositories/case.go:1: recipes may not read mealplans.plans'
+put "$repo" 'const q = `SELECT 1 FROM feeds.items`'
+expect_fail 'read of another app' 'apps/books/internal/repositories/case.go:1: books may not read feeds.items'
 
 clear_case
-put apps/books/internal/repositories/case.go 'const q = `SELECT 1 FROM feeds.items`'
-expect_fail 'sideways read' 'books may not read feeds.items'
+put "$repo" 'const q = `SELECT 1 FROM recipes.recipes`'
+expect_fail 'read of a schema an app was merged from' 'books may not read recipes.recipes'
 
 clear_case
-put "$plans" 'const q = `SELECT 1 FROM shoppinglist.custom_items`'
-expect_fail 'mealplans reading shoppinglist' 'mealplans may not read shoppinglist.custom_items'
+put "$food" 'const q = `UPDATE books.books SET x = 1`'
+expect_fail 'write of another app' 'food may not write books.books'
 
 clear_case
-put apps/recipes/migrations/case.sql 'plan_id UUID REFERENCES mealplans.plans (id)'
-expect_fail 'upstream foreign key' 'recipes may not read mealplans.plans'
+put apps/books/migrations/case.sql 'feed_id UUID REFERENCES feeds.feeds (id)'
+expect_fail 'foreign key onto another app' 'books may not read feeds.feeds'
 
 clear_case
-put "$plans" 'const q = `
+put "$repo" 'const q = `
   SELECT 1
   FROM
-    shoppinglist.custom_items`'
-expect_fail 'reference split across lines' 'case.go:3: mealplans may not read shoppinglist.custom_items'
-
-clear_case
-put "$plans" 'const q = `INSERT INTO recipes.recipes (id) VALUES (1)`'
-expect_fail 'unlisted write into an upstream schema' 'mealplans may not write recipes.recipes'
-
-clear_case
-put "$repo" 'const q = `DELETE FROM mealplans.plans WHERE true`'
-expect_fail 'unlisted write by a downstream app' 'shoppinglist may not write mealplans.plans'
-
-clear_case
-put "$repo" 'const q = `UPDATE mealplans.plan_meals pm SET x = 1`'
-expect_pass 'listed write'
-
-clear_case
-put apps/mealplans/migrations/case.sql 'ALTER TABLE recipes.plans SET SCHEMA mealplans;'
-expect_pass 'listed migration adoption'
+    feeds.items`'
+expect_fail 'reference split across lines' 'case.go:3: books may not read feeds.items'
 
 clear_case
 put apps/books/internal/repositories/case_test.go 'const q = `INSERT INTO feeds.feeds (id) VALUES (1)`'

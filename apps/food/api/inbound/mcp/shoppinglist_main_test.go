@@ -1,0 +1,109 @@
+package mcp_test
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connecthttp"
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/require"
+
+	food "tools.xdoubleu.com/apps/food/api"
+	"tools.xdoubleu.com/apps/food/api/internal/shoppinglist/shoppinglisttest"
+	shoppinglistv1 "tools.xdoubleu.com/gen/shoppinglist/v1"
+	"tools.xdoubleu.com/gen/shoppinglist/v1/shoppinglistv1connect"
+	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/family"
+	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/platform/api/testhelper"
+)
+
+const shoppinglistUserID = shoppinglisttest.UserID
+
+func upstreamApps() []shoppinglisttest.Migrator {
+	cfg := testhelper.NewTestConfig()
+	db := testhelper.ConnectTestDB(cfg.DBDsn)
+	auth := sharedmocks.NewMockedAuthService(shoppinglistUserID)
+	families := family.NewFamilyRepository(db)
+	return []shoppinglisttest.Migrator{
+		food.NewRecipes(
+			context.Background(), auth, logging.NewNopLogger(), cfg, db, families,
+		),
+		food.NewMealPlans(
+			context.Background(), auth, logging.NewNopLogger(), cfg, db, families,
+		),
+	}
+}
+
+func shoppinglistGetRoutes() http.Handler {
+	return testhelper.BuildMux(shoppinglistTestApp)
+}
+
+func newShoppingClient(t *testing.T) shoppinglistv1connect.ShoppingListServiceClient {
+	t.Helper()
+	ts := httptest.NewServer(shoppinglistGetRoutes())
+	t.Cleanup(ts.Close)
+	return shoppinglistv1connect.NewShoppingListServiceClient(
+		connect.NewClient(connecthttp.NewTransport(
+			http.DefaultClient,
+			ts.URL,
+			connecthttp.WithReadMaxBytes(0),
+		)),
+	)
+}
+
+func createTestPlan(t *testing.T, name string) uuid.UUID {
+	t.Helper()
+	familyID, err := familyRepo.EnsureFamily(context.Background(), shoppinglistUserID)
+	require.NoError(t, err)
+
+	var id uuid.UUID
+	err = testDB.QueryRow(context.Background(), `
+		INSERT INTO mealplans.plans (owner_user_id, family_id, name)
+		VALUES ($1, $2, $3) RETURNING id`,
+		shoppinglistUserID, familyID, name,
+	).Scan(&id)
+	require.NoError(t, err)
+	return id
+}
+
+func deletePlan(t *testing.T, planID uuid.UUID) {
+	t.Helper()
+	_, err := testDB.Exec(
+		context.Background(),
+		"DELETE FROM mealplans.plans WHERE id = $1",
+		planID,
+	)
+	require.NoError(t, err)
+}
+
+func createCategory(
+	t *testing.T,
+	client shoppinglistv1connect.ShoppingListServiceClient,
+	name string,
+) *shoppinglistv1.Category {
+	t.Helper()
+	resp, err := client.CreateCategory(
+		t.Context(),
+		&shoppinglistv1.CreateCategoryRequest{Name: name},
+	)
+	require.NoError(t, err)
+	return resp.Category
+}
+
+func createStore(
+	t *testing.T,
+	client shoppinglistv1connect.ShoppingListServiceClient,
+	name string,
+) *shoppinglistv1.Store {
+	t.Helper()
+	resp, err := client.CreateStore(
+		t.Context(),
+		&shoppinglistv1.CreateStoreRequest{Name: name},
+	)
+	require.NoError(t, err)
+	return resp.Store
+}

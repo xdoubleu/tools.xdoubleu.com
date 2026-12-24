@@ -11,10 +11,12 @@ const shellPages = import.meta.glob<PageModule>('../app/**/page.tsx')
 const appPages = import.meta.glob<PageModule>('../../apps/*/web/pages/**/page.tsx')
 const pages = { ...shellPages, ...appPages }
 
+// An app with several entries names each entry's folder under pages.
 // ../app/books/[id]/read/page.tsx -> books/:id/read ('' for the home page)
 // ../../apps/polls/web/pages/new/page.tsx -> polls/new
 export function routePath(file: string): string {
   return file
+    .replace(/^\.\.\/\.\.\/apps\/food\/web\/pages\//, '')
     .replace(/^\.\.\/\.\.\/apps\/([^/]+)\/web\/pages\//, '$1/')
     .replace(/^\.\.\/app\/?/, '')
     .replace(/\/?page\.tsx$/, '')

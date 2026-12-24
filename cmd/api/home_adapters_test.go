@@ -12,8 +12,8 @@ import (
 	books "tools.xdoubleu.com/apps/books/api"
 	factory "tools.xdoubleu.com/apps/factory/api"
 	feeds "tools.xdoubleu.com/apps/feeds/api"
+	food "tools.xdoubleu.com/apps/food/api"
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
-	mealplans "tools.xdoubleu.com/apps/mealplans/api"
 	movies "tools.xdoubleu.com/apps/movies/api"
 )
 
@@ -46,8 +46,8 @@ type fakeMeals struct {
 
 func (f fakeMeals) ListTodayMeals(
 	context.Context, string, time.Time,
-) ([]mealplans.TodayMeal, error) {
-	return []mealplans.TodayMeal{{Date: "2026-01-01", Slot: "noon", Name: "Soup"}}, f.err
+) ([]food.TodayMeal, error) {
+	return []food.TodayMeal{{Date: "2026-01-01", Slot: "noon", Name: "Soup"}}, f.err
 }
 
 type fakeShopping struct {

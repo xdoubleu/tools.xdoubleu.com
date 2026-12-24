@@ -15,13 +15,11 @@ import (
 	factory "tools.xdoubleu.com/apps/factory/api"
 	"tools.xdoubleu.com/apps/factory/api/outbound/githubapp"
 	feeds "tools.xdoubleu.com/apps/feeds/api"
+	food "tools.xdoubleu.com/apps/food/api"
 	games "tools.xdoubleu.com/apps/games/api"
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
-	mealplans "tools.xdoubleu.com/apps/mealplans/api"
 	movies "tools.xdoubleu.com/apps/movies/api"
 	polls "tools.xdoubleu.com/apps/polls/api"
-	recipes "tools.xdoubleu.com/apps/recipes/api"
-	shoppinglist "tools.xdoubleu.com/apps/shoppinglist/api"
 	taste "tools.xdoubleu.com/apps/taste/api"
 	todos "tools.xdoubleu.com/apps/todos/api"
 	trains "tools.xdoubleu.com/apps/trains/api"
@@ -96,10 +94,10 @@ func NewApps(
 	apps.addApp(feedsApp)
 	gamesApp := games.New(ctx, authService, logger, cfg, db)
 	apps.addApp(gamesApp)
-	apps.addApp(recipes.New(ctx, authService, logger, cfg, db, familyRepo))
-	mealplansApp := mealplans.New(ctx, authService, logger, cfg, db, familyRepo)
+	apps.addApp(food.NewRecipes(ctx, authService, logger, cfg, db, familyRepo))
+	mealplansApp := food.NewMealPlans(ctx, authService, logger, cfg, db, familyRepo)
 	apps.addApp(mealplansApp)
-	shoppinglistApp := shoppinglist.New(ctx, authService, logger, cfg, db, familyRepo)
+	shoppinglistApp := food.NewShoppingList(ctx, authService, logger, cfg, db, familyRepo)
 	apps.addApp(shoppinglistApp)
 	// trains has no schema dependencies, so its position is free.
 	apps.addApp(trains.New(ctx, authService, logger, cfg, db))
