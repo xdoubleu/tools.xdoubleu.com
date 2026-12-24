@@ -148,7 +148,7 @@ migration/new:
 lint/migrations:
 	./scripts/test_check_migration_versions.sh
 	./scripts/check_migration_versions.sh
-	sqlfluff lint --dialect postgres apps/*/migrations apps/*/api/migrations internal/platform/*/migrations
+	sqlfluff lint --dialect postgres apps/*/api/migrations internal/platform/*/migrations
 
 lint/kamal-secrets:
 	./scripts/check_kamal_secrets.sh

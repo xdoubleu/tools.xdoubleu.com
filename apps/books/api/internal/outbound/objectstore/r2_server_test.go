@@ -175,3 +175,26 @@ func TestR2Delete_RemovesObject(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, exists)
 }
+
+func TestR2List_ReturnsObjects(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewServer(
+		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/xml")
+			_, _ = w.Write([]byte(`<ListBucketResult><IsTruncated>false</IsTruncated>` +
+				`<Contents><Key>books/a.epub</Key><Size>3</Size>` +
+				`<LastModified>2026-01-02T03:04:05.000Z</LastModified></Contents>` +
+				`</ListBucketResult>`))
+		}),
+	)
+	defer srv.Close()
+
+	client := objectstore.NewR2(srv.URL, "fake-key", "fake-secret", "bucket")
+
+	objects, err := client.List(t.Context(), "books/")
+	require.NoError(t, err)
+	require.Len(t, objects, 1)
+	assert.Equal(t, "books/a.epub", objects[0].Key)
+	assert.Equal(t, int64(3), objects[0].Size)
+}
