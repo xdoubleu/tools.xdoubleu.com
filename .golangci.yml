@@ -33,6 +33,7 @@ linters:
     - gosec
     - govet
     - ineffassign
+    - interfacebloat
     - lll
     - maintidx
     - loggercheck
@@ -66,6 +67,8 @@ linters:
     - wastedassign
     - whitespace
   settings:
+    interfacebloat:
+      max: 10
     maintidx:
       under: 20
     cyclop:

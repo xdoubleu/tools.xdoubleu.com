@@ -11,23 +11,79 @@ import (
 
 // BookStore is the book, library and Kobo-state storage BookService uses.
 type BookStore interface {
+	catalogReader
+	catalogWriter
+	libraryReader
+	libraryWriter
+	shelfStore
+	koboSyncStore
+	koboStoreBooks
+}
+
+// catalogReader reads catalog books.
+type catalogReader interface {
+	GetBookByID(ctx context.Context, bookID uuid.UUID) (*domain.Book, error)
+	GetBooksByIDs(ctx context.Context, ids []uuid.UUID) ([]domain.Book, error)
+	GetBookContentHTML(
+		ctx context.Context,
+		userID string,
+		bookID uuid.UUID,
+	) (*string, error)
+	GetCatalogBookByISBN13(ctx context.Context, isbn13 string) (*domain.Book, error)
+	GetCatalogWithUserOverlay(
+		ctx context.Context,
+		userID string,
+	) ([]domain.UserBook, error)
+	ListCatalogBooks(ctx context.Context) ([]domain.Book, error)
+	GetSourceStats(ctx context.Context) (*domain.SourceStats, error)
+	ListBooksInExactSources(
+		ctx context.Context,
+		sources []string,
+	) ([]domain.Book, error)
+	ListResyncProposals(ctx context.Context) ([]domain.ResyncProposalRow, error)
+}
+
+// catalogWriter changes catalog books.
+type catalogWriter interface {
+	UpsertBook(ctx context.Context, book domain.Book) (*domain.Book, error)
 	BatchUpsert(
 		ctx context.Context,
 		userID string,
 		books []domain.Book,
 		userBooks []domain.UserBook,
 	) error
-	DeleteKoboRemoval(ctx context.Context, userID string, bookID uuid.UUID) error
+	UpdateBookByID(ctx context.Context, book domain.Book) error
 	DeleteOrphanedBook(ctx context.Context, bookID uuid.UUID) (bool, error)
-	DeleteShelf(
+	SetBookContentHTML(ctx context.Context, bookID uuid.UUID, html string) error
+	SetBookSeries(
+		ctx context.Context,
+		bookID uuid.UUID,
+		series *domain.BookSeries,
+	) error
+	SetSeriesTotals(ctx context.Context, totals map[string]int) error
+}
+
+// libraryReader reads a user's library.
+type libraryReader interface {
+	GetUserBook(
 		ctx context.Context,
 		userID string,
-		oldName string,
-		targetName string,
-	) (uint32, error)
-	DeleteTag(ctx context.Context, userID string, name string) (uint32, error)
-	DeleteUserBook(ctx context.Context, userID string, bookID uuid.UUID) error
-	EnsureShelf(ctx context.Context, userID string, name string) error
+		bookID uuid.UUID,
+	) (*domain.UserBook, error)
+	GetLibrary(ctx context.Context, userID string) ([]domain.UserBook, error)
+	SearchLibrary(
+		ctx context.Context,
+		userID string,
+		query string,
+		limit int32,
+		offset int32,
+	) ([]domain.UserBook, bool, error)
+	GetByStatus(
+		ctx context.Context,
+		userID string,
+		status string,
+	) ([]domain.UserBook, error)
+	GetFinishedDates(ctx context.Context, userID string) ([]time.Time, error)
 	FindUserBookByISBN13(
 		ctx context.Context,
 		userID string,
@@ -39,54 +95,6 @@ type BookStore interface {
 		title string,
 		author string,
 	) (*domain.UserBook, error)
-	GetBookByID(ctx context.Context, bookID uuid.UUID) (*domain.Book, error)
-	GetBookContentHTML(
-		ctx context.Context,
-		userID string,
-		bookID uuid.UUID,
-	) (*string, error)
-	GetBooksByIDs(ctx context.Context, ids []uuid.UUID) ([]domain.Book, error)
-	GetByStatus(
-		ctx context.Context,
-		userID string,
-		status string,
-	) ([]domain.UserBook, error)
-	GetCatalogBookByISBN13(ctx context.Context, isbn13 string) (*domain.Book, error)
-	GetCatalogWithUserOverlay(
-		ctx context.Context,
-		userID string,
-	) ([]domain.UserBook, error)
-	GetFinishedDates(ctx context.Context, userID string) ([]time.Time, error)
-	GetKoboStoreBook(
-		ctx context.Context,
-		userID string,
-		entitlementID string,
-	) (*domain.KoboStoreBook, error)
-	GetKoboSyncBook(
-		ctx context.Context,
-		userID string,
-		bookID uuid.UUID,
-	) (domain.KoboSyncBook, error)
-	GetLibrary(ctx context.Context, userID string) ([]domain.UserBook, error)
-	GetSourceStats(ctx context.Context) (*domain.SourceStats, error)
-	GetUserBook(
-		ctx context.Context,
-		userID string,
-		bookID uuid.UUID,
-	) (*domain.UserBook, error)
-	ListBooksInExactSources(
-		ctx context.Context,
-		sources []string,
-	) ([]domain.Book, error)
-	ListCatalogBooks(ctx context.Context) ([]domain.Book, error)
-	ListKoboRemovals(ctx context.Context, userID string) ([]domain.KoboRemoval, error)
-	ListKoboStoreBooks(
-		ctx context.Context,
-		userID string,
-	) ([]domain.KoboStoreBookStatus, error)
-	ListKoboSyncBooks(ctx context.Context, userID string) ([]domain.KoboSyncBook, error)
-	ListResyncProposals(ctx context.Context) ([]domain.ResyncProposalRow, error)
-	ListShelves(ctx context.Context, userID string) ([]string, error)
 	ListUserBookOwners(ctx context.Context, bookIDs []uuid.UUID) ([]string, error)
 	ListUserBooksInSeries(
 		ctx context.Context,
@@ -98,57 +106,23 @@ type BookStore interface {
 		userID string,
 		names []string,
 	) (map[string][]domain.UserBook, error)
-	RecordKoboStoreOutcome(
-		ctx context.Context,
-		userID string,
-		reading domain.KoboStoreReading,
-		outcome domain.KoboStoreOutcome,
-	) error
-	RenameShelf(
-		ctx context.Context,
-		userID string,
-		oldName string,
-		newName string,
-	) (uint32, error)
-	RenameTag(
-		ctx context.Context,
-		userID string,
-		oldName string,
-		newName string,
-	) (uint32, error)
-	SearchLibrary(
-		ctx context.Context,
-		userID string,
-		query string,
-		limit int32,
-		offset int32,
-	) ([]domain.UserBook, bool, error)
-	SetBookContentHTML(ctx context.Context, bookID uuid.UUID, html string) error
-	SetBookSeries(
-		ctx context.Context,
-		bookID uuid.UUID,
-		series *domain.BookSeries,
-	) error
-	SetSeriesTotals(ctx context.Context, totals map[string]int) error
-	UpdateBookByID(ctx context.Context, book domain.Book) error
+}
+
+// libraryWriter changes a user's library.
+type libraryWriter interface {
+	UpsertUserBook(ctx context.Context, ub domain.UserBook) error
+	DeleteUserBook(ctx context.Context, userID string, bookID uuid.UUID) error
 	UpdateFinishedAt(
 		ctx context.Context,
 		userID string,
 		bookID uuid.UUID,
 		finishedAt []time.Time,
 	) error
-	UpdateKoboLastSynced(
+	UpdateUserBookAddedAt(
 		ctx context.Context,
 		userID string,
 		bookID uuid.UUID,
-		converterVersion int16,
-		coverImageID string,
-	) error
-	UpdateLibraryProgress(
-		ctx context.Context,
-		userID string,
-		bookID uuid.UUID,
-		percent int,
+		addedAt time.Time,
 	) error
 	UpdateProgress(
 		ctx context.Context,
@@ -158,6 +132,30 @@ type BookStore interface {
 		currentPage int,
 		progressPercent int,
 	) error
+	UpdateLibraryProgress(
+		ctx context.Context,
+		userID string,
+		bookID uuid.UUID,
+		percent int,
+	) error
+}
+
+// shelfStore keeps a user's shelves and tags.
+type shelfStore interface {
+	ListShelves(ctx context.Context, userID string) ([]string, error)
+	EnsureShelf(ctx context.Context, userID string, name string) error
+	RenameShelf(
+		ctx context.Context,
+		userID string,
+		oldName string,
+		newName string,
+	) (uint32, error)
+	DeleteShelf(
+		ctx context.Context,
+		userID string,
+		oldName string,
+		targetName string,
+	) (uint32, error)
 	UpdateTags(
 		ctx context.Context,
 		userID string,
@@ -165,20 +163,57 @@ type BookStore interface {
 		tags []string,
 		koboSync bool,
 	) error
-	UpdateUserBookAddedAt(
+	RenameTag(
+		ctx context.Context,
+		userID string,
+		oldName string,
+		newName string,
+	) (uint32, error)
+	DeleteTag(ctx context.Context, userID string, name string) (uint32, error)
+}
+
+// koboSyncStore keeps what Kobo devices sync.
+type koboSyncStore interface {
+	ListKoboSyncBooks(ctx context.Context, userID string) ([]domain.KoboSyncBook, error)
+	GetKoboSyncBook(
 		ctx context.Context,
 		userID string,
 		bookID uuid.UUID,
-		addedAt time.Time,
-	) error
-	UpsertBook(ctx context.Context, book domain.Book) (*domain.Book, error)
+	) (domain.KoboSyncBook, error)
+	ListKoboRemovals(ctx context.Context, userID string) ([]domain.KoboRemoval, error)
 	UpsertKoboRemoval(ctx context.Context, userID string, bookID uuid.UUID) error
+	DeleteKoboRemoval(ctx context.Context, userID string, bookID uuid.UUID) error
+	UpdateKoboLastSynced(
+		ctx context.Context,
+		userID string,
+		bookID uuid.UUID,
+		converterVersion int16,
+		coverImageID string,
+	) error
+}
+
+// koboStoreBooks keeps books bought in the Kobo store.
+type koboStoreBooks interface {
+	GetKoboStoreBook(
+		ctx context.Context,
+		userID string,
+		entitlementID string,
+	) (*domain.KoboStoreBook, error)
+	ListKoboStoreBooks(
+		ctx context.Context,
+		userID string,
+	) ([]domain.KoboStoreBookStatus, error)
 	UpsertKoboStoreBook(
 		ctx context.Context,
 		userID string,
 		sb domain.KoboStoreBook,
 	) error
-	UpsertUserBook(ctx context.Context, ub domain.UserBook) error
+	RecordKoboStoreOutcome(
+		ctx context.Context,
+		userID string,
+		reading domain.KoboStoreReading,
+		outcome domain.KoboStoreOutcome,
+	) error
 }
 
 // SeriesStore is the series-entry storage BookService uses.

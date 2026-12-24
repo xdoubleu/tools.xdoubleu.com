@@ -14,6 +14,13 @@ import (
 
 // Library is the book/reading-state storage the protocol reads and writes.
 type Library interface {
+	syncFeed
+	readingSync
+	storePurchases
+}
+
+// syncFeed lists what a device syncs.
+type syncFeed interface {
 	ListKoboSyncBooks(ctx context.Context, userID string) ([]domain.KoboSyncBook, error)
 	GetKoboSyncBook(
 		ctx context.Context, userID string, bookID uuid.UUID,
@@ -27,10 +34,13 @@ type Library interface {
 		coverImageID string,
 	) error
 	WarmUserCovers(ctx context.Context, userID string, bookIDs []uuid.UUID)
+}
+
+// readingSync exchanges reading state with a device.
+type readingSync interface {
 	GetUserBook(
 		ctx context.Context, userID string, bookID uuid.UUID,
 	) (*domain.UserBook, error)
-
 	ListReadingStates(
 		ctx context.Context, userID string,
 	) (map[uuid.UUID]*domain.BookReadingState, error)
@@ -61,7 +71,10 @@ type Library interface {
 		loc domain.KoboLocation,
 		pos domain.ReadingPosition,
 	) error
+}
 
+// storePurchases records what a device got from the Kobo store.
+type storePurchases interface {
 	LinkKoboStoreBooks(
 		ctx context.Context, userID string, storeBooks []domain.KoboStoreBook,
 	) error

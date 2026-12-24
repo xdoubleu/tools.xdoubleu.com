@@ -38,10 +38,25 @@ func WeekWindow(offset int) (time.Time, time.Time) {
 
 // plansStore is the storage surface PlanService needs.
 type plansStore interface {
+	planStore
+	mealStore
+}
+
+// planStore keeps meal plans.
+type planStore interface {
 	ListForFamily(
 		ctx context.Context, familyID uuid.UUID, limit, offset int32,
 	) ([]domain.Plan, bool, error)
 	GetByID(ctx context.Context, id uuid.UUID, familyID uuid.UUID) (*domain.Plan, error)
+	GetByICalToken(ctx context.Context, token uuid.UUID) (*domain.Plan, error)
+	Create(ctx context.Context, plan domain.Plan) (*domain.Plan, error)
+	Update(ctx context.Context, plan domain.Plan) error
+	RotateICalToken(ctx context.Context, id, familyID uuid.UUID) (uuid.UUID, error)
+	Delete(ctx context.Context, id uuid.UUID, familyID uuid.UUID) error
+}
+
+// mealStore keeps the meals on a plan.
+type mealStore interface {
 	GetMealsInWindow(
 		ctx context.Context,
 		planID uuid.UUID,
@@ -54,11 +69,6 @@ type plansStore interface {
 		slot string,
 		limit int,
 	) ([]domain.RecipeSuggestion, error)
-	GetByICalToken(ctx context.Context, token uuid.UUID) (*domain.Plan, error)
-	Create(ctx context.Context, plan domain.Plan) (*domain.Plan, error)
-	Update(ctx context.Context, plan domain.Plan) error
-	RotateICalToken(ctx context.Context, id, familyID uuid.UUID) (uuid.UUID, error)
-	Delete(ctx context.Context, id uuid.UUID, familyID uuid.UUID) error
 	CreateMeal(ctx context.Context, meal domain.PlanMeal) (*domain.PlanMeal, error)
 	UpdateMeal(ctx context.Context, meal domain.PlanMeal) error
 	RecipeInFamily(ctx context.Context, recipeID, familyID uuid.UUID) (bool, error)

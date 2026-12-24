@@ -32,6 +32,13 @@ func invalid(format string, args ...any) error {
 // Repository is the storage the service depends on. Every method is scoped to
 // userID, and reports another user's rows as database.ErrResourceNotFound.
 type Repository interface {
+	taskStore
+	projectStore
+	labelStore
+}
+
+// taskStore keeps tasks and subtasks.
+type taskStore interface {
 	ListTasks(
 		ctx context.Context, userID string, f domain.TaskFilter,
 	) ([]domain.Task, error)
@@ -46,7 +53,6 @@ type Repository interface {
 		ctx context.Context, userID string, id uuid.UUID, done bool, now time.Time,
 	) (domain.Task, error)
 	DeleteTask(ctx context.Context, userID string, id uuid.UUID) error
-
 	CreateSubtask(
 		ctx context.Context, userID string, taskID uuid.UUID, id uuid.NullUUID, title string,
 	) (domain.Subtask, error)
@@ -54,7 +60,10 @@ type Repository interface {
 		ctx context.Context, userID string, id uuid.UUID, title string, done bool,
 	) (domain.Subtask, error)
 	DeleteSubtask(ctx context.Context, userID string, id uuid.UUID) error
+}
 
+// projectStore keeps projects.
+type projectStore interface {
 	ListProjects(ctx context.Context, userID string) ([]domain.Project, error)
 	CreateProject(
 		ctx context.Context, userID string, id uuid.NullUUID, name, color string,
@@ -63,7 +72,10 @@ type Repository interface {
 		ctx context.Context, userID string, id uuid.UUID, name, color string,
 	) (domain.Project, error)
 	DeleteProject(ctx context.Context, userID string, id uuid.UUID) error
+}
 
+// labelStore keeps labels.
+type labelStore interface {
 	ListLabels(ctx context.Context, userID string) ([]domain.Label, error)
 	CreateLabel(
 		ctx context.Context, userID string, id uuid.NullUUID, name, color string,

@@ -12,15 +12,22 @@ import (
 
 // feedsStore is the feed storage surface FeedService needs.
 type feedsStore interface {
+	feedReader
+	feedWriter
+	dropSuggestions
+}
+
+// feedReader reads feeds.
+type feedReader interface {
 	List(ctx context.Context, userID string) ([]domain.Feed, error)
 	ListAll(ctx context.Context) ([]domain.Feed, error)
 	ListUnhealthy(ctx context.Context) ([]domain.Feed, error)
-	ListDropSuggestions(
-		ctx context.Context, userID string, c domain.DropCriteria,
-	) ([]domain.DropSuggestion, error)
-	DismissDropSuggestion(ctx context.Context, userID string, feedID uuid.UUID) error
 	GetByID(ctx context.Context, userID string, id uuid.UUID) (*domain.Feed, error)
 	GetByInboundTokenHash(ctx context.Context, hash string) (*domain.Feed, error)
+}
+
+// feedWriter changes feeds.
+type feedWriter interface {
 	Insert(ctx context.Context, feed domain.Feed) (*domain.Feed, error)
 	Update(
 		ctx context.Context,
@@ -39,32 +46,24 @@ type feedsStore interface {
 	ClearNotified(ctx context.Context, id uuid.UUID) error
 }
 
+// dropSuggestions suggests feeds to drop.
+type dropSuggestions interface {
+	ListDropSuggestions(
+		ctx context.Context, userID string, c domain.DropCriteria,
+	) ([]domain.DropSuggestion, error)
+	DismissDropSuggestion(ctx context.Context, userID string, feedID uuid.UUID) error
+}
+
 // itemsStore is the item storage surface FeedService needs.
 type itemsStore interface {
-	CountUnread(ctx context.Context, userID string) (int, error)
-	DigestLastChance(
-		ctx context.Context, limit int, window time.Duration,
-	) ([]domain.DigestItem, error)
-	DigestNewest(ctx context.Context, limit int) ([]domain.DigestItem, error)
-	ExistingTitles(
-		ctx context.Context, feedID uuid.UUID, titles []string,
-	) (map[string]bool, error)
-	ExpireDue(ctx context.Context) (int64, error)
-	ExpireIDs(ctx context.Context, ids []uuid.UUID) (int64, error)
-	FillMissingCategories(
-		ctx context.Context, feedID uuid.UUID, categories map[string][]string,
-	) error
-	FilterNewGUIDs(
-		ctx context.Context, feedID uuid.UUID, guids []string,
-	) ([]string, error)
-	GetByIDForUser(
-		ctx context.Context, userID string, itemID uuid.UUID,
-	) (*domain.Item, error)
-	Insert(ctx context.Context, item domain.Item) error
-	InsertMany(ctx context.Context, items []domain.Item) error
-	ItemsPerDay(
-		ctx context.Context, userID string, since time.Time,
-	) ([]domain.DayCount, error)
+	itemReader
+	itemIngest
+	itemExpiry
+	itemSignals
+}
+
+// itemReader reads items.
+type itemReader interface {
 	ListByUser(
 		ctx context.Context,
 		userID string,
@@ -73,42 +72,38 @@ type itemsStore interface {
 		feedID *uuid.UUID,
 		bookmarkedOnly bool,
 	) ([]domain.Item, bool, error)
-	ListEngaged(ctx context.Context, userID string) ([]domain.EngagedItem, error)
-	ListExpiredByUser(
-		ctx context.Context,
-		userID string,
-		limit, offset int32,
-		feedID *uuid.UUID,
-	) ([]domain.Item, bool, error)
 	ListFilteredByUser(
 		ctx context.Context,
 		userID string,
 		limit, offset int32,
 		feedID *uuid.UUID,
 	) ([]domain.Item, bool, error)
+	ListEngaged(ctx context.Context, userID string) ([]domain.EngagedItem, error)
 	ListCuratedCandidates(
 		ctx context.Context, userID string, limit int,
 	) ([]domain.CuratedCandidate, error)
-	ListExpirableOlderThan(
-		ctx context.Context, userID string, cutoff time.Time, limit int,
-	) ([]domain.Item, error)
-	ListSignalUsers(ctx context.Context, since time.Time) ([]string, error)
-	RecordSignal(
-		ctx context.Context, userID string, itemID uuid.UUID, kind string,
-	) error
-	SignalStats(
-		ctx context.Context, userID string, since time.Time,
-	) (map[uuid.UUID]domain.SignalStat, map[string]domain.SignalStat, error)
+	GetByIDForUser(
+		ctx context.Context, userID string, itemID uuid.UUID,
+	) (*domain.Item, error)
+	CountUnread(ctx context.Context, userID string) (int, error)
 	RecentPublishedAt(
 		ctx context.Context, feedID uuid.UUID, limit int,
 	) ([]time.Time, error)
-	Restore(
-		ctx context.Context, userID string, itemID uuid.UUID, contentHTML string,
-	) (*domain.Item, error)
-	RestoreExpired(
-		ctx context.Context, userID string, itemID uuid.UUID,
-	) (*domain.Item, error)
-	Stats(ctx context.Context, userID string) ([]domain.FeedStats, error)
+}
+
+// itemIngest adds fetched items.
+type itemIngest interface {
+	Insert(ctx context.Context, item domain.Item) error
+	InsertMany(ctx context.Context, items []domain.Item) error
+	FilterNewGUIDs(
+		ctx context.Context, feedID uuid.UUID, guids []string,
+	) ([]string, error)
+	ExistingTitles(
+		ctx context.Context, feedID uuid.UUID, titles []string,
+	) (map[string]bool, error)
+	FillMissingCategories(
+		ctx context.Context, feedID uuid.UUID, categories map[string][]string,
+	) error
 	Update(
 		ctx context.Context,
 		userID string,
@@ -116,6 +111,46 @@ type itemsStore interface {
 		read, bookmarked *bool,
 		readProgressPct *int32,
 	) (*domain.Item, error)
+}
+
+// itemExpiry expires and restores items.
+type itemExpiry interface {
+	ExpireDue(ctx context.Context) (int64, error)
+	ExpireIDs(ctx context.Context, ids []uuid.UUID) (int64, error)
+	ListExpiredByUser(
+		ctx context.Context,
+		userID string,
+		limit, offset int32,
+		feedID *uuid.UUID,
+	) ([]domain.Item, bool, error)
+	ListExpirableOlderThan(
+		ctx context.Context, userID string, cutoff time.Time, limit int,
+	) ([]domain.Item, error)
+	Restore(
+		ctx context.Context, userID string, itemID uuid.UUID, contentHTML string,
+	) (*domain.Item, error)
+	RestoreExpired(
+		ctx context.Context, userID string, itemID uuid.UUID,
+	) (*domain.Item, error)
+}
+
+// itemSignals records and reports how items are read.
+type itemSignals interface {
+	RecordSignal(
+		ctx context.Context, userID string, itemID uuid.UUID, kind string,
+	) error
+	SignalStats(
+		ctx context.Context, userID string, since time.Time,
+	) (map[uuid.UUID]domain.SignalStat, map[string]domain.SignalStat, error)
+	ListSignalUsers(ctx context.Context, since time.Time) ([]string, error)
+	Stats(ctx context.Context, userID string) ([]domain.FeedStats, error)
+	ItemsPerDay(
+		ctx context.Context, userID string, since time.Time,
+	) ([]domain.DayCount, error)
+	DigestLastChance(
+		ctx context.Context, limit int, window time.Duration,
+	) ([]domain.DigestItem, error)
+	DigestNewest(ctx context.Context, limit int) ([]domain.DigestItem, error)
 }
 
 // filterRulesStore is the filter-rule storage surface FeedService needs.

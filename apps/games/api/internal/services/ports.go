@@ -10,16 +10,15 @@ import (
 
 // SteamStore is the storage the Steam service needs.
 type SteamStore interface {
+	gameReader
+	gameAverages
+	gameWriter
+	wishlistStore
+}
+
+// gameReader reads the games a user owns.
+type gameReader interface {
 	GetAllGames(ctx context.Context, userID string) ([]domain.Game, error)
-	GetAveragedGames(
-		ctx context.Context,
-		userID string,
-		mode domain.PlayMode,
-	) ([]domain.Game, error)
-	GetAveragedGamesWithAchievements(
-		ctx context.Context,
-		userID string,
-	) ([]domain.Game, error)
 	GetDelisted(ctx context.Context, userID string) ([]domain.Game, error)
 	GetBacklog(ctx context.Context, userID string) ([]domain.Game, error)
 	GetInProgress(ctx context.Context, userID string) ([]domain.Game, error)
@@ -35,15 +34,23 @@ type SteamStore interface {
 		gameIDs []int,
 		userID string,
 	) (map[int][]domain.Achievement, error)
-	GetLastSyncedAt(ctx context.Context, userID string) (*time.Time, error)
-	SetFavourite(ctx context.Context, userID string, gameID int, favourite bool) error
-	SetCoOp(ctx context.Context, userID string, gameID int, coOp bool) error
-	GetWishlist(ctx context.Context, userID string) ([]domain.WishlistItem, error)
-	ReplaceWishlist(
+}
+
+// gameAverages reads completion averages.
+type gameAverages interface {
+	GetAveragedGames(
 		ctx context.Context,
 		userID string,
-		items []domain.WishlistItem,
-	) error
+		mode domain.PlayMode,
+	) ([]domain.Game, error)
+	GetAveragedGamesWithAchievements(
+		ctx context.Context,
+		userID string,
+	) ([]domain.Game, error)
+}
+
+// gameWriter keeps what a sync and the user set.
+type gameWriter interface {
 	// SaveLibrary atomically stores a library sync: games, the fetched
 	// games' achievements and the progress graph.
 	SaveLibrary(
@@ -60,6 +67,19 @@ type SteamStore interface {
 		game *domain.Game,
 		achievements []domain.Achievement,
 		labels, values []string,
+	) error
+	GetLastSyncedAt(ctx context.Context, userID string) (*time.Time, error)
+	SetFavourite(ctx context.Context, userID string, gameID int, favourite bool) error
+	SetCoOp(ctx context.Context, userID string, gameID int, coOp bool) error
+}
+
+// wishlistStore keeps the wishlist.
+type wishlistStore interface {
+	GetWishlist(ctx context.Context, userID string) ([]domain.WishlistItem, error)
+	ReplaceWishlist(
+		ctx context.Context,
+		userID string,
+		items []domain.WishlistItem,
 	) error
 }
 

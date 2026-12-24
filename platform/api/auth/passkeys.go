@@ -58,13 +58,23 @@ type Passkey struct {
 
 // passkeyStore is the persistence of passkeys and their pending challenges.
 type passkeyStore interface {
+	passkeyCredentials
+	passkeyChallenges
+}
+
+// passkeyCredentials keeps a user's passkeys.
+type passkeyCredentials interface {
 	CreatePasskey(
 		ctx context.Context, userID, name string, cred webauthn.Credential,
 	) (*Passkey, error)
 	ListPasskeys(ctx context.Context, userID string) ([]Passkey, error)
 	RenamePasskey(ctx context.Context, userID string, id uuid.UUID, name string) error
 	DeletePasskey(ctx context.Context, userID string, id uuid.UUID) error
-
+	// UpdatePasskeyUsage records a sign-in with the credential.
+	UpdatePasskeyUsage(
+		ctx context.Context, userID string, credentialID []byte,
+		signCount uint32, flags byte,
+	) error
 	// PasskeyOfferState is how often the user dismissed the passkey offer and
 	// until when it is snoozed.
 	PasskeyOfferState(
@@ -74,24 +84,21 @@ type passkeyStore interface {
 	DismissPasskeyOffer(
 		ctx context.Context, userID string, snoozedUntil time.Time,
 	) error
+}
 
+// passkeyChallenges keeps the challenges of passkey ceremonies.
+type passkeyChallenges interface {
 	SavePasskeyChallenge(
 		ctx context.Context, userID string, session []byte, expiresAt time.Time,
 	) error
 	// TakePasskeyChallenge removes and returns the user's unexpired challenge.
 	TakePasskeyChallenge(ctx context.Context, userID string) ([]byte, error)
-
 	// SavePasskeyLoginChallenge stores a sign-in session under its challenge.
 	SavePasskeyLoginChallenge(
 		ctx context.Context, challenge string, session []byte, expiresAt time.Time,
 	) error
 	// TakePasskeyLoginChallenge removes and returns the unexpired session.
 	TakePasskeyLoginChallenge(ctx context.Context, challenge string) ([]byte, error)
-	// UpdatePasskeyUsage records a sign-in with the credential.
-	UpdatePasskeyUsage(
-		ctx context.Context, userID string, credentialID []byte,
-		signCount uint32, flags byte,
-	) error
 }
 
 var _ passkeyStore = (*Repository)(nil)

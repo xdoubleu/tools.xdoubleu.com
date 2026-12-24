@@ -15,6 +15,13 @@ import (
 
 // LearningPathsStore is the storage surface LearningPathService needs.
 type LearningPathsStore interface {
+	pathStore
+	itemProgress
+	todoistLinks
+}
+
+// pathStore keeps paths, modules and resources.
+type pathStore interface {
 	ListForUser(
 		ctx context.Context, userID string, limit, offset int32,
 	) ([]domain.LearningPath, bool, error)
@@ -30,6 +37,11 @@ type LearningPathsStore interface {
 		id uuid.UUID,
 		resources []domain.Resource,
 	) error
+	SetPaused(ctx context.Context, id uuid.UUID, userID string, paused bool) error
+}
+
+// itemProgress keeps progress on path items.
+type itemProgress interface {
 	RecordItemProgress(
 		ctx context.Context, itemID uuid.UUID, userID string, completed bool,
 	) error
@@ -39,12 +51,15 @@ type LearningPathsStore interface {
 	GetPathIDForItem(
 		ctx context.Context, itemID uuid.UUID, userID string,
 	) (uuid.UUID, error)
+}
+
+// todoistLinks keeps the links to Todoist.
+type todoistLinks interface {
 	SetItemTodoistTaskID(ctx context.Context, itemID uuid.UUID, taskID string) error
 	ListForSync(ctx context.Context, userID string) ([]domain.LearningPath, error)
 	SetTodoistSectionID(ctx context.Context, pathID uuid.UUID, sectionID string) error
 	GetUserTodoistProjectID(ctx context.Context, userID string) (string, error)
 	SetUserTodoistProjectID(ctx context.Context, userID, projectID string) error
-	SetPaused(ctx context.Context, id uuid.UUID, userID string, paused bool) error
 }
 
 // ErrExternalBookNotFound is returned by BookLookup.EnsureLibraryBook for a

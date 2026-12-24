@@ -24,6 +24,13 @@ var ErrProposalNotFound = errors.New("resync proposal not found")
 
 // ResyncSource is the subset of BooksRepository the resync path depends on.
 type ResyncSource interface {
+	resyncCatalog
+	resyncSources
+	resyncProposals
+}
+
+// resyncCatalog reads and rewrites catalog books.
+type resyncCatalog interface {
 	ListCatalogBooks(ctx context.Context) ([]domain.Book, error)
 	GetBookByID(ctx context.Context, bookID uuid.UUID) (*domain.Book, error)
 	RefreshBookExternalData(
@@ -37,6 +44,16 @@ type ResyncSource interface {
 		authors []string,
 		metadataSource string,
 	) error
+	SetBookSeries(
+		ctx context.Context,
+		bookID uuid.UUID,
+		series *domain.BookSeries,
+	) error
+	SetBookTitle(ctx context.Context, bookID uuid.UUID, title string) error
+}
+
+// resyncSources reports where book data came from.
+type resyncSources interface {
 	UpdateResyncScanStatus(
 		ctx context.Context,
 		bookID uuid.UUID,
@@ -48,6 +65,10 @@ type ResyncSource interface {
 		ctx context.Context,
 		sources []string,
 	) ([]domain.Book, error)
+}
+
+// resyncProposals keeps the changes awaiting review.
+type resyncProposals interface {
 	ReplaceResyncProposals(ctx context.Context, entries map[uuid.UUID][]byte) error
 	ListResyncProposals(ctx context.Context) ([]domain.ResyncProposalRow, error)
 	GetResyncProposal(
@@ -55,12 +76,6 @@ type ResyncSource interface {
 		bookID uuid.UUID,
 	) (*domain.ResyncProposalRow, error)
 	DeleteResyncProposal(ctx context.Context, bookID uuid.UUID) error
-	SetBookSeries(
-		ctx context.Context,
-		bookID uuid.UUID,
-		series *domain.BookSeries,
-	) error
-	SetBookTitle(ctx context.Context, bookID uuid.UUID, title string) error
 }
 
 // SourceProposal is one candidate metadata set for a catalog book: the library's

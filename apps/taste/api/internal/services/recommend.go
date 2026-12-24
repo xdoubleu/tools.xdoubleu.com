@@ -131,6 +131,13 @@ type Candidate struct {
 }
 
 type recommendationStore interface {
+	recommendationReader
+	recommendationFeedback
+	recommendationRuns
+}
+
+// recommendationReader reads recommendations.
+type recommendationReader interface {
 	List(
 		ctx context.Context,
 		userID, mediaDomain, track string,
@@ -138,6 +145,11 @@ type recommendationStore interface {
 	) ([]domain.Recommendation, error)
 	Touched(ctx context.Context, userID string) ([]domain.Recommendation, error)
 	Get(ctx context.Context, userID, id string) (*domain.Recommendation, error)
+	HitRates(ctx context.Context, userID string) ([]domain.HitRate, error)
+}
+
+// recommendationFeedback keeps what the user did with one.
+type recommendationFeedback interface {
 	SetFeedback(
 		ctx context.Context,
 		userID, id, feedback string,
@@ -154,7 +166,10 @@ type recommendationStore interface {
 		userID, id string,
 		at time.Time,
 	) (*domain.Recommendation, error)
-	HitRates(ctx context.Context, userID string) ([]domain.HitRate, error)
+}
+
+// recommendationRuns keeps the runs that produce them.
+type recommendationRuns interface {
 	Replace(
 		ctx context.Context,
 		userID string,

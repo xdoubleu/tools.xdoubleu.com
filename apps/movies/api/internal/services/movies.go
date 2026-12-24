@@ -20,7 +20,14 @@ var ErrNotConfigured = errors.New("TMDB is not configured")
 
 // moviesStore is the storage surface MovieService needs.
 type moviesStore interface {
-	UpsertTitle(ctx context.Context, t domain.Title) (uuid.UUID, error)
+	entryStore
+	seasonStore
+	titleStore
+	providerStore
+}
+
+// entryStore keeps a user's list of titles.
+type entryStore interface {
 	AddEntry(
 		ctx context.Context,
 		userID string,
@@ -36,6 +43,9 @@ type moviesStore interface {
 		unknownDate bool,
 	) error
 	SetRating(ctx context.Context, userID string, id uuid.UUID, rating *int) error
+	SetWatchedAt(
+		ctx context.Context, userID string, entryID uuid.UUID, watchedAt []*time.Time,
+	) error
 	DeleteEntry(ctx context.Context, userID string, id uuid.UUID) error
 	GetEntry(ctx context.Context, userID string, id uuid.UUID) (*domain.Entry, error)
 	ListEntries(
@@ -47,6 +57,11 @@ type moviesStore interface {
 	EntryIDByKey(
 		ctx context.Context, userID string, k domain.TitleKey,
 	) (uuid.UUID, error)
+	Stats(ctx context.Context, userID string) (*domain.Stats, error)
+}
+
+// seasonStore keeps seasons and what was watched.
+type seasonStore interface {
 	UpsertSeasons(ctx context.Context, titleID uuid.UUID, seasons []domain.Season) error
 	ListSeasons(
 		ctx context.Context, userID string, entryID uuid.UUID,
@@ -58,22 +73,27 @@ type moviesStore interface {
 		number int,
 		watchedAt []*time.Time,
 	) error
-	SetWatchedAt(
-		ctx context.Context, userID string, entryID uuid.UUID, watchedAt []*time.Time,
-	) error
-	Stats(ctx context.Context, userID string) (*domain.Stats, error)
 	SeasonWatchSummaries(
 		ctx context.Context, userID string,
 	) (map[uuid.UUID]domain.SeasonWatchSummary, error)
+}
+
+// titleStore keeps titles shared between users.
+type titleStore interface {
+	UpsertTitle(ctx context.Context, t domain.Title) (uuid.UUID, error)
+	DeleteOrphanTitles(ctx context.Context) (int64, error)
+	DueTitles(ctx context.Context) ([]domain.TitleKey, error)
+	SharedOwners(ctx context.Context) ([]string, error)
+}
+
+// providerStore keeps streaming providers.
+type providerStore interface {
 	ReplaceProviders(
 		ctx context.Context, titleID uuid.UUID, providers []domain.Provider,
 	) error
 	ListProviders(ctx context.Context, titleID uuid.UUID) ([]domain.Provider, error)
 	GetProviderIDs(ctx context.Context, userID string) ([]int64, error)
 	SetProviderIDs(ctx context.Context, userID string, ids []int64) error
-	DeleteOrphanTitles(ctx context.Context) (int64, error)
-	DueTitles(ctx context.Context) ([]domain.TitleKey, error)
-	SharedOwners(ctx context.Context) ([]string, error)
 }
 
 // familyStore resolves a user's family, creating a family-of-one on demand.

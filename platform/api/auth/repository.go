@@ -55,6 +55,17 @@ type PasswordResetTokenRow struct {
 
 // usersStore is an interface so tests can fake individual failures.
 type usersStore interface {
+	accountStore
+	totpStore
+	sessionStore
+	passwordResets
+	passkeyStore
+	passkeyRecoveryStore
+	signUpStore
+}
+
+// accountStore keeps accounts and their passwords.
+type accountStore interface {
 	GetUserByEmail(ctx context.Context, email string) (*User, error)
 	GetUserByID(ctx context.Context, id string) (*User, error)
 	CreateUser(ctx context.Context, email string, passwordHash *string) (*User, error)
@@ -62,7 +73,10 @@ type usersStore interface {
 	// ClearPasswordHash makes the account passwordless.
 	ClearPasswordHash(ctx context.Context, userID string) error
 	SetDeactivated(ctx context.Context, userID string) error
+}
 
+// totpStore keeps second factors and recovery codes.
+type totpStore interface {
 	CreateTOTPFactor(
 		ctx context.Context, userID, secret string,
 	) (uuid.UUID, error)
@@ -74,7 +88,6 @@ type usersStore interface {
 	ClaimTOTPStep(ctx context.Context, factorID uuid.UUID, step int64) (bool, error)
 	DeleteUnverifiedTOTPFactors(ctx context.Context, userID string) error
 	DeleteAllTOTPFactors(ctx context.Context, userID string) error
-
 	CreateRecoveryCodes(
 		ctx context.Context, userID string, hashes []string,
 	) error
@@ -82,8 +95,10 @@ type usersStore interface {
 		ctx context.Context, userID string,
 	) ([]RecoveryCode, error)
 	MarkRecoveryCodeUsed(ctx context.Context, id uuid.UUID) (bool, error)
-	DeleteRecoveryCodes(ctx context.Context, userID string) error
+}
 
+// sessionStore keeps what signs a user in.
+type sessionStore interface {
 	CreateRefreshToken(
 		ctx context.Context, userID, tokenHash, aal string, authTime, expiresAt time.Time,
 	) error
@@ -93,11 +108,11 @@ type usersStore interface {
 	DeleteRefreshToken(ctx context.Context, id uuid.UUID) (bool, error)
 	DeleteAllRefreshTokensForUser(ctx context.Context, userID string) error
 	RevokeOAuthGrants(ctx context.Context, userID string) error
+	DeleteRecoveryCodes(ctx context.Context, userID string) error
+}
 
-	passkeyStore
-	passkeyRecoveryStore
-	signUpStore
-
+// passwordResets keeps password reset tokens.
+type passwordResets interface {
 	CreatePasswordResetToken(
 		ctx context.Context, userID, tokenHash string, expiresAt time.Time,
 	) error

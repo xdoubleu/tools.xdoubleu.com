@@ -76,6 +76,14 @@ type familyStore interface {
 }
 
 type shoppingRepo interface {
+	customItems
+	categoryStore
+	storeLayouts
+	itemPreferences
+}
+
+// customItems keeps a plan's shopping items.
+type customItems interface {
 	CheckPlanAccess(ctx context.Context, planID uuid.UUID, familyID uuid.UUID) error
 	GetCustomItems(
 		ctx context.Context,
@@ -109,7 +117,10 @@ type shoppingRepo interface {
 		start, end time.Time,
 		pastSlots []string,
 	) ([]domain.PlanIngredientGroup, error)
+}
 
+// categoryStore keeps item categories.
+type categoryStore interface {
 	ListCategories(
 		ctx context.Context,
 		familyID uuid.UUID,
@@ -127,7 +138,10 @@ type shoppingRepo interface {
 		name string,
 	) (domain.Category, error)
 	DeleteCategory(ctx context.Context, familyID uuid.UUID, id uuid.UUID) error
+}
 
+// storeLayouts keeps stores and their category order.
+type storeLayouts interface {
 	ListStores(ctx context.Context, userID string) ([]domain.Store, error)
 	CreateStore(
 		ctx context.Context,
@@ -154,7 +168,10 @@ type shoppingRepo interface {
 		storeID uuid.UUID,
 		categoryIDs []uuid.UUID,
 	) error
+}
 
+// itemPreferences keeps what a user set per item name.
+type itemPreferences interface {
 	ListItemNames(
 		ctx context.Context,
 		familyID uuid.UUID,

@@ -14,31 +14,19 @@ import (
 
 // TaskStore is the storage of tasks and their comments.
 type TaskStore interface {
-	AddComment(
-		ctx context.Context,
-		taskID uuid.UUID,
-		author string,
-		body string,
-	) (*domain.Comment, error)
-	BlockPickup(
-		ctx context.Context,
-		id uuid.UUID,
-		reason string,
-	) (*domain.Task, error)
+	taskReader
+	taskWriter
+	taskWaits
+	taskReporters
+}
+
+// taskReader reads tasks.
+type taskReader interface {
 	ByKeys(
 		ctx context.Context,
 		ids []uuid.UUID,
 		numbers []int64,
 	) ([]domain.Task, error)
-	Comments(
-		ctx context.Context,
-		taskID uuid.UUID,
-	) ([]domain.Comment, error)
-	Create(
-		ctx context.Context,
-		t domain.Task,
-		actor domain.Actor,
-	) (*domain.Task, error)
 	Find(
 		ctx context.Context,
 		f domain.TaskFilter,
@@ -52,47 +40,79 @@ type TaskStore interface {
 		ctx context.Context,
 		from, to time.Time,
 	) ([]domain.Task, error)
+	AllMerged(ctx context.Context, numbers []int64) (bool, error)
+	NextReady(ctx context.Context) (*domain.PickupCandidate, error)
+	Statuses(
+		ctx context.Context,
+		ids []uuid.UUID,
+	) (map[uuid.UUID]domain.Status, error)
+	Comments(
+		ctx context.Context,
+		taskID uuid.UUID,
+	) ([]domain.Comment, error)
+}
+
+// taskWriter changes tasks.
+type taskWriter interface {
+	Create(
+		ctx context.Context,
+		t domain.Task,
+		actor domain.Actor,
+	) (*domain.Task, error)
+	Update(
+		ctx context.Context,
+		t domain.Task,
+		actor domain.Actor,
+	) (*domain.Task, error)
 	Move(
 		ctx context.Context,
 		id uuid.UUID,
 		status domain.Status,
 	) (*domain.Task, error)
-	// ClaimReporterNotice atomically marks the reporter of a Done task as told
-	// and returns them; false when there is none or they were already told.
-	ClaimReporterNotice(ctx context.Context, id uuid.UUID) (string, bool, error)
-	// SetReporter records the user whose report filed the task.
-	SetReporter(ctx context.Context, id uuid.UUID, userID string) error
-	NextReady(ctx context.Context) (*domain.PickupCandidate, error)
-	NoteAutoPickupOff(ctx context.Context) error
 	Resolve(ctx context.Context, ref string) (uuid.UUID, error)
 	SetLabels(
 		ctx context.Context,
 		id uuid.UUID,
 		labels []string,
 	) error
+	AddComment(
+		ctx context.Context,
+		taskID uuid.UUID,
+		author string,
+		body string,
+	) (*domain.Comment, error)
 	SetMergeSHA(
 		ctx context.Context,
 		id uuid.UUID,
 		sha string,
 	) error
-	// ClearWait ends a task's wait; a task without one is left alone.
-	ClearWait(ctx context.Context, id uuid.UUID) error
+}
+
+// taskWaits holds tasks back from pickup.
+type taskWaits interface {
+	BlockPickup(
+		ctx context.Context,
+		id uuid.UUID,
+		reason string,
+	) (*domain.Task, error)
 	SetWait(
 		ctx context.Context,
 		id uuid.UUID,
 		w domain.WaitParams,
 		actor domain.Actor,
 	) error
-	Statuses(
-		ctx context.Context,
-		ids []uuid.UUID,
-	) (map[uuid.UUID]domain.Status, error)
-	Update(
-		ctx context.Context,
-		t domain.Task,
-		actor domain.Actor,
-	) (*domain.Task, error)
-	AllMerged(ctx context.Context, numbers []int64) (bool, error)
+	// ClearWait ends a task's wait; a task without one is left alone.
+	ClearWait(ctx context.Context, id uuid.UUID) error
+	NoteAutoPickupOff(ctx context.Context) error
+}
+
+// taskReporters keeps who reported a task and whether they were told.
+type taskReporters interface {
+	// SetReporter records the user whose report filed the task.
+	SetReporter(ctx context.Context, id uuid.UUID, userID string) error
+	// ClaimReporterNotice atomically marks the reporter of a Done task as told
+	// and returns them; false when there is none or they were already told.
+	ClaimReporterNotice(ctx context.Context, id uuid.UUID) (string, bool, error)
 }
 
 // RepoStore is the storage of registered repos.
@@ -156,21 +176,48 @@ type RunnerStore interface {
 
 // JobStore is the storage of jobs.
 type JobStore interface {
-	ActiveLimit(ctx context.Context) (*time.Time, error)
-	AnyRunning(ctx context.Context) (bool, error)
+	jobReader
+	jobLifecycle
+	jobPullRequests
+	jobReporting
+}
+
+// jobReader reads jobs.
+type jobReader interface {
 	ByTask(
 		ctx context.Context,
 		taskID uuid.UUID,
 	) ([]domain.Job, error)
 	Active(ctx context.Context) ([]domain.Job, error)
-	CancelForTask(
+	Get(ctx context.Context, id uuid.UUID) (*domain.Job, error)
+	ActiveLimit(ctx context.Context) (*time.Time, error)
+	AnyRunning(ctx context.Context) (bool, error)
+	Running(
 		ctx context.Context,
-		taskID uuid.UUID,
-	) (*domain.Job, error)
-	CancelRoutine(
+		ids []uuid.UUID,
+	) ([]uuid.UUID, error)
+	CountQueued(ctx context.Context) (int, error)
+	OldestQueued(ctx context.Context) (*domain.Job, error)
+	LastForRoutine(
 		ctx context.Context,
 		repoID uuid.UUID,
 		routine string,
+	) (*domain.Job, error)
+}
+
+// jobLifecycle moves a job from queued to finished.
+type jobLifecycle interface {
+	Create(
+		ctx context.Context,
+		j domain.Job,
+	) (*domain.Job, error)
+	Claim(
+		ctx context.Context,
+		runnerID uuid.UUID,
+		maxJobs int,
+		harness domain.Harness,
+		model string,
+		skipClaude bool,
 	) (*domain.Job, error)
 	// CheckIn returns the job's pending nudge and clears it.
 	CheckIn(
@@ -185,14 +232,6 @@ type JobStore interface {
 		id uuid.UUID,
 		nudge, sig string,
 	) (bool, error)
-	Claim(
-		ctx context.Context,
-		runnerID uuid.UUID,
-		maxJobs int,
-		harness domain.Harness,
-		model string,
-		skipClaude bool,
-	) (*domain.Job, error)
 	Complete(
 		ctx context.Context,
 		id uuid.UUID,
@@ -202,66 +241,29 @@ type JobStore interface {
 		limited bool,
 		limitResetsAt *time.Time,
 	) (*domain.Job, error)
-	CountQueued(ctx context.Context) (int, error)
-	Create(
-		ctx context.Context,
-		j domain.Job,
-	) (*domain.Job, error)
 	ExpireLost(
 		ctx context.Context,
 		cutoff time.Time,
 	) ([]domain.Job, error)
-	FailedSince(
+	CancelForTask(
 		ctx context.Context,
-		since time.Time,
-		limit int,
-	) ([]domain.Job, error)
-	FailureCounts(
-		ctx context.Context,
-		since, stuckBefore time.Time,
-	) (domain.FailureCounts, error)
-	Get(ctx context.Context, id uuid.UUID) (*domain.Job, error)
-	LastForRoutine(
+		taskID uuid.UUID,
+	) (*domain.Job, error)
+	CancelRoutine(
 		ctx context.Context,
 		repoID uuid.UUID,
 		routine string,
 	) (*domain.Job, error)
-	MarkPullRequestPolled(
-		ctx context.Context,
-		id uuid.UUID,
-	) error
-	OldestQueued(ctx context.Context) (*domain.Job, error)
 	RecordFinishedBy(
 		ctx context.Context,
 		id, runnerID uuid.UUID,
 		harness domain.Harness,
 		model string,
 	) error
-	RecordTimings(
-		ctx context.Context,
-		id, runnerID uuid.UUID,
-		t domain.JobTimings,
-	) error
-	Running(
-		ctx context.Context,
-		ids []uuid.UUID,
-	) ([]uuid.UUID, error)
-	SetPullRequestStatus(
-		ctx context.Context,
-		id uuid.UUID,
-		state, ci, review string,
-	) error
-	SetSlackThread(
-		ctx context.Context,
-		id uuid.UUID,
-		channel, ts string,
-	) error
-	Stats(ctx context.Context, since time.Time) (*domain.FactoryJobStats, error)
-	SucceededSince(
-		ctx context.Context,
-		repoID uuid.UUID,
-		since time.Time,
-	) ([]domain.Job, error)
+}
+
+// jobPullRequests follows a job's pull request.
+type jobPullRequests interface {
 	WithOpenPullRequest(
 		ctx context.Context,
 		limit int,
@@ -270,6 +272,44 @@ type JobStore interface {
 		ctx context.Context,
 		ids []uuid.UUID,
 	) (map[uuid.UUID]bool, error)
+	SetPullRequestStatus(
+		ctx context.Context,
+		id uuid.UUID,
+		state, ci, review string,
+	) error
+	MarkPullRequestPolled(
+		ctx context.Context,
+		id uuid.UUID,
+	) error
+}
+
+// jobReporting records and reports how jobs went.
+type jobReporting interface {
+	RecordTimings(
+		ctx context.Context,
+		id, runnerID uuid.UUID,
+		t domain.JobTimings,
+	) error
+	Stats(ctx context.Context, since time.Time) (*domain.FactoryJobStats, error)
+	FailedSince(
+		ctx context.Context,
+		since time.Time,
+		limit int,
+	) ([]domain.Job, error)
+	SucceededSince(
+		ctx context.Context,
+		repoID uuid.UUID,
+		since time.Time,
+	) ([]domain.Job, error)
+	FailureCounts(
+		ctx context.Context,
+		since, stuckBefore time.Time,
+	) (domain.FailureCounts, error)
+	SetSlackThread(
+		ctx context.Context,
+		id uuid.UUID,
+		channel, ts string,
+	) error
 }
 
 // JobEventStore is the storage of job events.

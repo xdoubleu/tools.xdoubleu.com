@@ -27,8 +27,19 @@ type Auth interface {
 
 // Presenter shapes results as the host's protos and errors as its transport's.
 type Presenter interface {
+	errorPresenter
+	taskPresenter
+	routinePresenter
+}
+
+// errorPresenter shapes a failed call.
+type errorPresenter interface {
 	// Error maps a service error to the one the caller sees.
 	Error(err error) error
+}
+
+// taskPresenter shapes task results.
+type taskPresenter interface {
 	Repos(repos []domain.Repo) proto.Message
 	Tasks(ctx context.Context, board *services.Board) proto.Message
 	Detail(ctx context.Context, detail *services.TaskDetail) proto.Message
@@ -37,6 +48,10 @@ type Presenter interface {
 	Commented(ctx context.Context, comment *domain.Comment) proto.Message
 	Moved(ctx context.Context, task *domain.Task) proto.Message
 	Updated(ctx context.Context, task *domain.Task) proto.Message
+}
+
+// routinePresenter shapes routine results.
+type routinePresenter interface {
 	Routines(routines []domain.Routine) proto.Message
 	RoutineSaved(routine *domain.Routine) proto.Message
 	RoutineRun(job *domain.Job) proto.Message
