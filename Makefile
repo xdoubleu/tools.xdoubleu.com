@@ -148,7 +148,7 @@ migration/new:
 lint/migrations:
 	./scripts/test_check_migration_versions.sh
 	./scripts/check_migration_versions.sh
-	sqlfluff lint --dialect postgres apps/*/migrations apps/*/api/migrations internal/platform/*/migrations
+	sqlfluff lint --dialect postgres apps/*/api/migrations internal/platform/*/migrations
 
 lint/kamal-secrets:
 	./scripts/check_kamal_secrets.sh
@@ -280,7 +280,7 @@ test/race: db/migrate
 
 # Converts PDFs in testdata/pdf.local/ (gitignored) to EPUB for manual review.
 pdf/check:
-	go test ./apps/books/internal/services/... -run TestPDFCheck -v -count=1
+	go test ./apps/books/api/internal/services/... -run TestPDFCheck -v -count=1
 
 test/pprof:
 	TZ=UTC go test -p 1 ./... -cpuprofile cpu.prof -memprofile mem.prof -bench ./cmd/api
@@ -365,11 +365,11 @@ test/cov/per-pkg:
 	go test ./apps/games/api/internal/... ./apps/games/api/inbound/... \
 		-coverpkg=./apps/games/api/... \
 		-covermode=set -count=1 -coverprofile=cov_games_internal.out
-	go test ./apps/books \
-		-coverpkg=./apps/books,./apps/books/internal/... \
+	go test ./apps/books/api \
+		-coverpkg=./apps/books/api/... \
 		-covermode=set -count=1 -coverprofile=cov_books_pkg.out
-	go test ./apps/books/internal/... \
-		-coverpkg=./apps/books,./apps/books/internal/... \
+	go test ./apps/books/api/internal/... ./apps/books/api/inbound/... \
+		-coverpkg=./apps/books/api/... \
 		-covermode=set -count=1 -coverprofile=cov_books_internal.out
 	go test ./apps/recipes/api/... \
 		-coverpkg=./apps/recipes/api/... \

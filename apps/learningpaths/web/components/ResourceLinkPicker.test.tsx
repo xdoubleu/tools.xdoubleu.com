@@ -4,7 +4,7 @@ import ResourceLinkPicker, { BookLinkSearch } from './ResourceLinkPicker'
 const mockSearchLibrary = vi.fn()
 const mockUseFeedItems = vi.fn()
 
-vi.mock('@/hooks/useBooks', () => ({
+vi.mock('../../../books/web/hooks/useBooks', () => ({
   useSearchLibrary: () => mockSearchLibrary
 }))
 

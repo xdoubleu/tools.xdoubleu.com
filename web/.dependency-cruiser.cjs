@@ -7,15 +7,6 @@ const SHARED_FOLDERS = ['ui', 'notifications', 'gen', 'oauth2as', 'offline']
 
 // hooks/ is flat, so each hook is assigned here; a hook in no domain is shared.
 const DOMAIN_HOOKS = {
-  books: [
-    'useBooks',
-    'useBookSeries',
-    'useSeriesList',
-    'useKoboGateway',
-    'useOfflineBooks',
-    'usePhysicalCopy',
-    'useReadingState'
-  ],
   family: ['useFamily'],
   monitoring: ['useMonitoring'],
   factory: ['useFactory', 'useBoardActions', 'useBoardFilters'],

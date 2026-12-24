@@ -8,8 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/apps/books"
-	booksobjectstore "tools.xdoubleu.com/apps/books/pkg/objectstore"
+	books "tools.xdoubleu.com/apps/books/api"
+	"tools.xdoubleu.com/apps/books/api/bookstest"
 	feeds "tools.xdoubleu.com/apps/feeds/api"
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/learningpathstest"
@@ -61,7 +61,7 @@ func TestMain(m *testing.M) {
 			Wikidata:         nil,
 			UniCat:           nil,
 			Hardcover:        nil,
-			ObjectStore:      booksobjectstore.NewFake(),
+			ObjectStore:      bookstest.NewObjectStore(),
 			WebFetch:         sharedmocks.NewMockWebFetchClient(),
 			KoboStoreBaseURL: "",
 			PublicAPIBaseURL: "",

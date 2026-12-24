@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import OfflineBooksSync from '@/components/books/OfflineBooksSync'
+import OfflineBooksSync from '../../apps/books/web/components/OfflineBooksSync'
 import DeployNotification from '@/components/DeployNotification'
 import BreadcrumbRecorder from '@/components/report/BreadcrumbRecorder'
 import Navbar from '@/components/Navbar'

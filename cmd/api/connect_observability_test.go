@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books"
-	"tools.xdoubleu.com/apps/books/pkg/objectstore"
+	books "tools.xdoubleu.com/apps/books/api"
+	"tools.xdoubleu.com/apps/books/api/bookstest"
 	observabilityv1 "tools.xdoubleu.com/gen/observability/v1"
 	"tools.xdoubleu.com/gen/observability/v1/observabilityv1connect"
 	"tools.xdoubleu.com/internal/domain"
@@ -196,7 +196,7 @@ func TestStartStorageScan_RunsInBackground(t *testing.T) {
 			Wikidata:         nil,
 			UniCat:           nil,
 			Hardcover:        nil,
-			ObjectStore:      objectstore.NewFake(),
+			ObjectStore:      bookstest.NewObjectStore(),
 			WebFetch:         nil,
 			KoboStoreBaseURL: "",
 			PublicAPIBaseURL: "",

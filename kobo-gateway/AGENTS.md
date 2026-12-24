@@ -15,4 +15,4 @@ Configures a USB-mounted Kobo for the books page. **Separate Go module** because
 - Self-update installs only binaries verifying against the compiled-in key.
 - Keep `Info.plist`'s `LSMinimumSystemVersion` in step with Go's minimum macOS.
 - CI lints on macOS: run `make lint/darwin` too.
-- Kobo firmware behaviour (this helper and the server side in `apps/books/kobo`) cannot be verified in CI: say so in the PR; the owner's retest on a device is acceptance.
+- Kobo firmware behaviour (this helper and the server side in `apps/books/api/inbound/kobo`) cannot be verified in CI: say so in the PR; the owner's retest on a device is acceptance.
