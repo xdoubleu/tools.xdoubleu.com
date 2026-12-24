@@ -10,8 +10,8 @@ import (
 	"github.com/google/uuid"
 
 	books "tools.xdoubleu.com/apps/books/api"
+	"tools.xdoubleu.com/apps/books/api/internal/outbound/hardcover/hardcovertest"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
-	"tools.xdoubleu.com/apps/books/api/internal/vendormocks"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/auth"
@@ -32,7 +32,7 @@ func newBrokenDBClient(t *testing.T, authService auth.Service) booksTestClient {
 		books.Clients{
 			Wikidata:         nil,
 			UniCat:           nil,
-			Hardcover:        vendormocks.NewMockHardcoverClient(),
+			Hardcover:        hardcovertest.NewMockHardcoverClient(),
 			ObjectStore:      objectstore.NewFake(),
 			WebFetch:         nil,
 			KoboStoreBaseURL: "",

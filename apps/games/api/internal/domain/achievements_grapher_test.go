@@ -1,4 +1,4 @@
-package helper_test
+package domain_test
 
 import (
 	"testing"
@@ -8,11 +8,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
-	"tools.xdoubleu.com/apps/games/api/internal/helper"
 )
 
 func TestNewAchievementsGrapher_SeedsTodayDate(t *testing.T) {
-	g := helper.NewAchievementsGrapher(map[int]int{})
+	g := domain.NewAchievementsGrapher(map[int]int{})
 	labels, values := g.ToSlices()
 	today := time.Now().UTC().Format(domain.ProgressDateFormat)
 	assert.Contains(t, labels, today)
@@ -21,7 +20,7 @@ func TestNewAchievementsGrapher_SeedsTodayDate(t *testing.T) {
 
 func TestAddPoint_SingleGame(t *testing.T) {
 	totals := map[int]int{1: 10}
-	g := helper.NewAchievementsGrapher(totals)
+	g := domain.NewAchievementsGrapher(totals)
 
 	date := time.Now().UTC()
 	g.AddPoint(date, 1)
@@ -33,7 +32,7 @@ func TestAddPoint_SingleGame(t *testing.T) {
 
 func TestAddPoint_BackfillsEarlierDate(t *testing.T) {
 	totals := map[int]int{1: 4}
-	g := helper.NewAchievementsGrapher(totals)
+	g := domain.NewAchievementsGrapher(totals)
 
 	// A point 3 days back backfills the dates up to today.
 	past := time.Now().UTC().AddDate(0, 0, -3)
@@ -45,7 +44,7 @@ func TestAddPoint_BackfillsEarlierDate(t *testing.T) {
 
 func TestAddPoint_FutureDateAppendsForward(t *testing.T) {
 	totals := map[int]int{1: 4}
-	g := helper.NewAchievementsGrapher(totals)
+	g := domain.NewAchievementsGrapher(totals)
 
 	future := time.Now().UTC().AddDate(0, 0, 2)
 	g.AddPoint(future, 1)
@@ -57,7 +56,7 @@ func TestAddPoint_FutureDateAppendsForward(t *testing.T) {
 
 func TestAddPoint_SameDateTwice(t *testing.T) {
 	totals := map[int]int{42: 10}
-	g := helper.NewAchievementsGrapher(totals)
+	g := domain.NewAchievementsGrapher(totals)
 
 	date := time.Now().UTC()
 	g.AddPoint(date, 42)
@@ -70,7 +69,7 @@ func TestAddPoint_SameDateTwice(t *testing.T) {
 
 func TestAddPoint_MultipleGames(t *testing.T) {
 	totals := map[int]int{1: 10, 2: 5, 3: 20}
-	g := helper.NewAchievementsGrapher(totals)
+	g := domain.NewAchievementsGrapher(totals)
 
 	now := time.Now().UTC()
 	g.AddPoint(now, 1)
@@ -82,7 +81,7 @@ func TestAddPoint_MultipleGames(t *testing.T) {
 }
 
 func TestToSlices_EmptyGrapher(t *testing.T) {
-	g := helper.NewAchievementsGrapher(map[int]int{})
+	g := domain.NewAchievementsGrapher(map[int]int{})
 	labels, values := g.ToSlices()
 	assert.NotEmpty(t, labels)
 	assert.Len(t, values, len(labels))
@@ -91,7 +90,7 @@ func TestToSlices_EmptyGrapher(t *testing.T) {
 func TestToSlices_ZeroTotalAchievements(t *testing.T) {
 	// A 0 total gives NaN (0/0); must not panic.
 	totals := map[int]int{99: 0}
-	g := helper.NewAchievementsGrapher(totals)
+	g := domain.NewAchievementsGrapher(totals)
 	g.AddPoint(time.Now().UTC(), 99)
 
 	labels, values := g.ToSlices()

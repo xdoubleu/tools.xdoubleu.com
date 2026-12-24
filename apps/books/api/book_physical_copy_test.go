@@ -12,13 +12,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/apps/books/api/internal/mocks"
+	"tools.xdoubleu.com/apps/books/api/internal/epubtest"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
-// setupPhysicalBook adds mocks.PhysicalEPUB to owner's library, tagged
+// setupPhysicalBook adds epubtest.PhysicalEPUB to owner's library, tagged
 // own-physical when physical.
 func setupPhysicalBook(
 	t *testing.T, owner string, printPages, physical bool,
@@ -27,7 +27,7 @@ func setupPhysicalBook(
 	title := "Physical-" + uuid.NewString()
 	seedBookInLibrary(t, owner, title, "Author", "")
 	result, err := uploadViaTestApp(t, owner, "physical.epub",
-		mocks.PhysicalEPUB(title, printPages))
+		epubtest.PhysicalEPUB(title, printPages))
 	require.NoError(t, err)
 	bookID := result.UserBook.BookID
 	if physical {
@@ -61,7 +61,7 @@ func TestPhysical_PageSaveWritesPhysicalReadingState(t *testing.T) {
 
 	state := readState(t, bookID)
 	assert.Equal(t, domain.ReadingSourcePhysical, state.Source)
-	assert.Equal(t, epubPos(mocks.PhysicalCh2Href, 0), state.Position)
+	assert.Equal(t, epubPos(epubtest.PhysicalCh2Href, 0), state.Position)
 	require.NotNil(t, state.ReadAt)
 	assert.WithinDuration(t, readAt, *state.ReadAt, time.Second)
 
@@ -76,7 +76,7 @@ func TestPhysical_PageSaveWritesPhysicalReadingState(t *testing.T) {
 
 	// An older page entry (an offline replay) loses to the newer one.
 	savePage(t, client, bookID, 5, readAt.Add(-time.Hour))
-	assert.Equal(t, epubPos(mocks.PhysicalCh2Href, 0), readState(t, bookID).Position)
+	assert.Equal(t, epubPos(epubtest.PhysicalCh2Href, 0), readState(t, bookID).Position)
 }
 
 func TestPhysical_UnchangedPageKeepsTheNewerDigitalPosition(t *testing.T) {
@@ -85,14 +85,14 @@ func TestPhysical_UnchangedPageKeepsTheNewerDigitalPosition(t *testing.T) {
 	savePage(t, client, bookID, 3, time.Now().Add(-time.Hour))
 	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
 		BookID: bookID, Source: domain.ReadingSourceWeb, Percent: 40,
-		ReadAt: at(1), Position: epubPos(mocks.PhysicalCh2Href, 5),
+		ReadAt: at(1), Position: epubPos(epubtest.PhysicalCh2Href, 5),
 	})
 
 	savePage(t, client, bookID, 3, time.Now())
 
 	state := readState(t, bookID)
 	assert.Equal(t, domain.ReadingSourceWeb, state.Source)
-	assert.Equal(t, epubPos(mocks.PhysicalCh2Href, 5), state.Position)
+	assert.Equal(t, epubPos(epubtest.PhysicalCh2Href, 5), state.Position)
 }
 
 func TestPhysical_UnchangedPageSyncsWhenNoPhysicalStateYet(t *testing.T) {
@@ -100,7 +100,7 @@ func TestPhysical_UnchangedPageSyncsWhenNoPhysicalStateYet(t *testing.T) {
 	bookID := setupPhysicalBook(t, userID, true, true)
 	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
 		BookID: bookID, Source: domain.ReadingSourceWeb, Percent: 5,
-		ReadAt: at(10), Position: epubPos(mocks.PhysicalCh1Href, 0),
+		ReadAt: at(10), Position: epubPos(epubtest.PhysicalCh1Href, 0),
 	})
 	books := testApp.TestSeeds().Services.Books
 	require.Eventually(t, func() bool {
@@ -115,12 +115,12 @@ func TestPhysical_UnchangedPageSyncsWhenNoPhysicalStateYet(t *testing.T) {
 
 	state := readState(t, bookID)
 	assert.Equal(t, domain.ReadingSourcePhysical, state.Source)
-	assert.Equal(t, epubPos(mocks.PhysicalCh2Href, 0), state.Position)
+	assert.Equal(t, epubPos(epubtest.PhysicalCh2Href, 0), state.Position)
 
 	// Saving again changes nothing once a newer digital read lands.
 	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
 		BookID: bookID, Source: domain.ReadingSourceWeb, Percent: 40,
-		ReadAt: at(0), Position: epubPos(mocks.PhysicalCh2Href, 5),
+		ReadAt: at(0), Position: epubPos(epubtest.PhysicalCh2Href, 5),
 	})
 	savePage(t, client, bookID, 3, time.Now())
 	assert.Equal(t, domain.ReadingSourceWeb, readState(t, bookID).Source)
@@ -137,7 +137,7 @@ func TestPhysical_UnchangedPageSyncsWithoutAnyReadingState(t *testing.T) {
 
 	state := readState(t, bookID)
 	assert.Equal(t, domain.ReadingSourcePhysical, state.Source)
-	assert.Equal(t, epubPos(mocks.PhysicalCh2Href, 0), state.Position)
+	assert.Equal(t, epubPos(epubtest.PhysicalCh2Href, 0), state.Position)
 }
 
 func TestPhysical_UnchangedPageAlreadySyncedIsNotWrittenAgain(t *testing.T) {
@@ -159,7 +159,7 @@ func TestPhysical_UnchangedPageSyncsWhenDigitalReadIsBeforeIt(t *testing.T) {
 	bookID := setupPhysicalBook(t, userID, true, true)
 	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
 		BookID: bookID, Source: domain.ReadingSourceWeb, Percent: 1,
-		ReadAt: at(1), Position: epubPos(mocks.PhysicalCh1Href, 0),
+		ReadAt: at(1), Position: epubPos(epubtest.PhysicalCh1Href, 0),
 	})
 	require.NoError(t, testApp.TestSeeds().Repositories.Books.UpdateProgress(
 		context.Background(), userID, bookID, domain.ProgressModePages, 3, 0,
@@ -195,11 +195,11 @@ func TestPhysical_DigitalPositionFollowsCurrentPage(t *testing.T) {
 	client := newBooksTestClient(t)
 	bookID := setupPhysicalBook(t, userID, true, true)
 	half := len("Epigraph.Two") +
-		len(mocks.PhysicalSentence(2, 1))*mocks.PhysicalSentences/2
+		len(epubtest.PhysicalSentence(2, 1))*epubtest.PhysicalSentences/2
 
 	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
 		BookID: bookID, Source: domain.ReadingSourceWeb, Percent: 60,
-		ReadAt: at(1), Position: epubPos(mocks.PhysicalCh2Href, half),
+		ReadAt: at(1), Position: epubPos(epubtest.PhysicalCh2Href, half),
 	})
 
 	require.Eventually(t, func() bool {
@@ -215,7 +215,7 @@ func TestPhysical_DigitalPositionFollowsCurrentPage(t *testing.T) {
 		testhelper.WithCookie(context.Background(), accessToken.String()),
 		&booksv1.TranslateReadingPositionRequest{
 			BookId:   bookID.String(),
-			Position: &booksv1.ReadingPosition{Href: mocks.PhysicalCh3Href, Offset: 0},
+			Position: &booksv1.ReadingPosition{Href: epubtest.PhysicalCh3Href, Offset: 0},
 		},
 	)
 	require.NoError(t, err)
@@ -349,7 +349,7 @@ func TestPhysical_KoboFollowsPageEntry(t *testing.T) {
 	rs := koboGetState(t, ts, rawToken, bookID)
 	loc, ok := bookmarkLocation(t, rs).(map[string]any)
 	require.True(t, ok, "the page entry reaches the Kobo as a span")
-	assert.Equal(t, mocks.PhysicalCh3Href, loc["Source"])
+	assert.Equal(t, epubtest.PhysicalCh3Href, loc["Source"])
 	assert.Equal(t, "KoboSpan", loc["Type"])
 }
 
@@ -358,7 +358,7 @@ func TestPhysical_KoboBackfillFollowsCurrentPage(t *testing.T) {
 	owner := "physical-backfill-" + uuid.NewString()
 	bookID := setupPhysicalBook(t, owner, true, true)
 	loc := domain.KoboLocation{
-		Source: mocks.PhysicalCh3Href, Type: "KoboSpan", Value: "kobo.1.1",
+		Source: epubtest.PhysicalCh3Href, Type: "KoboSpan", Value: "kobo.1.1",
 	}
 	svc := testApp.TestSeeds().Services.Books
 	require.NoError(t, svc.UpdateReadingProgress(ctx,
@@ -368,7 +368,7 @@ func TestPhysical_KoboBackfillFollowsCurrentPage(t *testing.T) {
 		}))
 
 	require.NoError(t, svc.SetKoboPosition(ctx, owner, bookID, loc,
-		domain.ReadingPosition{Href: mocks.PhysicalCh3Href, Offset: 0, Page: 0}))
+		domain.ReadingPosition{Href: epubtest.PhysicalCh3Href, Offset: 0, Page: 0}))
 
 	require.Eventually(t, func() bool {
 		ub, err := svc.GetUserBook(ctx, owner, bookID)
@@ -387,7 +387,7 @@ func TestPhysical_SetPhysicalPositionOnlyFillsThatWrite(t *testing.T) {
 		})
 	require.NoError(t, err)
 	require.NotNil(t, updatedAt)
-	pos := domain.ReadingPosition{Href: mocks.PhysicalCh2Href, Offset: 4, Page: 0}
+	pos := domain.ReadingPosition{Href: epubtest.PhysicalCh2Href, Offset: 4, Page: 0}
 
 	require.NoError(t, states.SetPhysicalPosition(
 		ctx, userID, bookID, updatedAt.Add(-time.Second), pos, 40,

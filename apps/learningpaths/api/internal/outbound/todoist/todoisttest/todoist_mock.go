@@ -1,7 +1,7 @@
-// Package mocks holds hand-written test doubles for learningpaths'
+// Package todoisttest holds hand-written test doubles for learningpaths'
 // external dependencies, so the test suite never makes a real network call
 // (issue #1475's Todoist integration in particular).
-package mocks
+package todoisttest
 
 import "context"
 

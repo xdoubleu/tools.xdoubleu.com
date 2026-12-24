@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/api/internal/mocks"
+	"tools.xdoubleu.com/apps/books/api/internal/epubtest"
 )
 
 // zipOf builds an archive of name → content, stored uncompressed (owned here
@@ -33,7 +33,7 @@ func zipOf(t *testing.T, files map[string]string) *zip.Reader {
 }
 
 func TestBuildWebPubManifest_ChapterEPUB(t *testing.T) {
-	data := mocks.ChapterEPUB("Title", "Author")
+	data := epubtest.ChapterEPUB("Title", "Author")
 	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	require.NoError(t, err)
 
@@ -43,7 +43,7 @@ func TestBuildWebPubManifest_ChapterEPUB(t *testing.T) {
 	assert.Equal(t, "Title", m.Metadata.Title)
 	assert.Equal(t, []string{"Author"}, m.Metadata.Author)
 	require.Len(t, m.ReadingOrder, 3)
-	assert.Equal(t, "res/"+mocks.ChapterOneHref, m.ReadingOrder[0].Href)
+	assert.Equal(t, "res/"+epubtest.ChapterOneHref, m.ReadingOrder[0].Href)
 	assert.Equal(t, "application/xhtml+xml", m.ReadingOrder[0].Type)
 	assert.Equal(t, "self", m.Links[0].Rel[0])
 	assert.Equal(t, "positions.json", m.Links[1].Href)

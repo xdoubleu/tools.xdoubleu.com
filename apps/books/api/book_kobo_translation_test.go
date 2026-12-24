@@ -12,22 +12,22 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/apps/books/api/internal/mocks"
+	"tools.xdoubleu.com/apps/books/api/internal/epubtest"
 )
 
 // secondSentence is where kobo.1.2 ("It continues.") starts in chapter two.
 //
 //nolint:gochecknoglobals // derived fixture constant
-var secondSentence = strings.Index(mocks.ChapterTwoText, "It continues.")
+var secondSentence = strings.Index(epubtest.ChapterTwoText, "It continues.")
 
-// setupKoboChapterBook is setupKoboSyncBook over mocks.ChapterEPUB, converted
+// setupKoboChapterBook is setupKoboSyncBook over epubtest.ChapterEPUB, converted
 // by the real kepubify.
 func setupKoboChapterBook(t *testing.T, ownerID string) (string, uuid.UUID) {
 	t.Helper()
 	title := "Chapters-" + uuid.NewString()
 	seedBookInLibrary(t, ownerID, title, "Author", "")
 	result, err := uploadViaTestApp(t, ownerID, "chapters.epub",
-		mocks.ChapterEPUB(title, "Author"))
+		epubtest.ChapterEPUB(title, "Author"))
 	require.NoError(t, err)
 	bookID := result.UserBook.BookID
 	_, err = testApp.TestSeeds().Services.Conversion.EnsureKEPUB(
@@ -64,7 +64,7 @@ func webWrite(t *testing.T, owner string, bookID uuid.UUID, offset int) {
 			UserID: owner, BookID: bookID, Source: domain.ReadingSourceWeb,
 			Percent: 45, ReadAt: &readAt,
 			Position: &domain.ReadingPosition{
-				Href: mocks.ChapterTwoHref, Offset: offset, Page: 0,
+				Href: epubtest.ChapterTwoHref, Offset: offset, Page: 0,
 			},
 		},
 	))
@@ -79,7 +79,7 @@ func bookmarkLocation(t *testing.T, rs map[string]any) any {
 
 func wantSpan(value string) map[string]any {
 	return map[string]any{
-		"Source": mocks.ChapterTwoHref, "Type": "KoboSpan", "Value": value,
+		"Source": epubtest.ChapterTwoHref, "Type": "KoboSpan", "Value": value,
 	}
 }
 
@@ -87,7 +87,7 @@ func TestKoboPutState_KoboSpan_StoresNeutralPosition(t *testing.T) {
 	ts := httptest.NewServer(getRoutes())
 	t.Cleanup(ts.Close)
 
-	for _, source := range []string{mocks.ChapterTwoHref, "Text/ch2.xhtml"} {
+	for _, source := range []string{epubtest.ChapterTwoHref, "Text/ch2.xhtml"} {
 		owner := "kobo-span-to-neutral-" + uuid.NewString()
 		rawToken, bookID := setupKoboChapterBook(t, owner)
 
@@ -99,7 +99,7 @@ func TestKoboPutState_KoboSpan_StoresNeutralPosition(t *testing.T) {
 		require.NoError(t, err)
 		require.NotNil(t, state.Position, source)
 		assert.Equal(t, domain.ReadingPosition{
-			Href: mocks.ChapterTwoHref, Offset: secondSentence, Page: 0,
+			Href: epubtest.ChapterTwoHref, Offset: secondSentence, Page: 0,
 		}, *state.Position)
 		require.NotNil(t, state.KoboLocation)
 		assert.Equal(t, source, state.KoboLocation.Source,
@@ -114,7 +114,7 @@ func TestKoboPutState_UnknownSpan_NoPosition(t *testing.T) {
 	owner := "kobo-unknown-span-" + uuid.NewString()
 	rawToken, bookID := setupKoboChapterBook(t, owner)
 	koboPutState(t, ts, rawToken, bookID,
-		chapterTwoPut(mocks.ChapterTwoHref, "kobo.99.9"))
+		chapterTwoPut(epubtest.ChapterTwoHref, "kobo.99.9"))
 
 	state, err := testApp.TestSeeds().Services.Books.GetReadingState(
 		context.Background(), owner, bookID,
@@ -166,7 +166,7 @@ func TestKoboGetState_WebPosition_CarriesSpan(t *testing.T) {
 
 	owner := "kobo-neutral-get-state-" + uuid.NewString()
 	rawToken, bookID := setupKoboChapterBook(t, owner)
-	webWrite(t, owner, bookID, len(mocks.ChapterTwoText)-1)
+	webWrite(t, owner, bookID, len(epubtest.ChapterTwoText)-1)
 
 	rs := koboGetState(t, ts, rawToken, bookID)
 	assert.Equal(t, wantSpan("kobo.2.1"), bookmarkLocation(t, rs))
@@ -234,14 +234,14 @@ func TestSetKoboPosition_OnlyFillsTheSameBookmark(t *testing.T) {
 	owner := "kobo-backfill-" + uuid.NewString()
 	bookID := addUniqueBook(t).ID
 	loc := domain.KoboLocation{
-		Source: mocks.ChapterTwoHref, Type: "KoboSpan", Value: "kobo.1.2",
+		Source: epubtest.ChapterTwoHref, Type: "KoboSpan", Value: "kobo.1.2",
 	}
 	require.NoError(t, testApp.TestSeeds().Services.Books.UpdateReadingProgress(ctx,
 		domain.BookReadingState{ //nolint:exhaustruct //optional fields
 			UserID: owner, BookID: bookID, Source: domain.ReadingSourceKobo,
 			Percent: 30, Location: &loc.Value, KoboLocation: &loc,
 		}))
-	pos := domain.ReadingPosition{Href: mocks.ChapterTwoHref, Offset: 28, Page: 0}
+	pos := domain.ReadingPosition{Href: epubtest.ChapterTwoHref, Offset: 28, Page: 0}
 	other := loc
 	other.Value = "kobo.2.1"
 	svc := testApp.TestSeeds().Services.Books

@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/books/api/internal/mocks"
+	"tools.xdoubleu.com/apps/books/api/internal/epubtest"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
@@ -55,7 +55,7 @@ func TestConnectGetReadingState_PDFSourced_BothForms(t *testing.T) {
 	pos := getPosition(t, bookID.String())
 	require.NotNil(t, pos)
 	assert.Equal(t, int32(2), pos.Page)
-	assert.Equal(t, mocks.PagedDocOne, pos.Href)
+	assert.Equal(t, epubtest.PagedDocOne, pos.Href)
 	assert.Equal(t, int32(pageTwoOffset), pos.Offset)
 
 	regeneratePaged(t, userID, bookID)
@@ -71,20 +71,20 @@ func TestConnectTranslateReadingPosition(t *testing.T) {
 	got, err := translate(t, bookID, &booksv1.ReadingPosition{Page: 3})
 	require.NoError(t, err)
 	assert.Equal(t, int32(3), got.Page)
-	assert.Equal(t, mocks.PagedDocTwo, got.Href)
+	assert.Equal(t, epubtest.PagedDocTwo, got.Href)
 	assert.Equal(t, int32(0), got.Offset)
 
 	got, err = translate(
 		t,
 		bookID,
 		&booksv1.ReadingPosition{
-			Href:   mocks.PagedDocOne,
+			Href:   epubtest.PagedDocOne,
 			Offset: int32(pageTwoOffset + 3),
 		},
 	)
 	require.NoError(t, err)
 	assert.Equal(t, int32(2), got.Page, "the page whose anchor precedes it")
-	assert.Equal(t, mocks.PagedDocOne, got.Href)
+	assert.Equal(t, epubtest.PagedDocOne, got.Href)
 
 	epubOnly := addUniqueBook(t).ID.String()
 	got, err = translate(t, epubOnly, &booksv1.ReadingPosition{Page: 4})

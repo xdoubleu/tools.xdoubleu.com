@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/apps/books/api/internal/mocks"
+	"tools.xdoubleu.com/apps/books/api/internal/epubtest"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
 	"tools.xdoubleu.com/apps/books/api/internal/services/conversion"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
@@ -70,8 +70,8 @@ func TestFigureAnalysis_SuggestsByDensity(t *testing.T) {
 	heavy := addTestBookNoISBN(t, "Figure-heavy "+uuid.NewString())
 	prose := addTestBookNoISBN(t, "Prose "+uuid.NewString())
 	epub := domain.FileFormatEPUB
-	addFigureFile(t, userID, heavy.BookID, epub, mocks.FigureEPUB(3, 4000))
-	addFigureFile(t, userID, prose.BookID, epub, mocks.FigureEPUB(0, 9000))
+	addFigureFile(t, userID, heavy.BookID, epub, epubtest.FigureEPUB(3, 4000))
+	addFigureFile(t, userID, prose.BookID, epub, epubtest.FigureEPUB(0, 9000))
 
 	assert.Nil(t, librarySuggestion(t, heavy.BookID), "unanalysed")
 
@@ -101,7 +101,7 @@ func TestFigureAnalysis_CopyFailAndRetry(t *testing.T) {
 	broken := addTestBookNoISBN(t, "Broken "+uuid.NewString())
 	missing := addTestBookNoISBN(t, "Missing "+uuid.NewString())
 	key := addFigureFile(
-		t, userID, book.BookID, domain.FileFormatEPUB, mocks.FigureEPUB(1, 100),
+		t, userID, book.BookID, domain.FileFormatEPUB, epubtest.FigureEPUB(1, 100),
 	)
 	addFigureFile(t, userID, broken.BookID, domain.FileFormatPDF, []byte("not a pdf"))
 	addFigureFile(t, userID, missing.BookID, domain.FileFormatEPUB, nil)
@@ -158,7 +158,7 @@ func TestFigureAnalysis_Cancelled(t *testing.T) {
 		userID,
 		book.BookID,
 		domain.FileFormatEPUB,
-		mocks.FigureEPUB(1, 100),
+		epubtest.FigureEPUB(1, 100),
 	)
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -181,7 +181,7 @@ func TestFigureAnalysis_FetchFailureRetried(t *testing.T) {
 	ctx := context.Background()
 	book := addTestBookNoISBN(t, "Flaky "+uuid.NewString())
 	key := addFigureFile(
-		t, userID, book.BookID, domain.FileFormatEPUB, mocks.FigureEPUB(1, 100),
+		t, userID, book.BookID, domain.FileFormatEPUB, epubtest.FigureEPUB(1, 100),
 	)
 
 	figures := conversion.NewFigureService(

@@ -13,11 +13,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/apps/books/api/internal/mocks"
+	"tools.xdoubleu.com/apps/books/api/internal/epubtest"
 	"tools.xdoubleu.com/apps/books/api/internal/services/conversion"
 )
 
-// setupPagedBook gives owner a PDF-only book whose KEPUB is mocks.PagedEPUB
+// setupPagedBook gives owner a PDF-only book whose KEPUB is epubtest.PagedEPUB
 // run through the real kepubify, with Kobo sync on.
 func setupPagedBook(t *testing.T, owner string) uuid.UUID {
 	t.Helper()
@@ -50,7 +50,7 @@ func setupPagedBook(t *testing.T, owner string) uuid.UUID {
 	return bookID
 }
 
-// convertPaged (re)generates bookID's KEPUB from mocks.PagedEPUB with intro
+// convertPaged (re)generates bookID's KEPUB from epubtest.PagedEPUB with intro
 // extra paragraphs.
 func convertPaged(t *testing.T, owner string, bookID uuid.UUID, intro int) {
 	t.Helper()
@@ -60,7 +60,7 @@ func convertPaged(t *testing.T, owner string, bookID uuid.UUID, intro int) {
 		testApp.TestSeeds().Repositories.BookFiles,
 		fakeStore,
 		nil,
-		fakePDFConverter(mocks.PagedEPUB("Paged", "Author", intro)),
+		fakePDFConverter(epubtest.PagedEPUB("Paged", "Author", intro)),
 	)
 	kepub, err := conv.EnsureKEPUB(context.Background(), owner, bookID)
 	require.NoError(t, err)
@@ -89,7 +89,7 @@ func pagedSpan(source, value string) map[string]any {
 }
 
 func pagedPut(value string) any {
-	return chapterTwoPut(mocks.PagedDocOne, value)
+	return chapterTwoPut(epubtest.PagedDocOne, value)
 }
 
 func webPage(t *testing.T, owner string, bookID uuid.UUID, page int) {
@@ -148,11 +148,11 @@ func TestKoboLibrarySync_PDFPage_ChangedReadingStateCarriesSpan(t *testing.T) {
 	webPage(t, owner, bookID, 3)
 	changed := changedReadingStates(koboSync(t, ts, rawToken))
 	require.Len(t, changed, 1)
-	assert.Equal(t, pagedSpan(mocks.PagedDocTwo, "kobo.1.1"),
+	assert.Equal(t, pagedSpan(epubtest.PagedDocTwo, "kobo.1.1"),
 		bookmarkLocation(t, changed[0]), "the first span of page 3")
 
 	webPage(t, owner, bookID, 2)
-	assert.Equal(t, pagedSpan(mocks.PagedDocOne, "kobo.3.1"),
+	assert.Equal(t, pagedSpan(epubtest.PagedDocOne, "kobo.3.1"),
 		bookmarkLocation(t, koboGetState(t, ts, rawToken, bookID)))
 }
 
@@ -168,13 +168,13 @@ func TestKoboSync_PDFSourcedRegeneration_ReDerivesStaleLocation(t *testing.T) {
 	regeneratePaged(t, owner, bookID)
 
 	rs := changedEntitlementState(t, koboSync(t, ts, rawToken))
-	assert.Equal(t, pagedSpan(mocks.PagedDocOne, "kobo.4.1"), bookmarkLocation(t, rs),
+	assert.Equal(t, pagedSpan(epubtest.PagedDocOne, "kobo.4.1"), bookmarkLocation(t, rs),
 		"page 2's span in the new KEPUB, not the old kobo.3.1")
-	assert.Equal(t, pagedSpan(mocks.PagedDocOne, "kobo.4.1"),
+	assert.Equal(t, pagedSpan(epubtest.PagedDocOne, "kobo.4.1"),
 		bookmarkLocation(t, koboGetState(t, ts, rawToken, bookID)))
 	changed := changedReadingStates(koboSync(t, ts, rawToken))
 	require.Len(t, changed, 1, "the cleared bookmark goes out again")
-	assert.Equal(t, pagedSpan(mocks.PagedDocOne, "kobo.4.1"),
+	assert.Equal(t, pagedSpan(epubtest.PagedDocOne, "kobo.4.1"),
 		bookmarkLocation(t, changed[0]))
 
 	state, err := testApp.TestSeeds().Services.Books.GetReadingState(
@@ -230,7 +230,7 @@ func TestKoboSync_PDFSourcedCurrentLocationIsKept(t *testing.T) {
 	rawToken := registerTestDevice(t, owner)
 	koboPutState(t, ts, rawToken, bookID, pagedPut("kobo.2.1"))
 
-	assert.Equal(t, pagedSpan(mocks.PagedDocOne, "kobo.2.1"),
+	assert.Equal(t, pagedSpan(epubtest.PagedDocOne, "kobo.2.1"),
 		bookmarkLocation(t, koboGetState(t, ts, rawToken, bookID)),
 		"the device's own bookmark, not page 1's first span")
 }

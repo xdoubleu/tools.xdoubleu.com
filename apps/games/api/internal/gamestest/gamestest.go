@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	games "tools.xdoubleu.com/apps/games/api"
-	"tools.xdoubleu.com/apps/games/api/internal/mocks"
 	gamesdb "tools.xdoubleu.com/apps/games/api/internal/outbound/postgres"
+	"tools.xdoubleu.com/apps/games/api/internal/outbound/steam/steamtest"
 	"tools.xdoubleu.com/apps/games/api/internal/services"
 	gamesv1connect "tools.xdoubleu.com/gen/games/v1/gamesv1connect"
 	"tools.xdoubleu.com/kit/api/database/postgres"
@@ -40,7 +40,7 @@ func AccessToken() http.Cookie {
 }
 
 func newSteamClient(_ string) services.SteamClient {
-	return mocks.NewMockSteamClient()
+	return steamtest.NewMockSteamClient()
 }
 
 // Setup migrates the schema and onboards UserID; it panics on failure, as

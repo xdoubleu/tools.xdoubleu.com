@@ -12,7 +12,6 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
-	"tools.xdoubleu.com/apps/games/api/internal/helper"
 )
 
 type SteamService struct {
@@ -487,7 +486,7 @@ func buildProgress(fetched map[int][]domain.Achievement) ([]string, []string) {
 		totalAchievementsPerGame[gameID] = len(rows)
 	}
 
-	grapher := helper.NewAchievementsGrapher(totalAchievementsPerGame)
+	grapher := domain.NewAchievementsGrapher(totalAchievementsPerGame)
 	for gameID, rows := range fetched {
 		for _, a := range rows {
 			if a.Achieved && a.UnlockTime != nil {

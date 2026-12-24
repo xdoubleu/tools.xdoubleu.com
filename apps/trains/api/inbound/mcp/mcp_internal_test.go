@@ -10,7 +10,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
-	"tools.xdoubleu.com/apps/trains/api/internal/mocks"
+	"tools.xdoubleu.com/apps/trains/api/internal/outbound/irail/irailtest"
 	trainsdb "tools.xdoubleu.com/apps/trains/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/trains/api/internal/services"
 	"tools.xdoubleu.com/kit/api/constants"
@@ -32,7 +32,7 @@ func TestMCPTools(t *testing.T) {
 	var pg postgres.DB = testhelper.ConnectTestDB(cfg.DBDsn)
 
 	const mcpUserID = "mcp-trains-user"
-	svc := services.New(mocks.NewFixtureClient(t), trainsdb.New(pg).SavedCommutes)
+	svc := services.New(irailtest.NewFixtureClient(t), trainsdb.New(pg).SavedCommutes)
 	svc.WatchJourneys(noTopics{})
 
 	ctx := context.WithValue(
@@ -74,7 +74,7 @@ func TestMCPTools(t *testing.T) {
 
 //nolint:exhaustruct // zero values are the point of these tests
 func TestMCPIrailDiagnostic(t *testing.T) {
-	svc := services.New(mocks.NewFixtureClient(t), nil)
+	svc := services.New(irailtest.NewFixtureClient(t), nil)
 	h := &tools{svc: svc}
 
 	//nolint:exhaustruct //no vehicle: summary only

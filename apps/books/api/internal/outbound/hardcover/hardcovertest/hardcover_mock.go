@@ -1,4 +1,4 @@
-package vendormocks
+package hardcovertest
 
 import (
 	"context"

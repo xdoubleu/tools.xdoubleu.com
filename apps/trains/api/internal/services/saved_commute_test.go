@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/trains/api/internal/domain"
-	"tools.xdoubleu.com/apps/trains/api/internal/mocks"
+	"tools.xdoubleu.com/apps/trains/api/internal/outbound/irail/irailtest"
 	"tools.xdoubleu.com/apps/trains/api/internal/services"
 )
 
@@ -40,7 +40,7 @@ func (m *memStore) Delete(context.Context, uuid.UUID, string) error { return nil
 func TestSavedCommutesService_OverStore(t *testing.T) {
 	ctx := context.Background()
 	store := &memStore{rows: nil}
-	svc := services.New(mocks.NewFixtureClient(t), store).SavedCommutes
+	svc := services.New(irailtest.NewFixtureClient(t), store).SavedCommutes
 
 	_, err := svc.Create(ctx, "u", " ", brusselsNorth, liege)
 	require.ErrorIs(t, err, services.ErrInvalidCommute)

@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/shoppinglist/api/internal/domain"
-	"tools.xdoubleu.com/apps/shoppinglist/api/internal/mocks"
+	"tools.xdoubleu.com/apps/shoppinglist/api/internal/outbound/postgres/postgrestest"
 	"tools.xdoubleu.com/apps/shoppinglist/api/internal/services"
 	"tools.xdoubleu.com/kit/api/database"
 )
@@ -37,8 +37,8 @@ func newFamilyStore() *fakeFamilyStore {
 	return &fakeFamilyStore{familyID: uuid.New(), err: nil}
 }
 
-func baseMock() *mocks.ShoppingRepoMock {
-	return &mocks.ShoppingRepoMock{
+func baseMock() *postgrestest.ShoppingRepoMock {
+	return &postgrestest.ShoppingRepoMock{
 		CheckPlanAccessFn:         nil,
 		GetCustomItemsFn:          nil,
 		AddCustomItemFn:           nil,
@@ -66,7 +66,7 @@ func baseMock() *mocks.ShoppingRepoMock {
 	}
 }
 
-func accessGrantedMock() *mocks.ShoppingRepoMock {
+func accessGrantedMock() *postgrestest.ShoppingRepoMock {
 	m := baseMock()
 	m.CheckPlanAccessFn = func(_ context.Context, _ uuid.UUID, _ uuid.UUID) error {
 		return nil
@@ -74,7 +74,7 @@ func accessGrantedMock() *mocks.ShoppingRepoMock {
 	return m
 }
 
-func accessDeniedMock() *mocks.ShoppingRepoMock {
+func accessDeniedMock() *postgrestest.ShoppingRepoMock {
 	m := baseMock()
 	m.CheckPlanAccessFn = func(_ context.Context, _ uuid.UUID, _ uuid.UUID) error {
 		return errNotFound

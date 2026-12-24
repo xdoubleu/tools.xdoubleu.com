@@ -13,13 +13,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/apps/books/api/internal/mocks"
+	"tools.xdoubleu.com/apps/books/api/internal/epubtest"
 )
 
 func physicalText(t *testing.T, printPages bool) *bookText {
 	t.Helper()
 	bt, err := buildBookText(context.Background(),
-		openZip(t, mocks.PhysicalEPUB("Physical", printPages)))
+		openZip(t, epubtest.PhysicalEPUB("Physical", printPages)))
 	require.NoError(t, err)
 	return bt
 }
@@ -36,8 +36,8 @@ func TestBuildBookText_SpineStartAndChapters(t *testing.T) {
 		hrefs[i] = d.href
 	}
 	assert.Equal(t, []string{
-		mocks.PhysicalFrontHref, mocks.PhysicalCh1Href,
-		mocks.PhysicalCh2Href, mocks.PhysicalCh3Href,
+		epubtest.PhysicalFrontHref, epubtest.PhysicalCh1Href,
+		epubtest.PhysicalCh2Href, epubtest.PhysicalCh3Href,
 	}, hrefs, "the nav document isn't in the spine")
 	assert.Equal(t, "Title page. Copyright.", str(bt.docs[0].units))
 	assert.Equal(t, bt.cum[1], bt.start, "bodymatter landmark")
@@ -45,15 +45,15 @@ func TestBuildBookText_SpineStartAndChapters(t *testing.T) {
 
 	require.Len(t, bt.chapters, 3)
 	assert.Equal(t, "Chapter Two", bt.chapters[1].title)
-	assert.Equal(t, pos(mocks.PhysicalCh2Href, len("Epigraph.")),
+	assert.Equal(t, pos(epubtest.PhysicalCh2Href, len("Epigraph.")),
 		bt.position(bt.chapters[1].at), "#c2 lands after the epigraph")
-	assert.Equal(t, pos(mocks.PhysicalCh3Href, 0), bt.position(bt.chapters[2].at))
+	assert.Equal(t, pos(epubtest.PhysicalCh3Href, 0), bt.position(bt.chapters[2].at))
 }
 
 func TestBookText_PrintPagesMapExactly(t *testing.T) {
 	bt := physicalText(t, true)
 	require.True(t, bt.hasPrintPages())
-	half := len(mocks.PhysicalSentence(1, 1)) * mocks.PhysicalSentences / 2
+	half := len(epubtest.PhysicalSentence(1, 1)) * epubtest.PhysicalSentences / 2
 	c := domain.PhysicalCopy{
 		PageCount:     0,
 		TextStartPage: 0,
@@ -63,13 +63,13 @@ func TestBookText_PrintPagesMapExactly(t *testing.T) {
 
 	got, _, ok := bt.positionOfPage(c, 2)
 	require.True(t, ok)
-	assert.Equal(t, pos(mocks.PhysicalCh1Href, half), got)
+	assert.Equal(t, pos(epubtest.PhysicalCh1Href, half), got)
 	got, _, _ = bt.positionOfPage(c, 3)
-	assert.Equal(t, pos(mocks.PhysicalCh2Href, 0), got)
+	assert.Equal(t, pos(epubtest.PhysicalCh2Href, 0), got)
 	got, _, _ = bt.positionOfPage(c, 9)
 	assert.Equal(
 		t,
-		pos(mocks.PhysicalCh3Href, half),
+		pos(epubtest.PhysicalCh3Href, half),
 		got,
 		"past the end: the last page",
 	)
@@ -77,12 +77,12 @@ func TestBookText_PrintPagesMapExactly(t *testing.T) {
 	assert.Equal(
 		t,
 		1,
-		bt.pageOf(c, pos(mocks.PhysicalFrontHref, 3)),
+		bt.pageOf(c, pos(epubtest.PhysicalFrontHref, 3)),
 		"roman front matter",
 	)
-	assert.Equal(t, 1, bt.pageOf(c, pos(mocks.PhysicalCh1Href, half-1)))
-	assert.Equal(t, 2, bt.pageOf(c, pos(mocks.PhysicalCh1Href, half)))
-	assert.Equal(t, 6, bt.pageOf(c, pos(mocks.PhysicalCh3Href, 1<<20)))
+	assert.Equal(t, 1, bt.pageOf(c, pos(epubtest.PhysicalCh1Href, half-1)))
+	assert.Equal(t, 2, bt.pageOf(c, pos(epubtest.PhysicalCh1Href, half)))
+	assert.Equal(t, 6, bt.pageOf(c, pos(epubtest.PhysicalCh3Href, 1<<20)))
 	assert.Equal(t, 0, bt.pageOf(c, pos("OEBPS/missing.xhtml", 0)))
 	assert.Equal(
 		t,
@@ -102,21 +102,21 @@ func TestBookText_InterpolatesBetweenTextStartAndEnd(t *testing.T) {
 
 	got, g, ok := bt.positionOfPage(c, 1)
 	require.True(t, ok)
-	assert.Equal(t, pos(mocks.PhysicalCh1Href, 0), got)
+	assert.Equal(t, pos(epubtest.PhysicalCh1Href, 0), got)
 	assert.Equal(t, bt.cum[1], g)
 	for page := 1; page <= c.PageCount; page++ {
 		p, _, _ := bt.positionOfPage(c, page)
 		assert.Equal(t, page, bt.pageOf(c, p), "page %d round-trips", page)
 	}
-	assert.Equal(t, 1, bt.pageOf(c, pos(mocks.PhysicalFrontHref, 0)), "before the text")
-	assert.Equal(t, 99, bt.pageOf(c, pos(mocks.PhysicalCh3Href, 1<<20)))
+	assert.Equal(t, 1, bt.pageOf(c, pos(epubtest.PhysicalFrontHref, 0)), "before the text")
+	assert.Equal(t, 99, bt.pageOf(c, pos(epubtest.PhysicalCh3Href, 1<<20)))
 	got, _, _ = bt.positionOfPage(c, 500)
-	assert.Equal(t, mocks.PhysicalCh3Href, got.Href)
+	assert.Equal(t, epubtest.PhysicalCh3Href, got.Href)
 
 	c.PageCount = 0
 	_, _, ok = bt.positionOfPage(c, 3)
 	assert.False(t, ok, "no page count, nothing to interpolate over")
-	assert.Equal(t, 0, bt.pageOf(c, pos(mocks.PhysicalCh1Href, 0)))
+	assert.Equal(t, 0, bt.pageOf(c, pos(epubtest.PhysicalCh1Href, 0)))
 }
 
 func TestBookText_AnchorsPinPages(t *testing.T) {
@@ -127,7 +127,7 @@ func TestBookText_AnchorsPinPages(t *testing.T) {
 		Anchors: []domain.PhysicalAnchor{
 			{
 				Page:   40,
-				Href:   mocks.PhysicalCh1Href,
+				Href:   epubtest.PhysicalCh1Href,
 				Offset: 10,
 			}, // before page 30: dropped
 			{Page: 30, Href: chapterTwo.Href, Offset: chapterTwo.Offset},
@@ -137,35 +137,35 @@ func TestBookText_AnchorsPinPages(t *testing.T) {
 	got, _, _ := bt.positionOfPage(c, 30)
 	assert.Equal(t, chapterTwo, got)
 	assert.Equal(t, 30, bt.pageOf(c, chapterTwo))
-	assert.Equal(t, 5, bt.pageOf(c, pos(mocks.PhysicalCh1Href, 0)))
-	assert.Greater(t, bt.pageOf(c, pos(mocks.PhysicalCh3Href, 0)), 30)
+	assert.Equal(t, 5, bt.pageOf(c, pos(epubtest.PhysicalCh1Href, 0)))
+	assert.Greater(t, bt.pageOf(c, pos(epubtest.PhysicalCh3Href, 0)), 30)
 
 	// An anchor on or before the text start replaces it.
 	c.Anchors = []domain.PhysicalAnchor{
-		{Page: 3, Href: mocks.PhysicalCh1Href, Offset: 50},
+		{Page: 3, Href: epubtest.PhysicalCh1Href, Offset: 50},
 	}
-	assert.Equal(t, 3, bt.pageOf(c, pos(mocks.PhysicalCh1Href, 50)))
-	assert.Equal(t, 3, bt.pageOf(c, pos(mocks.PhysicalCh1Href, 0)))
+	assert.Equal(t, 3, bt.pageOf(c, pos(epubtest.PhysicalCh1Href, 50)))
+	assert.Equal(t, 3, bt.pageOf(c, pos(epubtest.PhysicalCh1Href, 0)))
 	// So does a later page pinned before the body matter starts.
 	c.Anchors = []domain.PhysicalAnchor{
-		{Page: 7, Href: mocks.PhysicalFrontHref, Offset: 0},
+		{Page: 7, Href: epubtest.PhysicalFrontHref, Offset: 0},
 	}
-	assert.Equal(t, 7, bt.pageOf(c, pos(mocks.PhysicalFrontHref, 0)))
+	assert.Equal(t, 7, bt.pageOf(c, pos(epubtest.PhysicalFrontHref, 0)))
 	// One past the last page replaces the end.
 	c.Anchors = []domain.PhysicalAnchor{
-		{Page: 61, Href: mocks.PhysicalCh2Href, Offset: 0},
+		{Page: 61, Href: epubtest.PhysicalCh2Href, Offset: 0},
 	}
-	assert.Equal(t, 60, bt.pageOf(c, pos(mocks.PhysicalCh3Href, 0)))
+	assert.Equal(t, 60, bt.pageOf(c, pos(epubtest.PhysicalCh3Href, 0)))
 }
 
 func TestBookText_ExcerptAndPercent(t *testing.T) {
 	bt := physicalText(t, false)
 	assert.Equal(t, "Chapter 1 sentence 01 is right here.",
-		bt.excerpt(pos(mocks.PhysicalCh1Href, 0)))
+		bt.excerpt(pos(epubtest.PhysicalCh1Href, 0)))
 	assert.Equal(
 		t,
 		"Title page. Copyright.",
-		bt.excerpt(pos(mocks.PhysicalFrontHref, 0)),
+		bt.excerpt(pos(epubtest.PhysicalFrontHref, 0)),
 		"too short to be a sentence end",
 	)
 	assert.Empty(t, bt.excerpt(pos("OEBPS/missing.xhtml", 0)))
@@ -291,7 +291,7 @@ func TestBuildBookText_Broken(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err = buildBookText(ctx, openZip(t, mocks.PhysicalEPUB("x", false)))
+	_, err = buildBookText(ctx, openZip(t, epubtest.PhysicalEPUB("x", false)))
 	require.ErrorIs(t, err, context.Canceled)
 }
 

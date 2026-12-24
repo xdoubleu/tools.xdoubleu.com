@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
-	"tools.xdoubleu.com/apps/learningpaths/api/internal/mocks"
+	"tools.xdoubleu.com/apps/learningpaths/api/internal/outbound/todoist/todoisttest"
 	"tools.xdoubleu.com/kit/api/logging"
 	iapp "tools.xdoubleu.com/platform/api/app"
 )
@@ -39,7 +39,7 @@ func externalBookPath() domain.LearningPath {
 // mock, with SyncUser deriving book completion like services.New does.
 func newConnectedService(
 	store *fakeLearningPathsStore, bookLookup *fakeBookLookup,
-) (*LearningPathService, *mocks.MockTodoistClient) {
+) (*LearningPathService, *todoisttest.MockTodoistClient) {
 	todoistSvc, mock := newTestTodoistService(store)
 	//nolint:exhaustruct //feeds unused on these paths
 	svc := &LearningPathService{

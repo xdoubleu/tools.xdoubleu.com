@@ -18,9 +18,9 @@ import (
 	books "tools.xdoubleu.com/apps/books/api"
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/ebooks"
+	"tools.xdoubleu.com/apps/books/api/internal/outbound/hardcover/hardcovertest"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
 	bsvc "tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/apps/books/api/internal/vendormocks"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/kit/api/database"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
@@ -630,7 +630,7 @@ func TestUploadFile_EPUB_ExternalSearchFallback(t *testing.T) {
 			Wikidata:         nil,
 			UniCat:           nil,
 			WebFetch:         nil,
-			Hardcover:        vendormocks.NewMockHardcoverClient(),
+			Hardcover:        hardcovertest.NewMockHardcoverClient(),
 			ObjectStore:      fakeStore,
 			KoboStoreBaseURL: "",
 			PublicAPIBaseURL: "",
@@ -980,7 +980,7 @@ func noExternalMatchApp(t *testing.T, isolatedUser string) *books.Books {
 			Wikidata:         nil,
 			UniCat:           nil,
 			WebFetch:         nil,
-			Hardcover:        vendormocks.NewMockEmptyHardcoverClient(),
+			Hardcover:        hardcovertest.NewMockEmptyHardcoverClient(),
 			ObjectStore:      fakeStore,
 			KoboStoreBaseURL: "",
 			PublicAPIBaseURL: "",

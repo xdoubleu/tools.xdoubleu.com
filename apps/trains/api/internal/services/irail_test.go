@@ -9,12 +9,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/trains/api/internal/mocks"
+	"tools.xdoubleu.com/apps/trains/api/internal/outbound/irail/irailtest"
 	"tools.xdoubleu.com/apps/trains/api/internal/services"
 )
 
 type rawClient struct {
-	mocks.StubClient
+	irailtest.StubClient
 	raw []byte
 	err error
 }

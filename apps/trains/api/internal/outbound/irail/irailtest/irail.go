@@ -1,5 +1,5 @@
-// Package mocks holds iRail test doubles for the trains app.
-package mocks
+// Package irailtest holds iRail test doubles for the trains app.
+package irailtest
 
 import (
 	"compress/gzip"
@@ -72,12 +72,12 @@ func (s *StubClient) Diagnostics() services.Diagnostics {
 }
 
 // NewFixtureClient returns the real client pointed at a local server that
-// replays the responses recorded in pkg/irail/testdata: stations in each
+// replays the responses recorded in ../testdata: stations in each
 // language, Brussels-North to Liège-Guillemins connections, and train IC 530.
 func NewFixtureClient(t testing.TB) *irail.HTTPClient {
 	t.Helper()
 	_, file, _, _ := runtime.Caller(0)
-	dir := filepath.Join(filepath.Dir(file), "..", "outbound", "irail", "testdata")
+	dir := filepath.Join(filepath.Dir(file), "..", "testdata")
 
 	srv := httptest.NewServer(
 		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

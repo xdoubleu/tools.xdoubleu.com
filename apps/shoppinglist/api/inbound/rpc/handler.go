@@ -8,7 +8,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	fmtamount "tools.xdoubleu.com/apps/shoppinglist/api/internal/amount"
+	fmtamount "tools.xdoubleu.com/apps/shoppinglist/api/inbound/amount"
 	"tools.xdoubleu.com/apps/shoppinglist/api/internal/services"
 	shoppinglistv1 "tools.xdoubleu.com/gen/shoppinglist/v1"
 	"tools.xdoubleu.com/gen/shoppinglist/v1/shoppinglistv1connect"

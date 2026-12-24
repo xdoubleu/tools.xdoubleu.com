@@ -9,7 +9,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/proto"
 
-	fmtamount "tools.xdoubleu.com/apps/shoppinglist/api/internal/amount"
+	fmtamount "tools.xdoubleu.com/apps/shoppinglist/api/inbound/amount"
 	"tools.xdoubleu.com/apps/shoppinglist/api/internal/services"
 	shoppinglistv1 "tools.xdoubleu.com/gen/shoppinglist/v1"
 	"tools.xdoubleu.com/kit/api/constants"
