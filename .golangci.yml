@@ -122,7 +122,7 @@ linters:
             # Domain code may import shared domain code.
             - tools.xdoubleu.com/platform/api/domain
             - tools.xdoubleu.com/platform/api/consumption
-            - tools.xdoubleu.com/internal/platform/factory/internal/domain
+            - tools.xdoubleu.com/apps/factory/api/internal/domain
         # The identity core (agent accounts, the OAuth 2.1 server) imports only
         # kit and its own ports, so it can be extracted; adapters live in
         # identity/adapters and the connect/http subpackages.
@@ -144,7 +144,6 @@ linters:
         platform-tier:
           files:
             - "**/platform/api/**"
-            - "**/internal/platform/**"
           deny:
             - pkg: tools.xdoubleu.com/apps
               desc: platform may import only kit, never apps
@@ -183,12 +182,12 @@ linters:
               desc: services know no transport
         hexagonal-platform-factory-adapters:
           files:
-            - "**/platform/factory/connect/**"
-            - "**/platform/factory/mcp/**"
-            - "**/platform/factory/http/**"
+            - "**/apps/factory/api/inbound/rpc/**"
+            - "**/apps/factory/api/inbound/mcp/**"
+            - "**/apps/factory/api/inbound/web/**"
             - "!**/*_test.go"
           deny:
-            - pkg: tools.xdoubleu.com/internal/platform/factory/internal/repositories
+            - pkg: tools.xdoubleu.com/apps/factory/api/internal/outbound/postgres
               desc: adapters call services, never repositories
             - pkg: github.com/jackc/pgx
               desc: adapters do not touch the database
@@ -196,7 +195,7 @@ linters:
               desc: adapters do not touch the database
         hexagonal-platform-factory-services:
           files:
-            - "**/platform/factory/internal/services/**"
+            - "**/apps/factory/api/internal/services/**"
             - "!**/*_test.go"
           deny:
             - pkg: connectrpc.com/connect
@@ -212,11 +211,11 @@ linters:
         # platform adapts.
         factory-core:
           files:
-            - "**/internal/platform/factory/internal/domain/**"
-            - "**/internal/platform/factory/internal/services/**"
-            - "**/internal/platform/factory/internal/boardmcp/**"
-            - "**/internal/platform/factory/internal/webhook/**"
-            - "**/internal/platform/factory/internal/domain/reviewpolicy/**"
+            - "**/apps/factory/api/internal/domain/**"
+            - "**/apps/factory/api/internal/services/**"
+            - "**/apps/factory/api/inbound/boardmcp/**"
+            - "**/apps/factory/api/inbound/webhook/**"
+            - "**/apps/factory/api/internal/domain/reviewpolicy/**"
             - "!**/*_test.go"
           list-mode: lax
           deny:
@@ -230,11 +229,11 @@ linters:
               desc: the board core never imports the product around it
           allow:
             - tools.xdoubleu.com/kit/api/database$
-            - tools.xdoubleu.com/internal/platform/factory/internal/domain
-            - tools.xdoubleu.com/internal/platform/factory/internal/services
-            - tools.xdoubleu.com/internal/platform/factory/internal/domain/reviewpolicy
-            - tools.xdoubleu.com/internal/platform/factory/internal/webhook
-            - tools.xdoubleu.com/internal/platform/factory/githubapp
+            - tools.xdoubleu.com/apps/factory/api/internal/domain
+            - tools.xdoubleu.com/apps/factory/api/internal/services
+            - tools.xdoubleu.com/apps/factory/api/internal/domain/reviewpolicy
+            - tools.xdoubleu.com/apps/factory/api/inbound/webhook
+            - tools.xdoubleu.com/apps/factory/api/outbound/githubapp
             - tools.xdoubleu.com/wardcase
         apps-books-internal:
           files:

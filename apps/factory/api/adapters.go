@@ -1,0 +1,83 @@
+package factory
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+
+	"tools.xdoubleu.com/apps/factory/api/internal/services"
+	"tools.xdoubleu.com/platform/api/identity/agentaccounts"
+)
+
+// JobAccounts makes and ends the agent account a job runs as.
+type JobAccounts interface {
+	CreateForJob(
+		ctx context.Context,
+		createdBy, name string,
+		scope agentaccounts.Scope,
+	) (*agentaccounts.Account, string, error)
+	RevokeForJob(ctx context.Context, jobID uuid.UUID) error
+	ActiveJobs(ctx context.Context) ([]uuid.UUID, error)
+	ScopeOf(ctx context.Context, userID uuid.UUID) (*agentaccounts.Scope, error)
+	UserForJob(ctx context.Context, jobID uuid.UUID) (uuid.UUID, bool, error)
+	OwnerNames(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]string, error)
+}
+
+// accountsPort adapts the agent accounts store to the services' port.
+type accountsPort struct{ accounts JobAccounts }
+
+var _ services.JobAccounts = accountsPort{nil}
+
+// adaptAccounts is nil for no store, which gives jobs no MCP identity.
+func adaptAccounts(accounts JobAccounts) services.JobAccounts {
+	if accounts == nil {
+		return nil
+	}
+	return accountsPort{accounts: accounts}
+}
+
+func (p accountsPort) CreateForJob(
+	ctx context.Context,
+	createdBy, name string,
+	scope services.JobScope,
+) (string, string, error) {
+	account, secret, err := p.accounts.CreateForJob(ctx, createdBy, name,
+		agentaccounts.Scope(scope))
+	if err != nil {
+		return "", "", err
+	}
+	return account.ClientID, secret, nil
+}
+
+func (p accountsPort) RevokeForJob(ctx context.Context, jobID uuid.UUID) error {
+	return p.accounts.RevokeForJob(ctx, jobID)
+}
+
+func (p accountsPort) ActiveJobs(ctx context.Context) ([]uuid.UUID, error) {
+	return p.accounts.ActiveJobs(ctx)
+}
+
+func (p accountsPort) UserForJob(
+	ctx context.Context,
+	jobID uuid.UUID,
+) (uuid.UUID, bool, error) {
+	return p.accounts.UserForJob(ctx, jobID)
+}
+
+func (p accountsPort) ScopeOf(
+	ctx context.Context,
+	userID uuid.UUID,
+) (*services.JobScope, error) {
+	scope, err := p.accounts.ScopeOf(ctx, userID)
+	if err != nil || scope == nil {
+		return nil, err
+	}
+	return &services.JobScope{JobID: scope.JobID, TaskID: scope.TaskID}, nil
+}
+
+func (p accountsPort) OwnerNames(
+	ctx context.Context,
+	userIDs []uuid.UUID,
+) (map[uuid.UUID]string, error) {
+	return p.accounts.OwnerNames(ctx, userIDs)
+}

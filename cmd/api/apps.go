@@ -12,6 +12,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	books "tools.xdoubleu.com/apps/books/api"
+	factory "tools.xdoubleu.com/apps/factory/api"
+	"tools.xdoubleu.com/apps/factory/api/outbound/githubapp"
 	feeds "tools.xdoubleu.com/apps/feeds/api"
 	games "tools.xdoubleu.com/apps/games/api"
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
@@ -24,8 +26,6 @@ import (
 	todos "tools.xdoubleu.com/apps/todos/api"
 	trains "tools.xdoubleu.com/apps/trains/api"
 	"tools.xdoubleu.com/cmd/wiring"
-	"tools.xdoubleu.com/internal/platform/factory"
-	"tools.xdoubleu.com/internal/platform/factory/githubapp"
 	"tools.xdoubleu.com/kit/api/crypto"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/platform/api/account"

@@ -8,6 +8,7 @@ modules:
   - path: apps/taste/proto
   - path: apps/todos/proto
   - path: apps/books/proto
+  - path: apps/factory/proto
   - path: apps/feeds/proto
   - path: apps/games/proto
   - path: apps/learningpaths/proto

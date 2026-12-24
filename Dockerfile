@@ -44,7 +44,6 @@ RUN go mod download
 COPY apps ./apps
 COPY cmd ./cmd
 COPY gen ./gen
-COPY internal ./internal
 COPY kit ./kit
 COPY platform ./platform
 

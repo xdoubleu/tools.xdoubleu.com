@@ -10,11 +10,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	books "tools.xdoubleu.com/apps/books/api"
+	factory "tools.xdoubleu.com/apps/factory/api"
 	feeds "tools.xdoubleu.com/apps/feeds/api"
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	mealplans "tools.xdoubleu.com/apps/mealplans/api"
 	movies "tools.xdoubleu.com/apps/movies/api"
-	"tools.xdoubleu.com/internal/platform/factory"
 )
 
 type fakeReading struct {
