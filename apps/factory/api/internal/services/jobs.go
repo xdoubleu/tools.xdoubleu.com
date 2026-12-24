@@ -26,10 +26,9 @@ const (
 )
 
 type JobService struct {
-	jobs   JobStore
-	tasks  TaskStore
-	repos  RepoStore
-	events JobEventStore
+	jobs  JobStore
+	tasks TaskStore
+	repos RepoStore
 	// accounts is nil when jobs get no agent account of their own.
 	accounts JobAccounts
 	// github holds nothing while no GitHub App is set up.
@@ -70,10 +69,6 @@ type ClaimedJob struct {
 	MCPClientSecret string
 	// ResumeSessionID is the harness session to continue, for a Reply's job.
 	ResumeSessionID string
-}
-
-func conflict(msg string) error {
-	return &domainError{kind: ErrConflict, msg: msg}
 }
 
 // slug lower-cases a title into [a-z0-9-], collapsing runs and trimming dashes.
@@ -1103,3 +1098,5 @@ func (s *JobService) TaskJobs(
 	}
 	return domain.TaskJobs(active, names), nil
 }
+
+func conflict(msg string) error { return domain.Conflict(msg) }

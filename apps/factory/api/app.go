@@ -319,7 +319,7 @@ func (a *Factory) PollPullRequestsNow(ctx context.Context) error {
 }
 
 func (a *Factory) pruneJob() threading.Job {
-	prune := jobs.NewPruneJobEventsJob(a.services.Jobs)
+	prune := jobs.NewPruneJobEventsJob(a.services.Log)
 	return observability.NewTrackedJob(prune, a.db)
 }
 

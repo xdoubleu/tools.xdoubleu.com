@@ -1,10 +1,14 @@
 package services
 
 import (
+	"context"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"tools.xdoubleu.com/apps/factory/api/internal/domain"
 )
 
 func TestReportLimitIsPerUserAndExpires(t *testing.T) {
@@ -20,4 +24,15 @@ func TestReportLimitIsPerUserAndExpires(t *testing.T) {
 
 	now = now.Add(reportWindow)
 	assert.True(t, s.allow("a"))
+}
+
+// noRepos is a repo store with nothing registered.
+type noRepos struct{ RepoStore }
+
+func (noRepos) List(context.Context) ([]domain.Repo, error) { return nil, nil }
+
+func TestReportNeedsItsRepoRegistered(t *testing.T) {
+	_, err := newReportService(nil, noRepos{nil}).repoID(t.Context())
+
+	require.ErrorIs(t, err, domain.ErrInvalid)
 }

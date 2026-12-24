@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
+	"tools.xdoubleu.com/apps/factory/api/internal/joblog"
 	"tools.xdoubleu.com/apps/factory/api/internal/services"
 	"tools.xdoubleu.com/kit/api/database"
 )
@@ -25,7 +26,7 @@ type Stores struct {
 	Settings  services.SettingsStore
 	Runners   services.RunnerStore
 	Jobs      services.JobStore
-	Events    services.JobEventStore
+	Events    joblog.Store
 	Linked    services.LinkedPullRequestStore
 	Lingering services.LingeringPullRequestStore
 	Routines  services.RoutineStore

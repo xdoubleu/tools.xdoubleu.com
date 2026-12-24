@@ -20,11 +20,11 @@ func input(title, body string, p domain.Priority, labels []string) TaskInput {
 func status(t *testing.T, err error) int {
 	t.Helper()
 	switch {
-	case errors.Is(err, ErrInvalid):
+	case errors.Is(err, domain.ErrInvalid):
 		return http.StatusBadRequest
-	case errors.Is(err, ErrForbidden):
+	case errors.Is(err, domain.ErrForbidden):
 		return http.StatusForbidden
-	case errors.Is(err, ErrConflict):
+	case errors.Is(err, domain.ErrConflict):
 		return http.StatusConflict
 	}
 	require.Fail(t, "not a domain error", "%v", err)

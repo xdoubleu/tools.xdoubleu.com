@@ -1,4 +1,5 @@
-package services
+// Package joblog is a job's log: the harness's output lines, kept for a while.
+package joblog
 
 import (
 	"context"
@@ -14,19 +15,19 @@ import (
 )
 
 const (
-	// EventRetention is how long a job's log is kept.
-	EventRetention = 30 * 24 * time.Hour
+	// Retention is how long a job's log is kept.
+	Retention = 30 * 24 * time.Hour
 
 	maxEventsPerCall = 200
 	maxEventsPerJob  = 5000
 	maxEventBytes    = 32 * 1024
 	maxKindLen       = 40
-	// DefaultTailEvents and MaxTailEvents bound TailEvents.
-	DefaultTailEvents = 50
-	MaxTailEvents     = 200
-	// ListEventsLimit is the most events one ListEvents call returns.
-	ListEventsLimit = 500
-	rawKind         = "raw"
+	// DefaultTail and MaxTail bound Tail.
+	DefaultTail = 50
+	MaxTail     = 200
+	// readLimit is the most events one Read returns.
+	readLimit = 500
+	rawKind   = "raw"
 )
 
 // typePattern finds the type of a stream-json line that is no longer valid JSON
@@ -62,24 +63,65 @@ func truncate(line string) string {
 	return cut
 }
 
-// AppendEvents adds a batch of the harness's output lines to a running job's
+// Jobs looks up the job a log belongs to.
+type Jobs interface {
+	Get(ctx context.Context, id uuid.UUID) (*domain.Job, error)
+}
+
+// Store is the storage of job events.
+type Store interface {
+	After(
+		ctx context.Context,
+		jobID uuid.UUID,
+		afterSeq, limit int,
+	) ([]domain.JobEvent, error)
+	Append(
+		ctx context.Context,
+		jobID uuid.UUID,
+		seqs []int32,
+		kinds, payloads []string,
+	) error
+	DeleteBefore(
+		ctx context.Context,
+		cutoff time.Time,
+	) (int64, error)
+	Last(
+		ctx context.Context,
+		jobID uuid.UUID,
+		limit int,
+	) ([]domain.JobEvent, error)
+}
+
+// Log reads and writes job logs.
+type Log struct {
+	jobs   Jobs
+	events Store
+	now    func() time.Time
+}
+
+// New returns the job log over events.
+func New(jobs Jobs, events Store) *Log {
+	return &Log{jobs: jobs, events: events, now: time.Now}
+}
+
+// Append adds a batch of the harness's output lines to a running job's
 // log, under the seq the runner numbered them with; those outside 1..5000 are
 // dropped. The runner has already removed credential values. A job that is not
 // running takes none, so a stopped job's runner stops being heard.
-func (s *JobService) AppendEvents(
+func (l *Log) Append(
 	ctx context.Context,
 	jobID uuid.UUID,
 	lines []domain.JobLine,
 ) error {
 	if len(lines) > maxEventsPerCall {
-		return badRequest("too many events in one call")
+		return domain.Invalid("too many events in one call")
 	}
-	job, err := s.jobs.Get(ctx, jobID)
+	job, err := l.jobs.Get(ctx, jobID)
 	if err != nil {
 		return err
 	}
 	if job.Status != domain.JobRunning {
-		return conflict("the job is no longer running")
+		return domain.Conflict("the job is no longer running")
 	}
 	seqs := make([]int32, 0, len(lines))
 	kinds := make([]string, 0, len(lines))
@@ -94,47 +136,49 @@ func (s *JobService) AppendEvents(
 		kinds = append(kinds, kindOf(line))
 		payloads = append(payloads, truncate(line))
 	}
-	return s.events.Append(ctx, jobID, seqs, kinds, payloads)
+	return l.events.Append(ctx, jobID, seqs, kinds, payloads)
 }
 
-// ListEvents is a job's log after afterSeq, for a human admin in a browser: it
+// Read is a job's log after afterSeq, for a human admin in a browser: it
 // can hold code and file contents.
-func (s *JobService) ListEvents(
+func (l *Log) Read(
 	ctx context.Context,
 	actor domain.Actor,
 	jobID uuid.UUID,
 	afterSeq int,
 ) ([]domain.JobEvent, error) {
 	if !actor.IsBrowserAdmin() {
-		return nil, forbidden("only a human admin in a browser session can read a job log")
+		return nil, domain.Forbidden(
+			"only a human admin in a browser session can read a job log",
+		)
 	}
-	if _, err := s.jobs.Get(ctx, jobID); err != nil {
+	if _, err := l.jobs.Get(ctx, jobID); err != nil {
 		return nil, err
 	}
-	return s.events.After(ctx, jobID, max(afterSeq, 0), ListEventsLimit)
+	return l.events.After(ctx, jobID, max(afterSeq, 0), readLimit)
 }
 
-// TailEvents is a job and the last n events of its log (n capped at
-// MaxTailEvents), for any agent with factory read access, not only a human admin:
+// Tail is a job and the last n events of its log (n capped at
+// MaxTail), for any agent with factory read access, not only a human admin:
 // the events have credential values removed, and the owner accepts that code and
 // file contents of the job's repo reach those agents.
-func (s *JobService) TailEvents(
+func (l *Log) Tail(
 	ctx context.Context,
 	jobID uuid.UUID,
 	n int,
 ) (*domain.Job, []domain.JobEvent, error) {
-	job, err := s.jobs.Get(ctx, jobID)
+	job, err := l.jobs.Get(ctx, jobID)
 	if err != nil {
 		return nil, nil, err
 	}
-	events, err := s.events.Last(ctx, jobID, min(max(n, 1), MaxTailEvents))
+	events, err := l.events.Last(ctx, jobID, min(max(n, 1), MaxTail))
 	if err != nil {
 		return nil, nil, err
 	}
 	return job, events, nil
 }
 
-// PruneEvents deletes logs older than EventRetention.
-func (s *JobService) PruneEvents(ctx context.Context) (int64, error) {
-	return s.events.DeleteBefore(ctx, s.now().Add(-EventRetention))
+// Prune deletes logs older than Retention.
+func (l *Log) Prune(ctx context.Context) (int64, error) {
+	return l.events.DeleteBefore(ctx, l.now().Add(-Retention))
 }

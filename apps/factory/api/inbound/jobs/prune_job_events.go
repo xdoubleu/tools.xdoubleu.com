@@ -9,7 +9,7 @@ import (
 
 // eventPruner is the slice of services.JobService the job needs.
 type eventPruner interface {
-	PruneEvents(ctx context.Context) (int64, error)
+	Prune(ctx context.Context) (int64, error)
 }
 
 // PruneJobEventsJob deletes job logs past their retention.
@@ -31,7 +31,7 @@ func (j PruneJobEventsJob) RunEvery() time.Duration {
 }
 
 func (j PruneJobEventsJob) Run(ctx context.Context, logger *slog.Logger) error {
-	n, err := j.jobs.PruneEvents(ctx)
+	n, err := j.jobs.Prune(ctx)
 	if err != nil {
 		return err //nolint:wrapcheck // the job runner names the job
 	}

@@ -222,7 +222,7 @@ func TestTheAlertSecretIsShownOnceAndOnlyItsHashIsKept(t *testing.T) {
 
 	//nolint:exhaustruct // test
 	_, err := svc.RegenerateAlertSecret(ctx, domain.Actor{}, id)
-	require.ErrorIs(t, err, ErrForbidden)
+	require.ErrorIs(t, err, domain.ErrForbidden)
 
 	browser := domain.Actor{Browser: true} //nolint:exhaustruct // test
 	secret, err := svc.RegenerateAlertSecret(ctx, browser, id)

@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
+	"tools.xdoubleu.com/apps/factory/api/internal/joblog"
 	"tools.xdoubleu.com/kit/api/database"
 )
 
@@ -27,9 +28,19 @@ const shortJobID = 8
 
 // BoardService is what a person in the browser and an agent over MCP both do to
 // tasks and routines: one rule set, whoever the caller is.
+// logTail is the end of a job's log.
+type logTail interface {
+	Tail(
+		ctx context.Context,
+		jobID uuid.UUID,
+		n int,
+	) (*domain.Job, []domain.JobEvent, error)
+}
+
 type BoardService struct {
 	tasks *TaskService
 	jobs  *JobService
+	log   logTail
 }
 
 // Board is the task list with the hints the board shows beside it.
@@ -230,9 +241,9 @@ func (b *BoardService) GetJob(
 	tail int,
 ) (*domain.Job, []domain.JobEvent, error) {
 	if tail <= 0 {
-		tail = DefaultTailEvents
+		tail = joblog.DefaultTail
 	}
-	job, events, err := b.jobs.TailEvents(ctx, id, tail)
+	job, events, err := b.log.Tail(ctx, id, tail)
 	if err != nil {
 		return nil, nil, err
 	}

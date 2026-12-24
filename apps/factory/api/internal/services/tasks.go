@@ -51,14 +51,6 @@ type TaskInput struct {
 	Status domain.Status
 }
 
-func badRequest(msg string) error {
-	return &domainError{kind: ErrInvalid, msg: msg}
-}
-
-func forbidden(msg string) error {
-	return &domainError{kind: ErrForbidden, msg: msg}
-}
-
 // normalise trims and validates in, defaulting an unset priority to P2.
 func normalise(in TaskInput) (TaskInput, error) {
 	in.Title = strings.TrimSpace(in.Title)
@@ -486,3 +478,7 @@ func moveStage(
 	task.Wait = nil
 	return task, nil
 }
+
+func badRequest(msg string) error { return domain.Invalid(msg) }
+
+func forbidden(msg string) error { return domain.Forbidden(msg) }
