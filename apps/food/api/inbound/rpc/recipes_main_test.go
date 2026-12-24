@@ -3,11 +3,11 @@ package rpc_test
 import (
 	"net/http"
 
-	"tools.xdoubleu.com/apps/food/api/internal/recipes/recipestest"
+	"tools.xdoubleu.com/apps/food/api/internal/foodtest"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
-const recipesUserID = recipestest.UserID
+const recipesUserID = foodtest.UserID
 
 func recipesGetRoutes() http.Handler {
 	return testhelper.BuildMux(testApp)

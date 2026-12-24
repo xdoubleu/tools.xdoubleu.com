@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/apps/food/api/internal/mealplans/domain"
+	"tools.xdoubleu.com/apps/food/api/internal/domain"
 )
 
 func TestEscapeICalText_NoSpecialChars(t *testing.T) {

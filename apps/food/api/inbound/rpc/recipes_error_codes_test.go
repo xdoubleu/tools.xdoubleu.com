@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/food/api/internal/recipes/recipestest"
+	"tools.xdoubleu.com/apps/food/api/internal/foodtest"
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
@@ -37,8 +37,8 @@ func otherFamilyRecipe(t *testing.T) string {
 }
 
 func TestRecipesErrorCodes(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ID: recipesUserID}, //nolint:exhaustruct // only ID needed
 	)

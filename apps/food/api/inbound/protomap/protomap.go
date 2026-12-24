@@ -7,8 +7,8 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"tools.xdoubleu.com/apps/food/api/internal/recipes/domain"
-	"tools.xdoubleu.com/apps/food/api/internal/recipes/services"
+	"tools.xdoubleu.com/apps/food/api/internal/domain"
+	"tools.xdoubleu.com/apps/food/api/internal/services"
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
 	"tools.xdoubleu.com/platform/api/connecttools"
 )

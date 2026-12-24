@@ -8,14 +8,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/apps/food/api/internal/mealplans/mealplanstest"
+	"tools.xdoubleu.com/apps/food/api/internal/foodtest"
 	mealplansv1 "tools.xdoubleu.com/gen/mealplans/v1"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 func TestErrorCodes(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ID: userID}, //nolint:exhaustruct // only ID needed
 	)

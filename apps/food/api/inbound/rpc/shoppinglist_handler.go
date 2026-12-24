@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	fmtamount "tools.xdoubleu.com/apps/food/api/inbound/amount"
-	"tools.xdoubleu.com/apps/food/api/internal/shoppinglist/services"
+	"tools.xdoubleu.com/apps/food/api/internal/services"
 	shoppinglistv1 "tools.xdoubleu.com/gen/shoppinglist/v1"
 	"tools.xdoubleu.com/gen/shoppinglist/v1/shoppinglistv1connect"
 	"tools.xdoubleu.com/kit/api/constants"

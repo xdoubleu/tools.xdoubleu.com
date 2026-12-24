@@ -3,7 +3,7 @@ package food
 import "context"
 
 // CountCustomListItems returns how many items are on userID's shopping list.
-func (app *ShoppingList) CountCustomListItems(
+func (app *Food) CountCustomListItems(
 	ctx context.Context,
 	userID string,
 ) (int, error) {

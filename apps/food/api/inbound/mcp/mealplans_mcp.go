@@ -10,7 +10,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"tools.xdoubleu.com/apps/food/api/inbound/protomap"
-	"tools.xdoubleu.com/apps/food/api/internal/mealplans/services"
+	"tools.xdoubleu.com/apps/food/api/internal/services"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/contexttools"
 	"tools.xdoubleu.com/platform/api/connecttools"

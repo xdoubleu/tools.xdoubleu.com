@@ -9,13 +9,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/food/api/internal/recipes/recipestest"
+	"tools.xdoubleu.com/apps/food/api/internal/foodtest"
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 func recipesUserCtx() context.Context {
-	return recipestest.WithUser(
+	return foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,
@@ -33,7 +33,7 @@ func deleteRecipeAfter(t *testing.T, id string) {
 }
 
 func TestCreateRecipe_ClientIDRepeatIsIdempotent(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
 	id := uuid.NewString()
 	deleteRecipeAfter(t, id)
 	req := &recipesv1.CreateRecipeRequest{
@@ -69,7 +69,7 @@ func TestCreateRecipe_ClientIDRepeatIsIdempotent(t *testing.T) {
 }
 
 func TestCreateRecipe_ClientIDOwnedByAnotherFamily(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
 	var id string
 	require.NoError(t, testDB.QueryRow(context.Background(), `
 		INSERT INTO recipes.recipes (user_id, family_id, name, instructions, base_servings)
@@ -87,7 +87,7 @@ func TestCreateRecipe_ClientIDOwnedByAnotherFamily(t *testing.T) {
 }
 
 func TestCreateRecipe_InvalidClientID(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
 	_, err := client.CreateRecipe(
 		recipesUserCtx(),
 		&recipesv1.CreateRecipeRequest{Id: "nope", Name: "x", BaseServings: 2},
@@ -97,7 +97,7 @@ func TestCreateRecipe_InvalidClientID(t *testing.T) {
 }
 
 func TestCreateRecipe_ReplayKeepsLaterEdits(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
 	id := uuid.NewString()
 	deleteRecipeAfter(t, id)
 	create := &recipesv1.CreateRecipeRequest{

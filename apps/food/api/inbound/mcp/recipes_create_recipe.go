@@ -6,7 +6,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"tools.xdoubleu.com/apps/food/api/inbound/protomap"
-	"tools.xdoubleu.com/apps/food/api/internal/recipes/services"
+	"tools.xdoubleu.com/apps/food/api/internal/services"
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
 )
 

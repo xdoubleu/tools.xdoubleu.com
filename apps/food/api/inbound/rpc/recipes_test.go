@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/food/api/internal/recipes/recipestest"
+	"tools.xdoubleu.com/apps/food/api/internal/foodtest"
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
@@ -22,8 +22,8 @@ func recipesConnectErr(err error) *connect.Error {
 }
 
 func TestListRecipes_Empty(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,
@@ -45,8 +45,8 @@ func TestListRecipes_Empty(t *testing.T) {
 }
 
 func TestCreateRecipe_Success(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,
@@ -72,8 +72,8 @@ func TestCreateRecipe_Success(t *testing.T) {
 }
 
 func TestGetRecipe_Success(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,
@@ -106,8 +106,8 @@ func TestGetRecipe_Success(t *testing.T) {
 }
 
 func TestGetRecipe_WithServingScale(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,
@@ -141,8 +141,8 @@ func TestGetRecipe_WithServingScale(t *testing.T) {
 
 // TestGetRecipe_OtherFamilyDenied: a recipe in another family is inaccessible.
 func TestGetRecipe_OtherFamilyDenied(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,
@@ -165,8 +165,8 @@ func TestGetRecipe_OtherFamilyDenied(t *testing.T) {
 }
 
 func TestGetRecipe_NotFound(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,
@@ -181,8 +181,8 @@ func TestGetRecipe_NotFound(t *testing.T) {
 }
 
 func TestUpdateRecipe_Success(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,
@@ -226,8 +226,8 @@ func TestUpdateRecipe_Success(t *testing.T) {
 }
 
 func TestDeleteRecipe_Success(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,
@@ -259,8 +259,8 @@ func TestDeleteRecipe_Success(t *testing.T) {
 }
 
 func TestCreateRecipe_WithBatchServings(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,
@@ -283,8 +283,8 @@ func TestCreateRecipe_WithBatchServings(t *testing.T) {
 }
 
 func TestUpdateRecipe_WithBatchServings(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,
@@ -323,8 +323,8 @@ func TestUpdateRecipe_WithBatchServings(t *testing.T) {
 }
 
 func TestCreateRecipe_WithIsDraft(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,
@@ -345,8 +345,8 @@ func TestCreateRecipe_WithIsDraft(t *testing.T) {
 }
 
 func TestUpdateRecipe_TogglesIsDraft(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,
@@ -384,8 +384,8 @@ func TestUpdateRecipe_TogglesIsDraft(t *testing.T) {
 }
 
 func TestUpdateRecipe_ClearBatchServings(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,
@@ -423,8 +423,8 @@ func TestUpdateRecipe_ClearBatchServings(t *testing.T) {
 }
 
 func TestListRecipes_WithItems(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,
@@ -466,8 +466,8 @@ func TestListRecipes_WithItems(t *testing.T) {
 // instructions column, while GetRecipe
 // still returns it.
 func TestListRecipes_OmitsInstructions(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ID: recipesUserID}, //nolint:exhaustruct // only ID needed
 	)
@@ -508,8 +508,8 @@ func TestListRecipes_OmitsInstructions(t *testing.T) {
 // TestListRecipes_Pagination checks Limit/Offset/HasMore. Names sort last so
 // the new rows are contiguous in the shared fixture.
 func TestListRecipes_Pagination(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ID: recipesUserID}, //nolint:exhaustruct // only ID needed
 	)
@@ -552,8 +552,8 @@ func TestListRecipes_Pagination(t *testing.T) {
 }
 
 func TestDeleteRecipe_NotFound(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,
@@ -573,8 +573,8 @@ func TestDeleteRecipe_NotFound(t *testing.T) {
 // TestRecipesFamilyMember_GrantsAccess stages another user's recipe and family
 // membership via SQL (mock auth is always userID), then checks access.
 func TestRecipesFamilyMember_GrantsAccess(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,
@@ -631,8 +631,8 @@ func TestRecipesFamilyMember_GrantsAccess(t *testing.T) {
 }
 
 func TestUpdateRecipe_NotFound(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,
@@ -651,8 +651,8 @@ func TestUpdateRecipe_NotFound(t *testing.T) {
 }
 
 func TestGetRecipe_InvalidID(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,
@@ -667,8 +667,8 @@ func TestGetRecipe_InvalidID(t *testing.T) {
 }
 
 func TestUpdateRecipe_InvalidID(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,
@@ -685,8 +685,8 @@ func TestUpdateRecipe_InvalidID(t *testing.T) {
 }
 
 func TestDeleteRecipe_InvalidID(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,
@@ -701,8 +701,8 @@ func TestDeleteRecipe_InvalidID(t *testing.T) {
 }
 
 func TestRecipeCategories_CreateUpdateFilter(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ID: recipesUserID}, //nolint:exhaustruct // only ID needed
 	)
@@ -748,8 +748,8 @@ func TestRecipeCategories_CreateUpdateFilter(t *testing.T) {
 }
 
 func TestRecipeCategories_InvalidValues(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ID: recipesUserID}, //nolint:exhaustruct // only ID needed
 	)
