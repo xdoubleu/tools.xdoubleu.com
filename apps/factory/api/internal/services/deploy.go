@@ -109,6 +109,7 @@ func (s *JobService) FillDeploy(ctx context.Context, tasks []domain.Task) {
 		}
 		sem <- struct{}{}
 		wg.Add(1)
+		// goroutine: wg.Wait below, before this function returns
 		go func() {
 			defer wg.Done()
 			defer func() { <-sem }()

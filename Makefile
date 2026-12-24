@@ -385,12 +385,9 @@ test/cov/per-pkg:
 	go test ./cmd/api \
 		-coverpkg=./cmd/api,./kit/...,./platform/... \
 		-covermode=set -count=1 -coverprofile=cov_api_pkg.out
-	go test ./internal/app \
-		-coverpkg=./internal/app \
+	go test ./platform/api/app \
+		-coverpkg=./platform/api/app \
 		-covermode=set -count=1 -coverprofile=cov_internal_app.out
-	go test ./internal/contacts \
-		-coverpkg=./internal/contacts \
-		-covermode=set -count=1 -coverprofile=cov_internal_contacts.out
 	./scripts/diff_coverage.sh merge \
 		cov_todos_pkg.out cov_todos_internal.out \
 		cov_games_pkg.out cov_games_internal.out \
@@ -399,7 +396,7 @@ test/cov/per-pkg:
 		cov_mealplans_pkg.out \
 		cov_shoppinglist_pkg.out cov_shoppinglist_svc.out \
 		cov_api_pkg.out \
-		cov_internal_app.out cov_internal_contacts.out
+		cov_internal_app.out
 
 # List targets with the comment above each.
 help:

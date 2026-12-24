@@ -59,6 +59,7 @@ func (s *JobService) pollJobs(ctx context.Context, jobs []domain.Job) []error {
 	for i := range jobs {
 		sem <- struct{}{}
 		wg.Add(1)
+		// goroutine: wg.Wait below, before this function returns
 		go func() {
 			defer wg.Done()
 			defer func() { <-sem }()
