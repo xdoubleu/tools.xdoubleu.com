@@ -12,13 +12,12 @@ import os
 import re
 import sys
 
-# (app, schema, table) writes into another app's schema.
-ALLOWED_WRITES = set()
-
 apps = sorted(d for d in os.listdir("apps") if os.path.isdir(f"apps/{d}"))
 # schema -> owning app: the framework gives each app a schema of its own name,
 # and an app names any further one when it applies those migrations.
 owners = {app: app for app in apps}
+# The food app keeps the schemas of the apps it was made from.
+owners.update(dict.fromkeys(("recipes", "mealplans", "shoppinglist"), "food"))
 extra = re.compile(r'ApplyMigrationsFromFS\([^)]*?"(\w+)"', re.S)
 for path in glob.glob("apps/*/api/*.go"):
     for name in extra.findall(open(path).read()):
@@ -54,8 +53,6 @@ for app in apps:
                     continue
                 line = text.count("\n", 0, m.start()) + 1
                 verb = "write" if m.start(2) in writes else "read"
-                if (app, name, table) in ALLOWED_WRITES:
-                    continue
                 problem = f"may not {verb}"
                 failed = True
                 print(f"{path}:{line}: {app} {problem} {name}.{table}")

@@ -33,24 +33,27 @@ func TestDeleteRecipe_OnMealPlanIsBlocked(t *testing.T) {
 	require.NoError(t, err)
 	recipeID := createResp.Recipe.Id
 
+	familyID, err := familyRepo.EnsureFamily(context.Background(), recipesUserID)
+	require.NoError(t, err)
+
 	var planID string
 	require.NoError(t, testDB.QueryRow(
 		context.Background(),
-		`INSERT INTO recipes.plans (owner_user_id, name)
-		 VALUES ($1, 'Plan') RETURNING id::text`,
-		recipesUserID,
+		`INSERT INTO mealplans.plans (owner_user_id, family_id, name)
+		 VALUES ($1, $2, 'Plan') RETURNING id::text`,
+		recipesUserID, familyID,
 	).Scan(&planID))
 	// Deleting the plan cascades to its meals; the tests share one database and
 	// the blocked recipe could not be removed otherwise.
 	t.Cleanup(func() {
 		_, _ = testDB.Exec(
-			context.Background(), `DELETE FROM recipes.plans WHERE id = $1`, planID,
+			context.Background(), `DELETE FROM mealplans.plans WHERE id = $1`, planID,
 		)
 		_, _ = client.DeleteRecipe(ctx, &recipesv1.DeleteRecipeRequest{Id: recipeID})
 	})
 	_, err = testDB.Exec(
 		context.Background(),
-		`INSERT INTO recipes.plan_meals (plan_id, meal_date, meal_slot, recipe_id)
+		`INSERT INTO mealplans.plan_meals (plan_id, meal_date, meal_slot, recipe_id)
 		 VALUES ($1, CURRENT_DATE, 'noon', $2)`,
 		planID, recipeID,
 	)

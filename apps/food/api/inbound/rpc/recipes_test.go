@@ -30,6 +30,12 @@ func TestListRecipes_Empty(t *testing.T) {
 		},
 	)
 
+	// The tests of all three subjects share one database.
+	for _, table := range []string{"mealplans.plans", "recipes.recipes"} {
+		_, err := testDB.Exec(context.Background(), "DELETE FROM "+table)
+		require.NoError(t, err)
+	}
+
 	resp, err := client.ListRecipes(
 		ctx,
 		&recipesv1.ListRecipesRequest{},
