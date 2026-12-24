@@ -28,14 +28,14 @@ ALLOWED_WRITES = {
     ("mealplans", "recipes", "plan_meals"),
 }
 
-# schema -> the app whose migrations create it.
-owners = {}
-created = re.compile(r"CREATE\s+SCHEMA\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)", re.I)
-for folder in glob.glob("apps/*/migrations") + glob.glob("apps/*/api/migrations"):
-    for path in glob.glob(f"{folder}/*.sql"):
-        for name in created.findall(open(path).read()):
-            owners[name.lower()] = folder.split("/")[1]
 apps = sorted(d for d in os.listdir("apps") if os.path.isdir(f"apps/{d}"))
+# schema -> owning app: the framework gives each app a schema of its own name,
+# and an app names any further one when it applies those migrations.
+owners = {app: app for app in apps}
+extra = re.compile(r'ApplyMigrationsFromFS\([^)]*?"(\w+)"', re.S)
+for path in glob.glob("apps/*/api/*.go"):
+    for name in extra.findall(open(path).read()):
+        owners[name] = path.split("/")[1]
 schema = "(" + "|".join(sorted(owners)) + ")"
 opt = r"(?:IF\s+(?:NOT\s+)?EXISTS\s+)?"
 ref = re.compile(
