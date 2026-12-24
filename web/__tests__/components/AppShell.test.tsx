@@ -49,7 +49,7 @@ vi.mock('@/components/DeployNotification', () => ({
   default: () => <div data-testid="deploy-notification" />
 }))
 
-vi.mock('@/components/books/OfflineBooksSync', () => ({
+vi.mock('../../../apps/books/web/components/OfflineBooksSync', () => ({
   __esModule: true,
   default: () => <div data-testid="offline-books-sync" />
 }))

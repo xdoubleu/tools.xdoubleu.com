@@ -1,0 +1,40 @@
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { GATEWAY_DOWNLOAD_PATH } from '../lib/gatewayClient'
+
+/** Prompts for the kobo-gateway app (the only Kobo setup path); macOS-only. */
+export default function KoboGatewayDownload() {
+  const isMac = /Mac/i.test(navigator.userAgent)
+
+  if (!isMac) {
+    return (
+      <Card variant="inset" className="space-y-2" data-testid="kobo-gateway-non-mac">
+        <p className="text-sm text-muted">
+          Kobo setup requires the kobo-gateway app, which is only available for Apple Silicon Macs.
+        </p>
+      </Card>
+    )
+  }
+
+  return (
+    <Card variant="inset" className="space-y-2" data-testid="kobo-gateway-download">
+      <p className="text-sm font-medium">Set up your Kobo</p>
+      <p className="text-xs text-muted">
+        Download the gateway app: a small menu-bar helper that lets this page configure your
+        USB-connected Kobo. Open the downloaded file, drag it into Applications, then launch it — a
+        Kobo icon appears in the menu bar while it&apos;s running.
+      </p>
+      <Button asChild>
+        <a href={GATEWAY_DOWNLOAD_PATH} download>
+          Download Kobo Gateway
+        </a>
+      </Button>
+      <p className="text-xs text-muted">
+        The app is unsigned, so macOS will block it the first time: right-click (or Control-click)
+        it in Applications and choose <strong>Open</strong>, then confirm in the dialog that
+        appears. If macOS still refuses, go to System Settings → Privacy &amp; Security and click{' '}
+        <strong>Open Anyway</strong> next to the Kobo Gateway warning.
+      </p>
+    </Card>
+  )
+}

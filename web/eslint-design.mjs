@@ -40,7 +40,7 @@ export default [
     // HTTP calls live in lib/, so components and hooks never build requests.
     // scripts/ are Node tools outside the app.
     files: ['**/*.{js,jsx,mjs,ts,tsx}'],
-    ignores: ['lib/**', 'scripts/**'],
+    ignores: ['lib/**', 'apps/*/web/lib/**', 'scripts/**'],
     rules: {
       'no-restricted-globals': [
         'error',

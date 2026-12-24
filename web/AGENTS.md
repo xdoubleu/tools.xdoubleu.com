@@ -5,7 +5,7 @@ Vite 8 SPA: React 19, React Router (data router), TypeScript strict, Vitest. The
 ## Layout
 
 - `src/` — entry (`main.tsx`), `routes.tsx`, root layout, route error/not-found states, Sentry/PostHog init.
-- `app/` — one route folder per app/domain; each `page.tsx` is a route (`[id]` → `:id`), loaded lazily by `import.meta.glob`. each app owns its stats page (`app/books/stats/page.tsx`, `apps/games/web/pages/stats/page.tsx`), with no shared dashboard folder.
+- `app/` — one route folder per app/domain; each `page.tsx` is a route (`[id]` → `:id`), loaded lazily by `import.meta.glob`. each app owns its stats page (`apps/books/web/pages/stats/page.tsx`, `apps/games/web/pages/stats/page.tsx`), with no shared dashboard folder.
 - `components/` — shared at root, subfolder per domain, primitives in `components/ui/`.
 - `lib/` — `apps.ts` (registry), `client.ts` (browser transport), `swrKeys.ts`, `env.ts`, `cn.ts`, per-domain subfolders; `gen/` is generated (read the `.proto` instead).
 - `hooks/` — SWR hooks per domain, client-only WebSocket hooks, and `navigation.ts`.
@@ -42,7 +42,7 @@ rm -f tsconfig.tsbuildinfo              # before `npx tsc --noEmit` after a lock
 - Pending buttons use a present participle with the typographic `…`, never `...`.
 - Tailwind v4 CSS-first (no JS config); dark tokens key off `:root[data-theme='dark']`, owned by `lib/theme.ts` and `public/theme-init.js`.
 
-## kobo-gateway client (`lib/books/gatewayClient.ts`)
+## kobo-gateway client (`apps/books/web/lib/gatewayClient.ts`)
 
 Talks to the local helper at `https://127.0.0.1:41132` (see `kobo-gateway/AGENTS.md`; the CSP's `connect-src` in `internal/platform/spa/csp.go` allows it). The browser makes all authenticated API calls and hands the gateway only a sync URL.
 

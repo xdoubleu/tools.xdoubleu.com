@@ -68,6 +68,8 @@ export default [
       'apps/*/web/components/**/*.tsx',
       'apps/*/web/pages/**/*.tsx'
     ],
+    // Tests sit beside an app's code; they are not call sites.
+    ignores: ['apps/*/web/**/*.test.tsx'],
     rules: {
       'no-restricted-syntax': [
         'error',
