@@ -10,8 +10,8 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
-	"tools.xdoubleu.com/apps/food/api/internal/recipes/domain"
-	"tools.xdoubleu.com/apps/food/api/internal/recipes/recipestest"
+	"tools.xdoubleu.com/apps/food/api/internal/domain"
+	"tools.xdoubleu.com/apps/food/api/internal/foodtest"
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
 	"tools.xdoubleu.com/kit/api/constants"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
@@ -150,7 +150,7 @@ func TestMCPTools_UpdateRecipe(t *testing.T) {
 
 	// Publish the recipe through the service, as the user would in the app,
 	// so the update path is exercised against an already-published recipe.
-	_, err := recipestest.NewClient(getRoutes()).UpdateRecipe(
+	_, err := foodtest.NewRecipesClient(getRoutes()).UpdateRecipe(
 		t.Context(), &recipesv1.UpdateRecipeRequest{
 			Id: created.Recipe.Id, IsDraft: false,
 			Name:         "Pasta of rijst",

@@ -8,7 +8,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"tools.xdoubleu.com/apps/food/api/inbound/protomap"
-	"tools.xdoubleu.com/apps/food/api/internal/recipes/services"
+	"tools.xdoubleu.com/apps/food/api/internal/services"
 )
 
 // mcpUpdateRecipeDescription carries the edit conventions, so every MCP

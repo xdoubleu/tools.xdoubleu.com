@@ -164,8 +164,8 @@ func NewApps(
 	return &platform, &apps, booksApp, feedsApp, homeApps{
 		Books:         booksApp,
 		Feeds:         feedsApp,
-		MealPlans:     foodApp.MealPlans,
-		ShoppingList:  foodApp.ShoppingList,
+		MealPlans:     foodApp,
+		ShoppingList:  foodApp,
 		Movies:        moviesApp,
 		LearningPaths: learningpathsApp,
 		Factory:       factoryApp,

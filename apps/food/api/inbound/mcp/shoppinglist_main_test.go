@@ -11,13 +11,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/food/api/internal/shoppinglist/shoppinglisttest"
+	"tools.xdoubleu.com/apps/food/api/internal/foodtest"
 	shoppinglistv1 "tools.xdoubleu.com/gen/shoppinglist/v1"
 	"tools.xdoubleu.com/gen/shoppinglist/v1/shoppinglistv1connect"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
-const shoppinglistUserID = shoppinglisttest.UserID
+const shoppinglistUserID = foodtest.UserID
 
 func shoppinglistGetRoutes() http.Handler {
 	return testhelper.BuildMux(testApp)

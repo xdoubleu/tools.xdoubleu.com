@@ -10,7 +10,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	fmtamount "tools.xdoubleu.com/apps/food/api/inbound/amount"
-	"tools.xdoubleu.com/apps/food/api/internal/shoppinglist/services"
+	"tools.xdoubleu.com/apps/food/api/internal/services"
 	shoppinglistv1 "tools.xdoubleu.com/gen/shoppinglist/v1"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/contexttools"

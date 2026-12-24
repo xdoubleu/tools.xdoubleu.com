@@ -22,7 +22,7 @@ const (
 
 // ListTodayMeals returns the meals planned for today and tomorrow's evening
 // meal across the user's family plans, ordered by date and slot.
-func (a *MealPlans) ListTodayMeals(
+func (a *Food) ListTodayMeals(
 	ctx context.Context,
 	userID string,
 	today time.Time,

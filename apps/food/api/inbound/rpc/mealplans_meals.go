@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/food/api/inbound/protomap"
-	"tools.xdoubleu.com/apps/food/api/internal/mealplans/domain"
+	"tools.xdoubleu.com/apps/food/api/internal/domain"
 	mealplansv1 "tools.xdoubleu.com/gen/mealplans/v1"
 	"tools.xdoubleu.com/platform/api/connecttools"
 )

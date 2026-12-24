@@ -10,13 +10,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/food/api/internal/mealplans/mealplanstest"
+	"tools.xdoubleu.com/apps/food/api/internal/foodtest"
 	mealplansv1 "tools.xdoubleu.com/gen/mealplans/v1"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 func userCtx() context.Context {
-	return mealplanstest.WithUser(
+	return foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -36,8 +36,8 @@ func customMeal(planID, id string) *mealplansv1.CreateMealRequest {
 }
 
 func TestCreateMeal_ClientIDRepeatIsIdempotent(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	planID := mealplanstest.CreatePlan(t, testDB, "Offline Plan")
+	client := foodtest.NewMealPlansClient(getRoutes())
+	planID := foodtest.CreatePlan(t, testDB, "Offline Plan")
 	id := uuid.NewString()
 
 	for range 2 {
@@ -52,8 +52,8 @@ func TestCreateMeal_ClientIDRepeatIsIdempotent(t *testing.T) {
 }
 
 func TestCreateMeal_ClientIDReplayKeepsLaterEdits(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	planID := mealplanstest.CreatePlan(t, testDB, "Offline Edit Plan")
+	client := foodtest.NewMealPlansClient(getRoutes())
+	planID := foodtest.CreatePlan(t, testDB, "Offline Edit Plan")
 	id := uuid.NewString()
 
 	_, err := client.CreateMeal(userCtx(), customMeal(planID, id))
@@ -74,9 +74,9 @@ func TestCreateMeal_ClientIDReplayKeepsLaterEdits(t *testing.T) {
 }
 
 func TestCreateMeal_ClientIDOnAnotherPlan(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	first := mealplanstest.CreatePlan(t, testDB, "First Plan")
-	second := mealplanstest.CreatePlan(t, testDB, "Second Plan")
+	client := foodtest.NewMealPlansClient(getRoutes())
+	first := foodtest.CreatePlan(t, testDB, "First Plan")
+	second := foodtest.CreatePlan(t, testDB, "Second Plan")
 	id := uuid.NewString()
 
 	_, err := client.CreateMeal(userCtx(), customMeal(first, id))
@@ -87,8 +87,8 @@ func TestCreateMeal_ClientIDOnAnotherPlan(t *testing.T) {
 }
 
 func TestCreateMeal_InvalidClientID(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	planID := mealplanstest.CreatePlan(t, testDB, "Invalid ID Plan")
+	client := foodtest.NewMealPlansClient(getRoutes())
+	planID := foodtest.CreatePlan(t, testDB, "Invalid ID Plan")
 
 	_, err := client.CreateMeal(userCtx(), customMeal(planID, "nope"))
 	require.Error(t, err)

@@ -3,10 +3,21 @@ package foodtest
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connecthttp"
+	"github.com/stretchr/testify/require"
 
 	food "tools.xdoubleu.com/apps/food/api"
+	"tools.xdoubleu.com/gen/mealplans/v1/mealplansv1connect"
+	"tools.xdoubleu.com/gen/recipes/v1/recipesv1connect"
+	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/family"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
@@ -54,4 +65,57 @@ func New() (*food.Food, postgres.DB) {
 		panic(err)
 	}
 	return app, db
+}
+
+// NewRecipesClient serves handler and returns a recipes client for it.
+func NewRecipesClient(handler http.Handler) recipesv1connect.RecipesServiceClient {
+	ts := httptest.NewServer(handler)
+	return recipesv1connect.NewRecipesServiceClient(
+		connect.NewClient(
+			connecthttp.NewTransport(
+				http.DefaultClient,
+				ts.URL,
+				connecthttp.WithReadMaxBytes(0),
+			),
+		),
+	)
+}
+
+// WithUser returns ctx carrying user.
+func WithUser(ctx context.Context, user *shareddomain.User) context.Context {
+	return context.WithValue(ctx, constants.UserContextKey, user)
+}
+
+// NewMealPlansClient serves handler and returns a meal plans client for it.
+func NewMealPlansClient(
+	handler http.Handler,
+) mealplansv1connect.MealPlansServiceClient {
+	ts := httptest.NewServer(handler)
+	return mealplansv1connect.NewMealPlansServiceClient(
+		connect.NewClient(
+			connecthttp.NewTransport(
+				http.DefaultClient,
+				ts.URL,
+				connecthttp.WithReadMaxBytes(0),
+			),
+		),
+	)
+}
+
+// CreatePlan inserts a plan via SQL, bypassing ListPlans auto-creation.
+func CreatePlan(t *testing.T, db postgres.DB, name string) string {
+	t.Helper()
+	familyID, err := family.NewFamilyRepository(db).
+		EnsureFamily(context.Background(), UserID)
+	require.NoError(t, err)
+
+	var id string
+	err = db.QueryRow(context.Background(), `
+		INSERT INTO mealplans.plans (owner_user_id, family_id, name)
+		VALUES ($1, $2, $3)
+		RETURNING id::text`,
+		UserID, familyID, name,
+	).Scan(&id)
+	require.NoError(t, err)
+	return id
 }

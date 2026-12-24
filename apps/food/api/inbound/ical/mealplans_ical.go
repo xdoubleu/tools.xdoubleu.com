@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/food/api/internal/mealplans/domain"
-	"tools.xdoubleu.com/apps/food/api/internal/mealplans/services"
+	"tools.xdoubleu.com/apps/food/api/internal/domain"
+	"tools.xdoubleu.com/apps/food/api/internal/services"
 )
 
 const hoursPerDay = 24

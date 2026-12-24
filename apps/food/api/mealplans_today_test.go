@@ -8,14 +8,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/food/api/internal/mealplans/mealplanstest"
+	"tools.xdoubleu.com/apps/food/api/internal/foodtest"
 	mealplansv1 "tools.xdoubleu.com/gen/mealplans/v1"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 func TestListTodayMeals_TodayAndTomorrowEvening(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -25,7 +25,7 @@ func TestListTodayMeals_TodayAndTomorrowEvening(t *testing.T) {
 	_, err := testDB.Exec(context.Background(),
 		"DELETE FROM mealplans.plans WHERE owner_user_id = $1", userID)
 	require.NoError(t, err)
-	planID := mealplanstest.CreatePlan(t, testDB, "Today Plan")
+	planID := foodtest.CreatePlan(t, testDB, "Today Plan")
 
 	now := time.Now()
 	for _, m := range []struct {
@@ -46,7 +46,7 @@ func TestListTodayMeals_TodayAndTomorrowEvening(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	meals, err := testApp.MealPlans.ListTodayMeals(context.Background(), userID, now)
+	meals, err := testApp.ListTodayMeals(context.Background(), userID, now)
 	require.NoError(t, err)
 
 	names := make([]string, 0, len(meals))

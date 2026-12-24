@@ -6,7 +6,7 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"tools.xdoubleu.com/apps/food/api/internal/mealplans/services"
+	"tools.xdoubleu.com/apps/food/api/internal/services"
 	"tools.xdoubleu.com/gen/mealplans/v1/mealplansv1connect"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/contexttools"

@@ -14,7 +14,7 @@ import (
 )
 
 func TestCountCustomListItems(t *testing.T) {
-	n, err := testApp.ShoppingList.CountCustomListItems(
+	n, err := testApp.CountCustomListItems(
 		context.Background(),
 		userID,
 	)
@@ -32,7 +32,7 @@ func TestCountCustomListItems_StoreFailure(t *testing.T) {
 		testhelper.NewTestConfig(),
 		closed,
 		familyRepo,
-	).ShoppingList
+	)
 
 	_, err := a.CountCustomListItems(context.Background(), userID)
 

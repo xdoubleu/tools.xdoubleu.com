@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/food/api/internal/recipes/recipestest"
+	"tools.xdoubleu.com/apps/food/api/internal/foodtest"
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
@@ -17,8 +17,8 @@ import (
 // migrations create the plan tables in the recipes schema; in production the
 // mealplans app moves them, keeping the same constraint names.
 func TestDeleteRecipe_OnMealPlanIsBlocked(t *testing.T) {
-	client := recipestest.NewClient(recipesGetRoutes())
-	ctx := recipestest.WithUser(
+	client := foodtest.NewRecipesClient(recipesGetRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: recipesUserID,

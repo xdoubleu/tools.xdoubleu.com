@@ -8,21 +8,21 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/food/api/internal/mealplans/mealplanstest"
+	"tools.xdoubleu.com/apps/food/api/internal/foodtest"
 	mealplansv1 "tools.xdoubleu.com/gen/mealplans/v1"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 func TestGetPlan_KeepsSlotOrderAfterUpdate(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
 
-	planID := mealplanstest.CreatePlan(t, testDB, "Stable Order Plan")
+	planID := foodtest.CreatePlan(t, testDB, "Stable Order Plan")
 	date := time.Now().UTC().Format(time.DateOnly)
 
 	// Descending ids, so ordering by id alone would reverse the creation order.

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/structpb"
 
-	"tools.xdoubleu.com/apps/food/api/internal/recipes/services"
+	"tools.xdoubleu.com/apps/food/api/internal/services"
 )
 
 type stubVideoFetcher struct {

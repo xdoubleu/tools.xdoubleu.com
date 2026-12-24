@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/food/api/internal/mealplans/mealplanstest"
+	"tools.xdoubleu.com/apps/food/api/internal/foodtest"
 	mealplansv1 "tools.xdoubleu.com/gen/mealplans/v1"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
@@ -47,8 +47,8 @@ func TestListPlans_AutoCreatesForNewUser(t *testing.T) {
 	_, err := testDB.Exec(context.Background(), "DELETE FROM mealplans.plans")
 	require.NoError(t, err)
 
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: "new-user-" + uuid.New().String(),
@@ -65,15 +65,15 @@ func TestListPlans_AutoCreatesForNewUser(t *testing.T) {
 }
 
 func TestListPlans_ReturnsExistingPlan(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
 
-	mealplanstest.CreatePlan(t, testDB, "List Test Plan")
+	foodtest.CreatePlan(t, testDB, "List Test Plan")
 
 	resp, err := client.ListPlans(
 		ctx,
@@ -86,8 +86,8 @@ func TestListPlans_ReturnsExistingPlan(t *testing.T) {
 // TestListPlans_Pagination checks Limit/Offset/HasMore. Mock auth shares one
 // user across tests, so names sort last and a baseline count is taken first.
 func TestListPlans_Pagination(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ID: userID}, //nolint:exhaustruct // only ID needed
 	)
@@ -98,9 +98,9 @@ func TestListPlans_Pagination(t *testing.T) {
 	require.NoError(t, err)
 	existing := int32(len(baseline.Plans))
 
-	mealplanstest.CreatePlan(t, testDB, "zzz_paginated_plan_one")
-	mealplanstest.CreatePlan(t, testDB, "zzz_paginated_plan_two")
-	mealplanstest.CreatePlan(t, testDB, "zzz_paginated_plan_three")
+	foodtest.CreatePlan(t, testDB, "zzz_paginated_plan_one")
+	foodtest.CreatePlan(t, testDB, "zzz_paginated_plan_two")
+	foodtest.CreatePlan(t, testDB, "zzz_paginated_plan_three")
 
 	firstPage, err := client.ListPlans(
 		ctx, &mealplansv1.ListPlansRequest{
@@ -122,15 +122,15 @@ func TestListPlans_Pagination(t *testing.T) {
 }
 
 func TestGetPlan_Success(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
 
-	planID := mealplanstest.CreatePlan(t, testDB, "Test Plan")
+	planID := foodtest.CreatePlan(t, testDB, "Test Plan")
 
 	getResp, err := client.GetPlan(ctx, &mealplansv1.GetPlanRequest{
 		Id: planID, Offset: 0,
@@ -143,15 +143,15 @@ func TestGetPlan_Success(t *testing.T) {
 }
 
 func TestGetPlan_WindowStartsToday(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
 
-	planID := mealplanstest.CreatePlan(t, testDB, "Rolling Plan")
+	planID := foodtest.CreatePlan(t, testDB, "Rolling Plan")
 
 	getResp, err := client.GetPlan(ctx, &mealplansv1.GetPlanRequest{
 		Id: planID, Offset: 0,
@@ -168,15 +168,15 @@ func TestGetPlan_WindowStartsToday(t *testing.T) {
 }
 
 func TestUpdatePlan_Success(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
 
-	planID := mealplanstest.CreatePlan(t, testDB, "Original Plan")
+	planID := foodtest.CreatePlan(t, testDB, "Original Plan")
 
 	_, err := client.UpdatePlan(ctx, &mealplansv1.UpdatePlanRequest{
 		Id:            planID,
@@ -196,8 +196,8 @@ func TestUpdatePlan_Success(t *testing.T) {
 // TestFamilyMember_GrantsAccess stages another user's plan and family
 // membership via SQL (mock auth is always userID), then checks access.
 func TestFamilyMember_GrantsAccess(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -237,8 +237,8 @@ func TestFamilyMember_GrantsAccess(t *testing.T) {
 }
 
 func TestAddMeal_WithRecipe(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -246,7 +246,7 @@ func TestAddMeal_WithRecipe(t *testing.T) {
 	)
 
 	recipeID := createRecipeInDB(t, "Chicken")
-	planID := mealplanstest.CreatePlan(t, testDB, "Week Plan")
+	planID := foodtest.CreatePlan(t, testDB, "Week Plan")
 
 	_, err := client.CreateMeal(ctx, &mealplansv1.CreateMealRequest{
 		PlanId:   planID,
@@ -267,8 +267,8 @@ func TestAddMeal_WithRecipe(t *testing.T) {
 }
 
 func TestGetPlan_MealsCarryRecipeRef(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -276,7 +276,7 @@ func TestGetPlan_MealsCarryRecipeRef(t *testing.T) {
 	)
 
 	recipeID := createRecipeInDB(t, "Ref Chicken")
-	planID := mealplanstest.CreatePlan(t, testDB, "Recipe Ref Plan")
+	planID := foodtest.CreatePlan(t, testDB, "Recipe Ref Plan")
 	today := time.Now().Format(time.DateOnly)
 
 	_, err := client.CreateMeal(ctx, &mealplansv1.CreateMealRequest{
@@ -307,15 +307,15 @@ func TestGetPlan_MealsCarryRecipeRef(t *testing.T) {
 }
 
 func TestAddMeal_WithCustomName(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
 
-	planID := mealplanstest.CreatePlan(t, testDB, "Custom Meals Plan")
+	planID := foodtest.CreatePlan(t, testDB, "Custom Meals Plan")
 
 	_, err := client.CreateMeal(ctx, &mealplansv1.CreateMealRequest{
 		PlanId:     planID,
@@ -337,15 +337,15 @@ func TestAddMeal_WithCustomName(t *testing.T) {
 }
 
 func TestAddMeal_ExcludedFromShoppingList(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
 
-	planID := mealplanstest.CreatePlan(t, testDB, "Event Plan")
+	planID := foodtest.CreatePlan(t, testDB, "Event Plan")
 
 	_, err := client.CreateMeal(ctx, &mealplansv1.CreateMealRequest{
 		PlanId:                  planID,
@@ -368,15 +368,15 @@ func TestAddMeal_ExcludedFromShoppingList(t *testing.T) {
 }
 
 func TestAddMeal_RequiresRecipeOrName(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
 
-	planID := mealplanstest.CreatePlan(t, testDB, "Test Plan")
+	planID := foodtest.CreatePlan(t, testDB, "Test Plan")
 
 	_, err := client.CreateMeal(ctx, &mealplansv1.CreateMealRequest{
 		PlanId: planID, MealDate: time.Now().Format("2006-01-02"),
@@ -387,15 +387,15 @@ func TestAddMeal_RequiresRecipeOrName(t *testing.T) {
 }
 
 func TestDeleteMeal_Success(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
 
-	planID := mealplanstest.CreatePlan(t, testDB, "Delete Meal Plan")
+	planID := foodtest.CreatePlan(t, testDB, "Delete Meal Plan")
 
 	_, err := client.CreateMeal(ctx, &mealplansv1.CreateMealRequest{
 		PlanId:     planID,
@@ -426,15 +426,15 @@ func TestDeleteMeal_Success(t *testing.T) {
 }
 
 func TestUpdateMeal_Success(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
 
-	planID := mealplanstest.CreatePlan(t, testDB, "Update Meal Plan")
+	planID := foodtest.CreatePlan(t, testDB, "Update Meal Plan")
 	today := time.Now().Format("2006-01-02")
 
 	_, err := client.CreateMeal(ctx, &mealplansv1.CreateMealRequest{
@@ -471,8 +471,8 @@ func TestUpdateMeal_Success(t *testing.T) {
 }
 
 func TestUpdateMeal_RequiresRecipeOrName(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -487,8 +487,8 @@ func TestUpdateMeal_RequiresRecipeOrName(t *testing.T) {
 }
 
 func TestUpdateMeal_InvalidPlanID(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -503,8 +503,8 @@ func TestUpdateMeal_InvalidPlanID(t *testing.T) {
 }
 
 func TestUpdateMeal_InvalidMealID(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -519,8 +519,8 @@ func TestUpdateMeal_InvalidMealID(t *testing.T) {
 }
 
 func TestUpdateMeal_InvalidRecipeID(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -537,8 +537,8 @@ func TestUpdateMeal_InvalidRecipeID(t *testing.T) {
 }
 
 func TestUpdateMeal_PlanNotFound(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -553,15 +553,15 @@ func TestUpdateMeal_PlanNotFound(t *testing.T) {
 }
 
 func TestMoveMeal_ToEmptySlot(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
 
-	planID := mealplanstest.CreatePlan(t, testDB, "Move Test Plan")
+	planID := foodtest.CreatePlan(t, testDB, "Move Test Plan")
 
 	today := time.Now().Format("2006-01-02")
 	tomorrow := time.Now().AddDate(0, 0, 1).Format("2006-01-02")
@@ -593,15 +593,15 @@ func TestMoveMeal_ToEmptySlot(t *testing.T) {
 }
 
 func TestAddMeal_MultipleCustomItemsSameSlot(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
 
-	planID := mealplanstest.CreatePlan(t, testDB, "Multi Item Plan")
+	planID := foodtest.CreatePlan(t, testDB, "Multi Item Plan")
 
 	today := time.Now().Format("2006-01-02")
 
@@ -630,15 +630,15 @@ func TestAddMeal_MultipleCustomItemsSameSlot(t *testing.T) {
 }
 
 func TestMoveMeal_NoOp(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
 
-	planID := mealplanstest.CreatePlan(t, testDB, "NoOp Test Plan")
+	planID := foodtest.CreatePlan(t, testDB, "NoOp Test Plan")
 
 	today := time.Now().Format("2006-01-02")
 
@@ -669,8 +669,8 @@ func TestMoveMeal_NoOp(t *testing.T) {
 }
 
 func TestDeleteMeal_InvalidPlanID(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -684,8 +684,8 @@ func TestDeleteMeal_InvalidPlanID(t *testing.T) {
 }
 
 func TestMoveMeal_InvalidPlanID(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -720,15 +720,15 @@ func TestICalFeedHandler_TokenNotFound(t *testing.T) {
 }
 
 func TestICalFeedHandler_Success(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
 
-	planID := mealplanstest.CreatePlan(t, testDB, "iCal Plan")
+	planID := foodtest.CreatePlan(t, testDB, "iCal Plan")
 
 	getResp, err := client.GetPlan(
 		ctx, &mealplansv1.GetPlanRequest{Id: planID, Offset: 0},
@@ -747,8 +747,8 @@ func TestICalFeedHandler_Success(t *testing.T) {
 }
 
 func TestUpdatePlan_InvalidPlanID(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -762,8 +762,8 @@ func TestUpdatePlan_InvalidPlanID(t *testing.T) {
 }
 
 func TestUpdatePlan_NotFound(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -777,8 +777,8 @@ func TestUpdatePlan_NotFound(t *testing.T) {
 }
 
 func TestAddMeal_InvalidPlanID(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -792,8 +792,8 @@ func TestAddMeal_InvalidPlanID(t *testing.T) {
 }
 
 func TestAddMeal_InvalidDate(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -809,8 +809,8 @@ func TestAddMeal_InvalidDate(t *testing.T) {
 }
 
 func TestAddMeal_InvalidRecipeID(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -827,8 +827,8 @@ func TestAddMeal_InvalidRecipeID(t *testing.T) {
 }
 
 func TestDeleteMeal_InvalidMealID(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -842,8 +842,8 @@ func TestDeleteMeal_InvalidMealID(t *testing.T) {
 }
 
 func TestMoveMeal_InvalidMealID(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -858,8 +858,8 @@ func TestMoveMeal_InvalidMealID(t *testing.T) {
 }
 
 func TestMoveMeal_InvalidDate(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -874,8 +874,8 @@ func TestMoveMeal_InvalidDate(t *testing.T) {
 }
 
 func TestMoveMeal_InvalidSlot(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -890,8 +890,8 @@ func TestMoveMeal_InvalidSlot(t *testing.T) {
 }
 
 func TestSuggestRecipes_RanksByWeekdayAndSlot(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -900,8 +900,8 @@ func TestSuggestRecipes_RanksByWeekdayAndSlot(t *testing.T) {
 
 	recipeA := createRecipeInDB(t, "Suggest A")
 	recipeB := createRecipeInDB(t, "Suggest B")
-	planID := mealplanstest.CreatePlan(t, testDB, "Suggest Plan")
-	otherPlanID := mealplanstest.CreatePlan(t, testDB, "Suggest Other Plan")
+	planID := foodtest.CreatePlan(t, testDB, "Suggest Plan")
+	otherPlanID := foodtest.CreatePlan(t, testDB, "Suggest Other Plan")
 
 	add := func(plan, date, slot string, recipe uuid.UUID, servings int32) {
 		_, err := client.CreateMeal(
@@ -945,8 +945,8 @@ func TestSuggestRecipes_RanksByWeekdayAndSlot(t *testing.T) {
 }
 
 func TestSuggestRecipes_OffersUnplannedRecipes(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -961,7 +961,7 @@ func TestSuggestRecipes_OffersUnplannedRecipes(t *testing.T) {
 		`UPDATE recipes.recipes SET is_draft = TRUE WHERE id = $1`, draft)
 	require.NoError(t, err)
 
-	planID := mealplanstest.CreatePlan(t, testDB, "Fresh Suggest Plan")
+	planID := foodtest.CreatePlan(t, testDB, "Fresh Suggest Plan")
 	add := func(date string, recipe uuid.UUID) {
 		_, err = client.CreateMeal(ctx, &mealplansv1.CreateMealRequest{
 			PlanId: planID, MealDate: date, MealSlot: "noon",
@@ -994,8 +994,8 @@ func TestSuggestRecipes_OffersUnplannedRecipes(t *testing.T) {
 }
 
 func TestSuggestRecipes_ExcludesDrafts(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -1007,7 +1007,7 @@ func TestSuggestRecipes_ExcludesDrafts(t *testing.T) {
 		`UPDATE recipes.recipes SET is_draft = TRUE WHERE id = $1`, draftRecipe)
 	require.NoError(t, err)
 
-	planID := mealplanstest.CreatePlan(t, testDB, "Draft Suggest Plan")
+	planID := foodtest.CreatePlan(t, testDB, "Draft Suggest Plan")
 
 	_, err = client.CreateMeal(
 		ctx,
@@ -1031,15 +1031,15 @@ func TestSuggestRecipes_ExcludesDrafts(t *testing.T) {
 }
 
 func TestSuggestRecipes_OnlyFreshWhenNoHistory(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
 
-	planID := mealplanstest.CreatePlan(t, testDB, "Empty Suggest Plan")
+	planID := foodtest.CreatePlan(t, testDB, "Empty Suggest Plan")
 
 	resp, err := client.SuggestRecipes(
 		ctx,
@@ -1054,8 +1054,8 @@ func TestSuggestRecipes_OnlyFreshWhenNoHistory(t *testing.T) {
 }
 
 func TestSuggestRecipes_PlanNotFound(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -1073,8 +1073,8 @@ func TestSuggestRecipes_PlanNotFound(t *testing.T) {
 }
 
 func TestSuggestRecipes_InvalidPlanID(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -1091,8 +1091,8 @@ func TestSuggestRecipes_InvalidPlanID(t *testing.T) {
 }
 
 func TestSuggestRecipes_InvalidDate(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -1109,14 +1109,14 @@ func TestSuggestRecipes_InvalidDate(t *testing.T) {
 }
 
 func TestRotateICalToken_RevokesOldLink(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
-	planID := mealplanstest.CreatePlan(t, testDB, "Rotate iCal Plan")
+	planID := foodtest.CreatePlan(t, testDB, "Rotate iCal Plan")
 
 	getResp, err := client.GetPlan(
 		ctx, &mealplansv1.GetPlanRequest{Id: planID, Offset: 0},
@@ -1146,8 +1146,8 @@ func TestRotateICalToken_RevokesOldLink(t *testing.T) {
 }
 
 func TestRotateICalToken_InvalidAndUnknownPlan(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -1170,8 +1170,8 @@ func TestRotateICalToken_InvalidAndUnknownPlan(t *testing.T) {
 }
 
 func TestSuggestRecipes_FreshVariesAcrossCellsAndIsStable(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
@@ -1181,7 +1181,7 @@ func TestSuggestRecipes_FreshVariesAcrossCellsAndIsStable(t *testing.T) {
 	for i := range 12 {
 		createRecipeInDB(t, fmt.Sprintf("Fresh Vary %d", i))
 	}
-	planID := mealplanstest.CreatePlan(t, testDB, "Fresh Vary Plan")
+	planID := foodtest.CreatePlan(t, testDB, "Fresh Vary Plan")
 
 	fresh := func(date, slot string) []string {
 		resp, err := client.SuggestRecipes(ctx, &mealplansv1.SuggestRecipesRequest{
@@ -1221,14 +1221,14 @@ func (w *failingWriter) Write([]byte) (int, error) { return 0, errors.New("close
 func (w *failingWriter) WriteHeader(int) {}
 
 func TestICalFeedHandler_WriteErrorIsLogged(t *testing.T) {
-	client := mealplanstest.NewClient(getRoutes())
-	ctx := mealplanstest.WithUser(
+	client := foodtest.NewMealPlansClient(getRoutes())
+	ctx := foodtest.WithUser(
 		context.Background(),
 		&shareddomain.User{ //nolint:exhaustruct // only ID needed
 			ID: userID,
 		},
 	)
-	planID := mealplanstest.CreatePlan(t, testDB, "iCal Write Plan")
+	planID := foodtest.CreatePlan(t, testDB, "iCal Write Plan")
 	getResp, err := client.GetPlan(ctx, &mealplansv1.GetPlanRequest{Id: planID})
 	require.NoError(t, err)
 
