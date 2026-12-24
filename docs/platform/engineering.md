@@ -4,7 +4,9 @@ How Platform is built, and the technical decisions behind it.
 
 ## Constraints
 
-- Identity is always on: the platform owns users, roles, app grants, family, agent accounts and the authorization server.
+- Identity is always on: the platform owns users, roles, app grants, agent accounts and the authorization server.
+- Family is a convenience built on top of identity, not part of it: identity works without it.
+- MCP clients register themselves with the authorization server.
 - Other repos of the owner join by registering with the board and monitoring, never by importing platform code. Each keeps its own sign-in.
 
 ## Not
@@ -44,7 +46,7 @@ So nothing here is tried again without a new reason.
 
 **Data**
 
-- Exported methods for every cross read: round trips or duplicated aggregation for no ownership gain.
+- Apps reading each other's tables: a schema change in one breaks another unseen.
 - One shared schema: loses per-app ownership of migrations.
 
 **Deploy**
