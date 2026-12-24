@@ -9,6 +9,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 python3 - <<'PY'
+import glob
 import os
 import re
 import sys
@@ -27,12 +28,15 @@ ALLOWED_WRITES = {
     ("mealplans", "recipes", "plan_meals"),
 }
 
-apps = sorted(
-    d
-    for d in os.listdir("apps")
-    if os.path.isdir(f"apps/{d}/migrations") or os.path.isdir(f"apps/{d}/api/migrations")
-)
-schema = "(" + "|".join(apps) + ")"
+# schema -> the app whose migrations create it.
+owners = {}
+created = re.compile(r"CREATE\s+SCHEMA\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)", re.I)
+for folder in glob.glob("apps/*/migrations") + glob.glob("apps/*/api/migrations"):
+    for path in glob.glob(f"{folder}/*.sql"):
+        for name in created.findall(open(path).read()):
+            owners[name.lower()] = folder.split("/")[1]
+apps = sorted(d for d in os.listdir("apps") if os.path.isdir(f"apps/{d}"))
+schema = "(" + "|".join(sorted(owners)) + ")"
 opt = r"(?:IF\s+(?:NOT\s+)?EXISTS\s+)?"
 ref = re.compile(
     rf"\b(FROM|JOIN|INTO|UPDATE|REFERENCES|TABLE|TRUNCATE)\s+{opt}{schema}\.(\w+)",
@@ -57,7 +61,8 @@ for app in apps:
             text = re.sub(comment, lambda m: " " * len(m.group()), open(path).read())
             writes = {m.start(1) for m in write.finditer(text)}
             for m in ref.finditer(text):
-                target, table = m.group(2).lower(), m.group(3)
+                name, table = m.group(2).lower(), m.group(3)
+                target = owners[name]
                 if target == app:
                     continue
                 line = text.count("\n", 0, m.start()) + 1
@@ -69,7 +74,7 @@ for app in apps:
                 else:
                     continue
                 failed = True
-                print(f"{path}:{line}: {app} {problem} {target}.{table}")
+                print(f"{path}:{line}: {app} {problem} {name}.{table}")
 
 if failed:
     print()
