@@ -114,7 +114,7 @@ func TestScopeConfinesOnlyAJobsOwnTask(t *testing.T) {
 }
 
 func TestListTasksRefusesAnUnknownStatus(t *testing.T) {
-	b := &BoardService{tasks: nil, jobs: nil, log: nil}
+	b := &BoardService{tasks: nil, jobs: nil, log: nil, accounts: nil}
 	_, err := b.ListTasks(t.Context(), actorOf(domain.ActorHuman, true),
 		domain.TaskFilter{Query: "", Status: "archived", RepoID: nil, Label: "",
 			Signal: ""})
@@ -141,7 +141,7 @@ func TestSliceBodyLeadsWithPartOfAndDependsOnLines(t *testing.T) {
 }
 
 func TestTagRoutineFoundOnABodyThatNamesARoutine(t *testing.T) {
-	b := &BoardService{tasks: nil, jobs: nil, log: nil}
+	b := &BoardService{tasks: nil, jobs: nil, log: nil, accounts: nil}
 	agent := domain.Actor{
 		Kind: domain.ActorAgent, ID: "not-a-uuid", Browser: false, Admin: false, Via: "",
 	}

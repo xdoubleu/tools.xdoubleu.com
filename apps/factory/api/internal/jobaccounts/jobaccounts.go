@@ -1,4 +1,6 @@
-package services
+// Package jobaccounts is the agent account each job runs as: made when the job
+// is claimed, ended when it stops.
+package jobaccounts
 
 import (
 	"context"
@@ -16,17 +18,23 @@ const (
 	agentPrefix   = string(domain.ActorAgent) + ":"
 )
 
-// JobAccounts makes and ends the agent account a job runs as. It is
+// Scope is the one job and task an agent account was made for.
+type Scope struct {
+	JobID  uuid.UUID
+	TaskID uuid.UUID
+}
+
+// Store makes and ends the agent account a job runs as. It is
 // optional: without it a job gets no MCP identity.
-type JobAccounts interface {
+type Store interface {
 	CreateForJob(
 		ctx context.Context,
 		createdBy, name string,
-		scope JobScope,
+		scope Scope,
 	) (clientID, secret string, err error)
 	RevokeForJob(ctx context.Context, jobID uuid.UUID) error
 	ActiveJobs(ctx context.Context) ([]uuid.UUID, error)
-	ScopeOf(ctx context.Context, userID uuid.UUID) (*JobScope, error)
+	ScopeOf(ctx context.Context, userID uuid.UUID) (*Scope, error)
 	// UserForJob is the user of the job's account, revoked or not; false when the
 	// job has none.
 	UserForJob(ctx context.Context, jobID uuid.UUID) (uuid.UUID, bool, error)
@@ -35,84 +43,91 @@ type JobAccounts interface {
 	OwnerNames(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]string, error)
 }
 
-// jobOwner is the person responsible for a job's agent account: whoever started
+// Jobs looks up the jobs the accounts belong to.
+type Jobs interface {
+	Get(ctx context.Context, id uuid.UUID) (*domain.Job, error)
+	Running(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error)
+}
+
+// Accounts manages the jobs' agent accounts. It is optional: over a nil store a
+// job gets no MCP identity.
+type Accounts struct {
+	store Store
+	jobs  Jobs
+	// system owns the account of a job no person started.
+	system string
+}
+
+// New returns the job accounts over store, which may be nil.
+func New(store Store, jobs Jobs, system string) *Accounts {
+	return &Accounts{store: store, jobs: jobs, system: system}
+}
+
+// Enabled reports whether jobs get an account.
+func (a *Accounts) Enabled() bool { return a.store != nil }
+
+// owner is the person responsible for a job's agent account: whoever started
 // the job. Only a job no person started (auto-pickup, a requeue, a routine)
 // falls back to the factory itself.
-func jobOwner(job *domain.Job) string {
+func (a *Accounts) owner(job *domain.Job) string {
 	if strings.HasPrefix(job.CreatedBy, humanPrefix) {
 		return job.CreatedBy
 	}
-	return systemAuthor
+	return a.system
 }
 
-// issueAccount gives a claimed job its own agent account and puts the client
-// credentials on the claim. A job that can't have one is failed, not run without.
-func (s *JobService) issueAccount(
+// Issue gives a claimed job its own agent account and returns its client
+// credentials.
+func (a *Accounts) Issue(
 	ctx context.Context,
-	claimed *ClaimedJob,
-	runnerID uuid.UUID,
-) error {
-	job := &claimed.Job
+	job *domain.Job,
+) (string, string, error) {
 	name := "job #" + job.ID.String()[:shortJobIDLen] + " · " +
 		string(job.Harness)
-	clientID, secret, err := s.accounts.CreateForJob(ctx, jobOwner(job), name,
-		JobScope{JobID: job.ID, TaskID: job.TaskID})
-	if err != nil {
-		// The reason names no internals: it is posted on the task.
-		reason := "Could not create the job's agent account."
-		if _, failErr := s.jobs.Complete(
-			ctx, job.ID, domain.JobFailed, reason, "", "", runnerID, false, nil,
-		); failErr == nil && !job.IsRoutine() {
-			_ = s.finishTask(
-				ctx, job.TaskID, systemAuthor, "Job failed: "+reason, domain.StatusNeedsYou,
-			)
-		}
-		return err
-	}
-	claimed.MCPClientID, claimed.MCPClientSecret = clientID, secret
-	return nil
+	return a.store.CreateForJob(ctx, a.owner(job), name,
+		Scope{JobID: job.ID, TaskID: job.TaskID})
 }
 
-// revokeAccount ends a finished job's account. A failure is left for the sweep,
+// Revoke ends a finished job's account. A failure is left for the sweep,
 // which runs on the next claim and the next board read.
-func (s *JobService) revokeAccount(ctx context.Context, jobID uuid.UUID) {
-	if s.accounts != nil {
-		_ = s.accounts.RevokeForJob(ctx, jobID)
+func (a *Accounts) Revoke(ctx context.Context, jobID uuid.UUID) {
+	if a.store != nil {
+		_ = a.store.RevokeForJob(ctx, jobID)
 	}
 }
 
-// sweepAccounts ends the accounts of jobs that are no longer running: one a
+// Sweep ends the accounts of jobs that are no longer running: one a
 // revoke missed, or a job that was lost or stopped. The secret stays valid until
 // then, so this runs wherever jobs are swept.
-func (s *JobService) sweepAccounts(ctx context.Context) {
-	if s.accounts == nil {
+func (a *Accounts) Sweep(ctx context.Context) {
+	if a.store == nil {
 		return
 	}
-	active, err := s.accounts.ActiveJobs(ctx)
+	active, err := a.store.ActiveJobs(ctx)
 	if err != nil || len(active) == 0 {
 		return
 	}
-	running, err := s.jobs.Running(ctx, active)
+	running, err := a.jobs.Running(ctx, active)
 	if err != nil {
 		return
 	}
 	for _, id := range active {
 		if !slices.Contains(running, id) {
-			_ = s.accounts.RevokeForJob(ctx, id)
+			_ = a.store.RevokeForJob(ctx, id)
 		}
 	}
 }
 
 // TaskScope is the one task the user's account may act on, or nil when it has
 // no such limit (a person's account, or none).
-func (s *JobService) TaskScope(
+func (a *Accounts) TaskScope(
 	ctx context.Context,
 	userID uuid.UUID,
 ) (*uuid.UUID, error) {
-	if s.accounts == nil {
+	if a.store == nil {
 		return nil, nil //nolint:nilnil // no scope is an answer, not an error
 	}
-	scope, err := s.accounts.ScopeOf(ctx, userID)
+	scope, err := a.store.ScopeOf(ctx, userID)
 	if err != nil || scope == nil {
 		return nil, err
 	}
@@ -121,30 +136,30 @@ func (s *JobService) TaskScope(
 
 // JobOf is the job the user's account was made for, or nil when it is not a
 // job's account.
-func (s *JobService) JobOf(
+func (a *Accounts) JobOf(
 	ctx context.Context,
 	userID uuid.UUID,
 ) (*domain.Job, error) {
-	if s.accounts == nil {
+	if a.store == nil {
 		return nil, nil //nolint:nilnil // no job is an answer, not an error
 	}
-	scope, err := s.accounts.ScopeOf(ctx, userID)
+	scope, err := a.store.ScopeOf(ctx, userID)
 	if err != nil || scope == nil {
 		return nil, err
 	}
-	return s.jobs.Get(ctx, scope.JobID)
+	return a.jobs.Get(ctx, scope.JobID)
 }
 
 // ActorLabels maps each agent actor ("agent:<user id>") to the actor followed by
 // its owner, so a reader sees which person the agent acts for. An owner that
 // can't be resolved reads "unknown owner" rather than nothing. Other actors are
 // left out.
-func (s *JobService) ActorLabels(
+func (a *Accounts) ActorLabels(
 	ctx context.Context,
 	actors []string,
 ) map[string]string {
 	out := map[string]string{}
-	if s.accounts == nil {
+	if a.store == nil {
 		return out
 	}
 	ids := []uuid.UUID{}
@@ -163,7 +178,7 @@ func (s *JobService) ActorLabels(
 		return out
 	}
 	// A failed lookup labels every agent with an unknown owner.
-	names, _ := s.accounts.OwnerNames(ctx, ids)
+	names, _ := a.store.OwnerNames(ctx, ids)
 	for id, actor := range byID {
 		owner := names[id]
 		if owner == "" {
@@ -172,10 +187,4 @@ func (s *JobService) ActorLabels(
 		out[actor] = actor + " (agent of " + owner + ")"
 	}
 	return out
-}
-
-// JobScope is the one job and task an agent account was made for.
-type JobScope struct {
-	JobID  uuid.UUID
-	TaskID uuid.UUID
 }

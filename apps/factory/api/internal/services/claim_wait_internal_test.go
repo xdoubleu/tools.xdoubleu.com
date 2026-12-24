@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
+	"tools.xdoubleu.com/apps/factory/api/internal/jobaccounts"
 	"tools.xdoubleu.com/kit/api/database"
 )
 
@@ -67,7 +68,7 @@ func (claimTasks) NextReady(context.Context) (*domain.PickupCandidate, error) {
 func newClaimService(store *claimStore) *JobService {
 	return &JobService{ //nolint:exhaustruct // only the claim path matters
 		jobs: store, runners: claimRunners{}, tasks: claimTasks{},
-		now: time.Now, wake: &wakeup{},
+		now: time.Now, wake: &wakeup{}, accounts: jobaccounts.New(nil, store, ""),
 	}
 }
 
