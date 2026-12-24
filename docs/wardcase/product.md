@@ -18,9 +18,8 @@ A sandbox front door for any agent harness, used the same way by a person at a t
 
 ## Direction
 
-- wardcase runs interactive sessions, and unattended sessions that pick up work from a server and can be followed there, read-only.
-- Factory jobs are unattended sessions. The factory serves the work through wardcase's own interface; wardcase doesn't depend on it.
-- The runner's menu bar item goes, and nothing keeps the name factory-runner: it is part of wardcase.
+- wardcase runs interactive and unattended sessions. It knows nothing of where unattended work comes from.
+- Factory jobs are unattended sessions that factory-runner starts through wardcase.
 - A repo declares its environment (a flake dev shell, or a Containerfile) and wardcase builds and caches it from a binary cache, so no general release is tied to one repo's image. A golden image is opt-in, built by the repo's own CI.
 
 ## Tried and rejected
