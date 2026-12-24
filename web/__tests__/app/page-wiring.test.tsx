@@ -4,9 +4,9 @@ import { usePathname, useRouter } from '@/hooks/navigation'
 import { useSharedList } from '@/hooks/useSharedList'
 
 vi.mock('@/hooks/useSharedList', () => ({ useSharedList: vi.fn() }))
-vi.mock('@/components/movies/MoviesStatsClient', () => ({ default: () => <i /> }))
+vi.mock('../../../apps/movies/web/components/MoviesStatsClient', () => ({ default: () => <i /> }))
 
-import MoviesStatsPage from '@/app/movies/stats/page'
+import MoviesStatsPage from '../../../apps/movies/web/pages/stats/page'
 
 function mount(page: React.ReactNode) {
   return render(<MemoryRouter>{page}</MemoryRouter>)
