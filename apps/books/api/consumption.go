@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
+	"tools.xdoubleu.com/platform/api/consumption"
 )
 
 // maxAuthors caps the creator credit of a multi-author book.

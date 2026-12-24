@@ -13,7 +13,7 @@ import (
 	"tools.xdoubleu.com/apps/polls/api/internal/domain"
 	pollsdb "tools.xdoubleu.com/apps/polls/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/polls/api/internal/services"
-	"tools.xdoubleu.com/internal/kit/testhelper"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 func twoTimes() []time.Time {

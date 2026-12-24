@@ -12,10 +12,10 @@ import (
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
-	"tools.xdoubleu.com/internal/domain"
 	"tools.xdoubleu.com/internal/platform/factory"
 	"tools.xdoubleu.com/internal/platform/factory/githubapp"
 	"tools.xdoubleu.com/internal/platform/factory/messyseed"
+	"tools.xdoubleu.com/platform/api/domain"
 )
 
 // The TestMessyReads tests (`make test/reads`) call every read of the factory

@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/domain"
+	"tools.xdoubleu.com/platform/api/domain"
 )
 
 // signalKeys are the "source:external_id" of each signal on a task response.

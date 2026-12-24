@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/kit/testhelper"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 func TestVersionEndpointSuccess(t *testing.T) {

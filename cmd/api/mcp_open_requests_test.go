@@ -14,9 +14,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/kit/logging"
-	platformmcp "tools.xdoubleu.com/internal/platform/mcp"
-	obs "tools.xdoubleu.com/internal/platform/obs"
+	"tools.xdoubleu.com/kit/api/logging"
+	platformmcp "tools.xdoubleu.com/platform/api/mcp"
+	obs "tools.xdoubleu.com/platform/api/obs"
 )
 
 // answerWithin is far below the 25s budget a held /apps/mcp POST runs into.

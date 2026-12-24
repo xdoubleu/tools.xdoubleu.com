@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/coverfetch"
-	"tools.xdoubleu.com/internal/config"
+	"tools.xdoubleu.com/platform/api/config"
 )
 
 func serve(t *testing.T, status int, body string) *httptest.Server {

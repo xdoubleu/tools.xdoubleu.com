@@ -13,10 +13,10 @@ import (
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
 	"tools.xdoubleu.com/apps/games/api/internal/services"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
-	"tools.xdoubleu.com/internal/config"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/platform/mcptools"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/platform/api/config"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 //nolint:exhaustruct // zero values are the point of these tests

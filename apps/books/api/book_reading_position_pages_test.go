@@ -10,7 +10,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/internal/mocks"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
-	"tools.xdoubleu.com/internal/kit/testhelper"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // pageTwoOffset is where page 2's anchor sits in PagedDocOne's KEPUB text.

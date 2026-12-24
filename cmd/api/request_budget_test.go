@@ -18,10 +18,10 @@ import (
 
 	"tools.xdoubleu.com/gen/books/v1/booksv1connect"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
-	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/platform/communication/httptools"
-	platformmcp "tools.xdoubleu.com/internal/platform/mcp"
-	obs "tools.xdoubleu.com/internal/platform/obs"
+	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/communication/httptools"
+	platformmcp "tools.xdoubleu.com/platform/api/mcp"
+	obs "tools.xdoubleu.com/platform/api/obs"
 )
 
 // kamalDefaultResponseTimeout is Kamal's proxy.response_timeout when unset.

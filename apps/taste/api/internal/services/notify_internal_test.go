@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
-	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/platform/mailer"
-	"tools.xdoubleu.com/internal/platform/notifications"
+	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/mailer"
+	"tools.xdoubleu.com/platform/api/notifications"
 )
 
 type sentMail struct{ to, subject, body string }

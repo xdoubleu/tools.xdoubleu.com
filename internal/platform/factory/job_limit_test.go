@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/internal/domain"
+	"tools.xdoubleu.com/platform/api/domain"
 )
 
 // completeLimited ends a job the way a runner does when the Claude limit stopped it.

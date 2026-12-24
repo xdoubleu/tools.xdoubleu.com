@@ -3,7 +3,7 @@ package services
 import (
 	"context"
 
-	"tools.xdoubleu.com/internal/platform/oauthconn"
+	"tools.xdoubleu.com/platform/api/oauthconn"
 )
 
 // TodoistClient is a one-way outbox: it creates and deletes tasks, but a completed

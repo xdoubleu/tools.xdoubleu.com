@@ -16,7 +16,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/ebooks"
-	"tools.xdoubleu.com/internal/kit/database"
+	"tools.xdoubleu.com/kit/api/database"
 )
 
 // ErrWebPubResourceNotFound is returned when a requested path isn't in the EPUB.

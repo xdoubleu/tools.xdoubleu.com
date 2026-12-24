@@ -11,7 +11,7 @@ import (
 	mealplansmcp "tools.xdoubleu.com/apps/mealplans/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/mealplans/api/inbound/rpc"
 	"tools.xdoubleu.com/gen/mealplans/v1/mealplansv1connect"
-	iapp "tools.xdoubleu.com/internal/app"
+	iapp "tools.xdoubleu.com/platform/api/app"
 )
 
 func (a *MealPlans) Routes(prefix string, mux *http.ServeMux) {

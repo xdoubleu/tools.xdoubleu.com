@@ -15,10 +15,10 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/kit/contexttools"
-	"tools.xdoubleu.com/internal/platform/mcptools"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/kit/api/contexttools"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 const mcpAppName = "books"

@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/movies/api/internal/domain"
-	"tools.xdoubleu.com/internal/kit/database"
+	"tools.xdoubleu.com/kit/api/database"
 )
 
 // loadSeasons fills a series' missing catalog seasons from TMDB. A TMDB

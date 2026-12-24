@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/platform/notifications"
+	"tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/notifications"
 )
 
 type fakeUsers struct{ err error }

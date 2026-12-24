@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	feeds "tools.xdoubleu.com/apps/feeds/api"
-	"tools.xdoubleu.com/internal/platform/observability/jobs"
+	"tools.xdoubleu.com/platform/api/observability/jobs"
 )
 
 // findFeedsApp returns the *feeds.Feeds in testApp.apps.

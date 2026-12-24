@@ -12,9 +12,9 @@ import (
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
 	"tools.xdoubleu.com/apps/feeds/api/internal/services"
 	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/kit/logging"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/kit/api/logging"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 var errStore = errors.New("store down")

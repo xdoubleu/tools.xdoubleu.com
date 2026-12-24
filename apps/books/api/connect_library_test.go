@@ -15,7 +15,7 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	booksv1connect "tools.xdoubleu.com/gen/books/v1/booksv1connect"
-	"tools.xdoubleu.com/internal/kit/testhelper"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 func newBooksTestClient(t *testing.T) booksTestClient {

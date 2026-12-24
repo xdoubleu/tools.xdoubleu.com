@@ -12,14 +12,14 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/kit/contexttools"
 	"tools.xdoubleu.com/internal/platform/factory/internal/boardmcp"
 	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
 	"tools.xdoubleu.com/internal/platform/factory/internal/services"
 	"tools.xdoubleu.com/internal/platform/factory/present"
-	"tools.xdoubleu.com/internal/platform/mcptools"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/kit/api/contexttools"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 // mcpAppName is the app whose grant the factory_ tools need.

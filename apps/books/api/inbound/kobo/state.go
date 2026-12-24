@@ -11,7 +11,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/services/kobodevices"
-	"tools.xdoubleu.com/internal/kit/database"
+	"tools.xdoubleu.com/kit/api/database"
 )
 
 // ErrBadStateBody marks a state PUT whose body isn't the expected JSON.

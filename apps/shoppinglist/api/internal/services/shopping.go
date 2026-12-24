@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/shoppinglist/api/internal/domain"
-	"tools.xdoubleu.com/internal/platform/auth"
+	"tools.xdoubleu.com/platform/api/auth"
 )
 
 const (

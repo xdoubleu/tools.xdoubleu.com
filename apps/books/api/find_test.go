@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
-	iapp "tools.xdoubleu.com/internal/app"
+	iapp "tools.xdoubleu.com/platform/api/app"
+	"tools.xdoubleu.com/platform/api/consumption"
 )
 
 func TestFindBook(t *testing.T) {

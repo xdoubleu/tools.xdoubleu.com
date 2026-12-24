@@ -3,10 +3,10 @@ package factory
 import (
 	"context"
 
-	"tools.xdoubleu.com/internal/kit/database/postgres"
 	"tools.xdoubleu.com/internal/platform/factory/internal/repositories"
 	"tools.xdoubleu.com/internal/platform/factory/internal/services"
-	"tools.xdoubleu.com/internal/platform/reposignals"
+	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/platform/api/reposignals"
 )
 
 // RepoSignals lists the registered repos' monitoring settings.

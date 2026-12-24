@@ -12,9 +12,9 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/inbound/jobs"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/platform/notifications"
-	"tools.xdoubleu.com/internal/platform/observability"
+	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/notifications"
+	"tools.xdoubleu.com/platform/api/observability"
 )
 
 func TestResyncMetadataJob_ID(t *testing.T) {

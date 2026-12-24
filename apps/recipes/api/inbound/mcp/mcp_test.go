@@ -13,8 +13,8 @@ import (
 	"tools.xdoubleu.com/apps/recipes/api/internal/domain"
 	"tools.xdoubleu.com/apps/recipes/api/internal/recipestest"
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
+	"tools.xdoubleu.com/kit/api/constants"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 func newMCPSession(t *testing.T, user shareddomain.User) *mcp.ClientSession {

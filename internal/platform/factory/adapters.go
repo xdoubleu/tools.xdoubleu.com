@@ -8,7 +8,7 @@ import (
 	"tools.xdoubleu.com/internal/platform/factory/githubapp"
 	"tools.xdoubleu.com/internal/platform/factory/internal/repositories"
 	"tools.xdoubleu.com/internal/platform/factory/internal/services"
-	"tools.xdoubleu.com/internal/platform/identity/agentaccounts"
+	"tools.xdoubleu.com/platform/api/identity/agentaccounts"
 )
 
 // GitHub is everything the factory asks of the GitHub App.

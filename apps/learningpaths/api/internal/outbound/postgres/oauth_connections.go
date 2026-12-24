@@ -6,10 +6,10 @@ import (
 
 	"golang.org/x/oauth2"
 
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/crypto"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/platform/oauthconn"
+	"tools.xdoubleu.com/kit/api/crypto"
+	"tools.xdoubleu.com/kit/api/database/postgres"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/oauthconn"
 )
 
 // OAuthConnectionsRepository stores one encrypted OAuth connection per

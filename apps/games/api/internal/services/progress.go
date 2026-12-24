@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
-	"tools.xdoubleu.com/apps/internal/progresshistory"
-	"tools.xdoubleu.com/internal/kit/database"
+	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/platform/api/progresshistory"
 )
 
 var ErrInvalidBucket = errors.New("invalid bucket index")

@@ -12,8 +12,8 @@ import (
 	tastec "tools.xdoubleu.com/apps/taste/api/inbound/rpc"
 	"tools.xdoubleu.com/apps/taste/api/internal/services"
 	tastev1 "tools.xdoubleu.com/gen/taste/v1"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
+	"tools.xdoubleu.com/kit/api/constants"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 type brokenFamily struct{}

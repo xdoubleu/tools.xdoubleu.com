@@ -9,7 +9,7 @@ import (
 	shoppingmcp "tools.xdoubleu.com/apps/shoppinglist/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/shoppinglist/api/inbound/rpc"
 	"tools.xdoubleu.com/gen/shoppinglist/v1/shoppinglistv1connect"
-	iapp "tools.xdoubleu.com/internal/app"
+	iapp "tools.xdoubleu.com/platform/api/app"
 )
 
 func (a *ShoppingList) Routes(prefix string, mux *http.ServeMux) {

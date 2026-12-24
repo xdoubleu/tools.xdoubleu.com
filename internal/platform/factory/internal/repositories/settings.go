@@ -3,7 +3,7 @@ package repositories
 import (
 	"context"
 
-	"tools.xdoubleu.com/internal/kit/database/postgres"
+	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
 // SettingsRepository holds the board-wide switches: one row.

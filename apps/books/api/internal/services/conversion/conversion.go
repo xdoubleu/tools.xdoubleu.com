@@ -16,7 +16,7 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/ebooks"
 	"tools.xdoubleu.com/apps/books/api/internal/services/storage"
-	"tools.xdoubleu.com/internal/kit/database"
+	"tools.xdoubleu.com/kit/api/database"
 )
 
 // EPUBConverter converts raw EPUB bytes into KEPUB bytes.

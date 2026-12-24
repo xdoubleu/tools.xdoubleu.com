@@ -10,11 +10,11 @@ import (
 
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/learningpathstest"
-	"tools.xdoubleu.com/internal/config"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/kit/testhelper"
+	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/platform/api/config"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 //nolint:gochecknoglobals //needed for tests

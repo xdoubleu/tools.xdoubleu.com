@@ -15,7 +15,7 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/services"
 	"tools.xdoubleu.com/apps/books/api/internal/services/storage"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
-	"tools.xdoubleu.com/internal/kit/testhelper"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // removeBookUser is an isolated user ID to avoid collisions with other tests.

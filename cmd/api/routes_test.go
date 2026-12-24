@@ -14,10 +14,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/gen/auth/v1/authv1connect"
-	"tools.xdoubleu.com/internal/config"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/platform/identity/oauth2as"
+	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/config"
+	"tools.xdoubleu.com/platform/api/identity/oauth2as"
 )
 
 // TestAppAccess_AdminGrantedPath: admins pass without an explicit grant.

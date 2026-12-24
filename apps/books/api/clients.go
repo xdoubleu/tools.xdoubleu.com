@@ -3,7 +3,7 @@ package books
 import (
 	"tools.xdoubleu.com/apps/books/api/internal/services"
 	"tools.xdoubleu.com/apps/books/api/internal/services/storage"
-	"tools.xdoubleu.com/internal/kit/webfetch"
+	"tools.xdoubleu.com/kit/api/webfetch"
 )
 
 type Clients struct {

@@ -3,9 +3,9 @@ package rpc
 import (
 	"context"
 
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	"tools.xdoubleu.com/apps/taste/api/inbound/protomap"
 	tastev1 "tools.xdoubleu.com/gen/taste/v1"
+	"tools.xdoubleu.com/platform/api/consumption"
 )
 
 func (h *Handler) GetStats(

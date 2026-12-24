@@ -15,7 +15,7 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/goodreads"
 	booksdb "tools.xdoubleu.com/apps/books/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/books/api/internal/services/kobodevices"
-	"tools.xdoubleu.com/internal/kit/testhelper"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 func TestSharedReadsOfTheLibrary(t *testing.T) {

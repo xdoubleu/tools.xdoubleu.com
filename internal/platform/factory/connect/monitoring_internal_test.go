@@ -10,9 +10,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/platform/factory/internal/services"
+	"tools.xdoubleu.com/kit/api/constants"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 type staticSource struct{ err error }

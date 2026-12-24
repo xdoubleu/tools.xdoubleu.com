@@ -10,11 +10,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/testhelper"
-	"tools.xdoubleu.com/internal/mocks"
-	"tools.xdoubleu.com/internal/platform/auth"
-	"tools.xdoubleu.com/internal/platform/mailer"
+	"tools.xdoubleu.com/platform/api/auth"
+	"tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/mailer"
+	"tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // TestResolveToken_EnrichmentFailureNotCached: a transient DB failure while

@@ -11,8 +11,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/internal/kit/database/postgres"
 	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
+	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
 // prFields is how many values prColumn holds.

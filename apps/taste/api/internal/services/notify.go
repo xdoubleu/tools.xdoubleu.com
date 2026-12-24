@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
-	"tools.xdoubleu.com/internal/platform/mailer"
-	"tools.xdoubleu.com/internal/platform/notifications"
+	"tools.xdoubleu.com/platform/api/mailer"
+	"tools.xdoubleu.com/platform/api/notifications"
 )
 
 // maxEmailedPicks is how many of the best picks an email names.

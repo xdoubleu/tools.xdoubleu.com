@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
-	"tools.xdoubleu.com/apps/internal/progresshistory"
+	"tools.xdoubleu.com/platform/api/progresshistory"
 )
 
 // SteamStore is the storage the Steam service needs.

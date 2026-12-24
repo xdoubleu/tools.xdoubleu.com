@@ -5,12 +5,12 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	"tools.xdoubleu.com/apps/taste/api/inbound/jobs"
 	"tools.xdoubleu.com/apps/taste/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
 	"tools.xdoubleu.com/apps/taste/api/internal/services"
 	tastev1 "tools.xdoubleu.com/gen/taste/v1"
+	"tools.xdoubleu.com/platform/api/consumption"
 )
 
 func (h *Handler) ListRecommendations(

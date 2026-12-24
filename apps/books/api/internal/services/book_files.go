@@ -18,7 +18,7 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/ebookmeta"
 	"tools.xdoubleu.com/apps/books/api/internal/ebooks"
 	"tools.xdoubleu.com/apps/books/api/internal/services/conversion"
-	"tools.xdoubleu.com/internal/kit/database"
+	"tools.xdoubleu.com/kit/api/database"
 )
 
 // ErrInvalidFormat is returned when the magic bytes match no supported format.

@@ -9,10 +9,10 @@ import (
 
 	"tools.xdoubleu.com/apps/movies/api/internal/services"
 	"tools.xdoubleu.com/gen/movies/v1/moviesv1connect"
-	"tools.xdoubleu.com/internal/connecttools"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/kit/contexttools"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/kit/api/contexttools"
+	"tools.xdoubleu.com/platform/api/connecttools"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 // Handler serves the MoviesService RPCs.

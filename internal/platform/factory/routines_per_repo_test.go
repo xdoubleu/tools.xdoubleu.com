@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/internal/domain"
+	"tools.xdoubleu.com/platform/api/domain"
 )
 
 func (e jobEnv) saveRoutineIn(

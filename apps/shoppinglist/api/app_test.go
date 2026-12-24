@@ -11,11 +11,11 @@ import (
 	recipes "tools.xdoubleu.com/apps/recipes/api"
 	shoppinglist "tools.xdoubleu.com/apps/shoppinglist/api"
 	"tools.xdoubleu.com/apps/shoppinglist/api/internal/shoppinglisttest"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/kit/testhelper"
-	sharedmocks "tools.xdoubleu.com/internal/mocks"
-	"tools.xdoubleu.com/internal/platform/family"
+	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/family"
+	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 //nolint:gochecknoglobals //needed for tests

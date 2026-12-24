@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/internal/platform/factory/internal/services"
-	"tools.xdoubleu.com/internal/platform/reposignals"
-	"tools.xdoubleu.com/internal/platform/sentryapi"
+	"tools.xdoubleu.com/platform/api/reposignals"
+	"tools.xdoubleu.com/platform/api/sentryapi"
 )
 
 type fakeSentry struct {

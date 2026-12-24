@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	shareddomain "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 // Errors the catalog rules return; adapters map them to transport codes.

@@ -13,8 +13,8 @@ import (
 	"tools.xdoubleu.com/apps/trains/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/trains/api/internal/services"
 	trainsv1 "tools.xdoubleu.com/gen/trains/v1"
-	"tools.xdoubleu.com/internal/connecttools"
-	"tools.xdoubleu.com/internal/platform/mcptools"
+	"tools.xdoubleu.com/platform/api/connecttools"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 const mcpAppName = "trains"

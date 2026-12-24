@@ -10,8 +10,8 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/kit/threading"
+	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/kit/api/threading"
 )
 
 // Limits on a physical copy's details.

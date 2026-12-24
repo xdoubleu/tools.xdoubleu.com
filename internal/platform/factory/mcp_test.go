@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
 	"tools.xdoubleu.com/internal/platform/factory"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/platform/api/domain"
 )
 
 const agentUserID = "9b7c3f0e-52d6-4f1c-8a58-1f4e2d7b6a11"

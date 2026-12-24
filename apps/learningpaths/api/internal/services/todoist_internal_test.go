@@ -12,9 +12,9 @@ import (
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/mocks"
 	lpdb "tools.xdoubleu.com/apps/learningpaths/api/internal/outbound/postgres"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/database"
-	"tools.xdoubleu.com/internal/platform/oauthconn"
+	"tools.xdoubleu.com/kit/api/database"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/oauthconn"
 )
 
 func newTestTodoistService(

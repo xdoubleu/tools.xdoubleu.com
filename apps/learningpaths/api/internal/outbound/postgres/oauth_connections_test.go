@@ -11,9 +11,9 @@ import (
 	"golang.org/x/oauth2"
 
 	lpdb "tools.xdoubleu.com/apps/learningpaths/api/internal/outbound/postgres"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/crypto"
-	"tools.xdoubleu.com/internal/platform/oauthconn"
+	"tools.xdoubleu.com/kit/api/crypto"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/oauthconn"
 )
 
 // TestOAuthConnectionsRepository_RoundTrip covers Upsert, Get (decrypt),

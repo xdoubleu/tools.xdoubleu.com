@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/feedstest"
-	"tools.xdoubleu.com/internal/kit/webfetch"
+	"tools.xdoubleu.com/kit/api/webfetch"
 )
 
 func TestFindSource(t *testing.T) {

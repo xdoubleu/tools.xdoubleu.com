@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/internal/kit/threading"
+	"tools.xdoubleu.com/kit/api/threading"
 )
 
 // SyncRequest is one device's /v1/library/sync call.

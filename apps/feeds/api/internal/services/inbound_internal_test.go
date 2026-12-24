@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/database"
+	"tools.xdoubleu.com/kit/api/database"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 // fakeFeeds serves email feeds by token hash and records fetch results; the

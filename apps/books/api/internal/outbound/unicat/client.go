@@ -17,7 +17,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/internal/authorname"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/internal/kit/httpclient"
+	"tools.xdoubleu.com/kit/api/httpclient"
 )
 
 //nolint:gochecknoglobals // overridable in tests

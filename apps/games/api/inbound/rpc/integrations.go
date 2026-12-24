@@ -8,10 +8,10 @@ import (
 
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
-	"tools.xdoubleu.com/internal/connecttools"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/kit/contexttools"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/kit/api/contexttools"
+	"tools.xdoubleu.com/platform/api/connecttools"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 const steamUserIDMaxLen = 20

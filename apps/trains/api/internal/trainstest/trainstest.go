@@ -14,10 +14,10 @@ import (
 	trains "tools.xdoubleu.com/apps/trains/api"
 	"tools.xdoubleu.com/apps/trains/api/internal/mocks"
 	"tools.xdoubleu.com/gen/trains/v1/trainsv1connect"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/kit/testhelper"
-	sharedmocks "tools.xdoubleu.com/internal/mocks"
+	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/kit/api/logging"
+	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // UserID is the signed-in user of the mocked auth service.

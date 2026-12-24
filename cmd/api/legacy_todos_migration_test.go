@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/kit/logging"
+	"tools.xdoubleu.com/kit/api/logging"
 )
 
 // TestApplyMigrations_LegacyTodosSchema: the schema the removed first todos app

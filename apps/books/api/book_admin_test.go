@@ -15,8 +15,8 @@ import (
 	books "tools.xdoubleu.com/apps/books/api"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
-	"tools.xdoubleu.com/internal/kit/testhelper"
-	sharedmocks "tools.xdoubleu.com/internal/mocks"
+	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // isbnFromUUID derives a valid, per-run-unique ISBN-13 from a UUID.

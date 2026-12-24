@@ -9,8 +9,8 @@ import (
 
 	"tools.xdoubleu.com/apps/polls/api/inbound/rpc"
 	"tools.xdoubleu.com/gen/polls/v1/pollsv1connect"
-	iapp "tools.xdoubleu.com/internal/app"
-	"tools.xdoubleu.com/internal/platform/middleware"
+	iapp "tools.xdoubleu.com/platform/api/app"
+	"tools.xdoubleu.com/platform/api/middleware"
 )
 
 const (

@@ -6,8 +6,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	"tools.xdoubleu.com/apps/movies/api/internal/domain"
+	"tools.xdoubleu.com/platform/api/consumption"
 )
 
 func TestEntrySignal(t *testing.T) {

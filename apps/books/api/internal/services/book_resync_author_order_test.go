@@ -12,7 +12,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
-	"tools.xdoubleu.com/internal/kit/logging"
+	"tools.xdoubleu.com/kit/api/logging"
 )
 
 // orderedUCClient only answers a query holding the wanted author spelling.

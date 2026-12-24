@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
+	"tools.xdoubleu.com/platform/api/consumption"
 )
 
 const (

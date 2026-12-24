@@ -10,7 +10,7 @@ import (
 	trainsmcp "tools.xdoubleu.com/apps/trains/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/trains/api/inbound/rpc"
 	"tools.xdoubleu.com/gen/trains/v1/trainsv1connect"
-	iapp "tools.xdoubleu.com/internal/app"
+	iapp "tools.xdoubleu.com/platform/api/app"
 )
 
 // Routes registers trains.v1.TrainService behind trains AppAccess, plus the

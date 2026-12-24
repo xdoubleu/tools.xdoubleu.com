@@ -9,7 +9,7 @@ import (
 	moviesmcp "tools.xdoubleu.com/apps/movies/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/movies/api/inbound/rpc"
 	"tools.xdoubleu.com/gen/movies/v1/moviesv1connect"
-	iapp "tools.xdoubleu.com/internal/app"
+	iapp "tools.xdoubleu.com/platform/api/app"
 )
 
 func (a *Movies) Routes(prefix string, mux *http.ServeMux) {

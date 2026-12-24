@@ -9,7 +9,7 @@ import (
 	"tools.xdoubleu.com/apps/mealplans/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/mealplans/api/internal/domain"
 	mealplansv1 "tools.xdoubleu.com/gen/mealplans/v1"
-	"tools.xdoubleu.com/internal/connecttools"
+	"tools.xdoubleu.com/platform/api/connecttools"
 )
 
 func (h *Handler) ListPlans(

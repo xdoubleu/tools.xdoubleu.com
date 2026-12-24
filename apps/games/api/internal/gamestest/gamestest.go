@@ -16,11 +16,11 @@ import (
 	gamesdb "tools.xdoubleu.com/apps/games/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/games/api/internal/services"
 	gamesv1connect "tools.xdoubleu.com/gen/games/v1/gamesv1connect"
-	"tools.xdoubleu.com/internal/config"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/kit/testhelper"
-	sharedmocks "tools.xdoubleu.com/internal/mocks"
+	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/config"
+	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // UserID is the signed-in user of the shared app.

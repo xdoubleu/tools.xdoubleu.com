@@ -9,7 +9,7 @@ import (
 	"tools.xdoubleu.com/apps/learningpaths/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
 	learningpathsv1 "tools.xdoubleu.com/gen/learningpaths/v1"
-	"tools.xdoubleu.com/internal/connecttools"
+	"tools.xdoubleu.com/platform/api/connecttools"
 )
 
 func (h *Handler) ListLearningPaths(

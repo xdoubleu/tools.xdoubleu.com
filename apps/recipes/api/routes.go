@@ -9,7 +9,7 @@ import (
 	recipesmcp "tools.xdoubleu.com/apps/recipes/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/recipes/api/inbound/rpc"
 	"tools.xdoubleu.com/gen/recipes/v1/recipesv1connect"
-	iapp "tools.xdoubleu.com/internal/app"
+	iapp "tools.xdoubleu.com/platform/api/app"
 )
 
 func (a *Recipes) Routes(prefix string, mux *http.ServeMux) {

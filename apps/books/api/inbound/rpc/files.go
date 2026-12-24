@@ -8,10 +8,10 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/inbound/protomap"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/kit/contexttools"
-	"tools.xdoubleu.com/internal/platform/communication/httptools"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/kit/api/contexttools"
+	"tools.xdoubleu.com/platform/api/communication/httptools"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 func (h *Handler) GetBookFile(

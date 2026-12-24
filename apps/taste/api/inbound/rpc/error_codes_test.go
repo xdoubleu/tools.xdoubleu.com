@@ -10,7 +10,7 @@ import (
 
 	"tools.xdoubleu.com/apps/taste/api/internal/tastetest"
 	tastev1 "tools.xdoubleu.com/gen/taste/v1"
-	sharedmocks "tools.xdoubleu.com/internal/mocks"
+	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 )
 
 func TestErrorCodes(t *testing.T) {

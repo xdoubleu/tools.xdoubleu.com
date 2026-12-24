@@ -3,8 +3,8 @@ package main
 import (
 	"net/http"
 
-	"tools.xdoubleu.com/internal/platform/observability"
-	"tools.xdoubleu.com/internal/platform/spa"
+	"tools.xdoubleu.com/platform/api/observability"
+	"tools.xdoubleu.com/platform/api/spa"
 )
 
 // Handler is the whole server: the built web app in front of the API when

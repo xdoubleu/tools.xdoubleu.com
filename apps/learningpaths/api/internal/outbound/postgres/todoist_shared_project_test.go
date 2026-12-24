@@ -8,7 +8,7 @@ import (
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/learningpathstest"
 	lpdb "tools.xdoubleu.com/apps/learningpaths/api/internal/outbound/postgres"
-	"tools.xdoubleu.com/internal/kit/crypto"
+	"tools.xdoubleu.com/kit/api/crypto"
 )
 
 func TestTodoistSharedProjectAndSections_RoundTrip(t *testing.T) {

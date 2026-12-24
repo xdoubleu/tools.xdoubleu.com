@@ -14,11 +14,11 @@ import (
 	"tools.xdoubleu.com/apps/feeds/api/internal/services"
 	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
 	"tools.xdoubleu.com/gen/feeds/v1/feedsv1connect"
-	"tools.xdoubleu.com/internal/connecttools"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/kit/contexttools"
-	"tools.xdoubleu.com/internal/kit/database"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/kit/api/contexttools"
+	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/platform/api/connecttools"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 // Handler serves feeds.v1.FeedService.

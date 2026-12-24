@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/books/api/internal/services/storage"
-	"tools.xdoubleu.com/internal/domain"
+	"tools.xdoubleu.com/platform/api/domain"
 )
 
 const (

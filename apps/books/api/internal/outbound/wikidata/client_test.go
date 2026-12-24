@@ -12,7 +12,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/wikidata"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/internal/kit/logging"
+	"tools.xdoubleu.com/kit/api/logging"
 )
 
 const (

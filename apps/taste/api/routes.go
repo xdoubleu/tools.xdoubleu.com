@@ -9,7 +9,7 @@ import (
 	tastemcp "tools.xdoubleu.com/apps/taste/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/taste/api/inbound/rpc"
 	"tools.xdoubleu.com/gen/taste/v1/tastev1connect"
-	iapp "tools.xdoubleu.com/internal/app"
+	iapp "tools.xdoubleu.com/platform/api/app"
 )
 
 func (a *Taste) Routes(prefix string, mux *http.ServeMux) {

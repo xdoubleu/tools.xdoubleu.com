@@ -7,10 +7,10 @@ import (
 	movies "tools.xdoubleu.com/apps/movies/api"
 	"tools.xdoubleu.com/apps/movies/api/internal/movietest"
 	"tools.xdoubleu.com/apps/movies/api/internal/services"
-	"tools.xdoubleu.com/internal/config"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/kit/testhelper"
-	"tools.xdoubleu.com/internal/platform/family"
+	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/platform/api/config"
+	"tools.xdoubleu.com/platform/api/family"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 //nolint:gochecknoglobals //needed for tests

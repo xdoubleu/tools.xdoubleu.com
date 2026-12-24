@@ -2,6 +2,7 @@ version: v2
 # Each app owns its protos; proto/ holds those not yet moved.
 modules:
   - path: proto
+  - path: platform/proto
     name: buf.build/xdoubleu/tools
   - path: apps/polls/proto
   - path: apps/taste/proto

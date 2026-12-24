@@ -12,10 +12,10 @@ import (
 	"tools.xdoubleu.com/apps/polls/api/internal/services"
 	pollsv1 "tools.xdoubleu.com/gen/polls/v1"
 	"tools.xdoubleu.com/gen/polls/v1/pollsv1connect"
-	"tools.xdoubleu.com/internal/connecttools"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/kit/contexttools"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/kit/api/contexttools"
+	"tools.xdoubleu.com/platform/api/connecttools"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 // Handler serves the owner's RPCs, behind auth.

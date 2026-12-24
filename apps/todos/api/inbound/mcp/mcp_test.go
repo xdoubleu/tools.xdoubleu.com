@@ -14,8 +14,8 @@ import (
 
 	"tools.xdoubleu.com/apps/todos/api/internal/todostest"
 	todosv1 "tools.xdoubleu.com/gen/todos/v1"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
+	"tools.xdoubleu.com/kit/api/constants"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 // mcpSession serves the app's tools as the test user, holding the todos app.

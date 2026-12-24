@@ -18,7 +18,7 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/goodreads"
 	"tools.xdoubleu.com/apps/books/api/internal/services/positions"
 	"tools.xdoubleu.com/apps/books/api/internal/services/storage"
-	"tools.xdoubleu.com/internal/kit/database"
+	"tools.xdoubleu.com/kit/api/database"
 )
 
 // ErrExternalNotFound is returned when the provider is unavailable or has no match.

@@ -121,7 +121,7 @@ tools/lint: tools/lint/go tools/lint/sql
 tools: tools/lint tools/proto
 
 # Where the Go code lives: the root also holds the web app and other modules.
-GO_DIRS = apps cmd internal
+GO_DIRS = apps cmd internal kit platform
 
 # --tab-len 1 matches lll, which counts a tab as one column.
 GOLINES = golines -m 88 --tab-len 1 --ignore-generated
@@ -133,7 +133,7 @@ lint/proto: tools/proto
 	buf lint
 
 # New migration with a UTC timestamp version, so parallel branches never collide.
-# app=<name> (apps/<name>) | platform/<name> (internal/platform/<name>) | global
+# app=<name> (apps/<name>) | platform/<name> (internal/platform/<name>: factory) | global
 migration/new:
 	@test -n "$(app)" -a -n "$(name)" || { echo "usage: make migration/new app=<app> name=<name>"; exit 1; }
 	@case "$(app)" in \
@@ -322,7 +322,7 @@ COVERAGE ?= coverage.out
 
 # -count=1: a cached package result would leave stale blocks in the profile.
 test/cov/report: db/migrate
-	TZ=UTC go test -p 1 -count=1 ./... -coverpkg=./cmd/api,./internal/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp
+	TZ=UTC go test -p 1 -count=1 ./... -coverpkg=./cmd/api,./internal/...,./kit/...,./platform/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp
 	$(MAKE) test/cov/merge
 
 test/cov/merge:
@@ -343,7 +343,7 @@ test/cov/diff:
 ifndef COV_REUSE
 	@pg_isready -q -h 127.0.0.1 || { echo "no Postgres on 127.0.0.1: DB-backed tests cannot run, changed-line coverage would be overstated (scripts/sandbox_postgres.sh starts one)"; exit 1; }
 	@$(MAKE) --no-print-directory db/migrate > /dev/null
-	@TZ=UTC go test -p 1 -count=1 ./... -coverpkg=./cmd/api,./internal/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp > $(COVERAGE).log 2>&1 \
+	@TZ=UTC go test -p 1 -count=1 ./... -coverpkg=./cmd/api,./internal/...,./kit/...,./platform/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp > $(COVERAGE).log 2>&1 \
 		|| { grep -v -e '^ok ' -e 'no test files' -e '^coverage:' $(COVERAGE).log; echo "tests failed (full log: $(COVERAGE).log)"; exit 1; }
 	@$(MAKE) --no-print-directory test/cov/merge > /dev/null
 endif
@@ -384,7 +384,7 @@ test/cov/per-pkg:
 		-coverpkg=./apps/shoppinglist/api/internal/services \
 		-covermode=set -count=1 -coverprofile=cov_shoppinglist_svc.out
 	go test ./cmd/api \
-		-coverpkg=./cmd/api,./internal/... \
+		-coverpkg=./cmd/api,./internal/...,./kit/...,./platform/... \
 		-covermode=set -count=1 -coverprofile=cov_api_pkg.out
 	go test ./internal/app \
 		-coverpkg=./internal/app \

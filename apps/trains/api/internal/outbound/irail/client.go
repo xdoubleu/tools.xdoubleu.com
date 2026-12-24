@@ -20,7 +20,7 @@ import (
 	"golang.org/x/time/rate"
 
 	"tools.xdoubleu.com/apps/trains/api/internal/services"
-	"tools.xdoubleu.com/internal/kit/httpclient"
+	"tools.xdoubleu.com/kit/api/httpclient"
 )
 
 // DefaultBaseURL is iRail's versioned API root.

@@ -3,7 +3,7 @@ package games
 import (
 	"context"
 
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
+	"tools.xdoubleu.com/platform/api/consumption"
 )
 
 // ListBacklog returns userID's unplayed or barely played owned games and

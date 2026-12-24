@@ -11,10 +11,10 @@ import (
 	"tools.xdoubleu.com/apps/recipes/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/recipes/api/internal/services"
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
-	"tools.xdoubleu.com/internal/kit/contexttools"
-	"tools.xdoubleu.com/internal/platform/mcptools"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/kit/api/contexttools"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 const mcpAppName = "recipes"

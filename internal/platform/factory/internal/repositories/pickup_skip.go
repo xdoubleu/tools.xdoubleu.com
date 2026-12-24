@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/internal/kit/database/postgres"
 	"tools.xdoubleu.com/internal/platform/factory/internal/domain"
+	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
 // skipPrefix marks a pickup_blocked reason NextReady set itself, so it can

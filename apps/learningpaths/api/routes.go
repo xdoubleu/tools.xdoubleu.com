@@ -10,7 +10,7 @@ import (
 	lpmcp "tools.xdoubleu.com/apps/learningpaths/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/learningpaths/api/inbound/rpc"
 	"tools.xdoubleu.com/gen/learningpaths/v1/learningpathsv1connect"
-	iapp "tools.xdoubleu.com/internal/app"
+	iapp "tools.xdoubleu.com/platform/api/app"
 )
 
 func (a *LearningPaths) Routes(prefix string, mux *http.ServeMux) {

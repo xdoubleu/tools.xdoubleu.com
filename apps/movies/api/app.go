@@ -15,13 +15,13 @@ import (
 	moviesdb "tools.xdoubleu.com/apps/movies/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/movies/api/internal/outbound/tmdb"
 	"tools.xdoubleu.com/apps/movies/api/internal/services"
-	"tools.xdoubleu.com/internal/app"
-	"tools.xdoubleu.com/internal/config"
-	"tools.xdoubleu.com/internal/kit/database/postgres"
-	"tools.xdoubleu.com/internal/platform/auth"
-	"tools.xdoubleu.com/internal/platform/family"
-	"tools.xdoubleu.com/internal/platform/jobqueue"
-	"tools.xdoubleu.com/internal/platform/observability"
+	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/platform/api/app"
+	"tools.xdoubleu.com/platform/api/auth"
+	"tools.xdoubleu.com/platform/api/config"
+	"tools.xdoubleu.com/platform/api/family"
+	"tools.xdoubleu.com/platform/api/jobqueue"
+	"tools.xdoubleu.com/platform/api/observability"
 )
 
 //go:embed migrations/*.sql

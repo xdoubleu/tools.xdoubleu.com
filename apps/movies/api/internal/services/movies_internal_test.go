@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
 	"tools.xdoubleu.com/apps/movies/api/internal/domain"
+	"tools.xdoubleu.com/platform/api/consumption"
 )
 
 // fakeStore serves one entry; embedding the interface leaves any other call

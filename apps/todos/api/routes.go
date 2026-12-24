@@ -9,7 +9,7 @@ import (
 	todosmcp "tools.xdoubleu.com/apps/todos/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/todos/api/inbound/rpc"
 	"tools.xdoubleu.com/gen/todos/v1/todosv1connect"
-	iapp "tools.xdoubleu.com/internal/app"
+	iapp "tools.xdoubleu.com/platform/api/app"
 )
 
 func (a *Todos) Routes(prefix string, mux *http.ServeMux) {

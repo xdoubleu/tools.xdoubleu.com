@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
-	"tools.xdoubleu.com/internal/kit/openrouter"
+	"tools.xdoubleu.com/kit/api/openrouter"
 )
 
 const (

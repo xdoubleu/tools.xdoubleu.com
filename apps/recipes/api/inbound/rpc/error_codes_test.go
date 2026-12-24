@@ -11,7 +11,7 @@ import (
 
 	"tools.xdoubleu.com/apps/recipes/api/internal/recipestest"
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
-	shareddomain "tools.xdoubleu.com/internal/domain"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 // otherFamilyRecipe inserts a recipe owned by another user's family.

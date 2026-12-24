@@ -11,9 +11,9 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/apps/internal/progressws"
-	"tools.xdoubleu.com/internal/platform/mailer"
-	"tools.xdoubleu.com/internal/platform/notifications"
+	"tools.xdoubleu.com/platform/api/mailer"
+	"tools.xdoubleu.com/platform/api/notifications"
+	"tools.xdoubleu.com/platform/api/progressws"
 )
 
 // ResyncMetadataJob scans the catalog against UniCat and Hardcover and stores

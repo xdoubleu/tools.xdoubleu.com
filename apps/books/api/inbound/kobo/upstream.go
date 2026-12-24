@@ -8,8 +8,8 @@ import (
 	"io"
 	"net/http"
 
-	"tools.xdoubleu.com/internal/kit/httpclient"
-	"tools.xdoubleu.com/internal/platform/communication/httptools"
+	"tools.xdoubleu.com/kit/api/httpclient"
+	"tools.xdoubleu.com/platform/api/communication/httptools"
 )
 
 // upstreamTimeout caps upstream Kobo store calls so a stalled store still

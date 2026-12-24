@@ -15,9 +15,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/platform/identity/oauth2as"
-	oauth2http "tools.xdoubleu.com/internal/platform/identity/oauth2as/http"
+	"tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/identity/oauth2as"
+	oauth2http "tools.xdoubleu.com/platform/api/identity/oauth2as/http"
 )
 
 // approveAs approves a fresh authorization of clientID with the admin's session,

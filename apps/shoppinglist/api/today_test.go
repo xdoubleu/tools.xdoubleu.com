@@ -8,9 +8,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	shoppinglist "tools.xdoubleu.com/apps/shoppinglist/api"
-	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/kit/testhelper"
-	sharedmocks "tools.xdoubleu.com/internal/mocks"
+	"tools.xdoubleu.com/kit/api/logging"
+	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 func TestCountCustomListItems(t *testing.T) {

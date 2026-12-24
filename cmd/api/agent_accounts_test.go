@@ -20,10 +20,10 @@ import (
 	authv1 "tools.xdoubleu.com/gen/auth/v1"
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
-	"tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/platform/identity/agentaccounts"
-	"tools.xdoubleu.com/internal/platform/identity/oauth2as"
-	"tools.xdoubleu.com/internal/platform/mcptools"
+	"tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/identity/agentaccounts"
+	"tools.xdoubleu.com/platform/api/identity/oauth2as"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 // agentAdmin is a signed-in admin with a verified TOTP factor, so it can pass

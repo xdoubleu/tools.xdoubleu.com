@@ -14,8 +14,8 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	learningpathsv1 "tools.xdoubleu.com/gen/learningpaths/v1"
-	shareddomain "tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/constants"
+	"tools.xdoubleu.com/kit/api/constants"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 type mcpUser struct {

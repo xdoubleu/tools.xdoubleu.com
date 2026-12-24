@@ -3,7 +3,7 @@ package domain
 import (
 	"time"
 
-	"tools.xdoubleu.com/apps/internal/domain/consumption"
+	"tools.xdoubleu.com/platform/api/consumption"
 )
 
 const (

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/internal/platform/middleware"
+	"tools.xdoubleu.com/platform/api/middleware"
 )
 
 type usageLabelCase struct {

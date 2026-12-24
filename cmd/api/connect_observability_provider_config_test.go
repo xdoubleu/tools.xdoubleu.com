@@ -11,11 +11,11 @@ import (
 	"golang.org/x/oauth2"
 
 	observabilityv1 "tools.xdoubleu.com/gen/observability/v1"
-	"tools.xdoubleu.com/internal/domain"
-	"tools.xdoubleu.com/internal/kit/logging"
-	"tools.xdoubleu.com/internal/platform/github"
-	obs "tools.xdoubleu.com/internal/platform/obs"
-	"tools.xdoubleu.com/internal/platform/sentryapi"
+	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/github"
+	obs "tools.xdoubleu.com/platform/api/obs"
+	"tools.xdoubleu.com/platform/api/sentryapi"
 )
 
 func TestProtoProviderConfig(t *testing.T) {

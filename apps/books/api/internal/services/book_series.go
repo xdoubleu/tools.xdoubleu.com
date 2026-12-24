@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/internal/platform/communication/httptools"
+	"tools.xdoubleu.com/platform/api/communication/httptools"
 )
 
 // seriesLookupTimeout leaves GetSeries time to degrade to the library when

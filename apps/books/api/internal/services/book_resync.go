@@ -16,7 +16,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/internal/authorname"
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/internal/kit/database"
+	"tools.xdoubleu.com/kit/api/database"
 )
 
 // ErrProposalNotFound is returned when the book has no pending proposal.
