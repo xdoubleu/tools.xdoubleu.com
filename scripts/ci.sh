@@ -95,7 +95,7 @@ check api-lint api golangci-lint . sh_ 'make lint'
 check api-test api go . sh_ './scripts/sandbox_postgres.sh && make test/cov/report && make test/reads && ./scripts/diff_coverage.sh go coverage.out'
 
 # web
-check web-lint web npm web sh_ 'npm ci && npm run lint'
+check web-lint web npm web sh_ '(cd .. && npm ci) && npm run lint'
 check web-test web npm web sh_ 'npm run test:cov && cd .. && ./scripts/diff_coverage.sh lcov web/coverage/lcov.info'
 
 # macOS modules

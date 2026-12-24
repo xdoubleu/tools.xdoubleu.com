@@ -1,0 +1,217 @@
+import { renderHook } from '@testing-library/react'
+
+vi.mock('swr', () => ({ __esModule: true, default: vi.fn() }))
+const mockClient = {
+  getCustomList: vi.fn().mockResolvedValue({}),
+  getMealPlanExportItems: vi.fn().mockResolvedValue({ items: [] }),
+  getPlanIngredientGroups: vi.fn().mockResolvedValue({ groups: [] }),
+  listStores: vi.fn().mockResolvedValue({}),
+  getStoreCategories: vi.fn().mockResolvedValue({}),
+  listPlans: vi.fn().mockResolvedValue({ plans: [] })
+}
+
+vi.mock('@/lib/client', () => ({
+  transport: {},
+  createServiceClient: vi.fn(() => mockClient)
+}))
+vi.mock('@/lib/gen/mealplans/v1/mealplans_pb', () => ({
+  MealPlansService: {}
+}))
+
+import useSWR from 'swr'
+import {
+  useCustomList,
+  useMealPlanExportItems,
+  usePlanIngredientGroups,
+  useStores,
+  useStoreCategories,
+  useAllMealPlanExportItems,
+  useAllPlanIngredientGroups
+} from './useShoppingList'
+
+const mockUseSWR = vi.mocked(useSWR)
+
+// Invoke the captured SWR fetcher (typeof guard avoids an unsafe assertion).
+async function callFetcher() {
+  const fetcher = mockUseSWR.mock.calls[0]?.[1]
+  if (typeof fetcher === 'function') await fetcher()
+}
+
+beforeEach(() => {
+  // @ts-expect-error -- mock returns partial SWRResponse for test purposes
+  mockUseSWR.mockReturnValue({ data: undefined, isLoading: false, error: undefined })
+  mockUseSWR.mockClear()
+})
+
+describe('useCustomList', () => {
+  it('uses /shoppinglist as the SWR key', () => {
+    renderHook(() => useCustomList())
+    expect(mockUseSWR).toHaveBeenCalledWith('/shoppinglist?owner=', expect.any(Function))
+  })
+
+  it('fetcher calls getCustomList', async () => {
+    renderHook(() => useCustomList())
+    await callFetcher()
+    expect(mockClient.getCustomList).toHaveBeenCalledWith({})
+  })
+})
+
+describe('useMealPlanExportItems', () => {
+  it('uses /shoppinglist/export/:planId as key when planId is given', () => {
+    renderHook(() => useMealPlanExportItems('plan-2'))
+    expect(mockUseSWR).toHaveBeenCalledWith(
+      '/shoppinglist/export/plan-2?excluded=',
+      expect.any(Function)
+    )
+  })
+
+  it('encodes excluded groups in the SWR key', () => {
+    renderHook(() => useMealPlanExportItems('plan-2', ['sauce', 'pasta']))
+    expect(mockUseSWR).toHaveBeenCalledWith(
+      '/shoppinglist/export/plan-2?excluded=pasta,sauce',
+      expect.any(Function)
+    )
+  })
+
+  it('passes null as key when planId is empty', () => {
+    renderHook(() => useMealPlanExportItems(''))
+    expect(mockUseSWR).toHaveBeenCalledWith(null, expect.any(Function))
+  })
+})
+
+describe('usePlanIngredientGroups', () => {
+  it('uses /shoppinglist/groups/:planId as key when planId is given', () => {
+    renderHook(() => usePlanIngredientGroups('plan-3'))
+    expect(mockUseSWR).toHaveBeenCalledWith('/shoppinglist/groups/plan-3', expect.any(Function))
+  })
+
+  it('passes null as key when planId is empty', () => {
+    renderHook(() => usePlanIngredientGroups(''))
+    expect(mockUseSWR).toHaveBeenCalledWith(null, expect.any(Function))
+  })
+})
+
+describe('useStores', () => {
+  it('uses /shoppinglist/stores as the SWR key', () => {
+    renderHook(() => useStores())
+    expect(mockUseSWR).toHaveBeenCalledWith('/shoppinglist/stores', expect.any(Function))
+  })
+
+  it('fetcher calls listStores', async () => {
+    renderHook(() => useStores())
+    await callFetcher()
+    expect(mockClient.listStores).toHaveBeenCalledWith({})
+  })
+})
+
+describe('useStoreCategories', () => {
+  it('uses the store-scoped key when storeId is given', () => {
+    renderHook(() => useStoreCategories('store-1'))
+    expect(mockUseSWR).toHaveBeenCalledWith(
+      '/shoppinglist/stores/store-1/categories',
+      expect.any(Function)
+    )
+  })
+
+  it('passes null as key when storeId is empty', () => {
+    renderHook(() => useStoreCategories(''))
+    expect(mockUseSWR).toHaveBeenCalledWith(null, expect.any(Function))
+  })
+
+  it('fetcher calls getStoreCategories with storeId', async () => {
+    renderHook(() => useStoreCategories('store-1'))
+    await callFetcher()
+    expect(mockClient.getStoreCategories).toHaveBeenCalledWith({ storeId: 'store-1' })
+  })
+})
+
+describe('useAllMealPlanExportItems', () => {
+  it('uses /shoppinglist/export/all as key with sorted excluded groups', () => {
+    renderHook(() => useAllMealPlanExportItems(['sauce', 'pasta']))
+    expect(mockUseSWR).toHaveBeenCalledWith(
+      '/shoppinglist/export/all?excluded=pasta,sauce',
+      expect.any(Function)
+    )
+  })
+
+  it('uses empty excluded string when no groups excluded', () => {
+    renderHook(() => useAllMealPlanExportItems())
+    expect(mockUseSWR).toHaveBeenCalledWith(
+      '/shoppinglist/export/all?excluded=',
+      expect.any(Function)
+    )
+  })
+
+  it('fetcher returns empty items when no plans exist', async () => {
+    mockClient.listPlans.mockResolvedValueOnce({ plans: [] })
+    renderHook(() => useAllMealPlanExportItems())
+    const fetcher = mockUseSWR.mock.calls[0]?.[1]
+    const result = typeof fetcher === 'function' ? await fetcher() : undefined
+    expect(result).toEqual({ items: [] })
+    expect(mockClient.getMealPlanExportItems).not.toHaveBeenCalled()
+  })
+
+  it('fetcher calls getMealPlanExportItems for each plan and merges results', async () => {
+    mockClient.listPlans.mockResolvedValueOnce({
+      plans: [{ id: 'plan-1' }, { id: 'plan-2' }]
+    })
+    mockClient.getMealPlanExportItems
+      .mockResolvedValueOnce({ items: [{ name: 'garlic', amount: '2', unit: 'cloves' }] })
+      .mockResolvedValueOnce({ items: [{ name: 'onion', amount: '1', unit: 'pc' }] })
+    renderHook(() => useAllMealPlanExportItems())
+    const fetcher = mockUseSWR.mock.calls[0]?.[1]
+    const result = typeof fetcher === 'function' ? await fetcher() : undefined
+    expect(mockClient.getMealPlanExportItems).toHaveBeenCalledTimes(2)
+    expect(result).toEqual({
+      items: [
+        { name: 'garlic', amount: '2', unit: 'cloves' },
+        { name: 'onion', amount: '1', unit: 'pc' }
+      ]
+    })
+  })
+})
+
+describe('useAllPlanIngredientGroups', () => {
+  it('uses /shoppinglist/groups/all as the SWR key', () => {
+    renderHook(() => useAllPlanIngredientGroups())
+    expect(mockUseSWR).toHaveBeenCalledWith('/shoppinglist/groups/all', expect.any(Function))
+  })
+
+  it('fetcher returns empty groups when no plans exist', async () => {
+    mockClient.listPlans.mockResolvedValueOnce({ plans: [] })
+    renderHook(() => useAllPlanIngredientGroups())
+    const fetcher = mockUseSWR.mock.calls[0]?.[1]
+    const result = typeof fetcher === 'function' ? await fetcher() : undefined
+    expect(result).toEqual({ groups: [] })
+    expect(mockClient.getPlanIngredientGroups).not.toHaveBeenCalled()
+  })
+
+  it('fetcher merges and deduplicates groups across plans by groupName', async () => {
+    mockClient.listPlans.mockResolvedValueOnce({
+      plans: [{ id: 'plan-1' }, { id: 'plan-2' }]
+    })
+    mockClient.getPlanIngredientGroups
+      .mockResolvedValueOnce({
+        groups: [
+          { recipeName: 'Pasta', groupName: 'Sauce' },
+          { recipeName: 'Pasta', groupName: 'Base' }
+        ]
+      })
+      .mockResolvedValueOnce({
+        groups: [
+          { recipeName: 'Soup', groupName: 'Sauce' }, // duplicate groupName — deduplicated
+          { recipeName: 'Soup', groupName: 'Broth' }
+        ]
+      })
+    renderHook(() => useAllPlanIngredientGroups())
+    const fetcher = mockUseSWR.mock.calls[0]?.[1]
+    const result = typeof fetcher === 'function' ? await fetcher() : undefined
+    expect(result).toEqual({
+      groups: [
+        { recipeName: 'Pasta', groupName: 'Sauce' },
+        { recipeName: 'Pasta', groupName: 'Base' },
+        { recipeName: 'Soup', groupName: 'Broth' }
+      ]
+    })
+  })
+})

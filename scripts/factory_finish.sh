@@ -162,7 +162,7 @@ gate_proto() {
 }
 
 # The sandbox mounts an empty web/node_modules, so install when it has no binaries.
-web_deps() { [ -x node_modules/.bin/vitest ] || (cd web && npm ci --prefer-offline) >&2; }
+web_deps() { [ -x node_modules/.bin/vitest ] || npm ci --prefer-offline >&2; }
 { touched_web || grep -q '\.proto$' <<<"$files"; } && web_deps
 # CI pins golangci-lint and gosec through flake.lock: show what this shell runs,
 # so a lint pass here is read against the PR's pin.

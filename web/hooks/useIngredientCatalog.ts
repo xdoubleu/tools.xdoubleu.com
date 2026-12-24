@@ -13,8 +13,11 @@ import type {
 } from '@/lib/gen/shoppinglist/v1/shoppinglist_pb'
 import { swrKeys } from '@/lib/swrKeys'
 import { enqueueWrite } from '@/lib/offline/outbox'
-import { hasName } from '@/lib/shoppinglist/names'
-import { createCategoryWrite, setItemCategoryWrite } from '@/lib/shoppinglist/offlineWrites'
+import { hasName } from '../../apps/shoppinglist/web/lib/names'
+import {
+  createCategoryWrite,
+  setItemCategoryWrite
+} from '../../apps/shoppinglist/web/lib/offlineWrites'
 
 export function useCategories() {
   const client = createServiceClient(ShoppingListService)
