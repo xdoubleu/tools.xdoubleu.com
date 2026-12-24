@@ -15,8 +15,8 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
+	factory "tools.xdoubleu.com/apps/factory/api"
 	feeds "tools.xdoubleu.com/apps/feeds/api"
-	"tools.xdoubleu.com/internal/platform/factory"
 	"tools.xdoubleu.com/kit/api/crypto"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	essentialogger "tools.xdoubleu.com/kit/api/logging"

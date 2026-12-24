@@ -79,5 +79,5 @@ while IFS= read -r f; do
     echo "$f: imports a connect package; call a service and map to the DTO"
     status=1
   fi
-done < <(find apps internal/platform -path '*/mcp/*' -name '*.go' ! -name '*_test.go')
+done < <(find apps platform -path '*/mcp/*' -name '*.go' ! -name '*_test.go')
 exit $status

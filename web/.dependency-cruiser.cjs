@@ -9,7 +9,6 @@ const SHARED_FOLDERS = ['ui', 'notifications', 'gen', 'oauth2as', 'offline']
 const DOMAIN_HOOKS = {
   family: ['useFamily'],
   monitoring: ['useMonitoring'],
-  factory: ['useFactory', 'useBoardActions', 'useBoardFilters'],
   'user-management': ['useUserManagement']
 }
 const SHARED_HOOKS = [

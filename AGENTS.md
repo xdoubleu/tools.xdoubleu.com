@@ -4,7 +4,7 @@ The map for any coding agent. Setup and operating steps are in [README.md](READM
 
 ## Map
 
-- The repo root is the server's Go module: Go 1.27, one binary serving every app over ConnectRPC plus the web build ([notes](apps/AGENTS.md)). Apps in `apps/<name>/`, registered in `cmd/api/apps.go` (**migrations run in registration order**); shared code in `kit/api` and `platform/api` (the factory in `internal/platform/factory`).
+- The repo root is the server's Go module: Go 1.27, one binary serving every app over ConnectRPC plus the web build ([notes](apps/AGENTS.md)). Apps in `apps/<name>/`, registered in `cmd/api/apps.go` (**migrations run in registration order**); shared code in `kit/api` and `platform/api` (the factory in `apps/factory/api`).
 - `web/` — Vite / React SPA served by the api.
 - `proto/` — every app's protos.
 - `factory-runner/` — the Mac helper that pairs with the board and runs jobs.

@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 
 WIDE=${WIDE_TEXT_COLUMNS:-content_html}
 status=0
-files=$(find apps internal cmd -name '*.go' ! -name '*_test.go' ! -path '*/gen/*')
+files=$(find $(ls -d apps cmd kit platform 2>/dev/null) -name '*.go' ! -name '*_test.go' ! -path '*/gen/*')
 
 consts=$(awk '/\/\/ wide-text: single-row/ { m = NR } m && NR - m <= 3 && match($0, /^const [A-Za-z0-9_]+/) { print substr($0, 7, RLENGTH - 6); m = 0 }' $files | sort -u)
 
