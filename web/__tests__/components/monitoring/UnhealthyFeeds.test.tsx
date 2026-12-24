@@ -7,7 +7,7 @@ const mockUseUnhealthyFeeds = vi.fn()
 vi.mock('@/hooks/useAuth', () => ({
   useCurrentUser: () => mockUseCurrentUser()
 }))
-vi.mock('@/hooks/useFeeds', () => ({
+vi.mock('../../../../apps/feeds/web/hooks/useFeeds', () => ({
   useUnhealthyFeeds: (enabled: boolean) => mockUseUnhealthyFeeds(enabled)
 }))
 

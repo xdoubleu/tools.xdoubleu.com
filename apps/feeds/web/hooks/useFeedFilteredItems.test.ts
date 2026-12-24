@@ -1,0 +1,92 @@
+import { renderHook } from '@testing-library/react'
+
+vi.mock('swr', () => ({ __esModule: true, default: vi.fn() }))
+
+const clientMocks = {
+  listFeedItems: vi.fn().mockResolvedValue({ items: [{ id: 'i1' }], hasMore: true })
+}
+
+vi.mock('@/lib/client', () => ({
+  createServiceClient: vi.fn(() => clientMocks)
+}))
+vi.mock('@/lib/offline/outbox', () => ({
+  enqueueWrite: vi.fn(async () => ({ status: () => 'sent' })),
+  sendWrite: vi.fn(async (pending: Promise<unknown>) => {
+    await pending
+    return 'sent'
+  })
+}))
+vi.mock('../lib/offlineWrites', () => ({ restoreFeedItemWrite: { id: 'restore' } }))
+vi.mock('../lib/prefetch', () => ({ prefetchFeedBodies: vi.fn() }))
+vi.mock('@/lib/gen/feeds/v1/feeds_pb', () => ({
+  FeedService: {},
+  FeedKind: { UNSPECIFIED: 0, RSS: 1, EMAIL: 2 }
+}))
+
+import useSWR from 'swr'
+import { enqueueWrite, sendWrite } from '@/lib/offline/outbox'
+import { restoreFeedItemWrite } from '../lib/offlineWrites'
+import {
+  useFetchFilteredFeedItemsPage,
+  useFilteredFeedItems,
+  useRestoreFeedItem
+} from './useFeedFilteredItems'
+import { DEFAULT_PAGE_SIZE } from '@/lib/pagination'
+import { swrKeys } from '@/lib/swrKeys'
+
+const mockUseSWR = vi.mocked(useSWR)
+
+describe('filtered item hooks', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    // @ts-expect-error -- partial SWRResponse is fine for these tests
+    mockUseSWR.mockReturnValue({ data: undefined })
+  })
+
+  it('useFilteredFeedItems lists filtered items per feed without focus revalidation', async () => {
+    renderHook(() => useFilteredFeedItems('feed-1'))
+    const [key, fetcher, options] = mockUseSWR.mock.calls[0]!
+    expect(key).toBe(swrKeys.feedFilteredItems('feed-1'))
+    expect(options).toMatchObject({ revalidateOnFocus: false })
+    await fetcher!()
+    expect(clientMocks.listFeedItems).toHaveBeenCalledWith({
+      limit: DEFAULT_PAGE_SIZE,
+      filteredOnly: true,
+      feedId: 'feed-1'
+    })
+  })
+
+  it('keys filtered items under the item-list prefix so rule changes refresh them', () => {
+    expect(swrKeys.feedFilteredItems().startsWith('/feeds/items')).toBe(true)
+    expect(swrKeys.feedFilteredItems('a')).not.toBe(swrKeys.feedFilteredItems('b'))
+  })
+
+  it('useFetchFilteredFeedItemsPage fetches the next page at an offset', async () => {
+    const { result } = renderHook(() => useFetchFilteredFeedItemsPage(undefined))
+    await expect(result.current(20)).resolves.toEqual({ items: [{ id: 'i1' }], hasMore: true })
+    expect(clientMocks.listFeedItems).toHaveBeenCalledWith({
+      limit: DEFAULT_PAGE_SIZE,
+      offset: 20,
+      filteredOnly: true,
+      feedId: undefined
+    })
+  })
+
+  it('useFetchFilteredFeedItemsPage follows a feed change', async () => {
+    const { result, rerender } = renderHook(({ feedId }) => useFetchFilteredFeedItemsPage(feedId), {
+      initialProps: { feedId: 'a' }
+    })
+    rerender({ feedId: 'b' })
+    await result.current(0)
+    expect(clientMocks.listFeedItems).toHaveBeenLastCalledWith(
+      expect.objectContaining({ feedId: 'b' })
+    )
+  })
+
+  it('useRestoreFeedItem sends the restore through the outbox', async () => {
+    const { result } = renderHook(() => useRestoreFeedItem())
+    await result.current('i1')
+    expect(enqueueWrite).toHaveBeenCalledWith(restoreFeedItemWrite, { itemId: 'i1' })
+    expect(sendWrite).toHaveBeenCalled()
+  })
+})

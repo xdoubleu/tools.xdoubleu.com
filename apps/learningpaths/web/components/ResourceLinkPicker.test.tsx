@@ -8,7 +8,7 @@ vi.mock('@/hooks/useBooks', () => ({
   useSearchLibrary: () => mockSearchLibrary
 }))
 
-vi.mock('@/hooks/useFeeds', () => ({
+vi.mock('../../../feeds/web/hooks/useFeeds', () => ({
   useFeedItems: (...args: unknown[]) => mockUseFeedItems(...args)
 }))
 
