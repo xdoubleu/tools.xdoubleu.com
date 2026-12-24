@@ -135,7 +135,7 @@ describe('appForPath', () => {
 
 describe('defaultPins', () => {
   it('prefers books, feeds and meal plans, in that order', () => {
-    const user = { role: 'user', appAccess: ['mealplans', 'trains', 'feeds', 'books'] }
+    const user = { role: 'user', appAccess: ['food', 'trains', 'feeds', 'books'] }
     expect(ids(defaultPins(user))).toEqual(['books', 'feeds', 'mealplans'])
   })
 
@@ -152,7 +152,7 @@ describe('defaultPins', () => {
 })
 
 describe('resolvePins', () => {
-  const books = { role: 'user', appAccess: ['books', 'feeds', 'mealplans', 'trains'] }
+  const books = { role: 'user', appAccess: ['books', 'feeds', 'food', 'trains'] }
 
   it('uses the default pins until the user chooses', () => {
     expect(ids(resolvePins({ ...books, tabPins: ['trains'] }))).toEqual([

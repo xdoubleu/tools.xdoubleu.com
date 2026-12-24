@@ -206,10 +206,8 @@ describe('AgentsClient', () => {
       'feeds',
       'games',
       'learningpaths',
-      'mealplans',
+      'food',
       'movies',
-      'recipes',
-      'shoppinglist',
       'taste',
       'trains'
     ]) {

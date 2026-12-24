@@ -116,7 +116,7 @@ describe('Sidebar', () => {
   })
 
   it('highlights the app that owns the current page', () => {
-    user('user', ['feeds', 'recipes'])
+    user('user', ['feeds', 'food'])
     vi.mocked(usePathname).mockReturnValue('/recipes/abc')
     renderSidebar()
     expect(screen.getByRole('link', { name: 'Recipes' })).toHaveAttribute('aria-current', 'page')

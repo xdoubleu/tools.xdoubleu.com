@@ -36,7 +36,7 @@ describe('TabBarSection', () => {
   })
 
   it('lists the current pins and the other apps', () => {
-    user({ appAccess: ['books', 'feeds', 'mealplans', 'trains'] })
+    user({ appAccess: ['books', 'feeds', 'food', 'trains'] })
     render(<TabBarSection />)
     expect(
       pinned()
@@ -51,7 +51,11 @@ describe('TabBarSection', () => {
       others()
         .getAllByRole('listitem')
         .map((li) => li.textContent)
-    ).toEqual([expect.stringContaining('Trains')])
+    ).toEqual([
+      expect.stringContaining('Trains'),
+      expect.stringContaining('Recipes'),
+      expect.stringContaining('Shopping list')
+    ])
     expect(screen.getByText(/up to 3/)).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.queryByText('Nothing pinned.')).not.toBeInTheDocument()
@@ -59,7 +63,7 @@ describe('TabBarSection', () => {
   })
 
   it('unpins an app, saving the rest in order', async () => {
-    user({ appAccess: ['books', 'feeds', 'mealplans'] })
+    user({ appAccess: ['books', 'feeds', 'food'] })
     render(<TabBarSection />)
     fireEvent.click(screen.getByRole('button', { name: 'Unpin Feeds' }))
     await waitFor(() => expect(mockSetTabPins).toHaveBeenCalledWith(['books', 'mealplans']))
@@ -73,13 +77,13 @@ describe('TabBarSection', () => {
   })
 
   it('stops offering pins once three are chosen', () => {
-    user({ appAccess: ['books', 'feeds', 'mealplans', 'trains'] })
+    user({ appAccess: ['books', 'feeds', 'food', 'trains'] })
     render(<TabBarSection />)
     expect(screen.getByRole('button', { name: 'Pin Trains' })).toBeDisabled()
   })
 
   it('moves an app up or down', async () => {
-    user({ appAccess: ['books', 'feeds', 'mealplans'] })
+    user({ appAccess: ['books', 'feeds', 'food'] })
     render(<TabBarSection />)
     fireEvent.click(screen.getByRole('button', { name: 'Move Feeds up' }))
     await waitFor(() =>
@@ -107,7 +111,7 @@ describe('TabBarSection', () => {
 
   it('resets to the default apps once the user has chosen', async () => {
     user({
-      appAccess: ['books', 'feeds', 'mealplans', 'trains'],
+      appAccess: ['books', 'feeds', 'food', 'trains'],
       tabPins: ['trains'],
       tabPinsCustomised: true
     })
@@ -131,7 +135,7 @@ describe('TabBarSection', () => {
   })
 
   it('locks the buttons while a save is in flight', async () => {
-    user({ appAccess: ['books', 'feeds', 'mealplans', 'trains'] })
+    user({ appAccess: ['books', 'feeds', 'food', 'trains'] })
     let finish: () => void = () => {}
     mockSetTabPins.mockReturnValueOnce(new Promise<void>((resolve) => (finish = resolve)))
     render(<TabBarSection />)
