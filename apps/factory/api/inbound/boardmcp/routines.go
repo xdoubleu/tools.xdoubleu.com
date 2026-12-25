@@ -9,7 +9,7 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
-	"tools.xdoubleu.com/apps/factory/api/internal/services"
+	"tools.xdoubleu.com/apps/factory/api/internal/routines"
 )
 
 func (t *tools) listRoutines(
@@ -36,7 +36,7 @@ func (t *tools) setRoutine(
 	if err != nil {
 		return nil, err
 	}
-	routine, err := t.svc.Board.SaveRoutine(ctx, actor, services.RoutineInput{
+	routine, err := t.svc.Board.SaveRoutine(ctx, actor, routines.Input{
 		Name: args.Name, RepoID: repoID, Enabled: args.Enabled,
 		IntervalMinutes: args.IntervalMinutes,
 	})

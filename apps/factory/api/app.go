@@ -288,7 +288,7 @@ func (a *Factory) checkRunnerJob() threading.Job {
 }
 
 func (a *Factory) routinesJob() threading.Job {
-	enqueue := jobs.NewEnqueueRoutinesJob(a.services.Jobs)
+	enqueue := jobs.NewEnqueueRoutinesJob(a.services.Routines)
 	return observability.NewTrackedJob(enqueue, a.db)
 }
 

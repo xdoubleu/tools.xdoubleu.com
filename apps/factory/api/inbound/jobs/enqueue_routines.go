@@ -6,9 +6,9 @@ import (
 	"time"
 )
 
-// routineEnqueuer is the slice of services.JobService the job needs.
+// routineEnqueuer is the slice of routines.Routines the job needs.
 type routineEnqueuer interface {
-	EnqueueDueRoutines(ctx context.Context) error
+	EnqueueDue(ctx context.Context) error
 }
 
 // EnqueueRoutinesJob queues a task-less job for each routine that is due.
@@ -29,7 +29,7 @@ func (j EnqueueRoutinesJob) RunEvery() time.Duration {
 }
 
 func (j EnqueueRoutinesJob) Run(ctx context.Context, _ *slog.Logger) error {
-	return j.jobs.EnqueueDueRoutines(
+	return j.jobs.EnqueueDue(
 		ctx,
 	) //nolint:wrapcheck // the job runner names the job
 }

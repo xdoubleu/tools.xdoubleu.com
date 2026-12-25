@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"tools.xdoubleu.com/apps/factory/api/inbound/present"
-	"tools.xdoubleu.com/apps/factory/api/internal/services"
+	"tools.xdoubleu.com/apps/factory/api/internal/routines"
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 )
 
@@ -38,7 +38,7 @@ func (h *taskConnectHandler) SaveRoutine(
 	if err != nil {
 		return nil, err
 	}
-	routine, err := h.app.Services.Board.SaveRoutine(ctx, actor, services.RoutineInput{
+	routine, err := h.app.Services.Board.SaveRoutine(ctx, actor, routines.Input{
 		Name: req.GetName(), RepoID: repoID, Enabled: req.GetEnabled(),
 		IntervalMinutes: int(req.GetIntervalMinutes()),
 	})
@@ -98,7 +98,7 @@ func (h *taskConnectHandler) StopRoutine(
 	if err != nil {
 		return nil, err
 	}
-	job, err := h.app.Services.Jobs.StopRoutine(ctx, actor, repoID, req.GetName())
+	job, err := h.app.Services.Routines.Stop(ctx, actor, repoID, req.GetName())
 	if err != nil {
 		return nil, present.MapError(err)
 	}

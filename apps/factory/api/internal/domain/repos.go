@@ -55,6 +55,14 @@ type Repo struct {
 // Archived reports whether the repo was removed from the board.
 func (r *Repo) Archived() bool { return r.ArchivedAt != nil }
 
+// CheckActive is nil for an active repo and a conflict for an archived one.
+func (r *Repo) CheckActive() error {
+	if r.Archived() {
+		return Conflict("this repo was removed from the board")
+	}
+	return nil
+}
+
 // Review is what the repo's policy asks of its pull requests.
 func (r Repo) Review() reviewpolicy.Decision {
 	return reviewpolicy.For(r.RequireReview, r.Owner)

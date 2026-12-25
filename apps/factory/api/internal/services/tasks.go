@@ -37,7 +37,7 @@ func (s *TaskService) requireActive(ctx context.Context, repoID uuid.UUID) error
 	if err != nil {
 		return err
 	}
-	return activeRepo(repo)
+	return repo.CheckActive()
 }
 
 // TaskInput is the editable part of a task.

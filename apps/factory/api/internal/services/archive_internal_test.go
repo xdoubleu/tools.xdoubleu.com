@@ -75,18 +75,6 @@ func (s *archiveTasks) NextReady(context.Context) (*domain.PickupCandidate, erro
 	return &domain.PickupCandidate{TaskID: uuid.New()}, nil //nolint:exhaustruct // test
 }
 
-type archiveRoutines struct {
-	RoutineStore
-	saved int
-}
-
-func (r *archiveRoutines) Save(
-	_ context.Context, routine domain.Routine,
-) (*domain.Routine, error) {
-	r.saved++
-	return &routine, nil
-}
-
 func boardActor() domain.Actor {
 	return domain.Actor{
 		Kind: domain.ActorHuman, ID: "u", Browser: true, Admin: true, Via: "",
@@ -150,34 +138,14 @@ func TestArchivedRepoTasksAreReadOnly(t *testing.T) {
 
 func TestArchivedRepoTakesNoJobs(t *testing.T) {
 	tasks := &archiveTasks{repoID: uuid.New(), next: true} //nolint:exhaustruct // test
-	routines := &archiveRoutines{}                         //nolint:exhaustruct // test
 	//nolint:exhaustruct // only the stores these paths read
-	svc := &JobService{tasks: tasks, repos: archivedRepo(), routines: routines}
+	svc := &JobService{tasks: tasks, repos: archivedRepo()}
 
 	_, err := svc.Run(t.Context(), boardActor(), uuid.New())
 	require.ErrorContains(t, err, "removed from the board")
 
 	// A nil job store would panic if pickup queued anything.
 	require.NoError(t, svc.pickUp(t.Context()))
-
-	_, err = svc.SaveRoutine(t.Context(), boardActor(), RoutineInput{
-		Name: "sweep", RepoID: uuid.New(), Enabled: true, IntervalMinutes: 30,
-	})
-	require.ErrorContains(t, err, "removed from the board")
-	assert.Zero(t, routines.saved)
-
-	// Disabling a routine of an archived repo stays possible.
-	_, err = svc.SaveRoutine(t.Context(), boardActor(), RoutineInput{
-		Name: "sweep", RepoID: uuid.New(), Enabled: false, IntervalMinutes: 30,
-	})
-	require.NoError(t, err)
-	assert.Equal(t, 1, routines.saved)
-
-	routine := &domain.Routine{ //nolint:exhaustruct // test
-		Name: "sweep", RepoID: uuid.New(),
-	}
-	_, err = svc.createRoutineJob(t.Context(), routine, "u", "", "")
-	require.ErrorContains(t, err, "removed from the board")
 }
 
 func TestNewWiresTheArchivedGuard(t *testing.T) {

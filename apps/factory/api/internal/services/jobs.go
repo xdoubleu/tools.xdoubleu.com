@@ -14,6 +14,7 @@ import (
 
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
 	"tools.xdoubleu.com/apps/factory/api/internal/jobaccounts"
+	"tools.xdoubleu.com/apps/factory/api/internal/routines"
 	"tools.xdoubleu.com/kit/api/database"
 )
 
@@ -42,7 +43,7 @@ type JobService struct {
 	settings  SettingsStore
 	linked    LinkedPullRequestStore
 	lingering LingeringPullRequestStore
-	routines  RoutineStore
+	routines  *routines.Routines
 	// imageDigest is nil when parked tasks are never resumed.
 	imageDigest DigestSource
 	// threads is nil when alerts post nothing to Slack.
@@ -123,7 +124,7 @@ func (s *JobService) Run(
 	if err != nil {
 		return nil, err
 	}
-	if err = activeRepo(repo); err != nil {
+	if err = repo.CheckActive(); err != nil {
 		return nil, err
 	}
 	existing, err := s.jobs.ByTask(ctx, taskID)

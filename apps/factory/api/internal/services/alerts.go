@@ -170,8 +170,8 @@ func (s *JobService) TriggerAlert(
 	if err != nil {
 		return AlertIgnored, err
 	}
-	job, err := s.createRoutineJob(ctx, routine, alertAuthor, alert.key(), raw)
-	if isConflict(err) {
+	job, err := s.routines.Create(ctx, routine, alertAuthor, alert.key(), raw)
+	if errors.Is(err, domain.ErrConflict) {
 		return AlertDeduped, nil
 	}
 	if err != nil {

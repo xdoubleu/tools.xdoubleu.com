@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
+	"tools.xdoubleu.com/apps/factory/api/internal/routines"
 )
 
 const (
@@ -77,8 +78,9 @@ func (m *Monitor) Report(ctx context.Context) MonitorReport {
 
 // FactoryHealth reports failed task jobs and routines whose last run failed.
 type FactoryHealth struct {
-	Jobs *JobService
-	Now  func() time.Time
+	Jobs     *JobService
+	Routines *routines.Routines
+	Now      func() time.Time
 }
 
 // Name implements MonitorSource.
@@ -91,7 +93,7 @@ func (h FactoryHealth) Issues(ctx context.Context) ([]Issue, error) {
 	if h.Now != nil {
 		now = h.Now()
 	}
-	routines, err := h.Jobs.ListRoutines(ctx)
+	routines, err := h.Routines.List(ctx)
 	if err != nil {
 		return nil, err
 	}

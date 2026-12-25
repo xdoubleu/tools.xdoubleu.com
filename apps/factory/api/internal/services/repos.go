@@ -155,14 +155,6 @@ func repoFrom(id uuid.UUID, in RepoInput) domain.Repo {
 	}
 }
 
-// activeRepo is nil for an active repo and a conflict for an archived one.
-func activeRepo(repo *domain.Repo) error {
-	if repo.Archived() {
-		return conflict("this repo was removed from the board")
-	}
-	return nil
-}
-
 // Archive removes a repo from the board: it leaves the list, its tasks stay
 // readable but read-only, its routines are disabled, its queued jobs are
 // cancelled and nothing is picked up for it. Archiving twice is a no-op.
