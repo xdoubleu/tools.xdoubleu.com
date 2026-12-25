@@ -13,6 +13,7 @@ import (
 
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
 	"tools.xdoubleu.com/apps/factory/api/internal/joblog"
+	"tools.xdoubleu.com/apps/factory/api/internal/routines"
 	"tools.xdoubleu.com/kit/api/database"
 )
 
@@ -48,6 +49,7 @@ type BoardService struct {
 	jobs     *JobService
 	log      logTail
 	accounts accountScopes
+	routines *routines.Routines
 }
 
 // Board is the task list with the hints the board shows beside it.
@@ -591,20 +593,20 @@ func containsFold(list []string, label string) bool {
 
 // ListRoutines lists every routine with its newest job.
 func (b *BoardService) ListRoutines(ctx context.Context) ([]domain.Routine, error) {
-	return b.jobs.ListRoutines(ctx)
+	return b.routines.List(ctx)
 }
 
 // SaveRoutine creates or changes a routine.
 func (b *BoardService) SaveRoutine(
 	ctx context.Context,
 	actor domain.Actor,
-	in RoutineInput,
+	in routines.Input,
 ) (*domain.Routine, error) {
 	actor, err := b.routineActor(ctx, actor, in.RepoID, in.Name)
 	if err != nil {
 		return nil, err
 	}
-	return b.jobs.SaveRoutine(ctx, actor, in)
+	return b.routines.Save(ctx, actor, in)
 }
 
 // DeleteRoutine deletes a routine and cancels its queued or running job.
@@ -618,7 +620,7 @@ func (b *BoardService) DeleteRoutine(
 	if err != nil {
 		return err
 	}
-	return b.jobs.DeleteRoutine(ctx, actor, repoID, name)
+	return b.routines.Delete(ctx, actor, repoID, name)
 }
 
 // RunRoutine queues a job for a routine now.
@@ -632,7 +634,7 @@ func (b *BoardService) RunRoutine(
 	if err != nil {
 		return nil, err
 	}
-	return b.jobs.RunRoutine(ctx, actor, repoID, name)
+	return b.routines.Run(ctx, actor, repoID, name)
 }
 
 // routineActor is the actor as allowed to manage routines. A job's account may,

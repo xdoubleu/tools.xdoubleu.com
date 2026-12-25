@@ -69,7 +69,9 @@ func (a *Factory) monitor() *services.Monitor {
 		reader = r
 	}
 	return &services.Monitor{Sources: []services.MonitorSource{
-		services.FactoryHealth{Jobs: a.services.Jobs, Now: nil},
+		services.FactoryHealth{
+			Jobs: a.services.Jobs, Routines: a.services.Routines, Now: nil,
+		},
 		sentrySource{client: a.sentry, repos: NewRepoSignals(a.db)},
 		githubapp.NewSource(a.services.Repos, reader),
 	}}

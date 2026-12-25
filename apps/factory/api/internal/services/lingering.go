@@ -272,14 +272,14 @@ func (s *JobService) lingeringHandler(
 	if len(taskIDs) > 0 || strings.HasPrefix(p.Branch, factoryTaskBranch) {
 		return s.taskHandler(ctx, taskIDs)
 	}
-	last, err := s.jobs.LastForRoutine(ctx, p.RepoID, RedPRRoutine)
+	last, err := s.jobs.LastForRoutine(ctx, p.RepoID, domain.RedPRRoutine)
 	if err != nil && !errors.Is(err, database.ErrResourceNotFound) {
 		return "", err
 	}
 	if last != nil && !last.Status.Finished() && last.AlertKey == lingeringAlertKey(p) {
 		return domain.HandlerFixJob, nil
 	}
-	routine, err := s.routines.Get(ctx, p.RepoID, RedPRRoutine)
+	routine, err := s.routines.Get(ctx, p.RepoID, domain.RedPRRoutine)
 	if errors.Is(err, database.ErrResourceNotFound) {
 		return domain.HandlerRoutineOff, nil
 	}

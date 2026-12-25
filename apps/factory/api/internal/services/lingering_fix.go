@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
+	"tools.xdoubleu.com/apps/factory/api/internal/routines"
 	"tools.xdoubleu.com/kit/api/database"
 )
 
@@ -110,7 +111,7 @@ func (s *JobService) queueLingeringFix(
 	repo domain.Repo,
 	p domain.LingeringPullRequest,
 ) (bool, error) {
-	routine, err := s.routines.Get(ctx, repo.ID, RedPRRoutine)
+	routine, err := s.routines.Get(ctx, repo.ID, domain.RedPRRoutine)
 	if errors.Is(err, database.ErrResourceNotFound) {
 		return false, nil
 	}
@@ -124,9 +125,9 @@ func (s *JobService) queueLingeringFix(
 	if err != nil {
 		return false, err
 	}
-	_, err = s.createRoutineJob(ctx, routine, githubAuthor,
+	_, err = s.routines.Create(ctx, routine, routines.GithubAuthor,
 		lingeringAlertKey(p), string(alert))
-	if isConflict(err) {
+	if errors.Is(err, domain.ErrConflict) {
 		return false, nil
 	}
 	return err == nil, err
@@ -139,7 +140,7 @@ func (s *JobService) giveUpLingering(
 	repo domain.Repo,
 	p domain.LingeringPullRequest,
 ) error {
-	last, err := s.jobs.LastForRoutine(ctx, repo.ID, RedPRRoutine)
+	last, err := s.jobs.LastForRoutine(ctx, repo.ID, domain.RedPRRoutine)
 	if err != nil && !errors.Is(err, database.ErrResourceNotFound) {
 		return err
 	}

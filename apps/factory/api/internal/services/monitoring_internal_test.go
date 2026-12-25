@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
+	"tools.xdoubleu.com/apps/factory/api/internal/routines"
 )
 
 type healthJobs struct {
@@ -40,7 +41,7 @@ func (h healthJobs) FailedSince(
 	return out, nil
 }
 
-type healthRoutines struct{ RoutineStore }
+type healthRoutines struct{ routines.Store }
 
 func (healthRoutines) List(context.Context) ([]domain.Routine, error) {
 	return []domain.Routine{{Name: "sweep"}}, nil
@@ -49,7 +50,8 @@ func (healthRoutines) List(context.Context) ([]domain.Routine, error) {
 func TestAFailedRoutineRunIsAnOpenIssueUntilItSucceeds(t *testing.T) {
 	jobs := healthJobs{last: &domain.Job{Status: domain.JobFailed}}
 	health := FactoryHealth{
-		Jobs: &JobService{jobs: jobs, routines: healthRoutines{}},
+		Jobs:     &JobService{jobs: jobs},
+		Routines: routines.New(healthRoutines{}, jobs, nil, nil, nil),
 	}
 
 	issues, err := health.Issues(t.Context())
@@ -59,7 +61,8 @@ func TestAFailedRoutineRunIsAnOpenIssueUntilItSucceeds(t *testing.T) {
 	assert.Equal(t, SeverityCritical, issues[0].Severity)
 
 	jobs.last = &domain.Job{Status: domain.JobSucceeded}
-	health.Jobs = &JobService{jobs: jobs, routines: healthRoutines{}}
+	health.Jobs = &JobService{jobs: jobs}
+	health.Routines = routines.New(healthRoutines{}, jobs, nil, nil, nil)
 	issues, err = health.Issues(t.Context())
 	require.NoError(t, err)
 	assert.Empty(t, issues)
@@ -71,10 +74,11 @@ func TestFailedTaskJobsAreOpenIssuesForAWeek(t *testing.T) {
 	jobs := healthJobs{failed: []domain.Job{{
 		Status: domain.JobFailed, TaskNumber: 7, FinishedAt: &finished,
 	}}}
-	svc := &JobService{jobs: jobs, routines: emptyRoutines{}}
+	svc := &JobService{jobs: jobs}
+	none := routines.New(emptyRoutines{}, jobs, nil, nil, nil)
 
 	issues, err := FactoryHealth{
-		Jobs: svc, Now: func() time.Time { return now },
+		Jobs: svc, Routines: none, Now: func() time.Time { return now },
 	}.Issues(t.Context())
 	require.NoError(t, err)
 	require.Len(t, issues, 1)
@@ -82,13 +86,14 @@ func TestFailedTaskJobsAreOpenIssuesForAWeek(t *testing.T) {
 	assert.Equal(t, "/factory", issues[0].Link)
 
 	issues, err = FactoryHealth{
-		Jobs: svc, Now: func() time.Time { return now.Add(8 * 24 * time.Hour) },
+		Jobs: svc, Routines: none,
+		Now: func() time.Time { return now.Add(8 * 24 * time.Hour) },
 	}.Issues(t.Context())
 	require.NoError(t, err)
 	assert.Empty(t, issues)
 }
 
-type emptyRoutines struct{ RoutineStore }
+type emptyRoutines struct{ routines.Store }
 
 func (emptyRoutines) List(context.Context) ([]domain.Routine, error) { return nil, nil }
 

@@ -16,6 +16,7 @@ import (
 	"tools.xdoubleu.com/apps/factory/api/internal/ciagreement"
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
 	"tools.xdoubleu.com/apps/factory/api/internal/joblog"
+	"tools.xdoubleu.com/apps/factory/api/internal/routines"
 	"tools.xdoubleu.com/apps/factory/api/internal/services"
 	"tools.xdoubleu.com/kit/api/database"
 )
@@ -30,7 +31,7 @@ type Stores struct {
 	Events    joblog.Store
 	Linked    services.LinkedPullRequestStore
 	Lingering services.LingeringPullRequestStore
-	Routines  services.RoutineStore
+	Routines  routines.Store
 	CI        ciagreement.Store
 }
 

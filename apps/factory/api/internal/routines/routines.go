@@ -1,4 +1,6 @@
-package services
+// Package routines is a repo's scheduled, task-less jobs: saving, running and
+// queueing them.
+package routines
 
 import (
 	"context"
@@ -22,8 +24,62 @@ const (
 
 var routineNamePattern = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
 
-// RoutineInput is the editable part of a routine.
-type RoutineInput struct {
+// Store is where routines are kept.
+type Store interface {
+	Delete(ctx context.Context, repoID uuid.UUID, name string) (*domain.Routine, error)
+	Due(ctx context.Context) ([]domain.Routine, error)
+	Get(ctx context.Context, repoID uuid.UUID, name string) (*domain.Routine, error)
+	List(ctx context.Context) ([]domain.Routine, error)
+	Save(ctx context.Context, routine domain.Routine) (*domain.Routine, error)
+}
+
+// Jobs is what routines need of the job queue.
+type Jobs interface {
+	CancelRoutine(ctx context.Context, repoID uuid.UUID, name string) (*domain.Job, error)
+	Create(ctx context.Context, job domain.Job) (*domain.Job, error)
+	LastForRoutine(ctx context.Context, repoID uuid.UUID, name string) (*domain.Job, error)
+}
+
+// Repos is what routines need of the repo registry.
+type Repos interface {
+	Get(ctx context.Context, id uuid.UUID) (*domain.Repo, error)
+	List(ctx context.Context) ([]domain.Repo, error)
+}
+
+// Settings tells whether the board is paused.
+type Settings interface {
+	PickupPaused(ctx context.Context) (bool, error)
+}
+
+// Accounts ends the account of a job that is cancelled.
+type Accounts interface {
+	Revoke(ctx context.Context, jobID uuid.UUID)
+}
+
+// Routines saves and queues routines.
+type Routines struct {
+	store    Store
+	jobs     Jobs
+	repos    Repos
+	settings Settings
+	accounts Accounts
+}
+
+// New builds the routines on their stores.
+func New(
+	store Store,
+	jobs Jobs,
+	repos Repos,
+	settings Settings,
+	accounts Accounts,
+) *Routines {
+	return &Routines{
+		store: store, jobs: jobs, repos: repos, settings: settings, accounts: accounts,
+	}
+}
+
+// Input is the editable part of a routine.
+type Input struct {
 	Name            string
 	RepoID          uuid.UUID
 	Enabled         bool
@@ -42,34 +98,34 @@ func routinePrompt(name string) string {
 	return "# Routine: " + name
 }
 
-// SaveRoutine creates a repo's routine or changes its flag and interval. Enabling a
+// Save creates a repo's routine or changes its flag and interval. Enabling a
 // routine is the approval for it to run unattended, so only who may move a task
 // to Ready may, an admin or an agent. The change is announced
 // with its author.
-func (s *JobService) SaveRoutine(
+func (s *Routines) Save(
 	ctx context.Context,
 	actor domain.Actor,
-	in RoutineInput,
+	in Input,
 ) (*domain.Routine, error) {
 	if !actor.CanManageRoutines() {
-		return nil, forbidden("only an admin or an agent can change a routine")
+		return nil, domain.Forbidden("only an admin or an agent can change a routine")
 	}
 	if !routineNamePattern.MatchString(in.Name) {
-		return nil, badRequest("a routine name is lower-case letters, digits and dashes")
+		return nil, domain.Invalid("a routine name is lower-case letters, digits and dashes")
 	}
 	if in.IntervalMinutes < 0 || in.IntervalMinutes > maxRoutineInterval {
-		return nil, badRequest("the interval must be between 0 and a month")
+		return nil, domain.Invalid("the interval must be between 0 and a month")
 	}
 	repo, err := s.repos.Get(ctx, in.RepoID)
 	if err != nil {
 		return nil, err
 	}
 	if in.Enabled {
-		if err = activeRepo(repo); err != nil {
+		if err = repo.CheckActive(); err != nil {
 			return nil, err
 		}
 	}
-	routine, err := s.routines.Save(ctx, domain.Routine{
+	routine, err := s.store.Save(ctx, domain.Routine{
 		Name: in.Name, RepoID: in.RepoID, Enabled: in.Enabled,
 		IntervalMinutes: in.IntervalMinutes, CreatedAt: time.Time{},
 		UpdatedBy: actor.String(), LastJob: nil,
@@ -82,7 +138,7 @@ func (s *JobService) SaveRoutine(
 
 // repoByName is the active repo with the owner and name, case-insensitively; nil
 // when there is none.
-func (s *JobService) repoByName(
+func (s *Routines) repoByName(
 	ctx context.Context,
 	owner, name string,
 ) (*domain.Repo, error) {
@@ -99,18 +155,27 @@ func (s *JobService) repoByName(
 	return nil, nil //nolint:nilnil // no such repo is not an error
 }
 
-// DeleteRoutine removes a repo's routine and cancels its queued or running job.
+// Get is the repo's routine of that name.
+func (s *Routines) Get(
+	ctx context.Context,
+	repoID uuid.UUID,
+	name string,
+) (*domain.Routine, error) {
+	return s.store.Get(ctx, repoID, name)
+}
+
+// Delete removes a repo's routine and cancels its queued or running job.
 // Past jobs keep their routine name. Only who may manage routines may.
-func (s *JobService) DeleteRoutine(
+func (s *Routines) Delete(
 	ctx context.Context,
 	actor domain.Actor,
 	repoID uuid.UUID,
 	name string,
 ) error {
 	if !actor.CanManageRoutines() {
-		return forbidden("only an admin or an agent can delete a routine")
+		return domain.Forbidden("only an admin or an agent can delete a routine")
 	}
-	if _, err := s.routines.Get(ctx, repoID, name); err != nil {
+	if _, err := s.store.Get(ctx, repoID, name); err != nil {
 		return err
 	}
 	job, err := s.jobs.CancelRoutine(ctx, repoID, name)
@@ -120,15 +185,15 @@ func (s *JobService) DeleteRoutine(
 	if job != nil {
 		s.accounts.Revoke(ctx, job.ID)
 	}
-	if _, err = s.routines.Delete(ctx, repoID, name); err != nil {
+	if _, err = s.store.Delete(ctx, repoID, name); err != nil {
 		return err
 	}
 	return nil
 }
 
-// ListRoutines returns every routine with its newest job.
-func (s *JobService) ListRoutines(ctx context.Context) ([]domain.Routine, error) {
-	list, err := s.routines.List(ctx)
+// List returns every routine with its newest job.
+func (s *Routines) List(ctx context.Context) ([]domain.Routine, error) {
+	list, err := s.store.List(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -145,38 +210,38 @@ func (s *JobService) ListRoutines(ctx context.Context) ([]domain.Routine, error)
 	return list, nil
 }
 
-// RunRoutine queues a job for the repo's routine now, by hand, even when it is
+// Run queues a job for the repo's routine now, by hand, even when it is
 // disabled or unscheduled. The job is attributed to the actor. Only who may manage
 // routines may.
-func (s *JobService) RunRoutine(
+func (s *Routines) Run(
 	ctx context.Context,
 	actor domain.Actor,
 	repoID uuid.UUID,
 	name string,
 ) (*domain.Job, error) {
 	if !actor.CanManageRoutines() {
-		return nil, forbidden("only an admin or an agent can run a routine")
+		return nil, domain.Forbidden("only an admin or an agent can run a routine")
 	}
-	routine, err := s.routines.Get(ctx, repoID, name)
+	routine, err := s.store.Get(ctx, repoID, name)
 	if err != nil {
 		return nil, err
 	}
-	job, err := s.queueRoutine(ctx, routine, actor.String())
+	job, err := s.queue(ctx, routine, actor.String())
 	return job, err
 }
 
-// queueRoutine adds the routine's job; one already queued or running is a conflict.
-func (s *JobService) queueRoutine(
+// queue adds the routine's job with no alert.
+func (s *Routines) queue(
 	ctx context.Context,
 	routine *domain.Routine,
 	createdBy string,
 ) (*domain.Job, error) {
-	return s.createRoutineJob(ctx, routine, createdBy, "", "")
+	return s.Create(ctx, routine, createdBy, "", "")
 }
 
-// createRoutineJob is queueRoutine for a job that may carry the alert that
+// Create is queue for a job that may carry the alert that
 // queued it.
-func (s *JobService) createRoutineJob(
+func (s *Routines) Create(
 	ctx context.Context,
 	routine *domain.Routine,
 	createdBy, alertKey, alertContext string,
@@ -185,7 +250,7 @@ func (s *JobService) createRoutineJob(
 	if err != nil {
 		return nil, err
 	}
-	if err = activeRepo(repo); err != nil {
+	if err = repo.CheckActive(); err != nil {
 		return nil, err
 	}
 	job, err := s.jobs.Create(ctx, domain.Job{
@@ -202,27 +267,27 @@ func (s *JobService) createRoutineJob(
 		StartedAt: nil, LastCheckIn: nil, FinishedAt: nil,
 	})
 	if errors.Is(err, database.ErrResourceConflict) {
-		return nil, conflict("this routine already has a job queued or running")
+		return nil, domain.Conflict("this routine already has a job queued or running")
 	}
 	return job, err
 }
 
-// EnqueueDueRoutines queues a job for each enabled routine whose interval has run
+// EnqueueDue queues a job for each enabled routine whose interval has run
 // out and that has none queued or running, so runs missed while no runner was
 // online coalesce into one. Nothing is queued while the board is paused.
-func (s *JobService) EnqueueDueRoutines(ctx context.Context) error {
+func (s *Routines) EnqueueDue(ctx context.Context) error {
 	paused, err := s.settings.PickupPaused(ctx)
 	if err != nil || paused {
 		return err
 	}
-	due, err := s.routines.Due(ctx)
+	due, err := s.store.Due(ctx)
 	if err != nil {
 		return err
 	}
 	var firstErr error
 	for i := range due {
 		// A job that appeared since the query is the one the routine was due for.
-		_, queueErr := s.queueRoutine(ctx, &due[i], scheduleAuthor)
+		_, queueErr := s.queue(ctx, &due[i], scheduleAuthor)
 		if queueErr != nil && !isConflict(queueErr) && firstErr == nil {
 			firstErr = queueErr
 		}
@@ -234,20 +299,20 @@ func isConflict(err error) bool {
 	return errors.Is(err, domain.ErrConflict)
 }
 
-// StopRoutine cancels the repo's routine's queued or running job. A running job's
+// Stop cancels the repo's routine's queued or running job. A running job's
 // runner learns of it on its next check-in. Only who may manage routines may.
-func (s *JobService) StopRoutine(
+func (s *Routines) Stop(
 	ctx context.Context,
 	actor domain.Actor,
 	repoID uuid.UUID,
 	name string,
 ) (*domain.Job, error) {
 	if !actor.CanManageRoutines() {
-		return nil, forbidden("only an admin or an agent can stop a routine")
+		return nil, domain.Forbidden("only an admin or an agent can stop a routine")
 	}
 	job, err := s.jobs.CancelRoutine(ctx, repoID, name)
 	if errors.Is(err, database.ErrResourceNotFound) {
-		return nil, conflict("this routine has no queued or running job")
+		return nil, domain.Conflict("this routine has no queued or running job")
 	}
 	if err != nil {
 		return nil, err
@@ -256,46 +321,8 @@ func (s *JobService) StopRoutine(
 	return job, nil
 }
 
-// endRoutine tells Slack only of a routine that failed or hit a runner fault; a
-// run, or a usage limit that lifts on its own, stays quiet.
-func (s *JobService) endRoutine(
-	ctx context.Context,
-	job *domain.Job,
-	succeeded bool,
-	outcome string,
-) {
-	s.threadReply(ctx, job, endReply(job, succeeded, outcome))
-	switch {
-	case isEnvFault(outcome):
-		s.say.say(ctx, ":wrench: Routine "+job.Routine+": "+escape(firstLine(outcome)))
-	case job.Limited:
-		s.requeueLimitedRoutine(ctx, job)
-	case succeeded:
-	default:
-		s.say.say(ctx, ":x: Routine "+job.Routine+" failed: "+
-			escape(firstLine(outcome)))
-	}
-}
-
-// requeueLimitedRoutine queues the routine again, with the alert that queued it,
-// so a run the usage limit stopped waits out the limit in the queue.
-func (s *JobService) requeueLimitedRoutine(ctx context.Context, job *domain.Job) {
-	routine, err := s.routines.Get(ctx, job.RepoID, job.Routine)
-	if err == nil {
-		_, err = s.createRoutineJob(ctx, routine, job.CreatedBy,
-			job.AlertKey, job.AlertContext)
-	}
-	if err != nil && !isConflict(err) {
-		s.say.say(ctx, ":x: Routine "+job.Routine+
-			" stopped at the usage limit and couldn't be queued again: "+escape(err.Error()))
-	}
-}
-
-// githubAuthor is who a job a GitHub event queued is attributed to.
-const githubAuthor = "system:github"
-
-// RedPRRoutine is the routine a failed CI run queues.
-const RedPRRoutine = domain.RedPRRoutine
+// GithubAuthor is who a job a GitHub event queued is attributed to.
+const GithubAuthor = "system:github"
 
 // FailedRun is a CI run that finished red, from a workflow_run event.
 type FailedRun struct {
@@ -308,7 +335,7 @@ type FailedRun struct {
 // branch, on a branch with the repo's red-PR prefix, or started by a bot. The
 // routine must be enabled, its approval. A job already queued or running absorbs
 // the event. It reports whether a job was queued.
-func (s *JobService) QueueRedPRRepair(
+func (s *Routines) QueueRedPRRepair(
 	ctx context.Context,
 	run FailedRun,
 ) (bool, error) {
@@ -316,7 +343,7 @@ func (s *JobService) QueueRedPRRepair(
 	if err != nil || repo == nil {
 		return false, err
 	}
-	routine, err := s.routines.Get(ctx, repo.ID, RedPRRoutine)
+	routine, err := s.store.Get(ctx, repo.ID, domain.RedPRRoutine)
 	if errors.Is(err, database.ErrResourceNotFound) {
 		return false, nil
 	}
@@ -328,7 +355,7 @@ func (s *JobService) QueueRedPRRepair(
 	if run.Branch != repo.DefaultBranch && !prefixed && !run.ByBot {
 		return false, nil
 	}
-	_, err = s.queueRoutine(ctx, routine, githubAuthor)
+	_, err = s.queue(ctx, routine, GithubAuthor)
 	if isConflict(err) {
 		return false, nil
 	}
