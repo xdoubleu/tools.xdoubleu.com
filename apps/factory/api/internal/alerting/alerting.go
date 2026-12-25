@@ -1,4 +1,6 @@
-package services
+// Package alerting turns a firing alert into a routine's job, and keeps the Slack
+// thread such a job reports under.
+package alerting
 
 import (
 	"context"
@@ -10,15 +12,13 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
+	"tools.xdoubleu.com/apps/factory/api/internal/slacktext"
 	"tools.xdoubleu.com/kit/api/database"
 )
 
 const (
 	// alertAuthor is who a job an alert queued is attributed to.
-	alertAuthor = "system:alert"
-	// SeverityCritical is the severity that also goes to Slack.
-	SeverityCritical = "critical"
-
+	alertAuthor   = "system:alert"
 	maxAlertField = 500
 	maxAlertLabel = 20
 )
@@ -32,9 +32,51 @@ type Threads interface {
 	Reply(ctx context.Context, text, threadTS string)
 }
 
+// Routines is what an alert needs of the routines.
+type Routines interface {
+	Get(ctx context.Context, repoID uuid.UUID, name string) (*domain.Routine, error)
+	Create(
+		ctx context.Context,
+		routine *domain.Routine,
+		createdBy, alertKey, alertContext string,
+	) (*domain.Job, error)
+}
+
+// Repos lists the registered repos.
+type Repos interface {
+	List(ctx context.Context) ([]domain.Repo, error)
+}
+
+// Jobs records the Slack thread of a job.
+type Jobs interface {
+	SetSlackThread(ctx context.Context, id uuid.UUID, channel, ts string) error
+}
+
+// Accounts finds the job an account was made for.
+type Accounts interface {
+	JobOf(ctx context.Context, userID uuid.UUID) (*domain.Job, error)
+}
+
+// Alerting handles alerts and their threads.
+type Alerting struct {
+	routines Routines
+	repos    Repos
+	jobs     Jobs
+	accounts Accounts
+	threads  Threads
+}
+
+// New builds alerting; threads are set later, with SetThreads.
+func New(routines Routines, repos Repos, jobs Jobs, accounts Accounts) *Alerting {
+	return &Alerting{
+		routines: routines, repos: repos, jobs: jobs, accounts: accounts,
+		threads: nil,
+	}
+}
+
 // SetThreads sets where critical alerts post and their progress replies. Without
 // it an alert only queues its job.
-func (s *JobService) SetThreads(t Threads) { s.threads = t }
+func (s *Alerting) SetThreads(t Threads) { s.threads = t }
 
 // Alert is a firing rule, from Alertmanager or PostHog, that names the routine to run.
 type Alert struct {
@@ -110,7 +152,7 @@ const DefaultAlertRepo = "xdoubleu/tools.xdoubleu.com"
 
 // alertRepo is the repo an alert's routine runs in; nil when it names an unknown
 // or archived one.
-func (s *JobService) alertRepo(
+func (s *Alerting) alertRepo(
 	ctx context.Context,
 	alert Alert,
 ) (*domain.Repo, error) {
@@ -141,19 +183,19 @@ func (s *JobService) alertRepo(
 	return nil, nil //nolint:nilnil // an unknown repo is ignored, not an error
 }
 
-// TriggerAlert queues the routine a firing alert names in the repo it names (a
+// Trigger queues the routine a firing alert names in the repo it names (a
 // `repo` label or field, else DefaultAlertRepo), with the alert as the job's
 // context. The routine must exist in that repo and be enabled, which is its approval to
 // run unattended; otherwise the alert is ignored. A job already queued or running
 // for the routine absorbs further alerts, so one rule and fingerprint never queue
 // twice. A critical alert also posts once to Slack, and its message becomes the
 // thread the job's progress replies under.
-func (s *JobService) TriggerAlert(
+func (s *Alerting) Trigger(
 	ctx context.Context,
 	alert Alert,
 ) (AlertResult, error) {
 	if alert.Rule == "" {
-		return AlertIgnored, badRequest("the alert names no rule")
+		return AlertIgnored, domain.Invalid("the alert names no rule")
 	}
 	repo, err := s.alertRepo(ctx, alert)
 	if err != nil || repo == nil {
@@ -177,7 +219,7 @@ func (s *JobService) TriggerAlert(
 	if err != nil {
 		return AlertIgnored, err
 	}
-	if alert.Severity == SeverityCritical && s.threads != nil {
+	if alert.Severity == domain.SeverityCritical && s.threads != nil {
 		s.openThread(ctx, job, alert, repo)
 	}
 	return AlertQueued, nil
@@ -185,18 +227,18 @@ func (s *JobService) TriggerAlert(
 
 // openThread posts the critical alert and stores its message on the job. A failed
 // post is not the alert's failure: the job still runs, without a thread.
-func (s *JobService) openThread(
+func (s *Alerting) openThread(
 	ctx context.Context,
 	job *domain.Job,
 	alert Alert,
 	repo *domain.Repo,
 ) {
-	text := ":rotating_light: *Critical alert* " + escape(clip(alert.Rule)) +
-		": " + escape(clip(alert.Summary)) + "\nRoutine " + alert.Routine +
+	text := ":rotating_light: *Critical alert* " + slacktext.Escape(clip(alert.Rule)) +
+		": " + slacktext.Escape(clip(alert.Summary)) + "\nRoutine " + alert.Routine +
 		" of " + repo.Owner + "/" + repo.Name +
 		" was queued; its progress follows in this thread."
 	if alert.Source != "" {
-		text += "\nSource: " + escape(clip(alert.Source))
+		text += "\nSource: " + slacktext.Escape(clip(alert.Source))
 	}
 	channel, ts, err := s.threads.Post(ctx, text, "")
 	if err != nil {
@@ -206,8 +248,8 @@ func (s *JobService) openThread(
 	job.SlackChannel, job.SlackThreadTS = channel, ts
 }
 
-// threadReply adds text to the job's alert thread; a job without one says nothing.
-func (s *JobService) threadReply(
+// Reply adds text to the job's alert thread; a job without one says nothing.
+func (s *Alerting) Reply(
 	ctx context.Context,
 	job *domain.Job,
 	text string,
@@ -218,21 +260,9 @@ func (s *JobService) threadReply(
 	s.threads.Reply(ctx, text, job.SlackThreadTS)
 }
 
-// endReply is the last reply of a job's thread.
-func endReply(job *domain.Job, succeeded bool, outcome string) string {
-	switch {
-	case succeeded:
-		return ":white_check_mark: Resolved: " + escape(firstLine(outcome))
-	case job.Limited:
-		return ":hourglass_flowing_sand: Stopped by the usage limit."
-	default:
-		return ":x: The routine failed: " + escape(firstLine(outcome))
-	}
-}
-
 // AlertOf is the alert that queued the job the user's account was made for, as
 // JSON; empty when the job came from no alert.
-func (s *JobService) AlertOf(
+func (s *Alerting) AlertOf(
 	ctx context.Context,
 	userID uuid.UUID,
 ) (string, error) {
@@ -245,14 +275,14 @@ func (s *JobService) AlertOf(
 
 // PostProgress replies in the alert thread of the job the user's account was made
 // for. It reports false when the job has no thread.
-func (s *JobService) PostProgress(
+func (s *Alerting) PostProgress(
 	ctx context.Context,
 	userID uuid.UUID,
 	text string,
 ) (bool, error) {
 	text = strings.TrimSpace(text)
 	if text == "" {
-		return false, badRequest("the progress text is empty")
+		return false, domain.Invalid("the progress text is empty")
 	}
 	job, err := s.accounts.JobOf(ctx, userID)
 	if err != nil {
@@ -261,6 +291,6 @@ func (s *JobService) PostProgress(
 	if job == nil || s.threads == nil || job.SlackThreadTS == "" {
 		return false, nil
 	}
-	_, _, err = s.threads.Post(ctx, escape(clip(text)), job.SlackThreadTS)
+	_, _, err = s.threads.Post(ctx, slacktext.Escape(clip(text)), job.SlackThreadTS)
 	return err == nil, err
 }

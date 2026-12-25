@@ -58,7 +58,7 @@ func TestAFailedRoutineRunIsAnOpenIssueUntilItSucceeds(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, issues, 1)
 	assert.Contains(t, issues[0].Title, "Routine sweep")
-	assert.Equal(t, SeverityCritical, issues[0].Severity)
+	assert.Equal(t, domain.SeverityCritical, issues[0].Severity)
 
 	jobs.last = &domain.Job{Status: domain.JobSucceeded}
 	health.Jobs = &JobService{jobs: jobs}

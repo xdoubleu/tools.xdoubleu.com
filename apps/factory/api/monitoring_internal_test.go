@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/factory/api/internal/domain"
 	"tools.xdoubleu.com/apps/factory/api/internal/services"
 	"tools.xdoubleu.com/platform/api/reposignals"
 	"tools.xdoubleu.com/platform/api/sentryapi"
@@ -58,7 +59,7 @@ func TestSentrySourceListsTheReposProjectsIssues(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, got, 2)
 	assert.Equal(t, "widgets: Boom", got[0].Title)
-	assert.Equal(t, services.SeverityCritical, got[0].Severity)
+	assert.Equal(t, domain.SeverityCritical, got[0].Severity)
 	assert.Equal(t, "u1", got[0].Link)
 	assert.Equal(t, seen, got[0].Since)
 	assert.Equal(t, services.SeverityWarning, got[1].Severity)

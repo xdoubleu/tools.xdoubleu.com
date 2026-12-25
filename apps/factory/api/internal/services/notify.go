@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
+	"tools.xdoubleu.com/apps/factory/api/internal/slacktext"
 )
 
 // maxNotifyDetail caps the outcome quoted in a notification.
@@ -35,9 +36,10 @@ func firstLine(text string) string {
 
 // taskLink is a Slack link to the task on the board, labelled with its title.
 func (n notices) taskLink(number int64, title string) string {
-	return "<" + n.webURL + "/factory?task=" + domain.TaskRef(number) + "|" + escape(
-		title,
-	) + ">"
+	return "<" + n.webURL + "/factory?task=" + domain.TaskRef(number) + "|" +
+		slacktext.Escape(
+			title,
+		) + ">"
 }
 
 // say sends text if a Notifier is set.
@@ -45,10 +47,4 @@ func (n notices) say(ctx context.Context, text string) {
 	if n.out != nil {
 		n.out.Notify(ctx, text)
 	}
-}
-
-// escape makes text safe to put in a Slack message: Slack reads <...> as a link
-// or a mention (<!channel>), so the brackets and & are escaped.
-func escape(text string) string {
-	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(text)
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"tools.xdoubleu.com/apps/factory/api/internal/domain"
 	"tools.xdoubleu.com/apps/factory/api/internal/services"
 	"tools.xdoubleu.com/apps/factory/api/outbound/githubapp"
 	"tools.xdoubleu.com/platform/api/reposignals"
@@ -52,7 +53,7 @@ func (s sentrySource) Issues(ctx context.Context) ([]services.Issue, error) {
 		}
 		severity := services.SeverityWarning
 		if is.Level == "error" || is.Level == "fatal" {
-			severity = services.SeverityCritical
+			severity = domain.SeverityCritical
 		}
 		out = append(out, services.Issue{
 			Title: is.Project + ": " + is.Title, Severity: severity,

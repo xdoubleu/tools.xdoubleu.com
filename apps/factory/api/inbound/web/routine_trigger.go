@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -14,8 +15,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"tools.xdoubleu.com/apps/factory/api/internal/alerting"
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
-	"tools.xdoubleu.com/apps/factory/api/internal/services"
 )
 
 // signatureHeader carries the hex HMAC-SHA256 of the body, which Grafana's
@@ -29,12 +30,17 @@ const sentryHeader = "Sentry-Hook-Signature"
 // sentryRoutine is the routine Sentry alerts queue; Sentry has no label field.
 const sentryRoutine = "nightly-maintenance-sweep"
 
+// alertTrigger queues the routine a firing alert names.
+type alertTrigger interface {
+	Trigger(ctx context.Context, alert alerting.Alert) (alerting.AlertResult, error)
+}
+
 // RoutineTrigger serves POST /factory/routine-trigger: Grafana's webhook contact
 // point, PostHog alert destinations and Alertmanager post firing rules here, each
 // naming the routine to run in its `routine` label and the repo it runs in (an id
 // or owner/name) in a `repo` label or field; without one, the default repo.
 type RoutineTrigger struct {
-	Jobs   *services.JobService
+	Alerts alertTrigger
 	Logger *slog.Logger
 	// Secret signs the deliveries (HMAC) or is the bearer token; empty answers
 	// 503.
@@ -103,8 +109,8 @@ func (b triggerBody) repoRef() string {
 }
 
 // alerts is the firing alerts of the body; a resolved one queues nothing.
-func (b triggerBody) alerts() []services.Alert {
-	out := []services.Alert{}
+func (b triggerBody) alerts() []alerting.Alert {
+	out := []alerting.Alert{}
 	for _, a := range b.Alerts {
 		if a.Status != "" && a.Status != "firing" {
 			continue
@@ -120,7 +126,7 @@ func (b triggerBody) alerts() []services.Alert {
 		if source == "" {
 			source = a.GeneratorURL
 		}
-		out = append(out, services.Alert{
+		out = append(out, alerting.Alert{
 			Repo: uuid.Nil, RepoRef: a.Labels["repo"], Routine: a.Labels["routine"],
 			Rule: rule, Fingerprint: a.Fingerprint,
 			Severity: a.Labels["severity"], Summary: a.Annotations["summary"],
@@ -128,7 +134,7 @@ func (b triggerBody) alerts() []services.Alert {
 		})
 	}
 	if len(b.Alerts) == 0 && (b.Status == "" || b.Status == "firing") {
-		out = append(out, services.Alert{
+		out = append(out, alerting.Alert{
 			Repo: uuid.Nil, RepoRef: b.repoRef(), Routine: b.Routine, Rule: b.Rule,
 			Fingerprint: b.Fingerprint,
 			Severity:    b.Severity, Summary: b.Summary, Source: b.Source,
@@ -156,12 +162,12 @@ type sentryBody struct {
 
 // alerts is the triggered metric alert of the body; resolved ones and other
 // resources queue nothing.
-func (b sentryBody) alerts() []services.Alert {
+func (b sentryBody) alerts() []alerting.Alert {
 	m := b.Data.MetricAlert
 	if b.Action != "triggered" || m.AlertRule.Name == "" {
 		return nil
 	}
-	return []services.Alert{{
+	return []alerting.Alert{{
 		Repo: uuid.Nil, RepoRef: "", Routine: sentryRoutine, Rule: m.AlertRule.Name,
 		Fingerprint: m.ID.String(), Severity: "", Summary: m.Title,
 		Source: b.Data.WebURL, Labels: nil,
@@ -197,7 +203,7 @@ func (t *RoutineTrigger) Handle(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	var alerts []services.Alert
+	var alerts []alerting.Alert
 	if sentry {
 		var parsed sentryBody
 		if err = json.Unmarshal(body, &parsed); err != nil {
@@ -213,7 +219,7 @@ func (t *RoutineTrigger) Handle(w http.ResponseWriter, r *http.Request) {
 		}
 		alerts = parsed.alerts()
 	}
-	queueAlerts(w, r, t.Jobs, t.Logger, alerts)
+	queueAlerts(w, r, t.Alerts, t.Logger, alerts)
 }
 
 // queueAlerts queues the routine of each alert and answers with the count per
@@ -221,13 +227,13 @@ func (t *RoutineTrigger) Handle(w http.ResponseWriter, r *http.Request) {
 func queueAlerts(
 	w http.ResponseWriter,
 	r *http.Request,
-	jobs *services.JobService,
+	jobs alertTrigger,
 	logger *slog.Logger,
-	alerts []services.Alert,
+	alerts []alerting.Alert,
 ) {
 	counts := map[string]int{}
 	for _, alert := range alerts {
-		result, err := jobs.TriggerAlert(r.Context(), alert)
+		result, err := jobs.Trigger(r.Context(), alert)
 		if errors.Is(err, domain.ErrInvalid) {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
