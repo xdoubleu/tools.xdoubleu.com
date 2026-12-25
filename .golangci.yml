@@ -217,6 +217,7 @@ linters:
             - "**/apps/factory/api/inbound/webhook/**"
             - "**/apps/factory/api/internal/domain/reviewpolicy/**"
             - "**/apps/factory/api/internal/joblog/**"
+            - "**/apps/factory/api/internal/routines/**"
             - "**/apps/factory/api/internal/ciagreement/**"
             - "**/apps/factory/api/internal/jobaccounts/**"
             - "!**/*_test.go"
@@ -233,6 +234,7 @@ linters:
           allow:
             - tools.xdoubleu.com/kit/api/database$
             - tools.xdoubleu.com/apps/factory/api/internal/joblog
+            - tools.xdoubleu.com/apps/factory/api/internal/routines
             - tools.xdoubleu.com/apps/factory/api/internal/ciagreement
             - tools.xdoubleu.com/apps/factory/api/internal/jobaccounts
             - tools.xdoubleu.com/apps/factory/api/internal/domain
